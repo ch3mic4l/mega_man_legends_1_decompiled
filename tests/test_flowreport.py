@@ -42,9 +42,19 @@ def review(id, of, verdict, finished, lane_task_lane="laneA", report=None):
     return task(id, lane=None, role="review", finished=finished, of=of, note=note, report=report), of
 
 
+def agent_rec(c, status="idle", ready=True, **kw):
+    """The `agent_states()` record of a Herdr agent that Servbot would dispatch to as coder pane `c` (change one field to make it not)."""
+    cwd = (c.get("worktrees") or ["/home/u/MML1-x"])[0]
+    r = {"agent": c.get("kind") or "claude", "terminal": "term_" + c["pane"], "title": c["pane"], "cwd": cwd, "status": status, "ready": ready}
+    r.update(kw)
+    return r
+
+
 def data(**kw):
     d = {"tasks": [], "tips": [], "jobs": [], "lanes": {"laneA": "brA"}, "merges": [], "tip_commits": {}, "tip_merge_ts": {},
          "ahead": 0, "last_push": NOW - H, "last_poll": NOW - M, "gates": [], "reviews_text": {}}
+    if kw.get("coders") is not None and "agent_states" not in kw:  # Herdr read, every coder's agent dispatchable (m7-flowalert1fix)
+        d["agent_states"] = {c["pane"]: agent_rec(c) for c in kw["coders"]}
     d.update(kw)
     return d
 
@@ -1664,7 +1674,8 @@ def coder_task(id, model="opus", lane=None, state="queued", created=NOW - H, **k
     return t
 
 
-CODERS = [{"pane": "mml-coder2", "model": "opus", "lane": "decomp"}, {"pane": "mml-coder3", "model": "sol", "lane": "lane3"}]
+CODERS = [{"pane": "mml-coder2", "model": "opus", "lane": "decomp", "kind": "claude", "worktrees": ["/home/u/MML1-decomp"], "never": "orchestrator"},
+          {"pane": "mml-coder3", "model": "sol", "lane": "lane3", "kind": "codex", "worktrees": ["/home/u/MML1-lane3"], "never": "orchestrator"}]
 
 
 @pytest.mark.parametrize("minutes,alerts", [(19, False), (20, False), (21, True)])
@@ -1731,8 +1742,11 @@ def test_servbot_coders_reads_enabled_coder_panes(tmp_path):
         "  mml-coder2:\n    {model: opus, lane: decomp, sections: [Coder rules]}\n"
         "  mml-coder9:\n    {model: neon, sections: [Coder rules]}\n"
         "  mml-reviewer:\n    {model: codex, sections: [Reviewer rules]}\n")
-    assert fr._servbot_coders(tmp_path) == [{"pane": "mml-coder2", "model": "opus", "lane": "decomp"},
-                                            {"pane": "mml-coder9", "model": "neon", "lane": None}]
+    # no `worktree:` (Servbot refuses the pane): no worktree matches; neon is not in the default models: no agent kind
+    assert fr._servbot_coders(tmp_path) == [{"pane": "mml-coder2", "model": "opus", "lane": "decomp", "kind": "claude", "worktrees": [],
+                                             "never": "orchestrator"},
+                                            {"pane": "mml-coder9", "model": "neon", "lane": None, "kind": None, "worktrees": [],
+                                             "never": "orchestrator"}]
     (tmp_path / "config" / "servbot.yaml").write_text("panes: [1]\n")
     with pytest.raises(fr.CollectError):
         fr._servbot_coders(tmp_path)
@@ -2035,7 +2049,7 @@ def test_starved_is_silent_for_a_disabled_or_running_pane(tmp_path):
     (tmp_path / "config").mkdir()
     (tmp_path / "config" / "servbot.yaml").write_text(
         "panes:\n  mml-coder:\n    {model: opus, lane: lane1, sections: [Coder rules], enabled: false}\n"
-        "  mml-coder2:\n    {model: opus, lane: decomp, sections: [Coder rules]}\n")
+        "  mml-coder2:\n    {model: opus, lane: decomp, worktree: task, sections: [Coder rules]}\n")
     coders = fr._servbot_coders(tmp_path)
     tasks = [done_on("mml-coder", NOW - 5 * H, id="x"), done_on("mml-coder2", NOW - 5 * H)]
     assert starved(run(data(coders=coders, tasks=tasks))[1]) == [("coder_starved_minutes", "mml-coder2")]  # control: mml-coder is disabled
@@ -2047,15 +2061,15 @@ def test_starved_parked_pane_counts_only_when_servbot_would_dispatch_to_it():
     parked = coder_task("p", lane="decomp", state="parked", started=NOW - 3 * H)
     d = data(coders=CODERS[:1], tasks=[done_on("mml-coder2", NOW - 4 * H, id="old"), parked], parked_at={"p": NOW - 40 * M})
     # Herdr says the agent is still working (writing its park reply): the dispatcher would not send, so no alert
-    f, a = run(dict(d, agent_states={"mml-coder2": "working"}))
+    f, a = run(dict(d, agent_states={"mml-coder2": agent_rec(CODERS[0], status="working")}))
     assert starved(a) == [] and f["starved_coders"] == []
     # its agent is idle: Servbot would dispatch to it; counted from the park, not the older finish
-    f, a = run(dict(d, agent_states={"mml-coder2": "idle"}))
+    f, a = run(dict(d, agent_states={"mml-coder2": agent_rec(CODERS[0])}))
     assert starved(a) == [("coder_starved_minutes", "mml-coder2")] and f["starved_coders"][0]["idle"] == 40 * M
     # an agent Herdr does not list is not dispatched to either
     assert starved(run(dict(d, agent_states={}))[1]) == []
     # no park time in the log: the parked task's start
-    assert run(dict(d, parked_at={}, agent_states=None))[0]["starved_coders"][0]["idle"] == 3 * H
+    assert run(dict(d, parked_at={}))[0]["starved_coders"][0]["idle"] == 3 * H
 
 
 def test_starved_without_any_task_on_record_alerts_and_is_skipped_when_servbot_is_unreadable():
@@ -2066,6 +2080,98 @@ def test_starved_without_any_task_on_record_alerts_and_is_skipped_when_servbot_i
     assert f["starved_coders"] is None and starved(a) == []
     f, a = run(data(tasks=[done_on("mml-coder2", NOW - H)]))
     assert f["starved_coders"] is None and starved(a) == []
+
+
+def herdr_raw(pane, **kw):
+    """A raw `herdr agent list` record of a dispatchable claude agent named `name` in ~/MML1-decomp (`agent_states()` reads it)."""
+    r = {"name": pane, "pane_id": "w1:p" + pane[-1], "terminal_id": "term_" + pane, "agent": "claude", "terminal_title_stripped": pane,
+         "cwd": "/home/u/MML1-decomp", "agent_status": "idle", "interactive_ready": True, "state_change_seq": 4}
+    r.update(kw)
+    return {k: v for k, v in r.items() if v is not DROP}
+
+
+DROP = object()  # herdr_raw(..., field=DROP) leaves the field out
+
+
+def starved_on(raw, coders=CODERS[:1]):
+    """compute() for one opus coder that finished an hour ago and has nothing queued, given Herdr's raw agent list `raw` (None: unreadable)."""
+    return run(data(coders=coders, tasks=[done_on("mml-coder2", NOW - H)], agent_states=fr.agent_states(raw)))
+
+
+def test_starved_needs_interactive_ready_true_as_servbot_does():
+    # m7-flowalert1fix: the dispatcher sends only to `interactive_ready is True`; idle alone is not free
+    assert starved(starved_on([herdr_raw("mml-coder2")])[1]) == [("coder_starved_minutes", "mml-coder2")]  # control
+    for ready in (False, DROP, None, "yes", 1):
+        f, a = starved_on([herdr_raw("mml-coder2", interactive_ready=ready)])
+        assert starved(a) == [] and f["starved_coders"] == [], ready
+    assert starved(starved_on([herdr_raw("mml-coder2", agent_status="done")])[1]) == [("coder_starved_minutes", "mml-coder2")]
+    for status in ("working", "blocked", DROP, None):
+        assert starved(starved_on([herdr_raw("mml-coder2", agent_status=status)])[1]) == [], status
+
+
+def test_starved_is_skipped_when_herdr_is_unavailable():
+    f, a = starved_on(None)
+    assert f["starved_coders"] is None and f["starved_herdr_unread"] is True and starved(a) == []
+    md = fr.render_md(f, a, NOW)
+    assert md.splitlines()[0].endswith("no alerts (coder_starved_minutes skipped: Herdr unavailable)")
+    assert "- starved coders: Herdr unavailable (Servbot's dispatchability cannot be told), check skipped" in md
+    f, a = starved_on([herdr_raw("mml-coder2")])  # control: Herdr read
+    assert f["starved_herdr_unread"] is False and "coder_starved_minutes skipped" not in (md := fr.render_md(f, a, NOW)) \
+        and "- starved coders: Herdr unavailable" not in md
+
+
+@pytest.mark.parametrize("why,raw", [
+    ("no pane_id", dict(pane_id=DROP)), ("empty pane_id", dict(pane_id="")), ("empty terminal_id", dict(terminal_id="")),
+    ("no agent kind", dict(agent=DROP)), ("no title", dict(terminal_title_stripped=DROP)), ("relative cwd", dict(cwd="MML1-decomp")),
+    ("another agent kind", dict(agent="codex")), ("cwd outside the pane's worktrees", dict(cwd="/home/u/MML1-lane6")),
+    ("the orchestrator's title", dict(terminal_title_stripped="mml-orchestrator")), ("no terminal id", dict(terminal_id=DROP)),
+    ("another name", dict(name="mml-coder3"))])
+def test_starved_is_silent_for_an_unusable_or_mismatched_agent(why, raw):
+    """A record Servbot's parser drops, or one its identity check refuses, is a pane the dispatcher skips: never starved."""
+    f, a = starved_on([herdr_raw("mml-coder2", **raw)])
+    assert starved(a) == [] and f["starved_coders"] == [], why
+
+
+def test_starved_first_record_of_a_name_wins_as_in_servbot():
+    first_busy = [herdr_raw("mml-coder2", agent_status="working"), herdr_raw("mml-coder2")]
+    assert starved(starved_on(first_busy)[1]) == []
+    assert starved(starved_on(first_busy[::-1])[1]) == [("coder_starved_minutes", "mml-coder2")]
+
+
+def test_starved_dispatchable_parked_pane_fires_from_herdr_raw_records():
+    """Control: a pane whose task is parked, its agent idle, ready, of its kind and in its worktree, with nothing queued: Servbot would
+    dispatch to it and has nothing to give, so the alert fires, counted from the park."""
+    parked = coder_task("p", lane="decomp", state="parked", started=NOW - 3 * H)
+    d = data(coders=CODERS[:1], tasks=[done_on("mml-coder2", NOW - 4 * H, id="old"), parked], parked_at={"p": NOW - 40 * M},
+             agent_states=fr.agent_states([herdr_raw("mml-coder2")]))
+    f, a = run(d)
+    assert starved(a) == [("coder_starved_minutes", "mml-coder2")] and f["starved_coders"][0]["idle"] == 40 * M
+    # a pane configured `worktree: task` takes any cwd
+    assert starved(run(dict(d, coders=[dict(CODERS[0], worktrees=None)], agent_states=fr.agent_states(
+        [herdr_raw("mml-coder2", cwd="/elsewhere")])))[1]) == [("coder_starved_minutes", "mml-coder2")]
+
+
+def test_agent_states_keeps_what_servbots_parser_keeps():
+    """agent_states() against Servbot's own `herdr.parse_agent` (read-only import): the same records kept, the same status, terminal
+    and readiness."""
+    if not (SERVBOT_SRC / "servbot" / "herdr.py").is_file():
+        pytest.skip(f"no Servbot source at {SERVBOT_SRC} (set SERVBOT_SRC)")
+    assert fr.servbot_core() is not None
+    from servbot import herdr as sc
+    recs = [herdr_raw("a%d" % i, **kw) for i, kw in enumerate([
+        {}, dict(pane_id=DROP), dict(pane_id=""), dict(terminal_id=""), dict(terminal_id=DROP), dict(agent=""), dict(agent=DROP),
+        dict(terminal_title_stripped=DROP), dict(terminal_title_stripped=""), dict(cwd="rel"), dict(cwd=""), dict(interactive_ready=False),
+        dict(interactive_ready=DROP), dict(interactive_ready="yes"), dict(agent_status=DROP), dict(agent_status=3)])]
+    ours = fr.agent_states(recs)
+    for r in recs:
+        try:
+            theirs = sc.parse_agent(r)
+        except sc.Unusable:
+            assert r["name"] not in ours, r
+            continue
+        mine = ours[r["name"]]
+        assert (mine["agent"], mine["terminal"], mine["title"], mine["cwd"], mine["status"], mine["ready"]) == \
+            (theirs["agent"], theirs["terminal"], theirs["title"], theirs["cwd"], theirs["status"], theirs["ready"]), r
 
 
 def test_starved_agrees_with_servbot_pick_next_on_a_blocked_queue(sbq):
@@ -2086,7 +2192,7 @@ def last_task_alerts(a):
 
 
 def test_early_warning_when_every_coder_of_a_model_is_on_a_task_and_nothing_is_queued():
-    coders = CODERS + [{"pane": "mml-coder4", "model": "opus", "lane": "lane4"}]
+    coders = CODERS + [{"pane": "mml-coder4", "model": "opus", "lane": "lane4", "kind": "claude", "worktrees": None}]
     r2 = dict(coder_task("r2", state="running", started=NOW - H), pane="mml-coder2")
     r4 = dict(coder_task("r4", state="running", started=NOW - H), pane="mml-coder4")
     f, a = run(data(coders=coders, tasks=[r2, r4]))

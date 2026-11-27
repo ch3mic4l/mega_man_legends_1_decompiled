@@ -264,10 +264,17 @@ def _servbot_panes(repo):
     return lanes
 
 
+# Servbot's model -> agent table for a config without `models:` (core.DEFAULT_MODELS)
+SERVBOT_DEFAULT_MODELS = {"haiku": {"agent": "claude"}, "sonnet": {"agent": "claude"}, "opus": {"agent": "claude"}, "codex": {"agent": "codex"}}
+
+
 def _servbot_coders(repo):
-    """The enabled coder panes of config/servbot.yaml `panes:` as [{"pane", "model", "lane"}] (a coder pane names `Coder rules` in its
-    `sections:` or has a `lane:`; `enabled: false` panes are left out). One shared queue (user 2026-11-26): a coder takes any ready task of
-    its model that is unbound or bound to its own lane, so the idle alert follows these panes, not the lanes."""
+    """The enabled coder panes of config/servbot.yaml `panes:` as [{"pane", "model", "lane", "kind", "worktrees", "never"}] (a coder pane
+    names `Coder rules` in its `sections:` or has a `lane:`; `enabled: false` panes are left out). One shared queue (user 2026-11-26): a coder
+    takes any ready task of its model that is unbound or bound to its own lane, so the idle alert follows these panes, not the lanes.
+    `kind`, `worktrees` and `never` are what Servbot's `load_panes` gives its dispatcher's identity check: the model's agent (None when the
+    model is not in `models:`, which Servbot refuses), the resolved worktree paths relative to `root:` (None for `worktree: task`) and the
+    `never_dispatch` pattern (`dispatchable()`, m7-flowalert1fix)."""
     p = Path(repo) / "config" / "servbot.yaml"
     try:
         doc = yaml.safe_load(p.read_text())
@@ -275,12 +282,24 @@ def _servbot_coders(repo):
         raise CollectError(f"{p}: {e}")
     if not isinstance(doc, dict) or not isinstance(doc.get("panes") or {}, dict):
         raise CollectError(f"{p}: no `panes:` mapping")
+    models = doc.get("models") if isinstance(doc.get("models"), dict) else SERVBOT_DEFAULT_MODELS
+    root = (p.parent / os.path.expanduser(str(doc.get("root") or "."))).resolve()
+    never = doc.get("never_dispatch") or r"orchestrator"
     coders = []
     for name, pane in (doc.get("panes") or {}).items():
         if not isinstance(pane, dict) or pane.get("enabled") is False or not isinstance(pane.get("model"), str):
             continue
         if "Coder rules" in (pane.get("sections") or []) or pane.get("lane"):
-            coders.append({"pane": str(name), "model": pane["model"], "lane": pane.get("lane")})
+            m = models.get(pane["model"])
+            kind = m.get("agent") if isinstance(m, dict) and isinstance(m.get("agent"), str) else None
+            if pane.get("kind") is not None and pane.get("kind") != kind:
+                kind = None  # Servbot refuses a pane whose kind disagrees with its model's agent
+            wt = pane.get("worktree")
+            wt = [wt] if isinstance(wt, str) else wt
+            wts = None if wt == ["task"] else [str((root / os.path.expanduser(x)).resolve()) for x in wt] \
+                if isinstance(wt, list) and wt and all(isinstance(x, str) and x and x != "task" for x in wt) else []
+            coders.append({"pane": str(name), "model": pane["model"], "lane": pane.get("lane"), "kind": kind, "worktrees": wts,
+                           "never": never})
     return coders
 
 
@@ -519,10 +538,47 @@ def idle_panes():
 
 
 def agent_states(agents):
-    """{agent name: herdr status} for the named agents; None when Herdr is unavailable (the free-pane check then trusts Servbot alone)."""
+    """{agent name: record} for the usable named agents of `herdr agent list`, as Servbot's dispatcher reads them (`Dispatcher.agents()` with
+    `herdr.parse_agent`: a record without a nonempty `pane_id`, a nonempty `terminal_id` when present, a nonempty `agent` kind, a string
+    title and an absolute `cwd` is dropped; the first record of a name wins). A record is {"agent", "terminal" (None when absent), "title",
+    "cwd", "status" (a string, else None), "ready" (`interactive_ready`: a bool; absent or null None; another type False)}. None when Herdr is
+    unavailable: the starvation check is then skipped, as Servbot's pass stops (m7-flowalert1fix)."""
     if agents is None:
         return None
-    return {a["name"]: a.get("agent_status") for a in agents if isinstance(a.get("name"), str)}
+    ok = lambda v: isinstance(v, str) and v != ""
+    found = {}
+    for a in agents:
+        name = a.get("name")
+        if not ok(name) or name in found or not ok(a.get("pane_id")) or ("terminal_id" in a and not ok(a.get("terminal_id"))):
+            continue
+        if not ok(a.get("agent")) or not isinstance(a.get("terminal_title_stripped"), str):
+            continue
+        if not ok(a.get("cwd")) or not os.path.isabs(a["cwd"]):
+            continue
+        ready = a.get("interactive_ready")
+        if ready is not None and not isinstance(ready, bool):
+            ready = False
+        status = a.get("agent_status")
+        found[name] = {"agent": a["agent"], "terminal": a.get("terminal_id"), "title": a["terminal_title_stripped"], "cwd": a["cwd"],
+                       "status": status if isinstance(status, str) else None, "ready": ready}
+    return found
+
+
+def dispatchable(c, a):
+    """Whether Servbot's dispatcher (`Dispatcher.consider()`) would send to coder pane `c` (`_servbot_coders()`) given its Herdr record `a`
+    (`agent_states()`): an agent of that name, the identity check (`Dispatcher.identity()`: the agent kind is the pane's, its cwd is one of
+    the pane's worktrees, neither title nor name matches `never_dispatch`), a terminal id, status idle or done and `interactive_ready`
+    True (False or not reported: not free). The running-task test comes first, in the caller."""
+    if a is None or c.get("kind") is None or a.get("agent") != c["kind"]:
+        return False
+    if c.get("worktrees") is not None and os.path.realpath(a["cwd"]) not in c["worktrees"]:
+        return False
+    never = c.get("never") or r"orchestrator"
+    if re.search(never, a.get("title") or "", re.I) or re.search(never, c["pane"], re.I):
+        return False
+    if a.get("terminal") is None:
+        return False
+    return a.get("status") in ("idle", "done") and a.get("ready") is True
 
 
 def _project_slug(cwd):
@@ -1071,7 +1127,9 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
                   f"first {c['first']} (limit {th['coder_idle_minutes']}m)")
 
     # ---- 4c. starved coders (m7-flowalert1): a free coder pane and no ready task of its model, the empty queue 4b leaves out --------
-    starved = None if d.get("coders") is None or blockers_unread else \
+    # Herdr unreadable (agent_states None): Servbot cannot tell which pane takes input, so neither can this check: skipped, not guessed
+    starved_herdr_unread = d.get("coders") is not None and not blockers_unread and d.get("agent_states") is None
+    starved = None if d.get("coders") is None or blockers_unread or starved_herdr_unread else \
         starved_coder_panes(d["coders"], tasks, by_id, now, d.get("runnable"), d.get("parked_at"), d.get("agent_states"))
     for c in starved or []:
         if c["idle"] is None or c["idle"] / 60 > th["coder_starved_minutes"]:
@@ -1167,7 +1225,7 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
     figures = {"now": now, "window_hours": window_hours, "lanes": lanes, "reviews": reviews, "latency": latency, "idle": idle,
                "events": ev, "tips_ready": tips_ready, "push_gate": push, "summary": summary, "task_panes": task_panes,
                "free_coders": free_coders, "free_coders_unread": blockers_unread,
-               "starved_coders": starved, "type_last_tasks": last_tasks, "orch_context": ctx, "held_tips": held, "progress": prog}
+               "starved_coders": starved, "starved_herdr_unread": starved_herdr_unread, "type_last_tasks": last_tasks, "orch_context": ctx, "held_tips": held, "progress": prog}
     return figures, alerts
 
 
@@ -1213,17 +1271,20 @@ def ready_for(c, tasks, by_id, now, runnable=None):
 
 
 def starved_coder_panes(coders, tasks, by_id, now, runnable=None, parked_at=None, agents=None):
-    """[{"pane", "model", "idle", "since"}] for each coder pane Servbot would dispatch to now (no task running on it; given Herdr's `agents`,
-    {name: status}, its agent idle or done, as Servbot's dispatcher asks) while no ready task of its model is there for it (`ready_for` is
-    empty): the empty queue that `coder_idle_minutes` leaves out (m7-flowalert1). A parked task frees its pane (Servbot clears the task's pane
-    when it parks), so a pane whose task is parked counts once its agent is idle. `idle` counts from the pane's last finish or the park of a
-    task of its lane (`parked_at`, else that task's start); `since` None and idle None when Servbot has no task on record for the pane."""
+    """[{"pane", "model", "idle", "since"}] for each coder pane Servbot would dispatch to now (no task running on it and `dispatchable()` with
+    Herdr's `agents`, `agent_states()`) while no ready task of its model is there for it (`ready_for` is empty): the empty queue that
+    `coder_idle_minutes` leaves out (m7-flowalert1). A parked task frees its pane (Servbot clears the task's pane when it parks), so a pane
+    whose task is parked counts once its agent is dispatchable. `idle` counts from the pane's last finish or the park of a task of its lane
+    (`parked_at`, else that task's start); `since` None and idle None when Servbot has no task on record for the pane. None when Herdr is
+    unavailable (`agents` None): dispatchability cannot be told, so the check is skipped (m7-flowalert1fix)."""
+    if agents is None:
+        return None
     res = []
     for c in coders:
         if any(t.get("state") == "running" and t.get("pane") == c["pane"] for t in tasks):
             continue
-        if agents is not None and agents.get(c["pane"]) not in ("idle", "done"):
-            continue  # working outside Servbot, absent or not ready for input: the dispatcher would not send to it either
+        if not dispatchable(c, agents.get(c["pane"])):
+            continue  # absent, another identity, no terminal, working or not ready for input: the dispatcher would not send to it either
         if ready_for(c, tasks, by_id, now, runnable):
             continue  # coder_idle_minutes' case
         marks = [t["finished"] for t in tasks if t.get("pane") == c["pane"] and t.get("finished") is not None]
@@ -1283,6 +1344,8 @@ def render_md(f, alerts, now, trend=None):
         L.append(f"# Flow report {fmt_time(now)}: {len(alerts)} alert(s) in force: " + "; ".join(f"{k} {s}" for k, s, _ in alerts))
     else:
         L.append(f"# Flow report {fmt_time(now)}: no alerts")
+    if f.get("starved_herdr_unread"):
+        L[-1] += " (coder_starved_minutes skipped: Herdr unavailable)"
     L.append("")
     L.append("## 1. Lanes")
     L.append("| lane | last merge | open tip (status, rev) | unmerged / oldest | changes in a row |")
@@ -1332,6 +1395,8 @@ def render_md(f, alerts, now, trend=None):
             L.append("- free coders: none with a ready task of their model")
         for c in f["free_coders"]:
             L.append(f"- free coder {c['pane']} ({c['model']}): {c['ready']} ready task(s), first {c['first']}, free for {fmt_age(c['idle'])}")
+    if f.get("starved_herdr_unread"):
+        L.append("- starved coders: Herdr unavailable (Servbot's dispatchability cannot be told), check skipped")
     for c in f.get("starved_coders") or []:
         L.append(f"- starved coder {c['pane']} ({c['model']}): no ready task of its model, free "
                  + ("(no Servbot task on record)" if c["idle"] is None else f"for {fmt_age(c['idle'])}"))
