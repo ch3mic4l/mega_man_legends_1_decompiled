@@ -1,4 +1,4 @@
-/* Equivalence test of the FAKEMATCH(ps1-split) `Hud_draw_sprite` (FUNCTIONAL until m7-mainpromo5) (src/main/game_800485E4.c): draws a 2D sprite record as a textured quad (POLY_FT4) at an offset and links it
+/* Equivalence test of the FUNCTIONAL `Hud_draw_sprite` (src/main/game_800485E4.c): draws a 2D sprite record as a textured quad (POLY_FT4) at an offset and links it
  * into the display buffer's ordering table. Title rung of `build/pc/fncov/default.json` (a leaf: no call).
  * The expectation comes from the original asm, read instruction by instruction (Hud_draw_sprite.s of the matching build's split):
  *
