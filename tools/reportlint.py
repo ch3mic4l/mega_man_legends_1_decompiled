@@ -2075,6 +2075,7 @@ O_CENSUS_ROW_RE = re.compile(r"\b(?:census|baseline|measur\w*|inherit\w*|finding
 O_LINTS = ("formlint", "devicelint", "extentlint", "fakematch", "tablecheck", "claimslint", "wrappers", "namepreflight")
 O_ALSO_RE = re.compile(r"^\W*(?:\d+[.)]\s*)?\**also first\b([^:]*):\**\s*(.*)$", re.I)
 O_NONE_RE = re.compile(r"^\W*none\b", re.I)
+O_FINDING_ID_RE = re.compile(r"\bP[0-4](?:\s*#\d+)?(?!\w)")
 O_ITEM_SPLIT_RE = re.compile(r"(?:^|\s)\((\d+)\)\s")
 O_REF_RE = re.compile(r"\bm7-([a-z0-9]+?)(?:-r\d+(?:-(?:review|report|task)(?:\.md)?)?\b|\s+r\d+\b)", re.I)
 O_PATH_RE = re.compile(r"(?<![\w/.~-])((?:[\w.-]+/)+[\w.-]+\.(?:py|c|h|md|yaml|yml|sh|txt|json|press|lua))(?::\d+)?")
@@ -2236,8 +2237,10 @@ def o_census(lines, brief, rows, carried):
 
 
 def also_first_items(brief):
-    """[(label, [keys])] per carried repair of the brief's `Also first` line(s); keys are the cited tasks' stems and file paths that
-    tell the items apart. An item with no key is returned with []."""
+    """[(label, [keys], disc)] per carried repair of the brief's `Also first` line(s); keys are the cited tasks' stems and file paths
+    that tell the items apart. An item with no key is returned with []. Items whose keys are all shared with another item (two
+    repairs from one review on one file: m7-retrotool9 r1 review P2 #2) keep their identity in DISC, a regex of their `(N)` number
+    and review finding id that the covering row must also hold; DISC is None when the keys alone tell the item apart."""
     items = []
     for para, _ in brief_paragraphs(brief):
         m = O_ALSO_RE.match(para.splitlines()[0])
@@ -2248,34 +2251,51 @@ def also_first_items(brief):
         if O_NONE_RE.match(rest.replace("*", "")):
             continue
         parts = O_ITEM_SPLIT_RE.split(rest)
-        chunks = [rest] if len(parts) == 1 else [parts[k + 1] for k in range(1, len(parts) - 1, 2)]
+        chunks = [(None, rest)] if len(parts) == 1 else [(parts[k], parts[k + 1]) for k in range(1, len(parts) - 1, 2)]
         label_refs = {r.lower() for r in O_REF_RE.findall(m.group(1))}
-        for ch in chunks:
+        for sub, ch in chunks:
             refs = {r.lower() for r in O_REF_RE.findall(ch)} | (label_refs if len(chunks) == 1 else set())
             paths = {p for p in O_PATH_RE.findall(ch)}
-            items.append((ch.strip()[:80], refs, paths, f"item {num.group(1)}" if num and len(chunks) == 1 else None))
+            fids = {re.sub(r"\s+", " ", f).upper() for f in O_FINDING_ID_RE.findall(ch)}
+            items.append((ch.strip()[:80], refs, paths, f"item {num.group(1)}" if num and len(chunks) == 1 else None, sub, fids))
     out = []
-    for k, (label, refs, paths, item) in enumerate(items):
-        others = set().union(*[r | p for j, (_, r, p, _) in enumerate(items) if j != k]) if len(items) > 1 else set()
-        keys = [x for x in sorted(refs | paths) if x not in others] or sorted(refs | paths)
-        out.append((label, keys + ([item] if item else [])))
+    for k, (label, refs, paths, item, sub, fids) in enumerate(items):
+        rest_ = [it for j, it in enumerate(items) if j != k]
+        others = set().union(*[r | p for _, r, p, *_ in rest_]) if rest_ else set()
+        keys = [x for x in sorted(refs | paths) if x not in others]
+        disc = None
+        if not keys and refs | paths and rest_:
+            keys = sorted(refs | paths)
+            ofids = set().union(*[f for *_, f in rest_])
+            alts = [rf"\({sub}\)", rf"\b(?:item|carried|repair|also first)\s*\(?#?{sub}\)?(?!\d)"] if sub else []
+            alts += [rf"\b{re.escape(f).replace(r'\ ', r'\s*')}(?!\d)" for f in sorted(fids - ofids)]
+            disc = re.compile("|".join(alts), re.I) if alts else re.compile(r"(?!)")
+        out.append((label, keys + ([item] if item else []), disc))
     return out
 
 
 def o_carried(brief, rows, carried, own):
-    """[O3]: each carried repair of the brief's `Also first` has a row, or an explicit unresolved line under `## Carried`."""
+    """[O3]: each carried repair of the brief's `Also first` has a row, or an explicit unresolved line under `## Carried`. Two
+    repairs that share their task and file are told apart by their `(N)` number or review finding id; a row that names neither is
+    proof of neither."""
     out, notes = [], []
     texts = [raw for _, _, raw, _ in rows] + [x for _, x in carried]
-    for label, keys in also_first_items(brief):
+    for label, keys, disc in also_first_items(brief):
         keys = [k for k in keys if k != own]
         if not keys:
             notes.append(("O3", o_line(rows), f"the brief's carried item \"{label}\" names no task or file this lint can match: whether the "
                           "obligation table has its row is unchecked, not a pass; give it a row that quotes the item"))
             continue
         forms = [x for k in keys for x in ((k,) if k.startswith("item ") else (k, f"m7-{k}") if "/" not in k else (k, Path(k).name))]
-        if not _covers(texts, forms):
-            out.append(("O3", o_line(rows), f"the brief carries \"{label}\" (Also first); no obligation row or `## Carried` line names it "
-                        f"({' / '.join(keys[:3])}): add its row with the repair's evidence and result, or carry it as unresolved"))
+        if disc is not None and disc.pattern == "(?!)":
+            notes.append(("O3", o_line(rows), f"the brief's carried item \"{label}\" shares its task and file with another carried item "
+                          "and has no number or finding id of its own: which row covers it is unchecked, not a pass; give each "
+                          "its own row that quotes it"))
+            continue
+        if not _covers([t for t in texts if disc is None or disc.search(t)], forms):
+            what = " with its own `(N)` number or review finding id (it shares its task and file)" if disc is not None else ""
+            out.append(("O3", o_line(rows), f"the brief carries \"{label}\" (Also first); no obligation row or `## Carried` line names it"
+                        f"{what} ({' / '.join(keys[:3])}): add its row with the repair's evidence and result, or carry it as unresolved"))
     return out, notes
 
 

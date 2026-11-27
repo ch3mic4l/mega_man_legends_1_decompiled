@@ -2316,6 +2316,21 @@ def test_retrotool9_o3_each_carried_repair(tree):
     assert o_found(tree, o_report(tree, [("Item 0 (carried P3)", "redo grep", "grep output", "PASS")]), numbered) == ([], [])
 
 
+def test_retrotool9fix_o3_repairs_of_one_review_and_file(tree):
+    """m7-retrotool9 r1 review P2 #2: two repairs from one review on one file shared their keys, so one row covered both."""
+    brief = ("# Task m7-x\n**Also first:** (1) m7-old1 r1 review P2: fix tools/x.py output. (2) m7-old1 r1 review P3: fix "
+             "tools/x.py input.\n" + O_TABLE_ASK)
+    p2 = ("m7-old1 P2 output", "fix", "tools/x.py", "PASS")
+    found, notes = o_found(tree, o_report(tree, [p2]), brief)
+    assert [r for r, _ in found] == ["O3"] and "input" in found[0][1] and "own `(N)` number" in found[0][1] and notes == []
+    assert o_found(tree, o_report(tree, [p2, ("m7-old1 P3 input", "fix", "tools/x.py", "PASS")]), brief) == ([], [])
+    assert o_found(tree, o_report(tree, [p2, ("Carried (2): old1 input", "fix", "x.py", "PASS")]), brief) == ([], [])
+    # the same finding id on both, and no number to tell them apart: neither row is proof of the other
+    same = brief.replace("P3", "P2")
+    found, _ = o_found(tree, o_report(tree, [p2]), same)
+    assert [r for r, _ in found] == ["O3", "O3"]
+
+
 def test_retrotool9_o4_naming_row(tree):
     brief = "# Task m7-x\n## Do\n1. Each rename gets the naming row citing the proposal's pass.\n" + O_TABLE_ASK
     found, _ = o_found(tree, o_report(tree, [("Fixture `a`", "pass", "x", "PASS")]), brief)
