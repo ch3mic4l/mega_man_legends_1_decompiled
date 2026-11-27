@@ -1137,3 +1137,24 @@ def test_l1_another_overlays_file_and_test_data_placed_in_another_unit_are_not_c
     assert len(got) == 1 and "`tests/test_z.py:1`" in got[0], out
     assert any(l.startswith("- attributed: `tests/test_y.py:2`") and "places in st08 only" in l for l in out.splitlines()), out
     assert "src/ovl/st00/text.c" not in out.split("## Leftover old names")[1] and code == 1, out
+
+
+# m7-reportfill1 (user 2026-11-26 item 9.5): each printed finding says what to change; an ack still matches the message alone.
+def test_every_manifest_tag_has_a_fix_hint():
+    assert set(namepreflight.MANIFEST_TAGS) | {"W1"} == set(namepreflight.MANIFEST_FIX)
+    assert namepreflight.to_clear("Z9") == "" and namepreflight.to_clear("D2").startswith(" -- to clear: ")
+
+
+def test_a_printed_t1_ends_with_its_fix_hint_and_an_ack_still_matches(tmp_path, monkeypatch, capsys):
+    repo, base = make_repo(tmp_path)
+    rename(repo)
+    own_claim(repo, ALL_FILES)
+    code, out = manifest(repo, base, monkeypatch=monkeypatch, capsys=capsys)
+    line = next(l for l in out.splitlines() if l.startswith("namepreflight: [T1]") and CALLER in l)
+    assert line.endswith(namepreflight.to_clear("T1")) and "namepreflight ack [TAG]" in line and code == 1
+    msg = line[len("namepreflight: [T1] "):].split(" -- to clear: ")[0]
+    report = tmp_path / "report.md"
+    report.write_text(f"- namepreflight ack [T1] `{msg.split(': ', 1)[1][:40]}`: the claim came late, accepted by the orchestrator\n")
+    open_before = out.count("namepreflight: [T1]")
+    code, out = manifest(repo, base, "--report", str(report), monkeypatch=monkeypatch, capsys=capsys)
+    assert out.count("namepreflight: ACKNOWLEDGED") == 1 and out.count("namepreflight: [T1]") == open_before - 1, out

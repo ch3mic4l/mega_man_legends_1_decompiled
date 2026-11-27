@@ -1348,11 +1348,15 @@ def run(a):
     if getattr(a, "evidence", False):
         counts = ", ".join(f"{n} {v}" for v, n in sorted(live[1].items())) or "no claim rows"
         if live[0]:
+            print("To clear a LIVE row: revert the renames in its files and list them under the report's deferrals (rerun with "
+                  "--skipped REPORT) until that task is merged; ruling 23 decides what is live.")
             print(f"namepreflight: LIVE {live[0]} claim row(s) over renamed files ({nfiles} file(s); {counts})")
             return 1
         print(f"namepreflight: OK evidence ({len(events)} rename(s) in {nfiles} file(s); {counts})")
         return 0
     if counted:
+        print("To clear an UNRELEASED row: its owner releases it in docs/claims.md, or revert the renames in its files and list them "
+              "under the report's deferrals (rerun with --skipped REPORT); ruling 23 (only a live claim blocks): --evidence.")
         print(f"namepreflight: UNRELEASED {counted} claim row(s) over renamed files ({nfiles} file(s);"
               f" {revcount} of them reverted)")
         return 1
@@ -1433,6 +1437,31 @@ MANIFEST_TAGS = {
     "C1": "competing live claim whose own range changes a caller",
     "L1": "old name left at the tip (m7-retrotool6)", "L2": "prefixed overlay old name left in a fixture (m7-retrotool6)",
     "D1": "two open claim rows of one task (m7-retrotool6)", "D2": "claim row open after its release (m7-retrotool6)"}
+# What to change to clear each manifest finding (m7-reportfill1, user 2026-11-26 item 9.5), printed after it as ` -- to clear: ...`. The
+# message alone is what an ack's quoted subject is matched against. ACK_FORM is the report line that accounts for a finding instead.
+ACK_FORM = "- namepreflight ack [TAG] `<8+ chars of the message>`: <why, 3+ words>"
+MANIFEST_FIX = {
+    "T1": "a claim row must precede the first edit; for a commit already made, write the ack line in the report: " + ACK_FORM,
+    "T2": "commit a claim row that covers the file again before the next edit; for the edit already made, write the ack line",
+    "T3": "add the renamed destination path to your open claim row in docs/claims.md (a new commit), or write the ack line",
+    "T4": "add the function's address to your claim row's address list in docs/claims.md (a new commit), or write the ack line",
+    "B1": "revert the rename (the function is ineligible at BASE: docs/lane-rules-naming.md), or write the ack line naming the ruling "
+          "that allows it",
+    "B2": "make the lint measure (fix the parse error or setup it names) and rerun; a B2 cannot be acknowledged",
+    "C1": "revert the rename's edits in that file and defer it (list it under the report's deferrals) until the LIVE task is merged, or "
+          "write the ack line with the ruling 23 reason it is not live",
+    "L1": "replace the old name with the new one at the lines named (a comment or doc too), or write the ack line",
+    "L2": "rename the fixture file (`git mv`) and its registry/fixture names to the new name, or write the ack line",
+    "D1": "close all but one of the task's open rows in docs/claims.md (one row per task)",
+    "D2": "set that row's state to released in docs/claims.md (a new commit)",
+    "W1": "retain the lint's output (`tools/checksummary.py run --check NAME -- COMMAND`) and name its path on the line, or drop the "
+          "passing claim",
+}
+
+
+def to_clear(tag):
+    """The ` -- to clear: ...` hint printed after a manifest finding (empty for an unknown tag)."""
+    return f" -- to clear: {MANIFEST_FIX[tag]}" if tag in MANIFEST_FIX else ""
 
 
 def name_word(name):
@@ -2427,7 +2456,7 @@ def run_manifest(a, base, tip, own, r):
     for n in notes:
         print(n)
     for tag, msg in tf:
-        print(f"- [{tag}] {msg}")
+        print(f"- [{tag}] {msg}{to_clear(tag)}")
     if not edits:
         print("- no file")
 
@@ -2695,13 +2724,13 @@ def run_manifest(a, base, tip, own, r):
     for n in lnotes:
         print(n)
     for tag, msg in lf:
-        print(f"- [{tag}] {msg}")
+        print(f"- [{tag}] {msg}{to_clear(tag)}")
     if not lf and not lnotes:
         print("- none")
     cr = claim_row_checks(a.repo, base, tip, commits, a.task)
     print("\n## Claim rows (the tasks whose rows the range's own commits wrote)\n")
     for tag, msg in cr:
-        print(f"- [{tag}] {msg}")
+        print(f"- [{tag}] {msg}{to_clear(tag)}")
     if not cr:
         print("- one open row per task, none open after its release")
     findings += lf + cr
@@ -2716,10 +2745,11 @@ def run_manifest(a, base, tip, own, r):
                     continue
                 m = ACK.match(line)
                 if not m or len(m.group(4).split()) < 3:
-                    bad_acks.append(f"{a.report}:{i}: malformed ack line (`- namepreflight ack [T1] `subject`: why, 3+ words`)")
+                    bad_acks.append(f"{a.report}:{i}: malformed ack line: write it as {ACK_FORM}")
                     continue
                 if m.group(1) == "B2":  # m7-retrotool3 item 4: an ack cannot stand in for a measurement
-                    bad_acks.append(f"{a.report}:{i}: ack [B2] refused: an unmeasured eligibility is rerun, not acknowledged")
+                    bad_acks.append(f"{a.report}:{i}: ack [B2] refused: an unmeasured eligibility is rerun, not acknowledged: "
+                                    "delete the line and rerun with the lint measuring")
                     continue
                 acks.append([i, m.group(1), m.group(2) or m.group(3), False])
     open_f = []
@@ -2730,14 +2760,15 @@ def run_manifest(a, base, tip, own, r):
             print(f"namepreflight: ACKNOWLEDGED ({a.report}:{hit[0]}) [{tag}] {msg}")
         else:
             open_f.append((tag, msg))
-            print(f"namepreflight: [{tag}] {msg}")
+            print(f"namepreflight: [{tag}] {msg}{to_clear(tag)}")
     for x in acks:
         if not x[3]:
-            bad_acks.append(f"{a.report}:{x[0]}: ack [{x[1]}] `{x[2]}` matches no finding")
+            bad_acks.append(f"{a.report}:{x[0]}: ack [{x[1]}] `{x[2]}` matches no finding: quote words of a printed finding of "
+                            "that tag (the message before ` -- to clear:`), or delete the line")
     for b in bad_acks:
         print(f"namepreflight: {b}")
     for tag, msg in warns:  # m7-retrotool6 item 4: advisory, never in the exit status
-        print(f"namepreflight: warning [{tag}] {msg}")
+        print(f"namepreflight: warning [{tag}] {msg}{to_clear(tag)}")
     wtail = f"; {len(warns)} warning(s) (W1 unmeasured lint line)" if warns else ""
     counts = ", ".join(f"{t} {sum(1 for x, _ in open_f if x == t)}" for t in MANIFEST_TAGS if any(x == t for x, _ in open_f))
     tail = (f"namepreflight: manifest {len(entries)} rename(s), {len(edits)} file(s) timed, {len(funcs)} function(s) at BASE, "

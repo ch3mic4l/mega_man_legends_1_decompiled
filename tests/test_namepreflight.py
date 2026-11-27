@@ -81,6 +81,7 @@ def test_rename_into_a_file_claimed_in_progress(tmp_path, capsys):
     assert "docs/claims.md:5 at" in row and "(in progress)" in row
     assert "farmhits (lane1) / m7-stgsingle1 r1" in row and row.endswith("| UNRELEASED |")
     assert out.splitlines()[-1].startswith("namepreflight: UNRELEASED 1 claim row(s)")
+    assert out.splitlines()[-2].startswith("To clear an UNRELEASED row: ")      # m7-reportfill1: what to change, above the last line
     # Item 3: the symbols file that records the rename is in the inventory and the claim lookup, beside the caller.
     (sym,) = rows_for(table, "config/symbols.us.main.txt")
     assert "func_80031734 -> Pool_take_object" in sym and sym.endswith("| none |  | unclaimed |")
