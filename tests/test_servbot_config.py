@@ -28,8 +28,11 @@ def sb():
 
 
 def committed_config(core, tmp_path):
-    """The queue config of HEAD (the orchestrator's main checkout keeps uncommitted live edits in the working file), `root` pinned to this tree."""
-    r = subprocess.run(["git", "show", "HEAD:config/servbot.yaml"], cwd=ROOT, capture_output=True, text=True)
+    """The queue config as staged in the index (`git show :config/servbot.yaml`), `root` pinned to this tree. Not the working file: the
+    orchestrator's main checkout may hold uncommitted live edits there. Not `HEAD:` either: mergetip runs these tests on the staged,
+    uncommitted merge, where HEAD is still master and only the index holds the merged config (m7-cfgsplit1fix r2). On a clean tree the
+    index equals HEAD."""
+    r = subprocess.run(["git", "show", ":config/servbot.yaml"], cwd=ROOT, capture_output=True, text=True)
     if r.returncode != 0:
         pytest.skip(f"config/servbot.yaml is not readable from git: {r.stderr.strip()}")
     assert "\nroot: ..\n" in r.stdout
