@@ -10,7 +10,7 @@
 # (load-first-slip, door-pre, door-a, door-b, door-end: the Seek bit's buffer-phase slip) are gone. `frame_run.py --cd-timing off` needs them back
 # (git history: the file before m7-cdflip1).
 # User ruling 2026-11-26 ~21:15, m7-cdphase3-r1 option A: keep R16 psx-spx order.
-moments:
+moments: {}
 # Deferred with the charge-only moments (whole-chain-green gate, user accepted recommendation).
 #   clozer-area5-later:
 #     class: gpu
