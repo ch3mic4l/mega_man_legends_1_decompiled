@@ -166,7 +166,25 @@ def test_merge_leaves_markers_when_both_sides_changed_one_row(old_repo):
     subprocess.run(["git", "merge", "--no-ff", "--no-commit", "lane"], cwd=r, capture_output=True)
     res = tool(r, "merge", base, "lane")
     assert res.returncode == ns.MERGE_CONFLICT and "docs/naming/st05.md: 1 conflict(s)" in res.stdout
-    assert "<<<<<<< ours" in p.read_text()
+    assert "<<<<<<< split" in p.read_text()
+
+
+def test_a_lanes_step0_merge_of_the_split_master(old_repo):
+    """The other direction: the old-format lane merges the split master (its Step 0); its changes go into master's parts."""
+    r = old_repo
+    old_format_branches(r)
+    git(r, "checkout", "-q", "lane")
+    base = git(r, "merge-base", "HEAD", "master")
+    subprocess.run(["git", "merge", "--no-ff", "--no-commit", "master"], cwd=r, capture_output=True)
+    res = tool(r, "merge", base, "master")
+    assert res.returncode == 0, res.stdout + res.stderr
+    st05 = (r / "docs/naming/st05.md").read_text()
+    assert "behaviour: y (lane)" in st05 and "St05_master" in st05
+    assert "## m7-lane r1" in (r / "docs/naming-log/st09.md").read_text()
+    assert (r / "docs/naming.md").read_text() == git(r, "show", "master:docs/naming.md") + "\n"
+    assert git(r, "diff", "--name-only", "--diff-filter=U") == ""
+    git(r, "commit", "-qm", "step 0")
+    assert ns.MARKER in git(r, "show", "HEAD:docs/naming.md")
 
 
 def test_merge_does_nothing_for_a_split_branch(old_repo):

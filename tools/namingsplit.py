@@ -25,9 +25,11 @@ split file in the working tree (as tools/playthrough_split.py does for docs/pc-p
   verify OLD [NEW]         prove the split of OLD's two old files: the parts in the working tree (or at revision NEW) are
                            what `split` gives, and, by an independent reading, every old row line is in exactly one part,
                            in the old order (and the prose in the hub or notes.md, in order)
-  merge BASE THEIRS        (in a merge, after `git merge`) when THEIRS has the old single files and the working tree the
-                           split ones: route THEIRS' changes since BASE into the split files and stage them; exit 10 when
-                           a part has conflicts (markers left, nothing staged for that part), 0 when nothing needs routing
+  merge BASE THEIRS        (in a merge of THEIRS into HEAD, after `git merge`) when one side has the old single files and
+                           the other the split ones: route the old side's changes since BASE into the split files (the
+                           hub is the split side's) and stage them; exit 10 when a part has conflicts (markers left,
+                           nothing staged for that part), 0 when nothing needs routing. The orchestrator's merge of an
+                           old-format tip (tools/orch/mergetip.sh) and a lane's Step 0 merge of the split master alike
 Exit 2 on a handled error.
 """
 import argparse
@@ -440,35 +442,40 @@ def verify(rev, top, new=None):
 # --- merge: route an old-format side --------------------------------------------------------------------------------------
 
 def merge(base, theirs, top):
+    """Route the old-format side's changes since BASE into the split side's parts, in the working tree of a merge of THEIRS
+    into HEAD: the orchestrator's merge of an old-format lane tip into master (THEIRS old) or a lane's Step 0 merge of the split
+    master into its old-format branch (HEAD old). Both sides split, or both old: nothing to route."""
     routed, conflicted = [], False
     for path in (NAMES, LOG):
-        ttext = git_show(theirs, path)
-        head = git_show("HEAD", path)
-        if is_split(path, ttext) or not is_split(path, head):
-            continue  # THEIRS is split too (Git merged the parts), or HEAD is not split: nothing to route
-        btext = git_show(base, path)
+        htext, ttext = git_show("HEAD", path), git_show(theirs, path)
+        if is_split(path, htext) == is_split(path, ttext):
+            continue
+        old, new = (theirs, "HEAD") if is_split(path, htext) else ("HEAD", theirs)
+        btext, otext = git_show(base, path), git_show(old, path)
         if is_split(path, btext):
-            raise ValueError(f"{base}:{path} is split but {theirs}:{path} is not: the branch went back to the old layout")
-        bparts, tparts = split_one(path, btext), split_one(path, ttext)
-        # the hub as HEAD has it (Git's merge of the old file into the hub is no merge: drop it)
+            raise ValueError(f"{base}:{path} is split but {old}:{path} is not: the branch went back to the old layout")
+        bparts, oparts = split_one(path, btext), split_one(path, otext)
+        # the hub as the split side has it (Git's merge of the old file into the hub is no merge: drop it)
         with open(os.path.join(top, path), "w", encoding="utf-8") as f:
-            f.write(head)
+            f.write(git_show(new, path))
         with tempfile.TemporaryDirectory() as tmp:
-            for rel in sorted(set(bparts) | set(tparts)):
-                b, t = bparts.get(rel, ""), tparts.get(rel, "")
+            for rel in sorted(set(bparts) | set(oparts)):
+                if rel == path:
+                    continue
+                b, t = bparts.get(rel, ""), oparts.get(rel, "")
                 if b == t:
                     continue
                 bf, tf = os.path.join(tmp, "base"), os.path.join(tmp, "theirs")
                 open(bf, "w", encoding="utf-8").write(b)
                 open(tf, "w", encoding="utf-8").write(t)
-                ours = os.path.join(top, rel)
-                if not os.path.exists(ours):
-                    os.makedirs(os.path.dirname(ours), exist_ok=True)
-                    open(ours, "w", encoding="utf-8").write(b)
-                rc = subprocess.run(["git", "merge-file", "-L", "ours", "-L", "base", "-L", "theirs", ours, bf, tf]).returncode
+                target = os.path.join(top, rel)
+                if not os.path.exists(target):
+                    os.makedirs(os.path.dirname(target), exist_ok=True)
+                    open(target, "w", encoding="utf-8").write(b)
+                rc = subprocess.run(["git", "merge-file", "-L", "split", "-L", "base", "-L", "old-format", target, bf, tf]).returncode
                 if not 0 <= rc <= 127:
                     raise ValueError(f"{rel}: git merge-file failed (exit {rc})")
-                print(f"namingsplit: {rel}: {'merged' if rc == 0 else f'{rc} conflict(s)'} (old-format {path} of {theirs[:10]})")
+                print(f"namingsplit: {rel}: {'merged' if rc == 0 else f'{rc} conflict(s)'} (old-format {path} of {old[:10]})")
                 if rc == 0:
                     git("add", "--", rel)
                     routed.append(rel)
