@@ -765,7 +765,7 @@ probes: its `PLAIN MATCHES` and `NEEDED ... comment: NO` lines are the finding, 
 `tools/extentlint.py --range <base> <head>` and `tools/xdeclcheck.py --range <base> <head>` (from any checkout holding both commits; run with
 `.venv/bin/python`) and `git diff --check <base> <head>`: a `LINT` or `XDECL` line is a finding. As your last action, reply in this pane with the review path and one line.
 
-**Verdict (user 2026-11-24).** `VERDICT: CHANGES REQUESTED` only for a P1 finding or a P2 of class `code`, `rule`, `docs` or `process`. Findings that are all P3, or P2 of class `lint`, get `VERDICT: APPROVE`; the orchestrator carries them into the lane's next brief as "Also first" (no fix round). Same rule in `docs/lane-rules.md`, "Reviewer rules".
+**Verdict (user 2026-11-24, amended user 2026-11-26).** Except for docs-only findings, `VERDICT: CHANGES REQUESTED` only for a P1 finding or a P2 of class `code`, `rule`, `docs` or `process`. Findings that are all P3, or P2 of class `lint`, get `VERDICT: APPROVE`; the orchestrator carries them into the lane's next brief as "Also first" (no fix round). For docs-only findings, follow `docs/lane-rules.md`, "Reviewer rules" (user 2026-11-26): APPROVE, no fix round, carry into the first commit of the lane's next task and track in `.team/orch/carried-findings.md`; verdict-changing figures or statements (a tier, a test result, a claim), and `code` or `rule` findings, are excluded.
 
 **Lean reviews (user 2026-10-24, saving Codex usage).** A review is a reading of the diff plus the lints; the build and the test suites
 are someone else's job:

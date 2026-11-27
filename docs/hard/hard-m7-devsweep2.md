@@ -75,7 +75,7 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | Logo_scene_wait | logo | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 662b2325a |
 | func_8003234C | main | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | e5ee529a2 |
 | func_800323FC | main | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | e5ee529a2 |
-| func_80032538 | main | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | e5ee529a2 |
+| Actor_anim_step_pose | main | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | e5ee529a2 |
 | Actor_bone_pose_build | main | c FUNCTIONAL | kept at r2: no other function in the unit or overlay family has this frame size and unused local area | e5ee529a2 |
 | Sce_flag_test | main | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | a3dac45ba |
 | func_80037CD8 | main | c FUNCTIONAL | kept at r2: `12 * rec` formed as a local inside the loop (a value parked in a local) besides the pad | b621e071e |
@@ -637,7 +637,7 @@ the `shl_*` shells or the `st*` stages. The formlint findings of the restored fu
 ### Restored from D5 (119)
 
 - logo: Logo_scene_movie, Logo_scene_wait
-- main: Sce_flag_test, func_8003234C, func_800323FC, func_80032538, func_80044BA0, func_80045170
+- main: Sce_flag_test, func_8003234C, func_800323FC, Actor_anim_step_pose, func_80044BA0, func_80045170
 - shl: func_800D8840, func_800D8A88
 - st00: Title_step_cue_00_timed_actor_modes, func_80101F7C, func_80106218, func_8010F47C, func_8010F674, func_8010F9F4, func_80113354, func_80116750
 - st02: func_80101B2C, func_80105E60

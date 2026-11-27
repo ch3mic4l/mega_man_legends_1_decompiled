@@ -1,7 +1,7 @@
-/* Equivalence test of `func_80032538` (FAKEMATCH(frame-pad) since m7-mainpromo5; src/main/actor_anim.c): the animation tick of an actor record's
+/* Equivalence test of `Actor_anim_step_pose` (FAKEMATCH(frame-pad) since m7-mainpromo5; src/main/actor_anim.c): the animation tick of an actor record's
  * primary set of fields that reloads only the pose (the twin of func_80032488 without Actor_pose_build_yaw): +0x94 the animation's entry table,
  * +0x98 the current entry, +0xA4 the word copied from it whose byte 1 (+0xA5) is the delay count; then Actor_anim_unpack_pose(record).
- * The expectation comes from the original asm, read instruction by instruction (func_80032538.s of the matching build's split):
+ * The expectation comes from the original asm, read instruction by instruction (Actor_anim_step_pose.s of the matching build's split):
  *
  *   - lbu delay,0xA5; lw entry,0x98; delay-1 stored back to 0xA5 (a byte: 0 wraps to 0xFF); the rest only when the byte is 0 (sll 24, bnez);
  *   - lb c,3(entry) (signed): c >= 0 -> the entry reread from 0x98, entry+8 stored at 0x98 and the word at entry+8 stored at 0xA4; c == -1 -> the
@@ -28,7 +28,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void func_80032538(void *rec);
+void Actor_anim_step_pose(void *rec);
 void Actor_anim_unpack_pose(u8 *actor);
 
 #define REC_OFF 0x000C0000u /* an arbitrary record, 0xB0 bytes used */
@@ -152,7 +152,7 @@ static void run_case(u8 ctl, u8 delay, int fill) {
     /* the function */
     memcpy(a, img, sizeof(img));
     memcpy(sp, spad, sizeof(spad));
-    func_80032538(ps1ram + REC_OFF);
+    Actor_anim_step_pose(ps1ram + REC_OFF);
     memcpy(got_rec, a, sizeof(img));
     memcpy(got_spad, sp, sizeof(spad));
 
@@ -160,7 +160,7 @@ static void run_case(u8 ctl, u8 delay, int fill) {
     if (!ok)
         for (k = 0; k < sizeof(img); k++)
             if (got_rec[k] != want_rec[k]) {
-                fprintf(stderr, "func_80032538(ctl 0x%02X, delay %u, fill %d): byte 0x%X of the record image: got 0x%02X, want 0x%02X\n", ctl, delay, fill, k,
+                fprintf(stderr, "Actor_anim_step_pose(ctl 0x%02X, delay %u, fill %d): byte 0x%X of the record image: got 0x%02X, want 0x%02X\n", ctl, delay, fill, k,
                         got_rec[k], want_rec[k]);
                 break;
             }
@@ -168,13 +168,13 @@ static void run_case(u8 ctl, u8 delay, int fill) {
     FT_CHECK(memcmp(got_rec, model, sizeof(img)) == 0); /* the pose reload writes no record byte */
     ok = memcmp(got_spad, want_spad, sizeof(spad)) == 0;
     if (!ok)
-        fprintf(stderr, "func_80032538(ctl 0x%02X, delay %u, fill %d): the scratchpad differs from the reference pose reload\n", ctl, delay, fill);
+        fprintf(stderr, "Actor_anim_step_pose(ctl 0x%02X, delay %u, fill %d): the scratchpad differs from the reference pose reload\n", ctl, delay, fill);
     FT_CHECK(ok);
     FT_CHECK(memcmp(ta, timg, sizeof(timg)) == 0); /* the table is only read */
     FT_CHECK(memcmp(tr, tree, sizeof(tree)) == 0); /* the frame tree is only read */
 }
 
-void functest_func_80032538(void) {
+void functest_Actor_anim_step_pose(void) {
     unsigned ctl, rep, k;
     static const u8 delays[] = {1, 2, 0, 0x80, 0xFF, 7};
     u8 frames_seen[16] = {0};

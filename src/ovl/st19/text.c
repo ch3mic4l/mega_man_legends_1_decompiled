@@ -1982,7 +1982,7 @@ void St19_update_linked_part(u8 *part) {
     ((StgMove *)part)->fix.x = (u32)(s32)((StgRec *)part)->pos.x << 16;
     ((StgMove *)part)->fix.y = (u32)(s32)((StgRec *)part)->pos.y << 16;
     ((StgMove *)part)->fix.z = (u32)(s32)((StgRec *)part)->pos.z << 16;
-    func_80032538(part);
+    Actor_anim_step_pose(part);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x138)) = ((StgRec *)part)->f330;
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x148)) = *(u16 *)&((StgRec *)part)->f332; /* PS1-layout: read as a u16 */
     Actor_pose_build_yaw(part);
@@ -2461,7 +2461,7 @@ extern u32 D_80117A00[];
 
 /* Calls St19_step_part_damage and D_80117A00[f09]; copies f180[1] and f180[3] into positions at 0x2D8 and
  * 0x2E0, sets the fixed words at 0x314 from each << 16 and runs Position_add_rotated_offset (f56 & 0xFFF, 0,
- * -0xD40, -0x698 for the first, +0x698 for the second); then func_80032538, f330 and f332 to
+ * -0xD40, -0x698 for the first, +0x698 for the second); then Actor_anim_step_pose, f330 and f332 to
  * scratchpad 0x138 and 0x148, Actor_pose_build_yaw. */
 void St19_step_paired_actor_parts(u8 *h) {
     StgRec *r = (StgRec *)h; /* table handler type */
@@ -2481,7 +2481,7 @@ void St19_step_paired_actor_parts(u8 *h) {
     fix[1] = (u32)(s32)b->y << 16;
     STG_SET_HALF_PAIR_WORD(r->f31C, r->f31E, (u32)(s32)b->z << 16);
     Position_add_rotated_offset((s16 *)b, fix, (u16)r->f56 & 0xFFF, 0, -0xD40, 0x698);
-    func_80032538(r);
+    Actor_anim_step_pose(r);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x138)) = r->f330;
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x148)) = *(u16 *)&r->f332; /* PS1-layout: read as a u16 */
     Actor_pose_build_yaw((u8 *)r);
@@ -2620,7 +2620,7 @@ void St19_init_kind_40_scene_actor(StgRec *actor) {
         actor->f00 |= 2;
         func_8002F9C4((u8 *)actor, &actor->f03);
         func_800322A8((u8 *)actor, 8, 0);
-        func_80032538(actor);
+        Actor_anim_step_pose(actor);
         Actor_pose_build_yxz((u8 *)actor);
         actor->f0D = actor->f0D + 1;
         actor->state = actor->state + 1;
@@ -2632,21 +2632,21 @@ void St19_init_kind_40_scene_actor(StgRec *actor) {
 }
 
 
-/* Only when state is 0: pos.y = -0x82, func_80032538, Actor_pose_build_yxz, state += 1. */
+/* Only when state is 0: pos.y = -0x82, Actor_anim_step_pose, Actor_pose_build_yxz, state += 1. */
 void St19_pose_kind_40_actor_at_y_minus_82(StgRec *r) {
     if (r->state == 0) {
         r->pos.y = -0x82;
-        func_80032538(r);
+        Actor_anim_step_pose(r);
         Actor_pose_build_yxz((u8 *)r);
         r->state = r->state + 1;
     }
 }
 
-/* Only when state is 0: pos.y = 0x46, func_80032538, Actor_pose_build_yxz, state += 1. */
+/* Only when state is 0: pos.y = 0x46, Actor_anim_step_pose, Actor_pose_build_yxz, state += 1. */
 void St19_pose_kind_40_actor_at_y_46(StgRec *r) {
     if (r->state == 0) {
         r->pos.y = 0x46;
-        func_80032538(r);
+        Actor_anim_step_pose(r);
         Actor_pose_build_yxz((u8 *)r);
         r->state = r->state + 1;
     }
@@ -2888,11 +2888,11 @@ s32 func_8001A050(s32, StgPos *);
 
 /* Per frame: calls St19_apply_body_and_part_damage; when f08 is not 3: St19_damage_probed_hit_8000 when mask 0x04 of the byte at
  * +0x363, func_8003648C(rec + 0x334, rec), D_80117B50[f09], D_80117B48[byte 0x365] when (s8)f366
- * != -1 and mask 0x04 of the byte at +0x363, func_80032538, scratchpad 0x14A/0x162 from the sub
+ * != -1 and mask 0x04 of the byte at +0x363, Actor_anim_step_pose, scratchpad 0x14A/0x162 from the sub
  * halfwords, Actor_pose_build_yaw, then func_800341BC calls at f180[0..7] (y offsets, two rotated by
  * Position_add_rotated_offset; f180[4] and f180[7] only when sub f70 / f72 > 0), and a sound/effect step on mask
  * 0x01 of fA6 or of sub f7B (func_8001A050(0x1B0), Camera_set_shake_from_distance). When f08 is 3 only
- * func_80032538 and Actor_pose_build_yaw. Always: func_8002C8CC when mask 0x02 of f00, and clears the
+ * Actor_anim_step_pose and Actor_pose_build_yaw. Always: func_8002C8CC when mask 0x02 of f00, and clears the
  * first word of the four sub.grp entries. */
 /* Dispatch the actor state and update its model.
  * Queue contacts from its eight model points and clear their transient results. */
@@ -2911,7 +2911,7 @@ void St19_update_eight_point_actor(u8 *record) {
         if (*(s8 *)&actor->f366 != -1 && (*((u8 *)actor + 0x363) & 4)) { /* PS1-layout: 0x363 */
             PS1_FN(StgFn, D_80117B48[*((u8 *)actor + 0x365)])(actor); /* PS1-layout: the byte 0x365 */
         }
-        func_80032538(actor);
+        Actor_anim_step_pose(actor);
         *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x14A)) = contact->f68;
         *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x162)) = *(u16 *)&contact->f6A; /* read as a u16: a plain s16 read lets the scheduler hoist this load above the first store */
         Actor_pose_build_yaw((u8 *)actor);
@@ -2968,7 +2968,7 @@ void St19_update_eight_point_actor(u8 *record) {
             contact->f7B = (contact->f7B & 0xFE) | 2;
         }
     } else {
-        func_80032538(actor);
+        Actor_anim_step_pose(actor);
         Actor_pose_build_yaw((u8 *)actor);
     }
     if (actor->f00 & 2) {
@@ -3618,14 +3618,14 @@ void St19_damage_probed_hit_8000(StgMove *rec) {
 
 extern u32 D_80117B70[];
 
-/* Calls St19_apply_body_and_part_damage, D_80117B70[f09], func_80032538 and Actor_pose_build_yaw, then clears f314 and the
+/* Calls St19_apply_body_and_part_damage, D_80117B70[f09], Actor_anim_step_pose and Actor_pose_build_yaw, then clears f314 and the
  * words at +0x31C, +0x324 and +0x32C. */
 void St19_step_eight_point_actor_state_and_pose(u8 *h) {
     StgRec *r = (StgRec *)h;
 
     St19_apply_body_and_part_damage(r);
     PS1_FN(StgFn, D_80117B70[r->f09])(r);
-    func_80032538(r);
+    Actor_anim_step_pose(r);
     Actor_pose_build_yaw(h);
     r->f314 = 0;
     STG_SET_HALF_PAIR(r->f31C, r->f31E, 0, 0);
@@ -3756,7 +3756,7 @@ void St19_init_kind_41_scene_actor(StgRec *actor) {
         actor->f00 |= 2;
         func_8002F9C4((u8 *)actor, &actor->f03);
         func_800322A8((u8 *)actor, 8, 0);
-        func_80032538(actor);
+        Actor_anim_step_pose(actor);
         Actor_pose_build_yxz((u8 *)actor);
         actor->f0D = actor->f0D + 1;
         actor->state = actor->state + 1;
@@ -3767,21 +3767,21 @@ void St19_init_kind_41_scene_actor(StgRec *actor) {
     }
 }
 
-/* Only when state is 0: pos.y = -0x50, func_80032538, Actor_pose_build_yxz, state += 1. */
+/* Only when state is 0: pos.y = -0x50, Actor_anim_step_pose, Actor_pose_build_yxz, state += 1. */
 void St19_pose_kind_41_actor_at_y_minus_50(StgRec *r) {
     if (r->state == 0) {
         r->pos.y = -0x50;
-        func_80032538(r);
+        Actor_anim_step_pose(r);
         Actor_pose_build_yxz((u8 *)r);
         r->state += 1;
     }
 }
 
-/* Only when state is 0: pos.y = 0, func_80032538, Actor_pose_build_yxz, state += 1. */
+/* Only when state is 0: pos.y = 0, Actor_anim_step_pose, Actor_pose_build_yxz, state += 1. */
 void St19_pose_kind_41_actor_at_y_0(StgRec *r) {
     if (r->state == 0) {
         r->pos.y = 0;
-        func_80032538(r);
+        Actor_anim_step_pose(r);
         Actor_pose_build_yxz((u8 *)r);
         r->state += 1;
     }

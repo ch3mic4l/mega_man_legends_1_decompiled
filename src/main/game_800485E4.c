@@ -9460,25 +9460,31 @@ found:
 
 /* Hud_row_remove_object (proposed). Finds the first active HUD row for the supplied object in slots 2..4.
  * Decrements its count and clears its 32-byte payload, keeping the object word. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: removes the first occupied HUD row with the requested object.
- * Only rows 2..4 are searched; the saved object word survives the clear. Every caller passes the
- * object's pointer (m7-xdeclall1: a u32 here truncated it on the PC), compared with the row's PS1 address word.
- * Equivalence test: src/pc/functest/func_8005D6E8.c. */
+/* The asm keeps the row offset (initially 0x48) and the count of examined rows
+ * in separate registers; stop after three rows. The found label preserves its
+ * out-of-loop clear. The eight split stores preserve the PS1 word widths while
+ * writing the declared fields on PC (ruling 2026-11-19). */
+/* FAKEMATCH(ps1-split, edited body): eight registered payload word clears; hand-written access-width casts refused 2026-11-19. */
 void func_8005D6E8(void *object) {
-    s32 i;
-    for (i = 2; i < 5; i++) {
-        HudRow *row = &D_800BBD78[0].row[i];
-        if (row->mode != 0 && row->obj == PS1_A(object)) {
-            D_80098AF0 = (s32)((u32)D_80098AF0 - 1);
-            memset(row, 0, 0x20);
-            return;
-        }
+    s32 row_index;
+    u32 scanned;
+    for (row_index = 2, scanned = 0; scanned < 3; row_index++, scanned++) {
+        if (D_800BBD78[0].row[row_index].mode != 0 && D_800BBD78[0].row[row_index].obj == PS1_A(object)) goto found;
+    }
+    return;
+found:
+    {
+        D_80098AF0 = (s32)((u32)D_80098AF0 - 1);
+        PS1_SET_BYTE_QUAD_WORD(D_800BBD78[0].row[row_index].mode, D_800BBD78[0].row[row_index].pad1[0], D_800BBD78[0].row[row_index].pad1[1], D_800BBD78[0].row[row_index].pad1[2], 0);
+        PS1_SET_BYTE_QUAD_WORD(D_800BBD78[0].row[row_index].pad1[3], D_800BBD78[0].row[row_index].pad1[4], D_800BBD78[0].row[row_index].pad1[5], D_800BBD78[0].row[row_index].pad1[6], 0);
+        PS1_SET_BYTE_QUAD_WORD(D_800BBD78[0].row[row_index].pad1[7], D_800BBD78[0].row[row_index].pad1[8], D_800BBD78[0].row[row_index].pad1[9], D_800BBD78[0].row[row_index].pad1[10], 0);
+        PS1_SET_BYTE_QUAD_WORD(D_800BBD78[0].row[row_index].bC, D_800BBD78[0].row[row_index].bD, D_800BBD78[0].row[row_index].pad2[0], D_800BBD78[0].row[row_index].pad2[1], 0);
+        PS1_SET_WORD_SCALAR(D_800BBD78[0].row[row_index].w10, 0);
+        PS1_SET_BYTE_QUAD_WORD(D_800BBD78[0].row[row_index].pad3[0], D_800BBD78[0].row[row_index].pad3[1], D_800BBD78[0].row[row_index].pad3[2], D_800BBD78[0].row[row_index].pad3[3], 0);
+        PS1_SET_HALF_PAIR(D_800BBD78[0].row[row_index].h18, D_800BBD78[0].row[row_index].h1A, 0, 0);
+        PS1_SET_BYTE_QUAD_WORD(D_800BBD78[0].row[row_index].pad4[0], D_800BBD78[0].row[row_index].pad4[1], D_800BBD78[0].row[row_index].pad4[2], D_800BBD78[0].row[row_index].pad4[3], 0);
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D6E8);
-#endif
 
 extern s32 D_800BBDC0[];
 
