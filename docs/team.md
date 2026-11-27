@@ -422,6 +422,11 @@ would tell the orchestrator the worker is done when it may still be editing.
    next attempt number (`.team/foo-r2-report.md`); go to 1 with that number.
 6. On APPROVE: orchestrator (or coder, if told to) commits per CLAUDE.md's commit rules. At the merge the orchestrator writes the lane's
    `docs/claims.md` row its final state (done, merge SHA, final farm figures) in the `[docs]` commit, and `tools/claimslint.py` must pass.
+   **Claims sweep** (m7-claimsarch1): `docs/claims.md` keeps the live rows; on master, after a batch of merges or when
+   `tools/claimslint.py` names `a row docs/claims-archive.md already holds`, the orchestrator runs
+   `python3 tools/claimslint.py --archive` (`--servbot` also moves rows whose task is finished in Servbot) and commits both files
+   as `[docs] claims: sweep`. `mergetip.sh` sweeps a lane-tip merge itself when archive-held rows are its only claims findings
+   (m7-claimsarch1fix: a lane tip that edited `docs/claims.md` before the move), noted in `mergetip.log` and the merge message.
 
 ## Herdr restarts
 

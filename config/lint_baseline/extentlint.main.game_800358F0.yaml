@@ -1,0 +1,26 @@
+# The lint baseline (user 2026-11-26 "Baseline them"; m7-lintbase1; tools/lint_accepted.py, "the baseline"): every finding extentlint
+# reported on master at ab4aa9f2a61752c5413df670814e6172367d6a20 that no hand entry of config/lint_accepted.yaml takes, one entry each, for the functions of
+# main game_800358F0. A range check skips such a finding only on a body that is the one hashed here or a proven rename of it (a commit
+# that also builds byte-identical); a changed body or text counts again. Generated: do not edit by hand;
+# `.venv/bin/python tools/lint_accepted.py --baseline ab4aa9f2a61752c5413df670814e6172367d6a20 --tool extentlint --write` rewrites it, `--check` compares it.
+
+- id: "bl-extentlint-main.game_800358F0-Chase_step_toward_object-1"
+  kind: "baseline"
+  tool: "extentlint"
+  rule: "LINT"
+  file: "src/main/game_800358F0.c"
+  function: "Chase_step_toward_object"
+  text: "line +16: `if (*(u32 *)(obj + 0x80) > 0x2EFFFFF) {` offsets a byte view of a record (`obj + CONST`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
+  body_sha256: "4228dff70096a68468ae52b840a4d02dd6bd430fd4e05bdac9a42bd5ce2cc41a"
+  base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
+  ruling: "user 2026-11-26 Baseline them"
+- id: "bl-extentlint-main.game_800358F0-Chase_step_toward_object-2"
+  kind: "baseline"
+  tool: "extentlint"
+  rule: "LINT"
+  file: "src/main/game_800358F0.c"
+  function: "Chase_step_toward_object"
+  text: "line +32: `if ((obj[6] & 0x80) == 0 && obj[1] < 0x60) {` offsets a byte view of a record (`obj[CONST]`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
+  body_sha256: "4228dff70096a68468ae52b840a4d02dd6bd430fd4e05bdac9a42bd5ce2cc41a"
+  base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
+  ruling: "user 2026-11-26 Baseline them"

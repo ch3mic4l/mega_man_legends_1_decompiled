@@ -1,7 +1,9 @@
 # Merge one tested lane tip into master (user 2026-11-11, change C): the lane tip passed its farm test (pc-check + pc-test-farm);
 # here make check + make pc-check + make pc + the pytest files it touches (tools/orch/mergetests.py) on the merged tree, then commit. No push: the full gate (with pc-san) runs twice a day and pushes.
 # usage: bash tools/orch/mergetip.sh LANE SHA "what it contains"
-# exit 3: a gate holds .team/orch/gate.lock (nothing touched); 2: usage; 1: a conflict left open or a failed check (every refused file
+# first the demotion tripwire (tools/demotecheck.py, m7-demtrip1; below): an unnamed demotion is CHECK FAILED before any merge
+# exit 3 (nothing touched): a gate holds .team/orch/gate.lock, another mergetip.sh holds .team/orch/mergetip.lock, or a merge is open
+# (MERGE_HEAD; m7-mergeguard1); 2: usage; 1: a conflict left open or a failed check (every refused file
 # named in one last line, the other conflicted files resolved and staged: m7-uniondup3)
 cd "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 L=$PWD/.team/orch/mergetip.log
@@ -12,6 +14,17 @@ LANE=$1; SHA=$2; MSG=$3
 GK=$PWD/.team/orch/gate.lock
 if [ -e "$GK" ]; then exec 9<"$GK"; else mkdir -p .team/orch && exec 9>>"$GK"; fi
 flock -n -s 9 || { echo "mergetip.sh: gate $(awk '{print $1; exit}' "$GK") is running (.team/orch/gate.lock); not merging $LANE $SHA"; exit 3; }
+# one mergetip at a time, and never on an open merge (m7-mergeguard1, 2026-11-27: a hand merge's checks ran on automerge's merge tree):
+# .team/orch/mergetip.lock held exclusively on fd 8 for the whole run (gate.lock is shared, so it cannot tell two mergetips apart); a
+# second run, or a MERGE_HEAD already there (a hand merge or a conflict left open), refuses with exit 3 and touches nothing (no merge,
+# no log line, the open merge left as it is)
+MK=$PWD/.team/orch/mergetip.lock
+exec 8>>"$MK"
+flock -n -x 8 || { echo "mergetip.sh: another mergetip.sh is running (.team/orch/mergetip.lock); not merging $LANE $SHA"; exit 3; }
+if [ -e "$(git rev-parse --git-path MERGE_HEAD)" ]; then
+  echo "mergetip.sh: a merge is open (MERGE_HEAD $(git rev-parse --short MERGE_HEAD 2>/dev/null)); finish or abort it first; not merging $LANE $SHA"
+  exit 3
+fi
 # one commit (m7-retrolint3): SHA is resolved once, so a branch name that moves during the checks cannot change what the later steps
 # (merge base, release block merge, commit message) read; the conflict scratch files go to a temporary folder of this run (they went to a
 # fixed scratchpad of an old orchestrator session, which a reboot or cleanup deletes)
@@ -48,6 +61,27 @@ regular_stages() {
   [ -f "$1" ] && [ ! -L "$1" ] || return 1
   [ "$(git ls-files -u -- "$1" | awk -F '\t' -v p="$1" '$2 == p { split($1, m, " "); if (m[1] == "100644" || m[1] == "100755") s = s m[3] } END { print s }')" = 123 ]
 }
+# the demotion tripwire (m7-demtrip1, user 2026-11-26 "Baseline them"), before anything is merged: a tip that lowers a function's tier
+# (MATCHING > FAKEMATCH > FUNCTIONAL > ASM, against master's HEAD) where no brief of its Servbot tip's tasks names the function in a
+# `Demote` line (tools/demotecheck.py --find-tip; docs/lane-rules-functions.md) gets a CHECK FAILED line naming the functions and exit 1,
+# nothing touched: orch_automerge.py holds a CHECK FAILED tip at its revision (the reason kept in .team/orch/checkfailed.json; the
+# flow report lists it). A tool error refuses the merge without a hold (exit 1, no CHECK FAILED line: the orchestrator wakes).
+# MERGETIP_ALLOW_DEMOTE="NAME unit:NAME ..." accepts demotions the orchestrator cleared by hand. A checkout without the tool (the
+# resolver tests' fixture repos) skips the step with a log line.
+if [ -f tools/demotecheck.py ]; then
+  dargs=(); for n in $MERGETIP_ALLOW_DEMOTE; do dargs+=(--allow "$n"); done
+  drc=0; nice .venv/bin/python tools/demotecheck.py "$SHA" --against HEAD --find-tip "${dargs[@]}" > "$S/dc.out" 2>&1 < /dev/null || drc=$?
+  cat "$S/dc.out" >> "$L"
+  if [ "$drc" = 1 ]; then
+    echo "CHECK FAILED (demotions no brief names: $(sed -n 's/^demotecheck: .* read): //p' "$S/dc.out" | cut -c1-300)) in $LANE (nothing merged; tools/demotecheck.py; see $L)" | tee -a "$L"
+    exit 1
+  elif [ "$drc" != 0 ]; then
+    echo "mergetip.sh: tools/demotecheck.py failed (exit $drc; nothing merged; see $L): $(tail -n 1 "$S/dc.out" | cut -c1-200)" | tee -a "$L"
+    exit 1
+  fi
+else
+  echo "demotecheck: tools/demotecheck.py not in this checkout; step skipped" >> "$L"
+fi
 mres=0; git merge --no-ff --no-commit $SHA >> $L 2>&1 || mres=1
 # a lane tip with the old single docs/naming.md / docs/naming-log.md (m7-namesplit1: master has them split into docs/naming/ and
 # docs/naming-log/ per unit): its changes since the merge base go into the split files (tools/namingsplit.py merge: both sides of
@@ -175,10 +209,33 @@ fi
 # a file still unmerged (refused above) is skipped by the checks below: it is on the list for the orchestrator already
 unmerged() { [ -n "$(git ls-files -u -- "$1")" ]; }
 # docs/claims.md however it merged (m7-orchtool1): a clean line merge can split the table too (a side's blank line between rows);
-# refused before any build, the merge left staged for the orchestrator
+# refused before any build, the merge left staged for the orchestrator. With docs/claims-archive.md staged (m7-claimsarch1) a row
+# the archive holds word for word is a union merge bringing a moved row back (a lane tip that edited claims.md before its rows were
+# archived): when those are claimslint's only findings, the sweep (`tools/claimslint.py --archive`, no Servbot read: it drops the
+# rows the archive holds and moves the released ones) runs on the staged pair, both files are staged, the counts go to the log and
+# the merge note, and the merge goes on (m7-claimsarch1fix, orchestrator request); any other claims finding still refuses
 if ! unmerged docs/claims.md && ! git diff --cached --quiet HEAD -- docs/claims.md; then
-  if ! git show :docs/claims.md > "$S/mt.claims" 2>> "$L" || ! .venv/bin/python tools/claimslint.py "$S/mt.claims" >> "$L" 2>&1; then
-    refuse docs/claims.md "the merged table fails tools/claimslint.py; see $L; merge left staged for the orchestrator"
+  arch=()
+  git show :docs/claims-archive.md > "$S/mt.archive" 2>/dev/null && arch=(--archive-file "$S/mt.archive")
+  if ! git show :docs/claims.md > "$S/mt.claims" 2>> "$L"; then
+    refuse docs/claims.md "could not read the staged table; see $L; merge left staged for the orchestrator"
+  elif ! .venv/bin/python tools/claimslint.py "${arch[@]}" "$S/mt.claims" > "$S/cl.log" 2>&1; then
+    cat "$S/cl.log" >> "$L"
+    if [ ${#arch[@]} = 2 ] && grep -q 'a row docs/claims-archive.md already holds' "$S/cl.log" \
+       && ! grep -v 'a row docs/claims-archive.md already holds' "$S/cl.log" | grep -q . \
+       && .venv/bin/python tools/claimslint.py --archive --archive-file "$S/mt.archive" "$S/mt.claims" > "$S/sw.log" 2>&1 \
+       && .venv/bin/python tools/claimslint.py --archive-file "$S/mt.archive" "$S/mt.claims" >> "$S/sw.log" 2>&1 \
+       && cp "$S/mt.claims" docs/claims.md && cp "$S/mt.archive" docs/claims-archive.md \
+       && git add docs/claims.md docs/claims-archive.md; then
+      { echo "mergetip: $LANE $SHA: docs/claims.md: the union brought back rows docs/claims-archive.md holds; swept on the staged merge (tools/claimslint.py --archive), both files staged:"
+        cat "$S/sw.log"; } >> "$L"
+      note="$note
+docs/claims.md: rows the union brought back from docs/claims-archive.md swept (tools/claimslint.py --archive):
+$(sed -n '/ row(s) out of /!s/^claimslint: --archive: /  /p' "$S/sw.log")"
+    else
+      [ -s "$S/sw.log" ] && cat "$S/sw.log" >> "$L"
+      refuse docs/claims.md "the merged table fails tools/claimslint.py; see $L; merge left staged for the orchestrator"
+    fi
   fi
 fi
 # docs/naming.md, docs/naming-log.md and docs/claims.md however they merged (m7-uniondup1; claims.md since m7-uniondup4): a clean

@@ -2308,3 +2308,23 @@ def test_mainpromo6_d17_members_set_in_every_arm():
     assert d17(body) == []
     body = body.replace("PS1_GET_HALF_PAIR_WORD(p.x, a->f1DA)", "PS1_GET_HALF_PAIR_WORD(p.x, p.y)")
     assert any("`p.y`" in h[3] for h in d17(body)), d17(body)
+
+
+# m7-reportfill1 (user 2026-11-26 item 9.5): every printed finding says what to change to clear it; the message itself stays the key of the
+# accepted list and the baseline.
+def test_every_rule_has_a_fix_hint():
+    assert set(devicelint.FIX) == set(devicelint.RULE)
+    assert all(v.strip() and "\n" not in v for v in devicelint.FIX.values())
+
+
+def test_a_printed_finding_ends_with_its_fix_hint():
+    h = lint(fn("    s32 unused;\n    a->state = 1;"))
+    assert [x[2] for x in h] == ["D5"]
+    line = devicelint.fmt("src/ovl/st05/text.c", h[0])
+    msg, hint = line.split(" -- to clear: ")
+    assert msg.endswith(h[0][3]) and hint == devicelint.FIX["D5"] and "sibling" in hint
+
+
+def test_the_rules_table_shows_the_fix_hint():
+    rc, out, _ = run("--rules")
+    assert rc == 0 and out.count("    clear:   ") == len(devicelint.RULES)

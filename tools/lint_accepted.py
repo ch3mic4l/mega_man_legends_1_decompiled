@@ -8,6 +8,7 @@ No lint rule is relaxed for a shape a reviewer has cleared: the one finding is l
   file         the source file, repository-relative (`src/ovl/st09/text_8010A13C.c`)
   function     the function the finding names
   text         the finding's text exactly as the tool prints it after `file:line: FUNC: [rule] ` (devicelint) or `file: ` (fakematch)
+               (devicelint: up to its ` -- to clear: ...` hint, which is not part of the text and is dropped if copied)
   body_sha256  the SHA-256 of the exact body the tool compares: devicelint the function's definition as it is now (header to closing
                brace, raw bytes); fakematch history the definition's token list at the checked head (`fakematch.compared_sha256`,
                comments removed). `--body-hash FILE FUNC` / `--history-key FILE FUNC [REV]` print it
@@ -28,12 +29,14 @@ mappings written `- key: "value"` / `  key: "value"`, every value a double-quote
 to be printed. A missing file is an empty list; any other defect (an unknown or missing field, an empty value, a duplicate id, a
 review file that does not exist, a bad hash or sha) is a load error (exit 2).
 """
+import functools
 import hashlib
 import json
 import os
 import re
 
 PATH = os.path.join("config", "lint_accepted.yaml")
+DEVICE_HINT = " -- to clear: "     # devicelint prints this after a finding's text (m7-reportfill1); an entry copied with it still matches
 COMMON = ("id", "tool", "rule", "file", "function", "text", "review", "ruling")
 KEYED = {"devicelint": ("body_sha256",), "fakematch": ("body_sha256", "commits")}
 
@@ -131,7 +134,7 @@ class Accepted:
         """The id of the devicelint entry that accepts this finding, or None. `rule` is `<Dn> <name>`."""
         path = os.path.normpath(path)
         cands = [e for e in self.entries() if e["tool"] == "devicelint" and e["rule"] == rule and os.path.normpath(e["file"]) == path
-                 and e["function"] == func and e["text"] == text]
+                 and e["function"] == func and e["text"].split(DEVICE_HINT, 1)[0] == text]
         if not cands:
             return None
         digest = body_sha256(source_text, func)
@@ -170,6 +173,535 @@ def history_key(path, func, rev="HEAD"):
     return trace.get("body"), list(trace.get("commits", ())), msgs
 
 
+# --- the baseline (user 2026-11-26 "Baseline them"; m7-lintbase1) -------------------------------------------------------------------
+#
+# The findings the gating range lints report on master at one revision (BASE) are an accepted baseline. Each entry names one exact
+# finding, keyed like the hand entries above by the function's compared body: the SHA-256 of its definition's token list at BASE
+# (`fakematch.compared_sha256`, comments removed, so a new comment changes nothing). A range check skips a finding (prints it as
+# `BASELINE (<id>): ...`, not counted, and counts it in its summary line) only when
+#   - an entry of the same tool, rule and file holds it, and the body at the entry's BASE still has the entry's hash;
+#   - the checked function, followed back from HEAD along fakematch's history walk (`Baseline.walk`), reaches BASE as the entry's
+#     function with that body, and every commit after BASE that changed its definition's tokens is proved rename-only on its own by
+#     fakematch's whole proof, `fakematch.body_change` (m7-lintbase1fix #1): the shared-header member rename proof over the PS1 and
+#     PC preprocessed units, or a `[sym]` commit's default-name renames with their scoped symbol rows, never one touching a member,
+#     tag or typedef name (`sym_shared_names`), with no refused own, callee or global rename. An edit, then a restore, is two
+#     unproved steps: the finding counts again even though the body at HEAD is BASE's;
+#   - the finding's text is the entry's with each step's map applied, oldest first, and line numbers counted from the definition's
+#     first line;
+#   - fakematch history: the walk's causal commits at HEAD are the entry's exactly, plus only commits of those proved steps (the exact
+#     history key; m7-lintbase1fix #2).
+# A changed body token, a changed text or an unproven step makes the finding count again, as for the hand entries. The PS1 bytes are
+# the commit's own `make check` (byte-identical before every commit), not this list's. Generated: `lint_accepted.py --baseline REV`.
+
+BASELINE_DIR = os.path.join("config", "lint_baseline")
+BASELINE_RULING = "user 2026-11-26 Baseline them"
+BASELINE_TOOLS = ("devicelint", "extentlint", "fakematch", "formlint")
+BASELINE_FIELDS = ("id", "kind", "tool", "rule", "file", "function", "text", "body_sha256", "base", "ruling")
+LINE_RE = re.compile(r"\b(lines?) (\d+(?:(?:, | and |-)\d+)*)")
+WORD_RE = re.compile(r"\b[A-Za-z_]\w*\b")
+
+
+def norm_text(text, start):
+    """`text` with each `line N` / `lines N, M` counted from line `start` (the definition's first line): `line +K`."""
+    return LINE_RE.sub(lambda m: m.group(1) + " " + re.sub(r"\d+", lambda d: f"+{int(d.group()) - start}", m.group(2)), text)
+
+
+def renamed_text(text, mapping):
+    """`text` with every identifier word of `mapping` replaced at once (a key `x[0]`, ruling 8's pad collapse: the use `x[0]`)."""
+    if not mapping:
+        return text
+    pads = {k[:-3]: v for k, v in mapping.items() if k.endswith("[0]")}
+    if pads:
+        text = re.sub(r"\b(" + "|".join(map(re.escape, pads)) + r")\s*\[\s*0\s*\]", lambda m: pads[m.group(1)], text)
+    return WORD_RE.sub(lambda m: mapping.get(m.group(0), m.group(0)), text)
+
+
+def definition(text, func):
+    """(token list, first line) of `func`'s definition in `text` (fakematch's lexer and choice: the NON_MATCHING one when there are
+    several), or None."""
+    import fakematch
+    d = fakematch.pick_definition(fakematch.definitions(text or ""), func)
+    return (d[0], d[1]) if d else None
+
+
+def definition_sha(text, func):
+    """The baseline key of `func` in `text`: compared_sha256 of its definition's tokens, or None."""
+    import fakematch
+    d = definition(text, func)
+    return fakematch.compared_sha256(d[0]) if d else None
+
+
+@functools.lru_cache(maxsize=64)
+def spans(text):
+    """[(first line, last line, name)] of the function definitions of `text` (fakematch's lexer)."""
+    import fakematch
+    toks = fakematch.tokens(text or "")
+    out, depth, i, n = [], 0, 0, len(toks)
+    while i < n:
+        kind, tok, line = toks[i]
+        if kind == "pp":
+            i += 1
+            continue
+        if tok == "{":
+            depth += 1
+        elif tok == "}":
+            depth = max(0, depth - 1)
+        elif depth == 0 and kind == "id" and i + 1 < n and toks[i + 1][1] == "(" and tok not in fakematch.FIXED_IDS:
+            j, par = i + 1, 0
+            while j < n:
+                par += {"(": 1, ")": -1}.get(toks[j][1], 0) if toks[j][0] != "pp" else 0
+                if par == 0:
+                    break
+                j += 1
+            if j + 1 < n and toks[j + 1][1] == "{":
+                k, b = j + 1, 0
+                while k < n:
+                    if toks[k][0] != "pp":
+                        b += {"{": 1, "}": -1}.get(toks[k][1], 0)
+                        if b == 0:
+                            break
+                    k += 1
+                h = i
+                while h > 0 and toks[h - 1][0] != "pp" and toks[h - 1][1] not in (";", "}"):
+                    h -= 1
+                out.append((toks[h][2], toks[min(k, n - 1)][2], tok))
+                i = k + 1
+                continue
+        i += 1
+    return tuple(out)
+
+
+def enclosing(text, line):
+    """The function whose definition holds `line` of `text`, or None."""
+    for a, b, name in spans(text):
+        if a <= line <= b:
+            return name
+    return None
+
+
+def scope_name(path):
+    """The baseline file's part for a source path (each committed file stays under 512 KiB): `ovl.<overlay>`, `logo`, and for main and
+    the PC layer one file per source, `main.<stem>`, `pc.<dir>.<stem>` (else `other`)."""
+    p = os.path.normpath(path)
+    m = re.match(r"src/ovl/([^/]+)/", p)
+    if m:
+        return f"ovl.{m.group(1)}"
+    if p.startswith("src/logo/"):
+        return "logo"
+    m = re.match(r"src/(main|pc)/(.+)\.c$", p)
+    return f"{m.group(1)}.{m.group(2).replace('/', '.')}" if m else "other"
+
+
+def validate_baseline(entries, where):
+    for e in entries:
+        name = e.get("id") or "?"
+        if e.get("kind") != "baseline":
+            raise LoadError(f"{where}: entry {name}: kind must be baseline")
+        tool = e.get("tool")
+        if tool not in BASELINE_TOOLS:
+            raise LoadError(f"{where}: entry {name}: tool must be one of {', '.join(BASELINE_TOOLS)}, not {tool!r}")
+        want = set(BASELINE_FIELDS) | ({"commits"} if tool == "fakematch" else set())
+        if set(e) != want:
+            missing, extra = sorted(want - set(e)), sorted(set(e) - want)
+            raise LoadError(f"{where}: entry {name}: " + "; ".join(
+                ([f"missing {', '.join(missing)}"] if missing else []) + ([f"unknown {', '.join(extra)}"] if extra else [])))
+        for k, v in e.items():
+            if not v.strip():
+                raise LoadError(f"{where}: entry {name}: {k} is empty")
+        if e["ruling"] != BASELINE_RULING:
+            raise LoadError(f"{where}: entry {name}: ruling must be {BASELINE_RULING!r}")
+        if not re.fullmatch(r"[0-9a-f]{64}", e["body_sha256"]):
+            raise LoadError(f"{where}: entry {name}: body_sha256 is not 64 lower-case hex digits")
+        if not re.fullmatch(r"[0-9a-f]{40}", e["base"]):
+            raise LoadError(f"{where}: entry {name}: base is not a full 40-digit sha")
+        if tool == "fakematch" and not all(re.fullmatch(r"[0-9a-f]{40}", c) for c in e["commits"].split(" ")):
+            raise LoadError(f"{where}: entry {name}: commits is not a list of full 40-digit shas, one space apart")
+        if scope_name(e["file"]) != os.path.basename(where).split(".", 1)[1].rsplit(".", 1)[0]:
+            raise LoadError(f"{where}: entry {name}: file {e['file']} is not of this file's scope")
+        if not os.path.basename(where).startswith(tool + "."):
+            raise LoadError(f"{where}: entry {name}: a {tool} entry in another tool's file")
+    return entries
+
+
+# How each tool decodes a source file (devicelint latin-1, the others UTF-8): the baseline reads the BASE text the same way.
+CODEC = {"devicelint": "latin-1"}
+
+
+class _InRoot:
+    """Run fakematch's git helpers (which use the process's directory) in `root`."""
+
+    def __init__(self, root):
+        self.root, self.was = root, None
+
+    def __enter__(self):
+        if os.path.abspath(self.root) != os.getcwd():
+            self.was = os.getcwd()
+            os.chdir(self.root)
+
+    def __exit__(self, *exc):
+        if self.was is not None:
+            os.chdir(self.was)
+
+
+def _git(root, *args, codec="latin-1"):
+    import subprocess
+    r = subprocess.run(["git", *args], cwd=root, capture_output=True)
+    return r.stdout.decode(codec, errors="replace") if r.returncode == 0 else None
+
+
+class Baseline:
+    """The baseline files `config/lint_baseline/<tool>.<scope>.yaml` (relative to `root`), read on first use. `skipped` counts the
+    findings `match` took."""
+
+    def __init__(self, root=".", directory=BASELINE_DIR):
+        self.root, self.dir, self._entries, self.skipped = root, directory, None, 0
+        self._show, self._rev, self._walks, self._steps = {}, {}, {}, {}
+
+    def entries(self):
+        if self._entries is None:
+            d = self.dir if os.path.isabs(self.dir) else os.path.join(self.root, self.dir)
+            out, ids = [], set()
+            for fn in sorted(os.listdir(d)) if os.path.isdir(d) else ():
+                if not fn.endswith(".yaml"):
+                    continue
+                where = os.path.join(self.dir, fn)
+                with open(os.path.join(d, fn), encoding="utf-8") as fh:
+                    got = validate_baseline(parse(fh.read(), where), where)
+                for e in got:
+                    if e["id"] in ids:
+                        raise LoadError(f"{where}: entry id {e['id']} given twice")
+                    ids.add(e["id"])
+                out += got
+            self._entries = out
+        return self._entries
+
+    def show(self, rev, path, codec="utf-8"):
+        key = (rev, path, codec)
+        if key not in self._show:
+            self._show[key] = _git(self.root, "show", f"{rev}:{path}", codec=codec)
+        return self._show[key]
+
+    def resolve(self, rev):
+        if rev not in self._rev:
+            out = _git(self.root, "rev-parse", "--verify", "--quiet", f"{rev}^{{commit}}")
+            self._rev[rev] = out.strip() if out else None
+        return self._rev[rev]
+
+    def walk(self, path, func, head, base):
+        """(name, definition tokens, steps) of `func` in `path` followed back from `head` along fakematch's history walk (git's
+        simplified history of the file, the function found in each parent by name or by its place: `fakematch.predecessor`) to the
+        first commit that is `base` or in its history: its name and definition there, and the steps after `base` that changed the
+        definition's tokens, newest first: (commit, parent, subject, old name, new name, old definition, new definition, old text,
+        new text). None when the walk leaves the file or meets no definition (INCLUDE_ASM) before `base`."""
+        key = (path, func, head, base)
+        if key in self._walks:
+            return self._walks[key]
+        with _InRoot(self.root):
+            out = self._walk(path, func, head, base)
+        self._walks[key] = out
+        return out
+
+    def _walk(self, path, func, head, base):
+        import fakematch
+        graph, name, steps, out = fakematch.file_graph(head, path), func, [], None
+        c = next(iter(graph), None)
+        while c is not None:
+            text_c = fakematch.git_show(c, path)
+            d = definition(text_c, name)
+            if d is None:
+                break
+            if fakematch.is_ancestor(c, base):
+                out = (name, list(d[0]), steps)
+                break
+            if c not in graph:
+                break
+            parents, subject = graph[c]
+            chosen = None
+            for q in parents:
+                old_text = fakematch.git_show(q, path)
+                pred = fakematch.predecessor(name, text_c, old_text)
+                if pred is None:
+                    continue
+                if pred[0] == name and pred[1] == d[0]:
+                    chosen = (q, pred, old_text)
+                    break
+                chosen = chosen or (q, pred, old_text)
+            if chosen is None or chosen[1][1] is None:
+                break                   # created in this file after `base`, moved in, or INCLUDE_ASM before
+            q, (old, old_def, _), old_text = chosen
+            if old_def != d[0] or old != name:
+                steps.append((c, q, subject, old, name, list(old_def), list(d[0]), old_text, text_c))
+            name, c = old, q
+        return out
+
+    def step_map(self, path, base, step):
+        """The rename map of one step of `walk` when fakematch proves it rename-only, else None. The proof is fakematch's own,
+        `body_change`, whole (the 11-19 rulings; m7-lintbase1fix #1): the shared-header member rename proof (PS1 and PC preprocessed
+        units), or a `[sym]` commit's default-name renames with their scoped symbol rows, a map that touches a member, tag or typedef
+        name refused (`sym_shared_names`), and no refused own, callee or global rename. A PC macro swap is no rename; a give-back to a
+        default spelling other than the function's own is not accepted here (it is a rename only as the second half of a pair the
+        history walk would have to see: promotion_finding), so it counts again. Returns {old: new}; a pad collapse's key is `x[0]`."""
+        import fakematch
+        c, q, subject, old, name, old_def, new_def, old_text, new_text = step
+        key = (path, c, q, old, name)
+        if key in self._steps:
+            return self._steps[key]
+        with _InRoot(self.root):
+            renames, rewrite, _hint, refused, own, _ = fakematch.body_change(subject, old_def, new_def, old_text, new_text, path, path,
+                                                                            q, c, old, name, base)
+        m = None
+        if refused:
+            pass
+        elif rewrite is not None:
+            if (rewrite[2].startswith(f"shared-header rename at {c[:12]}:") and list(rewrite[0]) == old_def
+                    and list(rewrite[1]) == new_def and old == name):
+                m = {(a + "[0]" if collapse else a): b for _, _, a, b, _, collapse in fakematch.body_rename_edits(old_def, new_def)}
+        elif renames and not any(fakematch.DEFAULT_NAME_RE.match(b) and (a, b) != own for a, b in renames.items()):
+            mapped = [(k, renames.get(t, t) if k == "id" else t) for k, t in old_def]
+            if mapped == new_def and (old == name or renames.get(old) == name):
+                m = dict(renames)
+        self._steps[key] = m
+        return m
+
+    def proof(self, e, path, func, head_text, head_rev):
+        """([M of each step, oldest first], first line at HEAD, {the steps' commits}) when `func`'s definition in `head_text` is the
+        entry's BASE body reached through steps each proved rename-only (`step_map`), else None. With no `head_rev` (a working tree)
+        the definition must be the checkout HEAD's, followed from there."""
+        import fakematch
+        base_text = self.show(e["base"], e["file"], CODEC.get(e["tool"], "utf-8"))
+        old, new = definition(base_text, e["function"]), definition(head_text, func)
+        if old is None or new is None or fakematch.compared_sha256(old[0]) != e["body_sha256"]:
+            return None
+        head = self.resolve(head_rev or "HEAD")
+        if head is None:
+            return None
+        walk = self.walk(path, func, head, e["base"])
+        if walk is None:
+            return None
+        name, at_base, steps = walk
+        if name != e["function"] or at_base != list(old[0]):
+            return None
+        tip = steps[0][6] if steps else at_base
+        if tip != list(new[0]):
+            return None             # the text checked is not the walk's (a working-tree edit, or another decoding)
+        maps = []
+        for step in reversed(steps):
+            m = self.step_map(path, e["base"], step)
+            if m is None:
+                return None
+            maps.append(m)
+        return maps, new[1], {s[0] for s in steps}
+
+    def match(self, tool, rule, path, func, text, head_text, head_rev, commits=None):
+        """The id of the baseline entry that takes this finding (`text` as the tool prints it, with its absolute line numbers), or
+        None. `head_text` is `path` at `head_rev` (None: the working tree, which must hold the checkout HEAD's definition). For
+        fakematch history, `commits` are the walk's causal commits at HEAD: they must be the entry's exactly, plus only commits of
+        steps `proof` proved rename-only (the exact history key; m7-lintbase1fix #2)."""
+        path = os.path.normpath(path)
+        cands = [e for e in self.entries() if e["tool"] == tool and e["rule"] == rule and os.path.normpath(e["file"]) == path]
+        for e in cands:
+            got = self.proof(e, path, func, head_text, head_rev)
+            if got is None:
+                continue
+            maps, start, proved = got
+            want = e["text"]
+            for m in maps:
+                want = renamed_text(want, m)
+            if want != norm_text(text, start):
+                continue
+            if tool == "fakematch":
+                walk, was = set(commits or ()), set(e["commits"].split())
+                if not was <= walk or not walk - was <= proved:
+                    continue
+            self.skipped += 1
+            return e["id"]
+        return None
+
+
+def skipped_note(n):
+    return f", {n} baseline finding(s) skipped"
+
+
+# --- the generator (`--baseline REV`) ----------------------------------------------------------------------------------------------
+
+BASELINE_HEADER = (
+    "# The lint baseline (user 2026-11-26 \"Baseline them\"; m7-lintbase1; tools/lint_accepted.py, \"the baseline\"): every finding {tool}\n"
+    "# reported on master at {base} that no hand entry of config/lint_accepted.yaml takes, one entry each, for the functions of\n"
+    "# {scope}. A range check skips such a finding only on a body that is the one hashed here or a proven rename of it (a commit\n"
+    "# that also builds byte-identical); a changed body or text counts again. Generated: do not edit by hand;\n"
+    "# `.venv/bin/python tools/lint_accepted.py --baseline {base} --tool {tool} --write` rewrites it, `--check` compares it.\n")
+
+
+def _entry(tool, rule, path, func, text, base, text_at, commits=None, codec="utf-8"):
+    """The baseline entry of one finding (`text` as printed, absolute lines) of `func` in `path` whose text at `base` is `text_at`."""
+    import fakematch
+    d = definition(text_at, func)
+    if d is None:
+        return None
+    e = {"kind": "baseline", "tool": tool, "rule": rule, "file": path, "function": func, "text": norm_text(text, d[1]),
+         "body_sha256": fakematch.compared_sha256(d[0]), "base": base, "ruling": BASELINE_RULING}
+    if tool == "fakematch":
+        e["commits"] = " ".join(commits) if commits else "-"
+    return e
+
+
+def _files(root, rev, dirs, suffix=".c"):
+    out = _git(root, "ls-tree", "-r", "--name-only", rev, "--", *dirs) or ""
+    return sorted(p for p in out.split("\n") if p.endswith(suffix))
+
+
+def _include(root, rev, tmp):
+    import subprocess
+    tar = subprocess.run(["git", "archive", rev, "include"], cwd=root, capture_output=True)
+    if tar.returncode:
+        raise LoadError(f"git archive {rev} include: {tar.stderr.decode(errors='replace').strip()}")
+    subprocess.run(["tar", "-x", "-C", tmp], input=tar.stdout, check=True)
+    return os.path.join(tmp, "include")
+
+
+def gen_devicelint(root, rev, tmp, accepted, skipped):
+    import devicelint
+    inc, out = _include(root, rev, tmp), []
+    for p in _files(root, rev, ("src/main", "src/ovl", "src/logo")):
+        text = _git(root, "show", f"{rev}:{p}", codec="latin-1")
+        for line, func, rid, msg in devicelint.lint_source(None, text, inc):
+            rule = f"{rid} {devicelint.RULE[rid][1]}"
+            if accepted.device(p, func, rule, msg, text):
+                continue
+            e = _entry("devicelint", rule, p, func, msg, rev, text) if func != "(file)" else None
+            if e is None:
+                skipped.append(f"devicelint {p}:{line}: {func}: [{rule}] (no function to key it on)")
+                continue
+            out.append(e)
+    return out
+
+
+def gen_extentlint(root, rev, tmp, accepted, skipped):
+    import extentlint
+    extentlint.ROOT_OVERRIDE = os.path.dirname(_include(root, rev, tmp))
+    out = []
+    try:
+        for p in _files(root, rev, ("src",)):
+            text = _git(root, "show", f"{rev}:{p}", codec="utf-8")
+            overlay = not (p.startswith("src/") and not p.startswith("src/ovl/"))
+            for h in extentlint.lint("", text, overlay=overlay, path=p):
+                func = extentlint.hit_function(text, h)
+                e = _entry("extentlint", "LINT", p, func, h, rev, text) if func else None
+                if e is None:
+                    skipped.append(f"extentlint {p}: {h[:100]} (a file-level hit: no function to key it on)")
+                    continue
+                out.append(e)
+    finally:
+        extentlint.ROOT_OVERRIDE = None
+    return out
+
+
+def gen_fakematch(root, rev, tmp, accepted, skipped):
+    import fakematch
+    out = []
+    for hit in (_git(root, "grep", "-l", "FAKEMATCH(", rev, "--", *fakematch.SOURCE_DIRS) or "").split():
+        p = os.path.normpath(hit.split(":", 1)[1])
+        if not p.endswith(".c"):
+            continue
+        text = fakematch.git_show(rev, p) or ""
+        for func in sorted(fakematch.marked(text)):
+            trace = {}
+            for msg in fakematch.body_findings(p, func, text, rev, notices=[], base=rev, trace=trace):
+                if accepted.history(p, func, msg, trace):
+                    continue
+                e = _entry("fakematch", "fakematch history", p, func, msg, rev, text, trace.get("commits"))
+                if e is None:
+                    skipped.append(f"fakematch {p}: {msg[:100]} (no definition to key it on)")
+                    continue
+                out.append(e)
+    return out
+
+
+def gen_formlint(root, rev, tmp, accepted, skipped, jobs=4):
+    """formlint over every MATCHING function at `rev`. It compiles in `root`'s build (its include/, expected/ objects and
+    objdiff.json), so `root` must be a built checkout whose include/ and config/ are `rev`'s; the C text is `rev`'s."""
+    import formlint
+    import diff
+    import m2ctx
+    if _git(root, "diff", "--name-only", rev, "--", "include", "config/compilers.yaml", "config/units.us.yaml"):
+        raise LoadError(f"formlint: the checkout's include/ or compiler config is not {rev}'s: run it in a built checkout of {rev}")
+    from pathlib import Path
+    units = {u["source"]: u for u in diff.load_units(Path(root)) if u["source"]}
+    jlist = []
+    for p in _files(root, rev, ("src/main", "src/ovl", "src/logo")):
+        if p not in units:
+            continue
+        text = _git(root, "show", f"{rev}:{p}", codec="utf-8")
+        comp = m2ctx.unit_compiler(units[p]["name"], source=p)
+        for func in formlint.devicelint.Src(text).funcs:
+            jlist.append(formlint.prepare_job(Path(root), units[p], func, text=text, comp=comp))
+    formlint.run_jobs(Path(root), jlist, jobs)
+    out = []
+    for job in jlist:
+        if job.note or job.error:
+            if job.error:
+                skipped.append(f"formlint {job.unit['source']}: {job.func}: {job.note or 'error'}")
+            continue
+        for v, res in job.results:
+            need = v.gate
+            if res["status"] == "match" and need:
+                rule, text = "PLAIN MATCHES", f"{v.desc}: apply it"
+            elif res["status"] == "needed" and need and not job.src.comment_near(v.lines or [job.src.line_of(v.pos)]):
+                detail = f"{res['lines']} differing line{'s' if res['lines'] != 1 else ''}"
+                if res.get("data"):
+                    detail = f"changes data outside the function ({res['data']})"
+                if res["size"]:
+                    detail += f", size {res['size'][0]} -> {res['size'][1]} B"
+                rule, text = "NEEDED without a comment", f"{v.desc}: {detail}"
+            else:
+                continue
+            out.append(_entry("formlint", rule, job.unit["source"], job.func, text, rev, job.src.text))
+    return [e for e in out if e]
+
+
+GENERATORS = {"devicelint": gen_devicelint, "extentlint": gen_extentlint, "fakematch": gen_fakematch, "formlint": gen_formlint}
+
+
+def baseline_files(entries):
+    """{file name: text} of the baseline files for `entries` (one tool): one file per scope, entries sorted, ids numbered."""
+    by = {}
+    for e in entries:
+        by.setdefault(scope_name(e["file"]), []).append(e)
+    out = {}
+    for scope, es in sorted(by.items()):
+        es.sort(key=lambda e: (e["file"], e["function"], e["rule"], e["text"]))
+        tool, lines, seen = es[0]["tool"], [], {}
+        lines.append(BASELINE_HEADER.format(tool=tool, base=es[0]["base"], scope=scope.replace(".", " ")))
+        for e in es:
+            key = f"bl-{tool}-{scope}-{e['function']}"
+            seen[key] = seen.get(key, 0) + 1
+            e = {"id": f"{key}-{seen[key]}", **e}
+            for i, k in enumerate(BASELINE_FIELDS + (("commits",) if tool == "fakematch" else ())):
+                lines.append(("- " if i == 0 else "  ") + f"{k}: {json.dumps(e[k])}")
+        out[f"{tool}.{scope}.yaml"] = "\n".join(lines) + "\n"
+    return out
+
+
+def generate(root, rev, tools, jobs=4):
+    """({file name: text} for the tools, [findings left out with the reason], {tool: count})."""
+    import shutil
+    import tempfile
+    sha = (_git(root, "rev-parse", "--verify", "--quiet", f"{rev}^{{commit}}") or "").strip()
+    if not sha:
+        raise LoadError(f"--baseline {rev}: not a commit")
+    accepted, files, skipped, counts = Accepted(root=root), {}, [], {}
+    for tool in tools:
+        tmp = tempfile.mkdtemp(prefix=f"lintbase-{tool}-")
+        try:
+            gen = GENERATORS[tool]
+            entries = gen(root, sha, tmp, accepted, skipped, jobs) if tool == "formlint" else gen(root, sha, tmp, accepted, skipped)
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+        counts[tool] = len(entries)
+        files.update(baseline_files(entries))
+    return files, skipped, counts
+
+
 def main(argv):
     import sys
     if len(argv) == 3 and argv[0] == "--body-hash":
@@ -192,13 +724,67 @@ def main(argv):
     if argv == ["--check"]:
         try:
             n = len(Accepted().entries())
+            b = len(Baseline().entries())
         except LoadError as e:
             print(f"lint_accepted: {e}", file=sys.stderr)
             return 2
-        print(f"lint_accepted: {n} entr{'y' if n == 1 else 'ies'}", file=sys.stderr)
+        print(f"lint_accepted: {n} entr{'y' if n == 1 else 'ies'}, {b} baseline entr{'y' if b == 1 else 'ies'}", file=sys.stderr)
         return 0
-    print("usage: lint_accepted.py --body-hash FILE FUNC | --history-key FILE FUNC [REV] | --check", file=sys.stderr)
+    if argv[:1] == ["--baseline"] and len(argv) >= 2:
+        return baseline_main(argv[1:])
+    print("usage: lint_accepted.py --body-hash FILE FUNC | --history-key FILE FUNC [REV] | --check\n"
+          "       lint_accepted.py --baseline REV [--tool TOOL]... [-j N] [--write | --check]", file=sys.stderr)
     return 2
+
+
+def baseline_main(argv):
+    """`--baseline REV [--tool TOOL]... [-j N] [--write | --check]`: the baseline of REV for the tools (default devicelint, extentlint,
+    fakematch; formlint only when named: it compiles every MATCHING function in this checkout's build, which must be REV's). No
+    option: print the counts. `--write`: rewrite the tools' files under config/lint_baseline/ (and remove their stale ones);
+    `--check`: exit 1 when the files differ from what REV gives."""
+    import sys
+    rev, rest = argv[0], argv[1:]
+    tools, mode, jobs = [], None, 4
+    while rest:
+        a = rest.pop(0)
+        if a == "--tool" and rest and rest[0] in BASELINE_TOOLS:
+            tools.append(rest.pop(0))
+        elif a == "-j" and rest and rest[0].isdigit():
+            jobs = int(rest.pop(0))
+        elif a in ("--write", "--check") and mode is None:
+            mode = a
+        else:
+            print(f"lint_accepted --baseline: bad argument {a!r} (tools: {', '.join(BASELINE_TOOLS)})", file=sys.stderr)
+            return 2
+    tools = tools or [t for t in BASELINE_TOOLS if t != "formlint"]
+    try:
+        files, left, counts = generate(".", rev, tools, jobs)
+    except LoadError as e:
+        print(f"lint_accepted --baseline: {e}", file=sys.stderr)
+        return 2
+    for line in left:
+        print(f"not baselined: {line}")
+    have = {fn for fn in (os.listdir(BASELINE_DIR) if os.path.isdir(BASELINE_DIR) else ())
+            if fn.endswith(".yaml") and fn.split(".", 1)[0] in tools}
+    summary = ", ".join(f"{t} {counts[t]}" for t in tools)
+    if mode == "--write":
+        os.makedirs(BASELINE_DIR, exist_ok=True)
+        for fn in sorted(have - set(files)):
+            os.remove(os.path.join(BASELINE_DIR, fn))
+        for fn, text in sorted(files.items()):
+            with open(os.path.join(BASELINE_DIR, fn), "w", encoding="utf-8") as fh:
+                fh.write(text)
+        print(f"lint_accepted --baseline: wrote {len(files)} file(s): {summary}", file=sys.stderr)
+        return 0
+    if mode == "--check":
+        bad = sorted(fn for fn in have | set(files) if fn not in files or fn not in have
+                     or open(os.path.join(BASELINE_DIR, fn), encoding="utf-8").read() != files[fn])
+        for fn in bad:
+            print(f"lint_accepted --baseline: {os.path.join(BASELINE_DIR, fn)} differs from what {rev} gives")
+        print(f"lint_accepted --baseline: {'DIFFERS' if bad else 'OK'} ({summary})", file=sys.stderr)
+        return 1 if bad else 0
+    print(f"lint_accepted --baseline: {summary} (not written; --write)", file=sys.stderr)
+    return 0
 
 
 if __name__ == "__main__":

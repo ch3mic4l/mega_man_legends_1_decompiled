@@ -20,17 +20,19 @@ reads, writes and calls, and when it runs; no step-by-step narration; masks as `
 for the function, its globals and its fields when honest, in its own `[sym]` commit with a row in `docs/naming/<unit>.md`
 (`docs/naming.md`, "Names").
 
-**Renames and formlint** [N3]: a rename resolves the formlint findings it exposes in its callers; when that reaches another lane's
-files, the name stays a proposal in `docs/naming.md`.
+**Renames and formlint** [N3]: a rename resolves the formlint findings **its own edit introduces** in its callers; when that reaches
+another lane's files, the name stays a proposal in `docs/naming.md`. A finding the rename only exposes (a baseline finding, [P20]) is
+no reason to demote or to drop the rename (user 2026-11-26 "Baseline them").
 
 **When a rename is allowed: ruling 23** [N2] (`/home/chris/MML1/.team/orch/stale-claim-rule.md`, last two paragraphs):
 - Allowed when no **live** claim of another lane covers its file or section. A row is live when its task (exact id and attempt) is
   `queued` or `running`, a fix task of it (`<task>fix*`) is `queued` or `running`, or its review said CHANGES and its work is not yet in
   master. A done task with no open fix round, or a task absent from `servbot ls --all` (before 2026-10-23), is historical; only a
-  failing Servbot read counts as live.
+  failing Servbot read counts as live. A row in `docs/claims-archive.md` is historical (the sweep moves only rows that are over);
+  the live-claim test reads `docs/claims.md`.
 - Apply it through three checks: **task** (each claim row's task, from `servbot ls --all --json`), **review** (any CHANGES verdict and
   whether its work is in master), **section** (`tools/branchclash.py` clean for the section on every open lane branch, and no rename
-  hunk inside a function a live row claims). Also required: the range lint-clean at BASE and your own claim row before the first edit.
+  hunk inside a function a live row claims). Also required: the range lint-clean at BASE (a `BASELINE` finding, [P20], does not count) and your own claim row before the first edit.
 - **Advisory evidence:** at Tested, paste `.venv/bin/python tools/namepreflight.py BASE..<tip> --evidence --task <Servbot id>` (table and
   last line, or the full output attached under `.team/` and named), with the revision and lane refs it ran at (`lane refs: lane3
   1a2b3c4d5e, ...`). It is advisory: for each `LIVE` row state your ruling-23 classification and why.

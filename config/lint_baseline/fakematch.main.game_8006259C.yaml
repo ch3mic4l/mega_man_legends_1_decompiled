@@ -1,0 +1,17 @@
+# The lint baseline (user 2026-11-26 "Baseline them"; m7-lintbase1; tools/lint_accepted.py, "the baseline"): every finding fakematch
+# reported on master at ab4aa9f2a61752c5413df670814e6172367d6a20 that no hand entry of config/lint_accepted.yaml takes, one entry each, for the functions of
+# main game_8006259C. A range check skips such a finding only on a body that is the one hashed here or a proven rename of it (a commit
+# that also builds byte-identical); a changed body or text counts again. Generated: do not edit by hand;
+# `.venv/bin/python tools/lint_accepted.py --baseline ab4aa9f2a61752c5413df670814e6172367d6a20 --tool fakematch --write` rewrites it, `--check` compares it.
+
+- id: "bl-fakematch-main.game_8006259C-Dbg_menu_step_special_weapon-1"
+  kind: "baseline"
+  tool: "fakematch"
+  rule: "fakematch history"
+  file: "src/main/game_8006259C.c"
+  function: "Dbg_menu_step_special_weapon"
+  text: "Dbg_menu_step_special_weapon: FAKEMATCH body differs from the FUNCTIONAL body it replaced (src/main/game_8006259C.c at 1bb1a4744b37^, then named func_80062CF0; promoted in 1bb1a4744b37): `++ ) { D_800987D4 [ 0 ]` -> `++ ) { u32 flags = D_8008DBF4`; only the wrapper, the marker and comments may change"
+  body_sha256: "8b116f6cd7aea90dce93f430106a2632414ad4f4ab69ec09cace623ed547e16e"
+  base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
+  ruling: "user 2026-11-26 Baseline them"
+  commits: "1bb1a4744b376eeae7ea8c3e3b4436a63232767c c14390b51f46a0093e70cf55759dcfa19b49123b 2721d863766195b1932820f293c78104a2852879 4fe8277e9f865661b4c33976f8dc71c217659e7c 21b390077a499300c1ad5ddc98806b6df37ebd85 9a51bf03bb0a590be18fbbd8015e27391094846a 8b8e35d748f6ceadb0c1595fe1b9fa70ac280c5f"

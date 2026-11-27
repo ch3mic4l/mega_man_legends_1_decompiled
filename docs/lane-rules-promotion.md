@@ -24,10 +24,17 @@ docs/lane-rules-history.md`**: a ruling may already have decided it (stays FUNCT
   handler line may name a function of your range.
 - [P19] Before the report: `tools/formlint.py --range BASE` (apply each `PLAIN MATCHES`; each `NEEDED` site gets a comment with its
   figures), then `extentlint`, `xdeclcheck`, `tools/tablecheck.py --range BASE HEAD`, `.venv/bin/python tools/devicelint.py --range
-  BASE HEAD` (fix a finding or return the function to FUNCTIONAL / `INCLUDE_ASM`; an allowed flagged site has its reason in a comment),
+  BASE HEAD` (fix a finding your edit introduced or, in a function the brief names, return it to FUNCTIONAL / `INCLUDE_ASM`; a
+  `BASELINE` or other inherited finding is reported "inherited, not demoted", [C31]; an allowed flagged site has its reason in a comment),
   `git diff --check BASE HEAD`, `make check`, `make pc-check`, `make hygiene`; each result in the report.
 - [P14] A MATCHING promotion's report pastes the `devicelint --range BASE HEAD` and `formlint --range BASE` lines for each promoted
   function (or "no findings"); a finding left open sends the task back.
+- [P20] Inherited findings: the baseline (user 2026-11-26 "Baseline them"). The findings the gating lints (formlint, devicelint,
+  `fakematch --check` history, extentlint) report on master at one revision are accepted, `config/lint_baseline/`
+  (`tools/lint_accepted.py --baseline`). In a range the lints print one as `BASELINE (<id>): ...` and do not count it when every commit
+  since that revision that changed the function's body tokens is proved rename-only by `fakematch.body_change` (fakematch history: its
+  causal commits are the baseline's plus only those) and `make check` is byte-identical. A finding your edit introduces (a new function,
+  a changed body, an unproven rename, an edit later restored) still fails. A later sweep clears the baseline class by class.
 
 ## Refused forms checklist [P13]
 
