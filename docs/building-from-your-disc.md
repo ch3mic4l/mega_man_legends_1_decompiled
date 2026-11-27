@@ -62,9 +62,10 @@ make pc
 ```
 
 The first build downloads dependencies and compiles SDL3 from source; this can take several minutes.
-For scale, the 2026-11-17 fresh-clone rehearsal (Ubuntu 26.04, local clone, warm network) took:
-`make setup` 51 s, `make tools` 25 s, `make extract` 6 s, `make` 17 s, `make check` 25 s, `make pc` 123 s,
-and the 600-frame headless run under a second.
+For scale, the 2026-11-26 release dry run (m7-reldry3, two fresh clones on Ubuntu 26.04 from a local clone,
+warm network, every step under `nice`) took: `make setup` 86-95 s, `make tools` 44-50 s, `make extract` 11 s,
+`make` 45-48 s, `make check` 86-93 s, `make pc` 408-415 s, `make pc-check` 90-108 s, `make hygiene` 71-95 s,
+about 15 minutes per clone; the 600-frame headless run took under a second.
 Extraction and `make check` also read/write large disc files. Leave the commands running until their
 exit status is known. Later builds reuse local outputs. If a download fails, fix connectivity and retry
 the same command; no source edits or changes to the pinned versions are required.
@@ -90,6 +91,9 @@ These messages are expected and do not mean a step failed (check the exit status
   external decl`, a linker `RWX permissions` note); they come with the matching build.
 - `make check`: `absrefs: note: ... lower the list` lines; the result is the `all 251 files byte-identical`
   line (the count grows with the project) and the closing shift-census line.
+- `make pc`: host GCC warnings from the game C (`-Wparentheses`, `-Wpointer-sign`, `-Wreturn-type`,
+  `-Wmaybe-uninitialized`; 183 `warning:` lines across `make` and `make pc` at the 2026-11-26 dry run) and SDL3's
+  CMake configure output; the result is the closing `LINK build/pc/pc_game` / `LINK build/pc/pc_functest` lines and exit 0.
 
 Keep the BIN/CUE together for later matching builds and `make check`. If your checkout predates the CHD
 reader, initialize its dependency with `git submodule update --init tools/libchdr` before rebuilding.
@@ -154,6 +158,20 @@ plays from New Game through the ending and back to the title in 38 links with ze
 [P3](pc-playthrough.md#p3-play-coverage-by-stage) stage coverage and the investigated [P9 near-camera cases](pc-p9.md)
 are closed. The original [P12 story gate and P13 walker stall](pc-playthrough.md#problems-the-most-blocking-first) are resolved.
 
+**Dry run, 2026-11-26** (m7-reldry3 r1, master `85c1f87f74`; rerun the whole list at the tag revision):
+
+| Gate | Result |
+| --- | --- |
+| Two fresh clones by this guide alone (`git clone`, `make setup`, `tools`, the CHD link, `extract`, `make`) | both PASS, about 15 min each; gaps fixed in this guide (expected `make pc` warnings, timings, reproducibility note) |
+| `make check` (each clone) | PASS: `all 251 files byte-identical`, `verify: build/us/MML.bin matches SLUS-00603` |
+| `make pc-check`, `make hygiene`, `make pc` (each clone) | PASS (exit 0) |
+| `make release-check` (clone a, local window) | PASS (373/373 milestones; 1539 s wall; cd-timing cpu), 0 WARN, results record the revision and no dirty files |
+| `make pc-test-farm` (clone a) | PASS (221,997,486 checks, 1275 functions, 24 jobs); `pc-cardtest` PASS |
+| `make pc-san-test-farm` (clone a) | PASS (24 programs, 12 negative controls, disc checks and CHD game run ran) |
+| Clone a vs clone b binaries | PS1 identical (`make check`); `pc_game` / `pc_functest` differ only in the checkout path and build ID (see [Local equality checks](#local-equality-checks)) |
+| Headless first-run evidence (table above) | every row reproduced: first run exit 2 + `config.ini`, title at pass 142, SIGINT 130 / SIGTERM 143, first ruin exit 0, Save 2 saves 0 bad, Continue 3 saves 0 bad |
+| Desktop first-run check, release listening | the user's; not run |
+
 **Still open for 1.0.** See [What still blocks 1.0](playthrough/README.md#what-still-blocks-10) for the current list of open 1.0 items (CD-phase and pad-phase decisions, Redux chain replay, desktop first-run check, release listening/reverb, release tag checklist, and M11 Windows validation).
 The four earlier listening samples passed the user's check, and the Redux reverb comparison remains open.
 Run the release checklist at the tag revision. Release 1.0 keeps the original gameplay and menus.
@@ -202,7 +220,7 @@ your own settings and card are not touched. First set `R` to the clone's absolut
    `T=$(mktemp -d) && export XDG_CONFIG_HOME="$T/config" XDG_DATA_HOME="$T/data"`
    then `cd /tmp && "$R/build/pc/pc_game"; echo $?`:
    see `pc_game: created player settings <T>/config/mml-pc/config.ini. …`, `2`, no window.
-   (If `mktemp` fails, nothing is exported: stop there.)
+   (If `mktemp` fails, nothing is exported: stop there.) The two exports last until step 7 unsets them.
 3. Add `disc=` and the absolute disc path (`$R/disks/us/MEGAMAN_LEGENDS.chd` written out) under `[game]` in
    `"$T/config/mml-pc/config.ini"` and run `"$R/build/pc/pc_game"` again:
    a 640 × 480 window opens with the logos, then the title, with music. F11 goes fullscreen and back.
@@ -216,7 +234,9 @@ your own settings and card are not touched. First set `R` to the clone's absolut
    Roll's support car: press X (Circle) at the car, choose "Talk to Data", then "Save", Memory card 1,
    file 2, "Yes". Press Escape.
 7. Run `"$R/build/pc/pc_game"` once more: Continue now lists files 1 and 2; load file 2 and see Mega Man by the car.
-   Press Escape; `echo $?` prints 0. Then `rm -rf "$T"`.
+   Press Escape; `echo $?` prints 0. Then end the scratch session in the same terminal:
+   `rm -rf "$T"; unset XDG_CONFIG_HOME XDG_DATA_HOME T`. Without the `unset`, a later `pc_game` in that
+   terminal looks for its settings in the deleted folder, makes a new one without a disc, and exits 2.
 
 Write down anything that differs (no sound, a key that does nothing, a window that does not close).
 
@@ -237,6 +257,14 @@ only: redirect that output into ignored `build/`, and never paste its digests in
 The tests generate synthetic images when `chdman` is already installed and otherwise skip those cases;
 the real-disc comparison skips unless both of the user's images are present. No packages are installed
 by the tests or the build.
+
+**Reproducible builds.** The PS1 build is byte-identical by construction (`make check`). The native programs
+are reproducible for the same checkout path: `tools/pc/configure_pc.py` compiles the clone's absolute root in as
+`PC_REPO_ROOT` (developer mode's default `disks/us/` disc paths and the `docs/playing.md` hint), so two clones at
+different paths differ only in those path bytes (in `.rodata` and the debug strings) and in the GNU build ID that
+hashes them. The 2026-11-26 dry run (m7-reldry3, `85c1f87f74`, clones `.../reldry3/a` and `.../reldry3/b`, equal-length
+paths): `pc_game` differed in 27 bytes (7 path bytes, the 20-byte build ID), `pc_functest` in 21 (1 path byte, the build
+ID); nothing else. Check it with `cmp -l A/build/pc/pc_game B/build/pc/pc_game` and `readelf -n` for the build ID.
 
 Never commit disc images, extracted files, executables, assets, decoded audio, screenshots, state logs,
 RAM dumps or hashes of copyrighted content beyond the existing `config/` metadata. Keep these under
