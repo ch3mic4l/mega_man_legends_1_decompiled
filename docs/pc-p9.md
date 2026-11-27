@@ -1015,8 +1015,9 @@ The combined 44-entry charged experiment still fails: `release-check: FAIL
 (351/373 milestones; 1629.586s wall; default cd-timing=cpu)`. Uptown and the
 stage8 subtree pass. Six train-family failures remain
 (train, engine0, engine, clear, key3room, street3-out) plus maingate-entry,
-a separate press desync at 4378/5250 on the same street3 start; fifteen descendants
-are skipped. The first sampled train geometry divergence is pass 13238,
+an incomplete press count of 4378/5250 on the same street3 start; fifteen
+descendants are skipped. The cdphase6 diagnosis below refines that count: it
+follows a death/restart and does not establish a separate press-desync cause. The first sampled train geometry divergence is pass 13238,
 after overlapping L1 holds and the pass 13236 UP+RIGHT chord. Ordinary-pad
 phase, hold, chord and local-window searches found no passing repair.
 
@@ -1041,6 +1042,48 @@ flag or release milestone passed. Slice minima are partial progress only.
 No controller passes isolation, so no route or charge-default change lands.
 Next: continue from the retained car-destroyed controller, repair engine-window
 positioning, then validate train/engine0/engine/clear/key3room/street3-out and
-maingate-entry's separate 4378/5250 press desync. Only a green combined charged
+maingate-entry separately (see the cdphase6 diagnosis below). Only a green combined charged
 chain and committed-tip child checks permit the default, routes, R4 update,
 deferred charged frame samples and exact R16 acknowledgements to land together.
+
+
+### Engine-window positioning and maingate diagnosis, m7-cdphase6 r1 (2026-11-27)
+
+The retained car-destroyed route can now destroy the engine: a 48-candidate
+routesearch sweep used motion-derived engine direction, normalized open-state
+bits, and freeze/lock/rear/orbit window positioning. Candidate v023 reached
+engine life -40 with player HP 12 at pass 51024. A six-candidate post-engine
+sweep found one survivor through pass 59024 with flags 68/618 set. A key-room
+continuation set flag 539; a detour around the return wall left stage 29 at
+pass 64438 and survived through 66024. These are geometric results only:
+Zenny rose from 303 to 548, whereas the canonical cleared state requires 318.
+No new route passes state identity or release acceptance. Input-only pickup
+avoidance did not produce an accepted combat route in this attempt.
+
+The historical combined maingate log entered main state 9 at pass 13939,
+then restarted through stages 7, 1 and 0, before the first absent press (4133).
+Thus 4378/5250 is an observed incomplete count after death/restart, not proof
+of a separate press-desync mechanism. An isolated charged replay from the
+historical street3-out card reaches stage 26/area 9 alive at pass 14000;
+this narrows the investigation to the train prefix/splice. It does not prove
+identity from a freshly repaired charged parent or acceptance of the chain.
+
+Clean-input pickup-avoidance beams trim future parent presses before feedback
+control starts. The clean seed reached pass 24996 at HP 64 / Zenny 303;
+combat-weighted, direct-car-window and low-life-mob-priority continuations
+then evaluated 95, 240 and 144 candidates respectively. Their best endpoints
+retained engine life 1080 with no flag 68. Earlier radial/tangent experiments
+that overlapped untrimmed future parent presses are measured experiments only,
+not clean feedback evidence. All searches used routesearch; the long beams
+were divided into bounded segments. No controller passes canonical isolation,
+so none is committed and the charge default remains unchanged.
+
+Next: repair the clean-input car fight while avoiding pickups, allowing only
+the canonical net gain of 15 Zenny (303 to 318), then splice the demonstrated
+engine-window/key-room/exit geometry and validate every intermediate gate.
+Replay maingate-entry from that freshly repaired parent before materialising
+canonical cards and testing the combined charged chain. A fourth 3.5-hour
+attempt looks unlikely to finish: pickup avoidance currently stalls the car
+fight, and the intermediate gates and all child identities remain unvalidated.
+Private specs, controllers and captures are retained under the ignored
+`.team/m7-cdphase6-r1-keep/cache/`; no game data is committed.
