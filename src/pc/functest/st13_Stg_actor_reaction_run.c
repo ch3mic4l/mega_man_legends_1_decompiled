@@ -38,10 +38,10 @@ static void move_actor(u8 *p,s32 speed,s32 b,s32 c) {
 static void run(unsigned variant) {
     static const s16 headings[]={-32768,-4096,-1,0,1,0x7FF,0x800,0xFFF,0x1000,32767};
     static const s16 changes[]={-32768,-1,0,0x800,32767};
-    static const u32 masks[]={0,1,0x100,0x800,0xF00,0x1000,0x80000000u};
+    static const u32 masks[]={0,1,0x100,0x800,0xF00,0x1000,(UINT32_C(1) << 31)};
     u8 saved[N];FtGenHook *old_gen=ft_gen_hook;FtMove *old_move=ft_hook_func_8002FEA4;
     unsigned seed,h,f,d,k,i;u32 limit=variant==3?0x480000:0x200000;
-    u32 distances[]={0,limit-1,limit,limit+1,0x7FFFFFFF,0x80000000u,0xFFFFFFFFu};
+    u32 distances[]={0,limit-1,limit,limit+1,0x7FFFFFFF,(UINT32_C(1) << 31),0xFFFFFFFFu};
     memcpy(saved,ps1ram+R-16,N);ft_gen_hook=animate;ft_hook_func_8002FEA4=move_actor;
     for(seed=0;seed<4;seed++)for(h=0;h<10;h++)for(f=0;f<7;f++)for(d=0;d<7;d++)for(k=0;k<5;k++) {
         u8 *p=want+16;s16 opposite=(s16)(((u16)headings[h]+0x800)&0xFFF);

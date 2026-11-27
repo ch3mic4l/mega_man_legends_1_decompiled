@@ -10,6 +10,7 @@
 #include "runtime.h"
 #include "ps1ptr.h"
 #include "objhdr.h"
+#include "psyq/libgpu.h"
 #include <string.h>
 void st18__St18_play_four_frame_uv_anim_once(ObjHdr *);
 extern s32 D_801027F4[4][2];
@@ -36,7 +37,7 @@ void functest_st18_St18_play_four_frame_uv_anim_once(void) {
         ps1ram[R+12]=ps1ram[R+13]=0;put32(ps1ram+R+0x1C,PS1_A(ps1ram+NODE));
         memset(ps1ram+NODE,0xB9,0x100);memset(ps1ram+SUB,0xC7,0x200);memset(ps1ram+TARGET-16,0xE3,40);
         put32(ps1ram+NODE+0x18,PS1_A(ps1ram+SUB));put32(ps1ram+SUB,0xAABB0000u|head);
-        for(i=0;i<8;i++) { put32(ps1ram+SUB+4+4*head+8*i,0x5A000000u|((TARGET+0x80+16*i)&0xFFFFFFu));put32(ps1ram+SUB+8+4*head+8*i,0xC3000000u|((TARGET+0x180+16*i)&0xFFFFFFu)); }
+        for(i=0;i<8;i++) { put32(ps1ram+SUB+4+4*head+8*i,0x5A000000u|((TARGET+0x80+16*i)&PSX_TAG_ADDR_MASK));put32(ps1ram+SUB+8+4*head+8*i,0xC3000000u|((TARGET+0x180+16*i)&PSX_TAG_ADDR_MASK)); }
         put32(ps1ram+SUB+4+4*head+40,0x7E000000u|TARGET);
         for(i=0;i<8;i++) { u32 v=0x12345678u+seed*0x10101u+i*0x11111111u;memcpy(&D_801027F4[i/2][i%2],&v,4); }
         for(pass=0;pass<16;pass++) {
