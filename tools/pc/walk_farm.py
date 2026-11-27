@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Random walks on the compute farm: one one-core job per (stage, seed), a ranked table of the path stops (docs/commands.md; docs/hard-m7-farmwalk1.md).
+"""Random walks on the compute farm: one one-core job per (stage, seed), a ranked table of the path stops (docs/commands.md; docs/hard/hard-m7-farmwalk1.md).
 
   .venv/bin/python tools/pc/walk_farm.py [--stages 1-30] [--seeds 1-32] [--frames 60000] [--binary PATH] [--cue FILE] [--cards-dir DIR]
                                          [--out FILE.md] [--results FILE.json] [--timeout S] [--deadline S] [--mem SIZE] [--where any|nfs|local]
@@ -23,7 +23,7 @@ path (jobs cancelled, run folder deleted and checked to be gone) are `functest_f
 
 Verdicts (`game_run.classify`): a walk REACHED the frame bound (`pc_game: frames N reached`, exit 0), STOPPED at a `pc_missing_*` stub (the path stop: the function, its
 unit, its size), or FAILED (a hang past `--timeout`, a crash, a `ps1:` fatal, a second stop line, a setup error, no result). A stop is data, not a failure.
-Output (`--out`, default `docs/hard-m7-farmwalk1.md`): the walk per stage, then the stops ranked by the walks they ended with their stages, size and tier
+Output (`--out`, default `docs/hard/hard-m7-farmwalk1.md`): the walk per stage, then the stops ranked by the walks they ended with their stages, size and tier
 (`tools/progress.py`); the full per-walk results are kept as JSON (`--results`, default `build/pc/walkfarm/last.json`, inside build/).
 The last line: `walk-farm: DONE (N walks: R reached F frames, S stopped, X failed; J job(s), W s wall)`.
 
@@ -59,7 +59,7 @@ MEM = "512M"
 MAX_WALKS = 999                     # one job per walk, named b001..b999 (functest_farm's job ids)
 BUILD = ROOT / "build"
 WORK = BUILD / "pc/walkfarm"
-OUT_DOC = "docs/hard-m7-farmwalk1.md"
+OUT_DOC = "docs/hard/hard-m7-farmwalk1.md"
 CARD_TIMEOUT = 300
 GEN_JOBS = 5
 ENTRY0_STAGES = (18,)               # swalk.sh: stage 18's save needs --save-entry 0
@@ -661,7 +661,9 @@ def main(argv=None):
     tiers = tier_lookup(stops)
     meta = {"date": time.strftime("%Y-%m-%d"), "binary_sha": sha, "commit": git_commit(), "jobs": njobs, "wall": f"{wall:.0f}"}
     doc = render_doc(verdicts, a.stage_list, a.seed_list, a.frames, tiers, meta)
-    (Path(a.out) if Path(a.out).is_absolute() else ROOT / a.out).write_text(doc)
+    out_doc = Path(a.out) if Path(a.out).is_absolute() else ROOT / a.out
+    out_doc.parent.mkdir(parents=True, exist_ok=True)
+    out_doc.write_text(doc)
     results_path.parent.mkdir(parents=True, exist_ok=True)
     results_path.write_text(json.dumps({"meta": meta, "frames": a.frames, "walks": verdicts}, indent=1, sort_keys=True))
     _, _, counts = summarize(verdicts, a.stage_list, a.seed_list, a.frames)

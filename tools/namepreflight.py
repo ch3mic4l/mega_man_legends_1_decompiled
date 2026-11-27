@@ -40,7 +40,7 @@ lines under a heading naming deferrals or skipped files (`## Deferrals`, `### Sk
 elsewhere only rows starting `Deferred:`, `Deferral:` or `Skipped:` (as a bullet, a table row's first cell or in bold too)
 or a table row whose whole first cell is that label (`| Skipped | ... |`); a label without a colon or cell end is prose.
 
-`--evidence` (m7-claimevid1, fixed in m7-claimevid1fix): the stale-claim rule (docs/lane-rules.md, "Stale claims",
+`--evidence` (m7-claimevid1, fixed in m7-claimevid1fix): the stale-claim rule (docs/lane-rules-naming.md, "Stale claims" [N1],
 orchestrator 2026-11-22) decided and cited by the tool, in place of the disposition table; its verdict is the one that governs
 naming deferrals. One row per (renamed file, claim row) pair the rename reached, each row carried with its own revision, line,
 text and state (never looked up again by lane and scope), judged at the file's earliest rename commit: the file and rename
@@ -697,7 +697,7 @@ def when(ts):
 
 
 class Evidence:
-    """The stale-claim rule (docs/lane-rules.md, "Stale claims", orchestrator 2026-11-22) for one claim row."""
+    """The stale-claim rule (docs/lane-rules-naming.md, "Stale claims" [N1], orchestrator 2026-11-22) for one claim row."""
 
     def __init__(self, repo, master, tasks, late, base, tip, current=None, lane=None, step0_base=None, rule="base",
                  servbot_error=None, tips=(), tips_error=None):

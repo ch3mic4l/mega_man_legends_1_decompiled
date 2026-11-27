@@ -387,7 +387,7 @@ s32 func_80031EF0(SVECTOR *from, s32 first_center, s32 first_half_width, SVECTOR
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by pc_functest (func_80031F84); not matched: 12 differing lines, all one register swap (the asm keeps angle in s2 and flag in s1, cc1
  * the reverse). The call written in each arm (duplicated if/else arms, 2026-11-02 ruling) puts the prologue in the asm's order. With `u16 flag` it matches (plain build, 2026-11-03), but
- * the shared prototype is `s32 flag` in 20 declarations: open question in docs/hard-m7-retry10d.md. */
+ * the shared prototype is `s32 flag` in 20 declarations: open question in docs/hard/hard-m7-retry10d.md. */
 /* Returns a bearing rotated by its sector and encodes the sector in bits 16–17. The reference angle centers the sectors.
  * A zero low halfword in quadrants selects two sectors. Other values select four. The low bit of to->pad selects the supplied position pair,
  * with the fallback bearing taken from to to Bearing_default_target. Stage 5 actor turn code calls both modes. Proposed name: Bearing_turn_quadrant. */

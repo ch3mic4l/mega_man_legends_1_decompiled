@@ -1,0 +1,54 @@
+# Names: st1c
+
+Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the name rows of st1c, each under the heading and table header it had there; the prose of a section is in `docs/naming/notes.md`. A new row goes under its task's heading (add the heading and the table header when the section is new). A link `naming-log.md#x` in a row names a section now in `docs/naming-log/<unit>.md`.
+
+## Names
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1c 0x80102F50` | `Museum_wait_receptionist_talk` | func | Behaviour (m7-stgsingle2 r1). `st1c:D_8010446C[0]`; interaction target `D_800B5334` and the transitions to slots 1 and 2. |
+| `st1c 0x80100234` | `Museum_setup_entry_gallery` | func | Behaviour (m7-stgsingle2 r1). `st1c:D_80103C3C`; area 0 list traced in `docs/pc-playthrough.md`, “The crystal's visitor”. |
+| `st1c 0x80103178` | `Museum_step_relic_donation` | func | Behaviour (m7-stgsingle2 r1). `st1c:D_8010446C[2]`; flag pair 0x54B+i and 0x38+i; the donation route in `docs/pc-playthrough.md`, “The crystal's visitor”. |
+| `st1c 0x80102FD0` | `Museum_step_receptionist_intro` | func | Behaviour (m7-stgsingle2 r1). `st1c:D_8010446C[1]`; selected by `func_80102F50` while flag 0x40 is clear. |
+| `st1c 0x801034C8` | `Museum_step_relic_display` | func | Behaviour (m7-stgsingle2 r1). `st1c:D_801037E4[0x22]`; upper gallery setup spawns kind 0x22 for each flag at 0x38+i and stores i in f0C. The position, heading and message come from that index. |
+| `st1c 0x80102E3C` | `Museum_init_receptionist` | func | Behaviour (m7-stgsingle2 r1). `st1c:D_80104478[0]`; slot 1 is the receptionist dispatcher through `D_8010446C` (intro and donation). |
+| `st1c 0x801002B0` | `Museum_setup_upper_gallery` | func | Behaviour (m7-stgsingle2 r1). `st1c:D_80103C5C`; kind 0x22 and relic index written to new objects. Area 1 and its score bands are traced in `docs/pc-playthrough.md`, “The crystal's visitor”. |
+
+### m7-farmhits14 r1 (2026-10-25): st1c, names kept
+
+| Unit addr | Name | Kind | Source |
+|---|---|---|---|
+| st1c `0x80102FD0` | same | func | kept (MATCHING): four-state cutscene step of a stage object (camera hold 0x92 above it via `Camera_move_start_scene_hold`, `func_8003A13C` waits, `Camera_move_end_scene_restore`, back to state 0), then the common step `func_80032488` unless state 1 or 3 finished. Parameter `obj`, local `look` (the four-word camera target). No name: what the object is is not read |
+
+### m7-stageasm27-r2 naming pass
+
+| `st1c 0x8010001C` | `Stg_install_object_tables` | func | Stores six object table addresses in scratchpad 0x58..0x6C and clears D_800B5320. Identical to the st16 copy in the family scan. |
+| `st1c 0x80100360` | `St1c_scene_flag_score_band` | func | Totals the weights of set scene flags 0x38..0x3F and returns the 0..3 band used by two scene handlers. |
+| `st1c 0x80103C8C` | `St1c_scene_flag_weights` | data | The score helper indexes this byte table directly by scene flag. |
+| `st1c 0x80102DF8` | `St1c_first_set_flag_index_54B` | func | Returns the first set flag's index relative to 0x54B, or 0xFF when all eight are clear. |
+| `st1c 0x80103400` | `Museum_step_receptionist_run` (was `func_`) | func | m7-stgname3fix r1: behaviour: slot 1 of `D_80104478` (slot 0 `Museum_init_receptionist`, whose row calls slot 1 the receptionist dispatcher): runs the step handler by f09 from `D_8010446C` (`Museum_wait_receptionist_talk` 0, `Museum_step_receptionist_intro` 1, `Museum_step_relic_donation` 2); one copy of the f09 dispatcher family |
+| `st1c 0x801010C0` | `Stg_near_mode2_pick` (was `func_`) | func | m7-stgname4 r1: behaviour: state 1 of the near-actor mode-2 table (Stg_near_mode2_run): draws a step from D_80104360 (rand): 0 walk (state 2 or 3 by f35E; run speed and animation 2 with f0D mask 0x08, else walk), 1 pause (state 4, idle animation), 2 turn around (f364 = f56 + 0x800, state 5); sets the countdown f350 from a random entry of the chosen D_80104370 row. FAKEMATCH(countdown-row): rename only, body unchanged |
+
+### m7-solsw136 r1
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `st1c 0x80102D50` | `Stg_player_in_front_box` | func | the same function as st05 `0x8010FD68`, st0c `0x80105620` and st12 `0x80104470`, which carry this name (identical asm, `tools/families.py`): the player lies in a box in front of the object, half-size `margin`. MATCHING; m7-names33 r1: the rename stays in st1c (its nine call sites and three declarations, all in text.c) |
+
+### m7-stgpair10 r1: proposals for stage families of 2 or 3 copies (ruling 21: no code change)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1c 0x8010345C` (was `func_8010345C`) | `Stg_actor_run_state_queue_shadow` | func | Applied by m7-stgapply26 r1 (ruling 23; every copy of the family; the m7-stgpair10 r1 proposal, not faulted by its review). Proposal text: m7-stgpair10 r1: same family as the st08 row (108 B; see the section note on the relocation mask). Its tables: subkind 2 (not 1) of kind 74 (`D_80103644` = `D_80103650[74]`; word 1 is 0); state table `D_80104478` (0 `Museum_init_receptionist`, 1 `Museum_step_receptionist_run`, 2 `func_8010343C`). |
+
+### m7-stgnamesw1 r1: st00-st0f single-copy proposals from the Opus naming swarm (opusswarm1, proposals only)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1c:func_801001D0` | `Stg_clear_entry_word` | func | Applied in m7-stgapply74fix r1; NEW-BETTER family wording where an older actor-specific proposal differed. Behaviour: Clears the shared entry word D_800989FC after entry setup. Earlier proposal evidence retained: m7-stgnamesw1 r1 (family of the st07 / st0e rows above, found by the check; 16 B): the same one-store body `D_800989FC` = 0, the shared entry word; one name for all ten copies. |
+
+## m7-stgfam5plus5 r1: st1c individually evidenced wrappers
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1c 0x8010343C` | `St1c_defer_record_3C0_free_343C` (was `func_8010343C`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_80031824`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/game_80031618.c`. |

@@ -1694,9 +1694,9 @@ s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b);
  * restores the player; sub (+0xBC) f04 = 0x15. State 1: f04 counts down, f46 = (0x10 - f04) * 2, pos += (f44, f46, f48)
  * until func_8004B414 mask 0x3F00 or sub f14 mask 0x02000000. State 2: effect kind 7 at pos, f0E |= 1. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st09_Stg_jump_toward_player_step.c). Same function as st00 Stg_jump_toward_player_step (docs/hard-m7-families13.md): the
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st09_Stg_jump_toward_player_step.c). Same function as st00 Stg_jump_toward_player_step (docs/hard/hard-m7-families13.md): the
  * C is the same size as the asm and differs in 3 lines (score 65), the order of two address set-ups before the first Bearing_between_svec call
- * (docs/hard-m7-stageasm13.md, docs/hard-m7-cgen1g.md). */
+ * (docs/hard/hard-m7-stageasm13.md, docs/hard/hard-m7-cgen1g.md). */
 extern StgPos D_8011E9A0;
 extern StgPos32 D_8011E9A8;
 extern u8 D_800B51CC[]; /* Player_work + 0x1C, see text_8010A13C.c */

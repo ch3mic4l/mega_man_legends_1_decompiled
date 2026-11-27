@@ -520,6 +520,10 @@ LVALUE_MACROS.update({f"{prefix}_GET_BYTE_PAIR_HALF": (2, False, ()) for prefix 
 LVALUE_MACROS.update({"PS1_GET_HALF_PAIR_WORD": (2, False, ()), "PS1_GET_BYTE_QUAD_WORD": (4, False, ()),
                       "PS1_GET_WORD_HI_S16": (1, False, ()), "PS1_GET_WORD_HI_U16": (1, False, ()),
                       "PS1_OR_HALF_PAIR_WORD": (2, True, ()), "PS1_AND_WORD_LO_U16": (1, True, ()), "PS1_RESIDUE": (1, True, ())})
+# The word macros over byte/half fields registered later (include/ps1ops.h; m7-mainpromo6, m7-mainpromo6fix r1): the same terms, the PS1 branch
+# reads or stores the word at the first argument's address, so a field argument is never a cacheable read (main Hud_draw_sprite's spr->v).
+LVALUE_MACROS.update({"PS1_GET_HALF_BYTE_BYTE_WORD": (3, False, ()), "PS1_GET_BYTE_BYTE_HALF_WORD": (3, False, ()),
+                      "PS1_SET_BYTE_QUAD_WORD": (4, True, ()), "PS1_SET_BYTE_BYTE_HALF_WORD": (3, True, ())})
 LVALUE_MACRO_RE = re.compile(r"\b(" + "|".join(LVALUE_MACROS) + r")\s*\(")
 
 

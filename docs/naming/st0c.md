@@ -1,0 +1,213 @@
+# Names: st0c
+
+Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the name rows of st0c, each under the heading and table header it had there; the prose of a section is in `docs/naming/notes.md`. A new row goes under its task's heading (add the heading and the table header when the section is new). A link `naming-log.md#x` in a row names a section now in `docs/naming-log/<unit>.md`.
+
+## Names
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0c 0x8010B028` | `St0c_dispatch_sprite_fx` (was `func_8010B028`) | func | Applied by m7-stgfam5plus6 r1; [source proposal and behaviour](naming-log.md#m7-stgfam5plus6-r1-dispatch). Table `D_8010D808` (8010D808): `Stg_sprite_fx_init`, `Stg_sprite_fx_fade_grow`, `Stg_sprite_fx_brighten`, `Stg_sprite_fx_fade_shrink`, `Stg_sprite_fx_fade_spread`. Applied identifier-only from the m7-stgfam5plus6 r1 individual proposal. |
+| `st0c 0x80100168` | `Stg_step_subgate_entry_scene` | func | Behaviour. `D_8010BE80` row 0; spawns the entrance scene actors, advances dialogue, and switches the camera once the player crosses the Z trigger. st0c is South Cardon / Cardon Forest Sub-Gate in `docs/stages.md`. |
+| `st0c 0x80100A40` | `Stg_finish_subgate_entry_scene` | func | Behaviour. `D_8010BE80` row 2, selected by the CD-skip path in row 0; sets the final view and lead actor state, releases player control and ends the scene. |
+| `st0c 0x80101E90` | same | func | kept for now, proposed `Stg_actor_shadow_step` |
+| `st0c 0x8010CE80` | `St0c_shadow_handlers` | data | m7-names64 r1 |
+| `st0c 0x8010A5E0` | `Stg_shot_init` (was `func_8010A5E0`) | func | behaviour: shot initialization, random aim spread, matrix and velocity, effect and nearby registration; MATCHING family of st05 Stg_shot_init (identical asm, `tools/families.py`; the last `func_` copy; m7-names45 r1) |
+
+### The headers-pass-15 st0c conversions (m7-headers15 r1, 2026-10-16): names kept
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `st0c 0x80105CA8` | same | func | kept: the step handler of a stage object that talks to the player, the same function as `st03 0x8010BF4C` (init, ready wait, turn toward the player with `func_80031BEC`, sound 0x2A and animation 8, a wait for `D_80098A58` bit 27, a final wait for `func_8003A13C`); which object it drives was not seen. Parameter `obj`, local `turn` (the signed turn `func_80031BEC` returns; r2: was `temp_v0`) (the second argument the first draft carried was dropped: the handler table calls it with the record alone, tablecheck); the comment above the function describes it. `func_80105794` is typed `void (StgRec *)` in the three st0c files that declare it |
+| `st0c 0x80102370` | same | func | kept: the one-shot hop of a stage object (the same function as `st05 0x8010C8A0`: animations 0x25..0x28, a short arc with a wall check on hit bits 0xF00 and a ground check on 0x1000, then flags `0x109` and `f110` = 6); which object it drives was not seen. Parameter `obj`; locals `sub`, `left1`..`left4` (the countdown after its decrement), `step`, `hit`; the comment above the function describes it |
+| `st0c 0x8010B064` | same | func | kept: the set-up step of a short stage effect (the same function as `st10 0x8010EB64`), an `StgFx` slot filled by its sub-type byte (shape word, colour word, size bytes, lifetime, next state; sub-type 3 takes its lifetime and a new `f0C` from the byte triples `D_801000E4`/`D_801000E8`); the effect was not identified. Parameter `rec` with the `fx` view, local `tables` (the two byte triples copied to the stack; r2: was `sp`); the comment above the function describes it. The `Tri3` typedef and the two externs are local to the file as in st10 |
+| `st0c 0x8010BBD4` | same | func | kept: the step of a scene object that takes the player over for a short sequence (the same function as `st10 0x8010DFB8`: player animations 0x34/0x35, a matrix turn while `D_80098A58` bit 27 is set, an effect and a sound from the tables `D_8010D8F0`/`D_8010D8B0`); which scene it belongs to was not seen. Parameter `obj`, locals `pl`, `sc`, `m`, `n`, `fl`; the comment above the function describes it |
+| `st0c 0x801019A8` | `Stg_stage_start_step` since m7-stgunblock6 r1 (with st0b 0x80118D40; see its section at the end), kept until then | func | kept: the step handler of the stage-start scene (the same function as `st0b 0x80118D40`: queues the stage's CD file, waits, runs the record's handler table, copies the player's saved position into the camera words and sets camera mode 2 with the stage's fixed camera); no honest short name for the scene yet. Parameter `hdl`; the comment above the function describes it |
+| `st0c 0x80102568` | same | func | kept: the state handler of a stage object that launches itself, hops and spawns four effects from a vector table (the same function as `st11 0x80100EA4`, which has the same comment); which object it is was not seen. Parameter `obj`, locals `sub` (the group at +0x348, `StgSubHit`), `i`, `hit`, `r`, `fx`; the comment above the function describes it. The `StgSubHit` typedef moved above the function (it was not in st0c yet) |
+| `st0c 0x80109B1C` | same | func | kept: the mode-driven behaviour step of a stage object (a mode byte at +0xEC: 2, 5, 7, 10, 12, 13; waits on `D_80098A58` bit 27 and on flag bits of the byte at +0xEE, plays effects 0x17B..0x17E and sounds, calls `func_8010979C`); no twin in another overlay (the `st08` function of the same address is an unrelated wrapper), which object it is was not seen. Parameter `obj`, locals `sub` (the bytes at +0xCC), `st`, `dist`; the comment above the function describes it. Matching form: the state chain of mode 2 is an `if`/`else` on a `u8` copy |
+
+### The T9zl conversions (m7-card-t9zl r1, 2026-10-18): names kept
+
+| Old | New | Kind | Why |
+|---|---|---|---|
+| `st0c 0x80107E84`, `st0a 0x8010AF04`, `st10 0x80107BA8`, `st11 0x801067C0` | same | func | kept: the per-frame step of an actor with a timer at `f36C` and a probe by `func_80030628` |
+| `st0c 0x80107640`, `st0a 0x8010A6C0`, `st10 0x80107364`, `st11 0x80105F7C` | same | func | kept: the per-frame step of an actor with two probes (`func_80030628`, `func_80030418`), a cooldown at +0x2E8+0x53 and an attack state 3 |
+
+### T9zz (m7-card-t9zz)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x80105620` (st0c) | `Stg_player_in_front_box` | func | as st05's (T9zv): behaviour, the player stands inside a box centred `ahead` position units in front of the object along its heading, half-width `margin`. MATCHING; renamed in the t9zz review P3 (its ten callers' formlint findings resolved in the same commit) |
+
+### m7-farmhits25 (2026-10-27)
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `st0c 0x8010B064` | same | func | kept: set-up of a short effect by sub-type `f3` (the same function as st10 `func_8010EB64`); the effect is unknown. Parameter `rec`, local `fx`; table copies `lifetimes` (`D_801000E4`, read by `f0C`) and `next_f0C` (`D_801000E8`, read by `f0C`) |
+| `st0c 0x80101000` | `Stg_step_subgate_flag_transition` | func | st0c D_8010C848[3][0] via the row at 0x8010C7C8; starts transition 0x1E and waits on scene flag 0x30; South Cardon / Cardon Forest Sub-Gate in docs/stages.md |
+
+### m7-stageasm27-r2 naming pass
+
+| `st0c 0x80103990` | `Stg_near_mode2_pick` (was `func_`) | func | m7-stgname4 r1: behaviour: state 1 of the near-actor mode-2 table (Stg_near_mode2_run): draws a step from D_8010D54C (rand): 0 walk (state 2 or 3 by f35E; run speed and animation 2 with f0D mask 0x08, else walk), 1 pause (state 4, idle animation), 2 turn around (f364 = f56 + 0x800, state 5); sets the countdown f350 from a random entry of the chosen D_8010D55C row. FAKEMATCH(countdown-row): rename only, body unchanged |
+| `st0c 0x80101E90` | `Stg_actor_shadow_step` (was `func_`) | func | m7-stgname5 r1: behaviour: st0c's copy (identical asm, FAKEMATCH, rename only) of `Stg_actor_shadow_step`: slot 1 of st0c's shadow actor table (slot 2 the 32-byte release), the slot st10's copy holds in D_80113E84 |
+
+### m7-stgfn2 r1: stage FUNCTIONAL functions named
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0c 0x8010A0B4`, `st12 0x80107668`, `st1b 0x8010AAC0` | `Stg_route_actor_check_links` (was `func_`) | func | m7-stgname7 r1: behaviour: for the four record words +0xCC, +0xD0, +0xD4, +0xD8 of the route actor, clears bit 0x1, 0x2, 0x4 or 0x8 of the byte +0xEE when byte 2 of the record it points to is no longer 0x33; `Stg_route_actor_step` calls it on each frame where f0C == 0, before the f09 mode handler. The st03, st05, st06, st08 and st19 copies keep their address names (their callers' files have another lane's open claim). |
+
+### m7-stgpair1 r1: stage families of 2 or 3 copies named
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0c 0x80108C40`, `st11 0x80107104` | `Stg_sprite_drop_run` (was `func_`) | func | m7-stgname8 r1: behaviour: entry 1 of the overlay's object-kind table (st0c D_8010C200, st11 D_80109584): copies pos, fix and rot to the previous-frame copies and runs state f08 of the sprite object's table (st0c D_8010D6F0, st11 D_8010A478: `Stg_sprite_drop_init`, `_step`, `_end`). Same 156 B asm family as `Stg_npc_rise_away_run`. The st05, st0b, st10, st17 and st19 copies were named later in this range (the `st05 0x801204C4` row); the st0a (`func_8010FCB8`, `text_8010F1F0.c`), st1a (`func_8011F4DC`, `text_8011C870.c`) and st1d (`func_8010F918`, `text_8010F180.c`) copies keep their address names under open lane1/lane4 claims (m7-stgname8fix r1); proposal: the same name. |
+| `st0c 0x80101D04` | `Stg_hopper_init` (proposed) | func | m7-stgname8 r1: behaviour: the st0c copy of the hopper family (st05/st06/st0a/st10/st11 named); a same-function line in its comment. m7-stgname8fix r1: taken back, farmhits m7-stgsingle1 claims st0c `text.c` (open on master), so the copy keeps its address name (proposal). |
+| `st0c 0x801021A0` | `Stg_hopper_hop_short` (proposed) | func | m7-stgname8 r1: behaviour: the st0c copy of the hopper family (st05/st06/st0a/st10/st11 named); a same-function line in its comment. m7-stgname8fix r1: taken back, farmhits m7-stgsingle1 claims st0c `text.c` (open on master), so the copy keeps its address name (proposal). |
+| `st0c 0x80102568` | `Stg_hopper_bounce_drop` (was `func_80102568`) | func | m7-stgname8 r1 proposal, applied by m7-stgapply77 r1 after the merged hopper repair and historical-claim clearance: the st0c copy of the hopper family (st05/st06/st0a/st10/st11 named); mode 3 bounces, drops pickups on landing and places vertex sparkles. Negative Y is upward. See the same-function comment and m7-stgapply77 report. |
+| `st0c 0x80102134` | `Stg_hopper_wait_hit` | func | Applied by m7-stgapply55 r1 (ruling 23; family 185, the last copy of the family; renamed by m7-stgapply48 r1 and reverted there for a formlint NEEDED without a comment, which 0b6cc16743 commented; m7-stgsingle1 is done). m7-stgname8 r1: behaviour: the st0c copy of the hopper family (st05/st06/st0a/st10/st11 named); a same-function line in its comment. m7-stgname8fix r1: taken back, farmhits m7-stgsingle1 claims st0c `text.c` (open on master), so the copy keeps its address name (proposal). |
+| `st0c 0x80105794` | `Stg_talk_npc_setup` (proposed) | func | m7-stgname8 r1: behaviour: the copies left of the named family (st10 and the others named earlier); a same-function line in each comment. m7-stgname8fix r1: taken back, farmhits m7-stgsingle1 claims st0c `text.c` (open on master), so the copy keeps its address name (proposal). |
+| `st0c 0x801056C8` | `Stg_actor_slot_run` (proposed) | func | m7-stgname8 r1: behaviour: the copies left of the named family (st10 and the others named earlier); a same-function line in each comment. m7-stgname8fix r1: taken back, farmhits m7-stgsingle1 claims st0c `text.c` (open on master), so the copy keeps its address name (proposal). |
+| `st0c 0x801028DC` | `Stg_hopper_chase_player` (proposed) | func | m7-stgname8 r1: behaviour: the st0c copy (FAKEMATCH; rename only) of the hopper family (st05/st06/st0a/st10/st11 named; st0c's other hopper handlers named earlier in this range); a same-function line in its comment. m7-stgname8fix r1: taken back, farmhits m7-stgsingle1 claims st0c `text.c` (open on master), so the copy keeps its address name (proposal). |
+
+### m7-stgpair3 r1: stage families of 2 or 3 copies named
+
+| `st0c:func_801010AC` | `St0c_step_flag_28_transition` | func | Behaviour (m7-stgsingle9 r1). D_8010C7C8[1] calls the transition initializer func_8001DDE4 with mode 0x18 when story flag 0x28 is set. |
+
+### m7-stgpair2 r1: stage families of 2 or 3 copies named
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0c 0x801008FC` | `Stg_step_subgate_entry_scene_handoff` (was `func_801008FC`) | func | Behaviour (m7-stgsingle18 r1). Row 1 of the Sub-Gate entry scene table D_8010BE80, between Stg_step_subgate_entry_scene (row 0) and the skip path's Stg_finish_subgate_entry_scene (row 2). Requests fade 0xA, fills the entry request (D_800C356C = 1, stage 3, entry 1, as MainGate_set_stage1A_entry_request lays it out), then on request state 2 ends the scene and returns player control. Near copies with other targets: st0c 80109668, st08 8010AD94, st12 80106C1C, st19 8010B340, st1b 8010A074 (0.949, opcode shape). |
+| `st0c 0x801012D4` | `St0c_flag_1FF_set_with_flag_21B_spawn` (was `func_801012D4`) | func | Behaviour (m7-stgsingle18 r1). Area 0 of the flag table D_8010C888, whose other areas are Stg_flag_1FF_set (lane6 m7-stgname1). With D_800989FC byte 0 clear, flag 0x21B set and 0x22A clear it spawns D_8010D874 through func_8001EB98 (Scene_spawn_preserving_slot, proposal); it always sets 0x1FF and returns 0. |
+| `st0c 0x80100ED4` | `St0c_spawn_area_record_and_swap_tile_node` (was `func_80100ED4`) | func | Behaviour (m7-stgsingle18 r1). Area 0 of the South Cardon area table D_8010C798 (D_8010C848[0]; its other areas are Scene_idle_handler). On step 0 it spawns D_8010CB70 through func_8001EAE8 (Scene_spawn_record, proposal), clears bit 0x20 of its byte +6, and calls func_8003AC9C (Stage_idx_swap_node, proposal) for the tile under (0xB00, 0, 0x900) with key 0xE0100. |
+
+### m7-stgname10 r1: stage families of 4 or more copies named (the hopping +0x328 actor)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0c 0x801028DC` | `Stg_hopper_chase_player` (proposal, not renamed) | func (FAKEMATCH) | m7-stgname10fix r1: the st0c copy of the hopper family that stgname6 named (st05, st06, st0a, st10, st11; identical asm, `tools/families.py`). The r1 rename is reverted: at its parent `docs/claims.md` held two open farmhits (lane1) m7-stgsingle1 r1 rows on st0c `text.c`, and its FAKEMATCH rename history had no scoped proof (review m7-stgname10 r1 #1, #2). File: `src/ovl/st0c/text.c`. Owner: farmhits (lane1) holds the file; the rename comes back in a later stgname round after m7-stgsingle1 is released (its `docs/claims.md` rows closed at or before the rename's parent). |
+
+### m7-stgpair6 r1: proposals for stage families of 2 or 3 copies (ruling 21: no code change)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0c:func_8010B838` | `Stg_hold_marker_init` | func | named by m7-stgapply8 r1 (all 3 copies; the proposal of m7-stgpair6 r1, source below; ruling 23; m7-stgapply3 r1 applied and reverted it before). m7-stgpair6 r1 (688 B, 3 copies): behaviour: step 0 of the f08 table (st0c `D_8010D848[0]`, st10 `D_801149A8[0]`, st11 `D_8010E178[0]`), whose step 2 is the player-hold step (st0c 0x8010BBD4, st10 0x8010DFB8, st11 0x80108DA4, rows above: the event that takes the player over, poses 0x34/0x35). f03 0: a model marker (identity matrix, ScaleMatrix 0x300, RotMatrixX 0x400); else a sprite found by stage in the overlay's stage table (u, v, w, h from the per-f03 row; a word built from the entry's fields in the GPU tpage and clut bit layout). Then f10 = the size table, f08++. |
+| `st0c 0x8010BAE8` (was `func_8010BAE8`) | `Stg_hold_marker_wait_interact` | func | Applied by m7-stgapply28 r1 (ruling 23; every copy of the family; the m7-stgpair6 r1 proposal, not faulted by its review; new comment). Proposal text: m7-stgpair6 r1 (236 B, 3 copies): behaviour: step 1 of the same f08 tables (`D_8010D848[1]` in st0c): f08++ when `D_800B5334` (the player's interaction target) is this record; every call puts the marker's point in the near-object table (`func_800341BC`, kind 0x04000000), and the sprite variants other than f03 3 also run an effect helper (m7-stgapply31 r1, stgapply28 review P3 #2: only for f3 nonzero and not 3, before the marker is queued). |
+
+### m7-stgpair8 r1: proposals for stage families of 2 or 3 copies (ruling 21: no code change)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0c:func_8010B698` | `Stg_turn_z_unless_mode_0` | func | named by m7-stgapply36 r1 (all 2 copies, one commit; the proposal of m7-stgpair8 r1, source below; ruling 23). m7-stgpair8 r1: as the st0b row (identical 64 B asm). |
+| `st0c:func_8010B684` | `Stg_turn_z_step` (applied by m7-stgapply57 r1, both copies; see its section) | func | m7-stgpair8 r1: as the st0b row (identical 20 B asm). |
+
+### m7-stgpair9 r1: proposals for stage families of 2 or 3 copies (ruling 21: no code change)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0c:func_8010B6D8` | `Stg_turn_z_variant_update` | func (FUNCTIONAL) | m7-stgpair9 r1: same family as the st0b row (276 B; see the section note on the relocation mask). Applied by m7-stgunblock8 r1 from m7-stgpair9 r1; original C retained FUNCTIONAL after the measured inherited-device retry. |
+| `st0c:func_801015E0` | `Stg_cue_request_entry_and_spawn_fx` | func | named by m7-stgapply38 r1 (all 2 copies, one commit; the proposal of m7-stgpair9 r1; ruling 23). m7-stgpair9 r1: same family as the st0b row (252 B; see the section note on the relocation mask). |
+| `st0c:func_801017A0` | `Stg_cue_request_entry_two_links` | func | named by m7-stgapply38 r1 (all 2 copies, one commit; the proposal of m7-stgpair9 r1; ruling 23). m7-stgpair9 r1: same family as the st0b row (252 B; see the section note on the relocation mask). |
+
+### m7-stgpair10 r1: proposals for stage families of 2 or 3 copies (ruling 21: no code change)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0c:func_8010151C` | `Stg_cue_request_entry_place_player` | func | named by m7-stgapply38 r1 (all 2 copies, one commit; the proposal of m7-stgpair10 r1; ruling 23). m7-stgpair10 r1: same family as the st0b row (196 B; see the section note on the relocation mask). |
+| `st0c:func_801016DC` | `Stg_cue_request_entry_clear_link` | func | named by m7-stgapply38 r1 (all 2 copies, one commit; the proposal of m7-stgpair10 r1; ruling 23). m7-stgpair10 r1: same family as the st0b row (196 B; see the section note on the relocation mask). |
+| `st0c:func_801013C0` | `Stg_cue_player_walk_neg_z_30_ticks` (was `func_801013C0`) | func | named by m7-stgunblock5 r1 with the `st0b:func_80118758` copy (family 1010, every copy in one commit; ruling 23); the proposal: m7-stgpair10 r1: same family as the st0b row (124 B; see the section note on the relocation mask). Its table: `D_8010CE3C[1]` (dispatcher `func_801014BC`). |
+| `st0c:func_8010143C` | `Stg_cue_player_walk_pos_z` (was `func_8010143C`) | func | named by m7-stgunblock5 r1 with the `st0b:func_801187D4` copy (family 1091, every copy in one commit; ruling 23); the proposal: m7-stgpair10 r1: same family as the st0b row (80 B; see the section note on the relocation mask). Its table: `D_8010CE3C[2]`. |
+| `st0c:func_8010B508` | `Stg_turn_z_offset_slide_xplus_up` (was `func_8010B508`) | func | named by m7-stgunblock3 r1 with the `st0b:func_80118404` copy (family 1122, row above); the proposal: m7-stgpair10 r1: same family as the st0b row (68 B; see the section note on the relocation mask). Its table: `D_8010D81C[1]` (variant 0 of `D_8010D83C`). |
+| `st0c:func_8010B5C4` | `Stg_turn_z_offset_slide_xminus_down` (was `func_8010B5C4`) | func | named by m7-stgunblock6 r1 with the `st0b:func_801184C0` copy (family 1121, every copy in one commit; ruling 23); the proposal: m7-stgpair10 r1: same family as the st0b row (68 B; see the section note on the relocation mask). Its table: `D_8010D82C[1]` (variant 1 of `D_8010D83C`). |
+| `st0c:func_8010B610` | `Stg_turn_z_offset_return_xplus_up` (was `func_8010B610`) | func | named by m7-stgunblock3 r1 with the `st0b:func_8011850C` copy (family 1176, row above); the proposal: m7-stgpair10 r1: same family as the st0b row (48 B; see the section note on the relocation mask). Its table: st0c `D_8010D82C[3]`. |
+| `st0c:func_8010148C` | `Stg_cue_player_clear_script_bytes` (was `func_8010148C`) | func | named by m7-stgunblock3 r1 with the `st0b:func_80118824` copy (family 1177, row above); the proposal: m7-stgpair10 r1: same family as the st0b row (48 B; see the section note on the relocation mask). |
+| `st0c:func_8010B554` | `Stg_turn_z_offset_return_xminus_down` (was `func_8010B554`) | func | named by m7-stgunblock3 r1 with the `st0b:func_80118450` copy (family 1189, row above); the proposal: m7-stgpair10 r1: same family as the st0b row (44 B; see the section note on the relocation mask). Its table: `D_8010D81C[3]` (variant 0 of `D_8010D83C`). |
+| `st0c:func_80101398` | `Stg_cue_player_idle` (was `func_80101398`) | func | named by m7-stgunblock3 r1 with the `st0b:func_80118730` copy (family 1196, row above); the proposal: m7-stgpair10 r1: same family as the st0b row (40 B; see the section note on the relocation mask). Its table: `D_8010CE3C[0]` (dispatcher `func_801014BC`). |
+| `st0c 0x8010BE64` (was `func_8010BE64`) | `Stg_hold_marker_cycle_sprite_u` | func | Applied by m7-stgapply26 r1 (ruling 23; every copy of the family; the m7-stgpair10 r1 proposal, not faulted by its review). Proposal text: m7-stgpair10 r1 (28 B, 3 copies): behaviour: the effect helper of `Stg_hold_marker_wait_interact` (proposed in m7-stgpair6), which calls it every tick only for sprite markers (f03 not 0) other than f03 3, before the near-table append: sets the sprite's u byte f22 (u, v, w, h at +0x22..+0x26, set by `Stg_hold_marker_init`) to (the scratchpad halfword +2, the pass counter, << 3) & 0x60, which cycles 0, 0x20, 0x40, 0x60, changing every 4 passes: the marker steps through four 32-texel cells, and the table's u is discarded. |
+
+| Members (overlay:function; "(row)" = has a row) | Size (one copy) | Rows |
+|---|---|---|
+| `st0c:func_8010BBD4` (row), `st10:func_8010DFB8`, `st11:func_80108DA4` (row) | 656 B | rows for the members marked (row) only |
+
+### m7-stgname15 r1: proposals for stage families of 4 or more copies (ruling 21 still in force)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0c 0x80100DE8`, `st0d 0x80100358`, `st0f 0x80100210`, `st11 0x80100284`, `st19 0x80100780`, `st1b 0x80100A20` | `Stg_entry_finish_tracking_and_flags` (was st0c `func_80100DE8`, st0d `func_80100358`, st0f `func_80100210`, st11 `func_80100284`, st19 `func_80100780`, st1b `func_80100A20`; renamed by m7-stgapply4 r1) | func | m7-stgname15 r1 (family 258, 76 B, six copies, none named or proposed before): behaviour: the last call of each unit's `Stg_entry_setup`: calls `Scene_clear_spawned_actor_tracking`, then main `func_8001E4C4` (proposed `Scene_apply_flag_pairs`, m7-names65 notes) with the unit's flag-pair header (st0c D_8010CB98, st0d D_8010C7D8, st0f D_801058F8, st11 D_80109BB4, st19 D_801171D0, st1b D_8010DAA0) and the row of the table after it picked by the entry index `D_800C1B62[0]` (st0c `&D_8010CBA0[D_800C1B62[0]]`, ...), then clears `D_800989FC` (the shared entry word). Files: the units' `text.c`. |
+
+### m7-extfam1 r1: the family name on the unnamed copies `tools/families.py --extent` finds
+
+| Address | Name | Kind | Evidence |
+|---|---|---|---|
+| `st0c 0x80102A60` | `Stg_actor_shadow_take_hit` (was `func_80102A60`) | func (family) | m7-extfam1 r1: same masked body as the named copies st05, st06, st0a, st10, st11 (`tools/families.py --extent`). The damage handler of the shadow actor: takes the damage off f6E, spawns the defeat effects and sets the reaction (always returns 1). st05's second copy func_8010D1A8 stays unnamed (st05 already holds the name). |
+| `st0c 0x801021A0` | `Stg_hopper_hop_short` (was `func_801021A0`) | func (family) | m7-extfam1 r1: same masked body as the named copies st05, st06, st0a, st10, st11 (`tools/families.py --extent`). A hopper state: a short hop in four phases (wind-up, rise, fall with the hit check, landing pause). |
+| `st0c 0x80101D04` | `Stg_hopper_init` (was `func_80101D04`) | func (family) | m7-extfam1 r1: same masked body as the named copies st05, st06, st0a, st10, st11 (`tools/families.py --extent`). Entry 0 of the hopper's mode table: sets up the object the throw makes (scale, colour, sub flags, limits from its kind row), picks mode 1 by f03, then runs Stg_actor_shadow_step. |
+| `st0c 0x801028DC` | `Stg_hopper_chase_player` (was `func_801028DC`) | func (family) | m7-extfam1 r1: same masked body as the named copies st05, st06, st0a, st10, st11 (`tools/families.py --extent`). The hopper's steering step: turns toward the player, moves on the ground height and half-turns on a wall or ledge. Stays FAKEMATCH(D7), body unchanged. |
+| `st0c 0x80105794` | `Stg_talk_npc_setup` (was `func_80105794`) | func (family) | m7-extfam1 r1: same masked body as the named copies st03, st05, st06, st08, st0a, st10, st11, st12, st1b (`tools/families.py --extent`). The talking NPC's shared set-up (called by Stg_talk_npc_step at f08 0 and the overlay's other NPC states): puts the object on the ground, sets scale, colour and its f78 row, and clears the sub-record and work fields. |
+| `st0c 0x801056C8` | `Stg_actor_slot_run` (was `func_801056C8`) | func (family) | m7-extfam1 r1: same masked body as the named copies st00, st03, st05, st06, st08, st09, st0a, st0e, st10, st11, st12, st13, st14, st1a, st1b, st1d (`tools/families.py --extent`). An actor slot's per-frame step: keeps last frame's pos, fix and rot, runs the handler row entry at byte +3 and, with mask 0x02 of f00, draws the shadow (func_8002C8CC). |
+
+### m7-stgapply31 r1: new names for 2- and 3-copy stage families (ruling 23, live claims only)
+
+| `st0c 0x8010BBD4`, `st10 0x8010DFB8`, `st11 0x80108DA4` (were `func_8010BBD4`, `func_8010DFB8`, `func_80108DA4`) | `Stg_hold_marker_hold_player` | func | named by m7-stgapply33 r1 (ruling 23; all 3 copies in one commit, 656 B, full-extent masked hash; the functests renamed with them): step 2 of the hold marker's f08 tables (st0c `D_8010D848`, st10 `D_801149A8`, st11 `D_8010E178`), after `Stg_hold_marker_init` and `Stg_hold_marker_wait_interact`. It takes the player over (player kind 3, animation 0x34 in f448), turns the marker while bit 27 of `D_80098A58` is held, plays animation 0x35, then plays the variant's sound entry, releases the player (`func_80042314`) and removes the record. The earlier "kept" rows (st0c above, st11 `0x80108DA4`) predate the named hold-marker family; what scene it belongs to is still not seen. |
+
+### m7-stgapply34 r1: single-copy st00-st0f names with no earlier row (item 3, 2026-11-23)
+
+| `st0c 0x8010BBD4`, `st10 0x8010DFB8`, `st11 0x80108DA4` (were `func_8010BBD4`, `func_8010DFB8`, `func_80108DA4`) | `Stg_hold_marker_hold_player` | func | named by m7-stgapply33 r1 (ruling 23; all 3 copies in one commit, 656 B, full-extent masked hash; the functests renamed with them): step 2 of the hold marker's f08 tables (st0c `D_8010D848`, st10 `D_801149A8`, st11 `D_8010E178`), after `Stg_hold_marker_init` and `Stg_hold_marker_wait_interact`. It takes the player over (player kind 3, animation 0x34 in f448), turns the marker while bit 27 of `D_80098A58` is held, plays animation 0x35, then plays the variant's sound entry, releases the player (`func_80042314`) and removes the record. The earlier "kept" rows (st0c above, st11 `0x80108DA4`) predate the named hold-marker family; what scene it belongs to is still not seen. |
+
+### m7-stgapply42 r1: 4+-copy stage families, proposed and applied (ruling 23, live claims only)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0c 0x801010DC`, `0x80101130`, `0x80101184`, `0x801011D8`, `0x8010122C`, `0x80101280` | `St0c_scene_spawn_list_once_a` .. `_f` by address (was `func_`) | func | m7-stgapply42 r1 (family 260, 84 B, six copies in st0c, no earlier proposal; proposed and applied here, every body read): the first handler of six scene records (word 0 of the four-handler tables `D_8010C7D8`, `D_8010C7E8`, ... at stride 0x10; the other three words `Scene_idle_handler`): while f04 is 0, spawns a spawn list with `Scene_spawn_list` (`D_8010CB48` for `_a` and `_b`, then `D_8010CB50`, `D_8010CB58`, `D_8010CB60`, `D_8010CB68`), calls `Stage_idx_clear_hp(0x19D)` and sets f04 to 0xFF, so it runs once. |
+
+### m7-stgapply55 r1: 4+-copy stage families applied (ruling 23, live claims only)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0c 0x80102134` | `Stg_hopper_wait_hit` (was `func_`) | func | m7-stgapply55 r1 (family 185, 108 B, the seventh and last copy): the m7-stgname8 r1 proposal, now formlint-clean (0b6cc16743). st1e's `func_80102134` is another function at the same address (not renamed). |
+
+## m7-stgapply74fix r1: group 9
+
+| Symbol | Name | Kind | Source |
+|---|---|---|---|
+| `st0c:func_8010012C` | `Stg_dispatch_f04` | func | behaviour: Calls this record's f04-indexed table entry with the record. Per-copy source comment identifies its own tables/callees; suffixes follow address order within the overlay. |
+
+## m7-stgapply74fix r1: group 446
+
+| `st0c 0x80101968` | `Stg_run_row_handler` (was `func_80101968`) | func (family) | m7-stgfam5plus3 r1 applies family 12's remaining copy, following m7-maincopy1 r1's behaviour name and address-order suffix plan (`docs/naming-log.md`, m7-maincopy1 r1), carried by m7-maincopy3/4 and m7-stgfam5plus2 r1. Full extent 64 B, same masked assembly as main `Scene_run_takeoff_handler`: dispatch word 1 of the fA4 row with the record unless f08 is 0xFF. Earlier lane3 conflict is gone; current live claims and branchclash are clear. |
+
+### m7-stgapply77 r1: final row-handler copy
+
+| Address | Name | Kind | Source |
+| --- | --- | --- | --- |
+| `st0c 0x80101968` | `Stg_run_row_handler` (was `func_80101968`) | func | m7-stgapply77 r1 applies m7-maincopy1 r1's suffix plan and m7-maincopy3 r1 proposal after the historical claims cleared: unless byte +0x08 is 0xFF, call word 1 of the handler row at +0xA4. Earlier st0c deferrals above are historical. |
+
+### m7-stgapply77 r1: subtype dispatch family
+
+| Address | Name | Kind | Source |
+| --- | --- | --- | --- |
+| `st0c 0x801091E4` | `Stg_dispatch_subtype` (was `func_801091E4`) | func | m7-solsw88 r1 subtype-dispatch proposal; this copy selects `D_8010D6FC[f03]`. |
+
+### m7-stgapply77 r1: remaining f09 phase dispatchers
+
+| Address | Name | Kind | Source |
+| --- | --- | --- | --- |
+| `st0c 0x8010B580` | `Stg_dispatch_turn_z_offset_xplus_phase` (was `func_8010B580`) | func | m7-stgname3fix r1 table-based naming rule; f09 indexes `D_8010D81C`; linked table and named handlers re-read by m7-stgapply77 r1. |
+| `st0c 0x8010B640` | `Stg_dispatch_turn_z_offset_xminus_phase` (was `func_8010B640`) | func | m7-stgname3fix r1 table-based naming rule; f09 indexes `D_8010D82C`; linked table and named handlers re-read by m7-stgapply77 r1. |
+
+## m7-stgsingle30 r1 new singleton names
+
+| `st0c 0x80101968` | `Stg_run_row_handler` (was `func_80101968`) | func (family) | m7-stgfam5plus3 r1 applies family 12's remaining copy, following m7-maincopy1 r1's behaviour name and address-order suffix plan (`docs/naming-log.md`, m7-maincopy1 r1), carried by m7-maincopy3/4 and m7-stgfam5plus2 r1. Full extent 64 B, same masked assembly as main `Scene_run_takeoff_handler`: dispatch word 1 of the fA4 row with the record unless f08 is 0xFF. Earlier lane3 conflict is gone; current live claims and branchclash are clear. |
+
+| `st0c 0x80101968` | `Stg_run_row_handler` (was `func_80101968`) | func (family) | m7-stgfam5plus3 r1 applies family 12's remaining copy, following m7-maincopy1 r1's behaviour name and address-order suffix plan (`docs/naming-log.md`, m7-maincopy1 r1), carried by m7-maincopy3/4 and m7-stgfam5plus2 r1. Full extent 64 B, same masked assembly as main `Scene_run_takeoff_handler`: dispatch word 1 of the fA4 row with the record unless f08 is 0xFF. Earlier lane3 conflict is gone; current live claims and branchclash are clear. |
+
+## m7-stgfam5plus5 r1: st0c individually evidenced wrappers
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0c 0x80102114` | `St0c_defer_record_3C0_free_2114` (was `func_80102114`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_80031824`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/game_80031618.c`. |
+| `st0c 0x801068D8` | `St0c_defer_record_3C0_free_68D8` (was `func_801068D8`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_80031824`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/game_80031618.c`. |
+| `st0c 0x80107E64` | `St0c_defer_record_3C0_free_7E64` (was `func_80107E64`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_80031824`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/game_80031618.c`. |
+| `st0c 0x80109648` | `St0c_defer_record_10C_free_9648` (was `func_80109648`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_800318D8`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/game_80031618.c`. |
+| `st0c 0x8010A570` | `St0c_defer_record_10C_free_A570` (was `func_8010A570`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_800318D8`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/game_80031618.c`. |
+| `st0c 0x8010B008` | `St0c_defer_record_48_free_B008` (was `func_8010B008`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_80031988`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/game_80031618.c`. |

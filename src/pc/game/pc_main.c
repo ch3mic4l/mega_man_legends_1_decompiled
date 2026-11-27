@@ -99,7 +99,7 @@
  * one run, into the one new card (docs/pc-card-t9.md, "T9i"), and the program ends after the last; --save-stage once applies to every save, or once
  * per --save-at (the k-th for the k-th). --save-entry N (0..127; given as --save-stage is) sets the title-controller entry D_800C1B61[0] to N just before
  * the packer runs, the entry a card made in the game has (the scripted New Game path leaves 1, and a stage whose entry table has one word, as stage 18's
- * D_80108410 has, then indexes past it: docs/hard-m7-sweep72.md, "Stage 18"); without it the save holds the live entry, as before.
+ * D_80108410 has, then indexes past it: docs/hard/hard-m7-sweep72.md, "Stage 18"); without it the save holds the live entry, as before.
  * --save-pos X,Y,Z,ANG (four integers -32768..32767; given as --save-stage is) sets the player's position (Player_work +0x14, x y z) and angle
  * (rot.y, +0x56) just before the packer: the save keeps them and the load's unpacker makes them the spawn record's (D_800C3560.., D_800C356A),
  * where Continue puts the player. With --save-stage and --save-entry it makes a card that starts at a real spawn point of another stage

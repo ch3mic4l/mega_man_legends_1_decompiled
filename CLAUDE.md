@@ -47,9 +47,9 @@ submodules · `redux/` PCSX-Redux Lua scripts · `tests/` · gitignored: `disks/
 ## Conventions
 - **Names:** Capcom names attested by TCRF's published source excerpts when certain (`Sce_flag_test`, `Sound_call`, `PL_WORK`, ...);
   otherwise Capcom style `Subsys_verb_noun`. Defaults: `func_`, `D_`, `jtbl_`. Types `sint8`…`uint32`, aliases `s8`…`u32`. Cite name
-  sources in `docs/naming.md`. A file of one understood subsystem gets a descriptive name; mixed files keep `game_XXXXXXXX.c`.
+  sources in `docs/naming/<unit>.md` (rules: `docs/naming.md`; per-task notes: `docs/naming-log/<unit>.md`). A file of one understood subsystem gets a descriptive name; mixed files keep `game_XXXXXXXX.c`.
 - **Function tiers:** ASM (`INCLUDE_ASM`) → FUNCTIONAL (`#ifdef NON_MATCHING`, PC build only, needs an equivalence test) → FAKEMATCH
-  (byte-identical C with a marked style device, keeps its functest; `docs/lane-rules.md`, "Coder rules", user 2026-11-16) → MATCHING (plain C).
+  (byte-identical C with a marked style device, keeps its functest; `docs/lane-rules-promotion.md`, user 2026-11-16) → MATCHING (plain C).
 - **Portability:** GTE only via `include/gte.h`; scratchpad only via `SCRATCHPAD(off)`; fixed addresses only via `include/memmap.h`;
   ordering tables/primitives only via the libgpu macros; `VERSION_PC` code only in `src/pc/` or at `PC_HOOK()` sites.
 - **PC rules C1–C8** (the PC build is x86-64 with real pointers; full text `docs/PLAN.md` §2.7): **C1** an address read from disc/EXE is a
@@ -61,7 +61,7 @@ submodules · `redux/` PCSX-Redux Lua scripts · `tests/` · gitignored: `disks/
   PS1 codegen: `make check` proves the PS1 side, `make pc-check` the PC side.
 - **Per-function loop:** `tools/next.py` → `tools/decompile.py` → `ninja && tools/diff.py` → `tools/permute.sh` (near-matches only) →
   `make check` → commit → **naming pass** (a finished function, MATCHING or FUNCTIONAL with its test, gets a comment for humans,
-  readable names for its locals and parameters and, when honest, names for itself, its globals and its fields, in its own `[sym]` commit: `docs/naming.md`, "The naming pass"; user 2026-10-12). Time box 45 min + 30 min permuter, then FUNCTIONAL (if the PC build needs it now) or log it in `docs/hard.md` (or a `docs/hard-<task>.md`).
+  readable names for its locals and parameters and, when honest, names for itself, its globals and its fields, in its own `[sym]` commit: `docs/naming.md`, "The naming pass"; user 2026-10-12). Time box 45 min + 30 min permuter, then FUNCTIONAL (if the PC build needs it now) or log it in `docs/hard.md` (or a `docs/hard/hard-m7-<task>.md`).
   Boot-rung functions go FUNCTIONAL-first (D-M7, `docs/PLAN.md`). `tools/diff.py` can't see `.rodata` drift: after a function with
   rodata (jump table, string, const data) becomes C, `make check` must pass before the commit.
 
@@ -79,11 +79,17 @@ submodules · `redux/` PCSX-Redux Lua scripts · `tests/` · gitignored: `disks/
   or game bytes in them.
 
 ## Agent team (Herdr)
-Roles, layout, briefs and the review loop: **`docs/team.md`** ("Current setup" first). In short: **mml-orchestrator** talks to the user
-and delegates; coders **mml-coder**, **mml-coder2** (`~/MML1-decomp`, branch `decomp`), **mml-coder3** (`~/MML1-lane3`, branch `lane3`);
-Codex reviewers **mml-reviewer**, **mml-reviewer2**, **mml-reviewer3** review every diff, never edit or commit. At the end of a session the orchestrator writes
-`HANDOFF.md`, then runs `tools/session_cycle.py --pane "$HERDR_PANE_ID"` (handoff → `/clear` → `/pickup`; the retired `mml-automater` is gone). **mml-coder4** (`~/MML1-lane4`, branch `lane4`) was revived 2026-10-23: its heavy runs go to the runner (`tools/ci_remote.sh`). Lane 5 has a tab of its own, "MML Lane 5" (`team.sh` builds it): **mml-coder5** (`~/MML1-swfix`, branch `swfix`) and Codex **mml-reviewer4** / **mml-reviewer5**.
-**If your own pane is named** `mml-coder`, `mml-coder2`, `mml-coder3`, `mml-coder4`, `mml-coder5`, `mml-reviewer`, `mml-reviewer2`, `mml-reviewer3`, `mml-reviewer4`, `mml-reviewer5` or
+Detail: **`docs/team.md`** ("Current setup" first). **mml-orchestrator** talks to the user
+and delegates. **One shared queue** (user 2026-11-26): a task names the coder type it needs (Opus, Codex Sol, Neon), not a lane, and any free
+coder of that type takes it; a "lane" only names a worktree and branch, and a task is bound to one only for a technical reason its brief
+states (unmerged commits there, or files only that worktree has). Coders: **mml-coder** (`~/MML1-farmhits`, branch `farmhits`), **mml-coder2** (`~/MML1-decomp`, `decomp`),
+**mml-coder3** (`~/MML1-lane3`, `lane3`), **mml-coder4** (`~/MML1-lane4`, `lane4`: Claude Opus 5.5 while Neon's daily allowance is used up, agy Gemini 4 Neon
+otherwise; only the orchestrator switches it, between tasks: `.team/orch/lane4-switch.sh opus|neon`), **mml-coder5** (`~/MML1-swfix`, `swfix`, tab "MML Lane 5")
+and **mml-coder6** (`~/MML1-lane6`, `lane6`, tab "MML Lane 6" with **mml-reviewer6**). Reviewers **mml-reviewer** to **mml-reviewer6** review every diff,
+always from another provider than the code (Neon never reviews), never editing or committing. Heavy runs go through the farm (`make pc-test-farm`,
+`make pc-san-test-farm`), not `tools/ci_remote.sh`. At the end of a session the orchestrator writes `HANDOFF.md`, then runs
+`tools/session_cycle.py --pane "$HERDR_PANE_ID"`.
+**If your own pane is named** `mml-coder`, `mml-coder2` to `mml-coder6`, `mml-reviewer`, `mml-reviewer2` to `mml-reviewer6` or
 `mml-automater` (or titled `MML Automater`) (the authoritative check; `MML_ROLE` is only a hint), you are not the orchestrator: read `docs/team.md` and don't start the team.
 A Haiku swarm worker (a subagent) follows its worker brief instead of the team and session workflow; the golden rules and the C
 conventions above still apply to it.

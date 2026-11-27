@@ -621,7 +621,7 @@ void Subcity_restore_key_door_node(StgRec *door) {
 }
 
 /* f09 == 0: D_800C356C = 1, D_800C356E = 0x1D; with temp = D_800C1B61[0] * 10 the halfwords D_800C3560[0], D_800C3562[0], D_800C3564[0] and D_800C356A[0] are loaded from D_80115258, D_8011525A, D_8011525C and D_8011525E at offset temp, D_800C3571[0] = 0xFF, D_800C356D[0] = 0, D_800C3570[0] = 2, D_800C356F = D_80115260[temp], f09 += 1 and it returns. Otherwise, when D_800C356C is 2: D_800C356C = 3, func_80042314(D_800B51B0) and f08 = 2. */
-/* FUNCTIONAL: functest st1d_Subcity_request_area_reentry; only the byte-offset cast reads match (refused), the typed row is 24 lines, 308/304 B (docs/hard-m7-retry20c.md). */
+/* FUNCTIONAL: functest st1d_Subcity_request_area_reentry; only the byte-offset cast reads match (refused), the typed row is 24 lines, 308/304 B (docs/hard/hard-m7-retry20c.md). */
 #ifdef NON_MATCHING
 void Subcity_request_area_reentry(StgRec *rec) {
     s32 row_offset;
@@ -666,7 +666,7 @@ void Stg_set_mode_1(StgRec *rec) {
 extern StgSpawnMap D_80115220[];
 extern u32 D_8011A758;
 
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st1d_Stg_spawn_pass_nodes.c); not matched (docs/hard-m7-cgen1h.md): this form (two written-out
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st1d_Stg_spawn_pass_nodes.c); not matched (docs/hard/hard-m7-cgen1h.md): this form (two written-out
  * groups, numeric STAGE_IDX tile reads, s8 done flags) is 32 differing lines, 1252 B against 1248, all but one only relocation names: group 1's `li` of match is not in the
  * branch delay slot. The word store over f44/f46 (tile index, 0) needs the computed-pair macro (2026-11-10, not written yet), so it cannot be MATCHING before that.
  * The spawn pass of the stage-object step Subcity_step_spawn_nodes_or_facing_tint (a variant of Stg_spawn_pass's tile walk): when the table D_80115220 has an entry for the stage and entry point

@@ -3254,7 +3254,7 @@ s16 Stg_near_move_speed(StgRec *rec, s32 sel) {
 /* Whether the record lies within `range` of the player on both ground axes: the player's position (D_800B51C4, D_800B51C8) against the record's moved
  * by the vector Offset_rotate_y makes from (dist << 4, 0) and the record's angle, each distance plus `range` as an unsigned halfword below twice range's
  * low halfword. Returns 1 or 0. The callers in this file pass (0x40, 0x64) mostly, also (0, the record's f368) and (0xFA, 0xC8).
- * The two tests are nested ifs returning 1, then 0: the `&&` gives the result in a2 and a move into v0 (21 differing lines, docs/hard-m7-swfix13.md). */
+ * The two tests are nested ifs returning 1, then 0: the `&&` gives the result in a2 and a move into v0 (21 differing lines, docs/hard/hard-m7-swfix13.md). */
 u8 Stg_player_in_front_box(StgRec *rec, s32 dist, s32 range) {
     s32 off[4]; /* a VECTOR: Offset_rotate_y writes all four words */
     s32 ox;

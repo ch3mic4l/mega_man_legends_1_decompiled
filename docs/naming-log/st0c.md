@@ -1,0 +1,76 @@
+# Naming log: st0c
+
+Part of `docs/naming-log.md` (split by tools/namingsplit.py, m7-namesplit1): the per-task `## ` sections that name st0c most (general: none), in the old order. A new section goes at the end of the part of the unit the task changed most.
+
+## m7-stagebig2 r1: 804-byte burst attack handler family
+
+| Source | Name / disposition | Kind | Evidence and scope |
+| --- | --- | --- | --- |
+| st0a `0x8010A02C`, st0c `0x80106FAC`, st10 `0x80106CD0`, st11 `0x801058E8` | keep `func_` | func, MATCHING | The attack step its caller runs in state 3 (the caller sets the tail's timer 3, cooldown 0 and clears flag bits 0xA first): when `fAD` lags `fAC` and the cooldown is 0, it passes `fAC` to `func_80032304` and fires a pool object (kind 3) from the part at `f180[1]` with sound 0xDD along heading `f56` + `turn`, sets the player work's `fC4` 0x2000 further on and adds an effect (kind 3) on the shot; otherwise losing bit 2 of `func_80030628` restores the saved mode and state with cooldown 0x1E. Which actor it is was not seen, so no name. Parameter `actor` (was `r`); locals `sub`, `pl`, `shot`, `fx` kept. |
+| `StgBurstTail` (+0x2E8 tail, 0x54 bytes) | `turn` +0x44, `mode` +0x48, `resume_mode` / `resume_state` +0x4C / +0x4D, `flags` +0x4E, `timer` +0x52, `cooldown` +0x53 | type, fields | Taken over from the old st0c FUNCTIONAL; each copy defines it once. `turn` is added to the heading, `resume_*` are written back to `f09` / `state`, `cooldown` is reset to 0x1E and counted down here, `timer` is tested for 0 and decremented. `f32E`, `f332`, `f338` stay unnamed (not read here). |
+
+## m7-names45 r1
+
+Naming pass on st0c, then st1b, from BASE `028e46128` (branch swfix; no master merge). Every MATCHING and FUNCTIONAL
+function in both overlays already had a comment, so none was added. st0c `func_8010A5E0` became `Stg_shot_init`, the
+name its identical copies already carry (`tools/families.py`); the rename reaches st0c files only. Locals were renamed
+in four functions. Each file's comment-stripped, preprocessed tokens match BASE except for the renamed identifiers, and
+no renamed function changes its formlint or extentlint result.
+
+| Overlay | Function | Renames |
+| --- | --- | --- |
+| `st0c` | `func_8010A5E0` | function → `Stg_shot_init` |
+| `st0c` | `func_80102A60` | `s2` → `amount` |
+| `st0c` | `func_801028DC` (FUNCTIONAL) | `s2` → `sub` |
+| `st0c` | `func_801065E4` | `at` → `total` |
+| `st1b` | `func_80106810` | `t0` → `pl_add`, `t1` → `obj_add` |
+
+Families: st1b `func_80104E4C` is the same function as `Stg_player_in_front_box`, and st0c `func_8010ACA4` the same as
+`Stg_shot_fx_spawn`; both stay `func_` with proposed rows in `docs/naming.md`, because their other `func_` copies lie in
+overlays other lanes are renaming (st03, st04, st06, st08, st0a, st0b, st0d, st0f, st10, st11, st13, st19, st1a for the
+first; shl_02, st0a, st10, st11, st17 for the second).
+
+## m7-rul31a r1
+
+| Function | Unit | Comment | Locals/parameters renamed | Names given |
+| --- | --- | --- | --- | --- |
+| `func_80106478` | `ovl/st0c/text_80105868.c` | rewritten, short (the stage test as one halfword) | `heightRaw` is `height` | none |
+| `func_801094F8` | `ovl/st0a/text_80108794.c` | kept (points at st0c `func_80106478`) | `heightRaw` is `height` | none |
+| `func_80104DB4` | `ovl/st11/text_801041A4.c` | kept (points at st0c `func_80106478`) | `heightRaw` is `height` | none |
+| `func_8010619C` | `ovl/st10/text_8010558C.c` | rewritten, short (already MATCHING; its u16 `Game_stage` view went) | `heightRaw` is `height` | none |
+| `func_801010D4` | `ovl/st16/text_80100F68.c` | one line: `f0E`/`f0F` read as one halfword | none (`obj`) | none |
+| `func_8010AC9C` | `ovl/st0a/text_80108794.c` | rewritten, short (one wording for the four) | none (`r`, `height`) | none |
+| `func_80107C1C` | `ovl/st0c/text_80105868.c` | rewritten, short | none | none |
+| `func_80107940` | `ovl/st10/text_8010558C.c` | rewritten, short | none (`record`, `r`, `height`) | none |
+| `func_80106558` | `ovl/st11/text_801041A4.c` | rewritten, short | none (`record`, `r`, `height`) | none |
+
+None is renamed: each is an init of a stage object whose kind the code does not show. `StgRec` +0x36A is now the two byte
+fields `f36A` (a flag byte; st04/st05 keep a `rand()` seed halfword over both) and `f36B` (a counter byte): struct commit of
+this task, not a naming row.
+
+## m7-names66fix r1
+
+- st0c and st10 `Stg_leash_obj_init`: both comments already describe the ground-relative starting height and the saved home position.
+- st0c `func_80108028` and st10 `func_80107D4C`: `r` → `actor`, `sh` → `shooter`, `pl` → `player` and `fx` → `shot_fx`.
+  The firing steps turn toward the player, initialize the shot and effect as slots permit, and advance the burst.
+  `Stg_shooter_fire_burst_shot` remains a family proposal for st0a, st0c, st10 and st11. This pass covers two of the four copies.
+- support `func_801D9388` (FAKEMATCH): shortened the weapon-record setup comment. The promoted spellings and marker are intact.
+  `Support_build_weapon_records` remains the proposed name.
+
+## m7-stgname6fix r1
+Fix round of m7-stgname6's review (2026-11-21). The st0c copies of seven family names go back to their address names, because lane1
+(farmhits) holds an open claim on `src/ovl/st0c/text.c` (m7-stgsingle9 r1, 801010AC): `func_80101D04` (`Stg_hopper_init`),
+`func_80102134` (`Stg_hopper_wait_hit`), `func_801021A0` (`Stg_hopper_hop_short`), `func_80102568` (`Stg_hopper_bounce_drop`),
+`func_801028DC` (`Stg_hopper_chase_player`, FAKEMATCH; its functest is `st0c_func_801028DC` again), `func_801056C8`
+(`Stg_actor_slot_run`) and `func_80105794` (`Stg_talk_npc_setup`). Proposal, for after lane1's claim closes: give these seven st0c
+copies the family names above (owner of the file: lane1). The names-table rows of m7-stgname6 no longer list the st0c addresses.
+The `Stg_throwable_run` purpose lines now name the `PS1_FN` table each copy calls.
+
+## m7-stgfam5plus5 r1: st0c
+
+- `st0c:func_80102114` -> `St0c_defer_record_3C0_free_2114`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st0c:func_801068D8` -> `St0c_defer_record_3C0_free_68D8`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st0c:func_80107E64` -> `St0c_defer_record_3C0_free_7E64`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st0c:func_80109648` -> `St0c_defer_record_10C_free_9648`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
+- `st0c:func_8010A570` -> `St0c_defer_record_10C_free_A570`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
+- `st0c:func_8010B008` -> `St0c_defer_record_48_free_B008`: sole direct callee `func_80031988` establishes the pool release; identifier-only rename and complete consumers.

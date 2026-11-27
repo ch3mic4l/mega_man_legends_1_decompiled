@@ -6,6 +6,13 @@ Usage:
   check_hygiene.py --pre-push   pre-push: read "<lref> <lsha> <rref> <rsha>" lines on stdin
   check_hygiene.py --all        check every tracked file at HEAD
 
+Two kinds of rule. The content rules (game-data dirs and extensions, asm, PS-X EXE header, binary, hex-literal
+count, size) check every blob: in --pre-push every blob each pushed commit added or changed, so game data in a
+historical commit is still refused. The layout rules (task hard logs under docs/hard/, the single naming files'
+size now that their exception is gone) are about where files live today: --staged and --all apply them to every
+file, --pre-push only to the tree of each pushed tip, never to historical commits (m7-pushhyg1). A historical blob
+of docs/naming.md / docs/naming-log.md keeps the allowance it had before m7-namesplit1 (4 MiB each).
+
 Uses only the standard library so it runs before the project venv exists.
 """
 import argparse
@@ -24,8 +31,14 @@ ASM_ALLOWED_PREFIXES = ("tools/", "tests/")
 BINARY_ALLOWED_EXTS = set()  # nothing yet; add deliberately, never for game-derived files
 MAX_BYTES = 512 * 1024
 # Hand-written logs that only ever grow; still text-checked below, just allowed past MAX_BYTES.
-MAX_BYTES_BY_PATH = {"docs/naming-log.md": 4 * 1024 * 1024, "docs/naming.md": 4 * 1024 * 1024, "docs/claims.md": 2 * 1024 * 1024,
+# docs/naming.md and docs/naming-log.md are split per unit since m7-namesplit1 (docs/naming/, docs/naming-log/): no exception, so a
+# merge that brought the old 3.3 MB single file back is refused here
+MAX_BYTES_BY_PATH = {"docs/claims.md": 2 * 1024 * 1024,
                      "docs/pc-playthrough.md": 2 * 1024 * 1024}
+# Historical blobs only (--pre-push, commits before the tip): the single naming files' allowance before m7-namesplit1
+# (329b255a2f removed `"docs/naming-log.md": 4 * 1024 * 1024, "docs/naming.md": 4 * 1024 * 1024`)
+HISTORICAL_MAX_BYTES_BY_PATH = {**MAX_BYTES_BY_PATH, "docs/naming.md": 4 * 1024 * 1024,
+                                "docs/naming-log.md": 4 * 1024 * 1024}
 PSX_EXE_MAGIC = b"PS-X EXE\0"  # real headers are NUL-padded; plain text mentions are not
 HEX_LITERAL = re.compile(rb"\b0x[0-9A-Fa-f]+\b")
 MAX_HEX_LITERALS = 1024  # per C/H file, unless the file is marked DATA-OK
@@ -61,9 +74,9 @@ def staged_entries():
     return parse_raw_z(git("diff", "--cached", "--raw", "-z", "--no-abbrev", "--diff-filter=ACMRT"))
 
 
-def head_entries():
+def tree_entries(rev="HEAD"):
     entries = []
-    for rec in git("ls-tree", "-r", "-z", "HEAD").split(b"\0"):
+    for rec in git("ls-tree", "-r", "-z", rev).split(b"\0"):
         if rec:
             meta, path = rec.decode().split("\t", 1)
             mode, _type, sha = meta.split()
@@ -71,13 +84,21 @@ def head_entries():
     return entries
 
 
-def push_entries(lines):
-    entries = {}
+def push_lines(lines):
+    """The (lsha, rsha) pairs of a pre-push stdin, skipping malformed lines and branch deletions."""
+    pairs = []
     for line in lines:
         parts = line.split()
         if len(parts) != 4 or parts[1] == ZERO_SHA:
-            continue  # malformed line or branch deletion
-        _lref, lsha, _rref, rsha = parts
+            continue
+        pairs.append((parts[1], parts[3]))
+    return pairs
+
+
+def push_entries(pairs):
+    """Every blob each pushed commit added or changed (content rules)."""
+    entries = {}
+    for lsha, rsha in pairs:
         if rsha == ZERO_SHA:
             revs = git("rev-list", lsha, "--not", "--remotes")
         else:
@@ -89,7 +110,23 @@ def push_entries(lines):
     return list(entries.values())
 
 
-def check_entry(mode, sha, path):
+def check_layout(mode, sha, path, sizes=True):
+    """Layout rules: where a file lives and, with `sizes`, whether a file whose exception ended (the single naming
+    files) is past MAX_BYTES today. --staged/--all pass sizes=False: check_entry's current limits refuse it already."""
+    problems = []
+    if mode == GITLINK_MODE:
+        return problems
+    if PurePosixPath(path).parent == PurePosixPath("docs") and PurePosixPath(path).match("hard-m7-*.md"):
+        problems.append(f"hard logs belong in docs/hard/; fix: git mv {path} docs/hard/")
+    if sizes and path in HISTORICAL_MAX_BYTES_BY_PATH and path not in MAX_BYTES_BY_PATH:
+        size = int(git("cat-file", "-s", sha))
+        if size > MAX_BYTES:
+            problems.append(f"is too large ({size} bytes > {MAX_BYTES}; its exception ended with the naming split)")
+    return problems
+
+
+def check_entry(mode, sha, path, limits=None):
+    """Content rules; `limits` is the per-path size table (MAX_BYTES_BY_PATH unless a historical blob)."""
     problems = []
     if mode == GITLINK_MODE:
         return problems  # submodule pointer, no content here
@@ -101,7 +138,7 @@ def check_entry(mode, sha, path):
     if ext in ASM_EXTS and not path.startswith(ASM_ALLOWED_PREFIXES):
         problems.append("is assembly outside tools/ or tests/ (game asm must stay generated)")
     size = int(git("cat-file", "-s", sha))
-    limit = MAX_BYTES_BY_PATH.get(path, MAX_BYTES)
+    limit = (MAX_BYTES_BY_PATH if limits is None else limits).get(path, MAX_BYTES)
     if size > limit:
         problems.append(f"is too large ({size} bytes > {limit})")
         return problems
@@ -125,14 +162,20 @@ def main():
     mode.add_argument("--all", action="store_true")
     args = ap.parse_args()
 
-    if args.staged:
-        entries = staged_entries()
-    elif args.pre_push:
-        entries = push_entries(sys.stdin.read().splitlines())
+    if args.pre_push:
+        pairs = push_lines(sys.stdin.read().splitlines())
+        tips = {}
+        for lsha, _rsha in pairs:
+            for mode_, sha, path in tree_entries(lsha):
+                tips[(sha, path)] = (mode_, sha, path)
+        # content rules on every pushed blob (historical size table); layout rules (current sizes) on the tips' trees
+        failures = [(path, p) for mode_, sha, path in push_entries(pairs)
+                    for p in check_entry(mode_, sha, path, HISTORICAL_MAX_BYTES_BY_PATH)]
+        failures += [(path, p) for mode_, sha, path in tips.values() for p in check_layout(mode_, sha, path)]
     else:
-        entries = head_entries()
-
-    failures = [(path, p) for mode_, sha, path in entries for p in check_entry(mode_, sha, path)]
+        entries = staged_entries() if args.staged else tree_entries()
+        failures = [(path, p) for mode_, sha, path in entries
+                    for p in check_layout(mode_, sha, path, sizes=False) + check_entry(mode_, sha, path)]
     if failures:
         print("check_hygiene: refusing, these files look like game data or generated output:", file=sys.stderr)
         for path, problem in failures:

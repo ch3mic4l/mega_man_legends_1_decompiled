@@ -1652,7 +1652,7 @@ void Stg_flag_tally_spawn_rows(ObjHdr *h) {
  * `int` and `unsigned` give 15 differing lines (score 1585, 688:700 B), `u8` / `u16` 7 lines (score 1400). The asm shows no width for
  * the latch: s2 is only set (addu zero, addiu 1, the sltu result) and copied to v0 by addu, never stored, loaded or extended
  * (Stg_row_spawn_walk.s, was func_80104058.s: lines 10, 22-29, 46-71), so the narrow-counter ruling does not cover the
- * `s8`; the form is a lead (docs/hard-m7-cgenfam2.md).
+ * `s8`; the form is a lead (docs/hard/hard-m7-cgenfam2.md).
  * The 0x20 and 0x60 arms each write the row-to-actor copy (arm duplication, user 2026-11-02). The PS1 build is INCLUDE_ASM.
  * Functest: src/pc/functest/st13_Stg_row_spawn_walk.c (all three copies). */
 #ifdef NON_MATCHING

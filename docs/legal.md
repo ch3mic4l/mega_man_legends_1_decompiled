@@ -27,7 +27,13 @@ game itself. These rules apply to every commit, human- or AI-written.
   paths and extensions, binaries, files over 512 KB (`docs/naming-log.md`, a growing hand-written log: 4 MB), assembly outside `tools/`/`tests/`, PlayStation
   executable headers, and large numeric data dumps in C files. Enable the hooks with
   `git config core.hooksPath .githooks` (done by `make setup`).
+- In `--pre-push` the content rules (the list above) check every blob each pushed commit added or changed, so game data in
+  an old commit is still refused; the layout rules (task hard logs in `docs/hard/`, the old single `docs/naming.md` /
+  `docs/naming-log.md` past 512 KB) check only the tree of each pushed tip, so commits from before a layout rule existed
+  still push. Historical blobs of the two naming files keep their pre-split allowance of 4 MiB (m7-pushhyg1).
 - Never bypass the hooks with `--no-verify`. If a rule is wrong, fix the rule.
+
+Task hard logs live in `docs/hard/hard-m7-*.md`. Hygiene rejects the old top-level location and prints the `git mv` fix.
 
 ## Third-party tools
 Tools are pinned git submodules (`tools/`) or downloads verified by sha256 (`tools/tools.lock` → `bin/`),

@@ -223,9 +223,14 @@ BODY = [
     # fixed in m7-checkhard1, was: fix3 review 3 (devicelint 2605): a conditional store authorises a later unconditional read
     case("cond/if-store-unbraced", "body", False,
          "    TPair p;\n\n    if (rec->f44)\n        p.vy = 1;\n    rec->f40 = T_GET_WORD(p.vy, rec->f46);\n", "`p.vy`"),
-    # fixed in m7-checkhard1, was: fix3 review 3 (devicelint 2605): refuse, don't model (both arms set it, but the scan does not prove it)
-    case("cond/else-store", "body", False,
+    # m7-mainpromo6 r1 (carried from m7-mainpromo5 r1): a set in every arm of an if/else is proven (_Flow.proven_any); it was
+    # refused from fix3 review 3 (devicelint 2605) until then ("refuse, don't model": both arms set it, the scan did not prove it)
+    case("cond/else-store", "body", True,
          "    TPair p;\n\n    if (rec->f44) {\n        p.vy = 1;\n    } else {\n        p.vy = 2;\n    }\n"
+         "    rec->f40 = T_GET_WORD(p.vy, rec->f46);\n"),
+    # its refused twin: one arm leaves the member unset
+    case("cond/else-store-one-arm", "body", False,
+         "    TPair p;\n\n    if (rec->f44) {\n        p.vy = 1;\n    } else {\n        rec->f48 = 2;\n    }\n"
          "    rec->f40 = T_GET_WORD(p.vy, rec->f46);\n", "`p.vy`"),
     # fixed in m7-checkhard1, was: fix3 review 3 (devicelint 2605): a store in a loop body may never run
     case("cond/loop-store", "body", False,

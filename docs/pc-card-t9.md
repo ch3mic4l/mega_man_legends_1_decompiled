@@ -1362,10 +1362,10 @@ Evidence tags as in T9p. Scripts and logs are in `build/t9zu/` (not committed): 
 | 2 | `st05:Stg_puff_particle_short` | 316 B | MATCHING (`s8 life` local, `f1E -= 2 + (rand() & 1)`; permuter found `life = ...`, the plain `f0E--` also matches) | none | `void (StgRec *)` | kept |
 | 3 | `st05:func_80103744` | 36 B | MATCHING | none | `void (StgRec *)` (callers `func_80103610` / `func_801036C8` pass the record; 13 st05 files' prototypes updated) | kept |
 | 4 | `st05:St05_update_objcall_counter_object` | 196 B | MATCHING | none | `void (ObjHdr *)`; `D_80131344` called as `void (StgRec *, StgRec *, StgCnt *)` (`func_8011049C`, `func_801107D8` retyped, 8 prototype blocks) | kept |
-| 5 | `st05:func_8011061C` | 240 B | MATCHING (`do { } while (0)` form from the permuter, `docs/hard-m7-card-t9zu.md`) | none | `void (StgRec *, StgRec *, StgCnt *)` | kept |
+| 5 | `st05:func_8011061C` | 240 B | MATCHING (`do { } while (0)` form from the permuter, `docs/hard/hard-m7-card-t9zu.md`) | none | `void (StgRec *, StgRec *, StgCnt *)` | kept |
 | 6 | `main:Contact_carry_actor_pose` | 452 B | MATCHING (second parameter a `u8 *`) | none | `void (u8 *, u8 *)` (its two callers, `Actor_frame_update` and st17 `func_8010130C`, pass pointers) | kept |
 
-No function is FUNCTIONAL, so there is no functest or mutant batch. `docs/hard-m7-card-t9zu.md` lists the forms.
+No function is FUNCTIONAL, so there is no functest or mutant batch. `docs/hard/hard-m7-card-t9zu.md` lists the forms.
 
 **Next stop.** The mode-2 chain stops at `st05:func_8010B8B0` (308 B, `src/ovl/st05/text_8010AECC.c`). Sixteen random walks from the reference cards run clean, so more walks need longer legs or other starts (a stage other than 5, the second door, a fight with the jump profile on another card).
 
@@ -1398,7 +1398,7 @@ Evidence tags as in T9p. Scripts and logs are in `build/t9zv/` (not committed): 
 | 5 | `st05:Stg_near_actor_step` | 444 B | MATCHING (two calls, `u8` animation byte) | none | `void (StgRec *)` | kept |
 | 6 | `st05:Stg_player_in_front_box` | 168 B | MATCHING (`s32` temporaries for the offset halfwords) | none | `u8 (StgRec *, s32, s32)` | kept |
 
-No function is FUNCTIONAL, so there is no functest or mutant batch. `docs/hard-m7-card-t9zv.md` lists the forms.
+No function is FUNCTIONAL, so there is no functest or mutant batch. `docs/hard/hard-m7-card-t9zv.md` lists the forms.
 
 **Next stops.** `main:func_8003F3E8` (176 B, three of the walks from the stage-5 cards), `main:func_80057DB8` (60 B, the SUPPORT route's text command) and `st03:func_80102224` (stage 3, lane 2 / swarm). Mode 2 itself is clean for 60,000 frames on both seeds.
 
@@ -1412,7 +1412,7 @@ Evidence tags as in T9p. Scripts and logs are in `build/t9zw/` (not committed): 
 |---|---|---|---|
 | none | `t9a_s3`, seeds 301..304 | `st03:func_80102224` (1,048 B) | T9zv's stage-3 stop: the title controller's intro scene handler (7 states). Converted MATCHING |
 | `func_80102224` | seeds 301..304 | `st03:func_8010D7C4` (420 B) | 37..129 presses in; a three-state actor handler that turns toward the player |
-| `func_8010D7C4` | seeds 301..304, then jump 311..313 and mix 314 | `main:Camera_translate` (176 B), by `Game_play_state` (the scene record's step, `game_800155A4.c:274`) | adds the displacement to both camera triples; all seven walks stop here. `game_80037534.c` is unclaimed, so converted (the `CamPos` struct, `docs/hard-m7-card-t9zw.md`) |
+| `func_8010D7C4` | seeds 301..304, then jump 311..313 and mix 314 | `main:Camera_translate` (176 B), by `Game_play_state` (the scene record's step, `game_800155A4.c:274`) | adds the displacement to both camera triples; all seven walks stop here. `game_80037534.c` is unclaimed, so converted (the `CamPos` struct, `docs/hard/hard-m7-card-t9zw.md`) |
 | `Camera_translate` | seeds 321..324 | `st03:Stg_wander_pick` (552 B) in three walks, `st03:St03_step_area_2_scene_select` (724 B) in one | `func_80108EC0` is the idle-choice step of an actor (called from `func_80107D80`'s mode table `D_80116E34`); smaller, so converted |
 | `func_80108EC0` | jump 331..333 (90,000 frames) | none | 0 missing [M] |
 | | jump 334 | `st03:St03_step_area_2_scene_select` (724 B) | not converted (limit of four): recorded |
@@ -1425,7 +1425,7 @@ Evidence tags as in T9p. Scripts and logs are in `build/t9zw/` (not committed): 
 | 3 | `main:Camera_translate` | 176 B | MATCHING (the camera block as the struct `CamPos`) | none | `void (s16 *)` | kept |
 | 4 | `st03:Stg_wander_pick` | 552 B | MATCHING (permuter: a `u16` copy of the z term) | none | `void (StgRec *)` | kept |
 
-No function is FUNCTIONAL, so there is no functest or mutant batch. `make pc-test-quick` passed after the camera struct (260 of 260). `docs/hard-m7-card-t9zw.md` lists the forms.
+No function is FUNCTIONAL, so there is no functest or mutant batch. `make pc-test-quick` passed after the camera struct (260 of 260). `docs/hard/hard-m7-card-t9zw.md` lists the forms.
 
 **Next stops.** `st03:St03_step_area_2_scene_select` (724 B, reached by one walk of the jump batch and three of the 341..344 batch) and the two main stops of T9zv, `main:func_8003F3E8` and `main:func_80057DB8` (not reached from stage 3). Stage 3 is clean for 90,000 frames on three of four jump-profile walks and for 120,000 on one of four mix walks.
 
@@ -1457,13 +1457,13 @@ Evidence tags as in T9p. Scripts and logs are in `build/t9zw/` (not committed; `
 | 5 | `st03:func_8010FE24` | 296 B | MATCHING (no second pointer local) | none | `void (ObjHdr *)` | kept |
 | 6 | `st03:func_8010FF4C` | 288 B | MATCHING (three separate `switch` arms) | none | `void (StgRec *)` | kept |
 
-**The functest of `func_80100BF8`** [M]: a model of the handler, a grid of states by flag sets, the queue words, the slot pools and the placement of the controller, plus random cases (23,534 checks per run). `tools/pc/` was out of bounds, so the same-unit C callees and `func_8001EAE8` run for real in both the C and the model; the flag query, sound and CD calls and the overlay's asm `func_80103CC4` are recording doubles. All 25 flawed models are rejected, and the 44 mutants of the C all fail (`docs/hard-m7-card-t9zx.md`).
+**The functest of `func_80100BF8`** [M]: a model of the handler, a grid of states by flag sets, the queue words, the slot pools and the placement of the controller, plus random cases (23,534 checks per run). `tools/pc/` was out of bounds, so the same-unit C callees and `func_8001EAE8` run for real in both the C and the model; the flag query, sound and CD calls and the overlay's asm `func_80103CC4` are recording doubles. All 25 flawed models are rejected, and the 44 mutants of the C all fail (`docs/hard/hard-m7-card-t9zx.md`).
 
-**The CamPos extension: not done.** A scratch compile of `func_800394AC` against one struct over the camera block gets all but two orderings of the tail, but about 25 other functions read the same words through their own externs; retyping them for three conversions is not small (`docs/hard-m7-card-t9zx.md`).
+**The CamPos extension: not done.** A scratch compile of `func_800394AC` against one struct over the camera block gets all but two orderings of the tail, but about 25 other functions read the same words through their own externs; retyping them for three conversions is not small (`docs/hard/hard-m7-card-t9zx.md`).
 
 **Other starts: not run.** Every walk used `t9a_s3`.
 
-**Checks.** tablecheck, base `acbe3a41` against head, whole tree: 610 findings at both, 0 new, 0 gone (the first versions of two spawn setups added four; fixed, `docs/hard-m7-card-t9zx.md`).
+**Checks.** tablecheck, base `acbe3a41` against head, whole tree: 610 findings at both, 0 new, 0 gone (the first versions of two spawn setups added four; fixed, `docs/hard/hard-m7-card-t9zx.md`).
 
 ### T9zy: stage 3 past `func_8011006C` (m7-card-t9zy: `st03:func_8011006C`, `func_8010263C`, `main:Camera_move_start`, `func_80039E50`, `func_8002F884`, `Moji_cmd_A5_aim_camera`; six of the six allowed)
 
@@ -1476,7 +1476,7 @@ Evidence tags as in T9p. Walks as in T9zx (`build/t9zw/walk.sh`: the stage-3 car
 | T9zx's six | 361, 362, 365, 356 | `st03:func_8011006C` (188 B) | the stage object's per-frame step through the table `D_801171F0`. MATCHING (wave 27's Fable worker had given it up) |
 | | mix 363 | `st03:func_8010263C` (1,920 B) | the title controller's second scene handler, a 13-case switch (`jtbl_80100054`). Planned FUNCTIONAL-first; it matched within the box (one pointer local `actor` for all records) |
 | `func_8010263C` | 363 | `main:Camera_move_start` (320 B) | starts a camera move (the camera block `D_800A3958` as `CAMW` / `CAMB` offsets). MATCHING |
-| | later walks | `main:func_80039E50` (348 B), `main:func_8002F884` (164 B), `main:Moji_cmd_A5_aim_camera` (528 B) | the camera's start on the player (FUNCTIONAL, 8 differing lines, `docs/hard-m7-card-t9zy.md`); a pool handler's 2D offset (MATCHING); the Moji script command that aims the camera (MATCHING, permuter score 0) |
+| | later walks | `main:func_80039E50` (348 B), `main:func_8002F884` (164 B), `main:Moji_cmd_A5_aim_camera` (528 B) | the camera's start on the player (FUNCTIONAL, 8 differing lines, `docs/hard/hard-m7-card-t9zy.md`); a pool handler's 2D offset (MATCHING); the Moji script command that aims the camera (MATCHING, permuter score 0) |
 
 Walks of seeds 351, 352, 356, 361, 362, 364, 365, 366, 368, 369, 371..386, 391..396, 398, 399, 401, 402 reached 120,000 frames with 0 missing (the clean tree plus scratch splices of the swarm's st03 functions). The stops they met that are **not** this task's: `st03:func_80110148`, `func_801132F8`, `func_8010D9A4` (on the unmerged swarm branch; the last also in mml-coder5's `text_8010BB0C.c`) and `func_8010C6A8` (mml-coder5's `text_8010BB0C.c`): recorded, they land with those merges. On the final tree, `mix` walks of 200 legs, 120,000 frames, seeds 361, 362, 363, 365, 356: 356 reaches 120,000 frames with 0 missing; 361, 362 and 365 stop at `st03:func_80110148` and 363 at `st03:func_8010D9A4` (both on the swarm branch). None of the six converted functions stops any more.
 
@@ -1533,7 +1533,7 @@ Evidence tags as in T9p. Walks as in T9zz (`build/t9zw/walk.sh`, card `t9a_s3`, 
 ### T9zz3: new starts, the stage-2 start scene and the `SquareRoot0` stop (m7-card-t9zz3: `st02:Stg_scene_step_start`; one function, and the `SquareRoot0` stop recorded)
 
 Evidence tags as in T9p. **New starts [M].** A start is a card made with `game_run.py ... --save-stage N` (`--press cd:9+400 START --press cd:9+700 CROSS --frames 10000 --save-at pass:8000 0 --save-card NAME.mcd --save-stage N`; `build/t9zw3/mkcard.sh`, gitignored): 28 cards `t9zz3_sNN` for stages 1, 2, 4, 6..30 (stages 3 and 5 are the old route and the reference cards). Walks as in T9zz2 (`build/t9zw3/walk6.sh`: the six Continue presses, then a generated press file from pass 10,000; profiles `mix`, `menu`, `shoot`, `jump` and the returning-walk profiles `near` / `nearshoot` of `gen3.py`).
-- **Idle probes (30,000 frames):** clean in stages 1, 4, 7, 10..13, 15, 17, 21..25, 27, 28, 30; stop `st02:Stg_scene_step_start` (792 B, new: converted below); mml-coder2's sweep69 stops in stages 8, 9, 14, 16, 19, 20, 26, 29 (not walked past, not mine); aborts in stage 6 (`VectorNormal`, zero sum of squares: the original does not return) and stage 18 (`pc_ps1_fn` R4 0x20001300 in `st12:Stg_area_handler_run`, the forged card's entry index past a one-word table, which the original follows too): both the forged-stage artifacts `docs/hard-m7-sweep63..68` record.
+- **Idle probes (30,000 frames):** clean in stages 1, 4, 7, 10..13, 15, 17, 21..25, 27, 28, 30; stop `st02:Stg_scene_step_start` (792 B, new: converted below); mml-coder2's sweep69 stops in stages 8, 9, 14, 16, 19, 20, 26, 29 (not walked past, not mine); aborts in stage 6 (`VectorNormal`, zero sum of squares: the original does not return) and stage 18 (`pc_ps1_fn` R4 0x20001300 in `st12:Stg_area_handler_run`, the forged card's entry index past a one-word table, which the original follows too): both the forged-stage artifacts `docs/hard/hard-m7-sweep63..68` record.
 - **Walks:** 17 stages x {`mix`, `menu`, `shoot`} then 19 x {`near`, `nearshoot`} (100,000 frames): no new missing function; 13 stages (4, 7, 11, 12, 13, 15, 21..25, 28, 30) aborted at passes 12,000..15,800 in `SquareRoot0` (below).
 - **Earlier results with the withdrawn negative-input implementation (they stop again until the derivation lands, all 13 stages' walks among them):** stage 2 past the converted function, four seeds x four profiles, plus four seeds x two returning profiles (100,000 frames, 24 walks): clean; 13 stages x 3 profiles (39 walks, 100,000 frames): clean; nine reference and slot cards (`fin_ref`, `fin2_ref`, `t9a_s5`, `t9o_ref`, `t9q_ref`, `fin_s1`, `fin_s2`, `a_s2`, `n0_s2`) x {`menu`, `shoot`, `near`, `nearshoot`} (36 walks, 100,000 frames): clean; 14 stages x {`mix` 500 legs, `nearshoot` 400 legs} (28 walks, 400,000 frames): 25 clean, three stop in the camera/OT code (below).
 

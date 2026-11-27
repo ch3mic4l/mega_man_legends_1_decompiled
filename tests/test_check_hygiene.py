@@ -1,0 +1,144 @@
+"""Synthetic Git trees: old hard-log locations fail staged and whole-tree hygiene."""
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+TOOL = Path(__file__).resolve().parents[1] / "tools/check_hygiene.py"
+
+
+@pytest.mark.parametrize("path,rejected", [
+    ("docs/hard-m7-late.md", True),
+    ("docs/hard/hard-m7-late.md", False),
+    ("docs/hard.md", False),
+    ("docs/hard-ptrorder.md", False),
+])
+def test_hard_log_location(tmp_path, path, rejected):
+    def git(*args):
+        subprocess.run(["git", "-C", str(tmp_path), *args], check=True, capture_output=True)
+
+    git("init", "-q")
+    git("config", "user.name", "Synthetic")
+    git("config", "user.email", "synthetic@example.invalid")
+    doc = tmp_path / path
+    doc.parent.mkdir(parents=True, exist_ok=True)
+    doc.write_text("# Synthetic log\n")
+    git("add", path)
+    for mode in ("--staged", "--all"):
+        if mode == "--all":
+            git("commit", "-qm", "synthetic log")
+        result = subprocess.run([sys.executable, str(TOOL), mode], cwd=tmp_path,
+                                capture_output=True, text=True)
+        assert result.returncode == int(rejected), result.stderr
+        if rejected:
+            assert f"fix: git mv {path} docs/hard/" in result.stderr
+
+
+# --pre-push (m7-pushhyg1): content rules on every pushed blob, layout rules only on the pushed tip's tree.
+ZERO = "0" * 40
+
+
+class Repo:
+    def __init__(self, root):
+        self.root = root
+        self.git("init", "-q")
+        self.git("config", "user.name", "Synthetic")
+        self.git("config", "user.email", "synthetic@example.invalid")
+        self.write("README.md", b"synthetic\n")
+        self.commit("base")
+        self.base = self.head()
+
+    def git(self, *args):
+        return subprocess.run(["git", "-C", str(self.root), *args], check=True, capture_output=True,
+                              text=True).stdout.strip()
+
+    def write(self, path, data):
+        f = self.root / path
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_bytes(data)
+        self.git("add", path)
+
+    def commit(self, msg):
+        self.git("commit", "-qm", msg)
+
+    def head(self):
+        return self.git("rev-parse", "HEAD")
+
+    def pre_push(self, remote=None):
+        line = f"refs/heads/master {self.head()} refs/heads/master {remote or self.base}\n"
+        return subprocess.run([sys.executable, str(TOOL), "--pre-push"], cwd=self.root, input=line,
+                              capture_output=True, text=True)
+
+
+def test_pre_push_historical_hard_log_moved_passes(tmp_path):
+    r = Repo(tmp_path)
+    r.write("docs/hard-m7-x.md", b"# old place\n")
+    r.commit("old place")
+    (tmp_path / "docs/hard").mkdir()
+    r.git("mv", "docs/hard-m7-x.md", "docs/hard/hard-m7-x.md")
+    r.commit("move")
+    res = r.pre_push()
+    assert res.returncode == 0, res.stderr
+
+
+def test_pre_push_tip_hard_log_old_place_refused(tmp_path):
+    r = Repo(tmp_path)
+    r.write("docs/hard-m7-x.md", b"# old place\n")
+    r.commit("old place")
+    res = r.pre_push()
+    assert res.returncode == 1
+    assert "fix: git mv docs/hard-m7-x.md docs/hard/" in res.stderr
+
+
+def test_pre_push_tip_layout_checked_even_if_already_on_remote(tmp_path):
+    r = Repo(tmp_path)
+    r.write("docs/hard-m7-x.md", b"# old place\n")
+    r.commit("old place")
+    remote = r.head()
+    r.write("notes.md", b"later\n")
+    r.commit("later")
+    res = r.pre_push(remote)
+    assert res.returncode == 1 and "docs/hard-m7-x.md" in res.stderr
+
+
+@pytest.mark.parametrize("path,data,problem", [
+    ("disc/track.bin", b"synthetic", "forbidden extension (.bin)"),
+    ("notes/exe.txt", b"PS-X EXE\0" + b"x" * 64, "PS-X EXE"),
+])
+def test_pre_push_historical_game_data_refused(tmp_path, path, data, problem):
+    r = Repo(tmp_path)
+    r.write(path, data)
+    r.commit("game data")
+    r.git("rm", "-q", path)
+    r.commit("removed again")
+    res = r.pre_push()
+    assert res.returncode == 1 and problem in res.stderr, res.stderr
+
+
+@pytest.mark.parametrize("size,refused", [(600 * 1024, False), (4 * 1024 * 1024 + 1, True)])
+def test_pre_push_historical_naming_file_allowance(tmp_path, size, refused):
+    r = Repo(tmp_path)
+    r.write("docs/naming.md", b"| row |\n" * (size // 8) + b"|" * (size % 8))
+    r.commit("old single naming file")
+    r.write("docs/naming.md", b"# split\n")
+    r.commit("split")
+    res = r.pre_push()
+    assert res.returncode == int(refused), res.stderr
+    if refused:
+        assert "too large" in res.stderr
+
+
+def test_pre_push_tip_naming_file_oversized_refused(tmp_path):
+    r = Repo(tmp_path)
+    r.write("docs/naming-log.md", b"| row |\n" * (600 * 1024 // 8))
+    r.commit("oversized single log at the tip")
+    res = r.pre_push()
+    assert res.returncode == 1 and "exception ended with the naming split" in res.stderr, res.stderr
+
+
+def test_staged_naming_file_oversized_refused(tmp_path):
+    r = Repo(tmp_path)
+    r.write("docs/naming.md", b"| row |\n" * (600 * 1024 // 8))
+    res = subprocess.run([sys.executable, str(TOOL), "--staged"], cwd=tmp_path, capture_output=True, text=True)
+    assert res.returncode == 1 and "too large" in res.stderr, res.stderr
