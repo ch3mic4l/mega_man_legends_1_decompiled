@@ -220,7 +220,7 @@ your own settings and card are not touched. First set `R` to the clone's absolut
    `T=$(mktemp -d) && export XDG_CONFIG_HOME="$T/config" XDG_DATA_HOME="$T/data"`
    then `cd /tmp && "$R/build/pc/pc_game"; echo $?`:
    see `pc_game: created player settings <T>/config/mml-pc/config.ini. …`, `2`, no window.
-   (If `mktemp` fails, nothing is exported: stop there.)
+   (If `mktemp` fails, nothing is exported: stop there.) The two exports last until step 7 unsets them.
 3. Add `disc=` and the absolute disc path (`$R/disks/us/MEGAMAN_LEGENDS.chd` written out) under `[game]` in
    `"$T/config/mml-pc/config.ini"` and run `"$R/build/pc/pc_game"` again:
    a 640 × 480 window opens with the logos, then the title, with music. F11 goes fullscreen and back.
@@ -234,7 +234,9 @@ your own settings and card are not touched. First set `R` to the clone's absolut
    Roll's support car: press X (Circle) at the car, choose "Talk to Data", then "Save", Memory card 1,
    file 2, "Yes". Press Escape.
 7. Run `"$R/build/pc/pc_game"` once more: Continue now lists files 1 and 2; load file 2 and see Mega Man by the car.
-   Press Escape; `echo $?` prints 0. Then `rm -rf "$T"`.
+   Press Escape; `echo $?` prints 0. Then end the scratch session in the same terminal:
+   `rm -rf "$T"; unset XDG_CONFIG_HOME XDG_DATA_HOME T`. Without the `unset`, a later `pc_game` in that
+   terminal looks for its settings in the deleted folder, makes a new one without a disc, and exits 2.
 
 Write down anything that differs (no sound, a key that does nothing, a window that does not close).
 
