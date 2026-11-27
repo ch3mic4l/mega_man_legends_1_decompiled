@@ -32,7 +32,7 @@ def validate_capture(out, begin, frames):
             if len(row) != HISTORY_STRIDE:
                 raise ValueError(f'incomplete prior FIR capture at frame {i}')
             count = struct.unpack_from('<I', row, 473)[0]
-            if row[472] not in (0, 1) or count != begin+i:
+            if row[472] != ((begin+i) & 1) or count != begin+i:
                 raise ValueError(f'prior phase/counter differs at frame {i}')
             if first is None:
                 first = row

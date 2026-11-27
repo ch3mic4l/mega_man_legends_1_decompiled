@@ -12,10 +12,11 @@ import reverb_input as probe
 @pytest.fixture
 def capture(tmp_path):
     (tmp_path/'input').write_bytes(struct.pack('<4i', 7, -9, 0, 1))
-    rows = [bytes(472)+struct.pack('<BI', i % 2, 17+i) for i in range(2)]
+    rows = [bytes(472)+struct.pack('<BI', (17+i) & 1, 17+i) for i in range(2)]
     (tmp_path/'before.history').write_bytes(b''.join(rows))
     for name, size in dict(unit=168, ram=524288, **probe.OBJECTS).items():
         (tmp_path/name).write_bytes(bytes(size))
+    (tmp_path/'altLeftTick').write_bytes(b'\x01')
     (tmp_path/'callCount').write_bytes(struct.pack('<I', 17))
     return tmp_path
 
@@ -30,6 +31,8 @@ def test_complete_capture(capture):
     ('before.history', lambda data: data[:-1]),
     ('before.history', lambda data: data+b'x'),
     ('before.history', lambda data: data[:472]+b'\x02'+data[473:]),
+    ('before.history', lambda data: data[:472]+b'\x00'+data[473:]),
+    ('before.history', lambda data: data[:949]+b'\x01'+data[950:]),
     ('before.history', lambda data: data[:473]+struct.pack('<I', 16)+data[477:]),
     ('before.history', lambda data: data[:950]+struct.pack('<I', 17)),
     ('unit', lambda data: data[:-1]),

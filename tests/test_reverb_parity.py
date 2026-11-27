@@ -169,7 +169,7 @@ def test_inconsistent_seed_phase_rejected(seed):
     raw = bytearray((seed/'before.history').read_bytes())
     raw[472] = 0
     (seed/'before.history').write_bytes(raw)
-    with pytest.raises(ValueError, match='configuration/phase'):
+    with pytest.raises(ValueError, match='prior phase/counter'):
         probe.load_seed(seed)
 
 

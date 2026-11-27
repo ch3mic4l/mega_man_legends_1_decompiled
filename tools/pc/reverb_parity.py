@@ -2,8 +2,9 @@
 """Observe a patched Redux reverb unit with controlled input, without reading its DSP.
 
 Requires the debug-symbol binary used by patch 0004 and the R4 Lua playback inputs.
-The probe runs at the first captureWet boundary, on a separate zeroed unit/RAM.
-Shared FIR histories/counters are saved, zeroed, verified and restored byte for byte;
+The probe runs at the first captureWet boundary, on a separate unit/RAM, either
+zeroed or initialized from a validated observed seed. Shared FIR histories/counters
+are saved, initialized, verified and restored byte for byte;
 the live SPU RAM must remain unchanged. Normal Lua playback then finishes.
 The x86-64 member-call ABI and debug field names are reference-build observations,
 not an implementation of reference DSP. No reference source is loaded by this tool.
