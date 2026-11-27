@@ -1702,9 +1702,7 @@ extern s16 D_800B56AA[];
  * A limit of 0x7FFF or higher suppresses the display.
  * Build the frame and both digit runs at the scratchpad packet cursor.
  * Link the chain into the current display buffer and advance the cursor. */
-/* FUNCTIONAL: D5 frame pad without a same-file sibling; the tried plain form changes PS1 bytes.
- * Retained C was byte-identical at the devsweep6 BASE; no new equivalence fixture. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(frame-pad): the unused pad[8] gives the original's 56 B frame (sp+16..23 unused); its frame siblings Hud_draw_weapon_gauge and Cd_state_read_chunks are in other files (refused 2026-11-04, 2026-11-07: same-file sibling only) */
 void Start_weapon_charge_draw(s32 slot_index) {
     u32 *prim_slot = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
     u32 *p = PS1_P(u32, *prim_slot);
@@ -1713,7 +1711,7 @@ void Start_weapon_charge_draw(s32 slot_index) {
     s32 charge_limit = Weapon_get_slot_max_charge(D_800B51B0, slot_index);
     u32 *digits;
     u32 *disp_slot;
-    /* unused frame slot shared with the sibling functions Hud_draw_weapon_gauge and Cd_state_read_chunks (their asm): the same 56 B frame, unused local area sp+16..23 */
+    /* unused: sizes the original's 56 B frame (the FAKEMATCH device above; the same slot in Hud_draw_weapon_gauge's and Cd_state_read_chunks' asm) */
     u8 pad[8];
 
     if (charge_limit < 0x7FFF) {
@@ -1734,9 +1732,6 @@ void Start_weapon_charge_draw(s32 slot_index) {
         *prim_slot = PS1_A(p);
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", Start_weapon_charge_draw);
-#endif
 
 /* Appends narrow decimal digit sprites to the supplied packet cursor (the START screen pair Start_weapon_charge_draw calls it twice).
  * The low flag byte limits width; upper flags select zero handling.

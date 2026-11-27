@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `Start_weapon_charge_draw` (src/main/game_8005ECE0.c): the status strip's two-number draw. Expectation read from the original asm
+/* Equivalence test of the FAKEMATCH(frame-pad) `Start_weapon_charge_draw` (FUNCTIONAL until m7-mainpromo5) (src/main/game_8005ECE0.c): the status strip's two-number draw. Expectation read from the original asm
  * (Start_weapon_charge_draw.s of the matching build's split), instruction by instruction:
  *
  *   - start = the word at scratchpad +0x70 (a PS1 address); cell = the signed halfword at D_800B56AA + n * 8; val = Weapon_get_slot_max_charge(&D_800B51B0, n);
