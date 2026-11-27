@@ -9,8 +9,9 @@ Compares every game function's tier (ASM < FUNCTIONAL < FAKEMATCH < MATCHING, `t
 the build's cpp with each unit's flags, once as the matching build and once with `-DNON_MATCHING`, FAKEMATCH markers from
 `tools/fakematch.py`) at TIP with the merge base of TIP and `--against` (default `master`; `--base REV` names the base itself). Only the
 unit C files the range affects are read: a unit whose own `.c` changed, and every unit that includes, directly or through other files, a
-changed header (`include/**`, `src/**/*.h`), `.inc.c` fragment or other non-unit file under `src/` (not `src/pc/`). Which units include a
-changed file is asked of the preprocessor (`cpp -M` with each unit's flags, matching and `-DNON_MATCHING`) in each revision's own tree, only
+changed header (`include/**`, `src/**/*.h`), `.inc.c` fragment or other non-unit file under `src/` (not `src/pc/`). When
+`config/compilers.yaml` differs, every source whose effective cpp flags differ between the revisions is read (unit defaults apply to
+every file, per-file overrides only to their file). Which units include a changed file is asked of the preprocessor (`cpp -M` with each unit's flags, matching and `-DNON_MATCHING`) in each revision's own tree, only
 when such a file changed (m7-demtrip1fix: a header macro can switch an unchanged unit's `#if` arm). Each side is read from a `git archive`
 of that revision's `src/`, `include/` and `config/` in a temporary folder, so no checkout is touched.
 
@@ -343,10 +344,11 @@ def judge(pairs, named, allow=()):
 
 def measure(tip, base, cwd=ROOT, workdir=None, notes=None):
     """Both revisions' tiers of the unit files the range affects -> (pairs as `compare` gives them, unit files read). A range that
-    changes nothing under src/ (but src/pc/) or include/ reads nothing. `notes` (a list) gets the changed game `.c` files read on
-    neither side (no unit of their revision, included by no unit); they are also said on stderr."""
+    changes nothing under src/ (but src/pc/), include/ or config/compilers.yaml reads nothing. `notes` (a list) gets the changed game
+    `.c` files read on neither side (no unit of their revision, included by no unit); they are also said on stderr."""
     files = changed_files(base, tip, cwd)
-    if not files:
+    flags_changed = bool(git("diff", "--name-only", base, tip, "--", "config/compilers.yaml", cwd=cwd).stdout.strip())
+    if not files and not flags_changed:
         return [], 0
     with tempfile.TemporaryDirectory(prefix="demotecheck-", dir=workdir) as tmp:
         tb, tt = Path(tmp) / "base", Path(tmp) / "tip"
@@ -356,6 +358,17 @@ def measure(tip, base, cwd=ROOT, workdir=None, notes=None):
         # a unit's own source changed (on its side, by that side's index); everything else changed is followed through includes
         srcs_b = {a for _, a, _ in files if a and a in ub}
         srcs_t = {b for _, _, b in files if b and b in ut}
+        if flags_changed:
+            # Compare effective flags, not YAML blocks: an override can shield a file from a changed default,
+            # and compiler-only settings (opt, absolute_externs) do not affect preprocessing.
+            for src in sorted(ub.index.keys() | ut.index.keys()):
+                bf = ub.flags(src) if src in ub else None
+                tf = ut.flags(src) if src in ut else None
+                if bf != tf:
+                    if src in ub:
+                        srcs_b.add(src)
+                    if src in ut:
+                        srcs_t.add(src)
         other = {p for _, a, b in files for p in (a, b) if p and p not in ub and p not in ut}
         included = set()                         # the members of `other` some unit reads, at either revision
         if other:

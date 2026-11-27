@@ -391,3 +391,70 @@ def test_mergetip_merges_a_clean_tip_and_passes_allow(mt_repo):
     assert res.returncode == 0, res.stdout + res.stderr
     assert json.loads(argv.read_text()) == [tip, "--against", "HEAD", "--find-tip", "--allow", "st05:func_80112345", "--allow", "Foo"]
     assert sh(r, "git", "log", "-1", "--format=%s").startswith("Merge lane at ")
+
+
+# --- compiler-config-only changes: effective flags select the affected sources -----------------------------------------------------
+
+def flags_fixture(repo, macro="DROP_C"):
+    """Two synthetic unit files controlled only by a compiler define; no header changes at the tip."""
+    for name, addr in (("a", "80010000"), ("b", "80020000")):
+        (repo / f"src/main/{name}.c").write_text(
+            f'#include "include_asm.h"\n#ifndef {macro}\n'
+            f'void func_{addr}(void) {{ }}\n#else\n'
+            f'INCLUDE_ASM("synthetic/{name}", func_{addr});\n#endif\n')
+    commit(repo, msg="flags fixture")
+    sh(repo, "git", "branch", "-f", "master", "HEAD")
+    return dc.yaml.safe_load((repo / "config/compilers.yaml").read_text())
+
+
+def commit_flags(repo, config):
+    tip = commit(repo, dc.yaml.safe_dump(config), "flags only", path="config/compilers.yaml")
+    assert sh(repo, "git", "diff", "--name-only", "master", tip) == "config/compilers.yaml"
+    return tip
+
+
+@pytest.mark.parametrize("scope", ["default", "unit"])
+def test_fixture_flags_only_demotion(repo, capsys, scope):
+    cfg = flags_fixture(repo)
+    flags = [*cfg["default"]["cpp"]["flags"], "-DDROP_C"]
+    target = cfg["default"] if scope == "default" else cfg["units"]["main"]
+    target["cpp"] = {"flags": flags}
+    rc, out = run_main(repo, commit_flags(repo, cfg), capsys=capsys)
+    assert rc == 1, out
+    assert "DEMOTED main:func_80010000 MATCHING -> ASM" in out
+    assert "DEMOTED main:func_80020000 MATCHING -> ASM" in out
+    assert "2 unit file(s) read" in out
+
+
+def test_fixture_flags_only_without_tier_change(repo, capsys):
+    cfg = flags_fixture(repo)
+    cfg["default"]["cpp"]["flags"].append("-DUNUSED_FLAG")
+    rc, out = run_main(repo, commit_flags(repo, cfg), capsys=capsys)
+    assert rc == 0 and "0 demotion(s)" in out and "2 unit file(s) read" in out
+
+
+def test_fixture_file_flags_only_touches_override(repo, capsys):
+    cfg = flags_fixture(repo, "MASPSX_INCLUDE_ASM_HACK")
+    cfg["units"]["main"]["files"] = {"src/main/a.c": {"g": 32}}
+    rc, out = run_main(repo, commit_flags(repo, cfg), capsys=capsys)
+    assert rc == 1 and "DEMOTED main:func_80010000 MATCHING -> ASM" in out, out
+    assert "func_80020000" not in out and "1 unit file(s) read" in out
+
+
+def test_fixture_unit_g_change_respects_file_override(repo, capsys):
+    cfg = flags_fixture(repo, "MASPSX_INCLUDE_ASM_HACK")
+    cfg["units"]["main"].update(g=32, files={"src/main/a.c": {"g": 0}})
+    rc, out = run_main(repo, commit_flags(repo, cfg), capsys=capsys)
+    assert rc == 1 and "DEMOTED main:func_80020000 MATCHING -> ASM" in out, out
+    assert "func_80010000" not in out and "1 unit file(s) read" in out
+
+
+@pytest.mark.parametrize("override", [{"absolute_externs": ["Synthetic_global"]}, {"opt": "-O1"}, {"g": 8}])
+def test_fixture_config_without_effective_cpp_change_reads_nothing(repo, capsys, override):
+    cfg = flags_fixture(repo)
+    cfg["units"]["main"]["g"] = 32
+    commit_flags(repo, cfg)
+    sh(repo, "git", "branch", "-f", "master", "HEAD")
+    cfg["units"]["main"]["files"] = {"src/main/a.c": override}
+    rc, out = run_main(repo, commit_flags(repo, cfg), capsys=capsys)
+    assert rc == 0 and "0 demotion(s)" in out and "0 unit file(s) read" in out

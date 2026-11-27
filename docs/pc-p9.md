@@ -1013,8 +1013,9 @@ The stage8 repair and seven descendants likewise retain `Equal: 77 of 77`.
 
 The combined 44-entry charged experiment still fails: `release-check: FAIL
 (351/373 milestones; 1629.586s wall; default cd-timing=cpu)`. Uptown and the
-stage8 subtree pass. Six direct failures remain in the street3 train family
-(train, engine0, engine, clear, key3room, street3-out); sixteen descendants
+stage8 subtree pass. Seven direct failures remain in the street3 train family
+(train, engine0, engine, clear, key3room, street3-out, and maingate-entry,
+a press desync at 4378/5250 on the same street3 start); fifteen descendants
 are skipped. The first sampled train geometry divergence is pass 13238,
 after overlapping L1 holds and the pass 13236 UP+RIGHT chord. Ordinary-pad
 phase, hold, chord and local-window searches found no passing repair.
@@ -1026,3 +1027,20 @@ route bundle is deferred together. The current CPU timing default and rule
 R4 stay unchanged. Next work is a fresh train controller under the unchanged
 acceptance checks, followed by the whole charged chain and committed-tip
 state/child checks. Optional fast loading remains a post-1.0 feature.
+
+### Fresh train controller retry, m7-cdphase5 r1 (2026-11-27)
+
+Fresh feedback-controller beams used mob repulsion, absolute engine/car damage
+ranking, the car's observed open-state byte, and a car-destroyed seed with
+mob-focus behavior. These differ from the earlier phase/chord/hold sweeps.
+The completed beams evaluated 416, 1559 and 240 candidates; the last destroyed
+the final car but left engine life 960 and player HP 12. A further beam timed
+out (exit 124); one retained slice reached engine life 360, but no train-clear
+flag or release milestone passed. Slice minima are partial progress only.
+
+No controller passes isolation, so no route or charge-default change lands.
+Next: continue from the retained car-destroyed controller, repair engine-window
+positioning, then validate train/engine0/engine/clear/key3room/street3-out and
+maingate-entry's separate 4378/5250 press desync. Only a green combined charged
+chain and committed-tip child checks permit the default, routes, R4 update,
+deferred charged frame samples and exact R16 acknowledgements to land together.
