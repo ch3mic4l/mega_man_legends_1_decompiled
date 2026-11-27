@@ -22,8 +22,9 @@ split file in the working tree (as tools/playthrough_split.py does for docs/pc-p
 
   split                    split both files in place (once; refused when a file is already split)
   check [FILE...]          print the parts each old-format FILE (default: both, at HEAD) would give, change nothing
-  verify REV               prove the split of REV's two old files: the parts in the working tree are what `split` gives,
-                           and, by an independent reading, every old row line is in exactly one part, in the old order
+  verify OLD [NEW]         prove the split of OLD's two old files: the parts in the working tree (or at revision NEW) are
+                           what `split` gives, and, by an independent reading, every old row line is in exactly one part,
+                           in the old order (and the prose in the hub or notes.md, in order)
   merge BASE THEIRS        (in a merge, after `git merge`) when THEIRS has the old single files and the working tree the
                            split ones: route THEIRS' changes since BASE into the split files and stage them; exit 10 when
                            a part has conflicts (markers left, nothing staged for that part), 0 when nothing needs routing
@@ -355,17 +356,28 @@ def subsequence(sub, seq):
     return all(any(x == y for y in it) for x in sub)
 
 
-def verify(rev, top):
+def split_files(top, rev=None):
+    """{path: text} of the two hubs and their parts in the working tree, or at REV."""
+    out = {}
+    if rev is None:
+        for d in (NAMES_DIR, LOG_DIR):
+            for f in sorted(os.listdir(os.path.join(top, d))) if os.path.isdir(os.path.join(top, d)) else []:
+                if f.endswith(".md"):
+                    out[f"{d}/{f}"] = open(os.path.join(top, d, f), encoding="utf-8").read()
+        for p in (NAMES, LOG):
+            out[p] = open(os.path.join(top, p), encoding="utf-8").read()
+        return out
+    names = git("ls-tree", "-r", "--name-only", rev, "--", NAMES_DIR, LOG_DIR).stdout.split()
+    for p in [NAMES, LOG] + [n for n in names if n.endswith(".md")]:
+        out[p] = git_show(rev, p)
+    return out
+
+
+def verify(rev, top, new=None):
     names_old, log_old = git_show(rev, NAMES), git_show(rev, LOG)
     want = split_all(names_old, log_old)
     problems = []
-    on_disk = {}
-    for d in (NAMES_DIR, LOG_DIR):
-        for f in sorted(os.listdir(os.path.join(top, d))):
-            if f.endswith(".md"):
-                on_disk[f"{d}/{f}"] = open(os.path.join(top, d, f), encoding="utf-8").read()
-    for p in (NAMES, LOG):
-        on_disk[p] = open(os.path.join(top, p), encoding="utf-8").read()
+    on_disk = split_files(top, new)
     for p in sorted(set(want) | set(on_disk)):
         if want.get(p) != on_disk.get(p):
             problems.append(f"{p}: differs from `split` of {rev}")
@@ -492,9 +504,9 @@ def main(argv=None):
         print(f"namingsplit: wrote {len(files)} files")
         return 0
     if a.mode == "verify":
-        if len(a.args) != 1:
-            ap.error("verify takes REV")
-        problems, report = verify(a.args[0], top)
+        if len(a.args) not in (1, 2):
+            ap.error("verify takes OLD [NEW]")
+        problems, report = verify(a.args[0], top, a.args[1] if len(a.args) == 2 else None)
         for ln in report:
             print(f"namingsplit: {ln}")
         for p in problems:
