@@ -2449,3 +2449,25 @@ def test_retrotool9_l1_l2_release_recipe(tree):
     assert o_found(tree, o_report(tree, [], fixed), brief) == ([], [])
     # a brief that only names the "Release listening check" item of a doc asks for no recipe; a ruling list is no recipe section
     assert o_found(tree, o_report(tree, []), "# Task m7-x\nRecord it in the \"Release listening check\" item.\n") == ([], [])
+
+
+def test_retrotool9fix_l1_l2_real_commands_and_fenced_blocks(tree):
+    """m7-retrotool9 r1 review P2 #3: the required revision counted as the recipe's command, and fenced shell blocks were skipped."""
+    brief = "# Task m7-x\n## Do\n1. Prepare release recipes for the two checks.\n"
+    bare = f"## For the user\nEnvironment: desktop.\nRevision: `{SHA40}`\nNo commands supplied.\n"
+    found, _ = o_found(tree, o_report(tree, [], bare), brief)
+    assert [r for r, _ in found] == ["L1"] and "no exact command" in found[0][1]
+    paths = bare.replace("No commands supplied.", "Binary: `build/pc/pc_game`, variable `XDG_CONFIG_HOME`.")
+    assert [r for r, _ in o_found(tree, o_report(tree, [], paths), brief)[0]] == ["L1"]
+    assert o_found(tree, o_report(tree, [], bare.replace("No commands supplied.", f"1. `git checkout {SHA40} && make pc`")),
+                   brief) == ([], [])
+    fenced = (f"## For the user (at revision `{SHA40}`)\nEnvironment: desktop, sound on.\n```sh\nT=$(mktemp -d)\n"
+              '# a fresh settings folder\nexport XDG_CONFIG_HOME="$T/config"\n"$R/build/pc/pc_game"\nrm -rf "$T"\n'
+              "build/pc/pc_game \\\n  --listen\n```\n")
+    found, _ = o_found(tree, o_report(tree, [], fenced), brief)
+    assert [r for r, _ in found] == ["L2"] and "`build/pc/pc_game --listen` runs with XDG_CONFIG_HOME" in found[0][1]
+    fixed = fenced.replace('rm -rf "$T"\n', 'rm -rf "$T"\nunset XDG_CONFIG_HOME\n')
+    assert o_found(tree, o_report(tree, [], fixed), brief) == ([], [])
+    # a text fence holds no commands
+    text = fenced.replace("```sh", "```text")
+    assert [r for r, _ in o_found(tree, o_report(tree, [], text), brief)[0]] == ["L1"]

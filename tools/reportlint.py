@@ -2111,6 +2111,10 @@ L_SECTION_RE = re.compile(r"^#{1,4}\s.*(?:for the user(?!'s|’s)|user checks?|r
 L_SHA_RE = re.compile(r"(?<![0-9a-f])[0-9a-f]{40}(?![0-9a-f])")
 L_ENV_RE = re.compile(r"\benvironment\b|\benv\b", re.I)
 L_SPAN_RE = re.compile(r"`([^`\n]+)`")
+L_FENCE_RE = re.compile(r"^\s*(?:```|~~~)\s*([\w+-]*)")
+L_SHELL_LANGS = {"", "sh", "bash", "shell", "console", "zsh", "shell-session"}
+# a bare revision (7-40 hex), path (no space, not run as `./x`, `~/x`, `"$X/..."` or `$X/...`) or variable is no command
+L_BARE_RE = re.compile(r"^(?:[0-9a-f]{7,40}|(?![.~]/|\"?\$)[^\s]*[/.][^\s]*|\$\w+|\$\{\w+\}|[A-Z][A-Z0-9]*_[A-Z0-9_]+)$")
 L_EXPORT_RE = re.compile(r"^\s*export\s+(.*)$")
 L_ASSIGN_RE = re.compile(r"([A-Za-z_]\w*)=(\"[^\"]*\"|'[^']*'|\S+)")
 L_RM_RE = re.compile(r"^\s*rm\s+(?:-\w+\s+)*-\w*r\w*\s+(.*)$|^\s*rm\s+-\w*r\w*\s+(?:-\w+\s+)*(.*)$")
@@ -2508,16 +2512,46 @@ def o_markers(tree, rbase, rtip, line):
     return out
 
 
+def l_commands(body):
+    """[(line, command)] of a recipe section's BODY [(line, text)]: the inline code spans of its steps and cells, and each line of
+    its fenced shell blocks (```, ```sh/bash/shell/console; a `$ ` prompt dropped, `#` comments skipped, `\\` continuations
+    joined). A bare revision, path or variable is no command (m7-retrotool9 r1 review P2 #3)."""
+    out, fence, cont = [], None, None
+    for n, x in body:
+        f = L_FENCE_RE.match(x)
+        if f:
+            fence = None if fence is not None else (f.group(1) or "").lower() in L_SHELL_LANGS
+            continue
+        if fence is not None:
+            if not fence:
+                continue
+            y = re.sub(r"^\s*\$\s+", "", x).rstrip()
+            if cont:
+                y, n = cont[1] + " " + y.strip(), cont[0]
+                cont = None
+            if y.endswith("\\"):
+                cont = (n, y[:-1].rstrip())
+                continue
+            if y.strip() and not y.lstrip().startswith("#"):
+                out.append((n, y.strip()))
+            continue
+        out += [(n, sp) for sp in L_SPAN_RE.findall(x)]
+    return [(n, c) for n, c in out if not L_BARE_RE.match(c.strip())]
+
+
 def l_recipe(lines, brief):
     """[L1]: a brief that asks for release / user-check recipes: the report's recipe section (a heading with `For the user`,
     `user check`, `release recipe` / `listening` or `acceptance`) declares its environment, pins the revision by full sha and gives
-    exact commands. [L2]: in that section, a command that exports a variable into a folder a later command removes, followed by
-    more commands while the export is still in effect (m7-reldry3 r1 review P2: XDG_* left pointing into a deleted `$T`)."""
+    exact commands (inline in its steps or cells, or in fenced shell blocks; a bare sha or path is no command). [L2]: in that
+    section, a command that exports a variable into a folder a later command removes, followed by more commands while the export is
+    still in effect (m7-reldry3 r1 review P2: XDG_* left pointing into a deleted `$T`), inline or fenced."""
     if not brief or not any(L_BRIEF_RE.search(p) for p, _ in brief_paragraphs(brief)):
         return []
-    secs, cur = [], None
+    secs, cur, fenced = [], None, False
     for n, x in enumerate(lines, 1):
-        if x.startswith("#"):
+        if L_FENCE_RE.match(x):
+            fenced = not fenced
+        elif x.startswith("#") and not fenced:
             cur = [n, x, []] if L_SECTION_RE.match(x) else None
             if cur:
                 secs.append(cur)
@@ -2537,11 +2571,12 @@ def l_recipe(lines, brief):
     if not L_SHA_RE.search(text):
         out.append(("L1", first, "the release recipe pins no revision by full sha: name the 40-character sha the commands run at "
                     "(`git checkout <sha>`)"))
-    spans = [(n, s) for n, x in body for s in L_SPAN_RE.findall(x)]
-    if not spans and "```" not in text:
-        out.append(("L1", first, "the release recipe gives no exact command: write each step's command in backticks"))
+    cmds = [c for s in secs for c in l_commands(s[2])] + [c for s in secs for c in l_commands([(s[0], s[1])])]
+    if not cmds:
+        out.append(("L1", first, "the release recipe gives no exact command (a bare revision or path is none): write each step's "
+                    "command in backticks or in a fenced shell block"))
     exported, stale, reported = {}, {}, False
-    for n, s in sorted(spans):
+    for n, s in sorted(cmds):
         for cmd in L_CMD_SPLIT_RE.split(s):
             cmd = cmd.strip()
             if not cmd or cmd.startswith("("):
