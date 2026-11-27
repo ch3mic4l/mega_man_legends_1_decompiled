@@ -1194,12 +1194,12 @@ void Stg_script_cursors_advance(void) {
     s8 c; /* matching: c stays a signed byte (an s32 c changes 20 listing lines and shrinks the function from 232 to 224 bytes) */
     s32 b;
 
-    c = PS1_P_LOW(s8, D_80118D38)[*(s8 *)&D_80118D42 + 1];
+    c = PS1_P_LOW(s8, D_80118D38)[*(s8 *)&PS1_RAM_REF(u8, D_80118D42) + 1];
     if (c != 0x7E) {
         if (c == 0x7F) {
-            D_80118D42 = 0;
+            PS1_RAM_REF(u8, D_80118D42) = 0;
         } else {
-            D_80118D42 = *(s8 *)&D_80118D42 + 1;
+            PS1_RAM_REF(u8, D_80118D42) = *(s8 *)&PS1_RAM_REF(u8, D_80118D42) + 1;
         }
     }
     cur->fD = cur->fC = PS1_P_LOW(u8, cur->f4)[cur->fE];

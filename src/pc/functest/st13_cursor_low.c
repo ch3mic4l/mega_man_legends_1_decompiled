@@ -14,6 +14,7 @@ void st13__Stg_script_cursors_advance(void);
 #define PL 0x0B51B0u     /* Player_work */
 #define STR 0x170000u    /* a byte string for the non-zero cursor cases */
 static u8 saved[PS1_RAM_SIZE], expected[PS1_RAM_SIZE];
+static u8 saved_scr[PS1_SCRATCH_SIZE], case_scr[PS1_SCRATCH_SIZE];
 
 static void put32(u8 *p, u32 v) { memcpy(p, &v, 4); }
 static u32 get32(const u8 *p) { u32 v; memcpy(&v, p, 4); return v; }
@@ -50,7 +51,9 @@ static void run(const u8 *low, unsigned nlow, u32 a4, u32 a8, s8 p4, s8 p8) {
     expected[PL + 0x168] = expected[CUR + 0xC];
     expected[PL + 0x169] = expected[CUR + 0xF];
 
+    memcpy(case_scr, g_scratch, sizeof case_scr);
     st13__Stg_script_cursors_advance();
+    FT_CHECK(memcmp(case_scr, g_scratch, sizeof case_scr) == 0);
     FT_CHECK(get32(ps1ram + CUR + 4) == a4 && get32(ps1ram + CUR + 8) == a8);
     FT_CHECK(memcmp(ps1ram, expected, sizeof expected) == 0);
 }
@@ -62,6 +65,7 @@ void functest_st13_cursor_low(void) {
     unsigned a, b;
 
     memcpy(saved, ps1ram, sizeof saved);
+    memcpy(saved_scr, g_scratch, sizeof saved_scr);
     for (a = 0; a < 5; a++) for (b = 0; b < 5; b++) {
         run(zeros, sizeof zeros, 0, 0, pos[a], pos[b]);                                   /* both cursors 0, low RAM zero */
         run(codes, sizeof codes, 0, 0, pos[a], pos[b]);                                   /* both 0, low RAM with the codes */
@@ -70,4 +74,7 @@ void functest_st13_cursor_low(void) {
         run(zeros, sizeof zeros, PS1_KSEG0_BASE + STR, PS1_KSEG0_BASE + STR, pos[a], pos[b]);   /* both loaded */
     }
     memcpy(ps1ram, saved, sizeof saved);
+    memcpy(g_scratch, saved_scr, sizeof saved_scr);
+    FT_CHECK(memcmp(ps1ram, saved, sizeof saved) == 0);
+    FT_CHECK(memcmp(g_scratch, saved_scr, sizeof saved_scr) == 0);
 }

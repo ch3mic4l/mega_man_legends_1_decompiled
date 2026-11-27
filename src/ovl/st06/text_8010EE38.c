@@ -96,7 +96,7 @@ s32 St06_talk_npc_14_wait_select(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 turn;
 
-    if (D_800B5334 == PS1_A(r)) {
+    if (PS1_RAM_REF(u32, D_800B5334) == PS1_A(r)) {
         SVECTOR *pos = (SVECTOR *)&r->pos;
         SVECTOR *plpos = (SVECTOR *)&pl->pos;
 

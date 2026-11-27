@@ -52,7 +52,12 @@ void *ps1_to_host_low(u32 addr);
  * the host optimizer use a symbol's declared size or distinct-object identity.
  * The out-of-line address translations are opaque (PC build has no LTO).
  * On PS1 preserve the original expression tokens, including alias information. */
+#ifdef PS1_NO_GENERIC /* C99 lint parser: no GNU typeof; T describes the same scalar. */
 #define PS1_RAM_REF(T, lv) (*PS1_P(T, PS1_A(&(lv))))
+#else
+/* Infer width, sign and qualifiers from lv; T is retained for the C99 parser. */
+#define PS1_RAM_REF(T, lv) (*PS1_P(__typeof__(lv), PS1_A(&(lv))))
+#endif
 
 #define PS1_A(p) ps1_from_host((const void *)(p))
 /* The way back of PS1_P_LOW: the start of the RAM image is the address 0 the original used, not 0x80000000 (PS1_A's answer); any other pointer is PS1_A's. */

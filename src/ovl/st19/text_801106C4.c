@@ -938,9 +938,9 @@ void St19_step_phase_04_stage_request(StgHdlRec *h) {
     case 0:
         func_80031824(PS1_P(u8, ((StgRec *)h)->f2C));
         func_80031824(PS1_P(u8, ((StgRec *)h)->f30));
-        D_800B55EC = -0xD02;
+        PS1_RAM_REF(s16, D_800B55EC) = -0xD02;
         D_800B55F8 = 1;
-        D_800B55E0 = (s32)((u32)D_800B55E8 << 16);
+        PS1_RAM_REF(s32, D_800B55E0) = (s32)((u32)D_800B55E8 << 16);
         St19_load_stage_request(2, 0);
         break;
     case 0x50:
@@ -1284,12 +1284,12 @@ void Stg_script_cursors_advance(void) {
     s8 c; /* NEEDED: `c` stays s8: as s32 it changes 20 differing lines, size 232 -> 224 B */
     u32 b;
 
-    c = PS1_P(s8, D_8011F4CC)[*(s8 *)&D_8011F4D6 + 1];
+    c = PS1_P(s8, D_8011F4CC)[*(s8 *)&PS1_RAM_REF(u8, D_8011F4D6) + 1];
     if (c != 0x7E) {
         if (c == 0x7F) {
-            D_8011F4D6 = 0;
+            PS1_RAM_REF(u8, D_8011F4D6) = 0;
         } else {
-            D_8011F4D6 = *(s8 *)&D_8011F4D6 + 1;
+            PS1_RAM_REF(u8, D_8011F4D6) = *(s8 *)&PS1_RAM_REF(u8, D_8011F4D6) + 1;
         }
     }
     cur->fD = cur->fC = PS1_P(u8, cur->f4)[cur->fE];

@@ -379,12 +379,12 @@ void Stg_sequence_pair_step_player(void) {
     s8 t; /* matching: t stays a signed byte (widening it changes twenty listing lines, including load/store scheduling, and shrinks the function from 232 to 224 bytes) */
     s32 n;
 
-    t = PS1_P(s8, D_80122B90)[(s8)D_80122B8A + 1];
+    t = PS1_P(s8, D_80122B90)[(s8)PS1_RAM_REF(u8, D_80122B8A) + 1];
     if (t != 0x7E) {
         if (t == 0x7F) {
-            D_80122B8A = 0;
+            PS1_RAM_REF(u8, D_80122B8A) = 0;
         } else {
-            D_80122B8A = (s8)D_80122B8A + 1;
+            PS1_RAM_REF(u8, D_80122B8A) = (s8)PS1_RAM_REF(u8, D_80122B8A) + 1;
         }
     }
     c->f0 = PS1_P(u8, c->script0)[c->idx0];

@@ -397,7 +397,7 @@ void St15_step_timed_epilogue_transitions(StgRec *record) {
     case 0:
         if (D_80098A72 == 0) {
             D_800BBA90[0] &= 0xFC;
-            D_800BBAC8 |= 3;
+            PS1_RAM_REF(u8, D_800BBAC8) |= 3;
             func_8002EE90(0x56, 0x80);
             Fade_start_task(2);
             scene->f0C = 0;

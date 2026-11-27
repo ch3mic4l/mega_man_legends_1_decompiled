@@ -647,3 +647,34 @@ def test_extern_bounds_cd_exclusion_is_only_one_byte_setmode(tmp_path, capsys, c
         f"int {callee}(unsigned char, unsigned char *, unsigned char *);\n"
         f"void f(unsigned char cmd) {{ {callee}({command}, {arg}, (unsigned char *)0); }}\n")
     assert code == 1 and keys == ["D_80090000"]
+
+
+def test_ram_ref_uses_lvalue_type(tmp_path):
+    """The real header must preserve signed loads even with a mismatched T."""
+    import subprocess
+
+    source = tmp_path / "ram_ref.c"
+    source.write_text(r'''#include "ps1ptr.h"
+static s8 byte = -1;
+static s16 half = -32768;
+static u32 word = 0xFEDCBA98u;
+u32 ps1_from_host(const void *p) {
+    return p == &byte ? 1 : p == &half ? 2 : 3;
+}
+void *ps1_to_host(u32 a) {
+    return a == 1 ? (void *)&byte : a == 2 ? (void *)&half : (void *)&word;
+}
+int main(void) {
+    if (PS1_RAM_REF(u8, byte) != -1 || PS1_RAM_REF(u16, half) != -32768)
+        return 1;
+    if (sizeof(PS1_RAM_REF(u8, word)) != 4 ||
+        PS1_RAM_REF(s32, word) != 0xFEDCBA98u)
+        return 2;
+    PS1_RAM_REF(u32, byte) = -7;
+    return byte != -7 || half != -32768 || word != 0xFEDCBA98u;
+}
+''')
+    binary = tmp_path / "ram_ref"
+    subprocess.run(["gcc", "-std=gnu17", "-O2", "-Werror", "-DVERSION_PC",
+                    "-I", str(ROOT / "include"), str(source), "-o", str(binary)], check=True)
+    subprocess.run([str(binary)], check=True)

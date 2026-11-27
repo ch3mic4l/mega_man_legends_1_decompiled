@@ -476,5 +476,7 @@ void functest_st09_Stg_jump_toward_player_step(void) {
     }
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);
     memcpy(g_scratch, old_scr, PS1_SCRATCH_SIZE);
+    FT_CHECK(memcmp(ps1ram, old_ram, PS1_RAM_SIZE) == 0);
+    FT_CHECK(memcmp(g_scratch, old_scr, PS1_SCRATCH_SIZE) == 0);
     free(old_ram);
 }

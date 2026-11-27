@@ -306,7 +306,7 @@ s32 Stg_talk_npc_wait_select(StgRec *rec) {
     SVECTOR *pos;
     SVECTOR *ppos;
 
-    if (D_800B5334 == PS1_A(rec)) {
+    if (PS1_RAM_REF(u32, D_800B5334) == PS1_A(rec)) {
         pos = (SVECTOR *)&rec->pos;
         ppos = (SVECTOR *)&pl->pos;
         /* |angle| >> 3: the call is repeated in the condition and in each arm (no shared temporary) */

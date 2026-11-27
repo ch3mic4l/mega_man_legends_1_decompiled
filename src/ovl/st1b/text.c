@@ -308,7 +308,7 @@ void Stg_entry_setup(void) {
     } else {
         D_800C1B88 = 0;
         D_800C1B8B[0] = 0;
-        D_800B55FE[0] = 0;
+        PS1_RAM_REF(s8, D_800B55FE[0]) = 0;
         D_800B55FF[0] = 0;
     }
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_8010CD7C[D_800C1B61[0]];

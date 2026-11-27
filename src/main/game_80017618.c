@@ -3255,15 +3255,15 @@ void Cd_set_mix_volume(u8 vol) {
     u8 *base = D_800AD140;
 
     if (D_800AD142[0] & 1) {
-        D_800AD154 = vol;
-        D_800AD155 = vol;
-        D_800AD156 = vol;
-        D_800AD157 = vol;
+        PS1_RAM_REF(u8, D_800AD154) = vol;
+        PS1_RAM_REF(u8, D_800AD155) = vol;
+        PS1_RAM_REF(u8, D_800AD156) = vol;
+        PS1_RAM_REF(u8, D_800AD157) = vol;
     } else {
-        D_800AD154 = vol;
-        D_800AD155 = 0;
-        D_800AD156 = vol;
-        D_800AD157 = 0;
+        PS1_RAM_REF(u8, D_800AD154) = vol;
+        PS1_RAM_REF(u8, D_800AD155) = 0;
+        PS1_RAM_REF(u8, D_800AD156) = vol;
+        PS1_RAM_REF(u8, D_800AD157) = 0;
     }
     CdMix((CdlATV *)(base + 0x14));
 }
