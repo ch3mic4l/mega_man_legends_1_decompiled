@@ -10,19 +10,13 @@ at 41d94c7581 (newest first), less its 265 word-for-word repeats (union-merge co
 `tools/claimslint.py --archive --servbot` on 2026-11-27: 1,187 `released`; 578 whose task's attempts and fix rounds Servbot showed
 all done, failed or cancelled (none with a CHANGES review whose work is off master); 310 whose task Servbot has no record of (from before the queue log, 2026-10-23: historical under
 `docs/lane-rules-naming.md` [N1]); 7 naming no task, with a closed state. Later sweeps append the rows released since, in table
-order.
+order. (The coordination note after the table stays in `docs/claims.md`: text a union merge would bring back, unlike rows, is
+not something the sweep removes.)
 
 Readers: `tools/claimslint.py` checks this table's shape and refuses a `docs/claims.md` row this file holds word for word (a
-union merge brought it back); `tools/namepreflight.py` reads it only to say that a row open at a rename was closed on master
-later. Every other claims reader reads the live rows of `docs/claims.md`.
-
-## Coordination point: `game_80037534.c` (moved from `docs/claims.md`)
-
-`func_8003B140` (the root) and `func_8003BC44` are C already (FUNCTIONAL, decomp lane). Their three asm callees
-`func_8003BD0C`, `func_8003BDC0` and `func_8003B420` were reserved for the card task T7 r2 (lane 3) because the save-data
-packer `func_80065064` calls `func_8003B140` and so reaches them. Done 2026-10-07 (m7-card-t7 r2): all three are C in
-`src/main/game_80037534.c`, MATCHING (byte-identical by `make check`), so the decomp lane has nothing left there. Nothing in
-`game_80037534.c` is claimed any more.
+union merge brought it back); `tools/namepreflight.py` reads it at `--master` only: to say that a row open at a rename was closed
+on master later, and for `--evidence` to cite where master now keeps a row. Every other claims reader reads the live rows of
+`docs/claims.md`.
 
 ## Rows
 
