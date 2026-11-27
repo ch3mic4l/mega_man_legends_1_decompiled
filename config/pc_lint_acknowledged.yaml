@@ -48,7 +48,6 @@ rules:
     src/pc/functest/st05_Stg_actor_apply_hit_damage.c: {"0xFFFFFF": 1}  # the same damage mask in the test
   extern-ptr: {}
   extern-bounds:
-    src/ovl/st0b/text_80116A88.c: {"D_8011C204+D_8011C2D4": 1}  # D_8011C204+D_8011C2D4:R2(R2-call-call,Stg_lake_step_spawn_waves)
     src/ovl/st0c/text.c: {"D_800B51B0+D_800B55FE": 1}  # D_800B51B0+D_800B55FE:R1(R1-exact-rw,Stg_entry_setup)
     src/ovl/st13/text_80104F90.c: {"D_800B51B0+D_800B526D": 1}  # R1-exact-rw: Stg_scene_flag_wait_and_shrink; live mml-m7-swpromo4-r1 FUNCTIONAL section excluded
     src/ovl/st14/text_801011D4.c: {"D_800B51B0+D_800B526D": 1}  # R1-exact-rw: Stg_scene_flag_wait_and_shrink; live mml-m7-swpromo4-r1 FUNCTIONAL section excluded
