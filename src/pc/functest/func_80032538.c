@@ -15,7 +15,8 @@
  * Two independent expectations of the record: (1) by construction: the three control classes (0..0x7F step, 0xFF repeat, 0x80..0xFE jump) as a
  * switch on the byte applied to a field snapshot; (2) `asm_model()`, the asm's branches in its own order on a shadow image. Neither calls the C.
  * The data is synthetic, in `ps1ram`: the record, a table of 8-byte entries and the frame tree at arbitrary offsets, random words, every control
- * byte value, delay counts around 0 and 1. */
+ * byte value, delay counts around 0 and 1. The three RAM windows, the scratchpad and ft_gen_hook are saved first and restored exactly at the end
+ * (checked), so the tests that run after this one see what they saw before. */
 #include "functest.h"
 
 #include "common.h"
@@ -113,6 +114,7 @@ static u8 img[GUARD + REC_SZ + GUARD], model[GUARD + REC_SZ + GUARD], built[GUAR
 static u8 timg[GUARD + TAB_SZ + GUARD], tree[TREE_SZ];
 static u8 spad[PS1_SCRATCH_SIZE], got_rec[GUARD + REC_SZ + GUARD], got_spad[PS1_SCRATCH_SIZE];
 static u8 want_rec[GUARD + REC_SZ + GUARD], want_spad[PS1_SCRATCH_SIZE];
+static u8 saved_rec[GUARD + REC_SZ + GUARD], saved_tab[GUARD + TAB_SZ + GUARD], saved_tree[TREE_SZ], saved_spad[PS1_SCRATCH_SIZE];
 
 static void run_case(u8 ctl, u8 delay, int fill) {
     u32 k, idx = 1 + rng() % 0x40; /* an entry with 0x40 entries before it and after */
@@ -176,7 +178,14 @@ void functest_func_80032538(void) {
     unsigned ctl, rep, k;
     static const u8 delays[] = {1, 2, 0, 0x80, 0xFF, 7};
     u8 frames_seen[16] = {0};
+    FtGenHook *saved_hook = ft_gen_hook;
+    u8 *sp = MEMMAP_PTR(SCRATCHPAD(0));
 
+    /* the shared RAM and scratchpad windows, restored exactly at the end */
+    memcpy(saved_rec, ps1ram + REC_OFF - GUARD, sizeof(saved_rec));
+    memcpy(saved_tab, ps1ram + TAB_OFF - GUARD, sizeof(saved_tab));
+    memcpy(saved_tree, ps1ram + TREE_OFF, sizeof(saved_tree));
+    memcpy(saved_spad, sp, sizeof(saved_spad));
     ft_gen_hook = NULL; /* Actor_anim_unpack_pose and Memory_copy_words run for real (their --wraps forward without a hook) */
 
     /* the frame tree: every table word points at the frame words, frame k at packed frame k & 15 */
@@ -194,7 +203,11 @@ void functest_func_80032538(void) {
     }
     for (k = 0; k < 16; k++)
         FT_CHECK(frames_seen[k]); /* every packed frame was decoded at least once */
-    memset(ps1ram + REC_OFF - GUARD, 0, GUARD + REC_SZ + GUARD);
-    memset(ps1ram + TAB_OFF - GUARD, 0, GUARD + TAB_SZ + GUARD);
-    memset(ps1ram + TREE_OFF, 0, TREE_SZ);
+    memcpy(ps1ram + REC_OFF - GUARD, saved_rec, sizeof(saved_rec));
+    memcpy(ps1ram + TAB_OFF - GUARD, saved_tab, sizeof(saved_tab));
+    memcpy(ps1ram + TREE_OFF, saved_tree, sizeof(saved_tree));
+    memcpy(sp, saved_spad, sizeof(saved_spad));
+    ft_gen_hook = saved_hook;
+    FT_CHECK(memcmp(ps1ram + REC_OFF - GUARD, saved_rec, sizeof(saved_rec)) == 0 && memcmp(ps1ram + TAB_OFF - GUARD, saved_tab, sizeof(saved_tab)) == 0 &&
+             memcmp(ps1ram + TREE_OFF, saved_tree, sizeof(saved_tree)) == 0 && memcmp(sp, saved_spad, sizeof(saved_spad)) == 0 && ft_gen_hook == saved_hook);
 }

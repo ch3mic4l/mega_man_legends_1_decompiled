@@ -13,7 +13,8 @@
  * and linked in front of the first; (2) `asm_model()`, the asm's steps in its order on a shadow image. Neither calls the C. Synthetic data in
  * `ps1ram`: the colour rows at the symbol's offset (syms.ld binds Map_backdrop_colors to ps1ram + 0x9806C), the display buffer and the primitives at
  * arbitrary offsets, random words and edge values of the head word; the primitive pointer in the KSEG0 and the KSEG1 form. The windows around
- * every area are compared after each call, so a stray store shows. */
+ * every area are compared after each call, so a stray store shows. The four RAM windows and the scratchpad bytes 0x60..0x7F are saved first and
+ * restored exactly at the end (checked), so the tests that run after this one see what they saw before. */
 #include "functest.h"
 
 #include "common.h"
@@ -45,6 +46,7 @@ static const struct {
 
 static u8 shadow[PS1_RAM_SIZE];
 static u8 want[PS1_RAM_SIZE];
+static u8 saved[PS1_RAM_SIZE];
 
 static u32 rng_state = 0x5EAC0u;
 static u32 rng(void) {
@@ -223,7 +225,10 @@ void functest_Map_backdrop_draw(void) {
     static const u32 HEADS[] = {0x00000000u, 0x00000001u, 0x00FFFFFFu, 0x00800000u, 0xFFu << PSX_TAG_LEN_SHIFT, 0xFFFFFFFFu, 0x08000000u, 0x00120010u, 0x5A800001u};
     static const u32 EDGES[] = {0x00000000u, 0xFFFFFFFFu, 0x38000000u, 0xC7FFFFFFu, 0x00FFFFFFu, 1u << 31};
     u32 colours[8], tag = 1, i, j;
+    u8 saved_scratch[0x20];
 
+    copy_windows(saved, ps1ram); /* the shared RAM and scratchpad windows, restored exactly at the end */
+    memcpy(saved_scratch, g_scratch + 0x60, 0x20);
     for (i = 0; i < sizeof(HEADS) / sizeof(HEADS[0]); i++)
         for (j = 0; j < sizeof(EDGES) / sizeof(EDGES[0]); j++) {
             u32 k;
@@ -237,5 +242,11 @@ void functest_Map_backdrop_draw(void) {
         for (k = 0; k < 8; k++)
             colours[k] = rng();
         run_case(tag++, PS1_KSEG0_BASE + PRIM, rng(), colours, 0);
+    }
+    copy_windows(ps1ram, saved);
+    memcpy(g_scratch + 0x60, saved_scratch, 0x20);
+    {
+        u32 bad = 0;
+        FT_CHECK(!first_diff(ps1ram, saved, &bad) && memcmp(g_scratch + 0x60, saved_scratch, 0x20) == 0);
     }
 }

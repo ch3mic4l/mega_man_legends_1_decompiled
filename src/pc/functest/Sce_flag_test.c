@@ -10,7 +10,8 @@
  * symbol's offset (syms.ld binds Sce_flag to ps1ram + 0xBE378): the flag area with margins is filled with all zeros, all ones, one bit per byte
  * (every position) and random bytes; every argument 0..0xFFF (the game's flags are 0..0x7FF: Sce_flag is 0x100 bytes; 0x800..0xFFF read the next
  * bytes, the plain arithmetic of the asm) and random ones below 0x10000. The whole area is compared after each call, so a stray store shows.
- * Not called: arguments whose byte address (flag >> 3) leaves the 2 MiB of RAM (flag >= 0xA0E440): an unchecked access, as for Sce_flag_clear. */
+ * Not called: arguments whose byte address (flag >> 3) leaves the 2 MiB of RAM (flag >= 0xA0E440): an unchecked access, as for Sce_flag_clear.
+ * The flag area and the hook are saved first and restored exactly at the end (checked), so the tests that run after this one see what they saw before. */
 #include "functest.h"
 
 #include "common.h"
@@ -29,6 +30,7 @@ s32 Sce_flag_test(u32 flag);
 #define AREA_F_LEN 0x2100u
 
 static u8 shadow_f[AREA_F_LEN];
+static u8 saved_f[AREA_F_LEN];
 
 static u32 rng_state = 0x1DA58u;
 static u32 rng(void) {
@@ -79,7 +81,9 @@ static void run_one(u32 flag, int fill) {
 void functest_Sce_flag_test(void) {
     u32 k, flag;
     int fill, rep, set_seen = 0, clear_seen = 0;
+    FtFlagQuery *saved_hook = ft_hook_Sce_flag_test;
 
+    memcpy(saved_f, ps1ram + AREA_F, AREA_F_LEN); /* the shared RAM window, restored exactly at the end */
     ft_hook_Sce_flag_test = NULL; /* the call reaches the production function through its --wrap (FUNCTEST_FIXED_WRAPS) */
 
     for (fill = 0; fill < 11; fill++) {
@@ -104,5 +108,7 @@ void functest_Sce_flag_test(void) {
     memcpy(ps1ram + AREA_F, shadow_f, AREA_F_LEN);
     for (flag = 0; flag < 0x800; flag++)
         FT_CHECK(Sce_flag_test(flag) == ((flag & 7) == 0));
-    memset(ps1ram + AREA_F, 0, AREA_F_LEN);
+    memcpy(ps1ram + AREA_F, saved_f, AREA_F_LEN);
+    ft_hook_Sce_flag_test = saved_hook;
+    FT_CHECK(memcmp(ps1ram + AREA_F, saved_f, AREA_F_LEN) == 0 && ft_hook_Sce_flag_test == saved_hook);
 }
