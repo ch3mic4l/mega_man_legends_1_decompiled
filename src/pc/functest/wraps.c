@@ -3171,3 +3171,54 @@ s32 __real_st00__St00_test_record_in_entry_box(StgRec *, u8 *);
 s32 st00__St00_test_record_in_entry_box(StgRec *p, u8 *e) {
     return ft_hook_st00_entry_box ? ft_hook_st00_entry_box(p,e) : __real_st00__St00_test_record_in_entry_box(p,e);
 }
+
+/* SUPPORT menu fixtures: inactive hooks forward to the real callees. */
+FTG_D(FTG_SUP_CHANGE, support__Support_roll_change_weapon, (void), (), 0, 0, 0)
+FTG_D(FTG_SUP_ENHANCE, support__Support_roll_enhance_weapon, (void), (), 0, 0, 0)
+FTG_D(FTG_SUP_ITEM, support__Support_roll_item_ok, (void), (), 0, 0, 0)
+FTG_D(FTG_SUP_LEAVE, support__Support_roll_car_leave, (void), (), 0, 0, 0)
+s32 __real_support__Support_develop_items(void);
+s32 support__Support_develop_items(void) {
+    return ft_gen_hook ? (s32)ft_gen_hook(FTG_SUP_DEVELOP, 0, 0, 0) : __real_support__Support_develop_items();
+}
+FTG_V(FTG_SUP_SAVE, Stage_idx_save_choices, (void), (), 0, 0, 0)
+
+FtChildHit *ft_hook_st09_Stg_child_take_hit;
+s32 __real_st09__Stg_child_take_hit(StgRec *);
+s32 st09__Stg_child_take_hit(StgRec *p) {
+    return ft_hook_st09_Stg_child_take_hit ? ft_hook_st09_Stg_child_take_hit(p) : __real_st09__Stg_child_take_hit(p);
+}
+
+FtStgDistance *ft_hook_Stg_distance_3s16;
+u32 __real_st05__Stg_distance_3s16(StgPos *, StgPos *);
+u32 st05__Stg_distance_3s16(StgPos *a, StgPos *b) {
+    return ft_hook_Stg_distance_3s16 ? ft_hook_Stg_distance_3s16(a, b) : __real_st05__Stg_distance_3s16(a, b);
+}
+
+FtNone *ft_hook_st08_entry_tail;
+void __real_st08__St08_setup_area_locks(void);
+void st08__St08_setup_area_locks(void) {
+    if(ft_hook_st08_entry_tail)ft_hook_st08_entry_tail();
+    else __real_st08__St08_setup_area_locks();
+}
+
+FtNone *ft_hook_st19_entry_tail;
+void __real_st19__Stg_entry_finish_tracking_and_flags(void);
+void st19__Stg_entry_finish_tracking_and_flags(void) {
+    if(ft_hook_st19_entry_tail)ft_hook_st19_entry_tail();
+    else __real_st19__Stg_entry_finish_tracking_and_flags();
+}
+
+FtNone *ft_hook_st1b_entry_tail;
+void __real_st1b__Stg_entry_finish_tracking_and_flags(void);
+void st1b__Stg_entry_finish_tracking_and_flags(void) {
+    if(ft_hook_st1b_entry_tail)ft_hook_st1b_entry_tail();
+    else __real_st1b__Stg_entry_finish_tracking_and_flags();
+}
+
+FtNone *ft_hook_Moji_format_clear_time;
+extern void __real_Moji_format_clear_time(void);
+void Moji_format_clear_time(void) {
+    if(ft_hook_Moji_format_clear_time) ft_hook_Moji_format_clear_time();
+    else __real_Moji_format_clear_time();
+}

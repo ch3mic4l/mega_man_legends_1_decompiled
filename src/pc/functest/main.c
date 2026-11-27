@@ -1,3 +1,37 @@
+void functest_st02_Stg_glow_init(void);
+void functest_st05_St05_init_scaled_model_on_signal(void);
+void functest_Debug_menu_step(void);
+void functest_Cd_set_mix_volume(void);
+void functest_st19_St19_step_phase_04_stage_request(void);
+void functest_st15_St15_step_timed_epilogue_transitions(void);
+void functest_st05_St05_step_kind9_camera(void);
+void functest_st1b_Stg_entry_setup(void);
+void functest_st19_Stg_entry_setup(void);
+void functest_st08_Stg_entry_setup(void);
+void functest_st17_Stg_sequence_pair_step_player(void);
+void functest_st19_Stg_script_cursors_advance(void);
+void functest_st06_Stg_talk_npc_wait_select(void);
+void functest_st06_Stg_talk_npc_wait_select_b(void);
+void functest_st06_St06_talk_npc_14_wait_select(void);
+void functest_st06_Stg_talk_npc_wait_select_c(void);
+void functest_st06_St06_talk_npc_13_wait_select(void);
+void functest_st08_Stg_talk_npc_wait_select(void);
+void functest_st0a_Stg_talk_npc_wait_select(void);
+void functest_st0c_Stg_talk_npc_wait_select(void);
+void functest_st0f_Stg_talk_npc_wait_select(void);
+void functest_st0f_Stg_talk_npc_wait_select_b(void);
+void functest_st10_Stg_talk_npc_wait_select(void);
+void functest_st11_Stg_talk_npc_wait_select(void);
+void functest_st12_Stg_talk_npc_wait_select(void);
+void functest_st1b_Stg_talk_npc_wait_select(void);
+void functest_st1b_Stg_talk_npc_wait_select_b(void);
+void functest_support_Support_roll_enhance_weapon_cursor(void);
+void functest_st05_St05_step_paprika_player_spacing(void);
+void functest_st0e_Stg_lift_carry_player(void);
+void functest_st13_Stg_lift_carry_player(void);
+void functest_st14_Stg_lift_carry_player(void);
+void functest_st09_Stg_child_actor_step(void);
+void functest_support_state_menus(void);
 void functest_st05_St05_step_message_0B_camera(void);
 void functest_st05_Stg_talk_npc_wait_select_b(void);
 void functest_st05_func_801037CC(void);
@@ -86,6 +120,56 @@ static const struct {
     const char *name;
     void (*run)(void);
 } tests[] = {
+    {"st02_Stg_glow_init", functest_st02_Stg_glow_init},
+
+    {"st05_St05_init_scaled_model_on_signal", functest_st05_St05_init_scaled_model_on_signal},
+
+    {"Debug_menu_step", functest_Debug_menu_step},
+
+    {"Cd_set_mix_volume", functest_Cd_set_mix_volume},
+
+    {"st19_St19_step_phase_04_stage_request", functest_st19_St19_step_phase_04_stage_request},
+
+    {"st15_St15_step_timed_epilogue_transitions", functest_st15_St15_step_timed_epilogue_transitions},
+
+    {"st05_St05_step_kind9_camera", functest_st05_St05_step_kind9_camera},
+
+    {"st1b_Stg_entry_setup", functest_st1b_Stg_entry_setup},
+
+    {"st19_Stg_entry_setup", functest_st19_Stg_entry_setup},
+
+    {"st08_Stg_entry_setup", functest_st08_Stg_entry_setup},
+
+    {"st17_Stg_sequence_pair_step_player", functest_st17_Stg_sequence_pair_step_player},
+    {"st19_Stg_script_cursors_advance", functest_st19_Stg_script_cursors_advance},
+
+    {"st06_Stg_talk_npc_wait_select", functest_st06_Stg_talk_npc_wait_select},
+    {"st06_Stg_talk_npc_wait_select_b", functest_st06_Stg_talk_npc_wait_select_b},
+    {"st06_St06_talk_npc_14_wait_select", functest_st06_St06_talk_npc_14_wait_select},
+    {"st06_Stg_talk_npc_wait_select_c", functest_st06_Stg_talk_npc_wait_select_c},
+    {"st06_St06_talk_npc_13_wait_select", functest_st06_St06_talk_npc_13_wait_select},
+    {"st08_Stg_talk_npc_wait_select", functest_st08_Stg_talk_npc_wait_select},
+    {"st0a_Stg_talk_npc_wait_select", functest_st0a_Stg_talk_npc_wait_select},
+    {"st0c_Stg_talk_npc_wait_select", functest_st0c_Stg_talk_npc_wait_select},
+    {"st0f_Stg_talk_npc_wait_select", functest_st0f_Stg_talk_npc_wait_select},
+    {"st0f_Stg_talk_npc_wait_select_b", functest_st0f_Stg_talk_npc_wait_select_b},
+    {"st10_Stg_talk_npc_wait_select", functest_st10_Stg_talk_npc_wait_select},
+    {"st11_Stg_talk_npc_wait_select", functest_st11_Stg_talk_npc_wait_select},
+    {"st12_Stg_talk_npc_wait_select", functest_st12_Stg_talk_npc_wait_select},
+    {"st1b_Stg_talk_npc_wait_select", functest_st1b_Stg_talk_npc_wait_select},
+    {"st1b_Stg_talk_npc_wait_select_b", functest_st1b_Stg_talk_npc_wait_select_b},
+
+    {"support_Support_roll_enhance_weapon_cursor", functest_support_Support_roll_enhance_weapon_cursor},
+
+    {"st05_St05_step_paprika_player_spacing", functest_st05_St05_step_paprika_player_spacing},
+
+    {"st0e_Stg_lift_carry_player", functest_st0e_Stg_lift_carry_player},
+    {"st13_Stg_lift_carry_player", functest_st13_Stg_lift_carry_player},
+    {"st14_Stg_lift_carry_player", functest_st14_Stg_lift_carry_player},
+
+    {"st09_Stg_child_actor_step", functest_st09_Stg_child_actor_step},
+
+    {"support_Support_main_menu_step", functest_support_state_menus},
     {"st05_St05_step_message_0B_camera", functest_st05_St05_step_message_0B_camera},
     {"st05_Stg_talk_npc_wait_select_b", functest_st05_Stg_talk_npc_wait_select_b},
     {"st05_func_801037CC", functest_st05_func_801037CC},

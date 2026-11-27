@@ -1852,7 +1852,8 @@ void func_801037CC(u8 *record_bytes) {
     }
     c->cur = PS1_P(u16, c->tab)[c->idx];
     c->f08 = c->f06;
-    /* NEEDED (formlint): reread `c->tab2` x2 cached in a new local of the field's own type: 11 differing lines. */
+    /* NEEDED (formlint): reread `c->tab2` x2 cached in a new local: 11 differing lines.
+     * Markers are sign-extended halfword loads held in s32 locals. */
     secondary_marker = (PS1_P(s16, c->tab2) + c->idx2)[1];
     if (secondary_marker != 0x3FFF) {
         if (secondary_marker == 0x7FFF) {
