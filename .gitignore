@@ -58,5 +58,9 @@ HANDOFF-*.md
 # Agent team report files are local session state, never committed (see docs/team.md "Loop")
 /.team/
 
+# The team's per-day choices (pane enabled/model, active profile): the untracked overlays config/servbot.yaml and
+# config/team-profiles.yaml name (m7-cfgsplit1; docs/team.md, "Model profiles")
+/config/local/
+
 # IDE project settings (JetBrains), local to each checkout
 .idea/
