@@ -989,14 +989,40 @@ The six longer Woods descendants now have a successful ordinary-pad recording un
 
 The two late Clozer picture differences are isolated to drawing pass 5271, visible at the loop-top capture on pass 5273 (`cd:12+181`). Replaying the same captured GPU stream on Redux reproduces the reference picture; the PC rasterizer reproduces its original two-pixel area-5 difference and one-pixel area-9 difference. In the two-pass captures, area 5 primitive 486 is a Gouraud quad (`38h`), vertices `(43,57),(42,57),(38,65),(43,66)`; area 9 primitive 84 is a textured quad (`2Ch`), vertices `(169,179),(181,188),(173,183),(182,188)`. A private counterfactual reverses triangle order only for those exact two quads: both pictures then MATCH Redux. The full capture, comparison and counterfactual records are retained under `.team/m7-cdphase3-r1-keep/build/clozer-cap-two/`; `.team/m7-cdphase3-r1-clozer-targeted.txt` records the matches.
 
-This is the existing [R16 quad triangle-order ruling](pc-redux.md), which retains psx-spx order. The user ruled option A on 2026-11-26 ~21:15: keep that order and acknowledge the two late Clozer differences as R16 deviations. `config/pc_frame_acknowledged.yaml` pins area5 primitive486 to two pixels and area9 primitive84 to one pixel at `cd:12+181`; all six requested moments are in the production configuration. The private order reversal is evidence only; no renderer change is landed. The original phase-2 patch and full Clozer prefix were copied to `.team/m7-cdphase3-r1-keep/` before further work, protecting them from a build clean.
+This is the existing [R16 quad triangle-order ruling](pc-redux.md), which retains psx-spx order. The user ruled option A on 2026-11-26 ~21:15: keep that order and acknowledge the two late Clozer differences as R16 deviations. The two exact R16 counts are recorded, as comments, in `config/pc_frame_acknowledged.yaml`; the six moments are deferred with the charge. The private order reversal is evidence only; no renderer change is landed. The original phase-2 patch and full Clozer prefix were copied to `.team/m7-cdphase3-r1-keep/` before further work, protecting them from a build clean.
 
 The whole-chain charged diagnostic completed 332/373 milestones using 35 repaired inputs. Its two direct failures were `seg_ch9_chained_stage8_card` and `card-lake-earned-mb-uptown-win`; the rest were dependency skips. Subsequent isolated controls repair stage8 and all seven descendants: delay only `cd:11+7/+13` UP to `+8/+14` on stage8, then the final Continue by one pass on the descendants. Each endpoint compares 77/77 equal against its fresh uncharged control. The selected bundle therefore contains 43 repaired entries; its checksum validation is structural evidence, not a combined release PASS.
 
-Lake MB Uptown remains unresolved. The first geometry split is pass21840; the closest boundary endpoint has HP96 after a death and automatic Continue, with the wrong chapter, pose and cutscene state (statecmp:70/77 equal). Fresh ordinary-pad fight attempts die. Its unchanged acceptance checks remain required, including chapter9 and the original post-fight pose; stage25/area3 alone does not establish victory. All attempt evidence and private order-reversal evidence remain under `.team/m7-cdphase3-r1-keep/`.
+Lake MB Uptown remains unresolved. The first geometry split is pass 21840; the closest boundary endpoint has HP 96 after a death and automatic Continue, with the wrong chapter, pose and cutscene state (statecmp: 70/77 equal). Fresh ordinary-pad fight attempts die. Its unchanged acceptance checks remain required, including chapter 9 and the original post-fight pose; stage 25/area 3 alone does not establish victory. All attempt evidence and private order-reversal evidence remain under `.team/m7-cdphase3-r1-keep/`.
 
-The user accepted keeping the whole-chain-green gate on 2026-11-26 after the R16 ruling. Charge365cdc38e7 and its43-entry route bundle were therefore reverted in a new commit; the current default again omits the stage set-up charge. The charged production frame attempt independently confirms the unresolved Uptown failure while generating its reference cards (5629/5630 presses). Keep original fitted rates and all measured route/input evidence for the next repair; do not treat R16 acknowledgement as release acceptance. R16 option A remains ruled and renderer order is unchanged.
+The user accepted keeping the whole-chain-green gate on 2026-11-26 after the R16 ruling. Charge 365cdc38e7 and its 43-entry route bundle were therefore reverted in commit 9c254550c4; the inclusive historical span 365cdc38e7..9c254550c4 is known red (the charged intermediate tips did not satisfy the whole-chain gate); the current default again omits the stage set-up charge. The charged production frame attempt independently confirms the unresolved Uptown failure while generating its reference cards (5629/5630 presses). Keep original fitted rates and all measured route/input evidence for the next repair; do not treat R16 acknowledgement as release acceptance. R16 option A remains ruled and renderer order is unchanged.
 
-The six new cd12+120/+181 Clozer production samples are deferred with the charge: the unchanged default has the previously measured one-pass buffer-parity mismatch at all six. The existing74 production samples remain the frame gate; exact R16 acknowledgements and the two-boot diagnostic evidence remain available for the charged retry.
+The six new cd12+120/+181 Clozer production samples are deferred with the charge: the unchanged default has the previously measured one-pass buffer-parity mismatch at all six. The existing 74 production samples remain the frame gate; exact R16 acknowledgements and the two-boot diagnostic evidence remain available for the charged retry.
 
 The two exact R16 entries remain recorded as comments in the production acknowledgement list while their moments are deferred; its strict loader rejects active entries for unlisted moments. Reactivate those entries together with the six charged samples after the route gate passes.
+
+
+### Original-timing retry, m7-cdphase4 r1 (2026-11-27)
+
+The original 35-input charged diagnostic reproduces 332/373. A fresh charged
+city-gauge parent permits the Uptown repair: shorten only pass 21812
+`UP+RIGHT+CROSS` from six passes to five. All original checks pass, HP stays
+at least 96, and `tools/statecmp.py state` reports `Equal: 83 of 83` against
+the same-parent uncharged control, including the captured actor/weapon fields.
+The stage8 repair and seven descendants likewise retain `Equal: 77 of 77`.
+
+The combined 44-entry charged experiment still fails: `release-check: FAIL
+(351/373 milestones; 1629.586s wall; default cd-timing=cpu)`. Uptown and the
+stage8 subtree pass. Six direct failures remain in the street3 train family
+(train, engine0, engine, clear, key3room, street3-out); sixteen descendants
+are skipped. The first sampled train geometry divergence is pass 13238,
+after overlapping L1 holds and the pass 13236 UP+RIGHT chord. Ordinary-pad
+phase, hold, chord and local-window searches found no passing repair.
+
+The charge and 44-route candidate remain private under
+`.team/m7-cdphase4-r1-keep/`; no charged input or hook is landed. Isolated
+endpoint equality does not satisfy the unchanged-default child gate, so the
+route bundle is deferred together. The current CPU timing default and rule
+R4 stay unchanged. Next work is a fresh train controller under the unchanged
+acceptance checks, followed by the whole charged chain and committed-tip
+state/child checks. Optional fast loading remains a post-1.0 feature.
