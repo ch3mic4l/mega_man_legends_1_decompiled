@@ -477,7 +477,7 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", St06_spawn_actor_pair_from_sour
 
 /* Like one pass of St06_spawn_actor_pair_from_sources on the source record arg0, without the slot store: d = Pool_take_class20_actor(); when not NULL, f00 = 1, f02 = src f01, f04 = src f02, f03 = src f04, the word at d+0x14 = the word at src+0xC, the word at d+0xC = the word at src+0x8, pos.z = the u16 z of the StgPos at src+0xC, rot.y = its w, fix.x/y/z = the StgPos x/y/z << 16. */
 /* FAKEMATCH(ps1-split, edited body): packed position load and byte-quad store
- * use defined PC field accesses; linked PS1 comparison and the assembly-derived
+ * use defined PC field accesses (split-store ruling 2026-11-19); linked comparison and the assembly-derived
  * st06_St06_spawn_actor_from_source fixture cover allocation, overlap and shifts. */
 void St06_spawn_actor_from_source(St06SpawnSource *src_ptr) {
     StgRec *d;
