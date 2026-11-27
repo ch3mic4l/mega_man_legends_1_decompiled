@@ -250,18 +250,17 @@ PS1_LAYOUT(ActAnimStep, 0x108);
 /* Ticks the secondary animation after Actor_mode_step keeps its key.
  * Saves the supplied low mode bits at +0x106; the incoming key is unused.
  * At zero hold, advances, reloads the delay or branches by entry byte +3.
- * MATCHING (m7-farmperm3): saves the entry before reusing its local for
+ * m7-farmperm3: saves the entry before reusing its local for
  * the zero test (separate test local: 7 differing lines). A finished
  * animation can leave a nonaddress entry word; translate only at zero. */
-/* FUNCTIONAL: D5 frame pad without a same-file sibling; the tried plain form changes PS1 bytes.
- * Retained C was byte-identical at the devsweep6 BASE; no new equivalence fixture. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(frame-pad): the unused pad[8] gives the original's 8 B leaf frame (sp+0..7 unused); no function of this file has that
+ * frame (refused 2026-11-04, 2026-11-07: same-file sibling only). Without it: 3 differing lines, 136 B against 140. */
 void Actor_anim_step_secondary(void *record, s32 mode_or_control, s32 control) {
     ActAnimStep *actor = record;
     AnimEntry *entry;
     u32 entry_addr;
     u32 entry_or_expired;
-    /* unused frame slot shared with the sibling functions Debug_move_memory_cursor, Sce_flag_test, Stage_copy_halfwords (in this unit): the same 8 B frame, registers saved at sp+none, unused local area sp+0..7 */
+    /* unused: sizes the original's 8 B leaf frame (the FAKEMATCH device above) */
     u8 pad[8];
 
     entry_or_expired = actor->entry;
@@ -286,9 +285,6 @@ void Actor_anim_step_secondary(void *record, s32 mode_or_control, s32 control) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", Actor_anim_step_secondary);
-#endif
 
 /* Animation tick of an actor record (PS1-layout; twin of Actor_anim_step_primary): counts the delay byte (+0xA5) down; at 0 reads the
  * control byte (+3) of the entry at +0x98: -1 restarts the delay from entry byte +1, another negative value jumps to entry
