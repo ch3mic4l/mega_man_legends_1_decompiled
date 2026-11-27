@@ -28,8 +28,8 @@ static void sound(s32 id,void *pos) {
 }
 void functest_st06_St06_apply_hit_damage_mode_3(void) {
     static const u16 health[]={0,1,2,0x7fff,0x8000,0xfffe,0xffff,0x1234};
-    static const u32 amounts[]={0,1,2,0x7fff,0xffff,0x10000,0x800000,0xffffff};
-    static const u32 masks[]={0,0x08000000,0x10000000,0x18000000,0x80000000,0x98000000};
+    static const u32 amounts[]={0,1,2,0x7fff,0xffff,0x10000,0x800000,((1u<<24)-1)};
+    static const u32 masks[]={0,0x08000000,0x10000000,0x18000000,(1u<<31),0x98000000};
     static const u16 flags[]={0,2,4,6,0x7fff,0x8000,0xffff,0x1234};
     u8 *saved=malloc(PS1_RAM_SIZE);
     FtSoundWord *old=ft_hook_func_8001A050_word;
