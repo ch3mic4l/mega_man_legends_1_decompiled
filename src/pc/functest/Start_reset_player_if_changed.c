@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `Start_reset_player_if_changed` (src/main/game_8005ECE0.c), modelled on its asm (Start_reset_player_if_changed.s, 0xAC B), in the
+/* Equivalence test of `Start_reset_player_if_changed` (FAKEMATCH(ps1-split) since m7-mainpromo5) (src/main/game_8005ECE0.c), modelled on its asm (Start_reset_player_if_changed.s, 0xAC B), in the
  * asm's order of accesses:
  *
  *   1. snap = a0, player = &D_800B51B0;

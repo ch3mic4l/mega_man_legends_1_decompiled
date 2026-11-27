@@ -13203,6 +13203,9 @@ CHANGES, not merged: its listed st10-st1f files and st04 `text_801061D8.c`). The
     blocker in `func_8003D6DC` is gone (FUNCTIONAL since 2026-11-18).
   - `func_80067E6C` -> `Score_records_init` (396 B, FUNCTIONAL, `game_80064060.c`; `f83142f46c`): the m7-fnname6 r1 proposal; the comment
     now says what the records hold (the timer word `Moji_draw_CD_write_number_glyphs` prints, the name `Moji_cmd_CE_name_entry` commits).
+    Missed step (recorded by m7-mainpromo5 r1, the m7-mainfake1 r1 review P3): this rename was committed at 13:21 (`f83142f46c`), before
+    the claim row was extended to `game_80064060.c` at 13:35 (`05d324854f`); the claim must precede the first edit. The name stands (no
+    other lane's live claim covered the file).
   - `func_8001B33C` -> `Sound_stop_used_slots` (168 B, FUNCTIONAL, `game_80017618.c`; `9336525206`): the m7-fnname5 r1 name; its
     FUNCTIONAL comment said "starts" and now says "stops" (the same calls precede `SsSeqClose` / `SsSepClose` in `Sound_command_start_sequence`).
   - `func_8005D298` -> `Hud_draw_sprite` (260 B, FUNCTIONAL, `game_800485E4.c`; `6e7ebf8503`): the m7-mainname15 r1 proposal; its D16
