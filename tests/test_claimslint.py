@@ -232,27 +232,62 @@ def test_staged_checks_the_archive(tmp_path):
 
 
 def test_archive_keeps_a_changes_review_whose_work_is_not_on_master():
-    """Ruling 23: a done task whose (latest, or named) attempt's review said CHANGES stays live while its work is on an open lane
-    branch and not on master; once its work is on master (or a later attempt has no CHANGES review) the row is over."""
-    rows = ["| a | m7-redo r1: x | in progress |", "| a | m7-landed r1: x | in progress |", "| a | m7-again: x | in progress |"]
+    """Ruling 23: a done task an attempt of which had a CHANGES review stays live while that attempt's own work is not proved in
+    master (PENDING(id)); once it is, or when no attempt's latest review said CHANGES, the row is over."""
+    rows = ["| a | m7-redo r1: x | in progress |", "| a | m7-landed r1: x | in progress |", "| a | m7-again: x | in progress |",
+            "| a | m7-older: x | in progress |"]
     text = HEAD + "".join(r + "\n" for r in rows)
-    states = {"mml-m7-redo-r1": "done", "mml-m7-landed-r1": "done", "mml-m7-again-r1": "done", "mml-m7-again-r2": "done"}
-    changes = {"mml-m7-redo-r1", "mml-m7-landed-r1", "mml-m7-again-r1"}      # again-r2, the latest, was approved
-    pending = lambda name: name in ("redo", "again")
+    states = {"mml-m7-redo-r1": "done", "mml-m7-landed-r1": "done", "mml-m7-again-r1": "done", "mml-m7-again-r2": "done",
+              "mml-m7-older-r1": "done", "mml-m7-older-r2": "done"}
+    changes = {"mml-m7-redo-r1", "mml-m7-landed-r1", "mml-m7-again-r1", "mml-m7-older-r1"}
+    pending = lambda tid: tid in ("mml-m7-redo-r1", "mml-m7-older-r1")   # older-r1's work is off master, older-r2 approved
     new, _, why = claimslint.archive_rows(text, AHEAD, states, changes, pending)
-    assert [line for _, line in claimslint.table_rows(new)] == [rows[0]]
+    assert [line for _, line in claimslint.table_rows(new)] == [rows[0], rows[3]]   # an earlier attempt's CHANGES counts too
     assert why == {"task finished in Servbot": 2}
 
 
-def test_pending_work_reads_the_open_lane_branches(tmp_path, monkeypatch):
+def test_archive_keeps_a_finished_fix_round_with_an_open_changes_review():
+    """m7-claimsarch1fix (claimsarch1 review P2): the CHANGES check covers the fix rounds too. A finished fix round whose own
+    review said CHANGES keeps its parent's row live while the fix's work is not in master; an APPROVEd fix round, or a CHANGES
+    fix round whose work landed, lets the sweep move it. At fe331c0403 the first row was archived ("task finished in Servbot")."""
+    row = "| lane3 | m7-demo r1: src/main/example.c | in review |"
+    states = {"mml-m7-demo-r1": "done", "mml-m7-demofix-r1": "done", "mml-m7-demofix-r1-review": "done"}
+    new, arch, why = claimslint.archive_rows(HEAD + row + "\n", AHEAD, states, {"mml-m7-demofix-r1"}, lambda tid: True)
+    assert [line for _, line in claimslint.table_rows(new)] == [row] and why == {}       # live: retained, nothing moved
+    assert claimslint.table_rows(arch) == []
+    for changes, pending in (((), lambda tid: True),                                    # the fix round was approved
+                             ({"mml-m7-demofix-r1"}, lambda tid: tid != "mml-m7-demofix-r1")):   # its work landed in master
+        new, arch, why = claimslint.archive_rows(HEAD + row + "\n", AHEAD, states, changes, pending)
+        assert claimslint.table_rows(new) == [] and [line for _, line in claimslint.table_rows(arch)] == [row]
+        assert why == {"task finished in Servbot": 1}
+    states2 = dict(states, **{"mml-m7-demofix2-r1": "done"})                            # every fix round, not just the first
+    new, _, _ = claimslint.archive_rows(HEAD + row + "\n", AHEAD, states2, {"mml-m7-demofix2-r1"}, lambda tid: True)
+    assert [line for _, line in claimslint.table_rows(new)] == [row]
+
+
+def test_servbot_states_uses_the_latest_verdict_and_each_reviewed_tasks_landing(tmp_path, monkeypatch):
+    """--servbot shares namepreflight's ruling-23 classification: CHANGES is a task's latest finished verdict (a later APPROVE
+    clears it, a queued review leaves it), and PENDING(id) holds until that reviewed task's own work is proved in master."""
     r = tmp_path / "repo"
     r.mkdir()
     g(r, "init", "-q", "-b", "master")
     g(r, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "--allow-empty", "-m", "[docs] m7-old r1: on master")
     g(r, "checkout", "-q", "-b", "lane3")
-    g(r, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "--allow-empty", "-m", "[sym] m7-redo r1: names")
-    g(r, "checkout", "-q", "-b", "scratch")
-    g(r, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "--allow-empty", "-m", "[sym] m7-side r1: x")
+    g(r, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "--allow-empty", "-m", "[sym] m7-redofix r1: names")
+    g(r, "checkout", "-q", "master")
     monkeypatch.chdir(r)
-    pending = claimslint.pending_work()
-    assert pending("redo") and not pending("old") and not pending("side") and not pending("red")   # scratch is no lane branch
+    ch, ok = "VERDICT: CHANGES REQUESTED", "VERDICT: APPROVE"
+    rev = lambda of, note, fin, state="done": {"id": f"{of}-review", "of": of, "state": state, "note": note, "finished": fin,
+                                                "created": fin}
+    tasks = [{"id": "mml-m7-old-r1", "state": "done"}, {"id": "mml-m7-redo-r1", "state": "done"},
+             {"id": "mml-m7-redofix-r1", "state": "done"}, {"id": "mml-m7-twice-r1", "state": "done"},
+             rev("mml-m7-old-r1", ch, 100.0), rev("mml-m7-redofix-r1", ch, 100.0), rev("mml-m7-redo-r1", ok, 90.0),
+             rev("mml-m7-twice-r1", ch, 100.0), dict(rev("mml-m7-twice-r1", ok, 200.0), id="mml-m7-twice-r1-review2"),
+             dict(rev("mml-m7-redofix-r1", None, None, "queued"), id="mml-m7-redofix-r1-review2")]
+    monkeypatch.setattr(claimslint, "servbot_json", lambda *a: tasks if a == ("ls", "--all") else [])
+    states, changes, pending = claimslint.servbot_states()
+    assert changes == {"mml-m7-old-r1", "mml-m7-redofix-r1"} and states["mml-m7-redofix-r1"] == "done"
+    assert pending("mml-m7-redofix-r1") and not pending("mml-m7-old-r1")   # off master / its own attempt named on master
+    row = "| lane3 | m7-redo r1: x | in review |"
+    new, _, _ = claimslint.archive_rows(HEAD + row + "\n", AHEAD, states, changes, pending)
+    assert [line for _, line in claimslint.table_rows(new)] == [row]

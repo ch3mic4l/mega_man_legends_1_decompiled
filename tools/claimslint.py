@@ -17,8 +17,10 @@ Usage:
   claimslint.py --archive [--servbot | --tasks FILE] [FILE]
                            the sweep (m7-claimsarch1): move every `released` row of FILE (default docs/claims.md) to the end of
                            docs/claims-archive.md, and drop each row the archive already holds word for word (a union merge brought
-                           it back); with --servbot (`servbot ls --all --json`) or --tasks (`ID STATE` lines) also every row whose
-                           task is finished (see finished_row); prints the counts by reason. Edits the two files, commits nothing
+                           it back); with --servbot (`servbot ls --all --json`, `servbot tip ls --all --json`) or --tasks (`ID STATE`
+                           lines) also every row whose task is finished (see finished_row; ruling 23's CHANGES test over every
+                           attempt and fix round, by namepreflight's landing evidence); prints the counts by reason. Edits the two
+                           files, commits nothing (tools/orch/mergetip.sh runs it, without --servbot, on a staged merge)
 
 docs/claims.md keeps the live rows only (open claims, and released ones until the next sweep); docs/claims-archive.md holds the
 rows the sweeps moved, append-only, under the same header. Checking docs/claims.md (the default FILE, or --staged) checks the
@@ -264,12 +266,13 @@ def is_closed(state):
     return not (s.startswith(OPEN_START) or any(w in s for w in OPEN_ANYWHERE))
 
 
-def finished_row(cells, states, changes=(), pending=lambda name: False):
+def finished_row(cells, states, changes=(), pending=lambda tid: False):
     """The reason the row's claim is over by Servbot (STATES: {task id: state}), else None (the row stays live). The row's task is
     the first `m7-NAME[ rN]` of its scope cell, else of its lane cell. Live when any attempt `mml-m7-NAME-rK` or fix round
     (`mml-m7-NAME[-]fix...`) is not done, failed or cancelled; when the row names attempt rN, that attempt must be finished too;
-    and (ruling 23, docs/lane-rules-naming.md [N2]) when the attempt's review said CHANGES (its id in CHANGES: the row's attempt,
-    else the latest) while PENDING(NAME) finds its work on an open lane branch and not on master.
+    and (ruling 23, docs/lane-rules-naming.md [N2]) when the latest review of any of them, original attempts and fix rounds alike
+    (m7-claimsarch1fix: claimsarch1 review P2), said CHANGES (its id in CHANGES) while PENDING(id) finds that reviewed task's own
+    work not proved in master (each review judged by its own task, never by the family's landing).
     A task with no Servbot record at all is historical (from before the queue log, 2026-10-23; docs/lane-rules-naming.md [N1]).
     A row naming no task is over when its state is closed (is_closed)."""
     m = ANY_TASK.search(cells[1]) or ANY_TASK.search(cells[0])
@@ -284,14 +287,12 @@ def finished_row(cells, states, changes=(), pending=lambda name: False):
         return "task has no Servbot record (historical)"
     if att and states.get(f"mml-m7-{name}-r{att}", "done") not in FINISHED:
         return None
-    last = f"mml-m7-{name}-r{att}" if att else max((i for i in mine if re.fullmatch(r".*-r\d+", i) and "fix" not in i[len(name):]),
-                                                   key=lambda i: int(i.rsplit("-r", 1)[1]), default=None)
-    if last in changes and pending(name):
+    if any(i in changes and pending(i) for i in sorted(mine)):
         return None
     return "task finished in Servbot"
 
 
-def archive_rows(text, archive, states=None, changes=(), pending=lambda name: False):
+def archive_rows(text, archive, states=None, changes=(), pending=lambda tid: False):
     """(new claims text, new archive text, {reason: count}): the sweep. Moves every `released` row of the claims table TEXT (and,
     with STATES, every finished_row) to the end of the archive table ARCHIVE, in table order, and drops each row ARCHIVE holds
     word for word. Everything else in TEXT stays as it is."""
@@ -321,24 +322,43 @@ def archive_rows(text, archive, states=None, changes=(), pending=lambda name: Fa
     return out, arch + "".join(x + "\n" for x in moved), why
 
 
+def servbot_json(*args):
+    """`servbot ARGS --json`'s list, read only, through the `servbot` command (its own Python: namepreflight.servbot_json runs
+    sys.executable, and the system python3 this tool may run under lacks servbot's yaml)."""
+    r = subprocess.run(["servbot", *args, "--json"], capture_output=True, text=True, timeout=300, check=True,
+                       stdin=subprocess.DEVNULL)
+    out = json.loads(r.stdout)
+    if not isinstance(out, list):
+        raise ValueError(f"servbot {' '.join(args)}: not a list")
+    return out
+
+
 def servbot_states():
-    """({task id: state}, {attempt id whose review said CHANGES}) of every Servbot task (`servbot ls --all --json`, read only)."""
-    r = subprocess.run(["servbot", "ls", "--all", "--json"], capture_output=True, text=True, timeout=120, check=True)
-    tasks = json.loads(r.stdout)
-    changes = {x["id"][:-len("-review")] for x in tasks
-               if x["id"].endswith("-review") and "CHANGES" in (x.get("note") or "").upper()}
-    return {x["id"]: x["state"].lower() for x in tasks}, changes
+    """({task id: state}, {task id whose latest review said CHANGES}, PENDING) of every Servbot task (`servbot ls --all --json` and
+    `servbot tip ls --all --json`, read only). Ruling 23's per-task review classification is namepreflight's (Evidence; shared,
+    m7-claimsarch1fix, claimsarch1 review P2): a task's review is its latest finished one with a verdict line (a queued or
+    verdict-less review leaves the earlier verdict in effect), and PENDING(id) is True until that reviewed task's own work is
+    proved in master (Evidence.review_landing: its reviewed revision on master, a master subject or later merge title naming
+    its own attempt, or a merged tip holding it)."""
+    import namepreflight  # noqa: E402 (only the sweep needs it; the hook's plain check stays import-free)
+    tasks, tips = servbot_json("ls", "--all"), servbot_json("tip", "ls", "--all")
+    ev = namepreflight.Evidence(".", "master", tasks, None, "master", "master", rule="23", tips=tips)
+    byid = {t["id"]: t for t in ev.tasks}
+    changes = set()
+    for tid, t in byid.items():
+        if t.get("of") or tid.endswith("-review"):
+            continue
+        rev = ev.last_verdict(tid)
+        if rev is not None and namepreflight.CHANGES.search(rev.get("note") or ""):
+            changes.add(tid)
 
+    def pending(tid):
+        rev, t = ev.last_verdict(tid), byid.get(tid)
+        if rev is None or t is None:
+            return False
+        return ev.review_landing(t, rev, namepreflight.bare_id(tid))[0] is None
 
-def pending_work(rev="master"):
-    """NAME -> True when a commit on an open lane branch (tools/branchclash.py's list), not on REV, names `m7-NAME` (or NAME) as a
-    whole word; one git log."""
-    import branchclash  # noqa: E402 (only the sweep needs it; the hook's plain check stays import-free)
-    have = [b for b in branchclash.OPEN_BRANCHES if b != rev and subprocess.run(["git", "rev-parse", "-q", "--verify", f"refs/heads/{b}"],
-                                               capture_output=True).returncode == 0]
-    log = subprocess.run(["git", "log", "--format=%B", *have, "--not", rev], capture_output=True, text=True,
-                         check=True).stdout if have else ""
-    return lambda name: re.search(rf"(?<![A-Za-z0-9_-])(?:m7-)?{re.escape(name)}(?![A-Za-z0-9_-])", log) is not None
+    return {tid: str(t.get("state") or "").lower() for tid, t in byid.items()}, changes, pending
 
 
 def read_or_empty(path):
@@ -372,7 +392,7 @@ def main():
             if args.tasks:
                 states = file_states(args.tasks)
             elif args.servbot:
-                (states, changes), pending = servbot_states(), pending_work()
+                states, changes, pending = servbot_states()
         except (OSError, subprocess.SubprocessError, ValueError, KeyError) as e:
             print(f"claimslint: --archive: {e}", file=sys.stderr)
             return 2
