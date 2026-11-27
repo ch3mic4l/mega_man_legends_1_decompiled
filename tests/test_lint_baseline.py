@@ -389,3 +389,65 @@ def test_the_review_probe_on_the_real_entry():
     extra = "1ef303e19ea7e8cbef99635921f0b91d692403f5"
     assert b.match("fakematch", "fakematch history", e["file"], e["function"], e["text"], text, e["base"], commits=was + [extra]) is None
     assert b.match("fakematch", "fakematch history", e["file"], e["function"], e["text"], text, e["base"], commits=was[1:]) is None
+
+
+# --- m7-retrotool8 r1 (retro 2026-11-27 #1): production-path pairs for the PC half of the shared-header proof and an edit/restore
+# history control on the third baselined lint (devicelint/extentlint --range, the commands every range runs) ---
+PC_ONLY = "#ifdef VERSION_PC\nextern char state;\n#endif\n"      # a name only the PC build's preprocessor sees
+
+
+def pc_member_repo(path, header):
+    """member_repo's D7 finding baselined at BASE, StgRec declared in HEADER."""
+    path.mkdir()
+    run(path, "git", "init", "-q")
+    base = commit(path, {
+        UNIT: INC_SRC, "include/rec.h": header, SYMS: "func_8002F9C4 = 0x8002F9C4;\n",
+        "config/units.us.yaml": "overlays: {compiler: overlays}\n",
+        "config/compilers.yaml": ("default: {g: 0, cpp: {flags: [-undef, -nostdinc, -Iinclude]}}\n"
+                                  "units: {overlays: {cpp: {flags: [-undef, -nostdinc, -Iinclude, -DVERSION_US]}}}\n")}, "base")
+    write_baseline(path, base, "devicelint")
+    return base
+
+
+def member_rename(path, header, new):
+    return commit(path, {"include/rec.h": header.replace("char f03;", f"char {new};"),
+                         UNIT: INC_SRC.replace("a->f03 == 2", f"a->{new} == 2")}, f"[sym] st05: name the {new} member")
+
+
+def test_a_member_rename_onto_a_pc_only_name_counts(tmp_path):
+    """Failing control: the shared header renames f03 -> state and the body follows, a clean rename in the PS1 view; but the PC
+    build's preprocessor also sees `extern char state;`, so the PC unit is no bijection: the proof refuses, the finding counts.
+    Valid counterpart: the same header, f03 -> phase (absent from both views): skipped. The failing control fails when
+    fakematch.preprocessed_unit gives the PS1 view for "pc" (a hand mutant: the finding is then skipped); it passes with
+    lint_accepted at 928a6caca8^ too, so this pins fakematch's PC half, not that fix."""
+    base = pc_member_repo(tmp_path / "a", REC_H + PC_ONLY)
+    r = devicelint(tmp_path / "a", base, member_rename(tmp_path / "a", REC_H + PC_ONLY, "state"))
+    assert r.returncode == 1 and "BASELINE" not in r.stdout, r.stdout + r.stderr
+    assert "devicelint --range: 1 finding(s), 0 baseline finding(s) skipped" in r.stderr
+    base = pc_member_repo(tmp_path / "b", REC_H + PC_ONLY)
+    r = devicelint(tmp_path / "b", base, member_rename(tmp_path / "b", REC_H + PC_ONLY, "phase"))
+    assert r.returncode == 0 and "BASELINE (bl-devicelint-ovl.st05-func_80101000-1)" in r.stdout, r.stdout + r.stderr
+
+
+def test_an_extentlint_hit_counts_after_an_edit_and_its_restore(repo):
+    """Failing control: extentlint's baselined hit, then an edit, its restore and the [sym] rename that makes the hit's line a
+    changed line again: the endpoints differ only by the rename, but the edit step is no proved rename, so the hit counts.
+    Valid counterpart: the rename alone (test_an_extentlint_hit_is_skipped_on_a_rename_only_commit) is skipped; repeated here
+    from the same BASE so the pair shares one tree."""
+    repo, base = repo
+    src = (SRC.replace("    a->f56 = g[0];", "    a->f56 = *((u8 *)a + 0xEC);").replace("(StgRec *a) {", "(StgRec *arg0) {")
+           .replace("a->", "arg0->").replace("(a)", "(arg0)").replace("(u8 *)a ", "(u8 *)arg0 "))
+    base = commit(repo, {UNIT: src}, "a byte view without its tag")
+    write_baseline(repo, base, "extentlint")
+    named = {UNIT: src.replace("void func_80101000", "/* a comment */\nvoid Stg_test_hold").replace("arg0", "rec"),
+             SYMS: "func_8002F9C4 = 0x8002F9C4;\nStg_test_hold = 0x80101000;\n"}
+    alone = commit(repo, named, "[sym] st05: name it")
+    r = py(repo, "extentlint.py", "--range", base, alone)
+    assert r.returncode == 0 and "extentlint --range: 0 hit(s), 2 baseline finding(s) skipped" in r.stderr, r.stdout + r.stderr
+    run(repo, "git", "reset", "-q", "--hard", base)
+    write_baseline(repo, base, "extentlint")       # the reset removed the files the control's commit had added
+    commit(repo, {UNIT: src.replace("== 2", "== 5")}, "edit")
+    commit(repo, {UNIT: src}, "restore")
+    head = commit(repo, named, "[sym] st05: name it")
+    r = py(repo, "extentlint.py", "--range", base, head)
+    assert r.returncode == 1 and "BASELINE" not in r.stdout, r.stdout + r.stderr
