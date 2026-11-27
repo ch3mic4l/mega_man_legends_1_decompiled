@@ -89,3 +89,36 @@ def test_equal_fir_state_includes_phase_and_counter(tmp_path):
     result = probe.compare_history(a,b,1)
     assert result['first_history_difference'] is None
     assert result['native_history_sha256'] == result['redux_history_sha256']
+
+
+def test_public_formula_boundary_uses_common_zero_state(tmp_path):
+    (tmp_path/'native.trace').write_bytes(record())
+    (tmp_path/'redux.trace').write_bytes(record())
+    for name in ('native', 'redux'):
+        (tmp_path/(name+'.history')).write_bytes(bytes(probe.HISTORY_STRIDE))
+    result = probe.stage_boundary(tmp_path, 0)
+    assert result['filtered_input'] == result['input_gain'] == 0
+    for name in ('SAME', 'DIFF', 'APF1', 'APF2'):
+        assert result[name]['observed']['native'] == result[name]['observed']['redux'] == 0
+    assert result['COMB']['sum'] == result['output_volume']['native'] == 0
+
+
+@pytest.mark.parametrize('violation,match', [
+    ('prior RAM', 'common preceding state'),
+    ('input FIR', 'common input FIR history'),
+    ('public prediction', 'boundary reconstruction differs'),
+])
+def test_stage_attribution_rejects_unproved_boundary(tmp_path, violation, match):
+    for name in ('native', 'redux'):
+        (tmp_path/(name+'.trace')).write_bytes(record()*2)
+        (tmp_path/(name+'.history')).write_bytes(bytes(probe.HISTORY_STRIDE*2))
+    if violation == 'prior RAM':
+        (tmp_path/'redux.trace').write_bytes(record(cell=1)+record())
+    elif violation == 'input FIR':
+        history = bytearray(probe.HISTORY_STRIDE*2)
+        struct.pack_into('<i', history, probe.HISTORY_STRIDE, 1)
+        (tmp_path/'redux.history').write_bytes(history)
+    else:
+        (tmp_path/'native.trace').write_bytes(record()+record(cell=1))
+    with pytest.raises(ValueError, match=match):
+        probe.stage_boundary(tmp_path, 1)
