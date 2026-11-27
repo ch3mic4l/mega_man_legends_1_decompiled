@@ -131,7 +131,7 @@ void St17_init_stage_actor_and_link(ObjHdr *h) {
         break;
     case 3:
         record->f58 = 0x28;
-        func_80032538(record);
+        Actor_anim_step_pose(record);
         Actor_pose_build_yxz((u8 *)record);
         record->f08 = record->f08 + 1;
         break;
@@ -152,7 +152,7 @@ void St17_init_stage_actor_and_link(ObjHdr *h) {
             record->f50 = -4;
             record->f08 = record->f08 + 1;
         }
-        func_80032538(record);
+        Actor_anim_step_pose(record);
         Actor_pose_build_yxz((u8 *)record);
         break;
     case 5:
@@ -171,7 +171,7 @@ void St17_init_stage_actor_and_link(ObjHdr *h) {
         ((StgMove *)record)->fix.x = (s32)((u32)(s32)record->pos.x << 0x10);
         ((StgMove *)record)->fix.y = (s32)((u32)(s32)record->pos.y << 0x10);
         ((StgMove *)record)->fix.z = (s32)((u32)(s32)record->pos.z << 0x10);
-        func_80032538(record);
+        Actor_anim_step_pose(record);
         Actor_pose_build_yxz((u8 *)record);
         break;
     }
@@ -1917,7 +1917,7 @@ void St17_tick_anim_until_scene_step_1(StgRec *obj, s32 *unused_1) {
 
 /* When D_800C4C51 is 1 or 3, it increments f54 and f0C if f0C < 0x78 (s8), then adds 8 to pos.y and
  * sets f20 = pos.y << 16. Otherwise, when D_800C4C51 is 4, it sets f0C = 0 and does f08++. Either
- * way it then calls func_80032538 and Actor_pose_build_yxz on the record. */
+ * way it then calls Actor_anim_step_pose and Actor_pose_build_yxz on the record. */
 void St17_step_descend_until_scene_step_4(StgRec *obj, s32 *unused_1) {
     s16 pos_y;
 
@@ -1933,14 +1933,14 @@ void St17_step_descend_until_scene_step_4(StgRec *obj, s32 *unused_1) {
         obj->f0C = 0;
         obj->f08 = obj->f08 + 1;
     }
-    func_80032538(obj);
+    Actor_anim_step_pose(obj);
     Actor_pose_build_yxz((u8 *) obj);
 }
 
-/* Calls func_80032538 and Actor_pose_build_yxz on the record. */
+/* Calls Actor_anim_step_pose and Actor_pose_build_yxz on the record. */
 void St17_descender_tick_anim_pose_yxz(StgRec *h, s32 *unused_1) {
     u8 *record_bytes = (u8 *)h;
-    func_80032538(record_bytes);
+    Actor_anim_step_pose(record_bytes);
     Actor_pose_build_yxz(record_bytes);
 }
 
@@ -1987,7 +1987,7 @@ void St17_transform_18_model_points(StgRec *obj, u8 *record_bytes) {
 extern u32 D_8011BF78[];
 
 /* Object handler of the entry actor (slot 3 of D_8011A81C): runs its phase D_8011BF78[f09] (St17_init_actor_at_entry_position,
- * St17_step_entry_actor_*), saves pos, fix and rot into pos2, fix2 and rot2, then calls func_80032538 and Actor_pose_build_yxz.
+ * St17_step_entry_actor_*), saves pos, fix and rot into pos2, fix2 and rot2, then calls Actor_anim_step_pose and Actor_pose_build_yxz.
  * Same family (184 B) as St17_step_flyby_actor, which runs the flyby phase table D_8011AEF0. */
 void St17_step_entry_actor(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
@@ -1995,7 +1995,7 @@ void St17_step_entry_actor(ObjHdr *h) {
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    func_80032538(obj);
+    Actor_anim_step_pose(obj);
     Actor_pose_build_yxz((u8 *)obj);
 }
 

@@ -1881,7 +1881,7 @@ void func_80051B68(u8 *, s32, s32, u32);
  * mode when the handler asks, then runs the animation and the calls func_8003346C,
  * func_8002C8CC (with mask 0x02 of f00) and func_80051B68. */
 /* fAD = fAC; copies pos to +0x2C, f1C to f34, f20 to +0x38, f24 to +0x3C, f28 to f40 and the position at +0x54 to +0x5C; f15E = 0x4210; the halfword at +0x34A = rand(). Calls D_80131808[f09](rec). When mask 0x01 of the
- * halfword at +0x348 is set: f09 = 0, the state halfword = 0 and that mask cleared. Actor_anim_select_no_yaw_pose(rec, fAC, 0) when fAC != fAD, else func_80032538(rec). Scratchpad 0x132 halfword = f352, Actor_pose_build_yaw(rec), func_8002C8CC(rec, 0x30,
+ * halfword at +0x348 is set: f09 = 0, the state halfword = 0 and that mask cleared. Actor_anim_select_no_yaw_pose(rec, fAC, 0) when fAC != fAD, else Actor_anim_step_pose(rec). Scratchpad 0x132 halfword = f352, Actor_pose_build_yaw(rec), func_8002C8CC(rec, 0x30,
  * 0x200, 0) when f00 & 2, then func_80051B68(rec, 3, -1, 0). */
 void St05_update_support_choice_actor(StgRec *rec) {
     u8 animation;
@@ -1905,7 +1905,7 @@ void St05_update_support_choice_actor(StgRec *rec) {
     if (rec->fAD != animation) {
         Actor_anim_select_no_yaw_pose((u8 *)rec, (s32)animation, 0);
     } else {
-        func_80032538((u8 *)rec);
+        Actor_anim_step_pose((u8 *)rec);
     }
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x132)) = rec->f352;
     Actor_pose_build_yaw((u8 *)rec);

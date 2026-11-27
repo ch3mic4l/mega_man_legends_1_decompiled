@@ -1310,10 +1310,10 @@ void St02_init_scaled_object_anim_0(StgRec *rec) {
 void func_80030150(s32 *, s16 *);
 void Actor_pose_build_yxz(u8 *record); /* include/poseangles.h: a record pointer (the s32 form passed a PS1 address, a wild pointer on the PC; m7-pcplay3) */
 
-/* func_80030150(rec + 0x1C, rec + 0x14); func_80032538(rec); Actor_pose_build_yxz(rec). */
+/* func_80030150(rec + 0x1C, rec + 0x14); Actor_anim_step_pose(rec); Actor_pose_build_yxz(rec). */
 void St02_update_actor_pos_and_pose(StgRec *rec) {
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
-    func_80032538(rec);
+    Actor_anim_step_pose(rec);
     Actor_pose_build_yxz((u8 *)rec);
 }
 
@@ -1578,10 +1578,10 @@ void St02_scene_step_actor_bob(StgRec *rec) {
 
 extern u32 D_80107504[];
 
-/* Calls the handler D_80107504[f09] with the record, then func_80032538(rec) and Actor_pose_build_yxz(rec). */
+/* Calls the handler D_80107504[f09] with the record, then Actor_anim_step_pose(rec) and Actor_pose_build_yxz(rec). */
 void St02_scene_step_actor_by_mode_and_pose(StgRec *rec) {
     PS1_FN(StgFn, D_80107504[rec->f09])(rec);
-    func_80032538(rec);
+    Actor_anim_step_pose(rec);
     Actor_pose_build_yxz((u8 *)rec);
 }
 
@@ -1634,13 +1634,13 @@ void St02_defer_record_3C0_free_2970(StgRec *rec) {
 extern u32 D_80107520[];
 
 /* Per-frame step of an animated stage actor (outer ObjCall handler `D_80106754[4]`): runs its state handler D_80107520[f08], rounds the
- * fixed-point position into pos (func_80030150), steps the animation (func_80032538) and builds the pose (Actor_pose_build_yxz).
+ * fixed-point position into pos (func_80030150), steps the animation (Actor_anim_step_pose) and builds the pose (Actor_pose_build_yxz).
  * Same family as st16 Stg_animated_actor_frame_update_a and _b (relocation-masked match). */
 void Stg_animated_actor_frame_update(ObjHdr *obj) {
     StgRec *rec = (StgRec *)obj;
     PS1_FN(StgFn, D_80107520[rec->f08])(rec);
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
-    func_80032538(rec);
+    Actor_anim_step_pose(rec);
     Actor_pose_build_yxz((u8 *)rec);
 }
 

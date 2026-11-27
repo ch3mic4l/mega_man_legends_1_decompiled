@@ -569,7 +569,7 @@ void St05_step_scene_actor_counter_rise(StgRec *obj, StgRec *scene, StgCnt *grou
     if (scene->f09 == 6 && scene->f10 >= 0xB) {
         obj->f08 = obj->f08 + 1;
     }
-    func_80032538(obj);
+    Actor_anim_step_pose(obj);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x130)) = group->f08;
     Actor_pose_build_yaw((u8 *)obj);
 }
@@ -595,7 +595,7 @@ void St05_step_scene_actor_counter_fall(StgRec *obj, StgRec *scene, StgCnt *grou
         group->f04 = 0x10000;
         obj->f08 = obj->f08 + 1;
     }
-    func_80032538(obj);
+    Actor_anim_step_pose(obj);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x130)) = group->f08;
     Actor_pose_build_yaw((u8 *)obj);
 }

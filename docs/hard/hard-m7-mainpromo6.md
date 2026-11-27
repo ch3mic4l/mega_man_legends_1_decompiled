@@ -8,7 +8,7 @@ Pool: the main (`src/main/**`) FUNCTIONAL rows of `tools/functriage.py --measure
 measures FUNCTIONAL bodies only, so the two commits change no other row's figure), smallest figure first. Figures are `tools/diff.py
 --nonmatching` lines (and size when it differs).
 
-## Naming: `func_80032538` -> `Actor_anim_step_pose` not applied (rule conflict)
+## Naming: `Actor_anim_step_pose` -> `Actor_anim_step_pose` not applied (rule conflict)
 
 The brief asks for this rename in the naming pass. A main rename must change every C reference at once (overlay C calls the main
 symbol by name; a partial rename does not link). Two references sit inside FUNCTIONAL bodies that lane1's live m7-stgpromo5 r1 claim

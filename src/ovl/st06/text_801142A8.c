@@ -303,7 +303,7 @@ void Stg_step_contact_approach(StgRec *rec) {
     rec->pos.x = (u16) rec->f2C8.pos.x + ((s32) (rec->f44 * distance) >> 0xC);
     rec->pos.y = (u16) rec->f2C8.pos.y + ((s32) (rec->f46 * distance) >> 0xC);
     rec->pos.z = (u16) rec->f2C8.pos.z + ((s32) (rec->f48 * distance) >> 0xC);
-    func_80032538(rec);
+    Actor_anim_step_pose(rec);
     Actor_pose_build_yxz((u8 *)rec);
     if (St06_test_hit_or_collision(rec) != 0) {
         Sound_key_off_voice(0x12);
@@ -329,7 +329,7 @@ void Stg_step_contact_approach(StgRec *rec) {
 /* Mode 4 of D_8012551C (after Stg_step_contact_approach, which sets the count; mode 5 is Stg_step_saved_path_return). When fA7 is
  * negative (an animation end) it decrements state; at 0 it calls func_8001A050(0x140, &pos), copies pos to pos2, f08 += 1 (to mode 5),
  * Actor_anim_select_no_yaw_pose(r, 2, 0) (animation 2), Actor_pose_build_yxz(r), f0B *= 2 and returns. Otherwise (or while state is nonzero) it calls
- * func_80032538(r), Actor_pose_build_yxz(r) and St06_queue_joint_4_near_entry(r). */
+ * Actor_anim_step_pose(r), Actor_pose_build_yxz(r) and St06_queue_joint_4_near_entry(r). */
 void St06_wait_anim_then_start_path_return(StgRec *r) {
     StgMove *m;
 
@@ -346,7 +346,7 @@ void St06_wait_anim_then_start_path_return(StgRec *r) {
             return;
         }
     }
-    func_80032538(r);
+    Actor_anim_step_pose(r);
     Actor_pose_build_yxz((u8 *)r);
     St06_queue_joint_4_near_entry(r);
 }
@@ -372,7 +372,7 @@ void Stg_step_saved_path_return(StgRec *rec) {
         }
     }
     saved->f14 = rec->f0B;
-    func_80032538(rec);
+    Actor_anim_step_pose(rec);
     Actor_pose_build_yxz((u8 *)rec);
 }
 

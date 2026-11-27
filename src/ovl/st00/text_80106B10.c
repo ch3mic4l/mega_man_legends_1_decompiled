@@ -2280,7 +2280,7 @@ void Stg_actor4e0_frame_update(ObjHdr *hdr) {
     if (obj->fAD != *(u8 *)&obj->fAC) {
         Actor_anim_select_no_yaw_pose((u8 *)obj, *(u8 *)&obj->fAC, 0);
     } else {
-        func_80032538(obj);
+        Actor_anim_step_pose(obj);
     }
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x13C)) = grp->f38;
     Actor_pose_build_yaw((u8 *)obj);

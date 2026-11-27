@@ -1204,7 +1204,7 @@ void Ending_step_actor_pose(ObjHdr *hdr) {
     if (((StgRec *)hdr)->f0D == 0) {
         func_80030150(((StgMotionArr *)hdr)->fix.values, ((StgMotionArr *)hdr)->pos.values); /* PS1-layout: three words from 0x1C, three halfwords at 0x14 */
         if (((StgRec *)hdr)->f09 == 4) {
-            func_80032538((StgRec *)hdr);
+            Actor_anim_step_pose((StgRec *)hdr);
             Actor_pose_build_yxz((u8 *)hdr);
             return;
         }
