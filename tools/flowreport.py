@@ -371,35 +371,64 @@ def _task_events(path, queue):
     return out
 
 
-def released_claims_at(o, events, now):
-    """When task row `o` (not holding now) last stopped holding its claims, or 0 if it never held them: the latest `task-done`, `task-failed`,
-    `task-cancelled` or `task-released` event that came while it held them (running, parked or ready, as Servbot's events replay it). A task
-    cancelled or failed while only queued never held them (review m7-teamdocs1fix r1 P2 #2), and a release to queued leaves `finished` unset
-    (P2 #1). Where the log cannot show it, the clock starts late (fewer alerts): an exit event whose state before is not in the log counts when
-    the row says the task started; with no exit event at all, a finished task that started counts from `finished`, and a queued one that
-    started (released, retried or sent back, the time not readable) counts from `now`."""
-    holding, last = None, 0                        # None: the state before the first event read is not in the log
-    for ts, ev in events:
+def _latest_attempt(row, events):
+    """(start, tail) of task row `row`'s latest attempt (m7-teamdocs1fix3, review m7-teamdocs1fix2 r1 P2): `start` is the later of its last
+    `task-start` in the log and the row's `started` (whole seconds), `tail` the events after that start (after the logged start, at or after
+    `started`). An earlier attempt's exit or return never stands in for this one's. (None, ()) when it never started."""
+    logged = max((i for i, (_, ev) in enumerate(events) if ev == "task-start"), default=None)
+    start = events[logged][0] if logged is not None else None
+    if row["started"] is not None and (start is None or math.floor(row["started"]) > start):
+        start = math.floor(row["started"])
+    if start is None:
+        return None, ()
+    first = logged + 1 if logged is not None else 0
+    return start, [(ts, ev) for ts, ev in events[first:] if ts >= start]
+
+
+def _attempt_exits(tail):
+    """[(time, event)] of the tail's events after the attempt's exit from its holding state: the exit itself (`task-done`, `-failed`,
+    `-cancelled`, `-released` while running, parked or ready), then the queued moves after it. A queued event before the first exit is an
+    earlier attempt's, logged in the start's second ahead of a start the log does not show."""
+    holding, out = True, []
+    for ts, ev in tail:
         if ev in _HOLD_IN:
             holding = True
         elif ev in _HOLD_OUT:
-            if holding or (holding is None and o["started"] is not None):
-                last = ts
+            if holding:
+                out.append((ts, ev))
             holding = False
-        elif ev in _HOLD_NONE:
-            holding = False
-    if any(ev in _HOLD_OUT for _, ev in events) or o["started"] is None:
-        return last
-    return o["finished"] if o["finished"] is not None else now
+        elif ev in _HOLD_NONE and out:
+            out.append((ts, ev))
+    return out
+
+
+def released_claims_at(o, events, now):
+    """When task row `o` (not holding now) last stopped holding its claims, or 0 if it never held them: the `task-done`, `task-failed`,
+    `task-cancelled` or `task-released` event of its latest attempt (_latest_attempt: only events after its latest start) that came while it
+    held them (running, parked or ready). A task cancelled or failed while only queued never held them (review m7-teamdocs1fix r1 P2 #2), and
+    a release to queued leaves `finished` unset (P2 #1). Where the log cannot show that attempt's exit the clock starts late (fewer alerts):
+    a finished task counts from `finished` when it is not older than that start, any other from `now`; an earlier attempt's exit never counts
+    (review m7-teamdocs1fix2 r1 P2)."""
+    start, tail = _latest_attempt(o, events)
+    if start is None:
+        return 0
+    out = [ts for ts, ev in _attempt_exits(tail) if ev in _HOLD_OUT]
+    if out:
+        return max(out)
+    return o["finished"] if o["finished"] is not None and o["finished"] >= start else now
 
 
 def requeued_at(t, events, now):
     """When queued task row `t` last came back to the queue from a state it could not be dispatched from (`task-released` from running,
     `task-retry` from failed or cancelled, `task-back` from done by its pre-review check), or 0. Its wait before that was no coder's idle
-    time. A task that started but whose return is not in the log counts from `now` (late, fewer alerts)."""
-    if t["state"] != "queued" or t["started"] is None:
+    time. Only its latest attempt counts (_latest_attempt): a task that started but whose return after that start is not in the log counts
+    from `now` (late, fewer alerts), never from an earlier attempt's return (review m7-teamdocs1fix2 r1 P2)."""
+    if t["state"] != "queued":
         return 0
-    back = [ts for ts, ev in events if ev in ("task-released", "task-retry", "task-back")]
+    start, tail = _latest_attempt(t, events)
+    if start is None:
+        return 0
+    back = [ts for ts, ev in _attempt_exits(tail) if ev in ("task-released", "task-retry", "task-back")]
     return max(back) if back else now
 
 

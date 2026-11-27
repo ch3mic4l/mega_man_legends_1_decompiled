@@ -1853,6 +1853,41 @@ def test_coder_idle_clock_counts_the_release_not_a_later_cancel_from_queued(sbq)
     assert sbq.runnable() == {"q": NOW - 50 * M}
 
 
+# ---- m7-teamdocs1fix3: only the latest attempt's transitions count (review m7-teamdocs1fix2 r1 P2) ----------------------------------------
+def test_coder_idle_clock_ignores_an_earlier_attempts_exit_when_the_latest_is_missing(sbq):
+    """The review's probe: first attempt done, retried, started again, the second release not in the log. Neither the overlapping candidate
+    nor the released task itself may count from the first attempt's done or retry: both fall back to now (no alert yet)."""
+    sbq.add("q", claims=["tools/"], created=NOW - 3 * H)
+    sbq.add("hold", claims=["tools/flowreport.py"], created=NOW - 3 * H, started=NOW - 2 * H)
+    first = (f"{datetime_iso(NOW - 2 * H)} task-start queue=mml id=hold pane=mml-coder3\n"
+             f"{datetime_iso(NOW - 100 * M)} task-done queue=mml id=hold\n"
+             f"{datetime_iso(NOW - 98 * M)} task-retry queue=mml id=hold\n")
+    second = f"{datetime_iso(NOW - H)} task-start queue=mml id=hold pane=mml-coder3\n"
+    for started in (NOW - 2 * H, NOW - H):         # the row's `started` of the first attempt (the probe) or of the second
+        sbq.set("hold", started=started)
+        sbq.events.write_text(first + second)
+        assert sbq.runnable() == {"q": NOW, "hold": NOW}
+        free, a, servbot_would = sbq.report()
+        assert servbot_would and free[0]["idle"] == 0 and not a
+        # the second release in the log: both clocks start there
+        sbq.events.write_text(first + second + f"{datetime_iso(NOW - 25 * M)} task-released queue=mml id=hold pane=mml-coder3\n")
+        assert sbq.runnable() == {"q": NOW - 25 * M, "hold": NOW - 25 * M}
+        assert keys(sbq.report()[1]) == ["coder_idle_minutes"]
+    # the second start itself not in the log (the row says it): the first attempt's events are older than it and do not count
+    sbq.events.write_text(first)
+    assert sbq.runnable() == {"q": NOW, "hold": NOW}
+    # ... nor a retry logged in the second of that unlogged start, ahead of it
+    sbq.events.write_text(first + f"{datetime_iso(NOW - H)} task-retry queue=mml id=hold\n")
+    assert sbq.runnable() == {"q": NOW, "hold": NOW}
+    # finished (failed) in the second attempt, the exit not in the log: counted from `finished`, never from the first attempt's done
+    sbq.set("hold", state="failed", finished=NOW - 30 * M)
+    sbq.events.write_text(first + second)
+    assert sbq.runnable() == {"q": NOW - 30 * M}
+    # a `finished` older than the latest start is the earlier attempt's: now
+    sbq.set("hold", finished=NOW - 100 * M)
+    assert sbq.runnable() == {"q": NOW}
+
+
 def test_coder_idle_waits_for_a_changes_review_dependency_and_its_release(sbq):
     sbq.add("work", state="done", finished=NOW - 3 * H, created=NOW - 4 * H)
     sbq.add("work-review", state="done", role="review", model="codex", of="work", finished=NOW - 2 * H,
