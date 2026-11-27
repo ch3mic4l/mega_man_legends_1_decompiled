@@ -2718,9 +2718,6 @@ extern s32 D_80131AC0;
  * 0xA with D_80131AC0, the others to the next row with its own animation); row 15 also sets the word +0x524 to 1. Rows 12, 14
  * and 16 only move to the next row; row 17 and others do nothing. When the count is not reached, a row whose animation is not
  * -1 gets func_80032488(rec), else the animation fAC is started again with fA4 (func_800322A8). */
-/* FUNCTIONAL: Formlint: inherited matching plain forms remain unresolved.
- * Original matching C retained verbatim; the PS1 build uses the original assembly. */
-#ifdef NON_MATCHING
 void St05_step_kind9_animation_rows(StgRec *obj) {
     u8 e = obj->f0E++;
     /* NEEDED (formlint): local `d`: s8 -> s32: 36 differing lines, size 348 -> 344 B. */
@@ -2765,15 +2762,9 @@ void St05_step_kind9_animation_rows(StgRec *obj) {
         func_800322A8((u8 *)obj, (u8)obj->fAC, obj->fA4);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", St05_step_kind9_animation_rows);
-#endif
 
 /* A five-state effect step: state f0D 0 starts the animation and spawns one spark (kind 1, id 0x83, near the position), 1..3 count f0F frames (0x3C, 0x3C, 0x78), turn the
  * heading by -0x10 in states 2 and 3, move by 0x166 and spawn a spark each frame, then advance f0D. The spark block is written in each arm: cc1 merges the tails again. */
-/* FUNCTIONAL: Formlint: matching local width and field cache remain unresolved.
- * Original matching C retained verbatim; the PS1 build uses the original assembly. */
-#ifdef NON_MATCHING
 void Stg_step_downtown_spark_trail(StgRec *obj) {
     StgFx *fx;
     u8 c;
@@ -2865,9 +2856,6 @@ void Stg_step_downtown_spark_trail(StgRec *obj) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_step_downtown_spark_trail);
-#endif
 
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 
@@ -3647,9 +3635,6 @@ advance:
  * f09. Otherwise, when fA7 is -1 it clears f09 and adds 1 to f08; else, while the byte +0x15 is below 0x28, it moves the position by
  * (+3, -4, f1C += 0x30000, f20 -= 0x40000) on an even count and (+3, -3, f20 -= 0x68000) on an odd one, then adds 1 to the byte. Then
  * func_80032488. func_8002C8CC(rec, 0x30, 0x200, 0) is called only while the byte is below 8. */
-/* FUNCTIONAL: Formlint: inherited matching plain forms remain unresolved.
- * Original matching C retained verbatim; the PS1 build uses the original assembly. */
-#ifdef NON_MATCHING
 void St05_step_actor_move_with_sparkles(StgRec *obj, void *sub_record) {
     u8 *ex = (u8 *)sub_record;
     u32 t;
@@ -3683,9 +3668,6 @@ void St05_step_actor_move_with_sparkles(StgRec *obj, void *sub_record) {
         func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", St05_step_actor_move_with_sparkles);
-#endif
 
 /* A handler of the table D_80131B9C. When f09 is 0 it adds 0x200 to f56, calls St05_init_halfword_table_pair(sub, 6), starts the animation
  * D_80131BBC[f08], clears the block's bytes +0x15 and +0x16, adds 1 to f09 and returns. Otherwise, when fA7 is -1 it clears f09 and adds
@@ -6330,9 +6312,6 @@ void St05_init_actor_at_floor(StgRec *rec) {
  * and return. Otherwise, if the word fBC has the mask 0x22000000, it plays sound 0x168 at the player's position, sets the entry's byte +0xD
  * to 0x1E, f09 to 0 and adds 1 to f08; else it registers the record with func_800341BC (position y lowered by 0x32, 0x32, 0, 0x8000, f01,
  * the word +0xBC, 0x08800000, 0, 0x80) and clears the word fBC. */
-/* FUNCTIONAL: Formlint: inherited cached field and timer width forms remain unresolved.
- * Original matching C retained verbatim; the PS1 build uses the original assembly. */
-#ifdef NON_MATCHING
 void St05_step_slot_brightness_or_volume(StgRec *obj) {
     StgPos effect_pos;
     u8 *ent;
@@ -6371,9 +6350,6 @@ void St05_step_slot_brightness_or_volume(StgRec *obj) {
     func_800341BC((u8 *)&effect_pos, 0x32, 0, 0x8000, obj->f01, (u8 *)obj + 0xBC /* PS1-layout */, 0x08800000, 0, 0x80);
     *(u32 *)((u8 *)obj + 0xBC) /* PS1-layout */ = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", St05_step_slot_brightness_or_volume);
-#endif
 
 /* Mode 0 of D_801322A0 (before St05_step_slot_actor_tumble): launches the actor: 0x600 against the player's heading (sine and cosine negated) and
  * upwards (f46 = -0x640; negative Y is up), twice as far horizontally in the cases below.
