@@ -198,7 +198,7 @@ void pc_spu_cd_volume(int16_t *lr) {
 static void render_frame(int16_t *out) {
     s32 sum[2] = { 0, 0 };
     s32 rev_in[2] = { 0, 0 };
-    u32 eon = pc_spu_reverb_get().on_mask;
+    u32 eon = pc_spu_voice_send_mask();    /* [R] each voice's send as latched at its key on (voice.c), not the live EON */
     int16_t cd[2] = { 0, 0 };
     int v;
     int c;
@@ -229,8 +229,9 @@ static void render_frame(int16_t *out) {
             }
         }
     }
-    /* [A] the unit takes this frame's EON voices, their sum clamped to 16 bits, each after its voice volume; psx-spx lists the
-     * reverb step after voice 1 and the CD in the frame, which shows only as a one-frame shift of when a voice reaches it.
+    /* [A] the unit takes this frame's sending voices (the key-on latch above), their sum clamped to 16 bits, each after its
+     * voice volume; psx-spx lists the reverb step after voice 1 and the CD in the frame, which shows only as a one-frame shift
+     * of when a voice reaches it.
      * The CD input is not fed in: the game asks only for CD mix (SsSetSerialAttr(0, 0, 1)), never CD reverb. */
     if (pc_spu_reverb_active()) {
         s32 wet[2];

@@ -91,6 +91,9 @@ def test_replay_reproduces_the_latched_model_and_refuses_the_live_one(tmp_path, 
     assert rs.analyze(tmp_path, out) == 0
     text = capsys.readouterr().out
     assert f'{frames}/{frames} wet frames = Redux recorded' in text and 'PASS' in text
+    # the production latch (src/pc/spu/voice.c) gives the model's masks and so the recorded wet
+    assert f"native key-on latch (src/pc/spu/voice.c): {frames}/{frames} frames' send masks = the latched model" in text
+    assert f'native latch send, native DSP from Redux checkpoint 0: {frames}/{frames} wet frames' in text
     live_pcm = np.frombuffer(out.read_bytes()[44:], '<i2')
     assert live_pcm.any()                                 # the live send reaches the reverb
     # the same recording read with the key-on after the EON write: the latched replay now sends, so it is no longer exact
@@ -98,3 +101,20 @@ def test_replay_reproduces_the_latched_model_and_refuses_the_live_one(tmp_path, 
     out.unlink()
     assert rs.analyze(tmp_path, out) == 1
     assert 'FAIL' in capsys.readouterr().out and not out.exists()
+
+
+@pytest.mark.skipif(not (ROOT / 'build/pc/build.ninja').exists(), reason='needs make pc (the production SPU compile flags)')
+def test_native_latch_follows_the_model_over_mixed_keys(tmp_path):
+    frames = 64
+    rng = np.random.default_rng(5)
+    eon = rng.integers(0, 1 << rs.VOICES, size=frames, dtype=np.int64)
+    key_list = [(int(s), int(v)) for s, v in zip(rng.integers(0, frames, 40), rng.integers(0, rs.VOICES, 40))]
+    key_list.sort()
+    _, latched = rs.masks(eon, key_list)
+    exe = tmp_path / 'latch'
+    rs.build_latch(exe)
+    native = rs.native_latched(exe, tmp_path, eon, key_list, frames)
+    assert np.array_equal(native, latched)
+    # and the live register is not what it sends
+    live, _ = rs.masks(eon, key_list)
+    assert not np.array_equal(native, live)

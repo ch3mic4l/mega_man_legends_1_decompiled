@@ -99,6 +99,9 @@ int pc_spu_voice_set(int v, const PcSpuVoice *p);
 /* Key on / key off the voices whose bits are set in mask (bit n = voice n; bits 24..31 ignored). */
 void pc_spu_key_on(u32 mask);
 void pc_spu_key_off(u32 mask);
+/* The voices whose reverb send is on (bit n = voice n): each voice's EON bit and SPUCNT bit 7 as they were at its last key on
+ * ([R] the key-on latch, voice.c); 0 after pc_spu_reset. The mixer feeds these voices to the reverb unit. */
+u32 pc_spu_voice_send_mask(void);
 
 /* A test hook: observer(on, mask) runs at the top of every pc_spu_key_on (on = 1) and pc_spu_key_off (on = 0) with the mask
  * as asked (bits 24..31 cleared), before any voice changes, as the KON/KOFF registers would see it. NULL (the default) turns it
