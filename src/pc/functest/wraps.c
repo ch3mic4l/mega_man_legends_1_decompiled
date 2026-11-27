@@ -400,6 +400,7 @@ s32 __wrap_func_80031BEC(SVECTOR *a, SVECTOR *b, s16 base, s32 lim) {
 }
 
 void __wrap_func_80031824(u8 *rec) {
+    if (ft_hook_pcbounds5_waves) { ft_hook_pcbounds5_waves(PB5_RETIRE, FTG_ARG(rec), 0, 0); return; }
     if (ft_hook_func_80031824 != NULL) {
         ft_hook_func_80031824(rec);
     } else {
@@ -3346,4 +3347,74 @@ void __wrap_SetFogNear(s32 a,s32 b){
 u8 *__real_Pool_take_class40_actor(void);
 u8 *__wrap_Pool_take_class40_actor(void){
     return ft_hook_pcbounds5 ? (u8 *)(uintptr_t)ft_hook_pcbounds5(PB5_ALLOC,0,0,0) : __real_Pool_take_class40_actor();
+}
+
+FtGenHook *ft_hook_pcbounds5_late;
+void __real_Player_place_at_spawn(void *,void *,s32);
+void Player_place_at_spawn(void *p,void *s,s32 c){
+    if(ft_hook_pcbounds5_late)ft_hook_pcbounds5_late(PB5_PLACE,FTG_ARG(p),FTG_ARG(s),c);
+    else __real_Player_place_at_spawn(p,s,c);
+}
+void __real_Sound_wait_for_fade_and_key_off(void);
+void Sound_wait_for_fade_and_key_off(void){
+    if(ft_hook_pcbounds5_late)ft_hook_pcbounds5_late(PB5_SOUND_WAIT,0,0,0);
+    else __real_Sound_wait_for_fade_and_key_off();
+}
+void __real_Camera_scene_reset(void);
+void __wrap_Camera_scene_reset(void){
+    if(ft_hook_pcbounds5_late)ft_hook_pcbounds5_late(PB5_CAMERA_RESET,0,0,0);
+    else __real_Camera_scene_reset();
+}
+s32 __real_Stage_enter_selected_area(void);
+s32 __wrap_Stage_enter_selected_area(void){
+    return ft_hook_pcbounds5_late ? ft_hook_pcbounds5_late(PB5_STAGE_ENTER,0,0,0) : __real_Stage_enter_selected_area();
+}
+void __real_Moji_write_number(s32,u32,s32);
+void Moji_write_number(s32 a,u32 b,s32 c){
+    if(ft_hook_pcbounds5_late)ft_hook_pcbounds5_late(PB5_NUMBER,a,b,c);
+    else __real_Moji_write_number(a,b,c);
+}
+void __real_Hud_life_gauge_blink_hold(void);
+void __wrap_Hud_life_gauge_blink_hold(void){
+    if(ft_hook_pcbounds5_late)ft_hook_pcbounds5_late(PB5_HUD,0,0,0);
+    else __real_Hud_life_gauge_blink_hold();
+}
+
+FtGenHook *ft_hook_pcbounds5_trial, *ft_hook_pcbounds5_waves;
+s32 __real_st08__St08_trial_round_over(void *p);
+s32 st08__St08_trial_round_over(void *p){
+    return ft_hook_pcbounds5_trial?(s32)ft_hook_pcbounds5_trial(PB5_ROUND,FTG_ARG(p),0,0):__real_st08__St08_trial_round_over(p);
+}
+void __real_st08__St08_set_trial_message_value(void *p);
+void st08__St08_set_trial_message_value(void *p){
+    if(ft_hook_pcbounds5_trial)ft_hook_pcbounds5_trial(PB5_MESSAGE,FTG_ARG(p),0,0);else __real_st08__St08_set_trial_message_value(p);
+}
+u8 __real_st08__St08_insert_trial_time_rank(u32 *p,u32 t);
+u8 st08__St08_insert_trial_time_rank(u32 *p,u32 t){
+    return ft_hook_pcbounds5_trial?(u8)ft_hook_pcbounds5_trial(PB5_RANK,FTG_ARG(p),t,0):__real_st08__St08_insert_trial_time_rank(p,t);
+}
+void __real_st08__Stg_spawn_trial_round_objects(void *p);
+void st08__Stg_spawn_trial_round_objects(void *p){
+    if(ft_hook_pcbounds5_trial)ft_hook_pcbounds5_trial(PB5_SPAWN_ROUND,FTG_ARG(p),0,0);else __real_st08__Stg_spawn_trial_round_objects(p);
+}
+void __real_st08__St08_place_player_at_saved_pose_b(s32 a,s32 b,s32 c,s32 d);
+void st08__St08_place_player_at_saved_pose_b(s32 a,s32 b,s32 c,s32 d){
+    if(ft_hook_pcbounds5_trial)FT_CHECK(d==0);
+    if(ft_hook_pcbounds5_trial)ft_hook_pcbounds5_trial(PB5_POSE,a,b,c);else __real_st08__St08_place_player_at_saved_pose_b(a,b,c,d);
+}
+s32 __real_st0b__Stg_lake_trigger_row_reached(void *p,s32 a);
+s32 st0b__Stg_lake_trigger_row_reached(void *p,s32 a){
+    return ft_hook_pcbounds5_waves?(s32)ft_hook_pcbounds5_waves(PB5_READY,FTG_ARG(p),a,0):__real_st0b__Stg_lake_trigger_row_reached(p,a);
+}
+void __real_st0b__Stg_spawn_lake_encounter_actor(void *p,s32 k,s32 s,u8 *e);
+void st0b__Stg_spawn_lake_encounter_actor(void *p,s32 k,s32 s,u8 *e){
+    if(ft_hook_pcbounds5_waves)ft_hook_pcbounds5_waves(PB5_WAVE_SPAWN,FTG_ARG(p),((long long)(u32)k<<32)|(u32)s,FTG_ARG(e));else __real_st0b__Stg_spawn_lake_encounter_actor(p,k,s,e);
+}
+void __real_st0b__St0b_enter_mode_5_when_health_bar_empty(void *p);
+void st0b__St0b_enter_mode_5_when_health_bar_empty(void *p){
+    if(ft_hook_pcbounds5_waves)ft_hook_pcbounds5_waves(PB5_END_WAVE,FTG_ARG(p),0,0);else __real_st0b__St0b_enter_mode_5_when_health_bar_empty(p);
+}
+s32 __real_Actor_has_weapon_action(s8 *p);
+s32 __wrap_Actor_has_weapon_action(s8 *p){
+    return ft_hook_pcbounds5_waves?(s32)ft_hook_pcbounds5_waves(PB5_ACTION,FTG_ARG(p),0,0):__real_Actor_has_weapon_action(p);
 }

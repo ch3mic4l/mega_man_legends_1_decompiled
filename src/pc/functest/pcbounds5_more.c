@@ -47,8 +47,8 @@ static void model(unsigned w){
         p[a+9]=8;p[a+10]=0; /* PS1-layout: two SBs on linked actor. */
         for(i=1;i<5;i++){
             o=i*0x38;p[0xBBA90+o]=p[0x123EF6]; /* PS1-layout: fixed source, four 56-byte layer strides. */
-            memcpy(p+0xBBAB0+o /* PS1-layout */,p+0x123EF8,2); /* PS1-layout */
-            memcpy(p+0xBBAB2+o /* PS1-layout */,p+0x123EFA,2); /* PS1-layout */
+            memcpy(p+0xBBAB0 /* PS1-layout */+o,p+0x123EF8 /* PS1-layout */,2); /* PS1-layout */
+            memcpy(p+0xBBAB2 /* PS1-layout */+o,p+0x123EFA /* PS1-layout */,2); /* PS1-layout */
         }
     }else if(w==1){
         if(p[rec+4]!=0)return; /* PS1-layout */

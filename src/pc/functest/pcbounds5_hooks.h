@@ -11,4 +11,8 @@ extern FtPB5Resolve *ft_hook_pb5_resolve;
 enum { PB5_DRAW=680550, PB5_DISP, PB5_BUF_RESET, PB5_FAR, PB5_FOG, PB5_ALLOC };
 typedef void *FtPB5Env(int,void *,s32,s32,s32,s32);
 extern FtPB5Env *ft_hook_pb5_env;
+enum { PB5_PLACE=680560, PB5_SOUND_WAIT, PB5_CAMERA_RESET, PB5_STAGE_ENTER, PB5_NUMBER, PB5_HUD };
+extern FtGenHook *ft_hook_pcbounds5_late;
+enum { PB5_ROUND=680570, PB5_MESSAGE, PB5_RANK, PB5_SPAWN_ROUND, PB5_POSE, PB5_FLAG, PB5_SOUND, PB5_READY, PB5_WAVE_SPAWN, PB5_END_WAVE, PB5_ACTION, PB5_RETIRE };
+extern FtGenHook *ft_hook_pcbounds5_trial, *ft_hook_pcbounds5_waves;
 #endif
