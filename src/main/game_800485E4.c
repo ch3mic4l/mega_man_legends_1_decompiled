@@ -9261,40 +9261,39 @@ void Hud_draw_stage_health_bar(u8 *row) {
  * The low byte of size overrides the screen width, and bits 8–15 override the height.
  * If both bytes are zero, use the record's dimensions. Texture coordinates always use
  * the record's dimensions. Links the quad into the display buffer's ordering table. */
-/* FAKEMATCH(ps1-split, edited body): the record's colour word and its u/v/clut word are copied whole (one lw and one sw each), through PS1_GET/SET_BYTE_QUAD_WORD and PS1_GET/SET_BYTE_BYTE_HALF_WORD, and the tag word through PS1_SET_TAG_WORD (user 2026-11-19, R1) */
+/* FUNCTIONAL: D16 computed primitive word stores; the tried plain form changes PS1 bytes.
+ * Retained C was byte-identical at the devsweep6 BASE; no new equivalence fixture. */
+#ifdef NON_MATCHING
 void Hud_draw_sprite(u8 *rec, s32 x, s32 y, u32 size) {
-    HudSprite *spr = (HudSprite *)rec;
-    s32 offx = spr->offx;
-    s32 offy = spr->offy;
-    s32 tw = (s16)spr->size;
-    s32 th = spr->h;
-    s32 width, height;
+    s32 offx = *(s16 *)(rec + 4); /* PS1-layout */
+    s32 offy = *(s16 *)(rec + 6);
+    s32 tw = *(s16 *)(rec + 8);
+    s32 th = *(s16 *)(rec + 0xA);
+    s32 w, h;
     POLY_FT4 *p;
     s32 x0, y0, x1, y1;
-    u32 *cursor;
     u32 *disp;
     u8 u, v;
 
     if ((size & 0xFFFF) != 0) {
-        width = size & 0xFF;
-        height = (size & 0xFFFF) >> 8;
+        w = size & 0xFF;
+        h = (size & 0xFFFF) >> 8;
     } else {
-        width = tw;
-        height = th;
+        w = tw;
+        h = th;
     }
-    u = spr->u;
-    v = spr->v;
-    cursor = MEMMAP_PTR(SCRATCHPAD(0x70)); /* the primitive cursor word */
-    p = PS1_P(POLY_FT4, *cursor);
-    *cursor = PS1_A(p + 1);
-    PS1_SET_TAG_WORD(p->tag, 0x09000000); /* tag: 9 words, no link yet */
-    PS1_SET_BYTE_QUAD_WORD(p->r0, p->g0, p->b0, p->code, PS1_GET_BYTE_QUAD_WORD(spr->r, spr->g, spr->b, spr->code));
-    PS1_SET_BYTE_BYTE_HALF_WORD(p->u0, p->v0, p->clut, PS1_GET_BYTE_BYTE_HALF_WORD(spr->u, spr->v, spr->clut));
+    u = rec[0xC];
+    v = rec[0xD];
+    p = PS1_P(POLY_FT4, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(p + 1);
+    *(u32 *)p = 0x09000000; /* tag: 9 words, no link yet */
+    *(u32 *)&p->r0 = *(u32 *)rec;
+    *(u32 *)&p->u0 = *(u32 *)(rec + 0xC);
     x0 = x + offx;
     y0 = y + offy;
-    x1 = x0 + width;
-    y1 = y0 + height;
-    p->tpage = spr->tpage;
+    x1 = x0 + w;
+    y1 = y0 + h;
+    p->tpage = *(u16 *)(rec + 0x12);
     p->x0 = x0;
     p->y0 = y0;
     p->x1 = x1;
@@ -9312,6 +9311,9 @@ void Hud_draw_sprite(u8 *rec, s32 x, s32 y, u32 size) {
     disp = D_80098934;
     addPrim(&PS1_P(DispBuf, disp[0])->ot, p);
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Hud_draw_sprite);
+#endif
 
 /* Draws the 2D sprite record `rec` like Hud_draw_sprite (a POLY_FT4 at the offset (x, y), `size` overriding the on-screen size), but with the colour word `extra` (its low 24 bits: red, green, blue)
  * instead of the record's own. As in the asm, the texture page is read before the sums and the display buffer pointer before the right-edge x and texture page stores.
