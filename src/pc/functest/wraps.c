@@ -569,9 +569,9 @@ void __wrap_Scene_add_fade_step(s32 a) {
     else if ((ft_st08_wrap || ft_st05_fade_wrap || ft_st06_event_wrap) && ft_gen_hook) ft_gen_hook(FTG_E3F0, FTG_ARG(a), 0, 0);
     else __real_Scene_add_fade_step(a);
 }
-s32 __real_func_8004AC8C(SVECTOR *a, s32 b);
-s32 __wrap_func_8004AC8C(SVECTOR *a, s32 b) {
-    return ft_st05_collision_wrap && ft_gen_hook ? (s32)ft_gen_hook(FTG_4AC8C, FTG_ARG(a), FTG_ARG(b), 0) : __real_func_8004AC8C(a, b);
+s32 __real_Contact_reflect_speed(SVECTOR *a, s32 b);
+s32 __wrap_Contact_reflect_speed(SVECTOR *a, s32 b) {
+    return ft_st05_collision_wrap && ft_gen_hook ? (s32)ft_gen_hook(FTG_4AC8C, FTG_ARG(a), FTG_ARG(b), 0) : __real_Contact_reflect_speed(a, b);
 }
 FTG_DR(FTG_ST0E_ECB0, st0e__St0e_test_pos_in_zone_box, (void *a, void *b), (a, b), a, b, 0)
 FTG_D(FTG_ST06_338C, st06__St06_setup_intro_scene_cues, (StgRec *p), (p), p, 0, 0)
@@ -706,7 +706,7 @@ void __wrap_Sound_queue_command(u16 a, s32 b, s32 c) {
     }
 }
 FTG_V(FTG_30150, func_80030150, (s32 *a, s16 *b), (a, b), a, b, 0)
-FTG_R(FTG_DE84, func_8001DE84, (void), (), 0, 0, 0)
+FTG_R(FTG_DE84, Scene_check_skip_request, (void), (), 0, 0, 0)
 FTG_V(FTG_63BA8, Player_clear_request, (void), (), 0, 0, 0)
 FTG_V(FTG_ENQ2, Cd_enqueue_2, (s32 a, s32 b, s32 c), (a, b, c), a, b, c)
 FTG_V(FTG_B314, Sound_key_off_voices_15_to_23, (void), (), 0, 0, 0)
@@ -872,20 +872,20 @@ _Static_assert(FT_SAME_TYPE(__real_st05__St05_spawn_kind3_fx_at_four_points, St0
 
 /* Stg_step_animation_block's callees (st05_Stg_step_animation_block.c), through ft_hook_anim */
 FtAnimHook *ft_hook_anim;
-void __real_func_8002D320(u32 a, u32 b, s32 c);
-void __wrap_func_8002D320(u32 a, u32 b, s32 c) {
+void __real_Model_rows_copy_with_delta(u32 a, u32 b, s32 c);
+void __wrap_Model_rows_copy_with_delta(u32 a, u32 b, s32 c) {
     if (ft_hook_anim != NULL) {
         ft_hook_anim(FTA_D320, FTG_ARG(a), FTG_ARG(b), FTG_ARG(c), 0);
     } else {
-        __real_func_8002D320(a, b, c);
+        __real_Model_rows_copy_with_delta(a, b, c);
     }
 }
-s32 __real_func_8002D404(u32 a, s32 b, s32 c, u32 d);
-s32 __wrap_func_8002D404(u32 a, s32 b, s32 c, u32 d) {
+s32 __real_Math_pack_divmod_scaled(u32 a, s32 b, s32 c, u32 d);
+s32 __wrap_Math_pack_divmod_scaled(u32 a, s32 b, s32 c, u32 d) {
     if (ft_hook_anim != NULL) {
         return (s32)ft_hook_anim(FTA_D404, FTG_ARG(a), FTG_ARG(b), FTG_ARG(c), FTG_ARG(d));
     }
-    return __real_func_8002D404(a, b, c, d);
+    return __real_Math_pack_divmod_scaled(a, b, c, d);
 }
 
 /* Pool_free_below_entry_area's callees (Pool_free_below_entry_area.c), through ft_hook_pool */
@@ -1501,7 +1501,7 @@ void __real_Actor_action_flags_reset(u8 *rec);
 void __real_Actor_action_set_flag0(u8 *rec);
 void __real_Actor_anim_request(void *rec, u8 anim, s16 phase, u8 force);
 void __real_Actor_stick_step(u8 *rec, s16 idx);
-s32 __real_func_80042044(u8 *rec, s32 a1, s32 a2);
+s32 __real_Actor_turn_accel_from_input(u8 *rec, s32 a1, s32 a2);
 
 void Actor_action_flags_reset(u8 *rec) {
     long long a[4] = {FTG_ARG(rec), 0, 0, 0};
@@ -1556,10 +1556,10 @@ void Actor_anim_request(void *rec, u8 anim, s16 phase, u8 force) {
     }
 }
 
-/* set by func_8003D6DC's test only: the observed call is made without running the production body */
-int ft_skip_func_80042044;
+/* set by Actor_action_held_turn's test only: the observed call is made without running the production body */
+int ft_skip_Actor_turn_accel_from_input;
 
-s32 func_80042044(u8 *rec, s32 a1, s32 a2) {
+s32 Actor_turn_accel_from_input(u8 *rec, s32 a1, s32 a2) {
     long long a[4] = {FTG_ARG(rec), a1, a2, 0};
     s32 ret = 0;
 
@@ -1569,8 +1569,8 @@ s32 func_80042044(u8 *rec, s32 a1, s32 a2) {
         a1 = (s32)a[1];
         a2 = (s32)a[2];
     }
-    if (!ft_skip_func_80042044)
-        ret = __real_func_80042044(rec, a1, a2);
+    if (!ft_skip_Actor_turn_accel_from_input)
+        ret = __real_Actor_turn_accel_from_input(rec, a1, a2);
     if (ft_obs_post != NULL) {
         ft_obs_post(FTO_42044);
     }
@@ -1679,7 +1679,7 @@ s32 Actor_aim_turn_step(u8 *rec, s32 turn_step, s32 turn_limit, s32 force) {
     }
     return __real_Actor_aim_turn_step(rec, turn_step, turn_limit, force);
 }
-/* Actor_turn_accel (the turn stepping routine of func_80042044 and Actor_aim_turn_step) in the same unit: Actor_aim_turn_step's test replaces it by a hook that records the call and returns a scripted value */
+/* Actor_turn_accel (the turn stepping routine of Actor_turn_accel_from_input and Actor_aim_turn_step) in the same unit: Actor_aim_turn_step's test replaces it by a hook that records the call and returns a scripted value */
 FtStep *ft_hook_Actor_turn_accel;
 s32 __real_Actor_turn_accel(u8 *rec, s32 a1, s32 a2, s32 a3);
 s32 Actor_turn_accel(u8 *rec, s32 a1, s32 a2, s32 a3) {
@@ -1729,7 +1729,7 @@ _Static_assert(FT_SAME_TYPE(__real_Actor_turn_accel, Actor_turn_accel), "__real_
 _Static_assert(FT_SAME_TYPE(__real_Actor_manual_aim_requested, Actor_manual_aim_requested), "__real_Actor_manual_aim_requested vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Actor_turn_heading, Actor_turn_heading), "__real_Actor_turn_heading vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Actor_anim_request, Actor_anim_request), "__real_Actor_anim_request vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_80042044, func_80042044), "__real_func_80042044 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Actor_turn_accel_from_input, Actor_turn_accel_from_input), "__real_Actor_turn_accel_from_input vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Math_bearing_between_positions, Math_bearing_between_positions), "__real_Math_bearing_between_positions vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Math_pitch_between_positions, Math_pitch_between_positions), "__real_Math_pitch_between_positions vs its declaration");
 
@@ -1819,15 +1819,15 @@ FTS_TYPES(func_80070114)
 FTS_TYPES(_SsSndPlay_8007013c)
 #undef FTS_TYPES
 
-/* Cd_state_read_chunks, the loader's chunk dispatcher (src/pc/functest/Cd_state_read_chunks.c): its four CD routines and func_8001B33C are C in its own unit (FUNCTEST_DOUBLES
- * entries), so these strong definitions are what every call reaches: the test's recording hook when it is set, else the production function (func_8001B33C: the
+/* Cd_state_read_chunks, the loader's chunk dispatcher (src/pc/functest/Cd_state_read_chunks.c): its four CD routines and Sound_stop_used_slots are C in its own unit (FUNCTEST_DOUBLES
+ * entries), so these strong definitions are what every call reaches: the test's recording hook when it is set, else the production function (Sound_stop_used_slots: the
  * generic hook of Game_over_state's test first). Its library calls are `ld --wrap`s (FUNCTEST_FIXED_WRAPS) with the same hook. */
 FtGenHook *ft_hook_ldr;
 void __real_Cd_pause_drive(void);
 void __real_Cd_set_mode(u8 mode);
 void __real_Cd_ring_read_start(s32 file);
 void __real_Cd_request_finish(void);
-void __real_func_8001B33C(void);
+void __real_Sound_stop_used_slots(void);
 void __real_LoadImage(RECT *rect, u8 *p);
 void __real_SsVabClose(s16 vab_id);
 s16 __real_SsVabOpenHeadSticky(u8 *addr, s16 vab_id, s32 sb_addr);
@@ -1862,13 +1862,13 @@ void Cd_request_finish(void) {
         __real_Cd_request_finish();
     }
 }
-void func_8001B33C(void) {
+void Sound_stop_used_slots(void) {
     if (ft_hook_ldr != NULL) {
         ft_hook_ldr(FTL_B33C, 0, 0, 0);
     } else if (ft_gen_hook != NULL) {
         ft_gen_hook(FTG_B33C, 0, 0, 0);
     } else {
-        __real_func_8001B33C();
+        __real_Sound_stop_used_slots();
     }
 }
 void __wrap_LoadImage(RECT *rect, u8 *p) {
@@ -1894,7 +1894,7 @@ s16 __wrap_SsVabTransBodyPartly(u8 *addr, s32 size, s16 vab_id) {
 s16 __wrap_SsVabTransCompleted(s32 mode) {
     return ft_hook_ldr != NULL ? (s16)ft_hook_ldr(FTL_VABDONE, mode, 0, 0) : __real_SsVabTransCompleted(mode);
 }
-_Static_assert(FT_SAME_TYPE(__real_func_8001B33C, func_8001B33C), "__real_func_8001B33C vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Sound_stop_used_slots, Sound_stop_used_slots), "__real_Sound_stop_used_slots vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_LoadImage, LoadImage), "__wrap_LoadImage vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_MulMatrix2, MulMatrix2), "matrix multiply wrapper type");
 _Static_assert(FT_SAME_TYPE(__wrap_SsVabClose, SsVabClose), "__wrap_SsVabClose vs its declaration");

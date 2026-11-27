@@ -3011,7 +3011,7 @@ PS1_LAYOUT(StgTextCur2, 0x14);
 /* Advances two string cursors (strings at +4 and +8). For each it reads the byte after the
  * current index and, unless that is 0x7E, sets the index to 0 if the byte is 0x7F, else to index
  * + 1. It stores the byte at the index as cur and, when cur (as s8) differs from prev, calls
- * func_8002D320(actor f88, 0x50004 or 0x70006, func_8002D404(cur, 0x3E, 0x3A, 4)). It then stores
+ * Model_rows_copy_with_delta(actor f88, 0x50004 or 0x70006, Math_pack_divmod_scaled(cur, 0x3E, 0x3A, 4)). It then stores
  * prev = cur. */
 void St1a_step_model_row_script_pair_rows_04_06(StgRec *actor, u8 *cursors) {
     StgTextCur2 *sequence_pair = (StgTextCur2 *)cursors;
@@ -3029,7 +3029,7 @@ void St1a_step_model_row_script_pair_rows_04_06(StgRec *actor, u8 *cursors) {
     }
     sequence_pair->cur1 = PS1_P(u8, sequence_pair->str1)[sequence_pair->idx1];
     if ((s8)sequence_pair->cur1 != sequence_pair->prev1) {
-        func_8002D320(actor->f88, 0x50004, func_8002D404((s8)sequence_pair->cur1, 0x3E, 0x3A, 4));
+        Model_rows_copy_with_delta(actor->f88, 0x50004, Math_pack_divmod_scaled((s8)sequence_pair->cur1, 0x3E, 0x3A, 4));
     }
     sequence_pair->prev1 = sequence_pair->cur1;
     second_cursor = sequence_pair->idx2;
@@ -3044,7 +3044,7 @@ void St1a_step_model_row_script_pair_rows_04_06(StgRec *actor, u8 *cursors) {
     }
     sequence_pair->cur2 = PS1_P(u8, sequence_pair->str2)[sequence_pair->idx2];
     if ((s8)sequence_pair->cur2 != sequence_pair->prev2) {
-        func_8002D320(actor->f88, 0x70006, func_8002D404((s8)sequence_pair->cur2, 0x3E, 0x3A, 4));
+        Model_rows_copy_with_delta(actor->f88, 0x70006, Math_pack_divmod_scaled((s8)sequence_pair->cur2, 0x3E, 0x3A, 4));
     }
     sequence_pair->prev2 = sequence_pair->cur2;
 }
@@ -3157,7 +3157,7 @@ void MainGate_step_actor_script_pair(void *record, void *script_pair) {
             if (PS1_P(s8, tracks->tab0)[tracks->pos0] == 0x7F) {
                 tracks->pos0 = 0;
             }
-            func_8002D320(actor->f88, 0x50004, func_8002D404(PS1_P(s8, tracks->tab0)[tracks->pos0], 0x3E, 0x3A, 4));
+            Model_rows_copy_with_delta(actor->f88, 0x50004, Math_pack_divmod_scaled(PS1_P(s8, tracks->tab0)[tracks->pos0], 0x3E, 0x3A, 4));
             tracks->wait0 = PS1_P(u8, tracks->tab0)[tracks->pos0 + 1];
             tracks->pos0 = tracks->pos0 + 2;
         }
@@ -3169,7 +3169,7 @@ void MainGate_step_actor_script_pair(void *record, void *script_pair) {
             if (PS1_P(s8, tracks->tab1)[tracks->pos1] == 0x7F) {
                 tracks->pos1 = 0;
             }
-            func_8002D320(actor->f88, 0x70006, func_8002D404(PS1_P(s8, tracks->tab1)[tracks->pos1], 0x3E, 0x3A, 4));
+            Model_rows_copy_with_delta(actor->f88, 0x70006, Math_pack_divmod_scaled(PS1_P(s8, tracks->tab1)[tracks->pos1], 0x3E, 0x3A, 4));
             tracks->wait1 = PS1_P(u8, tracks->tab1)[tracks->pos1 + 1];
             tracks->pos1 = tracks->pos1 + 2;
         }
@@ -3338,7 +3338,7 @@ void MainGate_step_scripted_text_actor(ObjHdr *h) {
         } else if (text->draw_mode == 2) {
             draw_pos = ((StgMove *)obj)->pos;
             draw_pos.z -= 0x70;
-            func_8002CA10(&draw_pos, 0x24, 0x200, 0);
+            Shadow_queue_at_ground(&draw_pos, 0x24, 0x200, 0);
         }
     }
 }
@@ -3616,7 +3616,7 @@ void Stg_text_advance_cursor(StgRec *rec, StgTextCur *cursor) {
     }
     cursor->cur = PS1_P(u8, cursor->str)[cursor->idx];
     if ((s8)cursor->cur != cursor->prev) {
-        func_8002D320(rec->f88, 0x80007, func_8002D404((s8)cursor->cur, 0x2D, 0x3C, 5));
+        Model_rows_copy_with_delta(rec->f88, 0x80007, Math_pack_divmod_scaled((s8)cursor->cur, 0x2D, 0x3C, 5));
     }
     cursor->prev = cursor->cur;
 }

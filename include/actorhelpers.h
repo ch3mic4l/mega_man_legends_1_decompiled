@@ -25,7 +25,7 @@ s32 func_8003AC24(s32 key);
 /* The idle-timeout step of the menu cursor records (asm): reads and writes only globals (D_800BBD81, D_800BBD85, D_800BBD87) and no argument register, so it takes none. */
 void Hud_life_gauge_close(void);
 /* The bounce of a speed vector by a hit mask (func_8004B414's): the three halfwords x/y/z, the fourth unused; returns 1 when any of the three mask groups was set. */
-s32 func_8004AC8C(SVECTOR *spd, s32 mask);
+s32 Contact_reflect_speed(SVECTOR *spd, s32 mask);
 /* The effect record of a hit (main, actor_anim.c): takes a record from the pool (Pool_take_child_effect_slot, asm: returns 0 when none is free), looks up the animation of the row `index` of
  * D_800A2F50 (Nearobj_slot_take, asm: the record and the 23 bit address of the row; the result's sign bit tells "none") and fills the record from the actor `rec`'s hit slot of the side `side`
  * (0 or 1). `vec` and `found` are not used. */
@@ -89,11 +89,11 @@ void Camera_start_player(void); /* the camera's start on the player (game_800375
 /* The actor-record handlers and helpers of game_8003BE40.c that its FUNCTIONAL functions call and that the pc_functest tests and doubles (src/pc/functest/wraps.c) consume: one declaration each,
  * included by the definer, the tests and the wrapping unit. Actor_aim_turn_step is asm there; the others are C. */
 void Actor_action_aim_target(u8 *rec); /* one step of the player record's aim at a target record */
-void func_8003D6DC(u8 *rec); /* an action handler's animation pick and turn step */
+void Actor_action_held_turn(u8 *rec); /* action 4: the held-button turn's animation pick and turn step */
 void Actor_turn_heading(u8 *rec, s32 turn, s32 flag); /* turns the heading +0x56 towards the bearing +0x10A */
 s32 Actor_manual_aim_requested(u8 *actor, s32 unused);
 void Actor_anim_request(void *rec, u8 anim, s16 phase, u8 force); /* starts animation `anim` of the record */
-s32 func_80042044(u8 *rec, s32 a1, s32 a2); /* steps the turn +0xB4 */
+s32 Actor_turn_accel_from_input(u8 *rec, s32 a1, s32 a2); /* steps the turn +0xB4 */
 void Actor_aim_pitch_from_input(u8 *actor, s32 accel_step, s32 speed_limit);
 void Actor_aim_pitch_step(u8 *rec, s32 accel_step, s32 speed_limit, u32 sel); /* the button step Actor_aim_pitch_from_input calls: the selector is one of the two pad halfwords */
 s32 Actor_aim_turn_step(u8 *rec, s32 turn_step, s32 turn_limit, s32 force); /* the R2 turn step: Actor_turn_accel or +0xB4 = 0, with the animation when `force` */
@@ -108,11 +108,11 @@ void Actor_action_flags_reset(u8 *rec);
 void Actor_action_set_flag0(u8 *rec);
 void func_80031824(u8 *rec);
 
-/* Two FUNCTIONAL functions of main that overlays call (the one declaration is included by the definitions, the callers and the tests): func_8002CA10 (src/main/game_8002C794.c)
+/* Two functions of main that overlays call (the one declaration is included by the definitions, the callers and the tests): Shadow_queue_at_ground (src/main/game_8002C794.c)
  * queues a shadow-like record for the position at `pos` (8 bytes of halfwords: x, y, z and the next f6 value; callers pass a `StgPos`, a vector, a stack temporary or the address of a
  * record's field: a `void *`); Pool_free_below_entry_area (src/main/game_8002D004.c) is the pools' clean-up, whose asm takes no argument: the st05 overlay calls it with the player's record, so
  * it is declared unprototyped (a call with the extra argument, or with none as main's Stage_queue_sound_entry does, is then well-typed). */
-void func_8002CA10(void *pos, s32 flags8, s32 div64, s32 low12);
+void Shadow_queue_at_ground(void *pos, s32 radius, s32 spread, s32 angle);
 void Pool_free_below_entry_area();
 
 #endif

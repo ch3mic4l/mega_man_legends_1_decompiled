@@ -71,7 +71,7 @@ void St0a_spawn_list_set_FF_4B00_0(StgRec *arg0);
 extern u32 D_80114F50[];
 void Stg_dispatch_f04(StgRec *arg0);
 s32 Cd_is_reading(void);
-s32 func_8001DE84(void);
+s32 Scene_check_skip_request(void);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 void func_8001F1DC(void);
@@ -576,8 +576,8 @@ typedef struct {
     s8 f11;         /* 0x11 */
 } StgScriptCur;
 PS1_LAYOUT(StgScriptCur, 0x14);
-s32 func_8002D404(u32, s32, s32, u32);
-void func_8002D320(u32, u32, s32);
+s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
+void Model_rows_copy_with_delta(u32, u32, s32);
 /* The same function as st17's Stg_step_model_row_script_pair_2A_40_a (identical asm: tools/families.py). */
 void Stg_step_model_row_script_pair_2A_40(StgRec *rec, void *cur) {
     StgScriptCur *cursor = (StgScriptCur *)cur;
@@ -595,7 +595,7 @@ void Stg_step_model_row_script_pair_2A_40(StgRec *rec, void *cur) {
     }
     cursor->fC = PS1_P(u8, cursor->f04)[cursor->fE];
     if ((s8)cursor->fC != cursor->fD) {
-        func_8002D320(rec->f88, 0x110010, func_8002D404((s8)cursor->fC, 0x2A, 0x40, 6));
+        Model_rows_copy_with_delta(rec->f88, 0x110010, Math_pack_divmod_scaled((s8)cursor->fC, 0x2A, 0x40, 6));
     }
     cursor->fD = cursor->fC;
     idx2 = cursor->f11;
@@ -609,7 +609,7 @@ void Stg_step_model_row_script_pair_2A_40(StgRec *rec, void *cur) {
     }
     cursor->fF = PS1_P(u8, cursor->f08)[cursor->f11];
     if ((s8)cursor->fF != cursor->f10) {
-        func_8002D320(rec->f88, 0x130012, func_8002D404((s8)cursor->fF, 0x2A, 0x40, 6));
+        Model_rows_copy_with_delta(rec->f88, 0x130012, Math_pack_divmod_scaled((s8)cursor->fF, 0x2A, 0x40, 6));
     }
     cursor->f10 = cursor->fF;
 }
@@ -712,7 +712,7 @@ void Stg_sprite_drop_init(StgRec *r) {
 
 void Stage_idx_damage_hit_mask(s32 a, s32 b);
 s32 Contact_probe_actor(u8 *);
-void func_8002CA10(void *, s32, s32, s32);
+void Shadow_queue_at_ground(void *, s32, s32, s32);
 
 /* The motion block's view from 0x8C (PS1-layout): the colour word, the saved position halfwords, two table bytes, the hit radius and the animation phase. */
 typedef struct {
@@ -728,7 +728,7 @@ typedef struct {
 PS1_LAYOUT(StgFxView, 0x10);
 
 /* A timed flying piece (f0B counts down, f0F bit 0 selects the flashing look): while the count runs, bit 0 of f0F set picks the colour bytes from the two-byte table entry
- * (0xF0 - count) % 6 (D_801163D4 or, with bit 3, D_801163E0) and sets the colour word 0x2C808080 and the effect func_8002CA10; bit 0 clear only advances the phase f9A by 8 (mod 0x40).
+ * (0xF0 - count) % 6 (D_801163D4 or, with bit 3, D_801163E0) and sets the colour word 0x2C808080 and the effect Shadow_queue_at_ground; bit 0 clear only advances the phase f9A by 8 (mod 0x40).
  * While the count is non-zero and y is negative the piece moves (its velocity f4C..f50 added to f44..f48, those added to the 16.16 position, which func_80030150 rounds
  * to pos; the rounded x, y, z are saved at 0x90..0x94); otherwise it is removed. Then it waits for the hit word at 0xBC (bit 0x02000000 set: the state steps), else
  * registers itself (func_800341BC) and steps the state when Contact_probe_actor says so; bit 2 of f0F suppresses the sound Stage_idx_damage_hit_mask(.., 0x28).
@@ -751,7 +751,7 @@ void Stg_sprite_drop_step(StgRec *r) {
             ((StgFxView *)((u8 *)r + 0x8C))->f97 = D_801163E1[idx * 2]; /* PS1-layout */
         }
         ((StgFxView *)((u8 *)r + 0x8C))->f8C = 0x2C808080; /* PS1-layout: the view starts at 0x8C */
-        func_8002CA10(&r->pos, 0x30, 0x200, 0);
+        Shadow_queue_at_ground(&r->pos, 0x30, 0x200, 0);
     }
     if (r->f0B != 0 && r->pos.y < 0) {
         /* Caching r->f44: formlint 17 differing lines. */
@@ -1171,7 +1171,7 @@ void St0a_woods_homing_object_obj_call(ObjHdr *h) {
     ((StgRec *)h)->f88 = *(s32 *)((u8 *)(StgRec *)h + ((StgRec *)h)->state * 4 + 0xCC); /* PS1-layout: the word at 0xCC + 4 * state */
     tmp = ((StgRec *)h)->pos;
     tmp.y += 0x320;
-    func_8002CA10(&tmp, 0x20, 0x200, 0);
+    Shadow_queue_at_ground(&tmp, 0x20, 0x200, 0);
 }
 
 typedef struct {
@@ -1747,7 +1747,7 @@ PS1_LAYOUT(StgBlk52, 0x34);
 s32 func_8004B414(u8 *);
 extern s8 Game_stage[];
 void Stg_fill_position_effect_19(StgRec *, StgFx *);
-/* Collision response; returns 1 when it comes to rest, else 0. hit = func_8004B414 (record); when it is not 0: with mask 0x1000 in hit, when |f46| <= 0xA00 ret = 1 and f44, f46, f48, f4C, f4E and f50 = 0, else f46 = |f46 * 0xA0| >> 8 and f44 and f48 are halved; then, when Game_stage[0] is 0xB and pos.y is -1: Pool_defer_child_effect_free (record), func_8001A050 (0x102, pos), func_80031618 gives an effect (when it gets one, it gets the block at +0x88 copied to +0x14), then in any case Stg_fill_position_effect_19 (record, effect); else func_8001A050 (0xB3, pos) and, when func_80031618 gives an effect, one with kind = 1, f2 = 0x83, f3 = 0 and that block. Without mask 0x1000 the effect is made the same way, with the sound only unless Game_stage[0] is 0xB and pos.y is -1. Still when hit is not 0, at the end func_8004AC8C (record + 0x44, hit).
+/* Collision response; returns 1 when it comes to rest, else 0. hit = func_8004B414 (record); when it is not 0: with mask 0x1000 in hit, when |f46| <= 0xA00 ret = 1 and f44, f46, f48, f4C, f4E and f50 = 0, else f46 = |f46 * 0xA0| >> 8 and f44 and f48 are halved; then, when Game_stage[0] is 0xB and pos.y is -1: Pool_defer_child_effect_free (record), func_8001A050 (0x102, pos), func_80031618 gives an effect (when it gets one, it gets the block at +0x88 copied to +0x14), then in any case Stg_fill_position_effect_19 (record, effect); else func_8001A050 (0xB3, pos) and, when func_80031618 gives an effect, one with kind = 1, f2 = 0x83, f3 = 0 and that block. Without mask 0x1000 the effect is made the same way, with the sound only unless Game_stage[0] is 0xB and pos.y is -1. Still when hit is not 0, at the end Contact_reflect_speed (record + 0x44, hit).
  * The bounce hit test of a throwable object (called from Stg_throwable_launch and the flight states). */
 s32 Stg_throwable_hit_bounce(StgRec *rec) {
     s32 ret = 0;
@@ -1806,7 +1806,7 @@ s32 Stg_throwable_hit_bounce(StgRec *rec) {
                 *(StgBlk52 *)((u8 *)fx + 0x14) = *(StgBlk52 *)((u8 *)rec + 0x88); /* PS1-layout */
             }
         }
-        func_8004AC8C((SVECTOR *)((u8 *)rec + 0x44), hit); /* PS1-layout */
+        Contact_reflect_speed((SVECTOR *)((u8 *)rec + 0x44), hit); /* PS1-layout */
     }
     return ret;
 }

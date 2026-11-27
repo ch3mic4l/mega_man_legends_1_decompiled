@@ -721,7 +721,7 @@ void St1a_step_model_row_script_pair_rows_0D_0F(StgRec *rec, void *cursors) {
     }
     sequence_pair->cur1 = PS1_P(u8, sequence_pair->str1)[sequence_pair->idx1];
     if ((s8)sequence_pair->cur1 != sequence_pair->prev1) {
-        func_8002D320(rec->f88, 0xE000D, func_8002D404((s8)sequence_pair->cur1, 0x3E, 0x3A, 4));
+        Model_rows_copy_with_delta(rec->f88, 0xE000D, Math_pack_divmod_scaled((s8)sequence_pair->cur1, 0x3E, 0x3A, 4));
     }
     sequence_pair->prev1 = sequence_pair->cur1;
     second_cursor = sequence_pair->idx2;
@@ -736,7 +736,7 @@ void St1a_step_model_row_script_pair_rows_0D_0F(StgRec *rec, void *cursors) {
     }
     sequence_pair->cur2 = PS1_P(u8, sequence_pair->str2)[sequence_pair->idx2];
     if ((s8)sequence_pair->cur2 != sequence_pair->prev2) {
-        func_8002D320(rec->f88, 0x10000F, func_8002D404((s8)sequence_pair->cur2, 0x3E, 0x3A, 4));
+        Model_rows_copy_with_delta(rec->f88, 0x10000F, Math_pack_divmod_scaled((s8)sequence_pair->cur2, 0x3E, 0x3A, 4));
     }
     sequence_pair->prev2 = sequence_pair->cur2;
 }

@@ -61,8 +61,8 @@ void Title_step_actor_shift_z_and_sound_111(TitleCtl *h);
 void Title_open_message_05_and_release_actor(TitleCtl *h);
 void func_80101220(TitleCtl *arg0);
 void Title_open_message_0E_and_cue_paprika(TitleCtl *h);
-void func_8002D320(u32, u32, s32);
-s32 func_8002D404(u32, s32, s32, u32);
+void Model_rows_copy_with_delta(u32, u32, s32);
+s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
 extern s8 D_8012E45C;
 extern s8 D_8012E45D;
 void Title_open_message_08_and_apply_model_cues(TitleCtl *h);
@@ -192,7 +192,7 @@ void func_80042314(u8 *);
 void func_8001F1DC(void);
 void Sound_queue_command(u16, s32, s32);
 void func_8001F158(void);
-s32 func_8001DE84(void);
+s32 Scene_check_skip_request(void);
 void Player_clear_request(void);
 void Cd_enqueue_2(s32, s32, s32);
 void Sound_key_off_voices_15_to_23(void);
@@ -860,13 +860,13 @@ typedef struct {
 } St05Win;
 PS1_LAYOUT(St05Win, 4);
 extern St05Win D_801319D4[16]; /* the windows of x and z */
-void func_8002CA10(void *, s32, s32, s32);
+void Shadow_queue_at_ground(void *, s32, s32, s32);
 s32 St05_append_attack_near_objects(StgRec *arg0);
 
 /* The per-frame step of a stage object of the D_80131988 mode table (the twin of St05_actor_shadow_step for D_80130AB8): the previous-frame copies (the animation +0xAD, the position, fixed position and rotation), the 14
  * halfwords at +0x186 (stride 8) set to 0x4210, a random halfword and the square root of +0x80 in the sub-record at +0x440, the mode handler D_80131988[f08], the animation start (func_80032488, or func_800322A8 with the
  * new animation), the effect St05_append_attack_near_objects with sub flag 8, the window of D_801319D4 the player (+0xEC, 0..16) and the object (+0xED, 0..3) stand in, and with sub flags 0x100 and 0x80 the shadow draws
- * (func_8002CA10) at the f180 vectors 0 and 3, 6, 9, 12 lifted by 0x1E0 and 0xA0. Reached after a poke (f09 := 4, f0A := 0 on a D_80132190 object, T9zk): Actor_step_pool_40's object loop then runs it for another record. */
+ * (Shadow_queue_at_ground) at the f180 vectors 0 and 3, 6, 9, 12 lifted by 0x1E0 and 0xA0. Reached after a poke (f09 := 4, f0A := 0 on a D_80132190 object, T9zk): Actor_step_pool_40's object loop then runs it for another record. */
 /* ObjCall handler (objhdr.h): the slot loop of Actor_step_pool_40 calls it with the record as an ObjHdr. */
 /* FUNCTIONAL: D7: raw +0x440 sub pointer retained across calls.
  * Original matching C retained verbatim; the PS1 build uses the original assembly. */
@@ -929,14 +929,14 @@ void St05_step_attack_actor_shadow(ObjHdr *h) {
     if (*(u16 *)sub & 0x100) {
         v = *(SVECTOR *)((u8 *)obj + 0x180); /* PS1-layout */
         v.vy += 0x1E0;
-        func_8002CA10(&v, 0x12C, 0x200, 0);
+        Shadow_queue_at_ground(&v, 0x12C, 0x200, 0);
     }
     if (*(u16 *)sub & 0x80) {
         i = 3;
         do {
             v = *(SVECTOR *)((u8 *)obj + i * 8 + 0x180); /* PS1-layout */
             v.vy += 0xA0;
-            func_8002CA10(&v, 0xC8, 0x155, obj->f56);
+            Shadow_queue_at_ground(&v, 0xC8, 0x155, obj->f56);
             i += 3;
         } while (i < 0xD);
     }
@@ -1871,7 +1871,7 @@ copy:
     }
 }
 
-void func_8001B33C(void);
+void Sound_stop_used_slots(void);
 extern StgPos D_80131A1C;
 extern u8 D_80131A4C[12];
 
@@ -1892,7 +1892,7 @@ void Stg_step_downtown_spark_sequence(StgRec *obj) {
 
     if (((PL_WORK *)D_800B51B0)->life >= 0) {
         func_8001DA8C(0x660);
-        func_8001B33C();
+        Sound_stop_used_slots();
     }
     switch (obj->state) {
     case 0:
@@ -2696,8 +2696,8 @@ void St05_step_kind9_animation(StgRec *rec) {
     } else if (D_80131A70[rec->f0D * 2] != -1) {
         func_80032488(rec);
     }
-    func_8002D320(rec->f88, 0x10000F, func_8002D404(D_80131B00[D_8013807C * 2], 0x33, 0x37, 5));
-    func_8002D320(rec->f88, 0x120011, func_8002D404(D_80131B01[D_8013807C * 2], 0x33, 0x37, 5));
+    Model_rows_copy_with_delta(rec->f88, 0x10000F, Math_pack_divmod_scaled(D_80131B00[D_8013807C * 2], 0x33, 0x37, 5));
+    Model_rows_copy_with_delta(rec->f88, 0x120011, Math_pack_divmod_scaled(D_80131B01[D_8013807C * 2], 0x33, 0x37, 5));
     if (pl->f184 == PS1_A(rec)) {
         rec->f09 = 1;
         rec->state = 0;
@@ -3010,11 +3010,11 @@ void Stg_step_animation_block(ObjHdr *header) {
     }
     cue = animation->f0C;
     if ((s16)animation->f0E != cue) {
-        func_8002D320(obj->f88, 0x10000F, func_8002D404((u32)cue, 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(obj->f88, 0x10000F, Math_pack_divmod_scaled((u32)cue, 0x33, 0x37, 5));
     }
     cue = animation->f10;
     if ((s16)animation->f12 != cue) {
-        func_8002D320(obj->f88, 0x120011, func_8002D404((u32)cue, 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(obj->f88, 0x120011, Math_pack_divmod_scaled((u32)cue, 0x33, 0x37, 5));
     }
 }
 
@@ -3776,7 +3776,7 @@ void St05_init_halfword_table_pair(u8 *block, s32 table_index) {
 
 /* Steps two halfword tables of the block (StgTabRec). For the first, f00 is saved to f02 and the index f04 advances along the halfwords
  * at the address f0C: unless the next entry is 0x3FFF it adds 1, or clears the index when that entry is 0x7FFF; f00 is then the entry at
- * the index. When it changed, func_8002D320(f88, 0x10000F, func_8002D404(value, 0x33, 0x37, 5)) is called. The second table does the
+ * the index. When it changed, Model_rows_copy_with_delta(f88, 0x10000F, Math_pack_divmod_scaled(value, 0x33, 0x37, 5)) is called. The second table does the
  * same with f06, f08, f0A and the address f10, and the call uses 0x120011. */
 void St05_step_halfword_table_pair(StgRec *obj, StgTabRec *table_record) {
     StgTabRec *t = table_record;
@@ -3796,7 +3796,7 @@ void St05_step_halfword_table_pair(StgRec *obj, StgTabRec *table_record) {
     /* NEEDED (formlint): cast `(s16)` removed (expression): 13 differing lines, size 328 -> 332 B. */
     if ((s16)val != t->f02) {
         /* NEEDED (formlint): cast `(s16)` removed (expression): 10 differing lines. */
-        func_8002D320(obj->f88, 0x10000F, func_8002D404((s16)val, 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(obj->f88, 0x10000F, Math_pack_divmod_scaled((s16)val, 0x33, 0x37, 5));
     }
 
     t->f08 = t->f06;
@@ -3813,7 +3813,7 @@ void St05_step_halfword_table_pair(StgRec *obj, StgTabRec *table_record) {
     /* NEEDED (formlint): cast `(s16)` removed (expression): 12 differing lines, size 328 -> 332 B. */
     if ((s16)val != t->f08) {
         /* NEEDED (formlint): cast `(s16)` removed (expression): 10 differing lines. */
-        func_8002D320(obj->f88, 0x120011, func_8002D404((s16)val, 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(obj->f88, 0x120011, Math_pack_divmod_scaled((s16)val, 0x33, 0x37, 5));
     }
 }
 
@@ -3988,7 +3988,7 @@ void Stg_sprite_drop_init(StgRec *obj) {
 
 /* The step of the effect that Stg_sprite_drop_init sets up. f0B is counted down. With the mask 1 of f0F clear, the halfword +0x9A moves up by 8
  * (masked with 0x3F); with it set, the texture bytes +0x96 and +0x97 come from D_80131CC4/CC5 (or D_80131CD0/CD1 when the mask 8 of f0F
- * is set) at ((0xF0 - f0B) % 6) * 2, f8C is 0x2C808080 and func_8002CA10(&pos, 0x30, 0x200, 0) is called. While f0B is not 0 and
+ * is set) at ((0xF0 - f0B) % 6) * 2, f8C is 0x2C808080 and Shadow_queue_at_ground(&pos, 0x30, 0x200, 0) is called. While f0B is not 0 and
  * pos.y is below 0, f44, f46 and f48 gain f4C, f4E and f50, f1C, f20 and f24 gain those shifted left by 8, func_80030150 is called
  * on them and pos, and pos is copied to +0x90..+0x94; otherwise f00 is cleared and func_800318D8 is called. When the mask 0x02000000
  * of the word +0xBC is set, that word is cleared, f08 moves up by 1 and it returns. Else func_800341BC registers the area again,
@@ -4018,7 +4018,7 @@ void Stg_sprite_drop_step(StgRec *rec) {
             *((u8 *)rec + 0x97) = D_80131CD1[rem * 2]; /* PS1-layout */
         }
         rec->f8C = 0x2C808080;
-        func_8002CA10(&rec->pos, 0x30, 0x200, 0);
+        Shadow_queue_at_ground(&rec->pos, 0x30, 0x200, 0);
     }
     if ((rec->f0B != 0) && (rec->pos.y < 0)) {
         /* Caching rec->f44: formlint 17 differing lines. */
@@ -4969,7 +4969,7 @@ void Stg_fill_position_effect_19(StgRec *, StgFx *);
  * halved. Effects follow when the mask is nonzero. With 0x1000 and Game_stage 0xB with pos.y -1, the record is freed (Pool_defer_child_effect_free),
  * sound 0x102 plays (func_8001A050) and Stg_fill_position_effect_19 fills an effect record from func_80031618, which first gets the 0x34 bytes at +0x88
  * copied to its +0x14. Otherwise sound 0xB3 plays (skipped without 0x1000 when that stage and pos.y hold) and the effect record gets
- * kind 1, f2 0x83, f3 0 and the same copy. Last func_8004AC8C is called on the words at +0x44 with the hit mask.
+ * kind 1, f2 0x83, f3 0 and the same copy. Last Contact_reflect_speed is called on the words at +0x44 with the hit mask.
  * The bounce hit test of a throwable object (called from Stg_throwable_launch and the flight states). */
 s32 Stg_throwable_hit_bounce(StgRec *obj) {
     s32 ret = 0;
@@ -5028,7 +5028,7 @@ s32 Stg_throwable_hit_bounce(StgRec *obj) {
                 *(StgBlk52 *)((u8 *)fx + 0x14) = *(StgBlk52 *)((u8 *)obj + 0x88); /* PS1-layout */
             }
         }
-        func_8004AC8C((SVECTOR *)((u8 *)obj + 0x44), hit); /* PS1-layout */
+        Contact_reflect_speed((SVECTOR *)((u8 *)obj + 0x44), hit); /* PS1-layout */
     }
     return ret;
 }
@@ -6234,7 +6234,7 @@ extern u32 D_80132294[];
 
 /* Per-frame step of a scaled stage object (kind unknown): saves the previous position, rotation and fixed-point position, runs the mode handler D_80132294[f08], then
  * rebuilds the object's matrix from scratch: the scale (the halfword at +0xE6 in all three axes) times the rotation from the angles at +0x54, with the position
- * copy at +0xAC; draws it (func_8002CA10) when bit 2 of the flags is set. `ident` is the stack copy of an identity matrix the rotation is built in. */
+ * copy at +0xAC; draws it (Shadow_queue_at_ground) when bit 2 of the flags is set. `ident` is the stack copy of an identity matrix the rotation is built in. */
 void Stg_hoverer_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     MATRIX *orient;
@@ -6271,7 +6271,7 @@ void Stg_hoverer_run(ObjHdr *h) {
     RotMatrix((SVECTOR *)((u8 *)obj + 0x54), (MATRIX *)ident); /* PS1-layout */
     MulMatrix(orient, (MATRIX *)ident);
     if (obj->f00 & 2) {
-        func_8002CA10((u8 *)obj + 0xAC, 0x30, 0x200, obj->f56); /* PS1-layout */
+        Shadow_queue_at_ground((u8 *)obj + 0xAC, 0x30, 0x200, obj->f56); /* PS1-layout */
     }
 }
 

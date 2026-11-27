@@ -13,7 +13,7 @@
 #include <stdint.h>
 #include <string.h>
 void st02__St02_step_tumbling_arc_fx(ObjHdr *);
-void __real_func_8002CA10(void *, s32, s32, s32);
+void __real_Shadow_queue_at_ground(void *, s32, s32, s32);
 #define REC 0x1E0000u
 #define SIZE 0x48u
 typedef struct { u32 kind, a, b, c, d; u8 rec[SIZE], matrix[32]; s32 scale[3]; s16 pos[3]; } Call;
@@ -62,13 +62,13 @@ static MATRIX *scale_matrix(MATRIX *m,VECTOR *v) {
     record(&actual,ps1ram,4,0,0,0,0,m,&v->vx,NULL);
     wr32((u8 *)m+28,0x7ABCDEF0u); /* PS1-layout */ callback(ps1ram,4); return m;
 }
-void __wrap_func_8002CA10(void *pos,s32 flags,s32 divisor,s32 low) {
-    if(!active) { __real_func_8002CA10(pos,flags,divisor,low); return; }
+void __wrap_Shadow_queue_at_ground(void *pos,s32 flags,s32 divisor,s32 low) {
+    if(!active) { __real_Shadow_queue_at_ground(pos,flags,divisor,low); return; }
     record(&actual,ps1ram,5,(u32)((u8 *)pos-ps1ram),(u32)flags,(u32)divisor,(u32)low,NULL,NULL,pos);
     ps1ram[REC+0x3E]^=0x5A;
 }
 _Static_assert(__builtin_types_compatible_p(__typeof__(rotate_z),__typeof__(RotMatrixZ)),"Z ABI");
-_Static_assert(__builtin_types_compatible_p(__typeof__(__wrap_func_8002CA10),__typeof__(func_8002CA10)),"ground ABI");
+_Static_assert(__builtin_types_compatible_p(__typeof__(__wrap_Shadow_queue_at_ground),__typeof__(Shadow_queue_at_ground)),"ground ABI");
 static void model(unsigned flaw) {
     u32 words[8]={0x1000,0,0x1000,0,0x1000,0,0,0};
     s32 scale[3]={0x200,0x200,0x200};

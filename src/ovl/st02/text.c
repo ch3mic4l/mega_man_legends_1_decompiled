@@ -1199,7 +1199,7 @@ void Stg_run_row_handler(StgHdlRec *scene) {
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 s32 Cd_is_reading(void);
-s32 func_8001DE84(void);
+s32 Scene_check_skip_request(void);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 void Cd_enqueue_2(s32, s32, s32);
@@ -1248,7 +1248,7 @@ void Stg_scene_step_start(StgHdlRec *scene) {
         ((StgRec *)scene)->f04 += 1;
         /* fallthrough */
     case 5:
-        if (D_80098A72 == 0 && (*PS1_P(u8, scene->fA4) == 0xFF || func_8001DE84() != 0)) {
+        if (D_80098A72 == 0 && (*PS1_P(u8, scene->fA4) == 0xFF || Scene_check_skip_request() != 0)) {
             Fade_start_task(0xA);
             ((StgRec *)scene)->f04 += 1;
         }
@@ -1649,32 +1649,32 @@ void Stg_animated_actor_frame_update(ObjHdr *obj) {
     Actor_pose_build_yxz((u8 *)rec);
 }
 
-void func_8002D320(u32 arg0, u32 arg1, s32 arg2);
-s32 func_8002D404(u32 arg0, s32 arg1, s32 arg2, u32 arg3);
+void Model_rows_copy_with_delta(u32 arg0, u32 arg1, s32 arg2);
+s32 Math_pack_divmod_scaled(u32 arg0, s32 arg1, s32 arg2, u32 arg3);
 extern u32 D_801075F0[];
 extern volatile u32 D_8010A5F8; /* a stored address (u32 slot); matching: volatile keeps the original reload and scheduling (without it three functions change 12-13 lines each and shrink from 116 to 108 bytes) */
 extern u16 D_8010A5FC;
 
-/* Sets D_8010A5F8 = D_801075F0[sequence_index] and D_8010A5FC = 0, then func_8002D320(f88, 0x110010,
- * func_8002D404(the byte at the address in D_8010A5F8, 0x2A, 0x33, 6)). */
+/* Sets D_8010A5F8 = D_801075F0[sequence_index] and D_8010A5FC = 0, then Model_rows_copy_with_delta(f88, 0x110010,
+ * Math_pack_divmod_scaled(the byte at the address in D_8010A5F8, 0x2A, 0x33, 6)). */
 /* Proposed globals: Stg_sequence_a_cursor, Stg_sequence_a_tick. */
 void Stg_start_sequence_a(StgRec *rec, s32 sequence_index) {
     D_8010A5F8 = D_801075F0[sequence_index];
     D_8010A5FC = 0;
-    func_8002D320(rec->f88, 0x110010, func_8002D404(*PS1_P(u8, D_8010A5F8), 0x2A, 0x33, 6));
+    Model_rows_copy_with_delta(rec->f88, 0x110010, Math_pack_divmod_scaled(*PS1_P(u8, D_8010A5F8), 0x2A, 0x33, 6));
 }
 
 extern u32 D_80107614[];
 extern volatile u32 D_8010A600; /* a stored address (u32 slot); matching: volatile keeps the original reload and scheduling (without it three functions change 12-13 lines each and shrink from 116 to 108 bytes) */
 extern u16 D_8010A604;
 
-/* Sets D_8010A600 = D_80107614[sequence_index] and D_8010A604 = 0, then func_8002D320(f88, 0x130012,
- * func_8002D404(the byte at the address in D_8010A600, 0x2A, 0x33, 6)). */
+/* Sets D_8010A600 = D_80107614[sequence_index] and D_8010A604 = 0, then Model_rows_copy_with_delta(f88, 0x130012,
+ * Math_pack_divmod_scaled(the byte at the address in D_8010A600, 0x2A, 0x33, 6)). */
 /* Proposed globals: Stg_sequence_b_cursor, Stg_sequence_b_tick. */
 void Stg_start_sequence_b(StgRec *rec, s32 sequence_index) {
     D_8010A600 = D_80107614[sequence_index];
     D_8010A604 = 0;
-    func_8002D320(rec->f88, 0x130012, func_8002D404(*PS1_P(u8, D_8010A600), 0x2A, 0x33, 6));
+    Model_rows_copy_with_delta(rec->f88, 0x130012, Math_pack_divmod_scaled(*PS1_P(u8, D_8010A600), 0x2A, 0x33, 6));
 }
 
 /* Scene trigger tick advances two effect sequences, following nonpositive tick backsteps and
@@ -1704,7 +1704,7 @@ void Stg_step_sequences_ab(StgRec *rec) {
     if ((s16)elapsed_ticks == entry->ticks) {
         D_8010A5F8 = cursor + 4;
         D_8010A5FC = 0;
-        func_8002D320(rec->f88, 0x110010, func_8002D404(entry[1].id, 0x2A, 0x33, 6));
+        Model_rows_copy_with_delta(rec->f88, 0x110010, Math_pack_divmod_scaled(entry[1].id, 0x2A, 0x33, 6));
     }
     duration = PS1_P_LOW(StgSeqEnt, D_8010A600)->ticks;
     if (duration <= 0) {
@@ -1718,7 +1718,7 @@ void Stg_step_sequences_ab(StgRec *rec) {
     if ((s16)elapsed_ticks == entry->ticks) {
         D_8010A600 = cursor + 4;
         D_8010A604 = 0;
-        func_8002D320(rec->f88, 0x130012, func_8002D404(entry[1].id, 0x2A, 0x33, 6));
+        Model_rows_copy_with_delta(rec->f88, 0x130012, Math_pack_divmod_scaled(entry[1].id, 0x2A, 0x33, 6));
     }
 }
 #else
@@ -1975,24 +1975,24 @@ extern u32 D_8010781C[];
 extern volatile u32 D_8010A610; /* a stored address (u32 slot); matching: volatile keeps the original reload and scheduling (without it three functions change 12-13 lines each and shrink from 116 to 108 bytes) */
 extern u16 D_8010A614;
 
-/* Sets D_8010A610 = D_8010781C[sequence_index] and D_8010A614 = 0, then func_8002D320(f88, 0x110010,
- * func_8002D404(the byte at the address in D_8010A610, 0x33, 0x37, 5)). */
+/* Sets D_8010A610 = D_8010781C[sequence_index] and D_8010A614 = 0, then Model_rows_copy_with_delta(f88, 0x110010,
+ * Math_pack_divmod_scaled(the byte at the address in D_8010A610, 0x33, 0x37, 5)). */
 void Stg_start_sequence_c(StgRec *rec, s32 sequence_index) {
     D_8010A610 = D_8010781C[sequence_index];
     D_8010A614 = 0;
-    func_8002D320(rec->f88, 0x110010, func_8002D404(*PS1_P(u8, D_8010A610), 0x33, 0x37, 5));
+    Model_rows_copy_with_delta(rec->f88, 0x110010, Math_pack_divmod_scaled(*PS1_P(u8, D_8010A610), 0x33, 0x37, 5));
 }
 
 extern u32 D_80107844[];
 extern volatile u32 D_8010A618; /* a stored address (u32 slot); matching: volatile keeps the original reload, as for D_8010A610 above */
 extern u16 D_8010A61C;
 
-/* Sets D_8010A618 = D_80107844[sequence_index] and D_8010A61C = 0, then func_8002D320(f88, 0x130012,
- * func_8002D404(the byte at the address in D_8010A618, 0x33, 0x37, 5)). */
+/* Sets D_8010A618 = D_80107844[sequence_index] and D_8010A61C = 0, then Model_rows_copy_with_delta(f88, 0x130012,
+ * Math_pack_divmod_scaled(the byte at the address in D_8010A618, 0x33, 0x37, 5)). */
 void Stg_start_sequence_d(StgRec *rec, s32 sequence_index) {
     D_8010A618 = D_80107844[sequence_index];
     D_8010A61C = 0;
-    func_8002D320(rec->f88, 0x130012, func_8002D404(*PS1_P(u8, D_8010A618), 0x33, 0x37, 5));
+    Model_rows_copy_with_delta(rec->f88, 0x130012, Math_pack_divmod_scaled(*PS1_P(u8, D_8010A618), 0x33, 0x37, 5));
 }
 
 /* Scene trigger tick advances the C/D effect sequences with duration backsteps and starts each
@@ -2018,7 +2018,7 @@ void Stg_step_sequences_cd(StgRec *rec) {
     if ((s16)elapsed_ticks == entry->ticks) {
         D_8010A610 = cursor + 4;
         D_8010A614 = 0;
-        func_8002D320(rec->f88, 0x110010, func_8002D404(entry[1].id, 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(rec->f88, 0x110010, Math_pack_divmod_scaled(entry[1].id, 0x33, 0x37, 5));
     }
     duration = PS1_P_LOW(StgSeqEnt, D_8010A618)->ticks;
     if (duration <= 0) {
@@ -2032,7 +2032,7 @@ void Stg_step_sequences_cd(StgRec *rec) {
     if ((s16)elapsed_ticks == entry->ticks) {
         D_8010A618 = cursor + 4;
         D_8010A61C = 0;
-        func_8002D320(rec->f88, 0x130012, func_8002D404(entry[1].id, 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(rec->f88, 0x130012, Math_pack_divmod_scaled(entry[1].id, 0x33, 0x37, 5));
     }
 }
 #else

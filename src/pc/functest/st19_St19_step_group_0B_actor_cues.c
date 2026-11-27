@@ -27,7 +27,7 @@ extern u32 D_8011A378[], D_8011A308[]; /* the initialisers' tables, in the synth
 #define TABA 0x11A378u        /* D_8011A378, the first script's table */
 #define TABB 0x11A308u        /* D_8011A308, the second script's */
 #define NTABA 12
-/* the stepper's sound ids (first, second script) and func_8002D404's constant arguments */
+/* the stepper's sound ids (first, second script) and Math_pack_divmod_scaled's constant arguments */
 static const u32 SNDK[5] = {0x110010, 0x130012, 0x2A, 0x40, 6};
 #define NTABB 28
 #define ACT 0x1B0000u            /* the record; its sub-record at +0x4E0 */

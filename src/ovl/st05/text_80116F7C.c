@@ -55,8 +55,8 @@ void Title_step_actor_shift_z_and_sound_111(TitleCtl *h);
 void Title_open_message_05_and_release_actor(TitleCtl *h);
 void func_80101220(TitleCtl *arg0);
 void Title_open_message_0E_and_cue_paprika(TitleCtl *h);
-void func_8002D320(u32, u32, s32);
-s32 func_8002D404(u32, s32, s32, u32);
+void Model_rows_copy_with_delta(u32, u32, s32);
+s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
 extern s8 D_8012E45C;
 extern s8 D_8012E45D;
 void Title_open_message_08_and_apply_model_cues(TitleCtl *h);
@@ -186,7 +186,7 @@ void func_80042314(u8 *);
 void func_8001F1DC(void);
 void Sound_queue_command(u16, s32, s32);
 void func_8001F158(void);
-s32 func_8001DE84(void);
+s32 Scene_check_skip_request(void);
 void Player_clear_request(void);
 void Cd_enqueue_2(s32, s32, s32);
 void Sound_key_off_voices_15_to_23(void);
@@ -1382,7 +1382,7 @@ void St05_step_tossed_bounce(StgRec *rec) {
                 fx->f20 = rec->pos.z;
             }
         }
-        func_8004AC8C(PS1_P(SVECTOR, PS1_A(rec) + 0x44), hit);
+        Contact_reflect_speed(PS1_P(SVECTOR, PS1_A(rec) + 0x44), hit);
     }
     if ((s8)rec->f0E >= 3 && (s8)rec->f0F >= 2) {
         func_8001DA8C(0x642);

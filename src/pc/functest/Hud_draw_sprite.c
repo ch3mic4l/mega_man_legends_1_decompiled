@@ -1,6 +1,6 @@
-/* Equivalence test of the FUNCTIONAL `func_8005D298` (src/main/game_800485E4.c): draws a 2D sprite record as a textured quad (POLY_FT4) at an offset and links it
+/* Equivalence test of the FUNCTIONAL `Hud_draw_sprite` (src/main/game_800485E4.c): draws a 2D sprite record as a textured quad (POLY_FT4) at an offset and links it
  * into the display buffer's ordering table. Title rung of `build/pc/fncov/default.json` (a leaf: no call).
- * The expectation comes from the original asm, read instruction by instruction (func_8005D298.s of the matching build's split):
+ * The expectation comes from the original asm, read instruction by instruction (Hud_draw_sprite.s of the matching build's split):
  *
  *   - the record (arg0) is read with LOAD HALFWORD (sign-extending) at +4 (offx), +6 (offy), +8 (tw), +0xA (th); the bytes u at +0xC and v at +0xD;
  *   - arg3 (size): when its low 16 bits are non-zero the width is its low byte and the height its second byte (bits 8..15; bits 16..31 are ignored);
@@ -48,7 +48,7 @@ static u32 tag_with_link(u32 w, u32 link) {
 #include <stdio.h>
 #include <string.h>
 
-void func_8005D298(u8 *rec, s32 x, s32 y, u32 size);
+void Hud_draw_sprite(u8 *rec, s32 x, s32 y, u32 size);
 
 #define OFF_PTR 0x00098934u /* D_80098934: the display buffer's address */
 #define DB 0x00100000u
@@ -271,18 +271,18 @@ static void run_case(const In *in, u32 tag, int kseg1_pointer) {
         FT_CHECK(sp_cons == (PS1_KSEG0_BASE + strip(sp_model)));
     ok = !first_diff(shadow, want, &bad);
     if (!ok)
-        fprintf(stderr, "func_8005D298: case %u: model vs construction at 0x%X: model 0x%02X construction 0x%02X\n", tag, bad, shadow[bad], want[bad]);
+        fprintf(stderr, "Hud_draw_sprite: case %u: model vs construction at 0x%X: model 0x%02X construction 0x%02X\n", tag, bad, shadow[bad], want[bad]);
     FT_CHECK(ok);
 
-    func_8005D298(ps1ram + REC, in->x, in->y, in->size);
+    Hud_draw_sprite(ps1ram + REC, in->x, in->y, in->size);
 
     ok = !first_diff(ps1ram, want, &bad);
     if (!ok)
-        fprintf(stderr, "func_8005D298: case %u: 0x%X: got 0x%02X want 0x%02X (x %d y %d size 0x%X)\n", tag, bad, ps1ram[bad], want[bad], in->x, in->y, in->size);
+        fprintf(stderr, "Hud_draw_sprite: case %u: 0x%X: got 0x%02X want 0x%02X (x %d y %d size 0x%X)\n", tag, bad, ps1ram[bad], want[bad], in->x, in->y, in->size);
     FT_CHECK(ok);
     sp_got = get_sp70();
     if (sp_got != sp_cons)
-        fprintf(stderr, "func_8005D298: case %u: scratch 0x70 is 0x%08X want 0x%08X\n", tag, sp_got, sp_cons);
+        fprintf(stderr, "Hud_draw_sprite: case %u: scratch 0x70 is 0x%08X want 0x%08X\n", tag, sp_got, sp_cons);
     FT_CHECK(sp_got == sp_cons);
     /* the rest of the scratchpad around the word is untouched */
     {
@@ -305,7 +305,7 @@ static void base_in(In *in) {
     in->prim_ptr = PS1_KSEG0_BASE + PRIM;
 }
 
-void functest_func_8005D298(void) {
+void functest_Hud_draw_sprite(void) {
     static const s16 H[] = {0, 1, -1, 0x7F, 0x80, 0xFF, 0x100, 0x7FFF, -0x8000, -0x7FFF, 0x1234};
     static const s32 XY[] = {0, 1, -1, 0x7FFF, 0x8000, 0xFFFF, 0x10000, -0x8000, -0x8001, 0x7FFFFFFF, (s32)SIGN_BIT, 0x12345678};
     static const u32 SIZES[] = {0u, 0x00010000u, 0xFFFF0000u, 0x0001u, 0x0100u, 0x0101u, 0x00FFu, 0xFF00u, 0xFFFFu, 0x1234u, 0xABCD0010u, 0x80u, 0x8000u, 0x1010u};
@@ -408,8 +408,8 @@ void functest_func_8005D298(void) {
         in2.x = in.x + 40;
         in2.prim_ptr = sp + 0x28u;
         init_case(&in, tag++);
-        func_8005D298(ps1ram + REC, in.x, in.y, in.size);
-        func_8005D298(ps1ram + REC, in2.x, in2.y, in2.size);
+        Hud_draw_sprite(ps1ram + REC, in.x, in.y, in.size);
+        Hud_draw_sprite(ps1ram + REC, in2.x, in2.y, in2.size);
         got_head = rd32(ps1ram, DB + 0x78);
         FT_CHECK(tag_link(got_head) == tag_link(PS1_KSEG0_BASE + p2));              /* the head names the second */
         FT_CHECK(tag_len(got_head) == tag_len(in.ot_head));                       /* its length byte kept */

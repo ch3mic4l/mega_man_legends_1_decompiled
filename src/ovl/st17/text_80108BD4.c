@@ -12,8 +12,8 @@ extern u8 D_80122060[];
 extern u8 D_80122074[];
 extern u8 D_80121AA8[];
 void Actor_pose_build_yxz(u8 *arg0);
-void func_8002D320(u32, u32, s32);
-s32 func_8002D404(u32, s32, s32, u32);
+void Model_rows_copy_with_delta(u32, u32, s32);
+s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
 void St17_step_cursor_effect_group(u8 *arg0);
 void St17_dispatch_particle(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
@@ -306,7 +306,7 @@ typedef struct {
 } StgScriptCur;
 PS1_LAYOUT(StgScriptCur, 0x14);
 /* Steps the two byte scripts (f04 indexed by fE, f08 indexed by f11): the next byte 0x7E holds the index, 0x7F wraps it to 0, anything else advances it.
- * The byte at the index goes to fC (fF); when it differs from fD (f10), func_8002D320(rec f88, 0x110010 (0x130012), func_8002D404(byte, 0x2A, 0x40, 6)) is called. fD (f10) then takes the byte. */
+ * The byte at the index goes to fC (fF); when it differs from fD (f10), Model_rows_copy_with_delta(rec f88, 0x110010 (0x130012), Math_pack_divmod_scaled(byte, 0x2A, 0x40, 6)) is called. fD (f10) then takes the byte. */
 void Stg_step_model_row_script_pair_2A_40_a(StgRec *obj, void *cur) {
     StgScriptCur *cursor = (StgScriptCur *)cur;
     s8 idx; /* matching: the index locals stay signed bytes (an s32 idx changes twelve listing lines and frame offsets; an s32 idx2 changes eighteen lines and shrinks the function from 328 to 320 bytes) */
@@ -323,7 +323,7 @@ void Stg_step_model_row_script_pair_2A_40_a(StgRec *obj, void *cur) {
     }
     cursor->fC = PS1_P(u8, cursor->f04)[cursor->fE];
     if ((s8)cursor->fC != cursor->fD) {
-        func_8002D320(obj->f88, 0x110010, func_8002D404((s8)cursor->fC, 0x2A, 0x40, 6));
+        Model_rows_copy_with_delta(obj->f88, 0x110010, Math_pack_divmod_scaled((s8)cursor->fC, 0x2A, 0x40, 6));
     }
     cursor->fD = cursor->fC;
     idx2 = cursor->f11;
@@ -337,7 +337,7 @@ void Stg_step_model_row_script_pair_2A_40_a(StgRec *obj, void *cur) {
     }
     cursor->fF = PS1_P(u8, cursor->f08)[cursor->f11];
     if ((s8)cursor->fF != cursor->f10) {
-        func_8002D320(obj->f88, 0x130012, func_8002D404((s8)cursor->fF, 0x2A, 0x40, 6));
+        Model_rows_copy_with_delta(obj->f88, 0x130012, Math_pack_divmod_scaled((s8)cursor->fF, 0x2A, 0x40, 6));
     }
     cursor->f10 = cursor->fF;
 }

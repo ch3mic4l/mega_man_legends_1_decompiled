@@ -232,8 +232,8 @@ typedef struct {
     s8 f11;         /* 0x11 */
 } StgScriptCur;
 PS1_LAYOUT(StgScriptCur, 0x14);
-s32 func_8002D404(u32, s32, s32, u32);
-void func_8002D320(u32, u32, s32);
+s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
+void Model_rows_copy_with_delta(u32, u32, s32);
 /* The same function as st17's Stg_step_model_row_script_pair_2A_40_a (identical asm: tools/families.py).
  * The same function as st0a's Stg_step_model_row_script_pair_2A_40 (identical asm: tools/families.py). */
 void Stg_step_model_row_script_pair_2A_40_b(u8 *h, void *cur) {
@@ -253,7 +253,7 @@ void Stg_step_model_row_script_pair_2A_40_b(u8 *h, void *cur) {
     }
     cursor->fC = PS1_P(u8, cursor->f04)[cursor->fE];
     if ((s8)cursor->fC != cursor->fD) {
-        func_8002D320(obj->f88, 0x110010, func_8002D404((s8)cursor->fC, 0x2A, 0x40, 6));
+        Model_rows_copy_with_delta(obj->f88, 0x110010, Math_pack_divmod_scaled((s8)cursor->fC, 0x2A, 0x40, 6));
     }
     cursor->fD = cursor->fC;
     idx2 = cursor->f11;
@@ -267,7 +267,7 @@ void Stg_step_model_row_script_pair_2A_40_b(u8 *h, void *cur) {
     }
     cursor->fF = PS1_P(u8, cursor->f08)[cursor->f11];
     if ((s8)cursor->fF != cursor->f10) {
-        func_8002D320(obj->f88, 0x130012, func_8002D404((s8)cursor->fF, 0x2A, 0x40, 6));
+        Model_rows_copy_with_delta(obj->f88, 0x130012, Math_pack_divmod_scaled((s8)cursor->fF, 0x2A, 0x40, 6));
     }
     cursor->f10 = cursor->fF;
 }
@@ -322,7 +322,7 @@ void St17_group_0B_step_text_cursors(void *obj_bytes, void *cursor) {
             if (command == 0x7F) {
                 text_cursor->f04 = 0;
             }
-            func_8002D320(((StgRec *)obj_bytes)->f88, 0x110010, func_8002D404(*(s8 *)(PS1_P(u8, text_cursor->f08) + text_cursor->f04), 0x2A, 0x40, 6));
+            Model_rows_copy_with_delta(((StgRec *)obj_bytes)->f88, 0x110010, Math_pack_divmod_scaled(*(s8 *)(PS1_P(u8, text_cursor->f08) + text_cursor->f04), 0x2A, 0x40, 6));
             text_cursor->f05 = PS1_P(u8, text_cursor->f08)[text_cursor->f04 + 1];
             text_cursor->f04 = (u8) text_cursor->f04 + 2;
         }
@@ -335,7 +335,7 @@ void St17_group_0B_step_text_cursors(void *obj_bytes, void *cursor) {
             if (command == 0x7F) {
                 text_cursor->f06 = 0;
             }
-            func_8002D320(((StgRec *)obj_bytes)->f88, 0x130012, func_8002D404(*(s8 *)(PS1_P(u8, text_cursor->f0C) + text_cursor->f06), 0x2A, 0x40, 6));
+            Model_rows_copy_with_delta(((StgRec *)obj_bytes)->f88, 0x130012, Math_pack_divmod_scaled(*(s8 *)(PS1_P(u8, text_cursor->f0C) + text_cursor->f06), 0x2A, 0x40, 6));
             text_cursor->f07 = PS1_P(u8, text_cursor->f0C)[text_cursor->f06 + 1];
             text_cursor->f06 = (u8) text_cursor->f06 + 2;
         }
@@ -635,7 +635,7 @@ void Stg_select_halfword_script_pair(u8 *unused_0, St19Ent *cursor, s32 script_i
 }
 
 /* Advance two halfword-script cursors, using 0x3FFF to stop and 0x7FFF to wrap.
- * Send changed values through func_8002D404 and func_8002D320 with owner f88.
+ * Send changed values through Math_pack_divmod_scaled and Model_rows_copy_with_delta with owner f88.
  * The script contents are not identified. */
 void Stg_step_model_row_halfword_script_pair_2A_40(void *obj_bytes, void *cursor) {
     StgTabRec *t = (StgTabRec *)cursor;
@@ -654,7 +654,7 @@ void Stg_step_model_row_halfword_script_pair_2A_40(void *obj_bytes, void *cursor
     val = *(u16 *)(PS1_P(u8, (u32)t->f0C) + t->f04 * 2);
     t->f00 = val;
     if ((s16)val != t->f02) {
-        func_8002D320(((StgRec *)obj_bytes)->f88, 0x110010, func_8002D404((s16)val, 0x2A, 0x40, 6));
+        Model_rows_copy_with_delta(((StgRec *)obj_bytes)->f88, 0x110010, Math_pack_divmod_scaled((s16)val, 0x2A, 0x40, 6));
     }
     t->f02 = t->f00;
 
@@ -671,7 +671,7 @@ void Stg_step_model_row_halfword_script_pair_2A_40(void *obj_bytes, void *cursor
     val = *(u16 *)(PS1_P(u8, (u32)t->f10) + t->f0A * 2);
     t->f06 = val;
     if ((s16)val != t->f08) {
-        func_8002D320(((StgRec *)obj_bytes)->f88, 0x130012, func_8002D404((s16)val, 0x2A, 0x40, 6));
+        Model_rows_copy_with_delta(((StgRec *)obj_bytes)->f88, 0x130012, Math_pack_divmod_scaled((s16)val, 0x2A, 0x40, 6));
     }
     t->f08 = t->f06;
 }

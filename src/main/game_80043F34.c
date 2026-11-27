@@ -961,7 +961,7 @@ extern u8 D_8008A310[]; /* not $gp in the asm: size over 32 or unsized */
 
 /* The move step of a stage effect record (the twin of Stage_pickup_move, handler 1 of the dispatcher above): the acceleration halfwords (+0x32, +0x34, +0x36) are added to the speeds (+0x2C, +0x2E, +0x30), which are added to the
  * position (+0x38, +0x3A, +0x3C); StgFx_spray_tumble runs, and Contact_move_effect moves the old position to the new one against the stage (the table D_8008A310, 0xC bytes per entry of the kind in +0xA). On a hit the
- * position is the answer of the collision; on mask 0x1000 it halves the scale and vertical speed. When half the vertical speed is below 2, it sets countdown 1, resets the matrix and advances state; func_8004AC8C turns the speed by the answer;
+ * position is the answer of the collision; on mask 0x1000 it halves the scale and vertical speed. When half the vertical speed is below 2, it sets countdown 1, resets the matrix and advances state; Contact_reflect_speed turns the speed by the answer;
  * StgFx_spray_test_reach closes. */
 void StgFx_spray_move(u8 *rec) {
     StgPos next_pos;
@@ -1000,7 +1000,7 @@ void StgFx_spray_move(u8 *rec) {
             }
             *(u16 *)(rec + 0x2E) = (s32)((u32)*(u16 *)(rec + 0x2E) << 16) >> 17; /* PS1-layout */
         }
-        func_8004AC8C((SVECTOR *)(rec + 0x2C), collision); /* PS1-layout */
+        Contact_reflect_speed((SVECTOR *)(rec + 0x2C), collision); /* PS1-layout */
     }
     StgFx_spray_test_reach(rec);
 }
@@ -1314,7 +1314,7 @@ extern u8 D_8008A618[]; /* not $gp in the asm: size over 32 or unsized */
 /* The move step of a stage effect record (524 bytes; st00-SQUARE): the velocities (halfwords +0x32, +0x34, +0x36) are added to the speeds (+0x2C, +0x2E, +0x30), which are added to the position (+0x38, +0x3A, +0x3C);
  * Stage_pickup_tumble (byte +3 not 0) or Stage_pickup_spin runs, and Contact_move_effect moves the old position to the new one against the stage (the table D_8008A618, 0x30 bytes per kind and 0xC per entry). On a hit the position is the
  * answer of the collision; when the answer has bit 0x1000, or the countdown byte +0xB reaches 0, the vertical speed is halved, and below 2 the record restarts (countdown 0x96, matrix reset as Stage_pickup_spin, state byte +8 up);
- * func_8004AC8C turns the speed by the answer; Stage_effect_pickup_test closes. */
+ * Contact_reflect_speed turns the speed by the answer; Stage_effect_pickup_test closes. */
 void Stage_pickup_move(u8 *rec) {
     StgPos dst;
     StgPos src;
@@ -1355,7 +1355,7 @@ void Stage_pickup_move(u8 *rec) {
             }
             *(u16 *)(rec + 0x2E) = (s32)((u32)*(u16 *)(rec + 0x2E) << 16) >> 17; /* PS1-layout */
         }
-        func_8004AC8C((SVECTOR *)(rec + 0x2C), hit);
+        Contact_reflect_speed((SVECTOR *)(rec + 0x2C), hit); /* PS1-layout: speed vector at +0x2C */
     }
     Stage_effect_pickup_test(rec);
 }
