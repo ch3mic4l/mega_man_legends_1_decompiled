@@ -1571,7 +1571,11 @@ extern u16 D_80110F42[][25];
 /* Initialize the flagged model effect and its tile state.
  * Restore cached colours when flag 0x62D is set, then cache colours and vertices.
  * Select the state by model variant and prepare the effect texture. */
-/* FAKEMATCH(ps1-split, edited body): computed four-byte store, refused 2026-11-10; registered split macros (R1, 2026-11-19). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: the computed word at +0x0C spans f0C..f0F (D16,
+ * 2026-11-10); computed four-field stores have no allowed macro. A typed
+ * whole-kind view changes scheduling (516 vs 524 bytes); keep the original C.
+ * Synthetic oracle: st0e_Stg_init_flagged_model_effect covers every byte and call boundary. */
 void Stg_init_flagged_model_effect(StgRec *rec) {
     StgPos col; /* matching form: the original copies the table row to the stack and hands that copy over (8 bytes, lwl/lwr) */
     u32 i;
@@ -1586,30 +1590,33 @@ void Stg_init_flagged_model_effect(StgRec *rec) {
     if (Sce_flag_test(0x62D) != 0) {
         for (i = 0; i < 0x10; i++) {
             col = D_80110CF4[rec->f03][i];
-            Model_table_entry_set(PS1_GET_HALF_PAIR_WORD(rec->pos.x, rec->pos.y), i | 0x10000, (u8 *)&col);
+            Model_table_entry_set(*(u32 *)&rec->pos, i | 0x10000, (u8 *)&col);
         }
     }
     if (rec->f03 == 3) {
         func_8001DA8C(0x62D);
     }
     for (i = 0; i < 0x10; i++) {
-        PS1_COPY_HALF8_FROM_BYTES(StgPos, D_80110CF4[rec->f03][i], Model_table_entry(PS1_GET_HALF_PAIR_WORD(rec->pos.x, rec->pos.y), i | 0x10000));
+        D_80110CF4[rec->f03][i] = *(StgPos *)Model_table_entry(*(u32 *)&rec->pos, i | 0x10000);
     }
-    model = PS1_P(u8, PS1_GET_HALF_PAIR_WORD(rec->pos.x, rec->pos.y));
-    model = PS1_P(u8, PS1_GET_BYTES_WORD(model + 0x70)); /* PS1-layout */
-    vtx = PS1_P(u16, PS1_GET_BYTES_WORD(model + 0x24)); /* PS1-layout */
+    model = PS1_P(u8, *(u32 *)&rec->pos);
+    model = PS1_P(u8, *(u32 *)(model + 0x70) /* PS1-layout */);
+    vtx = PS1_P(u16, *(u32 *)(model + 0x24) /* PS1-layout */);
     for (i = 0; i < 0x19; i++) {
         D_80110F42[rec->f03][i] = vtx[1];
         vtx += 4;
     }
     rec->state = (rec->f03 - 1) * 0x10;
-    PS1_SET_HALF_PAIR_WORD(rec->f44, rec->f46, Map_cell_tile(&rec->f38.x));
-    PS1_SET_BYTE_QUAD_WORD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[(s32)PS1_GET_HALF_PAIR_WORD(rec->f44, rec->f46)].node);
+    *(s32 *)((u8 *)rec + 0x44) /* PS1-layout */ = Map_cell_tile((s16 *)&rec->f38);
+    *(s32 *)((u8 *)rec + 0xC) /* PS1-layout */ = ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[*(s32 *)((u8 *)rec + 0x44) /* PS1-layout */].node;
     rec->f2C = func_8003AC24(D_80110698);
     rec->f08 = 1;
     rec->f09 = 0;
     rec->f0B = 0;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", Stg_init_flagged_model_effect);
+#endif
 extern u8 D_80110D74[3][16][8];
 extern StgPos D_80110EF4[16];
 
