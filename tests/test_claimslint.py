@@ -155,3 +155,77 @@ def test_stale(tmp_path):
     assert run("--stale", "--tasks", str(tmp_path / "tasks"), cwd=r)[1].splitlines() == [
         "claimslint: --stale: 0 row(s) of done, merged tasks not marked released (report only, nothing edited)",
         "claimslint: --stale: 1 row(s) not released whose own task cannot be told (unsure, left out)"]
+
+
+# --- m7-claimsarch1: docs/claims.md keeps the live rows, docs/claims-archive.md the moved ones -------------------------------------
+AHEAD = "# Claims archive\n\nAppend-only.\n\n| lane | scope | state |\n|---|---|---|\n"
+
+
+def test_archive_moves_released_rows_and_drops_archived_copies():
+    text = (HEAD + "| lane3 | m7-new r1: x | in progress |\n| lane6 | m7-old r1: y | released: done |\n"
+            "| decomp | m7-gone r1: z | done |\n\n## Note\n\ntext\n")
+    archive = AHEAD + "| decomp | m7-gone r1: z | done |\n"
+    new, arch, why = claimslint.archive_rows(text, archive)
+    assert new == HEAD + "| lane3 | m7-new r1: x | in progress |\n\n## Note\n\ntext\n"   # live row and the text after stay
+    assert arch == archive + "| lane6 | m7-old r1: y | released: done |\n"                # appended at the end, never twice
+    assert why == {"released": 1, "already archived (dropped)": 1}
+    assert claimslint.archive_rows(new, arch) == (new, arch, {})                         # a second sweep changes nothing
+
+
+def test_archive_with_servbot_states():
+    """--servbot: a row is over when every attempt and fix round of its task is finished, or Servbot has no record of it."""
+    rows = ["| a | m7-done r1: x | in progress |", "| a | m7-fixing r1: x | in progress |",
+            "| a | m7-older: x | in progress |", "| a | m7-live r2: x | review |", "| a | notes only | in progress |",
+            "| a | notes only | done |", "| a | m7-again r1: x | in progress |"]
+    states = {"mml-m7-done-r1": "done", "mml-m7-fixing-r1": "done", "mml-m7-fixingfix-r1": "queued",
+              "mml-m7-live-r1": "done", "mml-m7-live-r2": "running", "mml-m7-again-r1": "done", "mml-m7-again-r2": "queued",
+              "mml-m7-done-r1-review": "queued"}       # a review of a done task does not keep its row live
+    new, arch, why = claimslint.archive_rows(HEAD + "".join(r + "\n" for r in rows), AHEAD, states)
+    kept = [line for _, line in claimslint.table_rows(new)]
+    assert kept == [rows[1], rows[3], rows[4], rows[6]]   # open fix round, running attempt, open state, a newer attempt queued
+    assert [line for _, line in claimslint.table_rows(arch)] == [rows[0], rows[2], rows[5]]
+    assert why == {"task finished in Servbot": 1, "task has no Servbot record (historical)": 1, "no task named, state closed": 1}
+
+
+def test_archived_copy_is_refused(tmp_path):
+    """A row the archive holds word for word is back in docs/claims.md (a union merge resurrected it): refused, with the fix."""
+    claims, archive = tmp_path / "claims.md", tmp_path / "archive.md"
+    claims.write_text(HEAD + "| lane3 | m7-new r1: x | in progress |\n| decomp | m7-gone r1: z | done |\n")
+    archive.write_text(AHEAD + "| decomp | m7-gone r1: z | done |\n")
+    assert run(str(claims))[0] == 0                       # another FILE: no archive unless named
+    rc, _, err = run("--archive-file", str(archive), str(claims))
+    assert rc == 1 and "line 6: a row docs/claims-archive.md already holds" in err and "--archive" in err
+    archive.write_text(AHEAD + "| decomp | m7-gone r1: z | done |\n\n| split | table | x |\n")
+    rc, _, err = run("--archive-file", str(archive), str(tmp_path / "missing.md"))
+    assert rc == 2
+    rc, _, err = run("--archive-file", str(archive), str(claims))
+    assert rc == 1 and f"claimslint: {archive}: line 9: row outside the table" in err
+
+
+def test_archive_command_line(tmp_path):
+    (tmp_path / "docs").mkdir()
+    claims, archive = tmp_path / "docs/claims.md", tmp_path / "docs/claims-archive.md"
+    claims.write_text(HEAD + "| lane3 | m7-new r1: x | in progress |\n| lane6 | m7-old r1: y | released |\n")
+    assert run("--archive", cwd=tmp_path)[0] == 2         # no archive yet: its header comes from the move, never invented
+    archive.write_text(AHEAD)
+    tasks = tmp_path / "tasks.txt"
+    tasks.write_text("m7-new-r1 done\n")
+    rc, out, _ = run("--archive", "--tasks", str(tasks), cwd=tmp_path)
+    assert rc == 0 and out.splitlines()[-1] == "claimslint: --archive: 2 row(s) out of docs/claims.md, 0 left; 2 in docs/claims-archive.md"
+    assert claims.read_text() == HEAD and run(cwd=tmp_path)[0] == 0
+    claims.write_text(HEAD + "| lane6 | m7-old r1: y | released |\n")    # a merge brought it back
+    rc, _, err = run(cwd=tmp_path)                        # the default FILE is compared with the default archive
+    assert rc == 1 and "already holds" in err
+
+
+def test_staged_checks_the_archive(tmp_path):
+    r = tmp_path / "repo"
+    (r / "docs").mkdir(parents=True)
+    g(r, "init", "-q", "-b", "master")
+    (r / "docs/claims.md").write_text(HEAD + "| lane6 | m7-old r1: y | released |\n")
+    (r / "docs/claims-archive.md").write_text(AHEAD + "| lane6 | m7-old r1: y | released |\n")
+    g(r, "add", "docs/claims.md")
+    g(r, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "claims")
+    g(r, "add", "docs/claims-archive.md")                 # only the archive staged: still checked against claims.md
+    rc, _, err = run("--staged", cwd=r)
+    assert rc == 1 and "docs/claims.md (staged): line 5: a row docs/claims-archive.md already holds" in err

@@ -124,3 +124,37 @@ def test_a_failed_union_stages_nothing(repo):
     stages = {line.split()[2] for line in git(r, "ls-files", "-u", "docs/claims.md").splitlines()}
     assert stages == {"1", "2", "3"}
     assert (r / ".git/MERGE_HEAD").exists() and git(r, "log", "-1", "--format=%s") == "master"
+
+
+def test_a_merge_that_brings_an_archived_row_back_is_refused(repo):
+    """m7-claimsarch1: master swept row `a` into docs/claims-archive.md while the lane added `y` beside it; Git's union driver (the
+    repo's .gitattributes) keeps the lane's copy of `a`, a row the archive holds word for word: refused, the sweep named, staged."""
+    r, fake = repo
+    (r / ".gitattributes").write_text("docs/claims.md merge=union\ndocs/claims-archive.md merge=union\n")
+    archive = r / "docs/claims-archive.md"
+    archive.write_text("# Claims archive\n\n" + "| lane | scope | state |\n|---|---|---|\n")
+    git(r, "add", "-A")
+    git(r, "commit", "-qm", "archive")
+    claims = r / "docs/claims.md"
+    claims.write_text(HEAD + "| lane | a | released |\n" + rows("b") + TAIL)
+    git(r, "add", "-A")
+    git(r, "commit", "-qm", "base")
+    git(r, "checkout", "-q", "-b", "lane")
+    claims.write_text(HEAD + rows("y") + "| lane | a | released |\n" + rows("b") + TAIL)
+    git(r, "commit", "-qam", "lane")
+    tip = git(r, "rev-parse", "HEAD")
+    git(r, "checkout", "-q", "master")
+    assert subprocess.run([sys.executable, "tools/claimslint.py", "--archive"], cwd=r, capture_output=True).returncode == 0
+    assert claims.read_text() == HEAD + rows("b") + TAIL and archive.read_text().endswith("| lane | a | released |\n")
+    git(r, "commit", "-qam", "master")
+    env = dict(os.environ, PATH=f"{fake}:{os.environ['PATH']}")
+    res = subprocess.run(["bash", "tools/orch/mergetip.sh", "lane", tip, "test"], cwd=r, env=env, text=True, capture_output=True,
+                         stdin=subprocess.DEVNULL)
+    assert res.returncode == 1, res.stdout + res.stderr
+    assert ("MERGE CONFLICT in lane: docs/claims.md (the merged table fails tools/claimslint.py; see " in res.stdout
+            and "run tools/claimslint.py --archive, stage both files" in res.stdout)
+    assert "a row docs/claims-archive.md already holds" in (r / ".team/orch/mergetip.log").read_text()
+    assert (r / ".git/MERGE_HEAD").exists() and git(r, "log", "-1", "--format=%s") == "master"
+    # the fix the message names: the sweep drops the copy, the lane's new row stays
+    assert subprocess.run([sys.executable, "tools/claimslint.py", "--archive"], cwd=r, capture_output=True).returncode == 0
+    assert claims.read_text() == HEAD + rows("y", "b") + TAIL

@@ -197,10 +197,14 @@ fi
 # a file still unmerged (refused above) is skipped by the checks below: it is on the list for the orchestrator already
 unmerged() { [ -n "$(git ls-files -u -- "$1")" ]; }
 # docs/claims.md however it merged (m7-orchtool1): a clean line merge can split the table too (a side's blank line between rows);
-# refused before any build, the merge left staged for the orchestrator
+# refused before any build, the merge left staged for the orchestrator. With docs/claims-archive.md staged (m7-claimsarch1) a row
+# the archive holds word for word is refused too: a union merge brought a moved row back (`tools/claimslint.py --archive` drops it)
 if ! unmerged docs/claims.md && ! git diff --cached --quiet HEAD -- docs/claims.md; then
-  if ! git show :docs/claims.md > "$S/mt.claims" 2>> "$L" || ! .venv/bin/python tools/claimslint.py "$S/mt.claims" >> "$L" 2>&1; then
-    refuse docs/claims.md "the merged table fails tools/claimslint.py; see $L; merge left staged for the orchestrator"
+  arch=()
+  git show :docs/claims-archive.md > "$S/mt.archive" 2>/dev/null && arch=(--archive-file "$S/mt.archive")
+  if ! git show :docs/claims.md > "$S/mt.claims" 2>> "$L" ||
+     ! .venv/bin/python tools/claimslint.py "${arch[@]}" "$S/mt.claims" >> "$L" 2>&1; then
+    refuse docs/claims.md "the merged table fails tools/claimslint.py; see $L (a row the archive holds: run tools/claimslint.py --archive, stage both files); merge left staged for the orchestrator"
   fi
 fi
 # docs/naming.md, docs/naming-log.md and docs/claims.md however they merged (m7-uniondup1; claims.md since m7-uniondup4): a clean
