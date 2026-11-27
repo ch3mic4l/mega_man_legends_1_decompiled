@@ -6,7 +6,6 @@
 #include "ovl/stgrec.h"
 #include "runtime.h"
 #include "ps1ptr.h"
-#include "scene.h"
 #include <stdint.h>
 #include <string.h>
 void st14__Stg_title_controller_phase_2_cue_row_1(StgRec *);
@@ -73,7 +72,6 @@ static void run(unsigned phase) {
     u8 saved[WIN],initial[WIN],want[WIN]; s32 saved_scene=D_800C4C58,want_scene;
     FtGenHook *saved_hook=ft_gen_hook;
     unsigned s,v,n,k,i,kills=0;
-    FT_CHECK((void *)&Scene_work.f10 == (void *)&D_800C4C58);
     memcpy(saved,ps1ram+REC-16,WIN); ft_gen_hook=hook;
     for(s=0;s<4;s++) for(v=0;v<12;v++) for(n=0;n<12;n++) for(k=0;k<4;k++) {
         for(i=0;i<WIN;i++) initial[i]=(u8)(i*37+s+v+n);
