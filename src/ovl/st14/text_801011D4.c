@@ -1421,10 +1421,10 @@ typedef struct {
 PS1_LAYOUT(StgChild16Rec,0x40);
 STATIC_ASSERT(STG_OFF(StgChild16Rec,f38)==0x38,child16_position);
 
-/* FAKEMATCH(D7, edited body): the real timer member address is saved before registration and used afterward (D7, refused 2026-11-02; allowed 2026-11-18). */
+/* FAKEMATCH(D7, edited body): conservatively retain the saved member-address tier; f2C actually satisfies R2 (one registration call before its store, no intermediate view; the allocator follows the store); D7 refused 2026-11-02, allowed 2026-11-18. */
 void Stg_obj_init_child(u8 *obj_raw) {
     StgRec *obj = (StgRec *)obj_raw;
-    u32 *scale_word = &obj->f2C; /* D7: saved real timer member address; outside the R2 exception. */
+    u32 *scale_word = &obj->f2C; /* R2: real member address across one call. */
     StgChild16Rec *child;
 
     STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
