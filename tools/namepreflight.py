@@ -78,7 +78,8 @@ not hold included: counted, exit 1; missing or ambiguous input always gives LIVE
 `namepreflight: LIVE N claim row(s) ...`; a Servbot error exits 2. Tests: tests/test_namepreflight_evidence.py.
 All of the above is `--rule base`. Since m7-harden3 the default is `--rule 23`, ruling 23 as clarified 2026-11-22 21:35
 (.team/orch/stale-claim-rule.md): another lane's row is `LIVE` when its task by exact id and attempt is queued or running now
-(those two states only, m7-harden4), when a fix round of it (`NAME[-]fix*`) is, or when the latest finished review with a
+(and running's two waits, parked and ready, whose claims Servbot holds: m7-retrotool8; any other state is not, m7-harden4),
+when a fix round of it (`NAME[-]fix*`) is, or when the latest finished review with a
 verdict of the task or of a fix round said CHANGES (a queued, running or verdict-less review leaves it in effect) and the
 work is not in master: no master subject names the task (announcements and reverts left out) and no tip of the task or a fix
 round is merged in `servbot tip ls --all` with its revision an ancestor of master; else `historical`, and a task absent from `servbot ls --all` is historical too. Only a failing Servbot call is
@@ -479,9 +480,11 @@ ROW_DATE = re.compile(r"\b(20\d\d-[01]\d-[0-3]\d)\b")  # a date in a claim row (
 # Anywhere in the whole state cell, not only its first clause (fix2 P2 #5: `done (in review)`): an open or unfinished word.
 ROW_OPEN_ANY = re.compile(r"\b(?:in review|review|in progress|open|claimed|queued|parked|blocked|running|held|failed|wip|"
                           r"draft|todo|tbd)\b", re.I)
-# Ruling 23 as clarified 2026-11-22 21:35 (m7-harden4 row 1, harden3 review P2 #1): live = queued or running now; parked, ready,
-# a missing or an unknown state is not (the only unknown is an unreadable Servbot).
-LIVE_STATES = ("queued", "running")
+# Ruling 23 as clarified 2026-11-22 21:35 (m7-harden4 row 1, harden3 review P2 #1): live = queued or running now; a missing or an
+# unknown state is not (the only unknown is an unreadable Servbot). Running includes its two waits (m7-retrotool8, retro 2026-11-27
+# #3, docs/lane-rules-naming.md [N2]): `parked` (running, parked on a job) and `ready` (its job done, the same task resumes on the
+# same lane), the states whose claims Servbot itself holds (servbot core.HOLDING: running, parked, ready).
+LIVE_STATES = ("queued", "running", "parked", "ready")
 CHANGES = re.compile(r"^VERDICT: CHANGES REQUESTED\s*$", re.M)  # a review's note that asks for changes (servbot core.CHANGES_RE)
 VERDICT = re.compile(r"^VERDICT:[ \t]*\S", re.M)  # a finished review's verdict line (APPROVE or CHANGES REQUESTED)
 DONE_TASK = "done"  # a fix round in any other state (queued, ready, running, parked, held, failed, cancelled...) is open (P2 #5)
@@ -1053,8 +1056,8 @@ class Evidence:
 
     def verdict23(self, own, lane, scope, state):
         """(verdict, [citations]) under ruling 23 as clarified 2026-11-22 21:35 (m7-harden3): a row of another lane is LIVE
-        when its task, by exact id and attempt (none = r1), is queued or running now (m7-harden4: parked, ready, a missing
-        or another state is not), when a fix round of it (`NAME[-]fix*`) is, or when the latest finished review with a
+        when its task, by exact id and attempt (none = r1), is queued or running now (LIVE_STATES: parked and ready are
+        running's waits, m7-retrotool8; m7-harden4: a missing or another state is not), when a fix round of it (`NAME[-]fix*`) is, or when the latest finished review with a
         verdict of the task or of a fix round said CHANGES and that reviewed task's own work is not in master
         (review_landing, m7-harden4fix: judged per review, never by the family's earlier landing); else `historical`. A task absent from
         `servbot ls --all` is historical (before the queue); only an unreadable Servbot is unknown, and LIVE. This lane's own row
@@ -1113,7 +1116,7 @@ class Evidence:
         if live:
             cites.append("live: " + "; ".join(live))
             return "LIVE", cites
-        cites.append("not queued or running, no open fix round, no CHANGES review left unmerged: historical (ruling 23)")
+        cites.append("not queued, running, parked or ready, no open fix round, no CHANGES review left unmerged: historical (ruling 23)")
         return "historical", cites
 
     def verdict(self, own, lane, scope, state, rename_commit, paths):

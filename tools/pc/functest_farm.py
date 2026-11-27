@@ -279,9 +279,10 @@ class Node:
         self.rem, self.name, self.runs_dir, self.data_dir = rem, name, runs_dir, data_dir
 
 
-def probe_node(a, rem):
+def probe_node(a, rem, need_data=True):
     """The node's paths for this run from its own config, or NodeError(why). `<home_root>` holds the copy of the farm folder (`/farm/home` in a job), `<data_root>`
-    the data share (`/farm/data`); without a `data_root` a job there would not find the binary, so the node is not used."""
+    the data share (`/farm/data`); without a `data_root` a job there would not find the binary, so the node is not used. `need_data` False (pc_farm_build, whose job
+    reads nothing from /farm/data): no data_root needed, the Node's data_dir is None."""
     rc, out, err = rem.text(f"cat -- {rq(a.node_config)}", timeout=60)
     if rc != 0:
         raise NodeError(f"cannot read {a.node_config} on {a.node_host} (exit {rc}): {err.strip()[:120]}")
@@ -294,9 +295,11 @@ def probe_node(a, rem):
     home, data = cfg.get("home_root"), cfg.get("data_root")
     if not isinstance(home, str) or not PATH_RE.match(home):
         raise NodeError(f"{a.node_config} has no usable home_root")
+    runs = a.node_runs_dir or home + a.runs_dir.removeprefix("/farm/home")
+    if not need_data:
+        return Node(rem, a.node_name, runs, None)
     if not isinstance(data, str) or not PATH_RE.match(data):
         raise NodeError(f"{a.node_config} has no data_root: the node has no /farm/data, so a job there could not find the binary (docs/commands.md, 'The farm node')")
-    runs = a.node_runs_dir or home + a.runs_dir.removeprefix("/farm/home")
     dat = a.node_data_dir or data + a.data_dir.removeprefix("/farm/data")
     return Node(rem, a.node_name, runs, dat)
 

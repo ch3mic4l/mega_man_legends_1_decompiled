@@ -25,6 +25,9 @@ The environment overrides of tools/team.sh keep working for the panes that still
 MML_CODER_MODEL (Claude coders 1-4), MML_CODER5_MODEL / MML_CODER6_MODEL (Claude coder5 / coder6), MML_REVIEWER_MODEL
 and MML_REVIEWER_EFFORT (Codex reviewers).
 
+The file may name an overlay (`overlay: FILE`, m7-cfgsplit1): an untracked file with today's `active` and per-pane picks, laid on top of it
+(tools/cfgoverlay.py; mappings merge key by key, other values replace; a missing overlay is the file's own values, a broken one exit 2).
+
 Exit status: 0 resolved; 3 the profile file does not exist (team.sh then keeps its built-in profile-opus lines);
 2 the file is unusable (bad YAML, unknown active profile, a pane with no spec, ...), with the reason on stderr.
 """
@@ -36,6 +39,9 @@ import shlex
 import sys
 
 import yaml
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import cfgoverlay  # noqa: E402
 
 KEYS = ["coder", "coder2", "coder3", "coder4", "coder5", "coder6",
         "reviewer", "reviewer2", "reviewer3", "reviewer4", "reviewer5", "reviewer6"]
@@ -133,11 +139,12 @@ def start_args(spec, key, env, home):
 
 
 def load(path):
+    """The profile file with the overlay it names (`overlay: FILE`, tools/cfgoverlay.py: the per-day `active` and per-pane picks) laid on top;
+    a missing overlay is the file's own values."""
     try:
-        with open(path, encoding="utf-8") as f:
-            data = yaml.safe_load(f)
-    except yaml.YAMLError as e:
-        raise ProfileError(f"{path}: not YAML ({e})")
+        data = cfgoverlay.load(path)
+    except cfgoverlay.OverlayError as e:
+        raise ProfileError(str(e))
     if not isinstance(data, dict) or not isinstance(data.get("profiles"), dict):
         raise ProfileError(f"{path}: no profiles mapping")
     return data

@@ -15,6 +15,7 @@ SERVBOT_SRC = Path(os.environ.get("SERVBOT_SRC") or Path.home() / "servbot")
 CHECK = ROOT / "tools" / "servbot_ci_remote_check.sh"
 sys.path.insert(0, str(ROOT / "tools"))
 import servbot_status as st  # noqa: E402
+import cfgoverlay  # noqa: E402
 
 
 @pytest.fixture(scope="module")
@@ -27,8 +28,11 @@ def sb():
 
 
 def committed_config(core, tmp_path):
-    """The queue config of HEAD (the orchestrator's main checkout keeps uncommitted live edits in the working file), `root` pinned to this tree."""
-    r = subprocess.run(["git", "show", "HEAD:config/servbot.yaml"], cwd=ROOT, capture_output=True, text=True)
+    """The queue config as staged in the index (`git show :config/servbot.yaml`), `root` pinned to this tree. Not the working file: the
+    orchestrator's main checkout may hold uncommitted live edits there. Not `HEAD:` either: mergetip runs these tests on the staged,
+    uncommitted merge, where HEAD is still master and only the index holds the merged config (m7-cfgsplit1fix r2). On a clean tree the
+    index equals HEAD."""
+    r = subprocess.run(["git", "show", ":config/servbot.yaml"], cwd=ROOT, capture_output=True, text=True)
     if r.returncode != 0:
         pytest.skip(f"config/servbot.yaml is not readable from git: {r.stderr.strip()}")
     assert "\nroot: ..\n" in r.stdout
@@ -206,7 +210,7 @@ def test_the_shared_queue_takes_unbound_coder_tasks_and_a_lane_still_binds_its_p
     path = ROOT / "config" / "servbot.yaml" if source == "branch" else LIVE_CONFIG
     if not path.is_file():
         pytest.skip(f"no {source} config at {path}")
-    raw = yaml.safe_load(path.read_text())   # briefs and reports written under tmp_path; templates from this tree
+    raw = cfgoverlay.effective(path)   # with its overlay of per-day choices (m7-cfgsplit1); briefs and reports under tmp_path; templates from this tree
     raw.update(root=str(ROOT), brief_dir=str(tmp_path / "briefs"), report_dir=str(tmp_path / "reports"))
     conf = tmp_path / "servbot.yaml"
     conf.write_text(yaml.safe_dump(raw))
@@ -277,13 +281,67 @@ def test_the_panes_take_their_worktree_from_the_config_or_the_task(sb, tmp_path)
     core, dispatch = sb
     cfg = committed_config(core, tmp_path)
     panes = dispatch.load_panes(cfg)
-    assert panes["mml-coder"]["worktrees"] is None                                   # per task (now ~/MML1-farmhits)
+    assert panes["mml-coder"]["worktrees"] == [str((Path.home() / "MML1-farmhits").resolve())]   # fixed since 2026-11-26 20:50 (was per task)
     for name, lane in (("mml-coder4", "lane4"), ("mml-coder6", "lane6")):
         assert panes[name]["worktrees"] == [str((Path.home() / f"MML1-{lane}").resolve())] and cfg["panes"][name]["branch"] == lane
+    assert cfg["require_lane"]["models"] == []                                       # one shared queue (user 2026-11-26): no model needs a lane
     for n, c in cfg["panes"].items():
-        model = c.get("model", c.get("tier"))                                        # the config's `tier` is Servbot's old name of `model` (ff7d332)
-        if model != "codex":
-            assert model in cfg["require_lane"]["models"] and (c["worktree"] == "task" or c.get("branch")), n
+        if "Coder rules" in c["sections"]:
+            assert c.get("lane") and c.get("branch") and c["worktree"] != "task" and c["roles"] == ["code"], n
+        else:
+            assert not c.get("lane") and c["roles"] == ["review"], n
+
+
+# The per-day choices (m7-cfgsplit1, speedup 2026-11-26 item 4.3): the tracked config names an untracked overlay (config/local/servbot.local.yaml)
+# that Servbot lays on top (mappings merge key by key, other values replace). Checked with the synthetic fixture overlay and with the overlay this
+# checkout has installed (in ~/MML1 the live one); the overlay holds only the per-day keys (a pane's `model` and `enabled`), never the schema.
+FIXTURE_OVERLAY = ROOT / "tests" / "fixtures" / "servbot.local.yaml"
+INSTALLED_OVERLAY = ROOT / "config" / "local" / "servbot.local.yaml"
+
+
+def config_with_overlay(core, tmp_path, overlay):
+    """This tree's config/servbot.yaml (root pinned to this tree) with `overlay` copied to where it names, loaded by Servbot."""
+    text = (ROOT / "config" / "servbot.yaml").read_text()
+    assert "\nroot: ..\n" in text and "\noverlay: local/servbot.local.yaml\n" in text
+    (tmp_path / "local").mkdir(parents=True, exist_ok=True)
+    conf = tmp_path / "servbot.yaml"
+    conf.write_text(text.replace("\nroot: ..\n", f"\nroot: {ROOT}\n", 1))
+    if overlay is not None:
+        (tmp_path / "local" / "servbot.local.yaml").write_text(overlay.read_text())
+    return core.load_config("mml", conf)
+
+
+def test_servbot_lays_the_overlay_on_the_tracked_config(sb, tmp_path):
+    core, dispatch = sb
+    assert hasattr(core, "merge_overlay"), f"Servbot at {SERVBOT_SRC} has no config overlay: merge its branch cfgsplit1 (m7-cfgsplit1) first"
+    base = dispatch.load_panes(config_with_overlay(core, tmp_path / "a", None))      # no overlay: the tracked defaults, no error
+    cfg = config_with_overlay(core, tmp_path / "b", FIXTURE_OVERLAY)
+    assert cfg["overlay_loaded"] is True
+    panes = dispatch.load_panes(cfg)
+    assert set(panes) == set(base) and base["mml-coder"]["enabled"] and not panes["mml-coder"]["enabled"]
+    assert panes["mml-coder4"]["model"] == "neon" and panes["mml-coder4"]["kind"] == "agy" and base["mml-coder4"]["model"] == "opus"
+    assert panes["mml-coder4"]["lane"] == "lane4" and panes["mml-coder4"]["worktrees"] == base["mml-coder4"]["worktrees"]   # the binding stays
+    assert not panes["mml-reviewer3"]["enabled"] and panes["mml-neon"]["enabled"] and not base["mml-neon"]["enabled"]
+    for n in set(panes) - {"mml-coder", "mml-coder4", "mml-reviewer3", "mml-neon"}:
+        assert panes[n] == base[n], n
+
+
+@pytest.mark.parametrize("which", ["fixture", "installed"])
+def test_the_overlay_holds_only_per_day_pane_choices_and_loads(sb, tmp_path, which):
+    import yaml
+    core, dispatch = sb
+    overlay = FIXTURE_OVERLAY if which == "fixture" else INSTALLED_OVERLAY
+    if not overlay.is_file():
+        pytest.skip(f"no overlay installed at {overlay} (the tracked defaults apply)")
+    raw = yaml.safe_load(overlay.read_text()) or {}
+    assert set(raw) <= {"panes"}, sorted(raw)
+    tracked = yaml.safe_load((ROOT / "config" / "servbot.yaml").read_text())["panes"]
+    for n, c in (raw.get("panes") or {}).items():
+        assert isinstance(c, dict) and set(c) <= {"model", "enabled"}, (n, c)
+        assert n in tracked, f"{n}: a pane the tracked config does not bind (lane, worktree, sections)"
+    cfg = config_with_overlay(core, tmp_path, overlay)
+    panes = dispatch.load_panes(cfg)
+    assert {p["model"] for p in panes.values()} <= set(cfg["models"])
 
 
 # The codex.fresh_screen pattern against real Codex screens (m7-sbnew1 r1, 2026-11-26; tests/fixtures/servbot-codex/, paths redacted to ~/MML1): read

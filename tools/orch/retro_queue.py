@@ -2,7 +2,7 @@
 """tools/orch/retro_queue.py: queue the daily flow retro (task retro1).
 
 Runs `tools/flowreport.py` (so the figures are fresh), lists the window's finished reviews that asked for changes, finds the previous retro
-report and adds ONE Servbot task from the `retro` template to a Codex reviewer pane. It never prompts an agent itself and writes no file but
+report and adds ONE Servbot task from the `retro` template for a Sol coder pane (`--model gpt-6.1-sol-high --role code`). It never prompts an agent itself and writes no file but
 what `flowreport.py` writes. Idempotent: a task `QUEUE-retro-DATE` in any state is left alone.
 
     .venv/bin/python tools/orch/retro_queue.py [--queue mml] [--date YYYY-MM-DD] [--window-hours 24] [--dry-run]
@@ -33,6 +33,7 @@ import flowstore  # noqa: E402
 from flowstore import StoreError  # noqa: E402
 
 APPLIED_DAYS = 14
+RETRO_MODEL = "gpt-6.1-sol-high"   # the Sol coder model (memory: Sol code tasks); `codex` is the reviewer panes' model
 RETRO_RE = re.compile(r"^retro-(\d{4}-\d{2}-\d{2})\.md$")
 CLASS_NAMES = ("docs", "lint", "rule", "code", "process")
 # The one machine-readable line above `STATUS: DONE` of a retro report: `CLASSES: docs=N lint=N rule=N code=N process=N` (the five, in this order).
@@ -215,7 +216,8 @@ def build_command(queue, date, report, flow_md, reviews, prev, classes="   (no e
     sets = {"date": date, "flow_report": flow_md, "reviews": "\n".join(lines), "classes_7d": classes, "applied": applied}
     if prev:
         sets["prev_retro"] = prev
-    cmd = ["servbot", "add", "--queue", queue, "--model", "codex", "--role", "code", "--template", "retro"]
+    # the Sol coder model: since Servbot's pane roles (sbrole1, 2026-11-27) the `codex` panes take reviews only (m7-farmnode2)
+    cmd = ["servbot", "add", "--queue", queue, "--model", RETRO_MODEL, "--role", "code", "--template", "retro"]
     for k, v in sets.items():
         cmd += ["--set", f"{k}={v}"]
     return cmd + ["--report", report, f"retro-{date}"]
