@@ -1148,26 +1148,26 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_part_slope_height);
 /* MATCHING (m7-mainpromo6): each store takes the absolute value as a conditional expression (negated for a set sign bit), which keeps
  * the original's `negu` per arm; the both-groups case is its own branch and the x and z groups follow in its else (the asm's layout). */
 s32 Contact_reflect_speed(SVECTOR *spd, s32 mask) {
-    SVECTOR v;
+    SVECTOR copy;
     s32 hit = 0;
 
     if ((mask & 0x300) && (mask & 0xC00)) {
         hit = 1;
-        v = *spd;
+        copy = *spd;
         if (mask & 0x100) {
             if (mask & 0x400) {
-                spd->vx = -(v.vz < 0 ? -v.vz : v.vz);
-                spd->vz = -(v.vx < 0 ? -v.vx : v.vx);
+                spd->vx = -(copy.vz < 0 ? -copy.vz : copy.vz);
+                spd->vz = -(copy.vx < 0 ? -copy.vx : copy.vx);
             } else {
-                spd->vx = -(v.vz < 0 ? -v.vz : v.vz);
-                spd->vz = (v.vx < 0 ? -v.vx : v.vx);
+                spd->vx = -(copy.vz < 0 ? -copy.vz : copy.vz);
+                spd->vz = (copy.vx < 0 ? -copy.vx : copy.vx);
             }
         } else if (mask & 0x400) {
-            spd->vx = (v.vz < 0 ? -v.vz : v.vz);
-            spd->vz = -(v.vx < 0 ? -v.vx : v.vx);
+            spd->vx = (copy.vz < 0 ? -copy.vz : copy.vz);
+            spd->vz = -(copy.vx < 0 ? -copy.vx : copy.vx);
         } else {
-            spd->vx = (v.vz < 0 ? -v.vz : v.vz);
-            spd->vz = (v.vx < 0 ? -v.vx : v.vx);
+            spd->vx = (copy.vz < 0 ? -copy.vz : copy.vz);
+            spd->vz = (copy.vx < 0 ? -copy.vx : copy.vx);
         }
     } else {
         if (mask & 0x300) {
