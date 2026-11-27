@@ -9099,10 +9099,16 @@ void Hud_draw_sprite(u8 *rec, s32 x, s32 y, u32 size);
 
 extern u8 D_80098020[], D_8008D7C8[], D_8009802C[]; /* per frame / per step index tables */
 typedef struct {
-    u8 b00[8];
-    u16 size; /* 0x08: the size word handed with the sprite */
-    u8 b0A[0x0A];
+    u8 r, g, b, code; /* 0x00: the colour and GPU command word, copied whole to the primitive's +4 */
+    s16 offx, offy;   /* 0x04: the on-screen offset added to (x, y) */
+    u16 size;         /* 0x08: the width (also the size word handed with the sprite) */
+    s16 h;            /* 0x0A: the height */
+    u8 u, v;          /* 0x0C: the texture position */
+    u16 clut;         /* 0x0E */
+    u8 b10[2];        /* 0x10: not read by the draw */
+    u16 tpage;        /* 0x12 */
 } HudSprite; /* a sprite record (0x14 bytes) */
+PS1_LAYOUT(HudSprite, 0x14);
 typedef struct {
     HudSprite spr[5];
 } HudGaugeBlk; /* a gauge block: five sprite records (100 bytes) */
