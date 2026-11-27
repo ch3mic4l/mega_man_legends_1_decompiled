@@ -1113,7 +1113,10 @@ class Build:
                     problems += found
                     share = bool(found)
             elif self.creating:
-                problems += self.reconcile()            # an unresolved ownership is no receipt: expire_stale() settles it after STALE_MIN
+                found, outcome = self.reconcile()
+                problems += found
+                share = outcome == "stuck"              # a confirmed-owned path that would not go (m7-farmclean2fix); an unresolved
+                                                        # ownership is no receipt: expire_stale() settles it after STALE_MIN
             if self.node_creating:
                 if jobs_left:
                     problems.append(f"the node's run folder kept: {self.node_dir}")
@@ -1141,9 +1144,11 @@ class Build:
             say("warning: " + message)
 
     def remove_run(self, name, nonce=None):
-        """Unlink release inputs first so a slow recursive delete does not retain the disc."""
-        path, lock = f"{self.runs}/{name}", f"{self.runs}/.{name}.lock"
-        d, lk = ff.q(path), ff.q(lock)
+        """Unlink release inputs first so a slow recursive delete does not retain the disc. With the nonce (this run's or a receipt's), a
+        staging folder the lock records this run made (`made`; one reconcile() could not remove) goes too, and the lock only after it;
+        a staging folder the lock does not record is kept and is a problem (expire_stale() settles it). -> problems."""
+        path, lock, stage = f"{self.runs}/{name}", f"{self.runs}/.{name}.lock", f"{self.runs}/.{name}.stage"
+        d, lk, sg = ff.q(path), ff.q(lock), ff.q(stage)
         inputs = " ".join(ff.q(f"{path}/{file}") for file in RELEASE_INPUTS)
         gone = "{ [ ! -e %s ] && [ ! -L %s ]; }"
         script = f"[ ! -L {d} ] && [ ! -L {lk} ] || exit 3\n"
@@ -1153,21 +1158,33 @@ class Build:
                        f"[ \"$(head -n 1 -- {lk} 2>/dev/null)\" = {nonce} ] || exit 3; fi\n")
         script += (f"rm -f -- {inputs}\n"
                    f"if rm -rf -- {d} && {gone % (d, d)}; then r=removed; else r=stuck; fi\n"
-                   f"l=kept; if [ \"$r\" = removed ]; then "
+                   f"s=absent\n")
+        if nonce:
+            script += (f"if ! {gone % (sg, sg)}; then "
+                       f"if [ \"$(head -n 1 -- {lk} 2>/dev/null)\" = {nonce} ] && grep -qx made -- {lk}; then "
+                       f"if rm -rf -- {sg} && {gone % (sg, sg)}; then s=removed; else s=stuck; fi; else s=kept; fi; fi\n")
+        script += (
+                   f"l=kept; if [ \"$r\" = removed ] && {{ [ \"$s\" = absent ] || [ \"$s\" = removed ]; }}; then "
                    f"if rm -f -- {lk} && {gone % (lk, lk)}; then l=removed; else l=stuck; fi; fi\n"
-                   f"echo \"dir=$r lock=$l\"\n")
+                   f"echo \"stage=$s dir=$r lock=$l\"\n")
         try:
             rc, out, err = self.rem.text(script, timeout=CLEANUP_TIMEOUT)
         except OSError as e:
             return [f"cannot remove run folder {path}: {e}"]
-        m = re.fullmatch(r"dir=(removed|stuck) lock=(removed|stuck|kept)", out.strip())
+        m = re.fullmatch(r"stage=(absent|removed|stuck|kept) dir=(removed|stuck) lock=(removed|stuck|kept)", out.strip())
         if rc != 0 or not m:
             return [f"run folder {path} and its lock not confirmed removed (exit {rc}: {(err or out).strip()[:120]})"]
-        if m.group(1) == "stuck":
-            return [f"run folder {path} still exists after rm -rf"]
-        if m.group(2) == "stuck":
-            return [f"lock {lock} still exists after rm -f"]
-        return []
+        st, dr, lck = m.groups()
+        problems = []
+        if st == "stuck":
+            problems.append(f"staging folder {stage} still exists after rm -rf")
+        elif st == "kept":
+            problems.append(f"staging folder {stage} kept: its lock does not record this run making it")
+        if dr == "stuck":
+            problems.append(f"run folder {path} still exists after rm -rf")
+        elif lck == "stuck":
+            problems.append(f"lock {lock} still exists after rm -f")
+        return problems
 
     LOCK_WAIT = 120                     # reconcile(): how long a still-running creation command may hold the lock (tests lower it)
 
@@ -1179,7 +1196,10 @@ class Build:
         otherwise; the run folder is deleted only when its OWNER holds this run's nonce. Removed and foreign paths are said; a creation that
         still holds the lock, an unresolved ownership or a path that would not go is a cleanup problem (kept; expire_stale() of a later run
         deletes the leftovers after STALE_MIN minutes). The lock goes once the nonce's creation is settled and nothing is left; a lock whose
-        rm fails or that is still there afterwards is a cleanup problem too. -> problems."""
+        rm fails or that is still there afterwards is a cleanup problem too. -> (problems, outcome): "settled" (each path of this run's is
+        removed; foreign and absent ones are left), "stuck" (a path confirmed this run's would not go: cleanup() records the pending-deletion
+        receipt, whose retry is remove_run() with the nonce; m7-farmclean2fix) or "unresolved" (a creation still holding the lock, a reply
+        that cannot be read, or an unresolved staging folder: no receipt, expire_stale() settles it)."""
         lk, sg, d = (ff.q(os.path.basename(x)) for x in (self.lock, self.staging, self.dir))
         n = self.nonce
         script = (f"mkdir -p -- {ff.q(self.runs)} && cd -- {ff.q(self.runs)} || exit 3\n"
@@ -1202,10 +1222,10 @@ class Build:
         what = out.strip()
         if rc == 0 and what == "busy":
             return [f"run folder {self.dir}: ownership unresolved: its creation command still held {self.lock} after {self.LOCK_WAIT} s "
-                    f"(whatever it makes is kept; expire_stale() deletes it after {STALE_MIN} min)"]
+                    f"(whatever it makes is kept; expire_stale() deletes it after {STALE_MIN} min)"], "unresolved"
         m = re.fullmatch(r"stage=(absent|removed|stuck|unresolved|foreign) dir=(absent|removed|stuck|foreign) lock=(kept|removed|stuck)", what)
         if rc != 0 or not m:
-            return [f"run folder {self.dir} not reconciled after a lost mkdir reply (exit {rc}: {(err or what).strip()[:120]})"]
+            return [f"run folder {self.dir} not reconciled after a lost mkdir reply (exit {rc}: {(err or what).strip()[:120]})"], "unresolved"
         st, dr, lock = m.groups()
         problems = []
         if st == "removed":
@@ -1225,7 +1245,9 @@ class Build:
             problems.append(f"run folder {self.dir} still exists after rm -rf")
         if lock == "stuck":
             problems.append(f"lock {self.lock} still exists after rm -f")
-        return problems
+        if st == "unresolved":
+            return problems, "unresolved"
+        return problems, "stuck" if "stuck" in (st, dr, lock) else "settled"
 
     def run(self, zstd):
         deadline_at = time.monotonic() + self.a.deadline

@@ -753,6 +753,54 @@ def test_a_lock_that_will_not_go_in_reconcile_is_a_cleanup_error(env, capsys, rm
     assert [n for n in run_dirs(env) if n.endswith(".lock")] and not [n for n in run_dirs(env) if n.startswith("pcb-")]
 
 
+RECONCILE_RM = {                                        # reconcile()'s own removals (relative names after its cd; remove_run() uses full paths)
+    "dir": r"rm -rf -- '?pcb-[0-9a-f]{12}-[0-9a-f]{16}'?(?= &&)",
+    "stage": r"rm -rf -- '?\.pcb-[0-9a-f]{12}-[0-9a-f]{16}\.stage'?(?= &&)",
+    "lock": r"rm -f -- '?\.pcb-[0-9a-f]{12}-[0-9a-f]{16}\.lock'?(?= &&)",
+}
+
+
+@needs_zstd
+@pytest.mark.parametrize("stuck", ["dir", "stage", "lock"])
+def test_a_confirmed_owned_reconcile_removal_that_fails_records_a_receipt_a_later_run_completes(env, capsys, stuck):
+    """m7-farmclean2fix: the creation's reply is lost (or Ctrl-C cut it after `made`), reconcile() confirms the run folder, the staging
+    folder or the lock is this run's, and its removal fails. BASE kept them with no receipt (only expire_stale() after STALE_MIN); now the
+    share's part goes into the pending-deletion receipt, and the next run's retry_deletions() removes the leftovers and expires it."""
+    if stuck == "stage":
+        env["fake"].mkdir, env["fake"].cut_at = "cut", " && printf "        # the staging folder made and `made` recorded
+    else:
+        env["fake"].mkdir = "lost"
+    env["fake"].rewrites = [(RECONCILE_RM[stuck], "false")]
+    assert env["main"]() == 2
+    err = capsys.readouterr().err
+    assert "cleanup: " in err and "ownership unresolved" not in err
+    lock, = [n for n in run_dirs(env) if n.endswith(".lock")]
+    name = lock[1:-len(".lock")]
+    left = {"dir": [name, lock], "stage": [f".{name}.stage", lock], "lock": [lock]}[stuck]
+    assert run_dirs(env) == sorted(left)
+    receipt, = receipts(env)
+    assert receipt.name == name and receipt.read_text().splitlines() == [(env["runs"] / lock).read_text().splitlines()[0]]   # share
+    env["fake"].mkdir, env["fake"].rewrites = None, []
+    assert env["main"]() == 0
+    assert f"confirmed pending deletion of {name}" in capsys.readouterr().err
+    assert run_dirs(env) == [] and receipts(env) == []
+
+
+@pytest.mark.parametrize("how", ["reply", "unresolved"])
+def test_a_reconcile_that_cannot_settle_ownership_records_no_receipt(env, capsys, how):
+    """m7-farmclean2fix's guard: ownership that stays unresolved (reconcile()'s own reply lost, or the creation cut between its mkdir and
+    recording `made`) is no receipt: expire_stale() settles it after STALE_MIN."""
+    if how == "reply":
+        env["fake"].mkdir = "lost"
+        env["fake"].rewrites = [(r"flock -w \d+ 9 \|\| \{ echo busy; exit 0; \}", "exit 255")]
+    else:
+        env["fake"].mkdir, env["fake"].cut_at = "cut", " && echo made >&9"
+    assert env["main"]() != 0
+    err = capsys.readouterr().err
+    assert ("not reconciled after a lost mkdir reply" if how == "reply" else "ownership unresolved") in err
+    assert run_dirs(env) and receipts(env) == []
+
+
 @pytest.mark.parametrize("rm", RM_FAILS)
 def test_a_sweep_removal_that_fails_is_never_said_deleted(env, capsys, rm):
     env["runs"].mkdir()
