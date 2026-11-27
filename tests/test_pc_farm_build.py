@@ -1363,11 +1363,23 @@ def test_where_any_on_a_lab_machine_reads_the_nfs_copy_and_removes_both(env, cap
 
 @needs_zstd
 def test_an_unusable_node_goes_on_with_nfs(env, capsys):
-    env["conf"].write_text(json.dumps({"id": "chris-box", "home_mode": "local", "home_root": "/x"}))      # no data_root
+    env["conf"].write_text(json.dumps({"id": "chris-box", "home_mode": "local", "data_root": "/x"}))      # no home_root
     assert env["main"]("--where", "any") == 0
     cap = capsys.readouterr()
     assert env["fake"].wheres == ["nfs"] and "the node chris-box is not used for this run" in cap.err
     assert node_dirs(env) == []
+
+
+@needs_zstd
+def test_a_node_without_data_root_is_still_used(env, capsys):
+    """m7-farmnode1: the build job reads nothing from /farm/data, so probe_node(need_data=False) needs only home_root."""
+    conf = json.loads(env["conf"].read_text())
+    del conf["data_root"]
+    env["conf"].write_text(json.dumps(conf))
+    assert env["main"]("--where", "any") == 0
+    cap = capsys.readouterr()
+    assert env["fake"].wheres == ["any"] and "is not used for this run" not in cap.err
+    assert run_dirs(env) == [] and node_dirs(env) == []
 
 
 def test_where_local_with_an_unusable_node_is_no_verdict(env, capsys):

@@ -544,7 +544,7 @@ class Build:
             return
         a = self.a
         try:
-            node = ff.probe_node(a, ff.Remote(self.rem.ssh, a.node_host, self.rem.sig, None))
+            node = ff.probe_node(a, ff.Remote(self.rem.ssh, a.node_host, self.rem.sig, None), need_data=False)   # m7-farmnode1: no /farm/data needed
         except ff.NodeError as e:
             self.no_node(e)
             return
@@ -1244,7 +1244,6 @@ def main(argv=None, root=ROOT):
     ap.add_argument("--node-runs-dir", default=None, help="the run folders' parent in the node's copy (default: home_root + --runs-dir below /farm/home)")
     ap.add_argument("--tag", default=None, help=argparse.SUPPRESS)       # tests: the Servbot task (default `servbot current`)
     a = ap.parse_args(argv)
-    a.data_dir, a.node_data_dir = ff.DATA_DIR, None       # probe_node's data share paths (this job reads nothing from it)
     ff.check_farm_wait(ap, a, "PC_FARM_BUILD")
     if a.fallback_wait < 0:
         print("pc_farm_build: error: --fallback-wait must not be negative", file=sys.stderr)
