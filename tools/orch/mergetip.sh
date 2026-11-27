@@ -48,11 +48,41 @@ regular_stages() {
   [ -f "$1" ] && [ ! -L "$1" ] || return 1
   [ "$(git ls-files -u -- "$1" | awk -F '\t' -v p="$1" '$2 == p { split($1, m, " "); if (m[1] == "100644" || m[1] == "100755") s = s m[3] } END { print s }')" = 123 ]
 }
-if ! git merge --no-ff --no-commit $SHA >> $L 2>&1; then
+mres=0; git merge --no-ff --no-commit $SHA >> $L 2>&1 || mres=1
+# a lane tip with the old single docs/naming.md / docs/naming-log.md (m7-namesplit1: master has them split into docs/naming/ and
+# docs/naming-log/ per unit): its changes since the merge base go into the split files (tools/namingsplit.py merge: both sides of
+# the lane's change re-split with the same function, each part merged three ways into master's), conflicted or clean (the hub's
+# `merge=union` merges the old file cleanly into nonsense); the hub is the split side's with the old side's edits to its retained
+# text merged three ways; a part or hub with conflicts keeps its markers, unmerged, refused
+routed=0; ns=0; : > "$S/ns.log"
+# (either side split: also master still old-format and the tip split, the merge that brings the split itself in after an
+# old-format lane tip landed first; namingsplit.py then routes master's changes into the tip's parts)
+if { git show HEAD:docs/naming.md; git show HEAD:docs/naming-log.md; git show $SHA:docs/naming.md; git show $SHA:docs/naming-log.md; } 2> /dev/null \
+     | grep -qF '<!-- naming-split:'; then
+  if .venv/bin/python tools/namingsplit.py merge "$(git merge-base HEAD $SHA)" "$SHA" > "$S/ns.log" 2>&1; then ns=0; else ns=$?; fi
+fi
+cat "$S/ns.log" >> "$L"
+if grep -q '(old-format' "$S/ns.log"; then
+  routed=1
+  note="$note
+docs/naming.md, docs/naming-log.md: the old-format side's single-file changes routed into docs/naming/ and docs/naming-log/ (tools/namingsplit.py merge)."
+fi
+if [ "$ns" = 10 ]; then
+  for f in $(sed -n 's/^namingsplit: \(docs\/[^:]*\): [0-9]* conflict(s).*/\1/p' "$S/ns.log"); do
+    refuse "$f" "tools/namingsplit.py merge left conflict markers routing the lane's old-format naming file; see $L"
+  done
+elif [ "$ns" != 0 ]; then
+  refuse docs/naming.md "tools/namingsplit.py merge failed; see $L; merge left open for the orchestrator"
+fi
+if [ "$mres" != 0 ]; then
   u=$(git diff --name-only --diff-filter=U)
   for f in $u; do
     case $f in
-      docs/claims.md|docs/naming-log.md|docs/naming.md)
+      docs/naming.md|docs/naming-log.md)
+        # routed above (an old-format lane tip): namingsplit.py staged master's hub
+        [ "$routed" = 1 ] && continue
+        ;&
+      docs/claims.md|docs/naming/*.md|docs/naming-log/*.md)
         stages "$f" || continue
         # the OURS snapshot and the union must both succeed (m7-orchtool1fix: a NUL on the incoming side made `git merge-file` exit
         # 255 with no union; the unchanged OURS text passed claimslint and was staged, the incoming rows dropped); else nothing staged
@@ -64,7 +94,8 @@ if ! git merge --no-ff --no-commit $SHA >> $L 2>&1; then
           refuse "$f" "the union merge fails tools/claimslint.py or copies a row master already has; see $L; merge left open for the orchestrator"
           continue
         fi
-        # docs/naming.md, docs/naming-log.md (m7-uniondup1; t353 2026-11-24: the union put `### m7-stgapply38 r1` in twice): the union
+        # docs/naming/*.md, docs/naming-log/*.md (the parts since m7-namesplit1; before, docs/naming.md, docs/naming-log.md: m7-uniondup1;
+        # t353 2026-11-24: the union put `### m7-stgapply38 r1` in twice): the union
         # may hold no section more often than OURS and THEIRS allow (tools/orch/docunion.py); a section the two sides held at different
         # places is resolved to OURS' copy at OURS' place when THEIRS' copy adds nothing but rows OURS superseded (m7-uniondup3: t393,
         # t400, t402, each finished by hand), the dropped rows in the merge note; else the conflict stays open
@@ -158,7 +189,12 @@ fi
 # a moved section is resolved as in the union step (--resolve, m7-uniondup3: t393's clean naming-log.md merge kept
 # `## m7-mainname27 r1` in full at the lane's place and as its heading alone at master's) and the result staged (a resolved
 # claims.md must pass claimslint again); else refused before any build, the merge left staged
-for f in docs/naming.md docs/naming-log.md docs/claims.md; do
+# (m7-namesplit1: and each part of docs/naming/ and docs/naming-log/ the merge changed; not after routing an old-format tip, whose
+# parts were merged three ways with no union, so nothing was copied, and whose tip has no parts to compare with)
+nparts=$(git diff --cached --name-only HEAD -- docs/naming docs/naming-log)
+[ "$routed" = 1 ] && nparts=
+for f in docs/naming.md docs/naming-log.md docs/claims.md $nparts; do
+  [ "$routed" = 1 ] && [ "$f" != docs/claims.md ] && continue
   unmerged "$f" && continue
   git diff --cached --quiet HEAD -- "$f" && continue
   DB=()  # one file per merge base (a file the base lacks is empty, like a side that lacks it)

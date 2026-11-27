@@ -1,0 +1,184 @@
+# Lane rules: promotion (decompile, match, promote, FUNCTIONAL, FAKEMATCH, functests, game C)
+
+Read whole, once, before your first edit to game C (`src/` outside `src/pc/`, or `include/`), or at the start when the brief says the
+task decompiles, matches or promotes functions (index: `docs/lane-rules-functions.md`; names: `docs/lane-rules-naming.md`). Reviewers
+judge a range that promotes or changes game functions by these rulings. `CLAUDE.md` and "Coder rules" still apply. Each rule is tagged
+`[ID]`; its reason, date, the functions it was raised for and its full wording are under `### ID` in `docs/lane-rules-history.md` (not
+read by tasks; where a line here is unclear, that wording decides). **Before retrying a function, `grep -n FUNC
+docs/lane-rules-history.md`**: a ruling may already have decided it (stays FUNCTIONAL, may go MATCHING, demoted).
+
+## The loop
+
+- [P12] Tiers: ASM → FUNCTIONAL (`#ifdef NON_MATCHING`, PC build only, with an equivalence test) → FAKEMATCH (byte-identical C through
+  a marked style device, below) → MATCHING (plain C).
+- [P15] FUNCTIONAL needs a functest (`src/pc/functest/`) that models the asm's behaviour, not the C's; kill at least one hand mutant;
+  the fixture exercises every branch check of the asm and verifies its call order; the report claims only what the test proves. Big
+  path stops (over 1,000 B) go FUNCTIONAL first.
+- [P16] `.venv/bin/python tools/pc/untested_functional.py --untested` lists FUNCTIONAL functions with no functest (largest first).
+- [P17] Time box: 45 min plus the permuter, then FUNCTIONAL or a row in your hard doc (`docs/hard/hard-m7-<task>.md`). Farm permuter: `tools/permute_farm.py --where
+  any` (`nfs` leaves chris-box out); start several jobs at once (seeds, start forms), each at most 1800 s; give a generous deadline.
+- [P11] Big functions: never print a whole asm file, function, `tools/decompile.py` or `tools/diff.py` output; `grep -n`, then at most
+  120 lines at a time; keep block notes in `~/.cache/mml-tmp/<task>`.
+- [P18] Before each commit: `.venv/bin/python tools/extentlint.py --range BASE HEAD` and `tools/xdeclcheck.py --range BASE HEAD`; a
+  table-called function or a dispatcher also `tools/tablecheck.py --range BASE HEAD` (`--unit UNIT` for one unit): no `[call in F]` or
+  handler line may name a function of your range.
+- [P19] Before the report: `tools/formlint.py --range BASE` (apply each `PLAIN MATCHES`; each `NEEDED` site gets a comment with its
+  figures), then `extentlint`, `xdeclcheck`, `tools/tablecheck.py --range BASE HEAD`, `.venv/bin/python tools/devicelint.py --range
+  BASE HEAD` (fix a finding or return the function to FUNCTIONAL / `INCLUDE_ASM`; an allowed flagged site has its reason in a comment),
+  `git diff --check BASE HEAD`, `make check`, `make pc-check`, `make hygiene`; each result in the report.
+- [P14] A MATCHING promotion's report pastes the `devicelint --range BASE HEAD` and `formlint --range BASE` lines for each promoted
+  function (or "no findings"); a finding left open sends the task back.
+
+## Refused forms checklist [P13]
+
+Each makes the function FUNCTIONAL however well it matches:
+- a one-use pointer (typed or raw) that only survives a call, or a sub-record view whose layout is not honest (D7);
+- a frame-gap local, unless one named same-file sibling's frame covers the whole gap;
+- a global's address held across a call for one read-modify-write, or an address taken early only for a saved register;
+- an integer round trip through `PS1_A`/`PS1_P` to flip operand order, a negated index, a dummy read with no reason, a constant parked in
+  a local, a narrow copy, a carry temp across a store;
+- `do {} while (0)` or another empty block as a reload boundary, unused pad locals, `volatile` for the scheduler;
+- a scalar extern for an array object, an index past an inner array bound, a never-assigned local read (UB).
+
+## MATCHING rulings (MATCHING means plain C; the user rules any new case; `docs/compiler.md` section 7)
+
+General:
+- [M1] Scheduling devices are not MATCHING: cancelling operations (`x++; x--;`), an empty `do {} while (0)`, unused pad locals, a parked
+  constant, a statement order nothing in the logic explains, an early address for a saved register, an overlapping or fake record view
+  used only for its address, `volatile` to steer the scheduler, a local only to shape the frame. A never-assigned local read is UB.
+- [M2] Deleting or rewording a device's comment does not remove the device; FUNCTIONAL goes back to MATCHING only after a device-free code change.
+- [M3] Allowed: a defined unused memory read with its reason in a comment; unsized `[]` externs and externs with their real type; a dead
+  variable reused as a loop counter (NEEDED comment); a narrow counter when the asm shows the width (evidence in the comment).
+- [M39] Refused as earlier: a carry temp across a store, a byte-offset cast read, a two-word copy through `(u32 *)&p`. A stale-jal tail
+  entered only from copies gets a FUNCTIONAL body per symbol that stops on PC; PS1 keeps `INCLUDE_ASM`.
+
+Pointers (D7 family):
+- [M4] Allowed: a named typed pointer to a sub-record used for two or more distinct field accesses, also across a call. A raw `(u8 *)obj
+  + K` must first become a typed sub-record. [M13] One field read twice is one use.
+- [M12] Allowed: one field access plus one uncast pass to a parameter of that type (two honest uses); a cast at the pass is not covered
+  (retype the callee). [M37 Q5] One pass plus one field store counts too.
+- [M32] Allowed: a typed sub-record pointer computed once and passed unchanged to at least two calls; [M34] counted as C calls, even
+  when cc1 merged them into one `jal`. A single call stays refused.
+- [M14] Allowed, on the [M10] limits: a one-use pointer local set once at the top from a global when the asm holds that address in its
+  own register, with no call between set and use. [M37 R1] It may hold a typed sub-area or field address of the record parameter (never
+  raw `u8 *` + K); the comment cites the early `addiu`.
+- [M37 R2] [M38] Allowed narrowly: a pointer of a real member's own declared type (`StgSub *sub = &rec->sub;`), set once at its
+  declaration and used once after **exactly one** call, when the asm forms it before the call in a saved register. Two or more calls
+  between: FUNCTIONAL, keeping its C (no new functest).
+- [M8] Allowed: an array-walking cursor over a typed array when the asm walks it that way.
+- [M22] Allowed: two pointer locals into one record when each names a real sub-object the asm addresses through its own register.
+- [M23] Allowed narrowly (F552): a table-address local set once in each arm of an if/else (cc1 cross-jumps the loads) held across opaque
+  calls to its one use, with a comment; not a pointer set once before an if or a call.
+- [M17] Refused: a one-use pointer into a record (`obj + 0x2C`) set in the prologue and read once after a call with no honest sub-record
+  type. [M12] A pointer used once, only to survive a call, stays D7.
+- [M5] [M20] Refused: the F354 early pointer (a table entry's address taken before an unrelated store, read once after it; devicelint D13).
+- [M24] Refused: splitting one masked halfword read into two byte-field tests to reach "two uses". [M25] Refused: a manufactured
+  whole-record write through a pointer to an in-scope local to get "a use plus a typed pass".
+- [M30] The 11-03 early-load allowance never covers an address kept across a call (a one-use row pointer formed before `rand()`).
+- [M33] Refused: `table += 4;` before a call and used after it; a global's address in a saved register for two reads across a call.
+
+Order, temps and constants:
+- [M7] Allowed: any order of independent stores to distinct fields with no read or call between; the order is never a device alone.
+- [M12] Allowed: reordering field reads when no moved statement reads a field another writes and no call or volatile access lies between.
+- [M21] Allowed: a plain load the asm makes before an opaque call stays before it in C (loads only; early address arithmetic stays D7/F354).
+- [M26] Refused: a plain read moved above independent stores with no call between.
+- [M33] Allowed: a store whose right-hand side is a load, written plainly, when the asm loads first and stores last. [M37 Q1] Also when
+  the store is written ahead of independent stores the asm makes first and its load cannot move above them (may-alias).
+- [M37 Q2] Allowed narrowly: a named one-use temp for a value read through one base before a store through another base that may alias
+  it (or a call result, or a byte field against a global), only when no temp-free order matches; the comment names both bases.
+- [M15] Refused: a temp carrying one read across an unrelated store only to put the load first (the carry temp).
+- [M10] Allowed: a named constant local (`const`, real name, set once at its declaration, never reassigned) when the asm keeps the
+  constant in its own register ahead of a loop; [M26] a loop is required (the [M17] no-loop case was narrowed by it); if `const` breaks
+  the match, a comment says what the constant means.
+- [M20] Allowed: a named non-const mask local set once (`s32 lock_clear = ~2;`, comment) when the asm reuses its register for several
+  masked stores and `const` folds to `andi`.
+- [M14] Allowed: reusing a local for a second value once the first is fully used; a neutral honest name.
+- [M14] Refused: copying a record through a pair of locals only to steer registers. [M16] Refused: recomputing a loop-invariant value
+  inside the loop; [M37 R3] an in-loop scheduling temp.
+- [M9] Allowed: a `goto` retry loop when the structured form shapes codegen differently (a comment says why).
+- [M15] Allowed: the same statements written in each arm of an if/else instead of one shared copy after it. [M37 Q3] An if/else whose
+  arms are the same statement when the asm keeps the test; D12 still refuses arms cc1 could merge or a test it could drop.
+
+Frames:
+- [M3] [M11] [M14] Allowed: an unused frame slot only as a slot one sibling's asm frame has at the same offsets (any tier), named in the
+  comment; [M31] the sibling is in the same source file; [M26] never another overlay. [M18] Never the union of several siblings.
+- [M7] Refused: unused frame locals with no known source; a helper that only shapes codegen.
+- [M37 R1] Allowed: a frame built by cc1's 8 B slot for each signed narrow value tested and stored back narrow, from plain C with the
+  `lh`/`lb` widths; such a function may be a same-file frame sibling. [M37 R2] Allowed narrowly: a typed named aggregate local where the
+  asm stores a live value into a slot nothing reads (a comment cites the store); no pad words.
+- [M35] Two files may be merged for same-file frame siblings only without alignment padding at their boundary (measure first).
+
+Calls, prototypes, externs:
+- [M7] Allowed: fewer arguments through an empty-paren declaration only when the callee provably never reads the missing ones (named in
+  the comment). [M16] Refused: arguments to a function that takes none through an unprototyped declaration.
+- [M11] Prototypes follow the callers' asm (shared prototype, never a private one in an overlay). [M27] Refused: a parameter narrower
+  than the callers pass.
+- [M6] Refused: a scalar extern for an array object indexed by its address (UB). [M35] `D_80098844` is a scalar `u32` in every unit.
+- [M27] Refused: a game variable reached through a `memmap.h` constant instead of its extern (`memmap.h` is for hardware/system).
+- [M7] Retyping a shared field is struct work: its own commit, kept only if `make check` stays green with no other function changed.
+
+Word stores, pairs and views (no hand cast; the named macro holds the cast on PS1, plain stores on PC):
+- [M27] [M37 Q4] Refused: a cast word store over typed fields, or at a real field's own offset chosen for its alias class. [M28]
+  Refused: a union at an overlapping offset (StgRec +0x15C) for a word then a halfword (devicelint D14).
+- [M30] Allowed: `STG_SET_SCALEZ_COLOUR(rec, z, colour)` (`include/ovl/stgrec.h`) for f15C/f15E; MATCHING +0x15C casts convert to it.
+- [M32] [M34] Allowed: `PS1_SET_HALF_PAIR` / `PS1_SET_BYTE_PAIR` (`STG_` aliases): both fields real, same base, adjacent, aligned; a
+  negative low half in a signed field is fine if the stored bytes equal the original word; also for class A2. [C5] Also
+  `PS1_SET_BYTE_PAIR` over two documented `u8` globals at adjacent addresses with an even first address.
+- [M34] Allowed: a named four-field macro for a constant word over 3 or 4 real fields; a named computed-pair macro (classes E,
+  C-wide-computed); [M35] a computed-word macro over three real fields. [M32] [M34] Refused: `STG_CLEAR_WORD`, a table-word copy macro.
+- [M36] Allowed: `PS1_GET_BYTE_PAIR_HALF(lo, hi)` (one `u16` load on PS1, `lo | hi << 8` on PC) on the pair-macro terms; a compound
+  store `STG_SET_BYTE_PAIR_HALF(lo, hi, STG_GET_BYTE_PAIR_HALF(lo, hi) +- K)` (`PS1_` outside the stages) with a functest covering both
+  bytes and the carry/borrow; other compound stores stay by hand (devicelint `--classify`).
+- [M32] Allowed for the `func_800D935C` family only: one named macro for the three halfword self-stores of `pos.x/y/z` ([M35] also the
+  flags byte at +0 for its three named functions); a bare `x = x;` stays refused (D2).
+- [M33] Refused: one raw word store of a pointer over two halfword fields (the computed-pair macro is allowed); a local word/halfword
+  union for a 16.16 value.
+- [M33] [M34] Allowed: a typed view of a record area or tail with honest fields when the function uses at least two of its fields;
+  [M34] refused: a one-field word view, a `u16` view over two byte fields, a store into `MATRIX` padding.
+- [M35] Allowed: a `p != NULL ? p : PS1_P_LOW(StgRec, 0)` guard through one named macro when PS1 codegen is unchanged. Refused until
+  per-kind record types: a whole `StgPos` copy to +0x364 through a view; a st19 byte view over a sub-record.
+- Field layout facts: [M34] `StgRec` +0x370 is one `u32 f370`. [M35] A byte only ever written by a word clear is a real named field in
+  the game's own record (`StgRec` +0x70..+0x77 bytes, `f74` `u8`); `StgRec` +0x36E and [M36] +0x36A are two byte fields; [M36] the
+  m7-padstudy1 H1 majority-layout fields; `SVECTOR.pad` is a real field; `D_800C1B74` and `D_800C1B75` are two `u8` objects.
+
+Shifts, asm and compiler settings:
+- [M7] Allowed: a scaled table value `table[i] * K >> S`; `PS1_SLLV(x, n)`; [M9] `PS1_SRAV(x, n)` (`include/ps1ops.h`).
+- [M29] Allowed only for main `func_80017820` and `func_80017860`: a named PS1 asm macro in `include/ps1ops.h` (inline asm under
+  `!VERSION_PC && !PERMUTER && !M2CTX`, native C on PC); inline asm stays forbidden elsewhere. [M38] `PS1_BREAK(1, 0)` for
+  `func_80011C90`'s `break 1,0`.
+- [M8] [M13] [M19] [M36] [M37] [M38] Per-function or per-symbol compiler settings (gate D1: `-fno-schedule-insns`, no gcse,
+  `absolute_externs`, `extern volatile`) only for the functions named there, measure first, kept only on an exact MATCH with `make
+  check` green and no neighbour changed; report the figures.
+
+## FAKEMATCH and pads
+
+- [P1] A FUNCTIONAL body that already builds byte-identical through a refused style-only device may leave its wrapper, body unchanged,
+  with `/* FAKEMATCH(<class>): <device, and the date of the ruling that refused it> */` directly above the definition. It keeps its
+  registered functest; no naming pass needed; `make check` green (a near-match stays FUNCTIONAL). An edited body (only allowed classes)
+  uses `/* FAKEMATCH(<class>, edited body): ... */` and the report records a linked `tools/diff.py` MATCH and a green `make check`.
+- [P2] A post-promotion edit may swap PC-side macros when `tools/fakematch.py --check --range` proves identical PS1-preprocessed tokens.
+- [P3] Allowed classes (`tools/fakematch.py`): `D7`, `countdown-row`, `frame-pad`, `reload-block`, `carry-temp`, `parked-const`, `F354`,
+  `addr-across-call`, `volatile`, `F1` (one-statement `do { S; } while (0);`), `D12` (F2 duplicate arms), `ps1-varargs`, `ps1-split`. F1
+  and F2 need their marker and stay out of plain MATCHING. `ps1-varargs`: `(char *)&format + 4` for main `Debug_text_append` on PS1,
+  `va_start`/`va_arg` on PC.
+- [P4] `ps1-split`: the access-width UB forms (`cast-read`, `wide-store`, `f15C-union`, `incompatible-view`, `matrix-padding`,
+  `partial-field-store`) and `unset-local` go FAKEMATCH only through a **named split macro** registered in a `ps1-split macros: NAME,
+  ...` comment in the record's header or `include/ps1ops.h`, defined twice: PS1 arm (also PERMUTER, M2CTX) the exact access (or the
+  left-out store), PC arm defined field accesses (or the functest's value); its comment names the ruling; one macro per access shape,
+  reused; function-like, no aliases, no call of another registered macro, arms that differ. Marker `/* FAKEMATCH(ps1-split[, ...],
+  edited body): ... */`, functest kept. The body holds no hand cast, no D14/D16/`cast-read` site and no local, member or element read
+  before it is set, and uses at least one such macro (devicelint D17, `tools/fakematch.py --check`). Reuse the macros in
+  `include/ps1ops.h` (and `PS1_RESIDUE` for an unset local) before adding one. Typed sub-record views are left to the view rulings.
+- [P5] Never FAKEMATCH, stay FUNCTIONAL: any of those UB forms written by hand; `scalar-extern`, `bound-overrun`, `overlap`,
+  `unprototyped-args`, `narrow-param`, `incompatible-call`, and device-unruled codegen-only tricks.
+- [P6] Lints: devicelint accepts in a marked function only its classes' rules (D17 flags an excluded or unknown class); formlint still
+  runs; `tools/fakematch.py --check` checks markers and functests (`--check --range BASE`, and `make hygiene`); the body comparison runs
+  in range mode only.
+- [P7] A post-promotion edit may follow a shared-header member rename in the same range (also `[0]` → scalar at the same offset and
+  width), every use updated, PS1 bytes unchanged. `tools/fakematch.py` proves it (rename-only proof: struct/union member renames only,
+  identifier pairs, every use a member declarator or `.x`/`->x` access, under both preprocessors); a refused rename goes in its own commits.
+- [P8] `make progress` counts the tier apart and credits it in the %.
+- [P9] A declared pad byte or halfword in a game record becomes a named field where a word clear or store proves its lane; untouched
+  lanes stay padding.
+- [P10] Allowed in MATCHING: a local aggregate passed by address to a callee that copies it as a block, with one member never written,
+  only when nothing ever reads that member's value (C or asm); a comment at the site names the callee, the copy and why.

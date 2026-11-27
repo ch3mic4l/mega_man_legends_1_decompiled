@@ -27,7 +27,7 @@ run folder in front when it lies in one (`run-lhy7l96_/card-attack`). The record
                with no capture in common, or a folder with none, exit 2; so does a pair with no pass in common (finding 4:
                two captures sampled at disjoint passes compared zero rows and exited 0).
 
-State identity (user 2026-11-17, docs/lane-rules.md "Route rules: state identity"): a re-rooted card may differ from the card it
+State identity (user 2026-11-17, docs/lane-rules-route.md "State identity" [R3]): a re-rooted card may differ from the card it
 replaces only in life, the save pass and rand_calls: `--allow` defaults to `hp,pass,rand_calls`, and every other key must be on
 both sides and match. A key only one side has (outside the allowed set) fails the identity, named: a missing field is missing
 evidence, not a match (m7-retrolint4 review, finding 4). `--drop` removes keys from the comparison explicitly (named in the

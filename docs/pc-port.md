@@ -244,7 +244,7 @@ C the game was written with (cc1 identity pairs in `tests/test_ps1_macro_identit
 
 - `PS1_SLLV(x, n)`: a left shift whose count comes from data. The R3000's `sllv` uses only the low 5 bits of the count. In C a count
   of 32 or more (or a negative one) is undefined, so the host compiler may assume it never happens. PS1: `(x) << (n)`; PC: `(x) << ((n) & 31)`.
-  The user's ruling of 2026-11-01 allows it in MATCHING code (`docs/lane-rules.md`); first use: st06 `func_80120968`, a bit picked by
+  The user's ruling of 2026-11-01 allows it in MATCHING code (`docs/lane-rules-promotion.md` [M7]); first use: st06 `func_80120968`, a bit picked by
   a byte count from a child record.
 - `PS1_SP_BELOW(limit)`: 1 when the stack pointer is below `limit` (unsigned), the one `sltu` of main `Stack_test_below_limit`. PS1: a volatile
   inline-asm `sltu` (a register-variable `$sp` lets cc1 move the compare into the delay slot); PC: 0, "not below", since the game runs
@@ -2859,10 +2859,10 @@ depends on the carried fraction of the charges, which the RTPT charge of earlier
 149.978-tick vblank under the switch and the RTPT charge kept puts finish 24 in 6137 with a PC margin of 2.0 ticks and leaves finishes 1-23
 unchanged. Charging the pass's time outside the threads (inphase2's sized next step) would not help: the 6-tick tail after `Cd_supervise` makes the
 margin smaller, not larger. **Acknowledged deviation** (inphase3 review fix, m7-cdflip1 r1): the user's decision of 2026-11-11 11:25
-(`docs/lane-rules.md`) keeps the 150-tick vblank (Redux 149.978 and psx-spx 150.43 disagree) and acknowledges Clozer's one-pass CD finish 11 until a
+(`docs/lane-rules-route.md` [R4]) keeps the 150-tick vblank (Redux 149.978 and psx-spx 150.43 disagree) and acknowledges Clozer's one-pass CD finish 11 until a
 real-console measurement exists. Finish 24 has the same measured cause (76 vblanks at 150 instead of 149.978 ticks) and is acknowledged on the same
 terms by the orchestrator's explicit revision of that acceptance, "Orchestrator 2026-11-11 12:25, applying that vblank decision (m7-cdflip1 question 1)"
-(`docs/lane-rules.md`, under "User 2026-11-11 11:25"; master f4901034e): PC 6136 against Redux 6137, `cd` 24 against 23 at pass 6137; the RTPT charge
+(`docs/lane-rules-route.md` [R4]; full text `docs/lane-rules-history.md` `### R4`; master f4901034e): PC 6136 against Redux 6137, `cd` 24 against 23 at pass 6137; the RTPT charge
 stays and there is no runtime deferral. Neither of inphase2's review's alternatives
 fits that decision: at 150 ticks the finish falls in 6136 whenever the PC's spans are right (above), so holding it at 6137 would need spans
 that are wrong on both sides again, and deferring the RTPT charge would give back what it bought (P9 on Redux's pass, 57 of 58 tree edges,
@@ -2923,7 +2923,7 @@ only with Redux's 149.978-tick vblank, which psx-spx contradicts (150.43); the o
 larger play-phase model or more study, whatever the vblank. The coder's recommendation: flip the default to `cpu`, and take the vblank period as a
 separate fidelity call.
 
-**The default since 2026-11-11** (m7-cdflip1 r1; the user's decision of 2026-11-11 11:25, `docs/lane-rules.md`). `pc_game` runs with `--cd-timing cpu`
+**The default since 2026-11-11** (m7-cdflip1 r1; the user's decision of 2026-11-11 11:25, `docs/lane-rules-route.md` [R4]). `pc_game` runs with `--cd-timing cpu`
 unless told otherwise (`src/pc/game/pc_main.c` enables the CPU-time model and hides the Seek bit before it reads its options); `--cd-timing off`
 gives the pre-2026-11-11 run for comparisons (it prints `pc_game: cd timing: off (...)`) and replays it byte for byte (the area-3 route's
 state log, 10,310 passes, identical to the old default's; the new default's identical to the old `--cd-timing cpu`'s). The model itself stays off
@@ -2978,14 +2978,14 @@ Every earlier row re-checked with the fix (the default `cpu`; "before" is m7-inp
 - **The vblank period**: 150 ticks against Redux's 149.978 (564,398 cycles) and psx-spx's 150.43 (59.826 Hz); the three disagree, and the user kept 150.
   Its edges: Clozer's CD finish 11 one pass early (PC 5065 against 5066, `Game_work` from 5067; "Clozer's finish 11" above), Clozer's
   `rand_calls` from pass 5354, and finish 24 of cdlag2's script one pass early (6136 against 6137, `cd` 24 against 23 at 6137; "Finish 24"
-  above; acknowledged by "Orchestrator 2026-11-11 12:25" in `docs/lane-rules.md`). A scratch 149.978-tick vblank closes all three (inphase1, inphase3; not landed).
+  above; acknowledged by "Orchestrator 2026-11-11 12:25", `docs/lane-rules-route.md` [R4]). A scratch 149.978-tick vblank closes all three (inphase1, inphase3; not landed).
 - **The Seek bit**: the default follows **Redux** (no Seek bit; a read shows Read from its first response, as Redux's status reads), not psx-spx,
   whose "only ONE of these bits can be set at a time" gives Seek during a read's implicit seek. The drive model keeps psx-spx's bit
   (`pc_cd_set_seek_bit`, `docs/pc-cd.md`); `--cd-timing off` shows it. So the 2026-10-07 "kept on purpose" ruling of "Same-moment frames" now
   holds only for `--cd-timing off`, and the psx-spx-first rule has one more acknowledged Redux-side choice, the user's.
 - **A2 pass 82, the CD edge** (m7-inphase6): `Game_work` +0x1B8/+0x1B9 change one pass early (81 against Redux's 82) on all four of ahead1's cards, since
   `VSync(1)` charges its 65 measured cycles: the drive's sectors fall on whole ticks on the PC, and BASE matched that pass only by a 38-cycle margin
-  (Redux's is 2.6 ticks). Acknowledged by "Orchestrator 2026-11-11 17:00" (`docs/lane-rules.md`) until the drive's time is fractional (sized M in
+  (Redux's is 2.6 ticks). Acknowledged by "Orchestrator 2026-11-11 17:00" (`docs/lane-rules-route.md` [R4]) until the drive's time is fractional (sized M in
   m7-inphase5, not scheduled before 1.0); "VSync(1) and the loop head's library calls" below.
 - Not a deviation of the default, but the open edge with it on: the tree route's input edge at 6502 (chain phase): "The last edges with the
   switch on" above. Main Gate's pass 5088 was the other one until m7-inphase4 closed it ("Main Gate's pass 5088, closed").

@@ -1,6 +1,6 @@
 # FAKEMATCH census: bodies unchanged or changed on promotion (m7-fmcensus1, farmhits, 2026-11-17)
 
-A decision gate for the user. The FAKEMATCH rule (`docs/lane-rules.md`, user 2026-11-16) admits a FUNCTIONAL body that **already**
+A decision gate for the user. The FAKEMATCH rule (`docs/lane-rules-promotion.md` [P1], user 2026-11-16; then in `docs/lane-rules.md`) admits a FUNCTIONAL body that **already**
 builds byte-identical, promoted **with the body unchanged** (the `#ifdef NON_MATCHING` / `INCLUDE_ASM` wrapper removed only).
 m7-retry33a and m7-retry33b also promoted bodies they had rewritten with allowed devices (retry33b review, finding 1). This census
 sorts every marker so either answer is a mechanical step.

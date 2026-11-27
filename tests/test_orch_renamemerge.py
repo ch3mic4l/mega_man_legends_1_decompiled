@@ -441,7 +441,8 @@ def test_a_normalisation_that_changes_more_than_the_map_is_refused(monkeypatch):
         rm.resolve("docs/hard.md", "func_80012000 keep\n", "Cd_read keep\n", "func_80012000 keep x\n", t_o, {})
 
 
-@pytest.mark.parametrize("path", ["docs/claims.md", "docs/naming.md", "docs/naming-log.md", MAIN, "src/pc/functest/wraps.c",
+@pytest.mark.parametrize("path", ["docs/claims.md", "docs/naming.md", "docs/naming-log.md", "docs/naming/st05.md",
+                                  "docs/naming-log/main-80010000.md", MAIN, "src/pc/functest/wraps.c",
                                   "docs/commands.md", "docs/pc-playthrough.md"])
 def test_owned_files_are_refused(path):
     with pytest.raises(rm.Refused, match="belongs to another resolver"):

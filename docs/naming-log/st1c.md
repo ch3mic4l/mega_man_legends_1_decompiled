@@ -1,0 +1,11 @@
+# Naming log: st1c
+
+Part of `docs/naming-log.md` (split by tools/namingsplit.py, m7-namesplit1): the per-task `## ` sections that name st1c most (general: none), in the old order. A new section goes at the end of the part of the unit the task changed most.
+
+## m7-censusnear4 r1
+
+- st1c `func_80102E3C` names its parameter `actor` and local `motion`. It is state 0 of `D_80104478`. State 2 releases the actor to the 0x3C0-byte pool. The kind's identity is unresolved, so the function keeps its machine name.
+
+## m7-stgfam5plus5 r1: st1c
+
+- `st1c:func_8010343C` -> `St1c_defer_record_3C0_free_343C`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.

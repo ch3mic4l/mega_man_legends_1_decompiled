@@ -88,7 +88,7 @@ Note:
 - Approval at the first review: Sol 63-80 %, Opus 32-35 %.
 - Blocked tasks: Sol 7, Opus 0.
 - Sol's misses are refused forms: 14 in stagefam1, 4 of 9 in swarm 1, 2 in solsw2 (Stage_choice_increment, Stage_choice_set) and 3 in solsw4.
-  So Sol promotions get the refused-forms checklist at the top of the brief (`docs/lane-rules-functions.md`), paste the
+  So Sol promotions get the refused-forms checklist at the top of the brief (`docs/lane-rules-promotion.md` [P13]), paste the
   devicelint and formlint output in the report, and the orchestrator re-runs both lints before queuing the review.
 - Reviewer depth: in a planted-fault test, Opus at medium effort caught 2 of 6 faults and Codex caught 6 of 6. Opus
   reviewers now run at high effort.

@@ -1,0 +1,257 @@
+# Names: st1b
+
+Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the name rows of st1b, each under the heading and table header it had there; the prose of a section is in `docs/naming/notes.md`. A new row goes under its task's heading (add the heading and the table header when the section is new). A link `naming-log.md#x` in a row names a section now in `docs/naming-log/<unit>.md`.
+
+## Names
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1b 0x8010BE80` | `St1b_dispatch_five_tile_animation` (was `func_8010BE80`) | func | Applied by m7-stgfam5plus6 r1; [source proposal and behaviour](naming-log.md#m7-stgfam5plus6-r1-dispatch). Table `D_80113E48` (80113E48): `Stg_five_tile_anim_init`, `Stg_five_tile_anim_step`. Applied identifier-only from the m7-stgfam5plus6 r1 individual proposal. |
+| `st1b 0x8010C1C0` | `St1b_dispatch_life_refill` (was `func_8010C1C0`) | func | Applied by m7-stgfam5plus6 r1; [source proposal and behaviour](naming-log.md#m7-stgfam5plus6-r1-dispatch). Table `D_80113E50` (80113E50): `Stg_set_mode_1`, `Stg_life_refill_wait_flag`, `Stg_life_refill_run`. Applied identifier-only from the m7-stgfam5plus6 r1 individual proposal. |
+| `st1b 0x801065AC` | `St1b_step_scene_cue_actor` (was `func_801065AC`) | func | Applied by m7-stgfam5plus6 r1; [source proposal and behaviour](naming-log.md#m7-stgfam5plus6-r1-actor-loops). At f08 zero calls `Flutter_init_actor_model_a`; every frame calls `Flutter_step_scene_actor_cue` and `func_8002C8CC(record,0x32,0x2AB,0)`. Name describes the complete actor loop, not a new model semantic. Applied identifier-only from the m7-stgfam5plus6 r1 individual proposal. |
+| `st1b 0x80106DBC` | `St1b_step_animated_actor_model` (was `func_80106DBC`) | func | Applied by m7-stgfam5plus6 r1; [source proposal and behaviour](naming-log.md#m7-stgfam5plus6-r1-actor-loops). At f08 zero calls `Flutter_init_actor_model_b`; every frame calls `Stg_actor_run_step_and_animate_c` and `func_8002C8CC(record,0x32,0x2AB,0)`. Name describes the complete actor loop, not a new model semantic. Applied identifier-only from the m7-stgfam5plus6 r1 individual proposal. |
+| `st1b 0x80108D3C` | `St1b_step_vertex_cue_actor` (was `func_80108D3C`) | func | Applied by m7-stgfam5plus6 r1; [source proposal and behaviour](naming-log.md#m7-stgfam5plus6-r1-actor-loops). At f08 zero calls `Flutter_init_actor_vertex_cues`; every frame calls `Stg_step_scheduled_animation` and `func_8002C8CC(record,0x32,0x2AB,0)`. Name describes the complete actor loop, not a new model semantic. Applied identifier-only from the m7-stgfam5plus6 r1 individual proposal. |
+| `st1b 0x801051F4` | `Flutter_step_group_actor_vertical_drop` | func | Behaviour (m7-stgsingle5 r1). Linked handler `D_8010E6F8[1]`, called through the group dispatcher at 0x80105290. Updates f20 and f46, the fixed-point position and speed. |
+| `st1b 0x80109748` | `Flutter_init_scene_animation_tracks` | func | Behaviour (m7-stgsingle5 r1). First-update call in `func_80109B84`; sets the `D_80113EBC` and `D_80113EC0` track bases used by `func_80109600`. |
+| `st1b 0x80104EF4` | `Flutter_step_group_actor_animation` | func | Behaviour (m7-stgsingle5 r1). Linked callback at 0x8010C5A4 in `D_8010C584`. The callback dispatches through `D_8010E6EC[f08]` with the address of the saved height at f328. |
+| `st1b:func_80101FBC` (proposed) | `Flutter_cue_02_step_scene_49_actors` | func | Behaviour (m7-stgsingle2 r1). `D_8010DF28` cue 2 changes actors' modes and starts the fade. The scene slot 5 pointer is loaded by casting across the declared `StgPos` halfwords at +0x38. |
+| `st1b:func_8010208C` (proposed) | `Flutter_cue_03_step_scene_49_actors` | func | Behaviour (m7-stgsingle2 r1). `D_8010DF28` cue 3 releases earlier actors and starts new modes. It also reads the slot 5 pointer through a cast across the `StgPos` halfwords at +0x38. |
+| `st1b:func_80101724` (proposed) | `Flutter_cue_01_step_scene_48_actor_2` | func | Behaviour (m7-stgsingle2 r1). `D_8010DD68` cue 1 advances and resets actor slot 2. Its `PS1_P_LOW` access to slot 5 still reads the address by casting across `StgPos` at +0x38. The low-RAM write is documented in `docs/playthrough/4-maingate-ending.md`. |
+| `st1b 0x8010218C` | `Flutter_cue_05_advance_scene_49_actor_0` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010DF28` cue 5; increments the state of the actor linked at 0x24. |
+| `st1b:func_801051F4` (proposed) | `Flutter_step_actor_rise` | func | Behaviour (m7-stgsingle2 r1). `D_8010E6F8[1]` updates Y and vertical velocity. Formlint matched widening the state local to s32 and removing a u8 cast. The naming pass keeps both forms. |
+| `st1b 0x80106C2C` | `Flutter_step_actor_retreat` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010E794[5]` via `func_80106D54`; `func_8002FEA4` applies -0x40 along the actor's facing. |
+| `st1b 0x801066F4` | `Flutter_init_facing_dialogue_actor` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010E788[0]`; computes heading delta via `func_80031BEC` for the interaction logic in `func_80106810`. |
+| `st1b 0x80106604` | `Flutter_update_facing_dialogue_actor` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010C5C0[5]`; dispatches the setup, dialogue and release handlers in `D_8010E788`. |
+| `st1b 0x801064E4` | `Flutter_step_scene_actor_cue` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010C5B8[0]` via `func_801065AC`; the 32-entry cycle in `D_8010E724` or the static bytes in `D_8010E764` fill fFC after dispatch through `D_8010E768`. |
+| `st1b:func_801060F8` (applied in m7-stgapply9 r1) | `Flutter_step_linked_actor_anim_08` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010E71C[1]`; checks the f98 link while `func_8010617C` updates the actor. `D_8010E71C[1]` waits on the linked actor after starting animation 8. Formlint found two plain matching rewrites (widen the local to u32 and remove a byte cast); both are outside this naming pass. |
+| `st1b 0x80109988` | `Flutter_step_actor_anim_7_to_8` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010EA40[5]`; its last movement waits for the actor linked at f98 to have f00 == 0x11. |
+| `st1b:func_80109228` (proposed) | `Flutter_step_talk_actor_turn` | func | Behaviour (m7-stgsingle2 r1). Talk state 1 adjusts heading toward the player. Halfword reads and stores cast across the declared f4E0 byte array. |
+| `st1b:func_801092C8` (proposed) | `Flutter_step_talk_actor_anim_09` | func | Behaviour (m7-stgsingle2 r1). Talk state 2 continues turning and waits for the animation signal. Its exit clears a flag through a halfword cast into f4E0. |
+| `st1b 0x80109358` | `Flutter_restore_talk_actor_heading` (was `func_80109358`) | func | Behaviour (m7-stgsingle13 r1). Linked D_8010E92C[3] through Flutter_run_talk_actor_state. Turns toward the stored heading through func_80031D5C and restores the saved animation when the step is zero or story flag 0x4E is set. |
+| `st1b:func_80109084` (proposed) | `Flutter_set_actor_idle_timer` | func | Behaviour (m7-stgsingle2 r1). Uses rand() and D_8010E91C to seed the idle timer through a halfword cast into f4E0[8]. |
+| `st1b:func_801090D0` (proposed) | `Flutter_count_actor_idle_timer` | func | Behaviour (m7-stgsingle2 r1). Counts down the timer at f4E0[8] through halfword casts and selects animation 9 at zero. |
+| `st1b:func_801093EC` (applied in m7-stgapply9 r1) | `Flutter_begin_target_actor_talk` | func | Behaviour (m7-stgsingle2 r1). Matches the address against D_800B5334 and sets the talk mode. Changes the flags through a halfword cast at f4E0[0]. |
+| `st1b 0x80108EDC` | `Flutter_step_talk_actor` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010E8FC[1]`; samples the interaction latch, dispatches `D_8010E908`, refreshes animation and queues a hit test through `func_80051B68` when allowed. |
+| `st1b 0x80109844` | `Flutter_step_actor_walk_anim_02` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010EA40[1]`; moves along the actor's heading via `func_8002FEA4`. |
+| `st1b 0x80102148` | `Flutter_cue_04_set_scene_49_actor_bytes` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010DF28` cue 4, actor link 0x30. |
+| `st1b 0x801018AC` | `Flutter_cue_04_place_scene_48_actor_4` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010DD68` cue 4, actor link 0x34. |
+| `st1b 0x801017B0` | `Flutter_cue_02_place_scene_48_actor_2` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010DD68` cue 2, actor link 0x2C. |
+| `st1b 0x801018E8` | `Flutter_cue_05_set_scene_48_pair_mode` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010DD68` cue 5, actor links 0x30 and 0x34. |
+| `st1b 0x80101AF8` | `Flutter_cue_0D_set_scene_48_pair_modes` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010DD68` cue 0x0D, actor links 0x28 and 0x2C. |
+| `st1b 0x80101EFC` | `Flutter_cue_01_step_scene_49_actor_3` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010DF28` cue 1; slot 3 is the scene link at 0x30. |
+| `st1b 0x80101A1C` | `Flutter_cue_0A_step_scene_48_actor_4` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010DD68`, cue 0x0A; actor slot 4 at scene work offset 0x34. |
+| `st1b 0x80101920` | `Flutter_cue_06_place_scene_48_pair` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010DD68`, cue 6; writes both actor links at offsets 0x28 and 0x2C. |
+| `st1b 0x80101A9C` | `Flutter_cue_0B_step_scene_48_actor_3` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010DD68`, cue 0x0B; follows the actor link at 0x30. |
+| `st1b 0x80100724` | `Flutter_end_scene_dialogue` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010C574[2]`; runs after `Flutter_step_scene_dialogue`. |
+| `st1b:func_8010915C` (proposed) | `Flutter_begin_actor_talk_turn` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010E92C[0]`, reached after the interaction check in `func_801093EC`. `func_80031BEC` measures heading change toward the player. Entry 0 in `D_8010E92C` saves the heading and animation before the actor turns. Formlint found three byte-identical cast removals; a naming pass cannot change those expressions. |
+| `st1b 0x80108E2C` | `Flutter_init_talk_actor` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010E8FC[0]`; clears motion fields and saves the heading before starting animation 0. |
+| `st1b 0x80108D94` | `Flutter_update_talk_actor` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010C600[1]` dispatches `D_8010E8FC`; both calls to `func_8002D320` pass zero delta for record pairs 0x10/0x11 and 0x12/0x13. |
+| `st1b 0x80109120` | `Flutter_run_talk_actor_state` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010E908[1]` dispatches the turn, facing and return states in `D_8010E92C` through `f4E0[3]`. |
+| `st1b 0x80101400` | `Flutter_check_entry_7_story` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010D950[7]`; flags 0x238/0x239 and 0x2A/0x249 select `D_8010D988` and `D_8010DA8C` respectively. |
+| `st1b 0x80100E64` | `Flutter_setup_area_6_scene` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010D12C`, `D_8010D150`, `D_8010D174` and `D_8010D198` slot 6, selected by `func_80100A6C` via `D_8010D204[7..10]`. |
+| `st1b 0x80100C68` | `Flutter_setup_story_area_2` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010D1BC[2]` in the chapter 4 and 11 table; list `D_8010D948` and tracked actor release `func_8001E20C` in `src/main/game_8001DDE4.c`. |
+| `st1b 0x801014E4` | `Flutter_check_entry_8_story` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010D950[8]`; clears 0x22D or calls the actor-row selector `func_8010157C`, then sets flag 0x1FF. |
+| `st1b 0x80100CFC` | `Flutter_check_story_area_6_scene` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010D1BC[6]` in the chapter 4 and 11 table; the one-time gate is scene flag 0x33. |
+| `st1b 0x80100B84` | `Flutter_step_area_1_story` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010D1BC[1]`; chapter 4 and 11 area 1 table, with Roll and flag 0x4E traced for chapter 11 in `docs/playthrough/4-maingate-ending.md`, “Stage 27 in chapter 11”. |
+| `st1b 0x801021BC` | `Flutter_begin_ending_departure` (was `func_801021BC`) | func | Behaviour (m7-stgsingle15 r1). The main scene table D_80089024[0x49] selects func_801022D4, which calls this at state 4. Retires the previous actors, installs D_8010DF28 and D_8010DDC8, spawns the six D_8010DEB0 actor rows and records the clear time. The departure is traced in docs/playthrough/4-maingate-ending.md. Uses the scene controller's typed countdown in its caller and resolves the m7-stgsingle2 proposal. |
+| `st1b 0x80101B30` | `Flutter_cue_0E_place_scene_48_actors` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010DD68`, cue 0x0E at 0x8010DDB8; links at 0x28–0x34, with delayed mode changes on frames 5, 0x3C and 0x41. |
+| `st1b 0x801017E8` | `Flutter_cue_03_update_scene_48_pair` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010DD68`, cue 3 at 0x8010DD78; scene work links at 0x2C and 0x30. |
+| `st1b 0x80101984` | `Flutter_cue_07_update_scene_48_actor` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010DD68`, cue 7 at 0x8010DD98; it accesses only the link to slot 3 at scene work offset 0x30. |
+| `st1b:func_80101CB0` | `Flutter_step_post_maingate_scene` | func | Behaviour (m7-stgsingle13 r1). `Flutter_step_area_1_story` starts scene 0x48. The main scene update calls `D_80089024[0x48]` at 0x80089144, which queues the CD cue, starts the script and restores player control and life. [Chapter 11 playthrough](playthrough/4-maingate-ending.md#main-gate-on-to-the-ending-and-the-front-half-begun-m7-segroute9-r1). |
+| `st1b:func_801022D4` (applied in m7-stgapply2 r1) | `Flutter_step_ending_departure` | func | Behaviour (m7-stgsingle2 r1). Scene 0x49 leads to the ending. This handler writes a word across the declared byte fields at +0x0C (D16). |
+| `st1b:func_80106810` (applied in m7-stgapply2 r1) | `Flutter_step_facing_dialogue` | func | Behaviour (m7-stgsingle2 r1). D_8010E788[1] steps the player-facing dialogue. m7-stgsingle15 r1 replaced the D16 store with the player byte-quad macro and typed the saved heading at +0x442. The camera hold still copies the fourth stack word through PS1_RESIDUE. |
+| `st1b 0x801004B4` | `Flutter_step_scene_dialogue` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010C574[1]`; message IDs and re-entry request in `text.c`, camera object in `src/main/game_8001DDE4.c`. |
+| `st1b 0x80100378` | `Flutter_begin_scene_dialogue` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010C574[0]`; player and camera stores in `text.c`, paired with `Flutter_step_scene_dialogue` at slot 1. |
+| `st1b 0x8010026C` | `Flutter_finish_uptown_departure` | func | Behaviour (m7-stgsingle2 r1). Destination stage `STAGE_UPTOWN` in `include/stage_id.h`; request fields and flag write in `st1b/text.c`, and `func_80101250` consumes flag 0x22D. |
+| `st1b 0x80101250` | `Flutter_check_uptown_return_scene` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010D950[0]`; scene 0x54 call and 0x22D gate shared with `Flutter_finish_uptown_departure`. |
+| `st1b 0x80107DCC` | `Stg_intro_step` | func | m7-names64 r1 |
+| `st1b 0x8010C3EC` | `Stg_step_exit_to_stage16_on_scene_flag` (was `func_8010C3EC`) | func | named by m7-stgapply43 r1 (both copies with st13 `func_801150F4`, one commit; the row in its section at the end of this file). Earlier: m7-rul111h r1: stage-change handler; owning actor identity unproven. Readable parameters/locals; [log](naming-log.md#m7-rul111h-r1). |
+| `st1b 0x801031BC` | `func_801031BC` (retained) | func | m7-retry7c r1: random action chooser; actor identity unknown; readable action/countdown locals and three-field tail; MATCHING |
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1b 0x801034FC`, `st03 0x80108B9C`, `st04 0x80103174`, `st05 0x8010E418`, `st06 0x8010A360`, `st08 0x80103BAC`, `st0a 0x80105A30`, `st0b 0x801082B8`, `st0c 0x80103CD0`, `st0d 0x801063E4`, `st0f 0x80101F8C`, `st10 0x80103350`, `st11 0x8010260C`, `st12 0x80102B20`, `st13 0x80109F2C`, `st19 0x80101E8C`, `st1a 0x8010A558`, `st1c 0x80101400` | `Stg_turn_step` | func | behaviour: mode handler that turns the record's heading f56 by the signed turn `func_80031D5C` returns (sign set by f362), flips the tail flags and ends in state 1 when the turn is 0 or a countdown runs out, or starts state 6 when the overlay's hit-test helper (called with `obj, 0x40, 0x64`; `func_80104E4C` in the st1b representative, a different address in each overlay, named in that copy's comment) reports a hit; reached through the overlay's handler table |
+| `st1b 0x8010AD68`, `st03 0x80111D64`, `st05 0x80124260`, `st06 0x8012067C`, `st08 0x8010BA88`, `st0c 0x8010A35C`, `st12 0x80107910`, `st19 0x8010C034` | `Stg_facing_check` | func | behaviour: handler for the record that is the player's selection (`D_800B5334`): clears the selection and, when the player's heading `D_800B5206` is within 0x180 of the record's f56, starts `func_80063BC8` (stage 0x1B, state 0 to 1) or sets `D_800C1B91` (any other stage) |
+
+### The headers-pass-14 st1b conversion (m7-headers14 r1, 2026-10-16): name kept
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `st1b 0x801079C0` | same | func | kept: the same per-frame step of a walking stage object as `st03 0x8010EC54` (see that row; callees `func_801084A0` hit check, `func_80108654` ready check, `func_80108558`/`func_80108424`/`func_801085E4` move/steer passes, in the order of st03's `func_8010F734`, `F8E8`, `F7EC`, `F6B8`, `F878`); parameter `obj`, the comment above the function is the st03 one |
+
+### The T9zl conversions (m7-card-t9zl r1, 2026-10-18): names kept
+
+| Old | New | Kind | Why |
+|---|---|---|---|
+| `st1b 0x801054DC` and its copies `st08 0x80106910`, `st03 0x8010BB0C`, `st06 0x8010C698`, `st10 0x8010558C`, `st0a 0x801077D4`, `st12 0x801046B8` | same | func | kept: the state handler of a ground-walking actor (states 0..6 and 8 in `f08`; locals `actor`, `probe`, `ground_y`, `turn_8`) |
+
+### m7-stageasm7-r1 (2026-10-29)
+
+| Address | New name | Kind | Source |
+|---|---|---|---|
+| `st1b 0x80107FB4` | same; parameter `rec`, locals `speed`, `decel`, `contact` (carried over from st10) | func | MATCHING (556 B, family copy of `st10 0x8010925C`); comment carried over, no name proposed (what the actor is is not shown) |
+
+### m7-stageasm27-r2 naming pass
+
+| `st1b 0x801087C4`, `st1e 0x80101F54` | `Stg_apply_slot5_vertex_pair_10` (was `func_`) | func | m7-stgname4 r1: behaviour: the copies of st18 `Stg_apply_slot5_vertex_pair_10` (same code, the overlay's own vertex-script words): resets the tick and applies the script byte to 0x110010 |
+| `st1b 0x80108820`, `st1e 0x80101FB0` | `Stg_apply_slot5_vertex_pair_12` (was `func_`) | func | m7-stgname4 r1: behaviour: the copies of st18 `Stg_apply_slot5_vertex_pair_12` (same code, the overlay's own vertex-script words) |
+| `st1b 0x80109420`, `st1e 0x80102760` | `Stg_apply_slot6_vertex_pair_10` (was `func_`) | func | m7-stgname4 r1: behaviour: the copies of st18 `Stg_apply_slot6_vertex_pair_10` (same code, the overlay's own vertex-script words) |
+| `st1b 0x8010947C`, `st1e 0x801027BC` | `Stg_apply_slot6_vertex_pair_12` (was `func_`) | func | m7-stgname4 r1: behaviour: the copies of st18 `Stg_apply_slot6_vertex_pair_12` (same code, the overlay's own vertex-script words) |
+| `st1b 0x80108BE8` | `Stg_start_animation_11` (was `func_`) | func | m7-stgname4 r1: behaviour: the copies of st18 `Stg_start_animation_11` (same code, in overlays that hold one copy; overlays with two or more copies keep `func_`): at state 0 starts animation 0x11 (func_800322A8(rec, 0x11, 0)) and steps the state |
+| `st1b 0x801031BC` | `Stg_near_mode2_pick` (was `func_`) | func | m7-stgname4 r1: behaviour: state 1 of the near-actor mode-2 table (Stg_near_mode2_run): draws a step from D_8010E5EC (rand): 0 walk (state 2 or 3 by f35E; run speed and animation 2 with f0D mask 0x08, else walk), 1 pause (state 4, idle animation), 2 turn around (f364 = f56 + 0x800, state 5); sets the countdown f350 from a random entry of the chosen D_8010E5FC row. FAKEMATCH(countdown-row): rename only, body unchanged |
+
+| `st1b 0x80104FE4` | `Flutter_init_bobbing_actor` | func | Behaviour (m7-stgsingle7 r1). Linked `D_8010E6EC[0]`, called by `Flutter_step_group_actor_animation`. Initializes the actor and saves its undisturbed Y in the halfword at f328. |
+| `st1b 0x80105078` | `Flutter_step_bobbing_actor` | func | Behaviour (m7-stgsingle7 r1). Linked `D_8010E6EC[1]`. Advances the sine phase, offsets the saved Y and converts fixed-point coordinates through `func_80030150`. |
+| `st1b 0x8010915C` | `Flutter_begin_actor_talk_turn` | func | Behaviour (m7-stgsingle10 r1). D_8010E92C[0]; setup phase reached from Flutter_run_talk_actor_state. |
+| `st1b 0x80109228` | `Flutter_step_talk_actor_turn` | func | Behaviour (m7-stgsingle10 r1). D_8010E92C[1]; flag mask 0x200000 selects animation 9. |
+| `st1b 0x801092C8` | `Flutter_step_talk_actor_anim_09` | func | Behaviour (m7-stgsingle10 r1). D_8010E92C[2]; entered by step 1 after selecting clip 9. |
+| `st1b 0x80108AEC` | `Flutter_init_actor_vertex_cues` | func | Behaviour (m7-stgsingle10 r1). Called by func_80108D3C, the callback at 0x8010C5FC. Its table cursors feed Stg_apply_slot5_vertex_pair_10 and _12 through func_801089A4. |
+| `st1b 0x80101724` | `Flutter_cue_01_step_scene_48_actor_2` | func | Behaviour (m7-stgsingle10 r1). D_8010DD68 slot 1 (0x8010DD6C). Actor slot 5 is empty in this scene, as documented in docs/playthrough/4-maingate-ending.md. |
+| `st1b 0x80101FBC` | `Flutter_cue_02_step_scene_49_actor_group` | func | Behaviour (m7-stgsingle10 r1). D_8010DF28 slot 2 (word at 0x8010DF34). The tick tests govern actor slots 1, 2, 4 and 5. |
+| `st1b 0x8010208C` | `Flutter_cue_03_switch_scene_49_actor_group` | func | Behaviour (m7-stgsingle10 r1). D_8010DF28 slot 3 (word at 0x8010DF3C). Calls func_8003187C on slots 1 and 2 and func_80031824 on slots 4 and 5. |
+
+### m7-stgpair1 r1: stage families of 2 or 3 copies named
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1b 0x8010AF9C` | `Stg_circle_around_start_point` (was `func_8010AF9C`) | func | m7-stgpair1 r1: behaviour: a table handler: on f08 0 the centre, radius (f0D * 10) and signed step (f0E, f0F) go to the area at +0xCC; then each call advances the angle and places pos at centre + radius * (rsin, rcos), with RotMatrixYXZ and ScaleMatrix. |
+
+### m7-stgpair2 r1: stage families of 2 or 3 copies named
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1b 0x80109084` | `Flutter_set_actor_idle_timer` (was `func_80109084`) | func | Behaviour (m7-stgsingle15 r1). Flutter_step_talk_actor reaches D_8010E910[0] through the idle state dispatcher. Picks a delay of 30 to 150 ticks from D_8010E91C, sets animation 0 and selects the countdown state. Resolves the m7-stgsingle2 proposal. |
+| `st1b 0x801090D0` | `Flutter_count_actor_idle_timer` (was `func_801090D0`) | func | Behaviour (m7-stgsingle15 r1). D_8010E910[1] decrements the idle timer set by D_8010E910[0]. At zero it selects animation 9 and advances to the state that waits for the animation to finish. Resolves the m7-stgsingle2 proposal. |
+
+### m7-stgpair5 r1: stage families of 2 or 3 copies named
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1b 0x8010BB34` | `Stg_tile_script_step` (was `func_8010BB34`) | func | m7-stgpair5 r1: as the st13 row (identical 544 B asm); tables D_80113CAC, D_80113BFC, D_80113CFC, f08 table D_80113CBC, caller `func_8010B9DC`; parameter `obj` -> `rec` |
+| `st1b 0x8010BEBC` | `Stg_five_tile_anim_init` (was `func_8010BEBC`) | func | m7-stgpair5 r1: as the st13 row (identical 236 B asm); f08 table D_80113E48; `obj` -> `rec`, `r` -> `record_bytes` |
+| `st1b 0x8010BFA8` | `Stg_five_tile_anim_step` (was `func_8010BFA8`) | func | m7-stgpair5 r1: as the st13 row (identical 536 B asm); f08 table D_80113E48; `obj` -> `rec` |
+| `st1b 0x8010C208` | `Stg_life_refill_wait_flag` (was `func_8010C208`) | func | m7-stgpair5 r1: as the st13 row (identical 60 B asm); f08 table D_80113E50; `obj` -> `rec` |
+| `st1b 0x8010C244` | `Stg_life_refill_run` (was `func_8010C244`) | func | m7-stgpair5 r1: as the st13 row (identical 424 B asm); f08 table D_80113E50 (refill call at 0x8010C310); `obj` -> `rec` |
+| `st1b:func_8010B9DC` | `Stg_tile_script_event_run` | func | named by m7-stgapply36 r1 (all 3 copies, one commit; the proposal of m7-stgpair5 r1 (deferred by m7-stgpair5fix r1 for the D16 store, now `STG_SET_BYTE_QUAD`), source below; ruling 23). m7-stgpair5fix r1: deferred to a proposal (review m7-stgpair5 r1 #2: the inherited D16 word store at PL_WORK +0xC stays until a form repair); was m7-stgpair5 r1: as the st13 row (the same masked instruction fingerprint, 344 B each; not byte-identical: the three raw hashes differ); f08 table D_80113CC4, request helper `func_8010BD54`; the parameter stays `obj` (`Stg_tile_script_step(obj)`) |
+
+### m7-stgname11 r1: stage families of 4 or more copies named
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| st1b `func_80107114`, st1d `func_8010965C` | (not renamed) | func | m7-stgname11 r1: the last free copies of the `Stg_talk_npc_wait_select` (18 copies) and `Stg_chase_player_timed` (5 copies) families, but each unit already has a function of that name (st1b 0x80105C1C, st1d 0x8010E278), so each needs a distinct name tied to its own caller (st1b: slot of the table D_8010E7B0 via func_80106F04; st1d: `Stg_actor_update_fade`). Owner: a later stgname round. |
+
+### m7-stgsingle24 r1: st10-st1f single-function proposals (ruling 21)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1b 0x80101C00` | `Flutter_start_post_maingate_scene_script` (proposed) | func | Behaviour (m7-stgsingle24 r1): only caller `Flutter_step_post_maingate_scene` case 3. Calls `func_8001E6C0(0, 0, 0)`, `func_8001F20C(D_8010DD68, D_8010DB10)` (proposed `Scene_start_script`) and `func_8001EAE8` on seven 0x14-byte entries of `D_8010DCF0`. Ruling 21 (user 2026-11-22): a proposal only; the file has other lanes' claim rows (namepreflight), so no code change. |
+| `st1b 0x80106498` | `St1b_start_animation_1B` (applied in m7-stgapply2 r1) | func | Behaviour (m7-stgsingle24 r1): slot 7 of `D_8010E768` (f09 dispatch). State 0 calls `func_800322A8(obj, 0x1B, 0)` and increments state; the pattern of the `Stg_start_animation_N` family with a constant no other copy has, hence the unit prefix. Ruling 21 (user 2026-11-22): a proposal only; the file has other lanes' claim rows (namepreflight), so no code change. **Status (2026-11-23, m7-stgapply5 r1):** applied as a rename in m7-stgapply2 r1 under ruling 23 (user 2026-11-22 21:15, live claims only). The ruling-21 "proposal only", "no code change" or revert wording above is dated history, not the current state. |
+
+### m7-stgpair8 r1: proposals for stage families of 2 or 3 copies (ruling 21: no code change)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1b 0x8010706C` (was `func_8010706C`) | `Stg_actor_init_on_floor` | func | Applied by m7-stgapply22 r1 (ruling 23; the m7-stgpair8 r1 proposal). Proposal text: m7-stgpair8 r1: same family as the st03 row (168 B under the family tool's relocation mask). |
+
+### m7-stgpair9 r1: proposals for stage families of 2 or 3 copies (ruling 21: no code change)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1b 0x80106F04` (was `func_80106F04`) | `Stg_talk_object_step` | func | Applied by m7-stgapply22 r1 (ruling 23; the m7-stgpair9 r1 proposal). Proposal text: m7-stgpair9 r1: same family as the st03 row (360 B; see the section note on the relocation mask). |
+
+### m7-stgpair10 r1: proposals for stage families of 2 or 3 copies (ruling 21: no code change)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1b:func_80100A6C` | `Stg_run_area_scene_handler` | func | named by m7-stgapply10 r1 (with the st05 copy). m7-stgpair10 r1: same family as the st05 row (196 B; see the section note on the relocation mask). Its tables: `D_8010D950` (the flag-clear handlers, for example `Flutter_check_entry_7_story`), `D_8010D204` (the per-selector rows); stage hook `D_80088FA8[0x1B]` (0x80089014). |
+| `st1b 0x8010B8E8` (was `func_8010B8E8`) | `Stg_tile_script_init` | func | Applied by m7-stgapply26 r1 (ruling 23; every copy of the family; the m7-stgpair10 r1 proposal, not faulted by its review). Proposal text: m7-stgpair10 r1: same family as the st03 row (176 B; see the section note on the relocation mask). Its tables: keys `D_80113BF0`, scripts `D_80113CAC`; slot 0 of `D_80113CBC` / `D_80113CC4`. |
+| `st1b 0x8010BD54` (was `func_8010BD54`) | `Stg_tile_event_post_request` | func | Applied by m7-stgapply26 r1 (ruling 23; every copy of the family; the m7-stgpair10 r1 proposal, not faulted by its review). Proposal text: m7-stgpair10 r1: same family as the st03 row (168 B; see the section note on the relocation mask). Caller st1b `func_8010B9DC`. |
+| `st1b 0x8010BDFC` (was `func_8010BDFC`) | `Stg_tile_event_choices_done` | func | Applied by m7-stgapply26 r1 (ruling 23; every copy of the family; the m7-stgpair10 r1 proposal, not faulted by its review). Proposal text: m7-stgpair10 r1: same family as the st03 row (132 B; see the section note on the relocation mask). |
+| `st1b 0x80109B84` (was `func_80109B84`) | `Stg_track_actor_frame_update` | func | Applied by m7-stgapply26 r1 (ruling 23; the m7-stgpair10 r1 proposal; the st1e copy's local is `u32` since 230fd4e90a, so the range is formlint-clean at this BASE; the local `kind` (f09, the phase) is `phase`). Proposal text: m7-stgpair10 r1 (108 B, 2 copies): behaviour: variant 0 of a two-entry f03 table (st1b `D_8010C600[0]`, slot 1 `Flutter_update_talk_actor`; the table is slot 6 of the kind table `D_8010C79C`, stored at scratchpad +0x5C; st1e `D_80103DC4[0]`, the only entry, slot 6 of `D_80103F3C`): when f08 is 0 calls the init (st1b `Flutter_init_scene_animation_tracks`, which increments f08; st1e `func_80102A88`); then always runs the step (st1b `func_80109B14`: `D_8010EA40[f09]`; when f0D is 0 applies fix to pos, `func_80030150`, and steps the animation, `func_80032488`; then the track step `func_80109600`; st1e `func_80102D70`); last, when f09 is neither 0 nor 5, queues the shadow `func_8002C8CC`(rec, 0x32, 0x2AB, 0). Reverted to a proposal by m7-stgapply22fix r1 (review m7-stgapply22-r1 #1): m7-stgapply22 r1 renamed the pair while the st1e copy's range was not lint-clean at its BASE `79bb74938b` (formlint PLAIN MATCHES: the `u8` local `kind` has a plain `u32` form that also matches, as the st1b copy's); the byte-identical `u32` fix 230fd4e90a stays, so a later round may reapply the pair from a lint-clean BASE. |
+| `st1b 0x8010B998` (was `func_8010B998`) | `Stg_tile_script_wait_flag_60D` | func | Applied by m7-stgapply26 r1 (ruling 23; every copy of the family; the m7-stgpair10 r1 proposal, not faulted by its review). Proposal text: m7-stgpair10 r1: same family as the st03 row (68 B; see the section note on the relocation mask). Its table: `D_80113CC4[1]` (next slot `func_8010B9DC`). |
+
+### m7-stgname15 r1: proposals for stage families of 4 or more copies (ruling 21 still in force)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1b 0x8010887C`, `st1e 0x8010200C` | `Stg_step_slot5_vertex_scripts` (was `func_`; applied by m7-stgfam5plus1 r1, all ten copies) | func | m7-stgname15 r1 (family 90): behaviour: the same two-cursor step (dur == 0 nothing; dur < 0 cursor += dur * 4 and restart; dur > 0 count up, on counter == dur cursor += 4 and restart) with the restarts `Stg_apply_slot5_vertex_pair_10` and `Stg_apply_slot5_vertex_pair_12`, the st18 `func_80100878` proposal's name (same callees). Cursors st1b D_80113E94/D_80113E9C (counters D_80113E98/D_80113EA0), st1e D_801098E8/D_801098F0; run last by st1b `func_801089A4`, st1e `func_80102134`. Files: st1b `text_801079C0.c`, st1e `text.c`. |
+| `st1b 0x801094D8`, `st1e 0x80102818` | `Stg_step_slot6_vertex_scripts` (was `func_`; applied by m7-stgfam5plus1 r1, all ten copies) | func | m7-stgname15 r1 (family 90): behaviour: as the row above with the restarts `Stg_apply_slot6_vertex_pair_10` and `Stg_apply_slot6_vertex_pair_12` (st18 `func_801013D4`'s proposal name). Cursors st1b D_80113EAC/D_80113EB4, st1e D_80109900/D_80109908; run last by st1b `func_80109600`, st1e `func_80102940`. Same files. |
+
+### m7-stgsingle26 r1: more st10-st1f single-function proposals (ruling 21)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1b 0x80106400` | `Stg_start_animation_1D` (applied in m7-stgapply2 r1) | func | Behaviour (m7-stgsingle26 r1): `D_8010E768[5]` (slot 3 is `Stg_start_animation_18`). At state 0 it starts animation 0x1D and sets state++, the same shape as the `Stg_start_animation_<hex>` set. It is a single: only the constant differs from those. Ruling 21 (user 2026-11-22): a proposal only; the file has other lanes' claim rows (namepreflight), so no code change. **Status (2026-11-23, m7-stgapply5 r1):** applied as a rename in m7-stgapply2 r1 under ruling 23 (user 2026-11-22 21:15, live claims only). The ruling-21 "proposal only", "no code change" or revert wording above is dated history, not the current state. |
+
+### m7-stgapply15 r1: new stage families of 2 or 3 copies, proposed and applied (ruling 23, live claims only)
+
+| `st1b 0x80106228`, `st1b 0x80106A54` | `Flutter_init_actor_model_a`, `Flutter_init_actor_model_b` | func | proposed and named by m7-stgapply15 r1 (92 B, 2 copies, one unit: `text_801054DC.c` and `text_80106810.c`; `_a`/`_b` in address order). Behaviour: the state-0 init that an object-loop handler runs while f08 is 0 (`_a` from `func_801065AC`, `_b` from `func_80106DBC`): f00 \|= 2, the model set-up `func_8002F9C4(rec, 0)`, scale 0x200 (f158 = 0x02000200, scale z 0x200), colour 0x4210, then f08++. The functests follow the rename (`st1b_Flutter_init_actor_model_a.c`, `_b.c`). |
+
+### m7-stgnamesw1 r1: st00-st0f single-copy proposals from the Opus naming swarm (opusswarm1, proposals only)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1b:func_80107FA4` | `Stg_walker_enter_step` | func | Applied in m7-stgapply74fix r1; NEW-BETTER family wording where an older actor-specific proposal differed. Behaviour: Selects walker step mode: f08 = 1 and f09 = 0. Earlier proposal evidence retained: m7-stgnamesw1 r1 (family of the st03 row above, found by the check; 16 B): the same body f08 = 1, f09 = 0, slot 5 of the walker f08 table whose slot 1 is `Stg_walker_step`; one name for all six copies (st08 `0x80108EF0` replaced in place). |
+
+### m7-stgapply22 r1: new stage families of 2 or 3 copies, proposed and applied (ruling 23, live claims only)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1b 0x8010644C`, `st1b 0x80106BE0` | `Stg_start_animation_1A_a`, `Stg_start_animation_1A_b` | func | named by m7-stgapply22 r1 (ruling 23): the two st1b copies of st18 `Stg_start_animation_1A` (`0x80100EB0`, row above; its log row deferred the other overlays' copies), 76 B, 3 copies under the family tool's relocation mask, with a per-copy suffix in st1b, which holds two. While state is 0, `func_800322A8`(rec, 0x1A, 0) and state++. Tables: `D_8010E768[6]` (`_a`), `D_8010E794[4]` (`_b`); st18 `D_801024A8[10]`. |
+
+### m7-stgapply28 r1: new names for 2- and 3-copy stage families (ruling 23, live claims only)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1b 0x80105108` | `Flutter_init_actor_model_anim_0_a` (was `func_80105108`) | func | named by m7-stgapply28 r1 (ruling 23): state-0 init of the object-loop handler `func_801052F8` (`D_8010C608[10][0]`): f00 |= 2, model set-up `func_8002F9C4(rec, 0)`, scale 0x200 and colour 0x4210, animation 0 (`func_800322A8`), f08++. 112 B, 2 copies, both in st1b (`_a`/`_b` in address order, the vocabulary of `Flutter_init_actor_model_a/_b`, the same init without the animation, m7-stgapply15 r1). Functest renamed with it. |
+| `st1b 0x8010603C` | `Flutter_init_actor_model_anim_0_b` (was `func_8010603C`) | func | named by m7-stgapply28 r1 (ruling 23): state-0 init of the object-loop handler `func_801061E4` (`D_8010C608[17][0]`); same family as `Flutter_init_actor_model_anim_0_a` (112 B); its fixture is the second unit of that functest. |
+
+### m7-extfam3 r1: same-unit family copies by the suffix rule
+
+| Symbol | Name | Kind | Source |
+|---|---|---|---|
+| `st1b 0x8010631C`, `st1b 0x80106B94` | `Stg_start_animation_17` (was `func_8010631C`), `Stg_start_animation_17_b` (was `func_80106B94`) | func (family) | m7-extfam3 r1 (suffix rule): same masked body (76 B) as the named copies st02, st18 |
+| `st1b 0x801063B4`, `st1b 0x80106D08` | `Stg_start_animation_19` (was `func_801063B4`), `Stg_start_animation_19_b` (was `func_80106D08`) | func (family) | m7-extfam3 r1 (suffix rule): same masked body (76 B) as the named copies st02, st18 |
+| `st1b 0x80109104` | `Stg_idle_anim_wait_b` (was `func_80109104`) | func (family) | m7-extfam3 r1 (suffix rule): same masked body (28 B) as the named copies st03, st04, st05, st06, st08, st0a, st0b, st0c, st0d, st0f, st10, st11, st12, st13, st19, st1a, st1b, st1c |
+
+## m7-stgapply74fix r1: group 112
+
+| Symbol | Name | Kind | Source |
+|---|---|---|---|
+| `st1b:func_801052F8` | `Stg_init_and_run_object` | func | behaviour: Object-loop handler: calls its initializer when f08 is zero, then calls its per-frame step on the same record. Per-copy source comment identifies its own tables/callees; suffixes follow address order within the overlay. |
+| `st1b:func_801061E4` | `Stg_init_and_run_object_b` | func | behaviour: Object-loop handler: calls its initializer when f08 is zero, then calls its per-frame step on the same record. Per-copy source comment identifies its own tables/callees; suffixes follow address order within the overlay. |
+
+## m7-stgapply74fix r1: group 4
+
+| Symbol | Name | Kind | Source |
+|---|---|---|---|
+| `st1b:func_80109048` | `Stg_dispatch_state` | func | behaviour: Calls this record's state-indexed table entry with the record. Per-copy source comment identifies its own tables/callees; suffixes follow address order within the overlay. |
+
+## m7-stgapply74fix r1: group 9
+
+| Symbol | Name | Kind | Source |
+|---|---|---|---|
+| `st1b:func_8010076C` | `Stg_dispatch_f04` | func | behaviour: Calls this record's f04-indexed table entry with the record. Per-copy source comment identifies its own tables/callees; suffixes follow address order within the overlay. |
+
+## m7-stgapply74fix r1: group 198
+
+| Symbol | Name | Kind | Source |
+|---|---|---|---|
+| `st1b:func_8010C1FC` | `Stg_set_mode_1` | func | behaviour: Sets the mode byte f08 to 1. Per-copy source comment identifies its own tables/callees; suffixes follow address order within the overlay. |
+
+### m7-stgapply77 r1: subtype dispatch family
+
+| Address | Name | Kind | Source |
+| --- | --- | --- | --- |
+| `st1b 0x80109BF0` | `Stg_dispatch_subtype` (was `func_80109BF0`) | func | m7-solsw88 r1 subtype-dispatch proposal; this copy selects `D_8010EA5C[f03]`. |
+
+## m7-stgfam5plus5 r1: st1b individually evidenced wrappers
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1b 0x801050E8` | `St1b_defer_record_3C0_free_50E8` (was `func_801050E8`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_80031824`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/game_80031618.c`. |
+| `st1b 0x80106A34` | `St1b_defer_record_3C0_free_6A34` (was `func_80106A34`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_80031824`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/game_80031618.c`. |
+| `st1b 0x801079A0` | `St1b_defer_record_3C0_free_79A0` (was `func_801079A0`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_80031824`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/game_80031618.c`. |
+| `st1b 0x80109028` | `St1b_defer_class40_free_9028` (was `func_80109028`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `Pool_defer_class40_free`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/game_80031618.c`. |
+| `st1b 0x8010A054` | `St1b_defer_record_10C_free_A054` (was `func_8010A054`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_800318D8`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/game_80031618.c`. |
+| `st1b 0x8010AF7C` | `St1b_defer_record_10C_free_AF7C` (was `func_8010AF7C`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_800318D8`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/game_80031618.c`. |

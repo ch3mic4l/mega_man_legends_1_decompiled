@@ -1,0 +1,18 @@
+# Names: shl_08
+
+Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the name rows of shl_08, each under the heading and table header it had there; the prose of a section is in `docs/naming/notes.md`. A new row goes under its task's heading (add the heading and the table header when the section is new). A link `naming-log.md#x` in a row names a section now in `docs/naming-log/<unit>.md`.
+
+## Per-task naming notes
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `shl_08 func_800D8804` | `Stg_dispatch_and_queue_contact` | func | Behaviour (m7-solsw92 r1 proposal, applied by m7-shlname1 r1): This function runs the shell state selected by f08, then queues its contact target and clears f7C. The complete family membership is recorded in [the task log](naming-log.md#m7-solsw92-r1). |
+| `shl_08 func_800D8854` | `Shl08_initialize_homing_shot` | func | Behaviour (m7-solsw92 r1): This function initializes an aimed shot with random spread, a matrix and four saved trail positions. |
+| `shl_08 func_800D8AE0` | `Shl08_update_homing_shot` | func | Behaviour (m7-solsw92 r1 proposal, applied by m7-shlname1 r1): This function updates shot history, steering toward stored target coordinates while homing is active. |
+| `shl_08 func_800D8E38` | `Shl08_register_collision` | func | Behaviour (m7-solsw92 r1 proposal, applied by m7-shlname1 r1): This function registers current and previous shot positions with extent 0x30. |
+| `shl_08 func_800D8F0C` | `Shl08_spawn_impact` | func | Behaviour (m7-solsw92 r1, renamed when MATCHING in m7-retry20c r1): This function allocates an impact effect at the source position after shot contact. |
+| `shl_08 func_800D8F98` | `Shl08_draw_trail` | func | Behaviour (m7-solsw92 r1 proposal, applied by m7-shlname1 r1): This function queues four shaded 3D lines from the shot through its four saved positions. |
+| `shl_08 D_800D90E8` | `Shl08_state_handlers` | data | Behaviour (m7-solsw92 r1): The dispatcher uses f08 to index this state-handler table. |
+| `shl_08 D_800D90F0` | `Shl08_impact_variants` | data | Behaviour (m7-solsw92 r1 proposal, applied by m7-shlname1 r1): The impact helper writes the selected byte from this table to effect f0D. |
+| `shl_08 D_800D90D8` | `Shl08_speed_scales` | data | Behaviour (m7-solsw92 r1 proposal, applied by m7-shlname1 r1): D_800B56E6 selects a value from this table that multiplies each shot velocity component. |
+| `shl_08 D_800D90F8` | `Shl08_trail_colours` | data | Behaviour (m7-solsw92 r1): Five colours in this table supply successive shaded-line endpoints along the four-segment trail. |

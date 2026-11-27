@@ -9,7 +9,7 @@ working tree is not looked at). Exit 0 clean, 1 findings, 2 usage or setup error
 
 Why: a function is MATCHING only in plain C (`docs/compiler.md` section 7, "Matching-form rulings"): a form that is in the C only to steer what cc1 emits (a
 saved register, the frame, the order of two instructions) keeps the function FUNCTIONAL. Reviews send these back one at a time; this reads the same things off
-the text before the report (`docs/lane-rules-functions.md`, "Before the report").
+the text before the report (`docs/lane-rules-promotion.md`, "Before the report" [P19]).
 
 What it reads. The text of each .c file is first reduced to the build the MATCHING tier is judged on (`#ifdef NON_MATCHING` / `VERSION_PC` groups blanked,
 `#else` branches kept), then comments and string literals are blanked with offsets kept. A function is MATCHING if it has a definition in that text (an
@@ -3792,7 +3792,7 @@ def _d16_word_macro(target, width, rhs, op, prefix, value=None):
 
 def _d16_pair_compound_macro(target, rhs, op, prefix):
     """The user 2026-11-24 form of a halfword `+= K` / `-= K` over two byte fields, or `by hand: why` (the D16 / byte-pair rulings in
-    docs/lane-rules-functions.md): the 11-10 computed-pair store with the question-31 pair read as its value. Both covered fields must be
+    docs/lane-rules-promotion.md [M36]): the 11-10 computed-pair store with the question-31 pair read as its value. Both covered fields must be
     real adjacent byte fields of one record (class E: plain, no gap), the pair aligned and the base free of side effects; any other
     compound store keeps the by-hand text."""
     hand = "by hand: a compound store reads the word (no allowed form)"
