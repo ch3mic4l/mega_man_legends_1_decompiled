@@ -1156,7 +1156,7 @@ s32 Contact_reflect_speed(SVECTOR *spd, s32 mask) {
         copy = *spd;
         if (mask & 0x100) {
             if (mask & 0x400) {
-                spd->vx = -(copy.vz < 0 ? -copy.vz : copy.vz);
+                spd->vx = -(copy.vz < 0 ? -copy.vz : copy.vz); /* each arm reads the copy again (a cached local: 18 lines / 496 B for vz, 45 / 476 B for vx) */
                 spd->vz = -(copy.vx < 0 ? -copy.vx : copy.vx);
             } else {
                 spd->vx = -(copy.vz < 0 ? -copy.vz : copy.vz);

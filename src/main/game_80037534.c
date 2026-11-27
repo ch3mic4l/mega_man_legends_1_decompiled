@@ -1768,16 +1768,16 @@ void Light_bake_item_faces(u8 *item) {
 
             wv = prim->a;
             v[0].vx = (s8)wv;
-            v[0].vy = -(s32)(u8)(wv >> 8);
+            v[0].vy = -(s32)(u8)(wv >> 8); /* the (s8) casts sign-extend the packed corner bytes; each is needed (without one: 22 to 42 lines, 768 to 776 B) */
             v[0].vz = (s8)(wv >> 16);
             v[1].vx = (s8)(wv >> 24);
             wv = prim->b;
             v[1].vy = -(s32)(u8)wv;
-            v[1].vz = (s8)(wv >> 8);
+            v[1].vz = (s8)(wv >> 8); /* signed bytes as above (without one: 22 or 42 lines, 776 or 768 B) */
             v[2].vx = (s8)(wv >> 16);
             v[2].vy = -(s32)(u8)(wv >> 24);
             wv = prim->c;
-            v[2].vz = (s8)wv;
+            v[2].vz = (s8)wv; /* signed byte (without the cast: 13 lines, 772 B) */
             e1.vx = v[1].vx - v[0].vx;
             e1.vy = v[1].vy - v[0].vy;
             e1.vz = v[1].vz - v[0].vz;
@@ -1785,7 +1785,7 @@ void Light_bake_item_faces(u8 *item) {
             e2.vy = v[2].vy - v[0].vy;
             e2.vz = v[2].vz - v[0].vz;
             OuterProduct0(&e1, &e2, &n);
-            m = (((n.vx < 0 ? -n.vx : n.vx) > (n.vy < 0 ? -n.vy : n.vy) ?
+            m = (((n.vx < 0 ? -n.vx : n.vx) > (n.vy < 0 ? -n.vy : n.vy) ? /* every arm reads n again (a cached local per component: 43 or 44 lines, 784 to 788 B) */
                   (n.vx < 0 ? -n.vx : n.vx) : (n.vy < 0 ? -n.vy : n.vy)) > (n.vz < 0 ? -n.vz : n.vz) ?
                  ((n.vx < 0 ? -n.vx : n.vx) > (n.vy < 0 ? -n.vy : n.vy) ?
                   (n.vx < 0 ? -n.vx : n.vx) : (n.vy < 0 ? -n.vy : n.vy)) :
