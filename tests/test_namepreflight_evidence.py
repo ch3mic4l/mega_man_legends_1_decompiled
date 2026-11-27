@@ -1205,10 +1205,11 @@ CHG = "x\nVERDICT: CHANGES REQUESTED\nREVIEW: DONE"
 APP = "x\nVERDICT: APPROVE\nREVIEW: DONE"
 
 
-@pytest.mark.parametrize("state", ["parked", "ready", None, "weird"])
+@pytest.mark.parametrize("state", [None, "weird"])
 def test_harden4_row1_only_queued_or_running_is_live(tmp_path, capsys, servbot, state):
-    """P2 #1: parked, ready, a missing or an unknown state is not queued or running: with a readable queue and no unmerged
-    CHANGES review the row is historical, for the task and for a fix round alike (the 21:35 clarification)."""
+    """P2 #1: a missing or an unknown state is not queued or running: with a readable queue and no unmerged CHANGES review the
+    row is historical, for the task and for a fix round alike (the 21:35 clarification). Parked and ready were here until
+    m7-retrotool8 (they are running's waits: test_retrotool8_parked_and_ready_tasks_hold_their_claims)."""
     repo, base = r23(tmp_path, servbot, [task("mml-m7-families5-r1", state, lane="lane1")])
     code, _out, table = check(repo, base, capsys, rule="23")
     assert code == 0 and verdicts(table) == ["**historical**"], table
@@ -1217,6 +1218,42 @@ def test_harden4_row1_only_queued_or_running_is_live(tmp_path, capsys, servbot, 
                                                  task("mml-m7-families5fix-r1", state, lane="lane1")])
     code, _out, table = check(repo, base, capsys, rule="23")
     assert code == 0 and verdicts(table) == ["**historical**"], table
+
+
+# m7-retrotool8 r1 (retro 2026-11-27 #3; m7-stgfam5plus6 r1 review P3 #4): a parked task is a running task parked on a job, and a
+# ready one is that task with its job done, waiting to resume on its lane: both keep their claims live ([N2]), as Servbot does.
+@pytest.mark.parametrize("state", ["parked", "ready"])
+def test_retrotool8_parked_and_ready_tasks_hold_their_claims(tmp_path, capsys, servbot, state):
+    """Failing control (the review's pcbounds3 case): the row's task, or a fix round of it, parked or ready, no CHANGES review ->
+    LIVE, exit 1 (it was `historical`, exit 0, before this change). Valid counterpart: the same task done -> historical."""
+    repo, base = r23(tmp_path, servbot, [task("mml-m7-families5-r1", state, lane="lane1")])
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 1 and verdicts(table) == ["**LIVE**"] and f"`mml-m7-families5-r1` is {state}" in table[0], table
+    servbot.clear()
+    repo, base = r23(subdir(tmp_path), servbot, [task("mml-m7-families5-r1", lane="lane1"),
+                                                 task("mml-m7-families5fix-r1", state, lane="lane1")])
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 1 and verdicts(table) == ["**LIVE**"] and f"fix round `mml-m7-families5fix-r1` is {state}" in table[0], table
+    servbot.clear()
+    (tmp_path / "c").mkdir()
+    repo, base = r23(tmp_path / "c", servbot, [task("mml-m7-families5-r1", lane="lane1")])
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 0 and verdicts(table) == ["**historical**"], table
+
+
+def test_retrotool8_live_states_hold_what_servbot_holds():
+    """namepreflight's live states are Servbot's queued state plus every state whose claims Servbot holds (core.HOLDING), so a
+    claim the queue still enforces is never judged historical here."""
+    import os
+    import re
+    src = Path(os.environ.get("SERVBOT_SRC") or Path.home() / "servbot")
+    if not (src / "servbot" / "core.py").is_file():
+        pytest.skip(f"no Servbot source at {src} (set SERVBOT_SRC)")
+    text = (src / "servbot" / "core.py").read_text()
+    m = re.search(r"^HOLDING = \(([^)]*)\)", text, re.M)
+    assert m, "servbot core.HOLDING not found"
+    holding = set(re.findall(r'"(\w+)"', m.group(1)))
+    assert holding and holding | {"queued"} == set(namepreflight.LIVE_STATES), (holding, namepreflight.LIVE_STATES)
 
 
 @pytest.mark.parametrize("parent", ["mml-m7-families5-r1", "mml-m7-families5fix-r1"])
