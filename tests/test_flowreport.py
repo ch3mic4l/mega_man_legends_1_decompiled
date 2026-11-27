@@ -1727,3 +1727,113 @@ def test_servbot_coders_reads_enabled_coder_panes(tmp_path):
     (tmp_path / "config" / "servbot.yaml").write_text("panes: [1]\n")
     with pytest.raises(fr.CollectError):
         fr._servbot_coders(tmp_path)
+
+
+# ---- m7-teamdocs1fix: the idle alert counts only work Servbot could dispatch (its own core.blockers, read-only) ---------------------
+SERVBOT_SRC = Path(os.environ.get("SERVBOT_SRC") or Path.home() / "servbot")
+
+
+@pytest.fixture
+def sbq(tmp_path):
+    """A fake Servbot queue `mml` in a throwaway database (Servbot's own schema), with helpers to add tasks and read it back."""
+    if not (SERVBOT_SRC / "servbot" / "core.py").is_file():
+        pytest.skip(f"no Servbot source at {SERVBOT_SRC} (set SERVBOT_SRC)")
+    core = fr.servbot_core()
+    assert core is not None
+    path = tmp_path / "servbot.db"
+    store = core.Store(path)
+    store.db.execute("INSERT INTO queues VALUES ('mml', '/dev/null', ?)", (NOW - 9 * H,))
+
+    class Q:
+        db, events = store.db, tmp_path / "events.log"
+
+        def add(self, id, state="queued", model="opus", role="code", claims=(), deps=(), created=NOW - H, **kw):
+            row = dict(id=id, queue="mml", model=model, role=role, state=state, brief="b", claims=json.dumps(list(claims)),
+                       deps=json.dumps(list(deps)), created=created, **kw)
+            store.db.execute(f"INSERT INTO tasks ({','.join(row)}) VALUES ({','.join('?' * len(row))})", list(row.values()))
+
+        def set(self, id, **kw):
+            store.db.execute(f"UPDATE tasks SET {','.join(k + '=?' for k in kw)} WHERE id=?", [*kw.values(), id])
+
+        def runnable(self):
+            return fr.servbot_runnable(path, "mml", self.events, core)
+
+        def tasks(self):
+            return [core.task_dict(r) for r in store.db.execute("SELECT * FROM tasks")]
+
+        def report(self):
+            """(free coders, alerts) of compute() over this queue, and whether Servbot's pick_next would give mml-coder2 a task."""
+            f, a = run(data(coders=CODERS, tasks=self.tasks(), runnable=self.runnable()))
+            return f["free_coders"], a, core.pick_next(store.db, "mml", "opus", "decomp") is not None
+    yield Q()
+    store.close()
+
+
+def test_coder_idle_waits_for_a_claim_overlap_and_starts_its_clock_at_the_release(sbq):
+    sbq.add("hold", state="running", claims=["tools/flowreport.py"], pane="mml-coder3", started=NOW - 2 * H)
+    sbq.add("q", claims=["tools/"], created=NOW - 2 * H)
+    free, a, servbot_would = sbq.report()
+    assert sbq.runnable() == {} and not servbot_would
+    assert free == [] and not a
+    # the dependency-only rule of m7-teamdocs1 r1 (the review's probe): mml-coder2 idle 2h with 1 ready task
+    assert [(c["pane"], c["idle"]) for c in run(data(coders=CODERS, tasks=sbq.tasks()))[0]["free_coders"]] == [("mml-coder2", 2 * H)]
+    sbq.set("hold", state="done", finished=NOW - 5 * M)  # the holder finishes: the task is runnable from then, not from its creation
+    free, a, servbot_would = sbq.report()
+    assert servbot_would and sbq.runnable() == {"q": NOW - 5 * M}
+    assert [(c["pane"], c["idle"]) for c in free] == [("mml-coder2", 5 * M)] and not a
+    sbq.set("hold", finished=NOW - 25 * M)
+    free, a, _ = sbq.report()
+    assert keys(a) == ["coder_idle_minutes"] and free[0]["idle"] == 25 * M
+
+
+def test_coder_idle_waits_for_a_changes_review_dependency_and_its_release(sbq):
+    sbq.add("work", state="done", finished=NOW - 3 * H, created=NOW - 4 * H)
+    sbq.add("work-review", state="done", role="review", model="codex", of="work", finished=NOW - 2 * H,
+            note="findings\nVERDICT: CHANGES REQUESTED\nREVIEW: DONE")
+    sbq.add("next", deps=["work-review"], created=NOW - 4 * H)
+    free, a, servbot_would = sbq.report()
+    assert sbq.runnable() == {} and not servbot_would and free == [] and not a
+    # the orchestrator points the follow-up at the fix round's review (`servbot after`), which approves 10 minutes ago
+    sbq.add("fix-review", state="done", role="review", model="codex", finished=NOW - 10 * M, note="VERDICT: APPROVE\nREVIEW: DONE")
+    sbq.set("next", deps=json.dumps(["fix-review"]))
+    free, a, servbot_would = sbq.report()
+    assert servbot_would and sbq.runnable() == {"next": NOW - 10 * M} and free[0]["idle"] == 10 * M and not a
+    # dropped with no new dependency: the clock starts at the `servbot after` (events log), not at the task's creation
+    sbq.set("next", deps="[]")
+    sbq.events.write_text("2026-01-15T00:00:00+00:00 task-add queue=mml id=next model=opus\n"
+                          f"{datetime_iso(NOW - 30 * M)} task-after queue=mml id=next deps=\n")
+    free, a, _ = sbq.report()
+    assert sbq.runnable() == {"next": NOW - 30 * M} and keys(a) == ["coder_idle_minutes"] and free[0]["idle"] == 30 * M
+
+
+def test_coder_idle_waits_for_a_pre_review_hold(sbq):
+    sbq.add("work", state="done", finished=NOW - 3 * H)
+    sbq.add("next", deps=["work"], created=NOW - 4 * H)
+    sbq.db.execute("INSERT INTO prereview (task, state, updated) VALUES ('work', 'pending', ?)", (NOW - 3 * H,))
+    assert sbq.report()[:3] == ([], [], False)
+    sbq.db.execute("UPDATE prereview SET state='passed', updated=? WHERE task='work'", (NOW - 7 * M,))
+    free, a, servbot_would = sbq.report()
+    assert servbot_would and free[0]["idle"] == 7 * M and not a
+
+
+def test_coder_idle_agrees_with_pick_next_and_skips_when_servbot_is_unreadable(sbq, tmp_path):
+    sbq.add("a", created=NOW - 3 * H)
+    free, a, servbot_would = sbq.report()
+    assert servbot_would and free[0]["first"] == "a" and keys(a) == ["coder_idle_minutes"]
+    assert fr.servbot_runnable(tmp_path / "missing.db", "mml") is None
+    f, a = run(data(coders=CODERS, tasks=sbq.tasks(), runnable=None))
+    assert f["free_coders"] is None and f["free_coders_unread"] and not a
+    assert "- free coders: Servbot's blockers unreadable (its module or database), check skipped" in fr.render_md(f, a, NOW)
+
+
+def test_servbot_runnable_opens_the_database_read_only(sbq, tmp_path, monkeypatch):
+    sbq.add("a")
+    seen, connect = [], sqlite3.connect
+    monkeypatch.setattr(fr.sqlite3, "connect", lambda path, **kw: seen.append((path, kw.get("uri"))) or connect(path, **kw))
+    assert sbq.runnable() == {"a": NOW - H}
+    assert seen == [(f"file:{(tmp_path / 'servbot.db').resolve()}?mode=ro", True)]
+
+
+def datetime_iso(ts):
+    from datetime import datetime, timezone
+    return datetime.fromtimestamp(ts, timezone.utc).isoformat(timespec="seconds")

@@ -13,6 +13,7 @@ import json
 import math
 import os
 import re
+import sqlite3
 import statistics
 import subprocess
 import sys
@@ -324,6 +325,85 @@ def park_times(path, queue, tasks):
     return times
 
 
+def servbot_core():
+    """Servbot's own `core` module (its rules: `blockers`, `claim_overlap`, `pre_review_hold`), from the import path, else from $SERVBOT_SRC or
+    ~/servbot (the checkout the `servbot` command runs). None when neither has it."""
+    try:
+        from servbot import core
+        return core
+    except ImportError:
+        pass
+    src = str(Path(os.environ.get("SERVBOT_SRC") or Path.home() / "servbot"))
+    if not (Path(src) / "servbot" / "core.py").is_file():
+        return None
+    if src not in sys.path:
+        sys.path.insert(0, src)
+    try:
+        from servbot import core
+        return core
+    except ImportError:
+        return None
+
+
+def _after_times(path, queue):
+    """{task id: time of its last `servbot after`} from Servbot's events log (a changed dependency list can unblock a task)."""
+    times = {}
+    try:
+        with path.open(errors="replace") as events:
+            for line in events:
+                fields = line.split(maxsplit=4)
+                if len(fields) < 4 or fields[1:3] != ["task-after", f"queue={queue}"]:
+                    continue
+                try:
+                    times[fields[3].removeprefix("id=")] = datetime.fromisoformat(fields[0]).timestamp()
+                except ValueError:
+                    continue
+    except OSError:
+        pass
+    return times
+
+
+def servbot_runnable(db_path, queue, events_path=None, core=None):
+    """{task id: runnable since} for the queued and ready code tasks of `queue` that Servbot would dispatch now: `core.blockers()` (Servbot's own
+    rule, so the two cannot drift: dependencies done, no dependency review that asked for changes, no pre-review hold, no claim overlapping a
+    running, parked or ready task's) finds nothing. The database is opened read-only. `since` is when the last blocker went: the latest of the
+    task's ready time (`ready_at`, else its creation), its dependencies' finish, their pre-review check's pass, its last `servbot after` and the
+    finish of any other task whose claims overlap its own; a blocked wait is never charged to a coder. None when Servbot's module or database
+    cannot be read (the free-coder check is then skipped)."""
+    core = core or servbot_core()
+    if core is None or not Path(db_path).is_file():
+        return None
+    after = _after_times(Path(events_path) if events_path else Path(db_path).resolve().with_name("events.log"), queue)
+    try:
+        db = sqlite3.connect(f"file:{Path(db_path).resolve()}?mode=ro", uri=True, timeout=30)
+    except sqlite3.Error:
+        return None
+    try:
+        db.row_factory = sqlite3.Row
+        rows = db.execute("SELECT * FROM tasks WHERE queue=?", (queue,)).fetchall()
+        passed = {r["task"]: r["updated"] for r in db.execute("SELECT task, updated FROM prereview WHERE state='passed'")}
+        held = core.holders(db, queue)
+        by_id = {r["id"]: r for r in rows}
+        out = {}
+        for t in rows:
+            if t["role"] != "code" or t["state"] not in ("queued", "ready") or core.blockers(db, t, held):
+                continue
+            marks = [t["ready_at"] or t["created"], after.get(t["id"], 0)]
+            for dep in json.loads(t["deps"] or "[]"):
+                marks += [(by_id[dep]["finished"] or 0) if dep in by_id else 0, passed.get(dep, 0)]
+            claims = json.loads(t["claims"] or "[]")
+            for o in rows:
+                if o["id"] != t["id"] and o["finished"] is not None and o["state"] not in core.HOLDING and \
+                        any(core.claim_overlap(c, oc) for c in claims for oc in json.loads(o["claims"] or "[]")):
+                    marks.append(o["finished"])
+            out[t["id"]] = max(marks)
+        return out
+    except sqlite3.Error:
+        return None
+    finally:
+        db.close()
+
+
 def idle_panes():
     """Read Herdr once. None means the check is unavailable, an empty list means no idle agents."""
     try:
@@ -527,6 +607,7 @@ def collect(a, now, th_cfg):
     parked_at = park_times(db_path.resolve().with_name("events.log"), a["queue"], tasks)
     lanes = resolve_branches(_servbot_panes(repo), th_cfg["branches"], tasks, _worktree_branches(repo))
     coders = _servbot_coders(repo)
+    runnable = servbot_runnable(db_path, a["queue"]) if coders is not None else None
 
     merges = []
     rc, out = _git(repo, "log", "--first-parent", "--merges", "--format=%H%x09%ct%x09%s", "master")
@@ -601,7 +682,7 @@ def collect(a, now, th_cfg):
     return {"tasks": tasks, "tips": tips, "jobs": jobs, "lanes": lanes, "merges": merges, "tip_commits": tip_commits,
             "tip_merge_ts": tip_merge_ts, "ahead": ahead, "last_push": last_push, "last_poll": last_poll, "gates": gates,
             "reviews_text": reviews_text, "parked_at": parked_at, "idle_panes": panes, "unhandled_reviews": changes,
-            "carried_reviews": carried, "coders": coders}
+            "carried_reviews": carried, "coders": coders, "runnable": runnable}
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------
@@ -776,7 +857,10 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
                       f"(limit {th['lane_parked_minutes']}m)")
 
     # ---- 4b. free coders (one shared queue, user 2026-11-26): a coder pane with no running task while a ready task of its model waits
-    free_coders = None if d.get("coders") is None else free_coder_panes(d["coders"], tasks, by_id, now)
+    # Servbot's own blockers decide what is ready (`runnable`, from collect()); unreadable: the check is skipped, never guessed
+    blockers_unread = d.get("coders") is not None and "runnable" in d and d["runnable"] is None
+    free_coders = None if d.get("coders") is None or blockers_unread else \
+        free_coder_panes(d["coders"], tasks, by_id, now, d.get("runnable"))
     for c in free_coders or []:
         if c["idle"] / 60 > th["coder_idle_minutes"]:
             alert("coder_idle_minutes", c["pane"], f"free for {fmt_age(c['idle'])} while {c['ready']} ready {c['model']} task(s) wait, "
@@ -836,15 +920,16 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
                "lanes_idle_now": sum(1 for x in idle.values() if x["active"] and x["current_gap"] is not None)}
     figures = {"now": now, "window_hours": window_hours, "lanes": lanes, "reviews": reviews, "latency": latency, "idle": idle,
                "events": ev, "tips_ready": tips_ready, "push_gate": push, "summary": summary, "task_panes": task_panes,
-               "free_coders": free_coders}
+               "free_coders": free_coders, "free_coders_unread": blockers_unread}
     return figures, alerts
 
 
-def free_coder_panes(coders, tasks, by_id, now):
+def free_coder_panes(coders, tasks, by_id, now, runnable=None):
     """[{"pane", "model", "idle", "ready", "first"}] for each coder pane that runs no task while a task it could take is ready: a code task of
-    the pane's model, queued or ready, unbound or bound to the pane's lane, whose dependencies are all done (Servbot's claim blockers are not
-    seen here). `idle` counts from the later of the pane's last finished task and the moment the first such task became ready (its
-    `ready_at`, else its creation or its last dependency's finish)."""
+    the pane's model, queued or ready, unbound or bound to the pane's lane, whose dependencies are all done and, given `runnable` (Servbot's
+    own blockers, `servbot_runnable()`), that Servbot would dispatch now. `idle` counts from the later of the pane's last finished task and
+    the moment the first such task became runnable (`runnable`'s time; without it the task's `ready_at`, else its creation or its last
+    dependency's finish)."""
     res = []
     for c in coders:
         if any(t.get("state") == "running" and t.get("pane") == c["pane"] for t in tasks):
@@ -858,7 +943,11 @@ def free_coder_panes(coders, tasks, by_id, now):
             deps = [by_id.get(x) for x in (t.get("deps") or [])]
             if any(dep is None or dep.get("state") != "done" for dep in deps):
                 continue
+            if runnable is not None and t["id"] not in runnable:
+                continue  # Servbot would not dispatch it: a claim overlap, a dependency review that asked for changes, a pre-review hold
             ready = max([t.get("ready_at") or t.get("created") or now] + [dep.get("finished") or 0 for dep in deps])
+            if runnable is not None:
+                ready = max(ready, runnable[t["id"]])
             since.append((ready, t.get("seq") or 0, t["id"]))
         if not since:
             continue
@@ -926,6 +1015,8 @@ def render_md(f, alerts, now, trend=None):
             cur = f"nothing running for {fmt_age(x['current_gap'])} ({x['queued']} queued)"
         L.append(f"- {lane}: {cur}; window gaps (include paused time): {len(x['gaps'])}, total {fmt_age(x['total_gap'])}, "
                  f"worst {fmt_age(x['worst_gap'])}")
+    if f.get("free_coders_unread"):
+        L.append("- free coders: Servbot's blockers unreadable (its module or database), check skipped")
     if f.get("free_coders") is not None:
         if not f["free_coders"]:
             L.append("- free coders: none with a ready task of their model")
