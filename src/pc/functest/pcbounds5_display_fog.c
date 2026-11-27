@@ -37,9 +37,9 @@ static void run(unsigned which){
         fm_save(&want);nc=seen=0;
         if(which){
             u8 *p=want.ram;
-            call(PB5_FAR,p[0xBC818],p[0xBC819],p[0xBC81A],0,0,0); /* PS1-layout: three LBUs. */
+            call(PB5_FAR,p[0xBC818] /* PS1-layout */,p[0xBC819] /* PS1-layout */,p[0xBC81A],0,0,0); /* PS1-layout: three LBUs. */
             call(PB5_FOG,(u32)p[0xBC81C]|(u32)p[0xBC81D]<<8,0x180,0,0,0,0); /* PS1-layout: LHU after first call. */
-            memcpy(p+0x9A350,p+0xBC7F8,40); /* PS1-layout: two 16-byte chunks and eight trailing bytes. */
+            memcpy(p+0x9A350 /* PS1-layout */,p+0xBC7F8,40); /* PS1-layout: two 16-byte chunks and eight trailing bytes. */
             Fog_restore_stage();
         }else{
             call(PB5_DRAW,0xC0C5C,0,0,320,240,0);call(PB5_DISP,0xC0C48,0,256,320,240,0);

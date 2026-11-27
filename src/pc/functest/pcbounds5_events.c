@@ -35,8 +35,8 @@ static s32 first(s32 *p){hook(FIRST,(u8*)p-ps1ram,0,0);return -17;}
 static void second(s32 *p){hook(SECOND,(u8*)p-ps1ram,0,0);}
 static FtPB5Fn resolve(u32 addr,u32 kind){
     hook(RESOLVE,addr,kind,0);
-    FT_CHECK((addr==0x80017F00u && kind==0) || (addr==0x80017F04u && kind==2));
-    return addr==0x80017F00u?(FtPB5Fn)first:(FtPB5Fn)second;
+    FT_CHECK((addr==PS1_A(ps1ram+0x17F00) && kind==0) || (addr==PS1_A(ps1ram+0x17F04) && kind==2));
+    return addr==PS1_A(ps1ram+0x17F00)?(FtPB5Fn)first:(FtPB5Fn)second;
 }
 static void model08(void){
     u8 *p=want.ram;
@@ -72,8 +72,8 @@ static void run(unsigned which){
         fm_load(&initial);rec=0x170000+place*0x10004;
         ps1ram[rec+4]=states[b];ps1ram[0xC1B61]=(u8)((int)b-1);ps1ram[0xC1B62]=(u8)(which?(int)(a%3)-1:scenes[a]); /* PS1-layout */
         if(which)for(j=-1;j<=1;j++){
-            sw(ps1ram+0x104E24+j*4,0x80017F00);sw(ps1ram+0x104DE4+j*4,PS1_A(ps1ram+0x166000+j*0x100)); /* PS1-layout: synthetic main/scene tables. */
-            for(k=-1;k<=1;k++)sw(ps1ram+0x166000+j*0x100+k*4,0x80017F04); /* PS1-layout */
+            sw(ps1ram+0x104E24+j*4,PS1_A(ps1ram + 0x17F00));sw(ps1ram+0x104DE4+j*4,PS1_A(ps1ram+0x166000+j*0x100)); /* PS1-layout: synthetic main/scene tables. */
+            for(k=-1;k<=1;k++)sw(ps1ram+0x166000+j*0x100+k*4,PS1_A(ps1ram + 0x17F04)); /* PS1-layout */
         }
         fm_save(&want);nc=seen=flagno=0;if(which)model0f();else model08();
         if(which)st0f__Stg_area_handler_run();else FT_CHECK(st08__St08_flag_1FF_set_with_flag_7E6((StgRec*)(ps1ram+rec))==0);

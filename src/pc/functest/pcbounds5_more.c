@@ -23,7 +23,7 @@ static void effect(u8 *p,int k){
     if(!mut)return;
     p[rec+4]=(u8)(seed%3);p[0x118C54+(seed%12)]^=(u8)(k+33); /* PS1-layout: state and trio positions. */
     p[0x123EF6+(seed%6)]^=(u8)(k+31);p[0x118D50+(seed%12)]^=0x93; /* PS1-layout: backdrop source and trio handles. */
-    sw(p+rec+0x28,0x80164000);sw(p+rec+0x24,0x80165000); /* PS1-layout: linked pointer reloaded after callback. */
+    sw(p+rec+0x28,PS1_A(ps1ram + 0x164000));sw(p+rec+0x24,PS1_A(ps1ram + 0x165000)); /* PS1-layout: linked pointer reloaded after callback. */
 }
 static long long call(int k,long long a,long long b,long long c){
     unsigned i=nc++;FT_CHECK(i<32);kinds[i]=k;aa[i]=a;bb[i]=b;cc[i]=c;
@@ -47,8 +47,8 @@ static void model(unsigned w){
         p[a+9]=8;p[a+10]=0; /* PS1-layout: two SBs on linked actor. */
         for(i=1;i<5;i++){
             o=i*0x38;p[0xBBA90+o]=p[0x123EF6]; /* PS1-layout: fixed source, four 56-byte layer strides. */
-            memcpy(p+0xBBAB0+o,p+0x123EF8,2); /* PS1-layout */
-            memcpy(p+0xBBAB2+o,p+0x123EFA,2); /* PS1-layout */
+            memcpy(p+0xBBAB0+o /* PS1-layout */,p+0x123EF8,2); /* PS1-layout */
+            memcpy(p+0xBBAB2+o /* PS1-layout */,p+0x123EFA,2); /* PS1-layout */
         }
     }else if(w==1){
         if(p[rec+4]!=0)return; /* PS1-layout */
@@ -63,7 +63,7 @@ static void model(unsigned w){
             memcpy(p+a+20,p+0x118C54+i*4,2); /* PS1-layout */
             sh(p+a+22,65535);memcpy(p+a+24,p+0x118C56+i*4,2); /* PS1-layout */
             sw(p+a+28,((u32)p[a+20]|(u32)p[a+21]<<8)<<16);sw(p+a+32,0xFFFF0000);sw(p+a+36,((u32)p[a+24]|(u32)p[a+25]<<8)<<16); /* PS1-layout: SLL 16. */
-            sh(p+a+84,0);sh(p+a+86,0);sh(p+a+88,0);sw(p+0x118D50+i*4,0x80000000|a); /* PS1-layout */
+            sh(p+a+84,0);sh(p+a+86,0);sh(p+a+88,0);sw(p+0x118D50+i*4,PS1_A(ps1ram + 0x0)|a); /* PS1-layout */
         }
         call(PB5_PAIR_FLAGS,12,1,3);p[rec+8]=1;p[rec+9]=0; /* PS1-layout */
     }else if(w==3){
@@ -90,7 +90,7 @@ static void run(unsigned which){
     for(mut=0;mut<2;mut++)for(seed=0;seed<4;seed++)for(mask=0;mask<4;mask++)for(allocmask=0;allocmask<(which==2?8u:1u);allocmask++)for(a=0;a<4;a++)for(b=0;b<2;b++){
         fm_load(&initial);rec=0x170000+b*0x10000;
         ps1ram[rec+4]=(u8)(a==3?255:a);sw(ps1ram+rec+16,frames[a]); /* PS1-layout */
-        sw(ps1ram+rec+36,0x80161000);sw(ps1ram+rec+40,0x80162000);sw(ps1ram+rec+44,0x80162000);sw(ps1ram+rec+48,0x80163000); /* PS1-layout: disjoint and valid linked records. */
+        sw(ps1ram+rec+36,PS1_A(ps1ram + 0x161000));sw(ps1ram+rec+40,PS1_A(ps1ram + 0x162000));sw(ps1ram+rec+44,PS1_A(ps1ram + 0x162000));sw(ps1ram+rec+48,PS1_A(ps1ram + 0x163000)); /* PS1-layout: disjoint and valid linked records. */
         for(unsigned j=0;j<12;j++)ps1ram[0x118C54+j]=(u8)(seed*73+j*37); /* PS1-layout: includes negative halfwords. */
         fm_save(&want);nc=seen=allocno=flagno=0;model(which);
         switch(which){case 0:st06__St06_cue_spawn_and_set_entries_1_to_4(ps1ram+rec);break;case 1:st13__St13_start_entry_script_and_clear_scene_flags(ps1ram+rec);break;case 2:st13__St13_spawn_boss_actor_trio(ps1ram+rec);break;case 3:st19__St19_phase_00_cue_04_start_linked_actors(ps1ram+rec);break;case 4:st1a__MainGate_step_area_02_intro(ps1ram+rec);break;}
