@@ -6,6 +6,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
+| decomp | m7-farmnode2 r1 (mml-m7-farmnode2-r1): merge of branch `farmnode1` (`tools/pc/pc_farm_build.py` `--where`, `tests/test_pc_farm_build.py`, `tools/pc/functest_farm.py`, `docs/commands.md`), `tools/orch/retro_queue.py` (retro on the Sol coder model), `tests/test_retro_queue.py`, `tools/orch/README.md` | in progress |
 
 ## Coordination point: `game_80037534.c`
 
