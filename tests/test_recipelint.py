@@ -438,11 +438,77 @@ def test_no_crash_on_any_mix_of_the_shapes():
             'git -C / worktree remove ""', 'rm ""', "make pc", "build/pc/pc_game", 'env -u X make', 'env X=/ make',
             'X="" make', "echo | x", '"$X"', "rm -rf $X", 'cd "$X"', "unset XDG_CONFIG_HOME", 'export Y="$X"',
             "rmdir /", "unlink /", '> "$T" make', 'make > "$X"', "~", "rm -rf ~/", 'rm -rf "${T}"//', "export X=..",
-            "cd /..", 'export X="$PWD"', "mkdir -p ''", "rm -- -", "rm -rf -- /"]
+            "cd /..", 'export X="$PWD"', "mkdir -p ''", "rm -- -", "rm -rf -- /",
+            # m7-recipelint1fix2 r1: the template edges
+            "mkdir -p -- -p", "mkdir -p --help /", "mkdir --", "git worktree remove -- --force", "git clone worktree /",
+            "git -C worktree checkout x", 'mkdir -p "$U"--help /', "env -u X Y=1 -u Z make", "git -C"]
     rnd = random.Random(20261127)
     for _ in range(3000):
         lines = [rnd.choice(pool) for _ in range(rnd.randint(1, 7))]
         recipelint.lint_text(HEAD + recipe(*lines), BRIEF)
+
+
+# ---------------------------------------------------------------- m7-recipelint1fix r1 review (fix round r2)
+# Every allowed shape is an exact positional token template; a word is never taken for a subcommand or an option by its
+# spelling alone. Each test fails at 73bc163d5f (silent there, or a removal invented) and passes now.
+GSTALE = ["export X=/a/c", "rm -rf /a"]
+
+
+def test_review_fix2_git_subcommand_by_position():
+    """a clone source, a checkout revision or a `-C` folder named `worktree` is no removal: the run check applies."""
+    for line in ("git clone worktree /dest", "git checkout worktree", "git -C worktree checkout main"):
+        found, notes = lint(recipe(*GSTALE, line))
+        assert rules(found) == ["L2"] and has(found, "L2", line) and notes == [], (line, found, notes)
+    # and no removal is invented: `/a` is not removed, so the later run is clean
+    for line in ("git clone worktree /a", "git checkout /a", "git -C worktree checkout /a"):
+        assert lint(recipe("export X=/a/c", line, "make pc")) == ([], []), line
+    # `git -C worktree status` is outside the format (no `status` template): a finding, as at BASE
+    found, _ = lint(recipe(*GSTALE, "git -C worktree status"))
+    assert has(found, "L1", NOT_LINE), found
+    # the real removal, with a `-C` folder named `worktree`, an operand named `remove` or `--force` after `--`
+    for line in ("git -C worktree worktree remove /a", "git worktree remove --force -- /a", "git worktree remove -- /a"):
+        found, _ = lint(recipe("export X=/a/c", line, "make pc"))
+        assert rules(found) == ["L2"], (line, found)
+    assert lint(recipe("export X=/a/c", "git worktree remove -- --force", "git worktree remove remove", "make pc")) \
+        == ([], [])
+
+
+@pytest.mark.parametrize("line", [
+    "mkdir -p --help /a/c", "mkdir -p --bogus /a/c", "mkdir --parents -m 700 /a/c", "mkdir -p /a/c -m 700",
+    "mkdir -p -p /a/c", "mkdir -p --parents /a/c", "mkdir -pv /a/c", 'mkdir -p "-p" /a/c', "mkdir -p /a/c --",
+    'mkdir -p "$U"--help /a/c', 'mkdir -p "$U$V"-m /a/c', "mkdir -p", "mkdir -p --",
+])
+def test_review_fix2_mkdir_outside_the_repair_template(line):
+    """`mkdir -p [--] DIR ...` exactly: any other option is no recipe line, and the folder is not taken as made."""
+    found, _ = lint(recipe(*GSTALE, line, "build/pc/pc_game"))
+    assert has(found, "L1", NOT_LINE) and has(found, "L2", "build/pc/pc_game"), (line, found)
+
+
+def test_review_fix2_mkdir_repair_template():
+    for line in ("mkdir -p -- /a/c", "mkdir -p /a/c", "mkdir --parents /a/c", "mkdir -p -- -- /a/c", "mkdir -p /a/c > log",
+                 "env -u Y mkdir -p /a/c", 'mkdir -p "$HOME"-x /a/c'):
+        assert lint(recipe(*GSTALE, line, "build/pc/pc_game")) == ([], []), line
+    # `mkdir -- -p /a/c` is the plain `mkdir` of `-p` and `/a/c`: no repair credited
+    found, _ = lint(recipe(*GSTALE, "mkdir -- -p /a/c", "build/pc/pc_game"))
+    assert rules(found) == ["L2"], found
+
+
+@pytest.mark.parametrize("line", [
+    "rm /a -rf", "mv /a /a.old -f", "git worktree remove -f -f /a", "git worktree remove /a --force", "git -C -C worktree remove /a",
+    "git checkout main --", "env -u X Y=1 -u Z make pc", "-p make", "T=$(mktemp -d --help)", "T=$(mktemp -d -u)",
+    "T=$(mktemp -d -p /x)", "T=$(mktemp -d a b)", "T=$(mktemp -d -- a)",
+])
+def test_selfbreak_fix2_outside_the_templates(line):
+    """self-break over the template table: an option after an operand, a doubled or extra option, a word in the
+    program's place after `env`'s assignments, `mktemp` options other than `-t`."""
+    found, _ = lint(recipe("make pc", line))
+    assert has(found, "L1", NOT_LINE), (line, found)
+
+
+def test_selfbreak_fix2_operands_spelled_like_options():
+    """after `--` a word that looks like an option is an operand (a path), as the tools read it."""
+    assert lint(recipe(*GSTALE, "unset X", "rm -rf -- -r", "rm -- -rf", "mv -f -- -n /b", "mkdir -p -- -p",
+                       "T=$(mktemp -d -t)", "T2=$(mktemp -d mkdir)", "make pc")) == ([], [])
 
 
 # ---------------------------------------------------------------- the command line

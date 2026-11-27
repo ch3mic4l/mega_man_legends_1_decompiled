@@ -29,23 +29,57 @@ The format is kept SMALL on purpose (m7-recipelint1fix r1): a shape is in it onl
 and no removal or repair can hide in it; a shape that could hide one is rejected, not modelled. The closed set:
 - blank, or a comment `# ...`; `# env: TEXT` declares the environment (host, display, sound, settings and data folders, env
   variables) and `# rev: SHA` pins the revision (a full 40-hex sha); each block needs both ([L1]).
-- `NAME=WORD ...` (shell variables), `NAME=$(mktemp -d [WORD...])` (a fresh folder), `export NAME[=WORD] ...`,
+- `NAME=WORD ...` (shell variables), `NAME=$(mktemp -d [-t] [TEMPLATE])` (a fresh folder), `export NAME[=WORD] ...`,
   `unset [-v] NAME ...`, `cd DIR`.
 - a command: `[NAME=WORD ...] PROGRAM ARG ... [REDIRECTION ...]` or `env [-u NAME ...] [NAME=WORD ...] PROGRAM ARG ...`
   (`env` is the only wrapper, written bare, once, with no assignment before it). A redirection is `>`, `>>`, `2>`, `2>>`, `&>`,
   `<` with a target word, or `2>&1`, `>&2`, `1>&2` (it opens a file; it removes and makes no folder).
-- the folder shapes: `rm`, `rmdir`, `unlink`, `mv` (its sources) and `git [-C DIR] worktree remove [-f] PATH` remove a
-  folder; `mkdir -p` makes one again. `git` is only that, `git clone SRC DIR` and `git -C DIR checkout REV`. An interpreter
-  (`python3`, `perl`, ...) runs a script named first, as written. `echo`, `true`, `false` and `:` start no program.
-  Each block needs at least one command ([L1]).
+- the folder templates (below): `rm`, `rmdir`, `unlink`, `mv` (its sources) and `git worktree remove` remove a folder;
+  `mkdir -p` makes one again. `git` is only those three templates. An interpreter (`python3`, `perl`, ...) runs a script
+  named first, as written. `echo`, `true`, `false` and `:` start no program. Each block needs at least one command ([L1]).
+
+The templates (m7-recipelint1fix2 r1). Every allowed command is an exact positional token template: a word is a
+subcommand, an option or an operand by its POSITION in the template, never because it is spelled like one (so `git clone
+worktree /dest` is a clone, and `mkdir -p --help DIR` is no repair). A line that does not fit its tool's template exactly is
+not a recipe line [L1]; no option is modelled beyond the template. OPT... means options only before the first operand;
+`--` ends them, a later word that starts with `-` is an operand (a path); an operand before `--` must not start with `-`,
+and no option comes after an operand. A word with a `$` whose value starts with `-` (also with a leading unknown variable
+taken empty: `"$U"--help`) is an option from a variable and is rejected wherever it stands.
+
+    template                                        kept because                    why nothing hides in it
+    rm [-rRfvdI...|--recursive|--force|--verbose|--dir]... [--] PATH...
+                                                    the removals, cases 2-19        each operand is credited as removed
+                                                                                    (a removal credited makes findings,
+                                                                                    never hides one)
+    rmdir [-v|--verbose]... [--] DIR...             a removal, control              same
+    unlink [--] PATH                                a removal, control              same; exactly one operand
+    mv [-fnv...|--force|--no-clobber|--verbose]... [--] SRC... DEST
+                                                    a removal by move, control      sources credited as removed; a DEST in
+                                                                                    or over a removed folder is a note
+    mkdir (-p|--parents) [--] DIR...                the repair                      the only credited repair: options are
+                                                                                    exactly one `-p`/`--parents` then `--`
+    mkdir [--] DIR...                               controls                        credits no repair (safe side)
+    git clone SRC DIR                               the revision pin                a program run (run check); makes and
+                                                                                    removes no recipe folder
+    git [-C DIR] checkout REV                       the revision pin                same
+    git [-C DIR] worktree remove [-f|--force] [--] PATH
+                                                    the worktree control            the subcommand is read after the
+                                                                                    optional `-C DIR`, by position; PATH
+                                                                                    credited as removed
+    env [-u NAME]... [NAME=WORD]... PROGRAM ARG...  per-command environment         PROGRAM goes through these templates;
+                                                                                    a PROGRAM starting with `-` is rejected
+    INTERP SCRIPT ARG...                            scripted checks                 SCRIPT literal, first, no `-`
+    NAME=$(mktemp -d [-t] [TEMPLATE])               the fresh `$T`                  TEMPLATE a closed charset, no `-` first
+    [NAME=WORD...] PROGRAM ARG...                   every other command             a run: the [L2] check, no disk effect
 A word is plain text, `'...'`, `"..."`, `$NAME` or `${NAME}`, and a leading `~/`. Everything else is not a recipe line, a finding
 [L1]: `;`, `&&`, `||`, `&`, a pipeline `|`, `( )`, `{ }`, `$( )` (but the mktemp shape), backticks, globs, `\`, here-docs,
 process substitution, unquoted `$X` whose value may split, `source`/`.`/`eval`/`exec`/`set`/`shopt`/`alias`/`declare`/functions,
 every wrapper but `env` (`nice`, `nohup`, `timeout`, `setsid`, `command`, `time`, `xargs`, `sudo`, `busybox`, ...), a tool
 the lint knows given by its path (`/bin/rm`, `/usr/bin/env`: write the bare name), a program whose name comes from a
 variable, an option from a variable (a word with a `$` whose value starts with `-`), shells (`sh`, `bash`, ...), `awk`,
-an interpreter with an option first (`python3 -c`), `find`, `rsync`, `shred`, `ln`, `printf`, `git` other than the three
-shapes, `env` options other than `-u NAME`, `export -f`, `NAME+=`, `$?`/`$1`/`$@`, a descriptor redirection other than 1 and 2,
+an interpreter with an option first (`python3 -c`), `find`, `rsync`, `shred`, `ln`, `printf`, a folder tool or `git` that
+does not fit its template exactly, `env` options other than `-u NAME`, `export -f`, `NAME+=`, `$?`/`$1`/`$@`, a
+descriptor redirection other than 1 and 2,
 `$PWD` after a `cd`, `cd -`/`cd -P`, and setting, exporting or unsetting a name that changes how the shell finds or runs
 programs (`PATH`, `HOME`, `IFS`, `LD_PRELOAD`, ...). The brief demands the format, so a recipe that needs a construct outside
 it is rewritten into plain lines (a subshell's lines in a row, a conditional as its taken branch, a pipeline's output to a file).
@@ -105,7 +139,8 @@ SPAN_RE = re.compile(r"`([^`\n]+)`")
 # --- line shapes ---
 NAME_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 ASSIGN_RE = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)=")
-MKTEMP_RE = re.compile(r'^([A-Za-z_][A-Za-z0-9_]*)=("?)\$\(\s*mktemp\s+-d((?:\s+[A-Za-z0-9_.,+/%-]+)*)\s*\)\2(\s+#.*)?$')
+MKTEMP_RE = re.compile(r'^([A-Za-z_][A-Za-z0-9_]*)=("?)\$\(\s*mktemp\s+-d(?:\s+-t)?(?:\s+[A-Za-z0-9_.,+/%][A-Za-z0-9_.,+/%-]*)?'
+                       r'\s*\)\2(\s+#.*)?$')
 REDIR_RE = re.compile(r"(2>&1|1>&2|>&2|&>>|&>|[12]?>>|[12]?>|<)")
 REDIR_NO_TARGET = {"2>&1", "1>&2", ">&2"}
 # builtins and programs whose effect this lint does not model: their line is no recipe line
@@ -146,6 +181,10 @@ NOT_MODELLED.update({
 KNOWN_TOOLS = set(NOT_MODELLED) | {"env", "rm", "rmdir", "unlink", "mv", "mkdir", "git", "echo", "true", "false"}
 INTERP_RE = re.compile(r"(?:python[0-9.]*|perl[0-9.]*|ruby[0-9.]*|node|nodejs|php[0-9.]*|lua[0-9.]*|tclsh[0-9.]*|Rscript|pypy3?)")
 REMOVERS = {"rm", "rmdir", "unlink", "mv"}
+REMOVER_OPTS = {"rm": r"-[rRfvdI]+|--recursive|--force|--verbose|--dir", "rmdir": r"-v|--verbose",
+                "unlink": r"(?!)", "mv": r"-[fnv]+|--force|--no-clobber|--verbose"}
+LEAD_UNKNOWN_RE = re.compile(r"^(?:\$\{(?!HOME\}|mktemp#)[A-Za-z_][A-Za-z0-9_]*\})+")   # unknown leading values, maybe empty
+FOLDER_SHAPES = {"rm", "mv", "mk", "mkdir", "wt"}   # act on the paths of their own line: no [L2] run check
 # builtins that start no program and read no exported folder: no [L2] run check
 NO_ENV_BUILTINS = {"echo", "true", "false", ":"}
 # names that change how the shell finds or runs programs (or what `~` is): never assigned, exported or unset in a recipe
@@ -696,17 +735,17 @@ class Block:
             if prog == "env":
                 raise NotRecipe("`env` inside `env`")
         for w in words[1:]:
-            if any(p[0] == "var" for p in w) and self.sh.expand(w, ln, self.notes).startswith("-"):
+            # an option from a variable, also when a leading variable the lint does not know is empty (`"$U"--help`)
+            if any(p[0] == "var" for p in w) and LEAD_UNKNOWN_RE.sub("", self.sh.expand(w, ln, self.notes)).startswith("-"):
                 raise NotRecipe(f"an option from a variable (`{word_text(w)}`): write the option itself")
         args = [lit(w) for w in words[1:]]
         if INTERP_RE.fullmatch(prog) and not (args and args[0] and not args[0].startswith("-")):
             raise NotRecipe(f"`{prog}` other than `{prog} SCRIPT ...` (a script file named as written, first)")
-        if prog == "git":
-            self.git_shape(args)
+        shape = self.template(prog, words[1:])
         self.commands += 1
-        if not self.folder_shape(prog, args) and prog not in NO_ENV_BUILTINS:
+        if shape[0] not in FOLDER_SHAPES and prog not in NO_ENV_BUILTINS:
             self.run(ln, overrides, unset, text)
-        self.effect(ln, prog, words[1:])
+        self.effect(ln, shape)
 
     def program(self, word):
         """WORD's base name as a program; full-path forms of the tools the lint knows, a name from a variable, a value and
@@ -726,6 +765,8 @@ class Block:
         full = lit(word)
         if base == "":
             raise NotRecipe(f"an empty program name (`{word_text(word)}`)")
+        if word_text(word).startswith("-"):
+            raise NotRecipe(f"`{word_text(word)}` in the program's place (an option, or a word after `env`'s assignments)")
         if full is not None and (HEX_RE.match(full)):
             raise NotRecipe(f"`{full}` is a value, not a command")
         if slash and (base in KNOWN_TOOLS or base in REMOVERS):
@@ -735,30 +776,59 @@ class Block:
         return base
 
     @staticmethod
-    def git_shape(args):
-        """a recipe's git is `git clone SRC DIR`, `git -C DIR checkout REV` or `git [-C DIR] worktree remove [-f] PATH`
-        (no other subcommand, no other option: one could remove files or run hooks the lint cannot see)."""
-        k = 2 if args[:1] == ["-C"] else 0
-        if k and len(args) < 2:
-            raise NotRecipe("`git -C` with no folder")
-        sub, rest = args[k:k + 1], args[k + 1:]
-        if sub == ["clone"] and not k and len(rest) == 2 and not any((a or "").startswith("-") for a in rest):
-            return
-        if sub == ["checkout"] and len(rest) == 1 and not (rest[0] or "").startswith("-"):
-            return
+    def template(prog, words):
+        """the exact positional template PROG WORDS fits (m7-recipelint1fix2 r1; the table in the docstring, "The folder
+        templates"): -> (kind, ...). A folder tool or `git` that fits no template exactly is no recipe line; a word is
+        never taken for a subcommand, an option or an operand by its spelling alone, only by its position."""
+        args = [lit(w) for w in words]
+        if prog in REMOVERS or prog == "mkdir":
+            # PROG [OPT ...] [--] OPERAND ...: options only before the first operand, `--` ends them, `-` is an operand
+            k, opts = 0, []
+            while k < len(args) and args[k] and args[k].startswith("-") and len(args[k]) > 1 and args[k] != "--":
+                opts.append(args[k])
+                k += 1
+            if k < len(args) and args[k] == "--":
+                k += 1
+            elif any(x and x.startswith("-") and len(x) > 1 for x in args[k:]):
+                raise NotRecipe(f"`{prog}` with an option after a path (options come first; write `--` before a "
+                                "path that starts with `-`)")
+            ops = words[k:]
+            if prog == "mkdir":
+                if opts not in ([], ["-p"], ["--parents"]) or not ops:
+                    raise NotRecipe("`mkdir` other than `mkdir -p [--] DIR ...` or `mkdir [--] DIR ...`")
+                return ("mk" if opts else "mkdir", ops)
+            bad = [x for x in opts if not re.fullmatch(REMOVER_OPTS[prog], x)]
+            if bad:
+                raise NotRecipe(f"`{prog} {bad[0]}`")
+            if not ops or (prog == "unlink" and len(ops) != 1) or (prog == "mv" and len(ops) < 2):
+                raise NotRecipe(f"`{prog}` with the wrong number of paths")
+            return ("mv", ops[:-1], ops[-1]) if prog == "mv" else ("rm", ops)
+        if prog != "git":
+            return ("run",)
+        # git [-C DIR] SUBCOMMAND ...: the subcommand is the word after the optional `-C DIR`, by position
+        def operand(x, w):
+            return w is not None and not (x or "").startswith("-")
+        k, cdir = 0, None
+        if args[:1] == ["-C"]:
+            if len(args) < 2 or not operand(args[1], words[1]):
+                raise NotRecipe("`git -C` with no folder")
+            k, cdir = 2, words[1]
+        sub, rest, wrest = args[k:k + 1], args[k + 1:], words[k + 1:]
+        if sub == ["clone"] and cdir is None and len(rest) == 2 and all(operand(x, w) for x, w in zip(rest, wrest)):
+            return ("run",)
+        if sub == ["checkout"] and len(rest) == 1 and operand(rest[0], wrest[0]):
+            return ("run",)
         if sub == ["worktree"] and rest[:1] == ["remove"]:
-            r = rest[1:]
-            while r[:1] in (["-f"], ["--force"]):
-                r = r[1:]
-            if len(r) == 1 and not (r[0] or "").startswith("-"):
-                return
-        raise NotRecipe("a `git` other than `git clone SRC DIR`, `git -C DIR checkout REV` or "
-                        "`git [-C DIR] worktree remove [-f] PATH`")
-
-    @staticmethod
-    def folder_shape(prog, args):
-        """the folder shapes act on the paths of their own line, not on exported settings folders: no [L2] run check."""
-        return prog in REMOVERS or prog == "mkdir" or (prog == "git" and "worktree" in args)
+            j = 1
+            if rest[j:j + 1] in (["-f"], ["--force"]):
+                j += 1
+            if rest[j:j + 1] == ["--"]:
+                if len(rest) == j + 2:
+                    return ("wt", cdir, wrest[j + 1])
+            elif len(rest) == j + 1 and operand(rest[j], wrest[j]):
+                return ("wt", cdir, wrest[j])
+        raise NotRecipe("a `git` other than `git clone SRC DIR`, `git [-C DIR] checkout REV` or "
+                        "`git [-C DIR] worktree remove [-f|--force] [--] PATH`")
 
     def unwrap_env(self, ln, rest):
         """`env [-u NAME ...] [NAME=WORD ...] PROGRAM ...` -> (program words, overrides, unset names)."""
@@ -782,53 +852,34 @@ class Block:
             raise NotRecipe("`env` with no program")
         return rest[k:], o, u
 
-    def effect(self, ln, prog, words):
-        """the disk effect of a removal shape or `mkdir -p`."""
-        sh, args = self.sh, [lit(w) for w in words]
-        if prog == "git":
-            if "worktree" in args:
-                cdir = words[1] if args[:1] == ["-C"] else None
-                val = sh.expand(words[-1], ln, self.notes)
-                if cdir is not None and not (val.startswith("/") or val.startswith("${")):
-                    self.notes.append(("L2", ln, f"`git -C ... worktree remove {val}`: a relative path under `-C` is not "
-                                       "resolved; unchecked, not a pass"))
-                    return
-                self.remove(ln, val)
-            return
-        if prog == "mkdir":
-            opts = [x for x in args if x and x.startswith("-")]
-            if "-p" in opts or "--parents" in opts:
-                for w, x in zip(words, args):
-                    if x and x.startswith("-"):
-                        continue
-                    v = sh.expand(w, ln, self.notes)
-                    p = sh.path(v, ln, self.notes, "`mkdir -p` path") if v else None   # `mkdir -p ""` makes nothing
-                    if p is not None:
-                        sh.events.append(("mk", p, ln))
-            return
-        if prog not in REMOVERS:
-            return
-        allowed = {"rm": r"-[rRfvdI]+|--recursive|--force|--verbose|--dir", "rmdir": r"-v|--verbose",
-                   "unlink": r"(?!)", "mv": r"-[fnv]+|--force|--no-clobber|--verbose"}[prog]
-        ops, opts_done = [], False
-        for w, x in zip(words, args):
-            if not opts_done and x == "--":
-                opts_done = True
-            elif not opts_done and x and x.startswith("-") and len(x) > 1:
-                if not re.fullmatch(allowed, x):
-                    raise NotRecipe(f"`{prog} {x}`")
-            else:
-                ops.append(w)
-        if not ops or (prog == "unlink" and len(ops) != 1) or (prog == "mv" and len(ops) < 2):
-            raise NotRecipe(f"`{prog}` with the wrong number of paths")
-        if prog == "mv":
-            dest, ops = ops[-1], ops[:-1]
+    def effect(self, ln, shape):
+        """the disk effect of the template SHAPE (`template`): a removal, or the repair of `mkdir -p`."""
+        sh, kind = self.sh, shape[0]
+        if kind == "wt":
+            _, cdir, path = shape
+            val = sh.expand(path, ln, self.notes)
+            if cdir is not None and not (val.startswith("/") or val.startswith("${")):
+                self.notes.append(("L2", ln, f"`git -C ... worktree remove {val}`: a relative path under `-C` is not "
+                                   "resolved; unchecked, not a pass"))
+                return
+            self.remove(ln, val)
+        elif kind == "mk":
+            for w in shape[1]:
+                v = sh.expand(w, ln, self.notes)
+                p = sh.path(v, ln, self.notes, "`mkdir -p` path") if v else None   # `mkdir -p ""` makes nothing
+                if p is not None:
+                    sh.events.append(("mk", p, ln))
+        elif kind == "mv":
+            _, srcs, dest = shape
             d = sh.path(sh.expand(dest, ln, self.notes), ln, self.notes, "`mv` destination")
             if d is not None and any(k == "rm" and (d[:len(ev)] == ev or ev[:len(d)] == d) for k, ev, _ in sh.events):
                 self.notes.append(("L2", ln, f"`mv` into `{sh.show(d)}`, in or over a removed folder: what it makes again "
                                    "is not modelled; unchecked, not a pass"))
-        for w in ops:
-            self.remove(ln, sh.expand(w, ln, self.notes))
+            for w in srcs:
+                self.remove(ln, sh.expand(w, ln, self.notes))
+        elif kind == "rm":
+            for w in shape[1]:
+                self.remove(ln, sh.expand(w, ln, self.notes))
 
     def remove(self, ln, value):
         if value == "":
