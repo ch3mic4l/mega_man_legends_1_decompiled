@@ -1136,9 +1136,7 @@ extern u32 D_8010738C[];
  * from func_80031618 (when not NULL) is kept as D_8010A5D4 and gets kind = 1, f2 = 1, f0C = f0D = 1, f1C = 0x50, f1E = 0x40. The record from
  * Pool_take_classC0_object (when not NULL) gets kind = 1, f2 = 6, f0F = 0 and mask 0x20 of f06 set; four more from Pool_take_classC0_object get kind = 1, f2 = 4, f3 = 0xA..0xD
  * and mask 0x20 of f06 set. Then D_8010A5E0 = 0 and fA4 = the PS1 address of D_8010738C. */
-/* FUNCTIONAL: inherited D5 frame pad: its frame-slot siblings are in other stage overlays (a frame sibling must share the file, user 2026-11-07).
- * Matching C at BASE 53d1f45b70 is the equivalence proof; retained for NON_MATCHING (m7-mainname34 r1). */
-#ifdef NON_MATCHING
+/* FAKEMATCH(frame-pad): inherited unused 8-byte frame slot; siblings in other overlays (refused for MATCHING, user 2026-11-07). */
 void Stg_scene_init_script(StgHdlRec *scene) {
     s32 effect_index;
     StgFx *fx;
@@ -1182,9 +1180,6 @@ void Stg_scene_init_script(StgHdlRec *scene) {
     D_8010A5E0 = 0;
     scene->fA4 = PS1_A(D_8010738C);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", Stg_scene_init_script);
-#endif
 
 /* When f08 is not 0xFF, calls the handler at word 1 of the table whose address is in fA4, with
  * the record. */

@@ -5,6 +5,10 @@
 #ifndef FUNCTEST_H
 #define FUNCTEST_H
 
+void functest_st05_St05_init_turned_model_object(void);
+void functest_st05_St05_step_paprika_scene_flag(void);
+void functest_st05_St05_step_paprika_text_cue(void);
+
 /* one check: `what` is the condition's text, printed with the failing line */
 void functest_check(int ok, const char *what, const char *file, int line);
 
@@ -1303,3 +1307,12 @@ void functest_st17_St17_step_part_spiral(void);
 void functest_st02_St02_step_flight_reset_and_effect_ramp(void);
 void functest_st04_St04_step_quarter_turn_hit_check(void);
 void functest_st0e_Stg_init_flagged_model_effect(void);
+
+void functest_st00_St00_setup_ruin_exit_scene(void);
+
+void functest_st00_Title_step_cue_00_timed_actor_modes(void);
+
+void functest_st05_St05_step_scene_actor_vertical_coast(void);
+void functest_st02_Stg_scene_init_script(void);
+void functest_st05_St05_step_paired_actor_wait_60_frames(void);
+void functest_st03_Stg_step_forest_dialog_lead(void);
