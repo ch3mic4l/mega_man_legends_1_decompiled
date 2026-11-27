@@ -1310,58 +1310,160 @@ milestones:
 - id: card-road-stage10
   milestone: 36
   start: card-cityhall-unforged-heal
-  frames: 30477
+  frames: 30350
   cd_timing: cpu
-  evidence: 'P-S53: input-earned Junk Shop purchases and equipment, Data heal, adapted Yass and road. Ordinary copy; HP maximum80, parts14/16, levels1/1/0/0, 130z and mines24. Save before Woods trigger. m7-segroute107: Yass (stage 16) live-walked with no hit, the stage-10 hit jumped and the old save pose (-1903,-1537,9695) yaw 1280 reached at 30476 by taps: life 80 at the save (was 32).'
-  press_file: config/pc_play_road_stage10_shop.press
-  input_sha256: 3e3c2ad671994d787596766d49567042a44b831949f0c4a4e7a1e842a162656d
+  evidence: 'P-S53: input-earned Junk Shop purchases and equipment, Data heal, adapted
+    Yass and road. Ordinary copy; HP maximum80, parts14/16, levels1/1/0/0, 130z and
+    mines24. Save before Woods trigger. m7-segroute107: Yass (stage 16) live-walked
+    with no hit, the stage-10 hit jumped and the old save pose (-1903,-1537,9695)
+    yaw 1280 reached at 30476 by taps: life 80 at the save (was 32). m7-cdphase2-r1:
+    under fitted stage-setup CPU timing, ordinary re-walk to Data and City Hall, Yass
+    tail -250, final wall taps restore the same saved pose at 30349; life72.; m7-cdphase3-r1:
+    stage-setup charge re-record; endpoint statecmp and replay outcomes in docs/pc-p9.md
+    and task report.'
+  input_sha256: 700c9cf8d22b353c739bdfde6313c82ebd0909dbd6030aae771015c360bfb24b
   card:
     generate: true
-    at: 30476
+    at: 30349
     files: 1
     chain: copy
   checks:
-  - pass: 25684
-    facts: {stage: 6, area: 0, hp: 80, x: 544, y: -769, z: 1408, yaw: 1024, msg: 0, gmode: 3, chapter: 1, pending_chapter: 1}
-    evidence: Data heals after purchases, equipment menu and return from the Junk Shop.
-  - pass: 28676
-    facts: {stage: 17, area: 0, hp: 80, x: 768, y: -513, z: 11136, yaw: 0, msg: 0, gmode: 3, chapter: 1, pending_chapter: 1}
-    evidence: 'm7-segroute107: stage 17 after the live Yass crossing, no hit (was 42).'
-  - pass: 29932
-    facts: {stage: 10, area: 0, hp: 80, x: 2944, y: -1537, z: 6400, yaw: 1024, msg: 0, gmode: 3, chapter: 1, pending_chapter: 1}
-    evidence: 'm7-segroute107: the road (stage 10) in control, life 80.'
-  - pass: 30474
-    facts: {stage: 10, area: 0, hp: 80, x: -1934, y: -1537, z: 9695, yaw: 1280, msg: 0, gmode: 3, flag7e1: 0, chapter: 1, pending_chapter: 1}
-    evidence: 'm7-segroute107: two passes before the save (30476, the old saved pose (-1903,-1537,9695) yaw 1280); the Woods trigger not set.'
+  - pass: 25814
+    facts:
+      stage: 6
+      area: 0
+      hp: 80
+      x: 544
+      y: -769
+      z: 1408
+      yaw: 1024
+      msg: 0
+      gmode: 3
+      chapter: 1
+      pending_chapter: 1
+    evidence: 'm7-cdphase2-r1: ordinary input replay under fitted stage-setup CPU
+      charge; Data heals after the re-walked Junk Shop return.'
+  - pass: 28426
+    facts:
+      stage: 17
+      area: 0
+      hp: 72
+      x: 768
+      y: -513
+      z: 11136
+      yaw: 0
+      msg: 0
+      gmode: 3
+      chapter: 1
+      pending_chapter: 1
+    evidence: 'm7-cdphase2-r1: ordinary input replay under fitted stage-setup CPU
+      charge; stage17 after Yass; life72 from the City Hall hit.'
+  - pass: 29682
+    facts:
+      stage: 10
+      area: 0
+      hp: 72
+      x: 2944
+      y: -1537
+      z: 6400
+      yaw: 1024
+      msg: 0
+      gmode: 3
+      chapter: 1
+      pending_chapter: 1
+    evidence: 'm7-cdphase2-r1: ordinary input replay under fitted stage-setup CPU
+      charge; stage10 in control; life72.'
+  - pass: 30348
+    facts:
+      stage: 10
+      area: 0
+      hp: 72
+      x: -1903
+      y: -1537
+      z: 9695
+      yaw: 1280
+      msg: 0
+      gmode: 3
+      flag7e1: 0
+      chapter: 1
+      pending_chapter: 1
+    evidence: 'm7-cdphase2-r1: ordinary input replay under fitted stage-setup CPU
+      charge; the original save position and yaw, Woods trigger clear.'
+  press_file: config/release_inputs/cdphase3-card-road-stage10.press
+
 - id: route-woods_boss_gauge
   milestone: 36
   start: card-road-stage10
   frames: 10078
   cd_timing: cpu
-  evidence: 'P-S53: pure 32-damage buster gauge break on the earned shop loadout, mines24 unchanged. Side-hit-region aim and grab-handler tangent dodge; passive PC gauge0/handler10, life1536. Stops before phase-two inputs.'
-  press_file: config/pc_play_woods_boss_gauge.press
+  evidence: 'P-S53: pure 32-damage buster gauge break on the earned shop loadout,
+    mines24 unchanged. Side-hit-region aim and grab-handler tangent dodge; passive
+    PC gauge0/handler10, life1536. Stops before phase-two inputs.; m7-cdphase3-r1:
+    stage-setup charge re-record; endpoint statecmp and replay outcomes in docs/pc-p9.md
+    and task report.'
   checks:
   - pass: 10078
-    facts: {stage: 10, win: 29, area: 0, hp: 64, msg: 16, x: -5652, y: -1, z: 7496, yaw: 1091, gmode: 3, chapter: 1, pending_chapter: 1, flag7e1: 1}
-    evidence: Pure buster gauge transition on the ordinary earned road card; no mines used and no phase-two input.
+    facts:
+      stage: 10
+      win: 29
+      area: 0
+      hp: 64
+      msg: 16
+      x: -5652
+      y: -1
+      z: 7496
+      yaw: 1091
+      gmode: 3
+      chapter: 1
+      pending_chapter: 1
+      flag7e1: 1
+    evidence: Pure buster gauge transition on the ordinary earned road card; no mines
+      used and no phase-two input.
+  press_file: config/release_inputs/cdphase3-route-woods_boss_gauge.press
+  input_sha256: 18db2c826380ee0bef098214a3c73f86c8c4ef88760c9bf75c4a04358a8c2444
+
 - id: route-woods_boss_mines
   milestone: 36
   start: card-road-stage10
   frames: 7606
   cd_timing: cpu
-  evidence: 'P-S53: phase-1 part gauge broken with six mines on the earned shop loadout. Passive PC trace gauge0/handler10, boss life1536; stops at Tron message, no phase-2 inputs.'
-  press_file: config/pc_play_woods_boss_mines.press
+  evidence: 'P-S53: phase-1 part gauge broken with six mines on the earned shop loadout.
+    Passive PC trace gauge0/handler10, boss life1536; stops at Tron message, no phase-2
+    inputs.; m7-cdphase3-r1: stage-setup charge re-record; endpoint statecmp and replay
+    outcomes in docs/pc-p9.md and task report.'
   checks:
   - pass: 7606
-    facts: {stage: 10, win: 29, area: 0, hp: 34, msg: 16, x: -6337, y: -51, z: 7438, yaw: 1548, gmode: 3, chapter: 1, pending_chapter: 1, flag7e1: 1}
-    evidence: Part-gauge transition on the ordinary earned card; mines24 -> 18, no buster finish required.
+    facts:
+      stage: 10
+      win: 29
+      area: 0
+      hp: 34
+      msg: 16
+      x: -6337
+      y: -51
+      z: 7438
+      yaw: 1548
+      gmode: 3
+      chapter: 1
+      pending_chapter: 1
+      flag7e1: 1
+    evidence: Part-gauge transition on the ordinary earned card; mines24 -> 18, no
+      buster finish required.
+  press_file: config/release_inputs/cdphase3-route-woods_boss_mines.press
+  input_sha256: dcc5ab07b7d2bfb782c1caa88a56e3f7917af8c4e8662f6811c508ef7249717b
+
 - id: route-woods_after_boss
   milestone: 36
   start: card-road-stage10
   frames: 36926
   cd_timing: cpu
-  evidence: 'docs/playthrough/woods-north-strip.md (m7-pcplay46; was m7-pcplay26 from the forged card-woods-boss-604): the Woods boss won by inputs from the earned road card: the gauge break, the north strip, the hatch Servbot turned back, boss life 0 at 35140, flag 0x604 at 35152, the post-defeat scene at (-4736, -1, 7808) and its message (config/pc_play_woods_after_boss.press header)'
-  press_file: config/pc_play_woods_after_boss.press
+  evidence: 'docs/playthrough/woods-north-strip.md (m7-pcplay46; was m7-pcplay26 from
+    the forged card-woods-boss-604): the Woods boss won by inputs from the earned
+    road card: the gauge break, the north strip, the hatch Servbot turned back, boss
+    life 0 at 35140, flag 0x604 at 35152, the post-defeat scene at (-4736, -1, 7808)
+    and its message (config/pc_play_woods_after_boss.press header); m7-cdphase3-r1:
+    stage-setup charge re-record; endpoint statecmp and replay outcomes in docs/pc-p9.md
+    and task report.'
   checks:
   - facts:
       stage: 10
@@ -1369,8 +1471,9 @@ milestones:
       area: 0
       hp: 33
       flag604: 0
-    evidence: 'boss life 0 on the north strip, before the death handler''s flag; m7-pcplay46 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
-    pass: 35140
+    evidence: boss life 0 on the north strip, before the death handler's flag; m7-pcplay46
+      replay on the lane6 tree (--cd-timing cpu, state line at loop top)
+    pass: 33790
   - facts:
       stage: 10
       win: 29
@@ -1386,7 +1489,9 @@ milestones:
       z:
       - 7792
       - 7824
-    evidence: 'flag 0x604 (st0a func_8010E254 state 3, 35152) and the player at the post-defeat scene''s spot; m7-pcplay46 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    evidence: flag 0x604 (st0a func_8010E254 state 3, 35152) and the player at the
+      post-defeat scene's spot; m7-pcplay46 replay on the lane6 tree (--cd-timing
+      cpu, state line at loop top)
     pass: 35272
   - facts:
       stage: 10
@@ -1404,15 +1509,23 @@ milestones:
       z:
       - 7792
       - 7824
-    evidence: 'the post-defeat scene''s spot (-4736, -1, 7808), its message closed (36706), hp 33; m7-pcplay46 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    evidence: the post-defeat scene's spot (-4736, -1, 7808), its message closed (36706),
+      hp 33; m7-pcplay46 replay on the lane6 tree (--cd-timing cpu, state line at
+      loop top)
     pass: 36926
+  press_file: config/release_inputs/cdphase3-route-woods_after_boss.press
+  input_sha256: 47a263382071b998d7531f2c393a56b467a1b7f4b2ce4f98f66258267cf574eb
+
 - id: card-woods-boss-won
   milestone: 36
   start: card-road-stage10
   frames: 36930
   cd_timing: cpu
-  evidence: 'docs/playthrough/woods-north-strip.md (m7-pcplay46): route-woods_after_boss''s presses (the Woods boss won by inputs from the earned road card, flag 0x604 earned at 35152), saved at pass 36920 at the post-defeat scene''s spot into a copy of card-road-stage10; no forge'
-  press_file: config/pc_play_woods_after_boss.press
+  evidence: 'docs/playthrough/woods-north-strip.md (m7-pcplay46): route-woods_after_boss''s
+    presses (the Woods boss won by inputs from the earned road card, flag 0x604 earned
+    at 35152), saved at pass 36920 at the post-defeat scene''s spot into a copy of
+    card-road-stage10; no forge; m7-cdphase3-r1: stage-setup charge re-record; endpoint
+    statecmp and replay outcomes in docs/pc-p9.md and task report.'
   card:
     generate: true
     at: 36920
@@ -1435,8 +1548,12 @@ milestones:
       z:
       - 7792
       - 7824
-    evidence: 'the post-defeat scene''s spot before the save, flag 0x604 earned; m7-pcplay46 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    evidence: the post-defeat scene's spot before the save, flag 0x604 earned; m7-pcplay46
+      replay on the lane6 tree (--cd-timing cpu, state line at loop top)
     pass: 36910
+  press_file: config/release_inputs/cdphase3-card-woods-boss-won.press
+  input_sha256: 47a263382071b998d7531f2c393a56b467a1b7f4b2ce4f98f66258267cf574eb
+
 - id: long-play
   milestone: 12
   start: new_game
@@ -4272,8 +4389,16 @@ milestones:
   start: card-road-stage10
   frames: 43716
   cd_timing: cpu
-  evidence: 'docs/pc-playthrough.md, Milestones row 37 (m7-pcplay46: now from the earned road card, after route-woods_after_boss''s Woods boss win by inputs, flag 0x604 earned; m7-pcplay27''s presses after 8490 shifted by +28216; was from the forged card-woods-boss-604): out of the boss pit by ledge hangs on its east stairs, st0a func_801143F8 at x -1999 or more, the Bonnes'' scene (stage 7), City Hall area 4 and the Mayor: flag 0x52B at 41625, the chapter increment and 0x39A at 43016 on this replay (m7-pcplay27''s historical 13409 and 14800 from the forged card, +28216; config/pc_play_woods_exit_license.press header)'
-  press_file: config/pc_play_woods_exit_license.press
+  evidence: 'docs/pc-playthrough.md, Milestones row 37 (m7-pcplay46: now from the
+    earned road card, after route-woods_after_boss''s Woods boss win by inputs, flag
+    0x604 earned; m7-pcplay27''s presses after 8490 shifted by +28216; was from the
+    forged card-woods-boss-604): out of the boss pit by ledge hangs on its east stairs,
+    st0a func_801143F8 at x -1999 or more, the Bonnes'' scene (stage 7), City Hall
+    area 4 and the Mayor: flag 0x52B at 41625, the chapter increment and 0x39A at
+    43016 on this replay (m7-pcplay27''s historical 13409 and 14800 from the forged
+    card, +28216; config/pc_play_woods_exit_license.press header); m7-cdphase3-r1:
+    stage-setup charge re-record; endpoint statecmp and replay outcomes in docs/pc-p9.md
+    and task report.'
   checks:
   - facts:
       stage: 10
@@ -4290,7 +4415,9 @@ milestones:
       z:
       - 9232
       - 9264
-    evidence: 'the top of the pit''s east stairs (-3424, -1537, 9248) after four ledge climbs; m7-pcplay46 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    evidence: the top of the pit's east stairs (-3424, -1537, 9248) after four ledge
+      climbs; m7-pcplay46 replay on the lane6 tree (--cd-timing cpu, state line at
+      loop top)
     pass: 37528
   - facts:
       stage: 6
@@ -4307,15 +4434,40 @@ milestones:
       z:
       - -166
       - -134
-    evidence: 'City Hall area 4 after the Mayor''s talk, the pending chapter 2 (flag 0x52B at 41625; func_8001D974 and 0x39A at 43016 on this replay, m7-pcplay27''s historical 13409 / 14800 +28216, by gdb on func_8001DA8C / func_8001D974); m7-pcplay46 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    evidence: City Hall area 4 after the Mayor's talk, the pending chapter 2 (flag
+      0x52B at 41625; func_8001D974 and 0x39A at 43016 on this replay, m7-pcplay27's
+      historical 13409 / 14800 +28216, by gdb on func_8001DA8C / func_8001D974); m7-pcplay46
+      replay on the lane6 tree (--cd-timing cpu, state line at loop top)
     pass: 43716
+  press_file: config/release_inputs/cdphase3-route-woods_exit_license.press
+  input_sha256: c378f2c805eb8821f16c09cc8f0ced2bfa12e86d46f70003d81a983bb0904ff6
+
 - id: card-forest-entrance
   milestone: 38
   start: card-road-stage10
   frames: 50685
   cd_timing: cpu
-  evidence: 'docs/pc-playthrough.md, Milestones row 38 and P22; m7-pcplay47: from the earned card-road-stage10 (chain copy), route-woods_exit_license''s presses to City Hall area 4 (the Woods boss won by inputs, flag 0x604 earned; chapter 1, pending 2), then by inputs through City Hall''s plaza (stage 6), Downtown (stage 5) and the Market (stage 4) to the Forest entrance (stage 3 area 2), chapter 2 current; m7-pcplay49: on the way, Downtown chest 5 opened (item 0x55E), 0x55E sold at the Junk Shop (+1,280z) and the Life Gauge 0x523 bought there (500z at max 80: max and life 96), all by inputs; turned to yaw 2136 (lane3''s seg_forest_chapter2_card pose) and saved at pass 50684 (config/pc_play_forest_entrance.press header). FORGED after the save: equipment uptown_nolife (parts 0x502, 0x505, 0x514, the third slot and the damage cut 3/4; the life item is earned, m7-pcplay49), the rest of the loadout lane3''s Cardon/Lake/Clozer chain below was recorded with; no flag is forged (was m7-pcplay28 from the forged card-woods-boss-604 on card-attack-boss''s eleven flags and the same loadout). m7-pcplay47: every narrower loadout tried dies in card-cardon-chapter4 by 34876 (life only; life and cut; parts and third slot; parts, slot and life; parts, slot and cut; parts 0x502/0x505 and life); failed subsets do not prove the whole loadout necessary. m7-pcplay49: the earned chain holds 910z after the purchase; the cheapest remaining item (0x505, 3,400z) is offered only after the Refractor 0x528, which the chain does not own (docs/pc-playthrough.md, the loadout-source table)'
-  press_file: config/pc_play_forest_entrance.press
+  evidence: 'docs/pc-playthrough.md, Milestones row 38 and P22; m7-pcplay47: from
+    the earned card-road-stage10 (chain copy), route-woods_exit_license''s presses
+    to City Hall area 4 (the Woods boss won by inputs, flag 0x604 earned; chapter
+    1, pending 2), then by inputs through City Hall''s plaza (stage 6), Downtown (stage
+    5) and the Market (stage 4) to the Forest entrance (stage 3 area 2), chapter 2
+    current; m7-pcplay49: on the way, Downtown chest 5 opened (item 0x55E), 0x55E
+    sold at the Junk Shop (+1,280z) and the Life Gauge 0x523 bought there (500z at
+    max 80: max and life 96), all by inputs; turned to yaw 2136 (lane3''s seg_forest_chapter2_card
+    pose) and saved at pass 50684 (config/pc_play_forest_entrance.press header). FORGED
+    after the save: equipment uptown_nolife (parts 0x502, 0x505, 0x514, the third
+    slot and the damage cut 3/4; the life item is earned, m7-pcplay49), the rest of
+    the loadout lane3''s Cardon/Lake/Clozer chain below was recorded with; no flag
+    is forged (was m7-pcplay28 from the forged card-woods-boss-604 on card-attack-boss''s
+    eleven flags and the same loadout). m7-pcplay47: every narrower loadout tried
+    dies in card-cardon-chapter4 by 34876 (life only; life and cut; parts and third
+    slot; parts, slot and life; parts, slot and cut; parts 0x502/0x505 and life);
+    failed subsets do not prove the whole loadout necessary. m7-pcplay49: the earned
+    chain holds 910z after the purchase; the cheapest remaining item (0x505, 3,400z)
+    is offered only after the Refractor 0x528, which the chain does not own (docs/pc-playthrough.md,
+    the loadout-source table); m7-cdphase3-r1: stage-setup charge re-record; endpoint
+    statecmp and replay outcomes in docs/pc-p9.md and task report.'
   card:
     generate: true
     at: 50684
@@ -4330,7 +4482,10 @@ milestones:
       msg: 0
       chapter: 2
       pending_chapter: 2
-    evidence: 'Downtown (stage 5) after City Hall area 4 door 0 (the plaza''s install makes the pending chapter 2 current) and the plaza''s door 2 (arrival 45702), hp 33 from the Woods fight (no heal on the way), before the save and the forge; m7-pcplay47 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    evidence: Downtown (stage 5) after City Hall area 4 door 0 (the plaza's install
+      makes the pending chapter 2 current) and the plaza's door 2 (arrival 45702),
+      hp 33 from the Woods fight (no heal on the way), before the save and the forge;
+      m7-pcplay47 replay on the lane6 tree (--cd-timing cpu, state line at loop top)
     pass: 45800
   - facts:
       stage: 4
@@ -4338,7 +4493,9 @@ milestones:
       hp: 96
       msg: 0
       chapter: 2
-    evidence: 'the Junk Shop (stage 4 area 1) after the menu: Downtown chest 5''s 0x55E sold (+1,280z) and the Life Gauge bought (500z at max 80; max and life 96); m7-pcplay49 replay on the lane6 tree (--cd-timing cpu)'
+    evidence: 'the Junk Shop (stage 4 area 1) after the menu: Downtown chest 5''s
+      0x55E sold (+1,280z) and the Life Gauge bought (500z at max 80; max and life
+      96); m7-pcplay49 replay on the lane6 tree (--cd-timing cpu)'
     pass: 49460
   - facts:
       stage: 3
@@ -4353,8 +4510,14 @@ milestones:
       y: -1
       z: 24576
       yaw: 2136
-    evidence: 'the Forest entrance after the Market''s north gate (arrival 50352), chapter 2 current, turned to yaw 2136, before the save and the forge; HP 96 of 96 (the Life Gauge bought at the Junk Shop); m7-pcplay49 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    evidence: the Forest entrance after the Market's north gate (arrival 50352), chapter
+      2 current, turned to yaw 2136, before the save and the forge; HP 96 of 96 (the
+      Life Gauge bought at the Junk Shop); m7-pcplay49 replay on the lane6 tree (--cd-timing
+      cpu, state line at loop top)
     pass: 50674
+  press_file: config/release_inputs/cdphase3-card-forest-entrance.press
+  input_sha256: 2fc2d28e36be43a9a1a44d49c0535c96c6c09475f7c9f0fa7dcb1baae03d0a4b
+
 - id: forest-chained-chapter3
   milestone: 38
   start: card-forest-entrance
@@ -5154,8 +5317,9 @@ milestones:
   start: card-clozer-chained-area5
   cd_timing: cpu
   frames: 10798
-  evidence: 'docs/pc-playthrough.md, P-S52: input-earned key535 after area3/4 ground approach and area9 ramp route'
-  press_file: config/pc_play_seg_clozer_key535.press
+  evidence: 'docs/pc-playthrough.md, P-S52: input-earned key535 after area3/4 ground
+    approach and area9 ramp route; m7-cdphase3-r1: stage-setup charge re-record; endpoint
+    statecmp and replay outcomes in docs/pc-p9.md and task report.'
   checks:
   - pass: 5200
     facts:
@@ -5208,14 +5372,17 @@ milestones:
       flag535: 1
       flag534: 0
     evidence: docs/pc-playthrough.md, P-S52; input replay from copied chained save
-  input_sha256: f98cbd1bc9498823daa32e03acd13e9f82b0b23c0c771898313f77b9db3c194d
+  input_sha256: a012a8c2447228223a8fe3d49831d01c2dbcd18b877b3db93c664ba2d04c78c0
+  press_file: config/release_inputs/cdphase3-seg_clozer_key535.press
+
 - id: card-clozer-chained-key535
   milestone: card-clozer-chained-key535
   start: card-clozer-chained-area5
   cd_timing: cpu
   frames: 10800
-  evidence: 'docs/pc-playthrough.md, P-S52: input-earned key535 after area3/4 ground approach and area9 ramp route'
-  press_file: config/pc_play_seg_clozer_key535.press
+  evidence: 'docs/pc-playthrough.md, P-S52: input-earned key535 after area3/4 ground
+    approach and area9 ramp route; m7-cdphase3-r1: stage-setup charge re-record; endpoint
+    statecmp and replay outcomes in docs/pc-p9.md and task report.'
   checks:
   - pass: 5200
     facts:
@@ -5268,12 +5435,14 @@ milestones:
       flag535: 1
       flag534: 0
     evidence: docs/pc-playthrough.md, P-S52; input replay from copied chained save
-  input_sha256: f98cbd1bc9498823daa32e03acd13e9f82b0b23c0c771898313f77b9db3c194d
+  input_sha256: a012a8c2447228223a8fe3d49831d01c2dbcd18b877b3db93c664ba2d04c78c0
   card:
     generate: true
     at: 10799
     files: 1
     chain: copy
+  press_file: config/release_inputs/cdphase3-card-clozer-chained-key535.press
+
 - id: seg_clozer_key534
   milestone: seg_clozer_key534
   start: card-clozer-chained-key535
@@ -5533,8 +5702,10 @@ milestones:
   milestone: seg_clozer_chained_generator
   start: card-clozer-chained-keys535-534
   frames: 7360
-  evidence: 'docs/pc-playthrough-segroute53.md: generator 0x49 earned by inputs from chained side keys, no override'
-  input_sha256: 1db6df4c9a5f8e02c0fcb7012709ee0c8fa3a6fc68bb3a8c9fc9e7271c1632a3
+  evidence: 'docs/pc-playthrough-segroute53.md: generator 0x49 earned by inputs from
+    chained side keys, no override; m7-cdphase3-r1: stage-setup charge re-record;
+    endpoint statecmp and replay outcomes in docs/pc-p9.md and task report.'
+  input_sha256: 5d85326fc4d9152a05e4debe99479bf3b95a10e789047aedd1b1c14ff6099c82
   checks:
   - facts:
       stage: 19
@@ -5562,16 +5733,19 @@ milestones:
       flag49: 1
     evidence: docs/pc-playthrough-segroute53.md, complete chained PC replay
     pass: 7360
-  press_file: config/pc_play_seg_clozer_generator_chained.press
+  press_file: config/release_inputs/cdphase3-seg_clozer_chained_generator.press
+
 - id: card-clozer-chained-gen-boss-join
   cd_timing: cpu
   milestone: card-clozer-chained-gen-boss-join
   start: card-clozer-chained-keys535-534
   frames: 7370
-  evidence: 'docs/pc-playthrough-segroute53.md: DISCLOSED JOIN CARD, chained generator endpoint with position only
-    overridden to area8 raised boss walk (-1280,-769,-1344,2048). Springs do not bridge measured height; no area8
-    lift. Inherited 0x604 gap remains.'
-  input_sha256: 1db6df4c9a5f8e02c0fcb7012709ee0c8fa3a6fc68bb3a8c9fc9e7271c1632a3
+  evidence: 'docs/pc-playthrough-segroute53.md: DISCLOSED JOIN CARD, chained generator
+    endpoint with position only overridden to area8 raised boss walk (-1280,-769,-1344,2048).
+    Springs do not bridge measured height; no area8 lift. Inherited 0x604 gap remains.;
+    m7-cdphase3-r1: stage-setup charge re-record; endpoint statecmp and replay outcomes
+    in docs/pc-p9.md and task report.'
+  input_sha256: 5d85326fc4d9152a05e4debe99479bf3b95a10e789047aedd1b1c14ff6099c82
   card:
     generate: true
     at: 7361
@@ -5598,7 +5772,8 @@ milestones:
       flag49: 1
     evidence: docs/pc-playthrough-segroute53.md, complete chained PC replay
     pass: 7360
-  press_file: config/pc_play_seg_clozer_generator_chained.press
+  press_file: config/release_inputs/cdphase3-card-clozer-chained-gen-boss-join.press
+
 - id: seg_clozer_chained_boss
   cd_timing: cpu
   milestone: seg_clozer_chained_boss
@@ -5665,13 +5840,12 @@ milestones:
   milestone: pcplay_chained_clozer_raised_walk
   start: card-clozer-chained-keys535-534
   frames: 28790
-  evidence: 'docs/playthrough/3-clozer.md, m7-pcplay48: lane3''s chained route onto area 8''s raised walk by inputs (no join card): from lane3''s generator, the
-    Guidance Unit chest, the Active Buster at Roll''s, tile 278, the rim grab, the ledge lift, the boss, area 7 door 1'
-  press_files:
-  - config/pc_play_seg_clozer_generator_chained.press
-  - config/pc_play_pcplay_chained_clozer.press
-  input_sha256: 97077e6b038fd4c937620856f45306049c55ded8d990e2e9093168fe0559c255
-  press_count: 2124
+  evidence: 'docs/playthrough/3-clozer.md, m7-pcplay48: lane3''s chained route onto
+    area 8''s raised walk by inputs (no join card): from lane3''s generator, the Guidance
+    Unit chest, the Active Buster at Roll''s, tile 278, the rim grab, the ledge lift,
+    the boss, area 7 door 1; m7-cdphase3-r1: stage-setup charge re-record; endpoint
+    statecmp and replay outcomes in docs/pc-p9.md and task report.'
+  input_sha256: 65e9595556fe60779d58077ff61478378d5b03571d0614a3eefb8816fd52935f
   checks:
   - pass: 7360
     facts:
@@ -5686,7 +5860,7 @@ milestones:
       flag49: 1
       flag44b: 0
       wsel: 11
-    evidence: 'lane3''s generator end (seg_clozer_chained_generator), unchanged'
+    evidence: lane3's generator end (seg_clozer_chained_generator), unchanged
   - pass: 11550
     facts:
       stage: 19
@@ -5696,7 +5870,8 @@ milestones:
       y: -2
       z: 640
       hp: 96
-    evidence: 'area 9''s hover guards by a KITE leg, area 9 door 0: area 5, no HP lost'
+    evidence: 'area 9''s hover guards by a KITE leg, area 9 door 0: area 5, no HP
+      lost'
   - pass: 14970
     facts:
       stage: 19
@@ -5718,7 +5893,8 @@ milestones:
       wsel: 8
       flag563: 0
       flag4c8: 1
-    evidence: 'Roll develops the Active Buster in the landed Flutter (0x563 used up, 0x4C8, slot 8)'
+    evidence: Roll develops the Active Buster in the landed Flutter (0x563 used up,
+      0x4C8, slot 8)
   - pass: 25340
     facts:
       stage: 19
@@ -5728,7 +5904,8 @@ milestones:
       y: -577
       z: -1542
       hp: 75
-    evidence: 'tile 278 broken by the Active Buster (TRIANGLE at 25032 / 25044), the rim grab: area 6''s upper level'
+    evidence: 'tile 278 broken by the Active Buster (TRIANGLE at 25032 / 25044), the
+      rim grab: area 6''s upper level'
   - pass: 27410
     facts:
       stage: 19
@@ -5739,7 +5916,8 @@ milestones:
       z: -2335
       hp: 75
       flag53: 0
-    evidence: 'area 6 door 1, area 7''s ledge, the ledge lift (0x49) down to the arena floor'
+    evidence: area 6 door 1, area 7's ledge, the ledge lift (0x49) down to the arena
+      floor
   - pass: 28400
     facts:
       stage: 19
@@ -5762,17 +5940,19 @@ milestones:
       flag53: 1
       flag536: 0
     evidence: 'area 7 door 1: area 8''s raised walk, by inputs (no position forge)'
+  press_file: config/release_inputs/cdphase3-pcplay_chained_clozer_raised_walk.press
+
 - id: pcplay_chained_clozer_boss
   cd_timing: cpu
   milestone: pcplay_chained_clozer_boss
   start: card-clozer-chained-keys535-534
   frames: 29400
-  evidence: 'docs/playthrough/3-clozer.md, m7-pcplay48: the boss (0x53) and the right chest 0x536 by inputs on lane3''s chain from card-clozer-chained-keys535-534,
-    no forge; card-clozer-chained-gen-boss-join''s position join not used'
-  press_files:
-  - config/pc_play_seg_clozer_generator_chained.press
-  - config/pc_play_pcplay_chained_clozer.press
-  input_sha256: 97077e6b038fd4c937620856f45306049c55ded8d990e2e9093168fe0559c255
+  evidence: 'docs/playthrough/3-clozer.md, m7-pcplay48: the boss (0x53) and the right
+    chest 0x536 by inputs on lane3''s chain from card-clozer-chained-keys535-534,
+    no forge; card-clozer-chained-gen-boss-join''s position join not used; m7-cdphase3-r1:
+    stage-setup charge re-record; endpoint statecmp and replay outcomes in docs/pc-p9.md
+    and task report.'
+  input_sha256: a70c65185f49498d0034c6df47ca9a0f85c369a2dd528ee15df3b441589cfce5
   checks:
   - pass: 28400
     facts:
@@ -5820,17 +6000,18 @@ milestones:
       flag4c8: 1
       wsel: 8
     evidence: 'the right chest: 0x536; the same end place as seg_clozer_chained_boss'
+  press_file: config/release_inputs/cdphase3-pcplay_chained_clozer_boss.press
+
 - id: pcplay_chained_clozer_boss_card
   cd_timing: cpu
   milestone: pcplay_chained_clozer_boss_card
   start: card-clozer-chained-keys535-534
   frames: 29410
-  evidence: 'docs/playthrough/3-clozer.md, m7-pcplay48: lane3''s chain''s own card (no forge) saved at pcplay_chained_clozer_boss''s end; its Continue resumes
-    at the right chest (3741,-769,736), HP 96'
-  press_files:
-  - config/pc_play_seg_clozer_generator_chained.press
-  - config/pc_play_pcplay_chained_clozer.press
-  input_sha256: 97077e6b038fd4c937620856f45306049c55ded8d990e2e9093168fe0559c255
+  evidence: 'docs/playthrough/3-clozer.md, m7-pcplay48: lane3''s chain''s own card
+    (no forge) saved at pcplay_chained_clozer_boss''s end; its Continue resumes at
+    the right chest (3741,-769,736), HP 96; m7-cdphase3-r1: stage-setup charge re-record;
+    endpoint statecmp and replay outcomes in docs/pc-p9.md and task report.'
+  input_sha256: a70c65185f49498d0034c6df47ca9a0f85c369a2dd528ee15df3b441589cfce5
   card:
     generate: true
     at: 29400
@@ -5861,6 +6042,8 @@ milestones:
       flag4c8: 1
       wsel: 8
     evidence: 'the right chest: 0x536; the same end place as seg_clozer_chained_boss'
+  press_file: config/release_inputs/cdphase3-pcplay_chained_clozer_boss_card.press
+
 - id: card-clozer-chained-console-join
   cd_timing: cpu
   milestone: card-clozer-chained-console-join
@@ -6170,18 +6353,13 @@ milestones:
   milestone: seg_clozer_two_keys
   start: seg_lake_takeoff_join_card
   frames: 112536
-  evidence: 'docs/pc-playthrough.md, m7-pcplay37: both side keys on one chain by inputs: seg_clozer_key534''s end, off the raised
-    east, area 5 door 3 to area 9, key535''s legs to area 8 and the left chest 0x535; m7-pcplay43: area 9 door 1''s turn re-recorded
-    (R1 held 35), HP 31 kept, every later press 294 passes earlier'
-  press_files:
-  - config/pc_play_seg_lake_connected.press
-  - config/pc_play_seg_lake_takeoff_join.press
-  - config/pc_play_seg_flutter_clozer.press
-  - config/pc_play_seg_clozer_console_chain.press
-  - config/pc_play_seg_clozer_area3_door.press
-  - config/pc_play_seg_clozer_recipe_key534.press
-  - config/pc_play_seg_clozer_two_keys.press
-  input_sha256: e9d31abd187dfcb1ce0dd3a13186dbcd85d779477ce373c2b2e48db7dd82c4c3
+  evidence: 'docs/pc-playthrough.md, m7-pcplay37: both side keys on one chain by inputs:
+    seg_clozer_key534''s end, off the raised east, area 5 door 3 to area 9, key535''s
+    legs to area 8 and the left chest 0x535; m7-pcplay43: area 9 door 1''s turn re-recorded
+    (R1 held 35), HP 31 kept, every later press 294 passes earlier; m7-cdphase3-r1:
+    stage-setup charge re-record; endpoint statecmp and replay outcomes in docs/pc-p9.md
+    and task report.'
+  input_sha256: d630e76a91944fad59a09a14d032797414202f6505e2bea5c0fc3b821ba8a54a
   checks:
   - pass: 111294
     facts:
@@ -6194,7 +6372,7 @@ milestones:
       yaw: 0
       hp: 31
       chapter: 7
-    evidence: 'Area 5 door 3 (CIRCLE facing 0) to area 9''s raised exit.'
+    evidence: Area 5 door 3 (CIRCLE facing 0) to area 9's raised exit.
   - pass: 111906
     facts:
       stage: 19
@@ -6206,7 +6384,8 @@ milestones:
       yaw: 2048
       hp: 31
       chapter: 7
-    evidence: 'Area 9 door 1 (R1 held 35 to 2036, then CIRCLE at 111816) to area 8''s ground (111898), no HP lost.'
+    evidence: Area 9 door 1 (R1 held 35 to 2036, then CIRCLE at 111816) to area 8's
+      ground (111898), no HP lost.
   - pass: 112536
     facts:
       stage: 19
@@ -6227,31 +6406,25 @@ milestones:
       flag53: 0
       flag44: 0
       flag21: 0
-    evidence: 'CIRCLE facing 1024 opens the left chest (-6400,-1,768): 0x535 set beside 0x534.'
+    evidence: 'CIRCLE facing 1024 opens the left chest (-6400,-1,768): 0x535 set beside
+      0x534.'
+  press_file: config/release_inputs/cdphase3-clozer-shared.press
+  press_count: 8326
+
 - id: seg_clozer_boss
   cd_timing: cpu
   milestone: seg_clozer_boss
   start: seg_lake_takeoff_join_card
   frames: 136600
-  evidence: 'docs/playthrough/3-clozer.md, m7-pcplay44: the boss (0x53) and the right chest 0x536 by inputs on the walked chain
-    (no card or forge since seg_lake_takeoff_join_card): from seg_clozer_ledge_lift''s arena floor a KITE leg with the buster held
-    (locked on, firing while it backs away), area 7 door 1, area 8''s raised walk and the right chest: all three keys held. Was
-    (m7-pcplay37) a Shining Laser leg from the disclosed seg_clozer_boss_join_card; same end place'
-  press_files:
-  - config/pc_play_seg_lake_connected.press
-  - config/pc_play_seg_lake_takeoff_join.press
-  - config/pc_play_seg_flutter_clozer.press
-  - config/pc_play_seg_clozer_console_chain.press
-  - config/pc_play_seg_clozer_area3_door.press
-  - config/pc_play_seg_clozer_recipe_key534.press
-  - config/pc_play_seg_clozer_two_keys.press
-  - config/pc_play_seg_clozer_generator.press
-  - config/pc_play_seg_clozer_gen_flutter.press
-  - config/pc_play_seg_clozer_flutter_buster.press
-  - config/pc_play_seg_clozer_down_panel.press
-  - config/pc_play_seg_clozer_ledge_lift.press
-  - config/pc_play_seg_clozer_chain_boss.press
-  input_sha256: c5f4586a796569d8252ae625eec6256cd75a714406d6b82567fd42e5e4e7c1f1
+  evidence: 'docs/playthrough/3-clozer.md, m7-pcplay44: the boss (0x53) and the right
+    chest 0x536 by inputs on the walked chain (no card or forge since seg_lake_takeoff_join_card):
+    from seg_clozer_ledge_lift''s arena floor a KITE leg with the buster held (locked
+    on, firing while it backs away), area 7 door 1, area 8''s raised walk and the
+    right chest: all three keys held. Was (m7-pcplay37) a Shining Laser leg from the
+    disclosed seg_clozer_boss_join_card; same end place; m7-cdphase3-r1: stage-setup
+    charge re-record; endpoint statecmp and replay outcomes in docs/pc-p9.md and task
+    report.'
+  input_sha256: d630e76a91944fad59a09a14d032797414202f6505e2bea5c0fc3b821ba8a54a
   checks:
   - pass: 134966
     facts:
@@ -6282,7 +6455,8 @@ milestones:
       hp: 53
       chapter: 7
       flag53: 1
-    evidence: 'Area 7 door 1 (CIRCLE facing 2048) to area 8''s raised walk (135914), by inputs.'
+    evidence: Area 7 door 1 (CIRCLE facing 2048) to area 8's raised walk (135914),
+      by inputs.
   - pass: 136586
     facts:
       stage: 19
@@ -6305,28 +6479,20 @@ milestones:
       flag21: 0
       flag49: 1
     evidence: 'CIRCLE facing 2968 opens the right chest (3741,736): 0x536 set at 136484.'
+  press_file: config/release_inputs/cdphase3-clozer-shared.press
+  press_count: 10516
+
 - id: seg_clozer_boss_card
   cd_timing: cpu
   milestone: seg_clozer_boss_card
   start: seg_lake_takeoff_join_card
   frames: 136610
-  evidence: 'docs/playthrough/3-clozer.md, m7-pcplay44: an ordinary save at seg_clozer_boss''s end that inherits the seg_lake_takeoff_join_card overrides and adds none: the
-    walked chain with all three keys and the boss won by inputs; its Continue resumes at the right chest (3741,-769,736), HP 80'
-  press_files:
-  - config/pc_play_seg_lake_connected.press
-  - config/pc_play_seg_lake_takeoff_join.press
-  - config/pc_play_seg_flutter_clozer.press
-  - config/pc_play_seg_clozer_console_chain.press
-  - config/pc_play_seg_clozer_area3_door.press
-  - config/pc_play_seg_clozer_recipe_key534.press
-  - config/pc_play_seg_clozer_two_keys.press
-  - config/pc_play_seg_clozer_generator.press
-  - config/pc_play_seg_clozer_gen_flutter.press
-  - config/pc_play_seg_clozer_flutter_buster.press
-  - config/pc_play_seg_clozer_down_panel.press
-  - config/pc_play_seg_clozer_ledge_lift.press
-  - config/pc_play_seg_clozer_chain_boss.press
-  input_sha256: c5f4586a796569d8252ae625eec6256cd75a714406d6b82567fd42e5e4e7c1f1
+  evidence: 'docs/playthrough/3-clozer.md, m7-pcplay44: an ordinary save at seg_clozer_boss''s
+    end that inherits the seg_lake_takeoff_join_card overrides and adds none: the
+    walked chain with all three keys and the boss won by inputs; its Continue resumes
+    at the right chest (3741,-769,736), HP 80; m7-cdphase3-r1: stage-setup charge
+    re-record; endpoint statecmp and replay outcomes in docs/pc-p9.md and task report.'
+  input_sha256: d630e76a91944fad59a09a14d032797414202f6505e2bea5c0fc3b821ba8a54a
   card:
     generate: true
     at: 136600
@@ -6354,7 +6520,10 @@ milestones:
       flag44: 0
       flag21: 0
       flag49: 1
-    evidence: 'The right chest open, before the save.'
+    evidence: The right chest open, before the save.
+  press_file: config/release_inputs/cdphase3-clozer-shared.press
+  press_count: 10516
+
 - id: seg_clozer_console_join_card
   cd_timing: cpu
   milestone: seg_clozer_console_join_card
@@ -6445,18 +6614,12 @@ milestones:
   milestone: seg_clozer_generator
   start: seg_lake_takeoff_join_card
   frames: 114506
-  evidence: 'docs/pc-playthrough.md, m7-pcplay38: the sub-gate generator by inputs on the two-key chain: area 8''s trigger type
-    0x52 (MSG entry 0x11), "Activate" (entry 0x12) sets 0x49, the lifts'' power; m7-pcplay43: 294 passes earlier, HP 31'
-  press_files:
-  - config/pc_play_seg_lake_connected.press
-  - config/pc_play_seg_lake_takeoff_join.press
-  - config/pc_play_seg_flutter_clozer.press
-  - config/pc_play_seg_clozer_console_chain.press
-  - config/pc_play_seg_clozer_area3_door.press
-  - config/pc_play_seg_clozer_recipe_key534.press
-  - config/pc_play_seg_clozer_two_keys.press
-  - config/pc_play_seg_clozer_generator.press
-  input_sha256: a6c9d1f2a1eae9914e5952bb912f5e1e5bf5a11526afcd92cb199f355bf8d93b
+  evidence: 'docs/pc-playthrough.md, m7-pcplay38: the sub-gate generator by inputs
+    on the two-key chain: area 8''s trigger type 0x52 (MSG entry 0x11), "Activate"
+    (entry 0x12) sets 0x49, the lifts'' power; m7-pcplay43: 294 passes earlier, HP
+    31; m7-cdphase3-r1: stage-setup charge re-record; endpoint statecmp and replay
+    outcomes in docs/pc-p9.md and task report.'
+  input_sha256: d630e76a91944fad59a09a14d032797414202f6505e2bea5c0fc3b821ba8a54a
   checks:
   - pass: 113506
     facts:
@@ -6466,7 +6629,7 @@ milestones:
       hp: 31
       chapter: 7
       flag49: 0
-    evidence: 'East along z 800 toward the generator, 0x49 still clear.'
+    evidence: East along z 800 toward the generator, 0x49 still clear.
   - pass: 114506
     facts:
       stage: 19
@@ -6483,25 +6646,21 @@ milestones:
       flag534: 1
       flag535: 1
       flag49: 1
-    evidence: 'At the generator (CIRCLE facing 3072, "Activate"): 0x49 set by 114006, the message closed.'
+    evidence: 'At the generator (CIRCLE facing 3072, "Activate"): 0x49 set by 114006,
+      the message closed.'
+  press_file: config/release_inputs/cdphase3-clozer-shared.press
+  press_count: 8501
+
 - id: seg_clozer_gen_flutter
   cd_timing: cpu
   milestone: seg_clozer_gen_flutter
   start: seg_lake_takeoff_join_card
   frames: 125200
-  evidence: 'docs/playthrough/3-clozer.md, m7-pcplay43: from the generator back to the landed Flutter by inputs, with area 5''s
-    raised west chest (0x44B) and the Guidance Unit (0x563) on the way, HP 31 kept'
-  press_files:
-  - config/pc_play_seg_lake_connected.press
-  - config/pc_play_seg_lake_takeoff_join.press
-  - config/pc_play_seg_flutter_clozer.press
-  - config/pc_play_seg_clozer_console_chain.press
-  - config/pc_play_seg_clozer_area3_door.press
-  - config/pc_play_seg_clozer_recipe_key534.press
-  - config/pc_play_seg_clozer_two_keys.press
-  - config/pc_play_seg_clozer_generator.press
-  - config/pc_play_seg_clozer_gen_flutter.press
-  input_sha256: c5d63c19635dd5b44419cddcc51e3a927997ac07126a1cdb6d394b6fce9adeb3
+  evidence: 'docs/playthrough/3-clozer.md, m7-pcplay43: from the generator back to
+    the landed Flutter by inputs, with area 5''s raised west chest (0x44B) and the
+    Guidance Unit (0x563) on the way, HP 31 kept; m7-cdphase3-r1: stage-setup charge
+    re-record; endpoint statecmp and replay outcomes in docs/pc-p9.md and task report.'
+  input_sha256: d630e76a91944fad59a09a14d032797414202f6505e2bea5c0fc3b821ba8a54a
   checks:
   - pass: 119700
     facts:
@@ -6512,7 +6671,8 @@ milestones:
       z: 640
       hp: 31
       flag49: 1
-    evidence: 'Area 9''s hover guards killed by a buster KITE leg, area 9 door 0 to area 5 (119690), no HP lost.'
+    evidence: Area 9's hover guards killed by a buster KITE leg, area 9 door 0 to
+      area 5 (119690), no HP lost.
   - pass: 122970
     facts:
       stage: 19
@@ -6524,7 +6684,8 @@ milestones:
       flag44b: 1
       flag563: 1
       flag4c8: 0
-    evidence: 'Area 5''s raised west chest (CIRCLE facing 2048): 0x44B and the Guidance Unit 0x563 set.'
+    evidence: 'Area 5''s raised west chest (CIRCLE facing 2048): 0x44B and the Guidance
+      Unit 0x563 set.'
   - pass: 125200
     facts:
       stage: 19
@@ -6541,26 +6702,21 @@ milestones:
       flag563: 1
       flag4c8: 0
       flag53: 0
-    evidence: 'Areas 3, 1 (its lift), 0 and 12 to the landed Flutter (125088), in front of Data.'
+    evidence: Areas 3, 1 (its lift), 0 and 12 to the landed Flutter (125088), in front
+      of Data.
+  press_file: config/release_inputs/cdphase3-clozer-shared.press
+  press_count: 9790
+
 - id: seg_clozer_flutter_buster
   cd_timing: cpu
   milestone: seg_clozer_flutter_buster
   start: seg_lake_takeoff_join_card
   frames: 127272
-  evidence: 'docs/playthrough/3-clozer.md, m7-pcplay43: Roll develops the Active Buster from the Guidance Unit (0x563 used up,
-    0x4C8 set) and Data''s Energy Charge refills HP to 80, by inputs'
-  press_files:
-  - config/pc_play_seg_lake_connected.press
-  - config/pc_play_seg_lake_takeoff_join.press
-  - config/pc_play_seg_flutter_clozer.press
-  - config/pc_play_seg_clozer_console_chain.press
-  - config/pc_play_seg_clozer_area3_door.press
-  - config/pc_play_seg_clozer_recipe_key534.press
-  - config/pc_play_seg_clozer_two_keys.press
-  - config/pc_play_seg_clozer_generator.press
-  - config/pc_play_seg_clozer_gen_flutter.press
-  - config/pc_play_seg_clozer_flutter_buster.press
-  input_sha256: b72486d401e310cbcc86a393bdd0dbb613411e5d2f27c3549529dcbc8c4489c7
+  evidence: 'docs/playthrough/3-clozer.md, m7-pcplay43: Roll develops the Active Buster
+    from the Guidance Unit (0x563 used up, 0x4C8 set) and Data''s Energy Charge refills
+    HP to 80, by inputs; m7-cdphase3-r1: stage-setup charge re-record; endpoint statecmp
+    and replay outcomes in docs/pc-p9.md and task report.'
+  input_sha256: d630e76a91944fad59a09a14d032797414202f6505e2bea5c0fc3b821ba8a54a
   checks:
   - pass: 125740
     facts:
@@ -6586,27 +6742,21 @@ milestones:
       flag44b: 1
       flag563: 0
       flag4c8: 1
-    evidence: 'The Active Buster developed (0x4C8 at 125880), Energy Charge (HP 80 by 127000), back to the field.'
+    evidence: The Active Buster developed (0x4C8 at 125880), Energy Charge (HP 80
+      by 127000), back to the field.
+  press_file: config/release_inputs/cdphase3-clozer-shared.press
+  press_count: 9844
+
 - id: seg_clozer_down_panel
   cd_timing: cpu
   milestone: seg_clozer_down_panel
   start: seg_lake_takeoff_join_card
   frames: 132150
-  evidence: 'docs/playthrough/3-clozer.md, m7-pcplay43: from the Flutter down to area 6 with the Active Buster (slot 8), and tile 278
-    broken by a locked-on homing shot, by inputs'
-  press_files:
-  - config/pc_play_seg_lake_connected.press
-  - config/pc_play_seg_lake_takeoff_join.press
-  - config/pc_play_seg_flutter_clozer.press
-  - config/pc_play_seg_clozer_console_chain.press
-  - config/pc_play_seg_clozer_area3_door.press
-  - config/pc_play_seg_clozer_recipe_key534.press
-  - config/pc_play_seg_clozer_two_keys.press
-  - config/pc_play_seg_clozer_generator.press
-  - config/pc_play_seg_clozer_gen_flutter.press
-  - config/pc_play_seg_clozer_flutter_buster.press
-  - config/pc_play_seg_clozer_down_panel.press
-  input_sha256: adb291d94092a6dc98d0c5e9408314c9610dae44383551693aa6e1818c28e1c2
+  evidence: 'docs/playthrough/3-clozer.md, m7-pcplay43: from the Flutter down to area
+    6 with the Active Buster (slot 8), and tile 278 broken by a locked-on homing shot,
+    by inputs; m7-cdphase3-r1: stage-setup charge re-record; endpoint statecmp and
+    replay outcomes in docs/pc-p9.md and task report.'
+  input_sha256: d630e76a91944fad59a09a14d032797414202f6505e2bea5c0fc3b821ba8a54a
   checks:
   - pass: 130400
     facts:
@@ -6617,7 +6767,7 @@ milestones:
       z: 613
       hp: 80
       mode: 8
-    evidence: 'The forward chain''s presses down to area 1''s floor, slot 8 active.'
+    evidence: The forward chain's presses down to area 1's floor, slot 8 active.
   - pass: 131528
     facts:
       stage: 19
@@ -6628,7 +6778,7 @@ milestones:
       yaw: 2048
       hp: 80
       mode: 8
-    evidence: 'Areas 3, 4 and 5 to area 6 door 0''s arrival.'
+    evidence: Areas 3, 4 and 5 to area 6 door 0's arrival.
   - pass: 132150
     facts:
       stage: 19
@@ -6640,28 +6790,22 @@ milestones:
       hp: 80
       mode: 8
       flag4c8: 1
-    evidence: 'R2 held, TRIANGLE at 132088 and 132100: tile 278 broken (the cell 0x8015CD0E is 0 at 132160, gdb).'
+    evidence: 'R2 held, TRIANGLE at 132088 and 132100: tile 278 broken (the cell 0x8015CD0E
+      is 0 at 132160, gdb).'
+  press_file: config/release_inputs/cdphase3-clozer-shared.press
+  press_count: 10166
+
 - id: seg_clozer_ledge_lift
   cd_timing: cpu
   milestone: seg_clozer_ledge_lift
   start: seg_lake_takeoff_join_card
   frames: 134418
-  evidence: 'docs/playthrough/3-clozer.md, m7-pcplay43: up through tile 278''s hole (the ledge grab), the roof to area 6 door 1,
-    area 7''s ledge and its lift (0x49) down to the arena floor, by inputs: the boss join cards'' position reached on the chain'
-  press_files:
-  - config/pc_play_seg_lake_connected.press
-  - config/pc_play_seg_lake_takeoff_join.press
-  - config/pc_play_seg_flutter_clozer.press
-  - config/pc_play_seg_clozer_console_chain.press
-  - config/pc_play_seg_clozer_area3_door.press
-  - config/pc_play_seg_clozer_recipe_key534.press
-  - config/pc_play_seg_clozer_two_keys.press
-  - config/pc_play_seg_clozer_generator.press
-  - config/pc_play_seg_clozer_gen_flutter.press
-  - config/pc_play_seg_clozer_flutter_buster.press
-  - config/pc_play_seg_clozer_down_panel.press
-  - config/pc_play_seg_clozer_ledge_lift.press
-  input_sha256: b5181840c740b4051fafdac539a0f2bdaad042573efb0a441fadd40c900d5d80
+  evidence: 'docs/playthrough/3-clozer.md, m7-pcplay43: up through tile 278''s hole
+    (the ledge grab), the roof to area 6 door 1, area 7''s ledge and its lift (0x49)
+    down to the arena floor, by inputs: the boss join cards'' position reached on
+    the chain; m7-cdphase3-r1: stage-setup charge re-record; endpoint statecmp and
+    replay outcomes in docs/pc-p9.md and task report.'
+  input_sha256: d630e76a91944fad59a09a14d032797414202f6505e2bea5c0fc3b821ba8a54a
   checks:
   - pass: 132360
     facts:
@@ -6672,7 +6816,8 @@ milestones:
       z: -1537
       yaw: 0
       hp: 77
-    evidence: 'R1 held 16, CROSS held 40 (the grab), UP held 20: on the upper yard at -577.'
+    evidence: 'R1 held 16, CROSS held 40 (the grab), UP held 20: on the upper yard
+      at -577.'
   - pass: 133380
     facts:
       stage: 19
@@ -6682,7 +6827,7 @@ milestones:
       z: -3392
       yaw: 2048
       hp: 77
-    evidence: 'Area 6 door 1 (CIRCLE facing 2048) to area 7''s ledge.'
+    evidence: Area 6 door 1 (CIRCLE facing 2048) to area 7's ledge.
   - pass: 134418
     facts:
       stage: 19
@@ -6700,7 +6845,11 @@ milestones:
       flag535: 1
       flag536: 0
       flag4c8: 1
-    evidence: 'The ledge lift (CIRCLE facing 3092) rides down; entry 0x13 closed at 134410: the arena floor, the boss not fought.'
+    evidence: 'The ledge lift (CIRCLE facing 3092) rides down; entry 0x13 closed at
+      134410: the arena floor, the boss not fought.'
+  press_file: config/release_inputs/cdphase3-clozer-shared.press
+  press_count: 10251
+
 - id: seg_clozer_gen_console_join_card
   cd_timing: cpu
   milestone: seg_clozer_gen_console_join_card
@@ -7528,11 +7677,13 @@ milestones:
   milestone: seg_ch9_chained_street2_card
   start: seg_ch9_chained_subcity1_card
   frames: 17552
-  evidence: docs/playthrough/4-maingate-ending.md P-S66 (m7-segroute66-r1), sub-city 1's street 1 cleared by inputs on lane3's
-    chain (Splash Mine loadout), roof C shot from the raised strip with a jump shot, roof B, key room 1 (the heal key-room presses
-    moved 189 passes earlier) and out to street 2, saved live at street 2's arrival, no override and no forge of its own
-  press_file: config/pc_play_seg_ch9_chained_street2.press
-  input_sha256: 926f0c568a3213d155fed8579ae4707a6d774c1fb2db461b6d71eab5b21d6627
+  evidence: 'docs/playthrough/4-maingate-ending.md P-S66 (m7-segroute66-r1), sub-city
+    1''s street 1 cleared by inputs on lane3''s chain (Splash Mine loadout), roof
+    C shot from the raised strip with a jump shot, roof B, key room 1 (the heal key-room
+    presses moved 189 passes earlier) and out to street 2, saved live at street 2''s
+    arrival, no override and no forge of its own; m7-cdphase3-r1: stage-setup charge
+    re-record; endpoint statecmp and replay outcomes in docs/pc-p9.md and task report.'
+  input_sha256: 2acec894c4fdb573df5b08250b6210144c78959ae78f8095b9d56316567607a9
   card:
     generate: true
     at: 17512
@@ -7547,7 +7698,8 @@ milestones:
       z: -1997
       hp: 88
       chapter: 9
-    evidence: CPU replay; roof C gone (10046) by a jump shot from the raised strip, no life lost.
+    evidence: CPU replay; roof C gone (10046) by a jump shot from the raised strip,
+      no life lost.
   - pass: 10860
     facts:
       stage: 29
@@ -7565,17 +7717,22 @@ milestones:
       z: 8960
       hp: 88
       chapter: 9
-    evidence: CPU replay; key room 1 and out through st25, st09, st26, st18 and st05 to street 2 (17478), the card saved at 17512.
+    evidence: CPU replay; key room 1 and out through st25, st09, st26, st18 and st05
+      to street 2 (17478), the card saved at 17512.
+  press_file: config/release_inputs/cdphase3-seg_ch9_chained_street2_card.press
+
 - id: seg_ch9_chained_street3_card
   cd_timing: cpu
   milestone: seg_ch9_chained_street3_card
   start: seg_ch9_chained_street2_card
   frames: 13966
-  evidence: docs/playthrough/4-maingate-ending.md P-S66 (m7-segroute66-r1), street 2's seven records killed by inputs on lane3's
-    chain (buster, livewalk HUNT and DODGE), key room 2's chest, out through st05 and stage 8 to street 3, saved live at street
-    3's arrival, no override and no forge of its own
-  press_file: config/pc_play_seg_ch9_chained_street3.press
-  input_sha256: 3b4b8b70c7adbbd91d9f3392448e7632afdb11ed838334f6421df465f8cd6dfd
+  evidence: 'docs/playthrough/4-maingate-ending.md P-S66 (m7-segroute66-r1), street
+    2''s seven records killed by inputs on lane3''s chain (buster, livewalk HUNT and
+    DODGE), key room 2''s chest, out through st05 and stage 8 to street 3, saved live
+    at street 3''s arrival, no override and no forge of its own; m7-cdphase3-r1: stage-setup
+    charge re-record; endpoint statecmp and replay outcomes in docs/pc-p9.md and task
+    report.'
+  input_sha256: b434a342caf41eeab4cf488c2c08b05d93d1631159c48be9d4ffc8c7413df828
   card:
     generate: true
     at: 13926
@@ -7608,17 +7765,22 @@ milestones:
       z: 5376
       hp: 39
       chapter: 9
-    evidence: CPU replay; street 2 (12298), st05 (12892), stage 8 (13608), street 3 (13892), the card saved at 13926.
+    evidence: CPU replay; street 2 (12298), st05 (12892), stage 8 (13608), street
+      3 (13892), the card saved at 13926.
+  press_file: config/release_inputs/cdphase3-seg_ch9_chained_street3_card.press
+
 - id: seg_ch9_chained_stage8_card
   cd_timing: cpu
   milestone: seg_ch9_chained_stage8_card
   start: seg_ch9_chained_street3_card
   frames: 17800
-  evidence: docs/playthrough/4-maingate-ending.md P-S66 (m7-segroute66-r1), street 3's train, cars and small records killed by
-    inputs on lane3's chain (segroute37's walker on --jev-recs), key room 3's chest (the third key, chapter 10) and out to stage
-    8, saved live there, no override and no forge of its own
-  press_file: config/pc_play_seg_ch9_chained_stage8.press
-  input_sha256: 128435d848fd65c2b425b443cabbe3812920d1128286c02c48c63cabb7a28996
+  evidence: 'docs/playthrough/4-maingate-ending.md P-S66 (m7-segroute66-r1), street
+    3''s train, cars and small records killed by inputs on lane3''s chain (segroute37''s
+    walker on --jev-recs), key room 3''s chest (the third key, chapter 10) and out
+    to stage 8, saved live there, no override and no forge of its own; m7-cdphase3-r1:
+    stage-setup charge re-record; endpoint statecmp and replay outcomes in docs/pc-p9.md
+    and task report.'
+  input_sha256: 61ffa3331ccb1e52734b021ab9c5e2ca4f43218e99c9b7dc6b61c0aa2139dbcf
   card:
     generate: true
     at: 17760
@@ -7633,7 +7795,8 @@ milestones:
       z: 490
       hp: 11
       chapter: 9
-    evidence: CPU replay; the cars (6578, 10184), the train (11924) and the last records (15714) dead.
+    evidence: CPU replay; the cars (6578, 10184), the train (11924) and the last records
+      (15714) dead.
   - pass: 17280
     facts:
       stage: 29
@@ -7642,7 +7805,8 @@ milestones:
       z: -512
       hp: 11
       chapter: 10
-    evidence: CPU replay; key room 3 (16298), its chest raises the pending chapter to 10 (16530), back to street 3 (17244).
+    evidence: CPU replay; key room 3 (16298), its chest raises the pending chapter
+      to 10 (16530), back to street 3 (17244).
   - pass: 17740
     facts:
       stage: 8
@@ -7651,7 +7815,10 @@ milestones:
       z: 768
       hp: 11
       chapter: 10
-    evidence: CPU replay; street 3's north door to stage 8 (17728), the card saved at 17760.
+    evidence: CPU replay; street 3's north door to stage 8 (17728), the card saved
+      at 17760.
+  press_file: config/release_inputs/cdphase3-seg_ch9_chained_stage8_card.press
+
 - id: seg_clozer_boss_console_card
   cd_timing: cpu
   milestone: seg_clozer_boss_console_card
@@ -8045,13 +8212,16 @@ milestones:
   milestone: seg_ch9_chained_maingate
   start: seg_ch9_chained_stage8_card
   frames: 38150
-  evidence: docs/playthrough/4-maingate-ending.md P-S66 (m7-segroute66-r1), stage 8 to the Main Gate's arena by inputs on lane3's
-    chain, to the start of phase 1; re-recorded in P-S68 (m7-segroute68-r1) with the Junk Shop's Life Gauge (max 112) and Energy
-    Canteen bought, Main Gate areas 6 to 3, area 1's hunt and area 2 walked again live; the shop re-recorded in P-S74
-    (m7-segroute74-r1) to buy the Turbo Charger too (750 zenny left), every state line from 10470 the same but the zenny; no card,
-    no override, no forge of its own
-  press_file: config/pc_play_seg_ch9_chained_maingate.press
-  input_sha256: c3625b9d170d89f379da71259c1f240b781a8d9b73a6ec20334b18e5699f25ea
+  evidence: 'docs/playthrough/4-maingate-ending.md P-S66 (m7-segroute66-r1), stage
+    8 to the Main Gate''s arena by inputs on lane3''s chain, to the start of phase
+    1; re-recorded in P-S68 (m7-segroute68-r1) with the Junk Shop''s Life Gauge (max
+    112) and Energy Canteen bought, Main Gate areas 6 to 3, area 1''s hunt and area
+    2 walked again live; the shop re-recorded in P-S74 (m7-segroute74-r1) to buy the
+    Turbo Charger too (750 zenny left), every state line from 10470 the same but the
+    zenny; no card, no override, no forge of its own; m7-cdphase3-r1: stage-setup
+    charge re-record; endpoint statecmp and replay outcomes in docs/pc-p9.md and task
+    report.'
+  input_sha256: 4751b56143c3935f1aab923f9a078213d6620d3bb80fa24c6f426e6bb66d2ef8
   checks:
   - pass: 9300
     facts:
@@ -8061,7 +8231,8 @@ milestones:
       z: 304
       hp: 112
       chapter: 10
-    evidence: CPU replay; the Continue (life 11 -> 96), the Junk Shop's Life Gauge (96 -> 112 at 9174), then the Energy Canteen.
+    evidence: CPU replay; the Continue (life 11 -> 96), the Junk Shop's Life Gauge
+      (96 -> 112 at 9174), then the Energy Canteen.
   - pass: 10600
     facts:
       stage: 4
@@ -8069,8 +8240,9 @@ milestones:
       x: -3584
       z: 4184
       hp: 112
-    evidence: CPU replay; out of the shop (10502) after the gauge, the canteen and the Turbo Charger (2200), 750 zenny left (measured
-      with m7-segroute74's state-line fields, reverted under the branchclash rule).
+    evidence: CPU replay; out of the shop (10502) after the gauge, the canteen and
+      the Turbo Charger (2200), 750 zenny left (measured with m7-segroute74's state-line
+      fields, reverted under the branchclash rule).
   - pass: 13980
     facts:
       stage: 26
@@ -8079,7 +8251,8 @@ milestones:
       z: 20992
       hp: 112
       chapter: 10
-    evidence: CPU replay; out of the shop (rand() as on segroute66's run at the door), st05 to the Main Gate's area 9.
+    evidence: CPU replay; out of the shop (rand() as on segroute66's run at the door),
+      st05 to the Main Gate's area 9.
   - pass: 19560
     facts:
       stage: 26
@@ -8095,7 +8268,8 @@ milestones:
       x: 5888
       z: -4480
       hp: 108
-    evidence: CPU replay; area 1's kind-0x57 dead, two energy pick-ups (88 -> 112), one hit, door to area 2 (32648).
+    evidence: CPU replay; area 1's kind-0x57 dead, two energy pick-ups (88 -> 112),
+      one hit, door to area 2 (32648).
   - pass: 37280
     facts:
       stage: 26
@@ -8104,25 +8278,31 @@ milestones:
       z: 2200
       hp: 108
       chapter: 10
-    evidence: CPU replay; area 2's three switches, the arena and its scenes to area 15 (37274).
+    evidence: CPU replay; area 2's three switches, the arena and its scenes to area
+      15 (37274).
   - pass: 38150
     facts:
       stage: 26
       area: 15
       hp: 108
       chapter: 10
-    evidence: CPU replay; phase 1's start (cd 65, 38146), the last press before it (the position is the next file's to fix).
+    evidence: CPU replay; phase 1's start (cd 65, 38146), the last press before it
+      (the position is the next file's to fix).
+  press_file: config/release_inputs/cdphase3-seg_ch9_chained_maingate.press
+
 - id: seg_ch9_chained_phase1
   cd_timing: cpu
   milestone: seg_ch9_chained_phase1
   start: seg_ch9_chained_stage8_card
   frames: 45000
-  evidence: docs/playthrough/4-maingate-ending.md P-S68 (m7-segroute68-r1; the shop re-recorded in P-S74, m7-segroute74-r1, with
-    the Turbo Charger bought), seg_ch9_chained_maingate's presses, then the Main
-    Gate's phase 1 won with the buster and the Energy Canteen (livewalk DODGE with its heal option), to phase 2's start, which
-    this chain's loadout does not win; no card, no override, no forge of its own
-  press_file: config/pc_play_seg_ch9_chained_phase1.press
-  input_sha256: 3b65ead3753b608e52de3dc2f60ab18e028079218d643a28b8a0617cd6129119
+  evidence: 'docs/playthrough/4-maingate-ending.md P-S68 (m7-segroute68-r1; the shop
+    re-recorded in P-S74, m7-segroute74-r1, with the Turbo Charger bought), seg_ch9_chained_maingate''s
+    presses, then the Main Gate''s phase 1 won with the buster and the Energy Canteen
+    (livewalk DODGE with its heal option), to phase 2''s start, which this chain''s
+    loadout does not win; no card, no override, no forge of its own; m7-cdphase3-r1:
+    stage-setup charge re-record; endpoint statecmp and replay outcomes in docs/pc-p9.md
+    and task report.'
+  input_sha256: f476782762c1dce87493bc403d55e89d82e1d573ba468eae6d9b3540efaa37d3
   checks:
   - pass: 38150
     facts:
@@ -8141,7 +8321,8 @@ milestones:
       z: 222
       hp: 96
       chapter: 10
-    evidence: CPU replay; five hits (108 -> 48), the Energy Canteen from the START screen (41658..41808, 48 -> 96).
+    evidence: CPU replay; five hits (108 -> 48), the Energy Canteen from the START
+      screen (41658..41808, 48 -> 96).
   - pass: 43470
     facts:
       stage: 26
@@ -8150,27 +8331,35 @@ milestones:
       z: 0
       hp: 72
       chapter: 10
-    evidence: CPU replay; two more hits (72), phase 1's boss (kind 19) dead, its scene in area 2.
+    evidence: CPU replay; two more hits (72), phase 1's boss (kind 19) dead, its scene
+      in area 2.
   - pass: 44990
     facts:
       stage: 26
       area: 15
       hp: 72
       chapter: 10
-    evidence: CPU replay; the scenes (areas 2 and 11), area 15 again at 44950, phase 2's start (kind 22, life 16384).
+    evidence: CPU replay; the scenes (areas 2 and 11), area 15 again at 44950, phase
+      2's start (kind 22, life 16384).
+  press_file: config/release_inputs/cdphase3-seg_ch9_chained_phase1.press
+
 - id: seg_ch9_chained_sale_maingate
   cd_timing: cpu
   milestone: seg_ch9_chained_sale_maingate
   start: seg_ch9_chained_stage8_card
   frames: 37500
-  evidence: docs/playthrough/4-maingate-ending.md P-S78 (m7-segroute78-r1), stage 8 to the Main Gate's arena by inputs on lane3's
-    chain with the sale loadout (segroute76's shop, the Omni-Unit sold, life max 160, the canteen with the Extra Pack, 9,150
-    zenny left), Main Gate areas 9 to 3, area 1's hunt and area 2 walked again live, to the start of phase 1
-    (m7-segroute88-r1 re-recorded it on the re-rooted chain, the three walks searched again; life 112 at the start of phase 1, was 130);
-    beside seg_ch9_chained_maingate (kept); no card, no override, no forge of its own. Its phase-1 legs (seg_ch9_chained_sale_phase1,
-    _phase1b) are retired (m7-segroute90-r1), as they lost from life 112, and seg_ch9_chained_mb_ending reaches the title instead
-  press_file: config/pc_play_seg_ch9_chained_sale_maingate.press
-  input_sha256: 80544bedff943a4618a8ec366fce36e0e937c6f6402a25a7f3d31acb366f92ce
+  evidence: 'docs/playthrough/4-maingate-ending.md P-S78 (m7-segroute78-r1), stage
+    8 to the Main Gate''s arena by inputs on lane3''s chain with the sale loadout
+    (segroute76''s shop, the Omni-Unit sold, life max 160, the canteen with the Extra
+    Pack, 9,150 zenny left), Main Gate areas 9 to 3, area 1''s hunt and area 2 walked
+    again live, to the start of phase 1 (m7-segroute88-r1 re-recorded it on the re-rooted
+    chain, the three walks searched again; life 112 at the start of phase 1, was 130);
+    beside seg_ch9_chained_maingate (kept); no card, no override, no forge of its
+    own. Its phase-1 legs (seg_ch9_chained_sale_phase1, _phase1b) are retired (m7-segroute90-r1),
+    as they lost from life 112, and seg_ch9_chained_mb_ending reaches the title instead;
+    m7-cdphase3-r1: stage-setup charge re-record; endpoint statecmp and replay outcomes
+    in docs/pc-p9.md and task report.'
+  input_sha256: cde9a7dc73fba3f0cc7fb020c26003a840a0f9b5ab5b1e99db70d9fba3fb6d19
   checks:
   - pass: 10800
     facts:
@@ -8180,8 +8369,8 @@ milestones:
       z: 4216
       hp: 160
       chapter: 10
-    evidence: CPU replay; out of the shop with life max 160 and the canteen (m7-segroute88-r1, the sell list's
-      two extra DOWNs; was x -3808).
+    evidence: CPU replay; out of the shop with life max 160 and the canteen (m7-segroute88-r1,
+      the sell list's two extra DOWNs; was x -3808).
   - pass: 17000
     facts:
       stage: 26
@@ -8190,8 +8379,8 @@ milestones:
       z: -3840
       hp: 126
       chapter: 10
-    evidence: CPU replay; areas 9 to 3 walked live again (m7-segroute88-r1; area 4 -26), area 1 at 16946
-      (was 16800, area 1 at 16764).
+    evidence: CPU replay; areas 9 to 3 walked live again (m7-segroute88-r1; area 4
+      -26), area 1 at 16946 (was 16800, area 1 at 16764).
   - pass: 31320
     facts:
       stage: 26
@@ -8200,7 +8389,8 @@ milestones:
       z: -7201
       hp: 126
       chapter: 10
-    evidence: CPU replay; area 1's hunt walked live again (m7-segroute88-r1; no hit), area 2 at 30194.
+    evidence: CPU replay; area 1's hunt walked live again (m7-segroute88-r1; no hit),
+      area 2 at 30194.
   - pass: 34600
     facts:
       stage: 26
@@ -8209,8 +8399,8 @@ milestones:
       z: 0
       hp: 112
       chapter: 10
-    evidence: CPU replay; area 2 walked live again (m7-segroute88-r1; no pick-up, 126 -> 112), area 14
-      (was 35640, life 130).
+    evidence: CPU replay; area 2 walked live again (m7-segroute88-r1; no pick-up,
+      126 -> 112), area 14 (was 35640, life 130).
   - pass: 37500
     facts:
       stage: 26
@@ -8219,21 +8409,25 @@ milestones:
       z: 0
       hp: 112
       chapter: 10
-    evidence: CPU replay; areas 14, 10, 13 by the walk, area 15 at 36561, phase 1's start at 37432
-      (m7-segroute88-r1; was 38520, life 130).
+    evidence: CPU replay; areas 14, 10, 13 by the walk, area 15 at 36561, phase 1's
+      start at 37432 (m7-segroute88-r1; was 38520, life 130).
+  press_file: config/release_inputs/cdphase3-seg_ch9_chained_sale_maingate.press
+
 - id: seg_ch9_chained_mb_maingate_card
   cd_timing: cpu
   milestone: seg_ch9_chained_mb_maingate_card
   start: seg_ch9_chained_stage8_card
   frames: 23300
-  evidence: docs/playthrough/4-maingate-ending.md P-S82 (m7-segroute82-r1), the Machine Buster by inputs (lane6's pcplay54
-    recipe as this lane's own entry; Downtown chest 2's 0x55B, Roll's Item Development 0x4C2, Change Weapon to slot 2) with the
-    sale shop (life max 160), to the Main Gate's entry, saved live there; no override and no forge of its own; inherited from
-    the start card's chain, card-forest-entrance's forged uptown_nolife equipment (the chain is the earned road card's since the
-    m7-segroute88-r1 merge), card-clozer-chained-gen-boss-join's
-    raised boss-entrance position override
-  press_file: config/pc_play_seg_ch9_chained_mb_maingate_card.press
-  input_sha256: e31986454316e3cd7b4db8487b778199220877cd2cc82995273da6f6f95d743d
+  evidence: 'docs/playthrough/4-maingate-ending.md P-S82 (m7-segroute82-r1), the Machine
+    Buster by inputs (lane6''s pcplay54 recipe as this lane''s own entry; Downtown
+    chest 2''s 0x55B, Roll''s Item Development 0x4C2, Change Weapon to slot 2) with
+    the sale shop (life max 160), to the Main Gate''s entry, saved live there; no
+    override and no forge of its own; inherited from the start card''s chain, card-forest-entrance''s
+    forged uptown_nolife equipment (the chain is the earned road card''s since the
+    m7-segroute88-r1 merge), card-clozer-chained-gen-boss-join''s raised boss-entrance
+    position override; m7-cdphase3-r1: stage-setup charge re-record; endpoint statecmp
+    and replay outcomes in docs/pc-p9.md and task report.'
+  input_sha256: bd639d98e53d2a28e30a2a40797095470c1eb6d7592884a4392a9ca158f2758f
   card:
     generate: true
     at: 23240
@@ -8248,7 +8442,8 @@ milestones:
       z: 1664
       hp: 96
       chapter: 10
-    evidence: CPU replay; the support car in stage 27 area 1, Change Weapon done (slot 2 at 13710).
+    evidence: CPU replay; the support car in stage 27 area 1, Change Weapon done (slot
+      2 at 13710).
   - pass: 20400
     facts:
       stage: 4
@@ -8257,7 +8452,8 @@ milestones:
       z: 4216
       hp: 160
       chapter: 10
-    evidence: CPU replay; the Junk Shop's door after the sale (life max 160; m7-segroute88-r1 20400, was 20360).
+    evidence: CPU replay; the Junk Shop's door after the sale (life max 160; m7-segroute88-r1
+      20400, was 20360).
   - pass: 23100
     facts:
       stage: 26
@@ -8266,20 +8462,24 @@ milestones:
       z: 20992
       hp: 160
       chapter: 10
-    evidence: CPU replay; the Main Gate's entry (22987, was 22981), the card saved at 23240.
+    evidence: CPU replay; the Main Gate's entry (22987, was 22981), the card saved
+      at 23240.
+  press_file: config/release_inputs/cdphase3-seg_ch9_chained_mb_maingate_card.press
+
 - id: seg_ch9_chained_mb_phase1
   cd_timing: cpu
   milestone: seg_ch9_chained_mb_phase1
   start: seg_ch9_chained_stage8_card
   frames: 54460
-  evidence: docs/playthrough/4-maingate-ending.md P-S82 (m7-segroute82-r1), seg_ch9_chained_mb_maingate_card's presses, then the
-    Main Gate (areas 3, 1 and 2 walked live) and phase 1 won with the Machine Buster equipped at life 80, to phase 2's start;
-    beside the sale entries (kept); no card, no override, no forge of its own; inherited from the start card's chain,
-    card-forest-entrance's forged uptown_nolife equipment (the chain is the earned road card's since the m7-segroute88-r1 merge),
-    card-clozer-chained-gen-boss-join's raised
-    boss-entrance position override
-  press_file: config/pc_play_seg_ch9_chained_mb_phase1.press
-  input_sha256: dcebaa21a00bd59df49e77d882efc865317fbf3aeaa79551061d20f67ec08a1d
+  evidence: 'docs/playthrough/4-maingate-ending.md P-S82 (m7-segroute82-r1), seg_ch9_chained_mb_maingate_card''s
+    presses, then the Main Gate (areas 3, 1 and 2 walked live) and phase 1 won with
+    the Machine Buster equipped at life 80, to phase 2''s start; beside the sale entries
+    (kept); no card, no override, no forge of its own; inherited from the start card''s
+    chain, card-forest-entrance''s forged uptown_nolife equipment (the chain is the
+    earned road card''s since the m7-segroute88-r1 merge), card-clozer-chained-gen-boss-join''s
+    raised boss-entrance position override; m7-cdphase3-r1: stage-setup charge re-record;
+    endpoint statecmp and replay outcomes in docs/pc-p9.md and task report.'
+  input_sha256: 297557a4cdf2529441be698865aa4e97508ca5a0f5f77b3196dcfd1341d71cea
   checks:
   - pass: 25920
     facts:
@@ -8298,8 +8498,8 @@ milestones:
       z: -4544
       hp: 108
       chapter: 10
-    evidence: CPU replay; the kind-0x57 hunt and the z 7135 gap, area 2 at 38714; on the re-rooted chain
-      (m7-segroute88-r1) z -4544 (was -4416).
+    evidence: CPU replay; the kind-0x57 hunt and the z 7135 gap, area 2 at 38714;
+      on the re-rooted chain (m7-segroute88-r1) z -4544 (was -4416).
   - pass: 46176
     facts:
       stage: 26
@@ -8308,8 +8508,8 @@ milestones:
       z: 2200
       hp: 124
       chapter: 10
-    evidence: CPU replay; phase 1's start (areas 14, 10, 13 and an energy pick-up); on the re-rooted chain
-      (m7-segroute88-r1) area 15 from 45310, z 2200 (was 0).
+    evidence: CPU replay; phase 1's start (areas 14, 10, 13 and an energy pick-up);
+      on the re-rooted chain (m7-segroute88-r1) area 15 from 45310, z 2200 (was 0).
   - pass: 54456
     facts:
       stage: 26
@@ -8318,22 +8518,27 @@ milestones:
       z: 0
       hp: 80
       chapter: 10
-    evidence: CPU replay; the boss (kind 19) dead at 52292 at life 80, area 15 again at 54450, phase 2's
-      start; on the re-rooted chain (m7-segroute88-r1) area 15 at 54456.
+    evidence: CPU replay; the boss (kind 19) dead at 52292 at life 80, area 15 again
+      at 54450, phase 2's start; on the re-rooted chain (m7-segroute88-r1) area 15
+      at 54456.
+  press_file: config/release_inputs/cdphase3-seg_ch9_chained_mb_phase1.press
+
 - id: seg_ch9_chained_mb_dodge_phase1
   cd_timing: cpu
   milestone: seg_ch9_chained_mb_dodge_phase1
   start: seg_ch9_chained_stage8_card
   frames: 54850
-  evidence: docs/playthrough/4-maingate-ending.md P-S84 (m7-segroute84-r1), seg_ch9_chained_mb_phase1's presses to area 5's entry,
-    then the Main Gate's areas 5, 4, 3 and 1 walked live with no life lost (the kind-67 records passed outside their sub-mode 3),
-    area 1's hunt at 144, area 2 at 132, and phase 1 won with the Machine Buster equipped at life 104, to phase 2's start; beside
-    seg_ch9_chained_mb_phase1 (kept); no card, no override, no forge of its own; inherited from the start card's chain,
-    card-forest-entrance's forged uptown_nolife equipment (the chain is the earned road card's since the m7-segroute88-r1 merge),
-    card-clozer-chained-gen-boss-join's raised
-    boss-entrance position override
-  press_file: config/pc_play_seg_ch9_chained_mb_dodge_phase1.press
-  input_sha256: 272489a1d551b10c72df43f11289497f4147847ff92f5204d66999685008a502
+  evidence: 'docs/playthrough/4-maingate-ending.md P-S84 (m7-segroute84-r1), seg_ch9_chained_mb_phase1''s
+    presses to area 5''s entry, then the Main Gate''s areas 5, 4, 3 and 1 walked live
+    with no life lost (the kind-67 records passed outside their sub-mode 3), area
+    1''s hunt at 144, area 2 at 132, and phase 1 won with the Machine Buster equipped
+    at life 104, to phase 2''s start; beside seg_ch9_chained_mb_phase1 (kept); no
+    card, no override, no forge of its own; inherited from the start card''s chain,
+    card-forest-entrance''s forged uptown_nolife equipment (the chain is the earned
+    road card''s since the m7-segroute88-r1 merge), card-clozer-chained-gen-boss-join''s
+    raised boss-entrance position override; m7-cdphase3-r1: stage-setup charge re-record;
+    endpoint statecmp and replay outcomes in docs/pc-p9.md and task report.'
+  input_sha256: c991ec625cee4f2719d0e59548d3ad63272de26613fa8d4d085805732f2936db
   checks:
   - pass: 24836
     facts:
@@ -8370,8 +8575,8 @@ milestones:
       z: -52
       hp: 132
       chapter: 10
-    evidence: CPU replay; phase 1's start (area 2 at 132, then areas 14, 10 and 13); on the re-rooted chain (m7-segroute88-r1) x
-      52, z -52 (was 92, -148).
+    evidence: CPU replay; phase 1's start (area 2 at 132, then areas 14, 10 and 13);
+      on the re-rooted chain (m7-segroute88-r1) x 52, z -52 (was 92, -148).
   - pass: 54840
     facts:
       stage: 26
@@ -8380,22 +8585,27 @@ milestones:
       z: 0
       hp: 104
       chapter: 10
-    evidence: CPU replay; the boss (kind 19) dead at 52641 at life 104, area 15 again at 54832, phase 2's start.
+    evidence: CPU replay; the boss (kind 19) dead at 52641 at life 104, area 15 again
+      at 54832, phase 2's start.
+  press_file: config/release_inputs/cdphase3-seg_ch9_chained_mb_dodge_phase1.press
+
 - id: seg_ch9_chained_mb_ending
   cd_timing: cpu
   milestone: seg_ch9_chained_mb_ending
   start: seg_ch9_chained_stage8_card
   frames: 99500
-  evidence: docs/playthrough/4-maingate-ending.md P-S86 (m7-segroute86-r1), seg_ch9_chained_mb_dodge_phase1's presses to phase 2's
-    start (life 104), then phase 2 won live with the buster (livewalk DODGE, hill-climbed from segroute84's best leg; the new mark
-    rule runs from sub-mode 6's falling kind-50 missiles), the boss at 0 at 65758 with life 4, chapter 11, stage 27, Roll's
-    question, the ending, the epilogue and the title; lane3's chain reaches the title; beside seg_ch9_chained_mb_dodge_phase1
-    (kept); no card, no override, no forge of its own; inherited from the start card's chain, card-forest-entrance's forged
-    uptown_nolife equipment (the chain is the earned road card's since the m7-segroute88-r1 merge),
-    card-clozer-chained-gen-boss-join's
-    raised boss-entrance position override
-  press_file: config/pc_play_seg_ch9_chained_mb_ending.press
-  input_sha256: 974488a7f43dc4346fa690915d37adc55f9c027679ef67fbab2beac06311e512
+  evidence: 'docs/playthrough/4-maingate-ending.md P-S86 (m7-segroute86-r1), seg_ch9_chained_mb_dodge_phase1''s
+    presses to phase 2''s start (life 104), then phase 2 won live with the buster
+    (livewalk DODGE, hill-climbed from segroute84''s best leg; the new mark rule runs
+    from sub-mode 6''s falling kind-50 missiles), the boss at 0 at 65758 with life
+    4, chapter 11, stage 27, Roll''s question, the ending, the epilogue and the title;
+    lane3''s chain reaches the title; beside seg_ch9_chained_mb_dodge_phase1 (kept);
+    no card, no override, no forge of its own; inherited from the start card''s chain,
+    card-forest-entrance''s forged uptown_nolife equipment (the chain is the earned
+    road card''s since the m7-segroute88-r1 merge), card-clozer-chained-gen-boss-join''s
+    raised boss-entrance position override; m7-cdphase3-r1: stage-setup charge re-record;
+    endpoint statecmp and replay outcomes in docs/pc-p9.md and task report.'
+  input_sha256: 5616619f129380043a7de103dcabbf9ce0d009e6e19f07be06c77b167a2c4443
   checks:
   - pass: 54840
     facts:
@@ -8405,7 +8615,8 @@ milestones:
       z: 0
       hp: 104
       chapter: 10
-    evidence: CPU replay; phase 2's start (seg_ch9_chained_mb_dodge_phase1's end), life 104.
+    evidence: CPU replay; phase 2's start (seg_ch9_chained_mb_dodge_phase1's end),
+      life 104.
   - pass: 62560
     facts:
       stage: 26
@@ -8414,8 +8625,9 @@ milestones:
       z: -358
       hp: 28
       chapter: 10
-    evidence: CPU replay; four hits before sub-mode 6 (104 -> 28), then sub-mode 6's ground wave at 62556 (28 -> 12); on the
-      re-rooted chain (m7-segroute88-r1) x 42, z -358, life 28 (was 76, -479, 12).
+    evidence: CPU replay; four hits before sub-mode 6 (104 -> 28), then sub-mode 6's
+      ground wave at 62556 (28 -> 12); on the re-rooted chain (m7-segroute88-r1) x
+      42, z -358, life 28 (was 76, -479, 12).
   - pass: 65760
     facts:
       stage: 26
@@ -8424,8 +8636,9 @@ milestones:
       z: -400
       hp: 4
       chapter: 10
-    evidence: CPU replay; one more hit (a kind-50 missile at 64170, 12 -> 4), the boss's life 0 at 65758; on the re-rooted chain
-      (m7-segroute88-r1) x -993, z -400 (was -1011, -384); life 4 as before.
+    evidence: CPU replay; one more hit (a kind-50 missile at 64170, 12 -> 4), the
+      boss's life 0 at 65758; on the re-rooted chain (m7-segroute88-r1) x -993, z
+      -400 (was -1011, -384); life 4 as before.
   - pass: 74600
     facts:
       stage: 27
@@ -8439,7 +8652,8 @@ milestones:
       stage: 30
       area: 0
       hp: 160
-    evidence: CPU replay; segroute47's stage-27 walk from 78800, Roll's question, first choice, the ending (stage 30) at 79922.
+    evidence: CPU replay; segroute47's stage-27 walk from 78800, Roll's question,
+      first choice, the ending (stage 30) at 79922.
   - pass: 94000
     facts:
       stage: 21
@@ -8451,6 +8665,8 @@ milestones:
       area: 0
       title: 0
     evidence: CPU replay; the title.
+  press_file: config/release_inputs/cdphase3-seg_ch9_chained_mb_ending.press
+
 - id: seg_heal_street1_big
   cd_timing: cpu
   milestone: seg_heal_street1_big
@@ -8939,9 +9155,11 @@ milestones:
   start: card-road-stage10
   cd_timing: cpu
   frames: 50685
-  evidence: 'm7-stagecover3: the Forest entrance save from config/pc_play_forest_entrance.press before the legacy recipe applies its equipment preset. The Woods victory, license and Life Gauge purchase come from the inputs.'
-  press_file: config/pc_play_forest_entrance.press
-  input_sha256: 0a1a18c0b642f0a0d608fdc7eb1eaec03384ef6f65c69ffd9474943097c21352
+  evidence: 'm7-stagecover3: the Forest entrance save from config/pc_play_forest_entrance.press
+    before the legacy recipe applies its equipment preset. The Woods victory, license
+    and Life Gauge purchase come from the inputs.; m7-cdphase3-r1: stage-setup charge
+    re-record; endpoint statecmp and replay outcomes in docs/pc-p9.md and task report.'
+  input_sha256: 2fc2d28e36be43a9a1a44d49c0535c96c6c09475f7c9f0fa7dcb1baae03d0a4b
   card:
     generate: true
     at: 50684
@@ -8949,8 +9167,31 @@ milestones:
     chain: copy
   checks:
   - pass: 50674
-    facts: {stage: 3, win: 22, area: 2, x: 6144, y: -1, z: 24576, yaw: 2136, hp: 96, hp_max: 96, flag523: 1, part0: 14, part1: 16, part2: 0, gmode: 3, msg: 0, chapter: 2, pending_chapter: 2, flag36: 0, flag37: 0, flag549: 0}
-    evidence: 'm7-stagecover3 CPU replay before the save at the Forest entrance, with the Life Gauge bought in the Market and the museum story untouched.'
+    facts:
+      stage: 3
+      win: 22
+      area: 2
+      x: 6144
+      y: -1
+      z: 24576
+      yaw: 2136
+      hp: 96
+      hp_max: 96
+      flag523: 1
+      part0: 14
+      part1: 16
+      part2: 0
+      gmode: 3
+      msg: 0
+      chapter: 2
+      pending_chapter: 2
+      flag36: 0
+      flag37: 0
+      flag549: 0
+    evidence: m7-stagecover3 CPU replay before the save at the Forest entrance, with
+      the Life Gauge bought in the Market and the museum story untouched.
+  press_file: config/release_inputs/cdphase3-card-forest-entrance-unforged.press
+
 - id: museum-open-earned
   milestone: museum-open-earned
   start: card-forest-entrance-unforged
@@ -9057,10 +9298,12 @@ milestones:
   start: card-road-stage10
   frames: 55526
   cd_timing: cpu
-  evidence: 'docs/pc-playthrough-segroute75.md; Woods boss victory, license and Downtown by inputs; no forge. m7-pcplay70
-    (docs/playthrough/1-forest-cardon.md, P-70): Data''s heal at the support car before the save (Energy Charge, life 33 -> 80),
-    then the old presses shifted +8008 from the stage-5 door: same end place, life 80 of 80 (was 33).'
-  press_file: config/pc_play_seg_woods_earned_license.press
+  evidence: 'docs/pc-playthrough-segroute75.md; Woods boss victory, license and Downtown
+    by inputs; no forge. m7-pcplay70 (docs/playthrough/1-forest-cardon.md, P-70):
+    Data''s heal at the support car before the save (Energy Charge, life 33 -> 80),
+    then the old presses shifted +8008 from the stage-5 door: same end place, life
+    80 of 80 (was 33).; m7-cdphase3-r1: stage-setup charge re-record; endpoint statecmp
+    and replay outcomes in docs/pc-p9.md and task report.'
   card:
     generate: true
     at: 55524
@@ -9079,7 +9322,8 @@ milestones:
       z: 7808
       chapter: 1
       pending_chapter: 1
-    evidence: P-S75 full replay of input-earned Woods ancestry; ordinary Continue/save copy, no override.
+    evidence: P-S75 full replay of input-earned Woods ancestry; ordinary Continue/save
+      copy, no override.
   - pass: 52900
     facts:
       stage: 6
@@ -9094,7 +9338,8 @@ milestones:
       yaw: 1024
       chapter: 2
       pending_chapter: 2
-    evidence: m7-pcplay70 replay from card-road-stage10; Data's Energy Charge done (life 80 at 47124), control back after Leave.
+    evidence: m7-pcplay70 replay from card-road-stage10; Data's Energy Charge done
+      (life 80 at 47124), control back after Leave.
   - pass: 55518
     facts:
       stage: 5
@@ -9108,8 +9353,11 @@ milestones:
       yaw: 2136
       chapter: 2
       pending_chapter: 2
-    evidence: m7-pcplay70 replay from card-road-stage10 (the P-S75 end place, old pass 47510 + 8008); life 80 (was 33).
-  input_sha256: 95569f27e2015765ebe475c845b2a72e363980e31ae7cda852da1e2964b7e87a
+    evidence: m7-pcplay70 replay from card-road-stage10 (the P-S75 end place, old
+      pass 47510 + 8008); life 80 (was 33).
+  input_sha256: f4bbb43f283c45cd12963d343a4972b92edaa5fab3ae8098ae5d425dbe458199
+  press_file: config/release_inputs/cdphase3-card-earned-woods-license.press
+
 - id: card-earned-forest-604-survey
   milestone: 38
   start: card-earned-woods-license
@@ -9706,10 +9954,10 @@ milestones:
   start: card-lake-earned-boat1-won-survey
   cd_timing: cpu
   frames: 52500
-  evidence: docs/pc-playthrough-segroute71.md; input-earned Woods via card-earned-woods-license (P-S75); no new
-    forge
-  press_file: config/pc_play_seg_lake_earned_life_ruins.press
-  input_sha256: 4328248387fed417e9507ae09a520440b2cfcb16c1b521342110b51589b664cf
+  evidence: 'docs/pc-playthrough-segroute71.md; input-earned Woods via card-earned-woods-license
+    (P-S75); no new forge; m7-cdphase3-r1: stage-setup charge re-record; endpoint
+    statecmp and replay outcomes in docs/pc-p9.md and task report.'
+  input_sha256: 28e106121dec2292abc190ea5eccd05f2f43e572bb62bf41160bebe93247393e
   card:
     generate: true
     at: 52498
@@ -9865,18 +10113,19 @@ milestones:
       part0: 10
       part1: 11
       part2: 0
-    evidence: Full PC replay; input-earned Life96, purchases, keys and transfers; input-earned Woods via card-earned-woods-license
-      (P-S75).
+    evidence: Full PC replay; input-earned Life96, purchases, keys and transfers;
+      input-earned Woods via card-earned-woods-license (P-S75).
+  press_file: config/release_inputs/cdphase3-card-lake-earned-life-ruins-survey.press
+
 - id: card-lake-earned-life-key1-survey
-  press_count: 560
   milestone: seg_lake_earned_life_key1
   start: card-lake-earned-life-ruins-survey
   cd_timing: cpu
   frames: 12622
-  evidence: docs/pc-playthrough-segroute71.md; input-earned Woods via card-earned-woods-license (P-S75); no new
-    forge
-  press_file: config/pc_play_seg_lake_earned_life_key1.press
-  input_sha256: 5dab3d34c87caa059eab6f427da82d4df813ad2749b12a72fff92853e3e650a4
+  evidence: 'docs/pc-playthrough-segroute71.md; input-earned Woods via card-earned-woods-license
+    (P-S75); no new forge; m7-cdphase3-r1: stage-setup charge re-record; endpoint
+    statecmp and replay outcomes in docs/pc-p9.md and task report.'
+  input_sha256: a32b3004da37c5ee49db5323881d4b3ae9a55d61c100447dab4f2d9c4fe43eda
   card:
     generate: true
     at: 12620
@@ -9912,8 +10161,10 @@ milestones:
       part0: 10
       part1: 11
       part2: 0
-    evidence: Full PC replay; input-earned Life96, purchases, keys and transfers; input-earned Woods via card-earned-woods-license
-      (P-S75).
+    evidence: Full PC replay; input-earned Life96, purchases, keys and transfers;
+      input-earned Woods via card-earned-woods-license (P-S75).
+  press_file: config/release_inputs/cdphase3-card-lake-earned-life-key1-survey.press
+
 - id: card-lake-earned-life-key2-survey
   milestone: seg_lake_earned_life_key2
   start: card-lake-earned-life-key1-survey
@@ -10057,10 +10308,10 @@ milestones:
   start: card-lake-earned-life-key3-survey
   cd_timing: cpu
   frames: 24116
-  evidence: docs/pc-playthrough-segroute71.md; input-earned Woods via card-earned-woods-license (P-S75); no new
-    forge
-  press_file: config/pc_play_seg_lake_earned_life_gate.press
-  input_sha256: e780f1c707d75b6e08e791651ebd9ebac6d087a75604df61b690863562a52dc2
+  evidence: 'docs/pc-playthrough-segroute71.md; input-earned Woods via card-earned-woods-license
+    (P-S75); no new forge; m7-cdphase3-r1: stage-setup charge re-record; endpoint
+    statecmp and replay outcomes in docs/pc-p9.md and task report.'
+  input_sha256: 9829137a4e69cc193337edc2234ce2a1f01ba943f348c1bd219c5133d715b6b9
   card:
     generate: true
     at: 24114
@@ -10097,17 +10348,19 @@ milestones:
       part0: 10
       part1: 11
       part2: 0
-    evidence: Full PC replay and passive end-state mechanism read; input-earned continuation, input-earned Woods
-      via card-earned-woods-license (P-S75).
+    evidence: Full PC replay and passive end-state mechanism read; input-earned continuation,
+      input-earned Woods via card-earned-woods-license (P-S75).
+  press_file: config/release_inputs/cdphase3-card-lake-earned-life-gate-survey.press
+
 - id: card-lake-earned-life-boss-won-survey
   milestone: seg_lake_earned_life_boss_won
   start: card-lake-earned-life-gate-survey
   cd_timing: cpu
   frames: 16000
-  evidence: docs/pc-playthrough-segroute71.md; input-earned Woods via card-earned-woods-license (P-S75); no new
-    forge
-  press_file: config/pc_play_seg_lake_earned_life_boss_won.press
-  input_sha256: f8c1c3d3d9373d3122fa4d964735a885bc7e5717b26768b110c21f9e44aebcb1
+  evidence: 'docs/pc-playthrough-segroute71.md; input-earned Woods via card-earned-woods-license
+    (P-S75); no new forge; m7-cdphase3-r1: stage-setup charge re-record; endpoint
+    statecmp and replay outcomes in docs/pc-p9.md and task report.'
+  input_sha256: ad123b2bd9d63f911ac0b8891c9c36f98f5a4a73be0487e89a3a5dd075ac128f
   card:
     generate: true
     at: 15998
@@ -10144,8 +10397,10 @@ milestones:
       part0: 10
       part1: 11
       part2: 0
-    evidence: Full PC replay and passive end-state mechanism read; input-earned continuation, input-earned Woods
-      via card-earned-woods-license (P-S75).
+    evidence: Full PC replay and passive end-state mechanism read; input-earned continuation,
+      input-earned Woods via card-earned-woods-license (P-S75).
+  press_file: config/release_inputs/cdphase3-card-lake-earned-life-boss-won-survey.press
+
 - id: card-lake-earned-life-takeoff-survey
   milestone: seg_lake_earned_life_takeoff
   start: card-lake-earned-life-boss-won-survey
@@ -10252,10 +10507,10 @@ milestones:
   start: card-lake-earned-life-clozer-area5-survey
   cd_timing: cpu
   frames: 8280
-  evidence: docs/pc-playthrough-segroute71.md; input-earned Woods via card-earned-woods-license (P-S75); no new
-    forge
-  press_file: config/pc_play_seg_lake_earned_life_clozer_area9.press
-  input_sha256: bfe9e7d09d2f1cbe1ccdb0f2f2e18da92ed58c2f7bb0b4448f88e0666791896d
+  evidence: 'docs/pc-playthrough-segroute71.md; input-earned Woods via card-earned-woods-license
+    (P-S75); no new forge; m7-cdphase3-r1: stage-setup charge re-record; endpoint
+    statecmp and replay outcomes in docs/pc-p9.md and task report.'
+  input_sha256: 823d8f03b60367a8c5dc6e635c6a6506fe2739b9aab31ee3bef73a2140004fde
   card:
     generate: true
     at: 8279
@@ -10299,17 +10554,19 @@ milestones:
       flag53: 0
       flag44: 0
       flag21: 0
-    evidence: Full PC replay and passive end-state mechanism read; input-earned continuation, input-earned Woods
-      via card-earned-woods-license (P-S75).
+    evidence: Full PC replay and passive end-state mechanism read; input-earned continuation,
+      input-earned Woods via card-earned-woods-license (P-S75).
+  press_file: config/release_inputs/cdphase3-card-lake-earned-life-clozer-area9-survey.press
+
 - id: card-lake-earned-life-clozer-key535-survey
   milestone: seg_lake_earned_life_clozer_key535
   start: card-lake-earned-life-clozer-area9-survey
   cd_timing: cpu
   frames: 8870
-  evidence: docs/pc-playthrough-segroute71.md; input-earned Woods via card-earned-woods-license (P-S75); no new
-    forge
-  press_file: config/pc_play_seg_lake_earned_life_clozer_key535.press
-  input_sha256: 0e702241f0e19c2aec2d50ba5a3ed57ccdd1ce41e912d2c478fc197c40beb599
+  evidence: 'docs/pc-playthrough-segroute71.md; input-earned Woods via card-earned-woods-license
+    (P-S75); no new forge; m7-cdphase3-r1: stage-setup charge re-record; endpoint
+    statecmp and replay outcomes in docs/pc-p9.md and task report.'
+  input_sha256: 5cb58200cd18d160cf53da53f62eeef1b18dcdce7e7bcffec6195174bd05143c
   card:
     generate: true
     at: 8868
@@ -10353,8 +10610,10 @@ milestones:
       flag53: 0
       flag44: 0
       flag21: 0
-    evidence: Full PC replay and passive end-state mechanism read; input-earned continuation, input-earned Woods
-      via card-earned-woods-license (P-S75).
+    evidence: Full PC replay and passive end-state mechanism read; input-earned continuation,
+      input-earned Woods via card-earned-woods-license (P-S75).
+  press_file: config/release_inputs/cdphase3-card-lake-earned-life-clozer-key535-survey.press
+
 - id: card-lake-earned-life-clozer-generator-survey
   milestone: seg_lake_earned_life_clozer_generator
   start: card-lake-earned-life-clozer-key535-survey
@@ -11200,13 +11459,16 @@ milestones:
   start: card-lake-earned-mb-ruins
   cd_timing: cpu
   frames: 13002
-  evidence: 'docs/hard-m7-pcplay76.md (m7-pcplay76): a new key1 press file, config/pc_play_seg_lake_earned_mb_key1.press (g3''s
-    presses to 11282, then livewalk routes), played without a hit (life 80 at the save at 13000) to the same end place, s0/s3/s4 consumed
-    as before; captured in build/pc/p76/cc/K1rep/probe.log. Baseline: m7-pcplay57''s replay of segroute71''s key1 inputs on the Machine
-    Buster branch (max life 80, wsel 11; docs/pc-playthrough.md), life 50 at its save. No forge inherited (the Woods 0x604 forge via
-    card-lake-earned-machine-buster is history, no longer in this ancestry); no new forge'
-  press_file: config/pc_play_seg_lake_earned_mb_key1.press
-  input_sha256: e84ecae4a9e84ad9edaa41db8e775f17e676aa2f6825936f27b2fbf85026da75
+  evidence: 'docs/hard-m7-pcplay76.md (m7-pcplay76): a new key1 press file, config/pc_play_seg_lake_earned_mb_key1.press
+    (g3''s presses to 11282, then livewalk routes), played without a hit (life 80
+    at the save at 13000) to the same end place, s0/s3/s4 consumed as before; captured
+    in build/pc/p76/cc/K1rep/probe.log. Baseline: m7-pcplay57''s replay of segroute71''s
+    key1 inputs on the Machine Buster branch (max life 80, wsel 11; docs/pc-playthrough.md),
+    life 50 at its save. No forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster
+    is history, no longer in this ancestry); no new forge; m7-cdphase3-r1: stage-setup
+    charge re-record; endpoint statecmp and replay outcomes in docs/pc-p9.md and task
+    report.'
+  input_sha256: df39f1f88a5a48938f1a5ecd2537cc11fc12853f1dcdebcb117406cd651416f2
   card:
     generate: true
     at: 13000
@@ -11243,7 +11505,11 @@ milestones:
       part1: 11
       part2: 0
       wsel: 11
-    evidence: 'm7-pcplay76 PC replay of the new key1 press file from card-lake-earned-mb-ruins (build/pc/p76/cc/K1rep/probe.log); baseline m7-pcplay57''s replay of segroute71''s key1 inputs'
+    evidence: m7-pcplay76 PC replay of the new key1 press file from card-lake-earned-mb-ruins
+      (build/pc/p76/cc/K1rep/probe.log); baseline m7-pcplay57's replay of segroute71's
+      key1 inputs
+  press_file: config/release_inputs/cdphase3-card-lake-earned-mb-key1.press
+
 - id: card-lake-earned-mb-key2
   milestone: seg_lake_earned_mb_key2
   start: card-lake-earned-mb-key1
@@ -11387,10 +11653,12 @@ milestones:
   start: card-lake-earned-mb-key3
   cd_timing: cpu
   frames: 24116
-  evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s gate inputs unchanged from the Machine Buster branch (max life 80,
-    wsel 11); no forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); no new forge'
-  press_file: config/pc_play_seg_lake_earned_life_gate.press
-  input_sha256: e780f1c707d75b6e08e791651ebd9ebac6d087a75604df61b690863562a52dc2
+  evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s gate inputs unchanged
+    from the Machine Buster branch (max life 80, wsel 11); no forge inherited (the
+    Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in
+    this ancestry); no new forge; m7-cdphase3-r1: stage-setup charge re-record; endpoint
+    statecmp and replay outcomes in docs/pc-p9.md and task report.'
+  input_sha256: 9829137a4e69cc193337edc2234ce2a1f01ba943f348c1bd219c5133d715b6b9
   card:
     generate: true
     at: 24114
@@ -11429,6 +11697,8 @@ milestones:
       part2: 0
       wsel: 11
     evidence: m7-pcplay57 PC replay of gate from card-lake-earned-mb-key3
+  press_file: config/release_inputs/cdphase3-card-lake-earned-mb-gate.press
+
 - id: card-lake-earned-mb-boss-won
   milestone: seg_lake_earned_mb_boss_won
   start: card-lake-earned-mb-gate
@@ -11615,10 +11885,14 @@ milestones:
   start: card-lake-earned-mb-clozer-area5
   cd_timing: cpu
   frames: 8294
-  evidence: 'docs/pc-playthrough.md (m7-pcplay57), m7-pcplay72 (docs/playthrough/3-clozer.md, P-72: a dodge at 7635 and a closed-loop walk over the three 25-zenny shards, life 80): segroute71''s clozer-area9 inputs from the Machine Buster branch (max life
-    80, wsel 11); no forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); no new forge'
-  press_file: config/pc_play_seg_lake_earned_mb_clozer_area9.press
-  input_sha256: adfff6b6e1b4fd4ceec7d82dcb7ca2ffbd72478400d9f80f8a129a2f52990bc0
+  evidence: 'docs/pc-playthrough.md (m7-pcplay57), m7-pcplay72 (docs/playthrough/3-clozer.md,
+    P-72: a dodge at 7635 and a closed-loop walk over the three 25-zenny shards, life
+    80): segroute71''s clozer-area9 inputs from the Machine Buster branch (max life
+    80, wsel 11); no forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster
+    is history, no longer in this ancestry); no new forge; m7-cdphase3-r1: stage-setup
+    charge re-record; endpoint statecmp and replay outcomes in docs/pc-p9.md and task
+    report.'
+  input_sha256: aee920244d84d6a84be5734c46b77393750a398dabafc171e102c366e6208dd0
   card:
     generate: true
     at: 8293
@@ -11664,6 +11938,8 @@ milestones:
       flag21: 0
       wsel: 11
     evidence: m7-pcplay57 PC replay of clozer-area9 from card-lake-earned-mb-clozer-area5
+  press_file: config/release_inputs/cdphase3-card-lake-earned-mb-clozer-area9.press
+
 - id: card-lake-earned-mb-clozer-key535
   milestone: seg_lake_earned_mb_clozer_key535
   start: card-lake-earned-mb-clozer-area9

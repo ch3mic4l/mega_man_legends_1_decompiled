@@ -4,4 +4,5 @@
 # The tool fails on an owner for an entry that is not an open join (stale) and on an open join with no owner.
 tip: seg_lake_earned_mb_maingate_through
 life_max: 80
-owners: {}
+owners:
+  card-road-stage10: m7-cdphase3 (Continue refills the permitted 8 HP loss)
