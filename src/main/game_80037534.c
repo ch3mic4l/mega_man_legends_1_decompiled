@@ -1739,8 +1739,8 @@ void Light_fixed_models(void) {
     }
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: 122 differing lines, 808 / 780 B. Independent whole-RAM fixture: src/pc/functest/Light_bake_item_faces.c; see docs/hard-m7-mainretry4.md. */
+/* FAKEMATCH(ps1-split, edited body): the lit colour is read whole through PS1_GET_BYTE_QUAD_WORD (R1) and in.cd keeps the original's unset
+ * slot through PS1_RESIDUE (R2) (user 2026-11-19). Fixture src/pc/functest/Light_bake_item_faces.c (see docs/hard-m7-mainretry4.md). */
 /* An item (+4: a primitive count in the top byte, the address of the primitive array below it): lights each 16-byte primitive: a flags
  * word (skipped when bit 26 is set and bit 24 is clear), then three packed corners (signed bytes, the y bytes negated); the face normal (the cross
  * product of two edges, scaled down to keep its largest component under 0x6883, then VectorNormal) goes through NormalColorCol with a
@@ -1771,10 +1771,10 @@ void Light_bake_item_faces(u8 *item) {
             v[0].vz = (s8)(wv >> 16);
             v[1].vx = (s8)(wv >> 24);
             wv = prim->b;
-            v[2].vy = -(s32)((u32)wv >> 24);
             v[1].vy = -(s32)(u8)wv;
             v[1].vz = (s8)(wv >> 8);
             v[2].vx = (s8)(wv >> 16);
+            v[2].vy = -(s32)(u8)(wv >> 24);
             wv = prim->c;
             v[2].vz = (s8)wv;
             e1.vx = v[1].vx - v[0].vx;
@@ -1809,9 +1809,6 @@ void Light_bake_item_faces(u8 *item) {
         prim++;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", Light_bake_item_faces);
-#endif
 
 /* The node address the stage's HED table (include/stagedata.h, STAGE_HED) pairs with the key key: the first record whose key word equals it, going on
  * while the node word of the next record is not 0 (the {0, 0} terminator) and not past 0x800 records; 0 when there is none.
