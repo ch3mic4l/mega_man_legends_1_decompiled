@@ -6,6 +6,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
+| lane3 | tools/pc/configure_pc.py, tools/pc/build_rev.py, tests/test_configure_pc.py (m7-gatelabel1-r1) | released; farm test: lane tip (orchestrator) |
 
 ## Coordination point: `game_80037534.c`
 
