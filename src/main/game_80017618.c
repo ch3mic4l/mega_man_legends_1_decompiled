@@ -1814,7 +1814,7 @@ s32 Sound_pitch_step_ratio(s32 steps) {
  * The fraction is in units of 1/128, and division rounds toward zero.
  * Functest: src/pc/functest/Sound_interpolate_pitch_ratio.c. Without
  * the block below, it is 9 differing lines, 96 vs 104 B. */
-/* FAKEMATCH(reload-block): the second lookup and the difference sit in a `do { } while (0)` block, the m7-farmperm3 permuter hit (refused 2026-10-23 / 11-03) */
+/* FAKEMATCH(reload-block, edited body): the second lookup and the difference sit in a `do { } while (0)` block, the m7-farmperm3 permuter hit (refused 2026-10-23 / 11-03) */
 s32 Sound_interpolate_pitch_ratio(s32 semitones, s32 fraction) {
     s32 base_ratio, next_ratio, difference;
 
