@@ -1027,3 +1027,20 @@ route bundle is deferred together. The current CPU timing default and rule
 R4 stay unchanged. Next work is a fresh train controller under the unchanged
 acceptance checks, followed by the whole charged chain and committed-tip
 state/child checks. Optional fast loading remains a post-1.0 feature.
+
+### Fresh train controller retry, m7-cdphase5 r1 (2026-11-27)
+
+Fresh feedback-controller beams used mob repulsion, absolute engine/car damage
+ranking, the car's observed open-state byte, and a car-destroyed seed with
+mob-focus behavior. These differ from the earlier phase/chord/hold sweeps.
+The completed beams evaluated 416, 1559 and 240 candidates; the last destroyed
+the final car but left engine life 960 and player HP 12. A further beam timed
+out (exit 124); one retained slice reached engine life 360, but no train-clear
+flag or release milestone passed. Slice minima are partial progress only.
+
+No controller passes isolation, so no route or charge-default change lands.
+Next: continue from the retained car-destroyed controller, repair engine-window
+positioning, then validate train/engine0/engine/clear/key3room/street3-out and
+maingate-entry's separate 4378/5250 press desync. Only a green combined charged
+chain and committed-tip child checks permit the default, routes, R4 update,
+deferred charged frame samples and exact R16 acknowledgements to land together.
