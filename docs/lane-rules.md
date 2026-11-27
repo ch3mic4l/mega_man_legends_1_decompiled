@@ -25,6 +25,9 @@ needs, whole, once, before the first edit; their rules bind whether or not you r
 - `docs/claims.md`, `docs/naming/<unit>.md`, `docs/naming-log/<unit>.md` and other row lists: keep **both** sides' rows.
 - `docs/claims.md` is one table: one line per row, exactly 3 cells (lane | scope | state), nothing else among the rows, an honest
   current state; `python3 tools/claimslint.py` must pass.
+- claimslint says `a row docs/claims-archive.md already holds` (a master merge brought moved rows back): run
+  `python3 tools/claimslint.py --archive` and commit both files (it drops only word-for-word copies of archived rows and moves
+  `released` rows; a row of yours that is not released stays).
 - A file your range did not change: take master's (`git checkout --theirs PATH`). The same lines in another order: master's order,
   one copy of each line.
 - Then `make check` and `make pc-check` before the merge commit; list each resolution in the report. BLOCKED only when a function your
@@ -35,7 +38,9 @@ needs, whole, once, before the first edit; their rules bind whether or not you r
 branch in the report. "Not counted" conflicts are fine. Put the last `branchclash:` line in the report.
 
 **Claims and naming preflight** [N1, N2]: renames follow the naming sheet (ruling 23: no **live** claim of another lane on the file
-or section). Add your own claim row before the first edit and release it in the last commit.
+or section). Add your own claim row before the first edit and release it in the last commit. `docs/claims.md` holds the live rows only:
+your released row stays there until the orchestrator's sweep (`tools/claimslint.py --archive`) moves it to the end of
+`docs/claims-archive.md` (append-only, the rows that are over; never edit it by hand).
 
 
 **Before the report.**

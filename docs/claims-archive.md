@@ -8,7 +8,7 @@ as it stood in `docs/claims.md`.
 What it holds: the first block (down to the first row from a later sweep) is the whole table of `docs/claims.md` as it stood
 at 41d94c7581 (newest first), less its 265 word-for-word repeats (union-merge copies, kept once): 2,347 rows, 2,082 distinct, by
 `tools/claimslint.py --archive --servbot` on 2026-11-27: 1,187 `released`; 578 whose task's attempts and fix rounds Servbot showed
-all done, failed or cancelled; 310 whose task Servbot has no record of (from before the queue log, 2026-10-23: historical under
+all done, failed or cancelled (none with a CHANGES review whose work is off master); 310 whose task Servbot has no record of (from before the queue log, 2026-10-23: historical under
 `docs/lane-rules-naming.md` [N1]); 7 naming no task, with a closed state. Later sweeps append the rows released since, in table
 order.
 

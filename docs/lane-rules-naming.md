@@ -28,7 +28,8 @@ no reason to demote or to drop the rename (user 2026-11-26 "Baseline them").
 - Allowed when no **live** claim of another lane covers its file or section. A row is live when its task (exact id and attempt) is
   `queued` or `running`, a fix task of it (`<task>fix*`) is `queued` or `running`, or its review said CHANGES and its work is not yet in
   master. A done task with no open fix round, or a task absent from `servbot ls --all` (before 2026-10-23), is historical; only a
-  failing Servbot read counts as live.
+  failing Servbot read counts as live. A row in `docs/claims-archive.md` is historical (the sweep moves only rows that are over);
+  the live-claim test reads `docs/claims.md`.
 - Apply it through three checks: **task** (each claim row's task, from `servbot ls --all --json`), **review** (any CHANGES verdict and
   whether its work is in master), **section** (`tools/branchclash.py` clean for the section on every open lane branch, and no rename
   hunk inside a function a live row claims). Also required: the range lint-clean at BASE (a `BASELINE` finding, [P20], does not count) and your own claim row before the first edit.
