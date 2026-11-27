@@ -1094,15 +1094,15 @@ s32 Start_confirm_return_to_title(u32 *state_word) {
     return 0;
 }
 
-#ifdef NON_MATCHING /* FUNCTIONAL: m7-bytepair3 (2026-11-17): the halfword read of D_800B5600 bytes 0 and 1 builds byte-identical only as one lhu over two elements of one byte array, a cast read (D16) the pair-read macro's limits refuse (devicelint: `X` or `X[0]` of two adjacent byte objects); docs/hard-m7-bytepair3.md; equiv: src/pc/functest/Start_reset_player_if_changed.c */
 /* A step of the START screen (D_800A38F8 holds the snapshot record `snap`): compares the snapshot's values (the halfword at +8 with D_800B5600, the byte +0xA with
  * D_800B5602, the signed byte +0xB with D_800B5320) with the world; if any differ it runs Actor_action_flags_reset and Actor_action_set_flag0 on the player, asks for func_8002EE90(8, 0x80)
  * when the saved mode (+0xB) is not the player's current one (+0x170) and clears the player's +0x110. Always returns 1 (the step is done). */
+/* FAKEMATCH(ps1-split, edited body): the snapshot's halfword at +8 and D_800B5600's first two bytes are each read with one lhu through PS1_GET_BYTES_HALF (user 2026-11-19, R1); m7-bytepair3's FUNCTIONAL row (docs/hard-m7-bytepair3.md); equiv: src/pc/functest/Start_reset_player_if_changed.c */
 s32 Start_reset_player_if_changed(u8 *snap) {
     u8 *player = D_800B51B0;
 
-    /* PS1-layout: the snapshot bytes +8..+0xB; the halfword at +8 assembled little-endian from its two bytes */
-    if (snap[0xB] != (s8)D_800B5320[0] || (u16)(snap[8] | (u32)snap[9] << 8) != PS1_GET_BYTE_PAIR_HALF(D_800B5600[0], D_800B5600[1]) /* one lhu over the first two list bytes */ || snap[0xA] != D_800B5600[2]) {
+    /* PS1-layout: the snapshot bytes +8..+0xB */
+    if (snap[0xB] != (s8)D_800B5320[0] || PS1_GET_BYTES_HALF(snap + 8) != PS1_GET_BYTES_HALF(D_800B5600) /* one lhu each: the snapshot's +8 and the first two list bytes */ || snap[0xA] != D_800B5600[2]) {
         Actor_action_flags_reset(player);
         Actor_action_set_flag0(player);
         if (snap[0xB] != ((PL_WORK *)player)->f170) {
@@ -1112,9 +1112,6 @@ s32 Start_reset_player_if_changed(u8 *snap) {
     }
     return 1;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", Start_reset_player_if_changed);
-#endif
 
 /* A START-screen helper (the sub-step that waits for the answer calls it): when the pad halfword D_800C0C2A has bit 0x8 or 0x1000 it plays sound 0x83, closes the message windows, stops all screen
  * effects, queues CD command 0x16 and returns 1; else 0. */
