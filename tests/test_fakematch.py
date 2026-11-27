@@ -746,6 +746,34 @@ def test_shared_header_rename_must_be_in_the_reviewed_range(tmp_path):
     assert r.returncode == 1 and "differs from the body promoted" in r.stdout, r.stdout + r.stderr
 
 
+@pytest.mark.parametrize("condition, replacement, ps1, pc, suffix, status", [
+    ("VERSION_PC", "SET_TAG(x, 8u);", "(x) = (n)", "pc_tag(x, n)", "return x;", 0),
+    ("VERSION_PC", "SET_TAG(x, 9u);", "(x) = (n)", "pc_tag(x, n)", "return x;", 1),
+    ("VERSION_PC", "SET_TAG(x, 8u);", "(x) = (n)", "pc_tag(x, n)", "return x + 1;", 1),
+    ("OTHER_BUILD", "SET_TAG(x, 8u);", "(x) = (n)", "pc_tag(x, n)", "return x;", 1),
+    ("VERSION_PC", "SET_TAG(x, 8u);", "pc_tag(x, n)", "pc_tag(x, n)", "return x;", 1),
+    ("VERSION_PC", "SET_TAG(x, 8u); x++;", "(x) = (n)", "pc_tag(x, n)", "return x;", 1),
+    ("VERSION_PC", "SET_TAG(x, 8u);", "(x) = (n)", "(x) = (n)", "return x;", 1),
+])
+def test_post_promotion_inline_pc_branch_to_macro(tmp_path, condition, replacement, ps1, pc, suffix, status):
+    _overlay_cpp_config(tmp_path)
+    (tmp_path / "include").mkdir()
+    (tmp_path / "include/tag.h").write_text(
+        f"#ifdef VERSION_PC\n#define SET_TAG(x, n) {pc}\n#else\n"
+        f"#define SET_TAG(x, n) {ps1}\n#endif\n")
+    include = '#include "tag.h"\n'
+    body = (f"int func_A(int x) {{\n#ifdef {condition}\n"
+            "pc_tag(x, 8u);\n#else\n(x) = (8u);\n#endif\nreturn x;\n}\n")
+    _promote(tmp_path, include + WRAP.format(body=body, name="func_A"), include + EDITED_MARK + body)
+    src = tmp_path / "src/ovl/st05/text.c"
+    src.write_text(include + EDITED_MARK + f"int func_A(int x) {{ {replacement} {suffix} }}\n")
+    _commit(tmp_path, "replace inline PC branch with split macro")
+    r = _range(tmp_path)
+    assert r.returncode == status, r.stdout + r.stderr
+    if status == 0:
+        assert "inline VERSION_PC -> SET_TAG" in r.stdout
+
+
 def test_body_check_rejects_a_retroactive_edited_body_marker(tmp_path):
     body = FUNC_A.replace("u8 sel", "s32 sel")
     _promote(tmp_path, WRAP.format(body=FUNC_A, name="func_A"), MARK + body)

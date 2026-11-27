@@ -1108,8 +1108,55 @@ def macro_context(rev, path, name):
         return bodies[0], *macros
 
 
+def inline_pc_macro_swap(old_def, new_def, old_path, path, parent, commit, name):
+    """One complete #ifdef VERSION_PC / #else block replaced by one split macro statement.
+    Surrounding raw tokens must stay identical. The whole PS1 definition must expand identically;
+    this does not admit other conditional rewrites or arbitrary edits hidden by preprocessing.
+    """
+    if old_def is None:
+        return ()
+    directives = [i for i, (kind, _) in enumerate(old_def) if kind == "pp"]
+    for i, start in enumerate(directives):
+        if old_def[start] != ("pp", "#ifdef VERSION_PC"):
+            continue
+        if i + 2 >= len(directives):
+            continue
+        middle, finish = directives[i + 1:i + 3]
+        if old_def[middle] != ("pp", "#else") or old_def[finish] != ("pp", "#endif"):
+            continue              # nested directives, #elif and other conditions need their own proof
+        prefix, suffix = old_def[:start], old_def[finish + 1:]
+        if (len(new_def) <= len(prefix) + len(suffix) or new_def[:len(prefix)] != prefix
+                or (suffix and new_def[-len(suffix):] != suffix)):
+            continue
+        call = new_def[len(prefix):len(new_def) - len(suffix)]
+        if (len(call) < 5 or call[0][0] != "id" or call[1] != ("op", "(")
+                or call[-2:] != [("op", ")"), ("op", ";")]):
+            continue
+        depth = 0
+        for k, tok in enumerate(call[1:-1], 1):
+            depth += 1 if tok == ("op", "(") else -1 if tok == ("op", ")") else 0
+            if depth <= 0 and k != len(call) - 2:
+                break
+        else:
+            if depth != 0 or any(k == "pp" for k, _ in call):
+                continue
+            try:
+                before = macro_context(parent, old_path, name)
+                after = macro_context(commit, path, name)
+            except (KeyError, OSError, subprocess.CalledProcessError, SystemExit):
+                continue
+            macro = call[0][1]
+            if (before and after and before[0] == after[0] and after[1].get(macro)
+                    and after[2].get(macro) and after[1][macro] != after[2][macro]):
+                return [("inline VERSION_PC", macro)]
+    return ()
+
+
 def macro_swap(old_def, new_def, old_path, path, parent, commit, name):
     """Prove a change consists of function-like macro name substitutions with identical PS1 expansion."""
+    inline = inline_pc_macro_swap(old_def, new_def, old_path, path, parent, commit, name)
+    if inline:
+        return inline
     if old_def is None or len(old_def) != len(new_def):
         return ()
     swaps = set()
