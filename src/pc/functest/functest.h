@@ -1318,3 +1318,5 @@ void functest_st05_St05_step_scene_actor_vertical_coast(void);
 void functest_st02_Stg_scene_init_script(void);
 void functest_st05_St05_step_paired_actor_wait_60_frames(void);
 void functest_st03_Stg_step_forest_dialog_lead(void);
+
+void functest_st01_St01_draw_title_strip(void);
