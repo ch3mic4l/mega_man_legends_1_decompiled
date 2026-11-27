@@ -1,4 +1,4 @@
-/* Equivalence test of `Actor_anim_step_secondary` (MATCHING since m7-farmperm3) (src/main/actor_anim.c): the animation tick of an actor record's second set of fields
+/* Equivalence test of `Actor_anim_step_secondary` (FAKEMATCH(frame-pad) since m7-mainpromo5; matched in m7-farmperm3) (src/main/actor_anim.c): the animation tick of an actor record's second set of fields
  * (+0xF8 the animation's entry table, +0xFC the current entry, +0x100 the word copied from it whose byte 1 is the hold count, +0x106 a halfword
  * set from the second argument; the third argument is not used). The expectation comes from the original asm, read instruction by instruction
  * (Actor_anim_step_secondary.s of the matching build's split):

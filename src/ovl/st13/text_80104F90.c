@@ -1381,11 +1381,20 @@ void Stg_scene_flag_wait_and_shrink(u8 *);
  * the overlay's next setup routine is called with obj. What the child is for is not known. */
 /* Initializes the object and its child, then runs the next setup step.
  * The child purpose and the remaining offset fields are unidentified. */
-#ifdef NON_MATCHING
+/* Class-E0 kind 0x16: the allocator returns a 0x50-byte slot.
+ * This initializer uses only the header and the position at +0x38. */
+typedef struct {
+ STG_REC_HEAD_PREFIX u8 f0F; STG_REC_010_B STG_REC_02C_GENERIC
+ StgPos f38;
+} StgChild16Rec;
+PS1_LAYOUT(StgChild16Rec,0x40);
+STATIC_ASSERT(STG_OFF(StgChild16Rec,f38)==0x38,child16_position);
+
+/* FAKEMATCH(D7, edited body): conservatively retain the saved member-address tier; f2C actually satisfies R2 (one registration call before its store, no intermediate view; the allocator follows the store); D7 refused 2026-11-02, allowed 2026-11-18. */
 void Stg_obj_init_child(u8 *obj_raw) {
     StgRec *obj = (StgRec *)obj_raw;
-    u32 *timer = &obj->f2C; /* D7 R2 (2026-11-11): addiu s2,s0,0x2C before func_8002F9C4; real member, one later store. */
-    StgRec *child;
+    u32 *timer = &obj->f2C; /* R2: real member address across one call. */
+    StgChild16Rec *child;
 
     PS1_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
     obj->f1C = 0;
@@ -1396,7 +1405,7 @@ void Stg_obj_init_child(u8 *obj_raw) {
     obj->f30 = 0;
     obj->f34 = 0;
     obj->f00 |= 6;
-    if (Game_stage[0] == STAGE_CARDON_RUINS) { /* codegen: one call per arm keeps a0 untouched in the first arm, as the original does */
+    if (Game_stage[0] == STAGE_CARDON_RUINS) {
         func_8002F9C4((u8 *)obj, &obj->f03);
     } else {
         func_8002F9C4((u8 *)obj, &obj->f0C);
@@ -1406,7 +1415,7 @@ void Stg_obj_init_child(u8 *obj_raw) {
     obj->f09 = 0;
     obj->state = 0;
     *timer = 0x1000;
-    child = (StgRec *)Pool_take_classE0_object();
+    child = (StgChild16Rec *)Pool_take_classE0_object();
     if (child != NULL) {
         child->f00 = 1;
         child->f02 = 0x16;
@@ -1431,9 +1440,6 @@ void Stg_obj_init_child(u8 *obj_raw) {
     }
     Stg_scene_flag_wait_and_shrink((u8 *)obj);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", Stg_obj_init_child);
-#endif
 
 
 /* State step of a record: calls func_800341BC with the position f38 lowered by 0x96 and the address of +0x30. In state 0, when scene flag 0x605
@@ -1444,13 +1450,13 @@ INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", Stg_obj_init_child);
  * fBD, sets state = 0 and clears scene flag 0x608 (stage 0xE) or 0x605 (stage 0x14). */
 /* Runs the scene-flag wait and timer step, updating the player and child on completion.
  * The owning scripted object is unidentified. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(D7): the f2C address survives several calls; outside the one-call R2 exception (2026-11-11). */
 void Stg_scene_flag_wait_and_shrink(u8 *header) {
     StgRec *rec = (StgRec *)header; /* table handler type */
     StgPos marker_pos;
     u32 scene_flag;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u32 *timer = &rec->f2C; /* D7 R2 (2026-11-11): addiu s4,s0,0x2C before func_800341BC; real member, later timer access. */
+    u32 *timer = &rec->f2C; /* addiu s4,s0,0x2C (after func_800341BC) precedes Sce_flag_test and later calls. */
 
     marker_pos = rec->f38;
     marker_pos.y -= 0x96;
@@ -1464,7 +1470,7 @@ void Stg_scene_flag_wait_and_shrink(u8 *header) {
             Moji_work_stop_all();
             func_80053A08(0, 9);
             rec->state = 1;
-            D_800B526D |= 0x40;
+            PS1_RAM_REF(u8, D_800B526D) |= 0x40;
         }
     }
     scene_flag = 0x608;
@@ -1511,9 +1517,6 @@ void Stg_scene_flag_wait_and_shrink(u8 *header) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", Stg_scene_flag_wait_and_shrink);
-#endif
 
 /* State 2 of the child object's table (slot 0 Stg_obj_init_child): the release.
  * Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
@@ -5548,9 +5551,11 @@ void Stg_actor_reaction_run_start(StgRec *rec) {
 /* The same function as st0e's Stg_actor_reaction_run (identical asm: tools/families.py). */
 /* Chooses the return yaw and starts a turn animation when contact flags
  * or f80 meet the turn condition. Otherwise continues forward movement. */
+/* FUNCTIONAL: use the real heading member directly; no one-field tail view.
+ * The assembly reloads f56 after animation. Guarded callback-order fixture:
+ * st13_Stg_actor_reaction_run. Ten linked lines differ (176 vs 184 B). */
 #ifdef NON_MATCHING
 void Stg_actor_reaction_run(StgRec *rec) {
-    StgTail348 *tail = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
 
     if ((rec->fC4 & 0xF00) || (u32)rec->f80 > 0x200000U) {
         rec->f380 = (rec->f56 + 0x800) & 0xFFF;
@@ -5561,7 +5566,7 @@ void Stg_actor_reaction_run(StgRec *rec) {
         }
         func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
         rec->state = 4;
-        tail->u38.h.f380 = (rec->f56 + 0x800) & 0xFFF;
+        rec->f380 = (rec->f56 + 0x800) & 0xFFF;
         return;
     }
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);

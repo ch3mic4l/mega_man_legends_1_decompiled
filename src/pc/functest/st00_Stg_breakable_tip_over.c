@@ -7,6 +7,7 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
+#include <stdlib.h>
 void st00__Stg_breakable_tip_over(StgRec *);
 #define REC 0x140000u
 #define FX 0x150000u
@@ -74,11 +75,13 @@ static long long debris(int kind,long long a,long long b,long long c) {
 void functest_st00_Stg_breakable_tip_over(void) {
     static const u8 flags[]={0,0x20,0x40,0x60,0xff};
     static const s32 values[]={-2147483647-1,-4096,-1,0,1,4096,2147483647};
-    u8 saved[WIN],savedfx[sizeof effects];
+    u8 *saved=malloc(PS1_RAM_SIZE);
     FtGenHook *oldgen=ft_hook_st00_Stg_breakable_tip_over,*olddebris=ft_hook_debris;
     FtRotY *oldy=ft_hook_RotMatrixY;FtScaleMat *oldscale=ft_hook_ScaleMatrix;
     unsigned n,f,v,k,i,serial=0;
-    memcpy(saved,ps1ram+REC,WIN);memcpy(savedfx,ps1ram+FX,sizeof savedfx);
+    FT_CHECK(saved != NULL);
+    if (!saved) return;
+    memcpy(saved,ps1ram,PS1_RAM_SIZE);
     ft_hook_st00_Stg_breakable_tip_over=generic;ft_hook_debris=debris;ft_hook_RotMatrixY=rotate_y;ft_hook_ScaleMatrix=scale;
     for(n=0;n<256;n++) for(f=0;f<5;f++) for(v=0;v<7;v++) for(k=0;k<8;k++) {
         for(i=0;i<WIN;i++) expected[i]=(u8)(i*37+serial);
@@ -90,6 +93,11 @@ void functest_st00_Stg_breakable_tip_over(void) {
         sine_result=values[(v+3)%7];cosine_result=values[(v+4)%7];
         st00__Stg_breakable_tip_over((StgRec *)(ps1ram+REC));check(7);FT_CHECK(allocations==(spawn?3u:0u));serial++;
     }
+    FT_CHECK(ft_hook_st00_Stg_breakable_tip_over==generic && ft_hook_debris==debris && ft_hook_RotMatrixY==rotate_y && ft_hook_ScaleMatrix==scale);
+    FT_CHECK(!memcmp(ps1ram,saved,REC));
+    FT_CHECK(!memcmp(ps1ram+REC+WIN,saved+REC+WIN,FX-REC-WIN));
+    FT_CHECK(!memcmp(ps1ram+FX+sizeof effects,saved+FX+sizeof effects,PS1_RAM_SIZE-FX-sizeof effects));
     ft_hook_st00_Stg_breakable_tip_over=oldgen;ft_hook_debris=olddebris;ft_hook_RotMatrixY=oldy;ft_hook_ScaleMatrix=oldscale;
-    memcpy(ps1ram+REC,saved,WIN);memcpy(ps1ram+FX,savedfx,sizeof savedfx);
+    memcpy(ps1ram,saved,PS1_RAM_SIZE);
+    free(saved);
 }

@@ -1476,24 +1476,22 @@ extern s32 D_80122B74;
 /* Restarts the two-channel script cursor at D_80122B68 (clears both channels' index and state bytes, +0..+5) and loads the
  * channels' script addresses from D_801219B0[table_index] and D_801219BC[table_index]. Called by the scene steps with 0..2.
  * The same function as st19's Stg_select_script_pair (identical asm: tools/families.py). */
-#ifdef NON_MATCHING
+/* FAKEMATCH(D7, carry-temp, edited body): one-use addresses of true three-word tables; first word carried across clears (2026-11-02 D7/D15; allowed 2026-11-18). */
 void Stg_select_script_pair(s32 table_index) {
-    u32 t; /* the first table read is kept in a local, taken between the stores as the original does */
+    s32 *script_word;
+    u32 t;
     D_80122B6A = 0;
     D_80122B69 = 0;
     D_80122B68 = 0;
-    /* byte-offset table reads: D_801219B0[table_index] lets cc1 hoist both loads to the top (14 lines differ) */
-    /* device: carry temp across a store, refused 2026-11-02 */
-    t = *(u32 *)((u8 *)D_801219B0 + table_index * 4);
+    script_word = &D_801219B0[table_index];
+    t = *script_word;
     D_80122B6D = 0;
     D_80122B6C = 0;
     D_80122B6B = 0;
     D_80122B70 = t;
-    D_80122B74 = *(u32 *)((u8 *)D_801219BC + table_index * 4);
+    script_word = &D_801219BC[table_index];
+    D_80122B74 = *script_word;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", Stg_select_script_pair);
-#endif
 
 /* The two-channel script cursor at D_80122B68 (PS1-layout): f2/f8 and f5/fC are index and data address of each channel. */
 typedef struct {

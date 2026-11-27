@@ -94,7 +94,7 @@ void Stg_entry_setup(void) {
  * clears D_800989FC. */
 void Stg_entry_finish_tracking_and_flags(void) {
     Scene_clear_spawned_actor_tracking();
-    Scene_apply_area_lock_rows((u8 *)&D_801058F8, (u8 *)&D_80105900[D_800C1B62[0]]);
+    Scene_apply_area_lock_rows((u8 *)&PS1_RAM_REF(s32, D_801058F8), (u8 *)&D_80105900[D_800C1B62[0]]);
     D_800989FC = 0;
 }
 
@@ -111,10 +111,10 @@ extern u32 D_80104E24[];
  * D_80104DE4[D_800C1B62[0]][D_800C1B61[0]] with &D_800989F8. */
 void Stg_area_handler_run(void) {
     if (Sce_flag_test(0x1FF) == 0) {
-        PS1_FN(StgArgFnR, D_80104E24[D_800C1B61[0]])(&D_800989F8);
+        PS1_FN(StgArgFnR, D_80104E24[D_800C1B61[0]])(&PS1_RAM_REF(s32, D_800989F8));
     }
     if (Sce_flag_test(0x1FF) != 0) {
-        PS1_FN(StgArgFn, PS1_P(u32, D_80104DE4[D_800C1B62[0]])[D_800C1B61[0]])(&D_800989F8);
+        PS1_FN(StgArgFn, PS1_P(u32, D_80104DE4[D_800C1B62[0]])[D_800C1B61[0]])(&PS1_RAM_REF(s32, D_800989F8));
     }
 }
 

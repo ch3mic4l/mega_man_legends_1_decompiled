@@ -7888,7 +7888,7 @@ s32 Moji_cmd_E7_call_stock_choice(MojiSlot *slot) {
     if (stock_index < 4) {
         Moji_write_number(0, stock_target - D_800C1B38[stock_index], parse_pos + 7);
     } else {
-        Moji_write_number(0, D_800C1B7B[-(s32)stock_index] * stock_target - *(s32 *)(D_800C1B7B - 0x1F - (s32)stock_index * 4), parse_pos + 7); /* PS1-layout: the words and bytes run downwards (signed index: stock_index is unsigned, and -stock_index would be a huge offset on the 64-bit host) */
+        Moji_write_number(0, (&PS1_RAM_REF(u8, D_800C1B7B[0]))[-(s32)stock_index] * stock_target - *(s32 *)(&PS1_RAM_REF(u8, D_800C1B7B[0]) - 0x1F - (s32)stock_index * 4), parse_pos + 7); /* PS1-layout: the words and bytes run downwards (signed index: stock_index is unsigned, and -stock_index would be a huge offset on the 64-bit host) */
     }
     slot->stack2[slot->hC0++] = slot->w6C + 2;
     slot->w6C = D_8008CE5C[D_800BE2F8[choice_index]];
@@ -9099,10 +9099,16 @@ void Hud_draw_sprite(u8 *rec, s32 x, s32 y, u32 size);
 
 extern u8 D_80098020[], D_8008D7C8[], D_8009802C[]; /* per frame / per step index tables */
 typedef struct {
-    u8 b00[8];
-    u16 size; /* 0x08: the size word handed with the sprite */
-    u8 b0A[0x0A];
+    u8 r, g, b, code; /* 0x00: the colour and GPU command word, copied whole to the primitive's +4 */
+    s16 offx, offy;   /* 0x04: the on-screen offset added to (x, y) */
+    u16 size;         /* 0x08: the width (also the size word handed with the sprite) */
+    s16 h;            /* 0x0A: the height */
+    u8 u, v;          /* 0x0C: the texture position */
+    u16 clut;         /* 0x0E */
+    u8 b10[2];        /* 0x10: not read by the draw */
+    u16 tpage;        /* 0x12 */
 } HudSprite; /* a sprite record (0x14 bytes) */
+PS1_LAYOUT(HudSprite, 0x14);
 typedef struct {
     HudSprite spr[5];
 } HudGaugeBlk; /* a gauge block: five sprite records (100 bytes) */
@@ -9765,7 +9771,7 @@ void Map_visit_init(s32 restore) {
         s32 fill = -1;
 
         words_left = 0x27F;
-        bitmap_word = D_800BD3B4;
+        bitmap_word = &PS1_RAM_REF(s32, D_800BD3B4[0]);
         do {
             *bitmap_word-- = fill;
         } while (--words_left >= 0);
@@ -10296,38 +10302,33 @@ extern BandColors Map_backdrop_colors[]; /* two rows, the upper and the lower ba
 /* Draws the map's backdrop: two Gouraud quads (POLY_G4, code 0x38) that cover the 320 x 240 screen, the upper band from y 0 to 120 and the lower from 120 to 240, with the corner colours of the band's four words
  * in the row of Map_backdrop_colors (the first corner's word gets the code byte), linked into the ordering table of D_80098934's DispBuf. The argument (Map_view_update passes its screen rectangle)
  * is not used. */
-/* FUNCTIONAL: D16 computed primitive word stores; the tried plain form changes PS1 bytes.
- * Retained C was byte-identical at the devsweep6 BASE; no new equivalence fixture. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(ps1-split, edited body): the tag word through PS1_SET_TAG_WORD and the four corner colour words through PS1_GET/SET_BYTE_QUAD_WORD (user 2026-11-19, R1); functest Map_backdrop_draw */
 void Map_backdrop_draw(RectU16 *unused) {
     s32 i = 0;
-    u32 *spp = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+    u32 *cursor = MEMMAP_PTR(SCRATCHPAD(0x70)); /* the primitive cursor word */
 
     for (; i < 2; i++) {
-        POLY_G4 *quad = PS1_P(POLY_G4, *spp);
+        POLY_G4 *quad = PS1_P(POLY_G4, *cursor);
         u32 corner3;
         u32 dbp;
 
-        *spp = PS1_A(quad + 1);
-        *(u32 *)quad = 0x08000000;
-        *(u32 *)&quad->r0 = Map_backdrop_colors[i].c0;
-        *(u32 *)&quad->r0 = *(u32 *)&quad->r0 | 0x38000000;
-        *(u32 *)&quad->r1 = Map_backdrop_colors[i].c1;
-        *(u32 *)&quad->r2 = Map_backdrop_colors[i].c2;
+        *cursor = PS1_A(quad + 1);
+        PS1_SET_TAG_WORD(quad->tag, 0x08000000);
+        PS1_SET_BYTE_QUAD_WORD(quad->r0, quad->g0, quad->b0, quad->code, Map_backdrop_colors[i].c0);
+        PS1_SET_BYTE_QUAD_WORD(quad->r0, quad->g0, quad->b0, quad->code, PS1_GET_BYTE_QUAD_WORD(quad->r0, quad->g0, quad->b0, quad->code) | 0x38000000);
+        PS1_SET_BYTE_QUAD_WORD(quad->r1, quad->g1, quad->b1, quad->pad0, Map_backdrop_colors[i].c1);
+        PS1_SET_BYTE_QUAD_WORD(quad->r2, quad->g2, quad->b2, quad->pad1, Map_backdrop_colors[i].c2);
         corner3 = Map_backdrop_colors[i].c3;
         dbp = D_80098934[0];
         quad->x0 = quad->x2 = 0;
         quad->x1 = quad->x3 = 0x140;
         quad->y0 = quad->y1 = 60 * (2 * i);
         quad->y2 = quad->y3 = (i + 1) * 120;
-        *(u32 *)&quad->r3 = corner3;
+        PS1_SET_BYTE_QUAD_WORD(quad->r3, quad->g3, quad->b3, quad->pad2, corner3);
         PS1_ORDER();
         addPrim(&PS1_P(DispBuf, dbp)->ot, quad);
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_backdrop_draw);
-#endif
 
 extern s16 Player_camouflage_timer[]; /* one halfword; [] preserves absolute addressing */
 

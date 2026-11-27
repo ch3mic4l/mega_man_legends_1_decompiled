@@ -758,7 +758,7 @@ void St17_init_group_orbit_actor(StgRec *obj) {
     obj->f24 = (u32)(s32)obj->pos.z << 0x10;
     obj->f20 = (u32)(s32)obj->pos.y << 0x10;
     for (i = 0; i < 0x40; i += 8) {
-        ((St17OrbitHit *)(D_80122AC8 + i))->hit = 0;
+        ((St17OrbitHit *)(&PS1_RAM_REF(u8, D_80122AC8[0]) + i))->hit = 0;
         ((St17OrbitNearState *)(D_80122ACC + i))->near_state = 0;
     }
     c->f02 = 0x80;

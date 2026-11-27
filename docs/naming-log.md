@@ -12909,6 +12909,17 @@ The first final PC check found the st1a shared-header declaration still at func_
 - Corrected st05 0x801183FC from `St05_step_paprika_voice_cue` to `St05_step_paprika_text_cue`: the counter reaches 8, then `func_80053A08(0, 4)` requests stage text entry 4 in slot 0. The callee forwards to `func_8005382C` with `STAGE_MSG_DATA`; neither body establishes a voice request. Updated the definition, INCLUDE_ASM fallback, four declarations, symbol, naming row and comment with tools/rename.py. FUNCTIONAL tier and executable statements retained verbatim.
 - P3: lane1 m7-stgsingle32 claimed six already-released swfix functions after m7-stgsingle31; the orchestrator directed lane1 to leave those addresses. This round changes only the Paprika cue identifier/comment.
 
+## m7-stgsingle35 r1
+
+- st04 `func_80106E84` -> `St04_step_anim_chain_10_11_17` (268 B), proposed by m7-stgsingle23 r1 and selected by m7-stgsingle33 r1. Source: linked body and its dispatch callers; animation IDs 0x10, 0x11 and 0x17 are explicit. Separate repair d41438a6f9 removes five plain casts and gives the f2/cnt halfword read its named pair macro. Focused fixture passes 345,600 sanitizer checks; wrong timer 0x15 mutant fails. This rename changes identifiers only; existing readable locals and short comment retained.
+
+- st17 `func_80103E6C` -> `St17_step_part_spiral`; proposal m7-stgsingle17 r1, selected in m7-stgsingle33 r1. D_8011B044 row 1 advances the radius and angle, derives X/Y from sine/cosine and applies axial Z impulses; negative Y is up. The depth local is now s32 after a separate byte-identical repair. Linked comparison and byte-identical check recorded in the m7-stgsingle35 r1 report; focused synthetic assembly oracle passes and rejects its behavior mutant.
+
+- st02 `func_80101154` -> `St02_step_flight_reset_and_effect_ramp`; proposal m7-stgsingle9 r1, selected in m7-stgsingle33 r1. D_8010738C row 22 resets the linked actor at frame zero, ramps the two effect counters from frame 0x73 and emits effect 7 on every eighth scratchpad tick. Two redundant casts were removed in a separate byte-identical repair. Linked comparison and byte-identical check recorded in the m7-stgsingle35 r1 report; focused synthetic assembly oracle passes and rejects its behavior mutant.
+
+- st04 `func_80106F90` -> `St04_step_quarter_turn_hit_check`; proposal m7-stgsingle23 r1, selected in m7-stgsingle33 r1. D_8010CA4C handler turns by a quarter turn, moves through func_8002FEA4, records the hit result from func_8004B414, then undoes the turn and sets completion mask 0x0001. Plain casts and the paired read were repaired separately with defined field access. Linked comparison and byte-identical check recorded in the m7-stgsingle35 r1 report; focused synthetic assembly oracle passes and rejects its behavior mutant.
+
+- st0e `func_8010BFB4` -> `Stg_init_flagged_model_effect`; proposal m7-stgsingle3 r1, selected in m7-stgsingle33 r1. Initializes the model colours, vertex cache and tile state used by Stg_step_flagged_model_effect; flag 0x62D restores cached colours. Original C retained as FUNCTIONAL: the computed +0xC store spans four fields (D16), and attempted typed views changed code generation. Demotion is authorized by m7-stgsingle35 r1. Linked comparison and byte-identical check recorded in the m7-stgsingle35 r1 report; focused synthetic assembly oracle passes and rejects its behavior mutant.
 ### m7-stgfam5plus6 r1: dispatch
 
 Individual census/table proposals, applied after exact-section ruling-23 and BASE lint checks. All C bodies retain their tiers and forms. Table entries below are the behaviour evidence.
@@ -13192,6 +13203,9 @@ CHANGES, not merged: its listed st10-st1f files and st04 `text_801061D8.c`). The
     blocker in `func_8003D6DC` is gone (FUNCTIONAL since 2026-11-18).
   - `func_80067E6C` -> `Score_records_init` (396 B, FUNCTIONAL, `game_80064060.c`; `f83142f46c`): the m7-fnname6 r1 proposal; the comment
     now says what the records hold (the timer word `Moji_draw_CD_write_number_glyphs` prints, the name `Moji_cmd_CE_name_entry` commits).
+    Missed step (recorded by m7-mainpromo5 r1, the m7-mainfake1 r1 review P3): this rename was committed at 13:21 (`f83142f46c`), before
+    the claim row was extended to `game_80064060.c` at 13:35 (`05d324854f`); the claim must precede the first edit. The name stands (no
+    other lane's live claim covered the file).
   - `func_8001B33C` -> `Sound_stop_used_slots` (168 B, FUNCTIONAL, `game_80017618.c`; `9336525206`): the m7-fnname5 r1 name; its
     FUNCTIONAL comment said "starts" and now says "stops" (the same calls precede `SsSeqClose` / `SsSepClose` in `Sound_command_start_sequence`).
   - `func_8005D298` -> `Hud_draw_sprite` (260 B, FUNCTIONAL, `game_800485E4.c`; `6e7ebf8503`): the m7-mainname15 r1 proposal; its D16

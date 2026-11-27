@@ -111,7 +111,7 @@ void Stg_entry_setup(void) {
  * D_800989FC to 0. */
 void Stg_entry_finish_tracking_and_flags(void) {
     Scene_clear_spawned_actor_tracking();
-    Scene_apply_area_lock_rows((u8 *)&D_8010C7D8, (u8 *)&D_8010C7E0[D_800C1B62[0]]);
+    Scene_apply_area_lock_rows((u8 *)&PS1_RAM_REF(s32, D_8010C7D8), (u8 *)&D_8010C7E0[D_800C1B62[0]]);
     D_800989FC = 0;
 }
 
@@ -192,7 +192,7 @@ extern u32 D_80098A58;
 void St0d_step_entry_flag_606_transition(StgRec *scene) {
     switch (scene->f04) {
     case 0:
-        Scene_spawn_list(&D_8010C780);
+        Scene_spawn_list(&PS1_RAM_REF(s32, D_8010C780));
         Stg_configure_boat_shop_tile(1);
         scene->f04++;
         break;
@@ -655,10 +655,10 @@ void St0d_cue_place_boat_shop_actor(StgRec *rec) {
         ((StgPos32 *)((u8 *)t + 0x1C))->y = 0xFE230000;
         ((StgPos32 *)((u8 *)t + 0x1C))->z = 0xFEFC0000;
         t->f56 = 0x5C7;
-        Scene_spawn_record(&D_8010C874);
+        Scene_spawn_record(&PS1_RAM_REF(u8, D_8010C874));
     }
     if (rec->f10 == 0x5A) {
-        Scene_spawn_record(&D_8010C89C);
+        Scene_spawn_record(&PS1_RAM_REF(u8, D_8010C89C));
     }
 }
 
@@ -684,7 +684,7 @@ extern s32 D_8010C888;
  * once the motion gate is clear. */
 void St0d_step_boat_shop_spawn_cue(StgRec *scene) {
     if (scene->f10 == 0) {
-        Scene_spawn_record((u8 *)&D_8010C888);
+        Scene_spawn_record((u8 *)&PS1_RAM_REF(s32, D_8010C888));
         Fade_start_task(2U);
     }
     if (D_80098A72 == 0) {
@@ -1042,7 +1042,7 @@ void St0d_cue_free_actors_and_load_3(StgRec *rec) {
         ((PL_WORK *)D_800B51B0)->f00 &= 0xFD;
         func_80031824(PS1_P(u8, rec->f2C));
         func_80031824(PS1_P(u8, rec->f30));
-        Scene_spawn_record((u8 *)&D_8010CF74);
+        Scene_spawn_record((u8 *)&PS1_RAM_REF(s32, D_8010CF74));
         St0d_load_boat_shop_stage_request(3);
     }
 }

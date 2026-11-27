@@ -68,4 +68,8 @@ void functest_st1a_Stg_init_actor_record(void) {
     }
     ft_gen_hook = old; memcpy(ps1ram + BASE, saved, SIZE); memcpy(ps1ram + PT, tables, 0x400); memcpy(ps1ram + DB, tables + 0x400, 0x1000);
     memcpy(ps1ram + 0x98844, globals, 4);
+    FT_CHECK(memcmp(ps1ram + BASE, saved, SIZE) == 0);
+    FT_CHECK(memcmp(ps1ram + PT, tables, 0x400) == 0);
+    FT_CHECK(memcmp(ps1ram + DB, tables + 0x400, 0x1000) == 0);
+    FT_CHECK(memcmp(ps1ram + 0x98844, globals, 4) == 0 && ft_gen_hook == old);
 }
