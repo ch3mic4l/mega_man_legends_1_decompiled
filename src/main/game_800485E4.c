@@ -9336,32 +9336,30 @@ void Hud_draw_sprite(u8 *rec, s32 x, s32 y, u32 size) {
     s32 offy = spr->offy;
     s32 tw = (s16)spr->size;
     s32 th = spr->h;
-    s32 width, height;
+    s32 w, h;
     POLY_FT4 *p;
     s32 x0, y0, x1, y1;
-    u32 *cursor;
     u32 *disp;
     u8 u, v;
 
     if ((size & 0xFFFF) != 0) {
-        width = size & 0xFF;
-        height = (size & 0xFFFF) >> 8;
+        w = size & 0xFF;
+        h = (size & 0xFFFF) >> 8;
     } else {
-        width = tw;
-        height = th;
+        w = tw;
+        h = th;
     }
     u = spr->u;
     v = spr->v;
-    cursor = MEMMAP_PTR(SCRATCHPAD(0x70)); /* the primitive cursor word */
-    p = PS1_P(POLY_FT4, *cursor);
-    *cursor = PS1_A(p + 1);
+    p = PS1_P(POLY_FT4, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(p + 1);
     PS1_SET_TAG_WORD(p->tag, 0x09000000); /* tag: 9 words, no link yet */
     PS1_SET_BYTE_QUAD_WORD(p->r0, p->g0, p->b0, p->code, PS1_GET_BYTE_QUAD_WORD(spr->r, spr->g, spr->b, spr->code));
     PS1_SET_BYTE_BYTE_HALF_WORD(p->u0, p->v0, p->clut, PS1_GET_BYTE_BYTE_HALF_WORD(spr->u, spr->v, spr->clut));
     x0 = x + offx;
     y0 = y + offy;
-    x1 = x0 + width;
-    y1 = y0 + height;
+    x1 = x0 + w;
+    y1 = y0 + h;
     p->tpage = spr->tpage;
     p->x0 = x0;
     p->y0 = y0;
