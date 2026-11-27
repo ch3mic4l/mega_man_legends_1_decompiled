@@ -63,7 +63,7 @@ census read the shared cards' images and found them equal to those checks ([5](5
 | 1 | `card-attack` | `new_game` | 87281 | 80 / 80 (check at 87279) | no | none | - |
 | 2 | `card-attack-unforged-win` | `card-attack` | 38201 | 80 / 80 (check at 38200) | no | none | - |
 | 3 | `card-cityhall-unforged-heal` | `card-attack-unforged-win` | 53683 | 80 / 80 (check at 53682) | no | none | - |
-| 4 | `card-road-stage10` | `card-cityhall-unforged-heal` | 30349 | 72 / 80 (check at 30348) | yes, +8 | none | m7-cdphase3 (Continue refills the permitted 8 HP loss) |
+| 4 | `card-road-stage10` | `card-cityhall-unforged-heal` | 30476 | 80 / 80 (check at 30474) | no | none | - |
 | 5 | `card-earned-woods-license` | `card-road-stage10` | 55524 | 80 / 80 (check at 55518) | no | none | - |
 | 6 | `card-earned-forest-604-survey` | `card-earned-woods-license` | 6188 | 80 / 80 (check at 6184) | no | none | - |
 | 7 | `card-earned-cardon-arrival-survey` | `card-earned-forest-604-survey` | 34667 | 80 / 80 (check at 34664) | no | none | - |
@@ -99,8 +99,7 @@ census read the shared cards' images and found them equal to those checks ([5](5
 | 37 | `card-lake-earned-mb-maingate-door` | `card-lake-earned-mb-maingate-entry` | 26356 | 112 / 112 (check at 26330) | no | none | - |
 | 38 | `seg_lake_earned_mb_maingate_through` | `card-lake-earned-mb-maingate-door` | - | no card: ends at the title (stage 1, chapter 0 at the last check, pass 77300) | - | none | - |
 
-Totals: 38 links (37 cards + 1 card-less leg); **0 forges (0 of them overrides)**; **1 joins below life_max** (rows 4), each a
-Continue that refills the difference. Owners: m7-cdphase3 (Continue refills the permitted 8 HP loss) (rows 4).
+Totals: 38 links (37 cards + 1 card-less leg); **0 forges (0 of them overrides)**; **0 joins below life_max**.
 <!-- chain-table:end -->
 
 The table and its totals are generated (m7-chaintable1): `.venv/bin/python tools/pc/chain_table.py --write` from the manifest;

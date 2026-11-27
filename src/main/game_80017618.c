@@ -260,7 +260,6 @@ void Stage_image_set_stp_bits(void) {
 
     do {
         pixel = *pixels;
-        PC_HOOK(cpu_mask_halfword, pixel != 0);
         if (pixel != 0) {
             if (pixel == mask_bit) {
                 *pixels = 0;

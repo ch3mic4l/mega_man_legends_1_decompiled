@@ -1593,14 +1593,12 @@ void Stage_idx_hed_init(void) {
     s32 i, j;
 
     for (i = 0; i < 0x800; i++) {
-        PC_HOOK(cpu_idx_record);
         if (((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[i].node == 0) {
             continue;
         }
         for (j = 0; j < 0x200; j++) {
             u32 node = ((HedRecord *)MEMMAP_PTR(STAGE_HED))[j].node;
 
-            PC_HOOK(cpu_idx_hed_step);
             if (node == 0) {
                 break;
             }
@@ -1761,14 +1759,12 @@ void Light_bake_item_faces(u8 *item) {
     in.g = 0x80;
     in.b = 0x80;
     PS1_RESIDUE(in.cd);
-    PC_HOOK(cpu_light_item);
     while (cnt-- != 0) {
         s32 m, s;
 
         if ((s32)(prim->flags << 5) >= 0 || (s32)(prim->flags << 7) < 0) {
             s32 wv;
 
-            PC_HOOK(cpu_light_prim);
             wv = prim->a;
             v[0].vx = (s8)wv;
             v[0].vy = -(s32)(u8)(wv >> 8);
@@ -1809,8 +1805,6 @@ void Light_bake_item_faces(u8 *item) {
             v[0].vz = e1.vz;
             NormalColorCol(&v[0], &in, &out);
             prim->flags = (PS1_GET_BYTE_QUAD_WORD(out.r, out.g, out.b, out.cd) & PSX_TAG_ADDR_MASK) | (prim->flags & ~PSX_TAG_ADDR_MASK);
-        } else {
-            PC_HOOK(cpu_light_skip);
         }
         prim++;
     }
