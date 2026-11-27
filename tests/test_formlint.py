@@ -985,3 +985,29 @@ SPLIT_TWICE = "    u32 x;\n    PS1_RESIDUE(r->b1);\n    x = PS1_GET_HALF_PAIR_WO
 
 def test_reread_split_macro_arguments_are_not_cached():
     assert formlint.rereads(macro_src(SPLIT_TWICE)) == []
+
+
+# main Hud_draw_sprite (m7-mainpromo6 r1 review P2): spr->v read once on its own and named once in the byte/byte/half word read; the
+# macro's PS1 branch reads the word at &spr->u, so caching spr->v in a local would put a local where the macro takes a field
+SPLIT_WORD3 = ("    u32 u, v, w;\n    u = r->b0;\n    v = r->b1;\n    w = PS1_GET_BYTE_BYTE_HALF_WORD(r->b0, r->b1, r->h2);\n"
+               "    PS1_SET_BYTE_BYTE_HALF_WORD(r->c0, r->c1, r->k2, w);\n    a = PS1_GET_HALF_BYTE_BYTE_WORD(r->h2, r->b2, r->b3) + r->b2;\n"
+               "    r->v = u + v + a;")
+# a field read on both sides of a byte-quad word store: the store writes it, so the two reads are not one value to cache
+SPLIT_QUAD = "    a = r->b0;\n    PS1_SET_BYTE_QUAD_WORD(r->b0, r->b1, r->b2, r->b3, 0);\n    r->v = a + r->b0;"
+NEW_WORD_MACROS = ("PS1_GET_HALF_BYTE_BYTE_WORD", "PS1_GET_BYTE_BYTE_HALF_WORD", "PS1_SET_BYTE_QUAD_WORD", "PS1_SET_BYTE_BYTE_HALF_WORD")
+
+
+def test_reread_word_split_macro_arguments_are_not_cached():
+    assert formlint.rereads(macro_src(SPLIT_WORD3)) == []
+    assert formlint.rereads(macro_src(SPLIT_QUAD)) == []
+
+
+def test_reread_word_split_macros_were_a_false_positive(monkeypatch):
+    """The findings the m7-mainpromo6fix r1 entries remove: with those four macros unknown, their field arguments look like rereads."""
+    known = {k: v for k, v in formlint.LVALUE_MACROS.items() if k not in NEW_WORD_MACROS}
+    monkeypatch.setattr(formlint, "LVALUE_MACROS", known)
+    monkeypatch.setattr(formlint, "LVALUE_MACRO_RE", re.compile(r"\b(" + "|".join(known) + r")\s*\("))
+    assert sorted(descs(formlint.rereads(macro_src(SPLIT_WORD3)))) == [
+        "reread `r->b0` x2 cached in a new local of the field's own type", "reread `r->b1` x2 cached in a new local of the field's own type",
+        "reread `r->b2` x2 cached in a new local of the field's own type", "reread `r->h2` x2 cached in a new local of the field's own type"]
+    assert descs(formlint.rereads(macro_src(SPLIT_QUAD))) == ["reread `r->b0` x3 cached in a new local of the field's own type"]
