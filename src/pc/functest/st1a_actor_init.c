@@ -2,7 +2,10 @@
 /* St1a_actor_init_with_owner.s: jal 17AB4(rec), lbu/addiu/sb +8, jal 18138(rec,owner).
  * The recording callees overwrite +8 to expose early loads; their snapshots
  * expose a moved/missing increment and swapped arguments. All 256 byte values
- * are tested, including wrap, with separate, identical and embedded owners. */
+ * are tested, including wrap, with separate, identical and embedded owners.
+ * The two model mutants are synthetic controls. Real-body mutant results are
+ * recorded separately; the saved RAM window and generic hook are restored
+ * and checked before returning. */
 #include "functest.h"
 #include "wraps.h"
 #include "common.h"
@@ -52,6 +55,7 @@ void functest_st1a_St1a_actor_init_with_owner(void) {
     static const u32 owners[] = {REC + 0x800u, REC, REC + 0x4e0u};
     unsigned i, n, mode, killed[3] = {0};
     u8 saved[SIZE];
+    FtGenHook *old_hook = ft_gen_hook;
     memcpy(saved, ps1ram + REC, SIZE);
     for (i = 0; i < SIZE; i++) before[i] = (u8)(i * 37u + 19u);
     for (mode = 0; mode < 6; mode++) {
@@ -65,7 +69,7 @@ void functest_st1a_St1a_actor_init_with_owner(void) {
             memcpy(ps1ram + REC, before, SIZE); image = ps1ram + REC; logp = &game_log;
             ft_gen_hook = hook;
             st1a__St1a_actor_init_with_owner(ps1ram + REC, ps1ram + owner_off);
-            ft_gen_hook = NULL;
+            ft_gen_hook = old_hook;
             FT_CHECK(memcmp(expected, ps1ram + REC, SIZE) == 0);
             FT_CHECK(memcmp(&model_log, &game_log, sizeof model_log) == 0);
             FT_CHECK(ps1ram[REC + 8] == (u8)((overwrite ? replacement : n) + 1u));
@@ -79,4 +83,7 @@ void functest_st1a_St1a_actor_init_with_owner(void) {
     }
     FT_CHECK(killed[1] >= 768); FT_CHECK(killed[2] == 1536);
     memcpy(ps1ram + REC, saved, SIZE);
+    ft_gen_hook = old_hook;
+    FT_CHECK(memcmp(ps1ram + REC, saved, SIZE) == 0);
+    FT_CHECK(ft_gen_hook == old_hook);
 }

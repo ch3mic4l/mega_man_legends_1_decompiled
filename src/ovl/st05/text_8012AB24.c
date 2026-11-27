@@ -1029,42 +1029,53 @@ void St05_dispatch_tossed_interaction_object(ObjHdr *hdr) {
 void St05_scale_model_matrix_0x200(StgRec *arg0);
 extern u32 D_801378B0[];
 
+typedef struct {
+    STG_REC_HEAD_PREFIX
+    s32 f10;
+    s16 f14, f16;
+    MATRIX matrix;
+    StgPos position;
+    u32 colour;
+    s32 f44;
+    s16 f48, f4A, f4C, f4E;
+} St05TurnedModelRec;
+PS1_LAYOUT(St05TurnedModelRec, 0x50);
+STATIC_ASSERT(STG_OFF(St05TurnedModelRec, matrix) == 0x18, st05_turned_matrix);
+STATIC_ASSERT(STG_OFF(St05TurnedModelRec, colour) == 0x40, st05_turned_colour);
+STATIC_ASSERT(STG_OFF(St05TurnedModelRec, f48) == 0x48, st05_turned_tail);
+
 /* Init step of the stage object St05_dispatch_tossed_interaction_object runs (sub-state 0 of its mode table D_801378A0): marks the record live and registered (bits 1 and 2 of the flag byte), looks its
  * entry up with func_8002F9C4 (the address of byte +3 as the key), resets the matrix at +0x18 to the identity turned about Y by the signed byte f0F in 1/4 turns (f0F << 10)
  * and scaled by 0x200 on each axis (St05_scale_model_matrix_0x200), sets the colour word f40 to grey 0x808080 and the handler table f10 to D_801378B0, clears the halfwords f48..f4E and the
  * two state bytes, and moves the record to mode 1. */
-/* FUNCTIONAL: D5: frame-slot sibling citation names no sibling in this file.
- * Original matching C retained verbatim; the PS1 build uses the original assembly. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(ps1-split, frame-pad, edited body): named matrix/halfword split stores (11-19); unused frame slot of sibling Stg_step_aimed_signal refused for MATCHING (11-07). Per-kind view spans the real matrix, colour and tail fields of this 0x50-byte class-E0 record. */
 void St05_init_turned_model_object(StgRec *obj) {
-    MATRIX *m = (MATRIX *)((u8 *)obj + 0x18); /* PS1-layout */
-    /* unused frame slot shared with the sibling functions Stg_step_aimed_signal, St05_step_kind9_animation_rows, Stg_throwable_launch (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    MATRIX *m = &((St05TurnedModelRec *)obj)->matrix; /* PS1-layout */
+    /* Sibling Stg_step_aimed_signal in st05/text_80111F80 has the same
+     * 40-byte frame: saves at sp+32/36, local area sp+16..31 unused. */
     s32 pad[4]; /* unused: the original's frame is 16 bytes larger than the C needs */
 
     obj->f00 |= 6;
     func_8002F9C4((u8 *)obj, &obj->f03);
     /* Matching: halfword matrix-member stores, including clearing the alignment padding, change 12 listing lines and grow this function from 168 to 188 bytes. */
-    *(s32 *)m = 0x1000; /* PS1-layout */
-    *(s32 *)((u8 *)m + 0x4) = 0; /* PS1-layout */
-    *(s32 *)((u8 *)m + 0x8) = 0x1000; /* PS1-layout */
-    *(s32 *)((u8 *)m + 0xC) = 0; /* PS1-layout */
-    *(s32 *)((u8 *)m + 0x10) = 0x1000; /* PS1-layout */
+    PS1_SET_HALF_PAIR_WORD(m->m[0][0], m->m[0][1], 0x1000); /* PS1-layout */
+    PS1_SET_HALF_PAIR_WORD(m->m[0][2], m->m[1][0], 0); /* PS1-layout */
+    PS1_SET_HALF_PAIR_WORD(m->m[1][1], m->m[1][2], 0x1000); /* PS1-layout */
+    PS1_SET_HALF_PAIR_WORD(m->m[2][0], m->m[2][1], 0); /* PS1-layout */
+    PS1_SET_MATRIX_PAD_WORD(*m, 0x1000); /* PS1-layout */
     m->t[0] = 0;
     m->t[1] = 0;
     m->t[2] = 0;
-    RotMatrixY((u32)(s32)*(s8 *)&obj->f0F << 0xA, m); /* a signed byte: the original loads it with lb */
+    RotMatrixY((u32)(s32)(s8)obj->f0F << 0xA, m); /* a signed byte: the original loads it with lb */
     St05_scale_model_matrix_0x200(obj);
-    obj->f40 = 0x808080;
+    ((St05TurnedModelRec *)obj)->colour = 0x808080;
     obj->f10 = (s32)PS1_A(D_801378B0);
-    STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
-    STG_SET_HALF_PAIR(obj->f4C, obj->f4E, 0, 0);
+    STG_SET_HALF_PAIR(((St05TurnedModelRec *)obj)->f48, ((St05TurnedModelRec *)obj)->f4A, 0, 0);
+    STG_SET_HALF_PAIR(((St05TurnedModelRec *)obj)->f4C, ((St05TurnedModelRec *)obj)->f4E, 0, 0);
     obj->f09 = 0;
     obj->state = 0;
     obj->f08++;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012AB24", St05_init_turned_model_object);
-#endif
 
 s32 Map_ground_height(s16 *p);
 

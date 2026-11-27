@@ -240,19 +240,18 @@ void func_801010C4(TitleCtl *ctl) {
 /* Title controller: at its counter f10 == 0 the object gets f15E = 0x2108; at 0x14A the records f2C and obj2 get f0C = 1; at 0x1AE the
  * object takes f09 = 1 and state 0; at 0x1B8 its f0B = 1; at 0x1EF the records f2C and obj2 get f0C = 2; at 0x219 the object takes f09 = 2
  * and state 0. */
-/* FUNCTIONAL: D5: frame-slot citation names no sibling in this file.
- * Original matching C retained verbatim; the PS1 build uses the original assembly. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(frame-pad): inherited unused 8-byte frame slot; siblings St00_scaling_object_step_toward_10_percent, St00_scaling_object_step_toward_100_percent and Stg_step_jittered_sprite are in st00/text_80111718.c (refused for MATCHING by the 2026-11-07 ruling). */
 void Title_step_cue_00_timed_actor_modes(TitleCtl *c) {
     StgRec *obj = PS1_P(StgRec, c->obj);
-    /* unused frame slot shared with the sibling functions St00_scaling_object_step_toward_10_percent, St00_scaling_object_step_toward_100_percent, Stg_step_jittered_sprite (in this unit): the same 8 B frame, registers saved at sp+none, unused local area sp+0..7 */
+    /* unused frame slot shared with the sibling functions St00_scaling_object_step_toward_10_percent, St00_scaling_object_step_toward_100_percent, Stg_step_jittered_sprite (in other st00 source files): the same 8 B frame, registers saved at sp+none, unused local area sp+0..7 */
     s32 pad[2]; /* unused: the original frame is 8 bytes larger than the C needs */
 
+    /* NEEDED (formlint): caching f10 changes 23 lines, 184 -> 168 B. */
     if (c->f10 == 0) {
         obj->f15E = 0x2108;
     }
     if (c->f10 == 0x14A) {
-        StgRec *a = PS1_P(StgRec, c->f2C); /* both records are loaded (f2C first) before the stores, as in the original */
+        StgRec *a = PS1_P(StgRec, c->f2C); /* NEEDED (formlint): caching f2C changes 35 lines, 184 -> 176 B; caching obj2 changes 37 lines, 184 -> 172 B. */
         StgRec *b = PS1_P(StgRec, c->obj2);
 
         b->f0C = 1;
@@ -266,7 +265,7 @@ void Title_step_cue_00_timed_actor_modes(TitleCtl *c) {
         obj->f0B = 1;
     }
     if (c->f10 == 0x1EF) {
-        StgRec *a = PS1_P(StgRec, c->f2C); /* both records are loaded (f2C first) before the stores, as in the original */
+        StgRec *a = PS1_P(StgRec, c->f2C); /* NEEDED (formlint): caching f2C changes 35 lines, 184 -> 176 B; caching obj2 changes 37 lines, 184 -> 172 B. */
         StgRec *b = PS1_P(StgRec, c->obj2);
 
         b->f0C = 2;
@@ -277,9 +276,7 @@ void Title_step_cue_00_timed_actor_modes(TitleCtl *c) {
         obj->state = 0;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", Title_step_cue_00_timed_actor_modes);
-#endif
+
 
 
 /* Title controller: at its counter 0 the record f28 gets mask 0x02 set in f00 and the object takes f09 = 3 and state 0; at 0x82 the records
@@ -807,12 +804,10 @@ extern u8 D_8011BE44[];
 /* Clears the low two bits of f00 in the record D_800B51B0, calls func_8001E6C0(0, 0, 0), stores the address of D_8011BB3C in D_800BC7F0,
  * sets D_800C3588 to 2, calls Scene_spawn_record for D_8011BB14 and D_8011BB14 + 0x14, stores the address of D_8011BE44 in the callback field
  * cb and clears f0B, f0A and f0C. */
-/* FUNCTIONAL: inherited D5 frame pad: its frame-slot siblings are in other st00 source files (a frame sibling must share the file, user 2026-11-07).
- * Matching C at BASE 53d1f45b70 is the equivalence proof; retained for NON_MATCHING (m7-mainname34 r1). */
-#ifdef NON_MATCHING
+/* FAKEMATCH(frame-pad): unused 8-byte frame slot; sibling Stg_kind_actor_update in another st00 file (refused for MATCHING, user 2026-11-07). */
 void St00_setup_ruin_exit_scene(TitleCtl *c) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    /* unused frame slot shared with the sibling functions Stg_kind_actor_update, St00_step_actor_contact_dispatch, Stg_two_child_actor_step_hud (in this unit): the same 40 B frame, registers saved at sp+24/28/32, unused local area sp+16..23, sp+36..39 */
+    /* Unused frame slot: sibling functions Stg_kind_actor_update, St00_step_actor_contact_dispatch, Stg_two_child_actor_step_hud (in other st00 source files) have the same 40 B frame, registers saved at sp+24/28/32, unused local area sp+16..23, sp+36..39 */
     s32 pad[2]; /* unused: the original frame is 8 bytes larger than the C needs */
 
     pl->f00 &= 0xFC;
@@ -826,9 +821,6 @@ void St00_setup_ruin_exit_scene(TitleCtl *c) {
     c->f0A = 0;
     c->f0C = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", St00_setup_ruin_exit_scene);
-#endif
 
 
 /* When the byte f08 is not 0xFF: calls the code address held in the word at +4 of the callback

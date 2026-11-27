@@ -195,6 +195,7 @@ static int run_case(const char *what, const In *in, unsigned seen[NFLAW + 2], co
     unsigned f;
     u32 k, o;
     Ev mev, aev;
+    FtGenHook *saved_hook = ft_gen_hook;
 
     memcpy(ps1ram, pat_ram, PS1_RAM_SIZE);
     wr8(ps1ram, O_REC + 0xDu, in->d);
@@ -217,7 +218,8 @@ static int run_case(const char *what, const In *in, unsigned seen[NFLAW + 2], co
     extra = 0;
     ft_gen_hook = gen;
     st1d__St1d_path_start_link_wait((u8 *)(ps1ram + O_REC));
-    ft_gen_hook = NULL;
+    ft_gen_hook = saved_hook;
+    FT_CHECK(ft_gen_hook == saved_hook);
 
     if (extra != 0 || real_ev.seen != 1 || !same_ev(&real_ev, &mev)) {
         fprintf(stderr, "st1d St1d_path_start_link_wait (%s): %d call(s) of func_800322A8 (want 1), %d unexpected hook calls, or the call differs\n", what, real_ev.seen, extra);
@@ -322,5 +324,6 @@ void functest_st1d_St1d_path_start_link_wait(void) {
         FT_CHECK(seen[f] >= 3);
     }
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);
+    FT_CHECK(memcmp(ps1ram, old_ram, PS1_RAM_SIZE) == 0);
     free(old_ram);
 }

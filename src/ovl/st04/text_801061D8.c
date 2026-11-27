@@ -754,7 +754,7 @@ PS1_LAYOUT(StgSub64, 0x40);
 
 /* D_8010CA4C handler: wait, turn a quarter turn, then move and check hits.
  * Store the hit class in the tail, count down and undo the turn.
- * Uses the StgSub64 tail fields and sets completion bit 1 when finished. */
+ * Uses the StgSub64 tail fields and sets completion mask 0x0001 when finished. */
 void St04_step_quarter_turn_hit_check(StgRec *obj) {
     StgSub64 *extended_sub;
     s32 hit;

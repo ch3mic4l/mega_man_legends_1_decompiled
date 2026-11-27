@@ -690,8 +690,7 @@ void St19_step_actor_script_11_cues(StgRec *r) {
 }
 
 /* If state == 0: func_800322A8(rec, 7, 0); Stg_init_script_pair_cursor(rec, rec + 0x4E0, 0x12); f0D = 0; state++. Then Stg_init_script_pair_cursor(rec, rec + 0x4E0, 0x13) when D_800C4C58 == 5, and (..., 0x12) when it == 0x3C. */
-/* FUNCTIONAL (retained device: D7, addr-across-call): the raw +0x4E0 address is formed at the top and held across the calls (D7, refused 2026-11-02), and the D_800C4C58 address is held in a pointer local for two reads across a call (refused 2026-11-09) */
-#ifdef NON_MATCHING
+/* FAKEMATCH(D7, addr-across-call, edited body): +0x4E0 sub-record and scene timer addresses survive calls (refused 2026-11-02 / 11-09); redundant state cast removed. */
 void St19_step_actor_clip_07_script_cues(StgRec *r) {
     /* device: early address held across calls (D7), refused */
     u8 *sub;
@@ -702,7 +701,7 @@ void St19_step_actor_clip_07_script_cues(StgRec *r) {
         func_800322A8((u8 *)r, 7, 0);
         Stg_init_script_pair_cursor(r, (St19Rec14 *)sub, 0x12);
         r->f0D = 0;
-        r->state = (u8) (r->state + 1);
+        r->state = r->state + 1;
     }
     pv = &D_800C4C58;
     if (*pv == 5) {
@@ -712,9 +711,6 @@ void St19_step_actor_clip_07_script_cues(StgRec *r) {
         Stg_init_script_pair_cursor(r, (St19Rec14 *)sub, 0x12);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80112D00", St19_step_actor_clip_07_script_cues);
-#endif
 
 /* Starts clip 8 and script 0x14. Selects script cues 0x15, 0x16 and 0x17 at
  * scene counts 0x1E, 0x87 and 0x8C or 0x96. */
@@ -818,8 +814,7 @@ void St19_select_late_actor_script_cues(StgRec *actor) {
 /* First call (state 0): sets pos to (0x3C, 0, 0x96) and f56 to 0, calls func_800322A8(rec, 1, 0), sets f114 to 7, calls Stg_init_script_pair_cursor
  * (argument 0x1F) on the block at +0x4E0, clears f0D and advances f0E and the state. Afterwards, while f0E is nonzero, subtracts 8 from
  * pos.z. */
-/* FUNCTIONAL (retained device: D7): the raw +0x4E0 address is formed at the top and passed once to Stg_init_script_pair_cursor after func_800322A8 (D7 one-use pointer, refused 2026-11-02; R1 covers only a typed sub-area, 2026-11-11) */
-#ifdef NON_MATCHING
+/* FAKEMATCH(D7): the +0x4E0 sub-record address is held across func_800322A8 for one call (refused 2026-11-02). */
 void St19_step_actor_clip_01_slide_z(StgRec *rec) {
     u8 *sub_rec;
 
@@ -841,9 +836,6 @@ void St19_step_actor_clip_01_slide_z(StgRec *rec) {
         rec->pos.z = rec->pos.z - 8;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80112D00", St19_step_actor_clip_01_slide_z);
-#endif
 
 extern s32 D_80119AE0[];
 extern s32 D_80119B60[];

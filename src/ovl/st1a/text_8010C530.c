@@ -1134,11 +1134,10 @@ void Stg_dispatch_zero_or_other_state(StgRec *obj) {
 
 /* Applies the hop launch impulse (upward f46), then advances the actor. */
 
-#ifdef NON_MATCHING
+/* FAKEMATCH(F1, edited body): one-statement do/while boundary; ruling 2026-11-18. */
 void Stg_actor_hit_hop_launch(StgRec *obj) {
     Stg_actor_hop_wall_stop(obj);
     if ((s8)obj->f74 == 0) {
-        do {
             if (obj->f09 == 6) {
                 obj->f44 = 0x40;
                 obj->f46 = -0xe0;
@@ -1147,14 +1146,10 @@ void Stg_actor_hit_hop_launch(StgRec *obj) {
                 obj->f46 = -0xa0;
             }
             obj->f4E = 0x20;
-        } while (0);
-        obj->state++;
+        do { obj->state++; } while (0); /* F1: one-statement boundary. */
     }
     Stg_actor_airborne_move(obj);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", Stg_actor_hit_hop_launch);
-#endif
 
 /* Calls Stg_actor_hop_wall_stop(rec). When the signed byte f74 is 0: with f09 == 6 it sets fAC = 4, f09 =
  * 7, state = 0, otherwise it calls Stg_actor_start_turn_around(rec). When f74 is nonzero it calls
@@ -2111,34 +2106,46 @@ PS1_LAYOUT(StgTmr, 8);
 
 /* The same function as st1d's Stg_init_actor_record (identical asm under masking of the relocations): the set-up of an actor record: clears the
  * counters at +0x54 / +0x58 and the motion words +0x350 / +0x354, sets flag 2, registers the record (func_8002F9C4) and starts the animation. */
-#ifdef NON_MATCHING
+typedef struct StgGunner348 {
+u16 flags; s16 f02, f04, f06; u32 f08, f0C;
+u8 pad10[8]; u8 chase[0x10]; u8 pad28[0x38]; u32 ground; s16 heading, countdown;
+} StgGunner348;
+PS1_LAYOUT(StgGunner348, 0x68);
+typedef struct StgGunnerRec {
+STG_REC_HEAD_PREFIX u8 f0F; STG_REC_010 STG_REC_0C4_GENERIC STG_REC_0CC SVECTOR f180[11]; StgTmr timer; u8 pad1E0[0xE8]; STG_REC_2C8 STG_REC_308_HEAD
+StgGunner348 gunner; u8 pad3B0[4]; u8 f3B4;
+} StgGunnerRec;
+PS1_LAYOUT(StgGunnerRec, 0x3B8);
+STATIC_ASSERT(STG_OFF(StgGunnerRec, timer) == 0x1D8, gunner_timer);
+STATIC_ASSERT(STG_OFF(StgGunnerRec, gunner) == 0x348, gunner_region);
+
+/* FAKEMATCH(D7, edited body): owning timer member address survives initialization calls (D7, refused 2026-11-02; allowed 2026-11-18). */
 void Stg_init_actor_record(u8 *p) {
-    StgRec *actor = (StgRec *)p; /* the table D_80131F14 calls it with a byte pointer */
+    StgRec *actor = (StgRec *)p;
     StgTmr *tmr;
-    u8 *group;
+    StgGunner348 *group;
     s32 hit_points;
 
     actor->f54 = 0;
     actor->f58 = 0;
     actor->f00 |= 2;
     actor->f0F = actor->f03 & 0xF;
-    group = (u8 *)actor + 0x348; /* PS1-layout: the group at +0x348 */
-    tmr = (StgTmr *)((u8 *)actor + 0x1D8); /* PS1-layout: the state timer record at +0x1D8, taken up front like the group, as the sibling steps do (st1d Stg_gunner_update, Stg_gunner_attack_step) */
-    func_8002F9C4((u8 *)actor, (u8 *)actor + 0xF); /* PS1-layout: the address of f0F as a byte pointer */
+    group = &((StgGunnerRec *)actor)->gunner; /* PS1-layout: the group at +0x348 */
+    tmr = &((StgGunnerRec *)actor)->timer; /* PS1-layout: the state timer record at +0x1D8, taken up front like the group, as the sibling steps do (Stg_gunner_update, Stg_gunner_attack_step) */
+    func_8002F9C4((u8 *)actor, &actor->f0F); /* PS1-layout: the address of f0F as a byte pointer */
     actor->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)actor + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set below */
-    *(u32 *)((u8 *)actor + 0x350) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)actor + 0x354) = 0; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(actor, 0x200, 0); /* f15E is set again below */
+    ((StgGunnerRec *)actor)->gunner.f08 = 0; /* PS1-layout */
+    ((StgGunnerRec *)actor)->gunner.f0C = 0; /* PS1-layout */
     if (!(actor->f03 & 0xF0)) {
         actor->f3B4 = 0x28;
     } else {
         actor->f3B4 = 8;
     }
-    *(s16 *)(group + 0x66) = 0; /* PS1-layout */
+    group->countdown = 0; /* PS1-layout */
     tmr->f0 = 0;
-    *((u8 *)actor + 0x73) = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xA]; /* PS1-layout */
-    Chase_init(group + 0x18, 7, -0x60); /* PS1-layout */
+    actor->f73 = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xA]; /* PS1-layout */
+    Chase_init(group->chase, 7, -0x60); /* PS1-layout */
     hit_points = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8] << 5;
     actor->fAC = 0;
     actor->f08 = 1;
@@ -2152,12 +2159,10 @@ void Stg_init_actor_record(u8 *p) {
     actor->fB0 = hit_points;
     actor->fB2 = hit_points;
     func_800322A8((u8 *)actor, (u8)actor->fAC, 0); /* the (u8) cast makes the reload an lbu, as the original (formlint: without it 1 differing line) */
-    *(u32 *)(group + 0x60) = func_8004B414((u8 *)actor); /* PS1-layout */
-    *(s16 *)(group + 0x64) = (actor->f56 + 0x800) & 0xFFF; /* PS1-layout */
+    group->ground = func_8004B414((u8 *)actor); /* PS1-layout */
+    group->heading = (actor->f56 + 0x800) & 0xFFF; /* PS1-layout */
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", Stg_init_actor_record);
-#endif
+
 
 /* Slot 1 (the per-frame update) of the gunner's mode table (st1a D_80131F14; slot 0 Stg_init_actor_record). Takes the hit damage
  * at +0x350 from f6E: at 0 or below it goes to Stg_gunner_defeat_bursts (f09 5); else a build-up past 0x10 x descriptor byte 9

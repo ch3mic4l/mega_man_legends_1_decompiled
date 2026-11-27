@@ -32,6 +32,17 @@ void functest_st13_Stg_lift_carry_player(void);
 void functest_st14_Stg_lift_carry_player(void);
 void functest_st09_Stg_child_actor_step(void);
 void functest_support_state_menus(void);
+void functest_st13_Stg_actor_reaction_run(void);
+void functest_st14_Stg_actor_reaction_run(void);
+void functest_st1d_Stg_actor_reaction_run(void);
+void functest_st1d_Subcity_step_actor_choose_turn(void);
+void functest_st18_St18_play_four_frame_uv_anim_once(void);
+void functest_st13_Stg_obj_init_child(void);
+void functest_st14_Stg_obj_init_child(void);
+void functest_st14_Stg_title_controller_phase_2_cue_row_1(void);
+void functest_st14_Stg_title_controller_phase_3_cue_rows_2_to_4(void);
+void functest_st14_Stg_title_controller_phase_4_start_row_5(void);
+void functest_st14_Stg_title_controller_phase_5_sequences(void);
 void functest_st05_St05_step_message_0B_camera(void);
 void functest_st05_Stg_talk_npc_wait_select_b(void);
 void functest_st05_func_801037CC(void);
@@ -46,6 +57,15 @@ void functest_Load_screen_step_grey_overlay(void);
 void functest_st00_Stg_child_actor_step(void);
 void functest_st09_St09_update_pacing_object(void);
 void functest_func_800665FC(void);
+void functest_st05_St05_init_turned_model_object(void);
+void functest_st03_Stg_step_forest_dialog_lead(void);
+void functest_st05_St05_step_paired_actor_wait_60_frames(void);
+void functest_st02_Stg_scene_init_script(void);
+void functest_st05_St05_step_scene_actor_vertical_coast(void);
+void functest_st00_Title_step_cue_00_timed_actor_modes(void);
+void functest_st00_St00_setup_ruin_exit_scene(void);
+void functest_st05_St05_step_paprika_scene_flag(void);
+void functest_st05_St05_step_paprika_text_cue(void);
 void functest_st09_Stg_init_actor_with_children(void);
 void functest_st17_St17_group_0B_step_scene_scripts(void);
 void functest_st17_St17_group_0B_step_timed_text(void);
@@ -223,6 +243,15 @@ static const struct {
     {"Nearobj_collide_pairs", functest_Nearobj_collide_pairs},
     {"st13_Stg_step_launched_object_blink_out", functest_st13_Stg_step_launched_object_blink_out},
     {"st05_Stg_near_mode2_walk", functest_st05_Stg_near_mode2_walk},
+    {"st05_St05_init_turned_model_object", functest_st05_St05_init_turned_model_object},
+    {"st05_St05_step_paprika_scene_flag", functest_st05_St05_step_paprika_scene_flag},
+    {"st03_Stg_step_forest_dialog_lead", functest_st03_Stg_step_forest_dialog_lead},
+    {"st05_St05_step_paired_actor_wait_60_frames", functest_st05_St05_step_paired_actor_wait_60_frames},
+    {"st02_Stg_scene_init_script", functest_st02_Stg_scene_init_script},
+    {"st05_St05_step_scene_actor_vertical_coast", functest_st05_St05_step_scene_actor_vertical_coast},
+    {"st00_Title_step_cue_00_timed_actor_modes", functest_st00_Title_step_cue_00_timed_actor_modes},
+    {"st00_St00_setup_ruin_exit_scene", functest_st00_St00_setup_ruin_exit_scene},
+    {"st05_St05_step_paprika_text_cue", functest_st05_St05_step_paprika_text_cue},
     {"st05_Stg_award_a_turn", functest_st05_Stg_award_a_turn},
     {"st08_Stg_route_group_unpack_slots", functest_st08_Stg_route_group_unpack_slots},
     {"st13_Stg_throwable_fly", functest_st13_Stg_throwable_fly},
@@ -280,6 +309,11 @@ static const struct {
     {"st19_St19_run_scene_script", functest_st19_St19_run_scene_script},
     {"st19_St19_sparks_step_draw", functest_st19_St19_sparks_step_draw},
     {"st19_St19_setup_stage_entry", functest_st19_St19_setup_stage_entry},
+    {"st13_Stg_actor_reaction_run", functest_st13_Stg_actor_reaction_run},
+    {"st14_Stg_actor_reaction_run", functest_st14_Stg_actor_reaction_run},
+    {"st1d_Stg_actor_reaction_run", functest_st1d_Stg_actor_reaction_run},
+    {"st1d_Subcity_step_actor_choose_turn", functest_st1d_Subcity_step_actor_choose_turn},
+    {"st18_St18_play_four_frame_uv_anim_once", functest_st18_St18_play_four_frame_uv_anim_once},
     {"st18_St18_init_object_and_set_y_neg_190", functest_st18_St18_init_object_and_set_y_neg_190},
     {"st18_St18_emit_type_0E_child_every_5_ticks", functest_st18_St18_emit_type_0E_child_every_5_ticks},
     {"st16_Stg_switch_linked_records", functest_st16_Stg_switch_linked_records},
@@ -984,7 +1018,13 @@ static const struct {
     {"st0e_Stg_chase_player_timed", functest_st0e_Stg_chase_player_timed},
     {"st14_Stg_chase_player_timed", functest_st14_Stg_chase_player_timed},
     {"st1d_Stg_chase_player_timed_b", functest_st1d_Stg_chase_player_timed_b},
+    {"st13_Stg_obj_init_child", functest_st13_Stg_obj_init_child},
+    {"st14_Stg_obj_init_child", functest_st14_Stg_obj_init_child},
     {"st14_Stg_title_controller_init", functest_st14_Stg_title_controller_init},
+    {"st14_Stg_title_controller_phase_2_cue_row_1", functest_st14_Stg_title_controller_phase_2_cue_row_1},
+    {"st14_Stg_title_controller_phase_3_cue_rows_2_to_4", functest_st14_Stg_title_controller_phase_3_cue_rows_2_to_4},
+    {"st14_Stg_title_controller_phase_4_start_row_5", functest_st14_Stg_title_controller_phase_4_start_row_5},
+    {"st14_Stg_title_controller_phase_5_sequences", functest_st14_Stg_title_controller_phase_5_sequences},
     {"st14_Stg_actor_variant_init", functest_st14_Stg_actor_variant_init},
     {"st1d_Stg_actor_variant_init", functest_st1d_Stg_actor_variant_init},
     {"st14_Stg_actor_update", functest_st14_Stg_actor_update},
@@ -1031,6 +1071,7 @@ static const struct {
     {"st0e_Stg_actor_variant_init", functest_st0e_Stg_actor_variant_init},
     {"st0e_Stg_title_controller_init", functest_st0e_Stg_title_controller_init},
     {"st1a_Stg_actor_hit_hop_launch", functest_st1a_Stg_actor_hit_hop_launch},
+    {"st1a_St1a_spawn_heading_effects_and_fade", functest_st1a_St1a_spawn_heading_effects_and_fade},
     {"st1a_Stg_ground_obj_mode1_watch", functest_st1a_Stg_ground_obj_mode1_watch},
     {"st1a_Stg_enemy_hit_step", functest_st1a_Stg_enemy_hit_step},
     {"st1a_Stg_actor_update", functest_st1a_Stg_actor_update},
