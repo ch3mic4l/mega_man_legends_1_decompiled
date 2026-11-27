@@ -2,6 +2,33 @@
 
 ## Current setup (moved from CLAUDE.md, 2026-10-10; it overrides older text below where they differ)
 
+**The team as of 2026-11-27 (m7-teamdocs1; this block overrides the per-pane text below where they differ).**
+- **One shared queue (user 2026-11-26 20:40, `.team/orch/speedup-2026-11-26.md` item 11).** A task names the **coder type** it needs (Opus,
+  Codex Sol, Neon: `servbot add --model`), not a lane, and any free coder of that type takes the next one by priority. A "lane" only names a
+  worktree and its branch; no lane has a task type (no "naming lane", "release lane", "PC-port lane" and the like). A task is bound to one lane
+  (`--lane`) only for a technical reason, and its brief says which: it builds on that lane's unmerged commits (a fix round, a follow-up of an
+  unmerged task), or it needs files that exist in that worktree only (gitignored play data, cards, recordings, permuter results). Briefs are
+  written for whoever takes them ("your pane's worktree and branch", Step 0 merges master first). **Queue depth:** for each coder type, keep at
+  least one more ready task than there are coders of that type running. Claims (`docs/claims.md`), `tools/branchclash.py` and one open tip
+  per lane stay as they are. The flow report's idle alert follows coders (`coder_idle_minutes`: a coder pane free while a ready task of its
+  model waits), not lanes.
+- **Coders (worktree, branch).** mml-coder (`~/MML1-farmhits`, `farmhits`, lane `lane1`), mml-coder2 (`~/MML1-decomp`, `decomp`), mml-coder3
+  (`~/MML1-lane3`, `lane3`), mml-coder4 (`~/MML1-lane4`, `lane4`, in the "MML Lane 5" tab), mml-coder5 (`~/MML1-swfix`, `swfix`, tab "MML Lane 5")
+  and mml-coder6 (`~/MML1-lane6`, `lane6`, tab "MML Lane 6", with its reviewer mml-reviewer6 beside it). Each pane's model is in
+  `~/MML1/config/servbot.yaml` (live, uncommitted) and `config/team-profiles.yaml`.
+- **mml-coder4 alternates (user 2026-11-26, speedup item 3):** Claude Opus 5.5 (medium) while Gemini 4 Neon's daily allowance is used up, agy
+  Gemini 4 Neon (medium) otherwise. Only the orchestrator switches it, and only between tasks: `.team/orch/lane4-switch.sh opus|neon` (it
+  refuses while a lane4 task runs or is parked; sets the pane model in `config/servbot.yaml`, restarts `servbot-dispatch`, restarts the
+  pane's agent). A team rebuild starts it as Claude; Neon comes back only through the script. The separate `mml-neon` pane is closed (11-25).
+- **Reviews are cross-provider** (Servbot `cross_provider_reviews`): Sol work is reviewed by Opus reviewers, Opus and Neon work by Codex.
+  **Neon never reviews** (user 2026-11-26). Until Mon 11-30 13:00 four reviewers run (speedup item 8): mml-reviewer and mml-reviewer2 (Opus)
+  and mml-reviewer5 and mml-reviewer6 (Codex); mml-reviewer3 and mml-reviewer4 are closed (`enabled: false`).
+- **Heavy runs go through the farm** (`make pc-test-farm`, `make pc-san-test-farm`, farm jobs; `docs/lane-rules.md` "Farm first"), never
+  `tools/ci_remote.sh` (not used directly since 2026-10-24); `make check` and `make pc-check` stay in the lane's own tree.
+- **Usage schedule (user 2026-11-26 about 20:05, speedup item 7):** mml-coder (lane1) and mml-coder5 (swfix) are paused until the Claude
+  reset, Mon 2026-11-30 13:00; then the team is re-planned (by the item's plan: four Opus coders and one Sol until the Codex reset Thu 12-03
+  07:00).
+
 **Workers read `docs/lane-rules.md`, not this file** (user 2026-10-24, lower token use): the dispatch prompt names its "Coder rules" or
 "Reviewer rules" section, and briefs cite it instead of the sections below. A rule change goes into both. Since 2026-11-15 the function
 rules (refused forms, MATCHING rulings, naming pass, lints) are a second sheet, `docs/lane-rules-functions.md`: "Coder rules" sends
@@ -34,18 +61,18 @@ Inside Herdr, these roles share this repo: **mml-orchestrator** (you, talking to
 delegating), **mml-coder** (Claude Sonnet 5.5, high effort — implements), **mml-coder2** (same model and
 flags, works in the git worktree `~/MML1-decomp` on branch `decomp`, managed by the orchestrator; if that
 worktree is missing or not on `decomp` the team is built without it, `MML_CODER2=0` also leaves it out),
-**mml-coder3** (same again, works in the git worktree `~/MML1-lane3` on branch `lane3` on the PC port; the same
+**mml-coder3** (same again, works in the git worktree `~/MML1-lane3` on branch `lane3`; the same
 rules, `MML_CODER3=0`/`MML_CODER3_DIR`), **mml-reviewer** (Codex
 `gpt-6.1-sol`, medium effort since 2026-10-26 (user, after the Terra test; low 2026-10-24..26) — reviews for all the coders, never edits or commits), **mml-reviewer2** (a second Codex reviewer
 started the same way, `/rename MML Reviewer 2`; `MML_REVIEWER2=0`; its failure is not fatal to the team) and **mml-reviewer3**
 (a third, `/rename MML Reviewer 3`, the same way; `MML_REVIEWER3=0`; its failure is not fatal either). The three reviewers share the
 reviews (the Haiku swarm's patches make many). **mml-coder4** (lane 4, `~/MML1-lane4`, branch `lane4`; same model and flags as
-coder2) was retired 2026-10-09 and **revived by the user on 2026-10-23** as an extra coding lane whose heavy runs (clean builds,
-full pc-test, pc-san-test, mutants) go to the remote runner (`tools/ci_remote.sh`); the user's `.claude/settings.local.json`
+coder2) was retired 2026-10-09 and **revived by the user on 2026-10-23** as an extra coding lane whose heavy runs (full pc-test,
+pc-san-test, mutants) go through the farm (`make pc-test-farm`, `make pc-san-test-farm`; the remote runner is not used since 2026-10-24); the user's `.claude/settings.local.json`
 sets `MML_CODER4=1`. **Its pane is in the Lane 5 tab (user 2026-10-23), below coder5**, not in the main grid; the shared reviewers review it.
 **Lane 5 (user 2026-10-19) lives in a second tab** of the orchestrator's workspace, labelled `MML Lane 5`, and `team.sh` builds it:
 **mml-coder5** (same model and flags as the other coders, `-n "MML Coder 5"`; works in the git worktree `~/MML1-swfix` on branch
-`swfix` on the swarm's give-ups and hard overlay functions, `MML_CODER5=0` / `MML_CODER5_DIR`), **mml-coder4** below it (the
+`swfix`, `MML_CODER5=0` / `MML_CODER5_DIR`), **mml-coder4** below it (the
 `~/MML1-lane4` worktree, `MML_CODER4=0` / `MML_CODER4_DIR`), **mml-reviewer4** and **mml-reviewer5**
 (Codex, started and renamed like the other reviewers, `/rename MML Reviewer 4` / `5`, `MML_REVIEWER4=0` / `MML_REVIEWER5=0`).
 ```
@@ -56,14 +83,15 @@ sets `MML_CODER4=1`. **Its pane is in the Lane 5 tab (user 2026-10-23), below co
 All three splits are `0.5` (the right split is made first, full height; then the two down splits). A missing member leaves its partner alone in
 its column, full height: with no coder5, coder4 takes coder5's place (left, full height); with only coder4 enabled (no coder5, no
 reviewer4/5) the tab is made for coder4 alone. Every lane-5 failure (the worktree, the tab, a split, a start, a brief), coder4's included, is a WARN, never fatal: the main team comes
-up without lane 5. Dispatch lane-5 work to `mml-coder5` (absolute report paths under this checkout's `.team/`) and its reviews to
-`mml-reviewer4` / `mml-reviewer5`; lane-4 work to `mml-coder4` (reviews by any reviewer); "Lane 5" under "Older overview" has the mechanism.
+up without lane 5. Work reaches these panes through the shared queue like every other pane (by coder type; reviews by any reviewer of the
+other provider); "Lane 5" under "Older overview" has the mechanism.
 **Lane 6 (user 2026-10-23) lives in a third tab**, `MML Lane 6`, built by `team.sh` after lane 5's in the same way:
-**mml-coder6** (Claude Opus 5.5, `-n "MML Coder 6"`; the git worktree `~/MML1-lane6` on branch `lane6`, on main's big FUNCTIONAL functions;
+**mml-coder6** (Claude Opus 5.5, `-n "MML Coder 6"`; the git worktree `~/MML1-lane6` on branch `lane6`;
 `MML_CODER6=0` / `MML_CODER6_DIR` / `MML_CODER6_MODEL`) on the left and **mml-reviewer6** (Codex, `/rename MML Reviewer 6`, `MML_REVIEWER6=0`) on
 the right, one split of `0.5`; a missing member leaves its partner alone in the tab; every lane-6 failure is a WARN that drops lane 6 alone (lane 5 and the
 main team come up regardless). Work for it goes through the work queue below.
-**The Neon lane (user 2026-11-24 22:22) is idle: no tasks until the user says.** **mml-neon** (the Antigravity CLI `agy`, Gemini 4 Neon medium;
+**The Neon lane (user 2026-11-24 22:22): its pane is closed since 2026-11-25 11:33 (mml-coder4 runs Neon instead, see the block above);** the text
+below is how it ran. **mml-neon** (the Antigravity CLI `agy`, Gemini 4 Neon medium;
 lane `neon`, the git worktree `~/MML1-neon` on branch `neon`) sits in the `MML Lane 6` tab. It is started **by hand**, not by `tools/team.sh`, so a
 team rebuild leaves it alone: `herdr agent start mml-neon --kind agy --pane P -- agy --settings FILE`, where FILE trusts the worktree
 (`trustedWorkspaces`) and holds the `permissions.allow` list (an untrusted folder shows a trust chooser that nothing answers). Servbot drives it as agent
@@ -93,10 +121,9 @@ run that failed partway, a pane made by hand): move a pane from another tab with
 (a move within the same tab is refused; park the pane in a new tab first), then `herdr pane swap --source-pane A --target-pane B` into place;
 a reviewer3 made by hand needs `/new`, `/rename MML Reviewer 3` and the "Reviewer brief" prompt.
 The hook can't set the session name or `/rc` itself, which is why the orchestrator is launched by
-hand. As orchestrator: send all coding tasks to `mml-coder` (or `mml-coder2` for `decomp` work, `mml-coder3` for PC-port work, naming
-absolute report paths under this checkout's `.team/`) and every diff to a reviewer (`mml-reviewer`, `mml-reviewer2` or `mml-reviewer3`) before
-committing — see `docs/team.md` for the roles and the review loop. If your own pane is named
-`mml-coder`, `mml-coder2`, `mml-coder3`, `mml-coder4`, `mml-coder5`, `mml-reviewer`, `mml-reviewer2`, `mml-reviewer3`, `mml-reviewer4`, `mml-reviewer5` or `mml-automater`, or titled `MML Coder*`, `MML Reviewer*` or `MML Automater` (the authoritative check — a Herdr restart restores pane
+hand. As orchestrator: queue every coding task by coder type through Servbot (absolute report paths; a lane only for a technical reason) and
+every diff for a review by the other provider before merging — see `docs/team.md` for the roles and the review loop. If your own pane is named
+`mml-coder`, `mml-coder2` to `mml-coder6`, `mml-neon`, `mml-reviewer`, `mml-reviewer2` to `mml-reviewer6` or `mml-automater`, or titled `MML Coder*`, `MML Reviewer*` or `MML Automater` (the authoritative check — a Herdr restart restores pane
 names and titles but not per-pane env, so `MML_ROLE` is only ever a hint; see `docs/team.md`), you are not the
 orchestrator: read `docs/team.md` and don't start the team.
 
@@ -568,7 +595,7 @@ The orchestrator's tasks name **absolute** report paths under `/home/chris/MML1/
 
 Read after the Coder brief (the same rules apply; this section only changes where things are). You work
 **only** in your own git worktree, `~/MML1-lane3`, on branch `lane3`; never touch `master` and never push.
-Your lane is the PC port (`docs/pc-port.md`, `docs/PLAN.md` M6/M7), not decompilation. The orchestrator's tasks
+Your tasks come from the shared queue (any kind its brief names). The orchestrator's tasks
 name **absolute** report paths under `/home/chris/MML1/.team/` (e.g. `/home/chris/MML1/.team/foo-r1-report.md`):
 write the report there, not under the worktree's own `.team/`. Commit on `lane3` when (and only when) a task
 says so, following CLAUDE.md's commit rules, with `make check` green before each commit. Reply in this pane as the
@@ -579,8 +606,8 @@ Coder brief says.
 Read after the Coder brief (the same rules apply; this section only changes where things are). You work
 **only** in your own git worktree, `~/MML1-lane4`, on branch `lane4`; never touch `master` and never push.
 Your lane (revived 2026-10-23) takes the work the task briefs give it (the per-function loop is in `CLAUDE.md`).
-Heavy runs go to the remote runner, not this machine: `tools/ci_remote.sh --rev SHA --steps STEP --wait 3600`
-("Remote check runner" below; one run per host, so it may queue); `make check` and `make pc-check` stay local. The orchestrator's tasks
+Heavy runs go through the farm, not this machine (`make pc-test-farm`, `make pc-san-test-farm`; `docs/lane-rules.md` "Farm first");
+`make check` and `make pc-check` stay local. The orchestrator's tasks
 name **absolute** report paths under `/home/chris/MML1/.team/` (e.g. `/home/chris/MML1/.team/foo-r1-report.md`):
 write the report there, not under the worktree's own `.team/`. Commit on `lane4` when (and only when) a task
 says so, following CLAUDE.md's commit rules, with `make check` green before each commit. Reply in this pane as the
@@ -590,8 +617,7 @@ Coder brief says.
 
 Read after the Coder brief (the same rules apply; this section only changes where things are). You work
 **only** in your own git worktree, `~/MML1-swfix`, on branch `swfix`; never touch `master` and never push.
-Your lane is the swarm's give-ups and the hard overlay functions, converted by hand to byte-matching C (MATCHING;
-the task names its pool and its boundaries, the per-function loop is in `CLAUDE.md`). The orchestrator's tasks
+Your tasks come from the shared queue (any kind its brief names; the per-function loop is in `CLAUDE.md`). The orchestrator's tasks
 name **absolute** report paths under `/home/chris/MML1/.team/` (e.g. `/home/chris/MML1/.team/foo-r1-report.md`):
 write the report there, not under the worktree's own `.team/`. Commit on `swfix` when (and only when) a task
 says so, following CLAUDE.md's commit rules, with `make check` green before each commit. Reply in this pane as the
@@ -601,9 +627,8 @@ Coder brief says.
 
 Read after the Coder brief (the same rules apply; this section only changes where things are). You work
 **only** in your own git worktree, `~/MML1-lane6`, on branch `lane6`; never touch `master` and never push.
-Your lane (user 2026-10-23, Claude Opus 5.5) is the main EXE's hard tail: main's FUNCTIONAL functions (`#ifdef NON_MATCHING`) of 1,000 B and
-more, largest first, converted by hand to byte-matching C (MATCHING; the task names its boundaries, the per-function loop is in `CLAUDE.md`).
-Heavy runs go off this machine (`make pc-test-farm`, `make pc-san-test-farm`, `tools/ci_remote.sh`); `make check` and `make pc-check` stay local.
+Your tasks come from the shared queue (any kind its brief names; the per-function loop is in `CLAUDE.md`).
+Heavy runs go through the farm (`make pc-test-farm`, `make pc-san-test-farm`); `make check` and `make pc-check` stay local.
 The orchestrator's tasks name **absolute** report paths under `/home/chris/MML1/.team/`: write the report there, not under the worktree's own
 `.team/`. Commit on `lane6` when (and only when) a task says so, following CLAUDE.md's commit rules, with `make check` green before each commit.
 Reply in this pane as the Coder brief says.
