@@ -1,0 +1,28 @@
+# The lint baseline (user 2026-11-26 "Baseline them"; m7-lintbase1; tools/lint_accepted.py, "the baseline"): every finding fakematch
+# reported on master at ab4aa9f2a61752c5413df670814e6172367d6a20 that no hand entry of config/lint_accepted.yaml takes, one entry each, for the functions of
+# main game_800485E4. A range check skips such a finding only on a body that is the one hashed here or a proven rename of it (a commit
+# that also builds byte-identical); a changed body or text counts again. Generated: do not edit by hand;
+# `.venv/bin/python tools/lint_accepted.py --baseline ab4aa9f2a61752c5413df670814e6172367d6a20 --tool fakematch --write` rewrites it, `--check` compares it.
+
+- id: "bl-fakematch-main.game_800485E4-Map_clip_wall_left_bottom-1"
+  kind: "baseline"
+  tool: "fakematch"
+  rule: "fakematch history"
+  file: "src/main/game_800485E4.c"
+  function: "Map_clip_wall_left_bottom"
+  text: "Map_clip_wall_left_bottom: FAKEMATCH body differs from the FUNCTIONAL body it replaced (src/main/game_800485E4.c at 4ed8f95d8f98^, then named func_8004ECD0; promoted in 4ed8f95d8f98): `) ) ; s32 dx , dy` -> `) ) ; s16 * point_x ;`; only the wrapper, the marker and comments may change"
+  body_sha256: "7fc3a755f3a8aeaf93f8afe4fe0c2c95968e76422b7fb836c87f8ef2ec3a1e73"
+  base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
+  ruling: "user 2026-11-26 Baseline them"
+  commits: "4ed8f95d8f98c2e2192ac8c0b2db76db95c1782b 6639ffe9e6c885a526317a4e2e62c327f147bdca"
+- id: "bl-fakematch-main.game_800485E4-Map_clip_wall_left_top-1"
+  kind: "baseline"
+  tool: "fakematch"
+  rule: "fakematch history"
+  file: "src/main/game_800485E4.c"
+  function: "Map_clip_wall_left_top"
+  text: "Map_clip_wall_left_top: FAKEMATCH body differs from the FUNCTIONAL body it replaced (src/main/game_800485E4.c at 6cae71d502ba^, then named func_8004E750; promoted in 6cae71d502ba): `) ) ; s32 dx , dy` -> `) ) ; s16 * point_x ;`; only the wrapper, the marker and comments may change"
+  body_sha256: "3b9ffbf85d50ea6ae0ccdb4e276c750c0975e5cb369b2dadaaf99810dad4338a"
+  base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
+  ruling: "user 2026-11-26 Baseline them"
+  commits: "6cae71d502ba411e7d05b4a4a52cb97e1b1df95f 6639ffe9e6c885a526317a4e2e62c327f147bdca"

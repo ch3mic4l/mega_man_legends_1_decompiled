@@ -16,7 +16,9 @@ on the merged tree and commits). Then it says what happened and exits, so the or
 
 A merge FAILED whose output has mergetip.sh's `CHECK FAILED` line holds that tip at that revision (`.team/orch/checkfailed.json`,
 m7-orchtool2): later polls pass it over (said once on stdout, no am log, so only the first failure wakes the orchestrator) until the
-tip's revision changes; other ready tips merge meanwhile. A conflict or other failure is not held.
+tip's revision changes; other ready tips merge meanwhile. A conflict or other failure is not held. The hold keeps the CHECK FAILED line as
+its reason (`why`), which tools/flowreport.py shows; mergetip.sh's demotion tripwire (tools/demotecheck.py, m7-demtrip1) ends in such a
+line before any merge (`CHECK FAILED (demotions no brief names: unit:name, ...)`), so a tip with an unnamed demotion is held this way.
 
 The line goes to stdout and, with the merge command's last lines, to `.team/orch/am-MMDD-HHMM.log`. It does nothing while
 `.git/MERGE_HEAD` exists (a merge is open) or while a gate runs (`tools/orch/gate.sh` holds `.team/orch/gate.lock`; m7-gatelock1,
@@ -63,7 +65,9 @@ RETESTS_FILE = ".team/orch/retests.json"                    # {tip id: {"jobs": 
 #                                                                          "src": the failed job it replaces, "rev": that tip revision}}
 #                                                              (saved before the first `tip edit`; a bare job id is the old form, no source)
 NO_VERDICT_RE = re.compile(r"(?:^|: )NO VERDICT\b")
-HELD_FILE = ".team/orch/checkfailed.json"                  # {tip id: {"rev": the revision whose merge said CHECK FAILED, "said": bool}}
+HELD_FILE = ".team/orch/checkfailed.json"                  # {tip id: {"rev": the revision whose merge said CHECK FAILED, "said": bool,
+#                                                              "lane", "why": that CHECK FAILED line, "since": epoch (m7-demtrip1; read by
+#                                                              tools/flowreport.py; older entries lack the three)}}
 CHECK_FAILED_RE = re.compile(r"^CHECK FAILED\b", re.M)     # mergetip.sh's line for a failed check on the merged tree (m7-orchtool2)
 BUSY_RE = re.compile(r"^mergetip\.sh: (another mergetip\.sh is running|a merge is open)", re.M)   # its other exit 3 (m7-mergeguard1)
 
@@ -327,7 +331,7 @@ def held_back(sh, tips, note=None, dry_run=False):
             h["said"] = changed = True
             if note:
                 note(f"orch_automerge: tip {t['id']} ({t.get('lane')} {(t.get('rev') or '?')[:9]}) is held: its merge said CHECK FAILED "
-                     "at this revision; not merged again until its revision changes")
+                     "at this revision; not merged again until its revision changes" + (f": {h['why']}" if h.get("why") else ""))
     if changed and not dry_run:
         sh.save_held(held)
     return out
@@ -371,7 +375,9 @@ def step(sh, queue, merge_cmd, dry_run=False, say=None, note=None, busy=None):
     if rc != 0:
         if CHECK_FAILED_RE.search(output) and not dry_run:  # the same revision would fail the same check: hold it until it moves
             held = sh.load_held()
-            held[t["id"]] = {"rev": rev, "said": False}
+            why = CHECK_FAILED_RE.search(output)
+            line = output[why.start():].split("\n", 1)[0].strip()
+            held[t["id"]] = {"rev": rev, "said": False, "lane": lane, "why": line[:400], "since": time.time()}
             sh.save_held(held)
         return f"AUTOMERGE merge FAILED {lane} {rev} (tip {t['id']}): {tail[-1][:200] if tail else f'exit {rc}'}", tail
     sha = sh.head()

@@ -82,6 +82,10 @@ report's summary (which rule, what blocks it, the choices); name the part as not
 
 - [C30] Hard logs: write task logs as `docs/hard/hard-m7-<task>.md`; `docs/hard.md` and non-m7 logs stay in place.
   Hygiene rejects `docs/hard-m7-*.md` at the old location; fix with `git mv docs/hard-m7-NAME.md docs/hard/`.
+- [C31] No demotions unless named (user 2026-11-26 "Baseline them"): demote a MATCHING or FAKEMATCH function (`#ifdef NON_MATCHING`,
+  FUNCTIONAL or `INCLUDE_ASM`) only when your brief names it (`Demote:` line, `docs/lane-rules-functions.md`). A lint finding on a function
+  you did not otherwise change is inherited: leave it, list it "inherited, not demoted", do not count it; the lints skip the baseline
+  (`config/lint_baseline/`) by themselves ([P20]). A finding your own edit introduced still fails. No rename justifies a demotion.
 
 **Finishing a task** [C23]: no farm test of your own: the orchestrator tests the lane tip. Write the report with every check result
 and `Tested: <full sha of HEAD> (make check, make pc-check; farm test: lane tip, orchestrator)`; the claim row says `farm test: lane tip
@@ -98,6 +102,8 @@ and `Tested: <full sha of HEAD> (make check, make pc-check; farm test: lane tip,
 
 **The report** [C29]: a summary of at most 5 lines first (landed, not landed, questions), then commits, figures and check results;
 end with `STATUS: DONE` or `STATUS: BLOCKED` (reason on the line above); reply one line in the pane. More work found: say so in the report.
+  Paste the mechanical parts from `.venv/bin/python tools/reportfill.py BASE --task ID --brief BRIEF` (range, commits, tier moves and
+  progress, check lines, `Tested:`; `docs/commands.md`) and write only the prose.
 
 **Moved sections** (old names that tools and older docs still cite): "Stale claims", "Naming tasks: preflight", "Advisory evidence" →
 `docs/lane-rules-naming.md`; "FAKEMATCH", "Stored pad lanes", "Unwritten pad", "Big functions" → `docs/lane-rules-promotion.md`;

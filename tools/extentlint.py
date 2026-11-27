@@ -2208,6 +2208,19 @@ def git_out(*args, check=True):
     return r
 
 
+def hit_function(text, hit):
+    """The function of `text` a hit belongs to: `line N: ...` the definition holding line N, `NAME: ...` a function the text defines;
+    else None (a file-level hit: a declaration of a name the file does not define)."""
+    import lint_accepted
+    m = re.match(r"line (\d+): ", hit)
+    if m:
+        return lint_accepted.enclosing(text, int(m.group(1)))
+    m = re.match(r"([A-Za-z_]\w*): ", hit)
+    if m and any(name == m.group(1) for _, _, name in lint_accepted.spans(text)):
+        return m.group(1)
+    return None
+
+
 def lint_range(args):
     """`--range A B`: the functions B's .c files under src/ changed against A; exit 0 clean, 1 hits, 2 error."""
     global ROOT_OVERRIDE
@@ -2230,7 +2243,9 @@ def lint_range(args):
             print(f"extentlint --range: {e}", file=sys.stderr)
             return 2
         ROOT_OVERRIDE = tmp
-        total = 0
+        import lint_accepted
+        total, baseline = 0, lint_accepted.Baseline()
+        head_sha = git_out("rev-parse", "--verify", b + "^{commit}").stdout.strip()
         for p in names:
             if not p.endswith(".c"):
                 continue
@@ -2240,9 +2255,20 @@ def lint_range(args):
             old = git_out("show", f"{a}:{p}", check=False)
             overlay = not (p.startswith("src/") and not p.startswith("src/ovl/"))
             for h in lint(old.stdout if old.returncode == 0 else "", new.stdout, overlay=overlay, path=p):
+                # the baseline (config/lint_baseline/, user 2026-11-26 "Baseline them"): a hit of master's census on a function whose
+                # body is unchanged or a proven rename (tools/lint_accepted.py) is printed and not counted
+                func = hit_function(new.stdout, h)
+                try:
+                    bid = func and baseline.match("extentlint", "LINT", p, func, h, new.stdout, head_sha)
+                except lint_accepted.LoadError as e:
+                    print(f"extentlint --range: {e}", file=sys.stderr)
+                    return 2
+                if bid:
+                    print(f"BASELINE ({bid}): LINT {p}: {h}")
+                    continue
                 print(f"LINT {p}: {h}")
                 total += 1
-        print(f"extentlint --range: {total} hit(s)", file=sys.stderr)
+        print(f"extentlint --range: {total} hit(s){lint_accepted.skipped_note(baseline.skipped)}", file=sys.stderr)
         return 1 if total else 0
     finally:
         ROOT_OVERRIDE = None

@@ -261,7 +261,8 @@ def rename_evidence(lines, tree, rbase, rtip, rline):
     """[M1] findings: a `[sym]` commit among BASE..TIP's own commits needs the pasted namepreflight result and a skipped-file list."""
     log = git(tree, "log", "--first-parent", "--no-merges", "--format=%h %s", f"{rbase}..{rtip}")
     if log is None:
-        return [("M1", rline, "cannot list the review range's commits: its renames' preflight is unchecked")]
+        return [("M1", rline, "cannot list the review range's commits: its renames' preflight is unchecked; name a `BASE..TIP` whose ends are "
+                                    "commits of this tree (`git log --oneline BASE..TIP` must list them)")]
     sym = [x for x in log.splitlines() if x.split(" ", 1)[1:2] and x.split(" ", 1)[1].startswith("[sym]")]
     if not sym:
         return []
@@ -322,7 +323,7 @@ def np_compare(block, tree, rbase, rtip, meta, report_text=""):
     real, why = np_real(tree, rbase, rtip, lane, master, report_text)
     if real is None:
         return [f"cannot run tools/namepreflight.py over {rbase[:10]}..{rtip[:10]} (master {master}) to check the paste: {why}; "
-                "the paste is unchecked, which is no pass"]
+                "the paste is unchecked, which is no pass; rerun the lint where both ends and the master ref resolve"]
     problems = []
     norm = lambda c: tuple(" ".join(x.split()) for x in c)  # noqa: E731
     p, rp_ = np_parse(block), np_parse(real[1:])
@@ -367,6 +368,19 @@ def np_compare(block, tree, rbase, rtip, meta, report_text=""):
     if len(extra) > 3:
         problems.append(f"... and {len(extra) - 3} more pasted row(s) the real run does not print")
     return problems
+
+
+# m7-reportfill1 (user 2026-11-26 item 9.5): every finding says what to change. tablesum's and evidence.py's own messages state the
+# mismatch; these say the change (an evidence message that already names one is left as it is).
+N1_FIX = ": correct the total, or the rows, so that they agree"
+V1_HAS_FIX = re.compile(r": (?:write|give|keep) |\bor drop the line\b")
+
+
+V1_FIX = ": change the claim to what the log records, or cite the log that holds it"
+
+
+def v1_fix(msg):
+    return msg if V1_HAS_FIX.search(msg) else msg + V1_FIX
 
 
 def field_token(value):
@@ -1431,7 +1445,8 @@ def unsupported_passes(lines, runs, in_fence, doc_lines=(), brief=None):
         # one note for a task from before the retained-run rule: its PASS claims have no record to be checked against
         notes.append(("U1", int(unrecorded[0]) if unrecorded[0].isdigit() else len(lines) or 1, f"{len(unrecorded)} PASS "
                       f"claim(s) (line(s) {', '.join(dict.fromkeys(unrecorded[:8]))}{', ...' if len(unrecorded) > 8 else ''}) "
-                      "and the task retains no recorded runs (`tools/checksummary.py run`): unchecked, not a pass"))
+                      "and the task retains no recorded runs (`tools/checksummary.py run`): unchecked, not a pass; run each check through "
+                      "`tools/checksummary.py run --task ID --check NAME -- COMMAND` and paste its `summary`"))
     return found, notes
 
 
@@ -1688,7 +1703,7 @@ def chronology(lines, tree, in_fence):
                                   f"{late[1]} first ({why}): correct the order"))
                 elif rel is None and early[2] != late[2]:
                     notes.append(("U2", i, f"`{clause.strip()[:100]}`: {early[1]} and {late[1]} are on two lines of history with "
-                                  "the same commit date: unchecked"))
+                                  "the same commit date: unchecked; drop the order claim, or name a commit that is an ancestor of the other"))
     return found, notes
 
 
@@ -1832,7 +1847,7 @@ def range_merges(tree, rbase, rtip, line):
     raw = git(tree, "rev-list", "--first-parent", "master")
     if not raw:
         return [], [("G1", line, "the review range holds merge commits and the tree has no `master` ref: whether each is a Step 0 "
-                     "master merge is unchecked, not a pass")]
+                     "master merge is unchecked, not a pass; run reportlint in a worktree that has the `master` branch")]
     fp, out = set(raw.splitlines()), []
     for row in log.splitlines():
         sha, parents, subj = (row.split("\x00", 2) + ["", ""])[:3]
@@ -1858,7 +1873,8 @@ def rename_outs(tree, rbase, rtip, line):
     src/pc/functest/ still lists (`functest_<stem>` or `"<stem>"`)."""
     raw = subprocess.run(["git", "diff", "-z", "-M", "--name-status", rbase, rtip], cwd=tree, capture_output=True)
     if raw.returncode != 0:
-        return [("G2", line, f"cannot list the renames of {rbase[:10]}..{rtip[:10]}: rename-outs are unchecked, which is no pass")]
+        return [("G2", line, f"cannot list the renames of {rbase[:10]}..{rtip[:10]}: rename-outs are unchecked, which is no pass; "
+                                    "name a review range whose ends are commits of this tree")]
     parts = raw.stdout.decode("utf-8", errors="replace").split("\0")
     out, k = [], 0
     while k < len(parts) and parts[k]:
@@ -1930,7 +1946,8 @@ def acceptance_files(brief, tree, rbase, rtip, line):
     found, notes = [], []
     if unread:
         notes.append(("A1", line, f"the brief's exact file list `{unread[0]}` cannot be parsed reliably (no path read from it): "
-                      "the range's file set is unchecked against it, which is no pass"))
+                      "the range's file set is unchecked against it, which is no pass; list the files the range changes in the report, "
+                      "each with the brief item that allows it"))
     if exact:
         extra = [f for f in files if not _a1_covers(exact, f)]
         if extra:
@@ -1942,7 +1959,7 @@ def acceptance_files(brief, tree, rbase, rtip, line):
         if extra:
             notes.append(("A1", line, f"the brief's `Files:` line names {', '.join(plain[:6])}; the range's own commits also change "
                           f"{', '.join(extra[:6])}{', ...' if len(extra) > 6 else ''}: the list may not be the exact set (it "
-                          "cannot be told), so this is unchecked, not a pass"))
+                          "cannot be told), so this is unchecked, not a pass; say in the report which brief item allows each extra file"))
     return found, notes
 
 
@@ -2022,11 +2039,12 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
     notes = [] if notes is None else notes
     infos = [] if infos is None else infos
     lines = report_lines(text)
-    out = [("N1", n, x) for n, x in tablesum.check(text, summary=True, summary_rows=summary_lines(lines))]
+    out = [("N1", n, x + N1_FIX) for n, x in tablesum.check(text, summary=True, summary_rows=summary_lines(lines))]
     body = [(i + 1, x) for i, x in enumerate(lines) if x.strip()]
     status = STATUS_RE.match(body[-1][1]) if body else None
     if not status:
-        out.append(("S1", body[-1][0] if body else 1, "the last line is not exactly `STATUS: DONE` or `STATUS: BLOCKED`"))
+        out.append(("S1", body[-1][0] if body else 1, "the last line is not exactly `STATUS: DONE` or `STATUS: BLOCKED`: make it the "
+                                                             "report's last line, alone (a BLOCKED reason goes on the line above)"))
     tested = [(i + 1, m.group(1)) for i, x in enumerate(lines) if (m := TESTED_RE.match(x))]
     head = revision or (git(tree, "rev-parse", "HEAD") if tree else None)
     eval_head = head
@@ -2034,12 +2052,13 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
     t1_info_ids = None
     full = None
     if not tested:
-        out.append(("T1", len(lines) or 1, "no line `Tested: <full sha of HEAD> (...)`"))
+        out.append(("T1", len(lines) or 1, "no line `Tested: <full sha of HEAD> (...)`: add one above `STATUS:` "
+                                       "(`git rev-parse HEAD`; the checks in the parentheses)"))
     elif tree:
         line, sha = tested[-1]
         full = git(tree, "rev-parse", "--verify", "--quiet", sha + "^{commit}")
         if full is None:
-            out.append(("T1", line, f"`Tested: {sha}` names no commit of {tree}"))
+            out.append(("T1", line, f"`Tested: {sha}` names no commit of {tree}: name HEAD's full sha (`git rev-parse HEAD`)"))
         elif head and full != head:
             moved = later_task_moves(tree, full, head, own_task)
             if moved is not None:
@@ -2065,7 +2084,8 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
         try:
             res = json.loads(path.read_bytes().decode("utf-8"))
         except (OSError, ValueError):
-            out.append(("R1", line, f"{run}/results.json is not there (or not readable UTF-8 JSON): the cited evidence must be kept"))
+            out.append(("R1", line, f"{run}/results.json is not there (or not readable UTF-8 JSON): the cited evidence must be "
+                                      "kept; cite the run folder tools/pc/release_check.py printed, or run it again on the tip"))
             continue
         bad = results_schema(res)
         if bad:
@@ -2083,10 +2103,11 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
                         "it is evidence for no commit; commit, then run again"))
         for cl, a, b in claims:
             if b != n and abs(cl - line) <= 3:
-                out.append(("R1", cl, f"the report says {a}/{b}, {run}/results.json holds {n} results"))
+                out.append(("R1", cl, f"the report says {a}/{b}, {run}/results.json holds {n} results: state the count "
+                                          "the file holds"))
     logs = {}
     if tree:
-        out += [("V1", n, x) for n, x in evidence.check(text, tree, logs)]
+        out += [("V1", n, v1_fix(x)) for n, x in evidence.check(text, tree, logs)]
     rng = report_range(text)
     rbase = rtip = None
     changed = []
@@ -2126,17 +2147,19 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
             out += rename_evidence(lines, tree, rbase, rtip, rline)
             changed, why = changed_names(tree, rbase, rtip, at)
             if why:
-                out.append(("V1", rline, f"cannot list the files {rng[0]}..{rng[1]} changed ({why}): their evidence claims are unchecked"))
+                out.append(("V1", rline, f"cannot list the files {rng[0]}..{rng[1]} changed ({why}): their evidence claims are "
+                                     "unchecked; name a review range whose ends are commits of this tree"))
             for f in changed:
                 if not (f.startswith("docs/") or f.endswith(".press")):
                     continue
                 body_at, bad = show_strict(tree, f"{at}:{f}")
                 if bad:
-                    out.append(("V1", rline, f"{f}: cannot read it at {(eval_head or rtip)[:9]} ({bad}): its evidence claims are unchecked"))
+                    out.append(("V1", rline, f"{f}: cannot read it at {(eval_head or rtip)[:9]} ({bad}): its evidence claims are "
+                                         "unchecked; commit it as UTF-8 text at the tip"))
                 if body_at:
-                    out += [("V1", rline, f"{f}:{n}: {x}") for n, x in evidence.check(body_at, tree, logs)]
+                    out += [("V1", rline, f"{f}:{n}: {v1_fix(x)}") for n, x in evidence.check(body_at, tree, logs)]
                     if f.endswith(".md"):
-                        out += [("N1", rline, f"{f}:{n}: {x}") for n, x in tablesum.check(body_at)]
+                        out += [("N1", rline, f"{f}:{n}: {x}{N1_FIX}") for n, x in tablesum.check(body_at)]
     if t1_info_ids is not None:
         infos.append(f"[T1-info] HEAD moved by later task(s): {', '.join(t1_info_ids)}")
     read_at = (lambda path: show_strict(tree, f"{eval_head}:{path}")[0]) if eval_head else None
@@ -2220,22 +2243,26 @@ def review_packet(brief, report, report_path, tree, tip, review_rev):
     brief_name = task_name(brief)
     report_name = task_name(report, report_path)
     if not brief_name or brief_name != report_name:
-        return None, [("Q2", 1, f"report task {report_name or '(missing)'} does not match brief task {brief_name or '(missing)'}")]
+        return None, [("Q2", 1, f"report task {report_name or '(missing)'} does not match brief task {brief_name or '(missing)'}: "
+                                    "pass this report's own brief, or name the brief's task in the report's title")]
     stamps = [(n, match[1]) for n, line in enumerate(report.splitlines(), 1) if (match := TESTED_RE.match(line))]
     if len(stamps) != 1:
-        return None, [("Q3", 1, "review packet needs exactly one Tested commit")]
+        return None, [("Q3", 1, "review packet needs exactly one Tested commit: keep one `Tested: <sha> (...)` line")]
     number, sha = stamps[0]
     tested = git(tree, "rev-parse", "--verify", "--quiet", sha + "^{commit}")
     if not tested:
-        return None, [("Q3", number, f"Tested commit {sha} does not exist in {tree}")]
+        return None, [("Q3", number, f"Tested commit {sha} does not exist in {tree}: name a commit of the lane branch")]
     if git(tree, "merge-base", tested, tip) != tested:
-        return None, [("Q4", number, f"Tested commit {tested[:12]} is outside lane HEAD {tip[:12]}'s ancestry")]
+        return None, [("Q4", number, f"Tested commit {tested[:12]} is outside lane HEAD {tip[:12]}'s ancestry: name a "
+                                         "commit of the lane branch (its HEAD when the task is done)")]
     if review_rev and git(tree, "rev-parse", "--verify", "--quiet", "--end-of-options", review_rev + "^{commit}") != tested:
-        return None, [("Q4", number, f"requested review revision {review_rev} differs from Tested commit {tested[:12]}")]
+        return None, [("Q4", number, f"requested review revision {review_rev} differs from Tested commit {tested[:12]}: "
+                                         "review the Tested commit, or test the requested revision and name it")]
     if (bounds := report_range(report)) and not all(
         git(tree, "rev-parse", "--verify", "--quiet", "--end-of-options", rev + "^{commit}") for rev in bounds
     ):
-        return None, [("Q4", number, f"review range {'..'.join(bounds)} contains an unresolved commit")]
+        return None, [("Q4", number, f"review range {'..'.join(bounds)} contains an unresolved commit: name a range whose "
+                                         "ends are commits of the lane tree")]
     return tested, []
 
 
@@ -2282,7 +2309,8 @@ def account(found, report):
         ids = sorted({found[i] for i in hits}, key=lambda f: (f[1], f[2]))
         tag = f"[{rule}{f' line {at}' if at is not None else ''}]"
         if not ids:
-            notes.append((n, f"no {tag} finding whose message holds `{subject}`: it acknowledges nothing"))
+            notes.append((n, f"no {tag} finding whose message holds `{subject}`: it acknowledges nothing; quote words of a "
+                             "printed finding of that rule, or delete the line"))
         elif len(ids) > 1:
             notes.append((n, f"{tag} `{subject}` is ambiguous: {len(ids)} findings hold it (lines "
                              f"{', '.join(str(f[1]) for f in ids)}); it acknowledges nothing. Quote words only one finding's message holds"

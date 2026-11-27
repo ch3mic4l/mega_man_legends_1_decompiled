@@ -222,7 +222,7 @@ def preflight(report, brief=None, tree=None, into="master"):
                             "cite the run of the tested tip"))
     routed = {t[len("routelint [V1] "):].split(" (imported via ")[0] for r, t in found if t.startswith("routelint [V1] ")}
     for rule, line, msg in reportlint.lint(report, brief, tree):
-        if rule == "V1" and msg in routed:
+        if rule == "V1" and msg.removesuffix(reportlint.V1_FIX) in routed:     # routelint prints evidence.py's text bare
             continue                                  # the same doc or press claim [M2] passed on from the snapshot: once
         if rule in ("R1", "T1", "T2", "V1"):
             found.append(("M3", f"reportlint [{rule}] {report}:{line}: {msg}"))

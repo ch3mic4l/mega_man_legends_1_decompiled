@@ -1,0 +1,17 @@
+# The lint baseline (user 2026-11-26 "Baseline them"; m7-lintbase1; tools/lint_accepted.py, "the baseline"): every finding fakematch
+# reported on master at ab4aa9f2a61752c5413df670814e6172367d6a20 that no hand entry of config/lint_accepted.yaml takes, one entry each, for the functions of
+# ovl st09. A range check skips such a finding only on a body that is the one hashed here or a proven rename of it (a commit
+# that also builds byte-identical); a changed body or text counts again. Generated: do not edit by hand;
+# `.venv/bin/python tools/lint_accepted.py --baseline ab4aa9f2a61752c5413df670814e6172367d6a20 --tool fakematch --write` rewrites it, `--check` compares it.
+
+- id: "bl-fakematch-ovl.st09-Stg_step_launched_object_blink_out-1"
+  kind: "baseline"
+  tool: "fakematch"
+  rule: "fakematch history"
+  file: "src/ovl/st09/text_80111650.c"
+  function: "Stg_step_launched_object_blink_out"
+  text: "Stg_step_launched_object_blink_out: FAKEMATCH own rename Stg_step_launched_object_blink_out -> func_801131FC at 299e3433fb7f has no scoped symbol proof (a [sym] commit with the unit's own config/symbols rows at one address; docs/lane-rules.md) (src/ovl/st09/text_80111650.c at 76342e524910^, then named func_801131FC; promoted in 76342e524910)"
+  body_sha256: "e5e5fb2539c688c2558c9901a769b632b44bab9827552626a981eeae4d51df7f"
+  base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
+  ruling: "user 2026-11-26 Baseline them"
+  commits: "76342e5249109e9e53beee9c41d1fc7a59aab962 ebb42b9ae30be751629386bf7246304af4f7cb41 527ab86c2b3dfa8b340dadc9c86252ecd660b23a 299e3433fb7fea4e6ec26bd8ac3381e52dec54fe b184782e89042a298321d06f4ddf22209bcd9b36 6d1af01315b3ed69bd35446216a1aa1eddd31ca2 c070e1a721a40b673ddf975c7cf59387a9ff4c89 69396352ce2ed78d9a2654eba82a4c103e63782a"

@@ -1101,3 +1101,35 @@ still apply.
   Then run `extentlint`, `xdeclcheck`, `tools/tablecheck.py --range BASE HEAD`, `.venv/bin/python tools/devicelint.py --range BASE HEAD` (scheduling devices: a finding is fixed, or the function goes
   back to FUNCTIONAL / `INCLUDE_ASM`; a flagged site that a ruling allows needs its reason in the comment), `git diff --check BASE HEAD`, `make check`,
   `make pc-check` and `make hygiene`. Each result goes in the report.
+
+### C31: No demotions unless named
+
+(2026-11-26, user ruling "Baseline them"; m7-lintbase1 wording on the decomp branch, `docs/lane-rules.md`; ported into the split sheets
+in m7-demtrip1 r1's Step 0 merge. The `Demote:` brief line and the demotion tripwire `tools/demotecheck.py`: m7-demtrip1.)
+
+**No demotions unless named (user 2026-11-26 "Baseline them").** A task demotes a MATCHING or FAKEMATCH function (wraps it in
+`#ifdef NON_MATCHING`, or returns it to FUNCTIONAL or `INCLUDE_ASM`) only when its brief names that function. A lint finding
+(formlint, devicelint, fakematch history, extentlint) on a function the task did not otherwise change is inherited: leave the function,
+list it in the report ("inherited, not demoted") and do not count it against the range; the lints skip the findings of the baseline
+(`config/lint_baseline/`) on rename-only commits by themselves (`docs/lane-rules-functions.md`, "Inherited findings"). A finding your own
+edit introduced still fails. No rename justifies a demotion.
+
+### P20: Inherited findings: the baseline
+
+(2026-11-26, user ruling "Baseline them"; m7-lintbase1 / m7-lintbase1fix wording in the old `docs/lane-rules-functions.md`, ported in
+m7-demtrip1 r1's Step 0 merge)
+
+- **Inherited findings: the baseline, and no demotion unless named (user 2026-11-26 "Baseline them").** The findings the gating lints
+  (formlint, devicelint, `fakematch --check` history, extentlint) report on master at one revision are an accepted baseline,
+  `config/lint_baseline/` (`tools/lint_accepted.py --baseline`, "the baseline" in its docstring). In a range the lints print such a
+  finding as `BASELINE (<id>): ...` and do not count it, and their summary line gives the count skipped, when every commit since that
+  revision that changed the function's body tokens is proved rename-only on its own by fakematch's whole proof (`fakematch.body_change`:
+  the shared-header member rename proof, or a `[sym]` commit's default-name renames that touch no member, tag or typedef name; the
+  11-19 rulings), for fakematch history its causal commits are the baseline's plus only those (m7-lintbase1fix), and `make check` is
+  byte-identical. A finding your own edit introduces (a new function, a changed body, an unproven rename, an edit later restored)
+  still fails.
+  - A task demotes a MATCHING or FAKEMATCH function (wraps it in `#ifdef NON_MATCHING`, or returns it to FUNCTIONAL or `INCLUDE_ASM`)
+    **only when its brief names that function**. Otherwise a lint finding on a function the task did not otherwise change is an
+    inherited finding: leave the function as it is, list it in the report ("inherited, not demoted") and do not count it against the
+    range. A rename never justifies a demotion (this replaces the orchestrator's 2026-11-26 01:20 "a main caller may be demoted for a
+    rename"). A later sweep clears the baseline class by class with the user's rulings.
