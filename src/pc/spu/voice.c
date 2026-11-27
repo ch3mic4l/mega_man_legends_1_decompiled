@@ -89,6 +89,7 @@ typedef struct SpuVoice {
     u8 flags;               /* the current block's flag byte */
     int keyed;              /* 0 until the first key on after a reset: such a voice does not run */
     int send;               /* the reverb send latched at the last key on (EON bit and SPUCNT bit 7 then); 0 after a reset */
+    int send_due;           /* keyed on since the last frame: the send is latched at the start of the next one */
     PcSpuEnv env;           /* the ADSR envelope (adsr.c) */
     int endx;
     s32 old, older;         /* the decoder's history (the last two decoded samples) */
@@ -233,13 +234,14 @@ void pc_spu_observe_keys(PcSpuKeyObserver observer) {
  * Volume to zero").
  * [A] the history samples (the decoder's and the interpolation's) restart at zero on every key on; psx-spx does not say. The
  * repeat address is kept until a Loop Start block replaces it.
- * [R] the reverb send is latched here (user ruling 2026-11-27, docs/sound-d9-reverb.md "The reverb send: key-on latch"): the
- * voice feeds the reverb unit while its EON bit and SPUCNT bit 7, as they stand when this key on is processed (before any EON
- * store the same tick makes after it), were both set, until its next key on. A key off leaves the latch; a later EON or SPUCNT
- * store changes it only at the next key on. Redux does this (m7-r4ref1: the latched send replays its whole R4a capture exactly);
- * psx-spx's EON gives the routing only ("1=To Mixer and to Reverb") and is silent on when the bit is read. */
+ * [R] the reverb send is latched at the key on's sample (user ruling 2026-11-27; docs/sound-d9-reverb.md, "The reverb send:
+ * key-on latch"): the key on marks the voice, and the voice's first frame after it (pc_spu_voice_latch_sends) takes its EON bit
+ * and SPUCNT bit 7 as the registers then hold them, so a store between the key on and that frame (the same tick's EON write)
+ * counts. The voice feeds the reverb unit while both were set, until its next key on. A key off leaves the latch; a later EON
+ * or SPUCNT store changes it only at the next key on. Redux does this (m7-r4ref1: the send latched at the key-on sample replays
+ * its whole R4a capture exactly); psx-spx's EON gives the routing only ("1=To Mixer and to Reverb") and is silent on when the
+ * bit is read. */
 void pc_spu_key_on(u32 mask) {
-    PcSpuReverb rvb = pc_spu_reverb_get();
     int v;
 
     if (key_observer) {
@@ -252,7 +254,7 @@ void pc_spu_key_on(u32 mask) {
             continue;
         }
         vc->keyed = 1;
-        vc->send = (rvb.on_mask >> v & 1u) != 0 && rvb.enable != 0;
+        vc->send_due = 1;
         vc->current = vc->reg.start;
         vc->counter = 0;
         vc->old = vc->older = 0;
@@ -275,6 +277,21 @@ void pc_spu_key_off(u32 mask) {
             pc_spu_env_key_off(&voices[v].env);
         }
     }
+}
+
+u32 pc_spu_voice_latch_sends(void) {
+    PcSpuReverb rvb = pc_spu_reverb_get();
+    int v;
+
+    for (v = 0; v < PC_SPU_VOICES; v++) {
+        SpuVoice *vc = &voices[v];
+
+        if (vc->send_due) {
+            vc->send = (rvb.on_mask >> v & 1u) != 0 && rvb.enable != 0;
+            vc->send_due = 0;
+        }
+    }
+    return pc_spu_voice_send_mask();
 }
 
 u32 pc_spu_voice_send_mask(void) {

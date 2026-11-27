@@ -101,7 +101,7 @@ int main(int argc, char **argv) {
         pc_spu_reverb_reg_write(PC_SPU_REG_EON_HI, (u16)(rec[0] >> 16));
         if (frame++ == 0) pc_spu_key_on((1u << PC_SPU_VOICES) - 1u);
         if (rec[1] != 0) pc_spu_key_on(rec[1]);
-        mask = pc_spu_voice_send_mask();
+        mask = pc_spu_voice_latch_sends();
         need(fwrite(&mask, 4, 1, out) == 1);
     }
     need(!ferror(input) && !fclose(input) && !fclose(out));

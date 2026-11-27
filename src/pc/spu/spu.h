@@ -99,8 +99,11 @@ int pc_spu_voice_set(int v, const PcSpuVoice *p);
 /* Key on / key off the voices whose bits are set in mask (bit n = voice n; bits 24..31 ignored). */
 void pc_spu_key_on(u32 mask);
 void pc_spu_key_off(u32 mask);
-/* The voices whose reverb send is on (bit n = voice n): each voice's EON bit and SPUCNT bit 7 as they were at its last key on
- * ([R] the key-on latch, voice.c); 0 after pc_spu_reset. The mixer feeds these voices to the reverb unit. */
+/* The voices whose reverb send is on (bit n = voice n): each voice's EON bit and SPUCNT bit 7 as they were at its last key on's
+ * sample ([R] the key-on latch, voice.c); 0 after pc_spu_reset. pc_spu_voice_latch_sends first latches the voices keyed on
+ * since the last call (the mixer calls it at the start of each frame), then returns the mask; pc_spu_voice_send_mask only reads
+ * it. The mixer feeds these voices to the reverb unit. */
+u32 pc_spu_voice_latch_sends(void);
 u32 pc_spu_voice_send_mask(void);
 
 /* A test hook: observer(on, mask) runs at the top of every pc_spu_key_on (on = 1) and pc_spu_key_off (on = 0) with the mask

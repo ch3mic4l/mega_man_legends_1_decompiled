@@ -198,7 +198,7 @@ void pc_spu_cd_volume(int16_t *lr) {
 static void render_frame(int16_t *out) {
     s32 sum[2] = { 0, 0 };
     s32 rev_in[2] = { 0, 0 };
-    u32 eon = pc_spu_voice_send_mask();    /* [R] each voice's send as latched at its key on (voice.c), not the live EON */
+    u32 eon = pc_spu_voice_latch_sends();  /* [R] the sends latched at each key on's sample (voice.c), not the live EON */
     int16_t cd[2] = { 0, 0 };
     int v;
     int c;

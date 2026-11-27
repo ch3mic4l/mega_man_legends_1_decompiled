@@ -1810,9 +1810,10 @@ static void test_reverb_wet_path(void) {
     EQ(memcmp(only0, only1, sizeof(only0)) != 0, 1);
 }
 
-/* [R] the reverb send is latched at key on (voice.c; user ruling 2026-11-27): an EON bit set one frame after the key on does
- * not send until the next key on, an EON bit cleared after the key on keeps sending (a key off too), and SPUCNT bit 7 clear at
- * the key on latches no send. Each run is compared with wet_render's, whose EON is in place from the key on. */
+/* [R] the reverb send is latched at the key on's sample (voice.c; user ruling 2026-11-27): the voice's first frame after the
+ * key on takes EON and SPUCNT bit 7, so a store between the key on and that frame counts; an EON bit set after that frame does
+ * not send until the next key on, an EON bit cleared after it keeps sending (a key off too), and SPUCNT bit 7 clear then latches
+ * no send. Each run is compared with wet_render's, whose EON is in place from the key on. */
 static void latch_run(u32 eon_at_key, int enable_at_key, u32 eon_after, int key_off, int16_t (*out)[2], unsigned frames) {
     PcSpuReverb r;
 
@@ -1847,29 +1848,42 @@ static void test_reverb_send_latch(void) {
     EQ(pc_spu_reverb_get().on_mask, v0);
     EQ(pc_spu_voice_send_mask(), 0);
     EQ(memcmp(got, plain, sizeof(got)), 0);
-    /* ... until the next key on, which latches it */
+    /* ... until the next key on, which latches it at its sample */
     pc_spu_key_on(v0);
-    EQ(pc_spu_voice_send_mask(), v0);
-    /* EON cleared after the key on: the voice keeps sending */
+    EQ(pc_spu_voice_send_mask(), 0);
+    EQ(pc_spu_voice_latch_sends(), v0);
+    /* EON cleared after the key on's frame: the voice keeps sending */
     latch_run(v0, 1, 0, 0, got, FRAMES);
     EQ(pc_spu_voice_send_mask(), v0);
     EQ(memcmp(got, only0, sizeof(got)), 0);
     pc_spu_key_on(v0);
-    EQ(pc_spu_voice_send_mask(), 0);
+    EQ(pc_spu_voice_latch_sends(), 0);
     /* a key off leaves the latch */
     latch_run(v0, 1, v0, 1, got, 2);
     EQ(pc_spu_voice_send_mask(), v0);
-    /* SPUCNT bit 7 clear at the key on: no send, though it is set and EON holds the bit afterwards */
+    /* SPUCNT bit 7 clear at the key on's frame: no send, though it is set and EON holds the bit afterwards */
     latch_run(v0, 0, v0, 0, got, FRAMES);
     EQ(pc_spu_voice_send_mask(), 0);
     EQ(memcmp(got, plain, sizeof(got)), 0);
-    /* the test shortcut pc_spu_reverb_voice changes the register only; a reset clears the latch */
-    pc_spu_reverb_voice(scene_two.voice[0].v, 1);
-    EQ(pc_spu_voice_send_mask(), 0);
-    r = pc_spu_reverb_get();
-    EQ(r.on_mask & v0, v0);
-    pc_spu_key_on(v0);
+    /* the same tick: the key on, then the EON store, then the first frame: it sends (the sequencer's order, libsnd_seq.c) */
+    scene_apply(&scene_two);
+    r.mode = 2;
+    r.vol_l = r.vol_r = 0x4000;
+    r.on_mask = 0;
+    r.enable = 1;
+    pc_spu_reverb_set(&r);
+    scene_rekey(&scene_two);
+    pc_spu_reverb_reg_write(PC_SPU_REG_EON_LO, (u16)v0);
+    pc_spu_reverb_reg_write(PC_SPU_REG_EON_HI, (u16)(v0 >> 16));
+    pc_spu_render(&got[0][0], FRAMES);
     EQ(pc_spu_voice_send_mask(), v0);
+    EQ(memcmp(got, only0, sizeof(got)), 0);
+    /* the test shortcut pc_spu_reverb_voice changes the register only; a reset clears the latch */
+    pc_spu_reverb_voice(scene_two.voice[0].v, 0);
+    EQ(pc_spu_voice_latch_sends(), v0);
+    EQ(pc_spu_reverb_get().on_mask & v0, 0);
+    pc_spu_key_on(v0);
+    EQ(pc_spu_voice_latch_sends(), 0);
     pc_spu_reset();
     EQ(pc_spu_voice_send_mask(), 0);
 }
