@@ -2025,7 +2025,7 @@ void Stage_choice_init(s32 restore) {
         s32 fill = -1;
 
         words_left = 0x37F;
-        choice_word = D_800BE1B4;
+        choice_word = &PS1_RAM_REF(s32, D_800BE1B4[0]);
         do {
             *choice_word-- = fill;
         } while (--words_left >= 0);
