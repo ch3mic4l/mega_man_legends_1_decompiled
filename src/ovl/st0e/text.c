@@ -169,7 +169,7 @@ void Stg_dispatch_f04(StgRec *rec) {
 
 #include "cdqueue.h"
 s32 Cd_is_reading(void);
-s32 func_8001DE84(void);
+s32 Scene_check_skip_request(void);
 void func_8001E6C0(s32 x, s32 y, s32 z);
 u8 *Scene_spawn_record(u8 *arg0);
 void func_8001F1DC(void);
@@ -189,7 +189,7 @@ extern u32 D_80110128[];
  * case 2: f05++ when D_80098A72 is 0.
  * case 3: Cd_enqueue_4_id(0x20000016); Fade_start_task(1); f05++.
  * case 4: when Cd_is_reading() is non-zero and D_80098A72 is 0: func_8001F1DC(); D_800BC7F0 = the address of D_8010FFC8; fA4 = the address of D_80110128; f05 = 0; state &= 3; f04++.
- * After the switch: when func_8001DE84() is non-zero, state |= 1. */
+ * After the switch: when Scene_check_skip_request() is non-zero, state |= 1. */
 void St0e_setup_cutscene(StgRec *rec) {
     u8 next; /* narrow like the byte it holds: widening it to u32 or s32 changes 5 lines */
 
@@ -245,7 +245,7 @@ void St0e_setup_cutscene(StgRec *rec) {
         Scene_step_script_record();
         break;
     }
-    if (func_8001DE84() != 0) {
+    if (Scene_check_skip_request() != 0) {
         rec->state |= 1;
     }
 }
@@ -253,7 +253,7 @@ void St0e_setup_cutscene(StgRec *rec) {
 /* The call and the two stores are written in each of the three arms: the shared-tail form (a goto to one call, or a local for the argument) compiles to a different register use (frame 0x20, s1). */
 /* A phase of a title-style controller (f04 the phase, f05 the step, fA4 the callback record): with f08 0xFF it plays
  * Fade_start_task with 0x14 and moves to the next phase; otherwise it calls the callback (second word of the fA4 record) and,
- * when state is 3, or when func_8001DE84 reports an input (setting the linked object f28's f08 to 2 if state bit 2 is set),
+ * when state is 3, or when Scene_check_skip_request reports an input (setting the linked object f28's f08 to 2 if state bit 2 is set),
  * plays Fade_start_task with 8 and moves to the next phase. Ends with Camera_step_scene_script and Scene_step_script_record. */
 void St0e_step_skippable_cutscene(StgRec *ctl) {
     if (ctl->f08 == 0xFF) {
@@ -267,7 +267,7 @@ void St0e_step_skippable_cutscene(StgRec *ctl) {
             Fade_start_task(8);
             ctl->f05 = 0;
             ctl->f04 = ctl->f04 + 1;
-        } else if (func_8001DE84() != 0) {
+        } else if (Scene_check_skip_request() != 0) {
             if (ctl->state & 2) {
                 PS1_P(StgRec, ctl->f28)->f08 = 2;
             }
@@ -592,11 +592,11 @@ typedef struct {
     u32 f10;
 } StgSelPair;
 PS1_LAYOUT(StgSelPair, 0x14);
-void func_8002D320(u32, u32, s32);
-s32 func_8002D404(u32, s32, s32, u32);
+void Model_rows_copy_with_delta(u32, u32, s32);
+s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
 /* Steps two s16 sequences of the record blk, one pointed to by fC (index f4, current value f0, previous f2) and one by f10 (index fA, current f6, previous f8).
  * For each: unless the next entry is 0x3FFF, the index is reset to 0 when the next entry is 0x7FFF and increments otherwise; the current value is the entry at the index.
- * When the current value differs from the previous one: func_8002D320(the word at obj + 0x88, 0x110010 (first sequence) or 0x130012 (second), func_8002D404(value, 0x2A, 0x33, 6)). The previous value is then set to the current one, whether or not they differed. */
+ * When the current value differs from the previous one: Model_rows_copy_with_delta(the word at obj + 0x88, 0x110010 (first sequence) or 0x130012 (second), Math_pack_divmod_scaled(value, 0x2A, 0x33, 6)). The previous value is then set to the current one, whether or not they differed. */
 void Stg_step_model_row_sequence_pair(void *obj, void *blk) {
     StgSelPair *r = blk;
 
@@ -610,7 +610,7 @@ void Stg_step_model_row_sequence_pair(void *obj, void *blk) {
     }
     r->f0 = PS1_P(s16, r->fC)[r->f4];
     if (r->f0 != r->f2) {
-        func_8002D320(*(u32 *)((u8 *)obj + 0x88) /* PS1-layout */, 0x110010, func_8002D404(r->f0, 0x2A, 0x33, 6));
+        Model_rows_copy_with_delta(*(u32 *)((u8 *)obj + 0x88) /* PS1-layout */, 0x110010, Math_pack_divmod_scaled(r->f0, 0x2A, 0x33, 6));
     }
     r->f2 = r->f0;
     /* r->f10 likewise: one cached local changes 10 lines (formlint NEEDED) */
@@ -623,7 +623,7 @@ void Stg_step_model_row_sequence_pair(void *obj, void *blk) {
     }
     r->f6 = PS1_P(s16, r->f10)[r->fA];
     if (r->f6 != r->f8) {
-        func_8002D320(*(u32 *)((u8 *)obj + 0x88) /* PS1-layout */, 0x130012, func_8002D404(r->f6, 0x2A, 0x33, 6));
+        Model_rows_copy_with_delta(*(u32 *)((u8 *)obj + 0x88) /* PS1-layout */, 0x130012, Math_pack_divmod_scaled(r->f6, 0x2A, 0x33, 6));
     }
     r->f8 = r->f6;
 }

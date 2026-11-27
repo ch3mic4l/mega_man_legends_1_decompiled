@@ -96,7 +96,7 @@ s32 St06_talk_npc_14_wait_select(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 turn;
 
-    if (D_800B5334 == PS1_A(r)) {
+    if (PS1_RAM_REF(u32, D_800B5334) == PS1_A(r)) {
         SVECTOR *pos = (SVECTOR *)&r->pos;
         SVECTOR *plpos = (SVECTOR *)&pl->pos;
 
@@ -128,7 +128,7 @@ extern u32 D_80125204[];
  * Actor_anim_select_no_yaw_pose(record, fAC, 0) if fAC differs from fAD, else func_80032538(record); unless f08 == 4 it moves f38 and f3A of
  * the group at +0x328 (+/- the signed byte at +0x365 * 0x28 when mask 0x100 of the group's f04 is set, else both by f44 / 2, mask
  * 0xFFF) and stores them to scratchpad 0x150 and 0x158; then Actor_pose_build_yaw(record). Otherwise func_800322A8(record, fAC, fA4).
- * When mask 8 of the group's f04 is set calls St06_actor_append_near_object_a(record). Ends with func_8002CA10(&f180[0], 0xC0, 0x200, 0). */
+ * When mask 8 of the group's f04 is set calls St06_actor_append_near_object_a(record). Ends with Shadow_queue_at_ground(&f180[0], 0xC0, 0x200, 0). */
 void St06_step_timed_motion_actor(ObjHdr *h) {
     StgGrp328 *grp;
     u8 anim; /* matching: narrow local; s32/u32 changes 2 lines (fAD != anim compares the byte as the original does) */
@@ -167,7 +167,7 @@ void St06_step_timed_motion_actor(ObjHdr *h) {
     if ((grp->f04 & 8) != 0) {
         St06_actor_append_near_object_a((StgRec *)h);
     }
-    func_8002CA10(&((StgRec *)h)->f180[0], 0xC0, 0x200, 0);
+    Shadow_queue_at_ground(&((StgRec *)h)->f180[0], 0xC0, 0x200, 0);
 }
 
 extern u8 D_80125240[];

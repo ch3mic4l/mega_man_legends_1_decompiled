@@ -50,8 +50,8 @@ typedef struct {
     u8 pad3;
 } Ent4;
 extern Ent4 D_8011ADF8[]; /* the flag 0xFFFF ends the list */
-void func_8002D320(u32, u32, s32);
-s32 func_8002D404(u32, s32, s32, u32);
+void Model_rows_copy_with_delta(u32, u32, s32);
+s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_8002F9C4(u8 *, u8 *);
 extern u32 D_8011CF28[], D_8011CF2C; /* the animation script addresses */
@@ -130,7 +130,7 @@ s32 Cd_is_reading(void);
 void Fade_start_task(u32);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
-s32 func_8001DE84(void);
+s32 Scene_check_skip_request(void);
 void Sce_flag_clear(u32);
 void Stg_install_kind_handlers(void);
 void Stg_entry_setup(void);

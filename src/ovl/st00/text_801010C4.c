@@ -47,8 +47,8 @@ typedef struct {
     u8 pad3;
 } Ent4;
 extern Ent4 D_8011ADF8[]; /* the flag 0xFFFF ends the list */
-void func_8002D320(u32, u32, s32);
-s32 func_8002D404(u32, s32, s32, u32);
+void Model_rows_copy_with_delta(u32, u32, s32);
+s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_8002F9C4(u8 *, u8 *);
 extern u32 D_8011CF28[], D_8011CF2C; /* the animation script addresses */
@@ -128,7 +128,7 @@ s32 Cd_is_reading(void);
 void Fade_start_task(u32);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
-s32 func_8001DE84(void);
+s32 Scene_check_skip_request(void);
 void Sce_flag_clear(u32);
 void Stg_install_kind_handlers(void);
 void Stg_entry_setup(void);
@@ -176,7 +176,7 @@ void func_801010C4(TitleCtl *ctl) {
         }
         return;
     case 2:
-        func_8001B33C();
+        Sound_stop_used_slots();
         Cd_enqueue_4_id(0x20000003);
         ctl->state++;
         return;
@@ -201,7 +201,7 @@ void func_801010C4(TitleCtl *ctl) {
         Camera_step_scene_script();
         Scene_step_script_record();
         if (D_80098A72 == 0) {
-            if ((ctl->f09 == 0x13 && ctl->f10 == 0x2C) || func_8001DE84() != 0) {
+            if ((ctl->f09 == 0x13 && ctl->f10 == 0x2C) || Scene_check_skip_request() != 0) {
                 Fade_start_task(10);
                 ctl->state++;
             }
@@ -240,19 +240,18 @@ void func_801010C4(TitleCtl *ctl) {
 /* Title controller: at its counter f10 == 0 the object gets f15E = 0x2108; at 0x14A the records f2C and obj2 get f0C = 1; at 0x1AE the
  * object takes f09 = 1 and state 0; at 0x1B8 its f0B = 1; at 0x1EF the records f2C and obj2 get f0C = 2; at 0x219 the object takes f09 = 2
  * and state 0. */
-/* FUNCTIONAL: D5: frame-slot citation names no sibling in this file.
- * Original matching C retained verbatim; the PS1 build uses the original assembly. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(frame-pad): inherited unused 8-byte frame slot; siblings St00_scaling_object_step_toward_10_percent, St00_scaling_object_step_toward_100_percent and Stg_step_jittered_sprite are in st00/text_80111718.c (refused for MATCHING by the 2026-11-07 ruling). */
 void Title_step_cue_00_timed_actor_modes(TitleCtl *c) {
     StgRec *obj = PS1_P(StgRec, c->obj);
-    /* unused frame slot shared with the sibling functions St00_scaling_object_step_toward_10_percent, St00_scaling_object_step_toward_100_percent, Stg_step_jittered_sprite (in this unit): the same 8 B frame, registers saved at sp+none, unused local area sp+0..7 */
+    /* unused frame slot shared with the sibling functions St00_scaling_object_step_toward_10_percent, St00_scaling_object_step_toward_100_percent, Stg_step_jittered_sprite (in other st00 source files): the same 8 B frame, registers saved at sp+none, unused local area sp+0..7 */
     s32 pad[2]; /* unused: the original frame is 8 bytes larger than the C needs */
 
+    /* NEEDED (formlint): caching f10 changes 23 lines, 184 -> 168 B. */
     if (c->f10 == 0) {
         obj->f15E = 0x2108;
     }
     if (c->f10 == 0x14A) {
-        StgRec *a = PS1_P(StgRec, c->f2C); /* both records are loaded (f2C first) before the stores, as in the original */
+        StgRec *a = PS1_P(StgRec, c->f2C); /* NEEDED (formlint): caching f2C changes 35 lines, 184 -> 176 B; caching obj2 changes 37 lines, 184 -> 172 B. */
         StgRec *b = PS1_P(StgRec, c->obj2);
 
         b->f0C = 1;
@@ -266,7 +265,7 @@ void Title_step_cue_00_timed_actor_modes(TitleCtl *c) {
         obj->f0B = 1;
     }
     if (c->f10 == 0x1EF) {
-        StgRec *a = PS1_P(StgRec, c->f2C); /* both records are loaded (f2C first) before the stores, as in the original */
+        StgRec *a = PS1_P(StgRec, c->f2C); /* NEEDED (formlint): caching f2C changes 35 lines, 184 -> 176 B; caching obj2 changes 37 lines, 184 -> 172 B. */
         StgRec *b = PS1_P(StgRec, c->obj2);
 
         b->f0C = 2;
@@ -277,9 +276,7 @@ void Title_step_cue_00_timed_actor_modes(TitleCtl *c) {
         obj->state = 0;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", Title_step_cue_00_timed_actor_modes);
-#endif
+
 
 
 /* Title controller: at its counter 0 the record f28 gets mask 0x02 set in f00 and the object takes f09 = 3 and state 0; at 0x82 the records
@@ -570,10 +567,10 @@ void Stg_run_row_handler(TitleCtl *c) {
 
 /* State machine on the state byte, states 0..7 (an unknown state returns). 0 steps once D_80098A72
  * == 0; 1 steps once func_80042238 on the player record returns nonzero, clearing mask 0x03 of its
- * byte f00; 2 calls func_8001B33C and Cd_enqueue_4_id(0x20000002) and steps; 3 steps and sets f0C
+ * byte f00; 2 calls Sound_stop_used_slots and Cd_enqueue_4_id(0x20000002) and steps; 3 steps and sets f0C
  * to 0x1E once Cd_is_reading returns nonzero; 4 counts f0C down and, at 0, calls Fade_start_task(2)
  * and steps; 5 calls St00_init_scene_camera_and_records and steps. State 6 steps once D_80098A72 == 0 and
- * (func_8001DE84() != 0 or f08 == 0xFF), calling Fade_start_task(10), and then falls into state 7,
+ * (Scene_check_skip_request() != 0 or f08 == 0xFF), calling Fade_start_task(10), and then falls into state 7,
  * which runs Stg_run_row_handler, Camera_step_scene_script and Scene_step_script_record; if the state is 7 by then and
  * D_80098A72 == 0 it sets the D_800C3560 work block, calls Sce_flag_clear(0x605), clears f00,
  * queues Cd_enqueue_2(0, 1, 0) and calls func_80042314 on the player record. */
@@ -594,7 +591,7 @@ void St00_step_cd_scene_2_then_request_stage02_entry0(TitleCtl *ctl) {
         return;
     }
     case 2:
-        func_8001B33C();
+        Sound_stop_used_slots();
         Cd_enqueue_4_id(0x20000002);
         ctl->state++;
         return;
@@ -615,7 +612,7 @@ void St00_step_cd_scene_2_then_request_stage02_entry0(TitleCtl *ctl) {
         ctl->state++;
         return;
     case 6:
-        if (D_80098A72 == 0 && (func_8001DE84() != 0 || ctl->f08 == 0xFF)) {
+        if (D_80098A72 == 0 && (Scene_check_skip_request() != 0 || ctl->f08 == 0xFF)) {
             Fade_start_task(10);
             ctl->state++;
         }
@@ -807,12 +804,10 @@ extern u8 D_8011BE44[];
 /* Clears the low two bits of f00 in the record D_800B51B0, calls func_8001E6C0(0, 0, 0), stores the address of D_8011BB3C in D_800BC7F0,
  * sets D_800C3588 to 2, calls Scene_spawn_record for D_8011BB14 and D_8011BB14 + 0x14, stores the address of D_8011BE44 in the callback field
  * cb and clears f0B, f0A and f0C. */
-/* FUNCTIONAL: inherited D5 frame pad: its frame-slot siblings are in other st00 source files (a frame sibling must share the file, user 2026-11-07).
- * Matching C at BASE 53d1f45b70 is the equivalence proof; retained for NON_MATCHING (m7-mainname34 r1). */
-#ifdef NON_MATCHING
+/* FAKEMATCH(frame-pad): unused 8-byte frame slot; sibling Stg_kind_actor_update in another st00 file (refused for MATCHING, user 2026-11-07). */
 void St00_setup_ruin_exit_scene(TitleCtl *c) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    /* unused frame slot shared with the sibling functions Stg_kind_actor_update, St00_step_actor_contact_dispatch, Stg_two_child_actor_step_hud (in this unit): the same 40 B frame, registers saved at sp+24/28/32, unused local area sp+16..23, sp+36..39 */
+    /* Unused frame slot: sibling functions Stg_kind_actor_update, St00_step_actor_contact_dispatch, Stg_two_child_actor_step_hud (in other st00 source files) have the same 40 B frame, registers saved at sp+24/28/32, unused local area sp+16..23, sp+36..39 */
     s32 pad[2]; /* unused: the original frame is 8 bytes larger than the C needs */
 
     pl->f00 &= 0xFC;
@@ -826,9 +821,6 @@ void St00_setup_ruin_exit_scene(TitleCtl *c) {
     c->f0A = 0;
     c->f0C = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", St00_setup_ruin_exit_scene);
-#endif
 
 
 /* When the byte f08 is not 0xFF: calls the code address held in the word at +4 of the callback
@@ -844,10 +836,10 @@ void Hud_rows_clear(void);
 void Player_refill_life(void);
 
 /* State machine on the state byte, states 0..6 (an unknown state returns). 0 calls Hud_rows_clear
- * and steps once func_80042238 on the player record returns nonzero; 1 calls func_8001B33C and
+ * and steps once func_80042238 on the player record returns nonzero; 1 calls Sound_stop_used_slots and
  * Cd_enqueue_4_id(0x20000001) and steps; 2 steps and sets f0C to 0x1E once Cd_is_reading returns
  * nonzero; 3 counts f0C down and steps at 0; 4 calls St00_setup_ruin_exit_scene, steps and falls into 5. State
- * 5 steps once D_80098A72 == 0 and (f08 == 0xFF or func_8001DE84() != 0), calling
+ * 5 steps once D_80098A72 == 0 and (f08 == 0xFF or Scene_check_skip_request() != 0), calling
  * Fade_start_task(10), and falls into state 6, which runs Stg_run_row_handler_b, Camera_step_scene_script and
  * Scene_step_script_record; if the state is 6 by then and D_80098A72 == 0 it calls Player_refill_life, sets the
  * D_800C3560 work block, calls Sce_flag_clear(0x606), clears f00, queues Cd_enqueue_2(0, 1, 0),
@@ -861,7 +853,7 @@ void St00_step_cd_scene_1_then_request_stage00_entry4(TitleCtl *ctl) {
         }
         return;
     case 1:
-        func_8001B33C();
+        Sound_stop_used_slots();
         Cd_enqueue_4_id(0x20000001);
         ctl->state++;
         return;
@@ -881,7 +873,7 @@ void St00_step_cd_scene_1_then_request_stage00_entry4(TitleCtl *ctl) {
         ctl->state++;
         /* fallthrough */
     case 5:
-        if (D_80098A72 == 0 && (ctl->f08 == 0xFF || func_8001DE84() != 0)) {
+        if (D_80098A72 == 0 && (ctl->f08 == 0xFF || Scene_check_skip_request() != 0)) {
             Fade_start_task(10);
             ctl->state++;
         }

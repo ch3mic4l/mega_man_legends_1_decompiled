@@ -497,21 +497,21 @@ void Stg_glow_init(StgRec *rec) {
         Stg_glow_entries[offset] = 0;
     }
     *(u32 *)Stg_glow_entries = 0x500201; /* PS1-layout */
-    D_8010A62C = 0x20204028;
-    D_8010A630 = 0x1E0101;
-    D_8010A634 = 0x28283808;
-    D_8010A638 = 0xFFEC0101;
-    D_8010A63C = 0x10101004;
-    D_8010A640 = 0xFFE20201;
-    D_8010A644 = 0x38383808;
-    D_8010A648 = 0xFFCE0101;
-    D_8010A64C = 0x4040400A;
-    D_8010A650 = 0xFF9C0201;
-    D_8010A654 = 0x20203012;
-    D_8010A658 = 0xFF7E0101;
-    D_8010A65C = 0x1010101A;
-    D_8010A660 = 0xFF6A0201;
-    D_8010A664 = 0x28282824;
+    PS1_RAM_REF(u32, D_8010A62C) = 0x20204028;
+    PS1_RAM_REF(u32, D_8010A630) = 0x1E0101;
+    PS1_RAM_REF(u32, D_8010A634) = 0x28283808;
+    PS1_RAM_REF(u32, D_8010A638) = 0xFFEC0101;
+    PS1_RAM_REF(u32, D_8010A63C) = 0x10101004;
+    PS1_RAM_REF(u32, D_8010A640) = 0xFFE20201;
+    PS1_RAM_REF(u32, D_8010A644) = 0x38383808;
+    PS1_RAM_REF(u32, D_8010A648) = 0xFFCE0101;
+    PS1_RAM_REF(u32, D_8010A64C) = 0x4040400A;
+    PS1_RAM_REF(u32, D_8010A650) = 0xFF9C0201;
+    PS1_RAM_REF(u32, D_8010A654) = 0x20203012;
+    PS1_RAM_REF(u32, D_8010A658) = 0xFF7E0101;
+    PS1_RAM_REF(u32, D_8010A65C) = 0x1010101A;
+    PS1_RAM_REF(u32, D_8010A660) = 0xFF6A0201;
+    PS1_RAM_REF(u32, D_8010A664) = 0x28282824;
     rec->f08 += 1;
 }
 
@@ -1262,7 +1262,7 @@ void Stg_burst_spawn(s16 x, s16 y, s16 aux_value) {
     }
 }
 
-void func_8002CA10(void *, s32, s32, s32);
+void Shadow_queue_at_ground(void *, s32, s32, s32);
 
 /* The record St02_step_tumbling_arc_fx steps (a class-E0 pool object with the StgFx head; PS1-layout): its yaw and roll
  * halfwords, the scaled rotation matrix it builds each frame, the position the ground follow moves and a 16.16 vertical
@@ -1325,7 +1325,7 @@ void St02_step_tumbling_arc_fx(ObjHdr *fx) {
     ((St02TumbleFx *)fx)->pos.z = ((St02TumbleFx *)fx)->pos.z - 0x34;
     ((St02TumbleFx *)fx)->yaw = ((St02TumbleFx *)fx)->yaw + 0x40;
     ((St02TumbleFx *)fx)->roll = ((St02TumbleFx *)fx)->roll - 0x28;
-    func_8002CA10(&((St02TumbleFx *)fx)->pos, 0x1F4, 0x200, 0);
+    Shadow_queue_at_ground(&((St02TumbleFx *)fx)->pos, 0x1F4, 0x200, 0);
 }
 
 u8 *Pool_take_classE0_object(void);

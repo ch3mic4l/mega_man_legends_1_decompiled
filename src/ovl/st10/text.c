@@ -547,13 +547,13 @@ void Stg_run_row_handler(StgHdlRec *obj) {
 }
 
 void Cd_enqueue_2(s32, s32, s32);
-s32 func_8001DE84(void);
+s32 Scene_check_skip_request(void);
 void Camera_reset_to_player(void);
 void Camera_reset_behind_player(void);
 void func_80053AA4(s32);
 
 /* Switch on f04. 0: once func_80042238(player) is nonzero, Stg_init_yass_scene_controller, Camera_step_scene_script, f04 += 1.
- * Case 1: f04 += 1 when the first byte of the table at fA4 is 0xFF; f04 = 0xA when func_8001DE84() is
+ * Case 1: f04 += 1 when the first byte of the table at fA4 is 0xFF; f04 = 0xA when Scene_check_skip_request() is
  * nonzero; falls through to 2. 2: Stg_run_row_handler, Stg_cue_player_run(player), Camera_step_scene_script,
  * Scene_step_script_record; if f04 is still 2 it becomes 0xB. 10: func_80053AA4(0), Cd_enqueue_2(0, 1, 0),
  * D_800A395C = 1, Camera_reset_to_player, func_800318D8 on the object at f24, f04 += 1. 11:
@@ -572,7 +572,7 @@ void St10_step_yass_scene_controller(StgRec *r) {
         if (PS1_P(u8, ((StgHdlRec *)r)->fA4)[0] == 0xFF) { /* PS1-layout: the table-address view of the record */
             r->f04 += 1;
         }
-        if (func_8001DE84() != 0) {
+        if (Scene_check_skip_request() != 0) {
             r->f04 = 0xA;
         }
         /* fallthrough */

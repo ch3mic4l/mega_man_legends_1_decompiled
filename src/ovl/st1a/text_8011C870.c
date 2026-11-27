@@ -1567,7 +1567,7 @@ void Stg_sprite_drop_init(StgRec *record) {
 /* Per frame: decrements f0B. With mask 0x01 of f0F clear it advances the halfword at record
  * offset 0x9A by 8 (masked 0x3F); otherwise it sets the bytes at 0x96 and 0x97 from the
  * D_80133060 table (D_8013306C when mask 0x08 of f0F is set) at index ((0xF0 - f0B) % 6) * 2,
- * sets f8C and calls func_8002CA10(&pos, 0x30, 0x200, 0). While f0B is nonzero and pos.y is
+ * sets f8C and calls Shadow_queue_at_ground(&pos, 0x30, 0x200, 0). While f0B is nonzero and pos.y is
  * negative it adds f4C, f4E, f50 to f44, f46, f48, adds those shifted left by 8 to f1C, f20,
  * f24, calls func_80030150 and copies pos to the halfwords at 0x90 to 0x94; otherwise it clears
  * f00 and calls func_800318D8. Then, when mask 0x02000000 of the word at 0xBC is set, it clears
@@ -1598,7 +1598,7 @@ void Stg_sprite_drop_step(StgRec *record) {
             *((u8 *)record + 0x97) = D_8013306D[idx * 2]; /* PS1-layout */
         }
         record->f8C = 0x2C808080;
-        func_8002CA10(&record->pos, 0x30, 0x200, 0);
+        Shadow_queue_at_ground(&record->pos, 0x30, 0x200, 0);
     }
     if ((record->f0B != 0) && (record->pos.y < 0)) {
         /* Caching record->f44: formlint 17 differing lines. */
@@ -2283,7 +2283,7 @@ void St1a_defer_record_10C_free_0E50(StgRec *rec) {
  * calls the handler D_801330C4[f08], copies the 8 bytes at 0x14 to 0xAC, then builds the matrix
  * at 0x8C: diagonal entries 0x1000, scaled by the vector at 0xF8 (all three words set from the
  * halfword at 0xE6) and multiplied by a RotMatrix of the rotation at 0x54. When mask 0x02 of f00
- * is set it calls func_8002CA10(the copy at 0xAC, 0x30, 0x200, f56). */
+ * is set it calls Shadow_queue_at_ground(the copy at 0xAC, 0x30, 0x200, f56). */
 void Stg_hoverer_run(ObjHdr *h) {
     StgRec *record = (StgRec *)h;
     s32 rotation_words[8];
@@ -2331,7 +2331,7 @@ void Stg_hoverer_run(ObjHdr *h) {
     RotMatrix((SVECTOR *)((u8 *)record + 0x54), (MATRIX *)rotation_words); /* PS1-layout */
     MulMatrix(matrix, (MATRIX *)rotation_words);
     if (*(u8 *)record & 2) {
-        func_8002CA10((u8 *)record + 0xAC, 0x30, 0x200, record->f56); /* PS1-layout */
+        Shadow_queue_at_ground((u8 *)record + 0xAC, 0x30, 0x200, record->f56); /* PS1-layout */
     }
 }
 

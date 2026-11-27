@@ -59,7 +59,7 @@ void St06_step_intro(StgRec *rec) {
     case 4:
         if (rec->f08 == 0xFF) {
             rec->f04++;
-        } else if (func_8001DE84() && rec->state == 1 && !D_80098A72 && !D_80098788) {
+        } else if (Scene_check_skip_request() && rec->state == 1 && !D_80098A72 && !D_80098788) {
             Fade_start_task(10);
             rec->f04++;
         } else {
@@ -117,7 +117,7 @@ extern u8 D_80123EF0[6]; /* byte, halfword at +2, halfword at +4 */
 /* Four-step sequence on f05: step 0 initialises (func_8001E6C0, Scene_spawn_record, the D_80123A30/D_80123E70 tables, D_80123EF0 copied
  * to D_800BBA90/D_800BBAB0/D_800BBAB2); steps 1 and 2 queue CD requests (Cd_enqueue_6, then Cd_enqueue_4_id once Cd_is_busy and
  * D_80098A72 are 0); step 3 waits for Cd_is_reading, switches to the D_80123A80/D_80123E80 tables and advances f04. Each call also
- * sets state mask 0x01 when func_8001DE84 is not 0 and calls Camera_step_scene_script and Scene_step_script_record. */
+ * sets state mask 0x01 when Scene_check_skip_request is not 0 and calls Camera_step_scene_script and Scene_step_script_record. */
 void St06_setup_scene_with_cd_loads(StgRec *r) {
     StgHdlRec *h = (StgHdlRec *)r;
     u8 next; /* u8 as in the original: a u32/s32 local differs in 5 lines */
@@ -158,7 +158,7 @@ void St06_setup_scene_with_cd_loads(StgRec *r) {
         }
         break;
     }
-    if (func_8001DE84() != 0) {
+    if (Scene_check_skip_request() != 0) {
         r->state = r->state | 1;
     }
     Camera_step_scene_script();
@@ -166,7 +166,7 @@ void St06_setup_scene_with_cd_loads(StgRec *r) {
 }
 
 /* If f08 (+0x08) is 0xFF: Fade_start_task(0x14), f05 = 0 and f04 (+0x04) steps. Otherwise calls the handler at word 1 of the
- * table at fA4 (+0xA4); when func_8001DE84() is non-zero or state (+0x0A) is 1, Fade_start_task(8), f05 = 0 and f04 steps.
+ * table at fA4 (+0xA4); when Scene_check_skip_request() is non-zero or state (+0x0A) is 1, Fade_start_task(8), f05 = 0 and f04 steps.
  * Ends with Camera_step_scene_script() and Scene_step_script_record(). */
 void Stg_run_scene_script(StgRec *r) {
     u32 code;
@@ -175,7 +175,7 @@ void Stg_run_scene_script(StgRec *r) {
         code = 0x14;
     } else {
         PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)r)->fA4)[1])((StgHdlRec *)r);
-        if (func_8001DE84() == 0 && r->state != 1) {
+        if (Scene_check_skip_request() == 0 && r->state != 1) {
             goto skip_reset;
         }
         code = 8;

@@ -1038,8 +1038,8 @@ void Stg_init_script_pair_cursor(s32 unused, StgTabRec *r, s32 table_index) {
     r->f10 = D_80115D78[table_index];
 }
 
-void func_8002D320(u32, u32, s32);
-s32 func_8002D404(u32, s32, s32, u32);
+void Model_rows_copy_with_delta(u32, u32, s32);
+s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
 
 typedef struct {
     s16 f0;
@@ -1056,8 +1056,8 @@ PS1_LAYOUT(StgSelPair, 0x14);
 /* Steps two (s16) tables of the record r (a StgSelPair), table words at +0xC and +0x10. For each:
  * when the entry after the current index is not 0x3FFF, the index (+4 / +0xA) is reset to 0 if
  * that entry is 0x7FFF, else incremented; the current entry (+0 / +6) is then loaded; when it
- * differs from the previous one (+2 / +8), func_8002D320(the word at obj + 0x88, 0x110010 /
- * 0x130012, func_8002D404(entry, 0x2A, 0x33, 6)) is called; the previous entry is then set to the
+ * differs from the previous one (+2 / +8), Model_rows_copy_with_delta(the word at obj + 0x88, 0x110010 /
+ * 0x130012, Math_pack_divmod_scaled(entry, 0x2A, 0x33, 6)) is called; the previous entry is then set to the
  * current one. */
 void Stg_step_model_row_sequence_pair(void *obj, void *sel) {
     StgSelPair *r = sel;
@@ -1072,7 +1072,7 @@ void Stg_step_model_row_sequence_pair(void *obj, void *sel) {
     }
     r->f0 = PS1_P(s16, r->fC)[r->f4];
     if (r->f0 != r->f2) {
-        func_8002D320(*(u32 *)((u8 *)obj + 0x88) /* PS1-layout */, 0x110010, func_8002D404(r->f0, 0x2A, 0x33, 6));
+        Model_rows_copy_with_delta(*(u32 *)((u8 *)obj + 0x88) /* PS1-layout */, 0x110010, Math_pack_divmod_scaled(r->f0, 0x2A, 0x33, 6));
     }
     r->f2 = r->f0;
     /* r->f10 likewise: one cached local changes 10 lines (formlint NEEDED) */
@@ -1085,7 +1085,7 @@ void Stg_step_model_row_sequence_pair(void *obj, void *sel) {
     }
     r->f6 = PS1_P(s16, r->f10)[r->fA];
     if (r->f6 != r->f8) {
-        func_8002D320(*(u32 *)((u8 *)obj + 0x88) /* PS1-layout */, 0x130012, func_8002D404(r->f6, 0x2A, 0x33, 6));
+        Model_rows_copy_with_delta(*(u32 *)((u8 *)obj + 0x88) /* PS1-layout */, 0x130012, Math_pack_divmod_scaled(r->f6, 0x2A, 0x33, 6));
     }
     r->f8 = r->f6;
 }
@@ -2174,7 +2174,7 @@ void Stg_fill_position_effect_19(StgRec *, StgFx *);
  * not NULL: kind = 1, f2 = 0x83, f3 = 0 and the same 0x34-byte copy. When hit has no mask 0x1000:
  * func_8001A050(0xB3, &pos) unless Game_stage[0] == STAGE_LAKE_JYUN and pos.y == -1; then fx =
  * func_80031618() and, when fx is not NULL, the same kind / f2 / f3 and copy. For every nonzero
- * hit, last: func_8004AC8C(rec + 0x44, hit). Returns ret.
+ * hit, last: Contact_reflect_speed(rec + 0x44, hit). Returns ret.
  * The bounce hit test of a throwable object (called from Stg_throwable_launch and the flight states). */
 s32 Stg_throwable_hit_bounce(StgRec *rec) {
     s32 ret = 0;
@@ -2233,7 +2233,7 @@ s32 Stg_throwable_hit_bounce(StgRec *rec) {
                 *(StgBlk52 *)((u8 *)fx + 0x14) = *(StgBlk52 *)((u8 *)rec + 0x88); /* PS1-layout */
             }
         }
-        func_8004AC8C((SVECTOR *)((u8 *)rec + 0x44), hit); /* PS1-layout */
+        Contact_reflect_speed((SVECTOR *)((u8 *)rec + 0x44), hit); /* PS1-layout */
     }
     return ret;
 }
@@ -2813,14 +2813,14 @@ void St14_defer_record_10C_free_1AE0(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
-void func_8002CA10(void *, s32, s32, s32);
+void Shadow_queue_at_ground(void *, s32, s32, s32);
 extern u32 D_80115EA8[];
 
 /* pos2 = pos, fix2 = fix, rot2 = rot; calls D_80115EA8[f08](rec); the StgPos at +0xAC = pos. v =
  * the s16 at +0xE6. The matrix at +0x8C is set to the words 0x1000, 0, 0x1000, 0, 0x1000, 0, 0,
  * 0; the words at +0x100, +0xFC, +0xF8 = v; ScaleMatrix(matrix, VECTOR at +0xF8). A local matrix
  * is set the same way, RotMatrix(rot at +0x54, &local), MulMatrix(matrix, &local). When f00 has
- * mask 0x02: func_8002CA10(rec + 0xAC, 0x30, 0x200, (s16)f56). */
+ * mask 0x02: Shadow_queue_at_ground(rec + 0xAC, 0x30, 0x200, (s16)f56). */
 void Stg_hoverer_run(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
     StgMove *m = (StgMove *)h;
@@ -2828,6 +2828,7 @@ void Stg_hoverer_run(ObjHdr *h) {
     MATRIX ident;
     s32 v;
 
+    /* m->pos is read here and again after the handler call: caching it in a local is formlint 28 differing lines (380 -> 412 B). */
     m->pos2 = m->pos;
     m->fix2 = m->fix;
     m->rot2 = m->rot;
@@ -2861,7 +2862,7 @@ void Stg_hoverer_run(ObjHdr *h) {
     RotMatrix((SVECTOR *)((u8 *)r + 0x54) /* PS1-layout */, &ident);
     MulMatrix(mat, &ident);
     if (r->f00 & 2) {
-        func_8002CA10((u8 *)r + 0xAC /* PS1-layout */, 0x30, 0x200, (s16)r->f56);
+        Shadow_queue_at_ground((u8 *)r + 0xAC /* PS1-layout */, 0x30, 0x200, (s16)r->f56);
     }
 }
 

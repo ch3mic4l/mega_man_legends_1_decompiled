@@ -120,13 +120,13 @@ void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002C794", func_8002C8CC);
 #endif
 
-/* Queue a shadow at the probed ground height under the supplied position.
- * Pack angle and spread into +6, and radius and the source's extra bits into +8.
+/* Queue a shadow at the probed ground height (func_80048EA4) under the supplied position, for Shadow_draw_queue.
+ * Pack `angle` and `spread` into +6, and `radius` with the position's fourth halfword (+6) shifted into the top two bits into +8.
  * Save the ground-to-source height difference for the renderer.
  * Drop the request when all 64 slots are occupied. */
 /* The QueueRec spelling differs by 49 lines at -G0 and -G32. See the ninth
  * amendment in docs/compiler.md for the field arrays and scalar count. */
-void func_8002CA10(void *position, s32 flags8, s32 div64, s32 low12) {
+void Shadow_queue_at_ground(void *position, s32 radius, s32 spread, s32 angle) {
     u8 *pos = position;
     u32 slot = D_800987D8;
 
@@ -137,8 +137,8 @@ void func_8002CA10(void *position, s32 flags8, s32 div64, s32 low12) {
         height = func_80048EA4(pos, 0, 0, 0xFFFF);
         D_800ACE02[slot * 6] = height;
         D_800ACE04[slot * 6] = *(u16 *)(pos + 4); /* PS1-layout */
-        D_800ACE06[slot * 6] = (low12 & 0xFFF) | ((div64 >> 6) << 12);
-        D_800ACE08[slot * 6] = flags8 | (*(u16 *)(pos + 6) << 14); /* PS1-layout */
+        D_800ACE06[slot * 6] = (angle & 0xFFF) | ((spread >> 6) << 12);
+        D_800ACE08[slot * 6] = radius | (*(u16 *)(pos + 6) << 14); /* PS1-layout */
         D_800ACE0A[slot * 6] = height - *(u16 *)(pos + 2); /* PS1-layout */
         D_800987D8 = D_800987D8 + 1;
     }

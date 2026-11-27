@@ -180,8 +180,8 @@ void St0d_step_model_row_script_7E(StgRec *, StgInitA *);
 void St0d_run_scene_animation_actor(ObjHdr *h);
 extern u32 D_8010D7B8[];
 void Stg_start_first_script_cursor_c(void *arg0, StgInitA *arg1, s32 arg2);
-void func_8002D320(u32 arg0, u32 arg1, s32 arg2);
-s32 func_8002D404(u32 arg0, s32 arg1, s32 arg2, u32 arg3);
+void Model_rows_copy_with_delta(u32 arg0, u32 arg1, s32 arg2);
+s32 Math_pack_divmod_scaled(u32 arg0, s32 arg1, s32 arg2, u32 arg3);
 extern u32 D_8010DBCC[];
 void Stg_variant_dispatch(ObjHdr *h);
 typedef struct {

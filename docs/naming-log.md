@@ -13185,6 +13185,50 @@ Resolved the competing single-copy proposal rows using their bodies and dispatch
 - Prior stgsingle31 review: P2 text-cue correction is already in BASE; P3's six stage addresses were dropped by lane1's current claims, so there is no duplicate rename/demotion to resolve here. No historical claim row is edited.
 - Final comment review restored the article in the emitter codegen note (the local-identifier replacement had also changed the prose word). C tokens remain unchanged.
 
+## m7-mainname37 r1
+
+Main naming pass under ruling 23 (live claims only), BASE `ee8f33cc57` (the Step 0 master merge was already up to date). Method as in
+m7-mainname36 r1: each candidate renamed alone in a scratch worktree on a temporary `[sym]` commit, checked with `tools/branchclash.py`,
+devicelint, extentlint and xdeclcheck, and its game-C hunks mapped to functions against the live rows; formlint (`--range` of the commit's
+parent, after `make expected`) and the focused functests ran in the lane before each commit, fakematch over the range at the end. Live during
+the run: lane6 m7-stgpromo2 r1 (running; the st08-st0f FUNCTIONAL bodies), lane3 m7-pcbounds4 r1 (running), swfix m7-swpromo4 r1 (reviewed
+CHANGES, not merged: its listed st10-st1f files and st04 `text_801061D8.c`). The historical docs `tools/rename.py` rewrote keep the old names.
+
+- **Named (9 functions, 2,088 B):**
+  - `func_8002CA10` -> `Shadow_queue_at_ground` (264 B, `game_8002C794.c`; `b95da43617`): the m7-mainname19 r1 proposal; parameters
+    `radius`, `spread`, `angle`. Its exposed st14 `Stg_hoverer_run` NEEDED reread got its comment.
+  - `func_8002D320` -> `Model_rows_copy_with_delta`, `func_8002D404` -> `Math_pack_divmod_scaled` (228 + 96 B, `game_8002D004.c`;
+    `07e0bdab3f`): the m7-mainname19 r1 proposals, formlint clean over their 77 caller functions.
+  - `func_80042044` -> `Actor_turn_accel_from_input` (80 B, `game_8003BE40.c`; `f0f049b49f`): the m7-mainname15 r1 proposal; its D12
+    blocker in `func_8003D6DC` is gone (FUNCTIONAL since 2026-11-18).
+  - `func_80067E6C` -> `Score_records_init` (396 B, FUNCTIONAL, `game_80064060.c`; `f83142f46c`): the m7-fnname6 r1 proposal; the comment
+    now says what the records hold (the timer word `Moji_draw_CD_write_number_glyphs` prints, the name `Moji_cmd_CE_name_entry` commits).
+  - `func_8001B33C` -> `Sound_stop_used_slots` (168 B, FUNCTIONAL, `game_80017618.c`; `9336525206`): the m7-fnname5 r1 name; its
+    FUNCTIONAL comment said "starts" and now says "stops" (the same calls precede `SsSeqClose` / `SsSepClose` in `Sound_command_start_sequence`).
+  - `func_8005D298` -> `Hud_draw_sprite` (260 B, FUNCTIONAL, `game_800485E4.c`; `6e7ebf8503`): the m7-mainname15 r1 proposal; its D16
+    no longer appears now that the function is FUNCTIONAL.
+  - `func_8001DE84` -> `Scene_check_skip_request` (88 B, `game_8001DDE4.c`; `8ebd724597`): the m7-mainname4 r1 proposal; three FAKEMATCH
+    callers (st05, st06, st19) get the identifier only.
+  - `func_8004AC8C` -> `Contact_reflect_speed` (508 B, FUNCTIONAL, `game_800485E4.c`; `d94dd35b63`): the m7-fnname6 r1 proposal; three
+    `/* PS1-layout */` tags on the lines extentlint names once it is renamed.
+- **Comments or locals only:** none beyond the renamed functions.
+- **New proposals (blocked by live rows; `docs/naming.md` rows):** `Moji_stop_slot` (`func_80053AA4`), `Actor_move_by_heading`
+  (`func_8002FEA4`), `Actor_anim_select_yaw_pose` (`func_800322A8`), `Math_round_fixed_to_s16` (`func_80030150`), `Sound_queue_command_at`
+  (`func_8001A050`), `Hit_queue_test` (`func_80051B68`), `Moji_start_stage_message` (`func_80053A08`), `Table_lookup_entry_stage`
+  (`func_8002F9C4`), `Camera_is_blending` (`func_8003A13C`), `Stage_hed_find_node` (`func_8003AC24`), `Math_distance_3s16_rec` (`func_800302E4`).
+- **Proposals left, with blockers:**
+  - `Camera_init_scene_motion` (`func_8001E6C0`): FUNCTIONAL callers st08 `Stg_update_score_scene` (lane6) and st10
+    `St10_step_message_scene_player_cues` (swfix).
+  - `Chase_step_toward_player` (`func_8003648C`): FUNCTIONAL callers in st13 `text_80104F90.c` (swfix); the st1d `Stg_gunner_update`
+    formlint repair is in swfix's listed `text_8010A570.c`, so it was not attempted.
+  - `Map_probe_move_blocked` (`func_80049C54`): branchclash conflict with lane3 on `game_80037534.c`. `Moji_start_slot_message`
+    (`func_8005382C`): branchclash conflict with lane3 on `support/text.c`. `Card_screen_step` (`func_800665FC`): conflict with lane3 on
+    `game_80064060.c`.
+  - The other open main proposals (`Pool_apply_flags`, `Stage_spawn_entry_list`, `Pool_defer_class20_free`, `Pool_record_of_id`,
+    `Scene_reset_script_counters`, `Record_height_probe` and the address-only rows): hunks in functions of the live rows above.
+  - `func_8003D6DC`: m7-mainfake1 r1 is queued for it (FAKEMATCH, then its name).
+- **Kept `func_`:** `func_80063BC8` (posts a request into `D_800987B0`; what the request is is not established), `func_80039CA0`,
+  `func_80020A40`, the twelve empty 8-byte stubs.
 ## m7-stgcensus1 r1
 
 Applied four cleared proposals: st05 Stg_step_aimed_signal (428 B), St05_step_turn_angle_ramp (340 B), St05_scale_model_matrix_0x200 (56 B), and support Support_step_screen (68 B). Definitions, declarations, callers, fixtures and symbol registries follow each rename. Existing comments and body forms remain unchanged. The 18-copy low-byte kind-0x11 predicate family remains unnamed: complete consumer checks found inherited form findings in st05 Stg_turn_step, st13 Stg_near_mode2_pick, and st1c Stg_turn_step / Stg_near_mode6_begin. The census distinguishes 405 actual C definitions from declaration matches and records every exclusion in the task report. Own claim released.
@@ -13202,3 +13246,15 @@ Restored palette MATCHING as described above. The only other demotion attempted 
 - st04 `func_80106F90` -> `St04_step_quarter_turn_hit_check`; proposal m7-stgsingle23 r1, selected in m7-stgsingle33 r1. D_8010CA4C handler turns by a quarter turn, moves through func_8002FEA4, records the hit result from func_8004B414, then undoes the turn and sets completion bit 1. Plain casts and the paired read were repaired separately with defined field access. Linked comparison and byte-identical check recorded in the m7-stgsingle35 r1 report; focused synthetic assembly oracle passes and rejects its behavior mutant.
 
 - st0e `func_8010BFB4` -> `Stg_init_flagged_model_effect`; proposal m7-stgsingle3 r1, selected in m7-stgsingle33 r1. Initializes the model colours, vertex cache and tile state used by Stg_step_flagged_model_effect; flag 0x62D restores cached colours. Original C retained as FUNCTIONAL: the computed +0xC store spans four fields (D16), and attempted typed views changed code generation. Demotion is authorized by m7-stgsingle35 r1. Linked comparison and byte-identical check recorded in the m7-stgsingle35 r1 report; focused synthetic assembly oracle passes and rejects its behavior mutant.
+
+## m7-mainfake1 r1
+Main `func_8003D6DC` promoted FUNCTIONAL -> FAKEMATCH(D12) (user 2026-11-26 13:15, option (a)); BASE `311cd1cfe6` (the Step 0 master merge).
+- Applied: `func_8003D6DC` -> `Actor_action_held_turn` (248 B, `src/main/game_8003BE40.c`). Action 4, which `Actor_try_turn` enters
+  while a turn button is held; it picks the turn animation and steps the turn through `Actor_turn_accel_from_input`. Not
+  `Actor_action_step_turn` (m7-mainname11 r1 proposal): every action steps, and the held buttons are what set this one apart from
+  action 2 (`Actor_action_turn_in_place`) and action 5 (`Actor_action_snap_turn`). Locals (`held`, `turn_step`, `turn_limit`, `left`,
+  `turn_buttons`) and the comment were already readable; the comment now names the entry (`Actor_try_turn`). The functest file,
+  its `functest_` entry and registry row, the wraps/configure comments and `docs/pc-functests.md` follow the name.
+- Not applied: `func_80042044` -> `Actor_turn_step` (m7-mainname31 proposal). The function already has the name
+  `Actor_turn_accel_from_input`, applied on this lane by m7-mainname37 r1 (`f0f049b49f`; task done, review APPROVE, not yet in master).
+  A second rename would replace an approved name for no gain.

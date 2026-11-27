@@ -54,8 +54,8 @@ void Title_step_actor_shift_z_and_sound_111(TitleCtl *h);
 void Title_open_message_05_and_release_actor(TitleCtl *h);
 void func_80101220(TitleCtl *arg0);
 void Title_open_message_0E_and_cue_paprika(TitleCtl *h);
-void func_8002D320(u32, u32, s32);
-s32 func_8002D404(u32, s32, s32, u32);
+void Model_rows_copy_with_delta(u32, u32, s32);
+s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
 extern s8 D_8012E45C;
 extern s8 D_8012E45D;
 void Title_open_message_08_and_apply_model_cues(TitleCtl *h);
@@ -185,7 +185,7 @@ void func_80042314(u8 *);
 void func_8001F1DC(void);
 void Sound_queue_command(u16, s32, s32);
 void func_8001F158(void);
-s32 func_8001DE84(void);
+s32 Scene_check_skip_request(void);
 void Player_clear_request(void);
 void Cd_enqueue_2(s32, s32, s32);
 void Sound_key_off_voices_15_to_23(void);
@@ -515,21 +515,19 @@ void St05_init_scene_actor_vertical_motion(StgRec *obj, StgRec *owner, StgCnt *m
 }
 
 /* While motion f04 > 0x8000: pos.y += f04 >> 16, f20 += f04, motion f00++ and at 0x10 motion f00 = 0, f04 -= 0x8000. Otherwise, when owner f09 == 4 and owner f10 >= 0x79: motion f08 = 0, f0A = 0xE, f0C = 0, obj f08++.
+ * Counter storage wraps at 16 bits; the signed halfword comparison controls the 16-tick reset.
  * Then func_80032488 (always). */
-/* FUNCTIONAL: Formlint: inherited matching plain forms remain unresolved.
- * Original matching C retained verbatim; the PS1 build uses the original assembly. */
-#ifdef NON_MATCHING
 void St05_step_scene_actor_vertical_coast(StgRec *obj, StgRec *owner, StgCnt *motion) {
     s32 vertical_speed;
-    u16 counter;
+    u32 counter;
 
     vertical_speed = motion->f04;
     if (vertical_speed > 0x8000) {
-        obj->pos.y = (u16)(obj->pos.y + (vertical_speed >> 16));
+        obj->pos.y = (obj->pos.y + (vertical_speed >> 16));
         obj->f20 = obj->f20 + motion->f04;
         counter = motion->f00 + 1;
         motion->f00 = counter;
-        /* NEEDED (formlint): cast `(s16)` removed (expression): 3 differing lines, size 204 -> 200 B. */
+        /* NEEDED (formlint): cast `(s16)` removed (expression): 5 differing lines, size 204 -> 192 B. */
         if ((s16)counter == 0x10) {
             motion->f00 = 0;
             motion->f04 = motion->f04 - 0x8000;
@@ -542,9 +540,6 @@ void St05_step_scene_actor_vertical_coast(StgRec *obj, StgRec *owner, StgCnt *mo
     }
     func_80032488(obj);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80110214", St05_step_scene_actor_vertical_coast);
-#endif
 
 
 /* Raise the scene actor counter toward 0x600 and increase its step every fourth tick.

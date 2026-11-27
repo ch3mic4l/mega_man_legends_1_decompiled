@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are masks, vector placements and expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_8004AC8C` (src/main/game_800485E4.c, 508 bytes, the play path's stop after Actor_action_jump_land, m7-userpath22): the bounce of a speed vector. The
- * asm is func_8004AC8C.s of the matching build's split: a0 is the vector of three halfwords (x at +0, y at +2, z at +4, a fourth halfword +6 not used), a1 the hit mask:
+/* Equivalence test of the FUNCTIONAL `Contact_reflect_speed` (src/main/game_800485E4.c, 508 bytes, the play path's stop after Actor_action_jump_land, m7-userpath22): the bounce of a speed vector. The
+ * asm is Contact_reflect_speed.s of the matching build's split: a0 is the vector of three halfwords (x at +0, y at +2, z at +4, a fourth halfword +6 not used), a1 the hit mask:
  *
  *   - the x group (mask & 0x300) and the z group (mask & 0xC00) both set (the diagonal): the vector's eight bytes are copied to the stack first (lwl/lwr), then x = -|z| when
  *     bit 0x100 is set, else |z|, and z = -|x| when bit 0x400 is set, else |x|, both from the COPY (the speeds are exchanged);
@@ -92,7 +92,7 @@ static s32 model(u8 *p, s32 mask, Stat *st) {
         if (!(mask & 0x300) || (FL(F_DIAG_400) && !(mask & 0x400))) {
             hit = 1;
             st->zonly += !(mask & 0x300);
-            x = ab(rd16s(p + 4));
+            x = ab(rd16s(p + 4)); /* PS1-layout: z at +4 */
             if (mask & (FL(F_BIT800) ? 0x800 : 0x400))
                 x = -x;
             wr16(p, 4, (u32)x);
@@ -103,7 +103,7 @@ static s32 model(u8 *p, s32 mask, Stat *st) {
     if (mask & 0x3000) {
         hit = FL(F_RET_NOY) ? hit : 1;
         st->ygrp++;
-        x = ab(rd16s(p + 2));
+        x = ab(rd16s(p + 2)); /* PS1-layout: y at +2 */
         if (FL(F_Y_ABS_ONLY) ? 0 : (mask & (FL(F_BIT2000) ? 0x2000 : 0x1000)))
             x = -x;
         wr16(p, 2, (u32)x);
@@ -225,7 +225,7 @@ static void run_both(s32 mask, Stat *st, s32 *rm, s32 *rc) {
     *rm = model(ps1ram + V, mask, st);
     fm_save(&im_m);
     fm_load(&im_entry);
-    *rc = func_8004AC8C((SVECTOR *)(ps1ram + V), mask);
+    *rc = Contact_reflect_speed((SVECTOR *)(ps1ram + V), mask);
     fm_save(&im_c);
     fm_load(&im_entry);
 }
@@ -335,7 +335,7 @@ static void run_case(void) {
     ct.n_cases++;
 }
 
-void functest_func_8004AC8C(void) {
+void functest_Contact_reflect_speed(void) {
     int i, f;
     static FmImg saved;
     unsigned nrows = (unsigned)(sizeof(fixtures) / sizeof(fixtures[0]));
@@ -360,10 +360,10 @@ void functest_func_8004AC8C(void) {
     FT_CHECK(ct.n_far > 700 && ct.n_far_ok == ct.n_far);
     for (f = F_NONE + 1; f < F_NFLAW; f++) {
         if (rej[f] < 3)
-            fprintf(stderr, "func_8004AC8C: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
+            fprintf(stderr, "Contact_reflect_speed: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
         FT_CHECK(rej[f] >= 3);
     }
-    printf("func_8004AC8C: %u rows + %u cases; %u far-store controls (all rejected); flawed models rejected:", nrows, ct.n_cases, ct.n_far);
+    printf("Contact_reflect_speed: %u rows + %u cases; %u far-store controls (all rejected); flawed models rejected:", nrows, ct.n_cases, ct.n_far);
     for (f = F_NONE + 1; f < F_NFLAW; f++)
         printf(" %u/%u", rej[f], flawruns[f]);
     printf("\n");

@@ -66,7 +66,7 @@ void St0a_spawn_list_set_FF_4B00_0(StgRec *arg0);
 extern u32 D_80114F50[];
 void Stg_dispatch_f04(StgRec *arg0);
 s32 Cd_is_reading(void);
-s32 func_8001DE84(void);
+s32 Scene_check_skip_request(void);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 void func_8001F1DC(void);
@@ -543,7 +543,7 @@ s32 Stg_talk_npc_wait_select(StgRec *r) {
     SVECTOR *pos;
     SVECTOR *ppos;
 
-    if (D_800B5334 == PS1_A(r)) {
+    if (PS1_RAM_REF(u32, D_800B5334) == PS1_A(r)) {
         pos = (SVECTOR *)&r->pos;
         ppos = (SVECTOR *)&pl->pos;
         /* |angle| >> 3: the call is repeated in the condition and in each arm (no shared temporary) */

@@ -3,8 +3,8 @@
  * asm offsets (PS1-layout), never from the C. For each of the two cursors (script word +0x04, index +0x0E, current
  * +0x0C, last +0x0D, id 0x110010; then script word +0x08, index +0x11, current +0x0F, last +0x10, id 0x130012):
  *   i = lb index; n = lb script[i + 1]; n != 0x3F: sb (n == 0x7F ? 0 : i + 1) at index.
- *   c = lbu script[lb index]; sb c at current; (s8)c != lb last: v = func_8002D404((s8)c, 0x33, 0x37, 5),
- *   func_8002D320(lw rec+0x88, id, v). Then sb (lbu current) at last (a reload after the calls). */
+ *   c = lbu script[lb index]; sb c at current; (s8)c != lb last: v = Math_pack_divmod_scaled((s8)c, 0x33, 0x37, 5),
+ *   Model_rows_copy_with_delta(lw rec+0x88, id, v). Then sb (lbu current) at last (a reload after the calls). */
 #include "functest.h"
 #include "wraps.h"
 #include "ovl/stgrec.h"
@@ -29,7 +29,7 @@ static unsigned sp3_n_want, sp3_n_got, *sp3_n;
 static u8 *sp3_ram;
 static unsigned sp3_case;
 
-/* Both callees: logged with the cursor; func_8002D404 returns a value from its argument, func_8002D320 rewrites the
+/* Both callees: logged with the cursor; Math_pack_divmod_scaled returns a value from its argument, Model_rows_copy_with_delta rewrites the
  * two current bytes so the stores to the last bytes must reload them. */
 static long long sp3_hook(int kind, long long a, long long b, long long c, long long d) {
     u8 *cur = sp3_ram + SP3_CUR;

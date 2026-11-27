@@ -173,8 +173,8 @@ void Title_step_message_07_player_placement(TitleCtl *controller) {
     }
 }
 
-void func_8002D320(u32, u32, s32);
-s32 func_8002D404(u32, s32, s32, u32);
+void Model_rows_copy_with_delta(u32, u32, s32);
+s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
 extern s8 D_8012E45E;
 extern s8 D_8012E45F;
 
@@ -192,8 +192,8 @@ void Title_step_player_turn_and_model_cues(TitleCtl *ctl) {
         PS1_P(StgRec, ctl->obj)->f0E = 0xF;
     }
     if (ctl->f10 == 0xAC) {
-        func_8002D320(PS1_P(StgRec, ctl->obj)->f88, 0x10000F, func_8002D404((u32)(s32)D_8012E45E, 0x33, 0x37, 5));
-        func_8002D320(PS1_P(StgRec, ctl->obj)->f88, 0x120011, func_8002D404((u32)(s32)D_8012E45F, 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(PS1_P(StgRec, ctl->obj)->f88, 0x10000F, Math_pack_divmod_scaled((u32)(s32)D_8012E45E, 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(PS1_P(StgRec, ctl->obj)->f88, 0x120011, Math_pack_divmod_scaled((u32)(s32)D_8012E45F, 0x33, 0x37, 5));
     }
 }
 
@@ -245,12 +245,12 @@ void Title_step_glyph_cues(TitleCtl *ctl) {
         /* PS1-layout: D_8012E45C is the first byte of a table of six (s8, s8) glyph pairs (D_8012E45D the second byte of pair 0; D_8012E466/D_8012E467 are
          * pair 5), indexed by the pair f10 - 1; the other units declare the pair bytes as scalars, so each byte is read from its own base. The stride is
          * written as a shift: the `* 2` form folds the -1 into the table address (`%lo(D_8012E45C - 2)`), the original keeps the `addiu -1`. */
-        func_8002D320(PS1_P(StgRec, ctl->obj)->f88, 0x10000F, func_8002D404((u32)(s32)PS1_P(s8, PS1_A(&D_8012E45C))[(u32)(ctl->f10 - 1) << 1], 0x33, 0x37, 5));
-        func_8002D320(PS1_P(StgRec, ctl->obj)->f88, 0x120011, func_8002D404((u32)(s32)PS1_P(s8, PS1_A(&D_8012E45D))[(u32)(ctl->f10 - 1) << 1], 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(PS1_P(StgRec, ctl->obj)->f88, 0x10000F, Math_pack_divmod_scaled((u32)(s32)PS1_P(s8, PS1_A(&D_8012E45C))[(u32)(ctl->f10 - 1) << 1], 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(PS1_P(StgRec, ctl->obj)->f88, 0x120011, Math_pack_divmod_scaled((u32)(s32)PS1_P(s8, PS1_A(&D_8012E45D))[(u32)(ctl->f10 - 1) << 1], 0x33, 0x37, 5));
     }
     if (ctl->f10 == 0xF) {
-        func_8002D320(PS1_P(StgRec, ctl->obj)->f88, 0x10000F, func_8002D404((u32)(s32)D_8012E466, 0x33, 0x37, 5));
-        func_8002D320(PS1_P(StgRec, ctl->obj)->f88, 0x120011, func_8002D404((u32)(s32)D_8012E467, 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(PS1_P(StgRec, ctl->obj)->f88, 0x10000F, Math_pack_divmod_scaled((u32)(s32)D_8012E466, 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(PS1_P(StgRec, ctl->obj)->f88, 0x120011, Math_pack_divmod_scaled((u32)(s32)D_8012E467, 0x33, 0x37, 5));
     }
     if (ctl->f10 == 0x1E) {
         func_80053A08(0, 9);
@@ -263,11 +263,11 @@ void Title_step_glyph_cues(TitleCtl *ctl) {
         } else if (glyph == 0) {
             ctl->f0A = idx - *(u8 *)&D_8012E468[idx + 1]; /* the low byte of the next entry is the count to jump back by (the original reads one byte) */
         }
-        func_8002D320(PS1_P(StgRec, ctl->obj)->f88, 0x120011, func_8002D404((u32)(s32)D_8012E468[ctl->f0A], 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(PS1_P(StgRec, ctl->obj)->f88, 0x120011, Math_pack_divmod_scaled((u32)(s32)D_8012E468[ctl->f0A], 0x33, 0x37, 5));
         ctl->f0A++;
     }
     if (ctl->f10 == 0x89) {
-        func_8002D320(PS1_P(StgRec, ctl->obj)->f88, 0x120011, func_8002D404((u32)(s32)D_8012E467, 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(PS1_P(StgRec, ctl->obj)->f88, 0x120011, Math_pack_divmod_scaled((u32)(s32)D_8012E467, 0x33, 0x37, 5));
     }
 }
 
@@ -340,8 +340,8 @@ void Title_open_message_0E_and_cue_paprika(TitleCtl *hdr) {
 void Title_open_message_08_and_apply_model_cues(TitleCtl *header) {
     StgHdlRec *handler = (StgHdlRec *)header;
     if (((StgRec *)handler)->f10 == 0) {
-        func_8002D320(PS1_P(StgRec, ((StgRec *)handler)->f24)->f88, 0x10000F, func_8002D404((u32)(s32)D_8012E45C, 0x33, 0x37, 5));
-        func_8002D320(PS1_P(StgRec, ((StgRec *)handler)->f24)->f88, 0x120011, func_8002D404((u32)(s32)D_8012E45D, 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(PS1_P(StgRec, ((StgRec *)handler)->f24)->f88, 0x10000F, Math_pack_divmod_scaled((u32)(s32)D_8012E45C, 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(PS1_P(StgRec, ((StgRec *)handler)->f24)->f88, 0x120011, Math_pack_divmod_scaled((u32)(s32)D_8012E45D, 0x33, 0x37, 5));
         func_80053A08(0, 8);
         PS1_P(StgRec, ((StgRec *)handler)->f24)->f0F = 0;
         PS1_P(StgRec, ((StgRec *)handler)->f24)->f08 = 4;
@@ -393,7 +393,7 @@ void Stg_run_row_handler(StgHdlRec *handler) {
 }
 
 s32 func_80042238(u8 *);
-s32 func_8001DE84(void);
+s32 Scene_check_skip_request(void);
 void func_80042314(u8 *);
 extern u32 D_80098A58;
 extern u8 D_800A395C;
@@ -434,7 +434,7 @@ void St05_finish_title_player_handoff(StgRec *rec) {
         break;
     case 2:
         if (rec->f08 != 0xFF) {
-            if (func_8001DE84() != 0 && (rec->state & 1)) {
+            if (Scene_check_skip_request() != 0 && (rec->state & 1)) {
                 func_80053AA4(0);
                 Cd_enqueue_2(0, 1, 0);
                 rec->f04++;
@@ -572,7 +572,7 @@ void Title_step_disc_loader(StgRec *loader) {
             loader->f05 += 1;
             return;
         }
-        if (func_8001DE84() != 0) {
+        if (Scene_check_skip_request() != 0) {
             loader->f04 = 6;
             loader->f05 = 0;
             STG_SET_BYTE_PAIR(loader->f06, loader->f07, 0, 0);
@@ -601,7 +601,7 @@ void Title_step_disc_loader(StgRec *loader) {
                 loader->f04 += 1;
                 return;
             }
-            if (func_8001DE84() != 0) {
+            if (Scene_check_skip_request() != 0) {
                 loader->f04 = 6;
                 STG_SET_BYTE_PAIR(loader->f06, loader->f07, 0, 0);
             }
@@ -1413,7 +1413,7 @@ void Stg_step_intro_scene_phase(StgRec *scene) {
     PL_WORK *player_pose; /* a second name for the player record (permuter): it moves the load of f00 above the f448 store */
     StgRec *actor; /* the part the intro moves (the object at f24) */
 
-    if (func_8001DE84() != 0) {
+    if (Scene_check_skip_request() != 0) {
         scene->f06 = 1;
     }
     switch (scene->f05) {
@@ -1852,7 +1852,8 @@ void func_801037CC(u8 *record_bytes) {
     }
     c->cur = PS1_P(u16, c->tab)[c->idx];
     c->f08 = c->f06;
-    /* NEEDED (formlint): reread `c->tab2` x2 cached in a new local of the field's own type: 11 differing lines. */
+    /* NEEDED (formlint): reread `c->tab2` x2 cached in a new local: 11 differing lines.
+     * Markers are sign-extended halfword loads held in s32 locals. */
     secondary_marker = (PS1_P(s16, c->tab2) + c->idx2)[1];
     if (secondary_marker != 0x3FFF) {
         if (secondary_marker == 0x7FFF) {
@@ -1961,7 +1962,7 @@ void Stg_scene_slots_reset(void);
  * jtbl_801000CC is this object's .rodata since m7-ovljtbl. Equivalence test (kept): src/pc/functest/st05_Stg_step_title_continue.c. The Continue
  * path runs 0 (the player's record is in), 1..2 (the CD and the flag 0x60F), 3 (the callback record answers 9), 4 (a 30-frame wait),
  * 5 (the player's start vectors) and 6 (the last set-up), 7 (back to the stage); after the switch the callback record's per-frame code runs
- * in states 1..4 and, in states 2..4, a finished CD read (func_8001DE84) ends in state 5. */
+ * in states 1..4 and, in states 2..4, a finished CD read (Scene_check_skip_request) ends in state 5. */
 /* Run the Downtown Continue scene while the title controller owns the player.
  * Install the scene callbacks, wait for the CD and event flag,
  * then set the player's entry position and release control. */
@@ -2054,7 +2055,7 @@ void Stg_step_title_continue(TitleCtl *controller) {
         }
     }
     if ((u8)(controller->f06 - 2) < 3) {
-        if (func_8001DE84() != 0) {
+        if (Scene_check_skip_request() != 0) {
             Sce_flag_clear(0x60F);
             Moji_work_stop_all();
             Player_clear_request();
@@ -2883,7 +2884,7 @@ extern u8 D_80130194[];
  * for mask 0x08000000 of D_80098A58 to be clear (4 loads 7 frames, 6 loads 70, 9 loads 136 and 5 and 7 count them down; 8 only sets the flags 0x606 and 0x60E and starts the text 0x12); 10 waits for
  * D_80098788 to be 0 and the count to go below 0, then releases the slots (Stg_scene_slot_stop), hands the player back (func_80042314) and ends the controller (f00 = 0).
  * After the switch, while f06 is 1..9 (the value the step left), the callback record's per-frame code (byte 0 is 0xFF for none, word 1 the code: Stg_step_camera_and_scene_scripts) runs through TitleFn; from step 3 on (step 10 too) a
- * nonzero func_8001DE84() stops the Moji work, calls Player_clear_request, Cd_enqueue_2(0, 1, 0), Sound_key_off_voices_15_to_23 and Stg_scene_slots_reset and jumps to step 10 with a zero count. */
+ * nonzero Scene_check_skip_request() stops the Moji work, calls Player_clear_request, Cd_enqueue_2(0, 1, 0), Sound_key_off_voices_15_to_23 and Stg_scene_slots_reset and jumps to step 10 with a zero count. */
 /* Set up the player, dialogue and four scene slots for the title controller.
  * Advance the callback and return the player and slots on completion or skip. */
 void Stg_step_title_controller_scene(TitleCtl *controller) {
@@ -3012,7 +3013,7 @@ void Stg_step_title_controller_scene(TitleCtl *controller) {
         }
     }
     if (controller->f06 >= 3) {
-        if (func_8001DE84() != 0) {
+        if (Scene_check_skip_request() != 0) {
             Moji_work_stop_all();
             Player_clear_request();
             Cd_enqueue_2(0, 1, 0);

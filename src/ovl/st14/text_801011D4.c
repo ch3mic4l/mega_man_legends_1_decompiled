@@ -889,11 +889,11 @@ void Stg_lift_carry_player(StgRec *rec) {
     } else if (!(rec->f05 & 0xF0)) {
         /* (s8) needed: without it 35 lines differ, 676 -> 668 B */
         *(s16 *)((u8 *)rec + 0x3A) += (s8)rec->f0E; /* PS1-layout */
-        D_800B55DC = (u32)(D_800B55EA += (s8)rec->f0E) << 16;
+        PS1_RAM_REF(s32, D_800B55DC) = (u32)(PS1_RAM_REF(u16, D_800B55EA) += (s8)rec->f0E) << 16;
         if (*(s16 *)((u8 *)rec + 0x3A) >= (s32)*p2c) { /* PS1-layout */
             func_80042314((u8 *)pl);
             rec->f09 = 0;
-            D_800B526D &= 0xBF;
+            PS1_RAM_REF(u8, D_800B526D) &= 0xBF;
             rec->state = 0;
             rec->f05 = (rec->f05 & 0xF0) | 1;
             func_8001A050(0x177, &rec->f38);
@@ -907,13 +907,13 @@ void Stg_lift_carry_player(StgRec *rec) {
         if (D_800B5206[0] == 0x7FF) {
             /* (s8) needed: without it 22 lines differ, 676 -> 668 B */
             *(s16 *)((u8 *)rec + 0x3A) += (s8)rec->f0E; /* PS1-layout */
-            D_800B55DC = (u32)(D_800B55EA += (s8)rec->f0E) << 16;
+            PS1_RAM_REF(s32, D_800B55DC) = (u32)(PS1_RAM_REF(u16, D_800B55EA) += (s8)rec->f0E) << 16;
         }
         d = *(s16 *)((u8 *)rec + 0x3A) - (s32)rec->f2C; /* PS1-layout */
         if ((d < 0 ? -d : d) >= 0x460) {
             func_80042314((u8 *)pl);
             rec->f09 = 0;
-            D_800B526D &= 0xBF;
+            PS1_RAM_REF(u8, D_800B526D) &= 0xBF;
             rec->state = 0;
             D_800C1CAA = *(u16 *)((u8 *)rec + 0x3A); /* PS1-layout */
             rec->f05 = (rec->f05 & 0xF0) | 1;

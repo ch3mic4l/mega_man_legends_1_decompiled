@@ -55,8 +55,8 @@ void Title_step_actor_shift_z_and_sound_111(TitleCtl *h);
 void Title_open_message_05_and_release_actor(TitleCtl *h);
 void func_80101220(TitleCtl *arg0);
 void Title_open_message_0E_and_cue_paprika(TitleCtl *h);
-void func_8002D320(u32, u32, s32);
-s32 func_8002D404(u32, s32, s32, u32);
+void Model_rows_copy_with_delta(u32, u32, s32);
+s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
 extern s8 D_8012E45C;
 extern s8 D_8012E45D;
 void Title_open_message_08_and_apply_model_cues(TitleCtl *h);
@@ -186,7 +186,7 @@ void func_80042314(u8 *);
 void func_8001F1DC(void);
 void Sound_queue_command(u16, s32, s32);
 void func_8001F158(void);
-s32 func_8001DE84(void);
+s32 Scene_check_skip_request(void);
 void Player_clear_request(void);
 void Cd_enqueue_2(s32, s32, s32);
 void Sound_key_off_voices_15_to_23(void);
@@ -1090,11 +1090,11 @@ void St05_step_paprika_player_spacing(StgRec *obj) {
     player = (PL_WORK *)D_800B51B0;
     if (func_8003A13C() == 0 && Stg_distance_3s16(&player->pos, &obj->pos) >= 0x80) {
         obj->f09 = obj->f09 + 1;
-        D_800B55F8 = 0x82;
+        PS1_RAM_REF(u8, D_800B55F8) = 0x82;
         obj->f0F = 0;
         func_800322A8((u8 *)obj, D_80131890[0], 0);
-        D_800B55F2 = Bearing_between_svec((SVECTOR *)&player->pos, (SVECTOR *)&obj->pos);
-        obj->f56 = D_800B55F2 - 0x800;
+        PS1_RAM_REF(s16, D_800B55F2) = Bearing_between_svec((SVECTOR *)&player->pos, (SVECTOR *)&obj->pos);
+        obj->f56 = PS1_RAM_REF(s16, D_800B55F2) - 0x800;
         return;
     }
     if (func_8003A13C() != 0) {
@@ -1120,26 +1120,22 @@ track:
 }
 
 /* Advances Paprika's delay counter; at 8, requests stage text entry 4 in slot 0,
- * clears the phase counters and advances the actor state. */
-/* FUNCTIONAL (m7-stgsingle31 r1): Inherited form findings in the word counter and narrow field cast; no focused repair fixture. Original C retained verbatim. */
-#ifdef NON_MATCHING
+ * clears the phase counters after the request and advances the actor state. */
 void St05_step_paprika_text_cue(StgRec *obj) {
-    u8 counter;
+    u32 counter;
 
+    /* The original sign-extends the incremented byte before comparing it. */
     counter = obj->f0F + 1;
     obj->f0F = counter;
-    /* NEEDED (formlint): cast `(s8)` removed (expression): 2 differing lines, size 100 -> 96 B. */
+    /* NEEDED (formlint): cast `(s8)` removed (expression): 4 differing lines, size 100 -> 92 B. */
     if ((s8) counter == 8) {
         func_80053A08(0, 4);
         obj->f0C = 0;
         obj->f0E = 0;
         obj->f0F = 0U;
-        obj->f09 = (u8) (obj->f09 + 1);
+        obj->f09 = obj->f09 + 1;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", St05_step_paprika_text_cue);
-#endif
 
 /* Runs Paprika's timed hop and landing, then steps through the follow-up animation cues. Advances
  * to the handler that signals event 0x641. */
@@ -1202,18 +1198,14 @@ void St05_step_paprika_hop(StgRec *obj) {
     }
 }
 
-/* When mask 0x08000000 of D_80098A58 is clear: f09++ and func_8001DA8C(0x641). */
-/* FUNCTIONAL (m7-stgsingle31 r1): Inherited form finding in the narrow field cast; no focused repair fixture. Original C retained verbatim. */
-#ifdef NON_MATCHING
+/* Paprika scene step: while mask 0x08000000 is clear, advances f09
+ * and requests scene flag 0x641 through func_8001DA8C. */
 void St05_step_paprika_scene_flag(StgRec *obj) {
     if (!(D_80098A58 & 0x08000000)) {
-        obj->f09 = (u8) (obj->f09 + 1);
+        obj->f09 = obj->f09 + 1;
         func_8001DA8C(0x641U);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", St05_step_paprika_scene_flag);
-#endif
 
 /* When func_8003A13C() is 0: D_800B526D &= 0xDF, f08 = 1, f0E = D_80131894[f0D * 2], D_800C4C49
  * = 0, D_800C4C48[0] = 0. */
@@ -1382,7 +1374,7 @@ void St05_step_tossed_bounce(StgRec *rec) {
                 fx->f20 = rec->pos.z;
             }
         }
-        func_8004AC8C(PS1_P(SVECTOR, PS1_A(rec) + 0x44), hit);
+        Contact_reflect_speed(PS1_P(SVECTOR, PS1_A(rec) + 0x44), hit);
     }
     if ((s8)rec->f0E >= 3 && (s8)rec->f0F >= 2) {
         func_8001DA8C(0x642);

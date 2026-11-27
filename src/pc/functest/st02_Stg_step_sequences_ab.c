@@ -4,8 +4,8 @@
  * (Stg_step_sequences_ab.s of the matching build's split), read instruction by instruction and written as `model()` over an image of ps1ram, independent of the C (an entry is {u8 id; u8 pad; s16 ticks}):
  *   per half: c := the cursor word; t := the signed halfword at c+2; if t <= 0: the counter := 0 and the cursor word := (the cursor word, read again) + t * 4;
  *   then the counter := (u16)(counter + 1), c := the cursor word, and if (s16)counter == the signed halfword at c+2: the cursor word := c + 4, the counter := 0, id := the byte at the cursor
- *   word's new target, func_8002D404(id, 0x2A, 0x33, 6), func_8002D320(the word at record +0x88, 0x110010 (first half) / 0x130012 (second), the result of func_8002D404).
- * func_8002D404 and func_8002D320 are recording doubles (wraps.h, ft_hook_anim; test doubles of pc_functest only): the log of the calls, in order, each with the sixteen bytes of both
+ *   word's new target, Math_pack_divmod_scaled(id, 0x2A, 0x33, 6), Model_rows_copy_with_delta(the word at record +0x88, 0x110010 (first half) / 0x130012 (second), the result of Math_pack_divmod_scaled).
+ * Math_pack_divmod_scaled and Model_rows_copy_with_delta are recording doubles (wraps.h, ft_hook_anim; test doubles of pc_functest only): the log of the calls, in order, each with the sixteen bytes of both
  * players' state at the call, is compared with the model's. The cursor is the stored PS1 address in any alias, and the jump and the step are adds on it: a KSEG1 cursor
  * 0xA0171000 steps to 0xA0171004, a KSEG0-base cursor 0x80000000 to 0x80000004, and cursor 0 (the first trigger has not set it yet) to 4, each through a match (ticks 1, 6,
  * 0x7FFF) and the jump of ticks 0. Cursor 0 and the step to 4 read the bottom of RAM (KUSEG, the same physical RAM on the PS1; PS1_P_LOW on the PC). The sweep draws KSEG0 or
@@ -39,7 +39,7 @@ void st02__Stg_step_sequences_ab(StgRec *a);
 enum { F_NORESET_JUMP, F_NORESET_ADV, F_NOJUMP, F_LT, F_TICKS1, F_ADV2, F_OLDID, F_SWAPEFX, F_SWAPARGS, F_SKIP2, F_CNT1, F_CMPOLD, F_NOINC, F_REBUILT, F_NFLAW };
 static const char *const FLAW_NAME[F_NFLAW] = {
     "no counter reset on the jump", "no counter reset on the advance", "no jump back", "jump only below 0", "jump by ticks, not ticks * 4", "advance by 2",
-    "id from the old cursor", "effect constants swapped", "func_8002D320 arguments swapped", "second player skipped", "second player counts with the first counter",
+    "id from the old cursor", "effect constants swapped", "Model_rows_copy_with_delta arguments swapped", "second player skipped", "second player counts with the first counter",
     "compare against the entry before the jump", "counter compared before the increment",
     "cursor rebuilt as a KSEG0 address (0 kept) before the step",
 };
@@ -71,7 +71,7 @@ static u32 rng(void) {
     return rs;
 }
 
-/* func_8002D404's result: one value per call, so a swapped or misplaced result shows */
+/* Math_pack_divmod_scaled's result: one value per call, so a swapped or misplaced result shows */
 static u32 d404_value(const Log *l) {
     unsigned i, k = 0;
 

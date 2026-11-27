@@ -20,8 +20,8 @@ extern s16 D_801078B8;
 
 extern u32 D_801078D4;
 extern s16 D_801078D8;
-void func_8002D320(u32, u32, s32);
-s32 func_8002D404(u32, s32, s32, u32);
+void Model_rows_copy_with_delta(u32, u32, s32);
+s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
 extern u32 D_801078CC;
 extern s16 D_801078D0;
 
@@ -355,22 +355,22 @@ StgFx *StgFx_spawn_type_0E(u16 *pos, s16 radius, s8 variant) {
     return NULL;
 }
 
-/* Clears D_801078B8, then calls func_8002D320(f88, 0x110010, func_8002D404(byte at the address
+/* Clears D_801078B8, then calls Model_rows_copy_with_delta(f88, 0x110010, Math_pack_divmod_scaled(byte at the address
  * in D_801078B4, 0x2A, 0x33, 6)). */
 /* Clears the first script tick counter and applies its
  * current byte to model vertex pair 0x110010. */
 void Stg_apply_slot5_vertex_pair_10(StgRec *rec) {
     D_801078B8 = 0;
-    func_8002D320(rec->f88, 0x110010, func_8002D404(*PS1_P(u8, D_801078B4), 0x2A, 0x33, 6));
+    Model_rows_copy_with_delta(rec->f88, 0x110010, Math_pack_divmod_scaled(*PS1_P(u8, D_801078B4), 0x2A, 0x33, 6));
 }
 
-/* Clears D_801078C0, then calls func_8002D320(f88, 0x130012, func_8002D404(byte at the address
+/* Clears D_801078C0, then calls Model_rows_copy_with_delta(f88, 0x130012, Math_pack_divmod_scaled(byte at the address
  * in D_801078BC, 0x2A, 0x33, 6)). */
 /* Clears the second script tick counter and applies its
  * current byte to model vertex pair 0x130012. */
 void Stg_apply_slot5_vertex_pair_12(StgRec *rec) {
     D_801078C0 = 0;
-    func_8002D320(rec->f88, 0x130012, func_8002D404(*PS1_P(u8, D_801078BC), 0x2A, 0x33, 6));
+    Model_rows_copy_with_delta(rec->f88, 0x130012, Math_pack_divmod_scaled(*PS1_P(u8, D_801078BC), 0x2A, 0x33, 6));
 }
 
 /* Step two four-byte script streams: zero duration holds, negative duration jumps,
@@ -776,22 +776,22 @@ void Stg_init_and_run_object(ObjHdr *header) {
     Stg_step_slot5_actor_and_brightness((StgRec *)header);
 }
 
-/* Clears D_801078D0, then calls func_8002D320(f88, 0x110010, func_8002D404(byte at the address
+/* Clears D_801078D0, then calls Model_rows_copy_with_delta(f88, 0x110010, Math_pack_divmod_scaled(byte at the address
  * in D_801078CC, 0x33, 0x37, 5)). */
 /* Clears the first script tick counter and applies its
  * current byte to model vertex pair 0x110010. */
 void Stg_apply_slot6_vertex_pair_10(StgRec *rec) {
     D_801078D0 = 0;
-    func_8002D320(rec->f88, 0x110010, func_8002D404(*PS1_P(u8, D_801078CC), 0x33, 0x37, 5));
+    Model_rows_copy_with_delta(rec->f88, 0x110010, Math_pack_divmod_scaled(*PS1_P(u8, D_801078CC), 0x33, 0x37, 5));
 }
 
-/* Clears D_801078D8, then calls func_8002D320(f88, 0x130012, func_8002D404(byte at the address
+/* Clears D_801078D8, then calls Model_rows_copy_with_delta(f88, 0x130012, Math_pack_divmod_scaled(byte at the address
  * in D_801078D4, 0x33, 0x37, 5)). */
 /* Clears the second script tick counter and applies its
  * current byte to model vertex pair 0x130012. */
 void Stg_apply_slot6_vertex_pair_12(StgRec *rec) {
     D_801078D8 = 0;
-    func_8002D320(rec->f88, 0x130012, func_8002D404(*PS1_P(u8, D_801078D4), 0x33, 0x37, 5));
+    Model_rows_copy_with_delta(rec->f88, 0x130012, Math_pack_divmod_scaled(*PS1_P(u8, D_801078D4), 0x33, 0x37, 5));
 }
 
 /* Step two four-byte script streams: zero duration holds, negative duration jumps,

@@ -767,7 +767,7 @@ void Stg_dispatch_f04(StgRec *rec) {
 void Cd_enqueue_4_id(u32);
 void Sound_key_off_voices_15_to_23(void);
 s32 Cd_is_reading(void);
-s32 func_8001DE84(void);
+s32 Scene_check_skip_request(void);
 void func_8001E6C0(s32, s32, s32);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
@@ -803,7 +803,7 @@ extern u32 D_80118DA8[];
  * D_800B55E8..EC/D_800B55F0..F4, ORs 0x10 into D_800B526D, clears mask 0x02 of the player's first byte, Stg_select_script_pair(0), f05 += 1. 2: when
  * D_80098A72 is 0, Cd_enqueue_4_id(0x20000019), f05 += 1. 3: when Cd_is_reading() is nonzero: func_8001F1DC(), D_800BC7F0 and fA4 set to the
  * addresses of D_801185BC and D_80118DA8, f05, f06, f07 cleared, state &= 3, f04 += 1. After the switch in every case: state |= 1 when
- * func_8001DE84() is nonzero, then Camera_step_scene_script() and Scene_step_script_record(). */
+ * Scene_check_skip_request() is nonzero, then Camera_step_scene_script() and Scene_step_script_record(). */
 void St19_start_cd_scene(StgRec *r) {
     u8 *player = D_800B51B0;
 
@@ -862,7 +862,7 @@ void St19_start_cd_scene(StgRec *r) {
         }
         break;
     }
-    if (func_8001DE84() != 0) {
+    if (Scene_check_skip_request() != 0) {
         r->state |= 1;
     }
     Camera_step_scene_script();
@@ -870,7 +870,7 @@ void St19_start_cd_scene(StgRec *r) {
 }
 
 /* The scene-script step of an st19 stage record (st0b's Stg_run_scene_script with one code): unless f08 is 0xFF it runs the
- * handler at fA4[1]; with f08 0xFF, or once func_8001DE84() is non-zero or state is 1, it calls Fade_start_task(0xA), clears
+ * handler at fA4[1]; with f08 0xFF, or once Scene_check_skip_request() is non-zero or state is 1, it calls Fade_start_task(0xA), clears
  * f05 and advances the phase f04. Every path ends with Camera_step_scene_script and Scene_step_script_record. */
 /* Equivalence test: st19_St19_run_scene_script. code holds 0xA in both arms, the shape of st0b Stg_run_scene_script (codes 0x14 / 8); one shared
  * Fade_start_task(0xA) after the branch drops the jalr delay-slot move a0,s0 (1 differing line, score 200). */
@@ -882,7 +882,7 @@ void St19_run_scene_script(StgRec *rec) {
         code = 0xA;
     } else {
         PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)rec)->fA4)[1])((StgHdlRec *)rec);
-        if (func_8001DE84() == 0 && rec->state != 1) {
+        if (Scene_check_skip_request() == 0 && rec->state != 1) {
             goto skip_reset;
         }
         code = 0xA;
