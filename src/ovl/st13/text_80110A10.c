@@ -373,36 +373,33 @@ extern s8 Game_stage[];
 /* Advance the stage-intro state, coordinate the scene camera and update player control.
  * The PC form is checked against the family asm model in st12_Stg_intro_step.
  * Slot 2 of st13's intro table (as st10's Stg_intro_step): the copy of Stg_intro_step. */
-/* FAKEMATCH(parked-const): the zero turn is parked in an s16 local that the switch adds to f56 and tests (a constant parked in a local, refused 2026-11-01) */
+/* FUNCTIONAL: restored the FUNCTIONAL body preceding bd60db8bfe63; the unmarked edited promotion and later case-20 edit have no historical-body proof (m7-fmhist1 r1). Kept fixture st13_Stg_intro_step. */
+#ifdef NON_MATCHING
 void Stg_intro_step(StgRec *rec) {
-    PL_WORK *pl;
-    s16 turn = 0; /* the original keeps this zero in a saved register (cc1 does not fold it across the switch): the turn added to f56 and the test before the wait; plain constants change the code */
-    s32 mode = rec->f09;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    pl = (PL_WORK *)D_800B51B0;
-    switch (mode) {
+    switch (rec->f09) {
     case 0:
         if ((u8)rec->fAC != 3) { /* unsigned byte load (lbu) */
             func_800322A8((u8 *)rec, 0, 0);
             rec->f0B = 0;
-            rec->f09 = rec->f09 + 1;
+            rec->f09++;
         }
         /* fallthrough */
     case 1:
-        rec->f56 = (rec->f56 + turn) & 0xFFF;
-        if (turn == 0 && func_8003A13C() == 0) {
+        rec->f56 &= 0xFFF;
+        if (func_8003A13C() == 0) {
             func_80053A08(0, rec->f0C);
-            rec->f09 = rec->f09 + 1;
+            rec->f09++;
         }
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
-            /* rec->f0C is read twice, as the original does: a cached local changes 53 lines */
             if (Game_stage[0] == STAGE_OLD_CITY_SOUTH_GATE && rec->f0C == 0 && !(D_80098A58 & 0xFF)) {
                 rec->f09 = 0x14;
-                break;
+            } else {
+                rec->f09++;
             }
-            rec->f09 = rec->f09 + 1;
         }
         break;
     case 4:
@@ -417,23 +414,42 @@ void Stg_intro_step(StgRec *rec) {
         break;
     case 20:
         rec->f00 &= 0xFD;
-        rec->f09++; /* the increment form: `rec->f09 = rec->f09 + 1` here changes 4 lines */
+        rec->f09++;
         break;
     case 3:
     case 21:
         Camera_move_end_scene_restore();
-        rec->f09 = rec->f09 + 1;
+        rec->f09++;
         break;
     case 22:
         if (func_8003A13C() == 0) {
             pl->fBD &= 0xBF;
-            func_8001DA8C(0x238U);
+            func_8001DA8C(0x238);
             pl->f00 |= 2;
             func_80031824((u8 *)rec);
         }
         break;
+    case 5:
+    case 6:
+    case 7:
+    case 8:
+    case 9:
+    case 10:
+    case 11:
+    case 12:
+    case 13:
+    case 14:
+    case 15:
+    case 16:
+    case 17:
+    case 18:
+    case 19:
+        break;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80110A10", Stg_intro_step);
+#endif
 
 /* f08 = 1, f09 = 0. */
 /* Selects walker step mode: f08 = 1 and f09 = 0. */
