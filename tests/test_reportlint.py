@@ -2471,3 +2471,37 @@ def test_retrotool9fix_l1_l2_real_commands_and_fenced_blocks(tree):
     # a text fence holds no commands
     text = fenced.replace("```sh", "```text")
     assert [r for r, _ in o_found(tree, o_report(tree, [], text), brief)[0]] == ["L1"]
+
+
+def test_retrotool9fix_r2_l1_command_entries_l2_fence_executables(tree):
+    """m7-retrotool9fix r1 review: P2 #1, a backticked metadata value (`Environment: \\`desktop\\``) counted as the recipe's
+    command; P2 #2, an argument-free executable in a shell fence was dropped as a bare path, so its stale export gave no L2."""
+    brief = "# Task m7-x\n## Do\n1. Prepare release recipes for the two checks.\n"
+    head = f"## For the user\nEnvironment: `desktop`.\nRevision: `{SHA40}`\n"
+    found, _ = o_found(tree, o_report(tree, [], head + "No commands supplied.\n"), brief)
+    assert [r for r, _ in found] == ["L1"] and "no exact command" in found[0][1]
+    assert o_found(tree, o_report(tree, [], head + f"1. `git checkout {SHA40} && make pc`\n"), brief) == ([], [])
+    # metadata bullets, prose spans, a non-command column and a bare inline path are no command entries
+    for body in ("- Host: `desktop`\n- **Revision:** `x`\n- Binary: `build/pc/pc_game`\n",
+                 "1. Log in to the `desktop session` first.\nThen run `make pc`.\n",
+                 "| Check | Binary |\n|---|---|\n| listen | `build/pc/pc_game` |\n",
+                 "1. `build/pc/pc_game`\n", "```text\nmake pc\n```\n", "```console\nsome output\n```\n"):
+        assert [r for r, _ in o_found(tree, o_report(tree, [], head + body), brief)[0]] == ["L1"], body
+    # explicit entries are: a Command: line, a Command column, a Run step, a fence line (a bare path there runs the program)
+    for body in ("**Command:** `build/pc/pc_game`\n", "| Check | Command |\n|---|---|\n| listen | `build/pc/pc_game` |\n",
+                 "- Run: `build/pc/pc_game`\n", "```sh\nbuild/pc/pc_game\n```\n"):
+        assert o_found(tree, o_report(tree, [], head + body), brief) == ([], []), body
+    fence = head + '```sh\nT=$(mktemp -d)\nexport XDG_CONFIG_HOME="$T/config"\nrm -rf "$T"\nbuild/pc/pc_game\n```\n'
+    found, _ = o_found(tree, o_report(tree, [], fence), brief)
+    assert [r for r, _ in found] == ["L2"] and "`build/pc/pc_game` runs with XDG_CONFIG_HOME" in found[0][1]
+    fixed = fence.replace('rm -rf "$T"\n', 'rm -rf "$T"\nunset XDG_CONFIG_HOME\n')
+    assert o_found(tree, o_report(tree, [], fixed), brief) == ([], [])
+    # the same with trailing comments, a console fence's prompts and output, inline steps and a Command column
+    for body in ('```sh\nexport X="$T/c"  # settings\nrm -rf "$T" # clean\nbuild/pc/pc_game   # play\n```\n',
+                 '```console\n$ export X="$T/c"\n$ rm -rf "$T"\nremoved\n$ build/pc/pc_game\n```\n',
+                 '1. `export X="$T/c"`\n2. `rm -rf "$T"`\n3. `build/pc/pc_game`\n',
+                 '| Step | Command |\n|---|---|\n| 1 | `export X="$T/c"` |\n| 2 | `rm -rf "$T"` |\n| 3 | `build/pc/pc_game` |\n'):
+        assert [r for r, _ in o_found(tree, o_report(tree, [], head + body), brief)[0]] == ["L2"], body
+    # a multi-line subshell's export ends with it
+    sub = head + '```sh\n(\n  export X="$T/c"\n  build/pc/pc_game\n)\nrm -rf "$T"\nbuild/pc/pc_game\n```\n'
+    assert o_found(tree, o_report(tree, [], sub), brief) == ([], [])

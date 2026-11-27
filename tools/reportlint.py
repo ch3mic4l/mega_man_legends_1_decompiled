@@ -2113,8 +2113,28 @@ L_ENV_RE = re.compile(r"\benvironment\b|\benv\b", re.I)
 L_SPAN_RE = re.compile(r"`([^`\n]+)`")
 L_FENCE_RE = re.compile(r"^\s*(?:```|~~~)\s*([\w+-]*)")
 L_SHELL_LANGS = {"", "sh", "bash", "shell", "console", "zsh", "shell-session"}
-# a bare revision (7-40 hex), path (no space, not run as `./x`, `~/x`, `"$X/..."` or `$X/...`) or variable is no command
-L_BARE_RE = re.compile(r"^(?:[0-9a-f]{7,40}|(?![.~]/|\"?\$)[^\s]*[/.][^\s]*|\$\w+|\$\{\w+\}|[A-Z][A-Z0-9]*_[A-Z0-9_]+)$")
+# a bare revision (7-40 hex) or variable name runs nothing, anywhere (fence lines included)
+L_VALUE_RE = re.compile(r"^(?:[0-9a-f]{7,40}|\$\w+|\$\{\w+\}|[A-Z][A-Z0-9]*_[A-Z0-9_]+)$")
+# a bare path (no space, not run as `./x`, `~/x`, `"$X/..."` or `$X/...`): inline it may name a file rather than run one, so it
+# alone establishes no command for [L1]; it still enters [L2]'s command stream (m7-retrotool9fix r1 review P2 #2)
+L_BARE_PATH_RE = re.compile(r"^(?![.~]/|\"?\$)[^\s]*[/.][^\s]*$")
+# a list step (`1.`, `1)`, `-`, `*`, `+`) and its text
+L_STEP_RE = re.compile(r"^\s*(?:\d+[.)]|[-*+])\s+(.*)$")
+# a leading `Label:` (bold or not) of a line or step
+L_LABEL_RE = re.compile(r"^\**([A-Za-z][\w /()-]{0,30}?)\**\s*:\**\s*")
+# explicit command entries: `Command:`, `Commands:`, `Run:`, `Cmd:`, `Step 3:` (m7-retrotool9fix r1 review P2 #1)
+L_CMD_LABEL_RE = re.compile(r"^(?:commands?|cmds?|run|step \d+\w*|shell)$", re.I)
+# metadata labels: their spans are values, never commands (`Environment: \`desktop\``, `Revision: \`<sha>\``)
+L_META_LABEL_RE = re.compile(r"^(?:env(?:ironment)?|host|machine|display|sound|audio|settings|data|config|folders?|paths?|files?"
+                             r"|binary|binaries|executables?|programs?|variables?|vars?|revision|rev|commit|sha|tip|head|base|branch"
+                             r"|tree|worktree|repo(?:sitory)?|checkout|report|brief|tested|status|expected|result|output|note|notes"
+                             r"|input|disc|disk|image|card|save|location|where|version)\b", re.I)
+# a table column whose header names commands
+L_CMD_COL_RE = re.compile(r"\b(?:commands?|cmds?|run|how to run|shell|invocation)\b", re.I)
+# the words right before a span that put it in a step's run position (`1. \`make\``, `then \`x\``, `Listening: \`x\``)
+L_RUN_POS_RE = re.compile(r"(?:^|[:;,(]|\b(?:run|runs|running|then|and|or|type|enter|execute|with|using|via|do|start|launch"
+                          r"|build|play|call|invoke|first|next|finally|again|also)\b)\s*$", re.I)
+L_CONSOLE_LANGS = {"console", "shell-session"}
 L_EXPORT_RE = re.compile(r"^\s*export\s+(.*)$")
 L_ASSIGN_RE = re.compile(r"([A-Za-z_]\w*)=(\"[^\"]*\"|'[^']*'|\S+)")
 L_RM_RE = re.compile(r"^\s*rm\s+(?:-\w+\s+)*-\w*r\w*\s+(.*)$|^\s*rm\s+-\w*r\w*\s+(?:-\w+\s+)*(.*)$")
@@ -2512,31 +2532,112 @@ def o_markers(tree, rbase, rtip, line):
     return out
 
 
+def _l_cells(row):
+    """A markdown table ROW's cells, split at `|` outside code spans and not escaped."""
+    cells, cur, code, prev = [], "", False, ""
+    row = row.strip()[1:] if row.strip().startswith("|") else row.strip()
+    row = row[:-1] if row.endswith("|") and not row.endswith("\\|") else row
+    for ch in row:
+        if ch == "`":
+            code = not code
+        if ch == "|" and not code and prev != "\\":
+            cells.append(cur)
+            cur = ""
+        else:
+            cur += ch
+        prev = ch
+    return cells + [cur]
+
+
+def _l_uncomment(line):
+    """LINE without a trailing shell comment (` # ...` outside quotes)."""
+    q = None
+    for i, ch in enumerate(line):
+        if q:
+            q = None if ch == q else q
+        elif ch in "\"'":
+            q = ch
+        elif ch == "#" and (i == 0 or line[i - 1].isspace()):
+            return line[:i].rstrip()
+    return line
+
+
+def _l_step_spans(text):
+    """The spans of a step's TEXT that stand in a run position (at its start, or after `:`, `,`, `then`, `run`, ...): a span in
+    running prose ("Log in to the `desktop` session") names a thing, it runs nothing."""
+    out = []
+    for m in L_SPAN_RE.finditer(text):
+        before = re.sub(L_SPAN_RE, "", text[:m.start()])
+        if L_RUN_POS_RE.search(before):
+            out.append(m.group(1))
+    return out
+
+
 def l_commands(body):
-    """[(line, command)] of a recipe section's BODY [(line, text)]: the inline code spans of its steps and cells, and each line of
-    its fenced shell blocks (```, ```sh/bash/shell/console; a `$ ` prompt dropped, `#` comments skipped, `\\` continuations
-    joined). A bare revision, path or variable is no command (m7-retrotool9 r1 review P2 #3)."""
-    out, fence, cont = [], None, None
-    for n, x in body:
+    """[(line, command, counts)] of a recipe section's BODY [(line, text)]. Only command entries hold commands (m7-retrotool9fix r1
+    review P2 #1): each line of a fenced shell block (```, ```sh/bash/shell/zsh; in ```console only the `$ ` lines; comments
+    skipped, `\\` continuations joined), the spans of a `Command:` / `Run:` / `Step N:` line, the cells of a table column headed
+    `Command` / `Run`, and the run-position spans of a list step. A metadata line (`Environment:`, `Revision:`, `Binary:`, ...),
+    a heading and running prose hold none. A bare revision or variable name is never a command. COUNTS says whether the command
+    establishes [L1]'s "exact command": a bare inline path (`build/pc/pc_game` in a step) may name a file, so it does not; every
+    fence line does, a bare path there runs the program. All of them feed [L2] (m7-retrotool9fix r1 review P2 #2)."""
+    out, fence, cont, cols, sub = [], None, None, None, False
+    for i, (n, x) in enumerate(body):
         f = L_FENCE_RE.match(x)
         if f:
-            fence = None if fence is not None else (f.group(1) or "").lower() in L_SHELL_LANGS
+            lang = (f.group(1) or "").lower()
+            fence = None if fence is not None else (lang if lang in L_SHELL_LANGS else False)
+            cont, sub = None, False
             continue
         if fence is not None:
-            if not fence:
+            if fence is False:
                 continue
-            y = re.sub(r"^\s*\$\s+", "", x).rstrip()
+            y = x.rstrip()
             if cont:
-                y, n = cont[1] + " " + y.strip(), cont[0]
+                y, n = cont[1] + " " + re.sub(r"^\s*>\s?", "", y).strip(), cont[0]
                 cont = None
+            elif fence in L_CONSOLE_LANGS:
+                m = re.match(r"^\s*[$%]\s+(.*)$", y)
+                if not m:
+                    continue  # output
+                y = m.group(1)
+            else:
+                y = re.sub(r"^\s*\$\s+", "", y)
+            if y.lstrip().startswith("#"):
+                continue
+            y = _l_uncomment(y)
             if y.endswith("\\"):
                 cont = (n, y[:-1].rstrip())
                 continue
-            if y.strip() and not y.lstrip().startswith("#"):
-                out.append((n, y.strip()))
+            if y.strip() in ("(", ")"):
+                sub = y.strip() == "("
+                continue
+            if y.strip() and not L_VALUE_RE.match(y.strip()):
+                out.append((n, ("( " if sub else "") + y.strip(), True))  # a multi-line `( ... )` subshell's exports end with it
             continue
-        out += [(n, sp) for sp in L_SPAN_RE.findall(x)]
-    return [(n, c) for n, c in out if not L_BARE_RE.match(c.strip())]
+        cont = None
+        s = x.strip()
+        if s.startswith("|"):
+            nxt = body[i + 1][1].strip() if i + 1 < len(body) else ""
+            if cols is None and re.match(r"^\|?\s*:?-{2,}", nxt):
+                cols = {k for k, c in enumerate(_l_cells(s)) if L_CMD_COL_RE.search(c)}
+                continue
+            if re.match(r"^\|?\s*:?-{2,}", s):
+                continue
+            spans = [sp for k, c in enumerate(_l_cells(s)) if k in (cols or ()) for sp in L_SPAN_RE.findall(c)]
+            out += [(n, sp, True) for sp in spans]
+            continue
+        cols = None
+        m = L_STEP_RE.match(x)
+        text = m.group(1) if m else s
+        lab = L_LABEL_RE.match(text)
+        if lab and L_META_LABEL_RE.match(lab.group(1).strip()) and not L_CMD_LABEL_RE.match(lab.group(1).strip()):
+            continue
+        if lab and L_CMD_LABEL_RE.match(lab.group(1).strip()):
+            out += [(n, sp, True) for sp in L_SPAN_RE.findall(text)]
+        elif m:
+            out += [(n, sp, not L_BARE_PATH_RE.match(sp.strip())) for sp in _l_step_spans(text)]
+    return [(n, c, k) for n, c, k in out if not L_VALUE_RE.match(c.strip())]
 
 
 def l_recipe(lines, brief):
@@ -2571,10 +2672,12 @@ def l_recipe(lines, brief):
     if not L_SHA_RE.search(text):
         out.append(("L1", first, "the release recipe pins no revision by full sha: name the 40-character sha the commands run at "
                     "(`git checkout <sha>`)"))
-    cmds = [c for s in secs for c in l_commands(s[2])] + [c for s in secs for c in l_commands([(s[0], s[1])])]
-    if not cmds:
+    found = [c for s in secs for c in l_commands(s[2])]
+    cmds = [(n, c) for n, c, _ in found]
+    if not any(k for _, _, k in found):
         out.append(("L1", first, "the release recipe gives no exact command (a bare revision or path is none): write each step's "
-                    "command in backticks or in a fenced shell block"))
+                    "command in backticks in a numbered step, a `Command:` line or a `Command` column, or in a fenced shell "
+                    "block (a metadata line's value is none)"))
     exported, stale, reported = {}, {}, False
     for n, s in sorted(cmds):
         for cmd in L_CMD_SPLIT_RE.split(s):
