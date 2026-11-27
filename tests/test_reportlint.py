@@ -2246,3 +2246,175 @@ def test_findings_say_what_to_change(tree):
     assert f[0] == "T1" and f[2].endswith("name HEAD's full sha (`git rev-parse HEAD`)")
     assert rp.v1_fix("evidence x declares no claim: give one (KEY=V, ...) or drop the line").endswith("drop the line")
     assert rp.v1_fix("`hits=1`: x.log has 2 hits").endswith(rp.V1_FIX) and rp.N1_FIX.startswith(": correct the total")
+
+
+# --- m7-retrotool9 r1 (retro 2026-11-27 #2): [O1]-[O9] obligation tables against the brief and the tree, [L1] [L2] release recipes.
+# Each check has a failing fixture and its passing counterpart.
+O_TABLE_ASK = ("**Obligation table (retro 2026-11-26 #3, Tier A).** The report holds one table with a row per obligation: each carried "
+               "finding, each pool row, each census.\n")
+
+
+def o_report(tree, rows, extra="", base=None, tip=None):
+    """A report with an obligation table of ROWS ((obligation, required, evidence, result)), EXTRA text after it, and a review
+    range BASE..TIP when given."""
+    table = "| Obligation | Required | Evidence | Result |\n|---|---|---|---|\n" + "".join(f"| {' | '.join(r)} |\n" for r in rows)
+    rng = f"Review range: `{base}..{tip}`\n" if base else ""
+    text = (f"# m7-x r1 report\n## Summary\n- done\n{rng}## Obligation table\n\n{table}\n{extra}\n## Checks\n- make check: OK\n"
+            f"Tested: {tip or 'abc1234'} (make check)\nSTATUS: DONE\n")
+    p = tree / ".team/m7-x-r1-report.md"
+    p.write_text(text)
+    return p
+
+
+def o_found(tree, p, brief, rules_=None):
+    notes = []
+    found = rp.lint_text(p.read_text(), brief, tree, report_path=p, notes=notes)
+    keep = lambda r: r[0] in "OL" if rules_ is None else r in rules_
+    return [(r, x) for r, _, x in found if keep(r)], [(r, x) for r, _, x in notes if keep(r)]
+
+
+def test_retrotool9_o1_obligation_table_and_its_results(tree):
+    brief = "# Task m7-x\n" + O_TABLE_ASK
+    p = tree / ".team/m7-x-r1-report.md"
+    p.write_text("# m7-x r1 report\n## Summary\n- done\n## Checks\n- make check: OK\nTested: abc1234 (make check)\nSTATUS: DONE\n")
+    (f,), _ = o_found(tree, p, brief)
+    assert f[0] == "O1" and "has none: add a table" in f[1]
+    found, _ = o_found(tree, o_report(tree, [("Fixture `a`", "BASE-fail / tip-pass", "test_a", ""),
+                                             ("Pool row `b`", "measure", "census", "triage"),
+                                             ("Pool row `c`", "measure", "census", "pending the farm")]), brief)
+    assert [r for r, _ in found] == ["O1"] * 3 and "has no result" in found[0][1] and "closed as triage" in found[1][1]
+    assert o_found(tree, o_report(tree, [("Fixture `a`", "BASE-fail / tip-pass", "test_a", "PASS")]), brief) == ([], [])
+    assert o_found(tree, o_report(tree, []), "# Task m7-x\nno table asked\n") == ([], [])        # no ask, no O1
+
+
+def test_retrotool9_o2_baseline_census_per_lint(tree):
+    brief = ("# Task m7-x\n## Why\nreviews found a census missing (context only)\n## Do\n1. **Baseline file:** generate one entry for "
+             "**every** finding the gating lints (formlint, devicelint) report on master at BASE.\n" + O_TABLE_ASK)
+    found, _ = o_found(tree, o_report(tree, [("devicelint baseline", "every finding", "30 entries", "PASS")]), brief)
+    assert [r for r, _ in found] == ["O2"] and "formlint census" in found[0][1]
+    rows = [("devicelint baseline", "every finding", "30 entries", "PASS"), ("formlint", "measure", "not measured", "carried")]
+    assert o_found(tree, o_report(tree, rows), brief) == ([], [])          # an explicit unresolved disposition is a row
+    # a census the brief only cites (`the census lists`) and the Why section's words owe nothing
+    cited = "# Task m7-x\n## Do\n1. Then any family the census lists, smallest first.\n" + O_TABLE_ASK
+    assert o_found(tree, o_report(tree, [("Pool", "rename", "x", "PASS")]), cited) == ([], [])
+
+
+def test_retrotool9_o3_each_carried_repair(tree):
+    brief = ("# Task m7-x\n**Also first (carried):** (1) m7-demtrip1fix r1 review P3: `tools/demotecheck.py:361` labels an included "
+             "`.c` as unread; fix it. (2) Not followed yet (demtrip1fix carry): a `config/compilers.yaml` change; note it in Carried.\n"
+             + O_TABLE_ASK)
+    found, _ = o_found(tree, o_report(tree, [("Carried m7-demtrip1fix P3", "fix", "`tools/demotecheck.py` includers", "PASS")]), brief)
+    assert [r for r, _ in found] == ["O3"] and "compilers.yaml" in found[0][1]
+    ok = o_report(tree, [("Carried m7-demtrip1fix P3", "fix", "`tools/demotecheck.py` includers", "PASS")],
+                  "## Carried\n- `config/compilers.yaml` cpp-flag changes are not followed (carried, no fix here)\n")
+    assert o_found(tree, ok, brief) == ([], [])
+    none = "# Task m7-x\n**Also first (carried):** none.\n" + O_TABLE_ASK
+    assert o_found(tree, o_report(tree, [("x", "y", "z", "PASS")]), none) == ([], [])
+    # a numbered `0. **Also first:**` item is named by the report's `Item 0` row
+    numbered = "# Task m7-x\n## Do\n0. **Also first:** the P3 of the m7-old1 r1 review: redo the grep.\n" + O_TABLE_ASK
+    assert [r for r, _ in o_found(tree, o_report(tree, [("x", "y", "z", "PASS")]), numbered)[0]] == ["O3"]
+    assert o_found(tree, o_report(tree, [("Item 0 (carried P3)", "redo grep", "grep output", "PASS")]), numbered) == ([], [])
+
+
+def test_retrotool9_o4_naming_row(tree):
+    brief = "# Task m7-x\n## Do\n1. Each rename gets the naming row citing the proposal's pass.\n" + O_TABLE_ASK
+    found, _ = o_found(tree, o_report(tree, [("Fixture `a`", "pass", "x", "PASS")]), brief)
+    assert [r for r, _ in found] == ["O4"]
+    assert o_found(tree, o_report(tree, [("Naming rows (4 names)", "a row each", "docs/naming/st00.md", "PASS")]), brief) == ([], [])
+
+
+def test_retrotool9_o5_symbol_names_need_naming_rows(tree):
+    brief = "# Task m7-x\n## Do\n1. Each rename gets the naming row.\n" + O_TABLE_ASK
+    base = git(tree, "rev-parse", "HEAD")
+    _commit(tree, "docs/naming/st00.md", "## Names\n| 80100000 | St00_known | func |\n", "[docs] rows")
+    tip = _commit(tree, "config/symbols.us.ovl.st00.txt", "St00_known = 0x80100000;\nSt00_new_name = 0x80100010;\n"
+                  "func_80100020 = 0x80100020;\n", "[sym] st00 names")
+    rows = [("Naming rows", "a row each", "docs/naming/st00.md", "PASS")]
+    found, _ = o_found(tree, o_report(tree, rows, base=base, tip=tip), brief)
+    assert [r for r, _ in found] == ["O5"] and "1 of 2 name(s)" in found[0][1] and "St00_new_name" in found[0][1]
+    tip = _commit(tree, "docs/naming/st00.md", "## Names\n| 80100000 | St00_known | func |\n| 80100010 | St00_new_name | func |\n",
+                  "[docs] row")
+    assert o_found(tree, o_report(tree, rows, base=base, tip=tip), brief) == ([], [])
+
+
+def test_retrotool9_o6_specified_experiments(tree):
+    brief = ("# Task m7-x\n## Do\n1. A reference run on both engines with the same declared start.\n"
+             "2. **First divergent stage.** Compare stage by stage and name the first.\n3. Update the docs.\n" + O_TABLE_ASK)
+    found, _ = o_found(tree, o_report(tree, [("Docs", "update", "docs/x.md", "PASS")]), brief)
+    assert [r for r, _ in found] == ["O6", "O6"] and "item 1" in found[0][1] and "item 2" in found[1][1]
+    rows = [("Do 1: reference run", "both engines", "redux.log + native.log", "PASS"),
+            ("First-stage divergence", "first stage, both values", "frame 27253 [102, 167] / [99, 164]", "PASS")]
+    assert o_found(tree, o_report(tree, rows), brief) == ([], [])
+    subst = [("Do 1: reference run", "both engines", "replayed the earlier capture instead of a new emulator run", "PASS"), rows[1]]
+    found, _ = o_found(tree, o_report(tree, subst), brief)
+    assert [r for r, _ in found] == ["O6"] and "substitute" in found[0][1]
+    subst[0] = (*subst[0][:3], "unresolved: asked for an authorized alternative")
+    assert o_found(tree, o_report(tree, subst), brief) == ([], [])
+
+
+def test_retrotool9_o7_o8_demotion_authority_and_stated_tiers(tree, monkeypatch):
+    base = git(tree, "rev-parse", "HEAD")
+    tip = _commit(tree, "src/ovl/st00/a.c", "void Stg_a(void) {}\n", "[st00] x")
+    pairs = [("st00", "Stg_a", "Stg_a", "matching", "functional"), ("st02", "Stg_b", "Stg_b", "fakematch", "fakematch"),
+             ("main", "Mem_c", "Mem_c", "functional", "matching")]
+    monkeypatch.setattr(rp, "tier_pairs", lambda *a: pairs)
+    rows = [("`Stg_a`", "rename", "x", "PASS"), ("st02:`Stg_b`", "promote", "census MATCH", "FAKEMATCH kept"),
+            ("`Mem_c`", "promote", "linked MATCH", "PASS: FUNCTIONAL -> MATCHING")]
+    brief = "# Task m7-x\n" + O_TABLE_ASK
+    found, _ = o_found(tree, o_report(tree, rows, base=base, tip=tip), brief)
+    assert [r for r, _ in found] == ["O7"] and "st00:Stg_a goes from MATCHING to FUNCTIONAL" in found[0][1]
+    assert o_found(tree, o_report(tree, rows, base=base, tip=tip), brief + "Demote: st00:Stg_a (its D7 finding).\n") == ([], [])
+    # without a brief the authority cannot be told: a note, no finding
+    found, notes = o_found(tree, o_report(tree, rows, base=base, tip=tip), None)
+    assert found == [] and [r for r, _ in notes] == ["O7"]
+    # a stated tier the tip does not have (and a copy in another unit, which is not measured, is not judged)
+    bad = rows[:2] + [("`Mem_c`", "promote", "linked MATCH", "FAKEMATCH(D7) kept")]
+    found, _ = o_found(tree, o_report(tree, bad, base=base, tip=tip), brief + "Demote: Stg_a\n")
+    assert [r for r, _ in found] == ["O8"] and "`Mem_c` states FAKEMATCH; the tip measures MATCHING" in found[0][1]
+    other = rows[:2] + [("st00:`Stg_b`", "promote", "census", "retained FUNCTIONAL")]
+    assert o_found(tree, o_report(tree, other, base=base, tip=tip), brief + "Demote: Stg_a\n") == ([], [])
+    assert rp._claimed_tier("Held FUNCTIONAL: refused for MATCHING") == "functional"
+    assert rp._claimed_tier("refused for MATCHING; stays FUNCTIONAL") == "functional"
+
+
+def test_retrotool9_o9_fakematch_marker_citations(tree, monkeypatch):
+    monkeypatch.setattr(rp, "tier_pairs", lambda *a: [])
+    base = _commit(tree, "src/ovl/st05/text.c", "void Title_step_glyph_cues(void) {\n}\n", "[st05] sibling")
+    _commit(tree, "src/ovl/st00/text_80111718.c", "void Stg_step_jittered_sprite(void) {\n}\n", "[st00] sibling")
+    base = git(tree, "rev-parse", "HEAD")
+    bad = ("/* FAKEMATCH(frame-pad): unused 8-byte slot; sibling Title_step_glyph_cues is in another st00 file. */\n"
+           "void Title_step_cue(void) {\n}\n")
+    tip = _commit(tree, "src/ovl/st00/text_801010C4.c", bad, "[st00] marker")
+    found, _ = o_found(tree, o_report(tree, [], base=base, tip=tip), None)
+    assert [r for r, _ in found] == ["O9"] and "it is defined in src/ovl/st05/text.c" in found[0][1]
+    git(tree, "reset", "-q", "--hard", base)
+    good = ("/* FAKEMATCH(frame-pad): unused 8-byte slot; sibling Stg_step_jittered_sprite is in st00/text_80111718.c. */\n"
+            "void Title_step_cue(void) {\n}\n")
+    tip = _commit(tree, "src/ovl/st00/text_801010C4.c", good, "[st00] marker")
+    assert o_found(tree, o_report(tree, [], base=base, tip=tip), None) == ([], [])
+    git(tree, "reset", "-q", "--hard", base)
+    tip = _commit(tree, "src/ovl/st00/text_801010C4.c", good.replace("Stg_step_jittered_sprite", "Stg_no_such_fn"), "[st00] marker")
+    found, _ = o_found(tree, o_report(tree, [], base=base, tip=tip), None)
+    assert [r for r, _ in found] == ["O9"] and "defined nowhere" in found[0][1]
+
+
+SHA40 = "85c1f87f74adffa877b6f1788ce37b5e10ec09f4"
+
+
+def test_retrotool9_l1_l2_release_recipe(tree):
+    brief = "# Task m7-x\n## Do\n1. The two user checks are the user's: prepare their exact commands at this revision.\n"
+    found, _ = o_found(tree, o_report(tree, []), brief)
+    assert [r for r, _ in found] == ["L1"] and "no section" in found[0][1]
+    loose = "## For the user\nBuild a clone, then play the game with sound as in the earlier sample checks.\n"
+    found, _ = o_found(tree, o_report(tree, [], loose), brief)
+    assert sorted(r for r, _ in found) == ["L1"] * 3
+    leak = (f"## For the user (at revision `{SHA40}`)\nEnvironment: desktop session, sound on, fresh settings folder.\n"
+            f"1. `git clone ~/MML1 ~/rel && cd ~/rel && git checkout {SHA40}`\n"
+            '2. `T=$(mktemp -d) && export XDG_CONFIG_HOME="$T/config" XDG_DATA_HOME="$T/data"`, then `"$R/build/pc/pc_game"`\n'
+            '3. finally `rm -rf "$T"`\n4. Listening: `"$R/build/pc/pc_game"`\n')
+    found, _ = o_found(tree, o_report(tree, [], leak), brief)
+    assert [r for r, _ in found] == ["L2"] and "XDG_CONFIG_HOME, XDG_DATA_HOME still exported" in found[0][1]
+    fixed = leak.replace('`rm -rf "$T"`', '`rm -rf "$T"; unset XDG_CONFIG_HOME XDG_DATA_HOME`')
+    assert o_found(tree, o_report(tree, [], fixed), brief) == ([], [])
+    # a brief that only names the "Release listening check" item of a doc asks for no recipe; a ruling list is no recipe section
+    assert o_found(tree, o_report(tree, []), "# Task m7-x\nRecord it in the \"Release listening check\" item.\n") == ([], [])
