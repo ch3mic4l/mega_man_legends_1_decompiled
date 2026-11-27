@@ -2246,3 +2246,48 @@ def test_findings_say_what_to_change(tree):
     assert f[0] == "T1" and f[2].endswith("name HEAD's full sha (`git rev-parse HEAD`)")
     assert rp.v1_fix("evidence x declares no claim: give one (KEY=V, ...) or drop the line").endswith("drop the line")
     assert rp.v1_fix("`hits=1`: x.log has 2 hits").endswith(rp.V1_FIX) and rp.N1_FIX.startswith(": correct the total")
+
+
+# --- m7-retrotool8 r1 (retro 2026-11-27 #1): the multi-output exit/result pair on the production path. The records are written
+# by `tools/checksummary.py run` itself (not the `rec()` header copy above) and the report goes through reportlint's command line,
+# its exit status and printed findings: a drift between what checksummary records and what reportlint reads shows here. ---
+CS = ROOT / "tools" / "checksummary.py"
+RL = ROOT / "tools" / "reportlint.py"
+
+
+def _cs_run(tree, check, line, code=0):
+    """`checksummary.py run --task m7-x-r1 --check CHECK -- sh -c ...` in TREE: a command that prints LINE and exits CODE."""
+    r = subprocess.run([sys.executable, str(CS), "run", "--task", "m7-x-r1", "--check", check, "--tree", str(tree), "--",
+                        "sh", "-c", f"echo '{line}'; exit {code}"], cwd=tree, capture_output=True, text=True, timeout=120)
+    assert r.returncode == code, r.stdout + r.stderr
+    return f"`.team/m7-x-r1-{check.replace(' ', '-')}.txt`"
+
+
+def _rl_cli(tree, line):
+    """reportlint's exit status and stdout for a report whose checks hold LINE."""
+    git(tree, "add", "-A")
+    git(tree, "commit", "-qm", "[tools] a tip", "--allow-empty")
+    head, base = git(tree, "rev-parse", "HEAD"), git(tree, "rev-parse", "HEAD~1")
+    p = report(tree, head, checks=f"Review range: `{base}..{head}`.\n- make check: OK\n{line}")
+    r = subprocess.run([sys.executable, str(RL), str(p), "--tree", str(tree)], cwd=tree, capture_output=True, text=True,
+                       timeout=300)
+    return r.returncode, r.stdout
+
+
+@pytest.mark.parametrize("form", ["pair", "both"])
+def test_retrotool8_multi_output_exit_against_checksummary_records_on_the_command_line(tree, form):
+    """Failing control: two outputs recorded by `checksummary run`, each exit 0, one whose result line says `pc-check: FAIL`; the
+    report cites both with `exit 0` (`A exit 0, B exit 0`, or `A and B: both exit 0`) -> reportlint exits 1 with one K3 naming that
+    output. Valid counterpart: the same sentence over two passing records -> no K3. The failing control fails with reportlint at
+    e52aca8bc5^ (the multi-output branch compared exit codes only)."""
+    def cite(a, b):
+        return (f"- make pc-check {a} exit 0, devicelint {b} exit 0\n" if form == "pair"
+                else f"- make pc-check {a} and devicelint {b}: both exit 0\n")
+    a = _cs_run(tree, "make pc-check", "pc-check: FAIL")
+    b = _cs_run(tree, "devicelint", "devicelint --range: 0 finding(s)")
+    code, out = _rl_cli(tree, cite(a, b))
+    k3 = [l for l in out.splitlines() if "[K3]" in l]
+    assert code == 1 and len(k3) == 1 and a.strip("`") in k3[0] and "result line" in k3[0], out
+    a = _cs_run(tree, "make pc-check", "pc-check: 226 files compile clean")
+    code, out = _rl_cli(tree, cite(a, b))
+    assert "[K3]" not in out, out
