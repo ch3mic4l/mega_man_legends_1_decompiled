@@ -509,4 +509,6 @@ void functest_st08_Stg_update_bouncing_actor(void) {
     }
     memcpy(ps1ram, keep_ram, PS1_RAM_SIZE);
     memcpy(g_scratch, keep_scr, PS1_SCRATCH_SIZE);
+    FT_CHECK(memcmp(ps1ram, keep_ram, PS1_RAM_SIZE) == 0);
+    FT_CHECK(memcmp(g_scratch, keep_scr, PS1_SCRATCH_SIZE) == 0);
 }
