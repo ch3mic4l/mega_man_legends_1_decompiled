@@ -1042,7 +1042,7 @@ void St0d_cue_free_actors_and_load_3(StgRec *rec) {
         ((PL_WORK *)D_800B51B0)->f00 &= 0xFD;
         func_80031824(PS1_P(u8, rec->f2C));
         func_80031824(PS1_P(u8, rec->f30));
-        Scene_spawn_record((u8 *)&D_8010CF74);
+        Scene_spawn_record((u8 *)&PS1_RAM_REF(s32, D_8010CF74));
         St0d_load_boat_shop_stage_request(3);
     }
 }
