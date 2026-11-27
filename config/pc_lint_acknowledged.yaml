@@ -57,7 +57,6 @@ rules:
     src/main/game_800485E4.c: {"D_800BD3B4": 1, "D_800C1B7B": 1}  # D_800BD3B4:P2(R2-neg,Map_visit_init); D_800C1B7B:P2(R2-neg,Moji_cmd_E7_call_stock_choice)
     src/main/game_8006259C.c: {"Debug_menu_phase+Debug_menu_work": 1}  # Debug_menu_phase+Debug_menu_work:R2(R2-call-call,Debug_menu_step)
     src/ovl/st04/text.c: {"D_8010AF44": 3}  # D_8010AF44:R3(R3-low,St04_setup_area_locks)
-    src/ovl/st05/text_80116F7C.c: {"D_800B51B0+D_800B51C4": 1, "D_800B51B0+D_800B51C6": 1, "D_800B51B0+D_800B51C8": 1}  # D_800B51B0+D_800B51C4:R2(R2-call-call,St05_step_paprika_camera_hold); D_800B51B0+D_800B51C6:R2(R2-call-call,St05_step_paprika_camera_hold); D_800B51B0+D_800B51C8:R2(R2-call-call,St05_step_paprika_camera_hold)
     src/ovl/st06/text_80103438.c: {"D_800BBAB0+D_800BBAB2": 1, "D_80123A1C": 1}  # D_800BBAB0+D_800BBAB2:R2(R2-dyn-rw,St06_cue_spawn_and_set_entries_1_to_4); D_80123A1C:R3(R3-low,St06_cue_spawn_and_set_entries_1_to_4)
     src/ovl/st08/text.c: {"D_80113128": 1, "D_80113190": 1, "D_801131A4": 1}  # D_80113128:R3(R3-low,St08_setup_area_locks); D_80113190:R3(R3-low,St08_flag_1FF_set_with_flag_7E6); D_801131A4:R3(R3-low,St08_flag_1FF_set_with_flag_7E6)
     src/ovl/st08/text_801105AC.c: {"D_800B51B0+D_800B51C4": 1}  # D_800B51B0+D_800B51C4:R2(R2-call-call,Stg_step_timed_trial)

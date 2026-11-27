@@ -1066,9 +1066,9 @@ void St05_step_paprika_camera_hold(StgRec *obj) {
 
     D_800C4C48[1] = 0xFF;
     *D_800C4C48 = 1;
-    look_at[0] = (obj->f180[0].vx + D_800B51C4[0]) >> 1;
-    look_at[1] = ((obj->f180[0].vy + D_800B51C6[0]) >> 1) - 0x60;
-    look_at[2] = (obj->f180[0].vz + D_800B51C8[0]) >> 1;
+    look_at[0] = (obj->f180[0].vx + PS1_RAM_REF(s16, D_800B51C4[0])) >> 1;
+    look_at[1] = ((obj->f180[0].vy + PS1_RAM_REF(s16, D_800B51C6[0])) >> 1) - 0x60;
+    look_at[2] = (obj->f180[0].vz + PS1_RAM_REF(s16, D_800B51C8[0])) >> 1;
     bearing = Bearing_between_svec((SVECTOR *)&pl->pos, pos);
     away_ang = Bearing_between_svec(pos, (SVECTOR *)&pl->pos);
     bearing -= 0x500;
