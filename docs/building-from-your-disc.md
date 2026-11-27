@@ -242,6 +242,14 @@ The tests generate synthetic images when `chdman` is already installed and other
 the real-disc comparison skips unless both of the user's images are present. No packages are installed
 by the tests or the build.
 
+**Reproducible builds.** The PS1 build is byte-identical by construction (`make check`). The native programs
+are reproducible for the same checkout path: `tools/pc/configure_pc.py` compiles the clone's absolute root in as
+`PC_REPO_ROOT` (developer mode's default `disks/us/` disc paths and the `docs/playing.md` hint), so two clones at
+different paths differ only in those path bytes (in `.rodata` and the debug strings) and in the GNU build ID that
+hashes them. The 2026-11-26 dry run (m7-reldry3, `85c1f87f74`, clones `.../reldry3/a` and `.../reldry3/b`, equal-length
+paths): `pc_game` differed in 27 bytes (7 path bytes, the 20-byte build ID), `pc_functest` in 21 (1 path byte, the build
+ID); nothing else. Check it with `cmp -l A/build/pc/pc_game B/build/pc/pc_game` and `readelf -n` for the build ID.
+
 Never commit disc images, extracted files, executables, assets, decoded audio, screenshots, state logs,
 RAM dumps or hashes of copyrighted content beyond the existing `config/` metadata. Keep these under
 the ignored `disks/`, `extract/` and `build/` directories. Share source, synthetic test generators and
