@@ -59,6 +59,15 @@ def run(d, **th):
     return fr.compute(d, NOW, t)
 
 
+NEW_COVERAGE = ("coder_starved_minutes", "coder_type_queue_below")  # m7-flowalert1's alerts, apart from the coder_idle tests below
+
+
+def run_idle(d, **th):
+    """compute() without m7-flowalert1's coverage alerts: the coder_idle tests pin that alert alone (the new ones have their own tests)."""
+    f, a = run(d, **th)
+    return f, [x for x in a if x[0] not in NEW_COVERAGE]
+
+
 def running_pane():
     running = dict(task("stuck", state="running", started=NOW - 2 * H), pane="coder", pane_id="w1:p2")
     pane = {"name": "coder", "pane_id": "w1:p2", "terminal_id": "term_1", "state_change_seq": 45, "agent_status": "idle"}
@@ -1661,7 +1670,7 @@ CODERS = [{"pane": "mml-coder2", "model": "opus", "lane": "decomp"}, {"pane": "m
 @pytest.mark.parametrize("minutes,alerts", [(19, False), (20, False), (21, True)])
 def test_coder_idle_fires_for_a_free_coder_with_a_ready_task_of_its_model(minutes, alerts):
     d = data(coders=CODERS, tasks=[coder_task("q1", created=NOW - minutes * M)])
-    f, a = run(d)
+    f, a = run_idle(d)
     assert [(k, s) for k, s, _ in a] == ([("coder_idle_minutes", "mml-coder2")] if alerts else [])
     assert [c["pane"] for c in f["free_coders"]] == ["mml-coder2"]
     if alerts:
@@ -1673,45 +1682,45 @@ def test_coder_idle_needs_its_model_and_an_unbound_or_own_lane_task():
     other_model = coder_task("s1", model="neon", created=old)
     other_lane = coder_task("l6", lane="lane6", created=old)
     own_lane = coder_task("d1", lane="decomp", created=old)
-    assert not run(data(coders=CODERS, tasks=[other_model, other_lane]))[1]
-    assert [s for _, s, _ in run(data(coders=CODERS, tasks=[own_lane]))[1]] == ["mml-coder2"]
+    assert not run_idle(data(coders=CODERS, tasks=[other_model, other_lane]))[1]
+    assert [s for _, s, _ in run_idle(data(coders=CODERS, tasks=[own_lane]))[1]] == ["mml-coder2"]
     sol = coder_task("x", model="sol", created=old)
-    assert [s for _, s, _ in run(data(coders=CODERS, tasks=[sol]))[1]] == ["mml-coder3"]
+    assert [s for _, s, _ in run_idle(data(coders=CODERS, tasks=[sol]))[1]] == ["mml-coder3"]
 
 
 def test_coder_idle_not_while_the_pane_runs_a_task_nor_for_blocked_reviews_or_parked():
     old = NOW - 5 * H
     busy = dict(coder_task("r", state="running", started=old), pane="mml-coder2")
-    assert not run(data(coders=CODERS, tasks=[busy, coder_task("q", created=old)]))[1]
+    assert not run_idle(data(coders=CODERS, tasks=[busy, coder_task("q", created=old)]))[1]
     dep_open = coder_task("q2", created=old, deps=["r"])
     free = dict(busy, state="done", finished=NOW - 5 * M)
-    assert not run(data(coders=CODERS, tasks=[dict(busy, pane="other"), dep_open]))[1]  # its dependency is not done yet
-    assert not run(data(coders=CODERS, tasks=[coder_task("rv", role="review", created=old)]))[1]  # reviews are not coder work
-    assert not run(data(coders=CODERS, tasks=[coder_task("pk", state="parked", created=old)]))[1]
-    assert not run(data(coders=CODERS, tasks=[coder_task("m", created=old, deps=["missing"])]))[1]
+    assert not run_idle(data(coders=CODERS, tasks=[dict(busy, pane="other"), dep_open]))[1]  # its dependency is not done yet
+    assert not run_idle(data(coders=CODERS, tasks=[coder_task("rv", role="review", created=old)]))[1]  # reviews are not coder work
+    assert not run_idle(data(coders=CODERS, tasks=[coder_task("pk", state="parked", created=old)]))[1]
+    assert not run_idle(data(coders=CODERS, tasks=[coder_task("m", created=old, deps=["missing"])]))[1]
     # the pane finished 5 minutes ago: free for 5 minutes, whatever the task's age
-    f, a = run(data(coders=CODERS, tasks=[free, coder_task("q", created=old)]))
+    f, a = run_idle(data(coders=CODERS, tasks=[free, coder_task("q", created=old)]))
     assert not a and f["free_coders"][0]["idle"] == 5 * M
 
 
 def test_coder_idle_counts_from_ready_at_and_the_last_dependency():
     done = dict(coder_task("dep", state="done", started=NOW - 9 * H, finished=NOW - 10 * M), pane="elsewhere")
     waited = coder_task("q", created=NOW - 9 * H, deps=["dep"])
-    f, a = run(data(coders=CODERS, tasks=[done, waited]))
+    f, a = run_idle(data(coders=CODERS, tasks=[done, waited]))
     assert not a and f["free_coders"][0]["idle"] == 10 * M
     woken = coder_task("w", state="ready", created=NOW - 9 * H, ready_at=NOW - 30 * M)
-    f, a = run(data(coders=CODERS, tasks=[woken]))
+    f, a = run_idle(data(coders=CODERS, tasks=[woken]))
     assert keys(a) == ["coder_idle_minutes"] and f["free_coders"][0]["idle"] == 30 * M
 
 
 def test_coder_idle_renders_and_is_skipped_without_coders():
     d = data(coders=CODERS, tasks=[coder_task("q", created=NOW - H)])
-    md = fr.render_md(*run(d), NOW)
+    md = fr.render_md(*run_idle(d), NOW)
     assert "- free coder mml-coder2 (opus): 1 ready task(s), first q, free for 1h00m" in md
-    f, a = run(data(tasks=[coder_task("q", created=NOW - H)]))
+    f, a = run_idle(data(tasks=[coder_task("q", created=NOW - H)]))
     assert f["free_coders"] is None and not a
     assert "free coder" not in fr.render_md(f, a, NOW)
-    assert "- free coders: none" in fr.render_md(*run(data(coders=CODERS)), NOW)
+    assert "- free coders: none" in fr.render_md(*run_idle(data(coders=CODERS)), NOW)
 
 
 def test_servbot_coders_reads_enabled_coder_panes(tmp_path):
@@ -1763,7 +1772,7 @@ def sbq(tmp_path):
 
         def report(self):
             """(free coders, alerts) of compute() over this queue, and whether Servbot's pick_next would give mml-coder2 a task."""
-            f, a = run(data(coders=CODERS, tasks=self.tasks(), runnable=self.runnable()))
+            f, a = run_idle(data(coders=CODERS, tasks=self.tasks(), runnable=self.runnable()))
             return f["free_coders"], a, core.pick_next(store.db, "mml", "opus", "decomp") is not None
     yield Q()
     store.close()
@@ -1776,7 +1785,7 @@ def test_coder_idle_waits_for_a_claim_overlap_and_starts_its_clock_at_the_releas
     assert sbq.runnable() == {} and not servbot_would
     assert free == [] and not a
     # the dependency-only rule of m7-teamdocs1 r1 (the review's probe): mml-coder2 idle 2h with 1 ready task
-    assert [(c["pane"], c["idle"]) for c in run(data(coders=CODERS, tasks=sbq.tasks()))[0]["free_coders"]] == [("mml-coder2", 2 * H)]
+    assert [(c["pane"], c["idle"]) for c in run_idle(data(coders=CODERS, tasks=sbq.tasks()))[0]["free_coders"]] == [("mml-coder2", 2 * H)]
     sbq.set("hold", state="done", finished=NOW - 5 * M)  # the holder finishes: the task is runnable from then, not from its creation
     free, a, servbot_would = sbq.report()
     assert servbot_would and sbq.runnable() == {"q": NOW - 5 * M}
@@ -1923,7 +1932,7 @@ def test_coder_idle_agrees_with_pick_next_and_skips_when_servbot_is_unreadable(s
     free, a, servbot_would = sbq.report()
     assert servbot_would and free[0]["first"] == "a" and keys(a) == ["coder_idle_minutes"]
     assert fr.servbot_runnable(tmp_path / "missing.db", "mml") is None
-    f, a = run(data(coders=CODERS, tasks=sbq.tasks(), runnable=None))
+    f, a = run_idle(data(coders=CODERS, tasks=sbq.tasks(), runnable=None))
     assert f["free_coders"] is None and f["free_coders_unread"] and not a
     assert "- free coders: Servbot's blockers unreadable (its module or database), check skipped" in fr.render_md(f, a, NOW)
 
@@ -1949,7 +1958,7 @@ def test_m7_demtrip1_a_held_tip_is_shown_and_alerted_with_its_reason():
             {"id": "t8", "lane": "laneA", "rev": "c" * 40, "state": "open", "status": "ready"}]
     held = [{"id": "t9", "rev": "a" * 40, "lane": "laneA", "why": why, "since": NOW - H},
             {"id": "t8", "rev": "b" * 40, "lane": "laneA", "why": "CHECK FAILED (x)", "since": NOW - H}]   # t8 moved on: not held
-    f, a = run(data(tips=tips, held_tips=held))
+    f, a = run_idle(data(tips=tips, held_tips=held))
     assert [h["id"] for h in f["held_tips"]] == ["t9"]
     assert [(k, s) for k, s, _ in a if k == "tip_held"] == [("tip_held", "t9")]
     assert "st05:func_80112345" in [x for k, _, x in a if k == "tip_held"][0]
@@ -1959,14 +1968,14 @@ def test_m7_demtrip1_a_held_tip_is_shown_and_alerted_with_its_reason():
 
 def test_m7_demtrip1_a_progress_drop_alerts_a_rise_does_not():
     rows = [{"date": "2026-11-25", "commit": "0bb86d0861+dirty", "done": 9490}, {"date": "2026-11-26", "commit": "e4cb79a3b4+dirty", "done": 9453}]
-    f, a = run(data(progress=rows))
+    f, a = run_idle(data(progress=rows))
     assert ("progress_done_drop", "e4cb79a3b4+dirty") in [(k, s) for k, s, _ in a]
     assert f["progress"]["change"] == -37 and "9490 -> 9453 (-37" in fr.render_md(f, a, NOW)
-    f, a = run(data(progress=rows[::-1]))
+    f, a = run_idle(data(progress=rows[::-1]))
     assert "progress_done_drop" not in keys(a) and f["progress"]["change"] == 37
-    f, a = run(data(progress=rows), progress_done_drop=40)
+    f, a = run_idle(data(progress=rows), progress_done_drop=40)
     assert "progress_done_drop" not in keys(a)
-    f, a = run(data(progress=rows[:1]))
+    f, a = run_idle(data(progress=rows[:1]))
     assert f["progress"] is None and "progress_done_drop" not in keys(a)
 
 
@@ -1989,3 +1998,198 @@ def test_m7_demtrip1_collect_reads_holds_and_master_progress(tmp_path, monkeypat
     assert d["held_tips"] == [{"id": "t7", "rev": "d" * 40, "lane": None, "why": None, "since": None},
                               {"id": "t9", "rev": "a" * 40, "lane": "laneA", "why": "CHECK FAILED (y)", "since": 5.0}]
     assert [r["done"] for r in d["progress"]] == [9490, 9423]
+
+
+# ---- m7-flowalert1: the empty-queue alert, its early warning, the orchestrator's context size, the 30-minute repeat --------------------
+def starved(a):
+    return [(k, s) for k, s, _ in a if k == "coder_starved_minutes"]
+
+
+def done_on(pane, finished, model="opus", id="d"):
+    return dict(coder_task(id, model=model, state="done", started=finished - H, finished=finished), pane=pane)
+
+
+@pytest.mark.parametrize("minutes,alerts", [(9, False), (10, False), (11, True)])
+def test_starved_fires_for_a_free_coder_with_nothing_queued_for_its_model(minutes, alerts):
+    tasks = [done_on("mml-coder2", NOW - minutes * M), done_on("mml-coder3", NOW - M, model="sol", id="s")]
+    f, a = run(data(coders=CODERS, tasks=tasks))
+    assert starved(a) == ([("coder_starved_minutes", "mml-coder2")] if alerts else [])
+    assert [(c["pane"], c["idle"]) for c in f["starved_coders"]] == [("mml-coder2", minutes * M), ("mml-coder3", M)]
+    if alerts:
+        text = next(t for k, _, t in a if k == "coder_starved_minutes")
+        assert text == f"opus coder free for {minutes}m and no ready opus task is queued for it (limit 10m): queue from .team/orch/backlog.md"
+    assert "- starved coder mml-coder2 (opus): no ready task of its model, free for" in fr.render_md(f, a, NOW)
+
+
+def test_starved_is_silent_while_a_ready_task_of_its_model_waits_and_for_other_models():
+    old = done_on("mml-coder2", NOW - H)
+    # a ready opus task: coder_idle_minutes' case, never both
+    f, a = run(data(coders=CODERS[:1], tasks=[old, coder_task("q", created=NOW - 2 * H)]))
+    assert starved(a) == [] and keys(a) == ["coder_idle_minutes"] and f["starved_coders"] == []
+    # a queued task of another model or bound to another lane is no work for it
+    f, a = run(data(coders=CODERS[:1], tasks=[old, coder_task("n", model="neon"), coder_task("l", lane="lane6")]))
+    assert starved(a) == [("coder_starved_minutes", "mml-coder2")]
+
+
+def test_starved_is_silent_for_a_disabled_or_running_pane(tmp_path):
+    (tmp_path / "config").mkdir()
+    (tmp_path / "config" / "servbot.yaml").write_text(
+        "panes:\n  mml-coder:\n    {model: opus, lane: lane1, sections: [Coder rules], enabled: false}\n"
+        "  mml-coder2:\n    {model: opus, lane: decomp, sections: [Coder rules]}\n")
+    coders = fr._servbot_coders(tmp_path)
+    tasks = [done_on("mml-coder", NOW - 5 * H, id="x"), done_on("mml-coder2", NOW - 5 * H)]
+    assert starved(run(data(coders=coders, tasks=tasks))[1]) == [("coder_starved_minutes", "mml-coder2")]  # control: mml-coder is disabled
+    busy = dict(coder_task("r", state="running", started=NOW - 5 * H), pane="mml-coder2")
+    assert starved(run(data(coders=coders, tasks=tasks + [busy]))[1]) == []
+
+
+def test_starved_parked_pane_counts_only_when_servbot_would_dispatch_to_it():
+    parked = coder_task("p", lane="decomp", state="parked", started=NOW - 3 * H)
+    d = data(coders=CODERS[:1], tasks=[done_on("mml-coder2", NOW - 4 * H, id="old"), parked], parked_at={"p": NOW - 40 * M})
+    # Herdr says the agent is still working (writing its park reply): the dispatcher would not send, so no alert
+    f, a = run(dict(d, agent_states={"mml-coder2": "working"}))
+    assert starved(a) == [] and f["starved_coders"] == []
+    # its agent is idle: Servbot would dispatch to it; counted from the park, not the older finish
+    f, a = run(dict(d, agent_states={"mml-coder2": "idle"}))
+    assert starved(a) == [("coder_starved_minutes", "mml-coder2")] and f["starved_coders"][0]["idle"] == 40 * M
+    # an agent Herdr does not list is not dispatched to either
+    assert starved(run(dict(d, agent_states={}))[1]) == []
+    # no park time in the log: the parked task's start
+    assert run(dict(d, parked_at={}, agent_states=None))[0]["starved_coders"][0]["idle"] == 3 * H
+
+
+def test_starved_without_any_task_on_record_alerts_and_is_skipped_when_servbot_is_unreadable():
+    f, a = run(data(coders=CODERS[:1]))
+    assert starved(a) == [("coder_starved_minutes", "mml-coder2")] and f["starved_coders"][0]["idle"] is None
+    assert "free with no Servbot task on record" in a[0][2]
+    f, a = run(data(coders=CODERS[:1], runnable=None))
+    assert f["starved_coders"] is None and starved(a) == []
+    f, a = run(data(tasks=[done_on("mml-coder2", NOW - H)]))
+    assert f["starved_coders"] is None and starved(a) == []
+
+
+def test_starved_agrees_with_servbot_pick_next_on_a_blocked_queue(sbq):
+    """A queued opus task that a claim overlap blocks is no ready work: Servbot gives the pane nothing, so the pane is starved."""
+    sbq.add("hold", state="parked", model="sol", claims=["tools/x.py"], started=NOW - 2 * H)
+    sbq.add("q", claims=["tools/x.py"])
+    sbq.add("d", state="done", started=NOW - 3 * H, finished=NOW - 2 * H, pane="mml-coder2")
+    servbot_would = lambda: fr.servbot_core().pick_next(sbq.db, "mml", "opus", "decomp") is not None
+    f, a = run(data(coders=CODERS[:1], tasks=sbq.tasks(), runnable=sbq.runnable()))
+    assert not servbot_would() and f["free_coders"] == [] and starved(a) == [("coder_starved_minutes", "mml-coder2")]
+    sbq.set("hold", state="done", finished=NOW - M)
+    f, a = run(data(coders=CODERS[:1], tasks=sbq.tasks(), runnable=sbq.runnable()))
+    assert servbot_would() and starved(a) == [] and [c["pane"] for c in f["free_coders"]] == ["mml-coder2"]
+
+
+def last_task_alerts(a):
+    return [(s, t) for k, s, t in a if k == "coder_type_queue_below"]
+
+
+def test_early_warning_when_every_coder_of_a_model_is_on_a_task_and_nothing_is_queued():
+    coders = CODERS + [{"pane": "mml-coder4", "model": "opus", "lane": "lane4"}]
+    r2 = dict(coder_task("r2", state="running", started=NOW - H), pane="mml-coder2")
+    r4 = dict(coder_task("r4", state="running", started=NOW - H), pane="mml-coder4")
+    f, a = run(data(coders=coders, tasks=[r2, r4]))
+    assert last_task_alerts(a) == [("opus", "all 2 enabled opus coder(s) are on a task (mml-coder2 r2, mml-coder4 r4) and 0 opus task(s) "
+                                    "are queued behind them (limit below 1): queue from .team/orch/backlog.md before one goes idle")]
+    assert f["type_last_tasks"] == {"opus": {"panes": [("mml-coder2", "r2"), ("mml-coder4", "r4")], "queued": 0}}
+    assert "- opus: every enabled coder on a task, 0 queued behind them" in fr.render_md(f, a, NOW)
+    # one opus coder free: not the early warning (that pane is starved instead)
+    assert last_task_alerts(run(data(coders=coders, tasks=[r2]))[1]) == []
+    # a ready opus task, or one waiting only on a review still to come, is work behind them
+    assert last_task_alerts(run(data(coders=coders, tasks=[r2, r4, coder_task("q")]))[1]) == []
+    rv = coder_task("rv", role="review", state="queued")
+    assert last_task_alerts(run(data(coders=coders, tasks=[r2, r4, rv, coder_task("f", deps=["rv"])]))[1]) == []
+    # waiting on a code task, bound to a lane none of them has, or of another model: not work for them
+    for extra in ([coder_task("f", deps=["r2"])], [coder_task("l", lane="lane6")], [coder_task("n", model="sol")]):
+        assert [s for s, _ in last_task_alerts(run(data(coders=coders, tasks=[r2, r4, *extra]))[1])] == ["opus"]
+    # the threshold: with 2, one queued task still warns; 0 turns it off
+    assert [s for s, _ in last_task_alerts(run(data(coders=coders, tasks=[r2, r4, coder_task("q")]), coder_type_queue_below=2)[1])] == ["opus"]
+    assert last_task_alerts(run(data(coders=coders, tasks=[r2, r4]), coder_type_queue_below=0)[1]) == []
+
+
+def test_early_warning_counts_only_what_servbot_would_dispatch():
+    r2 = dict(coder_task("r2", state="running", started=NOW - H), pane="mml-coder2")
+    blocked = coder_task("q")
+    assert [s for s, _ in last_task_alerts(run(data(coders=CODERS[:1], tasks=[r2, blocked], runnable={}))[1])] == ["opus"]
+    assert last_task_alerts(run(data(coders=CODERS[:1], tasks=[r2, blocked], runnable={"q": NOW - H}))[1]) == []
+
+
+def write_log(path, records):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("".join(json.dumps(r) + "\n" for r in records))
+
+
+def usage_rec(inp, read, write, ts="2026-11-27T16:44:00.000Z", side=False, kind="assistant"):
+    return {"type": kind, "isSidechain": side, "timestamp": ts,
+            "message": {"usage": {"input_tokens": inp, "cache_read_input_tokens": read, "cache_creation_input_tokens": write}}}
+
+
+def orch_agents(sid="sess-orch", cwd="/home/chris/MML1"):
+    return [{"name": "mml-reviewer", "cwd": cwd, "agent_session": {"value": "sess-rev"}},
+            {"name": "mml-orchestrator", "cwd": cwd, "agent_session": {"agent": "claude", "value": sid}}]
+
+
+def test_last_usage_reads_the_newest_main_thread_record_backwards(tmp_path):
+    p = tmp_path / "s.jsonl"
+    filler = [{"type": "user", "message": {"content": "x" * 500}} for _ in range(400)]
+    write_log(p, [usage_rec(1, 10, 100)] + filler + [usage_rec(2, 211264, 500), {"type": "user", "message": {"content": "y"}},
+                                                     usage_rec(9, 9, 9, side=True), usage_rec(0, 0, 0)])
+    u = fr.last_usage(p, chunk=1000)  # small chunks: records cut by a chunk start are finished by the next one
+    assert u == {"tokens": 211766, "at": 1795797840.0}
+    assert fr.last_usage(tmp_path / "missing.jsonl") is None
+    write_log(p, [{"type": "user", "message": {"content": "fresh"}}])
+    assert fr.last_usage(p) is None
+
+
+def test_orch_context_picks_the_orchestrator_session_not_a_reviewer_in_the_same_folder(tmp_path):
+    folder = tmp_path / "-home-chris-MML1"
+    write_log(folder / "sess-orch.jsonl", [usage_rec(2, 130000, 1000)])
+    write_log(folder / "sess-rev.jsonl", [usage_rec(2, 5000, 0)])
+    os.utime(folder / "sess-orch.jsonl", (NOW - H, NOW - H))  # the reviewer's log is the newest file: never picked by age
+    ctx = fr.orch_context(orch_agents(), projects=tmp_path)
+    assert ctx["tokens"] == 131002 and ctx["path"] == str(folder / "sess-orch.jsonl") and ctx["pane"] == "mml-orchestrator"
+    # the session moved to another folder (cwd changed): found by its id
+    ctx = fr.orch_context(orch_agents(cwd="/elsewhere"), projects=tmp_path)
+    assert ctx["tokens"] == 131002
+    assert fr.orch_context(None, projects=tmp_path) is None
+    assert fr.orch_context(orch_agents()[:1], projects=tmp_path) is None
+    assert fr.orch_context(orch_agents(sid="../x"), projects=tmp_path) is None
+    assert fr.orch_context(orch_agents(sid="new"), projects=tmp_path)["tokens"] is None
+
+
+@pytest.mark.parametrize("tokens,alerts", [(120000, False), (120001, True)])
+def test_orch_context_alert_says_to_cycle(tokens, alerts):
+    ctx = {"pane": "mml-orchestrator", "session": "s", "path": "p", "tokens": tokens, "at": NOW - 5 * M}
+    f, a = run(data(orch_context=ctx))
+    got = [(k, s) for k, s, _ in a if k == "orch_context_tokens"]
+    assert got == ([("orch_context_tokens", "mml-orchestrator")] if alerts else [])
+    if alerts:
+        text = next(t for k, _, t in a if k == "orch_context_tokens")
+        assert text.startswith(f"context {tokens:,} tokens (last request at ") and "limit 120,000" in text
+        assert text.endswith('cycle at the next quiet point: write HANDOFF.md, then tools/session_cycle.py --pane "$HERDR_PANE_ID"')
+    assert f"- orchestrator context (mml-orchestrator): {tokens:,} tokens at" in fr.render_md(f, a, NOW)
+    assert not [k for k, _, _ in run(data(orch_context=dict(ctx, tokens=None)))[1] if k == "orch_context_tokens"]
+
+
+@pytest.mark.parametrize("key", ["coder_starved_minutes", "coder_type_queue_below", "orch_context_tokens"])
+def test_new_alerts_repeat_every_30_minutes_while_they_hold(key):
+    a = [(key, "x", "t")]
+    k = (key, "x")
+    assert fr.new_alerts(a, {k: NOW}, NOW + 15 * M, 6)[1] == {k: "hold"}
+    assert fr.new_alerts(a, {k: NOW}, NOW + 30 * M - fr.REALERT_SLACK - 1, 6)[1] == {k: "hold"}
+    # the 15-minute timer's second run, a few seconds early: reported again
+    assert fr.new_alerts(a, {k: NOW}, NOW + 30 * M - 5, 6) == (a, {k: "repeat"})
+    # the others keep realert_hours
+    b = [("origin_behind_hours", "master", "t")]
+    assert fr.new_alerts(b, {("origin_behind_hours", "master"): NOW}, NOW + 30 * M, 6)[0] == []
+
+
+def test_starved_alert_repeats_through_the_store_every_30_minutes(env, capsys):
+    env["state"]["data"] = data(coders=CODERS[:1], tasks=[done_on("mml-coder2", NOW - H)])
+    for t, printed in ((NOW, True), (NOW + 15 * M, False), (NOW + 30 * M - 3, True), (NOW + 45 * M, False), (NOW + 60 * M + 4, True)):
+        fr.main(at(env, t))
+        assert ("ALERT coder_starved_minutes mml-coder2" in capsys.readouterr().out) is printed, t
+    env["state"]["data"]["tasks"].append(coder_task("q", created=NOW + 61 * M))  # a task is queued: the alert clears
+    fr.main(at(env, NOW + 75 * M))
+    assert "coder_starved_minutes" not in capsys.readouterr().out
