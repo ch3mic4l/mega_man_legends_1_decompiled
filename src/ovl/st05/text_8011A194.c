@@ -6094,7 +6094,7 @@ s32 Map_reflect_collision_heading(u16 *angle, s32 flags);
  * Without a collision, the saved height approaches the floor probe; otherwise
  * Map_reflect_collision_heading updates f66. The object identity is unknown. */
 /* The same function in st03 (func_801125F8), st0e (func_8010714C), st14 (func_801115E0), st1a (func_80120950) is in other files (refused as a frame sibling 2026-11-07). */
-/* FAKEMATCH(frame-pad, edited body): an unused s32 pad[4] gives the original 0x10 bytes at sp+0x20..0x2F (unused pad locals, refused 2026-11-03; no same-file frame sibling covers the gap, refused 2026-11-07) */
+/* FAKEMATCH(frame-pad): an unused s32 pad[4] gives the original 0x10 bytes at sp+0x20..0x2F (unused pad locals, refused 2026-11-03; no same-file frame sibling covers the gap, refused 2026-11-07) */
 void Stg_hoverer_chase_player(StgRec *rec) {
     StgSubCC *sub = (StgSubCC *)((u8 *)rec + 0xCC); /* PS1-layout: the sub-record starts at +0xCC */
     u16 floor_height_bits; /* the floor height as a halfword: the asm compares and stores its low 16 bits */
