@@ -1266,8 +1266,6 @@ void St00_set_matrix_at_slot0_actor_midpoint(StgRec *rec) {
     rec->f40 = 0x02808080;
 }
 
-/* The matrix at 0x18 becomes the rotation of 0x400 about x (St00_set_matrix_at_slot0_actor_midpoint's rotation without the actor's matrix); the position is the halfwords
- * at 0x180..0x184 of the actor at slot 0 (x less 0x14), the colour 0x02808080. */
 /* Class E0 kind 3 (D_8011A6CC[3]), subtype 0, state 3 of D_8011CA10.
  * All four states use the matrix at 0x18; state 3 sets position and colour.
  * Actor_step_pool_E0 supplies 0x50-byte slots; this layout ends at 0x44. */
@@ -1284,6 +1282,8 @@ STATIC_ASSERT(STG_OFF(St00PointActorRec, matrix) == 0x18, st00_point_matrix);
 STATIC_ASSERT(STG_OFF(St00PointActorRec, position) == 0x38, st00_point_position);
 STATIC_ASSERT(STG_OFF(St00PointActorRec, colour) == 0x40, st00_point_colour);
 
+/* The matrix at 0x18 becomes the rotation of 0x400 about x (St00_set_matrix_at_slot0_actor_midpoint's rotation without the actor's matrix); the position is the halfwords
+ * at 0x180..0x184 of the actor at slot 0 (x less 0x14), the colour 0x02808080. */
 /* FAKEMATCH(ps1-split, frame-pad, edited body): named matrix word-store macros (2026-11-19); same-file sibling St00_step_slot0_offset_attachment frame slots retained. Per-kind member casts use form 2 (2026-11-18). */
 void St00_place_at_actor_point(StgRec *rec) {
     MATRIX *matrix = &((St00PointActorRec *)rec)->matrix; /* PS1-layout: the record's MATRIX at 0x18..0x37 (St00_set_matrix_at_slot0_actor_midpoint builds it with MulMatrix0) */
