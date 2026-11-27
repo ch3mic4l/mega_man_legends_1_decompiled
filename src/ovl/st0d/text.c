@@ -192,7 +192,7 @@ extern u32 D_80098A58;
 void St0d_step_entry_flag_606_transition(StgRec *scene) {
     switch (scene->f04) {
     case 0:
-        Scene_spawn_list(&D_8010C780);
+        Scene_spawn_list(&PS1_RAM_REF(s32, D_8010C780));
         Stg_configure_boat_shop_tile(1);
         scene->f04++;
         break;
