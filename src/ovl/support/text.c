@@ -1708,7 +1708,7 @@ void Support_roll_enhance_weapon(void) {
         cmd_b->f56 -= 0x24;
         break;
     case 12:
-        *(s32 *)Support_state_block = 0x503; /* PS1-layout: the index and the step bytes as one word */
+        *(s32 *)&PS1_RAM_REF(u8, Support_state_block[0]) = 0x503; /* PS1-layout: the index and the step bytes as one word */
         break;
     }
 }
