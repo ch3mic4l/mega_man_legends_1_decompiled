@@ -92,7 +92,7 @@ their copies typed. Not yet converted: the MATCHING `func_8010B374` family (st0a
 `St14BossRec` shares the common prefix through +0x4DF and places `St14Area4E0 work` at +0x4E0.
 `St14_boss_update_near_slots`, `func_8010F934` and `func_8010EA18` keep their `StgRec *` signatures and
 take `&((St14BossRec *)rec)->work` at the access. `St14_boss_apply_hits` was measured in
-[the typed record trials](hard-m7-typefields2.md) and remains FUNCTIONAL in this pass.
+[the typed record trials](hard/hard-m7-typefields2.md) and remains FUNCTIONAL in this pass.
 
 The scratchpad +0x5C table `D_80114634[0x17]` selects the boss through `D_801144F0[0]` and `func_8010E9DC`.
 The main dispatcher `Actor_step_pool_40` and the allocator `Pool_take_class40_actor` both use 0x5A4-byte `D_800C3580` slots.

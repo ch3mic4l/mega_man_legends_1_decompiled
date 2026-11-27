@@ -7,12 +7,12 @@ Part of `docs/naming-log.md` (split by tools/namingsplit.py, m7-namesplit1): the
 No MATCHING promotions: thirteen fresh retries missed and three other pool
 functions were audited without a new form. All FUNCTIONAL bodies and fixtures
 remain unchanged. No symbol, global, field, or local rename landed; no names-table
-row or [sym] commit is needed. Evidence: `docs/hard-m7-solsw7.md`.
+row or [sym] commit is needed. Evidence: `docs/hard/hard-m7-solsw7.md`.
 
 ## m7-solsw8 r1
 
 No MATCHING promotions. The 21-function loader pool remains FUNCTIONAL;
-the two fresh retries are recorded in `docs/hard-m7-solsw8.md`.
+the two fresh retries are recorded in `docs/hard/hard-m7-solsw8.md`.
 No new naming pass, symbol rename, names-table row, or fixture retirement.
 
 ## m7-solsw9 r1
@@ -24,19 +24,19 @@ local, field or comment changes were retained, and no names-table rows were adde
 
 No functions were promoted from FUNCTIONAL to MATCHING. All scratch forms were
 restored, so no naming pass or names-table row was added. Existing names, comments
-and proposals stay as they were. The measurements are in `docs/hard-m7-solsw10.md`.
+and proposals stay as they were. The measurements are in `docs/hard/hard-m7-solsw10.md`.
 
 ## m7-solsw14 r1
 
 No FUNCTIONAL function became MATCHING. No naming pass, symbol change or
 names-table row was needed; the existing function comments and locals remain.
-The nine-function census and four fresh retries are in `hard-m7-solsw14.md`.
+The nine-function census and four fresh retries are in `hard/hard-m7-solsw14.md`.
 
 ## m7-solsw23 r1
 
 No function was promoted: 17 pool functions were measured and history-screened; fresh interpolation-rounding,
 shadow-position and typed-band-cursor forms all missed. All FUNCTIONAL bodies, comments, names and fixtures
-remain unchanged. There is no new names-table row or naming commit. Retry evidence is in `docs/hard-m7-solsw23.md`.
+remain unchanged. There is no new names-table row or naming commit. Retry evidence is in `docs/hard/hard-m7-solsw23.md`.
 
 ## m7-solsw25 r1
 
@@ -44,13 +44,13 @@ All 17 owned FUNCTIONAL entries were measured and history-screened. Five fresh
 retries produced no closer form or MATCHING promotion; every production body
 and existing fixture remains unchanged. No naming pass, symbol rename, new
 name proposal or names-table row is due. The retry forms, earlier-attempt
-boundaries and complete family census are in `docs/hard-m7-solsw25.md`.
+boundaries and complete family census are in `docs/hard/hard-m7-solsw25.md`.
 
 ## m7-solsw26 r1
 
 No MATCHING promotions: six fresh retries missed and eleven other pool entries were measured and
 history-screened. Production source and existing names remain unchanged; no new name or naming-table row.
-Details: `docs/hard-m7-solsw26.md`.
+Details: `docs/hard/hard-m7-solsw26.md`.
 
 ## m7-solsw27 r1
 
@@ -64,11 +64,11 @@ proposed; there is no newly finished function requiring a `[sym]` commit.
 No MATCHING promotion resulted from the five fresh retries and twelve screened
 functions. Existing function/local names, comments, proposed names and fixtures
 remain unchanged. No naming-table row or `[sym]` commit is needed for this attempt.
-Search measurements and family scope are in `docs/hard-m7-solsw28.md`.
+Search measurements and family scope are in `docs/hard/hard-m7-solsw28.md`.
 
 ## m7-solsw31 r1
 
-No FUNCTIONAL-to-MATCHING promotion was retained. All trial source edits were restored; existing comments, local names, symbols, naming-table rows and fixtures remain unchanged. The fresh misses and measured pool are recorded in `docs/hard-m7-solsw31.md`; no separate `[sym]` commit is needed.
+No FUNCTIONAL-to-MATCHING promotion was retained. All trial source edits were restored; existing comments, local names, symbols, naming-table rows and fixtures remain unchanged. The fresh misses and measured pool are recorded in `docs/hard/hard-m7-solsw31.md`; no separate `[sym]` commit is needed.
 
 ## m7-solsw37 r1
 
@@ -80,37 +80,37 @@ source comment, local rename, symbol rename or fixture change was made.
 No MATCHING promotions: all 16 assigned FUNCTIONAL functions keep their names,
 comments, locals and fixtures. Five functions received fresh scratch trials;
 none matched in an allowed form. No naming-table row or symbol change is due.
-See `docs/hard-m7-solsw38.md` for measurements and the screened exclusions.
+See `docs/hard/hard-m7-solsw38.md` for measurements and the screened exclusions.
 
 ## m7-solsw15 r1
 
 No function reached a legal MATCHING form. No new names, field renames or naming-table rows were added;
 all existing comments, locals and fixtures remain unchanged. Retry figures and rejected forms are recorded
-in `docs/hard-m7-solsw15.md`.
+in `docs/hard/hard-m7-solsw15.md`.
 
 ## m7-solsw19 r1
 
 No function reached MATCHING. The three retried bodies and all other pool functions retain
 their existing names, comments, types and fixtures. No naming-table row or symbol change
-was made; retry measurements are in `docs/hard-m7-solsw19.md`.
+was made; retry measurements are in `docs/hard/hard-m7-solsw19.md`.
 
 ## m7-solsw21 r1
 
 No function was promoted in the 34-entry retry pool. All production bodies, existing names,
 and fixtures remain unchanged; no naming pass or names-table row is required. Fresh misses
-and the complete measured survey are recorded in `docs/hard-m7-solsw21.md`.
+and the complete measured survey are recorded in `docs/hard/hard-m7-solsw21.md`.
 
 ## m7-solsw39 r1
 
 No functions promoted or renamed. All 17 pool entries keep their existing
 names, comments and fixtures; no names-table row is added. The measured
-misses and prior-only exclusions are in `docs/hard-m7-solsw39.md`.
+misses and prior-only exclusions are in `docs/hard/hard-m7-solsw39.md`.
 
 ## m7-solsw40 r1
 
 No MATCHING promotions. All 17 pool functions retain their original bodies,
 comments, locals, symbols and fixtures. Four fresh misses and thirteen
-history-screened entries are recorded in `docs/hard-m7-solsw40.md`.
+history-screened entries are recorded in `docs/hard/hard-m7-solsw40.md`.
 No naming pass, names-table row or fixture retirement was needed.
 
 ## m7-solsw41 r1
@@ -118,19 +118,19 @@ No naming pass, names-table row or fixture retirement was needed.
 No MATCHING promotions: five fresh retries missed; twelve other pool functions
 were measured and history-screened without a new source form. All production
 bodies and fixtures remain unchanged. No naming pass, symbol rename, names-table
-row or [sym] commit is needed. Evidence: `docs/hard-m7-solsw41.md`.
+row or [sym] commit is needed. Evidence: `docs/hard/hard-m7-solsw41.md`.
 
 ## m7-solsw44 r1
 
 No MATCHING promotions: five fresh misses and twelve measured/history-screened functions remain
 FUNCTIONAL. No symbol, local, parameter, field or comment change is retained, and no names-table
 row or [sym] commit is needed. The bounded probes and family exclusions are in
-`docs/hard-m7-solsw44.md`; existing equivalence fixtures remain unchanged.
+`docs/hard/hard-m7-solsw44.md`; existing equivalence fixtures remain unchanged.
 
 ## m7-solsw45 r1
 
 No pool function became MATCHING. Source comments, locals, symbols, name-table rows and fixtures remain unchanged.
-The five fresh misses and twelve measured/history-screened entries are recorded in `docs/hard-m7-solsw45.md`.
+The five fresh misses and twelve measured/history-screened entries are recorded in `docs/hard/hard-m7-solsw45.md`.
 
 ## m7-solsw46 r1
 
@@ -142,26 +142,26 @@ change was retained; no names-table row or fixture retirement was needed.
 No MATCHING promotions: four fresh misses and twelve functions screened without
 a new source form. All sixteen FUNCTIONAL bodies and existing fixtures remain
 unchanged. No symbol, global, field, parameter, or local rename landed; no
-names-table row or [sym] commit is needed. Evidence: `docs/hard-m7-solsw48.md`.
+names-table row or [sym] commit is needed. Evidence: `docs/hard/hard-m7-solsw48.md`.
 
 ## m7-solsw49 r1
 
 No MATCHING promotions: 6 fresh misses and 10 entries screened without a new form.
 All sixteen FUNCTIONAL bodies and their existing fixtures remain at the base.
 No naming pass, symbol rename, names-table row or fixture retirement is needed.
-The measured forms and family boundaries are in `docs/hard-m7-solsw49.md`.
+The measured forms and family boundaries are in `docs/hard/hard-m7-solsw49.md`.
 
 ## m7-solsw51 r1
 
 No MATCHING promotions. All 16 pool functions retain their original FUNCTIONAL
 bodies, comments and names; the seven fresh misses are recorded in
-`docs/hard-m7-solsw51.md`. No symbol, local, field, names-table row or fixture change
+`docs/hard/hard-m7-solsw51.md`. No symbol, local, field, names-table row or fixture change
 was retained, so there is no finished-function naming pass or `[sym]` commit.
 
 ## m7-solsw52 r1
 
 No MATCHING promotions. All 16 pool functions retain their existing FUNCTIONAL
-bodies and fixtures; the three fresh misses are recorded in `docs/hard-m7-solsw52.md`.
+bodies and fixtures; the three fresh misses are recorded in `docs/hard/hard-m7-solsw52.md`.
 No symbol, global, field or local rename, names-table row, or fixture retirement
 is due, so there is no conversion or `[sym]` commit.
 
@@ -169,13 +169,13 @@ is due, so there is no conversion or `[sym]` commit.
 
 No function reached MATCHING. All production source trials were restored, so no
 naming pass or names-table row is due. Existing names, comments, locals and
-fixtures remain unchanged. Measurements are in `docs/hard-m7-solsw56.md`.
+fixtures remain unchanged. Measurements are in `docs/hard/hard-m7-solsw56.md`.
 
 ## m7-solsw57 r1
 
 No MATCHING promotions. All sixteen pool functions retain their existing names,
 comments, locals and fixtures; no naming-table row or symbol change is due.
-Three fresh scratch retries missed. See `docs/hard-m7-solsw57.md` for their
+Three fresh scratch retries missed. See `docs/hard/hard-m7-solsw57.md` for their
 measurements and the thirteen history-screened entries.
 
 ## m7-solsw60 r1
@@ -183,41 +183,41 @@ measurements and the thirteen history-screened entries.
 No MATCHING promotions. All 16 assigned FUNCTIONAL functions retain their names,
 comments, locals and fixtures. Three functions received fresh scratch trials;
 none matched in a device-free form. No naming-table row or symbol change is due.
-Measurements and screened exclusions are in `docs/hard-m7-solsw60.md`.
+Measurements and screened exclusions are in `docs/hard/hard-m7-solsw60.md`.
 
 ## m7-solsw61 r1
 
 No MATCHING promotions. The two ASM and fourteen FUNCTIONAL pool functions keep
 all existing names, comments, locals and fixtures. Three functions received new
 scratch forms; none matched. No naming-table row or symbol change is due.
-Measurements and prior-form exclusions: `docs/hard-m7-solsw61.md`.
+Measurements and prior-form exclusions: `docs/hard/hard-m7-solsw61.md`.
 
 ## m7-solsw64 r1
 
 No MATCHING promotions: all 16 pool functions retain their names, comments,
 locals and fixtures. Seven functions received fresh scratch forms; none matched
 in an allowed form. No naming-table row or symbol change is due. Measurements
-and the nine screened exclusions are in `docs/hard-m7-solsw64.md`.
+and the nine screened exclusions are in `docs/hard/hard-m7-solsw64.md`.
 
 ## m7-solsw65 r1
 
 No promotions or newly finished functions. All sixteen FUNCTIONAL bodies and their
 existing comments, readable locals, names and fixtures remain unchanged. No new
-names-table row or `[sym]` commit is due. Retry evidence: `docs/hard-m7-solsw65.md`.
+names-table row or `[sym]` commit is due. Retry evidence: `docs/hard/hard-m7-solsw65.md`.
 
 ## m7-solsw66 r1
 
 No MATCHING promotions: all 16 pool functions keep their existing names,
 comments, locals and fixtures. Four functions received fresh scratch forms;
 none matched. No naming-table row or symbol change is due. Measurements and
-screened exclusions are in `docs/hard-m7-solsw66.md`.
+screened exclusions are in `docs/hard/hard-m7-solsw66.md`.
 
 ## m7-solsw67 r1
 
 No MATCHING promotion resulted from four fresh investigations and twelve screened
 entries. All source, function/local names, comments, proposed names and fixtures
 remain unchanged; no names-table row or separate `[sym]` commit is due.
-Measurements and family scope are in `docs/hard-m7-solsw67.md`.
+Measurements and family scope are in `docs/hard/hard-m7-solsw67.md`.
 
 ## m7-solsw68 r1
 
@@ -225,37 +225,37 @@ No MATCHING promotions: the sixteen measured pool entries retain their names,
 comments, locals and tiers (one ASM, fifteen FUNCTIONAL). Two functions received
 fresh scratch trials; none matched in an allowed form. No naming-table row,
 symbol change or fixture change is due. Measurements and screened exclusions
-are recorded in `docs/hard-m7-solsw68.md`.
+are recorded in `docs/hard/hard-m7-solsw68.md`.
 
 ## m7-solsw69 r1
 
 No MATCHING promotions. All 15 pool functions keep their names, comments,
 locals and fixtures. Fresh trials on three functions missed; no naming pass,
 names-table row or symbol change is due. Measurements and prior-form exclusions
-are recorded in `docs/hard-m7-solsw69.md`.
+are recorded in `docs/hard/hard-m7-solsw69.md`.
 
 ## m7-solsw70 r1
 
 No MATCHING promotion or new FUNCTIONAL implementation landed. All fifteen pool
 functions retain their names, comments, locals, guards and existing fixtures.
 No naming pass or names-table row is due; retry evidence is in
-`docs/hard-m7-solsw70.md`.
+`docs/hard/hard-m7-solsw70.md`.
 
 ## m7-retry13a r1
 
-All eight assigned stage functions remain unchanged FUNCTIONAL. No newly allowed, unlogged form was found, so there is no conversion or naming pass and no new names-table row. Fresh measurements, the applicable refusals, earlier attempts and free/busy family members are recorded in `docs/hard-m7-retry13a.md`. Existing behavior names, comments, locals and fixtures remain intact.
+All eight assigned stage functions remain unchanged FUNCTIONAL. No newly allowed, unlogged form was found, so there is no conversion or naming pass and no new names-table row. Fresh measurements, the applicable refusals, earlier attempts and free/busy family members are recorded in `docs/hard/hard-m7-retry13a.md`. Existing behavior names, comments, locals and fixtures remain intact.
 
 ## m7-retry14a r1
 
 All eight assigned entries remain unchanged FUNCTIONAL after the ruling/history audit
-and fresh linked-resolver measurements (`docs/hard-m7-retry14a.md`). No completed
+and fresh linked-resolver measurements (`docs/hard/hard-m7-retry14a.md`). No completed
 conversion, new name, source-comment change or naming-table row; no `[sym]` commit.
 
 ## m7-retry14b r1
 
 No function finished or promoted: all seven pool entries remain FUNCTIONAL and
 their source, existing comments and names are unchanged. Eight fresh scratch
-forms and the screened barriers are recorded in `docs/hard-m7-retry14b.md`.
+forms and the screened barriers are recorded in `docs/hard/hard-m7-retry14b.md`.
 No rename, proposed name, field/global name, or `docs/naming.md` row was added;
 there is no new naming pass or `[sym]` commit to perform.
 
@@ -266,14 +266,14 @@ eight pool functions received fresh bounded source-form trials; all missed.
 Result: 0 promoted / 8 fresh misses / 14 screened without a fresh form.
 Every production probe was restored. No function finished, so no new name,
 proposal row, source-comment change or [sym] commit is due. Existing names,
-guards and equivalence fixtures remain. See `docs/hard-m7-solsw97.md` for the
+guards and equivalence fixtures remain. See `docs/hard/hard-m7-solsw97.md` for the
 candidate scores, the inline-helper boundary and all exclusion dispositions.
 Fix round 1 is done: corrected the E3D0 census disposition and singular minute headings.
 
 ## m7-solsw95 r1
 
 All 20 pool functions remain unchanged FUNCTIONAL: nine fresh bounded misses
-and eleven history-screened exclusions, recorded in `docs/hard-m7-solsw95.md`.
+and eleven history-screened exclusions, recorded in `docs/hard/hard-m7-solsw95.md`.
 No function finished or was promoted, so no new name, proposal row, field/global
 rename, naming pass or `[sym]` commit is due.
 The orchestrator clarified the cutoff as 02:00 on 2026-11-05; conversions resumed
@@ -286,7 +286,7 @@ After the corrected November 5 cutoff, the lane measured 66 fresh compiled
 forms: 15 pool entries were tried and 15 retained their documented exclusions.
 No exact match or promotion was found. All functions remain FUNCTIONAL with
 their existing source comments, readable names, and equivalence fixtures.
-`docs/hard-m7-solsw94.md` records the forms, figures and exclusions. No name,
+`docs/hard/hard-m7-solsw94.md` records the forms, figures and exclusions. No name,
 proposed-name row, field/global rename, fixture retirement, new naming pass,
 or `[sym]` commit is due. No `docs/naming.md` row changed.
 
@@ -298,24 +298,24 @@ promotion: 0 promoted / 14 fresh misses / 9 excluded without fresh forms.
 No production function, global, field, local, comment or fixture changed.
 Existing names and proposals remain; no new naming pass, [sym] commit or
 names-table row is due. The ranked dispositions, refused-form screening and
-all fresh measurements are in `docs/hard-m7-solsw98.md`.
+all fresh measurements are in `docs/hard/hard-m7-solsw98.md`.
 
 ## m7-solsw124 r1
 
 No function was promoted in this bounded retry. All 12 pool functions retain their existing
 comments, names, locals, FUNCTIONAL guards and fixtures; no naming-table row or rename is
-introduced. Measurements and refusal reasons are in `docs/hard-m7-solsw124.md`.
+introduced. Measurements and refusal reasons are in `docs/hard/hard-m7-solsw124.md`.
 
 ## m7-solsw128 r1
 
-No function was promoted during the bounded retry pass. No naming pass or rename was applied; existing names and comments remain. The function dispositions and measured fresh probes are in `docs/hard-m7-solsw128.md`. No new names-table row is needed.
+No function was promoted during the bounded retry pass. No naming pass or rename was applied; existing names and comments remain. The function dispositions and measured fresh probes are in `docs/hard/hard-m7-solsw128.md`. No new names-table row is needed.
 
 ## m7-solsw130 r1
 
 No promotions or naming changes. All nine assigned functions remain FUNCTIONAL;
 four received new typed-store probes and five were screened against prior attempts.
 The existing names, comments, locals and naming-table rows are unchanged.
-Measurements and refusal reasons are in `docs/hard-m7-solsw130.md`.
+Measurements and refusal reasons are in `docs/hard/hard-m7-solsw130.md`.
 
 ## m7-solsw131 r1
 
@@ -324,19 +324,19 @@ All nine assigned C baselines match only with refused D12 or D14 forms.
 No function finished as MATCHING, so no new naming pass, symbol rename,
 or names-table proposal is warranted. Existing names, comments, locals,
 and member tokens are unchanged. Measurements and refusal reasons:
-`docs/hard-m7-solsw131.md`; final checks: `.team/m7-solsw131-report.md`.
+`docs/hard/hard-m7-solsw131.md`; final checks: `.team/m7-solsw131-report.md`.
 
 ## m7-solsw132 r1
 
 All nine assigned functions remain unchanged FUNCTIONAL after bounded retries;
-see `docs/hard-m7-solsw132.md`. No function was promoted, renamed or given a
+see `docs/hard/hard-m7-solsw132.md`. No function was promoted, renamed or given a
 new proposal. Existing comments, local names, members and naming-table rows
 are unchanged. There is no completed conversion requiring a new naming pass.
 
 ## m7-solsw134 r1
 
 No functions promoted: eight fresh typed-store misses and one prior-form screen
-remain unchanged FUNCTIONAL (`docs/hard-m7-solsw134.md`). No new function,
+remain unchanged FUNCTIONAL (`docs/hard/hard-m7-solsw134.md`). No new function,
 global, or field name is established, so no names-table row or naming-only
 source change is added. Existing comments and fixtures are unchanged.
 
@@ -346,14 +346,14 @@ No FUNCTIONAL-to-MATCHING promotion in this bounded retry pool. All nine
 functions, existing human comments, variable names, symbol names and fixtures
 remain unchanged. No naming-table row or new proposal is warranted; the
 per-function dispositions and fresh measurements are in
-`docs/hard-m7-solsw137.md`.
+`docs/hard/hard-m7-solsw137.md`.
 
 ## m7-solsw138 r1
 
 Nine FUNCTIONAL-to-MATCHING candidates screened; none promoted. Eight fresh
 typed-halfword replacements miss, and one identical prior attempt was excluded.
 The existing +0x15C word stores remain refused under D14. No symbols, locals,
-comments, fields or naming-table rows changed. See `docs/hard-m7-solsw138.md`.
+comments, fields or naming-table rows changed. See `docs/hard/hard-m7-solsw138.md`.
 
 ## m7-remh0b r1 row 113 naming (2026-11-11)
 

@@ -2,6 +2,7 @@
 templates render, the runner check command (tools/servbot_ci_remote_check.sh) reads exit files and the PASS line, and tools/servbot_status.py
 summarises the swarm log. The config tests are skipped when Servbot's source is not there; no network, no herdr, no game data."""
 import os
+import re
 import subprocess
 import sys
 import time
@@ -283,3 +284,42 @@ def test_the_panes_take_their_worktree_from_the_config_or_the_task(sb, tmp_path)
         model = c.get("model", c.get("tier"))                                        # the config's `tier` is Servbot's old name of `model` (ff7d332)
         if model != "codex":
             assert model in cfg["require_lane"]["models"] and (c["worktree"] == "task" or c.get("branch")), n
+
+
+# The codex.fresh_screen pattern against real Codex screens (m7-sbnew1 r1, 2026-11-26; tests/fixtures/servbot-codex/, paths redacted to ~/MML1): read
+# whole, a fresh screen after /new matches at its very end at 69 rows (a scratch pane and the team pane mml-reviewer5) and at 34 rows. The last 60
+# rows of a 69-row screen (what Servbot's `--lines 60` read gave before ~/servbot e7e621c) lose the banner on row 2 and are refused: that was the
+# cause of the refused /new resets, fixed in Servbot's read, not in the pattern. Refused too: the transcript of a turn and a typed prompt. The
+# startup screen before ready matches the pattern: Servbot refuses it on herdr's `ready` flag (its test_a_codex_pane_that_is_busy_after_the_reset_...).
+CODEX_SCREENS = ROOT / "tests" / "fixtures" / "servbot-codex"
+
+
+def codex_fresh(core, dispatch, tmp_path, name):
+    """Servbot's rule (Dispatcher._screen_fresh): the cleaned screen matches the committed codex.fresh_screen and the last match ends the text."""
+    rx = core.fresh_screen(committed_config(core, tmp_path), "codex")
+    assert rx, "config/servbot.yaml has no codex.fresh_screen"
+    text = dispatch.Dispatcher._clean_screen((CODEX_SCREENS / name).read_text(encoding="utf-8"))
+    ends = [m.end() for m in re.finditer(rx, text)]
+    return bool(ends) and ends[-1] == len(text)
+
+
+@pytest.mark.parametrize("name, rows, fresh", [
+    ("new-69rows.txt", 69, True),                  # after /new, scratch pane, read whole
+    ("new-69rows-team-pane.txt", 69, True),        # mml-reviewer5 after a refused /new, read whole (read-only capture)
+    ("new-34rows.txt", 34, True),                  # after /new on a 34-row pane
+    ("start-ready-33rows.txt", 33, True),          # a newly started Codex, ready: a fresh session too
+    ("boot-before-ready-33rows.txt", 33, True),    # before ready: refused by the ready flag, not by the pattern
+    ("new-69rows-last60.txt", 60, False),          # the last 60 rows of new-69rows.txt: no banner
+    ("turn-69rows.txt", 69, False),                # a `!echo` turn's transcript above the prompt
+    ("typed-69rows.txt", 68, False),               # text typed in the prompt
+])
+def test_the_codex_fresh_screen_on_real_screens(sb, tmp_path, name, rows, fresh):
+    core, dispatch = sb
+    assert len((CODEX_SCREENS / name).read_text(encoding="utf-8").splitlines()) == rows
+    assert codex_fresh(core, dispatch, tmp_path, name) is fresh
+
+
+def test_the_60_row_fixture_is_the_bottom_of_the_69_row_one():
+    full = (CODEX_SCREENS / "new-69rows.txt").read_text(encoding="utf-8").splitlines()
+    assert (CODEX_SCREENS / "new-69rows-last60.txt").read_text(encoding="utf-8").splitlines() == full[-60:]
+    assert any(">_ OpenAI Codex (v" in line for line in full[:9]) and not any("OpenAI Codex" in line for line in full[-60:])

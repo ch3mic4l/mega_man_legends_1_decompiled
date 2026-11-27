@@ -1,7 +1,7 @@
 # Chapter step: 6 -> 6.
 # m7-pcplay76; start card-lake-earned-mb-ruins.
 # P-S75: input-earned Woods via card-earned-woods-license; no forge on this chain.
-# Normal Continue/save-copy chain; docs/hard-m7-pcplay76.md.
+# Normal Continue/save-copy chain; docs/hard/hard-m7-pcplay76.md.
 # Inherited forges: none
 # m7-pcplay76: no hit (life 80 at the save): s0, s3 and s4 consumed as in config/pc_play_seg_lake_earned_life_key1.press, f6 left asleep, the chest-face sync (walls, a face slide, two angled moves) to the end place (-5831, -769, -15627) yaw 1084, then the chest; tools/pc/livewalk.py routes.
 cd:9+400 START,6

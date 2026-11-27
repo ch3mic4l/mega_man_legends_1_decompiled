@@ -80,6 +80,9 @@ there for big runs; delete it at the end and say so in the report.
 **Rule conflicts stop that part** [C22]: when a rule cannot be met, leave that part uncommitted, do the rest, and ask it in the
 report's summary (which rule, what blocks it, the choices); name the part as not done.
 
+- [C30] Hard logs: write task logs as `docs/hard/hard-m7-<task>.md`; `docs/hard.md` and non-m7 logs stay in place.
+  Hygiene rejects `docs/hard-m7-*.md` at the old location; fix with `git mv docs/hard-m7-NAME.md docs/hard/`.
+
 **Finishing a task** [C23]: no farm test of your own: the orchestrator tests the lane tip. Write the report with every check result
 and `Tested: <full sha of HEAD> (make check, make pc-check; farm test: lane tip, orchestrator)`; the claim row says `farm test: lane tip
 (orchestrator)`; end with `STATUS: DONE`, run `servbot done ID --report PATH`, reply one line and stop.

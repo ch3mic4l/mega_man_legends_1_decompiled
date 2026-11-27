@@ -14,11 +14,12 @@ separator 0x1F (no argument holds it; the helper refuses one that does):
   * groups: coders = mml-coder .. mml-coder4, hard_coders = mml-coder5 / mml-coder6, reviewers = mml-reviewer .. 6;
   * a group is a spec (agent, model, effort, autocompact, extra_flags), a reference "profile.group", or
     {per_pane: {mml-<key>: "profile.group"}} (profile mixed); references are followed, cycles refused;
-  * claude: --model M [--effort E] -n TITLE --remote-control TITLE (its autocompact lives in each worktree's
-    .claude/settings.json, not on the command line);
-  * codex: -m M [-c model_reasoning_effort=E] [-c model_auto_compact_token_limit=N] EXTRA...; each extra flag is split
-    at its first space only (`-c a=["x","y"]` keeps its quotes), and `"~/` in it becomes the home directory (Codex
-    takes the TOML list as written, the hand-started panes used absolute paths).
+  * claude: --model M [--effort E] -n TITLE --remote-control TITLE EXTRA... (its autocompact lives in each worktree's
+    .claude/settings.json, not on the command line; EXTRA, m7-tokstartu1, is e.g. `--disallowedTools=Artifact,...` for
+    reviewers that share ~/MML1 with the orchestrator and so cannot deny tools in a settings file of their own);
+  * codex: -m M [-c model_reasoning_effort=E] [-c model_auto_compact_token_limit=N] EXTRA...;
+  * for both agents each extra flag is split at its first space only (`-c a=["x","y"]` keeps its quotes), and `"~/` in
+    it becomes the home directory (Codex takes the TOML list as written, the hand-started panes used absolute paths).
 
 The environment overrides of tools/team.sh keep working for the panes that still run the agent they were made for:
 MML_CODER_MODEL (Claude coders 1-4), MML_CODER5_MODEL / MML_CODER6_MODEL (Claude coder5 / coder6), MML_REVIEWER_MODEL
@@ -114,7 +115,10 @@ def start_args(spec, key, env, home):
         args = ["--model", model]
         if effort:
             args += ["--effort", str(effort)]
-        return args + ["-n", title, "--remote-control", title]
+        args += ["-n", title, "--remote-control", title]
+        for flag in spec.get("extra_flags") or []:
+            args += split_flag(flag, home)
+        return args
     if group_of(key) == "reviewers":
         model = env.get("MML_REVIEWER_MODEL") or model
         effort = env.get("MML_REVIEWER_EFFORT") or effort

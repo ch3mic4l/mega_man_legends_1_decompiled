@@ -493,6 +493,12 @@ every task under it, while the reviews run. When every commit is in and the chec
 commits, figures, check results. End with `STATUS: DONE` or `STATUS: BLOCKED` (the reason on the line above), then reply one line in the pane.
 Found more work? Say so in the report. The orchestrator queues it.
 
+### C30: Hard logs in docs/hard/
+
+(master, m7-hardmove1 r1; added to the split sheet at the m7-r4ref1fix r1 Step 0 merge)
+
+**Hard logs:** write task logs as `docs/hard/hard-m7-<task>.md`; `docs/hard.md` and non-m7 logs stay in place. Hygiene rejects `docs/hard-m7-*.md` at the old location; fix with `git mv docs/hard-m7-NAME.md docs/hard/`.
+
 ### H1: Function-sheet header
 
 (old: `docs/lane-rules-functions.md` lines 3-8)

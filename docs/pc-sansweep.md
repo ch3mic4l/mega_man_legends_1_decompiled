@@ -78,7 +78,7 @@ suppressions exist, so none was hit.
     address error on the game's own not-found trap.
 - **K2: stage 18 areas 1 to 4 stop at pass 5,059 (known card artifact).**
   - The PC stops on `pc_ps1_fn: R4: ... is not a function entry`.
-  - The cause is the one-word entry table of `docs/hard-m7-sweep72.md`: these areas do not exist.
+  - The cause is the one-word entry table of `docs/hard/hard-m7-sweep72.md`: these areas do not exist.
 
 ## How to reproduce
 

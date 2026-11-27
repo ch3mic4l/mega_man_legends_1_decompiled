@@ -46,13 +46,13 @@ Locals: `rec`, `pl`, `target`, `cam` (st08) and `rec`, `pl` (st1a) and `record`,
 2026-11-05: st1a `func_8010D468`, the last family 185 copy, took the st13 early-return form
 (MATCHING, D12 arms gone) and the st00 comment, naming its caller `func_8010CBD4` (states 1 and 7).
 The parameter stays `obj`. Family 491 (st09 `func_8010F780`, st1a `func_8010F9A8`, st13
-`func_801102D4`) has no honest form (`docs/hard-m7-family185c.md`). The st09 and st1a copies are
+`func_801102D4`) has no honest form (`docs/hard/hard-m7-family185c.md`). The st09 and st1a copies are
 FUNCTIONAL, with a comment that matches st13's; no names were changed. No function or field name is
 asserted, so there are no `docs/naming.md` rows.
 
 ## m7-solsw123 r1
 
-No promotions or renames. All 15 assigned st1a functions remain FUNCTIONAL after baseline/history screening and eight new, non-matching halfword-store probes. No new name is sufficiently established for a names-table row. See `docs/hard-m7-solsw123.md` for the per-function rulings and untouched family copies.
+No promotions or renames. All 15 assigned st1a functions remain FUNCTIONAL after baseline/history screening and eight new, non-matching halfword-store probes. No new name is sufficiently established for a names-table row. See `docs/hard/hard-m7-solsw123.md` for the per-function rulings and untouched family copies.
 
 ## m7-solsw136 r1
 

@@ -309,7 +309,7 @@ void Map_window_draw(void) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
- * Not MATCHING: 118 differing lines, 1708 vs 1700 bytes, score 1,997 (m7-mainbig5; 120, 1712 B before), docs/hard-m7-mainbig5.md.
+ * Not MATCHING: 118 differing lines, 1708 vs 1700 bytes, score 1,997 (m7-mainbig5; 120, 1712 B before), docs/hard/hard-m7-mainbig5.md.
  * The original leaves the stack vector's vy unset. Map_cell_cull writes it on both tile-sign paths before either lwc2 reads the vector. */
 extern u32 D_8009886C[]; /* the point count Map_draw_queued_tiles drains; lui-addressed in every function of the unit */
 extern s32 D_800A39A0[], D_800A39A8[];
@@ -2498,7 +2498,7 @@ void Model_draw_block_mode2(u8 *block, s32 depth) {
  * read bit 25 where the asm reads bit 24. The asm keeps the corner word in a register across the six LWC2 before RTPT, so those loads had no memory clobber:
  * m7-lane6big9 writes them with gte_lwc2_m (6,735 -> 6,633, 177 lines, 2,404 B; the two before RTPS and the one before DPCS keep gte_lwc2: as gte_lwc2_m
  * they cost 120 / 80 more, all nine 6,833). m7-retry32afix: SZ0..SZ3 stored by one gte_swc2_sz4,
- * the four address registers built first as in the asm (181 -> 176 lines, score 6,428 -> 5,803). The residue, measured: the 0xFFFFFF link mask in s6 (a mask local, against C6 on the PC, gave 3,808 at 2,420 B); docs/hard-m7-lane6.md.
+ * the four address registers built first as in the asm (181 -> 176 lines, score 6,428 -> 5,803). The residue, measured: the 0xFFFFFF link mask in s6 (a mask local, against C6 on the PC, gave 3,808 at 2,420 B); docs/hard/hard-m7-lane6.md.
  * bigcodegen3 uses a typed CLUT index, complete GTE arrays and the defined low-five-bit shifts (170 lines, 5,380, 2,428 B). */
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 #define SW(o) (*(u32 *)SPAD(o))
@@ -3440,7 +3440,7 @@ PS1_LAYOUT(SVECTOR, 8);
 
 /* Equivalence test: src/pc/functest/Player_draw_mesh_parts.c. The original is C over Psy-Q-style inline sequences (the matrix by gte_ctc2_rt, the product one
  * column at a time by gte_mtc2_ircol / gte_mfc2_ircol, the translation by gte_ctc2_tr). The original's frame is 0x10 bytes larger, with 16 bytes below
- * v that nothing reads or writes: the unused `pad[4]` declared before v gives them (docs/hard-m7-lane6.md, docs/hard-m7-frc4.md). */
+ * v that nothing reads or writes: the unused `pad[4]` declared before v gives them (docs/hard/hard-m7-lane6.md, docs/hard/hard-m7-frc4.md). */
 extern u32 D_800898EC[][5]; /* three rows of five primitive-buffer addresses */
 extern u8 D_80089928[][5]; /* three rows of five counts (then a pad byte) */
 extern u8 D_80089938[];    /* the part indices, consumed in order across the rows */
@@ -4112,7 +4112,7 @@ void Model_draw_jointed(u8 *obj) {
 #undef SPAD
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL; equivalence test: src/pc/functest/Model_draw_jointed_block.c (m7-lane6big5: 1,052 of 1,072 bytes, the register allocation apart; docs/hard-m7-lane6.md). */
+/* FUNCTIONAL; equivalence test: src/pc/functest/Model_draw_jointed_block.c (m7-lane6big5: 1,052 of 1,072 bytes, the register allocation apart; docs/hard/hard-m7-lane6.md). */
 /* Draws a model block: projects its vertices three at a time with the GTE (screen xy to scratchpad 0x100, z to the halfwords at 0x300), then
  * builds one textured triangle (POLY_FT3, code 0x24) per triangle record and one textured quad (POLY_FT4, code 0x2C) per quad record that
  * faces the camera (NCLIP > 0) in the primitive buffer at the pointer in scratchpad 0x70, and links it into the ordering table at the pointer in
@@ -4293,7 +4293,7 @@ void Actor_draw_pool_50(void) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: the linked halfword-array form still differs. See docs/hard-m7-gtevz1.md. */
+/* FUNCTIONAL: the linked halfword-array form still differs. See docs/hard/hard-m7-gtevz1.md. */
 extern s16 D_800BAEB0[], D_800BBCF8[]; /* the 64-entry cosine and sine tables (game.c) */
 extern u8 D_800C0DC0[];                /* a 32-entry byte table (outside the gp window) */
 
@@ -4579,7 +4579,7 @@ void Model_draw_placed(u8 *rec, s32 flags) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check, and by the native test src/pc/functest/Mesh_draw_textured.c; the title-rung
- * RAM compare (M7) is pending. Not matched (docs/hard-m7-lane6.md): 137 differing lines, 1,128 vs 1,152 bytes, score 3,561 (m7-lane6big2; 177, 1,124 B,
+ * RAM compare (M7) is pending. Not matched (docs/hard/hard-m7-lane6.md): 137 differing lines, 1,128 vs 1,152 bytes, score 3,561 (m7-lane6big2; 177, 1,124 B,
  * 7,458 before): cc1 leaves the tag constants 0x07000000 / 0x09000000 and the link mask 0xFFFFFF in the loops, where the asm holds them in t8 / t9. */
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 

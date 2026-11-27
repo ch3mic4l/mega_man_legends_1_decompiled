@@ -46,9 +46,10 @@ reviewers Claude Opus 5.5 high; Servbot's `cross_provider_reviews` keeps every r
 **How `tools/team.sh` picks per pane (m7-teammix1).** It reads `$CWD/config/team-profiles.yaml` (the live, uncommitted copy in
 `~/MML1`; `MML_TEAM_PROFILES` names another file) through `tools/team_profile.py` (`.venv/bin/python`; `--show` prints what it
 resolves) and starts every coder and reviewer with its own pane's agent, model, effort and flags under the **active** profile: a
-Claude pane `--model M --effort E -n TITLE --remote-control TITLE`; a Codex pane `-m M -c model_reasoning_effort=E
--c model_auto_compact_token_limit=N` plus the profile's `extra_flags` (a Codex coder's sandbox `writable_roots` with `~` made
-absolute), then `/rename TITLE` (Codex has no `-n`; the reviewers' bounded self-update restarts cover a Codex coder too).
+Claude pane `--model M --effort E -n TITLE --remote-control TITLE` plus the profile's `extra_flags` (m7-tokstartu1: e.g. a
+reviewer group's `--disallowedTools=...`, since the Claude reviewers share `~/MML1` with the orchestrator); a Codex pane
+`-m M -c model_reasoning_effort=E -c model_auto_compact_token_limit=N` plus the profile's `extra_flags` (a Codex coder's
+sandbox `writable_roots` with `~` made absolute), then `/rename TITLE` (Codex has no `-n`; the reviewers' bounded self-update restarts cover a Codex coder too).
 `MML_CODER_MODEL` (Claude coders 1–4), `MML_CODER5_MODEL` / `MML_CODER6_MODEL` (a Claude coder5 / coder6) and
 `MML_REVIEWER_MODEL` / `MML_REVIEWER_EFFORT` (a Codex reviewer) still override the panes that run the agent they were made for. No
 profile file is a note, an unusable one (bad YAML, unknown `active:`, a pane with no entry) a WARN: either way the built-in lines

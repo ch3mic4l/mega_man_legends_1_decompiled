@@ -14,7 +14,7 @@ All 16 assigned functions remain unchanged FUNCTIONAL: family 92 (nine assigned
 copies), family 205 (six copies), and st0a `func_80103098`. No function, global
 or field is renamed and no naming claim is added. The typed-halfword probes
 do not reproduce the refused +0x15C word store; the existing comments, locals
-and fixtures remain. Measurements: `docs/hard-m7-retry15a.md`.
+and fixtures remain. Measurements: `docs/hard/hard-m7-retry15a.md`.
 
 ## m7-names42 r1
 

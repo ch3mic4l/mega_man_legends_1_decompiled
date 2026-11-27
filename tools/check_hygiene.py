@@ -95,6 +95,8 @@ def check_entry(mode, sha, path):
     problems = []
     if mode == GITLINK_MODE:
         return problems  # submodule pointer, no content here
+    if PurePosixPath(path).parent == PurePosixPath("docs") and PurePosixPath(path).match("hard-m7-*.md"):
+        problems.append(f"hard logs belong in docs/hard/; fix: git mv {path} docs/hard/")
     ext = PurePosixPath(path).suffix.lower()
     if path.startswith(FORBIDDEN_DIRS):
         problems.append("lives in a directory reserved for game data or generated files")

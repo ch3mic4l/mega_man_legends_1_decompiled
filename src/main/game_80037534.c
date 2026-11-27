@@ -374,7 +374,7 @@ extern s32 D_800A39F0[], D_800A3A00[]; /* two 16-byte blocks; the first receives
 extern s32 D_80098678[4]; /* the camera target block (16 bytes, .sbss) */
 extern s32 D_80098688, D_8009868C, D_80098690;
 #ifdef NON_MATCHING
-/* FUNCTIONAL: 106 differing lines, 908 / 880 B. Independent whole-RAM fixture: src/pc/functest/Camera_build_orbit_matrix.c; see docs/hard-m7-mainretry4.md. */
+/* FUNCTIONAL: 106 differing lines, 908 / 880 B. Independent whole-RAM fixture: src/pc/functest/Camera_build_orbit_matrix.c; see docs/hard/hard-m7-mainretry4.md. */
 void RotMatrixYXZ(SVECTOR *r, MATRIX *m);
 MATRIX *TransposeMatrix(MATRIX *m0, MATRIX *m1);
 s32 rsin(s32 a);
@@ -628,7 +628,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", Camera_scene_reset);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by its functest (src/pc/functest/Camera_scene_step.c); the body compiles in the PS1
  * build (the linked diff below), but make nonmatching-check stops at the link on another unit, so it gives no verdict for it.
- * Has a jump table (the switch on the camera's state byte). m7-bigcodegen1 (docs/hard-m7-bigcodegen1.md; the linked diff, 160 lines at the
+ * Has a jump table (the switch on the camera's state byte). m7-bigcodegen1 (docs/hard/hard-m7-bigcodegen1.md; the linked diff, 160 lines at the
  * start): the block as typed CameraWork fields (the asm's scheduler keeps the follow stores apart from the scalar D_80098668, which only a
  * struct access gives), Camera_yaw_distance's second argument, +0x10 stored in each arm of the follow, the tail's results and the case 4 /
  * short-way temps as block locals (local-alloc ties them as the asm does), the short way as Camera_yaw_distance's near/far pair, the speed as
@@ -1689,7 +1689,7 @@ void Light_stage_models(void) {
             words += 1 + (header_word & 0xFF);
 
             for (item_word = 0; item_word < twice_count; item_word += 2) {
-                Light_bake_item_faces((u8 *)&words[item_word]);
+                Light_bake_item_faces(&words[item_word]);
             }
         }
     }
@@ -1734,24 +1734,23 @@ void Light_fixed_models(void) {
         /* The header value is consumed before words becomes the item cursor. */
         words += 1 + (header_word & 0xFF);
         for (item_word = 0; item_word < twice_count; item_word += 2) {
-            Light_bake_item_faces((u8 *)&words[item_word]);
+            Light_bake_item_faces(&words[item_word]);
         }
     }
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: 122 differing lines, 808 / 780 B. Independent whole-RAM fixture: src/pc/functest/Light_bake_item_faces.c; see docs/hard-m7-mainretry4.md. */
-/* An item (+4: a primitive count in the top byte, the address of the primitive array below it): lights each 16-byte primitive: a flags
+/* An item (two list words; item[1]: a primitive count in the top byte, the address of the primitive array below it): lights each 16-byte primitive: a flags
  * word (skipped when bit 26 is set and bit 24 is clear), then three packed corners (signed bytes, the y bytes negated); the face normal (the cross
  * product of two edges, scaled down to keep its largest component under 0x6883, then VectorNormal) goes through NormalColorCol with a
  * mid-grey colour and the result replaces the low 24 bits of the flags word. */
-void Light_bake_item_faces(u8 *item) {
+/* FAKEMATCH(ps1-split, edited body): the lit colour is read whole through PS1_GET_BYTE_QUAD_WORD (R1) and in.cd keeps the original's unset slot through PS1_RESIDUE (R2) (user 2026-11-19). Fixture src/pc/functest/Light_bake_item_faces.c (docs/hard-m7-mainretry4.md). */
+void Light_bake_item_faces(u32 *item) {
     SVECTOR v[3];
     CVECTOR in, out;
     VECTOR e1, e2, n, ns;
     typedef struct { u32 flags; s32 a, b, c; } Prim;
     PS1_LAYOUT(Prim, 16);
-    u32 w = *(u32 *)(item + 4); /* PS1-layout */
+    u32 w = item[1]; /* the callers pass &words[i] of a u32 list; item[0] is not read here */
     s32 cnt = w >> 24;
     Prim *prim = PS1_KUSEG_P(Prim, w & PSX_TAG_ADDR_MASK);
 
@@ -1767,16 +1766,16 @@ void Light_bake_item_faces(u8 *item) {
 
             wv = prim->a;
             v[0].vx = (s8)wv;
-            v[0].vy = -(s32)(u8)(wv >> 8);
+            v[0].vy = -(s32)(u8)(wv >> 8); /* the (s8) casts sign-extend the packed corner bytes; each is needed (without one: 22 to 42 lines, 768 to 776 B) */
             v[0].vz = (s8)(wv >> 16);
             v[1].vx = (s8)(wv >> 24);
             wv = prim->b;
-            v[2].vy = -(s32)((u32)wv >> 24);
             v[1].vy = -(s32)(u8)wv;
-            v[1].vz = (s8)(wv >> 8);
+            v[1].vz = (s8)(wv >> 8); /* signed bytes as above (without one: 22 or 42 lines, 776 or 768 B) */
             v[2].vx = (s8)(wv >> 16);
+            v[2].vy = -(s32)(u8)(wv >> 24);
             wv = prim->c;
-            v[2].vz = (s8)wv;
+            v[2].vz = (s8)wv; /* signed byte (without the cast: 13 lines, 772 B) */
             e1.vx = v[1].vx - v[0].vx;
             e1.vy = v[1].vy - v[0].vy;
             e1.vz = v[1].vz - v[0].vz;
@@ -1784,7 +1783,7 @@ void Light_bake_item_faces(u8 *item) {
             e2.vy = v[2].vy - v[0].vy;
             e2.vz = v[2].vz - v[0].vz;
             OuterProduct0(&e1, &e2, &n);
-            m = (((n.vx < 0 ? -n.vx : n.vx) > (n.vy < 0 ? -n.vy : n.vy) ?
+            m = (((n.vx < 0 ? -n.vx : n.vx) > (n.vy < 0 ? -n.vy : n.vy) ? /* every arm reads n again (a cached local per component: 43 or 44 lines, 784 to 788 B) */
                   (n.vx < 0 ? -n.vx : n.vx) : (n.vy < 0 ? -n.vy : n.vy)) > (n.vz < 0 ? -n.vz : n.vz) ?
                  ((n.vx < 0 ? -n.vx : n.vx) > (n.vy < 0 ? -n.vy : n.vy) ?
                   (n.vx < 0 ? -n.vx : n.vx) : (n.vy < 0 ? -n.vy : n.vy)) :
@@ -1809,9 +1808,6 @@ void Light_bake_item_faces(u8 *item) {
         prim++;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", Light_bake_item_faces);
-#endif
 
 /* The node address the stage's HED table (include/stagedata.h, STAGE_HED) pairs with the key key: the first record whose key word equals it, going on
  * while the node word of the next record is not 0 (the {0, 0} terminator) and not past 0x800 records; 0 when there is none.

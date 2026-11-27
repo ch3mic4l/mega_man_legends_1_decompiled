@@ -1097,7 +1097,7 @@ s32 Start_confirm_return_to_title(u32 *state_word) {
 /* A step of the START screen (D_800A38F8 holds the snapshot record `snap`): compares the snapshot's values (the halfword at +8 with D_800B5600, the byte +0xA with
  * D_800B5602, the signed byte +0xB with D_800B5320) with the world; if any differ it runs Actor_action_flags_reset and Actor_action_set_flag0 on the player, asks for func_8002EE90(8, 0x80)
  * when the saved mode (+0xB) is not the player's current one (+0x170) and clears the player's +0x110. Always returns 1 (the step is done). */
-/* FAKEMATCH(ps1-split, edited body): the snapshot's halfword at +8 and D_800B5600's first two bytes are each read with one lhu through PS1_GET_BYTES_HALF (user 2026-11-19, R1); m7-bytepair3's FUNCTIONAL row (docs/hard-m7-bytepair3.md); equiv: src/pc/functest/Start_reset_player_if_changed.c */
+/* FAKEMATCH(ps1-split, edited body): the snapshot's halfword at +8 and D_800B5600's first two bytes are each read with one lhu through PS1_GET_BYTES_HALF (user 2026-11-19, R1); m7-bytepair3's FUNCTIONAL row (docs/hard/hard-m7-bytepair3.md); equiv: src/pc/functest/Start_reset_player_if_changed.c */
 s32 Start_reset_player_if_changed(u8 *snap) {
     u8 *player = D_800B51B0;
 
@@ -1496,7 +1496,7 @@ typedef struct {
 } SprtW;
 PS1_LAYOUT(SprtW, 0x14);
 
-#ifdef NON_MATCHING /* FUNCTIONAL: 20 differing lines at equal size (548 B, score 900; docs/hard-m7-mainpromo1.md): the tpage and clut constants and the link pointer get t4/t3/t5 where the original has t5/t4/t3, and the two constants are loaded after the texture rows instead of before; equiv: src/pc/functest/Start_bar_draw.c */
+#ifdef NON_MATCHING /* FUNCTIONAL: 20 differing lines at equal size (548 B, score 900; docs/hard/hard-m7-mainpromo1.md): the tpage and clut constants and the link pointer get t4/t3/t5 where the original has t5/t4/t3, and the two constants are loaded after the texture rows instead of before; equiv: src/pc/functest/Start_bar_draw.c */
 /* Draws two quads side by side as one packet chain from the scratchpad's packet pointer (0x1F800070) and links it into the ordering table of the display buffer D_80098934 points at:
  * both are 5 high at the row y + 2 * which, the first from x to x + width + 6, the second from x + width + 6 to x + width + 10, textured from the rows (which * 8 + 0x90, + 0x95) of the page (the START screen's digits/cells:
  * the screen is not identified). With which == 0 and (y == 0x46, width == 0x28) or (y != 0x46, width == 0x46) a sprite (code 0x64) follows at x + 0x18 (width 0x46) or x + 0xA. Name from the m7-callmap1 call map (docs/naming-log.md). */
