@@ -9308,7 +9308,7 @@ void Hud_draw_sprite(u8 *rec, s32 x, s32 y, u32 size) {
 
 /* Draws the 2D sprite record `rec` like Hud_draw_sprite (a POLY_FT4 at the offset (x, y), `size` overriding the on-screen size), but with the colour word `extra`
  * (its low 24 bits: red, green, blue) instead of the record's own. Hud_draw_sprite's plain statement order (m7-frc3), with no carry temp (user 2026-11-27, m7-mainq1). */
-/* FAKEMATCH(ps1-split, edited body): the colour word and the record's u/v/clut word are stored whole (one sw each, the second from one lw), through PS1_SET_BYTE_QUAD_WORD and PS1_GET/SET_BYTE_BYTE_HALF_WORD, and the tag word through PS1_SET_TAG_WORD (user 2026-11-19, R1) */
+/* FAKEMATCH(ps1-split, edited body): the colour word and the record's u/v/clut word are stored whole (one sw each, the second from one lw), through PS1_SET_BYTE_QUAD_WORD and PS1_GET/SET_BYTE_BYTE_HALF_WORD, and the tag word through PS1_SET_TAG_WORD (user 2026-11-19, R1). It stays FAKEMATCH, like Hud_draw_sprite, not plain MATCHING: no plain-MATCHING ruling covers those word stores (2026-11-27, user 2026-11-27 mainq1 Q2 "Keep FAKEMATCH") */
 void Hud_draw_sprite_coloured(u8 *rec, s32 x, s32 y, u32 size, u32 extra) {
     HudSprite *spr = (HudSprite *)rec;
     s32 offx = spr->offx;
