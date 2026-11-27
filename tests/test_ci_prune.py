@@ -18,6 +18,11 @@ ROOT = Path(__file__).resolve().parent.parent
 GIT = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"]
 OLD = "20200101-000000"
 
+# The prune scans every process in /proc (cwd, open files, command lines, live ci_local.sh and servbot_farmtest.sh runs), so
+# one test's helper processes count as "in use" in another's run. Under the merge's xdist run (tools/orch/mergetests.py,
+# -n 8 --dist loadgroup) they all go to one worker, one after another, as they ran serially (m7-ciprune2: 6 failed at BASE)
+pytestmark = pytest.mark.xdist_group("ci_prune_proc_scan")
+
 
 def run(cmd, **kw):
     kw.setdefault("capture_output", True)
