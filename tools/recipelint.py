@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 r"""recipelint: release recipes in a report, checked exactly ([L1]/[L2]; m7-recipelint1, retro 2026-11-27 proposal 2).
 
-Design note (m7-recipelint1 r1). The old [L1]/[L2] checks inside tools/reportlint.py modelled free-form shell (inline steps,
-tables, `sh` fences, subshells, lists) and failed four reviews in a row, each review finding one more shell shape it got wrong
-(docs/recipelint-spec.md on lane4). This tool takes option (A) of the brief: exactness over coverage. A recipe is written in a
+Design note (m7-recipelint1 r1; the format made smaller in m7-recipelint1fix r1). The old [L1]/[L2] checks inside
+tools/reportlint.py modelled free-form shell (inline steps, tables, `sh` fences, subshells, lists) and failed four
+reviews in a row, each review finding one more shell shape it got wrong (docs/recipelint-spec.md on lane4). This tool takes option (A) of the brief: exactness over coverage. A recipe is written in a
 fixed format that the briefs demand, and the lint checks only that format, exactly. Anything outside it is a finding ("not a
 recipe line") or, where the format is fine but the lint cannot decide, an unchecked note; never a silent pass. No shell parser
 (option (B), e.g. bashlex) and no new dependency.
@@ -24,41 +24,50 @@ The format. A report section whose heading names `For the user` (not "For the us
     rm -rf "$T"
     ```
 
-Each block is a whole recipe, pasted line by line into one fresh terminal, so it is checked on its own. One command per line;
-the closed set of line shapes is:
+Each block is a whole recipe, pasted line by line into one fresh terminal, so it is checked on its own. One command per line.
+The format is kept SMALL on purpose (m7-recipelint1fix r1): a shape is in it only when the spec's cases or controls need it
+and no removal or repair can hide in it; a shape that could hide one is rejected, not modelled. The closed set:
 - blank, or a comment `# ...`; `# env: TEXT` declares the environment (host, display, sound, settings and data folders, env
   variables) and `# rev: SHA` pins the revision (a full 40-hex sha); each block needs both ([L1]).
-- `NAME=WORD ...` (shell variables), `NAME=$(mktemp -d [WORD...])` (a fresh folder), `export NAME[=WORD] ...`, `unset NAME ...`,
-  `cd WORD`.
-- a command: `[NAME=WORD ...] PROGRAM ARG ... [REDIRECTION ...]`, optionally piped (`a | b`). A redirection is `>`, `>>`, `2>`,
-  `2>>`, `&>`, `<` with a target word, or `2>&1`, `>&2`, `1>&2`. Wrappers `env [-i] [-u NAME] [NAME=WORD]`, `nice`, `nohup`,
-  `timeout`, `setsid`, `command`, `time` are seen through. `rm`, `rmdir`, `unlink`, `mv` (its sources) and `git worktree remove`
-  remove a folder; `mkdir -p` makes one again. Each block needs at least one command ([L1]).
+- `NAME=WORD ...` (shell variables), `NAME=$(mktemp -d [WORD...])` (a fresh folder), `export NAME[=WORD] ...`,
+  `unset [-v] NAME ...`, `cd DIR`.
+- a command: `[NAME=WORD ...] PROGRAM ARG ... [REDIRECTION ...]` or `env [-u NAME ...] [NAME=WORD ...] PROGRAM ARG ...`
+  (`env` is the only wrapper, written bare, once, with no assignment before it). A redirection is `>`, `>>`, `2>`, `2>>`, `&>`,
+  `<` with a target word, or `2>&1`, `>&2`, `1>&2` (it opens a file; it removes and makes no folder).
+- the folder shapes: `rm`, `rmdir`, `unlink`, `mv` (its sources) and `git [-C DIR] worktree remove [-f] PATH` remove a
+  folder; `mkdir -p` makes one again. `git` is only that, `git clone SRC DIR` and `git -C DIR checkout REV`. An interpreter
+  (`python3`, `perl`, ...) runs a script named first, as written. `echo`, `true`, `false` and `:` start no program.
+  Each block needs at least one command ([L1]).
 A word is plain text, `'...'`, `"..."`, `$NAME` or `${NAME}`, and a leading `~/`. Everything else is not a recipe line, a finding
-[L1]: `;`, `&&`, `||`, `&`, `( )`, `{ }`, `$( )` (but the mktemp shape), backticks, globs, `\`, here-docs, process substitution,
-unquoted `$X` whose value may split, `source`/`.`/`eval`/`exec`/`set`/`shopt`/`alias`/`declare`/functions, `xargs`, `sudo`,
-`busybox`, `sh -c`, `find -delete`/`-exec`, `rsync --delete`, `git clean`, `export -f`, `NAME+=`, `$?`/`$1`/`$@`, a
-descriptor redirection other than 1 and 2, `$PWD` after a `cd`. The brief demands the
-format, so a recipe that needs a construct outside it is rewritten into plain lines (a subshell's lines in a row, a
-conditional as its taken branch).
+[L1]: `;`, `&&`, `||`, `&`, a pipeline `|`, `( )`, `{ }`, `$( )` (but the mktemp shape), backticks, globs, `\`, here-docs,
+process substitution, unquoted `$X` whose value may split, `source`/`.`/`eval`/`exec`/`set`/`shopt`/`alias`/`declare`/functions,
+every wrapper but `env` (`nice`, `nohup`, `timeout`, `setsid`, `command`, `time`, `xargs`, `sudo`, `busybox`, ...), a tool
+the lint knows given by its path (`/bin/rm`, `/usr/bin/env`: write the bare name), a program whose name comes from a
+variable, an option from a variable (a word with a `$` whose value starts with `-`), shells (`sh`, `bash`, ...), `awk`,
+an interpreter with an option first (`python3 -c`), `find`, `rsync`, `shred`, `ln`, `printf`, `git` other than the three
+shapes, `env` options other than `-u NAME`, `export -f`, `NAME+=`, `$?`/`$1`/`$@`, a descriptor redirection other than 1 and 2,
+`$PWD` after a `cd`, `cd -`/`cd -P`, and setting, exporting or unsetting a name that changes how the shell finds or runs
+programs (`PATH`, `HOME`, `IFS`, `LD_PRELOAD`, ...). The brief demands the format, so a recipe that needs a construct outside
+it is rewritten into plain lines (a subshell's lines in a row, a conditional as its taken branch, a pipeline's output to a file).
 
-[L2] No command (any program a line runs, but the folder shapes `rm`, `rmdir`, `unlink`, `mv`, `mkdir`, `mktemp` and `git
-worktree remove`, which act on the paths of their own line) runs while an exported variable points into a folder that an
-earlier line removed and no later `mkdir -p` made again. Folders and variables are kept apart: a removal is a disk
-event, an export is shell state (a `VAR=... cmd` prefix, `env VAR=...` and `env -u VAR` change only that command's
-environment). Values are expanded as the lines run: a variable never assigned stays a name of its own (`${T}`; two different
-unset names are taken for two different folders), `~` and `$HOME` are `${HOME}`, a relative path is under the start folder.
-A `cd` moves the working folder relative paths are resolved in (a program resolves an exported relative value in its own
-working folder, when it runs). Unchecked [L2] notes, never a pass: a relative path after a `cd` whose folder is not resolved
-(it has a `..`, or it was removed), a path with `..`, a variable assigned after it was used
-unset, a `mv` into a removed folder, an export compared against a literal home path, a plain assignment (no `export`, no
-`unset` in the block) of an environment-style name (`XDG_CONFIG_HOME=...`: the terminal may export it already) whose folder is
-removed, an `ln` in a block that removes a folder (paths are compared as written; links are not followed). Every exported
-value is taken for a path (a relative one is resolved when the program runs, so after a `cd` it is a note); the path notes
-appear only once the block has removed something. `echo`, `printf`, `true`, `false`, `:`, `test`, `pwd`,
-`umask` and `type` start no program and get no run check. Programs other than the removal shapes
-(a full path such as `/bin/rm` counts as its base name) are taken to remove no recipe folder and to make none (a `git clone` into a removed folder repairs nothing here: write
-`mkdir -p` or reorder the lines).
+[L2] No command (any program a line runs, but the folder shapes, which act on the paths of their own line) runs while an
+exported variable points into a folder that an earlier line removed and no later `mkdir -p` made again. Folders and variables
+are kept apart: a removal is a disk event, an export is shell state (a `VAR=... cmd` prefix and `env VAR=...` / `env -u VAR`
+change only that command's environment). Values are expanded as the lines run: a variable never assigned stays a name of its
+own (`${T}`; two different unset names are taken for two different folders), a variable the block unset is empty, `~` and
+`$HOME` are `${HOME}`, `/` is the root folder, a relative path is under the start folder. `export NAME` with no value
+exports the terminal's value, kept as `${NAME}` (a removal of `"$NAME"` is then exact); `unset NAME` then `export NAME`
+exports nothing. A `cd` moves the working folder relative paths are resolved in (a program resolves an exported relative
+value in its own working folder, when it runs). `rm ""` removes and `mkdir -p ""` makes nothing. Unchecked [L2] notes, never
+a pass: a relative path after a `cd` whose folder is not resolved (it has a `..`, or it was removed), a path with `..`, a
+variable assigned after it was used unset, a `mv` into a removed folder, an export compared against a literal home path, an
+`export NAME` (the terminal's value) in a block that removes a folder not rooted at `${NAME}`, an environment-style name
+(`XDG_CONFIG_HOME`; the terminal may export it already) the block never exports or unsets but assigns plainly or uses in a
+removed path. Every exported value is taken for a path (a relative one is resolved when the program runs, so after a `cd` it
+is a note); the path notes appear only once the block has removed something. Stated limits: programs other than the folder
+shapes (`make`, a script, `git clone`) are taken to remove no recipe folder and to make none (a `git clone` into a removed
+folder repairs nothing here: write `mkdir -p` or reorder the lines), and a removal path from a variable never assigned is
+taken for a path, never an option.
 
 Trigger ([L1] on a missing recipe, as docs/recipelint-spec.md): the brief asks for a recipe ("prepare ... (exact) commands",
 "release recipe(s)", or "user check(s)" within about 100 characters of commands / recipe / prepare(d)), outside its `Why`
@@ -121,11 +130,28 @@ NOT_MODELLED = {
     "unshare": "`unshare`", "nsenter": "`nsenter`", "systemd-run": "`systemd-run`", "run-parts": "`run-parts`",
     "stdbuf": "`stdbuf` runs other commands", "busybox": "`busybox` runs other commands", "ionice": "`ionice` runs other commands", "taskset": "`taskset`", "chrt": "`chrt`",
 }
-SHELLS = {"sh", "bash", "zsh", "dash", "ksh", "fish"}
-WRAPPERS = {"env", "nice", "nohup", "timeout", "setsid", "command", "time"}
+# m7-recipelint1fix r1: shapes the format dropped (each could hide a removal or a repair behind its options or variables)
+for _p in ("sh", "bash", "zsh", "dash", "ksh", "fish", "csh", "tcsh", "mksh", "rbash"):
+    NOT_MODELLED[_p] = f"`{_p}` runs a shell: write its lines in the block"
+for _p in ("awk", "gawk", "mawk", "nawk"):
+    NOT_MODELLED[_p] = f"`{_p}` runs a program text"
+for _p in ("nice", "nohup", "timeout", "setsid", "command", "time"):
+    NOT_MODELLED[_p] = f"the wrapper `{_p}` (the only wrapper is `env [-u NAME] [NAME=WORD] PROGRAM`): write the plain command"
+NOT_MODELLED.update({
+    "find": "`find` (its options can delete)", "rsync": "`rsync` (its options can delete)", "shred": "`shred`",
+    "ln": "`ln` makes a path alias (the lint compares paths as written)", "printf": "`printf` (write `echo`)",
+    "mktemp": "`mktemp` other than `NAME=$(mktemp -d)`",
+})
+# a full-path program word whose base name is one of these is no recipe line (write the bare name: one way per tool)
+KNOWN_TOOLS = set(NOT_MODELLED) | {"env", "rm", "rmdir", "unlink", "mv", "mkdir", "git", "echo", "true", "false"}
+INTERP_RE = re.compile(r"(?:python[0-9.]*|perl[0-9.]*|ruby[0-9.]*|node|nodejs|php[0-9.]*|lua[0-9.]*|tclsh[0-9.]*|Rscript|pypy3?)")
 REMOVERS = {"rm", "rmdir", "unlink", "mv"}
 # builtins that start no program and read no exported folder: no [L2] run check
-NO_ENV_BUILTINS = {"echo", "printf", "true", "false", ":", "test", "pwd", "umask", "type"}
+NO_ENV_BUILTINS = {"echo", "true", "false", ":"}
+# names that change how the shell finds or runs programs (or what `~` is): never assigned, exported or unset in a recipe
+SPECIAL_NAMES = {"PATH", "IFS", "HOME", "PWD", "OLDPWD", "CDPATH", "BASH_ENV", "ENV", "SHELLOPTS", "BASHOPTS",
+                 "PROMPT_COMMAND", "PS4", "GLOBIGNORE", "LD_PRELOAD", "LD_LIBRARY_PATH", "LD_AUDIT", "POSIXLY_CORRECT"}
+ENV_STYLE_RE = re.compile(r"[A-Z][A-Z0-9_]+")
 
 
 class NotRecipe(Exception):
@@ -365,6 +391,7 @@ class Shell:
         self.mktemp = 0
         self.fresh = {}         # `${mktemp#N}` -> how a message shows it
         self.touched = set()    # names this block exported or unset (their inherited state no longer matters)
+        self.unset_names = set()  # names this block unset and has not assigned since (`export NAME` then exports no value)
 
     def show(self, segs):
         t = segs_text(segs)
@@ -384,6 +411,8 @@ class Shell:
             if name in ("PWD", "OLDPWD") and self.cd_line is not None and name not in self.vars:
                 raise NotRecipe(f"`${name}` after a `cd` (write the folder from a variable)")
             v = self.vars.get(name, [None, False])[0]
+            if v is None and name in self.unset_names:
+                v = ""      # unset in this block: empty
             if v is None:
                 self.symbolic.add(name)
                 v = "${" + name + "}"
@@ -394,6 +423,8 @@ class Shell:
         return "".join(out)
 
     def assign(self, name, value, line_no, notes, export=None):
+        check_name(name)
+        self.unset_names.discard(name)
         if name in self.symbolic:
             notes.append(("L2", line_no, f"`{name}` is assigned after a line used it unset (as `${{{name}}}`): the paths "
                           "before and after cannot be compared; unchecked, not a pass. Assign it before its first use"))
@@ -431,6 +462,11 @@ class Shell:
         return state
 
 
+def check_name(name):
+    if name in SPECIAL_NAMES or name.startswith("BASH_FUNC_"):
+        raise NotRecipe(f"`{name}` changes how the shell finds or runs programs: a recipe never sets or unsets it")
+
+
 def segs_text(segs):
     s = "/".join(segs)
     return s if segs and segs[0].startswith("${") else "/" + s
@@ -446,19 +482,28 @@ class Block:
         self.home_notes = set()
         self.path_notes = set()
         self.l2_lines = set()
-        self.ln_lines = []
 
     # --- a program run
-    def run(self, ln, words, overrides, cleared, unset, text):
-        """the [L2] check for a program that runs at line LN with the shell's exports changed by OVERRIDES (name -> value),
-        CLEARED (`env -i`) and UNSET (`env -u`)."""
+    def run(self, ln, overrides, unset, text):
+        """the [L2] check for a program that runs at line LN with the shell's exports changed by OVERRIDES (name -> value)
+        and UNSET (`env -u`)."""
         sh = self.sh
-        env = {}
-        if not cleared:
-            env = {k: v for k, (v, e) in sh.vars.items() if e and v is not None}
+        env, inherited = {}, set()
+        for k, (v, e) in sh.vars.items():
+            if not e:
+                continue
+            if v is None:
+                if k in sh.unset_names:
+                    continue    # `unset X` then `export X`: exported with no value, so not in the environment
+                v = "${" + k + "}"   # `export X` with the terminal's value: unknown, kept as its own name
+                inherited.add(k)
+            env[k] = v
         for k in unset:
             env.pop(k, None)
-        env.update(overrides)
+            inherited.discard(k)
+        for k, v in overrides.items():
+            env[k] = v
+            inherited.discard(k)
         stale = []
         if not any(kind == "rm" for kind, _, _ in sh.events):
             return      # nothing removed yet: nothing can be stale
@@ -476,16 +521,27 @@ class Block:
             hit = sh.removed_at(p)
             if hit:
                 stale.append((k, hit))
-        # a plain assignment to an environment-style name the block never exported or unset: the terminal may
-        # export it already
-        for k, (v, e) in sorted(sh.vars.items()):
-            if e or v is None or k in sh.touched or k in env or not re.fullmatch(r"[A-Z][A-Z0-9_]+", k) or cleared:
+            elif (k in inherited and ("inherited", k) not in self.path_notes
+                  and any(kind == "rm" and ev[:1] != p[:1] for kind, ev, _ in sh.events)):
+                # a removal not rooted at the same name: the terminal's value may lie in it
+                self.path_notes.add(("inherited", k))
+                self.notes.append(("L2", ln, f"`export {k}` exports the terminal's value, which the lint does not know, and "
+                                   f"the block removes a folder: `{text[:40]}` may run with it in a removed folder; "
+                                   f"unchecked, not a pass. Give it a value (`export {k}=...`) or `unset` it"))
+        # an environment-style name the block never exported or unset, assigned plainly or used unset (as `${NAME}`) in a
+        # removed path: the terminal may export it already
+        cand = {k: v for k, (v, e) in sh.vars.items() if not e and v is not None}
+        for k in sh.symbolic:
+            if sh.vars.get(k, [None])[0] is None:
+                cand.setdefault(k, "${" + k + "}")
+        for k, v in sorted(cand.items()):
+            if k in sh.touched or k in env or not ENV_STYLE_RE.fullmatch(k):
                 continue
             p = sh.path(v, ln, [], f"`{k}`") if v else None
-            hit = p and sh.removed_at(p)
+            hit = p is not None and sh.removed_at(p)
             if hit and (k, hit[1]) not in self.path_notes:
                 self.path_notes.add((k, hit[1]))
-                self.notes.append(("L2", ln, f"`{k}` is assigned but never exported or unset in the block; if the terminal "
+                self.notes.append(("L2", ln, f"`{k}` is never exported or unset in the block; if the terminal "
                                    f"exports it already, `{text[:40]}` runs with it in `{sh.show(hit[0])}`, removed at line "
                                    f"{hit[1]}: unchecked, not a pass. `export` or `unset` it explicitly"))
         if stale and ln not in self.l2_lines:
@@ -500,7 +556,7 @@ class Block:
         for kind, ev, _ in self.sh.events:
             if kind != "rm":
                 continue
-            a, b = segs[0] == "${HOME}", ev[0] == "${HOME}"
+            a, b = segs[:1] == ["${HOME}"], ev[:1] == ["${HOME}"]   # `[]` is the root folder
             lit_home = lambda s: s and s[0] in ("home", "root")
             if (a and lit_home(ev)) or (b and lit_home(segs)):
                 key = (name, tuple(ev))
@@ -534,25 +590,15 @@ class Block:
             if any(t[0] == "op" for t in toks):
                 raise NotRecipe(f"`{first}` with a pipe or a redirection")
             return getattr(self, "do_" + first)(ln, [t[1] for t in toks[1:]])
-        segs, cur = [], []
-        for t in toks:
-            if t == ("op", "|"):
-                segs.append(cur)
-                cur = []
-            else:
-                cur.append(t)
-        segs.append(cur)
-        if len(segs) > 1 and any(not g for g in segs):
-            raise NotRecipe("an empty pipeline part")
-        if len(segs) == 1:
-            words = [t[1] for t in segs[0] if t[0] == "word"]
-            if segs[0] and all(t[0] == "word" for t in segs[0]) and all(self.assignment(w) for w in words):
-                for w in words:
-                    name, val = self.assignment(w)
-                    self.sh.assign(name, self.sh.expand(val, ln, self.notes, assign=True), ln, self.notes)
-                return
-        for g in segs:
-            self.command(ln, self.strip_redirections(ln, g), s)
+        if ("op", "|") in toks:
+            raise NotRecipe("a pipeline (its parts run at once; a recipe has none: write a redirection to a file)")
+        words = [t[1] for t in toks if t[0] == "word"]
+        if all(t[0] == "word" for t in toks) and all(self.assignment(w) for w in words):
+            for w in words:
+                name, val = self.assignment(w)
+                self.sh.assign(name, self.sh.expand(val, ln, self.notes, assign=True), ln, self.notes)
+            return
+        self.command(ln, self.strip_redirections(ln, toks), s)
 
     @staticmethod
     def assignment(word):
@@ -597,7 +643,8 @@ class Block:
             t = lit(w)
             if t is None or not NAME_RE.fullmatch(t):
                 raise NotRecipe(f"`export {word_text(w)}` (only `export NAME` and `export NAME=WORD`)")
-            self.sh.vars.setdefault(t, [None, False])[1] = True
+            check_name(t)
+            self.sh.vars.setdefault(t, [None, False])[1] = True   # no value: the terminal's (see `run`)
             self.sh.touched.add(t)
 
     def do_unset(self, ln, words):
@@ -607,14 +654,18 @@ class Block:
         if not names or any(t is None or not NAME_RE.fullmatch(t) for t in names):
             raise NotRecipe("`unset` other than `unset [-v] NAME ...`")
         for t in names:
+            check_name(t)
             self.sh.vars.pop(t, None)
             self.sh.touched.add(t)
+            self.sh.unset_names.add(t)
 
     def do_cd(self, ln, words):
-        if len(words) != 1 or lit(words[0]) == "-":
+        if len(words) != 1:
             raise NotRecipe("`cd` other than `cd DIR`")
         sh = self.sh
         val = sh.expand(words[0], ln, self.notes)
+        if val.startswith("-"):
+            raise NotRecipe("`cd` with an option or `-`")
         if sh.cd_line is None:
             sh.cd_line = ln
         p = sh.path(val, ln, [], "`cd` folder")
@@ -627,140 +678,117 @@ class Block:
             sh.lost_cd = ln
 
     def command(self, ln, words, text):
-        """a program run, with its prefix assignments and wrappers, then its effect on disk."""
-        overrides, unset, cleared = {}, [], False
+        """a program run, with its prefix assignments and its `env`, then its effect on disk."""
+        overrides, unset = {}, []
         while words and self.assignment(words[0]):
             name, val = self.assignment(words[0])
+            check_name(name)
             overrides[name] = self.sh.expand(val, ln, self.notes, assign=True)
             words = words[1:]
-        while True:
-            if not words:
-                raise NotRecipe("a prefix assignment or wrapper with no program")
-            prog = lit(words[0])
-            if prog is None:
-                if words[0] and words[0][0][0] == "var" and len(words[0]) == 1:
-                    raise NotRecipe(f"a program from a variable (`{word_text(words[0])}`)")
-                prog = self.sh.expand(words[0], ln, self.notes)
-            if prog not in WRAPPERS:
-                break
-            words, o, u, c = self.unwrap(ln, prog, words[1:])
-            overrides.update(o)
-            unset += u
-            cleared |= c
-        if prog == "":
-            raise NotRecipe("an empty program word")
-        path_prog = prog
-        prog = prog.rsplit("/", 1)[-1] if "/" in prog and not prog.endswith("/") else prog   # `/bin/rm` is `rm`
+        if not words:
+            raise NotRecipe("a prefix assignment with no program")
+        prog = self.program(words[0])
+        if prog == "env":
+            if overrides:
+                raise NotRecipe("assignments before `env` (write them after it)")
+            words, overrides, unset = self.unwrap_env(ln, words[1:])
+            prog = self.program(words[0])
+            if prog == "env":
+                raise NotRecipe("`env` inside `env`")
+        for w in words[1:]:
+            if any(p[0] == "var" for p in w) and self.sh.expand(w, ln, self.notes).startswith("-"):
+                raise NotRecipe(f"an option from a variable (`{word_text(w)}`): write the option itself")
         args = [lit(w) for w in words[1:]]
-        if prog in NOT_MODELLED or prog in ("export", "unset", "cd") or ASSIGN_RE.match(prog or ""):
-            raise NotRecipe(NOT_MODELLED.get(prog, f"`{prog}` after a prefix assignment or wrapper"))
-        if HEX_RE.match(path_prog) or path_prog.startswith("${") and "/" not in path_prog:
-            raise NotRecipe(f"`{path_prog}` is a value, not a command")
-        if prog in SHELLS and "-c" in args:
-            raise NotRecipe(f"`{prog} -c` runs built text")
-        if prog == "find" and any(a in ("-delete", "-exec", "-execdir", "-ok", "-okdir") for a in args):
-            raise NotRecipe("`find` with `-delete` or `-exec`")
-        if prog == "rsync" and any(a and (a.startswith("--delete") or a == "--remove-source-files") for a in args):
-            raise NotRecipe("`rsync` that deletes files")
-        if prog == "shred" and any(a in ("-u", "--remove") or (a or "").startswith("--remove=") for a in args):
-            raise NotRecipe("`shred -u`")
-        if prog == "printf" and args[:1] == ["-v"]:
-            raise NotRecipe("`printf -v` assigns a variable")
-        if prog == "git" and "clean" in args:
-            raise NotRecipe("`git clean` deletes files")
+        if INTERP_RE.fullmatch(prog) and not (args and args[0] and not args[0].startswith("-")):
+            raise NotRecipe(f"`{prog}` other than `{prog} SCRIPT ...` (a script file named as written, first)")
+        if prog == "git":
+            self.git_shape(args)
         self.commands += 1
-        if prog == "ln":
-            self.ln_lines.append(ln)
         if not self.folder_shape(prog, args) and prog not in NO_ENV_BUILTINS:
-            self.run(ln, words, overrides, cleared, unset, text)
+            self.run(ln, overrides, unset, text)
         self.effect(ln, prog, words[1:])
+
+    def program(self, word):
+        """WORD's base name as a program; full-path forms of the tools the lint knows, a name from a variable, a value and
+        the not-modelled programs are no recipe line."""
+        if not word or any(p[0] == "var" for p in word) and len(word) == 1:
+            raise NotRecipe(f"a program from a variable (`{word_text(word)}`)")
+        base, slash = [], False
+        for p in reversed(word):
+            if p[0] == "var":
+                raise NotRecipe(f"a program whose name comes from a variable (`{word_text(word)}`)")
+            if "/" in p[1]:
+                base.insert(0, p[1].rsplit("/", 1)[1])
+                slash = True
+                break
+            base.insert(0, p[1])
+        base = "".join(base)
+        full = lit(word)
+        if base == "":
+            raise NotRecipe(f"an empty program name (`{word_text(word)}`)")
+        if full is not None and (HEX_RE.match(full)):
+            raise NotRecipe(f"`{full}` is a value, not a command")
+        if slash and (base in KNOWN_TOOLS or base in REMOVERS):
+            raise NotRecipe(f"`{word_text(word)}`: a tool the lint knows, given by its path (write `{base}`)")
+        if base in NOT_MODELLED or base in ("export", "unset", "cd") or ASSIGN_RE.match(base):
+            raise NotRecipe(NOT_MODELLED.get(base, f"`{base}` after a prefix assignment or `env`"))
+        return base
+
+    @staticmethod
+    def git_shape(args):
+        """a recipe's git is `git clone SRC DIR`, `git -C DIR checkout REV` or `git [-C DIR] worktree remove [-f] PATH`
+        (no other subcommand, no other option: one could remove files or run hooks the lint cannot see)."""
+        k = 2 if args[:1] == ["-C"] else 0
+        if k and len(args) < 2:
+            raise NotRecipe("`git -C` with no folder")
+        sub, rest = args[k:k + 1], args[k + 1:]
+        if sub == ["clone"] and not k and len(rest) == 2 and not any((a or "").startswith("-") for a in rest):
+            return
+        if sub == ["checkout"] and len(rest) == 1 and not (rest[0] or "").startswith("-"):
+            return
+        if sub == ["worktree"] and rest[:1] == ["remove"]:
+            r = rest[1:]
+            while r[:1] in (["-f"], ["--force"]):
+                r = r[1:]
+            if len(r) == 1 and not (r[0] or "").startswith("-"):
+                return
+        raise NotRecipe("a `git` other than `git clone SRC DIR`, `git -C DIR checkout REV` or "
+                        "`git [-C DIR] worktree remove [-f] PATH`")
 
     @staticmethod
     def folder_shape(prog, args):
         """the folder shapes act on the paths of their own line, not on exported settings folders: no [L2] run check."""
-        return prog in REMOVERS or prog == "mkdir" or (prog == "git" and "worktree" in args
-                                                       and "remove" in args[args.index("worktree"):])
+        return prog in REMOVERS or prog == "mkdir" or (prog == "git" and "worktree" in args)
 
-    def unwrap(self, ln, prog, rest):
-        """-> (inner words, overrides, unset names, cleared) for a wrapper."""
-        o, u, c = {}, [], False
-        a = lambda k: lit(rest[k]) if k < len(rest) else None
-        k = 0
-        if prog == "env":
-            while k < len(rest):
-                t = a(k)
-                if t in ("-i", "--ignore-environment", "-"):
-                    c = True
-                    k += 1
-                elif t == "-u" and a(k + 1) and NAME_RE.fullmatch(a(k + 1)):
-                    u.append(a(k + 1))
-                    k += 2
-                elif t and t.startswith("--unset=") and NAME_RE.fullmatch(t[8:]):
-                    u.append(t[8:])
-                    k += 1
-                elif t and t.startswith("-"):
-                    raise NotRecipe(f"`env {t}`")
-                else:
-                    break
-            while k < len(rest) and self.assignment(rest[k]):
-                name, val = self.assignment(rest[k])
-                o[name] = self.sh.expand(val, ln, self.notes, assign=True)
-                u = [x for x in u if x != name]
-                k += 1
-            if k >= len(rest):
-                raise NotRecipe("`env` with no program")
-        elif prog == "nice":
-            t = a(0)
-            if t == "-n":
-                k = 2
-            elif t and (re.fullmatch(r"-\d+", t) or t.startswith("--adjustment=")):
-                k = 1
-            elif t and t.startswith("-"):
-                raise NotRecipe(f"`nice {t}`")
-        elif prog == "timeout":
-            while k < len(rest) and (a(k) or "").startswith("-"):
-                t = a(k)
-                if t in ("-k", "-s"):
-                    k += 2
-                elif t in ("--preserve-status", "--foreground", "-v", "--verbose") or t.startswith(("--kill-after=",
-                                                                                                      "--signal=")):
-                    k += 1
-                else:
-                    raise NotRecipe(f"`timeout {t}`")
-            if not (a(k) and re.fullmatch(r"\d+(?:\.\d+)?[smhd]?", a(k))):
-                raise NotRecipe("`timeout` without a duration")
+    def unwrap_env(self, ln, rest):
+        """`env [-u NAME ...] [NAME=WORD ...] PROGRAM ...` -> (program words, overrides, unset names)."""
+        o, u, k = {}, [], 0
+        while k < len(rest) and lit(rest[k]) == "-u":
+            name = lit(rest[k + 1]) if k + 1 < len(rest) else None
+            if not (name and NAME_RE.fullmatch(name)):
+                raise NotRecipe("`env -u` with no plain name")
+            check_name(name)
+            u.append(name)
+            k += 2
+        if k < len(rest) and (lit(rest[k]) or "").startswith("-"):
+            raise NotRecipe(f"`env {lit(rest[k])}` (the only `env` option is `-u NAME`)")
+        while k < len(rest) and self.assignment(rest[k]):
+            name, val = self.assignment(rest[k])
+            check_name(name)
+            o[name] = self.sh.expand(val, ln, self.notes, assign=True)
+            u = [x for x in u if x != name]
             k += 1
-        elif prog == "setsid":
-            while a(k) in ("-w", "-f", "--wait", "--fork"):
-                k += 1
-        elif prog == "command":
-            if (a(0) or "").startswith("-"):
-                raise NotRecipe(f"`command {a(0)}`")
-        elif prog == "time":
-            if a(0) == "-p":
-                k = 1
-        inner = rest[k:]
-        if not inner:
-            raise NotRecipe(f"`{prog}` with no program")
-        return inner, o, u, c
+        if k >= len(rest):
+            raise NotRecipe("`env` with no program")
+        return rest[k:], o, u
 
     def effect(self, ln, prog, words):
         """the disk effect of a removal shape or `mkdir -p`."""
         sh, args = self.sh, [lit(w) for w in words]
         if prog == "git":
-            if "worktree" in args and "remove" in args[args.index("worktree"):]:
-                k, cdir = 0, None
-                while k < len(args) and args[k] in ("-C",):
-                    cdir = words[k + 1]
-                    k += 2
-                if args[k:k + 2] != ["worktree", "remove"]:
-                    raise NotRecipe("`git ... worktree remove` other than `git [-C DIR] worktree remove [-f] PATH`")
-                k += 2
-                while k < len(args) and args[k] in ("-f", "--force"):
-                    k += 1
-                if k != len(args) - 1:
-                    raise NotRecipe("`git worktree remove` with other than one path")
-                val = sh.expand(words[k], ln, self.notes)
+            if "worktree" in args:
+                cdir = words[1] if args[:1] == ["-C"] else None
+                val = sh.expand(words[-1], ln, self.notes)
                 if cdir is not None and not (val.startswith("/") or val.startswith("${")):
                     self.notes.append(("L2", ln, f"`git -C ... worktree remove {val}`: a relative path under `-C` is not "
                                        "resolved; unchecked, not a pass"))
@@ -773,7 +801,8 @@ class Block:
                 for w, x in zip(words, args):
                     if x and x.startswith("-"):
                         continue
-                    p = sh.path(sh.expand(w, ln, self.notes), ln, self.notes, "`mkdir -p` path")
+                    v = sh.expand(w, ln, self.notes)
+                    p = sh.path(v, ln, self.notes, "`mkdir -p` path") if v else None   # `mkdir -p ""` makes nothing
                     if p is not None:
                         sh.events.append(("mk", p, ln))
             return
@@ -802,6 +831,8 @@ class Block:
             self.remove(ln, sh.expand(w, ln, self.notes))
 
     def remove(self, ln, value):
+        if value == "":
+            return      # `rm ""` removes nothing
         p = self.sh.path(value, ln, self.notes, "removed path")
         if p is not None:
             self.sh.events.append(("rm", p, ln))
@@ -827,9 +858,6 @@ class Block:
             except NotRecipe as e:
                 self.out.append(("L1", ln, f"not a recipe line ({e}): `{s[:60]}`; write one plain command per line "
                                  "(tools/recipelint.py, \"The format\")"))
-        if self.ln_lines and any(k == "rm" for k, _, _ in self.sh.events):
-            self.notes.append(("L2", self.ln_lines[0], "an `ln` makes a path alias, and the block removes a folder: the lint "
-                               "compares paths as written and does not follow links; unchecked, not a pass"))
         return env, revs, self.commands
 
 

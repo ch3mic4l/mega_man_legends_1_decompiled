@@ -148,8 +148,6 @@ def test_case13_construct_also_keeps_l2():
     # a `VAR=... cmd` override, `env -u VAR cmd`, `env -i`
     STALE + ['XDG_CONFIG_HOME="$HOME/.c" build/pc/pc_game'],
     STALE + ["env -u XDG_CONFIG_HOME build/pc/pc_game"],
-    STALE + ["env --unset=XDG_CONFIG_HOME build/pc/pc_game"],
-    STALE + ["env -i build/pc/pc_game"],
     # `mkdir -p` makes the folder again
     STALE + ['mkdir -p "$T/config"', "build/pc/pc_game"],
     # an export beside the removed folder, not in it
@@ -157,8 +155,7 @@ def test_case13_construct_also_keeps_l2():
     ['export X="$T"', 'rm -rf "$T/sub"', "build/pc/pc_game"],
     # the folder shapes act on their own paths: no run check while the export is stale
     STALE + ['rm -f "$HOME/other"', 'mkdir -p "$HOME/x"', 'mv a b', "T2=$(mktemp -d)", "unset XDG_CONFIG_HOME", "make pc"],
-], ids=["subshell-as-prefix", "subshell-as-env", "override", "env-u", "env-unset", "env-i", "mkdir-p", "sibling", "parent",
-        "folder-shapes"])
+], ids=["subshell-as-prefix", "subshell-as-env", "override", "env-u", "mkdir-p", "sibling", "parent", "folder-shapes"])
 def test_controls_clean(lines):
     assert lint(recipe(*lines)) == ([], [])
 
@@ -171,32 +168,29 @@ def test_controls_clean(lines):
     ['T="$HOME/t"', 'export X="$T/c"', 'rm -rf "$HOME/t"', "build/pc/pc_game"],
     ["T=$(mktemp -d)", 'export X="$T/c"', 'rm -rf "$T"', "build/pc/pc_game"],
     ['T="$(mktemp -d -t mml.XXXX)"', 'export X="$T/c"', 'rm -rf -- "$T"', "build/pc/pc_game"],
-    # a removal through a wrapper, `rmdir`, `unlink`, `git worktree remove`
-    ['export X="$T/c"', 'nice -n 5 rm -rf "$T"', "build/pc/pc_game"],
-    ['export X="$T/c"', 'timeout 60 rm -rf "$T"', "build/pc/pc_game"],
+    # a removal through `env`, `rmdir`, `unlink`, `git worktree remove`
+    ['export X="$T/c"', 'env -u Y rm -rf "$T"', "build/pc/pc_game"],
     ['export X="$T/c"', 'rmdir "$T/c"', "build/pc/pc_game"],
     ['export X="$T/c"', 'unlink "$T/c"', "build/pc/pc_game"],
     ['export X="$T/c"', 'git -C /home/u/repo worktree remove --force "$T"', "build/pc/pc_game"],
-    # self-break (m7-recipelint1 r1): a removal program named by its full path, a relative export without a `/`
-    ['export X="$T/c"', '/bin/rm -rf "$T"', "build/pc/pc_game"],
+    # self-break (m7-recipelint1 r1): a relative export without a `/`
     ["export X=cfg", 'rm -rf "$PWD/cfg"', "build/pc/pc_game"],
     ["export X=c", "rm -rf c", "build/pc/pc_game"],
     # a resolved `cd`: relative paths follow it
     ['cd "$T"', "export X=c", 'rm -rf "$T"', "build/pc/pc_game"],
     ['export X="$T/c"', 'cd "$T"', "rm -rf c", "build/pc/pc_game"],
-    # the stale run through a pipe, a redirection, a wrapper, `rm` itself
-    STALE + ["build/pc/pc_game 2>&1 | tail -n 3"],
+    # the stale run through a redirection, `env`
     STALE + ["build/pc/pc_game > log 2>&1"],
-    STALE + ["timeout 900 build/pc/pc_game --listen"],
+    STALE + ["env MML_AUDIO=pulse build/pc/pc_game --listen"],
     # `mkdir -p` of the parent only makes the parent
     STALE + ['mkdir -p "$T"', "build/pc/pc_game"],
     # `mkdir` without -p repairs nothing here
     STALE + ['mkdir "$T/config"', "build/pc/pc_game"],
     # an `unset` then a plain assignment does not export it again, but an export after `unset` does
     STALE + ["unset XDG_CONFIG_HOME", 'export XDG_CONFIG_HOME="$T/config"', "build/pc/pc_game"],
-], ids=["brace", "rm-var", "mv", "tilde", "home-var", "mktemp", "mktemp-quoted", "nice", "timeout", "rmdir", "unlink",
-        "worktree", "abs-rm", "rel-pwd", "rel-plain", "cd-rel-export", "cd-rel-rm", "pipe", "redirect", "timeout-run",
-        "mkdir-parent", "mkdir-no-p", "re-export"])
+], ids=["brace", "rm-var", "mv", "tilde", "home-var", "mktemp", "mktemp-quoted", "env-rm", "rmdir", "unlink",
+        "worktree", "rel-pwd", "rel-plain", "cd-rel-export", "cd-rel-rm", "redirect", "env-run", "mkdir-parent", "mkdir-no-p",
+        "re-export"])
 def test_controls_l2(lines):
     found, _ = lint(recipe(*lines))
     assert rules(found) == ["L2"], (lines, found)
@@ -229,6 +223,17 @@ def test_unset_then_plain_assignment_is_not_exported():
     'git -c a=b worktree remove "$T"', "rmdir -p a/b", "> log make", "make pc >", "| tail", "make pc |",
     # self-break (m7-recipelint1 r1)
     'busybox rm -rf "$T"', "make 3>log", '"" x', "make 3<in",
+    # m7-recipelint1fix r1: shapes the format dropped (wrappers but `env -u`/`env NAME=`, pipelines, `ln`, `printf`, tools
+    # given by their path, shells, interpreters with inline code, `find`/`rsync`, git other than clone/checkout/worktree
+    # remove, options from variables, special names)
+    "env --unset=X make", "env -i make", "env - make", 'nice -n 5 rm -rf "$T"', 'timeout 60 rm -rf "$T"', "time make pc",
+    "command make pc", "setsid -w make pc", "nohup make pc", "/bin/rm -rf x", "/usr/bin/env make", "./mkdir -p x",
+    "make pc 2>&1 | tail -n 3", "echo a | cat", 'ln -s "$T" "$L"', "printf %s x", "bash x.sh", "sh", "/bin/sh -c x",
+    "python3 -c 'import os'", "perl -e 1", ".venv/bin/python -m pytest", 'python3 "$S"', "awk 1 f", 'find "$T" -name x',
+    "rsync -a a/ b/", 'git rm -r "$T"', "git checkout -- .", 'git -C "$R" reset --hard', 'git clone --template=t a b',
+    "git -C r clone a b", "git worktree add x", "env env make", "X=1 env make", "PATH=/x make", "export PATH=/x",
+    "unset HOME", "HOME=/x", "env -u PATH make", "export LD_PRELOAD=x.so", 'cd -P /x', '"${D}m" -rf x', '"$D/rm" -rf x',
+    "mktemp -d", "T=$(mktemp)",
 ])
 def test_constructs_outside_the_format_are_findings(line):
     found, _ = lint(recipe("make pc", line))
@@ -243,10 +248,9 @@ def test_constructs_outside_the_format_are_findings(line):
     (['export X="$T/c"', 'rm -rf "$T"', 'mv "$U" "$T"', "unset X", "make pc"], "in or over a removed folder"),
     (['XDG_CONFIG_HOME="$T/config"', 'rm -rf "$T"', "build/pc/pc_game"], "never exported or unset in the block"),
     (['export X="$T/c"', 'git -C /r worktree remove t', "make pc"], "relative path under `-C`"),
-    (['export X="$L/c"', 'ln -s "$T" "$L"', 'rm -rf "$T"', "make pc"], "does not follow links"),
     (['cd "$T/.."', "export X=c", 'rm -rf "$T"', "make pc"], "relative after the `cd`"),
     (['export X="$T/c"', 'rm -rf "$T"', 'cd "$T"', "unset X", "make pc"], "a removed folder: the `cd` fails"),
-], ids=["cd-relative", "dotdot", "reassigned", "home-literal", "mv-into", "maybe-inherited", "worktree-relative", "ln-alias",
+], ids=["cd-relative", "dotdot", "reassigned", "home-literal", "mv-into", "maybe-inherited", "worktree-relative",
         "cd-relative-export", "cd-into-removed"])
 def test_unchecked_notes_and_no_finding(lines, words):
     found, notes = lint(recipe(*lines))
@@ -311,10 +315,10 @@ def test_each_block_is_its_own_shell():
 def test_comments_quotes_and_shapes_in_the_format():
     lines = ["# a comment", "", "R=~/mml-rel", 'git clone /home/u/MML1 "$R"', f'git -C "$R" checkout {SHA}  # pin',
              "T=$(mktemp -d)", 'export XDG_CONFIG_HOME="$T/config" XDG_DATA_HOME="$T/data"', 'cd "$R"',
-             "nice -n 10 make pc -j16 > build.log 2>&1", "'build/pc/pc_game' --listen < /dev/null", 'echo "a|b; c && d"',
+             "make pc -j16 > build.log 2>&1", "'build/pc/pc_game' --listen < /dev/null", 'echo "a|b; c && d"',
              "unset XDG_CONFIG_HOME XDG_DATA_HOME", 'rm -rf "$T"', "build/pc/pc_game", 'export MML_AUDIO=pulse',
-             "make pc", "env FOO=1 make pc", "time make pc", "command make pc", "setsid -w make pc", "nohup make pc",
-             "export MML_AUDIO", "unset -v MML_AUDIO", 'rm "-rf" "$T"', "rm -rf $HOME/x", "mkdir -p ~/x",
+             "make pc", "env FOO=1 make pc", "env -u FOO -u BAR BAZ=1 make pc", ".venv/bin/python tools/x.py -q",
+             'git -C "$R" worktree remove -f "$R/w"', "export MML_AUDIO", "unset -v MML_AUDIO", 'rm "-rf" "$T"', "rm -rf $HOME/x", "mkdir -p ~/x",
              "cp -r a b", 'mv -f "$T" "$T.old"', "true", ": noop"]
     assert lint(recipe(*lines)) == ([], [])
 
@@ -357,6 +361,88 @@ def test_recall_reldry3_r1():
         pytest.skip("m7-reldry3 r1 report or brief not on this machine")
     found, notes = recipelint.lint_text(rep.read_text(), brief.read_text())
     assert has(found, "L1", NO_BLOCK) and notes
+
+
+# ---------------------------------------------------------------- m7-recipelint1 r1 review (fix round r1)
+# Each review case was silent ([], []) or crashed at 433b8b4f03; the format now rejects the shape or keeps it exact.
+def test_review1_wrapper_by_path_is_no_recipe_line():
+    for line in ('/usr/bin/env rm -rf "$T"', '/usr/bin/nice rm -rf "$T"', 'env /bin/rm -rf "$T"', 'env env rm -rf "$T"'):
+        found, _ = lint(recipe('export X="$T/c"', line, "build/pc/pc_game"))
+        assert has(found, "L1", NOT_LINE), (line, found)
+
+
+def test_review2_option_from_a_variable_is_no_recipe_line():
+    for lines in (["FLAG=-c", 'export X="$T/c"', """bash "$FLAG" 'rm -rf "$T"'""", "build/pc/pc_game"],
+                  ["F=-delete", 'export X="$T/c"', 'find "$T" "$F"', "build/pc/pc_game"],
+                  ["S=clean", 'git "$S" -fdx', "make pc"], ["O=-rf", 'rm "$O" "$T"', "make pc"],
+                  ["O=--version", 'mkdir "$O" -p "$T/c"', "make pc"], ['"$P" x'], ['"${P}m" -rf x'],
+                  ['FLAG=-c', 'python3 "$FLAG" x']):
+        found, _ = lint(recipe(*lines))
+        assert has(found, "L1", NOT_LINE), (lines, found)
+
+
+def test_review3_pipeline_is_no_recipe_line():
+    """no pipelines at all: their parts run at once, so a repair in one part is no repair for another."""
+    found, _ = lint(recipe('export X="$T/c"', 'rm -rf "$T"', 'mkdir -p "$T/c" | build/pc/pc_game'))
+    assert has(found, "L1", "a pipeline"), found
+
+
+def test_review4_inherited_export_kept_symbolically():
+    found, _ = lint(recipe("export XDG_CONFIG_HOME", 'rm -rf "$XDG_CONFIG_HOME"', "build/pc/pc_game"))
+    assert rules(found) == ["L2"] and has(found, "L2", "XDG_CONFIG_HOME still exported"), found
+    # a removal elsewhere: the terminal's value is unknown, so a note, never a pass
+    found, notes = lint(recipe("export XDG_CONFIG_HOME", 'rm -rf "$HOME/.config"', "build/pc/pc_game"))
+    assert found == [] and has(notes, "L2", "exports the terminal's value"), (found, notes)
+    # repaired, given a value, unset, or unset before the export (exported with no value): clean
+    for lines in (["export XDG_CONFIG_HOME", 'rm -rf "$XDG_CONFIG_HOME"', 'mkdir -p "$XDG_CONFIG_HOME"', "make pc"],
+                  ["export XDG_CONFIG_HOME", 'rm -rf "$T"', 'XDG_CONFIG_HOME="$HOME/.c"', "make pc"],
+                  ["export XDG_CONFIG_HOME", 'rm -rf "$T"', "unset XDG_CONFIG_HOME", "make pc"],
+                  ["unset XDG_CONFIG_HOME", "export XDG_CONFIG_HOME", 'rm -rf "$T"', "make pc"],
+                  ["export XDG_CONFIG_HOME", 'rm -rf "$T"', "env -u XDG_CONFIG_HOME make pc"]):
+        assert lint(recipe(*lines)) == ([], []), lines
+
+
+def test_review5_root_paths():
+    assert lint(recipe("export X=/", 'rm -rf "$T"', "build/pc/pc_game")) == ([], [])
+    for lines in (["export X=/", "rm -rf /", "build/pc/pc_game"], ['export X="$T/c"', "rm -rf /", "build/pc/pc_game"],
+                  ["export X=//", "rm -rf /.", "make pc"], ['export X="$HOME"', "rm -rf /", "make pc"]):
+        found, _ = lint(recipe(*lines))
+        assert rules(found) == ["L2"], (lines, found)
+    found, notes = lint(recipe("export X=/home", 'rm -rf "$HOME/t"', "make pc"))
+    assert found == [], found
+    assert lint(recipe('export X="$HOME/t"', "mkdir -p /", 'rm -rf /home', "make pc"))[1]   # mixed home forms: a note
+
+
+def test_selfbreak_untouched_env_name_removed():
+    """`rm -rf "$XDG_CONFIG_HOME"` with the name never exported, set or unset: the terminal may export it."""
+    found, notes = lint(recipe('rm -rf "$XDG_CONFIG_HOME"', "build/pc/pc_game"))
+    assert found == [] and has(notes, "L2", "never exported or unset in the block"), (found, notes)
+    assert lint(recipe('rm -rf "$XDG_CONFIG_HOME"', "unset XDG_CONFIG_HOME", "make pc")) == ([], [])
+
+
+def test_selfbreak_unset_name_expands_empty():
+    """after `unset T`, `"$T/c"` is `/c`, and `mkdir -p ""` makes nothing."""
+    found, _ = lint(recipe("T=/a", "export X=/c", "unset T", 'rm -rf "$T/c"', "make pc"))
+    assert rules(found) == ["L2"], found
+    for mk in ("mkdir -p ''", 'mkdir -p "$D"'):
+        found, _ = lint(recipe('export XDG_CONFIG_HOME="$T/config"', 'cd "$T/config"', 'rm -rf "$T"', "unset D", mk, "make pc"))
+        assert rules(found) == ["L2"], (mk, found)
+
+
+def test_no_crash_on_any_mix_of_the_shapes():
+    """every mix of allowed and rejected shapes gives findings or notes, never an exception."""
+    import random
+    pool = ["export X=/", "export X=", "export X", 'export X="$T/c"', "export XDG_CONFIG_HOME", 'rm -rf "$T"', "rm -rf /",
+            "rm -rf /.", 'rm -rf "$X"', "rm -rf ~", 'mkdir -p "$T/c"', "mkdir -p /", 'cd "$T"', "cd /", "cd ..",
+            "unset X", "X=/", 'T="$HOME"', "T=$(mktemp -d)", 'mv "$T" /', 'mv / "$T"', 'git worktree remove "$X"',
+            'git -C / worktree remove ""', 'rm ""', "make pc", "build/pc/pc_game", 'env -u X make', 'env X=/ make',
+            'X="" make', "echo | x", '"$X"', "rm -rf $X", 'cd "$X"', "unset XDG_CONFIG_HOME", 'export Y="$X"',
+            "rmdir /", "unlink /", '> "$T" make', 'make > "$X"', "~", "rm -rf ~/", 'rm -rf "${T}"//', "export X=..",
+            "cd /..", 'export X="$PWD"', "mkdir -p ''", "rm -- -", "rm -rf -- /"]
+    rnd = random.Random(20261127)
+    for _ in range(3000):
+        lines = [rnd.choice(pool) for _ in range(rnd.randint(1, 7))]
+        recipelint.lint_text(HEAD + recipe(*lines), BRIEF)
 
 
 # ---------------------------------------------------------------- the command line
