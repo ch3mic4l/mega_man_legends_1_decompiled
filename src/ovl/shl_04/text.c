@@ -166,7 +166,7 @@ typedef struct {
 PS1_LAYOUT(Shl04Object, 0x3D0);
 
 /* Original-note local names: `rot` is now `rotation`. */
-/* FAKEMATCH(frame-pad): the unused pad[24] gives the original's frame, 0x18 bytes larger, between the two vectors; no same-file sibling (refused 2026-11-07, hard-m7-stageasm46 row 13) */
+/* FAKEMATCH(frame-pad, edited body): the unused pad[24] gives the original's frame, 0x18 bytes larger, between the two vectors; no same-file sibling (refused 2026-11-07, hard-m7-stageasm46 row 13) */
 void Shl04_update_follow_matrix(u8 *record, SVECTOR *rotation) {
     VECTOR offset_world;
     u8 pad[24]; /* unused: the original's frame is 0x18 bytes larger */

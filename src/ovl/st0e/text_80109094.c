@@ -1306,10 +1306,10 @@ u8 *Model_table_entry(u32, u32);
 /* Initialise the first-mode object and create its child at the stage-specific position.
  * Set the matrix, flags and state, retain the child address at f48/f4A, then run the state step.
  * The child kind is unknown. */
-/* Retained conservatively at this tier: R2 eligibility is not relied on without a separate MATCHING and naming pass. */
+/* Retained under the D7 refusal. */
 /* FAKEMATCH(D7): early member address held across a call (D7 refusal, 2026-10-26 / 2026-11-02). */
 void Stg_obj_init_child(StgRec *obj) {
-    u32 *scale_word = &obj->f2C; /* D7 R2 (2026-11-11): real u32 member; addiu s2, s0, 0x2C at 0x8010B8F4 precedes func_8002F9C4. */
+    u32 *scale_word = &obj->f2C; /* D7: early address of a real u32 member; addiu s2, s0, 0x2C at 0x8010B8F4 precedes func_8002F9C4. */
     StgRec *child;
 
     STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
