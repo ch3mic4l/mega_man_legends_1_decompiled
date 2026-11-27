@@ -345,35 +345,78 @@ def servbot_core():
         return None
 
 
-def _after_times(path, queue):
-    """{task id: time of its last `servbot after`} from Servbot's events log (a changed dependency list can unblock a task)."""
-    times = {}
+# Servbot's events that move a task into or out of a state whose claims block others (core.HOLDING: running, parked, ready), and `servbot after`.
+_HOLD_IN = ("task-start", "task-park", "task-ready")
+_HOLD_OUT = ("task-done", "task-failed", "task-cancelled", "task-released")
+_HOLD_NONE = ("task-add", "task-retry", "task-back")      # into queued (or added): no claim held, and leaving it unblocks nothing
+
+
+def _task_events(path, queue):
+    """{task id: [(time, event)]} in log order from Servbot's events log, for the events above. Missing log: {}."""
+    kinds = {*_HOLD_IN, *_HOLD_OUT, *_HOLD_NONE, "task-after"}
+    out = {}
     try:
         with path.open(errors="replace") as events:
             for line in events:
                 fields = line.split(maxsplit=4)
-                if len(fields) < 4 or fields[1:3] != ["task-after", f"queue={queue}"]:
+                if len(fields) < 4 or fields[1] not in kinds or fields[2] != f"queue={queue}":
                     continue
                 try:
-                    times[fields[3].removeprefix("id=")] = datetime.fromisoformat(fields[0]).timestamp()
+                    ts = datetime.fromisoformat(fields[0]).timestamp()
                 except ValueError:
                     continue
+                out.setdefault(fields[3].removeprefix("id="), []).append((ts, fields[1]))
     except OSError:
         pass
-    return times
+    return out
 
 
-def servbot_runnable(db_path, queue, events_path=None, core=None):
+def released_claims_at(o, events, now):
+    """When task row `o` (not holding now) last stopped holding its claims, or 0 if it never held them: the latest `task-done`, `task-failed`,
+    `task-cancelled` or `task-released` event that came while it held them (running, parked or ready, as Servbot's events replay it). A task
+    cancelled or failed while only queued never held them (review m7-teamdocs1fix r1 P2 #2), and a release to queued leaves `finished` unset
+    (P2 #1). Where the log cannot show it, the clock starts late (fewer alerts): an exit event whose state before is not in the log counts when
+    the row says the task started; with no exit event at all, a finished task that started counts from `finished`, and a queued one that
+    started (released, retried or sent back, the time not readable) counts from `now`."""
+    holding, last = None, 0                        # None: the state before the first event read is not in the log
+    for ts, ev in events:
+        if ev in _HOLD_IN:
+            holding = True
+        elif ev in _HOLD_OUT:
+            if holding or (holding is None and o["started"] is not None):
+                last = ts
+            holding = False
+        elif ev in _HOLD_NONE:
+            holding = False
+    if any(ev in _HOLD_OUT for _, ev in events) or o["started"] is None:
+        return last
+    return o["finished"] if o["finished"] is not None else now
+
+
+def requeued_at(t, events, now):
+    """When queued task row `t` last came back to the queue from a state it could not be dispatched from (`task-released` from running,
+    `task-retry` from failed or cancelled, `task-back` from done by its pre-review check), or 0. Its wait before that was no coder's idle
+    time. A task that started but whose return is not in the log counts from `now` (late, fewer alerts)."""
+    if t["state"] != "queued" or t["started"] is None:
+        return 0
+    back = [ts for ts, ev in events if ev in ("task-released", "task-retry", "task-back")]
+    return max(back) if back else now
+
+
+def servbot_runnable(db_path, queue, events_path=None, core=None, now=None):
     """{task id: runnable since} for the queued and ready code tasks of `queue` that Servbot would dispatch now: `core.blockers()` (Servbot's own
     rule, so the two cannot drift: dependencies done, no dependency review that asked for changes, no pre-review hold, no claim overlapping a
-    running, parked or ready task's) finds nothing. The database is opened read-only. `since` is when the last blocker went: the latest of the
-    task's ready time (`ready_at`, else its creation), its dependencies' finish, their pre-review check's pass, its last `servbot after` and the
-    finish of any other task whose claims overlap its own; a blocked wait is never charged to a coder. None when Servbot's module or database
-    cannot be read (the free-coder check is then skipped)."""
+    running, parked or ready task's) finds nothing. The database is opened read-only. `since` is the latest real transition out of a blocking
+    state (m7-teamdocs1fix2): the task's ready time (`ready_at`, else its creation), its own return to the queue (requeued_at), its
+    dependencies' finish, their pre-review check's pass,
+    its last `servbot after` (a CHANGES dependency replaced) and the moment any task whose claims overlap its own stopped holding them
+    (released_claims_at: finished, failed, cancelled or released while running, parked or ready); a blocked wait is never charged to a coder.
+    None when Servbot's module or database cannot be read (the free-coder check is then skipped)."""
     core = core or servbot_core()
     if core is None or not Path(db_path).is_file():
         return None
-    after = _after_times(Path(events_path) if events_path else Path(db_path).resolve().with_name("events.log"), queue)
+    now = time.time() if now is None else now
+    events = _task_events(Path(events_path) if events_path else Path(db_path).resolve().with_name("events.log"), queue)
     try:
         db = sqlite3.connect(f"file:{Path(db_path).resolve()}?mode=ro", uri=True, timeout=30)
     except sqlite3.Error:
@@ -388,14 +431,15 @@ def servbot_runnable(db_path, queue, events_path=None, core=None):
         for t in rows:
             if t["role"] != "code" or t["state"] not in ("queued", "ready") or core.blockers(db, t, held):
                 continue
-            marks = [t["ready_at"] or t["created"], after.get(t["id"], 0)]
+            own = events.get(t["id"], ())
+            marks = [t["ready_at"] or t["created"], max((ts for ts, ev in own if ev == "task-after"), default=0), requeued_at(t, own, now)]
             for dep in json.loads(t["deps"] or "[]"):
                 marks += [(by_id[dep]["finished"] or 0) if dep in by_id else 0, passed.get(dep, 0)]
             claims = json.loads(t["claims"] or "[]")
             for o in rows:
-                if o["id"] != t["id"] and o["finished"] is not None and o["state"] not in core.HOLDING and \
+                if o["id"] != t["id"] and o["state"] not in core.HOLDING and \
                         any(core.claim_overlap(c, oc) for c in claims for oc in json.loads(o["claims"] or "[]")):
-                    marks.append(o["finished"])
+                    marks.append(released_claims_at(o, events.get(o["id"], ()), now))
             out[t["id"]] = max(marks)
         return out
     except sqlite3.Error:
@@ -607,7 +651,7 @@ def collect(a, now, th_cfg):
     parked_at = park_times(db_path.resolve().with_name("events.log"), a["queue"], tasks)
     lanes = resolve_branches(_servbot_panes(repo), th_cfg["branches"], tasks, _worktree_branches(repo))
     coders = _servbot_coders(repo)
-    runnable = servbot_runnable(db_path, a["queue"]) if coders is not None else None
+    runnable = servbot_runnable(db_path, a["queue"], now=now) if coders is not None else None
 
     merges = []
     rc, out = _git(repo, "log", "--first-parent", "--merges", "--format=%H%x09%ct%x09%s", "master")

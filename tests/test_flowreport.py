@@ -1756,7 +1756,7 @@ def sbq(tmp_path):
             store.db.execute(f"UPDATE tasks SET {','.join(k + '=?' for k in kw)} WHERE id=?", [*kw.values(), id])
 
         def runnable(self):
-            return fr.servbot_runnable(path, "mml", self.events, core)
+            return fr.servbot_runnable(path, "mml", self.events, core, now=NOW)
 
         def tasks(self):
             return [core.task_dict(r) for r in store.db.execute("SELECT * FROM tasks")]
@@ -1784,6 +1784,73 @@ def test_coder_idle_waits_for_a_claim_overlap_and_starts_its_clock_at_the_releas
     sbq.set("hold", finished=NOW - 25 * M)
     free, a, _ = sbq.report()
     assert keys(a) == ["coder_idle_minutes"] and free[0]["idle"] == 25 * M
+
+
+# ---- m7-teamdocs1fix2: the clock starts at the real transition out of a blocking state (Servbot's events), review m7-teamdocs1fix r1 -------
+def test_coder_idle_clock_starts_when_a_running_holder_is_released_to_queued(sbq):
+    """P2 #1: `servbot release` puts a running holder back to queued without a finish time; the clock starts at its `task-released`."""
+    sbq.add("hold", state="running", claims=["tools/flowreport.py"], pane="mml-coder3", started=NOW - 2 * H, created=NOW - 3 * H)
+    sbq.add("q", claims=["tools/"], created=NOW - 2 * H)
+    sbq.events.write_text(f"{datetime_iso(NOW - 3 * H)} task-add queue=mml id=hold model=opus role=code\n"
+                          f"{datetime_iso(NOW - 2 * H)} task-add queue=mml id=q model=opus role=code\n"
+                          f"{datetime_iso(NOW - 2 * H)} task-start queue=mml id=hold pane=mml-coder3\n")
+    assert sbq.report()[:3] == ([], [], False)
+    sbq.set("hold", state="queued", pane=None, note="released from mml-coder3")           # core.cmd_release(): no `finished`
+    with sbq.events.open("a") as f:
+        f.write(f"{datetime_iso(NOW - M)} task-released queue=mml id=hold pane=mml-coder3\n")
+    free, a, servbot_would = sbq.report()
+    # `hold` is queued now and no longer blocks; it is runnable itself, counted from its own release, not its creation
+    assert servbot_would and sbq.runnable() == {"q": NOW - M, "hold": NOW - M}
+    assert [(c["pane"], c["idle"]) for c in free] == [("mml-coder2", M)] and not a        # not the 2 h it waited blocked
+    # the threshold passed after the release: the alert fires, counted from the release
+    sbq.events.write_text(sbq.events.read_text().replace(datetime_iso(NOW - M), datetime_iso(NOW - 25 * M)))
+    free, a, _ = sbq.report()
+    assert keys(a) == ["coder_idle_minutes"] and free[0]["idle"] == 25 * M
+    # the release not in the log (an unreadable transition): the clock starts late, at now, never at the task's creation
+    sbq.events.write_text(f"{datetime_iso(NOW - 2 * H)} task-start queue=mml id=hold pane=mml-coder3\n")
+    assert sbq.runnable() == {"q": NOW, "hold": NOW} and not sbq.report()[1]
+    sbq.events.unlink()
+    assert sbq.runnable() == {"q": NOW, "hold": NOW}
+
+
+def test_coder_idle_clock_ignores_a_cancelled_task_that_never_held_its_claims(sbq):
+    """P2 #2: an overlapping task cancelled (or failed) from queued never blocked the candidate: its existing idle time stands."""
+    sbq.add("q", claims=["tools/"], created=NOW - 2 * H)
+    sbq.add("other", model="sonnet", claims=["tools/flowreport.py"], created=NOW - 3 * H)
+    free, a, servbot_would = sbq.report()
+    assert servbot_would and free[0]["idle"] == 2 * H and keys(a) == ["coder_idle_minutes"]
+    sbq.set("other", state="cancelled", finished=NOW - M)                       # core.cmd_cancel(): `finished` set, `started` stays None
+    sbq.events.write_text(f"{datetime_iso(NOW - 3 * H)} task-add queue=mml id=other model=sonnet role=code\n"
+                          f"{datetime_iso(NOW - M)} task-cancelled queue=mml id=other\n")
+    free, a, servbot_would = sbq.report()
+    assert servbot_would and sbq.runnable() == {"q": NOW - 2 * H}
+    assert free[0]["idle"] == 2 * H and keys(a) == ["coder_idle_minutes"]
+    sbq.events.unlink()                                                          # no log: `started` None says it never held them
+    assert sbq.runnable() == {"q": NOW - 2 * H}
+    sbq.set("other", state="failed")
+    assert sbq.runnable() == {"q": NOW - 2 * H}
+
+
+def test_coder_idle_clock_counts_the_release_not_a_later_cancel_from_queued(sbq):
+    """A holder released (50 min ago), then cancelled from queued (1 min ago): only the release unblocked the candidate."""
+    sbq.add("q", claims=["tools/"], created=NOW - 2 * H)
+    sbq.add("other", state="cancelled", claims=["tools/flowreport.py"], created=NOW - 3 * H, started=NOW - 2 * H, finished=NOW - M)
+    sbq.events.write_text(f"{datetime_iso(NOW - 2 * H)} task-start queue=mml id=other pane=mml-coder3\n"
+                          f"{datetime_iso(NOW - 50 * M)} task-released queue=mml id=other pane=mml-coder3\n"
+                          f"{datetime_iso(NOW - M)} task-cancelled queue=mml id=other\n")
+    assert sbq.runnable() == {"q": NOW - 50 * M}
+    # parked, woken (ready) and then cancelled: it held its claims until the cancel
+    sbq.events.write_text(f"{datetime_iso(NOW - 2 * H)} task-start queue=mml id=other pane=mml-coder3\n"
+                          f"{datetime_iso(NOW - 90 * M)} task-park queue=mml id=other jobs=j1\n"
+                          f"{datetime_iso(NOW - 60 * M)} task-ready queue=mml id=other model=opus job=j1\n"
+                          f"{datetime_iso(NOW - M)} task-cancelled queue=mml id=other\n")
+    assert sbq.runnable() == {"q": NOW - M}
+    # another queue's events for the same id are not this queue's
+    sbq.events.write_text(f"{datetime_iso(NOW - 2 * H)} task-start queue=mml id=other pane=mml-coder3\n"
+                          f"{datetime_iso(NOW - 50 * M)} task-released queue=mml id=other pane=mml-coder3\n"
+                          f"{datetime_iso(NOW - 10 * M)} task-start queue=else id=other pane=x\n"
+                          f"{datetime_iso(NOW - M)} task-cancelled queue=else id=other\n")
+    assert sbq.runnable() == {"q": NOW - 50 * M}
 
 
 def test_coder_idle_waits_for_a_changes_review_dependency_and_its_release(sbq):
