@@ -1217,8 +1217,8 @@ void Title_wrap_background_scroll(u8 *bg);
  * the display buffer's ordering-table slot given by the byte at +0x2F. */
 /* the camera block's fields, all reached from D_800A39F0 as the asm does (PS1-layout: +0x22 is D_800A3A12, +0x20 the halfword before it,
  * -0x4C the word 0x800A39A4) */
-#define CAM_S16(o) (*(s16 *)((u8 *)D_800A39F0 + (o))) /* PS1-layout: a halfword of the camera block, -0x4C .. +0x22 */
-#define CAM_S32(o) (*(s32 *)((u8 *)D_800A39F0 + (o))) /* PS1-layout: a word of the camera block */
+#define CAM_S16(o) (*(s16 *)((u8 *)&PS1_RAM_REF(s32, D_800A39F0[0]) + (o))) /* PS1-layout: a halfword of the camera block, -0x4C .. +0x22 */
+#define CAM_S32(o) (*(s32 *)((u8 *)&PS1_RAM_REF(s32, D_800A39F0[0]) + (o))) /* PS1-layout: a word of the camera block */
 #define REC_U8(o) (((u8 *)rec)[o])
 #define REC_S16(o) (*(s16 *)((u8 *)rec + (o))) /* PS1-layout: a signed halfword of the 0x38-byte record */
 #define CURSOR (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)))
