@@ -52,6 +52,8 @@ def split_cells(line):
     s = MARKER.sub("", line).strip()
     if not s.startswith("|") or not s.endswith("|") or len(s) < 2:
         return None
+    if "`" not in s and "\\" not in s:   # no code span, no escape: every pipe is a border (the fast path; most rows)
+        return [c.strip() for c in s[1:-1].split("|")]
     cells, cur, in_code, i = [], "", False, 1
     while i < len(s) - 1:
         c = s[i]
@@ -244,7 +246,7 @@ def stale(text, state, commit):
 def archived_copies(text, archive):
     """Problems for rows of the claims table TEXT that the archive table ARCHIVE holds word for word: only a union merge puts a
     moved row back (live rows are never archived), so each is a resurrected row the sweep (--archive) drops (m7-claimsarch1)."""
-    have = {line.strip() for _, line in table_rows(archive)}
+    have = {x.strip() for x in archive.split("\n") if x.lstrip().startswith("|")} - {HEADER, DELIMITER}
     return [f"line {n}: a row docs/claims-archive.md already holds (a merge brought it back; `tools/claimslint.py --archive` "
             f"drops it): {line.strip()[:120]}" for n, line in table_rows(text) if line.strip() in have]
 
