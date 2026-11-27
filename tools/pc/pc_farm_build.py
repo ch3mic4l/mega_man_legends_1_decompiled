@@ -59,9 +59,11 @@ queue tip tests for hours while chris-box had free cores, since `--where nfs` ca
 the NFS share as above and then copied, the same files (.owner, .lease, job.sh, src.tar.zst), to the same path in the node's copy; the
 job's outputs are read from the side it ran on (its record's `node`); a resubmit deletes the job outputs on both sides; cleanup removes
 the node's copy (only when its .owner holds this run's nonce) after the NFS folder. A node that cannot be used (ssh, config, the copy
-failed) is said and the run goes on with `--where nfs`; `--where local` fails instead. The start also deletes the node's pcb- folders
-over STALE_MIN minutes old whose NFS folder is gone (the NFS folder outlives every job of its run). release_farm.py's Build (disc
-inputs) never uses the node: without `where` in its options a Build is `nfs`.
+failed) is said and the run goes on with `--where nfs`; `--where local` fails instead. When the copy fails after the node's check (its
+mkdir, an upload or its ssh), the node's partial copy is removed first, and only a removal confirmed on the node lets the run go on with
+`nfs`; a path there it cannot confirm gone is exit 2 with nothing submitted (m7-farmnode1 r2's guarantee, kept by m7-farmnode2fix).
+The start also deletes the node's pcb- folders over STALE_MIN minutes old whose NFS folder is gone (the NFS folder outlives every job
+of its run). release_farm.py's Build (disc inputs) never uses the node: without `where` in its options a Build is `nfs`.
 
 No verdict. Every exit 2 prints `pc-farm-build: NO VERDICT: <why> (nothing was built here; retry the farm)`; a job that never left the
 queue before --deadline says `NO VERDICT: queued N s (...)`. It is neither a pass nor a failure: tools/ci_local.sh turns it into its own
@@ -582,23 +584,42 @@ class Build:
             say(f"deleted a stale node run folder {d}" if rc == 0 else f"cannot delete a stale node run folder {d} (exit {rc}): kept, a later run tries again")
 
     def stage_node(self, pack, jobsh):
-        """The same run folder in the node's copy (made only when absent, .owner = this run's nonce). A failure: no_node() (and the
-        partial copy is removed by cleanup())."""
+        """The same run folder in the node's copy (made only when absent, .owner = this run's nonce). A failure: drop_node()."""
         n, d = self.node, self.node_dir
         self.node_creating = True
         rc, out, err = n.rem.text(f"mkdir -p -- {ff.q(n.runs_dir)} && cd -- {ff.q(n.runs_dir)} && [ ! -e {ff.q(self.name)} ] && mkdir -- {ff.q(self.name)}"
                                   f" && printf '%s\\n' {self.nonce} > {ff.q(self.name)}/{OWNER} && cd -- {ff.q(self.name)} && pwd -P", timeout=60)
         if rc != 0 or out.strip() != d:
-            self.node_creating = rc != 0                # exit 0 with another canonical path: not ours to remove
-            return self.no_node(f"cannot make {d} on {n.name} (exit {rc}): {(err or out).strip()[:160]}")
+            # node_creating stays set: a lost reply may still have made it, and exit 0 with another canonical path made it (.owner = our
+            # nonce); remove_node_run() deletes only a folder whose .owner is ours or empty, and confirms the path is gone
+            return self.drop_node(f"cannot make {d} on {n.name} (exit {rc}): {(err or out).strip()[:160]}")
         lease = json.dumps({"host": os.uname().nodename, "pid": os.getpid(), "time": int(time.time()), "task": self.tag, "rev": self.rev})
         for name, src, data in ((".lease", None, lease), ("job.sh", jobsh, None), ("src.tar.zst", pack, None)):
             cmd = (f"cd -- {ff.q(d)} && printf '%s\\n' {ff.q(data)} > {name}" if data is not None
                    else f"cd -- {ff.q(d)} && cat > {name}.part && mv -f {name}.part {name}")
             rc, out, err = n.rem.text(cmd, stdin_path=src, timeout=900)
             if rc != 0:
-                return self.no_node(f"cannot copy {name} to {n.name} (exit {rc}): {(err or out).strip()[:160]}")
+                return self.drop_node(f"cannot copy {name} to {n.name} (exit {rc}): {(err or out).strip()[:160]}")
         say(f"copied the run folder to {n.name} ({d})")
+
+    def drop_node(self, why):
+        """The node passed setup_node() but staging its copy failed (m7-farmnode1 r2's guarantee, m7-farmnode2fix): `local` is a farm
+        error (exit 2). `any` removes the node's partial creation now (remove_node_run(): only an .owner of ours or none, then the path
+        must be gone, which also settles a lost creation reply) and only when that is confirmed goes on with `--where nfs` from the
+        share's copy, already staged. A path on the node it cannot confirm removed (its ssh is gone, rm fails, a foreign .owner) is exit 2
+        with nothing submitted: node_creating stays set, so cleanup() tries it again and reports it. A signal here is Cancelled as anywhere."""
+        if self.where == "local":
+            raise ff.FarmError(f"--where local: {why}")
+        problems = self.remove_node_run() if self.node_creating else []
+        if problems:
+            msg = (f"the node {self.a.node_name} failed after its check ({why}), and its partial run folder is not confirmed cleaned "
+                   f"({'; '.join(problems)}): not going on with --where nfs while a path on it is unresolved")
+            say(msg)                                    # finish()'s cleanup error replaces this one as the NO VERDICT line
+            raise ff.FarmError(msg)
+        self.node_creating = False
+        say(f"the node {self.a.node_name} is not used for this run ({why}); its partial copy is confirmed removed; "
+            f"going on with --where nfs (the lab machines)")
+        self.where, self.node = "nfs", None
 
     def remove_node_run(self):
         """The node's copy of the run folder, only when its .owner holds this run's nonce (or it never got one). -> problems."""
