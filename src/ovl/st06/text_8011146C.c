@@ -334,7 +334,7 @@ void St06_select_mode_from_event_flags(StgRec *r) {
             }
             r->f330 = 0;
             r->f09 = v;
-            ((StgStateHw *)r)->state_f0B = 0; /* PS1-layout: state and f0B as one halfword */
+            STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
         }
     }
 }
@@ -353,34 +353,28 @@ s32 St06_actor_append_near_object_b(StgRec *r) {
 /* Returns 1. hit = f340, dmg = hit & 0xFFFFFF; fB2 = f6E. When dmg is non-zero and hit has mask 0x18000000: f15E = 0x7FFF,
  * f6E -= dmg, func_8001A050(0xA0, &pos). When f6E is 0 or below: in f32C clears mask 2 and ORs 4, f09 = 3, state and f0B = 0,
  * ORs 4 into f0C. */
-/* FUNCTIONAL: D7: +0x328 group pointer taken before calls; inherited formlint findings.
- * Original matching C retained verbatim; the PS1 build uses the original assembly. */
-#ifdef NON_MATCHING
 s32 St06_apply_hit_damage_mode_3(StgRec *r) {
     s32 hit;
     s32 dmg;
     StgGrp328 *grp;
 
-    grp = (StgGrp328 *)((u8 *)r + 0x328); /* PS1-layout: the sub-record at 0x328 (grp->f04 is f32C; the record's own f32C is not used: it changes the code) */
-    hit = r->f340;
+    grp = &((StgDamageRec *)r)->group;
+    hit = grp->f18;
     dmg = hit & ((1 << 24) - 1);
     r->fB2 = r->f6E;
     if ((dmg != 0) && (hit & 0x18000000)) {
         r->f15E = 0x7FFF;
-        r->f6E = (s16)(r->f6E - dmg);
+        r->f6E = r->f6E - dmg;
         func_8001A050(0xA0, &((StgMove *)r)->pos);
     }
     if (r->f6E <= 0) {
-        grp->f04 = (u16)(((u16)grp->f04 & 0xFFFD) | 4);
+        grp->f04 = ((u16)grp->f04 & 0xFFFD) | 4;
         r->f09 = 3;
-        ((StgStateHw *)r)->state_f0B = 0; /* PS1-layout: state and f0B as one halfword */
-        r->f0C = (s8)(r->f0C | 4);
+        STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
+        r->f0C = r->f0C | 4;
     }
     return 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011146C", St06_apply_hit_damage_mode_3);
-#endif
 
 /* Runs the state handler of a stage record: calls the function that the table D_80125368 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void func_80111EA8(ObjHdr *hdr) {

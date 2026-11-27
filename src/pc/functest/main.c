@@ -1396,6 +1396,7 @@ static const struct {
     {"st0b_Stg_step_model_row_halfword_script_pair_rows_10_12", functest_st0b_Stg_step_model_row_halfword_script_pair_rows_10_12},
     {"st06_St06_spawn_actor_from_source", functest_st06_St06_spawn_actor_from_source},
     {"st06_St06_apply_hit_damage_step_2", functest_st06_St06_apply_hit_damage_step_2},
+    {"st06_St06_apply_hit_damage_mode_3", functest_st06_St06_apply_hit_damage_mode_3},
 };
 
 int main(int argc, char **argv) {
