@@ -3265,3 +3265,29 @@ void st05__Stg_run_queued_obj_slot_a(s8 n) {
     if(ft_hook_pcbounds5) ft_hook_pcbounds5(PB5_SLOT_A,n,0,0);
     else __real_st05__Stg_run_queued_obj_slot_a(n);
 }
+
+void __real_Scene_clear_spawned_actor_tracking(void);
+void __wrap_Scene_clear_spawned_actor_tracking(void) {
+    if(ft_hook_pcbounds5) ft_hook_pcbounds5(PB5_CLEAR_TRACKING,0,0,0);
+    else __real_Scene_clear_spawned_actor_tracking();
+}
+void __real_Scene_spawn_list(void *);
+void __wrap_Scene_spawn_list(void *p) {
+    if(ft_hook_pcbounds5) ft_hook_pcbounds5(PB5_SPAWN_LIST,FTG_ARG(p),0,0);
+    else __real_Scene_spawn_list(p);
+}
+void __real_st0d__Stg_configure_boat_shop_tile(s32);
+void st0d__Stg_configure_boat_shop_tile(s32 n) {
+    if(ft_hook_pcbounds5) ft_hook_pcbounds5(PB5_BOAT_TILE,n,0,0);
+    else __real_st0d__Stg_configure_boat_shop_tile(n);
+}
+void __real_st0d__St0d_set_stage_entry_request(s8,s8);
+void st0d__St0d_set_stage_entry_request(s8 a,s8 b) {
+    if(ft_hook_pcbounds5) ft_hook_pcbounds5(PB5_BOAT_ENTRY,a,b,0);
+    else __real_st0d__St0d_set_stage_entry_request(a,b);
+}
+void __real_st0d__St0d_load_boat_shop_stage_request(s8);
+void st0d__St0d_load_boat_shop_stage_request(s8 n) {
+    if(ft_hook_pcbounds5) ft_hook_pcbounds5(PB5_BOAT_LOAD,n,0,0);
+    else __real_st0d__St0d_load_boat_shop_stage_request(n);
+}

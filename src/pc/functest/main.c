@@ -1,3 +1,8 @@
+void functest_st0d_Stg_entry_finish_tracking_and_flags(void);
+void functest_st0d_St0d_step_entry_flag_606_transition(void);
+void functest_st0d_St0d_cue_place_boat_shop_actor(void);
+void functest_st0d_St0d_step_boat_shop_spawn_cue(void);
+void functest_st0d_St0d_cue_free_actors_and_load_3(void);
 void functest_st05_St05_step_tron_paprika_area(void);
 void functest_st05_Stg_step_uptown_attack(void);
 void functest_st06_St06_spawn_area_list_02_and_start_slot_actor(void);
@@ -169,6 +174,11 @@ static const struct {
 
     {"support_Support_roll_enhance_weapon_cursor", functest_support_Support_roll_enhance_weapon_cursor},
 
+    {"st0d_Stg_entry_finish_tracking_and_flags", functest_st0d_Stg_entry_finish_tracking_and_flags},
+    {"st0d_St0d_step_entry_flag_606_transition", functest_st0d_St0d_step_entry_flag_606_transition},
+    {"st0d_St0d_cue_place_boat_shop_actor", functest_st0d_St0d_cue_place_boat_shop_actor},
+    {"st0d_St0d_step_boat_shop_spawn_cue", functest_st0d_St0d_step_boat_shop_spawn_cue},
+    {"st0d_St0d_cue_free_actors_and_load_3", functest_st0d_St0d_cue_free_actors_and_load_3},
     {"st06_St06_spawn_area_list_02_and_start_slot_actor", functest_st06_St06_spawn_area_list_02_and_start_slot_actor},
     {"st06_St06_spawn_area_list_03_and_start_slot_actors", functest_st06_St06_spawn_area_list_03_and_start_slot_actors},
     {"st06_St06_spawn_area_list_04_and_start_slot_actors", functest_st06_St06_spawn_area_list_04_and_start_slot_actors},
