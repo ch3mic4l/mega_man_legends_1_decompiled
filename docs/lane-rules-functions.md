@@ -331,9 +331,12 @@ still apply.
 - **Inherited findings: the baseline, and no demotion unless named (user 2026-11-26 "Baseline them").** The findings the gating lints
   (formlint, devicelint, `fakematch --check` history, extentlint) report on master at one revision are an accepted baseline,
   `config/lint_baseline/` (`tools/lint_accepted.py --baseline`, "the baseline" in its docstring). In a range the lints print such a
-  finding as `BASELINE (<id>): ...` and do not count it, and their summary line gives the count skipped, when the commit leaves the
-  function's body tokens unchanged or changes them only by a proven rename (the 11-19 rename-only proof, `fakematch.sym_renames`) and
-  `make check` is byte-identical. A finding your own edit introduces (a new function, a changed body, an unproven rename) still fails.
+  finding as `BASELINE (<id>): ...` and do not count it, and their summary line gives the count skipped, when every commit since that
+  revision that changed the function's body tokens is proved rename-only on its own by fakematch's whole proof (`fakematch.body_change`:
+  the shared-header member rename proof, or a `[sym]` commit's default-name renames that touch no member, tag or typedef name; the
+  11-19 rulings), for fakematch history its causal commits are the baseline's plus only those (m7-lintbase1fix), and `make check` is
+  byte-identical. A finding your own edit introduces (a new function, a changed body, an unproven rename, an edit later restored)
+  still fails.
   - A task demotes a MATCHING or FAKEMATCH function (wraps it in `#ifdef NON_MATCHING`, or returns it to FUNCTIONAL or `INCLUDE_ASM`)
     **only when its brief names that function**. Otherwise a lint finding on a function the task did not otherwise change is an
     inherited finding: leave the function as it is, list it in the report ("inherited, not demoted") and do not count it against the
