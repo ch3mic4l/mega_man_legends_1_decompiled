@@ -6,6 +6,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
+| lane6 | m7-dcflags1 r1: `tools/demotecheck.py`, `tests/test_demotecheck.py` | released; effective CPP flags regression coverage complete; farm test: lane tip (orchestrator); queue mml-m7-dcflags1-r1 |
 
 ## Coordination point: `game_80037534.c`
 
