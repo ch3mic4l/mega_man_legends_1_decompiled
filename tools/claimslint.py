@@ -19,7 +19,9 @@ Usage:
                            docs/claims-archive.md, and drop each row the archive already holds word for word (a union merge brought
                            it back); with --servbot (`servbot ls --all --json`, `servbot tip ls --all --json`) or --tasks (`ID STATE`
                            lines) also every row whose task is finished (see finished_row; ruling 23's CHANGES test over every
-                           attempt and fix round, by namepreflight's landing evidence); prints the counts by reason. Edits the two
+                           attempt and fix round, by namepreflight's landing evidence), and then a `released` row only when its
+                           task is over too (a release written while the task still runs or parks stays; m7-retrotool8);
+                           prints the counts by reason. Edits the two
                            files, commits nothing (tools/orch/mergetip.sh runs it, without --servbot, on a staged merge)
 
 docs/claims.md keeps the live rows only (open claims, and released ones until the next sweep); docs/claims-archive.md holds the
@@ -292,10 +294,14 @@ def finished_row(cells, states, changes=(), pending=lambda tid: False):
     return "task finished in Servbot"
 
 
-def archive_rows(text, archive, states=None, changes=(), pending=lambda tid: False):
+def archive_rows(text, archive, states=None, changes=(), pending=lambda tid: False, kept=None):
     """(new claims text, new archive text, {reason: count}): the sweep. Moves every `released` row of the claims table TEXT (and,
     with STATES, every finished_row) to the end of the archive table ARCHIVE, in table order, and drops each row ARCHIVE holds
-    word for word. Everything else in TEXT stays as it is."""
+    word for word. Everything else in TEXT stays as it is.
+    With STATES a release is moved only when it is genuine (m7-retrotool8, retro 2026-11-27 #3): a `released` row whose task
+    Servbot still holds (an attempt or fix round queued, running, parked or ready, or a CHANGES review whose work is not in master:
+    finished_row None) stays live, its line appended to KEPT; the release text came before the task was over. Without STATES
+    (tools/orch/mergetip.sh's staged sweep) a `released` row moves as before."""
     have = {line.strip() for _, line in table_rows(archive)}
     lines = text.split("\n")
     moved, drop, why = [], set(), {}
@@ -305,6 +311,10 @@ def archive_rows(text, archive, states=None, changes=(), pending=lambda tid: Fal
         if k in have:
             reason = "already archived (dropped)"
         elif len(cells) == 3 and cells[2].lower().startswith("released"):
+            if states is not None and finished_row(cells, states, changes, pending) is None:
+                if kept is not None:
+                    kept.append(line.rstrip())
+                continue
             reason = "released"
         elif states is not None and len(cells) == 3 and finished_row(cells, states, changes, pending):
             reason = finished_row(cells, states, changes, pending)
@@ -399,7 +409,8 @@ def main():
         if archive is None:
             print(f"claimslint: --archive: {apath} does not exist (its header comes from the m7-claimsarch1 move)", file=sys.stderr)
             return 2
-        new, arch, why = archive_rows(text, archive, states, changes, pending)
+        kept = []
+        new, arch, why = archive_rows(text, archive, states, changes, pending, kept)
         bad = check(new) + [f"{apath}: {p}" for p in check(arch)]
         if bad:
             for p in bad:
@@ -412,6 +423,8 @@ def main():
                 f.write(new)
         for reason, k in sorted(why.items()):
             print(f"claimslint: --archive: {k} row(s): {reason}")
+        if kept:
+            print(f"claimslint: --archive: {len(kept)} released row(s) kept: the task is still live in Servbot (not over yet)")
         print(f"claimslint: --archive: {sum(why.values())} row(s) out of {args.file}, "
               f"{len(table_rows(new))} left; {len(table_rows(arch))} in {apath}")
         return 0
