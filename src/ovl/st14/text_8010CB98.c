@@ -941,8 +941,8 @@ void Stg_title_controller_phase_2_cue_row_1(StgRec *rec) {
  * +0x143 and +0x147 = 0, state += 1. Then switch on D_800C4C58, with sub = the record at +0x500.
  * Case 0xBF: Stg_init_script_pair_cursor(rec, sub, 2). Case 0xC9: Stg_init_script_pair_cursor(rec, sub, 3). Case 0xCD:
  * Stg_init_script_pair_cursor(rec, sub, 4), then the bytes at +0x14B and +0x14F = 0. Other values do nothing. */
-/* FUNCTIONAL: the cast-formed script member address crosses opaque calls (D7). */
-#ifdef NON_MATCHING
+/* FAKEMATCH(D7, edited body): the owning script member address is held across
+ * the animation call; the kind cast is outside R2, as in phases 2 and 4. */
 void Stg_title_controller_phase_3_cue_rows_2_to_4(StgRec *r) {
     StgTabRec *sub;
 
@@ -969,9 +969,6 @@ void Stg_title_controller_phase_3_cue_rows_2_to_4(StgRec *r) {
         return;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", Stg_title_controller_phase_3_cue_rows_2_to_4);
-#endif
 
 /* When state == 0: func_800322A8(rec, 0x12, 0), Stg_init_script_pair_cursor(rec, the sub-record at +0x500, 5),
  * state += 1. */
