@@ -11,7 +11,8 @@ a second sheet, `docs/lane-rules-functions.md`, read only by the tasks "Coder ru
 worktree and branch the brief names. Never touch `master`, never push. Commit as `CLAUDE.md` says ("Commits"), with `make check` green before
 every commit. Use only the `servbot` verbs on your own task that the prompt lists. Never add, cancel or reprioritise tasks.
 
-**Start.** `git merge --no-ff master` (`make check` green). That merge commit is your range base, unless the brief says otherwise. Fixes a review
+**Start.** `git merge --no-ff master` (`make check` green). That merge commit is your range base, unless the brief says otherwise. A branch
+that still has the old single naming files (below) uses `git merge --no-ff --no-commit master`, the naming resolver, then the commit. Fixes a review
 asks for come as an addendum at the end of your brief. Do them first. Never reset, amend or rebase commits that are parked, in review or merged.
 
 **Merge conflicts with master.** Resolve the routine ones yourself (user 2026-10-30); don't stop BLOCKED for them:
@@ -21,9 +22,12 @@ asks for come as an addendum at the end of your brief. Do them first. Never rese
   `other.md` when the Address cell names no unit), under its task's `###` heading and table header (add both for a new task); its prose
   in `docs/naming/notes.md` under the same heading. A per-task naming section (`## m7-<task> r<N>`) goes at the end of
   **`docs/naming-log/<unit>.md`** of the unit the task changed most (`general.md` for none). A branch from before the split that still
-  has the old single files: after your Step 0 `git merge --no-ff master` (conflicted or not) run
-  `.venv/bin/python tools/namingsplit.py merge "$(git merge-base HEAD master)" master`: it puts master's hubs back and routes your
-  branch's row and section changes into master's parts (exit 10: a part kept conflict markers; resolve them, keeping both sides' rows).
+  has the old single files: Step 0 is, in this order, `git merge --no-ff --no-commit master` (conflicted or not), then
+  `.venv/bin/python tools/namingsplit.py merge "$(git merge-base HEAD master)" master`, then `git commit` (a merge already committed
+  has both sides split, and the resolver then routes nothing: a clean `merge=union` log append would stay in the hub). It puts master's
+  hubs back with your edits to their retained text (rules, File names rows, the log's head) merged in, and routes your branch's row
+  and section changes into master's parts (exit 10: a part or a hub kept conflict markers and is unmerged; resolve them, keeping
+  both sides' rows, and `git add` it).
   `tools/orch/mergetip.sh` does the same when master merges such a tip.
   - `docs/claims.md` is one table: one line per row, exactly 3 cells (lane | scope | state), no blank or other line among the rows. Write an
     honest current state; the orchestrator writes the final state at merge. `python3 tools/claimslint.py` must pass (`make hygiene` and the
