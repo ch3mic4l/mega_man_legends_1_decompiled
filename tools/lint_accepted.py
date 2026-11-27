@@ -178,12 +178,17 @@ def history_key(path, func, rev="HEAD"):
 # (`fakematch.compared_sha256`, comments removed, so a new comment changes nothing). A range check skips a finding (prints it as
 # `BASELINE (<id>): ...`, not counted, and counts it in its summary line) only when
 #   - an entry of the same tool, rule and file holds it, and the body at the entry's BASE still has the entry's hash;
-#   - the checked function's definition at HEAD is that BASE body token for token, or differs only by a proven rename: the map M
-#     `fakematch.sym_renames` accepts for a `[sym]` commit from BASE to HEAD (default names, ruling 18's symbol-row re-renames, the
-#     function's own rename; the rename-only proof of the 11-19 rulings), with the entry's function renamed to the checked one;
-#   - the finding's text is the entry's with M applied to its identifiers and line numbers counted from the definition's first line;
-#   - fakematch history: every causal commit of the entry is still on the walk and each new one is a descendant of BASE.
-# A changed body token, a changed text or an unproven rename makes the finding count again, as for the hand entries. The PS1 bytes are
+#   - the checked function, followed back from HEAD along fakematch's history walk (`Baseline.walk`), reaches BASE as the entry's
+#     function with that body, and every commit after BASE that changed its definition's tokens is proved rename-only on its own by
+#     fakematch's whole proof, `fakematch.body_change` (m7-lintbase1fix #1): the shared-header member rename proof over the PS1 and
+#     PC preprocessed units, or a `[sym]` commit's default-name renames with their scoped symbol rows, never one touching a member,
+#     tag or typedef name (`sym_shared_names`), with no refused own, callee or global rename. An edit, then a restore, is two
+#     unproved steps: the finding counts again even though the body at HEAD is BASE's;
+#   - the finding's text is the entry's with each step's map applied, oldest first, and line numbers counted from the definition's
+#     first line;
+#   - fakematch history: the walk's causal commits at HEAD are the entry's exactly, plus only commits of those proved steps (the exact
+#     history key; m7-lintbase1fix #2).
+# A changed body token, a changed text or an unproven step makes the finding count again, as for the hand entries. The PS1 bytes are
 # the commit's own `make check` (byte-identical before every commit), not this list's. Generated: `lint_accepted.py --baseline REV`.
 
 BASELINE_DIR = os.path.join("config", "lint_baseline")
@@ -200,8 +205,13 @@ def norm_text(text, start):
 
 
 def renamed_text(text, mapping):
-    """`text` with every identifier word of `mapping` replaced at once."""
-    return WORD_RE.sub(lambda m: mapping.get(m.group(0), m.group(0)), text) if mapping else text
+    """`text` with every identifier word of `mapping` replaced at once (a key `x[0]`, ruling 8's pad collapse: the use `x[0]`)."""
+    if not mapping:
+        return text
+    pads = {k[:-3]: v for k, v in mapping.items() if k.endswith("[0]")}
+    if pads:
+        text = re.sub(r"\b(" + "|".join(map(re.escape, pads)) + r")\s*\[\s*0\s*\]", lambda m: pads[m.group(1)], text)
+    return WORD_RE.sub(lambda m: mapping.get(m.group(0), m.group(0)), text)
 
 
 def definition(text, func):
@@ -315,6 +325,22 @@ def validate_baseline(entries, where):
 CODEC = {"devicelint": "latin-1"}
 
 
+class _InRoot:
+    """Run fakematch's git helpers (which use the process's directory) in `root`."""
+
+    def __init__(self, root):
+        self.root, self.was = root, None
+
+    def __enter__(self):
+        if os.path.abspath(self.root) != os.getcwd():
+            self.was = os.getcwd()
+            os.chdir(self.root)
+
+    def __exit__(self, *exc):
+        if self.was is not None:
+            os.chdir(self.was)
+
+
 def _git(root, *args, codec="latin-1"):
     import subprocess
     r = subprocess.run(["git", *args], cwd=root, capture_output=True)
@@ -327,7 +353,7 @@ class Baseline:
 
     def __init__(self, root=".", directory=BASELINE_DIR):
         self.root, self.dir, self._entries, self.skipped = root, directory, None, 0
-        self._show, self._rev = {}, {}
+        self._show, self._rev, self._walks, self._steps = {}, {}, {}, {}
 
     def entries(self):
         if self._entries is None:
@@ -359,50 +385,135 @@ class Baseline:
             self._rev[rev] = out.strip() if out else None
         return self._rev[rev]
 
+    def walk(self, path, func, head, base):
+        """(name, definition tokens, steps) of `func` in `path` followed back from `head` along fakematch's history walk (git's
+        simplified history of the file, the function found in each parent by name or by its place: `fakematch.predecessor`) to the
+        first commit that is `base` or in its history: its name and definition there, and the steps after `base` that changed the
+        definition's tokens, newest first: (commit, parent, subject, old name, new name, old definition, new definition, old text,
+        new text). None when the walk leaves the file or meets no definition (INCLUDE_ASM) before `base`."""
+        key = (path, func, head, base)
+        if key in self._walks:
+            return self._walks[key]
+        with _InRoot(self.root):
+            out = self._walk(path, func, head, base)
+        self._walks[key] = out
+        return out
+
+    def _walk(self, path, func, head, base):
+        import fakematch
+        graph, name, steps, out = fakematch.file_graph(head, path), func, [], None
+        c = next(iter(graph), None)
+        while c is not None:
+            text_c = fakematch.git_show(c, path)
+            d = definition(text_c, name)
+            if d is None:
+                break
+            if fakematch.is_ancestor(c, base):
+                out = (name, list(d[0]), steps)
+                break
+            if c not in graph:
+                break
+            parents, subject = graph[c]
+            chosen = None
+            for q in parents:
+                old_text = fakematch.git_show(q, path)
+                pred = fakematch.predecessor(name, text_c, old_text)
+                if pred is None:
+                    continue
+                if pred[0] == name and pred[1] == d[0]:
+                    chosen = (q, pred, old_text)
+                    break
+                chosen = chosen or (q, pred, old_text)
+            if chosen is None or chosen[1][1] is None:
+                break                   # created in this file after `base`, moved in, or INCLUDE_ASM before
+            q, (old, old_def, _), old_text = chosen
+            if old_def != d[0] or old != name:
+                steps.append((c, q, subject, old, name, list(old_def), list(d[0]), old_text, text_c))
+            name, c = old, q
+        return out
+
+    def step_map(self, path, base, step):
+        """The rename map of one step of `walk` when fakematch proves it rename-only, else None. The proof is fakematch's own,
+        `body_change`, whole (the 11-19 rulings; m7-lintbase1fix #1): the shared-header member rename proof (PS1 and PC preprocessed
+        units), or a `[sym]` commit's default-name renames with their scoped symbol rows, a map that touches a member, tag or typedef
+        name refused (`sym_shared_names`), and no refused own, callee or global rename. A PC macro swap is no rename; a give-back to a
+        default spelling other than the function's own is not accepted here (it is a rename only as the second half of a pair the
+        history walk would have to see: promotion_finding), so it counts again. Returns {old: new}; a pad collapse's key is `x[0]`."""
+        import fakematch
+        c, q, subject, old, name, old_def, new_def, old_text, new_text = step
+        key = (path, c, q, old, name)
+        if key in self._steps:
+            return self._steps[key]
+        with _InRoot(self.root):
+            renames, rewrite, _hint, refused, own, _ = fakematch.body_change(subject, old_def, new_def, old_text, new_text, path, path,
+                                                                            q, c, old, name, base)
+        m = None
+        if refused:
+            pass
+        elif rewrite is not None:
+            if (rewrite[2].startswith(f"shared-header rename at {c[:12]}:") and list(rewrite[0]) == old_def
+                    and list(rewrite[1]) == new_def and old == name):
+                m = {(a + "[0]" if collapse else a): b for _, _, a, b, _, collapse in fakematch.body_rename_edits(old_def, new_def)}
+        elif renames and not any(fakematch.DEFAULT_NAME_RE.match(b) and (a, b) != own for a, b in renames.items()):
+            mapped = [(k, renames.get(t, t) if k == "id" else t) for k, t in old_def]
+            if mapped == new_def and (old == name or renames.get(old) == name):
+                m = dict(renames)
+        self._steps[key] = m
+        return m
+
     def proof(self, e, path, func, head_text, head_rev):
-        """(M, first line at HEAD) when `func`'s definition in `head_text` is the entry's BASE body or a proven rename of it, else None."""
+        """([M of each step, oldest first], first line at HEAD, {the steps' commits}) when `func`'s definition in `head_text` is the
+        entry's BASE body reached through steps each proved rename-only (`step_map`), else None. With no `head_rev` (a working tree)
+        the definition must be the checkout HEAD's, followed from there."""
         import fakematch
         base_text = self.show(e["base"], e["file"], CODEC.get(e["tool"], "utf-8"))
         old, new = definition(base_text, e["function"]), definition(head_text, func)
         if old is None or new is None or fakematch.compared_sha256(old[0]) != e["body_sha256"]:
             return None
-        if old[0] == new[0]:
-            return ({}, new[1]) if e["function"] == func else None
-        head = self.resolve(head_rev) if head_rev else None
+        head = self.resolve(head_rev or "HEAD")
         if head is None:
-            return None             # a working tree: no revision to prove a rename against
-        own = (e["function"], func) if e["function"] != func else None
-        m = fakematch.sym_renames("[sym] baseline", old[0], new[0], base_text, head_text, e["file"], path, e["base"], head, own)
-        if not m or (own and m.get(own[0]) != own[1]) or (not own and func in m):
             return None
-        return m, new[1]
+        walk = self.walk(path, func, head, e["base"])
+        if walk is None:
+            return None
+        name, at_base, steps = walk
+        if name != e["function"] or at_base != list(old[0]):
+            return None
+        tip = steps[0][6] if steps else at_base
+        if tip != list(new[0]):
+            return None             # the text checked is not the walk's (a working-tree edit, or another decoding)
+        maps = []
+        for step in reversed(steps):
+            m = self.step_map(path, e["base"], step)
+            if m is None:
+                return None
+            maps.append(m)
+        return maps, new[1], {s[0] for s in steps}
 
     def match(self, tool, rule, path, func, text, head_text, head_rev, commits=None):
         """The id of the baseline entry that takes this finding (`text` as the tool prints it, with its absolute line numbers), or
-        None. `head_text` is `path` at `head_rev` (None: the working tree, where only an unchanged body matches). For fakematch history,
-        `commits` are the walk's causal commits at HEAD."""
+        None. `head_text` is `path` at `head_rev` (None: the working tree, which must hold the checkout HEAD's definition). For
+        fakematch history, `commits` are the walk's causal commits at HEAD: they must be the entry's exactly, plus only commits of
+        steps `proof` proved rename-only (the exact history key; m7-lintbase1fix #2)."""
         path = os.path.normpath(path)
         cands = [e for e in self.entries() if e["tool"] == tool and e["rule"] == rule and os.path.normpath(e["file"]) == path]
         for e in cands:
             got = self.proof(e, path, func, head_text, head_rev)
             if got is None:
                 continue
-            m, start = got
-            if renamed_text(e["text"], m) != norm_text(text, start):
+            maps, start, proved = got
+            want = e["text"]
+            for m in maps:
+                want = renamed_text(want, m)
+            if want != norm_text(text, start):
                 continue
             if tool == "fakematch":
                 walk, was = set(commits or ()), set(e["commits"].split())
-                if not was <= walk or not all(self.after(c, e["base"]) for c in walk - was):
+                if not was <= walk or not walk - was <= proved:
                     continue
             self.skipped += 1
             return e["id"]
         return None
-
-    def after(self, commit, base):
-        """`commit` is not in `base`'s history (it came after the baseline)."""
-        import subprocess
-        r = subprocess.run(["git", "merge-base", "--is-ancestor", commit, base], cwd=self.root, capture_output=True)
-        return r.returncode == 1
 
 
 def skipped_note(n):

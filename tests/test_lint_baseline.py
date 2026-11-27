@@ -277,3 +277,115 @@ def test_an_extentlint_hit_is_skipped_on_a_rename_only_commit(repo):
     edit = commit(repo, {UNIT: (repo / UNIT).read_text().replace("== 2", "== 5")}, "edit")
     r = py(repo, "extentlint.py", "--range", base, edit)
     assert r.returncode == 1 and "BASELINE" not in r.stdout, r.stdout + r.stderr
+
+
+# --- m7-lintbase1fix: the whole rename proof per step, and the exact history key ----------------------------------------------------
+
+REC_H = "typedef struct StgRec {\n    char f03;\n    char mode;\n    char f56;\n} StgRec;\n"
+INC_SRC = '#include "rec.h"\n' + SRC
+
+
+@pytest.fixture
+def member_repo(tmp_path):
+    """The D7 finding of `repo`, with StgRec declared in a shared header and the overlay cpp config the rename proof preprocesses with."""
+    run(tmp_path, "git", "init", "-q")
+    base = commit(tmp_path, {
+        UNIT: INC_SRC, "include/rec.h": REC_H, SYMS: "func_8002F9C4 = 0x8002F9C4;\n",
+        "config/units.us.yaml": "overlays: {compiler: overlays}\n",
+        "config/compilers.yaml": ("default: {g: 0, cpp: {flags: [-undef, -nostdinc, -Iinclude]}}\n"
+                                  "units: {overlays: {cpp: {flags: [-undef, -nostdinc, -Iinclude, -DVERSION_US]}}}\n")}, "base")
+    write_baseline(tmp_path, base, "devicelint")
+    assert len(lint_accepted.Baseline(root=str(tmp_path)).entries()) == 1
+    return tmp_path, base
+
+
+def test_a_default_member_swapped_for_another_member_counts(member_repo):
+    """Review P2 #1: `a->f03` (a default-looking member name) changed to the existing member `a->mode` in a [sym] commit, no header
+    change. sym_renames alone would map f03 -> mode; the whole proof refuses it (a member name: sym_shared_names)."""
+    repo, base = member_repo
+    head = commit(repo, {UNIT: INC_SRC.replace("a->f03 == 2", "a->mode == 2")}, "[sym] st05: name the mode member")
+    r = devicelint(repo, base, head)
+    assert r.returncode == 1 and "BASELINE" not in r.stdout, r.stdout + r.stderr
+    assert "devicelint --range: 1 finding(s), 0 baseline finding(s) skipped" in r.stderr
+
+
+def test_a_shared_header_member_rename_skips_the_baseline_finding(member_repo):
+    """The control: the header renames the member f03 -> state and the body follows in the same commit (rulings 8/9, the whole-unit
+    proof under the PS1 and PC preprocessors): rename-only, so the finding stays baselined."""
+    repo, base = member_repo
+    head = commit(repo, {"include/rec.h": REC_H.replace("char f03;", "char state;"),
+                         UNIT: INC_SRC.replace("a->f03 == 2", "a->state == 2")}, "[sym] st05: name the state member")
+    r = devicelint(repo, base, head)
+    assert r.returncode == 0 and "BASELINE (bl-devicelint-ovl.st05-func_80101000-1)" in r.stdout, r.stdout + r.stderr
+    assert "devicelint --range: 0 finding(s), 1 baseline finding(s) skipped" in r.stderr
+
+
+def test_an_edit_then_a_restore_counts_again(member_repo):
+    """Every step after BASE is proved on its own: an edit and its restore, then a proved rename, count. (An edit and its restore
+    alone leave the endpoints equal, and devicelint --range lints no unchanged function; the rename alone is skipped: control.)"""
+    repo, base = member_repo
+    named = {UNIT: INC_SRC.replace("void func_80101000", "void Stg_test_hold"),
+             SYMS: "func_8002F9C4 = 0x8002F9C4;\nStg_test_hold = 0x80101000;\n"}
+    alone = commit(repo, named, "[sym] st05: name it")
+    r = devicelint(repo, base, alone)
+    assert r.returncode == 0 and "BASELINE (bl-devicelint-ovl.st05-func_80101000-1)" in r.stdout, r.stdout + r.stderr
+    run(repo, "git", "reset", "-q", "--hard", base)
+    write_baseline(repo, base, "devicelint")       # the reset removed the files the control's commit had added
+    assert len(lint_accepted.Baseline(root=str(repo)).entries()) == 1
+    commit(repo, {UNIT: INC_SRC.replace("a->f03 == 2", "a->f03 == 3")}, "edit")
+    commit(repo, {UNIT: INC_SRC}, "restore")
+    head = commit(repo, named, "[sym] st05: name it")
+    r = devicelint(repo, base, head)
+    assert r.returncode == 1 and "BASELINE" not in r.stdout, r.stdout + r.stderr
+
+
+def test_a_history_finding_counts_after_an_edit_and_its_restore(tmp_path):
+    """Review P2 #2: the history key is exact. The body and the finding text at HEAD are the baseline's, but the walk's causal
+    commits gained the edit and the restore, neither a proved rename: the finding counts again."""
+    p = history_repo(tmp_path)
+    src = (tmp_path / UNIT).read_text()
+    commit(tmp_path, {UNIT: src.replace("a->f0c = 7;", "a->f0c = 8;")}, "an edit")
+    head = commit(tmp_path, {UNIT: src}, "restore")
+    assert lint_accepted.definition_sha(src, "func_80101000") == lint_accepted.Baseline(root=str(tmp_path)).entries()[0]["body_sha256"]
+    r = fm(tmp_path, head)
+    assert r.returncode == 1 and "BASELINE" not in r.stdout, r.stdout + r.stderr
+    assert "fakematch --check: 1 finding(s), 0 baseline finding(s) skipped" in r.stderr
+
+
+def test_a_history_finding_stays_baselined_over_a_proved_rename_step(tmp_path):
+    """The one allowed difference in the causal key: a commit proved rename-only ([sym], a default-named parameter renamed)."""
+    run(tmp_path, "git", "init", "-q")
+    fun = (f"#ifdef NON_MATCHING\nvoid func_80101000(StgRec *arg0) {{\n    arg0->f04 = 1;\n}}\n#else\n"
+           f"INCLUDE_ASM(\"x\", func_80101000);\n#endif\n")
+    commit(tmp_path, {UNIT: fun, "src/pc/functest/main.c": '} tests[] = {\n    {"st05_func_80101000", t},\n',
+                      SYMS: "func_8002F9C4 = 0x8002F9C4;\n", "include/common.h": "\n"}, "base")
+    promoted = MARK + "void func_80101000(StgRec *arg0) {\n    arg0->f04 = 2;\n}\n"
+    p = commit(tmp_path, {UNIT: promoted}, "promote")
+    write_baseline(tmp_path, p, "fakematch")
+    head = commit(tmp_path, {UNIT: promoted.replace("arg0", "rec")}, "[sym] st05: name the parameter")
+    r = fm(tmp_path, head)
+    assert r.returncode == 0 and "BASELINE (bl-fakematch-ovl.st05-func_80101000-1)" in r.stdout, r.stdout + r.stderr
+    # the same rename outside a [sym] commit is no proved step: it counts
+    run(tmp_path, "git", "reset", "-q", "--hard", p)
+    write_baseline(tmp_path, p, "fakematch")       # the reset removed the files the [sym] commit had added
+    assert len(lint_accepted.Baseline(root=str(tmp_path)).entries()) == 1
+    head = commit(tmp_path, {UNIT: promoted.replace("arg0", "rec")}, "rename the parameter")
+    r = fm(tmp_path, head)
+    assert r.returncode == 1 and "BASELINE" not in r.stdout, r.stdout + r.stderr
+
+
+def test_the_review_probe_on_the_real_entry():
+    """The review's read-only probe, `bl-fakematch-main.game-Game_run_frame_loop-1` at its BASE: matched with its recorded commit
+    set, refused with one more causal commit that no step proved (1ef303e19e, a tools commit of this branch)."""
+    b = lint_accepted.Baseline(root=str(ROOT))
+    e = next((e for e in b.entries() if e["id"] == "bl-fakematch-main.game-Game_run_frame_loop-1"), None)
+    if e is None or b.resolve(e["base"]) is None:
+        pytest.skip("the entry or its BASE is not in this checkout")
+    if "line +" in e["text"]:
+        pytest.skip("the probe needs a text without line numbers")
+    text = b.show(e["base"], e["file"])
+    was = e["commits"].split()
+    assert b.match("fakematch", "fakematch history", e["file"], e["function"], e["text"], text, e["base"], commits=was) == e["id"]
+    extra = "1ef303e19ea7e8cbef99635921f0b91d692403f5"
+    assert b.match("fakematch", "fakematch history", e["file"], e["function"], e["text"], text, e["base"], commits=was + [extra]) is None
+    assert b.match("fakematch", "fakematch history", e["file"], e["function"], e["text"], text, e["base"], commits=was[1:]) is None
