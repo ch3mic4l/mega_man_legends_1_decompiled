@@ -33,7 +33,7 @@ static long long hook(int k,long long a,long long b,long long c){
     if(k==PB5_WAVE_SPAWN)c=(u8*)(uintptr_t)c-ps1ram;
     FT_CHECK(i<nc);if(i>=nc)return 0;FT_CHECK(k==kinds[i] && a==aa[i] && b==bb[i] && c==cc[i]);fm_save(&got);FT_CHECK(fm_equal(&at[i],&got));effect(ps1ram,k);return rets[i];
 }
-static void spawn(unsigned kind,unsigned first,unsigned end){for(unsigned j=first;j<end;j++)call(PB5_WAVE_SPAWN,rec,((long long)kind<<32)|j,(kind==44?0x11C204:0x11C2D4)+j*8);}
+static void spawn(unsigned kind,unsigned first,unsigned end){for(unsigned j=first;j<end;j++)call(PB5_WAVE_SPAWN,rec,(long long)((unsigned long long)kind*0x100000000ULL | j),(kind==44?0x11C204:0x11C2D4)+j*8);}
 static void model(void){
     u8 *p=want.ram;int ready=call(PB5_READY,rec,0,0),advance=0,count=0,clear=0;u32 step=p[rec+10],ticks,obj,j; /* PS1-layout */
     switch(step){

@@ -3408,7 +3408,7 @@ s32 st0b__Stg_lake_trigger_row_reached(void *p,s32 a){
 }
 void __real_st0b__Stg_spawn_lake_encounter_actor(void *p,s32 k,s32 s,u8 *e);
 void st0b__Stg_spawn_lake_encounter_actor(void *p,s32 k,s32 s,u8 *e){
-    if(ft_hook_pcbounds5_waves)ft_hook_pcbounds5_waves(PB5_WAVE_SPAWN,FTG_ARG(p),((long long)(u32)k<<32)|(u32)s,FTG_ARG(e));else __real_st0b__Stg_spawn_lake_encounter_actor(p,k,s,e);
+    if(ft_hook_pcbounds5_waves)ft_hook_pcbounds5_waves(PB5_WAVE_SPAWN,FTG_ARG(p),(long long)((unsigned long long)(u32)k*0x100000000ULL | (u32)s),FTG_ARG(e));else __real_st0b__Stg_spawn_lake_encounter_actor(p,k,s,e);
 }
 void __real_st0b__St0b_enter_mode_5_when_health_bar_empty(void *p);
 void st0b__St0b_enter_mode_5_when_health_bar_empty(void *p){
