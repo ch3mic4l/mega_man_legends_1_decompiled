@@ -52,8 +52,8 @@ mres=0; git merge --no-ff --no-commit $SHA >> $L 2>&1 || mres=1
 # a lane tip with the old single docs/naming.md / docs/naming-log.md (m7-namesplit1: master has them split into docs/naming/ and
 # docs/naming-log/ per unit): its changes since the merge base go into the split files (tools/namingsplit.py merge: both sides of
 # the lane's change re-split with the same function, each part merged three ways into master's), conflicted or clean (the hub's
-# `merge=union` merges the old file cleanly into nonsense); the hub is the split side's; a part with conflicts keeps its markers,
-# refused
+# `merge=union` merges the old file cleanly into nonsense); the hub is the split side's with the old side's edits to its retained
+# text merged three ways; a part or hub with conflicts keeps its markers, unmerged, refused
 routed=0; ns=0; : > "$S/ns.log"
 # (either side split: also master still old-format and the tip split, the merge that brings the split itself in after an
 # old-format lane tip landed first; namingsplit.py then routes master's changes into the tip's parts)
