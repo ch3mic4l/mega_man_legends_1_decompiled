@@ -9765,7 +9765,7 @@ void Map_visit_init(s32 restore) {
         s32 fill = -1;
 
         words_left = 0x27F;
-        bitmap_word = D_800BD3B4;
+        bitmap_word = &PS1_RAM_REF(s32, D_800BD3B4[0]);
         do {
             *bitmap_word-- = fill;
         } while (--words_left >= 0);

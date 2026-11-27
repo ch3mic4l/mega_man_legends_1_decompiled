@@ -53,7 +53,7 @@ rules:
     src/main/game_800203A8.c: {"D_800A39F0": 1}  # D_800A39F0:P2(R2-neg,Backdrop_draw_layers)
     src/main/game_800358F0.c: {"D_800BC818": 1}  # D_800BC818:P2(R2-neg,Fog_restore_stage)
     src/main/game_80037534.c: {"D_8009A598": 1}  # D_8009A598:P2(R2-neg,Camera_scene_reset)
-    src/main/game_800485E4.c: {"D_800BD3B4": 1, "D_800C1B7B": 1}  # D_800BD3B4:P2(R2-neg,Map_visit_init); D_800C1B7B:P2(R2-neg,Moji_cmd_E7_call_stock_choice)
+    src/main/game_800485E4.c: {"D_800C1B7B": 1}  # D_800C1B7B:P2(R2-neg,Moji_cmd_E7_call_stock_choice)
     src/main/game_8006259C.c: {"Debug_menu_phase+Debug_menu_work": 1}  # Debug_menu_phase+Debug_menu_work:R2(R2-call-call,Debug_menu_step)
     src/ovl/st06/text_80103438.c: {"D_800BBAB0+D_800BBAB2": 1, "D_80123A1C": 1}  # D_800BBAB0+D_800BBAB2:R2(R2-dyn-rw,St06_cue_spawn_and_set_entries_1_to_4); D_80123A1C:R3(R3-low,St06_cue_spawn_and_set_entries_1_to_4)
     src/ovl/st08/text_801105AC.c: {"D_800B51B0+D_800B51C4": 1}  # D_800B51B0+D_800B51C4:R2(R2-call-call,Stg_step_timed_trial)
