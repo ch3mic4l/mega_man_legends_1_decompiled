@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Prunes old test trees from tools/ci_local.sh's cache (task m7-ciprune1). Every farm test (tools/servbot_farmtest.sh ->
-# ci_local.sh --keep) leaves a ~2 GB worktree in ${XDG_CACHE_HOME:-~/.cache}/mml-ci/<sha9>-<YYYYMMDD>-<HHMMSS> plus its data under
+# ci_local.sh --keep) leaves a ~2 GB worktree in ${XDG_CACHE_HOME:-~/.cache}/mml-ci/<shortsha>-<YYYYMMDD>-<HHMMSS> plus its data under
 # the main repo's .git/worktrees (88 of them had grown to 175 GB + 22 GB, user 2026-11-09). servbot_farmtest.sh runs this once per
 # run, best effort. Only directories whose whole name matches that pattern are candidates: the <name>.logs directories beside
 # them (reviewers read them), farmtest-queue, the lock and ticket files and every other name are never touched.
@@ -12,8 +12,9 @@ usage() {
 Usage: tools/ci_prune.sh [--days N] [--dry-run] [--help]
 
 Removes ci_local.sh test trees older than N days (default 2) from ${XDG_CACHE_HOME:-~/.cache}/mml-ci.
-A candidate is a directory (not a symlink) whose whole name matches <9 hex>-<YYYYMMDD>-<HHMMSS> and whose
-date stamp is more than N days before now. It is kept when it is in use:
+A candidate is a directory (not a symlink) whose whole name matches <7-40 hex>-<YYYYMMDD>-<HHMMSS> (ci_local.sh's
+<shortsha> is `git rev-parse --short`, whose length grows with the repo) and whose date stamp is more than N days
+before now. It is kept when it is in use:
   - a process has its cwd, executable or an open file inside it (/proc/*/cwd, exe, fd);
   - a process's command line names it (/proc/*/cmdline; this script's own PIDs are skipped, so the check never
     matches itself);
@@ -70,11 +71,14 @@ limit=$((now - DAYS * 86400))
 declare -a OLD=()        # names of old candidates
 declare -A OLDSET=()     # name -> 1
 recent=0
+# ci_local.sh names a tree $(git rev-parse --short SHA)-$(date +%Y%m%d-%H%M%S); --short is 7 digits in a small repo and
+# grows as objects are added (9, then 10 here since ~2026-11-21), so any 7..40 hex digits (m7-ciprune2)
+NAME_RE='^([0-9a-f]{7,40})-([0-9]{8})-([0-9]{6})$'
 for p in "$CACHE"/*; do
   n=${p##*/}
-  [[ $n =~ ^[0-9a-f]{9}-([0-9]{8})-([0-9]{6})$ ]] || continue
+  [[ $n =~ $NAME_RE ]] || continue
   [[ -d $p && ! -L $p ]] || continue
-  d=${BASH_REMATCH[1]} t=${BASH_REMATCH[2]}
+  d=${BASH_REMATCH[2]} t=${BASH_REMATCH[3]}
   stamp=$(date -d "${d:0:4}-${d:4:2}-${d:6:2} ${t:0:2}:${t:2:2}:${t:4:2}" +%s 2>/dev/null) || continue  # not a real date: not ours
   if ((stamp < limit)); then OLD+=("$n"); OLDSET[$n]=1; else recent=$((recent + 1)); fi
 done
@@ -176,7 +180,7 @@ if [[ ${#OLD[@]} -gt 0 ]]; then
     fi
     for n in "${OLD[@]}"; do
       if [[ -z $sha ]]; then mark "$n" "pid $pid run of unresolved rev $rev"
-      elif [[ $sha == "${n:0:9}"* ]]; then mark "$n" "pid $pid run of $rev"; fi
+      elif [[ $sha == "${n%%-*}"* ]]; then mark "$n" "pid $pid run of $rev"; fi
     done
   done
 fi
