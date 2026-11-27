@@ -240,7 +240,7 @@ void func_801010C4(TitleCtl *ctl) {
 /* Title controller: at its counter f10 == 0 the object gets f15E = 0x2108; at 0x14A the records f2C and obj2 get f0C = 1; at 0x1AE the
  * object takes f09 = 1 and state 0; at 0x1B8 its f0B = 1; at 0x1EF the records f2C and obj2 get f0C = 2; at 0x219 the object takes f09 = 2
  * and state 0. */
-/* FAKEMATCH(frame-pad): inherited unused 8-byte frame slot; sibling Title_step_glyph_cues is in another st00 file (refused for MATCHING by the 2026-11-07 ruling). */
+/* FAKEMATCH(frame-pad): inherited unused 8-byte frame slot; siblings St00_scaling_object_step_toward_10_percent, St00_scaling_object_step_toward_100_percent and Stg_step_jittered_sprite are in st00/text_80111718.c (refused for MATCHING by the 2026-11-07 ruling). */
 void Title_step_cue_00_timed_actor_modes(TitleCtl *c) {
     StgRec *obj = PS1_P(StgRec, c->obj);
     /* unused frame slot shared with the sibling functions St00_scaling_object_step_toward_10_percent, St00_scaling_object_step_toward_100_percent, Stg_step_jittered_sprite (in other st00 source files): the same 8 B frame, registers saved at sp+none, unused local area sp+0..7 */
