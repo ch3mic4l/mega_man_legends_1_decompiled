@@ -77,3 +77,16 @@ Item 3: no legal, semantically complete 1–4-line candidate exhausted its 45-mi
 ## Carried
 
 Every remaining FUNCTIONAL row retains its unresolved need above. The 32 pre-existing historical FAKEMATCH findings are listed individually in the task report; no affected st00-st07 production file was edited. The prior review restore-assertion findings are repaired separately, preserving cleanup and withdrawing tautological assertions as evidence.
+
+## m7-stgpromo4fix r1: breakable tip-over
+
+The prior row claiming a real matrix/position owner for `Stg_breakable_tip_over` is superseded.
+`St00PointActorRec` belongs to D_8011CA10, not the breakable D_8011CD2C state table
+(`Stg_init_flagged_ruin_object`, `Stg_step_breakable_ruin_hit`, `Stg_breakable_tip_over`).
+Its MATRIX translation overlaps this kind's heading at +0x30. Restored the original
+FUNCTIONAL C from the parent of de5ba31b00, including its NON_MATCHING wrapper,
+raw matrix view and original arithmetic. The assembly-derived focused fixture stays.
+A rotation-only owning layout would need a new library-facing view: the current
+MATRIX API and split-pad helper require MATRIX *, whose translation fields are not
+this kind's layout. No overlapping union or unapproved access device is retained.
+The PS1 side uses INCLUDE_ASM; this is a demotion, not a renewed byte-match claim.
