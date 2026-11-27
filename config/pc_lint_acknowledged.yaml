@@ -50,7 +50,6 @@ rules:
   extern-bounds:
     src/main/game_800155A4.c: {"D_800C3558+D_800C356D": 1, "D_800C3558+D_800C356F": 1}  # D_800C3558+D_800C356D:R2(R2-call-call,Game_spawn_state); D_800C3558+D_800C356F:R2(R2-call-call,Game_spawn_state)
     src/main/game_800485E4.c: {"D_800C1B7B": 1}  # D_800C1B7B:P2(R2-neg,Moji_cmd_E7_call_stock_choice)
-    src/main/game_8006259C.c: {"Debug_menu_phase+Debug_menu_work": 1}  # Debug_menu_phase+Debug_menu_work:R2(R2-call-call,Debug_menu_step)
     src/ovl/st08/text_801105AC.c: {"D_800B51B0+D_800B51C4": 1}  # D_800B51B0+D_800B51C4:R2(R2-call-call,Stg_step_timed_trial)
     src/ovl/st0b/text_80116A88.c: {"D_8011C204+D_8011C2D4": 1}  # D_8011C204+D_8011C2D4:R2(R2-call-call,Stg_lake_step_spawn_waves)
     src/ovl/st0c/text.c: {"D_800B51B0+D_800B55FE": 1}  # D_800B51B0+D_800B55FE:R1(R1-exact-rw,Stg_entry_setup)
