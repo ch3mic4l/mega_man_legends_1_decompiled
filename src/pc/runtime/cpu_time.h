@@ -36,6 +36,18 @@
 #define PC_CPU_CLEAR_WORD_DECICYCLES 70u         /* Memory_range_zero's word clear: 7 cycles a word (m7-cdlag4: all 72 calls of cdlag2's script
                                                   * to pass 7000, 78,452 words, 549,164 cycles, every call exactly 7 a word) */
 
+/* The stage set-up after a stage's data is in (m7-cdphase1: Stage_main_step's first pass, Redux 8.2 M cycles on Clozer's earned cards, 2,180
+ * ticks, which the PC spent in no time; the CD read the next pass issues then fell 89 ticks earlier in its vblank, and its finish a pass early).
+ * Fitted on two stage loads (Clozer area 5 and Apple Market, Redux `-interpreter`, exec breakpoints with the cycle counter); each segment's
+ * total is within 3 ticks of these rates, the interrupt time Redux spends inside the loops included. */
+#define PC_CPU_IDX_RECORD_DECICYCLES 210u        /* Stage_idx_hed_init: one IDX record looked at (2,048 a call: 43,025 cycles with no HED record) */
+#define PC_CPU_IDX_HED_STEP_DECICYCLES 372u      /* ... and one HED record compared: 37.2 cycles (Clozer 37,270 steps 1,388,948 cycles, Apple Market 1,638 steps 36.3 a step) */
+#define PC_CPU_LIGHT_ITEM_DECICYCLES 1100u       /* Light_bake_item_faces: a call (110 cycles; the per-call fits 89 and 133) */
+#define PC_CPU_LIGHT_SKIP_DECICYCLES 240u        /* ... a primitive it skips (24 cycles; fits 22 and 26) */
+#define PC_CPU_LIGHT_PRIM_DECICYCLES 5150u       /* ... a primitive it lights: OuterProduct0, VectorNormal, NormalColorCol (515 cycles; fits 511 and 520) */
+#define PC_CPU_MASK_ZERO_DECICYCLES 126u         /* Stage_image_set_stp_bits: a zero halfword (12.6 cycles) */
+#define PC_CPU_MASK_SET_DECICYCLES 325u          /* ... a nonzero one, stored back (32.5 cycles; Clozer 4,026 / 4,166 in 187,922 cycles, Apple Market 2,440 / 5,752 in 219,422) */
+
 void pc_cpu_time_enable(int on);   /* also clears the carried fraction */
 int pc_cpu_time_enabled(void);
 
