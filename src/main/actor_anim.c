@@ -260,7 +260,7 @@ void Actor_anim_step_secondary(void *record, s32 mode_or_control, s32 control) {
     AnimEntry *entry;
     u32 entry_addr;
     u32 entry_or_expired;
-    /* unused: sizes the original's 8 B leaf frame (the FAKEMATCH device above) */
+    /* unused: sizes the original's 8 B leaf frame (the frame-pad device above) */
     u8 pad[8];
 
     entry_or_expired = actor->entry;
@@ -345,7 +345,7 @@ void func_80032538(void *rec) {
     s32 scratch;
     u32 next;
     u8 *word_ptr;
-    /* unused: sizes the original's 32 B frame (the FAKEMATCH device above; the same frame in Load_screen_end_step1, Load_screen_end_step and
+    /* unused: sizes the original's 32 B frame (the frame-pad device above; the same frame in Load_screen_end_step1, Load_screen_end_step and
      * Music_request_area_sequence_change, all in other files) */
     u8 pad[8];
 

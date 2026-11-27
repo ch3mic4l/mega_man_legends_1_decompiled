@@ -1708,7 +1708,7 @@ void Start_weapon_charge_draw(s32 slot_index) {
     s32 charge_limit = Weapon_get_slot_max_charge(D_800B51B0, slot_index);
     u32 *digits;
     u32 *disp_slot;
-    /* unused: sizes the original's 56 B frame (the FAKEMATCH device above; the same slot in Hud_draw_weapon_gauge's and Cd_state_read_chunks' asm) */
+    /* unused: sizes the original's 56 B frame (the frame-pad device above; the same slot in Hud_draw_weapon_gauge's and Cd_state_read_chunks' asm) */
     u8 pad[8];
 
     if (charge_limit < 0x7FFF) {
