@@ -655,10 +655,10 @@ void St0d_cue_place_boat_shop_actor(StgRec *rec) {
         ((StgPos32 *)((u8 *)t + 0x1C))->y = 0xFE230000;
         ((StgPos32 *)((u8 *)t + 0x1C))->z = 0xFEFC0000;
         t->f56 = 0x5C7;
-        Scene_spawn_record(&D_8010C874);
+        Scene_spawn_record(&PS1_RAM_REF(u8, D_8010C874));
     }
     if (rec->f10 == 0x5A) {
-        Scene_spawn_record(&D_8010C89C);
+        Scene_spawn_record(&PS1_RAM_REF(u8, D_8010C89C));
     }
 }
 
@@ -684,7 +684,7 @@ extern s32 D_8010C888;
  * once the motion gate is clear. */
 void St0d_step_boat_shop_spawn_cue(StgRec *scene) {
     if (scene->f10 == 0) {
-        Scene_spawn_record((u8 *)&D_8010C888);
+        Scene_spawn_record((u8 *)&PS1_RAM_REF(s32, D_8010C888));
         Fade_start_task(2U);
     }
     if (D_80098A72 == 0) {
