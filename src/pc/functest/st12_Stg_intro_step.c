@@ -197,6 +197,9 @@ static void model(u8 *im, Log *l, unsigned flaw) {
 typedef void StepFn(StgRec *);
 
 static int run_case(const char *what, const char *fn, StepFn *step, u32 seed, unsigned t, unsigned seen[NFLAW + 1]) {
+    FtGenHook *old_gen = ft_gen_hook;
+    FtFree *old_free = ft_hook_func_80031824;
+    FtVoidHook *old_camera = ft_hook_camera_end_restore;
     u32 k, s = seed * 2654435761u + 977u;
     int ok = 1;
     unsigned f;
@@ -242,9 +245,9 @@ static int run_case(const char *what, const char *fn, StepFn *step, u32 seed, un
     ft_hook_func_80031824 = hook31824;
     ft_hook_camera_end_restore = hookcam;
     step((StgRec *)(ps1ram + REC));
-    ft_gen_hook = NULL;
-    ft_hook_func_80031824 = NULL;
-    ft_hook_camera_end_restore = NULL;
+    ft_gen_hook = old_gen;
+    ft_hook_func_80031824 = old_free;
+    ft_hook_camera_end_restore = old_camera;
 
     if (clog.n != mlog.n || memcmp(clog.c, mlog.c, sizeof(Call) * (size_t)(mlog.n < MAXCALL ? mlog.n : MAXCALL)) != 0) {
         fprintf(stderr, "%s (%s, seed %u): the call log differs (%d calls, model %d)\n", fn, what, seed, clog.n, mlog.n);
@@ -352,10 +355,20 @@ void functest_st12_Stg_intro_step(void) {
     free(old_ram);
 }
 
-/* st13 Stg_intro_step (FAKEMATCH, m7-retry33b) has its own registry row: the same cases as before, run on their own. */
+/* st13 Stg_intro_step (inherited FAKEMATCH) has its own registry row: the same cases, run on their own. */
+/* A fixture must return the hooks its caller supplied, including non-NULL hooks. */
+static long long intro_gen_sentinel(int kind, long long a, long long b, long long c) {
+    (void)kind; (void)a; (void)b; (void)c; FT_CHECK(0); return 0;
+}
+static void intro_free_sentinel(u8 *rec) { (void)rec; FT_CHECK(0); }
+static void intro_camera_sentinel(void) { FT_CHECK(0); }
+
 void functest_st13_Stg_intro_step(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     u8 old_scr[PS1_SCRATCH_SIZE];
+    FtGenHook *old_gen = ft_gen_hook;
+    FtFree *old_free = ft_hook_func_80031824;
+    FtVoidHook *old_camera = ft_hook_camera_end_restore;
     unsigned i;
     u32 k;
 
@@ -364,13 +377,24 @@ void functest_st13_Stg_intro_step(void) {
     memcpy(old_scr, g_scratch, PS1_SCRATCH_SIZE);
     for (k = 0; k < PS1_RAM_SIZE; k++)
         pat_ram[k] = (u8)((k * 2654435761u) >> 24);
+    ft_gen_hook = intro_gen_sentinel;
+    ft_hook_func_80031824 = intro_free_sentinel;
+    ft_hook_camera_end_restore = intro_camera_sentinel;
     for (i = 0; i < 1600; i++) {
         char name[32];
 
         snprintf(name, sizeof name, "case %u", i);
         FT_CHECK(run_case(name, "st13 Stg_intro_step", st13__Stg_intro_step, 0xF000u + i * 19u, i, NULL));
+        FT_CHECK(ft_gen_hook == intro_gen_sentinel);
+        FT_CHECK(ft_hook_func_80031824 == intro_free_sentinel);
+        FT_CHECK(ft_hook_camera_end_restore == intro_camera_sentinel);
     }
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);
     memcpy(g_scratch, old_scr, PS1_SCRATCH_SIZE);
+    FT_CHECK(memcmp(ps1ram, old_ram, PS1_RAM_SIZE) == 0);
+    FT_CHECK(memcmp(g_scratch, old_scr, PS1_SCRATCH_SIZE) == 0);
+    ft_gen_hook = old_gen;
+    ft_hook_func_80031824 = old_free;
+    ft_hook_camera_end_restore = old_camera;
     free(old_ram);
 }

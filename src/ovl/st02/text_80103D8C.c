@@ -536,7 +536,7 @@ typedef struct {
 /* Draws active Stg_glow_entries glow entries while f0D is set, using scaled record x/y,
  * entry colour/size/tile, SCRATCHPAD(0x70) primitives and the display-buffer ordering table.
  * Covered by the st02_Stg_glow_draw equivalence fixture. */
-/* FAKEMATCH(carry-temp): the display buffer's OT address is read into ot before the unrelated clut and tpage stores and linked after them (refused 2026-11-02, hard-m7-stageasm19) */
+/* FAKEMATCH(carry-temp, edited body): the display buffer's OT address is read into ot before the unrelated clut and tpage stores and linked after them (refused 2026-11-02, hard-m7-stageasm19) */
 void Stg_glow_draw(StgRec *object) {
     StgFx *fx = (StgFx *)object;
     s32 i;

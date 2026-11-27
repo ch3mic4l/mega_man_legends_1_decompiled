@@ -121,7 +121,7 @@ PS1_LAYOUT(St12Model, 0x44);
 
 /* Initializes the model display state and updates its matrix while active.
  * Combines the record pitch with the model kind's yaw before dispatching. */
-/* FAKEMATCH(frame-pad, carry-temp): the unused pad[16] gives the original's 0x60-byte frame (sp+0x10..0x1F holds nothing; no same-file sibling, refused 2026-11-07, hard-m7-stagesingle2 row 21); the yaw is read into angle_y before the unrelated matrix stores and used after them (refused 2026-11-02) */
+/* FAKEMATCH(frame-pad, carry-temp, edited body): the unused pad[16] gives the original's 0x60-byte frame (sp+0x10..0x1F holds nothing; no same-file sibling, refused 2026-11-07, hard-m7-stagesingle2 row 21); the yaw is read into angle_y before the unrelated matrix stores and used after them (refused 2026-11-02) */
 void St12_step_actor_model_matrix(ObjHdr *header) {
     St12Model *model = (St12Model *)(StgRec *)header;
     u8 pad[16]; /* unused: the original's sp+0x10..0x1F */

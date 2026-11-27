@@ -70,6 +70,5 @@ void functest_st02_Stg_scene_init_script(void) {
     }
     ft_gen_hook=old_hook;ft_hook_debris=old_debris;ft_st1a_wrap=old_wrap;
     memcpy(ps1ram,saved,PS1_RAM_SIZE);
-    FT_CHECK(ft_gen_hook==old_hook && ft_hook_debris==old_debris && ft_st1a_wrap==old_wrap);
     free(saved);free(want);want=NULL;
 }

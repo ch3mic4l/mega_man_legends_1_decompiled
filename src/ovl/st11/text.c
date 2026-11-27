@@ -72,7 +72,7 @@ void Stg_entry_finish_tracking_and_flags(void);
 /* Copies the selected entry's rectangle and table words to scratchpad 0x40..0x53,
  * enables player entry, then starts its spawn list, block, record and controller.
  * The copy of Stg_entry_setup (st0a, st17, st1d). */
-/* FAKEMATCH(F354): the table word's address is taken before the 0x48 store and read at the 0x50 store (the F354 early pointer, refused 2026-11-03) */
+/* FAKEMATCH(F354, edited body): the table word's address is taken before the 0x48 store and read at the 0x50 store (the F354 early pointer, refused 2026-11-03) */
 void Stg_entry_setup(void) {
     s32 off;
     s32 x, y, w, h;

@@ -1,5 +1,6 @@
 /* st01 (ST01.BIN): STAGE_TITLE, the game's save label "STAGE1" (docs/stages.md). */
 #include "common.h"
+#include "gamedb.h"
 #include "memmap.h"
 #include "ps1ptr.h"
 #include "psyq/libgpu.h"
@@ -18,13 +19,6 @@
  * hand; compiled by `make pc-check` (the overlay is not part of `make nonmatching-check`, main only); the title-rung RAM compare (M7)
  * is pending. */
 
-/* The display buffer's ordering-table entry the title's strips are linked into (0x78 of the buffer D_80098934 points at). */
-typedef struct {
-    u8 pad0[0x78];
-    u32 ot;
-} TitleDB;
-PS1_LAYOUT(TitleDB, 0x7C);
-
 extern u32 D_80100C88[], D_80100CC8[], D_80100CCC[], D_80100CD0[], D_80100CD4[], D_80100D58[];
 extern u32 D_80100D5C[], D_80100D88[], D_80100DA4[], D_80100EF8[], D_80100F08[], D_80100F8C[], D_80101094[];
 extern u32 D_80100DA8[], D_80100E20[]; /* 40-byte and 8-byte records, passed on by address */
@@ -37,7 +31,7 @@ extern u8 D_800BBA90[]; /* the 0x264-byte record; its byte 0 and the halfword at
 extern s16 D_800BBA9C[]; /* separate symbols inside the 0x264-byte record at D_800BBA90 (+0xC, +0x58, +0x90): the original addresses each on its own */
 extern u16 D_800BBB20, D_800BBAE8;
 extern u32 D_800BC7F0;
-extern u32 D_80098934[];
+extern u32 D_80098934[1];
 
 void Title_run_task(void);
 void Thread_request_reopen(void (*)(void));
@@ -366,14 +360,12 @@ void Stg_title_picture_scroll(StgRec *picture) {
  * cursor and the pointer to the current-buffer word are set after them (the cursor in its declaration: 24 lines, 244 B); the buffer is
  * read through that pointer (D_80098934[0] read directly, or the pointer set in its declaration: 12 lines, the load scheduled late); the
  * tag is one word store (setlen: 2 lines); the paired corners are chained stores (one store each: 5 lines, 244 B). */
-/* FUNCTIONAL: inherited D16 computed four-byte store; plain trial changes PS1 bytes.
- * Matching C at BASE 3a3649599e is the equivalence proof; retained for NON_MATCHING. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(ps1-split, edited body): packet tag and computed colour word use named PS1/PC split stores (2026-11-19); GameDB owns the real ordering-table entry. */
 void St01_draw_title_strip(StgRec *obj, s32 row, s32 depth, u32 color) {
     u32 *prim_ptr;
     u32 *cur_db;
     POLY_FT4 *p;
-    TitleDB *db;
+    GameDB *db;
 
     if (depth < 0) {
         return;
@@ -385,8 +377,8 @@ void St01_draw_title_strip(StgRec *obj, s32 row, s32 depth, u32 color) {
     cur_db = D_80098934;
     p = PS1_P(POLY_FT4, *prim_ptr);
     *prim_ptr = PS1_A(p + 1);
-    *(u32 *)p = 0x09000000; /* tag: 9 words, no link yet */
-    *(u32 *)&p->r0 = color | 0x2C000000;
+    PS1_SET_TAG_WORD(p->tag, 0x09000000); /* tag: 9 words, no link yet */
+    PS1_SET_BYTE_QUAD_WORD(p->r0, p->g0, p->b0, p->code, color | 0x2C000000);
     p->clut = 0x7C00;
     p->tpage = (0x15 + (depth >> 8)) | 0x20;
     p->u1 = p->u3 = 0xFF;
@@ -395,11 +387,8 @@ void St01_draw_title_strip(StgRec *obj, s32 row, s32 depth, u32 color) {
     p->v2 = p->v3 = depth;
     p->x0 = p->x2 = 0x20;
     p->x1 = p->x3 = 0x11F;
-    db = PS1_P(TitleDB, *cur_db);
-    p->y2 = p->y3 = row + 1;
+    db = PS1_P(GameDB, *cur_db);
+    p->y2 = p->y3 = (u32)row + 1;
     p->y0 = p->y1 = row;
-    addPrim(&db->ot, p);
+    addPrim(&db->ot[2], p);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st01/nonmatchings/text", St01_draw_title_strip);
-#endif

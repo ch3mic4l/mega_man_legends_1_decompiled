@@ -388,7 +388,7 @@ extern s8 D_800987D4[];
  * highlights the cursor and tracks the confirmed row, then writes that
  * choice to both player halfwords at +0x170 and +0x172 on close.
  * Weapon_dispatch_special uses +0x170. */
-/* FAKEMATCH(carry-temp): each row's flag word is read into `flags` before the unrelated D_800987D4 store and passed after it; the two are distinct objects, so carry Q2 does not apply (refused 2026-11-02) */
+/* FAKEMATCH(carry-temp, edited body): each row's flag word is read into `flags` before the unrelated D_800987D4 store and passed after it; the two are distinct objects, so carry Q2 does not apply (refused 2026-11-02) */
 s32 Dbg_menu_step_special_weapon(ModeMenuRec *rec) {
     s32 i;
     s8 sel; /* the field's type; s32 gives 35 differing lines, 872 -> 868 B */
