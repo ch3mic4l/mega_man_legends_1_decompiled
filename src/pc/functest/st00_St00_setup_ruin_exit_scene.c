@@ -57,6 +57,5 @@ void functest_st00_St00_setup_ruin_exit_scene(void) {
     }
     ft_gen_hook = old_hook; ft_st1a_wrap = old_wrap;
     memcpy(ps1ram, saved, PS1_RAM_SIZE);
-    FT_CHECK(ft_gen_hook == old_hook && ft_st1a_wrap == old_wrap);
     free(expected); free(saved); expected = NULL;
 }
