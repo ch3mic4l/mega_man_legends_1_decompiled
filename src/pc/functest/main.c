@@ -79,6 +79,8 @@ void functest_st18_St18_play_four_frame_uv_anim_once(void);
 void functest_st13_Stg_obj_init_child(void);
 void functest_st14_Stg_obj_init_child(void);
 void functest_st14_Stg_title_controller_phase_2_cue_row_1(void);
+void functest_st0e_Stg_title_controller_phase_2_cue_row_1(void);
+void functest_st0e_Stg_title_controller_phase_4_start_row_5(void);
 void functest_st14_Stg_title_controller_phase_3_cue_rows_2_to_4(void);
 void functest_st14_Stg_title_controller_phase_4_start_row_5(void);
 void functest_st14_Stg_title_controller_phase_5_sequences(void);
@@ -1100,6 +1102,8 @@ static const struct {
     {"st14_Stg_obj_init_child", functest_st14_Stg_obj_init_child},
     {"st14_Stg_title_controller_init", functest_st14_Stg_title_controller_init},
     {"st14_Stg_title_controller_phase_2_cue_row_1", functest_st14_Stg_title_controller_phase_2_cue_row_1},
+    {"st0e_Stg_title_controller_phase_2_cue_row_1", functest_st0e_Stg_title_controller_phase_2_cue_row_1},
+    {"st0e_Stg_title_controller_phase_4_start_row_5", functest_st0e_Stg_title_controller_phase_4_start_row_5},
     {"st14_Stg_title_controller_phase_3_cue_rows_2_to_4", functest_st14_Stg_title_controller_phase_3_cue_rows_2_to_4},
     {"st14_Stg_title_controller_phase_4_start_row_5", functest_st14_Stg_title_controller_phase_4_start_row_5},
     {"st14_Stg_title_controller_phase_5_sequences", functest_st14_Stg_title_controller_phase_5_sequences},
