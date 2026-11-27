@@ -1689,7 +1689,7 @@ void Light_stage_models(void) {
             words += 1 + (header_word & 0xFF);
 
             for (item_word = 0; item_word < twice_count; item_word += 2) {
-                Light_bake_item_faces((u8 *)&words[item_word]);
+                Light_bake_item_faces(&words[item_word]);
             }
         }
     }
@@ -1734,26 +1734,23 @@ void Light_fixed_models(void) {
         /* The header value is consumed before words becomes the item cursor. */
         words += 1 + (header_word & 0xFF);
         for (item_word = 0; item_word < twice_count; item_word += 2) {
-            Light_bake_item_faces((u8 *)&words[item_word]);
+            Light_bake_item_faces(&words[item_word]);
         }
     }
 }
 
-/* An item (+4: a primitive count in the top byte, the address of the primitive array below it): lights each 16-byte primitive: a flags
+/* An item (two list words; item[1]: a primitive count in the top byte, the address of the primitive array below it): lights each 16-byte primitive: a flags
  * word (skipped when bit 26 is set and bit 24 is clear), then three packed corners (signed bytes, the y bytes negated); the face normal (the cross
  * product of two edges, scaled down to keep its largest component under 0x6883, then VectorNormal) goes through NormalColorCol with a
  * mid-grey colour and the result replaces the low 24 bits of the flags word. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL (m7-mainpromo6fix r1): back from FAKEMATCH, its local Item view had one accessed field (review P2; 2026-11-10 ruling). Fixture src/pc/functest/Light_bake_item_faces.c (docs/hard-m7-mainretry4.md). */
-void Light_bake_item_faces(u8 *item) {
+/* FAKEMATCH(ps1-split, edited body): the lit colour is read whole through PS1_GET_BYTE_QUAD_WORD (R1) and in.cd keeps the original's unset slot through PS1_RESIDUE (R2) (user 2026-11-19). Fixture src/pc/functest/Light_bake_item_faces.c (docs/hard-m7-mainretry4.md). */
+void Light_bake_item_faces(u32 *item) {
     SVECTOR v[3];
     CVECTOR in, out;
     VECTOR e1, e2, n, ns;
     typedef struct { u32 flags; s32 a, b, c; } Prim;
     PS1_LAYOUT(Prim, 16);
-    typedef struct { u32 w0; u32 prims; } Item; /* w0 is not read here; prims: the count in the top byte, the array address below it */
-    PS1_LAYOUT(Item, 8);
-    u32 w = ((Item *)item)->prims;
+    u32 w = item[1]; /* the callers pass &words[i] of a u32 list; item[0] is not read here */
     s32 cnt = w >> 24;
     Prim *prim = PS1_KUSEG_P(Prim, w & PSX_TAG_ADDR_MASK);
 
@@ -1811,9 +1808,6 @@ void Light_bake_item_faces(u8 *item) {
         prim++;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", Light_bake_item_faces);
-#endif
 
 /* The node address the stage's HED table (include/stagedata.h, STAGE_HED) pairs with the key key: the first record whose key word equals it, going on
  * while the node word of the next record is not 0 (the {0, 0} terminator) and not past 0x800 records; 0 when there is none.
