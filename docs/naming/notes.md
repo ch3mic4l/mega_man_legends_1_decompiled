@@ -1486,4 +1486,3 @@ All six 64-B full-extent copies (`tools/families.py --extent`, family 264 at BAS
 ## m7-stgfam5plus5 r1: st1a individually evidenced wrappers
 
 ## m7-stgsingle30 r1 new singleton names
-
