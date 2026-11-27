@@ -6,7 +6,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
-| lane4 | m7-r4latch1 r1 (mml-m7-r4latch1-r1): R4a reverb send latched at key-on ([R], user ruling 2026-11-27): `src/pc/spu/{mix.c,voice.c,spu.h}`, `src/pc/sputest/sputest.c`, `tools/pc/r4_send.py` and its test, `docs/sound-d9-reverb.md`, `docs/sound-d9-plan.md` S20 row, `docs/playthrough/README.md` blocker line, the hybrid-rule list; live running/parked tasks (cdphase5, mainpromo7, farmnode2) name none of these | claimed |
+| lane4 | m7-r4latch1 r1 (mml-m7-r4latch1-r1): R4a reverb send latched at key-on ([R], user ruling 2026-11-27): `src/pc/spu/{mix.c,voice.c,spu.h}`, `src/pc/sputest/sputest.c`, `tools/pc/r4_send.py` and its test, `docs/sound-d9-reverb.md`, `docs/sound-d9-plan.md` S20 row, `docs/playthrough/README.md` blocker line, the hybrid-rule list; live running/parked tasks (cdphase5, mainpromo7, farmnode2) name none of these | released: send latched at the key on's sample ([R]); Redux capture replays exactly through it; S20 still FAIL 15/122 (retimed 122/167), next divergence named in docs/sound-d9-reverb.md; farm test: lane tip (orchestrator) |
 
 ## Coordination point: `game_80037534.c`
 
