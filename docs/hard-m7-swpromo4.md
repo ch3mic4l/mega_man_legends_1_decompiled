@@ -2,6 +2,8 @@
 
 BASE: `c28f7fb472210e8bda13524d72d236d54b5df836` (Step 0 merge of master).
 
+Fix round m7-swpromo5 r1 supersedes the unresolved current dispositions below: see `docs/hard-m7-swpromo5.md` and `.team/m7-swpromo5-r1-report.md`. This document preserves the swpromo4 measurements and its unfinished 35-minute attempt; those old needs are not new attempts.
+
 MATCHING: 0 functions / 0 B. FAKEMATCH: 4 functions / 1616 B.
 Retained FUNCTIONAL: 98 functions / 52888 B. Pool: 102 functions / 54504 B.
 Clip 07 removes one redundant `(u8)` cast identified by formlint; its edited-body marker records that repair.
