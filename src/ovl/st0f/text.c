@@ -111,10 +111,10 @@ extern u32 D_80104E24[];
  * D_80104DE4[D_800C1B62[0]][D_800C1B61[0]] with &D_800989F8. */
 void Stg_area_handler_run(void) {
     if (Sce_flag_test(0x1FF) == 0) {
-        PS1_FN(StgArgFnR, D_80104E24[D_800C1B61[0]])(&D_800989F8);
+        PS1_FN(StgArgFnR, D_80104E24[D_800C1B61[0]])(&PS1_RAM_REF(s32, D_800989F8));
     }
     if (Sce_flag_test(0x1FF) != 0) {
-        PS1_FN(StgArgFn, PS1_P(u32, D_80104DE4[D_800C1B62[0]])[D_800C1B61[0]])(&D_800989F8);
+        PS1_FN(StgArgFn, PS1_P(u32, D_80104DE4[D_800C1B62[0]])[D_800C1B61[0]])(&PS1_RAM_REF(s32, D_800989F8));
     }
 }
 
