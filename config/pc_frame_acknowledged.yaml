@@ -11,13 +11,14 @@
 # (git history: the file before m7-cdflip1).
 # User ruling 2026-11-26 ~21:15, m7-cdphase3-r1 option A: keep R16 psx-spx order.
 moments:
-  clozer-area5-later:
-    class: gpu
-    items: [R16]
-    px: 2
-    note: "User ruling 2026-11-26 ~21:15 option A; cd12+181 primitive486 (GP0 38h) overlap winner, psx-spx quad order retained (docs/pc-redux.md R16)."
-  clozer-area9-later:
-    class: gpu
-    items: [R16]
-    px: 1
-    note: "User ruling 2026-11-26 ~21:15 option A; cd12+181 primitive84 (GP0 2Ch) overlap winner, psx-spx quad order retained (docs/pc-redux.md R16)."
+# Deferred with the charge-only moments (whole-chain-green gate, user accepted recommendation).
+#   clozer-area5-later:
+#     class: gpu
+#     items: [R16]
+#     px: 2
+#     note: "User ruling 2026-11-26 ~21:15 option A; cd12+181 primitive486 (GP0 38h) overlap winner, psx-spx quad order retained (docs/pc-redux.md R16)."
+#   clozer-area9-later:
+#     class: gpu
+#     items: [R16]
+#     px: 1
+#     note: "User ruling 2026-11-26 ~21:15 option A; cd12+181 primitive84 (GP0 2Ch) overlap winner, psx-spx quad order retained (docs/pc-redux.md R16)."
