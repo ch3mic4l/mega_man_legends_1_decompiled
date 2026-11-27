@@ -158,6 +158,20 @@ plays from New Game through the ending and back to the title in 38 links with ze
 [P3](pc-playthrough.md#p3-play-coverage-by-stage) stage coverage and the investigated [P9 near-camera cases](pc-p9.md)
 are closed. The original [P12 story gate and P13 walker stall](pc-playthrough.md#problems-the-most-blocking-first) are resolved.
 
+**Dry run, 2026-11-26** (m7-reldry3 r1, master `85c1f87f74`; rerun the whole list at the tag revision):
+
+| Gate | Result |
+| --- | --- |
+| Two fresh clones by this guide alone (`git clone`, `make setup`, `tools`, the CHD link, `extract`, `make`) | both PASS, about 15 min each; gaps fixed in this guide (expected `make pc` warnings, timings, reproducibility note) |
+| `make check` (each clone) | PASS: `all 251 files byte-identical`, `verify: build/us/MML.bin matches SLUS-00603` |
+| `make pc-check`, `make hygiene`, `make pc` (each clone) | PASS (exit 0) |
+| `make release-check` (clone a, local window) | PASS (373/373 milestones; 1539 s wall; cd-timing cpu), 0 WARN, results record the revision and no dirty files |
+| `make pc-test-farm` (clone a) | PASS (221,997,486 checks, 1275 functions, 24 jobs); `pc-cardtest` PASS |
+| `make pc-san-test-farm` (clone a) | PASS (24 programs, 12 negative controls, disc checks and CHD game run ran) |
+| Clone a vs clone b binaries | PS1 identical (`make check`); `pc_game` / `pc_functest` differ only in the checkout path and build ID (see [Local equality checks](#local-equality-checks)) |
+| Headless first-run evidence (table above) | every row reproduced: first run exit 2 + `config.ini`, title at pass 142, SIGINT 130 / SIGTERM 143, first ruin exit 0, Save 2 saves 0 bad, Continue 3 saves 0 bad |
+| Desktop first-run check, release listening | the user's; not run |
+
 **Still open for 1.0.** See [What still blocks 1.0](playthrough/README.md#what-still-blocks-10) for the current list of open 1.0 items (CD-phase and pad-phase decisions, Redux chain replay, desktop first-run check, release listening/reverb, release tag checklist, and M11 Windows validation).
 The four earlier listening samples passed the user's check, and the Redux reverb comparison remains open.
 Run the release checklist at the tag revision. Release 1.0 keeps the original gameplay and menus.
