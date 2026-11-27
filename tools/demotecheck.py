@@ -8,10 +8,17 @@ unless a brief of the tip's tasks names that function.
 Compares every game function's tier (ASM < FUNCTIONAL < FAKEMATCH < MATCHING, `tools/progress.py`'s classifier: `progress.source_tiers`,
 the build's cpp with each unit's flags, once as the matching build and once with `-DNON_MATCHING`, FAKEMATCH markers from
 `tools/fakematch.py`) at TIP with the merge base of TIP and `--against` (default `master`; `--base REV` names the base itself). Only the
-unit C files the range changes are read (a unit whose own `.c` changed, or that `#include`s a changed `.inc.c`); each side is read from
-a `git archive` of that revision's `src/` and `include/` in a temporary folder, so no checkout is touched. The unit list and cpp flags come
-from this checkout (`objdiff.json`, written by `make`; `config/`). A header change alone is not followed (headers hold no counted
-definitions).
+unit C files the range affects are read: a unit whose own `.c` changed, and every unit that includes, directly or through other files, a
+changed header (`include/**`, `src/**/*.h`), `.inc.c` fragment or other non-unit file under `src/` (not `src/pc/`). Which units include a
+changed file is asked of the preprocessor (`cpp -M` with each unit's flags, matching and `-DNON_MATCHING`) in each revision's own tree, only
+when such a file changed (m7-demtrip1fix: a header macro can switch an unchanged unit's `#if` arm). Each side is read from a `git archive`
+of that revision's `src/`, `include/` and `config/` in a temporary folder, so no checkout is touched.
+
+Each revision has its own unit index (m7-demtrip1fix): the source -> unit map and each unit's cpp flags come from that revision's
+`config/` (`units.us.yaml`, `overlays.us.yaml`, the units' splat yamls' `c` subsegments, `compilers.yaml` with its per-file overrides),
+the same inputs configure.py turns into `objdiff.json`; no `objdiff.json` is read. Functions are matched across the revisions by link unit
+and name, not by path, so a renamed unit file whose functions keep their tiers is no demotion. A changed game `.c` that is no unit of its
+revision and that no unit includes is named on stderr (`not read`), never dropped silently.
 
 A function renamed in the range is paired by address: its link unit's symbols file (`config/symbols.us.<unit>.txt` or
 `config/symbols.us.ovl.<unit>.txt`) at each revision, or the address in a default `func_XXXXXXXX` name. A function C defined at the base
@@ -28,21 +35,30 @@ renamed function. The format: `docs/lane-rules-functions.md`, "Naming a demotion
 revision is TIP, open or closed, from `servbot tip ls --all --json`). A brief that cannot be read is said on stderr and names nothing.
 
 Servbot is asked for the briefs only when a demotion is found. Exit: 0 no unnamed demotion, 1 at least one, 2 an error (a revision,
-objdiff.json, the preprocessor, servbot). Test:
+its unit config, the preprocessor, servbot). Test:
 tests/test_demotecheck.py. Hooked into tools/orch/mergetip.sh (before the merge: a tip with an unnamed demotion is held, see there).
 """
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
 import tarfile
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+
+import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import progress  # noqa: E402  (also puts the project root on the path for configure)
+import configure  # noqa: E402
+
+YAML_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+VERSION = "us"
+JOBS = 16                                                # CLAUDE.md: at most 16 jobs
 
 RANK = {"asm": 0, "functional": 1, "fakematch": 2, "matching": 3}
 LABEL = {"asm": "ASM", "functional": "FUNCTIONAL", "fakematch": "FAKEMATCH", "matching": "MATCHING", None: "MISSING"}
@@ -117,19 +133,75 @@ def find_tip(sha, queue):
 
 # --- tiers at a revision ---------------------------------------------------------------------------------------------------------
 
-def unit_index(project=ROOT):
-    """{source path: (objdiff unit name, link unit)} from this checkout's objdiff.json."""
-    try:
-        units = progress.load_units(project)
-    except SystemExit as e:
-        raise Error(str(e))
-    return {u["source"]: (u["name"], u["name"].split("/")[0]) for u in units}
+class Units:
+    """One revision's unit index: {source path: (objdiff unit name, link unit)} and each source's cpp flags, from that revision's
+    `config/` (read from `tree`, its extracted copy) the way configure.py builds `objdiff.json` and progress.unit_cpp_flags the flags."""
+
+    def __init__(self, tree, version=VERSION):
+        self.tree = Path(tree)
+        self.index, self.compiler = {}, {}
+        cfg = self.load(f"config/units.{version}.yaml")
+        links = {n: (u["splat"], u["compiler"]) for n, u in (cfg.get("units") or {}).items()}
+        tmpl = cfg.get("overlays")
+        if tmpl:
+            for inv in (self.load(f"config/overlays.{version}.yaml") or {}).get("units") or []:
+                links[inv["id"]] = (tmpl["splat"].format(version=version, id=inv["id"]), tmpl["compiler"])
+        for link, (splat, comp) in links.items():
+            sp = self.load(splat)
+            src_path = (sp.get("options") or {}).get("src_path")
+            for name in self.c_segments(sp.get("segments") or [], splat):
+                src = f"{src_path}/{name}.c"
+                self.index[src] = (f"{link}/{Path(name).name}", link)
+                self.compiler[src] = comp
+        self.compilers = self.load("config/compilers.yaml")
+
+    def load(self, rel):
+        p = self.tree / rel
+        try:
+            return yaml.load(p.read_text(), YAML_LOADER) or {}
+        except OSError:
+            raise Error(f"{rel} is missing at this revision")
+        except yaml.YAMLError as e:
+            raise Error(f"{rel}: {e}")
+
+    @staticmethod
+    def c_segments(segs, splat):
+        """The names of the `c` subsegments of a splat yaml's segments (list or dict form, nested)."""
+        out = []
+        for s in segs:
+            if isinstance(s, list):
+                if len(s) >= 2 and s[1] == "c":
+                    if len(s) < 3:
+                        raise Error(f"{splat}: a c subsegment without a name ({s})")
+                    out.append(str(s[2]))
+            elif isinstance(s, dict):
+                if s.get("type") == "c":
+                    if not s.get("name"):
+                        raise Error(f"{splat}: a c subsegment without a name ({s})")
+                    out.append(f"{s['dir']}/{s['name']}" if s.get("dir") else str(s["name"]))
+                out += Units.c_segments(s.get("subsegments") or [], splat)
+        return out
+
+    def __contains__(self, src):
+        return src in self.index
+
+    def flags(self, src):
+        """progress.unit_cpp_flags for `src`, from this revision's compilers.yaml (its `files:` override on top)."""
+        units = self.compilers.get("units") or {}
+        name = self.compiler[src]
+        if name not in units or "default" not in self.compilers:
+            raise Error(f"config/compilers.yaml has no unit '{name}' (or no default block) at this revision")
+        comp = {**self.compilers["default"], **units[name]}
+        over = (comp.get("files") or {}).get(src)
+        if over:
+            comp = {**comp, **over}
+        return configure.cpp_flags(comp, comp["g"])
 
 
 def changed_files(base, tip, cwd=ROOT):
-    """[(status, base path or None, tip path or None)] under src/ (not src/pc/) between two revisions, renames followed."""
+    """[(status, base path or None, tip path or None)] under src/ (not src/pc/) and include/ between two revisions, renames followed."""
     out = []
-    for line in git("diff", "--name-status", "-M", base, tip, "--", "src", cwd=cwd).stdout.splitlines():
+    for line in git("diff", "--name-status", "-M", base, tip, "--", "src", "include", cwd=cwd).stdout.splitlines():
         parts = line.split("\t")
         st = parts[0][0]
         if st == "R" or st == "C":
@@ -147,47 +219,57 @@ def changed_files(base, tip, cwd=ROOT):
 
 
 def extract(sha, dest, cwd=ROOT):
-    """src/ and include/ of revision `sha` into `dest` (a `git archive`, no checkout)."""
+    """src/, include/ and config/ of revision `sha` into `dest` (a `git archive`, no checkout)."""
     dest.mkdir(parents=True, exist_ok=True)
-    with subprocess.Popen(["git", "archive", sha, "--", "src", "include"], cwd=cwd, stdout=subprocess.PIPE) as p:
+    with subprocess.Popen(["git", "archive", sha, "--", "src", "include", "config"], cwd=cwd, stdout=subprocess.PIPE) as p:
         with tarfile.open(fileobj=p.stdout, mode="r|") as tf:
             tf.extractall(dest, filter="data")
         if p.wait():
             raise Error(f"git archive {sha} failed")
 
 
-def includers(tree, inc_paths):
-    """The unit sources under `tree` whose text #includes one of `inc_paths` (by basename)."""
-    names = {Path(p).name for p in inc_paths}
-    if not names:
-        return set()
-    pat = re.compile(r'#\s*include\s*"([^"]+)"')
+def deps(tree, units, src):
+    """The tree-relative files the preprocessor reads for unit `src` (both builds: matching and `-DNON_MATCHING`)."""
     out = set()
-    for c in (tree / "src").rglob("*.c"):
-        rel = c.relative_to(tree).as_posix()
-        if rel.startswith("src/pc/") or rel.endswith(".inc.c"):
-            continue
+    for extra in ([], ["-DNON_MATCHING"]):
+        cmd = [configure.CPP, *units.flags(src), *extra, "-M", src]
         try:
-            if any(Path(m).name in names for m in pat.findall(c.read_text(errors="replace"))):
-                out.add(rel)
-        except OSError:
-            pass
+            r = subprocess.run(cmd, cwd=tree, capture_output=True, text=True)
+        except FileNotFoundError:
+            raise Error(f"{cmd[0]} not found (apt: cpp-mipsel-linux-gnu, or cpp-12 on Ubuntu 26.04; MML_CPP overrides)")
+        if r.returncode:
+            raise Error(f"{src}: cpp -M failed: {r.stderr.strip()[:300]}")
+        text = r.stdout.replace("\\\n", " ")
+        for p in text.split(":", 1)[1].split() if ":" in text else ():
+            if not os.path.isabs(p):
+                out.add(os.path.normpath(p))
     return out
 
 
+def includers(tree, units, paths):
+    """The unit sources of `units` (in revision tree `tree`) whose preprocessing reads one of `paths`."""
+    paths = set(paths)
+    if not paths:
+        return set()
+    srcs = sorted(s for s in units.index if (tree / s).exists())
+    with ThreadPoolExecutor(JOBS) as ex:
+        return {s for s, d in zip(srcs, ex.map(lambda s: deps(tree, units, s), srcs)) if d & paths}
+
+
 def tiers_in(tree, sources, units):
-    """{(link unit, name): tier} for the unit sources (paths relative to `tree`) that exist in it."""
-    out = {}
-    for src in sorted(sources):
-        if not (tree / src).exists() or src not in units:
-            continue
-        uname, link = units[src]
+    """{(link unit, name): tier} for the unit sources of `units` (paths relative to `tree`, its revision's tree) that exist in it."""
+    srcs = sorted(s for s in sources if s in units and (tree / s).exists())
+
+    def one(src):
         try:
-            tiers = progress.source_tiers(src, progress.unit_cpp_flags(uname, src), tree, fakematch_tier=True)
+            return units.index[src][1], progress.source_tiers(src, units.flags(src), tree, fakematch_tier=True)
         except progress.ScanError as e:
             raise Error(str(e))
-        for name, tier in tiers.items():
-            out[(link, name)] = tier
+    out = {}
+    with ThreadPoolExecutor(JOBS) as ex:
+        for link, tiers in ex.map(one, srcs):
+            for name, tier in tiers.items():
+                out[(link, name)] = tier                 # (a static name in two files of one link unit: the later file's, as before)
     return out
 
 
@@ -251,27 +333,39 @@ def judge(pairs, named, allow=()):
     return dem, promo
 
 
-def measure(tip, base, cwd=ROOT, units=None, workdir=None):
-    """Both revisions' tiers of the unit files the range changes -> (pairs as `compare` gives them, unit files read). A range that
-    changes nothing under src/ (but src/pc/) reads nothing, not even objdiff.json."""
+def measure(tip, base, cwd=ROOT, workdir=None, notes=None):
+    """Both revisions' tiers of the unit files the range affects -> (pairs as `compare` gives them, unit files read). A range that
+    changes nothing under src/ (but src/pc/) or include/ reads nothing. `notes` (a list) gets the changed game `.c` files read on
+    neither side (no unit of their revision, included by no unit); they are also said on stderr."""
     files = changed_files(base, tip, cwd)
     if not files:
         return [], 0
-    units = units if units is not None else unit_index(cwd)
     with tempfile.TemporaryDirectory(prefix="demotecheck-", dir=workdir) as tmp:
         tb, tt = Path(tmp) / "base", Path(tmp) / "tip"
         extract(base, tb, cwd)
         extract(tip, tt, cwd)
-        inc = [p for _, a, b in files for p in (a, b) if p and p.endswith(".inc.c")]
-        srcs_b = {a for _, a, _ in files if a and a.endswith(".c") and not a.endswith(".inc.c")} | includers(tb, inc)
-        srcs_t = {b for _, _, b in files if b and b.endswith(".c") and not b.endswith(".inc.c")} | includers(tt, inc)
+        ub, ut = Units(tb), Units(tt)
+        # a unit's own source changed (on its side, by that side's index); everything else changed is followed through includes
+        srcs_b = {a for _, a, _ in files if a and a in ub}
+        srcs_t = {b for _, _, b in files if b and b in ut}
+        other = {p for _, a, b in files for p in (a, b) if p and p not in ub and p not in ut}
+        if other:
+            srcs_b |= includers(tb, ub, other)
+            srcs_t |= includers(tt, ut, other)
         # a unit read on one side is read on the other too (a function may move between a changed and an unchanged file)
-        srcs = srcs_b | srcs_t
-        bt = tiers_in(tb, srcs, units)
-        tpt = tiers_in(tt, srcs, units)
+        srcs_b |= {s for s in srcs_t if s in ub}
+        srcs_t |= {s for s in srcs_b if s in ut}
+        bt = tiers_in(tb, srcs_b, ub)
+        tpt = tiers_in(tt, srcs_t, ut)
+    for p in sorted(other):
+        if p.endswith(".c") and not p.endswith(".inc.c") and p not in srcs_b | srcs_t:
+            # a .c that is neither a unit nor read by one: the build does not compile it either; said, never silently dropped
+            print(f"demotecheck: {p} is no unit at either revision and no unit includes it: not read", file=sys.stderr)
+            if notes is not None:
+                notes.append(p)
     links = {k[0] for k in bt} | {k[0] for k in tpt}
     pairs = compare(bt, tpt, {l: symbol_addrs(base, l, cwd) for l in links}, {l: symbol_addrs(tip, l, cwd) for l in links})
-    return pairs, len({s for s in srcs if s in units})
+    return pairs, len(srcs_b | srcs_t)
 
 
 def brief_names(a, tip):
@@ -315,13 +409,14 @@ def main(argv=None):
     ap.add_argument("--allow", action="append", default=[], help="a demotion accepted without a brief line (NAME or unit:NAME)")
     ap.add_argument("--queue", default="mml")
     ap.add_argument("--json", action="store_true")
-    ap.add_argument("--repo", default=str(ROOT), help="the checkout whose git and objdiff.json are read (default: this one; tests)")
+    ap.add_argument("--repo", default=str(ROOT), help="the git repository whose revisions are read (default: this one; tests)")
     a = ap.parse_args(argv)
     repo = Path(a.repo)
     try:
         tip = rev(a.tip, repo)
         base = rev(a.base, repo) if a.base else git("merge-base", tip, rev(a.against, repo), cwd=repo).stdout.strip()
-        pairs, nfiles = measure(tip, base, cwd=repo)
+        unread = []
+        pairs, nfiles = measure(tip, base, cwd=repo, notes=unread)
         briefs, named = [], set()
         if any(how is None for *_, how in judge(pairs, set(), a.allow)[0]):
             briefs, named = brief_names(a, tip)
@@ -331,7 +426,7 @@ def main(argv=None):
         return 2
     unnamed = [d for d in dem if d[5] is None]
     if a.json:
-        print(json.dumps({"base": base, "tip": tip, "files": nfiles, "promotions": promo, "briefs": briefs,
+        print(json.dumps({"base": base, "tip": tip, "files": nfiles, "promotions": promo, "briefs": briefs, "unread": unread,
                           "demotions": [{"unit": l, "name": b, "tip_name": t, "from": f, "to": to, "how": h}
                                         for l, b, t, f, to, h in dem]}, indent=1))
     else:

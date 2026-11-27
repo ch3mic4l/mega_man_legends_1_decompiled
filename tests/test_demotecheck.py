@@ -1,5 +1,6 @@
-"""tools/demotecheck.py (m7-demtrip1): the demotion tripwire. Synthetic tier maps for the judgement, a fixture git repo for the
-whole run (its unit C file classified by the real preprocessor through tools/progress.py), and the brief's `Demote` lines."""
+"""tools/demotecheck.py (m7-demtrip1, m7-demtrip1fix): the demotion tripwire. Synthetic tier maps for the judgement, a fixture git
+repo for the whole run (its unit C files classified by the real preprocessor through tools/progress.py, its unit index read from each
+revision's own config/), and the brief's `Demote` lines. Synthetic fixtures only: no game code is read."""
 import json
 import os
 import shutil
@@ -117,16 +118,42 @@ INCLUDE_ASM("asm/us/main/nonmatchings/a", func_80010030);
 """
 
 
+# b.c: an unchanged unit whose arm a header macro picks (the review's P2 #1 case)
+B_SRC = """#include "include_asm.h"
+#include "keep.h"
+#if KEEP_C
+void func_80020000(void) { }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/b", func_80020000);
+#endif
+"""
+KEEP_H = "#include \"keep_inner.h\"\n"                 # keep.h -> keep_inner.h: followed transitively
+
+
+def splat_yaml(names):
+    return ("options:\n  src_path: src/main\nsegments:\n  - name: main\n    type: code\n    subsegments:\n"
+            + "".join(f"      - [0x{0x100 * i:x}, c, {n}]\n" for i, n in enumerate(names)))
+
+
+def write_config(r, names):
+    (r / "config/splat.us.main.yaml").write_text(splat_yaml(names))
+
+
 @pytest.fixture
 def repo(tmp_path):
     r = tmp_path / "repo"
     (r / "src/main").mkdir(parents=True)
     (r / "include").mkdir()
+    (r / "config").mkdir()
     shutil.copy(ROOT / "include/include_asm.h", r / "include/include_asm.h")
-    (r / "objdiff.json").write_text(json.dumps({"units": [{
-        "name": "main/a", "target_path": "expected/us/main/src/main/a.c.o",
-        "metadata": {"progress_categories": ["main"], "source_path": "src/main/a.c"}}]}))
+    (r / "config/units.us.yaml").write_text("units:\n  main:\n    splat: config/splat.us.main.yaml\n    compiler: main\n")
+    (r / "config/compilers.yaml").write_text("default:\n  g: 0\n  cpp:\n    flags: [-undef, -nostdinc, -Iinclude, -DVERSION_US]\n"
+                                             "units:\n  main: {}\n")
+    write_config(r, ["a", "b"])
+    (r / "include/keep.h").write_text(KEEP_H)
+    (r / "include/keep_inner.h").write_text("#define KEEP_C 1\n")
     (r / "src/main/a.c").write_text(A_BASE)
+    (r / "src/main/b.c").write_text(B_SRC)
     sh(r, "git", "init", "-q", "-b", "master")
     sh(r, "git", "-c", "user.name=t", "-c", "user.email=t@t", "add", "-A")
     sh(r, "git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "base")
@@ -134,9 +161,11 @@ def repo(tmp_path):
     return r
 
 
-def commit(r, text, msg="tip"):
-    (r / "src/main/a.c").write_text(text)
-    sh(r, "git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", msg)
+def commit(r, text=None, msg="tip", path="src/main/a.c"):
+    if text is not None:
+        (r / path).write_text(text)
+    sh(r, "git", "add", "-A")
+    sh(r, "git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", msg)
     return sh(r, "git", "rev-parse", "HEAD")
 
 
@@ -176,6 +205,8 @@ def test_fixture_promotion_passes(repo, capsys):
     rc, out = run_main(repo, tip, capsys=capsys)
     assert rc == 0, out
     assert "0 demotion(s), 0 not named, 1 promotion(s)" in out and "1 unit file(s) read" in out
+    # no objdiff.json anywhere: the index is the revisions' own config/
+    assert not (repo / "objdiff.json").exists()
 
 
 def test_fixture_untouched_src_reads_nothing(repo, capsys):
@@ -184,6 +215,75 @@ def test_fixture_untouched_src_reads_nothing(repo, capsys):
     sh(repo, "git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "docs")
     rc, out = run_main(repo, "HEAD", capsys=capsys)
     assert rc == 0 and "0 unit file(s) read" in out
+
+
+# --- P2 #1: a header-only change that demotes an unchanged unit's function --------------------------------------------------------
+
+def test_fixture_header_macro_demotion_fails_unless_named(repo, tmp_path, capsys):
+    tip = commit(repo, "#define KEEP_C 0\n", "header only", path="include/keep_inner.h")
+    assert sh(repo, "git", "diff", "--name-only", "master", tip) == "include/keep_inner.h"
+    rc, out = run_main(repo, tip, capsys=capsys)
+    assert rc == 1, out
+    assert "DEMOTED main:func_80020000 MATCHING -> ASM" in out
+    assert out.splitlines()[-1].startswith("demotecheck: 1 demotion(s), 1 not named") and "1 unit file(s) read" in out
+    brief = tmp_path / "h-task.md"
+    brief.write_text("# Task h\nDemote: func_80020000 (named)\n")
+    rc, out = run_main(repo, tip, "--brief", str(brief), capsys=capsys)
+    assert rc == 0 and "MATCHING -> ASM (named)" in out
+
+
+def test_fixture_header_change_that_keeps_tiers_passes(repo, capsys):
+    tip = commit(repo, "#define KEEP_C 1\n/* a comment */\n", "header only", path="include/keep_inner.h")
+    rc, out = run_main(repo, tip, capsys=capsys)
+    assert rc == 0 and "0 demotion(s)" in out and "1 unit file(s) read" in out     # b.c only: a.c does not include keep.h
+
+
+def test_fixture_header_switch_under_non_matching_is_seen(repo, capsys):
+    # a header the unit reads only in the -DNON_MATCHING build: its change makes func_80010020 asm there too (FUNCTIONAL -> ASM)
+    (repo / "include/nm.h").write_text("#define NM_C 1\n")
+    commit(repo, A_BASE.replace("#ifdef NON_MATCHING\nvoid func_80010020",
+                                "#ifdef NON_MATCHING\n#include \"nm.h\"\n#endif\n#if defined(NON_MATCHING) && NM_C\nvoid func_80010020"),
+           "base2")
+    sh(repo, "git", "branch", "-f", "master", "HEAD")
+    tip = commit(repo, "#define NM_C 0\n", "nm", path="include/nm.h")
+    rc, out = run_main(repo, tip, capsys=capsys)
+    assert rc == 1 and "DEMOTED main:func_80010020 FUNCTIONAL -> ASM" in out, out
+
+
+# --- P2 #2: a unit file renamed with its config ------------------------------------------------------------------------------------
+
+def rename_a(repo, text=None):
+    sh(repo, "git", "mv", "src/main/a.c", "src/main/renamed.c")
+    write_config(repo, ["renamed", "b"])
+    return commit(repo, text, "rename", path="src/main/renamed.c")
+
+
+def test_fixture_pure_rename_passes(repo, capsys):
+    tip = rename_a(repo)
+    rc, out = run_main(repo, tip, capsys=capsys)
+    assert rc == 0, out
+    assert out.splitlines()[-1].startswith("demotecheck: 0 demotion(s), 0 not named, 0 promotion(s)")
+    assert "2 unit file(s) read" in out                    # src/main/a.c at the base, src/main/renamed.c at the tip
+
+
+def test_fixture_rename_with_a_demotion_fails(repo, capsys):
+    tip = rename_a(repo, A_BASE.replace("void func_80010010(void) { }",
+                                        "INCLUDE_ASM(\"asm/us/main/nonmatchings/renamed\", func_80010010);"))
+    rc, out = run_main(repo, tip, capsys=capsys)
+    assert rc == 1, out
+    assert "DEMOTED main:func_80010010 MATCHING -> ASM" in out
+    assert out.splitlines()[-1].startswith("demotecheck: 1 demotion(s), 1 not named") and out.count("DEMOTED") == 1
+
+
+def test_fixture_rename_without_its_config_is_said_not_dropped(repo, capsys):
+    sh(repo, "git", "mv", "src/main/a.c", "src/main/renamed.c")
+    tip = commit(repo, None, "rename, config forgotten")
+    rc = dc.main([tip, "--against", "master", "--repo", str(repo)])
+    out, err = capsys.readouterr()
+    assert rc == 1 and "MATCHING -> MISSING" in out    # the base's functions are gone from every tip unit
+    assert "src/main/renamed.c is no unit at either revision and no unit includes it: not read" in err
+    rc, out = run_main(repo, tip, "--json", capsys=capsys)
+    assert json.loads(out)["unread"] == ["src/main/renamed.c"]
 
 
 def test_fixture_bad_revision_is_exit_2(repo, capsys):
