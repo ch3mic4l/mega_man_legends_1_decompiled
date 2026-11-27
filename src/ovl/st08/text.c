@@ -137,7 +137,7 @@ void St08_setup_area_locks(void) {
     Scene_clear_spawned_actor_tracking();
     Sce_flag_clear(0x604);
     Sce_flag_clear(0x605);
-    Scene_apply_area_lock_rows((u8 *)&D_80113128, (u8 *)&D_80113130[D_800C1B62[0]]);
+    Scene_apply_area_lock_rows((u8 *)&PS1_RAM_REF(s32, D_80113128), (u8 *)&D_80113130[D_800C1B62[0]]);
     if (Sce_flag_test(0x37U) != 0) {
         Scene_update_paired_slot_flags(4, 0, 0);
     }
