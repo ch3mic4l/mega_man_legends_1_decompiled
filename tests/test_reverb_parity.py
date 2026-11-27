@@ -107,6 +107,9 @@ def test_public_formula_boundary_uses_common_zero_state(tmp_path):
     ('prior RAM', 'common preceding state'),
     ('prior FIR', 'common preceding FIR history'),
     ('input FIR', 'common input FIR history'),
+    ('phase', 'common valid phase/counter'),
+    ('counter', 'common valid phase/counter'),
+    ('invalid phase', 'common valid phase/counter'),
     ('public prediction', 'boundary reconstruction differs'),
 ])
 def test_stage_attribution_rejects_unproved_boundary(tmp_path, violation, match):
@@ -123,6 +126,13 @@ def test_stage_attribution_rejects_unproved_boundary(tmp_path, violation, match)
         history = bytearray(probe.HISTORY_STRIDE*2)
         struct.pack_into('<i', history, probe.HISTORY_STRIDE, 1)
         (tmp_path/'redux.history').write_bytes(history)
+    elif violation in ('phase', 'counter', 'invalid phase'):
+        history = bytearray(probe.HISTORY_STRIDE*2)
+        offset = 119 if violation == 'counter' else 118
+        struct.pack_into('<i', history, probe.HISTORY_STRIDE+offset*4, 2 if violation == 'invalid phase' else 1)
+        (tmp_path/'redux.history').write_bytes(history)
+        if violation == 'invalid phase':
+            (tmp_path/'native.history').write_bytes(history)
     else:
         (tmp_path/'native.trace').write_bytes(record()+record(cell=1))
     with pytest.raises(ValueError, match=match):

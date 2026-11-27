@@ -235,6 +235,8 @@ def stage_boundary(out, frame):
     if hn[:78*4] != hr[:78*4]:
         raise ValueError('stage attribution requires common input FIR history')
     history = struct.unpack('<120i', hn)
+    if hn[118*4:] != hr[118*4:] or history[118] not in (0, 1) or history[118] != history[119] & 1:
+        raise ValueError('stage attribution requires common valid phase/counter')
     c = history[118]^1
     sd, od = ('R' if c else 'L'), ('L' if c else 'R')
     unit = ref.Unit(2,0x4080,0x4080)
