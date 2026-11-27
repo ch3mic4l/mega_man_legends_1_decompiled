@@ -49,11 +49,11 @@ void functest_st06_St06_spawn_actor_from_source(void) {
         s=want+SOURCE;d=want+dest;
         if(dest){
             d[0]=1;d[2]=s[1];d[4]=s[2];d[3]=s[4]; /* PS1-layout: independent byte-buffer assembly oracle. */
-            put32(d+0x14,word(s+0xc));put32(d+0xc,word(s+8)); /* PS1-layout: independent byte-buffer assembly oracle. */
-            put16(d+0x18,half(s+0x10));put16(d+0x56,half(s+0x12)); /* PS1-layout: independent byte-buffer assembly oracle. */
-            put32(d+0x1c,(u32)(s32)(s16)half(s+0xc)<<16); /* PS1-layout: independent byte-buffer assembly oracle. */
-            put32(d+0x20,(u32)(s32)(s16)half(s+0xe)<<16); /* PS1-layout: independent byte-buffer assembly oracle. */
-            put32(d+0x24,(u32)(s32)(s16)half(s+0x10)<<16); /* PS1-layout: independent byte-buffer assembly oracle. */
+            put32(d+0x14 /* PS1-layout */,word(s+0xc /* PS1-layout */));put32(d+0xc /* PS1-layout */,word(s+8)); /* PS1-layout: independent byte-buffer assembly oracle. */
+            put16(d+0x18 /* PS1-layout */,half(s+0x10 /* PS1-layout */));put16(d+0x56 /* PS1-layout */,half(s+0x12 /* PS1-layout */)); /* PS1-layout: independent byte-buffer assembly oracle. */
+            put32(d+0x1c /* PS1-layout */,(u32)(s32)(s16)half(s+0xc /* PS1-layout */)<<16); /* PS1-layout: independent byte-buffer assembly oracle. */
+            put32(d+0x20 /* PS1-layout */,(u32)(s32)(s16)half(s+0xe /* PS1-layout */)<<16); /* PS1-layout: independent byte-buffer assembly oracle. */
+            put32(d+0x24 /* PS1-layout */,(u32)(s32)(s16)half(s+0x10 /* PS1-layout */)<<16); /* PS1-layout: independent byte-buffer assembly oracle. */
         }
         /* The allocation observer compares the pre-callback state. */
         memcpy(model,want,PS1_RAM_SIZE);memcpy(want,ps1ram,PS1_RAM_SIZE);
