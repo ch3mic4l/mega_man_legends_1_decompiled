@@ -2672,7 +2672,10 @@ class _Flow:
     - no jump lands between s and r past the set: every label between them is a `case` / `default` whose switch the set
       provably precedes, or a `goto` target whose every `goto` the set provably precedes;
     - the full expression holding s has no `&&`, `||` or `?` before s (a short-circuit or `?:` operand may not run).
-    Anything else (two arms that both set it, a loop that always runs) is not proven: the read counts as unset."""
+    proven_any adds one shape (m7-mainpromo6, carried from m7-mainpromo5 r1): an if/else whose every arm provably sets, by these same
+    rules within the arm or by a nested if/else of its own (an `else if` chain ending in `else`), and which holds no `goto`, sets for a
+    use after the whole if/else when its `if` keyword is proven to run before the use. Anything else (an arm that returns, a loop that
+    always runs) is not proven: the read counts as unset."""
 
     def __init__(self, body):
         self.body = body
@@ -2688,6 +2691,7 @@ class _Flow:
         known = {n for _, n in self.labels if n}
         self.unplaced = any(n not in known for _, n in self.gotos) or bool(re.search(r"\bgoto\s*\*", body))
         self.switches = []                          # (position of `switch`, body start, body end)
+        self.ifelses = []                           # (position of `if`, then start, then end, else start, else end)
         i = 0
         while i < len(body):
             m = re.compile(r"\b(if|for|while|switch|do|else)\b").search(body, i)
@@ -2715,6 +2719,10 @@ class _Flow:
             end = self._stmt_end(st)
             if kw == "switch":
                 self.switches.append((m.start(), st, end))
+            if kw == "if":
+                el = re.compile(r"\s*else\b").match(body, end)
+                if el:
+                    self.ifelses.append((m.start(), st, end, el.end(), self._stmt_end(el.end())))
             if kw == "do":
                 tail = re.compile(r"\s*while\s*\(\s*0\s*\)\s*;").match(body, end)
                 inner = body[st:end]
@@ -2792,6 +2800,31 @@ class _Flow:
                 return False                        # a goto that may run without the set lands between it and the use
         start = max(self.body.rfind(c, 0, s) for c in ";{}")
         return not re.search(r"&&|\|\||\?", self.body[start + 1:s])
+
+    def proven_any(self, sets, r):
+        """Whether one of `sets` [(where the set is, where it takes effect)] provably runs before a use at r: a set proven on its own,
+        or an if/else that provably runs before r and ends before it, whose every arm provably sets (_arm_sets)."""
+        return (any(eff < r and self.proven(at, r) for at, eff in sets)
+                or any(e2 <= r and self.proven(p, r) and self._arm_sets(sets, s1, e1) and self._arm_sets(sets, s2, e2)
+                       for p, s1, e1, s2, e2 in self.ifelses))
+
+    def _arm_sets(self, sets, lo, hi):
+        """Whether the arm body[lo:hi] provably sets before its end: a set in it proven to run before the arm's last character, or an
+        if/else nested in it that does so with every arm setting. An arm holding a `goto` is never credited (a jump out of it may
+        skip the set and land before the use)."""
+        if re.search(r"\bgoto\b", self.body[lo:hi]):
+            return False
+        return (any(lo <= at and eff <= hi and self._settles(at, lo, hi) for at, eff in sets)
+                or any(lo <= p and e2 <= hi and self._settles(p, lo, hi) and self._arm_sets(sets, s1, e1) and self._arm_sets(sets, s2, e2)
+                       for p, s1, e1, s2, e2 in self.ifelses))
+
+    def _settles(self, s, lo, hi):
+        """Whether position s in the arm body[lo:hi] provably runs whenever the arm runs to its end: proven before the arm's last
+        character, and in no conditional region nested in the arm (an unbraced arm ends where its nested statement ends:
+        `else if (c) { w = 2; }` ends at the inner `}`, so the last character alone would sit inside the inner arm)."""
+        if any(lo <= a and (a, b) != (lo, hi) and a <= s < b for a, b in self.regions):
+            return False
+        return self.proven(s, hi - 1)
 
 
 _UNEVALUATED = re.compile(r"\b(?:sizeof|_Alignof|__alignof__|__alignof|typeof|__typeof__|__typeof)\b")
@@ -2904,7 +2937,7 @@ def _unset_uses(body, lc, init_sets, decl=None):
         sets = list(whole_sets)
         if part is not None:
             sets += [x for k, xs in part_sets.items() if covers(k, part) for x in xs]
-        return any(eff < pos and flow.proven(at, pos) for at, eff in sets)
+        return flow.proven_any(sets, pos)
 
     uses, declared = [], False
     for m in re.finditer(r"(?<![\w.>])" + name + r"\b", body):
