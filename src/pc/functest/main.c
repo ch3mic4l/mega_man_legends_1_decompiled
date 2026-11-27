@@ -330,6 +330,7 @@ static const struct {
     {"Thread_init_slots", functest_Thread_init_slots},
     {"Hud_draw_sprite", functest_Hud_draw_sprite},
     {"Hud_draw_sprite_coloured", functest_Hud_draw_sprite_coloured},
+    {"Map_backdrop_draw", functest_Map_backdrop_draw},
     {"StgFx_init_sprite", functest_StgFx_init_sprite},
     {"Map_clip_wall_right_top", functest_Map_clip_wall_right_top},
     {"Map_clip_wall_left_top", functest_Map_clip_wall_left_top},

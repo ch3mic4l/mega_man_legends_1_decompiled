@@ -122,6 +122,7 @@ void functest_Light_fixed_models(void);
 void functest_Thread_init_slots(void);
 void functest_Hud_draw_sprite(void);
 void functest_Hud_draw_sprite_coloured(void);
+void functest_Map_backdrop_draw(void);
 void functest_StgFx_init_sprite(void);
 void functest_Map_clip_wall_right_top(void);
 void functest_Map_clip_wall_left_top(void);
