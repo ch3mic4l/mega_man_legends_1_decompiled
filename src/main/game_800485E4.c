@@ -1145,126 +1145,58 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_part_slope_height);
 /* The bounce of a speed vector by a hit mask (the caller's func_8004B414 result): x/y/z are the halfwords at +0/+2/+4. The x group is the mask bits 0x300 (0x100: the
  * sign is turned negative), the z group 0xC00 (0x400), the y group 0x3000 (0x1000); each group sets x/z/y to its absolute value, negated when its bit says so; with the x and z groups
  * together the two speeds are exchanged (x from |z|, z from |x|, both from the copy of the vector). Returns 1 when any group was set. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: not matched (docs/hard-m7-retry31a.md): 5 differing lines, 488 / 508 B: the target keeps a `negu` per arm where cc1 shares the
- * negate-and-store tails; the both-groups case is its own branch and the x and z groups follow in its else (the asm's layout). */
+/* MATCHING (m7-mainpromo6): each store takes the absolute value as a conditional expression (negated for a set sign bit), which keeps
+ * the original's `negu` per arm; the both-groups case is its own branch and the x and z groups follow in its else (the asm's layout). */
 s32 Contact_reflect_speed(SVECTOR *spd, s32 mask) {
-    SVECTOR v;
+    SVECTOR copy;
     s32 hit = 0;
-    s32 x;
 
     if ((mask & 0x300) && (mask & 0xC00)) {
         hit = 1;
-        v = *spd;
+        copy = *spd;
         if (mask & 0x100) {
             if (mask & 0x400) {
-                x = v.vz;
-                if (x < 0) {
-                    x = -x;
-                }
-                x = -x;
-                spd->vx = x;
-                x = v.vx;
-                if (x < 0) {
-                    x = -x;
-                }
-                x = -x;
-                spd->vz = x;
+                spd->vx = -(copy.vz < 0 ? -copy.vz : copy.vz); /* each arm reads the copy again (a cached local: 18 lines / 496 B for vz, 45 / 476 B for vx) */
+                spd->vz = -(copy.vx < 0 ? -copy.vx : copy.vx);
             } else {
-                x = v.vz;
-                if (x < 0) {
-                    x = -x;
-                }
-                x = -x;
-                spd->vx = x;
-                x = v.vx;
-                if (x < 0) {
-                    x = -x;
-                }
-                spd->vz = x;
+                spd->vx = -(copy.vz < 0 ? -copy.vz : copy.vz);
+                spd->vz = (copy.vx < 0 ? -copy.vx : copy.vx);
             }
         } else if (mask & 0x400) {
-            x = v.vz;
-            if (x < 0) {
-                x = -x;
-            }
-            spd->vx = x;
-            x = v.vx;
-            if (x < 0) {
-                x = -x;
-            }
-            x = -x;
-            spd->vz = x;
+            spd->vx = (copy.vz < 0 ? -copy.vz : copy.vz);
+            spd->vz = -(copy.vx < 0 ? -copy.vx : copy.vx);
         } else {
-            x = v.vz;
-            if (x < 0) {
-                x = -x;
-            }
-            spd->vx = x;
-            x = v.vx;
-            if (x < 0) {
-                x = -x;
-            }
-            spd->vz = x;
+            spd->vx = (copy.vz < 0 ? -copy.vz : copy.vz);
+            spd->vz = (copy.vx < 0 ? -copy.vx : copy.vx);
         }
     } else {
         if (mask & 0x300) {
             hit = 1;
             if (mask & 0x100) {
-                x = spd->vx;
-                if (x < 0) {
-                    x = -x;
-                }
-                x = -x;
-                spd->vx = x;
+                spd->vx = -(spd->vx < 0 ? -spd->vx : spd->vx);
             } else {
-                x = spd->vx;
-                if (x < 0) {
-                    x = -x;
-                }
-                spd->vx = x;
+                spd->vx = (spd->vx < 0 ? -spd->vx : spd->vx);
             }
         }
         if (mask & 0xC00) {
             hit = 1;
             if (mask & 0x400) {
-                x = spd->vz;
-                if (x < 0) {
-                    x = -x;
-                }
-                x = -x;
-                spd->vz = x;
+                spd->vz = -(spd->vz < 0 ? -spd->vz : spd->vz);
             } else {
-                x = spd->vz;
-                if (x < 0) {
-                    x = -x;
-                }
-                spd->vz = x;
+                spd->vz = (spd->vz < 0 ? -spd->vz : spd->vz);
             }
         }
     }
     if (mask & 0x3000) {
         hit = 1;
         if (mask & 0x1000) {
-            x = spd->vy;
-            if (x < 0) {
-                x = -x;
-            }
-            x = -x;
-            spd->vy = x;
+            spd->vy = -(spd->vy < 0 ? -spd->vy : spd->vy);
         } else {
-            x = spd->vy;
-            if (x < 0) {
-                x = -x;
-            }
-            spd->vy = x;
+            spd->vy = (spd->vy < 0 ? -spd->vy : spd->vy);
         }
     }
     return hit;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Contact_reflect_speed);
-#endif
 
 /* Use the two flag pairs to reflect a 12-bit heading about its axes.
  * Within each pair, the lower flag selects one side and takes priority.
@@ -9329,39 +9261,40 @@ void Hud_draw_stage_health_bar(u8 *row) {
  * The low byte of size overrides the screen width, and bits 8–15 override the height.
  * If both bytes are zero, use the record's dimensions. Texture coordinates always use
  * the record's dimensions. Links the quad into the display buffer's ordering table. */
-/* FUNCTIONAL: D16 computed primitive word stores; the tried plain form changes PS1 bytes.
- * Retained C was byte-identical at the devsweep6 BASE; no new equivalence fixture. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(ps1-split, edited body): the record's colour word and its u/v/clut word are copied whole (one lw and one sw each), through PS1_GET/SET_BYTE_QUAD_WORD and PS1_GET/SET_BYTE_BYTE_HALF_WORD, and the tag word through PS1_SET_TAG_WORD (user 2026-11-19, R1) */
 void Hud_draw_sprite(u8 *rec, s32 x, s32 y, u32 size) {
-    s32 offx = *(s16 *)(rec + 4); /* PS1-layout */
-    s32 offy = *(s16 *)(rec + 6);
-    s32 tw = *(s16 *)(rec + 8);
-    s32 th = *(s16 *)(rec + 0xA);
-    s32 w, h;
+    HudSprite *spr = (HudSprite *)rec;
+    s32 offx = spr->offx;
+    s32 offy = spr->offy;
+    s32 tw = (s16)spr->size; /* the width halfword read signed (without the cast: 1 differing line) */
+    s32 th = spr->h;
+    s32 width, height;
     POLY_FT4 *p;
     s32 x0, y0, x1, y1;
+    u32 *cursor;
     u32 *disp;
-    u8 u, v;
+    u32 u, v;
 
     if ((size & 0xFFFF) != 0) {
-        w = size & 0xFF;
-        h = (size & 0xFFFF) >> 8;
+        width = size & 0xFF; /* the low byte (without the mask: 1 differing line) */
+        height = (size & 0xFFFF) >> 8;
     } else {
-        w = tw;
-        h = th;
+        width = tw;
+        height = th;
     }
-    u = rec[0xC];
-    v = rec[0xD];
-    p = PS1_P(POLY_FT4, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(p + 1);
-    *(u32 *)p = 0x09000000; /* tag: 9 words, no link yet */
-    *(u32 *)&p->r0 = *(u32 *)rec;
-    *(u32 *)&p->u0 = *(u32 *)(rec + 0xC);
+    u = spr->u;
+    v = spr->v; /* the split macro below names spr->v as a field; its PS1 arm reads the word at &spr->u, so a cached local there changes no PS1 code */
+    cursor = MEMMAP_PTR(SCRATCHPAD(0x70)); /* the primitive cursor word */
+    p = PS1_P(POLY_FT4, *cursor);
+    *cursor = PS1_A(p + 1);
+    PS1_SET_TAG_WORD(p->tag, 0x09000000); /* tag: 9 words, no link yet */
+    PS1_SET_BYTE_QUAD_WORD(p->r0, p->g0, p->b0, p->code, PS1_GET_BYTE_QUAD_WORD(spr->r, spr->g, spr->b, spr->code));
+    PS1_SET_BYTE_BYTE_HALF_WORD(p->u0, p->v0, p->clut, PS1_GET_BYTE_BYTE_HALF_WORD(spr->u, spr->v, spr->clut));
     x0 = x + offx;
     y0 = y + offy;
-    x1 = x0 + w;
-    y1 = y0 + h;
-    p->tpage = *(u16 *)(rec + 0x12);
+    x1 = x0 + width;
+    y1 = y0 + height;
+    p->tpage = spr->tpage;
     p->x0 = x0;
     p->y0 = y0;
     p->x1 = x1;
@@ -9379,9 +9312,6 @@ void Hud_draw_sprite(u8 *rec, s32 x, s32 y, u32 size) {
     disp = D_80098934;
     addPrim(&PS1_P(DispBuf, disp[0])->ot, p);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Hud_draw_sprite);
-#endif
 
 /* Draws the 2D sprite record `rec` like Hud_draw_sprite (a POLY_FT4 at the offset (x, y), `size` overriding the on-screen size), but with the colour word `extra` (its low 24 bits: red, green, blue)
  * instead of the record's own. As in the asm, the texture page is read before the sums and the display buffer pointer before the right-edge x and texture page stores.

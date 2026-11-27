@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are masks, vector placements and expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Contact_reflect_speed` (src/main/game_800485E4.c, 508 bytes, the play path's stop after Actor_action_jump_land, m7-userpath22): the bounce of a speed vector. The
+/* Equivalence test of `Contact_reflect_speed` (src/main/game_800485E4.c, 508 bytes, MATCHING since m7-mainpromo6, the play path's stop after Actor_action_jump_land, m7-userpath22): the bounce of a speed vector. The
  * asm is Contact_reflect_speed.s of the matching build's split: a0 is the vector of three halfwords (x at +0, y at +2, z at +4, a fourth halfword +6 not used), a1 the hit mask:
  *
  *   - the x group (mask & 0x300) and the z group (mask & 0xC00) both set (the diagonal): the vector's eight bytes are copied to the stack first (lwl/lwr), then x = -|z| when

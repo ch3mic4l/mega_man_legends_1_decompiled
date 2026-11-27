@@ -2249,3 +2249,62 @@ def test_harden8fix_d5_a_functional_sibling_passes_on_its_asm_frame(asm_sibs):
     assert len(hits) == 1 and "(FUNCTIONAL) has no unused local slot" in hits[0][3], hits
     hits = d5(sib + fn(SLOT.format(n="func_8002831C", extra=", frame 0x50")))
     assert len(hits) == 1 and "is not the cited 0x50" in hits[0][3], hits
+
+
+# --- m7-mainpromo6 r1 (carried from m7-mainpromo5 r1): D17 credits a local set in every arm of an if/else --------------------
+
+SPLIT_READ = "    a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA) + w;"
+
+
+def d17(body):
+    return [h for h in lint(marked("ps1-split, edited body", body)) if h[2] == "D17"]
+
+
+@pytest.mark.parametrize("arms", [
+    "    if (a->f00) {\n        w = 1;\n    } else {\n        w = 2;\n    }\n",                      # braced arms
+    "    if (a->f00)\n        w = 1;\n    else\n        w = 2;\n",                                     # unbraced arms
+    "    if (a->f00 && a->f04) {\n        a->f00 = 0;\n        w = 1;\n    } else {\n        w = 2;\n        a->f00 = 1;\n    }\n",
+    "    if (a->f00) {\n        w = 1;\n    } else if (a->f04) {\n        w = 2;\n    } else {\n        w = 3;\n    }\n",   # else-if chain
+    "    if (a->f00) {\n        if (a->f04) {\n            w = 1;\n        } else {\n            w = 2;\n        }\n    } else {\n        w = 3;\n    }\n",
+    "    if (a->f00) {\n        w = 1;\n    } else {\n        return;\n    }\n",                       # BASE-style: falls back below
+])
+def test_mainpromo6_d17_a_set_in_every_arm_is_credited(arms):
+    body = "    s16 w;\n\n" + arms + SPLIT_READ
+    hits = d17(body)
+    if "return;" in arms:
+        # an arm that returns never reaches the read, but the scan proves only arms that set: still a finding (refuse, don't model)
+        assert any("`w`" in h[3] for h in hits), hits
+    else:
+        assert hits == [], hits
+
+
+@pytest.mark.parametrize("arms", [
+    "    if (a->f00) {\n        w = 1;\n    }\n",                                                     # no else arm
+    "    if (a->f00) {\n        w = 1;\n    } else {\n        a->f00 = 2;\n    }\n",                   # the else arm does not set
+    "    if (a->f00) {\n        w = 1;\n    } else if (a->f04) {\n        w = 2;\n    }\n",            # the chain has no last else
+    "    if (a->f00) {\n        if (a->f04) {\n            w = 1;\n        }\n    } else {\n        w = 3;\n    }\n",   # a nested if
+    "    if (a->f00) {\n        a->f04 && (w = 1);\n    } else {\n        w = 2;\n    }\n",          # a short-circuit operand
+    "    if (a->f00) {\n        if (a->f04) goto out;\n        w = 1;\n    } else {\n        w = 2;\n    }\nout:\n",   # a jump past the set
+    "    while (a->f00) {\n        if (a->f04) {\n            w = 1;\n        } else {\n            w = 2;\n        }\n        a->f00--;\n    }\n",
+    "    if (a->f00) {\n        w = 1;\n    } else {\n        w = 2;\n    }\n    goto skip;\nskip:\n    if (a->f04) goto in;\n",
+])
+def test_mainpromo6_d17_an_arm_that_may_not_set_is_still_a_finding(arms):
+    body = "    s16 w;\n\n" + arms + SPLIT_READ
+    assert any("`w`" in h[3] for h in d17(body)), d17(body)
+
+
+def test_mainpromo6_d17_a_read_inside_the_if_else_is_still_a_finding():
+    # the credit starts after the whole if/else: a read in the condition or in an arm before that arm's set is unset
+    body = ("    s16 w;\n\n    if (a->f00 + w) {\n        w = 1;\n    } else {\n        w = 2;\n    }\n" + SPLIT_READ)
+    assert any("`w`" in h[3] for h in d17(body))
+    body = ("    s16 w;\n\n    if (a->f00) {\n        a->f04 = w;\n        w = 1;\n    } else {\n        w = 2;\n    }\n" + SPLIT_READ)
+    assert any("`w`" in h[3] for h in d17(body))
+
+
+def test_mainpromo6_d17_members_set_in_every_arm():
+    # a part set in every arm is credited for that part only (whole components, as for plain sets)
+    body = ("    StgPos p;\n\n    if (a->f00) {\n        p.x = 1;\n        p.y = 2;\n    } else {\n        p.x = 3;\n    }\n"
+            "    a->f04 = PS1_GET_HALF_PAIR_WORD(p.x, a->f1DA);")
+    assert d17(body) == []
+    body = body.replace("PS1_GET_HALF_PAIR_WORD(p.x, a->f1DA)", "PS1_GET_HALF_PAIR_WORD(p.x, p.y)")
+    assert any("`p.y`" in h[3] for h in d17(body)), d17(body)

@@ -31,7 +31,7 @@ void Sound_key_off_voice(s16 voice);
 void Thread_exit(void);
 
 /* One item of the lit-model lists (src/main/game_80037534.c; Light_stage_models and Light_fixed_models hand it each eight-byte entry) */
-void Light_bake_item_faces(u8 *item);
+void Light_bake_item_faces(u32 *item);
 
 /* Helpers used when opening, stepping and closing the START menu. */
 void Stage_sync_player_sounds(void);
