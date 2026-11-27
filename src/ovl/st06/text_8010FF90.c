@@ -394,12 +394,9 @@ s32 St06_actor_append_near_object_a(StgRec *r) {
 /* Applies the hit word at f340 (low 24 bits: the amount, bits 0x18000000: the kinds that count) to the value at f6E, keeping the old value in fB2.
  * A hit that lands sets f15E to 0x7FFF and plays sound 0xA0 at the record's position; once f6E is no longer positive the record clears the 0x2 flag and sets
  * the 0x4 flag of the halfword at f32C, sets f08 to 2 and f09 to 1 and clears the halfword over state and f0B. Always returns 1. */
-/* FUNCTIONAL: inherited D7 early cast-view address; plain trial changes PS1 bytes.
- * Matching C at BASE 3a3649599e is the equivalence proof; retained for NON_MATCHING. */
-#ifdef NON_MATCHING
 s32 St06_apply_hit_damage_step_2(StgRec *r) {
-    StgGrp328 *group = (StgGrp328 *)((u8 *)r + 0x328); /* PS1-layout: the group at 0x328 */
-    u32 hit = r->f340;
+    StgGrp328 *group = &((StgDamageRec *)r)->group;
+    u32 hit = group->f18;
     u32 damage = hit & ((1u << 24) - 1); /* the low 24 bits (the otmask lint forbids the literal) */
 
     r->fB2 = r->f6E;
@@ -416,9 +413,6 @@ s32 St06_apply_hit_damage_step_2(StgRec *r) {
     }
     return 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010FF90", St06_apply_hit_damage_step_2);
-#endif
 
 /* Per-frame handler. Copies fAC to fAD, 8 bytes from pos to +0x2C, 16 bytes from +0x1C to +0x34 and 8 bytes from +0x54 to +0x5C;
  * f15E = 0x4210, f32E = rand(), the word at +0x360 = SquareRoot0(f80); calls the handler D_8012524C[f08] (f08 at +0x08). When fAC

@@ -557,7 +557,7 @@ void St19_phase_00_cue_04_start_linked_actors(StgHdlRec *cue) {
         Stg_select_script_pair(9);
         break;
     case 0x3A:
-        Scene_spawn_record((u8 *)&D_8011851C);
+        Scene_spawn_record((u8 *)&PS1_RAM_REF(s32, D_8011851C));
         /* Re-read scene->f24 for the second store (7 diff lines, 184 to 176 bytes if cached). */
         PS1_P(StgRec, scene->f24)->f09 = 0;
         PS1_P(StgRec, scene->f24)->state = 0;

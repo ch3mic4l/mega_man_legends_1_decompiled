@@ -251,7 +251,7 @@ extern s32 D_8011729C;
  * Marks the entry controller complete so it only runs once. */
 void St13_start_entry_script_and_clear_scene_flags(TitleCtl *controller) {
     if (controller->state == 0) {
-        Scene_spawn_list(&D_8011729C);
+        Scene_spawn_list(&PS1_RAM_REF(s32, D_8011729C));
         St13_clear_scene_flags_621_to_63A();
         controller->state = 0xFF;
     }

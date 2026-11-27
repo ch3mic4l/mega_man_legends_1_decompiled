@@ -732,6 +732,9 @@ void functest_st0a_Stg_hopper_chase_player(void);
 void functest_st11_Stg_near_mode2_pick(void);
 void functest_st11_Stg_shot_init(void);
 
+void functest_st06_St06_spawn_actor_from_source(void);
+void functest_st06_St06_apply_hit_damage_step_2(void);
+void functest_st06_St06_apply_hit_damage_mode_3(void);
 #endif
 
 void functest_st19_St19_track_target_and_turn(void);
@@ -1319,3 +1322,5 @@ void functest_st05_St05_step_scene_actor_vertical_coast(void);
 void functest_st02_Stg_scene_init_script(void);
 void functest_st05_St05_step_paired_actor_wait_60_frames(void);
 void functest_st03_Stg_step_forest_dialog_lead(void);
+
+void functest_st01_St01_draw_title_strip(void);

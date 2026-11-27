@@ -602,7 +602,7 @@ void Camera_scene_reset(void) {
     D_80098694 = 0;
     D_80097D28 = 0;
     for (i = 0; i < 16; i++) {
-        (D_8009A598 - 15)[i] = 0;
+        (&PS1_RAM_REF(s32, D_8009A598[0]) - 15)[i] = 0;
     }
     D_80097D30 = 0x30;
     D_80097D38 = 0x300;
@@ -2023,7 +2023,7 @@ void Stage_choice_init(s32 restore) {
         s32 fill = -1;
 
         words_left = 0x37F;
-        choice_word = D_800BE1B4;
+        choice_word = &PS1_RAM_REF(s32, D_800BE1B4[0]);
         do {
             *choice_word-- = fill;
         } while (--words_left >= 0);

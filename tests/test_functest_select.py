@@ -298,3 +298,14 @@ def test_a_bad_ref_raises(tmp_path):
     git(tmp_path, "init", "-q", "-b", "master")
     with pytest.raises(RuntimeError):
         fs.changed_files(tmp_path, "nosuchref")
+
+
+def test_function_returning_function_pointer_is_a_definition():
+    text = """void (*pc_ps1_fn_as(unsigned addr, unsigned kind))(void) { return 0; }
+void (*prototype(unsigned addr))(void);
+void (*object)(void) = 0;
+int (*factory(int (*callback)(int))) /* result */ (int) // body
+{ return 0; }
+void (*incomplete(int x))(void)
+"""
+    assert fs.defined_names(text) == {"pc_ps1_fn_as", "factory"}

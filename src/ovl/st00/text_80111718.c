@@ -3015,7 +3015,7 @@ void Stg_breakable_tip_over(StgRec *obj) {
     s32 i;
     StgFx *fx;
 
-    mat = (MATRIX *)((u8 *)obj + 0x18);
+    mat = (MATRIX *)((u8 *)obj + 0x18); /* PS1-layout */
     w = (u32 *)mat;
     w[0] = 0x1000;
     w[1] = 0;

@@ -751,6 +751,7 @@ extern s16 D_80131864;
 void St05_step_delayed_waypoint_walk(StgRec *actor) {
     s32 dx;
     s32 dz;
+    s32 turn;
 
     switch (actor->state) {
     case 0:
@@ -772,10 +773,12 @@ void St05_step_delayed_waypoint_walk(StgRec *actor) {
         if (actor->fA6 != 0) {
             Sound_queue_command(0x111, 0, 0);
         }
-        actor->f56 = (actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, D_80131860, actor->f56, actor->f64)) & 0xFFF;
+        /* The assembly reloads f56 after the turn callback; sequence the call before that read. */
+        turn = func_80031BEC((SVECTOR *)&actor->pos, &PS1_RAM_REF(SVECTOR, D_80131860[0]), actor->f56, actor->f64);
+        actor->f56 = (actor->f56 + turn) & 0xFFF;
         func_8002FEA4((u8 *)actor, actor->f44, actor->f46, actor->f48);
-        dx = actor->pos.x - D_80131860[0].vx;
-        dz = actor->pos.z - D_80131864;
+        dx = actor->pos.x - PS1_RAM_REF(SVECTOR, D_80131860[0]).vx;
+        dz = actor->pos.z - PS1_RAM_REF(s16, D_80131864);
         if (dx * dx + dz * dz < 0x800) {
             actor->fAC = 0;
             actor->f44 = 0;
@@ -1063,9 +1066,9 @@ void St05_step_paprika_camera_hold(StgRec *obj) {
 
     D_800C4C48[1] = 0xFF;
     *D_800C4C48 = 1;
-    look_at[0] = (obj->f180[0].vx + D_800B51C4[0]) >> 1;
-    look_at[1] = ((obj->f180[0].vy + D_800B51C6[0]) >> 1) - 0x60;
-    look_at[2] = (obj->f180[0].vz + D_800B51C8[0]) >> 1;
+    look_at[0] = (obj->f180[0].vx + PS1_RAM_REF(s16, D_800B51C4[0])) >> 1;
+    look_at[1] = ((obj->f180[0].vy + PS1_RAM_REF(s16, D_800B51C6[0])) >> 1) - 0x60;
+    look_at[2] = (obj->f180[0].vz + PS1_RAM_REF(s16, D_800B51C8[0])) >> 1;
     bearing = Bearing_between_svec((SVECTOR *)&pl->pos, pos);
     away_ang = Bearing_between_svec(pos, (SVECTOR *)&pl->pos);
     bearing -= 0x500;
@@ -1093,8 +1096,8 @@ void St05_step_paprika_player_spacing(StgRec *obj) {
         PS1_RAM_REF(u8, D_800B55F8) = 0x82;
         obj->f0F = 0;
         func_800322A8((u8 *)obj, D_80131890[0], 0);
-        PS1_RAM_REF(s16, D_800B55F2) = Bearing_between_svec((SVECTOR *)&player->pos, (SVECTOR *)&obj->pos);
-        obj->f56 = PS1_RAM_REF(s16, D_800B55F2) - 0x800;
+        PS1_RAM_REF(u16, D_800B55F2) = Bearing_between_svec((SVECTOR *)&player->pos, (SVECTOR *)&obj->pos);
+        obj->f56 = PS1_RAM_REF(u16, D_800B55F2) - 0x800;
         return;
     }
     if (func_8003A13C() != 0) {

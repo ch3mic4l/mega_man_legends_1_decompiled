@@ -2,6 +2,7 @@
 /* The `--wrap` entry points of pc_functest and their hooks (wraps.h). */
 #include "functest.h"
 #include "wraps.h"
+#include "pcbounds5_hooks.h"
 #include "bearing.h"
 #include "stgmove.h"
 #include "actorhit.h"
@@ -399,6 +400,7 @@ s32 __wrap_func_80031BEC(SVECTOR *a, SVECTOR *b, s16 base, s32 lim) {
 }
 
 void __wrap_func_80031824(u8 *rec) {
+    if (ft_hook_pcbounds5_waves) { ft_hook_pcbounds5_waves(PB5_RETIRE, FTG_ARG(rec), 0, 0); return; }
     if (ft_hook_func_80031824 != NULL) {
         ft_hook_func_80031824(rec);
     } else {
@@ -3221,4 +3223,198 @@ extern void __real_Moji_format_clear_time(void);
 void Moji_format_clear_time(void) {
     if(ft_hook_Moji_format_clear_time) ft_hook_Moji_format_clear_time();
     else __real_Moji_format_clear_time();
+}
+
+/* Scoped pcbounds5 doubles do not intercept another fixture's generic hook. */
+FtGenHook *ft_hook_pcbounds5;
+void __real_st06__St06_spawn_list_into_slots(s32);
+void st06__St06_spawn_list_into_slots(s32 n) {
+    if (ft_hook_pcbounds5) ft_hook_pcbounds5(FTG_PCBOUNDS5_SPAWN,n,0,0);
+    else __real_st06__St06_spawn_list_into_slots(n);
+}
+void __real_st06__Stg_run_queued_obj_slot(s8);
+void st06__Stg_run_queued_obj_slot(s8 n) {
+    if (ft_hook_pcbounds5) ft_hook_pcbounds5(FTG_PCBOUNDS5_SLOT,n,0,0);
+    else __real_st06__Stg_run_queued_obj_slot(n);
+}
+s32 __real_Map_cell_tile_attr(s16 *);
+s32 __wrap_Map_cell_tile_attr(s16 *p) {
+    return ft_hook_pcbounds5 ? (s32)ft_hook_pcbounds5(FTG_PCBOUNDS5_MAP,FTG_ARG(p),0,0) : __real_Map_cell_tile_attr(p);
+}
+
+void __real_Scene_start_transition(s32);
+void __wrap_Scene_start_transition(s32 n) {
+    if(ft_hook_pcbounds5) ft_hook_pcbounds5(PB5_TRANSITION,n,0,0);
+    else __real_Scene_start_transition(n);
+}
+s32 __real_st05__St05_test_flag_200_and_arm_object(void);
+s32 st05__St05_test_flag_200_and_arm_object(void) {
+    return ft_hook_pcbounds5 ? (s32)ft_hook_pcbounds5(PB5_BUSY,0,0,0) : __real_st05__St05_test_flag_200_and_arm_object();
+}
+void __real_st05__St05_spawn_tron_talk_point_and_paprika(void);
+void st05__St05_spawn_tron_talk_point_and_paprika(void) {
+    if(ft_hook_pcbounds5) ft_hook_pcbounds5(PB5_TRON,0,0,0);
+    else __real_st05__St05_spawn_tron_talk_point_and_paprika();
+}
+void __real_st05__St05_spawn_uptown_kind_32_pair(void);
+void st05__St05_spawn_uptown_kind_32_pair(void) {
+    if(ft_hook_pcbounds5) ft_hook_pcbounds5(PB5_UPTOWN,0,0,0);
+    else __real_st05__St05_spawn_uptown_kind_32_pair();
+}
+void __real_st05__Stg_run_queued_obj_slot_a(s8);
+void st05__Stg_run_queued_obj_slot_a(s8 n) {
+    if(ft_hook_pcbounds5) ft_hook_pcbounds5(PB5_SLOT_A,n,0,0);
+    else __real_st05__Stg_run_queued_obj_slot_a(n);
+}
+
+void __real_Scene_clear_spawned_actor_tracking(void);
+void __wrap_Scene_clear_spawned_actor_tracking(void) {
+    if(ft_hook_pcbounds5) ft_hook_pcbounds5(PB5_CLEAR_TRACKING,0,0,0);
+    else __real_Scene_clear_spawned_actor_tracking();
+}
+void __real_Scene_spawn_list(void *);
+void __wrap_Scene_spawn_list(void *p) {
+    if(ft_hook_pcbounds5) ft_hook_pcbounds5(PB5_SPAWN_LIST,FTG_ARG(p),0,0);
+    else __real_Scene_spawn_list(p);
+}
+void __real_st0d__Stg_configure_boat_shop_tile(s32);
+void st0d__Stg_configure_boat_shop_tile(s32 n) {
+    if(ft_hook_pcbounds5) ft_hook_pcbounds5(PB5_BOAT_TILE,n,0,0);
+    else __real_st0d__Stg_configure_boat_shop_tile(n);
+}
+void __real_st0d__St0d_set_stage_entry_request(s8,s8);
+void st0d__St0d_set_stage_entry_request(s8 a,s8 b) {
+    if(ft_hook_pcbounds5) ft_hook_pcbounds5(PB5_BOAT_ENTRY,a,b,0);
+    else __real_st0d__St0d_set_stage_entry_request(a,b);
+}
+void __real_st0d__St0d_load_boat_shop_stage_request(s8);
+void st0d__St0d_load_boat_shop_stage_request(s8 n) {
+    if(ft_hook_pcbounds5) ft_hook_pcbounds5(PB5_BOAT_LOAD,n,0,0);
+    else __real_st0d__St0d_load_boat_shop_stage_request(n);
+}
+
+void __real_Stage_reset_tagged_counter(u8 *,s32);
+void Stage_reset_tagged_counter(u8 *p,s32 t) {
+    if(ft_hook_pcbounds5)ft_hook_pcbounds5(PB5_RESET,FTG_ARG(p),t,0);
+    else __real_Stage_reset_tagged_counter(p,t);
+}
+void __real_Stage_count_tagged_records(u8 *,s32,u32);
+void Stage_count_tagged_records(u8 *p,s32 t,u32 m) {
+    if(ft_hook_pcbounds5)ft_hook_pcbounds5(PB5_COUNT,FTG_ARG(p),t,m);
+    else __real_Stage_count_tagged_records(p,t,m);
+}
+
+void __real_Scene_update_paired_slot_flags(s32,s32,s32);
+void __wrap_Scene_update_paired_slot_flags(s32 a,s32 b,s32 c){
+    if(ft_hook_pcbounds5)ft_hook_pcbounds5(PB5_PAIR_FLAGS,a,b,c);
+    else __real_Scene_update_paired_slot_flags(a,b,c);
+}
+
+u8 *__real_Scene_spawn_preserving_slot(u8 *);
+u8 *__wrap_Scene_spawn_preserving_slot(u8 *p){
+    return ft_hook_pcbounds5 ? (u8 *)(uintptr_t)ft_hook_pcbounds5(PB5_PRESERVE_SLOT,FTG_ARG(p),0,0) : __real_Scene_spawn_preserving_slot(p);
+}
+FtPB5Resolve *ft_hook_pb5_resolve;
+FtPB5Fn __real_pc_ps1_fn_as(u32,u32);
+FtPB5Fn __wrap_pc_ps1_fn_as(u32 a,u32 k){
+    return ft_hook_pb5_resolve ? ft_hook_pb5_resolve(a,k) : __real_pc_ps1_fn_as(a,k);
+}
+
+FtPB5Env *ft_hook_pb5_env;
+void *__real_SetDefDrawEnv(void *,s32,s32,s32,s32);
+void *__wrap_SetDefDrawEnv(void *p,s32 x,s32 y,s32 w,s32 h){
+    return ft_hook_pb5_env ? ft_hook_pb5_env(PB5_DRAW,p,x,y,w,h) : __real_SetDefDrawEnv(p,x,y,w,h);
+}
+void *__real_SetDefDispEnv(void *,s32,s32,s32,s32);
+void *__wrap_SetDefDispEnv(void *p,s32 x,s32 y,s32 w,s32 h){
+    return ft_hook_pb5_env ? ft_hook_pb5_env(PB5_DISP,p,x,y,w,h) : __real_SetDefDispEnv(p,x,y,w,h);
+}
+void __real_Game_buf_reset(void *);
+void Game_buf_reset(void *p){
+    if(ft_hook_pcbounds5)ft_hook_pcbounds5(PB5_BUF_RESET,FTG_ARG(p),0,0);
+    else __real_Game_buf_reset(p);
+}
+void __real_SetFarColor(s32,s32,s32);
+void __wrap_SetFarColor(s32 a,s32 b,s32 c){
+    if(ft_hook_pcbounds5)ft_hook_pcbounds5(PB5_FAR,a,b,c);
+    else __real_SetFarColor(a,b,c);
+}
+void __real_SetFogNear(s32,s32);
+void __wrap_SetFogNear(s32 a,s32 b){
+    if(ft_hook_pcbounds5)ft_hook_pcbounds5(PB5_FOG,a,b,0);
+    else __real_SetFogNear(a,b);
+}
+u8 *__real_Pool_take_class40_actor(void);
+u8 *__wrap_Pool_take_class40_actor(void){
+    return ft_hook_pcbounds5 ? (u8 *)(uintptr_t)ft_hook_pcbounds5(PB5_ALLOC,0,0,0) : __real_Pool_take_class40_actor();
+}
+
+FtGenHook *ft_hook_pcbounds5_late;
+void __real_Player_place_at_spawn(void *,void *,s32);
+void Player_place_at_spawn(void *p,void *s,s32 c){
+    if(ft_hook_pcbounds5_late)ft_hook_pcbounds5_late(PB5_PLACE,FTG_ARG(p),FTG_ARG(s),c);
+    else __real_Player_place_at_spawn(p,s,c);
+}
+void __real_Sound_wait_for_fade_and_key_off(void);
+void Sound_wait_for_fade_and_key_off(void){
+    if(ft_hook_pcbounds5_late)ft_hook_pcbounds5_late(PB5_SOUND_WAIT,0,0,0);
+    else __real_Sound_wait_for_fade_and_key_off();
+}
+void __real_Camera_scene_reset(void);
+void __wrap_Camera_scene_reset(void){
+    if(ft_hook_pcbounds5_late)ft_hook_pcbounds5_late(PB5_CAMERA_RESET,0,0,0);
+    else __real_Camera_scene_reset();
+}
+s32 __real_Stage_enter_selected_area(void);
+s32 __wrap_Stage_enter_selected_area(void){
+    return ft_hook_pcbounds5_late ? ft_hook_pcbounds5_late(PB5_STAGE_ENTER,0,0,0) : __real_Stage_enter_selected_area();
+}
+void __real_Moji_write_number(s32,u32,s32);
+void Moji_write_number(s32 a,u32 b,s32 c){
+    if(ft_hook_pcbounds5_late)ft_hook_pcbounds5_late(PB5_NUMBER,a,b,c);
+    else __real_Moji_write_number(a,b,c);
+}
+void __real_Hud_life_gauge_blink_hold(void);
+void __wrap_Hud_life_gauge_blink_hold(void){
+    if(ft_hook_pcbounds5_late)ft_hook_pcbounds5_late(PB5_HUD,0,0,0);
+    else __real_Hud_life_gauge_blink_hold();
+}
+
+FtGenHook *ft_hook_pcbounds5_trial, *ft_hook_pcbounds5_waves;
+s32 __real_st08__St08_trial_round_over(void *p);
+s32 st08__St08_trial_round_over(void *p){
+    return ft_hook_pcbounds5_trial?(s32)ft_hook_pcbounds5_trial(PB5_ROUND,FTG_ARG(p),0,0):__real_st08__St08_trial_round_over(p);
+}
+void __real_st08__St08_set_trial_message_value(void *p);
+void st08__St08_set_trial_message_value(void *p){
+    if(ft_hook_pcbounds5_trial)ft_hook_pcbounds5_trial(PB5_MESSAGE,FTG_ARG(p),0,0);else __real_st08__St08_set_trial_message_value(p);
+}
+u8 __real_st08__St08_insert_trial_time_rank(u32 *p,u32 t);
+u8 st08__St08_insert_trial_time_rank(u32 *p,u32 t){
+    return ft_hook_pcbounds5_trial?(u8)ft_hook_pcbounds5_trial(PB5_RANK,FTG_ARG(p),t,0):__real_st08__St08_insert_trial_time_rank(p,t);
+}
+void __real_st08__Stg_spawn_trial_round_objects(void *p);
+void st08__Stg_spawn_trial_round_objects(void *p){
+    if(ft_hook_pcbounds5_trial)ft_hook_pcbounds5_trial(PB5_SPAWN_ROUND,FTG_ARG(p),0,0);else __real_st08__Stg_spawn_trial_round_objects(p);
+}
+void __real_st08__St08_place_player_at_saved_pose_b(s32 a,s32 b,s32 c,s32 d);
+void st08__St08_place_player_at_saved_pose_b(s32 a,s32 b,s32 c,s32 d){
+    if(ft_hook_pcbounds5_trial)FT_CHECK(d==0);
+    if(ft_hook_pcbounds5_trial)ft_hook_pcbounds5_trial(PB5_POSE,a,b,c);else __real_st08__St08_place_player_at_saved_pose_b(a,b,c,d);
+}
+s32 __real_st0b__Stg_lake_trigger_row_reached(void *p,s32 a);
+s32 st0b__Stg_lake_trigger_row_reached(void *p,s32 a){
+    return ft_hook_pcbounds5_waves?(s32)ft_hook_pcbounds5_waves(PB5_READY,FTG_ARG(p),a,0):__real_st0b__Stg_lake_trigger_row_reached(p,a);
+}
+void __real_st0b__Stg_spawn_lake_encounter_actor(void *p,s32 k,s32 s,u8 *e);
+void st0b__Stg_spawn_lake_encounter_actor(void *p,s32 k,s32 s,u8 *e){
+    if(ft_hook_pcbounds5_waves)ft_hook_pcbounds5_waves(PB5_WAVE_SPAWN,FTG_ARG(p),(long long)((unsigned long long)(u32)k*0x100000000ULL | (u32)s),FTG_ARG(e));else __real_st0b__Stg_spawn_lake_encounter_actor(p,k,s,e);
+}
+void __real_st0b__St0b_enter_mode_5_when_health_bar_empty(void *p);
+void st0b__St0b_enter_mode_5_when_health_bar_empty(void *p){
+    if(ft_hook_pcbounds5_waves)ft_hook_pcbounds5_waves(PB5_END_WAVE,FTG_ARG(p),0,0);else __real_st0b__St0b_enter_mode_5_when_health_bar_empty(p);
+}
+s32 __real_Actor_has_weapon_action(s8 *p);
+s32 __wrap_Actor_has_weapon_action(s8 *p){
+    return ft_hook_pcbounds5_waves?(s32)ft_hook_pcbounds5_waves(PB5_ACTION,FTG_ARG(p),0,0):__real_Actor_has_weapon_action(p);
 }

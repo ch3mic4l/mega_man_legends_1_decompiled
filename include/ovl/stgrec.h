@@ -715,6 +715,23 @@ STATIC_ASSERT(STG_OFF(StgRec, f570) == 0x570, stgrec_off_f570);
 /* A stage object's kind byte f02 selects its handler table. Use a per-kind record cast
  * at the kind-specific member expression (docs/record-kinds.md). */
 
+/* st06 damage handlers: the owning actor record contains its hit/flag group.
+ * Both f18 (the hit word) and f04 (flags) are accessed through
+ * this declared group; no pointer is formed into an opaque byte tail. */
+typedef struct StgDamageRec {
+    STG_REC_HEAD_PREFIX
+    u8 f0F;
+    STG_REC_010
+    STG_REC_0C4_GENERIC
+    STG_REC_0CC
+    STG_REC_180_GENERIC
+    STG_REC_2C8
+    STG_REC_308_EFFECT
+    StgGrp328 group;
+} StgDamageRec;
+PS1_LAYOUT(StgDamageRec, 904);
+STATIC_ASSERT(STG_OFF(StgDamageRec, group) == 0x328, stgdamage_group_offset);
+
 /* The leash kind: a stage object that drifts near the ground (func_80108834 in st10) and turns back towards the home position
  * it took at spawn once it strays f0D units away (st10 Stg_leash_obj_init sets home, func_80108734 measures home_dist). The spawn
  * copies pos to home as one 8-byte record (unaligned word pair). The kind's table entry 0x4E

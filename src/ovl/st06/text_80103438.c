@@ -317,7 +317,7 @@ void St06_cue_spawn_and_set_entries_1_to_4(StgHdlRec *h) {
     StgRec *obj;
 
     if (stg->f10 == 0) {
-        Scene_spawn_record(&D_80123A1C);
+        Scene_spawn_record(&PS1_RAM_REF(u8, D_80123A1C));
         n = 1;
         src = D_80123EF6;
         idx = 0x38;
@@ -326,7 +326,7 @@ void St06_cue_spawn_and_set_entries_1_to_4(StgHdlRec *h) {
         obj->state = 0;
         do {
             D_800BBA90[idx] = src[0];
-            *(u16 *)(D_800BBAB0 + idx) = *(u16 *)(src + 2);
+            *(u16 *)(&PS1_RAM_REF(u8, D_800BBAB0[0]) + idx) = *(u16 *)(src + 2);
             n += 1;
             *(u16 *)(D_800BBAB2 + idx) = *(u16 *)(src + 4);
             idx += 0x38;

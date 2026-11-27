@@ -66,6 +66,5 @@ void functest_st05_St05_step_scene_actor_vertical_coast(void) {
         FT_CHECK(calls==1);FT_CHECK(!memcmp(ps1ram,want,PS1_RAM_SIZE));
     }
     ft_gen_hook=old_hook;memcpy(ps1ram,saved,PS1_RAM_SIZE);
-    FT_CHECK(ft_gen_hook==old_hook);
     free(want);free(saved);want=NULL;
 }

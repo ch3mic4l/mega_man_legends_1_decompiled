@@ -421,7 +421,7 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
         break;
     case 1:
         if (ready != 0) {
-            Stg_spawn_lake_encounter_actor(owner, 0x2C, 0, D_8011C204);
+            Stg_spawn_lake_encounter_actor(owner, 0x2C, 0, (&PS1_RAM_REF(u8, D_8011C204[0])));
             owner->f0C = (u8)owner->f0C + 1;
             owner->f1C = 0;
             if (D_80098A58 & 0x800000) {
@@ -459,7 +459,7 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
     case 5:
         if (ready != 0) {
             for (slot = 1; slot < 4; slot++) {
-                Stg_spawn_lake_encounter_actor(owner, 0x2C, slot, D_8011C204 + slot * 8);
+                Stg_spawn_lake_encounter_actor(owner, 0x2C, slot, (&PS1_RAM_REF(u8, D_8011C204[0])) + slot * 8);
             }
             owner->f0C = (u8)owner->f0C + 1;
             owner->state = owner->state + 1;
@@ -468,7 +468,7 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
     case 6:
         if (ready != 0) {
             for (slot = 4; slot < 7; slot++) {
-                Stg_spawn_lake_encounter_actor(owner, 0x2C, slot, D_8011C204 + slot * 8);
+                Stg_spawn_lake_encounter_actor(owner, 0x2C, slot, (&PS1_RAM_REF(u8, D_8011C204[0])) + slot * 8);
             }
             for (slot = 0; slot < 4; slot++) {
                 Stg_spawn_lake_encounter_actor(owner, 0x32, slot, D_8011C2D4 + slot * 8);
@@ -487,7 +487,7 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
                 }
             }
             for (slot = 7; slot < 0xA; slot++) {
-                Stg_spawn_lake_encounter_actor(owner, 0x2C, slot, D_8011C204 + slot * 8);
+                Stg_spawn_lake_encounter_actor(owner, 0x2C, slot, (&PS1_RAM_REF(u8, D_8011C204[0])) + slot * 8);
             }
             func_80053A08(4, 0x1A);
             owner->f1C = 0;
@@ -518,7 +518,7 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
     case 9:
         if (ready != 0) {
             for (slot = 0xA; slot < 0xD; slot++) {
-                Stg_spawn_lake_encounter_actor(owner, 0x2C, slot, D_8011C204 + slot * 8);
+                Stg_spawn_lake_encounter_actor(owner, 0x2C, slot, (&PS1_RAM_REF(u8, D_8011C204[0])) + slot * 8);
             }
             func_80053A08(4, 0x1A);
             owner->f1C = 0;
@@ -529,7 +529,7 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
     case 10:
         if (ready != 0) {
             for (slot = 0xD; slot < 0x11; slot++) {
-                Stg_spawn_lake_encounter_actor(owner, 0x2C, slot, D_8011C204 + slot * 8);
+                Stg_spawn_lake_encounter_actor(owner, 0x2C, slot, (&PS1_RAM_REF(u8, D_8011C204[0])) + slot * 8);
             }
             func_80053A08(4, 0x19);
             owner->f1C = 0;
@@ -551,7 +551,7 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
         }
         if (ready != 0) {
             for (slot = 0x11; slot < 0x14; slot++) {
-                Stg_spawn_lake_encounter_actor(owner, 0x2C, slot, D_8011C204 + slot * 8);
+                Stg_spawn_lake_encounter_actor(owner, 0x2C, slot, (&PS1_RAM_REF(u8, D_8011C204[0])) + slot * 8);
             }
             func_80053A08(4, 0x1A);
             owner->f1C = 0;
@@ -562,7 +562,7 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
     case 12:
         if (ready != 0) {
             for (slot = 0x14; slot < 0x18; slot++) {
-                Stg_spawn_lake_encounter_actor(owner, 0x2C, slot, D_8011C204 + slot * 8);
+                Stg_spawn_lake_encounter_actor(owner, 0x2C, slot, (&PS1_RAM_REF(u8, D_8011C204[0])) + slot * 8);
             }
             owner->f1C = 0;
             owner->f0C = (u8)owner->f0C + 1;
@@ -571,7 +571,7 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
         break;
     case 13:
         if (ready != 0) {
-            Stg_spawn_lake_encounter_actor(owner, 0x2C, 0x18, D_8011C204 + 0x18 * 8);
+            Stg_spawn_lake_encounter_actor(owner, 0x2C, 0x18, (&PS1_RAM_REF(u8, D_8011C204[0])) + 0x18 * 8);
             owner->f1C = 0;
             owner->f0C = (u8)owner->f0C + 1;
             owner->state = owner->state + 1;
@@ -579,7 +579,7 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
         break;
     case 14:
         if (ready != 0) {
-            Stg_spawn_lake_encounter_actor(owner, 0x2C, 0x19, D_8011C204 + 0x19 * 8);
+            Stg_spawn_lake_encounter_actor(owner, 0x2C, 0x19, (&PS1_RAM_REF(u8, D_8011C204[0])) + 0x19 * 8);
             for (slot = 4; slot < 8; slot++) {
                 u8 *ending_object = PS1_P(u8, D_801203D4[slot]); /* A separate local preserves the loop registers. Reusing active_object swaps them. */
                 if ((*(s8 *)ending_object != 0) && (ending_object[2] == 0x32)) { /* PS1-layout: the stage object record */

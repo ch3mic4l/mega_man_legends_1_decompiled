@@ -906,6 +906,10 @@ typedef s32 FtChildHit(StgRec *);
 extern FtChildHit *ft_hook_st00_Stg_child_take_hit;
 extern FtChildHit *ft_hook_st09_Stg_child_take_hit;
 
+/* pcbounds5: st06 area spawn handlers. */
+enum { FTG_PCBOUNDS5_SPAWN = 680501, FTG_PCBOUNDS5_MAP, FTG_PCBOUNDS5_SLOT };
+extern FtGenHook *ft_hook_pcbounds5;
+
 #endif
 
 extern int ft_st09_d6ec_wrap;

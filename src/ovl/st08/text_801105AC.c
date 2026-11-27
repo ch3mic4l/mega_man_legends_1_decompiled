@@ -430,7 +430,7 @@ void Stg_step_timed_trial(StgRec *trial) {
                         St08_set_trial_message_value(trial);
                         func_80053A08(0, 0x13);
                         Sound_queue_command(0x24, 1, 0);
-                        func_8001A050(0x16E, (StgPos *)D_800B51C4);
+                        func_8001A050(0x16E, (StgPos *)&PS1_RAM_REF(s16, D_800B51C4[0]));
                     } else {
                         St08_set_trial_message_value(trial);
                         func_80053A08(0, 0x11);
