@@ -186,6 +186,8 @@ def split_names(text):
             out.append(line)
             last_section, last_table = sec, tab
         parts[unit] = "\n".join(out) + "\n"
+    while notes and notes[-1] == "":
+        notes.pop()
     parts[NOTES] = names_part_head(NOTES) + "\n" + "\n".join(notes) + ("\n" if notes else "")
     while hub and hub[-1] == "":
         hub.pop()
@@ -380,8 +382,10 @@ def verify(rev, top, new=None):
     want = split_all(names_old, log_old)
     problems = []
     on_disk = split_files(top, new)
+    def eof(t):  # blank lines at the end aside (the split commit's notes.md kept the old file's; `git diff --check` refuses them)
+        return None if t is None else t.rstrip("\n") + "\n"
     for p in sorted(set(want) | set(on_disk)):
-        if want.get(p) != on_disk.get(p):
+        if eof(want.get(p)) != eof(on_disk.get(p)):
             problems.append(f"{p}: differs from `split` of {rev}")
     report = []
     for old, d, hub_sections, label in ((names_old, NAMES_DIR, True, NAMES), (log_old, LOG_DIR, False, LOG)):
