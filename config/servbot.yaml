@@ -37,20 +37,34 @@ codex:
   fresh_screen: '(?ms)\A\s*[^\n]*>_ OpenAI Codex \(v[^\n]*\n(?:(?!^[ \t]*(?:•|└|›)|[^\n]*OpenAI Codex).)*^›[ \t]*Ask Codex to do anything[ \t]*\n(?:(?!^[ \t]*(?:•|└|›)|[^\n]*OpenAI Codex).)*\Z'
 
 # The models a task may ask for (`servbot add --model`) and a pane may run. `agent` is the program in the pane; `provider` is who makes the model.
-# config/team-profiles.yaml says which pane runs which (classic: Claude codes, Codex reviews; cross: Codex codes, Claude reviews;
-# opus, active since 2026-11-01: Claude Opus 5.5 high codes, Codex gpt-6.1-sol medium reviews).
+# Labels (Servbot sblabels1, m7-sblabels1 r1; user 2026-11-27 ~14:05): a task and a pane each carry `model` (the real model id below), `effort`
+# (one of `efforts:`), `role` and free labels; a pane takes a task when every label the task names equals the pane's, and one the task leaves out
+# matches any pane (`--effort '>=medium'`: medium or above). A pane's model + effort must equal what its active team profile starts it with
+# (config/team-profiles.yaml; tests/test_servbot_config.py checks it), so the label is the running pane's.
+# config/team-profiles.yaml says which pane runs which model at which effort.
 models:
-  haiku: {agent: claude, provider: anthropic}
-  sonnet: {agent: claude, provider: anthropic}
-  opus: {agent: claude, provider: anthropic}
-  codex: {agent: codex, provider: openai}                  # gpt-6.2-sol medium (user 2026-11-17): the reviewers
-  gpt-6.1-terra-high: {agent: codex, provider: openai}     # the cross profile's coders
-  gpt-6.1-sol-high: {agent: codex, provider: openai}       # the cross profile's hard coders
-  gpt-6.2-sol-high: {agent: codex, provider: openai}       # gpt-6.2-sol medium coders (user 2026-11-17 20:15: lane1, lane4, swfix)
-  opus-5.5-medium: {agent: claude, provider: anthropic}    # the cross profile's reviewers 2026-10-30..11-03
-  opus-5.5-high: {agent: claude, provider: anthropic}      # the cross profile's reviewers (user 2026-11-03)
-  neon: {agent: agy, provider: google}                    # Gemini 4 Neon medium in the Antigravity CLI (pane mml-neon; user 2026-11-24: idle until the user says)
-  neon-high: {agent: agy, provider: google}               # Gemini 4 Neon high (not used yet)
+  claude-haiku-5-5: {agent: claude, provider: anthropic}
+  claude-sonnet-5-5: {agent: claude, provider: anthropic}
+  claude-opus-5-5: {agent: claude, provider: anthropic}
+  gpt-6.1-sol: {agent: codex, provider: openai}
+  gpt-6.2-sol: {agent: codex, provider: openai}
+  gpt-6.1-terra: {agent: codex, provider: openai}
+  gemini-4-neon: {agent: agy, provider: google}          # agy's own model id fuses the effort (`--model gemini-4-neon-medium`); here it is two labels
+  # Aliases: the old single names, so `servbot add --model X`, queued tasks and the store keep their meaning (`servbot migrate` rewrites stored
+  # rows to the labels). The fused `-high` names leave the effort open on purpose: the panes they named ran at medium (opus-5.5-high reviewers
+  # since 11-25, gpt-6.1-sol-high coders since 11-25), so pinning `high` would strand every task queued under them. Ask for an effort with --effort.
+  haiku: {model: claude-haiku-5-5}
+  sonnet: {model: claude-sonnet-5-5}
+  opus: {model: claude-opus-5-5}
+  codex: {model: gpt-6.1-sol}                    # the Codex reviewers' model (profile opus.reviewers: gpt-6.1-sol medium, user 2026-11-24 19:32)
+  gpt-6.1-terra-high: {model: gpt-6.1-terra}
+  gpt-6.1-sol-high: {model: gpt-6.1-sol}
+  gpt-6.2-sol-high: {model: gpt-6.2-sol}
+  opus-5.5-medium: {model: claude-opus-5-5, effort: medium}
+  opus-5.5-high: {model: claude-opus-5-5}
+  neon: {model: gemini-4-neon}
+  neon-high: {model: gemini-4-neon, effort: high}  # never used by a pane: its name can be honest
+efforts: [low, medium, high, xhigh, max]   # lowest first: what `--effort '>=E'` compares by (Claude --effort, Codex model_reasoning_effort)
 
 # User 2026-10-29: a review always comes from another provider than the code it reviews (`servbot add --role review --of TASK`).
 cross_provider_reviews: true  # back on 2026-11-09 (user: reviewers Codex Sol medium); Opus-reviews-Opus exception of 11-08 ended
@@ -61,42 +75,43 @@ cross_provider_reviews: true  # back on 2026-11-09 (user: reviewers Codex Sol me
 require_lane: {models: []}
 
 # The panes servbot dispatch may give tasks to (a pane not listed here is never touched; the orchestrator's is refused by name and title).
-# key = the herdr agent name. model: one of `models` (its agent decides the reset: claude `/clear`, codex `/new`). lane: a task bound to a lane goes only to a
+# key = the herdr agent name. model: one of `models` (its agent decides the reset: claude `/clear`, codex `/new`); effort: the one effort the
+# pane's agent runs at (the team profile's `effort`); a pane takes a task when the task's labels match (above). lane: a task bound to a lane goes only to a
 # pane of that lane (reviewers have none). sections: the sections of `docs` the prompt names.
 # worktree: the cwd the pane must have (~ expands): one path, a list of allowed paths, or `task` (the task's own --worktree; a task that names none is
 # not given to it). A task bound with --worktree goes only to a pane that lists that path (or takes the task's) and sits exactly there. branch: the
 # lane's branch, for the brief's {{branch}} (a `task` pane takes it from the task: --set branch=NAME).
-# enabled: false leaves a pane out (`servbot dispatch --pane NAME` selects a subset too). model and enabled are per-day choices: the overlay's.
+# enabled: false leaves a pane out (`servbot dispatch --pane NAME` selects a subset too). model, effort and enabled are per-day choices: the overlay's.
 panes:
-  # The defaults below are the stable binding of each pane (lane, branch, worktree, sections, roles) and a default model; the overlay states every
-  # pane's model and `enabled` for today (with the dated reason as a comment). mml-neon is started by hand, never by team.sh: off unless the overlay
+  # The defaults below are the stable binding of each pane (lane, branch, worktree, sections, roles) and a default model + effort (profile lean's
+  # defaults); the overlay states every pane's model, effort and `enabled` for today (with the dated reason as a comment). mml-neon is started by hand, never by team.sh: off unless the overlay
   # turns it on.
   mml-coder:
-    {model: gpt-6.1-sol-high, lane: lane1, branch: farmhits, worktree: ~/MML1-farmhits, sections: [Coder rules], roles: [code]}   # fixed worktree from 11-26 20:50 (item 11: a `task` pane never takes unbound tasks)
+    {model: gpt-6.1-sol, effort: medium, lane: lane1, branch: farmhits, worktree: ~/MML1-farmhits, sections: [Coder rules], roles: [code]}   # fixed worktree from 11-26 20:50 (item 11: a `task` pane never takes unbound tasks)
   mml-coder2:
-    {model: opus, lane: decomp, branch: decomp, worktree: ~/MML1-decomp, sections: [Coder rules], roles: [code]}
+    {model: claude-opus-5-5, effort: medium, lane: decomp, branch: decomp, worktree: ~/MML1-decomp, sections: [Coder rules], roles: [code]}
   mml-coder3:
-    {model: gpt-6.1-sol-high, lane: lane3, branch: lane3, worktree: ~/MML1-lane3, sections: [Coder rules], roles: [code]}
-  mml-coder4:  # opus or neon: .team/orch/lane4-switch.sh writes the overlay's choice; team.sh starts it as Claude
-    {model: opus, lane: lane4, branch: lane4, worktree: ~/MML1-lane4, sections: [Coder rules], roles: [code]}
+    {model: gpt-6.1-sol, effort: medium, lane: lane3, branch: lane3, worktree: ~/MML1-lane3, sections: [Coder rules], roles: [code]}
+  mml-coder4:  # claude-opus-5-5 or gemini-4-neon (medium): .team/orch/lane4-switch.sh writes the overlay's choice; team.sh starts it as Claude
+    {model: claude-opus-5-5, effort: medium, lane: lane4, branch: lane4, worktree: ~/MML1-lane4, sections: [Coder rules], roles: [code]}
   mml-coder5:
-    {model: gpt-6.1-sol-high, lane: swfix, branch: swfix, worktree: ~/MML1-swfix, sections: [Coder rules], roles: [code]}
+    {model: gpt-6.1-sol, effort: medium, lane: swfix, branch: swfix, worktree: ~/MML1-swfix, sections: [Coder rules], roles: [code]}
   mml-coder6:
-    {model: gpt-6.1-sol-high, lane: lane6, branch: lane6, worktree: ~/MML1-lane6, sections: [Coder rules], roles: [code]}
+    {model: gpt-6.1-sol, effort: medium, lane: lane6, branch: lane6, worktree: ~/MML1-lane6, sections: [Coder rules], roles: [code]}
   mml-neon:  # Antigravity CLI, Gemini 4 Neon medium; started by hand in the "MML Lane 6" tab, not by team.sh
-    {model: neon, lane: neon, branch: neon, worktree: ~/MML1-neon, sections: [Coder rules], enabled: false, roles: [code]}
+    {model: gemini-4-neon, effort: medium, lane: neon, branch: neon, worktree: ~/MML1-neon, sections: [Coder rules], enabled: false, roles: [code]}
   mml-reviewer:
-    {model: opus-5.5-high, worktree: ~/MML1, sections: [Reviewer rules], roles: [review]}
+    {model: claude-opus-5-5, effort: medium, worktree: ~/MML1, sections: [Reviewer rules], roles: [review]}
   mml-reviewer2:
-    {model: opus-5.5-high, worktree: ~/MML1, sections: [Reviewer rules], roles: [review]}
+    {model: claude-opus-5-5, effort: medium, worktree: ~/MML1, sections: [Reviewer rules], roles: [review]}
   mml-reviewer3:
-    {model: opus-5.5-high, worktree: ~/MML1, sections: [Reviewer rules], roles: [review]}
+    {model: claude-opus-5-5, effort: medium, worktree: ~/MML1, sections: [Reviewer rules], roles: [review]}
   mml-reviewer4:
-    {model: opus-5.5-high, worktree: ~/MML1, sections: [Reviewer rules], roles: [review]}
+    {model: claude-opus-5-5, effort: medium, worktree: ~/MML1, sections: [Reviewer rules], roles: [review]}
   mml-reviewer5:
-    {model: codex, worktree: ~/MML1, sections: [Reviewer rules], roles: [review]}
+    {model: gpt-6.1-sol, effort: medium, worktree: ~/MML1, sections: [Reviewer rules], roles: [review]}
   mml-reviewer6:
-    {model: codex, worktree: ~/MML1, sections: [Reviewer rules], roles: [review]}
+    {model: gpt-6.1-sol, effort: medium, worktree: ~/MML1, sections: [Reviewer rules], roles: [review]}
 
 # `servbot job add --kind farm` without --host/--cwd; the watcher lists this directory. The web page's Farm section shows the running and queued jobs (`show`
 # defaults to them) with a short label: label_strip drops the permuter keys' `mml-pf-<hash>-<stamp>-<pid>-sN-` prefix, so `func_80029B10-a0` shows.
