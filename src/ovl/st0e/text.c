@@ -16,6 +16,24 @@
 #include "gte.h"
 #include "ovl/st0e_decls.h"
 
+/* Class-40 kind 5, subtype 6: D_8010F608[5] -> D_8010F4E8[6] ->
+ * Stg_title_controller_run -> D_80110150. Actor_step_pool_40 provides a
+ * 0x5A4-byte slot. The cursor initializer writes all eight script members.
+ * The common fields retain their generic layout; only this kind's tail differs. */
+typedef struct {
+    STG_REC_HEAD
+    STG_REC_350_GENERIC
+    STG_REC_354
+    STG_REC_364_GENERIC
+    STG_REC_36C_PREFIX
+    u8 f4E0[0x14];
+    u32 f4F4;
+    u8 pad4F8[8];
+    StgTabRec script;
+} St0eTitleControllerRec;
+PS1_LAYOUT(St0eTitleControllerRec, 0x514);
+STATIC_ASSERT(STG_OFF(St0eTitleControllerRec, script) == 0x500, st0e_title_script_offset);
+
 /* Stores the addresses of D_8010F508, D_8010F608, D_8010F624, D_8010F6E4, D_8010F748,
  * D_8010F7D0 as words at scratchpad offsets 0x58, 0x5C, 0x60, 0x64, 0x68, 0x6C. */
 void Stg_install_kind_handlers(void) {
