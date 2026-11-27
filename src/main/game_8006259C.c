@@ -17,7 +17,6 @@
 #include "actorhit.h"
 #include "stgmove.h"
 #include "startscr.h"
-extern u32 D_80098934[]; /* address of the display buffer; extent unknown, incomplete array preserves absolute addressing */
 #include "islandmap.h"
 #include "cdqueue.h"
 #include "dbgmenu.h"
