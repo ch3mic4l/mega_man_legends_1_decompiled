@@ -175,7 +175,7 @@ CODER_MODEL=${MML_CODER_MODEL:-claude-opus-5-5}
 CODER5_MODEL=${MML_CODER5_MODEL:-claude-opus-5-5}     # MML_CODER5_MODEL overrides (user 2026-10-22: Opus 5.5 trial)
 CODER6_NAME="$TEAM_PREFIX-coder6"
 CODER6_MODEL=${MML_CODER6_MODEL:-claude-opus-5-5}     # lane 6 (user 2026-10-23): Opus 5.5 on main's big FUNCTIONALs
-# The built-in reviewer line (profile opus): Codex gpt-6.1-sol at medium effort. MML_REVIEWER_MODEL / MML_REVIEWER_EFFORT override.
+# The built-in reviewer line (profile opus): Codex gpt-6.1-sol at medium effort (user 2026-11-24 19:32: stay on 6.1; 6.2 from 11-17). MML_REVIEWER_MODEL / MML_REVIEWER_EFFORT override.
 REVIEWER_MODEL=${MML_REVIEWER_MODEL:-gpt-6.1-sol}
 REVIEWER_EFFORT=${MML_REVIEWER_EFFORT:-medium}
 REVIEWER_NAME="$TEAM_PREFIX-reviewer"
