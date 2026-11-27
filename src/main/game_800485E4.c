@@ -1145,126 +1145,58 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_part_slope_height);
 /* The bounce of a speed vector by a hit mask (the caller's func_8004B414 result): x/y/z are the halfwords at +0/+2/+4. The x group is the mask bits 0x300 (0x100: the
  * sign is turned negative), the z group 0xC00 (0x400), the y group 0x3000 (0x1000); each group sets x/z/y to its absolute value, negated when its bit says so; with the x and z groups
  * together the two speeds are exchanged (x from |z|, z from |x|, both from the copy of the vector). Returns 1 when any group was set. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: not matched (docs/hard-m7-retry31a.md): 5 differing lines, 488 / 508 B: the target keeps a `negu` per arm where cc1 shares the
- * negate-and-store tails; the both-groups case is its own branch and the x and z groups follow in its else (the asm's layout). */
+/* MATCHING (m7-mainpromo6): each store takes the absolute value as a conditional expression (negated for a set sign bit), which keeps
+ * the original's `negu` per arm; the both-groups case is its own branch and the x and z groups follow in its else (the asm's layout). */
 s32 Contact_reflect_speed(SVECTOR *spd, s32 mask) {
     SVECTOR v;
     s32 hit = 0;
-    s32 x;
 
     if ((mask & 0x300) && (mask & 0xC00)) {
         hit = 1;
         v = *spd;
         if (mask & 0x100) {
             if (mask & 0x400) {
-                x = v.vz;
-                if (x < 0) {
-                    x = -x;
-                }
-                x = -x;
-                spd->vx = x;
-                x = v.vx;
-                if (x < 0) {
-                    x = -x;
-                }
-                x = -x;
-                spd->vz = x;
+                spd->vx = -(v.vz < 0 ? -v.vz : v.vz);
+                spd->vz = -(v.vx < 0 ? -v.vx : v.vx);
             } else {
-                x = v.vz;
-                if (x < 0) {
-                    x = -x;
-                }
-                x = -x;
-                spd->vx = x;
-                x = v.vx;
-                if (x < 0) {
-                    x = -x;
-                }
-                spd->vz = x;
+                spd->vx = -(v.vz < 0 ? -v.vz : v.vz);
+                spd->vz = (v.vx < 0 ? -v.vx : v.vx);
             }
         } else if (mask & 0x400) {
-            x = v.vz;
-            if (x < 0) {
-                x = -x;
-            }
-            spd->vx = x;
-            x = v.vx;
-            if (x < 0) {
-                x = -x;
-            }
-            x = -x;
-            spd->vz = x;
+            spd->vx = (v.vz < 0 ? -v.vz : v.vz);
+            spd->vz = -(v.vx < 0 ? -v.vx : v.vx);
         } else {
-            x = v.vz;
-            if (x < 0) {
-                x = -x;
-            }
-            spd->vx = x;
-            x = v.vx;
-            if (x < 0) {
-                x = -x;
-            }
-            spd->vz = x;
+            spd->vx = (v.vz < 0 ? -v.vz : v.vz);
+            spd->vz = (v.vx < 0 ? -v.vx : v.vx);
         }
     } else {
         if (mask & 0x300) {
             hit = 1;
             if (mask & 0x100) {
-                x = spd->vx;
-                if (x < 0) {
-                    x = -x;
-                }
-                x = -x;
-                spd->vx = x;
+                spd->vx = -(spd->vx < 0 ? -spd->vx : spd->vx);
             } else {
-                x = spd->vx;
-                if (x < 0) {
-                    x = -x;
-                }
-                spd->vx = x;
+                spd->vx = (spd->vx < 0 ? -spd->vx : spd->vx);
             }
         }
         if (mask & 0xC00) {
             hit = 1;
             if (mask & 0x400) {
-                x = spd->vz;
-                if (x < 0) {
-                    x = -x;
-                }
-                x = -x;
-                spd->vz = x;
+                spd->vz = -(spd->vz < 0 ? -spd->vz : spd->vz);
             } else {
-                x = spd->vz;
-                if (x < 0) {
-                    x = -x;
-                }
-                spd->vz = x;
+                spd->vz = (spd->vz < 0 ? -spd->vz : spd->vz);
             }
         }
     }
     if (mask & 0x3000) {
         hit = 1;
         if (mask & 0x1000) {
-            x = spd->vy;
-            if (x < 0) {
-                x = -x;
-            }
-            x = -x;
-            spd->vy = x;
+            spd->vy = -(spd->vy < 0 ? -spd->vy : spd->vy);
         } else {
-            x = spd->vy;
-            if (x < 0) {
-                x = -x;
-            }
-            spd->vy = x;
+            spd->vy = (spd->vy < 0 ? -spd->vy : spd->vy);
         }
     }
     return hit;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Contact_reflect_speed);
-#endif
 
 /* Use the two flag pairs to reflect a 12-bit heading about its axes.
  * Within each pair, the lower flag selects one side and takes priority.
