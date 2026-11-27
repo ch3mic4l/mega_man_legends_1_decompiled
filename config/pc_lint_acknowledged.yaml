@@ -53,5 +53,4 @@ rules:
     src/ovl/st0c/text.c: {"D_800B51B0+D_800B55FE": 1}  # D_800B51B0+D_800B55FE:R1(R1-exact-rw,Stg_entry_setup)
     src/ovl/st13/text_80104F90.c: {"D_800B51B0+D_800B526D": 1}  # R1-exact-rw: Stg_scene_flag_wait_and_shrink; live mml-m7-swpromo4-r1 FUNCTIONAL section excluded
     src/ovl/st14/text_801011D4.c: {"D_800B51B0+D_800B526D": 1}  # R1-exact-rw: Stg_scene_flag_wait_and_shrink; live mml-m7-swpromo4-r1 FUNCTIONAL section excluded
-    src/ovl/st17/text_80109334.c: {"D_80122AC8+D_80122ACC": 1}  # D_80122AC8+D_80122ACC:R2(R2-dyn-rw,St17_init_group_orbit_actor)
     src/ovl/support/text.c: {"D_801DC212+Support_weapon_list_dir": 1}  # R1-exact-rw: change cursor excluded (master/decomp sound-call section conflict); Support_roll_enhance_weapon excluded: section conflict with master/decomp 2fc58d5ee4
