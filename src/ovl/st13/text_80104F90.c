@@ -1390,8 +1390,9 @@ typedef struct {
 PS1_LAYOUT(StgChild16Rec,0x40);
 STATIC_ASSERT(STG_OFF(StgChild16Rec,f38)==0x38,child16_position);
 
-/* R2: the declared address of the real f2C member crosses exactly one registration call
- * before its store; the next call allocates the child. No intermediate view is used. */
+/* FAKEMATCH(D7, edited body): conservatively retain the saved member-address tier.
+ * This real f2C address actually satisfies R2: one registration call before its store,
+ * with no intermediate view; the allocator is the next call, after the store. */
 void Stg_obj_init_child(u8 *obj_raw) {
     StgRec *obj = (StgRec *)obj_raw;
     u32 *timer = &obj->f2C; /* R2: real member address across one call. */
