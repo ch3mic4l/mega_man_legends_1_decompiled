@@ -971,8 +971,14 @@ and to Reverb)" and says nothing about a latch, so both are [A]; this is a Redux
 reading, not a native bug against psx-spx text. No DSP or production source changed. R4a stays **FAIL** and **reverb
 unverified**.
 
-**1. Declared-start reference, both engines.** Scratch harnesses (never committed: one compiles Redux's own
-`src/spu/reverb.cc` from the local Redux tree with a scratch declaration header, the other includes `src/pc/spu/reverb.c`),
+**1. Declared-start reference, both DSP sources (a DSP-source replay, not an emulator trace).** This is not the
+observation-only impulse and step run in the emulator that the m7-r4ref1 brief asked for: no Redux process ran. Two scratch
+harnesses (never committed, and **not retained**: deleted with the task's scratch, so the per-stage traces below cannot be
+re-inspected; only the table survives) compile the two DSP sources outside any emulator: one Redux's own
+`src/spu/reverb.cc` from the local Redux tree with a scratch declaration header, the other `src/pc/spu/reverb.c`. It
+therefore covers the two reverb units' arithmetic only, not Redux's SPU around them (its key-on, EON and mixer handling,
+which section 2's capture covers), and no comb sums were recorded as a stage of their own (they enter only through the
+22,050 Hz output). The emulator-side observation is m7-reverbpar1's (lane6), not this section's. Setting:
 the game's R4a setting (Studio Small, mBASE 0xFC18, vLOUT/vROUT 0x4080, SPUCNT bit 7), zero work area, zero FIR histories,
 the buffer address at mBASE, the first frame a left one. Per frame both record the decimated input, the SAME, DIFF, APF1 and
 APF2 cells written, the 22,050 Hz output after the output volume and the 44,100 Hz output pair. 20,000 frames each:
@@ -994,6 +1000,19 @@ declared start (checkpoint 0's work area at mBASE, the buffer address at mBASE, 
 |---|---|
 | latched at each voice's key-on (Redux) | **881,871/881,871 frames exact**; the final mix rebuilt from the parts = `redux.wav` exact |
 | live EON register (native, the r4wet1 "reference input") | 519,705 frames differ, from frame 27,651 |
+
+**The first divergence, at the send (reconstructed from the capture, m7-r4ref1fix r1).** The first frame whose clipped
+send sum differs between the two models is capture frame **27,253**: live/native **[102, 167]**, latched/Redux **[99, 164]**
+(L, R), EON **0x6bc6** at that frame and the one before. The one differing audible voice is **voice 2** (product [3, 3]):
+its last key-on is at sample 27,218 with EON bit 2 clear; the game sets EON bit 2 at frame 27,219, one frame after that
+key-on, so the latched model holds 0 and the live model sends; 27,253 is voice 2's first audible frame since the key-on.
+Both values are models built from Redux's recorded per-voice products (`redux.voices`), the EON tap (`redux.wet`) and the
+key-on lines (`redux.log`) with `r4_send.py`'s `keys`, `masks` and `send`; they are not a send Redux printed. 369,866 frames
+differ in the send sum in all. The wet output parts later (frame 27,651, below) because the send reaches the output only
+through the reverb's delay lines. psx-spx's
+[EON register](https://psx-spx.consoledev.net/soundprocessingunitspu/#0x1f801d98-eon0-voice-015-echoreverb-enable)
+defines the routing only and gives no key-on latch, so which value the hardware sends at 27,253 stays open (the user
+question below).
 
 The two models differ in 538,329 audible voice-frames on voices 0, 2, 3, 4, 8 and 10: 529,625 send only under the live model
 (the game sets the voice's EON bit after its key-on was processed, so Redux's latch holds 0), 8,704 only under the latched
@@ -1047,3 +1066,5 @@ Ignored evidence under `build/pc/r4ref1/` (Redux files copied from `build/pc/r4w
 | redux.wav | `8101c0a634d01a5efb7441b73d4f729701f023e3cfb7eec3730260d7eb61a973` |
 | redux-live.wav | `f7b82fe4a1aeeace23c11305f7835e24ddefe003c66ef2d6fabf67ebeff8e834` |
 | redux.log | `8b2fea67d47c29c519a6e7b9aa37b5aece7cad3dd34c212a896019bcfcab1cc8` |
+| redux.wet | `393e17c20ed3d3945f9cfe8c0b67c7948a73d926c3c89a8a36846856322fdddd` |
+| redux.voices | `dbf113ad9554ed1dcc8ec8e283f6218d5d7859a789e984dec96741faaec3dfec` |
