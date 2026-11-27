@@ -167,6 +167,7 @@ def test_merge_leaves_markers_when_both_sides_changed_one_row(old_repo):
     res = tool(r, "merge", base, "lane")
     assert res.returncode == ns.MERGE_CONFLICT and "docs/naming/st05.md: 1 conflict(s)" in res.stdout
     assert "<<<<<<< split" in p.read_text()
+    assert "docs/naming/st05.md" in git(r, "diff", "--name-only", "--diff-filter=U").split("\n")
 
 
 def test_a_lanes_step0_merge_of_the_split_master(old_repo):
@@ -185,6 +186,125 @@ def test_a_lanes_step0_merge_of_the_split_master(old_repo):
     assert git(r, "diff", "--name-only", "--diff-filter=U") == ""
     git(r, "commit", "-qm", "step 0")
     assert ns.MARKER in git(r, "show", "HEAD:docs/naming.md")
+
+
+def old_format_hub_edits(r, master_edit=None):
+    """lane: the old single files with edits to the hub's retained text only (a File names row's reason, a new File names
+    row, a rule line, the log's head); master: split, then MASTER_EDIT(r) on its split files, if given."""
+    git(r, "checkout", "-q", "-b", "lane")
+    names = (r / "docs/naming.md").read_text()
+    names = names.replace("| `a.c` | `b.c` | why |", "| `a.c` | `b.c` | why (lane) |\n| `c.c` | `d.c` | new (lane) |")
+    names = names.replace("- a rule\n", "- a rule\n- a lane rule\n")
+    (r / "docs/naming.md").write_text(names)
+    (r / "docs/naming-log.md").write_text(LOG_OLD.replace("Head text.", "Head text, changed by the lane."))
+    git(r, "commit", "-qam", "lane old-format hub edits")
+    git(r, "checkout", "-q", "master")
+    assert tool(r, "split").returncode == 0
+    git(r, "add", "-A")
+    git(r, "commit", "-qm", "split")
+    if master_edit:
+        master_edit(r)
+        git(r, "commit", "-qam", "master hub edit")
+
+
+def assert_hub_edits_routed(r, master_hub, master_log):
+    hub, log = (r / "docs/naming.md").read_text(), (r / "docs/naming-log.md").read_text()
+    assert "| `a.c` | `b.c` | why (lane) |\n| `c.c` | `d.c` | new (lane) |" in hub and "- a lane rule" in hub
+    assert "Head text, changed by the lane." in log and "Head text.\n" not in log
+    # the index is the split side's, unchanged
+    assert ns.hub_halves(ns.NAMES, hub)[1] == ns.hub_halves(ns.NAMES, master_hub)[1]
+    assert ns.hub_halves(ns.LOG, log)[1] == ns.hub_halves(ns.LOG, master_log)[1]
+    assert git(r, "diff", "--name-only", "--diff-filter=U") == "" and git(r, "diff", "--name-only") == ""
+
+
+def test_merge_keeps_an_old_format_branchs_hub_edits(old_repo):
+    """m7-namesplit1 r1 review P2 #1: the old side's edits to the retained hub text are merged, not dropped (master merges
+    the old-format lane)."""
+    r = old_repo
+    old_format_hub_edits(r, lambda r: (r / "docs/naming.md").write_text(
+        (r / "docs/naming.md").read_text().replace("- pass rule\n", "- pass rule\n- a master rule\n")))
+    master_hub, master_log = (r / "docs/naming.md").read_text(), (r / "docs/naming-log.md").read_text()
+    base = git(r, "merge-base", "HEAD", "lane")
+    subprocess.run(["git", "merge", "--no-ff", "--no-commit", "lane"], cwd=r, capture_output=True)
+    res = tool(r, "merge", base, "lane")
+    assert res.returncode == 0, res.stdout + res.stderr
+    assert "docs/naming.md: merged in the hub's retained text" in res.stdout
+    assert "docs/naming-log.md: merged in the hub's retained text" in res.stdout and "nothing to route" not in res.stdout
+    assert_hub_edits_routed(r, master_hub, master_log)
+    assert "- a master rule" in (r / "docs/naming.md").read_text()
+
+
+def test_a_lanes_step0_merge_keeps_its_hub_edits(old_repo):
+    """The same in the other direction: the old-format lane's Step 0 merge of the split master."""
+    r = old_repo
+    old_format_hub_edits(r)
+    master_hub, master_log = (r / "docs/naming.md").read_text(), (r / "docs/naming-log.md").read_text()
+    git(r, "checkout", "-q", "lane")
+    base = git(r, "merge-base", "HEAD", "master")
+    subprocess.run(["git", "merge", "--no-ff", "--no-commit", "master"], cwd=r, capture_output=True)
+    res = tool(r, "merge", base, "master")
+    assert res.returncode == 0, res.stdout + res.stderr
+    assert "docs/naming.md: merged in the hub's retained text" in res.stdout
+    assert_hub_edits_routed(r, master_hub, master_log)
+    assert ns.MARKER in (r / "docs/naming.md").read_text()
+
+
+@pytest.mark.parametrize("direction", ["master-merges-lane", "lane-merges-master"])
+def test_merge_refuses_a_conflicting_hub_edit(old_repo, direction):
+    """Both sides changed the same File names row: exit 10, the hub named, markers left, not staged."""
+    r = old_repo
+    old_format_hub_edits(r, lambda r: (r / "docs/naming.md").write_text(
+        (r / "docs/naming.md").read_text().replace("| `a.c` | `b.c` | why |", "| `a.c` | `b.c` | why (master) |")))
+    other = "lane"
+    if direction == "lane-merges-master":
+        git(r, "checkout", "-q", "lane")
+        other = "master"
+    base = git(r, "merge-base", "HEAD", other)
+    subprocess.run(["git", "merge", "--no-ff", "--no-commit", other], cwd=r, capture_output=True)
+    res = tool(r, "merge", base, other)
+    assert res.returncode == ns.MERGE_CONFLICT, res.stdout + res.stderr
+    assert "docs/naming.md: 1 conflict(s) in the hub's retained text" in res.stdout
+    hub = (r / "docs/naming.md").read_text()
+    assert "<<<<<<< split" in hub and "why (master)" in hub and "why (lane)" in hub
+    # unmerged in the index: a plain `git commit` is refused until the hub is resolved
+    assert "docs/naming.md" in git(r, "diff", "--name-only", "--diff-filter=U").split("\n")
+    assert subprocess.run(["git", "commit", "-qm", "x"], cwd=r, capture_output=True).returncode != 0
+    # the log head did not conflict: merged and staged
+    assert "Head text, changed by the lane." in (r / "docs/naming-log.md").read_text()
+
+
+def test_step0_sequence_routes_a_clean_old_format_log_append(old_repo):
+    """m7-namesplit1 r1 review P2 #2, the documented Step 0 exactly: `git merge --no-ff --no-commit master`, the resolver,
+    then the commit. The log append merges cleanly (merge=union), so a committed merge would route nothing."""
+    r = old_repo
+    shutil.copyfile(ROOT / ".gitattributes", r / ".gitattributes")
+    git(r, "add", "-A")
+    git(r, "commit", "-qm", "attributes")
+    git(r, "checkout", "-q", "-b", "lane")
+    (r / "docs/naming-log.md").write_text(LOG_OLD + "\n## m7-lane r1\nst09 `func_80100010` named.\n")
+    git(r, "commit", "-qam", "lane log append")
+    git(r, "checkout", "-q", "master")
+    assert tool(r, "split").returncode == 0
+    git(r, "add", "-A")
+    git(r, "commit", "-qm", "split")
+    git(r, "checkout", "-q", "lane")
+    git(r, "branch", "lane-committed")
+    # the sequence
+    git(r, "merge", "--no-ff", "--no-commit", "master")
+    res = tool(r, "merge", git(r, "merge-base", "HEAD", "master"), "master")
+    assert res.returncode == 0, res.stdout + res.stderr
+    git(r, "commit", "-qm", "step 0")
+    assert "## m7-lane r1" in git(r, "show", "HEAD:docs/naming-log/st09.md")
+    assert "## m7-lane r1" not in git(r, "show", "HEAD:docs/naming-log.md")
+    hub = git(r, "show", "HEAD:docs/naming-log.md")
+    assert ns.hub_halves(ns.LOG, hub)[0] == ns.hub_halves(ns.LOG, git(r, "show", "master:docs/naming-log.md"))[0]
+    assert "[st09](naming-log/st09.md)" in hub      # the new part is in the index
+    assert git(r, "status", "--porcelain") == ""
+    # the old sequence (merge committed first) leaves the section in the hub and routes nothing
+    git(r, "checkout", "-q", "lane-committed")
+    git(r, "merge", "--no-ff", "--no-edit", "master")
+    assert "## m7-lane r1" in git(r, "show", "HEAD:docs/naming-log.md")
+    assert "nothing to route" in tool(r, "merge", git(r, "merge-base", "HEAD", "master"), "master").stdout
 
 
 def test_merge_does_nothing_for_a_split_branch(old_repo):
@@ -268,6 +388,23 @@ def test_mergetip_refuses_a_routed_conflict(tip_repo):
     git(r, "commit", "-qam", "master edits the lane's row")
     res = mergetip(r, fake, git(r, "rev-parse", "lane"))
     assert res.returncode == 1 and "MERGE CONFLICT in lane: docs/naming/st05.md (tools/namingsplit.py merge" in res.stdout
+
+
+def test_mergetip_refuses_a_conflicting_hub_edit(tip_repo):
+    r, fake = tip_repo
+    old_format_hub_edits(r, lambda r: (r / "docs/naming.md").write_text(
+        (r / "docs/naming.md").read_text().replace("| `a.c` | `b.c` | why |", "| `a.c` | `b.c` | why (master) |")))
+    res = mergetip(r, fake, git(r, "rev-parse", "lane"))
+    assert res.returncode == 1 and "MERGE CONFLICT in lane: docs/naming.md (tools/namingsplit.py merge" in res.stdout
+
+
+def test_mergetip_routes_an_old_format_tips_hub_edits(tip_repo):
+    r, fake = tip_repo
+    old_format_hub_edits(r)
+    master_hub, master_log = (r / "docs/naming.md").read_text(), (r / "docs/naming-log.md").read_text()
+    res = mergetip(r, fake, git(r, "rev-parse", "lane"))
+    assert res.returncode == 0, res.stdout + res.stderr
+    assert_hub_edits_routed(r, master_hub, master_log)
 
 
 def test_mergetip_unions_a_split_part_conflict(tip_repo):

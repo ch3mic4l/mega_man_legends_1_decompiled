@@ -25,11 +25,14 @@ split file in the working tree (as tools/playthrough_split.py does for docs/pc-p
   verify OLD [NEW]         prove the split of OLD's two old files: the parts in the working tree (or at revision NEW) are
                            what `split` gives, and, by an independent reading, every old row line is in exactly one part,
                            in the old order (and the prose in the hub or notes.md, in order)
-  merge BASE THEIRS        (in a merge of THEIRS into HEAD, after `git merge`) when one side has the old single files and
-                           the other the split ones: route the old side's changes since BASE into the split files (the
-                           hub is the split side's) and stage them; exit 10 when a part has conflicts (markers left,
-                           nothing staged for that part), 0 when nothing needs routing. The orchestrator's merge of an
-                           old-format tip (tools/orch/mergetip.sh) and a lane's Step 0 merge of the split master alike
+  merge BASE THEIRS        (in a merge of THEIRS into HEAD, after `git merge --no-commit`) when one side has the old single
+                           files and the other the split ones: route the old side's changes since BASE into the split files
+                           (the hub is the split side's, with the old side's edits to its retained text, the rules, the
+                           File names table and the log's head, merged three ways; its index kept) and stage them; exit
+                           10 when a part or a hub has conflicts (markers left, the file left unmerged in the index), 0 when
+                           nothing needs routing. The orchestrator's merge of an old-format tip (tools/orch/mergetip.sh)
+                           and a lane's Step 0 merge of the split master alike (`git merge --no-ff --no-commit master`,
+                           this, then the commit: a merge already committed has both sides split and routes nothing)
 Exit 2 on a handled error.
 """
 import argparse
@@ -274,14 +277,18 @@ def split_log(text):
         out[unit] = "\n".join(body) + "\n"
     while head and head[-1] == "":
         head.pop()
-    units = sorted(out, key=unit_order)
-    hub = ("\n".join(head) + "\n\n" + LOG_MARKER + "\n"
-           "The per-task sections are split per unit (m7-namesplit1, 2026-11-27; the file had reached 1.4 MB): "
-           "`docs/naming-log/<unit>.md` holds the sections that name that unit most (`general.md`: sections that name none; "
-           "main's are in `main-80010000.md` and `main-80040000.md`, by the main addresses a section names most). "
-           "Add a new section at the end of the part of the unit your task changed most. Find one with "
-           "`grep -rn '^## TASK' docs/naming-log/`. Parts: " + ", ".join(f"[{u}](naming-log/{u}.md)" for u in units) + ".\n")
+    hub = "\n".join(head) + "\n\n" + log_index(out)
     return hub, out
+
+
+def log_index(parts):
+    units = sorted(parts, key=unit_order)
+    return (LOG_MARKER + "\n"
+            "The per-task sections are split per unit (m7-namesplit1, 2026-11-27; the file had reached 1.4 MB): "
+            "`docs/naming-log/<unit>.md` holds the sections that name that unit most (`general.md`: sections that name none; "
+            "main's are in `main-80010000.md` and `main-80040000.md`, by the main addresses a section names most). "
+            "Add a new section at the end of the part of the unit your task changed most. Find one with "
+            "`grep -rn '^## TASK' docs/naming-log/`. Parts: " + ", ".join(f"[{u}](naming-log/{u}.md)" for u in units) + ".\n")
 
 
 # --- files -------------------------------------------------------------------------------------------------------------------
@@ -445,6 +452,35 @@ def verify(rev, top, new=None):
 
 # --- merge: route an old-format side --------------------------------------------------------------------------------------
 
+def hub_halves(path, text):
+    """(retained text, generated index) of a split hub: the index starts at `## Names` + MARKER (naming.md) or at LOG_MARKER
+    (naming-log.md) and runs to the end."""
+    key = "## Names\n\n" + MARKER if path == NAMES else LOG_MARKER
+    i = text.find(key)
+    if i < 0:
+        raise ValueError(f"{path}: a split hub without its index ({key.splitlines()[-1]})")
+    return text[:i], text[i:]
+
+
+def part_index(top, path):
+    """The hub's index for the parts now in the working tree (after the merge created one)."""
+    d = NAMES_DIR if path == NAMES else LOG_DIR
+    units = {f[:-3]: "" for f in os.listdir(os.path.join(top, d)) if f.endswith(".md")}
+    return names_index(units) + "\n" if path == NAMES else log_index(units)
+
+
+def mark_unmerged(rel, base_text, split_text, old_text, split_is_head):
+    """Leave REL unmerged in the index (stages 1-3: BASE's split, HEAD's side, THEIRS's side), so that `git commit` refuses
+    until the markers in the working tree are resolved and the file is added."""
+    def blob(text):
+        return subprocess.run(["git", "hash-object", "-w", "--stdin"], input=text, text=True, check=True,
+                              capture_output=True).stdout.strip()
+    ours, theirs = (split_text, old_text) if split_is_head else (old_text, split_text)
+    info = "".join(f"100644 {blob(t)} {n}\t{rel}\n" for n, t in ((1, base_text), (2, ours), (3, theirs)))
+    subprocess.run(["git", "update-index", "--force-remove", "--", rel], check=True, capture_output=True)
+    subprocess.run(["git", "update-index", "--index-info"], input=info, text=True, check=True, capture_output=True)
+
+
 def merge(base, theirs, top):
     """Route the old-format side's changes since BASE into the split side's parts, in the working tree of a merge of THEIRS
     into HEAD: the orchestrator's merge of an old-format lane tip into master (THEIRS old) or a lane's Step 0 merge of the split
@@ -459,9 +495,7 @@ def merge(base, theirs, top):
         if is_split(path, btext):
             raise ValueError(f"{base}:{path} is split but {old}:{path} is not: the branch went back to the old layout")
         bparts, oparts = split_one(path, btext), split_one(path, otext)
-        # the hub as the split side has it (Git's merge of the old file into the hub is no merge: drop it)
-        with open(os.path.join(top, path), "w", encoding="utf-8") as f:
-            f.write(git_show(new, path))
+        created = False
         with tempfile.TemporaryDirectory() as tmp:
             for rel in sorted(set(bparts) | set(oparts)):
                 if rel == path:
@@ -476,6 +510,8 @@ def merge(base, theirs, top):
                 if not os.path.exists(target):
                     os.makedirs(os.path.dirname(target), exist_ok=True)
                     open(target, "w", encoding="utf-8").write(b)
+                    created = True
+                split_text = open(target, encoding="utf-8").read()
                 rc = subprocess.run(["git", "merge-file", "-L", "split", "-L", "base", "-L", "old-format", target, bf, tf]).returncode
                 if not 0 <= rc <= 127:
                     raise ValueError(f"{rel}: git merge-file failed (exit {rc})")
@@ -483,8 +519,39 @@ def merge(base, theirs, top):
                 if rc == 0:
                     git("add", "--", rel)
                     routed.append(rel)
+                else:
+                    mark_unmerged(rel, b, split_text, t, new == "HEAD")
                 conflicted |= rc != 0
-        git("add", "--", path)
+            # the hub: the split side's, with the old side's edits to the retained text (the rules, the File names table, the
+            # log's head) merged three ways (Git's merge of the old file into the hub is no merge: it is dropped); the index is
+            # the split side's, regenerated only when a new part was created. A conflicting hub edit keeps its markers, unmerged
+            n_ret, n_idx = hub_halves(path, git_show(new, path))
+            b_ret, o_ret = hub_halves(path, bparts[path])[0], hub_halves(path, oparts[path])[0]
+            rc = 0
+            if b_ret != o_ret:
+                files = {}
+                for name, text in (("split", n_ret), ("base", b_ret), ("old", o_ret)):
+                    files[name] = os.path.join(tmp, "hub-" + name)
+                    open(files[name], "w", encoding="utf-8").write(text)
+                rc = subprocess.run(["git", "merge-file", "-L", "split", "-L", "base", "-L", "old-format",
+                                     files["split"], files["base"], files["old"]]).returncode
+                if not 0 <= rc <= 127:
+                    raise ValueError(f"{path}: git merge-file failed on the hub's retained text (exit {rc})")
+                n_ret = open(files["split"], encoding="utf-8").read()
+            if created:
+                n_idx = part_index(top, path)
+            with open(os.path.join(top, path), "w", encoding="utf-8") as f:
+                f.write(n_ret + n_idx)
+            if b_ret != o_ret:
+                print(f"namingsplit: {path}: {'merged' if rc == 0 else f'{rc} conflict(s)'} in the hub's retained text "
+                      f"(old-format {path} of {old[:10]})")
+            if rc == 0:
+                git("add", "--", path)
+                if b_ret != o_ret:
+                    routed.append(path)
+            else:
+                mark_unmerged(path, bparts[path], git_show(new, path), oparts[path], new == "HEAD")
+            conflicted |= rc != 0
     if not routed and not conflicted:
         print("namingsplit: nothing to route")
     return MERGE_CONFLICT if conflicted else 0
