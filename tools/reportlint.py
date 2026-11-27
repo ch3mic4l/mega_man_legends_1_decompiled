@@ -142,6 +142,7 @@ import json
 import re
 import subprocess
 import sys
+from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -2083,6 +2084,8 @@ O_DO_HEAD_RE = re.compile(r"^#{1,3}\s+do\b", re.I)
 O_ITEM_RE = re.compile(r"^\s*(\d+)[.)]\s+(.*)$")
 O_EXPERIMENT_RE = re.compile(r"\bexperiments?\b|\breference (?:runs?|traces?|comparisons?)\b|\bA/B\b|\bablations?\b|\bbisect(?:ion)?\b"
                              r"|\bcompare (?:\w+ ){0,2}stage by stage\b|\b(?:probe|trial) runs?\b", re.I)
+# a row's own item references: `Do 2`, `item 2`, `step 2`, `#2` (not a review finding's `P2 #1`), a leading `2.`
+O_ROW_ITEM_RE = re.compile(r"\b(?:brief |Do )?(?:item|step|Do)\s*#?(\d+)\b|(?<!P\d )(?<!P\d)#(\d+)\b|^\W*\|?\s*\**(\d+)[.)\s]", re.I)
 O_BOLD_LABEL_RE = re.compile(r"^\W*\*\*([^*]{3,60}?)[:.]?\*\*")
 O_STOP = {"with", "from", "into", "each", "every", "their", "this", "that", "named", "next", "step", "steps", "item", "only"}
 O_SUBST_RE = re.compile(r"\bsubstitut\w*|\binstead of\b|\bin place of\b|\breplaced (?:by|with)\b|\brather than\b", re.I)
@@ -2307,11 +2310,18 @@ def o_symbol_rows(tree, rbase, rtip, line):
              "in its unit's docs/naming/<unit>.md")]
 
 
+def _kind(noun):
+    """An experiment noun's kind (`Reference runs` and `reference run` are one kind)."""
+    return re.sub(r"(?:e?s)\b", "", noun.lower())
+
+
 def o_experiments(brief, rows, carried):
     """[O6]: each `## Do` item that specifies an experiment (an experiment, reference run/trace/comparison, A/B, bisection, a
     stage-by-stage comparison, a probe run) has a row naming it (`item N`, `Do N`, `#N`, the item's bold label or the experiment's
-    noun); a row that closes it as PASS while saying it ran a substitute is a finding too."""
-    out, inside = [], False
+    noun); a row that closes it as PASS while saying it ran a substitute is a finding too. Each experiment keeps its identity
+    (m7-retrotool9 r1 review P2 #1): a row that names other item numbers only is not this item's row, and the noun alone names an
+    item only when no other experiment item of the brief has the same kind."""
+    out, inside, items = [], False, []
     texts = [(raw, res, c[0] if c else "") for _, c, raw, res in rows] + [(x, "", x) for _, x in carried]
     line = rows[0][0] if rows else 1
     for x in (brief or "").splitlines():
@@ -2319,22 +2329,25 @@ def o_experiments(brief, rows, carried):
             inside = bool(O_DO_HEAD_RE.match(x))
             continue
         m = O_ITEM_RE.match(x)
-        if not (inside and m):
-            continue
-        e = O_EXPERIMENT_RE.search(m.group(2))
-        if not e:
-            continue
-        n = m.group(1)
-        lab = O_BOLD_LABEL_RE.match(m.group(2))
-        num = re.compile(rf"(?:\b(?:brief |Do )?(?:item|step|Do)\s*#?{n}\b|#{n}\b|^\W*\|?\s*\**{n}[.)\s])", re.I)
+        if inside and m and (e := O_EXPERIMENT_RE.search(m.group(2))):
+            items.append((m.group(1), m.group(2), e))
+    kinds = Counter(_kind(e.group(0)) for _, _, e in items)
+    refs = [{a or b or c for a, b, c in O_ROW_ITEM_RE.findall(t)} for t, _, _ in texts]
+    for n, body, e in items:
+        lab = O_BOLD_LABEL_RE.match(body)
         # the item's bold label's words (before any parenthesis), at least half of them in the row's first cell
         words = {w for w in re.findall(r"[a-z]{4,}", lab.group(1).split("(")[0].lower()) if w not in O_STOP} if lab else set()
         need = max(1, (len(words) + 1) // 2)
-        hit = [(t, r, c0) for t, r, c0 in texts if num.search(t) or e.group(0).lower() in t.lower()
-               or words and len(words & set(re.findall(r"[a-z]{4,}", c0.lower()))) >= need]
+        noun = e.group(0).lower() if kinds[_kind(e.group(0))] == 1 else None
+        hit = [(t, r, c0) for (t, r, c0), rf in zip(texts, refs)
+               if n in rf or not rf and (noun and noun in t.lower()
+                                         or words and len(words & set(re.findall(r"[a-z]{4,}", c0.lower()))) >= need)]
         if not hit:
-            out.append(("O6", line, f"the brief's item {n} specifies an experiment (\"{e.group(0)}\": \"{m.group(2).strip()[:70]}\"); no "
-                        f"obligation row names it: add a row (`Do {n}: ...`) with the run's evidence and result, or carry it as unresolved"))
+            same = f"; {kinds[_kind(e.group(0))]} items of the brief are a {e.group(0)}, so the row must name its item" \
+                if not noun else ""
+            out.append(("O6", line, f"the brief's item {n} specifies an experiment (\"{e.group(0)}\": \"{body.strip()[:70]}\"); no "
+                        f"obligation row names it{same}: add a row (`Do {n}: ...`) with the run's evidence and result, or carry it as "
+                        "unresolved"))
             continue
         for t, r, _ in hit:
             if r and O_PASS_RE.search(r) and O_SUBST_RE.search(t) and not O_UNRESOLVED_RE.search(r):

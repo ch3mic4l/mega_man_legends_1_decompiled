@@ -2352,6 +2352,22 @@ def test_retrotool9_o6_specified_experiments(tree):
     assert o_found(tree, o_report(tree, subst), brief) == ([], [])
 
 
+def test_retrotool9fix_o6_each_experiment_keeps_its_item(tree):
+    """m7-retrotool9 r1 review P2 #1: one `Do 1` row covered both reference runs through the shared noun."""
+    brief = "# Task m7-x\n## Do\n1. A reference run on engine A.\n2. A reference run on engine B.\n" + O_TABLE_ASK
+    one = [("Do 1: reference run", "engine A", "a.log", "PASS")]
+    found, _ = o_found(tree, o_report(tree, one), brief)
+    assert [r for r, _ in found] == ["O6"] and "item 2" in found[0][1]
+    assert o_found(tree, o_report(tree, one + [("Do 2: reference run", "engine B", "b.log", "PASS")]), brief) == ([], [])
+    # a row without an item number names a repeated kind for neither item; `P2 #1` is a review finding, not item 1
+    found, _ = o_found(tree, o_report(tree, [("P2 #1: reference run", "engines", "a.log, b.log", "PASS")]), brief)
+    assert [r for r, _ in found] == ["O6", "O6"] and "2 items of the brief are a reference run" in found[0][1]
+    # a single experiment of its kind is still named by its noun
+    single = "# Task m7-x\n## Do\n1. A reference run on engine A.\n2. A bisection of the drift.\n" + O_TABLE_ASK
+    rows = [("Reference run", "engine A", "a.log", "PASS"), ("Bisection", "drift", "commit x", "PASS")]
+    assert o_found(tree, o_report(tree, rows), single) == ([], [])
+
+
 def test_retrotool9_o7_o8_demotion_authority_and_stated_tiers(tree, monkeypatch):
     base = git(tree, "rev-parse", "HEAD")
     tip = _commit(tree, "src/ovl/st00/a.c", "void Stg_a(void) {}\n", "[st00] x")
