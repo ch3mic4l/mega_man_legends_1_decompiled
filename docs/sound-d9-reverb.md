@@ -19,7 +19,7 @@ work area was compared with recording R3 in S20 (`m7-sndreverb2-r1`, "Work area:
 | Volume products divided by 8000h; values written to memory saturate to 16 bits | [P] |
 | Division as an arithmetic shift right by 15 (floor), as in the mixer | [A]; the APF and COMB stages [R] bit for bit on R3 |
 | The IIR's rounding: `(in + [d]*vWALL)*vIIR` and `[m-2]*(8000h - vIIR)` floored apart (psx-spx gives the formula `(in + [d]*vWALL - [m-2])*vIIR + [m-2]`, no rounding) | [R] (S20, R3: 324/324 SAME/DIFF pairs; one floor over the difference 209/324) |
-| Intermediate sums (the COMB sum, the APF stages) are not saturated; the output after the output volume is | [A] |
+| Intermediate sums (the COMB sum, the APF stages) are not saturated; the output after the output volume is | [A] (Redux saturates them; they part only on overflow, m7-r4ref1) |
 | Left on one 44,100 Hz cycle, right on the next | [P] |
 | The pairing starts on left at reset | [A] |
 | Input and output resampled with the 39-tap FIR's coefficients | [P] |
@@ -30,7 +30,7 @@ work area was compared with recording R3 in S20 (`m7-sndreverb2-r1`, "Work area:
 | Reverb type numbers: 1 Room, 2 Studio Small, 3 Studio Medium, 4 Studio Large, 5 Hall, 6 Space Echo, 7 Chaos Echo, 8 Delay, 9 Half Echo | [R] type 2 = Studio Small (all 32 preset values and mBASE 0xFC18 as `reverb.c`); the others [A] the library's public mode order |
 | Type 0: 32 zero presets and mBASE 0xFFFE, the unit running on a 16-byte area at 7FFF0h (psx-spx's "Reverb off" example; with zero volumes it writes zeros there). An unknown type: nothing written | [R] for type 0 (native since S20); unknown types [A] |
 | Changing the type does not clear the work area (psx-spx asks the program to zero-fill it) | [P] |
-| The input is the sum of the EON voices after their voice volume, clamped to 16 bits, from this frame | [A] |
+| The input is the sum of the EON voices after their voice volume, clamped to 16 bits, from this frame (the live EON register; Redux latches each voice's bit at its key-on, m7-r4ref1: the R4a difference) | [A] |
 | The wet output joins the voice and CD sum before the main volume | [A] |
 | A voice's EON bit follows the keyed tone's mode byte (VAB tone +1, psx-spx: 0 normal, 4 reverb), written by the sequencer tick's key write right after its key on (`SpuSetKey(1, …)` then `SpuSetReverbVoice`), in the tick after the note was dispatched | [P] the byte, [R] the moment (R1; native since S18, `libsnd_seq.c` `seq_key_flush`) |
 | `SsUtReverbOn` sets SPUCNT bit 7 (the master enable) | [R] |
@@ -729,7 +729,8 @@ only, so the second call of the game's pair (both 0x40) leaves the level unchang
 ## Status: unverified against Redux
 
 The registers (R1), work area's cells (R3), and emulated-clock mixed audio (R4 tap) are measured (above).
-The R4a tap still fails the global RMS comparison, so the audio is labeled
+The R4a tap still fails the global RMS comparison (122/167; 153/167 against the live-send reference, m7-r4ref1: the DSP
+matches Redux bit for bit, the reverb send differs, a question for the user), so the audio is labeled
 **"reverb unverified"** until R4's comparison passes, and the label
 "no reverb" is not dropped as a *measured* claim. Own render, jingle window 228.0..236.5 s of `build/pc/gover-reverb.wav`
 against the dry `gover-no-reverb.wav`: RMS per second +26 % to +37 %, 192 of 749,700 samples at the post-main-volume ceiling
@@ -960,3 +961,89 @@ Existing WAV/parts/voice hashes are unchanged; new SHA-256 values:
 | native.input | `7fead25229c5ff6df1eb1983d2e1c44a81573eca597417f27d4c1d4dfe7fa080` |
 | redux.input | `5854a41f9ddfc3647555fcfa65452651dfba544fa1b9cd85a49dc1d4a5920bce` |
 | history-vectors.json | `235b106c138230598d1e79cca672af5f188c2641e401d29a015712ceb885249c` |
+
+### R4a reference trace and the reverb send (m7-r4ref1 r1)
+
+**The first divergent stage is the reverb send (the input), not the DSP.** Redux's voice key-on start latches the voice's
+reverb flag (`EON` bit and SPUCNT bit 7) and the voice feeds the unit only while that latch holds, until its next key-on;
+the native mixer reads the live EON register every frame. psx-spx gives EON only as "Destination (0=To Mixer, 1=To Mixer
+and to Reverb)" and says nothing about a latch, so both are [A]; this is a Redux-side behaviour against the native
+reading, not a native bug against psx-spx text. No DSP or production source changed. R4a stays **FAIL** and **reverb
+unverified**.
+
+**1. Declared-start reference, both engines.** Scratch harnesses (never committed: one compiles Redux's own
+`src/spu/reverb.cc` from the local Redux tree with a scratch declaration header, the other includes `src/pc/spu/reverb.c`),
+the game's R4a setting (Studio Small, mBASE 0xFC18, vLOUT/vROUT 0x4080, SPUCNT bit 7), zero work area, zero FIR histories,
+the buffer address at mBASE, the first frame a left one. Per frame both record the decimated input, the SAME, DIFF, APF1 and
+APF2 cells written, the 22,050 Hz output after the output volume and the 44,100 Hz output pair. 20,000 frames each:
+
+| Input | First divergent stage |
+|---|---|
+| impulse 0x4000 on L at frame 0 (left phase) | none: every stage equal in all 20,000 frames |
+| impulse 0x4000 on L at frame 1 (right phase) | none |
+| impulse 0x4000 on R at frame 0 | none |
+| step 0x1000 on both from frame 0 | none |
+| uniform noise ±8,000 on both | none |
+| uniform noise ±60,000 (beyond 16 bits) | the input resample, frame 1: native −1, Redux −2. Native clips each 44,100 Hz input to 16 bits before the FIR; Redux keeps the full sum through the FIR and clips after it. psx-spx gives the coefficients only, so this is [A] on both sides; the R4a input never reaches it (the exact replay below clips once and still matches) |
+
+**2. Redux's own capture, replayed.** `tools/pc/r4_send.py build/pc/r4ref1` (the r4wet1 Redux capture copied there) builds the
+reverb input from Redux's per-voice post-volume products two ways and replays each through **the native DSP** from Redux's
+declared start (checkpoint 0's work area at mBASE, the buffer address at mBASE, zero FIR history, left first):
+
+| Send model | Native DSP against Redux's recorded wet |
+|---|---|
+| latched at each voice's key-on (Redux) | **881,871/881,871 frames exact**; the final mix rebuilt from the parts = `redux.wav` exact |
+| live EON register (native, the r4wet1 "reference input") | 519,705 frames differ, from frame 27,651 |
+
+The two models differ in 538,329 audible voice-frames on voices 0, 2, 3, 4, 8 and 10: 529,625 send only under the live model
+(the game sets the voice's EON bit after its key-on was processed, so Redux's latch holds 0), 8,704 only under the latched
+model. The harness on the Redux source gives the same exact replay, so the native and Redux DSPs agree bit for bit on the
+whole real input under the latched send. The r4wet1 residual (1.27–1.71 dB of wet after substituting the "reference input")
+is this send difference: that input was the live model, which Redux never ran.
+
+**3. R4a against a live-send reference.** `r4_send.py` writes `build/pc/r4ref1/redux-live.wav`: Redux's recorded dry, CD and
+main gain, with the wet replaced by the live-send replay (native DSP). `wet_compare.py --redux build/pc/r4ref1/redux.wav
+--native build/pc/r4ref1/native.wav --start 228 --end 238` (the r4wet1 files, hashes below):
+
+| Reference | RMS windows within ±1 dB | range, mean | quiet | bands L / R |
+|---|---|---|---|---|
+| `redux.wav` (as recorded, latched send) | **122/167** | −1.64..+3.69, +0.40 dB; 1 native-above-floor failure | 33 | 21/21, 21/21 |
+| `redux-live.wav` (live send) | **153/167** | −1.33..+1.74, +0.17 dB | 33 | 21/21, 21/21 |
+
+The windows r4wet1 named, wet only (dBFS, after the main gain):
+
+| Window | Native wet | Redux recorded (latched) | Redux, live send |
+|---|---|---|---|
+| 230.1 L | −18.284 | −20.522 | −18.159 |
+| 235.3 L | −20.376 | −24.418 | −20.362 |
+| 235.4 L | −21.432 | −25.784 | −21.800 |
+| 235.5 L | −23.285 | −26.380 | −23.874 |
+| 236.1 R | −40.303 | −42.918 | −41.649 |
+| 236.4 R | −58.189 | −61.004 | −59.278 |
+
+The remaining 14 windows were not attributed in this task. The about 1.1–1.3 dB still left in the tail windows is the
+input difference r4wet1 measured (which notes sound, and when), not the DSP.
+
+**A second, smaller [A] difference: APF intermediates.** On the louder live send the two DSPs part in 190 frames (Redux
+frames 316,598..321,798, at most 117 LSB in the final mix). The first divergent stage is APF2's write at frame 316,592
+(left): APF1's write saturated to −32,768 on both; native then forms APF1's output from the unsaturated value
+(`Lout = Lout*vAPF1 + [mLAPF1-dAPF1]` with the pre-store Lout), Redux from the saturated one, so the APF2 write is native
+2,783, Redux 3,157. psx-spx: "The values written to memory are saturated to -8000h..+7FFFh", nothing about intermediates
+(this doc's rule "Intermediate sums ... are not saturated" is [A]). Both DSP variants give 153/167 on the live-send reference.
+
+**Proposed acceptance criterion (a question for the user).** (1) The DSP counts as verified against Redux by the
+declared-start trace (every stage equal for impulse, step and in-range noise) and by the exact replay of Redux's whole
+capture (881,871/881,871 wet frames under Redux's send). (2) R4a is judged against the reference whose send matches the
+native reading the user picks: **keep the live EON send** (psx-spx's register, no latch) and judge against `redux-live.wav`
+(now 153/167, still FAIL by the ruled ±1 dB rule; the 14 windows to be attributed next), or **adopt Redux's key-on latch**
+as an [R] rule in the native mixer and judge against `redux.wav`. The two [A] overflow points (input clip before or after
+the FIR; APF intermediates saturated or not) need a ruling only if hardware evidence appears; neither moves R4a's count.
+
+Ignored evidence under `build/pc/r4ref1/` (Redux files copied from `build/pc/r4wet1/`, unchanged):
+
+| File | SHA-256 |
+|---|---|
+| native.wav | `4c92f81234db02363ab1ff2ace6f60ec239632d242b7785c4fe5e08e475229cc` |
+| redux.wav | `8101c0a634d01a5efb7441b73d4f729701f023e3cfb7eec3730260d7eb61a973` |
+| redux-live.wav | `f7b82fe4a1aeeace23c11305f7835e24ddefe003c66ef2d6fabf67ebeff8e834` |
+| redux.log | `8b2fea67d47c29c519a6e7b9aa37b5aece7cad3dd34c212a896019bcfcab1cc8` |
