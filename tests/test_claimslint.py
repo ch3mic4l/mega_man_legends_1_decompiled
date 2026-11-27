@@ -229,3 +229,30 @@ def test_staged_checks_the_archive(tmp_path):
     g(r, "add", "docs/claims-archive.md")                 # only the archive staged: still checked against claims.md
     rc, _, err = run("--staged", cwd=r)
     assert rc == 1 and "docs/claims.md (staged): line 5: a row docs/claims-archive.md already holds" in err
+
+
+def test_archive_keeps_a_changes_review_whose_work_is_not_on_master():
+    """Ruling 23: a done task whose (latest, or named) attempt's review said CHANGES stays live while its work is on an open lane
+    branch and not on master; once its work is on master (or a later attempt has no CHANGES review) the row is over."""
+    rows = ["| a | m7-redo r1: x | in progress |", "| a | m7-landed r1: x | in progress |", "| a | m7-again: x | in progress |"]
+    text = HEAD + "".join(r + "\n" for r in rows)
+    states = {"mml-m7-redo-r1": "done", "mml-m7-landed-r1": "done", "mml-m7-again-r1": "done", "mml-m7-again-r2": "done"}
+    changes = {"mml-m7-redo-r1", "mml-m7-landed-r1", "mml-m7-again-r1"}      # again-r2, the latest, was approved
+    pending = lambda name: name in ("redo", "again")
+    new, _, why = claimslint.archive_rows(text, AHEAD, states, changes, pending)
+    assert [line for _, line in claimslint.table_rows(new)] == [rows[0]]
+    assert why == {"task finished in Servbot": 2}
+
+
+def test_pending_work_reads_the_open_lane_branches(tmp_path, monkeypatch):
+    r = tmp_path / "repo"
+    r.mkdir()
+    g(r, "init", "-q", "-b", "master")
+    g(r, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "--allow-empty", "-m", "[docs] m7-old r1: on master")
+    g(r, "checkout", "-q", "-b", "lane3")
+    g(r, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "--allow-empty", "-m", "[sym] m7-redo r1: names")
+    g(r, "checkout", "-q", "-b", "scratch")
+    g(r, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "--allow-empty", "-m", "[sym] m7-side r1: x")
+    monkeypatch.chdir(r)
+    pending = claimslint.pending_work()
+    assert pending("redo") and not pending("old") and not pending("side") and not pending("red")   # scratch is no lane branch

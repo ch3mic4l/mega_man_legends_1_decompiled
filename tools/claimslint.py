@@ -262,10 +262,12 @@ def is_closed(state):
     return not (s.startswith(OPEN_START) or any(w in s for w in OPEN_ANYWHERE))
 
 
-def finished_row(cells, states):
+def finished_row(cells, states, changes=(), pending=lambda name: False):
     """The reason the row's claim is over by Servbot (STATES: {task id: state}), else None (the row stays live). The row's task is
     the first `m7-NAME[ rN]` of its scope cell, else of its lane cell. Live when any attempt `mml-m7-NAME-rK` or fix round
-    (`mml-m7-NAME[-]fix...`) is not done, failed or cancelled; when the row names attempt rN, that attempt must be finished too.
+    (`mml-m7-NAME[-]fix...`) is not done, failed or cancelled; when the row names attempt rN, that attempt must be finished too;
+    and (ruling 23, docs/lane-rules-naming.md [N2]) when the attempt's review said CHANGES (its id in CHANGES: the row's attempt,
+    else the latest) while PENDING(NAME) finds its work on an open lane branch and not on master.
     A task with no Servbot record at all is historical (from before the queue log, 2026-10-23; docs/lane-rules-naming.md [N1]).
     A row naming no task is over when its state is closed (is_closed)."""
     m = ANY_TASK.search(cells[1]) or ANY_TASK.search(cells[0])
@@ -280,10 +282,14 @@ def finished_row(cells, states):
         return "task has no Servbot record (historical)"
     if att and states.get(f"mml-m7-{name}-r{att}", "done") not in FINISHED:
         return None
+    last = f"mml-m7-{name}-r{att}" if att else max((i for i in mine if re.fullmatch(r".*-r\d+", i) and "fix" not in i[len(name):]),
+                                                   key=lambda i: int(i.rsplit("-r", 1)[1]), default=None)
+    if last in changes and pending(name):
+        return None
     return "task finished in Servbot"
 
 
-def archive_rows(text, archive, states=None):
+def archive_rows(text, archive, states=None, changes=(), pending=lambda name: False):
     """(new claims text, new archive text, {reason: count}): the sweep. Moves every `released` row of the claims table TEXT (and,
     with STATES, every finished_row) to the end of the archive table ARCHIVE, in table order, and drops each row ARCHIVE holds
     word for word. Everything else in TEXT stays as it is."""
@@ -297,8 +303,8 @@ def archive_rows(text, archive, states=None):
             reason = "already archived (dropped)"
         elif len(cells) == 3 and cells[2].lower().startswith("released"):
             reason = "released"
-        elif states is not None and len(cells) == 3 and finished_row(cells, states):
-            reason = finished_row(cells, states)
+        elif states is not None and len(cells) == 3 and finished_row(cells, states, changes, pending):
+            reason = finished_row(cells, states, changes, pending)
         else:
             continue
         drop.add(n)
@@ -314,9 +320,23 @@ def archive_rows(text, archive, states=None):
 
 
 def servbot_states():
-    """{task id: state} of every Servbot task (`servbot ls --all --json`, read only)."""
+    """({task id: state}, {attempt id whose review said CHANGES}) of every Servbot task (`servbot ls --all --json`, read only)."""
     r = subprocess.run(["servbot", "ls", "--all", "--json"], capture_output=True, text=True, timeout=120, check=True)
-    return {x["id"]: x["state"].lower() for x in json.loads(r.stdout)}
+    tasks = json.loads(r.stdout)
+    changes = {x["id"][:-len("-review")] for x in tasks
+               if x["id"].endswith("-review") and "CHANGES" in (x.get("note") or "").upper()}
+    return {x["id"]: x["state"].lower() for x in tasks}, changes
+
+
+def pending_work(rev="master"):
+    """NAME -> True when a commit on an open lane branch (tools/branchclash.py's list), not on REV, names `m7-NAME` (or NAME) as a
+    whole word; one git log."""
+    import branchclash  # noqa: E402 (only the sweep needs it; the hook's plain check stays import-free)
+    have = [b for b in branchclash.OPEN_BRANCHES if b != rev and subprocess.run(["git", "rev-parse", "-q", "--verify", f"refs/heads/{b}"],
+                                               capture_output=True).returncode == 0]
+    log = subprocess.run(["git", "log", "--format=%B", *have, "--not", rev], capture_output=True, text=True,
+                         check=True).stdout if have else ""
+    return lambda name: re.search(rf"(?<![A-Za-z0-9_-])(?:m7-)?{re.escape(name)}(?![A-Za-z0-9_-])", log) is not None
 
 
 def read_or_empty(path):
@@ -346,14 +366,18 @@ def main():
             with open(args.file, encoding="utf-8") as f:
                 text = f.read()
             archive = read_or_empty(apath)
-            states = file_states(args.tasks) if args.tasks else servbot_states() if args.servbot else None
+            states, changes, pending = None, (), (lambda name: False)
+            if args.tasks:
+                states = file_states(args.tasks)
+            elif args.servbot:
+                (states, changes), pending = servbot_states(), pending_work()
         except (OSError, subprocess.SubprocessError, ValueError, KeyError) as e:
             print(f"claimslint: --archive: {e}", file=sys.stderr)
             return 2
         if archive is None:
             print(f"claimslint: --archive: {apath} does not exist (its header comes from the m7-claimsarch1 move)", file=sys.stderr)
             return 2
-        new, arch, why = archive_rows(text, archive, states)
+        new, arch, why = archive_rows(text, archive, states, changes, pending)
         bad = check(new) + [f"{apath}: {p}" for p in check(arch)]
         if bad:
             for p in bad:
