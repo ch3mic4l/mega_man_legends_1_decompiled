@@ -102,7 +102,7 @@ moments:
   - {name: clozer-area5-later, spec: "cd:12+181", card: clozer-area5, what: "Clozer charged stage setup, R16 retained (m7-cdphase3-r1)"}
   - {name: clozer-area9, spec: "cd:12+120", card: clozer-area9, what: "Clozer charged stage setup, R16 retained (m7-cdphase3-r1)"}
   - {name: clozer-area9-later, spec: "cd:12+181", card: clozer-area9, what: "Clozer charged stage setup, R16 retained (m7-cdphase3-r1)"}
-  - {name: clozer-generator, spec: "cd:12+120", card: clozer-generator, what: "Clozer charged stage setup, R16 retained (m7-cdphase3-r1)"}
+  - {name: clozer-generator-early, spec: "cd:12+120", card: clozer-generator, what: "Clozer charged stage setup, R16 retained (m7-cdphase3-r1)"}
   - {name: clozer-generator-later, spec: "cd:12+181", card: clozer-generator, what: "Clozer charged stage setup, R16 retained (m7-cdphase3-r1)"}
 
 press:
