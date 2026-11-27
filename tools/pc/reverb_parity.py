@@ -178,6 +178,8 @@ def stage_boundary(out, frame):
     other = record('redux.trace', STRIDE, frame-1) if frame else before
     if before != other:
         raise ValueError('stage attribution requires common preceding state')
+    if frame and record('native.history', HISTORY_STRIDE, frame-1) != record('redux.history', HISTORY_STRIDE, frame-1):
+        raise ValueError('stage attribution requires common preceding FIR history')
     x, y = [record(name+'.trace', STRIDE, frame) for name in ('native','redux')]
     hn, hr = [record(name+'.history', HISTORY_STRIDE, frame) for name in ('native','redux')]
     if hn[:78*4] != hr[:78*4]:
@@ -347,8 +349,10 @@ def run(args):
         with (work/'replay.wet').open('rb') as replay:
             result = compare(out/'native.trace', out/'redux.trace', frames, replay)
         result.update(compare_history(out/'native.history', out/'redux.history', frames))
-        if result['first_state_difference'] is not None:
-            stage=stage_boundary(out,result['first_state_difference']['frame'])
+        first_frames = [result[key]['frame'] for key in ('first_state_difference', 'first_history_difference')
+                        if result[key] is not None]
+        if first_frames:
+            stage=stage_boundary(out,min(first_frames))
             (out/'stage.json').write_text(json.dumps(stage,indent=2)+'\n')
         result.update(stimulus='measured' if args.input else args.stimulus,
                       input_sha256=hashlib.sha256(data).hexdigest(),

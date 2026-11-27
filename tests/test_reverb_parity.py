@@ -105,6 +105,7 @@ def test_public_formula_boundary_uses_common_zero_state(tmp_path):
 
 @pytest.mark.parametrize('violation,match', [
     ('prior RAM', 'common preceding state'),
+    ('prior FIR', 'common preceding FIR history'),
     ('input FIR', 'common input FIR history'),
     ('public prediction', 'boundary reconstruction differs'),
 ])
@@ -114,6 +115,10 @@ def test_stage_attribution_rejects_unproved_boundary(tmp_path, violation, match)
         (tmp_path/(name+'.history')).write_bytes(bytes(probe.HISTORY_STRIDE*2))
     if violation == 'prior RAM':
         (tmp_path/'redux.trace').write_bytes(record(cell=1)+record())
+    elif violation == 'prior FIR':
+        history = bytearray(probe.HISTORY_STRIDE*2)
+        struct.pack_into('<i', history, 78*4, 1)
+        (tmp_path/'redux.history').write_bytes(history)
     elif violation == 'input FIR':
         history = bytearray(probe.HISTORY_STRIDE*2)
         struct.pack_into('<i', history, probe.HISTORY_STRIDE, 1)
