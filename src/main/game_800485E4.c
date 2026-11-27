@@ -7888,7 +7888,7 @@ s32 Moji_cmd_E7_call_stock_choice(MojiSlot *slot) {
     if (stock_index < 4) {
         Moji_write_number(0, stock_target - D_800C1B38[stock_index], parse_pos + 7);
     } else {
-        Moji_write_number(0, D_800C1B7B[-(s32)stock_index] * stock_target - *(s32 *)(D_800C1B7B - 0x1F - (s32)stock_index * 4), parse_pos + 7); /* PS1-layout: the words and bytes run downwards (signed index: stock_index is unsigned, and -stock_index would be a huge offset on the 64-bit host) */
+        Moji_write_number(0, (&PS1_RAM_REF(u8, D_800C1B7B[0]))[-(s32)stock_index] * stock_target - *(s32 *)(&PS1_RAM_REF(u8, D_800C1B7B[0]) - 0x1F - (s32)stock_index * 4), parse_pos + 7); /* PS1-layout: the words and bytes run downwards (signed index: stock_index is unsigned, and -stock_index would be a huge offset on the 64-bit host) */
     }
     slot->stack2[slot->hC0++] = slot->w6C + 2;
     slot->w6C = D_8008CE5C[D_800BE2F8[choice_index]];
