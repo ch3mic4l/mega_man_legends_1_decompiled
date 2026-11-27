@@ -3453,7 +3453,7 @@ PS1_LAYOUT(MATRIX, 32);
 #define PAR ((MATRIX *)MEMMAP_PTR(SCRATCHPAD(0x08))) /* the parent's matrix */
 #define OUT ((MATRIX *)MEMMAP_PTR(SCRATCHPAD(0xC0))) /* the part's matrix */
 #define CUR (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE8)))   /* the primitive-buffer address */
-/* FAKEMATCH(frame-pad): an unused s32 pad[4] gives the original 0x10 bytes at sp+0x10..0x1F; its sibling Contact_carry_position is in another file (refused 2026-11-07) */
+/* FAKEMATCH(frame-pad, edited body): an unused s32 pad[4] gives the original 0x10 bytes at sp+0x10..0x1F; its sibling Contact_carry_position is in another file (refused 2026-11-07) */
 void Player_draw_mesh_parts(u8 *pl, u32 *ot) {
     s32 row, k, i, n, j;
     s32 pad[4]; /* never read or written: the frame bytes sp+0x10..0x1F */
