@@ -187,44 +187,89 @@ def run_servbot(core_cli, db, *argv):
     return rc, out.getvalue().strip(), err.getvalue()
 
 
-def test_a_coder_task_needs_a_lane_and_its_brief_names_the_lanes_worktree_and_branch(sb, tmp_path, monkeypatch):
+LIVE_CONFIG = Path.home() / "MML1" / "config" / "servbot.yaml"   # the orchestrator's working copy (live edits stay uncommitted there)
+
+
+@pytest.mark.parametrize("source", ["branch", "live"])
+def test_the_shared_queue_takes_unbound_coder_tasks_and_a_lane_still_binds_its_pane_worktree_and_branch(sb, tmp_path, monkeypatch, source):
+    """One shared queue (user 2026-11-26 20:40): a coder task names its model and, as a rule, no lane; any free pane of that model takes it.
+    `--lane` (a technical reason only) still binds the task to that lane's pane and its brief names the lane's worktree and branch. Reviewers
+    have no lane. Run against this tree's config and the orchestrator's live one: a model the config still lists in `require_lane` needs a lane;
+    the live config lists no coder model (gate 190 failed on the old form of this test, which demanded a lane for every coder model)."""
+    import sqlite3
+    import yaml
     core, dispatch = sb
     from servbot import cli
     for v in ("MML_ROLE", "SERVBOT_ROLE", "HERDR_PANE_ID", "SERVBOT_QUEUE", "SERVBOT_DB"):
         monkeypatch.delenv(v, raising=False)
-    db = tmp_path / "data" / "servbot.db"
-    import yaml
-    raw = yaml.safe_load((ROOT / "config" / "servbot.yaml").read_text())   # the real config, with its briefs and reports written under tmp_path
+    path = ROOT / "config" / "servbot.yaml" if source == "branch" else LIVE_CONFIG
+    if not path.is_file():
+        pytest.skip(f"no {source} config at {path}")
+    raw = yaml.safe_load(path.read_text())   # briefs and reports written under tmp_path; templates from this tree
     raw.update(root=str(ROOT), brief_dir=str(tmp_path / "briefs"), report_dir=str(tmp_path / "reports"))
     conf = tmp_path / "servbot.yaml"
     conf.write_text(yaml.safe_dump(raw))
+    db = tmp_path / "data" / "servbot.db"
     assert run_servbot(cli, db, "queue", "add", "mml", "--config", conf)[0] == 0
     brief = tmp_path / "b.md"
     brief.write_text("x\n")
-    for tier in ("haiku", "sonnet", "opus"):
-        rc, _, err = run_servbot(cli, db, "add", f"a-{tier}", "--tier", tier, "--brief", brief)
-        assert rc == 2 and "--lane" in err, tier
-    assert run_servbot(cli, db, "add", "r1", "--tier", "codex", "--brief", brief, "--report", tmp_path / "r.md")[0] == 0  # reviewers have no lane
-    assert run_servbot(cli, db, "add", "ok", "--tier", "sonnet", "--brief", brief, "--lane", "lane4")[0] == 0
+    rl = raw.get("require_lane") or {}
+    need = set(rl.get("models") or rl.get("tiers") or [])                         # `tiers` is the old name of `models`
+    coders = {n: c for n, c in raw["panes"].items() if "Coder rules" in (c.get("sections") or [])}
+    models = sorted({c.get("model", c.get("tier")) for c in coders.values()})
+    assert models
+    if source == "live":
+        assert not need & set(models), f"the live config still binds coder models to a lane: {sorted(need & set(models))}"
+    for m in models:
+        rc, tid, err = run_servbot(cli, db, "add", f"u-{m}", "--model", m, "--brief", brief, "--report", tmp_path / f"u-{m}.md")
+        if m in need:
+            assert rc == 2 and "--lane" in err, m
+        else:
+            assert rc == 0, (m, err)
+            row = sqlite3.connect(str(db)).execute("SELECT lane, role FROM tasks WHERE id=?", (tid,)).fetchone()
+            assert row == (None, "code"), (m, row)
+    assert run_servbot(cli, db, "add", "r1", "--model", "codex", "--brief", brief, "--report", tmp_path / "r.md")[0] == 0  # reviewers have no lane
+    for name, c in raw["panes"].items():
+        if "Reviewer rules" in (c.get("sections") or []):
+            assert not c.get("lane"), name
+
+    # --lane binds: the task goes only to that lane's pane (Servbot's pick_next for the pane's model and lane), and its brief names the
+    # lane's worktree and branch
+    lane4 = raw["panes"]["mml-coder4"]
+    model4 = lane4.get("model", lane4.get("tier"))
+    assert lane4["lane"] == "lane4" and lane4["branch"] == "lane4"
     tdir = ROOT / "config" / "servbot-templates"
     sets = []
     for k in core.template_keys(tdir, "farm-hit"):
-        if k not in ("id", "tier", "report", "report_dir", "queue", "lane", "worktree", "branch"):
+        if k not in ("id", "tier", "model", "report", "report_dir", "queue", "lane", "worktree", "branch"):
             sets += ["--set", f"{k}=<{k}>"]
-    rc, tid, err = run_servbot(cli, db, "add", "fh4", "--tier", "sonnet", "--template", "farm-hit", "--lane", "lane4", *sets)
+    rc, tid, err = run_servbot(cli, db, "add", "fh4", "--model", model4, "--template", "farm-hit", "--lane", "lane4", "--priority", "50", *sets)
     assert rc == 0, err
     body = (tmp_path / "briefs" / f"{tid}.md").read_text()
     assert f"**`{Path.home()}/MML1-lane4`**" in body and "**`lane4`**" in body and "lane lane4" in body
-    # lane1 (mml-coder): its worktree is per task, so the task must say where and on which branch
-    rc, _, err = run_servbot(cli, db, "add", "fh1", "--tier", "sonnet", "--template", "farm-hit", "--lane", "lane1", *sets)
-    assert rc == 2 and "worktree" in err
-    rc, _, err = run_servbot(cli, db, "add", "fh1", "--tier", "sonnet", "--template", "farm-hit", "--lane", "lane1", "--worktree", "~/MML1-farmhits", *sets)
-    assert rc == 2 and "branch" in err
-    rc, tid1, err = run_servbot(cli, db, "add", "fh1", "--tier", "sonnet", "--template", "farm-hit", "--lane", "lane1", "--worktree", "~/MML1-farmhits",
-                                "--set", "branch=farmhits", *sets)
-    assert rc == 0, err
-    body = (tmp_path / "briefs" / f"{tid1}.md").read_text()
-    assert f"**`{Path.home()}/MML1-farmhits`**" in body and "**`farmhits`**" in body
+    con = sqlite3.connect(str(db))
+    con.row_factory = sqlite3.Row
+    assert con.execute("SELECT lane FROM tasks WHERE id=?", (tid,)).fetchone()["lane"] == "lane4"
+    assert core.pick_next(con, "mml", model4, "lane4")["id"] == tid                    # its own lane's pane takes it first (priority)
+    for other in [None] + sorted({c.get("lane") for c in coders.values() if c.get("lane") not in (None, "lane4")}):
+        picked = core.pick_next(con, "mml", model4, other)
+        assert picked is None or picked["id"] != tid, other                             # no other lane's pane, nor a pane without one
+    con.close()
+
+    # a pane whose worktree is per task (mml-coder until 2026-11-26 20:50): a task bound to its lane must say where and on which branch
+    task_panes = [c for c in coders.values() if c.get("worktree") == "task" and c.get("lane")]
+    for c in task_panes:
+        lane = c["lane"]
+        m = c.get("model", c.get("tier"))
+        rc, _, err = run_servbot(cli, db, "add", f"fh-{lane}", "--model", m, "--template", "farm-hit", "--lane", lane, *sets)
+        assert rc == 2 and "worktree" in err
+        rc, _, err = run_servbot(cli, db, "add", f"fh-{lane}", "--model", m, "--template", "farm-hit", "--lane", lane, "--worktree", "~/MML1-farmhits", *sets)
+        assert rc == 2 and "branch" in err
+        rc, tid1, err = run_servbot(cli, db, "add", f"fh-{lane}", "--model", m, "--template", "farm-hit", "--lane", lane, "--worktree", "~/MML1-farmhits",
+                                    "--set", "branch=farmhits", *sets)
+        assert rc == 0, err
+        body = (tmp_path / "briefs" / f"{tid1}.md").read_text()
+        assert f"**`{Path.home()}/MML1-farmhits`**" in body and "**`farmhits`**" in body
 
 
 def test_the_panes_take_their_worktree_from_the_config_or_the_task(sb, tmp_path):
