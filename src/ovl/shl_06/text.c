@@ -124,8 +124,6 @@ void Shl06_register_collision(StgRec *obj);
  * Contact spawns a burst and frees the shot; reaching its lifetime limit
  * also frees it. Live shots update their collision entry after moving. */
 /* Clarification: the cycle writes display-byte pairs at +0x96/+0x97; the original colour wording is retained above. */
-/* FUNCTIONAL: D5 frame pad without a same-file sibling; the tried plain form changes PS1 bytes.
- * Retained C was byte-identical at the devsweep6 BASE; no new equivalence fixture. */
 /* FAKEMATCH(frame-pad): unsupported frame gap without a same-file whole-gap sibling, refused 2026-11-07. */
 void Shl06_update_shot(StgHdlRec *header) {
     /* Unused slot sp+0x10..0x2F shared with the original shot-update

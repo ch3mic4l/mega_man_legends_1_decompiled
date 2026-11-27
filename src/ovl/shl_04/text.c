@@ -57,8 +57,6 @@ PS1_LAYOUT(Shl04Near, 0x51C);
  * A live near-object timer keeps the record registered with a rotating matrix;
  * an inactive object, expired timer or failed activity gate frees it.
  * D_80089AB6 is the activity threshold; shared fields keep their offset names. */
-/* FUNCTIONAL: D5 frame pad without a same-file sibling; the tried plain form changes PS1 bytes.
- * Retained C was byte-identical at the devsweep6 BASE; no new equivalence fixture. */
 /* FAKEMATCH(frame-pad): unsupported frame gap without a same-file whole-gap sibling, refused 2026-11-07. */
 void Shl04_update_follow(StgRec *rec) {
     /* Unused slot sp+0x10..0x2F shared with the original shot-update

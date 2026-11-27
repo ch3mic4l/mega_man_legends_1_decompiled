@@ -118,8 +118,6 @@ typedef union ShlFlightPos { StgPos point; s16 coords[4]; } ShlFlightPos;
 PS1_LAYOUT(ShlFlightPos, 8);
 typedef struct ShlFlightHead { u8 prefix[0x14]; ShlFlightPos position; } ShlFlightHead;
 PS1_LAYOUT(ShlFlightHead, 0x1C);
-/* FUNCTIONAL: D5 frame pad without a same-file sibling; the tried plain form changes PS1 bytes.
- * Retained C was byte-identical at the devsweep6 BASE; no new equivalence fixture. */
 /* FAKEMATCH(frame-pad): unsupported frame gap without a same-file whole-gap sibling, refused 2026-11-07. */
 void Shl03_update_shot(u8 *record) {
     /* Unused slot sp+0x10..0x2F shared with the original per-frame shot

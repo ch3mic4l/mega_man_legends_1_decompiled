@@ -872,6 +872,22 @@ still apply.
       `Contact_move_target` (sibling `func_8004BDC8`, same file game_800485E4.c). Demoted to FUNCTIONAL: `func_800433FC`
       (game_800426F8.c) and `func_80030D30` (game_8002D004.c), whose sibling `Actor_action_aim_target` is in game_8003BE40.c.
 
+### User 2026-11-27 Q1: demrestore1 held functions (no rule relaxation)
+
+The user accepted the recommendation for the 35 functions held by m7-demrestore1, under the existing rules only:
+- The 23 D5 frame-gap functions (audit IDs 3, 4, 5, 8, 11, 21, 22, 28, 31, 32, 36, 37, 39, 40, 41, 42, 43, 45, 47, 49, 50, 54, 55;
+  9,984 B) may become FAKEMATCH(frame-pad), with their FUNCTIONAL bodies token-identical (P1/P3).
+- The eight D7 early-address functions (IDs 13, 19, 20, 23, 26, 29, 35, 46; 3,720 B) may become FAKEMATCH(D7) unchanged (P1/P3),
+  including sites with two or more intervening calls. This does not make them plain MATCHING.
+- The four cast-wide functions (IDs 6, 7, 27, 30; 2,348 B) first try existing named pair/four-field macros under M32/M34 for MATCHING;
+  otherwise a named split macro under P4 may yield FAKEMATCH(ps1-split, edited body). An unsupported form stays FUNCTIONAL.
+- Load_screen_bands_close (692 B, src/main/game_80017618.c) receives only the exact lint_accepted.yaml entry proposed in
+  m7-demrestore1's report, with ruling: "user 2026-11-27 (Q1): accepts only this exact inline VERSION_PC to setTagLen conversion;
+  no general macro proof relaxation". No other entry value changes.
+
+No rule relaxation: P1/P3/P4 and M31/M32/M34 retain their existing limits. Each promotion still needs the linked MATCH, retained
+functest and byte-identical rebuild; an excluded body or refused marker stays FUNCTIONAL.
+
 ### M32: User 2026-11-08, retry18/pairstudy1/retry20c
 
 (old: `docs/lane-rules-functions.md` lines 202-210)
