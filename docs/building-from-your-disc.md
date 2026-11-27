@@ -62,9 +62,10 @@ make pc
 ```
 
 The first build downloads dependencies and compiles SDL3 from source; this can take several minutes.
-For scale, the 2026-11-17 fresh-clone rehearsal (Ubuntu 26.04, local clone, warm network) took:
-`make setup` 51 s, `make tools` 25 s, `make extract` 6 s, `make` 17 s, `make check` 25 s, `make pc` 123 s,
-and the 600-frame headless run under a second.
+For scale, the 2026-11-26 release dry run (m7-reldry3, two fresh clones on Ubuntu 26.04 from a local clone,
+warm network, every step under `nice`) took: `make setup` 86-95 s, `make tools` 44-50 s, `make extract` 11 s,
+`make` 45-48 s, `make check` 86-93 s, `make pc` 408-415 s, `make pc-check` 90-108 s, `make hygiene` 71-95 s,
+about 15 minutes per clone; the 600-frame headless run took under a second.
 Extraction and `make check` also read/write large disc files. Leave the commands running until their
 exit status is known. Later builds reuse local outputs. If a download fails, fix connectivity and retry
 the same command; no source edits or changes to the pinned versions are required.
@@ -90,6 +91,9 @@ These messages are expected and do not mean a step failed (check the exit status
   external decl`, a linker `RWX permissions` note); they come with the matching build.
 - `make check`: `absrefs: note: ... lower the list` lines; the result is the `all 251 files byte-identical`
   line (the count grows with the project) and the closing shift-census line.
+- `make pc`: host GCC warnings from the game C (`-Wparentheses`, `-Wpointer-sign`, `-Wreturn-type`,
+  `-Wmaybe-uninitialized`; 183 `warning:` lines across `make` and `make pc` at the 2026-11-26 dry run) and SDL3's
+  CMake configure output; the result is the closing `LINK build/pc/pc_game` / `LINK build/pc/pc_functest` lines and exit 0.
 
 Keep the BIN/CUE together for later matching builds and `make check`. If your checkout predates the CHD
 reader, initialize its dependency with `git submodule update --init tools/libchdr` before rebuilding.
