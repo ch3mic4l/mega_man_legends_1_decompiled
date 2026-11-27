@@ -240,6 +240,26 @@ def test_mergetip_routes_an_old_format_tip(tip_repo):
     assert tool(r, "verify", "HEAD~3", "HEAD~2").returncode == 0     # master's split commit itself
 
 
+def test_mergetip_brings_the_split_in_after_an_old_format_tip(tip_repo):
+    """master still old-format (an old-format lane landed first) merges the split tip: master's changes go into the tip's parts."""
+    r, fake = tip_repo
+    git(r, "checkout", "-q", "-b", "lane")
+    assert tool(r, "split").returncode == 0
+    git(r, "add", "-A")
+    git(r, "commit", "-qm", "split")
+    git(r, "checkout", "-q", "master")
+    names = (r / "docs/naming.md").read_text().replace("`St05_b` | func | behaviour: x", "`St05_b` | func | behaviour: m (master)")
+    (r / "docs/naming.md").write_text(names)
+    (r / "docs/naming-log.md").write_text(LOG_OLD + "\n## m7-master r1\nst09 `func_80100040` named.\n")
+    git(r, "commit", "-qam", "master old-format edits")
+    res = mergetip(r, fake, git(r, "rev-parse", "lane"))
+    assert res.returncode == 0, res.stdout + res.stderr
+    assert "behaviour: m (master)" in (r / "docs/naming/st05.md").read_text()
+    assert "## m7-master r1" in (r / "docs/naming-log/st09.md").read_text()
+    assert ns.MARKER in (r / "docs/naming.md").read_text() and ns.LOG_MARKER in (r / "docs/naming-log.md").read_text()
+    assert "routed into docs/naming/ and docs/naming-log/" in git(r, "log", "-1", "--format=%b")
+
+
 def test_mergetip_refuses_a_routed_conflict(tip_repo):
     r, fake = tip_repo
     old_format_branches(r)
