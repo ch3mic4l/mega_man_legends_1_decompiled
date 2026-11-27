@@ -170,6 +170,7 @@ def test_a_merge_that_brings_an_archived_row_back_is_swept(repo):
     assert "1 row(s): already archived (dropped)" in log
     body = git(r, "log", "-1", "--format=%B")
     assert "rows the union brought back from docs/claims-archive.md swept (tools/claimslint.py --archive)" in body
+    assert "  1 row(s): already archived (dropped)" in body and "mt.claims" not in body and "out of" not in body
 
 
 def test_an_old_format_lane_tip_merges_with_no_row_lost(repo):

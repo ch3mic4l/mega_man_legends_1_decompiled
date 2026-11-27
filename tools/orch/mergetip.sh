@@ -231,7 +231,7 @@ if ! unmerged docs/claims.md && ! git diff --cached --quiet HEAD -- docs/claims.
         cat "$S/sw.log"; } >> "$L"
       note="$note
 docs/claims.md: rows the union brought back from docs/claims-archive.md swept (tools/claimslint.py --archive):
-$(sed -n 's/^claimslint: --archive: /  /p' "$S/sw.log")"
+$(sed -n '/ row(s) out of /!s/^claimslint: --archive: /  /p' "$S/sw.log")"
     else
       [ -s "$S/sw.log" ] && cat "$S/sw.log" >> "$L"
       refuse docs/claims.md "the merged table fails tools/claimslint.py; see $L; merge left staged for the orchestrator"
