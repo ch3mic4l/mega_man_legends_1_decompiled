@@ -102,6 +102,8 @@ and `Tested: <full sha of HEAD> (make check, make pc-check; farm test: lane tip,
 
 **The report** [C29]: a summary of at most 5 lines first (landed, not landed, questions), then commits, figures and check results;
 end with `STATUS: DONE` or `STATUS: BLOCKED` (reason on the line above); reply one line in the pane. More work found: say so in the report.
+  Paste the mechanical parts from `.venv/bin/python tools/reportfill.py BASE --task ID --brief BRIEF` (range, commits, tier moves and
+  progress, check lines, `Tested:`; `docs/commands.md`) and write only the prose.
 
 **Moved sections** (old names that tools and older docs still cite): "Stale claims", "Naming tasks: preflight", "Advisory evidence" →
 `docs/lane-rules-naming.md`; "FAKEMATCH", "Stored pad lanes", "Unwritten pad", "Big functions" → `docs/lane-rules-promotion.md`;
