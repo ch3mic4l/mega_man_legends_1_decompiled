@@ -182,13 +182,13 @@ void Stage_prepare_downtown_city_hall(void) {
     /* NEEDED: dropping the u8 stage cast changes 18 lines and shrinks 200 B to 192 B. */
     if ((u32)((u8)Game_stage[0] - 5) < 2) {
         if (Game_stage[0] == STAGE_DOWNTOWN) {
-            Stage_reset_tagged_counter((u8 *)Game_stage - 0x1C, Stage_downtown_reset_tag[0]);
+            Stage_reset_tagged_counter((u8 *)&PS1_RAM_REF(s8, Game_stage[0]) - 0x1C, Stage_downtown_reset_tag[0]);
             Stage_count_tagged_records((u8 *)Game_stage + 0x16, Stage_downtown_count_tag[0], 0x8FFF0000);
         }
         if (Game_stage[0] == STAGE_CITY_HALL) {
-            Stage_reset_tagged_counter((u8 *)Game_stage - 0x28, Stage_city_hall_reset_tag_0[0]);
-            Stage_reset_tagged_counter((u8 *)Game_stage - 0x24, Stage_city_hall_reset_tag_1[0]);
-            Stage_reset_tagged_counter((u8 *)Game_stage - 0x20, Stage_city_hall_reset_tag_2[0]);
+            Stage_reset_tagged_counter((u8 *)&PS1_RAM_REF(s8, Game_stage[0]) - 0x28, Stage_city_hall_reset_tag_0[0]);
+            Stage_reset_tagged_counter((u8 *)&PS1_RAM_REF(s8, Game_stage[0]) - 0x24, Stage_city_hall_reset_tag_1[0]);
+            Stage_reset_tagged_counter((u8 *)&PS1_RAM_REF(s8, Game_stage[0]) - 0x20, Stage_city_hall_reset_tag_2[0]);
             Stage_count_tagged_records((u8 *)Game_stage + 0x17, Stage_city_hall_count_tag[0], 0x8FFF0000);
         }
     }

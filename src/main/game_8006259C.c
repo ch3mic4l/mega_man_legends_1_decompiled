@@ -262,7 +262,7 @@ typedef s32 BlockFn(ChannelBlock *);
 void Debug_menu_step(void) {
     PS1_RAM_REF(u16, Debug_menu_pad_edges[0]) = D_800C0C2A[0];
     PS1_RAM_REF(u16, Debug_menu_pad_held[0]) = D_800C0C26[0];
-    PS1_FN(BlockFn, D_8008DBD4[Debug_menu_phase[0]])((ChannelBlock *)Debug_menu_work);
+    PS1_FN(BlockFn, D_8008DBD4[PS1_RAM_REF(s8, Debug_menu_phase[0])])((ChannelBlock *)Debug_menu_work);
 }
 
 extern u32 D_8008DBE0[5]; /* code addresses of the five init handlers, run in order (PS1_FN) */

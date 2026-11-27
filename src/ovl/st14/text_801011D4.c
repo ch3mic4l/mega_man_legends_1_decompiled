@@ -1496,7 +1496,7 @@ void Stg_scene_flag_wait_and_shrink(u8 *rec_raw) {
             Moji_work_stop_all();
             func_80053A08(0, 9);
             rec->state = 1;
-            D_800B526D |= 0x40;
+            PS1_RAM_REF(u8, D_800B526D) |= 0x40;
         }
     }
     scene_flag = 0x608;

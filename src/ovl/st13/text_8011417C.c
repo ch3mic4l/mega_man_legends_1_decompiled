@@ -589,7 +589,7 @@ void St13_spawn_boss_actor_trio(StgRec *stage) {
         stage->f08 = 2;
         return;
     }
-    D_80118D50[0] = 0;
+    (&PS1_RAM_REF(u32, D_80118D50[0]))[0] = 0;
     D_80118D54 = 0;
     D_80118D58 = 0;
     for (slot = 0; slot < 3; slot++) {
@@ -610,7 +610,7 @@ void St13_spawn_boss_actor_trio(StgRec *stage) {
             actor->f54 = 0;
             actor->f56 = 0;
             actor->f58 = 0;
-            D_80118D50[slot] = PS1_A(actor);
+            (&PS1_RAM_REF(u32, D_80118D50[0]))[slot] = PS1_A(actor);
         }
     }
     Scene_update_paired_slot_flags(0xC, 1, 3);

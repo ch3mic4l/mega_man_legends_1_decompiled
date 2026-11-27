@@ -1,3 +1,42 @@
+void functest_st08_Stg_step_timed_trial(void);
+void functest_st0b_Stg_lake_step_spawn_waves(void);
+void functest_Game_spawn_state(void);
+void functest_Moji_cmd_E7_call_stock_choice(void);
+void functest_st17_St17_init_group_orbit_actor(void);
+void functest_support_Support_roll_change_weapon_cursor(void);
+void functest_Game_display_setup(void);
+void functest_Fog_restore_stage(void);
+void functest_st06_St06_cue_spawn_and_set_entries_1_to_4(void);
+void functest_st13_St13_start_entry_script_and_clear_scene_flags(void);
+void functest_st13_St13_spawn_boss_actor_trio(void);
+void functest_st19_St19_phase_00_cue_04_start_linked_actors(void);
+void functest_st1a_MainGate_step_area_02_intro(void);
+void functest_st08_St08_flag_1FF_set_with_flag_7E6(void);
+void functest_st0f_Stg_area_handler_run(void);
+void functest_Stage_choice_init(void);
+void functest_Map_visit_init(void);
+void functest_st04_St04_setup_area_locks(void);
+void functest_st08_St08_setup_area_locks(void);
+void functest_st0a_St0a_setup_area_locks(void);
+void functest_st0f_Stg_entry_finish_tracking_and_flags(void);
+void functest_st11_Stg_entry_finish_tracking_and_flags(void);
+void functest_st19_Stg_entry_finish_tracking_and_flags(void);
+void functest_st05_St05_step_delayed_waypoint_walk(void);
+void functest_st05_St05_step_paprika_camera_hold(void);
+void functest_Stage_prepare_downtown_city_hall(void);
+void functest_st0d_Stg_entry_finish_tracking_and_flags(void);
+void functest_st0d_St0d_step_entry_flag_606_transition(void);
+void functest_st0d_St0d_cue_place_boat_shop_actor(void);
+void functest_st0d_St0d_step_boat_shop_spawn_cue(void);
+void functest_st0d_St0d_cue_free_actors_and_load_3(void);
+void functest_st05_St05_step_tron_paprika_area(void);
+void functest_st05_Stg_step_uptown_attack(void);
+void functest_st06_St06_spawn_area_list_02_and_start_slot_actor(void);
+void functest_st06_St06_spawn_area_list_03_and_start_slot_actors(void);
+void functest_st06_St06_spawn_area_list_04_and_start_slot_actors(void);
+void functest_st06_St06_spawn_area_list_05_and_start_slot_actors(void);
+void functest_st06_St06_spawn_area_list_06_and_start_slot_actors(void);
+void functest_st06_St06_spawn_area_list_07_and_start_slot_actors(void);
 void functest_st02_Stg_glow_init(void);
 void functest_st05_St05_init_scaled_model_on_signal(void);
 void functest_Debug_menu_step(void);
@@ -181,6 +220,45 @@ static const struct {
 
     {"support_Support_roll_enhance_weapon_cursor", functest_support_Support_roll_enhance_weapon_cursor},
 
+    {"st0d_Stg_entry_finish_tracking_and_flags", functest_st0d_Stg_entry_finish_tracking_and_flags},
+    {"st0d_St0d_step_entry_flag_606_transition", functest_st0d_St0d_step_entry_flag_606_transition},
+    {"st0d_St0d_cue_place_boat_shop_actor", functest_st0d_St0d_cue_place_boat_shop_actor},
+    {"st0d_St0d_step_boat_shop_spawn_cue", functest_st0d_St0d_step_boat_shop_spawn_cue},
+    {"st0d_St0d_cue_free_actors_and_load_3", functest_st0d_St0d_cue_free_actors_and_load_3},
+    {"Stage_prepare_downtown_city_hall", functest_Stage_prepare_downtown_city_hall},
+    {"st05_St05_step_delayed_waypoint_walk", functest_st05_St05_step_delayed_waypoint_walk},
+    {"st05_St05_step_paprika_camera_hold", functest_st05_St05_step_paprika_camera_hold},
+    {"Game_display_setup", functest_Game_display_setup},
+    {"Fog_restore_stage", functest_Fog_restore_stage},
+    {"st06_St06_cue_spawn_and_set_entries_1_to_4", functest_st06_St06_cue_spawn_and_set_entries_1_to_4},
+    {"st13_St13_start_entry_script_and_clear_scene_flags", functest_st13_St13_start_entry_script_and_clear_scene_flags},
+    {"st13_St13_spawn_boss_actor_trio", functest_st13_St13_spawn_boss_actor_trio},
+    {"st19_St19_phase_00_cue_04_start_linked_actors", functest_st19_St19_phase_00_cue_04_start_linked_actors},
+    {"st1a_MainGate_step_area_02_intro", functest_st1a_MainGate_step_area_02_intro},
+    {"Game_spawn_state", functest_Game_spawn_state},
+    {"Moji_cmd_E7_call_stock_choice", functest_Moji_cmd_E7_call_stock_choice},
+    {"st17_St17_init_group_orbit_actor", functest_st17_St17_init_group_orbit_actor},
+    {"support_Support_roll_change_weapon_cursor", functest_support_Support_roll_change_weapon_cursor},
+    {"st08_Stg_step_timed_trial", functest_st08_Stg_step_timed_trial},
+    {"st0b_Stg_lake_step_spawn_waves", functest_st0b_Stg_lake_step_spawn_waves},
+    {"st08_St08_flag_1FF_set_with_flag_7E6", functest_st08_St08_flag_1FF_set_with_flag_7E6},
+    {"st0f_Stg_area_handler_run", functest_st0f_Stg_area_handler_run},
+    {"Stage_choice_init", functest_Stage_choice_init},
+    {"Map_visit_init", functest_Map_visit_init},
+    {"st04_St04_setup_area_locks", functest_st04_St04_setup_area_locks},
+    {"st08_St08_setup_area_locks", functest_st08_St08_setup_area_locks},
+    {"st0a_St0a_setup_area_locks", functest_st0a_St0a_setup_area_locks},
+    {"st0f_Stg_entry_finish_tracking_and_flags", functest_st0f_Stg_entry_finish_tracking_and_flags},
+    {"st11_Stg_entry_finish_tracking_and_flags", functest_st11_Stg_entry_finish_tracking_and_flags},
+    {"st19_Stg_entry_finish_tracking_and_flags", functest_st19_Stg_entry_finish_tracking_and_flags},
+    {"st06_St06_spawn_area_list_02_and_start_slot_actor", functest_st06_St06_spawn_area_list_02_and_start_slot_actor},
+    {"st06_St06_spawn_area_list_03_and_start_slot_actors", functest_st06_St06_spawn_area_list_03_and_start_slot_actors},
+    {"st06_St06_spawn_area_list_04_and_start_slot_actors", functest_st06_St06_spawn_area_list_04_and_start_slot_actors},
+    {"st06_St06_spawn_area_list_05_and_start_slot_actors", functest_st06_St06_spawn_area_list_05_and_start_slot_actors},
+    {"st06_St06_spawn_area_list_06_and_start_slot_actors", functest_st06_St06_spawn_area_list_06_and_start_slot_actors},
+    {"st06_St06_spawn_area_list_07_and_start_slot_actors", functest_st06_St06_spawn_area_list_07_and_start_slot_actors},
+    {"st05_St05_step_tron_paprika_area", functest_st05_St05_step_tron_paprika_area},
+    {"st05_Stg_step_uptown_attack", functest_st05_Stg_step_uptown_attack},
     {"st05_St05_step_paprika_player_spacing", functest_st05_St05_step_paprika_player_spacing},
 
     {"st0e_Stg_lift_carry_player", functest_st0e_Stg_lift_carry_player},
