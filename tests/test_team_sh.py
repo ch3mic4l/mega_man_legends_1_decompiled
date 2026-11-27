@@ -4745,10 +4745,13 @@ def test_a_hook_below_the_server_process_runs_team_sh(tmp_path):
                           input='{"source":"startup"}', capture_output=True, text=True, timeout=60)
     assert proc.returncode == 0, proc.stderr
     deadline = time.time() + 30
-    while time.time() < deadline and "team setup starting" not in _hook_log_tail(tmp_path):
+    # past the hook gate: the team run_team built (mml-coder and mml-reviewer, the only roles in the run) is intact, so
+    # team.sh logs "team intact" and stops (m7-teamintact1); a broken team would log "team setup starting" instead
+    ran = ("team intact", "team setup starting")
+    while time.time() < deadline and not any(r in _hook_log_tail(tmp_path) for r in ran):
         time.sleep(0.2)
     tail = _hook_log_tail(tmp_path)
-    assert "outside a Herdr pane" not in tail and "team setup starting" in tail
+    assert "outside a Herdr pane" not in tail and "team intact" in tail
 
 
 # m7-teamintact1: the intact check reads the enable switches first, so a role left out of the run (the user closed
