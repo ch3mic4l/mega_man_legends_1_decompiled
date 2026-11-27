@@ -476,13 +476,14 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", St06_spawn_actor_pair_from_sour
 #endif
 
 /* Like one pass of St06_spawn_actor_pair_from_sources on the source record arg0, without the slot store: d = Pool_take_class20_actor(); when not NULL, f00 = 1, f02 = src f01, f04 = src f02, f03 = src f04, the word at d+0x14 = the word at src+0xC, the word at d+0xC = the word at src+0x8, pos.z = the u16 z of the StgPos at src+0xC, rot.y = its w, fix.x/y/z = the StgPos x/y/z << 16. */
-/* FUNCTIONAL: inherited D16 computed four-byte store; plain trial changes PS1 bytes.
- * Matching C at BASE 3a3649599e is the equivalence proof; retained for NON_MATCHING. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(ps1-split, edited body): packed position load and byte-quad store
+ * use defined PC field accesses; linked PS1 comparison and the assembly-derived
+ * st06_St06_spawn_actor_from_source fixture cover allocation, overlap and shifts. */
 void St06_spawn_actor_from_source(St06SpawnSource *src_ptr) {
     StgRec *d;
     StgMove *m;
     StgPos *p;
+    u32 packed;
 
     d = (StgRec *)Pool_take_class20_actor();
     if (d != NULL) {
@@ -492,9 +493,9 @@ void St06_spawn_actor_from_source(St06SpawnSource *src_ptr) {
         d->f02 = src_ptr->f01;
         d->f04 = src_ptr->f02;
         d->f03 = src_ptr->f04;
-        STG_SET_HALF_PAIR_WORD(d->pos.x, d->pos.y, *(u32 *)p); /* PS1-layout: pos.x and pos.y as one word */
-        /* NEEDED: Two STG_SET_BYTE_PAIR_HALF stores change 4 lines (188 -> 200 B). One computed store waits on per-kind typing. */
-        *(u32 *)((u8 *)d + 0xC) = src_ptr->f08; /* PS1-layout: f0C through f0F as one word */
+        STG_SET_HALF_PAIR_WORD(d->pos.x, d->pos.y, PS1_GET_HALF_PAIR_WORD(p->x, p->y));
+        packed = src_ptr->f08;
+        PS1_SET_BYTE_QUAD_WORD(d->f0C, d->f0D, d->f0E, d->f0F, packed);
         /* NEEDED: Caching the source Z coordinate changes 18 lines (188 -> 176 B). */
         d->pos.z = p->z;
         m->rot.y = p->w;
@@ -503,9 +504,6 @@ void St06_spawn_actor_from_source(St06SpawnSource *src_ptr) {
         m->fix.z = (s32)((u32)p->z << 16);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", St06_spawn_actor_from_source);
-#endif
 
 /* func_80031824 on the records stored in D_8012BEC8 and D_8012BECC. */
 void St06_release_record_pair(void) {
