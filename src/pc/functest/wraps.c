@@ -2,6 +2,7 @@
 /* The `--wrap` entry points of pc_functest and their hooks (wraps.h). */
 #include "functest.h"
 #include "wraps.h"
+#include "pcbounds5_hooks.h"
 #include "bearing.h"
 #include "stgmove.h"
 #include "actorhit.h"
@@ -3238,4 +3239,29 @@ void st06__Stg_run_queued_obj_slot(s8 n) {
 s32 __real_Map_cell_tile_attr(s16 *);
 s32 __wrap_Map_cell_tile_attr(s16 *p) {
     return ft_hook_pcbounds5 ? (s32)ft_hook_pcbounds5(FTG_PCBOUNDS5_MAP,FTG_ARG(p),0,0) : __real_Map_cell_tile_attr(p);
+}
+
+void __real_Scene_start_transition(s32);
+void __wrap_Scene_start_transition(s32 n) {
+    if(ft_hook_pcbounds5) ft_hook_pcbounds5(PB5_TRANSITION,n,0,0);
+    else __real_Scene_start_transition(n);
+}
+s32 __real_st05__St05_test_flag_200_and_arm_object(void);
+s32 st05__St05_test_flag_200_and_arm_object(void) {
+    return ft_hook_pcbounds5 ? (s32)ft_hook_pcbounds5(PB5_BUSY,0,0,0) : __real_st05__St05_test_flag_200_and_arm_object();
+}
+void __real_st05__St05_spawn_tron_talk_point_and_paprika(void);
+void st05__St05_spawn_tron_talk_point_and_paprika(void) {
+    if(ft_hook_pcbounds5) ft_hook_pcbounds5(PB5_TRON,0,0,0);
+    else __real_st05__St05_spawn_tron_talk_point_and_paprika();
+}
+void __real_st05__St05_spawn_uptown_kind_32_pair(void);
+void st05__St05_spawn_uptown_kind_32_pair(void) {
+    if(ft_hook_pcbounds5) ft_hook_pcbounds5(PB5_UPTOWN,0,0,0);
+    else __real_st05__St05_spawn_uptown_kind_32_pair();
+}
+void __real_st05__Stg_run_queued_obj_slot_a(s8);
+void st05__Stg_run_queued_obj_slot_a(s8 n) {
+    if(ft_hook_pcbounds5) ft_hook_pcbounds5(PB5_SLOT_A,n,0,0);
+    else __real_st05__Stg_run_queued_obj_slot_a(n);
 }

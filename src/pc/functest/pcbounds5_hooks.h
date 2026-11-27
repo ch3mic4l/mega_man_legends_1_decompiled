@@ -1,0 +1,5 @@
+#ifndef PCBOUNDS5_HOOKS_H
+#define PCBOUNDS5_HOOKS_H
+#include "wraps.h"
+enum { PB5_TRANSITION=680510, PB5_BUSY, PB5_TRON, PB5_UPTOWN, PB5_SLOT_A };
+#endif

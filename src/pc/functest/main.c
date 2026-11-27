@@ -1,3 +1,5 @@
+void functest_st05_St05_step_tron_paprika_area(void);
+void functest_st05_Stg_step_uptown_attack(void);
 void functest_st06_St06_spawn_area_list_02_and_start_slot_actor(void);
 void functest_st06_St06_spawn_area_list_03_and_start_slot_actors(void);
 void functest_st06_St06_spawn_area_list_04_and_start_slot_actors(void);
@@ -173,6 +175,8 @@ static const struct {
     {"st06_St06_spawn_area_list_05_and_start_slot_actors", functest_st06_St06_spawn_area_list_05_and_start_slot_actors},
     {"st06_St06_spawn_area_list_06_and_start_slot_actors", functest_st06_St06_spawn_area_list_06_and_start_slot_actors},
     {"st06_St06_spawn_area_list_07_and_start_slot_actors", functest_st06_St06_spawn_area_list_07_and_start_slot_actors},
+    {"st05_St05_step_tron_paprika_area", functest_st05_St05_step_tron_paprika_area},
+    {"st05_Stg_step_uptown_attack", functest_st05_Stg_step_uptown_attack},
     {"st05_St05_step_paprika_player_spacing", functest_st05_St05_step_paprika_player_spacing},
 
     {"st0e_Stg_lift_carry_player", functest_st0e_Stg_lift_carry_player},

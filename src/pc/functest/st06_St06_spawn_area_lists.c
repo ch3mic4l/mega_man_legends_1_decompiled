@@ -21,10 +21,11 @@ DECL(St06_spawn_area_list_07_and_start_slot_actors);
 static FmImg saved,start,want,got,at[5],control;
 static unsigned rec,mutate,ncall,seen,nmap;
 static int kinds[5];static long long args[5],returns[5];static s32 mapvals[2];
+/* PS1-layout: record +4/+0x95; point-list byte 0x12266C. */
 static void change(u8 *p,int kind){
     if(!mutate)return;
     p[rec+4]^=kind==FTG_PCBOUNDS5_SPAWN?0x7E:kind==FTG_PCBOUNDS5_MAP?0x31:0x52;
-    p[0x12266C]^=0x89;p[rec+0x95]^=0x17;
+    p[0x12266C]^=0x89;p[rec+0x95]^=0x17; /* PS1-layout */
 }
 static long long plan(int kind,long long arg){
     long long result=kind==FTG_PCBOUNDS5_MAP?mapvals[nmap++]:0;
