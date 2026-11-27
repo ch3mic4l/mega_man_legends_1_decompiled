@@ -24,7 +24,7 @@ word at +0x350 is set, else calls func_80105B9C(rec, rec + 0x348), then the f58 
 whole-struct copies): 416 B against 420 B, 9 differing lines (score 385), so ST08.BIN does not pack (set aside, not landed). What differs: the target hoists `addiu a2,s0,0x348` and
 `addiu a1,s0,0x14` before the position update (a1 = &pos for func_8001A050, a2 = tail kept for `move a1,a2` in the delay slot of func_80105B9C), has `nop` in the func_8001A050 delay slot, and picks the
 f44 sign into v0 before the f09 load. With `StgRec *tail` and/or `StgPos *pos` locals the two registers come out swapped (13 lines off, 416 B), in either declaration order. FUNCTIONAL needs a functest:
-all six callees (func_8001A050, func_80105B9C, func_80032538, func_80033A28, func_8003346C, func_8002C8CC) are C that run for real on the PC and mutate the record, and the wraps hooks have none of
+all six callees (func_8001A050, func_80105B9C, Actor_anim_step_pose, func_80033A28, func_8003346C, func_8002C8CC) are C that run for real on the PC and mutate the record, and the wraps hooks have none of
 them but func_8001A050; not done within the time box.
 
 ### st08 functions skipped by the overlap guard (an identical copy is still INCLUDE_ASM in another lane's overlay)

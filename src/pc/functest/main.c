@@ -418,7 +418,7 @@ static const struct {
     {"Pool_take_classC0_object", functest_Pool_take_classC0_object},
     {"Pool_take_class40_actor", functest_Pool_take_class40_actor},
     {"func_80031618", functest_func_80031618},
-    {"func_80032538", functest_func_80032538},
+    {"Actor_anim_step_pose", functest_Actor_anim_step_pose},
     {"Sce_flag_clear", functest_Sce_flag_clear},
     {"Sce_flag_test", functest_Sce_flag_test},
     {"Camera_reset_to_player", functest_Camera_reset_to_player},

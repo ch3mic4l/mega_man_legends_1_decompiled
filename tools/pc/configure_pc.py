@@ -321,7 +321,7 @@ FUNCTEST_FIXED_WRAPS = ["Table_lookup_entry_support", "SsInit", "SsSetTableSize"
 # The first three hand wrappers are gated on ft_st05_collision_wrap; the first also serves st1a's tone fixture.
 FUNCTEST_GEN_WRAPS = ["Actor_reset_24_joint_scales", "Memory_range_zero", "Hud_rows_clear", "Stage_trigger_test", "Sound_request_mix_fade", "Scene_add_fade_step", "Contact_reflect_speed", "func_80042238", "func_80042314", "func_8001F1DC", "func_8001E6C0", "Sound_queue_command", "func_80030150", "Scene_check_skip_request", "Player_clear_request", "Actor_has_weapon_action", "Camera_scene_reset", "Stage_enter_selected_area", "Hud_life_gauge_blink_hold", "SetDefDrawEnv", "SetDefDispEnv", "SetFarColor", "SetFogNear", "Pool_take_class40_actor", "Scene_spawn_preserving_slot", "pc_ps1_fn_as", "Scene_update_paired_slot_flags", "Scene_spawn_list", "Scene_clear_spawned_actor_tracking", "Scene_start_transition", "Map_cell_tile_attr",
                       "Cd_enqueue_2", "Stage_idx_save_choices", "Sound_key_off_voices_15_to_23", "func_80053A08", "Moji_work_stop_all", "func_8001DA8C", "Sce_flag_clear", "func_8001F158",
-                      "psyq_rand", "func_800322A8", "Actor_anim_select_no_yaw_pose", "func_80032488", "func_80032538", "Actor_pose_build_yaw", "func_8004B414", "func_80048E6C",
+                      "psyq_rand", "func_800322A8", "Actor_anim_select_no_yaw_pose", "func_80032488", "Actor_anim_step_pose", "Actor_pose_build_yaw", "func_8004B414", "func_80048E6C",
                       "func_800341BC", "Nearobj_append_pair", "Chase_init", "func_8002F9C4",
                       # st1d Stg_actor_variant_init_alt's test (src/pc/functest/st1d_Stg_actor_variant_init_alt.c): the colour-table reset
                       "Actor_reset_13_joint_scales",
@@ -895,6 +895,9 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     # same object as its caller, which `ld --wrap` does not reach, so a functest-only compilation of that source (-fno-inline) goes into the test
     # link with the symbol weakened (objcopy) and the test file's strong definition wins; the game's own object is the normal one
     n.rule("weaken", command="objcopy --weaken-symbol=$sym $alias $in $out", description="WEAKEN $sym in $in")
+    # HEAD alone need not change any object. Check provenance on every Ninja run;
+    # restat keeps the existing binary/stamp when the build state is unchanged.
+    n.rule("buildstate", command=f"{PYTHON} tools/pc/build_rev.py --state $out", description="REV $out", restat=True)
     # --wrap=func_80049C54, Actor_probe_player_direction, Stage_pickup_drop_row (Math_steer_direction is a FUNCTEST_DOUBLES entry since m7-userpath18) the nine callees of st05's `Stg_entry_setup` (was `func_801008F4`) (st05_Stg_entry_setup_dbl.c), the three of st00's Stg_actor_back_off_and_fire not in FUNCTEST_GEN_WRAPS (func_8002FEA4, func_8001A050 and, through the real Stg_actor_spawn_shot (was func_80104078), func_80031518; func_8004B414 and func_80048E6C are in both, one wrapper with its own hook and the generic one; st00_Stg_actor_back_off_and_fire.c) and FUNCTEST_GEN_WRAPS (the callees of st05's Stg_step_title_continue, St05_step_phase_object_frame and St05_init_kind0_stage_object, st05_Stg_step_title_continue.c, st05_St05_step_phase_object_frame.c, st05_St05_init_kind0_stage_object.c): hooks for a test that replaces a callee (src/pc/functest/wraps.c): without a hook the wrapper calls the
     # real function, so every other test sees the callee as before
     n.rule("linkfunctest", command=f"gcc {' '.join(link_flags)} -Wl,--gc-sections {' '.join('-Wl,--wrap=' + w for w in FUNCTEST_FIXED_WRAPS)} {' '.join('-Wl,--wrap=' + w for w in FUNCTEST_GEN_WRAPS)} {' '.join('-Wl,--wrap=' + w for w in FUNCTEST_HIT_WRAPS)} {' '.join('-Wl,--wrap=' + w for w in FUNCTEST_FX_WRAPS)} -o $out $objs -Wl,--start-group $libs -Wl,--end-group $chdr "
@@ -1074,6 +1077,9 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
         progs.append(edge(f"{b}/{PCGAME_NAME}", "linkpcgame", pcg_objs, implicit=[*game_libs, syms, ARENA_LD, *sdl_stamp],
                           variables={"objs": " ".join(pcg_objs), "libs": " ".join(game_libs), "syms": syms}))
     if functest:
+        state = f"{b}/functest-build-state"
+        n.build(f"{b}/force-build-state", "phony")
+        edge(state, "buildstate", f"{b}/force-build-state", implicit=["tools/pc/build_rev.py"])
         ft_libs = [libpcrt, libgame, *([libpcovl] if libpcovl else []), libpcstubs]
         ft_objs = list(fnt_objs)
         dbl_syms = {}
@@ -1101,7 +1107,7 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
                 ft_objs.append(edge(f"{b}/functest/{oid}.weak.o", "weaken", ovl_dbl,
                                     variables={"sym": " --weaken-symbol=".join(pre),
                                                "alias": " ".join(f"--add-symbol __real_{x}=.text.{x[len(oid) + 2:]}:0,global,function" for x in pre)}))
-        progs.append(edge(f"{b}/{FUNCTEST_NAME}", "linkfunctest", ft_objs, implicit=[*ft_libs, syms, ARENA_LD, *(["src/pc/functest/san_large.ld"] if sanitize else [])],
+        progs.append(edge(f"{b}/{FUNCTEST_NAME}", "linkfunctest", ft_objs, implicit=[*ft_libs, syms, ARENA_LD, state, "tools/pc/build_rev.py", *(["src/pc/functest/san_large.ld"] if sanitize else [])],
                           variables={"objs": " ".join(ft_objs), "libs": " ".join(ft_libs), "syms": syms}))
     if videotest and libpcsdl:
         progs.append(edge(f"{b}/{VIDEOTEST_NAME}", "linksdl", vdt_objs, implicit=[libpcsdl, libpcrt, ARENA_LD, *sdl_stamp],

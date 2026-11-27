@@ -2,6 +2,11 @@
 """The build revision of a PC test binary (m7-farmid1fix): a sidecar `<binary>.rev` that the link step writes next to the executable.
 
   .venv/bin/python tools/pc/build_rev.py --write BINARY
+  .venv/bin/python tools/pc/build_rev.py --state PATH
+
+configure_pc.py checks --state on every Ninja invocation and uses its output as a pc_functest link dependency (normal and sanitized).
+It changes only when HEAD/dirty or snapshot provenance changes; Ninja restat avoids an unnecessary relink otherwise. This makes a new
+revision relink even when all compiled inputs are unchanged. The link still writes the hash-bound sidecar at link time via --write.
 
 The sidecar is one JSON object: `{"rev": <HEAD, 40 hex>, "dirty": <bool>, "sha256": <the binary's sha256>}`, the tree's HEAD and `git status --porcelain`
 --untracked-files=all at link time (`dirty` when it lists anything: a tracked change or an untracked, unignored file, whatever
@@ -82,6 +87,15 @@ def write(binary, root=None):
     return rec
 
 
+def write_state(path, root=None):
+    """Ninja's relink input: refresh only when HEAD/dirty (or snapshot provenance) changes."""
+    out = Path(path)
+    text = prov_text(*tree_state(root)) + "\n"
+    if not out.exists() or out.read_text() != text:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(text)
+
+
 def read(binary, sha=None):
     """The verdict line's `SHA12[+dirty]` for BINARY, or "" when its sidecar is missing, unreadable, names no revision or names another binary's hash."""
     try:
@@ -99,8 +113,13 @@ def read(binary, sha=None):
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    p.add_argument("--write", metavar="BINARY", required=True)
+    mode = p.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--write", metavar="BINARY")
+    mode.add_argument("--state", metavar="PATH", help="write a restat-friendly relink input")
     a = p.parse_args(argv)
+    if a.state:
+        write_state(a.state)
+        return 0
     try:
         write(a.write)
     except OSError as e:

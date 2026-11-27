@@ -2455,35 +2455,35 @@ void St00_init_actor_slot_flags(StgRec *obj) {
 }
 
 void Actor_pose_build_yxz(u8 *);
-/* State step: on state 0 starts animation 0x0 and advances state; afterwards each call steps the animation (func_80032538) and runs Actor_pose_build_yxz. */
+/* State step: on state 0 starts animation 0x0 and advances state; afterwards each call steps the animation (Actor_anim_step_pose) and runs Actor_pose_build_yxz. */
 void St00_step_anim_pose(StgRec *obj) {
     if (obj->state == 0) {
         func_800322A8((u8 *)obj, 0x0, 0);
         obj->state++;
     } else {
-        func_80032538(obj);
+        Actor_anim_step_pose(obj);
         Actor_pose_build_yxz((u8 *)obj);
     }
 }
 
-/* State step: on state 0 starts animation 0x15 and advances state; afterwards each call steps the animation (func_80032538) and runs Actor_pose_build_yxz. */
+/* State step: on state 0 starts animation 0x15 and advances state; afterwards each call steps the animation (Actor_anim_step_pose) and runs Actor_pose_build_yxz. */
 void St00_start_anim_15_then_step_pose(StgRec *obj) {
     if (obj->state == 0) {
         func_800322A8((u8 *)obj, 0x15, 0);
         obj->state++;
     } else {
-        func_80032538(obj);
+        Actor_anim_step_pose(obj);
         Actor_pose_build_yxz((u8 *)obj);
     }
 }
 
-/* State step: on state 0 starts animation 0x16 and advances state; afterwards each call steps the animation (func_80032538) and runs Actor_pose_build_yxz. */
+/* State step: on state 0 starts animation 0x16 and advances state; afterwards each call steps the animation (Actor_anim_step_pose) and runs Actor_pose_build_yxz. */
 void St00_play_anim_16(StgRec *obj) {
     if (obj->state == 0) {
         func_800322A8((u8 *)obj, 0x16, 0);
         obj->state++;
     } else {
-        func_80032538(obj);
+        Actor_anim_step_pose(obj);
         Actor_pose_build_yxz((u8 *)obj);
     }
 }

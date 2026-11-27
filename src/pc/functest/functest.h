@@ -100,7 +100,7 @@ void functest_Pool_take_classE0_object(void);
 void functest_Pool_take_classC0_object(void);
 void functest_Pool_take_class40_actor(void);
 void functest_func_80031618(void);
-void functest_func_80032538(void);
+void functest_Actor_anim_step_pose(void);
 void functest_Sce_flag_clear(void);
 void functest_Sce_flag_test(void);
 void functest_Camera_reset_to_player(void);

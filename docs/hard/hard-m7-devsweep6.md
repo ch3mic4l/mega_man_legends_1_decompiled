@@ -2,7 +2,7 @@
 
 BASE: `eaad1b61933b6a2888e275d286ed5e2fdf275214` (Step 0 merge). Main/shl/support/logo: 22 findings (D4 1, D5 10, D12 1, D15 2, D16 8). St00-st0f: 55 findings (D5 35, D7 14, D16 6).
 
-Demoted 10 functions, 2,764 target bytes. No FUNCTIONAL body was changed. The demoted C is the byte-identical BASE C; equivalence here relies on byte identity, not a new assembly-derived fixture. Existing registered coverage remains registered. Six existing direct fixtures remain registered: Actor_anim_step_secondary, func_8005D298, Start_weapon_charge_draw, shl_03_Shl03_update_shot, shl_04_Shl04_update_follow, shl_06_Shl06_update_shot (src/pc/functest/main.c). No new fixtures or mutants were added. The four direct-fixture gaps are func_80032538, Sce_flag_test, func_8003D6DC and Map_backdrop_draw; these rely on BASE byte identity. func_8005D298 is also reached by Hud_draw_weapon_gauge. The required sanitizer farm run checks retained registered coverage, not completeness of semantic coverage.
+Demoted 10 functions, 2,764 target bytes. No FUNCTIONAL body was changed. The demoted C is the byte-identical BASE C; equivalence here relies on byte identity, not a new assembly-derived fixture. Existing registered coverage remains registered. Six existing direct fixtures remain registered: Actor_anim_step_secondary, func_8005D298, Start_weapon_charge_draw, shl_03_Shl03_update_shot, shl_04_Shl04_update_follow, shl_06_Shl06_update_shot (src/pc/functest/main.c). No new fixtures or mutants were added. The four direct-fixture gaps are Actor_anim_step_pose, Sce_flag_test, func_8003D6DC and Map_backdrop_draw; these rely on BASE byte identity. func_8005D298 is also reached by Hud_draw_weapon_gauge. The required sanitizer farm run checks retained registered coverage, not completeness of semantic coverage.
 
 P3 follow-ups: corrected the inherited func_80110BA4 proof wording (only the prev-u32 trial matched) and documented devsweep5's five missing fixtures in docs/hard/hard-m7-devsweep5.md.
 
@@ -13,7 +13,7 @@ Plain trials used the configured compiler, expected objects and normal linked ad
 | function | class | disposition | note |
 | --- | --- | --- | --- |
 | `src/main/actor_anim.c` `Actor_anim_step_secondary` | D5 | demoted to FUNCTIONAL | delete unused pad: 3 differing lines, score 305; target 140 B. Trial 140 -> 136 B. |
-| `src/main/actor_anim.c` `func_80032538` | D5 | demoted to FUNCTIONAL | delete unused pad: 4 differing lines, score 26; target 156 B. |
+| `src/main/actor_anim.c` `Actor_anim_step_pose` | D5 | demoted to FUNCTIONAL | delete unused pad: 4 differing lines, score 26; target 156 B. |
 | `src/main/actor_anim.c` `Actor_bone_pose_build` | D5 | D5 accept comment | Same-file ASM sibling Actor_anim_decode_frames: frame 0xC8, unused sp+0x10..0x9F, saves start +0xA0; covers +0x30..0x37. Put frame size before offsets so FRAME_CITE reads 0xC8. Pad-deletion trial: 22 differing lines, score 164. |
 | `src/main/game_80017618.c` `Sce_flag_test` | D5 | demoted to FUNCTIONAL | delete unused pad: 6 differing lines, score 370; target 52 B. Trial 52 -> 40 B. |
 | `src/main/game_8003BE40.c` `func_8003D6DC` | D12 | demoted to FUNCTIONAL | collapse identical arms to one call: 17 differing lines, score 565; target 248 B. Trial 248 -> 228 B. F2 requires a FAKEMATCH marker under 2026-11-18, superseding the older small-Q3 MATCHING comment; retained as FUNCTIONAL here. |
@@ -81,6 +81,6 @@ Plain trials used the configured compiler, expected objects and normal linked ad
 
 False positives are recorded above for tools/devicelint.py only; no tool edits. The D5 comment/parser cases are repaired source evidence, not waived findings.
 
-Target sizes: `Actor_anim_step_secondary` 140 B, `func_80032538` 156 B, `Sce_flag_test` 52 B, `func_8003D6DC` 248 B, `func_8005D298` 260 B, `Map_backdrop_draw` 252 B, `Start_weapon_charge_draw` 356 B, `Shl03_update_shot` 496 B, `Shl04_update_follow` 356 B, `Shl06_update_shot` 448 B.
+Target sizes: `Actor_anim_step_secondary` 140 B, `Actor_anim_step_pose` 156 B, `Sce_flag_test` 52 B, `func_8003D6DC` 248 B, `func_8005D298` 260 B, `Map_backdrop_draw` 252 B, `Start_weapon_charge_draw` 356 B, `Shl03_update_shot` 496 B, `Shl04_update_follow` 356 B, `Shl06_update_shot` 448 B.
 
 Final census: main/shl/support/logo 22 -> 3 (D4 1 -> 1, D5 10 -> 0, D12 1 -> 0, D15 2 -> 2, D16 8 -> 0); st00-st0f 55 -> 55 (D5 35 -> 35, D7 14 -> 14, D16 6 -> 6). No support or logo findings. Two accepted functions (three D5 sites), one permitted macro function (one D16 site), ten demotions (15 sites), two false positives across the pools, 56 live-claim sites.

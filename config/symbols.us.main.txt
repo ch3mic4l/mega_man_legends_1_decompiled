@@ -1293,3 +1293,4 @@ Sound_stop_used_slots = 0x8001B33C; // type:func
 Hud_draw_sprite = 0x8005D298; // type:func
 Scene_check_skip_request = 0x8001DE84; // type:func
 Contact_reflect_speed = 0x8004AC8C; // type:func
+Actor_anim_step_pose = 0x80032538; // type:func

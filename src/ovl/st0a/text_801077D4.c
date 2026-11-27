@@ -592,7 +592,7 @@ s32 Stg_npc_move_or_free(StgRec *r, u32 *out) {
 }
 
 void Actor_pose_build_yxz(u8 *);
-/* f46 += 4; f54 += 0x20, capped at 0x400; func_80032538 (record) and Actor_pose_build_yxz (record). */
+/* f46 += 4; f54 += 0x20, capped at 0x400; Actor_anim_step_pose (record) and Actor_pose_build_yxz (record). */
 void Stg_step_tilt_and_vertical_speed(StgRec *r) {
     /* both sums are read into locals first: the plain `f54 += 0x20` form reloads f54 and moves the f46 load after it */
     s16 step = r->f46 + 4;
@@ -603,7 +603,7 @@ void Stg_step_tilt_and_vertical_speed(StgRec *r) {
     if (ang > 0x400) {
         r->f54 = 0x400;
     }
-    func_80032538(r);
+    Actor_anim_step_pose(r);
     Actor_pose_build_yxz((u8 *)r);
 }
 

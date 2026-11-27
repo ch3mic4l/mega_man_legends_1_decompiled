@@ -337,7 +337,7 @@ void func_80032488(void *arg) {
  * of the entry at +0x98: -1 restarts the delay from the entry's byte +1, another negative value jumps to entry (b & 0x7F) of the animation at +0x94, otherwise
  * the entry 8 bytes on; the entry's first word becomes +0xA4. */
 /* FAKEMATCH(frame-pad): the unused pad[8] gives the original's 32 B frame (ra at sp+24, sp+16..23 and sp+28..31 unused); no function of this file has that frame (refused 2026-11-04, 2026-11-07: same-file sibling only) */
-void func_80032538(void *rec) {
+void Actor_anim_step_pose(void *rec) {
     u8 *r = rec;
     s32 entry = *(u32 *)(r + 0x98);
     s8 delay; /* kept as written: local `delay`: s8 -> s32 changes 11 lines (156 -> 148 B) */
