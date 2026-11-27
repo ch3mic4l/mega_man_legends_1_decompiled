@@ -1,6 +1,7 @@
 # Merge one tested lane tip into master (user 2026-11-11, change C): the lane tip passed its farm test (pc-check + pc-test-farm);
 # here make check + make pc-check + make pc + the pytest files it touches (tools/orch/mergetests.py) on the merged tree, then commit. No push: the full gate (with pc-san) runs twice a day and pushes.
 # usage: bash tools/orch/mergetip.sh LANE SHA "what it contains"
+# first the demotion tripwire (tools/demotecheck.py, m7-demtrip1; below): an unnamed demotion is CHECK FAILED before any merge
 # exit 3: a gate holds .team/orch/gate.lock (nothing touched); 2: usage; 1: a conflict left open or a failed check (every refused file
 # named in one last line, the other conflicted files resolved and staged: m7-uniondup3)
 cd "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
@@ -48,6 +49,27 @@ regular_stages() {
   [ -f "$1" ] && [ ! -L "$1" ] || return 1
   [ "$(git ls-files -u -- "$1" | awk -F '\t' -v p="$1" '$2 == p { split($1, m, " "); if (m[1] == "100644" || m[1] == "100755") s = s m[3] } END { print s }')" = 123 ]
 }
+# the demotion tripwire (m7-demtrip1, user 2026-11-26 "Baseline them"), before anything is merged: a tip that lowers a function's tier
+# (MATCHING > FAKEMATCH > FUNCTIONAL > ASM, against master's HEAD) where no brief of its Servbot tip's tasks names the function in a
+# `Demote` line (tools/demotecheck.py --find-tip; docs/lane-rules-functions.md) gets a CHECK FAILED line naming the functions and exit 1,
+# nothing touched: orch_automerge.py holds a CHECK FAILED tip at its revision (the reason kept in .team/orch/checkfailed.json; the
+# flow report lists it). A tool error refuses the merge without a hold (exit 1, no CHECK FAILED line: the orchestrator wakes).
+# MERGETIP_ALLOW_DEMOTE="NAME unit:NAME ..." accepts demotions the orchestrator cleared by hand. A checkout without the tool (the
+# resolver tests' fixture repos) skips the step with a log line.
+if [ -f tools/demotecheck.py ]; then
+  dargs=(); for n in $MERGETIP_ALLOW_DEMOTE; do dargs+=(--allow "$n"); done
+  drc=0; nice .venv/bin/python tools/demotecheck.py "$SHA" --against HEAD --find-tip "${dargs[@]}" > "$S/dc.out" 2>&1 < /dev/null || drc=$?
+  cat "$S/dc.out" >> "$L"
+  if [ "$drc" = 1 ]; then
+    echo "CHECK FAILED (demotions no brief names: $(sed -n 's/^demotecheck: .* read): //p' "$S/dc.out" | cut -c1-300)) in $LANE (nothing merged; tools/demotecheck.py; see $L)" | tee -a "$L"
+    exit 1
+  elif [ "$drc" != 0 ]; then
+    echo "mergetip.sh: tools/demotecheck.py failed (exit $drc; nothing merged; see $L): $(tail -n 1 "$S/dc.out" | cut -c1-200)" | tee -a "$L"
+    exit 1
+  fi
+else
+  echo "demotecheck: tools/demotecheck.py not in this checkout; step skipped" >> "$L"
+fi
 mres=0; git merge --no-ff --no-commit $SHA >> $L 2>&1 || mres=1
 # a lane tip with the old single docs/naming.md / docs/naming-log.md (m7-namesplit1: master has them split into docs/naming/ and
 # docs/naming-log/ per unit): its changes since the merge base go into the split files (tools/namingsplit.py merge: both sides of

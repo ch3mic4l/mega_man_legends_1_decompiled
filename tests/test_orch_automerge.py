@@ -394,7 +394,8 @@ def test_a_check_failed_tip_is_not_merged_again_until_its_revision_changes():
     sh, notes = Fake([dict(T243)], rc=1, output=CF), []
     event, _ = am.step(sh, "mml", "m", note=notes.append)
     assert event.startswith(f"AUTOMERGE merge FAILED decomp {'4' * 40} (tip t243): CHECK FAILED") and len(sh.ran) == 1
-    assert sh.held == {"t243": {"rev": "4" * 40, "said": False}}
+    h = sh.held["t243"]
+    assert (h["rev"], h["said"], h["lane"], h["why"]) == ("4" * 40, False, "decomp", CF.strip()) and h["since"] > 0
     for _ in range(3):                                            # later polls: no merge, no event, said once on stdout
         assert am.step(sh, "mml", "m", note=notes.append) is None
     assert len(sh.ran) == 1 and len(notes) == 1 and "t243" in notes[0] and "held" in notes[0]
@@ -404,6 +405,22 @@ def test_a_check_failed_tip_is_not_merged_again_until_its_revision_changes():
     sh.tips = [dict(T243, rev="5" * 40)]                          # a new revision: merged again, the hold dropped
     assert am.step(sh, "mml", "m")[0] == f"AUTOMERGE merged decomp {'5' * 40} (tip t243) as abc1234"
     assert sh.held == {} and len(sh.ran) == 3
+
+
+DEMOTED = ("demotecheck: tip t243 (decomp) tasks mml-m7-x-r1\n"
+           "DEMOTED st05:func_80112345 MATCHING -> FUNCTIONAL\n"
+           "demotecheck: 1 demotion(s), 1 not named, 0 promotion(s) (aaaa..bbbb, 1 unit file(s) read): st05:func_80112345\n"
+           "CHECK FAILED (demotions no brief names: st05:func_80112345) in decomp (nothing merged; tools/demotecheck.py; see x)\n")
+
+
+def test_m7_demtrip1_an_unnamed_demotion_holds_the_tip_with_the_list_as_its_reason():
+    """mergetip.sh's demotion tripwire ends in a CHECK FAILED line: the tip is held at its revision, the functions in the reason."""
+    sh, notes = Fake([dict(T243)], rc=1, output=DEMOTED), []
+    event, _ = am.step(sh, "mml", "m", note=notes.append)
+    assert "CHECK FAILED (demotions no brief names: st05:func_80112345)" in event
+    assert sh.held["t243"]["why"].startswith("CHECK FAILED (demotions no brief names: st05:func_80112345)")
+    assert am.step(sh, "mml", "m", note=notes.append) is None and len(sh.ran) == 1
+    assert len(notes) == 1 and "st05:func_80112345" in notes[0]
 
 
 def test_a_conflict_or_a_dry_run_holds_nothing():
@@ -434,7 +451,8 @@ def test_main_wakes_once_for_a_check_failed_revision(monkeypatch, tmp_path, caps
     assert len(calls) == 1 and len(list((tmp_path / ".team/orch").glob("am-*.log"))) == 1
     out = capsys.readouterr().out
     assert out.count("is held") == 1, out
-    assert json.loads((tmp_path / am.HELD_FILE).read_text()) == {"t243": {"rev": "4" * 40, "said": True}}
+    h = json.loads((tmp_path / am.HELD_FILE).read_text())["t243"]
+    assert (h["rev"], h["said"], h["why"]) == ("4" * 40, True, CF.strip())
 
 
 def test_harden2_row3_3_a_dry_run_persists_no_hold_change():
