@@ -115,14 +115,14 @@ extern s32 D_800989FC;
 void St04_setup_area_locks(void) {
     StgEnt8 *entry;
 
-    Scene_apply_area_lock_rows((u8 *)&D_8010AF44, (u8 *)&D_8010AF4C[D_800C1B62[0]]);
+    Scene_apply_area_lock_rows((u8 *)&PS1_RAM_REF(u32, D_8010AF44), (u8 *)&D_8010AF4C[D_800C1B62[0]]);
     if (D_800C1B62[0] == 0) {
         if (Sce_flag_test(2) != 0) {
             entry = &D_8010AF4C[13];
-            Scene_apply_area_lock_rows((u8 *)&D_8010AF44, (u8 *)entry);
+            Scene_apply_area_lock_rows((u8 *)&PS1_RAM_REF(u32, D_8010AF44), (u8 *)entry);
         } else if (Sce_flag_test(0x46) != 0) {
             entry = &D_8010AF4C[12];
-            Scene_apply_area_lock_rows((u8 *)&D_8010AF44, (u8 *)entry);
+            Scene_apply_area_lock_rows((u8 *)&PS1_RAM_REF(u32, D_8010AF44), (u8 *)entry);
         }
     }
     D_800989FC = 0;
