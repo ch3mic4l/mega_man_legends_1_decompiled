@@ -30,6 +30,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-farmclean2 r1 (mml-m7-farmclean2-r1, branch `lane4`): `tools/pc/pc_farm_build.py` (pending-deletion receipts for the node's copy), `tests/test_pc_farm_build.py`, `docs/commands.md` (pc_farm_build row) | released: committed on `lane4` (m7-farmclean2 r1): node-copy pending-deletion receipts (`node HOST NAME PATH` line), both sides removed independently once no job may use them; farm test: lane tip (orchestrator) |
 | lane4 | m7-farmclean2fix r1 (mml-m7-farmclean2fix-r1, branch `lane4`): `tools/pc/pc_farm_build.py` (reconcile() receipts), `tests/test_pc_farm_build.py`, `docs/commands.md` (pc_farm_build row) | released: committed on `lane4` (m7-farmclean2fix r1): reconcile() returns settled/stuck/unresolved; a confirmed-owned run folder, staging folder or lock whose removal fails gets the `share` receipt, and remove_run() with the nonce also removes a `made` staging folder; unresolved ownership still gets none; in review; farm test: lane tip (orchestrator) |
 | lane3 | tools/pc/configure_pc.py, tools/pc/build_rev.py, tests/test_configure_pc.py (m7-gatelabel1-r1) | released; farm test: lane tip (orchestrator) |
+| lane4 | m7-sblabels1 r1 (mml-m7-sblabels1-r1): Servbot worktree `~/servbot-sblabels1` (branch sblabels1): `servbot/core.py`, `servbot/dispatch.py`, CLI, `servbot/web.py`, README and tests; MML1 `config/servbot.yaml`, `tests/test_servbot_config.py` | in progress |
 
 ## Coordination point: `game_80037534.c`
 
