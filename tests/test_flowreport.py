@@ -1746,6 +1746,7 @@ def sbq(tmp_path):
 
     class Q:
         db, events = store.db, tmp_path / "events.log"
+        servbot = store                                  # the Store itself (m7-retrotool8: Servbot's own transitions)
 
         def add(self, id, state="queued", model="opus", role="code", claims=(), deps=(), created=NOW - H, **kw):
             row = dict(id=id, queue="mml", model=model, role=role, state=state, brief="b", claims=json.dumps(list(claims)),
@@ -1989,3 +1990,136 @@ def test_m7_demtrip1_collect_reads_holds_and_master_progress(tmp_path, monkeypat
     assert d["held_tips"] == [{"id": "t7", "rev": "d" * 40, "lane": None, "why": None, "since": None},
                               {"id": "t9", "rev": "a" * 40, "lane": "laneA", "why": "CHECK FAILED (y)", "since": 5.0}]
     assert [r["done"] for r in d["progress"]] == [9490, 9423]
+
+
+# ---- m7-retrotool8 r1 (retro 2026-11-27 #3): the task-state checks on the production path. The tests above write Servbot's events by
+# hand; these make every transition with Servbot's own code (do_start, add_job + cmd_park, finish_job, cmd_release, cmd_fail,
+# cmd_retry, complete), on its clock, so a change in what Servbot writes (a state, an event's name or fields, `finished`) shows here as
+# a disagreement between flowreport's idle clock and Servbot's pick_next. ---
+@pytest.fixture
+def sbreal(sbq, monkeypatch, tmp_path):
+    """sbq plus Servbot's transitions at a test clock: `at(t)` sets it; role checks (pane identity) are the only part left out."""
+    import types
+    core = fr.servbot_core()
+    clock = [NOW - 9 * H]
+    monkeypatch.setattr(core, "time", types.SimpleNamespace(time=lambda: clock[0], sleep=lambda s: None))
+    for name in ("need_own_task", "need_orchestrator_role", "need_orchestrator"):
+        monkeypatch.setattr(core, name, lambda *a, **k: None)
+    monkeypatch.setattr(core, "is_worker", lambda *a, **k: False)     # the orchestrator's call (no worker marker)
+    monkeypatch.setattr(sbq.servbot, "queue_config", lambda name: {"panes": {}, "done_markers": None, "root": str(tmp_path)})
+    report = tmp_path / "report.md"
+    report.write_text("done\nSTATUS: DONE\n")
+    ns = lambda **kw: types.SimpleNamespace(orchestrator=True, unbind=False, reason=None, report=str(report), **kw)
+
+    class R:
+        q = sbq
+
+        def at(self, ts):
+            clock[0] = ts
+            return self
+
+        def start(self, id, pane="mml-coder3", lane="lane3"):
+            with sbq.servbot.tx() as db:
+                core.do_start(sbq.servbot, db, id, pane, lane)
+
+        def park(self, id):
+            jid = core.add_job(sbq.servbot, "mml", "command", {"cmd": "x"}, task=id)
+            core.cmd_park(sbq.servbot, ns(id=id, job=[jid]))
+            return jid
+
+        def job_done(self, jid):
+            with sbq.servbot.tx() as db:
+                core.finish_job(sbq.servbot, db, jid, "done")
+
+        def release(self, id):
+            core.cmd_release(sbq.servbot, ns(id=id))
+
+        def fail(self, id):
+            core.cmd_fail(sbq.servbot, ns(id=id))
+
+        def retry(self, id):
+            core.cmd_retry(sbq.servbot, ns(id=id))
+
+        def done(self, id):
+            core.cmd_done(sbq.servbot, ns(id=id))
+
+        def cancel(self, id):
+            core.cmd_cancel(sbq.servbot, ns(id=id))
+
+        def drop_last_event(self):
+            """The latest transition lost from the log (an unreadable or rotated events.log line)."""
+            lines = sbq.events.read_text().splitlines(keepends=True)
+            sbq.events.write_text("".join(lines[:-1]))
+
+        def state(self, id):
+            return sbq.db.execute("SELECT state FROM tasks WHERE id=?", (id,)).fetchone()[0]
+    yield R()
+
+
+def test_retrotool8_blocked_readiness_through_servbot_park_ready_resume_and_done(sbreal):
+    """Blocked readiness: a holder of an overlapping claim that Servbot parks on a job, wakes `ready` and resumes keeps the
+    candidate blocked the whole time (no free coder, no alert, pick_next None); its `done` unblocks it from that moment, and the
+    alert fires only once the threshold has passed after it (the valid counterpart: the same queue once the holder is done)."""
+    s, q = sbreal, sbreal.q
+    q.add("hold", claims=["tools/flowreport.py"], created=NOW - 3 * H)
+    q.add("cand", claims=["tools/"], created=NOW - 3 * H)
+    s.at(NOW - 2 * H).start("hold")
+    jid = s.at(NOW - 90 * M).park("hold")
+    for when, step in ((NOW - 70 * M, lambda: s.job_done(jid)), (NOW - 60 * M, lambda: s.start("hold"))):
+        free, a, servbot_would = q.report()
+        assert "cand" not in q.runnable() and not servbot_would and free == [] and not a, (s.state("hold"), q.runnable())
+        s.at(when)
+        step()
+    assert s.state("hold") == "running"
+    s.at(NOW - 10 * M).done("hold")
+    free, a, servbot_would = q.report()
+    assert servbot_would and q.runnable() == {"cand": NOW - 10 * M} and free[0]["idle"] == 10 * M and not a
+    s.q.set("hold", finished=NOW - 25 * M)
+    q.events.write_text(q.events.read_text().replace(fr_iso(NOW - 10 * M), fr_iso(NOW - 25 * M)))
+    assert keys(q.report()[1]) == ["coder_idle_minutes"]
+
+
+def test_retrotool8_a_genuine_release_through_servbot_and_a_cancel_that_was_none(sbreal):
+    """Claim-release transitions: cmd_release of a running holder (queued again, no `finished`) starts the candidate's clock at the
+    release; a queued overlapping task cancelled later (never a holder) does not move it. Failing control: the holder still
+    running -> blocked."""
+    s, q = sbreal, sbreal.q
+    q.add("hold", claims=["tools/flowreport.py"], created=NOW - 3 * H)
+    q.add("other", model="sonnet", claims=["tools/flowreport.py"], created=NOW - 3 * H)
+    q.add("cand", claims=["tools/"], created=NOW - 3 * H)
+    s.at(NOW - 2 * H).start("hold")
+    assert q.report()[:3] == ([], [], False)
+    s.at(NOW - 30 * M).release("hold")
+    assert s.state("hold") == "queued"
+    s.at(NOW - 2 * M).cancel("other")
+    free, a, servbot_would = q.report()
+    assert servbot_would and q.runnable()["cand"] == NOW - 30 * M and free[0]["idle"] == 30 * M
+    assert keys(a) == ["coder_idle_minutes"]
+
+
+def test_retrotool8_a_missing_latest_exit_never_falls_back_to_an_earlier_attempt(sbreal):
+    """Missing latest exits: the holder fails (attempt 1), is retried and started again (attempt 2), and attempt 2's exit is lost
+    from the log. A fail sets `finished`: the clock starts there; a release does not: the clock starts late (now), never at
+    attempt 1's fail or retry. Valid counterpart: the exit in the log -> its time."""
+    s, q = sbreal, sbreal.q
+    q.add("hold", claims=["tools/flowreport.py"], created=NOW - 4 * H)
+    q.add("cand", claims=["tools/"], created=NOW - 4 * H)
+    s.at(NOW - 3 * H).start("hold")
+    s.at(NOW - 150 * M).fail("hold")
+    s.at(NOW - 140 * M).retry("hold")
+    s.at(NOW - H).start("hold")
+    assert "cand" not in q.runnable()
+    s.at(NOW - 30 * M).fail("hold")
+    assert q.runnable()["cand"] == NOW - 30 * M                       # the counterpart: attempt 2's exit logged
+    s.drop_last_event()
+    assert q.runnable()["cand"] == NOW - 30 * M                       # lost: the row's `finished` (attempt 2's), not 150 min
+    s.at(NOW - 20 * M).retry("hold")
+    s.at(NOW - 15 * M).start("hold")
+    s.at(NOW - 10 * M).release("hold")                                # a release sets no `finished`
+    assert q.runnable()["cand"] == NOW - 10 * M
+    s.drop_last_event()
+    assert q.runnable()["cand"] == NOW and not q.report()[1]          # lost: now, never the earlier fail or retry
+
+
+def fr_iso(ts):
+    return __import__("datetime").datetime.fromtimestamp(ts).astimezone().isoformat(timespec="seconds")
