@@ -530,18 +530,15 @@ void Stg_title_controller_phase_3_cue_rows_2_to_4(StgRec *r) {
 }
 
 /* When state is 0: func_800322A8(rec, 0x12, 0); Stg_init_script_pair_cursor(rec, the record at 0x500, 5); state++. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(D7, edited body): the real script member's own-type address is retained across exactly one animation call for one use (D7, 2026-11-02 / 11-11; edited-body ruling 2026-11-18). */
 void Stg_title_controller_phase_4_start_row_5(StgRec *rec) {
-    StgRec *r = (StgRec *)((u8 *)rec + 0x500); /* PS1-layout */
+    StgTabRec *r = &((St0eTitleControllerRec *)rec)->script;
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0x12, 0);
-        Stg_init_script_pair_cursor((s32)PS1_A(rec), (StgTabRec *)r, 5);
+        Stg_init_script_pair_cursor((s32)PS1_A(rec), r, 5);
         rec->state += 1;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", Stg_title_controller_phase_4_start_row_5);
-#endif
 
 extern u8 D_800C4C48[]; /* main's scene record */
 /* When the byte at +0x0A is 0: f56 = 0x100 (0x400 when f03 is nonzero), func_800322A8(r, 0x14, 0), the bytes at +0x117
