@@ -34,7 +34,7 @@ The inventory is every file git knows (tracked, and untracked but not ignored) o
 consumer; only established binary artifacts, `BINARY_EXT`, are skipped silently) makes the command refuse.
 
 Nothing is written before the whole result is validated: the pending files are searched for the old name / stem (history excluded:
-`handoffs/`, `.team/`, `HANDOFF.md`, `docs/progress.csv`, `docs/claims.md`: claim rows record what a task claimed and are never
+`handoffs/`, `.team/`, `HANDOFF.md`, `docs/progress.csv`, `docs/claims.md`, `docs/claims-archive.md`: claim rows record what a task claimed and are never
 rewritten; a claim row for the running rename is written by hand), and a live consumer left refuses the rename. `rename:keep` is honoured in exactly
 one form, a markdown table row of a `docs/` file that ends with `<!-- rename:keep -->` (a doc row recording an old name); on any other
 line (C, headers, configuration, a prose line) it means nothing. A main name is not rewritten in LOGO's files (`src/logo/`, any file whose name
@@ -65,7 +65,8 @@ KEEP = "rename:keep"
 KEEP_ROW = re.compile(r"^\s*\|.*\|\s*<!--\s*rename:keep\s*-->\s*$")
 # docs/claims.md is history too: each row records what a task claimed when it ran (m7-harden5 r1; the stgapply2/5 and fnname reviews
 # found renames rewriting old names inside historical rows); a claim row for the running task is written by hand
-HISTORY = ("handoffs/", ".team/", "HANDOFF.md", "docs/progress.csv", "docs/claims.md")
+# (and its archive, docs/claims-archive.md, where the rows that are over move: m7-claimsarch1)
+HISTORY = ("handoffs/", ".team/", "HANDOFF.md", "docs/progress.csv", "docs/claims.md", "docs/claims-archive.md")
 # the naming docs record old names on purpose: never rewritten, never a leftover (the hubs and, since m7-namesplit1, their parts)
 NAMING_DOCS = ("docs/naming.md", "docs/naming-log.md")
 NAMING_DIRS = ("docs/naming/", "docs/naming-log/")
@@ -867,7 +868,7 @@ def parse_units(specs, default_old):
 def run(root, argv, out=sys.stdout):
     ap = argparse.ArgumentParser(prog="rename.py", description=__doc__.split("\n\n")[0],
                                  epilog="Never rewritten: docs/naming.md, docs/naming-log.md, docs/naming/, docs/naming-log/ and history (handoffs/, .team/, HANDOFF.md, "
-                                        "docs/progress.csv, docs/claims.md: claim rows record what a task claimed; add the running "
+                                        "docs/progress.csv, docs/claims.md, docs/claims-archive.md: claim rows record what a task claimed; add the running "
                                         "rename's own row by hand).")
     sub = ap.add_subparsers(dest="cmd", required=True)
     for cmd in ("func", "data"):

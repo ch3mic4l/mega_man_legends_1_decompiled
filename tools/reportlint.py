@@ -1824,12 +1824,15 @@ def farm_evidence(lines, runs, brief, tree, head, tested, rbase=None, rtip=None,
 
 # --- [G1] [G2] [A1] [K5] (m7-retrotool7 r1, retro 2026-11-26 #1): the range's merges, renames out of protected paths, a brief's
 # exact file set and the final tip's lane refs, each with a regression pair in tests/test_reportlint.py ---------------------------
-G2_PROTECTED = ("config/", "docs/claims.md", "src/pc/functest/")      # the functest list: its fixtures and registry
+G2_PROTECTED = ("config/", "docs/claims.md", "docs/claims-archive.md", "src/pc/functest/")  # functest list: fixtures, registry
+G2_TABLES = ("docs/claims.md", "docs/claims-archive.md")            # the claims tables: each is that file (m7-claimsarch1)
 A1_EXACT_RE = re.compile(r"^[\s>*_-]*(?:exact files?|files? \(exact\)|acceptance files?|only these files|files you may touch|"
                          r"(?:touch|edit|change) only(?: these files)?)[*_]*\s*:[*_]*\s*(.*)$", re.I)
 A1_FILES_RE = re.compile(r"^[\s>*_-]*files?[*_]*\s*:[*_]*\s*(.*)$", re.I)
 A1_BARE_RE = re.compile(r"(?<![\w/.~-])(?:[\w.*-]+/)+[\w.*-]*|(?<![\w/.~-])[\w*-]+\.(?:py|c|h|s|md|yaml|yml|txt|json|sh|press|toml)\b")
-A1_ALWAYS = ("docs/claims.md",)                     # every task's own claim row (lane rules), whatever the list says
+# every task's own claim row (lane rules), whatever the list says; the archive too: the sweep a lane runs after a master merge
+# brought moved rows back appends there (m7-claimsarch1)
+A1_ALWAYS = ("docs/claims.md", "docs/claims-archive.md")
 # the refs given as every record's (`the lane refs of every retained record above`, `all runs share these refs`); a passage that
 # says each output records its own snapshot attributes nothing (m7-stgfam5plus6 r1 report:104, the false-positive run)
 K5_EVERY_RE = re.compile(r"lane refs?\s+(?:of|for|from|in)\s+(?:the\s+)?(?:every|all|each)\b(?:\s+\w+){0,3}?\s+(?:records?|runs?|outputs?)\b"
@@ -1885,9 +1888,9 @@ def rename_outs(tree, rbase, rtip, line):
             k += 2
             continue
         root = _g2_root(old)
-        if st[:1] != "R" or not root or _g2_root(new) == root and root != "docs/claims.md":
+        if st[:1] != "R" or not root or _g2_root(new) == root and root not in G2_TABLES:
             continue
-        if root == "docs/claims.md":
+        if root in G2_TABLES:
             why = "the claims table is that file (claimslint and every lane read it there)"
         elif root == "config/":
             # the old path whole, or its quoted file name on a line that names config (`ROOT / "config" / "foo.yaml"`)
