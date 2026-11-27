@@ -56,8 +56,8 @@ void Title_step_actor_shift_z_and_sound_111(TitleCtl *h);
 void Title_open_message_05_and_release_actor(TitleCtl *h);
 void func_80101220(TitleCtl *arg0);
 void Title_open_message_0E_and_cue_paprika(TitleCtl *h);
-void func_8002D320(u32, u32, s32);
-s32 func_8002D404(u32, s32, s32, u32);
+void Model_rows_copy_with_delta(u32, u32, s32);
+s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
 extern s8 D_8012E45C;
 extern s8 D_8012E45D;
 void Title_open_message_08_and_apply_model_cues(TitleCtl *h);
@@ -180,7 +180,7 @@ void func_80042314(u8 *);
 void func_8001F1DC(void);
 void Sound_queue_command(u16, s32, s32);
 void func_8001F158(void);
-s32 func_8001DE84(void);
+s32 Scene_check_skip_request(void);
 void Player_clear_request(void);
 void Cd_enqueue_2(s32, s32, s32);
 void Sound_key_off_voices_15_to_23(void);
@@ -405,7 +405,7 @@ void St05_start_scene_camera_script_after_fade(TitleCtl *scene) {
 
 
 /* When D_80098A72 == 0: state = 1, func_8001F158(). State 1 lets phase 3 of the controller (func_80106934) end the scene
- * on a skip press (func_8001DE84). */
+ * on a skip press (Scene_check_skip_request). */
 void Stg_scene_cue_arm_skip_after_fade(TitleCtl *h) {
     if (D_80098A72 == 0) {
         ((StgRec *)h)->state = 1;
@@ -475,7 +475,7 @@ extern u8 D_800B51B9;
 void Scene_add_fade_step(s32);
 
 /* Switch on f04; cases 0 to 4 advance it (3 only in its first two branches), case 5 ends the record with f00 = 0. 0: St05_init_scene_cue_script(rec). 1: when func_80042238(player) != 0: the player's kind (0x08) = 3, f09 = 0, f448 = 0x30, Fade_start_task(1). 2: waits for D_80098A72 == 0.
- * 3: f08 == 0xFF advances; when func_8001DE84() != 0, state == 1 and D_80098A72 == 0: func_80053AA4(0), Fade_start_task(9), advance; else Stg_run_row_handler_d(rec), Camera_step_scene_script() when f07 != 0, Scene_step_script_record(). 4: when
+ * 3: f08 == 0xFF advances; when Scene_check_skip_request() != 0, state == 1 and D_80098A72 == 0: func_80053AA4(0), Fade_start_task(9), advance; else Stg_run_row_handler_d(rec), Camera_step_scene_script() when f07 != 0, Scene_step_script_record(). 4: when
  * D_80098A72 == 0: Fade_start_task(1), D_800A395C = 1, Camera_reset_to_player(), func_80031824 on the record at f24, func_8002EE90(0x56, 0xA), Scene_add_fade_step(0xF), Camera_reset_to_player(). 5: when D_80098A72 == 0:
  * func_80042314(player) and f00 = 0. */
 void func_80106934(StgRec *h) {
@@ -505,7 +505,7 @@ void func_80106934(StgRec *h) {
             h->f04++;
             break;
         }
-        if (func_8001DE84() != 0 && h->state == 1 && D_80098A72 == 0) {
+        if (Scene_check_skip_request() != 0 && h->state == 1 && D_80098A72 == 0) {
             func_80053AA4(0);
             Fade_start_task(9);
             h->f04++;

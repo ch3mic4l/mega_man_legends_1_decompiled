@@ -170,7 +170,7 @@ void Shl_spawn_ending_effect(u8 *rec);
  * and return. Otherwise: copies f1C/f20/f24/f28 to f34..f40 and the 8 bytes at +0x14 to f2C, adds f4E to the halfword
  * f46, adds f44/f46/f48 << 8 to f1C/f20/f24 and copies their upper halves to f14/f16/f18 and fAC/fAE/fB0. Then
  * func_8004B414(rec): a negative result sets f74 = 0 and f08 = 2; otherwise mask 0x1000 of it does the same, and
- * func_8004AC8C(rec + 0x44, result) is called. Ends with Shl_update_effect_contact(rec, 0x4000). */
+ * Contact_reflect_speed(rec + 0x44, result) is called. Ends with Shl_update_effect_contact(rec, 0x4000). */
 void Shl_update_airborne_effect(u8 *effect_ptr) {
     ShlFxRec *effect = (ShlFxRec *)effect_ptr;
     s32 result;
@@ -208,7 +208,7 @@ void Shl_update_airborne_effect(u8 *effect_ptr) {
             effect->f74 = 0;
             effect->f08 = 2;
         }
-        func_8004AC8C((SVECTOR *)((u8 *)effect + 0x44), result); /* PS1-layout */
+        Contact_reflect_speed((SVECTOR *)((u8 *)effect + 0x44), result); /* PS1-layout */
     } else {
         effect->f74 = 0;
         effect->f08 = 2;

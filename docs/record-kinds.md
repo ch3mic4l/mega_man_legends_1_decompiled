@@ -218,8 +218,17 @@ The class-0x20 dispatch selects `Stg_gunner_run` at kind 0x57 and then initializ
 slot 0 of `D_80114DC0`. Its 0x3C0-byte pool slot covers the declared record.
 The init uses form 2 and is FAKEMATCH(D7), retaining its registered fixture: moving
 the timer assignment to its declaration misses 7 lines; eliminating the pointer
-misses 21 (344 vs 356 B). The st1a copy was measured but remains excluded because
-lane3 still changes its file.
+misses 21 (344 vs 356 B). The st1a copy now uses the same owning layout and
+FAKEMATCH(D7) form (m7-swpromo5 r1); its linked comparison is MATCH and the
+section-level branch clash check replaces the former file-level exclusion.
+For both initializers the class-0x20 kind is 0x57, below the 104 entries in
+either kind table selected by `Stage_select_kind_tables` (`D_8008EDC4` to
+`D_8008EF64`, or `D_8008F060` to `D_8008F200`). `Table_lookup_entry`, called by
+`func_8002F9C4`, leaves the kind byte unchanged; `Chase_init` only writes its
+16-byte chase record. Thus both descriptor reads retain the dispatched kind.
+The fixture's extended synthetic kind table tests callback reloads separately
+from that production dispatch-bound argument, and asserts exact RAM and hook
+restoration.
 
 The st1d actor-with-children initializer uses `StgChildrenRec` (0x388): the
 region at +0x328 owns five contiguous address words starting at +0x374. Slot 0

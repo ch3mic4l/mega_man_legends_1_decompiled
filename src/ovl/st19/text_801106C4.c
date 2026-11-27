@@ -305,7 +305,7 @@ void Stg_dispatch_f04(StgRec *arg0);
 void Cd_enqueue_4_id(u32);
 void Sound_key_off_voices_15_to_23(void);
 s32 Cd_is_reading(void);
-s32 func_8001DE84(void);
+s32 Scene_check_skip_request(void);
 void func_8001E6C0(s32, s32, s32);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
@@ -1021,7 +1021,7 @@ void St19_step_phase_05_cd_scene(StgHdlRec *header) {
         break;
     }
     D_800BC7D4 = (s32)((u32)D_80118E88[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 0x10);
-    if (func_8001DE84() != 0) {
+    if (Scene_check_skip_request() != 0) {
         scene->state |= 1;
     }
 }
@@ -1104,24 +1104,22 @@ extern u32 D_8011F4C4;
 
 /* Clears D_8011F4BA, D_8011F4B9, D_8011F4B8, D_8011F4BD, D_8011F4BC and D_8011F4BB, then loads
  * D_8011F4C0 from the word D_80118FCC[idx] and D_8011F4C4 from the word D_80119034[idx]. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(D7, carry-temp, reload-block, edited body): one-use address of a true 26-word table, carried first word and empty reload boundary (D7/D15/D1; allowed 2026-11-18). */
 void Stg_select_script_pair(s32 idx) {
-    u32 t; /* the first table read is kept in a local, taken between the stores as the original does */
+    u32 *script_word;
+    u32 t;
+    script_word = &D_80118FCC[idx];
     D_8011F4BA = 0;
     D_8011F4B9 = 0;
     D_8011F4B8 = 0;
-    /* byte-offset table reads: D_80118FCC[idx] lets cc1 hoist both loads to the top (14 lines differ) */
-    /* device: carry temp across a store, refused 2026-11-02 */
-    t = *(u32 *)((u8 *)D_80118FCC + idx * 4);
+    t = *script_word;
     D_8011F4BD = 0;
     D_8011F4BC = 0;
     D_8011F4BB = 0;
+    do { } while (0);
     D_8011F4C0 = t;
-    D_8011F4C4 = *(u32 *)((u8 *)D_80119034 + idx * 4);
+    D_8011F4C4 = D_80119034[idx];
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", Stg_select_script_pair);
-#endif
 
 /* The two-channel script cursor at D_8011F4B8 (PS1-layout): f2/f8 and f5/fC are index and data address of each channel. */
 typedef struct {

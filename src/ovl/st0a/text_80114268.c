@@ -64,7 +64,7 @@ void St0a_spawn_list_set_FF_4B00_0(StgRec *arg0);
 extern u32 D_80114F50[];
 void Stg_dispatch_f04(StgRec *arg0);
 s32 Cd_is_reading(void);
-s32 func_8001DE84(void);
+s32 Scene_check_skip_request(void);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 void func_8001F1DC(void);
@@ -293,7 +293,7 @@ void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
 void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
 extern u32 D_80116410[];
 void St0a_dispatch_homing_orb(ObjHdr *arg0);
-void func_8002CA10(void *, s32, s32, s32);
+void Shadow_queue_at_ground(void *, s32, s32, s32);
 void St0a_register_woods_homing_object_near(StgRec *);
 extern u32 D_801164EC[];
 void St0a_woods_homing_object_obj_call(ObjHdr *h);
@@ -448,7 +448,7 @@ extern VECTOR D_80100304;
 /* An outer handler (ObjCall): the record is viewed in place from the ObjHdr parameter. */
 /* Effect step: on the first call (f08 0) it ORs 6 into f00, calls Table_lookup_entry_alt for the object, sets f40 to 0x808080 and goes
  * to state 1. Every call it writes an identity matrix into +0x18..+0x34, scales it by the vector D_80100304 and, when f03 is
- * 0, calls func_8002CA10 for +0x38 with 0x140 and 0x200. */
+ * 0, calls Shadow_queue_at_ground for +0x38 with 0x140 and 0x200. */
 void St0a_update_scaled_model(ObjHdr *h) {
     VECTOR scale = D_80100304;
 
@@ -469,7 +469,7 @@ void St0a_update_scaled_model(ObjHdr *h) {
     *(u32 *)((u8 *)h + 0x34) = 0; /* PS1-layout */
     ScaleMatrix((MATRIX *)((u8 *)h + 0x18), &scale); /* PS1-layout */
     if (((StgRec *)h)->f03 == 0) {
-        func_8002CA10((u8 *)h + 0x38, 0x140, 0x200, 0); /* PS1-layout */
+        Shadow_queue_at_ground((u8 *)h + 0x38, 0x140, 0x200, 0); /* PS1-layout */
     }
 }
 

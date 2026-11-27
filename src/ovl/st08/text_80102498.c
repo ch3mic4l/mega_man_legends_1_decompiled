@@ -95,7 +95,7 @@ void Stg_spawn_score_scene_objects(void);
 void St08_update_score_scene_1F84(void *arg0);
 extern u32 D_80113228[];
 void Stg_dispatch_f04(StgRec *arg0);
-s32 func_8001DE84(void);
+s32 Scene_check_skip_request(void);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 void Fade_start_task(u32);
@@ -134,7 +134,7 @@ u32 func_8003A13C(void);
  * count f10 down or wait for D_80098A58 mask 0x08000000 to clear, set the f24 record's f0D and
  * f0E and call func_80053A08; cases 4 and 10 reposition the f24 record and store constants into
  * the object at D_800BC730; cases 11 to 13 advance on position tests of the f24 record. After
- * the switch, when func_8001DE84() is nonzero and f04 == 1: calls Camera_start_player() if f05 < 5,
+ * the switch, when Scene_check_skip_request() is nonzero and f04 == 1: calls Camera_start_player() if f05 < 5,
  * calls func_80053AA4(0), sets D_80118514 = 1, f05 = 0 and f04++. */
 /* Move the camera and stage the two actors for the painter dialogue.
  * Advance on the scene's timers and position checks, or take the skip path. */
@@ -302,7 +302,7 @@ void Stg_step_painter_scene(StgRec *scene) {
         }
         break;
     }
-    if (func_8001DE84() != 0 && scene->f04 == 1) {
+    if (Scene_check_skip_request() != 0 && scene->f04 == 1) {
         if (scene->f05 < 5) {
             Camera_start_player();
         }

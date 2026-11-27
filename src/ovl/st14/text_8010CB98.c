@@ -28,7 +28,7 @@ void func_80031824(u8 *arg0);
 void func_80031988(u8 *arg0);
 void Pool_defer_classE0_free(u8 *arg0);
 void func_800322A8(u8 *, s32, s32);
-void Stg_init_script_pair_cursor(s32 arg0, StgRec *r, s32 arg2);
+void Stg_init_script_pair_cursor(s32 arg0, StgTabRec *r, s32 arg2);
 void func_8002F9C4(u8 *, u8 *);
 extern u8 D_801144F4[];
 extern u8 D_80114634[];
@@ -924,9 +924,9 @@ extern s32 D_800C4C58;
 
 /* When state == 0: func_800322A8(rec, 0x10, 0), state += 1. Every call, when D_800C4C58 == 0x4B:
  * Stg_init_script_pair_cursor(rec, the sub-record at +0x500, 1). */
-#ifdef NON_MATCHING
+/* FAKEMATCH(D7, edited body): the typed owning-member address is held across the animation call; its kind cast is outside the 2026-11-11 R2 no-view exception. */
 void Stg_title_controller_phase_2_cue_row_1(StgRec *rec) {
-    StgRec *subrecord = (StgRec *)((u8 *)rec + 0x500); /* PS1-layout */
+    StgTabRec *subrecord = &((StgTitleRec *)rec)->script;
 
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0x10, 0);
@@ -936,18 +936,15 @@ void Stg_title_controller_phase_2_cue_row_1(StgRec *rec) {
         Stg_init_script_pair_cursor((s32)PS1_A(rec), (void *)subrecord, 1);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", Stg_title_controller_phase_2_cue_row_1);
-#endif
 
 /* When state == 0: func_800322A8(rec, 0x11, 0), the bytes at +0x10B and +0x117 = -1, the bytes at
  * +0x143 and +0x147 = 0, state += 1. Then switch on D_800C4C58, with sub = the record at +0x500.
  * Case 0xBF: Stg_init_script_pair_cursor(rec, sub, 2). Case 0xC9: Stg_init_script_pair_cursor(rec, sub, 3). Case 0xCD:
  * Stg_init_script_pair_cursor(rec, sub, 4), then the bytes at +0x14B and +0x14F = 0. Other values do nothing. */
 void Stg_title_controller_phase_3_cue_rows_2_to_4(StgRec *r) {
-    StgRec *sub;
+    StgTabRec *sub;
 
-    sub = (StgRec *)((u8 *)r + 0x500); /* PS1-layout */
+    sub = &((StgTitleRec *)r)->script;
     if (r->state == 0) {
         func_800322A8((u8 *)r, 0x11, 0);
         r->f10B = -1;
@@ -973,18 +970,15 @@ void Stg_title_controller_phase_3_cue_rows_2_to_4(StgRec *r) {
 
 /* When state == 0: func_800322A8(rec, 0x12, 0), Stg_init_script_pair_cursor(rec, the sub-record at +0x500, 5),
  * state += 1. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(D7, edited body): the typed owning-member address is held across the animation call; its kind cast is outside the 2026-11-11 R2 no-view exception. */
 void Stg_title_controller_phase_4_start_row_5(StgRec *rec) {
-    StgRec *r = (StgRec *)((u8 *)rec + 0x500); /* PS1-layout */
+    StgTabRec *r = &((StgTitleRec *)rec)->script;
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0x12, 0);
         Stg_init_script_pair_cursor((s32)PS1_A(rec), r, 5);
         rec->state += 1;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", Stg_title_controller_phase_4_start_row_5);
-#endif
 
 extern u8 D_800C4C48[]; /* main's scene record */
 
@@ -992,10 +986,10 @@ extern u8 D_800C4C48[]; /* main's scene record */
  * first pass, and resets its +0x500 sub-record through Stg_init_script_pair_cursor with table index 8. On every
  * pass the scene word at +0x10 may re-reset the sub-record with index 6, 7 or 8. */
 void Stg_title_controller_phase_5_sequences(StgRec *r) {
-    StgRec *sub;
+    StgTabRec *sub;
     u8 *scene = D_800C4C48; /* the scene address is held in a register from the start, as the original does; reading D_800C4C48 + 0x10 directly folds to a lone lw */
 
-    sub = (StgRec *)((u8 *)r + 0x500); /* PS1-layout */
+    sub = &((StgTitleRec *)r)->script;
     if (r->state == 0) {
         if (r->f03 == 0) {
             r->f56 = 0x100;
@@ -1028,28 +1022,24 @@ void Stg_title_controller_phase_5_sequences(StgRec *r) {
     }
 }
 
-extern s32 D_80115D54[];
-extern s32 D_80115D78[];
+extern s32 D_80115D54[9]; /* ends at D_80115D78, +0x24; indices 0..8 */
+extern s32 D_80115D78[9]; /* ends at D_80115D9C, +0x24; indices 0..8 */
 
 /* Resets the sub-record r: the halfwords at +0, +4, +6 and +0xA = 0, the halfwords at +2 and +8 =
  * -1, the word at +0xC = D_80115D54[table_index], the word at +0x10 = D_80115D78[table_index]. the first parameter is unused. */
-#ifdef NON_MATCHING
-void Stg_init_script_pair_cursor(s32 unused, StgRec *r, s32 table_index) {
-    STG_SET_BYTE_PAIR(r->f04, r->f05, 0, 0);
-    STG_SET_BYTE_PAIR(r->f00, r->f01, 0, 0);
-    STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
-    STG_SET_BYTE_PAIR(r->f06, r->f07, 0, 0);
-    *(s16 *)((u8 *)r + 0x08) = -1; /* PS1-layout */
-    *(s16 *)((u8 *)r + 0x02) = -1; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x0C) = D_80115D54[table_index]; /* PS1-layout */
+void Stg_init_script_pair_cursor(s32 unused, StgTabRec *r, s32 table_index) {
+    r->f04 = 0;
+    r->f00 = 0;
+    r->f0A = 0;
+    r->f06 = 0;
+    r->f08 = -1;
+    r->f02 = -1;
+    r->f0C = D_80115D54[table_index];
     r->f10 = D_80115D78[table_index];
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", Stg_init_script_pair_cursor);
-#endif
 
-void func_8002D320(u32, u32, s32);
-s32 func_8002D404(u32, s32, s32, u32);
+void Model_rows_copy_with_delta(u32, u32, s32);
+s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
 
 typedef struct {
     s16 f0;
@@ -1066,8 +1056,8 @@ PS1_LAYOUT(StgSelPair, 0x14);
 /* Steps two (s16) tables of the record r (a StgSelPair), table words at +0xC and +0x10. For each:
  * when the entry after the current index is not 0x3FFF, the index (+4 / +0xA) is reset to 0 if
  * that entry is 0x7FFF, else incremented; the current entry (+0 / +6) is then loaded; when it
- * differs from the previous one (+2 / +8), func_8002D320(the word at obj + 0x88, 0x110010 /
- * 0x130012, func_8002D404(entry, 0x2A, 0x33, 6)) is called; the previous entry is then set to the
+ * differs from the previous one (+2 / +8), Model_rows_copy_with_delta(the word at obj + 0x88, 0x110010 /
+ * 0x130012, Math_pack_divmod_scaled(entry, 0x2A, 0x33, 6)) is called; the previous entry is then set to the
  * current one. */
 void Stg_step_model_row_sequence_pair(void *obj, void *sel) {
     StgSelPair *r = sel;
@@ -1082,7 +1072,7 @@ void Stg_step_model_row_sequence_pair(void *obj, void *sel) {
     }
     r->f0 = PS1_P(s16, r->fC)[r->f4];
     if (r->f0 != r->f2) {
-        func_8002D320(*(u32 *)((u8 *)obj + 0x88) /* PS1-layout */, 0x110010, func_8002D404(r->f0, 0x2A, 0x33, 6));
+        Model_rows_copy_with_delta(*(u32 *)((u8 *)obj + 0x88) /* PS1-layout */, 0x110010, Math_pack_divmod_scaled(r->f0, 0x2A, 0x33, 6));
     }
     r->f2 = r->f0;
     /* r->f10 likewise: one cached local changes 10 lines (formlint NEEDED) */
@@ -1095,7 +1085,7 @@ void Stg_step_model_row_sequence_pair(void *obj, void *sel) {
     }
     r->f6 = PS1_P(s16, r->f10)[r->fA];
     if (r->f6 != r->f8) {
-        func_8002D320(*(u32 *)((u8 *)obj + 0x88) /* PS1-layout */, 0x130012, func_8002D404(r->f6, 0x2A, 0x33, 6));
+        Model_rows_copy_with_delta(*(u32 *)((u8 *)obj + 0x88) /* PS1-layout */, 0x130012, Math_pack_divmod_scaled(r->f6, 0x2A, 0x33, 6));
     }
     r->f8 = r->f6;
 }
@@ -2184,7 +2174,7 @@ void Stg_fill_position_effect_19(StgRec *, StgFx *);
  * not NULL: kind = 1, f2 = 0x83, f3 = 0 and the same 0x34-byte copy. When hit has no mask 0x1000:
  * func_8001A050(0xB3, &pos) unless Game_stage[0] == STAGE_LAKE_JYUN and pos.y == -1; then fx =
  * func_80031618() and, when fx is not NULL, the same kind / f2 / f3 and copy. For every nonzero
- * hit, last: func_8004AC8C(rec + 0x44, hit). Returns ret.
+ * hit, last: Contact_reflect_speed(rec + 0x44, hit). Returns ret.
  * The bounce hit test of a throwable object (called from Stg_throwable_launch and the flight states). */
 s32 Stg_throwable_hit_bounce(StgRec *rec) {
     s32 ret = 0;
@@ -2243,7 +2233,7 @@ s32 Stg_throwable_hit_bounce(StgRec *rec) {
                 *(StgBlk52 *)((u8 *)fx + 0x14) = *(StgBlk52 *)((u8 *)rec + 0x88); /* PS1-layout */
             }
         }
-        func_8004AC8C((SVECTOR *)((u8 *)rec + 0x44), hit); /* PS1-layout */
+        Contact_reflect_speed((SVECTOR *)((u8 *)rec + 0x44), hit); /* PS1-layout */
     }
     return ret;
 }
@@ -2823,14 +2813,14 @@ void St14_defer_record_10C_free_1AE0(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
-void func_8002CA10(void *, s32, s32, s32);
+void Shadow_queue_at_ground(void *, s32, s32, s32);
 extern u32 D_80115EA8[];
 
 /* pos2 = pos, fix2 = fix, rot2 = rot; calls D_80115EA8[f08](rec); the StgPos at +0xAC = pos. v =
  * the s16 at +0xE6. The matrix at +0x8C is set to the words 0x1000, 0, 0x1000, 0, 0x1000, 0, 0,
  * 0; the words at +0x100, +0xFC, +0xF8 = v; ScaleMatrix(matrix, VECTOR at +0xF8). A local matrix
  * is set the same way, RotMatrix(rot at +0x54, &local), MulMatrix(matrix, &local). When f00 has
- * mask 0x02: func_8002CA10(rec + 0xAC, 0x30, 0x200, (s16)f56). */
+ * mask 0x02: Shadow_queue_at_ground(rec + 0xAC, 0x30, 0x200, (s16)f56). */
 void Stg_hoverer_run(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
     StgMove *m = (StgMove *)h;
@@ -2838,6 +2828,7 @@ void Stg_hoverer_run(ObjHdr *h) {
     MATRIX ident;
     s32 v;
 
+    /* m->pos is read here and again after the handler call: caching it in a local is formlint 28 differing lines (380 -> 412 B). */
     m->pos2 = m->pos;
     m->fix2 = m->fix;
     m->rot2 = m->rot;
@@ -2871,7 +2862,7 @@ void Stg_hoverer_run(ObjHdr *h) {
     RotMatrix((SVECTOR *)((u8 *)r + 0x54) /* PS1-layout */, &ident);
     MulMatrix(mat, &ident);
     if (r->f00 & 2) {
-        func_8002CA10((u8 *)r + 0xAC /* PS1-layout */, 0x30, 0x200, (s16)r->f56);
+        Shadow_queue_at_ground((u8 *)r + 0xAC /* PS1-layout */, 0x30, 0x200, (s16)r->f56);
     }
 }
 

@@ -2962,12 +2962,12 @@ void Stg_sprite_drop_init(StgRec *rec) {
     rec->f08 = next;
 }
 
-void func_8002CA10(void *, s32, s32, s32);
+void Shadow_queue_at_ground(void *, s32, s32, s32);
 void Stage_idx_damage_hit_mask(s32 a, s32 b);
 /* Timer step: f0B is decremented (as a u8). With f0F mask 0x01 clear, the halfword at +0x9A =
  * (it + 8) & 0x3F. Otherwise idx = (0xF0 - f0B) % 6; bytes +0x96 and +0x97 = entries idx * 2 of
  * D_8011B61C and D_8011B61D (D_8011B628 and D_8011B629 when f0F mask 0x08 is set); f8C =
- * 0x2C808080; func_8002CA10(&pos, 0x30, 0x200, 0). When f0B is nonzero and pos.y < 0: f44, f46,
+ * 0x2C808080; Shadow_queue_at_ground(&pos, 0x30, 0x200, 0). When f0B is nonzero and pos.y < 0: f44, f46,
  * f48 += f4C, f4E, f50; f1C, f20, f24 += the sign-extended f44, f46, f48 << 8;
  * func_80030150(fix, pos); halfwords at +0x90, +0x92, +0x94 = pos x, y, z. Otherwise f00 = 0 and
  * func_800318D8(rec). Then when the word at +0xBC has mask 0x02000000: that word = 0, f08++,
@@ -2998,7 +2998,7 @@ void Stg_sprite_drop_step(StgRec *rec) {
             *(u8 *)((u8 *)rec + 0x97) = D_8011B629[idx * 2]; /* PS1-layout */
         }
         rec->f8C = 0x2C808080;
-        func_8002CA10(&((StgMove *)rec)->pos, 0x30, 0x200, 0);
+        Shadow_queue_at_ground(&((StgMove *)rec)->pos, 0x30, 0x200, 0);
     }
     if (rec->f0B != 0 && rec->pos.y < 0) {
         rec->f44 += rec->f4C;
@@ -3762,7 +3762,7 @@ void Stg_fill_position_effect_19(StgRec *, StgFx *);
  * called even when it is NULL; otherwise func_8001A050(0xB3, &pos) and a new record (when non-
  * NULL) gets kind = 1, f2 = 0x83, f3 = 0 and the same copy. Hit mask 0x1000 clear:
  * func_8001A050(0xB3, &pos) unless stage 0xB and pos.y == -1, then the same kind-1 record. With
- * any hit, func_8004AC8C(rec + 0x44, hit) follows.
+ * any hit, Contact_reflect_speed(rec + 0x44, hit) follows.
  * The bounce hit test of a throwable object (called from Stg_throwable_launch and the flight states). */
 s32 Stg_throwable_hit_bounce(StgRec *rec) {
     s32 ret = 0;
@@ -3821,7 +3821,7 @@ s32 Stg_throwable_hit_bounce(StgRec *rec) {
                 *(StgBlk52 *)((u8 *)fx + 0x14) = *(StgBlk52 *)((u8 *)rec + 0x88); /* PS1-layout */
             }
         }
-        func_8004AC8C((SVECTOR *)((u8 *)rec + 0x44), hit); /* PS1-layout */
+        Contact_reflect_speed((SVECTOR *)((u8 *)rec + 0x44), hit); /* PS1-layout */
     }
     return ret;
 }

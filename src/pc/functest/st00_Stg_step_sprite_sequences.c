@@ -3,9 +3,9 @@
  * (cursor word D_80122478 / counter halfword D_8012247C, and D_80122480 / D_80122484) that each advance one step per call. The expectation comes from the original asm
  * (Stg_step_sprite_sequences.s of the matching build's split), read instruction by instruction and written as `model()` over an image of ps1ram, independent of the C:
  *   per half: n := (u16)(counter + 1), stored; cursor c := the word; if (s16)n == the halfword at c+2 (an entry is {u8 id; u8 pad; s16 ticks}): c' := c + 4 is stored, t := the halfword at c'+2
- *   (signed); if t <= 0 the cursor word := c' + t * 4; the counter := 0; then the cursor word is read again, id := the byte at it, func_8002D404(id, 0x2A, 0x33, 6), and
- *   func_8002D320(the word at record +0x88, 0x110010 (first half) / 0x130012 (second), the result of func_8002D404). A half without the match only counts.
- * func_8002D404 and func_8002D320 are recording doubles (wraps.h, ft_hook_anim; test doubles of pc_functest only): the log of the calls, in order, each with the sixteen bytes of both
+ *   (signed); if t <= 0 the cursor word := c' + t * 4; the counter := 0; then the cursor word is read again, id := the byte at it, Math_pack_divmod_scaled(id, 0x2A, 0x33, 6), and
+ *   Model_rows_copy_with_delta(the word at record +0x88, 0x110010 (first half) / 0x130012 (second), the result of Math_pack_divmod_scaled). A half without the match only counts.
+ * Math_pack_divmod_scaled and Model_rows_copy_with_delta are recording doubles (wraps.h, ft_hook_anim; test doubles of pc_functest only): the log of the calls, in order, each with the sixteen bytes of both
  * players' state at the call, is compared with the model's. The cursor is the stored PS1 address in any alias, and every step is an add on it: a KSEG1 cursor
  * 0xA0171000 steps to 0xA0171004, a KSEG0-base cursor 0x80000000 to 0x80000004, and cursor 0 (the first trigger has not set it yet) to 4, all three through a match and
  * the jumps of next ticks 1, 0 and -1. Cursor 0 and the step to 4 read the bottom of RAM (KUSEG, the same physical RAM on the PS1; PS1_P_LOW on the PC). The sweep
@@ -39,7 +39,7 @@ void st00__Stg_step_sprite_sequences(StgRec *obj);
 enum { F_NORESET, F_NOJUMP, F_LT, F_ZEXT, F_ADV2, F_OLDID, F_SWAPEFX, F_SWAPARGS, F_SKIP2, F_CNT1, F_REBUILT, F_NFLAW };
 static const char *const FLAW_NAME[F_NFLAW] = {
     "no counter reset", "no jump back", "jump only below -1", "zero-extended compare", "advance by 2", "id from the old cursor",
-    "effect constants swapped", "func_8002D320 arguments swapped", "second player skipped", "second player counts with the first counter",
+    "effect constants swapped", "Model_rows_copy_with_delta arguments swapped", "second player skipped", "second player counts with the first counter",
     "next cursor rebuilt as a KSEG0 address (0 kept)",
 };
 

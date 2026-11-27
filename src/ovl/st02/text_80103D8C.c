@@ -1262,7 +1262,7 @@ void Stg_burst_spawn(s16 x, s16 y, s16 aux_value) {
     }
 }
 
-void func_8002CA10(void *, s32, s32, s32);
+void Shadow_queue_at_ground(void *, s32, s32, s32);
 
 /* The record St02_step_tumbling_arc_fx steps (a class-E0 pool object with the StgFx head; PS1-layout): its yaw and roll
  * halfwords, the scaled rotation matrix it builds each frame, the position the ground follow moves and a 16.16 vertical
@@ -1325,7 +1325,7 @@ void St02_step_tumbling_arc_fx(ObjHdr *fx) {
     ((St02TumbleFx *)fx)->pos.z = ((St02TumbleFx *)fx)->pos.z - 0x34;
     ((St02TumbleFx *)fx)->yaw = ((St02TumbleFx *)fx)->yaw + 0x40;
     ((St02TumbleFx *)fx)->roll = ((St02TumbleFx *)fx)->roll - 0x28;
-    func_8002CA10(&((St02TumbleFx *)fx)->pos, 0x1F4, 0x200, 0);
+    Shadow_queue_at_ground(&((St02TumbleFx *)fx)->pos, 0x1F4, 0x200, 0);
 }
 
 u8 *Pool_take_classE0_object(void);

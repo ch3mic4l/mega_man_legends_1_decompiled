@@ -319,12 +319,12 @@ void St0a_step_scene_place_player_cd_0A(StgRec *scene) {
 }
 
 s32 Cd_is_reading(void);
-s32 func_8001DE84(void);
+s32 Scene_check_skip_request(void);
 void func_8001F1DC(void);
 extern u8 D_80115044[];
 extern u8 D_80115470[];
 
-/* First sets mask 0x01 of state when func_8001DE84() is nonzero. Then, on f05: state 0 calls Camera_step_scene_script() and, when
+/* First sets mask 0x01 of state when Scene_check_skip_request() is nonzero. Then, on f05: state 0 calls Camera_step_scene_script() and, when
  * Cd_is_reading() is nonzero, func_8001F1DC(), D_800BC7F0 = the address of D_80115044, fA4 = the address of D_80115470, clears
  * mask 0x80 of state and f05 += 1. State 1: when f08 is 0xFF, f05 = 0 and f04 += 1; otherwise it calls the function at index 1
  * of the table at fA4 and, when state has mask 0x01 set and mask 0x80 clear, f05 = 0 and f04 += 1; then Camera_step_scene_script().
@@ -332,7 +332,7 @@ extern u8 D_80115470[];
 void St0a_step_skippable_scene_after_cd_0A(StgRec *r) {
     u8 flags;
 
-    if (func_8001DE84() != 0) {
+    if (Scene_check_skip_request() != 0) {
         r->state |= 1;
     }
     switch (r->f05) {
@@ -659,7 +659,7 @@ extern u8 D_801158BC[];
 
 /* Steps on f05. Case 0 calls Camera_step_scene_script and, once Cd_is_reading() is non-zero, Hud_rows_clear and func_8001F1DC, sets D_800BC7F0 and fA4 to the
  * addresses of D_801155B4 and D_801158BC and advances f05. Case 1 with f08 not 0xFF calls the function at word 1 of the table at fA4 with the record,
- * and when func_8001DE84() is non-zero and state mask 0x80 is clear sets state mask 1, clears f05 and adds 1 to f04; with f08 0xFF it clears f05 and
+ * and when Scene_check_skip_request() is non-zero and state mask 0x80 is clear sets state mask 1, clears f05 and adds 1 to f04; with f08 0xFF it clears f05 and
  * adds 1 to f04 at once; it then calls Camera_step_scene_script. Every call ends with Scene_step_script_record. */
 void St0a_step_skippable_scene_after_cd_09(StgRec *r) {
     switch (r->f05) {
@@ -676,7 +676,7 @@ void St0a_step_skippable_scene_after_cd_09(StgRec *r) {
     case 1:
         if (r->f08 != 0xFF) {
             PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)r)->fA4)[1])(r);
-            if (func_8001DE84() != 0) {
+            if (Scene_check_skip_request() != 0) {
                 if ((r->state & 0x80) == 0) {
                     r->state |= 1;
                     r->f05 = 0;

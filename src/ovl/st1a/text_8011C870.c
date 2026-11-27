@@ -1567,7 +1567,7 @@ void Stg_sprite_drop_init(StgRec *record) {
 /* Per frame: decrements f0B. With mask 0x01 of f0F clear it advances the halfword at record
  * offset 0x9A by 8 (masked 0x3F); otherwise it sets the bytes at 0x96 and 0x97 from the
  * D_80133060 table (D_8013306C when mask 0x08 of f0F is set) at index ((0xF0 - f0B) % 6) * 2,
- * sets f8C and calls func_8002CA10(&pos, 0x30, 0x200, 0). While f0B is nonzero and pos.y is
+ * sets f8C and calls Shadow_queue_at_ground(&pos, 0x30, 0x200, 0). While f0B is nonzero and pos.y is
  * negative it adds f4C, f4E, f50 to f44, f46, f48, adds those shifted left by 8 to f1C, f20,
  * f24, calls func_80030150 and copies pos to the halfwords at 0x90 to 0x94; otherwise it clears
  * f00 and calls func_800318D8. Then, when mask 0x02000000 of the word at 0xBC is set, it clears
@@ -1598,7 +1598,7 @@ void Stg_sprite_drop_step(StgRec *record) {
             *((u8 *)record + 0x97) = D_8013306D[idx * 2]; /* PS1-layout */
         }
         record->f8C = 0x2C808080;
-        func_8002CA10(&record->pos, 0x30, 0x200, 0);
+        Shadow_queue_at_ground(&record->pos, 0x30, 0x200, 0);
     }
     if ((record->f0B != 0) && (record->pos.y < 0)) {
         /* Caching record->f44: formlint 17 differing lines. */
@@ -2283,7 +2283,7 @@ void St1a_defer_record_10C_free_0E50(StgRec *rec) {
  * calls the handler D_801330C4[f08], copies the 8 bytes at 0x14 to 0xAC, then builds the matrix
  * at 0x8C: diagonal entries 0x1000, scaled by the vector at 0xF8 (all three words set from the
  * halfword at 0xE6) and multiplied by a RotMatrix of the rotation at 0x54. When mask 0x02 of f00
- * is set it calls func_8002CA10(the copy at 0xAC, 0x30, 0x200, f56). */
+ * is set it calls Shadow_queue_at_ground(the copy at 0xAC, 0x30, 0x200, f56). */
 void Stg_hoverer_run(ObjHdr *h) {
     StgRec *record = (StgRec *)h;
     s32 rotation_words[8];
@@ -2331,7 +2331,7 @@ void Stg_hoverer_run(ObjHdr *h) {
     RotMatrix((SVECTOR *)((u8 *)record + 0x54), (MATRIX *)rotation_words); /* PS1-layout */
     MulMatrix(matrix, (MATRIX *)rotation_words);
     if (*(u8 *)record & 2) {
-        func_8002CA10((u8 *)record + 0xAC, 0x30, 0x200, record->f56); /* PS1-layout */
+        Shadow_queue_at_ground((u8 *)record + 0xAC, 0x30, 0x200, record->f56); /* PS1-layout */
     }
 }
 
@@ -3074,17 +3074,26 @@ void Stg_homing_trail_step(StgRec *shot) {
 
 extern s16 D_80133160[5];
 
+
+/* Class-40 kind 0x32 effects use 0x10C-byte pool slots. */
+typedef struct {
+    STG_REC_HEAD_PREFIX u8 f0F; STG_REC_010_B STG_REC_02C_GENERIC
+    StgPos f38; u32 f40; SVECTOR dir;
+} StgHeadingEffect;
+PS1_LAYOUT(StgHeadingEffect, 0x4C);
+STATIC_ASSERT(STG_OFF(StgHeadingEffect, dir) == 0x44, heading_direction);
+
 /* Starts a 16-tick fade and, at height -30 or above, emits three or five
  * direction effects toward the player. Later calls count down and free the
  * actor at zero; the countdown also supplies the packed color channels.
- * The stage object kind is unknown. */
+ * The stage object kind is unknown. The defined effect record removes a partial
+ * view; without the refused unused frame local, 16 stack-offset lines differ. */
 #ifdef NON_MATCHING
 void St1a_spawn_heading_effects_and_fade(StgRec *rec) {
-    s32 unused[4];
     s32 heading;
     s32 effect_count;
     s32 effect_index;
-    StgEffObj *effect;
+    StgHeadingEffect *effect;
 
     if (rec->f09 == 0) {
         rec->state = 0x10;
@@ -3095,7 +3104,7 @@ void St1a_spawn_heading_effects_and_fade(StgRec *rec) {
             heading = ratan2(*D_800B51C4 - rec->pos.x, *D_800B51C8 - rec->pos.z);
             if (D_800C1B6B[0] >= 2) effect_count = 5;
             for (effect_index = 0; effect_index < effect_count; effect_index++) {
-                effect = (StgEffObj *)func_80031518();
+                effect = (StgHeadingEffect *)func_80031518();
                 if (effect != NULL) {
                     effect->f00 = 1;
                     effect->f02 = 0x32;

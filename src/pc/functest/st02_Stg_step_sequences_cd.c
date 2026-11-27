@@ -4,8 +4,8 @@
  * (Stg_step_sequences_cd.s of the matching build's split), read instruction by instruction and written as `model()` over an image of ps1ram, independent of the C (an entry is {u8 id; u8 pad; s16 ticks}):
  *   per half: c := the cursor word; t := the signed halfword at c+2; if t <= 0: the counter := 0 and the cursor word := (the cursor word, read again) + t * 4;
  *   then the counter := (u16)(counter + 1), c := the cursor word, and if (s16)counter == the signed halfword at c+2: the cursor word := c + 4, the counter := 0, id := the byte at the cursor
- *   word's new target, func_8002D404(id, 0x33, 0x37, 5), func_8002D320(the word at record +0x88, 0x110010 (first half) / 0x130012 (second), the result of func_8002D404).
- * func_8002D404 and func_8002D320 are recording doubles (wraps.h, ft_hook_anim; test doubles of pc_functest only): the log of the calls, in order, each with the sixteen bytes of both
+ *   word's new target, Math_pack_divmod_scaled(id, 0x33, 0x37, 5), Model_rows_copy_with_delta(the word at record +0x88, 0x110010 (first half) / 0x130012 (second), the result of Math_pack_divmod_scaled).
+ * Math_pack_divmod_scaled and Model_rows_copy_with_delta are recording doubles (wraps.h, ft_hook_anim; test doubles of pc_functest only): the log of the calls, in order, each with the sixteen bytes of both
  * players' state at the call, is compared with the model's. Cursor 0 (the first trigger has not set it yet) reads the start of RAM; only the case with no jump and no match is tested there
  * (a match would step a cursor of 4, an address the original reads from the BIOS area and the PC does not map). All of ps1ram is compared after each call.
  * Flawed models run on the same cases and must each be rejected at least once. */
@@ -37,7 +37,7 @@ void st02__Stg_step_sequences_cd(StgRec *a);
 enum { F_NORESET_JUMP, F_NORESET_ADV, F_NOJUMP, F_LT, F_TICKS1, F_ADV2, F_OLDID, F_SWAPEFX, F_SWAPARGS, F_SKIP2, F_CNT1, F_CMPOLD, F_NOINC, F_NFLAW };
 static const char *const FLAW_NAME[F_NFLAW] = {
     "no counter reset on the jump", "no counter reset on the advance", "no jump back", "jump only below 0", "jump by ticks, not ticks * 4", "advance by 2",
-    "id from the old cursor", "effect constants swapped", "func_8002D320 arguments swapped", "second player skipped", "second player counts with the first counter",
+    "id from the old cursor", "effect constants swapped", "Model_rows_copy_with_delta arguments swapped", "second player skipped", "second player counts with the first counter",
     "compare against the entry before the jump", "counter compared before the increment",
 };
 
@@ -68,7 +68,7 @@ static u32 rng(void) {
     return rs;
 }
 
-/* func_8002D404's result: one value per call, so a swapped or misplaced result shows */
+/* Math_pack_divmod_scaled's result: one value per call, so a swapped or misplaced result shows */
 static u32 d404_value(const Log *l) {
     unsigned i, k = 0;
 

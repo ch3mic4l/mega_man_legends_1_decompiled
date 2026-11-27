@@ -2471,14 +2471,14 @@ void Stg_sprite_drop_init(StgRec *obj) {
     }
 }
 
-void func_8002CA10(void *, s32, s32, s32);
+void Shadow_queue_at_ground(void *, s32, s32, s32);
 void func_80030150(s32 *fix, s16 *pos);
 void Stage_idx_damage_hit_mask(s32 a, s32 b);
 extern u8 D_8011C0ED[]; /* element 1 of D_8011C0EC (the pairs are read at idx and idx + 1) */
 extern u8 D_8011C0F9[]; /* element 1 of D_8011C0F8 */
 
 /* Per-frame step of a timed record: counts its timer f0B down and animates it (by mask 0x01 of f0F,
- * from the D_8011C0EC / D_8011C0F8 tables with func_8002CA10). It moves while f0B is nonzero and pos.y is
+ * from the D_8011C0EC / D_8011C0F8 tables with Shadow_queue_at_ground). It moves while f0B is nonzero and pos.y is
  * negative, else ends (func_800318D8). Unless +0xBC has mask 0x02000000 it calls func_800341BC and
  * Contact_probe_actor, then Stage_idx_damage_hit_mask when f0F lacks mask 0x04.
  * Slot 1 of the sprite drop's state table (by f08) D_8011C104. */
@@ -2505,7 +2505,7 @@ void Stg_sprite_drop_step(StgRec *r) {
             *(u8 *)((u8 *)r + 0x97) = D_8011C0F9[idx * 2]; /* PS1-layout */
         }
         r->f8C = 0x2C808080;
-        func_8002CA10(&r->pos, 0x30, 0x200, 0);
+        Shadow_queue_at_ground(&r->pos, 0x30, 0x200, 0);
     }
     if (r->f0B != 0 && r->pos.y < 0) {
         r->f44 += r->f4C;

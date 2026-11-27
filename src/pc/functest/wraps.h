@@ -84,7 +84,7 @@ typedef void FtMove(u8 *rec, s32 a, s32 b, s32 c);  /* func_8002FEA4 */
 typedef void FtPosMove(s16 *pos, s32 *fix, s32 ang, s32 a, s32 b, s32 c); /* Position_add_rotated_offset (st05_Stg_init_support_choice_actor.c) */
 typedef s32 FtProbeRec(u8 *rec);                   /* func_8004B414, func_80048E6C */
 typedef void FtSound(s16 id, void *pos);           /* func_8001A050 */
-typedef s32 FtHeight(u8 *pos, s32 *vec, s32 arg2, u32 arg3); /* func_80048EA4, the height probe (func_8002CA10.c) */
+typedef s32 FtHeight(u8 *pos, s32 *vec, s32 arg2, u32 arg3); /* func_80048EA4, the height probe (Shadow_queue_at_ground.c) */
 typedef u8 *FtAlloc(void);                         /* func_80031518 */
 extern FtMove *ft_hook_func_8002FEA4;
 extern FtPosMove *ft_hook_Position_add_rotated_offset;
@@ -570,8 +570,8 @@ extern FtFadeHook *ft_hook_fade;
 typedef s32 FtCdReady(void);
 extern FtCdReady *ft_hook_cd_ready;
 
-/* st05's Stg_step_animation_block (st05_Stg_step_animation_block.c): the sound-effect starter func_8002D320 and the effect-id lookup func_8002D404 (main), through a hook of their own (not the generic one: that one has three
- * arguments and func_8002D404 has four); `kind` is FTA_D320 or FTA_D404, a..d the arguments; the return value is func_8002D404's (func_8002D320's is ignored). NULL (every other test) calls the production function. */
+/* st05's Stg_step_animation_block (st05_Stg_step_animation_block.c): the sound-effect starter Model_rows_copy_with_delta and the effect-id lookup Math_pack_divmod_scaled (main), through a hook of their own (not the generic one: that one has three
+ * arguments and Math_pack_divmod_scaled has four); `kind` is FTA_D320 or FTA_D404, a..d the arguments; the return value is Math_pack_divmod_scaled's (Model_rows_copy_with_delta's is ignored). NULL (every other test) calls the production function. */
 typedef long long FtAnimHook(int kind, long long a, long long b, long long c, long long d);
 extern FtAnimHook *ft_hook_anim;
 enum { FTA_D320 = 1, FTA_D404 };
@@ -664,8 +664,8 @@ typedef void FtObsPre(int fn, long long a[4]);
 typedef void FtObsPost(int fn);
 extern FtObsPre *ft_obs_pre;
 extern FtObsPost *ft_obs_post;
-extern int ft_skip_Actor_anim_request; /* nonzero: Actor_anim_request runs only the observers (Actor_turn_heading's and func_8003D6DC's tests) */
-extern int ft_skip_func_80042044; /* nonzero: func_80042044 runs only the observers (func_8003D6DC's test) */
+extern int ft_skip_Actor_anim_request; /* nonzero: Actor_anim_request runs only the observers (Actor_turn_heading's and Actor_action_held_turn's tests) */
+extern int ft_skip_Actor_turn_accel_from_input; /* nonzero: Actor_turn_accel_from_input runs only the observers (Actor_action_held_turn's test) */
 /* Actor_turn_accel (src/main/game_8003BE40.c): when set, Actor_aim_turn_step's test replaces it by this function (the call's arguments in, the scripted result out); NULL in every other test */
 typedef s32 FtStep(u8 *rec, s32 a1, s32 a2, s32 a3);
 extern FtStep *ft_hook_Actor_turn_accel;
@@ -709,12 +709,12 @@ extern FtNumDraw *ft_hook_Start_strip_digits_draw;
 typedef void FtSndMix(int kind, s32 a, s32 b, s32 c, s32 d);
 enum {
     FTS_MVOL = 1, FTS_SERIALVOL, FTS_CDMIX, FTS_MONO, FTS_STEREO, FTS_70634, FTS_70694, FTS_70974, FTS_RESERVED, FTS_RVTYPE, FTS_RVON, FTS_RVDEPTH, FTS_RVOL,
-    FTS_70114, FTS_SNDPLAY /* func_8001B33C's two slot calls (func_8001B33C.c) */
+    FTS_70114, FTS_SNDPLAY /* Sound_stop_used_slots's two slot calls (Sound_stop_used_slots.c) */
 };
 extern FtSndMix *ft_hook_sndmix;
 extern u32 ft_sndmix_atv;
 
-/* Cd_state_read_chunks.c (the loader's chunk dispatcher): its own recording hook, NULL in every other test, for the four CD routines and func_8001B33C (C in its unit:
+/* Cd_state_read_chunks.c (the loader's chunk dispatcher): its own recording hook, NULL in every other test, for the four CD routines and Sound_stop_used_slots (C in its unit:
  * FUNCTEST_DOUBLES entries, strong definitions in wraps.c) and the five library calls (FUNCTEST_FIXED_WRAPS); `kind` is an FTL_ number, pointers come as host
  * addresses (FTG_ARG) */
 enum { FTL_PAUSE = 1, FTL_MODE, FTL_OPEN, FTL_FINISH, FTL_B33C, FTL_LOADIMAGE, FTL_VABCLOSE, FTL_VABOPEN, FTL_VABTRANS, FTL_VABDONE };

@@ -389,7 +389,7 @@ void MainGate_step_area_1_intro_input(StgRec *scene) {
         Camera_step_scene_script();
         break;
     }
-    if (func_8001DE84() != 0) {
+    if (Scene_check_skip_request() != 0) {
         scene->state |= 1;
     }
     Scene_step_script_record();
@@ -1776,7 +1776,7 @@ void MainGate_setup_arena_intro(StgRec *record) {
  * State 0 runs the handler; when mask 0x80 of that word is clear and mask 0x01 is set, it sets mask 0x02, calls Fade_start_task(8) and goes to
  * state 0 of the next mode (f04 + 1); Camera_step_scene_script runs either way. State 1 only runs the handler, then Camera_step_scene_script. State 2: while f08 is
  * not 0xFF it runs the handler and makes the same test and mode change (without setting mask 0x02); once f08 is 0xFF it goes to the next mode
- * at once; Camera_step_scene_script runs either way. After the switch a nonzero func_8001DE84() sets mask 0x01 of the word, then Scene_step_script_record runs. */
+ * at once; Camera_step_scene_script runs either way. After the switch a nonzero Scene_check_skip_request() sets mask 0x01 of the word, then Scene_step_script_record runs. */
 void MainGate_step_arena_intro_input(StgRec *scene) {
     switch (scene->f05) {
     case 0:
@@ -1809,7 +1809,7 @@ void MainGate_step_arena_intro_input(StgRec *scene) {
         Camera_step_scene_script();
         break;
     }
-    if (func_8001DE84() != 0) {
+    if (Scene_check_skip_request() != 0) {
         D_801396FC |= 1;
     }
     Scene_step_script_record();

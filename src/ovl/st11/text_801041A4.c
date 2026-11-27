@@ -1783,7 +1783,7 @@ void Stg_sprite_drop_init(StgRec *obj) {
     }
 }
 
-void func_8002CA10(void *, s32, s32, s32);
+void Shadow_queue_at_ground(void *, s32, s32, s32);
 void Stage_idx_damage_hit_mask(s32 a, s32 b);
 s32 Contact_probe_actor(u8 *);
 void func_800318D8(u8 *arg0);
@@ -1791,7 +1791,7 @@ extern u8 D_8010A461[11]; /* PS1-layout: elements 1, 3, .. 11 of the 12-byte pai
 extern u8 D_8010A46D[11]; /* PS1-layout: the same for the table D_8010A46C */
 
 /* Counts f0B down and updates the look that f0F selects (the halfword +0x9A, or the bytes +0x96/+0x97 from
- * D_8010A460/D_8010A46C with func_8002CA10). While f0B runs and pos.y < 0 it moves the record; otherwise it
+ * D_8010A460/D_8010A46C with Shadow_queue_at_ground). While f0B runs and pos.y < 0 it moves the record; otherwise it
  * clears f00 (func_800318D8). Unless word +0xBC mask 0x02000000 ends the pass early, it submits the position
  * (func_800341BC) and processes the record Contact_probe_actor returns (Stage_idx_damage_hit_mask); f08 advances.
  * Slot 1 of the sprite drop's state table (by f08) D_8010A478. */
@@ -1816,7 +1816,7 @@ void Stg_sprite_drop_step(StgRec *obj) {
             *((u8 *)obj + 0x97) = D_8010A46D[idx * 2]; /* PS1-layout */
         }
         obj->f8C = 0x2C808080;
-        func_8002CA10(&obj->pos, 0x30, 0x200, 0);
+        Shadow_queue_at_ground(&obj->pos, 0x30, 0x200, 0);
     }
     if ((obj->f0B != 0) && (obj->pos.y < 0)) {
         /* Caching obj->f44: formlint 17 differing lines. */

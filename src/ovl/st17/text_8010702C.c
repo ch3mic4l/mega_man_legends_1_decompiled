@@ -49,8 +49,8 @@ void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *, s32, s32);
 void Stg_start_first_script_cursor_b(void *arg0, StgInitA *arg1, s32 arg2);
 void Stg_start_second_script_cursor_b(void *arg0, StgInitB *arg1, s32 arg2);
-void func_8002D320(u32, u32, s32);
-s32 func_8002D404(u32, s32, s32, u32);
+void Model_rows_copy_with_delta(u32, u32, s32);
+s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
 void Stg_step_model_row_script_pair_33_37_b(u8 *rec, void *cur);
 extern s32 D_800C4C58;
 
@@ -169,7 +169,7 @@ typedef struct {
     s8 f11;         /* 0x11 */
 } StgScriptCur;
 PS1_LAYOUT(StgScriptCur, 0x14);
-/* Steps the two byte scripts of cur (first at f04 and fE, second at f08 and f11): next byte 0x7E holds, 0x7F wraps to 0, else advances. When the byte read (fC, then fF) differs from the previous one (fD, then f10), calls func_8002D320(rec f88, 0x110010, func_8002D404(byte, 0x33, 0x37, 5)) (0x130012 for the second). */
+/* Steps the two byte scripts of cur (first at f04 and fE, second at f08 and f11): next byte 0x7E holds, 0x7F wraps to 0, else advances. When the byte read (fC, then fF) differs from the previous one (fD, then f10), calls Model_rows_copy_with_delta(rec f88, 0x110010, Math_pack_divmod_scaled(byte, 0x33, 0x37, 5)) (0x130012 for the second). */
 void Stg_step_model_row_script_pair_33_37_b(u8 *rec, void *cur) {
     StgRec *obj = (StgRec *)rec;
     StgScriptCur *cursor = (StgScriptCur *)cur;
@@ -194,7 +194,7 @@ void Stg_step_model_row_script_pair_33_37_b(u8 *rec, void *cur) {
     }
     cursor->fC = PS1_P(u8, cursor->f04)[cursor->fE];
     if ((s8)cursor->fC != cursor->fD) {
-        func_8002D320(obj->f88, 0x110010, func_8002D404((s8)cursor->fC, 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(obj->f88, 0x110010, Math_pack_divmod_scaled((s8)cursor->fC, 0x33, 0x37, 5));
     }
     cursor->fD = cursor->fC;
     idx2 = cursor->f11;
@@ -210,7 +210,7 @@ void Stg_step_model_row_script_pair_33_37_b(u8 *rec, void *cur) {
     }
     cursor->fF = PS1_P(u8, cursor->f08)[cursor->f11];
     if ((s8)cursor->fF != cursor->f10) {
-        func_8002D320(obj->f88, 0x130012, func_8002D404((s8)cursor->fF, 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(obj->f88, 0x130012, Math_pack_divmod_scaled((s8)cursor->fF, 0x33, 0x37, 5));
     }
     cursor->f10 = cursor->fF;
 }
@@ -254,7 +254,7 @@ void St17_group_06_step_text_cursors(u8 *obj_bytes, StgTxtCur *cursor) {
             if (PS1_P(s8, cursor->f8)[cursor->f4] == 0x7F) {
                 cursor->f4 = 0;
             }
-            func_8002D320(((StgRec *)obj_bytes)->f88, 0x110010, func_8002D404(PS1_P(s8, cursor->f8)[cursor->f4], 0x33, 0x37, 5));
+            Model_rows_copy_with_delta(((StgRec *)obj_bytes)->f88, 0x110010, Math_pack_divmod_scaled(PS1_P(s8, cursor->f8)[cursor->f4], 0x33, 0x37, 5));
             cursor->f5 = PS1_P(s8, cursor->f8)[cursor->f4 + 1];
             cursor->f4 = cursor->f4 + 2;
         }
@@ -266,7 +266,7 @@ void St17_group_06_step_text_cursors(u8 *obj_bytes, StgTxtCur *cursor) {
             if (PS1_P(s8, cursor->fC)[cursor->f6] == 0x7F) {
                 cursor->f6 = 0;
             }
-            func_8002D320(((StgRec *)obj_bytes)->f88, 0x130012, func_8002D404(PS1_P(s8, cursor->fC)[cursor->f6], 0x33, 0x37, 5));
+            Model_rows_copy_with_delta(((StgRec *)obj_bytes)->f88, 0x130012, Math_pack_divmod_scaled(PS1_P(s8, cursor->fC)[cursor->f6], 0x33, 0x37, 5));
             cursor->f7 = PS1_P(s8, cursor->fC)[cursor->f6 + 1];
             cursor->f6 = cursor->f6 + 2;
         }
@@ -436,7 +436,7 @@ void Stg_init_script_pair_cursor(StgRec *unused, StgTabRec *t, s32 script_index)
 /* Steps the two halfword scripts of the block at the record's +0x4E0 (St17_timed_paired_script_actor_update, every frame):
  * pointer f0C / index f04, then pointer f10 / index f0A; a next halfword of 0x3FFF holds, 0x7FFF wraps to 0, else advances.
  * When the value read (f00, f06) differs from the previous one (f02, f08), it goes to the model record at f88 through
- * func_8002D404(value, 0x33, 0x37, 5) and func_8002D320 (pairs 0x110010, then 0x130012). The previous value is then updated. */
+ * Math_pack_divmod_scaled(value, 0x33, 0x37, 5) and Model_rows_copy_with_delta (pairs 0x110010, then 0x130012). The previous value is then updated. */
 void St17_step_actor_script_pair(void *rec, void *block) {
     StgTabRec *scripts = (StgTabRec *)block;
     u32 val;
@@ -454,7 +454,7 @@ void St17_step_actor_script_pair(void *rec, void *block) {
     val = *(u16 *)(PS1_P(u8, (u32)scripts->f0C) + scripts->f04 * 2);
     scripts->f00 = val;
     if ((s16)val != scripts->f02) {
-        func_8002D320(((StgRec *)rec)->f88, 0x110010, func_8002D404((s16)val, 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(((StgRec *)rec)->f88, 0x110010, Math_pack_divmod_scaled((s16)val, 0x33, 0x37, 5));
     }
     scripts->f02 = scripts->f00;
 
@@ -471,7 +471,7 @@ void St17_step_actor_script_pair(void *rec, void *block) {
     val = *(u16 *)(PS1_P(u8, (u32)scripts->f10) + scripts->f0A * 2);
     scripts->f06 = val;
     if ((s16)val != scripts->f08) {
-        func_8002D320(((StgRec *)rec)->f88, 0x130012, func_8002D404((s16)val, 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(((StgRec *)rec)->f88, 0x130012, Math_pack_divmod_scaled((s16)val, 0x33, 0x37, 5));
     }
     scripts->f08 = scripts->f06;
 }
@@ -564,7 +564,7 @@ void Stg_start_second_script_cursor_c(void *unused_owner, StgInitB *cursor, s32 
     cursor->f08 = D_8011B780[script_index];
 }
 
-/* Steps the two byte scripts of cur (first at f04 and fE, second at f08 and f11): next byte 0x7E holds, 0x7F wraps to 0, else advances. When the byte read (fC, then fF) differs from the previous one (fD, then f10), calls func_8002D320(rec f88, 0x10000F, func_8002D404(byte, 0x33, 0x37, 5)) (0x120011 for the second). */
+/* Steps the two byte scripts of cur (first at f04 and fE, second at f08 and f11): next byte 0x7E holds, 0x7F wraps to 0, else advances. When the byte read (fC, then fF) differs from the previous one (fD, then f10), calls Model_rows_copy_with_delta(rec f88, 0x10000F, Math_pack_divmod_scaled(byte, 0x33, 0x37, 5)) (0x120011 for the second). */
 void Stg_step_model_row_script_pair_rows_10_12_a(u8 *rec, void *cur) {
     StgRec *obj = (StgRec *)rec;
     StgScriptCur *cursor = (StgScriptCur *)cur;
@@ -589,7 +589,7 @@ void Stg_step_model_row_script_pair_rows_10_12_a(u8 *rec, void *cur) {
     }
     cursor->fC = PS1_P(u8, cursor->f04)[cursor->fE];
     if ((s8)cursor->fC != cursor->fD) {
-        func_8002D320(obj->f88, 0x10000F, func_8002D404((s8)cursor->fC, 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(obj->f88, 0x10000F, Math_pack_divmod_scaled((s8)cursor->fC, 0x33, 0x37, 5));
     }
     cursor->fD = cursor->fC;
     idx2 = cursor->f11;
@@ -605,7 +605,7 @@ void Stg_step_model_row_script_pair_rows_10_12_a(u8 *rec, void *cur) {
     }
     cursor->fF = PS1_P(u8, cursor->f08)[cursor->f11];
     if ((s8)cursor->fF != cursor->f10) {
-        func_8002D320(obj->f88, 0x120011, func_8002D404((s8)cursor->fF, 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(obj->f88, 0x120011, Math_pack_divmod_scaled((s8)cursor->fF, 0x33, 0x37, 5));
     }
     cursor->f10 = cursor->fF;
 }
@@ -712,7 +712,7 @@ void Stg_start_second_script_cursor_d(void *unused_owner, StgInitB *cursor, s32 
     cursor->f08 = D_8011B804[script_index];
 }
 
-/* Steps the two byte scripts of cur (first at f04 and fE, second at f08 and f11): next byte 0x7E holds, 0x7F wraps to 0, else advances. When the byte read (fC, then fF) differs from the previous one (fD, then f10), calls func_8002D320(rec f88, 0x10000F, func_8002D404(byte, 0x33, 0x37, 5)) (0x120011 for the second). */
+/* Steps the two byte scripts of cur (first at f04 and fE, second at f08 and f11): next byte 0x7E holds, 0x7F wraps to 0, else advances. When the byte read (fC, then fF) differs from the previous one (fD, then f10), calls Model_rows_copy_with_delta(rec f88, 0x10000F, Math_pack_divmod_scaled(byte, 0x33, 0x37, 5)) (0x120011 for the second). */
 void Stg_step_model_row_script_pair_rows_10_12_b(u8 *rec, void *cur) {
     StgRec *obj = (StgRec *)rec;
     StgScriptCur *cursor = (StgScriptCur *)cur;
@@ -737,7 +737,7 @@ void Stg_step_model_row_script_pair_rows_10_12_b(u8 *rec, void *cur) {
     }
     cursor->fC = PS1_P(u8, cursor->f04)[cursor->fE];
     if ((s8)cursor->fC != cursor->fD) {
-        func_8002D320(obj->f88, 0x10000F, func_8002D404((s8)cursor->fC, 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(obj->f88, 0x10000F, Math_pack_divmod_scaled((s8)cursor->fC, 0x33, 0x37, 5));
     }
     cursor->fD = cursor->fC;
     idx2 = cursor->f11;
@@ -753,7 +753,7 @@ void Stg_step_model_row_script_pair_rows_10_12_b(u8 *rec, void *cur) {
     }
     cursor->fF = PS1_P(u8, cursor->f08)[cursor->f11];
     if ((s8)cursor->fF != cursor->f10) {
-        func_8002D320(obj->f88, 0x120011, func_8002D404((s8)cursor->fF, 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(obj->f88, 0x120011, Math_pack_divmod_scaled((s8)cursor->fF, 0x33, 0x37, 5));
     }
     cursor->f10 = cursor->fF;
 }
@@ -795,7 +795,7 @@ void St17_group_09_step_text_cursors(u8 *obj_bytes, u8 *record_bytes) {
             if (PS1_P(s8, cursor->f8)[cursor->f4] == 0x7F) {
                 cursor->f4 = 0;
             }
-            func_8002D320(((StgRec *)obj_bytes)->f88, 0x10000F, func_8002D404(PS1_P(s8, cursor->f8)[cursor->f4], 0x33, 0x37, 5));
+            Model_rows_copy_with_delta(((StgRec *)obj_bytes)->f88, 0x10000F, Math_pack_divmod_scaled(PS1_P(s8, cursor->f8)[cursor->f4], 0x33, 0x37, 5));
             cursor->f5 = PS1_P(s8, cursor->f8)[cursor->f4 + 1];
             cursor->f4 = cursor->f4 + 2;
         }
@@ -807,7 +807,7 @@ void St17_group_09_step_text_cursors(u8 *obj_bytes, u8 *record_bytes) {
             if (PS1_P(s8, cursor->fC)[cursor->f6] == 0x7F) {
                 cursor->f6 = 0;
             }
-            func_8002D320(((StgRec *)obj_bytes)->f88, 0x120011, func_8002D404(PS1_P(s8, cursor->fC)[cursor->f6], 0x33, 0x37, 5));
+            Model_rows_copy_with_delta(((StgRec *)obj_bytes)->f88, 0x120011, Math_pack_divmod_scaled(PS1_P(s8, cursor->fC)[cursor->f6], 0x33, 0x37, 5));
             cursor->f7 = PS1_P(s8, cursor->fC)[cursor->f6 + 1];
             cursor->f6 = cursor->f6 + 2;
         }

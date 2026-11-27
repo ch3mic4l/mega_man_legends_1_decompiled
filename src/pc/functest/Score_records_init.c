@@ -1,6 +1,6 @@
-/* Equivalence test of the FUNCTIONAL `func_80067E6C` (src/main/game_80064060.c): fills the 15 sixteen-byte records at D_800C1B94 from the constant tables
+/* Equivalence test of the FUNCTIONAL `Score_records_init` (src/main/game_80064060.c): fills the 15 sixteen-byte records at D_800C1B94 from the constant tables
  * (arg0 == 0) or restores them from the saved copy at D_800B7AF0 (arg0 != 0). Boot rung of `build/pc/fncov/default.json`.
- * The expectation comes from the original asm, read instruction by instruction (func_80067E6C.s of the matching build's split):
+ * The expectation comes from the original asm, read instruction by instruction (Score_records_init.s of the matching build's split):
  *
  *   - arg0 is a 32-bit register tested against zero only: any nonzero value (negative, 0x80000000, 0x10000, ...) takes the restore path;
  *   - restore: Memory_copy_blocks16(D_800B7AF0, D_800C1B94, 15): 15 blocks of 16 bytes, so 0xF0 bytes, nothing outside them;
@@ -27,7 +27,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void func_80067E6C(s32 arg0);
+void Score_records_init(s32 arg0);
 
 #define T_FF64 0x0008FF64u /* D_8008FF64 */
 #define T_D034 0x0008D034u /* D_8008D034 */
@@ -191,7 +191,7 @@ static void run_case(s32 arg0) {
 
     for (w = 0; w < NW; w++)
         memcpy(ps1ram + W[w].lo, before[w], W[w].len);
-    func_80067E6C(arg0);
+    Score_records_init(arg0);
     ncalls++;
     if (arg0 != 0)
         nrestore++;
@@ -199,11 +199,11 @@ static void run_case(s32 arg0) {
         if (memcmp(ps1ram + W[w].lo, want_c[w], W[w].len) != 0)
             ok = 0;
     if (!ok)
-        fprintf(stderr, "func_80067E6C: arg0 0x%X: memory differs\n", (u32)arg0);
+        fprintf(stderr, "Score_records_init: arg0 0x%X: memory differs\n", (u32)arg0);
     FT_CHECK(ok);
 }
 
-void functest_func_80067E6C(void) {
+void functest_Score_records_init(void) {
     static const s32 ARGS[] = {0, 1, -1, (s32)(1u << 31), 0x7FFFFFFF, 0x100, 0x10000, 0xFF, (s32)0xFFFF0000u};
     u32 i;
 
@@ -226,7 +226,7 @@ void functest_func_80067E6C(void) {
             put32(ps1ram + T_813C, 4 * j, 0x4000 + j);
             put32(ps1ram + T_8148, 4 * j, 0x5000 + j);
         }
-        func_80067E6C(0);
+        Score_records_init(0);
         FT_CHECK(get32(ps1ram + DEST + 4 * 16, 0) == 0x1004u && get32(ps1ram + DEST + 4 * 16, 4) == 0x2008u && get32(ps1ram + DEST + 4 * 16, 8) == 0x2009u &&
                  get32(ps1ram + DEST + 4 * 16, 12) == 0);
         FT_CHECK(get32(ps1ram + DEST + 9 * 16, 0) == 0x4000u && get32(ps1ram + DEST + 9 * 16, 4) == 0x3000u && get32(ps1ram + DEST + 9 * 16, 8) == 0x3001u &&

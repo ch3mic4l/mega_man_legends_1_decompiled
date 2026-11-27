@@ -12,7 +12,7 @@
  *     block per sector by LoadImage; 6 is the sound bank (header copy by Memory_copy_words and SsVabOpenHeadSticky, then SsVabTransBodyPartly until it answers the
  *     bank's own id, SsVabTransCompleted(1) after each); every sector clears its flag and steps D_800987A8 (10 wraps to 0).
  *
- * The four CD routines, func_8001B33C and the five library calls are recorded (ft_hook_ldr, wraps.c), with Cd_state, the sub-state and the ring index at the
+ * The four CD routines, Sound_stop_used_slots and the five library calls are recorded (ft_hook_ldr, wraps.c), with Cd_state, the sub-state and the ring index at the
  * call and the rectangle LoadImage is given; the copy routines run for real in both runs. The model's and the C's whole RAM and call logs must agree, on
  * literal rows (their results written out here by hand) and on random scenes from every Cd_state, sub-state and record type. */
 #include "functest.h"

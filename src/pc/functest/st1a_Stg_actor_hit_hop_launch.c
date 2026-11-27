@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of `Stg_actor_hit_hop_launch` of the st1a overlay (src/ovl/st1a/text_8010C530.c, FAKEMATCH(reload-block); the same asm as st09 Stg_actor_hit_hop_launch, src/pc/functest/st09_Stg_actor_hit_hop_launch.c; the C symbol of the PC build is st1a__Stg_actor_hit_hop_launch). The asm (Stg_actor_hit_hop_launch.s of the matching
+/* Equivalence test of `Stg_actor_hit_hop_launch` of the st1a overlay (src/ovl/st1a/text_8010C530.c, FAKEMATCH(F1); the same asm as st09 Stg_actor_hit_hop_launch, src/pc/functest/st09_Stg_actor_hit_hop_launch.c; the C symbol of the PC build is st1a__Stg_actor_hit_hop_launch). The asm (Stg_actor_hit_hop_launch.s of the matching
  * build's split, 128 bytes), in order, s0 = the record:
  *   - Stg_actor_hop_wall_stop(rec); v0 = lb 0x74(s0); if v0 != 0 skip to the last call;
  *   - halfword 0x44 = 0x40; halfword 0x46 = (lbu 9(s0) == 6) ? -0xE0 : -0xA0; halfword 0x4E = 0x20; byte 0xA = lbu 0xA(s0) + 1;
@@ -118,6 +118,7 @@ static int run_case(const char *what, u32 seed, unsigned f74, unsigned f09, unsi
     int ok = 1;
     unsigned f;
     u8 *r;
+    FtGenHook *saved_hook = ft_gen_hook;
 
     memcpy(ps1ram, pat_ram, PS1_RAM_SIZE);
     for (k = 0; k < SZ_R; k++) {
@@ -138,7 +139,8 @@ static int run_case(const char *what, u32 seed, unsigned f74, unsigned f09, unsi
     clog.n = 0;
     ft_gen_hook = gen;
     st1a__Stg_actor_hit_hop_launch((StgRec *)(ps1ram + REC));
-    ft_gen_hook = NULL;
+    ft_gen_hook = saved_hook;
+    FT_CHECK(ft_gen_hook == saved_hook);
 
     if (clog.n != mlog.n || memcmp(clog.c, mlog.c, sizeof(Call) * (size_t)(mlog.n < MAXCALL ? mlog.n : MAXCALL)) != 0) {
         fprintf(stderr, "st1a Stg_actor_hit_hop_launch (%s, seed %u): the call log differs (%d calls, model %d)\n", what, seed, clog.n, mlog.n);
@@ -212,5 +214,7 @@ void functest_st1a_Stg_actor_hit_hop_launch(void) {
     }
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);
     memcpy(g_scratch, old_scr, PS1_SCRATCH_SIZE);
+    FT_CHECK(memcmp(ps1ram, old_ram, PS1_RAM_SIZE) == 0);
+    FT_CHECK(memcmp(g_scratch, old_scr, PS1_SCRATCH_SIZE) == 0);
     free(old_ram);
 }
