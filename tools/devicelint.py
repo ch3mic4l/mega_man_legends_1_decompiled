@@ -3361,7 +3361,8 @@ def lint_range(args):
         tar = subprocess.run(["git", "archive", head, "include"], capture_output=True)
         if tar.returncode == 0:
             subprocess.run(["tar", "-x", "-C", tmp], input=tar.stdout, check=True)
-        total, accepted = 0, lint_accepted.Accepted()
+        total, accepted, baseline = 0, lint_accepted.Accepted(), lint_accepted.Baseline()
+        head_sha = git_out("rev-parse", "--verify", head + "^{commit}").strip()
         for p in sorted(n for n in names if n.endswith(".c") and ps1_source(n)):
             try:
                 new = git_out("show", f"{head}:{p}")
@@ -3372,9 +3373,9 @@ def lint_range(args):
             except RuntimeError:
                 old = ""
             for h in lint_source(old or None, new, os.path.join(tmp, "include")):
-                if not report(p, h, new, accepted):
+                if not report(p, h, new, accepted, baseline, head_sha):
                     total += 1
-        print(f"devicelint --range: {total} finding(s)", file=sys.stderr)
+        print(f"devicelint --range: {total} finding(s){lint_accepted.skipped_note(baseline.skipped)}", file=sys.stderr)
         return 1 if total else 0
     except (RuntimeError, OSError, subprocess.CalledProcessError, lint_accepted.LoadError) as e:
         print(f"devicelint --range: {e}", file=sys.stderr)
@@ -3383,13 +3384,19 @@ def lint_range(args):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
-def report(path, h, source_text, accepted):
+def report(path, h, source_text, accepted, baseline=None, head=None):
     """Print one finding; True when an entry of the accepted-findings list (`config/lint_accepted.yaml`, m7-linttool1fix2) takes it:
-    then it is printed as `ACCEPTED (<id>): ...` and not counted."""
+    then it is printed as `ACCEPTED (<id>): ...` and not counted. In a range (`baseline`, `head`: the checked commit), an entry of
+    the baseline (`config/lint_baseline/`, user 2026-11-26 "Baseline them") takes a finding on a function whose body is the baseline's
+    or a proven rename of it: `BASELINE (<id>): ...`, not counted."""
     line, func, rid, msg = h
     hit = accepted.device(path, func, f"{rid} {RULE[rid][1]}", msg, source_text)
-    print(f"ACCEPTED ({hit}): {fmt(path, h)}" if hit else fmt(path, h))
-    return hit is not None
+    if hit:
+        print(f"ACCEPTED ({hit}): {fmt(path, h)}")
+        return True
+    base = baseline.match("devicelint", f"{rid} {RULE[rid][1]}", path, func, msg, source_text, head) if baseline else None
+    print(f"BASELINE ({base}): {fmt(path, h)}" if base else fmt(path, h))
+    return base is not None
 
 
 def lint_tree(dirs):
