@@ -246,14 +246,22 @@ def deps(tree, units, src):
     return out
 
 
-def includers(tree, units, paths):
-    """The unit sources of `units` (in revision tree `tree`) whose preprocessing reads one of `paths`."""
+def includers(tree, units, paths, seen=None):
+    """The unit sources of `units` (in revision tree `tree`) whose preprocessing reads one of `paths`. `seen` (a set) gets the
+    members of `paths` some unit reads."""
     paths = set(paths)
     if not paths:
         return set()
     srcs = sorted(s for s in units.index if (tree / s).exists())
+    out = set()
     with ThreadPoolExecutor(JOBS) as ex:
-        return {s for s, d in zip(srcs, ex.map(lambda s: deps(tree, units, s), srcs)) if d & paths}
+        for s, d in zip(srcs, ex.map(lambda s: deps(tree, units, s), srcs)):
+            hit = d & paths
+            if hit:
+                out.add(s)
+                if seen is not None:
+                    seen |= hit
+    return out
 
 
 def tiers_in(tree, sources, units):
@@ -349,16 +357,17 @@ def measure(tip, base, cwd=ROOT, workdir=None, notes=None):
         srcs_b = {a for _, a, _ in files if a and a in ub}
         srcs_t = {b for _, _, b in files if b and b in ut}
         other = {p for _, a, b in files for p in (a, b) if p and p not in ub and p not in ut}
+        included = set()                         # the members of `other` some unit reads, at either revision
         if other:
-            srcs_b |= includers(tb, ub, other)
-            srcs_t |= includers(tt, ut, other)
+            srcs_b |= includers(tb, ub, other, included)
+            srcs_t |= includers(tt, ut, other, included)
         # a unit read on one side is read on the other too (a function may move between a changed and an unchanged file)
         srcs_b |= {s for s in srcs_t if s in ub}
         srcs_t |= {s for s in srcs_b if s in ut}
         bt = tiers_in(tb, srcs_b, ub)
         tpt = tiers_in(tt, srcs_t, ut)
     for p in sorted(other):
-        if p.endswith(".c") and not p.endswith(".inc.c") and p not in srcs_b | srcs_t:
+        if p.endswith(".c") and not p.endswith(".inc.c") and p not in included:
             # a .c that is neither a unit nor read by one: the build does not compile it either; said, never silently dropped
             print(f"demotecheck: {p} is no unit at either revision and no unit includes it: not read", file=sys.stderr)
             if notes is not None:

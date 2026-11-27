@@ -286,6 +286,27 @@ def test_fixture_rename_without_its_config_is_said_not_dropped(repo, capsys):
     assert json.loads(out)["unread"] == ["src/main/renamed.c"]
 
 
+# --- m7-demtrip1fix review P3: a changed non-unit .c that a unit includes is read through it, never reported unread ---------------
+
+def test_fixture_included_non_unit_c_is_read_not_unread(repo, capsys):
+    (repo / "src/main/shared.c").write_text("void func_80010040(void) { }\n")
+    (repo / "src/main/lonely.c").write_text("int lonely;\n")              # a .c no unit includes
+    commit(repo, A_BASE + '#include "shared.c"\n', "a.c includes shared.c")
+    sh(repo, "git", "branch", "-f", "master", "HEAD")
+    tip = commit(repo, "INCLUDE_ASM(\"asm/us/main/nonmatchings/a\", func_80010040);\n", "shared only", path="src/main/shared.c")
+    (repo / "src/main/lonely.c").write_text("int lonely = 1;\n")
+    tip = commit(repo, None, "lonely too")
+    assert sh(repo, "git", "diff", "--name-only", "master", tip).split() == ["src/main/lonely.c", "src/main/shared.c"]
+    rc = dc.main([tip, "--against", "master", "--repo", str(repo)])
+    out, err = capsys.readouterr()
+    assert rc == 1 and "DEMOTED main:func_80010040 MATCHING -> ASM" in out, out     # classified through a.c
+    assert "1 unit file(s) read" in out
+    assert "shared.c" not in err
+    assert "src/main/lonely.c is no unit at either revision and no unit includes it: not read" in err
+    rc, out = run_main(repo, tip, "--json", capsys=capsys)
+    assert json.loads(out)["unread"] == ["src/main/lonely.c"]
+
+
 def test_fixture_bad_revision_is_exit_2(repo, capsys):
     rc, out = run_main(repo, "nosuchrev", capsys=capsys)
     assert rc == 2 and "ERROR" in out
