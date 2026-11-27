@@ -334,7 +334,7 @@ void St06_select_mode_from_event_flags(StgRec *r) {
             }
             r->f330 = 0;
             r->f09 = v;
-            STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
+            ((StgStateHw *)r)->state_f0B = 0; /* PS1-layout: state and f0B as one halfword */
         }
     }
 }
