@@ -430,7 +430,7 @@ extern u32 D_80117518[];
  * calls Stg_take_hit_knock_back, stores 1 (f0C == 0) or func_8003648C(the StgTabRec sub-record at +0x4E0) in its word f10 (+0x4F0), then runs the state handler D_80117518[f09];
  * unless f08 == 2 it also calls Stg_actor_chaser_check_wall_and_ground and Stg_actor_queue_hit_test, and func_8002C8CC(0x118, 0x200) when f00 & 2.
  * The same function as st1a Stg_actor_chaser_frame_update (identical asm, F789). */
-/* Functest: src/pc/functest/st13_Stg_actor_chaser_frame_update.c. With tab set after Stg_take_hit_knock_back it is 16 lines off, 304 vs 316 B (docs/hard-m7-rul111c.md). */
+/* Functest: src/pc/functest/st13_Stg_actor_chaser_frame_update.c. With tab set after Stg_take_hit_knock_back it is 16 lines off, 304 vs 316 B (docs/hard/hard-m7-rul111c.md). */
 /* FAKEMATCH(addr-across-call, edited body): the sub-record's address tab is formed at entry and held across Stg_take_hit_knock_back for the call and the f10 stores (D7 R1, refused 2026-11-09) */
 void Stg_actor_chaser_frame_update(StgRec *rec) {
     StgMove *m = (StgMove *)rec;

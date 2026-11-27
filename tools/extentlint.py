@@ -1854,7 +1854,7 @@ class ExtentWalker(FieldWalker):
 # empty-paren declaration of a function the file defines with parameters is still a hit (m7-mainname34 r1, orchestrator 2026-11-25 20:40).
 RULED_EMPTY_PAREN = {
     ("src/ovl/st0e/text_8010148C.c", "func_801021D4", "void func_801021D4();"):
-        "user 2026-11-01 (stagesingle1/4 r1, docs/lane-rules-functions.md): the fewer-arguments call from St0e_init_scene_actor is allowed "
+        "user 2026-11-01 (stagesingle1/4 r1, docs/lane-rules-promotion.md [M7]): the fewer-arguments call from St0e_init_scene_actor is allowed "
         "because func_801021D4 never reads its second and third parameters",
 }
 

@@ -54,14 +54,14 @@ int main(int argc,char **argv) {
 '''
 
 
-def build_replay(output):
+def build_replay(output, scratch_parent=None):
     """Use the native build's DSP compile flags for a scratch replay executable."""
     import shlex
     commands = subprocess.check_output(['ninja','-f','build/pc/build.ninja','-t','commands',
                                        'build/pc/obj/src/pc/spu/reverb.o'],cwd=ROOT,text=True)
     command = shlex.split(commands.splitlines()[-1])
     command = command[:command.index('-MMD')]
-    with tempfile.TemporaryDirectory(prefix='r4-wet-replay-') as scratch:
+    with tempfile.TemporaryDirectory(prefix='r4-wet-replay-', dir=scratch_parent) as scratch:
         source = Path(scratch)/'replay.c'
         source.write_text(REPLAY)
         subprocess.run(command+['-no-pie',str(source),'src/pc/spu/spu_ram.c','-o',str(output)],cwd=ROOT,check=True)

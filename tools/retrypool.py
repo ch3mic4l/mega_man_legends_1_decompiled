@@ -32,8 +32,8 @@ DURATION_VALUE = re.compile(DURATION, re.I)
 UPPER_BOUND = re.compile(
     rf"(?:≤|<=|at most\s+|(?:maximum|max|up to|no more than)\s*:?\s*)\s*{DURATION}"
     rf"|{DURATION}\s+(?:(?:farm|job|queue|client)\s+)?(?:limit|cap|deadline)\b", re.I)
-HARD_ROW = re.compile(r"\[[^\]]+\]\((?:\.\./)?(docs/hard-[\w.-]+\.md)#L([1-9]\d{0,7})\)")
-HARD_PATH = re.compile(r"docs/hard-[\w.-]+\.md\b")
+HARD_ROW = re.compile(r"\[[^\]]+\]\((?:\.\./)?(docs/(?:hard/)?hard-[\w.-]+\.md)#L([1-9]\d{0,7})\)")
+HARD_PATH = re.compile(r"docs/(?:hard/)?hard-[\w.-]+\.md\b")
 SYMBOL = re.compile(r"^(\w+)\s*=\s*(0x[0-9a-fA-F]+);\s*//.*\btype:func\b", re.M)
 DEFAULT_NAME = re.compile(r"func_([0-9a-fA-F]{8})")
 HEADING = re.compile(r"^#{1,6}\s+(.*)$")

@@ -3,6 +3,9 @@
 
 usage: docunion.py [--resolve OUT] BASE OURS THEIRS UNION [BASE2 ...]   (the merge stages and the merged file; exit 0 ok, 1 refused, 2 usage/read error)
 
+Since m7-namesplit1 the same check runs on each part of docs/naming/ and docs/naming-log/ (tools/orch/mergetip.sh); the text is
+read the same way.
+
 `tools/orch/mergetip.sh` resolves a conflict in these files with `git merge-file --union`, which keeps both sides of every conflict
 hunk. When both sides hold the same lines in a hunk (a section the lane already merged from master, next to new text that differs),
 the union keeps both copies: t353 (2026-11-24 12:30, merged as 42fe69e015) put `### m7-stgapply38 r1` into docs/naming.md a second

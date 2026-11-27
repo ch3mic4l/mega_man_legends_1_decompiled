@@ -1,0 +1,20 @@
+# Names: shl_0d
+
+Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the name rows of shl_0d, each under the heading and table header it had there; the prose of a section is in `docs/naming/notes.md`. A new row goes under its task's heading (add the heading and the table header when the section is new). A link `naming-log.md#x` in a row names a section now in `docs/naming-log/<unit>.md`.
+
+### The farmhits22 conversion (m7-farmhits22 r1, 2026-10-27): name kept
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `shl_0d 0x800D8988` | same | func | kept (FUNCTIONAL): per-frame step of a lit effect (level ramp, end by func_800D8A6C or the player's timer, sound 0x137); the helpers it calls are unread |
+
+## Per-task naming notes
+
+| `shl_0d 0x800D8840` | `Shl_initialize_segmented_beam` | func | behaviour (m7-shlname1 r1, the earlier proposal applied): state 0 seeds the beam from the player's slot-0xD variant, builds transform and contact segments and plays sound 0x136. The extentlint finding fixed: the row view goes through `PL_WORK.f4F4` (tools/diff.py MATCH). |
+| `shl_0d 0x800D8988` | `Shl_update_segmented_beam` (was `func_800D8988`) | func | behaviour (proposed while FUNCTIONAL; renamed in m7-shlname3 r1 now that it is FAKEMATCH and `tools/fakematch.py --check --range` accepts a `[sym]` default-name rename): the beam's per-frame step: grows the level, probes the path (`Shl_probe_beam_path`), ends on `Shl_test_player_effect_end` or the player's timer +0x562, else redraws it (`Shl_update_beam_transform`). |
+| `shl_0d 0x800D8AB8` | `Shl_update_beam_transform` | func | behaviour (m7-shlname1 r1, the earlier proposal applied): aim/origin matrix from D_800B5578, path step and level-dependent beam length. |
+| `shl_0d 0x800D8D08` | `Shl_append_beam_segments` (was `func_800D8D08`) | func (FUNCTIONAL) | m7-shlname4 r1: behaviour: steps the beam from its fixed-point origin by the f44/f46/f48 direction and appends each 8-step segment (and a short tail) as a near-object pair through `func_8003430C` (proposed `Nearobj_append_pair`) with colour mask 0x08000000, clearing its two words at +0xCC. Test `src/pc/functest/shl_0d_Shl_append_beam_segments.c` |
+| `shl_0d 0x800D8D08` | `Shl_update_beam_contact` | func | superseded: named `Shl_append_beam_segments` (m7-shlname4 r1). Proposed; FUNCTIONAL: register full/short beam segments, clear contacts. |
+| `shl_0d 0x800D9010` | `Shl_probe_beam_path` | func | behaviour: first path hit index plus one; optional effect 0x8A at start. |
+| `shl_0d 0x800D91FC` | `Shl_test_beam_contact` | func | behaviour: any full-segment contact word has flags outside address mask. |
+| `shl_0d D_800D9268` | `Shl_beam_widths` | data | proposed; width at +0xC0 feeds contact endpoints; initializer extent finding defers it. |

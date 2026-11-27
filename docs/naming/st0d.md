@@ -1,0 +1,262 @@
+# Names: st0d
+
+Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the name rows of st0d, each under the heading and table header it had there; the prose of a section is in `docs/naming/notes.md`. A new row goes under its task's heading (add the heading and the table header when the section is new). A link `naming-log.md#x` in a row names a section now in `docs/naming-log/<unit>.md`.
+
+## Names
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0d 0x80109BB0` | `St0d_dispatch_animation_preview` (was `func_80109BB0`) | func | Applied by m7-stgfam5plus6 r1; [source proposal and behaviour](naming-log.md#m7-stgfam5plus6-r1-dispatch). Table `D_8010E4D4` (8010E4D4): `St0d_animation_preview_init`, `St0d_animation_preview_step`. Applied identifier-only from the m7-stgfam5plus6 r1 individual proposal. |
+| `st0d 0x8010B010` | `St0d_dispatch_spiral_emitter` (was `func_8010B010`) | func | Applied by m7-stgfam5plus6 r1; [source proposal and behaviour](naming-log.md#m7-stgfam5plus6-r1-dispatch). Table `D_801124CC` (801124CC): `Stg_slot_emitter_init`, `Stg_slot_emitter_spiral_step`, `St0d_defer_record_48_free_B27C`. Applied identifier-only from the m7-stgfam5plus6 r1 individual proposal. |
+| `st0d 0x8010B508` | `St0d_dispatch_spread_emitter` (was `func_8010B508`) | func | Applied by m7-stgfam5plus6 r1; [source proposal and behaviour](naming-log.md#m7-stgfam5plus6-r1-dispatch). Table `D_801124D8` (801124D8): `Stg_slot_emitter_init`, `Stg_slot_emitter_spread_step`, `St0d_defer_record_48_free_B27C`. Applied identifier-only from the m7-stgfam5plus6 r1 individual proposal. |
+| `st0d 0x801005B8` | `St0d_step_entry_flag_606_transition` | func | Behaviour (m7-stgsingle14 r1). Boat Shop entry table D_8010C33C[0]. Installs D_8010C780 and calls func_80100BA4(1), then consumes flag 0x606 and calls func_80100D54(0xD, 4) to stage the transition. |
+| `st0d 0x801012DC` | `St0d_step_boat_shop_spawn_cue` | func | Behaviour (m7-stgsingle14 r1). Boat Shop entry scene table D_8010CEEC + 0x3C, following cue header 0x01180001. Calls func_8001EAE8 with D_8010C888 and func_80017C30(2). D_80098A72 gates clearing the scene state high bit. |
+| `st0d 0x80101548` | `St0d_set_boat_shop_entry_request` | func | Behaviour (m7-stgsingle14 r1). The callback at 80100F00 and timed callbacks at 80101118 and 801014F0 pass the three modes. The request at D_800C3558 selects stage 0xD and writes the supplied entry at +0x17 and the fixed destination. |
+| `st0d 0x80101A60` | `St0d_step_boat_shop_lake_departure` | func | Behaviour (m7-stgsingle12 r1). D_8010CF54[2] via func_80101608 after the Boat Shop scene. Retires actors, queues CD command (0, 1, 0) and restores the player before requesting st0b entry 2 at (0x3200, -0x262, 0x400) with heading 0x400. See docs/stages.md and the request layout in game_800485E4.c. |
+| `st0d:func_80101034` | `Stg_finish_boat_shop_repair` | func | Behaviour (m7-stgsingle6 r1). `D_8010C840[2]`, the Boat Shop repair finish callback in the chapter 4 to 5 route in `docs/pc-playthrough.md`. Waits for `D_800C356C == 2`, hands back player control and advances the request. |
+| `st0d 0x80101644` | `Stg_step_boat_shop_opening` (was `func_80101644`) | func | Applied by m7-stgapply61 r1 (ruling 23; the proposal of this row; its row in the m7-stgapply61 r1 section below; the D16 hold below has cleared). Proposed. `D_8010CF54` row 0; Boat Shop (`docs/stages.md`), branch on first-visit flag 0x12, place the player, load scene rows and wait for their CD cues. The inherited wide store at StgRec +0xC is a D16 finding. This name awaits a layout-preserving body ruling or repair. |
+| `st0d 0x8010129C` | `St0d_step_boat_shop_cue_fade` | func | Applied by m7-stgapply7 r1 (ruling 23; the m7-stgsingle25 r1 proposal; [m7-stgsingle25 r1](naming-log.md#m7-stgsingle25-r1)). Behaviour (m7-stgsingle25 r1). Cue 6 of the Boat Shop cue table D_8010CEEC. At frame f10 == 0x1E sets mask 0x80 of state and requests fade 0xA (func_80017C30). |
+| `st0d 0x80101268` | `St0d_step_cue_free_actor` | func | Applied by m7-stgapply7 r1 (ruling 23; the m7-stgsingle25 r1 proposal; [m7-stgsingle25 r1](naming-log.md#m7-stgsingle25-r1)). Behaviour (m7-stgsingle25 r1). Cue 5 of the Boat Shop cue table D_8010CEEC. At frame f10 == 0 returns the record at f34 to its pool (func_80031824). |
+| `st0d 0x801011CC` | `St0d_cue_place_boat_shop_actor` | func | Applied by m7-stgapply12 r1 (ruling 23; the m7-stgsingle25 r1 proposal; [m7-stgsingle25 r1](naming-log.md#m7-stgsingle25-r1)). Behaviour (m7-stgsingle25 r1). A cue of the boat shop entry scene table D_8010CEEC (header 0x00E60400): on tick 0 places the record at f24 at (0x84, -0x1DD, -0x104) (pos and the 16.16 position at +0x1C), heading f56 = 0x5C7, and spawns entry D_8010C874 (func_8001EAE8); on tick 0x5A spawns entry D_8010C89C. |
+| `st0d 0x80100184` (proposed) | `Stg_install_kind_handlers` | func | One copy of the 21-copy installer family (the m7-stgname12 r1 family row of `Stg_install_kind_handlers`, widened to 21 copies); reconciled in place by m7-stgapply25 r1 (the m7-stgnamesw1 r1 review, finding 1), was `St0d_install_object_handler_tables`. Stores six st0d table addresses in the scratchpad words 0x58..0x6C, no `D_800B5320` clear. A family name: lane3 or lane6 applies it. |
+| `st0d 0x80107DDC` | `St0d_run_camera_scene_actor` | func | Applied by m7-stgapply1 r1 (ruling 23; the [m7-stgsingle27 r1](naming-log.md#m7-stgsingle27-r1) proposal). Behaviour (m7-stgsingle27 r1). Entry of the st0d object handler table at 0x8010BC60. Saves the previous pose, runs St0d_init_camera_scene_actor when f08 is 0 and Stg_camera_scene_step otherwise (both on the sub-record +0x348), queues a hit test (func_80051B68), draws the shadow under f00 mask 2 and restarts or steps the animation selected by fAC. |
+| `st0d 0x80109834` | `St0d_step_actor_anim_by_index` | func | Applied by m7-stgapply1 r1 (ruling 23; the [m7-stgsingle27 r1](naming-log.md#m7-stgsingle27-r1) proposal). Behaviour (m7-stgsingle27 r1). Entry of the st0d object handler table at 0x8010BC70. On f08 0 it registers the model (func_8002F9C4), sets the scale and colour words, fAC = 0, fAD = 0xFF and advances; each frame it saves the previous pose and starts animation fAC when it changed (func_800322A8), else steps the current one (func_80032488). |
+| `st0d 0x801029D4` | `St0d_run_boat_shop_script_actor` | func | Applied by m7-stgapply1 r1 (ruling 23; the [m7-stgsingle27 r1](naming-log.md#m7-stgsingle27-r1) proposal). Behaviour (m7-stgsingle27 r1). The handler at D_8010BC90. Saves the previous pose, calls D_8010D5D8[f03] (func_80102AD4 or St0d_step_boat_shop_timed_actor) with Scene_work and the two-cursor script record at f4E0, steps the model row scripts (Stg_step_model_row_script_pair_3F, func_801036E0) and restarts or steps the animation fAC. |
+| `st0d 0x8010964C` | `St0d_init_bobbing_mover_params` | func | Applied by m7-stgapply1 r1 (ruling 23; the [m7-stgsingle27 r1](naming-log.md#m7-stgsingle27-r1) proposal). Behaviour (m7-stgsingle27 r1). Called by func_8010957C on f08 0 (st0d object table entry 0x8010BC6C) with the sub-record +0x348, which func_80109714 then uses to move forward, turn and bob pos.y on a sine table. Registers the model and sets scale and colour, then fills the sub-record: speed f0C*10, bob amplitude f0D*10, turn rate (s8)f0E*10, period (s8)f0F, phase 0 and base y pos.y. |
+| `st0d 0x80103CB8` | `St0d_step_model_row_script_7E` | func | Applied by m7-stgapply12 r1 (ruling 23; the m7-stgsingle27 r1 proposal; [m7-stgsingle27 r1](naming-log.md#m7-stgsingle27-r1)). Behaviour (m7-stgsingle27 r1). Called each frame by func_80103828 with the sub-record at f4E0. The single-cursor form of Stg_step_model_row_script_pair_7E: steps the byte script at f04 by index fE (0x7E holds, 0x7F loops to 0) and, when the current byte changes, calls func_8002D320 on the model at f88 for row 0xC000B with the delta func_8002D404(b, 0x1F, 0x21, 8). |
+| `st0d 0x801019B4` | `St0d_step_boat_shop_opening_skippable` | func | Applied by m7-stgapply7 r1 (ruling 23; the m7-stgsingle27 r1 proposal; [m7-stgsingle27 r1](naming-log.md#m7-stgsingle27-r1)). Behaviour (m7-stgsingle27 r1). Entry 1 of D_8010CF54, after Stg_step_boat_shop_opening and before St0d_step_boat_shop_lake_departure. Latches a skip press (func_8001DE84) into state bit 1, runs the scene callback fA4[1] while f08 is not 0xFF and, on a skip without state bit 0x80, requests fade 8 (func_80017C30) and moves to the next phase; then steps the scene script (func_8001EC0C, func_8001F070). |
+| `st0d 0x80102168` | `St0d_init_boat_shop_actor_scripts` | func | Applied by m7-stgapply7 r1 (ruling 23; the m7-stgsingle27 r1 proposal; [m7-stgsingle27 r1](naming-log.md#m7-stgsingle27-r1)). Behaviour (m7-stgsingle27 r1). Entry 0 of D_8010D440, before St0d_step_boat_shop_actor_motion_cues and St0d_step_boat_shop_actor_scene_cues. Sets f00 mask 2, registers the model, sets the scale and colour words, fAC = 0x10, fAD = 0xFF, then starts script 0 on both cursors of the script record (func_8010283C, func_80102864), clears f09 and advances f08. |
+| `st0d 0x80101118` | `St0d_cue_place_pair_and_set_entry` | func | Applied by m7-stgapply12 r1 (ruling 23; the m7-stgsingle27 r1 proposal; [m7-stgsingle27 r1](naming-log.md#m7-stgsingle27-r1)). Behaviour (m7-stgsingle27 r1). Cue 1 of the Boat Shop entry scene table D_8010CEEC (header 0x00B40100). On tick f10 0 places the f24 actor at (0xAE, -0x18A, -0x105) and the f28 actor at (0x56, -0x1DD, -0x14B), both pos and 16.16 position, heading 0x400, then calls St0d_set_boat_shop_entry_request(0, 2). |
+| `st0d 0x80101BE8` | `St0d_cue_free_actors_and_load_3` | func | Applied by m7-stgapply7 r1 (ruling 23; the m7-stgsingle27 r1 proposal; [m7-stgsingle27 r1](naming-log.md#m7-stgsingle27-r1)). Behaviour (m7-stgsingle27 r1). A cue of the Boat Shop scene table D_8010D258 (after the empty func_80101BE0). On tick f10 0 clears mask 2 of the player f00, frees the f2C and f30 actors (func_80031824), spawns entry D_8010CF74 (func_8001EAE8) and calls St0d_load_boat_shop_stage_request(3). |
+| `st0d 0x801014F0` | `St0d_cue_clear_flag_2_and_set_entry` | func | Applied by m7-stgapply7 r1 (ruling 23; the m7-stgsingle27 r1 proposal; [m7-stgsingle27 r1](naming-log.md#m7-stgsingle27-r1)). Behaviour (m7-stgsingle27 r1). Cue of the Boat Shop entry scene table D_8010CEEC (header 0x005F0401, script 1 row 4). On tick f10 0 clears mask 2 of the f28 actor f00; on tick 0x3C calls St0d_set_boat_shop_entry_request(2, 0). |
+| `st0d 0x801014A8` | `St0d_cue_swap_actor_flag_2` | func | Applied by m7-stgapply7 r1 (ruling 23; the m7-stgsingle27 r1 proposal; [m7-stgsingle27 r1](naming-log.md#m7-stgsingle27-r1)). Behaviour (m7-stgsingle27 r1). Cue of the Boat Shop entry scene table D_8010CEEC (header 0x017C0301, script 1 row 3). On tick f10 0 sets mask 2 of the f28 actor f00 and clears mask 2 of the f2C actor f00. |
+| `st0d 0x80102AD4` | `St0d_dispatch_boat_shop_actor_state` | func | Applied by m7-stgapply7 r1 (ruling 23; the m7-stgsingle27 r1 proposal; [m7-stgsingle27 r1](naming-log.md#m7-stgsingle27-r1)). Behaviour (m7-stgsingle27 r1). Entry 0 of D_8010D5D8, called by St0d_run_boat_shop_script_actor. Calls D_8010D5E0[f08] (func_80102B14, then the boat shop timed and walk cue handlers) with the record, Scene_work and the script record. |
+| `st0d 0x8010146C` | `St0d_cue_clear_flag_2_and_turn_actor` | func | Applied by m7-stgapply7 r1 (ruling 23; the m7-stgsingle27 r1 proposal; [m7-stgsingle27 r1](naming-log.md#m7-stgsingle27-r1)). Behaviour (m7-stgsingle27 r1). Cue of the Boat Shop entry scene table D_8010CEEC (header 0x01900201, script 1 row 2). On tick f10 0 clears mask 2 of the f28 actor f00 and sets the f2C actor heading f56 to 0x872. |
+| `st0d 0x80102B14` (type) | `St0dVertexRec` (`vtx`) | type | behaviour (m7-matchsweep4 r1; extent cut to 20 in m7-matchsweep4fix r1): 20 eight-byte vertices from +0x180 whose pad halfword `func_80102B14` sets to a brightness (0x4210, 0xC210); 0x220..0x2C7 opaque (`pad220`), no handler of the kind reads it |
+| `st0d 0x801060A4` | `func_801060A4` (retained) | func | m7-solsw11 r1: random action chooser; actor identity unknown; readable action/countdown locals and three-field tail; FUNCTIONAL (D7 countdowns pointer refused, m7-mfdemote1b) |
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0d 0x80108468`, `st0a 0x80108334`, `st0b 0x80109CB0`, `st17 0x80101A14` | `Stg_rowtab_create` | func | behaviour: allocates a record with `func_80031418`, initialises it as a table of 1..6 rows: a contiguous tag-byte array (record + 0x8C + row) and, 0x80 bytes apart from record + 0x9C, eight 0x10-byte entries per row whose bytes +0..+7 are written (the table's reader is not identified), returns it or NULL |
+
+### The m7-ovlbig1 r1 conversions (lane 3, 2026-10-25): names kept
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `st0d 0x80101644` | same | func | kept: the start-up state machine of an st0d record (state byte f05); the caller was not seen, so no name |
+
+### m7-stageasm7-r1 (2026-10-29)
+
+| Address | New name | Kind | Source |
+|---|---|---|---|
+| `st0d 0x801042D0` | same; parameters `rec`, `aim`, local `fx` | func | behaviour: FUNCTIONAL (372 B vs 364 B device-free, test `st0d_func_801042D0.c`, twin `st0b 0x80111E90`); starts an aim state: position copied into the aim record (`aim`) shifted << 16, entry table picked by f03, two effect slots, row table at +0x14; no name proposed |
+
+### m7-stageasm27-r2 naming pass
+
+| `st0d 0x8010A670` | `func_8010A670` kept (no honest name yet) | func | MATCHING (m7-macretry1 r1): spawns a linked child record, then resets the record's matrix at +0x18 and turns it about Y by f0F. Local `child` already readable. Which object it is is not known. |
+| `st0d 0x801060A4` | `Stg_near_mode2_pick` (was `func_`) | func | m7-stgname4 r1: behaviour: state 1 of the near-actor mode-2 table (Stg_near_mode2_run): draws a step from D_8010E31C (rand): 0 walk (state 2 or 3 by f35E; run speed and animation 2 with f0D mask 0x08, else walk), 1 pause (state 4, idle animation), 2 turn around (f364 = f56 + 0x800, state 5); sets the countdown f350 from a random entry of the chosen D_8010E32C row. FAKEMATCH(countdown-row): rename only, body unchanged |
+
+| `st0d 0x80100BA4` | `Stg_configure_boat_shop_tile` | func | Applied by m7-stgapply1 r1 (ruling 23; the m7-stgsingle4 proposal). The area setups call it to set the tile state and create the case-specific actors. `Map_cell_tile` indexes components at indices 0 and 2 through a halfword pointer cast from `StgPos`. |
+| `st0d 0x8010134C` | `Stg_place_boat_shop_scene_actors` (proposed) | func | `D_8010CEEC[8]` callback at 0x8010CF30 places three actors, frees a fourth and repositions the second actor at pass 0x82. The scene's pointers still need proof of successful allocation and lifetime. |
+
+### m7-solsw136 r1
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `st0d func_80102068` | `func_80102068` (retained) | func | Behaviour (m7-solsw127 r1): Copies the actor motion to its previous-frame fields, dispatches D_8010D440[f08] with its init cursor, then updates the animation when fAC changes. The actor kind is unidentified, and the st17 family member is outside this pool. |
+| `st0d func_80103828` | `func_80103828` (retained) | func | Behaviour (m7-solsw127 r1): Copies actor motion to its previous-frame fields, calls the state and init-script steps, then updates animation when fAC changes. The actor kind is unidentified; the function and shared globals retain their address names. |
+
+### m7-retry16e r2
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `st0d 0x80108468` | `Stg_rowtab_create` | func | kept (m7-frc2, MATCHING now; the name and the long comment stand). Locals already readable. |
+
+| `st0d 0x80109498` | `func_80109498` | func | kept (m7-rul111i r2, MATCHING): Writes a spark quad from the life-indexed UV table and the supplied color. It runs only in the first two phases; the spark family has no established name. |
+| `st0d 0x80104C9C` | `Stg_step_stage_exit_when_bound` (was `func_80104C9C`) | func | named by m7-stgapply43 r1 (both copies with st0b `func_8011285C`, one commit; the row in its section at the end of this file; the "camera" entry is the stage request). Earlier: kept (m7-remb1f r1, MATCHING): runs the player handover/camera sequence; its actor kind is unidentified. Locals `player`, `sound_id`, `set_flag_id`, `test_flag_id`, `camera_entry` replace register names. Camera fields and tables keep offset names pending field identity. |
+| `st0d 0x8010A670` | `func_8010A670` | func | kept (m7-remb1f r1, MATCHING): allocates the companion record, copies its pose and initializes the parent matrix. Existing `rec` and `child` are descriptive; actor identity and dispatch role are unidentified, so global and field names remain. |
+| `st0d 0x8010390C` | `Stg_step_scene_animation` | func | behaviour (m7-remh0 r1, MATCHING): advances the animation script against the scene phase/tick, applies movement and yaw, and selects the next script. Locals `fixed_step`, `position_step`, `scene_tick` describe their values; actor identity, script tables and shared fields retain offset names. |
+| `st0d 0x80109944` | `St0d_animation_preview_init` | func | behaviour (m7-partstore1 r1, MATCHING): initializes the kind 0x55 preview actor and its selector. [Dispatch and field proof](hard/hard-m7-partstore1.md#st0d-animation-preview) |
+| `st0d 0x80101F14` | `St0d_animation_preview_setup` | func | st0d body allocates kind 0x55 with func_80031418 and configures camera and player state; kind-to-preview dispatch in docs/hard/hard-m7-partstore1.md, st0d animation preview |
+| `st0d 0x80109A38` | `St0d_animation_preview_step` | func | st0d D_8010E4D4[1] via func_80109BB0, kind 0x55; setup is St0d_animation_preview_init; dispatch and +0x360 selector in docs/hard/hard-m7-partstore1.md |
+| `st0d 0x80101E74` | `St0d_set_preview_player_pose` | func | st0d direct call from St0d_animation_preview_setup; savedFix, savedPos and savedRot offsets in include/plwork.h; Actor_step_scripted_pose reads them in player mode 3 |
+
+### m7-stgfn1 r1: stage FUNCTIONAL functions named
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0d 0x80108040` | `Stg_camera_scene_step` (was `func_80108040`) | func (FUNCTIONAL) | m7-stgfn1 r1: behaviour: proposal in its comment applied. |
+
+### m7-stgfn2 r1: stage FUNCTIONAL functions named
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0d 0x8010B29C` | `Stg_draw_slot_pair_spiral` | func (proposed) | not applied: m7-stgfn2fix r1 took st0d's rename back. The rename edits the call in its MATCHING caller `func_8010B08C`, which brings that caller into the lint range, and the caller forms its `tab` byte view (`rec + 0x28`) before the `rsin`/`rcos` calls (devicelint D7 early-address); formed at its use it does not match (9 to 22 differing lines in 8 measured forms), so the rename waits for a task that repairs or demotes the caller. Same family and behaviour as st0b's row. |
+| `st0d:func_80103474` | `St0d_step_boat_shop_timed_actor` | func | Behaviour (m7-stgsingle8 r1). D_8010D5D8[1] via func_801029D4. func_80103690 and func_801036B8 start the two script cursors, with separate entries selected by the Boat Shop scene counter f10. |
+| `st0d:func_80102628` | `St0d_step_boat_shop_actor_scene_cues` | func | Behaviour (m7-stgsingle8 r1). D_8010D440[2] via func_80102068. The scene phase and tick at f09 and f10 select animations 0x17 through 0x1A and scripts through func_8010283C and func_80102864. |
+| `st0d:func_80102210` | `St0d_step_boat_shop_actor_motion_cues` | func | Behaviour (m7-stgsingle8 r1). D_8010D440[1] via func_80102068; selects animations 0x11 through 0x16, moves through func_8002FEA4 and starts scripts through func_8010283C and func_80102864. Stage 13 is the Boat Shop in docs/stages.md. |
+| `st0d:func_80102F88` | `St0d_step_boat_shop_actor_walk_cues` | func | Behaviour (m7-stgsingle8 r1). D_8010D5E0[2] via func_80102AD4; follows D_800C4C48 and calls func_80103690 and func_801036B8 for the paired scripts. Movement in phases 1 and 2 uses the Z position and func_8002FEA4. |
+
+### m7-stgpair1 r1: stage families of 2 or 3 copies named
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0d 0x801050E8` | `Stg_circle_around_start_point` (was `func_801050E8`) | func | m7-stgpair1 r1: behaviour: a table handler: on f08 0 the centre, radius (f0D * 10) and signed step (f0E, f0F) go to the area at +0xCC; then each call advances the angle and places pos at centre + radius * (rsin, rcos), with RotMatrixYXZ and ScaleMatrix. |
+
+### m7-stgpair3 r1: stage families of 2 or 3 copies named
+
+| `st0d 0x8010B29C` | `Stg_draw_slot_pair_spiral` | func (proposed) | not applied: m7-stgfn2fix r1 took st0d's rename back. The rename edits the call in its MATCHING caller `func_8010B08C`, which brings that caller into the lint range, and the caller forms its `tab` byte view (`rec + 0x28`) before the `rsin`/`rcos` calls (devicelint D7 early-address); formed at its use it does not match (9 to 22 differing lines in 8 measured forms), so the rename waits for a task that repairs or demotes the caller. Same family and behaviour as st0b's row. |
+| `st0d:func_80103474` | `St0d_step_boat_shop_timed_actor` | func | Behaviour (m7-stgsingle8 r1). D_8010D5D8[1] via func_801029D4. func_80103690 and func_801036B8 start the two script cursors, with separate entries selected by the Boat Shop scene counter f10. |
+| `st0d:func_80102628` | `St0d_step_boat_shop_actor_scene_cues` | func | Behaviour (m7-stgsingle8 r1). D_8010D440[2] via func_80102068. The scene phase and tick at f09 and f10 select animations 0x17 through 0x1A and scripts through func_8010283C and func_80102864. |
+| `st0d:func_80102210` | `St0d_step_boat_shop_actor_motion_cues` | func | Behaviour (m7-stgsingle8 r1). D_8010D440[1] via func_80102068; selects animations 0x11 through 0x16, moves through func_8002FEA4 and starts scripts through func_8010283C and func_80102864. Stage 13 is the Boat Shop in docs/stages.md. |
+| `st0d:func_80102F88` | `St0d_step_boat_shop_actor_walk_cues` | func | Behaviour (m7-stgsingle8 r1). D_8010D5E0[2] via func_80102AD4; follows D_800C4C48 and calls func_80103690 and func_801036B8 for the paired scripts. Movement in phases 1 and 2 uses the Z position and func_8002FEA4. |
+| `st0d:func_80100F00` | `St0d_step_scene_callback_until_input` | func | Behaviour (m7-stgsingle9 r1). D_8010C840[1] waits for readiness, installs D_8010CEEC and runs its callback until the input gate from func_8001DE84 or the 0xFF advance sentinel. |
+| `st0d:func_80107EF8` | `St0d_init_camera_scene_actor` | func | Behaviour (m7-stgsingle9 r1). The enclosing update calls this at f08 zero and Stg_camera_scene_step thereafter. Registers the model according to f0C, aligns it to the ground with func_80048E6C and loads the five scene arguments by variant. |
+| `st0d:func_80102C00` | `St0d_step_boat_shop_timed_actor_cues` | func | Behaviour (m7-stgsingle9 r1). D_8010D5E0[1] via func_80102AD4 follows func_80102B14 and precedes St0d_step_boat_shop_actor_walk_cues. Reads the common scene phase and tick to set animation, model and movement cues. |
+| `st0d:func_80100DF0` | `St0d_step_boat_repair_scene_start` | func | Applied by m7-stgapply17 r1 (ruling 23; the m7-stgsingle9 r1 proposal; its D16 store is now a named macro, driven by the functest stgapply17_d16). m7-stgsingle9 r1. D_8010C840[0] installs the repair scene records and waits for player readiness before requesting CD item 0x12. Extentlint flagged the existing word view over f0C and raw player flag read. |
+| `st0d:func_80101C64` | `St0d_step_boat_shop_entry_fade` | func | Applied by m7-stgapply7 r1 (ruling 23; the m7-stgsingle9 r1 proposal). m7-stgsingle9 r1. D_8010D258[5] queues entry 5 and fades at 0xFE. The existing raw access to Player_work byte 0 triggers extentlint. |
+| `st0d:func_80101D3C` | `St0d_step_boat_shop_entry_short_fade` | func | Applied by m7-stgapply7 r1 (ruling 23; the m7-stgsingle9 r1 proposal). m7-stgsingle9 r1. D_8010D430[1] queues entry 5 and fades at 0xDD. The existing raw access to Player_work byte 0 triggers extentlint. |
+
+### m7-stgpair2 r1: stage families of 2 or 3 copies named
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0d 0x80104444` | `Stg_aim_state_follow_path` (was `func_80104444`) | func | m7-stgpair2 r1: as the st0b row (identical 956 B asm) |
+| `st0d 0x80104800` | `Stg_aim_load_path_step` (was `func_80104800`) | func | m7-stgpair2 r1: as the st0b row (identical 332 B asm) |
+| `st0d 0x8010134C` | `St0d_place_boat_shop_entry_actors` (was `func_8010134C`) | func | Behaviour (m7-stgsingle18 r1). Boat Shop entry scene table D_8010CEEC + 0x44, after cue header 0x02440101 (script 1, row 1; St0d_step_boat_shop_spawn_cue is row 0). On the first tick it places the scene's f24, f28 and f2C actors (position, 16.16 position, f56) and defers the f30 actor's free; at tick 0x82 it moves the f28 actor again. |
+| `st0d 0x801006EC` | `St0d_step_first_visit_flag_11_transition` (was `func_801006EC`) | func | Behaviour (m7-stgsingle18 r1). Area 4 of the Boat Shop area table D_8010C33C, beside St0d_step_entry_flag_606_transition at [0]. While scene flag 0x11 is clear it sets it, starts transition 0x20 through func_8001DDE4 and selects flag 0x2EA in the 0x2E0..0x2EB group (func_8001E390, the st0d first-time setup in its row). |
+| `st0d 0x8010072C` | `St0d_step_entry_flag_605_transition` (was `func_8010072C`) | func | Behaviour (m7-stgsingle18 r1). Area 0 of the Boat Shop area table D_8010C354. Step 0 spawns list D_8010C788 and runs func_80100BA4(2); step 1 waits for scene flag 0x605, then starts transition 0x22 and marks the step 0xFF. |
+| `st0d 0x80101E04` | `St0d_load_boat_shop_stage_request` | func | Applied by m7-stgapply17 r1 (ruling 23; the m7-stgsingle18 r1 proposal; the caller func_80101644's D16 store is now a named macro, driven by the functest stgapply17_d16). Not applied (m7-stgsingle18fix r1): its caller func_80101644 holds a D16 cast-wide store at +0xC of StgRec; the name waits for a separately reviewed caller fix. Behaviour (m7-stgsingle18 r1). Writes the Stg_req record (game_800485E4.c layout): mode -1, stage 0xD, destination (0x700, -0x25C, -0x4AA), the given entry, b18/b19 = 0xFF, the same field set St19_load_stage_request writes for st19. Callers func_80101644, func_80101BE8, func_80101C64 and func_80101D3C pass entries 3 and 5. |
+| `st0d 0x80100D54` | `St0d_set_stage_entry_request` (was `func_80100D54`) | func | Behaviour (m7-stgsingle18 r1). Writes the Stg_req record: mode 2, the given stage and entry, zero destination and angle, b19 = 0xA, b18 = 2 (the values St0d_set_boat_shop_entry_request mode 2 uses). Its caller St0d_step_entry_flag_606_transition passes stage 0xD, entry 4. |
+
+### m7-stgpair6 r1: proposals for stage families of 2 or 3 copies (ruling 21: no code change)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0d:func_801088C8` | `Stg_spark_groups_step_six` | func | Applied by m7-stgapply55 r1 (ruling 23; this m7-stgpair6 r1 proposal, all four copies of family 357 in one commit with st17 `0x80101E74`, the fourth copy `tools/families.py --extent` finds; the section `m7-stgapply55 r1` below lists them). m7-stgpair6 r1: as the st0a row (identical 452 B asm). |
+| `st0d:func_80108A8C` (applied by m7-stgapply67 r1: the family-358 row at the end of this table) | `Stg_spark_groups_step` | func | m7-stgpair6 r1: as the st0a row (identical 444 B asm). |
+| `st0d:func_8010288C` | `Stg_step_model_row_script_pair_7E` | func | m7-stgpair6 r1 (328 B, 2 copies): behaviour: called once a frame by its stage step (st0d `src/ovl/st0d/text.c:1222`; m7-stgpair6fix r1, review #3); each call steps two byte-script cursors of the sub-record (scripts f04/f08, each with its index): 0x7E holds, 0x7F loops to 0; when the current byte changes, `func_8002D320` (main: copy a model row with a delta) on the record's model at f88 for rows 0x110010 or 0x130012 with the delta `func_8002D404(b, 0x2A, 0x33, 6)`. Applied by m7-stgunblock8 r1 from m7-stgpair6 r1; identifier-only, original MATCHING body retained. |
+| `st0d:func_801036E0` | `Stg_step_model_row_script_pair_3F` (was `func_801036E0`) | func | named by m7-stgunblock4 r1 (family 806, every copy in one commit; ruling 23); the proposal: m7-stgpair6 r1 (328 B, 2 copies): behaviour: the same step as the row above with hold byte 0x3F and the delta `func_8002D404(b, 0x33, 0x37, 5)`; called once a frame by its stage step (`src/ovl/st0d/text.c:1546`), each call stepping two byte-script cursors (m7-stgpair6fix r1, review #3). |
+
+### m7-stgpair7 r1: proposals for stage families of 2 or 3 copies (ruling 21: no code change)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0d:func_8010AF94` | `Stg_slot_emitter_run_variant` | func | named by m7-stgapply38 r1 (all 2 copies, one commit; the proposal of m7-stgpair7 r1; ruling 23). m7-stgpair7 r1: as the st0b row (identical 124 B asm). |
+| `st0d:func_8010B04C` | `Stg_slot_emitter_init` | func | named by m7-stgapply43 r1 (all 2 copies, one commit; the proposal of m7-stgpair7 r1; ruling 23). m7-stgpair7 r1: as the st0b row (identical 64 B asm). |
+| `st0d:func_8010B08C` | `Stg_slot_emitter_spiral_step` | func (FUNCTIONAL) | kept a proposal by m7-stgapply43 r1 (its rename, ea1fd02fb0, undone in the next commit: st0d `func_8010B08C` carries a devicelint D7 early-address finding at BASE, so the rename would bring an inherited finding into the range). m7-stgpair7 r1: as the st0b row (identical 496 B asm). Applied by m7-stgunblock8 r1 from m7-stgpair7 r1; original C retained FUNCTIONAL after the measured inherited-device retry. |
+| `st0d:func_8010B544` (proposed; applied by m7-stgapply15 r1) | `Stg_slot_emitter_spread_step` | func | m7-stgpair7 r1: as the st0b row (identical 420 B asm). |
+| `st0d:func_8010B9B8` | `Stg_slot_emitter_single_step` | func | named by m7-stgapply38 r1 (all 2 copies, one commit; the proposal of m7-stgpair7 r1; ruling 23). m7-stgpair7 r1: as the st0b row (identical 400 B asm). |
+| `st0d:func_8010BB48` | `Stg_draw_slot_single` | func | named by m7-stgapply43 r1 (all 2 copies, one commit; the proposal of m7-stgpair7 r1; ruling 23). m7-stgpair7 r1: as the st0b row (identical 264 B asm). |
+
+### m7-stgpair8 r1: proposals for stage families of 2 or 3 copies (ruling 21: no code change)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0d:func_80104A48` (proposed; applied by m7-stgapply15 r1) | `Stg_hover_bob_frame_update` | func | m7-stgpair8 r1: as the st0b row (identical 408 B asm). |
+| `st0d:func_80103D74` | `Stg_variant_dispatch` | func | named by m7-stgapply43 r1 (all 2 copies, one commit; the proposal of m7-stgpair8 r1; ruling 23). m7-stgpair8 r1: as the st0b row (identical 60 B asm). |
+| `st0d:func_80109714` | `Stg_step_oscillating_actor` (was `func_80109714`) | func | named by m7-stgunblock4 r1 with the `st0b:func_8010AF98` copy (family 828); the proposal: m7-stgpair8 r1: as the st0b row (identical 288 B asm). |
+
+### m7-stgpair9 r1: proposals for stage families of 2 or 3 copies (ruling 21: no code change)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0d:func_80103FF4` | `Stg_bob_accelerate_step` | func | named by m7-stgapply43 r1 (all 2 copies, one commit; the proposal of m7-stgpair9 r1; ruling 23). m7-stgpair9 r1: same family as the st0b row (400 B; see the section note on the relocation mask). |
+| `st0d:func_80104184` | `Stg_aim_frame_update` | func | named by m7-stgapply43 r1 (all 2 copies, one commit; the proposal of m7-stgpair9 r1; ruling 23). m7-stgpair9 r1: same family as the st0b row (332 B; see the section note on the relocation mask). |
+| `st0d:func_80103DB0` | `Stg_bob_accelerate_frame_update` | func | named by m7-stgapply43 r1 (all 2 copies, one commit; the proposal of m7-stgpair9 r1; ruling 23). m7-stgpair9 r1: same family as the st0b row (300 B; see the section note on the relocation mask). |
+| `st0d:func_80103EDC` | `Stg_bob_init_spawn_fx_pair` | func | named by m7-stgapply36 r1 (all 2 copies, one commit; the proposal of m7-stgpair9 r1, source below; ruling 23). m7-stgpair9 r1: same family as the st0b row (280 B; see the section note on the relocation mask). |
+| `st0d:func_80104F40` | `Stg_bob_frame_update_no_hit` | func | named by m7-stgapply38 r1 (all 2 copies, one commit; the proposal of m7-stgpair9 r1; ruling 23). m7-stgpair9 r1: same family as the st0b row (280 B; see the section note on the relocation mask). |
+| `st0d:func_8010494C` | `Stg_actor_queue_near_pair` | func | named by m7-stgapply43 r1 (all 2 copies, one commit; the proposal of m7-stgpair9 r1; ruling 23). m7-stgpair9 r1: same family as the st0b row (252 B; see the section note on the relocation mask). |
+
+### m7-stgpair10 r1: proposals for stage families of 2 or 3 copies (ruling 21: no code change)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0d:func_80104BE0` | `Stg_hover_bob_init` | func | named by m7-stgapply36 r1 (all 2 copies, one commit; the proposal of m7-stgpair10 r1, source below; ruling 23). m7-stgpair10 r1: same family as the st0b row (188 B; see the section note on the relocation mask). Its f10 table: `D_8010DC08`. |
+| `st0d:func_80105058` | `Stg_bob_hover_or_hold` | func | named by m7-stgapply38 r1 (all 2 copies, one commit; the proposal of m7-stgpair10 r1; ruling 23). m7-stgpair10 r1: same family as the st0b row (144 B; see the section note on the relocation mask). |
+
+| Members (overlay:function; "(row)" = has a row) | Size (one copy) | Rows |
+|---|---|---|
+| `st0d:func_80102068` (row), `st17:func_80108A28` | 256 B | rows for the members marked (row) only |
+
+### m7-stgname15 r1: proposals for stage families of 4 or more copies (ruling 21 still in force)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0d 0x80100454`, `0x80100534`, `0x80100668`, `0x801007B0` | `St0d_spawn_list_and_set_flags_7E1_7E3_C30C`, `_C324`, `_C33C`, `_C354` (was `func_`) | func | Applied by m7-stgapply37 r1 (ruling 23; the m7-stgname15 r1 proposal, all four copies in one commit; each address checked as slot 1 of its table, in the order given). m7-stgname15 r1 (family 396, 132 B, four copies, all in st0d, the Boat Shop; m7-stgname14 r1 left this family for a name per table slot): behaviour: when f05 == 0 it spawns the list (`func_8001DF10`; D_8010C778 for the first three, D_8010C790 for the fourth), then, as two separate tests, sets scene flag 0x7E1 (`func_8001DA8C`, proposed `Sce_flag_set`) when `Sce_flag_test(0x31) == 0` and flag 0x7E3 when `Sce_flag_test(0x32) == 0`, and adds 1 to f05; with f05 != 0 it does nothing. Each is slot 1 (+0x4) of its entry table (D_8010C30C, D_8010C324, D_8010C33C, D_8010C354; slot 0 of D_8010C33C and D_8010C354 are `St0d_step_entry_flag_606_transition` and `St0d_step_entry_flag_605_transition`). File: st0d `text.c`. |
+| `st0d 0x80100834`, `0x801008E4`, `0x80100994`, `0x80100A44`, `0x80100AF4` | `St0d_spawn_list_and_tile_mode_3_<table>`: `_C36C`, `_C384`, `_C39C`, `_C3B4`, `_C3CC` (was `func_`) | func | Applied by m7-stgapply39 r1 (ruling 23; the m7-stgname15 r1 proposal, all five copies in one commit; each address checked as slot 0 of its table, in the order given). m7-stgname15 r1 (family 323, 92 B, five copies, all in st0d; left by m7-stgname14 r1 as above): behaviour: when f04 == 0 it spawns its list (D_8010C798 for the first two, then D_8010C7A8, D_8010C7B8, D_8010C7C8), calls `func_80100BA4(3)` (`Stg_configure_boat_shop_tile`, proposal: mode 3 makes the case-3 actor with f0D = 2 and sets the tile key) and adds 1 to f04; with f04 != 0 it does nothing. Slot 0 of D_8010C36C, D_8010C384, D_8010C39C, D_8010C3B4, D_8010C3CC. File: st0d `text.c`. |
+| `st0d 0x80100890`, `0x80100940`, `0x801009F0`, `0x80100AA0`, `0x80100B50` | `St0d_spawn_list_once_<table>`: `_C36C`, `_C384`, `_C39C`, `_C3B4`, `_C3CC` (was `func_`) | func | Applied by m7-stgapply39 r1 (ruling 23; the m7-stgname15 r1 proposal, all five copies in one commit; each address checked as slot 1 of its table, in the order given). m7-stgname15 r1 (family 326, 84 B, five copies, all in st0d; left by m7-stgname14 r1 as above): behaviour: when f05 == 0 it spawns its list (D_8010C7A0 for the first two, then D_8010C7B0, D_8010C7C0, D_8010C7D0) and adds 1 to f05; with f05 != 0 it does nothing. Slot 1 (+0x4) of the same five tables as the row above. File: st0d `text.c`. |
+
+### m7-stgapply19 r1: new stage families of 2 or 3 copies, proposed and applied (ruling 23, live claims only)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0d 0x801003F8`, `st0d 0x801004D8` | `St0d_spawn_area_list_and_boat_shop_mode_0_once_a`, `_b` | func | proposed and named by m7-stgapply19 r1 (92 B, 2 copies, one unit, `text.c`; slot 0 of the area handler tables `D_8010C30C` and `D_8010C324`). Behaviour: once (f04 0 -> 1): spawns the area actor list `D_8010C770` (`func_8001DF10`) and sets the boat-shop record up in mode 0 (`Stg_configure_boat_shop_tile(0)`). |
+
+### m7-extfam1 r1: the family name on the unnamed copies `tools/families.py --extent` finds
+
+| Address | Name | Kind | Evidence |
+|---|---|---|---|
+| `st0d 0x8010B29C` | `Stg_draw_slot_pair_spiral` (was `func_8010B29C`) | func (family) | m7-extfam1 r1: same masked body as the named copies st0b (`tools/families.py --extent`). Draws two effect packets on a growing circle around the record (the slot pair spiral). FUNCTIONAL like the st0b copy, with its own functest (moved to `st0d_Stg_draw_slot_pair_spiral.c`); named with `--allow-asm` as the st0b copy was. |
+
+### m7-stgapply49 r1: single-copy st00-st0f renames (item 3, new names, 2026-11-24)
+
+| Old | New | Kind | Source |
+|---|---|---|---|
+| `st0d:func_80102B14` | `St0d_init_boat_shop_script_actor` | func | m7-stgapply49 r1 (236 B, `text.c`; new, item 3; converted by m7-matchsweep4 r1, which also typed `St0dVertexRec`). State 0 of `D_8010D5E0` = {this, `St0d_step_boat_shop_timed_actor_cues`, `St0d_step_boat_shop_actor_walk_cues`}, the table `St0d_dispatch_boat_shop_actor_state` runs for `St0d_run_boat_shop_script_actor`: flag 2, scale/colour, the 20 vertex shades (+0x180, the last 0xC210), animation 1, clears the script record's first two halfwords, starts its two script cursors (`func_80103690`, `func_801036B8`, as in `St0d_step_boat_shop_timed_actor`), next state. Functest moved to `src/pc/functest/st0d_St0d_init_boat_shop_script_actor.c` |
+
+### m7-stgapply51 r1: single-copy st00-st0f renames (item 3 new names and one m7-stgnamesw1 r1 pool row, 2026-11-24)
+
+| Old | New | Kind | Source |
+|---|---|---|---|
+| `st0d:func_80103828` | `St0d_run_scene_animation_actor` | func | m7-stgapply51 r1 (228 B, `text.c`; new, item 3; its "retained" row (m7-solsw127 r1: the actor kind is unidentified) stays as written: the name is the behaviour). The handler at `D_8010BC94` (its one entry; the per-kind list at `D_8010BE28` points to it), the one-cursor twin of `St0d_run_boat_shop_script_actor` (`D_8010BC90`): saves the previous pose (pos2, fix2, rot2, fAD), steps `Stg_step_scene_animation` with `Scene_work` and the script record at f4E0, steps `St0d_step_model_row_script_7E`, then restarts the animation fAC when it changed (`func_800322A8`), else steps it (`func_80032488`). Declaration in `text_80104C9C.c`; functest moved with it. |
+
+### m7-stgapply61 r1: single-copy st00-st0f renames (2026-11-24)
+
+| Old | New | Kind | Source |
+|---|---|---|---|
+| `st0d:func_80101644` | `Stg_step_boat_shop_opening` | func | m7-stgapply61 r1: the proposal applied (its row above; 880 B, `text.c`). Row 0 of `D_8010CF54`: the Boat Shop's opening (`docs/stages.md`): branches on the first-visit flag 0x12, places the player, loads the scene rows and waits for their CD reads. The +0xC wide store (D16) that held it is now `STG_SET_BYTE_QUAD` (devicelint clean); master's duplicated comment above it was dropped. |
+
+### m7-stgunblock6 r1: new 2- and 3-copy family names (2026-11-25)
+
+| `st0d 0x80102068`, `st17 0x80108A28` | `Stg_step_scene_model_scripts_and_animation` (was st0d `func_80102068`, st17 `func_80108A28`) | func | m7-stgunblock7 r1, proposed and applied; behaviour from both C bodies and table callers, full-extent 256 B masked family (two copies). Saves motion and animation history, calls the f08 scene handler with the +0x4E0 cursor, steps its model-row script pair, then selects or advances the animation. The script step uses the overlay-specific scale pair; the name covers that common operation. D7 FAKEMATCH markers and registered fixtures retained; identifier-only bodies. |
+
+## m7-stgapply74fix r1: group 9
+
+| Symbol | Name | Kind | Source |
+|---|---|---|---|
+| `st0d:func_80100DB4` | `Stg_dispatch_f04` | func | behaviour: Calls this record's f04-indexed table entry with the record. Per-copy source comment identifies its own tables/callees; suffixes follow address order within the overlay. |
+| `st0d:func_80101608` | `Stg_dispatch_f04_b` | func | behaviour: Calls this record's f04-indexed table entry with the record. Per-copy source comment identifies its own tables/callees; suffixes follow address order within the overlay. |
+
+## m7-stgapply74fix r1: group 17
+
+| Symbol | Name | Kind | Source |
+|---|---|---|---|
+| `st0d:func_8010283C` | `Stg_start_first_script_cursor` | func | behaviour: Starts the first script cursor: clear fE and fC, set fD to -1, and select the indexed script word for f04. Per-copy source comment identifies its own tables/callees; suffixes follow address order within the overlay. |
+| `st0d:func_80103690` | `Stg_start_first_script_cursor_b` | func | behaviour: Starts the first script cursor: clear fE and fC, set fD to -1, and select the indexed script word for f04. Per-copy source comment identifies its own tables/callees; suffixes follow address order within the overlay. |
+| `st0d:func_80103C90` | `Stg_start_first_script_cursor_c` | func | behaviour: Starts the first script cursor: clear fE and fC, set fD to -1, and select the indexed script word for f04. Per-copy source comment identifies its own tables/callees; suffixes follow address order within the overlay. |
+
+## m7-stgapply74fix r1: group 19
+
+| Symbol | Name | Kind | Source |
+|---|---|---|---|
+| `st0d:func_80102864` | `Stg_start_second_script_cursor` | func | behaviour: Starts the second script cursor: clear f11 and fF, set f10 to -1, and select the indexed script word for f08. Per-copy source comment identifies its own tables/callees; suffixes follow address order within the overlay. |
+| `st0d:func_801036B8` | `Stg_start_second_script_cursor_b` | func | behaviour: Starts the second script cursor: clear f11 and fF, set f10 to -1, and select the indexed script word for f08. Per-copy source comment identifies its own tables/callees; suffixes follow address order within the overlay. |
+
+## m7-stgapply74fix r1: group 446
+
+| Symbol | Name | Kind | Source |
+|---|---|---|---|
+| `st0d:func_80108758` | `Stg_set_f89_low6` | func | behaviour: Stores the low six bits of value in f89. Per-copy source comment identifies its own tables/callees; suffixes follow address order within the overlay. |
+
+| `st0d 0x80102068`, `st17 0x80108A28` | `Stg_step_scene_model_scripts_and_animation` (was st0d `func_80102068`, st17 `func_80108A28`) | func | m7-stgunblock7 r1, proposed and applied; behaviour from both C bodies and table callers, full-extent 256 B masked family (two copies). Saves motion and animation history, calls the f08 scene handler with the +0x4E0 cursor, steps its model-row script pair, then selects or advances the animation. The script step uses the overlay-specific scale pair; the name covers that common operation. D7 FAKEMATCH markers and registered fixtures retained; identifier-only bodies. |
+
+### m7-stgapply77 r1: remaining f09 phase dispatchers
+
+| `st0d 0x80102068`, `st17 0x80108A28` | `Stg_step_scene_model_scripts_and_animation` (was st0d `func_80102068`, st17 `func_80108A28`) | func | m7-stgunblock7 r1, proposed and applied; behaviour from both C bodies and table callers, full-extent 256 B masked family (two copies). Saves motion and animation history, calls the f08 scene handler with the +0x4E0 cursor, steps its model-row script pair, then selects or advances the animation. The script step uses the overlay-specific scale pair; the name covers that common operation. D7 FAKEMATCH markers and registered fixtures retained; identifier-only bodies. |
+
+## m7-stgfam5plus5 r1: st0d individually evidenced wrappers
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0d 0x8010B27C` | `St0d_defer_record_48_free_B27C` (was `func_8010B27C`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_80031988`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/game_80031618.c`. |

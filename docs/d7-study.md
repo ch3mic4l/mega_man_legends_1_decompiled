@@ -1,6 +1,6 @@
 # D7 study: a pointer local held across a call
 
-Task m7-repromote3 r1 (2026-10-26). Scope: the D7 rows of `docs/hard-m7-devsweep2.md` (97 table rows; repromote2 counted
+Task m7-repromote3 r1 (2026-10-26). Scope: the D7 rows of `docs/hard/hard-m7-devsweep2.md` (97 table rows; repromote2 counted
 them as "80" in `docs/claims.md`). No conversion and no settings change: this is a measurement and a question for the user.
 
 ## What D7 is
@@ -73,4 +73,4 @@ D7 now exempts a struct-pointer local reaching 2+ distinct fields across the fun
 locals): none qualifies. Every pointer reaches exactly one field (a typed `StgSub` / `StgSubTail` / `StgSaved06` / `StepWork`
 pointer has 0 or 1 `->` accesses, or is passed whole; a raw `u8 *` / `s8 *` / `u16 *` / `u32 *` pointer names one offset, a
 read-modify-write of one field counting once), so typing the sub-record would not give 2 accesses. Pointers that do reach several
-fields over several statements were never flagged by D7. All rows stay FUNCTIONAL, each annotated in `hard-m7-devsweep2.md`.
+fields over several statements were never flagged by D7. All rows stay FUNCTIONAL, each annotated in `hard/hard-m7-devsweep2.md`.

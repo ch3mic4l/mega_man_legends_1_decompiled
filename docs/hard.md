@@ -4,11 +4,11 @@ Functions that did not match inside the time box (45 min manual + 30 min permute
 where it stands and what is still off, so a later attempt does not start from zero. They stay `INCLUDE_ASM`.
 
 This file is kept under the 512 KB cap of `tools/check_hygiene.py`: later and longer sections live in `docs/hard-*.md`
-(`docs/hard-ptrorder.md`, `docs/hard-m7-*.md`); `tools/next.py` reads the `###` headings of all of them.
+(`docs/hard-ptrorder.md`, `docs/hard/hard-m7-*.md`); `tools/next.py` reads the `###` headings of all of them.
 
 The four large main render/effect entries converted by m7-mainbig3 are now
 FUNCTIONAL with independent equivalence tests; figures and remaining gaps:
-[`hard-m7-mainbig3.md`](hard-m7-mainbig3.md).
+[`hard/hard-m7-mainbig3.md`](hard/hard-m7-mainbig3.md).
 
 ## LOGO
 
@@ -233,7 +233,7 @@ delay slot remain.
 
 ### func_8001C95C (`src/main/game_80017618.c`, 0x150 bytes)
 
-**2026-10-28:** a MATCH in a one-function file (`-G0` + `-fno-expensive-optimizations`, scalar `D_80098A98`) was measured, not adopted: the scalar extern for an array object is UB (refused), and no array form matches (`docs/hard-m7-d1lane1.md`, `docs/compiler.md` seventeenth amendment). Still FUNCTIONAL-NM in `game_80017618.c` as `Cd_supervise`. The text below is the history.
+**2026-10-28:** a MATCH in a one-function file (`-G0` + `-fno-expensive-optimizations`, scalar `D_80098A98`) was measured, not adopted: the scalar extern for an array object is UB (refused), and no array form matches (`docs/hard/hard-m7-d1lane1.md`, `docs/compiler.md` seventeenth amendment). Still FUNCTIONAL-NM in `game_80017618.c` as `Cd_supervise`. The text below is the history.
 
 FUNCTIONAL since decomp7-r1 (`NON_MATCHING` C from `.team/ldr-b2-r1-noexp.c`, the state table called through `PS1_FN` on the `u32` entries; the match state below stands).
 
@@ -551,21 +551,21 @@ FUNCTIONAL (decomp7-r1; `#ifdef NON_MATCHING`, `INCLUDE_ASM` in the `#else`). Ma
   before the pointer takes its address).
 
 ### Boot-rung FUNCTIONAL functions: `game_8001F23C.c` and `game_80064060.c` (decomp7-r1)
-- `Stage_main_step` (was `func_8001F23C`, 0x18C): **RESOLVED, MATCHING since m7-swfix18** (Game_work's bank and entry halfwords as StepWork fields, the bank read before the table, the clear loop counting down on `stage`; docs/hard-m7-swfix18.md). Was: 23 differing lines; the target keeps the bank in `s0` and the stage in `s1` (ours the reverse) and reads `D_800C1B78`
+- `Stage_main_step` (was `func_8001F23C`, 0x18C): **RESOLVED, MATCHING since m7-swfix18** (Game_work's bank and entry halfwords as StepWork fields, the bank read before the table, the clear loop counting down on `stage`; docs/hard/hard-m7-swfix18.md). Was: 23 differing lines; the target keeps the bank in `s0` and the stage in `s1` (ours the reverse) and reads `D_800C1B78`
   twice with separate `lui` (ours shares the address; a 0x40-byte struct pad that unshared it in a neighbour did not work here). Permuter best 625 from 793.
-- `Stage_copy_halfwords` (was `func_8001F798`, 0x88): **RESOLVED, MATCHING since m7-swfix23** (every access as `D_80089248[stage].field`, docs/hard-m7-swfix23.md). Was: loop shape and an 8-byte frame (unused locals); the `StageCopy` array, three arrays with `stage * 3`, with and without a dummy
+- `Stage_copy_halfwords` (was `func_8001F798`, 0x88): **RESOLVED, MATCHING since m7-swfix23** (every access as `D_80089248[stage].field`, docs/hard/hard-m7-swfix23.md). Was: loop shape and an 8-byte frame (unused locals); the `StageCopy` array, three arrays with `stage * 3`, with and without a dummy
   `u8 pad[8]` all missed the frame and the load order.
 - `func_80031AA4` (0x148): 94 differing lines. Every access of the target is a full `lui`/`lw` and `lui at`/`sw` pair, nothing shared; with `x[]` arrays cc1
   shares the address and the eight temporaries spill. It looks like a function compiled with plain absolute scalar addressing (the `-G0` behaviour for
   4-byte scalars, the same finding as `Frame_vsync_cb`): a `-G` decision, not a source reshuffle.
-- `func_800664BC` (0x12C): **RESOLVED, MATCHING since m7-mainrule1 r2** (a one-use `u8 *rec = D_800C3558;` set at the top, ruling Q2; docs/hard-m7-mainrule1.md).
+- `func_800664BC` (0x12C): **RESOLVED, MATCHING since m7-mainrule1 r2** (a one-use `u8 *rec = D_800C3558;` set at the top, ruling Q2; docs/hard/hard-m7-mainrule1.md).
 - `func_80067E6C` (0x18C): 87 differing lines with the `Rec16` form (the target steps pointers through the 16-byte strides of fifteen records). It is
   also the first caller of `func_800176A4` (hand-asm-like, copies 16-byte blocks) in C.
 - `Card_init` (0x180) matched at the first attempt (plain gp-relative scalars): MATCHING, not listed here.
 
 ### Boot-rung FUNCTIONAL functions: `game_80017618.c` (decomp7-r1)
 `func_80017B24`, `func_80019DE0` and `func_8001DA8C` are `NON_MATCHING` C; the plain `INCLUDE_ASM` stays in the `#else`. Equivalence waits for the boot-rung RAM compare (M7); `make nonmatching-check` is green with them.
-- `func_80017B24` (fade rectangle: fills the TILE and links it and the DR_MODE into the OT of the current buffer): 12 differing lines at best, a register swap between two temporaries (**m7-swfix24: stale, the committed form was 61 lines in place; now 21**, docs/hard-m7-swfix24.md). The permuter's best was score 140 after 6 minutes.
+- `func_80017B24` (fade rectangle: fills the TILE and links it and the DR_MODE into the OT of the current buffer): 12 differing lines at best, a register swap between two temporaries (**m7-swfix24: stale, the committed form was 61 lines in place; now 21**, docs/hard/hard-m7-swfix24.md). The permuter's best was score 140 after 6 minutes.
 - `func_80019DE0` (sound start-up: fills the five SndSlot records and the two-word `SpuEnvRec`, then `SpuSetEnv`/`SsStart`): not attempted for a match.
 - `func_8001DA8C` (set scene flag, then its dependent flags): 12 differing lines. The target keeps the first byte store above the compare, so the branch delay slot is not filled; the permuter's better results read an uninitialised variable. Size 576 vs 580 bytes. The form tried: `u32 n` parameter, `Sce_flag[n >> 3] |= 0x80 >> (n & 7)`.
 
@@ -590,7 +590,7 @@ handler (the code builds `D_8008A91C + op * 4`, so the table proper starts at 0x
 
 ### Title rung, st01 FUNCTIONAL functions (decomp8-r1)
 `func_80100098`, `func_801002E4`, `func_8010049C`, `func_80100920` and `func_80100A70` in `src/ovl/st01/text.c` are `NON_MATCHING` C with the plain `INCLUDE_ASM` in the `#else`; equivalence waits for the M7 RAM compare. `make nonmatching-check` does not cover overlays; the working test is `make pc-check` plus a read.
-- `func_8010049C` could not byte-match when its `switch` table lived in the overlay's head data (`jtbl_80100004`) while cc1 emitted its own `.rodata` table. Since m7-ovljtbl (docs/rodata.md, "Overlays") the table is the `.rodata` of the function's own object at the original address, so the blocker is gone. MATCHING since m7-swfix15 (`D_80098AA8` counted as an array element; docs/hard-m7-swfix15.md).
+- `func_8010049C` could not byte-match when its `switch` table lived in the overlay's head data (`jtbl_80100004`) while cc1 emitted its own `.rodata` table. Since m7-ovljtbl (docs/rodata.md, "Overlays") the table is the `.rodata` of the function's own object at the original address, so the blocker is gone. MATCHING since m7-swfix15 (`D_80098AA8` counted as an array element; docs/hard/hard-m7-swfix15.md).
 - `func_80100920` (the three-part row sweep): 5 differing lines at best (permuter score 70 after 8 minutes); the target builds the colour word in another operand order.
 
 ### Stage rung, the pose pair (m7-stage18 r1)
@@ -599,7 +599,7 @@ handler (the code builds `D_8008A91C + op * 4`, so the table proper starts at 0x
   (12-bit fields in groups of three words) in place, so its stores overwrite words it still has to read: the halfword at 0x19C comes from the byte at 0x19C shifted left by 4,
   because the word at 0x198 had already been overwritten by the field stored at 0x19A (found with an R3000 interpreter run over the split's text on random records and frames; the C keeps the quirk and says so).
   A match would have to reproduce that order of loads and stores; the C unpacks field by field into the destination instead.
-- `func_800325D4` (now `Actor_pose_build`; 1,024 bytes): best 9 differing lines (no permuter run; the task allowed it for this function). Two lines are the bone-table pointer's `lui %hi / lw %lo` against the numeric *Update (m7-lane6big1): MATCHING: the pointer read through the `[]` extern `D_800DD600` and the address of the frame vector 0x120 taken after the root matrix copy; `docs/hard-m7-lane6.md`.*
+- `func_800325D4` (now `Actor_pose_build`; 1,024 bytes): best 9 differing lines (no permuter run; the task allowed it for this function). Two lines are the bone-table pointer's `lui %hi / lw %lo` against the numeric *Update (m7-lane6big1): MATCHING: the pointer read through the `[]` extern `D_800DD600` and the address of the frame vector 0x120 taken after the root matrix copy; `docs/hard/hard-m7-lane6.md`.*
   `lui 0x800e / lw -0x2a00` (the word at 0x800DD600 has no symbol; a data symbol for it, with the function's `D_` name, may close them), the rest the order of the three scratchpad address
   loads against the first call's argument setup (`jal RotMatrix` delay slot). What got it that close: a `switch` for the mode (`case 0:` before `default:`, then the cases 1, 2, 3 in that order), one
   macro per scratchpad object (`POSE_MAT`, `POSE_VEC`, `POSE_SHIFT`) and the frame pointer `a` assigned after the translation stores.
@@ -614,14 +614,14 @@ The queue-one-record function (312 bytes, `src/main/game_8001F23C.c`, next to th
 **m7-card-t9zm, after the `-G0` cut (`src/main/game_8002C794.c`, `docs/compiler.md` "ninth" amendment):** still FUNCTIONAL, now measured at `-G0` with the count as a scalar and the field-array spelling that matched `func_8002CA10` (`D_800ACE00` as `u16 *` and `D_800ACE02/04/06/08/0A[n * 6]`): 52 differing lines, 304 B against 312 (the cut makes it better, not equal: the target keeps `n * 12` in `$s0` across the probe call and recomputes the other offsets from `n` in `$a0`, cc1 keeps a single offset). Permuter, 25 minutes (`-j6`), best score 315 on an edit that moves the `D_800ACE02[n * 6] = h;` store into the probe's branch (not equivalent: the other branch would not store the height); the score-336 form with that edit is 24 lines. Its test needs the count read through an unsized view (`D_800987D8_view[]`, an asm label on the same symbol): through the `-G0` scalar gcc assumes the halfword at `A+0x16` cannot be the count word and moves the count's store above that read, which fails the test's overlap row (`A+0x16` on the count) though no actor record lies there in the game.
 
 ### `main:func_8002C8CC` (m7-card-t9zm, after the `-G0` cut)
-`func_8002CB18`, measured with it below, is MATCHING since m7-mainrule1 r2 (`docs/hard-m7-mainrule1.md`).
+`func_8002CB18`, measured with it below, is MATCHING since m7-mainrule1 r2 (`docs/hard/hard-m7-mainrule1.md`).
 `func_8002C8CC` stays FUNCTIONAL (`NON_MATCHING` C with the plain `INCLUDE_ASM` in the `#else`; test `src/pc/functest/func_8002C8CC.c`) in `src/main/game_8002C794.c` (`-G0`). Measured with the count as a plain scalar (the `func_8002CB18` figures are the historical attempts from before its match): **`func_8002C8CC`** (324 B) 20 differing lines, 320 B, with the same field-array spelling as `func_8002CA10` and the `+0x16` halfword read after the probe call (the target keeps `n * 12` in `$s1` and `n` in `$s2`, mine the reverse and a `sll $a0, n, 1` hoisted above the branch: the shared `n * 6` the later stores reuse). **`func_8002CB18`** (196 B): 32 differing lines, 200 B; the target walks the records with three pointers (`$s2` the record, `$s1` the record's +6 halfword, `$s0` a byte offset into `D_800ACE08/0A`) and loops with `slt` on a count that is live in `$s3`; every spelling tried (`rec++` with an index, a byte offset advanced by 12, do-while, declaration orders: all 24 permutations of the four locals with three initialisation orders) kept `+0x16`-style reads in `$a3` and a different order of the three `andi`s before the call. Permuter, 20 minutes each (`-j6`): `func_8002C8CC` best 270 (a `s8 *` temp for `arg0 + 0x76`), `func_8002CB18` best 1120. No near-match; not pursued further (time box).
 
 ### func_80027F78 (stage rung, m7-stage20 r1)
 The vertex projection and ordering-table hook of a player record (932 bytes, `src/main/game_8001F23C.c`, called by `func_80027678`). FUNCTIONAL (`NON_MATCHING` C with the plain `INCLUDE_ASM` in the `#else`), test `src/pc/functest/func_80027F78.c` (GTE through `include/gte.h`, the OT links through `getaddr`/`setaddr`/`catPrim`). Short match attempt only (the function is over 400 bytes, the rule is a short try): the C compiles to 896 bytes against 932 with 174 differing lines; the original is hand-scheduled (the matrix words go through `$t4`-`$t7`, the ordering-table arithmetic through `$t0`-`$t2` and `$t6`, a loop counter in `$a3`) and the C's allocation differs from the first RTPS on. Not pursued with the permuter (time box).
 
 ### func_80019C20 (stage rung, m7-stage20 r1)
-**MATCHING since m7-swfix27** (`docs/hard-m7-swfix27.md`: the request bytes as `u8` scalars and the table test as an if / else-if). Kept as the record of the FUNCTIONAL stage:
+**MATCHING since m7-swfix27** (`docs/hard/hard-m7-swfix27.md`: the request bytes as `u8` scalars and the table test as an if / else-if). Kept as the record of the FUNCTIONAL stage:
 The per-frame music hook of the area `D_800C356E` (248 bytes, `src/main/game_80017618.c`, a sibling of `Music_start_area_sequence`). FUNCTIONAL (`NON_MATCHING` C with the plain `INCLUDE_ASM` in the `#else`; the stage table is read through `| PS1_KSEG0_BASE`, which the original does not have: a stage with no table (0) reads low RAM on the console, and `PS1_P` of 0 aborts on the PC), test `src/pc/functest/func_80019C20.c` (the hook entries are the game's own `func_8001D854` through an installed R4 table; a hook that changes `D_800C356E` and the game's other, asm, hooks are not reached). Match attempt: the plain C is 264 bytes against 248 (35 differing lines; the first version without `need` and a restructured one 33): cc1 keeps the flag in `$s0` and saves `$s1` where the original keeps it in `$a1`, nothing live across the second call. Permuter 30 minutes (`-j3`): best score 590, reached only by testing the uninitialised `need` and `table` before the hook call (not a semantics-preserving form), so no match.
 
 ### func_80027BE0 (stage rung, m7-stage21 r1)
@@ -714,7 +714,7 @@ Moved to `docs/hard-ptrorder.md` (the whole section, unchanged: the ordering aud
 Was FUNCTIONAL (`NON_MATCHING` C, test `src/pc/functest/func_8002CA10.c`, 264 B) at the main `-G32`: the count word `D_800987D8` had to be `extern s32 D_800987D8[]` there (a scalar would be `$gp`-relative; the PC link needed the `[]` too), and cc1 then kept one address register for it, the same class as `Frame_vsync_cb`, `func_8002C794`, `func_8002C8CC`, `func_8002CB18`. **Measured on the committed T9zl source (the `QueueRec`-field spelling with the count as `D_800987D8[]`): `tools/diff.py func_8002CA10 --nonmatching` is 49 differing lines, 236 B against 264, score 3227, at the configured `-G32` and at `-G 0` alike** (the 31 lines / 272 B this paragraph first quoted for the T9zl form were not reproducible on the committed source). **MATCHING now**, after the approved `-G0` cut of `game_8001F23C.c` (D1 amendment 2026-10-18, ninth, `src/main/game_8002C794.c`, `docs/compiler.md`): with the count as a plain scalar (`extern s32 D_800987D8;`, read three times by its full address: `lui`/`lw` each time) it matches byte for byte **only in the field-array respelling** (`D_800ACE00` as `u16 *` and the five `D_800ACE02/04/06/08/0A[n * 6]` halfword stores, in the load / store order of the old C, with the scalar count). The T9zl report's "matches at `-G0`" was a `diff.py func_8002CA10 -G 0` without `--nonmatching`, which only compares the `INCLUDE_ASM` with itself; the committed T9zl `QueueRec` spelling is 49 lines off at `-G0` as it is at `-G32` (above), and the field-array respelling is what matches at `-G0`. The same respelling at the main `-G32` is not a match either (`tools/diff.py func_8002CA10 -G 32`: 15 differing lines, 252 B against 264, score 375: the scalar is `$gp`-relative there), so the cut is needed. The test stays as a regression test.
 
 ### `main:func_8002FBF4` (now `Pool_free_below_entry_area`; m7-card-t9zl)
-FUNCTIONAL (`NON_MATCHING` C with the plain `INCLUDE_ASM` in the `#else`, test `src/pc/functest/Pool_free_below_entry_area.c`, 640 B): the pools' clean-up (six loops over the live slots of D_8009F108, D_800C3580, D_800BFB20, D_8009CF88, D_800A3B40 (two banks) and D_800BF118; a live slot whose pointer word is at most `ENTRY_AREA_BELOW` gets `func_80052528` (not for D_800A3B40) and the pool's release). **Committed form, `tools/diff.py Pool_free_below_entry_area --nonmatching` on a fully built tree (the linked ELF resolves the relocations; the fix-round tip, with the unused `u8 *` parameter): 30 differing lines, 620 B against 640, score 675** (the T9zl review measured 31 lines, 620 B, score 680 on `f84e098e`; the 19 lines / 610 quoted in T9zm r1 reproduce only when the diff cannot resolve relocations from the ELF, a comparison mode and not a source change). The five in-use words (`D_800989F0`, `D_800987E8`, `D_80098B20`, `D_800987CC`, `D_800989CC`) are **scalar `u32`** in the committed source, which loads them `$gp`-relative where the asm uses `lui`/`lw`. **Experiment, not committed:** declaring them `u32 []` (the asm reads them by `lui`/`lw`; it would touch only the NON_MATCHING-only `func_8002E7A8`, `func_8002EE90`, `func_8002F420`) gave 9 differing lines, score 60, size equal (640 B) (measured in T9zl/T9zm r1 without the linked ELF's relocations; not re-run on the fix-round tip); everything tried below was tried on that experimental form. The only difference left there is in the bank loop of D_800A3B40: the original keeps the record pointer in `$s2` and the slot counter in `$s0`, mine the reverse. Tried without effect: four declaration orders, a separate `rec2`, advancing `rec` at the loop's end, do-while forms, `rec = base + i * 0x900` (668 B), `u32 j`, `j != 0x20`, a per-loop limit variable; the `j = ENTRY_AREA_BELOW;` before the first loop's `if` (a permuter find) fixed the first loop's `$s1`/`$s2` swap, and indexing the bank words (`D_80098838[i]`) rather than stepping a pointer fixed the `lui` order. Permuter: 25 minutes on the first version (best 180) and 10 on the score-60 version (no improvement). A register choice of cc1 in one loop, not a layout question. **Update (m7-lane6big1, 2026-10-23): MATCHING** (`docs/hard-m7-lane6.md`): the in-use words as `[]` externs, the bank loop with a record pointer of its own, the first loop's `j = ENTRY_AREA_BELOW` device dropped; the test stays (PASS).
+FUNCTIONAL (`NON_MATCHING` C with the plain `INCLUDE_ASM` in the `#else`, test `src/pc/functest/Pool_free_below_entry_area.c`, 640 B): the pools' clean-up (six loops over the live slots of D_8009F108, D_800C3580, D_800BFB20, D_8009CF88, D_800A3B40 (two banks) and D_800BF118; a live slot whose pointer word is at most `ENTRY_AREA_BELOW` gets `func_80052528` (not for D_800A3B40) and the pool's release). **Committed form, `tools/diff.py Pool_free_below_entry_area --nonmatching` on a fully built tree (the linked ELF resolves the relocations; the fix-round tip, with the unused `u8 *` parameter): 30 differing lines, 620 B against 640, score 675** (the T9zl review measured 31 lines, 620 B, score 680 on `f84e098e`; the 19 lines / 610 quoted in T9zm r1 reproduce only when the diff cannot resolve relocations from the ELF, a comparison mode and not a source change). The five in-use words (`D_800989F0`, `D_800987E8`, `D_80098B20`, `D_800987CC`, `D_800989CC`) are **scalar `u32`** in the committed source, which loads them `$gp`-relative where the asm uses `lui`/`lw`. **Experiment, not committed:** declaring them `u32 []` (the asm reads them by `lui`/`lw`; it would touch only the NON_MATCHING-only `func_8002E7A8`, `func_8002EE90`, `func_8002F420`) gave 9 differing lines, score 60, size equal (640 B) (measured in T9zl/T9zm r1 without the linked ELF's relocations; not re-run on the fix-round tip); everything tried below was tried on that experimental form. The only difference left there is in the bank loop of D_800A3B40: the original keeps the record pointer in `$s2` and the slot counter in `$s0`, mine the reverse. Tried without effect: four declaration orders, a separate `rec2`, advancing `rec` at the loop's end, do-while forms, `rec = base + i * 0x900` (668 B), `u32 j`, `j != 0x20`, a per-loop limit variable; the `j = ENTRY_AREA_BELOW;` before the first loop's `if` (a permuter find) fixed the first loop's `$s1`/`$s2` swap, and indexing the bank words (`D_80098838[i]`) rather than stepping a pointer fixed the `lui` order. Permuter: 25 minutes on the first version (best 180) and 10 on the score-60 version (no improvement). A register choice of cc1 in one loop, not a layout question. **Update (m7-lane6big1, 2026-10-23): MATCHING** (`docs/hard/hard-m7-lane6.md`): the in-use words as `[]` externs, the bank loop with a record pointer of its own, the first loop's `j = ENTRY_AREA_BELOW` device dropped; the test stays (PASS).
 
 ### `st05:func_8011B0B4` (m7-card-t9zl)
 FUNCTIONAL (`NON_MATCHING` C with the plain `INCLUDE_ASM` in the `#else`, test `src/pc/functest/st05_func_8011B0B4.c`, 792 B): entry 3 of `D_80131988`, the state machine of the object that `func_8011ADB4` sets up (eight states by the byte `f09`). **Near-match: 24 differing lines, 788 B against 792, score 460** after the 45-minute box and a 30-minute permuter run (155,000 iterations; best 250 by the permuter's own score, which is the same code as the score-460 source: it found `t = 1; obj->state = t;` in state 5, 705 -> 460). What matches: the jump table (needs an explicit `case 0:`, so that the table has eight entries from 0), the sub-block pointer (`u16 *sub` = `obj + 0x440`: the flag word `sub[0]`, the counter `sub[2]` read `lhu` for the call test and the decrement and `((s16 *)sub)[2]` for the zero test, which gives the original's `lh`), the shared tail of states 4 and 6 (`goto set_height` for `f20 = pos.y << 16`), the 14-halfword loops. What differs, all in states 4 and 5 (the three fixed-point words `f1C`, `f24`, `f20` from `pos.x`, `pos.z`, `pos.y`): in state 4 the original loads `pos.x` before the `li 3` / `sb f09` pair (into `v0`) and `pos.z` after it (`v1`), cc1 loads both after and swaps `v0`/`v1`, and the original keeps `lh pos.y` ahead of the `sll` of `pos.z` so that the `f24` store lands in the delay slot of the jump to the shared tail (4 bytes more than mine); in state 5 the loads of `pos.y` and `pos.z` and the stores of `f20` and `f24` are in the opposite order. The rest of the differences are the branch targets that move with those 4 bytes. Tried: `u8 *sub`, `obj->f440` (the original keeps `s1` live, so the pointer form is right), the decompiler's `goto block_21` form, `u16 t` for the decrement. Reached after `f09` := 4, `f0A` := 0 on `func_801228EC`'s object (the stop after `Pool_free_below_entry_area`; `func_8011A9EC` calls it through `D_80131988[3]`).
@@ -726,12 +726,12 @@ FUNCTIONAL (`NON_MATCHING` C with the plain `INCLUDE_ASM` in the `#else`, test `
 **MATCHING since m7-farmperm3 (2026-10-23)**: a farm permuter hit; `len = to; to_g = len & gmask;` (the length local holds the destination word first) was the missing step. The text below is the history. FUNCTIONAL (`NON_MATCHING` C with the plain `INCLUDE_ASM` in the `#else`, test `src/pc/functest/st05_Stg_anim_palette_step.c`, 500 B): the palette step of an animation slot (called by `func_8012D5B4` after the tick). The table entry `D_80137CF4[f03 * 3]` gives a start index, a count and a mode. Mode nonzero: each of the count halfwords of `D_800AD168` is blended per 5-bit channel from the colour at `f14` towards the one at `f18` by `fD / fC` (division towards zero), with bit 15 set. Mode 0: on the entry's first tick (`fD == 0`) it copies the `f14` words with `func_800176DC`, count / 16 blocks of 32 bytes. **Near-match: `tools/diff.py func_8012D61C --nonmatching` is 20 differing lines, score 125, same size**: only the `a1` / `a2` register swap (`from` against `len`). The form that got there is the permuter's (30 + 25 min runs): `s32 pad[4]` for the 0x30 frame, the constants `gmask = 0x3E0` and `bshift = 10` as locals, the store through `((u16 *)D_800AD168)[start + i]` with `| ~0x7FFF`, and `do {} while (0)` in the copy branch. Declaration order and type variants (`u32` for `from` and `to`, loads in another order) did not help; `u32` made it worse. The asm traps (`break 7`) on a zero tick length `fC`; the C would divide by zero, which the game never gives it (the length is the duration of a script entry; the test does not use it).
 
 ### `main:Hud_row_take` (m7-card-t9zn)
-**RESOLVED, MATCHING since m7-swfix24** (each store as `D_800BBD78[0].row[i + 2].field` through the `Hud` union's row view, the word +0x10 through `D_800BBDC0`; docs/hard-m7-swfix24.md). Was: FUNCTIONAL (`NON_MATCHING` C with the plain `INCLUDE_ASM` in the `#else`, test `src/pc/functest/Hud_row_take.c`, 200 B): takes a free row of the three 0x24-byte rows at `D_800BBD78 + 0x48` (a leaf; the callers are the overlays' spawn code: st05's `func_80101C24` and `text_80113E6C.c`, st0a's `text_80108794.c`). **Near-match: `tools/diff.py Hud_row_take --nonmatching` is 30 differing lines, same size, score 405** (measured on the final tree `c2711d67` with the linked ELF current; the 24 lines / score 370 of the first report were an earlier spelling or a stale ELF): only register allocation (the original keeps the loop's offset in `t0` with a per-iteration copy in `v1`: `move v1,t0` at the top and `addiu t0,v1,0x24` in the branch delay slot, `i` in `t1`, the fifth argument in `t2`; cc1 merges the copy and puts `i` in `v1` and the argument in `t1`) and where the second read of `D_80098AF0` is scheduled (the original loads it first in the found block). The form that got there: `u32 i` (the permuter's find, 565 → 310 → 370 in the final spelling), the scan as a `for` with `goto found` and the stores after it, `cur`/`off` as two variables (the compiler merges them). Tried and worse: the offset as `(i + 2) * 0x24` over a struct view (shifts instead of the running offset, 188 B), `while`/`do while`, the found block inside the loop (strength-reduced bases, 204 B), `break` and a test of `i` afterwards. Permuter 16 min (the box is 30), score 310 at best. The asm is a leaf; the test needs no stand-in.
+**RESOLVED, MATCHING since m7-swfix24** (each store as `D_800BBD78[0].row[i + 2].field` through the `Hud` union's row view, the word +0x10 through `D_800BBDC0`; docs/hard/hard-m7-swfix24.md). Was: FUNCTIONAL (`NON_MATCHING` C with the plain `INCLUDE_ASM` in the `#else`, test `src/pc/functest/Hud_row_take.c`, 200 B): takes a free row of the three 0x24-byte rows at `D_800BBD78 + 0x48` (a leaf; the callers are the overlays' spawn code: st05's `func_80101C24` and `text_80113E6C.c`, st0a's `text_80108794.c`). **Near-match: `tools/diff.py Hud_row_take --nonmatching` is 30 differing lines, same size, score 405** (measured on the final tree `c2711d67` with the linked ELF current; the 24 lines / score 370 of the first report were an earlier spelling or a stale ELF): only register allocation (the original keeps the loop's offset in `t0` with a per-iteration copy in `v1`: `move v1,t0` at the top and `addiu t0,v1,0x24` in the branch delay slot, `i` in `t1`, the fifth argument in `t2`; cc1 merges the copy and puts `i` in `v1` and the argument in `t1`) and where the second read of `D_80098AF0` is scheduled (the original loads it first in the found block). The form that got there: `u32 i` (the permuter's find, 565 → 310 → 370 in the final spelling), the scan as a `for` with `goto found` and the stores after it, `cur`/`off` as two variables (the compiler merges them). Tried and worse: the offset as `(i + 2) * 0x24` over a struct view (shifts instead of the running offset, 188 B), `while`/`do while`, the found block inside the loop (strength-reduced bases, 204 B), `break` and a test of `i` afterwards. Permuter 16 min (the box is 30), score 310 at best. The asm is a leaf; the test needs no stand-in.
 
 ### `main:func_80048A40` (m7-card-t9zo)
 FUNCTIONAL (`NON_MATCHING` C with the plain `INCLUDE_ASM` in the `#else`, test `src/pc/functest/func_80048A40.c`, 92 B): phase 2 of the door transition (mml-coder2's stop of m7-userpath53, which left the match as a patch because `game_800485E4.c` is lane 3's). The patch matched with `extern u8 D_800A395C[]` (an array so the byte store stays `lui`-addressed at `-G32`) and `extern u32 D_800B51B8[]` (a word store at the player record's +8); the userpath53 review rejected both declarations. **The type-correct forms do not match: `tools/diff.py func_80048A40 --nonmatching` is 9 differing lines, 112 B against 92 B**, from two causes. (1) `D_800A395C` as the main scalar `extern u8` (as in `game_80017618.c`, a `-G0` file) is `$gp`-relative at `-G32` (`sb v0,%gp_rel(D_800A395C)($gp)`), the original has `lui at; sb v0,%lo(...)(at)`; no scalar form changes that, only a `-G0` block (a decision gate) or an incomplete array (rejected here). (2) The original clears the four bytes +8..+0xB of the player record with one `sw zero` (an old word-typed access); `PL_WORK` has `kind`, `f09` and `pad0A[2]` there, and four byte stores are what the compiler emits (`lui at; sb zero,...` four times, +20 B). A union view of the four bytes in `plwork.h` would give the word store (not tried: it would still leave the `$gp` byte). The C written is the type-correct one; the test pins the asm's order of effects (the callees' view of the three written places at each call) and that rec[0] is cleared last (also when `rec` points at a written place).
 
-### `st05:func_8011DA0C` (m7-card-t9zo); MATCHING since m7-swfix16 (each store indexes a real member array with its own `i * 3 + n`; docs/hard-m7-swfix16.md)
+### `st05:func_8011DA0C` (m7-card-t9zo); MATCHING since m7-swfix16 (each store indexes a real member array with its own `i * 3 + n`; docs/hard/hard-m7-swfix16.md)
 FUNCTIONAL-first (`NON_MATCHING` C with the plain `INCLUDE_ASM` in the `#else`, test `src/pc/functest/st05_func_8011DA0C.c`, 1,004 B; a stop of the T9zk poke pair's run, over the 1,000 B line, so no matching box was spent): the damage step of the stage object that `func_8011AFA0` steps (called while bit 1 of the flag halfword `f440` is set). `tools/diff.py func_8011DA0C --nonmatching`: **170 differing lines, 744 B against 1,004** (score 11,028). The size gap is structural: the original compiles the eight rows as **two separate loops** (rows 0..3 and 4..7, each with its own copy of the sound call and of the three halfword stores) and the ninth row and the mode-3 loop as further copies; the C folds rows 0..7 into one loop over `i & 3` (the first-of-group test `(i & 3) == 0`). A matching attempt would write the two loops out and the `hp -= dmg` / `sum += dmg` order with them; not tried. The C is checked against the asm by the test (4,043 checks, 29 flawed models rejected, 24 hand mutations of the production C rejected).
 
 ### `st05:func_8011D1E0` (m7-card-t9zp)
@@ -748,7 +748,7 @@ FUNCTIONAL (`NON_MATCHING` C with the plain `INCLUDE_ASM` in the `#else`, test `
 - **`st19:St19_pos_in_xz_box`** (0x6C; two `StgPos` by value and two `s16` offsets): 13 lines off in the prologue's spill order; the permuter (6 min) best 225.
 - **`Ffae2abc5`** (st1a `func_80110090`, st1d `func_8010B988`): 58 lines off in the first hand conversion; the st1a table calls it `StgFnU8(u8 *)`, st1d `StgFn(StgRec *)` through `D_80114DC0`.
 
-### `main:Stage_idx_damage` (m7-card-t9zq); MATCHING since m7-swfix16 (the IDX record through the literal address `STAGE_IDX`; docs/hard-m7-swfix16.md)
+### `main:Stage_idx_damage` (m7-card-t9zq); MATCHING since m7-swfix16 (the IDX record through the literal address `STAGE_IDX`; docs/hard/hard-m7-swfix16.md)
 FUNCTIONAL (`NON_MATCHING` C with the plain `INCLUDE_ASM` in the `#else`, test `src/pc/functest/Stage_idx_damage.c`, 156 B; a stop of the T9zk poke pair's run, reached from `func_80037738`'s hit-mask step: the damage to an IDX record). `tools/diff.py Stage_idx_damage --nonmatching` shows **1 differing line (score 10)**: the `addu at,a3,at` that forms the address of the record's node word `D_8015C008 + 12 * n` comes out `addu at,at,a3` (the same operand-order class as `func_8003AC9C`, `func_800110EC` and st05 `func_801008F4`). Everything else is the original's: the base `0x8015C006` loaded by `lui/ori` before the `andi` (a `MEMMAP_PTR(STAGE_IDX + 6)` base, not the symbol `D_8015C006`, which gives `%hi/%lo` late), the `left <= 0` arm first with the store arm last. Tried: `u8 D_8015C008[]` indexed by `arg0 * 12`, `&D_8015C008[arg0 * 12]`, an `IdxRecord *` (the constant base folds into the offsets, 14 lines), a `u32 D_8015C008[]` with `[arg0 * 3]` (a type conflict with the later declaration), and the permuter (15 minutes, 100,874 iterations, nothing under the start of 10).
 
 ## m7-swfix3 (swfix lane, r1): the main prototype fixes and what they unlocked
@@ -764,10 +764,10 @@ FUNCTIONAL (`NON_MATCHING` C with the plain `INCLUDE_ASM` in the `#else`, test `
 
 ## m7-swfix4 (swfix lane, r1): the wave-22 near-misses, closest first
 
-- **st0b `func_801048FC`** (`src/ovl/st0b/text_80101270.c`, 2076 B): NOT matched; left asm. Best valid form: size matches, **score 30, 6 differing lines**; four of the six are only the symbol spelling of one address (`D_8011AB56`/`D_8011AB58` in the target against `D_8011AB54+2`/`+4` in ours: the same address once linked), so the whole real difference is one register: the toggle `if (f09 == 0) f09 = 2; else f09 = 0;` loads `f09` into `v1` in the target (`lbu v1,9(s2); bnez v1; li v0,2`) and into `v0` in ours. Tried: if/else swap, ternary, switch, a local for the constant, a local for `f09`, `f09 += 2`-style forms, a halfword clear, the constant declared earlier. **Lesson (worth keeping):** declaring the table `extern s16 D_8011AB54[];` and reading `D_8011AB54[0..2]` instead of three scalars `D_8011AB54/56/58` fixed the scheduling of the loads around the `sh` store (420 -> 30): array/struct memory is MEM_IN_STRUCT_P, so the scheduler does not hoist the load over the store. The permuter's only change (the `PS1_FN(StgFn, D_8011AB08[arg0->f09])(arg0)` call before the `i = 0; bit = 0x10; tab = D_8011AB30;` initialisers) is honest and natural. The best form is saved outside the repo; to retry, start from the above. **m7-stagesingle2 (2026-11-01):** the FUNCTIONAL body is now 10 lines (score 60, size matches) through a typed component index; the rest is the parts-loop `li` order and the `f09` toggle register (`docs/hard-m7-stagesingle2.md`).
+- **st0b `func_801048FC`** (`src/ovl/st0b/text_80101270.c`, 2076 B): NOT matched; left asm. Best valid form: size matches, **score 30, 6 differing lines**; four of the six are only the symbol spelling of one address (`D_8011AB56`/`D_8011AB58` in the target against `D_8011AB54+2`/`+4` in ours: the same address once linked), so the whole real difference is one register: the toggle `if (f09 == 0) f09 = 2; else f09 = 0;` loads `f09` into `v1` in the target (`lbu v1,9(s2); bnez v1; li v0,2`) and into `v0` in ours. Tried: if/else swap, ternary, switch, a local for the constant, a local for `f09`, `f09 += 2`-style forms, a halfword clear, the constant declared earlier. **Lesson (worth keeping):** declaring the table `extern s16 D_8011AB54[];` and reading `D_8011AB54[0..2]` instead of three scalars `D_8011AB54/56/58` fixed the scheduling of the loads around the `sh` store (420 -> 30): array/struct memory is MEM_IN_STRUCT_P, so the scheduler does not hoist the load over the store. The permuter's only change (the `PS1_FN(StgFn, D_8011AB08[arg0->f09])(arg0)` call before the `i = 0; bit = 0x10; tab = D_8011AB30;` initialisers) is honest and natural. The best form is saved outside the repo; to retry, start from the above. **m7-stagesingle2 (2026-11-01):** the FUNCTIONAL body is now 10 lines (score 60, size matches) through a typed component index; the rest is the parts-loop `li` order and the `f09` toggle register (`docs/hard/hard-m7-stagesingle2.md`).
 - **st0c `func_8010695C`** (`src/ovl/st0c/text_80105868.c`, 1328 B, the heading/turn handler with modes 0, 1, 2): NOT matched; left asm. Best valid form: size matches, **score 590, 13 differing lines** (from 7725 / size 1228 after the first draft). What worked and should be reused: (1) the parameter is `StgRec *` (one pointer; the caller `func_80106E8C` passes `arg0`, prototype `func_80107640(StgRec *)` before it); (2) the `a3 = cond ? 6 : 0x18` selector must be written as **two calls** (`if (c) r = f(..., 6); else r = f(..., 0x18);`, each with its own `ang = (s16)...; cur = (s16)...;` loads inside the arm): the original's tail-merged call shares `addu/jal` and duplicates the argument loads in both arms; (3) the 8-bit counters (`c = *(s8 *)p; if (c == 0) { call; p = 0x18; } else p = c - 1;`) need a **separate `s16 k = c;` copy before the test and `k - 1` in the else arm**: that gives the original's single `lb` and the `move v1,v0` in the `bnez` delay slot (a `u8`/`s32`/`s8` copy gives `lbu`+`addiu` hoisted); (4) the block at 0x2E8 is `StgBlk2E8 *s` (existing struct, fields f46/f48/f49 added in the padding: `s16 f46` timer, `s8 f48`, `s8 f49` counters); (5) the frame is 0x38 bytes larger than the code needs: an unused `s32 pad[14]` local gives exactly the original frame (precedent: st00 `text_80118B1C.c`); (6) the mode-2 result variable is the one the mode-0 `turnB` uses (s1), and the mode-2 sum `f56 + (s16)f32C` goes through a local (`lh`, the permuter's find at 25 min, score 290 on its scale). **Obstacle (13 lines):** (a) in mode 1 cc1 folds the first `s->f44` read and the first `s->f48` block into `s2`-based addresses (`lh 0x32c(s2)`, `lb/sb 0x330(s2)`), the original keeps them `s3`-based (`0x44(s3)`, `0x48(s3)`); the same fields in the later sites do come out `s3`-based and the `0x49` counters too, and nothing tried changes the folded ones (typed struct member vs cast arithmetic, `s` assigned in each mode block, the reads moved first, separate `if`s instead of `else if`, the mode-0 counter through `s`); (b) the two `sb v0,0x48(s3)` stores that follow the `nv` join are scheduled after `move a0,s2; move a2,zero` instead of first (6 lines). The best form is kept outside the repo (a 209-line patch); the permuter (25 min, 70,000 iterations) found only the `sum` local.
 - **Matched in this round, lessons kept here** (st1a `func_8011B000`, commit `8d5a8dbc`): (1) an `s8` field the code treats as a step counter (`fAC`, declared `s8` in `StgRec`) is read and compared as `*(u8 *)&obj->fAC`: the signed field gave `lb` + `sll/sra` and also an 8-byte stack slot (the frame was 0x38 against 0x30); (2) two reads of one halfword with a store through another base between them (`f4E` through `obj`, the countdown through the `+0x440` block pointer) are **not** merged by cc1, so the original's two `lhu` come from `f4E = (0x10 - (u16)t->f04) * 4; n = (u16)t->f04 - 1; t->f04 = n;` (an inlined `t->f04 -= 1` or a single local merged them); (3) a 6-argument call whose inner calls are nested in the argument list (`func_8002FFC4(..., func_80031198(..) & 0xFFF, (func_80030374(..) - 0x100) * 0x10, 0, 0)`) kept the callee-saved registers in the original order where a separate `ang` local cost one more register; (4) `s16 y` for the ground height keeps the raw return value in `a0` (the sign-extended copy is only for the compare and the shifted store).
-- **st0b `func_801058E4`** (`src/ovl/st0b/text_80101270.c`, 1252 B, state machine with cases 0..2 on the block at +0x380 and the words at +0x454): NOT matched; left asm. Best valid form: size matches, **score 70, 11 differing lines**, six of them only the symbol spelling (`D_8011AB60/62` against `D_8011AB5C+4/+6`). The real rest: (a) the load of `D_8011AB5C[3]` and the `sh 0x56` use `a1` where the target uses `v1` (3 lines): a shared variable `dx` for the heading and the x distance fixed the compare block but moved this register, a separate `heading` local fixed the register but broke the compare block; (b) the slot-clear loop adds `(row*8 + base) + k` in the target and `(row*8 + k) + base` in ours (4 lines). Reusable: arrays for `D_8011AB5C` (MEM_IN_STRUCT_P) stop load hoisting; `(u16)` casts and `(n << 16) == 0` (not `(s16)n == 0`) give the `sll`; the `(D_8011ABA6[..] << 2)` index form fixes `addu v0,s1,v0`; `px`/`pz` locals plus one scratch `dx` keep `(x+0x200)-vx` from folding into `x-(vx-0x200)` (the permuter found the shared-variable trick). Three permuter runs (30 + 15 min) did not go below 70. New types `StgSub380W` (0xE4) and `StgTail454` (0x10) were needed. **m7-stagesingle2 (2026-11-01):** the FUNCTIONAL body is now 37 lines (score 680, size 1252/1252): in case 0 the `sequence += 2` store between the two `f380` read-modify-writes stops CSE merging them (the target reloads `f380`), and `D_8011ABA4[]` typed as `{u16 count; u8 parts[6];}` with `actor->parts[..].status` removes the raw byte write. Left: the case-1 waypoint address sum order, the speed clamp register (target keeps speed in `v1`, result in `v0`), the compare block and the loop add order (`docs/hard-m7-stagesingle2.md`).
+- **st0b `func_801058E4`** (`src/ovl/st0b/text_80101270.c`, 1252 B, state machine with cases 0..2 on the block at +0x380 and the words at +0x454): NOT matched; left asm. Best valid form: size matches, **score 70, 11 differing lines**, six of them only the symbol spelling (`D_8011AB60/62` against `D_8011AB5C+4/+6`). The real rest: (a) the load of `D_8011AB5C[3]` and the `sh 0x56` use `a1` where the target uses `v1` (3 lines): a shared variable `dx` for the heading and the x distance fixed the compare block but moved this register, a separate `heading` local fixed the register but broke the compare block; (b) the slot-clear loop adds `(row*8 + base) + k` in the target and `(row*8 + k) + base` in ours (4 lines). Reusable: arrays for `D_8011AB5C` (MEM_IN_STRUCT_P) stop load hoisting; `(u16)` casts and `(n << 16) == 0` (not `(s16)n == 0`) give the `sll`; the `(D_8011ABA6[..] << 2)` index form fixes `addu v0,s1,v0`; `px`/`pz` locals plus one scratch `dx` keep `(x+0x200)-vx` from folding into `x-(vx-0x200)` (the permuter found the shared-variable trick). Three permuter runs (30 + 15 min) did not go below 70. New types `StgSub380W` (0xE4) and `StgTail454` (0x10) were needed. **m7-stagesingle2 (2026-11-01):** the FUNCTIONAL body is now 37 lines (score 680, size 1252/1252): in case 0 the `sequence += 2` store between the two `f380` read-modify-writes stops CSE merging them (the target reloads `f380`), and `D_8011ABA4[]` typed as `{u16 count; u8 parts[6];}` with `actor->parts[..].status` removes the raw byte write. Left: the case-1 waypoint address sum order, the speed clamp register (target keeps speed in `v1`, result in `v0`), the compare block and the loop add order (`docs/hard/hard-m7-stagesingle2.md`).
 - **st08 `func_801105AC`**: matched (see the commit). Lessons: the last argument chosen by a condition is written as **two calls** (`if (c) f(0, 0x20); else f(0, 0x1F);`, also for the `func_8005C24C` branch of step 5), a bare global that the original reaches through its address register is read through a pointer local (`g = &D_800C1C60` for the tests of step 4, a second pointer `p` for the counter bump).
 - **st06 `func_801177D0`** (`src/ovl/st06/text_80117290.c`, 1056 B, homing-boss mover with steps 0..5 on the block at +0x440): NOT matched; left asm. Best valid form: size 1048 against 1056, **score 410-460, 15 differing lines**; five of those are only the jump-table spelling (`j 938` against `j 930`, an 8-byte shift), the real ones are the clamp of the speed `f4C`: the original stores the unclamped quotient first (`sh v0,0x4c(s2)` before the `slti` test) and fills the `bnez` delay slot with the `lhu`-less path, ours copy-propagates the quotient register (`mflo v1` and a `sh` in the delay slot), so the 8 missing bytes are the extra `move v1,v0` and the store scheduled before the compare. A `lo`/`top` local pair gave 460 and the permuter (20 min, 88,000 iterations) no better. Needs a priority nudge that C does not reach. Reusable: `StgTail440` already has `f88`, `f50`, `f04`; `func_80030374` takes `(SVECTOR *, s16 *)` here but `(s16 *, s16 *)` in st1a: declare it locally; the countdown tests are `(s16)cnt < 0` (target `sll`/`bgez`; `cnt & 0x8000` gave `andi`/`beqz`), and the step-4 follow-up bytes `f0D = 6/5` are the byte at +0x0D of the record.
 - **Not attempted in this round (time box):** st17 `func_8010DD10` (16 lines: `s2`/`s3` swapped, the argument against the sticky `StgPos` pointer; pointer-init-first gives arg0=`s2`, pointer-last gives the right registers but the prologue order is off by 10 lines: needs a priority nudge), st0c `func_80100168`, st0b `func_8010FC18`, st06 `func_80106B98`, `func_8010E4C4`, st17 `func_80115C24`, st1a `func_8012AE60`, st1d `func_801109A4`, st09 `func_801179AC`, st1a `func_80124158`, st1d `func_80111D78`, st0e `func_8010918C`, st10 `func_80106680`, st17 `func_801121CC`, st0b `func_80117F30`, st1a `func_8011DE9C`. **Common cause recorded for four of them** (st1d `func_801109A4`, st09 `func_801179AC`, st1a `func_80124158`, st0e `func_8010918C`): the object pointer returned by `func_80036294` is copied to `a1`/`a2` right after the `jal` in our output, while the original keeps it in `v0` and copies it to `a0` late. That looks like a prototype question in main (the return type or a side declaration of `func_80036294`); it needs a main change and is not made here.
@@ -835,19 +835,19 @@ None of the eight converted; all stay `INCLUDE_ASM`. Each got about 45 min by ha
 
 ## m7-swfix7 (swfix lane, r1)
 
-Written up in `docs/hard-m7-swfix7.md` (this file is at the 512 KB cap of `tools/check_hygiene.py`).
+Written up in `docs/hard/hard-m7-swfix7.md` (this file is at the 512 KB cap of `tools/check_hygiene.py`).
 
 ## m7-swfix8 (swfix lane, r1)
 
-Written up in `docs/hard-m7-swfix8.md` (same cap).
+Written up in `docs/hard/hard-m7-swfix8.md` (same cap).
 
 ## m7-swfix9 (swfix lane, r1)
 
-Written up in `docs/hard-m7-swfix9.md` (same cap).
+Written up in `docs/hard/hard-m7-swfix9.md` (same cap).
 
 ## m7-card-t9zr (lane 3, r1): the debris spawner
 
-- **`Stage_idx_debris`** (MATCHING since m7-lane6big16: the angle written `i * step` in the loop, the shift counts through `PS1_SHIFT_COUNT` without a local; docs/hard-m7-lane6big16.md) (`src/main/game_80037534.c`, 804 B, FUNCTIONAL with `src/pc/functest/Stage_idx_debris.c`): NOT matched in the time box. Best form: **7 differing lines, 808 bytes against 804** (score 425); without the masks of the two shift counts (`& 31`: `n - 1` is -1 for n = 0 and the C shift is undefined there, so the FUNCTIONAL form has to mask; the hardware masks) it is 800 bytes with **5 differing lines (score 225)**. All five are one thing: cc1 sets the angle register (`s5`) to 0 **before** the loop's entry test (`beqz` on the count) and fills the first test's delay slot with it; the original sets it **after** the test (the counter's clearing is in the delay slot, then the angle's), and for the second burst leaves the delay slot of the first test empty (a `nop`) where cc1 puts the angle's clearing. Tried: `ang = 0` before the `for`, inside the `for` header, `i = 0; ang = 0; for (; ...)`, a separate angle variable for the second burst (`ang2`), `s32` against `u32` for the angle and counters, `ang += step` in the increment clause, an explicit `if (n != 0 && cnt != 0)` with `do { } while (++i < cnt)` (worse: 46 lines, 808 B), and a 10-minute permuter run (40,553 iterations, best score 280 against the plain C's 225). Untried: a `volatile` or memory-held angle (changes the registers too much), the loop as a goto form.
+- **`Stage_idx_debris`** (MATCHING since m7-lane6big16: the angle written `i * step` in the loop, the shift counts through `PS1_SHIFT_COUNT` without a local; docs/hard/hard-m7-lane6big16.md) (`src/main/game_80037534.c`, 804 B, FUNCTIONAL with `src/pc/functest/Stage_idx_debris.c`): NOT matched in the time box. Best form: **7 differing lines, 808 bytes against 804** (score 425); without the masks of the two shift counts (`& 31`: `n - 1` is -1 for n = 0 and the C shift is undefined there, so the FUNCTIONAL form has to mask; the hardware masks) it is 800 bytes with **5 differing lines (score 225)**. All five are one thing: cc1 sets the angle register (`s5`) to 0 **before** the loop's entry test (`beqz` on the count) and fills the first test's delay slot with it; the original sets it **after** the test (the counter's clearing is in the delay slot, then the angle's), and for the second burst leaves the delay slot of the first test empty (a `nop`) where cc1 puts the angle's clearing. Tried: `ang = 0` before the `for`, inside the `for` header, `i = 0; ang = 0; for (; ...)`, a separate angle variable for the second burst (`ang2`), `s32` against `u32` for the angle and counters, `ang += step` in the increment clause, an explicit `if (n != 0 && cnt != 0)` with `do { } while (++i < cnt)` (worse: 46 lines, 808 B), and a 10-minute permuter run (40,553 iterations, best score 280 against the plain C's 225). Untried: a `volatile` or memory-held angle (changes the registers too much), the loop as a goto form.
 - **`func_80037CD8`** (MATCHING) carries a device: an unused `u8 pad[8]` local gives the frame of 0x20 the original has (the original's own locals for the scheduling were not recoverable); the comment above it says so. `func_80037818` first looked FUNCTIONAL (registers only, the masked record number in `a0` against `a2`) until the third argument of `Stage_idx_debris` was found in the asm: the record goes on in `a2`.
 
 ## m7-card-t9zs (lane 3, r1): the stage object's state handler
@@ -883,113 +883,113 @@ Six functions, all **MATCHING** (no FUNCTIONAL one, so no mutant table), plus th
 - **Not reached:** nothing of the original list is left: `func_801073F0`, `func_8005C150` and (already C) `func_80063BC8` have run.
 - **Stop recorded, not converted:** `st00:func_80105DEC` (576 B, `src/ovl/st00/text_801053B8.c:321`), user route + `u4.txt`.
 - **Next:** `func_80105DEC` (after the swarm's `text_801053B8.c` merge settles); more user-route walks (`u5..`) past it; the states of the two interactive records beyond 8 with a real selection (a route that stands next to one and presses CROSS facing it).
-- **st05 `func_8010301C`** (MATCHING since m7-swfix15: each state counts the state up itself, no shared `goto`; docs/hard-m7-swfix15.md) (`src/ovl/st05/text.c`, 644 B, FUNCTIONAL, `src/pc/functest/st05_func_8010301C.c`; m7-card-t9zt): not matched (40 min, permuter, 700 order variants). Best: **8 lines, 644 B** (`extern u16 D_800C0F96[]`, as st17/st1a): only the order of the three fixed-point loads in two of the three save-position blocks. The three blocks (states 1, 3, 4) have an identical tail; at the natural order cc1 cross-jumps them (524 B), and every order that keeps them apart moves the loads. Untried: a shared inline helper.
-t9zu: docs/hard-m7-card-t9zu.md
-t9zv: docs/hard-m7-card-t9zv.md
-t9zw: docs/hard-m7-card-t9zw.md
-t9zx: docs/hard-m7-card-t9zx.md
+- **st05 `func_8010301C`** (MATCHING since m7-swfix15: each state counts the state up itself, no shared `goto`; docs/hard/hard-m7-swfix15.md) (`src/ovl/st05/text.c`, 644 B, FUNCTIONAL, `src/pc/functest/st05_func_8010301C.c`; m7-card-t9zt): not matched (40 min, permuter, 700 order variants). Best: **8 lines, 644 B** (`extern u16 D_800C0F96[]`, as st17/st1a): only the order of the three fixed-point loads in two of the three save-position blocks. The three blocks (states 1, 3, 4) have an identical tail; at the natural order cc1 cross-jumps them (524 B), and every order that keeps them apart moves the loads. Untried: a shared inline helper.
+t9zu: docs/hard/hard-m7-card-t9zu.md
+t9zv: docs/hard/hard-m7-card-t9zv.md
+t9zw: docs/hard/hard-m7-card-t9zw.md
+t9zx: docs/hard/hard-m7-card-t9zx.md
 
 ## m7-userpath58 (decomp lane, r1)
 
-Hard.md is at its size limit: the section is in `docs/hard-m7-userpath58.md`.
+Hard.md is at its size limit: the section is in `docs/hard/hard-m7-userpath58.md`.
 
 ## m7-userpath59 (decomp lane, r1)
 
-Hard.md is at its size limit: the section is in `docs/hard-m7-userpath59.md`.
+Hard.md is at its size limit: the section is in `docs/hard/hard-m7-userpath59.md`.
 
 ## m7-userpath60 (decomp lane, r1)
 
-Hard.md is at its size limit: the section is in `docs/hard-m7-userpath60.md`.
+Hard.md is at its size limit: the section is in `docs/hard/hard-m7-userpath60.md`.
 
 ## m7-userpath61 (decomp lane, r1)
 
-Hard.md is at its size limit: the section is in `docs/hard-m7-userpath61.md`.
+Hard.md is at its size limit: the section is in `docs/hard/hard-m7-userpath61.md`.
 
 ## m7-swfix10 (swfix lane, r1)
 
-Written up in `docs/hard-m7-swfix10.md` (same cap).
+Written up in `docs/hard/hard-m7-swfix10.md` (same cap).
 
 ## m7-swfix11 (swfix lane, r1)
 
-Written up in `docs/hard-m7-swfix11.md` (same cap).
+Written up in `docs/hard/hard-m7-swfix11.md` (same cap).
 
 ## m7-swfix12 (swfix lane, r1)
 
-Written up in `docs/hard-m7-swfix12.md` (same cap).
+Written up in `docs/hard/hard-m7-swfix12.md` (same cap).
 
 ## m7-swfix13 (swfix lane, r1)
 
-Written up in `docs/hard-m7-swfix13.md` (same cap).
+Written up in `docs/hard/hard-m7-swfix13.md` (same cap).
 
 ## m7-swfix14 (swfix lane, r1)
 
-Written up in `docs/hard-m7-swfix14.md` (same cap).
+Written up in `docs/hard/hard-m7-swfix14.md` (same cap).
 
 ## m7-swfix15 (swfix lane, r1)
 
-Written up in `docs/hard-m7-swfix15.md` (same cap).
+Written up in `docs/hard/hard-m7-swfix15.md` (same cap).
 
 ## m7-swfix16 (swfix lane, r1)
 
-Written up in `docs/hard-m7-swfix16.md` (same cap).
+Written up in `docs/hard/hard-m7-swfix16.md` (same cap).
 
 ## m7-decomp62 (decomp lane, r1)
 
-Written up in `docs/hard-m7-decomp62.md`.
+Written up in `docs/hard/hard-m7-decomp62.md`.
 
 ## m7-sweep63 (decomp lane, r1)
 
-Written up in `docs/hard-m7-sweep63.md`.
+Written up in `docs/hard/hard-m7-sweep63.md`.
 
 ## m7-farmhits1 (farmhits lane, r1)
 
-Written up in `docs/hard-m7-farmhits1.md`.
+Written up in `docs/hard/hard-m7-farmhits1.md`.
 
 ## m7-sweep64 (decomp lane, r1)
 
-Written up in `docs/hard-m7-sweep64.md`.
+Written up in `docs/hard/hard-m7-sweep64.md`.
 
 ## m7-sweep65 (decomp lane, r1)
 
-Written up in `docs/hard-m7-sweep65.md`.
+Written up in `docs/hard/hard-m7-sweep65.md`.
 
 ## m7-swfix18 (swfix lane, r1)
 
-Written up in `docs/hard-m7-swfix18.md` (same cap).
+Written up in `docs/hard/hard-m7-swfix18.md` (same cap).
 
 ## m7-swfix19 (swfix lane, r1)
 
-Written up in `docs/hard-m7-swfix19.md` (same cap), with the `-G0` measurement of `game_80031618.c`.
+Written up in `docs/hard/hard-m7-swfix19.md` (same cap), with the `-G0` measurement of `game_80031618.c`.
 
 ## m7-swfix20 (swfix lane, r1)
 
-Written up in `docs/hard-m7-swfix20.md`, with the 11-line form of `func_8005382C` and `Offset_rotate_y`'s `s16` match that needs one `src/ovl/st04` line.
+Written up in `docs/hard/hard-m7-swfix20.md`, with the 11-line form of `func_8005382C` and `Offset_rotate_y`'s `s16` match that needs one `src/ovl/st04` line.
 
 ## m7-swfix21 (swfix lane, r1)
 
-Written up in `docs/hard-m7-swfix21.md`, with three lessons (`++` steps, base-first addresses, the conditional abs) and the
+Written up in `docs/hard/hard-m7-swfix21.md`, with three lessons (`++` steps, base-first addresses, the conditional abs) and the
 forms that bring `func_8001DA8C` (14 lines), `func_8001B33C` (6), `Title_toggle_stage` (6) and `func_80019210` (15) closer.
 
 ## m7-swfix22 (swfix lane, r1)
 
-Written up in `docs/hard-m7-swfix22.md`, with the per-arm call form that cc1 cross-jumps (three text-request functions, and
+Written up in `docs/hard/hard-m7-swfix22.md`, with the per-arm call form that cc1 cross-jumps (three text-request functions, and
 `Moji_draw_E3_scenario_text_request`'s device measured away) and `func_8001DA8C`'s match that holds the constant 0x80 in a local.
 
 ## m7-swfix23 (swfix lane, r1)
 
-Written up in `docs/hard-m7-swfix23.md`: twelve main functions MATCHING (the record reached as `T[i].field` or through its symbol, a
+Written up in `docs/hard/hard-m7-swfix23.md`: twelve main functions MATCHING (the record reached as `T[i].field` or through its symbol, a
 `switch` for an if-chain, signed byte loads, a pointer in the scope that uses it), four closer, `func_8001DA8C` left FUNCTIONAL, and the typed-pool lead for
 `func_8002E7A8` (it matches with the pools as record arrays and the counters as `[]`, a ruling and struct work).
 
 ## m7-swfix24 (swfix lane, r1)
 
-Written up in `docs/hard-m7-swfix24.md`: `Hud_row_take` and `Actor_texture_select_cells` MATCHING (a row view as a union member; the scalings as
+Written up in `docs/hard/hard-m7-swfix24.md`: `Hud_row_take` and `Actor_texture_select_cells` MATCHING (a row view as a union member; the scalings as
 statements), `Actor_texture_apply_uv_offset` from 78 to 3 lines (the word index written at each access) and `func_80017B24` from 61 to 21 (the buffer
 byte re-read per store), and the figures of the nine tried that stay FUNCTIONAL.
 
 ## m7-swfix25 (swfix lane, r1)
 
-Written up in `docs/hard-m7-swfix25.md`: `Actor_texture_apply_uv_offset` MATCHING (the dead header word as the inner loop counter, the user's ruling of
+Written up in `docs/hard/hard-m7-swfix25.md`: `Actor_texture_apply_uv_offset` MATCHING (the dead header word as the inner loop counter, the user's ruling of
 2026-10-24) and `Card_free_blocks` (was `func_80064C08`) MATCHING with the patterns as string literals in the file's own `.sdata` (a
 split of main's `.sdata`, measured: byte-identical, census 4,855 -> 4,853), `Card_choose_card` (was `func_80066764`) MATCHING (the choice as a `switch` on an `s16` local),
 `func_8001E968` from 48 to 20 lines (class 0xE0 in its own case), the `.sbss` lead for `func_80037440`, and the recheck of
@@ -997,117 +997,117 @@ split of main's `.sdata`, measured: byte-identical, census 4,855 -> 4,853), `Car
 
 ## m7-swfix28 (swfix lane, r1)
 
-Written up in `docs/hard-m7-swfix28.md`: `func_80019C20` without the dead store (`table` assigned, then read), the `-G0` block for
+Written up in `docs/hard/hard-m7-swfix28.md`: `func_80019C20` without the dead store (`table` assigned, then read), the `-G0` block for
 `func_800598C8` measured and not cut (the function reads four globals through `$gp`), its byte read as byte 1 of the answer word (46 ->
 24 lines) and a sched1 lead for the s3/s0 slot that is left.
 
 ## m7-swfix27 (swfix lane, r1)
 
-Written up in `docs/hard-m7-swfix27.md`: `D_800C356E` / `D_800C356F` as `u8` scalars (the `-G32` units keep `u8 []`), the formlint
+Written up in `docs/hard/hard-m7-swfix27.md`: `D_800C356E` / `D_800C356F` as `u8` scalars (the `-G32` units keep `u8 []`), the formlint
 findings that exposed in eight overlay functions, `func_80019C20` MATCHING, an inlined-helper lead for `func_8002D320` (its 0x10
 frame), the figures of `func_8001E968` and `func_800598C8` (a per-access byte that needs the `-G` question), and the pool measured.
 
 ## m7-swfix26 (swfix lane, r1)
 
-Written up in `docs/hard-m7-swfix26.md`: the 27 formlint findings of `Hud_row_take`'s overlay callers, `Music_start_area_sequence` MATCHING (with
+Written up in `docs/hard/hard-m7-swfix26.md`: the 27 formlint findings of `Hud_row_take`'s overlay callers, `Music_start_area_sequence` MATCHING (with
 `func_8001A008`'s command number as a `u16`) and `func_8002DC84` MATCHING (one pointer and one temporary that move on), and the figures
 of `func_80019C20` (12 lines with scalar request bytes, a question), `func_8001E968` (score 0 only through `do { } while (0)`) and
 `func_8002D320` (44 -> 29).
 
 ## m7-farmhits3 (farmhits lane, r1)
 
-Written up in `docs/hard-m7-farmhits3.md`.
+Written up in `docs/hard/hard-m7-farmhits3.md`.
 
 ## m7-lane4a (lane 4, r1)
 
-Written up in `docs/hard-m7-lane4a.md`.
+Written up in `docs/hard/hard-m7-lane4a.md`.
 
 ## m7-lane4b (lane 4, r1)
 
-Written up in `docs/hard-m7-lane4b.md`.
+Written up in `docs/hard/hard-m7-lane4b.md`.
 
 ## m7-lane4c (lane 4, r1)
 
-Written up in `docs/hard-m7-lane4c.md`.
+Written up in `docs/hard/hard-m7-lane4c.md`.
 
 ## m7-lane4d (lane 4, r1)
 
-Written up in `docs/hard-m7-lane4d.md`.
+Written up in `docs/hard/hard-m7-lane4d.md`.
 ## m7-lane4e (lane 4, r1)
 
-Written up in `docs/hard-m7-lane4e.md`.
+Written up in `docs/hard/hard-m7-lane4e.md`.
 
 ## m7-lane4f (lane 4, r1)
 
-Written up in `docs/hard-m7-lane4f.md`.
+Written up in `docs/hard/hard-m7-lane4f.md`.
 
 ## m7-farmperm3 (farmhits lane, r1)
 
-Written up in `docs/hard-m7-farmperm3.md`.
+Written up in `docs/hard/hard-m7-farmperm3.md`.
 
 ## m7-farmperm4 (farmhits lane, r1)
 
-Written up in `docs/hard-m7-farmperm4.md`.
+Written up in `docs/hard/hard-m7-farmperm4.md`.
 
 ## m7-farmhits5 (farmhits lane, r1)
-Written up in `docs/hard-m7-farmhits5.md`.
+Written up in `docs/hard/hard-m7-farmhits5.md`.
 
 ## m7-farmhits6 (farmhits lane, r1)
-Written up in `docs/hard-m7-farmhits6.md`.
+Written up in `docs/hard/hard-m7-farmhits6.md`.
 
 ## m7-lane6big1 (lane 6, r1), m7-lane6big2 (r1) and later lane 6 rounds (to m7-lane6big7)
 
-Written up in `docs/hard-m7-lane6.md`.
+Written up in `docs/hard/hard-m7-lane6.md`.
 
 ## m7-lane4g (lane 4, r1)
 
-Written up in `docs/hard-m7-lane4g.md`.
+Written up in `docs/hard/hard-m7-lane4g.md`.
 
 ## m7-lane4h (lane 4, r1)
 
-Written up in `docs/hard-m7-lane4h.md`.
+Written up in `docs/hard/hard-m7-lane4h.md`.
 
 ## m7-farmhits7 (farmhits lane, r1)
-Written up in `docs/hard-m7-farmhits7.md`.
+Written up in `docs/hard/hard-m7-farmhits7.md`.
 
 ## m7-farmhits8 (farmhits lane, r1)
-Written up in `docs/hard-m7-farmhits8.md`.
+Written up in `docs/hard/hard-m7-farmhits8.md`.
 
 ## m7-lane4i (lane 4, r1)
 
-Written up in `docs/hard-m7-lane4i.md`.
+Written up in `docs/hard/hard-m7-lane4i.md`.
 
 ## m7-lane4j (lane 4, r1)
 
-Written up in `docs/hard-m7-lane4j.md`.
+Written up in `docs/hard/hard-m7-lane4j.md`.
 
 ## m7-lane4k (lane 4, r1)
 
-Written up in `docs/hard-m7-lane4k.md`.
+Written up in `docs/hard/hard-m7-lane4k.md`.
 
 ## m7-lane4l (lane 4, r1)
 
-Written up in `docs/hard-m7-lane4l.md`.
+Written up in `docs/hard/hard-m7-lane4l.md`.
 
 ## m7-devsweep1 (lane 4, r1)
 
-Written up in `docs/hard-m7-devsweep1.md`.
+Written up in `docs/hard/hard-m7-devsweep1.md`.
 
 ## m7-devsweep2 (lane 4, r1)
 
-Written up in `docs/hard-m7-devsweep2.md`.
+Written up in `docs/hard/hard-m7-devsweep2.md`.
 
 ## m7-devsweep3 (lane 4, r1)
 
-Written up in `docs/hard-m7-devsweep3.md`.
+Written up in `docs/hard/hard-m7-devsweep3.md`.
 
 ## m7-ovlbig2 (lane 6, r1)
 
-All four mandatory large overlay controllers are FUNCTIONAL with independent assembly-model functests and killed hand mutants. Figures, scope and coverage: [hard-m7-ovlbig2.md](hard-m7-ovlbig2.md). No MATCHING promotion or stretch conversion is claimed.
+All four mandatory large overlay controllers are FUNCTIONAL with independent assembly-model functests and killed hand mutants. Figures, scope and coverage: [hard-m7-ovlbig2.md](hard/hard-m7-ovlbig2.md). No MATCHING promotion or stretch conversion is claimed.
 
 ## m7-ovlbig3 (lane 6, r1)
 
-Four unclaimed large overlay controllers are FUNCTIONAL with independent assembly-model tests and killed hand mutants; st1d and st14 were skipped under the overlap guard. Figures, historical attempts and coverage: [hard-m7-ovlbig3.md](hard-m7-ovlbig3.md). Proposed names are recorded in `docs/naming.md`.
+Four unclaimed large overlay controllers are FUNCTIONAL with independent assembly-model tests and killed hand mutants; st1d and st14 were skipped under the overlap guard. Figures, historical attempts and coverage: [hard-m7-ovlbig3.md](hard/hard-m7-ovlbig3.md). Proposed names are recorded in `docs/naming.md`.
 
 ## m7-sweep2hits1 (decomp, r1)
 
@@ -1129,5 +1129,5 @@ in m7-sweep3hits1fix r1 (row below). Scores are local `tools/diff.py --nonmatchi
 | Function | Result of the retry |
 | --- | --- |
 | `Stg_track_place_record` (st05 `text_8011A194.c`, st08 `text_801077AC.c` copy) | Every score-0 seed is a refused device: st05 #2 and #5 and st08 #2 add a struct self-assignment (`((StgMotionArr *)rec)->fix = ...->fix` or `->pos = ->pos`, devicelint D2, no FAKEMATCH class), st05 #3 adds `rec++; rec--;` (cancelling operations). The device only makes cc1 forget the two stored words, so each arm reloads f1C and f24 (target 396 B; the plain body 388 B, 23 lines, 910 in both st05 and st08). Measured plain forms: a `switch` on fD8 (38 lines, 412 B, 2095), the initial stores through `StgMotionArr.fix.values` (910, no change), the arms through an `s32 *fix` local (31 lines, 400 B, 1446), the test on `sub->dir` (910), the two initial stores swapped (27 lines, 985). None reloads both words. |
-| `Hud_draw_sprite_coloured` (main 0x8005D39C) | The score-0 seed adds `x1++; x1--;` (cancelling operations, no FAKEMATCH class) on top of the body's existing devices: the D16 word stores over r0..code and u0/v0/clut (no allowed macro, docs/hard-m7-frc3.md) and the carry temp `page`. The current body is 43 lines, 296 vs 292 B (1020). No form tried: the D16 stores keep it FUNCTIONAL whatever the scheduling. |
+| `Hud_draw_sprite_coloured` (main 0x8005D39C) | The score-0 seed adds `x1++; x1--;` (cancelling operations, no FAKEMATCH class) on top of the body's existing devices: the D16 word stores over r0..code and u0/v0/clut (no allowed macro, docs/hard/hard-m7-frc3.md) and the carry temp `page`. The current body is 43 lines, 296 vs 292 B (1020). No form tried: the D16 stores keep it FUNCTIONAL whatever the scheduling. |
 | `St17_init_random_drift_motion` (st17 0x80111AB8) | Sweep3's score-0 seed narrows the `rand()` draw to `s16`. The asm keeps the full return word (`move a0,v0` after the call, a second copy to a1 for the f03 2 arm, only `andi`/`srl` on it: no halfword load, 16-bit mask or sign extension), so the narrow type is a codegen device outside the FAKEMATCH classes (review m7-sweep3hits1 r1 P2; ruling in m7-stagesingle3 r5). Word-width forms with the permitted devices only (m7-sweep3hits1fix r1, ~30 min): `u32`/`unsigned long`/`s32` with `(u32)` uses, a `(u32)rand()` cast, a block-scoped declaration, the 0x1900 base parked (parked-const) at five places or dropped, the operand order swapped, the casts dropped, the call moved among the slot clears. Best: `u32 r` at 23 differing lines, 664 vs 668 B (210): cc1 drops the `move a0,v0` copy and uses one register for both arms, the other lines are branch offsets. ps1-split has no site on the draw. Stays FUNCTIONAL; functest kept. |

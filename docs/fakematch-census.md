@@ -1,6 +1,6 @@
 # FAKEMATCH census: bodies unchanged or changed on promotion (m7-fmcensus1, farmhits, 2026-11-17)
 
-A decision gate for the user. The FAKEMATCH rule (`docs/lane-rules.md`, user 2026-11-16) admits a FUNCTIONAL body that **already**
+A decision gate for the user. The FAKEMATCH rule (`docs/lane-rules-promotion.md` [P1], user 2026-11-16; then in `docs/lane-rules.md`) admits a FUNCTIONAL body that **already**
 builds byte-identical, promoted **with the body unchanged** (the `#ifdef NON_MATCHING` / `INCLUDE_ASM` wrapper removed only).
 m7-retry33a and m7-retry33b also promoted bodies they had rewritten with allowed devices (retry33b review, finding 1). This census
 sorts every marker so either answer is a mechanical step.
@@ -133,7 +133,7 @@ as marked-only classes. Edited bodies use the `, edited body` marker modifier wi
 
 | function | unit | bytes | state | what it needs | source |
 |---|---|---:|---|---|---|
-| `func_80115F34` | st06/text_801142A8 | 116 | FUNCTIONAL (11 lines as written) | a **changed** body: `StgTabRec *tab_rec` formed at the top and held across the state handler and `func_80032488` (D7, an allowed class); byte-identical | `docs/hard-m7-retry33c.md`, "FAKEMATCH candidates" |
+| `func_80115F34` | st06/text_801142A8 | 116 | FUNCTIONAL (11 lines as written) | a **changed** body: `StgTabRec *tab_rec` formed at the top and held across the state handler and `func_80032488` (D7, an allowed class); byte-identical | `docs/hard/hard-m7-retry33c.md`, "FAKEMATCH candidates" |
 | `func_80109DEC` | st0e/text_80109094 | 1,084 | FUNCTIONAL, byte-identical as written (lane4, 6a440627b, not on master at BASE) | a new class **`narrow-copy`** (`w2 = v`, refused 2026-11-01); its other devices (frame-pad, addr-across-call, D7) are allowed | lane4 m7-bytepair2fix r1 report |
 | `func_80105A5C` | st13/text_80104F90 | 1,084 | the same (lane4, 9e6655677) | `narrow-copy` | the same |
 | `func_80101F2C` | st14/text_801011D4 | 1,084 | the same (lane4, 5a9b4af68) | `narrow-copy` | the same |
@@ -171,7 +171,7 @@ commit (`d5b87519a` holds two functions), then `make check`, `make pc-check` and
 
 No revert: the 22 changed rows stay FAKEMATCH, and the rule text in `docs/lane-rules.md` ("FAKEMATCH") and `tools/fakematch.py`'s
 docstring say that the body may be rewritten with the marked classes' devices, byte-identical, functest kept. One candidate is
-promoted: st06 `func_80115F34` (116 B) in the `docs/hard-m7-retry33c.md` form with `/* FAKEMATCH(D7): ... */`, its functest kept.
+promoted: st06 `func_80115F34` (116 B) in the `docs/hard/hard-m7-retry33c.md` form with `/* FAKEMATCH(D7): ... */`, its functest kept.
 The other four rows above need their own class ruling either way: `narrow-copy` (3 × 1,084 B, marker only, after lane4 merges)
 and `Table_lookup_entry` (444 B), a marker-only promotion only when both its forms (the `MEMMAP_PTR` constant and the early `table += 4`
 across `func_8002FE74`) are admitted, or the early advance is replaced by a byte-identical defined form. `Cd_enqueue_4_id` (188 B)

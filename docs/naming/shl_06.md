@@ -1,0 +1,28 @@
+# Names: shl_06
+
+Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the name rows of shl_06, each under the heading and table header it had there; the prose of a section is in `docs/naming/notes.md`. A new row goes under its task's heading (add the heading and the table header when the section is new). A link `naming-log.md#x` in a row names a section now in `docs/naming-log/<unit>.md`.
+
+## Names
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `shl_06 0x800D8854` | `Shl06_initialize_spread_shots` (was `func_800D8854`) | func (FUNCTIONAL) | m7-fnname2 r1: applies the m7-solsw92 proposal (deferred only while FUNCTIONAL; this task names FUNCTIONAL functions): behaviour: state 0 of `Shl06_state_handlers`: aims the shot, then tries two extra shots and up to two more pairs by player level, and queues the firing sound; beside `Shl06_launch_shot`, `Shl06_update_shot`. Test `src/pc/functest/shl_06_Shl06_initialize_spread_shots.c` |
+
+### The farmhits22 conversion (m7-farmhits22 r1, 2026-10-27): name kept
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `shl_06 0x800D8E44` | same | func | kept: throws the record off at a random heading/speed from the player's value, sets display and size bytes, goes on to func_800D8CB8/func_800D8D28 |
+
+## Per-task naming notes
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `shl_06 func_800D8804` | `Stg_dispatch_and_queue_contact` | func | Behaviour (m7-solsw92 r1 proposal, applied by m7-shlname1 r1): This function runs the shell state selected by f08, then queues its contact target and clears f7C. The complete family membership is recorded in [the task log](naming-log.md#m7-solsw92-r1). |
+| `shl_06 func_800D8854` | `Shl06_initialize_spread_shots` | func | applied by m7-fnname2 r1 (its own row) while FUNCTIONAL. Behaviour (m7-solsw92 r1 proposal): This function aims the original shot, then attempts two extra shots and up to two additional pairs. Its existing assembly-derived fixture is retained. |
+| `shl_06 func_800D8C2C` | `Shl06_spawn_impact` | func | Behaviour (m7-solsw92 r1): This function allocates an impact effect at the shot position when contact ends flight. |
+| `shl_06 func_800D8D28` | `Shl06_register_collision` | func | Behaviour (m7-solsw92 r1): This function registers the current and previous shot positions with extent 0x20. |
+| `shl_06 func_800D8DD8` | `Shl06_copy_shot` | func | Behaviour (m7-solsw92 r1): This function copies the shot's type, owner, position, fixed-point coordinates and heading to a fresh slot. |
+| `shl_06 func_800D8E44` | `Shl06_launch_shot` | func | Behaviour (m7-solsw92 r1): This function launches a shot using the supplied pitch and yaw with random pitch and speed variation. |
+| `shl_06 D_800D90CC` | `Shl06_state_handlers` | data | Behaviour (m7-solsw92 r1): The dispatcher uses f08 to index this state-handler table. |
+| `shl_06 D_800D909C` | `Shl06_display_size_pairs` | data | Behaviour (m7-solsw92 r1): Six word pairs in this table supply shot display bytes +0x96 and +0x97, with f09 selecting the pair. |

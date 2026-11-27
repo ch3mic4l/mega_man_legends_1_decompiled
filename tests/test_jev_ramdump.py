@@ -1,4 +1,4 @@
-"""pc_game --jev-ramdump (m7-replaydiv1): the raw ps1ram at listed loop tops, for RAM bisections against Redux (docs/hard-m7-replaydiv1.md)."""
+"""pc_game --jev-ramdump (m7-replaydiv1): the raw ps1ram at listed loop tops, for RAM bisections against Redux (docs/hard/hard-m7-replaydiv1.md)."""
 import os
 import shutil
 import subprocess

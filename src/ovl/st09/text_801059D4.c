@@ -810,7 +810,7 @@ extern u8 D_8011DF24[];
  * the per-kind record D_80098844[byte +2] shifted left 4, the height from the ground (func_80048E6C), f08 = 1, f09 = 2 with flag 0x40 else 0, and the colour
  * f15E = 0x4210. What the slots stand for is not decoded.
  * FUNCTIONAL: the copy of the table row's word +8 into the extra record's +0xC is one word store over its bytes f0C..f0F; a
- * table-word copy macro is refused (user 2026-11-10; docs/hard-m7-retry21a.md). The PS1 build is INCLUDE_ASM. */
+ * table-word copy macro is refused (user 2026-11-10; docs/hard/hard-m7-retry21a.md). The PS1 build is INCLUDE_ASM. */
 #ifdef NON_MATCHING
 void Stg_init_actor_with_children(StgRec *actor) {
     s32 hit_points;
