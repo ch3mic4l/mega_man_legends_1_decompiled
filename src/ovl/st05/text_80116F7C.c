@@ -751,6 +751,7 @@ extern s16 D_80131864;
 void St05_step_delayed_waypoint_walk(StgRec *actor) {
     s32 dx;
     s32 dz;
+    s32 turn;
 
     switch (actor->state) {
     case 0:
@@ -772,7 +773,9 @@ void St05_step_delayed_waypoint_walk(StgRec *actor) {
         if (actor->fA6 != 0) {
             Sound_queue_command(0x111, 0, 0);
         }
-        actor->f56 = (actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, D_80131860, actor->f56, actor->f64)) & 0xFFF;
+        /* The assembly reloads f56 after the turn callback; sequence the call before that read. */
+        turn = func_80031BEC((SVECTOR *)&actor->pos, D_80131860, actor->f56, actor->f64);
+        actor->f56 = (actor->f56 + turn) & 0xFFF;
         func_8002FEA4((u8 *)actor, actor->f44, actor->f46, actor->f48);
         dx = actor->pos.x - D_80131860[0].vx;
         dz = actor->pos.z - D_80131864;

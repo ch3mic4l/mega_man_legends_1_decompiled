@@ -3291,3 +3291,59 @@ void st0d__St0d_load_boat_shop_stage_request(s8 n) {
     if(ft_hook_pcbounds5) ft_hook_pcbounds5(PB5_BOAT_LOAD,n,0,0);
     else __real_st0d__St0d_load_boat_shop_stage_request(n);
 }
+
+void __real_Stage_reset_tagged_counter(u8 *,s32);
+void Stage_reset_tagged_counter(u8 *p,s32 t) {
+    if(ft_hook_pcbounds5)ft_hook_pcbounds5(PB5_RESET,FTG_ARG(p),t,0);
+    else __real_Stage_reset_tagged_counter(p,t);
+}
+void __real_Stage_count_tagged_records(u8 *,s32,u32);
+void Stage_count_tagged_records(u8 *p,s32 t,u32 m) {
+    if(ft_hook_pcbounds5)ft_hook_pcbounds5(PB5_COUNT,FTG_ARG(p),t,m);
+    else __real_Stage_count_tagged_records(p,t,m);
+}
+
+void __real_Scene_update_paired_slot_flags(s32,s32,s32);
+void __wrap_Scene_update_paired_slot_flags(s32 a,s32 b,s32 c){
+    if(ft_hook_pcbounds5)ft_hook_pcbounds5(PB5_PAIR_FLAGS,a,b,c);
+    else __real_Scene_update_paired_slot_flags(a,b,c);
+}
+
+u8 *__real_Scene_spawn_preserving_slot(u8 *);
+u8 *__wrap_Scene_spawn_preserving_slot(u8 *p){
+    return ft_hook_pcbounds5 ? (u8 *)(uintptr_t)ft_hook_pcbounds5(PB5_PRESERVE_SLOT,FTG_ARG(p),0,0) : __real_Scene_spawn_preserving_slot(p);
+}
+FtPB5Resolve *ft_hook_pb5_resolve;
+FtPB5Fn __real_pc_ps1_fn_as(u32,u32);
+FtPB5Fn __wrap_pc_ps1_fn_as(u32 a,u32 k){
+    return ft_hook_pb5_resolve ? ft_hook_pb5_resolve(a,k) : __real_pc_ps1_fn_as(a,k);
+}
+
+FtPB5Env *ft_hook_pb5_env;
+void *__real_SetDefDrawEnv(void *,s32,s32,s32,s32);
+void *__wrap_SetDefDrawEnv(void *p,s32 x,s32 y,s32 w,s32 h){
+    return ft_hook_pb5_env ? ft_hook_pb5_env(PB5_DRAW,p,x,y,w,h) : __real_SetDefDrawEnv(p,x,y,w,h);
+}
+void *__real_SetDefDispEnv(void *,s32,s32,s32,s32);
+void *__wrap_SetDefDispEnv(void *p,s32 x,s32 y,s32 w,s32 h){
+    return ft_hook_pb5_env ? ft_hook_pb5_env(PB5_DISP,p,x,y,w,h) : __real_SetDefDispEnv(p,x,y,w,h);
+}
+void __real_Game_buf_reset(void *);
+void Game_buf_reset(void *p){
+    if(ft_hook_pcbounds5)ft_hook_pcbounds5(PB5_BUF_RESET,FTG_ARG(p),0,0);
+    else __real_Game_buf_reset(p);
+}
+void __real_SetFarColor(s32,s32,s32);
+void __wrap_SetFarColor(s32 a,s32 b,s32 c){
+    if(ft_hook_pcbounds5)ft_hook_pcbounds5(PB5_FAR,a,b,c);
+    else __real_SetFarColor(a,b,c);
+}
+void __real_SetFogNear(s32,s32);
+void __wrap_SetFogNear(s32 a,s32 b){
+    if(ft_hook_pcbounds5)ft_hook_pcbounds5(PB5_FOG,a,b,0);
+    else __real_SetFogNear(a,b);
+}
+u8 *__real_Pool_take_class40_actor(void);
+u8 *__wrap_Pool_take_class40_actor(void){
+    return ft_hook_pcbounds5 ? (u8 *)(uintptr_t)ft_hook_pcbounds5(PB5_ALLOC,0,0,0) : __real_Pool_take_class40_actor();
+}

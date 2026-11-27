@@ -34,30 +34,41 @@ from pathlib import Path
 FUNCTEST_DIR = "src/pc/functest"
 BUILD_NINJA = "build/pc/build.ninja"
 DEFINED_RE = re.compile(r"^[A-Za-z_][\w \t\*]*[ \t\*]([A-Za-z_]\w*)[ \t]*\(", re.M)
+RETURN_POINTER_RE = re.compile(r"^[A-Za-z_][\w \t\*]*\(\s*\*\s*([A-Za-z_]\w*)\s*\(", re.M)
 NOT_NAMES = {"if", "while", "for", "switch", "return", "sizeof", "else", "do", "case", "goto"}
 SKIP_RE = re.compile(r"(?:\s+|/\*.*?\*/|//[^\n]*)*", re.S)  # whitespace and comments between a definition's `)` and its `{`
 
 
+def _after_parameters(text, start):
+    depth = 0
+    for i in range(start, len(text)):
+        if text[i] == "(":
+            depth += 1
+        elif text[i] == ")":
+            depth -= 1
+            if depth == 0:
+                return SKIP_RE.match(text, i + 1).end()
+    return len(text)
+
+
 def defined_names(text):
-    """The names of the functions `text` defines: a DEFINED_RE line whose balanced parameter list is followed (after whitespace and
-    comments) by a body `{`. A prototype (`;`), a call or an initializer is not a definition (m7-shlname1fix review: st05
-    `Stg_entry_setup` is declared in 12 other units)."""
+    """Names with balanced parameters followed by a body, including functions returning
+    a function pointer. Prototypes, calls and function-pointer objects do not define functions."""
     names = set()
-    for m in DEFINED_RE.finditer(text):
-        if m.group(1) in NOT_NAMES:
-            continue
-        depth, i = 0, m.end() - 1
-        while i < len(text):
-            if text[i] == "(":
-                depth += 1
-            elif text[i] == ")":
-                depth -= 1
-                if depth == 0:
-                    break
-            i += 1
-        j = SKIP_RE.match(text, i + 1).end()
-        if j < len(text) and text[j] == "{":
-            names.add(m.group(1))
+    for pattern in (DEFINED_RE, RETURN_POINTER_RE):
+        for m in pattern.finditer(text):
+            if m.group(1) in NOT_NAMES:
+                continue
+            j = _after_parameters(text, m.end() - 1)
+            if pattern is RETURN_POINTER_RE:
+                if j >= len(text) or text[j] != ")":
+                    continue
+                j = SKIP_RE.match(text, j + 1).end()
+                if j >= len(text) or text[j] != "(":
+                    continue
+                j = _after_parameters(text, j)
+            if j < len(text) and text[j] == "{":
+                names.add(m.group(1))
     return names
 ADDRESS_RE = re.compile(r"^func_([0-9A-Fa-f]{8})$")
 SYMBOL_RE = re.compile(r"^\s*([A-Za-z_]\w*)\s*=\s*0x([0-9A-Fa-f]{8})\s*;.*type:func", re.M)

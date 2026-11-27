@@ -1,3 +1,23 @@
+void functest_Game_display_setup(void);
+void functest_Fog_restore_stage(void);
+void functest_st06_St06_cue_spawn_and_set_entries_1_to_4(void);
+void functest_st13_St13_start_entry_script_and_clear_scene_flags(void);
+void functest_st13_St13_spawn_boss_actor_trio(void);
+void functest_st19_St19_phase_00_cue_04_start_linked_actors(void);
+void functest_st1a_MainGate_step_area_02_intro(void);
+void functest_st08_St08_flag_1FF_set_with_flag_7E6(void);
+void functest_st0f_Stg_area_handler_run(void);
+void functest_Stage_choice_init(void);
+void functest_Map_visit_init(void);
+void functest_st04_St04_setup_area_locks(void);
+void functest_st08_St08_setup_area_locks(void);
+void functest_st0a_St0a_setup_area_locks(void);
+void functest_st0f_Stg_entry_finish_tracking_and_flags(void);
+void functest_st11_Stg_entry_finish_tracking_and_flags(void);
+void functest_st19_Stg_entry_finish_tracking_and_flags(void);
+void functest_st05_St05_step_delayed_waypoint_walk(void);
+void functest_st05_St05_step_paprika_camera_hold(void);
+void functest_Stage_prepare_downtown_city_hall(void);
 void functest_st0d_Stg_entry_finish_tracking_and_flags(void);
 void functest_st0d_St0d_step_entry_flag_606_transition(void);
 void functest_st0d_St0d_cue_place_boat_shop_actor(void);
@@ -179,6 +199,26 @@ static const struct {
     {"st0d_St0d_cue_place_boat_shop_actor", functest_st0d_St0d_cue_place_boat_shop_actor},
     {"st0d_St0d_step_boat_shop_spawn_cue", functest_st0d_St0d_step_boat_shop_spawn_cue},
     {"st0d_St0d_cue_free_actors_and_load_3", functest_st0d_St0d_cue_free_actors_and_load_3},
+    {"Stage_prepare_downtown_city_hall", functest_Stage_prepare_downtown_city_hall},
+    {"st05_St05_step_delayed_waypoint_walk", functest_st05_St05_step_delayed_waypoint_walk},
+    {"st05_St05_step_paprika_camera_hold", functest_st05_St05_step_paprika_camera_hold},
+    {"Game_display_setup", functest_Game_display_setup},
+    {"Fog_restore_stage", functest_Fog_restore_stage},
+    {"st06_St06_cue_spawn_and_set_entries_1_to_4", functest_st06_St06_cue_spawn_and_set_entries_1_to_4},
+    {"st13_St13_start_entry_script_and_clear_scene_flags", functest_st13_St13_start_entry_script_and_clear_scene_flags},
+    {"st13_St13_spawn_boss_actor_trio", functest_st13_St13_spawn_boss_actor_trio},
+    {"st19_St19_phase_00_cue_04_start_linked_actors", functest_st19_St19_phase_00_cue_04_start_linked_actors},
+    {"st1a_MainGate_step_area_02_intro", functest_st1a_MainGate_step_area_02_intro},
+    {"st08_St08_flag_1FF_set_with_flag_7E6", functest_st08_St08_flag_1FF_set_with_flag_7E6},
+    {"st0f_Stg_area_handler_run", functest_st0f_Stg_area_handler_run},
+    {"Stage_choice_init", functest_Stage_choice_init},
+    {"Map_visit_init", functest_Map_visit_init},
+    {"st04_St04_setup_area_locks", functest_st04_St04_setup_area_locks},
+    {"st08_St08_setup_area_locks", functest_st08_St08_setup_area_locks},
+    {"st0a_St0a_setup_area_locks", functest_st0a_St0a_setup_area_locks},
+    {"st0f_Stg_entry_finish_tracking_and_flags", functest_st0f_Stg_entry_finish_tracking_and_flags},
+    {"st11_Stg_entry_finish_tracking_and_flags", functest_st11_Stg_entry_finish_tracking_and_flags},
+    {"st19_Stg_entry_finish_tracking_and_flags", functest_st19_Stg_entry_finish_tracking_and_flags},
     {"st06_St06_spawn_area_list_02_and_start_slot_actor", functest_st06_St06_spawn_area_list_02_and_start_slot_actor},
     {"st06_St06_spawn_area_list_03_and_start_slot_actors", functest_st06_St06_spawn_area_list_03_and_start_slot_actors},
     {"st06_St06_spawn_area_list_04_and_start_slot_actors", functest_st06_St06_spawn_area_list_04_and_start_slot_actors},
