@@ -359,3 +359,48 @@ def test_bad_range_is_a_usage_error(tmp_path, capsys):
     assert namepreflight.main(["HEAD", "--repo", str(repo)]) == 2
     assert namepreflight.main(["nosuch..HEAD", "--repo", str(repo)]) == 2
     assert capsys.readouterr().out.splitlines()[-1].startswith("namepreflight: error:")
+
+
+# --- m7-claimsarch1: docs/claims.md keeps the live rows; the archive is read only for master's later closing ------------------------
+AHEAD = "# Claims archive\n\n| lane | scope | state |\n|---|---|---|\n"
+
+
+def test_a_claim_archived_on_master_after_the_rename_stays_unreleased(tmp_path, capsys):
+    """The row was open at the rename; master later released it and the sweep moved it to the archive: still UNRELEASED (only the
+    table at the parent releases), and the note says where master's closed copy now is."""
+    scope = "m7-stgsingle1 r1: st05/text_80110D38.c 80111898 actor"
+    repo, base = make_repo(tmp_path, ("lane6", "m7-other r1: docs", "released"), ("farmhits", scope, "in progress"))
+    rename(repo)
+    run(repo, "checkout", "-q", "-b", "farmhits", base)
+    claims(repo)
+    write(repo, "docs/claims-archive.md", AHEAD + "| lane6 | m7-other r1: docs | released |\n"
+          f"| farmhits | {scope} | released: 3 named |\n")
+    run(repo, "add", "-A")
+    run(repo, "commit", "-q", "-m", "[docs] stgsingle1 released; sweep")
+    run(repo, "checkout", "-q", "master")
+    run(repo, "merge", "-q", "--no-ff", "-m", "Merge farmhits at x: farmhits stgsingle1", "farmhits")
+    run(repo, "checkout", "-q", "swfix")
+    code, out, table = check(repo, base, capsys)
+    assert code == 1, out
+    (row,) = rows_for(table, FILE)
+    assert row.endswith("| UNRELEASED (closed on master later, archived (docs/claims-archive.md:6)) |"), row
+
+
+def test_rows_the_sweep_moved_before_the_rename_are_not_listed(tmp_path, capsys):
+    """A released row master swept into the archive before the lane's Step 0 merge is history: the rename's parent holds only the
+    live table, so the file is unclaimed and the archived row is not listed (the 984-row pastes of m7-mainname37)."""
+    scope = "m7-stgsingle1 r1: st05/text_80110D38.c 80111898 actor"
+    repo, _ = make_repo(tmp_path, ("farmhits", scope, "released: 3 named"))
+    run(repo, "checkout", "-q", "master")
+    claims(repo)
+    write(repo, "docs/claims-archive.md", AHEAD + f"| farmhits | {scope} | released: 3 named |\n")
+    run(repo, "add", "-A")
+    run(repo, "commit", "-q", "-m", "[docs] claims: sweep")
+    run(repo, "checkout", "-q", "swfix")
+    run(repo, "merge", "-q", "--no-edit", "master")
+    base = run(repo, "rev-parse", "HEAD")
+    rename(repo)
+    code, out, table = check(repo, base, capsys)
+    assert code == 0, out
+    (row,) = rows_for(table, FILE)
+    assert row.endswith("| none |  | unclaimed |") and "m7-stgsingle1" not in out

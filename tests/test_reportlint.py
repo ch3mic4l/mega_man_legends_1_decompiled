@@ -2128,6 +2128,7 @@ def _protected(tree):
     (tree / "configure.py").write_text('FOO = "config/foo.yaml"\n')
     (tree / "docs").mkdir()
     (tree / "docs/claims.md").write_text("| lane | scope | state |\n")
+    (tree / "docs/claims-archive.md").write_text("| lane | scope | state |\n")   # m7-claimsarch1
     (tree / "src/pc/functest").mkdir(parents=True)
     (tree / "src/pc/functest/st05_func_80122C34.c").write_text("int functest_st05_func_80122C34(void) { return 0; }\n")
     (tree / "src/pc/functest/main.c").write_text('{"st05_func_80122C34", functest_st05_func_80122C34},\n{"other", functest_other},\n')
@@ -2145,6 +2146,7 @@ def test_retrotool7_class3_rename_out_of_protected_paths(tree):
     moves = [
         ("config/foo.yaml", "tools/foo.yaml", ("configure.py", 'FOO = "tools/foo.yaml"\n')),
         ("docs/claims.md", "docs/old-claims.md", None),
+        ("docs/claims-archive.md", "docs/old-claims-archive.md", None),            # m7-claimsarch1
         ("src/pc/functest/st05_func_80122C34.c", "docs/st05_func_80122C34.c",
          ("src/pc/functest/main.c", '{"other", functest_other},\n')),
     ]
@@ -2188,6 +2190,7 @@ def test_retrotool7_class4_exact_acceptance_file_sets(tree):
     _commit(tree, "tools/x.py", "x = 1\n", "[tools] m7-x r1: x")
     _commit(tree, "tests/test_x.py", "def test(): pass\n", "[tools] m7-x r1: test")
     _commit(tree, "docs/claims.md", "| decomp | m7-x r1 | released |\n", "[docs] claim")
+    _commit(tree, "docs/claims-archive.md", "| decomp | m7-w r1 | released |\n", "[docs] claims: sweep")  # m7-claimsarch1
     clean = git(tree, "rev-parse", "HEAD")
     tip = _commit(tree, "a.txt", "stray\n", "[tools] m7-x r1: stray edit")
     exact = "Exact files: `tools/x.py`, `tests/test_x.py`.\nChecks: `make check`.\n"

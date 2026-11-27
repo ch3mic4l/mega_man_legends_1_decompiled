@@ -6,7 +6,8 @@
 For every symbol rename the lane made in `BASE..TIP` (old -> new) it lists each file the rename changed (the
 `config/symbols.*.txt` file that records it included) and, for each file, **every** `docs/claims.md` row that covered the file
 at the rename commit's parent, whatever its state or lane (two rows with one lane and scope are two rows), plus each other
-lane's open claim on master (`--master`, default `master`; pass an older master commit to replay a past review). Each row
+lane's open claim on master (`--master`, default `master`; pass an older master commit to replay a past review). Rows come from
+the live table: a row the sweep had moved to `docs/claims-archive.md` before that parent is over and not listed (m7-claimsarch1). Each row
 gets a disposition:
 
 - `released at SHA (done[, after the rename])`: the row was already closed at the rename commit's parent; SHA is the
@@ -16,7 +17,8 @@ gets a disposition:
 - `own lane`: the lane's own (`--lane`, default the current branch) row, open at the parent; not counted.
 - `UNRELEASED`: open at the parent (or open on master): counted, exit 1, whatever follows. Annotations: `reverted in SHA`
   (a later commit in the range renamed it back in that file) / `reverts SHA` (this commit is that rename back), and
-  `(closed on master later at SHA)` or `(removed on master later at SHA)`.
+  `(closed on master later at SHA)`, `(closed on master later, archived (docs/claims-archive.md:N))` (master moved the row,
+  closed, to the archive; m7-claimsarch1) or `(removed on master later at SHA)`.
 - `unclaimed`: no row covers the file.
 
 `--all` and `--table-only` are accepted and do nothing (since m7-namepreflight1fix every row is listed and only the table
@@ -127,6 +129,10 @@ import branchclash  # noqa: E402
 import claimslint  # noqa: E402
 
 CLAIMS = claimslint.CLAIMS
+# docs/claims.md holds the live rows; the rows that are over move to the archive (m7-claimsarch1). Every rule here reads the live
+# table at each revision; the archive is read in two places only, both about master now: release()'s note that a row open at the
+# rename was closed on master later, and --evidence's place of a row master no longer has in docs/claims.md
+ARCHIVE = claimslint.ARCHIVE
 SYMBOL_LINE = re.compile(r"^([A-Za-z_]\w*)\s*=\s*0x([0-9A-Fa-f]{8})\s*;(.*)$")
 DEFAULT_NAME = re.compile(r"^(func|D|jtbl)_[0-9A-F]{8}$")
 TOKEN = re.compile(r"[A-Za-z_]\w*|\S")
@@ -143,8 +149,7 @@ UNIT_WORD = re.compile(rf"\b({UNIT})\b")
 BARE_FILE = re.compile(rf"(?<![/\w])({FILE})\b")
 # A row is open while its state's first clause (up to the first `:`, `;` or `(`) says the work is running or waiting for review or merge; any other state (done, released,
 # dropped, code done, retries complete...) is closed, and its closing is proved by finding that state's line on master.
-OPEN_START = ("in progress", "in review", "review", "open", "claimed", "queued", "parked", "blocked", "committed", "waiting")
-OPEN_ANYWHERE = ("in review", "in progress", "awaiting")
+OPEN_START, OPEN_ANYWHERE = claimslint.OPEN_START, claimslint.OPEN_ANYWHERE  # one rule, kept in claimslint (its sweep uses it)
 EXCLUDE = re.compile(r"\b(?:not|except|excluding|without)\b")
 DIR_PATH = re.compile(r"\bsrc/(?:[A-Za-z0-9_]+/)+(?![A-Za-z0-9_.])")
 TASK = re.compile(r"\bm7-[A-Za-z0-9_-]+(?: r\d+)?")
@@ -232,9 +237,7 @@ def claim_rows(text):
     return rows
 
 
-def is_closed(state):
-    s = re.split(r"[:;(]", state.lower(), maxsplit=1)[0]
-    return not (s.startswith(OPEN_START) or any(w in s for w in OPEN_ANYWHERE))
+is_closed = claimslint.is_closed
 
 
 def lane_names(lane):
@@ -258,6 +261,14 @@ class Repo:
         self._added = self._removed = None
         self._anc = {}
         self._fp_pos = {}  # first-parent master commit -> position (1 = oldest)
+
+    def archive_at(self, rev):
+        """The archived rows at REV, as claims_at gives them (none before the archive existed)."""
+        key = ("archive", rev)
+        if key not in self._claims:
+            text = git(self.path, "show", f"{rev}:{ARCHIVE}", check=False)
+            self._claims[key] = [(n, la, sc, st, raw, row_patterns(sc)) for n, la, sc, st, raw in claim_rows(text)]
+        return self._claims[key]
 
     def claims_at(self, rev):
         if rev not in self._claims:
@@ -317,9 +328,13 @@ class Repo:
                 merge = self.closing_merge(now[0][4])
                 note = f"closed on {self.master} later at {merge[:10]}" if merge else None
             elif not now:
+                arch = [r for r in self.archive_at(self.master) if r[1] == lane and r[2] == scope]
                 gone = [nc for line, nc in self.history()[1].items()
                         if (lambda x: x and x[:2] == [lane, scope])(claimslint.split_cells(line))]
-                note = f"removed on {self.master} later at {max(gone)[1][:10]}" if gone else None
+                if arch and all(is_closed(r[3]) for r in arch):   # moved to the archive closed: master closed it later
+                    note = f"closed on {self.master} later, archived ({ARCHIVE}:{arch[-1][0]})"
+                else:
+                    note = f"removed on {self.master} later at {max(gone)[1][:10]}" if gone else None
             res = ("open", None, note)
         self._release[key] = res
         return res
@@ -1383,9 +1398,11 @@ def print_evidence(a, r, base, tip, own, reach, table):
         tasks, tips, tips_err = servbot_tasks(), [], None
     ev = Evidence(a.repo, a.master, tasks, a.late, base, tip, current=a.task, lane=own,
                   step0_base=getattr(a, "base", None), rule=rule, servbot_error=err, tips=tips, tips_error=tips_err)
-    at_master = {}
+    at_master, archived = {}, {}
     for n, _la, _sc, _st, raw, _p in r.claims_at(a.master):
         at_master.setdefault(raw.strip(), n)
+    for n, _la, _sc, _st, raw, _p in r.archive_at(a.master):
+        archived.setdefault(raw.strip(), n)
     seen, out, counts, live = set(), [], {}, 0
     for path, paths, c, lane, scope, ident, reverted in reach:
         # Each row keeps its own identity (revision, line, text, state) from collection to print (P2 #2): a row is never
@@ -1399,6 +1416,8 @@ def print_evidence(a, r, base, tip, own, reach, table):
         n = n0 if rev == a.master else at_master.get(raw.strip())
         if n:
             where = f"{CLAIMS}:{n} at {a.master}"
+        elif raw.strip() in archived:   # master moved the row, word for word, to the archive (m7-claimsarch1)
+            where = f"{ARCHIVE}:{archived[raw.strip()]} at {a.master}"
         else:
             where = f"{CLAIMS}:{n0} at {c[:10]}^ (not on {a.master})"
         is_own = own in lane_names(lane)

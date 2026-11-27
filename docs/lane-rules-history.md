@@ -1133,3 +1133,14 @@ m7-demtrip1 r1's Step 0 merge)
     inherited finding: leave the function as it is, list it in the report ("inherited, not demoted") and do not count it against the
     range. A rename never justifies a demotion (this replaces the orchestrator's 2026-11-26 01:20 "a main caller may be demoted for a
     rename"). A later sweep clears the baseline class by class with the user's rulings.
+
+### C3, N2: the claims archive (m7-claimsarch1, 2026-11-27)
+
+(added lines only; no old wording replaced)
+
+`docs/claims.md` had grown to 1.46 MB (2,347 rows, a handful live): every merge touched it, and m7-mainname37's pre-review failed on
+984 historical rows in a 21,727-line paste. The rows that were over moved to `docs/claims-archive.md` (append-only), and the sheet
+gained: [C3] the fix when a master merge brings archived rows back (`tools/claimslint.py --archive`, both files committed); the
+coder rules' claims line: a released row stays in `docs/claims.md` until the orchestrator's sweep moves it (the simpler of the two
+choices the brief offered: a task's last commit keeps releasing its row in place, no extra step); the naming sheet [N2]: an
+archived row is historical, the live-claim test reads `docs/claims.md`.
