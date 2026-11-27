@@ -59,7 +59,9 @@ in master; a row of a done task with no open fix round, or of a task absent from
 apply that test through its three checks: the **task** check (each claim row's task, read from `servbot ls --all --json`), the
 **review** check (any CHANGES verdict of that task and whether its work is in master) and the **section** check (`tools/branchclash.py`
 clean for the section on every open lane branch, and no hunk of the rename inside a function a live row claims). Still required as well:
-the function's range lint-clean at BASE, and your own claim row before the first edit. A historical row needs no release evidence: the
+the function's range lint-clean at BASE (inherited-lint rule; a finding of the lint baseline `config/lint_baseline/`, printed `BASELINE`
+and not counted on a rename-only, byte-identical commit, does not count: user 2026-11-26 "Baseline them"), and your own claim row before
+the first edit. A historical row needs no release evidence: the
 "Stale claims" base rule and clauses (i)-(iii) above apply only where a brief expressly requires them.
 - **Advisory evidence (ruling 22).** At Tested, paste `.venv/bin/python tools/namepreflight.py BASE..<tip> --evidence --task <your
   Servbot id>` for your range (its table and last line; attach the full output as a file under `.team/` when it is too long to paste, and
@@ -75,6 +77,13 @@ the function's range lint-clean at BASE, and your own claim row before the first
   skipped-file list and last line), which `tools/reportlint.py` checks. It lists the claim rows by the claims table alone; for each
   `UNRELEASED` row, give the ruling-23 classification from the three checks above (the `--evidence` verdict for the same row is supporting
   evidence).
+
+**No demotions unless named (user 2026-11-26 "Baseline them").** A task demotes a MATCHING or FAKEMATCH function (wraps it in
+`#ifdef NON_MATCHING`, or returns it to FUNCTIONAL or `INCLUDE_ASM`) only when its brief names that function. A lint finding
+(formlint, devicelint, fakematch history, extentlint) on a function the task did not otherwise change is inherited: leave the function,
+list it in the report ("inherited, not demoted") and do not count it against the range; the lints skip the findings of the baseline
+(`config/lint_baseline/`) on rename-only commits by themselves (`docs/lane-rules-functions.md`, "Inherited findings"). A finding your own
+edit introduced still fails. No rename justifies a demotion.
 
 **Per function: a second sheet (split 2026-11-15, lower token use).** The function rules (the refused-forms checklist, the MATCHING
 rulings, FUNCTIONAL tests, the naming pass, the time box, the lints before each commit and before the report) are in

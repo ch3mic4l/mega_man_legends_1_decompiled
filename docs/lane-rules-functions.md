@@ -325,8 +325,20 @@ still apply.
     - Refused, as earlier: a carry temp across a store (11-02; st17 `func_8010D908` demoted to FUNCTIONAL), a byte-offset cast read
       (11-03; st17 `func_80117AA4`, st19 `func_80111C08` stay FUNCTIONAL), and a two-word copy through `(u32 *)&p` (st0b
       `func_8011602C` stays FUNCTIONAL).
-  - A rename resolves the formlint findings it exposes in its callers. If that reaches another lane's files, the name stays a proposal in
-    `docs/naming.md`.
+  - A rename resolves the formlint findings **its own edit introduces** in its callers. If that reaches another lane's files, the name
+    stays a proposal in `docs/naming.md`. A finding the rename only exposes (already on master: a baseline finding, below) is no
+    reason to demote or to drop the rename (user 2026-11-26 "Baseline them").
+- **Inherited findings: the baseline, and no demotion unless named (user 2026-11-26 "Baseline them").** The findings the gating lints
+  (formlint, devicelint, `fakematch --check` history, extentlint) report on master at one revision are an accepted baseline,
+  `config/lint_baseline/` (`tools/lint_accepted.py --baseline`, "the baseline" in its docstring). In a range the lints print such a
+  finding as `BASELINE (<id>): ...` and do not count it, and their summary line gives the count skipped, when the commit leaves the
+  function's body tokens unchanged or changes them only by a proven rename (the 11-19 rename-only proof, `fakematch.sym_renames`) and
+  `make check` is byte-identical. A finding your own edit introduces (a new function, a changed body, an unproven rename) still fails.
+  - A task demotes a MATCHING or FAKEMATCH function (wraps it in `#ifdef NON_MATCHING`, or returns it to FUNCTIONAL or `INCLUDE_ASM`)
+    **only when its brief names that function**. Otherwise a lint finding on a function the task did not otherwise change is an
+    inherited finding: leave the function as it is, list it in the report ("inherited, not demoted") and do not count it against the
+    range. A rename never justifies a demotion (this replaces the orchestrator's 2026-11-26 01:20 "a main caller may be demoted for a
+    rename"). A later sweep clears the baseline class by class with the user's rulings.
 - **FUNCTIONAL** needs a functest (`src/pc/functest/`) that models the asm's behaviour, not the C's. Kill at least one hand mutant. The fixture exercises
   every branch check of the asm and verifies the order of its calls; the report claims only what the test proves. Big path stops
   (over 1,000 B) go FUNCTIONAL first.
@@ -341,6 +353,7 @@ still apply.
   of the range; `--unit UNIT` for one unit): no `[call in F]` or handler line may name a function of your range (a handler typed unlike its
   table's call is UB on the PC side).
 - **Before the report:** `tools/formlint.py --range BASE`. Apply each `PLAIN MATCHES`; each `NEEDED` site gets a comment with its figures.
-  Then run `extentlint`, `xdeclcheck`, `tools/tablecheck.py --range BASE HEAD`, `.venv/bin/python tools/devicelint.py --range BASE HEAD` (scheduling devices: a finding is fixed, or the function goes
-  back to FUNCTIONAL / `INCLUDE_ASM`; a flagged site that a ruling allows needs its reason in the comment), `git diff --check BASE HEAD`, `make check`,
+  Then run `extentlint`, `xdeclcheck`, `tools/tablecheck.py --range BASE HEAD`, `.venv/bin/python tools/devicelint.py --range BASE HEAD` (scheduling devices: a finding your edit introduced is fixed, or, in a
+  function the brief names, the function goes back to FUNCTIONAL / `INCLUDE_ASM`; a `BASELINE` finding or another inherited one is
+  reported "inherited, not demoted", user 2026-11-26; a flagged site that a ruling allows needs its reason in the comment), `git diff --check BASE HEAD`, `make check`,
   `make pc-check` and `make hygiene`. Each result goes in the report.
