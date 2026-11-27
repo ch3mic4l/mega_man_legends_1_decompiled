@@ -26,7 +26,7 @@ cited) was read against the in-place figure and no new lever was found; "attempt
 
 | function | file | bytes | figure (BASE) -> after | blocker class | disposition | note |
 |---|---|---|---|---|---|---|
-| `Hud_draw_sprite` | `src/main/game_800485E4.c` | 260 | 3 lines (m7-mainpromo5; promoted before the census) -> MATCH | unclassified | FAKEMATCH, promoted | FAKEMATCH(ps1-split, edited body), re-applied from m7-mainpromo5 r1 after the D17 fix; `1ea73e1536` |
+| `Hud_draw_sprite` | `src/main/game_800485E4.c` | 260 | 3 lines (m7-mainpromo5; promoted before the census) -> MATCH | unclassified | FAKEMATCH, promoted | FAKEMATCH(ps1-split, edited body), re-applied from m7-mainpromo5 r1 after the D17 fix (`1ea73e1536`); restored (`77364b1aae`) and promoted again with formlint's u32 `u`/`v` locals (`3eb48bc1a9`), see below |
 | `Player_step_request` | `src/main/game_80063BA8.c` | 704 | MATCH -> MATCH as FUNCTIONAL | refused-form:frame-sibling | kept FUNCTIONAL (screened) | bound-overrun, refused R3, an excluded class (docs/hard-m7-mainpromo5.md) |
 | `Stage_idx_break_cell_step` | `src/main/game_80037534.c` | 648 | MATCH -> MATCH as FUNCTIONAL | refused-form:frame-sibling | kept FUNCTIONAL (screened) | Frame form, refused R3 (docs/hard-m7-mainpromo5.md) |
 | `Table_copy_row8` | `src/main/game_8002D004.c` | 76 | MATCH -> MATCH as FUNCTIONAL | refused-form:frame-sibling | kept FUNCTIONAL (screened) | the two-local word copy, refused 2026-11-02 (docs/hard-m7-mainpromo5.md) |
@@ -175,3 +175,13 @@ FUNCTIONAL definition again and `310d9aa9a4` promoted it with the item word read
 diff is a MATCH, its fakematch body walk is clean, devicelint `--range` has 0 findings, functest PASS 16,882 checks, and the mutant
 (`v[2].vy` from `wv >> 16`) FAILs 751 of 16,882. Its locals already had names (a FAKEMATCH body accepts a later rename only from default
 names), so its naming pass has nothing to change.
+
+## formlint at the tip
+
+`tools/formlint.py --range 64e42d0341` first reported the three promotions. Every NEEDED site got a comment with its figures
+(`d659a97236` for Light_bake_item_faces and Contact_reflect_speed, comment-only; Hud_draw_sprite's in its re-promotion). Hud_draw_sprite
+also had two PLAIN MATCHES, its `u` and `v` locals as `u32`. That is a body edit, which a FAKEMATCH body may not take after its
+promotion, so `77364b1aae` restored the FUNCTIONAL definition unchanged and `3eb48bc1a9` promoted it again with the `u32` locals
+(linked MATCH, functest PASS 4,885, mutant FAIL 955 of 4,885). One PLAIN MATCH is not applied: caching `spr->v` in a new local. Its
+second read is the `PS1_GET_BYTE_BYTE_HALF_WORD(spr->u, spr->v, spr->clut)` argument, which names the field for the PC arm; the PS1 arm
+reads the word at `&spr->u` and does not compile that argument, so the variant changes no PS1 code. A comment at `v = spr->v;` says so.
