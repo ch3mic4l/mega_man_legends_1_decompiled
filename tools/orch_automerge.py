@@ -22,7 +22,8 @@ The line goes to stdout and, with the merge command's last lines, to `.team/orch
 `.git/MERGE_HEAD` exists (a merge is open) or while a gate runs (`tools/orch/gate.sh` holds `.team/orch/gate.lock`; m7-gatelock1,
 2026-11-17): it keeps polling and says once on stdout `orch_automerge: waiting for gate N (...)`, not in an am log, so nobody wakes.
 A gate that takes its lock between the probe and the merge makes mergetip.sh refuse with exit 3 (nothing touched): that is the same
-"not now" (the waiting line, the tip stays ready, the next poll retries it), never `merge FAILED`. One instance at a time (`.team/orch/automerge.lock`; a second exits 4). --once looks once
+"not now" (the waiting line, the tip stays ready, the next poll retries it), never `merge FAILED`; so is its exit 3 for another running
+mergetip.sh or a merge opened after the probe (m7-mergeguard1: said once on stdout, `orch_automerge: mergetip.sh refused: ...`). One instance at a time (`.team/orch/automerge.lock`; a second exits 4). --once looks once
 (exit 3 when no tip is ready); --dry-run says what it would merge and merges nothing. Tests: tests/test_orch_automerge.py.
 
 No verdict (m7-tiptest1, 2026-11-20): a tip whose test ended `failed` with a result that says `NO VERDICT` (tools/servbot_ci_local_check.sh:
@@ -64,6 +65,7 @@ RETESTS_FILE = ".team/orch/retests.json"                    # {tip id: {"jobs": 
 NO_VERDICT_RE = re.compile(r"(?:^|: )NO VERDICT\b")
 HELD_FILE = ".team/orch/checkfailed.json"                  # {tip id: {"rev": the revision whose merge said CHECK FAILED, "said": bool}}
 CHECK_FAILED_RE = re.compile(r"^CHECK FAILED\b", re.M)     # mergetip.sh's line for a failed check on the merged tree (m7-orchtool2)
+BUSY_RE = re.compile(r"^mergetip\.sh: (another mergetip\.sh is running|a merge is open)", re.M)   # its other exit 3 (m7-mergeguard1)
 
 
 def no_verdict(tip):
@@ -331,9 +333,10 @@ def held_back(sh, tips, note=None, dry_run=False):
     return out
 
 
-def step(sh, queue, merge_cmd, dry_run=False, say=None, note=None):
+def step(sh, queue, merge_cmd, dry_run=False, say=None, note=None, busy=None):
     """One look -> (the event line, the lines for the log), or None when there is nothing to do. A running gate is "not now", like an
-    open merge; `say(N)` hears of it. A tip held after a CHECK FAILED merge at its revision is passed over (`held_back`)."""
+    open merge; `say(N)` hears of it. mergetip.sh's other exit 3 (another mergetip.sh runs, or a merge is open: m7-mergeguard1) is
+    "not now" too; `busy(WHY)` hears of it. A tip held after a CHECK FAILED merge at its revision is passed over (`held_back`)."""
     if sh.merge_open():
         return None
     gate = sh.gate_running()
@@ -357,7 +360,11 @@ def step(sh, queue, merge_cmd, dry_run=False, say=None, note=None):
     rc, output = sh.merge(argv)
     if rc == GATE_REFUSED:                                   # a gate won the race after the probe: not now; the next poll retries the tip
         m = re.search(r"mergetip\.sh: gate (\S+) is running", output)
-        if say:
+        b = BUSY_RE.search(output)
+        if b and not m:                                      # another mergetip.sh runs, or a merge opened after the probe (m7-mergeguard1)
+            if busy:
+                busy(b.group(1))
+        elif say:
             say(m.group(1) if m else (sh.gate_running() or "?"))
         return None
     tail = [x for x in output.splitlines() if x.strip()][-6:]
@@ -397,9 +404,14 @@ def main(argv=None):
             told.add(gate)
             print(f"orch_automerge: waiting for gate {gate} (.team/orch/gate.lock is held); no merge until it ends", flush=True)
 
+    def busy(why):
+        if why not in told:                                  # once per reason, on stdout only, like the gate line
+            told.add(why)
+            print(f"orch_automerge: mergetip.sh refused: {why}; no merge until it is free (the tip stays ready)", flush=True)
+
     while True:
         ev = retest(sh, a.queue, a.dry_run, say=lambda m: print(m, flush=True))
-        got = (ev, []) if ev else step(sh, a.queue, a.merge, a.dry_run, say, note=lambda m: print(m, flush=True))
+        got = (ev, []) if ev else step(sh, a.queue, a.merge, a.dry_run, say, note=lambda m: print(m, flush=True), busy=busy)
         if got:
             event, tail = got
             print(event)
