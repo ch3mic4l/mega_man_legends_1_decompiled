@@ -941,6 +941,8 @@ void Stg_title_controller_phase_2_cue_row_1(StgRec *rec) {
  * +0x143 and +0x147 = 0, state += 1. Then switch on D_800C4C58, with sub = the record at +0x500.
  * Case 0xBF: Stg_init_script_pair_cursor(rec, sub, 2). Case 0xC9: Stg_init_script_pair_cursor(rec, sub, 3). Case 0xCD:
  * Stg_init_script_pair_cursor(rec, sub, 4), then the bytes at +0x14B and +0x14F = 0. Other values do nothing. */
+/* FUNCTIONAL: the cast-formed script member address crosses opaque calls (D7). */
+#ifdef NON_MATCHING
 void Stg_title_controller_phase_3_cue_rows_2_to_4(StgRec *r) {
     StgTabRec *sub;
 
@@ -967,6 +969,9 @@ void Stg_title_controller_phase_3_cue_rows_2_to_4(StgRec *r) {
         return;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", Stg_title_controller_phase_3_cue_rows_2_to_4);
+#endif
 
 /* When state == 0: func_800322A8(rec, 0x12, 0), Stg_init_script_pair_cursor(rec, the sub-record at +0x500, 5),
  * state += 1. */
@@ -985,6 +990,8 @@ extern u8 D_800C4C48[]; /* main's scene record */
 /* Initializes the record's heading f56, animation 0x14 (func_800322A8) and six status bytes on its
  * first pass, and resets its +0x500 sub-record through Stg_init_script_pair_cursor with table index 8. On every
  * pass the scene word at +0x10 may re-reset the sub-record with index 6, 7 or 8. */
+/* FUNCTIONAL: the cast-formed script member address crosses opaque calls (D7). */
+#ifdef NON_MATCHING
 void Stg_title_controller_phase_5_sequences(StgRec *r) {
     StgTabRec *sub;
     u8 *scene = D_800C4C48; /* the scene address is held in a register from the start, as the original does; reading D_800C4C48 + 0x10 directly folds to a lone lw */
@@ -1021,6 +1028,9 @@ void Stg_title_controller_phase_5_sequences(StgRec *r) {
         return;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", Stg_title_controller_phase_5_sequences);
+#endif
 
 extern s32 D_80115D54[9]; /* ends at D_80115D78, +0x24; indices 0..8 */
 extern s32 D_80115D78[9]; /* ends at D_80115D9C, +0x24; indices 0..8 */
