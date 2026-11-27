@@ -52,8 +52,8 @@ typedef struct {
     u8 pad3;
 } Ent4;
 extern Ent4 D_8011ADF8[]; /* the flag 0xFFFF ends the list */
-void func_8002D320(u32, u32, s32);
-s32 func_8002D404(u32, s32, s32, u32);
+void Model_rows_copy_with_delta(u32, u32, s32);
+s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_8002F9C4(u8 *, u8 *);
 extern u32 D_8011CF28[], D_8011CF2C; /* the animation script addresses */
@@ -130,7 +130,7 @@ void Cd_enqueue_2(s32, s32, s32);
 s32 Cd_is_reading(void);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
-s32 func_8001DE84(void);
+s32 Scene_check_skip_request(void);
 void Sce_flag_clear(u32);
 void Stg_install_kind_handlers(void);
 void Stg_entry_setup(void);
@@ -369,7 +369,7 @@ void Stg_fill_position_effect_19(StgRec *, StgFx *);
  * +-0xA00 stops the record (the six speed halfwords cleared, returns 1), else +0x46 becomes |v * 0xA0| >> 8 and +0x44/+0x48 are halved. The hit
  * effect: in stage 0xB with the height +0x16 = -1 (bounce only) Pool_defer_child_effect_free, sound 0x102 and the effect Stg_fill_position_effect_19 (given func_80031618's
  * record even when it is 0); else sound 0xB3 (not for the other mask in that stage case) and an effect record (kind 1, 0x83) that takes the 0x34
- * bytes at +0x88. func_8004AC8C gets the speeds and the mask. */
+ * bytes at +0x88. Contact_reflect_speed gets the speeds and the mask. */
 /* Steps the record's speeds and position: the speed halfwords +0x44/+0x46/+0x48 grow by the accelerations +0x4C/+0x4E/+0x50, are clamped to +-0x6000, and the
  * fixed-point position +0x1C/+0x20/+0x24 moves by them << 8. The three halfword self-stores of the position (+0x14..+0x18) are in the original's code. */
 void Stg_integrate_clamped_velocity(StgRec *rec);
@@ -1182,7 +1182,7 @@ void St00_step_spin_matrix_about_y(StgRec *rec) {
     RotMatrixY(rec->f46, (MATRIX *)&w[6]);
 }
 
-extern u32 D_800C4C6C[]; /* main's table of actor addresses */
+extern u32 D_800C4C6C[32]; /* 32 address words, 0x800C4C6C..0x800C4CEB; only slot 0 read here */
 SVECTOR *ApplyMatrixSV(MATRIX *m, SVECTOR *v0, SVECTOR *v1); /* v1 = m * v0, halfword vectors in and out (no HLE yet) */
 
 /* Rebuilds the attachment matrix from actor slot 0, with a fixed
@@ -1266,12 +1266,27 @@ void St00_set_matrix_at_slot0_actor_midpoint(StgRec *rec) {
     rec->f40 = 0x02808080;
 }
 
+/* Class E0 kind 3 (D_8011A6CC[3]), subtype 0, state 3 of D_8011CA10.
+ * All four states use the matrix at 0x18; state 3 sets position and colour.
+ * Actor_step_pool_E0 supplies 0x50-byte slots; this layout ends at 0x44. */
+typedef struct {
+    STG_REC_HEAD_PREFIX
+    s32 f10;
+    s16 f14, f16;
+    MATRIX matrix;
+    StgPos position;
+    u32 colour;
+} St00PointActorRec;
+PS1_LAYOUT(St00PointActorRec, 0x44);
+STATIC_ASSERT(STG_OFF(St00PointActorRec, matrix) == 0x18, st00_point_matrix);
+STATIC_ASSERT(STG_OFF(St00PointActorRec, position) == 0x38, st00_point_position);
+STATIC_ASSERT(STG_OFF(St00PointActorRec, colour) == 0x40, st00_point_colour);
+
 /* The matrix at 0x18 becomes the rotation of 0x400 about x (St00_set_matrix_at_slot0_actor_midpoint's rotation without the actor's matrix); the position is the halfwords
  * at 0x180..0x184 of the actor at slot 0 (x less 0x14), the colour 0x02808080. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL (m7-ps1split2fix r1, review finding 1): the identity words go over a MATRIX view at record +0x18, which overlaps pos and the declared fields f1C..f34 (include/ovl/stgrec.h); an overlapping view stays FUNCTIONAL (R3) until this kind has a real record layout with a declared matrix at +0x18. The body built byte-identical with the ps1-split and frame-pad devices marked at 6dd2882b0. functest st00_St00_place_at_actor_point */
+/* FAKEMATCH(ps1-split, frame-pad, edited body): named matrix word-store macros (2026-11-19); same-file sibling St00_step_slot0_offset_attachment frame slots retained. Per-kind member casts use form 2 (2026-11-18). */
 void St00_place_at_actor_point(StgRec *rec) {
-    MATRIX *matrix = (MATRIX *)((u8 *)rec + 0x18); /* PS1-layout: the record's MATRIX at 0x18..0x37 (St00_set_matrix_at_slot0_actor_midpoint builds it with MulMatrix0) */
+    MATRIX *matrix = &((St00PointActorRec *)rec)->matrix; /* PS1-layout: the record's MATRIX at 0x18..0x37 (St00_set_matrix_at_slot0_actor_midpoint builds it with MulMatrix0) */
     StgRec *actor = PS1_P(StgRec, D_800C4C6C[0]);
     /* sc, res, rot and mul are unused: frame slots of the same-file sibling St00_step_slot0_offset_attachment, whose asm frame holds its sc, res, rot and mul at
      * the same sp+0x10, sp+0x28, sp+0x30 and sp+0x50, around the same ang at sp+0x20 (local area sp+0x10..0x6F in both) */
@@ -1292,14 +1307,11 @@ void St00_place_at_actor_point(StgRec *rec) {
     angle.vy = 0;
     angle.vz = 0;
     RotMatrix(&angle, matrix);
-    rec->f38.x = actor->f180[0].vx - 0x14;
-    rec->f38.y = actor->f180[0].vy;
-    rec->f38.z = actor->f180[0].vz;
-    rec->f40 = 0x02808080;
+    ((St00PointActorRec *)rec)->position.x = actor->f180[0].vx - 0x14;
+    ((St00PointActorRec *)rec)->position.y = actor->f180[0].vy;
+    ((St00PointActorRec *)rec)->position.z = actor->f180[0].vz;
+    ((St00PointActorRec *)rec)->colour = 0x02808080;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", St00_place_at_actor_point);
-#endif
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011CA10 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
 void St00_dispatch_attachment_transform_phase(StgRec *obj) {

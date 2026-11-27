@@ -5,8 +5,8 @@
  * the st0b asm with the block's asm offsets (PS1-layout), never from the C. For each of the two scripts (script
  * word +0x0C, index +0x04, current +0x00, last +0x02, id 0x10000F; then script word +0x10, index +0x0A, current +0x06, last +0x08, id 0x120011):
  *   i = lh index; n = lh script[i * 2 + 2]; n != 0x3FFF: sh (n == 0x7FFF ? 0 : i + 1) at index.
- *   c = lhu script[(lh index) * 2]; sh c at current; (s16)c != lh last: v = func_8002D404((s16)c, 0x33, 0x37, 5),
- *   func_8002D320(lw rec+0x88, id, v). Then sh (lhu current) at last (a reload after the calls). */
+ *   c = lhu script[(lh index) * 2]; sh c at current; (s16)c != lh last: v = Math_pack_divmod_scaled((s16)c, 0x33, 0x37, 5),
+ *   Model_rows_copy_with_delta(lw rec+0x88, id, v). Then sh (lhu current) at last (a reload after the calls). */
 #include "functest.h"
 #include "wraps.h"
 #include "ovl/stgrec.h"
@@ -35,7 +35,7 @@ static unsigned hp_case;
 static u16 rd16(const u8 *p) { u16 v; memcpy(&v, p, 2); return v; }
 static void wr16(u8 *p, u16 v) { memcpy(p, &v, 2); }
 
-/* Both callees: logged with the block; func_8002D404 returns a value from its argument, func_8002D320 rewrites the
+/* Both callees: logged with the block; Math_pack_divmod_scaled returns a value from its argument, Model_rows_copy_with_delta rewrites the
  * two current halfwords so the stores to the last halfwords must reload them. */
 static long long hp_hook(int kind, long long a, long long b, long long c, long long d) {
     u8 *blk = hp_ram + HP_BLK;

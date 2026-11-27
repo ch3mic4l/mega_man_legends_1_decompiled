@@ -5,14 +5,14 @@
  * the block at +0x500, the previous indices (+0x50E = +0x50C, +0x512 = +0x510), copies D_80137F80 / D_80137F84 to D_80137F88 / D_80137F8C, calls the state handler D_80131B10[+8] (an overlay data
  * table of code addresses) with the record only (the three real handlers are defined with the record as their one parameter; the asm also leaves the two words in $a1 / $a2), restarts or steps the animation, and starts the effects 0x10000F / 0x120011 of the record's +0x88 when an index changed.
  *
- * Every callee is a **recording double** (wraps.h: the generic hook `ft_gen_hook` for rand, func_800322A8 and func_80032488, `ft_hook_anim` for func_8002D320 and func_8002D404, the handler through a
+ * Every callee is a **recording double** (wraps.h: the generic hook `ft_gen_hook` for rand, func_800322A8 and func_80032488, `ft_hook_anim` for Model_rows_copy_with_delta and Math_pack_divmod_scaled, the handler through a
  * private R4 table; test doubles of pc_functest only). A double logs one record at entry: the callee, its arguments (a pointer as the RAM offset it points to), a snapshot of the record (0x520 bytes),
  * of the scratchpad words 0..15, of the four words D_80137F80..D_80137F8C (so the copies' place before the handler call is observed; the literal rows assert them at the handler's entry with old values distinct from the new ones) and the table, then applies the case's scripted effect (a byte stored into the image after the n-th call of a callee: "the callee changed this byte") and returns the
- * case's scripted value (rand; func_8002D404: the value plus 0x10001 per earlier call).
+ * case's scripted value (rand; Math_pack_divmod_scaled: the value plus 0x10001 per earlier call).
  *
  * The expectation is `model()`, the asm in its order on the same start image: the indices +0x50C and +0x510 are loaded after rand (the mutation of rand is seen), the words D_80137F80 / D_80137F84 too,
  * +0xAC / +0xAD are loaded after the handler (v1 is +0xAD, a1 is +0xAC; func_80032488 gets the record only, the flag +0x500 is read after the compare), the indices of the effects are loaded after the
- * step call, +0x88 after func_8002D404, and the second block after the first effect. Independent of the model: (1) **literal rows**: the expected call list and the expected stores as numbers; the
+ * step call, +0x88 after Math_pack_divmod_scaled, and the second block after the first effect. Independent of the model: (1) **literal rows**: the expected call list and the expected stores as numbers; the
  * expected complete image is the initial image plus those stores, compared byte for byte with the C's result and the unflawed model's (a copy with one byte changed, also a shared stray store, must
  * be rejected); (2) for every case the bytes outside the record's written ranges and the scratchpad are unchanged in the C result and in the model's. Placements: the record at several RAM offsets.
  * Flawed models run on the same cases and **must each be rejected** at least once. The handler addresses are KSEG0 addresses in a private table (pc_r4_install). */
@@ -112,8 +112,8 @@ enum {
 static const char *const FLAW_NAME[F_NFLAW] = {"none", "+0xAD not saved", "fix2 copied as three words", "rot and pos swapped", "rot2 not copied", "colour stored after rand", "colour bit inverted",
                                                "colour byte test inverted", "random stored as a byte", "table index + 1", "D_80137F88 / 8C stored after the handler call", "D_80137F88 not stored",
                                                "D_80137F88 from D_80137F84", "flag test 2", "func_80032488 and func_800322A8 swapped", "func_800322A8 without the fA4 argument",
-                                               "+0x502 not saved", "+0x50E not saved", "first effect argument zero-extended", "func_8002D404 constant 0x34", "effect ids swapped",
-                                               "second block from +0x50C", "second effect skipped", "func_8002D320 without the lookup result", "stray RAM store"};
+                                               "+0x502 not saved", "+0x50E not saved", "first effect argument zero-extended", "Math_pack_divmod_scaled constant 0x34", "effect ids swapped",
+                                               "second block from +0x50C", "second effect skipped", "Model_rows_copy_with_delta without the lookup result", "stray RAM store"};
 
 static u8 base_ram[PS1_RAM_SIZE], init_ram[PS1_RAM_SIZE], c_ram[PS1_RAM_SIZE], m_ram[PS1_RAM_SIZE], exp_ram[PS1_RAM_SIZE], tmp_ram[PS1_RAM_SIZE], tmp2_ram[PS1_RAM_SIZE], keep_ram[PS1_RAM_SIZE];
 static u8 init_scr[PS1_SCRATCH_SIZE], c_scr[PS1_SCRATCH_SIZE], m_scr[PS1_SCRATCH_SIZE], keep_scr[PS1_SCRATCH_SIZE];
@@ -256,7 +256,7 @@ static void model_handler(u32 c, u32 idx) {
     call3(K_H0 + (int)idx, c, 0, 0);
 }
 
-/* one effect: the lookup of the index (func_8002D404(a0, 0x33, 0x37, 5)), then func_8002D320(+0x88, id, result) */
+/* one effect: the lookup of the index (Math_pack_divmod_scaled(a0, 0x33, 0x37, 5)), then Model_rows_copy_with_delta(+0x88, id, result) */
 static void model_effect(u32 c, u32 idx, u32 id) {
     u32 arg = flaw == F_ZEXT ? (u32)(u16)idx : (u32)(s32)(s16)idx;
     s32 r = (s32)call4(K_D404, arg, flaw == F_ID_33 ? 0x34 : 0x33, 0x37, 5);

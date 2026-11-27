@@ -574,7 +574,7 @@ void Start_choice_open_support(u32 *state_word) {
         break;
     case 4:
         Sound_wait_for_fade_and_key_off();
-        func_8001B33C();
+        Sound_stop_used_slots();
         Sound_key_off_voices_15_to_23();
         D_80098958 |= 0x800;
         Music_request_area_sequence_change();
@@ -1082,7 +1082,7 @@ s32 Start_confirm_return_to_title(u32 *state_word) {
                 Screen_fx_clear_slots();
                 Card_clear_screen_work();
                 Sound_key_off_voices_15_to_23();
-                func_8001B33C();
+                Sound_stop_used_slots();
                 Cd_enqueue_2(0, 1, 0);
                 Sce_flag_clear(0x1FE);
                 D_80098AA8.state_sub = 1;

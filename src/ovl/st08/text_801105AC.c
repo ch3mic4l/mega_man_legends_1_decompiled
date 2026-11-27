@@ -97,7 +97,7 @@ void Stg_spawn_score_scene_objects(void);
 void St08_update_score_scene_1F84(void *arg0);
 extern u32 D_80113228[];
 void Stg_dispatch_f04(StgRec *arg0);
-s32 func_8001DE84(void);
+s32 Scene_check_skip_request(void);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 void Fade_start_task(u32);

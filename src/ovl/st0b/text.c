@@ -229,7 +229,7 @@ s32 Cd_is_busy(void);
 void Fade_start_task(u32);
 void func_8002EE90(s32 a, s32 b);
 s32 Cd_is_reading(void);
-s32 func_8001DE84(void);
+s32 Scene_check_skip_request(void);
 void func_8001E6C0(s32, s32, s32);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
@@ -305,14 +305,14 @@ void Stg_step_lake_entry_cd(StgRec *rec) {
         break;
     }
     Stg_draw_color_overlay_a(D_80119D04, D_80119D04, D_80119D04, 2);
-    if (func_8001DE84() != 0) {
+    if (Scene_check_skip_request() != 0) {
         rec->state |= 1;
     }
     Camera_step_scene_script();
     Scene_step_script_record();
 }
 
-/* When f08 is 0xFF: Fade_start_task(0x14), f05 = 0, f04++. Else it calls the handler at fA4[1]; when func_8001DE84() is not 0 or state is 1: Fade_start_task(8), f05 = 0, f04++.
+/* When f08 is 0xFF: Fade_start_task(0x14), f05 = 0, f04++. Else it calls the handler at fA4[1]; when Scene_check_skip_request() is not 0 or state is 1: Fade_start_task(8), f05 = 0, f04++.
  * Ends with Camera_step_scene_script() and Scene_step_script_record(). */
 void Stg_run_scene_script(StgRec *r) {
     u32 code;
@@ -321,7 +321,7 @@ void Stg_run_scene_script(StgRec *r) {
         code = 0x14;
     } else {
         PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)r)->fA4)[1])((StgHdlRec *)r);
-        if (func_8001DE84() == 0 && r->state != 1) {
+        if (Scene_check_skip_request() == 0 && r->state != 1) {
             goto skip_reset;
         }
         code = 8;

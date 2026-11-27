@@ -100,7 +100,7 @@ void Stg_spawn_score_scene_objects(void);
 void St08_update_score_scene_1F84(void *arg0);
 extern u32 D_80113228[];
 void Stg_dispatch_f04(StgRec *arg0);
-s32 func_8001DE84(void);
+s32 Scene_check_skip_request(void);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 void Fade_start_task(u32);
@@ -988,7 +988,7 @@ void Stg_step_trial_thrown_object(StgRec *thrown, u8 *near_obj) {
     hit = func_8004B414((u8 *)thrown);
     if (hit != 0) {
         thrown->f0E = 1;
-        func_8004AC8C((SVECTOR *)((u8 *)thrown + 0x44), hit); /* PS1-layout */
+        Contact_reflect_speed((SVECTOR *)((u8 *)thrown + 0x44), hit); /* PS1-layout */
     }
     St08_build_thrown_object_matrix(thrown);
     St08_add_thrown_object_near_entry(thrown);

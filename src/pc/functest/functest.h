@@ -5,6 +5,10 @@
 #ifndef FUNCTEST_H
 #define FUNCTEST_H
 
+void functest_st05_St05_init_turned_model_object(void);
+void functest_st05_St05_step_paprika_scene_flag(void);
+void functest_st05_St05_step_paprika_text_cue(void);
+
 /* one check: `what` is the condition's text, printed with the failing line */
 void functest_check(int ok, const char *what, const char *file, int line);
 
@@ -90,7 +94,7 @@ void functest_Camera_yaw_distance(void);
 void functest_func_80031824(void);
 void functest_Sound_interpolate_pitch_ratio(void);
 void functest_Sound_mixer_step(void);
-void functest_func_8001B33C(void);
+void functest_Sound_stop_used_slots(void);
 void functest_Pool_take_class20_actor(void);
 void functest_Pool_take_classE0_object(void);
 void functest_Pool_take_classC0_object(void);
@@ -118,7 +122,7 @@ void functest_Actor_pools_update_distances(void);
 void functest_Camera_build_orbit_matrix(void);
 void functest_Light_fixed_models(void);
 void functest_Thread_init_slots(void);
-void functest_func_8005D298(void);
+void functest_Hud_draw_sprite(void);
 void functest_Hud_draw_sprite_coloured(void);
 void functest_StgFx_init_sprite(void);
 void functest_Map_clip_wall_right_top(void);
@@ -128,7 +132,7 @@ void functest_Map_cells_around_point(void);
 void functest_Weapon_refill_normal_row_one(void);
 void functest_Contact_clear_carry_links(void);
 void functest_Save_encode_title_glyphs(void);
-void functest_func_80067E6C(void);
+void functest_Score_records_init(void);
 void functest_Game_reset_start_work(void);
 void functest_func_80042238(void);
 void functest_Actor_anim_step_secondary(void);
@@ -229,6 +233,7 @@ void functest_Actor_action_jump(void);
 void functest_Actor_action_jump_land(void);
 void functest_Actor_action_aim_target(void);
 void functest_Actor_turn_heading(void);
+void functest_Actor_action_held_turn(void);
 void functest_Actor_aim_turn_step(void);
 void functest_Start_status_strip_draw(void);
 void functest_Start_weapon_charge_draw(void);
@@ -265,7 +270,7 @@ void functest_main_Nearobj_project_and_clear_vertices(void);
 void functest_main_Camera_get_shot_pitch(void);
 void functest_Screen_curtain_draw(void);
 void functest_Nearobj_mask_clear(void);
-void functest_func_8004AC8C(void);
+void functest_Contact_reflect_speed(void);
 void functest_Player_start_hit_effect(void);
 void functest_Nearobj_slot_take(void);
 void functest_Pool_take_child_effect_slot(void);
@@ -1295,10 +1300,19 @@ void functest_st00_Stg_step_breakable_ruin_hit(void);
 void functest_st05_St05_defer_record_10C_free_2C34(void);
 
 void functest_st05_St05_turn_to_point_ahead_of_linked_object_2264(void);
-
 void functest_st0e_Stg_obj_init_child(void);
+
 void functest_st04_St04_step_anim_chain_10_11_17(void);
 void functest_st17_St17_step_part_spiral(void);
 void functest_st02_St02_step_flight_reset_and_effect_ramp(void);
 void functest_st04_St04_step_quarter_turn_hit_check(void);
 void functest_st0e_Stg_init_flagged_model_effect(void);
+
+void functest_st00_St00_setup_ruin_exit_scene(void);
+
+void functest_st00_Title_step_cue_00_timed_actor_modes(void);
+
+void functest_st05_St05_step_scene_actor_vertical_coast(void);
+void functest_st02_Stg_scene_init_script(void);
+void functest_st05_St05_step_paired_actor_wait_60_frames(void);
+void functest_st03_Stg_step_forest_dialog_lead(void);

@@ -1144,7 +1144,7 @@ void Stg_throwable_draw_still(StgRec *r) {
 typedef struct { s32 w[13]; } StgBlk52; /* 0x34 bytes copied word by word */
 PS1_LAYOUT(StgBlk52, 0x34);
 void Stg_fill_position_effect_19(StgRec *, StgFx *);
-/* Collision response; returns 1 when the record has come to rest. func_8004B414 gives the hit mask. With mask 0x1000: |f46| <= 0xA00 sets the return value 1 and zeroes f44/f46/f48/f4C/f4E/f50; otherwise f46 = |f46 * 0xA0| >> 8 and f44, f48 are halved. Then, when Game_stage == STAGE_LAKE_JYUN and pos.y == -1, Pool_defer_child_effect_free on the record, sound 0x102, an effect record from func_80031618 gets the block at +0x88 (when it exists) and Stg_fill_position_effect_19 is called with it in any case; else sound 0xB3 and an effect record (when it gets one: kind 1, f2 = 0x83, f3 = 0) with the same block. Without mask 0x1000 the same effect record, when it gets one (sound 0xB3 unless the stage 0xB / pos.y == -1 case). Any hit ends with func_8004AC8C on the vector (three halfwords) at +0x44 with the hit mask.
+/* Collision response; returns 1 when the record has come to rest. func_8004B414 gives the hit mask. With mask 0x1000: |f46| <= 0xA00 sets the return value 1 and zeroes f44/f46/f48/f4C/f4E/f50; otherwise f46 = |f46 * 0xA0| >> 8 and f44, f48 are halved. Then, when Game_stage == STAGE_LAKE_JYUN and pos.y == -1, Pool_defer_child_effect_free on the record, sound 0x102, an effect record from func_80031618 gets the block at +0x88 (when it exists) and Stg_fill_position_effect_19 is called with it in any case; else sound 0xB3 and an effect record (when it gets one: kind 1, f2 = 0x83, f3 = 0) with the same block. Without mask 0x1000 the same effect record, when it gets one (sound 0xB3 unless the stage 0xB / pos.y == -1 case). Any hit ends with Contact_reflect_speed on the vector (three halfwords) at +0x44 with the hit mask.
  * The bounce hit test of a throwable object (called from Stg_throwable_launch and the flight states). */
 s32 Stg_throwable_hit_bounce(StgRec *rec) {
     s32 ret = 0;
@@ -1203,7 +1203,7 @@ s32 Stg_throwable_hit_bounce(StgRec *rec) {
                 *(StgBlk52 *)((u8 *)fx + 0x14) = *(StgBlk52 *)((u8 *)rec + 0x88); /* PS1-layout */
             }
         }
-        func_8004AC8C((SVECTOR *)((u8 *)rec + 0x44), hit); /* PS1-layout */
+        Contact_reflect_speed((SVECTOR *)((u8 *)rec + 0x44), hit); /* PS1-layout */
     }
     return ret;
 }
@@ -1640,12 +1640,12 @@ void Stg_child_actor_step(StgRec *obj) {
         *(Bytes8 *)((u8 *)obj + 0xAC) = *(Bytes8 *)&((StgMove *)obj)->pos; /* PS1-layout: the 8 bytes at 0xAC */
         obj->fB2 = obj->f0D;
         D_8011E988[0].x = ((StgMove *)obj)->rot.z;
-        D_8011E98A[0] = ((StgMove *)obj)->rot.x;
-        D_8011E98C[0] = ((StgMove *)obj)->rot.y;
+        PS1_RAM_REF(s16, D_8011E98A[0]) = ((StgMove *)obj)->rot.x;
+        PS1_RAM_REF(s16, D_8011E98C[0]) = ((StgMove *)obj)->rot.y;
         RotMatrix((SVECTOR *)D_8011E988, (MATRIX *)((u8 *)obj + 0x8C) /* PS1-layout: the matrix, translation included, from 0x8C */);
         D_8011E990[0].x = 0x200;
-        D_8011E994 = 0x200;
-        D_8011E998 = 0x200;
+        PS1_RAM_REF(s32, D_8011E994) = 0x200;
+        PS1_RAM_REF(s32, D_8011E998) = 0x200;
         ScaleMatrix((MATRIX *)((u8 *)obj + 0x8C), (VECTOR *)D_8011E990); /* PS1-layout */
     }
     if (tail->f00 & 0x40) {
@@ -1715,12 +1715,12 @@ void Stg_jump_toward_player_step(StgRec *rec) {
         rec->state = 1;
         D_8011E9A0 = pl->pos;
         mypos = (StgFx *)((u8 *)rec + 0x14); /* PS1-layout: pos and the words after it */
-        D_8011E9A8 = *(StgPos32 *)D_800B51CC; /* PS1-layout: Player_work + 0x1C */
+        D_8011E9A8 = PS1_RAM_REF(StgPos32, *(StgPos32 *)D_800B51CC); /* PS1-layout: Player_work + 0x1C */
         plpos = (SVECTOR *)&pl->pos;
         rot = pl->rot.y;
         rec->f54 = 0;
         rec->f58 = 0xC00;
-        D_800B5206[0] = Bearing_between_svec(plpos, (SVECTOR *)mypos);
+        PS1_RAM_REF(s16, D_800B5206[0]) = Bearing_between_svec(plpos, (SVECTOR *)mypos);
         if (rec->f0E & 0x40) {
             func_8002FEA4((u8 *)pl, 0, 0, 0x800);
         } else {

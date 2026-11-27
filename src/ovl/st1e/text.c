@@ -22,8 +22,8 @@ extern s16 D_801098EC;
 
 extern u32 D_80109908;
 extern s16 D_8010990C;
-void func_8002D320(u32, u32, s32);
-s32 func_8002D404(u32, s32, s32, u32);
+void Model_rows_copy_with_delta(u32, u32, s32);
+s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
 extern u32 D_80109900;
 extern s16 D_80109904;
 
@@ -1213,19 +1213,19 @@ void Ending_step_actor_pose(ObjHdr *hdr) {
 }
 
 /* The copy of st18 Stg_apply_slot5_vertex_pair_10.
- * Clears the halfword D_801098EC, then calls func_8002D320(f88, 0x110010, func_8002D404(byte at
+ * Clears the halfword D_801098EC, then calls Model_rows_copy_with_delta(f88, 0x110010, Math_pack_divmod_scaled(byte at
  * the address D_801098E8, 0x2A, 0x33, 6)). */
 void Stg_apply_slot5_vertex_pair_10(StgRec *r) {
     D_801098EC = 0;
-    func_8002D320(r->f88, 0x110010, func_8002D404(*PS1_P(u8, D_801098E8), 0x2A, 0x33, 6));
+    Model_rows_copy_with_delta(r->f88, 0x110010, Math_pack_divmod_scaled(*PS1_P(u8, D_801098E8), 0x2A, 0x33, 6));
 }
 
 /* The copy of st18 Stg_apply_slot5_vertex_pair_12.
- * Clears the halfword D_801098F4, then calls func_8002D320(f88, 0x130012, func_8002D404(byte at
+ * Clears the halfword D_801098F4, then calls Model_rows_copy_with_delta(f88, 0x130012, Math_pack_divmod_scaled(byte at
  * the address D_801098F0, 0x2A, 0x33, 6)). */
 void Stg_apply_slot5_vertex_pair_12(StgRec *r) {
     D_801098F4 = 0;
-    func_8002D320(r->f88, 0x130012, func_8002D404(*PS1_P(u8, D_801098F0), 0x2A, 0x33, 6));
+    Model_rows_copy_with_delta(r->f88, 0x130012, Math_pack_divmod_scaled(*PS1_P(u8, D_801098F0), 0x2A, 0x33, 6));
 }
 
 /* Step two four-byte script streams: zero duration holds, negative duration jumps,
@@ -1492,19 +1492,19 @@ void St1e_step_vertex_schedule_actor(ObjHdr *h) {
 }
 
 /* The copy of st18 Stg_apply_slot6_vertex_pair_10.
- * Clears the halfword D_80109904, then calls func_8002D320(f88, 0x110010, func_8002D404(byte at
+ * Clears the halfword D_80109904, then calls Model_rows_copy_with_delta(f88, 0x110010, Math_pack_divmod_scaled(byte at
  * the address D_80109900, 0x33, 0x37, 5)). */
 void Stg_apply_slot6_vertex_pair_10(StgRec *r) {
     D_80109904 = 0;
-    func_8002D320(r->f88, 0x110010, func_8002D404(*PS1_P(u8, D_80109900), 0x33, 0x37, 5));
+    Model_rows_copy_with_delta(r->f88, 0x110010, Math_pack_divmod_scaled(*PS1_P(u8, D_80109900), 0x33, 0x37, 5));
 }
 
 /* The copy of st18 Stg_apply_slot6_vertex_pair_12.
- * Clears the halfword D_8010990C, then calls func_8002D320(f88, 0x130012, func_8002D404(byte at
+ * Clears the halfword D_8010990C, then calls Model_rows_copy_with_delta(f88, 0x130012, Math_pack_divmod_scaled(byte at
  * the address D_80109908, 0x33, 0x37, 5)). */
 void Stg_apply_slot6_vertex_pair_12(StgRec *r) {
     D_8010990C = 0;
-    func_8002D320(r->f88, 0x130012, func_8002D404(*PS1_P(u8, D_80109908), 0x33, 0x37, 5));
+    Model_rows_copy_with_delta(r->f88, 0x130012, Math_pack_divmod_scaled(*PS1_P(u8, D_80109908), 0x33, 0x37, 5));
 }
 
 /* Step two four-byte script streams: zero duration holds, negative duration jumps,

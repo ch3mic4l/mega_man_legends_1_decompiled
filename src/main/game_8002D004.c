@@ -134,7 +134,7 @@ void func_8002D318(void) {
 /* The low and high halves of keys select the target and source model rows.
  * Take both list lengths from the target row. For each 12-byte entry,
  * add delta to the first two source words and write the target words. */
-void func_8002D320(u32 model_addr, u32 keys, s32 delta) {
+void Model_rows_copy_with_delta(u32 model_addr, u32 keys, s32 delta) {
     u32 *rows = PS1_P(u32, *(u32 *)(PS1_P(u8, model_addr) + 0x70)); /* PS1-layout */
     u32 target_row = keys & 0xFFFF; /* the target record: the low half alone (unmasked, the source index in the high half would add in) */
     u32 source_row = keys >> 16;
@@ -158,8 +158,8 @@ void func_8002D320(u32 model_addr, u32 keys, s32 delta) {
 
 /* Split value into a quotient and remainder using divisor, then scale
  * each independently. The stage scripts use the alternating quotient
- * and remainder bytes as a delta for func_8002D320. */
-s32 func_8002D404(u32 value, s32 remainder_scale, s32 quotient_scale, u32 divisor) {
+ * and remainder bytes as a delta for Model_rows_copy_with_delta. */
+s32 Math_pack_divmod_scaled(u32 value, s32 remainder_scale, s32 quotient_scale, u32 divisor) {
     u32 quotient = value / divisor;
     u32 scaled_quotient = quotient * quotient_scale;
     u32 scaled_remainder = (value - quotient * divisor) * remainder_scale;

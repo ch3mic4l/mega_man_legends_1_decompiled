@@ -2,7 +2,7 @@
  * st17 St17_step_actor_script_pair (332 B asm, MATCHING; m7-stgapply72 r1): steps the two halfword scripts of the block t (a1) for the record (a0).
  * Per half (index i, table word a, value v, previous p: 4/0xC/0/2, then 0xA/0x10/6/8): i0 = lh t+i; e = lh (lw t+a)[i0 + 1];
  * e != 0x3FFF: e == 0x7FFF ? sh 0 : sh i0 + 1 to t+i. Then lh t+i and lw t+a again; w = lhu (t+a)[t+i]; q = lh t+p; sh w to t+v;
- * (s16)w != q: func_8002D404((s16)w, 0x33, 0x37, 5), then lw rec+0x88 and func_8002D320(it, 0x110010 (second half 0x130012), the
+ * (s16)w != q: Math_pack_divmod_scaled((s16)w, 0x33, 0x37, 5), then lw rec+0x88 and Model_rows_copy_with_delta(it, 0x110010 (second half 0x130012), the
  * result). Each half ends with lhu t+v (reread after the calls) stored to t+p (the first one between the second half's lh t+0xA and
  * lw t+0x10). The two main callees go through ft_hook_anim (wraps.c): the hook checks the arguments and the whole window at each
  * call, answers, and changes rec+0x88, t+0, t+6, t+8 and t+0xA, so each reload after a call shows. Cases cover hold (0x3FFF), wrap

@@ -99,7 +99,7 @@ void Stg_entry_setup(void) {
     switch (entry) {
     case 0:
         func_8001DA8C(0x31B);
-        D_800B55FE[0] = 0;
+        PS1_RAM_REF(s8, D_800B55FE[0]) = 0;
         if (D_800C1B62[0] >= 5) {
             Stage_idx_swap_node(Map_cell_tile(D_80112974), 0x93300);
         }
@@ -107,7 +107,7 @@ void Stg_entry_setup(void) {
     case 4:
         D_800B5321[0] = 1;
         D_800B5320[0] = 0;
-        D_800B55FE[0] = -1;
+        PS1_RAM_REF(s8, D_800B55FE[0]) = -1;
         break;
     default:
         pl->f44E = 0;
@@ -1058,16 +1058,16 @@ void St08_step_scene_actor_setup(StgRec *r) {
     }
 }
 
-s32 func_8001DE84(void);
+s32 Scene_check_skip_request(void);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 void Fade_start_task(u32);
 
-/* When f08 is not 0xFF it calls the handler fA4[1] with the record; when func_8001DE84() is then non-zero: Fade_start_task(10), f05 = 0, f04 += 1. When f08 is 0xFF: f05 = 0, f04 += 2. Always ends with Camera_step_scene_script() and Scene_step_script_record(). */
+/* When f08 is not 0xFF it calls the handler fA4[1] with the record; when Scene_check_skip_request() is then non-zero: Fade_start_task(10), f05 = 0, f04 += 1. When f08 is 0xFF: f05 = 0, f04 += 2. Always ends with Camera_step_scene_script() and Scene_step_script_record(). */
 void St08_step_scene_script_skippable(StgRec *r) {
     if (r->f08 != 0xFF) {
         PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)r)->fA4)[1])(r);
-        if (func_8001DE84() != 0) {
+        if (Scene_check_skip_request() != 0) {
             Fade_start_task(10);
             r->f05 = 0;
             r->f04 += 1;

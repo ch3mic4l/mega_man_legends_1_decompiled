@@ -10,8 +10,8 @@
 #include "actorhelpers.h"
 #include "psyq/libc.h"
 #include "stage_id.h"
-s32 func_8002D404(u32, s32, s32, u32);
-void func_8002D320(u32, u32, s32);
+s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
+void Model_rows_copy_with_delta(u32, u32, s32);
 void func_80102C50(StgRec *);
 void StgFx_child_step_growing_fade(StgRec *);
 void StgFx_step_growing_fade(StgFx *);
@@ -273,8 +273,8 @@ PS1_LAYOUT(StgScriptCur, 0x14);
  * byte fD; script word f08 with index f11, shown byte fF, last byte f10). For each: the byte after
  * the index is 0x7E (index stays), 0x7F (index reset to 0) or other (index += 1); the byte at the
  * index is stored as the shown byte and, when it differs (as s8) from the last byte,
- * func_8002D320(rec f88, 0x110010 for the first cursor or 0x130012 for the second,
- * func_8002D404(byte, 0x33, 0x37, 5)) is called; the last byte is then set to the shown byte. */
+ * Model_rows_copy_with_delta(rec f88, 0x110010 for the first cursor or 0x130012 for the second,
+ * Math_pack_divmod_scaled(byte, 0x33, 0x37, 5)) is called; the last byte is then set to the shown byte. */
 /* The script pair of the vertex A actor: one copy of the family Stg_step_model_row_script_pair_33_37
  * (st16 and st17, _a / _b by address; identical asm, tools/families.py). */
 void Stg_step_model_row_script_pair_33_37_a(u8 *rec, void *cur) {
@@ -294,7 +294,7 @@ void Stg_step_model_row_script_pair_33_37_a(u8 *rec, void *cur) {
     }
     sc->fC = PS1_P(u8, sc->f04)[sc->fE];
     if ((s8)sc->fC != sc->fD) {
-        func_8002D320(r->f88, 0x110010, func_8002D404((s8)sc->fC, 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(r->f88, 0x110010, Math_pack_divmod_scaled((s8)sc->fC, 0x33, 0x37, 5));
     }
     sc->fD = sc->fC;
     idx2 = sc->f11;
@@ -308,7 +308,7 @@ void Stg_step_model_row_script_pair_33_37_a(u8 *rec, void *cur) {
     }
     sc->fF = PS1_P(u8, sc->f08)[sc->f11];
     if ((s8)sc->fF != sc->f10) {
-        func_8002D320(r->f88, 0x130012, func_8002D404((s8)sc->fF, 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(r->f88, 0x130012, Math_pack_divmod_scaled((s8)sc->fF, 0x33, 0x37, 5));
     }
     sc->f10 = sc->fF;
 }
@@ -646,7 +646,7 @@ void Stg_start_second_script_cursor_c(void *unused, StgInitB *init, s32 idx) {
 }
 
 /* Same body as Stg_step_model_row_script_pair_33_37_a: steps the two byte-script cursors (f04/fE/fC/fD and f08/f11/fF/f10),
- * calling func_8002D320(rec f88, 0x110010 or 0x130012, func_8002D404(byte, 0x33, 0x37, 5)) when a
+ * calling Model_rows_copy_with_delta(rec f88, 0x110010 or 0x130012, Math_pack_divmod_scaled(byte, 0x33, 0x37, 5)) when a
  * shown byte differs from the last one. */
 /* The script pair of the vertex B actor: one copy of the family Stg_step_model_row_script_pair_33_37
  * (st16 and st17, _a / _b by address; identical asm, tools/families.py). */
@@ -667,7 +667,7 @@ void Stg_step_model_row_script_pair_33_37_b(u8 *rec, void *cur) {
     }
     sc->fC = PS1_P(u8, sc->f04)[sc->fE];
     if ((s8)sc->fC != sc->fD) {
-        func_8002D320(r->f88, 0x110010, func_8002D404((s8)sc->fC, 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(r->f88, 0x110010, Math_pack_divmod_scaled((s8)sc->fC, 0x33, 0x37, 5));
     }
     sc->fD = sc->fC;
     idx2 = sc->f11;
@@ -681,7 +681,7 @@ void Stg_step_model_row_script_pair_33_37_b(u8 *rec, void *cur) {
     }
     sc->fF = PS1_P(u8, sc->f08)[sc->f11];
     if ((s8)sc->fF != sc->f10) {
-        func_8002D320(r->f88, 0x130012, func_8002D404((s8)sc->fF, 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(r->f88, 0x130012, Math_pack_divmod_scaled((s8)sc->fF, 0x33, 0x37, 5));
     }
     sc->f10 = sc->fF;
 }

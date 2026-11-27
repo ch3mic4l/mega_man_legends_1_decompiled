@@ -347,7 +347,7 @@ PS1_LAYOUT(StgCopy34, 0x34);
  * when fx is NULL); otherwise func_8001A050(0x129, &pos), fx = func_80031618() and, when non-
  * NULL, kind = 1, f2 = 0x83, f3 = 0 and the same copy. When contact_mask & 0x1000 is clear:
  * func_8001A050(0x129, &pos) unless (Game_stage[0] == STAGE_LAKE_JYUN and pos.y == -1), then the same fx
- * fill as above. When contact_mask != 0, func_8004AC8C(rec + 0x44, mask) runs last. */
+ * fill as above. When contact_mask != 0, Contact_reflect_speed(rec + 0x44, mask) runs last. */
 /* Tests terrain contact, reflects or stops the shot and returns whether it settled.
  * Emits the contact sound and effect, with a special release at stage 0x0B's floor.
  * Called during initialization and the flying and landed states. */
@@ -415,7 +415,7 @@ s32 Shl05_resolve_shot_contact(StgRec *rec) {
                 *(StgCopy34 *)((u8 *)fx + 0x14) = *(StgCopy34 *)((u8 *)rec + 0x88); /* PS1-layout */
             }
         }
-        func_8004AC8C((SVECTOR *)((u8 *)rec + 0x44), contact_mask); /* PS1-layout: the callee reads the whole 8-byte vector */
+        Contact_reflect_speed((SVECTOR *)((u8 *)rec + 0x44), contact_mask); /* PS1-layout: the callee reads the whole 8-byte vector */
     }
     return settled;
 }

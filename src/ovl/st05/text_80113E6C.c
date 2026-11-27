@@ -54,8 +54,8 @@ void Title_step_actor_shift_z_and_sound_111(TitleCtl *h);
 void Title_open_message_05_and_release_actor(TitleCtl *h);
 void func_80101220(TitleCtl *arg0);
 void Title_open_message_0E_and_cue_paprika(TitleCtl *h);
-void func_8002D320(u32, u32, s32);
-s32 func_8002D404(u32, s32, s32, u32);
+void Model_rows_copy_with_delta(u32, u32, s32);
+s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
 extern s8 D_8012E45C;
 extern s8 D_8012E45D;
 void Title_open_message_08_and_apply_model_cues(TitleCtl *h);
@@ -185,7 +185,7 @@ void func_80042314(u8 *);
 void func_8001F1DC(void);
 void Sound_queue_command(u16, s32, s32);
 void func_8001F158(void);
-s32 func_8001DE84(void);
+s32 Scene_check_skip_request(void);
 void Player_clear_request(void);
 void Cd_enqueue_2(s32, s32, s32);
 void Sound_key_off_voices_15_to_23(void);
@@ -598,16 +598,14 @@ void St05_step_companion_handoff(StgRec *actor) {
     }
 }
 
-/* State 0: state = 1, fAC = 0, f44 = 0, f30C = 0x3C, f310 = 0, f308 &= 0xFEFF, then state 1: the halfword at +0x30C counts down and below 0 sets mask 0x01 of f308. */
-/* FUNCTIONAL: Formlint: inherited matching plain forms remain unresolved.
- * Original matching C retained verbatim; the PS1 build uses the original assembly. */
-#ifdef NON_MATCHING
+/* Arms a 60-frame wait, then decrements the signed countdown.
+ * A negative result sets completion bit 0 in the actor control flags. */
 void St05_step_paired_actor_wait_60_frames(StgRec *obj) {
     /* NEEDED (formlint): local `countdown`: s16 -> s32: 5 differing lines, size 128 -> 120 B. */
     s16 countdown;
-    StgTabRec *sub;
+    StgArea308 *sub;
 
-    sub = (StgTabRec *)((u8 *)obj + 0x308); /* PS1-layout */
+    sub = (StgArea308 *)((u8 *)obj + 0x308); /* PS1-layout */
     switch (obj->state) {
     case 0:
         obj->state = 1;
@@ -615,20 +613,17 @@ void St05_step_paired_actor_wait_60_frames(StgRec *obj) {
         obj->f44 = 0;
         obj->f30C = 0x3C;
         obj->f310 = 0;
-        obj->f308 = (u16)(obj->f308 & 0xFEFF);
+        obj->f308 = obj->f308 & 0xFEFF;
         /* fallthrough */
     case 1:
-        countdown = sub->f04 - 1;
-        sub->f04 = countdown;
+        countdown = sub->f30C - 1;
+        sub->f30C = countdown;
         if (countdown < 0) {
-            *(u16 *)sub |= 1;
+            sub->f308 |= 1;
         }
         return;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", St05_step_paired_actor_wait_60_frames);
-#endif
 
 extern u32 D_80131424[];
 

@@ -219,7 +219,7 @@ void St04_dispatch_watcher(ObjHdr *h);
 void St04_defer_record_3C0_free_5794(StgRec *arg0);
 void St04_init_north_gate_camera_actor(StgRec *arg0);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
-s32 func_8001DE84(void);
+s32 Scene_check_skip_request(void);
 void func_8001E6C0(s32, s32, s32);
 void Camera_reset_to_player(void);
 void func_80042314(u8 *);
@@ -241,7 +241,7 @@ void Stg_step_north_gate_camera(StgRec *actor) {
      * covers this function's unused sp+0x10..0x1F at the same offsets; this function saves registers at sp+0x20..0x2F. */
     s32 shared_frame[4];
 
-    if (actor->f08 >= 0x15U && func_8001DE84() != 0) {
+    if (actor->f08 >= 0x15U && Scene_check_skip_request() != 0) {
         func_8001DA8C(0x618U);
         func_8001DA8C(0x20U);
         func_80053AA4(0);
@@ -1588,7 +1588,7 @@ s32 Stg_collide_thrown_object(StgRec *obj) {
         } else {
             func_8001A050(0x13B, &obj->pos);
         }
-        func_8004AC8C((SVECTOR *)((u8 *)obj + 0x44) /* PS1-layout */, hit);
+        Contact_reflect_speed((SVECTOR *)((u8 *)obj + 0x44) /* PS1-layout */, hit);
     }
     return landed;
 }
