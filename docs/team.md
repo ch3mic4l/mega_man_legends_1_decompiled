@@ -14,11 +14,15 @@
   model waits), not lanes.
 - **Coders (worktree, branch).** mml-coder (`~/MML1-farmhits`, `farmhits`, lane `lane1`), mml-coder2 (`~/MML1-decomp`, `decomp`), mml-coder3
   (`~/MML1-lane3`, `lane3`), mml-coder4 (`~/MML1-lane4`, `lane4`, in the "MML Lane 5" tab), mml-coder5 (`~/MML1-swfix`, `swfix`, tab "MML Lane 5")
-  and mml-coder6 (`~/MML1-lane6`, `lane6`, tab "MML Lane 6", with its reviewer mml-reviewer6 beside it). Each pane's model is in
-  `~/MML1/config/servbot.yaml` (live, uncommitted) and `config/team-profiles.yaml`.
+  and mml-coder6 (`~/MML1-lane6`, `lane6`, tab "MML Lane 6", with its reviewer mml-reviewer6 beside it). Each pane's model and `enabled` for
+  today are in the untracked overlays `~/MML1/config/local/servbot.local.yaml` and `config/local/team-profiles.local.yaml` (gitignored,
+  m7-cfgsplit1): the tracked `config/servbot.yaml` and `config/team-profiles.yaml` hold the schema and defaults and name their overlay with
+  `overlay:`; Servbot, `tools/team_profile.py` and `tools/flowreport.py` lay it on top (mappings merge key by key, other values replace; a
+  missing overlay = the tracked defaults). `tools/cfgoverlay.py show FILE` prints the effective config, `set-pane FILE PANE model=M enabled=false`
+  edits one pane line of the overlay (comments kept). Edit only the overlays for a day's choices, so master's tree stays clean.
 - **mml-coder4 alternates (user 2026-11-26, speedup item 3):** Claude Opus 5.5 (medium) while Gemini 4 Neon's daily allowance is used up, agy
   Gemini 4 Neon (medium) otherwise. Only the orchestrator switches it, and only between tasks: `.team/orch/lane4-switch.sh opus|neon` (it
-  refuses while a lane4 task runs or is parked; sets the pane model in `config/servbot.yaml`, restarts `servbot-dispatch`, restarts the
+  refuses while a lane4 task runs or is parked; sets the pane model in the overlay `config/local/servbot.local.yaml` (`tools/cfgoverlay.py set-pane`), restarts `servbot-dispatch`, restarts the
   pane's agent). A team rebuild starts it as Claude; Neon comes back only through the script. The separate `mml-neon` pane is closed (11-25).
 - **Reviews are cross-provider** (Servbot `cross_provider_reviews`): Sol work is reviewed by Opus reviewers, Opus and Neon work by Codex.
   **Neon never reviews** (user 2026-11-26). Until Mon 11-30 13:00 four reviewers run (speedup item 8): mml-reviewer and mml-reviewer2 (Opus)
@@ -43,8 +47,8 @@ for the Sol lanes, mml-reviewer3..6 Codex `gpt-6.1-sol` medium; each `per_pane` 
 2026-11-01: all six coders Claude Opus 5.5 high, reviewers Codex `gpt-6.1-sol` medium), **classic** (coders Claude Sonnet 5.5
 high, coder5/6 Claude Opus 5.5 high, reviewers Codex `gpt-6.1-sol` medium) and **cross** (every coder Codex `gpt-6.1-sol` high,
 reviewers Claude Opus 5.5 high; Servbot's `cross_provider_reviews` keeps every review on the other provider).
-**How `tools/team.sh` picks per pane (m7-teammix1).** It reads `$CWD/config/team-profiles.yaml` (the live, uncommitted copy in
-`~/MML1`; `MML_TEAM_PROFILES` names another file) through `tools/team_profile.py` (`.venv/bin/python`; `--show` prints what it
+**How `tools/team.sh` picks per pane (m7-teammix1).** It reads `$CWD/config/team-profiles.yaml` with the overlay it names
+(`~/MML1/config/local/team-profiles.local.yaml`, today's `active` and per-pane picks; `MML_TEAM_PROFILES` names another file) through `tools/team_profile.py` (`.venv/bin/python`; `--show` prints what it
 resolves) and starts every coder and reviewer with its own pane's agent, model, effort and flags under the **active** profile: a
 Claude pane `--model M --effort E -n TITLE --remote-control TITLE` plus the profile's `extra_flags` (m7-tokstartu1: e.g. a
 reviewer group's `--disallowedTools=...`, since the Claude reviewers share `~/MML1` with the orchestrator); a Codex pane
@@ -55,8 +59,8 @@ sandbox `writable_roots` with `~` made absolute), then `/rename TITLE` (Codex ha
 profile file is a note, an unusable one (bad YAML, unknown `active:`, a pane with no entry) a WARN: either way the built-in lines
 (profile opus) start the team. mml-coder works in `~/MML1-farmhits` (branch `farmhits`, `MML_CODER_DIR`; Servbot does not dispatch
 to it in `~/MML1`) and reads this file by absolute path; without that worktree it starts in `~/MML1` (a WARN unless it is simply
-missing). To switch: set `active:` (or a `per_pane` entry) in `~/MML1/config/team-profiles.yaml`, set the pane models in
-`config/servbot.yaml` to match, re-register the queue (`servbot queue add mml --config config/servbot.yaml --replace`), restart
+missing). To switch: set `active:` (or a `per_pane` entry) in the overlay `~/MML1/config/local/team-profiles.local.yaml`, set the pane
+models in `config/local/servbot.local.yaml` to match, re-register the queue (`servbot queue add mml --config config/servbot.yaml --replace`), restart
 the dispatcher, and restart each pane after its current task (or let the next session cycle rebuild the team). `team.sh` itself
 no longer changes for a switch. The text below describes the classic profile (read each pane's agent from the active profile).
 
