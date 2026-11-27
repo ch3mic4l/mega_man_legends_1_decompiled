@@ -987,11 +987,12 @@ extern u8 D_800C4C48[]; /* main's scene record */
 /* Initializes the record's heading f56, animation 0x14 (func_800322A8) and six status bytes on its
  * first pass, and resets its +0x500 sub-record through Stg_init_script_pair_cursor with table index 8. On every
  * pass the scene word at +0x10 may re-reset the sub-record with index 6, 7 or 8. */
-/* FUNCTIONAL: the cast-formed script member address crosses opaque calls (D7). */
+/* FUNCTIONAL: the defined SceneRec member read changes seven lines; the saved
+ * script member address remains D7. */
 #ifdef NON_MATCHING
 void Stg_title_controller_phase_5_sequences(StgRec *r) {
     StgTabRec *sub;
-    u8 *scene = D_800C4C48; /* the scene address is held in a register from the start, as the original does; reading D_800C4C48 + 0x10 directly folds to a lone lw */
+    SceneRec *scene = &Scene_work;
 
     sub = &((StgTitleRec *)r)->script;
     if (r->state == 0) {
@@ -1010,7 +1011,7 @@ void Stg_title_controller_phase_5_sequences(StgRec *r) {
         Stg_init_script_pair_cursor((s32)PS1_A(r), (void *)sub, 8);
         r->state += 1;
     }
-    switch (*(s32 *)(scene + 0x10) /* PS1-layout */) {
+    switch (scene->f10) {
     case 0xA0:
     case 0x1E:
         Stg_init_script_pair_cursor((s32)PS1_A(r), (void *)sub, 6);
