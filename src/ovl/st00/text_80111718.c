@@ -3001,13 +3001,13 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", Stg_step_breakable_rui
  * 0x10 - f0B, so the tip is computed for elapsed 0 to 15 and the last pass, with f0B at 1, has the cosine 0x1F0: nearly flat, the elapsed-16 pose is never built) and scaled to
  * one eighth (0x200 in 4.12 on all three axes). When f0B reaches 0 it is reset to 8, f08 goes up and three effects
  * (kind 1, sub-kind 0x83) are spawned in a row along the heading, one step (sin/cos of the heading << 6) apart, 0x10 below the record's position. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with the unused `pad[8]`, which only shapes the frame (a D5 device, still in the body); kept as the PC body, the PS1 build is INCLUDE_ASM.
- * Its byte identity at commit 359cd9866 is the historical equivalence proof; the functest st00_Stg_breakable_tip_over (src/pc/functest/st00_Stg_breakable_tip_over.c) now models the asm. */
+/* FAKEMATCH(ps1-split, frame-pad, edited body): named matrix split stores
+ * replace cross-field words (2026-11-19). The inherited unused 32-byte frame
+ * slot is a scheduling device, refused for MATCHING (2026-11-03). */
 void Stg_breakable_tip_over(StgRec *obj) {
     /* PS1-layout: the MATRIX at 0x18 of the record */
     MATRIX *mat;
-    u32 *w;
+
     VECTOR sc;
     s32 pad[8]; /* codegen: reserves the 0x20 bytes of frame the original has */
     s32 elapsed;
@@ -3015,18 +3015,18 @@ void Stg_breakable_tip_over(StgRec *obj) {
     s32 i;
     StgFx *fx;
 
-    mat = (MATRIX *)((u8 *)obj + 0x18);
-    w = (u32 *)mat;
-    w[0] = 0x1000;
-    w[1] = 0;
-    w[2] = 0x1000;
-    w[3] = 0;
-    w[4] = 0x1000;
+    mat = &((St00PointActorRec *)obj)->matrix;
+
+    PS1_SET_HALF_PAIR_WORD(mat->m[0][0], mat->m[0][1], 0x1000);
+    PS1_SET_HALF_PAIR_WORD(mat->m[0][2], mat->m[1][0], 0);
+    PS1_SET_HALF_PAIR_WORD(mat->m[1][1], mat->m[1][2], 0x1000);
+    PS1_SET_HALF_PAIR_WORD(mat->m[2][0], mat->m[2][1], 0);
+    PS1_SET_MATRIX_PAD_WORD(*mat, 0x1000);
     RotMatrixY((obj->f03 & 0x60) << 5, mat);
-    RotMatrixY(-obj->f30, mat);
+    RotMatrixY((s32)(0u - (u32)obj->f30), mat);
     elapsed = 0x10 - obj->f0B;
     cosTilt = 0x1000 - (elapsed * 0x10) * elapsed;
-    RotMatrixX(ratan2(SquareRoot0(0x01000000 - cosTilt * cosTilt), cosTilt), mat);
+    RotMatrixX(ratan2(SquareRoot0(0x01000000u - (u32)cosTilt * (u32)cosTilt), cosTilt), mat);
     RotMatrixY(obj->f30, mat);
     sc.vz = 0x200;
     sc.vy = 0x200;
@@ -3042,16 +3042,13 @@ void Stg_breakable_tip_over(StgRec *obj) {
                 fx->kind = 1;
                 fx->f2 = 0x83;
                 fx->f3 = 2;
-                fx->f1C = obj->f38.x - ((((s32)((u32)rsin(obj->f30) << 6)) * i) >> 12);
-                fx->f1E = obj->f38.y - 0x10;
-                fx->f20 = obj->f38.z - ((((s32)((u32)rcos(obj->f30) << 6)) * i) >> 12);
+                fx->f1C = ((St00PointActorRec *)obj)->position.x - ((s32)(((u32)rsin(obj->f30) << 6) * (u32)i) >> 12);
+                fx->f1E = ((St00PointActorRec *)obj)->position.y - 0x10;
+                fx->f20 = ((St00PointActorRec *)obj)->position.z - ((s32)(((u32)rcos(obj->f30) << 6) * (u32)i) >> 12);
             }
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", Stg_breakable_tip_over);
-#endif
 
 /* main's StgFx_countdown_next is the same code.
  * A wait state of the object Stg_breakable_tip_over tips over (the state after it, in its f08 order): the countdown f0B (8 after the tipping) runs down once a pass, and at 0 the
