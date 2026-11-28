@@ -135,21 +135,25 @@ static void h_cam(void) {
 }
 
 static void step_angle(u8 *r, s32 v) {
+    /* PS1-layout: record bytes at the asm's offsets (+0x56) */
     wr16(r + 0x56, (u16)((rd16(r + 0x56) + (u32)v) & (g_wrong == 4 ? 0x7FF : 0xFFF)));
 }
 
 /* the asm over `img` for the record at `rec` */
 static void model(u8 *img, u32 rec) {
+    /* PS1-layout: record and window bytes at the asm's offsets (r[9]) */
     u8 *r = img + rec, *p = img + PLY;
     u32 phase = r[9];
     u8 f09_0 = r[9];
     s32 v;
 
+    /* PS1-layout: record bytes at the asm's offsets (+0x14, +0x56, +0x64) */
     cur_img = img;
     cur_rec = rec;
     cur_log = &mlog;
 #define BUMP() (r[9] = (u8)((g_wrong == 16 ? f09_0 : r[9]) + 1))
     switch (phase) {
+    /* PS1-layout: record bytes at the asm's offsets (+0x14, +0x56, +0x64) */
     case 0:
         log_call(FTG_ST0F_3C28, rec, 0, 0, 0);
         if (g_wrong != 1)
@@ -171,6 +175,7 @@ static void model(u8 *img, u32 rec) {
             if (s_busy != 0)
                 break;
         }
+        /* PS1-layout: record bytes at the asm's offsets (+0x14, +0xA) */
         log_call(FTG_ST0F_3E08, 0, 0, 0, 0);
         log_call(FTG_63BC8, (s32)(PS1_KSEG0_BASE + rec + 0x14), g_wrong == 7 ? 2 : 3, (long long)((unsigned long long)(u32)s_dlg << 32), 0);
         log_call(FTG_22A8, rec, g_wrong == 8 ? 9 : 8, 0, 0);
@@ -183,6 +188,7 @@ static void model(u8 *img, u32 rec) {
             log_call(K_CAM, 0, 0, 0, 0);
             BUMP();
         }
+        /* PS1-layout: record bytes at the asm's offsets (+0x56, +0x64, +0xBD) */
         break;
     case 4:
         log_call(FTG_TURN1D5C, (s16)rd16(r + (g_wrong == 11 ? 0x34A : 0x348)), (s16)rd16(r + 0x56), (s16)rd16(r + 0x64), 0);

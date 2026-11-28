@@ -392,6 +392,7 @@ static void run_copy(const char *unit, u32 rows, InitFn *fn) {
         u8 *e;
         int ok;
 
+        /* PS1-layout: record bytes at the asm's offsets (+0x14, +0x16, +0x18, +0x1A, +0x28, +0x1C, +0x1F, +0x20, +0x21, +0xBC, +0xC0, +0xC4, ...) */
         fill(1);
         base[rec + 3] = 2;
         base[rec + 0] = 0x41;
@@ -453,6 +454,7 @@ static void run_copy(const char *unit, u32 rows, InitFn *fn) {
             wr32(e + at[k], 0x01239001u);
             wr32(e + at[k] + 4, 0x5555FFFEu);
         }
+        /* PS1-layout: record bytes at the asm's offsets (+0xB4, +0xB, +0x8C, +0x14, +0xC4) */
         wr32(e + 0xB4, 0x808080);
         e[8] = 0x11;
         e[0xB] = 0x5A;

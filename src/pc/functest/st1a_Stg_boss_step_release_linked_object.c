@@ -129,6 +129,7 @@ static void h_sound(s16 id, void *pos) {
 
 /* the asm over `img` for the record at `rec` */
 static void model(u8 *img, u32 rec) {
+    /* PS1-layout: record bytes at the asm's offsets (+0x440, +0xA) */
     u8 *r = img + rec, *s1 = r + 0x440;
     u32 st = r[0xA];
 
@@ -143,20 +144,24 @@ static void model(u8 *img, u32 rec) {
     case 0: {
         u8 t[8];
 
+        /* PS1-layout: record bytes at the asm's offsets (+0xA) */
         memcpy(t, img + P51C4, 8);
         memcpy(s1, t, g_wrong == 2 ? 6 : 8);
         r[0xA] = (u8)(r[0xA] + 1);
         break;
     }
     case 1: {
+        /* PS1-layout: record bytes at the asm's offsets (+0x56, +0x14, +0x440) */
         u16 h = rd16(r + 0x56);
         s32 v = turn_effect(img, rec + 0x14, rec + 0x440, g_wrong == 3 ? h : (h & 0xFFF), g_wrong == 4 ? 0x40 : 0x80);
 
         if (v != 0) {
+            /* PS1-layout: record bytes at the asm's offsets (+0x56) */
             wr16(r + 0x56, (u16)((g_wrong == 5 ? h : rd16(r + 0x56)) + v));
             if (g_wrong != 6)
                 break;
         }
+        /* PS1-layout: record bytes at the asm's offsets (+0x98, +0x9A, +0x9B, +0xA) */
         wr16(s1 + 0x98, 1);
         s1[0x9A] = g_wrong == 7 ? 0xE : 0xF;
         s1[0x9B] = 0;
@@ -167,6 +172,7 @@ static void model(u8 *img, u32 rec) {
             if (o != 0) {
                 u8 *p = img + o;
 
+                /* PS1-layout: record bytes at the asm's offsets (+0xD8, +0xB8, +0xD4, +0x440) */
                 wr32(s1 + 0xD8, KSEG0(o));
                 p[0] = 1;
                 p[3] = 1;
@@ -178,12 +184,15 @@ static void model(u8 *img, u32 rec) {
         break;
     }
     case 2: {
+        /* PS1-layout: record bytes at the asm's offsets (+0x56, +0x14, +0xA7) */
         u16 h = rd16(r + 0x56);
         s32 v = turn_effect(img, rec + 0x14, P51C4, h & 0xFFF, 0x80);
         int neg = g_wrong == 10 ? 0 : (s8)r[0xA7] < 0;
 
+        /* PS1-layout: record bytes at the asm's offsets (+0x56, +0x98, +0x9A, +0x9B, +0xA) */
         wr16(r + 0x56, (u16)(rd16(r + 0x56) + v));
         if (neg) {
+            /* PS1-layout: record bytes at the asm's offsets (+0x98, +0x9A, +0x9B, +0xA) */
             wr16(s1 + 0x98, 1);
             s1[0x9A] = 0x10;
             s1[0x9B] = 0;
@@ -191,20 +200,26 @@ static void model(u8 *img, u32 rec) {
         }
         break;
     }
+    /* PS1-layout: record bytes at the asm's offsets (+0xA4, +0xD8) */
     case 3:
         if (r[0xA4] == 9) {
+            /* PS1-layout: record bytes at the asm's offsets (+0xD8) */
             u32 early = rd32(s1 + 0xD8);
 
+            /* PS1-layout: record bytes at the asm's offsets (+0x14, +0xD8, +0xC) */
             sound_effect(img, 0x1FD, rec + 0x14);
             if (g_wrong != 11)
                 img[((g_wrong == 12 ? early : rd32(s1 + 0xD8)) & 0x1FFFFFu) + 0xC] = 1;
         }
+        /* PS1-layout: record bytes at the asm's offsets (+0xA7, +0x98, +0x9A, +0x9B, +0xA) */
         if ((s8)r[0xA7] < 0) {
+            /* PS1-layout: record bytes at the asm's offsets (+0x98, +0x9A, +0x9B, +0xA) */
             wr16(s1 + 0x98, 1);
             s1[0x9A] = 0;
             s1[0x9B] = 0;
             r[0xA] = (u8)(r[0xA] + 1);
         }
+        /* PS1-layout: record bytes at the asm's offsets (+0xA, +0xB) */
         break;
     case 4:
         r[9] = 1;
@@ -327,6 +342,7 @@ void functest_st1a_Stg_boss_step_release_linked_object(void) {
             report("row state 0", rec);
         FT_CHECK(ok);
 
+        /* PS1-layout: record bytes at the asm's offsets (+0xA, +0x56, +0x440, +0x98, +0x9A, +0x9B, +0xD8, +0xB8, +0xD4, +0x14) */
         /* state 1, step 0, an object: the sub-record fields, state 2, the object's fields */
         fill(2);
         base[rec + 0xA] = 1;
@@ -367,6 +383,7 @@ void functest_st1a_Stg_boss_step_release_linked_object(void) {
             report("row state 1 turning", rec);
         FT_CHECK(ok);
 
+        /* PS1-layout: record bytes at the asm's offsets (+0xA, +0xA4, +0xA7, +0x440, +0xD8, +0xC, +0x98, +0x9A, +0x9B, +0x14) */
         /* state 3, +0xA4 == 9, +0xA7 negative, the sound repointing s1+0xD8 to obj: byte obj+0xC = 1, the sub-record fields, state 4 */
         fill(4);
         base[rec + 0xA] = 3;

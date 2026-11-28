@@ -73,6 +73,7 @@ static void handler(void *r) {
         x = x * 1664525u + 1013904223u;
         wr32(p + k, x);
     }
+    /* PS1-layout: record bytes at the asm's offsets (+0xC) */
     if (h_set_angle)
         wr16(p + 0xC, (u16)h_angle);
 }
@@ -94,7 +95,9 @@ static void model(void) {
     s32 angle = 0;
     static const u32 W[8] = {0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0};
 
+    /* PS1-layout: record bytes at the asm's offsets (+0x88, +0x10, +0x40) */
     if (r[8] == 0 || g_wrong == 5) {
+        /* PS1-layout: record bytes at the asm's offsets (+0x88, +0x10, +0x40) */
         if (g_wrong != 1)
             r[0] |= g_wrong == 2 ? 6 : 4;
         if (r[8] == 0)
@@ -104,12 +107,14 @@ static void model(void) {
         wr32(r + 0x40, g_wrong == 4 ? 0x808081u : 0x808080u);
         r[8] = (u8)(r[8] + 1);
     }
+    /* PS1-layout: record bytes at the asm's offsets (+0xC, +0xD, +0x18) */
     if (g_wrong == 7)
-        angle = (s16)(r[0xC] | r[0xD] << 8); /* the angle loaded before the handler */
+        angle = (s16)(r[0xC] | (u32)r[0xD] << 8); /* the angle loaded before the handler */
     if (g_wrong == 8)
         for (k = 0; k < 8; k++)
             wr32(r + 0x18 + 4 * k, W[k]);
     {
+        /* PS1-layout: record and window bytes at the asm's offsets (r[8], r[3]) */
         u32 fn = rd32(ps1ram + g_table + 4 * (g_wrong == 6 ? r[8] : r[3]));
 
         if (fn == HADDR)
@@ -117,6 +122,7 @@ static void model(void) {
         else
             decoy(r);
     }
+    /* PS1-layout: record bytes at the asm's offsets (+0x18, +0xC, +0xD) */
     if (g_wrong != 8)
         for (k = 0; k < 8; k++)
             wr32(r + 0x18 + 4 * k, g_wrong == 9 && k == 7 ? rd32(r + 0x18 + 4 * k) : W[k]);
@@ -125,7 +131,7 @@ static void model(void) {
     memset(&m, 0, sizeof m);
     m.m[0][0] = m.m[1][1] = m.m[2][2] = 0x1000;
     if (g_wrong != 7)
-        angle = (s16)(r[0xC] | r[0xD] << 8);
+        angle = (s16)(r[0xC] | (u32)r[0xD] << 8);
     if (g_wrong == 10)
         angle = (u16)angle; /* lhu */
     if (g_wrong == 11)

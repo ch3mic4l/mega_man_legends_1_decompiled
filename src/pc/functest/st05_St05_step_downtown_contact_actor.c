@@ -85,6 +85,7 @@ static void stand_in(void *r, int kind) {
 
     log_call(kind, (long long)(p - cur_img), 0, 0);
     if (kind == K_HANDLER) {
+        /* PS1-layout: record and window bytes at the asm's offsets (p[0]) */
         if (h_mode == 1)
             p[0] |= 2;
         if (h_mode == 2)
@@ -118,9 +119,11 @@ static void model(u8 *img, u32 rec) {
     cur_rec = rec;
     cur_log = &mlog;
     if (g_wrong != 1) {
+        /* PS1-layout: record bytes at the asm's offsets (+0x15E, +0x15F) */
         r[0x15E] = 0x10;
         r[0x15F] = g_wrong == 2 ? 0x43 : 0x42;
     }
+    /* PS1-layout: record and window bytes at the asm's offsets (r[0]) */
     if (g_wrong == 7)
         flag = r[0] & 2;
     if (g_wrong != 12) {
@@ -129,6 +132,7 @@ static void model(u8 *img, u32 rec) {
         copy_bytes(r, g_wrong == 5 ? 0x30 : 0x2C, 0x14, 8);
     }
     {
+        /* PS1-layout: record and window bytes at the asm's offsets (r[3], r[8]) */
         u32 fn = rd32(img + TBL + 4 * (g_wrong == 6 ? r[3] : r[8]));
 
         if (fn == HADDR)
@@ -141,6 +145,7 @@ static void model(u8 *img, u32 rec) {
         copy_bytes(r, 0x34, 0x1C, 16);
         copy_bytes(r, 0x2C, 0x14, 8);
     }
+    /* PS1-layout: record and window bytes at the asm's offsets (r[0]) */
     if (g_wrong != 7)
         flag = r[0] & (g_wrong == 8 ? 4 : 2);
     if (flag)
@@ -231,6 +236,7 @@ void functest_st05_St05_step_downtown_contact_actor(void) {
         u8 *e;
         int ok;
 
+        /* PS1-layout: record bytes at the asm's offsets (+0x15E, +0x15F, +0x5C, +0x60, +0x34, +0x38, +0x3C, +0x40, +0x2C, +0x30) */
         fill(k + 1);
         for (i = 0x14; i < 0x2C; i++)
             base[rec + i] = (u8)i;

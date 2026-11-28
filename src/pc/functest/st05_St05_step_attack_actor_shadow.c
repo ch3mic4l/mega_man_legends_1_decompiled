@@ -102,6 +102,7 @@ static void log_call(int kind, long long a, long long b, long long c, long long 
         l->e[n].d = d;
         memcpy(l->e[n].snap, r, SNAP);
         if ((s_poke >> n) & 1) {
+            /* PS1-layout: record bytes at the asm's offsets (+0xAC, +0xAD, +0xA4, +0x440, +0x14, +0x18, +0x56, +0x180) */
             r[0xAC] = s_ac[n];
             r[0xAD] = s_ad[n];
             r[0xA4] = s_a4[n];
@@ -156,6 +157,7 @@ static int window(const u8 *img, u32 i, s32 x, const u8 *zsrc, int zoff) {
     const u8 *w = img + WIN + 4 * i;
     s32 z;
 
+    /* PS1-layout: record and window bytes at the asm's offsets (w[0], w[2], w[1], w[3]) */
     if (x < (s8)w[0] || !(x < (s8)w[2]))
         return 0;
     z = (s16)rd16(zsrc + zoff) >> 9;
@@ -166,11 +168,13 @@ static int window(const u8 *img, u32 i, s32 x, const u8 *zsrc, int zoff) {
 
 /* the asm over `img` for the record at `rec` */
 static void model(u8 *img, u32 rec) {
+    /* PS1-layout: record bytes at the asm's offsets (+0x440) */
     u8 *r = img + rec, *s = r + 0x440, *p = img + PLY;
     u32 i;
     s32 x;
     u8 ad_early;
 
+    /* PS1-layout: record bytes at the asm's offsets (+0xAD, +0xAC, +0x186, +0xE0) */
     cur_img = img;
     cur_rec = rec;
     cur_log = &mlog;
@@ -187,13 +191,16 @@ static void model(u8 *img, u32 rec) {
     wr32(s + 0xE0, (u32)s_sqrt);
     ad_early = r[0xAD];
     {
+        /* PS1-layout: record and window bytes at the asm's offsets (r[9], r[8]) */
         u32 fn = rd32(img + TBL + 4 * (g_wrong == 6 ? r[9] : r[8]));
 
         stand_in(r, fn == HADDR(1));
     }
     {
+        /* PS1-layout: record bytes at the asm's offsets (+0xAD, +0xAC) */
         u8 ad = g_wrong == 7 ? ad_early : r[0xAD], ac = r[0xAC];
 
+        /* PS1-layout: record bytes at the asm's offsets (+0xA4) */
         if (ad != ac)
             log_call(FTG_22A8, rec, ac, 0, 0);
         else if (rd16(s) & (g_wrong == 8 ? 0x20 : 0x10))
@@ -201,6 +208,7 @@ static void model(u8 *img, u32 rec) {
         else
             log_call(FTG_22A8, rec, ad, g_wrong == 9 ? 0 : r[0xA4], 0);
     }
+    /* PS1-layout: record bytes at the asm's offsets (+0x14, +0xEC, +0xED) */
     if (rd16(s) & (g_wrong == 10 ? 4 : 8))
         log_call(FTG_ST05_APPEND_ATTACK_NEAR, rec, 0, 0, 0);
     x = (s16)rd16(p + 0x14) >> 9;
@@ -218,6 +226,7 @@ static void model(u8 *img, u32 rec) {
     if (rd16(s) & 0x100) {
         u8 v[8];
 
+        /* PS1-layout: record bytes at the asm's offsets (+0x180) */
         memcpy(v, r + 0x180, 8);
         wr16(v + 2, (u16)(rd16(v + 2) + (g_wrong == 14 ? 0x1E1 : 0x1E0)));
         log_call(K_SHADOW, vec_of(v), 0x12C, 0x200, 0);
@@ -226,6 +235,7 @@ static void model(u8 *img, u32 rec) {
         for (i = g_wrong == 15 ? 0 : 3; i < 0xD; i += 3) {
             u8 v[8];
 
+            /* PS1-layout: record bytes at the asm's offsets (+0x180, +0xA0) */
             memcpy(v, r + 0x180 + 8 * i, 8);
             wr16(v + 2, (u16)(rd16(v + 2) + 0xA0));
             log_call(K_SHADOW, vec_of(v), 0xC8, 0x155, (s16)rd16(r + (g_wrong == 16 ? 0x54 : 0x56)));
@@ -348,6 +358,7 @@ void functest_st05_St05_step_attack_actor_shadow(void) {
         u8 *e, *r;
         int ok, ok_calls;
 
+        /* PS1-layout: record bytes at the asm's offsets (+0xAC, +0xAD, +0x440, +0x80, +0x14, +0x18, +0x56, +0x180, +0x182, +0x184, +0x186) */
         fill(1);
         r = base + rec;
         r[0xAC] = r[0xAD] = 7;
@@ -361,11 +372,13 @@ void functest_st05_St05_step_attack_actor_shadow(void) {
         wr16(r + 0x14, (u16)(20 << 9));
         wr16(r + 0x56, 0xABC);
         for (k = 0; k < 13; k++) {
+            /* PS1-layout: record bytes at the asm's offsets (+0x180, +0x182, +0x184, +0x186) */
             wr16(r + 0x180 + 8 * k, (u16)(0x100 + k));
             wr16(r + 0x182 + 8 * k, (u16)(0x200 + k));
             wr16(r + 0x184 + 8 * k, (u16)(0x300 + k));
             wr16(r + 0x186 + 8 * k, (u16)(0x400 + k));
         }
+        /* PS1-layout: record bytes at the asm's offsets (+0x186, +0x442, +0x440, +0xE0, +0xEC, +0xED, +0x1E0, +0xA0) */
         s_rand = 0x5A5A;
         s_sqrt = 0x111;
         s_poke = 0;

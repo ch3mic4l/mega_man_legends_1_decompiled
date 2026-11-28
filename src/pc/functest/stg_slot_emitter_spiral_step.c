@@ -128,6 +128,7 @@ static void model(u8 *img, u32 rec) {
     s32 d, f, a, k;
     u32 i;
 
+    /* PS1-layout: record bytes at the asm's offsets (+0xC, +0xD) */
     cur_img = img;
     cur_rec = rec;
     cur_log = &mlog;
@@ -135,10 +136,12 @@ static void model(u8 *img, u32 rec) {
     t = img + s_t;
     d = (s8)r[0xD];
     if ((d == 0 && !(t[0] & (g_wrong == 2 ? 2 : 1))) || (d == 1 && (s16)rd16(t + (g_wrong == 3 ? 0x46 : 0x44)) == 0)) {
+        /* PS1-layout: record and window bytes at the asm's offsets (r[8]) */
         if (g_wrong != 4)
             r[8] = (u8)(r[8] + 1);
         return;
     }
+    /* PS1-layout: record bytes at the asm's offsets (+0xF, +0x1C, +0x14, +0x1E, +0x20, +0x18, +0x56, +0x800) */
     f = (s8)r[0xF];
     if (f < (g_wrong == 5 ? 0x3F : 0x40))
         r[0xF] = (u8)(f + 1);
@@ -150,34 +153,44 @@ static void model(u8 *img, u32 rec) {
     {
         u32 p = (u32)(g_wrong == 8 ? rcos(a) : rsin(a)) * (u32)k; /* srl or sra is not a control: the halfword store keeps bits 12..27 either way */
 
+        /* PS1-layout: record bytes at the asm's offsets (+0x1C) */
         wr16(r + 0x1C, (u16)(rd16(r + 0x1C) + (p >> 12)));
     }
+    /* PS1-layout: record bytes at the asm's offsets (+0x56, +0x800, +0x20, +0x10, +0xD) */
     a = ((s16)rd16(t + 0x56) + 0x800) & 0xFFF;
     wr16(r + 0x20, (u16)(rd16(r + 0x20) + (((u32)rcos(a) * (u32)k) >> 12)));
     {
+        /* PS1-layout: record bytes at the asm's offsets (+0x10, +0xD) */
         u32 y = rd32(img + g_k + 0x10 + 4 * (s8)r[0xD]);
 
+        /* PS1-layout: record bytes at the asm's offsets (+0x1E) */
         wr16(r + 0x1E, (u16)(g_wrong == 9 ? rd16(r + 0x1E) + y : rd16(r + 0x1E) - y));
     }
     {
+        /* PS1-layout: record bytes at the asm's offsets (+0x56) */
         u16 first = rd16(t + 0x56);
 
         for (i = 0; i < 6; i++) {
+            /* PS1-layout: record bytes at the asm's offsets (+0x28) */
             u8 *slot = r + 0x28 + 2 * i;
             u8 flags = slot[0];
 
             if (flags & 1) {
+                /* PS1-layout: record bytes at the asm's offsets (+0x56) */
                 u16 ang = g_wrong == 15 ? first : rd16(t + 0x56);
 
+                /* PS1-layout: record and window bytes at the asm's offsets (slot[1]) */
                 d_slot = (int)i;
                 draw_effect(img, rec, (ang + (g_wrong == 10 ? 0 : 0x800)) & 0xFFF, g_wrong == 14 ? (long long)slot[1] : (long long)(s8)slot[1]);
                 slot[1] = (u8)(slot[1] + 1);
                 if ((s8)slot[1] >= (g_wrong == 11 ? 0x18 : 0x19))
                     slot[1] = 0;
             } else {
+                /* PS1-layout: record bytes at the asm's offsets (+0xF) */
                 s32 lim = (s32)((u32)r[0xF] << 24) >> 26;
                 int set = g_wrong == 13 ? (s32)i < lim : g_wrong == 12 ? i <= (u32)lim : i < (u32)lim;
 
+                /* PS1-layout: record and window bytes at the asm's offsets (slot[0]) */
                 if (set)
                     slot[0] = flags | 1;
             }
@@ -322,6 +335,7 @@ static void run_copy(const char *unit, u32 ktab, int kind, StepFn *fn) {
             base[rec + 0x28 + 2 * k] = (k == 0 || k == 2) ? 0x81 : 0x80;
             base[rec + 0x29 + 2 * k] = k == 0 ? 0x18 : 3;
         }
+        /* PS1-layout: record bytes at the asm's offsets (+0xF, +0x1C, +0x20, +0x2000, +0x1E, +0x29, +0x2D, +0x2A, +0x2E, +0x30, +0x32) */
         run_c(fn, rec);
         memcpy(expect, base, PS1_RAM_SIZE);
         e = expect + rec;
