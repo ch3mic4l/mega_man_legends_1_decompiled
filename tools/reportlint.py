@@ -1888,8 +1888,9 @@ def authorized_merges(brief, tree):
         if match:
             # Resolve an object ID prefix, never a branch/tag with a hex name.
             objects = (git(tree, "rev-parse", "--disambiguate=" + match.group(1).lower()) or "").splitlines()
-            if len(objects) == 1 and git(tree, "cat-file", "-t", objects[0]) == "commit":
-                out.setdefault(objects[0], (number, text))
+            commits = [oid for oid in objects if git(tree, "cat-file", "-t", oid) == "commit"]
+            if len(commits) == 1:
+                out.setdefault(commits[0], (number, text))
     return out
 
 

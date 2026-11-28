@@ -2549,6 +2549,28 @@ def test_recipewire1_authorized_hex_ref_cannot_redirect_commit(tree, refkind):
     assert rp.authorized_merges(f"Authorized merge: {absent} (requested fix)\n", tree) == {}
 
 
+@pytest.mark.parametrize("kinds", [
+    ("commit", "blob"), ("blob", "commit"), ("commit", "tree", "blob"),
+    ("commit", "commit"), ("commit", "blob", "commit"), ("blob", "tree"), (),
+])
+def test_recipecarry1_authorized_prefix_counts_only_commits(monkeypatch, kinds):
+    """Synthetic git responses: non-commits cannot make one commit ambiguous or authorize a merge."""
+    prefix = "abcdef0"
+    objects = {prefix + f"{i:033x}": kind for i, kind in enumerate(kinds)}
+
+    def fake_git(tree, *args):
+        if args == ("rev-parse", "--disambiguate=" + prefix):
+            return "\n".join(objects)
+        assert args[:2] == ("cat-file", "-t"), args
+        return objects[args[2]]
+
+    monkeypatch.setattr(rp, "git", fake_git)
+    line = f"Authorized merge: {prefix} (requested fix)"
+    commits = [oid for oid, kind in objects.items() if kind == "commit"]
+    expected = {commits[0]: (1, line)} if len(commits) == 1 else {}
+    assert rp.authorized_merges(line + "\n", ROOT) == expected
+
+
 RECIPEWIRE_BRIEF = "# Task m7-x\n## Do\n1. Prepare release recipes for the two checks.\n"
 
 
