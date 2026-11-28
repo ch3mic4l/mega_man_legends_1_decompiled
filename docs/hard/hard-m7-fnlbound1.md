@@ -24,9 +24,9 @@ included rather than silently excluded on the assumption that their indices are 
 | `Player_reset_weapon_slots`, `game_80037534.c:35-47`, called by `Actor_stage_reset` on defaults | sixteen slots: byte 0 and byte 2 each assigned 0 (other leading bytes also zeroed) | 0 for both. The halfword charge initialization at slot+6 does not overlap. |
 | `Actor_stage_reset`, `game_8003BE40.c:158`, restore branch | `func_800176DC(save_image+0x22C, actor+0x4F4, 8)`; eight 32-byte blocks, through +0x5F3 | source save bytes +0x256 and +0x274 respectively, copied unchanged with no validation. Under the brief's game-written-save assumption, inherits all game writers' ranges, not an independent arbitrary-input counterexample. |
 | `Support_roll_enhance_weapon`, `support/text.c:1668`, step 8 | byte at `D_800B56A4 + (D_801DC0C8[selection]<<3) + column` incremented | unsigned byte increment modulo 256, no local clamp. Targets are selection 4/column 2 and selection 8/column 0. **Open guard**, detailed below. |
-| `Moji_cmd_E4_answer_swap`, `game_800485E4.c:7714-7717` (also inspect its INCLUDE_ASM twin) | exchange `D_800B5604[(s8)slot->b71 + D_8009899C]` with `D_800B5600[answer byte 1]` | copied byte, locally 0..255 (signed consumers -128..127). Intended lists are 32 and 3 bytes. No local extent check; script/cursor bounds remain open. First target offsets from list4 are 0xCA/0xE8, from list0 0xCE/0xEC. These offsets are representable by the operands, not shown reachable. |
+| `Moji_cmd_E4_answer_swap`, `game_800485E4.c:7714-7717` (INCLUDE_ASM twin comparison still required; see closure work) | exchange `D_800B5604[(s8)slot->b71 + D_8009899C]` with `D_800B5600[answer byte 1]` | copied byte, locally 0..255 (signed consumers -128..127). Intended lists are 32 and 3 bytes. No local extent check; script/cursor bounds remain open. First target offsets from list4 are 0xCA/0xE8, from list0 0xCE/0xEC. These offsets are representable by the operands, not shown reachable. |
 | `Moji_cmd_EC_swap_answers`, `game_800485E4.c:8032-8038` | exchange `D_800B5604[(s8)slot->b71 + D_8009899C]` with `D_800B5604[Moji_answer_marked_index]` | copied byte, locally 0..255. Marked index is a byte, with 0xFF sentinel. Offsets 0xCA/0xE8 are representable non-sentinels. **Open script/cursor bound**, not an actual bad-route demonstration. |
-| `Cd_state_read_chunks`, `game_80017618.c:2748,2804,2823,2846` | 0x40 blocks (0x800 bytes) to request/stream-record destinations `w[2]`, `r[-1]`, `w[4]`, `w[5]` | arbitrary copied file bytes if a destination interval covers a target. No target destination found in direct player references; a whole-program destination/length proof was not established. Retained as an open indirect-copy family. |
+| `Cd_state_read_chunks`, `game_80017618.c:2748,2804,2823,2846` | 0x40 blocks (0x800 bytes) to request/stream-record destinations `w[2]`, `r[-1]`, `w[4]`, `w[5]` | arbitrary copied file bytes if a destination interval covers a target. No target destination found in direct player references; a whole-program destination/length proof was not established. Shared destination-aliasing caveat for both bytes; not a target-specific verdict-moving writer proof. |
 
 `Save_image_build` (`game_80064060.c:699`) copies player +0x4F4..+0x5F3
 to image +0x22C..+0x32B. It writes the image, not Player_work. Both save offsets
@@ -182,8 +182,12 @@ positive-count interval `[dst, dst + 2*count)` against both target addresses.
 
 | Byte | Verdict | Exact work needed to change verdict |
 |---|---|---|
-| +0x51E | NOT PROVED | Close enhancement bank-4/column-2 guard and shared-bit lifetime, exclude E4/EC list overlap, and bound indirect copy destinations. Then initialization/save induction can establish the conditional 0..2 range. |
-| +0x53C | NOT PROVED | Same obligations, enhancement bank-8/column-0. Neither the unrelated Buster cap nor the zero-price entries alone establishes a bound. |
+| +0x51E | NOT PROVED | Close the step-8 enhancement bank-4/column-2 guard lifetime and E4/EC list bounds. CD destination aliasing remains a shared caveat. Then initialization/save induction can establish the conditional 0..2 range. |
+| +0x53C | NOT PROVED | Same step-8 guard-lifetime and E4/EC bounds obligations, enhancement bank-8/column-0; same shared CD destination-aliasing caveat. Neither the unrelated Buster cap nor the zero-price entries alone establishes a bound. |
+
+The `Moji_cmd_E4_answer_swap.s` INCLUDE_ASM twin has not been compared in this
+wording-only follow-up. Compare its address arithmetic, access widths and swap
+order against the C before closing the E4 bounds obligation.
 
 No runtime route was run: optional sampled maxima would not close these static
 writer and control-flow gaps. No evidence justifies DISPROVED or a promotion.

@@ -93,7 +93,10 @@ finding, `reportlint: [RULE] REPORT:LINE: what and the fix`, then a summary; exi
 
   [G1] range merges     (m7-retrotool7 r1, retro 2026-11-26 #1) Every merge on the review range's first-parent chain is a Step 0
                         master merge: its merged parent is on master's first-parent history (a subject never suffices). Another
-                        lane's branch, an own-task side branch or a forged `Merge branch 'master'` is a finding.
+                        lane's branch, an own-task side branch or a forged `Merge branch 'master'` is a finding unless the task's
+                        own brief has an exact, unfenced line `Authorized merge: <sha> (<reason>)` (one per merge). SHA must be
+                        a full or unambiguous short commit SHA identifying the merged parent; branch names are not accepted
+                        because their tips move. The report cannot authorize itself; acceptance notes name the brief line.
   [G2] rename-out       A rename in the range out of `config/`, `docs/claims.md` or the functest list (`src/pc/functest/`) without
                         the matching table update: docs/claims.md always; a config file whose old path (or quoted file name on a
                         line naming config) a tracked file outside docs/ still names at the tip; a fixture the registry still lists.
@@ -125,6 +128,8 @@ finding, `reportlint: [RULE] REPORT:LINE: what and the fix`, then a summary; exi
   Class 1 (cited exits/PASS): a run whose exit is 0 but whose result line reports FAIL / NO VERDICT / CONFLICT / `N failed`, or
                         a finding count above 0, backs no PASS ([U1]) and no `exit 0` ([K3] on the output's line, else [K4]).
 
+  [L1-L2] recipes       For recipe-requesting briefs, import recipelint checks and retain its unchecked notes as notes.
+
   [P1-P5] retry pool    Reconcile IDs and exclusions, require measured evidence or an explicit pending reason and check subtotals
                         against expected function symbol sizes for briefs with `Retry evidence: required` (tools/retrypool.py).
   [B1-B2] brief only    Check the pool's syntax, known exclusion codes and evidence requirement.
@@ -148,6 +153,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import checksummary  # noqa: E402
 import evidence  # noqa: E402
 import namepreflight  # noqa: E402
+import recipelint  # noqa: E402
 import retrypool  # noqa: E402
 import tablesum  # noqa: E402
 from routelint import report_range  # noqa: E402
@@ -1861,10 +1867,38 @@ K5_EVERY_RE = re.compile(r"lane refs?\s+(?:of|for|from|in)\s+(?:the\s+)?(?:every
                          r"carries|hold|holds|have|has)\s+(?:these|the same|this|one)\b", re.I)
 
 
-def range_merges(tree, rbase, rtip, line):
+AUTHORIZED_MERGE_RE = re.compile(r"^Authorized merge: ([0-9a-fA-F]{7,40}) \((\S(?:.*\S)?)\)$")
+
+
+def authorized_merges(brief, tree):
+    """Exact, unfenced task-brief lines only; resolve abbreviated commit IDs without trusting moving refs."""
+    out, fence = {}, None
+    for number, text in enumerate((brief or "").splitlines(), 1):
+        marker = re.match(r"^\s*(`{3,}|~{3,})", text)
+        if marker:
+            run = marker.group(1)
+            if fence is None:
+                fence = run
+            elif run[0] == fence[0] and len(run) >= len(fence):
+                fence = None
+            continue
+        if fence is not None:
+            continue
+        match = AUTHORIZED_MERGE_RE.fullmatch(text)
+        if match:
+            # Resolve an object ID prefix, never a branch/tag with a hex name.
+            objects = (git(tree, "rev-parse", "--disambiguate=" + match.group(1).lower()) or "").splitlines()
+            commits = [oid for oid in objects if git(tree, "cat-file", "-t", oid) == "commit"]
+            if len(commits) == 1:
+                out.setdefault(commits[0], (number, text))
+    return out
+
+
+def range_merges(tree, rbase, rtip, line, brief=None, infos=None):
     """[G1]: every merge commit on TIP's first-parent chain in BASE..TIP is a Step 0 master merge: two parents, the merged one on
     master's first-parent history. Merging another lane's branch, an own-task side branch, or anything under a `Merge branch
-    'master'` subject whose parent is not master's is a finding (the subject alone never counts). No `master` ref: a note."""
+    'master'` subject whose parent is not master's needs an exact authorization of that parent in the task brief.
+    The subject alone never counts. No `master` ref: a note."""
     log = git(tree, "log", "--first-parent", "--merges", "--format=%H%x00%P%x00%s", f"{rbase}..{rtip}")
     if not log:
         return [], []
@@ -1873,16 +1907,23 @@ def range_merges(tree, rbase, rtip, line):
         return [], [("G1", line, "the review range holds merge commits and the tree has no `master` ref: whether each is a Step 0 "
                      "master merge is unchecked, not a pass; run reportlint in a worktree that has the `master` branch")]
     fp, out = set(raw.splitlines()), []
+    authorized = authorized_merges(brief, tree)
     for row in log.splitlines():
         sha, parents, subj = (row.split("\x00", 2) + ["", ""])[:3]
         parents = parents.split()
         if len(parents) == 2 and parents[1] in fp:
             continue
+        if len(parents) == 2 and parents[1] in authorized:
+            number, text = authorized[parents[1]]
+            if infos is not None:
+                infos.append(f"[G1-info] merge {sha[:10]} accepted by brief line {number}: `{text}`")
+            continue
         side = parents[1:] or ["?"]
         names = ", ".join(f"{p[:10]} ({git(tree, 'name-rev', '--name-only', '--refs=refs/heads/*', p) or 'no branch'})" for p in side)
         out.append(("G1", line, f"the merge {sha[:10]} `{subj[:70]}` in the review range is not a Step 0 master merge: its merged "
-                    f"parent(s) {names} are not on master's first-parent history. A lane task merges only master (Step 0); "
-                    "take another branch's work through master, or revert the merge"))
+                    f"parent(s) {names} are not on master's first-parent history and have no matching authorization in the task brief. "
+                    "Use an exact brief line `Authorized merge: <sha> (<reason>)` for the merged parent, "
+                    "take the work through master, or revert the merge"))
     return out, []
 
 
@@ -2514,6 +2555,10 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
     infos = [] if infos is None else infos
     lines = report_lines(text)
     out = [("N1", n, x + N1_FIX) for n, x in tablesum.check(text, summary=True, summary_rows=summary_lines(lines))]
+    if recipelint.brief_triggers(brief):
+        recipe_findings, recipe_notes = recipelint.lint_text(text, brief)
+        out.extend(recipe_findings)
+        notes.extend(recipe_notes)
     body = [(i + 1, x) for i, x in enumerate(lines) if x.strip()]
     status = STATUS_RE.match(body[-1][1]) if body else None
     if not status:
@@ -2663,7 +2708,7 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
     out += lane_ref_snapshots(lines, runs, in_fence)
     if tree and rbase and rtip:
         g_line = field[1] if field else next((i for i, x in enumerate(lines, 1) if re.search(r"review range", x, re.I)), 1)
-        found, unchecked = range_merges(tree, rbase, rtip, g_line)
+        found, unchecked = range_merges(tree, rbase, rtip, g_line, brief, infos)
         out += found + rename_outs(tree, rbase, rtip, g_line)
         notes += unchecked
         found, unchecked = acceptance_files(brief, tree, rbase, rtip, g_line)

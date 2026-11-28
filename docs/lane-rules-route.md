@@ -19,6 +19,14 @@ Read by a route, card, press-file or release-check task (index: `docs/lane-rules
   `tools/statecmp.py state ... --cards OLD.mcd NEW.mcd --children RESULTS.json --card ID` checks both.
 - Every other field (place, Zenny, items, weapon, flags, chapter, ...) must match: restore it or ask; never accept it in the report.
 
+**Accepted train reference** [R3a] (user 2026-11-27, m7-cdphase7). For the charged
+train family, cdphase6's `engine-window1/v023 -> post1/v001 -> key1/v000 ->
+exit2/v000` continuation is the accepted reference endpoint (Zenny 548 instead
+of 318, plus its other saved-state differences recorded in `docs/pc-p9.md`).
+This specific reference change does not waive PC/Redux comparisons, child
+replays, milestone facts or tolerances. The route remains pending validation;
+R4's default changes only with the complete passing charged release chain.
+
 **Route searches** [R2]: use `tools/pc/routesearch.py` (sweeps, the branch-before-each-hit climb, beams, ranking, listing hits,
 cutting a press file), never a new script; your part is one `SPEC.json` (`cmd` runner and `score`). Read `OUT/summary.tsv` with `head`;
 its manual is `sed -n 1,50p tools/pc/routesearch.py`. A search it cannot express: say which in the report.

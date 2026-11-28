@@ -133,3 +133,37 @@ def test_a_clean_merge_is_unchanged(repo):
     assert [l.split()[0:2] for l in calls.read_text().splitlines()] == [["ninja", "-j16"], ["ninja", "-j16"], ["make", "check"],
                                                                         ["make", "pc-check"], ["make", "pc"]]
     assert "MERGE REFUSED" not in res.stdout
+
+
+@pytest.mark.parametrize("same_head", [False, True], ids=["ancestor", "equal-head"])
+def test_a_contained_tip_skips_checks_and_automerge_marks_master_head(repo, monkeypatch, same_head):
+    """Synthetic repo and Servbot stub: exercise the real shell/dispatcher boundary."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    import orch_automerge as am
+
+    r, fake, calls = repo
+    git(r, "merge", "--no-ff", "-qm", "already landed", "lane")
+    if same_head:
+        git(r, "branch", "-f", "lane", "HEAD")
+    tip = git(r, "rev-parse", "lane")
+    # Any check path is a failure, including the pre-merge demotion tripwire.
+    (r / "tools/demotecheck.py").write_text("raise SystemExit('unexpected demotion check')\n")
+    git(r, "add", "tools/demotecheck.py")
+    git(r, "commit", "-qm", "check sentinel")
+    if same_head:
+        git(r, "branch", "-f", "lane", "HEAD")
+        tip = git(r, "rev-parse", "lane")
+    before = state(r)
+    marks = fake.parent / "marks.log"
+    (fake / "servbot").write_text(f'#!/bin/sh\nprintf "%s\\n" "$*" >> "{marks}"\n')
+    (fake / "servbot").chmod(0o755)
+    monkeypatch.setenv("PATH", f"{fake}:{os.environ['PATH']}")
+    sh = am.Shell(r)
+    monkeypatch.setattr(sh, "ready_tips", lambda queue: [dict(id="t7", lane="lane", rev=tip, title="test", created=1)])
+    event, tail = am.step(sh, "mml", "bash tools/orch/mergetip.sh")
+    head = git(r, "rev-parse", "--short", "HEAD")
+    assert event == f"AUTOMERGE tip t7 already in master at {head}: marked merged, no checks"
+    assert marks.read_text().splitlines() == [f"tip merged t7 --as {head}"]
+    assert not calls.exists()
+    assert state(r) == before and not (r / ".git/MERGE_HEAD").exists()
+    assert f"already in master at {git(r, 'rev-parse', 'HEAD')}: no checks" in (r / ".team/orch/mergetip.log").read_text()

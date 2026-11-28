@@ -917,7 +917,7 @@ enum { FTG_ST0B_SPIRAL_DRAW = 99211, FTG_ST0D_SPIRAL_DRAW = 99212 };
 /* St05_step_attack_actor_shadow's test (st05_St05_step_attack_actor_shadow.c): its same-overlay effect St05_append_attack_near_objects (a FUNCTEST_OVL_DOUBLES
  * entry, FTG_DR through the generic hook) and the shadow queue, whose wrapper is in st02_St02_step_tumbling_arc_fx.c: while that test is inactive this hook,
  * when set, takes the call (NULL: the production function) */
-enum { FTG_ST05_APPEND_ATTACK_NEAR = 99213 };
+enum { FTG_ST05_APPEND_ATTACK_NEAR = 99213, FTG_ST06_APPEND_NEAR_B = 99214 };
 typedef void FtShadowGround(void *pos, s32 flags, s32 divisor, s32 low);
 extern FtShadowGround *ft_hook_shadow_ground;
 
