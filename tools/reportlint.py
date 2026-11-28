@@ -2397,7 +2397,7 @@ def o_carried(brief, rows, carried, own, tree=None, tip=None):
 
         if not any(matches(t) for t in texts):
             what = " with its own `(N)` number or review finding id (it shares its task and file)" if disc is not None else ""
-            out.append(("O3", o_line(rows), f"the brief carries \"{label}\" (Also first); no obligation row or `## Carried` line names it"
+            out.append(("O3", o_line(rows), f"the brief carries \"{label[:80]}\" (Also first); no obligation row or `## Carried` line names it"
                         f"{what} ({' / '.join(keys[:3])}): add its row with the repair's evidence and result, or carry it as unresolved"))
         for row in rows:
             # Use the row's identity and the brief's targets, never a target cited only as evidence for another row.
@@ -2536,23 +2536,84 @@ O_ALLOW_SUBSTITUTE_RE = re.compile(
 O_QUOTE_RE = re.compile(r"`([^`\n]+)`")
 
 
+O_WRAPPER_VALUES = {
+    "timeout": {"-k", "--kill-after", "-s", "--signal"},
+    "nice": {"-n", "--adjustment"},
+    "env": {"-u", "--unset", "-C", "--chdir"},
+    "stdbuf": {"-i", "--input", "-o", "--output", "-e", "--error"},
+}
+O_WRAPPER_FLAGS = {
+    "timeout": {"--foreground", "--preserve-status", "-v", "--verbose"},
+    "nice": set(),
+    "env": {"-i", "--ignore-environment", "-0", "--null", "-v", "--debug", "-"},
+    "stdbuf": set(),
+}
+
+
+def experiment_unwrap(words):
+    """Read the operand after each recognized wrapper's options."""
+    while words:
+        wrapper = Path(words[0]).name
+        script = int(wrapper in {"python", "python3"})
+        if len(words) > script and Path(words[script]).name == "checksummary.py":
+            if words[script + 1:script + 2] != ["run"] or "--" not in words[script + 2:]:
+                return []
+            words = words[words.index("--", script + 2) + 1:]
+            continue
+        if wrapper not in O_WRAPPER_VALUES:
+            return words
+        values = O_WRAPPER_VALUES[wrapper]
+        i = 1
+        while i < len(words) and words[i].startswith("-"):
+            option = words[i]
+            i += 1
+            if option == "--":
+                break
+            if option in values:
+                i += 1
+            elif (option in O_WRAPPER_FLAGS[wrapper]
+                  or ("=" in option and option.partition("=")[0] in values)
+                  or (not option.startswith("--") and option[:2] in values)):
+                continue
+            else:
+                return []
+        if wrapper == "timeout":
+            if i == len(words) or not re.fullmatch(r"(?:\d+(?:\.\d*)?|\.\d+)[smhd]?", words[i]):
+                return []
+            i += 1
+        if wrapper == "env":
+            while i < len(words) and re.match(r"^[A-Za-z_]\w*=", words[i]):
+                i += 1
+        words = words[i:]
+    return []
+
+
 def experiment_commands(text):
     """Read quoted invocations without executing them. A filename in prose is not a command."""
     out = []
     for span in O_QUOTE_RE.findall(text):
         try:
-            words = shlex.split(span)
+            words = experiment_unwrap(shlex.split(span))
         except ValueError:
             continue
         if not words:
             continue
         executable = Path(words[0]).name
         if executable in {"make", "python", "python3", "bash", "sh"}:
-            if len(words) > 1:
-                out.append(tuple(words))
-        elif words[0].startswith(("./", "build/")) or (words[0].startswith("tools/") and len(words) > 1):
-            out.append(tuple(words))
+            if len(words) < 2:
+                continue
+        elif not (words[0].startswith(("./", "build/")) or (words[0].startswith("tools/") and len(words) > 1)):
+            continue
+        out.append((os.path.normpath(words[0]), *words[1:]))
     return out
+
+
+def experiment_command_matches(required, actual):
+    if required[0] != actual[0]:
+        return False
+    # Keep the brief's argument order while allowing additional options in the citation.
+    remaining = iter(actual[1:])
+    return all(arg in remaining for arg in required[1:])
 
 
 def experiment_result(command, quotes, body, runs):
@@ -2583,10 +2644,12 @@ def o_experiment_evidence(row, body, runs):
     commands = []
     for cmd in experiment_commands(ev):
         helper = any(re.search(r"(?:^|/)tests/|(?:^|/)(?:pytest|test_|[^/]*harness)", arg) for arg in cmd)
-        if cmd in alternatives or helper:
-            if rationale and cmd in alternatives:
+        authorized = any(experiment_command_matches(alt, cmd) for alt in alternatives)
+        if authorized or helper:
+            if rationale and authorized:
                 commands.append(cmd)
-        elif (not specified or cmd in specified) and not O_SUBST_RE.search(ev + " " + row.result):
+        elif (not specified or any(experiment_command_matches(req, cmd) for req in specified)) and not O_SUBST_RE.search(
+                ev + " " + row.result):
             commands.append(cmd)
     if not commands:
         msg = "quote this production experiment's command; a substitute needs brief authorization and a reason in the row"
