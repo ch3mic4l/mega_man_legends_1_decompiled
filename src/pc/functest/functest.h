@@ -1339,3 +1339,4 @@ void functest_st1e_Stg_anim_palette_step(void);
 void functest_st0b_Stg_turn_z_variant_update(void);
 void functest_st0c_Stg_turn_z_variant_update(void);
 void functest_st05_func_80101330(void);
+void functest_st05_St05_step_downtown_contact_actor(void);
