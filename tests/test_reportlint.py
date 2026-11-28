@@ -9,6 +9,8 @@ from pathlib import Path
 
 import pytest
 
+import recipe_cases
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "pc"))
@@ -2571,7 +2573,17 @@ def test_recipecarry1_authorized_prefix_counts_only_commits(monkeypatch, kinds):
     assert rp.authorized_merges(line + "\n", ROOT) == expected
 
 
-RECIPEWIRE_BRIEF = "# Task m7-x\n## Do\n1. Prepare release recipes for the two checks.\n"
+@pytest.mark.parametrize("body,expected_findings,expected_notes", recipe_cases.CASES)
+def test_shared_recipe_matrix(body, expected_findings, expected_notes):
+    text = (
+        "# m7-x r1 report\n\n"
+        + recipe_cases.SECTION + body
+        + f"\nTested: {recipe_cases.SHA} (recipe matrix)\nSTATUS: DONE\n"
+    )
+    notes = []
+    found = rp.lint_text(text, recipe_cases.BRIEF, tree=None, revision=recipe_cases.SHA, notes=notes)
+    recipe_cases.assert_diagnostics(found, expected_findings)
+    recipe_cases.assert_diagnostics(notes, expected_notes)
 
 
 def _recipewire_report(tree, body, *, env=True):
@@ -2581,7 +2593,7 @@ def _recipewire_report(tree, body, *, env=True):
              + f"# rev: {head}\n" + body + "\n```\n")
     p.write_text(p.read_text().replace("STATUS: DONE", block + "STATUS: DONE"))
     brief = tree / "brief.md"
-    brief.write_text(RECIPEWIRE_BRIEF)
+    brief.write_text(recipe_cases.BRIEF)
     return p, brief
 
 
