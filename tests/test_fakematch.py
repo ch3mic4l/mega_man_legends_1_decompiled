@@ -337,6 +337,12 @@ def test_post_promotion_pc_macro_swap(tmp_path, replacement, header_edit, status
 @pytest.mark.parametrize("edit, linked, count, builds", [
     ("PS1_RESIDUE(x); return x + y;", b"same code", 1, True),
     ("PS1_RESIDUE(x); PS1_RESIDUE(y); return x + y;", b"same code", 2, True),
+    pytest.param("PS1_RESIDUE(sv.pad); return x + y;", b"same code", 1, True, id="sv-pad"),
+    pytest.param("PS1_RESIDUE(a[x++]); return x + y;", b"same code", 0, False, id="side-effect-increment"),
+    pytest.param("PS1_RESIDUE(a[--x]); return x + y;", b"same code", 0, False, id="side-effect-decrement"),
+    pytest.param("PS1_RESIDUE(a[x = y]); return x + y;", b"same code", 0, False, id="side-effect-assignment"),
+    pytest.param("PS1_RESIDUE(a[x <<= y]); return x + y;", b"same code", 0, False, id="side-effect-compound-assignment"),
+    pytest.param("PS1_RESIDUE(a[slot()]); return x + y;", b"same code", 0, False, id="side-effect-call"),
     ("PS1_RESIDUE(x); return x + y;", b"changed code", 0, True),
     ("PS1_RESIDUE(x); return x + y;", None, 0, True),
     ("OTHER(x); return x + y;", b"same code", 0, False),
@@ -349,7 +355,8 @@ def test_post_promotion_pc_residue_insertion(tmp_path, monkeypatch, edit, linked
     path = "src/ovl/st05/text.c"
     src = tmp_path / path
     include = '#include "residue.h"\n'
-    body = "int func_A(int x, int y) { return x + y; }\n"
+    body = ("int func_A(int x, int y) { struct { int pad; } sv; int a[2]; "
+            "extern int slot(void); return x + y; }\n")
     _overlay_cpp_config(tmp_path)
     (tmp_path / "include").mkdir()
     (tmp_path / "include/residue.h").write_text(
@@ -381,6 +388,24 @@ def test_post_promotion_pc_residue_insertion(tmp_path, monkeypatch, edit, linked
     else:
         assert len(findings) == 1 and "differs from the body promoted" in findings[0]
     assert calls == ([parent, commit] if builds else [])
+
+
+def test_linked_residue_proof_cleans_managed_scratch(tmp_path, monkeypatch):
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    root = tmp_path / ".cache/mml-tmp/fakematch"
+    workdirs = []
+
+    def fail_extract(cmd, **kwargs):
+        assert cmd[:3] == ["tar", "-x", "-C"]
+        workdir = Path(cmd[3])
+        assert workdir.parent == root and workdir.is_dir()
+        workdirs.append(workdir)
+        raise subprocess.CalledProcessError(1, cmd)
+
+    monkeypatch.setattr(subprocess, "check_output", lambda *args, **kwargs: b"synthetic archive")
+    monkeypatch.setattr(subprocess, "run", fail_extract)
+    assert fakematch.linked_function_bytes.__wrapped__("HEAD", "ovl/st19", "test_function") is None
+    assert len(workdirs) == 1 and not workdirs[0].exists()
 
 
 def test_residue_insertions_preserve_an_existing_call_and_its_statement():
