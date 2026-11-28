@@ -1697,5 +1697,33 @@ mask `0x0007`, and first-frame EON `0x006b87`. The next group (voices 3/4, low K
 keys on 747 samples after the first group in Redux and 735 samples after it in native. Both use
 first-frame EON `0x006b9f`. A later chord has the first voice assignment difference in the phrase:
 low KON `0x5800` (voices 11/12/14) in Redux and `0x4880` (voices 7/11/14) in native. Its first-frame
-EON is `0x007fff` on both. The next diagnostic is a scratch comparison aligned per KON with live
-send held at the observed value, then an ENVX/ENDX and key-off trace of that one chord if a residual remains.
+EON is `0x007fff` on both.
+
+### R4a opening KON timing and allocator (m7-r4sched1)
+
+Both opening note groups dispatch on consecutive sequencer ticks. At Redux vsyncs 14899 and
+14900, sequencer entry is 14,723 CPU cycles after the vblank callback both times. The low KON
+store (`0x1f801d88`, instruction `0x8006a828`) is then 8,062 and 17,696 cycles after entry.
+The 564,390-cycle vblank interval maps to 735 audio frames. Adding the 9,634-cycle increase
+inside the sequencer tick puts the stores 747 frames apart. The stores are in passes 6613 and 6614.
+Native flushes at the virtual vblank boundary, 735 samples apart. This measures the missing
+CPU-subtick timing. Both EON writes still precede the first rendered sample after their KON,
+with values `0x006b87` and `0x006b9f`.
+
+A private native run delayed only the second KON by 12 samples, keeping its first-frame send
+at `0x006b9f`. The first-KON window and S20 tolerances stayed in force.
+
+| Native run | RMS within ±1 dB | Bands L | Bands R | S20 |
+|---|---|---|---|---|
+| Control | 149/166 | 21/21 | 21/21 | FAIL |
+| Second KON delayed by 12 samples | 164/166 | 21/21 | 21/21 | FAIL |
+
+At the first allocation split, the retail CPU reads ENVX as 32767/0/0 for voices 7/11/12
+at Redux vsync 15019. Native sees all three at zero at vblank 13491. Voice 7 has ended in
+both mixers (ENDX set, mixer ENVX zero) and is still sequence-owned. Voices 11 and 12 have
+just keyed on. Both allocators take free voice 14. Native then steals the older zero-ENVX
+voice 7 followed by 11. Redux takes 11 followed by 12 because its CPU-facing ENVX
+reconstruction advances the ADSR from KON and KOFF without an ADPCM terminal event.
+No KOFF targets these three voices from their respective KONs through the split.
+The next check is a one-shot ADPCM ENDX/ENVX read across sample termination on Redux and
+hardware, before using the Redux allocation as a target for native.
