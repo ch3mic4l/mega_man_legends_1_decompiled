@@ -128,6 +128,8 @@ finding, `reportlint: [RULE] REPORT:LINE: what and the fix`, then a summary; exi
   Class 1 (cited exits/PASS): a run whose exit is 0 but whose result line reports FAIL / NO VERDICT / CONFLICT / `N failed`, or
                         a finding count above 0, backs no PASS ([U1]) and no `exit 0` ([K3] on the output's line, else [K4]).
 
+  [L1-L2] recipes       For recipe-requesting briefs, import recipelint checks and retain its unchecked notes as notes.
+
   [P1-P5] retry pool    Reconcile IDs and exclusions, require measured evidence or an explicit pending reason and check subtotals
                         against expected function symbol sizes for briefs with `Retry evidence: required` (tools/retrypool.py).
   [B1-B2] brief only    Check the pool's syntax, known exclusion codes and evidence requirement.
@@ -151,6 +153,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import checksummary  # noqa: E402
 import evidence  # noqa: E402
 import namepreflight  # noqa: E402
+import recipelint  # noqa: E402
 import retrypool  # noqa: E402
 import tablesum  # noqa: E402
 from routelint import report_range  # noqa: E402
@@ -2551,6 +2554,10 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
     infos = [] if infos is None else infos
     lines = report_lines(text)
     out = [("N1", n, x + N1_FIX) for n, x in tablesum.check(text, summary=True, summary_rows=summary_lines(lines))]
+    if recipelint.brief_triggers(brief):
+        recipe_findings, recipe_notes = recipelint.lint_text(text, brief)
+        out.extend(recipe_findings)
+        notes.extend(recipe_notes)
     body = [(i + 1, x) for i, x in enumerate(lines) if x.strip()]
     status = STATUS_RE.match(body[-1][1]) if body else None
     if not status:

@@ -2547,3 +2547,55 @@ def test_recipewire1_authorized_hex_ref_cannot_redirect_commit(tree, refkind):
     assert not git(tree, "rev-parse", "--disambiguate=" + absent)
     git(tree, refkind, absent, base)
     assert rp.authorized_merges(f"Authorized merge: {absent} (requested fix)\n", tree) == {}
+
+
+RECIPEWIRE_BRIEF = "# Task m7-x\n## Do\n1. Prepare release recipes for the two checks.\n"
+
+
+def _recipewire_report(tree, body, *, env=True):
+    head = git(tree, "rev-parse", "HEAD")
+    p = report(tree, head, checks="", summary="Tooling complete.")
+    block = ("## For the user\n```recipe\n" + ("# env: desktop session, sound on, fresh settings\n" if env else "")
+             + f"# rev: {head}\n" + body + "\n```\n")
+    p.write_text(p.read_text().replace("STATUS: DONE", block + "STATUS: DONE"))
+    brief = tree / "brief.md"
+    brief.write_text(RECIPEWIRE_BRIEF)
+    return p, brief
+
+
+@pytest.mark.parametrize("mode", [[], ["--pre-review"]], ids=["normal", "pre-review"])
+@pytest.mark.parametrize("case,tag", [("missing-env", "L1"), ("removed-export", "L2")])
+def test_recipewire1_broken_recipe_fails(tree, capsys, mode, case, tag):
+    body = ('T=$(mktemp -d)\nexport XDG_CONFIG_HOME="$T/config"\nrm -rf "$T"\nbuild/pc/pc_game'
+            if case == "removed-export" else "make pc")
+    p, brief = _recipewire_report(tree, body, env=case != "missing-env")
+    assert rp.main([str(p), "--brief", str(brief), *mode]) == 1
+    assert f"[{tag}]" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("mode", [[], ["--pre-review"]], ids=["normal", "pre-review"])
+def test_recipewire1_good_recipe_passes(tree, capsys, mode):
+    p, brief = _recipewire_report(tree, 'T=$(mktemp -d)\nexport XDG_CONFIG_HOME="$T/config"\n'
+                                'build/pc/pc_game\nunset XDG_CONFIG_HOME\nrm -rf "$T"')
+    assert rp.main([str(p), "--brief", str(brief), *mode]) == 0
+    out = capsys.readouterr().out
+    assert "[L1]" not in out and "[L2]" not in out
+    assert ("0 not accounted for" if mode else "0 findings") in out
+
+
+@pytest.mark.parametrize("mode", [[], ["--pre-review"]], ids=["normal", "pre-review"])
+def test_recipewire1_note_stays_a_note(tree, capsys, mode):
+    p, brief = _recipewire_report(tree, 'export X="$T/c"\nrm -rf "$T/../t"\nbuild/pc/pc_game')
+    assert rp.main([str(p), "--brief", str(brief), *mode]) == 0
+    out = capsys.readouterr().out
+    assert "reportlint: unchecked [L2]" in out and "has a `..`" in out
+    assert ("0 not accounted for" if mode else "0 findings") in out
+
+
+def test_recipewire1_nonrecipe_brief_ignores_incidental_recipe(tree, capsys):
+    p, brief = _recipewire_report(tree, "make pc", env=False)
+    brief.write_text("# Task m7-x\nFix the tooling.\n")
+    assert rp.main([str(p), "--brief", str(brief)]) == 0
+    assert capsys.readouterr().out == (
+        "reportlint: advisory: no finding is not proof; the reviewer and the gate decide\n"
+        "reportlint: 0 findings\n")
