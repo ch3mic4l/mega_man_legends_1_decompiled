@@ -66,6 +66,14 @@ CASES = [
         (), (), id="expanded-operand",
     ),
     pytest.param(
+        recipe('DIR="$T"', EXPORT, 'rm -rf "$DIR"', RUN),
+        (STALE_EXPORT,), (), id="expanded-removal-stale",
+    ),
+    pytest.param(
+        recipe(*STALE, 'DIR="$T/config"', 'mkdir -p "$DIR"', RUN),
+        (), (), id="expanded-repair-clears-stale",
+    ),
+    pytest.param(
         recipe(*STALE, f"false && {UNSET}", RUN),
         (NOT_LINE, STALE_EXPORT), (), id="conditional-and",
     ),
@@ -97,7 +105,7 @@ CASES = [
     ),
     pytest.param(
         recipe(f'XDG_CONFIG_HOME="$T/config" {RUN}', REMOVE, RUN),
-        (), (), id="subshell-command-local-export",
+        (), (), id="command-local-export",
     ),
     pytest.param(
         recipe(*STALE, EXPORT, RUN),
