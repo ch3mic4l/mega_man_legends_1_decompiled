@@ -1276,3 +1276,4 @@ def test_build_state_mid_write_failure_preserves_old_state(tmp_path, monkeypatch
     with pytest.raises(OSError, match="synthetic mid-write failure"):
         build_rev.write_state(path)
     assert path.read_text() == old
+    assert not (tmp_path / "state.tmp").exists()
