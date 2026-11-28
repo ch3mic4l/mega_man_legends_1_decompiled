@@ -3161,7 +3161,9 @@ STATIC_ASSERT(STG_OFF(St19DirKindRec, dir) == 0x2E8, st19dirkindrec_off_dir);
 extern u8 D_80117B04[];
 
 /* Chooses the next st19 direction when the work flags contain mask 0x04. A bearing to the player
- * selects a row entry; a closed entry invokes the direction probe, then falls back to the first open entry.
+ * selects a row entry. A closed entry runs the direction probe. If entry[hit & 1] is closed,
+ * the probe result selects entry[2 + bit4]. An open entry[hit & 1] forces the fallback search.
+ * If the choice is still 0xFF, the search takes the first open entry in the row.
  * Stores the selected_direction (0xFF when all entries are closed), timer 12 and mode 8 in the direction work,
  * sets f44 to 0x7C and state f09 to 5, and clears work flag mask 0x01. Caller not traced. */
 void St19_choose_direction(StgRec *rec) {
