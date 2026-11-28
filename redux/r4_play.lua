@@ -90,6 +90,10 @@ guarded(function()
             error("CD command store instruction not found")
         end))
     end
+    local alloc_script = os.getenv("MML_R4_ALLOC_SCRIPT")
+    if alloc_script and alloc_script ~= "" then
+        MML_R4.alloc = dofile(alloc_script)(space, function() return loaded and count or -1 end, guarded)
+    end
     MML_R4.vsync = PCSX.Events.createEventListener("GPU::Vsync", guarded(function()
         if not loaded then
             -- Loading during startup loses the CPU state; wait for the first running vsync.

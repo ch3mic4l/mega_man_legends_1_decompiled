@@ -1,4 +1,4 @@
-"""Execute patch 0004's writer/mixer on known frames without Redux or game data.
+"""Execute the patched Redux writer/mixer on known frames without Redux or game data.
 
 The existing DSP is deliberately absent: the harness supplies voice/reverb sums and
 CD frames, then tests the actual added scheduling, final mix and WAV functions.
@@ -63,6 +63,19 @@ int main(int argc, char **argv) {
     PCSX::Emulator emu{&cpu};
     PCSX::g_emulator = &emu;
     PCSX::SPU::impl spu;
+    const std::string mode = argc > 1 ? argv[1] : "";
+    if (mode == "boot") {
+        spu.spuIsOpen = false;
+        spu.syncCapture();
+        if (spu.m_capture) return 3;
+        spu.spuIsOpen = true;
+        cpu.m_regs.cycle = 100;
+        spu.syncCapture();
+        cpu.m_regs.cycle += 768;
+        spu.syncCapture();
+        spu.finishCapture();
+        return 0;
+    }
     spu.regArea[0xc0] = spu.regArea[0xc1] = 0x2000; // half main gain
     spu.regArea[0xd8] = spu.regArea[0xd9] = 0x4000; // half CD gain
     spu.regArea[0xcc] = 0x1234; spu.regArea[0xcd] = 0x56;
@@ -92,7 +105,8 @@ int main(int argc, char **argv) {
     cpu.m_regs.cycle += 768;
     spu.syncCapture(); // signed floor rounding
     if (argc > 1 && std::string(argv[1]) == "sweep") spu.regArea[0xc0] = 0x8000;
-    if (argc > 1 && std::string(argv[1]) == "cdreverb") spu.spuCtrl |= 4;
+    if (mode == "cdreverb" || mode == "cdreverb-silent") spu.spuCtrl |= 4;
+    if (mode == "cdreverb") spu.captureCD(&cd, 1);
     if (argc > 1 && std::string(argv[1]) == "negative") {
         spu.regArea[0xc0] = spu.regArea[0xc1] = 0x6000; // negative half main
         spu.regArea[0xd8] = spu.regArea[0xd9] = 0xc000; // negative half CD
@@ -120,8 +134,11 @@ def harness(tmp_path_factory):
     assert all(line.startswith("+") for line in added)
     implementation = "\n".join(line[1:] for line in added)
     folder = tmp_path_factory.mktemp("tap-cpp")
-    source = folder / "tap.cc"
+    source = folder / "src/spu/spu.cc"
+    source.parent.mkdir(parents=True)
     source.write_text(STUB + implementation + DRIVER)
+    subprocess.run(["git", "apply", str(ROOT / "tools/redux-patches/0006-spu-live-wav.patch")],
+                   cwd=folder, check=True, capture_output=True, text=True)
     binary = folder / "tap"
     subprocess.run([compiler, "-std=c++17", "-Wall", "-Werror", str(source), "-o", str(binary)],
                    check=True, capture_output=True, text=True)
@@ -138,6 +155,20 @@ def test_known_mix_gain_saturation_clock_and_header(harness, tmp_path):
         assert struct.unpack("<8h", wav.readframes(4)) == (0, 0, 5500, -6000, 16383, -16384, 0, -1)
     assert path.stat().st_size == 60
     assert "complete frames=4 rate=44100 cycle=3072 cd_frames=1 cd_used=1 cd_max_depth=1" in result.stderr
+
+
+def test_boot_tap_is_opt_in_and_starts_on_the_open_spu_clock(harness, tmp_path):
+    path = tmp_path / "boot.wav"
+    env = dict(os.environ, MML_REDUX_SPU_WAV=str(path))
+    env.pop("MML_REDUX_SPU_LIVE", None)
+    result = subprocess.run([harness, "boot"], env=env, capture_output=True, text=True)
+    assert result.returncode == 0 and not path.exists()
+    result = subprocess.run([harness, "boot"], env=dict(env, MML_REDUX_SPU_LIVE="1"), capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    assert "begin cycle=100 rate=44100" in result.stderr
+    assert "complete frames=1 rate=44100 cycle=868" in result.stderr
+    with wave.open(str(path)) as wav:
+        assert wav.getnframes() == 1 and wav.readframes(1) == bytes(4)
 
 
 def test_voice_records_and_key_off_are_opt_in(harness, tmp_path):
@@ -176,7 +207,7 @@ def test_unsupported_paths_fail_instead_of_silent_reference(harness, tmp_path, m
     assert "spu-wav: complete" not in result.stderr
 
 
-@pytest.mark.parametrize("mode,expected", [("negative", (-4, 4)), ("cd-off", (0, -1))])
+@pytest.mark.parametrize("mode,expected", [("negative", (-4, 4)), ("cd-off", (0, -1)), ("cdreverb-silent", (0, -1))])
 def test_signed_gains_and_cd_enable(harness, tmp_path, mode, expected):
     path = tmp_path / "tap.wav"
     result = subprocess.run([harness, mode], env=dict(os.environ, MML_REDUX_SPU_WAV=str(path)),

@@ -19,7 +19,7 @@ Read by a route, card, press-file or release-check task (index: `docs/lane-rules
   `tools/statecmp.py state ... --cards OLD.mcd NEW.mcd --children RESULTS.json --card ID` checks both.
 - Every other field (place, Zenny, items, weapon, flags, chapter, ...) must match: restore it or ask; never accept it in the report.
 
-**Accepted train reference (user 2026-11-27, m7-cdphase7).** For the charged
+**Accepted train reference** [R3a] (user 2026-11-27, m7-cdphase7). For the charged
 train family, cdphase6's `engine-window1/v023 -> post1/v001 -> key1/v000 ->
 exit2/v000` continuation is the accepted reference endpoint (Zenny 548 instead
 of 318, plus its other saved-state differences recorded in `docs/pc-p9.md`).

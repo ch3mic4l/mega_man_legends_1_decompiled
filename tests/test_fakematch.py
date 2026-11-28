@@ -76,7 +76,7 @@ def test_registry_rows_by_unit():
 
 
 def git(cwd, *args):
-    subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True)
+    return subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True, text=True)
 
 
 def test_check_range_needs_a_fakematch_function_to_keep_its_functest(tmp_path):
@@ -332,6 +332,98 @@ def test_post_promotion_pc_macro_swap(tmp_path, replacement, header_edit, status
         assert diagnostic in r.stdout
     else:
         assert "PC macro swap" not in r.stdout
+
+
+@pytest.mark.parametrize("edit, linked, count, builds", [
+    ("PS1_RESIDUE(x); return x + y;", b"same code", 1, True),
+    ("PS1_RESIDUE(x); PS1_RESIDUE(y); return x + y;", b"same code", 2, True),
+    pytest.param("PS1_RESIDUE(sv.pad); return x + y;", b"same code", 1, True, id="sv-pad"),
+    pytest.param("PS1_RESIDUE((sv).pad); return x + y;", b"same code", 1, True, id="grouped-lvalue"),
+    pytest.param("PS1_RESIDUE(*(u8 *)(p + 4)); return x + y;", b"same code", 1, True, id="pointer-cast-grouping"),
+    pytest.param("PS1_RESIDUE(a[x++]); return x + y;", b"same code", 0, False, id="side-effect-increment"),
+    pytest.param("PS1_RESIDUE(a[--x]); return x + y;", b"same code", 0, False, id="side-effect-decrement"),
+    pytest.param("PS1_RESIDUE(a[x = y]); return x + y;", b"same code", 0, False, id="side-effect-assignment"),
+    pytest.param("PS1_RESIDUE(a[x <<= y]); return x + y;", b"same code", 0, False, id="side-effect-compound-assignment"),
+    pytest.param("PS1_RESIDUE(a[slot()]); return x + y;", b"same code", 0, False, id="side-effect-call"),
+    pytest.param("PS1_RESIDUE(*tbl[0]()); return x + y;", b"same code", 0, False, id="side-effect-indexed-call"),
+    pytest.param("PS1_RESIDUE(*(*fp)()); return x + y;", b"same code", 0, False, id="side-effect-parenthesized-call"),
+    ("PS1_RESIDUE(x); return x + y;", b"changed code", 0, True),
+    ("PS1_RESIDUE(x); return x + y;", None, 0, True),
+    ("OTHER(x); return x + y;", b"same code", 0, False),
+    ("PS1_RESIDUE(x); x++; return x + y;", b"same code", 0, False),
+    ("PS1_RESIDUE(1); return x + y;", b"same code", 0, False),
+    ("PS1_RESIDUE(x); return x;", b"same code", 0, False),
+    ("PS1_RESIDUE(x);", b"same code", 0, False),
+])
+def test_post_promotion_pc_residue_insertion(tmp_path, monkeypatch, edit, linked, count, builds):
+    path = "src/ovl/st05/text.c"
+    src = tmp_path / path
+    include = '#include "residue.h"\n'
+    body = ("int func_A(int x, int y) { struct { int pad; } sv; int a[2]; "
+            "typedef unsigned char u8; u8 *p; int *(*tbl[1])(void), *(*fp)(void); "
+            "extern int slot(void); return x + y; }\n")
+    _overlay_cpp_config(tmp_path)
+    (tmp_path / "include").mkdir()
+    (tmp_path / "include/residue.h").write_text(
+        "#ifdef VERSION_PC\n#define PS1_RESIDUE(lv) ((lv) = 0)\n"
+        "#else\n#define PS1_RESIDUE(lv) ((void)0)\n#endif\n"
+        "#define OTHER(lv) PS1_RESIDUE(lv)\n"
+    )
+    r = _promote(tmp_path, include + WRAP.format(body=body, name="func_A"), include + MARK + body)
+    assert r.returncode == 0, r.stdout + r.stderr
+    parent = git(tmp_path, "rev-parse", "HEAD").stdout.strip()
+    src.write_text(include + MARK + body.replace("return x + y;", edit))
+    _commit(tmp_path, "edit promoted definition")
+    commit = git(tmp_path, "rev-parse", "HEAD").stdout.strip()
+    links = {parent: b"same code", commit: linked}
+    calls = []
+
+    def linked_bytes(rev, scope, name):
+        assert (scope, name) == ("ovl/st05", "func_A")
+        calls.append(rev)
+        return links[rev]
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(fakematch, "linked_function_bytes", linked_bytes)
+    notices = []
+    findings = fakematch.body_findings(path, "func_A", src.read_text(), commit, notices=notices, base=parent)
+    if count:
+        assert not findings
+        assert notices == [f"func_A: PS1_RESIDUE insertion at {commit[:12]}: {count} statement(s) (identical linked PS1 bytes)"]
+    else:
+        assert len(findings) == 1 and "differs from the body promoted" in findings[0]
+    assert calls == ([parent, commit] if builds else [])
+
+
+def test_linked_residue_proof_cleans_managed_scratch(tmp_path, monkeypatch):
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    root = tmp_path / ".cache/mml-tmp/fakematch"
+    workdirs = []
+
+    def fail_extract(cmd, **kwargs):
+        assert cmd[:3] == ["tar", "-x", "-C"]
+        workdir = Path(cmd[3])
+        assert workdir.parent == root and workdir.is_dir()
+        workdirs.append(workdir)
+        raise subprocess.CalledProcessError(1, cmd)
+
+    monkeypatch.setattr(subprocess, "check_output", lambda *args, **kwargs: b"synthetic archive")
+    monkeypatch.setattr(subprocess, "run", fail_extract)
+    assert fakematch.linked_function_bytes.__wrapped__("HEAD", "ovl/st19", "test_function") is None
+    assert len(workdirs) == 1 and not workdirs[0].exists()
+
+
+def test_residue_insertions_preserve_an_existing_call_and_its_statement():
+    def body(text):
+        return [(kind, token) for kind, token, _ in fakematch.tokens(text)]
+
+    before = body("void f(int x, int y) { PS1_RESIDUE(y); use(x); }")
+    assert fakematch.residue_insertions(before, body(
+        "void f(int x, int y) { PS1_RESIDUE(x); PS1_RESIDUE(y); use(x); }"
+    )) == 1
+    assert fakematch.residue_insertions(before, body(
+        "void f(int x, int y) { PS1_RESIDUE(x); PS1_RESIDUE(x); use(x); }"
+    )) == 0
 
 
 @pytest.mark.parametrize("old_decl, new_decl, old_use, new_use, old_prefix, new_prefix, status", [

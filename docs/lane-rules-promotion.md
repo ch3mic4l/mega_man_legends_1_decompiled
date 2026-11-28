@@ -164,6 +164,8 @@ Shifts, asm and compiler settings:
   registered functest; no naming pass needed; `make check` green (a near-match stays FUNCTIONAL). An edited body (only allowed classes)
   uses `/* FAKEMATCH(<class>, edited body): ... */` and the report records a linked `tools/diff.py` MATCH and a green `make check`.
 - [P2] A post-promotion edit may swap PC-side macros when `tools/fakematch.py --check --range` proves identical PS1-preprocessed tokens.
+  It may insert standalone `PS1_RESIDUE(lvalue);` statements in a FAKEMATCH or MATCHING body when a normal PS1 link proves
+  the function bytes identical to the editing commit's actual parent and all other body tokens are preserved (user 2026-11-28 H-Q1).
 - [P3] Allowed classes (`tools/fakematch.py`): `D7`, `countdown-row`, `frame-pad`, `reload-block`, `carry-temp`, `parked-const`, `F354`,
   `addr-across-call`, `volatile`, `F1` (one-statement `do { S; } while (0);`), `D12` (F2 duplicate arms), `ps1-varargs`, `ps1-split`. F1
   and F2 need their marker and stay out of plain MATCHING. `ps1-varargs`: `(char *)&format + 4` for main `Debug_text_append` on PS1,

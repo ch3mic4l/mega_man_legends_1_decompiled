@@ -2856,6 +2856,15 @@ the tables above):
 | `ramhash_run.py --cd-timing cpu` | PASS 6 of 6 | PASS 6 of 6 |
 | switch off: `make pc-ramhash` / `make pc-frame` / `make pc-vram` | 6 of 6 / 13, 6, 7, 0 / 98, 44, 54, 0 | unchanged |
 
+**[R] Gameplay-thread timing under R4 (CD-Q1, 2026-11-28).** A replacement gameplay charge or phase must come from Redux measurements without a fitted
+constant or route/pass tuning. Preserve the original setup charge rates, the 150-tick vblank and all comparisons, observers and tolerances. The final
+tip must pass all 373 default release milestones. The charged default still requires the complete charged chain. In the train measurement in
+`docs/pc-p9.md` (m7-cdphase9), the charged PC spends 21–36 fewer ticks in the threads than Redux on passes 5738–5743. The RTPT counts agree on
+5738–5742. Redux spends 80 ticks before scene drawing on 5742 without an RTPT. R4's 684-cycle RTPT charge (inphase2's Redux regression) assigns
+about 73 ticks to the 401 actor-draw RTPTs (401 × 684 cycles ÷ 3,763.2 cycles per tick = 72.89 ticks). Redux takes 34 ticks for those RTPTs.
+A diagnostic replay of Redux's measured durations restores the input boundary only when started in the lead-in. The measure
+therefore supports tracking simulation and drawing work separately and verifying the accumulated phase. R4's runtime calibration stays in force.
+
 **Finish 24: the vblank period** (inphase2 review fix; scratch Redux Lua and gdb on `pc_game` at the main-loop points above, nothing kept). The read is
 issued in pass 6097 (`CdControlB` 6) and the last sector's callback issues `Pause` (`CdControl` 9); the finish is seen in the pass after the one in which
 `Pause` is issued. On Redux (ticks from each pass's wake) the read goes out 5.4 after the wake of 6097, `Pause` comes 11,403.7 later, the 76 vblanks to the

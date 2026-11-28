@@ -1283,7 +1283,7 @@ STATIC_ASSERT(sizeof(StgStateHw) == 0x0C, stgstatehw_size);
  * D_800A3B40 that func_80031618 returns, 0x48 bytes; only the fields seen are named). */
 typedef struct {
     u8 kind;       /* 0x00 */
-    u8 pad1;
+    u8 pool_id; /* Byte 1: pool class and slot index, set by Pool_reset_actor_pools. */
     u8 f2;         /* 0x02 */
     u8 f3;         /* 0x03 */
     u8 pad4[0x2];
@@ -1321,7 +1321,7 @@ STATIC_ASSERT(sizeof(StgFx) == 0x48, stgfx_end); /* the slot size of the pool fu
  * address of a HED node (func_8003AC24's result) (PS1-layout, 0x24 bytes). */
 typedef struct {
     u8 kind;       /* 0x00 */
-    u8 pad1;
+    u8 pool_id; /* Byte 1: pool class and slot index, set by Pool_reset_actor_pools. */
     u8 f2;         /* 0x02 */
     u8 f3;         /* 0x03 */
     u8 pad4[0x2];

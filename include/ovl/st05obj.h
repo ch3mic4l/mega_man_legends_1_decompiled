@@ -110,7 +110,7 @@ typedef struct {
     u32 f18[4];   /* +0x18 per-count values passed to Moji_set_price */
     u8 f28;       /* +0x28 passed to Moji_set_call_index */
     u8 pad29[3];
-    u16 posX;     /* +0x2C the player position and y-rotation func_8012B680 sets */
+    u16 posX;     /* +0x2C the player position and y-rotation St05_set_trial_player_start_pose sets */
     u16 posZ;
     u16 rotY;
     u16 pad32;

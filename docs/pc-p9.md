@@ -1119,10 +1119,10 @@ Dense samples agree through pass 5743; at 5744 PC has x/z/yaw
 -707/-1040/2405, Redux -724/-1067/2333. Six routesearch variants
 (shortened/capped lock holds, removing R2 or UP, waiting, removing L1)
 all retain endpoint differences. This is a new input-divergence obstacle,
-independent of the now-authorized money difference. Two further controls
-suppress pass-based inputs after 5700 or 5720 and agree on sampled checkpoint
-and endpoint fields through 6500 with no moved presses. They omit combat
-progress and are diagnostic controls, not repaired train routes.
+independent of the now-authorized money difference. Four freeze controls
+(from 5700/5720/5730/5740 through 6500): 5700, 5720 and 5740 agree on endpoint
+and sampled checkpoints with no moved presses, 5730 differs; the matching
+ones stop combat (HP 20/-4/-4) and are diagnostic only.
 
 All 15 recursive descendants were replayed on PC from fresh saved states,
 plus maingate-entry separately. Their original checkpoints match apart from
@@ -1147,3 +1147,114 @@ and energy checks, and rerun all 15 descendants. Budget at least another
 3.5-hour repair box plus roughly 25 minutes per whole-chain farm verdict;
 the combat divergence makes a completion estimate uncertain. Private
 controllers, cards and captures remain under ignored task evidence, never git.
+
+### Train split traced to pad/vblank phase, m7-cdphase8 r1 (2026-11-27)
+
+The accepted unchanged controller was replayed with full 2 MiB RAM snapshots
+at every loop top from 5700 through 5745, then with pad stores and vblanks
+traced around 5742. The whole Player_work record (0x5f4 bytes) agrees at
+5742. At 5743 its first differing byte is +0x94 in the pose/animation area;
+held/edge at +0x11c/+0x11e are PC 0x8610/0x8210 versus Redux 0x0400/0.
+Geometry still agrees at 5743; x/z/yaw split at 5744 as previously recorded.
+Game_work agrees throughout 5741 through 5744. Other RAM regions already
+contain differences, including native pointer/render storage; these captures
+do not establish whole-machine identity or classify every actor-pool byte.
+Native PC RNG state has no corresponding field in these Redux captures.
+
+The causal processed-input store is Pad_update (MATCHING, 0x800121ac),
+whose store at 0x80012214 writes PadState.now at 0x800c0c26. Its inputs
+differ: on PC pass 5742 reads raw 0x79ef and computes 0x8610, while Redux
+reads 0xfbff and computes 0x0400. Redux receives raw 0x79ef later in that
+pass and processes it at 5743. This persists into the next loop-top capture;
+it is not a half-written observer sample or a different Pad_update formula.
+
+At the loop top entering 5742, PC Frame_vsync_count is 1 against wait limit
+2, so pc_hook_idle supplies a vblank and pc_pad_vblank refreshes the pad
+before Pads_update. Redux already has count 2 and skips that wait; its next
+GPU vblank, frame 13608, arrives during game work after Pads_update. Thus
+the same loop-top press is consumed in different gameplay passes. PC's
+post-thread charging path and Redux's execution distribute vblanks across
+the loop differently. This is classification (b), a timing-model boundary
+mismatch, rather than evidence for repairing a FUNCTIONAL game body.
+
+The same phase (Redux count 2 at the loop top, PC 1 plus an idle vblank) holds at every traced pass 5738-5743; 5742 is where the raw pad word first changes inside it. Earlier passes were not traced.
+
+No unique replacement gameplay cost or charging phase follows from this
+trace. R4 freezes the gameplay calibration, and the November 26 ruling
+preserves original setup timing. Should a follow-up measure and revise the
+frozen gameplay-thread CPU phase/cost while retaining original setup rates,
+150-tick vblanks and every comparison? This attempt stops at that question;
+no guessed charge adjustment, moved press or relaxed comparison is applied.
+The default remains cpu. The six train gates, fifteen descendants and
+maingate energy-0 repair remain blocked behind that timing repair, followed
+by the complete charged farm gate. Budget another measurement/repair box
+before estimating those route validations. Raw RAM and private observers
+are retained only under ignored `.team/m7-cdphase8-r1-keep/`.
+
+### Train thread cost and accumulated phase, m7-cdphase9 r1 (2026-11-28)
+
+The accepted R3a controller and its street3 parent were replayed in Redux
+(`-interpreter -softgpu`) and the retained charged PC build from cdphase8.
+The Redux probe times the `Thread_slots_run` call at 0x80011e70 through its
+return at 0x80011e78. The PC probe times entry through the first instruction
+of `Sound_frame_step`, after `pc_hook_cpu_threads`. PC ticks include the
+charged library work inside the threads. One tick is 3,763.2 Redux cycles.
+Three Redux replays with successively more breakpoints produced identical
+route traces and identical cycles at the shared probe points.
+
+| Pass | Redux cycles | Redux ticks | Charged PC ticks | Vblanks Redux / PC | RTPT Redux / PC |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 5738 | 1,120,097 | 297.65 | 271 | 2 / 1 | 1484 / 1484 |
+| 5739 | 1,105,196 | 293.68 | 264 | 2 / 1 | 1450 / 1450 |
+| 5740 | 1,097,664 | 291.68 | 271 | 2 / 1 | 1484 / 1484 |
+| 5741 | 1,046,200 | 278.01 | 247 | 2 / 1 | 1355 / 1355 |
+| 5742 | 1,014,952 | 269.70 | 234 | 2 / 1 | 1283 / 1283 |
+| 5743 | 977,897 | 259.86 | 228 | 2 / 1 | 1274 / 1250 |
+
+RTPT totals from the linked main and st1d instruction sites and the PC
+counter agree on 143 of the 151 paired passes (5600–5750). On 5742,
+`Game_step_frame` spends 64.90 ticks from its first call through the
+simulation before `Camera_scene_step`, then 15.22 more through camera,
+collision and stage work before `Scene_draw_step`. Neither section runs an
+RTPT. Scene drawing spends 114.75 ticks for 608 RTPTs. `Actor_draw_all`
+spends 33.71 ticks for 401 RTPTs, and the jointed pools spend 38.62 for 274.
+At 684 cycles per RTPT those three draw sections would receive 110.51,
+72.89 and 49.80 ticks respectively. At 5738–5741 actor drawing uses the same
+401 RTPTs in 23.00–23.19 ticks. The second vblank is inside actor drawing
+at 5742 and inside scene drawing at 5738–5741, so the measured section
+spans include interrupt work in different places. A total RTPT count does
+not isolate the simulation work, draw paths or interrupts.
+
+The archived R4 samples were paired by pass using `sched`/`schedret` and
+the PC stats from the 684-cycle runs. For the 0.7-tick base plus 684 cycles
+per RTPT, the median signed and absolute errors (Redux minus model) are
+−0.32 / 5.07 ticks over 1,870 tree passes, +3.55 / 7.38 over 3,300 Clozer
+walk passes and +0.17 / 14.32 over 2,200 P4 passes. These are charge-only
+errors, including load passes and any late route divergence. At 925 RTPTs,
+tree pass 6311 takes 147.92 ticks and 6650 takes 182.71. At 677 RTPTs,
+Clozer pass 7886 takes 114.17 ticks and 5870 takes 160.32. On the train,
+Redux is already 7.65–42.69 ticks ahead of the PC's measured thread work
+on every paired pass 5600–5737. A new global RTPT rate would miss the
+workload and phase differences shown by these controls.
+
+Redux has count 2 at every loop top 5730–5744. The charged PC has count 1
+at every top 5600–5751 and supplies a vblank in the idle wait. By 5742
+Redux enters the threads 50.94 ticks before its next vblank. The PC enters
+3 ticks after an idle vblank. Redux's thread return to the following top
+takes 3.52–4.57 ticks in the six passes, against less than one charged PC
+tick. A debugger control substituted each measured Redux duration for the
+PC post-thread charge from 5738 onward (keeping existing in-thread library
+charges). Only the top at 5739 reached count 2 and the input still arrived
+early at 5742. Starting the same substitution at 5600 gave count 2 at
+the tops of 5733–5743. The input became 0x8610 at 5743 on both sides and
+the full Player_work records match at loop tops 5742–5745 against the
+retained Redux RAM. The control still takes an idle vblank at 5744 where
+Redux skips it. It demonstrates how duration and lead-in phase affect the
+split. It uses measured per-pass values for diagnosis and supplies no
+runtime timing rule or full route equivalence.
+
+The default and setup charges stay under R4. The next model needs a native
+work signal for the measured simulation outside the projection pipeline and
+separate timing for the draw paths, validated over the lead-in and the R4
+controls. The six train milestones, accepted parent, maingate energy-0 and
+input check, fifteen descendants and charged farm gate remain open.

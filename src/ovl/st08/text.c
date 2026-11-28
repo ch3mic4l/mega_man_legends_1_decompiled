@@ -761,7 +761,7 @@ void St08_set_uptown_entry_request(s16 x, s16 y, s16 z, s16 heading) {
 
 typedef struct {
     u8 f0;   /* 0x00 */
-    u8 pad1;
+    u8 pool_id; /* Byte 1: pool class and slot index, set by Pool_reset_actor_pools. */
     u8 f2;   /* 0x02 */
     u8 f3;   /* 0x03 */
     u8 pad4[0x4];

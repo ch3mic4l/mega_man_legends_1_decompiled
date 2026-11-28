@@ -26,3 +26,9 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `shl_06 func_800D8E44` | `Shl06_launch_shot` | func | Behaviour (m7-solsw92 r1): This function launches a shot using the supplied pitch and yaw with random pitch and speed variation. |
 | `shl_06 D_800D90CC` | `Shl06_state_handlers` | data | Behaviour (m7-solsw92 r1): The dispatcher uses f08 to index this state-handler table. |
 | `shl_06 D_800D909C` | `Shl06_display_size_pairs` | data | Behaviour (m7-solsw92 r1): Six word pairs in this table supply shot display bytes +0x96 and +0x97, with f09 selecting the pair. |
+
+### m7-namecarry1 r1: proven pool-header byte
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `Shl06Rec +0x01 (text.c)` | `pool_id` (was `pad1`) | field | Shl06_initialize_spread_shots passes Pool_take_child_effect_slot results to Shl06_copy_shot. The allocator uses D_800BFB20; Pool_reset_actor_pools clears the bank and writes 0x10 OR slot index at byte 1. Ruling 1: initialized by the full-bank clear and subsequent byte store, not padding. |
