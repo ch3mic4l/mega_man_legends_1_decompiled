@@ -1091,9 +1091,17 @@ with native's key-on sample being the voice's first rendered frame: native has n
 **Checks.** `pc_sputest` `test_reverb_send_latch` (EON set after the key on's frame: no send until the next key on, checked
 against the dry render; EON cleared after it: keeps sending, equal to the always-on render; a key off keeps the latch; SPUCNT bit
 7 clear at the key on: no send; the same-tick key on then EON store: sends): 8,265 checks PASS; with the mixer put back to
-the live EON read, 7 of them fail. `tools/pc/r4_send.py build/pc/r4ref1` now also drives the production latch (`voice.c` and
-the rest of `src/pc/spu/`, compiled with the build's flags) with Redux's tapped EON and key-ons: **881,871/881,871 frames'
-send masks equal the latched model, and its send through the native DSP gives 881,871/881,871 wet frames = Redux recorded**.
+the live EON read, 7 of them fail. `tools/pc/r4_send.py build/pc/r4ref1` replays Redux's capture through the **production
+mixer path** (m7-r4latch1fix): `pc_spu_render` itself, one frame at a time, with Redux's per-voice post-volume products injected
+in place of the voices' own (`pc_spu_mix_inject`, a PC-only hook in `mix.c`, off unless a replay sets it) and Redux's tapped
+EON and key-ons stored per frame, so `render_frame`'s own latch call, voice selection, reverb-input sum and clip and
+`pc_spu_reverb_frame` are the code the game runs: **881,871/881,871 wet frames = Redux recorded**. Mutant: with the mixer's
+`eon` initializer put back to the live read (`pc_spu_reverb_get().on_mask`, BASE's line) the same replay gives 362,166/881,871
+(first miss frame 27,651, wet `[176, -123]` against `[177, -123]`) and exits 1; restored, 881,871/881,871 again. Retained in
+`build/pc/r4latch1fix/` (`replay-tip.txt`, `replay-mutant.txt`, `mutant.diff`). Control, not the pass (m7-r4latch1): the latch
+called directly (`pc_spu_voice_latch_sends`) gives 881,871/881,871 masks = the latched model, and those masks summed in Python
+(`send()`) through `pc_spu_reverb_frame` 881,871/881,871 wet frames; both stay exact under the mutant, as they bypass
+`render_frame`.
 
 **S20 at the tip: FAIL, "reverb unverified" stays.** Fresh `build/pc/s20-reverb.wav` (the command in "Work area: native
 against R3", SHA-256 prefix `c26a146586a881078ee34a87`), against `build/pc/r4ref1/redux.wav` (= R4a, `8101c0a6…`):
