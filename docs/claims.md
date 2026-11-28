@@ -6,6 +6,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
+| farmhits | m7-r4envx1fix1 r1 (mml-m7-r4envx1fix1-r1): `docs/claims.md` (own row), `docs/sound-d9-reverb.md`, `tools/pc/r4_envx_end.py`, `redux/libsnd_probe.lua`, `redux/r4_envx_fix.lua` | live: synthetic ENVX runner and S20 correction replay |
 | farmhits | m7-r4envx1 r1 (mml-m7-r4envx1-r1): `docs/claims.md` (own row), `docs/sound-d9-reverb.md`, `tools/trace/r4_envx_end.S`, `redux/r4_envx_end.lua` | released: synthetic terminal ENVX result and corrected S20 measurement; farm test: lane tip (orchestrator) |
 | lane3 | m7-retrotool11carry3 r1 (mml-m7-retrotool11carry3-r1): `docs/claims.md` (own row), `tools/reportlint.py`, `tests/test_reportlint.py` | released: O12 make assignment fix and regression controls validated; no farm test (tooling brief) |
 | lane3 | m7-retrotool11carry2 r1 (mml-m7-retrotool11carry2-r1): `docs/claims.md` (own row), `tools/reportlint.py`, `tests/test_reportlint.py` | released: O12 launcher option matching and eight regression controls validated; no farm test (tooling brief) |
