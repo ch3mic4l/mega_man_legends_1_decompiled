@@ -1730,23 +1730,6 @@ def test_callee_give_back_without_an_earlier_step_is_a_finding(tmp_path):
     assert r.returncode == 1 and "FAKEMATCH give-back Stg_step -> func_80042314" in r.stdout, r.stdout
 
 
-def test_def_declared_names_takes_parameters_and_locals_not_callees_or_globals():
-    # m7-checkhard4fix #2: a refused rename of these names is a local's (judged by the final comparison), never a callee's or a global's
-    src = ("void func_80101420(StgRec *rec, s32 n) {\n    s32 i;\n    u8 **pp;\n    v = a * D_80001000;\n    i = n;\n"
-           "    Stg_step(rec);\n    return x;\n}\n")
-    d = [(k, t) for k, t, _ in fakematch.tokens(src)]
-    assert fakematch.def_declared_names(d) == {"rec", "n", "i", "pp"}
-
-
-def test_def_declared_names_needs_declaration_context():
-    # m7-checkhard5 #2: a type and `*`s declare only after `{`, `;`, `}`, a specifier or in the parameter list, never after a bare
-    # `(` or an argument's `,`
-    src = ("s32 func_80101420(StgRec *rec, const u8 *tab, s32 x) {\n    static u8 *cur;\n    register s32 *sp;\n"
-           "    struct Rec *r;\n    Stg_step(rec, x * D_80042318);\n    return (x * D_80042314);\n}\n")
-    d = [(k, t) for k, t, _ in fakematch.tokens(src)]
-    assert fakematch.def_declared_names(d) == {"rec", "tab", "x", "cur", "sp", "r"}
-
-
 # m7-checkhard5 #2: a global in a parenthesised product (`return (x * D_80042314);`) renamed by two refused non-[sym] steps and given
 # back: each step stays a finding (the `(` is no declaration boundary, so the global is no local)
 PRODUCT = "s32 func_80101420(s32 x) {\n    return (x * D_80042314);\n}\n"
@@ -1769,6 +1752,29 @@ def test_global_in_a_parenthesised_product_renamed_and_back_keeps_its_findings(t
     assert r.returncode == 1 and len(found) == 2, r.stdout + r.stderr
     assert shas[0] in found[0] and "D_80042314 -> Stage_value" in found[0], r.stdout
     assert shas[1] in found[1] and "Stage_value -> D_80042314" in found[1], r.stdout
+
+
+@pytest.mark.parametrize("body", [
+    "extern s32 *D_80042314; return *D_80042314;",
+    "for (; x * D_80042314;) { x--; } return x;",
+    "s32 D_80042314; return D_80042314;",  # ambiguous shadow: a local guess proves no global exception
+])
+def test_chkharden1_global_evidence_survives_local_guesses_and_round_trip(tmp_path, body):
+    source = "s32 func_80101420(s32 x) {\n    " + body + "\n}\n"
+    decl = "extern s32 *D_80042314;\n" if body.startswith("extern") else PRODUCT_DECL
+    files = {ST05: decl + WRAP.format(body=source, name="func_80101420")}
+    _scoped_repo(tmp_path, files, ["st05_func_80101420"])
+    _write(tmp_path, {ST05: decl + MARK + source})
+    _commit(tmp_path, "[st05] promote")
+    shas = []
+    for glob in ("Stage_value", "D_80042314"):
+        _write(tmp_path, {ST05: (decl + MARK + source).replace("D_80042314", glob)})
+        _commit(tmp_path, "[st05] change global")
+        shas.append(subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=tmp_path, text=True).strip()[:12])
+    r = _check(tmp_path, "--range", "HEAD~3")
+    found = [line for line in r.stdout.splitlines() if "FAKEMATCH callee or global rename" in line]
+    assert r.returncode == 1 and len(found) == 2, r.stdout + r.stderr
+    assert all(sha in line for sha, line in zip(shas, found)), r.stdout
 
 
 @pytest.mark.parametrize("mutation", [None, "short-copy", "read-destination", "missing-width-guard"])
