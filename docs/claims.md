@@ -6,6 +6,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
+| decomp | m7-wetmix1 r1 (mml-m7-wetmix1-r1): `docs/claims.md`, `tests/test_wet_compare.py` | live: cover the mixed-tick opening-note guard; farm test: lane tip (orchestrator) |
 | decomp | m7-doccarry1 r1 (mml-m7-doccarry1-r1): `docs/claims.md`, `docs/pc-port.md`, `docs/hard/hard-m7-fnltriage2.md` | released: clarified R4 RTPT timing and restored M27 wording in P001/P175. Docs-only brief exempts this task from farm testing. |
 | farmhits | m7-r4carry1 r1 (mml-m7-r4carry1-r1): `docs/claims.md`, `docs/sound-d9-reverb.md`, `tools/pc/wet_compare.py`, `tests/test_wet_compare.py` | released: ENVX inference qualified, window usage corrected, both reject tests verified with separate mutants; no farm test (brief) |
 | farmhits | m7-sbcarry1 r1 (mml-m7-sbcarry1-r1): `docs/claims.md`, Servbot worktree `~/.local/share/servbot/worktrees/sbcarry1` (`sbcarry1`): `servbot/core.py`, `tests/test_labels.py` | released: reportless manual take and add warning fixed at Servbot `7e145a1`; farm test: lane tip (orchestrator) |
