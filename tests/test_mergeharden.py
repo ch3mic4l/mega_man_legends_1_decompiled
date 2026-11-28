@@ -91,7 +91,8 @@ def test_cap_keeps_names_before_sigint_teardown(tmp_path, monkeypatch, capsys):
 
 @pytest.mark.parametrize('conflicted', [False, True])
 @pytest.mark.parametrize('malformed', [False, True])
-def test_claims_union_drops_exact_copies_and_keeps_both_sides(repo, conflicted, malformed):
+@pytest.mark.parametrize('copies_gap', ['\n', ''], ids=['t234', 'adjacent'])
+def test_claims_union_drops_exact_copies_and_keeps_both_sides(repo, conflicted, malformed, copies_gap):
     r, fake, tmp = repo
     for name in ('claimslint.py',):
         shutil.copyfile(ROOT / 'tools' / name, r / 'tools' / name)
@@ -110,8 +111,8 @@ def test_claims_union_drops_exact_copies_and_keeps_both_sides(repo, conflicted, 
     git(r, 'add', '.')
     git(r, 'commit', '-qm', 'claims base')
     git(r, 'checkout', '-qb', 'lane')
-    # Exact union copies within the same table must still be removed.
-    p.write_text(header + theirs + common + common)
+    # Keep the original t234 shape (copies after a blank line) and adjacent copies.
+    p.write_text(header + theirs + common + copies_gap + common)
     git(r, 'commit', '-qam', 'lane claims')
     tip = git(r, 'rev-parse', 'HEAD').strip()
     git(r, 'checkout', '-q', 'master')

@@ -44,12 +44,14 @@ refuse() {  # FILE REASON
   echo "MERGE CONFLICT in $LANE: $1 ($2)"
   refused+=("$1")
 }
-# Remove byte-for-byte data-row copies within each table; preserve separators and table boundaries.
-# Malformed tables still fail claimslint.
+# Remove byte-for-byte data-row copies, resetting only at a header followed by a separator.
+# Blank lines and prose keep the seen rows; separators are preserved. Malformed tables still fail claimslint.
 claims_dedup() {
-  awk '/^\|[-| :]+\|$/ { print; next }
-       !/^\|/ { delete seen; print; next }
-       { if ($0 in seen) next; seen[$0] = 1; print }' "$1" > "$S/claims.unique" \
+  awk 'NR==FNR { if (/^\|[-| :]+\|$/) hdr[FNR-1] = 1; next }
+       /^\|[-| :]+\|$/ { print; next }
+       FNR in hdr { delete seen; print; next }
+       /^\|/ { if ($0 in seen) next; seen[$0] = 1 }
+       { print }' "$1" "$1" > "$S/claims.unique" \
     && cat "$S/claims.unique" > "$1"
 }
 # the three index stages of conflicted file $1 into $S/mt.base, mt.u, mt.theirs (m7-symunion1fix): a missing stage (a delete/modify
