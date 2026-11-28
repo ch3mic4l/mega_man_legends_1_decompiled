@@ -1324,3 +1324,7 @@ void functest_st05_St05_step_paired_actor_wait_60_frames(void);
 void functest_st03_Stg_step_forest_dialog_lead(void);
 
 void functest_st01_St01_draw_title_strip(void);
+void functest_st0e_Stg_door_open_on_flag_7B1_at_tile(void);
+void functest_st13_Stg_door_open_on_flag_7B1_at_tile(void);
+void functest_st14_Stg_door_open_on_flag_7B1_at_tile(void);
+void functest_st1a_Stg_door_open_on_flag_7B1_at_tile(void);

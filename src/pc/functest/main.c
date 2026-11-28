@@ -1507,6 +1507,10 @@ static const struct {
     {"st06_St06_spawn_actor_from_source", functest_st06_St06_spawn_actor_from_source},
     {"st06_St06_apply_hit_damage_step_2", functest_st06_St06_apply_hit_damage_step_2},
     {"st06_St06_apply_hit_damage_mode_3", functest_st06_St06_apply_hit_damage_mode_3},
+    {"st0e_Stg_door_open_on_flag_7B1_at_tile", functest_st0e_Stg_door_open_on_flag_7B1_at_tile},
+    {"st13_Stg_door_open_on_flag_7B1_at_tile", functest_st13_Stg_door_open_on_flag_7B1_at_tile},
+    {"st14_Stg_door_open_on_flag_7B1_at_tile", functest_st14_Stg_door_open_on_flag_7B1_at_tile},
+    {"st1a_Stg_door_open_on_flag_7B1_at_tile", functest_st1a_Stg_door_open_on_flag_7B1_at_tile},
 };
 
 int main(int argc, char **argv) {
