@@ -2,10 +2,12 @@
 """tools/orch/retro_queue.py: queue the daily flow retro (task retro1).
 
 Runs `tools/flowreport.py` (so the figures are fresh), lists the window's finished reviews that asked for changes, finds the previous retro
-report and adds ONE Servbot task from the `retro` template for a Sol coder pane (`--model gpt-6.1-sol-high --role code`). It never prompts an agent itself and writes no file but
-what `flowreport.py` writes. Idempotent: a task `QUEUE-retro-DATE` in any state is left alone.
+report and adds ONE Servbot task from the `retro` template (`--role code`). It reads the live Herdr pane layout on each run and uses the most
+common model among those panes enabled for code in the effective Servbot config, breaking ties by the first pane name in lexicographic order.
+Use `--model` to bypass automatic selection for a hand run.
+It never prompts an agent itself. Idempotent: a task `QUEUE-retro-DATE` in any state is left alone.
 
-    .venv/bin/python tools/orch/retro_queue.py [--queue mml] [--date YYYY-MM-DD] [--window-hours 24] [--dry-run]
+    .venv/bin/python tools/orch/retro_queue.py [--queue mml] [--date YYYY-MM-DD] [--window-hours 24] [--model MODEL] [--dry-run]
 
 --dry-run runs the flow report with its own --dry-run (nothing written or sent), prints the `servbot add` command and adds nothing.
 --now EPOCH replaces the clock (the window's end), --repo / --notify-agent are as in flowreport.py.
@@ -24,16 +26,18 @@ import shlex
 import subprocess
 import sys
 import time
+from collections import Counter
 from datetime import date as _date, timedelta
 from pathlib import Path
 
 TOOLS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOOLS))
+import cfgoverlay  # noqa: E402
 import flowstore  # noqa: E402
+from flowreport import CollectError, agent_states, herdr_agents, label_config  # noqa: E402
 from flowstore import StoreError  # noqa: E402
 
 APPLIED_DAYS = 14
-RETRO_MODEL = "gpt-6.1-sol-high"   # the Sol coder model (memory: Sol code tasks); `codex` is the reviewer panes' model
 RETRO_RE = re.compile(r"^retro-(\d{4}-\d{2}-\d{2})\.md$")
 CLASS_NAMES = ("docs", "lint", "rule", "code", "process")
 # The one machine-readable line above `STATUS: DONE` of a retro report: `CLASSES: docs=N lint=N rule=N code=N process=N` (the five, in this order).
@@ -211,13 +215,41 @@ def run_flowreport(repo, queue, now_arg, window_hours, dry_run, notify):
         raise RetroError(f"flowreport failed ({rc}): {' '.join(err.split())[:200]}")
 
 
-def build_command(queue, date, report, flow_md, reviews, prev, classes="   (no earlier retro report is known)", applied=NOTHING_APPLIED):
+def select_model(repo):
+    live = agent_states(herdr_agents())
+    if live is None:
+        raise RetroError("cannot read the live Herdr pane layout")
+    path = Path(repo) / "config" / "servbot.yaml"
+    config = cfgoverlay.effective(path)
+    panes = config.get("panes", {})
+    if not isinstance(panes, dict):
+        raise RetroError(f"{path}: panes must be a mapping")
+    models = label_config(config)["models"]
+    votes = Counter()
+    for name, pane in sorted(panes.items()):
+        if name not in live or not isinstance(pane, dict) or pane.get("enabled") is False:
+            continue
+        roles = pane.get("roles")
+        if roles is not None and (not isinstance(roles, list) or "code" not in roles):
+            continue
+        model = pane.get("model", pane.get("tier"))
+        # A role-less pane using the legacy `codex` alias is a reviewer.
+        if roles is None and model == "codex":
+            continue
+        if isinstance(model, str) and model in models:
+            votes[models[model].get("alias_of", model)] += 1
+    if not votes:
+        raise RetroError("no enabled live Servbot pane takes code tasks")
+    return votes.most_common(1)[0][0]
+
+
+def build_command(queue, date, report, flow_md, reviews, prev, classes="   (no earlier retro report is known)",
+                  applied=NOTHING_APPLIED, *, model):
     lines = [f"   - `{r}` (review of {o})" for r, o in reviews] or ["   (none: no review asked for changes in the window)"]
     sets = {"date": date, "flow_report": flow_md, "reviews": "\n".join(lines), "classes_7d": classes, "applied": applied}
     if prev:
         sets["prev_retro"] = prev
-    # the Sol coder model: since Servbot's pane roles (sbrole1, 2026-11-27) the `codex` panes take reviews only (m7-farmnode2)
-    cmd = ["servbot", "add", "--queue", queue, "--model", RETRO_MODEL, "--role", "code", "--template", "retro"]
+    cmd = ["servbot", "add", "--queue", queue, "--model", model, "--role", "code", "--template", "retro"]
     for k, v in sets.items():
         cmd += ["--set", f"{k}={v}"]
     return cmd + ["--report", report, f"retro-{date}"]
@@ -255,6 +287,7 @@ def parse_args(argv):
     ap.add_argument("--queue", default="mml")
     ap.add_argument("--date", help="the retro's date, YYYY-MM-DD (default: today, local time)")
     ap.add_argument("--window-hours", type=positive, default=24.0)
+    ap.add_argument("--model", help="override the model selected from enabled live code panes")
     ap.add_argument("--repo", help="main checkout (default: the first entry of `git worktree list`)")
     ap.add_argument("--now", type=finite, help="epoch that replaces the clock (the window's end)")
     ap.add_argument("--notify-agent", default="mml-orchestrator", metavar="NAME",
@@ -283,6 +316,7 @@ def _main(argv):
         date = day.isoformat()
         tid = f"{a.queue}-retro-{date}"
         repo = a.repo or main_checkout()
+        model = a.model if a.model is not None else select_model(repo)
         tasks = servbot_json(a.queue, "ls", "--all")
         if any(t.get("id") == tid for t in tasks):
             print(f"retro_queue: {tid} exists already; nothing added")
@@ -293,7 +327,7 @@ def _main(argv):
         prev = previous_retro(team, date)
         classes, applied = classes_and_applied(team, day, a.dry_run)
         cmd = build_command(a.queue, date, str(team / f"retro-{date}.md"), str(team / "orch" / "flow-report.md"),
-                            reviews, prev, classes, applied)
+                            reviews, prev, classes, applied, model=model)
         if a.dry_run:
             print(f"retro_queue: dry run; {len(reviews)} changes-requested review(s) in the window, previous retro: {prev or 'none'}")
             print(shlex.join(cmd))
@@ -301,7 +335,7 @@ def _main(argv):
         rc, out, err = _run(cmd)
         if rc != 0:
             raise RetroError(f"servbot add failed ({rc}): {' '.join(err.split())[:200]}")
-    except (RetroError, StoreError) as e:
+    except (RetroError, StoreError, cfgoverlay.OverlayError, CollectError) as e:
         print("retro_queue: error: " + " ".join(str(e).split()), file=sys.stderr)
         return 2
     print(f"retro_queue: added {tid} ({len(reviews)} changes-requested review(s), previous retro: {prev or 'none'})")

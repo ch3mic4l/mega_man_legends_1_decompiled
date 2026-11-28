@@ -1,6 +1,6 @@
 """tools/orch/retro_queue.py: the `servbot add` command it builds, idempotence, the window's list of changes-requested reviews (edges included),
 the previous retro, --dry-run, the exit codes (0 added / there / dry run; 2 error, one line, no traceback), and the template's placeholders.
-No real command starts: servbot, git and the flow report are faked through `_run`."""
+No real command starts: Servbot, git, Herdr and the flow report are faked through `_run`."""
 import json
 import re
 import subprocess
@@ -8,21 +8,24 @@ import sys
 from pathlib import Path
 
 import pytest
+import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools" / "orch"))
 import retro_queue as rq  # noqa: E402
 sys.path.insert(0, str(ROOT / "tools"))
+import flowreport  # noqa: E402
 import flowstore as fs  # noqa: E402
 
 REAL_RUN = rq._run
 NOW = 1_800_000_000.0
 H = 3600.0
+BASE_MODEL = "fixture-coder"
 
 
 @pytest.fixture(autouse=True)
 def no_real_commands(monkeypatch):
-    """No test may start a real servbot, git or flowreport: a test that needs a command replaces rq._run itself (see `fake`)."""
+    """Tests that need to run a command use the fakes below."""
     def refuse(cmd, **kw):
         raise AssertionError(f"a test started a real command: {cmd!r}")
     monkeypatch.setattr(rq.subprocess, "run", refuse)
@@ -47,14 +50,26 @@ def make_db(orch):
 
 
 class Fake:
-    """Replaces rq._run: answers `servbot ls`, `servbot add`, `git worktree list` and the flow report; records every call."""
+    """Answers the retro's subprocess calls, including the shared flowreport Herdr reader."""
 
-    def __init__(self, tasks, repo, fr_rc=0, add_rc=0, ls_out=None):
+    def __init__(self, tasks, repo, fr_rc=0, add_rc=0, ls_out=None, *, live=("coder",), herdr_result=None):
         self.tasks, self.repo, self.fr_rc, self.add_rc, self.ls_out = tasks, repo, fr_rc, add_rc, ls_out
+        self.live, self.herdr_result = live, herdr_result
         self.calls = []
 
-    def __call__(self, cmd, cwd=None):
+    def __call__(self, cmd, cwd=None, *, timeout=None):
         self.calls.append(list(cmd))
+        if cmd == ["herdr", "agent", "list"]:
+            assert timeout == 5
+            if self.herdr_result is not None:
+                rc, out = self.herdr_result
+                return rc, out, ""
+            agents = [
+                {"pane_id": f"pane_{i}", "terminal_id": f"term_{i}", "agent": "codex", "name": name,
+                 "terminal_title_stripped": name, "cwd": self.repo, "agent_status": "working"}
+                for i, name in enumerate(self.live, 1)
+            ]
+            return 0, json.dumps({"result": {"agents": agents}}), ""
         if cmd[0] == "git":
             return 0, f"worktree {self.repo}\nHEAD abc\n", ""
         if cmd[0] == "servbot" and cmd[1] == "ls":
@@ -73,12 +88,34 @@ class Fake:
 
 @pytest.fixture
 def fake(monkeypatch, tmp_path):
+    write_config(tmp_path, {"coder": {"model": BASE_MODEL, "roles": ["code"]}})
+
     def make(tasks=(), **kw):
         (tmp_path / ".team").mkdir(exist_ok=True)
         f = Fake(list(tasks), str(tmp_path), **kw)
         monkeypatch.setattr(rq, "_run", f)
+        monkeypatch.setattr(flowreport, "_run", f)
         return f
     return make
+
+
+def write_config(repo, panes, overlay=None):
+    config = repo / "config"
+    config.mkdir(exist_ok=True)
+    (config / "servbot.yaml").write_text(yaml.safe_dump({
+        "overlay": "local/servbot.local.yaml",
+        "models": {
+            BASE_MODEL: {"agent": "codex"},
+            "gpt-6.1-sol": {"agent": "codex"},
+            "gpt-6.2-sol": {"agent": "codex"},
+            "gpt-6.2-sol-high": {"model": "gpt-6.2-sol"},
+            "codex": {"model": "gpt-6.1-sol"},
+        },
+        "panes": panes,
+    }, sort_keys=False))
+    if overlay is not None:
+        (config / "local").mkdir(exist_ok=True)
+        (config / "local" / "servbot.local.yaml").write_text(yaml.safe_dump({"panes": overlay}))
 
 
 def go(*args):
@@ -97,7 +134,7 @@ def test_adds_one_task_with_the_exact_command(fake, tmp_path):
     assert go() == 0
     (add,) = f.of("add")
     team = str(tmp_path / ".team")
-    assert add[:11] == ["servbot", "add", "--queue", "mml", "--model", "gpt-6.1-sol-high", "--role", "code", "--template", "retro", "--set"]
+    assert add[:11] == ["servbot", "add", "--queue", "mml", "--model", BASE_MODEL, "--role", "code", "--template", "retro", "--set"]
     assert add[-3:] == ["--report", f"{team}/retro-2026-11-17.md", "retro-2026-11-17"]
     s = sets_of(add)
     assert s["date"] == "2026-11-17"
@@ -106,6 +143,83 @@ def test_adds_one_task_with_the_exact_command(fake, tmp_path):
     # oldest finished review first, one line each, the reviewed task named
     assert s["reviews"].splitlines() == ["   - `/r/b-review.md` (review of mml-b)", "   - `/r/a-review.md` (review of mml-a)"]
     assert "--lane" not in add and "--of" not in add
+
+
+def test_model_follows_coders_switched_to_62_in_overlay(fake, tmp_path):
+    f = fake(live=("first", "second"))
+    write_config(tmp_path, {name: {"model": "gpt-6.1-sol", "roles": ["code"]} for name in ("first", "second")},
+                 {"first": {"model": "gpt-6.2-sol"}, "second": {"model": "gpt-6.2-sol"}})
+    assert go() == 0
+    assert f.of("add")[0][5] == "gpt-6.2-sol"
+
+
+@pytest.mark.parametrize("tie, expected", [(False, "gpt-6.2-sol"), (True, BASE_MODEL)])
+def test_mixed_models_use_most_panes_then_first_pane_name(fake, tmp_path, tie, expected):
+    f = fake(live=("z-coder", "m-coder", "a-coder"))
+    write_config(tmp_path, {
+        "z-coder": {"model": "gpt-6.2-sol", "roles": ["code"]},
+        "m-coder": {"model": "gpt-6.2-sol-high", "roles": ["code", "review"]},
+        "a-coder": {"model": BASE_MODEL, "roles": ["code"]},
+    }, {"m-coder": {"enabled": False}} if tie else None)
+    assert go() == 0
+    assert f.of("add")[0][5] == expected
+
+
+def test_reviewer_and_disabled_code_panes_do_not_vote(fake, tmp_path):
+    f = fake(live=("a-disabled", "b-reviewer", "c-legacy-reviewer", "z-coder"))
+    write_config(tmp_path, {
+        "a-disabled": {"model": "gpt-6.1-sol", "roles": ["code"]},
+        "b-reviewer": {"model": "gpt-6.1-sol", "roles": ["review"], "sections": ["Coder rules"], "lane": "review"},
+        "c-legacy-reviewer": {"model": "codex"},
+        "z-coder": {"model": "gpt-6.2-sol", "roles": ["code"]},
+    }, {"a-disabled": {"enabled": False}})
+    assert go() == 0
+    assert f.of("add")[0][5] == "gpt-6.2-sol"
+
+
+def test_coder_with_codex_alias_votes(fake, tmp_path):
+    f = fake(live=("coder",))
+    write_config(tmp_path, {"coder": {"model": "codex", "roles": ["code"]}})
+    assert go() == 0
+    assert f.of("add")[0][5] == "gpt-6.1-sol"
+
+
+def test_config_only_coder_does_not_vote(fake, tmp_path):
+    f = fake(live=("z-coder",))
+    write_config(tmp_path, {
+        "a-absent": {"model": "gpt-6.1-sol", "roles": ["code"]},
+        "z-coder": {"model": "gpt-6.1-sol", "roles": ["code"]},
+    }, {"z-coder": {"model": "gpt-6.2-sol"}})
+    assert go() == 0
+    assert f.of("add")[0][5] == "gpt-6.2-sol"
+
+
+@pytest.mark.parametrize("herdr_result", [(1, ""), (0, "not JSON")], ids=["unavailable", "malformed-json"])
+def test_unreadable_herdr_is_exit_2_before_flowreport(fake, capsys, herdr_result):
+    f = fake(herdr_result=herdr_result)
+    assert go() == 2
+    assert capsys.readouterr().err == "retro_queue: error: cannot read the live Herdr pane layout\n"
+    assert not f.of("flowreport") and not f.of("add")
+
+
+@pytest.mark.parametrize("live", [(), ("reviewer",)], ids=["empty", "review-only"])
+def test_no_enabled_live_code_pane_is_exit_2_before_flowreport(fake, tmp_path, capsys, live):
+    f = fake(live=live)
+    write_config(tmp_path, {
+        "coder": {"model": BASE_MODEL, "roles": ["code"]},
+        "reviewer": {"model": BASE_MODEL, "roles": ["review"]},
+    })
+    assert go() == 2
+    assert capsys.readouterr().err == "retro_queue: error: no enabled live Servbot pane takes code tasks\n"
+    assert not f.of("flowreport") and not f.of("add")
+
+
+def test_explicit_model_bypasses_auto_selection(fake, tmp_path):
+    f = fake(herdr_result=(1, ""))
+    write_config(tmp_path, {"coder": {"model": "gpt-6.2-sol", "roles": ["code"]}})
+    assert go("--model", BASE_MODEL) == 0
+    assert f.of("add")[0][5] == BASE_MODEL
+    assert ["herdr", "agent", "list"] not in f.calls
 
 
 def test_flowreport_runs_with_the_notify_agent_unless_dry_run(fake):
@@ -139,6 +253,7 @@ def test_default_date_is_the_local_day_of_now(fake):
 def test_existing_task_in_any_state_adds_nothing(fake, capsys, state):
     f = fake([{"id": "mml-retro-2026-11-17", "state": state, "role": "code"}])
     assert go() == 0
+    assert f.calls.count(["herdr", "agent", "list"]) == 1
     assert not f.of("add") and not f.of("flowreport")
     assert "mml-retro-2026-11-17 exists already" in capsys.readouterr().out
 
@@ -189,7 +304,7 @@ def test_dry_run_prints_the_command_and_adds_nothing(fake, capsys):
     (fr,) = f.of("flowreport")
     assert "--dry-run" in fr and "--notify-agent" not in fr  # nothing written, nobody pinged
     out = capsys.readouterr().out
-    assert "1 changes-requested review(s)" in out and out.splitlines()[1].startswith("servbot add --queue mml --model gpt-6.1-sol-high --role code --template retro")
+    assert "1 changes-requested review(s)" in out and out.splitlines()[1].startswith(f"servbot add --queue mml --model {BASE_MODEL} --role code --template retro")
 
 
 def test_dry_run_still_stops_for_an_existing_task(fake, capsys):
@@ -225,7 +340,7 @@ def test_missing_executable_is_exit_2_without_a_traceback(monkeypatch, capsys, t
     def boom(cmd, **kw):
         raise FileNotFoundError(2, "No such file or directory")
     monkeypatch.setattr(rq.subprocess, "run", boom)
-    assert rq.main(["--repo", str(tmp_path), "--now", str(NOW)]) == 2
+    assert rq.main(["--repo", str(tmp_path), "--now", str(NOW), "--model", BASE_MODEL]) == 2
     err = capsys.readouterr().err
     assert err.startswith("retro_queue: error: cannot run servbot") and "Traceback" not in err and err.count("\n") == 1
 
@@ -286,7 +401,7 @@ def test_help_is_exit_0(capsys):
 def test_every_placeholder_of_the_template_gets_a_value(fake):
     text = (ROOT / "config" / "servbot-templates" / "retro.md").read_text()
     needed = {m.group(1) for m in re.finditer(r"\{\{([A-Za-z0-9_]+)\}\}", text)}  # no `|default`: must be given
-    given = set(sets_of(rq.build_command("mml", "2026-11-17", "/r", "/a", [], "/p"))) | {"id", "report"}
+    given = set(sets_of(rq.build_command("mml", "2026-11-17", "/r", "/a", [], "/p", model=BASE_MODEL))) | {"id", "report"}
     assert needed <= given, needed - given
     assert needed & {"date", "flow_report", "reviews", "report"} == {"date", "flow_report", "reviews", "report"}
     assert "{{prev_retro|none}}" in text
@@ -627,9 +742,9 @@ def test_the_add_command_carries_the_applied_block_with_its_lines_in_one_set(fak
 
 
 def test_the_applied_value_survives_servbot_set_with_a_newline(tmp_path):
-    cmd = rq.build_command("mml", "2026-11-17", "/r", "/a", [], None, "   (c)", "   - x\n   - y")
+    cmd = rq.build_command("mml", "2026-11-17", "/r", "/a", [], None, "   (c)", "   - x\n   - y", model=BASE_MODEL)
     assert "applied=   - x\n   - y" in cmd
 
 
 def test_applied_is_also_a_placeholder_the_command_always_fills():
-    assert "applied" in sets_of(rq.build_command("mml", "2026-11-17", "/r", "/a", [], "/p"))
+    assert "applied" in sets_of(rq.build_command("mml", "2026-11-17", "/r", "/a", [], "/p", model=BASE_MODEL))
