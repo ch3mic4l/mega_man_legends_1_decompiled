@@ -6,7 +6,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
-| lane3 | m7-fnlbound1 r1 (mml-m7-fnlbound1-r1): `docs/claims.md`, `tools/pc/build_rev.py`, `tests/test_configure_pc.py`, `docs/hard/hard-m7-fnltriage1.md`, `docs/hard/hard-m7-fnlbound1.md` (new); writer/reader evidence only, no game code changes | LIVE |
+| lane3 | m7-fnlbound1 r1 (mml-m7-fnlbound1-r1): `docs/claims.md`, `tools/pc/build_rev.py`, `tests/test_configure_pc.py`, `docs/hard/hard-m7-fnltriage1.md`, `docs/hard/hard-m7-fnlbound1.md` (new); writer/reader evidence only, no game code changes | released: carries repaired; both byte bounds NOT PROVED with open writers and closure conditions recorded; no tier changes; farm test: lane tip (orchestrator) |
 | lane3 | m7-fnltriage1 r1 resume (mml-m7-fnltriage1-r1): `src/ovl/shl_09/text.c` (Shl09_spawn_forward_effect marker comment only), `docs/claims.md` | released: marker repaired to one-line syntax; body unchanged; own final-tip farm test |
 | lane3 | m7-fnltriage1 r1 (mml-m7-fnltriage1-r1): `docs/hard/hard-m7-fnltriage1.md` (137-row main/logo/shl/support triage), `src/ovl/shl_09/text.c` (Shl09_spawn_forward_effect only; registered split-macro retry) | released: 137-row triage committed; Shl09_spawn_forward_effect FAKEMATCH (244 B), no other game body edited; own final-tip farm test required by brief |
 | lane3 | m7-flowalias1 r1 (mml-m7-flowalias1-r1): `tools/flowreport.py`, `tests/test_flowreport.py` (pane aliases and task label matching) | released: alias-aware pane labels and task matching; synthetic Servbot parity tests; farm test: lane tip (orchestrator) |
