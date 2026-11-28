@@ -1580,3 +1580,52 @@ Native diagnostic WAV matches r4hist1’s unchanged capture,
 SHA-256 `c26a146586a881078ee34a872a58e4238551de6118ef4581033aa9188b755d12`.
 Actual retail ENVX loads for voices 6/8 are 0 at frames 0, 72 and 78; at frame 84 voice 6 reads 21183 and voice 8 reads 0.
 These observations change no allocator input, register write or production DSP rule.
+
+
+## R4a ENVX origin across save/load (m7-r4origin1)
+
+Classification **(a): fresh-process Redux state-load artifact**. This is narrower than a general
+save/load failure: a same-process reload preserves the visible value. Native changes are not justified.
+S20's reference starts from `build/pc/r4-state/pre-jingle.state`, saved at route vsync 14580,
+cycle 8228879932. The documented boot route reaches the notes before that snapshot: the last
+KON including voice 6 is at 14305 (mask 0x007d40), and voice 8 also at 14305.
+The observer begins at 13000, before those key-ons; the underlying libsnd log begins at boot.
+
+| Observation, voices 6 / 8 | Library cache | Actual CPU ENVX loads | Mixer |
+|---|---|---|---|
+| Live before save at 14580 | 32767 / 32767 | 32767 / 32767 in 14580 and 14581 | sustain 32767 / 32767 |
+| After creating state, same cycle | 32767 / 32767 | subsequent live loads remain 32767 | sustain 32767 / 32767 |
+| Same-process reload, same cycle | 32767 / 32767 | subsequent loads remain 32767 | sustain 32767 / 32767 |
+| Fresh process loads that live state | refresh becomes 0 / 0 | 0 / 0 at loaded frames 0 and 1 | earlier chord at frame 78 still has release 3287 / 3287 while cache is 0 / 0 |
+
+At the boundary the live allocation ages are 69/70, owner 1, mixer on 1/stop 0, matching
+the earlier loaded capture's ages and envelope. These are selected sound observations, not a
+full game-state identity claim. Fresh load reproduces the earlier request-18 candidate split:
+voices 6/8 have cached 0 despite mixer release 3287. Loading the newly created state eliminates
+an old/corrupt snapshot as the necessary cause. The process-local register reconstruction or
+initialization at load remains the narrow implementation boundary; no emulator source was read.
+This does not prove real hardware ever exposes zero under these sustained notes.
+
+Evidence stays ignored under `build/pc/r4origin1/`: `live/redux.log`, `reload/redux.log`,
+`{live,reload}/capture/libsnd.log`, their `boundary.state`, and `fresh.log`/`fresh.wav`.
+The private observer uses actual retail CPU loads at 80072d44 after the load delay, the library
+cache at 800a33e0 + 54*voice + 6, and numerical mixer fields from the save schema.
+Creating snapshots restarts the SPU thread; the no-reload control and same-process reload agree
+at the boundary, but no whole-WAV equivalence for this observer is claimed.
+
+Reproduce with the explicit boot-route `P` from the earlier reproduction block and assigned TMPDIR:
+
+```sh
+.venv/bin/python tools/pc/r4_origin.py --out build/pc/r4origin1/live -- $P --until-pass 7600 --timeout 1500
+.venv/bin/python tools/pc/r4_origin.py --out build/pc/r4origin1/reload --reload -- $P --until-pass 7600 --timeout 1500
+.venv/bin/python tools/pc/r4_play.py --headless --unlimited --alloc-input --state build/pc/r4origin1/live/boundary.state --log build/pc/r4origin1/fresh.log --spu-wav build/pc/r4origin1/fresh.wav --timeout 240
+```
+
+Consequence: record the reference continuously from boot through the phrase, or retain the live
+process through the comparison window. A later loaded start alone cannot be presumed sufficient:
+held voices may never refresh to a nonzero register before being reused. Do not force native ENVX
+to zero. No production/tolerance change and no behavioral scratch fix were made. No new S20
+estimate is claimed: the live diagnostic did not record a comparison WAV, and the fresh-load WAV
+reproduces the artifact. A clean live reference plus the fixed 228–238 s and first-KON+10 s
+comparisons is the next task. Historical option-a counts remain 15/122 and 114/166 respectively;
+S20 remains FAIL/unverified, including the separate KON/EON phase and two-vblank questions.

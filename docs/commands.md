@@ -198,3 +198,5 @@ rows are unchanged. Run project Python as `.venv/bin/python` (see `CLAUDE.md`, "
 
 
 `config/symbols.us.main.extern.txt` is the main-only overlay entry alias list: `tools/rename.py func OLD NEW --unit OVERLAY` updates its matching name/address entry. Check the main declaration/call too. Family census excludes these external references; rename merges read them separately and refuse a changed alias for manual consumer review.
+
+| `.venv/bin/python tools/pc/r4_origin.py --out build/pc/r4origin1/live [--reload] -- LIBSND_ARGS...` | Opt-in R4 ENVX save/load diagnostic, m7-r4origin1. Private libsnd probe appends `redux/r4_origin.lua`; uses the documented boot route through live vsync 14580. Observes voices 6/8 at 13000–14700 and actual CPU loads; saves raw ignored `boundary.state` at 14580 and optionally reloads it in the same process. Requires `redux_libsnd.py` inputs and output under build/. Validates libsnd completion plus paired boundary records and CPU reads on either side. Exit 0 complete, nonzero invalid capture/setup. No production sources changed. Synthetic tests: `tests/test_r4_origin.py`. |
