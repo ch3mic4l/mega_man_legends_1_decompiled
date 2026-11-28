@@ -1726,5 +1726,54 @@ voice 7 followed by 11. Redux takes 11 followed by 12, most likely because its C
 ENVX reconstruction advances the ADSR from KON and KOFF without an ADPCM terminal event
 (inferred from Redux's readback and source; unconfirmed on hardware).
 No KOFF targets these three voices from their respective KONs through the split.
-The next check is a one-shot ADPCM ENDX/ENVX read across sample termination on Redux and
-hardware, before using the Redux allocation as a target for native.
+
+### R4a terminal ENVX readback (m7-r4envx1 r1)
+
+The standalone guest in `tools/trace/r4_envx_end.S` writes two synthetic ADPCM blocks
+with flags `0x00` and `0x01`, then keys on voice 0 once at pitch `0x1000`. It reads
+ENDX and ENVX with MIPS halfword loads and issues no KOFF. The Lua reader
+`redux/r4_envx_end.lua` prints the guest's result table. The run used the CPU-clocked
+capture build of Redux based on `6a5223a169b6fff6001128f505c5906f586a424d`.
+
+| Nominal samples after KON | CPU timer ticks | CPU ENDX bit 0 | CPU ENVX | Mixer ENVX at sample offset |
+|---:|---:|---:|---:|---:|
+| -1 | 65535 (pre-KON marker) | 0 | 0 | 0 |
+| 0 | 1 | 0 | 0 | 0 |
+| 4 | 385 | 0 | 0 | 0 |
+| 8 | 768 | 0 | 28672 | 32767 |
+| 12 | 1152 | 0 | 16383 | 16383 |
+| 32 | 3073 | 0 | 16383 | 16383 |
+| 36 | 3456 | 1 | 16383 | 16383 |
+| 56 | 5376 | 1 | 16383 | 16383 |
+| 60 | 5760 | 1 | 16383 | 0 |
+| 64 | 6145 | 1 | 16383 | 0 |
+| 128 | 12288 | 1 | 16383 | 0 |
+| 512 | 49152 | 1 | 16383 | 0 at +511 (last captured frame) |
+
+The timer runs at CPU/8, or 96 ticks per SPU sample. The mixer column uses the capture
+sample index relative to the logged KON at sample 8212. Its last nonzero envelope and
+dry contribution are at +59. CPU polling first sees ENDX set at +36. In Redux
+`src/spu/spu.cc`, `decodeNextBlock` sets ENDX on decoding the final block and
+`synthesizeVoice` clears the live envelope when it runs out of decoded samples.
+`readRegister` in `src/spu/registers.cc` reads `reconstructEnvelope`, which advances
+a separate envelope from KON and KOFF and misses the terminal ADPCM event.
+
+- Mednafen's `PS_SPU::RunDecoder` sets the end bit, enters release, and zeros
+  the envelope at the non-repeating end for a non-noise voice. `PS_SPU::Read`
+  returns that envelope at the voice ENVX offset.
+  [Decoder at 740d639](https://github.com/TASEmulators/mednafen/blob/740d63996fc7cebffd39ee253a29ee434965db21/src/psx/spu.cpp#L350-L369),
+  [register read](https://github.com/TASEmulators/mednafen/blob/740d63996fc7cebffd39ee253a29ee434965db21/src/psx/spu.cpp#L1130-L1160).
+- DuckStation's `SPU::SampleVoice` sets ENDX and calls `Voice::ForceOff` at
+  the non-repeating end for a non-noise voice. This zeros the stored ADSR
+  volume and turns off the envelope. `SPU::ReadVoiceRegister` advances pending
+  samples when needed and returns that stored volume for ENVX.
+  [SampleVoice at acde872](https://github.com/stenzek/duckstation/blob/acde872d6399c5b09623961507878905ba1aa18b/src/core/spu.cpp#L2304-L2324),
+  [ForceOff](https://github.com/stenzek/duckstation/blob/acde872d6399c5b09623961507878905ba1aa18b/src/core/spu.cpp#L1827-L1837),
+  [register read](https://github.com/stenzek/duckstation/blob/acde872d6399c5b09623961507878905ba1aa18b/src/core/spu.cpp#L1265-L1279).
+- psx-spx specifies release and ENVX zero for ADPCM flag code 1 (End+Mute).
+  Flag code 3 (End+Repeat) also sets ENDX, with playback continuing at the
+  repeat address. [ADPCM flag bits](https://psx-spx.consoledev.net/soundprocessingunitspu/#flag-bits-in-2nd-byte-of-adpcm-header).
+
+These sources agree that Redux's CPU ENVX is stale after a non-repeating, non-noise
+voice has finished. The synthetic result establishes the Redux mismatch. R-Q3 still
+covers the exact transition and timing on real hardware.
