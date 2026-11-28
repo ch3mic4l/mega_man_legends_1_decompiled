@@ -1530,6 +1530,7 @@ static const struct {
     {"st0b_Stg_slot_emitter_spiral_step", functest_st0b_Stg_slot_emitter_spiral_step},
     {"st0d_Stg_slot_emitter_spiral_step", functest_st0d_Stg_slot_emitter_spiral_step},
     {"st0f_Stg_step_player_turn_sequence", functest_st0f_Stg_step_player_turn_sequence},
+    {"st05_St05_step_attack_actor_shadow", functest_st05_St05_step_attack_actor_shadow},
 };
 
 int main(int argc, char **argv) {
