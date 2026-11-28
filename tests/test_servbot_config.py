@@ -255,9 +255,13 @@ def test_the_shared_queue_takes_unbound_coder_tasks_and_a_lane_still_binds_its_p
     con = sqlite3.connect(str(db))
     con.row_factory = sqlite3.Row
     assert con.execute("SELECT lane FROM tasks WHERE id=?", (tid,)).fetchone()["lane"] == "lane4"
-    assert core.pick_next(con, "mml", model4, "lane4")["id"] == tid                    # its own lane's pane takes it first (priority)
+    # picked the way the dispatcher picks: the pane's labels (dispatch.load_panes: an alias such as the overlay's `opus` expanded to its model) and the
+    # queue config, so a task stored under the label matches; the plain-name form (no cfg) compared the model column to the alias (m7-sblabels1fix2)
+    qcfg = core.load_config("mml", conf)
+    pane4 = dispatch.load_panes(qcfg)["mml-coder4"]
+    assert core.pick_next(con, "mml", pane4, "lane4", cfg=qcfg)["id"] == tid           # its own lane's pane takes it first (priority)
     for other in [None] + sorted({c.get("lane") for c in coders.values() if c.get("lane") not in (None, "lane4")}):
-        picked = core.pick_next(con, "mml", model4, other)
+        picked = core.pick_next(con, "mml", pane4, other, cfg=qcfg)
         assert picked is None or picked["id"] != tid, other                             # no other lane's pane, nor a pane without one
     con.close()
 
