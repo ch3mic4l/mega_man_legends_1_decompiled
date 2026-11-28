@@ -44,6 +44,7 @@ static int clamp16(int x){return x < -32768 ? -32768 : x > 32767 ? 32767 : x;}
 static int scale(int x,int g){int64_t p=(int64_t)x*g; return p>=0 ? p/32768 : -((-p+32767)/32768);}
 static void vol_tick(struct Vol *v) {(void)v;}
 static u32 pc_spu_voice_latch_sends(void) {return 1;}   /* voice 0 sends (the key-on latch, m7-r4latch1) */
+static struct {s32 parts[2][2]; s32 wet[2];} *mix_inject;   /* the replay hook (m7-r4latch1fix): off */
 static int pc_spu_reverb_active(void){return 1;}
 static void pc_spu_reverb_frame(int l,int r,s32 *wet){wet[0]=l/2;wet[1]=r/2;}
 static s32 pc_spu_voice_step(int v,int16_t *o){o[0]=o[1]=v?1000:2000; return 32768;}

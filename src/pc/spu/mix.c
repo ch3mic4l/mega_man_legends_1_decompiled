@@ -32,6 +32,7 @@ typedef struct MixState {
 NATIVE_ONLY(MixState);
 
 static MixState mix;
+static PcSpuMixInject *mix_inject;         /* the replay hook (pc_spu_mix_inject); NULL in the game */
 
 static s32 clamp16(s32 x) {
     return x < S16_MIN ? S16_MIN : x > S16_MAX ? S16_MAX : x;
@@ -217,7 +218,7 @@ static void render_frame(int16_t *out) {
             s32 part;
 
             vol_tick(&mix.voice[v][c]);
-            part = scale(o[0], (env * mix.voice[v][c].level) >> 15);
+            part = mix_inject != NULL ? mix_inject->parts[v][c] : scale(o[0], (env * mix.voice[v][c].level) >> 15);
             sum[c] += part;
             if (eon & (1u << v)) {
                 rev_in[c] += part;
@@ -233,17 +234,28 @@ static void render_frame(int16_t *out) {
      * voice volume; psx-spx lists the reverb step after voice 1 and the CD in the frame, which shows only as a one-frame shift
      * of when a voice reaches it.
      * The CD input is not fed in: the game asks only for CD mix (SsSetSerialAttr(0, 0, 1)), never CD reverb. */
+    if (mix_inject != NULL) {
+        mix_inject->wet[0] = mix_inject->wet[1] = 0;
+    }
     if (pc_spu_reverb_active()) {
         s32 wet[2];
 
         pc_spu_reverb_frame(clamp16(rev_in[0]), clamp16(rev_in[1]), wet);
         sum[0] += wet[0];
         sum[1] += wet[1];
+        if (mix_inject != NULL) {
+            mix_inject->wet[0] = wet[0];
+            mix_inject->wet[1] = wet[1];
+        }
     }
     for (c = 0; c < 2; c++) {
         vol_tick(&mix.main[c]);
         out[c] = (int16_t)scale(clamp16(sum[c]), mix.main[c].level);
     }
+}
+
+void pc_spu_mix_inject(PcSpuMixInject *inject) {
+    mix_inject = inject;
 }
 
 void pc_spu_render(int16_t *out, unsigned frames) {

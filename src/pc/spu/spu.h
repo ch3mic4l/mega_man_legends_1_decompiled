@@ -185,6 +185,17 @@ void pc_spu_cd_volume(int16_t *lr);
  * host. frames 0 or out NULL does nothing. */
 void pc_spu_render(int16_t *out, unsigned frames);
 
+/* A replay hook (tools/pc/r4_send.py, m7-r4latch1fix): while set, each rendered frame takes every voice's post-volume product
+ * from parts ([v][0] left, [v][1] right) in place of the one the voice computes (the voices still step and their volumes still
+ * clock), and stores the reverb unit's output in wet (0, 0 while the unit is off). Routing, the send latch and the reverb input
+ * are the mixer's own. NULL (the default) turns it off; the game never sets it. */
+typedef struct PcSpuMixInject {
+    s32 parts[PC_SPU_VOICES][2];
+    s32 wet[2];
+} PcSpuMixInject;
+NATIVE_ONLY(PcSpuMixInject);
+void pc_spu_mix_inject(PcSpuMixInject *inject);
+
 /* ---- Reverb (reverb.c, step S14; docs/sound-d9-reverb.md) ---- */
 
 #define PC_SPU_REVERB_MODES 10u             /* the reverb types: 0 off, 1..9 psx-spx's "SPU Reverb Examples" */
