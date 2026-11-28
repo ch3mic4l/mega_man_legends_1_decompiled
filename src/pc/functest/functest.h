@@ -1341,3 +1341,6 @@ void functest_st0c_Stg_turn_z_variant_update(void);
 void functest_st05_func_80101330(void);
 void functest_st05_St05_step_downtown_contact_actor(void);
 void functest_st1a_Stg_boss_step_release_linked_object(void);
+void functest_st10_Stg_homing_shot_init(void);
+void functest_st17_Stg_homing_shot_init(void);
+void functest_st19_Stg_homing_shot_init(void);

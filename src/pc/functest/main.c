@@ -1524,6 +1524,9 @@ static const struct {
     {"st05_func_80101330", functest_st05_func_80101330},
     {"st05_St05_step_downtown_contact_actor", functest_st05_St05_step_downtown_contact_actor},
     {"st1a_Stg_boss_step_release_linked_object", functest_st1a_Stg_boss_step_release_linked_object},
+    {"st10_Stg_homing_shot_init", functest_st10_Stg_homing_shot_init},
+    {"st17_Stg_homing_shot_init", functest_st17_Stg_homing_shot_init},
+    {"st19_Stg_homing_shot_init", functest_st19_Stg_homing_shot_init},
 };
 
 int main(int argc, char **argv) {
