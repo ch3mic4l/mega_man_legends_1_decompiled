@@ -2860,8 +2860,9 @@ the tables above):
 constant or route/pass tuning. Preserve the original setup charge rates, the 150-tick vblank and all comparisons, observers and tolerances. The final
 tip must pass all 373 default release milestones. The charged default still requires the complete charged chain. In the train measurement in
 `docs/pc-p9.md` (m7-cdphase9), the charged PC spends 21–36 fewer ticks in the threads than Redux on passes 5738–5743. The RTPT counts agree on
-5738–5742. Redux spends 80 ticks before scene drawing on 5742 without an RTPT, while the fitted charge assigns 73 ticks to the 401 actor-draw RTPTs that
-take 34 ticks in Redux. A diagnostic replay of Redux's measured durations restores the input boundary only when started in the lead-in. The measure
+5738–5742. Redux spends 80 ticks before scene drawing on 5742 without an RTPT. R4's 684-cycle RTPT charge (inphase2's Redux regression) assigns
+about 73 ticks to the 401 actor-draw RTPTs (401 × 684 cycles ÷ 3,763.2 cycles per tick = 72.89 ticks). Redux takes 34 ticks for those RTPTs.
+A diagnostic replay of Redux's measured durations restores the input boundary only when started in the lead-in. The measure
 therefore supports tracking simulation and drawing work separately and verifying the accumulated phase. R4's runtime calibration stays in force.
 
 **Finish 24: the vblank period** (inphase2 review fix; scratch Redux Lua and gdb on `pc_game` at the main-loop points above, nothing kept). The read is
