@@ -10,8 +10,8 @@ the build's cpp with each unit's flags, once as the matching build and once with
 `tools/fakematch.py`) at TIP with the merge base of TIP and `--against` (default `master`; `--base REV` names the base itself). Only the
 unit C files the range affects are read: a unit whose own `.c` changed, and every unit that includes, directly or through other files, a
 changed header (`include/**`, `src/**/*.h`), `.inc.c` fragment or other non-unit file under `src/` (not `src/pc/`). When
-`config/compilers.yaml` differs, every source whose effective cpp flags differ between the revisions is read (unit defaults apply to
-every file, per-file overrides only to their file). Which units include a changed file is asked of the preprocessor (`cpp -M` with each unit's flags, matching and `-DNON_MATCHING`) in each revision's own tree, only
+`config/compilers.yaml` differs, every source whose effective cpp flags differ between the revisions is read (unit and per-file blocks replace default keys, including the
+whole `cpp` block; per-file overrides affect only their file). Which units include a changed file is asked of the preprocessor (`cpp -M` with each unit's flags, matching and `-DNON_MATCHING`) in each revision's own tree, only
 when such a file changed (m7-demtrip1fix: a header macro can switch an unchanged unit's `#if` arm). Each side is read from a `git archive`
 of that revision's `src/`, `include/` and `config/` in a temporary folder, so no checkout is touched.
 

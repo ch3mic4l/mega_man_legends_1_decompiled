@@ -18,6 +18,14 @@ class Fake:
         self.tips, self.rc, self.output, self.open_merge, self.mark, self.gate = tips, rc, output, open_merge, mark, gate
         self.ran, self.marked = [], []
 
+    untitled = None
+
+    def load_untitled(self):
+        return dict(self.untitled or {})
+
+    def save_untitled(self, d):
+        self.untitled = dict(d)
+
     def ready_tips(self, queue):
         return self.tips
 
@@ -67,7 +75,7 @@ class Fake:
     def tip(self, tip):
         if self.on_show:
             self.on_show(self)
-        return next((dict(t) for t in self.failed or [] if t["id"] == tip), None)
+        return next((dict(t) for t in [*(self.failed or []), *self.tips] if t["id"] == tip), None)
 
     edit_fails = 0                                            # this many `tip edit`s fail first
     edit_timeouts = 0                                         # this many `tip edit`s raise a subprocess timeout first (the edit lands)
