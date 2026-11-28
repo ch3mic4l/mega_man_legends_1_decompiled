@@ -6,6 +6,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
+| decomp | m7-permimport1fix1 r1 (mml-m7-permimport1fix1-r1): `docs/claims.md` (own row), `tools/permute.py`, `tests/test_permute.py`, `docs/commands.md` (permute rows), `docs/hard/hard-m7-permimport1.md` | live |
 | decomp | m7-permimport1 r1 (mml-m7-permimport1-r1): `docs/claims.md` (own row), `tools/permute.py`, `tools/permute_farm.py`, `tests/test_permute.py`, `tests/test_permute_farm.py`, `docs/commands.md` (permute rows), `docs/hard/hard-m7-permimport1.md`, `docs/hard/hard-m7-stperm8.md` (four dispositions and Carried paragraph) | released: audited seven zero starts, three replayed and four refused at preflight; farm test: lane tip (orchestrator) |
 | decomp | m7-stperm8 r1 (mml-m7-stperm8-r1): `docs/claims.md` (own row), `docs/hard/hard-m7-stperm8.md`, `src/ovl/st05/text_80116F7C.c`, `src/ovl/st05/text_8011A194.c`, `src/ovl/st13/text_80104F90.c`, `src/ovl/st14/text_8010CB98.c`, `src/ovl/st17/text_8010C36C.c`, `src/ovl/st1a/text_8011C870.c` (brief pool functions) | released: 17 pool rows measured and excluded under brief item 2; 0 eligible farm runs and 0 promotions; farm test: lane tip (orchestrator) |
 | lane3 | m7-retrotool11carry3 r1 (mml-m7-retrotool11carry3-r1): `docs/claims.md` (own row), `tools/reportlint.py`, `tests/test_reportlint.py` | released: O12 make assignment fix and regression controls validated; no farm test (tooling brief) |
