@@ -56,13 +56,15 @@ class SimHerdr:
     """One claude agent in PANE. `events` is [(time, fields)] applied as the virtual clock passes them; /clear and
     prompts react like Claude Code does unless told to ignore them."""
 
-    def __init__(self, clock, status="done", events=(), clear="works", prompt_lands_after=1, screen=""):
+    def __init__(self, clock, status="done", events=(), clear="works", prompt_lands_after=1, screen="",
+                 keep_name=False, rename_fails=0, rename_ignored=0):
         self.clock, self.calls = clock, []
         self.a = {"pane_id": PANE, "terminal_id": TERM, "agent": "claude", "agent_status": status, "cwd": "/co", "name": "mml-orchestrator", "interactive_ready": True,
                   "agent_session": {"kind": "id", "value": "old"}, "state_change_seq": 1, "completion_seq": 0,
                   "terminal_title_stripped": "MML Orchestrator"}
         self.events = sorted(events, key=lambda e: e[0])
         self.clear, self.lands_after, self.prompts, self.screen_text = clear, prompt_lands_after, 0, screen
+        self.keep_name, self.rename_fails, self.rename_ignored = keep_name, rename_fails, rename_ignored
         self.pane_terminal = None  # what `pane get` reports as the terminal (None: TERM)
         self.screen_reads, self.screen_ok_reads = 0, None  # screen_ok_reads: reads that succeed before every later one fails
         self.prompt_text, self.prompt_reads, self.prompt_fails = "", 0, False  # the styled screen Cycle.poll judges a null interactive_ready by
@@ -98,7 +100,8 @@ class SimHerdr:
         self.calls.append(("prompt", pane, text))
         if text == "/clear":
             if self.clear == "works":
-                self.at(0.5, agent_session={"kind": "id", "value": "new"}, name=None, agent_status="working")
+                extra = {} if self.keep_name else {"name": None}
+                self.at(0.5, agent_session={"kind": "id", "value": "new"}, agent_status="working", **extra)
                 self.at(3.0, agent_status="idle")
                 self.screen_text = "Welcome\nfresh"
             return
@@ -108,6 +111,21 @@ class SimHerdr:
 
     def keys(self, pane, *keys):
         self.calls.append(("keys", pane) + keys)
+
+    def rename(self, pane, name):
+        self.calls.append(("rename", pane, name))
+        if pane != PANE:
+            raise OSError("herdr agent rename failed (simulated: no such pane)")
+        if self.rename_fails:
+            if isinstance(self.rename_fails, int) and not isinstance(self.rename_fails, bool):
+                self.rename_fails -= 1
+            raise OSError("herdr agent rename failed (simulated)")
+        if self.rename_ignored:
+            if isinstance(self.rename_ignored, int) and not isinstance(self.rename_ignored, bool):
+                self.rename_ignored -= 1
+            return
+        if self.a is not None:
+            self.set(name=name)
 
     def screen(self, pane):
         self.screen_reads += 1
@@ -535,12 +553,40 @@ FAKE = textwrap.dedent(
             if text == "/clear":
                 st["clears"] = st.get("clears", 0) + 1
                 if not st.get("ignore_clear"):
-                    later(pid, 0.3, agent_session={"kind": "id", "value": "new"}, name=None, agent_status="working")
+                    upd = {"agent_session": {"kind": "id", "value": "new"}, "agent_status": "working"}
+                    if not st.get("keep_name_on_clear"):
+                        upd["name"] = None
+                    later(pid, 0.3, **upd)
                     later(pid, 0.6, agent_status="idle")
             else:
                 st["prompts"] = st.get("prompts", 0) + 1
                 if st["prompts"] > st.get("ignore_prompts", 0):
                     later(pid, 0.2, agent_status="working")
+            out = {"id": "x", "result": {"type": "ok"}}
+        elif args[:2] == ["agent", "list"]:
+            agents = []
+            for pid, a in st["agents"].items():
+                rec = dict(a, pane_id=pid)
+                if rec.get("name") is None:
+                    rec.pop("name", None)
+                agents.append(rec)
+            out = {"id": "x", "result": {"agents": agents, "type": "agent_list"}}
+        elif args[:2] == ["agent", "rename"]:
+            pid = resolve(args[2])
+            new_name = args[3]
+            fail = st.get("rename_fails", 0)
+            if fail:
+                if isinstance(fail, int) and not isinstance(fail, bool):
+                    st["rename_fails"] = fail - 1
+                err("rename_failed")
+            ign = st.get("rename_ignored", 0)
+            if ign:
+                if isinstance(ign, int) and not isinstance(ign, bool):
+                    st["rename_ignored"] = ign - 1
+            else:
+                st["agents"][pid]["name"] = new_name
+                if isinstance(st["agents"][pid].get("state_change_seq"), int):
+                    st["agents"][pid]["state_change_seq"] += 1
             out = {"id": "x", "result": {"type": "ok"}}
         elif args[:2] == ["agent", "send-keys"]:
             pid = resolve(args[2])
@@ -1407,6 +1453,10 @@ def test_no_herdr_write_call_exists_outside_the_guarded_function():
     assert calls, "the guarded writes disappeared from the file?"
     for n in calls:
         assert enclosing(n) == ["Cycle", "send"], f"line {n.lineno}: a write outside Cycle.send: {enclosing(n)}"
+    rename_calls = [n for n in ast.walk(tree) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == "rename"]
+    assert rename_calls, "the guarded rename disappeared from the file?"
+    for n in rename_calls:
+        assert enclosing(n) == ["Cycle", "restore_name"], f"line {n.lineno}: a rename outside Cycle.restore_name: {enclosing(n)}"
     # the verbs of the herdr command line live only in the transport methods of Herdr
     verbs = {"prompt", "send-keys", "send-text", "rename", "close", "resize", "move", "split", "start"}
     for n in ast.walk(tree):
@@ -1415,7 +1465,7 @@ def test_no_herdr_write_call_exists_outside_the_guarded_function():
             if isinstance(first, ast.Constant) and first.value in ("agent", "pane"):
                 second = n.args[1] if len(n.args) > 1 else None
                 if isinstance(second, ast.Constant) and second.value in verbs:
-                    assert enclosing(n) in (["Herdr", "prompt"], ["Herdr", "keys"]), f"line {n.lineno}: herdr {first.value} {second.value} outside the transport"
+                    assert enclosing(n) in (["Herdr", "prompt"], ["Herdr", "keys"], ["Herdr", "rename"]), f"line {n.lineno}: herdr {first.value} {second.value} outside the transport"
     src = (REPO / "tools" / "session_cycle.py").read_text()
     assert src.count("subprocess.run(") == 1 and src.count("subprocess.Popen(") == 1  # the herdr transport, and the detached copy of ourselves
 
@@ -2219,3 +2269,98 @@ def test_auto_compact_next_on_the_footer_line_as_the_real_screen_drew_it_is_acce
 def test_auto_compact_next_with_anything_else_is_refused(line):
     ok, why = sc.screen_prompt(with_notice(" " * 28 + line))
     assert not ok and why, line
+
+
+# -- m7-cyclename1: re-apply and verify the orchestrator pane's Herdr agent name after /clear --
+
+def _agent_list_name(env, pane=PANE):
+    p = subprocess.run(["herdr", "agent", "list"], capture_output=True, text=True, env=env.env(), timeout=10)
+    assert p.returncode == 0, p.stderr
+    agents = json.loads(p.stdout)["result"]["agents"]
+    by_pane = {a["pane_id"]: a for a in agents}
+    return by_pane[pane].get("name")
+
+
+def test_name_kept_after_clear_does_not_rename(env):
+    env.st["keep_name_on_clear"] = True
+    env.save()
+    assert _agent_list_name(env) == "mml-orchestrator"
+    r = env.run("--foreground", *FAST)
+    assert r.returncode == 0, r.stderr
+    assert _agent_list_name(env) == "mml-orchestrator"
+    renames = [c for c in env.load()["calls"] if c[:2] == ["agent", "rename"]]
+    assert renames == []
+
+
+def test_name_dropped_after_clear_is_renamed_and_verified(env):
+    assert _agent_list_name(env) == "mml-orchestrator"
+    r = env.run("--foreground", *FAST)
+    assert r.returncode == 0, r.stderr
+    assert _agent_list_name(env) == "mml-orchestrator"
+    calls = env.load()["calls"]
+    renames = [i for i, c in enumerate(calls) if c[:2] == ["agent", "rename"]]
+    assert len(renames) == 1
+    assert calls[renames[0]] == ["agent", "rename", PANE, "mml-orchestrator"]
+    assert calls[renames[0] + 1] == ["agent", "get", PANE]
+    assert "restored pane" in env.log() and "verified" in env.log()
+
+
+def test_name_dropped_restores_original_orchestrator_name(env):
+    env.agent(name="custom-orch")
+    assert _agent_list_name(env) == "custom-orch"
+    r = env.run("--foreground", *FAST)
+    assert r.returncode == 0, r.stderr
+    assert _agent_list_name(env) == "custom-orch"
+    renames = [c for c in env.load()["calls"] if c[:2] == ["agent", "rename"]]
+    assert renames == [["agent", "rename", PANE, "custom-orch"]]
+
+
+def test_rename_transient_failure_retries_and_succeeds(env):
+    env.st["rename_fails"] = 2
+    env.save()
+    r = env.run("--foreground", *FAST)
+    assert r.returncode == 0, r.stderr
+    assert _agent_list_name(env) == "mml-orchestrator"
+    renames = [c for c in env.load()["calls"] if c[:2] == ["agent", "rename"]]
+    assert len(renames) == 3
+    assert "attempt 3/" in env.log()
+
+
+def test_rename_command_failure_fails_loudly(env):
+    env.st["rename_fails"] = True
+    env.save()
+    r = env.run("--foreground", *FAST)
+    assert r.returncode == 1
+    assert "FAILED" in r.stderr and "could not restore" in r.stderr
+    assert "FAILED" in env.log() and "could not restore" in env.log()
+    renames = [c for c in env.load()["calls"] if c[:2] == ["agent", "rename"]]
+    assert len(renames) == sc.RENAME_ATTEMPTS
+    assert [s[3] for s in env.sends() if s[1] == "prompt"] == ["/clear"]
+
+
+def test_rename_unverified_by_agent_get_fails_loudly(env):
+    env.st["rename_ignored"] = True
+    env.save()
+    r = env.run("--foreground", *FAST)
+    assert r.returncode == 1
+    assert "FAILED" in r.stderr and "could not restore" in r.stderr
+    renames = [c for c in env.load()["calls"] if c[:2] == ["agent", "rename"]]
+    assert len(renames) == sc.RENAME_ATTEMPTS
+    assert [s[3] for s in env.sends() if s[1] == "prompt"] == ["/clear"]
+
+
+def test_restore_name_refuses_to_overwrite_unrelated_name(checkout, tmp_path):
+    cyc, sim, clock = make(checkout, tmp_path)
+    orig = sim.prompt
+
+    def prompt(p, t):
+        r = orig(p, t)
+        if t == "/clear":
+            sim.at(1.0, name="somebody-else")
+        return r
+
+    sim.prompt = prompt
+    with pytest.raises(sc.Failed, match="named 'somebody-else'.*not renaming"):
+        cyc.run()
+    assert not any(c[0] == "rename" for c in sim.calls)
+    assert sent_texts(sim) == ["/clear"]

@@ -93,6 +93,12 @@ void pc_pad_vblank(void) {
     }
 }
 
+void pc_pad_refresh_now(void) {
+    if (p.started) {
+        refresh();
+    }
+}
+
 void pc_pad_set_mask(u16 mask) {
     p.mask = mask;
 }
