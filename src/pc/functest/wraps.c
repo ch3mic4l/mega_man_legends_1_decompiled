@@ -3418,3 +3418,11 @@ s32 __real_Actor_has_weapon_action(s8 *p);
 s32 __wrap_Actor_has_weapon_action(s8 *p){
     return ft_hook_pcbounds5_waves?(s32)ft_hook_pcbounds5_waves(PB5_ACTION,FTG_ARG(p),0,0):__real_Actor_has_weapon_action(p);
 }
+
+/* Stg_slot_emitter_spiral_step's same-overlay draw in st0b and st0d (stg_slot_emitter_spiral_step.c; FUNCTEST_OVL_DOUBLES): FTG_D, the generic hook */
+FTG_D(FTG_ST0B_SPIRAL_DRAW, st0b__Stg_draw_slot_pair_spiral, (void *a, s32 b, s8 c), (a, b, c), a, b, c)
+FTG_D(FTG_ST0D_SPIRAL_DRAW, st0d__Stg_draw_slot_pair_spiral, (void *a, s32 b, s8 c), (a, b, c), a, b, c)
+
+/* St05_step_attack_actor_shadow's same-overlay effect (st05_St05_step_attack_actor_shadow.c; FUNCTEST_OVL_DOUBLES) and the shadow-queue hook (wraps.h) */
+FTG_DR(FTG_ST05_APPEND_ATTACK_NEAR, st05__St05_append_attack_near_objects, (StgRec * a), (a), a, 0, 0)
+FtShadowGround *ft_hook_shadow_ground;

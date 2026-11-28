@@ -85,3 +85,22 @@ profiles:
     assert out[1] == us.join(["reviewer", "claude", "--model", "claude-opus-5-5", "--effort", "medium", "-n", "MML Reviewer",
                               "--remote-control", "MML Reviewer", DENY])
     assert out[2].split(us)[-1] == "MML Reviewer 2" and out[3].split(us)[-1] == "MML Coder"
+
+
+def test_start_args_prints_one_panes_claude_arguments_one_per_line(tmp_path):
+    f = tmp_path / "p.yaml"
+    f.write_text("""active: lean
+profiles:
+  lean:
+    coders: {agent: claude, model: claude-opus-5-5, effort: medium}
+    hard_coders: {agent: codex, model: gpt-6.1-sol, effort: medium}
+    reviewers: {agent: codex, model: gpt-6.1-sol, effort: medium}
+""")
+    run = lambda *a: subprocess.run([sys.executable, str(REPO / "tools" / "team_profile.py"), "--file", str(f), *a], capture_output=True, text=True)  # noqa: E731
+    a, b = run("--start-args", "mml-coder2"), run("--start-args", "coder2")
+    assert a.returncode == 0 and a.stdout == b.stdout == "--model\nclaude-opus-5-5\n--effort\nmedium\n-n\nMML Coder 2\n--remote-control\nMML Coder 2\n"
+    c = run("--start-args", "mml-coder5")
+    assert c.returncode == 4 and c.stdout == "" and "runs codex" in c.stderr
+    assert run("--start-args", "mml-coder5", "--agent", "codex").returncode == 0
+    assert run("--start-args", "mml-nobody").returncode == 2
+    assert run("--start-args", "coder2", "coder3").returncode == 2 and run("--start-args", "coder2", "--show").returncode == 2

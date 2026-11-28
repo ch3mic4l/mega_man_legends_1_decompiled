@@ -8,7 +8,9 @@ separator 0x1F (no argument holds it; the helper refuses one that does):
     KEY <US> claude|codex <US> ARG <US> ARG ...        per role key (coder, coder2 .. coder6, reviewer, reviewer2 .. 6):
                                                        the arguments after `herdr agent start NAME --kind KIND --`
 
-`--show` prints the same as readable shell words instead. The profile file stays the source of truth (docs/team.md,
+`--show` prints the same as readable shell words instead. `--start-args NAME` (m7-claudefresh1) prints one pane's arguments only, one per line, for
+Servbot's relaunch of an outdated Claude Code (config/servbot.yaml `claude.start`); NAME is the herdr name (`mml-coder2`) or the key (`coder2`), and a
+pane whose spec is not `--agent` (default claude) is refused (exit 4), so a pane switched to another agent is never started as Claude. The profile file stays the source of truth (docs/team.md,
 "Model profiles"):
 
   * groups: coders = mml-coder .. mml-coder4, hard_coders = mml-coder5 / mml-coder6, reviewers = mml-reviewer .. 6;
@@ -150,13 +152,22 @@ def load(path):
     return data
 
 
+def argv_keys(argv, a):
+    """True when role keys were given on the command line (argparse fills in the default list otherwise)."""
+    return a.keys is not KEYS
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--file", required=True, help="the profile file (config/team-profiles.yaml)")
     ap.add_argument("--profile", help="resolve this profile instead of the file's active one")
     ap.add_argument("--show", action="store_true", help="readable shell words instead of the records team.sh reads")
+    ap.add_argument("--start-args", metavar="NAME", help="only this pane's arguments, one per line (Servbot's Claude relaunch)")
+    ap.add_argument("--agent", default="claude", choices=AGENTS, help="with --start-args: the agent the pane must run (default claude; else exit 4)")
     ap.add_argument("keys", nargs="*", default=KEYS, help="role keys (default: all twelve panes)")
     a = ap.parse_args(argv)
+    if a.start_args is not None and (a.show or argv_keys(argv, a)):
+        ap.error("--start-args takes no role keys and no --show")
     if not os.path.exists(a.file):
         print(f"team_profile: {a.file} does not exist", file=sys.stderr)
         return 3
@@ -165,6 +176,20 @@ def main(argv=None):
         active = a.profile or data.get("active")
         if not isinstance(active, str) or active not in data["profiles"]:
             raise ProfileError(f"{a.file}: active profile {active!r} is not in profiles")
+        if a.start_args is not None:
+            key = a.start_args[4:] if a.start_args.startswith("mml-") else a.start_args
+            if key not in KEYS:
+                raise ProfileError(f"unknown pane {a.start_args!r}")
+            spec = resolve(data["profiles"], active, group_of(key), key)
+            if spec["agent"] != a.agent:
+                print(f"team_profile: mml-{key} runs {spec['agent']} in profile {active}, not {a.agent}", file=sys.stderr)
+                return 4
+            args = start_args(spec, key, os.environ, os.environ.get("HOME", ""))
+            bad = [x for x in args if US in x or "\n" in x or not x]
+            if bad:
+                raise ProfileError(f"mml-{key}: argument {bad[0]!r} is empty or holds a separator")
+            print("\n".join(args))
+            return 0
         lines = [f"profile {active}" if a.show else f"profile{US}{active}"]
         for key in a.keys:
             if key not in KEYS:

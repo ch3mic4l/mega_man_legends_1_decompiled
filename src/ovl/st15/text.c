@@ -1213,7 +1213,7 @@ extern u16 D_801030EC[];
  * - c0) * f0D / f0C (signed division), and the result is stored with mask 0x8000 set in the
  * halfword D_800AD168[base + i]. When D_801030EC[k] is 0 instead: only if f0D == 0,
  * func_800176DC(prev_image, D_800AD168 + base, count / 16). */
-#ifdef NON_MATCHING
+/* FAKEMATCH(frame-pad): the unused frame local gives the original's 48 B frame (ra at sp+40, nothing else live in it); its frame siblings are in other overlays (refused 2026-11-04, 2026-11-07: same-file sibling only) */
 void Stg_anim_palette_step(StgRec *rec) {
     s32 k = rec->f03 * 3;
     s32 base = D_801030E8[k];
@@ -1246,9 +1246,6 @@ void Stg_anim_palette_step(StgRec *rec) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", Stg_anim_palette_step);
-#endif
 
 /* Moves the animation record to its next command (called by Stg_anim_update); -1 when the list has ended.
  * Steps an animation script. prev_image = cur_image. With ctl the signed control byte of the current entry:
