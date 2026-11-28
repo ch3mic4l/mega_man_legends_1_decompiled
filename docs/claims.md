@@ -6,6 +6,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
+| decomp | m7-retromodel1 r1 (mml-m7-retromodel1-r1): `docs/claims.md` (own row), `tools/orch/retro_queue.py`, `tests/test_retro_queue.py`, `docs/commands.md` (retro_queue row only) | LIVE |
 | decomp | m7-wetmix1 r1 (mml-m7-wetmix1-r1): `docs/claims.md`, `tests/test_wet_compare.py` | released: mixed-tick test catches removal of the opening note guard; farm test: lane tip (orchestrator) |
 | decomp | m7-doccarry1 r1 (mml-m7-doccarry1-r1): `docs/claims.md`, `docs/pc-port.md`, `docs/hard/hard-m7-fnltriage2.md` | released: clarified R4 RTPT timing and restored M27 wording in P001/P175. Docs-only brief exempts this task from farm testing. |
 | farmhits | m7-sbagentcfg1 r1 (mml-m7-sbagentcfg1-r1): `docs/claims.md`, `docs/team.md` (daily Servbot overlays), `tests/test_servbot_config.py` | released: installed overlay checks and exact reviewer2 label controls pass; no farm test (brief) |
