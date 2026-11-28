@@ -1147,3 +1147,44 @@ and energy checks, and rerun all 15 descendants. Budget at least another
 3.5-hour repair box plus roughly 25 minutes per whole-chain farm verdict;
 the combat divergence makes a completion estimate uncertain. Private
 controllers, cards and captures remain under ignored task evidence, never git.
+
+### Train split traced to pad/vblank phase, m7-cdphase8 r1 (2026-11-27)
+
+The accepted unchanged controller was replayed with full 2 MiB RAM snapshots
+at every loop top from 5700 through 5745, then with pad stores and vblanks
+traced around 5742. The whole Player_work record (0x5f4 bytes) agrees at
+5742. At 5743 its first differing byte is +0x94 in the pose/animation area;
+held/edge at +0x11c/+0x11e are PC 0x8610/0x8210 versus Redux 0x0400/0.
+Geometry still agrees at 5743; x/z/yaw split at 5744 as previously recorded.
+Game_work agrees throughout 5741 through 5744. Other RAM regions already
+contain differences, including native pointer/render storage; these captures
+do not establish whole-machine identity or classify every actor-pool byte.
+Native PC RNG state has no corresponding field in these Redux captures.
+
+The causal processed-input store is Pad_update (MATCHING, 0x800121ac),
+whose store at 0x80012214 writes PadState.now at 0x800c0c26. Its inputs
+differ: on PC pass 5742 reads raw 0x79ef and computes 0x8610, while Redux
+reads 0xfbff and computes 0x0400. Redux receives raw 0x79ef later in that
+pass and processes it at 5743. This persists into the next loop-top capture;
+it is not a half-written observer sample or a different Pad_update formula.
+
+At the loop top entering 5742, PC Frame_vsync_count is 1 against wait limit
+2, so pc_hook_idle supplies a vblank and pc_pad_vblank refreshes the pad
+before Pads_update. Redux already has count 2 and skips that wait; its next
+GPU vblank, frame 13608, arrives during game work after Pads_update. Thus
+the same loop-top press is consumed in different gameplay passes. PC's
+post-thread charging path and Redux's execution distribute vblanks across
+the loop differently. This is classification (b), a timing-model boundary
+mismatch, rather than evidence for repairing a FUNCTIONAL game body.
+
+No unique replacement gameplay cost or charging phase follows from this
+trace. R4 freezes the gameplay calibration, and the November 26 ruling
+preserves original setup timing. Should a follow-up measure and revise the
+frozen gameplay-thread CPU phase/cost while retaining original setup rates,
+150-tick vblanks and every comparison? This attempt stops at that question;
+no guessed charge adjustment, moved press or relaxed comparison is applied.
+The default remains cpu. The six train gates, fifteen descendants and
+maingate energy-0 repair remain blocked behind that timing repair, followed
+by the complete charged farm gate. Budget another measurement/repair box
+before estimating those route validations. Raw RAM and private observers
+are retained only under ignored `.team/m7-cdphase8-r1-keep/`.
