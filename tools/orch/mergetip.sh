@@ -2,6 +2,7 @@
 # here make check + make pc-check + make pc + the pytest files it touches (tools/orch/mergetests.py) on the merged tree, then commit. No push: the full gate (with pc-san) runs twice a day and pushes.
 # usage: bash tools/orch/mergetip.sh LANE SHA "what it contains"
 # first the demotion tripwire (tools/demotecheck.py, m7-demtrip1; below): an unnamed demotion is CHECK FAILED before any merge
+# exit 0: merged with checks, or tip already contained in master (no checks); a hand run does not mark the tip merged.
 # exit 3 (nothing touched): a gate holds .team/orch/gate.lock, another mergetip.sh holds .team/orch/mergetip.lock, or a merge is open
 # (MERGE_HEAD; m7-mergeguard1); 2: usage; 1: a conflict left open or a failed check (every refused file
 # named in one last line, the other conflicted files resolved and staged: m7-uniondup3), or a merge git refused itself (`MERGE REFUSED
