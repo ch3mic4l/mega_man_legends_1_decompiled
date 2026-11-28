@@ -6,6 +6,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
+| lane4 | m7-retrowake1 r1 (mml-m7-retrowake1-r1): `docs/claims.md` (own row), `docs/team.md` (retro timer and wake close) | LIVE |
 | lane4 | m7-sbagent1 r1 (mml-m7-sbagent1-r1): `docs/claims.md`, `~/servbot:servbot/core.py`, `~/servbot:servbot/dispatch.py`, `~/servbot:servbot/web.py`, `~/servbot:tests/test_dispatch.py`, `~/servbot:tests/test_relaunch.py`, `~/servbot:tests/test_web.py`, `~/servbot:README.md` (worktree branch `sbagent1`) | released: Servbot branch `sbagent1` at `2926e35b7a14513d7819e67fbc2193fbcc0905b1`, 509 tests passed, ready for orchestrator install; farm test: lane tip (orchestrator) |
 | decomp | m7-wetmix1 r1 (mml-m7-wetmix1-r1): `docs/claims.md`, `tests/test_wet_compare.py` | released: mixed-tick test catches removal of the opening note guard; farm test: lane tip (orchestrator) |
 | decomp | m7-doccarry1 r1 (mml-m7-doccarry1-r1): `docs/claims.md`, `docs/pc-port.md`, `docs/hard/hard-m7-fnltriage2.md` | released: clarified R4 RTPT timing and restored M27 wording in P001/P175. Docs-only brief exempts this task from farm testing. |
