@@ -47,6 +47,8 @@ returns only once that whole group is gone (after the SIGKILL too, however long 
 closes its descriptors or leaves them open cannot cut the wait short. The failures and the running test come first from
 pytest's own report hooks (tools/orch/pytest_hook/mergetests_hook.py, `-p mergetests_hook`: whole node ids, spaces too, as in
 `test_x[MML Coder]`), then from the progress text.
+At the cap the active identities are captured before SIGINT teardown finishes their hook events; the result explicitly says
+`cut off`, retains those names, and keeps the existing INCONCLUSIVE (exit 0) versus observed failure (exit 1) policy.
 """
 import argparse
 import contextlib
@@ -310,10 +312,15 @@ def run_call(cmd, timeout, extra_env=None):
                 open(Path(d) / "err", "w+", encoding="utf-8", errors="replace") as fe:
             p = subprocess.Popen(cmd, text=True, stdout=fo, stderr=fe, stdin=subprocess.DEVNULL, env=env, start_new_session=True)
             capped, settled = False, True
+            cutoff = ""
             try:
                 p.wait(timeout=timeout)
             except subprocess.TimeoutExpired:
                 capped = True
+                # Save the active identities before SIGINT teardown writes finish events.
+                fo.flush()
+                cutoff = (xdist_progress if workers_from_env() else progress)(
+                    Path(d, "out").read_text(errors="replace"), ev.read_text(errors="replace"))[1] or ""
                 with contextlib.suppress(ProcessLookupError):
                     os.killpg(p.pid, signal.SIGINT)
                 if not wait_group(p, GRACE):
@@ -341,7 +348,10 @@ def run_call(cmd, timeout, extra_env=None):
             if not settled:             # m7-harden3 (harden2 review P2 #3): bounded; a group that never empties fails the call
                 return (UNSETTLED, out, err + f"\nmergetests: process group {p.pid} did not empty within {KILL_WAIT:g} s after "
                         f"SIGKILL ({leader or 'its census never settled'})\n", capped, ev.read_text(errors="replace"))
-            return p.returncode, out, err, capped, ev.read_text(errors="replace")
+            events = ev.read_text(errors="replace")
+            if capped:
+                events += "\n" + json.dumps(["cutoff", cutoff]) + "\n"
+            return p.returncode, out, err, capped, events
 
 
 NODEID = r"tests/[^\s:]+\.py(?:::[^\s\[]+(?:\[[^\n]*?\])?)"      # a param id may hold spaces: `test_x[MML Coder]`
@@ -552,15 +562,23 @@ def main(argv=None):
         capped = capped or rc == 124
         if rc != 0 or capped:
             bad, running = (xdist_progress if workers else progress)(out, events)
+            if capped:
+                for line in events.splitlines():
+                    try:
+                        kind, node = json.loads(line)
+                    except (ValueError, TypeError):
+                        continue
+                    if kind == "cutoff" and isinstance(node, str) and node:
+                        running = node
             found = list(dict.fromkeys(FAILED.findall(out) + bad))
             if capped and not found:
                 # the cap ran out with no failure seen: inconclusive, not a failure (t193/t194 2026-11-20 aborted on bare timeouts);
                 # the merge goes on and the gate runs the full suite
-                print(f"mergetests: INCONCLUSIVE timeout after {left} s with no failure (running: {running or 'not known'}; "
+                print(f"mergetests: INCONCLUSIVE timeout after {left} s with no failure; cut off (running: {running or 'not known'}; "
                       f"stopped with SIGINT, SIGKILL after {GRACE:g} s); the gate covers the rest")
                 return 0
             if capped:
-                print(f"mergetests: the {left} s cap hit (running: {running or 'not known'}) after a failure; the run FAILED")
+                print(f"mergetests: the {left} s cap hit; cut off (running: {running or 'not known'}) after a failure; the run FAILED")
             ids += found or [f"pytest exit {rc}"]
             break
     if not ids:

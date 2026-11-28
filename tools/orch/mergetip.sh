@@ -44,6 +44,16 @@ refuse() {  # FILE REASON
   echo "MERGE CONFLICT in $LANE: $1 ($2)"
   refused+=("$1")
 }
+# Remove byte-for-byte data-row copies, resetting only at a header followed by a separator.
+# Blank lines and prose keep the seen rows; separators are preserved. Malformed tables still fail claimslint.
+claims_dedup() {
+  awk 'NR==FNR { if (/^\|[-| :]+\|$/) hdr[FNR-1] = 1; next }
+       /^\|[-| :]+\|$/ { print; next }
+       FNR in hdr { delete seen; print; next }
+       /^\|/ { if ($0 in seen) next; seen[$0] = 1 }
+       { print }' "$1" "$1" > "$S/claims.unique" \
+    && cat "$S/claims.unique" > "$1"
+}
 # the three index stages of conflicted file $1 into $S/mt.base, mt.u, mt.theirs (m7-symunion1fix): a missing stage (a delete/modify
 # or add/add conflict) exits 1 with the file left unmerged; before, the failed read left an empty input and the resolver staged a
 # truncated file
@@ -135,9 +145,10 @@ if [ "$mres" != 0 ]; then
         cp "$S/mt.u" "$S/mt.ours" && git merge-file --union "$S/mt.u" "$S/mt.base" "$S/mt.theirs" >> "$L" 2>&1 \
           || { refuse "$f" "git merge-file --union failed; see $L; merge left open for the orchestrator"; continue; }
         # docs/claims.md (m7-orchtool1; t234 2026-11-21: the union put 89 copies of master's rows after a blank line): the union result
-        # must pass claimslint and add no exact copy of a row OURS has; else Git's conflict stays open (nothing staged) for the orchestrator
-        if [ "$f" = docs/claims.md ] && ! .venv/bin/python tools/claimslint.py --ours "$S/mt.ours" "$S/mt.u" >> "$L" 2>&1; then
-          refuse "$f" "the union merge fails tools/claimslint.py or copies a row master already has; see $L; merge left open for the orchestrator"
+        # drops exact copied rows, then must pass claimslint; else Git's conflict stays open for the orchestrator
+        if [ "$f" = docs/claims.md ] && ! { claims_dedup "$S/mt.u" \
+          && .venv/bin/python tools/claimslint.py "$S/mt.u" >> "$L" 2>&1; }; then
+          refuse "$f" "the union merge fails tools/claimslint.py after exact-row deduplication; see $L; merge left open for the orchestrator"
           continue
         fi
         # docs/naming/*.md, docs/naming-log/*.md (the parts since m7-namesplit1; before, docs/naming.md, docs/naming-log.md: m7-uniondup1;
@@ -229,7 +240,7 @@ unmerged() { [ -n "$(git ls-files -u -- "$1")" ]; }
 if ! unmerged docs/claims.md && ! git diff --cached --quiet HEAD -- docs/claims.md; then
   arch=()
   git show :docs/claims-archive.md > "$S/mt.archive" 2>/dev/null && arch=(--archive-file "$S/mt.archive")
-  if ! git show :docs/claims.md > "$S/mt.claims" 2>> "$L"; then
+  if ! { git show :docs/claims.md > "$S/mt.claims" 2>> "$L" && claims_dedup "$S/mt.claims"; }; then
     refuse docs/claims.md "could not read the staged table; see $L; merge left staged for the orchestrator"
   elif ! .venv/bin/python tools/claimslint.py "${arch[@]}" "$S/mt.claims" > "$S/cl.log" 2>&1; then
     cat "$S/cl.log" >> "$L"
@@ -247,6 +258,11 @@ $(sed -n '/ row(s) out of /!s/^claimslint: --archive: /  /p' "$S/sw.log")"
     else
       [ -s "$S/sw.log" ] && cat "$S/sw.log" >> "$L"
       refuse docs/claims.md "the merged table fails tools/claimslint.py; see $L; merge left staged for the orchestrator"
+    fi
+  else
+    # A clean merge=union can copy rows too. Install only a linted result.
+    if ! { cp "$S/mt.claims" docs/claims.md && git add docs/claims.md; }; then
+      refuse docs/claims.md "could not stage the deduplicated table; see $L"
     fi
   fi
 fi
