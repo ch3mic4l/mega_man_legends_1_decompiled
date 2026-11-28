@@ -1734,6 +1734,12 @@ with flags `0x00` and `0x01`, then keys on voice 0 once at pitch `0x1000`. It re
 ENDX and ENVX with MIPS halfword loads and issues no KOFF. The Lua reader
 `redux/r4_envx_end.lua` prints the guest's result table. The run used the CPU-clocked
 capture build of Redux based on `6a5223a169b6fff6001128f505c5906f586a424d`.
+With `TMPDIR` set to the assigned scratch root, build and run the guest, then
+print the CPU mailbox and the voice-0 ENVX column from the CPU-clocked SPU tap.
+
+```sh
+.venv/bin/python tools/pc/r4_envx_end.py --redux bin/pcsx-redux/pcsx-redux
+```
 
 | Nominal samples after KON | CPU timer ticks | CPU ENDX bit 0 | CPU ENVX | Mixer ENVX at sample offset |
 |---:|---:|---:|---:|---:|
@@ -1778,15 +1784,32 @@ These sources agree that Redux's CPU ENVX is stale after a non-repeating, non-no
 voice has finished. The synthetic result establishes the Redux mismatch. R-Q3 still
 covers the exact transition and timing on real hardware.
 
-For the S20 replay, a local Lua execution breakpoint at `0x80072d44` changes the
+For the S20 replay, `MML_R4_ENVX_FIX=1` enables `redux/r4_envx_fix.lua` in
+the libsnd probe. Its Lua execution breakpoint at `0x80072d44` changes the
 return value of the allocator's ENVX halfword load at `0x80072d3c`. It uses the
-voice index from `a0` and the live SPU state from a synchronized in-memory
-Redux snapshot. It returns zero for a nonzero read only if ENDX is set, the
-ADPCM decoder has stopped, the voice is off with no KOFF or noise, and the
-live envelope is already zero. ENDX alone also covers repeat blocks and can
+voice index from `a0`, the bank pointer at `0x800908d0` with a 16-byte stride,
+and the live SPU state from a synchronized in-memory Redux snapshot. It returns
+zero for a nonzero read only if ENDX is set, the ADPCM decoder has stopped,
+the voice is off with no noise or KOFF since its last KON, and the live
+envelope is already zero. ENDX alone also covers repeat blocks and can
 precede mixer exhaustion. The hook runs during vsyncs 14899–15499 of the
 same cold-boot route and changes only the CPU register carrying the readback.
 All 39 replacements were voice 7 reads of `0x7fff` at vsyncs 14980–15019.
+
+With `P` set to the same [cold-boot controller route](#scratch-diagnostic-and-windows)
+and `TMPDIR` set to the assigned scratch root, replay and compare against the
+retained native WAV and its matching allocation trace from r4sched1.
+
+```sh
+D="$PWD/build/pc/r4envx1"
+mkdir -p "$D"
+SDL_AUDIODRIVER=dummy MML_R4_ENVX_FIX=1 MML_REDUX_SPU_LIVE=1 MML_REDUX_SPU_STORES=1 \
+  MML_REDUX_SPU_WAV="$D/applied.wav" \
+  .venv/bin/python tools/pc/redux_libsnd.py $P --until-pass 7600 --timeout 1500 \
+  --redux bin/pcsx-redux/pcsx-redux --out "$D/applied" --log "$D/applied.log"
+.venv/bin/python tools/pc/wet_compare.py --redux "$D/applied.wav" \
+  --native build/pc/r4sched1/native.wav --jingle-trace build/pc/r4sched1/native.log --require
+```
 
 The first jingle KON still lands at Redux sample 10949145. The second KON
 remains at +747 in Redux and +735 in native. Corrected readback first changes
