@@ -1190,3 +1190,71 @@ maingate energy-0 repair remain blocked behind that timing repair, followed
 by the complete charged farm gate. Budget another measurement/repair box
 before estimating those route validations. Raw RAM and private observers
 are retained only under ignored `.team/m7-cdphase8-r1-keep/`.
+
+### Train thread cost and accumulated phase, m7-cdphase9 r1 (2026-11-28)
+
+The accepted R3a controller and its street3 parent were replayed in Redux
+(`-interpreter -softgpu`) and the retained charged PC build from cdphase8.
+The Redux probe times the `Thread_slots_run` call at 0x80011e70 through its
+return at 0x80011e78. The PC probe times entry through the first instruction
+of `Sound_frame_step`, after `pc_hook_cpu_threads`. PC ticks include the
+charged library work inside the threads. One tick is 3,763.2 Redux cycles.
+Three Redux replays with successively more breakpoints produced identical
+route traces and identical cycles at the shared probe points.
+
+| Pass | Redux cycles | Redux ticks | Charged PC ticks | Vblanks Redux / PC | RTPT Redux / PC |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 5738 | 1,120,097 | 297.65 | 271 | 2 / 1 | 1484 / 1484 |
+| 5739 | 1,105,196 | 293.68 | 264 | 2 / 1 | 1450 / 1450 |
+| 5740 | 1,097,664 | 291.68 | 271 | 2 / 1 | 1484 / 1484 |
+| 5741 | 1,046,200 | 278.01 | 247 | 2 / 1 | 1355 / 1355 |
+| 5742 | 1,014,952 | 269.70 | 234 | 2 / 1 | 1283 / 1283 |
+| 5743 | 977,897 | 259.86 | 228 | 2 / 1 | 1274 / 1250 |
+
+RTPT totals from the linked main and st1d instruction sites and the PC
+counter agree on 143 of the 151 paired passes (5600–5750). On 5742,
+`Game_step_frame` spends 64.90 ticks from its first call through the
+simulation before `Camera_scene_step`, then 15.22 more through camera,
+collision and stage work before `Scene_draw_step`. Neither section runs an
+RTPT. Scene drawing spends 114.75 ticks for 608 RTPTs. `Actor_draw_all`
+spends 33.71 ticks for 401 RTPTs, and the jointed pools spend 38.62 for 274.
+At 684 cycles per RTPT those three draw sections would receive 110.51,
+72.89 and 49.80 ticks respectively. At 5738–5741 actor drawing uses the same
+401 RTPTs in 23.00–23.19 ticks. The second vblank is inside actor drawing
+at 5742 and inside scene drawing at 5738–5741, so the measured section
+spans include interrupt work in different places. A total RTPT count does
+not isolate the simulation work, draw paths or interrupts.
+
+The archived R4 samples were paired by pass using `sched`/`schedret` and
+the PC stats from the 684-cycle runs. For the 0.7-tick base plus 684 cycles
+per RTPT, the median signed and absolute errors (Redux minus model) are
+−0.32 / 5.07 ticks over 1,870 tree passes, +3.55 / 7.38 over 3,300 Clozer
+walk passes and +0.17 / 14.32 over 2,200 P4 passes. These are charge-only
+errors, including load passes and any late route divergence. At 925 RTPTs,
+tree pass 6311 takes 147.92 ticks and 6650 takes 182.71. At 677 RTPTs,
+Clozer pass 7886 takes 114.17 ticks and 5870 takes 160.32. On the train,
+Redux is already 7.65–42.69 ticks ahead of the PC's measured thread work
+on every paired pass 5600–5737. A new global RTPT rate would miss the
+workload and phase differences shown by these controls.
+
+Redux has count 2 at every loop top 5730–5744. The charged PC has count 1
+at every top 5600–5751 and supplies a vblank in the idle wait. By 5742
+Redux enters the threads 50.94 ticks before its next vblank. The PC enters
+3 ticks after an idle vblank. Redux's thread return to the following top
+takes 3.52–4.57 ticks in the six passes, against less than one charged PC
+tick. A debugger control substituted each measured Redux duration for the
+PC post-thread charge from 5738 onward (keeping existing in-thread library
+charges). Only the top at 5739 reached count 2 and the input still arrived
+early at 5742. Starting the same substitution at 5600 gave count 2 at
+the tops of 5733–5743. The input became 0x8610 at 5743 on both sides and
+the full Player_work records match at loop tops 5742–5745 against the
+retained Redux RAM. The control still takes an idle vblank at 5744 where
+Redux skips it. It demonstrates how duration and lead-in phase affect the
+split. It uses measured per-pass values for diagnosis and supplies no
+runtime timing rule or full route equivalence.
+
+The default and setup charges stay under R4. The next model needs a native
+work signal for the measured simulation outside the projection pipeline and
+separate timing for the draw paths, validated over the lead-in and the R4
+controls. The six train milestones, accepted parent, maingate energy-0 and
+input check, fifteen descendants and charged farm gate remain open.
