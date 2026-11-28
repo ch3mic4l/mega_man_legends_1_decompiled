@@ -126,6 +126,12 @@ def test_jingle_trace_rejects_duplicate_opening_voice():
         wc.jingle_key_sample(trace.splitlines())
 
 
+def test_jingle_trace_rejects_mixed_opening_note_ticks():
+    trace = JINGLE_TRACE.replace("tick=13 voice=5", "tick=14 voice=5")
+    with pytest.raises(wc.Setup, match="^invalid game-over SEP opening note group$"):
+        wc.jingle_key_sample(trace.splitlines())
+
+
 @pytest.mark.parametrize("window_args", [
     ["--jingle-key-sample", "-1"],
     ["--jingle-key-sample", "0", "--start", "0", "--end", "10"],
