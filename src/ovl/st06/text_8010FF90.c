@@ -419,6 +419,8 @@ s32 St06_apply_hit_damage_step_2(StgRec *r) {
  * differs from fAD calls func_800322A8(record, fAC, 0); else func_80032488(record) when mask 0x10 of f32C is set, else
  * func_800322A8(record, fAD, fA4). When mask 8 of f04 of the group at +0x328 is set calls St06_actor_append_near_object_b(record). Ends with
  * Shadow_queue_at_ground(record + 0x14, 0x100, 0x200, 0). */
+/* FAKEMATCH(D7, edited body): &h->group formed at 0x80110C70 in s1 and read once (f04) after the reaction call of
+ * whichever arm runs, three C calls between; D7 R2 covers exactly one call (D7, refused 2026-11-02; R2 scope 2026-11-11 11:25) */
 void St06_step_actor_with_variant_dispatch(ObjHdr *header) {
     StgDamageRec *h = (StgDamageRec *)header;
     u32 prev;
@@ -434,8 +436,6 @@ void St06_step_actor_with_variant_dispatch(ObjHdr *header) {
     PS1_FN(StgFn, D_8012524C[((StgRec *)h)->f08])((StgRec *)h);
     prev = ((StgRec *)h)->fAD;
     cur = ((StgRec *)h)->fAC;
-    /* M37 R2: asm 0x80110C70 forms group (+0x328) in s1 before the
-     * selected reaction call; every arm makes exactly one call before f04. */
     {
         StgGrp328 *grp = &h->group;
         if (prev != cur) {

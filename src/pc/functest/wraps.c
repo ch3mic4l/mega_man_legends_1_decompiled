@@ -3426,3 +3426,6 @@ FTG_D(FTG_ST0D_SPIRAL_DRAW, st0d__Stg_draw_slot_pair_spiral, (void *a, s32 b, s8
 /* St05_step_attack_actor_shadow's same-overlay effect (st05_St05_step_attack_actor_shadow.c; FUNCTEST_OVL_DOUBLES) and the shadow-queue hook (wraps.h) */
 FTG_DR(FTG_ST05_APPEND_ATTACK_NEAR, st05__St05_append_attack_near_objects, (StgRec * a), (a), a, 0, 0)
 FtShadowGround *ft_hook_shadow_ground;
+
+/* P046 same-overlay effect: retain the production fallback outside its fixture. */
+FTG_DR(FTG_ST06_APPEND_NEAR_B, st06__St06_actor_append_near_object_b, (StgRec *a), (a), a, 0, 0)
