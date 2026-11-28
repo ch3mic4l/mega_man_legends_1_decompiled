@@ -410,12 +410,34 @@ def _probe(path, include_dir, mode, name, params, others):
     return tuple(pp_tokens(m.group(1)))
 
 
+def _bytes8_view_initializer(path, include_dir, expansion):
+    """Recognize the shared byte-copy contract, rather than treating an arbitrary helper call as a store.
+
+    Pin both the fully expanded call (including both width guards) and the preprocessed helper definition.
+    A shortened copy, a read of the destination, or a changed helper must fail closed.
+    """
+    expected = pp_tokens("(ps1_copy_bytes8_(&(__fm_arg0__), &(__fm_arg1__)), "
+                         "(void)sizeof(char[1 - 2 * (sizeof(__fm_arg0__) != 8 || sizeof(__fm_arg1__) != 8)]))")
+    if list(expansion) != expected:
+        return False
+    result = subprocess.run([*_cpp_cmd(include_dir, "pc"), "-P", "-E", path],
+                            capture_output=True, text=True, stdin=subprocess.DEVNULL)
+    if result.returncode:
+        return False
+    helper = unit_function(tokens(result.stdout), "ps1_copy_bytes8_")
+    expected_helper = pp_tokens("static inline void ps1_copy_bytes8_(void *dst, const void *src) { "
+                                "u32 i_; for (i_ = 0; i_ < 8; i_++) { "
+                                "((u8 *)dst)[i_] = ((const u8 *)src)[i_]; } }")
+    return helper is not None and [t[1] for t in helper] == expected_helper
+
+
 @functools.lru_cache(maxsize=None)
 def split_initializers(include_dir):
     """frozenset of the valid split macros that initialize their first argument: the PC probe expansion is a plain `=` store
     to it (`((lv) = 0)`: opening parentheses, the first argument, closing parentheses, `=`). devicelint counts only these as
     setting a local (r2 review 3); aliases are refused by the registry, so there is no chain to follow. The expansion names the
-    first argument once (the store reads nothing of its destination: fix3 review 4, m7-checkhard1)."""
+    first argument once (the store reads nothing of its destination: fix3 review 4, m7-checkhard1).
+    The shared eight-byte VIEW copy is also accepted after its call, guards and helper are verified."""
     reg = _split_registry(include_dir)
     root = os.path.dirname(include_dir.rstrip("/"))
     names = tuple(sorted(reg))
@@ -428,6 +450,8 @@ def split_initializers(include_dir):
         if not params:
             continue
         toks = list(_probe(path, include_dir, "pc", name, params, tuple(n for n in names if n != name)) or ())
+        if name == "PS1_COPY_BYTES8_VIEW" and h == "include/ps1ops.h" and _bytes8_view_initializer(path, include_dir, toks):
+            out.add(name)
         i = 0
         while i < len(toks) and toks[i] == "(":
             i += 1

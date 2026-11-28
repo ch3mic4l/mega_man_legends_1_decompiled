@@ -1743,7 +1743,9 @@ def test_servbot_coders_reads_enabled_coder_panes(tmp_path):
         "  mml-coder9:\n    {model: neon, sections: [Coder rules]}\n"
         "  mml-reviewer:\n    {model: codex, sections: [Reviewer rules]}\n")
     # no `worktree:` (Servbot refuses the pane): no worktree matches; neon is not in the default models: no agent kind
-    assert fr._servbot_coders(tmp_path) == [{"pane": "mml-coder2", "model": "opus", "lane": "decomp", "kind": "claude", "worktrees": [],
+    coders = [{k: v for k, v in c.items() if k not in ("dispatch_labels", "label_config")}
+              for c in fr._servbot_coders(tmp_path)]
+    assert coders == [{"pane": "mml-coder2", "model": "opus", "lane": "decomp", "kind": "claude", "worktrees": [],
                                              "never": "orchestrator"},
                                             {"pane": "mml-coder9", "model": "neon", "lane": None, "kind": None, "worktrees": [],
                                              "never": "orchestrator"}]
@@ -2458,3 +2460,88 @@ def test_retrotool8_a_missing_latest_exit_never_falls_back_to_an_earlier_attempt
 
 def fr_iso(ts):
     return __import__("datetime").datetime.fromtimestamp(ts).astimezone().isoformat(timespec="seconds")
+
+
+# ---- m7-flowalias1: overlay aliases and task labels agree with Servbot's dispatcher ---------------------
+@pytest.mark.parametrize("fallback", [False, True])
+@pytest.mark.parametrize("alias,model,kind,provider", [
+    ("opus", "claude-opus-5-5", "claude", "anthropic"),
+    ("neon", "gemini-4-neon", "agy", "google"),
+])
+@pytest.mark.parametrize("overlay_model", [None, "alias", "label"])
+def test_flowalias_overlay_dispatch(sbq, tmp_path, monkeypatch, fallback, alias, model, kind, provider, overlay_model):
+    import yaml
+    core = fr.servbot_core()
+    from servbot import dispatch
+    cfgdir = tmp_path / "config"
+    cfgdir.mkdir()
+    raw = {"root": str(tmp_path), "overlay": "choices.yaml", "models": {
+        model: {"agent": kind, "provider": provider}, alias: {"model": model}},
+        "panes": {"coder": {"model": model, "effort": "medium", "lane": "test", "sections": ["Coder rules"],
+                             "worktree": "task", "labels": {"pool": "test"}}}}
+    (cfgdir / "servbot.yaml").write_text(yaml.safe_dump(raw))
+    override = {} if overlay_model is None else {"panes": {"coder": {"model": alias if overlay_model == "alias" else model}}}
+    (cfgdir / "choices.yaml").write_text(yaml.safe_dump(override))
+    merged = fr.cfgoverlay.load(cfgdir / "servbot.yaml")
+    cfg = dict(merged, name="mml", path=cfgdir / "servbot.yaml", models=core.parse_models("mml", merged["models"]), root=tmp_path)
+    oracle = dispatch.load_panes(cfg)["coder"]
+    if fallback:
+        monkeypatch.setattr(fr, "servbot_core", lambda: None)
+    c, = fr._servbot_coders(tmp_path)
+    assert c["kind"] == oracle["kind"] == kind
+    assert c["dispatch_labels"] == core.pane_labels(cfg, merged["panes"]["coder"])
+    assert fr.dispatchable(c, agent_rec(c))
+    sbq.add("q", model=model, effort="medium", labels=json.dumps({"provider": provider, "pool": "test"}))
+    def would():
+        return core.pick_next(sbq.db, "mml", core.pane_labels(cfg, merged["panes"]["coder"]), "test", roles=("code",), cfg=cfg)
+    tasks = sbq.tasks()
+    assert would()["id"] == "q"
+    assert [r[2] for r in fr.ready_for(c, tasks, {t["id"]: t for t in tasks}, NOW)] == ["q"]
+    f, a = run(data(coders=[c], tasks=tasks))
+    assert not starved(a) and not f["starved_coders"]
+    busy = dict(coder_task("busy", model=model, state="running"), pane="coder")
+    f, a = run(data(coders=[c], tasks=tasks + [busy]))
+    assert f["type_last_tasks"][model]["queued"] == 1 and not last_task_alerts(a)
+    # Labels, effort and lane must match on the same pane, including legacy aliases in task rows.
+    for changes, expected in [({"model": alias}, True), ({"effort": ">=low"}, True),
+                              ({"effort": "high"}, False), ({"labels": json.dumps({"provider": "wrong"})}, False),
+                              ({"lane": "other"}, False)]:
+        row = dict(model=model, effort="medium", labels=json.dumps({"pool": "test"}), lane=None) | changes
+        sbq.set("q", **row)
+        tasks = sbq.tasks()
+        by_id = {t["id"]: t for t in tasks}
+        assert (would() is not None) == expected
+        assert bool(fr.ready_for(c, tasks, by_id, NOW)) == expected
+        f, a = run(data(coders=[c], tasks=tasks))
+        assert bool(starved(a)) == (not expected)
+        f, a = run(data(coders=[c], tasks=tasks + [busy]))
+        assert f["type_last_tasks"][model]["queued"] == int(expected)
+        assert bool(last_task_alerts(a)) == (not expected)
+
+
+@pytest.mark.parametrize("fallback", [False, True])
+def test_flowalias_label_inheritance_and_overrides(tmp_path, monkeypatch, fallback):
+    import yaml
+    core = fr.servbot_core()
+    if core is None:
+        pytest.skip("Servbot is needed as the independent label oracle")
+    raw = {"models": {"real": {"agent": "codex"},
+                      "alias": {"model": "real", "effort": "high", "labels": {"pool": "a", "zone": "west", "number": 3}}},
+           "panes": {"coder": {"model": "alias", "lane": "lane", "worktree": "task",
+                               "effort": "medium", "labels": {"pool": "b", "number": 4}}}}
+    cfgdir = tmp_path / "config"
+    cfgdir.mkdir()
+    (cfgdir / "servbot.yaml").write_text(yaml.safe_dump(raw))
+    cfg = dict(raw, models=core.parse_models("mml", raw["models"]))
+    oracle = core.pane_labels(cfg, raw["panes"]["coder"])
+    if fallback:
+        monkeypatch.setattr(fr, "servbot_core", lambda: None)
+    c, = fr._servbot_coders(tmp_path)
+    assert c["dispatch_labels"] == oracle
+    for model, effort, labels in [("alias", None, {}), ("alias", "medium", {"pool": "b"}),
+                                  ("real", ">=low", {"agent": "codex", "zone": "west"}),
+                                  ("real", "high", {}), ("real", None, {"pool": "a"})]:
+        row = {"model": model, "effort": effort, "labels": json.dumps(labels)}
+        expected = core.labels_mismatch(cfg, core.task_labels(cfg, row), oracle) is None
+        assert fr.task_matches(c, row) == expected
+        assert fr.task_matches(c, dict(row, labels=labels)) == expected
