@@ -1373,7 +1373,7 @@ with the same tolerances and global comparison. This corrects the stale route wi
 Reproduce (all captures and scratch binaries remain ignored under `build/pc/r4kongap1/`):
 
 ```sh
-# Apply tools/redux-patches/0005-spu-store-clock.patch after 0001..0004 and incrementally rebuild Redux per docs/emulator.md.
+make redux # applies all tools/redux-patches automatically; no manual patch step
 MML_REDUX_SPU_STORES=1 .venv/bin/python tools/pc/r4_play.py --headless --unlimited \
   --spu-wav build/pc/r4kongap1/redux.wav --spu-parts build/pc/r4kongap1/redux.parts \
   --spu-voices build/pc/r4kongap1/redux.voices --spu-wet build/pc/r4kongap1/redux.wet --log build/pc/r4kongap1/redux.log
@@ -1381,9 +1381,17 @@ MML_REDUX_SPU_STORES=1 .venv/bin/python tools/pc/r4_play.py --headless --unlimit
 # Repeat --build a, b, c; TMPDIR is the task's assigned scratch root.
 .venv/bin/python tools/pc/r4_kon_gap.py build/pc/r4kongap1/redux.log build/pc/r4kongap1/redux.wet \
   --build c --out build/pc/r4kongap1/c
-# Run the docs/pc-port.md game-over route ($P) through game_run.py, --frames 7600, --program .../c/pc_game,
-# --log .../c/native.log --trace-state -- --trace-sound --audio-wav .../c/native.wav --spu-snaps 13342-13692 .../c/snaps
-# (create the plain snaps directory first). Repeat for a and b.
+P="--press cd:9+400 START --press cd:9+700 START --press pass:4400 START --press pass:4600 UP,100 \
+   --press pass:5100 CROSS,8 --press pass:5250 CROSS,8 --press pass:5320 RIGHT,8 --press pass:5380 CROSS,8 \
+   --press pass:5500 UP,80 --press pass:5620 RIGHT,30 --press pass:5700 LEFT,60 --press pass:5800 DOWN,60 \
+   --press pass:5900 SQUARE,8 --press pass:5980 R2,30 --press pass:6080 R2+SQUARE,10 --press pass:6200 CROSS,8 \
+   --press pass:6300 CIRCLE,8 --press pass:6400 R1,30 --press pass:6480 L1,30 --press pass:6560 L2,30 \
+   --press pass:6640 TRIANGLE,8"
+mkdir -p build/pc/r4kongap1/c/snaps
+.venv/bin/python tools/pc/game_run.py --timeout 1500 $P --frames 7600 \
+  --program build/pc/r4kongap1/c/pc_game --log build/pc/r4kongap1/c/native.log --trace-state -- \
+  --trace-sound --audio-wav build/pc/r4kongap1/c/native.wav --spu-snaps 13342-13692 build/pc/r4kongap1/c/snaps
+# Repeat the build and native render with a and b in place of c.
 .venv/bin/python tools/pc/wet_compare.py --redux build/pc/r4kongap1/redux.wav \
   --native build/pc/r4kongap1/c/native.wav --start 222.84655328798186 --end 232.84655328798186
 # Repeat with --start 228 --end 238 and both other options.
@@ -1394,55 +1402,56 @@ MML_REDUX_SPU_STORES=1 .venv/bin/python tools/pc/r4_play.py --headless --unlimit
 ### All 44 recorded key-ons
 
 “Sample+phase/768” is completed frames plus the fraction of the next sample period elapsed at the store, not a rounded
-sample timestamp. Following EON means the same-half EON store before the next nonzero KON. SPUCNT absence is explicit;
+sample timestamp. Following EON means the same-half EON store before the next nonzero KON. Following SPUCNT uses that same interval: after KON and before the next nonzero KON, or capture end.
+Absence means no store in that interval (including the six menu keys), not no store in the tick;
 its held value is observed in every first-frame wet record.
 
-| Voice | KON cycle; sample+phase/768 | EON cycle; sample+phase/768 | EON gap cycles / samples | Following SPUCNT cycle; sample+phase/768 (value) | First-frame EON / SPUCNT; latched send |
+| Voice | KON cycle; sample+phase/768 | EON cycle; sample+phase/768 | EON gap cycles / samples | Following SPUCNT before next KON/capture end: cycle; sample+phase/768 (value) | First-frame EON / SPUCNT; latched send |
 |---|---|---|---|---|---|
-| 0 | 8408944339; 234458+663/768 | 8408944460; 234459+16/768 | 121 / 1 | none in tick | 006ac2 / c081; 0 |
-| 1 | 8408944339; 234458+663/768 | 8408944460; 234459+16/768 | 121 / 1 | none in tick | 006ac2 / c081; 1 |
-| 2 | 8408944339; 234458+663/768 | 8408944460; 234459+16/768 | 121 / 1 | none in tick | 006ac2 / c081; 0 |
-| 3 | 8409517881; 235205+509/768 | 8409518002; 235205+630/768 | 121 / 0 | none in tick | 006adf / c081; 1 |
-| 4 | 8409517881; 235205+509/768 | 8409518002; 235205+630/768 | 121 / 0 | none in tick | 006adf / c081; 1 |
-| 5 | 8412328652; 238865+400/768 | 8412328773; 238865+521/768 | 121 / 0 | none in tick | 006aff / c081; 1 |
-| 6 | 8415161590; 242554+186/768 | 8415161711; 242554+307/768 | 121 / 0 | none in tick | 006aff / c081; 1 |
-| 7 | 8418547943; 246963+427/768 | 8418548064; 246963+548/768 | 121 / 0 | none in tick | 006aff / c081; 1 |
-| 2 | 8447897027; 285178+391/768 | 8447897148; 285178+512/768 | 121 / 0 | none in tick | 006aff / c081; 1 |
-| 5 | 8447897027; 285178+391/768 | 8447897148; 285178+512/768 | 121 / 0 | none in tick | 006aff / c081; 1 |
-| 6 | 8447897027; 285178+391/768 | 8447897148; 285178+512/768 | 121 / 0 | none in tick | 006aff / c081; 1 |
-| 8 | 8448451882; 285900+750/768 | 8448452003; 285901+103/768 | 121 / 1 | none in tick | 006aff / c081; 0 |
-| 9 | 8448451882; 285900+750/768 | 8448452003; 285901+103/768 | 121 / 1 | none in tick | 006aff / c081; 1 |
-| 10 | 8448451882; 285900+750/768 | 8448452003; 285901+103/768 | 121 / 1 | none in tick | 006aff / c081; 0 |
-| 11 | 8476671669; 322645+377/768 | 8476671790; 322645+498/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
-| 12 | 8476671669; 322645+377/768 | 8476671790; 322645+498/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
-| 13 | 8476671669; 322645+377/768 | 8476671790; 322645+498/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
-| 11 | 8477245405; 323392+417/768 | 8477245526; 323392+538/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
-| 12 | 8477245405; 323392+417/768 | 8477245526; 323392+538/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
-| 14 | 8477245405; 323392+417/768 | 8477245526; 323392+538/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
-| 2 | 8505465398; 360137+250/768 | 8505465519; 360137+371/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
-| 5 | 8505465398; 360137+250/768 | 8505465519; 360137+371/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
-| 6 | 8505465398; 360137+250/768 | 8505465519; 360137+371/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
-| 8 | 8506594140; 361607+32/768 | 8506594261; 361607+153/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
-| 9 | 8506594140; 361607+32/768 | 8506594261; 361607+153/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
-| 10 | 8506594140; 361607+32/768 | 8506594261; 361607+153/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
-| 1 | 8534814113; 398351+613/768 | 8534814234; 398351+734/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
-| 4 | 8534814113; 398351+613/768 | 8534814234; 398351+734/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
-| 7 | 8534814113; 398351+613/768 | 8534814234; 398351+734/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
-| 11 | 8535369035; 399074+271/768 | 8535369156; 399074+392/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
-| 12 | 8535369035; 399074+271/768 | 8535369156; 399074+392/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
-| 13 | 8535369035; 399074+271/768 | 8535369156; 399074+392/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
-| 5 | 8563588980; 435819+56/768 | 8563589101; 435819+177/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
-| 6 | 8563588980; 435819+56/768 | 8563589101; 435819+177/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
-| 9 | 8563588980; 435819+56/768 | 8563589101; 435819+177/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
+| 0 | 8408944339; 234458+663/768 | 8408944460; 234459+16/768 | 121 / 1 | none before next KON/capture end | 006ac2 / c081; 0 |
+| 1 | 8408944339; 234458+663/768 | 8408944460; 234459+16/768 | 121 / 1 | none before next KON/capture end | 006ac2 / c081; 1 |
+| 2 | 8408944339; 234458+663/768 | 8408944460; 234459+16/768 | 121 / 1 | none before next KON/capture end | 006ac2 / c081; 0 |
+| 3 | 8409517881; 235205+509/768 | 8409518002; 235205+630/768 | 121 / 0 | none before next KON/capture end | 006adf / c081; 1 |
+| 4 | 8409517881; 235205+509/768 | 8409518002; 235205+630/768 | 121 / 0 | none before next KON/capture end | 006adf / c081; 1 |
+| 5 | 8412328652; 238865+400/768 | 8412328773; 238865+521/768 | 121 / 0 | none before next KON/capture end | 006aff / c081; 1 |
+| 6 | 8415161590; 242554+186/768 | 8415161711; 242554+307/768 | 121 / 0 | none before next KON/capture end | 006aff / c081; 1 |
+| 7 | 8418547943; 246963+427/768 | 8418548064; 246963+548/768 | 121 / 0 | none before next KON/capture end | 006aff / c081; 1 |
+| 2 | 8447897027; 285178+391/768 | 8447897148; 285178+512/768 | 121 / 0 | none before next KON/capture end | 006aff / c081; 1 |
+| 5 | 8447897027; 285178+391/768 | 8447897148; 285178+512/768 | 121 / 0 | none before next KON/capture end | 006aff / c081; 1 |
+| 6 | 8447897027; 285178+391/768 | 8447897148; 285178+512/768 | 121 / 0 | none before next KON/capture end | 006aff / c081; 1 |
+| 8 | 8448451882; 285900+750/768 | 8448452003; 285901+103/768 | 121 / 1 | none before next KON/capture end | 006aff / c081; 0 |
+| 9 | 8448451882; 285900+750/768 | 8448452003; 285901+103/768 | 121 / 1 | none before next KON/capture end | 006aff / c081; 1 |
+| 10 | 8448451882; 285900+750/768 | 8448452003; 285901+103/768 | 121 / 1 | none before next KON/capture end | 006aff / c081; 0 |
+| 11 | 8476671669; 322645+377/768 | 8476671790; 322645+498/768 | 121 / 0 | none before next KON/capture end | 007fff / c081; 1 |
+| 12 | 8476671669; 322645+377/768 | 8476671790; 322645+498/768 | 121 / 0 | none before next KON/capture end | 007fff / c081; 1 |
+| 13 | 8476671669; 322645+377/768 | 8476671790; 322645+498/768 | 121 / 0 | none before next KON/capture end | 007fff / c081; 1 |
+| 11 | 8477245405; 323392+417/768 | 8477245526; 323392+538/768 | 121 / 0 | none before next KON/capture end | 007fff / c081; 1 |
+| 12 | 8477245405; 323392+417/768 | 8477245526; 323392+538/768 | 121 / 0 | none before next KON/capture end | 007fff / c081; 1 |
+| 14 | 8477245405; 323392+417/768 | 8477245526; 323392+538/768 | 121 / 0 | none before next KON/capture end | 007fff / c081; 1 |
+| 2 | 8505465398; 360137+250/768 | 8505465519; 360137+371/768 | 121 / 0 | none before next KON/capture end | 007fff / c081; 1 |
+| 5 | 8505465398; 360137+250/768 | 8505465519; 360137+371/768 | 121 / 0 | none before next KON/capture end | 007fff / c081; 1 |
+| 6 | 8505465398; 360137+250/768 | 8505465519; 360137+371/768 | 121 / 0 | none before next KON/capture end | 007fff / c081; 1 |
+| 8 | 8506594140; 361607+32/768 | 8506594261; 361607+153/768 | 121 / 0 | none before next KON/capture end | 007fff / c081; 1 |
+| 9 | 8506594140; 361607+32/768 | 8506594261; 361607+153/768 | 121 / 0 | none before next KON/capture end | 007fff / c081; 1 |
+| 10 | 8506594140; 361607+32/768 | 8506594261; 361607+153/768 | 121 / 0 | none before next KON/capture end | 007fff / c081; 1 |
+| 1 | 8534814113; 398351+613/768 | 8534814234; 398351+734/768 | 121 / 0 | none before next KON/capture end | 007fff / c081; 1 |
+| 4 | 8534814113; 398351+613/768 | 8534814234; 398351+734/768 | 121 / 0 | none before next KON/capture end | 007fff / c081; 1 |
+| 7 | 8534814113; 398351+613/768 | 8534814234; 398351+734/768 | 121 / 0 | none before next KON/capture end | 007fff / c081; 1 |
+| 11 | 8535369035; 399074+271/768 | 8535369156; 399074+392/768 | 121 / 0 | none before next KON/capture end | 007fff / c081; 1 |
+| 12 | 8535369035; 399074+271/768 | 8535369156; 399074+392/768 | 121 / 0 | none before next KON/capture end | 007fff / c081; 1 |
+| 13 | 8535369035; 399074+271/768 | 8535369156; 399074+392/768 | 121 / 0 | none before next KON/capture end | 007fff / c081; 1 |
+| 5 | 8563588980; 435819+56/768 | 8563589101; 435819+177/768 | 121 / 0 | none before next KON/capture end | 007fff / c081; 1 |
+| 6 | 8563588980; 435819+56/768 | 8563589101; 435819+177/768 | 121 / 0 | none before next KON/capture end | 007fff / c081; 1 |
+| 9 | 8563588980; 435819+56/768 | 8563589101; 435819+177/768 | 121 / 0 | none before next KON/capture end | 007fff / c081; 1 |
 | 5 | 8564717694; 437288+578/768 | 8564717815; 437288+699/768 | 121 / 0 | 8734061961; 657789+77/768 (c0a1) | 007fff / c081; 1 |
 | 10 | 8564717694; 437288+578/768 | 8564717815; 437288+699/768 | 121 / 0 | 8734061961; 657789+77/768 (c0a1) | 007fff / c081; 1 |
 | 14 | 8564717694; 437288+578/768 | 8564717815; 437288+699/768 | 121 / 0 | 8734061961; 657789+77/768 (c0a1) | 007fff / c081; 1 |
-| 17 | 8792994670; 734524+306/768 | 8793296677; 734917+489/768 | 302007 / 393 | none in tick | 007fff / c081; 0 |
-| 17 | 8814254630; 762206+490/768 | 8814743796; 762843+440/768 | 489166 / 637 | none in tick | 007fff / c081; 0 |
-| 17 | 8835702184; 790133+108/768 | 8836190918; 790769+394/768 | 488734 / 636 | none in tick | 007fff / c081; 0 |
-| 17 | 8857149316; 818059+72/768 | 8857638050; 818695+358/768 | 488734 / 636 | none in tick | 007fff / c081; 0 |
-| 17 | 8878596437; 845985+25/768 | 8879085171; 846621+311/768 | 488734 / 636 | none in tick | 007fff / c081; 0 |
-| 17 | 8905687778; 881260+166/768 | none before capture ends | n/a | none in tick | 007fff / c081; 0 |
+| 17 | 8792994670; 734524+306/768 | 8793296677; 734917+489/768 | 302007 / 393 | none before next KON/capture end | 007fff / c081; 0 |
+| 17 | 8814254630; 762206+490/768 | 8814743796; 762843+440/768 | 489166 / 637 | none before next KON/capture end | 007fff / c081; 0 |
+| 17 | 8835702184; 790133+108/768 | 8836190918; 790769+394/768 | 488734 / 636 | none before next KON/capture end | 007fff / c081; 0 |
+| 17 | 8857149316; 818059+72/768 | 8857638050; 818695+358/768 | 488734 / 636 | none before next KON/capture end | 007fff / c081; 0 |
+| 17 | 8878596437; 845985+25/768 | 8879085171; 846621+311/768 | 488734 / 636 | none before next KON/capture end | 007fff / c081; 0 |
+| 17 | 8905687778; 881260+166/768 | none before capture ends | n/a | none before next KON/capture end | 007fff / c081; 0 |
 
 ## R4a EON history before voices 6 and 8 (m7-r4hist1)
 
@@ -1492,7 +1501,10 @@ before the first native sample; its first-sample own bit is 1 on both sides. Voi
 versus Redux 0 because Redux's EON crosses the sample boundary. The older “Redux 1 versus native 0” voice-6 observation
 describes the value at KON, not the final first-sample send; it must not be treated as a separate failing latch at voice 6.
 
-Next measurement: immediately before the dry tone's allocation, record both drivers' candidate voices 6–8: active/held/pending,
+Next measurement (now recorded below by m7-r4alloc1): Redux uses `--alloc-input`, loading
+`redux/r4_alloc_input.lua` in interpreter/debugger mode. Exec observations at allocator entry `800738f8` read the
+libsnd table at `800a33e0 + 54*voice` (found from the user EXE allocator loads), before the group whose KON is reference
+sample 62496. Native uses the private recorder. Immediately before the dry tone's allocation, record both drivers' candidate voices 6–8: active/held/pending,
 priority, ENVX, envelope phase, note age and same-tick status; correlate their prior key-offs and the two-vblank music/jingle
 interval difference. Native `pick` first chooses inactive, unheld, unqueued voices whose phase is OFF or RELEASE with ENVX 0,
 then priority/envelope/age candidates. Current captures do not distinguish a release-tail difference from an earlier ownership
@@ -1503,3 +1515,68 @@ Reproduce after `make pc` (set `TMPDIR` to the assigned task scratch root): buil
 route with `--program build/pc/r4hist1/pc_game`, `--trace-state -- --trace-sound --audio-wav build/pc/r4hist1/native.wav`,
 then `.venv/bin/python tools/pc/r4_eon_history.py --redux build/pc/r4kongap1/redux.log --native build/pc/r4hist1/native.log`.
 The optional `--native-vblanks START END` and `--reference-samples START END` select other trace intervals.
+
+
+## R4a allocator inputs (m7-r4alloc1)
+
+The dry tone's differing voice is downstream of a **library-visible ENVX difference one chord earlier**. At the earlier
+request, native sees a nonzero release tail on voices 6/8 and takes 7/9; Redux's cached ENVX is zero and it takes 6/7.
+Six score ticks later, native therefore has voice 6 free while Redux has it releasing from that newer chord, so the dry
+layer lands on native 6 versus Redux 8. This predates the two-vblank music/jingle interval difference.
+
+`tools/pc/r4_alloc_input.py --build build/pc/r4alloc1` extends the private native recorder without changing production
+objects. `r4_play.py --alloc-input` opts into `redux/r4_alloc_input.lua`; normal playback stays unchanged. Retail
+allocator `800738f8` reads the table at `800a33e0`, stride 54: +2 allocation age, +6 cached ENVX, +26 priority,
++29 ownership/state. Flush `800725e0` refreshes ENVX through `SpuGetVoiceEnvelope`; its actual load is observed at
+`80072d44`, after the MIPS load delay, before the result store. Queued on/off masks are `8009ae40`/`800c5680`.
+Age resets on allocation, so age 0 marks a same-tick predecessor here. Raw state 0 is unowned, state 1 is score-owned;
+no candidate 6–8 in the dry request is held or pending (both masks zero). Mixer phase/level come from selected scalar
+fields of the public save-state schema, immediately before allocation; no RAM/PCM payload is printed. Redux phases
+are 0 attack, 1 decay, 2 sustain, 3 release, 4 stopped; native phases are 0 off through 4 release.
+
+Captures: `build/pc/r4alloc1/{native,redux,control}.log` and WAVs. Redux uses interpreter mode because of Exec observations;
+the group corresponding to old sample 62496 is sample 62497 here. Capture-relative allocation frame 84 precedes its
+hardware KON (not the previous capture's rounded vsync label 86).
+
+| Before dry allocation | Native vblank/tick 13138, sample 9656278 | Redux frame 84, request 24 |
+|---|---|---|
+| voice 6 | inactive; held/pending/on/off 0; priority 0; ENVX 0, OFF; serial 1108; on/off tick 12778/13126; same-tick 0 | state 0; queued on/off 0; priority 0; cached ENVX 21183; mixer RELEASE 20959; age 5; same-tick 0 |
+| voice 7 | inactive; held/pending/on/off 0; priority 0; ENVX 21007, RELEASE; serial 1195; on/off tick 13132/13135; same-tick 0 | state 0; queued on/off 0; priority 0; cached ENVX 26927; mixer RELEASE 26711; age 4; same-tick 0 |
+| voice 8 | inactive; held/pending/on/off 0; priority 0; ENVX 0, OFF; serial 1107; on/off tick 12778/13126; same-tick 0 | state 0; queued on/off 0; priority 0; cached ENVX 0; mixer STOPPED 0; age 93; same-tick 0 |
+
+Native serial counts and Redux allocation ages have different origins/directions; no equality is claimed. Four earlier
+notes in this group occupy voices 2–5 on both drivers; native records them active/on/same-tick, Redux state 1/age 0
+for the latest predecessor. Thus neither a same-tick protection nor a pending bit selects 6 versus 8.
+
+Walkback: at native 13132, voices 6/8 have ENVX 3367, RELEASE, last keyed 12778 and released 13126; the next two notes
+take 7 and 9. At Redux frame 78/request 18, voice 6 has state 0, priority 0, cached ENVX 0, age 86, both queues 0,
+but mixer RELEASE 3287; voice 8 is likewise cached 0/mixer 3287 (age 87). Requests 18/19 take 6/7.
+The **cached/register-versus-mixer disagreement already exists at loaded frame 0**: voices 6/8 are state 1,
+cached ENVX 0 but mixer SUSTAIN 32767 (ages 69/70). At frame 72 both are unowned with cached 0 while still mixer
+SUSTAIN 32767; their release reaches approximately 3300 six ticks later on both sides. This rules out an inherently
+faster native release tail as the explanation for that chord. The remaining boundary is Redux's library-visible ENVX
+history for the long-held notes, at or before the loaded snapshot; distinguishing save/load reconstruction from the
+preceding live run needs a new capture beginning before those notes. The related register/mixer distinction is already
+documented in [the allocator study](sound-d9-alloc.md#group-9-a-redux-envx-deviation-m), but this capture does not prove
+the identical underlying cause. No clear native bug is established, so no scratch behavioral fix is proposed or tested.
+S20 remains FAIL/unverified; the prior option-a fixed and first-KON-window figures remain historical, not a new verdict.
+
+Reproduce after `make pc` and `make redux`, with `TMPDIR` set to the assigned scratch root:
+
+```sh
+.venv/bin/python tools/pc/r4_alloc_input.py --build build/pc/r4alloc1
+MML_REDUX_SPU_STORES=1 .venv/bin/python tools/pc/r4_play.py --headless --unlimited --alloc-input \
+  --spu-wav build/pc/r4alloc1/redux.wav --log build/pc/r4alloc1/redux.log
+# Set P to the explicit game-over route in the reproduction block above.
+MML_R4_EON_TRACE=1 .venv/bin/python tools/pc/game_run.py --timeout 1500 $P --frames 7600 \
+  --program build/pc/r4alloc1/pc_game --log build/pc/r4alloc1/native.log --trace-state -- \
+  --trace-sound --audio-wav build/pc/r4alloc1/native.wav
+# Control: replace --alloc-input with --interpreter and use control.wav/control.log.
+```
+
+Observation control: recorder and plain interpreter captures are byte-identical WAVs,
+SHA-256 `34e535452935e0a4ae24f93b424ef032473baf443d733617684a896cbf3db24f` (881871 frames).
+Native diagnostic WAV matches r4hist1’s unchanged capture,
+SHA-256 `c26a146586a881078ee34a872a58e4238551de6118ef4581033aa9188b755d12`.
+Actual retail ENVX loads for voices 6/8 are 0 at frames 0, 72 and 78; at frame 84 voice 6 reads 21183 and voice 8 reads 0.
+These observations change no allocator input, register write or production DSP rule.
