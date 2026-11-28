@@ -27,7 +27,7 @@ void st06__St06_step_actor_with_variant_dispatch(ObjHdr *);
 static u8 saved[PS1_RAM_SIZE], scratch[PS1_SCRATCH_SIZE], expected[SIZE];
 static unsigned phase, arm, effect, slot, boundary;
 static const u8 bytes[] = {0, 1, 127, 128, 255};
-static const u32 roots[] = {0, 0x7FFF8000u, 0x8000FFFFu, 0xFFFF0001u, 0x12345678u};
+static const u32 roots[] = {0, 0x7FFF8000u, ((0x8000u << 16) | 0xFFFFu), 0xFFFF0001u, 0x12345678u};
 static void put16(u8 *p, u16 v) { memcpy(p, &v, 2); }
 static void put32(u8 *p, u32 v) { memcpy(p, &v, 4); }
 static void snapshot(void) { FT_CHECK(memcmp(ps1ram + REC, expected, SIZE) == 0); }
