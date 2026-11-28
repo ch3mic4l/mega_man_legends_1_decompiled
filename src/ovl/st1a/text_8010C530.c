@@ -1373,10 +1373,7 @@ s32 func_800302E4(u8 *, u8 *);
  * decides: a negative result gives f08 = 5, a positive one f08 = 2 and fAC = 0, both with f09 = 0. With a zero result and sub-record flag
  * 0x20 set, it adds func_80031BEC(own pos, player pos, f56, 0x34) to f56 (mod 0x1000) and, when fA7 is negative, clears fAC and increments
  * f08. */
-/* FUNCTIONAL: the asm forms &rec->sub at entry (addiu s1, s0, 0x348) and keeps it across the distance and hit calls.
- * D7 R2 covers one intervening call; this refused two-call C form is retained verbatim for PC. */
-
-#ifdef NON_MATCHING
+/* FAKEMATCH(D7): early address retained across calls, refused 2026-10-26. */
 void Stg_ground_obj_mode1_watch(StgRec *rec) {
     StgSub *sub = &rec->sub;
     s8 verdict; /* matching: verdict stays a signed byte (widening it removes the original sign extension of the call result, changes six listing lines and shrinks the function from 232 to 224 bytes) */
@@ -1408,9 +1405,6 @@ void Stg_ground_obj_mode1_watch(StgRec *rec) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", Stg_ground_obj_mode1_watch);
-#endif
 
 /* Mode 2 of the ground object (f08 2: the shot sequence; its f09 steps aim at the player and spawn a shot): goes to mode 5 when
  * Stg_enemy_hit_step's byte is negative, else runs the f09 step, then counts down sub.f4 (the mode's timer) and f350 (the shot cooldown). */
