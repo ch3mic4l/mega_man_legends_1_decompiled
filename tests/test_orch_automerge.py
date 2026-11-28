@@ -593,3 +593,34 @@ def test_repeat_untitled_poll_skips_live_tip_show():
     sh.tips[0]['rev'] = '3' * 40
     assert 'has no title' in am.step(sh, 'mml', 'm')[0]
     assert calls == ['t7', 't7']
+
+
+def test_already_contained_tip_uses_normal_marking_and_reports_a_mark_failure():
+    output = f"tip {'1' * 40} already in master at abc1234: no checks\n"
+    sh = Fake(TIPS, output=output)
+    assert am.step(sh, "mml", "m")[0] == "AUTOMERGE tip t7 already in master at abc1234: marked merged, no checks"
+    assert sh.marked == [("t7", "abc1234")]
+    sh = Fake(TIPS, output=output, mark=(False, "database locked"))
+    event, _ = am.step(sh, "mml", "m")
+    assert "marked merged, no checks" not in event
+    assert event.endswith("but `servbot tip merged t7` failed: database locked")
+
+
+@pytest.mark.parametrize("stored", ["abcdef1234", "ABCDEF1234", "abcdef1234" + "0" * 30])
+@pytest.mark.parametrize("mark_ok", [True, False])
+def test_recipewire1_contained_short_uppercase_and_mark_failure(stored, mark_ok):
+    full = "abcdef1234" + "0" * 30
+    tips = [{"id": "t7", "lane": "lane6", "rev": stored, "title": "fix", "created": 1.0}]
+    sh = Fake(tips, output=f"tip {full} already in master at abc1234: no checks\n",
+              mark=(mark_ok, "database locked"))
+    event, _ = am.step(sh, "mml", "m")
+    assert "already in master at abc1234" in event and "no checks" in event
+    assert ("marked merged" in event) == mark_ok
+    if not mark_ok:
+        assert event.endswith("but `servbot tip merged t7` failed: database locked")
+    assert sh.marked == [("t7", "abc1234")]
+
+
+def test_recipewire1_contained_output_must_match_stored_prefix():
+    sh = Fake(TIPS, output=f"tip {'a' * 40} already in master at abc1234: no checks\n")
+    assert "already in master" not in am.step(sh, "mml", "m")[0]

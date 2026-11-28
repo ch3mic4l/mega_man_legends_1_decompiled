@@ -1,3 +1,4 @@
+void functest_st06_St06_step_actor_with_variant_dispatch(void);
 void functest_st08_Stg_step_timed_trial(void);
 void functest_st0b_Stg_lake_step_spawn_waves(void);
 void functest_Game_spawn_state(void);
@@ -1051,6 +1052,7 @@ static const struct {
     {"st17_St17_timed_paired_script_actor_update", functest_st17_St17_timed_paired_script_actor_update},
     {"st17_St17_group_0B_actor_update", functest_st17_St17_group_0B_actor_update},
     {"st06_Stg_talker_init_keep_f09_51A4", functest_st06_Stg_talker_init_keep_f09_51A4},
+    {"st06_St06_step_actor_with_variant_dispatch", functest_st06_St06_step_actor_with_variant_dispatch},
     {"st06_Stg_talker_init_keep_f09_51CC", functest_st06_Stg_talker_init_keep_f09_51CC},
     {"st06_Stg_talker_init_keep_f09_513C", functest_st06_Stg_talker_init_keep_f09_513C},
     {"st06_St06_talker_init_53D0", functest_st06_St06_talker_init_53D0},
