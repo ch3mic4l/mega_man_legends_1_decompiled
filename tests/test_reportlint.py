@@ -2689,3 +2689,6 @@ def test_retrotool11_production_experiment_requires_its_command_and_result(tree)
     substitute = f"{helper} gave `probe-harness: PASS (50 frames)`; substitute because the capture was unavailable"
     assert o_found(tree, o_report(tree, [(*row[:2], substitute, "PASS")]), permitted, {"O12"}) == ([], [])
     assert o_found(tree, o_report(tree, [(*row[:2], substitute, "PASS")]), brief, {"O12"})[0]
+    rule = ("1. **Experiment evidence:** a production-path experiment row must quote its command and result.\n")
+    tooling_row = ("Do 1: experiment evidence regression", "Check row-specific output", "Regression fixture", "PASS")
+    assert o_found(tree, o_report(tree, [tooling_row]), brief.replace(item, rule), {"O6", "O12"}) == ([], [])

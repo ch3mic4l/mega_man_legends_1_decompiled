@@ -2525,6 +2525,10 @@ O_PRODUCTION_RE = re.compile(
     r"\bproduction(?:[- ]path|\s+[\w-]+\s+path)\b|\b(?:replay|run) through (?:the )?production\b", re.I,
 )
 O_RUN_RE = re.compile(r"\b(?:experiment|replay|run|probe|comparison|ablation)s?\b", re.I)
+O_EXPERIMENT_ROW_RULE_RE = re.compile(
+    r"^(?:\*\*[^*]+\*\*\s*)?(?:an?|each|every)\s+(?:production[- ]path\s+)?experiment row\s+"
+    r"(?:must|shall|needs? to)\b", re.I,
+)
 O_ALLOW_SUBSTITUTE_RE = re.compile(
     r"\b(?:may|can|allowed to)\s+(?:also\s+)?(?:use|run|substitute)\b"
     r"|\b(?:authorized|allowed|permitted)\s+(?:alternative|substitute|helper)\b", re.I,
@@ -2612,6 +2616,9 @@ def o_experiments(brief, rows, carried, runs=None):
         if not O_DO_HEAD_RE.match(head) or not m:
             continue
         body = m.group(2)
+        # A rule about how to report an experiment does not assign a run.
+        if O_EXPERIMENT_ROW_RULE_RE.match(body):
+            continue
         e = O_EXPERIMENT_RE.search(body) or (O_PRODUCTION_RE.search(body) and O_RUN_RE.search(body))
         if e:
             items.append((m.group(1), body, e))
