@@ -101,9 +101,11 @@ and `Tested: <full sha of HEAD> (make check, make pc-check; farm test: lane tip,
 - [C25] A `Tested:` line citing a farm run quotes its whole `pc-functest FARM: ...` line.
 - [C26] `servbot job add --kind farm` takes the exact run folder the submit printed as its cwd.
 - [C27] A task RESUMED from a farm test it started before [C23] follows its brief's resume note.
-- [C28] Waiting on your own `make pc-san-test-farm` (or any local command that submits farm jobs): park on the local command, never on
-  its farm group: `( nice make pc-san-test-farm > LOG 2>&1; echo $? > EXIT ) < /dev/null &`, `servbot job add --kind local --pid $!
-  --exit-file EXIT --out-file LOG --task ID`, `servbot park ID --job jN`.
+- [C28] Waiting on your own `make pc-san-test-farm` (or any local command that submits farm jobs): in every pane, park on the local
+  command, never on its farm group. Run `servbot job launch --kind local --task ID --cwd "$PWD" -- timeout 7200 nice make pc-san-test-farm`,
+  then `servbot park ID --job jN` with the returned job id. Servbot starts the command in its own session/scope with stdin closed and
+  retains its log at `<Servbot data dir>/jobs/jN/out.log` and atomic exit file at `<Servbot data dir>/jobs/jN/exit` (normally
+  `~/.local/share/servbot/jobs/jN/`); no hand-started background pid is needed. Codex panes run the launch outside the sandbox.
 
 **The report** [C29]: a summary of at most 5 lines first (landed, not landed, questions), then commits, figures and check results;
 end with `STATUS: DONE` or `STATUS: BLOCKED` (reason on the line above); reply one line in the pane. More work found: say so in the report.
@@ -122,7 +124,7 @@ Read `CLAUDE.md` and `docs/legal.md` first, then the brief. The brief gives the 
   `tools/flowreport.py` counts the tag; the daily retro (`docs/team.md`) acts on a class seen three times in seven days.
 - The review file the brief names is your only write. End it with `VERDICT: APPROVE` or `VERDICT: CHANGES REQUESTED`, then `REVIEW: DONE`.
 - **Verdict (user 2026-11-24, amended user 2026-11-26).** Except for docs-only findings below, `VERDICT: CHANGES REQUESTED` only when a finding is P1, or P2 of class `code`, `rule`, `docs` or `process`. A review whose findings are all P3, or P2 of class `lint`, ends `VERDICT: APPROVE`: list those findings as usual, and the orchestrator carries them into the lane's next brief ("Also first").
-- **Docs-only findings (user 2026-11-26).** A review whose findings are all of class `docs` ends `VERDICT: APPROVE`, with no fix round: carry the findings into the first commit of that lane's next task and track them in `.team/orch/carried-findings.md`. A figure or statement that changes a verdict (a tier, a test result, a claim), and anything of class `code` or `rule`, is not docs-only. No Codex review is used for a docs-only fix; the orchestrator checks it with the lints and says so at the merge (see `docs/team.md`, "Reviewer brief").
+- **Docs-only findings (user 2026-11-26).** A review whose findings are all of class `docs` ends `VERDICT: APPROVE`, with no fix round: the orchestrator carries the findings into the first commit of that lane's next task and tracks them in `.team/orch/carried-findings.md`. A figure or statement that changes a verdict (a tier, a test result, a claim), and anything of class `code` or `rule`, is not docs-only. No Codex review is used for a docs-only fix; the orchestrator checks it with the lints and says so at the merge (see `docs/team.md`, "Reviewer brief").
 - Never edit other files, commit, or run destructive commands.
 
 **Lean reviews.** A review is a reading of the diff plus the lints.
