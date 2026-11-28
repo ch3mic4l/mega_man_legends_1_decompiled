@@ -6,6 +6,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
+| farmhits | m7-r4kongap1 r1 (mml-m7-r4kongap1-r1): `docs/sound-d9-reverb.md`, `docs/sound-d9-plan.md` S20 note, `docs/commands.md` recorder row, `tools/redux-patches/0005-spu-store-clock.patch`, `tools/pc/r4_kon_gap.py`, `tests/test_r4_kon_gap.py`, `docs/claims.md` | LIVE: measuring Redux KON/EON/SPUCNT store clocks and scratch-only latch diagnostics; no production rule or window change; farm test: lane tip (orchestrator) |
 | lane3 | m7-fnltriage1 r1 resume (mml-m7-fnltriage1-r1): `src/ovl/shl_09/text.c` (Shl09_spawn_forward_effect marker comment only), `docs/claims.md` | released: marker repaired to one-line syntax; body unchanged; own final-tip farm test |
 | lane3 | m7-fnltriage1 r1 (mml-m7-fnltriage1-r1): `docs/hard/hard-m7-fnltriage1.md` (137-row main/logo/shl/support triage), `src/ovl/shl_09/text.c` (Shl09_spawn_forward_effect only; registered split-macro retry) | released: 137-row triage committed; Shl09_spawn_forward_effect FAKEMATCH (244 B), no other game body edited; own final-tip farm test required by brief |
 | lane3 | m7-flowalias1 r1 (mml-m7-flowalias1-r1): `tools/flowreport.py`, `tests/test_flowreport.py` (pane aliases and task label matching) | released: alias-aware pane labels and task matching; synthetic Servbot parity tests; farm test: lane tip (orchestrator) |
