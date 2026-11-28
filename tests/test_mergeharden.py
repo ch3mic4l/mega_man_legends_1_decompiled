@@ -110,8 +110,8 @@ def test_claims_union_drops_exact_copies_and_keeps_both_sides(repo, conflicted, 
     git(r, 'add', '.')
     git(r, 'commit', '-qm', 'claims base')
     git(r, 'checkout', '-qb', 'lane')
-    # An exact copied block after a blank line, the t234 shape.
-    p.write_text(header + theirs + common + '\n' + common)
+    # Exact union copies within the same table must still be removed.
+    p.write_text(header + theirs + common + common)
     git(r, 'commit', '-qam', 'lane claims')
     tip = git(r, 'rev-parse', 'HEAD').strip()
     git(r, 'checkout', '-q', 'master')
@@ -141,3 +141,18 @@ def test_demotecheck_documents_shallow_flag_overrides():
     assert units.flags('src/main/synthetic.c') == ['-DUNIT']
     assert 'whole `cpp` block' in demotecheck.__doc__
     assert 'unit defaults apply to\nevery file' not in demotecheck.__doc__
+
+
+@pytest.mark.parametrize('boundary', ['\n', '## Second table\n', 'Another table follows.\n'])
+def test_claims_dedup_preserves_separate_tables(tmp_path, boundary):
+    """Synthetic tables: repeated headers, separators and rows belong to each table."""
+    source = (ROOT / 'tools/orch/mergetip.sh').read_text()
+    function = source.split('claims_dedup() {', 1)[1].split('\n}', 1)[0]
+    header = '| lane | scope | state |\n|---|---|---|\n'
+    row = '| synthetic | shared | open |\n'
+    path = tmp_path / 'claims.md'
+    path.write_text(header + row + row + boundary + header + row + row)
+    result = subprocess.run(['bash', '-c', 'S=$2\nclaims_dedup() {' + function + '\n}\nclaims_dedup "$1"',
+                             'dedup-test', str(path), str(tmp_path)], capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    assert path.read_text() == header + row + boundary + header + row

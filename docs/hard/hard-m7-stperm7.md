@@ -19,7 +19,7 @@ callee rename `func_8002D464` -> `Effect_take_sprite_primitive`, committed in
 |---|---:|---|---|---|
 | P158 st1a `St1a_choose_next_state` | 480 | 36 differing lines, score 445 | `smxykfp7`, score 160; best line count not recorded | EXCLUDED: same-body run since cutoff (`hard-m7-ovlretry2.md:40`); remains FUNCTIONAL, class C, 36 lines |
 | P170 st1a `St1a_draw_packet_row` | 252 | 44 differing lines, 204 vs 252 B, score 3180 | `smwiuesg`, score 1935; best line count not recorded | EXCLUDED: rename-equivalent body run since cutoff (`hard-m7-ovlretry2.md:97`); remains FUNCTIONAL, class C, 44 lines |
-| P171 st1a `Stg_place_owner_orbit_sprite` | 536 | 58 differing lines, 500 vs 536 B, score 3963 | `smygbv85`, score 2630; best line count not recorded | EXCLUDED: same-body run since cutoff (`hard-m7-ovlretry2.md:106`); remains FUNCTIONAL, class C with layout/bounds carry, 58 lines |
+| P171 st1a `Stg_place_owner_orbit_sprite` | 536 | 58 differing lines, 500 vs 536 B, score 3963 | `smygbv85`, score 2630; best line count not recorded | EXCLUDED: same-body run since cutoff (`hard-m7-ovlretry2.md:106`); remains FUNCTIONAL, class C with layout/bounds carry, 58 lines; start 60 -> 58 lines since ovlretry2 with an identical body (codegen moved by a declaration outside the body); a fresh run would start from a slightly different point |
 | P188 st1e `Stg_scroll_sprite_list` | 512 | 62 differing lines, 524 vs 512 B, score 847 | `smxz4c70`, score 60; best line count not recorded | EXCLUDED: same-body run since cutoff (`hard-m7-ovlretry2.md:35`); remains FUNCTIONAL, class C with refused bounds form, 62 lines |
 
 Measurements: `.venv/bin/python tools/diff.py FUNC --unit UNIT --nonmatching`,

@@ -414,13 +414,13 @@ def step(sh, queue, merge_cmd, dry_run=False, say=None, note=None, busy=None):
     t = sorted(tips, key=lambda x: x.get("created") or 0)[0]
     lane, rev, title = t["lane"], t["rev"], (t.get("title") or "").strip()
     if not title:
+        signature = current[t["id"]]
+        if untitled.get(t["id"]) == signature:
+            return None
         # The ready-list snapshot may be stale. A title/state/revision edit suppresses this event.
         live = sh.tip(t["id"])
-        signature = current[t["id"]]
         if (live is None or live.get("state", "open") != "open" or live.get("status", "ready") != "ready"
                 or [live.get("lane"), live.get("rev"), live.get("state", "open"), live.get("status", "ready"), live.get("title") or ""] != signature):
-            return None
-        if untitled.get(t["id"]) == signature:
             return None
         untitled[t["id"]] = signature
         if not dry_run:

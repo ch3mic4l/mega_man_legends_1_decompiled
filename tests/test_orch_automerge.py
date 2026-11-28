@@ -579,3 +579,17 @@ def test_mergeguard1_main_says_a_busy_refusal_once_and_merges_when_free(monkeypa
     out = capsys.readouterr().out
     assert out.count("orch_automerge: mergetip.sh refused: another mergetip.sh is running") == 1
     assert "waiting for gate" not in out and "FAILED" not in out and "AUTOMERGE merged lane6" in out
+
+
+def test_repeat_untitled_poll_skips_live_tip_show():
+    """A synthetic Shell must read the live tip only when it may emit a new event."""
+    sh = Fake([dict(TIPS[1], title='')])
+    calls = []
+    sh.on_show = lambda shell: calls.append(shell.tips[0]['id'])
+    assert 'has no title' in am.step(sh, 'mml', 'm')[0]
+    assert calls == ['t7']
+    assert am.step(sh, 'mml', 'm') is None
+    assert calls == ['t7']
+    sh.tips[0]['rev'] = '3' * 40
+    assert 'has no title' in am.step(sh, 'mml', 'm')[0]
+    assert calls == ['t7', 't7']
