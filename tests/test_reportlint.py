@@ -2621,3 +2621,71 @@ def test_recipewire1_nonrecipe_brief_ignores_incidental_recipe(tree, capsys):
     assert capsys.readouterr().out == (
         "reportlint: advisory: no finding is not proof; the reviewer and the gate decide\n"
         "reportlint: 0 findings\n")
+
+
+def test_retrotool11_farm_obligation_uses_its_own_job_revision(tree, monkeypatch):
+    monkeypatch.setenv("XDG_DATA_HOME", str(tree / "data"))
+    base = git(tree, "rev-parse", "HEAD")
+    tip = _commit(tree, "src/pc/example.c", "int sample;\n", "[pc] example")
+    fresh = "pc-functest FARM: PASS (50 checks, 1 function(s); 1 job(s) in group(s) abcdef12, rev {})"
+    old = fresh.replace("abcdef12", "abcdef11")
+    for job, result in (("j11", old.format(base)), ("j12", fresh.format(tip))):
+        path = tree / "data/servbot/jobs" / job
+        path.mkdir(parents=True)
+        (path / "out.log").write_text(result + "\n")
+        (path / "exit").write_text("0\n")
+    brief = "# Task m7-x\nChecks: `make pc-test-farm`\n" + O_TABLE_ASK
+    row = ("Farm test", "final tip", "Job j12", "PASS")
+    good_run_elsewhere = f"## Farm log\n{fresh.format(tip)}\n"
+    report = o_report(tree, [row], good_run_elsewhere, base, tip)
+    assert o_found(tree, report, brief, {"O10"}) == ([], [])
+    for evidence in ("Job j11", f"`{old.format(base)}`", "PASS without a citation"):
+        report = o_report(tree, [(*row[:2], evidence, "PASS")], good_run_elsewhere, base, tip)
+        (hit,), _ = o_found(tree, report, brief, {"O10"})
+        assert hit[0] == "O10" and tip[:12] in hit[1]
+
+    descendant = _commit(tree, "docs/claims.md", "Released\n", "[docs] release")
+    quote = f"`{fresh.format(descendant)}`"
+    row = (*row[:2], quote, "PASS")
+    report = o_report(tree, [row], base=base, tip=tip)
+    assert o_found(tree, report, brief, {"O10"})[0]
+    why = f"The farm tested descendant `{descendant}` because it includes the claim release.\n"
+    report = o_report(tree, [row], why, base, tip)
+    assert o_found(tree, report, brief, {"O10"}) == ([], [])
+
+
+def test_retrotool11_carried_evidence_names_each_path_and_symbol(tree):
+    base = git(tree, "rev-parse", "HEAD")
+    sibling = _commit(tree, "src/pc/sibling.c", "void Stage_fix(void) {}\n", "[pc] sibling")
+    repair = _commit(tree, "src/pc/target.c", "void Stage_fix(void) {}\n", "[pc] target")
+    tip = _commit(tree, "include/stage.h", "void Stage_fix(void);\n", "[pc] declaration")
+    brief = ("# Task m7-x\n**Also first:** m7-old1 r1 review P2: repair `Stage_fix` in "
+             "`src/pc/target.c` and `include/stage.h`.\n" + O_TABLE_ASK)
+    row = ("Carried m7-old1 P2", "Fix Stage_fix in src/pc/target.c and include/stage.h", "", "PASS")
+    for evidence in (f"`{repair}` and `{tip}`", "check `src/pc/target.c:1` and `include/stage.h:1` for `Stage_fix`"):
+        assert o_found(tree, o_report(tree, [(*row[:2], evidence, "PASS")], base=base, tip=tip), brief, {"O11"}) == ([], [])
+    for evidence, missing in ((f"`{sibling}` and `{tip}`", "src/pc/target.c"),
+                              ("check src/pc/target.c:1 and include/stage.h:1 for Stage_fix_other", "Stage_fix")):
+        (hit,), _ = o_found(tree, o_report(tree, [(*row[:2], evidence, "PASS")], base=base, tip=tip), brief, {"O11"})
+        assert hit[0] == "O11" and f"`{missing}`" in hit[1]
+
+
+def test_retrotool11_production_experiment_requires_its_command_and_result(tree):
+    production = "`build/pc/native_replay --mixer`"
+    helper = "`python tools/probe_harness.py --mixer`"
+    item = f"1. Replay through the production mixer path with {production}.\n"
+    brief = f"# Task m7-x\n## Do\n{item}" + O_TABLE_ASK
+    row = ("Do 1: replay", "production mixer path", "", "PASS")
+    for evidence, missing in (
+        (f"{helper} gave `probe-harness: PASS (50 frames)`", "command"),
+        ("`build/pc/native_replay --helper` gave `native-replay: PASS (50 frames)`", "command"),
+        (f"{production} gave `probe-harness: PASS (50 frames)`", "result line"),
+    ):
+        (hit,), _ = o_found(tree, o_report(tree, [(*row[:2], evidence, "PASS")]), brief, {"O12"})
+        assert hit[0] == "O12" and missing in hit[1]
+    control = f"{production} gave `native-replay: PASS (50 frames)`"
+    assert o_found(tree, o_report(tree, [(*row[:2], control, "PASS")]), brief, {"O12"}) == ([], [])
+    permitted = brief.replace(item, item.rstrip() + f" You may use {helper} when the native capture is unavailable.\n")
+    substitute = f"{helper} gave `probe-harness: PASS (50 frames)`; substitute because the capture was unavailable"
+    assert o_found(tree, o_report(tree, [(*row[:2], substitute, "PASS")]), permitted, {"O12"}) == ([], [])
+    assert o_found(tree, o_report(tree, [(*row[:2], substitute, "PASS")]), brief, {"O12"})[0]
