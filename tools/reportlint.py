@@ -2383,7 +2383,7 @@ def o_carried(brief, rows, carried, own, tree=None, tip=None):
     for label, keys, disc in also_first_items(brief):
         keys = [k for k in keys if k != own]
         if not keys:
-            notes.append(("O3", o_line(rows), f"the brief's carried item \"{label}\" names no task or file this lint can match: whether the "
+            notes.append(("O3", o_line(rows), f"the brief's carried item \"{label[:80]}\" names no task or file this lint can match: whether the "
                           "obligation table has its row is unchecked, not a pass; give it a row that quotes the item"))
             continue
         forms = [x for k in keys for x in ((k,) if k.startswith("item ") else (k, f"m7-{k}") if "/" not in k else (k, Path(k).name))]
@@ -2534,6 +2534,7 @@ O_ALLOW_SUBSTITUTE_RE = re.compile(
     r"|\b(?:authorized|allowed|permitted)\s+(?:alternative|substitute|helper)\b", re.I,
 )
 O_QUOTE_RE = re.compile(r"`([^`\n]+)`")
+O_COMMAND_LAUNCHERS = {"make", "python", "python3", "bash", "sh"}
 
 
 O_WRAPPER_VALUES = {
@@ -2573,7 +2574,8 @@ def experiment_unwrap(words):
                 i += 1
             elif (option in O_WRAPPER_FLAGS[wrapper]
                   or ("=" in option and option.partition("=")[0] in values)
-                  or (not option.startswith("--") and option[:2] in values)):
+                  or (not option.startswith("--") and option[:2] in values)
+                  or (wrapper == "nice" and re.fullmatch(r"-\d+", option))):
                 continue
             else:
                 return []
@@ -2588,7 +2590,7 @@ def experiment_unwrap(words):
     return []
 
 
-def experiment_commands(text):
+def experiment_commands(text, tree):
     """Read quoted invocations without executing them. A filename in prose is not a command."""
     out = []
     for span in O_QUOTE_RE.findall(text):
@@ -2598,30 +2600,43 @@ def experiment_commands(text):
             continue
         if not words:
             continue
-        executable = Path(words[0]).name
-        if executable in {"make", "python", "python3", "bash", "sh"}:
+        invocation = words[0]
+        path = Path(os.path.normpath(invocation))
+        executable = path.name
+        if executable in O_COMMAND_LAUNCHERS:
             if len(words) < 2:
                 continue
-        elif not (words[0].startswith(("./", "build/")) or (words[0].startswith("tools/") and len(words) > 1)):
-            continue
-        out.append((os.path.normpath(words[0]), *words[1:]))
+            executable = "python" if executable == "python3" else executable
+        else:
+            if tree and path.is_absolute() and path.is_relative_to(tree):
+                path = path.relative_to(tree)
+                invocation = str(path)
+            if not (invocation.startswith(("./", "build/")) or (invocation.startswith("tools/") and len(words) > 1)):
+                continue
+            executable = str(path)
+        out.append((executable, *words[1:]))
     return out
 
 
 def experiment_command_matches(required, actual):
     if required[0] != actual[0]:
         return False
+    start = 1
+    if required[0] in O_COMMAND_LAUNCHERS:
+        if required[1] != actual[1]:
+            return False
+        start = 2
     # Keep the brief's argument order while allowing additional options in the citation.
-    remaining = iter(actual[1:])
-    return all(arg in remaining for arg in required[1:])
+    remaining = iter(actual[start:])
+    return all(arg in remaining for arg in required[start:])
 
 
 def experiment_result(command, quotes, body, runs):
     # A retained check can bind output with an unusual prefix to the exact command that printed it.
     for run in runs.outs:
-        if run["command"] and command in experiment_commands(f"`{run['command']}`") and run["line"] in quotes:
+        if run["command"] and command in experiment_commands(f"`{run['command']}`", runs.tree) and run["line"] in quotes:
             return True
-    argv = command[1:] if Path(command[0]).name in {"make", "python", "python3", "bash", "sh"} else command
+    argv = command[1:] if command[0] in O_COMMAND_LAUNCHERS else command
     tool = Path(argv[0]).stem
     prefix = re.escape(tool).replace("_", "[-_]").replace(r"\-", "[-_]")
     expected = [q.split(":", 1)[0] for q in O_QUOTE_RE.findall(body) if re.match(r"^[\w.-]+:\s", q)]
@@ -2635,14 +2650,14 @@ def o_experiment_evidence(row, body, runs):
     if O_UNRESOLVED_RE.search(row.result) and not closed_obligation(row):
         return []
     ev = row.evidence
-    specified = experiment_commands(body)
+    specified = experiment_commands(body, runs.tree)
     alternatives = {
         cmd for clause in re.split(r"(?<=[.!?])\s+|;", body) if O_ALLOW_SUBSTITUTE_RE.search(clause)
-        for cmd in experiment_commands(clause)
+        for cmd in experiment_commands(clause, runs.tree)
     }
     rationale = re.search(r"\b(?:because|since|reason:)\s+\S", ev + " " + row.result, re.I)
     commands = []
-    for cmd in experiment_commands(ev):
+    for cmd in experiment_commands(ev, runs.tree):
         helper = any(re.search(r"(?:^|/)tests/|(?:^|/)(?:pytest|test_|[^/]*harness)", arg) for arg in cmd)
         authorized = any(experiment_command_matches(alt, cmd) for alt in alternatives)
         if authorized or helper:

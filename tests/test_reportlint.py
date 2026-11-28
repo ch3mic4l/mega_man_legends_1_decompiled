@@ -2681,24 +2681,51 @@ def test_retrotool11fix1_o3_shortens_display_but_checks_full_label(tree):
     (hit,), _ = o_found(tree, report, brief, {"O3"})
     assert hit[1].startswith(f'the brief carries "{label[:80]}" (Also first)')
 
+    keyless = "Describe the repair in words without any file or task identifier. " * 2
+    keyless_brief = f"# Task m7-x\n**Also first:** {keyless.strip()}\n" + O_TABLE_ASK
+    found, (note,) = o_found(tree, report, keyless_brief, {"O3"})
+    assert not found
+    assert note[1].startswith(f'the brief\'s carried item "{keyless[:80]}" names no task or file')
+
     report = o_report(tree, [("m7-old1 P2", "lint", "pytest `tests/test_target.py` passed", "PASS")])
     (hit,), _ = o_found(tree, report, brief, {"O11"})
     assert "`tools/target.py`" in hit[1]
 
 
 @pytest.mark.parametrize("command", [
-    "build/pc/native_replay --mixer",
-    "timeout 300 build/pc/native_replay --mixer",
-    "build/pc/native_replay --mixer --frames 50",
-    "./build/pc/native_replay --mixer",
-    ".venv/bin/python tools/checksummary.py run --task example -- "
-    "timeout -k 5 300 nice -n 10 env MODE=mixer stdbuf -o L build/pc/native_replay --frames 50 --mixer",
-], ids=["plain", "timeout", "extra-args", "dot-slash", "wrapped-and-interleaved"])
+    pytest.param("build/pc/native_replay --mixer", id="plain"),
+    pytest.param("timeout 300 build/pc/native_replay --mixer", id="timeout"),
+    pytest.param("build/pc/native_replay --mixer --frames 50", id="extra-args"),
+    pytest.param("./build/pc/native_replay --mixer", id="dot-slash"),
+    pytest.param(".venv/bin/python tools/checksummary.py run --task example -- "
+                 "timeout -k 5 300 nice -n 10 env MODE=mixer stdbuf -o L build/pc/native_replay --frames 50 --mixer",
+                 id="wrapped-and-interleaved"),
+    pytest.param("{tree}/build/pc/native_replay --mixer", id="absolute-worktree-path"),
+    pytest.param("nice -10 build/pc/native_replay --mixer", id="old-style-nice"),
+])
 def test_retrotool11_production_experiment_requires_its_command_and_result(tree, command):
     brief = ("# Task m7-x\n## Do\n"
              "1. Replay through the production mixer path with `build/pc/native_replay --mixer`.\n" + O_TABLE_ASK)
-    row = ("Do 1: replay", "production mixer path", f"`{command}` gave `native-replay: PASS (50 frames)`", "PASS")
+    row = ("Do 1: replay", "production mixer path",
+           f"`{command.format(tree=tree)}` gave `native-replay: PASS (50 frames)`", "PASS")
     assert o_found(tree, o_report(tree, [row]), brief, {"O12"}) == ([], [])
+
+
+@pytest.mark.parametrize("script", [pytest.param("native_replay.py", id="interpreter-spelling"),
+                                    pytest.param("other_replay.py", id="different-script")])
+def test_retrotool11_production_experiment_matches_interpreter_and_script(tree, script):
+    brief = ("# Task m7-x\n## Do\n"
+             "1. Replay through the production mixer path with `.venv/bin/python tools/native_replay.py --mixer`.\n"
+             + O_TABLE_ASK)
+    row = ("Do 1: replay", "production mixer path",
+           f"`python3 tools/{script} --mixer` gave `native-replay: PASS (50 frames)`", "PASS")
+    found, notes = o_found(tree, o_report(tree, [row]), brief, {"O12"})
+    assert not notes
+    if script == "native_replay.py":
+        assert not found
+    else:
+        (hit,) = found
+        assert hit[0] == "O12" and "quote this production experiment's command" in hit[1]
 
 
 def test_retrotool11_production_experiment_rejects_unrelated_evidence(tree):
