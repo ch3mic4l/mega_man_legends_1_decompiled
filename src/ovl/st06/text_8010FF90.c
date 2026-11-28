@@ -419,14 +419,9 @@ s32 St06_apply_hit_damage_step_2(StgRec *r) {
  * differs from fAD calls func_800322A8(record, fAC, 0); else func_80032488(record) when mask 0x10 of f32C is set, else
  * func_800322A8(record, fAD, fA4). When mask 8 of f04 of the group at +0x328 is set calls St06_actor_append_near_object_b(record). Ends with
  * Shadow_queue_at_ground(record + 0x14, 0x100, 0x200, 0). */
-/* FUNCTIONAL: inherited D7 early cast-view address; plain trial changes PS1 bytes.
- * BASE C with prev widened to u32 was byte-identical while MATCHING (plain-prev run).
- * Equivalence by inspection: the u8 source zero-extends; retained for NON_MATCHING. */
-#ifdef NON_MATCHING
-void St06_step_actor_with_variant_dispatch(ObjHdr *h) {
-    StgGrp328 *grp;
+void St06_step_actor_with_variant_dispatch(StgDamageRec *h) {
     u32 prev;
-    u8 cur; /* NEEDED (formlint): widening to u32 or s32 changes 2 lines. */
+    u8 cur; /* NEEDED (formlint): widening to u32 or s32 changes 1 line. */
 
     ((StgRec *)h)->fAD = ((StgRec *)h)->fAC;
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
@@ -434,26 +429,27 @@ void St06_step_actor_with_variant_dispatch(ObjHdr *h) {
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
     ((StgRec *)h)->f15E = 0x4210;
     ((StgRec *)h)->f32E = rand();
-    *(u32 *)((u8 *)((StgRec *)h) + 0x360) = SquareRoot0(((StgRec *)h)->f80); /* PS1-layout: a word over f360 and f362 */
+    PS1_SET_HALF_PAIR_WORD(((StgRec *)h)->f360, ((StgRec *)h)->f362, SquareRoot0(((StgRec *)h)->f80));
     PS1_FN(StgFn, D_8012524C[((StgRec *)h)->f08])((StgRec *)h);
     prev = ((StgRec *)h)->fAD;
     cur = ((StgRec *)h)->fAC;
-    grp = (StgGrp328 *)((u8 *)h + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
-    if (prev != cur) {
-        func_800322A8((u8 *)h, cur, 0);
-    } else if (((StgRec *)h)->f32C & 0x10) {
-        func_80032488(h);
-    } else {
-        func_800322A8((u8 *)h, prev, ((StgRec *)h)->fA4);
-    }
-    if ((u16)grp->f04 & 8) {
-        St06_actor_append_near_object_b((StgRec *)h);
+    /* M37 R2: asm 0x80110C70 forms group (+0x328) in s1 before the
+     * selected reaction call; every arm makes exactly one call before f04. */
+    {
+        StgGrp328 *grp = &h->group;
+        if (prev != cur) {
+            func_800322A8((u8 *)h, cur, 0);
+        } else if (((StgRec *)h)->f32C & 0x10) {
+            func_80032488(h);
+        } else {
+            func_800322A8((u8 *)h, prev, ((StgRec *)h)->fA4);
+        }
+        if (grp->f04 & 8) {
+            St06_actor_append_near_object_b((StgRec *)h);
+        }
     }
     Shadow_queue_at_ground((u8 *)h + 0x14, 0x100, 0x200, 0); /* PS1-layout */
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010FF90", St06_step_actor_with_variant_dispatch);
-#endif
 
 extern u8 D_8012526C[];
 extern u8 D_80125278[];
