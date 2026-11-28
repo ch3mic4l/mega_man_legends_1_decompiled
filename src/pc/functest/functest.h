@@ -1336,3 +1336,5 @@ void functest_st17_Stg_anim_palette_step(void);
 void functest_st1a_Stg_anim_palette_step(void);
 void functest_st1d_Stg_anim_palette_step(void);
 void functest_st1e_Stg_anim_palette_step(void);
+void functest_st0b_Stg_turn_z_variant_update(void);
+void functest_st0c_Stg_turn_z_variant_update(void);

@@ -1519,6 +1519,8 @@ static const struct {
     {"st1a_Stg_anim_palette_step", functest_st1a_Stg_anim_palette_step},
     {"st1d_Stg_anim_palette_step", functest_st1d_Stg_anim_palette_step},
     {"st1e_Stg_anim_palette_step", functest_st1e_Stg_anim_palette_step},
+    {"st0b_Stg_turn_z_variant_update", functest_st0b_Stg_turn_z_variant_update},
+    {"st0c_Stg_turn_z_variant_update", functest_st0c_Stg_turn_z_variant_update},
 };
 
 int main(int argc, char **argv) {
