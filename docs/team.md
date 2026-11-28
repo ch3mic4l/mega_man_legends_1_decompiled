@@ -741,8 +741,8 @@ Two timers keep the improvement loop running by itself (user 2026-11-17: "so I d
   `.team/orch/backlog.md`, or tell the user the type has run dry), `coder_type_queue_below` (every enabled coder of a model is on a task with
   nothing queued behind them: queue before one goes idle) and `orch_context_tokens` (the orchestrator's last request carried over 120k tokens:
   write `HANDOFF.md`, then `tools/session_cycle.py --pane "$HERDR_PANE_ID"` at the next quiet point).
-- **`mml-retro.timer`**, daily 08:00 local: `tools/orch/retro_queue.py` adds one Sol coder task (`gpt-6.1-sol-high`) `mml-retro-DATE` from `config/servbot-templates/retro.md`
-  (idempotent per date). The reader is a Sol coder pane, not the orchestrator: it reads the fresh flow figures, the day's changes-requested reviews and
+- **`mml-retro.timer`**, daily 08:00 local: `tools/orch/retro_queue.py` adds one coder task `mml-retro-DATE` from `config/servbot-templates/retro.md`
+  (idempotent per date), using the model of the live code panes (m7-retromodel1, user 2026-11-28). The coder reads the fresh flow figures, the day's changes-requested reviews and
   yesterday's retro, and writes `.team/retro-DATE.md` with one bottleneck and at most three proposals, each marked Tier A or B. Every finding carries
   one class (`docs`, `lint`, `rule`, `code`, `process`; one per finding, `lint` first: `docs/lane-rules.md`, "Reviewer rules"); a class whose seven-day count is three or more gets a lint or a rule line.
   The seven-day count is today's tally plus the `CLASSES: docs=N lint=N rule=N code=N process=N` line (directly above `STATUS: DONE`) of each retro report of the six days before; `retro_queue.py` lists those lines in the task.
@@ -760,6 +760,8 @@ answers. A proposal with no tier, or one the orchestrator is unsure about, is Ti
 **The orchestrator's own part.** On a new flow alert: act on it, or say why not with `.venv/bin/python tools/orch/retro_log.py add --kind alert --text "why not"` (`--task` names the task). When the retro task finishes: read the
 retro once, do its Tier A items, send the digest. **Idle lane with an unhandled review** (retro 2026-11-20 #3): when a lane-idle alert and an unhandled CHANGES REQUESTED review (no linked
 fix task past the 20-min threshold) name the same lane, triage them together before giving any lane fresh work: the review's fix round (its own task and review) goes first, and a blocker that keeps it from being queued is logged with `retro_log.py add --kind alert`. **Review-streak alert** (retro 2026-11-21 #3): when a lane hits the review-streak alert, its next fix brief maps each still-open finding to its acceptance check and carries the earlier regression cases forward. **Checker-only findings go to the backlog** (user 2026-11-20): when a review of tooling-checker work finds only new checker gaps (no wrong promotion, no game-code or rule violation), merge the work as is, log the gaps in `.team/orch/carried-findings.md` and fold them into one later hardening task; a wrong promotion or a rule/brief violation still gets a fix round. It never edits the retro (the next retro reads the log to judge whether a figure moved).
+
+**Wake close** (retro 2026-11-28 #1): Before ending any wake, triage CHANGES REQUESTED reviews with no linked fix task first (see **Idle lane with an unhandled review**). Then compare ready tasks (`servbot ls`) with free panes (Servbot's pane config) for each enabled coder model. If a model has a free pane and no ready work, queue the next eligible item from `.team/orch/backlog.md` (see the starvation and low-queue alerts above). If no item is eligible, record the blocker with `tools/orch/retro_log.py add --kind alert` and tell the user that the model has run dry. Queue only eligible work.
 
 ## Reviewer brief
 
