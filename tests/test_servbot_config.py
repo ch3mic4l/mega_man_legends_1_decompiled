@@ -298,7 +298,7 @@ def test_the_panes_take_their_worktree_from_the_config_or_the_task(sb, tmp_path)
 
 # The per-day choices (m7-cfgsplit1, speedup 2026-11-26 item 4.3): the tracked config names an untracked overlay (config/local/servbot.local.yaml)
 # that Servbot lays on top (mappings merge key by key, other values replace). Checked with the synthetic fixture overlay and with the overlay this
-# checkout has installed (in ~/MML1 the live one); the overlay holds only the per-day keys (a pane's `model` and `enabled`), never the schema.
+# checkout has installed (in ~/MML1 the live one); the pane keys are `model`, `effort`, `enabled` and `agent`.
 FIXTURE_OVERLAY = ROOT / "tests" / "fixtures" / "servbot.local.yaml"
 INSTALLED_OVERLAY = ROOT / "config" / "local" / "servbot.local.yaml"
 
@@ -331,6 +331,15 @@ def test_servbot_lays_the_overlay_on_the_tracked_config(sb, tmp_path):
         assert panes[n] == base[n], n
 
 
+def assert_overlay_pane_choices(raw):
+    import yaml
+    assert set(raw) <= {"panes"}, sorted(raw)
+    tracked = yaml.safe_load((ROOT / "config" / "servbot.yaml").read_text())["panes"]
+    for n, c in (raw.get("panes") or {}).items():
+        assert isinstance(c, dict) and set(c) <= {"model", "effort", "enabled", "agent"}, (n, c)
+        assert n in tracked, f"{n}: a pane the tracked config does not bind (lane, worktree, sections)"
+
+
 @pytest.mark.parametrize("which", ["fixture", "installed"])
 def test_the_overlay_holds_only_per_day_pane_choices_and_loads(sb, tmp_path, which):
     import yaml
@@ -338,28 +347,39 @@ def test_the_overlay_holds_only_per_day_pane_choices_and_loads(sb, tmp_path, whi
     overlay = FIXTURE_OVERLAY if which == "fixture" else INSTALLED_OVERLAY
     if not overlay.is_file():
         pytest.skip(f"no overlay installed at {overlay} (the tracked defaults apply)")
-    raw = yaml.safe_load(overlay.read_text()) or {}
-    assert set(raw) <= {"panes"}, sorted(raw)
-    tracked = yaml.safe_load((ROOT / "config" / "servbot.yaml").read_text())["panes"]
-    for n, c in (raw.get("panes") or {}).items():
-        assert isinstance(c, dict) and set(c) <= {"model", "effort", "enabled"}, (n, c)
-        assert n in tracked, f"{n}: a pane the tracked config does not bind (lane, worktree, sections)"
+    assert_overlay_pane_choices(yaml.safe_load(overlay.read_text()) or {})
     cfg = config_with_overlay(core, tmp_path, overlay)
     panes = dispatch.load_panes(cfg)
     assert {p["model"] for p in panes.values()} <= set(cfg["models"])
 
 
+def test_the_overlay_rejects_unknown_pane_keys():
+    with pytest.raises(AssertionError, match="unknown_key"):
+        assert_overlay_pane_choices({"panes": {"mml-reviewer2": {"unknown_key": True}}})
+
+
+def test_servbot_rejects_an_invalid_overlay_agent(sb, tmp_path):
+    core, _ = sb
+    overlay = tmp_path / "invalid-agent.yaml"
+    overlay.write_text("panes:\n  mml-reviewer2: {agent: unknown}\n")
+    with pytest.raises(core.Usage, match="agent 'unknown' must be one of"):
+        config_with_overlay(core, tmp_path, overlay)
+
+
 # Labels against the running panes (m7-sblabels1 r1; user 2026-11-27 ~14:05: tasks and panes carry model + effort labels). Every enabled pane's
 # Servbot model + effort must equal the model + effort its active team profile starts it with (tools/team_profile.py resolves the profile the way
 # tools/team.sh does), so a label can no longer drift from the running pane (mml-reviewer/mml-reviewer2 were registered `opus-5.5-high` for weeks
-# while running Opus medium). The panes team.sh does not start are named here with the one model + effort each is started with by hand
-# (HAND_STARTED: mml-neon, and mml-coder4 after .team/orch/lane4-switch.sh neon): only a pane at exactly its pair is listed apart. Every other
+# while running Opus medium). HAND_STARTED lists the exact agent, model and effort used for each hand-started pane. Every other
 # enabled pane is compared with its profile whatever agent its label claims, so a wrong label cannot exempt itself (m7-sblabels1 r1 review P2: a
 # Sol coder or reviewer labelled gemini-4-neon was skipped); a pane with neither a profile nor its pair is drift. Checked for the tracked
 # defaults, synthetic overlays with drifted labels (the controls), and, where they exist, the installed overlays of this checkout (config/local/:
 # the orchestrator's main checkout).
-HAND_STARTED = {"mml-neon": ("agy", "gemini-4-neon", "medium"),       # started by hand in the "MML Lane 6" tab (config/servbot.yaml)
-                "mml-coder4": ("agy", "gemini-4-neon", "medium")}     # lane4-switch.sh neon: agy --model gemini-4-neon-medium
+HAND_STARTED = {
+    "mml-neon": ("agy", "gemini-4-neon", "medium"),    # started by hand in the "MML Lane 6" tab (config/servbot.yaml)
+    "mml-coder4": ("agy", "gemini-4-neon", "medium"),  # lane4-switch.sh neon: agy --model gemini-4-neon-medium
+    # User 2026-11-28 01:1x: herdr agent start mml-reviewer2 --kind agy ... -- --model claude-opus-5-5-medium ...
+    "mml-reviewer2": ("agy", "claude-opus-5-5", "medium"),
+}
 PROFILES = ROOT / "config" / "team-profiles.yaml"
 INSTALLED_PROFILES_OVERLAY = ROOT / "config" / "local" / "team-profiles.local.yaml"
 
@@ -413,6 +433,14 @@ def test_each_enabled_panes_labels_are_what_its_team_profile_starts(sb, tmp_path
     assert drift == [] and by_hand == ["mml-coder4", "mml-neon"]
 
 
+def test_the_hand_started_reviewer2_override_matches(sb, tmp_path):
+    core, dispatch = sb
+    overlay = tmp_path / "reviewer2.yaml"
+    overlay.write_text("panes:\n  mml-reviewer2: {agent: agy, model: claude-opus-5-5, effort: medium}\n")
+    cfg = config_with_overlay(core, tmp_path, overlay)
+    assert label_drift(core, dispatch, cfg, profiles_copy(tmp_path)) == ([], ["mml-reviewer2"])
+
+
 def test_a_drifted_label_is_found(sb, tmp_path):
     """The control: a reviewer whose Servbot effort says high while its profile starts it at medium, and a coder whose model is another."""
     core, dispatch = sb
@@ -430,6 +458,7 @@ def test_a_drifted_label_is_found(sb, tmp_path):
     ("mml-reviewer5: {model: gemini-4-neon}", ["mml-reviewer5: Servbot agy gemini-4-neon medium, profile lean starts codex gpt-6.1-sol medium"]),
     # the hand-started panes only at the model + effort they are started with; anything else is compared with the profile, or has none
     ("mml-coder4: {model: gemini-4-neon, effort: high}", ["mml-coder4: Servbot agy gemini-4-neon high, profile lean starts claude claude-opus-5-5 medium"]),
+    ("mml-reviewer2: {agent: agy, effort: high}", ["mml-reviewer2: Servbot agy claude-opus-5-5 high, profile lean starts claude claude-opus-5-5 medium"]),
     ("mml-neon: {model: claude-opus-5-5, effort: medium, enabled: true}",
      ["mml-neon: Servbot claude claude-opus-5-5 medium, but mml-neon is started by hand only as agy gemini-4-neon medium"]),
 ])
