@@ -1584,8 +1584,11 @@ These observations change no allocator input, register write or production DSP r
 
 ## R4a ENVX origin across save/load (m7-r4origin1)
 
-Classification **(a): fresh-process Redux state-load artifact**. This is narrower than a general
-save/load failure: a same-process reload preserves the visible value. Native changes are not justified.
+Classification **(a): Redux state-load artifact in the tested playback setup**. Reload in the
+same process at the very cycle that created the state left 32767 visible. That control cannot
+distinguish restoration from a load that leaves the live register untouched. A follow-up can
+reload the boundary state later in the live process (around 14650, after verifying that voices
+6/8 have changed) and check whether the registers return to 32767, keep the later value or read zero.
 S20's reference starts from `build/pc/r4-state/pre-jingle.state`, saved at route vsync 14580,
 cycle 8228879932. The documented boot route reaches the notes before that snapshot: the last
 KON including voice 6 is at 14305 (mask 0x007d40), and voice 8 also at 14305.
