@@ -182,10 +182,27 @@ def excluded(scope, pos):
 
 def row_patterns(scope):
     """What files a claim scope names: ('path', p) exact, ('unit', dir, base), ('any', base)."""
-    pats, spans = set(), []
+    # A suffixed exact file is ambiguous: retain conservative coverage, without recovering an exact
+    # claim through the later scans. Non-file spans (directories, globs, unit/file shorthand) still
+    # reach those scans; only their attached suffix is hidden. Preserve positions for exclusions.
+    pats, spans, ambiguous = set(), [], []
+    def exact_inline(m):
+        path, suffix = m.group("path"), m.group("suffix")
+        exact = FULL_PATH.fullmatch(path) or SYMBOLS_PATH.fullmatch(path)
+        if exact and suffix not in ("", "."):
+            if not excluded(scope, m.start()):
+                if path.startswith("src/"):
+                    pats.add(("dir", path.rsplit("/", 1)[0] + "/"))
+                else:
+                    pats.add(("any", path.rsplit("/", 1)[-1]))
+            # Keep the path text: its unit word still supplies context to later bare files.
+            ambiguous.append((m.start(), m.end() - len(suffix)))
+        return m.group(0)[:len(m.group(0)) - len(suffix)] + " " * len(suffix) if suffix else m.group(0)
+    scope = re.sub(r"(?P<ticks>`+)(?P<path>(?:src/|config/symbols)[^`\n]*)(?P=ticks)"
+                   r"(?P<suffix>[^`\s,;:)\]}]*)", exact_inline, scope)
     for m in (*FULL_PATH.finditer(scope), *SYMBOLS_PATH.finditer(scope)):
         spans.append(m.span())
-        if not excluded(scope, m.start()):
+        if not any(a <= m.start() < b for a, b in ambiguous) and not excluded(scope, m.start()):
             pats.add(("path", m.group(0)))
     for m in DIR_PATH.finditer(scope):
         spans.append(m.span())
@@ -193,7 +210,7 @@ def row_patterns(scope):
             pats.add(("dir", m.group(0)))
     for m in UNIT_FILE.finditer(scope):
         spans.append(m.span(2))
-        if not excluded(scope, m.start()):
+        if not any(a <= m.start() < b for a, b in ambiguous) and not excluded(scope, m.start()):
             pats.add(("unit", unit_dir(m.group(1)), m.group(2)))
     for m in BARE_FILE.finditer(scope):
         if any(a <= m.start() < b for a, b in spans) or excluded(scope, m.start()):
