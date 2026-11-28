@@ -491,3 +491,33 @@ def test_the_60_row_fixture_is_the_bottom_of_the_69_row_one():
     full = (CODEX_SCREENS / "new-69rows.txt").read_text(encoding="utf-8").splitlines()
     assert (CODEX_SCREENS / "new-69rows-last60.txt").read_text(encoding="utf-8").splitlines() == full[-60:]
     assert any(">_ OpenAI Codex (v" in line for line in full[:9]) and not any("OpenAI Codex" in line for line in full[-60:])
+
+
+# The Claude relaunch's start line (Servbot claudefresh1, m7-claudefresh1 r1): config/servbot.yaml's `claude.start` is a command whose output, one
+# argument per line, must be exactly what team.sh starts the pane with (tools/team_profile.py's record, the stopgap .team/orch/claude-refresh.sh's line),
+# for every pane the active profile runs as Claude; a pane it runs as another agent exits 4 (Servbot then skips it, never starting it as Claude).
+def test_the_claude_start_command_gives_each_claude_panes_team_profile_line(sb, tmp_path):
+    core, dispatch = sb
+    cfg = committed_config(core, tmp_path)
+    spec = (cfg.get("claude") or {}).get("start")
+    assert isinstance(spec, dict) and spec["command"][-2:] == ["--start-args", "{name}"]
+    rec = subprocess.run([sys.executable, "tools/team_profile.py", "--file", "config/team-profiles.yaml"], cwd=ROOT, capture_output=True, text=True, check=True)
+    lines = {f[0]: f[1:] for f in (l.split("\x1f") for l in rec.stdout.splitlines()[1:])}
+    seen = set()
+    for key, (agent, *want) in lines.items():
+        name = f"mml-{key}"
+        argv = [sys.executable if w == ".venv/bin/python" else w.replace("{name}", name) for w in spec["command"]]
+        r = subprocess.run(argv, cwd=ROOT, capture_output=True, text=True)
+        if agent == "claude":
+            assert r.returncode == 0 and r.stdout.split("\n")[:-1] == want, (name, r.stdout, r.stderr)
+            seen.add(agent)
+        else:
+            assert r.returncode == 4 and f"runs {agent}" in r.stderr, (name, r.returncode, r.stderr)
+    assert "claude" in seen   # at least one Claude pane in the profile this checkout runs
+    try:
+        from servbot import relaunch
+    except ImportError:
+        return   # an installed Servbot before claudefresh1: the command itself was checked above
+    claude_key = next(k for k, (agent, *_) in lines.items() if agent == "claude")
+    assert relaunch.start_args(relaunch.start_spec(cfg, {}), cfg, f"mml-{claude_key}", "w1:p1") == lines[claude_key][1:]
+    assert dispatch.load_panes(cfg)   # the block passes Servbot's own check of it
