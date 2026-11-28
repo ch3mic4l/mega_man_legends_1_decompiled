@@ -1017,7 +1017,8 @@ stage8 subtree pass. Six train-family failures remain
 (train, engine0, engine, clear, key3room, street3-out) plus maingate-entry,
 an incomplete press count of 4378/5250 on the same street3 start; fifteen
 descendants are skipped. The cdphase6 diagnosis below refines that count: it
-follows a death/restart and does not establish a separate press-desync cause. The first sampled train geometry divergence is pass 13238,
+follows a death/restart and does not establish a separate press-desync cause.
+The first sampled train geometry divergence is pass 13238,
 after overlapping L1 holds and the pass 13236 UP+RIGHT chord. Ordinary-pad
 phase, hold, chord and local-window searches found no passing repair.
 
@@ -1053,9 +1054,11 @@ The retained car-destroyed route can now destroy the engine: a 48-candidate
 routesearch sweep used motion-derived engine direction, normalized open-state
 bits, and freeze/lock/rear/orbit window positioning. Candidate v023 reached
 engine life -40 with player HP 12 at pass 51024. A six-candidate post-engine
-sweep found one survivor through pass 59024 with flags 68/618 set. A key-room
+sweep found one survivor through the 59024 bound (last sample 59022), with
+flags 68/618 set. A key-room
 continuation set flag 539; a detour around the return wall left stage 29 at
-pass 64438 and survived through 66024. These are geometric results only:
+pass 64438 and survived through the 66024 bound (last sample 66022).
+These are geometric results only:
 Zenny rose from 303 to 548, whereas the canonical cleared state requires 318.
 No new route passes state identity or release acceptance. Input-only pickup
 avoidance did not produce an accepted combat route in this attempt.

@@ -17,6 +17,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane6 | m7-dcflags1 r1: `tools/demotecheck.py`, `tests/test_demotecheck.py` | released; effective CPP flags regression coverage complete; farm test: lane tip (orchestrator); queue mml-m7-dcflags1-r1 |
 | decomp | m7-cfgsplit1fix r2 (mml-m7-cfgsplit1fix-r2, branch `decomp`): `tests/test_servbot_config.py` (`committed_config()` reads the index, not `HEAD:`) | released: committed on `decomp` (m7-cfgsplit1fix r2): `committed_config()` reads `git show :config/servbot.yaml` (the staged merge's config); proved in a scratch clone of master with the tip merged `--no-commit`: `HEAD:` fails `assert None == ['/home/chris/MML1-farmhits']`, the index read passes; no other test reads the real tree's `HEAD:`; in review; farm test: lane tip (orchestrator) |
 | lane3 | tools/pc/configure_pc.py, tools/pc/build_rev.py, tests/test_configure_pc.py (m7-gatelabel1-r1) | released; farm test: lane tip (orchestrator) |
+| lane6 | m7-cdphase7 r1: `docs/pc-p9.md`, train-family and descendant charged routes, maingate-entry, conditional charge default/R4/samples/R16 bundle | active; queue mml-m7-cdphase7-r1; own final-tip farm checks |
 
 ## Coordination point: `game_80037534.c`
 
