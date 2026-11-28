@@ -1284,5 +1284,5 @@ void Stg_hold_marker_wait_interact(StgRec *h) {
             Stg_hold_marker_cycle_sprite_u(obj);
         }
     }
-    func_800341BC((u8 *)&sp, 0x28, 0, 0x8000, obj->pad1, (u8 *)(StgRec *)obj + 0x48 /* PS1-layout */, 0x04000000, 0, 0x80);
+    func_800341BC((u8 *)&sp, 0x28, 0, 0x8000, obj->pool_id, (u8 *)(StgRec *)obj + 0x48 /* PS1-layout */, 0x04000000, 0, 0x80);
 }

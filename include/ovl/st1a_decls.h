@@ -75,7 +75,7 @@ PS1_LAYOUT(StgBurstSub, 0x6C);
  * 16.16 position at +0x1C). */
 typedef struct {
     u8 kind;        /* 0x00 */
-    u8 pad1;
+    u8 pool_id; /* Byte 1: pool class and slot index, set by Pool_reset_actor_pools. */
     u8 f2;          /* 0x02 */
     u8 pad3;
     u8 f4;          /* 0x04 */

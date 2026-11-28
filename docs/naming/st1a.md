@@ -845,3 +845,10 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 |---|---|---|---|
 | `st1a 0x8011801C` | `St1a_step_actor_animation_801C` (was `func_8011801C`) | func | Applied by m7-stgfam5plus5 r1. New individual name, sole direct callee `func_80032488`; no constant arguments. Verified behaviour in src/main/actor_anim.c. |
 | `st1a 0x8012B95C` | `St1a_defer_record_24_free_B95C` (was `func_8012B95C`) | func | Applied by m7-stgfam5plus5 r1. New individual name, sole direct callee `func_800319F4`; no constant arguments. Verified behaviour in src/main/game_80031618.c. |
+
+### m7-namecarry1 r1: proven pool-header byte
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgBurst +0x01 (include/ovl/st1a_decls.h)` | `pool_id` (was `pad1`) | field | func_80031518 returns D_8009CF88 slots; Pool_reset_actor_pools clears the bank and writes 0x60 OR slot index at byte 1. Ruling 1: initialized by the full-bank clear and subsequent byte store, not padding. |
+| `StgHalFx +0x01 (text_80117BCC.c)` | `pool_id` (was `pad1`) | field | St1a_bob_one_cycle_then_set_flag_58 allocates this view through func_80031518; the reset sets the same class-0x60 byte. Ruling 1: initialized by the full-bank clear and subsequent byte store, not padding. |
