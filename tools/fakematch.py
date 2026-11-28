@@ -1180,20 +1180,36 @@ def inline_pc_macro_swap(old_def, new_def, old_path, path, parent, commit, name)
     return ()
 
 
+RESIDUE_WRITE_OPERATORS = {"++", "--", "=", "+=", "-=", "*=", "/=", "%=", "<<=", ">>=", "&=", "^=", "|="}
+
+
+def residue_pointer_cast(group):
+    """Recognize a flat type name ending in pointer stars, which cannot be a callee expression."""
+    end = len(group)
+    while end and group[end - 1] == ("op", "*"):
+        end -= 1
+    return 0 < end < len(group) and all(kind == "id" for kind, _ in group[:end])
+
+
 def residue_statement_end(definition, start):
     """Find the end of a PS1_RESIDUE call followed by a semicolon."""
     if definition[start:start + 2] != [("id", "PS1_RESIDUE"), ("op", "(")]:
         return None
-    depth = 1
+    openings = [start + 1]
+    closed_group = start + 1
     for i in range(start + 2, len(definition)):
         kind, token = definition[i]
-        if kind == "pp" or (kind, token) == ("op", ";"):
+        if kind == "pp" or (kind == "op" and (token == ";" or token in RESIDUE_WRITE_OPERATORS)):
             return None
         if (kind, token) == ("op", "("):
-            depth += 1
+            prior = definition[i - 1]
+            if (prior[0] == "id" or prior == ("op", "]")
+                    or (prior == ("op", ")") and not residue_pointer_cast(definition[closed_group + 1:i - 1]))):
+                return None
+            openings.append(i)
         elif (kind, token) == ("op", ")"):
-            depth -= 1
-            if depth == 0:
+            closed_group = openings.pop()
+            if not openings:
                 if i > start + 2 and definition[i + 1:i + 2] == [("op", ";")]:
                     return i + 2
                 return None
@@ -1254,8 +1270,10 @@ def linked_function_bytes(rev, scope, name):
 
     source = Path.cwd()
     target = f"build/us/{scope}.elf"
+    scratch = Path.home() / ".cache/mml-tmp/fakematch"
     try:
-        with tempfile.TemporaryDirectory(prefix="fakematch-link-") as tmp:
+        scratch.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="fakematch-link-", dir=scratch) as tmp:
             root = Path(tmp)
             archive = subprocess.check_output(["git", "archive", rev], timeout=60)
             subprocess.run(["tar", "-x", "-C", tmp], input=archive, check=True, capture_output=True, timeout=60)
@@ -2208,6 +2226,7 @@ def promotion_finding(func, final, c, opath, old, old_def, changes, name, promot
         return refused
     i, was, now = first_difference(want, final)
     hints = "".join(f"; {hint}" for _, _, hint, *_ in changes if hint)
+    # Keep this hint stable for exact finding keys (ef6fbbb454). H-Q1 also allows proved PS1_RESIDUE insertions.
     return refused + [f"{func}: FAKEMATCH body differs from the body promoted in {c[:12]} ({where}): `{was}` -> `{now}`; after the "
             "promotion only comments, verified PC macro swaps, shared-header renames and [sym] default-name renames may change"
             + hints]
