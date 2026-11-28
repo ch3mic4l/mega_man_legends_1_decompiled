@@ -4294,7 +4294,7 @@ extern u16 D_8011C4E8[];
  * halfword of the slot's area in main's image-word table D_800AD168, the number of halfwords, and a blend flag. With the flag set every halfword of the image at the address
  * in +0x14 is blended toward the one at the address in +0x18: each 5-bit channel moves by ticks_shown of entry_ticks, and the result is stored with bit 15 set. With the flag clear
  * the halfwords at the address in +0x14 are copied into the area in blocks of 32 bytes (func_800176DC), only when the tick ticks_shown is 0. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(frame-pad): the unused frame local gives the original's 48 B frame (ra at sp+40, nothing else live in it); its frame siblings are in other overlays (refused 2026-11-04, 2026-11-07: same-file sibling only) */
 void Stg_anim_palette_step(StgAnim *a) {
     /* unused frame slot shared with the sibling Stg_anim_palette_step functions (st00 text_80118B1C.c and the others): the same 48 B frame,
      * ra saved at sp+40 and nothing else live in it, so the original frame is 0x10 bytes larger than the live locals need (kept for the match) */
@@ -4324,9 +4324,6 @@ void Stg_anim_palette_step(StgAnim *a) {
         func_800176DC(PS1_P(u8, a->prev_image), D_800AD168 + base * 2, n / 16);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", Stg_anim_palette_step);
-#endif
 
 /* Moves the animation record to its next command (called by Stg_anim_update); -1 when the list has ended.
  * Saves cur_image to prev_image and reads the signed control byte at +3 of the entry. When it is -1
