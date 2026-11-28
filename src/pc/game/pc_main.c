@@ -56,6 +56,10 @@
  * the pad mask a `pc_game: pad mask ...` line, both with the game's state words. Not with --window (the SDL input owns the mask there).
  * --press-file FILE (repeatable) adds the presses of a press script (tools/pc/pressscript.py: one `MOMENT BUTTON[+BUTTON...][,HOLD]` a line, `#`
  * comments), each line through the same parser as --press; the presses of --press and --press-file are numbered in the order of the arguments.
+ * --pad-phase-trace FILE (opt-in, off by default; src/pc/runtime/pad_phase.h, docs/pc-reduxchain.md) reads `P pass=<P> raw=0x<HEX>` sample rows from a
+ * Redux replay trace and commits scripted pad edges at Redux's `Pads_update` sample boundary in either direction (keeping the old mask through
+ * `Pads_update` when Redux still sees it, or refreshing the pad buffer before `Pads_update` when Redux already sees the edge). Headless only, not
+ * with --jev-record.
  * --trace-state prints a `pc_game: state ...` line at every top of the loop where Game_stage or the stage window's word changed (the run
  * to a menu), a `pc_game: main state S step N ...` line where the game record's state or sub byte (D_800C1B10[0], [1]) changed, and a
  * `pc_game: seq 0/0 playing V ...` line where sequence 0 of access 0 started or stopped playing (what SsIsEos(0, 0) answers; D9 S13).
@@ -159,6 +163,7 @@
 #include "jev_link.h"
 #include "outpath.h"
 #include "pad.h"
+#include "pad_phase.h"
 #include "pad_script.h"
 #include "ramhash.h"
 #include "runtime.h"
@@ -224,7 +229,7 @@ static int usage(const char *why) {
     fprintf(stderr, "usage: pc_game [--play [--headless]] [--cue FILE | --chd FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--rammask FILE [--ramowned FILE]] [--checkpoints N] [--margin N]]\n"
                     "                [--window [--scale N] [--fullscreen] [--audio-latency MS] [--test-late FIRST:COUNT:US]...] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...\n"
                     "                [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps] [--perf-log FILE]\n"
-                    "                [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--trace-state] [--trace-sound]\n"
+                    "                [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--pad-phase-trace FILE] [--trace-state] [--trace-sound]\n"
                     "                [--jev-log FILE [--jev-from N] [--jev-step K] [--jev-end-pass N] [--jev-live STATE_FIFO ACTION_FIFO [--jev-wait S]]\n"
                     "                           [--jev-foe] [--jev-foe-sel SEL[,SEL...]] [--jev-recs] [--jev-ramdump LIST] [--jev-wrec G:R[,G:R...]] [--jev-record [--jev-synth \"PASS|BUTTON[+BUTTON]|HOLD;...\"]]]\n"
                     "                [--card1 PATH | --no-card1] [--card1-scratch] [--card2 PATH | --no-card2] [--card2-scratch]\n"
@@ -553,7 +558,15 @@ static void on_input_pass(const PcPassEvent *ev) {
         if (pc_jev_recording()) {
             pc_jev_script_mask(mask);    /* the recorder's pad source ORs it with the window's keys */
         }
-        if (changed) {
+        if (pc_pad_phase_active()) {
+            pc_pad_phase_step(ev->pass, mask);
+            if (changed) {
+                char what[40];
+
+                snprintf(what, sizeof(what), "pad mask 0x%04x (%s)", (unsigned)mask, mask != 0 ? "press" : "release");
+                print_state(what, ev);
+            }
+        } else if (changed) {
             char what[40];
 
             pc_pad_set_mask(mask);
@@ -669,6 +682,7 @@ int main(int argc, char **argv) {
     PcOutName avoid[PC_RAMHASH_NAMES + 1 + PC_CARDHOST_NAMES];  /* those, then the cards' files: no output may be one */
     int nram_names = 0, navoid, nwav = 0;
     const char *audio_wav = NULL;   /* --audio-wav FILE */
+    const char *pad_phase_trace = NULL; /* --pad-phase-trace FILE (opt-in Redux pad-sample boundary, off by default) */
     int no_audio = 0;               /* --no-audio: no device with --window; without --audio-wav, the null sink */
     u32 audio_target = 0;           /* --audio-latency MS as frames, 0 = the default (audio.h) */
     PcExeLoad exe;
@@ -760,6 +774,11 @@ int main(int argc, char **argv) {
                 return usage(err);
             }
             i += 1;
+        } else if (strcmp(argv[i], "--pad-phase-trace") == 0 && i + 1 < argc) {
+            if (pad_phase_trace != NULL) {
+                return usage("--pad-phase-trace given twice");
+            }
+            pad_phase_trace = argv[++i];
         } else if (strcmp(argv[i], "--trace-state") == 0) {
             trace_state = 1;
         } else if (strcmp(argv[i], "--trace-sound") == 0) {
@@ -1164,6 +1183,18 @@ int main(int argc, char **argv) {
     if (pc_pad_script_count() != 0 && fe_opts.window && !jev.record) {
         return usage("--press and --press-file need a headless run (the SDL input of --window owns the pad mask), or --jev-record");
     }
+    if (pad_phase_trace != NULL) {
+        if (fe_opts.window) {
+            return usage("--pad-phase-trace needs a headless run");
+        }
+        if (have_jev && jev.record) {
+            return usage("--pad-phase-trace cannot be used with --jev-record");
+        }
+        if (pc_pad_phase_load(pad_phase_trace, err, sizeof(err)) != 0) {
+            return usage(err);
+        }
+        printf("pc_game: pad phase trace: %s (%d samples)\n", pad_phase_trace, pc_pad_phase_count());
+    }
     if (fe_opts.exit_after_dumps && (fe_opts.ndumps == 0 || fe_opts.window || ramhash_file != NULL)) {
         return usage("--exit-after-dumps needs --dump-frame or --dump-at, and neither --window nor --ramhash");
     }
@@ -1271,6 +1302,9 @@ int main(int argc, char **argv) {
     }
     if (pc_pad_script_count() != 0 || trace_state || nsaves != 0 || have_state_at || have_support_at || have_jev) {
         pc_hooks_set_input_observer(on_input_pass);
+    }
+    if (pc_pad_phase_active()) {
+        pc_hooks_set_pads_update(pc_pad_phase_before_sample);
     }
     if (trace_sound) {
         pc_snd_observe_calls(on_sound_call);

@@ -77,13 +77,21 @@ def git_state(root=None):
     return sha, bool(st.stdout.strip())
 
 
+def _atomic_write(out, text):
+    tmp = out.with_name(out.name + ".tmp")
+    try:
+        tmp.write_text(text)
+        os.replace(tmp, out)
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
+
+
 def write(binary, root=None):
     rev, dirty = tree_state(root)
     rec = {"rev": rev, "dirty": dirty, "sha256": sha256_file(binary)}
     out = sidecar(binary)
-    tmp = out.with_name(out.name + ".tmp")
-    tmp.write_text(json.dumps(rec) + "\n")
-    os.replace(tmp, out)
+    _atomic_write(out, json.dumps(rec) + "\n")
     return rec
 
 
@@ -93,9 +101,7 @@ def write_state(path, root=None):
     text = prov_text(*tree_state(root)) + "\n"
     if not out.exists() or out.read_text() != text:
         out.parent.mkdir(parents=True, exist_ok=True)
-        tmp = out.with_name(out.name + ".tmp")
-        tmp.write_text(text)
-        os.replace(tmp, out)
+        _atomic_write(out, text)
 
 
 def read(binary, sha=None):
