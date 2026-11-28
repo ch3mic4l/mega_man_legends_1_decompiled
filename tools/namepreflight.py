@@ -182,6 +182,14 @@ def excluded(scope, pos):
 
 def row_patterns(scope):
     """What files a claim scope names: ('path', p) exact, ('unit', dir, base), ('any', base)."""
+    # A code span is one path token, including an attached suffix outside its closing backtick. Never recover an exact
+    # claim from a plausible prefix (or via UNIT_FILE/BARE_FILE below). A sentence-ending dot is punctuation.
+    def exact_inline(m):
+        path, suffix = m.group("path"), m.group("suffix")
+        exact = FULL_PATH.fullmatch(path) or SYMBOLS_PATH.fullmatch(path)
+        return m.group(0) if exact and suffix in ("", ".") else " " * len(m.group(0))
+    scope = re.sub(r"(?P<ticks>`+)(?P<path>(?:src/|config/symbols)[^`\n]*)(?P=ticks)"
+                   r"(?P<suffix>[^\s,;:)\]}]*)", exact_inline, scope)
     pats, spans = set(), []
     for m in (*FULL_PATH.finditer(scope), *SYMBOLS_PATH.finditer(scope)):
         spans.append(m.span())

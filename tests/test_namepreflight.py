@@ -147,6 +147,18 @@ def test_the_exact_symbols_path_still_names_its_file():
         assert pat[0] == "path" and pat[1].startswith("config/symbols.us."), scope
 
 
+@pytest.mark.parametrize("path", ["config/symbols.us.main.txt", "src/main/game.c"])
+@pytest.mark.parametrize("suffix", [".bak", "~", "+x", "/child"])
+def test_chkharden1_suffixed_inline_path_is_no_exact_claim(path, suffix):
+    assert namepreflight.row_patterns(f"m7-test r1: `{path}`{suffix}") == set()
+
+
+@pytest.mark.parametrize("path", ["config/symbols.us.main.txt", "src/main/game.c"])
+@pytest.mark.parametrize("punctuation", [".", ", done", ")", ""])
+def test_chkharden1_exact_inline_path_keeps_sentence_punctuation(path, punctuation):
+    assert ("path", path) in namepreflight.row_patterns(f"`{path}`{punctuation}")
+
+
 def test_a_claim_in_review_counts_too(tmp_path, capsys):
     repo, base = make_repo(tmp_path, ("lane4", "m7-bytepair3 r1: st05 `text_80110D38.c` pairs", "in review: 2 FAKEMATCH"))
     rename(repo)

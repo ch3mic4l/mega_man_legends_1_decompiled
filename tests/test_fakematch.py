@@ -1771,6 +1771,29 @@ def test_global_in_a_parenthesised_product_renamed_and_back_keeps_its_findings(t
     assert shas[1] in found[1] and "Stage_value -> D_80042314" in found[1], r.stdout
 
 
+@pytest.mark.parametrize("body", [
+    "extern s32 *D_80042314; return *D_80042314;",
+    "for (; x * D_80042314;) { x--; } return x;",
+    "s32 D_80042314; return D_80042314;",  # ambiguous shadow: a local guess proves no global exception
+])
+def test_chkharden1_global_evidence_survives_local_guesses_and_round_trip(tmp_path, body):
+    source = "s32 func_80101420(s32 x) {\n    " + body + "\n}\n"
+    decl = "extern s32 *D_80042314;\n" if body.startswith("extern") else PRODUCT_DECL
+    files = {ST05: decl + WRAP.format(body=source, name="func_80101420")}
+    _scoped_repo(tmp_path, files, ["st05_func_80101420"])
+    _write(tmp_path, {ST05: decl + MARK + source})
+    _commit(tmp_path, "[st05] promote")
+    shas = []
+    for glob in ("Stage_value", "D_80042314"):
+        _write(tmp_path, {ST05: (decl + MARK + source).replace("D_80042314", glob)})
+        _commit(tmp_path, "[st05] change global")
+        shas.append(subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=tmp_path, text=True).strip()[:12])
+    r = _check(tmp_path, "--range", "HEAD~3")
+    found = [line for line in r.stdout.splitlines() if "FAKEMATCH callee or global rename" in line]
+    assert r.returncode == 1 and len(found) == 2, r.stdout + r.stderr
+    assert all(sha in line for sha, line in zip(shas, found)), r.stdout
+
+
 @pytest.mark.parametrize("mutation", [None, "short-copy", "read-destination", "missing-width-guard"])
 def test_bytes8_view_initializer_checks_the_actual_copy_contract(tmp_path, mutation):
     inc = tmp_path / "include"

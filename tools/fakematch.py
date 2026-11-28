@@ -2018,8 +2018,10 @@ def refused_global_renames(old_def, new_def, renames, old_text, text, old_path, 
     m = rename_map(old_def, new_def, lambda a, b: True)
     if not m:
         return []
-    own = def_declared_names(old_def) | def_declared_names(new_def)
-    return [(a, b) for a, b in m.items() if (a, b) != (old, name) and renames.get(a) != b and a not in own and b not in own
+    # Refuse first: positive global evidence wins. Token adjacency cannot prove that an address-spelled or file-scope
+    # symbol is a local (block externs and for conditions defeated that guess). An ambiguous shadow gets no exception;
+    # local-only names without global evidence still follow the final body comparison. Do not grow a C parser here.
+    return [(a, b) for a, b in m.items() if (a, b) != (old, name) and renames.get(a) != b
             and (ADDRESS_NAME_RE.match(a) or ADDRESS_NAME_RE.match(b) or declared_at(parent, old_path, old_text, a)
                  or declared_at(commit, path, text, b))]
 
