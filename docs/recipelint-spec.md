@@ -79,9 +79,9 @@ Revision: `aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa`
 - Clean: the r2 safe-subshell fixture, an export inside a subshell that ends with it, a `VAR=... cmd` override, `env -u VAR cmd`.
 - L2: `${T}`, `rm -rf "$X"` where `X` names the folder, `mv` of the folder, a `~/t/` path.
 - An unchecked note and no finding: `source`, `eval`, a shell function, a here-doc, `cd` followed by a relative `rm`,
-  `find -delete`, `set -a`, an unclosed `(`, a `Command to paste` column, a single word
-  in a step.
-- A non-shell fence (`powershell`) alone in the recipe section produces an [L1] finding for the missing `recipe` block
+  `find -delete`, `set -a`, an unclosed `(`.
+- A non-shell fence (`powershell`), a `Command to paste` column, or a single word in a step alone in the recipe section
+  produces an [L1] finding for the missing `recipe` block
   and an [L1] unchecked note that its free-form commands are not checked; it is not a passing recipe.
 - Recall on the old reports: m7-reldry3 r1 gives L1 (no environment) and L2 (`"$R/build/pc/pc_game"` runs with
   `XDG_CONFIG_HOME`, `XDG_DATA_HOME` still exported into `$T`). The 10-merged-report sweep (m7-retrotool9fix r3) gives
