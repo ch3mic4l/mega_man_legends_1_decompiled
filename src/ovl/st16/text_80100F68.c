@@ -363,18 +363,18 @@ void St16_defer_record_3C0_free_1770(u8 *rec) {
 
 typedef void U8Fn(u8 *);
 void func_80030150(s32 *fix, s16 *pos);
-void func_80032538(void *rec);
+void Actor_anim_step_pose(void *rec);
 void Actor_pose_build_yxz(u8 *arg0);
 extern u32 D_80103BB8[];
 
 /* Per-frame step of an animated stage actor (outer ObjCall handler `D_80103238[49]`): runs its state handler D_80103BB8[f08], rounds the
- * fixed-point position into pos (func_80030150), steps the animation (func_80032538) and builds the pose (Actor_pose_build_yxz).
+ * fixed-point position into pos (func_80030150), steps the animation (Actor_anim_step_pose) and builds the pose (Actor_pose_build_yxz).
  * Same family as st02 Stg_animated_actor_frame_update and Stg_animated_actor_frame_update_b (relocation-masked match). */
 void Stg_animated_actor_frame_update_a(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
     PS1_FN(U8Fn, D_80103BB8[r->f08])((u8 *)r);
     func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
-    func_80032538(r);
+    Actor_anim_step_pose(r);
     Actor_pose_build_yxz((u8 *)r);
 }
 
@@ -733,13 +733,13 @@ void St16_defer_record_3C0_free_223C(u8 *rec) {
 extern u32 D_80103C64[];
 
 /* Per-frame step of an animated stage actor (outer ObjCall handler `D_80103238[50]`): runs its state handler D_80103C64[f08], rounds the
- * fixed-point position into pos (func_80030150), steps the animation (func_80032538) and builds the pose (Actor_pose_build_yxz).
+ * fixed-point position into pos (func_80030150), steps the animation (Actor_anim_step_pose) and builds the pose (Actor_pose_build_yxz).
  * Same family as st02 Stg_animated_actor_frame_update and Stg_animated_actor_frame_update_a (relocation-masked match). */
 void Stg_animated_actor_frame_update_b(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
     PS1_FN(U8Fn, D_80103C64[r->f08])((u8 *)r);
     func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
-    func_80032538(r);
+    Actor_anim_step_pose(r);
     Actor_pose_build_yxz((u8 *)r);
 }
 
@@ -1221,7 +1221,7 @@ extern u16 D_80103EE8[];
  * channels (masks 0x1F, 0x3E0, 0x7C00) from prev_image to cur_image by f0D / f0C and stores the
  * result with 0x8000 set into D_800AD168 halfword base + i. When D_80103EE8[k] == 0: when f0D ==
  * 0, func_800176DC(prev_image, D_800AD168 halfwords + base, count / 16). */
-#ifdef NON_MATCHING
+/* FAKEMATCH(frame-pad): the unused frame local gives the original's 48 B frame (ra at sp+40, nothing else live in it); its frame siblings are in other overlays (refused 2026-11-04, 2026-11-07: same-file sibling only) */
 void Stg_anim_palette_step(StgRec *rec) {
     s32 k = rec->f03 * 3;
     s32 base = D_80103EE4[k];
@@ -1253,9 +1253,6 @@ void Stg_anim_palette_step(StgRec *rec) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", Stg_anim_palette_step);
-#endif
 
 /* Sets prev_image = cur_image and reads the control byte (s8) of the current entry. A negative
  * byte: -1 returns -1 when entry_ticks == ticks_shown (otherwise the entry stays); any other

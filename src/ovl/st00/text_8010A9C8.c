@@ -1181,7 +1181,7 @@ void Stg_start_sequence_b(StgRec *rec, s32 table_index) {
  * sets it (Stg_start_sequence_a, Stg_start_sequence_b), and the original reads through it all the same (low RAM: PS1_P_LOW); a step is the asm's add on the stored address, so it keeps the cursor's alias.
  * FUNCTIONAL (checked against the asm by hand): 39 differing lines, 356 B against the 360 B symbol. The original keeps the
  * counter's address in a3 for its three accesses and updates the cursor through its address; reaching that needs an early
- * `&counter` local and a volatile cursor pointer (20 lines, docs/hard-m7-swfix14.md), both devices. */
+ * `&counter` local and a volatile cursor pointer (20 lines, docs/hard/hard-m7-swfix14.md), both devices. */
 void Stg_step_sequences_ab(StgRec *a) {
     StgSeq *p;
     u32 c; /* the cursor as the PS1 address stored (any alias, 0 included), never rebuilt from p */
@@ -2455,35 +2455,35 @@ void St00_init_actor_slot_flags(StgRec *obj) {
 }
 
 void Actor_pose_build_yxz(u8 *);
-/* State step: on state 0 starts animation 0x0 and advances state; afterwards each call steps the animation (func_80032538) and runs Actor_pose_build_yxz. */
+/* State step: on state 0 starts animation 0x0 and advances state; afterwards each call steps the animation (Actor_anim_step_pose) and runs Actor_pose_build_yxz. */
 void St00_step_anim_pose(StgRec *obj) {
     if (obj->state == 0) {
         func_800322A8((u8 *)obj, 0x0, 0);
         obj->state++;
     } else {
-        func_80032538(obj);
+        Actor_anim_step_pose(obj);
         Actor_pose_build_yxz((u8 *)obj);
     }
 }
 
-/* State step: on state 0 starts animation 0x15 and advances state; afterwards each call steps the animation (func_80032538) and runs Actor_pose_build_yxz. */
+/* State step: on state 0 starts animation 0x15 and advances state; afterwards each call steps the animation (Actor_anim_step_pose) and runs Actor_pose_build_yxz. */
 void St00_start_anim_15_then_step_pose(StgRec *obj) {
     if (obj->state == 0) {
         func_800322A8((u8 *)obj, 0x15, 0);
         obj->state++;
     } else {
-        func_80032538(obj);
+        Actor_anim_step_pose(obj);
         Actor_pose_build_yxz((u8 *)obj);
     }
 }
 
-/* State step: on state 0 starts animation 0x16 and advances state; afterwards each call steps the animation (func_80032538) and runs Actor_pose_build_yxz. */
+/* State step: on state 0 starts animation 0x16 and advances state; afterwards each call steps the animation (Actor_anim_step_pose) and runs Actor_pose_build_yxz. */
 void St00_play_anim_16(StgRec *obj) {
     if (obj->state == 0) {
         func_800322A8((u8 *)obj, 0x16, 0);
         obj->state++;
     } else {
-        func_80032538(obj);
+        Actor_anim_step_pose(obj);
         Actor_pose_build_yxz((u8 *)obj);
     }
 }

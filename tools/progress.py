@@ -239,6 +239,18 @@ def classify_source(path, cpp_flags, cwd="."):
     return tiers
 
 
+def source_tiers(source, cpp_flags, cwd=".", fakematch_tier=False):
+    """{function: tier} for one unit's C file `source` (relative to `cwd`, the tree it is read from): `classify_source`, and with
+    `fakematch_tier` a MATCHING function with a FAKEMATCH marker (tools/fakematch.py) in that file's text is `fakematch`. Shared by
+    `measure_unit` and tools/demotecheck.py (which reads two revisions' trees)."""
+    tiers = classify_source(source, cpp_flags, cwd)
+    if fakematch_tier:
+        for name in fakematch.marked((Path(cwd) / source).read_text(errors="replace")):
+            if tiers.get(name) == "matching":
+                tiers[name] = "fakematch"
+    return tiers
+
+
 def unit_cpp_flags(unit_name, source, version="us"):
     """The build's cpp flags for an objdiff unit (`<link unit>/<file>`) and its C file `source` (a per-file -G
     override decides the INCLUDE_ASM hack define), from config/ like configure.py."""
@@ -285,7 +297,7 @@ def measure_unit(project, unit, warn=None, cpp_flags=None, fakematch_tier=False)
     funcs = object_functions(project / unit["target"])
     if cpp_flags is None:
         cpp_flags = unit_cpp_flags(unit["name"], unit["source"])
-    tiers = classify_source(unit["source"], cpp_flags, project)
+    tiers = source_tiers(unit["source"], cpp_flags, project, fakematch_tier)
     missing = sorted(set(funcs) - set(tiers))
     if missing:
         raise MissingFunctionsError(f"{unit['source']}: {len(missing)} function(s) neither defined in C nor INCLUDE_ASM'd, "
@@ -293,11 +305,6 @@ def measure_unit(project, unit, warn=None, cpp_flags=None, fakematch_tier=False)
     extra = sorted(set(tiers) - set(funcs))
     if extra and warn:
         warn(f"{unit['source']}: {len(extra)} function(s) not among the original's, e.g. {extra[0]}")
-    if fakematch_tier:
-        marked = fakematch.marked((project / unit["source"]).read_text(errors="replace"))
-        for name in marked:
-            if tiers.get(name) == "matching":
-                tiers[name] = "fakematch"
     return {name: (tiers[name], size) for name, size in funcs.items()}
 
 

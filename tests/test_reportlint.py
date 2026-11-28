@@ -73,7 +73,8 @@ def test_a_clean_report(tree, capsys):
     assert rp.main([str(p), "--brief", str(tree / "brief.md")]) == 0 and capsys.readouterr().out == (
         "reportlint: advisory: no finding is not proof; the reviewer and the gate decide\n"
         f"reportlint: unchecked [U1] {p}:7: 3 PASS claim(s) (line(s) 7, 8, 9) and the task retains no recorded runs "
-        "(`tools/checksummary.py run`): unchecked, not a pass\n"
+        "(`tools/checksummary.py run`): unchecked, not a pass; run each check through "
+        "`tools/checksummary.py run --task ID --check NAME -- COMMAND` and paste its `summary`\n"
         "reportlint: 1 claim note(s) unchecked (no finding, and no pass)\nreportlint: 0 findings\n")
     assert rp.lint(report(tree, head[:9]), tree / "brief.md", tree) == []          # a short sha that is HEAD
 
@@ -164,8 +165,9 @@ def test_v1_report_figures_against_the_named_probe_log(tree):
     assert "V1" not in rules(rp.lint(report(tree, head, checks=ok), None, tree))
     bad = "- make check: OK\n- Evidence: build/pc/fight/probe.log passes 9600-19164: buster_attack=5 part0=6\n"
     found = [f for f in rp.lint(report(tree, head, checks=bad), None, tree) if f[0] == "V1"]
-    assert [x for _, _, x in found] == ["`buster_attack=5`: build/pc/fight/probe.log has buster_attack=3 in passes 9600-19164",
-                                        "`part0=6`: build/pc/fight/probe.log has part0=14 in passes 9600-19164"]
+    assert [x for _, _, x in found] == [rp.v1_fix("`buster_attack=5`: build/pc/fight/probe.log has buster_attack=3 in passes 9600-19164"),
+                                        rp.v1_fix("`part0=6`: build/pc/fight/probe.log has part0=14 in passes 9600-19164")]
+    assert found[0][2].endswith(": change the claim to what the log records, or cite the log that holds it")    # m7-reportfill1
     gone = "- Evidence: build/pc/nope/probe.log: hits=0\n"
     assert "is not there" in [f for f in rp.lint(report(tree, head, checks=gone), None, tree) if f[0] == "V1"][0][2]
     pointer = "- Evidence: build/pc/nope/probe.log (the walk)\n"
@@ -184,7 +186,7 @@ def test_t2_and_v1_over_the_whole_review_range(tree):
     head = git(tree, "rev-parse", "HEAD")
     p = report(tree, head, checks=f"- make check: OK\n\nReview range: `{base}..{head}`.\n")
     found = [f for f in rp.lint(p, None, tree) if f[0] in ("V1", "T2")]
-    assert [(r, x) for r, _, x in found] == [("V1", "docs/route.md:2: `hits=1`: build/pc/fight/probe.log has 2 hits in passes 9600-19400")]
+    assert [(r, x) for r, _, x in found] == [("V1", rp.v1_fix("docs/route.md:2: `hits=1`: build/pc/fight/probe.log has 2 hits in passes 9600-19400"))]
     (tree / "docs/route.md").write_text("Evidence: build/pc/fight/probe.log passes 9600-19400: hits=2\n")   # uncommitted: HEAD's text is read
     assert [f[0] for f in rp.lint(p, None, tree) if f[0] == "V1"] == ["V1"]
     git(tree, "commit", "-qam", "[docs] two hits")
@@ -374,7 +376,7 @@ def test_v1_reads_a_changed_doc_with_a_space_or_non_ascii_name(tree, doc):
     git(tree, "commit", "-qm", "[docs] route")
     head = git(tree, "rev-parse", "HEAD")
     found = [f for f in rp.lint(report(tree, head, checks=f"- make check: OK\n\nReview range: `{base}..{head}`.\n"), None, tree) if f[0] == "V1"]
-    assert [x for _, _, x in found] == [f"{doc}:1: `hits=1`: build/pc/fight/probe.log has 2 hits in passes 9600-19400"]
+    assert [x for _, _, x in found] == [rp.v1_fix(f"{doc}:1: `hits=1`: build/pc/fight/probe.log has 2 hits in passes 9600-19400")]
     git(tree, "rm", "-q", doc)                                                          # deleted at the tip: no claim, no finding
     git(tree, "commit", "-qm", "[docs] drop")
     head = git(tree, "rev-parse", "HEAD")
@@ -2126,6 +2128,7 @@ def _protected(tree):
     (tree / "configure.py").write_text('FOO = "config/foo.yaml"\n')
     (tree / "docs").mkdir()
     (tree / "docs/claims.md").write_text("| lane | scope | state |\n")
+    (tree / "docs/claims-archive.md").write_text("| lane | scope | state |\n")   # m7-claimsarch1
     (tree / "src/pc/functest").mkdir(parents=True)
     (tree / "src/pc/functest/st05_func_80122C34.c").write_text("int functest_st05_func_80122C34(void) { return 0; }\n")
     (tree / "src/pc/functest/main.c").write_text('{"st05_func_80122C34", functest_st05_func_80122C34},\n{"other", functest_other},\n')
@@ -2143,6 +2146,7 @@ def test_retrotool7_class3_rename_out_of_protected_paths(tree):
     moves = [
         ("config/foo.yaml", "tools/foo.yaml", ("configure.py", 'FOO = "tools/foo.yaml"\n')),
         ("docs/claims.md", "docs/old-claims.md", None),
+        ("docs/claims-archive.md", "docs/old-claims-archive.md", None),            # m7-claimsarch1
         ("src/pc/functest/st05_func_80122C34.c", "docs/st05_func_80122C34.c",
          ("src/pc/functest/main.c", '{"other", functest_other},\n')),
     ]
@@ -2186,6 +2190,7 @@ def test_retrotool7_class4_exact_acceptance_file_sets(tree):
     _commit(tree, "tools/x.py", "x = 1\n", "[tools] m7-x r1: x")
     _commit(tree, "tests/test_x.py", "def test(): pass\n", "[tools] m7-x r1: test")
     _commit(tree, "docs/claims.md", "| decomp | m7-x r1 | released |\n", "[docs] claim")
+    _commit(tree, "docs/claims-archive.md", "| decomp | m7-w r1 | released |\n", "[docs] claims: sweep")  # m7-claimsarch1
     clean = git(tree, "rev-parse", "HEAD")
     tip = _commit(tree, "a.txt", "stray\n", "[tools] m7-x r1: stray edit")
     exact = "Exact files: `tools/x.py`, `tests/test_x.py`.\nChecks: `make check`.\n"
@@ -2227,3 +2232,243 @@ def test_retrotool7_class5_lane_refs_of_the_final_tips_run(tree):
     # the false-positive run's m7-stgfam5plus6 r1 report:104 form: one tip run's refs, each output keeping its own snapshot
     assert g_rules(tree, base, head, checks="Lane refs: lane3 ccccccc333, lane4 ddddddd444. Each canonical output above "
                                             "records its actual snapshot; refs changed during this run.\n") == ([], [])
+
+
+def test_findings_say_what_to_change(tree):
+    """m7-reportfill1 (user 2026-11-26 item 9.5): the message names the change that clears it, so no one reads this tool's source."""
+    head = git(tree, "rev-parse", "HEAD")
+    evidence(tree, "run-abc", head)
+    (f,) = rp.lint(report(tree, head, status=None), None, tree)
+    assert f[0] == "S1" and "make it the report's last line, alone" in f[2]
+    (f,) = rp.lint(report(tree, head, tested=False), None, tree)
+    assert f[0] == "T1" and "add one above `STATUS:`" in f[2] and "git rev-parse HEAD" in f[2]
+    (f,) = rp.lint(report(tree, "1234567"), None, tree)
+    assert f[0] == "T1" and f[2].endswith("name HEAD's full sha (`git rev-parse HEAD`)")
+    assert rp.v1_fix("evidence x declares no claim: give one (KEY=V, ...) or drop the line").endswith("drop the line")
+    assert rp.v1_fix("`hits=1`: x.log has 2 hits").endswith(rp.V1_FIX) and rp.N1_FIX.startswith(": correct the total")
+
+
+# --- m7-retrotool9 r1 (retro 2026-11-27 #2): [O1]-[O9] obligation tables against the brief and the tree ([L1]/[L2] removed in m7-retrotool9fix r4).
+# Each check has a failing fixture and its passing counterpart.
+O_TABLE_ASK = ("**Obligation table (retro 2026-11-26 #3, Tier A).** The report holds one table with a row per obligation: each carried "
+               "finding, each pool row, each census.\n")
+
+
+def o_report(tree, rows, extra="", base=None, tip=None):
+    """A report with an obligation table of ROWS ((obligation, required, evidence, result)), EXTRA text after it, and a review
+    range BASE..TIP when given."""
+    table = "| Obligation | Required | Evidence | Result |\n|---|---|---|---|\n" + "".join(f"| {' | '.join(r)} |\n" for r in rows)
+    rng = f"Review range: `{base}..{tip}`\n" if base else ""
+    text = (f"# m7-x r1 report\n## Summary\n- done\n{rng}## Obligation table\n\n{table}\n{extra}\n## Checks\n- make check: OK\n"
+            f"Tested: {tip or 'abc1234'} (make check)\nSTATUS: DONE\n")
+    p = tree / ".team/m7-x-r1-report.md"
+    p.write_text(text)
+    return p
+
+
+def o_found(tree, p, brief, rules_=None):
+    notes = []
+    found = rp.lint_text(p.read_text(), brief, tree, report_path=p, notes=notes)
+    keep = lambda r: r[0] in "OL" if rules_ is None else r in rules_
+    return [(r, x) for r, _, x in found if keep(r)], [(r, x) for r, _, x in notes if keep(r)]
+
+
+def test_retrotool9_o1_obligation_table_and_its_results(tree):
+    brief = "# Task m7-x\n" + O_TABLE_ASK
+    p = tree / ".team/m7-x-r1-report.md"
+    p.write_text("# m7-x r1 report\n## Summary\n- done\n## Checks\n- make check: OK\nTested: abc1234 (make check)\nSTATUS: DONE\n")
+    (f,), _ = o_found(tree, p, brief)
+    assert f[0] == "O1" and "has none: add a table" in f[1]
+    found, _ = o_found(tree, o_report(tree, [("Fixture `a`", "BASE-fail / tip-pass", "test_a", ""),
+                                             ("Pool row `b`", "measure", "census", "triage"),
+                                             ("Pool row `c`", "measure", "census", "pending the farm")]), brief)
+    assert [r for r, _ in found] == ["O1"] * 3 and "has no result" in found[0][1] and "closed as triage" in found[1][1]
+    assert o_found(tree, o_report(tree, [("Fixture `a`", "BASE-fail / tip-pass", "test_a", "PASS")]), brief) == ([], [])
+    assert o_found(tree, o_report(tree, []), "# Task m7-x\nno table asked\n") == ([], [])        # no ask, no O1
+
+
+def test_retrotool9_o2_baseline_census_per_lint(tree):
+    brief = ("# Task m7-x\n## Why\nreviews found a census missing (context only)\n## Do\n1. **Baseline file:** generate one entry for "
+             "**every** finding the gating lints (formlint, devicelint) report on master at BASE.\n" + O_TABLE_ASK)
+    found, _ = o_found(tree, o_report(tree, [("devicelint baseline", "every finding", "30 entries", "PASS")]), brief)
+    assert [r for r, _ in found] == ["O2"] and "formlint census" in found[0][1]
+    rows = [("devicelint baseline", "every finding", "30 entries", "PASS"), ("formlint", "measure", "not measured", "carried")]
+    assert o_found(tree, o_report(tree, rows), brief) == ([], [])          # an explicit unresolved disposition is a row
+    # a census the brief only cites (`the census lists`) and the Why section's words owe nothing
+    cited = "# Task m7-x\n## Do\n1. Then any family the census lists, smallest first.\n" + O_TABLE_ASK
+    assert o_found(tree, o_report(tree, [("Pool", "rename", "x", "PASS")]), cited) == ([], [])
+
+
+def test_retrotool9_o3_each_carried_repair(tree):
+    brief = ("# Task m7-x\n**Also first (carried):** (1) m7-demtrip1fix r1 review P3: `tools/demotecheck.py:361` labels an included "
+             "`.c` as unread; fix it. (2) Not followed yet (demtrip1fix carry): a `config/compilers.yaml` change; note it in Carried.\n"
+             + O_TABLE_ASK)
+    found, _ = o_found(tree, o_report(tree, [("Carried m7-demtrip1fix P3", "fix", "`tools/demotecheck.py` includers", "PASS")]), brief)
+    assert [r for r, _ in found] == ["O3"] and "compilers.yaml" in found[0][1]
+    ok = o_report(tree, [("Carried m7-demtrip1fix P3", "fix", "`tools/demotecheck.py` includers", "PASS")],
+                  "## Carried\n- `config/compilers.yaml` cpp-flag changes are not followed (carried, no fix here)\n")
+    assert o_found(tree, ok, brief) == ([], [])
+    none = "# Task m7-x\n**Also first (carried):** none.\n" + O_TABLE_ASK
+    assert o_found(tree, o_report(tree, [("x", "y", "z", "PASS")]), none) == ([], [])
+    # a numbered `0. **Also first:**` item is named by the report's `Item 0` row
+    numbered = "# Task m7-x\n## Do\n0. **Also first:** the P3 of the m7-old1 r1 review: redo the grep.\n" + O_TABLE_ASK
+    assert [r for r, _ in o_found(tree, o_report(tree, [("x", "y", "z", "PASS")]), numbered)[0]] == ["O3"]
+    assert o_found(tree, o_report(tree, [("Item 0 (carried P3)", "redo grep", "grep output", "PASS")]), numbered) == ([], [])
+
+
+def test_retrotool9fix_o3_repairs_of_one_review_and_file(tree):
+    """m7-retrotool9 r1 review P2 #2: two repairs from one review on one file shared their keys, so one row covered both."""
+    brief = ("# Task m7-x\n**Also first:** (1) m7-old1 r1 review P2: fix tools/x.py output. (2) m7-old1 r1 review P3: fix "
+             "tools/x.py input.\n" + O_TABLE_ASK)
+    p2 = ("m7-old1 P2 output", "fix", "tools/x.py", "PASS")
+    found, notes = o_found(tree, o_report(tree, [p2]), brief)
+    assert [r for r, _ in found] == ["O3"] and "input" in found[0][1] and "own `(N)` number" in found[0][1] and notes == []
+    assert o_found(tree, o_report(tree, [p2, ("m7-old1 P3 input", "fix", "tools/x.py", "PASS")]), brief) == ([], [])
+    assert o_found(tree, o_report(tree, [p2, ("Carried (2): old1 input", "fix", "x.py", "PASS")]), brief) == ([], [])
+    # the same finding id on both, and no number to tell them apart: neither row is proof of the other
+    same = brief.replace("P3", "P2")
+    found, _ = o_found(tree, o_report(tree, [p2]), same)
+    assert [r for r, _ in found] == ["O3", "O3"]
+
+
+def test_retrotool9_o4_naming_row(tree):
+    brief = "# Task m7-x\n## Do\n1. Each rename gets the naming row citing the proposal's pass.\n" + O_TABLE_ASK
+    found, _ = o_found(tree, o_report(tree, [("Fixture `a`", "pass", "x", "PASS")]), brief)
+    assert [r for r, _ in found] == ["O4"]
+    assert o_found(tree, o_report(tree, [("Naming rows (4 names)", "a row each", "docs/naming/st00.md", "PASS")]), brief) == ([], [])
+
+
+def test_retrotool9_o5_symbol_names_need_naming_rows(tree):
+    brief = "# Task m7-x\n## Do\n1. Each rename gets the naming row.\n" + O_TABLE_ASK
+    base = git(tree, "rev-parse", "HEAD")
+    _commit(tree, "docs/naming/st00.md", "## Names\n| 80100000 | St00_known | func |\n", "[docs] rows")
+    tip = _commit(tree, "config/symbols.us.ovl.st00.txt", "St00_known = 0x80100000;\nSt00_new_name = 0x80100010;\n"
+                  "func_80100020 = 0x80100020;\n", "[sym] st00 names")
+    rows = [("Naming rows", "a row each", "docs/naming/st00.md", "PASS")]
+    found, _ = o_found(tree, o_report(tree, rows, base=base, tip=tip), brief)
+    assert [r for r, _ in found] == ["O5"] and "1 of 2 name(s)" in found[0][1] and "St00_new_name" in found[0][1]
+    tip = _commit(tree, "docs/naming/st00.md", "## Names\n| 80100000 | St00_known | func |\n| 80100010 | St00_new_name | func |\n",
+                  "[docs] row")
+    assert o_found(tree, o_report(tree, rows, base=base, tip=tip), brief) == ([], [])
+
+
+def test_retrotool9_o6_specified_experiments(tree):
+    brief = ("# Task m7-x\n## Do\n1. A reference run on both engines with the same declared start.\n"
+             "2. **First divergent stage.** Compare stage by stage and name the first.\n3. Update the docs.\n" + O_TABLE_ASK)
+    found, _ = o_found(tree, o_report(tree, [("Docs", "update", "docs/x.md", "PASS")]), brief)
+    assert [r for r, _ in found] == ["O6", "O6"] and "item 1" in found[0][1] and "item 2" in found[1][1]
+    rows = [("Do 1: reference run", "both engines", "redux.log + native.log", "PASS"),
+            ("First-stage divergence", "first stage, both values", "frame 27253 [102, 167] / [99, 164]", "PASS")]
+    assert o_found(tree, o_report(tree, rows), brief) == ([], [])
+    subst = [("Do 1: reference run", "both engines", "replayed the earlier capture instead of a new emulator run", "PASS"), rows[1]]
+    found, _ = o_found(tree, o_report(tree, subst), brief)
+    assert [r for r, _ in found] == ["O6"] and "substitute" in found[0][1]
+    subst[0] = (*subst[0][:3], "unresolved: asked for an authorized alternative")
+    assert o_found(tree, o_report(tree, subst), brief) == ([], [])
+
+
+def test_retrotool9fix_o6_each_experiment_keeps_its_item(tree):
+    """m7-retrotool9 r1 review P2 #1: one `Do 1` row covered both reference runs through the shared noun."""
+    brief = "# Task m7-x\n## Do\n1. A reference run on engine A.\n2. A reference run on engine B.\n" + O_TABLE_ASK
+    one = [("Do 1: reference run", "engine A", "a.log", "PASS")]
+    found, _ = o_found(tree, o_report(tree, one), brief)
+    assert [r for r, _ in found] == ["O6"] and "item 2" in found[0][1]
+    assert o_found(tree, o_report(tree, one + [("Do 2: reference run", "engine B", "b.log", "PASS")]), brief) == ([], [])
+    # a row without an item number names a repeated kind for neither item; `P2 #1` is a review finding, not item 1
+    found, _ = o_found(tree, o_report(tree, [("P2 #1: reference run", "engines", "a.log, b.log", "PASS")]), brief)
+    assert [r for r, _ in found] == ["O6", "O6"] and "2 items of the brief are a reference run" in found[0][1]
+    # a single experiment of its kind is still named by its noun
+    single = "# Task m7-x\n## Do\n1. A reference run on engine A.\n2. A bisection of the drift.\n" + O_TABLE_ASK
+    rows = [("Reference run", "engine A", "a.log", "PASS"), ("Bisection", "drift", "commit x", "PASS")]
+    assert o_found(tree, o_report(tree, rows), single) == ([], [])
+
+
+def test_retrotool9_o7_o8_demotion_authority_and_stated_tiers(tree, monkeypatch):
+    base = git(tree, "rev-parse", "HEAD")
+    tip = _commit(tree, "src/ovl/st00/a.c", "void Stg_a(void) {}\n", "[st00] x")
+    pairs = [("st00", "Stg_a", "Stg_a", "matching", "functional"), ("st02", "Stg_b", "Stg_b", "fakematch", "fakematch"),
+             ("main", "Mem_c", "Mem_c", "functional", "matching")]
+    monkeypatch.setattr(rp, "tier_pairs", lambda *a: pairs)
+    rows = [("`Stg_a`", "rename", "x", "PASS"), ("st02:`Stg_b`", "promote", "census MATCH", "FAKEMATCH kept"),
+            ("`Mem_c`", "promote", "linked MATCH", "PASS: FUNCTIONAL -> MATCHING")]
+    brief = "# Task m7-x\n" + O_TABLE_ASK
+    found, _ = o_found(tree, o_report(tree, rows, base=base, tip=tip), brief)
+    assert [r for r, _ in found] == ["O7"] and "st00:Stg_a goes from MATCHING to FUNCTIONAL" in found[0][1]
+    assert o_found(tree, o_report(tree, rows, base=base, tip=tip), brief + "Demote: st00:Stg_a (its D7 finding).\n") == ([], [])
+    # without a brief the authority cannot be told: a note, no finding
+    found, notes = o_found(tree, o_report(tree, rows, base=base, tip=tip), None)
+    assert found == [] and [r for r, _ in notes] == ["O7"]
+    # a stated tier the tip does not have (and a copy in another unit, which is not measured, is not judged)
+    bad = rows[:2] + [("`Mem_c`", "promote", "linked MATCH", "FAKEMATCH(D7) kept")]
+    found, _ = o_found(tree, o_report(tree, bad, base=base, tip=tip), brief + "Demote: Stg_a\n")
+    assert [r for r, _ in found] == ["O8"] and "`Mem_c` states FAKEMATCH; the tip measures MATCHING" in found[0][1]
+    other = rows[:2] + [("st00:`Stg_b`", "promote", "census", "retained FUNCTIONAL")]
+    assert o_found(tree, o_report(tree, other, base=base, tip=tip), brief + "Demote: Stg_a\n") == ([], [])
+    assert rp._claimed_tier("Held FUNCTIONAL: refused for MATCHING") == "functional"
+    assert rp._claimed_tier("refused for MATCHING; stays FUNCTIONAL") == "functional"
+
+
+def test_retrotool9_o9_fakematch_marker_citations(tree, monkeypatch):
+    monkeypatch.setattr(rp, "tier_pairs", lambda *a: [])
+    base = _commit(tree, "src/ovl/st05/text.c", "void Title_step_glyph_cues(void) {\n}\n", "[st05] sibling")
+    _commit(tree, "src/ovl/st00/text_80111718.c", "void Stg_step_jittered_sprite(void) {\n}\n", "[st00] sibling")
+    base = git(tree, "rev-parse", "HEAD")
+    bad = ("/* FAKEMATCH(frame-pad): unused 8-byte slot; sibling Title_step_glyph_cues is in another st00 file. */\n"
+           "void Title_step_cue(void) {\n}\n")
+    tip = _commit(tree, "src/ovl/st00/text_801010C4.c", bad, "[st00] marker")
+    found, _ = o_found(tree, o_report(tree, [], base=base, tip=tip), None)
+    assert [r for r, _ in found] == ["O9"] and "it is defined in src/ovl/st05/text.c" in found[0][1]
+    git(tree, "reset", "-q", "--hard", base)
+    good = ("/* FAKEMATCH(frame-pad): unused 8-byte slot; sibling Stg_step_jittered_sprite is in st00/text_80111718.c. */\n"
+            "void Title_step_cue(void) {\n}\n")
+    tip = _commit(tree, "src/ovl/st00/text_801010C4.c", good, "[st00] marker")
+    assert o_found(tree, o_report(tree, [], base=base, tip=tip), None) == ([], [])
+    git(tree, "reset", "-q", "--hard", base)
+    tip = _commit(tree, "src/ovl/st00/text_801010C4.c", good.replace("Stg_step_jittered_sprite", "Stg_no_such_fn"), "[st00] marker")
+    found, _ = o_found(tree, o_report(tree, [], base=base, tip=tip), None)
+    assert [r for r, _ in found] == ["O9"] and "defined nowhere" in found[0][1]
+
+
+# --- m7-retrotool8 r1 (retro 2026-11-27 #1): the multi-output exit/result pair on the production path. The records are written
+# by `tools/checksummary.py run` itself (not the `rec()` header copy above) and the report goes through reportlint's command line,
+# its exit status and printed findings: a drift between what checksummary records and what reportlint reads shows here. ---
+CS = ROOT / "tools" / "checksummary.py"
+RL = ROOT / "tools" / "reportlint.py"
+
+
+def _cs_run(tree, check, line, code=0):
+    """`checksummary.py run --task m7-x-r1 --check CHECK -- sh -c ...` in TREE: a command that prints LINE and exits CODE."""
+    r = subprocess.run([sys.executable, str(CS), "run", "--task", "m7-x-r1", "--check", check, "--tree", str(tree), "--",
+                        "sh", "-c", f"echo '{line}'; exit {code}"], cwd=tree, capture_output=True, text=True, timeout=120)
+    assert r.returncode == code, r.stdout + r.stderr
+    return f"`.team/m7-x-r1-{check.replace(' ', '-')}.txt`"
+
+
+def _rl_cli(tree, line):
+    """reportlint's exit status and stdout for a report whose checks hold LINE."""
+    git(tree, "add", "-A")
+    git(tree, "commit", "-qm", "[tools] a tip", "--allow-empty")
+    head, base = git(tree, "rev-parse", "HEAD"), git(tree, "rev-parse", "HEAD~1")
+    p = report(tree, head, checks=f"Review range: `{base}..{head}`.\n- make check: OK\n{line}")
+    r = subprocess.run([sys.executable, str(RL), str(p), "--tree", str(tree)], cwd=tree, capture_output=True, text=True,
+                       timeout=300)
+    return r.returncode, r.stdout
+
+
+@pytest.mark.parametrize("form", ["pair", "both"])
+def test_retrotool8_multi_output_exit_against_checksummary_records_on_the_command_line(tree, form):
+    """Failing control: two outputs recorded by `checksummary run`, each exit 0, one whose result line says `pc-check: FAIL`; the
+    report cites both with `exit 0` (`A exit 0, B exit 0`, or `A and B: both exit 0`) -> reportlint exits 1 with one K3 naming that
+    output. Valid counterpart: the same sentence over two passing records -> no K3. The failing control fails with reportlint at
+    e52aca8bc5^ (the multi-output branch compared exit codes only)."""
+    def cite(a, b):
+        return (f"- make pc-check {a} exit 0, devicelint {b} exit 0\n" if form == "pair"
+                else f"- make pc-check {a} and devicelint {b}: both exit 0\n")
+    a = _cs_run(tree, "make pc-check", "pc-check: FAIL")
+    b = _cs_run(tree, "devicelint", "devicelint --range: 0 finding(s)")
+    code, out = _rl_cli(tree, cite(a, b))
+    k3 = [l for l in out.splitlines() if "[K3]" in l]
+    assert code == 1 and len(k3) == 1 and a.strip("`") in k3[0] and "result line" in k3[0], out
+    a = _cs_run(tree, "make pc-check", "pc-check: 226 files compile clean")
+    code, out = _rl_cli(tree, cite(a, b))
+    assert "[K3]" not in out, out

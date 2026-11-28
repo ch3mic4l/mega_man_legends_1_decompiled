@@ -1,4 +1,8 @@
 # Row lists that every lane appends to: merge by keeping both sides' lines (user 2026-11-11, change D).
 # A row both sides edited comes out twice; the orchestrator removes the stale copy at merge (claimslint flags a broken table).
 docs/claims.md merge=union
+docs/claims-archive.md merge=union
 docs/naming-log.md merge=union
+# the log's per-unit parts since m7-namesplit1 (docs/naming/*.md is not a union: its rows are edited in place, tools/orch/mergetip.sh
+# merges a conflict there as a union checked by docunion.py)
+docs/naming-log/*.md merge=union

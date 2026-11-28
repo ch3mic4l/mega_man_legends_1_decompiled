@@ -155,3 +155,203 @@ def test_stale(tmp_path):
     assert run("--stale", "--tasks", str(tmp_path / "tasks"), cwd=r)[1].splitlines() == [
         "claimslint: --stale: 0 row(s) of done, merged tasks not marked released (report only, nothing edited)",
         "claimslint: --stale: 1 row(s) not released whose own task cannot be told (unsure, left out)"]
+
+
+# --- m7-claimsarch1: docs/claims.md keeps the live rows, docs/claims-archive.md the moved ones -------------------------------------
+AHEAD = "# Claims archive\n\nAppend-only.\n\n| lane | scope | state |\n|---|---|---|\n"
+
+
+def test_archive_moves_released_rows_and_drops_archived_copies():
+    text = (HEAD + "| lane3 | m7-new r1: x | in progress |\n| lane6 | m7-old r1: y | released: done |\n"
+            "| decomp | m7-gone r1: z | done |\n\n## Note\n\ntext\n")
+    archive = AHEAD + "| decomp | m7-gone r1: z | done |\n"
+    new, arch, why = claimslint.archive_rows(text, archive)
+    assert new == HEAD + "| lane3 | m7-new r1: x | in progress |\n\n## Note\n\ntext\n"   # live row and the text after stay
+    assert arch == archive + "| lane6 | m7-old r1: y | released: done |\n"                # appended at the end, never twice
+    assert why == {"released": 1, "already archived (dropped)": 1}
+    assert claimslint.archive_rows(new, arch) == (new, arch, {})                         # a second sweep changes nothing
+
+
+def test_archive_with_servbot_states():
+    """--servbot: a row is over when every attempt and fix round of its task is finished, or Servbot has no record of it."""
+    rows = ["| a | m7-done r1: x | in progress |", "| a | m7-fixing r1: x | in progress |",
+            "| a | m7-older: x | in progress |", "| a | m7-live r2: x | review |", "| a | notes only | in progress |",
+            "| a | notes only | done |", "| a | m7-again r1: x | in progress |"]
+    states = {"mml-m7-done-r1": "done", "mml-m7-fixing-r1": "done", "mml-m7-fixingfix-r1": "queued",
+              "mml-m7-live-r1": "done", "mml-m7-live-r2": "running", "mml-m7-again-r1": "done", "mml-m7-again-r2": "queued",
+              "mml-m7-done-r1-review": "queued"}       # a review of a done task does not keep its row live
+    new, arch, why = claimslint.archive_rows(HEAD + "".join(r + "\n" for r in rows), AHEAD, states)
+    kept = [line for _, line in claimslint.table_rows(new)]
+    assert kept == [rows[1], rows[3], rows[4], rows[6]]   # open fix round, running attempt, open state, a newer attempt queued
+    assert [line for _, line in claimslint.table_rows(arch)] == [rows[0], rows[2], rows[5]]
+    assert why == {"task finished in Servbot": 1, "task has no Servbot record (historical)": 1, "no task named, state closed": 1}
+
+
+def test_archived_copy_is_refused(tmp_path):
+    """A row the archive holds word for word is back in docs/claims.md (a union merge resurrected it): refused, with the fix."""
+    claims, archive = tmp_path / "claims.md", tmp_path / "archive.md"
+    claims.write_text(HEAD + "| lane3 | m7-new r1: x | in progress |\n| decomp | m7-gone r1: z | done |\n")
+    archive.write_text(AHEAD + "| decomp | m7-gone r1: z | done |\n")
+    assert run(str(claims))[0] == 0                       # another FILE: no archive unless named
+    rc, _, err = run("--archive-file", str(archive), str(claims))
+    assert rc == 1 and "line 6: a row docs/claims-archive.md already holds" in err and "--archive" in err
+    archive.write_text(AHEAD + "| decomp | m7-gone r1: z | done |\n\n| split | table | x |\n")
+    rc, _, err = run("--archive-file", str(archive), str(tmp_path / "missing.md"))
+    assert rc == 2
+    rc, _, err = run("--archive-file", str(archive), str(claims))
+    assert rc == 1 and f"claimslint: {archive}: line 9: row outside the table" in err
+
+
+def test_archive_command_line(tmp_path):
+    (tmp_path / "docs").mkdir()
+    claims, archive = tmp_path / "docs/claims.md", tmp_path / "docs/claims-archive.md"
+    claims.write_text(HEAD + "| lane3 | m7-new r1: x | in progress |\n| lane6 | m7-old r1: y | released |\n")
+    assert run("--archive", cwd=tmp_path)[0] == 2         # no archive yet: its header comes from the move, never invented
+    archive.write_text(AHEAD)
+    tasks = tmp_path / "tasks.txt"
+    tasks.write_text("m7-new-r1 done\n")
+    rc, out, _ = run("--archive", "--tasks", str(tasks), cwd=tmp_path)
+    assert rc == 0 and out.splitlines()[-1] == "claimslint: --archive: 2 row(s) out of docs/claims.md, 0 left; 2 in docs/claims-archive.md"
+    assert claims.read_text() == HEAD and run(cwd=tmp_path)[0] == 0
+    claims.write_text(HEAD + "| lane6 | m7-old r1: y | released |\n")    # a merge brought it back
+    rc, _, err = run(cwd=tmp_path)                        # the default FILE is compared with the default archive
+    assert rc == 1 and "already holds" in err
+
+
+def test_staged_checks_the_archive(tmp_path):
+    r = tmp_path / "repo"
+    (r / "docs").mkdir(parents=True)
+    g(r, "init", "-q", "-b", "master")
+    (r / "docs/claims.md").write_text(HEAD + "| lane6 | m7-old r1: y | released |\n")
+    (r / "docs/claims-archive.md").write_text(AHEAD + "| lane6 | m7-old r1: y | released |\n")
+    g(r, "add", "docs/claims.md")
+    g(r, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "claims")
+    g(r, "add", "docs/claims-archive.md")                 # only the archive staged: still checked against claims.md
+    rc, _, err = run("--staged", cwd=r)
+    assert rc == 1 and "docs/claims.md (staged): line 5: a row docs/claims-archive.md already holds" in err
+
+
+def test_archive_keeps_a_changes_review_whose_work_is_not_on_master():
+    """Ruling 23: a done task an attempt of which had a CHANGES review stays live while that attempt's own work is not proved in
+    master (PENDING(id)); once it is, or when no attempt's latest review said CHANGES, the row is over."""
+    rows = ["| a | m7-redo r1: x | in progress |", "| a | m7-landed r1: x | in progress |", "| a | m7-again: x | in progress |",
+            "| a | m7-older: x | in progress |"]
+    text = HEAD + "".join(r + "\n" for r in rows)
+    states = {"mml-m7-redo-r1": "done", "mml-m7-landed-r1": "done", "mml-m7-again-r1": "done", "mml-m7-again-r2": "done",
+              "mml-m7-older-r1": "done", "mml-m7-older-r2": "done"}
+    changes = {"mml-m7-redo-r1", "mml-m7-landed-r1", "mml-m7-again-r1", "mml-m7-older-r1"}
+    pending = lambda tid: tid in ("mml-m7-redo-r1", "mml-m7-older-r1")   # older-r1's work is off master, older-r2 approved
+    new, _, why = claimslint.archive_rows(text, AHEAD, states, changes, pending)
+    assert [line for _, line in claimslint.table_rows(new)] == [rows[0], rows[3]]   # an earlier attempt's CHANGES counts too
+    assert why == {"task finished in Servbot": 2}
+
+
+def test_archive_keeps_a_finished_fix_round_with_an_open_changes_review():
+    """m7-claimsarch1fix (claimsarch1 review P2): the CHANGES check covers the fix rounds too. A finished fix round whose own
+    review said CHANGES keeps its parent's row live while the fix's work is not in master; an APPROVEd fix round, or a CHANGES
+    fix round whose work landed, lets the sweep move it. At fe331c0403 the first row was archived ("task finished in Servbot")."""
+    row = "| lane3 | m7-demo r1: src/main/example.c | in review |"
+    states = {"mml-m7-demo-r1": "done", "mml-m7-demofix-r1": "done", "mml-m7-demofix-r1-review": "done"}
+    new, arch, why = claimslint.archive_rows(HEAD + row + "\n", AHEAD, states, {"mml-m7-demofix-r1"}, lambda tid: True)
+    assert [line for _, line in claimslint.table_rows(new)] == [row] and why == {}       # live: retained, nothing moved
+    assert claimslint.table_rows(arch) == []
+    for changes, pending in (((), lambda tid: True),                                    # the fix round was approved
+                             ({"mml-m7-demofix-r1"}, lambda tid: tid != "mml-m7-demofix-r1")):   # its work landed in master
+        new, arch, why = claimslint.archive_rows(HEAD + row + "\n", AHEAD, states, changes, pending)
+        assert claimslint.table_rows(new) == [] and [line for _, line in claimslint.table_rows(arch)] == [row]
+        assert why == {"task finished in Servbot": 1}
+    states2 = dict(states, **{"mml-m7-demofix2-r1": "done"})                            # every fix round, not just the first
+    new, _, _ = claimslint.archive_rows(HEAD + row + "\n", AHEAD, states2, {"mml-m7-demofix2-r1"}, lambda tid: True)
+    assert [line for _, line in claimslint.table_rows(new)] == [row]
+
+
+def test_servbot_states_uses_the_latest_verdict_and_each_reviewed_tasks_landing(tmp_path, monkeypatch):
+    """--servbot shares namepreflight's ruling-23 classification: CHANGES is a task's latest finished verdict (a later APPROVE
+    clears it, a queued review leaves it), and PENDING(id) holds until that reviewed task's own work is proved in master."""
+    r = tmp_path / "repo"
+    r.mkdir()
+    g(r, "init", "-q", "-b", "master")
+    g(r, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "--allow-empty", "-m", "[docs] m7-old r1: on master")
+    g(r, "checkout", "-q", "-b", "lane3")
+    g(r, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "--allow-empty", "-m", "[sym] m7-redofix r1: names")
+    g(r, "checkout", "-q", "master")
+    monkeypatch.chdir(r)
+    ch, ok = "VERDICT: CHANGES REQUESTED", "VERDICT: APPROVE"
+    rev = lambda of, note, fin, state="done": {"id": f"{of}-review", "of": of, "state": state, "note": note, "finished": fin,
+                                                "created": fin}
+    tasks = [{"id": "mml-m7-old-r1", "state": "done"}, {"id": "mml-m7-redo-r1", "state": "done"},
+             {"id": "mml-m7-redofix-r1", "state": "done"}, {"id": "mml-m7-twice-r1", "state": "done"},
+             rev("mml-m7-old-r1", ch, 100.0), rev("mml-m7-redofix-r1", ch, 100.0), rev("mml-m7-redo-r1", ok, 90.0),
+             rev("mml-m7-twice-r1", ch, 100.0), dict(rev("mml-m7-twice-r1", ok, 200.0), id="mml-m7-twice-r1-review2"),
+             dict(rev("mml-m7-redofix-r1", None, None, "queued"), id="mml-m7-redofix-r1-review2")]
+    monkeypatch.setattr(claimslint, "servbot_json", lambda *a: tasks if a == ("ls", "--all") else [])
+    states, changes, pending = claimslint.servbot_states()
+    assert changes == {"mml-m7-old-r1", "mml-m7-redofix-r1"} and states["mml-m7-redofix-r1"] == "done"
+    assert pending("mml-m7-redofix-r1") and not pending("mml-m7-old-r1")   # off master / its own attempt named on master
+    row = "| lane3 | m7-redo r1: x | in review |"
+    new, _, _ = claimslint.archive_rows(HEAD + row + "\n", AHEAD, states, changes, pending)
+    assert [line for _, line in claimslint.table_rows(new)] == [row]
+
+
+# --- m7-retrotool8 r1 (retro 2026-11-27 #3): only a genuine release leaves docs/claims.md. With Servbot's states, a row that says
+# `released` while its task still holds the claim (the release came in the task's last commit, before it was over, or before a
+# parked farm test; m7-stgfam5plus6 r1 review P3 #4: pcbounds3 "released" while parked) stays live. ---
+def test_archive_with_servbot_moves_a_released_row_only_when_its_task_is_over():
+    """Failing control (BASE moved all five): a released row whose task is running, parked, ready or queued again, or done
+    with a CHANGES review whose work is not in master, stays. Valid counterpart: the task done (no CHANGES), done with its
+    CHANGES fix landed, or unknown to Servbot (before the queue), and a released row that names no task: moved."""
+    held = ["| a | m7-run r1: x | released: committed |", "| a | m7-park r1: x | released: farm test parked |",
+            "| a | m7-ready r1: x | released |", "| a | m7-redo r1: x | released |", "| a | m7-chg r1: x | released |"]
+    over = ["| a | m7-done r1: x | released |", "| a | m7-fixed r1: x | released |", "| a | m7-old r1: x | released |",
+            "| a | notes only | released |"]
+    states = {"mml-m7-run-r1": "running", "mml-m7-park-r1": "parked", "mml-m7-ready-r1": "ready",
+              "mml-m7-redo-r1": "failed", "mml-m7-redo-r2": "queued", "mml-m7-chg-r1": "done",
+              "mml-m7-done-r1": "done", "mml-m7-fixed-r1": "done", "mml-m7-fixedfix-r1": "done"}
+    changes = {"mml-m7-chg-r1", "mml-m7-fixed-r1"}
+    pending = lambda tid: tid == "mml-m7-chg-r1"                      # fixed-r1's CHANGES work landed through its fix round
+    text = HEAD + "".join(r + "\n" for r in held + over)
+    kept = []
+    new, arch, why = claimslint.archive_rows(text, AHEAD, states, changes, pending, kept)
+    assert [line for _, line in claimslint.table_rows(new)] == held and kept == held
+    assert [line for _, line in claimslint.table_rows(arch)] == over and why == {"released": 4}
+    # without Servbot (mergetip's staged sweep) the release text alone decides, as before
+    new, arch, why = claimslint.archive_rows(text, AHEAD)
+    assert claimslint.table_rows(new) == [] and why == {"released": 9}
+
+
+def test_archive_command_line_keeps_a_released_row_of_a_parked_task(tmp_path):
+    """The command line (--tasks, the --servbot file form): the parked task's released row stays, with its own count line."""
+    (tmp_path / "docs").mkdir()
+    claims, archive = tmp_path / "docs/claims.md", tmp_path / "docs/claims-archive.md"
+    claims.write_text(HEAD + "| lane3 | m7-park r1: x | released |\n| lane6 | m7-old r1: y | released |\n")
+    archive.write_text(AHEAD)
+    tasks = tmp_path / "tasks.txt"
+    tasks.write_text("m7-park-r1 parked\nm7-old-r1 done\n")
+    rc, out, _ = run("--archive", "--tasks", str(tasks), cwd=tmp_path)
+    assert rc == 0 and out.splitlines() == [
+        "claimslint: --archive: 1 row(s): released",
+        "claimslint: --archive: 1 released row(s) kept: the task is still live in Servbot (not over yet)",
+        "claimslint: --archive: 1 row(s) out of docs/claims.md, 1 left; 1 in docs/claims-archive.md"], out
+    assert claims.read_text() == HEAD + "| lane3 | m7-park r1: x | released |\n"
+    tasks.write_text("m7-park-r1 done\nm7-old-r1 done\n")             # the task is over: the next sweep moves it
+    rc, out, _ = run("--archive", "--tasks", str(tasks), cwd=tmp_path)
+    assert rc == 0 and claims.read_text() == HEAD, out
+
+
+def test_finished_states_are_servbots_states_that_hold_no_claim():
+    """claimslint's FINISHED (a row is over only when every attempt and fix round is in one) is exactly Servbot's task states less
+    queued and core.HOLDING, so no state whose claim Servbot still enforces is read as over (skipped without Servbot's source)."""
+    import os
+    import re
+
+    import pytest
+    src = Path(os.environ.get("SERVBOT_SRC") or Path.home() / "servbot") / "servbot" / "core.py"
+    if not src.is_file():
+        pytest.skip(f"no Servbot source at {src.parent.parent} (set SERVBOT_SRC)")
+    text = src.read_text()
+    got = {}
+    for name in ("TASK_STATES", "HOLDING"):
+        m = re.search(rf"^{name} = \(([^)]*)\)", text, re.M)
+        assert m, f"servbot core.{name} not found"
+        got[name] = set(re.findall(r'"(\w+)"', m.group(1)))
+    assert set(claimslint.FINISHED) == got["TASK_STATES"] - got["HOLDING"] - {"queued"}, got

@@ -1,0 +1,453 @@
+"""The lint baseline (user 2026-11-26 "Baseline them"; m7-lintbase1; tools/lint_accepted.py "the baseline", config/lint_baseline/).
+
+Each case builds a small git repository: commit A holds a finding, `lint_accepted.py --baseline A --write` records it, and later
+commits are range-checked against A. A rename-only commit skips the baseline finding; a body edit, a new finding and an unproven
+rename count."""
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+import lint_accepted  # noqa: E402
+
+TOOLS = ROOT / "tools"
+# The D7 shape (an address held across a call for one later read): devicelint flags it in every MATCHING function.
+BODY = ("    u8 *g = (u8 *)a + 0x348;\n    if (a->f03 == 2) {\n        func_8002F9C4(a);\n        return;\n    }\n"
+        "    a->f56 = g[0];\n    func_8002F9C4(a);\n}\n")
+SRC = "/* st05 */\nvoid func_8002F9C4(StgRec *a);\n\nvoid func_80101000(StgRec *a) {\n" + BODY
+UNIT = "src/ovl/st05/text.c"
+SYMS = "config/symbols.us.ovl.st05.txt"
+
+
+def run(cwd, *args, ok=(0,)):
+    r = subprocess.run(list(args), cwd=cwd, capture_output=True, text=True)
+    assert r.returncode in ok, r.stdout + r.stderr
+    return r
+
+
+def commit(repo, files, msg):
+    for path, text in files.items():
+        p = repo / path
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(text)
+    run(repo, "git", "add", "-A")
+    run(repo, "git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", msg)
+    return run(repo, "git", "rev-parse", "HEAD").stdout.strip()
+
+
+@pytest.fixture
+def repo(tmp_path):
+    run(tmp_path, "git", "init", "-q")
+    (tmp_path / "include").mkdir()
+    (tmp_path / "include/common.h").write_text("/* empty */\n")
+    base = commit(tmp_path, {UNIT: SRC, SYMS: "func_8002F9C4 = 0x8002F9C4;\n"}, "base")
+    return tmp_path, base
+
+
+def py(repo, tool, *args, ok=(0, 1)):
+    return run(repo, sys.executable, str(TOOLS / tool), *args, ok=ok)
+
+
+def write_baseline(repo, base, *tools):
+    r = py(repo, "lint_accepted.py", "--baseline", base, *[a for t in tools for a in ("--tool", t)], "--write", ok=(0,))
+    return r
+
+
+def devicelint(repo, a, b):
+    return py(repo, "devicelint.py", "--range", a, b)
+
+
+def test_the_finding_is_recorded_with_its_key(repo):
+    repo, base = repo
+    write_baseline(repo, base, "devicelint")
+    entries = lint_accepted.Baseline(root=str(repo)).entries()
+    assert len(entries) == 1, entries
+    e = entries[0]
+    assert e["kind"] == "baseline" and e["tool"] == "devicelint" and e["rule"] == "D7 early-address"
+    assert e["file"] == UNIT and e["function"] == "func_80101000" and e["base"] == base
+    assert e["ruling"] == "user 2026-11-26 Baseline them"
+    assert "line +" in e["text"], e["text"]          # a line number counted from the definition's first line
+    assert (repo / "config/lint_baseline/devicelint.ovl.st05.yaml").is_file()
+
+
+def test_a_rename_only_commit_skips_the_baseline_finding(repo):
+    repo, base = repo
+    write_baseline(repo, base, "devicelint")
+    # a [sym] naming pass: the function's own default name gets a name with its symbol row, and a comment above it
+    head = commit(repo, {UNIT: SRC.replace("void func_80101000", "/* What it does. */\nvoid Stg_test_hold"),
+                         SYMS: "func_8002F9C4 = 0x8002F9C4;\nStg_test_hold = 0x80101000;\n"}, "[sym] st05: name it")
+    r = devicelint(repo, base, head)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "BASELINE (bl-devicelint-ovl.st05-func_80101000-1): src/ovl/st05/text.c:" in r.stdout
+    assert ": Stg_test_hold: [D7 early-address]" in r.stdout
+    assert "devicelint --range: 0 finding(s), 1 baseline finding(s) skipped" in r.stderr
+
+
+def test_a_body_edit_counts_again(repo):
+    repo, base = repo
+    write_baseline(repo, base, "devicelint")
+    head = commit(repo, {UNIT: SRC.replace("a->f03 == 2", "a->f03 == 3")}, "edit")     # same finding text, one token changed
+    r = devicelint(repo, base, head)
+    assert r.returncode == 1 and "BASELINE" not in r.stdout, r.stdout + r.stderr
+    assert "devicelint --range: 1 finding(s), 0 baseline finding(s) skipped" in r.stderr
+
+
+def test_a_rename_plus_a_body_edit_counts(repo):
+    repo, base = repo
+    write_baseline(repo, base, "devicelint")
+    head = commit(repo, {UNIT: SRC.replace("void func_80101000", "void Stg_test_hold").replace("== 2", "== 4"),
+                         SYMS: "func_8002F9C4 = 0x8002F9C4;\nStg_test_hold = 0x80101000;\n"}, "[sym] st05: name it")
+    r = devicelint(repo, base, head)
+    assert r.returncode == 1 and "BASELINE" not in r.stdout, r.stdout + r.stderr
+
+
+def test_an_unproven_rename_counts(repo):
+    repo, base = repo
+    write_baseline(repo, base, "devicelint")
+    # the new name has no symbol row at the old spelling's address: no rename proof
+    head = commit(repo, {UNIT: SRC.replace("void func_80101000", "void Stg_test_hold")}, "[sym] st05: name it")
+    r = devicelint(repo, base, head)
+    assert r.returncode == 1 and "BASELINE" not in r.stdout, r.stdout + r.stderr
+
+
+def test_a_callee_moved_to_another_symbol_counts(repo):
+    repo, base = repo
+    write_baseline(repo, base, "devicelint")
+    src = SRC.replace("void func_8002F9C4(StgRec *a);", "void func_8002F9C4(StgRec *a);\nvoid func_8002FA00(StgRec *a);")
+    head = commit(repo, {UNIT: src.replace("        func_8002F9C4(a);\n        return;", "        func_8002FA00(a);\n        return;")},
+                  "[sym] st05: call")
+    r = devicelint(repo, base, head)
+    assert r.returncode == 1 and "BASELINE" not in r.stdout, r.stdout + r.stderr
+
+
+def test_a_new_finding_counts(repo):
+    repo, base = repo
+    write_baseline(repo, base, "devicelint")
+    head = commit(repo, {UNIT: SRC + "\nvoid func_80101100(StgRec *a) {\n" + BODY}, "add a twin")
+    r = devicelint(repo, base, head)
+    assert r.returncode == 1, r.stdout + r.stderr
+    assert ": func_80101100: [D7 early-address]" in r.stdout and "BASELINE" not in r.stdout
+    assert "devicelint --range: 1 finding(s), 0 baseline finding(s) skipped" in r.stderr
+
+
+def test_a_changed_finding_text_counts(repo):
+    repo, base = repo
+    write_baseline(repo, base, "devicelint")
+    f = repo / "config/lint_baseline/devicelint.ovl.st05.yaml"
+    f.write_text(f.read_text().replace("early address", "early addresses"))
+    head = commit(repo, {UNIT: SRC.replace("void func_80101000", "void Stg_test_hold"),
+                         SYMS: "func_8002F9C4 = 0x8002F9C4;\nStg_test_hold = 0x80101000;\n"}, "[sym] st05: name it")
+    r = devicelint(repo, base, head)
+    assert r.returncode == 1 and "BASELINE" not in r.stdout, r.stdout + r.stderr
+
+
+def test_an_unchanged_body_hash_is_required(repo):
+    repo, base = repo
+    write_baseline(repo, base, "devicelint")
+    f = repo / "config/lint_baseline/devicelint.ovl.st05.yaml"
+    text = f.read_text()
+    old = json.loads(next(l for l in text.splitlines() if l.startswith("  body_sha256: ")).split(": ", 1)[1])
+    f.write_text(text.replace(old, "0" * 64))
+    head = commit(repo, {UNIT: SRC.replace("void func_80101000", "void Stg_test_hold"),
+                         SYMS: "func_8002F9C4 = 0x8002F9C4;\nStg_test_hold = 0x80101000;\n"}, "[sym] st05: name it")
+    r = devicelint(repo, base, head)
+    assert r.returncode == 1 and "BASELINE" not in r.stdout, r.stdout + r.stderr
+
+
+def test_the_generator_reproduces_the_files(repo):
+    repo, base = repo
+    commit(repo, {UNIT: SRC + "\nvoid func_80101100(StgRec *a) {\n" + BODY}, "two findings")
+    tip = run(repo, "git", "rev-parse", "HEAD").stdout.strip()
+    write_baseline(repo, tip, "devicelint", "extentlint", "fakematch")
+    first = {p.name: p.read_text() for p in (repo / "config/lint_baseline").iterdir()}
+    assert py(repo, "lint_accepted.py", "--baseline", tip, "--tool", "devicelint", "--check", ok=(0,)).returncode == 0
+    write_baseline(repo, tip, "devicelint", "extentlint", "fakematch")
+    assert {p.name: p.read_text() for p in (repo / "config/lint_baseline").iterdir()} == first
+    f = repo / "config/lint_baseline/devicelint.ovl.st05.yaml"
+    f.write_text(f.read_text().replace("func_80101100-1", "func_80101100-9"))
+    r = py(repo, "lint_accepted.py", "--baseline", tip, "--tool", "devicelint", "--check")
+    assert r.returncode == 1 and "differs from what" in r.stdout, r.stdout + r.stderr
+    # a stale file of the tool is reported too, and --write removes it
+    (repo / "config/lint_baseline/devicelint.ovl.st09.yaml").write_text("# stale\n")
+    assert "devicelint.ovl.st09.yaml differs" in py(repo, "lint_accepted.py", "--baseline", tip, "--tool", "devicelint",
+                                                       "--check").stdout
+    write_baseline(repo, tip, "devicelint")
+    assert not (repo / "config/lint_baseline/devicelint.ovl.st09.yaml").exists()
+
+
+@pytest.mark.parametrize("field,value,msg", [
+    ("ruling", "orchestrator", "ruling must be"), ("base", "abc", "base is not"), ("kind", "accepted", "kind must be"),
+    ("body_sha256", "x", "body_sha256 is not"), ("file", "src/ovl/st06/text.c", "not of this file's scope")])
+def test_bad_baseline_entries_are_load_errors(repo, field, value, msg):
+    repo, base = repo
+    write_baseline(repo, base, "devicelint")
+    f = repo / "config/lint_baseline/devicelint.ovl.st05.yaml"
+    lines = f.read_text().splitlines()
+    lines = [f"  {field}: {json.dumps(value)}" if l.startswith(f"  {field}: ") else l for l in lines]
+    f.write_text("\n".join(lines) + "\n")
+    with pytest.raises(lint_accepted.LoadError, match=msg):
+        lint_accepted.Baseline(root=str(repo)).entries()
+
+
+def test_a_working_tree_matches_only_an_unchanged_body(repo):
+    repo, base = repo
+    b = lint_accepted.Baseline(root=str(repo))
+    text = SRC
+    e = {"id": "x", "kind": "baseline", "tool": "formlint", "rule": "PLAIN MATCHES", "file": UNIT, "function": "func_80101000",
+         "text": "`g` read twice at line +6: apply it", "body_sha256": lint_accepted.definition_sha(text, "func_80101000"),
+         "base": base, "ruling": lint_accepted.BASELINE_RULING}
+    b._entries = [e]
+    # the same body at HEAD None (a working tree): matched; the line counted from the definition (line 4)
+    assert b.match("formlint", "PLAIN MATCHES", UNIT, "func_80101000", "`g` read twice at line 10: apply it", text, None) == "x"
+    assert b.skipped == 1
+    # renamed: no revision to prove the rename against, no match
+    renamed = text.replace("func_80101000", "Stg_test_hold")
+    assert b.match("formlint", "PLAIN MATCHES", UNIT, "Stg_test_hold", "`g` read twice at line 10: apply it", renamed, None) is None
+    # another rule or text: no match
+    assert b.match("formlint", "NEEDED without a comment", UNIT, "func_80101000", "`g` read twice at line 10: apply it", text, None) is None
+    assert b.match("formlint", "PLAIN MATCHES", UNIT, "func_80101000", "`g` read twice at line 11: apply it", text, None) is None
+
+
+def test_the_real_baseline_loads():
+    if not (ROOT / "config/lint_baseline").is_dir():
+        pytest.skip("no baseline files")
+    entries = lint_accepted.Baseline(root=str(ROOT)).entries()
+    assert entries and {e["base"] for e in entries} and all(e["ruling"] == lint_accepted.BASELINE_RULING for e in entries)
+    assert len({e["base"] for e in entries}) == 1, "one BASE for the whole baseline"
+    for p in (ROOT / "config/lint_baseline").iterdir():
+        assert p.stat().st_size < 512 * 1024, p
+
+
+# --- fakematch history and extentlint ------------------------------------------------------------------------------------------------
+
+MARK = "/* FAKEMATCH(D7): a pointer held across a call (refused 2026-11-02) */\n"
+TAIL = "    a->f08 = 5;\n    a->f0c = 7;\n"
+
+
+def history_repo(tmp_path):
+    """A promotion whose body is not the FUNCTIONAL one it replaced: master's history finding (commit P), baselined at P."""
+    run(tmp_path, "git", "init", "-q")
+    fun = (f"#ifdef NON_MATCHING\nvoid func_80101000(StgRec *a) {{\n    a->f04 = 1;\n{TAIL}}}\n#else\n"
+           f"INCLUDE_ASM(\"x\", func_80101000);\n#endif\n")
+    commit(tmp_path, {UNIT: fun, "src/pc/functest/main.c": '} tests[] = {\n    {"st05_func_80101000", t},\n    {"st05_Stg_test_hold", t},\n',
+                      SYMS: "func_8002F9C4 = 0x8002F9C4;\n", "include/common.h": "\n"}, "base")
+    p = commit(tmp_path, {UNIT: MARK + f"void func_80101000(StgRec *a) {{\n    a->f04 = 2;\n{TAIL}}}\n"}, "promote")
+    write_baseline(tmp_path, p, "fakematch")
+    return p
+
+
+def fm(repo, base):
+    return py(repo, "fakematch.py", "--check", "--range", base, "src")
+
+
+def test_a_history_finding_is_skipped_on_an_unchanged_body_and_counts_after_an_edit(tmp_path):
+    p = history_repo(tmp_path)
+    entries = lint_accepted.Baseline(root=str(tmp_path)).entries()
+    assert [e["tool"] for e in entries] == ["fakematch"] and entries[0]["commits"] == p, entries
+    head = commit(tmp_path, {UNIT: (tmp_path / UNIT).read_text().replace("    a->f04 = 2;", "    /* why */\n    a->f04 = 2;")},
+                  "a comment")
+    r = fm(tmp_path, head)
+    assert r.returncode == 0 and "BASELINE (bl-fakematch-ovl.st05-func_80101000-1): src/ovl/st05/text.c: func_80101000: " in r.stdout, \
+        r.stdout + r.stderr
+    assert "fakematch --check: 0 finding(s), 1 baseline finding(s) skipped" in r.stderr
+    edit = commit(tmp_path, {UNIT: (tmp_path / UNIT).read_text().replace("a->f0c = 7;", "a->f0c = 8;")}, "an edit")
+    r = fm(tmp_path, edit)
+    assert r.returncode == 1 and "BASELINE" not in r.stdout, r.stdout + r.stderr
+
+
+def test_an_extentlint_hit_is_skipped_on_a_rename_only_commit(repo):
+    repo, base = repo
+    # extentlint flags only changed lines: the rename (a default parameter name and the function's own) touches the hit's line
+    src = (SRC.replace("    a->f56 = g[0];", "    a->f56 = *((u8 *)a + 0xEC);").replace("(StgRec *a) {", "(StgRec *arg0) {")
+           .replace("a->", "arg0->").replace("(a)", "(arg0)").replace("(u8 *)a ", "(u8 *)arg0 "))
+    base = commit(repo, {UNIT: src}, "a byte view without its tag")
+    write_baseline(repo, base, "extentlint")
+    assert any(e["tool"] == "extentlint" for e in lint_accepted.Baseline(root=str(repo)).entries())
+    head = commit(repo, {UNIT: src.replace("void func_80101000", "/* a comment */\nvoid Stg_test_hold").replace("arg0", "rec"),
+                         SYMS: "func_8002F9C4 = 0x8002F9C4;\nStg_test_hold = 0x80101000;\n"}, "[sym] st05: name it")
+    r = py(repo, "extentlint.py", "--range", base, head)
+    assert r.returncode == 0 and "BASELINE (bl-extentlint-ovl.st05-func_80101000-1): LINT src/ovl/st05/text.c: line " in r.stdout, \
+        r.stdout + r.stderr
+    assert "extentlint --range: 0 hit(s), 2 baseline finding(s) skipped" in r.stderr   # both byte views of the body
+    edit = commit(repo, {UNIT: (repo / UNIT).read_text().replace("== 2", "== 5")}, "edit")
+    r = py(repo, "extentlint.py", "--range", base, edit)
+    assert r.returncode == 1 and "BASELINE" not in r.stdout, r.stdout + r.stderr
+
+
+# --- m7-lintbase1fix: the whole rename proof per step, and the exact history key ----------------------------------------------------
+
+REC_H = "typedef struct StgRec {\n    char f03;\n    char mode;\n    char f56;\n} StgRec;\n"
+INC_SRC = '#include "rec.h"\n' + SRC
+
+
+@pytest.fixture
+def member_repo(tmp_path):
+    """The D7 finding of `repo`, with StgRec declared in a shared header and the overlay cpp config the rename proof preprocesses with."""
+    run(tmp_path, "git", "init", "-q")
+    base = commit(tmp_path, {
+        UNIT: INC_SRC, "include/rec.h": REC_H, SYMS: "func_8002F9C4 = 0x8002F9C4;\n",
+        "config/units.us.yaml": "overlays: {compiler: overlays}\n",
+        "config/compilers.yaml": ("default: {g: 0, cpp: {flags: [-undef, -nostdinc, -Iinclude]}}\n"
+                                  "units: {overlays: {cpp: {flags: [-undef, -nostdinc, -Iinclude, -DVERSION_US]}}}\n")}, "base")
+    write_baseline(tmp_path, base, "devicelint")
+    assert len(lint_accepted.Baseline(root=str(tmp_path)).entries()) == 1
+    return tmp_path, base
+
+
+def test_a_default_member_swapped_for_another_member_counts(member_repo):
+    """Review P2 #1: `a->f03` (a default-looking member name) changed to the existing member `a->mode` in a [sym] commit, no header
+    change. sym_renames alone would map f03 -> mode; the whole proof refuses it (a member name: sym_shared_names)."""
+    repo, base = member_repo
+    head = commit(repo, {UNIT: INC_SRC.replace("a->f03 == 2", "a->mode == 2")}, "[sym] st05: name the mode member")
+    r = devicelint(repo, base, head)
+    assert r.returncode == 1 and "BASELINE" not in r.stdout, r.stdout + r.stderr
+    assert "devicelint --range: 1 finding(s), 0 baseline finding(s) skipped" in r.stderr
+
+
+def test_a_shared_header_member_rename_skips_the_baseline_finding(member_repo):
+    """The control: the header renames the member f03 -> state and the body follows in the same commit (rulings 8/9, the whole-unit
+    proof under the PS1 and PC preprocessors): rename-only, so the finding stays baselined."""
+    repo, base = member_repo
+    head = commit(repo, {"include/rec.h": REC_H.replace("char f03;", "char state;"),
+                         UNIT: INC_SRC.replace("a->f03 == 2", "a->state == 2")}, "[sym] st05: name the state member")
+    r = devicelint(repo, base, head)
+    assert r.returncode == 0 and "BASELINE (bl-devicelint-ovl.st05-func_80101000-1)" in r.stdout, r.stdout + r.stderr
+    assert "devicelint --range: 0 finding(s), 1 baseline finding(s) skipped" in r.stderr
+
+
+def test_an_edit_then_a_restore_counts_again(member_repo):
+    """Every step after BASE is proved on its own: an edit and its restore, then a proved rename, count. (An edit and its restore
+    alone leave the endpoints equal, and devicelint --range lints no unchanged function; the rename alone is skipped: control.)"""
+    repo, base = member_repo
+    named = {UNIT: INC_SRC.replace("void func_80101000", "void Stg_test_hold"),
+             SYMS: "func_8002F9C4 = 0x8002F9C4;\nStg_test_hold = 0x80101000;\n"}
+    alone = commit(repo, named, "[sym] st05: name it")
+    r = devicelint(repo, base, alone)
+    assert r.returncode == 0 and "BASELINE (bl-devicelint-ovl.st05-func_80101000-1)" in r.stdout, r.stdout + r.stderr
+    run(repo, "git", "reset", "-q", "--hard", base)
+    write_baseline(repo, base, "devicelint")       # the reset removed the files the control's commit had added
+    assert len(lint_accepted.Baseline(root=str(repo)).entries()) == 1
+    commit(repo, {UNIT: INC_SRC.replace("a->f03 == 2", "a->f03 == 3")}, "edit")
+    commit(repo, {UNIT: INC_SRC}, "restore")
+    head = commit(repo, named, "[sym] st05: name it")
+    r = devicelint(repo, base, head)
+    assert r.returncode == 1 and "BASELINE" not in r.stdout, r.stdout + r.stderr
+
+
+def test_a_history_finding_counts_after_an_edit_and_its_restore(tmp_path):
+    """Review P2 #2: the history key is exact. The body and the finding text at HEAD are the baseline's, but the walk's causal
+    commits gained the edit and the restore, neither a proved rename: the finding counts again."""
+    p = history_repo(tmp_path)
+    src = (tmp_path / UNIT).read_text()
+    commit(tmp_path, {UNIT: src.replace("a->f0c = 7;", "a->f0c = 8;")}, "an edit")
+    head = commit(tmp_path, {UNIT: src}, "restore")
+    assert lint_accepted.definition_sha(src, "func_80101000") == lint_accepted.Baseline(root=str(tmp_path)).entries()[0]["body_sha256"]
+    r = fm(tmp_path, head)
+    assert r.returncode == 1 and "BASELINE" not in r.stdout, r.stdout + r.stderr
+    assert "fakematch --check: 1 finding(s), 0 baseline finding(s) skipped" in r.stderr
+
+
+def test_a_history_finding_stays_baselined_over_a_proved_rename_step(tmp_path):
+    """The one allowed difference in the causal key: a commit proved rename-only ([sym], a default-named parameter renamed)."""
+    run(tmp_path, "git", "init", "-q")
+    fun = (f"#ifdef NON_MATCHING\nvoid func_80101000(StgRec *arg0) {{\n    arg0->f04 = 1;\n}}\n#else\n"
+           f"INCLUDE_ASM(\"x\", func_80101000);\n#endif\n")
+    commit(tmp_path, {UNIT: fun, "src/pc/functest/main.c": '} tests[] = {\n    {"st05_func_80101000", t},\n',
+                      SYMS: "func_8002F9C4 = 0x8002F9C4;\n", "include/common.h": "\n"}, "base")
+    promoted = MARK + "void func_80101000(StgRec *arg0) {\n    arg0->f04 = 2;\n}\n"
+    p = commit(tmp_path, {UNIT: promoted}, "promote")
+    write_baseline(tmp_path, p, "fakematch")
+    head = commit(tmp_path, {UNIT: promoted.replace("arg0", "rec")}, "[sym] st05: name the parameter")
+    r = fm(tmp_path, head)
+    assert r.returncode == 0 and "BASELINE (bl-fakematch-ovl.st05-func_80101000-1)" in r.stdout, r.stdout + r.stderr
+    # the same rename outside a [sym] commit is no proved step: it counts
+    run(tmp_path, "git", "reset", "-q", "--hard", p)
+    write_baseline(tmp_path, p, "fakematch")       # the reset removed the files the [sym] commit had added
+    assert len(lint_accepted.Baseline(root=str(tmp_path)).entries()) == 1
+    head = commit(tmp_path, {UNIT: promoted.replace("arg0", "rec")}, "rename the parameter")
+    r = fm(tmp_path, head)
+    assert r.returncode == 1 and "BASELINE" not in r.stdout, r.stdout + r.stderr
+
+
+def test_the_review_probe_on_the_real_entry():
+    """The review's read-only probe, `bl-fakematch-main.game-Game_run_frame_loop-1` at its BASE: matched with its recorded commit
+    set, refused with one more causal commit that no step proved (1ef303e19e, a tools commit of this branch)."""
+    b = lint_accepted.Baseline(root=str(ROOT))
+    e = next((e for e in b.entries() if e["id"] == "bl-fakematch-main.game-Game_run_frame_loop-1"), None)
+    if e is None or b.resolve(e["base"]) is None:
+        pytest.skip("the entry or its BASE is not in this checkout")
+    if "line +" in e["text"]:
+        pytest.skip("the probe needs a text without line numbers")
+    text = b.show(e["base"], e["file"])
+    was = e["commits"].split()
+    assert b.match("fakematch", "fakematch history", e["file"], e["function"], e["text"], text, e["base"], commits=was) == e["id"]
+    extra = "1ef303e19ea7e8cbef99635921f0b91d692403f5"
+    assert b.match("fakematch", "fakematch history", e["file"], e["function"], e["text"], text, e["base"], commits=was + [extra]) is None
+    assert b.match("fakematch", "fakematch history", e["file"], e["function"], e["text"], text, e["base"], commits=was[1:]) is None
+
+
+# --- m7-retrotool8 r1 (retro 2026-11-27 #1): production-path pairs for the PC half of the shared-header proof and an edit/restore
+# history control on the third baselined lint (devicelint/extentlint --range, the commands every range runs) ---
+PC_ONLY = "#ifdef VERSION_PC\nextern char state;\n#endif\n"      # a name only the PC build's preprocessor sees
+
+
+def pc_member_repo(path, header):
+    """member_repo's D7 finding baselined at BASE, StgRec declared in HEADER."""
+    path.mkdir()
+    run(path, "git", "init", "-q")
+    base = commit(path, {
+        UNIT: INC_SRC, "include/rec.h": header, SYMS: "func_8002F9C4 = 0x8002F9C4;\n",
+        "config/units.us.yaml": "overlays: {compiler: overlays}\n",
+        "config/compilers.yaml": ("default: {g: 0, cpp: {flags: [-undef, -nostdinc, -Iinclude]}}\n"
+                                  "units: {overlays: {cpp: {flags: [-undef, -nostdinc, -Iinclude, -DVERSION_US]}}}\n")}, "base")
+    write_baseline(path, base, "devicelint")
+    return base
+
+
+def member_rename(path, header, new):
+    return commit(path, {"include/rec.h": header.replace("char f03;", f"char {new};"),
+                         UNIT: INC_SRC.replace("a->f03 == 2", f"a->{new} == 2")}, f"[sym] st05: name the {new} member")
+
+
+def test_a_member_rename_onto_a_pc_only_name_counts(tmp_path):
+    """Failing control: the shared header renames f03 -> state and the body follows, a clean rename in the PS1 view; but the PC
+    build's preprocessor also sees `extern char state;`, so the PC unit is no bijection: the proof refuses, the finding counts.
+    Valid counterpart: the same header, f03 -> phase (absent from both views): skipped. The failing control fails when
+    fakematch.preprocessed_unit gives the PS1 view for "pc" (a hand mutant: the finding is then skipped); it passes with
+    lint_accepted at 928a6caca8^ too, so this pins fakematch's PC half, not that fix."""
+    base = pc_member_repo(tmp_path / "a", REC_H + PC_ONLY)
+    r = devicelint(tmp_path / "a", base, member_rename(tmp_path / "a", REC_H + PC_ONLY, "state"))
+    assert r.returncode == 1 and "BASELINE" not in r.stdout, r.stdout + r.stderr
+    assert "devicelint --range: 1 finding(s), 0 baseline finding(s) skipped" in r.stderr
+    base = pc_member_repo(tmp_path / "b", REC_H + PC_ONLY)
+    r = devicelint(tmp_path / "b", base, member_rename(tmp_path / "b", REC_H + PC_ONLY, "phase"))
+    assert r.returncode == 0 and "BASELINE (bl-devicelint-ovl.st05-func_80101000-1)" in r.stdout, r.stdout + r.stderr
+
+
+def test_an_extentlint_hit_counts_after_an_edit_and_its_restore(repo):
+    """Failing control: extentlint's baselined hit, then an edit, its restore and the [sym] rename that makes the hit's line a
+    changed line again: the endpoints differ only by the rename, but the edit step is no proved rename, so the hit counts.
+    Valid counterpart: the rename alone (test_an_extentlint_hit_is_skipped_on_a_rename_only_commit) is skipped; repeated here
+    from the same BASE so the pair shares one tree."""
+    repo, base = repo
+    src = (SRC.replace("    a->f56 = g[0];", "    a->f56 = *((u8 *)a + 0xEC);").replace("(StgRec *a) {", "(StgRec *arg0) {")
+           .replace("a->", "arg0->").replace("(a)", "(arg0)").replace("(u8 *)a ", "(u8 *)arg0 "))
+    base = commit(repo, {UNIT: src}, "a byte view without its tag")
+    write_baseline(repo, base, "extentlint")
+    named = {UNIT: src.replace("void func_80101000", "/* a comment */\nvoid Stg_test_hold").replace("arg0", "rec"),
+             SYMS: "func_8002F9C4 = 0x8002F9C4;\nStg_test_hold = 0x80101000;\n"}
+    alone = commit(repo, named, "[sym] st05: name it")
+    r = py(repo, "extentlint.py", "--range", base, alone)
+    assert r.returncode == 0 and "extentlint --range: 0 hit(s), 2 baseline finding(s) skipped" in r.stderr, r.stdout + r.stderr
+    run(repo, "git", "reset", "-q", "--hard", base)
+    write_baseline(repo, base, "extentlint")       # the reset removed the files the control's commit had added
+    commit(repo, {UNIT: src.replace("== 2", "== 5")}, "edit")
+    commit(repo, {UNIT: src}, "restore")
+    head = commit(repo, named, "[sym] st05: name it")
+    r = py(repo, "extentlint.py", "--range", base, head)
+    assert r.returncode == 1 and "BASELINE" not in r.stdout, r.stdout + r.stderr

@@ -353,34 +353,28 @@ s32 St06_actor_append_near_object_b(StgRec *r) {
 /* Returns 1. hit = f340, dmg = hit & 0xFFFFFF; fB2 = f6E. When dmg is non-zero and hit has mask 0x18000000: f15E = 0x7FFF,
  * f6E -= dmg, func_8001A050(0xA0, &pos). When f6E is 0 or below: in f32C clears mask 2 and ORs 4, f09 = 3, state and f0B = 0,
  * ORs 4 into f0C. */
-/* FUNCTIONAL: D7: +0x328 group pointer taken before calls; inherited formlint findings.
- * Original matching C retained verbatim; the PS1 build uses the original assembly. */
-#ifdef NON_MATCHING
 s32 St06_apply_hit_damage_mode_3(StgRec *r) {
     s32 hit;
     s32 dmg;
     StgGrp328 *grp;
 
-    grp = (StgGrp328 *)((u8 *)r + 0x328); /* PS1-layout: the sub-record at 0x328 (grp->f04 is f32C; the record's own f32C is not used: it changes the code) */
-    hit = r->f340;
+    grp = &((StgDamageRec *)r)->group;
+    hit = grp->f18;
     dmg = hit & ((1 << 24) - 1);
     r->fB2 = r->f6E;
     if ((dmg != 0) && (hit & 0x18000000)) {
         r->f15E = 0x7FFF;
-        r->f6E = (s16)(r->f6E - dmg);
+        r->f6E = r->f6E - dmg;
         func_8001A050(0xA0, &((StgMove *)r)->pos);
     }
     if (r->f6E <= 0) {
-        grp->f04 = (u16)(((u16)grp->f04 & 0xFFFD) | 4);
+        grp->f04 = ((u16)grp->f04 & 0xFFFD) | 4;
         r->f09 = 3;
-        ((StgStateHw *)r)->state_f0B = 0; /* PS1-layout: state and f0B as one halfword */
-        r->f0C = (s8)(r->f0C | 4);
+        STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
+        r->f0C = r->f0C | 4;
     }
     return 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011146C", St06_apply_hit_damage_mode_3);
-#endif
 
 /* Runs the state handler of a stage record: calls the function that the table D_80125368 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void func_80111EA8(ObjHdr *hdr) {
@@ -429,7 +423,7 @@ extern u32 D_80125374[];
 /* Per-frame step of a stage object (kind not shown by the code): saves the previous position, fixed-point position and
  * rotation, copies the animation id fAC to fAD, sets the colour halfword f15E to 0x4210 and a random halfword at +0x34A, runs
  * St06_unbind_player_and_set_flag_605 when tail flag 2 is set, then the state handler D_80125374[f09]; tail flag 1 sends the object back to f09 = 0
- * (state and f0B cleared) and is cleared. Restarts the animation when fAC changed (Actor_anim_select_no_yaw_pose) or steps it (func_80032538),
+ * (state and f0B cleared) and is cleared. Restarts the animation when fAC changed (Actor_anim_select_no_yaw_pose) or steps it (Actor_anim_step_pose),
  * copies f352 to scratchpad+0x132, calls Actor_pose_build_yaw, and draws through func_80051B68 (f00 bit 0) and func_8002C8CC with
  * 0x30 (bit 1). */
 void St06_step_state_object_and_draw(StgRec *obj) {
@@ -454,7 +448,7 @@ void St06_step_state_object_and_draw(StgRec *obj) {
     if (obj->fAD != *(u8 *)&obj->fAC) {
         Actor_anim_select_no_yaw_pose((u8 *)obj, *(u8 *)&obj->fAC, 0);
     } else {
-        func_80032538(obj);
+        Actor_anim_step_pose(obj);
     }
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x132)) = obj->f352;
     Actor_pose_build_yaw((u8 *)obj);

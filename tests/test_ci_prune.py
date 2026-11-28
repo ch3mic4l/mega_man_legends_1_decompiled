@@ -18,6 +18,11 @@ ROOT = Path(__file__).resolve().parent.parent
 GIT = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"]
 OLD = "20200101-000000"
 
+# The prune scans every process in /proc (cwd, open files, command lines, live ci_local.sh and servbot_farmtest.sh runs), so
+# one test's helper processes count as "in use" in another's run. Under the merge's xdist run (tools/orch/mergetests.py,
+# -n 8 --dist loadgroup) they all go to one worker, one after another, as they ran serially (m7-ciprune2: 6 failed at BASE)
+pytestmark = pytest.mark.xdist_group("ci_prune_proc_scan")
+
 
 def run(cmd, **kw):
     kw.setdefault("capture_output", True)
@@ -93,7 +98,7 @@ def test_old_removed_recent_logs_and_others_kept(world):
     (w.cache / "farmtest-queue/1-2").write_text("ticket\n")
     (w.cache / "farmtest-slot-1.lock").write_text("")
     (w.cache / "ci-prune.lock").write_text("")
-    others = [w.cache / "0123456789-20200101-000000", w.cache / "abcdef012-2020-old", w.cache / "ABCDEF012-20200101-000000"]
+    others = [w.cache / "012345-20200101-000000", w.cache / "abcdef012-2020-old", w.cache / "ABCDEF012-20200101-000000"]
     for o in others:
         o.mkdir()
     (w.cache / "abcdef012-20200102-000000").write_text("a file, not a directory\n")
@@ -108,6 +113,34 @@ def test_old_removed_recent_logs_and_others_kept(world):
     assert (w.cache / "abcdef012-20200102-000000").is_file()
     assert (w.cache / "farmtest-queue/1-2").is_file() and (w.cache / "farmtest-slot-1.lock").is_file()
     assert (w.cache / "ci-prune.lock").is_file()
+    assert_disc_intact(w)
+
+
+def test_tree_names_of_any_short_sha_length(world):
+    # m7-ciprune2: ci_local.sh names a tree after `git rev-parse --short`, which grew from 9 to 10 digits in the real repo
+    # (~2026-11-21); the old 9-digit-only match then found no candidate at all. 9 and 10 digits (and 7, a small repo's
+    # default) are trees; 6 or 41 hex digits, upper case, or a 10-digit name with a bad stamp are not, and stay.
+    # The upper-case name is fixed: w.sha[:10].upper() equals w.sha[:10] when those ten are all digits (~0.9%)
+    w = world
+    old9, old10, old7 = w.tree(sha9=w.sha[:9]), w.tree(sha9=w.sha[:10]), w.tree(sha9=w.sha[:7])
+    recent10 = w.tree(stamp=now_stamp(), sha9=w.sha[:10])
+    others = [w.cache / f"{w.sha[:6]}-{OLD}", w.cache / f"{w.sha}0-{OLD}", w.cache / f"ABCDEF0123-{OLD}",
+              w.cache / f"{w.sha[:10]}-2020010-000000", w.cache / f"{w.sha[:10]}-{OLD}x"]
+    for o in others:
+        o.mkdir()
+    r = w.prune("--dry-run")
+    assert r.returncode == 0, r.stderr
+    assert summary(r) == "ci_prune: dry run: would remove 3, kept 0 in use, 1 recent", r.stdout + r.stderr
+    for t in (old9, old10, old7):
+        assert f"ci_prune: would remove {t}\n" in r.stdout and t.is_dir()
+    assert "warning" not in r.stderr, r.stderr   # none of the non-matching names became a candidate
+    r = w.prune()
+    assert r.returncode == 0, r.stderr
+    assert summary(r) == "ci_prune: removed 3, kept 0 in use, 1 recent", r.stdout + r.stderr
+    assert not any(t.exists() for t in (old9, old10, old7))
+    assert all((w.cache / f"{t.name}.logs/01-setup.log").is_file() for t in (old9, old10, old7))
+    assert recent10.is_dir() and str(recent10) in w.registered()
+    assert all(o.is_dir() for o in others)
     assert_disc_intact(w)
 
 
@@ -199,6 +232,7 @@ def test_live_farm_run_of_the_commit_kept(world):
     # a farm test of this commit is between steps (no process inside its tree): its commit's trees stay
     w = world
     t = w.tree()
+    t10 = w.tree(sha9=w.sha[:10])   # m7-ciprune2: the commit matched on the name's whole hex prefix, any length
     unrelated = w.tree(sha9="0000000ab")
     fake = w.tmp / "bin" / "servbot_farmtest.sh"
     fake.parent.mkdir()
@@ -208,8 +242,8 @@ def test_live_farm_run_of_the_commit_kept(world):
     try:
         assert wait_for(lambda: "servbot_farmtest.sh" in Path(f"/proc/{p.pid}/cmdline").read_text())
         r = w.prune()
-        assert summary(r) == "ci_prune: removed 1, kept 1 in use, 0 recent", r.stdout + r.stderr
-        assert t.is_dir() and not unrelated.exists()
+        assert summary(r) == "ci_prune: removed 1, kept 2 in use, 0 recent", r.stdout + r.stderr
+        assert t.is_dir() and t10.is_dir() and not unrelated.exists()
     finally:
         p.kill()
         p.wait()

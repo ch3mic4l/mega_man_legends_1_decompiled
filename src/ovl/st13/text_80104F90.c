@@ -1470,7 +1470,7 @@ void Stg_scene_flag_wait_and_shrink(u8 *header) {
             Moji_work_stop_all();
             func_80053A08(0, 9);
             rec->state = 1;
-            D_800B526D |= 0x40;
+            PS1_RAM_REF(u8, D_800B526D) |= 0x40;
         }
     }
     scene_flag = 0x608;
@@ -1676,7 +1676,7 @@ typedef void StgEntryFn(StgRec *, u32, s32);
  * D_80117828[f09] with the record, the address of that entry in the stage's table (D_801177FC[D_800C1B61[0]] + f0C * 10) and the byte offset of the mode in the handler
  * table (f09 * 4). What the handlers do is not read. Equivalence test kept: src/pc/functest/st13_St13_dispatch_player_area_trigger.c.
  * The two arms are the same call: cc1 merges them into one call whose argument set-up is scheduled as the original's (the plain single call: 6 differing lines,
- * 100 vs 96 B; the test of the state byte is dropped with the merge). The earlier matching form tested a never-assigned local (docs/hard-m7-sweep68.md). */
+ * 100 vs 96 B; the test of the state byte is dropped with the merge). The earlier matching form tested a never-assigned local (docs/hard/hard-m7-sweep68.md). */
 /* FAKEMATCH(D12, edited body): identical handler calls in the two arms of the state-byte test (F2, 2026-11-18 ruling). */
 void St13_dispatch_player_area_trigger(StgRec *area) {
     if (area->state != 0) {
@@ -1801,7 +1801,7 @@ void Stg_flag_tally_spawn_rows(ObjHdr *h) {
  * `int` and `unsigned` give 15 differing lines (score 1585, 688:700 B), `u8` / `u16` 7 lines (score 1400). The asm shows no width for
  * the latch: s2 is only set (addu zero, addiu 1, the sltu result) and copied to v0 by addu, never stored, loaded or extended
  * (Stg_row_spawn_walk.s, was func_80108090.s: lines 10, 22-29, 46-71), so the narrow-counter ruling does not cover the
- * `s8`; the form is a lead (docs/hard-m7-cgenfam2.md).
+ * `s8`; the form is a lead (docs/hard/hard-m7-cgenfam2.md).
  * The 0x20 and 0x60 arms each write the row-to-actor copy (arm duplication, user 2026-11-02). The PS1 build is INCLUDE_ASM.
  * Functest: src/pc/functest/st13_Stg_row_spawn_walk.c (all three copies). */
 #ifdef NON_MATCHING
@@ -2083,7 +2083,7 @@ void Stg_obj_squash_init(StgRec *rec) {
 
 /* If Sce_flag_test(0x7B1) is set and the word at +0x44 equals Map_cell_tile of the player's pos:
  * f08 = 2, f0B = 0x10, func_8001DA8C(0x7B2), func_8001A050(0x105, &f38). */
-#ifdef NON_MATCHING
+/* FAKEMATCH(frame-pad): the unused pad[14] gives the original's 80 B frame (sp+16..71 unused); its frame siblings are in other overlays (refused 2026-11-04, 2026-11-07: same-file sibling only) */
 void Stg_door_open_on_flag_7B1_at_tile(StgRec *rec) {
     /* unused frame slot shared with the sibling functions st09:Stg_door_open_on_flag_7B1_at_tile, st09:Stg_door_open_on_flag_7B1_at_tile_b, st0e:Stg_door_open_on_flag_7B1_at_tile (in other stage overlays): the same 80 B frame, registers saved at sp+72/76, unused local area sp+16..71 */
     s32 pad[14]; /* unused: the original frame is larger than the locals need */
@@ -2095,9 +2095,6 @@ void Stg_door_open_on_flag_7B1_at_tile(StgRec *rec) {
         func_8001A050(0x105, &rec->f38);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", Stg_door_open_on_flag_7B1_at_tile);
-#endif
 
 /* Sets the matrix at +0x18 to the diagonal 0x1000, then its first halfword to f0B << 8 and
  * RotMatrixY(f0C << 10) on it; decrements f0B. When f0B reaches 0: f08++, clears mask 0x02 of f00,
@@ -2208,7 +2205,7 @@ extern u16 D_80117C84[];
 extern u8 D_800C1B8E[];
 
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/stg_spawn_pass.c). The best hand form is 152 differing lines against 932 B
- * (docs/hard-m7-sweep71.md, docs/hard-m7-stagebig1.md). The asm has a dead 8-byte copy of the tile's position to the stack (not written here).
+ * (docs/hard/hard-m7-sweep71.md, docs/hard/hard-m7-stagebig1.md). The asm has a dead 8-byte copy of the tile's position to the stack (not written here).
  * The stage spawn pass (the shape of st0e Stg_spawn_pass and st1a Stg_spawn_pass, include/ovl/stgspawnpass.h): when the table D_80117B44 has an entry for the stage
  * and entry point (Game_stage, D_800C1B61), it walks the tiles of the scratchpad window (x from TILEWIN_X0 to X1, y from Y0 to Y1) and, for each tile index > 0, the entry's list of spawn
  * rows (ended by a row whose head word is 0). Each row whose key word equals the first word of the tile's node makes two objects (class 0x2F, state 5; the high nibble of
@@ -5776,7 +5773,7 @@ s32 Stg_enemy_hit_step(StgRec *);
 /* Advances the motion action and chooses the next state from its collision result and flags.
  * The object kind is unidentified, so its offset name stays. */
 
-#ifdef NON_MATCHING
+/* FAKEMATCH(D7): early address retained across calls, refused 2026-10-26. */
 void Stg_ground_obj_mode1_watch(StgRec *rec) {
     StgSub *sub = &rec->sub; /* D7 R2 (2026-11-11): addiu s1,s0,0x348 before func_800302E4 / Stg_enemy_hit_step; real member, one flags read. */
     s8 result; /* matching: result stays a signed byte (widening it removes the original sign extension of the call result, changes six listing lines and shrinks the function from 232 to 224 bytes) */
@@ -5808,9 +5805,6 @@ void Stg_ground_obj_mode1_watch(StgRec *rec) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", Stg_ground_obj_mode1_watch);
-#endif
 
 extern u32 D_8011854C[];
 

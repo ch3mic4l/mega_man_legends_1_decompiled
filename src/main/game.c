@@ -253,7 +253,7 @@ void Game_display_setup(void) {
     GameDB *db1;
 
     SetDefDrawEnv(D_800C0C5C, 0, 0, 0x140, 0xF0);
-    db0 = (GameDB *)(D_800C0C5C - 0x14); /* PS1-layout: D_800C0C5C is db0->draw */
+    db0 = (GameDB *)(&PS1_RAM_REF(u8, D_800C0C5C[0]) - 0x14); /* PS1-layout: D_800C0C5C is db0->draw */
     SetDefDispEnv(db0, 0, 0x100, 0x140, 0xF0);
     SetDefDrawEnv(D_800C0C5C + sizeof(GameDB), 0, 0x100, 0x140, 0xF0); /* PS1-layout: db1->draw */
     db1 = db0 + 1;

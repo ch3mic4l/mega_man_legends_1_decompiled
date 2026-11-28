@@ -1,0 +1,16 @@
+# The lint baseline (user 2026-11-26 "Baseline them"; m7-lintbase1; tools/lint_accepted.py, "the baseline"): every finding devicelint
+# reported on master at ab4aa9f2a61752c5413df670814e6172367d6a20 that no hand entry of config/lint_accepted.yaml takes, one entry each, for the functions of
+# ovl st0d. A range check skips such a finding only on a body that is the one hashed here or a proven rename of it (a commit
+# that also builds byte-identical); a changed body or text counts again. Generated: do not edit by hand;
+# `.venv/bin/python tools/lint_accepted.py --baseline ab4aa9f2a61752c5413df670814e6172367d6a20 --tool devicelint --write` rewrites it, `--check` compares it.
+
+- id: "bl-devicelint-ovl.st0d-Stg_anim_palette_step-1"
+  kind: "baseline"
+  tool: "devicelint"
+  rule: "D5 unused-local"
+  file: "src/ovl/st0d/text_80104C9C.c"
+  function: "Stg_anim_palette_step"
+  text: "pad array `pad` is a frame slot whose sibling comment names no sibling this source file defines (only this function's own name, in other files): a frame slot may cite only a sibling in the same file (user 2026-11-04, 2026-11-07)"
+  body_sha256: "cd570fa0d4a1a256977889654978085a83d4725e12cc209e8e5cb407eee1eb50"
+  base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
+  ruling: "user 2026-11-26 Baseline them"

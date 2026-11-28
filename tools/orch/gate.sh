@@ -40,9 +40,9 @@ echo "GATE: revision $REV" >> $L
 # the tracked tree is that revision (review m7-retrolint3 P2): configure, the builds and the local pytest read the live checkout, so a
 # tracked file that differs from REV (an uncommitted edit at the start, or one made during the run) fails the gate, checked before the
 # first stage and again at the end. The smaller safe change of the two the review offered (no pinned worktree: the builds' generated
-# trees stay where they are). Allowed: the user's own uncommitted edits in master's ~/MML1 (servbot and team settings), which no gate
-# stage reads; they are named as a note.
-GATE_ALLOW="config/servbot.yaml config/team-profiles.yaml tools/team.sh"
+# trees stay where they are). Only tools/team.sh remains allowed (not a gate input), printed as a note. Daily Servbot/team choices
+# live in ignored config/local/*.local.yaml; tracked config/servbot.yaml and config/team-profiles.yaml must equal REV.
+GATE_ALLOW="tools/team.sh"
 tree_at_rev() {
   # fail closed (review m7-retrolint3fix P2): git's own exit status is checked before its output is read; a git error is not clean
   local d a; d=$(git diff --name-only "$REV" -- . $(for f in $GATE_ALLOW; do printf ' :(exclude)%s' $f; done)) \

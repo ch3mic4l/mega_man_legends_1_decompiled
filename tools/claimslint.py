@@ -14,6 +14,20 @@ Usage:
                            else its first cell, starts with; not a task its state note mentions) is done in Servbot and a commit on
                            REV (default master) names it; prints the row's line, the task and that commit, and counts the rows whose
                            own task cannot be told (unsure, left out)
+  claimslint.py --archive [--servbot | --tasks FILE] [FILE]
+                           the sweep (m7-claimsarch1): move every `released` row of FILE (default docs/claims.md) to the end of
+                           docs/claims-archive.md, and drop each row the archive already holds word for word (a union merge brought
+                           it back); with --servbot (`servbot ls --all --json`, `servbot tip ls --all --json`) or --tasks (`ID STATE`
+                           lines) also every row whose task is finished (see finished_row; ruling 23's CHANGES test over every
+                           attempt and fix round, by namepreflight's landing evidence), and then a `released` row only when its
+                           task is over too (a release written while the task still runs or parks stays; m7-retrotool8);
+                           prints the counts by reason. Edits the two
+                           files, commits nothing (tools/orch/mergetip.sh runs it, without --servbot, on a staged merge)
+
+docs/claims.md keeps the live rows only (open claims, and released ones until the next sweep); docs/claims-archive.md holds the
+rows the sweeps moved, append-only, under the same header. Checking docs/claims.md (the default FILE, or --staged) checks the
+archive's table too, and refuses a claims.md row the archive holds word for word (a merge resurrected it: run --archive);
+--archive-file PATH compares another FILE (tools/orch/mergetip.sh's merged copy) with that archive.
 
 The table starts at its `| lane | scope | state |` header and ends at the first line that is not a row; text may
 follow it, more rows may not. Every row has three non-empty cells. A blank line or any other line among the rows
@@ -31,6 +45,7 @@ import subprocess
 import sys
 
 CLAIMS = "docs/claims.md"
+ARCHIVE = "docs/claims-archive.md"
 HEADER = "| lane | scope | state |"
 DELIMITER = "|---|---|---|"
 MARKER = re.compile(r"\s*<!--.*?-->\s*$")
@@ -41,6 +56,8 @@ def split_cells(line):
     s = MARKER.sub("", line).strip()
     if not s.startswith("|") or not s.endswith("|") or len(s) < 2:
         return None
+    if "`" not in s and "\\" not in s:   # no code span, no escape: every pipe is a border (the fast path; most rows)
+        return [c.strip() for c in s[1:-1].split("|")]
     cells, cur, in_code, i = [], "", False, 1
     while i < len(s) - 1:
         c = s[i]
@@ -230,6 +247,138 @@ def stale(text, state, commit):
     return out, unsure
 
 
+def archived_copies(text, archive):
+    """Problems for rows of the claims table TEXT that the archive table ARCHIVE holds word for word: only a union merge puts a
+    moved row back (live rows are never archived), so each is a resurrected row the sweep (--archive) drops (m7-claimsarch1)."""
+    have = {x.strip() for x in archive.split("\n") if x.lstrip().startswith("|")} - {HEADER, DELIMITER}
+    return [f"line {n}: a row docs/claims-archive.md already holds (a merge brought it back; `tools/claimslint.py --archive` "
+            f"drops it): {line.strip()[:120]}" for n, line in table_rows(text) if line.strip() in have]
+
+
+ANY_TASK = re.compile(r"\bm7-([A-Za-z0-9_-]+?)(?:[ -]r(\d+))?(?![A-Za-z0-9_-])")
+# A row's state is open when its first clause (up to `:`, `;` or `(`) starts with one of these or holds one of the second
+# (namepreflight's rule, the same tuple; m7-claimsarch1 moved it here)
+OPEN_START = ("in progress", "in review", "review", "open", "claimed", "queued", "parked", "blocked", "committed", "waiting")
+OPEN_ANYWHERE = ("in review", "in progress", "awaiting")
+FINISHED = ("done", "failed", "cancelled")
+
+
+def is_closed(state):
+    s = re.split(r"[:;(]", state.lower(), maxsplit=1)[0]
+    return not (s.startswith(OPEN_START) or any(w in s for w in OPEN_ANYWHERE))
+
+
+def finished_row(cells, states, changes=(), pending=lambda tid: False):
+    """The reason the row's claim is over by Servbot (STATES: {task id: state}), else None (the row stays live). The row's task is
+    the first `m7-NAME[ rN]` of its scope cell, else of its lane cell. Live when any attempt `mml-m7-NAME-rK` or fix round
+    (`mml-m7-NAME[-]fix...`) is not done, failed or cancelled; when the row names attempt rN, that attempt must be finished too;
+    and (ruling 23, docs/lane-rules-naming.md [N2]) when the latest review of any of them, original attempts and fix rounds alike
+    (m7-claimsarch1fix: claimsarch1 review P2), said CHANGES (its id in CHANGES) while PENDING(id) finds that reviewed task's own
+    work not proved in master (each review judged by its own task, never by the family's landing).
+    A task with no Servbot record at all is historical (from before the queue log, 2026-10-23; docs/lane-rules-naming.md [N1]).
+    A row naming no task is over when its state is closed (is_closed)."""
+    m = ANY_TASK.search(cells[1]) or ANY_TASK.search(cells[0])
+    if not m:
+        return None if not is_closed(cells[2]) else "no task named, state closed"
+    name, att = m.group(1), m.group(2)
+    own = re.compile(rf"mml-m7-{re.escape(name)}(?:-r\d+|-?fix[A-Za-z0-9_-]*)(?:-review)?")
+    mine = {i: s for i, s in states.items() if own.fullmatch(i) and not i.endswith("-review")}
+    if any(s not in FINISHED for s in mine.values()):
+        return None
+    if not mine:
+        return "task has no Servbot record (historical)"
+    if att and states.get(f"mml-m7-{name}-r{att}", "done") not in FINISHED:
+        return None
+    if any(i in changes and pending(i) for i in sorted(mine)):
+        return None
+    return "task finished in Servbot"
+
+
+def archive_rows(text, archive, states=None, changes=(), pending=lambda tid: False, kept=None):
+    """(new claims text, new archive text, {reason: count}): the sweep. Moves every `released` row of the claims table TEXT (and,
+    with STATES, every finished_row) to the end of the archive table ARCHIVE, in table order, and drops each row ARCHIVE holds
+    word for word. Everything else in TEXT stays as it is.
+    With STATES a release is moved only when it is genuine (m7-retrotool8, retro 2026-11-27 #3): a `released` row whose task
+    Servbot still holds (an attempt or fix round queued, running, parked or ready, or a CHANGES review whose work is not in master:
+    finished_row None) stays live, its line appended to KEPT; the release text came before the task was over. Without STATES
+    (tools/orch/mergetip.sh's staged sweep) a `released` row moves as before."""
+    have = {line.strip() for _, line in table_rows(archive)}
+    lines = text.split("\n")
+    moved, drop, why = [], set(), {}
+    for n, line in table_rows(text):
+        cells = split_cells(line)
+        k = line.strip()
+        if k in have:
+            reason = "already archived (dropped)"
+        elif len(cells) == 3 and cells[2].lower().startswith("released"):
+            if states is not None and finished_row(cells, states, changes, pending) is None:
+                if kept is not None:
+                    kept.append(line.rstrip())
+                continue
+            reason = "released"
+        elif states is not None and len(cells) == 3 and finished_row(cells, states, changes, pending):
+            reason = finished_row(cells, states, changes, pending)
+        else:
+            continue
+        drop.add(n)
+        why[reason] = why.get(reason, 0) + 1
+        if reason != "already archived (dropped)":
+            moved.append(line.rstrip())
+            have.add(k)
+    if not drop:
+        return text, archive, why
+    out = "\n".join(x for n, x in enumerate(lines, 1) if n not in drop)
+    arch = archive if archive.endswith("\n") or not archive else archive + "\n"
+    return out, arch + "".join(x + "\n" for x in moved), why
+
+
+def servbot_json(*args):
+    """`servbot ARGS --json`'s list, read only, through the `servbot` command (its own Python: namepreflight.servbot_json runs
+    sys.executable, and the system python3 this tool may run under lacks servbot's yaml)."""
+    r = subprocess.run(["servbot", *args, "--json"], capture_output=True, text=True, timeout=300, check=True,
+                       stdin=subprocess.DEVNULL)
+    out = json.loads(r.stdout)
+    if not isinstance(out, list):
+        raise ValueError(f"servbot {' '.join(args)}: not a list")
+    return out
+
+
+def servbot_states():
+    """({task id: state}, {task id whose latest review said CHANGES}, PENDING) of every Servbot task (`servbot ls --all --json` and
+    `servbot tip ls --all --json`, read only). Ruling 23's per-task review classification is namepreflight's (Evidence; shared,
+    m7-claimsarch1fix, claimsarch1 review P2): a task's review is its latest finished one with a verdict line (a queued or
+    verdict-less review leaves the earlier verdict in effect), and PENDING(id) is True until that reviewed task's own work is
+    proved in master (Evidence.review_landing: its reviewed revision on master, a master subject or later merge title naming
+    its own attempt, or a merged tip holding it)."""
+    import namepreflight  # noqa: E402 (only the sweep needs it; the hook's plain check stays import-free)
+    tasks, tips = servbot_json("ls", "--all"), servbot_json("tip", "ls", "--all")
+    ev = namepreflight.Evidence(".", "master", tasks, None, "master", "master", rule="23", tips=tips)
+    byid = {t["id"]: t for t in ev.tasks}
+    changes = set()
+    for tid, t in byid.items():
+        if t.get("of") or tid.endswith("-review"):
+            continue
+        rev = ev.last_verdict(tid)
+        if rev is not None and namepreflight.CHANGES.search(rev.get("note") or ""):
+            changes.add(tid)
+
+    def pending(tid):
+        rev, t = ev.last_verdict(tid), byid.get(tid)
+        if rev is None or t is None:
+            return False
+        return ev.review_landing(t, rev, namepreflight.bare_id(tid))[0] is None
+
+    return {tid: str(t.get("state") or "").lower() for tid, t in byid.items()}, changes, pending
+
+
+def read_or_empty(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return f.read()
+    except FileNotFoundError:
+        return None
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--staged", action="store_true")
@@ -237,8 +386,48 @@ def main():
     ap.add_argument("--stale", action="store_true", help="report the rows of done, merged tasks still not released")
     ap.add_argument("--tasks", metavar="FILE", help="with --stale: `ID STATE` lines instead of `servbot show`")
     ap.add_argument("--rev", default="master", help="with --stale: the branch whose log must name the task (default master)")
+    ap.add_argument("--archive", action="store_true", help="the sweep: move released rows to docs/claims-archive.md")
+    ap.add_argument("--servbot", action="store_true", help="with --archive: also rows whose task is finished in Servbot")
+    ap.add_argument("--archive-file", metavar="PATH", help="the archive FILE is compared with (default: docs/claims-archive.md "
+                    "when FILE is docs/claims.md or --staged, else none)")
     ap.add_argument("file", nargs="?", default=CLAIMS)
     args = ap.parse_args()
+    if args.archive:
+        apath = args.archive_file or ARCHIVE
+        try:
+            with open(args.file, encoding="utf-8") as f:
+                text = f.read()
+            archive = read_or_empty(apath)
+            states, changes, pending = None, (), (lambda name: False)
+            if args.tasks:
+                states = file_states(args.tasks)
+            elif args.servbot:
+                states, changes, pending = servbot_states()
+        except (OSError, subprocess.SubprocessError, ValueError, KeyError) as e:
+            print(f"claimslint: --archive: {e}", file=sys.stderr)
+            return 2
+        if archive is None:
+            print(f"claimslint: --archive: {apath} does not exist (its header comes from the m7-claimsarch1 move)", file=sys.stderr)
+            return 2
+        kept = []
+        new, arch, why = archive_rows(text, archive, states, changes, pending, kept)
+        bad = check(new) + [f"{apath}: {p}" for p in check(arch)]
+        if bad:
+            for p in bad:
+                print(f"claimslint: --archive: would leave {p}", file=sys.stderr)
+            return 1
+        if new != text:
+            with open(apath, "w", encoding="utf-8") as f:
+                f.write(arch)
+            with open(args.file, "w", encoding="utf-8") as f:
+                f.write(new)
+        for reason, k in sorted(why.items()):
+            print(f"claimslint: --archive: {k} row(s): {reason}")
+        if kept:
+            print(f"claimslint: --archive: {len(kept)} released row(s) kept: the task is still live in Servbot (not over yet)")
+        print(f"claimslint: --archive: {sum(why.values())} row(s) out of {args.file}, "
+              f"{len(table_rows(new))} left; {len(table_rows(arch))} in {apath}")
+        return 0
     if args.stale:
         try:
             with open(args.file, encoding="utf-8") as f:
@@ -260,12 +449,15 @@ def main():
         print(f"claimslint: --stale: {unsure} row(s) not released whose own task cannot be told (unsure, left out)")
         return 0
     if args.staged:
-        staged = subprocess.run(["git", "diff", "--cached", "--name-only", "--", CLAIMS],
+        staged = subprocess.run(["git", "diff", "--cached", "--name-only", "--", CLAIMS, ARCHIVE],
                                 capture_output=True, text=True, check=True).stdout.split()
         if not staged:
             return 0
         text = subprocess.run(["git", "show", f":{CLAIMS}"], capture_output=True, text=True, check=True).stdout
         name = f"{CLAIMS} (staged)"
+        shown = subprocess.run(["git", "show", f":{ARCHIVE}"], capture_output=True, text=True)
+        archive = shown.stdout if shown.returncode == 0 else None
+        aname = f"{ARCHIVE} (staged)"
     else:
         try:
             with open(args.file, encoding="utf-8") as f:
@@ -274,7 +466,18 @@ def main():
             print(f"claimslint: {e}", file=sys.stderr)
             return 2
         name = args.file
+        apath = args.archive_file or (ARCHIVE if args.file == CLAIMS else None)
+        aname = apath
+        archive = read_or_empty(apath) if apath else None
+        if args.archive_file and archive is None:
+            print(f"claimslint: {apath}: no such file", file=sys.stderr)
+            return 2
     problems = check(text)
+    if archive is not None:
+        problems += archived_copies(text, archive)
+        for p in check(archive):
+            print(f"claimslint: {aname}: {p}", file=sys.stderr)
+            problems.append(None)
     if args.ours:
         try:
             with open(args.ours, encoding="utf-8") as f:
@@ -283,7 +486,8 @@ def main():
             print(f"claimslint: {e}", file=sys.stderr)
             return 2
     for p in problems:
-        print(f"claimslint: {name}: {p}", file=sys.stderr)
+        if p is not None:  # None: an archive problem, printed above
+            print(f"claimslint: {name}: {p}", file=sys.stderr)
     return 1 if problems else 0
 
 

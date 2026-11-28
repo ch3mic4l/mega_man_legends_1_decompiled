@@ -410,12 +410,34 @@ def _probe(path, include_dir, mode, name, params, others):
     return tuple(pp_tokens(m.group(1)))
 
 
+def _bytes8_view_initializer(path, include_dir, expansion):
+    """Recognize the shared byte-copy contract, rather than treating an arbitrary helper call as a store.
+
+    Pin both the fully expanded call (including both width guards) and the preprocessed helper definition.
+    A shortened copy, a read of the destination, or a changed helper must fail closed.
+    """
+    expected = pp_tokens("(ps1_copy_bytes8_(&(__fm_arg0__), &(__fm_arg1__)), "
+                         "(void)sizeof(char[1 - 2 * (sizeof(__fm_arg0__) != 8 || sizeof(__fm_arg1__) != 8)]))")
+    if list(expansion) != expected:
+        return False
+    result = subprocess.run([*_cpp_cmd(include_dir, "pc"), "-P", "-E", path],
+                            capture_output=True, text=True, stdin=subprocess.DEVNULL)
+    if result.returncode:
+        return False
+    helper = unit_function(tokens(result.stdout), "ps1_copy_bytes8_")
+    expected_helper = pp_tokens("static inline void ps1_copy_bytes8_(void *dst, const void *src) { "
+                                "u32 i_; for (i_ = 0; i_ < 8; i_++) { "
+                                "((u8 *)dst)[i_] = ((const u8 *)src)[i_]; } }")
+    return helper is not None and [t[1] for t in helper] == expected_helper
+
+
 @functools.lru_cache(maxsize=None)
 def split_initializers(include_dir):
     """frozenset of the valid split macros that initialize their first argument: the PC probe expansion is a plain `=` store
     to it (`((lv) = 0)`: opening parentheses, the first argument, closing parentheses, `=`). devicelint counts only these as
     setting a local (r2 review 3); aliases are refused by the registry, so there is no chain to follow. The expansion names the
-    first argument once (the store reads nothing of its destination: fix3 review 4, m7-checkhard1)."""
+    first argument once (the store reads nothing of its destination: fix3 review 4, m7-checkhard1).
+    The shared eight-byte VIEW copy is also accepted after its call, guards and helper are verified."""
     reg = _split_registry(include_dir)
     root = os.path.dirname(include_dir.rstrip("/"))
     names = tuple(sorted(reg))
@@ -428,6 +450,8 @@ def split_initializers(include_dir):
         if not params:
             continue
         toks = list(_probe(path, include_dir, "pc", name, params, tuple(n for n in names if n != name)) or ())
+        if name == "PS1_COPY_BYTES8_VIEW" and h == "include/ps1ops.h" and _bytes8_view_initializer(path, include_dir, toks):
+            out.add(name)
         i = 0
         while i < len(toks) and toks[i] == "(":
             i += 1
@@ -1084,7 +1108,7 @@ def _mode_note(mode):
 
 @functools.lru_cache(maxsize=32)
 def macro_context(rev, path, name):
-    """The PS1 definition and the active macro definitions at its start on PS1 and PC, from this revision."""
+    """The PS1 body, active PS1 and PC macros, and PC body from this revision."""
     with cpp_tree(rev, path) as (root, pair):
         commands = (pp_command(pair, "ps1"), pp_command(pair, "pc"))
         bodies, macros = [], []
@@ -1105,11 +1129,58 @@ def macro_context(rev, path, name):
                     active.pop(m[1], None)
             bodies.append(body)
             macros.append(active)
-        return bodies[0], *macros
+        return bodies[0], *macros, bodies[1]
+
+
+def inline_pc_macro_swap(old_def, new_def, old_path, path, parent, commit, name):
+    """One complete #ifdef VERSION_PC / #else block replaced by one split macro statement.
+    Surrounding raw tokens must stay identical. Both PS1 and PC definitions must expand identically;
+    this does not admit other conditional rewrites or arbitrary edits hidden by preprocessing.
+    """
+    if old_def is None:
+        return ()
+    directives = [i for i, (kind, _) in enumerate(old_def) if kind == "pp"]
+    for i, start in enumerate(directives):
+        if old_def[start] != ("pp", "#ifdef VERSION_PC"):
+            continue
+        if i + 2 >= len(directives):
+            continue
+        middle, finish = directives[i + 1:i + 3]
+        if old_def[middle] != ("pp", "#else") or old_def[finish] != ("pp", "#endif"):
+            continue              # nested directives, #elif and other conditions need their own proof
+        prefix, suffix = old_def[:start], old_def[finish + 1:]
+        if (len(new_def) <= len(prefix) + len(suffix) or new_def[:len(prefix)] != prefix
+                or (suffix and new_def[-len(suffix):] != suffix)):
+            continue
+        call = new_def[len(prefix):len(new_def) - len(suffix)]
+        if (len(call) < 5 or call[0][0] != "id" or call[1] != ("op", "(")
+                or call[-2:] != [("op", ")"), ("op", ";")]):
+            continue
+        depth = 0
+        for k, tok in enumerate(call[1:-1], 1):
+            depth += 1 if tok == ("op", "(") else -1 if tok == ("op", ")") else 0
+            if depth <= 0 and k != len(call) - 2:
+                break
+        else:
+            if depth != 0 or any(k == "pp" for k, _ in call):
+                continue
+            try:
+                before = macro_context(parent, old_path, name)
+                after = macro_context(commit, path, name)
+            except (KeyError, OSError, subprocess.CalledProcessError, SystemExit):
+                continue
+            macro = call[0][1]
+            if (before and after and before[0] == after[0] and before[3] == after[3] and after[1].get(macro)
+                    and after[2].get(macro) and after[1][macro] != after[2][macro]):
+                return [("inline VERSION_PC", macro)]
+    return ()
 
 
 def macro_swap(old_def, new_def, old_path, path, parent, commit, name):
     """Prove a change consists of function-like macro name substitutions with identical PS1 expansion."""
+    inline = inline_pc_macro_swap(old_def, new_def, old_path, path, parent, commit, name)
+    if inline:
+        return inline
     if old_def is None or len(old_def) != len(new_def):
         return ()
     swaps = set()
@@ -1128,8 +1199,8 @@ def macro_swap(old_def, new_def, old_path, path, parent, commit, name):
         return ()
     if not before or not after or before[0] != after[0]:
         return ()
-    _, old_ps1, old_pc = before
-    _, new_ps1, new_pc = after
+    _, old_ps1, old_pc, _ = before
+    _, new_ps1, new_pc, _ = after
     for old, new in swaps:
         definitions_at_swap = (old_ps1.get(old), old_pc.get(old), new_ps1.get(new), new_pc.get(new))
         if not all(definitions_at_swap) or old_ps1[old] == old_pc[old] or new_ps1[new] == new_pc[new]:
@@ -2186,7 +2257,7 @@ def main(argv=None):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import devicelint   # imported here: devicelint imports this module for the marker classes
     import lint_accepted
-    accepted = lint_accepted.Accepted()
+    accepted, baseline = lint_accepted.Accepted(), lint_accepted.Baseline()
     tmp = None
     if args.range:
         # The layouts of the reviewed revision, not of the working tree: a later header edit must not change an old commit's verdict.
@@ -2236,6 +2307,16 @@ def main(argv=None):
                 if hit:
                     print(f"ACCEPTED ({hit}): {p}: {msg}")
                     continue
+                # the baseline (config/lint_baseline/, user 2026-11-26 "Baseline them"): master's finding on a body that is unchanged
+                # or a proven rename, its causal commits kept (tools/lint_accepted.py)
+                try:
+                    bid = baseline.match("fakematch", "fakematch history", p, func, msg, text, head, commits=trace.get("commits"))
+                except lint_accepted.LoadError as e:
+                    print(f"fakematch: {e}", file=sys.stderr)
+                    return 2
+                if bid:
+                    print(f"BASELINE ({bid}): {p}: {msg}")
+                    continue
                 print(f"{p}: {msg}")
                 total += 1
             for msg in notices:
@@ -2250,7 +2331,7 @@ def main(argv=None):
             total += 1
     if tmp is not None:
         tmp.cleanup()
-    print(f"fakematch --check: {total} finding(s)", file=sys.stderr)
+    print(f"fakematch --check: {total} finding(s){lint_accepted.skipped_note(baseline.skipped) if args.range else ''}", file=sys.stderr)
     return 1 if total else 0
 
 

@@ -1833,7 +1833,7 @@ extern u8 D_8011E0A8[];
 
 /* Sets shield and motion fields from the actor type descriptor, including life and flags.
  * Runs bank/model setup and the animation helper, then enters state 1. */
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st09_Stg_actor_init.c). The best plain form of this asm is 8 to 11 differing lines (docs/hard-m7-families3.md): the four word stores at
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st09_Stg_actor_init.c). The best plain form of this asm is 8 to 11 differing lines (docs/hard/hard-m7-families3.md): the four word stores at
  * +0x358 / +0x35C / +0x368 / +0x36C land late in cc1's order. Same asm as st14's Stg_actor_init and st1a's Stg_actor_init (they differ in the address stored at +0x78).
  *
  * The set-up of an actor record (PS1-layout offsets): the shield halfwords 0x158..0x15C = 0x200 and 0x15E = 0x4210, the motion halfwords +0x44..+0x58 cleared, the first byte |= 2, the bank wrapper
@@ -2534,7 +2534,7 @@ s32 Stg_enemy_hit_step(StgRec *);
  * 0 and bit 5 of the sub-record's flags set, it adds the step from func_80031BEC(pos, player's pos, f56, 0x34) to the heading f56 and, when
  * fA7 is negative, sets fAC = 0 and advances f08. */
 
-#ifdef NON_MATCHING
+/* FAKEMATCH(D7): early address retained across calls, refused 2026-10-26. */
 void Stg_ground_obj_mode1_watch(StgRec *rec) {
     StgSub *sub = &rec->sub; /* D7 R2 (2026-11-11): a real member of its own type, set here and used once (flags) after the calls; the asm forms this address before func_800302E4 (addiu s1, s0, 0x348) */
     s8 res; /* matching: res stays a signed byte, the conversion of the call result (an uncast s32 result changes six listing lines and shrinks the function by 8 bytes) */
@@ -2568,9 +2568,6 @@ set_state:
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", Stg_ground_obj_mode1_watch);
-#endif
 
 extern u32 D_8011E110[];
 

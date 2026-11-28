@@ -34,7 +34,7 @@ The inventory is every file git knows (tracked, and untracked but not ignored) o
 consumer; only established binary artifacts, `BINARY_EXT`, are skipped silently) makes the command refuse.
 
 Nothing is written before the whole result is validated: the pending files are searched for the old name / stem (history excluded:
-`handoffs/`, `.team/`, `HANDOFF.md`, `docs/progress.csv`, `docs/claims.md`: claim rows record what a task claimed and are never
+`handoffs/`, `.team/`, `HANDOFF.md`, `docs/progress.csv`, `docs/claims.md`, `docs/claims-archive.md`: claim rows record what a task claimed and are never
 rewritten; a claim row for the running rename is written by hand), and a live consumer left refuses the rename. `rename:keep` is honoured in exactly
 one form, a markdown table row of a `docs/` file that ends with `<!-- rename:keep -->` (a doc row recording an old name); on any other
 line (C, headers, configuration, a prose line) it means nothing. A main name is not rewritten in LOGO's files (`src/logo/`, any file whose name
@@ -65,9 +65,15 @@ KEEP = "rename:keep"
 KEEP_ROW = re.compile(r"^\s*\|.*\|\s*<!--\s*rename:keep\s*-->\s*$")
 # docs/claims.md is history too: each row records what a task claimed when it ran (m7-harden5 r1; the stgapply2/5 and fnname reviews
 # found renames rewriting old names inside historical rows); a claim row for the running task is written by hand
-HISTORY = ("handoffs/", ".team/", "HANDOFF.md", "docs/progress.csv", "docs/claims.md")
-# the naming docs record old names on purpose: never rewritten, never a leftover
+# (and its archive, docs/claims-archive.md, where the rows that are over move: m7-claimsarch1)
+HISTORY = ("handoffs/", ".team/", "HANDOFF.md", "docs/progress.csv", "docs/claims.md", "docs/claims-archive.md")
+# the naming docs record old names on purpose: never rewritten, never a leftover (the hubs and, since m7-namesplit1, their parts)
 NAMING_DOCS = ("docs/naming.md", "docs/naming-log.md")
+NAMING_DIRS = ("docs/naming/", "docs/naming-log/")
+
+
+def is_naming_doc(rel):
+    return rel in NAMING_DOCS or rel.startswith(NAMING_DIRS)
 OWN = ("tools/rename.py", "tests/test_rename.py")        # the tool and its tests hold invented names as fixtures: a real rename never touches them
 SKIP_TOP = {".git", "asm", "build", "expected", "extract", "assets", "disks", "bin", ".venv"}     # generated or private, at the top level only
 SKIP_ANY = {"__pycache__", ".pytest_cache", "node_modules"}
@@ -547,7 +553,7 @@ def rename_symbol(tree, kind, old, new, unit, address, allow_asm, report):
     for rel in tree.files():
         if rel == unit.symbols or tree.is_history(rel):
             continue
-        if rel in NAMING_DOCS:
+        if is_naming_doc(rel):
             continue
         if rel == unit.psyq:
             continue
@@ -593,7 +599,7 @@ def leftovers_symbol(tree, old, unit):
     q = qualified_re(unit.id, old)
     found = []
     for rel in tree.files():
-        if tree.is_history(rel) or rel in NAMING_DOCS or rel == unit.psyq:
+        if tree.is_history(rel) or is_naming_doc(rel) or rel == unit.psyq:
             continue
         text = tree.read(rel)
         if text is None:
@@ -861,8 +867,8 @@ def parse_units(specs, default_old):
 
 def run(root, argv, out=sys.stdout):
     ap = argparse.ArgumentParser(prog="rename.py", description=__doc__.split("\n\n")[0],
-                                 epilog="Never rewritten: docs/naming.md, docs/naming-log.md and history (handoffs/, .team/, HANDOFF.md, "
-                                        "docs/progress.csv, docs/claims.md: claim rows record what a task claimed; add the running "
+                                 epilog="Never rewritten: docs/naming.md, docs/naming-log.md, docs/naming/, docs/naming-log/ and history (handoffs/, .team/, HANDOFF.md, "
+                                        "docs/progress.csv, docs/claims.md, docs/claims-archive.md: claim rows record what a task claimed; add the running "
                                         "rename's own row by hand).")
     sub = ap.add_subparsers(dest="cmd", required=True)
     for cmd in ("func", "data"):

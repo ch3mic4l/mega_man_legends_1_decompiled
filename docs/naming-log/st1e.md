@@ -1,0 +1,13 @@
+# Naming log: st1e
+
+Part of `docs/naming-log.md` (split by tools/namingsplit.py, m7-namesplit1): the per-task `## ` sections that name st1e most (general: none), in the old order. A new section goes at the end of the part of the unit the task changed most.
+
+## m7-stgapply22fix r1
+Fix round of m7-stgapply22 r1 (review m7-stgapply22-r1).
+- `Stg_track_actor_frame_update` (st1b 80109B84, st1e 80102DE0) reverted to the m7-stgpair10 r1 proposal (both copies back to
+  `func_`, local `kind`): the st1e copy's range had a formlint PLAIN MATCHES finding at m7-stgapply22 r1's BASE `79bb74938b` (the
+  `u8` local). Its byte-identical `u32` fix (230fd4e90a) stays, so a later round may reapply the pair.
+
+## m7-stgfam5plus5 r1: st1e
+
+- `st1e:func_80101EA4` -> `St1e_defer_record_3C0_free_1EA4`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.

@@ -6,6 +6,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import orch_automerge as am  # noqa: E402
@@ -35,6 +37,11 @@ class Fake:
 
     def gate_running(self):
         return self.gate
+
+    tree = "tree-1"                                           # m7-mergefail1: master's HEAD + status fingerprint
+
+    def tree_state(self):
+        return self.tree
 
     # m7-tiptest1: the NO VERDICT retest (no failed tips unless a test sets them)
     failed = None
@@ -394,7 +401,8 @@ def test_a_check_failed_tip_is_not_merged_again_until_its_revision_changes():
     sh, notes = Fake([dict(T243)], rc=1, output=CF), []
     event, _ = am.step(sh, "mml", "m", note=notes.append)
     assert event.startswith(f"AUTOMERGE merge FAILED decomp {'4' * 40} (tip t243): CHECK FAILED") and len(sh.ran) == 1
-    assert sh.held == {"t243": {"rev": "4" * 40, "said": False}}
+    h = sh.held["t243"]
+    assert (h["rev"], h["said"], h["lane"], h["why"]) == ("4" * 40, False, "decomp", CF.strip()) and h["since"] > 0
     for _ in range(3):                                            # later polls: no merge, no event, said once on stdout
         assert am.step(sh, "mml", "m", note=notes.append) is None
     assert len(sh.ran) == 1 and len(notes) == 1 and "t243" in notes[0] and "held" in notes[0]
@@ -406,10 +414,86 @@ def test_a_check_failed_tip_is_not_merged_again_until_its_revision_changes():
     assert sh.held == {} and len(sh.ran) == 3
 
 
+DEMOTED = ("demotecheck: tip t243 (decomp) tasks mml-m7-x-r1\n"
+           "DEMOTED st05:func_80112345 MATCHING -> FUNCTIONAL\n"
+           "demotecheck: 1 demotion(s), 1 not named, 0 promotion(s) (aaaa..bbbb, 1 unit file(s) read): st05:func_80112345\n"
+           "CHECK FAILED (demotions no brief names: st05:func_80112345) in decomp (nothing merged; tools/demotecheck.py; see x)\n")
+
+
+def test_m7_demtrip1_an_unnamed_demotion_holds_the_tip_with_the_list_as_its_reason():
+    """mergetip.sh's demotion tripwire ends in a CHECK FAILED line: the tip is held at its revision, the functions in the reason."""
+    sh, notes = Fake([dict(T243)], rc=1, output=DEMOTED), []
+    event, _ = am.step(sh, "mml", "m", note=notes.append)
+    assert "CHECK FAILED (demotions no brief names: st05:func_80112345)" in event
+    assert sh.held["t243"]["why"].startswith("CHECK FAILED (demotions no brief names: st05:func_80112345)")
+    assert am.step(sh, "mml", "m", note=notes.append) is None and len(sh.ran) == 1
+    assert len(notes) == 1 and "st05:func_80112345" in notes[0]
+
+
 def test_a_conflict_or_a_dry_run_holds_nothing():
     sh = Fake([dict(T243)], rc=1, output="MERGE CONFLICT in decomp: docs/x.md (merge left open for the orchestrator)\n")
     assert "MERGE CONFLICT" in am.step(sh, "mml", "m")[0] and not sh.held
     assert "MERGE CONFLICT" in am.step(sh, "mml", "m")[0] and len(sh.ran) == 2
+
+
+REFUSED = ("error: Your local changes to the following files would be overwritten by merge:\n\tconfig/servbot.yaml\n"
+           "Aborting\nMERGE REFUSED (git: error: Your local changes to the following files would be overwritten by merge: "
+           "config/servbot.yaml Please commit your changes or stash them before you merge. Aborting Merge with strategy ort failed.) "
+           "in decomp (nothing touched; the tip stays open; see x)\n")
+
+
+def test_mergefail1_a_refused_merge_is_reported_and_held_until_the_tree_or_revision_changes():
+    """mergetip.sh's MERGE REFUSED line: one merge FAILED event naming it (the wake), the tip held with the line as its reason like a
+    CHECK FAILED one; later polls on the same tree pass it over (said once); a changed master tree (cleaned by the orchestrator) or a new
+    revision merges it again. Failing control at BASE: the hold was CHECK FAILED only, so every poll merged and woke again."""
+    sh, notes = Fake([dict(T243)], rc=1, output=REFUSED), []
+    event, _ = am.step(sh, "mml", "m", note=notes.append)
+    assert event.startswith(f"AUTOMERGE merge FAILED decomp {'4' * 40} (tip t243): MERGE REFUSED (git: error: Your local changes")
+    h = sh.held["t243"]
+    assert (h["rev"], h["said"], h["lane"], h["tree"]) == ("4" * 40, False, "decomp", "tree-1")
+    assert h["why"] == REFUSED.splitlines()[-1] and h["since"] > 0
+    for _ in range(3):
+        assert am.step(sh, "mml", "m", note=notes.append) is None
+    assert len(sh.ran) == 1 and len(notes) == 1 and "git refused" in notes[0] and "MERGE REFUSED" in notes[0]
+    sh.tree, sh.rc, sh.output = "tree-2", 0, "ok\n"                # the orchestrator cleaned master's tree: retried, merged
+    assert am.step(sh, "mml", "m")[0] == f"AUTOMERGE merged decomp {'4' * 40} (tip t243) as abc1234"
+    assert sh.held == {} and len(sh.ran) == 2
+    sh.rc, sh.output = 1, REFUSED                                     # refused again, then a new revision of the tip: merged again
+    am.step(sh, "mml", "m")
+    sh.tips, sh.rc, sh.output = [dict(T243, rev="5" * 40)], 0, "ok\n"
+    assert am.step(sh, "mml", "m")[0] == f"AUTOMERGE merged decomp {'5' * 40} (tip t243) as abc1234" and sh.held == {}
+
+
+def test_mergefail1_an_unreadable_tree_never_holds_a_refusal_for_good():
+    """tree_state() None (git failed) at the refusal or at a later poll: the hold ends at the next poll (retried, one wake per try)."""
+    sh = Fake([dict(T243)], rc=1, output=REFUSED)
+    sh.tree = None
+    am.step(sh, "mml", "m")
+    assert sh.held["t243"]["tree"] is None
+    am.step(sh, "mml", "m")
+    assert len(sh.ran) == 2
+
+
+def test_mergefail1_shell_tree_state_follows_head_and_the_worktree(tmp_path):
+    def g(*a):
+        subprocess.run(["git", *a], cwd=tmp_path, check=True, capture_output=True)
+    g("init", "-q", "-b", "master")
+    g("config", "user.name", "t")
+    g("config", "user.email", "t@example.invalid")
+    (tmp_path / "a.txt").write_text("1\n")
+    g("add", "a.txt")
+    g("commit", "-qm", "1")
+    sh = am.Shell(tmp_path)
+    s1 = sh.tree_state()
+    assert s1 and sh.tree_state() == s1
+    (tmp_path / "a.txt").write_text("dirty\n")
+    s2 = sh.tree_state()
+    assert s2 != s1
+    (tmp_path / "a.txt").write_text("1\n")
+    assert sh.tree_state() == s1
+    (tmp_path / "new.txt").write_text("u\n")                           # an untracked file can refuse a merge too
+    assert sh.tree_state() != s1
+    assert am.Shell(tmp_path / "missing").tree_state() is None
 
 
 def test_main_wakes_once_for_a_check_failed_revision(monkeypatch, tmp_path, capsys):
@@ -434,7 +518,8 @@ def test_main_wakes_once_for_a_check_failed_revision(monkeypatch, tmp_path, caps
     assert len(calls) == 1 and len(list((tmp_path / ".team/orch").glob("am-*.log"))) == 1
     out = capsys.readouterr().out
     assert out.count("is held") == 1, out
-    assert json.loads((tmp_path / am.HELD_FILE).read_text()) == {"t243": {"rev": "4" * 40, "said": True}}
+    h = json.loads((tmp_path / am.HELD_FILE).read_text())["t243"]
+    assert (h["rev"], h["said"], h["why"]) == ("4" * 40, True, CF.strip())
 
 
 def test_harden2_row3_3_a_dry_run_persists_no_hold_change():
@@ -451,3 +536,38 @@ def test_harden2_row3_3_a_dry_run_persists_no_hold_change():
     assert len(notes) == 1 and "t243" in notes[0]
     assert am.step(sh, "mml", "m", note=notes.append)[0].startswith("AUTOMERGE merged decomp")   # the service still saves
     assert sh.held == {"t243": {"rev": "4" * 40, "said": True}}
+
+
+# --- m7-mergeguard1: mergetip.sh's other exit 3 (another mergetip.sh runs, or a merge opened after the probe) is not now too ----------------
+
+@pytest.mark.parametrize("line,why", [
+    ("mergetip.sh: another mergetip.sh is running (.team/orch/mergetip.lock); not merging lane6 " + "1" * 40, "another mergetip.sh is running"),
+    ("mergetip.sh: a merge is open (MERGE_HEAD abc1234); finish or abort it first; not merging lane6 " + "1" * 40, "a merge is open"),
+])
+def test_mergeguard1_a_busy_refusal_is_not_now_and_never_a_gate_or_a_failure(line, why):
+    sh = RaceShell()
+    sh.gate = None
+    sh.merge = lambda argv: (sh.ran.append(argv), (3, line + "\n"))[1]
+    heard, busy = [], []
+    assert am.step(sh, "mml", "m", say=heard.append, busy=busy.append) is None   # no event, no am log, the tip stays ready
+    assert busy == [why] and heard == [] and sh.marked == []
+
+
+def test_mergeguard1_main_says_a_busy_refusal_once_and_merges_when_free(monkeypatch, tmp_path, capsys):
+    sh = RaceShell()
+    sh.gate = None
+    calls = []
+
+    def fake_merge(argv):
+        calls.append(argv)
+        if len(calls) <= 2:
+            return 3, "mergetip.sh: another mergetip.sh is running (.team/orch/mergetip.lock); not merging\n"
+        return 0, "ok\n"
+    sh.merge = fake_merge
+    monkeypatch.setattr(am, "ROOT", tmp_path)
+    monkeypatch.setattr(am, "Shell", lambda: sh)
+    monkeypatch.setattr(am.time, "sleep", lambda s: None)
+    assert am.main(["--poll", "1"]) == 0 and len(calls) == 3
+    out = capsys.readouterr().out
+    assert out.count("orch_automerge: mergetip.sh refused: another mergetip.sh is running") == 1
+    assert "waiting for gate" not in out and "FAILED" not in out and "AUTOMERGE merged lane6" in out

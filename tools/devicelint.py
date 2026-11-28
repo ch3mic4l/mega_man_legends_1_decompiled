@@ -5,11 +5,11 @@
    devicelint.py --classify [--class C] [--files PATH...] [--tsv] [--summary] : the D16 census by class, with the macro call that replaces each
      class A, C-wide / C-prim (constant) and E store (`by hand: why` where none can be written).
 Run it as `.venv/bin/python tools/devicelint.py ...` (stdlib only; `--range` reads both commits from git, so any checkout that has them will do, the
-working tree is not looked at). Exit 0 clean, 1 findings, 2 usage or setup error. One line per finding: `file:line: FUNC: [rule-id name] what and why`.
+working tree is not looked at). Exit 0 clean, 1 findings, 2 usage or setup error. One line per finding: `file:line: FUNC: [rule-id name] what and why -- to clear: what to change` (`FIX`).
 
 Why: a function is MATCHING only in plain C (`docs/compiler.md` section 7, "Matching-form rulings"): a form that is in the C only to steer what cc1 emits (a
 saved register, the frame, the order of two instructions) keeps the function FUNCTIONAL. Reviews send these back one at a time; this reads the same things off
-the text before the report (`docs/lane-rules-functions.md`, "Before the report").
+the text before the report (`docs/lane-rules-promotion.md`, "Before the report" [P19]).
 
 What it reads. The text of each .c file is first reduced to the build the MATCHING tier is judged on (`#ifdef NON_MATCHING` / `VERSION_PC` groups blanked,
 `#else` branches kept), then comments and string literals are blanked with offsets kept. A function is MATCHING if it has a definition in that text (an
@@ -2211,7 +2211,7 @@ def _field_macro_elements(parts, widths, scope, tables, fn):
     """Why a field-macro call that names an array element is outside the limits, or None. Each argument, element or scalar field, is resolved on its own to
     (offset, width): an element by its constant indices, each within its own bound, from the array's declared dimensions. Then the checks of the scalar
     fields: no pad member, the macro's widths, adjacent in address order with no gap, the first aligned to the store. Array elements are allowed in a MATRIX
-    only (an element of any other array is D16 class B, docs/hard-m7-d16study1.md); a store into padding is refused (ruling 2026-11-10). Unlike a scalar
+    only (an element of any other array is D16 class B, docs/hard/hard-m7-d16study1.md); a store into padding is refused (ruling 2026-11-10). Unlike a scalar
     call, a call the lint cannot resolve (unknown record, variable index, unknown bounds) is refused, never passed (review m7-d16macros1 r1 P1)."""
     bodies = file_bodies(fn.src)
     parent = parts[0].group(1)
@@ -2238,7 +2238,7 @@ def _field_macro_elements(parts, widths, scope, tables, fn):
             units.append((label, hit.off, hit.size))
             continue
         if rec != "MATRIX":
-            return f"`{label}` is an element of a {rec} array (D16 class B: only MATRIX elements may be named, docs/hard-m7-d16study1.md)"
+            return f"`{label}` is an element of a {rec} array (D16 class B: only MATRIX elements may be named, docs/hard/hard-m7-d16study1.md)"
         elem = PRIM_SIZE.get(hit.type) if hit.path is None else None
         dm = re.search(r"\b" + re.escape(name) + r"\s*((?:\[[^\]]*\])+)", bodies[rec][1])
         dims = [c_int(x) for x in re.findall(r"\[([^\]]*)\]", dm.group(1))] if dm else []
@@ -2672,7 +2672,10 @@ class _Flow:
     - no jump lands between s and r past the set: every label between them is a `case` / `default` whose switch the set
       provably precedes, or a `goto` target whose every `goto` the set provably precedes;
     - the full expression holding s has no `&&`, `||` or `?` before s (a short-circuit or `?:` operand may not run).
-    Anything else (two arms that both set it, a loop that always runs) is not proven: the read counts as unset."""
+    proven_any adds one shape (m7-mainpromo6, carried from m7-mainpromo5 r1): an if/else whose every arm provably sets, by these same
+    rules within the arm or by a nested if/else of its own (an `else if` chain ending in `else`), and which holds no `goto`, sets for a
+    use after the whole if/else when its `if` keyword is proven to run before the use. Anything else (an arm that returns, a loop that
+    always runs) is not proven: the read counts as unset."""
 
     def __init__(self, body):
         self.body = body
@@ -2688,6 +2691,7 @@ class _Flow:
         known = {n for _, n in self.labels if n}
         self.unplaced = any(n not in known for _, n in self.gotos) or bool(re.search(r"\bgoto\s*\*", body))
         self.switches = []                          # (position of `switch`, body start, body end)
+        self.ifelses = []                           # (position of `if`, then start, then end, else start, else end)
         i = 0
         while i < len(body):
             m = re.compile(r"\b(if|for|while|switch|do|else)\b").search(body, i)
@@ -2715,6 +2719,10 @@ class _Flow:
             end = self._stmt_end(st)
             if kw == "switch":
                 self.switches.append((m.start(), st, end))
+            if kw == "if":
+                el = re.compile(r"\s*else\b").match(body, end)
+                if el:
+                    self.ifelses.append((m.start(), st, end, el.end(), self._stmt_end(el.end())))
             if kw == "do":
                 tail = re.compile(r"\s*while\s*\(\s*0\s*\)\s*;").match(body, end)
                 inner = body[st:end]
@@ -2792,6 +2800,31 @@ class _Flow:
                 return False                        # a goto that may run without the set lands between it and the use
         start = max(self.body.rfind(c, 0, s) for c in ";{}")
         return not re.search(r"&&|\|\||\?", self.body[start + 1:s])
+
+    def proven_any(self, sets, r):
+        """Whether one of `sets` [(where the set is, where it takes effect)] provably runs before a use at r: a set proven on its own,
+        or an if/else that provably runs before r and ends before it, whose every arm provably sets (_arm_sets)."""
+        return (any(eff < r and self.proven(at, r) for at, eff in sets)
+                or any(e2 <= r and self.proven(p, r) and self._arm_sets(sets, s1, e1) and self._arm_sets(sets, s2, e2)
+                       for p, s1, e1, s2, e2 in self.ifelses))
+
+    def _arm_sets(self, sets, lo, hi):
+        """Whether the arm body[lo:hi] provably sets before its end: a set in it proven to run before the arm's last character, or an
+        if/else nested in it that does so with every arm setting. An arm holding a `goto` is never credited (a jump out of it may
+        skip the set and land before the use)."""
+        if re.search(r"\bgoto\b", self.body[lo:hi]):
+            return False
+        return (any(lo <= at and eff <= hi and self._settles(at, lo, hi) for at, eff in sets)
+                or any(lo <= p and e2 <= hi and self._settles(p, lo, hi) and self._arm_sets(sets, s1, e1) and self._arm_sets(sets, s2, e2)
+                       for p, s1, e1, s2, e2 in self.ifelses))
+
+    def _settles(self, s, lo, hi):
+        """Whether position s in the arm body[lo:hi] provably runs whenever the arm runs to its end: proven before the arm's last
+        character, and in no conditional region nested in the arm (an unbraced arm ends where its nested statement ends:
+        `else if (c) { w = 2; }` ends at the inner `}`, so the last character alone would sit inside the inner arm)."""
+        if any(lo <= a and (a, b) != (lo, hi) and a <= s < b for a, b in self.regions):
+            return False
+        return self.proven(s, hi - 1)
 
 
 _UNEVALUATED = re.compile(r"\b(?:sizeof|_Alignof|__alignof__|__alignof|typeof|__typeof__|__typeof)\b")
@@ -2904,7 +2937,7 @@ def _unset_uses(body, lc, init_sets, decl=None):
         sets = list(whole_sets)
         if part is not None:
             sets += [x for k, xs in part_sets.items() if covers(k, part) for x in xs]
-        return any(eff < pos and flow.proven(at, pos) for at, eff in sets)
+        return flow.proven_any(sets, pos)
 
     uses, declared = [], False
     for m in re.finditer(r"(?<![\w.>])" + name + r"\b", body):
@@ -3303,9 +3336,43 @@ def lint_source(old, new, include_dir=None, only=None):
     return uniq
 
 
+# What to change to clear each rule's finding (m7-reportfill1, user 2026-11-26 item 9.5: coders read this file's source to learn it). Printed
+# after the message as ` -- to clear: ...`; the message alone stays the key of config/lint_accepted.yaml and config/lint_baseline/ entries.
+# A FAKEMATCH marker (`/* FAKEMATCH(<class>): why */` above the function) needs byte-identical C: docs/lane-rules-promotion.md, "FAKEMATCH".
+FIX = {
+    "D1": "delete the separator; if the match needs it, mark the function `FAKEMATCH(reload-block)`, else keep it FUNCTIONAL",
+    "F1": "write S alone, without the `do { } while (0)`; if the match needs the boundary, mark the function `FAKEMATCH(F1)`",
+    "D2": "delete both statements; if the match needs them, keep the function FUNCTIONAL",
+    "D3": "drop `volatile`; a hardware register gets a comment naming it (`/* MMIO */`, `/* hardware ... */`); or mark `FAKEMATCH(volatile)`",
+    "D4": "write the constant where it is used, or declare the local `const`; read once, a descriptive name or a comment saying what the constant "
+          "is (`is the`, `means`) also clears it; or mark `FAKEMATCH(parked-const)`",
+    "D5": "delete the local; a frame slot that siblings share gets a comment that says `sibling` and names a sibling function defined in this "
+          "file; or mark `FAKEMATCH(frame-pad)`",
+    "D6": "delete the dead store, or comment at the declaration or the write what it is (`unused read`, `dead`, `discarded`, `the original ...`); "
+          "or mark `FAKEMATCH(frame-pad)`",
+    "D7": "compute the address where it is used (after the call), or make the local a typed struct pointer used for 2+ fields; or mark "
+          "`FAKEMATCH(D7)` (`addr-across-call`, `countdown-row`)",
+    "D8": "name the real field (`&p->field`), or declare the extern with its own record type at its own address (an inner scalar: the `[]` form)",
+    "D9": "add a comment within 2 lines of the declaration or the loop that cites the asm's sign-extension of the counter (`sll`/`sra`, `andi`), "
+          "or make the counter `s32`",
+    "D10": "give the reason in the logic, or delete the compiler wording from the comment (sizes and formlint figures go in the report)",
+    "D11": "test the value meant (an element, a field, the pointer itself), or drop the test: an address is never null",
+    "D12": "write the arm alone, without the `if`/`else`; if the match needs both, mark the function `FAKEMATCH(D12)`",
+    "D13": "take the entry's address where it is used, after the store; if the match needs it early, mark the function `FAKEMATCH(F354)`",
+    "D14": "write the two u16 halves (`X->f15C`, `X->f15E`) or `STG_SET_SCALEZ_COLOUR(rec, ...)` with three arguments and a side-effect-free "
+           "record (include/ovl/stgrec.h); a cast word is never MATCHING",
+    "D15": "read the value in the store itself (drop the temp); if the match needs it, mark the function `FAKEMATCH(carry-temp)`",
+    "D16": "store each field, or use the named macro (include/ps1ops.h `PS1_SET_*`, include/ovl/stgrec.h `STG_SET_*`) within its limits "
+           "(`tools/devicelint.py --rules` D16); a hand cast store is never MATCHING",
+    "D17": "name an allowed class in the marker (`tools/devicelint.py --rules` D17; docs/lane-rules-promotion.md, \"FAKEMATCH\"); a UB class "
+           "keeps the function FUNCTIONAL; a ps1-split body calls only its split macros",
+    "D18": "copy or clear field by field, or keep the function FUNCTIONAL until a ruling allows the builtin",
+}
+
+
 def fmt(path, h):
     line, func, rid, msg = h
-    return f"{path}:{line}: {func}: [{rid} {RULE[rid][1]}] {msg}"
+    return f"{path}:{line}: {func}: [{rid} {RULE[rid][1]}] {msg} -- to clear: {FIX[rid]}"
 
 
 def ps1_source(path):
@@ -3328,7 +3395,8 @@ def lint_range(args):
         tar = subprocess.run(["git", "archive", head, "include"], capture_output=True)
         if tar.returncode == 0:
             subprocess.run(["tar", "-x", "-C", tmp], input=tar.stdout, check=True)
-        total, accepted = 0, lint_accepted.Accepted()
+        total, accepted, baseline = 0, lint_accepted.Accepted(), lint_accepted.Baseline()
+        head_sha = git_out("rev-parse", "--verify", head + "^{commit}").strip()
         for p in sorted(n for n in names if n.endswith(".c") and ps1_source(n)):
             try:
                 new = git_out("show", f"{head}:{p}")
@@ -3339,9 +3407,9 @@ def lint_range(args):
             except RuntimeError:
                 old = ""
             for h in lint_source(old or None, new, os.path.join(tmp, "include")):
-                if not report(p, h, new, accepted):
+                if not report(p, h, new, accepted, baseline, head_sha):
                     total += 1
-        print(f"devicelint --range: {total} finding(s)", file=sys.stderr)
+        print(f"devicelint --range: {total} finding(s){lint_accepted.skipped_note(baseline.skipped)}", file=sys.stderr)
         return 1 if total else 0
     except (RuntimeError, OSError, subprocess.CalledProcessError, lint_accepted.LoadError) as e:
         print(f"devicelint --range: {e}", file=sys.stderr)
@@ -3350,13 +3418,19 @@ def lint_range(args):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
-def report(path, h, source_text, accepted):
+def report(path, h, source_text, accepted, baseline=None, head=None):
     """Print one finding; True when an entry of the accepted-findings list (`config/lint_accepted.yaml`, m7-linttool1fix2) takes it:
-    then it is printed as `ACCEPTED (<id>): ...` and not counted."""
+    then it is printed as `ACCEPTED (<id>): ...` and not counted. In a range (`baseline`, `head`: the checked commit), an entry of
+    the baseline (`config/lint_baseline/`, user 2026-11-26 "Baseline them") takes a finding on a function whose body is the baseline's
+    or a proven rename of it: `BASELINE (<id>): ...`, not counted."""
     line, func, rid, msg = h
     hit = accepted.device(path, func, f"{rid} {RULE[rid][1]}", msg, source_text)
-    print(f"ACCEPTED ({hit}): {fmt(path, h)}" if hit else fmt(path, h))
-    return hit is not None
+    if hit:
+        print(f"ACCEPTED ({hit}): {fmt(path, h)}")
+        return True
+    base = baseline.match("devicelint", f"{rid} {RULE[rid][1]}", path, func, msg, source_text, head) if baseline else None
+    print(f"BASELINE ({base}): {fmt(path, h)}" if base else fmt(path, h))
+    return base is not None
 
 
 def lint_tree(dirs):
@@ -3384,7 +3458,7 @@ def lint_tree(dirs):
 
 # --- the D16 census by class (--classify) -------------------------------------------------------------------------------------------
 
-# The classes of docs/hard-m7-d16study1.md, "Step 1". The tests run in this order: C-prim, B, C-wide / C-wide-computed, E, A-neg, A1 / A2.
+# The classes of docs/hard/hard-m7-d16study1.md, "Step 1". The tests run in this order: C-prim, B, C-wide / C-wide-computed, E, A-neg, A1 / A2.
 D16_CLASSES = ("A1", "A2", "A-neg", "B", "C-wide", "C-wide-computed", "C-prim", "E")
 PRIM_RECORD = re.compile(r"POLY|SPRT|TILE|LINE|Prim", re.I)
 INT_MACRO = re.compile(r"^\s*#\s*define\s+([A-Za-z_]\w*)\s+(0[xX][0-9a-fA-F]+|\d+)\s*$", re.M)   # converted by c_int (int_macros): `08` is dropped
@@ -3759,7 +3833,7 @@ def _d16_word_macro(target, width, rhs, op, prefix, value=None):
 
 def _d16_pair_compound_macro(target, rhs, op, prefix):
     """The user 2026-11-24 form of a halfword `+= K` / `-= K` over two byte fields, or `by hand: why` (the D16 / byte-pair rulings in
-    docs/lane-rules-functions.md): the 11-10 computed-pair store with the question-31 pair read as its value. Both covered fields must be
+    docs/lane-rules-promotion.md [M36]): the 11-10 computed-pair store with the question-31 pair read as its value. Both covered fields must be
     real adjacent byte fields of one record (class E: plain, no gap), the pair aligned and the base free of side effects; any other
     compound store keeps the by-hand text."""
     hand = "by hand: a compound store reads the word (no allowed form)"
@@ -3870,7 +3944,7 @@ def _d16_summary(rows, sep):
 
 
 def classify_main(argv):
-    ap = argparse.ArgumentParser(prog="devicelint.py --classify", description="The D16 census by class (docs/hard-m7-d16study1.md).")
+    ap = argparse.ArgumentParser(prog="devicelint.py --classify", description="The D16 census by class (docs/hard/hard-m7-d16study1.md).")
     ap.add_argument("--class", dest="cls", choices=D16_CLASSES, help="only the sites of this class")
     ap.add_argument("--files", nargs="+", metavar="PATH", help="only the sites in these files or directories; the A1/A2 evidence is still read from the whole tree")
     ap.add_argument("--tsv", action="store_true", help="tab-separated: file, line, function, class, fields, value, macro")
@@ -3903,7 +3977,8 @@ def classify_main(argv):
 
 def show_rules():
     for rid, name, what, ruling, allowed in RULES:
-        print(f"{rid} {name}\n    flags:   {what}\n    ruling:  {ruling}\n    allowed: {allowed or 'no reason (always a device)'}")
+        print(f"{rid} {name}\n    flags:   {what}\n    ruling:  {ruling}\n    allowed: {allowed or 'no reason (always a device)'}"
+              f"\n    clear:   {FIX[rid]}")
     return 0
 
 

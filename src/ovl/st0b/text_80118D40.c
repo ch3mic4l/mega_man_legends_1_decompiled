@@ -294,7 +294,7 @@ void St0b_defer_record_3C0_free_CEA0(StgRec *arg0);
 void Stg_advance_from_state_0_clear_fAC_b(StgRec *arg0);
 extern u32 D_8011B43C[];
 void Actor_anim_select_no_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
-void func_80032538(void *rec);
+void Actor_anim_step_pose(void *rec);
 void Actor_pose_build_yaw(u8 *arg0);
 s32 func_80048E6C(u8 *arg0);
 s32 func_8004B414(u8 *rec);

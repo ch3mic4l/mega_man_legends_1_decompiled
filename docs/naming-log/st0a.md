@@ -1,0 +1,148 @@
+# Naming log: st0a
+
+Part of `docs/naming-log.md` (split by tools/namingsplit.py, m7-namesplit1): the per-task `## ` sections that name st0a most (general: none), in the old order. A new section goes at the end of the part of the unit the task changed most.
+
+## m7-stagesingle2 r2: st0a teardown
+
+| Source | Name / disposition | Kind | Evidence and scope |
+| --- | --- | --- | --- |
+| st0a `0x8010CB1C` | keep `func_`; type `StgLinks440` (`part`, `child`); parameter `rec`, local `links` | func, MATCHING; type; fields; locals | Teardown of a record with two child records (+0x528, +0x52C: byte +0xA set to 2) and two parts (+0x4C0, +0x4C4: handed to the `func_800318D8` pool), then the record itself goes back to its pool (`func_8003187C`). Reached only through the wrapper `func_8010F0D4`; the object kind is not shown, and the pools stay unnamed (the m7-g0unit1 paragraph above), so the function keeps `func_`. |
+
+## m7-retry15a r1
+
+All 16 assigned functions remain unchanged FUNCTIONAL: family 92 (nine assigned
+copies), family 205 (six copies), and st0a `func_80103098`. No function, global
+or field is renamed and no naming claim is added. The typed-halfword probes
+do not reproduce the refused +0x15C word store; the existing comments, locals
+and fixtures remain. Measurements: `docs/hard/hard-m7-retry15a.md`.
+
+## m7-names42 r1
+
+Naming pass over st0a, st12 and st11 after merging master into swfix (`95d1b541b`). No other lane's branch changes these
+three overlays. One comment was added (st0a `func_80109664`); every other MATCHING and FUNCTIONAL function already had
+one. Locals and parameters were renamed in 17 functions; no function, global or field was renamed. Each file's
+comment-stripped, preprocessed tokens match BASE except for the renamed identifiers, and no renamed function changes
+its formlint or extentlint result. The only extentlint change is one fewer hit in st0a `text_80103168.c`: the
+`/* PS1-layout */` tag that extentlint asked for on the `owner_bytes[7]` store.
+
+| Overlay | Function | Renames |
+| --- | --- | --- |
+| `st0a` | `func_80109664` | comment added; local `arg0` → `rec` |
+| `st0a` | `func_8010A424` | `arg0` → `rec` |
+| `st0a` | `func_8010E95C` | `arg1` → `unused` |
+| `st0a` | `func_8010E9C8` | `s1` → `blk` |
+| `st0a` | `func_8010EBE8` | `s2` → `blk`, `s1` → `dmg` |
+| `st0a` | `func_8010EF3C` | `s2` → `blk` |
+| `st0a` | `func_80103384` | `arg1` → `owner_bytes`, `arg2` → `counters` |
+| `st0a` | `func_80101DA8` | `arg0` → `obj` |
+| `st0a` | `func_80102460` | `t` → `left`, `t2` → `left2` |
+| `st0a` | `func_801029CC` | `s2` → `sub` |
+| `st0a` | `func_801080B8` | `arg1` → `out` |
+| `st0a` | `func_80114084` | `temp` → `count` |
+| `st12` | `func_80101618`, `func_801017AC` | `a1` → `tbl_off`, `a2` → `prim_off` |
+| `st11` | `func_80101218` (FUNCTIONAL) | `s2` → `sub` |
+| `st11` | `func_8010139C` | `s2` → `amount` |
+| `st11` | `func_801081EC` | `temp` → `cur` |
+
+Families: these are left as proposed rows in `docs/naming.md`, because other lanes' branches change the files of other
+copies. `Stg_player_in_front_box` is proposed for st0a `func_80107380` and st11 `func_80103F5C`; the branches that change
+other copies' files are decomp (st0b, st13), lane4 (st03) and lane6 (st1a). `Stg_shot_fx_spawn` is proposed for st0a
+`func_80113888` and st11 `func_80107DBC`; decomp changes the st17 copy and farmhits the st10 copy. `Stg_entry_setup`
+is proposed for st11 `func_8010011C`, which is FUNCTIONAL; decomp changes the st17 and st1d copies.
+
+## m7-sma1 r1
+
+The six F552 copies (st03 `func_80108EC0`, st04 `func_80103498`, st05 `func_8010E73C`, st06 `func_8010A684`, st08 `func_80103ED0`,
+st12 `func_80102E44`) and st0a `func_8010BECC` went MATCHING. Naming pass: the F552 copies' 3-line comment names their 12 MATCHING
+siblings; three locals renamed (the box test is `|pos - home| < size / 2`, so f14 / f16 are the box's full width and depth, and the
+`StgSubBox` comment in the six files now says so instead of "half-sizes"). `func_8010BECC`'s comment and locals were already readable.
+**Not renamed**: like their 12 siblings, the F552 copies are the idle choice of an enemy whose kind the code does not show, and
+`func_8010BECC` is the set-up of a stage object of unknown kind.
+
+| Function | Unit | Comment | Locals/parameters renamed | Names given |
+| --- | --- | --- | --- | --- |
+| F552 ×6 (above) | st03 `text_801048E0`, st04 `text`, st05 `text_8010C8A0`, st06 `text_80107B94`, st08 `text_80102498`, st12 `text_801018E8` | kept (3 lines: names st0a `func_80105D54`); `StgSubBox` comment: width / depth | `wait` → `pause_row`, `hx` → `box_w`, `hz` → `box_d` | none |
+| `func_8010BECC` | st0a `text_80108794` | kept (4 lines) | none (`blk`, `slot`, `i`, `shade`, `base_shade`, `bright`) | none |
+
+## m7-rul111a r1
+
+The st0a (0x80108334) and st17 (0x80101A14) `Stg_rowtab_create` copies now match under Carry Q1 (user 2026-11-11).
+The existing function name describes their row-table allocation and initialization. Keep their existing long comments, parameter names,
+and readable counters; rename local `row_ptr` to `row_entries` in both family copies to identify the group of eight 16-byte entries.
+The owner byte remains `f01`: this function only copies it and does not establish its wider meaning. No global or member rename is justified.
+
+## m7-rul111g r1 st0a
+
+`func_80109364` keeps its name: the packet primitive and effect identity are unknown.
+Parameters `s`/`base` become `spark`/`color`; locals `t`/`t1f` become `table_value`/`last_value`.
+The existing behavior comment stays; the added sentence explains the retained names.
+The carry Q1 store form stays unchanged, and the f8 cast records its measured 1-line need.
+
+## m7-rul111e r1
+
+Seven functions went MATCHING under the 2026-11-11 ruling D7 R2 (a real member's own-type pointer, `StgSub *` = `&rec->sub`, used once
+after a call). The st0a/st0c/st10 steering family got one short comment, the same text in each copy; st05 `func_8010CE38` (the same
+step without the absolute height test, plus a sound on frames 0/8) keeps its proposed name in a shortened comment. **Not renamed**: each
+is a scripted or steering step of a stage object whose kind the code does not show, so `func_` stays.
+
+| Function | Unit | Comment | Locals/parameters renamed | Names given |
+| --- | --- | --- | --- | --- |
+| `func_8010AA28` | st03 `text_8010A5D0` | kept (3 lines) | `r` -> `rec` | none |
+| `func_8010AB8C` | st03 `text_8010A5D0` | kept (4 lines; names `Sce_flag_test`) | none (`sub`, `turn`, `dx`, `dz`) | none |
+| `func_8010CE38` | st05 `text_8010C8A0` | shortened (4 lines) | none (`tail`, `frame`, `collision_flags`, `result`, `pl`) | proposed `Stg_steer_with_ground_limit` kept |
+| `func_801029CC`, `func_801028DC`, `func_80101F5C` | st0a `text`, st0c `text`, st10 `text` | new (3 lines, one text) | none (`tail`, `hit`, `height`, `pl`) | none |
+| `func_8010EB74` | st1a `text_8010C530` | kept (4 lines) | `res` -> `verdict` | none |
+
+## m7-stgname2 r1
+- The near-actor module (`Stg_near_actor_init` / `Stg_near_actor_step`; the mode f09 = f0D & 7 picks one of nine mode handlers, each with
+  its own state table) is the same code in 18 stage overlays (st03..st1c). Its helpers: `Stg_player_in_front_box` (the 14 copies still
+  `func_`; the earlier proposals were held for callers' formlint findings, applied in this range where it printed any),
+  `Stg_near_walk_anim`, `Stg_near_move_speed`, `Stg_near_selected_mode_set` (18 copies each). Existing mechanical comments kept, one
+  purpose line added. Renamed with `tools/rename.py batch`; the unit decl headers (`include/ovl/stXX_decls.h`) fixed by hand.
+- Mode 3 of the near actor (the wander mode, all 18 overlays): `Stg_wander_run` (its dispatcher, found per overlay through the table it
+  reads), `Stg_wander_init`, `Stg_wander_pick` (comment replaced: the old one had the home-box test the wrong way round and called the
+  actor "the st05 enemy"), `Stg_wander_walk`, `Stg_wander_circle`.
+- Mode 3, the rest: `Stg_wander_turn`, `Stg_wander_turn_away` (18 copies each). Mode 0 (stand and idle action): `Stg_idle_run` (dispatcher,
+  17 overlays), `Stg_idle_wait_start` (17), `Stg_idle_wait` (18). The stand-animation helper (`func_801072E0` in st0a) is under the
+  families tool's 4-word floor, so it keeps `func_` in every overlay.
+- Mode 0, the rest: `Stg_idle_action_end`, and the helper `Stg_near_action_anim` (18 copies each). The state 3 animation-end wait
+  (`func_80104F78` in st0a) belongs to a family with two copies in some units, so it keeps `func_`.
+- The dispatchers of modes 1, 2, 6, 7 and 8 (18 copies each): `Stg_near_mode1_run` .. `Stg_near_mode8_run`, names that spell the mode
+  number while the modes' meanings are open (modes 6, 7, 8 are the ones `Stg_near_selected_mode_set` picks for kinds 0x34, 0x11, 0x49).
+  Modes 4 and 5 (`Stg_near_mode4_run`, `Stg_near_mode5_run`) were found as entries 4 and 5 of each overlay's mode table (their state tables start with one family, two copies per unit).
+
+## m7-stgapply27fix r1
+
+Fix round of review m7-stgapply27-r1 (lane6, 2026-11-23). BASE 078268f37d (the Step 0 master merge was already up to date). Census
+recomputed under ruling 23 from the exact rows of the live tasks (lane1 m7-stgapply25 r1 / fix r1, lane3 m7-stgapply26 r1 / fix r1, lane4
+m7-stmatch1 r1 / fix r1 at file level; decomp m7-mainname17 r1 at section level, the caller functions its net stage diff changes); a file a lane
+branch changed is no longer counted as claimed, and m7-stgapply23 r1 (in master, `c6c136c6a3`) is not live.
+- **Applied (6 functions, 2,364 B, st0a):** the st0a copies of six 4-copy families named like their st0c/st10/st11 copies (m7-stgname7 r1 rows):
+  `Stg_turning_actor_update` (80109664), `Stg_shooter_run` (8010AAD8), `Stg_turning_actor_init` (801094F8), `Stg_shooter_init` (8010AC9C),
+  `Stg_shooter_step` (8010ADD8), `Stg_shooter_wait_next_shot` (8010B374).
+- **Still blocked (136 families):** a live claim on a copy's file, its symbols list or a caller section; one task and path per family in
+  `.team/m7-stgapply27fix-r1-families.md`. `Stg_throwable_fly` waits whole: its st13 copy is in `src/ovl/st13/text.c` (m7-stgapply26 r1).
+  The st0d families (the 132 B one of the m7-stgname15 r1 row, 92 B, 84 B) wait for m7-mainname17 r1, whose `Scene_spawn_list` caller edits are
+  inside their bodies.
+- **Ineligible (7):** families whose every unnamed copy is a mid-function piece (six groups) or the st14 `80108290` piece.
+- **Also:** the m7-mainname16 r1 / m7-stgapply16 r1 / m7-stgapply24 r1 sections repaired; the m7-stgprop1 r1 review fixes (section above).
+
+## m7-stgfam5plus5 r1: st0a
+
+- `st0a:func_801043B8` -> `St0a_defer_record_3C0_free_43B8`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st0a:func_80109958` -> `St0a_defer_record_3C0_free_9958`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st0a:func_8010AEE4` -> `St0a_defer_record_3C0_free_AEE4`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st0a:func_80113A48` -> `St0a_defer_record_48_free_3A48`: sole direct callee `func_80031988` establishes the pool release; identifier-only rename and complete consumers.
+- `st0a:func_8010F0D4` -> `St0a_release_woods_boss_F0D4`: New individual name, sole direct callee `St0a_woods_boss_release`; no constant arguments. Verified behaviour in the named direct callee and its definition; identifier-only rename and complete consumers.
+
+## m7-stgsingle33 r1
+
+Resolved the competing single-copy proposal rows using their bodies and dispatch context.
+
+- st00 0x80117094: applied `St00_emit_fx_every_eighth_call_then_free`, the m7-stgsingle23 r1 proposal. `D_8011CD6C` dispatches the kind-3 emitter; the f0B low-bit test and retirement at >0x10 support the cadence/lifetime name over the generic m7-stgsingle9 pulse name. Existing fixture and registries follow the rename. Parameters/locals now name emitter, fx and table_step; bodies retain their original forms.
+- st0a 0x80100860: applied `St0a_step_scene_place_player_cd_0A` from m7-stgsingle23 r1; superseded the generic Woods entry name. `D_80114F50[0]` places the player, spawns seven rows and requests CD 0x2000000A. Updated the shared two-function fixture and registries; renamed only scene/player/spawn_index identifiers in the body. The historical pytestfix1 audit keeps its original address/name evidence.
+- st0a 0x801011B4: applied `St0a_step_scene_place_player_cd_09` from m7-stgsingle23 r1; superseded the generic Woods CD-entry name. `D_801154C0[0]` places and rotates the player, waits 45 calls, spawns the scene, fades and requests CD 0x20000009. The shared fixture/registries follow the second identifier; scene/player locals retain the body forms.
+- Settled the remaining eight conflicts without changing their bodies: st17 spiral (radius/angle/axial depth), st02 reset/effect ramp (reset and timed counters), st04 animation chain and quarter-turn hit check, st05 dual cursors and scene-choice script, st0b mode/payload, st0e flagged-model initializer. Losing rows are superseded; duplicate stgapply29 rows defer to their earlier identical rows. Winners remain proposals for the baseline form/device/extent findings recorded beside them. st02 is additionally held by running lane1 task mml-m7-stgsingle32-r1.
+- Full-extent masked-hash census over 10,840 game extents leaves just two st10-st1f func_ singletons without proposals: st13 0x8010D9F8 (60 B) and st14 0x8010D9F8 (56 B). Both are FUNCTIONAL stale caller-frame continuation tails (PC_HOOK/stale_tail), not independently callable stage routines; no honest callable name is proposed. st17 0x80103E6C already has proposals; 0x80105CF8 was already surveyed with its name kept.
+- Prior stgsingle31 review: P2 text-cue correction is already in BASE; P3's six stage addresses were dropped by lane1's current claims, so there is no duplicate rename/demotion to resolve here. No historical claim row is edited.
+- Final comment review restored the article in the emitter codegen note (the local-identifier replacement had also changed the prose word). C tokens remain unchanged.

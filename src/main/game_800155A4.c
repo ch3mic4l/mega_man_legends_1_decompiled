@@ -206,7 +206,7 @@ void Game_entry_state(GameRec *game) {
  * Both steps reset the camera block with Camera_scene_reset and run the stage step
  * Stage_enter_selected_area before selecting the normal per-frame state 3. */
 void Game_spawn_state(GameRec *rec) {
-    SpawnRec *spawn = &D_800C3558;
+    SpawnRec *spawn = &PS1_RAM_REF(SpawnRec, D_800C3558);
 
     switch (rec->sub) {
     case 0:

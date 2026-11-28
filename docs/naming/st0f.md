@@ -1,0 +1,51 @@
+# Names: st0f
+
+Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the name rows of st0f, each under the heading and table header it had there; the prose of a section is in `docs/naming/notes.md`. A new row goes under its task's heading (add the heading and the table header when the section is new). A link `naming-log.md#x` in a row names a section now in `docs/naming-log/<unit>.md`.
+
+## Names
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0f 0x801040E0` | `St0f_step_npc_face_player_set_flag_204` | func | Applied by m7-stgapply1 r1 (ruling 23; the [m7-stgsingle25 r1](naming-log.md#m7-stgsingle25-r1) proposal). Behaviour (m7-stgsingle25 r1). Entry 1 of D_8010612C (a variant of func_80103F60). It switches on f08: init (func_801043CC), wait (func_80104490), turn f56 toward the player (func_80031BEC) and, once it faces them and func_8003A13C() is 0, posts the player request func_80063BC8(&pos, 3, 0, 1) and starts animation 8; it waits for D_80098A58 mask 0x08000000 to clear, then calls Camera_move_end_scene_restore; it frees the player (Player_work fBD &= 0xBF, f00 OR-assign 2), resets f08 = 1 and f03 = 0, and sets scene flag 0x204 (func_8001DA8C). Each call ends with func_80051B68(r, 1, -1, 0). |
+| `st0f 0x8010005C` | `St0f_install_scratchpad_tables` | func | Applied by m7-stgapply59 r1 (with family 101, the section `m7-stgapply59 r1` below). Earlier not applied (m7-stgsingle25 r1, ruling 21 of 2026-11-22: its file carries other lanes' claim rows, so the name waits here; [m7-stgsingle25 r1](naming-log.md#m7-stgsingle25-r1)). Behaviour (m7-stgsingle25 r1). Stores the addresses of D_80104840, D_801049C0, D_801049DC, D_80104A24, D_80104A28 and D_80104A2C in the scratchpad words 0x58..0x6C and clears D_800B5320 (as St17_install_scratchpad_tables). |
+| `st0f 0x801043CC` | `St0f_init_talk_npc` | func | Applied by m7-stgapply12 r1 (ruling 23; the m7-stgsingle27 r1 proposal; [m7-stgsingle27 r1](naming-log.md#m7-stgsingle27-r1)). Behaviour (m7-stgsingle27 r1). Case 0 of func_80103F60, St0f_step_npc_face_player_set_flag_204 and Stg_step_city_hall_message_21 (the three st0f NPCs that turn to the player and talk). Registers the record (func_8002F9C4), sets heading 0xC00, scale words 0x1D7, drops pos.y and f20 onto the floor height from func_80048E6C, clears scene flag 0x223 and starts animation 0. |
+| `st0f 0x80103C28` | `St0f_init_turn_sequence_actor` | func | Applied by m7-stgsingle32 r1; reviewed proposal and source: Previously not applied (m7-stgsingle27 r1, ruling 21 of 2026-11-22: its file carries other lanes' claim rows, so the name waits here; [m7-stgsingle27 r1](naming-log.md#m7-stgsingle27-r1)). Behaviour (m7-stgsingle27 r1). Case 0 of Stg_step_player_turn_sequence. Registers the record (func_8002F9C4), copies f56 into the sub-record flags, sets scale words 0x200 and colour 0x4210, drops pos.y and f20 onto the floor height from func_80048E6C, points f10 at D_801060F8, starts animation 0 and clears state.|
+
+### m7-stageasm27-r2 naming pass
+
+| `st0f 0x80100E3C` | `Stg_step_city_hall_return_entry` (superseded by `Stg_step_city_hall_entry_transition`, m7-stgsingle34 r1) | func | Behaviour (m7-stgsingle3 r1). Entry callback at `0x80104E28`: checks the unlock count and scene flags, spawns the return-scene records and sets the player and record flags. The raw callback record and object byte need layout review. |
+| `st0f 0x80101C4C` | `Stg_near_mode2_pick` (was `func_`) | func | m7-stgname4 r1: behaviour: state 1 of the near-actor mode-2 table (Stg_near_mode2_run): draws a step from D_80105FF4 (rand): 0 walk (state 2 or 3 by f35E; run speed and animation 2 with f0D mask 0x08, else walk), 1 pause (state 4, idle animation), 2 turn around (f364 = f56 + 0x800, state 5); sets the countdown f350 from a random entry of the chosen D_80106004 row. FAKEMATCH(countdown-row): rename only, body unchanged |
+
+| `st0f 0x80100E3C` | `Stg_step_city_hall_entry_transition` (was `func_80100E3C`) | func | Applied by m7-stgsingle34 r1; proposal m7-stgsingle4 r1 (956f0b7da0). Body and caller evidence: `D_80104E24[1]` introduces the entry actors and switches the area handler through flag 0x1FF. The first spawn can return null before the kind-byte write. |
+| `st0f 0x80103E08` | `Stg_select_city_hall_turn_dialogue` | func | Applied by m7-stgsingle32 r1; reviewed m7-stgsingle4 r1 proposal and source: `Stg_step_player_turn_sequence` uses the return value as the dialogue index. Its required call-site edit exposes the caller's D7 early address of `rec->sub`.|
+
+### m7-retry16e r2
+
+| `st0f 0x80103A74` | `Stg_step_player_turn_sequence` | func | behaviour (m7-remh0 r1, MATCHING): turns toward the player, waits for the scene camera, turns back toward the saved sub-record yaw, and restores player flags. `pl` becomes `player`; `rec`, `sub`, `turn`, `phase` already describe their roles. Actor identity and shared fields retain offset names. |
+| `st0f 0x80104264` | `Stg_step_city_hall_message_21` | func | st0f D_8010612C[2] through func_80103E70; requests stage-message entry 0x21 via func_80063BC8 and sets flags 0x223, 0x214 and 0x24C before restoring player control |
+| `st0f 0x801045C0` | `Stg_select_city_hall_dialogue` | func | st0f func_80103F60 passes the result to func_80063BC8 with text slot 0; selects the message from scene flags and the two stage-record checks func_80104798 and func_801047D8 |
+
+### m7-stgpair3 r1: stage families of 2 or 3 copies named
+
+| `st0f:func_80104798` | `St0f_test_city_hall_choice_120` | func | Behaviour (m7-stgsingle9 r1). Stg_select_city_hall_dialogue checks this before offering the later entries. func_8003B2D4 reads the choice bitmap for the City Hall record 0x120, gated by flag 0x1E. |
+| `st0f:func_801047D8` | `St0f_test_downtown_choice_26` | func | Behaviour (m7-stgsingle9 r1). Stg_select_city_hall_dialogue checks this before offering the later choices. func_8003B2D4 reads the choice bitmap for the Downtown record 0x26, gated by flag 0x27. |
+| `st0f:func_801004AC` | `St0f_step_finish_scene_phase` | func | Behaviour (m7-stgsingle9 r1). D_80104D34[3] sends either starting phase 0 or 1 directly to f04 == 0xFF, the terminal sentinel also written by other callbacks in the unit. |
+
+### m7-stgpair4 r1: stage families of 2 or 3 copies named
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0f 0x80100DD0` | `St0f_flag_1FF_set_with_flags_27_207_spawn` | func | Applied by m7-stgapply7 r1 (ruling 23; the m7-stgsingle21fix r1 proposal; [m7-stgsingle21fix r1](naming-log.md#m7-stgsingle21fix-r1)). Behaviour (m7-stgsingle21 r1). Area 0 of the flag table D_80104E24 (areas 2 and 3 are Stg_flag_1FF_set, lane6 m7-stgname1): with D_800989FC byte 0 clear, flags 0x27 and 0x207 set and 0x545 clear it spawns D_80106104 through func_8001EB98 (the proposed Scene_spawn_preserving_slot); then 0x1FF, returns 0. Named like St0c_flag_1FF_set_with_flag_21B_spawn. |
+
+### m7-stgpair10 r1: proposals for stage families of 2 or 3 copies (ruling 21: no code change)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0f 0x80103F60` (was `func_80103F60`) | `Stg_talk_npc_step_via_request` | func | Applied by m7-stgapply26 r1 (ruling 23; every copy of the family; the m7-stgpair10 r1 proposal, not faulted by its review). Proposal text: m7-stgpair10 r1: same family as the st04 row (384 B; see the section note on the relocation mask and the st04 row on the jump-table piece). Its tables: `D_8010612C[0]` (run by `func_80103E70`; slot 1 is the variant `func_801040E0`); callees: init `func_801043CC`, wait `func_80104490` (st0f's copy of `Stg_talk_npc_wait_select`), message `Stg_select_city_hall_dialogue`. |
+
+### m7-stgname15 r1: proposals for stage families of 4 or more copies (ruling 21 still in force)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0f 0x801002FC`, `0x801003A8`, `0x80100580`, `0x80100684`, `0x80100788`, `0x8010088C`, `0x80100988`, `0x80100A84`, `0x80100B80`, `0x80100C7C`, `0x80100D78` | `St0f_spawn_list_early_set_FF_4D24_0`, `St0f_spawn_list_early_set_FF_4D24_3`, then `St0f_spawn_list_early_set_FF_<table>_3` for the rest: `_4D44_3`, `_4D54_3`, `_4D64_3`, `_4D74_3`, `_4D84_3`, `_4D94_3`, `_4DA4_3`, `_4DB4_3`, `_4DC4_3` (was `func_801002FC`, `func_801003A8`, `func_80100580`, `func_80100684`, `func_80100788`, `func_8010088C`, `func_80100988`, `func_80100A84`, `func_80100B80`, `func_80100C7C`, `func_80100D78`; renamed by m7-stgapply16 r1, all 11 copies of the masked-hash family in one commit; the suffix is the low half of the step table that holds the copy and the slot in it, since one unit holds eleven copies) | func | m7-stgname15 r1 (family 80, 88 B, eleven copies, all in st0f, none named or proposed before): behaviour: an area step: when the record's f04 (read as `s32`) is 0 or 1 (`0 <= f04 < 2`) it calls main `func_8001DF10` (`Scene_spawn_list`, m7-mainname4 proposal) on its list and sets f04 = 0xFF; any other f04 does nothing. Lists in address order: D_80105860, D_80105868, D_80105870 (two copies), D_80105878 (two), D_80105880 (two), D_801058E0, D_801058E8, D_801058F0. Slots: D_80104D24 +0x0 and +0xC, then +0xC of D_80104D44, D_80104D54, ..., D_80104DC4 (0x10 apart). File: st0f `text.c`. |
+| `st0f 0x80100400`, `0x801004D4`, `0x801005D8`, `0x801006DC`, `0x801007E0`, `0x801008E4`, `0x801009E0`, `0x80100ADC`, `0x80100BD8`, `0x80100CD4` | `St0f_spawn_list_early_set_E1_<table>_0`: `_4D34_0`, `_4D44_0`, `_4D54_0`, `_4D64_0`, `_4D74_0`, `_4D84_0`, `_4D94_0`, `_4DA4_0`, `_4DB4_0`, `_4DC4_0` (was `func_80100400`, `func_801004D4`, `func_801005D8`, `func_801006DC`, `func_801007E0`, `func_801008E4`, `func_801009E0`, `func_80100ADC`, `func_80100BD8`, `func_80100CD4`; renamed by m7-stgapply16 r1, all 10 copies of the masked-hash family in one commit) | func | m7-stgname15 r1 (family 104, 88 B, ten copies, all in st0f, none named or proposed before): behaviour: the family 80 step (row above) that sets f04 = 0xE1 instead of 0xFF after the spawn (guard `0 <= f04 < 2`). Lists: D_80105888, D_801058A0 (four copies), D_801058A8 (two), D_801058B0, D_801058B8, D_801058C0; each is slot 0 of the step table its suffix names (D_80104D34..D_80104DC4). File: st0f `text.c`. |

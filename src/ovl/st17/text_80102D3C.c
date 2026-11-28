@@ -117,7 +117,7 @@ void St17_step_table_roll_actor(ObjHdr *header) {
         func_80032488(actor);
         return;
     }
-    func_80032538(actor);
+    Actor_anim_step_pose(actor);
     Actor_pose_build_yxz((u8 *)actor);
 }
 
@@ -250,7 +250,7 @@ anim_done:
         if (actor->fAD != (u8)actor->fAC) {
             Actor_anim_select_no_yaw_pose((u8 *)actor, (u8)actor->fAC, 0);
         } else {
-            func_80032538(actor);
+            Actor_anim_step_pose(actor);
         }
         Actor_pose_build_yxz((u8 *)actor);
     } else if (actor->fAD != (u8)actor->fAC) {

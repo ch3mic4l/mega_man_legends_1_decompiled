@@ -539,7 +539,7 @@ def run_team(tmp_path, start_failures=(), prompt_failures=(), brief_failures=(),
              flip_on_agent_get=None, after_brief=None, rebind_name_on_prompt=None, layout_edit=None, third_ratio=0.5, on_layout=None, fresh_untitled=0,
              coder5=None, reviewer4=False, reviewer5=False, lane5_hand=(), lane5_foreign=None, lane5_second_tab=False,
              tab_list_mode=None, tab_create_fails=False, tab_create_mode=None, own_tab_label=None, close_fail_panes=(), other_ws=False, move_pane=None, last_pane="drops",
-             coder6=None, reviewer6=False, coder=None, profiles=None, start_failures_named=None):
+             coder6=None, reviewer6=False, coder=None, profiles=None, start_failures_named=None, profiles_overlay=None):
     stub_dir = tmp_path / "bin"
     stub_dir.mkdir()
     stub = stub_dir / "herdr"
@@ -631,6 +631,9 @@ def run_team(tmp_path, start_failures=(), prompt_failures=(), brief_failures=(),
     if profiles is not None:  # config/team-profiles.yaml in the project dir (m7-teammix1); absent, team.sh uses its built-in lines
         (project / "config").mkdir(exist_ok=True)
         (project / "config" / "team-profiles.yaml").write_text(profiles)
+    if profiles_overlay is not None:  # its untracked overlay of per-day choices (m7-cfgsplit1), named by the profile file's `overlay:` key
+        (project / "config" / "local").mkdir(parents=True, exist_ok=True)
+        (project / "config" / "local" / "team-profiles.local.yaml").write_text(profiles_overlay)
     state.write_text(json.dumps({
         "calls": [], "next": 10, "nsplit": 0, "panes": panes, "pane_tab": {}, "tabs": tabs,
         "agents": agents, "resize_fails": resize_fails, "split_returns": list(split_returns),
@@ -4651,16 +4654,77 @@ def test_team_profile_helper_show_lists_every_pane(tmp_path):
 
 
 
+# ---- the untracked overlay of per-day choices (m7-cfgsplit1, speedup 2026-11-26 item 4.3): config/team-profiles.yaml names
+# config/local/team-profiles.local.yaml with `overlay:`; tools/team_profile.py lays it on top (mappings merge, other values replace), so
+# today's `active` and per-pane picks never dirty the tracked file. A missing overlay is the file's own values; a broken one is exit 2.
+WITH_OVERLAY = PROFILES.replace("\nprofiles:\n", "\noverlay: local/team-profiles.local.yaml\nprofiles:\n", 1)
+
+
+def run_profile(path, *extra):
+    return subprocess.run([sys.executable, str(REPO / "tools" / "team_profile.py"), "--file", str(path), "--show", *extra],
+                          capture_output=True, text=True, env={**os.environ, "HOME": "/h"})
+
+
+def test_team_profile_follows_the_overlay_and_a_missing_one_is_the_files_values(tmp_path):
+    assert WITH_OVERLAY != PROFILES
+    f = tmp_path / "config" / "team-profiles.yaml"
+    f.parent.mkdir()
+    f.write_text(WITH_OVERLAY)
+    plain = tmp_path / "plain.yaml"
+    plain.write_text(PROFILES)
+    assert run_profile(f).stdout == run_profile(plain).stdout and run_profile(f).returncode == 0   # no overlay file yet: the tracked values
+    ov = tmp_path / "config" / "local" / "team-profiles.local.yaml"
+    ov.parent.mkdir()
+    ov.write_text("active: opus\n")
+    out = run_profile(f)
+    assert out.returncode == 0 and out.stdout.splitlines()[0] == "profile opus" and out.stdout == run_profile(plain, "--profile", "opus").stdout
+    # a per-pane pick of the overlay changes that pane only; the rest of the per_pane mapping stays the file's
+    ov.write_text("profiles:\n  mixed:\n    coders:\n      per_pane:\n        mml-coder2: cross.coders\n")
+    got, base = run_profile(f).stdout.splitlines(), run_profile(plain).stdout.splitlines()
+    assert got[0] == "profile mixed" and got[2].startswith("mml-coder2: --kind codex -- -m gpt-6.1-sol ") and base[2].startswith("mml-coder2: --kind claude")
+    assert [x for i, x in enumerate(got) if i != 2] == [x for i, x in enumerate(base) if i != 2]
+    for bad in ("active: [unclosed", "- a list\n", "overlay: again.yaml\n"):
+        ov.write_text(bad)
+        r = run_profile(f)
+        assert r.returncode == 2 and "team_profile:" in r.stderr, bad
+
+
+def test_team_sh_starts_the_panes_as_the_overlay_says(tmp_path):
+    proc, st = run_team(tmp_path, profiles=WITH_OVERLAY, profiles_overlay="active: opus\n", **EVERYONE)
+    assert proc.returncode == 0, proc.stderr
+    assert "model profile: opus (" in proc.stderr and "WARN" not in proc.stderr
+    want = {r: claude_line(r) for r in ROLES if r.startswith("coder")}
+    want.update({r: codex_reviewer_line() for r in ROLES if r.startswith("reviewer")})
+    assert start_lines(st) == want
+
+
+def test_the_tracked_profiles_and_the_installed_overlay_resolve_every_pane():
+    """The tracked config/team-profiles.yaml with the overlay this checkout has (in ~/MML1 the installed one; none: the tracked values)."""
+    f = REPO / "config" / "team-profiles.yaml"
+    assert "\noverlay: local/team-profiles.local.yaml\n" in f.read_text()
+    r = run_profile(f)
+    assert r.returncode == 0, r.stderr
+    assert len(r.stdout.splitlines()) == 13
+
 ALL_ROLES = ["mml-coder", "mml-coder2", "mml-coder3", "mml-coder4", "mml-coder5", "mml-coder6",
              "mml-reviewer", "mml-reviewer2", "mml-reviewer3", "mml-reviewer4", "mml-reviewer5", "mml-reviewer6"]
 
 
-def _intact_team(tmp_path, drop=None, move=None, rebuild="0"):
-    """The state file records all twelve roles and the stub has each one live in its recorded pane, except `drop` (not
-    live at all) and `move` (live in another pane than the recorded one)."""
+def _intact_team(tmp_path, drop=None, move=None, rebuild="0", gone=(), unrecorded=(), all_enabled=False, env=None):
+    """The state file records all twelve roles and the stub has each one live in its recorded pane, except `drop` and
+    each of `gone` (not live at all), `move` (live in another pane than the recorded one) and each of `unrecorded` (no
+    state-file record either). `all_enabled` makes every role part of the run (the five extra worktrees, the five extra
+    reviewers); `env` adds switches (MML_REVIEWER3=0, ...)."""
+    gone = set(gone) | ({drop} if drop else set())
     recs = [(name, f"w9:p{200 + i}", f"term_{200 + i}") for i, name in enumerate(ALL_ROLES)]
-    agents = [(name, "w9:p299" if name == move else pane) for name, pane, _ in recs if name != drop]
-    return run_team(tmp_path, extra_agents=agents, orphans=recs, env_extra={"MML_TEAM_REBUILD": rebuild})
+    agents = [(name, "w9:p299" if name == move else pane) for name, pane, _ in recs if name not in gone]
+    recs = [r for r in recs if r[0] not in unrecorded]
+    lanes = {}
+    if all_enabled:
+        lanes = {"coder2": "ok", "coder3": "ok", "coder4": "ok", "coder5": "ok", "coder6": "ok", "reviewer2": True,
+                 "reviewer3": True, "reviewer4": True, "reviewer5": True, "reviewer6": True}
+    return run_team(tmp_path, extra_agents=agents, orphans=recs, env_extra={"MML_TEAM_REBUILD": rebuild, **(env or {})},
+                    **lanes)
 
 
 def test_an_intact_team_is_not_rebuilt_without_MML_TEAM_REBUILD(tmp_path):
@@ -4736,7 +4800,47 @@ def test_a_hook_below_the_server_process_runs_team_sh(tmp_path):
                           input='{"source":"startup"}', capture_output=True, text=True, timeout=60)
     assert proc.returncode == 0, proc.stderr
     deadline = time.time() + 30
-    while time.time() < deadline and "team setup starting" not in _hook_log_tail(tmp_path):
+    # past the hook gate: the team run_team built (mml-coder and mml-reviewer, the only roles in the run) is intact, so
+    # team.sh logs "team intact" and stops (m7-teamintact1); a broken team would log "team setup starting" instead
+    ran = ("team intact", "team setup starting")
+    while time.time() < deadline and not any(r in _hook_log_tail(tmp_path) for r in ran):
         time.sleep(0.2)
     tail = _hook_log_tail(tmp_path)
-    assert "outside a Herdr pane" not in tail and "team setup starting" in tail
+    assert "outside a Herdr pane" not in tail and "team intact" in tail
+
+
+# m7-teamintact1: the intact check reads the enable switches first, so a role left out of the run (the user closed
+# mml-reviewer3 and mml-reviewer4 on 2026-11-26 and set MML_REVIEWER3=0 / MML_REVIEWER4=0) never forces a rebuild.
+def _assert_intact_not_rebuilt(proc, st):
+    assert proc.returncode == 0, proc.stderr
+    assert "team intact" in proc.stderr
+    assert "closing existing" not in proc.stderr and "starting mml-" not in proc.stderr
+    assert not starts(st) and not [c for c in st["calls"] if c[:2] == ["pane", "close"]]
+
+
+@pytest.mark.parametrize("unrecorded", [(), ("mml-reviewer3", "mml-reviewer4")], ids=["records-kept", "records-gone"])
+def test_two_disabled_reviewers_whose_panes_are_gone_leave_the_team_intact(tmp_path, unrecorded):
+    proc, st = _intact_team(tmp_path, all_enabled=True, gone=("mml-reviewer3", "mml-reviewer4"), unrecorded=unrecorded,
+                            env={"MML_REVIEWER3": "0", "MML_REVIEWER4": "0"})
+    assert "mml-reviewer3 disabled (MML_REVIEWER3=0)" in proc.stderr
+    assert "mml-reviewer4 disabled (MML_REVIEWER4=0)" in proc.stderr
+    _assert_intact_not_rebuilt(proc, st)
+
+
+def test_an_enabled_reviewers_missing_pane_is_not_intact(tmp_path):
+    # only reviewer4 is switched off: reviewer3 is part of the run, so its gone pane forces the rebuild
+    proc, st = _intact_team(tmp_path, all_enabled=True, gone=("mml-reviewer3", "mml-reviewer4"),
+                            env={"MML_REVIEWER4": "0"})
+    assert proc.returncode == 0, proc.stderr
+    assert "team intact" not in proc.stderr
+    assert "closing existing" in proc.stderr
+    started = [c[2] for c in st["calls"] if c[:2] == ["agent", "start"]]
+    assert "mml-reviewer3" in started and "mml-reviewer4" not in started  # the rebuild never creates a disabled role
+
+
+def test_all_twelve_roles_enabled_and_live_are_intact(tmp_path):
+    proc, st = _intact_team(tmp_path, all_enabled=True)
+    for name in ALL_ROLES[1:6]:
+        assert f"{name} will work in" in proc.stderr  # each extra coder's worktree check passed: all twelve are in the run
+    assert "disabled (" not in proc.stderr
+    _assert_intact_not_rebuilt(proc, st)

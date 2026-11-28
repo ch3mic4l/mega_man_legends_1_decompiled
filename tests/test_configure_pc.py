@@ -852,7 +852,7 @@ def test_ninja_accepts_the_file_and_plans_every_object(tmp_path):
     (tmp_path / "build" / "us" / "ovl").mkdir()
     for f in ("st05.elf", "st05.bin"):
         (tmp_path / "build" / "us" / "ovl" / f).write_text("")
-    for f in ("gen_syms.py", "build_sdl3.py", "build_libchdr.py", "closure.py", "redux_fncov.py", "ovl_link.py"):
+    for f in ("gen_syms.py", "build_sdl3.py", "build_libchdr.py", "closure.py", "redux_fncov.py", "ovl_link.py", "build_rev.py"):
         (tmp_path / "tools" / "pc" / f).write_text("")
     (tmp_path / "tools" / "progress.py").write_text("")
     (tmp_path / "tools" / "ovl_symbols.py").write_text("")
@@ -1159,3 +1159,120 @@ def test_a_narrow_ninja_file_reads_the_same_as_a_wide_one(tmp_path, monkeypatch)
     def body(t):            # comments wrap as comments, with no `$`: left out
         return [ln for ln in unwrap(t).splitlines() if not ln.startswith("#")]
     assert narrow != wide and body(narrow) == body(wide)
+
+
+@pytest.mark.parametrize("sanitize", [False, True])
+def test_functest_revision_refreshes_after_head_moves(tmp_path, monkeypatch, sanitize):
+    """Exercise the generated link/state rules with a tiny invented C program, without game inputs or the farm."""
+    import os
+    import build_rev
+
+    monkeypatch.delenv(build_rev.ENV, raising=False)
+    build = "build/pc-san" if sanitize else "build/pc"
+    text, _ = generate(tmp_path, build=build, sanitize=sanitize)
+    parsed = edges(text)
+    binary = f"{build}/pc_functest"
+    # Keep the production link command's stamp suffix; substitute only its expensive game link.
+    rules = unwrap(text).splitlines()
+    link = next(line.strip().removeprefix("command = ") for i, line in enumerate(rules)
+                if i and rules[i - 1] == "rule linkfunctest")
+    link = "gcc main.c -o $out && " + link.split(" && ", 1)[1]
+    graph = f"rule linkfunctest\n  command = {link}\n"
+    state = f"{build}/functest-build-state"
+    if state in parsed:
+        assert parsed[state][0] == "buildstate"
+        assert f"{build}/force-build-state" in parsed[state][1].split()
+        assert parsed[f"{build}/force-build-state"][0] == "phony"
+        state_command = next(line.strip().removeprefix("command = ") for i, line in enumerate(rules)
+                             if i and rules[i - 1] == "rule buildstate")
+        state_rule = unwrap(text).split("rule buildstate\n", 1)[1].split("rule ", 1)[0]
+        assert "restat = 1" in state_rule
+        graph += f"rule buildstate\n  command = {state_command}\n  restat = 1\n"
+        graph += f"build {build}/force-build-state: phony\n"
+        graph += f"build {state}: buildstate {build}/force-build-state | tools/pc/build_rev.py\n"
+    # Use the real generated dependency: before the fix the state edge/input is absent.
+    implicit = [p for p in parsed[binary][1].split() if p in (state, "tools/pc/build_rev.py")]
+    graph += f"build {binary}: linkfunctest main.c | {' '.join(implicit)}\n"
+    (tmp_path / build).mkdir(parents=True, exist_ok=True)
+    (tmp_path / "build.ninja").write_text(graph)
+    (tmp_path / "tools/pc").mkdir(parents=True)
+    shutil.copy(ROOT / "tools/pc/build_rev.py", tmp_path / "tools/pc/build_rev.py")
+    (tmp_path / ".venv/bin").mkdir(parents=True)
+    (tmp_path / ".venv/bin/python").symlink_to(sys.executable)
+    (tmp_path / "main.c").write_text("int main(void) { return 0; }\n")
+    (tmp_path / ".gitignore").write_text("build/\n.venv/\n.ninja*\n")
+    env = {**os.environ, "GIT_AUTHOR_NAME": "Test", "GIT_COMMITTER_NAME": "Test",
+           "GIT_AUTHOR_EMAIL": "test@example.invalid", "GIT_COMMITTER_EMAIL": "test@example.invalid"}
+
+    def run(*args):
+        r = subprocess.run(args, cwd=tmp_path, env=env, text=True, capture_output=True, timeout=30)
+        assert r.returncode == 0, r.stdout + r.stderr
+        return r.stdout.strip()
+
+    run("git", "init", "-q")
+    run("git", "add", ".")
+    run("git", "commit", "-qm", "initial synthetic inputs")
+    first = run("git", "rev-parse", "HEAD")
+    run("ninja", binary)
+    assert build_rev.read(tmp_path / binary) == first[:12]
+    stamp = build_rev.sidecar(tmp_path / binary)
+    before = stamp.stat().st_mtime_ns
+    run("ninja", binary)
+    assert stamp.stat().st_mtime_ns == before  # restat prevents gratuitous links
+    run("git", "commit", "--allow-empty", "-qm", "HEAD moved")
+    second = run("git", "rev-parse", "HEAD")
+    run("ninja", binary)
+    assert build_rev.read(tmp_path / binary) == second[:12]
+    # An unrelated untracked file changes dirty state without recompiling the C input.
+    (tmp_path / "untracked-note").write_text("synthetic dirty-state control\n")
+    run("ninja", binary)
+    assert build_rev.read(tmp_path / binary) == second[:12] + "+dirty"
+    (tmp_path / "untracked-note").unlink()
+    run("ninja", binary)
+    assert build_rev.read(tmp_path / binary) == second[:12]
+    (tmp_path / "main.c").write_text("int main(void) { return 1; }\n")
+    run("ninja", binary)
+    assert build_rev.read(tmp_path / binary) == second[:12] + "+dirty"
+    # A dirty-to-clean transition must also refresh an otherwise unchanged link.
+    run("git", "add", "main.c")
+    run("git", "commit", "-qm", "changed synthetic input")
+    third = run("git", "rev-parse", "HEAD")
+    run("ninja", binary)
+    assert build_rev.read(tmp_path / binary) == third[:12]
+
+
+def test_functest_build_state_uses_snapshot_provenance_and_preserves_mtime(tmp_path, monkeypatch):
+    import build_rev
+
+    path = tmp_path / "state"
+    monkeypatch.setenv(build_rev.ENV, "a" * 40)
+    assert build_rev.main(["--state", str(path)]) == 0
+    assert path.read_text() == "a" * 40 + "\n"
+    before = path.stat().st_mtime_ns
+    build_rev.main(["--state", str(path)])
+    assert path.stat().st_mtime_ns == before
+    monkeypatch.setenv(build_rev.ENV, "b" * 40 + "+dirty")
+    build_rev.main(["--state", str(path)])
+    assert path.read_text() == "b" * 40 + "+dirty\n"
+    monkeypatch.setenv(build_rev.ENV, "none")
+    build_rev.main(["--state", str(path)])
+    assert path.read_text() == "none\n"
+
+
+def test_build_state_mid_write_failure_preserves_old_state(tmp_path, monkeypatch):
+    import build_rev
+
+    path = tmp_path / "state"
+    old = "a" * 40 + "\n"
+    path.write_text(old)
+    monkeypatch.setenv(build_rev.ENV, "b" * 40)
+
+    def interrupted_write(target, text, *args, **kwargs):
+        with target.open("w") as stream:
+            stream.write(text[:7])
+        raise OSError("synthetic mid-write failure")
+
+    monkeypatch.setattr(Path, "write_text", interrupted_write)
+    with pytest.raises(OSError, match="synthetic mid-write failure"):
+        build_rev.write_state(path)
+    assert path.read_text() == old

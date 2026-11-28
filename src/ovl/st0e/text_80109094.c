@@ -1306,9 +1306,10 @@ u8 *Model_table_entry(u32, u32);
 /* Initialise the first-mode object and create its child at the stage-specific position.
  * Set the matrix, flags and state, retain the child address at f48/f4A, then run the state step.
  * The child kind is unknown. */
-/* FAKEMATCH(D7): retain the assembly-derived early address of the real f2C member across exactly one call (R2, 2026-11-11). */
+/* Retained under the D7 refusal. */
+/* FAKEMATCH(D7): early member address held across a call (D7 refusal, 2026-10-26 / 2026-11-02). */
 void Stg_obj_init_child(StgRec *obj) {
-    u32 *scale_word = &obj->f2C; /* D7 R2 (2026-11-11): real u32 member; addiu s2, s0, 0x2C at 0x8010B8F4 precedes func_8002F9C4. */
+    u32 *scale_word = &obj->f2C; /* D7: early address of a real u32 member; addiu s2, s0, 0x2C at 0x8010B8F4 precedes func_8002F9C4. */
     StgRec *child;
 
     STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
@@ -1359,7 +1360,7 @@ void Stg_obj_init_child(StgRec *obj) {
 /* Test the lowered object position and advance the scene-flag transition.
  * Stop the message display when activated, play sound 0x17A once, and shrink the vertical scale.
  * On completion advance both objects; cancellation clears the player bit and scene flag. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(D7): early address retained across calls, refused 2026-10-26. */
 void Stg_scene_flag_wait_and_shrink(StgRec *rec) {
     StgPos marker_pos;
     u32 scene_flag;
@@ -1425,9 +1426,6 @@ void Stg_scene_flag_wait_and_shrink(StgRec *rec) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", Stg_scene_flag_wait_and_shrink);
-#endif
 
 /* State 2 of the child object's table (slot 0 Stg_obj_init_child): the release.
  * Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
@@ -1843,7 +1841,7 @@ call_last:
  * `int` and `unsigned` give 15 differing lines (score 1585, 688:700 B), `u8` / `u16` 7 lines (score 1400). The asm shows no width for
  * the latch: s2 is only set (addu zero, addiu 1, the sltu result) and copied to v0 by addu, never stored, loaded or extended
  * (Stg_row_spawn_walk.s, was func_8010C968.s: lines 10, 22-29, 46-71), so the narrow-counter ruling does not cover the
- * `s8`; the form is a lead (docs/hard-m7-cgenfam2.md).
+ * `s8`; the form is a lead (docs/hard/hard-m7-cgenfam2.md).
  * The 0x20 and 0x60 arms each write the row-to-actor copy (arm duplication, user 2026-11-02). The PS1 build is INCLUDE_ASM.
  * Functest: src/pc/functest/st13_Stg_row_spawn_walk.c (all three copies). */
 #ifdef NON_MATCHING
@@ -2106,7 +2104,7 @@ void Stg_obj_squash_init(StgRec *rec) {
 
 /* When Sce_flag_test(0x7B1) != 0 and the word at +0x44 equals Map_cell_tile(player pos): f08 = 2, f0B = 0x10,
  * func_8001DA8C(0x7B2), func_8001A050(0x105, &f38). */
-#ifdef NON_MATCHING
+/* FAKEMATCH(frame-pad): the unused pad[14] gives the original's 80 B frame (sp+16..71 unused); its frame siblings are in other overlays (refused 2026-11-04, 2026-11-07: same-file sibling only) */
 void Stg_door_open_on_flag_7B1_at_tile(StgRec *rec) {
     /* unused frame slot shared with the sibling functions st09:Stg_door_open_on_flag_7B1_at_tile, st09:Stg_door_open_on_flag_7B1_at_tile_b, st13:Stg_door_open_on_flag_7B1_at_tile (in other stage overlays): the same 80 B frame, registers saved at sp+72/76, unused local area sp+16..71 */
     s32 pad[14]; /* unused: the original frame is larger than the locals need */
@@ -2118,9 +2116,6 @@ void Stg_door_open_on_flag_7B1_at_tile(StgRec *rec) {
         func_8001A050(0x105, &rec->f38);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", Stg_door_open_on_flag_7B1_at_tile);
-#endif
 
 /* Sets the matrix at +0x18 to diagonal 0x1000 with the halfword at 0x18 = f0B << 8, RotMatrixY(f0C << 10, matrix
  * at +0x18); then f0B--; when f0B == 0: f08++, f00 &= 0xFD, Sound_queue_command(0x185, 0, 0), Sce_flag_clear(0x7B2),
@@ -2389,7 +2384,7 @@ void St0e_defer_record_48_free_D9D8(StgRec *rec) {
  * row's own type into a local StgSparkHead, the row words +0xC / +0x10 go to the named halfwords of f38, the halfwords +0x28..+0x2E are masked stores of the named
  * StgFx words f28 / f2C, and count 0 stops through PC_HOOK(break_trap) where the asm traps. Masked objdiff: 133 lines, 656 B vs 520 (score 9694; r1's union-cast form
  * was score 15). The two blockers for MATCHING: the class-E word stores over f38 (computed-pair macro, m7-d16macros1) and the halfword stores over f28 / f2C
- * (docs/hard-m7-cgen1c.md).
+ * (docs/hard/hard-m7-cgen1c.md).
  *
  * A ring of `count` sparks around the position `pos` (three halfwords): the first angle is rand() & 0xFFF, each spark advances it by 0x1000 / count plus rand() & 0x3F (drawn after a missing record too).
  * Every spark takes a record from func_80031618 (none: skipped) and sets kind 1, 0x11, the byte f3 = `kind`, the byte f0C = `idx` and the word f18 = 0x2E808080. `kind` 0 reads the row `idx` of the 0x10-byte table

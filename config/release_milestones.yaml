@@ -9217,7 +9217,7 @@ milestones:
   start: card-earned-cardon-arrival-survey
   cd_timing: cpu
   frames: 30548
-  evidence: docs/pc-playthrough-segroute65.md; earned loadout and input-earned Woods via card-earned-woods-license (P-S75); no forge; three keys and chapter-4 finish by inputs; m7-pcplay75 walks the last area-2 visit live (no hit, the same kind-26 kill flags) to the area-1 door, the rest the original presses moved by -2088 (docs/hard-m7-pcplay75.md)
+  evidence: docs/pc-playthrough-segroute65.md; earned loadout and input-earned Woods via card-earned-woods-license (P-S75); no forge; three keys and chapter-4 finish by inputs; m7-pcplay75 walks the last area-2 visit live (no hit, the same kind-26 kill flags) to the area-1 door, the rest the original presses moved by -2088 (docs/hard/hard-m7-pcplay75.md)
   press_file: config/pc_play_seg_cardon_earned_keys.press
   input_sha256: 5f5f5b5315bd707c7e20a07001415ab74aea34a74fa07fb2b35e148a9ae3af9b
   card:
@@ -11200,7 +11200,7 @@ milestones:
   start: card-lake-earned-mb-ruins
   cd_timing: cpu
   frames: 13002
-  evidence: 'docs/hard-m7-pcplay76.md (m7-pcplay76): a new key1 press file, config/pc_play_seg_lake_earned_mb_key1.press (g3''s
+  evidence: 'docs/hard/hard-m7-pcplay76.md (m7-pcplay76): a new key1 press file, config/pc_play_seg_lake_earned_mb_key1.press (g3''s
     presses to 11282, then livewalk routes), played without a hit (life 80 at the save at 13000) to the same end place, s0/s3/s4 consumed
     as before; captured in build/pc/p76/cc/K1rep/probe.log. Baseline: m7-pcplay57''s replay of segroute71''s key1 inputs on the Machine
     Buster branch (max life 80, wsel 11; docs/pc-playthrough.md), life 50 at its save. No forge inherited (the Woods 0x604 forge via

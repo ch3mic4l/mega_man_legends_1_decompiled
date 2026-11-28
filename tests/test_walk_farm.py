@@ -155,6 +155,19 @@ def walks(env):
     return json.loads(env.results.read_text())["walks"]
 
 
+def test_default_report_path_creates_hard_directory(env, monkeypatch):
+    root = env.work / "checkout"
+    root.mkdir()
+    monkeypatch.setattr(wf, "ROOT", root)
+    env.give_cards([1])
+    args = env.walk_args("1", "1")
+    index = args.index("--out")
+    del args[index:index + 2]
+    assert wf.OUT_DOC == "docs/hard/hard-m7-farmwalk1.md"
+    assert wf.main(args) == 0
+    assert (root / wf.OUT_DOC).is_file()
+
+
 def test_reach_and_stop_are_data_and_the_table_is_ranked(env, capsys):
     env.give_cards([1, 9])
     env.cfg(walks={"s09x1": "stop:st09:func_80105870:356", "s09x2": "stop:st09:func_80105870:356", "s09x3": "stop:st09:func_801088B0:476", "s01x1": "stop:main:func_80046438:400"})

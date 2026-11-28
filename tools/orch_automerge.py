@@ -16,13 +16,19 @@ on the merged tree and commits). Then it says what happened and exits, so the or
 
 A merge FAILED whose output has mergetip.sh's `CHECK FAILED` line holds that tip at that revision (`.team/orch/checkfailed.json`,
 m7-orchtool2): later polls pass it over (said once on stdout, no am log, so only the first failure wakes the orchestrator) until the
-tip's revision changes; other ready tips merge meanwhile. A conflict or other failure is not held.
+tip's revision changes; other ready tips merge meanwhile. A conflict or other failure is not held. The hold keeps the CHECK FAILED line as
+its reason (`why`), which tools/flowreport.py shows; mergetip.sh's demotion tripwire (tools/demotecheck.py, m7-demtrip1) ends in such a
+line before any merge (`CHECK FAILED (demotions no brief names: unit:name, ...)`), so a tip with an unnamed demotion is held this way.
+mergetip.sh's `MERGE REFUSED (git: ...)` line (m7-mergefail1: git refused the merge itself, e.g. a dirty tracked file on master the tip
+changes; nothing touched, no check run) holds the tip the same way, with the line as its reason, until its revision changes or master's
+tree does (HEAD and `git status --porcelain`, `tree` in the hold): one wake for the refusal, a retry once the tree is cleaned.
 
 The line goes to stdout and, with the merge command's last lines, to `.team/orch/am-MMDD-HHMM.log`. It does nothing while
 `.git/MERGE_HEAD` exists (a merge is open) or while a gate runs (`tools/orch/gate.sh` holds `.team/orch/gate.lock`; m7-gatelock1,
 2026-11-17): it keeps polling and says once on stdout `orch_automerge: waiting for gate N (...)`, not in an am log, so nobody wakes.
 A gate that takes its lock between the probe and the merge makes mergetip.sh refuse with exit 3 (nothing touched): that is the same
-"not now" (the waiting line, the tip stays ready, the next poll retries it), never `merge FAILED`. One instance at a time (`.team/orch/automerge.lock`; a second exits 4). --once looks once
+"not now" (the waiting line, the tip stays ready, the next poll retries it), never `merge FAILED`; so is its exit 3 for another running
+mergetip.sh or a merge opened after the probe (m7-mergeguard1: said once on stdout, `orch_automerge: mergetip.sh refused: ...`). One instance at a time (`.team/orch/automerge.lock`; a second exits 4). --once looks once
 (exit 3 when no tip is ready); --dry-run says what it would merge and merges nothing. Tests: tests/test_orch_automerge.py.
 
 No verdict (m7-tiptest1, 2026-11-20): a tip whose test ended `failed` with a result that says `NO VERDICT` (tools/servbot_ci_local_check.sh:
@@ -43,6 +49,7 @@ tools/orch_wake.py does not wake for a NO VERDICT tip test while a retest is sti
 """
 import argparse
 import fcntl
+import hashlib
 import json
 import os
 import re
@@ -62,8 +69,14 @@ RETESTS_FILE = ".team/orch/retests.json"                    # {tip id: {"jobs": 
 #                                                                          "src": the failed job it replaces, "rev": that tip revision}}
 #                                                              (saved before the first `tip edit`; a bare job id is the old form, no source)
 NO_VERDICT_RE = re.compile(r"(?:^|: )NO VERDICT\b")
-HELD_FILE = ".team/orch/checkfailed.json"                  # {tip id: {"rev": the revision whose merge said CHECK FAILED, "said": bool}}
+HELD_FILE = ".team/orch/checkfailed.json"                  # {tip id: {"rev": the revision whose merge said CHECK FAILED, "said": bool,
+#                                                              "lane", "why": that CHECK FAILED line, "since": epoch (m7-demtrip1; read by
+#                                                              tools/flowreport.py; older entries lack the three);
+#                                                              a MERGE REFUSED hold also has "tree": master's tree_state() then}}
 CHECK_FAILED_RE = re.compile(r"^CHECK FAILED\b", re.M)     # mergetip.sh's line for a failed check on the merged tree (m7-orchtool2)
+REFUSED_RE = re.compile(r"^MERGE REFUSED\b", re.M)         # its line for a merge git refused, nothing touched (m7-mergefail1): held like
+#                                                              CHECK FAILED, the hold also ending when master's tree changes ("tree")
+BUSY_RE = re.compile(r"^mergetip\.sh: (another mergetip\.sh is running|a merge is open)", re.M)   # its other exit 3 (m7-mergeguard1)
 
 
 def no_verdict(tip):
@@ -185,6 +198,18 @@ class Shell:
 
     def gate_running(self):
         return gate_running(self.root)
+
+    def tree_state(self):
+        """master's HEAD and `git status --porcelain` (untracked files too): what a git refusal of the merge depends on, or None."""
+        try:
+            h = subprocess.run(["git", "rev-parse", "HEAD"], cwd=self.root, capture_output=True, text=True, timeout=60)
+            st = subprocess.run(["git", "status", "--porcelain=v1", "-z", "--untracked-files=all"], cwd=self.root, capture_output=True,
+                                text=True, timeout=120)
+        except (OSError, subprocess.SubprocessError):
+            return None
+        if h.returncode or st.returncode:
+            return None
+        return hashlib.sha256((h.stdout + "\0" + st.stdout).encode()).hexdigest()
 
 
 def attach(sh, tip, p):
@@ -313,27 +338,33 @@ def held_back(sh, tips, note=None, dry_run=False):
     held = sh.load_held()
     changed = False
     out = []
+    tree = None
     for t in tips:
         h = held.get(t.get("id"))
+        if h is not None and "tree" in h and tree is None:
+            tree = sh.tree_state()                           # read once per poll, only when a MERGE REFUSED hold is there
         if h is None:
             out.append(t)
-        elif h.get("rev") != t.get("rev"):
-            held.pop(t["id"])                                # a new revision: merged again like any ready tip
+        elif h.get("rev") != t.get("rev") or ("tree" in h and (h["tree"] is None or tree is None or h["tree"] != tree)):
+            held.pop(t["id"])                                # a new revision, or master's tree changed after a refusal: merged again
             changed = True
             out.append(t)
         elif not h.get("said"):
             h["said"] = changed = True
             if note:
-                note(f"orch_automerge: tip {t['id']} ({t.get('lane')} {(t.get('rev') or '?')[:9]}) is held: its merge said CHECK FAILED "
-                     "at this revision; not merged again until its revision changes")
+                note(f"orch_automerge: tip {t['id']} ({t.get('lane')} {(t.get('rev') or '?')[:9]}) is held: "
+                     + ("git refused its merge on master's tree; not merged again until its revision or master's tree changes"
+                        if "tree" in h else "its merge said CHECK FAILED at this revision; not merged again until its revision changes")
+                     + (f": {h['why']}" if h.get("why") else ""))
     if changed and not dry_run:
         sh.save_held(held)
     return out
 
 
-def step(sh, queue, merge_cmd, dry_run=False, say=None, note=None):
+def step(sh, queue, merge_cmd, dry_run=False, say=None, note=None, busy=None):
     """One look -> (the event line, the lines for the log), or None when there is nothing to do. A running gate is "not now", like an
-    open merge; `say(N)` hears of it. A tip held after a CHECK FAILED merge at its revision is passed over (`held_back`)."""
+    open merge; `say(N)` hears of it. mergetip.sh's other exit 3 (another mergetip.sh runs, or a merge is open: m7-mergeguard1) is
+    "not now" too; `busy(WHY)` hears of it. A tip held after a CHECK FAILED merge at its revision is passed over (`held_back`)."""
     if sh.merge_open():
         return None
     gate = sh.gate_running()
@@ -357,14 +388,22 @@ def step(sh, queue, merge_cmd, dry_run=False, say=None, note=None):
     rc, output = sh.merge(argv)
     if rc == GATE_REFUSED:                                   # a gate won the race after the probe: not now; the next poll retries the tip
         m = re.search(r"mergetip\.sh: gate (\S+) is running", output)
-        if say:
+        b = BUSY_RE.search(output)
+        if b and not m:                                      # another mergetip.sh runs, or a merge opened after the probe (m7-mergeguard1)
+            if busy:
+                busy(b.group(1))
+        elif say:
             say(m.group(1) if m else (sh.gate_running() or "?"))
         return None
     tail = [x for x in output.splitlines() if x.strip()][-6:]
     if rc != 0:
-        if CHECK_FAILED_RE.search(output) and not dry_run:  # the same revision would fail the same check: hold it until it moves
-            held = sh.load_held()
-            held[t["id"]] = {"rev": rev, "said": False}
+        why = CHECK_FAILED_RE.search(output) or REFUSED_RE.search(output)
+        if why and not dry_run:                              # the same revision would fail the same check: hold it until it moves
+            held = sh.load_held()                            # (a refusal: until it moves or master's tree changes; m7-mergefail1)
+            line = output[why.start():].split("\n", 1)[0].strip()
+            held[t["id"]] = {"rev": rev, "said": False, "lane": lane, "why": line[:400], "since": time.time()}
+            if why.re is REFUSED_RE:
+                held[t["id"]]["tree"] = sh.tree_state()
             sh.save_held(held)
         return f"AUTOMERGE merge FAILED {lane} {rev} (tip {t['id']}): {tail[-1][:200] if tail else f'exit {rc}'}", tail
     sha = sh.head()
@@ -397,9 +436,14 @@ def main(argv=None):
             told.add(gate)
             print(f"orch_automerge: waiting for gate {gate} (.team/orch/gate.lock is held); no merge until it ends", flush=True)
 
+    def busy(why):
+        if why not in told:                                  # once per reason, on stdout only, like the gate line
+            told.add(why)
+            print(f"orch_automerge: mergetip.sh refused: {why}; no merge until it is free (the tip stays ready)", flush=True)
+
     while True:
         ev = retest(sh, a.queue, a.dry_run, say=lambda m: print(m, flush=True))
-        got = (ev, []) if ev else step(sh, a.queue, a.merge, a.dry_run, say, note=lambda m: print(m, flush=True))
+        got = (ev, []) if ev else step(sh, a.queue, a.merge, a.dry_run, say, note=lambda m: print(m, flush=True), busy=busy)
         if got:
             event, tail = got
             print(event)

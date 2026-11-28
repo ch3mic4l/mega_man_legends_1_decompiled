@@ -621,7 +621,7 @@ void Subcity_restore_key_door_node(StgRec *door) {
 }
 
 /* f09 == 0: D_800C356C = 1, D_800C356E = 0x1D; with temp = D_800C1B61[0] * 10 the halfwords D_800C3560[0], D_800C3562[0], D_800C3564[0] and D_800C356A[0] are loaded from D_80115258, D_8011525A, D_8011525C and D_8011525E at offset temp, D_800C3571[0] = 0xFF, D_800C356D[0] = 0, D_800C3570[0] = 2, D_800C356F = D_80115260[temp], f09 += 1 and it returns. Otherwise, when D_800C356C is 2: D_800C356C = 3, func_80042314(D_800B51B0) and f08 = 2. */
-/* FUNCTIONAL: functest st1d_Subcity_request_area_reentry; only the byte-offset cast reads match (refused), the typed row is 24 lines, 308/304 B (docs/hard-m7-retry20c.md). */
+/* FUNCTIONAL: functest st1d_Subcity_request_area_reentry; only the byte-offset cast reads match (refused), the typed row is 24 lines, 308/304 B (docs/hard/hard-m7-retry20c.md). */
 #ifdef NON_MATCHING
 void Subcity_request_area_reentry(StgRec *rec) {
     s32 row_offset;
@@ -666,7 +666,7 @@ void Stg_set_mode_1(StgRec *rec) {
 extern StgSpawnMap D_80115220[];
 extern u32 D_8011A758;
 
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st1d_Stg_spawn_pass_nodes.c); not matched (docs/hard-m7-cgen1h.md): this form (two written-out
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st1d_Stg_spawn_pass_nodes.c); not matched (docs/hard/hard-m7-cgen1h.md): this form (two written-out
  * groups, numeric STAGE_IDX tile reads, s8 done flags) is 32 differing lines, 1252 B against 1248, all but one only relocation names: group 1's `li` of match is not in the
  * branch delay slot. The word store over f44/f46 (tile index, 0) needs the computed-pair macro (2026-11-10, not written yet), so it cannot be MATCHING before that.
  * The spawn pass of the stage-object step Subcity_step_spawn_nodes_or_facing_tint (a variant of Stg_spawn_pass's tile walk): when the table D_80115220 has an entry for the stage and entry point
@@ -1019,7 +1019,7 @@ extern u16 D_801154DC[];
  * halfword of the slot's area in main's image-word table D_800AD168, the number of halfwords, and a blend flag. With the flag set every halfword of the image at the address
  * in +0x14 is blended toward the one at the address in +0x18: each 5-bit channel moves by ticks_shown of entry_ticks, and the result is stored with bit 15 set. With the flag clear
  * the halfwords at the address in +0x14 are copied into the area in blocks of 32 bytes (func_800176DC), only when the tick ticks_shown is 0. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(frame-pad): the unused frame local gives the original's 48 B frame (ra at sp+40, nothing else live in it); its frame siblings are in other overlays (refused 2026-11-04, 2026-11-07: same-file sibling only) */
 void Stg_anim_palette_step(StgAnim *a) {
     /* unused frame slot shared with the sibling Stg_anim_palette_step functions (st00 text_80118B1C.c and the others): the same 48 B frame,
      * ra saved at sp+40 and nothing else live in it, so the original frame is 0x10 bytes larger than the live locals need (kept for the match) */
@@ -1049,9 +1049,6 @@ void Stg_anim_palette_step(StgAnim *a) {
         func_800176DC(PS1_P(u8, a->prev_image), D_800AD168 + base * 2, n / 16);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801108AC", Stg_anim_palette_step);
-#endif
 
 /* Moves the animation record to its next command (called by Stg_anim_update); -1 when the list has ended.
  * Steps the animation script of a. prev_image = cur_image. With the control byte ctl of the

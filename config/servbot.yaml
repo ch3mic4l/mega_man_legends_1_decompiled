@@ -2,13 +2,19 @@
 #   servbot queue add mml --config ~/MML1/config/servbot.yaml
 # Relative paths are relative to `root` (the main checkout, one level above this file). Nothing in this file is game data.
 root: ..
+# Per-day choices (m7-cfgsplit1, speedup 2026-11-26 item 4.3): which panes are enabled and each pane's model live in the untracked, gitignored
+# overlay below (relative to this file's directory), laid on top of this file by Servbot's load_config (mappings merge key by key, other values
+# replace; a missing overlay = the defaults here). Edit the overlay, not this file, for a pause, a model switch or a closed pane:
+# tools/cfgoverlay.py set-pane config/servbot.yaml PANE model=M enabled=false; tools/cfgoverlay.py show config/servbot.yaml prints the result.
+overlay: local/servbot.local.yaml
 docs: docs/lane-rules.md       # read from the main checkout, so a lane's older branch does not matter (the short sheet: user 2026-10-24, lower token use)
 read_first: [CLAUDE.md, docs/legal.md]
 templates: config/servbot-templates
 brief_dir: .team/briefs
 report_dir: .team
 worker_env: [MML_ROLE]         # team.sh and session_cycle.py set it (even empty) in every worker pane: only the orchestrator adds tasks
-never_dispatch: orchestrator
+never_dispatch: '(^|\W)MML Orchestrator$|^(mml-)?orchestrator$'   # 2026-11-24: the exact title and name only; a bare 'orchestrator' refused Codex reviewers titled "Review orchestrator ..."
+prompt_extra: "Also allowed (orchestrator 2026-11-25): read-only `servbot show ID` and `servbot ls` on any task (the live-claim test your brief asks for), and the servbot calls the project tools make for you (tools/pc/functest_farm.py `servbot current`, tools/namepreflight.py, tools/checksummary.py). These change nothing."   # 2026-11-25 21:00: stgapply76 r1 BLOCKED reading the dispatch line as forbidding these reads
 
 # When a report counts as finished. A coder report ends with `STATUS: DONE|BLOCKED`; every MML1 review ends with its verdict and then `REVIEW: DONE`
 # (the orchestrator's watchers rely on that format): the verdict is the non-empty line right above the closing line, and a review that has its verdict
@@ -22,44 +28,99 @@ done_markers:
 # Codex keeps its session id through /new: an unchanged id is accepted as a reset only when the counter moved and the screen ends exactly like a fresh start:
 # the banner at the top of the screen (`>_ OpenAI Codex (v...`, nothing before it), the empty prompt, the footer, and no transcript line (a line starting with a bullet,
 # a corner or a prompt arrow, or one naming "OpenAI Codex") in between or below. Checked against a real fresh screen (Codex v0.163.0, /new on mml-reviewer, 2026-10-23).
+# agy (Antigravity CLI) panes: /clear, the menu Enter, then this screen at the very end is the only reset evidence (no session id; counters do not
+# move on /clear). Checked 2026-11-24 23:15 against the real post-/clear screen (.team/effort-test/agy/fresh-screen-after-clear-redacted.txt: blank lines
+# between the banner and the tips; no remote-control block after /clear) and refused for a typed prompt, a transcript line and the startup screen.
+agy:
+  fresh_screen: '(?m)^[^\n]*Antigravity CLI \d+(?:\.\d+)*[ \t]*\n(?:(?![ \t]*[┃─>•])[^\n]*\n){4}(?:[ \t]*\n)*(?:[ \t]*┃[^\n]*\n)*─{10,}[ \t]*\n>[ \t]*\n(?:[ \t]*\n)*─{10,}(?:\n(?![ \t]*[>┃•])[^\n]*){0,2}\Z'
 codex:
   fresh_screen: '(?ms)\A\s*[^\n]*>_ OpenAI Codex \(v[^\n]*\n(?:(?!^[ \t]*(?:•|└|›)|[^\n]*OpenAI Codex).)*^›[ \t]*Ask Codex to do anything[ \t]*\n(?:(?!^[ \t]*(?:•|└|›)|[^\n]*OpenAI Codex).)*\Z'
 
-# Every coder task carries a lane (--lane): the lane names the worktree and branch the brief tells the coder to work in; refused at `add` otherwise.
-require_lane: {tiers: [haiku, sonnet, opus]}
+# Claude Code relaunch (Servbot claudefresh1, m7-claudefresh1 r1; user 2026-11-27 ~19:05: "make sure the opus coder panes exit and relaunch claude code
+# when they are done with their current tasks so they also have the latest versions of claude code running"). Before a free Claude pane gets its next
+# task, Servbot compares the version it runs with `claude --version`; an older one is quit and started again with this line, then dispatched as usual.
+# The line comes from a command, not a list here: the active team profile and today's overlay decide each pane's model, effort and flags
+# (config/team-profiles.yaml, the same lines team.sh starts the panes with), and a copied list would drift at the next profile switch. A pane the
+# profile does not run as Claude makes the command exit 4: that relaunch fails and the pane is skipped, never started as Claude.
+claude:
+  start: {command: [.venv/bin/python, tools/team_profile.py, --file, config/team-profiles.yaml, --start-args, '{name}']}
+
+# The models a task may ask for (`servbot add --model`) and a pane may run. `agent` is the program in the pane; `provider` is who makes the model.
+# Labels (Servbot sblabels1, m7-sblabels1 r1; user 2026-11-27 ~14:05): a task and a pane each carry `model` (the real model id below), `effort`
+# (one of `efforts:`), `role` and free labels; a pane takes a task when every label the task names equals the pane's, and one the task leaves out
+# matches any pane (`--effort '>=medium'`: medium or above). A pane's model + effort must equal what its active team profile starts it with
+# (config/team-profiles.yaml; tests/test_servbot_config.py checks it), so the label is the running pane's.
+# config/team-profiles.yaml says which pane runs which model at which effort.
+models:
+  claude-haiku-5-5: {agent: claude, provider: anthropic}
+  claude-sonnet-5-5: {agent: claude, provider: anthropic}
+  claude-opus-5-5: {agent: claude, provider: anthropic}
+  gpt-6.1-sol: {agent: codex, provider: openai}
+  gpt-6.2-sol: {agent: codex, provider: openai}
+  gpt-6.1-terra: {agent: codex, provider: openai}
+  gemini-4-neon: {agent: agy, provider: google}          # agy's own model id fuses the effort (`--model gemini-4-neon-medium`); here it is two labels
+  # Aliases: the old single names, so `servbot add --model X`, queued tasks and the store keep their meaning (`servbot migrate` rewrites stored
+  # rows to the labels). The fused `-high` names leave the effort open on purpose: the panes they named ran at medium (opus-5.5-high reviewers
+  # since 11-25, gpt-6.1-sol-high coders since 11-25), so pinning `high` would strand every task queued under them. Ask for an effort with --effort.
+  haiku: {model: claude-haiku-5-5}
+  sonnet: {model: claude-sonnet-5-5}
+  opus: {model: claude-opus-5-5}
+  codex: {model: gpt-6.1-sol}                    # the Codex reviewers' model (profile opus.reviewers: gpt-6.1-sol medium, user 2026-11-24 19:32)
+  gpt-6.1-terra-high: {model: gpt-6.1-terra}
+  gpt-6.1-sol-high: {model: gpt-6.1-sol}
+  gpt-6.2-sol-high: {model: gpt-6.2-sol}
+  opus-5.5-medium: {model: claude-opus-5-5, effort: medium}
+  opus-5.5-high: {model: claude-opus-5-5}
+  neon: {model: gemini-4-neon}
+  neon-high: {model: gemini-4-neon, effort: high}  # never used by a pane: its name can be honest
+efforts: [low, medium, high, xhigh, max]   # lowest first: what `--effort '>=E'` compares by (Claude --effort, Codex model_reasoning_effort)
+
+# User 2026-10-29: a review always comes from another provider than the code it reviews (`servbot add --role review --of TASK`).
+cross_provider_reviews: true  # back on 2026-11-09 (user: reviewers Codex Sol medium); Opus-reviews-Opus exception of 11-08 ended
+
+# One shared queue (user 2026-11-26 20:40, speedup item 11): a coder task names the coder type it needs (--model) and, as a rule, no lane; any free pane
+# of that model takes it and its worktree binds at the first reservation. --lane only for a technical reason (it builds on unmerged commits of that lane,
+# or needs files that exist in one worktree only); the brief says which. Was: every coder model required a lane.
+require_lane: {models: []}
 
 # The panes servbot dispatch may give tasks to (a pane not listed here is never touched; the orchestrator's is refused by name and title).
-# key = the herdr agent name. tier: haiku|sonnet|opus|codex. kind: claude (`/clear`) or codex (`/new`). lane: a task bound to a lane goes only to a
+# key = the herdr agent name. model: one of `models` (its agent decides the reset: claude `/clear`, codex `/new`); effort: the one effort the
+# pane's agent runs at (the team profile's `effort`); a pane takes a task when the task's labels match (above). lane: a task bound to a lane goes only to a
 # pane of that lane (reviewers have none). sections: the sections of `docs` the prompt names.
 # worktree: the cwd the pane must have (~ expands): one path, a list of allowed paths, or `task` (the task's own --worktree; a task that names none is
 # not given to it). A task bound with --worktree goes only to a pane that lists that path (or takes the task's) and sits exactly there. branch: the
 # lane's branch, for the brief's {{branch}} (a `task` pane takes it from the task: --set branch=NAME).
-# enabled: false leaves a pane out (`servbot dispatch --pane NAME` selects a subset too).
+# enabled: false leaves a pane out (`servbot dispatch --pane NAME` selects a subset too). model, effort and enabled are per-day choices: the overlay's.
 panes:
+  # The defaults below are the stable binding of each pane (lane, branch, worktree, sections, roles) and a default model + effort (profile lean's
+  # defaults); the overlay states every pane's model, effort and `enabled` for today (with the dated reason as a comment). mml-neon is started by hand, never by team.sh: off unless the overlay
+  # turns it on.
   mml-coder:
-    {tier: sonnet, kind: claude, lane: lane1, worktree: task, sections: [Coder rules]}   # its worktree is per task (now ~/MML1-farmhits, branch farmhits)
+    {model: gpt-6.1-sol, effort: medium, lane: lane1, branch: farmhits, worktree: ~/MML1-farmhits, sections: [Coder rules], roles: [code]}   # fixed worktree from 11-26 20:50 (item 11: a `task` pane never takes unbound tasks)
   mml-coder2:
-    {tier: sonnet, kind: claude, lane: decomp, branch: decomp, worktree: ~/MML1-decomp, sections: [Coder rules]}
+    {model: claude-opus-5-5, effort: medium, lane: decomp, branch: decomp, worktree: ~/MML1-decomp, sections: [Coder rules], roles: [code]}
   mml-coder3:
-    {tier: sonnet, kind: claude, lane: lane3, branch: lane3, worktree: ~/MML1-lane3, sections: [Coder rules]}
-  mml-coder4:
-    {tier: sonnet, kind: claude, lane: lane4, branch: lane4, worktree: ~/MML1-lane4, sections: [Coder rules]}
+    {model: gpt-6.1-sol, effort: medium, lane: lane3, branch: lane3, worktree: ~/MML1-lane3, sections: [Coder rules], roles: [code]}
+  mml-coder4:  # claude-opus-5-5 or gemini-4-neon (medium): .team/orch/lane4-switch.sh writes the overlay's choice; team.sh starts it as Claude
+    {model: claude-opus-5-5, effort: medium, lane: lane4, branch: lane4, worktree: ~/MML1-lane4, sections: [Coder rules], roles: [code]}
   mml-coder5:
-    {tier: opus, kind: claude, lane: swfix, branch: swfix, worktree: ~/MML1-swfix, sections: [Coder rules]}
+    {model: gpt-6.1-sol, effort: medium, lane: swfix, branch: swfix, worktree: ~/MML1-swfix, sections: [Coder rules], roles: [code]}
   mml-coder6:
-    {tier: opus, kind: claude, lane: lane6, branch: lane6, worktree: ~/MML1-lane6, sections: [Coder rules]}
+    {model: gpt-6.1-sol, effort: medium, lane: lane6, branch: lane6, worktree: ~/MML1-lane6, sections: [Coder rules], roles: [code]}
+  mml-neon:  # Antigravity CLI, Gemini 4 Neon medium; started by hand in the "MML Lane 6" tab, not by team.sh
+    {model: gemini-4-neon, effort: medium, lane: neon, branch: neon, worktree: ~/MML1-neon, sections: [Coder rules], enabled: false, roles: [code]}
   mml-reviewer:
-    {tier: codex, kind: codex, worktree: ~/MML1, sections: [Reviewer rules]}
+    {model: claude-opus-5-5, effort: medium, worktree: ~/MML1, sections: [Reviewer rules], roles: [review]}
   mml-reviewer2:
-    {tier: codex, kind: codex, worktree: ~/MML1, sections: [Reviewer rules]}
+    {model: claude-opus-5-5, effort: medium, worktree: ~/MML1, sections: [Reviewer rules], roles: [review]}
   mml-reviewer3:
-    {tier: codex, kind: codex, worktree: ~/MML1, sections: [Reviewer rules]}
+    {model: claude-opus-5-5, effort: medium, worktree: ~/MML1, sections: [Reviewer rules], roles: [review]}
   mml-reviewer4:
-    {tier: codex, kind: codex, worktree: ~/MML1, sections: [Reviewer rules]}
+    {model: claude-opus-5-5, effort: medium, worktree: ~/MML1, sections: [Reviewer rules], roles: [review]}
   mml-reviewer5:
-    {tier: codex, kind: codex, worktree: ~/MML1, sections: [Reviewer rules]}
+    {model: gpt-6.1-sol, effort: medium, worktree: ~/MML1, sections: [Reviewer rules], roles: [review]}
   mml-reviewer6:
-    {tier: codex, kind: codex, worktree: ~/MML1, sections: [Reviewer rules]}
+    {model: gpt-6.1-sol, effort: medium, worktree: ~/MML1, sections: [Reviewer rules], roles: [review]}
 
 # `servbot job add --kind farm` without --host/--cwd; the watcher lists this directory. The web page's Farm section shows the running and queued jobs (`show`
 # defaults to them) with a short label: label_strip drops the permuter keys' `mml-pf-<hash>-<stamp>-<pid>-sN-` prefix, so `func_80029B10-a0` shows.
@@ -83,8 +144,22 @@ jobs:
 tips:
   approve: '^VERDICT: APPROVE$'
   test: {type: farmtest, args: {steps: "pc-check,pc-test-farm"}}
+# What a tip's revision contains (Servbot sbgaps1, m7-sbgaps1 r1): `tip add` adds every other task with unmerged commits in the lane's
+# merge-base(master, REV)..REV (a task that ran on the lane and whose report's `Tested:` or `tip` SHA is there, or whose commit tag is in a
+# message there); one not approved keeps the tip held. The dispatcher uses the same search to keep unbound tasks off lanes holding unreviewed
+# work. Commit subjects end with `(m7-NAME rN)`: the tag of task mml-m7-NAME-rN.
+git:
+  base: master
+  commit_tag: {task: '^mml-(?P<name>.+)-r(?P<round>\d+)$', text: '({name} r{round})'}
 
 web:
   status:
     - {name: Swarm, command: [.venv/bin/python, tools/servbot_status.py, swarm]}
     - {name: Runner, command: [.venv/bin/python, tools/servbot_status.py, runner]}
+# Pre-review check (user 2026-11-24: "Do your recommendations for both"; Servbot ee874d2, lane4 m7-prereview1): before a code task's
+# review starts, master's reportlint checks the report; a failure sends the task back to its lane with the output (2 retries, then failed).
+# Absolute paths: master's reportlint and venv, so a lane tree that has not merged master yet cannot break it.
+pre_review:
+  command: ["/home/chris/MML1/.venv/bin/python", "/home/chris/MML1/tools/reportlint.py", "{report}", "--brief", "{brief}", "--tree", "{worktree}", "--pre-review"]
+  retries: 2
+  timeout: 300

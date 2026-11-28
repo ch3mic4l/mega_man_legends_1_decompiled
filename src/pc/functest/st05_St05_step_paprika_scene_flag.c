@@ -48,6 +48,5 @@ void functest_st05_St05_step_paprika_scene_flag(void) {
     }
     ft_gen_hook = old_hook;
     memcpy(ps1ram, saved, PS1_RAM_SIZE);
-    FT_CHECK(ft_gen_hook == old_hook);
     free(expected); free(saved); expected = NULL;
 }

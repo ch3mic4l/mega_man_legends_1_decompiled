@@ -27,7 +27,8 @@
 # MML_CODER_DIR is mml-coder's worktree (default $HOME/MML1-farmhits, branch farmhits: Servbot does not dispatch to mml-coder in our own
 # checkout); missing or unusable, mml-coder starts in our directory as before.
 # Each coder and reviewer starts with the agent, model, effort and flags its pane has under the ACTIVE profile of
-# config/team-profiles.yaml (m7-teammix1, user 2026-11-10; tools/team_profile.py resolves it, MML_TEAM_PROFILES names
+# config/team-profiles.yaml with its untracked overlay config/local/team-profiles.local.yaml (today's `active` and per-pane
+# picks, m7-cfgsplit1) (m7-teammix1, user 2026-11-10; tools/team_profile.py resolves it, MML_TEAM_PROFILES names
 # another file): a Claude pane gets `--model M --effort E -n TITLE --remote-control TITLE`, a Codex pane `-m M -c ...` and
 # a `/rename TITLE` after it starts. With no profile file (or an unusable one: a WARN) the built-in lines below are used,
 # which are profile opus. MML_CODER_MODEL / MML_CODER5_MODEL / MML_CODER6_MODEL still override a Claude coder's model and
@@ -175,7 +176,7 @@ CODER_MODEL=${MML_CODER_MODEL:-claude-opus-5-5}
 CODER5_MODEL=${MML_CODER5_MODEL:-claude-opus-5-5}     # MML_CODER5_MODEL overrides (user 2026-10-22: Opus 5.5 trial)
 CODER6_NAME="$TEAM_PREFIX-coder6"
 CODER6_MODEL=${MML_CODER6_MODEL:-claude-opus-5-5}     # lane 6 (user 2026-10-23): Opus 5.5 on main's big FUNCTIONALs
-# The built-in reviewer line (profile opus): Codex gpt-6.1-sol at medium effort. MML_REVIEWER_MODEL / MML_REVIEWER_EFFORT override.
+# The built-in reviewer line (profile opus): Codex gpt-6.1-sol at medium effort (user 2026-11-24 19:32: stay on 6.1; 6.2 from 11-17). MML_REVIEWER_MODEL / MML_REVIEWER_EFFORT override.
 REVIEWER_MODEL=${MML_REVIEWER_MODEL:-gpt-6.1-sol}
 REVIEWER_EFFORT=${MML_REVIEWER_EFFORT:-medium}
 REVIEWER_NAME="$TEAM_PREFIX-reviewer"
@@ -322,14 +323,119 @@ LANE_LABEL="lane 5"   # what the shared tab-lane helpers call the lane they buil
 # nameless bare shell behind (see docs/team.md, "Orphan pane cleanup").
 STATE_FILE="$FILE_BASE.panes"
 
+# Step 1b (read before the intact-team check below, m7-teamintact1: that check must know which roles this run has, or a
+# closed, disabled reviewer would make every later hook rebuild the whole team): decide whether the team gets a second,
+# third, fourth and fifth coder. Each works in its own git worktree
+# (coder2: default ~/MML1-decomp, branch decomp; coder3: default ~/MML1-lane3, branch lane3; coder4: default
+# ~/MML1-lane4, branch lane4; coder5: default ~/MML1-swfix, branch swfix), which this script never creates: a missing directory, a directory that is not a
+# worktree of this repository, or one on another branch is a WARN, and the team is built without that coder
+# (never a failure). MML_CODER2=0 / MML_CODER3=0 / MML_CODER4=0 / MML_CODER5=0 turn them off on purpose, MML_REVIEWER2=0 ..
+# MML_REVIEWER5=0 the second .. fifth reviewer (which have no worktree). coder5, reviewer4 and reviewer5 are lane 5, in a
+# tab of their own (Step 3b), with coder4 (user 2026-10-23); a lane-5 worker that is left out is built without.
+coder2_enabled=0
+coder3_enabled=0
+coder4_enabled=0
+coder5_enabled=0
+coder6_enabled=0
+reviewer6_enabled=0
+reviewer2_enabled=0
+reviewer3_enabled=0
+reviewer4_enabled=0
+reviewer5_enabled=0
+# check_extra_coder LABEL NAME DISABLE_VAR DIR BRANCH: succeeds (0) only when the coder is part of this run.
+# check_extra_coder LABEL NAME DISABLE_VAR DIR BRANCH [OUTCOME]: succeeds when DIR is a usable worktree of this repository on
+# BRANCH (and DISABLE_VAR, when named, is not 0). OUTCOME is what a refusal means, for the WARN (default: the team is built without NAME).
+check_extra_coder() {
+  local label="$1" name="$2" disable_var="$3" dir="$4" want_branch="$5" outcome="${6:-building the team without $2}" ours theirs top branch
+  if [[ -n "$disable_var" && "${!disable_var:-}" == "0" ]]; then
+    log "$name disabled ($disable_var=0)"
+    return 1
+  fi
+  if [[ ! -d "$dir" ]]; then
+    log "WARN: $label worktree $dir does not exist; $outcome"
+    return 1
+  fi
+  ours="$(git -C "$CWD" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" || ours=""
+  theirs="$(git -C "$dir" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" || theirs=""
+  if [[ -z "$ours" || "$ours" != "$theirs" ]]; then
+    log "WARN: $dir is not a worktree of this repository; $outcome"
+    return 1
+  fi
+  top="$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null)" || top=""
+  if [[ -z "$top" || "$(realpath "$top")" != "$(realpath "$dir")" ]]; then
+    log "WARN: $dir is not the top of a worktree; $outcome"
+    return 1
+  fi
+  branch="$(git -C "$dir" symbolic-ref -q --short HEAD 2>/dev/null)" || branch=""
+  if [[ "$branch" != "$want_branch" ]]; then
+    log "WARN: $dir is on branch '${branch:-<detached>}', not $want_branch; $outcome"
+    return 1
+  fi
+  if [[ "$(realpath "$dir")" == "$(realpath "$CWD")" ]]; then
+    log "WARN: the $label worktree is our own working directory; $outcome"
+    return 1
+  fi
+  log "$name will work in $dir (branch $want_branch)"
+}
+# mml-coder works in its own worktree (~/MML1-farmhits, branch farmhits; Servbot does not dispatch to it in our checkout). The
+# default one missing is only a note (a box without it, the tests); any other problem is a WARN. Either way it starts in CWD.
+CODER_DIR="$CWD"
+if [[ -z "${MML_CODER_DIR:-}" && ! -d "$CODER_DIR_WANTED" ]]; then
+  log "note: $CODER_DIR_WANTED does not exist; $CODER_NAME starts in $CWD"
+elif check_extra_coder coder "$CODER_NAME" "" "$CODER_DIR_WANTED" "$CODER_BRANCH" "$CODER_NAME starts in $CWD"; then
+  CODER_DIR="$CODER_DIR_WANTED"
+fi
+if check_extra_coder coder2 "$CODER2_NAME" MML_CODER2 "$CODER2_DIR" "$CODER2_BRANCH"; then coder2_enabled=1; fi
+if check_extra_coder coder3 "$CODER3_NAME" MML_CODER3 "$CODER3_DIR" "$CODER3_BRANCH"; then coder3_enabled=1; fi
+if check_extra_coder coder4 "$CODER4_NAME" MML_CODER4 "$CODER4_DIR" "$CODER4_BRANCH"; then coder4_enabled=1; fi
+if check_extra_coder coder5 "$CODER5_NAME" MML_CODER5 "$CODER5_DIR" "$CODER5_BRANCH"; then coder5_enabled=1; fi
+if check_extra_coder coder6 "$CODER6_NAME" MML_CODER6 "$CODER6_DIR" "$CODER6_BRANCH"; then coder6_enabled=1; fi
+if [[ "${MML_REVIEWER2:-}" == "0" ]]; then
+  log "$REVIEWER2_NAME disabled (MML_REVIEWER2=0)"
+else
+  reviewer2_enabled=1
+fi
+if [[ "${MML_REVIEWER3:-}" == "0" ]]; then
+  log "$REVIEWER3_NAME disabled (MML_REVIEWER3=0)"
+else
+  reviewer3_enabled=1
+fi
+if [[ "${MML_REVIEWER4:-}" == "0" ]]; then
+  log "$REVIEWER4_NAME disabled (MML_REVIEWER4=0)"
+else
+  reviewer4_enabled=1
+fi
+if [[ "${MML_REVIEWER5:-}" == "0" ]]; then
+  log "$REVIEWER5_NAME disabled (MML_REVIEWER5=0)"
+else
+  reviewer5_enabled=1
+fi
+if [[ "${MML_REVIEWER6:-}" == "0" ]]; then
+  log "$REVIEWER6_NAME disabled (MML_REVIEWER6=0)"
+else
+  reviewer6_enabled=1
+fi
+lane5_wanted=0
+[[ "$coder4_enabled" == "1" || "$coder5_enabled" == "1" || "$reviewer4_enabled" == "1" || "$reviewer5_enabled" == "1" ]] && lane5_wanted=1
+lane6_wanted=0
+[[ "$coder6_enabled" == "1" || "$reviewer6_enabled" == "1" ]] && lane6_wanted=1
+
 # A live team is left alone (2026-11-15: the hook fired again and again in a running orchestrator session, and every rebuild
-# closed panes whose coders were mid-task). Intact = every one of the twelve roles has a STATE_FILE record and is a live agent
-# of that name in the recorded pane. MML_TEAM_REBUILD=1 forces the close-and-recreate.
+# closed panes whose coders were mid-task). Intact = every role of the twelve that is part of this run (Step 1b: mml-coder
+# and mml-reviewer always; the others unless MML_CODERn=0 / MML_REVIEWERn=0 or a worktree check left them out) has a
+# STATE_FILE record and is a live agent of that name in the recorded pane. A role left out is never built (add_lane,
+# close_names, build_lane5/6 and start_extra_coder all test its *_enabled flag), so its missing pane does not count
+# (m7-teamintact1: the user closed reviewer3 and reviewer4 on 2026-11-26). MML_TEAM_REBUILD=1 forces the close-and-recreate.
 TEAM_ROLES=(coder coder2 coder3 coder4 coder5 coder6 reviewer reviewer2 reviewer3 reviewer4 reviewer5 reviewer6)
+role_in_run() {  # ROLE (a TEAM_ROLES key): succeeds when Step 1b made it part of this run
+  local flag="${1}_enabled"
+  [[ "$1" == "coder" || "$1" == "reviewer" || "${!flag:-0}" == "1" ]]
+}
 team_intact() {
   [[ -s "$STATE_FILE" ]] || return 1
   local r role pane _term out
   for r in "${TEAM_ROLES[@]}"; do
+    role_in_run "$r" || continue
     role="$TEAM_PREFIX-$r"
     read -r _ pane _term < <(awk -v n="$role" '$1 == n' "$STATE_FILE" | tail -1) || return 1
     [[ -n "${pane:-}" ]] || return 1
@@ -634,101 +740,6 @@ if [[ "$orchestrator_renamed" == "1" ]]; then
 else
   log "WARN: could not rename orchestrator pane after $RENAME_ATTEMPTS attempts (non-fatal): ${last_err:-HERDR_PANE_ID not set}"
 fi
-
-# Step 1b: decide whether the team gets a second, third, fourth and fifth coder. Each works in its own git worktree
-# (coder2: default ~/MML1-decomp, branch decomp; coder3: default ~/MML1-lane3, branch lane3; coder4: default
-# ~/MML1-lane4, branch lane4; coder5: default ~/MML1-swfix, branch swfix), which this script never creates: a missing directory, a directory that is not a
-# worktree of this repository, or one on another branch is a WARN, and the team is built without that coder
-# (never a failure). MML_CODER2=0 / MML_CODER3=0 / MML_CODER4=0 / MML_CODER5=0 turn them off on purpose, MML_REVIEWER2=0 ..
-# MML_REVIEWER5=0 the second .. fifth reviewer (which have no worktree). coder5, reviewer4 and reviewer5 are lane 5, in a
-# tab of their own (Step 3b), with coder4 (user 2026-10-23); a lane-5 worker that is left out is built without.
-coder2_enabled=0
-coder3_enabled=0
-coder4_enabled=0
-coder5_enabled=0
-coder6_enabled=0
-reviewer6_enabled=0
-reviewer2_enabled=0
-reviewer3_enabled=0
-reviewer4_enabled=0
-reviewer5_enabled=0
-# check_extra_coder LABEL NAME DISABLE_VAR DIR BRANCH: succeeds (0) only when the coder is part of this run.
-# check_extra_coder LABEL NAME DISABLE_VAR DIR BRANCH [OUTCOME]: succeeds when DIR is a usable worktree of this repository on
-# BRANCH (and DISABLE_VAR, when named, is not 0). OUTCOME is what a refusal means, for the WARN (default: the team is built without NAME).
-check_extra_coder() {
-  local label="$1" name="$2" disable_var="$3" dir="$4" want_branch="$5" outcome="${6:-building the team without $2}" ours theirs top branch
-  if [[ -n "$disable_var" && "${!disable_var:-}" == "0" ]]; then
-    log "$name disabled ($disable_var=0)"
-    return 1
-  fi
-  if [[ ! -d "$dir" ]]; then
-    log "WARN: $label worktree $dir does not exist; $outcome"
-    return 1
-  fi
-  ours="$(git -C "$CWD" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" || ours=""
-  theirs="$(git -C "$dir" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" || theirs=""
-  if [[ -z "$ours" || "$ours" != "$theirs" ]]; then
-    log "WARN: $dir is not a worktree of this repository; $outcome"
-    return 1
-  fi
-  top="$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null)" || top=""
-  if [[ -z "$top" || "$(realpath "$top")" != "$(realpath "$dir")" ]]; then
-    log "WARN: $dir is not the top of a worktree; $outcome"
-    return 1
-  fi
-  branch="$(git -C "$dir" symbolic-ref -q --short HEAD 2>/dev/null)" || branch=""
-  if [[ "$branch" != "$want_branch" ]]; then
-    log "WARN: $dir is on branch '${branch:-<detached>}', not $want_branch; $outcome"
-    return 1
-  fi
-  if [[ "$(realpath "$dir")" == "$(realpath "$CWD")" ]]; then
-    log "WARN: the $label worktree is our own working directory; $outcome"
-    return 1
-  fi
-  log "$name will work in $dir (branch $want_branch)"
-}
-# mml-coder works in its own worktree (~/MML1-farmhits, branch farmhits; Servbot does not dispatch to it in our checkout). The
-# default one missing is only a note (a box without it, the tests); any other problem is a WARN. Either way it starts in CWD.
-CODER_DIR="$CWD"
-if [[ -z "${MML_CODER_DIR:-}" && ! -d "$CODER_DIR_WANTED" ]]; then
-  log "note: $CODER_DIR_WANTED does not exist; $CODER_NAME starts in $CWD"
-elif check_extra_coder coder "$CODER_NAME" "" "$CODER_DIR_WANTED" "$CODER_BRANCH" "$CODER_NAME starts in $CWD"; then
-  CODER_DIR="$CODER_DIR_WANTED"
-fi
-if check_extra_coder coder2 "$CODER2_NAME" MML_CODER2 "$CODER2_DIR" "$CODER2_BRANCH"; then coder2_enabled=1; fi
-if check_extra_coder coder3 "$CODER3_NAME" MML_CODER3 "$CODER3_DIR" "$CODER3_BRANCH"; then coder3_enabled=1; fi
-if check_extra_coder coder4 "$CODER4_NAME" MML_CODER4 "$CODER4_DIR" "$CODER4_BRANCH"; then coder4_enabled=1; fi
-if check_extra_coder coder5 "$CODER5_NAME" MML_CODER5 "$CODER5_DIR" "$CODER5_BRANCH"; then coder5_enabled=1; fi
-if check_extra_coder coder6 "$CODER6_NAME" MML_CODER6 "$CODER6_DIR" "$CODER6_BRANCH"; then coder6_enabled=1; fi
-if [[ "${MML_REVIEWER2:-}" == "0" ]]; then
-  log "$REVIEWER2_NAME disabled (MML_REVIEWER2=0)"
-else
-  reviewer2_enabled=1
-fi
-if [[ "${MML_REVIEWER3:-}" == "0" ]]; then
-  log "$REVIEWER3_NAME disabled (MML_REVIEWER3=0)"
-else
-  reviewer3_enabled=1
-fi
-if [[ "${MML_REVIEWER4:-}" == "0" ]]; then
-  log "$REVIEWER4_NAME disabled (MML_REVIEWER4=0)"
-else
-  reviewer4_enabled=1
-fi
-if [[ "${MML_REVIEWER5:-}" == "0" ]]; then
-  log "$REVIEWER5_NAME disabled (MML_REVIEWER5=0)"
-else
-  reviewer5_enabled=1
-fi
-if [[ "${MML_REVIEWER6:-}" == "0" ]]; then
-  log "$REVIEWER6_NAME disabled (MML_REVIEWER6=0)"
-else
-  reviewer6_enabled=1
-fi
-lane5_wanted=0
-[[ "$coder4_enabled" == "1" || "$coder5_enabled" == "1" || "$reviewer4_enabled" == "1" || "$reviewer5_enabled" == "1" ]] && lane5_wanted=1
-lane6_wanted=0
-[[ "$coder6_enabled" == "1" || "$reviewer6_enabled" == "1" ]] && lane6_wanted=1
 
 # Start lines per pane (m7-teammix1, user 2026-11-10). Each role key (coder .. coder6, reviewer .. reviewer6) gets pkind_KEY
 # (claude|codex) and the array pargs_KEY (the words after `agent start NAME --kind KIND --`), from the ACTIVE profile of

@@ -28,6 +28,10 @@
 #define MOJI_PRIM_PTR ((u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)))
 
 extern s8 Game_stage[]; /* the stage number and its sub-number, two bytes */
+/* The display-buffer address: a scalar, addressed by lui/%lo (config/compilers.yaml absolute_externs: D1 amendment 2026-11-27, the twenty-eighth, user 2026-11-27
+ * mainq1 Q1), as in game.c; the other main files keep the [] form. Moji_sub_0A_frame_flash loads it once for both reads of its last addPrim, which only a scalar
+ * gives; the file's other readers read it directly (each still MATCHES). */
+extern u32 D_80098934;
 
 /* DATA-OK: code, not data. The hex literals here are field offsets, scratchpad addresses and masks; the unit passed the hygiene check's 1024-literal
  * limit as more of its functions became C. */
@@ -404,7 +408,7 @@ s32 Map_cells_around_point(SVECTOR *pos, s32 list_empty);
  * each box is tested (the table D_8008AA24 by its type), and each part of it that survives, not of the kind the class `cls` masks out, is cut by
  * Map_part_slope_height and lowers the candidate to its top, if it lies below it and above the probe point's bottom (halfword 0xC2; `dy` >= 0 also keeps
  * the candidate under the bottom). Repeats until the candidate stops moving. Returns it plus the offset at 0x12E. */
-/* mainretry4: FUNCTIONAL, 66 differing lines, 904 bytes; see docs/hard-m7-mainretry4.md. */
+/* mainretry4: FUNCTIONAL, 66 differing lines, 904 bytes; see docs/hard/hard-m7-mainretry4.md. */
 s32 func_80048EA4(u8 *pos, s32 *vec, s32 dy, u32 cls) {
     typedef struct {u16 x, y, z, flags; u32 chain;} Cell;
     typedef struct {u16 y0, y1, type, flags;} Part;
@@ -593,12 +597,12 @@ s32 Map_probe_record_ceiling(u8 *rec) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: not matched (docs/hard.md, m7-userpath55; docs/hard-m7-retry41m.md); equivalence test: src/pc/functest/Map_probe_ceiling.c. m7-retry41mfix2: the point
+/* FUNCTIONAL: not matched (docs/hard.md, m7-userpath55; docs/hard/hard-m7-retry41m.md); equivalence test: src/pc/functest/Map_probe_ceiling.c. m7-retry41mfix2: the point
  * goes through a local snapshot, since the caller may pass scratchpad 0xBC and a direct struct copy to 0xC0 would overlap (undefined in C):
  * 106 differing lines (diff.py --nonmatching), 768 / 764 B, score 3,627 (the direct copy measured 74; two Bytes4 word copies 112 / 4,184). */
 
 /* The ceiling probe, the upward sibling of func_80048EA4 (same cell walk and box lists, the point copied to scratchpad 0xC0 the same way). */
-/* mainretry4: FUNCTIONAL, 109 differing lines, 768 bytes; see docs/hard-m7-mainretry4.md. */
+/* mainretry4: FUNCTIONAL, 109 differing lines, 768 bytes; see docs/hard/hard-m7-mainretry4.md. */
 s32 Map_probe_ceiling(SVECTOR *pos, s32 *vec, u32 cls) {
     typedef struct {u16 x, y, z, flags; u32 chain;} Cell;
     typedef struct {u16 x0, x1, z0, z1; u32 parts; s32 count;} Box;
@@ -708,7 +712,7 @@ s32 Map_wall_probe_actor(u8 *rec) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/Map_wall_probe.c (pc_functest); the title-rung RAM compare (M7) is pending.
- * Not matched (docs/hard-m7-lane6.md): 110 differing lines, 1,076 vs 1,112 bytes, score 3,937 (m7-lane6big2; 172, 1,096 B, 7,771 before): the asm keeps 0x1F8000C0
+ * Not matched (docs/hard/hard-m7-lane6.md): 110 differing lines, 1,076 vs 1,112 bytes, score 3,937 (m7-lane6big2; 172, 1,096 B, 7,771 before): the asm keeps 0x1F8000C0
  * in s8 for two of the result tests, does not sign-extend Map_tile_by_index's result, and keeps each result test's store apart where cc1 shares one. */
 /* The wall probe, the sideways sibling of func_80048EA4 (same cell walk, box lists and parts; the point is copied to scratchpad 0xC0 the same way):
  * `dir` 0..3 picks the axis and the side (any other value tests no range, moves nothing, and still cuts every part). The result starts at -0x7FFF (dir 0 and 1) or 0x7FFF (dir 2 and 3). For each cell Map_cells_around_point lists
@@ -824,9 +828,9 @@ s32 Contact_probe_actor(u8 *rec) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_80049C54.c (pc_functest); the title-rung RAM compare (M7) is pending.
- * Not matched (docs/hard-m7-lane6.md): 29 differing lines at the asm's 1,036 B, score 160 (m7-lane6big3; 179 lines, 1,100 B, score 8,225 at 5b03b98c); what is left is register allocation of the box walk (the asm holds the entry in s4, its +8 in s1, the part
+ * Not matched (docs/hard/hard-m7-lane6.md): 29 differing lines at the asm's 1,036 B, score 160 (m7-lane6big3; 179 lines, 1,100 B, score 8,225 at 5b03b98c); what is left is register allocation of the box walk (the asm holds the entry in s4, its +8 in s1, the part
  * in s2 and the flag halfword in s5; cc1 swaps each pair). m7-mainsixteenth1: loading `part` before the box stores gives 15 differing lines, 1,028 B, score 320
- * (docs/hard-m7-mainsixteenth1.md); left: the header's masked address in s4 instead of a temp, and the `part` load hoisted.
+ * (docs/hard/hard-m7-mainsixteenth1.md); left: the header's masked address in s4 instead of a temp, and the `part` load hoisted.
  * m7-retry41m: `part` read after the four box stores (the asm's order): 1,036 / 1,036 B, 15 differing lines in place, score 90, all register choice
  * (the masked header in s4 instead of a temp, s1/s2 swapped for the list cursor and `part`). Every game caller passes main-RAM records or stack locals, never scratchpad 0xC0..0xCF; the test passes 0xBC, 0xC0 and 0xC4, so both 8-byte copies go through a snapshot. */
 #define SP16(o) (*(s16 *)MEMMAP_PTR(SCRATCHPAD(o)))
@@ -1145,126 +1149,58 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_part_slope_height);
 /* The bounce of a speed vector by a hit mask (the caller's func_8004B414 result): x/y/z are the halfwords at +0/+2/+4. The x group is the mask bits 0x300 (0x100: the
  * sign is turned negative), the z group 0xC00 (0x400), the y group 0x3000 (0x1000); each group sets x/z/y to its absolute value, negated when its bit says so; with the x and z groups
  * together the two speeds are exchanged (x from |z|, z from |x|, both from the copy of the vector). Returns 1 when any group was set. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: not matched (docs/hard-m7-retry31a.md): 5 differing lines, 488 / 508 B: the target keeps a `negu` per arm where cc1 shares the
- * negate-and-store tails; the both-groups case is its own branch and the x and z groups follow in its else (the asm's layout). */
+/* MATCHING (m7-mainpromo6): each store takes the absolute value as a conditional expression (negated for a set sign bit), which keeps
+ * the original's `negu` per arm; the both-groups case is its own branch and the x and z groups follow in its else (the asm's layout). */
 s32 Contact_reflect_speed(SVECTOR *spd, s32 mask) {
-    SVECTOR v;
+    SVECTOR copy;
     s32 hit = 0;
-    s32 x;
 
     if ((mask & 0x300) && (mask & 0xC00)) {
         hit = 1;
-        v = *spd;
+        copy = *spd;
         if (mask & 0x100) {
             if (mask & 0x400) {
-                x = v.vz;
-                if (x < 0) {
-                    x = -x;
-                }
-                x = -x;
-                spd->vx = x;
-                x = v.vx;
-                if (x < 0) {
-                    x = -x;
-                }
-                x = -x;
-                spd->vz = x;
+                spd->vx = -(copy.vz < 0 ? -copy.vz : copy.vz); /* each arm reads the copy again (a cached local: 18 lines / 496 B for vz, 45 / 476 B for vx) */
+                spd->vz = -(copy.vx < 0 ? -copy.vx : copy.vx);
             } else {
-                x = v.vz;
-                if (x < 0) {
-                    x = -x;
-                }
-                x = -x;
-                spd->vx = x;
-                x = v.vx;
-                if (x < 0) {
-                    x = -x;
-                }
-                spd->vz = x;
+                spd->vx = -(copy.vz < 0 ? -copy.vz : copy.vz);
+                spd->vz = (copy.vx < 0 ? -copy.vx : copy.vx);
             }
         } else if (mask & 0x400) {
-            x = v.vz;
-            if (x < 0) {
-                x = -x;
-            }
-            spd->vx = x;
-            x = v.vx;
-            if (x < 0) {
-                x = -x;
-            }
-            x = -x;
-            spd->vz = x;
+            spd->vx = (copy.vz < 0 ? -copy.vz : copy.vz);
+            spd->vz = -(copy.vx < 0 ? -copy.vx : copy.vx);
         } else {
-            x = v.vz;
-            if (x < 0) {
-                x = -x;
-            }
-            spd->vx = x;
-            x = v.vx;
-            if (x < 0) {
-                x = -x;
-            }
-            spd->vz = x;
+            spd->vx = (copy.vz < 0 ? -copy.vz : copy.vz);
+            spd->vz = (copy.vx < 0 ? -copy.vx : copy.vx);
         }
     } else {
         if (mask & 0x300) {
             hit = 1;
             if (mask & 0x100) {
-                x = spd->vx;
-                if (x < 0) {
-                    x = -x;
-                }
-                x = -x;
-                spd->vx = x;
+                spd->vx = -(spd->vx < 0 ? -spd->vx : spd->vx);
             } else {
-                x = spd->vx;
-                if (x < 0) {
-                    x = -x;
-                }
-                spd->vx = x;
+                spd->vx = (spd->vx < 0 ? -spd->vx : spd->vx);
             }
         }
         if (mask & 0xC00) {
             hit = 1;
             if (mask & 0x400) {
-                x = spd->vz;
-                if (x < 0) {
-                    x = -x;
-                }
-                x = -x;
-                spd->vz = x;
+                spd->vz = -(spd->vz < 0 ? -spd->vz : spd->vz);
             } else {
-                x = spd->vz;
-                if (x < 0) {
-                    x = -x;
-                }
-                spd->vz = x;
+                spd->vz = (spd->vz < 0 ? -spd->vz : spd->vz);
             }
         }
     }
     if (mask & 0x3000) {
         hit = 1;
         if (mask & 0x1000) {
-            x = spd->vy;
-            if (x < 0) {
-                x = -x;
-            }
-            x = -x;
-            spd->vy = x;
+            spd->vy = -(spd->vy < 0 ? -spd->vy : spd->vy);
         } else {
-            x = spd->vy;
-            if (x < 0) {
-                x = -x;
-            }
-            spd->vy = x;
+            spd->vy = (spd->vy < 0 ? -spd->vy : spd->vy);
         }
     }
     return hit;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Contact_reflect_speed);
-#endif
 
 /* Use the two flag pairs to reflect a 12-bit heading about its axes.
  * Within each pair, the lower flag selects one side and takes priority.
@@ -1302,7 +1238,7 @@ s32 Map_reflect_collision_heading(u16 *angle, s32 flags) {
 extern s8 D_800B5224[]; /* a flag byte (outside the gp window) */
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: not matched (docs/hard-m7-retry31a.md): 54 differing lines (size 728 vs 696) through the snapshot of the point, which the asm makes in
+/* FUNCTIONAL: not matched (docs/hard/hard-m7-retry31a.md): 54 differing lines (size 728 vs 696) through the snapshot of the point, which the asm makes in
  * registers (both words loaded before either store) and cc1 builds on the stack; the direct block copy came to 12 lines (the box cursor and the part
  * pointer in s2/s1 where the asm has s1/s2) but is UB when the source overlaps 0xC0..0xC7, as the functest's 0xBC source does (m7-retry31afix).
  * The farm permuter's only match wraps the box loop in `do {} while (0)` (refused); equivalence test: src/pc/functest/Map_probe_trigger_part.c. */
@@ -1571,7 +1507,7 @@ s32 Contact_move_effect(StgPos *position, StgPos *previous_pos, s32 mode, void *
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/Map_collide_move.c (pc_functest: 48 truth-table rows and random scenes against a model of the asm walk, on the production callees Map_cells_around_point, Map_tile_by_index, Map_cell_index and Map_part_collide (its asm model, bdmodel.h, in the walk's model) behind the real box tests Map_clip_box at the table's indices 0 and 1: BDC8's arguments, its nonzero result, the adjustment's additions of 0x106/0x108/0x10A and the shifts of nonzero corrections are covered; the box tests at indices 2..7 are not reached by the scenes); a match attempt (20 minutes: the plain scratchpad form compiles to 1,740 bytes against 1,820, frame 0x80 against 0x70, cc1 keeps the addresses of 0xD2 and 0xC2 in stack slots; volatile accesses 1,988 bytes) was not close; m7-lane6big5 brought it to 1,840 of 1,820 bytes, docs/hard-m7-lane6.md; m7-lane6big6
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/Map_collide_move.c (pc_functest: 48 truth-table rows and random scenes against a model of the asm walk, on the production callees Map_cells_around_point, Map_tile_by_index, Map_cell_index and Map_part_collide (its asm model, bdmodel.h, in the walk's model) behind the real box tests Map_clip_box at the table's indices 0 and 1: BDC8's arguments, its nonzero result, the adjustment's additions of 0x106/0x108/0x10A and the shifts of nonzero corrections are covered; the box tests at indices 2..7 are not reached by the scenes); a match attempt (20 minutes: the plain scratchpad form compiles to 1,740 bytes against 1,820, frame 0x80 against 0x70, cc1 keeps the addresses of 0xD2 and 0xC2 in stack slots; volatile accesses 1,988 bytes) was not close; m7-lane6big5 brought it to 1,840 of 1,820 bytes, docs/hard/hard-m7-lane6.md; m7-lane6big6
  * from 237 differing lines, score 8,243 to 168 lines, 1,824 bytes, score 5,278 (tools/diff.py --nonmatching): the passes and the cells as the asm's gotos (a cell loop
  * written as a for or a do-while 1,844 bytes, 5,965), `flag ^ 0x8000` once per pass, the part's top read at part + 2, the adjustment written out plainly (in one block
  * with its reads first 5,588). The residue: cc1 keeps the addresses of 0xC2, 0xD2 and 0xC4 in registers across the function (the asm builds each access from lui; y read
@@ -2596,7 +2532,7 @@ s32 Map_clip_wall_left_bottom(s16 *box, s32 type) {
 /* The box test of the types 0x60..0x6F (no second argument, no sign flip): a diamond. Moves the box by the scratchpad offsets (x0 - 0x126, x1 - 0x124,
  * y0 - 0x12A, y1 - 0x128), cuts its four corners by the distance of the point (halfwords 0xC0, 0xC4) from the middle of the sides, stores the cut box in
  * 0xF0, 0xF8, 0xF4, 0xFC and returns 1 when the point (0xC0, 0xC4) is inside it, else 0. */
-/* mainretry4: FUNCTIONAL, 93 differing lines, 412 bytes; see docs/hard-m7-mainretry4.md. */
+/* mainretry4: FUNCTIONAL, 93 differing lines, 412 bytes; see docs/hard/hard-m7-mainretry4.md. */
 s32 Map_clip_diamond(s16 *box) {
     typedef struct {
         s16 px; u16 reserved02; s16 py; u8 reserved06[0x2A];
@@ -3004,7 +2940,7 @@ s32 Map_wall_resolve_xy(s16 *pos, s16 *dst, s32 edge_sel) {
  * made: pos[1] += e[1], S+0xFF = 0x20, S+0x102 = -e[1], result 1; every other case pos[0] += e[0], pos[2] += e[2], S+0x10C = -e[0], S+0x110 = -e[2],
  * Map_record_move_x(e), Map_record_move_z(e), result 0. */
 /* m7-cgen1a: FUNCTIONAL, 4 differing lines alone, 724 = 724 bytes: cc1 schedules dx * dx before dx * dz, the asm the other way round
- * (every source order tried); see docs/hard-m7-cgen1a.md. */
+ * (every source order tried); see docs/hard/hard-m7-cgen1a.md. */
 s32 Map_wall_resolve_diagonal(s16 *pos, s32 mode) {
     typedef struct {s16 x, y, z;} Point;
     PS1_LAYOUT(Point, 6);
@@ -3142,7 +3078,7 @@ s32 Map_wall_resolve_corner(s16 *pos, s32 mode) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm and by pc_functest (Map_edge_move_nearer.c). Listed big stop (1,032 B), user decision 2026-10-06; a callee of
  * Map_edge_move. Not matched: 22 differing lines (1,016 B against 1,032): the last of the three x / z tests, whose branches cc1 lays out as one shared test where
- * the asm keeps a test and a jump per sign of edge_delta[2] (docs/hard-m7-lane6.md). The asm evaluates every |..| and the minimum anew at each use: ABS and MIN macros.
+ * the asm keeps a test and a jump per sign of edge_delta[2] (docs/hard/hard-m7-lane6.md). The asm evaluates every |..| and the minimum anew at each use: ABS and MIN macros.
  * Moves the position pos (halfwords x y z; pos2 a second record of the same layout, moved alike) against the nearer of two contact edges per axis: edge_delta[0] is S+0xF0 or
  * S+0xF8 (S+0xF0 when its distance from x is less than the distance to S+0xF8), edge_delta[2] is S+0xF4 or S+0xFC the same way from z, edge_delta[1] is S+0xF2 (always when flags bit 1 is set)
  * or S+0xFA from y, each minus the coordinate (16 bits). With flags bit 0 set, |edge_delta[1]| < the smaller of |edge_delta[0]| and |edge_delta[2]| and S+0xFF & 0x30 clear: the y move,
@@ -4391,10 +4327,6 @@ typedef struct {
 /* Moves a target actor with an object's selected part, then resolves box collisions.
  * Reads both PS1-addressed records; updates the target position and rounded halfwords.
  * Called by Contact_test_object for each part. Returns collision flags, or zero without ground. */
-/* FUNCTIONAL: inherited D5 frame pad: its frame-slot sibling Map_part_collide is assembly, so devicelint cannot prove the shared slot.
- * Matching C at BASE 2f3a772a1d is the equivalence proof; retained for NON_MATCHING (orchestrator 2026-11-26 01:20: a main caller
- * may be demoted for a rename; m7-mainname35 r1). */
-#ifdef NON_MATCHING
 s32 Contact_move_target(u32 object, u32 target, s32 part_index, s32 probe_mode) {
     u8 *target_rec = PS1_P(u8, target);
     s32 pad0[8]; /* Original sibling Map_part_collide: frame 0xC8 leaves sp+0x10..0xAF unused,
@@ -4433,9 +4365,6 @@ s32 Contact_move_target(u32 object, u32 target, s32 part_index, s32 probe_mode) 
     }
     return result;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Contact_move_target);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/Contact_push_out.c (pc_functest: recording doubles for the callees, a model of the asm in its order, literal rows,
@@ -4892,7 +4821,7 @@ typedef struct {
 PS1_LAYOUT(MojiDB, 0x80); /* the view's extent (up to the last entry used), not the size of the display buffer */
 #ifdef NON_MATCHING
 /* FUNCTIONAL; equivalence test: src/pc/functest/Moji_run_windows.c (m7-lane6big5 brought it to 1,976 of 1,980 bytes, the scheduling around the two clip rectangles apart;
- * docs/hard-m7-lane6.md; m7-bigcodegen2: each link's buffer pointer in a block of its own, 68 -> 44 linked lines, docs/hard-m7-bigcodegen2.md). The message windows, once a frame: for each active record, run the text script (a byte below
+ * docs/hard/hard-m7-lane6.md; m7-bigcodegen2: each link's buffer pointer in a block of its own, 68 -> 44 linked lines, docs/hard/hard-m7-bigcodegen2.md). The message windows, once a frame: for each active record, run the text script (a byte below
  * 0x84 is a glyph, the rest index the handler table) up to the next glyph pause, then draw the glyphs of that stretch as SPRTs inside a
  * clip rectangle. */
 /* The three handler tables hold code addresses (C1, PS1_FN); the code indexes the first two by the opcode itself, from a base
@@ -4907,7 +4836,7 @@ s32 Cd_is_reading(void);
 /* link a primitive into layer `layer` of the current DispBuf's ordering table, the buffer's address read once per link into a pointer
  * of the link's own block (cc1 then reads the primitive's tag before the address, as the original does; a plain block, as
  * `do { } while (0)` gives cc1 a loop and 104 differing lines) */
-#define MOJI_LINK_OWN(layer, p) { MojiDB *link_db = PS1_P(MojiDB, D_80098934[0]); addPrim(&link_db->ot[layer], p); }
+#define MOJI_LINK_OWN(layer, p) { MojiDB *link_db = PS1_P(MojiDB, D_80098934); addPrim(&link_db->ot[layer], p); }
 
 /* the next free primitive (scratchpad 0x70) and the display buffer's number (scratchpad 0) */
 #define MOJI_NEXT (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)))
@@ -7057,7 +6986,7 @@ extern u8 D_800986E4;   /* its step (+2 or -2) */
  * before the parse position, cycled through D_8008D0AC by the pad while the current one blinks (D_800986E0). Returns 0 while editing,
  * 1 once the name is committed to the halfwords from +4 of the record D_800C1B94[D_800989D4].
  * FUNCTIONAL: test src/pc/functest/Moji_cmd_CE_name_entry.c. m7-mainfm2: 41 differing lines, 1,308/1,316 B, score 833 (was 47, 1,473): register choice
- * all through (docs/hard-m7-mainfm2.md). */
+ * all through (docs/hard/hard-m7-mainfm2.md). */
 s32 Moji_cmd_CE_name_entry(MojiSlot *slot) {
     u32 buttons;
     u16 i;
@@ -7888,7 +7817,7 @@ s32 Moji_cmd_E7_call_stock_choice(MojiSlot *slot) {
     if (stock_index < 4) {
         Moji_write_number(0, stock_target - D_800C1B38[stock_index], parse_pos + 7);
     } else {
-        Moji_write_number(0, D_800C1B7B[-(s32)stock_index] * stock_target - *(s32 *)(D_800C1B7B - 0x1F - (s32)stock_index * 4), parse_pos + 7); /* PS1-layout: the words and bytes run downwards (signed index: stock_index is unsigned, and -stock_index would be a huge offset on the 64-bit host) */
+        Moji_write_number(0, (&PS1_RAM_REF(u8, D_800C1B7B[0]))[-(s32)stock_index] * stock_target - *(s32 *)(&PS1_RAM_REF(u8, D_800C1B7B[0]) - 0x1F - (s32)stock_index * 4), parse_pos + 7); /* PS1-layout: the words and bytes run downwards (signed index: stock_index is unsigned, and -stock_index would be a huge offset on the 64-bit host) */
     }
     slot->stack2[slot->hC0++] = slot->w6C + 2;
     slot->w6C = D_8008CE5C[D_800BE2F8[choice_index]];
@@ -8303,7 +8232,7 @@ void Moji_draw_window_background(MojiSlot *r) {
     PS1_P(POLY_G4, r->prim[5])->y2 = r->y + r->quad[7];
     PS1_P(POLY_G4, r->prim[5])->x3 = r->x + r->quad[6] + 1;
     yv = r->y + r->quad[7] + 1;
-    db_addr = D_80098934[0]; /* the asm loads the buffer pointer BEFORE the last vertex store (t8g r4: a primitive over the variable shows it) */
+    db_addr = D_80098934; /* the asm loads the buffer pointer BEFORE the last vertex store (t8g r4: a primitive over the variable shows it) */
     PS1_P(POLY_G4, r->prim[5])->y3 = yv;
     addPrim(MOJI_LAYER_WORD(db_addr, r->layer), PS1_P(POLY_G4, r->prim[2]));
     addPrim(MOJI_LAYER_WORD(db_addr, r->layer), PS1_P(POLY_G4, r->prim[3]));
@@ -8323,7 +8252,7 @@ void Moji_draw_window_background(MojiSlot *r) {
     DR_MODE *opaque = PS1_P(DR_MODE, at);
     *prim_ptr = at + 0xC;
     SetDrawMode(opaque, 0, 0, GetTPage(0, 0, 0x3C0, 0x100), NULL);
-    db_addr = D_80098934[0];
+    db_addr = D_80098934;
     addPrim(MOJI_LAYER_WORD(db_addr, r->layer), opaque);
     }
     PS1_P(POLY_F4, r->prim[1])->x0 = r->x + r->quad[0];
@@ -8339,7 +8268,7 @@ void Moji_draw_window_background(MojiSlot *r) {
     *prim_ptr = pp + 0xC;
     mode = PS1_P(DR_MODE, pp);
     SetDrawMode(mode, 0, 0, GetTPage(0, 2, 0x3C0, 0x100), NULL);
-    db_addr = D_80098934[0];
+    db_addr = D_80098934;
     addPrim(MOJI_LAYER_WORD(db_addr, r->layer), mode);
 }
 #undef MOJI_LAYER_WORD
@@ -8397,10 +8326,9 @@ void Moji_sub_01_frame_anim(MojiSlot *m) {
 /* A MojiDrawFn (the draw handler at 0x8008AAE8: D_8008AAC0[10]), the flash of a window frame: one semi-transparent flat quad (prim[0], 0x18 bytes) with the colour bytes +0xB0..+0xB2 and the
  * corners quad[0..7] as they are (no window origin added) is linked into the layer's ordering table between two DR_MODEs (the texture page at 0x3C0, 0x100) that follow it:
  * the first is linked before the quad, the second after, so the quad is drawn between them (the second one has the transparency mode 2: GetTPage(0, 2, ..)).
- * FUNCTIONAL: the best C is 305 permuter points from the asm (the third link's display-buffer load: the asm loads the buffer pointer once for both of its table reads, the C either reloads
- * it or caches the symbol's address in a register); docs/hard-ptrorder.md. Equivalence test: src/pc/functest/Moji_sub_0A_frame_flash.c. Named as sub-opcode 10 of the table D_8008AAC0,
- * as Moji_sub_01_frame_anim is sub-opcode 1. */
-#ifdef NON_MATCHING
+ * The third link's two table reads share one load of D_80098934: only the scalar declaration does that (cc1 keeps a fixed scalar across the store into the
+ * primitive), with lui/%lo addressing from the D1 amendment of 2026-11-27 (the twenty-eighth, user 2026-11-27 mainq1 Q1, m7-mainq2; before it, tools/diff.py --nonmatching: 7 differing lines, score 325). Equivalence test:
+ * src/pc/functest/Moji_sub_0A_frame_flash.c. Named as sub-opcode 10 of the table D_8008AAC0, as Moji_sub_01_frame_anim is sub-opcode 1. */
 void Moji_sub_0A_frame_flash(MojiSlot *slot) {
     u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
     u32 second_mode_addr;
@@ -8420,7 +8348,7 @@ void Moji_sub_0A_frame_flash(MojiSlot *slot) {
     mode = PS1_P(DR_MODE, *prim_ptr);
     *prim_ptr = PS1_A(mode + 1);
     SetDrawMode(mode, 0, 0, GetTPage(0, 0, 0x3C0, 0x100), NULL);
-    db = PS1_P(MojiDB, D_80098934[0]);
+    db = PS1_P(MojiDB, D_80098934);
     addPrim(&db->ot[slot->layer], mode);
     PS1_P(POLY_F4, slot->prim[0])->x0 = slot->quad[0];
     PS1_P(POLY_F4, slot->prim[0])->y0 = slot->quad[1];
@@ -8435,11 +8363,8 @@ void Moji_sub_0A_frame_flash(MojiSlot *slot) {
     *prim_ptr = second_mode_addr + 0xC;
     mode = PS1_P(DR_MODE, second_mode_addr);
     SetDrawMode(mode, 0, 0, GetTPage(0, 2, 0x3C0, 0x100), NULL);
-    addPrim(&PS1_P(MojiDB, D_80098934[0])->ot[slot->layer], mode);
+    addPrim(&PS1_P(MojiDB, D_80098934)->ot[slot->layer], mode);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_sub_0A_frame_flash);
-#endif
 
 /* The frame command's step (b7D = 0 then 2): at 0 it reads the half-size from the text (the byte after the command), skips the 3 bytes, sets the frame's half-width and half-height (+0xB4,
  * +0xB6), marks D_80098A58 (bit 0x200000) and fills the frame's four corners around the origin, the width and height in 12-pixel cells (+0x7E/+0x7F) past it; at 2 it changes the flags
@@ -9099,10 +9024,16 @@ void Hud_draw_sprite(u8 *rec, s32 x, s32 y, u32 size);
 
 extern u8 D_80098020[], D_8008D7C8[], D_8009802C[]; /* per frame / per step index tables */
 typedef struct {
-    u8 b00[8];
-    u16 size; /* 0x08: the size word handed with the sprite */
-    u8 b0A[0x0A];
+    u8 r, g, b, code; /* 0x00: the colour and GPU command word, copied whole to the primitive's +4 */
+    s16 offx, offy;   /* 0x04: the on-screen offset added to (x, y) */
+    u16 size;         /* 0x08: the width (also the size word handed with the sprite) */
+    s16 h;            /* 0x0A: the height */
+    u8 u, v;          /* 0x0C: the texture position */
+    u16 clut;         /* 0x0E */
+    u8 b10[2];        /* 0x10: not read by the draw */
+    u16 tpage;        /* 0x12 */
 } HudSprite; /* a sprite record (0x14 bytes) */
+PS1_LAYOUT(HudSprite, 0x14);
 typedef struct {
     HudSprite spr[5];
 } HudGaugeBlk; /* a gauge block: five sprite records (100 bytes) */
@@ -9174,7 +9105,7 @@ void Hud_draw_life_gauge(u8 *obj) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/Hud_draw_weapon_gauge.c (pc_functest, through the production Hud_draw_sprite). Matching: 64 differing lines (address-resolved, docs/hard-m7-frc3.md) at 504 vs 520 bytes with the original 0x38 frame (m7-frc3: a 25 minute farm permuter run from 1480 reached 790 only with a narrow `short` copy of x, a refused form; docs/hard-m7-frc3.md); the asm keeps a second copy of x in s3 for every call but the last and the player block's address in s0 across the first call, which no form tried reproduced. */
+/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/Hud_draw_weapon_gauge.c (pc_functest, through the production Hud_draw_sprite). Matching: 64 differing lines (address-resolved, docs/hard/hard-m7-frc3.md) at 504 vs 520 bytes with the original 0x38 frame (m7-frc3: a 25 minute farm permuter run from 1480 reached 790 only with a narrow `short` copy of x, a refused form; docs/hard/hard-m7-frc3.md); the asm keeps a second copy of x in s3 for every call but the last and the player block's address in s0 across the first call, which no form tried reproduced. */
 extern u32 D_80089EAC[]; /* table of addresses of s16 arrays (C1); extent unknown */
 extern u8 D_80089A8C[]; /* 12-byte records, the shift at +0 */
 extern u8 D_8008D610[], D_8008D624[], D_8008D638[], D_8008D660[], D_8008D674[]; /* sprite records (PS1-layout, 0x14 bytes each) */
@@ -9323,39 +9254,39 @@ void Hud_draw_stage_health_bar(u8 *row) {
  * The low byte of size overrides the screen width, and bits 8–15 override the height.
  * If both bytes are zero, use the record's dimensions. Texture coordinates always use
  * the record's dimensions. Links the quad into the display buffer's ordering table. */
-/* FUNCTIONAL: D16 computed primitive word stores; the tried plain form changes PS1 bytes.
- * Retained C was byte-identical at the devsweep6 BASE; no new equivalence fixture. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(ps1-split, edited body): the record's colour word and its u/v/clut word are copied whole (one lw and one sw each), through PS1_GET/SET_BYTE_QUAD_WORD and PS1_GET/SET_BYTE_BYTE_HALF_WORD, and the tag word through PS1_SET_TAG_WORD (user 2026-11-19, R1) */
 void Hud_draw_sprite(u8 *rec, s32 x, s32 y, u32 size) {
-    s32 offx = *(s16 *)(rec + 4); /* PS1-layout */
-    s32 offy = *(s16 *)(rec + 6);
-    s32 tw = *(s16 *)(rec + 8);
-    s32 th = *(s16 *)(rec + 0xA);
-    s32 w, h;
+    HudSprite *spr = (HudSprite *)rec;
+    s32 offx = spr->offx;
+    s32 offy = spr->offy;
+    s32 tw = (s16)spr->size; /* the width halfword read signed (without the cast: 1 differing line) */
+    s32 th = spr->h;
+    s32 width, height;
     POLY_FT4 *p;
     s32 x0, y0, x1, y1;
-    u32 *disp;
-    u8 u, v;
+    u32 *cursor;
+    u32 u, v;
 
     if ((size & 0xFFFF) != 0) {
-        w = size & 0xFF;
-        h = (size & 0xFFFF) >> 8;
+        width = size & 0xFF; /* the low byte (without the mask: 1 differing line) */
+        height = (size & 0xFFFF) >> 8;
     } else {
-        w = tw;
-        h = th;
+        width = tw;
+        height = th;
     }
-    u = rec[0xC];
-    v = rec[0xD];
-    p = PS1_P(POLY_FT4, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(p + 1);
-    *(u32 *)p = 0x09000000; /* tag: 9 words, no link yet */
-    *(u32 *)&p->r0 = *(u32 *)rec;
-    *(u32 *)&p->u0 = *(u32 *)(rec + 0xC);
+    u = spr->u;
+    v = spr->v; /* the split macro below names spr->v as a field; its PS1 arm reads the word at &spr->u, so a cached local there changes no PS1 code */
+    cursor = MEMMAP_PTR(SCRATCHPAD(0x70)); /* the primitive cursor word */
+    p = PS1_P(POLY_FT4, *cursor);
+    *cursor = PS1_A(p + 1);
+    PS1_SET_TAG_WORD(p->tag, 0x09000000); /* tag: 9 words, no link yet */
+    PS1_SET_BYTE_QUAD_WORD(p->r0, p->g0, p->b0, p->code, PS1_GET_BYTE_QUAD_WORD(spr->r, spr->g, spr->b, spr->code));
+    PS1_SET_BYTE_BYTE_HALF_WORD(p->u0, p->v0, p->clut, PS1_GET_BYTE_BYTE_HALF_WORD(spr->u, spr->v, spr->clut));
     x0 = x + offx;
     y0 = y + offy;
-    x1 = x0 + w;
-    y1 = y0 + h;
-    p->tpage = *(u16 *)(rec + 0x12);
+    x1 = x0 + width;
+    y1 = y0 + height;
+    p->tpage = spr->tpage;
     p->x0 = x0;
     p->y0 = y0;
     p->x1 = x1;
@@ -9370,74 +9301,60 @@ void Hud_draw_sprite(u8 *rec, s32 x, s32 y, u32 size) {
     p->v2 = v + th;
     p->u3 = u + tw;
     p->v3 = v + th;
-    disp = D_80098934;
-    addPrim(&PS1_P(DispBuf, disp[0])->ot, p);
+    addPrim(&PS1_P(DispBuf, D_80098934)->ot, p);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Hud_draw_sprite);
-#endif
 
-/* Draws the 2D sprite record `rec` like Hud_draw_sprite (a POLY_FT4 at the offset (x, y), `size` overriding the on-screen size), but with the colour word `extra` (its low 24 bits: red, green, blue)
- * instead of the record's own. As in the asm, the texture page is read before the sums and the display buffer pointer before the right-edge x and texture page stores.
- * In Hud_draw_sprite's plain statement order the PS1 build matches byte for byte (m7-frc3), but that C reads D_80098934 after those stores (another result
- * when it lies inside the primitive), and its two word stores over r0..code and u0/v0/clut have no allowed macro (devicelint D16); docs/hard-m7-frc3.md. */
-#ifdef NON_MATCHING
+/* Draws the 2D sprite record `rec` like Hud_draw_sprite (a POLY_FT4 at the offset (x, y), `size` overriding the on-screen size), but with the colour word `extra`
+ * (its low 24 bits: red, green, blue) instead of the record's own. Hud_draw_sprite's plain statement order (m7-frc3), with no carry temp (user 2026-11-27, m7-mainq1). */
+/* FAKEMATCH(ps1-split, edited body): the colour word and the record's u/v/clut word are stored whole (one sw each, the second from one lw), through PS1_SET_BYTE_QUAD_WORD and PS1_GET/SET_BYTE_BYTE_HALF_WORD, and the tag word through PS1_SET_TAG_WORD (user 2026-11-19, R1). It stays FAKEMATCH, like Hud_draw_sprite, not plain MATCHING: no plain-MATCHING ruling covers those word stores (2026-11-27, user 2026-11-27 mainq1 Q2 "Keep FAKEMATCH") */
 void Hud_draw_sprite_coloured(u8 *rec, s32 x, s32 y, u32 size, u32 extra) {
-    u16 page;
-    s32 offx = *(s16 *)(rec + 4); /* PS1-layout */
-    s32 offy = *(s16 *)(rec + 6); /* PS1-layout */
-    s32 tw = *(s16 *)(rec + 8); /* PS1-layout */
-    s32 th = *(s16 *)(rec + 0xA); /* PS1-layout */
-    s32 w, h;
+    HudSprite *spr = (HudSprite *)rec;
+    s32 offx = spr->offx;
+    s32 offy = spr->offy;
+    s32 tw = (s16)spr->size; /* the width halfword read signed, as in Hud_draw_sprite (without the cast: 1 differing line) */
+    s32 th = spr->h;
+    s32 width, height;
     POLY_FT4 *p;
-    DispBuf *db;
     s32 x0, y0, x1, y1;
-    u32 *disp;
-    u8 u, v;
+    u32 *cursor;
+    u32 u, v;
 
     if ((size & 0xFFFF) != 0) {
-        w = size & 0xFF;
-        h = (size & 0xFFFF) >> 8;
+        width = size & 0xFF; /* the low byte (without the mask: 1 differing line) */
+        height = (size & 0xFFFF) >> 8;
     } else {
-        w = tw;
-        h = th;
+        width = tw;
+        height = th;
     }
-    u = rec[0xC]; /* PS1-layout */
-    v = rec[0xD]; /* PS1-layout */
-    p = PS1_P(POLY_FT4, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(p + 1);
-    *(u32 *)p = 0x09000000; /* tag: 9 words, no link yet */
-    *(u32 *)&p->r0 = (extra & 0xFFFFFF) | 0x2C000000;
-    *(u32 *)&p->u0 = *(u32 *)(rec + 0xC); /* PS1-layout */
-    /* device: carry temp across a store, refused 2026-11-02 */
-    page = *(u16 *)(rec + 0x12); /* PS1-layout */
+    u = spr->u;
+    v = spr->v;
+    cursor = MEMMAP_PTR(SCRATCHPAD(0x70)); /* the primitive cursor word */
+    p = PS1_P(POLY_FT4, *cursor);
+    *cursor = PS1_A(p + 1);
+    PS1_SET_TAG_WORD(p->tag, 0x09000000); /* tag: 9 words, no link yet */
+    PS1_SET_BYTE_QUAD_WORD(p->r0, p->g0, p->b0, p->code, (extra & 0xFFFFFF) | 0x2C000000);
+    PS1_SET_BYTE_BYTE_HALF_WORD(p->u0, p->v0, p->clut, PS1_GET_BYTE_BYTE_HALF_WORD(spr->u, spr->v, spr->clut));
     x0 = x + offx;
     y0 = y + offy;
-
-    x1 = x0 + w;
-    y1 = y0 + h;
+    x1 = x0 + width;
+    y1 = y0 + height;
+    p->tpage = spr->tpage;
     p->x0 = x0;
     p->y0 = y0;
+    p->x1 = x1;
     p->y1 = y0;
     p->x2 = x0;
     p->y2 = y1;
+    p->x3 = x1;
     p->y3 = y1;
     p->u1 = u + tw;
     p->v1 = v;
     p->u2 = u;
     p->v2 = v + th;
-    disp = D_80098934;
     p->u3 = u + tw;
     p->v3 = v + th;
-    db = PS1_P(DispBuf, *disp);
-    p->x1 = x1;
-    p->x3 = x1;
-    p->tpage = page;
-    addPrim(&db->ot, p);
+    addPrim(&PS1_P(DispBuf, D_80098934)->ot, p);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Hud_draw_sprite_coloured);
-#endif
 
 extern u8 Hud_life_gauge_blink[]; /* byte +0xC of HUD record 0; [] preserves absolute addressing */
 
@@ -9539,25 +9456,31 @@ found:
 
 /* Hud_row_remove_object (proposed). Finds the first active HUD row for the supplied object in slots 2..4.
  * Decrements its count and clears its 32-byte payload, keeping the object word. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: removes the first occupied HUD row with the requested object.
- * Only rows 2..4 are searched; the saved object word survives the clear. Every caller passes the
- * object's pointer (m7-xdeclall1: a u32 here truncated it on the PC), compared with the row's PS1 address word.
- * Equivalence test: src/pc/functest/func_8005D6E8.c. */
+/* The asm keeps the row offset (initially 0x48) and the count of examined rows
+ * in separate registers; stop after three rows. The found label preserves its
+ * out-of-loop clear. The seven registered ps1-split word clears (2026-11-19) and one
+ * PS1_SET_HALF_PAIR (2026-11-08) preserve PS1 word widths and write declared fields on PC. */
+/* FAKEMATCH(ps1-split, edited body): seven registered ps1-split word clears (2026-11-19) and one PS1_SET_HALF_PAIR (2026-11-08); hand-written access-width casts refused 2026-11-19. */
 void func_8005D6E8(void *object) {
-    s32 i;
-    for (i = 2; i < 5; i++) {
-        HudRow *row = &D_800BBD78[0].row[i];
-        if (row->mode != 0 && row->obj == PS1_A(object)) {
-            D_80098AF0 = (s32)((u32)D_80098AF0 - 1);
-            memset(row, 0, 0x20);
-            return;
-        }
+    s32 row_index;
+    u32 scanned;
+    for (row_index = 2, scanned = 0; scanned < 3; row_index++, scanned++) {
+        if (D_800BBD78[0].row[row_index].mode != 0 && D_800BBD78[0].row[row_index].obj == PS1_A(object)) goto found;
+    }
+    return;
+found:
+    {
+        D_80098AF0 = (s32)((u32)D_80098AF0 - 1);
+        PS1_SET_BYTE_QUAD_WORD(D_800BBD78[0].row[row_index].mode, D_800BBD78[0].row[row_index].pad1[0], D_800BBD78[0].row[row_index].pad1[1], D_800BBD78[0].row[row_index].pad1[2], 0);
+        PS1_SET_BYTE_QUAD_WORD(D_800BBD78[0].row[row_index].pad1[3], D_800BBD78[0].row[row_index].pad1[4], D_800BBD78[0].row[row_index].pad1[5], D_800BBD78[0].row[row_index].pad1[6], 0);
+        PS1_SET_BYTE_QUAD_WORD(D_800BBD78[0].row[row_index].pad1[7], D_800BBD78[0].row[row_index].pad1[8], D_800BBD78[0].row[row_index].pad1[9], D_800BBD78[0].row[row_index].pad1[10], 0);
+        PS1_SET_BYTE_QUAD_WORD(D_800BBD78[0].row[row_index].bC, D_800BBD78[0].row[row_index].bD, D_800BBD78[0].row[row_index].pad2[0], D_800BBD78[0].row[row_index].pad2[1], 0);
+        PS1_SET_WORD_SCALAR(D_800BBD78[0].row[row_index].w10, 0);
+        PS1_SET_BYTE_QUAD_WORD(D_800BBD78[0].row[row_index].pad3[0], D_800BBD78[0].row[row_index].pad3[1], D_800BBD78[0].row[row_index].pad3[2], D_800BBD78[0].row[row_index].pad3[3], 0);
+        PS1_SET_HALF_PAIR(D_800BBD78[0].row[row_index].h18, D_800BBD78[0].row[row_index].h1A, 0, 0);
+        PS1_SET_BYTE_QUAD_WORD(D_800BBD78[0].row[row_index].pad4[0], D_800BBD78[0].row[row_index].pad4[1], D_800BBD78[0].row[row_index].pad4[2], D_800BBD78[0].row[row_index].pad4[3], 0);
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D6E8);
-#endif
 
 extern s32 D_800BBDC0[];
 
@@ -9765,7 +9688,7 @@ void Map_visit_init(s32 restore) {
         s32 fill = -1;
 
         words_left = 0x27F;
-        bitmap_word = D_800BD3B4;
+        bitmap_word = &PS1_RAM_REF(s32, D_800BD3B4[0]);
         do {
             *bitmap_word-- = fill;
         } while (--words_left >= 0);
@@ -10002,7 +9925,6 @@ void Map_view_draw_cells(RectU16 *pos, RectU16 *size, RectU16 *first_cell, RectU
     s32 scale, ang, i, j, idx, spad0;
     u32 ox, oy, y3;
     P_TAG *ot;
-    u32 *disp = D_80098934; /* the display-buffer index word */
 
     /* Every load below is made where the asm makes it, relative to the stores to the primitives (Map_view_draw_cells.s: 8005E17C frame, 8005E1A0..1C8 the table row
      * and the pointer, the first stores, 8005E1E4 the row index again, 8005E204..284 the ten loads after the gouraud quad's five words, 8005E3A8..3B8 the
@@ -10040,7 +9962,7 @@ void Map_view_draw_cells(RectU16 *pos, RectU16 *size, RectU16 *first_cell, RectU
     g->y2 = ((rcos(ang + 0x600) * 4 + 0x800) >> 12) + oy;
     g->x3 = ((rsin(ang - 0x600) * 4 + 0x800) >> 12) + ox;
     y3 = ((rcos(ang - 0x600) * 4 + 0x800) >> 12) + oy;
-    ot = &PS1_P(DispBuf, *disp)->ot;
+    ot = &PS1_P(DispBuf, D_80098934)->ot;
     spad0 = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
     PS1_ORDER();
     g->y3 = y3;
@@ -10055,7 +9977,7 @@ void Map_view_draw_cells(RectU16 *pos, RectU16 *size, RectU16 *first_cell, RectU
         area = PS1_P(DR_AREA, packet_address);
         SetDrawArea(area, &D_80098050[spad0]);
         PS1_ORDER();
-        ot = &PS1_P(DispBuf, *disp)->ot;
+        ot = &PS1_P(DispBuf, D_80098934)->ot;
         addPrim(ot, area);
     }
 
@@ -10223,7 +10145,7 @@ void Map_view_draw_cells(RectU16 *pos, RectU16 *size, RectU16 *first_cell, RectU
                 break;
             }
             PS1_ORDER();
-            ot = &PS1_P(DispBuf, *disp)->ot;
+            ot = &PS1_P(DispBuf, D_80098934)->ot;
             addPrim(ot, q);
         }
     }
@@ -10241,7 +10163,7 @@ void Map_view_draw_cells(RectU16 *pos, RectU16 *size, RectU16 *first_cell, RectU
         r.h = frame->h;
         SetDrawArea(area, &r);
         PS1_ORDER();
-        ot = &PS1_P(DispBuf, *disp)->ot;
+        ot = &PS1_P(DispBuf, D_80098934)->ot;
         addPrim(ot, area);
     }
 }
@@ -10269,7 +10191,6 @@ typedef struct {
 void Map_draw_marker_frame(RectU16 *rect) {
     PolyF4 *poly = PS1_P(PolyF4, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
     DispBuf *buf;
-    u32 *disp; /* the extern's address in a local: found with the permuter, it decides where cc1 puts the load */
 
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(poly + 1);
     *(u32 *)poly = 0x05000000;
@@ -10278,8 +10199,7 @@ void Map_draw_marker_frame(RectU16 *rect) {
     poly->x1 = poly->x3 = rect->x + rect->w;
     poly->y0 = poly->y1 = rect->y; /* (the same: 3 differing lines with a cached local) */
     poly->y2 = poly->y3 = rect->y + rect->h;
-    disp = D_80098934;
-    buf = PS1_P(DispBuf, disp[0]);
+    buf = PS1_P(DispBuf, D_80098934);
     addPrim(&buf->ot, poly);
 }
 
@@ -10296,38 +10216,33 @@ extern BandColors Map_backdrop_colors[]; /* two rows, the upper and the lower ba
 /* Draws the map's backdrop: two Gouraud quads (POLY_G4, code 0x38) that cover the 320 x 240 screen, the upper band from y 0 to 120 and the lower from 120 to 240, with the corner colours of the band's four words
  * in the row of Map_backdrop_colors (the first corner's word gets the code byte), linked into the ordering table of D_80098934's DispBuf. The argument (Map_view_update passes its screen rectangle)
  * is not used. */
-/* FUNCTIONAL: D16 computed primitive word stores; the tried plain form changes PS1 bytes.
- * Retained C was byte-identical at the devsweep6 BASE; no new equivalence fixture. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(ps1-split, edited body): the tag word through PS1_SET_TAG_WORD and the four corner colour words through PS1_GET/SET_BYTE_QUAD_WORD (user 2026-11-19, R1); functest Map_backdrop_draw */
 void Map_backdrop_draw(RectU16 *unused) {
     s32 i = 0;
-    u32 *spp = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+    u32 *cursor = MEMMAP_PTR(SCRATCHPAD(0x70)); /* the primitive cursor word */
 
     for (; i < 2; i++) {
-        POLY_G4 *quad = PS1_P(POLY_G4, *spp);
+        POLY_G4 *quad = PS1_P(POLY_G4, *cursor);
         u32 corner3;
         u32 dbp;
 
-        *spp = PS1_A(quad + 1);
-        *(u32 *)quad = 0x08000000;
-        *(u32 *)&quad->r0 = Map_backdrop_colors[i].c0;
-        *(u32 *)&quad->r0 = *(u32 *)&quad->r0 | 0x38000000;
-        *(u32 *)&quad->r1 = Map_backdrop_colors[i].c1;
-        *(u32 *)&quad->r2 = Map_backdrop_colors[i].c2;
+        *cursor = PS1_A(quad + 1);
+        PS1_SET_TAG_WORD(quad->tag, 0x08000000);
+        PS1_SET_BYTE_QUAD_WORD(quad->r0, quad->g0, quad->b0, quad->code, Map_backdrop_colors[i].c0);
+        PS1_SET_BYTE_QUAD_WORD(quad->r0, quad->g0, quad->b0, quad->code, PS1_GET_BYTE_QUAD_WORD(quad->r0, quad->g0, quad->b0, quad->code) | 0x38000000);
+        PS1_SET_BYTE_QUAD_WORD(quad->r1, quad->g1, quad->b1, quad->pad0, Map_backdrop_colors[i].c1);
+        PS1_SET_BYTE_QUAD_WORD(quad->r2, quad->g2, quad->b2, quad->pad1, Map_backdrop_colors[i].c2);
         corner3 = Map_backdrop_colors[i].c3;
-        dbp = D_80098934[0];
+        dbp = D_80098934;
         quad->x0 = quad->x2 = 0;
         quad->x1 = quad->x3 = 0x140;
         quad->y0 = quad->y1 = 60 * (2 * i);
         quad->y2 = quad->y3 = (i + 1) * 120;
-        *(u32 *)&quad->r3 = corner3;
+        PS1_SET_BYTE_QUAD_WORD(quad->r3, quad->g3, quad->b3, quad->pad2, corner3);
         PS1_ORDER();
         addPrim(&PS1_P(DispBuf, dbp)->ot, quad);
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_backdrop_draw);
-#endif
 
 extern s16 Player_camouflage_timer[]; /* one halfword; [] preserves absolute addressing */
 

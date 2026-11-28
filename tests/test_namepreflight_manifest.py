@@ -1137,3 +1137,92 @@ def test_l1_another_overlays_file_and_test_data_placed_in_another_unit_are_not_c
     assert len(got) == 1 and "`tests/test_z.py:1`" in got[0], out
     assert any(l.startswith("- attributed: `tests/test_y.py:2`") and "places in st08 only" in l for l in out.splitlines()), out
     assert "src/ovl/st00/text.c" not in out.split("## Leftover old names")[1] and code == 1, out
+
+
+# m7-reportfill1 (user 2026-11-26 item 9.5): each printed finding says what to change; an ack still matches the message alone.
+def test_every_manifest_tag_has_a_fix_hint():
+    assert set(namepreflight.MANIFEST_TAGS) | {"W1"} == set(namepreflight.MANIFEST_FIX)
+    assert namepreflight.to_clear("Z9") == "" and namepreflight.to_clear("D2").startswith(" -- to clear: ")
+
+
+def test_a_printed_t1_ends_with_its_fix_hint_and_an_ack_still_matches(tmp_path, monkeypatch, capsys):
+    repo, base = make_repo(tmp_path)
+    rename(repo)
+    own_claim(repo, ALL_FILES)
+    code, out = manifest(repo, base, monkeypatch=monkeypatch, capsys=capsys)
+    line = next(l for l in out.splitlines() if l.startswith("namepreflight: [T1]") and CALLER in l)
+    assert line.endswith(namepreflight.to_clear("T1")) and "namepreflight ack [TAG]" in line and code == 1
+    msg = line[len("namepreflight: [T1] "):].split(" -- to clear: ")[0]
+    report = tmp_path / "report.md"
+    report.write_text(f"- namepreflight ack [T1] `{msg.split(': ', 1)[1][:40]}`: the claim came late, accepted by the orchestrator\n")
+    open_before = out.count("namepreflight: [T1]")
+    code, out = manifest(repo, base, "--report", str(report), monkeypatch=monkeypatch, capsys=capsys)
+    assert out.count("namepreflight: ACKNOWLEDGED") == 1 and out.count("namepreflight: [T1]") == open_before - 1, out
+
+
+# --- m7-retrotool8 r1 (retro 2026-11-27 #1): production-path pairs. tools/rename.py (the tool every rename task runs) makes the
+# rename, and this preflight is the gate that judges it: the two together, on the forms the last reviews found left behind (the
+# `unit/text:OLD` wrapper key of m7-stgfam5plus6 r1 review P2 #1 and the `unit_OLD` functest registry row of m7-retrotool6 r1 review
+# P2). The failing control is the same tree with those lines left at the old name (hand-made, no rename.py run). ---
+WSIGS = "config/wrapper_sigs.yaml"
+WSIGS_TEXT = ('"st05/text:func_80122C34": one\n"st06/text:func_80122C34": two\n'
+              '"st05/text:func_80122C340": three\n')          # st06's own key and a longer address are never st05's rename
+
+
+def rename_flow_repo(tmp_path):
+    """A BASE with st05's and st06's own `func_80122C34`, their wrapper keys, registry rows, declarations and st05's fixture file;
+    the lane branch `swfix` with its claim row over every file the rename may touch. Returns (repo, base)."""
+    repo = tmp_path / "r"
+    repo.mkdir()
+    git(repo, "init", "-q", "-b", "master")
+    git(repo, "config", "user.email", "t@example.invalid")
+    git(repo, "config", "user.name", "t")
+    write(repo, "config/symbols.us.ovl.st05.txt", "St05_init = 0x80110000; // type:func\n")
+    write(repo, "config/symbols.us.ovl.st06.txt", "St06_init = 0x80110000; // type:func\n")
+    write(repo, "src/ovl/st05/text.c", "void func_80122C34(StgRec *obj) {\n    obj->x = 1;\n}\n")
+    write(repo, "src/ovl/st06/text.c", "void func_80122C34(StgRec *obj) {\n    obj->x = 2;\n}\n")
+    for path, text in ((WSIGS, WSIGS_TEXT), (REG, REG_TEXT), (REG_HDR, HDR_TEXT), (FXOLD, FX_TEXT)):
+        write(repo, path, text)
+    claims(repo)
+    base = commit(repo, "base")
+    git(repo, "checkout", "-q", "-b", "swfix")
+    own_claim(repo, "m7-mine r1: `src/ovl/st05/text.c`, `config/symbols.us.ovl.st05.txt`" + f", `{WSIGS}`" + REG_CLAIM)
+    return repo, base
+
+
+def test_rename_tool_then_preflight_leaves_no_wrapper_key_or_registry_name(tmp_path, monkeypatch, capsys):
+    """Passing control (the production path): `rename.py func func_80122C34 St05_defer_free --unit st05` rewrites the st05 wrapper
+    key, the registry row, its declaration and the fixture (content and file name), and leaves st06's; the preflight over the
+    rename commit then finds no L1/L2 and exits 0. Fails with rename.py before c070216996 (the `st05/text:` key stayed: L1)."""
+    import io
+    import rename
+    repo, base = rename_flow_repo(tmp_path)
+    out = io.StringIO()
+    rc = rename.run(repo, ["func", "func_80122C34", "St05_defer_free", "--unit", "st05", "--address", "0x80122C34"], out)
+    assert rc in (0, 3), out.getvalue()                  # 3: st06's own mentions listed for a check by hand, nothing refused
+    assert (repo / WSIGS).read_text() == WSIGS_TEXT.replace('"st05/text:func_80122C34"', '"st05/text:St05_defer_free"')
+    reg = (repo / REG).read_text()
+    assert '{"st05_St05_defer_free", functest_st05_St05_defer_free}' in reg and '"st06_func_80122C34"' in reg, reg
+    assert not (repo / FXOLD).exists() and (repo / FXNEW).is_file(), out.getvalue()
+    commit(repo, "[sym] st05 rename")
+    code, text = manifest(repo, base, monkeypatch=monkeypatch, capsys=capsys)
+    assert "[L1]" not in text and "[L2]" not in text and code == 0, text
+
+
+def test_hand_rename_leaving_the_wrapper_key_and_registry_row_fails_the_preflight(tmp_path, monkeypatch, capsys):
+    """Failing control: the same rename by hand (symbols file and definition only): the preflight names the `st05/text:` key (L1),
+    the registry row, its declaration and the fixture (L2) and the fixture file name, exits 1; st06's lines and the longer address
+    are no hit. The L2 registry lines fail with namepreflight before d52da8f125 (it saw only `st05__OLD`)."""
+    repo, base = rename_flow_repo(tmp_path)
+    sym = repo / "config/symbols.us.ovl.st05.txt"
+    sym.write_text(sym.read_text() + "St05_defer_free = 0x80122C34; // type:func\n")
+    p = repo / "src/ovl/st05/text.c"
+    p.write_text(p.read_text().replace("func_80122C34", "St05_defer_free"))
+    commit(repo, "[sym] st05 rename")
+    code, text = manifest(repo, base, monkeypatch=monkeypatch, capsys=capsys)
+    l1 = [l for l in text.splitlines() if l.startswith("namepreflight: [L1]")]
+    l2 = [l for l in text.splitlines() if l.startswith("namepreflight: [L2]")]
+    assert [l for l in l1 if f"`{WSIGS}:1`" in l] and not [l for l in l1 if f"`{WSIGS}:2`" in l or f"`{WSIGS}:3`" in l], text
+    assert any(f"`{REG}:3`" in l for l in l2) and any(f"`{REG_HDR}:2`" in l for l in l2), text
+    assert any(f"fixture file `{FXOLD}` left under the old name" in l for l in l2), text
+    assert "st06" not in "".join(l1 + l2) and code == 1, text

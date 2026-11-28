@@ -72,7 +72,7 @@ void Stg_entry_finish_tracking_and_flags(void);
 /* Copies the selected entry's rectangle and table words to scratchpad 0x40..0x53,
  * enables player entry, then starts its spawn list, block, record and controller.
  * The copy of Stg_entry_setup (st0a, st17, st1d). */
-/* FAKEMATCH(F354): the table word's address is taken before the 0x48 store and read at the 0x50 store (the F354 early pointer, refused 2026-11-03) */
+/* FAKEMATCH(F354, edited body): the table word's address is taken before the 0x48 store and read at the 0x50 store (the F354 early pointer, refused 2026-11-03) */
 void Stg_entry_setup(void) {
     s32 off;
     s32 x, y, w, h;
@@ -108,7 +108,7 @@ void Stg_entry_setup(void) {
  * word D_800989FC to 0. */
 void Stg_entry_finish_tracking_and_flags(void) {
     Scene_clear_spawned_actor_tracking();
-    Scene_apply_area_lock_rows((u8 *)&D_80109BB4, (u8 *)&D_80109BBC[D_800C1B62[0]]);
+    Scene_apply_area_lock_rows((u8 *)&PS1_RAM_REF(s32, D_80109BB4), (u8 *)&D_80109BBC[D_800C1B62[0]]);
     D_800989FC = 0;
 }
 

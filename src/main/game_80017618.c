@@ -138,7 +138,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Cd_flush_marked_image_page
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/Memory_range_zero.c
  * (pc_functest: one word to 0x400 words, the region's ends, random ranges). Zeroes
- * the words from `first` up to and including `last`; 2 lines / 24 vs 20 B, docs/hard-m7-mainretry3.md. */
+ * the words from `first` up to and including `last`; 2 lines / 24 vs 20 B, docs/hard/hard-m7-mainretry3.md. */
 void Memory_range_zero(void *first, void *last) {
     u32 *p = first;
     u32 *end = last;
@@ -154,7 +154,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Memory_range_zero);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by the native test src/pc/functest/Memory_range_clear.c
- * (pc_functest). Fills the words from `first` up to and including `last` with -1 (the twin of Memory_range_zero); 4 lines / 28 vs 24 B, docs/hard-m7-mainretry3.md. */
+ * (pc_functest). Fills the words from `first` up to and including `last` with -1 (the twin of Memory_range_zero); 4 lines / 28 vs 24 B, docs/hard/hard-m7-mainretry3.md. */
 void Memory_range_clear(void *first, void *last) {
     s32 *p = first;
     s32 *end = last;
@@ -172,7 +172,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Memory_range_clear);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: inclusive scan of the word range, returning -1 on the first
  * value other than -1, or zero when the entire range is clear.
- * Equivalence test: src/pc/functest/Memory_range_is_clear.c; 3 lines, 40 / 40 B (docs/hard-m7-mainretry3.md). */
+ * Equivalence test: src/pc/functest/Memory_range_is_clear.c; 3 lines, 40 / 40 B (docs/hard/hard-m7-mainretry3.md). */
 s32 Memory_range_is_clear(s32 *first, s32 *last) {
     for (;;) {
         if (*first != -1) {
@@ -197,7 +197,7 @@ u32 Stack_test_below_limit(u32 limit) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/Memory_clear_mask_bits.c
  * (pc_functest: edge-value pairs, src == dst, every overlap).
- * Register allocation only (7 differing lines, 52 / 52 B; docs/hard-m7-mainretry3.md). */
+ * Register allocation only (7 differing lines, 52 / 52 B; docs/hard/hard-m7-mainretry3.md). */
 /* Clears in dst (64 words) every bit set in src. */
 void Memory_clear_mask_bits(s32 *src, s32 *dst) {
     s32 *end = src + 0x40;
@@ -346,7 +346,7 @@ extern u32 D_80098934[]; /* the address of the buffer being filled */
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/Fade_draw_overlay.c (pc_functest: the enable test on all 16 bits, the colour bytes, the buffer index 0..255, the OT link of the tile and the mode packet). */
-/* Matching stopped at 21 differing lines in place, 18 by diff.py --nonmatching (m7-swfix24, docs/hard-m7-swfix24.md; 61 before): the asm
+/* Matching stopped at 21 differing lines in place, 18 by diff.py --nonmatching (m7-swfix24, docs/hard/hard-m7-swfix24.md; 61 before): the asm
  * has a 0x18-byte frame this leaf does not need and swaps the registers of the buffer index and the 0xFF000000 mask. The buffer byte is
  * re-read for each colour store, as the asm does (the byte stores may alias it), then read once for the two links. */
 extern TILE D_80098A28[]; /* the two full-screen TILEs, one per display buffer */
@@ -758,9 +758,9 @@ typedef struct {
     s16 x, y;
 } Pt16;
 #ifdef NON_MATCHING
-/* FUNCTIONAL; equivalence test: src/pc/functest/Load_screen_spin_step.c. Matching stopped at 8 differing lines (docs/hard-m7-lane4h.md: the masks
- * 0xFFFFFF / 0xFF000000 are hoisted before the four index pointers); this C is the honest form of docs/hard-m7-maineleventh1.md's defined
- * candidate and docs/hard-m7-solsw55.md's record reading: the points through their real base, the quads as [set][i]; the corner table has no symbol of its own (the asm addresses it as
+/* FUNCTIONAL; equivalence test: src/pc/functest/Load_screen_spin_step.c. Matching stopped at 8 differing lines (docs/hard/hard-m7-lane4h.md: the masks
+ * 0xFFFFFF / 0xFF000000 are hoisted before the four index pointers); this C is the honest form of docs/hard/hard-m7-maineleventh1.md's defined
+ * candidate and docs/hard/hard-m7-solsw55.md's record reading: the points through their real base, the quads as [set][i]; the corner table has no symbol of its own (the asm addresses it as
  * D_80082197 - 3), so it is read as the bytes after D_8008214C's 18 points. */
 extern Pt16 D_80099190[]; /* the 18 points Load_screen_transform_points rotates and scales */
 extern POLY_FT4 D_80098E70[][10]; /* two sets of ten textured quads, one per display buffer */
@@ -904,7 +904,7 @@ void Load_screen_expand_ring(void) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/Load_screen_close_ring.c (pc_functest). Not matched: 162
  * differing lines (score 2,410), register choice and, in sub-state 1, the counter's load, which cc1 schedules above the last link's
- * ordering-table store (the asm keeps it after; docs/hard-m7-lane6.md). */
+ * ordering-table store (the asm keeps it after; docs/hard/hard-m7-lane6.md). */
 
 /* Stage-load step (a ModeFn; entry 4 of D_800821BC, step 1 of phase 2 in D_800821E0): a ring of 32 quads around the screen centre (0xA0,
  * 0x78), black at the inner edge and white at the outer, linked into the third ordering-table entry of the current buffer. Sub-state 0
@@ -1814,7 +1814,7 @@ s32 Sound_pitch_step_ratio(s32 steps) {
  * The fraction is in units of 1/128, and division rounds toward zero.
  * Functest: src/pc/functest/Sound_interpolate_pitch_ratio.c. Without
  * the block below, it is 9 differing lines, 96 vs 104 B. */
-/* FAKEMATCH(reload-block): the second lookup and the difference sit in a `do { } while (0)` block, the m7-farmperm3 permuter hit (refused 2026-10-23 / 11-03) */
+/* FAKEMATCH(reload-block, edited body): the second lookup and the difference sit in a `do { } while (0)` block, the m7-farmperm3 permuter hit (refused 2026-10-23 / 11-03) */
 s32 Sound_interpolate_pitch_ratio(s32 semitones, s32 fraction) {
     s32 base_ratio, next_ratio, difference;
 
@@ -2076,7 +2076,7 @@ s32 Sound_step_mix_fade(s32 direction, u16 *level) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence test src/pc/functest/Sound_mixer_step.c (the asm modelled, the library calls logged in order). Not
- * matched (docs/hard-m7-lane6.md): 26 differing lines, 1,028 vs 1,024 bytes, score 270 (m7-lane6big2; 101, 1,036 B, 4,250 before): the
+ * matched (docs/hard/hard-m7-lane6.md): 26 differing lines, 1,028 vs 1,024 bytes, score 270 (m7-lane6big2; 101, 1,036 B, 4,250 before): the
  * voice loop (the asm walks one pointer at +4 of each slot, mode at -2 and sequence at 0, where the C indexes the mode) and the reverb's last
  * store (the asm stores the pointer it read through; storing it back from `rev` is 23 lines but needs PS1_A's round trip). The sound mixer, once a frame while D_80098958 is nonzero: step the four fades the bit pairs
  * of D_80098788 ask for, set the master, serial-input and CD volumes from the products of the levels and fades (each scaled by 127), the
@@ -3523,9 +3523,7 @@ void Scene_step_transition(void) {
 }
 
 /* Whether scene flag `flag` is set (bit flag & 7 from the top of byte flag >> 3 of Sce_flag). */
-/* FUNCTIONAL: D5 frame pad without a same-file sibling; the tried plain form changes PS1 bytes.
- * Retained C was byte-identical at the devsweep6 BASE; no new equivalence fixture. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(frame-pad): the unused pad[8] gives the original's 8 B leaf frame; its frame siblings are in other files (refused 2026-11-04, 2026-11-07: same-file sibling only) */
 s32 Sce_flag_test(u32 flag) {
     /* Unused 8 B frame slot also present in Actor_anim_step_secondary (actor_anim.c),
      * Debug_move_memory_cursor (game.c), and Stage_copy_halfwords (game_8001F23C.c).
@@ -3537,9 +3535,6 @@ s32 Sce_flag_test(u32 flag) {
 
     return (Sce_flag[idx] & mask) != 0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Sce_flag_test);
-#endif
 
 extern u8 D_800B5604[]; /* 32 slots: flag ID minus 0x4FF, or zero for free */
 extern s8 D_800B531C[]; /* mode 12's byte */

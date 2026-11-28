@@ -1,0 +1,6 @@
+# A synthetic overlay of per-day choices for config/servbot.yaml (tests/test_servbot_config.py, m7-cfgsplit1; labels m7-sblabels1): not the live one.
+panes:
+  mml-coder: {enabled: false}            # a paused pane
+  mml-coder4: {model: gemini-4-neon, effort: medium}   # .team/orch/lane4-switch.sh neon
+  mml-reviewer3: {enabled: false}        # a closed reviewer
+  mml-neon: {model: gemini-4-neon, effort: medium, enabled: true} # the hand-started pane turned on

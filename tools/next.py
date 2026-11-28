@@ -29,7 +29,7 @@ splat `.s` (`migrate_rodata_to_functions`: its jump tables and strings sit in it
 
 ## Hard functions (excluded unless --all)
 
-`docs/hard.md` (and the split `docs/hard-*.md`) log the functions that already spent their time box without matching (CLAUDE.md, "Per-function
+`docs/hard.md` (and the split `docs/hard/hard-m7-*.md` and legacy `docs/hard-*.md`) log the functions that already spent their time box without matching (CLAUDE.md, "Per-function
 loop"), one `### func_XXXXXXXX (`src/<unit>.c`, ...)` heading each, under a `##` section per segment. A function with
 such a heading is left out of the ranking, marked `HARD` under `--all` (and `hard` in `--json`). Only headings are read
 (outside code fences), never free text that mentions a function. The C file named in backticks in the heading's
@@ -354,14 +354,15 @@ def parse_hard(text):
 
 
 def hard_docs(project):
-    """[Path] of a checkout's hard-function logs: docs/hard.md, then the split docs/hard-*.md in name order (those that exist)."""
+    """[Path] of a checkout's hard-function logs: docs/hard.md, then legacy docs/hard-*.md and docs/hard/hard-m7-*.md in name order (those that exist)."""
     docs = Path(project) / "docs"
-    return [p for p in [docs / Path(HARD_DOC).name, *sorted(docs.glob("hard-*.md"))] if p.is_file()]
+    return [p for p in [docs / Path(HARD_DOC).name, *sorted(docs.glob("hard-*.md")),
+                       *sorted((docs / "hard").glob("hard-m7-*.md"))] if p.is_file()]
 
 
 def load_hard(project):
-    """[(function, C file or None, heading, log file)] of a checkout's docs/hard.md and docs/hard-*.md ([] if none)."""
-    return [(*e, f"docs/{p.name}") for p in hard_docs(project)
+    """[(function, C file or None, heading, log file)] of a checkout's docs/hard.md and its split logs ([] if none)."""
+    return [(*e, p.relative_to(project).as_posix()) for p in hard_docs(project)
             for e in parse_hard(p.read_text(errors="surrogateescape"))]
 
 

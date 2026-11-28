@@ -46,6 +46,5 @@ void functest_st00_Title_step_cue_00_timed_actor_modes(void) {
         FT_CHECK(ft_gen_hook == old_hook);
     }
     memcpy(ps1ram, saved, PS1_RAM_SIZE);
-    FT_CHECK(ft_gen_hook == old_hook);
     free(want); free(saved);
 }

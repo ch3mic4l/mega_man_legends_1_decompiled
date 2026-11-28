@@ -751,6 +751,7 @@ extern s16 D_80131864;
 void St05_step_delayed_waypoint_walk(StgRec *actor) {
     s32 dx;
     s32 dz;
+    s32 turn;
 
     switch (actor->state) {
     case 0:
@@ -772,10 +773,12 @@ void St05_step_delayed_waypoint_walk(StgRec *actor) {
         if (actor->fA6 != 0) {
             Sound_queue_command(0x111, 0, 0);
         }
-        actor->f56 = (actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, D_80131860, actor->f56, actor->f64)) & 0xFFF;
+        /* The assembly reloads f56 after the turn callback; sequence the call before that read. */
+        turn = func_80031BEC((SVECTOR *)&actor->pos, &PS1_RAM_REF(SVECTOR, D_80131860[0]), actor->f56, actor->f64);
+        actor->f56 = (actor->f56 + turn) & 0xFFF;
         func_8002FEA4((u8 *)actor, actor->f44, actor->f46, actor->f48);
-        dx = actor->pos.x - D_80131860[0].vx;
-        dz = actor->pos.z - D_80131864;
+        dx = actor->pos.x - PS1_RAM_REF(SVECTOR, D_80131860[0]).vx;
+        dz = actor->pos.z - PS1_RAM_REF(s16, D_80131864);
         if (dx * dx + dz * dz < 0x800) {
             actor->fAC = 0;
             actor->f44 = 0;
@@ -789,9 +792,7 @@ extern u32 D_80131868[]; /* per-kind init handlers (PS1_FN StgFn), indexed by f0
 
 /* Save the actor pose and run its mode callback. Queue a shadow
  * when enabled and submit a kind-3 contact check. */
-/* FUNCTIONAL: D5: frame-slot citation names only siblings outside this file.
- * Original matching C retained verbatim; the PS1 build uses the original assembly. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(frame-pad): the unused pad[2] gives the original's 32 B frame (sp+16..23 unused); the cited frame siblings are in other files (refused 2026-11-04, 2026-11-07: same-file sibling only) */
 void St05_step_downtown_contact_actor(ObjHdr *header) {
     StgRec *actor = (StgRec *)header; /* called through D_8012D988 as an ObjHdr handler */
     /* unused frame slot shared with the sibling functions Title_step_glyph_cues, func_80101330, Stg_leash_obj_hover (in this unit): the same 32 B frame, registers saved at sp+24/28, unused local area sp+16..23 */
@@ -807,9 +808,6 @@ void St05_step_downtown_contact_actor(ObjHdr *header) {
     }
     func_80051B68((u8 *)header, 3, -1, 0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", St05_step_downtown_contact_actor);
-#endif
 
 extern u8 D_801318C0[12];
 extern u8 D_801318CC[];
@@ -1063,9 +1061,9 @@ void St05_step_paprika_camera_hold(StgRec *obj) {
 
     D_800C4C48[1] = 0xFF;
     *D_800C4C48 = 1;
-    look_at[0] = (obj->f180[0].vx + D_800B51C4[0]) >> 1;
-    look_at[1] = ((obj->f180[0].vy + D_800B51C6[0]) >> 1) - 0x60;
-    look_at[2] = (obj->f180[0].vz + D_800B51C8[0]) >> 1;
+    look_at[0] = (obj->f180[0].vx + PS1_RAM_REF(s16, D_800B51C4[0])) >> 1;
+    look_at[1] = ((obj->f180[0].vy + PS1_RAM_REF(s16, D_800B51C6[0])) >> 1) - 0x60;
+    look_at[2] = (obj->f180[0].vz + PS1_RAM_REF(s16, D_800B51C8[0])) >> 1;
     bearing = Bearing_between_svec((SVECTOR *)&pl->pos, pos);
     away_ang = Bearing_between_svec(pos, (SVECTOR *)&pl->pos);
     bearing -= 0x500;
@@ -1093,8 +1091,8 @@ void St05_step_paprika_player_spacing(StgRec *obj) {
         PS1_RAM_REF(u8, D_800B55F8) = 0x82;
         obj->f0F = 0;
         func_800322A8((u8 *)obj, D_80131890[0], 0);
-        PS1_RAM_REF(s16, D_800B55F2) = Bearing_between_svec((SVECTOR *)&player->pos, (SVECTOR *)&obj->pos);
-        obj->f56 = PS1_RAM_REF(s16, D_800B55F2) - 0x800;
+        PS1_RAM_REF(u16, D_800B55F2) = Bearing_between_svec((SVECTOR *)&player->pos, (SVECTOR *)&obj->pos);
+        obj->f56 = PS1_RAM_REF(u16, D_800B55F2) - 0x800;
         return;
     }
     if (func_8003A13C() != 0) {
@@ -1209,8 +1207,6 @@ void St05_step_paprika_scene_flag(StgRec *obj) {
 
 /* When func_8003A13C() is 0: D_800B526D &= 0xDF, f08 = 1, f0E = D_80131894[f0D * 2], D_800C4C49
  * = 0, D_800C4C48[0] = 0. */
-/* FUNCTIONAL (m7-stgsingle31 r1): Inherited form finding in the stage-word cast; no focused repair fixture. Original C retained verbatim. */
-#ifdef NON_MATCHING
 void St05_finish_paprika_scene(StgRec *obj) {
     if (func_8003A13C() == 0) {
         D_800B526D &= 0xDF;
@@ -1220,9 +1216,6 @@ void St05_finish_paprika_scene(StgRec *obj) {
         D_800C4C48[0] = 0;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", St05_finish_paprika_scene);
-#endif
 
 void func_80032488(void *rec);
 extern u32 D_801318D8[];
@@ -1301,7 +1294,7 @@ s32 func_8004B414(u8 *);
  * and calls movement, sound and effect helpers. The actor's game identity is unknown. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: 12 differing lines (score 755), 796 / 784 B. Left: the hit path's f48/f44 >>= 2 fold into lhu/sll/sra (the original
- * keeps lh/sra), and the case-0 f46 read sits above the f4E/f0E stores, an order the 11-04 ruling refuses (docs/hard-m7-cgen1g.md). */
+ * keeps lh/sra), and the case-0 f46 read sits above the f4E/f0E stores, an order the 11-04 ruling refuses (docs/hard/hard-m7-cgen1g.md). */
 void St05_step_tossed_bounce(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 hit;
@@ -1333,7 +1326,7 @@ void St05_step_tossed_bounce(StgRec *rec) {
     if ((s8)rec->f0F != 0) {
         rec->f54 = (s16)((u16)rec->f54 + 0x200);
         rec->f56 = (s16)((u16)rec->f56 + 0x100);
-        func_80032538(rec);
+        Actor_anim_step_pose(rec);
         Actor_anim_unpack_pose((u8 *)rec);
         *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x128)) = rec->f54;
         Actor_pose_build_yaw((u8 *)rec);
@@ -1460,7 +1453,7 @@ typedef void St05ObjFn(u8 *, u8 *);
 /* The per-step driver of a stage object (PS1-layout: the record's offsets in the code, its sub-block at +0x328). Saves the animation index +0xAC
  * to +0xAD, copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour +0x15E to 0x4210 and the random word +0x32A, and runs
  * the kind handler D_801318F4[+8] on the record and the sub-block. Then it steps the animation: with sub-block flag 0x200 or index 1 it
- * restarts it (func_800322A8 when the index changed, else func_80032488); otherwise it continues it (Actor_anim_select_no_yaw_pose or func_80032538), puts the
+ * restarts it (func_800322A8 when the index changed, else func_80032488); otherwise it continues it (Actor_anim_select_no_yaw_pose or Actor_anim_step_pose), puts the
  * halfword +0x54 (or +0x58 when that is zero) into the scratchpad halfwords 0x128/0x12C and runs Actor_pose_build_yaw. It stores the collision flags
  * func_8004B414 returns in the sub-block (+0x18), sets +0x1C when the height func_80048E6C finds equals +0x16 and none of 0x1000 is set, and
  * starts the effect func_800341BC on +0x180. Matching: the restart branch reads +0xAD and +0xAC again (it is also reached through the 0x200 test,
@@ -1494,7 +1487,7 @@ void St05_step_phase_object_frame(ObjHdr *obj) {
         if (rec[0xAD] != anim) { /* PS1-layout */
             Actor_anim_select_no_yaw_pose(rec, anim, 0);
         } else {
-            func_80032538(rec);
+            Actor_anim_step_pose(rec);
         }
         scratch[0] = *(u16 *)(rec + 0x54); /* PS1-layout */
         val = 0;

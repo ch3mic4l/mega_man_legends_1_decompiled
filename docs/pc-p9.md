@@ -968,3 +968,122 @@ sample (`cd:12+120` / `cd:12+181`): area 5 0 / 2, area 9 0 / 1, generator 0 / 0.
 **Size if chosen:** the code is small (S: about 85 lines, the reverted commit); landing it as the default needs the routes re-rooted from
 `card-road-stage10` and from the Clozer routes' common start (L: 183 entries depend on them). An opt-in switch beside `--cd-timing` (S)
 would keep the release chain but the gate's card moments run on the default.
+
+## Stage set-up default retry (m7-cdphase2 r1, 2026-11-26)
+
+The user's 2026-11-26 ruling is to preserve original CD timing; a fast-loading option belongs after 1.0. The fitted stage set-up CPU charge was reapplied experimentally at the renamed hook sites with the same rates above. It remains **uncommitted**: the required route and picture gates did not all pass, so the existing `cpu` default still omits this stage set-up charge. No fast-loading option was added.
+
+The synthetic `pc_cdtest` control passed 35,368 checks, including the 2,173-tick Clozer and 1,249-tick Apple totals; removing the lit-primitive charge made both total assertions fail. These are synthetic operation counts from the earlier fit, not a newly measured runtime census. `make check` stayed green with the experimental hooks.
+
+The first road geometry split was pass 12291 on returning from the Junk Shop: yaw 1920 versus 2176 and Z -425 versus -437. A fresh ordinary-pad walk reached Data, Yass, and the stage-10 save pose. `statecmp` compared the original save at 30476 with the candidate at 30349: 72/75 keys equal, with only the permitted HP (80 to 72), pass and `rand_calls` differences. Its direct children did not all replay. Advancing the final Continue CROSS from `cd:9+1500` to `+1499` restored the gauge child, and the mines child passed unchanged; the six longer Woods legs still failed. The earliest subsequent geometry split was pass 14819. Several aim-boundary repairs and an ordinary UP pulse at 17025 restored later stretches, but the best sequential repair next diverged at pass 18106 and did not finish the fight. The road candidate and dependent input edits were not committed.
+
+For all eight Clozer roots, the first strict split was the boat turn at `cd:85+38` (pass 33385), yaw 1593 versus 1609. Shortening RIGHT at `cd:85+33` from four passes to three restored all eight root endpoints. Each segment was compared against its own original input tail with `statecmp`; all 75/75 keys matched. The boss save card was byte-identical, and all eight of its direct children passed from that newly generated card. This shared-prefix candidate was retained with the experiment rather than committed ahead of the unresolved road chain.
+
+Fresh Redux references (two identical boots per card group) and charged-PC comparisons were also made for the six requested `cd:12+120` / `+181` moments on retained, pre-charge earned cards. These are **diagnostic**, not newly re-rooted production frame fixtures: area 5 early, area 9 early, and both generator samples MATCH; area 5 later differs at two pixels (maximum channel difference 9), and area 9 later at one pixel (maximum 57). Both sides reach passes 5212 / 5273. No acknowledgement or production frame moment was added.
+
+Task evidence is retained under ignored `build/pc/cdphase2/` and `.team/m7-cdphase2-r1-*.txt`: `attempt-all.patch`, the road and Woods candidate press files, per-root Clozer captures, state comparisons and diagnostic frame comparisons. The next retry needs a completed Woods fight and six matching pictures before the stage set-up charge can become the default.
+
+## Stage set-up continuation (m7-cdphase3 r1, 2026-11-26)
+
+The six longer Woods descendants now have a successful ordinary-pad recording under the fitted stage set-up charge. A fresh fight reaches boss life zero at pass 33790 with HP33 and closes the post-fight message at 35956. Its five original continuation tails pass. The sixth, the earned-license save, needs a new ordinary-pad walk after pass 54526: different random calls move the road traffic, so the original tail enters the wrong gate. The new walk reaches the original stage-5 save pose `(6177,-1,-1503)`, yaw 2136, with the original equipment and flags. All six manifest checks pass. Fresh uncharged original-script replays provide their baselines; `tools/statecmp.py` reports 76 of 77 distinct endpoint keys equal for each child, with only `rand_calls` different. These are experimental replays, not acceptance for a committed charged tree. The records and state evidence are retained in `.team/m7-cdphase3-r1-keep/` and `.team/m7-cdphase3-r1-woods-six-final-state.txt`.
+
+The two late Clozer picture differences are isolated to drawing pass 5271, visible at the loop-top capture on pass 5273 (`cd:12+181`). Replaying the same captured GPU stream on Redux reproduces the reference picture; the PC rasterizer reproduces its original two-pixel area-5 difference and one-pixel area-9 difference. In the two-pass captures, area 5 primitive 486 is a Gouraud quad (`38h`), vertices `(43,57),(42,57),(38,65),(43,66)`; area 9 primitive 84 is a textured quad (`2Ch`), vertices `(169,179),(181,188),(173,183),(182,188)`. A private counterfactual reverses triangle order only for those exact two quads: both pictures then MATCH Redux. The full capture, comparison and counterfactual records are retained under `.team/m7-cdphase3-r1-keep/build/clozer-cap-two/`; `.team/m7-cdphase3-r1-clozer-targeted.txt` records the matches.
+
+This is the existing [R16 quad triangle-order ruling](pc-redux.md), which retains psx-spx order. The user ruled option A on 2026-11-26 ~21:15: keep that order and acknowledge the two late Clozer differences as R16 deviations. The two exact R16 counts are recorded, as comments, in `config/pc_frame_acknowledged.yaml`; the six moments are deferred with the charge. The private order reversal is evidence only; no renderer change is landed. The original phase-2 patch and full Clozer prefix were copied to `.team/m7-cdphase3-r1-keep/` before further work, protecting them from a build clean.
+
+The whole-chain charged diagnostic completed 332/373 milestones using 35 repaired inputs. Its two direct failures were `seg_ch9_chained_stage8_card` and `card-lake-earned-mb-uptown-win`; the rest were dependency skips. Subsequent isolated controls repair stage8 and all seven descendants: delay only `cd:11+7/+13` UP to `+8/+14` on stage8, then the final Continue by one pass on the descendants. Each endpoint compares 77/77 equal against its fresh uncharged control. The selected bundle therefore contains 43 repaired entries; its checksum validation is structural evidence, not a combined release PASS.
+
+Lake MB Uptown remains unresolved. The first geometry split is pass 21840; the closest boundary endpoint has HP 96 after a death and automatic Continue, with the wrong chapter, pose and cutscene state (statecmp: 70/77 equal). Fresh ordinary-pad fight attempts die. Its unchanged acceptance checks remain required, including chapter 9 and the original post-fight pose; stage 25/area 3 alone does not establish victory. All attempt evidence and private order-reversal evidence remain under `.team/m7-cdphase3-r1-keep/`.
+
+The user accepted keeping the whole-chain-green gate on 2026-11-26 after the R16 ruling. Charge 365cdc38e7 and its 43-entry route bundle were therefore reverted in commit 9c254550c4; the inclusive historical span 365cdc38e7..9c254550c4 is known red (the charged intermediate tips did not satisfy the whole-chain gate); the current default again omits the stage set-up charge. The charged production frame attempt independently confirms the unresolved Uptown failure while generating its reference cards (5629/5630 presses). Keep original fitted rates and all measured route/input evidence for the next repair; do not treat R16 acknowledgement as release acceptance. R16 option A remains ruled and renderer order is unchanged.
+
+The six new cd12+120/+181 Clozer production samples are deferred with the charge: the unchanged default has the previously measured one-pass buffer-parity mismatch at all six. The existing 74 production samples remain the frame gate; exact R16 acknowledgements and the two-boot diagnostic evidence remain available for the charged retry.
+
+The two exact R16 entries remain recorded as comments in the production acknowledgement list while their moments are deferred; its strict loader rejects active entries for unlisted moments. Reactivate those entries together with the six charged samples after the route gate passes.
+
+
+### Original-timing retry, m7-cdphase4 r1 (2026-11-27)
+
+The original 35-input charged diagnostic reproduces 332/373. A fresh charged
+city-gauge parent permits the Uptown repair: shorten only pass 21812
+`UP+RIGHT+CROSS` from six passes to five. All original checks pass, HP stays
+at least 96, and `tools/statecmp.py state` reports `Equal: 83 of 83` against
+the same-parent uncharged control, including the captured actor/weapon fields.
+The stage8 repair and seven descendants likewise retain `Equal: 77 of 77`.
+
+The combined 44-entry charged experiment still fails: `release-check: FAIL
+(351/373 milestones; 1629.586s wall; default cd-timing=cpu)`. Uptown and the
+stage8 subtree pass. Six train-family failures remain
+(train, engine0, engine, clear, key3room, street3-out) plus maingate-entry,
+an incomplete press count of 4378/5250 on the same street3 start; fifteen
+descendants are skipped. The cdphase6 diagnosis below refines that count: it
+follows a death/restart and does not establish a separate press-desync cause. The first sampled train geometry divergence is pass 13238,
+after overlapping L1 holds and the pass 13236 UP+RIGHT chord. Ordinary-pad
+phase, hold, chord and local-window searches found no passing repair.
+
+The charge and 44-route candidate remain private under
+`.team/m7-cdphase4-r1-keep/`; no charged input or hook is landed. Isolated
+endpoint equality does not satisfy the unchanged-default child gate, so the
+route bundle is deferred together. The current CPU timing default and rule
+R4 stay unchanged. Next work is a fresh train controller under the unchanged
+acceptance checks, followed by the whole charged chain and committed-tip
+state/child checks. Optional fast loading remains a post-1.0 feature.
+
+### Fresh train controller retry, m7-cdphase5 r1 (2026-11-27)
+
+Fresh feedback-controller beams used mob repulsion, absolute engine/car damage
+ranking, the car's observed open-state byte, and a car-destroyed seed with
+mob-focus behavior. These differ from the earlier phase/chord/hold sweeps.
+The completed beams evaluated 416, 1559 and 240 candidates; the last destroyed
+the final car but left engine life 960 and player HP 12. A further beam timed
+out (exit 124); one retained slice reached engine life 360, but no train-clear
+flag or release milestone passed. Slice minima are partial progress only.
+
+No controller passes isolation, so no route or charge-default change lands.
+Next: continue from the retained car-destroyed controller, repair engine-window
+positioning, then validate train/engine0/engine/clear/key3room/street3-out and
+maingate-entry separately (see the cdphase6 diagnosis below). Only a green combined charged
+chain and committed-tip child checks permit the default, routes, R4 update,
+deferred charged frame samples and exact R16 acknowledgements to land together.
+
+
+### Engine-window positioning and maingate diagnosis, m7-cdphase6 r1 (2026-11-27)
+
+The retained car-destroyed route can now destroy the engine: a 48-candidate
+routesearch sweep used motion-derived engine direction, normalized open-state
+bits, and freeze/lock/rear/orbit window positioning. Candidate v023 reached
+engine life -40 with player HP 12 at pass 51024. A six-candidate post-engine
+sweep found one survivor through pass 59024 with flags 68/618 set. A key-room
+continuation set flag 539; a detour around the return wall left stage 29 at
+pass 64438 and survived through 66024. These are geometric results only:
+Zenny rose from 303 to 548, whereas the canonical cleared state requires 318.
+No new route passes state identity or release acceptance. Input-only pickup
+avoidance did not produce an accepted combat route in this attempt.
+
+The historical combined maingate log entered main state 9 at pass 13939,
+then restarted through stages 7, 1 and 0, before the first absent press (4133).
+Thus 4378/5250 is an observed incomplete count after death/restart, not proof
+of a separate press-desync mechanism. An isolated charged replay from the
+historical street3-out card reaches stage 26/area 9 alive at pass 14000;
+this narrows the investigation to the train prefix/splice. It does not prove
+identity from a freshly repaired charged parent or acceptance of the chain.
+
+Clean-input pickup-avoidance beams trim future parent presses before feedback
+control starts. The clean seed reached pass 24996 at HP 64 / Zenny 303;
+combat-weighted, direct-car-window and low-life-mob-priority continuations
+then evaluated 95, 240 and 144 candidates respectively. Their best endpoints
+retained engine life 1080 with no flag 68. Earlier radial/tangent experiments
+that overlapped untrimmed future parent presses are measured experiments only,
+not clean feedback evidence. All searches used routesearch; the long beams
+were divided into bounded segments. No controller passes canonical isolation,
+so none is committed and the charge default remains unchanged.
+
+Next: repair the clean-input car fight while avoiding pickups, allowing only
+the canonical net gain of 15 Zenny (303 to 318), then splice the demonstrated
+engine-window/key-room/exit geometry and validate every intermediate gate.
+Replay maingate-entry from that freshly repaired parent before materialising
+canonical cards and testing the combined charged chain. A fourth 3.5-hour
+attempt looks unlikely to finish: pickup avoidance currently stalls the car
+fight, and the intermediate gates and all child identities remain unvalidated.
+Private specs, controllers and captures are retained under the ignored
+`.team/m7-cdphase6-r1-keep/cache/`; no game data is committed.

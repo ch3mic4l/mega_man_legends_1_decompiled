@@ -906,6 +906,21 @@ typedef s32 FtChildHit(StgRec *);
 extern FtChildHit *ft_hook_st00_Stg_child_take_hit;
 extern FtChildHit *ft_hook_st09_Stg_child_take_hit;
 
+/* pcbounds5: st06 area spawn handlers. */
+enum { FTG_PCBOUNDS5_SPAWN = 680501, FTG_PCBOUNDS5_MAP, FTG_PCBOUNDS5_SLOT };
+extern FtGenHook *ft_hook_pcbounds5;
+
+/* Stg_slot_emitter_spiral_step's same-overlay draw in st0b and st0d (stg_slot_emitter_spiral_step.c): FUNCTEST_OVL_DOUBLES entries, through the generic hook
+ * (the record, the angle, the signed step); a NULL hook runs the production draw */
+enum { FTG_ST0B_SPIRAL_DRAW = 99211, FTG_ST0D_SPIRAL_DRAW = 99212 };
+
+/* St05_step_attack_actor_shadow's test (st05_St05_step_attack_actor_shadow.c): its same-overlay effect St05_append_attack_near_objects (a FUNCTEST_OVL_DOUBLES
+ * entry, FTG_DR through the generic hook) and the shadow queue, whose wrapper is in st02_St02_step_tumbling_arc_fx.c: while that test is inactive this hook,
+ * when set, takes the call (NULL: the production function) */
+enum { FTG_ST05_APPEND_ATTACK_NEAR = 99213 };
+typedef void FtShadowGround(void *pos, s32 flags, s32 divisor, s32 low);
+extern FtShadowGround *ft_hook_shadow_ground;
+
 #endif
 
 extern int ft_st09_d6ec_wrap;

@@ -46,7 +46,7 @@ void Shl06_launch_shot(StgRec *r, s32 ang, s32 spread);
  * Queues the firing sound after all launch attempts; runs as state 0. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: 370 (the frame and the aim slot match); each of the six spread draws sets a0 after the mask instead
- * of before it, and the inline draw folds K into f64 (docs/hard-m7-retry23a.md). */
+ * of before it, and the inline draw folds K into f64 (docs/hard/hard-m7-retry23a.md). */
 void Shl06_initialize_spread_shots(StgHdlRec *header) {
     StgRec *shot = (StgRec *)header;
     /* The four locals sit where same-file sibling Shl06_launch_shot (func_800D8E44) keeps its own (sp+0x10..0x4F);
@@ -124,9 +124,7 @@ void Shl06_register_collision(StgRec *obj);
  * Contact spawns a burst and frees the shot; reaching its lifetime limit
  * also frees it. Live shots update their collision entry after moving. */
 /* Clarification: the cycle writes display-byte pairs at +0x96/+0x97; the original colour wording is retained above. */
-/* FUNCTIONAL: D5 frame pad without a same-file sibling; the tried plain form changes PS1 bytes.
- * Retained C was byte-identical at the devsweep6 BASE; no new equivalence fixture. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(frame-pad): unsupported frame gap without a same-file whole-gap sibling, refused 2026-11-07. */
 void Shl06_update_shot(StgHdlRec *header) {
     /* Unused slot sp+0x10..0x2F shared with the original shot-update
      * sibling shl_03:Shl03_update_shot (saved registers start at sp+0x30). */
@@ -171,9 +169,6 @@ void Shl06_update_shot(StgHdlRec *header) {
     ((u8 *)shot)[0x96] = Shl06_display_size_pairs[shot->f09].u; /* PS1-layout */
     ((u8 *)shot)[0x97] = Shl06_display_size_pairs[shot->f09].v; /* PS1-layout */
 }
-#else
-INCLUDE_ASM("asm/us/ovl/shl_06/nonmatchings/text", Shl06_update_shot);
-#endif
 
 extern s8 D_800B56D4;
 

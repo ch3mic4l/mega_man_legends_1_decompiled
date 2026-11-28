@@ -268,7 +268,7 @@ void Stg_set_mode_1(StgFx *fx) {
 }
 
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st1a_Stg_player_in_box.c). The best hand form of this C is 15 differing lines (104 B, permuter score 395; a
- * permuter run of 4 x 10-25 min reached 120 only with a form that is not an honest one: docs/hard-m7-sweep71.md), register choices only.
+ * permuter run of 4 x 10-25 min reached 120 only with a form that is not an honest one: docs/hard/hard-m7-sweep71.md), register choices only.
  *
  * Whether the player (D_800B51C4, D_800B51C8: x and z, 512 units to the cell) is inside the box the four bytes of the blob describe, in cells: the player's cell minus the signed low corner
  * (b[0] for x, b[1] for z), taken as 16 bits, is below the extent (b[2] for x, b[3] for z). The z test runs only when the x test passes; returns 1 for inside, else 0; arg0 is not used. */

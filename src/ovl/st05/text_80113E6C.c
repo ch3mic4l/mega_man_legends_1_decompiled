@@ -818,9 +818,6 @@ void St05_step_chase_timed_wait(StgRec *obj) {
 
 /* Switch on state, sub = the record at +0x308. 0: state = 1, fAC = 5, sub f08 = 0, f308 &= 0xFEFF; falls into state 1. 1: when D_8013179C[f03] / 2 < f44: f44 -= f4C, func_8002FEA4(rec, f44, 0, 0) and return (one step per call, not a loop);
  * otherwise state = 2, fAC = 6, f44 = 0, sub f04 = 0xA and falls into state 2. 2: sub f04 counts down, below 0 sets mask 0x01 of f308. */
-/* FUNCTIONAL: Formlint: inherited matching plain forms remain unresolved.
- * Original matching C retained verbatim; the PS1 build uses the original assembly. */
-#ifdef NON_MATCHING
 void St05_step_actor_brake_forward(StgRec *obj) {
     /* NEEDED (formlint): local `next_speed`: s16 -> s32: 16 differing lines, size 276 -> 264 B. */
     s16 next_speed;
@@ -863,14 +860,8 @@ void St05_step_actor_brake_forward(StgRec *obj) {
         return;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", St05_step_actor_brake_forward);
-#endif
 
 /* As St05_step_actor_brake_forward but state 0 sets f308 |= 0x100 and state 1 calls func_8002FEA4(rec, -f44, 0, 0). */
-/* FUNCTIONAL: Formlint: inherited matching plain forms remain unresolved.
- * Original matching C retained verbatim; the PS1 build uses the original assembly. */
-#ifdef NON_MATCHING
 void St05_step_actor_brake_reverse(StgRec *obj) {
     /* NEEDED (formlint): local `next_speed`: s16 -> s32: 16 differing lines, size 280 -> 268 B. */
     s16 next_speed;
@@ -913,9 +904,6 @@ void St05_step_actor_brake_reverse(StgRec *obj) {
         return;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", St05_step_actor_brake_reverse);
-#endif
 
 extern u32 D_80131790[];
 extern u16 D_801317A4[];
@@ -1893,7 +1881,7 @@ void func_80051B68(u8 *, s32, s32, u32);
  * mode when the handler asks, then runs the animation and the calls func_8003346C,
  * func_8002C8CC (with mask 0x02 of f00) and func_80051B68. */
 /* fAD = fAC; copies pos to +0x2C, f1C to f34, f20 to +0x38, f24 to +0x3C, f28 to f40 and the position at +0x54 to +0x5C; f15E = 0x4210; the halfword at +0x34A = rand(). Calls D_80131808[f09](rec). When mask 0x01 of the
- * halfword at +0x348 is set: f09 = 0, the state halfword = 0 and that mask cleared. Actor_anim_select_no_yaw_pose(rec, fAC, 0) when fAC != fAD, else func_80032538(rec). Scratchpad 0x132 halfword = f352, Actor_pose_build_yaw(rec), func_8002C8CC(rec, 0x30,
+ * halfword at +0x348 is set: f09 = 0, the state halfword = 0 and that mask cleared. Actor_anim_select_no_yaw_pose(rec, fAC, 0) when fAC != fAD, else Actor_anim_step_pose(rec). Scratchpad 0x132 halfword = f352, Actor_pose_build_yaw(rec), func_8002C8CC(rec, 0x30,
  * 0x200, 0) when f00 & 2, then func_80051B68(rec, 3, -1, 0). */
 void St05_update_support_choice_actor(StgRec *rec) {
     u8 animation;
@@ -1917,7 +1905,7 @@ void St05_update_support_choice_actor(StgRec *rec) {
     if (rec->fAD != animation) {
         Actor_anim_select_no_yaw_pose((u8 *)rec, (s32)animation, 0);
     } else {
-        func_80032538((u8 *)rec);
+        Actor_anim_step_pose((u8 *)rec);
     }
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x132)) = rec->f352;
     Actor_pose_build_yaw((u8 *)rec);

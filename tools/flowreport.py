@@ -1,18 +1,21 @@
 #!/usr/bin/env python3
 """tools/flowreport.py: the zero-token flow report with threshold alerts (2026-11-17, task flowreport1).
 
-Measures how work flows through the team (lanes, reviews, latency, idle lanes, unprocessed events, push and gate) from Servbot, git and the
-orchestrator's logs, with no model. Collection (subprocess calls, file reads) is `collect()`; everything else (`compute()`, `render_md()`)
+Measures how work flows through the team (lanes, reviews, latency, idle lanes, free coders, unprocessed events, held tips, push and gate,
+progress) from Servbot, git and the orchestrator's logs, with no model. Collection (subprocess calls, file reads) is `collect()`; everything else (`compute()`, `render_md()`)
 takes plain data and `now`, so the tests need no Servbot, no git and no clock. Read-only apart from two files in the orch directory:
 flow-report.md and the SQLite database flow.db (tools/flowstore.py: the runs, their metrics, the alert episodes and events; it replaced
 flow-report.json, flow-alerts.log and flow-state.json). No network. Exit: 0 no new alert, 1 a new alert, 2 usage, collection or storage
 error. `--history KEY`, `--alerts` and `--json` read the database back. Docs: tools/orch/README.md "Flow report"; thresholds and
 `history_full_days`: config/flowreport.yaml."""
 import argparse
+import csv
+import io
 import json
 import math
 import os
 import re
+import sqlite3
 import statistics
 import subprocess
 import sys
@@ -23,13 +26,17 @@ from pathlib import Path
 
 import yaml
 
+import cfgoverlay
 import flowstore
 from flowstore import StoreError
 
 DEFAULTS = {
     "lane_unmerged_hours": 12,
     "lane_changes_in_a_row": 3,
-    "lane_idle_minutes": 20,
+    "coder_idle_minutes": 20,
+    "coder_starved_minutes": 10,         # m7-flowalert1: a free coder pane with no ready task of its model (the empty queue)
+    "coder_type_queue_below": 1,         # m7-flowalert1: every enabled coder of a model is on a task and fewer tasks than this are queued for it
+    "orch_context_tokens": 120000,       # m7-flowalert1: the orchestrator session's last request (input + cache read + cache write)
     "lane_parked_minutes": 120,
     "task_pane_idle_minutes": 30,
     "review_changes_unhandled": 20,
@@ -39,8 +46,16 @@ DEFAULTS = {
     "tip_ready_minutes": 30,
     "origin_behind_hours": 8,
     "gates_failed_in_a_row": 2,
+    "progress_done_drop": 0,             # m7-demtrip1: MATCHING + FAKEMATCH functions lost between the last two progress rows
 }
 DEFAULT_REALERT_HOURS = 6
+# Alerts that come back sooner than realert_hours while they hold (m7-flowalert1, user 2026-11-27: one wake handled wrongly must not
+# silence them for six hours): key -> minutes. REALERT_SLACK lets the 15-minute timer repeat at its second run after the last report
+# (run times drift by seconds), not its third.
+REALERT_MINUTES = {"coder_starved_minutes": 30, "coder_type_queue_below": 30, "orch_context_tokens": 30}
+REALERT_SLACK = 120.0
+ORCH_AGENT = "mml-orchestrator"
+CLAUDE_PROJECTS = Path.home() / ".claude" / "projects"
 DEFAULT_HISTORY_FULL_DAYS = 30
 DB_NAME = flowstore.DB_NAME
 OLD_FILES = ("flow-report.json", "flow-alerts.log", "flow-state.json")
@@ -234,12 +249,12 @@ def load_config(path):
 
 
 def _servbot_panes(repo):
-    """{lane: branch-or-None} from config/servbot.yaml `panes:` (enabled coder panes only: those with a `lane:` and not
+    """{lane: branch-or-None} from config/servbot.yaml `panes:` and its overlay (enabled coder panes only: those with a `lane:` and not
     `enabled: false`)."""
     p = Path(repo) / "config" / "servbot.yaml"
     try:
-        doc = yaml.safe_load(p.read_text())
-    except (OSError, ValueError, yaml.YAMLError) as e:
+        doc = cfgoverlay.load(p)   # with its untracked overlay of per-day choices (enabled, model), m7-cfgsplit1
+    except cfgoverlay.OverlayError as e:
         raise CollectError(f"{p}: {e}")
     if not isinstance(doc, dict) or not isinstance(doc.get("panes") or {}, dict):
         raise CollectError(f"{p}: no `panes:` mapping")
@@ -248,6 +263,175 @@ def _servbot_panes(repo):
         if isinstance(pane, dict) and pane.get("lane") and pane.get("enabled") is not False:
             lanes[pane["lane"]] = pane.get("branch")
     return lanes
+
+
+# Servbot's defaults (core.DEFAULT_MODELS / DEFAULT_EFFORTS).
+SERVBOT_DEFAULT_MODELS = {k: {"agent": a, "provider": p} for k, a, p in
+                         (("haiku", "claude", "anthropic"), ("sonnet", "claude", "anthropic"),
+                          ("opus", "claude", "anthropic"), ("codex", "codex", "openai"))}
+SERVBOT_DEFAULT_EFFORTS = ("low", "medium", "high", "xhigh", "max")
+
+
+def label_values_mirror(raw):
+    """core.parse_labels' pane/alias labels: normalized text, no reserved/derived keys."""
+    if raw is None:
+        return {}
+    if not isinstance(raw, dict):
+        raise ValueError("labels must be a mapping")
+    out = {}
+    for k, v in raw.items():
+        if not isinstance(k, str) or not re.fullmatch(r"[a-z][a-z0-9_]{0,30}", k) or k in ("model", "effort", "role", "agent", "provider"):
+            raise ValueError("unusable label name")
+        if isinstance(v, bool) or not isinstance(v, (str, int, float)) or not str(v).strip():
+            raise ValueError("label value must be a word or number")
+        out[k] = str(v).strip()
+    return out
+
+
+def effort_mirror(efforts, value, ordered=True):
+    """core.parse_effort's normalization and exact/ordered check."""
+    if value is None or value == "":
+        return None
+    value = str(value).strip().replace(" ", "")
+    base = value[2:] if ordered and value.startswith(">=") else value
+    if base not in efforts:
+        raise ValueError("effort must name a queue effort")
+    return value
+
+
+def label_config(doc):
+    """Normalize the raw models before pane_labels, as core.load_config does."""
+    core = servbot_core()
+    efforts = doc.get("efforts") or SERVBOT_DEFAULT_EFFORTS
+    raw = doc.get("models")
+    if core is not None:
+        try:
+            models = core.parse_models("flowreport", raw, efforts)
+        except core.Usage as e:
+            raise CollectError(str(e)) from e
+    else:
+        # Mirror parse_models' validation too: malformed config is a collection error.
+        models = {}
+        raw = SERVBOT_DEFAULT_MODELS if raw is None else raw
+        try:
+            if not isinstance(raw, dict) or not raw:
+                raise ValueError("models must be a nonempty mapping")
+            for name, spec in raw.items():
+                if not isinstance(name, str) or not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]*", name):
+                    raise ValueError(f"unusable model name {name!r}")
+                if not isinstance(spec, dict):
+                    raise ValueError(f"model {name}: needs agent or model mapping")
+                if "model" in spec:
+                    continue
+                if set(spec) - {"agent", "provider"} or spec.get("agent") not in ("claude", "codex", "agy"):
+                    raise ValueError(f"model {name}: needs agent claude, codex or agy; an alias needs model")
+                agent = spec["agent"]
+                provider = spec.get("provider", {"claude": "anthropic", "codex": "openai", "agy": "google"}[agent])
+                if not isinstance(provider, str) or not provider.strip():
+                    raise ValueError(f"model {name}: provider must be a name")
+                models[name] = {"agent": agent, "provider": provider.strip()}
+            for name, spec in raw.items():
+                if "model" in spec:
+                    if set(spec) - {"model", "effort", "labels"}:
+                        raise ValueError(f"alias {name}: may have only model, effort and labels")
+                    target = spec["model"]
+                    if not isinstance(target, str) or target not in models or "model" in raw[target]:
+                        raise ValueError(f"alias {name}: model {target!r} is not a real model of models")
+                    models[name] = dict(models[target], alias_of=target,
+                                        effort=effort_mirror(efforts, spec.get("effort")), labels=label_values_mirror(spec.get("labels")))
+        except (KeyError, ValueError, TypeError) as e:
+            raise CollectError(f"models: {e}") from e
+    return {"models": models, "efforts": efforts}
+
+
+def pane_labels_mirror(cfg, pane):
+    """core.pane_labels for a normalized config, when Servbot cannot be imported."""
+    name = pane.get("model", pane.get("tier"))
+    m = cfg["models"][name]
+    model = m.get("alias_of", name)
+    effort = m.get("effort")
+    if pane.get("effort") is not None:
+        effort = effort_mirror(cfg["efforts"], pane["effort"], ordered=False)
+    elif effort and effort.startswith(">="):
+        raise ValueError("a pane needs one exact effort from the queue")
+    return dict(model=model, effort=effort, labels=dict(m.get("labels") or {}) | label_values_mirror(pane.get("labels")),
+                **cfg["models"][model])
+
+
+def task_matches(c, task):
+    """Servbot pick_next's task_labels / labels_mismatch, including legacy task aliases."""
+    cfg = c.get("label_config") or {"models": {}, "efforts": SERVBOT_DEFAULT_EFFORTS}
+    pane = c.get("dispatch_labels") or {"model": c["model"]}
+    core = servbot_core()
+    if core is not None:
+        row = dict(task, labels=json.dumps(task["labels"])) if isinstance(task.get("labels"), dict) else task
+        return core.labels_mismatch(cfg, core.task_labels(cfg, row), pane) is None
+    raw = task.get("labels") or {}
+    if isinstance(raw, str):
+        try:
+            raw = json.loads(raw)
+        except ValueError:
+            raw = {}
+    raw = raw if isinstance(raw, dict) else {}
+    model = task.get("model")
+    m = cfg["models"].get(model) or {}
+    effort = task.get("effort")
+    if m.get("alias_of"):
+        model, effort, raw = m["alias_of"], effort or m.get("effort"), dict(m.get("labels") or {}) | raw
+    if model is not None and model != pane["model"]:
+        return False
+    have = pane.get("effort")
+    if effort is not None:
+        if have is None:
+            return False
+        if effort.startswith(">="):
+            es = cfg["efforts"]
+            if have not in es or effort[2:] not in es or es.index(have) < es.index(effort[2:]):
+                return False
+        elif effort != have:
+            return False
+    return all((pane.get(k) if k in ("agent", "provider") else (pane.get("labels") or {}).get(k)) == v for k, v in raw.items())
+
+
+def _servbot_coders(repo):
+    """The enabled coder panes of config/servbot.yaml `panes:` as [{"pane", "model", "lane", "kind", "worktrees", "never"}] (a coder pane
+    names `Coder rules` in its `sections:` or has a `lane:`; `enabled: false` panes are left out). One shared queue (user 2026-11-26): a coder
+    takes any ready task of its model that is unbound or bound to its own lane, so the idle alert follows these panes, not the lanes.
+    `kind`, `worktrees` and `never` are what Servbot's `load_panes` gives its dispatcher's identity check: the model's agent (None when the
+    model cannot be resolved, which Servbot refuses), the resolved worktree paths relative to `root:` (None for `worktree: task`) and the
+    `never_dispatch` pattern (`dispatchable()`, m7-flowalert1fix). `dispatch_labels` and `label_config` retain the normalized labels and
+    model aliases for task matching (core.pick_next with cfg), including effort, free labels, agent and provider."""
+    p = Path(repo) / "config" / "servbot.yaml"
+    try:
+        doc = cfgoverlay.load(p)   # with its untracked overlay of per-day choices (enabled, model), m7-cfgsplit1
+    except cfgoverlay.OverlayError as e:
+        raise CollectError(f"{p}: {e}")
+    if not isinstance(doc, dict) or not isinstance(doc.get("panes") or {}, dict):
+        raise CollectError(f"{p}: no `panes:` mapping")
+    cfg = label_config(doc)
+    core = servbot_core()
+    label_errors = (KeyError, ValueError, TypeError) + ((core.Usage,) if core is not None else ())
+    root = (p.parent / os.path.expanduser(str(doc.get("root") or "."))).resolve()
+    never = doc.get("never_dispatch") or r"orchestrator"
+    coders = []
+    for name, pane in (doc.get("panes") or {}).items():
+        if not isinstance(pane, dict) or pane.get("enabled") is False or not isinstance(pane.get("model"), str):
+            continue
+        if "Coder rules" in (pane.get("sections") or []) or pane.get("lane"):
+            try:
+                labels = core.pane_labels(cfg, pane) if core is not None else pane_labels_mirror(cfg, pane)
+            except label_errors:
+                labels = {"model": pane["model"], "agent": None}
+            kind = labels["agent"]
+            if pane.get("kind") is not None and pane.get("kind") != kind:
+                kind = None  # Servbot refuses a pane whose kind disagrees with its model's agent
+            wt = pane.get("worktree")
+            wt = [wt] if isinstance(wt, str) else wt
+            wts = None if wt == ["task"] else [str((root / os.path.expanduser(x)).resolve()) for x in wt] \
+                if isinstance(wt, list) and wt and all(isinstance(x, str) and x and x != "task" for x in wt) else []
+            coders.append({"pane": str(name), "model": labels["model"], "lane": pane.get("lane"), "kind": kind, "worktrees": wts,
+                           "never": never, "dispatch_labels": labels, "label_config": cfg})
+    return coders
 
 
 def _worktree_branches(repo):
@@ -304,8 +488,160 @@ def park_times(path, queue, tasks):
     return times
 
 
-def idle_panes():
-    """Read Herdr once. None means the check is unavailable, an empty list means no idle agents."""
+def servbot_core():
+    """Servbot's own `core` module (its rules: `blockers`, `claim_overlap`, `pre_review_hold`), from the import path, else from $SERVBOT_SRC or
+    ~/servbot (the checkout the `servbot` command runs). None when neither has it."""
+    try:
+        from servbot import core
+        return core
+    except ImportError:
+        pass
+    src = str(Path(os.environ.get("SERVBOT_SRC") or Path.home() / "servbot"))
+    if not (Path(src) / "servbot" / "core.py").is_file():
+        return None
+    if src not in sys.path:
+        sys.path.insert(0, src)
+    try:
+        from servbot import core
+        return core
+    except ImportError:
+        return None
+
+
+# Servbot's events that move a task into or out of a state whose claims block others (core.HOLDING: running, parked, ready), and `servbot after`.
+_HOLD_IN = ("task-start", "task-park", "task-ready")
+_HOLD_OUT = ("task-done", "task-failed", "task-cancelled", "task-released")
+_HOLD_NONE = ("task-add", "task-retry", "task-back")      # into queued (or added): no claim held, and leaving it unblocks nothing
+
+
+def _task_events(path, queue):
+    """{task id: [(time, event)]} in log order from Servbot's events log, for the events above. Missing log: {}."""
+    kinds = {*_HOLD_IN, *_HOLD_OUT, *_HOLD_NONE, "task-after"}
+    out = {}
+    try:
+        with path.open(errors="replace") as events:
+            for line in events:
+                fields = line.split(maxsplit=4)
+                if len(fields) < 4 or fields[1] not in kinds or fields[2] != f"queue={queue}":
+                    continue
+                try:
+                    ts = datetime.fromisoformat(fields[0]).timestamp()
+                except ValueError:
+                    continue
+                out.setdefault(fields[3].removeprefix("id="), []).append((ts, fields[1]))
+    except OSError:
+        pass
+    return out
+
+
+def _latest_attempt(row, events):
+    """(start, tail) of task row `row`'s latest attempt (m7-teamdocs1fix3, review m7-teamdocs1fix2 r1 P2): `start` is the later of its last
+    `task-start` in the log and the row's `started` (whole seconds), `tail` the events after that start (after the logged start, at or after
+    `started`). An earlier attempt's exit or return never stands in for this one's. (None, ()) when it never started."""
+    logged = max((i for i, (_, ev) in enumerate(events) if ev == "task-start"), default=None)
+    start = events[logged][0] if logged is not None else None
+    if row["started"] is not None and (start is None or math.floor(row["started"]) > start):
+        start = math.floor(row["started"])
+    if start is None:
+        return None, ()
+    first = logged + 1 if logged is not None else 0
+    return start, [(ts, ev) for ts, ev in events[first:] if ts >= start]
+
+
+def _attempt_exits(tail):
+    """[(time, event)] of the tail's events after the attempt's exit from its holding state: the exit itself (`task-done`, `-failed`,
+    `-cancelled`, `-released` while running, parked or ready), then the queued moves after it. A queued event before the first exit is an
+    earlier attempt's, logged in the start's second ahead of a start the log does not show."""
+    holding, out = True, []
+    for ts, ev in tail:
+        if ev in _HOLD_IN:
+            holding = True
+        elif ev in _HOLD_OUT:
+            if holding:
+                out.append((ts, ev))
+            holding = False
+        elif ev in _HOLD_NONE and out:
+            out.append((ts, ev))
+    return out
+
+
+def released_claims_at(o, events, now):
+    """When task row `o` (not holding now) last stopped holding its claims, or 0 if it never held them: the `task-done`, `task-failed`,
+    `task-cancelled` or `task-released` event of its latest attempt (_latest_attempt: only events after its latest start) that came while it
+    held them (running, parked or ready). A task cancelled or failed while only queued never held them (review m7-teamdocs1fix r1 P2 #2), and
+    a release to queued leaves `finished` unset (P2 #1). Where the log cannot show that attempt's exit the clock starts late (fewer alerts):
+    a finished task counts from `finished` when it is not older than that start, any other from `now`; an earlier attempt's exit never counts
+    (review m7-teamdocs1fix2 r1 P2)."""
+    start, tail = _latest_attempt(o, events)
+    if start is None:
+        return 0
+    out = [ts for ts, ev in _attempt_exits(tail) if ev in _HOLD_OUT]
+    if out:
+        return max(out)
+    return o["finished"] if o["finished"] is not None and o["finished"] >= start else now
+
+
+def requeued_at(t, events, now):
+    """When queued task row `t` last came back to the queue from a state it could not be dispatched from (`task-released` from running,
+    `task-retry` from failed or cancelled, `task-back` from done by its pre-review check), or 0. Its wait before that was no coder's idle
+    time. Only its latest attempt counts (_latest_attempt): a task that started but whose return after that start is not in the log counts
+    from `now` (late, fewer alerts), never from an earlier attempt's return (review m7-teamdocs1fix2 r1 P2)."""
+    if t["state"] != "queued":
+        return 0
+    start, tail = _latest_attempt(t, events)
+    if start is None:
+        return 0
+    back = [ts for ts, ev in _attempt_exits(tail) if ev in ("task-released", "task-retry", "task-back")]
+    return max(back) if back else now
+
+
+def servbot_runnable(db_path, queue, events_path=None, core=None, now=None):
+    """{task id: runnable since} for the queued and ready code tasks of `queue` that Servbot would dispatch now: `core.blockers()` (Servbot's own
+    rule, so the two cannot drift: dependencies done, no dependency review that asked for changes, no pre-review hold, no claim overlapping a
+    running, parked or ready task's) finds nothing. The database is opened read-only. `since` is the latest real transition out of a blocking
+    state (m7-teamdocs1fix2): the task's ready time (`ready_at`, else its creation), its own return to the queue (requeued_at), its
+    dependencies' finish, their pre-review check's pass,
+    its last `servbot after` (a CHANGES dependency replaced) and the moment any task whose claims overlap its own stopped holding them
+    (released_claims_at: finished, failed, cancelled or released while running, parked or ready); a blocked wait is never charged to a coder.
+    None when Servbot's module or database cannot be read (the free-coder check is then skipped)."""
+    core = core or servbot_core()
+    if core is None or not Path(db_path).is_file():
+        return None
+    now = time.time() if now is None else now
+    events = _task_events(Path(events_path) if events_path else Path(db_path).resolve().with_name("events.log"), queue)
+    try:
+        db = sqlite3.connect(f"file:{Path(db_path).resolve()}?mode=ro", uri=True, timeout=30)
+    except sqlite3.Error:
+        return None
+    try:
+        db.row_factory = sqlite3.Row
+        rows = db.execute("SELECT * FROM tasks WHERE queue=?", (queue,)).fetchall()
+        passed = {r["task"]: r["updated"] for r in db.execute("SELECT task, updated FROM prereview WHERE state='passed'")}
+        held = core.holders(db, queue)
+        by_id = {r["id"]: r for r in rows}
+        out = {}
+        for t in rows:
+            if t["role"] != "code" or t["state"] not in ("queued", "ready") or core.blockers(db, t, held):
+                continue
+            own = events.get(t["id"], ())
+            marks = [t["ready_at"] or t["created"], max((ts for ts, ev in own if ev == "task-after"), default=0), requeued_at(t, own, now)]
+            for dep in json.loads(t["deps"] or "[]"):
+                marks += [(by_id[dep]["finished"] or 0) if dep in by_id else 0, passed.get(dep, 0)]
+            claims = json.loads(t["claims"] or "[]")
+            for o in rows:
+                if o["id"] != t["id"] and o["state"] not in core.HOLDING and \
+                        any(core.claim_overlap(c, oc) for c in claims for oc in json.loads(o["claims"] or "[]")):
+                    marks.append(released_claims_at(o, events.get(o["id"], ()), now))
+            out[t["id"]] = max(marks)
+        return out
+    except sqlite3.Error:
+        return None
+    finally:
+        db.close()
+
+
+def herdr_agents():
+    """Every agent `herdr agent list` shows (a list of dicts), read once. None means Herdr is unavailable."""
     try:
         rc, out, _ = _run(["herdr", "agent", "list"], timeout=5)
         if rc:
@@ -315,9 +651,187 @@ def idle_panes():
         return None
     if not isinstance(agents, list) or not all(isinstance(a, dict) for a in agents):
         return None
+    return agents
+
+
+def idle_agents(agents):
+    """The idle or done agents of `herdr_agents()` with the ids the pane check needs; None stays None."""
+    if agents is None:
+        return None
     return [a for a in agents if a.get("agent_status") in ("idle", "done")
             and isinstance(a.get("pane_id"), str) and isinstance(a.get("terminal_id"), str)
             and type(a.get("state_change_seq")) is int]
+
+
+def idle_panes():
+    """Read Herdr once. None means the check is unavailable, an empty list means no idle agents."""
+    return idle_agents(herdr_agents())
+
+
+def servbot_herdr():
+    """Servbot's own `herdr` module (its one agent-record parser, `parse_agent`, and `Unusable`), found as `servbot_core()` finds `core`
+    (read-only import). None when Servbot's source cannot be imported: `agent_states()` then uses `parse_agent_mirror()`."""
+    if servbot_core() is None:
+        return None
+    try:
+        from servbot import herdr
+    except ImportError:
+        return None
+    return herdr if callable(getattr(herdr, "parse_agent", None)) and isinstance(getattr(herdr, "Unusable", None), type) else None
+
+
+class Unusable(ValueError):
+    """`parse_agent_mirror()` refuses an agent record (Servbot's `herdr.Unusable`)."""
+
+
+def _herdr_id(v):
+    """A pane or terminal id as Servbot's `herdr._id` takes it: a nonempty string without whitespace or control characters."""
+    return isinstance(v, str) and re.fullmatch(r"\S+", v) is not None
+
+
+def parse_agent_mirror(rec):
+    """An exact mirror of the identity rules of Servbot's `herdr.parse_agent(rec)` (no pinned pane or terminal), used only when Servbot's module
+    cannot be imported: `pane_id` an id (`\\S+`), `terminal_id` absent or an id, `agent` a nonempty string, `name` a string or null/absent,
+    `terminal_title_stripped` a string, `cwd` a nonempty absolute path, `agent_session` absent/null or an object whose `value` is a string or
+    null; else raises Unusable. Returns the fields `agent_states()` reads, under Servbot's keys."""
+    if not isinstance(rec, dict):
+        raise Unusable("not an object")
+    if not _herdr_id(rec.get("pane_id")):
+        raise Unusable("pane_id")
+    term = rec.get("terminal_id") if "terminal_id" in rec else None
+    if "terminal_id" in rec and not _herdr_id(term):
+        raise Unusable("terminal_id")
+    kind = rec.get("agent")
+    if not isinstance(kind, str) or not kind:
+        raise Unusable("agent")
+    name = rec.get("name")
+    if name is not None and not isinstance(name, str):
+        raise Unusable("name")
+    title = rec.get("terminal_title_stripped")
+    if not isinstance(title, str):
+        raise Unusable("terminal_title_stripped")
+    cwd = rec.get("cwd")
+    if not isinstance(cwd, str) or not cwd or not os.path.isabs(cwd):
+        raise Unusable("cwd")
+    sess = rec.get("agent_session")
+    if sess is not None and not isinstance(sess, dict):
+        raise Unusable("agent_session")
+    sv = sess.get("value") if isinstance(sess, dict) else None
+    if sv is not None and not isinstance(sv, str):
+        raise Unusable("agent_session value")
+    status = rec.get("agent_status")
+    ready = rec.get("interactive_ready")
+    if ready is not None and not isinstance(ready, bool):
+        ready = False
+    return {"terminal": term, "agent": kind, "name": name, "title": title, "cwd": cwd,
+            "status": status if isinstance(status, str) else None, "ready": ready}
+
+
+def agent_states(agents, herdr=False):
+    """{agent name: record} for the usable named agents of `herdr agent list`, as Servbot's dispatcher reads them (`Dispatcher.agents()`):
+    each record goes through Servbot's own `herdr.parse_agent` (`servbot_herdr()`; pass `herdr=None` for the mirror, or a module), a record it
+    refuses (`Unusable`) is dropped, and the first kept record of a nonempty name wins, so a refused record never shadows a later usable
+    one. A record is {"agent", "terminal" (None when absent), "title", "cwd", "status" (a string, else None), "ready" (`interactive_ready`:
+    a bool; absent or null None; another type False)}. None when Herdr is unavailable: the starvation check is then skipped, as Servbot's
+    pass stops (m7-flowalert1fix)."""
+    if agents is None:
+        return None
+    if herdr is False:
+        herdr = servbot_herdr()
+    parse, refused = (herdr.parse_agent, herdr.Unusable) if herdr is not None else (parse_agent_mirror, Unusable)
+    found = {}
+    for rec in agents:
+        try:
+            a = parse(rec)
+        except refused:
+            continue
+        if a["name"] and a["name"] not in found:
+            found[a["name"]] = {k: a[k] for k in ("agent", "terminal", "title", "cwd", "status", "ready")}
+    return found
+
+
+def dispatchable(c, a):
+    """Whether Servbot's dispatcher (`Dispatcher.consider()`) would send to coder pane `c` (`_servbot_coders()`) given its Herdr record `a`
+    (`agent_states()`): an agent of that name, the identity check (`Dispatcher.identity()`: the agent kind is the pane's, its cwd is one of
+    the pane's worktrees, neither title nor name matches `never_dispatch`), a terminal id, status idle or done and `interactive_ready`
+    True (False or not reported: not free). The running-task test comes first, in the caller."""
+    if a is None or c.get("kind") is None or a.get("agent") != c["kind"]:
+        return False
+    if c.get("worktrees") is not None and os.path.realpath(a["cwd"]) not in c["worktrees"]:
+        return False
+    never = c.get("never") or r"orchestrator"
+    if re.search(never, a.get("title") or "", re.I) or re.search(never, c["pane"], re.I):
+        return False
+    if a.get("terminal") is None:
+        return False
+    return a.get("status") in ("idle", "done") and a.get("ready") is True
+
+
+def _project_slug(cwd):
+    """Claude Code's projects folder name for a working directory: every character but a letter or digit becomes `-`."""
+    return re.sub(r"[^A-Za-z0-9]", "-", cwd)
+
+
+def last_usage(path, chunk=262144, limit=8 << 20):
+    """The newest main-thread `usage` record of a Claude Code session log (`*.jsonl`), read backwards from the end in chunks (at most `limit`
+    bytes): {"tokens": input + cache read + cache write, "at": its timestamp (epoch) or None}. Subagent (`isSidechain`) records and records
+    whose sum is 0 (a synthetic message) are skipped. None when the file is unreadable or holds no such record (a fresh session)."""
+    try:
+        with open(path, "rb") as f:
+            f.seek(0, os.SEEK_END)
+            end = size = f.tell()
+            tail = b""
+            while end > 0 and size - end < limit:
+                start = max(0, end - chunk)
+                f.seek(start)
+                buf = f.read(end - start) + tail
+                lines = buf.split(b"\n")
+                tail = lines[0] if start > 0 else b""  # a line cut by the chunk start is finished by the next chunk
+                for line in reversed(lines[1:] if start > 0 else lines):
+                    if b'"usage"' not in line:
+                        continue
+                    try:
+                        rec = json.loads(line)
+                    except ValueError:
+                        continue
+                    msg = rec.get("message") if isinstance(rec, dict) else None
+                    u = msg.get("usage") if isinstance(msg, dict) else None
+                    if not isinstance(u, dict) or rec.get("isSidechain") or rec.get("type") != "assistant":
+                        continue
+                    n = sum(v for v in (u.get("input_tokens"), u.get("cache_read_input_tokens"), u.get("cache_creation_input_tokens"))
+                            if type(v) is int)
+                    if n <= 0:
+                        continue
+                    at = None
+                    try:
+                        at = datetime.fromisoformat(str(rec.get("timestamp")).replace("Z", "+00:00")).timestamp()
+                    except ValueError:
+                        pass
+                    return {"tokens": n, "at": at}
+                end = start
+    except OSError:
+        return None
+    return None
+
+
+def orch_context(agents, name=ORCH_AGENT, projects=None):
+    """The orchestrator's context size at zero tokens: Herdr names the pane (`name`) and the Claude Code session it runs now
+    (`agent_session.value`, updated on /clear and on a cycle), so the log is `<projects>/<slug of the pane's cwd>/<session>.jsonl` (else that
+    session id in any project folder). A coder's or reviewer's log is never picked: it carries another session id, even in the same folder.
+    {"pane", "session", "path", "tokens", "at"}; tokens None when the log has no usage record yet; None when Herdr or the pane is unavailable."""
+    if agents is None:
+        return None
+    a = next((x for x in agents if x.get("name") == name), None)
+    sess = (a or {}).get("agent_session")
+    sid = sess.get("value") if isinstance(sess, dict) else None
+    if not isinstance(sid, str) or not re.fullmatch(r"[\w.-]+", sid):
+        return None
+    projects = Path(projects) if projects is not None else CLAUDE_PROJECTS
+    path = projects / _project_slug(str(a.get("cwd") or "")) / f"{sid}.jsonl"
+    if not path.is_file():
+        path = next(iter(sorted(projects.glob(f"*/{sid}.jsonl"))), path)
+    u = last_usage(path) if path.is_file() else None
+    return {"pane": name, "session": sid, "path": str(path), "tokens": u and u["tokens"], "at": u and u["at"]}
 
 
 def bare_task(tid):
@@ -492,6 +1006,35 @@ def unhandled_reviews(tasks, tips, now, limit, max_age_hours, carried=frozenset(
     return list(overdue.values())
 
 
+def held_tips(orch):
+    """[{id, rev, lane, why, since}] of orch_automerge.py's CHECK FAILED holds (`checkfailed.json`; m7-demtrip1: a tip the demotion tripwire
+    held has its list in `why`). A missing or broken file is no holds."""
+    try:
+        d = json.loads((Path(orch) / "checkfailed.json").read_text())
+    except (OSError, ValueError):
+        return []
+    if not isinstance(d, dict):
+        return []
+    return [{"id": k, "rev": v.get("rev"), "lane": v.get("lane"), "why": v.get("why"), "since": v.get("since")}
+            for k, v in sorted(d.items()) if isinstance(v, dict)]
+
+
+def progress_rows(repo, n=2):
+    """[{date, commit, done}] of the last `n` rows of master's docs/progress.csv (`git show`, so a dirty tree is not read); done = total
+    MATCHING + FAKEMATCH functions (a row from before the FAKEMATCH columns reads them as 0, as tools/progress.py does)."""
+    rc, out = _git(repo, "show", "master:docs/progress.csv")
+    if rc != 0 or not out.strip():
+        return []
+    rows = []
+    for r in csv.DictReader(io.StringIO(out), restval="0"):
+        try:
+            rows.append({"date": r["date"], "commit": r["commit"],
+                         "done": int(r.get("total_funcs_matching") or 0) + int(r.get("total_funcs_fakematch") or 0)})
+        except (KeyError, ValueError):
+            continue
+    return rows[-n:]
+
+
 def collect(a, now, th_cfg):
     """Read every input once. Returns the plain-data dict `compute()` takes. Raises CollectError on a required input."""
     repo, orch = a["repo"], Path(a["orch_dir"])
@@ -506,6 +1049,8 @@ def collect(a, now, th_cfg):
     db_path = Path(os.environ.get("SERVBOT_DB") or Path.home() / ".local/share/servbot/servbot.db")
     parked_at = park_times(db_path.resolve().with_name("events.log"), a["queue"], tasks)
     lanes = resolve_branches(_servbot_panes(repo), th_cfg["branches"], tasks, _worktree_branches(repo))
+    coders = _servbot_coders(repo)
+    runnable = servbot_runnable(db_path, a["queue"], now=now) if coders is not None else None
 
     merges = []
     rc, out = _git(repo, "log", "--first-parent", "--merges", "--format=%H%x09%ct%x09%s", "master")
@@ -572,7 +1117,8 @@ def collect(a, now, th_cfg):
                 reviews_text[t["id"]] = Path(t["report"]).read_text(errors="replace")
             except OSError:
                 reviews_text[t["id"]] = None
-    panes = idle_panes()
+    agents = herdr_agents()
+    panes = idle_agents(agents)
     carried = read_carried(orch, tasks)
     changes = unhandled_reviews(tasks, tips, now,
                                 th_cfg.get("review_changes_unhandled", DEFAULTS["review_changes_unhandled"]),
@@ -580,7 +1126,9 @@ def collect(a, now, th_cfg):
     return {"tasks": tasks, "tips": tips, "jobs": jobs, "lanes": lanes, "merges": merges, "tip_commits": tip_commits,
             "tip_merge_ts": tip_merge_ts, "ahead": ahead, "last_push": last_push, "last_poll": last_poll, "gates": gates,
             "reviews_text": reviews_text, "parked_at": parked_at, "idle_panes": panes, "unhandled_reviews": changes,
-            "carried_reviews": carried}
+            "carried_reviews": carried, "coders": coders, "runnable": runnable, "held_tips": held_tips(orch),
+            "progress": progress_rows(repo), "agent_states": agent_states(agents),
+            "orch_context": orch_context(agents, a.get("orch_agent") or ORCH_AGENT)}
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------
@@ -739,9 +1287,6 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
         queued = sum(1 for t in lane_tasks if t.get("state") in ("queued", "ready"))
         idle[lane] = {"active": True, "gaps": gaps, "total_gap": sum(gaps), "worst_gap": max(gaps) if gaps else None, "running": running,
                       "parked": bool(parked), "current_gap": current, "queued": queued}
-        if current is not None and current / 60 > th["lane_idle_minutes"]:
-            alert("lane_idle_minutes", lane, f"no coder task running for {fmt_age(current)} (limit {th['lane_idle_minutes']}m, "
-                  f"{queued} queued)")
         for t in parked:
             waiting = open_jobs.get(t["id"], [])
             if not waiting:
@@ -756,6 +1301,42 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
                 approx = "about " if estimate else ""
                 alert("lane_parked_minutes", t["id"], f"{lane}: parked on jobs {job_ids} for {approx}{fmt_age(age)} "
                       f"(limit {th['lane_parked_minutes']}m)")
+
+    # ---- 4b. free coders (one shared queue, user 2026-11-26): a coder pane with no running task while a ready task of its model waits
+    # Servbot's own blockers decide what is ready (`runnable`, from collect()); unreadable: the check is skipped, never guessed
+    blockers_unread = d.get("coders") is not None and "runnable" in d and d["runnable"] is None
+    free_coders = None if d.get("coders") is None or blockers_unread else \
+        free_coder_panes(d["coders"], tasks, by_id, now, d.get("runnable"))
+    for c in free_coders or []:
+        if c["idle"] / 60 > th["coder_idle_minutes"]:
+            alert("coder_idle_minutes", c["pane"], f"free for {fmt_age(c['idle'])} while {c['ready']} ready {c['model']} task(s) wait, "
+                  f"first {c['first']} (limit {th['coder_idle_minutes']}m)")
+
+    # ---- 4c. starved coders (m7-flowalert1): a free coder pane and no ready task of its model, the empty queue 4b leaves out --------
+    # Herdr unreadable (agent_states None): Servbot cannot tell which pane takes input, so neither can this check: skipped, not guessed
+    starved_herdr_unread = d.get("coders") is not None and not blockers_unread and d.get("agent_states") is None
+    starved = None if d.get("coders") is None or blockers_unread or starved_herdr_unread else \
+        starved_coder_panes(d["coders"], tasks, by_id, now, d.get("runnable"), d.get("parked_at"), d.get("agent_states"))
+    for c in starved or []:
+        if c["idle"] is None or c["idle"] / 60 > th["coder_starved_minutes"]:
+            how = "with no Servbot task on record" if c["idle"] is None else f"for {fmt_age(c['idle'])}"
+            alert("coder_starved_minutes", c["pane"], f"{c['model']} coder free {how} and no ready {c['model']} task is queued for it "
+                  f"(limit {th['coder_starved_minutes']}m): queue from .team/orch/backlog.md")
+    # ---- 4d. early warning (m7-flowalert1): every enabled coder of a model on a task, too little queued behind them -----------------
+    last_tasks = None if d.get("coders") is None or blockers_unread else type_last_tasks(d["coders"], tasks, by_id, d.get("runnable"))
+    for model, x in (last_tasks or {}).items():
+        if x["queued"] < th["coder_type_queue_below"]:
+            on = ", ".join(f"{p} {t}" for p, t in x["panes"])
+            alert("coder_type_queue_below", model, f"all {len(x['panes'])} enabled {model} coder(s) are on a task ({on}) and {x['queued']} "
+                  f"{model} task(s) are queued behind them (limit below {th['coder_type_queue_below']}): queue from .team/orch/backlog.md "
+                  "before one goes idle")
+    # ---- 4e. the orchestrator's context size (m7-flowalert1, flow note 2026-11-27 item 4.3) ---------------------------------------
+    ctx = d.get("orch_context")
+    if ctx and ctx.get("tokens") is not None and ctx["tokens"] > th["orch_context_tokens"]:
+        at = f" at {fmt_time(ctx['at'])}" if ctx.get("at") else ""
+        alert("orch_context_tokens", ctx["pane"], f"context {ctx['tokens']:,} tokens (last request{at}: input + cache read + cache write; "
+              f"limit {th['orch_context_tokens']:,}): cycle at the next quiet point: write HANDOFF.md, then "
+              'tools/session_cycle.py --pane "$HERDR_PANE_ID"')
 
     # ---- 5. unprocessed events ----------------------------------------------------------------------------------------------
     ev = {"last_poll": d["last_poll"], "oldest": None, "count": 0}
@@ -785,6 +1366,24 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
                 alert("tip_ready_minutes", t["id"], f"tip {t['id']} ({t.get('lane')}) has been ready and unmerged for "
                       f"{fmt_age(now - since)} (limit {th['tip_ready_minutes']}m)")
 
+    # ---- held tips (m7-demtrip1): orch_automerge.py holds a CHECK FAILED tip at its revision (the demotion tripwire's list in `why`) ------
+    open_revs = {t["id"]: t.get("rev") for t in d["tips"] if t.get("state") == "open"}
+    held = [h for h in (d.get("held_tips") or []) if h.get("rev") and open_revs.get(h["id"]) == h["rev"]]
+    for h in held:
+        alert("tip_held", h["id"], f"tip {h['id']} ({h.get('lane') or '?'} {h['rev'][:10]}) is held by automerge: "
+              f"{(h.get('why') or 'CHECK FAILED (no reason recorded)')[:300]}")
+
+    # ---- progress (m7-demtrip1): MATCHING + FAKEMATCH must not fall between two progress rows ----------------------------------
+    prog = None
+    rows = d.get("progress") or []
+    if len(rows) >= 2:
+        a0, a1 = rows[-2], rows[-1]
+        prog = {"from": a0["done"], "to": a1["done"], "change": a1["done"] - a0["done"], "rows": f"{a0['date']} {a0['commit']} -> {a1['date']} {a1['commit']}"}
+        if a0["done"] - a1["done"] > th["progress_done_drop"]:
+            alert("progress_done_drop", a1["commit"], f"MATCHING + FAKEMATCH fell from {a0['done']} to {a1['done']} ({prog['change']}) between "
+                  f"docs/progress.csv rows {prog['rows']} (limit {th['progress_done_drop']}); tools/demotecheck.py on each lane tip merged "
+                  "between them names the functions")
+
     # ---- 6. push and gate ---------------------------------------------------------------------------------------------------
     results = [_gate_result(g["last"]) for g in d["gates"]]
     streak = 0
@@ -810,8 +1409,109 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
                "lanes_active": sum(1 for x in idle.values() if x["active"]),
                "lanes_idle_now": sum(1 for x in idle.values() if x["active"] and x["current_gap"] is not None)}
     figures = {"now": now, "window_hours": window_hours, "lanes": lanes, "reviews": reviews, "latency": latency, "idle": idle,
-               "events": ev, "tips_ready": tips_ready, "push_gate": push, "summary": summary, "task_panes": task_panes}
+               "events": ev, "tips_ready": tips_ready, "push_gate": push, "summary": summary, "task_panes": task_panes,
+               "free_coders": free_coders, "free_coders_unread": blockers_unread,
+               "starved_coders": starved, "starved_herdr_unread": starved_herdr_unread, "type_last_tasks": last_tasks, "orch_context": ctx, "held_tips": held, "progress": prog}
     return figures, alerts
+
+
+def free_coder_panes(coders, tasks, by_id, now, runnable=None):
+    """[{"pane", "model", "idle", "ready", "first"}] for each coder pane that runs no task while a task it could take is ready: a code task of
+    the pane's model, queued or ready, unbound or bound to the pane's lane, whose dependencies are all done and, given `runnable` (Servbot's
+    own blockers, `servbot_runnable()`), that Servbot would dispatch now. `idle` counts from the later of the pane's last finished task and
+    the moment the first such task became runnable (`runnable`'s time; without it the task's `ready_at`, else its creation or its last
+    dependency's finish)."""
+    res = []
+    for c in coders:
+        if any(t.get("state") == "running" and t.get("pane") == c["pane"] for t in tasks):
+            continue
+        since = ready_for(c, tasks, by_id, now, runnable)
+        if not since:
+            continue
+        since.sort()
+        fins = [t["finished"] for t in tasks if t.get("pane") == c["pane"] and t.get("finished") is not None]
+        start = max([since[0][0]] + fins)
+        res.append({"pane": c["pane"], "model": c["model"], "idle": max(0.0, now - start), "ready": len(since), "first": since[0][2]})
+    return res
+
+
+def ready_for(c, tasks, by_id, now, runnable=None):
+    """[(runnable since, seq, task id)] of the ready work coder `c` could take now: a code task of its model, queued or ready, unbound or bound
+    to its lane, dependencies all done and (given `runnable`, Servbot's own blockers) one Servbot would dispatch."""
+    since = []
+    for t in tasks:
+        if t.get("role") != "code" or not task_matches(c, t) or t.get("state") not in ("queued", "ready"):
+            continue
+        if t.get("lane") is not None and t.get("lane") != c["lane"]:
+            continue
+        deps = [by_id.get(x) for x in (t.get("deps") or [])]
+        if any(dep is None or dep.get("state") != "done" for dep in deps):
+            continue
+        if runnable is not None and t["id"] not in runnable:
+            continue  # Servbot would not dispatch it: a claim overlap, a dependency review that asked for changes, a pre-review hold
+        ready = max([t.get("ready_at") or t.get("created") or now] + [dep.get("finished") or 0 for dep in deps])
+        if runnable is not None:
+            ready = max(ready, runnable[t["id"]])
+        since.append((ready, t.get("seq") or 0, t["id"]))
+    return since
+
+
+def starved_coder_panes(coders, tasks, by_id, now, runnable=None, parked_at=None, agents=None):
+    """[{"pane", "model", "idle", "since"}] for each coder pane Servbot would dispatch to now (no task running on it and `dispatchable()` with
+    Herdr's `agents`, `agent_states()`) while no ready task of its model is there for it (`ready_for` is empty): the empty queue that
+    `coder_idle_minutes` leaves out (m7-flowalert1). A parked task frees its pane (Servbot clears the task's pane when it parks), so a pane
+    whose task is parked counts once its agent is dispatchable. `idle` counts from the pane's last finish or the park of a task of its lane
+    (`parked_at`, else that task's start); `since` None and idle None when Servbot has no task on record for the pane. None when Herdr is
+    unavailable (`agents` None): dispatchability cannot be told, so the check is skipped (m7-flowalert1fix)."""
+    if agents is None:
+        return None
+    res = []
+    for c in coders:
+        if any(t.get("state") == "running" and t.get("pane") == c["pane"] for t in tasks):
+            continue
+        if not dispatchable(c, agents.get(c["pane"])):
+            continue  # absent, another identity, no terminal, working or not ready for input: the dispatcher would not send to it either
+        if ready_for(c, tasks, by_id, now, runnable):
+            continue  # coder_idle_minutes' case
+        marks = [t["finished"] for t in tasks if t.get("pane") == c["pane"] and t.get("finished") is not None]
+        marks += [(parked_at or {}).get(t["id"]) or t.get("started") or 0 for t in tasks
+                  if t.get("role") == "code" and t.get("state") == "parked" and c.get("lane") and t.get("lane") == c["lane"]]
+        marks = [m for m in marks if m]
+        since = max(marks) if marks else None
+        res.append({"pane": c["pane"], "model": c["model"], "since": since, "idle": None if since is None else max(0.0, now - since)})
+    return res
+
+
+def type_last_tasks(coders, tasks, by_id, runnable=None):
+    """{model: {"panes": [(pane, running task)], "queued": n}} for each model whose enabled coders all run a task (the early warning,
+    m7-flowalert1). `queued` counts the code tasks of the model, queued or ready, that one of its coders could take (unbound or bound to its
+    lane) and that are ready (Servbot would dispatch them: `runnable`, else all dependencies done) or wait only on reviews still to come (each
+    dependency not done is a review task queued, ready, running or parked)."""
+    out = {}
+    for model in sorted({c["model"] for c in coders}):
+        cs = [c for c in coders if c["model"] == model]
+        run = []
+        for c in cs:
+            t = next((t for t in tasks if t.get("state") == "running" and t.get("pane") == c["pane"]), None)
+            if t is None:
+                break
+            run.append((c["pane"], t["id"]))
+        else:
+            n = 0
+            for t in tasks:
+                if t.get("role") != "code" or t.get("state") not in ("queued", "ready"):
+                    continue
+                if not any(task_matches(c, t) and (t.get("lane") is None or t.get("lane") == c.get("lane")) for c in cs):
+                    continue
+                deps = [by_id.get(x) for x in (t.get("deps") or [])]
+                open_deps = [dep for dep in deps if dep is None or dep.get("state") != "done"]
+                if not open_deps:
+                    n += 1 if runnable is None or t["id"] in runnable else 0
+                elif all(dep is not None and dep.get("role") == "review" and dep.get("state") in ("queued", "ready", "running", "parked")
+                         for dep in open_deps):
+                    n += 1
+            out[model] = {"panes": run, "queued": n}
+    return out
 
 
 def alert_lines(alerts):
@@ -829,6 +1529,8 @@ def render_md(f, alerts, now, trend=None):
         L.append(f"# Flow report {fmt_time(now)}: {len(alerts)} alert(s) in force: " + "; ".join(f"{k} {s}" for k, s, _ in alerts))
     else:
         L.append(f"# Flow report {fmt_time(now)}: no alerts")
+    if f.get("starved_herdr_unread"):
+        L[-1] += " (coder_starved_minutes skipped: Herdr unavailable)"
     L.append("")
     L.append("## 1. Lanes")
     L.append("| lane | last merge | open tip (status, rev) | unmerged / oldest | changes in a row |")
@@ -871,6 +1573,24 @@ def render_md(f, alerts, now, trend=None):
             cur = f"nothing running for {fmt_age(x['current_gap'])} ({x['queued']} queued)"
         L.append(f"- {lane}: {cur}; window gaps (include paused time): {len(x['gaps'])}, total {fmt_age(x['total_gap'])}, "
                  f"worst {fmt_age(x['worst_gap'])}")
+    if f.get("free_coders_unread"):
+        L.append("- free coders: Servbot's blockers unreadable (its module or database), check skipped")
+    if f.get("free_coders") is not None:
+        if not f["free_coders"]:
+            L.append("- free coders: none with a ready task of their model")
+        for c in f["free_coders"]:
+            L.append(f"- free coder {c['pane']} ({c['model']}): {c['ready']} ready task(s), first {c['first']}, free for {fmt_age(c['idle'])}")
+    if f.get("starved_herdr_unread"):
+        L.append("- starved coders: Herdr unavailable (Servbot's dispatchability cannot be told), check skipped")
+    for c in f.get("starved_coders") or []:
+        L.append(f"- starved coder {c['pane']} ({c['model']}): no ready task of its model, free "
+                 + ("(no Servbot task on record)" if c["idle"] is None else f"for {fmt_age(c['idle'])}"))
+    for model, x in (f.get("type_last_tasks") or {}).items():
+        L.append(f"- {model}: every enabled coder on a task, {x['queued']} queued behind them")
+    ctx = f.get("orch_context")
+    if ctx is not None:
+        L.append(f"- orchestrator context ({ctx['pane']}): " + ("no usage record yet" if ctx.get("tokens") is None else
+                 f"{ctx['tokens']:,} tokens at {fmt_time(ctx['at']) if ctx.get('at') else '--'}"))
     e = f["events"]
     L.append("")
     L.append("## 5. Unprocessed events")
@@ -882,6 +1602,9 @@ def render_md(f, alerts, now, trend=None):
                  f"{e['count']} finished since, oldest {o['id']} at {fmt_time(o['finished'])} ({fmt_age(o['age'])} ago)"))
     for t in f["tips_ready"]:
         L.append(f"- tip {t['id']} ({t['lane']}) ready since {when(t['since'], now)}")
+    for h in f.get("held_tips") or []:
+        L.append(f"- tip {h['id']} ({h.get('lane') or '?'} {h['rev'][:10]}) HELD by automerge since {when(h.get('since'), now)}: "
+                 f"{(h.get('why') or 'CHECK FAILED (no reason recorded)')[:300]}")
     p = f["push_gate"]
     L.append("")
     L.append("## 6. Push and gate")
@@ -889,6 +1612,9 @@ def render_md(f, alerts, now, trend=None):
     g = p["gate"]
     L.append("- newest gate: " + ("none" if not g else f"gate{g['n']} {g['result']} at {fmt_time(g['mtime'])} ({fmt_age(g['age'])} ago)")
              + f"; gates failed in a row: {p['gates_failed_in_a_row']}")
+    pr = f.get("progress")
+    L.append("- progress, MATCHING + FAKEMATCH functions: " + ("fewer than two rows" if not pr else
+             f"{pr['from']} -> {pr['to']} ({pr['change']:+d}; rows {pr['rows']})"))
     if trend:
         L.append("")
         L.extend(trend)
@@ -933,9 +1659,11 @@ def flatten_metrics(figures):
     return out
 
 
-def new_alerts(alerts, in_force, now, realert_hours):
+def new_alerts(alerts, in_force, now, realert_hours, per_key=None):
     """(new alerts, {(key, subject): 'new' | 'repeat' | 'hold'}). `in_force` = {(key, subject): last reported epoch}. New = not in force at
-    the last run ('new'), or last reported more than realert_hours ago, or at a time after `now` ('repeat'); the rest 'hold'."""
+    the last run ('new'), or last reported more than realert_hours ago (a key of `per_key`, default REALERT_MINUTES: at least its minutes
+    less REALERT_SLACK ago), or at a time after `now` ('repeat'); the rest 'hold'."""
+    per_key = REALERT_MINUTES if per_key is None else per_key
     new, kinds = [], {}
     for k, s, t in alerts:
         if (k, s) in kinds:
@@ -943,7 +1671,7 @@ def new_alerts(alerts, in_force, now, realert_hours):
         last = in_force.get((k, s))
         if last is None:
             kinds[(k, s)] = "new"
-        elif last > now or now - last > realert_hours * 3600:
+        elif last > now or (now - last >= per_key[k] * 60 - REALERT_SLACK if k in per_key else now - last > realert_hours * 3600):
             kinds[(k, s)] = "repeat"
         else:
             kinds[(k, s)] = "hold"
@@ -1171,7 +1899,8 @@ def _main(argv):
         th, realert, branches, history_days = load_config(cfg)
         out_md = args.out or str(Path(orch) / "flow-report.md")
         # Everything collected is made storable once, here: one odd character in a lane name, a task id or a review line must not stop the run
-        data = flowstore.safe_data(collect({"repo": repo, "orch_dir": orch, "queue": args.queue, "window_hours": args.window_hours}, now,
+        data = flowstore.safe_data(collect({"repo": repo, "orch_dir": orch, "queue": args.queue, "window_hours": args.window_hours,
+                                            "orch_agent": args.notify_agent}, now,
                                            {"branches": branches, **th}))
         previous_panes = previous_idle_panes(db_path, now) if data.get("idle_panes") else None
         figures, alerts = compute(data, now, th, args.window_hours, previous_panes)

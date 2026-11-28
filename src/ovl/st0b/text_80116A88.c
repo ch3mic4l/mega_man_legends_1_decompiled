@@ -295,7 +295,7 @@ void St0b_defer_record_3C0_free_CEA0(StgRec *arg0);
 void Stg_advance_from_state_0_clear_fAC_b(StgRec *arg0);
 extern u32 D_8011B43C[];
 void Actor_anim_select_no_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
-void func_80032538(void *rec);
+void Actor_anim_step_pose(void *rec);
 void Actor_pose_build_yaw(u8 *arg0);
 s32 func_80048E6C(u8 *arg0);
 s32 func_8004B414(u8 *rec);
@@ -421,7 +421,7 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
         break;
     case 1:
         if (ready != 0) {
-            Stg_spawn_lake_encounter_actor(owner, 0x2C, 0, D_8011C204);
+            Stg_spawn_lake_encounter_actor(owner, 0x2C, 0, (&PS1_RAM_REF(u8, D_8011C204[0])));
             owner->f0C = (u8)owner->f0C + 1;
             owner->f1C = 0;
             if (D_80098A58 & 0x800000) {
@@ -459,7 +459,7 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
     case 5:
         if (ready != 0) {
             for (slot = 1; slot < 4; slot++) {
-                Stg_spawn_lake_encounter_actor(owner, 0x2C, slot, D_8011C204 + slot * 8);
+                Stg_spawn_lake_encounter_actor(owner, 0x2C, slot, (&PS1_RAM_REF(u8, D_8011C204[0])) + slot * 8);
             }
             owner->f0C = (u8)owner->f0C + 1;
             owner->state = owner->state + 1;
@@ -468,7 +468,7 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
     case 6:
         if (ready != 0) {
             for (slot = 4; slot < 7; slot++) {
-                Stg_spawn_lake_encounter_actor(owner, 0x2C, slot, D_8011C204 + slot * 8);
+                Stg_spawn_lake_encounter_actor(owner, 0x2C, slot, (&PS1_RAM_REF(u8, D_8011C204[0])) + slot * 8);
             }
             for (slot = 0; slot < 4; slot++) {
                 Stg_spawn_lake_encounter_actor(owner, 0x32, slot, D_8011C2D4 + slot * 8);
@@ -487,7 +487,7 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
                 }
             }
             for (slot = 7; slot < 0xA; slot++) {
-                Stg_spawn_lake_encounter_actor(owner, 0x2C, slot, D_8011C204 + slot * 8);
+                Stg_spawn_lake_encounter_actor(owner, 0x2C, slot, (&PS1_RAM_REF(u8, D_8011C204[0])) + slot * 8);
             }
             func_80053A08(4, 0x1A);
             owner->f1C = 0;
@@ -518,7 +518,7 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
     case 9:
         if (ready != 0) {
             for (slot = 0xA; slot < 0xD; slot++) {
-                Stg_spawn_lake_encounter_actor(owner, 0x2C, slot, D_8011C204 + slot * 8);
+                Stg_spawn_lake_encounter_actor(owner, 0x2C, slot, (&PS1_RAM_REF(u8, D_8011C204[0])) + slot * 8);
             }
             func_80053A08(4, 0x1A);
             owner->f1C = 0;
@@ -529,7 +529,7 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
     case 10:
         if (ready != 0) {
             for (slot = 0xD; slot < 0x11; slot++) {
-                Stg_spawn_lake_encounter_actor(owner, 0x2C, slot, D_8011C204 + slot * 8);
+                Stg_spawn_lake_encounter_actor(owner, 0x2C, slot, (&PS1_RAM_REF(u8, D_8011C204[0])) + slot * 8);
             }
             func_80053A08(4, 0x19);
             owner->f1C = 0;
@@ -551,7 +551,7 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
         }
         if (ready != 0) {
             for (slot = 0x11; slot < 0x14; slot++) {
-                Stg_spawn_lake_encounter_actor(owner, 0x2C, slot, D_8011C204 + slot * 8);
+                Stg_spawn_lake_encounter_actor(owner, 0x2C, slot, (&PS1_RAM_REF(u8, D_8011C204[0])) + slot * 8);
             }
             func_80053A08(4, 0x1A);
             owner->f1C = 0;
@@ -562,7 +562,7 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
     case 12:
         if (ready != 0) {
             for (slot = 0x14; slot < 0x18; slot++) {
-                Stg_spawn_lake_encounter_actor(owner, 0x2C, slot, D_8011C204 + slot * 8);
+                Stg_spawn_lake_encounter_actor(owner, 0x2C, slot, (&PS1_RAM_REF(u8, D_8011C204[0])) + slot * 8);
             }
             owner->f1C = 0;
             owner->f0C = (u8)owner->f0C + 1;
@@ -571,7 +571,7 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
         break;
     case 13:
         if (ready != 0) {
-            Stg_spawn_lake_encounter_actor(owner, 0x2C, 0x18, D_8011C204 + 0x18 * 8);
+            Stg_spawn_lake_encounter_actor(owner, 0x2C, 0x18, (&PS1_RAM_REF(u8, D_8011C204[0])) + 0x18 * 8);
             owner->f1C = 0;
             owner->f0C = (u8)owner->f0C + 1;
             owner->state = owner->state + 1;
@@ -579,7 +579,7 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
         break;
     case 14:
         if (ready != 0) {
-            Stg_spawn_lake_encounter_actor(owner, 0x2C, 0x19, D_8011C204 + 0x19 * 8);
+            Stg_spawn_lake_encounter_actor(owner, 0x2C, 0x19, (&PS1_RAM_REF(u8, D_8011C204[0])) + 0x19 * 8);
             for (slot = 4; slot < 8; slot++) {
                 u8 *ending_object = PS1_P(u8, D_801203D4[slot]); /* A separate local preserves the loop registers. Reusing active_object swaps them. */
                 if ((*(s8 *)ending_object != 0) && (ending_object[2] == 0x32)) { /* PS1-layout: the stage object record */
@@ -1408,7 +1408,7 @@ extern u32 D_8011C42C[];
 /* When f08 is 0: mask 4 of f00 set, func_8002F9C4(arg0, &f03), the halfword at 0x10 = 0, f40 = 0x808080, f08++. Then it calls the handler D_8011C42C[f03](arg0), stores the words
  * 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0 at 0x18 to 0x34, scales that matrix (ScaleMatrix with 0x1000 on each axis), builds a local matrix with 0x1000 on the diagonal and 0 elsewhere,
  * RotMatrixZ(the halfword at 0x0C, &m) on it, and MulMatrix(the matrix at 0x18, &m). */
-#ifdef NON_MATCHING
+/* FAKEMATCH(frame-pad): the two unused frame locals give the original's 152 B frame (sp+28..39 and sp+72..135 unused); its frame sibling is in another overlay (refused 2026-11-04, 2026-11-07: same-file sibling only) */
 void Stg_turn_z_variant_update(ObjHdr *arg0) {
     VECTOR scale;
     /* unused frame slot shared with the sibling functions st0c:Stg_turn_z_variant_update (in other stage overlays): the same 152 B frame, registers saved at sp+16/20/24/40/48/56/136/140/144/148, unused local area sp+28..39, sp+72..135 */
@@ -1452,9 +1452,6 @@ void Stg_turn_z_variant_update(ObjHdr *arg0) {
     RotMatrixZ(*(s16 *)((u8 *)arg0 + 0xC), &m); /* PS1-layout */
     MulMatrix(mat, &m);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", Stg_turn_z_variant_update);
-#endif
 
 extern s8 Game_stage[];
 /* Requests entry point `entry` of the current stage: resets the six bytes at D_800C356C (D_800C356C = -1, D_800C356D = 0,

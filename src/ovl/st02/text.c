@@ -1210,7 +1210,7 @@ extern s16 D_801074BC[2];
  * queues the CD pause/fade routine, and releases the player. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: independent assembly model and call-order checks in
- * src/pc/functest/st02_Stg_scene_step_start.c; residual-a2 decision in docs/hard-m7-stageasm54.md. */
+ * src/pc/functest/st02_Stg_scene_step_start.c; residual-a2 decision in docs/hard/hard-m7-stageasm54.md. */
 void Stg_scene_step_start(StgHdlRec *scene) {
     s32 cd_extra = 0;
 
@@ -1310,10 +1310,10 @@ void St02_init_scaled_object_anim_0(StgRec *rec) {
 void func_80030150(s32 *, s16 *);
 void Actor_pose_build_yxz(u8 *record); /* include/poseangles.h: a record pointer (the s32 form passed a PS1 address, a wild pointer on the PC; m7-pcplay3) */
 
-/* func_80030150(rec + 0x1C, rec + 0x14); func_80032538(rec); Actor_pose_build_yxz(rec). */
+/* func_80030150(rec + 0x1C, rec + 0x14); Actor_anim_step_pose(rec); Actor_pose_build_yxz(rec). */
 void St02_update_actor_pos_and_pose(StgRec *rec) {
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
-    func_80032538(rec);
+    Actor_anim_step_pose(rec);
     Actor_pose_build_yxz((u8 *)rec);
 }
 
@@ -1578,10 +1578,10 @@ void St02_scene_step_actor_bob(StgRec *rec) {
 
 extern u32 D_80107504[];
 
-/* Calls the handler D_80107504[f09] with the record, then func_80032538(rec) and Actor_pose_build_yxz(rec). */
+/* Calls the handler D_80107504[f09] with the record, then Actor_anim_step_pose(rec) and Actor_pose_build_yxz(rec). */
 void St02_scene_step_actor_by_mode_and_pose(StgRec *rec) {
     PS1_FN(StgFn, D_80107504[rec->f09])(rec);
-    func_80032538(rec);
+    Actor_anim_step_pose(rec);
     Actor_pose_build_yxz((u8 *)rec);
 }
 
@@ -1634,13 +1634,13 @@ void St02_defer_record_3C0_free_2970(StgRec *rec) {
 extern u32 D_80107520[];
 
 /* Per-frame step of an animated stage actor (outer ObjCall handler `D_80106754[4]`): runs its state handler D_80107520[f08], rounds the
- * fixed-point position into pos (func_80030150), steps the animation (func_80032538) and builds the pose (Actor_pose_build_yxz).
+ * fixed-point position into pos (func_80030150), steps the animation (Actor_anim_step_pose) and builds the pose (Actor_pose_build_yxz).
  * Same family as st16 Stg_animated_actor_frame_update_a and _b (relocation-masked match). */
 void Stg_animated_actor_frame_update(ObjHdr *obj) {
     StgRec *rec = (StgRec *)obj;
     PS1_FN(StgFn, D_80107520[rec->f08])(rec);
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
-    func_80032538(rec);
+    Actor_anim_step_pose(rec);
     Actor_pose_build_yxz((u8 *)rec);
 }
 
@@ -1679,7 +1679,7 @@ void Stg_start_sequence_b(StgRec *rec, s32 sequence_index) {
 /* Two sequence players: each steps its cursor entry by one tick and, on the entry's tick count, moves to the next entry and starts its effect; an
  * entry with ticks <= 0 jumps back by -ticks entries and restarts its count. A cursor of 0 reads low RAM (PS1_P_LOW); a step adds to the stored address, keeping its alias. Same code as
  * st00 Stg_step_sequences_ab. FUNCTIONAL: 39 differing lines, 356 B against the 360 B symbol; the original keeps the counter's address in a3 and updates
- * the cursor through its address, which only an early `&counter` local and a volatile cursor pointer reach (devices; docs/hard-m7-swfix14.md). */
+ * the cursor through its address, which only an early `&counter` local and a volatile cursor pointer reach (devices; docs/hard/hard-m7-swfix14.md). */
 typedef struct { u8 id; u8 pad; s16 ticks; } StgSeqEnt; /* PS1-layout, 4 bytes (byte 4 is the next entry's id) */
 PS1_LAYOUT(StgSeqEnt, 4);
 void Stg_step_sequences_ab(StgRec *rec) {
@@ -1995,7 +1995,7 @@ void Stg_start_sequence_d(StgRec *rec, s32 sequence_index) {
  */
 #ifdef NON_MATCHING
 /* The twin of Stg_step_sequences_ab over cursors D_8010A610 and D_8010A618 (id call 0x33, 0x37, 5), in its form. FUNCTIONAL: 39 lines, 356 B vs
- * the 360 B original; the rest needs the counter's address held early (the refused `&counter` device); docs/hard-m7-stagesingle1.md. */
+ * the 360 B original; the rest needs the counter's address held early (the refused `&counter` device); docs/hard/hard-m7-stagesingle1.md. */
 void Stg_step_sequences_cd(StgRec *rec) {
     StgSeqEnt *entry;
     u32 cursor;

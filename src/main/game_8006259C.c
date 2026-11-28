@@ -17,6 +17,7 @@
 #include "actorhit.h"
 #include "stgmove.h"
 #include "startscr.h"
+extern u32 D_80098934[]; /* address of the display buffer; extent unknown, incomplete array preserves absolute addressing */
 #include "islandmap.h"
 #include "cdqueue.h"
 #include "dbgmenu.h"
@@ -262,7 +263,7 @@ typedef s32 BlockFn(ChannelBlock *);
 void Debug_menu_step(void) {
     PS1_RAM_REF(u16, Debug_menu_pad_edges[0]) = D_800C0C2A[0];
     PS1_RAM_REF(u16, Debug_menu_pad_held[0]) = D_800C0C26[0];
-    PS1_FN(BlockFn, D_8008DBD4[Debug_menu_phase[0]])((ChannelBlock *)Debug_menu_work);
+    PS1_FN(BlockFn, D_8008DBD4[PS1_RAM_REF(s8, Debug_menu_phase[0])])((ChannelBlock *)Debug_menu_work);
 }
 
 extern u32 D_8008DBE0[5]; /* code addresses of the five init handlers, run in order (PS1_FN) */
@@ -388,7 +389,7 @@ extern s8 D_800987D4[];
  * highlights the cursor and tracks the confirmed row, then writes that
  * choice to both player halfwords at +0x170 and +0x172 on close.
  * Weapon_dispatch_special uses +0x170. */
-/* FAKEMATCH(carry-temp): each row's flag word is read into `flags` before the unrelated D_800987D4 store and passed after it; the two are distinct objects, so carry Q2 does not apply (refused 2026-11-02) */
+/* FAKEMATCH(carry-temp, edited body): each row's flag word is read into `flags` before the unrelated D_800987D4 store and passed after it; the two are distinct objects, so carry Q2 does not apply (refused 2026-11-02) */
 s32 Dbg_menu_step_special_weapon(ModeMenuRec *rec) {
     s32 i;
     s8 sel; /* the field's type; s32 gives 35 differing lines, 872 -> 868 B */

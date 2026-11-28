@@ -734,7 +734,7 @@ void Stg_boss_step_aimed_shot_volley(StgRec *rec) {
  * for fA7 < 0; 3 when fA4 is 9 calls func_8001A050(0x1FD) and sets fC to 1 on the object in
  * sub.fD8, then waits for fA7 < 0; 4 sets f09 to 1, state to 0, f0B to 0. States 0 to 3 end by
  * advancing state. States 5 to 8 do nothing. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(frame-pad): the unused pad[4] gives the original's 48 B frame (sp+16..31 unused); its frame siblings are in other files (refused 2026-11-04, 2026-11-07: same-file sibling only) */
 void Stg_boss_step_release_linked_object(StgRec *record) {
     StgSub440 *sub;
     s32 step;
@@ -804,9 +804,6 @@ void Stg_boss_step_release_linked_object(StgRec *record) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", Stg_boss_step_release_linked_object);
-#endif
 
 typedef struct {
     StgPos pos;      /* 0x00 */
@@ -1854,7 +1851,7 @@ void Stg_enemy_shot_init(StgRec *rec) {
 }
 
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st1a_Stg_enemy_shot_fly_aimed.c). The best plain form is 13 differing lines (600 B against 604 B, permuter score 515):
- * cc1 computes &f1C and &pos, the arguments of func_80030150, before the join of the state update where the original computes them after it (docs/hard-m7-sweep83.md).
+ * cc1 computes &f1C and &pos, the arguments of func_80030150, before the join of the state update where the original computes them after it (docs/hard/hard-m7-sweep83.md).
  *
  * The per-tick step of an effect object (PS1-layout record): saves the motion block (fix2 = fix, pos2 = pos), counts the byte f0B down and ends the object (func_800318D8) when it reaches 0.
  * Otherwise the animation state advances 0, 2, 4, 6, 0 ...; it indexes the byte tables D_801330A4 / D_801330A5 for the bytes +0x96 / +0x97, the phase +0x9A advances by 8 (mod 64), the velocity

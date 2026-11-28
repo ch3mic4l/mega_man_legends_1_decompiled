@@ -11,9 +11,12 @@ void func_8005D6E8(void *object);
 #define COUNT 0x98AF0u
 static void wr(u8 *p,u32 w) {memcpy(p,&w,4);}
 void functest_func_8005D6E8(void) {
+    u8 saved_hud[0xF8], saved_count[12];
     u8 image[0xF8],want[0xF8],counts[12],wc[12];
     static const u32 seeds[]={0,1,0x7FFFFFFF,0xFFFFFFFFu};
     unsigned mode,active,matching,k,j,r;
+    memcpy(saved_hud, ps1ram+HUD-16, sizeof(saved_hud));
+    memcpy(saved_count, ps1ram+COUNT-4, sizeof(saved_count));
     for(mode=1;mode<256;mode++) for(active=0;active<8;active++)
     for(matching=0;matching<8;matching++) for(k=0;k<4;k++) {
         u8 *objp=ps1ram+((matching&1)?0x1000u:0x87650u);        /* two objects; the rows hold their PS1 addresses */
@@ -35,4 +38,7 @@ void functest_func_8005D6E8(void) {
         FT_CHECK(memcmp(ps1ram+HUD-16,want,sizeof(want))==0);
         FT_CHECK(memcmp(ps1ram+COUNT-4,wc,sizeof(wc))==0);
     }
+    memcpy(ps1ram+HUD-16, saved_hud, sizeof(saved_hud));
+    /* Shared RAM restored by memcpy. */
+    memcpy(ps1ram+COUNT-4, saved_count, sizeof(saved_count));
 }

@@ -137,7 +137,7 @@ void St08_setup_area_locks(void) {
     Scene_clear_spawned_actor_tracking();
     Sce_flag_clear(0x604);
     Sce_flag_clear(0x605);
-    Scene_apply_area_lock_rows((u8 *)&D_80113128, (u8 *)&D_80113130[D_800C1B62[0]]);
+    Scene_apply_area_lock_rows((u8 *)&PS1_RAM_REF(s32, D_80113128), (u8 *)&D_80113130[D_800C1B62[0]]);
     if (Sce_flag_test(0x37U) != 0) {
         Scene_update_paired_slot_flags(4, 0, 0);
     }
@@ -613,10 +613,10 @@ s32 St08_flag_1FF_set_with_flag_7E6(StgRec *r) {
             Scene_start_transition(0x55);
         }
         if ((Sce_flag_test(0x22EU) != 0) && (Sce_flag_test(0x22FU) != 0)) {
-            Scene_spawn_preserving_slot(&D_80113190);
+            Scene_spawn_preserving_slot(&PS1_RAM_REF(u8, D_80113190));
         }
         if ((Sce_flag_test(0x55U) != 0) && (Sce_flag_test(0x233U) == 0)) {
-            Scene_spawn_preserving_slot(&D_801131A4);
+            Scene_spawn_preserving_slot(&PS1_RAM_REF(u8, D_801131A4));
         }
         func_8001DA8C(0x7E6U);
     }

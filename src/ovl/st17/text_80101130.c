@@ -81,7 +81,7 @@ void St17_step_actor_positive_z_and_roll(ObjHdr *header) {
         func_8002FEA4((u8 *)actor, actor->f44, 0, actor->f48);
         /* fallthrough */
     case 4:
-        func_80032538(actor);
+        Actor_anim_step_pose(actor);
         Actor_pose_build_yxz((u8 *)actor);
         break;
     }
@@ -140,7 +140,7 @@ void St17_step_flyby_actor(ObjHdr *header) {
     motion->pos2 = motion->pos;
     motion->fix2 = motion->fix;
     motion->rot2 = motion->rot;
-    func_80032538(actor);
+    Actor_anim_step_pose(actor);
     Actor_pose_build_yxz((u8 *)actor);
 }
 

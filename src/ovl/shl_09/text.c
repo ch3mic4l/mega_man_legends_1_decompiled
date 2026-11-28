@@ -466,49 +466,48 @@ typedef struct {
 
 extern ShlVecRaw D_800B5558;
 
+/* The child pool has 0x10C-byte slots (Pool_take_child_effect_slot). This kind stores
+ * three signed display coordinates at +0x90..+0x94; the rest is outside this view. */
+typedef struct {
+    StgFx header;
+    u8 pad48[0x48];
+    s16 pos[3];
+} Shl09ForwardFx;
+PS1_LAYOUT(Shl09ForwardFx, 0x98);
+
 /* Copies 8 bytes from D_800B5558, calls Shl09_calculate_forward_step(out, 0x64) and adds each of its 3 results << 8 to the matching source
  * halfword << 16. If Pool_take_child_effect_slot returns a record: sets its kind = 1, f3 = 2, f2 = b2 and f0C = b1 of the caller's record, and
  * stores the upper halfword of each of the 3 sums at +0x90, +0x92 and +0x94. */
 /* Allocates a transient effect carrying the source effect type and owner.
  * Places its display 0x64 scaled units forward of D_800B5558 using current aim and player yaw.
  * Called at timer 9 of the attached effect. */
-/* FUNCTIONAL: functest shl_09_Shl09_spawn_forward_effect; identical only with a local word/halfword union and the one-use hw, a form no ruling covers (docs/hard-m7-retry20c.md). */
-#ifdef NON_MATCHING
+/* FAKEMATCH(ps1-split, edited body): the source byte-pair reads and the accumulator's high-halfword reads use the registered PS1 split macros (user 2026-11-19 R1/R2); PC decodes the values without local word/halfword unions (refused 2026-11-09). Functest: shl_09_Shl09_spawn_forward_effect. */
 void Shl09_spawn_forward_effect(ShlSrc *rec) {
     s16 out[3];
-    union {
-        ShlVecRaw raw;
-        s16 h[4];
-    } src;
-    union {
-        s32 w[3];
-        s16 h[6];
-    } acc;
-    StgFx *fx;
+    ShlVecRaw src;
+    s32 acc[3];
+    Shl09ForwardFx *fx;
     s32 hw;
 
-    src.raw = D_800B5558;
+    src = D_800B5558;
     Shl09_calculate_forward_step(out, 0x64);
-    acc.w[0] = (s32)(((u32)src.h[0] << 0x10) + ((u32)out[0] << 8));
-    acc.w[1] = (s32)(((u32)src.h[1] << 0x10) + ((u32)out[1] << 8));
-    acc.w[2] = (s32)(((u32)src.h[2] << 0x10) + ((u32)out[2] << 8));
-    fx = (StgFx *)Pool_take_child_effect_slot();
+    acc[0] = (s32)(((u32)PS1_GET_BYTES_S16(src.b + 0) << 0x10) + ((u32)out[0] << 8));
+    acc[1] = (s32)(((u32)PS1_GET_BYTES_S16(src.b + 2) << 0x10) + ((u32)out[1] << 8));
+    acc[2] = (s32)(((u32)PS1_GET_BYTES_S16(src.b + 4) << 0x10) + ((u32)out[2] << 8));
+    fx = (Shl09ForwardFx *)Pool_take_child_effect_slot();
     if (fx != NULL) {
-        fx->kind = 1;
-        fx->f2 = rec->b2;
-        fx->f3 = 2;
-        fx->f0C = rec->b1;
-        hw = acc.h[1];
-        *(s16 *)((u8 *)fx + 0x90) = hw; /* PS1-layout */
-        hw = acc.h[3];
-        *(s16 *)((u8 *)fx + 0x92) = hw; /* PS1-layout */
-        hw = acc.h[5];
-        *(s16 *)((u8 *)fx + 0x94) = hw; /* PS1-layout */
+        fx->header.kind = 1;
+        fx->header.f2 = rec->b2;
+        fx->header.f3 = 2;
+        fx->header.f0C = rec->b1;
+        hw = PS1_GET_WORD_HI_S16(acc[0]);
+        fx->pos[0] = hw;
+        hw = PS1_GET_WORD_HI_S16(acc[1]);
+        fx->pos[1] = hw;
+        hw = PS1_GET_WORD_HI_S16(acc[2]);
+        fx->pos[2] = hw;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/shl_09/nonmatchings/text", Shl09_spawn_forward_effect);
-#endif
 
 
 /* Reads the 3-coordinate position at D_800B5578: sets fix to each coordinate << 16, pos to the coordinates, and stores the same

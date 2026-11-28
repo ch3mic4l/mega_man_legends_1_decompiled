@@ -2643,7 +2643,7 @@ void St00_step_script_disc_cue(StgRec *rec, u8 *cue) {
 
 /* Is the player's point (the record's position +0x38) inside the entry's box? The entry's signed offsets ox/oy from that point, then the extents w/h, each
  * difference taken as a 16-bit number and compared unsigned: 1 inside, 0 outside. Written as two nested ifs with `return 1`: cc1 turns the inner test into
- * the `sltu` that is returned (the `&&`, `?:`, early-return and result-variable forms give 7 to 21 differing lines, docs/hard-m7-swfix13.md). */
+ * the `sltu` that is returned (the `&&`, `?:`, early-return and result-variable forms give 7 to 21 differing lines, docs/hard/hard-m7-swfix13.md). */
 s32 St00_test_record_in_entry_box(StgRec *rec, u8 *entry) {
     StgBoxEnt *box = (StgBoxEnt *)entry;
 
@@ -2765,7 +2765,7 @@ void St00_step_shrink_y_scale_then_free(StgRec *obj) {
  * codegen: the limits are locals and the height difference is computed before its limit is set: the original holds 0x78 in a register for the
  * first two tests and loads 0xAA right before the third. 0xAA written in the test gives `sltiu 0xAB` (3 differing lines, 188 -> 184 B); `lim`
  * reused for it, 4 lines (188 -> 184 B); the second local set at the top, 12 lines. The same order as one `||` chain (dy and the limit assigned
- * in its third operand), as nested ifs, or with a block-scoped limit also matches (docs/hard-m7-swfix13.md). */
+ * in its third operand), as nested ifs, or with a block-scoped limit also matches (docs/hard/hard-m7-swfix13.md). */
 void St00_wait_player_near_set_flag_607(StgRec *rec) {
     u32 lim = 0x78;
     u32 dy;
@@ -2826,6 +2826,8 @@ typedef struct { u8 b[8]; } Eight; /* PS1-layout, 8 bytes at byte alignment: the
 PS1_LAYOUT(Eight, 8);
 typedef struct { s32 w0, w1, w2, w3; } StgCell; /* PS1-layout, 16 bytes */
 PS1_LAYOUT(StgCell, 16);
+/* PS1_COPY_BYTES8_WORDS reads w2 and w3 as one adjacent pair. */
+STATIC_ASSERT(STG_OFF(StgCell, w3) == STG_OFF(StgCell, w2) + 4, st00_cell_w2_w3_adjacent);
 extern u32 D_8011CD0C[];
 extern u8 D_8011CD14[], D_8011CD20[];
 extern u8 D_8012256C[], D_8012256E[], D_80122570[], D_80122572[]; /* 16 entries of 8 bytes: four halfword-spaced byte fields at +0, +2, +4, +6 */
@@ -2933,13 +2935,10 @@ void Stg_init_flagged_ruin_object(StgRec *obj) {
  * word +0x40 flashes; a selection of this object (the player's PL_WORK.f184) is released with event 0x60E, and event 0x61D drops it; the hits come off the hit points in byte +0xA, and
  * when they are used up or the kill bit is set it turns (the heading word +0x30 from the recorded hit direction unless its 4th halfword is set), counts
  * f08 up and sets the event 0x608 (0x609 if key & 0x1F); else the cell is cleared. At the end the effect func_800341BC and func_80051B68 are started on the object. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: D16 class B, cast halfword store into Eight.b. The pair macro
- * is byte-identical but refused for this array. Original matching extent: 724 B.
- * Assembly-derived fixture: st00_Stg_step_breakable_ruin_hit; the device C is preserved. */
+/* FAKEMATCH(ps1-split, D7, edited body): PS1_COPY_BYTES8_WORDS, PS1_COPY_BYTES8_VIEW, PS1_GET_BYTES_S16, PS1_GET_BYTES_HALF, PS1_SET_BYTES_HALF and PS1_SET_WORD_SCALAR (R1, 2026-11-19); selected-player address retained across calls (refused 2026-10-26). Functest st00_Stg_step_breakable_ruin_hit. */
 void Stg_step_breakable_ruin_hit(StgRec *obj) {
     /* PS1-layout: the word at +0x30 of the record */
-    Eight pos;
+    Ps1Bytes8_ pos;
     u32 hit;
     u32 *sel;
 
@@ -2967,9 +2966,9 @@ void Stg_step_breakable_ruin_hit(StgRec *obj) {
         obj->f10 = 0;
     }
     if ((s32)(obj->state - hit) < 0 || (D_80122620[obj->f03 & 1].w0 & 0x20000000)) {
-        pos = *(Eight *)&D_80122620[obj->f03 & 1].w2;
-        if (*(s16 *)&pos.b[6] == 0) {
-            ((s32 *)obj)[12] = -ratan2(*(s16 *)&pos.b[0], -*(s16 *)&pos.b[4]);
+        PS1_COPY_BYTES8_WORDS(pos, D_80122620[obj->f03 & 1].w2, D_80122620[obj->f03 & 1].w3);
+        if (PS1_GET_BYTES_S16(&pos.b[6]) == 0) {
+            PS1_SET_WORD_SCALAR(obj->f30, -ratan2(PS1_GET_BYTES_S16(&pos.b[0]), -PS1_GET_BYTES_S16(&pos.b[4])));
         }
         obj->f0B = 0x10;
         obj->f40 = 0x808080;
@@ -2987,14 +2986,11 @@ void Stg_step_breakable_ruin_hit(StgRec *obj) {
             func_8001A050(0xA0, &obj->f38);
         }
     }
-    pos = *(Eight *)&obj->f38;
-    *(u16 *)&pos.b[2] = *(u16 *)&pos.b[2] - 0x28;
+    PS1_COPY_BYTES8_VIEW(pos, obj->f38);
+    PS1_SET_BYTES_HALF(&pos.b[2], PS1_GET_BYTES_HALF(&pos.b[2]) - 0x28);
     func_800341BC(pos.b, 0x50, 0, 0x8000, obj->f01, (u8 *)&D_80122620[obj->f03 & 1], 0x4000000, 0x800000, 0);
     func_80051B68((u8 *)obj, 5, -1, 0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", Stg_step_breakable_ruin_hit);
-#endif
 
 /* The tipping-over state of a breakable stage object (the state after Stg_step_breakable_ruin_hit's hit turn, which sets the countdown f0B to 0x10): the matrix at +0x18 is
  * rebuilt every pass as an identity turned by the heading +0x30 (and by bits 5..6 of f03), tipped over by an angle whose cosine is 0x1000 - 16 * elapsed^2 (elapsed =
@@ -3015,7 +3011,7 @@ void Stg_breakable_tip_over(StgRec *obj) {
     s32 i;
     StgFx *fx;
 
-    mat = (MATRIX *)((u8 *)obj + 0x18);
+    mat = (MATRIX *)((u8 *)obj + 0x18); /* PS1-layout */
     w = (u32 *)mat;
     w[0] = 0x1000;
     w[1] = 0;

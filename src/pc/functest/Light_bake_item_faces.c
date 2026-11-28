@@ -11,7 +11,7 @@
 #include "psyq/libgpu.h"
 #include <string.h>
 
-void Light_bake_item_faces(u8 *);
+void Light_bake_item_faces(u32 *);
 enum { ITEM = 0x150000, PRIMS = 0x160000 };
 typedef struct { s32 edge[2][3], normal[3], scaled[3], unit[3]; u32 address, colour; } Event;
 static Event events[255];
@@ -100,7 +100,7 @@ static void one(unsigned amount, int boundary) {
     }
     memcpy(expected, ps1ram, PS1_RAM_SIZE);
     ft_hook_OuterProduct0 = cross_hook; ft_hook_VectorNormal = normal_hook; ft_hook_NormalColorCol = colour_hook;
-    Light_bake_item_faces(ps1ram + ITEM);
+    Light_bake_item_faces((u32 *)(ps1ram + ITEM));
     ft_hook_OuterProduct0 = NULL; ft_hook_VectorNormal = NULL; ft_hook_NormalColorCol = NULL;
     FT_CHECK(cursor == count && phase == 0);
     FT_CHECK(memcmp(ps1ram, expected, PS1_RAM_SIZE) == 0);

@@ -233,5 +233,4 @@ void functest_st00_St00_place_at_actor_point(void) {
     }
     memcpy(ps1ram, keep_ram, PS1_RAM_SIZE);
     memcpy(g_scratch, keep_scr, PS1_SCRATCH_SIZE);
-    FT_CHECK(ft_hook_RotMatrix == old_hook);
 }

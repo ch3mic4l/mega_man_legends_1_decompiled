@@ -57,9 +57,7 @@ PS1_LAYOUT(Shl04Near, 0x51C);
  * A live near-object timer keeps the record registered with a rotating matrix;
  * an inactive object, expired timer or failed activity gate frees it.
  * D_80089AB6 is the activity threshold; shared fields keep their offset names. */
-/* FUNCTIONAL: D5 frame pad without a same-file sibling; the tried plain form changes PS1 bytes.
- * Retained C was byte-identical at the devsweep6 BASE; no new equivalence fixture. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(frame-pad): unsupported frame gap without a same-file whole-gap sibling, refused 2026-11-07. */
 void Shl04_update_follow(StgRec *rec) {
     /* Unused slot sp+0x10..0x2F shared with the original shot-update
      * sibling shl_06:Shl06_update_shot (saved registers start at sp+0x30). */
@@ -112,9 +110,6 @@ void Shl04_update_follow(StgRec *rec) {
     rec->f0B = rec->f0B - 1;
     Shl04_register_follow_collision(rec);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/shl_04/nonmatchings/text", Shl04_update_follow);
-#endif
 
 /* Registers the record in the near-object table (Nearobj_append_pair): the first position is the position +0x3C8 of the near-object of id +0xC
  * (func_80036294) extrapolated by four times its distance from the position +0x3C0, the second that position +0x3C8 itself (extents 8 and 0x14),
@@ -166,7 +161,7 @@ typedef struct {
 PS1_LAYOUT(Shl04Object, 0x3D0);
 
 /* Original-note local names: `rot` is now `rotation`. */
-/* FAKEMATCH(frame-pad): the unused pad[24] gives the original's frame, 0x18 bytes larger, between the two vectors; no same-file sibling (refused 2026-11-07, hard-m7-stageasm46 row 13) */
+/* FAKEMATCH(frame-pad, edited body): the unused pad[24] gives the original's frame, 0x18 bytes larger, between the two vectors; no same-file sibling (refused 2026-11-07, hard-m7-stageasm46 row 13) */
 void Shl04_update_follow_matrix(u8 *record, SVECTOR *rotation) {
     VECTOR offset_world;
     u8 pad[24]; /* unused: the original's frame is 0x18 bytes larger */

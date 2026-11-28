@@ -869,7 +869,7 @@ void Stg_start_animation_1(StgRec *rec) {
 
 extern u32 D_8011B404[];
 void Actor_anim_select_no_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
-void func_80032538(void *rec);
+void Actor_anim_step_pose(void *rec);
 void Actor_pose_build_yaw(u8 *arg0);
 
 /* An outer handler (ObjCall): the record is viewed in place from the ObjHdr parameter. */
@@ -905,7 +905,7 @@ void St0b_step_lake_actor_dispatch(ObjHdr *obj) {
         if (((StgRec *)obj)->fAD != anim) {
             Actor_anim_select_no_yaw_pose((u8 *)obj, anim, 0);
         } else {
-            func_80032538((StgRec *)obj);
+            Actor_anim_step_pose((StgRec *)obj);
         }
         ang = (u16)((StgRec *)obj)->f56 - 0x800;
         scr[1] = (*(u16 *)(blk + 0x1A) /* PS1-layout: f322 */ - ang) & 0xFFF;
@@ -1797,7 +1797,7 @@ s32 func_8004B414(u8 *rec);
 /* fAD = fAC; copies pos, fix, rot to pos2, fix2, rot2; f15E = 0x4210; f31E = rand(); calls
  * D_8011B43C[f08](rec, rec + 0x308). When f31C mask 0x80 is set or fAC == 1: func_800322A8(rec,
  * fAC, 0) if fAC changed from fAD, else func_80032488(rec). Otherwise: Actor_anim_select_no_yaw_pose(rec, fAC,
- * 0) if fAC changed, else func_80032538(rec); scratchpad halfwords at 0x128 = f54 and at 0x12C =
+ * 0) if fAC changed, else Actor_anim_step_pose(rec); scratchpad halfwords at 0x128 = f54 and at 0x12C =
  * f58 (0 when f54 is nonzero); Actor_pose_build_yaw(rec). In both cases then: s = func_80048E6C(rec);
  * the word at group+0x30 = 0; func_8004B414(rec) goes to group+0x2C, and when its mask 0x1000 is
  * clear and pos.y == s, group+0x30 = 1; group+0x34 = (s != -1); func_800341BC(rec + 0x180, 0xC0,
@@ -1834,7 +1834,7 @@ void St0b_step_ground_probe_actor_dispatch(ObjHdr *h) {
         if (rec->fAD != cur) {
             Actor_anim_select_no_yaw_pose((u8 *)rec, cur, 0);
         } else {
-            func_80032538(rec);
+            Actor_anim_step_pose(rec);
         }
         scr[0] = *(u16 *)&rec->f54; /* formlint: reread `rec->f54` x2 cached in a new local of the field's own type would give 19 differing lines */
         v58 = 0;
@@ -5792,7 +5792,7 @@ extern StgSparkRowB D_8011BE0C[];
 
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st0b_Stg_fx_spawn_radial_burst.c). The ring of sparks of Stg_fx_spawn_arc_burst with the first angle drawn (rand() & 0xFFF) and
  * the step 0x1000 / count, the same function as st0e's Stg_fx_spawn_radial_burst; see Stg_fx_spawn_arc_burst below for what each spark takes from the rows. The first rand() is drawn also when count <= 0;
- * count 0 divides by zero (the asm traps). The typed-row C is 72 differing lines, 540 B against 520 (frame 0x50 against 0x48), docs/hard-m7-stageasm2.md. */
+ * count 0 divides by zero (the asm traps). The typed-row C is 72 differing lines, 540 B against 520 (frame 0x50 against 0x48), docs/hard/hard-m7-stageasm2.md. */
 #ifdef NON_MATCHING
 void Stg_fx_spawn_radial_burst(s32 kind, s32 idx, s32 count, StgPos *pos) {
     s16 *origin = (s16 *)pos;
@@ -5941,7 +5941,7 @@ PS1_LAYOUT(Stg115570Slot, 2);
  * and y -= D_8011BE40[f0D]. For six byte-pair slots from +0x28: a slot with mask 0x01 of its
  * first byte set calls Stg_draw_slot_pair_spiral(rec, a, step), step++ and wraps to 0 at 0x19; an unset slot
  * i gets that mask set when i < (signed f0F >> 2). */
-#ifdef NON_MATCHING
+/* FAKEMATCH(D7): the +0x28 slot-array address is formed before func_80036294 and held across the Stg_draw_slot_pair_spiral calls (early address retained across calls, refused 2026-10-26) */
 void Stg_slot_emitter_spiral_step(StgRec *rec) {
     StgMove *t;
     Stg115570Slot *base;
@@ -5988,9 +5988,6 @@ void Stg_slot_emitter_spiral_step(StgRec *rec) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", Stg_slot_emitter_spiral_step);
-#endif
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St0b_defer_record_48_free_5760(StgRec *rec) {
@@ -6018,7 +6015,7 @@ static void Stg115780_fill(u32 *packet, u16 x, u16 y, u16 z, s32 w6) {
 /* Draws two packets for slot `slot` of the record, a = (angle + 16 * step + 0x400) & 0xFFF and k = 15 * step. The first is at
  * (f1C + (rsin(a) * k >> 12), f1E - (step < 0x11 ? rsin((step << 7) & 0xFFF) * 40 >> 12 : 0), f20 + (rcos(a) * k >> 12));
  * the second has the angle (a - 0x800 - 32 * step) & 0xFFF, k as a halfword and the same y. FUNCTIONAL, functest
- * st0b_Stg_draw_slot_pair_spiral; 145 differing lines, 408 B against 620 (docs/hard-m7-stageasm2.md). */
+ * st0b_Stg_draw_slot_pair_spiral; 145 differing lines, 408 B against 620 (docs/hard/hard-m7-stageasm2.md). */
 void Stg_draw_slot_pair_spiral(StgRec *rec, s32 angle, s8 slot) {
     s32 step = slot;
     s32 k = step * 15;

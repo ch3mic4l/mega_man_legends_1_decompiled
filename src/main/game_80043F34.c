@@ -1136,7 +1136,7 @@ extern u32 D_8009A660[];
 /* Sprays `count` (max 16) StgFx records from the pool (func_80031618) round `pos`: angle steps from StgFx_spray_angle_steps, the type from row `row`
  * (max 5) of StgFx_spray_type_rows, speeds from rcos/rsin times StgFx_spray_horizontal_speeds[type], a random colour. Each odds byte (top first) is the chance of one of
  * the five entries D_8009A5A0..D_8009A660 at +0x44. Effect_scale_start calls it with count 3, odds 0x40404040, row 1.
- * FUNCTIONAL: test src/pc/functest/StgFx_spray.c (docs/hard-m7-mainbig2.md). */
+ * FUNCTIONAL: test src/pc/functest/StgFx_spray.c (docs/hard/hard-m7-mainbig2.md). */
 void StgFx_spray(void *pos, u32 count, u32 odds, u32 row) {
     u32 step;
     u32 angle;
@@ -1591,7 +1591,7 @@ extern u32 D_8009A710[]; /* the entry of the second spray */
 void func_80031988(u8 *rec);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the pc_functest test of this function (src/pc/functest/Stage_pickup_spray.c). Not matched (docs/hard-m7-retry41m.md): 32
+/* FUNCTIONAL: equivalence checked against the asm by the pc_functest test of this function (src/pc/functest/Stage_pickup_spray.c). Not matched (docs/hard/hard-m7-retry41m.md): 32
  * differing lines (diff.py --nonmatching) at 1,024 B against 1,028, score 1,320 (m7-retry41mfix; 54 before): the first spray's three +0x3E copies as one
  * chained assignment (the asm loads +0x3E once) and the second spray's colour stored after +0x34; left: count_a's extra move into s7 and the loop-entry test
  * placed before the type-row pointer (the asm tests first). The type-row pointers are computed just before each loop as in the asm. The records are the pick-up drops (m7-callmap1). */

@@ -56,7 +56,7 @@ import tempfile
 ENT = re.compile(r"^\s*([A-Za-z_]\w*)\s*=\s*(0x[0-9A-Fa-f]+)\s*;(.*)$")
 SYMFILE = re.compile(r"^config/symbols\.us\.(?:ovl\.)?([A-Za-z0-9_]+|main\.extern)\.txt$")
 # files the earlier mergetip.sh resolvers own (union rows, registries, symbol merges, release lists, the playthrough hub)
-OWNED = re.compile(r"^(docs/claims\.md|docs/naming-log\.md|docs/naming\.md|config/symbols\..*|src/pc/functest/(functest\.h|main\.c|wraps\.c)"
+OWNED = re.compile(r"^(docs/claims\.md|docs/naming-log\.md|docs/naming\.md|docs/naming(?:-log)?/[^/]+\.md|config/symbols\..*|src/pc/functest/(functest\.h|main\.c|wraps\.c)"
                    r"|config/release_milestones\.yaml|docs/commands\.md|tests/test_release_check\.py|docs/pc-playthrough\.md)$")
 
 
