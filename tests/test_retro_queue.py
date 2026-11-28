@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 import pytest
+import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools" / "orch"))
@@ -18,6 +19,7 @@ import flowstore as fs  # noqa: E402
 REAL_RUN = rq._run
 NOW = 1_800_000_000.0
 H = 3600.0
+BASE_MODEL = "fixture-coder"
 
 
 @pytest.fixture(autouse=True)
@@ -73,12 +75,33 @@ class Fake:
 
 @pytest.fixture
 def fake(monkeypatch, tmp_path):
+    write_config(tmp_path, {"coder": {"model": BASE_MODEL, "roles": ["code"]}})
+
     def make(tasks=(), **kw):
         (tmp_path / ".team").mkdir(exist_ok=True)
         f = Fake(list(tasks), str(tmp_path), **kw)
         monkeypatch.setattr(rq, "_run", f)
         return f
     return make
+
+
+def write_config(repo, panes, overlay=None):
+    config = repo / "config"
+    config.mkdir(exist_ok=True)
+    (config / "servbot.yaml").write_text(yaml.safe_dump({
+        "overlay": "local/servbot.local.yaml",
+        "models": {
+            BASE_MODEL: {"agent": "codex"},
+            "gpt-6.1-sol": {"agent": "codex"},
+            "gpt-6.2-sol": {"agent": "codex"},
+            "gpt-6.2-sol-high": {"model": "gpt-6.2-sol"},
+            "codex": {"model": "gpt-6.1-sol"},
+        },
+        "panes": panes,
+    }, sort_keys=False))
+    if overlay is not None:
+        (config / "local").mkdir(exist_ok=True)
+        (config / "local" / "servbot.local.yaml").write_text(yaml.safe_dump({"panes": overlay}))
 
 
 def go(*args):
@@ -97,7 +120,7 @@ def test_adds_one_task_with_the_exact_command(fake, tmp_path):
     assert go() == 0
     (add,) = f.of("add")
     team = str(tmp_path / ".team")
-    assert add[:11] == ["servbot", "add", "--queue", "mml", "--model", "gpt-6.1-sol-high", "--role", "code", "--template", "retro", "--set"]
+    assert add[:11] == ["servbot", "add", "--queue", "mml", "--model", BASE_MODEL, "--role", "code", "--template", "retro", "--set"]
     assert add[-3:] == ["--report", f"{team}/retro-2026-11-17.md", "retro-2026-11-17"]
     s = sets_of(add)
     assert s["date"] == "2026-11-17"
@@ -106,6 +129,53 @@ def test_adds_one_task_with_the_exact_command(fake, tmp_path):
     # oldest finished review first, one line each, the reviewed task named
     assert s["reviews"].splitlines() == ["   - `/r/b-review.md` (review of mml-b)", "   - `/r/a-review.md` (review of mml-a)"]
     assert "--lane" not in add and "--of" not in add
+
+
+def test_model_follows_coders_switched_to_62_in_overlay(fake, tmp_path):
+    f = fake()
+    write_config(tmp_path, {name: {"model": "gpt-6.1-sol", "roles": ["code"]} for name in ("first", "second")},
+                 {"first": {"model": "gpt-6.2-sol"}, "second": {"model": "gpt-6.2-sol"}})
+    assert go() == 0
+    assert f.of("add")[0][5] == "gpt-6.2-sol"
+
+
+@pytest.mark.parametrize("tie, expected", [(False, "gpt-6.2-sol"), (True, BASE_MODEL)])
+def test_mixed_models_use_most_panes_then_first_pane_name(fake, tmp_path, tie, expected):
+    f = fake()
+    write_config(tmp_path, {
+        "z-coder": {"model": "gpt-6.2-sol", "roles": ["code"]},
+        "m-coder": {"model": "gpt-6.2-sol-high", "roles": ["code", "review"]},
+        "a-coder": {"model": BASE_MODEL, "roles": ["code"]},
+    }, {"m-coder": {"enabled": False}} if tie else None)
+    assert go() == 0
+    assert f.of("add")[0][5] == expected
+
+
+def test_reviewer_and_disabled_code_panes_do_not_vote(fake, tmp_path):
+    f = fake()
+    write_config(tmp_path, {
+        "a-disabled": {"model": "gpt-6.1-sol", "roles": ["code"]},
+        "b-reviewer": {"model": "gpt-6.1-sol", "roles": ["review"], "sections": ["Coder rules"], "lane": "review"},
+        "c-legacy-reviewer": {"model": "codex"},
+        "z-coder": {"model": "gpt-6.2-sol", "roles": ["code"]},
+    }, {"a-disabled": {"enabled": False}})
+    assert go() == 0
+    assert f.of("add")[0][5] == "gpt-6.2-sol"
+
+
+def test_no_enabled_code_pane_is_exit_2_before_flowreport(fake, tmp_path, capsys):
+    f = fake()
+    write_config(tmp_path, {"reviewer": {"model": BASE_MODEL, "roles": ["review"]}})
+    assert go() == 2
+    assert capsys.readouterr().err == "retro_queue: error: no enabled Servbot pane takes code tasks\n"
+    assert not f.of("flowreport") and not f.of("add")
+
+
+def test_explicit_model_bypasses_auto_selection(fake, tmp_path):
+    f = fake()
+    write_config(tmp_path, {"coder": {"model": "gpt-6.2-sol", "roles": ["code"]}})
+    assert go("--model", BASE_MODEL) == 0
+    assert f.of("add")[0][5] == BASE_MODEL
 
 
 def test_flowreport_runs_with_the_notify_agent_unless_dry_run(fake):
@@ -189,7 +259,7 @@ def test_dry_run_prints_the_command_and_adds_nothing(fake, capsys):
     (fr,) = f.of("flowreport")
     assert "--dry-run" in fr and "--notify-agent" not in fr  # nothing written, nobody pinged
     out = capsys.readouterr().out
-    assert "1 changes-requested review(s)" in out and out.splitlines()[1].startswith("servbot add --queue mml --model gpt-6.1-sol-high --role code --template retro")
+    assert "1 changes-requested review(s)" in out and out.splitlines()[1].startswith(f"servbot add --queue mml --model {BASE_MODEL} --role code --template retro")
 
 
 def test_dry_run_still_stops_for_an_existing_task(fake, capsys):
@@ -286,7 +356,7 @@ def test_help_is_exit_0(capsys):
 def test_every_placeholder_of_the_template_gets_a_value(fake):
     text = (ROOT / "config" / "servbot-templates" / "retro.md").read_text()
     needed = {m.group(1) for m in re.finditer(r"\{\{([A-Za-z0-9_]+)\}\}", text)}  # no `|default`: must be given
-    given = set(sets_of(rq.build_command("mml", "2026-11-17", "/r", "/a", [], "/p"))) | {"id", "report"}
+    given = set(sets_of(rq.build_command("mml", "2026-11-17", "/r", "/a", [], "/p", model=BASE_MODEL))) | {"id", "report"}
     assert needed <= given, needed - given
     assert needed & {"date", "flow_report", "reviews", "report"} == {"date", "flow_report", "reviews", "report"}
     assert "{{prev_retro|none}}" in text
@@ -627,9 +697,9 @@ def test_the_add_command_carries_the_applied_block_with_its_lines_in_one_set(fak
 
 
 def test_the_applied_value_survives_servbot_set_with_a_newline(tmp_path):
-    cmd = rq.build_command("mml", "2026-11-17", "/r", "/a", [], None, "   (c)", "   - x\n   - y")
+    cmd = rq.build_command("mml", "2026-11-17", "/r", "/a", [], None, "   (c)", "   - x\n   - y", model=BASE_MODEL)
     assert "applied=   - x\n   - y" in cmd
 
 
 def test_applied_is_also_a_placeholder_the_command_always_fills():
-    assert "applied" in sets_of(rq.build_command("mml", "2026-11-17", "/r", "/a", [], "/p"))
+    assert "applied" in sets_of(rq.build_command("mml", "2026-11-17", "/r", "/a", [], "/p", model=BASE_MODEL))
