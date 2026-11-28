@@ -6,6 +6,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
+| lane3 | m7-homingft3 r1 (mml-m7-homingft3-r1): `docs/claims.md` (own row), `tools/fakematch.py`, `tests/test_fakematch.py` | LIVE: H-Q1 residue argument validation, proof scratch and refusal hint |
 | lane3 | m7-homingft2 r1 (mml-m7-homingft2-r1): `docs/claims.md`, `tools/fakematch.py`, `tests/test_fakematch.py`, `docs/lane-rules-history.md` and `docs/lane-rules-promotion.md` (P2), `src/ovl/st19/text_80107898.c` (`Stg_homing_shot_init` only) | released: H-Q1 PS1_RESIDUE initialization and linked history proof; own final-tip farm checks |
 | farmhits | m7-r4sched1 r1 (mml-m7-r4sched1-r1): `docs/claims.md`, `docs/sound-d9-reverb.md`, `docs/commands.md` (wet_compare row), `tools/pc/wet_compare.py`, `tests/test_wet_compare.py` | released: S20 anchor, opening KON timing and allocator inputs measured; farm test: lane tip (orchestrator) |
 | farmhits | m7-r4live1 r1 (mml-m7-r4live1-r1): `docs/claims.md`, `docs/commands.md`, `docs/sound-d9-reverb.md`, `docs/sound-d9-plan.md` (S20 and R4a), `tools/pc/wet_compare.py`, `tests/test_wet_compare.py`, `tests/test_redux_spu_tap.py`, `tools/redux-patches/0006-spu-live-wav.patch` | released: continuous R4a reference and S20 first-key window measured; farm test: lane tip (orchestrator) |
