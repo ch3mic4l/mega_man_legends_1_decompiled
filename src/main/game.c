@@ -305,6 +305,7 @@ void Pad_update(PadState *pad) {
 
 /* Updates both pads (Pad_update). */
 void Pads_update(void) {
+    PC_HOOK(pads_update);
     Pad_update((PadState *)D_800C0C00);
     Pad_update((PadState *)D_800C0D68);
 }
