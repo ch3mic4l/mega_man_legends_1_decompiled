@@ -168,6 +168,12 @@ def test_chkharden1fix_suffix_does_not_swallow_adjacent_inline_file():
     assert namepreflight.covers(pats, "src/ovl/st08/main.c")
 
 
+def test_chkharden1fix_ambiguous_path_keeps_unit_context_for_following_file():
+    pats = namepreflight.row_patterns("st0c `src/pc/functest/main.c`/`functest.h`")
+    assert ("any", "functest.h") in pats
+    assert namepreflight.covers(pats, "src/pc/functest/main.c")
+
+
 def test_chkharden1fix_suffixed_exclusion_stays_excluded():
     assert not namepreflight.covers(namepreflight.row_patterns("except `src/main/game.c`.bak"), "src/main/game.c")
 
