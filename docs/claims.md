@@ -6,7 +6,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
-| lane3 | m7-homingft4 r1 (mml-m7-homingft4-r1): `docs/claims.md` (own row), `tools/fakematch.py`, `tests/test_fakematch.py` | LIVE: refuse indirect calls in PS1_RESIDUE arguments; farm test: lane tip (orchestrator) |
+| lane3 | m7-homingft4 r1 (mml-m7-homingft4-r1): `docs/claims.md` (own row), `tools/fakematch.py`, `tests/test_fakematch.py` | released: indirect calls refused, grouping and a pointer cast checked, both refusal tests killed the mutation; farm test: lane tip (orchestrator) |
 | lane3 | m7-homingft3 r1 (mml-m7-homingft3-r1): `docs/claims.md` (own row), `tools/fakematch.py`, `tests/test_fakematch.py` | released: H-Q1 residue argument validation, managed proof scratch and stable finding keys; farm test: lane tip (orchestrator) |
 | lane3 | m7-homingft2 r1 (mml-m7-homingft2-r1): `docs/claims.md`, `tools/fakematch.py`, `tests/test_fakematch.py`, `docs/lane-rules-history.md` and `docs/lane-rules-promotion.md` (P2), `src/ovl/st19/text_80107898.c` (`Stg_homing_shot_init` only) | released: H-Q1 PS1_RESIDUE initialization and linked history proof; own final-tip farm checks |
 | farmhits | m7-r4carry1 r1 (mml-m7-r4carry1-r1): `docs/claims.md`, `docs/sound-d9-reverb.md`, `tools/pc/wet_compare.py`, `tests/test_wet_compare.py` | released: ENVX inference qualified, window usage corrected, both reject tests verified with separate mutants; no farm test (brief) |
