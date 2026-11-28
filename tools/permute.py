@@ -57,8 +57,9 @@ means "run again", not an error.
 Reading a result: the run ends by printing the lowest-scoring `output-*` directory. `source.c` is the whole file the
 permuter wrote (`--no-context-output` drops the context above the function); copy the function back into
 src/, `ninja && tools/diff.py func_X`, then `make check`. `diff.txt` is the permuter's own diff; its score is not the
-same number as tools/diff.py's, only 0 means the same thing (score 0 = same instructions, ignoring branch targets and,
-without `--stack-diffs`, stack offsets: always confirm with tools/diff.py).
+same number as tools/diff.py's. Searches count stack and branch differences. Before searching, compare the actual
+permuter start with the full unit using linked symbols. Refuse a zero start when the linked comparison differs.
+Always confirm any candidate with tools/diff.py.
 
 Exit status: 0 (also when no match was found), 2 for a refusal or an error.
 """
@@ -71,6 +72,7 @@ import shlex
 import signal
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -92,6 +94,7 @@ PERMUTER_DIR = Path("tools/decomp-permuter")
 DEFAULT_JOBS = jobs.PC_JOBS
 NICE = 10
 OBJDUMP = "mipsel-linux-gnu-objdump -drz -m mips:3000"
+SCORE_OPTIONS = ("--stack-diffs", "--no-ignore-branch-targets")
 
 PRELUDE = """\
 .set noat
@@ -538,6 +541,35 @@ def prepare(root, func, unit_name=None, version="us", workdir=None):
     return unit, d
 
 
+def check_start(root, unit, func, directory, options=SCORE_OPTIONS):
+    """Score the permuter's AST-round-tripped start and measure the full-unit linked difference before launch."""
+    root = Path(root)
+    with tempfile.TemporaryDirectory(prefix="permute-start-") as tmp:
+        command = [sys.executable, str(root / PERMUTER_DIR / "permuter.py"), str(directory), *options, "--debug"]
+        result = subprocess.run(command, cwd=tmp, capture_output=True, text=True)
+        scores = re.findall(r"^\[" + re.escape(func) + r"\] base score = (\d+)$", result.stdout, re.M)
+        if result.returncode or len(scores) != 1:
+            detail = result.stderr.strip() or "missing or ambiguous base score"
+            raise PermuteError(f"{func}: could not score imported start: {detail}")
+        imported_score = int(scores[0])
+
+        source = (root / unit["source"]).read_text()
+        nonmatching = bool(decompile.find_include_asm(source, func))
+        base, target = diff.check_objects(root, unit, make=False, built=not nonmatching)
+        elf, original, by_name = diff.diff_elf(root, unit, refuse_stale=True)
+        if by_name:
+            raise PermuteError(f"{func}: linked comparison unavailable: run `make` and `make expected`")
+        if nonmatching:
+            base = Path(tmp) / "full-unit.o"
+            diff.compile_at_g(root, unit, None, base, nonmatching=True)
+        score, lines, _, size = diff.diff_function(root, func, base, target, context=0, elf=elf, original=original)
+    status, verdict = diff.verdict(func, unit, score, lines, size, nonmatching=nonmatching)
+    message = f"imported start score {imported_score}; linked {verdict}"
+    if imported_score == 0 and status != diff.MATCH:
+        raise PermuteError(message + "; refusing to search")
+    return message
+
+
 # --- running -----------------------------------------------------------------------------------------
 
 def parse_time(text):
@@ -592,7 +624,8 @@ def permuter_args(extra, root=ROOT):
     if opts["network"]:
         raise PermuteError(f"{shlex.join(extra)}: refused. -J, --pah-debug and --priority are permuter@home, which "
                            "would send the function's source (game code) to a third party (docs/legal.md)")
-    return list(extra) if opts["jobs"] else ["-j", str(DEFAULT_JOBS), *extra]
+    jobs = [] if opts["jobs"] else ["-j", str(DEFAULT_JOBS)]
+    return [*jobs, *extra, *SCORE_OPTIONS]
 
 
 def best_output(directory):
@@ -697,9 +730,10 @@ def main(argv=None, root=ROOT):
     args, extra = ap.parse_known_args(rest)
     try:
         seconds = parse_time(args.time) if args.time else None
-        permuter_args(extra)                                        # refuse before doing any work
+        options = permuter_args(extra)                              # refuse before doing any work
         os.nice(NICE)
         unit, d = prepare(root, func, args.unit, args.version)
+        print(f"permute: {check_start(root, unit, func, d, options)}", flush=True)
         print(f"permute: {func} ({unit['name']}): permuter directory {d.relative_to(root)}", flush=True)
         if args.prepare:
             print(f"permute: run: {shlex.join(['nice', '-n', str(NICE), '.venv/bin/python', str(PERMUTER_DIR / 'permuter.py'), str(d.relative_to(root)), *permuter_args(extra)])}")

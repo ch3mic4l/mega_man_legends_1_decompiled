@@ -3,6 +3,7 @@ compiler settings, the same source as ninja's rule), the target `.s` (a function
 copied in), the check of target.o against the expected object and the directory layout, all on synthetic inputs.
 The tests that run the real permuter on the real game's function skip when `build/`, `expected/` or `asm/` are absent."""
 import os
+import re
 import shlex
 import shutil
 import signal
@@ -33,10 +34,11 @@ def comp(name):
 # --- arguments and refusals -----------------------------------------------------------------------------
 
 def test_default_jobs_is_low_and_an_explicit_j_wins():
-    assert permute.permuter_args([]) == ["-j", "16"]
-    assert permute.permuter_args(["--stop-on-zero"]) == ["-j", "16", "--stop-on-zero"]
-    assert permute.permuter_args(["-j", "6"]) == ["-j", "6"]
-    assert permute.permuter_args(["--stop-on-zero", "-j12"]) == ["--stop-on-zero", "-j12"]
+    strict = ["--stack-diffs", "--no-ignore-branch-targets"]
+    assert permute.permuter_args([]) == ["-j", "16", *strict]
+    assert permute.permuter_args(["--stop-on-zero"]) == ["-j", "16", "--stop-on-zero", *strict]
+    assert permute.permuter_args(["-j", "6"]) == ["-j", "6", *strict]
+    assert permute.permuter_args(["--stop-on-zero", "-j12"]) == ["--stop-on-zero", "-j12", *strict]
     assert permute.DEFAULT_JOBS == 16
 
 
@@ -760,6 +762,26 @@ def test_real_matching_function_starts_at_score_zero(tmp_path):
     r = subprocess.run([sys.executable, str(ROOT / "tools/decomp-permuter/permuter.py"), str(d), "--debug"],
                        cwd=work, capture_output=True, text=True)
     assert "base score = 0" in r.stdout, r.stdout + r.stderr
+
+
+@needs_game
+def test_stack_frame_mismatch_scores_nonzero_with_linked_preflight(tmp_path):
+    func = "St1a_init_carrier_attachment"
+    unit, directory = prepare_real(func, workdir=tmp_path)
+    assert unit["name"] == "st1a/text_8011C870"
+    assert "imported start score 170;" in permute.check_start(ROOT, unit, func, directory)
+    with pytest.raises(permute.PermuteError, match=r"imported start score 0;.*score 200.*refusing"):
+        permute.check_start(ROOT, unit, func, directory, ())
+
+
+@needs_game
+def test_local_refuses_zero_start_when_linked_jump_operand_differs(tmp_path, monkeypatch, capsys):
+    func = "St05_step_ground_wave"
+    prepared = prepare_real(func, workdir=tmp_path)
+    monkeypatch.setattr(permute, "prepare", lambda *args: prepared)
+    monkeypatch.setattr(permute, "run_permuter", lambda *args: pytest.fail("search was started"))
+    assert permute.main([func]) == 2
+    assert re.search(r"imported start score 0;.*1 differing line \(score 5\).*refusing", capsys.readouterr().err)
 
 
 @needs_game

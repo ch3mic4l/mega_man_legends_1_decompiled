@@ -204,6 +204,7 @@ class Env:
         (self.pkg / "target.o").write_bytes(b"\x7fELF-fake")
         self.prepared = []
         monkeypatch.setattr(pf.pm, "prepare", lambda root, func, unit, version, workdir=None: (self.prepared.append(workdir), ({"name": "main/game"}, self.pkg))[1])
+        monkeypatch.setattr(pf.pm, "check_start", lambda *args: "imported start score 5; linked diff of 1 line (score 5)", raising=False)
         self.cfg()
 
     def cfg(self, **kw):
@@ -556,6 +557,17 @@ def test_pfjob_script_is_syntax_clean():
     import subprocess
     r = subprocess.run(["bash", "-n"], input=pf.PFJOB.encode(), capture_output=True)
     assert r.returncode == 0, r.stderr
+    assert "--stop-on-zero --stack-diffs --no-ignore-branch-targets" in pf.PFJOB
+
+
+def test_linked_mismatch_refuses_before_farm_contact(env, monkeypatch, capsys):
+    def mismatch(*args):
+        raise pf.pm.PermuteError("imported start score 0; linked diff of 1 line (score 5); refusing to search")
+
+    monkeypatch.setattr(pf.pm, "check_start", mismatch, raising=False)
+    assert env.run() == 2
+    assert "imported start score 0; linked diff of 1 line (score 5)" in capsys.readouterr().err
+    assert not env.st()["calls"]
 
 
 def test_the_submit_names_where_nfs(env, capsys):
