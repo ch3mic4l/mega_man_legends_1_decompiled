@@ -861,7 +861,7 @@ void Stg_homing_shot_add_near_entry(StgRec *arg0);
  * 0x808080, adds 1 to f08, loads f0B from a row byte, calls Stg_homing_shot_add_near_entry and then the handler
  * D_8011802C[D_80117F14 row byte](rec).
  * Slot 0 of the homing projectile's state table (by f08) D_8011804C. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(frame-pad): the unused pad[8] gives the original's 104 B frame (sp+56..87 unused); its frame siblings are in other overlays (refused 2026-11-04, 2026-11-07: same-file sibling only) */
 void Stg_homing_shot_init(StgRec *r) {
     SVECTOR sv;
     VECTOR dir;
@@ -918,9 +918,6 @@ void Stg_homing_shot_init(StgRec *r) {
     Stg_homing_shot_add_near_entry(r);
     PS1_FN(StgFn, D_8011802C[D_80117F14[r->f03 * 0x2C]])(r);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", Stg_homing_shot_init);
-#endif
 
 void Stg_homing_shot_draw_quads(u8 *);
 void Stg_homing_shot_face_velocity(StgRec *);
