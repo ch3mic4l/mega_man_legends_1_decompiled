@@ -1523,6 +1523,7 @@ static const struct {
     {"st0c_Stg_turn_z_variant_update", functest_st0c_Stg_turn_z_variant_update},
     {"st05_func_80101330", functest_st05_func_80101330},
     {"st05_St05_step_downtown_contact_actor", functest_st05_St05_step_downtown_contact_actor},
+    {"st1a_Stg_boss_step_release_linked_object", functest_st1a_Stg_boss_step_release_linked_object},
 };
 
 int main(int argc, char **argv) {
