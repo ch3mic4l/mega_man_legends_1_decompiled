@@ -2121,6 +2121,66 @@ def test_retrotool7_class2_merges_in_the_range(tree):
         assert g_rules(tree, base, tip) == ([], []), subject
 
 
+@pytest.mark.parametrize("case", ["authorized", "unauthorized", "mismatched_parent", "report_only"])
+def test_reportlintg1_brief_merge_authorization_pair(tree, case):
+    """Every pair accepts an exact brief authorization and rejects a corresponding unsafe control.
+
+    Synthetic Git history only: no game inputs. The accepted half fails with BASE's G1.
+    """
+    base = _lanes(tree)
+    parent = git(tree, "rev-parse", "lane6")
+    git(tree, "merge", "-q", "--no-ff", "lane6", "-m", "Merge branch 'master' into lane4")
+    tip = git(tree, "rev-parse", "HEAD")
+    # A later branch move cannot change what the authorization identifies.
+    git(tree, "branch", "-f", "lane6", base)
+    authorization = f"Authorized merge: {parent} (take the requested tooling fix)"
+    brief = "# Task m7-x\n" + authorization + "\n"
+    p = _range_report(tree, base, tip)
+    infos = []
+    found = rp.lint_text(p.read_text(), brief, tree, report_path=p, infos=infos)
+    assert not [x for x in found if x[0] == "G1"], found
+    assert any("[G1-info]" in x and "brief line 2" in x and authorization in x for x in infos), infos
+
+    if case == "authorized":
+        # Full and unambiguous short commit SHAs are both accepted; the reason is required.
+        short = authorization.replace(parent, parent[:10])
+        assert g_rules(tree, base, tip, "# Task m7-x\n" + short + "\n", rules=("G1",)) == ([], [])
+        bad_brief = f"# Task m7-x\nAuthorized merge: {parent}\n"
+        report_line = ""
+    elif case == "unauthorized":
+        bad_brief, report_line = "# Task m7-x\n", ""
+    elif case == "mismatched_parent":
+        wrong = git(tree, "rev-parse", "master")
+        bad_brief = f"# Task m7-x\nAuthorized merge: {wrong} (different parent)\n"
+        report_line = ""
+    else:
+        bad_brief, report_line = "# Task m7-x\n", authorization + "\n"
+    found, notes = g_rules(tree, base, tip, bad_brief, checks=report_line, rules=("G1",))
+    assert len(found) == 1 and found[0][0] == "G1" and parent[:10] in found[0][1], found
+    assert notes == []
+
+
+@pytest.mark.parametrize("shape", ["fenced", "quoted", "branch", "prose", "empty_reason", "unclosed_fence"])
+def test_reportlintg1_only_exact_executable_brief_line(tree, shape):
+    base = _lanes(tree)
+    parent = git(tree, "rev-parse", "lane6")
+    git(tree, "merge", "-q", "--no-ff", "lane6", "-m", "merge tooling")
+    tip = git(tree, "rev-parse", "HEAD")
+    line = f"Authorized merge: {parent} (requested fix)"
+    brief = {
+        "fenced": f"```text\n{line}\n```\n",
+        "quoted": f"> {line}\n",
+        "branch": "Authorized merge: lane6 (requested fix)\n",
+        "prose": f"Example: {line}\n",
+        "empty_reason": f"Authorized merge: {parent} ()\n",
+        "unclosed_fence": f"```text\n{line}\n",
+    }[shape]
+    # The valid control also makes each boundary a BASE-fail / tip-pass pair.
+    assert g_rules(tree, base, tip, line + "\n", rules=("G1",)) == ([], [])
+    found, _ = g_rules(tree, base, tip, brief, rules=("G1",))
+    assert [r for r, _ in found] == ["G1"], found
+
+
 def _protected(tree):
     """BASE with config/foo.yaml (read by configure.py), docs/claims.md and a functest fixture registered in main.c."""
     (tree / "config").mkdir()
