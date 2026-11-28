@@ -1801,7 +1801,7 @@ static void test_support_at(void) {
 }
 
 static u16 pad_buf_raw(const u8 buf[8]) {
-    return (u16)((u16)buf[2] | ((u16)buf[3] << 8));
+    return (u16)((u32)buf[2] | ((u32)buf[3] << 8));
 }
 
 /* Opt-in --pad-phase-trace (src/pc/runtime/pad_phase.c): no-trace/off control, synthetic trace with both offset directions
@@ -1810,7 +1810,7 @@ static u16 pad_buf_raw(const u8 buf[8]) {
 static void test_pad_phase(void) {
     u8 buf0[8], buf1[8];
     char err[320];
-    char *longline;
+    char longline[5000];
     size_t i;
     PcPassEvent ev;
     int changed;
@@ -1996,12 +1996,9 @@ static void test_pad_phase(void) {
         CHECK(pc_pad_phase_active() == 1 && pc_pad_phase_count() == 15);
     }
     CHECK(pc_pad_phase_load(path_of("missing-phase.trace"), err, sizeof(err)) == -1 && strstr(err, "cannot read") != NULL);
-    longline = malloc(5000);
-    CHECK(longline != NULL);
     memset(longline, ' ', 4900);
     memcpy(longline + 4900, "P pass=1 raw=0xffff\n", 21);
     CHECK(write_file("long-phase.trace", longline) == 1);
-    free(longline);
     CHECK(pc_pad_phase_load(path_of("long-phase.trace"), err, sizeof(err)) == -1 && strstr(err, "longer than") != NULL);
 
     pc_hooks_set_pads_update(NULL);

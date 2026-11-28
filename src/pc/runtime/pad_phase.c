@@ -58,7 +58,7 @@ static int parse_u16_hex(const char *s, u16 *out) {
     const char *p = s;
     int digits = 0;
 
-    if (p[0] != '0' || (p[1] != 'x' && p[1] != 'X')) {
+    if (strncmp(p, "0x", 2) != 0 && strncmp(p, "0X", 2) != 0) {
         return -1;
     }
     p += 2;
@@ -97,7 +97,7 @@ static int parse_pad_line(char *rest, u32 *out_pass, u16 *out_raw, char *why, si
     char *p = rest;
 
     while (*p != 0) {
-        char *tok, *eq;
+        char *tok, *eq, *val;
 
         p += strspn(p, " \t");
         if (*p == 0) {
@@ -109,7 +109,13 @@ static int parse_pad_line(char *rest, u32 *out_pass, u16 *out_raw, char *why, si
             *p++ = 0;
         }
         eq = strchr(tok, '=');
-        if (eq == NULL || eq == tok || eq[1] == 0) {
+        if (eq == NULL || eq == tok) {
+            snprintf(why, why_size, "malformed token `%s` on P line", tok);
+            return -1;
+        }
+        val = eq;
+        val++;
+        if (*val == 0) {
             snprintf(why, why_size, "malformed token `%s` on P line", tok);
             return -1;
         }
@@ -119,8 +125,8 @@ static int parse_pad_line(char *rest, u32 *out_pass, u16 *out_raw, char *why, si
                 snprintf(why, why_size, "duplicate pass= on P line");
                 return -1;
             }
-            if (parse_u32_dec(eq + 1, out_pass) != 0) {
-                snprintf(why, why_size, "invalid pass value `%s` on P line", eq + 1);
+            if (parse_u32_dec(val, out_pass) != 0) {
+                snprintf(why, why_size, "invalid pass value `%s` on P line", val);
                 return -1;
             }
             have_pass = 1;
@@ -129,8 +135,8 @@ static int parse_pad_line(char *rest, u32 *out_pass, u16 *out_raw, char *why, si
                 snprintf(why, why_size, "duplicate raw= on P line");
                 return -1;
             }
-            if (parse_u16_hex(eq + 1, out_raw) != 0) {
-                snprintf(why, why_size, "invalid raw value `%s` on P line", eq + 1);
+            if (parse_u16_hex(val, out_raw) != 0) {
+                snprintf(why, why_size, "invalid raw value `%s` on P line", val);
                 return -1;
             }
             have_raw = 1;
@@ -150,7 +156,7 @@ int pc_pad_phase_load(const char *path, char *err, size_t err_size) {
     int n = 0, cap = 0, lineno = 0;
     u32 last_pass = 0;
 
-    if (path == NULL || path[0] == 0) {
+    if (path == NULL || *path == 0) {
         set_err(err, err_size, "--pad-phase-trace: empty path");
         return -1;
     }
