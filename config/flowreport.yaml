@@ -11,6 +11,7 @@ thresholds:
   lane_parked_minutes: 120       # a coder task has been parked on open jobs for longer than this (minutes)
   task_pane_idle_minutes: 30     # a running task's Herdr pane has stayed idle/done without an open job at alert time (minutes)
   review_changes_unhandled: 20   # a changes-requested verdict has gone without a linked follow-up for longer than this (minutes)
+  review_ready_minutes: 30       # a review task Servbot could dispatch has waited ready longer than this (minutes; 0 = off)
   review_changes_max_age_hours: 24  # only consider changes-requested verdicts at most this old (hours)
   changes_rate_last10: 0.6       # the changes-requested rate over the last 10 finished reviews is above this
   unprocessed_event_minutes: 30  # the oldest task or job that finished after wake-state last_poll is older than this (minutes)

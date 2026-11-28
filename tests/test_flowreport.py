@@ -69,11 +69,70 @@ def run(d, **th):
     return fr.compute(d, NOW, t)
 
 
-NEW_COVERAGE = ("coder_starved_minutes", "coder_type_queue_below")  # m7-flowalert1's alerts, apart from the coder_idle tests below
+NEW_COVERAGE = ("coder_starved_minutes", "coder_type_queue_below", "review_ready")  # alerts apart from the coder_idle tests below
+
+
+@pytest.mark.parametrize("minutes, threshold, count", [(31, 30, 1), (29, 30, 0), (30, 30, 0), (120, 0, 0)])
+def test_review_ready_threshold_and_disabled(minutes, threshold, count):
+    r = dict(task("review", lane=None, role="review", state="queued"), model="opus", created=NOW - minutes * M)
+    _, alerts = run(data(tasks=[r], reviewers=[{"pane": "r1", "model": "opus"}, {"pane": "r2", "model": "codex"}]),
+                    review_ready_minutes=threshold)
+    waiting = [a for a in alerts if a[0] == "review_ready"]
+    assert waiting == ([("review_ready", "review", "ready 31 min, 1 review pane(s) of its model enabled")] if count else [])
+
+
+@pytest.mark.parametrize("state, finished, count", [("running", None, 0), ("done", NOW - 10 * M, 0), ("done", NOW - 40 * M, 1)])
+def test_review_ready_waits_for_latest_dependency(state, finished, count):
+    old = task("old", finished=NOW - 2 * H)
+    dep = task("dep", state=state, finished=finished)
+    r = dict(task("review", role="review", state="queued"), model="opus", created=NOW - 3 * H, deps=["old", "dep"])
+    _, alerts = run(data(tasks=[old, dep, r]))
+    waiting = [a for a in alerts if a[0] == "review_ready"]
+    assert len(waiting) == count
+    if count:
+        assert waiting == [("review_ready", "review", "ready 40 min, 0 review pane(s) of its model enabled")]
+
+
+@pytest.mark.parametrize("runnable, count", [(None, 0), ({}, 0), ({"review": NOW - 10 * M}, 0), ({"review": NOW - H}, 1)])
+def test_review_ready_uses_dispatch_blockers_and_transition_clock(runnable, count):
+    r = dict(task("review", role="review", state="ready"), model="opus", created=NOW - 3 * H)
+    _, alerts = run(data(tasks=[r], runnable=runnable))
+    assert len([a for a in alerts if a[0] == "review_ready"]) == count
+
+
+def test_review_ready_uses_normal_episode_and_realert_rules():
+    r = dict(task("review", role="review", state="queued"), model="opus", created=NOW - H)
+    _, alerts = run(data(tasks=[r]))
+    a = [a for a in alerts if a[0] == "review_ready"]
+    key = ("review_ready", "review")
+    assert fr.new_alerts(a, {}, NOW, 6) == (a, {key: "new"})
+    assert fr.new_alerts(a, {key: NOW}, NOW + H, 6) == ([], {key: "hold"})
+    assert fr.new_alerts(a, {key: NOW}, NOW + 6 * H + 1, 6) == (a, {key: "repeat"})
+    assert fr.new_alerts([], {key: NOW}, NOW + H, 6) == ([], {})
+    assert fr.new_alerts(a, {}, NOW + H, 6) == (a, {key: "new"})
+
+
+def test_review_ready_collects_enabled_matching_review_panes(tmp_path):
+    (tmp_path / "config").mkdir()
+    (tmp_path / "config" / "servbot.yaml").write_text(
+        "models:\n  opus: {agent: claude}\n  reviewer: {model: opus, effort: medium, labels: {pool: review}}\n"
+        "panes:\n"
+        "  r1: {model: reviewer, sections: [Reviewer rules]}\n"
+        "  r2: {model: reviewer, sections: [Reviewer rules], enabled: false}\n"
+        "  r3: {model: codex, sections: [Reviewer rules]}\n"
+        "  coder: {model: reviewer, sections: [Coder rules]}\n")
+    panes = fr._servbot_coders(tmp_path, role="review")
+    assert [p["pane"] for p in panes] == ["r1", "r3"]
+    r = dict(task("review", lane=None, role="review", state="queued"), model="reviewer", created=NOW - H)
+    _, alerts = run(data(tasks=[r], reviewers=panes))
+    assert ("review_ready", "review", "ready 60 min, 1 review pane(s) of its model enabled") in alerts
+    r["effort"] = "high"
+    _, alerts = run(data(tasks=[r], reviewers=panes))
+    assert ("review_ready", "review", "ready 60 min, 0 review pane(s) of its model enabled") in alerts
 
 
 def run_idle(d, **th):
-    """compute() without m7-flowalert1's coverage alerts: the coder_idle tests pin that alert alone (the new ones have their own tests)."""
+    """compute() without the other coverage alerts: the coder_idle tests pin that alert alone (the others have their own tests)."""
     f, a = run(d, **th)
     return f, [x for x in a if x[0] not in NEW_COVERAGE]
 
@@ -1793,6 +1852,30 @@ def sbq(tmp_path):
             return f["free_coders"], a, core.pick_next(store.db, "mml", "opus", "decomp") is not None
     yield Q()
     store.close()
+
+
+def test_review_ready_servbot_blockers_and_latest_finish(sbq):
+    sbq.add("code", state="running", started=NOW - 2 * H)
+    sbq.add("review", role="review", deps=["code"], created=NOW - 3 * H)
+    path = Path(sbq.db.execute("PRAGMA database_list").fetchone()[2])
+
+    def waiting():
+        runnable = fr.servbot_runnable(path, "mml", sbq.events, now=NOW, roles=("code", "review"))
+        _, alerts = run(data(tasks=sbq.tasks(), runnable=runnable))
+        return runnable, [a for a in alerts if a[0] == "review_ready"]
+
+    assert waiting() == ({}, [])
+    sbq.set("code", state="done", finished=NOW - 10 * M)
+    assert waiting() == ({"review": NOW - 10 * M}, [])
+    sbq.set("code", finished=NOW - 40 * M)
+    runnable, alerts = waiting()
+    assert runnable == {"review": NOW - 40 * M}
+    assert alerts == [("review_ready", "review", "ready 40 min, 0 review pane(s) of its model enabled")]
+    # The default remains code-only for existing callers.
+    assert sbq.runnable() == {}
+    sbq.add("holder", state="running", claims=["tools/"], started=NOW - H)
+    sbq.set("review", claims=json.dumps(["tools/flowreport.py"]))
+    assert waiting() == ({}, [])
 
 
 def test_coder_idle_waits_for_a_claim_overlap_and_starts_its_clock_at_the_release(sbq):
