@@ -1777,3 +1777,39 @@ a separate envelope from KON and KOFF and misses the terminal ADPCM event.
 These sources agree that Redux's CPU ENVX is stale after a non-repeating, non-noise
 voice has finished. The synthetic result establishes the Redux mismatch. R-Q3 still
 covers the exact transition and timing on real hardware.
+
+For the S20 replay, a local Lua execution breakpoint at `0x80072d44` changes the
+return value of the allocator's ENVX halfword load at `0x80072d3c`. It uses the
+voice index from `a0` and the live SPU state from a synchronized in-memory
+Redux snapshot. It returns zero for a nonzero read only if ENDX is set, the
+ADPCM decoder has stopped, the voice is off with no KOFF or noise, and the
+live envelope is already zero. ENDX alone also covers repeat blocks and can
+precede mixer exhaustion. The hook runs during vsyncs 14899–15499 of the
+same cold-boot route and changes only the CPU register carrying the readback.
+All 39 replacements were voice 7 reads of `0x7fff` at vsyncs 14980–15019.
+
+The first jingle KON still lands at Redux sample 10949145. The second KON
+remains at +747 in Redux and +735 in native. Corrected readback first changes
+voice allocation at Redux +88186, where Redux keys on `0x1880` and native
+keys on `0x3800` at +88200. Stock Redux also used `0x3800` there. At the
+previously identified split, Redux +88934 now keys on `0x6080` and native
++88935 keys on `0x4880`. Voice 7 is eligible again and the earlier decision
+has changed the subsequent allocation. This correction alone does not make
+the two allocation sequences agree.
+
+At exact first-KON alignment the first native/corrected PCM difference is at
++29 samples, native `(−3, −2)` against Redux `(−2, −2)` in signed left/right
+samples. Stock and corrected Redux agree through +88922 and first differ at
++88923. The correction leaves the opening PCM difference in place.
+
+The `wet_compare.py --jingle-trace ... --require` check uses native samples
+`[9827533, 10268533)` and aligns the Redux envelope to 248.280 s. It uses the
+same S20 tolerances as the stock run.
+
+| Redux readback | Correlation | RMS within ±1 dB | Below floor on both | Bands L | Bands R | S20 |
+|---|---|---|---|---|---|---|
+| Stock | 0.994 | 149/166 | 34 | 21/21 | 21/21 | FAIL |
+| Terminal readback zeroed | 0.994 | 151/166 | 34 | 21/21 | 21/21 | FAIL |
+
+The corrected RMS errors span −1.18 to +1.50 dB. One native tail at
+−59.03 dBFS still falls below the floor in Redux. S20 remains a 1.0 blocker.
