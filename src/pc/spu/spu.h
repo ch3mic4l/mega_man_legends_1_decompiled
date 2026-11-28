@@ -99,6 +99,12 @@ int pc_spu_voice_set(int v, const PcSpuVoice *p);
 /* Key on / key off the voices whose bits are set in mask (bit n = voice n; bits 24..31 ignored). */
 void pc_spu_key_on(u32 mask);
 void pc_spu_key_off(u32 mask);
+/* The voices whose reverb send is on (bit n = voice n): each voice's EON bit and SPUCNT bit 7 as they were at its last key on's
+ * sample ([R] the key-on latch, voice.c); 0 after pc_spu_reset. pc_spu_voice_latch_sends first latches the voices keyed on
+ * since the last call (the mixer calls it at the start of each frame), then returns the mask; pc_spu_voice_send_mask only reads
+ * it. The mixer feeds these voices to the reverb unit. */
+u32 pc_spu_voice_latch_sends(void);
+u32 pc_spu_voice_send_mask(void);
 
 /* A test hook: observer(on, mask) runs at the top of every pc_spu_key_on (on = 1) and pc_spu_key_off (on = 0) with the mask
  * as asked (bits 24..31 cleared), before any voice changes, as the KON/KOFF registers would see it. NULL (the default) turns it
@@ -178,6 +184,17 @@ void pc_spu_cd_volume(int16_t *lr);
  * clamped to 16 bits and scaled by the main volume. No host time, integer only: the same calls give the same samples on every
  * host. frames 0 or out NULL does nothing. */
 void pc_spu_render(int16_t *out, unsigned frames);
+
+/* A replay hook (tools/pc/r4_send.py, m7-r4latch1fix): while set, each rendered frame takes every voice's post-volume product
+ * from parts ([v][0] left, [v][1] right) in place of the one the voice computes (the voices still step and their volumes still
+ * clock), and stores the reverb unit's output in wet (0, 0 while the unit is off). Routing, the send latch and the reverb input
+ * are the mixer's own. NULL (the default) turns it off; the game never sets it. */
+typedef struct PcSpuMixInject {
+    s32 parts[PC_SPU_VOICES][2];
+    s32 wet[2];
+} PcSpuMixInject;
+NATIVE_ONLY(PcSpuMixInject);
+void pc_spu_mix_inject(PcSpuMixInject *inject);
 
 /* ---- Reverb (reverb.c, step S14; docs/sound-d9-reverb.md) ---- */
 

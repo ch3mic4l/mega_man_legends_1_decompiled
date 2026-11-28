@@ -535,7 +535,9 @@ void Table_set_row16_last_words(s32 (*table)[4], s32 row, s32 *src) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL; equivalence test: src/pc/functest/Model_draw_jointed_unflagged.c. Hands every 0x560-byte record whose flag byte has bit 1 set to the jointed model drawer
  * Model_draw_jointed_unflagged: 4 records below JOINTREC_A_END, then 16 below JOINTREC_B_END, each sweep highest first. No caller in the PS1 image. The original builds
- * both end addresses as lui/ori pairs that cc1 folds into lui/addiu (docs/hard/hard-m7-lane4d.md), the only difference. */
+ * both end addresses as lui/ori pairs that cc1 folds into lui/addiu (docs/hard/hard-m7-lane4d.md), the only difference. Stays FUNCTIONAL (user 2026-11-27, mainpromo6 Q2):
+ * an end pointer decremented before the flag test leaves 1 line, the counter `li` assembled as `ori` where GAS gives `addiu`; with its sibling Model_draw_jointed_pools'
+ * lui/ori/addu load, a form no maspsx emits (likely an object built by an older aspsx), so no assembler setting or file split is tried (docs/hard/hard-m7-mainq1.md). */
 void Model_draw_jointed_unflagged(u8 *obj);
 void Model_draw_jointed_pools_unflagged(void) {
     u8 *rec;
