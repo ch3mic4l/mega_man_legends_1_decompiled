@@ -51,6 +51,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane6 | m7-uptodate1 r1: `tools/orch/mergetip.sh`, `tools/orch_automerge.py`, `tests/test_orch_mergefail.py`, `tests/test_orch_automerge.py` | released; contained tips skip checks and close at master HEAD; farm test: lane tip (orchestrator); queue mml-m7-uptodate1-r1 |
 | lane6 | m7-recipewire1 r1 (mml-m7-recipewire1-r1): `tools/reportlint.py`, `tools/orch_automerge.py`, `tools/orch/mergetip.sh`, `tests/test_reportlint.py`, `tests/test_orch_automerge.py`, `docs/recipelint-spec.md`, `docs/commands.md` | released; recipe lint wiring and three carried review fixes committed; farm test: lane tip (orchestrator) |
 | lane6 | m7-fnltriage2 r1 (mml-m7-fnltriage2-r1): `docs/hard/hard-m7-fnltriage2.md`; stage FUNCTIONAL census only, game files added before edits | released; 189 rows triaged, no eligible unprotected A/B; own final-tip farm check pending |
+| lane6 | m7-recipecarry1 r1 (mml-m7-recipecarry1-r1): `docs/recipelint-spec.md`, `tools/reportlint.py`, `tests/test_reportlint.py` | active; carried recipewire1 review fixes |
 
 ## Coordination point: `game_80037534.c`
 
