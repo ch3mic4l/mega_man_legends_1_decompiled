@@ -53,6 +53,7 @@ your released row stays there until the orchestrator's sweep (`tools/claimslint.
   accounted for); quote `tools/statecmp.py` for every state-identity, field-count or checkpoint figure.
 - [C10] One line of evidence per mandatory brief item (a figure, a commit or a check line); measured tries listed apart from triage
   and skips.
+- **Obligation table.** Cite the final farm job's tested SHA (or explain the tested descendant), evidence for each carried repair's named path or symbol, and each production experiment's own command and result in its row.
 - [C11] Run each required check through `.venv/bin/python tools/checksummary.py run --task ID --check NAME [--label base|tip] --
   COMMAND` and paste `tools/checksummary.py summary --task ID --brief BRIEF` as printed. Never retype results; a failed run is stated as
   failed; a PASS needs the tip's passing run; a required farm check needs a farm run of the final tip; `unchecked` lines are not passes.

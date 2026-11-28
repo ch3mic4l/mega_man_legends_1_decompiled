@@ -125,6 +125,8 @@ finding, `reportlint: [RULE] REPORT:LINE: what and the fix`, then a summary; exi
                         m7-retrotool9fix r4; their spec for a new design is docs/recipelint-spec.md. Not parsed: an obligation said
                         only in other words, and whether a row's evidence proves its result (the reviewer reads that); a carried
                         item naming no task or file is an unchecked note.
+  [O10-O12] row evidence A final farm row cites its own clean tested revision (or an explained descendant); a carried repair
+                        cites evidence for each named path or symbol; a production experiment quotes its own command and result.
   Class 1 (cited exits/PASS): a run whose exit is 0 but whose result line reports FAIL / NO VERDICT / CONFLICT / `N failed`, or
                         a finding count above 0, backs no PASS ([U1]) and no `exit 0` ([K3] on the output's line, else [K4]).
 
@@ -143,11 +145,14 @@ import argparse
 import contextlib
 import io
 import json
+import os
 import re
+import shlex
 import subprocess
 import sys
 from collections import Counter
 from pathlib import Path
+from typing import NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import checksummary  # noqa: E402
@@ -1831,14 +1836,14 @@ def farm_evidence(lines, runs, brief, tree, head, tested, rbase=None, rtip=None,
             continue
         rev = o["rev"]
         ok = checksummary.passed(o) and o["line"] and "PASS" in o["line"] and not o["farm_dirty"]
-        if ok and runs.at(o, "tip"):
+        if ok and (runs.at(o, "tip") or rev and farm_revision_matches(tree, rev, head, lines)):
             return []
         seen.append(f"`{u_name(tree, o)}` at {(rev or 'an unrecorded revision')[:10]}"
                     + ("" if ok else " (not a PASS)" if not o["farm_dirty"] else " (+dirty)"))
     for i, x in ([(line, lines[line - 1])] if tested else []):
         for m in re.finditer(r"pc-functest FARM: PASS \([^\n]*", x):
             rev, _groups, dirty = checksummary.farm_identity(m.group(0))
-            if rev and not dirty and runs.at({"rev": rev, "label": None}, "tip"):
+            if rev and not dirty and (runs.at({"rev": rev, "label": None}, "tip") or farm_revision_matches(tree, rev, head, lines)):
                 return []
             if rev:
                 seen.append(f"the Tested line's farm line at {rev[:10]}" + (" (+dirty)" if dirty else ""))
@@ -2188,15 +2193,29 @@ def md_tables(lines):
     return out
 
 
+class ObligationRow(NamedTuple):
+    line: int
+    cells: list[str]
+    raw: str
+    result: str
+    evidence: str
+    requirement: str
+
+
 def obligation_rows(lines):
-    """(rows [(line, cells, raw, result cell)], carried [(line, text)]) of the report's obligation table(s) and its Carried section."""
+    """Parsed obligation rows and (line, text) entries from the report's Carried section."""
     rows = []
     for head, hdr, body in md_tables(lines):
         if not (O_OBL_HEAD_RE.search(head) or hdr and O_OBL_HEAD_RE.search(hdr[0])):
             continue
         res = max((k for k, c in enumerate(hdr) if O_RESULT_HEAD_RE.match(c)), default=len(hdr) - 1)
+        ev = next((k for k, c in enumerate(hdr) if re.match(r"^\W*(?:evidence|proof)\b", c, re.I)), None)
         for n, c, raw in body:
-            rows.append((n, c, raw, c[res] if res < len(c) else ""))
+            # The two supported layouts are Obligation | Evidence | Result and Obligation | Required | Evidence | Result.
+            stop = ev if ev is not None else res
+            rows.append(ObligationRow(n, c, raw, c[res] if res < len(c) else "",
+                                      c[ev] if ev is not None and ev < len(c) else "",
+                                      " ".join(c[:stop])))
     carried, inside = [], False
     for n, x in enumerate(lines, 1):
         if x.startswith("#"):
@@ -2226,7 +2245,7 @@ def o_rows(lines, brief):
         return [("O1", line, "the brief asks for an obligation table (one row per obligation: required, evidence, result) and the report "
                  "has none: add a table under a heading `## Obligation table` (columns Obligation | Required | Evidence | Result)")]
     out = []
-    for n, c, raw, res in rows:
+    for n, c, raw, res, _, _ in rows:
         r = re.sub(r"[*_`]", "", res).strip()
         if O_EMPTY_RE.match(r):
             out.append(("O1", n, f"obligation row `{c[0][:60]}` has no result (`{res[:20]}`): write PASS, the attempt and its outcome, "
@@ -2240,7 +2259,7 @@ def o_rows(lines, brief):
 def o_census(lines, brief, rows, carried):
     """[O2]: each mandatory baseline census the brief names (a paragraph with `census`, or `baseline` with every/each/all findings)
     has a row (or a Carried line) naming the census, per lint the paragraph names."""
-    out, texts = [], [raw for _, _, raw, _ in rows] + [x for _, x in carried]
+    out, texts = [], [row.raw for row in rows] + [x for _, x in carried]
     seen = set()
     for para, _ in brief_paragraphs(brief):
         if para.lstrip().lower().startswith("checks:") or not O_CENSUS_RE.search(para):
@@ -2282,7 +2301,7 @@ def also_first_items(brief):
             refs = {r.lower() for r in O_REF_RE.findall(ch)} | (label_refs if len(chunks) == 1 else set())
             paths = {p for p in O_PATH_RE.findall(ch)}
             fids = {re.sub(r"\s+", " ", f).upper() for f in O_FINDING_ID_RE.findall(ch)}
-            items.append((ch.strip()[:80], refs, paths, f"item {num.group(1)}" if num and len(chunks) == 1 else None, sub, fids))
+            items.append((ch.strip(), refs, paths, f"item {num.group(1)}" if num and len(chunks) == 1 else None, sub, fids))
     out = []
     for k, (label, refs, paths, item, sub, fids) in enumerate(items):
         rest_ = [it for j, it in enumerate(items) if j != k]
@@ -2299,16 +2318,72 @@ def also_first_items(brief):
     return out
 
 
-def o_carried(brief, rows, carried, own):
+def closed_obligation(row):
+    return bool(O_PASS_RE.search(row.result) and not O_UNRESOLVED_RE.search(row.result))
+
+
+def repair_refs(text):
+    paths = {p for p in O_PATH_RE.findall(text) if not p.startswith(".team/")}
+    # Capcom-style names, explicit function/symbol labels, and call notation.
+    symbols = set(O_IDENT_RE.findall(text))
+    symbols.update(re.findall(r"\b(?:function|symbol)\s+`([A-Za-z_]\w*)`", text, re.I))
+    symbols.update(re.findall(r"`([A-Za-z_]\w*)\(\)`", text))
+    return paths, symbols - O_TIER.keys()
+
+
+def has_ref(text, ref):
+    return re.search(rf"(?<![\w./-]){re.escape(ref)}(?![\w/-]|\.\w)", text) is not None
+
+
+def o_repair_evidence(row, item, tree, tip):
+    paths, symbols = repair_refs(item)
+    # Only the repairing commit counts. A cited preimage (`sha^`) or an unrelated commit is not proof of the edit.
+    patches = []
+    if tree and tip:
+        for m in SHA_TOKEN_RE.finditer(row.evidence):
+            if m.end() < len(row.evidence) and row.evidence[m.end()] in "^~":
+                continue
+            rev = checksummary.resolve(tree, m.group(1))
+            if rev and is_ancestor(tree, rev, tip):
+                patch = git(tree, "show", "--format=", "--no-ext-diff", "--no-color", "--unified=0", rev, "--")
+                patches.extend(re.split(r"(?m)^diff --git ", patch or "")[1:])
+    cited_paths, cited_symbols = repair_refs(row.evidence)
+    missing = []
+    for path in sorted(paths):
+        if path in cited_paths or any(has_ref(patch.splitlines()[0], f"b/{path}") or
+                                      has_ref(patch.splitlines()[0], f"a/{path}") for patch in patches):
+            continue
+        # Historical rows sometimes cite a bare filename. Require an unambiguous basename in this obligation.
+        name = Path(path).name
+        if (not any(Path(other).name == name for other in cited_paths)
+                and sum(Path(other).name == name for other in paths) == 1 and has_ref(row.evidence, name)):
+            continue
+        missing.append(path)
+    for symbol in sorted(symbols):
+        if symbol in cited_symbols or has_ref(row.evidence, symbol):
+            continue
+        if any(re.search(rf"\b{re.escape(symbol)}\b", patch.partition("\n")[2])
+               for patch in patches
+               if not paths or any(has_ref(patch.splitlines()[0], f"b/{path}") or
+                                   has_ref(patch.splitlines()[0], f"a/{path}") for path in paths)):
+            continue
+        missing.append(symbol)
+    if not missing:
+        return []
+    return [("O11", row.line, f"carried repair evidence is missing for {', '.join(f'`{r}`' for r in missing)}: "
+             "cite the repairing commit or a check for each named path or symbol in this row's Evidence cell")]
+
+
+def o_carried(brief, rows, carried, own, tree=None, tip=None):
     """[O3]: each carried repair of the brief's `Also first` has a row, or an explicit unresolved line under `## Carried`. Two
     repairs that share their task and file are told apart by their `(N)` number or review finding id; a row that names neither is
     proof of neither."""
-    out, notes = [], []
-    texts = [raw for _, _, raw, _ in rows] + [x for _, x in carried]
+    out, notes, matched = [], [], set()
+    texts = [row.raw for row in rows] + [x for _, x in carried]
     for label, keys, disc in also_first_items(brief):
         keys = [k for k in keys if k != own]
         if not keys:
-            notes.append(("O3", o_line(rows), f"the brief's carried item \"{label}\" names no task or file this lint can match: whether the "
+            notes.append(("O3", o_line(rows), f"the brief's carried item \"{label[:80]}\" names no task or file this lint can match: whether the "
                           "obligation table has its row is unchecked, not a pass; give it a row that quotes the item"))
             continue
         forms = [x for k in keys for x in ((k,) if k.startswith("item ") else (k, f"m7-{k}") if "/" not in k else (k, Path(k).name))]
@@ -2317,10 +2392,22 @@ def o_carried(brief, rows, carried, own):
                           "and has no number or finding id of its own: which row covers it is unchecked, not a pass; give each "
                           "its own row that quotes it"))
             continue
-        if not _covers([t for t in texts if disc is None or disc.search(t)], forms):
+        def matches(t):
+            return (disc is None or disc.search(t)) and _covers([t], forms)
+
+        if not any(matches(t) for t in texts):
             what = " with its own `(N)` number or review finding id (it shares its task and file)" if disc is not None else ""
-            out.append(("O3", o_line(rows), f"the brief carries \"{label}\" (Also first); no obligation row or `## Carried` line names it"
+            out.append(("O3", o_line(rows), f"the brief carries \"{label[:80]}\" (Also first); no obligation row or `## Carried` line names it"
                         f"{what} ({' / '.join(keys[:3])}): add its row with the repair's evidence and result, or carry it as unresolved"))
+        for row in rows:
+            # Use the row's identity and the brief's targets, never a target cited only as evidence for another row.
+            if closed_obligation(row) and matches(row.requirement):
+                matched.add(row.line)
+                out += o_repair_evidence(row, f"{label} {row.requirement}", tree, tip)
+    for row in rows:
+        if (row.line not in matched and closed_obligation(row)
+                and re.search(r"\b(?:carried (?:repair|finding)|review (?:finding|P[0-4]))\b", row.requirement, re.I)):
+            out += o_repair_evidence(row, row.requirement, tree, tip)
     return out, notes
 
 
@@ -2329,7 +2416,7 @@ def o_naming(brief, rows, carried):
     hit = next((p for p, _ in brief_paragraphs(brief) if O_NAMING_RE.search(p)), None)
     if not hit:
         return []
-    texts = [raw for _, _, raw, _ in rows] + [x for _, x in carried]
+    texts = [row.raw for row in rows] + [x for _, x in carried]
     if any(O_NAMING_ROW_RE.search(t) for t in texts):
         return []
     return [("O4", o_line(rows), f"the brief requires naming rows or a naming pass (\"{O_NAMING_RE.search(hit).group(0)}\"); the obligation "
@@ -2355,38 +2442,322 @@ def o_symbol_rows(tree, rbase, rtip, line):
              "in its unit's docs/naming/<unit>.md")]
 
 
+O_FARM_ROW_RE = re.compile(
+    r"\b(?:pc-(?:san-)?test(?:-quick)?-farm|pc-functest FARM(?: QUICK)?|farm (?:check|test|run|result)|(?:full )?sanitizer (?:test suite|validation))\b",
+    re.I,
+)
+O_FINAL_RE = re.compile(r"\b(?:final (?:tree|tip|SHA|revision)|(?:at|on) (?:the )?tip|exact[- ]tip)\b", re.I)
+O_FARM_JOB_RE = re.compile(r"\b(?:jobs?\s+`?|jobs/)(j\d+)\b", re.I)
+O_FARM_LINE_RE = re.compile(r"pc-functest FARM(?: QUICK)?: PASS \([^`\n]*")
+O_DESC_REASON_RE = re.compile(
+    r"\bdescendant\b.*\b(?:because|since|after|includes?|contains?|only)\b"
+    r"|\b(?:this|the|report(?:ed)?|reviewed) tip\s*\+\s*\S", re.I,
+)
+
+
+def is_ancestor(tree, older, newer):
+    return bool(tree and subprocess.run(["git", "merge-base", "--is-ancestor", older, newer],
+                                       cwd=tree, capture_output=True).returncode == 0)
+
+
+def farm_revision_matches(tree, rev, tip, lines):
+    if same_rev(tree, rev, tip):
+        return True
+    if not is_ancestor(tree, tip, rev):
+        return False
+    # An explained descendant must be named in prose along with the reason it was used.
+    return any(O_DESC_REASON_RE.search(line) and
+               any(same_rev(tree, sha, rev) for sha in SHA_TOKEN_RE.findall(line))
+               for line in lines if not line.lstrip().startswith("|") or "descendant" in line.lower())
+
+
+def o_farm_rows(lines, brief, rows, runs, tip):
+    if not tip:
+        return []
+    data = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
+    required = {kind for kind, _ in checksummary.brief_required(brief or "")}
+    out = []
+    for row in rows:
+        ask = row.requirement
+        if not closed_obligation(row) or not O_FARM_ROW_RE.search(ask):
+            continue
+        # A fixture's isolated worker trial is distinct from the final full farm check.
+        kind = "make pc-test-quick-farm" if re.search(r"test-quick-farm|FARM QUICK", ask, re.I) else "farm"
+        if not O_FINAL_RE.search(ask) and not (kind in required and
+                                               O_FARM_ROW_RE.search(row.cells[0])):
+            continue
+        ev = row.evidence
+        paths = {Path(os.path.abspath(Path(runs.tree or ".") / Path(path).expanduser()))
+                 for path in ATTACH_RE.findall(ev)}
+        cited = [o for o in runs.of(kind)
+                 if Path(os.path.abspath(Path(runs.tree or ".") / Path(o["path"]).expanduser())) in paths
+                 or any(has_ref(ev, group) for group in o["groups"])]
+        for job in set(O_FARM_JOB_RE.findall(ev)):
+            root = data / "servbot" / "jobs" / job
+            try:
+                status = (root / "exit").read_text().strip()
+                log = (root / "out.log").read_text(errors="replace")
+            except OSError:
+                continue
+            candidates = checksummary.summary_lines(log, kind)
+            cited.append({"kind": kind, "line": candidates[-1][1] if candidates else "", "exit": status})
+        farm_lines = [o["line"] for o in cited if o["kind"] == kind and o["exit"] in (None, 0, "0")
+                      and o["line"] and not o.get("failed_closed")]
+        if not cited:
+            # A quoted farm line names its own group and revision even if the retained file has aged out.
+            farm_lines = [m.group(0) for m in O_FARM_LINE_RE.finditer(ev)]
+        revisions = []
+        for line in farm_lines:
+            if not O_FARM_LINE_RE.search(line) or ("FARM QUICK" in line) != (kind != "farm"):
+                continue
+            rev, groups, dirty = checksummary.farm_identity(line)
+            if rev and groups and not dirty:
+                revisions.append(rev)
+        if any(farm_revision_matches(runs.tree, rev, tip, lines) for rev in revisions):
+            continue
+        got = ", ".join(dict.fromkeys(revisions)) or "no cited clean farm result with a tested revision"
+        out.append(("O10", row.line, f"this row needs a farm result for {tip[:12]}; its evidence gives {got}: "
+                    "cite the final job's retained output or quote its farm result here, and explain any descendant tested"))
+    return out
+
+
+O_PRODUCTION_RE = re.compile(
+    r"\bproduction(?:[- ]path|\s+[\w-]+\s+path)\b|\b(?:replay|run) through (?:the )?production\b", re.I,
+)
+O_RUN_RE = re.compile(r"\b(?:experiment|replay|run|probe|comparison|ablation)s?\b", re.I)
+O_EXPERIMENT_ROW_RULE_RE = re.compile(
+    r"^(?:\*\*[^*]+\*\*\s*)?(?:an?|each|every)\s+(?:production[- ]path\s+)?experiment row\s+"
+    r"(?:must|shall|needs? to)\b", re.I,
+)
+O_ALLOW_SUBSTITUTE_RE = re.compile(
+    r"\b(?:may|can|allowed to)\s+(?:also\s+)?(?:use|run|substitute)\b"
+    r"|\b(?:authorized|allowed|permitted)\s+(?:alternative|substitute|helper)\b", re.I,
+)
+O_QUOTE_RE = re.compile(r"`([^`\n]+)`")
+O_COMMAND_LAUNCHERS = {"make", "python", "python3", "bash", "sh"}
+O_LAUNCHER_VALUES = {
+    "make": {"-C", "--directory", "-E", "--eval", "-f", "--file", "--makefile", "-I", "--include-dir",
+             "-o", "--old-file", "--assume-old", "-W", "--what-if", "--new-file", "--assume-new"},
+    "python": {"-W", "-X", "--check-hash-based-pycs"},
+    "bash": {"-o", "+o", "-O", "+O", "--init-file", "--rcfile"},
+    "sh": {"-o", "+o"},
+}
+O_LAUNCHER_MODES = {"python": {"-m", "-c"}, "bash": {"-c"}, "sh": {"-c"}}
+
+
+O_WRAPPER_VALUES = {
+    "timeout": {"-k", "--kill-after", "-s", "--signal"},
+    "nice": {"-n", "--adjustment"},
+    "env": {"-u", "--unset", "-C", "--chdir"},
+    "stdbuf": {"-i", "--input", "-o", "--output", "-e", "--error"},
+}
+O_WRAPPER_FLAGS = {
+    "timeout": {"--foreground", "--preserve-status", "-v", "--verbose"},
+    "nice": set(),
+    "env": {"-i", "--ignore-environment", "-0", "--null", "-v", "--debug", "-"},
+    "stdbuf": set(),
+}
+
+
+def experiment_unwrap(words):
+    """Read the operand after each recognized wrapper's options."""
+    while words:
+        wrapper = Path(words[0]).name
+        script = int(wrapper in {"python", "python3"})
+        if len(words) > script and Path(words[script]).name == "checksummary.py":
+            if words[script + 1:script + 2] != ["run"] or "--" not in words[script + 2:]:
+                return []
+            words = words[words.index("--", script + 2) + 1:]
+            continue
+        if wrapper not in O_WRAPPER_VALUES:
+            return words
+        values = O_WRAPPER_VALUES[wrapper]
+        i = 1
+        while i < len(words) and words[i].startswith("-"):
+            option = words[i]
+            i += 1
+            if option == "--":
+                break
+            if option in values:
+                i += 1
+            elif (option in O_WRAPPER_FLAGS[wrapper]
+                  or ("=" in option and option.partition("=")[0] in values)
+                  or (not option.startswith("--") and option[:2] in values)
+                  or (wrapper == "nice" and re.fullmatch(r"-\d+", option))):
+                continue
+            else:
+                return []
+        if wrapper == "timeout":
+            if i == len(words) or not re.fullmatch(r"(?:\d+(?:\.\d*)?|\.\d+)[smhd]?", words[i]):
+                return []
+            i += 1
+        if wrapper == "env":
+            while i < len(words) and re.match(r"^[A-Za-z_]\w*=", words[i]):
+                i += 1
+        words = words[i:]
+    return []
+
+
+def experiment_commands(text, tree):
+    """Read quoted invocations without executing them. A filename in prose is not a command."""
+    out = []
+    for span in O_QUOTE_RE.findall(text):
+        try:
+            words = experiment_unwrap(shlex.split(span))
+        except ValueError:
+            continue
+        if not words:
+            continue
+        invocation = words[0]
+        path = Path(os.path.normpath(invocation))
+        executable = path.name
+        if executable in O_COMMAND_LAUNCHERS:
+            if len(words) < 2:
+                continue
+            executable = "python" if executable == "python3" else executable
+        else:
+            if tree and path.is_absolute() and path.is_relative_to(tree):
+                path = path.relative_to(tree)
+                invocation = str(path)
+            if not (invocation.startswith(("./", "build/")) or (invocation.startswith("tools/") and len(words) > 1)):
+                continue
+            executable = str(path)
+        out.append((executable, *words[1:]))
+    return out
+
+
+def experiment_launcher_operand(command):
+    """Locate a launcher's target, script or mode after leading options and make assignments."""
+    launcher = command[0]
+    values = O_LAUNCHER_VALUES[launcher]
+    modes = O_LAUNCHER_MODES.get(launcher, ())
+    i = 1
+    while i < len(command):
+        word = command[i]
+        if word == "--":
+            return i + 1
+        if launcher == "make" and re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", word):
+            i += 1
+            continue
+        if word in modes or word == "-" or (not word.startswith("-") and word not in values):
+            break
+        i += 1
+        if word in values:
+            i += 1
+        elif launcher == "make" and i < len(command):
+            if word in {"-j", "--jobs"} and re.fullmatch(r"\d+", command[i]):
+                i += 1
+            elif word in {"-l", "--load-average", "--max-load"} and re.fullmatch(r"\d+(?:\.\d*)?|\.\d+", command[i]):
+                i += 1
+    return i
+
+
+def experiment_command_matches(required, actual):
+    if required[0] != actual[0]:
+        return False
+    required_start = actual_start = 1
+    if required[0] in O_COMMAND_LAUNCHERS:
+        required_start = experiment_launcher_operand(required)
+        actual_start = experiment_launcher_operand(actual)
+        if (required_start >= len(required) or actual_start >= len(actual)
+                or required[required_start] != actual[actual_start]):
+            return False
+        options = iter(actual[1:actual_start])
+        if not all(option in options for option in required[1:required_start]):
+            return False
+        required_start += 1
+        actual_start += 1
+    # Keep the brief's argument order while allowing additional options in the citation.
+    remaining = iter(actual[actual_start:])
+    return all(arg in remaining for arg in required[required_start:])
+
+
+def experiment_result(command, quotes, body, runs):
+    # A retained check can bind output with an unusual prefix to the exact command that printed it.
+    for run in runs.outs:
+        if run["command"] and command in experiment_commands(f"`{run['command']}`", runs.tree) and run["line"] in quotes:
+            return True
+    tool_index = experiment_launcher_operand(command) if command[0] in O_COMMAND_LAUNCHERS else 0
+    if tool_index >= len(command):
+        return False
+    tool = Path(command[tool_index]).stem
+    prefix = re.escape(tool).replace("_", "[-_]").replace(r"\-", "[-_]")
+    expected = [q.split(":", 1)[0] for q in O_QUOTE_RE.findall(body) if re.match(r"^[\w.-]+:\s", q)]
+    prefixes = "|".join([prefix, *map(re.escape, expected)])
+    return any(re.match(rf"^(?:{prefixes}):\s+\S", quote, re.I) for quote in quotes)
+
+
+def o_experiment_evidence(row, body, runs):
+    if not O_PRODUCTION_RE.search(body) or not O_RUN_RE.search(body):
+        return []
+    if O_UNRESOLVED_RE.search(row.result) and not closed_obligation(row):
+        return []
+    ev = row.evidence
+    specified = experiment_commands(body, runs.tree)
+    alternatives = {
+        cmd for clause in re.split(r"(?<=[.!?])\s+|;", body) if O_ALLOW_SUBSTITUTE_RE.search(clause)
+        for cmd in experiment_commands(clause, runs.tree)
+    }
+    rationale = re.search(r"\b(?:because|since|reason:)\s+\S", ev + " " + row.result, re.I)
+    commands = []
+    for cmd in experiment_commands(ev, runs.tree):
+        helper = any(re.search(r"(?:^|/)tests/|(?:^|/)(?:pytest|test_|[^/]*harness)", arg) for arg in cmd)
+        authorized = any(experiment_command_matches(alt, cmd) for alt in alternatives)
+        if authorized or helper:
+            if rationale and authorized:
+                commands.append(cmd)
+        elif (not specified or any(experiment_command_matches(req, cmd) for req in specified)) and not O_SUBST_RE.search(
+                ev + " " + row.result):
+            commands.append(cmd)
+    if not commands:
+        msg = "quote this production experiment's command; a substitute needs brief authorization and a reason in the row"
+    elif not any(experiment_result(cmd, O_QUOTE_RE.findall(ev), body, runs) for cmd in commands):
+        msg = "quote the result line from this production experiment's command in the same Evidence cell"
+    else:
+        return []
+    return [("O12", row.line, msg)]
+
+
 def _kind(noun):
     """An experiment noun's kind (`Reference runs` and `reference run` are one kind)."""
     return re.sub(r"(?:e?s)\b", "", noun.lower())
 
 
-def o_experiments(brief, rows, carried):
+def o_experiments(brief, rows, carried, runs=None):
     """[O6]: each `## Do` item that specifies an experiment (an experiment, reference run/trace/comparison, A/B, bisection, a
     stage-by-stage comparison, a probe run) has a row naming it (`item N`, `Do N`, `#N`, the item's bold label or the experiment's
     noun); a row that closes it as PASS while saying it ran a substitute is a finding too. Each experiment keeps its identity
     (m7-retrotool9 r1 review P2 #1): a row that names other item numbers only is not this item's row, and the noun alone names an
     item only when no other experiment item of the brief has the same kind."""
-    out, inside, items = [], False, []
-    texts = [(raw, res, c[0] if c else "") for _, c, raw, res in rows] + [(x, "", x) for _, x in carried]
+    out, items = [], []
+    texts = [(row.raw, row.result, row.cells[0], row) for row in rows] + [(x, "", x, None) for _, x in carried]
     line = rows[0][0] if rows else 1
-    for x in (brief or "").splitlines():
-        if x.startswith("#"):
-            inside = bool(O_DO_HEAD_RE.match(x))
+    for para, head in brief_paragraphs(brief):
+        m = O_ITEM_RE.match(" ".join(para.splitlines()))
+        if not O_DO_HEAD_RE.match(head) or not m:
             continue
-        m = O_ITEM_RE.match(x)
-        if inside and m and (e := O_EXPERIMENT_RE.search(m.group(2))):
-            items.append((m.group(1), m.group(2), e))
+        body = m.group(2)
+        # A rule about how to report an experiment does not assign a run.
+        if O_EXPERIMENT_ROW_RULE_RE.match(body):
+            continue
+        e = O_EXPERIMENT_RE.search(body) or (O_PRODUCTION_RE.search(body) and O_RUN_RE.search(body))
+        if e:
+            items.append((m.group(1), body, e))
     kinds = Counter(_kind(e.group(0)) for _, _, e in items)
-    refs = [{a or b or c for a, b, c in O_ROW_ITEM_RE.findall(t)} for t, _, _ in texts]
+    production = [n for n, body, _ in items if O_PRODUCTION_RE.search(body) and O_RUN_RE.search(body)]
+    bound = set()
+    refs = [{a or b or c for a, b, c in O_ROW_ITEM_RE.findall(t)} for t, _, _, _ in texts]
     for n, body, e in items:
         lab = O_BOLD_LABEL_RE.match(body)
         # the item's bold label's words (before any parenthesis), at least half of them in the row's first cell
         words = {w for w in re.findall(r"[a-z]{4,}", lab.group(1).split("(")[0].lower()) if w not in O_STOP} if lab else set()
         need = max(1, (len(words) + 1) // 2)
         noun = e.group(0).lower() if kinds[_kind(e.group(0))] == 1 else None
-        hit = [(t, r, c0) for (t, r, c0), rf in zip(texts, refs)
+        hit = [(t, r, row) for (t, r, c0, row), rf in zip(texts, refs)
                if n in rf or not rf and (noun and noun in t.lower()
-                                         or words and len(words & set(re.findall(r"[a-z]{4,}", c0.lower()))) >= need)]
+                   or words and len(words & set(re.findall(r"[a-z]{4,}", c0.lower()))) >= need
+                   or production == [n] and row and O_PRODUCTION_RE.search(row.requirement)
+                   and O_RUN_RE.search(row.requirement))]
         if not hit:
             same = f"; {kinds[_kind(e.group(0))]} items of the brief are a {e.group(0)}, so the row must name its item" \
                 if not noun else ""
@@ -2394,12 +2765,19 @@ def o_experiments(brief, rows, carried):
                         f"obligation row names it{same}: add a row (`Do {n}: ...`) with the run's evidence and result, or carry it as "
                         "unresolved"))
             continue
-        for t, r, _ in hit:
-            if r and O_PASS_RE.search(r) and O_SUBST_RE.search(t) and not O_UNRESOLVED_RE.search(r):
+        for t, r, row in hit:
+            if row and runs is not None and O_PRODUCTION_RE.search(body) and O_RUN_RE.search(body):
+                bound.add(row.line)
+                out += o_experiment_evidence(row, body, runs)
+            elif r and O_PASS_RE.search(r) and O_SUBST_RE.search(t) and not O_UNRESOLVED_RE.search(r):
                 out.append(("O6", line, f"the obligation row for item {n} (\"{e.group(0)}\") closes it as passed while saying a substitute "
                             f"was run (\"{O_SUBST_RE.search(t).group(0)}\"): run the specified experiment, or mark the row unresolved "
                             "and ask for an authorized alternative"))
                 break
+    if runs is not None:
+        for row in rows:
+            if row.line not in bound:
+                out += o_experiment_evidence(row, row.requirement, runs)
     return out
 
 
@@ -2449,7 +2827,7 @@ def o_tiers(tree, rbase, rtip, brief, rows, line):
             tip[(link, n)] = to
             links.setdefault(n, set()).add(link)
     known = set((git(tree, "ls-tree", "--name-only", f"{rtip}:src/ovl") or "").split()) | {"main", "logo"}
-    for n, c, raw, res in rows:
+    for n, c, raw, res, _, _ in rows:
         c0 = " | ".join(x for x in c if x is not res)       # every cell but the result (a table may lead with an ID column)
         fs = sorted({f for f in O_FUNC_CELL_RE.findall(c0) if f in links})
         if len(fs) != 1:
@@ -2715,20 +3093,23 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
         out += found
         notes += unchecked
     # m7-retrotool9 r1 (retro 2026-11-27 #2): [O1]-[O9] the obligation table against the brief and the tree
+    o_rows_, o_carried_ = obligation_rows(lines)
+    named_tip = rtip or full or (tested[-1][1] if tested else None)
+    out += o_farm_rows(lines, brief, o_rows_, runs, named_tip)
     if brief is not None:
-        o_rows_, o_carried_ = obligation_rows(lines)
         out += o_rows(lines, brief)
         out += o_census(lines, brief, o_rows_, o_carried_)
-        found, unchecked = o_carried(brief, o_rows_, o_carried_, re.sub(r"^m7-|[\s-]r\d+$", "", own_task or ""))
+        stem_ = re.sub(r"^m7-|[\s-]r\d+$", "", own_task or "")
+        found, unchecked = o_carried(brief, o_rows_, o_carried_, stem_, tree, named_tip)
         out += found
         notes += unchecked
         out += o_naming(brief, o_rows_, o_carried_)
-        out += o_experiments(brief, o_rows_, o_carried_)
+        out += o_experiments(brief, o_rows_, o_carried_, runs)
     if tree and rbase and rtip:
         o_line = field[1] if field else next((i for i, x in enumerate(lines, 1) if re.search(r"review range", x, re.I)), 1)
         if brief and any(O_NAMING_RE.search(x) for x, _ in brief_paragraphs(brief)):
             out += o_symbol_rows(tree, rbase, rtip, o_line)
-        found, unchecked = o_tiers(tree, rbase, rtip, brief, obligation_rows(lines)[0], o_line)
+        found, unchecked = o_tiers(tree, rbase, rtip, brief, o_rows_, o_line)
         out += found
         notes += unchecked
         out += o_markers(tree, rbase, rtip, o_line)

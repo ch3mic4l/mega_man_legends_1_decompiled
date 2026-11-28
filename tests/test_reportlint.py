@@ -2633,3 +2633,158 @@ def test_recipewire1_nonrecipe_brief_ignores_incidental_recipe(tree, capsys):
     assert capsys.readouterr().out == (
         "reportlint: advisory: no finding is not proof; the reviewer and the gate decide\n"
         "reportlint: 0 findings\n")
+
+
+def test_retrotool11_farm_obligation_uses_its_own_job_revision(tree, monkeypatch):
+    monkeypatch.setenv("XDG_DATA_HOME", str(tree / "data"))
+    base = git(tree, "rev-parse", "HEAD")
+    tip = _commit(tree, "src/pc/example.c", "int sample;\n", "[pc] example")
+    fresh = "pc-functest FARM: PASS (50 checks, 1 function(s); 1 job(s) in group(s) abcdef12, rev {})"
+    old = fresh.replace("abcdef12", "abcdef11")
+    quick = fresh.format(tip).replace("FARM:", "FARM QUICK:")
+    local = fresh.format(tip).replace("FARM:", "LOCAL:")
+    for job, result in (("j11", old.format(base)), ("j12", fresh.format(tip)), ("j13", quick), ("j14", local)):
+        path = tree / "data/servbot/jobs" / job
+        path.mkdir(parents=True)
+        (path / "out.log").write_text(result + "\n")
+        (path / "exit").write_text("0\n")
+    brief = "# Task m7-x\nChecks: `make pc-test-farm`\n" + O_TABLE_ASK
+    row = ("Farm test", "final tip", "Job j12", "PASS")
+    good_run_elsewhere = f"## Farm log\n{fresh.format(tip)}\n"
+    report = o_report(tree, [row], good_run_elsewhere, base, tip)
+    assert o_found(tree, report, brief, {"O10"}) == ([], [])
+    for evidence in ("Job j11", f"`{old.format(base)}`", "PASS without a citation",
+                     "make pc-test-quick-farm in job j13", f"make pc-test gave `{local}` (job j14)"):
+        report = o_report(tree, [(*row[:2], evidence, "PASS")], good_run_elsewhere, base, tip)
+        (hit,), _ = o_found(tree, report, brief, {"O10"})
+        assert hit[0] == "O10" and tip[:12] in hit[1]
+
+    descendant = _commit(tree, "docs/claims.md", "Released\n", "[docs] release")
+    quote = f"`{fresh.format(descendant)}`"
+    row = (*row[:2], quote, "PASS")
+    report = o_report(tree, [row], base=base, tip=tip)
+    assert o_found(tree, report, brief, {"O10"})[0]
+    why = f"The farm tested descendant `{descendant}` because it includes the claim release.\n"
+    report = o_report(tree, [row], why, base, tip)
+    assert o_found(tree, report, brief, {"O10"}) == ([], [])
+
+
+def test_retrotool11_carried_evidence_names_each_path_and_symbol(tree):
+    base = git(tree, "rev-parse", "HEAD")
+    sibling = _commit(tree, "src/pc/sibling.c", "void Stage_fix(void) {}\n", "[pc] sibling")
+    repair = _commit(tree, "src/pc/target.c", "void Stage_fix(void) {}\n", "[pc] target")
+    tip = _commit(tree, "include/stage.h", "void Stage_fix(void);\n", "[pc] declaration")
+    brief = ("# Task m7-x\n**Also first:** m7-old1 r1 review P2: repair `Stage_fix` in "
+             "`src/pc/target.c` and `include/stage.h`.\n" + O_TABLE_ASK)
+    row = ("Carried m7-old1 P2", "Fix Stage_fix in src/pc/target.c and include/stage.h", "", "PASS")
+    for evidence in (f"`{repair}` and `{tip}`", "check `src/pc/target.c:1` and `include/stage.h:1` for `Stage_fix`"):
+        assert o_found(tree, o_report(tree, [(*row[:2], evidence, "PASS")], base=base, tip=tip), brief, {"O11"}) == ([], [])
+    for evidence, missing in ((f"`{sibling}` and `{tip}`", "src/pc/target.c"),
+                              ("pytest `tests/test_stage.py:1` passed for `Stage_fix`", "src/pc/target.c"),
+                              ("check src/pc/target.c:1 and include/stage.h:1 for Stage_fix_other", "Stage_fix")):
+        (hit,), _ = o_found(tree, o_report(tree, [(*row[:2], evidence, "PASS")], base=base, tip=tip), brief, {"O11"})
+        assert hit[0] == "O11" and f"`{missing}`" in hit[1]
+
+
+def test_retrotool11fix1_o3_shortens_display_but_checks_full_label(tree):
+    label = "m7-old1 r1 review P2: " + "a long description " * 5 + "repair `tools/target.py`."
+    brief = f"# Task m7-x\n**Also first:** {label}\n" + O_TABLE_ASK
+    report = o_report(tree, [("Other task", "lint", "fixture", "PASS")])
+    (hit,), _ = o_found(tree, report, brief, {"O3"})
+    assert hit[1].startswith(f'the brief carries "{label[:80]}" (Also first)')
+
+    keyless = "Describe the repair in words without any file or task identifier. " * 2
+    keyless_brief = f"# Task m7-x\n**Also first:** {keyless.strip()}\n" + O_TABLE_ASK
+    found, (note,) = o_found(tree, report, keyless_brief, {"O3"})
+    assert not found
+    assert note[1].startswith(f'the brief\'s carried item "{keyless[:80]}" names no task or file')
+
+    report = o_report(tree, [("m7-old1 P2", "lint", "pytest `tests/test_target.py` passed", "PASS")])
+    (hit,), _ = o_found(tree, report, brief, {"O11"})
+    assert "`tools/target.py`" in hit[1]
+
+
+@pytest.mark.parametrize("command", [
+    pytest.param("build/pc/native_replay --mixer", id="plain"),
+    pytest.param("timeout 300 build/pc/native_replay --mixer", id="timeout"),
+    pytest.param("build/pc/native_replay --mixer --frames 50", id="extra-args"),
+    pytest.param("./build/pc/native_replay --mixer", id="dot-slash"),
+    pytest.param(".venv/bin/python tools/checksummary.py run --task example -- "
+                 "timeout -k 5 300 nice -n 10 env MODE=mixer stdbuf -o L build/pc/native_replay --frames 50 --mixer",
+                 id="wrapped-and-interleaved"),
+    pytest.param("{tree}/build/pc/native_replay --mixer", id="absolute-worktree-path"),
+    pytest.param("nice -10 build/pc/native_replay --mixer", id="old-style-nice"),
+])
+def test_retrotool11_production_experiment_requires_its_command_and_result(tree, command):
+    brief = ("# Task m7-x\n## Do\n"
+             "1. Replay through the production mixer path with `build/pc/native_replay --mixer`.\n" + O_TABLE_ASK)
+    row = ("Do 1: replay", "production mixer path",
+           f"`{command.format(tree=tree)}` gave `native-replay: PASS (50 frames)`", "PASS")
+    assert o_found(tree, o_report(tree, [row]), brief, {"O12"}) == ([], [])
+
+
+@pytest.mark.parametrize("script", [pytest.param("native_replay.py", id="interpreter-spelling"),
+                                    pytest.param("other_replay.py", id="different-script")])
+def test_retrotool11_production_experiment_matches_interpreter_and_script(tree, script):
+    brief = ("# Task m7-x\n## Do\n"
+             "1. Replay through the production mixer path with `.venv/bin/python tools/native_replay.py --mixer`.\n"
+             + O_TABLE_ASK)
+    row = ("Do 1: replay", "production mixer path",
+           f"`python3 tools/{script} --mixer` gave `native-replay: PASS (50 frames)`", "PASS")
+    found, notes = o_found(tree, o_report(tree, [row]), brief, {"O12"})
+    assert not notes
+    if script == "native_replay.py":
+        assert not found
+    else:
+        (hit,) = found
+        assert hit[0] == "O12" and "quote this production experiment's command" in hit[1]
+
+
+@pytest.mark.parametrize(("required", "actual", "matches"), [
+    pytest.param("make pc-test", "make -j16 pc-test", True, id="make-jobs"),
+    pytest.param("make pc-test", "nice make -j16 pc-test", True, id="nice-make-jobs"),
+    pytest.param("make pc-test", "make -j 16 -C dir -f Makefile pc-test", True, id="make-option-values"),
+    pytest.param("make pc-test", "make -j pc-test", True, id="make-bare-jobs"),
+    pytest.param("make pc-test", "make V=1 pc-test", True, id="make-assignment"),
+    pytest.param("make pc-test", "nice make -j16 PC_SAN=1 pc-test", True, id="nice-make-assignment"),
+    pytest.param(".venv/bin/python tools/x.py --a", ".venv/bin/python -u tools/x.py --a", True, id="python-unbuffered"),
+    pytest.param("make pc-test", "make -j16 other-target", False, id="different-target"),
+    pytest.param("make pc-test", "make V=1 other-target", False, id="make-assignment-different-target"),
+    pytest.param("make pc-test", "make -C pc-test other-target pc-test", False, id="target-after-other-target"),
+    pytest.param(".venv/bin/python tools/x.py --a", ".venv/bin/python -u tools/y.py --a", False, id="different-script"),
+])
+def test_retrotool11_o12_launcher_options(tree, required, actual, matches):
+    brief = ("# Task m7-x\n## Do\n"
+             f"1. Run the production mixer path with `{required}`.\n" + O_TABLE_ASK)
+    result_prefix = Path(required.split()[1]).stem
+    row = ("Do 1: production run", "production mixer path", f"`{actual}` gave `{result_prefix}: PASS`", "PASS")
+    found, notes = o_found(tree, o_report(tree, [row]), brief, {"O12"})
+    assert not notes
+    if matches:
+        assert not found
+    else:
+        (hit,) = found
+        assert hit[0] == "O12" and "quote this production experiment's command" in hit[1]
+
+
+def test_retrotool11_production_experiment_rejects_unrelated_evidence(tree):
+    production = "`build/pc/native_replay --mixer`"
+    helper = "`python tools/probe_harness.py --mixer`"
+    item = f"1. Replay through the production mixer path with {production}.\n"
+    brief = f"# Task m7-x\n## Do\n{item}" + O_TABLE_ASK
+    row = ("Do 1: replay", "production mixer path", "", "PASS")
+    for evidence, missing in (
+        (f"{helper} gave `probe-harness: PASS (50 frames)`", "command"),
+        ("`build/pc/native_replay --helper` gave `native-replay: PASS (50 frames)`", "command"),
+        ("`timeout 300 build/pc/other_replay --mixer` gave `native-replay: PASS (50 frames)`", "command"),
+        (f"{production} gave `probe-harness: PASS (50 frames)`", "result line"),
+    ):
+        (hit,), _ = o_found(tree, o_report(tree, [(*row[:2], evidence, "PASS")]), brief, {"O12"})
+        assert hit[0] == "O12" and missing in hit[1]
+    permitted = brief.replace(item, item.rstrip() + f" You may use {helper} when the native capture is unavailable.\n")
+    substitute = f"{helper} gave `probe-harness: PASS (50 frames)`; substitute because the capture was unavailable"
+    assert o_found(tree, o_report(tree, [(*row[:2], substitute, "PASS")]), permitted, {"O12"}) == ([], [])
+    assert o_found(tree, o_report(tree, [(*row[:2], substitute, "PASS")]), brief, {"O12"})[0]
+    rule = ("1. **Experiment evidence:** a production-path experiment row must quote its command and result.\n")
+    tooling_row = ("Do 1: experiment evidence regression", "Check row-specific output", "Regression fixture", "PASS")
+    assert o_found(tree, o_report(tree, [tooling_row]), brief.replace(item, rule), {"O6", "O12"}) == ([], [])
