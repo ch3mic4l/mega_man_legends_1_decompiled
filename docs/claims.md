@@ -6,7 +6,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
-| farmhits | m7-sbagentcfg1 r1 (mml-m7-sbagentcfg1-r1): `docs/claims.md`, `docs/team.md` (daily Servbot overlays), `tests/test_servbot_config.py` | LIVE: pane agent override and hand-started reviewer2 validation |
+| farmhits | m7-sbagentcfg1 r1 (mml-m7-sbagentcfg1-r1): `docs/claims.md`, `docs/team.md` (daily Servbot overlays), `tests/test_servbot_config.py` | released: installed overlay checks and exact reviewer2 label controls pass; no farm test (brief) |
 | farmhits | m7-r4carry1 r1 (mml-m7-r4carry1-r1): `docs/claims.md`, `docs/sound-d9-reverb.md`, `tools/pc/wet_compare.py`, `tests/test_wet_compare.py` | released: ENVX inference qualified, window usage corrected, both reject tests verified with separate mutants; no farm test (brief) |
 | farmhits | m7-sbcarry1 r1 (mml-m7-sbcarry1-r1): `docs/claims.md`, Servbot worktree `~/.local/share/servbot/worktrees/sbcarry1` (`sbcarry1`): `servbot/core.py`, `tests/test_labels.py` | released: reportless manual take and add warning fixed at Servbot `7e145a1`; farm test: lane tip (orchestrator) |
 | farmhits | m7-r4sched1 r1 (mml-m7-r4sched1-r1): `docs/claims.md`, `docs/sound-d9-reverb.md`, `docs/commands.md` (wet_compare row), `tools/pc/wet_compare.py`, `tests/test_wet_compare.py` | released: S20 anchor, opening KON timing and allocator inputs measured; farm test: lane tip (orchestrator) |
