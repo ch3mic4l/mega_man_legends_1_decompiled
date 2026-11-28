@@ -113,6 +113,7 @@ Alerts: each is one line `ALERT <key> <subject>: <text>`; thresholds are in `con
 | `lane_parked_minutes` | 120 | a coder task has been parked on open jobs for longer |
 | `task_pane_idle_minutes` | 30 | a running task's pane has stayed idle or done for longer, with no open job at alert time. The clock starts at the first observation of the same running attempt, pane, terminal, session and `state_change_seq`. Skipped when Herdr is unavailable |
 | `review_changes_unhandled` | 20 | the latest verdict for a target asked for changes more than this many minutes ago and has no linked follow-up. Only verdicts at most `review_changes_max_age_hours` old (default 24 hours) are eligible |
+| `review_ready_minutes` | 30 | a queued or ready review task Servbot could dispatch has waited longer (0 = off). Uses the same readiness helper, blockers and transition clock as `coder_idle_minutes`, including the latest dependency finish; skipped when Servbot is unreadable. Text: `ALERT review_ready <task>: ready N min, M review pane(s) of its model enabled`. The count includes enabled `Reviewer rules` panes matching its model, labels, effort and lane, whether busy or free. One episode per task, with the usual `realert_hours` repeat and clearing rules |
 | `changes_rate_last10` | 0.6 | the rate over the last 10 reviews is above it (needs 10 reviews) |
 | `unprocessed_event_minutes` | 30 | the oldest unprocessed event is older |
 | `tip_ready_minutes` | 30 | a tip has been `ready` and unmerged for longer (since its test job or newest review finished, whichever is later) |

@@ -12,7 +12,10 @@ on the merged tree and commits). Then it says what happened and exits, so the or
   AUTOMERGE merged LANE REV (tip ID) as SHA         the merge command exited 0; the tip is closed with `servbot tip merged ID --as SHA`
   AUTOMERGE merge FAILED LANE REV (tip ID): ...     it exited non-zero (a conflict left open, a failed check); the tip stays open
                                                     (exit 3 is not a failure: a gate took the lock after the probe; m7-gatelock1fix)
-  AUTOMERGE tip ID (LANE REV) is ready but has no title   a merge message needs one: `servbot tip edit ID --title TEXT`
+  AUTOMERGE tip ID (LANE REV) is ready but has no title   once until state/title changes; a merge message needs one: `servbot tip edit ID --title TEXT`
+
+Untitled notification state is saved in `.team/orch/untitled.json` across service restarts. The live tip is read again before
+that event, so a title or state edited since the ready-list snapshot suppresses the stale notification.
 
 A merge FAILED whose output has mergetip.sh's `CHECK FAILED` line holds that tip at that revision (`.team/orch/checkfailed.json`,
 m7-orchtool2): later polls pass it over (said once on stdout, no am log, so only the first failure wakes the orchestrator) until the
@@ -116,6 +119,22 @@ def save_held(d, root=ROOT):
     tmp.replace(p)
 
 
+def load_untitled(root=ROOT):
+    try:
+        d = json.loads((Path(root) / ".team/orch/untitled.json").read_text())
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def save_untitled(d, root=ROOT):
+    p = Path(root) / ".team/orch/untitled.json"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    tmp = p.with_name(p.name + f".{os.getpid()}")
+    tmp.write_text(json.dumps(d, sort_keys=True) + "\n")
+    tmp.replace(p)
+
+
 def retest_due(tip, retests):
     """tools/orch_wake.py: a NO VERDICT test this automerge will launch again (fewer than RETESTS so far)."""
     return no_verdict(tip) and len((retests.get(tip.get("id")) or {}).get("jobs") or []) < RETESTS
@@ -126,6 +145,12 @@ class Shell:
 
     def __init__(self, root=ROOT):
         self.root = Path(root)
+
+    def load_untitled(self):
+        return load_untitled(self.root)
+
+    def save_untitled(self, d):
+        save_untitled(d, self.root)
 
     def ready_tips(self, queue):
         try:
@@ -373,6 +398,14 @@ def step(sh, queue, merge_cmd, dry_run=False, say=None, note=None, busy=None):
             say(gate)
         return None
     tips = sh.ready_tips(queue)
+    if tips is None:  # unreadable ready list: retain the previous notification state
+        return None
+    untitled = sh.load_untitled()
+    current = {t["id"]: [t.get("lane"), t.get("rev"), t.get("state", "open"), t.get("status", "ready"), t.get("title") or ""] for t in tips}
+    kept = {k: v for k, v in untitled.items() if current.get(k) == v}
+    if kept != untitled and not dry_run:
+        sh.save_untitled(kept)
+    untitled = kept
     if not tips:
         return None
     tips = held_back(sh, tips, note, dry_run)
@@ -381,6 +414,17 @@ def step(sh, queue, merge_cmd, dry_run=False, say=None, note=None, busy=None):
     t = sorted(tips, key=lambda x: x.get("created") or 0)[0]
     lane, rev, title = t["lane"], t["rev"], (t.get("title") or "").strip()
     if not title:
+        signature = current[t["id"]]
+        if untitled.get(t["id"]) == signature:
+            return None
+        # The ready-list snapshot may be stale. A title/state/revision edit suppresses this event.
+        live = sh.tip(t["id"])
+        if (live is None or live.get("state", "open") != "open" or live.get("status", "ready") != "ready"
+                or [live.get("lane"), live.get("rev"), live.get("state", "open"), live.get("status", "ready"), live.get("title") or ""] != signature):
+            return None
+        untitled[t["id"]] = signature
+        if not dry_run:
+            sh.save_untitled(untitled)
         return f"AUTOMERGE tip {t['id']} ({lane} {rev[:9]}) is ready but has no title: servbot tip edit {t['id']} --title TEXT", []
     argv = shlex.split(merge_cmd) + [lane, rev, title]
     if dry_run:
@@ -408,6 +452,10 @@ def step(sh, queue, merge_cmd, dry_run=False, say=None, note=None, busy=None):
         return f"AUTOMERGE merge FAILED {lane} {rev} (tip {t['id']}): {tail[-1][:200] if tail else f'exit {rc}'}", tail
     sha = sh.head()
     ok, err = sh.mark_merged(t["id"], sha)
+    contained = re.search(r"^tip ([0-9a-f]{40}) already in master at [0-9a-f]+: no checks$", output, re.M)
+    if contained and contained.group(1).startswith(rev.lower()):
+        outcome = "marked merged, no checks" if ok else f"no checks; but `servbot tip merged {t['id']}` failed: {err[:160]}"
+        return f"AUTOMERGE tip {t['id']} already in master at {sha}: {outcome}", tail
     return f"AUTOMERGE merged {lane} {rev} (tip {t['id']}) as {sha}" + ("" if ok else f"; but `servbot tip merged {t['id']}` failed: {err[:160]}"), tail
 
 

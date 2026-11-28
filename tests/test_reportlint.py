@@ -2121,6 +2121,66 @@ def test_retrotool7_class2_merges_in_the_range(tree):
         assert g_rules(tree, base, tip) == ([], []), subject
 
 
+@pytest.mark.parametrize("case", ["authorized", "unauthorized", "mismatched_parent", "report_only"])
+def test_reportlintg1_brief_merge_authorization_pair(tree, case):
+    """Every pair accepts an exact brief authorization and rejects a corresponding unsafe control.
+
+    Synthetic Git history only: no game inputs. The accepted half fails with BASE's G1.
+    """
+    base = _lanes(tree)
+    parent = git(tree, "rev-parse", "lane6")
+    git(tree, "merge", "-q", "--no-ff", "lane6", "-m", "Merge branch 'master' into lane4")
+    tip = git(tree, "rev-parse", "HEAD")
+    # A later branch move cannot change what the authorization identifies.
+    git(tree, "branch", "-f", "lane6", base)
+    authorization = f"Authorized merge: {parent} (take the requested tooling fix)"
+    brief = "# Task m7-x\n" + authorization + "\n"
+    p = _range_report(tree, base, tip)
+    infos = []
+    found = rp.lint_text(p.read_text(), brief, tree, report_path=p, infos=infos)
+    assert not [x for x in found if x[0] == "G1"], found
+    assert any("[G1-info]" in x and "brief line 2" in x and authorization in x for x in infos), infos
+
+    if case == "authorized":
+        # Full and unambiguous short commit SHAs are both accepted; the reason is required.
+        short = authorization.replace(parent, parent[:10])
+        assert g_rules(tree, base, tip, "# Task m7-x\n" + short + "\n", rules=("G1",)) == ([], [])
+        bad_brief = f"# Task m7-x\nAuthorized merge: {parent}\n"
+        report_line = ""
+    elif case == "unauthorized":
+        bad_brief, report_line = "# Task m7-x\n", ""
+    elif case == "mismatched_parent":
+        wrong = git(tree, "rev-parse", "master")
+        bad_brief = f"# Task m7-x\nAuthorized merge: {wrong} (different parent)\n"
+        report_line = ""
+    else:
+        bad_brief, report_line = "# Task m7-x\n", authorization + "\n"
+    found, notes = g_rules(tree, base, tip, bad_brief, checks=report_line, rules=("G1",))
+    assert len(found) == 1 and found[0][0] == "G1" and parent[:10] in found[0][1], found
+    assert notes == []
+
+
+@pytest.mark.parametrize("shape", ["fenced", "quoted", "branch", "prose", "empty_reason", "unclosed_fence"])
+def test_reportlintg1_only_exact_executable_brief_line(tree, shape):
+    base = _lanes(tree)
+    parent = git(tree, "rev-parse", "lane6")
+    git(tree, "merge", "-q", "--no-ff", "lane6", "-m", "merge tooling")
+    tip = git(tree, "rev-parse", "HEAD")
+    line = f"Authorized merge: {parent} (requested fix)"
+    brief = {
+        "fenced": f"```text\n{line}\n```\n",
+        "quoted": f"> {line}\n",
+        "branch": "Authorized merge: lane6 (requested fix)\n",
+        "prose": f"Example: {line}\n",
+        "empty_reason": f"Authorized merge: {parent} ()\n",
+        "unclosed_fence": f"```text\n{line}\n",
+    }[shape]
+    # The valid control also makes each boundary a BASE-fail / tip-pass pair.
+    assert g_rules(tree, base, tip, line + "\n", rules=("G1",)) == ([], [])
+    found, _ = g_rules(tree, base, tip, brief, rules=("G1",))
+    assert [r for r, _ in found] == ["G1"], found
+
+
 def _protected(tree):
     """BASE with config/foo.yaml (read by configure.py), docs/claims.md and a functest fixture registered in main.c."""
     (tree / "config").mkdir()
@@ -2472,3 +2532,92 @@ def test_retrotool8_multi_output_exit_against_checksummary_records_on_the_comman
     a = _cs_run(tree, "make pc-check", "pc-check: 226 files compile clean")
     code, out = _rl_cli(tree, cite(a, b))
     assert "[K3]" not in out, out
+
+
+@pytest.mark.parametrize("refkind", ["branch", "tag"])
+def test_recipewire1_authorized_hex_ref_cannot_redirect_commit(tree, refkind):
+    base = _lanes(tree)
+    parent = git(tree, "rev-parse", "lane6")
+    short = parent[:10]
+    git(tree, refkind, short, base)
+    assert rp.authorized_merges(f"Authorized merge: {short} (requested fix)\n", tree) == {
+        parent: (1, f"Authorized merge: {short} (requested fix)")}
+    # A hex ref with no matching object prefix cannot manufacture an authorization.
+    absent = "f" * 10
+    assert not git(tree, "rev-parse", "--disambiguate=" + absent)
+    git(tree, refkind, absent, base)
+    assert rp.authorized_merges(f"Authorized merge: {absent} (requested fix)\n", tree) == {}
+
+
+@pytest.mark.parametrize("kinds", [
+    ("commit", "blob"), ("blob", "commit"), ("commit", "tree", "blob"),
+    ("commit", "commit"), ("commit", "blob", "commit"), ("blob", "tree"), (),
+])
+def test_recipecarry1_authorized_prefix_counts_only_commits(monkeypatch, kinds):
+    """Synthetic git responses: non-commits cannot make one commit ambiguous or authorize a merge."""
+    prefix = "abcdef0"
+    objects = {prefix + f"{i:033x}": kind for i, kind in enumerate(kinds)}
+
+    def fake_git(tree, *args):
+        if args == ("rev-parse", "--disambiguate=" + prefix):
+            return "\n".join(objects)
+        assert args[:2] == ("cat-file", "-t"), args
+        return objects[args[2]]
+
+    monkeypatch.setattr(rp, "git", fake_git)
+    line = f"Authorized merge: {prefix} (requested fix)"
+    commits = [oid for oid, kind in objects.items() if kind == "commit"]
+    expected = {commits[0]: (1, line)} if len(commits) == 1 else {}
+    assert rp.authorized_merges(line + "\n", ROOT) == expected
+
+
+RECIPEWIRE_BRIEF = "# Task m7-x\n## Do\n1. Prepare release recipes for the two checks.\n"
+
+
+def _recipewire_report(tree, body, *, env=True):
+    head = git(tree, "rev-parse", "HEAD")
+    p = report(tree, head, checks="", summary="Tooling complete.")
+    block = ("## For the user\n```recipe\n" + ("# env: desktop session, sound on, fresh settings\n" if env else "")
+             + f"# rev: {head}\n" + body + "\n```\n")
+    p.write_text(p.read_text().replace("STATUS: DONE", block + "STATUS: DONE"))
+    brief = tree / "brief.md"
+    brief.write_text(RECIPEWIRE_BRIEF)
+    return p, brief
+
+
+@pytest.mark.parametrize("mode", [[], ["--pre-review"]], ids=["normal", "pre-review"])
+@pytest.mark.parametrize("case,tag", [("missing-env", "L1"), ("removed-export", "L2")])
+def test_recipewire1_broken_recipe_fails(tree, capsys, mode, case, tag):
+    body = ('T=$(mktemp -d)\nexport XDG_CONFIG_HOME="$T/config"\nrm -rf "$T"\nbuild/pc/pc_game'
+            if case == "removed-export" else "make pc")
+    p, brief = _recipewire_report(tree, body, env=case != "missing-env")
+    assert rp.main([str(p), "--brief", str(brief), *mode]) == 1
+    assert f"[{tag}]" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("mode", [[], ["--pre-review"]], ids=["normal", "pre-review"])
+def test_recipewire1_good_recipe_passes(tree, capsys, mode):
+    p, brief = _recipewire_report(tree, 'T=$(mktemp -d)\nexport XDG_CONFIG_HOME="$T/config"\n'
+                                'build/pc/pc_game\nunset XDG_CONFIG_HOME\nrm -rf "$T"')
+    assert rp.main([str(p), "--brief", str(brief), *mode]) == 0
+    out = capsys.readouterr().out
+    assert "[L1]" not in out and "[L2]" not in out
+    assert ("0 not accounted for" if mode else "0 findings") in out
+
+
+@pytest.mark.parametrize("mode", [[], ["--pre-review"]], ids=["normal", "pre-review"])
+def test_recipewire1_note_stays_a_note(tree, capsys, mode):
+    p, brief = _recipewire_report(tree, 'export X="$T/c"\nrm -rf "$T/../t"\nbuild/pc/pc_game')
+    assert rp.main([str(p), "--brief", str(brief), *mode]) == 0
+    out = capsys.readouterr().out
+    assert "reportlint: unchecked [L2]" in out and "has a `..`" in out
+    assert ("0 not accounted for" if mode else "0 findings") in out
+
+
+def test_recipewire1_nonrecipe_brief_ignores_incidental_recipe(tree, capsys):
+    p, brief = _recipewire_report(tree, "make pc", env=False)
+    brief.write_text("# Task m7-x\nFix the tooling.\n")
+    assert rp.main([str(p), "--brief", str(brief)]) == 0
+    assert capsys.readouterr().out == (
+        "reportlint: advisory: no finding is not proof; the reviewer and the gate decide\n"
+        "reportlint: 0 findings\n")
