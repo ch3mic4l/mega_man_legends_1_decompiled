@@ -11,6 +11,8 @@ typedef void (*PcHookFn)(void);
 
 /* Installs the handler of PC_HOOK(checkpoint); NULL removes it. Returns the previous one. */
 PcHookFn pc_hooks_set_checkpoint(PcHookFn fn);
+/* Installs the handler of PC_HOOK(pads_update) (entry of Pads_update); NULL removes it. Returns the previous one. */
+PcHookFn pc_hooks_set_pads_update(PcHookFn fn);
 
 /* PC_HOOK(idle) has no handler to install: it moves the virtual clock (src/pc/runtime/clock.c) to the next vertical blank, so one call is
  * exactly one vblank (the counter, the pad refresh, the VSyncCallback function, and the CD events due up to it), whatever the time of day
