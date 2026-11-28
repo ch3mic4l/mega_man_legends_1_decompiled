@@ -3418,3 +3418,7 @@ s32 __real_Actor_has_weapon_action(s8 *p);
 s32 __wrap_Actor_has_weapon_action(s8 *p){
     return ft_hook_pcbounds5_waves?(s32)ft_hook_pcbounds5_waves(PB5_ACTION,FTG_ARG(p),0,0):__real_Actor_has_weapon_action(p);
 }
+
+/* Stg_slot_emitter_spiral_step's same-overlay draw in st0b and st0d (stg_slot_emitter_spiral_step.c; FUNCTEST_OVL_DOUBLES): FTG_D, the generic hook */
+FTG_D(FTG_ST0B_SPIRAL_DRAW, st0b__Stg_draw_slot_pair_spiral, (void *a, s32 b, s8 c), (a, b, c), a, b, c)
+FTG_D(FTG_ST0D_SPIRAL_DRAW, st0d__Stg_draw_slot_pair_spiral, (void *a, s32 b, s8 c), (a, b, c), a, b, c)

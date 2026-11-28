@@ -910,6 +910,10 @@ extern FtChildHit *ft_hook_st09_Stg_child_take_hit;
 enum { FTG_PCBOUNDS5_SPAWN = 680501, FTG_PCBOUNDS5_MAP, FTG_PCBOUNDS5_SLOT };
 extern FtGenHook *ft_hook_pcbounds5;
 
+/* Stg_slot_emitter_spiral_step's same-overlay draw in st0b and st0d (stg_slot_emitter_spiral_step.c): FUNCTEST_OVL_DOUBLES entries, through the generic hook
+ * (the record, the angle, the signed step); a NULL hook runs the production draw */
+enum { FTG_ST0B_SPIRAL_DRAW = 99211, FTG_ST0D_SPIRAL_DRAW = 99212 };
+
 #endif
 
 extern int ft_st09_d6ec_wrap;

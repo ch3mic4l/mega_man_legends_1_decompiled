@@ -1527,6 +1527,8 @@ static const struct {
     {"st10_Stg_homing_shot_init", functest_st10_Stg_homing_shot_init},
     {"st17_Stg_homing_shot_init", functest_st17_Stg_homing_shot_init},
     {"st19_Stg_homing_shot_init", functest_st19_Stg_homing_shot_init},
+    {"st0b_Stg_slot_emitter_spiral_step", functest_st0b_Stg_slot_emitter_spiral_step},
+    {"st0d_Stg_slot_emitter_spiral_step", functest_st0d_Stg_slot_emitter_spiral_step},
 };
 
 int main(int argc, char **argv) {
