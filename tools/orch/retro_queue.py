@@ -2,8 +2,9 @@
 """tools/orch/retro_queue.py: queue the daily flow retro (task retro1).
 
 Runs `tools/flowreport.py` (so the figures are fresh), lists the window's finished reviews that asked for changes, finds the previous retro
-report and adds ONE Servbot task from the `retro` template (`--role code`). The model comes from the most enabled code panes in the
-effective Servbot config, breaking ties by the first pane name in lexicographic order. Use `--model` to override selection for a hand run.
+report and adds ONE Servbot task from the `retro` template (`--role code`). It reads the live Herdr pane layout on each run and uses the most
+common model among those panes enabled for code in the effective Servbot config, breaking ties by the first pane name in lexicographic order.
+Use `--model` to bypass automatic selection for a hand run.
 It never prompts an agent itself. Idempotent: a task `QUEUE-retro-DATE` in any state is left alone.
 
     .venv/bin/python tools/orch/retro_queue.py [--queue mml] [--date YYYY-MM-DD] [--window-hours 24] [--model MODEL] [--dry-run]
@@ -33,7 +34,7 @@ TOOLS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOOLS))
 import cfgoverlay  # noqa: E402
 import flowstore  # noqa: E402
-from flowreport import CollectError, label_config  # noqa: E402
+from flowreport import CollectError, agent_states, herdr_agents, label_config  # noqa: E402
 from flowstore import StoreError  # noqa: E402
 
 APPLIED_DAYS = 14
@@ -215,6 +216,9 @@ def run_flowreport(repo, queue, now_arg, window_hours, dry_run, notify):
 
 
 def select_model(repo):
+    live = agent_states(herdr_agents())
+    if live is None:
+        raise RetroError("cannot read the live Herdr pane layout")
     path = Path(repo) / "config" / "servbot.yaml"
     config = cfgoverlay.effective(path)
     panes = config.get("panes", {})
@@ -224,7 +228,7 @@ def select_model(repo):
     votes = Counter()
     # Servbot defaults to both roles when roles is omitted. The legacy `codex` alias names the reviewer model.
     for name, pane in sorted(panes.items()):
-        if not isinstance(pane, dict) or pane.get("enabled") is False:
+        if name not in live or not isinstance(pane, dict) or pane.get("enabled") is False:
             continue
         roles = pane.get("roles")
         if roles is not None and (not isinstance(roles, list) or "code" not in roles):
@@ -233,7 +237,7 @@ def select_model(repo):
         if isinstance(model, str) and model != "codex" and model in models:
             votes[models[model].get("alias_of", model)] += 1
     if not votes:
-        raise RetroError("no enabled Servbot pane takes code tasks")
+        raise RetroError("no enabled live Servbot pane takes code tasks")
     return votes.most_common(1)[0][0]
 
 
@@ -281,7 +285,7 @@ def parse_args(argv):
     ap.add_argument("--queue", default="mml")
     ap.add_argument("--date", help="the retro's date, YYYY-MM-DD (default: today, local time)")
     ap.add_argument("--window-hours", type=positive, default=24.0)
-    ap.add_argument("--model", help="override the model selected from enabled code panes")
+    ap.add_argument("--model", help="override the model selected from enabled live code panes")
     ap.add_argument("--repo", help="main checkout (default: the first entry of `git worktree list`)")
     ap.add_argument("--now", type=finite, help="epoch that replaces the clock (the window's end)")
     ap.add_argument("--notify-agent", default="mml-orchestrator", metavar="NAME",
@@ -310,11 +314,11 @@ def _main(argv):
         date = day.isoformat()
         tid = f"{a.queue}-retro-{date}"
         repo = a.repo or main_checkout()
+        model = a.model if a.model is not None else select_model(repo)
         tasks = servbot_json(a.queue, "ls", "--all")
         if any(t.get("id") == tid for t in tasks):
             print(f"retro_queue: {tid} exists already; nothing added")
             return 0
-        model = a.model if a.model is not None else select_model(repo)
         team = Path(repo) / ".team"
         run_flowreport(repo, a.queue, a.now, a.window_hours, a.dry_run, a.notify_agent)
         reviews = changes_reviews(tasks, now, a.window_hours)

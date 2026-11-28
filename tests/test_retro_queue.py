@@ -1,6 +1,6 @@
 """tools/orch/retro_queue.py: the `servbot add` command it builds, idempotence, the window's list of changes-requested reviews (edges included),
 the previous retro, --dry-run, the exit codes (0 added / there / dry run; 2 error, one line, no traceback), and the template's placeholders.
-No real command starts: servbot, git and the flow report are faked through `_run`."""
+No real command starts: Servbot, git, Herdr and the flow report are faked through `_run`."""
 import json
 import re
 import subprocess
@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools" / "orch"))
 import retro_queue as rq  # noqa: E402
 sys.path.insert(0, str(ROOT / "tools"))
+import flowreport  # noqa: E402
 import flowstore as fs  # noqa: E402
 
 REAL_RUN = rq._run
@@ -24,7 +25,7 @@ BASE_MODEL = "fixture-coder"
 
 @pytest.fixture(autouse=True)
 def no_real_commands(monkeypatch):
-    """No test may start a real servbot, git or flowreport: a test that needs a command replaces rq._run itself (see `fake`)."""
+    """Tests that need to run a command use the fakes below."""
     def refuse(cmd, **kw):
         raise AssertionError(f"a test started a real command: {cmd!r}")
     monkeypatch.setattr(rq.subprocess, "run", refuse)
@@ -49,14 +50,26 @@ def make_db(orch):
 
 
 class Fake:
-    """Replaces rq._run: answers `servbot ls`, `servbot add`, `git worktree list` and the flow report; records every call."""
+    """Answers the retro's subprocess calls, including the shared flowreport Herdr reader."""
 
-    def __init__(self, tasks, repo, fr_rc=0, add_rc=0, ls_out=None):
+    def __init__(self, tasks, repo, fr_rc=0, add_rc=0, ls_out=None, *, live=("coder",), herdr_result=None):
         self.tasks, self.repo, self.fr_rc, self.add_rc, self.ls_out = tasks, repo, fr_rc, add_rc, ls_out
+        self.live, self.herdr_result = live, herdr_result
         self.calls = []
 
-    def __call__(self, cmd, cwd=None):
+    def __call__(self, cmd, cwd=None, *, timeout=None):
         self.calls.append(list(cmd))
+        if cmd == ["herdr", "agent", "list"]:
+            assert timeout == 5
+            if self.herdr_result is not None:
+                rc, out = self.herdr_result
+                return rc, out, ""
+            agents = [
+                {"pane_id": f"pane_{i}", "terminal_id": f"term_{i}", "agent": "codex", "name": name,
+                 "terminal_title_stripped": name, "cwd": self.repo, "agent_status": "working"}
+                for i, name in enumerate(self.live, 1)
+            ]
+            return 0, json.dumps({"result": {"agents": agents}}), ""
         if cmd[0] == "git":
             return 0, f"worktree {self.repo}\nHEAD abc\n", ""
         if cmd[0] == "servbot" and cmd[1] == "ls":
@@ -81,6 +94,7 @@ def fake(monkeypatch, tmp_path):
         (tmp_path / ".team").mkdir(exist_ok=True)
         f = Fake(list(tasks), str(tmp_path), **kw)
         monkeypatch.setattr(rq, "_run", f)
+        monkeypatch.setattr(flowreport, "_run", f)
         return f
     return make
 
@@ -132,7 +146,7 @@ def test_adds_one_task_with_the_exact_command(fake, tmp_path):
 
 
 def test_model_follows_coders_switched_to_62_in_overlay(fake, tmp_path):
-    f = fake()
+    f = fake(live=("first", "second"))
     write_config(tmp_path, {name: {"model": "gpt-6.1-sol", "roles": ["code"]} for name in ("first", "second")},
                  {"first": {"model": "gpt-6.2-sol"}, "second": {"model": "gpt-6.2-sol"}})
     assert go() == 0
@@ -141,7 +155,7 @@ def test_model_follows_coders_switched_to_62_in_overlay(fake, tmp_path):
 
 @pytest.mark.parametrize("tie, expected", [(False, "gpt-6.2-sol"), (True, BASE_MODEL)])
 def test_mixed_models_use_most_panes_then_first_pane_name(fake, tmp_path, tie, expected):
-    f = fake()
+    f = fake(live=("z-coder", "m-coder", "a-coder"))
     write_config(tmp_path, {
         "z-coder": {"model": "gpt-6.2-sol", "roles": ["code"]},
         "m-coder": {"model": "gpt-6.2-sol-high", "roles": ["code", "review"]},
@@ -152,7 +166,7 @@ def test_mixed_models_use_most_panes_then_first_pane_name(fake, tmp_path, tie, e
 
 
 def test_reviewer_and_disabled_code_panes_do_not_vote(fake, tmp_path):
-    f = fake()
+    f = fake(live=("a-disabled", "b-reviewer", "c-legacy-reviewer", "z-coder"))
     write_config(tmp_path, {
         "a-disabled": {"model": "gpt-6.1-sol", "roles": ["code"]},
         "b-reviewer": {"model": "gpt-6.1-sol", "roles": ["review"], "sections": ["Coder rules"], "lane": "review"},
@@ -163,19 +177,42 @@ def test_reviewer_and_disabled_code_panes_do_not_vote(fake, tmp_path):
     assert f.of("add")[0][5] == "gpt-6.2-sol"
 
 
-def test_no_enabled_code_pane_is_exit_2_before_flowreport(fake, tmp_path, capsys):
-    f = fake()
-    write_config(tmp_path, {"reviewer": {"model": BASE_MODEL, "roles": ["review"]}})
+def test_config_only_coder_does_not_vote(fake, tmp_path):
+    f = fake(live=("z-coder",))
+    write_config(tmp_path, {
+        "a-absent": {"model": "gpt-6.1-sol", "roles": ["code"]},
+        "z-coder": {"model": "gpt-6.1-sol", "roles": ["code"]},
+    }, {"z-coder": {"model": "gpt-6.2-sol"}})
+    assert go() == 0
+    assert f.of("add")[0][5] == "gpt-6.2-sol"
+
+
+@pytest.mark.parametrize("herdr_result", [(1, ""), (0, "not JSON")], ids=["unavailable", "malformed-json"])
+def test_unreadable_herdr_is_exit_2_before_flowreport(fake, capsys, herdr_result):
+    f = fake(herdr_result=herdr_result)
     assert go() == 2
-    assert capsys.readouterr().err == "retro_queue: error: no enabled Servbot pane takes code tasks\n"
+    assert capsys.readouterr().err == "retro_queue: error: cannot read the live Herdr pane layout\n"
+    assert not f.of("flowreport") and not f.of("add")
+
+
+@pytest.mark.parametrize("live", [(), ("reviewer",)], ids=["empty", "review-only"])
+def test_no_enabled_live_code_pane_is_exit_2_before_flowreport(fake, tmp_path, capsys, live):
+    f = fake(live=live)
+    write_config(tmp_path, {
+        "coder": {"model": BASE_MODEL, "roles": ["code"]},
+        "reviewer": {"model": BASE_MODEL, "roles": ["review"]},
+    })
+    assert go() == 2
+    assert capsys.readouterr().err == "retro_queue: error: no enabled live Servbot pane takes code tasks\n"
     assert not f.of("flowreport") and not f.of("add")
 
 
 def test_explicit_model_bypasses_auto_selection(fake, tmp_path):
-    f = fake()
+    f = fake(herdr_result=(1, ""))
     write_config(tmp_path, {"coder": {"model": "gpt-6.2-sol", "roles": ["code"]}})
     assert go("--model", BASE_MODEL) == 0
     assert f.of("add")[0][5] == BASE_MODEL
+    assert ["herdr", "agent", "list"] not in f.calls
 
 
 def test_flowreport_runs_with_the_notify_agent_unless_dry_run(fake):
@@ -209,6 +246,7 @@ def test_default_date_is_the_local_day_of_now(fake):
 def test_existing_task_in_any_state_adds_nothing(fake, capsys, state):
     f = fake([{"id": "mml-retro-2026-11-17", "state": state, "role": "code"}])
     assert go() == 0
+    assert f.calls.count(["herdr", "agent", "list"]) == 1
     assert not f.of("add") and not f.of("flowreport")
     assert "mml-retro-2026-11-17 exists already" in capsys.readouterr().out
 
