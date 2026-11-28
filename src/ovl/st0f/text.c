@@ -2055,9 +2055,7 @@ s32 Stg_select_city_hall_turn_dialogue(void);
  * sets state = 0 and f09++. 3: once D_800987B0[0] is 0, calls Camera_move_end_scene_restore and f09++. 4: f56 is stepped by func_80031D5C(sub flags,
  * f56, f64); when that step is 0 and func_8003A13C() returns 0, clears bit 6 of Player_work fBD, sets bit 1 of its f00 and sets f09 = 1.
  * Every call ends with func_80051B68(rec, 1, -1, 0). */
-/* FUNCTIONAL: D7: sub pointer taken before intervening calls.
- * Original matching C retained verbatim; the PS1 build uses the original assembly. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(D7): the +0x348 sub address is formed at entry, before the phase dispatch, and read once in phase 4 (early address retained across calls, refused 2026-10-26) */
 void Stg_step_player_turn_sequence(StgRec *rec) {
     StgSub *sub = &rec->sub; /* R1: set once, early addiu a0,s0,0x348 at 80103AA0; case-4 lh at 80103B98, no call between set and use.
                               * Other switch arms break without reaching this use. */
@@ -2110,9 +2108,6 @@ void Stg_step_player_turn_sequence(StgRec *rec) {
     }
     func_80051B68((u8 *)rec, 1, -1, 0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", Stg_step_player_turn_sequence);
-#endif
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *rec, s32 anim_id, s32 entry_idx);

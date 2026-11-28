@@ -734,7 +734,7 @@ void Stg_boss_step_aimed_shot_volley(StgRec *rec) {
  * for fA7 < 0; 3 when fA4 is 9 calls func_8001A050(0x1FD) and sets fC to 1 on the object in
  * sub.fD8, then waits for fA7 < 0; 4 sets f09 to 1, state to 0, f0B to 0. States 0 to 3 end by
  * advancing state. States 5 to 8 do nothing. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(frame-pad): the unused pad[4] gives the original's 48 B frame (sp+16..31 unused); its frame siblings are in other files (refused 2026-11-04, 2026-11-07: same-file sibling only) */
 void Stg_boss_step_release_linked_object(StgRec *record) {
     StgSub440 *sub;
     s32 step;
@@ -804,9 +804,6 @@ void Stg_boss_step_release_linked_object(StgRec *record) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", Stg_boss_step_release_linked_object);
-#endif
 
 typedef struct {
     StgPos pos;      /* 0x00 */

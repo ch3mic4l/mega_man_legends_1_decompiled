@@ -674,7 +674,10 @@ report (the review's brief names the commit range).
    then priority, then age; claim overlaps and unfinished deps block). A pane is free only when the queue says it holds no task *and* herdr shows
    it idle. The pane gets a fresh session (`/clear` for Claude; `/new` plus Enter on the worktree chooser for Codex, then the cwd and model line are
    checked), one prompt that names the brief, the report path and the exact `servbot` commands the worker may run, and the dispatcher reads the pane
-   back to see the prompt landed.
+   back to see the prompt landed. Before that, a Claude pane running an older Claude Code than `claude --version` is quit and started again
+   (Servbot claudefresh1, m7-claudefresh1; user 2026-11-27 ~19:05) with `config/servbot.yaml`'s `claude.start`: the command
+   `tools/team_profile.py --start-args NAME`, the active profile's line that team.sh uses; a failed relaunch skips the pane and leaves the task
+   queued (event `relaunch-failed`). This replaces the stopgap `.team/orch/claude-refresh.sh` once that Servbot is installed.
 3. The worker works. For a long run it starts the job (its final tests as `job launch --kind command --type farmtest ...`, a farm job, or a
    local process), records it with `servbot job add ... --task ID`, and **parks** its task: `servbot park ID --job J`. The pane is free again.
 4. `servbot watch` (zero-token: ssh `farm ls --json`, the runner's exit file via `tools/servbot_ci_remote_check.sh`, a local pid) marks the job done or
