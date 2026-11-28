@@ -1596,7 +1596,7 @@ The observer begins at 13000, before those key-ons; the underlying libsnd log be
 
 | Observation, voices 6 / 8 | Library cache | Actual CPU ENVX loads | Mixer |
 |---|---|---|---|
-| Live before save at 14580 | 32767 / 32767 | 32767 / 32767 in 14580 and 14581 | sustain 32767 / 32767 |
+| Live before save at 14580 | 32767 / 32767 | 32767 / 32767 at 14579 (before), 14580 and 14581 (after) | sustain 32767 / 32767 |
 | After creating state, same cycle | 32767 / 32767 | subsequent live loads remain 32767 | sustain 32767 / 32767 |
 | Same-process reload, same cycle | 32767 / 32767 | subsequent loads remain 32767 | sustain 32767 / 32767 |
 | Fresh process loads that live state with r4_play | refresh becomes 0 / 0 | 0 / 0 at loaded frames 0 and 1 | earlier chord at frame 78 still has release 3287 / 3287 while cache is 0 / 0 |
