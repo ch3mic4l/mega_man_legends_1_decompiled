@@ -210,15 +210,14 @@ static inline void ps1_set_half_byte_byte_word_(u16 *h0, u8 *b2, u8 *b3, u32 wor
  *
  * PS1_COPY_BYTES8_WORDS(dst, lo, hi): copy two adjacent real word fields into an eight-byte object through the original
  * byte-aligned view (incompatible-view, R1 user 2026-11-19; Q1 2026-11-27). PC copies each word's four little-endian bytes;
- * each word is evaluated once. lo and hi are adjacent four-byte fields, dst is a Ps1Bytes8_ byte buffer.
- * PS1_COPY_BYTES8_HALVES(dst, x, y, z, w): the same byte-view copy from four adjacent real halfword fields,
- * an eight-byte position (incompatible-view, R1 user 2026-11-19; Q1 2026-11-27). PC packs each halfword into the byte buffer.
+ * each word is evaluated once. The caller must prove lo and hi are adjacent four-byte fields (for example with record-offset
+ * STATIC_ASSERTs); the PC arm checks their widths. dst is a Ps1Bytes8_ byte buffer.
  * PS1_SET_BYTES_HALF(p, value): original halfword store into two consecutive bytes of a declared byte array (partial-field-store,
  * R1 user 2026-11-19; Q1 2026-11-27). PC writes the two array elements; pointer and value evaluated once.
  *
  * ps1-split macros: PS1_GET_HALF_PAIR_WORD, PS1_GET_BYTE_QUAD_WORD, PS1_GET_HALF_BYTE_BYTE_WORD, PS1_OR_HALF_PAIR_WORD, PS1_GET_WORD_HI_S16, PS1_GET_WORD_HI_U16,
  * PS1_AND_WORD_LO_U16, PS1_OR_WORD_VIA, PS1_SET_HALF_VIA, PS1_SET_MATRIX_PAD_WORD, PS1_SET_MATRIX_ROT_WORDS, PS1_SET_WORD_HALF, PS1_SET_WORD_BYTE,
- * PS1_GET_BYTES_S16, PS1_COPY_BYTES8_HALVES, PS1_COPY_BYTES8_WORDS, PS1_SET_BYTES_HALF, PS1_COPY_BYTES8, PS1_GET_BYTES_HALF, PS1_SET_WORD_SCALAR, PS1_COPY_BYTES8_VIEW, PS1_SET_BYTE_QUAD_WORD, PS1_GET_S8_SCALAR, PS1_GET_BYTE_BYTE_HALF_WORD, PS1_SET_BYTE_BYTE_HALF_WORD, PS1_RESIDUE (include/ps1ptr.h) (user 2026-11-19, R1/R2) */
+ * PS1_GET_BYTES_S16, PS1_COPY_BYTES8_WORDS, PS1_SET_BYTES_HALF, PS1_COPY_BYTES8, PS1_GET_BYTES_HALF, PS1_SET_WORD_SCALAR, PS1_COPY_BYTES8_VIEW, PS1_SET_BYTE_QUAD_WORD, PS1_GET_S8_SCALAR, PS1_GET_BYTE_BYTE_HALF_WORD, PS1_SET_BYTE_BYTE_HALF_WORD, PS1_RESIDUE (include/ps1ptr.h) (user 2026-11-19, R1/R2) */
 typedef struct { u8 b[8]; } Ps1Bytes8_;
 #ifdef VERSION_PC
 #define PS1_GET_HALF_PAIR_WORD(lo, hi) ((u32)*PS1_HALF_FIELD_(lo) | (u32)*PS1_HALF_FIELD_(hi) << 16)
@@ -256,9 +255,7 @@ static inline Ps1Bytes8_ ps1_copy_bytes8_words_(u32 lo, u32 hi) {
     return dst;
 }
 #define PS1_COPY_BYTES8_WORDS(dst, lo, hi) \
-    ((dst) = ps1_copy_bytes8_words_((u32)(lo), (u32)(hi)))
-#define PS1_COPY_BYTES8_HALVES(dst, x, y, z, w) \
-    ((dst) = ps1_copy_bytes8_words_((u32)(u16)(x) | (u32)(u16)(y) << 16, (u32)(u16)(z) | (u32)(u16)(w) << 16))
+    ((dst) = ps1_copy_bytes8_words_((u32)(lo), (u32)(hi)), (void)sizeof(char[1 - 2 * (sizeof(lo) != 4 || sizeof(hi) != 4)]))
 static inline void ps1_set_bytes_half_(u8 *p, u16 value) { p[0] = (u8)value; p[1] = (u8)(value >> 8); }
 #define PS1_SET_BYTES_HALF(p, value) ps1_set_bytes_half_((p), (u16)(value))
 #define PS1_SET_BYTE_QUAD_WORD(b0, b1, b2, b3, word) \
@@ -301,7 +298,6 @@ typedef struct { u32 w[5]; } Ps1MatrixRotWords_;
 #define PS1_GET_S8_SCALAR(field) (*(s8 *)&(field))
 #define PS1_COPY_BYTES8_VIEW(dst, src) (*(Ps1Bytes8_ *)&(dst) = *(Ps1Bytes8_ *)&(src))
 #define PS1_COPY_BYTES8_WORDS(dst, lo, hi) (*(Ps1Bytes8_ *)&(dst) = *(Ps1Bytes8_ *)&(lo))
-#define PS1_COPY_BYTES8_HALVES(dst, x, y, z, w) (*(Ps1Bytes8_ *)&(dst) = *(Ps1Bytes8_ *)&(x))
 #define PS1_SET_BYTES_HALF(p, value) (*(u16 *)(p) = (value))
 #define PS1_SET_BYTE_QUAD_WORD(b0, b1, b2, b3, word) (*(u32 *)&(b0) = (u32)(word))
 #define PS1_SET_WORD_BYTE(word, n, v) (((u8 *)&(word))[n] = (v))
