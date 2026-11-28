@@ -2209,8 +2209,7 @@ def promotion_finding(func, final, c, opath, old, old_def, changes, name, promot
     i, was, now = first_difference(want, final)
     hints = "".join(f"; {hint}" for _, _, hint, *_ in changes if hint)
     return refused + [f"{func}: FAKEMATCH body differs from the body promoted in {c[:12]} ({where}): `{was}` -> `{now}`; after the "
-            "promotion only comments, verified PC macro swaps, PS1_RESIDUE insertions with linked-byte proof, shared-header renames "
-            "and [sym] default-name renames may change"
+            "promotion only comments, verified PC macro swaps, shared-header renames and [sym] default-name renames may change"
             + hints]
 
 
