@@ -182,15 +182,23 @@ def excluded(scope, pos):
 
 def row_patterns(scope):
     """What files a claim scope names: ('path', p) exact, ('unit', dir, base), ('any', base)."""
-    # A code span is one path token, including an attached suffix outside its closing backtick. Never recover an exact
-    # claim from a plausible prefix (or via UNIT_FILE/BARE_FILE below). A sentence-ending dot is punctuation.
+    # A suffixed exact file is ambiguous: retain conservative coverage, without recovering an exact
+    # claim through the later scans. Non-file spans (directories, globs, unit/file shorthand) still
+    # reach those scans; only their attached suffix is hidden. Preserve positions for exclusions.
+    pats, spans = set(), []
     def exact_inline(m):
         path, suffix = m.group("path"), m.group("suffix")
         exact = FULL_PATH.fullmatch(path) or SYMBOLS_PATH.fullmatch(path)
-        return m.group(0) if exact and suffix in ("", ".") else " " * len(m.group(0))
+        if exact and suffix not in ("", "."):
+            if not excluded(scope, m.start()):
+                if path.startswith("src/"):
+                    pats.add(("dir", path.rsplit("/", 1)[0] + "/"))
+                else:
+                    pats.add(("any", path.rsplit("/", 1)[-1]))
+            return " " * len(m.group(0))
+        return m.group(0)[:len(m.group(0)) - len(suffix)] + " " * len(suffix) if suffix else m.group(0)
     scope = re.sub(r"(?P<ticks>`+)(?P<path>(?:src/|config/symbols)[^`\n]*)(?P=ticks)"
-                   r"(?P<suffix>[^\s,;:)\]}]*)", exact_inline, scope)
-    pats, spans = set(), []
+                   r"(?P<suffix>[^`\s,;:)\]}]*)", exact_inline, scope)
     for m in (*FULL_PATH.finditer(scope), *SYMBOLS_PATH.finditer(scope)):
         spans.append(m.span())
         if not excluded(scope, m.start()):

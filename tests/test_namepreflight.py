@@ -150,7 +150,26 @@ def test_the_exact_symbols_path_still_names_its_file():
 @pytest.mark.parametrize("path", ["config/symbols.us.main.txt", "src/main/game.c"])
 @pytest.mark.parametrize("suffix", [".bak", "~", "+x", "/child"])
 def test_chkharden1_suffixed_inline_path_is_no_exact_claim(path, suffix):
-    assert namepreflight.row_patterns(f"m7-test r1: `{path}`{suffix}") == set()
+    pats = namepreflight.row_patterns(f"m7-test r1: `{path}`{suffix}")
+    assert ("path", path) not in pats
+    assert namepreflight.covers(pats, path)
+
+
+@pytest.mark.parametrize("span,directory", [("src/pc/functest/", "src/pc/functest/"),
+                                             ("src/ovl/st08/**", "src/ovl/st08/")])
+def test_chkharden1fix_inline_directory_and_glob_keep_coverage(span, directory):
+    assert ("dir", directory) in namepreflight.row_patterns(f"m7-test r1: `{span}` fixtures")
+
+
+def test_chkharden1fix_suffix_does_not_swallow_adjacent_inline_file():
+    pats = namepreflight.row_patterns("st08 `src/pc/functest/functest.h`/`main.c`")
+    assert ("path", "src/pc/functest/functest.h") not in pats
+    assert namepreflight.covers(pats, "src/pc/functest/functest.h")
+    assert namepreflight.covers(pats, "src/ovl/st08/main.c")
+
+
+def test_chkharden1fix_suffixed_exclusion_stays_excluded():
+    assert not namepreflight.covers(namepreflight.row_patterns("except `src/main/game.c`.bak"), "src/main/game.c")
 
 
 @pytest.mark.parametrize("path", ["config/symbols.us.main.txt", "src/main/game.c"])
