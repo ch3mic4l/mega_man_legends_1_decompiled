@@ -397,7 +397,7 @@ static void run_copy(const char *unit, u32 rows, InitFn *fn) {
         base[rec + 0] = 0x41;
         base[rec + 1] = 0x77;
         base[rec + 8] = 0x10;
-        wr16(base + rec + 0x14, 0x8001);
+        wr16(base + rec + 0x14, 0x9001);
         wr16(base + rec + 0x16, 0x0123);
         wr16(base + rec + 0x18, 0xFFFE);
         wr16(base + rec + 0x1A, 0x5555);
@@ -437,20 +437,20 @@ static void run_copy(const char *unit, u32 rows, InitFn *fn) {
         wr16(e + 0x4E, (u16)-0x400);
         wr16(e + 0x50, 0xFFE);
         e[2] = 0;
-        wr16(e + 0xAC, 0x8001);
+        wr16(e + 0xAC, 0x9001);
         wr16(e + 0xAE, 0x0123);
         wr16(e + 0xB0, 0xFFFE);
-        wr32(e + 0x1C, 0x80010000u);
+        wr32(e + 0x1C, 0x90010000u);
         wr32(e + 0x20, 0x01230000u);
         wr32(e + 0x24, 0xFFFE0000u);
-        wr32(e + 0x34, 0x80010000u);
+        wr32(e + 0x34, 0x90010000u);
         wr32(e + 0x38, 0x01230000u);
         wr32(e + 0x3C, 0xFFFE0000u);
         wr32(e + 0x40, 0xCAFEF00Du);
         for (k = 0; k < 6; k++) {
             static const u32 at[6] = {0x2C, 0xD4, 0xDC, 0xE4, 0xEC, 0x14};
 
-            wr32(e + at[k], 0x01238001u);
+            wr32(e + at[k], 0x01239001u);
             wr32(e + at[k] + 4, 0x5555FFFEu);
         }
         wr32(e + 0xB4, 0x808080);
