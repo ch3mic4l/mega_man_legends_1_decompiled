@@ -64,7 +64,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-padphase2fix r1 (mml-m7-padphase2fix-r1, branch `lane4`): `src/pc/padtest/padtest.c`, `src/pc/runtime/pad_phase.c` | released: committed on `lane4` (m7-padphase2fix r1): fixed all 9 extentlint sites in `src/pc/padtest/padtest.c` and `src/pc/runtime/pad_phase.c` (0 findings on full range); pinned-tip `make pc-san-test-farm` run; farm test: lane tip (orchestrator) |
 | decomp | m7-stperm4 r1 (mml-m7-stperm4-r1): `docs/hard/hard-m7-stperm4.md`, `src/ovl/st05/text_80116F7C.c`, `src/ovl/st05/text_8011A194.c`, `src/ovl/st13/text_80104F90.c`, `src/ovl/st14/text_8010CB98.c`, `src/ovl/st17/text_8010C36C.c`, `src/ovl/st19/text_80107898.c`, `src/ovl/st1a/text_8011C870.c` | released: 45 farm searches collected, all 19 rows dispositioned, no promotions; farm test: lane tip (orchestrator) |
 | decomp | m7-stperm5 r1 (mml-m7-stperm5-r1): `docs/claims.md`, `docs/hard/hard-m7-stperm5.md`, `src/ovl/st03/text.c`, `src/ovl/st04/text_801061D8.c`, `src/ovl/st05/text_8012B314.c` | released: all three rows excluded by brief item 2 (same-body 2026-11-22 farm runs); fresh BASE figures recorded, no promotions; farm test: lane tip (orchestrator) |
-| decomp | m7-decarry1 r1 (mml-m7-decarry1-r1): `docs/claims.md`, `docs/hard/hard-m7-stperm4.md`, `tools/flowreport.py` (servbot_runnable docstring only) | LIVE: three carried documentation findings; no farm test required by brief |
+| decomp | m7-decarry1 r1 (mml-m7-decarry1-r1): `docs/claims.md`, `docs/hard/hard-m7-stperm4.md`, `tools/flowreport.py` (servbot_runnable docstring only) | released: three carried documentation findings corrected; no farm test required by brief |
 
 ## Coordination point: `game_80037534.c`
 

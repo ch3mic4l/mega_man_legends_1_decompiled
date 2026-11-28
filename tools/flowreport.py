@@ -607,7 +607,7 @@ def servbot_runnable(db_path, queue, events_path=None, core=None, now=None, role
     dependencies' finish, their pre-review check's pass,
     its last `servbot after` (a CHANGES dependency replaced) and the moment any task whose claims overlap its own stopped holding them
     (released_claims_at: finished, failed, cancelled or released while running, parked or ready); a blocked wait is never charged to a coder.
-    None when Servbot's module or database cannot be read (the free-coder check is then skipped)."""
+    None when Servbot's module or database cannot be read (the free-coder and ready-review checks are then skipped)."""
     core = core or servbot_core()
     if core is None or not Path(db_path).is_file():
         return None
