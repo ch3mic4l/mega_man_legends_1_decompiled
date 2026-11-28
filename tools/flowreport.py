@@ -310,18 +310,37 @@ def label_config(doc):
         except core.Usage as e:
             raise CollectError(str(e)) from e
     else:
-        # Mirror parse_models' label expansion. Aliases may target real models only.
+        # Mirror parse_models' validation too: malformed config is a collection error.
         models = {}
         raw = SERVBOT_DEFAULT_MODELS if raw is None else raw
-        for name, spec in raw.items():
-            if "model" not in spec:
+        try:
+            if not isinstance(raw, dict) or not raw:
+                raise ValueError("models must be a nonempty mapping")
+            for name, spec in raw.items():
+                if not isinstance(name, str) or not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]*", name):
+                    raise ValueError(f"unusable model name {name!r}")
+                if not isinstance(spec, dict):
+                    raise ValueError(f"model {name}: needs agent or model mapping")
+                if "model" in spec:
+                    continue
+                if set(spec) - {"agent", "provider"} or spec.get("agent") not in ("claude", "codex", "agy"):
+                    raise ValueError(f"model {name}: needs agent claude, codex or agy; an alias needs model")
                 agent = spec["agent"]
-                models[name] = {"agent": agent, "provider": spec.get("provider", {
-                    "claude": "anthropic", "codex": "openai", "agy": "google"}[agent]).strip()}
-        for name, spec in raw.items():
-            if "model" in spec:
-                models[name] = dict(models[spec["model"]], alias_of=spec["model"],
-                                    effort=effort_mirror(efforts, spec.get("effort")), labels=label_values_mirror(spec.get("labels")))
+                provider = spec.get("provider", {"claude": "anthropic", "codex": "openai", "agy": "google"}[agent])
+                if not isinstance(provider, str) or not provider.strip():
+                    raise ValueError(f"model {name}: provider must be a name")
+                models[name] = {"agent": agent, "provider": provider.strip()}
+            for name, spec in raw.items():
+                if "model" in spec:
+                    if set(spec) - {"model", "effort", "labels"}:
+                        raise ValueError(f"alias {name}: may have only model, effort and labels")
+                    target = spec["model"]
+                    if not isinstance(target, str) or target not in models or "model" in raw[target]:
+                        raise ValueError(f"alias {name}: model {target!r} is not a real model of models")
+                    models[name] = dict(models[target], alias_of=target,
+                                        effort=effort_mirror(efforts, spec.get("effort")), labels=label_values_mirror(spec.get("labels")))
+        except (KeyError, ValueError, TypeError) as e:
+            raise CollectError(f"models: {e}") from e
     return {"models": models, "efforts": efforts}
 
 

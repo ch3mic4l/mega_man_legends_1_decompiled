@@ -138,18 +138,33 @@ def test_a_tracked_edit_made_during_the_gate_leaves_head_unchanged_and_is_not_gr
     assert "GATE: tracked files differ from" in log and log.splitlines()[-1] == "GATE60 FAILED"
 
 
-def test_the_users_own_edits_in_the_three_allowed_files_keep_the_gate_runnable(repo):
-    # master's ~/MML1 carries the user's uncommitted edits in these three; none is a gate input (printed as a note)
+@pytest.mark.parametrize("config", ["servbot.yaml", "team-profiles.yaml"])
+def test_dirty_tracked_team_config_fails_the_gate_before_builds(repo, config):
     r, run = repo
     (r / "config").mkdir()
-    (r / "config/servbot.yaml").write_text("a: 1\n")
+    path = r / "config" / config
+    path.write_text("a: 1\n")
     sh(r, "add", "-A")
-    sh(r, "commit", "-qm", "servbot")
-    (r / "config/servbot.yaml").write_text("a: 2\n")
+    sh(r, "commit", "-qm", "team config")
+    path.write_text("a: 2\n")
+    p, cmds = run("gate.sh", "11")
+    log = (r / ".team/orch/gate11.log").read_text()
+    assert "GATE: tracked files differ from" in log and f"config/{config}" in log
+    assert log.splitlines()[-1] == "GATE60 FAILED"
+    assert not any(c.startswith(("python", "ninja", "make", "gate_pytest")) for c in cmds)
+
+
+def test_the_users_own_edit_in_team_sh_keeps_the_gate_runnable(repo):
+    r, run = repo
+    path = r / "tools/team.sh"
+    path.write_text("# original\n")
+    sh(r, "add", "-A")
+    sh(r, "commit", "-qm", "team launcher")
+    path.write_text("# local edit\n")
     head = sh(r, "rev-parse", "HEAD")
     p, cmds = run("gate.sh", "11")
     log = (r / ".team/orch/gate11.log").read_text()
-    assert "GATE: note: uncommitted edits in allowed files (not gate inputs): config/servbot.yaml" in log
+    assert "GATE: note: uncommitted edits in allowed files (not gate inputs): tools/team.sh" in log
     assert log.splitlines()[-1] == f"GATE60 GREEN {head[:len(log.split()[-1])]}"
 
 

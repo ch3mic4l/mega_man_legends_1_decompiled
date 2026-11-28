@@ -2545,3 +2545,26 @@ def test_flowalias_label_inheritance_and_overrides(tmp_path, monkeypatch, fallba
         expected = core.labels_mismatch(cfg, core.task_labels(cfg, row), oracle) is None
         assert fr.task_matches(c, row) == expected
         assert fr.task_matches(c, dict(row, labels=labels)) == expected
+
+
+@pytest.mark.parametrize("models,reason", [
+    (["codex"], "models"),
+    ({"alias": {"effort": "high"}}, "agent"),
+    ({"real": {"agent": "codex"}, "alias": {"model": "real", "labels": {"pool": []}}}, "label"),
+    ({"real": {"agent": "codex", "provider": 12}}, "provider"),
+    ({"real": {"agent": "codex"}, "alias": {"model": "missing"}}, "model"),
+    ({"real": "codex"}, "agent"),
+])
+def test_malformed_models_are_collection_errors(env, tmp_path, monkeypatch, capsys, models, reason):
+    import yaml
+    monkeypatch.setattr(fr, "servbot_core", lambda: None)
+    cfgdir = tmp_path / "bad-models" / "config"
+    cfgdir.mkdir(parents=True)
+    (cfgdir / "servbot.yaml").write_text(yaml.safe_dump({"models": models, "panes": {}}))
+    with pytest.raises(fr.CollectError, match=reason):
+        fr._servbot_coders(cfgdir.parent)
+    monkeypatch.setattr(fr, "collect", lambda *a: fr._servbot_coders(cfgdir.parent))
+    assert fr.main(env["argv"]) == 2
+    err = capsys.readouterr().err
+    assert err.startswith("flowreport: error: ") and reason in err
+    assert len(err.splitlines()) == 1 and "Traceback" not in err
