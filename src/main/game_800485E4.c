@@ -28,6 +28,10 @@
 #define MOJI_PRIM_PTR ((u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)))
 
 extern s8 Game_stage[]; /* the stage number and its sub-number, two bytes */
+/* The display-buffer address: a scalar, addressed by lui/%lo (config/compilers.yaml absolute_externs: D1 amendment 2026-11-27, the twenty-eighth, user 2026-11-27
+ * mainq1 Q1), as in game.c; the other main files keep the [] form. Moji_sub_0A_frame_flash loads it once for both reads of its last addPrim, which only a scalar
+ * gives; the file's other readers read it directly (each still MATCHES). */
+extern u32 D_80098934;
 
 /* DATA-OK: code, not data. The hex literals here are field offsets, scratchpad addresses and masks; the unit passed the hygiene check's 1024-literal
  * limit as more of its functions became C. */
@@ -4832,7 +4836,7 @@ s32 Cd_is_reading(void);
 /* link a primitive into layer `layer` of the current DispBuf's ordering table, the buffer's address read once per link into a pointer
  * of the link's own block (cc1 then reads the primitive's tag before the address, as the original does; a plain block, as
  * `do { } while (0)` gives cc1 a loop and 104 differing lines) */
-#define MOJI_LINK_OWN(layer, p) { MojiDB *link_db = PS1_P(MojiDB, D_80098934[0]); addPrim(&link_db->ot[layer], p); }
+#define MOJI_LINK_OWN(layer, p) { MojiDB *link_db = PS1_P(MojiDB, D_80098934); addPrim(&link_db->ot[layer], p); }
 
 /* the next free primitive (scratchpad 0x70) and the display buffer's number (scratchpad 0) */
 #define MOJI_NEXT (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)))
@@ -8228,7 +8232,7 @@ void Moji_draw_window_background(MojiSlot *r) {
     PS1_P(POLY_G4, r->prim[5])->y2 = r->y + r->quad[7];
     PS1_P(POLY_G4, r->prim[5])->x3 = r->x + r->quad[6] + 1;
     yv = r->y + r->quad[7] + 1;
-    db_addr = D_80098934[0]; /* the asm loads the buffer pointer BEFORE the last vertex store (t8g r4: a primitive over the variable shows it) */
+    db_addr = D_80098934; /* the asm loads the buffer pointer BEFORE the last vertex store (t8g r4: a primitive over the variable shows it) */
     PS1_P(POLY_G4, r->prim[5])->y3 = yv;
     addPrim(MOJI_LAYER_WORD(db_addr, r->layer), PS1_P(POLY_G4, r->prim[2]));
     addPrim(MOJI_LAYER_WORD(db_addr, r->layer), PS1_P(POLY_G4, r->prim[3]));
@@ -8248,7 +8252,7 @@ void Moji_draw_window_background(MojiSlot *r) {
     DR_MODE *opaque = PS1_P(DR_MODE, at);
     *prim_ptr = at + 0xC;
     SetDrawMode(opaque, 0, 0, GetTPage(0, 0, 0x3C0, 0x100), NULL);
-    db_addr = D_80098934[0];
+    db_addr = D_80098934;
     addPrim(MOJI_LAYER_WORD(db_addr, r->layer), opaque);
     }
     PS1_P(POLY_F4, r->prim[1])->x0 = r->x + r->quad[0];
@@ -8264,7 +8268,7 @@ void Moji_draw_window_background(MojiSlot *r) {
     *prim_ptr = pp + 0xC;
     mode = PS1_P(DR_MODE, pp);
     SetDrawMode(mode, 0, 0, GetTPage(0, 2, 0x3C0, 0x100), NULL);
-    db_addr = D_80098934[0];
+    db_addr = D_80098934;
     addPrim(MOJI_LAYER_WORD(db_addr, r->layer), mode);
 }
 #undef MOJI_LAYER_WORD
@@ -8322,10 +8326,9 @@ void Moji_sub_01_frame_anim(MojiSlot *m) {
 /* A MojiDrawFn (the draw handler at 0x8008AAE8: D_8008AAC0[10]), the flash of a window frame: one semi-transparent flat quad (prim[0], 0x18 bytes) with the colour bytes +0xB0..+0xB2 and the
  * corners quad[0..7] as they are (no window origin added) is linked into the layer's ordering table between two DR_MODEs (the texture page at 0x3C0, 0x100) that follow it:
  * the first is linked before the quad, the second after, so the quad is drawn between them (the second one has the transparency mode 2: GetTPage(0, 2, ..)).
- * FUNCTIONAL: the best C is 305 permuter points from the asm (the third link's display-buffer load: the asm loads the buffer pointer once for both of its table reads, the C either reloads
- * it or caches the symbol's address in a register); docs/hard-ptrorder.md. Equivalence test: src/pc/functest/Moji_sub_0A_frame_flash.c. Named as sub-opcode 10 of the table D_8008AAC0,
- * as Moji_sub_01_frame_anim is sub-opcode 1. */
-#ifdef NON_MATCHING
+ * The third link's two table reads share one load of D_80098934: only the scalar declaration does that (cc1 keeps a fixed scalar across the store into the
+ * primitive), with lui/%lo addressing from the D1 amendment of 2026-11-27 (the twenty-eighth, user 2026-11-27 mainq1 Q1, m7-mainq2; before it, tools/diff.py --nonmatching: 7 differing lines, score 325). Equivalence test:
+ * src/pc/functest/Moji_sub_0A_frame_flash.c. Named as sub-opcode 10 of the table D_8008AAC0, as Moji_sub_01_frame_anim is sub-opcode 1. */
 void Moji_sub_0A_frame_flash(MojiSlot *slot) {
     u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
     u32 second_mode_addr;
@@ -8345,7 +8348,7 @@ void Moji_sub_0A_frame_flash(MojiSlot *slot) {
     mode = PS1_P(DR_MODE, *prim_ptr);
     *prim_ptr = PS1_A(mode + 1);
     SetDrawMode(mode, 0, 0, GetTPage(0, 0, 0x3C0, 0x100), NULL);
-    db = PS1_P(MojiDB, D_80098934[0]);
+    db = PS1_P(MojiDB, D_80098934);
     addPrim(&db->ot[slot->layer], mode);
     PS1_P(POLY_F4, slot->prim[0])->x0 = slot->quad[0];
     PS1_P(POLY_F4, slot->prim[0])->y0 = slot->quad[1];
@@ -8360,11 +8363,8 @@ void Moji_sub_0A_frame_flash(MojiSlot *slot) {
     *prim_ptr = second_mode_addr + 0xC;
     mode = PS1_P(DR_MODE, second_mode_addr);
     SetDrawMode(mode, 0, 0, GetTPage(0, 2, 0x3C0, 0x100), NULL);
-    addPrim(&PS1_P(MojiDB, D_80098934[0])->ot[slot->layer], mode);
+    addPrim(&PS1_P(MojiDB, D_80098934)->ot[slot->layer], mode);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_sub_0A_frame_flash);
-#endif
 
 /* The frame command's step (b7D = 0 then 2): at 0 it reads the half-size from the text (the byte after the command), skips the 3 bytes, sets the frame's half-width and half-height (+0xB4,
  * +0xB6), marks D_80098A58 (bit 0x200000) and fills the frame's four corners around the origin, the width and height in 12-pixel cells (+0x7E/+0x7F) past it; at 2 it changes the flags
@@ -9265,7 +9265,6 @@ void Hud_draw_sprite(u8 *rec, s32 x, s32 y, u32 size) {
     POLY_FT4 *p;
     s32 x0, y0, x1, y1;
     u32 *cursor;
-    u32 *disp;
     u32 u, v;
 
     if ((size & 0xFFFF) != 0) {
@@ -9302,71 +9301,60 @@ void Hud_draw_sprite(u8 *rec, s32 x, s32 y, u32 size) {
     p->v2 = v + th;
     p->u3 = u + tw;
     p->v3 = v + th;
-    disp = D_80098934;
-    addPrim(&PS1_P(DispBuf, disp[0])->ot, p);
+    addPrim(&PS1_P(DispBuf, D_80098934)->ot, p);
 }
 
-/* Draws the 2D sprite record `rec` like Hud_draw_sprite (a POLY_FT4 at the offset (x, y), `size` overriding the on-screen size), but with the colour word `extra` (its low 24 bits: red, green, blue)
- * instead of the record's own. As in the asm, the texture page is read before the sums and the display buffer pointer before the right-edge x and texture page stores.
- * In Hud_draw_sprite's plain statement order the PS1 build matches byte for byte (m7-frc3), but that C reads D_80098934 after those stores (another result
- * when it lies inside the primitive), and its two word stores over r0..code and u0/v0/clut have no allowed macro (devicelint D16); docs/hard/hard-m7-frc3.md. */
-#ifdef NON_MATCHING
+/* Draws the 2D sprite record `rec` like Hud_draw_sprite (a POLY_FT4 at the offset (x, y), `size` overriding the on-screen size), but with the colour word `extra`
+ * (its low 24 bits: red, green, blue) instead of the record's own. Hud_draw_sprite's plain statement order (m7-frc3), with no carry temp (user 2026-11-27, m7-mainq1). */
+/* FAKEMATCH(ps1-split, edited body): the colour word and the record's u/v/clut word are stored whole (one sw each, the second from one lw), through PS1_SET_BYTE_QUAD_WORD and PS1_GET/SET_BYTE_BYTE_HALF_WORD, and the tag word through PS1_SET_TAG_WORD (user 2026-11-19, R1). It stays FAKEMATCH, like Hud_draw_sprite, not plain MATCHING: no plain-MATCHING ruling covers those word stores (2026-11-27, user 2026-11-27 mainq1 Q2 "Keep FAKEMATCH") */
 void Hud_draw_sprite_coloured(u8 *rec, s32 x, s32 y, u32 size, u32 extra) {
-    u16 page;
-    s32 offx = *(s16 *)(rec + 4); /* PS1-layout */
-    s32 offy = *(s16 *)(rec + 6); /* PS1-layout */
-    s32 tw = *(s16 *)(rec + 8); /* PS1-layout */
-    s32 th = *(s16 *)(rec + 0xA); /* PS1-layout */
-    s32 w, h;
+    HudSprite *spr = (HudSprite *)rec;
+    s32 offx = spr->offx;
+    s32 offy = spr->offy;
+    s32 tw = (s16)spr->size; /* the width halfword read signed, as in Hud_draw_sprite (without the cast: 1 differing line) */
+    s32 th = spr->h;
+    s32 width, height;
     POLY_FT4 *p;
-    DispBuf *db;
     s32 x0, y0, x1, y1;
-    u32 *disp;
-    u8 u, v;
+    u32 *cursor;
+    u32 u, v;
 
     if ((size & 0xFFFF) != 0) {
-        w = size & 0xFF;
-        h = (size & 0xFFFF) >> 8;
+        width = size & 0xFF; /* the low byte (without the mask: 1 differing line) */
+        height = (size & 0xFFFF) >> 8;
     } else {
-        w = tw;
-        h = th;
+        width = tw;
+        height = th;
     }
-    u = rec[0xC]; /* PS1-layout */
-    v = rec[0xD]; /* PS1-layout */
-    p = PS1_P(POLY_FT4, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(p + 1);
-    *(u32 *)p = 0x09000000; /* tag: 9 words, no link yet */
-    *(u32 *)&p->r0 = (extra & 0xFFFFFF) | 0x2C000000;
-    *(u32 *)&p->u0 = *(u32 *)(rec + 0xC); /* PS1-layout */
-    /* device: carry temp across a store, refused 2026-11-02 */
-    page = *(u16 *)(rec + 0x12); /* PS1-layout */
+    u = spr->u;
+    v = spr->v;
+    cursor = MEMMAP_PTR(SCRATCHPAD(0x70)); /* the primitive cursor word */
+    p = PS1_P(POLY_FT4, *cursor);
+    *cursor = PS1_A(p + 1);
+    PS1_SET_TAG_WORD(p->tag, 0x09000000); /* tag: 9 words, no link yet */
+    PS1_SET_BYTE_QUAD_WORD(p->r0, p->g0, p->b0, p->code, (extra & 0xFFFFFF) | 0x2C000000);
+    PS1_SET_BYTE_BYTE_HALF_WORD(p->u0, p->v0, p->clut, PS1_GET_BYTE_BYTE_HALF_WORD(spr->u, spr->v, spr->clut));
     x0 = x + offx;
     y0 = y + offy;
-
-    x1 = x0 + w;
-    y1 = y0 + h;
+    x1 = x0 + width;
+    y1 = y0 + height;
+    p->tpage = spr->tpage;
     p->x0 = x0;
     p->y0 = y0;
+    p->x1 = x1;
     p->y1 = y0;
     p->x2 = x0;
     p->y2 = y1;
+    p->x3 = x1;
     p->y3 = y1;
     p->u1 = u + tw;
     p->v1 = v;
     p->u2 = u;
     p->v2 = v + th;
-    disp = D_80098934;
     p->u3 = u + tw;
     p->v3 = v + th;
-    db = PS1_P(DispBuf, *disp);
-    p->x1 = x1;
-    p->x3 = x1;
-    p->tpage = page;
-    addPrim(&db->ot, p);
+    addPrim(&PS1_P(DispBuf, D_80098934)->ot, p);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Hud_draw_sprite_coloured);
-#endif
 
 extern u8 Hud_life_gauge_blink[]; /* byte +0xC of HUD record 0; [] preserves absolute addressing */
 
@@ -9937,7 +9925,6 @@ void Map_view_draw_cells(RectU16 *pos, RectU16 *size, RectU16 *first_cell, RectU
     s32 scale, ang, i, j, idx, spad0;
     u32 ox, oy, y3;
     P_TAG *ot;
-    u32 *disp = D_80098934; /* the display-buffer index word */
 
     /* Every load below is made where the asm makes it, relative to the stores to the primitives (Map_view_draw_cells.s: 8005E17C frame, 8005E1A0..1C8 the table row
      * and the pointer, the first stores, 8005E1E4 the row index again, 8005E204..284 the ten loads after the gouraud quad's five words, 8005E3A8..3B8 the
@@ -9975,7 +9962,7 @@ void Map_view_draw_cells(RectU16 *pos, RectU16 *size, RectU16 *first_cell, RectU
     g->y2 = ((rcos(ang + 0x600) * 4 + 0x800) >> 12) + oy;
     g->x3 = ((rsin(ang - 0x600) * 4 + 0x800) >> 12) + ox;
     y3 = ((rcos(ang - 0x600) * 4 + 0x800) >> 12) + oy;
-    ot = &PS1_P(DispBuf, *disp)->ot;
+    ot = &PS1_P(DispBuf, D_80098934)->ot;
     spad0 = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
     PS1_ORDER();
     g->y3 = y3;
@@ -9990,7 +9977,7 @@ void Map_view_draw_cells(RectU16 *pos, RectU16 *size, RectU16 *first_cell, RectU
         area = PS1_P(DR_AREA, packet_address);
         SetDrawArea(area, &D_80098050[spad0]);
         PS1_ORDER();
-        ot = &PS1_P(DispBuf, *disp)->ot;
+        ot = &PS1_P(DispBuf, D_80098934)->ot;
         addPrim(ot, area);
     }
 
@@ -10158,7 +10145,7 @@ void Map_view_draw_cells(RectU16 *pos, RectU16 *size, RectU16 *first_cell, RectU
                 break;
             }
             PS1_ORDER();
-            ot = &PS1_P(DispBuf, *disp)->ot;
+            ot = &PS1_P(DispBuf, D_80098934)->ot;
             addPrim(ot, q);
         }
     }
@@ -10176,7 +10163,7 @@ void Map_view_draw_cells(RectU16 *pos, RectU16 *size, RectU16 *first_cell, RectU
         r.h = frame->h;
         SetDrawArea(area, &r);
         PS1_ORDER();
-        ot = &PS1_P(DispBuf, *disp)->ot;
+        ot = &PS1_P(DispBuf, D_80098934)->ot;
         addPrim(ot, area);
     }
 }
@@ -10204,7 +10191,6 @@ typedef struct {
 void Map_draw_marker_frame(RectU16 *rect) {
     PolyF4 *poly = PS1_P(PolyF4, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
     DispBuf *buf;
-    u32 *disp; /* the extern's address in a local: found with the permuter, it decides where cc1 puts the load */
 
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(poly + 1);
     *(u32 *)poly = 0x05000000;
@@ -10213,8 +10199,7 @@ void Map_draw_marker_frame(RectU16 *rect) {
     poly->x1 = poly->x3 = rect->x + rect->w;
     poly->y0 = poly->y1 = rect->y; /* (the same: 3 differing lines with a cached local) */
     poly->y2 = poly->y3 = rect->y + rect->h;
-    disp = D_80098934;
-    buf = PS1_P(DispBuf, disp[0]);
+    buf = PS1_P(DispBuf, D_80098934);
     addPrim(&buf->ot, poly);
 }
 
@@ -10248,7 +10233,7 @@ void Map_backdrop_draw(RectU16 *unused) {
         PS1_SET_BYTE_QUAD_WORD(quad->r1, quad->g1, quad->b1, quad->pad0, Map_backdrop_colors[i].c1);
         PS1_SET_BYTE_QUAD_WORD(quad->r2, quad->g2, quad->b2, quad->pad1, Map_backdrop_colors[i].c2);
         corner3 = Map_backdrop_colors[i].c3;
-        dbp = D_80098934[0];
+        dbp = D_80098934;
         quad->x0 = quad->x2 = 0;
         quad->x1 = quad->x3 = 0x140;
         quad->y0 = quad->y1 = 60 * (2 * i);

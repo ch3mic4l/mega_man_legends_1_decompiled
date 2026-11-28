@@ -38,6 +38,11 @@ class Fake:
     def gate_running(self):
         return self.gate
 
+    tree = "tree-1"                                           # m7-mergefail1: master's HEAD + status fingerprint
+
+    def tree_state(self):
+        return self.tree
+
     # m7-tiptest1: the NO VERDICT retest (no failed tips unless a test sets them)
     failed = None
     jobs = {}
@@ -429,6 +434,66 @@ def test_a_conflict_or_a_dry_run_holds_nothing():
     sh = Fake([dict(T243)], rc=1, output="MERGE CONFLICT in decomp: docs/x.md (merge left open for the orchestrator)\n")
     assert "MERGE CONFLICT" in am.step(sh, "mml", "m")[0] and not sh.held
     assert "MERGE CONFLICT" in am.step(sh, "mml", "m")[0] and len(sh.ran) == 2
+
+
+REFUSED = ("error: Your local changes to the following files would be overwritten by merge:\n\tconfig/servbot.yaml\n"
+           "Aborting\nMERGE REFUSED (git: error: Your local changes to the following files would be overwritten by merge: "
+           "config/servbot.yaml Please commit your changes or stash them before you merge. Aborting Merge with strategy ort failed.) "
+           "in decomp (nothing touched; the tip stays open; see x)\n")
+
+
+def test_mergefail1_a_refused_merge_is_reported_and_held_until_the_tree_or_revision_changes():
+    """mergetip.sh's MERGE REFUSED line: one merge FAILED event naming it (the wake), the tip held with the line as its reason like a
+    CHECK FAILED one; later polls on the same tree pass it over (said once); a changed master tree (cleaned by the orchestrator) or a new
+    revision merges it again. Failing control at BASE: the hold was CHECK FAILED only, so every poll merged and woke again."""
+    sh, notes = Fake([dict(T243)], rc=1, output=REFUSED), []
+    event, _ = am.step(sh, "mml", "m", note=notes.append)
+    assert event.startswith(f"AUTOMERGE merge FAILED decomp {'4' * 40} (tip t243): MERGE REFUSED (git: error: Your local changes")
+    h = sh.held["t243"]
+    assert (h["rev"], h["said"], h["lane"], h["tree"]) == ("4" * 40, False, "decomp", "tree-1")
+    assert h["why"] == REFUSED.splitlines()[-1] and h["since"] > 0
+    for _ in range(3):
+        assert am.step(sh, "mml", "m", note=notes.append) is None
+    assert len(sh.ran) == 1 and len(notes) == 1 and "git refused" in notes[0] and "MERGE REFUSED" in notes[0]
+    sh.tree, sh.rc, sh.output = "tree-2", 0, "ok\n"                # the orchestrator cleaned master's tree: retried, merged
+    assert am.step(sh, "mml", "m")[0] == f"AUTOMERGE merged decomp {'4' * 40} (tip t243) as abc1234"
+    assert sh.held == {} and len(sh.ran) == 2
+    sh.rc, sh.output = 1, REFUSED                                     # refused again, then a new revision of the tip: merged again
+    am.step(sh, "mml", "m")
+    sh.tips, sh.rc, sh.output = [dict(T243, rev="5" * 40)], 0, "ok\n"
+    assert am.step(sh, "mml", "m")[0] == f"AUTOMERGE merged decomp {'5' * 40} (tip t243) as abc1234" and sh.held == {}
+
+
+def test_mergefail1_an_unreadable_tree_never_holds_a_refusal_for_good():
+    """tree_state() None (git failed) at the refusal or at a later poll: the hold ends at the next poll (retried, one wake per try)."""
+    sh = Fake([dict(T243)], rc=1, output=REFUSED)
+    sh.tree = None
+    am.step(sh, "mml", "m")
+    assert sh.held["t243"]["tree"] is None
+    am.step(sh, "mml", "m")
+    assert len(sh.ran) == 2
+
+
+def test_mergefail1_shell_tree_state_follows_head_and_the_worktree(tmp_path):
+    def g(*a):
+        subprocess.run(["git", *a], cwd=tmp_path, check=True, capture_output=True)
+    g("init", "-q", "-b", "master")
+    g("config", "user.name", "t")
+    g("config", "user.email", "t@example.invalid")
+    (tmp_path / "a.txt").write_text("1\n")
+    g("add", "a.txt")
+    g("commit", "-qm", "1")
+    sh = am.Shell(tmp_path)
+    s1 = sh.tree_state()
+    assert s1 and sh.tree_state() == s1
+    (tmp_path / "a.txt").write_text("dirty\n")
+    s2 = sh.tree_state()
+    assert s2 != s1
+    (tmp_path / "a.txt").write_text("1\n")
+    assert sh.tree_state() == s1
+    (tmp_path / "new.txt").write_text("u\n")                           # an untracked file can refuse a merge too
+    assert sh.tree_state() != s1
+    assert am.Shell(tmp_path / "missing").tree_state() is None
 
 
 def test_main_wakes_once_for_a_check_failed_revision(monkeypatch, tmp_path, capsys):

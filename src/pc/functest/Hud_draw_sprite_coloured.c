@@ -1,10 +1,12 @@
 /* DATA-OK: synthetic fixtures and assembly-derived offsets, no game data.
- * Test of the FUNCTIONAL `Hud_draw_sprite_coloured` (src/main/game_800485E4.c).
+ * Test of `Hud_draw_sprite_coloured` (src/main/game_800485E4.c).
  * Contract: builds one textured sprite primitive at the scratchpad cursor (word 0x70, advanced by 0x28) from a sprite record, its size
  * from the argument or the record, and links it into D_80098934's ordering-table entry +0x78.
  * Provenance: the model follows the asm (Hud_draw_sprite_coloured.s), loads and stores in order.
- * Aliasing: the record over the primitive (its +0xC word and +0x12 halfword are read after earlier stores), D_80098934 inside the
- * primitive at +0x10, +0x14 and +0x20 (read between the stores), and db +0x78 on each primitive word, besides all apart.
+ * Aliasing: the record over the primitive (its +0xC word and +0x12 halfword are read after earlier stores), the primitive right before
+ * or right after D_80098934, and db +0x78 on each primitive word, besides all apart. D_80098934 is never inside the primitive: it is
+ * the display-buffer pointer, which no primitive overlaps on hardware (user 2026-11-27, m7-mainq1; the earlier fixture placed it at
+ * +0x10, +0x14 and +0x20, which only a carry temp satisfied).
  * Whole RAM and scratchpad must agree with the model.
  * Mutant: `v + th` -> `v + tw` fails. */
 #include "functest.h"
@@ -69,28 +71,17 @@ void functest_Hud_draw_sprite_coloured(void) {
         unsigned mode = n % 4, sub = (n / 4) % 10;
         u32 rec = 0x140000u + (rng() & 0xfffc), p = 0x120000u + (rng() & 0xfffc), db = 0x100000u + (rng() & 0xfffc);
         u32 size = (n / 40) % 9 < 8 ? sizes[(n / 40) % 9] : rng(), extra = rng() | 0x01000000u;
-        s32 x = (s32)rng() >> (rng() & 31), y = (s32)rng() >> (rng() & 31), offy, h;
+        s32 x = (s32)rng() >> (rng() & 31), y = (s32)rng() >> (rng() & 31);
         memcpy(ps1ram, initial, sizeof(initial));
         memset(g_scratch, 0x5c ^ (u8)n, PS1_SCRATCH_SIZE);
         switch (mode) {
         case 1: rec = p + 4 * (sub + 7) - 0x2c; break; /* rec = p - 0x10 .. p + 0x14 (4-byte steps over the primitive) */
-        case 2: p = DBPTR - 4 * (sub % 3 == 0 ? 4 : sub % 3 == 1 ? 5 : 8); break; /* D_80098934 at p + 0x10 / 0x14 / 0x20 */
+        case 2: p = sub % 2 == 0 ? DBPTR - 0x28 : DBPTR + 4; break; /* the primitive ends at D_80098934 / starts right after it */
         case 3: db = p + 4 * sub - 0x78; break; /* db + 0x78 on the primitive's word sub */
         default: break;
         }
         put32(g_scratch + 0x70, PS1_KSEG0_BASE | p);
-        if (mode != 2) put32(ps1ram + DBPTR, PS1_KSEG0_BASE | db);
-        else {
-            /* the word read between the stores must be a RAM address whichever half is late: high halves 0x8010..0x801D */
-            offy = sh16(get16(ps1ram + rec + 6));
-            h = (size & 0xffff) != 0 ? (s32)((size & 0xffff) >> 8) : sh16(get16(ps1ram + rec + 0xa));
-            put16(ps1ram + rec + 0x12, 0x8010 + rng() % 14);
-            switch (sub % 3) {
-            case 0: y = 0x8010 + rng() % 14 - offy + (s32)(rng() & 0xff0000); put16(ps1ram + p + 0x10, rng() & 0xfffc); break;
-            case 1: put16(ps1ram + p + 0x16, 0x8010 + rng() % 14); ps1ram[rec + 0xc] = (u8)((rng() & 0xfc) - get16(ps1ram + rec + 8)); break;
-            default: y = 0x8010 + rng() % 14 - offy - h; put16(ps1ram + p + 0x20, rng() & 0xfffc); break;
-            }
-        }
+        put32(ps1ram + DBPTR, PS1_KSEG0_BASE | db);
         memcpy(expected, ps1ram, sizeof(expected)); memcpy(expected_scr, g_scratch, sizeof(expected_scr));
         model(expected, expected_scr, rec, x, y, size, extra);
         Hud_draw_sprite_coloured(ps1ram + rec, x, y, size, extra);

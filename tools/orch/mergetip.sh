@@ -4,7 +4,8 @@
 # first the demotion tripwire (tools/demotecheck.py, m7-demtrip1; below): an unnamed demotion is CHECK FAILED before any merge
 # exit 3 (nothing touched): a gate holds .team/orch/gate.lock, another mergetip.sh holds .team/orch/mergetip.lock, or a merge is open
 # (MERGE_HEAD; m7-mergeguard1); 2: usage; 1: a conflict left open or a failed check (every refused file
-# named in one last line, the other conflicted files resolved and staged: m7-uniondup3)
+# named in one last line, the other conflicted files resolved and staged: m7-uniondup3), or a merge git refused itself (`MERGE REFUSED
+# (git: ...)`, no MERGE_HEAD, nothing touched, no check run: m7-mergefail1)
 cd "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 L=$PWD/.team/orch/mergetip.log
 LANE=$1; SHA=$2; MSG=$3
@@ -82,7 +83,18 @@ if [ -f tools/demotecheck.py ]; then
 else
   echo "demotecheck: tools/demotecheck.py not in this checkout; step skipped" >> "$L"
 fi
-mres=0; git merge --no-ff --no-commit $SHA >> $L 2>&1 || mres=1
+mres=0; git merge --no-ff --no-commit $SHA > "$S/merge.out" 2>&1 || mres=1
+cat "$S/merge.out" >> "$L"
+# a merge git refused or aborted (m7-mergefail1; 2026-11-27 12:34: `Your local changes to the following files would be overwritten by
+# merge ... Aborting`, and mergetip ran make check, pc-check, make pc and mergetests on the unmerged master tree, failing only at
+# `git commit`): a nonzero exit with no MERGE_HEAD is no merge at all (a conflict leaves MERGE_HEAD and unmerged paths for the
+# resolvers below); git's message goes to the log and the wake line, exit 1, nothing touched (git wrote nothing: it refuses before
+# any change; without MERGE_HEAD a later `git commit` could only be a plain commit)
+if [ "$mres" != 0 ] && [ ! -e "$(git rev-parse --git-path MERGE_HEAD)" ]; then
+  gm=$(grep -v '^[[:space:]]*$' "$S/merge.out" | sed 's/^[[:space:]]*//' | tr '\n' ' ' | sed 's/ *$//' | cut -c1-300)
+  echo "MERGE REFUSED (git: ${gm:-git merge exit nonzero, no message}) in $LANE (nothing touched; the tip stays open; see $L)" | tee -a "$L"
+  exit 1
+fi
 # a lane tip with the old single docs/naming.md / docs/naming-log.md (m7-namesplit1: master has them split into docs/naming/ and
 # docs/naming-log/ per unit): its changes since the merge base go into the split files (tools/namingsplit.py merge: both sides of
 # the lane's change re-split with the same function, each part merged three ways into master's), conflicted or clean (the hub's

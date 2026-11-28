@@ -753,6 +753,54 @@ def test_a_lock_that_will_not_go_in_reconcile_is_a_cleanup_error(env, capsys, rm
     assert [n for n in run_dirs(env) if n.endswith(".lock")] and not [n for n in run_dirs(env) if n.startswith("pcb-")]
 
 
+RECONCILE_RM = {                                        # reconcile()'s own removals (relative names after its cd; remove_run() uses full paths)
+    "dir": r"rm -rf -- '?pcb-[0-9a-f]{12}-[0-9a-f]{16}'?(?= &&)",
+    "stage": r"rm -rf -- '?\.pcb-[0-9a-f]{12}-[0-9a-f]{16}\.stage'?(?= &&)",
+    "lock": r"rm -f -- '?\.pcb-[0-9a-f]{12}-[0-9a-f]{16}\.lock'?(?= &&)",
+}
+
+
+@needs_zstd
+@pytest.mark.parametrize("stuck", ["dir", "stage", "lock"])
+def test_a_confirmed_owned_reconcile_removal_that_fails_records_a_receipt_a_later_run_completes(env, capsys, stuck):
+    """m7-farmclean2fix: the creation's reply is lost (or Ctrl-C cut it after `made`), reconcile() confirms the run folder, the staging
+    folder or the lock is this run's, and its removal fails. BASE kept them with no receipt (only expire_stale() after STALE_MIN); now the
+    share's part goes into the pending-deletion receipt, and the next run's retry_deletions() removes the leftovers and expires it."""
+    if stuck == "stage":
+        env["fake"].mkdir, env["fake"].cut_at = "cut", " && printf "        # the staging folder made and `made` recorded
+    else:
+        env["fake"].mkdir = "lost"
+    env["fake"].rewrites = [(RECONCILE_RM[stuck], "false")]
+    assert env["main"]() == 2
+    err = capsys.readouterr().err
+    assert "cleanup: " in err and "ownership unresolved" not in err
+    lock, = [n for n in run_dirs(env) if n.endswith(".lock")]
+    name = lock[1:-len(".lock")]
+    left = {"dir": [name, lock], "stage": [f".{name}.stage", lock], "lock": [lock]}[stuck]
+    assert run_dirs(env) == sorted(left)
+    receipt, = receipts(env)
+    assert receipt.name == name and receipt.read_text().splitlines() == [(env["runs"] / lock).read_text().splitlines()[0]]   # share
+    env["fake"].mkdir, env["fake"].rewrites = None, []
+    assert env["main"]() == 0
+    assert f"confirmed pending deletion of {name}" in capsys.readouterr().err
+    assert run_dirs(env) == [] and receipts(env) == []
+
+
+@pytest.mark.parametrize("how", ["reply", "unresolved"])
+def test_a_reconcile_that_cannot_settle_ownership_records_no_receipt(env, capsys, how):
+    """m7-farmclean2fix's guard: ownership that stays unresolved (reconcile()'s own reply lost, or the creation cut between its mkdir and
+    recording `made`) is no receipt: expire_stale() settles it after STALE_MIN."""
+    if how == "reply":
+        env["fake"].mkdir = "lost"
+        env["fake"].rewrites = [(r"flock -w \d+ 9 \|\| \{ echo busy; exit 0; \}", "exit 255")]
+    else:
+        env["fake"].mkdir, env["fake"].cut_at = "cut", " && echo made >&9"
+    assert env["main"]() != 0
+    err = capsys.readouterr().err
+    assert ("not reconciled after a lost mkdir reply" if how == "reply" else "ownership unresolved") in err
+    assert run_dirs(env) and receipts(env) == []
+
+
 @pytest.mark.parametrize("rm", RM_FAILS)
 def test_a_sweep_removal_that_fails_is_never_said_deleted(env, capsys, rm):
     env["runs"].mkdir()
@@ -1477,6 +1525,134 @@ def test_ctrl_c_during_the_nodes_fallback_cleanup_cancels_with_no_submit(env, ca
     assert len(calls) == 2                          # cleanup() removed the node's copy after the signal
     assert "going on with --where nfs" not in cap.err
     assert env["fake"].wheres == [] and run_dirs(env) == [] and node_dirs(env) == []
+
+
+NODE_REMOVE = r"^\[ ! -L \S+ \] \|\| exit 3; if \[ -e "          # remove_node_run()'s removal of the node's copy
+SHARE_REMOVE = "dir=$r lock=$l"                                  # remove_run()'s removal of the share's folder
+
+
+def receipts(env):
+    return sorted((env["tree"].parent / "cache/mml-pc-farm-cleanup").glob("*/pcb-*"))
+
+
+def fail_share_removals(monkeypatch, n):
+    """remove_run()'s next n removals of the share's folder time out (nothing removed)."""
+    run, left = FakeRemote.run, [n]
+
+    def remote(self, cmd, stdin_path=None, timeout=120):
+        if SHARE_REMOVE in cmd and not self.node and left[0]:
+            left[0] -= 1
+            return -1, b"", f"ssh timed out after {timeout} s"
+        return run(self, cmd, stdin_path, timeout)
+    monkeypatch.setattr(FakeRemote, "run", remote)
+
+
+@needs_zstd
+@pytest.mark.parametrize("node_fails", [0, 1, 2])
+def test_a_failed_share_cleanup_is_retried_and_the_nodes_copy_is_not_left_without_a_receipt(env, capsys, monkeypatch, node_fails):
+    """m7-farmclean2: the share's removal fails after a PASS on the node. The node's copy is still removed when no job can use it (BASE
+    kept it, with no receipt); a node removal that fails too goes into the same receipt. A later run (--where nfs) removes what is left;
+    a part that goes is dropped from the receipt (node_fails 2: the second run removes the share's folder, the node's stays pending)."""
+    env["fake"].on_node = 1
+    fail_share_removals(monkeypatch, 1)
+    env["fake"].node_drop = [(NODE_REMOVE, False, False)] * node_fails
+    assert env["main"]("--where", "any") == 0
+    cap = capsys.readouterr()
+    assert "pc-farm-build: PASS" in cap.out and "warning: cleanup:" in cap.err
+    name, = [n for n in run_dirs(env) if pfb.RUN_RE.fullmatch(n)]
+    assert node_dirs(env) == ([name] if node_fails else [])
+    receipt, = receipts(env)
+    lines = receipt.read_text().splitlines()
+    assert len(lines) == (3 if node_fails else 1) and re.fullmatch(r"[0-9a-f]{32}", lines[0])
+    if node_fails:
+        assert lines[1:] == ["share", f"node\tnodefake\tchris-box\t{env['node_runs']}/{name}"]
+    assert env["main"]() == 0
+    err = capsys.readouterr().err
+    assert run_dirs(env) == []
+    if node_fails == 2:
+        assert f"warning: pending deletion {name}: the node's run folder chris-box:" in err
+        assert node_dirs(env) == [name] and receipt.read_text().splitlines() == [lines[0], lines[2]]     # only the node's part is left
+        assert env["main"]() == 0
+        err = capsys.readouterr().err
+    assert f"confirmed pending deletion of {name}" in err
+    assert node_dirs(env) == [] and receipts(env) == []
+
+
+@needs_zstd
+def test_a_failed_node_cleanup_records_a_receipt_that_a_later_run_completes(env, capsys):
+    """m7-farmclean2: the share's copy goes, the node's does not (its ssh drops on the removal): BASE left the node's folder with no
+    receipt; now the receipt names only the node's part, and a later --where nfs run removes it over the node's own ssh."""
+    env["fake"].on_node = 1
+    env["fake"].node_drop = [(NODE_REMOVE, False, False)]
+    assert env["main"]("--where", "any") == 0
+    cap = capsys.readouterr()
+    assert "pc-farm-build: PASS" in cap.out and re.search(r"warning: cleanup: the node's run folder chris-box:\S+ not confirmed removed", cap.err)
+    assert run_dirs(env) == []
+    name, = node_dirs(env)
+    receipt, = receipts(env)
+    assert receipt.name == name and receipt.read_text().splitlines()[1:] == [f"node\tnodefake\tchris-box\t{env['node_runs']}/{name}"]
+    assert env["main"]() == 0
+    assert f"confirmed pending deletion of {name}" in capsys.readouterr().err
+    assert node_dirs(env) == [] and receipts(env) == [] and run_dirs(env) == []
+
+
+@needs_zstd
+def test_an_unresolved_node_fallback_records_a_receipt_for_its_copy(env, capsys):
+    """m7-farmclean2 with farmnode2's guarantee kept: the node's ssh is gone after an upload (exit 2, nothing submitted, the node's copy
+    unresolved); the receipt names the node's copy, and a later run once the node is back removes it."""
+    env["fake"].node_drop = [(NODE_UPLOAD, False, True)]
+    assert env["main"]("--where", "any") == 2
+    cap = capsys.readouterr()
+    assert "not going on with --where nfs" in cap.err and env["fake"].wheres == [] and env["fake"].node_submit_dirs == []
+    name, = node_dirs(env)
+    receipt, = receipts(env)
+    assert receipt.read_text().splitlines()[1:] == [f"node\tnodefake\tchris-box\t{env['node_runs']}/{name}"]
+    assert env["main"]() == 0                                        # still down: a warning, the receipt stays
+    assert f"warning: pending deletion {name}: the node's run folder chris-box:" in capsys.readouterr().err
+    assert node_dirs(env) == [name] and receipts(env) == [receipt]
+    env["fake"].node_down = False
+    assert env["main"]() == 0
+    assert f"confirmed pending deletion of {name}" in capsys.readouterr().err
+    assert node_dirs(env) == [] and receipts(env) == []
+
+
+@needs_zstd
+def test_a_job_not_confirmed_stopped_keeps_both_copies_with_no_receipt(env, capsys):
+    """The retry does not look at jobs, so a copy a job may still use gets no receipt (expire_stale()/expire_node() settle it)."""
+    env["fake"].on_node, env["fake"].queue_cores, env["fake"].cancel_rc = 1, ("16",), 124
+    assert env["main"]("--where", "any", "--fallback-wait", "0") == 2
+    cap = capsys.readouterr()
+    assert "job not confirmed cancelled" in cap.out + cap.err and "the node's run folder kept" in cap.out + cap.err
+    assert len(node_dirs(env)) == 1 and receipts(env) == []
+
+
+@needs_zstd
+@pytest.mark.parametrize("where", ["nfs", "any"])
+def test_a_confirmed_cleanup_records_no_receipt(env, capsys, where):
+    env["fake"].on_node = 1
+    assert env["main"]("--where", where) == 0
+    assert "warning: cleanup:" not in capsys.readouterr().err
+    assert run_dirs(env) == [] and node_dirs(env) == [] and receipts(env) == []
+    assert not (env["tree"].parent / "cache/mml-pc-farm-cleanup").exists()
+
+
+@pytest.mark.parametrize("line", ["node\tnodefake\tchris-box\t{node}/pcb-000000000000-0000000000000000",
+                                  "node\tnodefake\tchris-box\t{node}/../{name}", "node\tno de\tchris-box\t{node}/{name}", "share\tx"])
+def test_a_receipt_with_a_bad_node_line_deletes_nothing(env, capsys, line):
+    """A receipt's node path must be a plain absolute path ending in the receipt's own run name; anything else is a warning, kept."""
+    name = "pcb-0123456789ab-0123456789abcdef"
+    victim = env["node_runs"] / "pcb-000000000000-0000000000000000"
+    for d in (victim, env["node_runs"] / name):
+        d.mkdir(parents=True)
+    pending = env["tree"].parent / "cache/mml-pc-farm-cleanup/x"
+    pending.mkdir(parents=True)
+    b = pfb.Build(SimpleNamespace(runs_dir=str(env["runs"]), tag="", remote="r", cpus=16, time="45m", where="nfs", node_host="nodefake"),
+                  ff.Remote([], "fake", SimpleNamespace(num=None), None), env["tree"])
+    b.pending = pending
+    (pending / name).write_text("0" * 32 + "\n" + line.format(node=env["node_runs"], name=name) + "\n")
+    b.retry_deletions()
+    assert "warning: pending deletion" in capsys.readouterr().err
+    assert victim.is_dir() and (env["node_runs"] / name).is_dir() and (pending / name).exists()
 
 
 @needs_zstd
