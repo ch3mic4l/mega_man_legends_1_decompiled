@@ -1726,5 +1726,113 @@ voice 7 followed by 11. Redux takes 11 followed by 12, most likely because its C
 ENVX reconstruction advances the ADSR from KON and KOFF without an ADPCM terminal event
 (inferred from Redux's readback and source; unconfirmed on hardware).
 No KOFF targets these three voices from their respective KONs through the split.
-The next check is a one-shot ADPCM ENDX/ENVX read across sample termination on Redux and
-hardware, before using the Redux allocation as a target for native.
+
+### R4a terminal ENVX readback (m7-r4envx1 r1)
+
+The standalone guest in `tools/trace/r4_envx_end.S` writes two synthetic ADPCM blocks
+with flags `0x00` and `0x01`, then keys on voice 0 once at pitch `0x1000`. It reads
+ENDX and ENVX with MIPS halfword loads and issues no KOFF. The Lua reader
+`redux/r4_envx_end.lua` prints the guest's result table. The run used the CPU-clocked
+capture build of Redux based on `6a5223a169b6fff6001128f505c5906f586a424d`.
+With `TMPDIR` set to the assigned scratch root, build and run the guest, then
+print the CPU mailbox and the voice-0 ENVX column from the CPU-clocked SPU tap.
+
+```sh
+.venv/bin/python tools/pc/r4_envx_end.py --redux bin/pcsx-redux/pcsx-redux
+```
+
+| Nominal samples after KON | CPU timer ticks | CPU ENDX bit 0 | CPU ENVX | Mixer ENVX at sample offset |
+|---:|---:|---:|---:|---:|
+| -1 | 65535 (pre-KON marker) | 0 | 0 | 0 |
+| 0 | 1 | 0 | 0 | 0 |
+| 4 | 385 | 0 | 0 | 0 |
+| 8 | 768 | 0 | 28672 | 32767 |
+| 12 | 1152 | 0 | 16383 | 16383 |
+| 32 | 3073 | 0 | 16383 | 16383 |
+| 36 | 3456 | 1 | 16383 | 16383 |
+| 56 | 5376 | 1 | 16383 | 16383 |
+| 60 | 5760 | 1 | 16383 | 0 |
+| 64 | 6145 | 1 | 16383 | 0 |
+| 128 | 12288 | 1 | 16383 | 0 |
+| 512 | 49152 | 1 | 16383 | 0 at +511 (last captured frame) |
+
+The timer runs at CPU/8, or 96 ticks per SPU sample. The mixer column uses the capture
+sample index relative to the logged KON at sample 8212. Its last nonzero envelope and
+dry contribution are at +59. CPU polling first sees ENDX set at +36. In Redux
+`src/spu/spu.cc`, `decodeNextBlock` sets ENDX on decoding the final block and
+`synthesizeVoice` clears the live envelope when it runs out of decoded samples.
+`readRegister` in `src/spu/registers.cc` reads `reconstructEnvelope`, which advances
+a separate envelope from KON and KOFF and misses the terminal ADPCM event.
+
+- Mednafen's `PS_SPU::RunDecoder` sets the end bit, enters release, and zeros
+  the envelope at the non-repeating end for a non-noise voice. `PS_SPU::Read`
+  returns that envelope at the voice ENVX offset.
+  [Decoder at 740d639](https://github.com/TASEmulators/mednafen/blob/740d63996fc7cebffd39ee253a29ee434965db21/src/psx/spu.cpp#L350-L369),
+  [register read](https://github.com/TASEmulators/mednafen/blob/740d63996fc7cebffd39ee253a29ee434965db21/src/psx/spu.cpp#L1130-L1160).
+- DuckStation's `SPU::SampleVoice` sets ENDX and calls `Voice::ForceOff` at
+  the non-repeating end for a non-noise voice. This zeros the stored ADSR
+  volume and turns off the envelope. `SPU::ReadVoiceRegister` advances pending
+  samples when needed and returns that stored volume for ENVX.
+  [SampleVoice at acde872](https://github.com/stenzek/duckstation/blob/acde872d6399c5b09623961507878905ba1aa18b/src/core/spu.cpp#L2304-L2324),
+  [ForceOff](https://github.com/stenzek/duckstation/blob/acde872d6399c5b09623961507878905ba1aa18b/src/core/spu.cpp#L1827-L1837),
+  [register read](https://github.com/stenzek/duckstation/blob/acde872d6399c5b09623961507878905ba1aa18b/src/core/spu.cpp#L1265-L1279).
+- psx-spx specifies release and ENVX zero for ADPCM flag code 1 (End+Mute).
+  Flag code 3 (End+Repeat) also sets ENDX, with playback continuing at the
+  repeat address. [ADPCM flag bits](https://psx-spx.consoledev.net/soundprocessingunitspu/#flag-bits-in-2nd-byte-of-adpcm-header).
+
+These sources agree that Redux's CPU ENVX is stale after a non-repeating, non-noise
+voice has finished. The synthetic result establishes the Redux mismatch. R-Q3 still
+covers the exact transition and timing on real hardware.
+
+For the S20 replay, `MML_R4_ENVX_FIX=1` enables `redux/r4_envx_fix.lua` in
+the libsnd probe. Its Lua execution breakpoint at `0x80072d44` changes the
+return value of the allocator's ENVX halfword load at `0x80072d3c`. It uses the
+voice index from `a0`, the bank pointer at `0x800908d0` with a 16-byte stride,
+and the live SPU state from a synchronized in-memory Redux snapshot. It returns
+zero for a nonzero read only if ENDX is set, the ADPCM decoder has stopped,
+the voice is off with no noise or KOFF since its last KON, and the live
+envelope is already zero. ENDX alone also covers repeat blocks and can
+precede mixer exhaustion. The hook runs during vsyncs 14899–15499 of the
+same cold-boot route and changes only the CPU register carrying the readback.
+All 39 replacements were voice 7 reads of `0x7fff` at vsyncs 14980–15019.
+
+With `P` set to the same [cold-boot controller route](#scratch-diagnostic-and-windows)
+and `TMPDIR` set to the assigned scratch root, replay and compare against the
+retained native WAV and its matching allocation trace from r4sched1.
+
+```sh
+D="$PWD/build/pc/r4envx1"
+mkdir -p "$D"
+SDL_AUDIODRIVER=dummy MML_R4_ENVX_FIX=1 MML_REDUX_SPU_LIVE=1 MML_REDUX_SPU_STORES=1 \
+  MML_REDUX_SPU_WAV="$D/applied.wav" \
+  .venv/bin/python tools/pc/redux_libsnd.py $P --until-pass 7600 --timeout 1500 \
+  --redux bin/pcsx-redux/pcsx-redux --out "$D/applied" --log "$D/applied.log"
+.venv/bin/python tools/pc/wet_compare.py --redux "$D/applied.wav" \
+  --native build/pc/r4sched1/native.wav --jingle-trace build/pc/r4sched1/native.log --require
+```
+
+The first jingle KON still lands at Redux sample 10949145. The second KON
+remains at +747 in Redux and +735 in native. Corrected readback first changes
+voice allocation at Redux +88186, where Redux keys on `0x1880` and native
+keys on `0x3800` at +88200. Stock Redux also used `0x3800` there. At the
+previously identified split, Redux +88934 now keys on `0x6080` and native
++88935 keys on `0x4880`. Voice 7 is eligible again and the earlier decision
+has changed the subsequent allocation. This correction alone does not make
+the two allocation sequences agree.
+
+At exact first-KON alignment the first native/corrected PCM difference is at
++29 samples, native `(−3, −2)` against Redux `(−2, −2)` in signed left/right
+samples. Stock and corrected Redux agree through +88922 and first differ at
++88923. The correction leaves the opening PCM difference in place.
+
+The `wet_compare.py --jingle-trace ... --require` check uses native samples
+`[9827533, 10268533)` and aligns the Redux envelope to 248.280 s. It uses the
+same S20 tolerances as the stock run.
+
+| Redux readback | Correlation | RMS within ±1 dB | Below floor on both | Bands L | Bands R | S20 |
+|---|---|---|---|---|---|---|
+| Stock | 0.994 | 149/166 | 34 | 21/21 | 21/21 | FAIL |
+| Terminal readback zeroed | 0.994 | 151/166 | 34 | 21/21 | 21/21 | FAIL |
+
+The corrected RMS errors span −1.18 to +1.50 dB. One native tail at
+−59.03 dBFS still falls below the floor in Redux. S20 remains a 1.0 blocker.
