@@ -26,7 +26,7 @@ A means an already ruled device with an available matching form, B a specific ne
 | `Memory_clear_mask_bits` | `main/game_80017618` | 52 | 7 lines -> in place 7 lines — [hard-m7-mainpromo6:43](../hard/hard-m7-mainpromo6.md#L43) | register allocation only (docs/hard-m7-mainretry3.md) | C |
 | `Memory_copy_blocks16` | `main/game_80017618` | 56 | 12-18 differing lines — [hard-m7-promo5:58](../hard/hard-m7-promo5.md#L58) | hand-asm load/store register pattern; no new legal device | C |
 | `Boot_start_title_task` | `main/game` | 64 | 9 lines -> in place 8 lines — [hard-m7-mainpromo6:49](../hard/hard-m7-mainpromo6.md#L49) | the absolute `lui at` stores of the task record against cc1 `$gp`: the D1 file-boundary question (docs/hard.md); authorized edit exclusion: lane4 padphase2 LIVE game.c claim | C |
-| `Table_copy_row8` | `main/game_8002D004` | 76 | MATCH as written — [hard-m7-heldmatch1:15](../hard/hard-m7-heldmatch1.md#L15) | M14 refused two-local word copy plus aggregate view; no allowed style class | C |
+| `Table_copy_row8` | `main/game_8002D004` | 76 | MATCH as written — [hard-m7-heldmatch1:14](../hard/hard-m7-heldmatch1.md#L14) | M14 refused two-local word copy plus aggregate view; no allowed style class | C |
 | `Stack_switch_high` | `main/game_80017618` | 80 | 20 lines -> 20 lines — [hard-m7-mainpromo6:62](../hard/hard-m7-mainpromo6.md#L62) | moves $sp or restores it; standard C cannot express it; M29 only covers the separately promoted named helpers | C |
 | `func_800176DC` | `main/game_80017618` | 88 | 28 lines -> in place 28 lines (build failed) — [hard-m7-mainpromo6:76](../hard/hard-m7-mainpromo6.md#L76) | remaining instruction/register schedule; logged retries provide no newer device | C |
 | `func_80031D5C` | `main/game_80031618` | 112 | 8 lines -> in place 8 lines — [hard-m7-mainpromo6:48](../hard/hard-m7-mainpromo6.md#L48) | register choice (m7-mainpromo5 tried three forms, 19 lines each) | C |
@@ -75,9 +75,9 @@ A means an already ruled device with an available matching form, B a specific ne
 | `Map_ground_height` | `main/game_800485E4` | 572 | 58 lines -> 58 lines; 4 compiled variants; best 55 lines / 592 B (`typed_entry`); in-place 56 lines (build failed) — [hard-m7-mainpromo7:84](../hard/hard-m7-mainpromo7.md#L84) | Attempt, no match; FUNCTIONAL retained. Order boundary, predicate order and typed entry pointer; no match. Next: original scratchpad read scheduling and entry lifetime. | C |
 | `Camera_scene_reset` | `main/game_80037534` | 588 | 8 lines -> in place 6 lines — [hard-m7-mainpromo6:47](../hard/hard-m7-mainpromo6.md#L47) | held 0x200 register (m7-mainpromo5: best 6 lines, measured, not committed); CameraWork casts need fields for MATCHING | C |
 | `StgFx_step_effect` | `main/game_80043F34` | 592 | 43 lines -> 43 lines — [hard-m7-mainpromo6:89](../hard/hard-m7-mainpromo6.md#L89) | remaining instruction/register schedule; logged retries provide no newer device | C |
-| `Shl05_initialize_shot` | `shl_05/text` | 616 | MATCH as written; held on bounds — [hard-m7-promo5:28](../hard/hard-m7-promo5.md#L28) | May the signed player byte +0x51E select an eight-row table without a proved 0..7 bound? Recommend retaining FUNCTIONAL and proving writes/callers first (P5 bound-overrun). | D |
+| `Shl05_initialize_shot` | `shl_05/text` | 616 | MATCH as written; held on bounds — [hard-m7-promo5:37](../hard/hard-m7-promo5.md#L37) | May the signed player byte +0x51E select an eight-row table without a proved 0..7 bound? Recommend retaining FUNCTIONAL and proving writes/callers first (P5 bound-overrun). | D |
 | `Moji_cmd_E4_answer_swap` | `main/game_800485E4` | 636 | 33 lines -> in place 22 lines; 4 compiled variants; best 26 lines / 628 B (`base`); in-place 22 lines — [hard-m7-mainpromo7:63](../hard/hard-m7-mainpromo7.md#L63) | Attempt, no match; FUNCTIONAL retained. Answer predicate/store order and local width trials; no match. Next: call/register lifetime around answer exchange. | C |
-| `Stage_idx_break_cell_step` | `main/game_80037534` | 648 | MATCH as written — [hard-m7-heldmatch1:16](../hard/hard-m7-heldmatch1.md#L16) | M37 R3 refuses in-loop roff scheduling temp; frame-pad alone insufficient | C |
+| `Stage_idx_break_cell_step` | `main/game_80037534` | 648 | MATCH as written — [hard-m7-heldmatch1:15](../hard/hard-m7-heldmatch1.md#L15) | M37 R3 refuses in-loop roff scheduling temp; frame-pad alone insufficient | C |
 | `Pool_reset_actor_pools` | `main/game_8002D004` | 680 | 116 lines -> 116 lines — [hard-m7-mainpromo6:130](../hard/hard-m7-mainpromo6.md#L130) | remaining instruction/register schedule; logged retries provide no newer device | C |
 | `Cd_state_read_range` | `main/game_80017618` | 688 | 61 lines -> 61 lines — [hard-m7-mainpromo6:104](../hard/hard-m7-mainpromo6.md#L104) | remaining instruction/register schedule; logged retries provide no newer device | C |
 | `Math_steer_direction` | `main/actor_anim` | 696 | 99 lines -> 99 lines — [hard-m7-mainpromo6:123](../hard/hard-m7-mainpromo6.md#L123) | remaining instruction/register schedule; logged retries provide no newer device | C |
@@ -158,3 +158,21 @@ A means an already ruled device with an available matching form, B a specific ne
 ## Retry order
 
 A: none. B: shl_09 `Shl09_spawn_forward_effect` (244 B) only, before any larger retry. The local union itself remains refused (M33); this attempt must remove it and every hand access covered by P4. If the registered macro form misses, retain FUNCTIONAL and record the measured figure; no new ruling is inferred from byte identity. C rows are not retried without a new lever. D rows stay FUNCTIONAL under P5 and the existing object/bounds rulings.
+
+## Measured retry outcome (after the inventory commit)
+
+- `Shl09_spawn_forward_effect` (244 B, baseline class B): **FAKEMATCH(ps1-split, edited body)**.
+  Registered `PS1_GET_BYTES_S16` and `PS1_GET_WORD_HI_S16` remove the two refused local unions;
+  `Shl09ForwardFx` describes the three written coordinates in the real 0x10C-byte child-pool slot.
+  Both isolated and normal linked `tools/diff.py` comparisons are **MATCH**. Existing synthetic,
+  assembly-derived `shl_09_Shl09_spawn_forward_effect` fixture is retained (1,793 focused checks;
+  allocation success/failure, call order, output bytes and per-case full-RAM no-other-writes guard).
+  The wrong-coordinate mutant is rejected; the restored body passes. Final-tip full farm evidence
+  is recorded in the task report. No permuter was needed.
+- No class A candidates; this was the sole class B attempt. No class C or D function was edited.
+  Final retained FUNCTIONAL pool: **136 functions / 129,368 B**. The four D questions above remain open.
+- Later naming task: `Shl09_spawn_forward_effect` (locals and coordinate view/fields, only with verified semantics).
+
+The final citation corrections for `Table_copy_row8` (old name `func_8002DD1C`),
+`Stage_idx_break_cell_step` (old name `func_80037CD8`) and `Shl05_initialize_shot`
+point directly at their measured rows; their baseline dispositions are unchanged.
