@@ -112,6 +112,20 @@ def test_jingle_trace_rejects_unconfirmed_opening(trace):
         wc.jingle_key_sample(trace.splitlines())
 
 
+def test_jingle_trace_rejects_restart_before_opening_kon():
+    restart = "pc_game: snd call vblank=13 tick=13 in=0 SsSepPlay 0 0 1 1"
+    trace = JINGLE_TRACE.replace("hist-kon: sample=988", f"{restart}\nhist-kon: sample=988")
+    with pytest.raises(wc.Setup, match="game-over SEP restarted before its opening KON"):
+        wc.jingle_key_sample(trace.splitlines())
+
+
+def test_jingle_trace_rejects_duplicate_opening_voice():
+    # Keep the three opening notes and match the KON mask to the distinct voices 3 and 5.
+    trace = JINGLE_TRACE.replace("voice=4", "voice=3").replace("tick=13 mask=56", "tick=13 mask=40")
+    with pytest.raises(wc.Setup, match="invalid game-over SEP opening note group"):
+        wc.jingle_key_sample(trace.splitlines())
+
+
 @pytest.mark.parametrize("window_args", [
     ["--jingle-key-sample", "-1"],
     ["--jingle-key-sample", "0", "--start", "0", "--end", "10"],
