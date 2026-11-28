@@ -1722,8 +1722,9 @@ At the first allocation split, the retail CPU reads ENVX as 32767/0/0 for voices
 at Redux vsync 15019. Native sees all three at zero at vblank 13491. Voice 7 has ended in
 both mixers (ENDX set, mixer ENVX zero) and is still sequence-owned. Voices 11 and 12 have
 just keyed on. Both allocators take free voice 14. Native then steals the older zero-ENVX
-voice 7 followed by 11. Redux takes 11 followed by 12 because its CPU-facing ENVX
-reconstruction advances the ADSR from KON and KOFF without an ADPCM terminal event.
+voice 7 followed by 11. Redux takes 11 followed by 12, most likely because its CPU-facing
+ENVX reconstruction advances the ADSR from KON and KOFF without an ADPCM terminal event
+(inferred from Redux's readback and source; unconfirmed on hardware).
 No KOFF targets these three voices from their respective KONs through the split.
 The next check is a one-shot ADPCM ENDX/ENVX read across sample termination on Redux and
 hardware, before using the Redux allocation as a target for native.
