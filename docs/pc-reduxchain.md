@@ -336,6 +336,52 @@ state-probe prefixes. Takeoff Survey's state sampling spans two runs
 with identical pad, loop-top and scheduled-edge traces. The PC and
 Redux captures pair 310,837 pad updates across the 13 legs.
 
+## Opt-in pad-phase replay option (`m7-padphase2`)
+
+`pc_game --pad-phase-trace FILE` (off by default; `src/pc/runtime/pad_phase.{h,c}`,
+`PC_HOOK(pads_update)` in `src/main/game.c`, `src/pc/game/pc_main.c`) implements
+the opt-in replay boundary proposed above. It loads `P pass=<P> raw=0x<HEX>`
+rows from a Redux replay trace and commits scripted button masks at Redux's
+`Pads_update` sample boundary in either direction: when Redux still sees the
+old mask at pass `P`, PC keeps the old mask through that `Pads_update` and
+applies the pending mask before the next sample; when Redux already sees the
+new mask at pass `P`, PC refreshes the pad buffer at `PC_HOOK(pads_update)`
+before `Pads_update` even when zero vblanks elapsed since the loop top. Only
+scripted masks are presented (unscripted trace bits are never injected), and
+with the flag omitted the default replay path is untouched.
+
+Validated on all 13 `m7-padphase1` legs (re-captured under
+`build/pc/padphase2-r1/` in lane4, comparing the 12 per-pass loop-top fields
+`stage`, `area`, `x`, `y`, `z`, `yaw`, `hp`, `hp_max`, `gmode`, `mode`,
+`sp_energy`, `zenny_raw` and `cd` against Redux, plus direct GDB raw-pad checks
+at each pad-first leg's first differing pass `P` and `P+1`):
+
+| Leg | Class | End pass | First differing raw pad `P` -> `P+1` (Redux / PC off / PC on) | Off: first gp / CD split, end diffs | On: first gp / CD split, end diffs |
+|---|---|---:|---|---|---|
+| `card-lake-earned-mb-clozer-area9` | CD-first | 8293 | — | 5093 / 5092, 8 | 5093 / 5092, 8 |
+| `card-lake-earned-mb-key1` | CD-first | 13000 | — | 5112 / 5111, 5 | 5112 / 5111, 5 |
+| `card-lake-earned-mb-subcity1` | Pad-first | 13020 | 6797: `0xff9f->0xffef` / `0xffef->0xffef` / `0xff9f->0xffef` | 6798 / 7616, 6 | none / none, 0 |
+| `card-lake-earned-mb-boss-won` | CD-first | 22000 | — | 5109 / 5108, 0 | 5109 / 5108, 0 |
+| `card-lake-earned-mb-street3` | Pad-first | 19210 | 5114: `0xffef->0xff6f` / `0xff6f->0xff6f` / `0xffef->0xff6f` | 5115 / 5629, 10 | none / none, 0 |
+| `card-lake-earned-mb-gate` | CD-first | 24114 | — | 5112 / 5111, 2 | 5112 / 5111, 3 |
+| `card-lake-earned-mb-street2` | Pad-first | 27690 | 5618: `0xff7f->0xbfff` / `0xbfff->0xbfff` / `0xff7f->0xbfff` | 5619 / 5752, 8 | 6606 / 5752, 0 |
+| `card-lake-earned-machine-buster` | CD-first | 28346 | — | 5072 / 5071, 5 | 5072 / 5071, 0 |
+| `card-road-stage10` | Pad-first | 30476 | 6986: `0xffef->0xffff` / `0xffff->0xffff` / `0xffef->0xffff` | 6987 / 14845, 7 | none / none, 0 |
+| `card-earned-cardon-chapter4-survey` | Pad-first | 30547 | 7992: `0xbfcf->0xffcf` / `0xffcf->0xffcf` / `0xbfcf->0xffcf` | 10897 / 14905, 7 | none / none, 0 |
+| `card-lake-earned-mb-uptown-win` | Pad-first | 31992 | 7044: `0xffdf->0xff9f` / `0xff9f->0xff9f` / `0xffdf->0xff9f` | 7045 / 7869, 5 | none / none, 0 |
+| `card-lake-earned-takeoff-survey` | Pad-first | 33497 | 22928: `0xfbff->0xffff` / `0xffff->0xffff` / `0xfbff->0xffff` | 22929 / 31987, 5 | none / none, 0 |
+| `card-earned-cardon-arrival-survey` | Pad-first | 34667 | 6710: `0xffbf->0xffff` / `0xffff->0xffff` / `0xffbf->0xffff` | 6712 / 18961, 11 | 22071 / 21618, 0 |
+
+All 8 pad-first legs read their first differing mask on Redux's pass (`P+1`)
+with `--pad-phase-trace` on, and all 8 reach 0 endpoint differences (6 with
+zero CD or gameplay splits across the entire leg; `mb-street2` and
+`card-earned-cardon-arrival-survey` now split first on CD at passes 5752 and
+21618 and still converge to 0 endpoint differences). All 5 CD-first legs stay
+split at their CD-first passes (5092, 5111, 5108, 5111, 5071) as expected.
+Unit tests in `src/pc/padtest/padtest.c` (`test_pad_phase`) and CLI tests in
+`tests/test_pad_phase_cli.py` cover both offset directions, the off control,
+and malformed-trace setup errors.
+
 ## Completed partial leg (`m7-reduxchain4`)
 
 Job `j1417` had stopped `card-attack-unforged-win` at pass 11210 on its
