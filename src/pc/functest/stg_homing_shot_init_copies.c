@@ -14,11 +14,13 @@
  *   (B + 0x134)[row[0x1C]] with the record (row and f03 read again after each call).
  *
  * The callees are recording doubles: ApplyMatrix and VectorNormal (wraps.h hooks: scripted results), func_8002F9C4 (the generic hook, FTG_F9C4), func_800341BC
- * (its own hook) and the handler (four stand-ins through a private R4 table, by the low two bits of the index). Every call is logged with its arguments and a
+ * (its own hook) and the handler (four stand-ins through a private R4 table, by the low two bits of the index, each logging the record's PS1
+ * address it is given and snapshotting through it). Every call is logged with its arguments and a
  * snapshot of the record's first 0x100 bytes; the func_800341BC double stores a word through its sixth argument as the real one does (so +0xC4 = 0 must
  * come after it); the func_8002F9C4 and func_800341BC doubles may rewrite pos and f03 (so both must be read again after them). Two
  * independent expectations: literal rows (by hand) and `model()`, the asm in its order over an image of ps1ram, for a seeded sweep; model-only controls
- * (`g_wrong` 1..17) must each be rejected. ps1ram and the scratchpad are restored at the end and checked byte for byte. */
+ * (`g_wrong` 1..18; 18 hands the handler the next record) must each be rejected. ps1ram and the scratchpad are restored at the end and checked
+ * byte for byte. */
 #include "functest.h"
 #include "wraps.h"
 
@@ -89,17 +91,22 @@ static void wr16(u8 *p, u16 v) {
     memcpy(p, &v, 2);
 }
 
-static Call *log_call(int kind) {
+/* a call snapshots the record at `r` (NULL: no record, the snapshot stays zero) */
+static Call *log_call_at(int kind, const u8 *r) {
     Log *l = cur_log;
     Call *c = l->n < 6 ? &l->e[l->n] : NULL;
 
     if (c != NULL) {
         memset(c, 0, sizeof(*c));
         c->kind = kind;
-        memcpy(c->snap, cur_img + cur_rec, SNAP);
+        if (r != NULL)
+            memcpy(c->snap, r, SNAP);
     }
     l->n++;
     return c;
+}
+static Call *log_call(int kind) {
+    return log_call_at(kind, cur_img + cur_rec);
 }
 static void set_args(Call *c, int n, const long long *v) {
     int k;
@@ -177,21 +184,26 @@ static s32 h_41bc(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i)
     e41bc_effect(ps1ram, v);
     return 0;
 }
-static void stand_in(void *r, int k) {
-    (void)r;
-    log_call(K_H0 + k);
+/* the handler stand-in k, given the record at the PS1 address `addr` (rule C1; 0 for NULL): it logs that address and snapshots the record through it, so
+ * a call with NULL or another record differs from the expectation */
+static void stand_in(u8 *img, u32 addr, int k) {
+    u32 off = addr - PS1_KSEG0_BASE;
+    Call *c = log_call_at(K_H0 + k, addr >= PS1_KSEG0_BASE && off <= PS1_RAM_SIZE - SNAP ? img + off : NULL);
+
+    if (c != NULL)
+        c->a[0] = addr;
 }
 static void h0(void *r) {
-    stand_in(r, 0);
+    stand_in(ps1ram, PS1_A(r), 0);
 }
 static void h1(void *r) {
-    stand_in(r, 1);
+    stand_in(ps1ram, PS1_A(r), 1);
 }
 static void h2(void *r) {
-    stand_in(r, 2);
+    stand_in(ps1ram, PS1_A(r), 2);
 }
 static void h3(void *r) {
-    stand_in(r, 3);
+    stand_in(ps1ram, PS1_A(r), 3);
 }
 static const Ps1FnEntry r4_e[] = {{HADDR(0), (void (*)(void))h0}, {HADDR(1), (void (*)(void))h1}, {HADDR(2), (void (*)(void))h2}, {HADDR(3), (void (*)(void))h3}};
 static const char *const r4_n[] = {"h0", "h1", "h2", "h3"};
@@ -282,7 +294,7 @@ static void model(u8 *img, u32 rec) {
 
         for (k = 0; k < 4; k++)
             if (fn == HADDR(k))
-                stand_in(r, k);
+                stand_in(img, KSEG0(g_wrong == 18 ? rec + 0x100 : rec), k);
     }
 }
 
@@ -463,7 +475,8 @@ static void run_copy(const char *unit, u32 rows, InitFn *fn) {
              clog.e[1].a[2] == 33 && clog.e[2].kind == K_F9C4 && clog.e[2].a[0] == (long long)rec && clog.e[2].a[1] == (long long)(ro + 1) &&
              clog.e[2].snap[2] == 0x99 && clog.e[3].kind == K_41BC && clog.e[3].a[0] == (long long)(rec + 0x14) && clog.e[3].a[1] == 0x3C && clog.e[3].a[2] == 0 &&
              clog.e[3].a[3] == 0x8000 && clog.e[3].a[4] == 0x77 && clog.e[3].a[5] == (long long)(rec + 0xC4) && clog.e[3].a[6] == 0x040A0081 && clog.e[3].a[7] == 0 &&
-             clog.e[3].a[8] == 0x80 && clog.e[4].kind == K_H0 + 2;
+             clog.e[3].a[8] == 0x80 && clog.e[4].kind == K_H0 + 2 &&
+             clog.e[4].a[0] == (long long)KSEG0(rec);
         if (!ok)
             report(unit, "row");
         FT_CHECK(ok);
@@ -483,7 +496,7 @@ static void run_copy(const char *unit, u32 rows, InitFn *fn) {
     FT_CHECK(bad == 0);
 
     /* 3. the model-only controls (the first 300 sweep cases) */
-    for (w = 1; w <= 17; w++) {
+    for (w = 1; w <= 18; w++) {
         unsigned rejected = 0;
 
         rng_state = 0x4748u;

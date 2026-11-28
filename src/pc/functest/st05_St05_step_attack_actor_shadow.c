@@ -13,11 +13,13 @@
  *
  * Every callee is a recording double: rand, func_800322A8 and func_80032488 through the generic hook (FTG_RAND, FTG_22A8, FTG_2488), SquareRoot0 through
  * ft_hook_solsw105 (FTG_SQROOT0), St05_append_attack_near_objects through a FUNCTEST_OVL_DOUBLES entry (FTG_ST05_APPEND_ATTACK_NEAR), the shadow queue through
- * ft_hook_shadow_ground (wraps.h) and the handler through a private R4 table (two stand-ins, by the low bit of the index; the index stays below the table's 19
+ * ft_hook_shadow_ground (wraps.h) and the handler through a private R4 table (two stand-ins, by the low bit of the index, each logging the
+ * record's PS1 address it is given and snapshotting and writing through it; the index stays below the table's 19
  * words, which the window table follows). Every call is logged with its
  * arguments (the shadow's vector by value) and a snapshot of the record up to S+0xF0; the doubles may rewrite +0xAC, +0xAD, +0xA4, S+0, the position halfwords
  * +0x14/+0x18, +0x56 and one halfword of the +0x180 vectors (so each must be read after the call it follows). Two independent expectations: literal rows (by
- * hand) and `model()`, the asm in its order over an image of ps1ram, for a seeded sweep; model-only controls (`g_wrong` 1..16) must each be rejected. ps1ram
+ * hand) and `model()`, the asm in its order over an image of ps1ram, for a seeded sweep; model-only controls (`g_wrong` 1..17; 17 hands the handler
+ * the next record) must each be rejected. ps1ram
  * and the scratchpad are restored at the end and checked byte for byte. */
 #include "functest.h"
 #include "wraps.h"
@@ -88,20 +90,21 @@ static void wr16(u8 *p, u16 v) {
     memcpy(p, &v, 2);
 }
 
-static void log_call(int kind, long long a, long long b, long long c, long long d) {
+/* a call snapshots the record at `r` and applies its scripted writes to it (NULL: no record, the snapshot stays zero and nothing is written) */
+static void log_call_at(int kind, long long a, long long b, long long c, long long d, u8 *r) {
     Log *l = cur_log;
     int n = l->n;
 
     if (n < MAXC) {
-        u8 *r = cur_img + cur_rec;
-
+        memset(&l->e[n], 0, sizeof(l->e[n]));
         l->e[n].kind = kind;
         l->e[n].a = a;
         l->e[n].b = b;
         l->e[n].c = c;
         l->e[n].d = d;
-        memcpy(l->e[n].snap, r, SNAP);
-        if ((s_poke >> n) & 1) {
+        if (r != NULL)
+            memcpy(l->e[n].snap, r, SNAP);
+        if (r != NULL && ((s_poke >> n) & 1)) {
             /* PS1-layout: record bytes at the asm's offsets (+0xAC, +0xAD, +0xA4, +0x440, +0x14, +0x18, +0x56, +0x180) */
             r[0xAC] = s_ac[n];
             r[0xAD] = s_ad[n];
@@ -114,6 +117,9 @@ static void log_call(int kind, long long a, long long b, long long c, long long 
         }
     }
     l->n++;
+}
+static void log_call(int kind, long long a, long long b, long long c, long long d) {
+    log_call_at(kind, a, b, c, d, cur_img + cur_rec);
 }
 static long long off_of(long long p) {
     return (long long)((u8 *)(intptr_t)p - ps1ram);
@@ -133,15 +139,18 @@ static long long vec_of(const u8 *v) {
 static void h_shadow(void *pos, s32 flags, s32 divisor, s32 low) {
     log_call(K_SHADOW, vec_of(pos), flags, divisor, low);
 }
-static void stand_in(void *r, int k) {
-    (void)r;
-    log_call(K_H0 + k, 0, 0, 0, 0);
+/* the handler stand-in k, given the record at the PS1 address `addr` (rule C1; 0 for NULL): it logs that address, snapshots the record and applies its
+ * scripted writes through it, so a call with NULL or another record differs from the expectation */
+static void stand_in(u8 *img, u32 addr, int k) {
+    u32 off = addr - PS1_KSEG0_BASE;
+
+    log_call_at(K_H0 + k, addr, 0, 0, 0, addr >= PS1_KSEG0_BASE && off <= PS1_RAM_SIZE - SNAP ? img + off : NULL);
 }
 static void h0(void *r) {
-    stand_in(r, 0);
+    stand_in(ps1ram, PS1_A(r), 0);
 }
 static void h1(void *r) {
-    stand_in(r, 1);
+    stand_in(ps1ram, PS1_A(r), 1);
 }
 static const Ps1FnEntry r4_e[] = {{HADDR(0), (void (*)(void))h0}, {HADDR(1), (void (*)(void))h1}};
 static const char *const r4_n[] = {"h0", "h1"};
@@ -194,7 +203,7 @@ static void model(u8 *img, u32 rec) {
         /* PS1-layout: record and window bytes at the asm's offsets (r[9], r[8]) */
         u32 fn = rd32(img + TBL + 4 * (g_wrong == 6 ? r[9] : r[8]));
 
-        stand_in(r, fn == HADDR(1));
+        stand_in(img, PS1_KSEG0_BASE + (g_wrong == 17 ? rec + SNAP : rec), fn == HADDR(1));
     }
     {
         /* PS1-layout: record bytes at the asm's offsets (+0xAD, +0xAC) */
@@ -395,6 +404,7 @@ void functest_st05_St05_step_attack_actor_shadow(void) {
         e[0x440 + 0xEC] = 2;
         e[0x440 + 0xED] = 3;
         ok_calls = clog.n == 10 && clog.e[0].kind == FTG_RAND && clog.e[1].kind == FTG_SQROOT0 && clog.e[1].a == 0x12345 && clog.e[2].kind == K_H0 + 1 &&
+                   clog.e[2].a == (long long)(PS1_KSEG0_BASE + rec) &&
                    clog.e[3].kind == FTG_2488 && clog.e[3].a == (long long)rec && clog.e[4].kind == FTG_ST05_APPEND_ATTACK_NEAR && clog.e[5].kind == K_SHADOW &&
                    clog.e[5].b == 0x12C && clog.e[5].c == 0x200 &&
                    clog.e[5].d == 0;
@@ -431,7 +441,7 @@ void functest_st05_St05_step_attack_actor_shadow(void) {
     FT_CHECK(bad == 0 && n_shadow > 500 && n_nowin > 100 && n_nowin < 3900);
 
     /* 3. the model-only controls (the first 600 sweep cases) */
-    for (w = 1; w <= 16; w++) {
+    for (w = 1; w <= 17; w++) {
         unsigned rejected = 0;
 
         rng_state = 0x1A9ECu;
