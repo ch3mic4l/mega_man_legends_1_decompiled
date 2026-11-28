@@ -83,6 +83,7 @@ def main(argv=None):
     ap.add_argument("--spu-parts", help="optional raw s32 component sidecar under build/; requires --spu-wav")
     ap.add_argument("--spu-voices", help="optional 24 x (env, raw, dry L, dry R) s32 per frame; requires --spu-wav")
     ap.add_argument("--spu-wet", help="optional EON/control registers per frame and work-RAM checkpoints; requires --spu-wav")
+    ap.add_argument("--alloc-input", action="store_true", help="observe allocator inputs via interpreter Exec breakpoints")
     ap.add_argument("--xa-markers", action="store_true", help="observe CD command writes in CPU cycles (requires interpreter debugger)")
     args = ap.parse_args(argv)
     try:
@@ -129,8 +130,8 @@ def main(argv=None):
             # Empty local config isolates the user's OpenBIOS preference and saved debugger settings.
             (work / "pcsx.json").write_text("{}\n")
             cmd = ["nice", "-n", "10", "stdbuf", "-oL", "-eL", str(libsnd.REDUX),
-                   "-lua_stdout", "-debugger" if args.xa_markers else "-no-debugger", "-no-gdb", "-no-webserver",
-                   "-interpreter" if args.interpreter or args.xa_markers else "-dynarec", "-softgpu", "-bios", str(bios),
+                   "-lua_stdout", "-debugger" if args.xa_markers or args.alloc_input else "-no-debugger", "-no-gdb", "-no-webserver",
+                   "-interpreter" if args.interpreter or args.xa_markers or args.alloc_input else "-dynarec", "-softgpu", "-bios", str(bios),
                    "-memcard1", str(work / "mc1.mcd"), "-memcard2", str(work / "mc2.mcd"),
                    "-iso", str(cue), "-run", "-dofile", str(script)]
             if args.headless:
@@ -138,6 +139,7 @@ def main(argv=None):
             env = dict(os.environ, MML_R4_STATE=str(state), MML_R4_FRAMES=str(args.frames),
                        MML_R4_UNLIMITED="1" if args.unlimited else "0", MML_R4_PART=args.part,
                        MML_R4_VERIFY_XA="1" if args.headless and args.part == "door-xa" else "0")
+            env["MML_R4_ALLOC_SCRIPT"] = str(ROOT / "redux/r4_alloc_input.lua") if args.alloc_input else ""
             env["MML_R4_XA_MARKERS"] = "1" if args.xa_markers else "0"
             env.pop("MML_REDUX_SPU_WAV", None)
             env.pop("MML_REDUX_SPU_PARTS", None)
@@ -157,6 +159,9 @@ def main(argv=None):
                 result = smoke.run_group(cmd, cwd=work, env=env, timeout=args.timeout, grace=5, log=work / "redux.log")
             text = (work / "redux.log").read_text(errors="replace")
             libsnd.write_output(log, text, "--log")
+            if args.alloc_input:
+                from r4_alloc_input import validate_redux
+                validate_redux(text)
             if args.xa_markers:
                 commands = re.findall(r"^r4-xa: command=0x1b cycle=(\d+) frame=\d+ pc=0x[0-9a-f]+\s*$", text, re.M)
                 if not commands:
@@ -207,7 +212,7 @@ def main(argv=None):
         ok = (result.returncode == 0 and not result.timed_out and not result.exception
               and len(passed) == 1 and evidence and "r4-play: FAIL" not in text)
         print(f"r4-play: {'PASS' if ok else 'FAIL'} wall={result.seconds:.3f}s game={args.frames / 60:.3f}s "
-              f"mode={'interpreter' if args.interpreter or args.xa_markers else 'dynarec'} speed={'unlimited' if args.unlimited else 'real-time'} "
+              f"mode={'interpreter' if args.interpreter or args.xa_markers or args.alloc_input else 'dynarec'} speed={'unlimited' if args.unlimited else 'real-time'} "
               f"({smoke.bios_text(result.bios)}) log={log}")
         return 0 if ok else 1
     except (libsnd.SetupError, smoke.SetupError, OSError) as e:

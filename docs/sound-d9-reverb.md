@@ -267,21 +267,21 @@ sampling a changed score key-on mask `0x000003` at playback frame 177. Capture a
 `.team/m7-r4state1-r2-report.md`, with logs under `build/pc/r4-state/`. All use SCPH-7001 (US), printed identity 502224b6.
 `--interpreter` remains available as a fallback. The monitored WAVs and the S20/S22 comparisons and S23 listening remain pending.
 
-Compare **R4a** for S20:
+For **S20** use the [continuous R4a capture](#r4a-continuous-live-reference-m7-r4live1) and the measured
+first jingle key-on sample from the native route:
 
 ```
-.venv/bin/python tools/pc/wet_compare.py --redux build/pc/r4a-jingle.wav --native build/pc/s20-reverb.wav --start 228.0 --end 238.0
+.venv/bin/python tools/pc/wet_compare.py --redux build/pc/r4live1/redux.wav --native build/pc/r4live1/native.wav --jingle-key-sample "$KON" --require
 ```
 
-`build/pc/s20-reverb.wav` is the first command of the previous section; 228.0..238.0 s is the jingle (vblank 13,679 = 227.98 s at 735
-frames a vblank) and its tail. The tool finds that window in R4 by the 10 ms envelope's correlation, then judges the ruled tolerances
+The ten-second window starts at `KON`, the zero-based sample index in the native WAV. The tool finds that window in R4a by the 10 ms
+envelope's correlation, then judges the ruled tolerances
 (2026-11-10): RMS per 100 ms within ±1 dB on each channel, and the long-term spectrum of each channel within ±3 dB in each of the 21
 third-octave bands from 100 Hz to 10 kHz (per channel: a mono sum would cancel opposite-phase content; a band with no power in both
 counts as equal). The last line is `wet-compare: PASS|FAIL (native A..B s)` and the exit code is 0/1, always
 from the global RMS and band judgement, including when `--realign-ms` is enabled. PASS drops the label "reverb unverified".
 
-`--start`/`--end` are positions in the **native** file: keep 228.0 and 238.0 for a recording begun at the saved state, including any
-silence while starting the window. The Redux offset is searched across the recording, rather than assumed to start at boot.
+`--start 228 --end 238` reproduces the former window as a secondary figure. The Redux offset is searched across the recording.
 Checked with a 20 s native crop starting at 223 s used as a synthetic shortened recording: native 228.000 s aligned to crop
 5.000 s, correlation 1.000, comparison PASS. This checks shortened-file alignment only, not Redux's audio fidelity.
 
@@ -1103,10 +1103,11 @@ called directly (`pc_spu_voice_latch_sends`) gives 881,871/881,871 masks = the l
 (`send()`) through `pc_spu_reverb_frame` 881,871/881,871 wet frames; both stay exact under the mutant, as they bypass
 `render_frame`.
 
-**S20 at the tip: FAIL, "reverb unverified" stays.** Fresh `build/pc/s20-reverb.wav` (the command in "Work area: native
-against R3", SHA-256 prefix `c26a146586a881078ee34a87`), against `build/pc/r4ref1/redux.wav` (= R4a, `8101c0a6…`):
+**Historical state-load R4a comparison: FAIL.** Fresh `build/pc/s20-reverb.wav` (the command in "Work area: native
+against R3", SHA-256 prefix `c26a146586a881078ee34a87`), against `build/pc/r4ref1/redux.wav` (`8101c0a6…`).
+The [continuous reference](#r4a-continuous-live-reference-m7-r4live1) supplies the current S20 result.
 
-| Run | 228.0–238.0 s (S20's window) | 222.7–232.7 s (retimed diagnostic) | R3 area level, offset 1,528 |
+| Run | 228.0–238.0 s (former S20 window) | 222.7–232.7 s (retimed diagnostic) | R3 area level, offset 1,528 |
 |---|---|---|---|
 | live EON read (BASE behaviour, same tip otherwise) | 15/122, bands 20/21 L, 20/21 R | 122/167 | −0.40 dB |
 | **latched at the key on's first frame (committed)** | **15/122**, 78 quiet, 24 native-above-floor fails; bands 20/21, 20/21 | **122/167**, 33 quiet; 21/21, 21/21 | −0.40 dB |
@@ -1118,7 +1119,10 @@ EON bit changes between its first frame and its next key on, so the latch change
 starts at vblank 13,371 (first key on; `SsSepOpen` 13,361), 308 vblanks before the old 13,679, so the alignment finds
 correlation 0.895 only (reverbpar1 found the same).
 
-**The next divergence (retimed window).** The first failing window is native **223.1 s R** (Redux 5.57 s): −1.60 dB (native
+**Historical comparison at the KON store (corrected by m7-r4hist1 below).** The six differences counted in this paragraph
+compare Redux's first-sample send with native's pre-EON KON-store value, not native's committed first-frame latch. In particular,
+voice 6's native bit becomes 1 before rendering; the history discrepancy does not produce a first-sample mismatch there.
+The first failing retimed window is native **223.1 s R** (Redux 5.57 s): −1.60 dB (native
 −17.10, Redux −15.50 dBFS), then 223.2–223.6 R. Its cause is the send of the jingle's opening notes. Of the 44 jingle key-ons
 (all matched to native by start, pitch and voice, within −10..+333 samples), 6 latch differently: Redux sends, native not, at
 Redux samples **235,205 (voices 3 and 4)**, 238,865 (voice 5) and 322,645 (voice 12): there Redux's EON store for the voice
@@ -1370,7 +1374,7 @@ with the same tolerances and global comparison. This corrects the stale route wi
 Reproduce (all captures and scratch binaries remain ignored under `build/pc/r4kongap1/`):
 
 ```sh
-# Apply tools/redux-patches/0005-spu-store-clock.patch after 0001..0004 and incrementally rebuild Redux per docs/emulator.md.
+make redux # applies all tools/redux-patches automatically; no manual patch step
 MML_REDUX_SPU_STORES=1 .venv/bin/python tools/pc/r4_play.py --headless --unlimited \
   --spu-wav build/pc/r4kongap1/redux.wav --spu-parts build/pc/r4kongap1/redux.parts \
   --spu-voices build/pc/r4kongap1/redux.voices --spu-wet build/pc/r4kongap1/redux.wet --log build/pc/r4kongap1/redux.log
@@ -1378,9 +1382,17 @@ MML_REDUX_SPU_STORES=1 .venv/bin/python tools/pc/r4_play.py --headless --unlimit
 # Repeat --build a, b, c; TMPDIR is the task's assigned scratch root.
 .venv/bin/python tools/pc/r4_kon_gap.py build/pc/r4kongap1/redux.log build/pc/r4kongap1/redux.wet \
   --build c --out build/pc/r4kongap1/c
-# Run the docs/pc-port.md game-over route ($P) through game_run.py, --frames 7600, --program .../c/pc_game,
-# --log .../c/native.log --trace-state -- --trace-sound --audio-wav .../c/native.wav --spu-snaps 13342-13692 .../c/snaps
-# (create the plain snaps directory first). Repeat for a and b.
+P="--press cd:9+400 START --press cd:9+700 START --press pass:4400 START --press pass:4600 UP,100 \
+   --press pass:5100 CROSS,8 --press pass:5250 CROSS,8 --press pass:5320 RIGHT,8 --press pass:5380 CROSS,8 \
+   --press pass:5500 UP,80 --press pass:5620 RIGHT,30 --press pass:5700 LEFT,60 --press pass:5800 DOWN,60 \
+   --press pass:5900 SQUARE,8 --press pass:5980 R2,30 --press pass:6080 R2+SQUARE,10 --press pass:6200 CROSS,8 \
+   --press pass:6300 CIRCLE,8 --press pass:6400 R1,30 --press pass:6480 L1,30 --press pass:6560 L2,30 \
+   --press pass:6640 TRIANGLE,8"
+mkdir -p build/pc/r4kongap1/c/snaps
+.venv/bin/python tools/pc/game_run.py --timeout 1500 $P --frames 7600 \
+  --program build/pc/r4kongap1/c/pc_game --log build/pc/r4kongap1/c/native.log --trace-state -- \
+  --trace-sound --audio-wav build/pc/r4kongap1/c/native.wav --spu-snaps 13342-13692 build/pc/r4kongap1/c/snaps
+# Repeat the build and native render with a and b in place of c.
 .venv/bin/python tools/pc/wet_compare.py --redux build/pc/r4kongap1/redux.wav \
   --native build/pc/r4kongap1/c/native.wav --start 222.84655328798186 --end 232.84655328798186
 # Repeat with --start 228 --end 238 and both other options.
@@ -1391,52 +1403,327 @@ MML_REDUX_SPU_STORES=1 .venv/bin/python tools/pc/r4_play.py --headless --unlimit
 ### All 44 recorded key-ons
 
 “Sample+phase/768” is completed frames plus the fraction of the next sample period elapsed at the store, not a rounded
-sample timestamp. Following EON means the same-half EON store before the next nonzero KON. SPUCNT absence is explicit;
+sample timestamp. Following EON means the same-half EON store before the next nonzero KON. Following SPUCNT uses that same interval: after KON and before the next nonzero KON, or capture end.
+Absence means no store in that interval (including the six menu keys), not no store in the tick;
 its held value is observed in every first-frame wet record.
 
-| Voice | KON cycle; sample+phase/768 | EON cycle; sample+phase/768 | EON gap cycles / samples | Following SPUCNT cycle; sample+phase/768 (value) | First-frame EON / SPUCNT; latched send |
+| Voice | KON cycle; sample+phase/768 | EON cycle; sample+phase/768 | EON gap cycles / samples | Following SPUCNT before next KON/capture end: cycle; sample+phase/768 (value) | First-frame EON / SPUCNT; latched send |
 |---|---|---|---|---|---|
-| 0 | 8408944339; 234458+663/768 | 8408944460; 234459+16/768 | 121 / 1 | none in tick | 006ac2 / c081; 0 |
-| 1 | 8408944339; 234458+663/768 | 8408944460; 234459+16/768 | 121 / 1 | none in tick | 006ac2 / c081; 1 |
-| 2 | 8408944339; 234458+663/768 | 8408944460; 234459+16/768 | 121 / 1 | none in tick | 006ac2 / c081; 0 |
-| 3 | 8409517881; 235205+509/768 | 8409518002; 235205+630/768 | 121 / 0 | none in tick | 006adf / c081; 1 |
-| 4 | 8409517881; 235205+509/768 | 8409518002; 235205+630/768 | 121 / 0 | none in tick | 006adf / c081; 1 |
-| 5 | 8412328652; 238865+400/768 | 8412328773; 238865+521/768 | 121 / 0 | none in tick | 006aff / c081; 1 |
-| 6 | 8415161590; 242554+186/768 | 8415161711; 242554+307/768 | 121 / 0 | none in tick | 006aff / c081; 1 |
-| 7 | 8418547943; 246963+427/768 | 8418548064; 246963+548/768 | 121 / 0 | none in tick | 006aff / c081; 1 |
-| 2 | 8447897027; 285178+391/768 | 8447897148; 285178+512/768 | 121 / 0 | none in tick | 006aff / c081; 1 |
-| 5 | 8447897027; 285178+391/768 | 8447897148; 285178+512/768 | 121 / 0 | none in tick | 006aff / c081; 1 |
-| 6 | 8447897027; 285178+391/768 | 8447897148; 285178+512/768 | 121 / 0 | none in tick | 006aff / c081; 1 |
-| 8 | 8448451882; 285900+750/768 | 8448452003; 285901+103/768 | 121 / 1 | none in tick | 006aff / c081; 0 |
-| 9 | 8448451882; 285900+750/768 | 8448452003; 285901+103/768 | 121 / 1 | none in tick | 006aff / c081; 1 |
-| 10 | 8448451882; 285900+750/768 | 8448452003; 285901+103/768 | 121 / 1 | none in tick | 006aff / c081; 0 |
-| 11 | 8476671669; 322645+377/768 | 8476671790; 322645+498/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
-| 12 | 8476671669; 322645+377/768 | 8476671790; 322645+498/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
-| 13 | 8476671669; 322645+377/768 | 8476671790; 322645+498/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
-| 11 | 8477245405; 323392+417/768 | 8477245526; 323392+538/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
-| 12 | 8477245405; 323392+417/768 | 8477245526; 323392+538/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
-| 14 | 8477245405; 323392+417/768 | 8477245526; 323392+538/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
-| 2 | 8505465398; 360137+250/768 | 8505465519; 360137+371/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
-| 5 | 8505465398; 360137+250/768 | 8505465519; 360137+371/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
-| 6 | 8505465398; 360137+250/768 | 8505465519; 360137+371/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
-| 8 | 8506594140; 361607+32/768 | 8506594261; 361607+153/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
-| 9 | 8506594140; 361607+32/768 | 8506594261; 361607+153/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
-| 10 | 8506594140; 361607+32/768 | 8506594261; 361607+153/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
-| 1 | 8534814113; 398351+613/768 | 8534814234; 398351+734/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
-| 4 | 8534814113; 398351+613/768 | 8534814234; 398351+734/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
-| 7 | 8534814113; 398351+613/768 | 8534814234; 398351+734/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
-| 11 | 8535369035; 399074+271/768 | 8535369156; 399074+392/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
-| 12 | 8535369035; 399074+271/768 | 8535369156; 399074+392/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
-| 13 | 8535369035; 399074+271/768 | 8535369156; 399074+392/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
-| 5 | 8563588980; 435819+56/768 | 8563589101; 435819+177/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
-| 6 | 8563588980; 435819+56/768 | 8563589101; 435819+177/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
-| 9 | 8563588980; 435819+56/768 | 8563589101; 435819+177/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
+| 0 | 8408944339; 234458+663/768 | 8408944460; 234459+16/768 | 121 / 1 | none before next KON/capture end | 006ac2 / c081; 0 |
+| 1 | 8408944339; 234458+663/768 | 8408944460; 234459+16/768 | 121 / 1 | none before next KON/capture end | 006ac2 / c081; 1 |
+| 2 | 8408944339; 234458+663/768 | 8408944460; 234459+16/768 | 121 / 1 | none before next KON/capture end | 006ac2 / c081; 0 |
+| 3 | 8409517881; 235205+509/768 | 8409518002; 235205+630/768 | 121 / 0 | none before next KON/capture end | 006adf / c081; 1 |
+| 4 | 8409517881; 235205+509/768 | 8409518002; 235205+630/768 | 121 / 0 | none before next KON/capture end | 006adf / c081; 1 |
+| 5 | 8412328652; 238865+400/768 | 8412328773; 238865+521/768 | 121 / 0 | none before next KON/capture end | 006aff / c081; 1 |
+| 6 | 8415161590; 242554+186/768 | 8415161711; 242554+307/768 | 121 / 0 | none before next KON/capture end | 006aff / c081; 1 |
+| 7 | 8418547943; 246963+427/768 | 8418548064; 246963+548/768 | 121 / 0 | none before next KON/capture end | 006aff / c081; 1 |
+| 2 | 8447897027; 285178+391/768 | 8447897148; 285178+512/768 | 121 / 0 | none before next KON/capture end | 006aff / c081; 1 |
+| 5 | 8447897027; 285178+391/768 | 8447897148; 285178+512/768 | 121 / 0 | none before next KON/capture end | 006aff / c081; 1 |
+| 6 | 8447897027; 285178+391/768 | 8447897148; 285178+512/768 | 121 / 0 | none before next KON/capture end | 006aff / c081; 1 |
+| 8 | 8448451882; 285900+750/768 | 8448452003; 285901+103/768 | 121 / 1 | none before next KON/capture end | 006aff / c081; 0 |
+| 9 | 8448451882; 285900+750/768 | 8448452003; 285901+103/768 | 121 / 1 | none before next KON/capture end | 006aff / c081; 1 |
+| 10 | 8448451882; 285900+750/768 | 8448452003; 285901+103/768 | 121 / 1 | none before next KON/capture end | 006aff / c081; 0 |
+| 11 | 8476671669; 322645+377/768 | 8476671790; 322645+498/768 | 121 / 0 | none before next KON/capture end | 007fff / c081; 1 |
+| 12 | 8476671669; 322645+377/768 | 8476671790; 322645+498/768 | 121 / 0 | none before next KON/capture end | 007fff / c081; 1 |
+| 13 | 8476671669; 322645+377/768 | 8476671790; 322645+498/768 | 121 / 0 | none before next KON/capture end | 007fff / c081; 1 |
+| 11 | 8477245405; 323392+417/768 | 8477245526; 323392+538/768 | 121 / 0 | none before next KON/capture end | 007fff / c081; 1 |
+| 12 | 8477245405; 323392+417/768 | 8477245526; 323392+538/768 | 121 / 0 | none before next KON/capture end | 007fff / c081; 1 |
+| 14 | 8477245405; 323392+417/768 | 8477245526; 323392+538/768 | 121 / 0 | none before next KON/capture end | 007fff / c081; 1 |
+| 2 | 8505465398; 360137+250/768 | 8505465519; 360137+371/768 | 121 / 0 | none before next KON/capture end | 007fff / c081; 1 |
+| 5 | 8505465398; 360137+250/768 | 8505465519; 360137+371/768 | 121 / 0 | none before next KON/capture end | 007fff / c081; 1 |
+| 6 | 8505465398; 360137+250/768 | 8505465519; 360137+371/768 | 121 / 0 | none before next KON/capture end | 007fff / c081; 1 |
+| 8 | 8506594140; 361607+32/768 | 8506594261; 361607+153/768 | 121 / 0 | none before next KON/capture end | 007fff / c081; 1 |
+| 9 | 8506594140; 361607+32/768 | 8506594261; 361607+153/768 | 121 / 0 | none before next KON/capture end | 007fff / c081; 1 |
+| 10 | 8506594140; 361607+32/768 | 8506594261; 361607+153/768 | 121 / 0 | none before next KON/capture end | 007fff / c081; 1 |
+| 1 | 8534814113; 398351+613/768 | 8534814234; 398351+734/768 | 121 / 0 | none before next KON/capture end | 007fff / c081; 1 |
+| 4 | 8534814113; 398351+613/768 | 8534814234; 398351+734/768 | 121 / 0 | none before next KON/capture end | 007fff / c081; 1 |
+| 7 | 8534814113; 398351+613/768 | 8534814234; 398351+734/768 | 121 / 0 | none before next KON/capture end | 007fff / c081; 1 |
+| 11 | 8535369035; 399074+271/768 | 8535369156; 399074+392/768 | 121 / 0 | none before next KON/capture end | 007fff / c081; 1 |
+| 12 | 8535369035; 399074+271/768 | 8535369156; 399074+392/768 | 121 / 0 | none before next KON/capture end | 007fff / c081; 1 |
+| 13 | 8535369035; 399074+271/768 | 8535369156; 399074+392/768 | 121 / 0 | none before next KON/capture end | 007fff / c081; 1 |
+| 5 | 8563588980; 435819+56/768 | 8563589101; 435819+177/768 | 121 / 0 | none before next KON/capture end | 007fff / c081; 1 |
+| 6 | 8563588980; 435819+56/768 | 8563589101; 435819+177/768 | 121 / 0 | none before next KON/capture end | 007fff / c081; 1 |
+| 9 | 8563588980; 435819+56/768 | 8563589101; 435819+177/768 | 121 / 0 | none before next KON/capture end | 007fff / c081; 1 |
 | 5 | 8564717694; 437288+578/768 | 8564717815; 437288+699/768 | 121 / 0 | 8734061961; 657789+77/768 (c0a1) | 007fff / c081; 1 |
 | 10 | 8564717694; 437288+578/768 | 8564717815; 437288+699/768 | 121 / 0 | 8734061961; 657789+77/768 (c0a1) | 007fff / c081; 1 |
 | 14 | 8564717694; 437288+578/768 | 8564717815; 437288+699/768 | 121 / 0 | 8734061961; 657789+77/768 (c0a1) | 007fff / c081; 1 |
-| 17 | 8792994670; 734524+306/768 | 8793296677; 734917+489/768 | 302007 / 393 | none in tick | 007fff / c081; 0 |
-| 17 | 8814254630; 762206+490/768 | 8814743796; 762843+440/768 | 489166 / 637 | none in tick | 007fff / c081; 0 |
-| 17 | 8835702184; 790133+108/768 | 8836190918; 790769+394/768 | 488734 / 636 | none in tick | 007fff / c081; 0 |
-| 17 | 8857149316; 818059+72/768 | 8857638050; 818695+358/768 | 488734 / 636 | none in tick | 007fff / c081; 0 |
-| 17 | 8878596437; 845985+25/768 | 8879085171; 846621+311/768 | 488734 / 636 | none in tick | 007fff / c081; 0 |
-| 17 | 8905687778; 881260+166/768 | none before capture ends | n/a | none in tick | 007fff / c081; 0 |
+| 17 | 8792994670; 734524+306/768 | 8793296677; 734917+489/768 | 302007 / 393 | none before next KON/capture end | 007fff / c081; 0 |
+| 17 | 8814254630; 762206+490/768 | 8814743796; 762843+440/768 | 489166 / 637 | none before next KON/capture end | 007fff / c081; 0 |
+| 17 | 8835702184; 790133+108/768 | 8836190918; 790769+394/768 | 488734 / 636 | none before next KON/capture end | 007fff / c081; 0 |
+| 17 | 8857149316; 818059+72/768 | 8857638050; 818695+358/768 | 488734 / 636 | none before next KON/capture end | 007fff / c081; 0 |
+| 17 | 8878596437; 845985+25/768 | 8879085171; 846621+311/768 | 488734 / 636 | none before next KON/capture end | 007fff / c081; 0 |
+| 17 | 8905687778; 881260+166/768 | none before capture ends | n/a | none before next KON/capture end | 007fff / c081; 0 |
+
+## R4a EON history before voices 6 and 8 (m7-r4hist1)
+
+The differing pre-KON bits come from an earlier **voice-allocation difference**, not different reverb flags on the two jingle
+notes. A matching five-note stage-music group assigns its last, dry tone to native voice 6 but Redux voice 8. EON was `6bce`
+on both sides immediately before that group; its writes become native `6b9e` and Redux `6ade` (XOR `0140`). Subsequent music
+writes preserve those two bits until the jingle. This localizes the history's origin to allocation/release state; it does not
+yet establish which allocator input first diverged or justify a production correction.
+
+Evidence uses the retained normal-dynarec r4kongap1 capture (patches 0001–0005), plus an observational private native build.
+`tools/pc/r4_eon_history.py --build build/pc/r4hist1` recompiles only a private sequencer object and wraps KON/EON calls;
+`MML_R4_EON_TRACE=1` records sample, vblank, driver tick, pending masks, note/channel inputs and keyed register identities.
+Its generated files stay outside production objects. The complete documented game-over route reaches all 21 presses and
+7600 frames. `build/pc/r4hist1/native.wav` is byte-identical to r4kongap1 option a (SHA256
+`c26a146586a881078ee34a872a58e4238551de6118ef4581033aa9188b755d12`); this recorder changes no send decision.
+
+| Event | Redux sample; playback vblank | Native sample; vblank; flush tick | Low KON; EON before → after (Redux / native) |
+|---|---|---|---|
+| Earlier five-note music group | 62496; 86 | 9657013; 13139; 13138 | `013c` / `007c`; `6bce→6ade` / `6bce→6b9e` |
+| First jingle group | 234458; 320 | 9827533; 13371; 13370 | `0007`; `6ac2→6ac7` / `6b82→6b87` |
+| Next group | 235205; 321 | 9828268; 13372; 13371 | `0018`; `6ac7→6adf` / `6b87→6b9f` |
+| Voice 5 | 238865; 326 | 9831943; 13377; 13376 | `0020`; `6adf→6aff` / `6b9f→6bbf` |
+| Voice 6 | 242554; 331 | 9835618; 13382; 13381 | `0040`; `6aff→6aff` / `6bbf→6bff` |
+| Voices 2, 5, 6 | 285178; 389 | 9878248; 13440; 13439 | `0064`; `6aff→6aff` / `6bff→6bff` |
+| Voices 8, 9, 10 | 285900; 390 | 9878983; 13441; 13440 | `0700`; `6aff→6fff` / `6bff→6fff` |
+
+Redux EON follows low KON by 121 CPU cycles, at sample/phase `242554+307/768` and `285901+103/768`; corresponding KON
+phases are `186/768` and `750/768`. Native writes both in one flush without an intervening sample. High halves remain zero.
+Reference playback vblanks 331/390 are +11/+70 from first jingle KON; native vblanks and flush ticks have exactly those
+offsets. Native dispatch precedes flush by one tick (Rule T); the two notes dispatch at vblank/tick 13381/13381 and
+13440/13440. Redux's capture does not expose its absolute driver counter: its flush ordinals are aligned using the keyed
+groups and playback vblanks, not a claimed read of that counter. The earlier music group is 234 playback vblanks before
+the jingle versus 232 native vblanks, so a single global offset must not be imposed on that earlier interval.
+
+The first group's five keyed identities (start/pitch/ADSR/volumes) match exactly except the final voice number. That dry
+tone is start 340128, pitch 2048, ADSR 33023/24523, volumes 1764/1764; native dispatch is access 0, sequence 0, channel 6,
+program 1, tone 1, key 36, velocity 122, mode 0, reader position 1298984, wait 0. At the targets, native voice 6 is
+channel/program/tone 2/2/0, key 55, velocity 106, mode 4, position 1290335; voice 8 is 0/0/2, key 60, velocity 100,
+mode 4, position 1290355. Their keyed register identities match Redux exactly, including start/pitch 434560/2225 and
+342256/4096 respectively. Positions are measured addresses, not copied sequence data.
+
+The write path is the driver's `SsSeqCalledTbyT` → `func_800725E0` → key write at PC `8006a810`, then
+`SpuSetReverbVoice` at PC `80072cc4`. Native equivalents are `note_on` → `pick` → `seq_key_on` → next `seq_key_flush`
+in `src/pc/psyq/libsnd_seq.c`. Flush computes `(old & ~on) | (seq_rvb & on)`: it preserves unkeyed history even after
+key-off. Both target tones request reverb. Therefore voice 6's differing **pre-write** bit is repaired by its own EON store
+before the first native sample; its first-sample own bit is 1 on both sides. Voice 8's first-sample bit remains native 1
+versus Redux 0 because Redux's EON crosses the sample boundary. The older “Redux 1 versus native 0” voice-6 observation
+describes the value at KON, not the final first-sample send; it must not be treated as a separate failing latch at voice 6.
+
+Next measurement (now recorded below by m7-r4alloc1): Redux uses `--alloc-input`, loading
+`redux/r4_alloc_input.lua` in interpreter/debugger mode. Exec observations at allocator entry `800738f8` read the
+libsnd table at `800a33e0 + 54*voice` (found from the user EXE allocator loads), before the group whose KON is reference
+sample 62496. Native uses the private recorder. Immediately before the dry tone's allocation, record both drivers' candidate voices 6–8: active/held/pending,
+priority, ENVX, envelope phase, note age and same-tick status; correlate their prior key-offs and the two-vblank music/jingle
+interval difference. Native `pick` first chooses inactive, unheld, unqueued voices whose phase is OFF or RELEASE with ENVX 0,
+then priority/envelope/age candidates. Current captures do not distinguish a release-tail difference from an earlier ownership
+or tick difference. Do not clear EON globally or force voice numbers. No bug fix or scratch fix was attempted; S20 and the
+separate KON/EON boundary ruling remain open. The unchanged option-a figures in the preceding table still apply to this WAV.
+
+Reproduce after `make pc` (set `TMPDIR` to the assigned task scratch root): build as above, run the documented game-over
+route with `--program build/pc/r4hist1/pc_game`, `--trace-state -- --trace-sound --audio-wav build/pc/r4hist1/native.wav`,
+then `.venv/bin/python tools/pc/r4_eon_history.py --redux build/pc/r4kongap1/redux.log --native build/pc/r4hist1/native.log`.
+The optional `--native-vblanks START END` and `--reference-samples START END` select other trace intervals.
+
+
+## R4a allocator inputs (m7-r4alloc1)
+
+The dry tone's differing voice is downstream of a **library-visible ENVX difference one chord earlier**. At the earlier
+request, native sees a nonzero release tail on voices 6/8 and takes 7/9; Redux's cached ENVX is zero and it takes 6/7.
+Six score ticks later, native therefore has voice 6 free while Redux has it releasing from that newer chord, so the dry
+layer lands on native 6 versus Redux 8. This predates the two-vblank music/jingle interval difference.
+
+`tools/pc/r4_alloc_input.py --build build/pc/r4alloc1` extends the private native recorder without changing production
+objects. `r4_play.py --alloc-input` opts into `redux/r4_alloc_input.lua`; normal playback stays unchanged. Retail
+allocator `800738f8` reads the table at `800a33e0`, stride 54: +2 allocation age, +6 cached ENVX, +26 priority,
++29 ownership/state. Flush `800725e0` refreshes ENVX through `SpuGetVoiceEnvelope`; its actual load is observed at
+`80072d44`, after the MIPS load delay, before the result store. Queued on/off masks are `8009ae40`/`800c5680`.
+Age resets on allocation, so age 0 marks a same-tick predecessor here. Raw state 0 is unowned, state 1 is score-owned;
+no candidate 6–8 in the dry request is held or pending (both masks zero). Mixer phase/level come from selected scalar
+fields of the public save-state schema, immediately before allocation; no RAM/PCM payload is printed. Redux phases
+are 0 attack, 1 decay, 2 sustain, 3 release, 4 stopped; native phases are 0 off through 4 release.
+
+Captures: `build/pc/r4alloc1/{native,redux,control}.log` and WAVs. Redux uses interpreter mode because of Exec observations;
+the group corresponding to old sample 62496 is sample 62497 here. Capture-relative allocation frame 84 precedes its
+hardware KON (not the previous capture's rounded vsync label 86).
+
+| Before dry allocation | Native vblank/tick 13138, sample 9656278 | Redux frame 84, request 24 |
+|---|---|---|
+| voice 6 | inactive; held/pending/on/off 0; priority 0; ENVX 0, OFF; serial 1108; on/off tick 12778/13126; same-tick 0 | state 0; queued on/off 0; priority 0; cached ENVX 21183; mixer RELEASE 20959; age 5; same-tick 0 |
+| voice 7 | inactive; held/pending/on/off 0; priority 0; ENVX 21007, RELEASE; serial 1195; on/off tick 13132/13135; same-tick 0 | state 0; queued on/off 0; priority 0; cached ENVX 26927; mixer RELEASE 26711; age 4; same-tick 0 |
+| voice 8 | inactive; held/pending/on/off 0; priority 0; ENVX 0, OFF; serial 1107; on/off tick 12778/13126; same-tick 0 | state 0; queued on/off 0; priority 0; cached ENVX 0; mixer STOPPED 0; age 93; same-tick 0 |
+
+Native serial counts and Redux allocation ages have different origins/directions; no equality is claimed. Four earlier
+notes in this group occupy voices 2–5 on both drivers; native records them active/on/same-tick, Redux state 1/age 0
+for the latest predecessor. Thus neither a same-tick protection nor a pending bit selects 6 versus 8.
+
+Walkback: at native 13132, voices 6/8 have ENVX 3367, RELEASE, last keyed 12778 and released 13126; the next two notes
+take 7 and 9. At Redux frame 78/request 18, voice 6 has state 0, priority 0, cached ENVX 0, age 86, both queues 0,
+but mixer RELEASE 3287; voice 8 is likewise cached 0/mixer 3287 (age 87). Requests 18/19 take 6/7.
+The **cached/register-versus-mixer disagreement already exists at loaded frame 0**: voices 6/8 are state 1,
+cached ENVX 0 but mixer SUSTAIN 32767 (ages 69/70). At frame 72 both are unowned with cached 0 while still mixer
+SUSTAIN 32767; their release reaches approximately 3300 six ticks later on both sides. This rules out an inherently
+faster native release tail as the explanation for that chord. The remaining boundary is Redux's library-visible ENVX
+history for the long-held notes, at or before the loaded snapshot; distinguishing save/load reconstruction from the
+preceding live run needs a new capture beginning before those notes. The related register/mixer distinction is already
+documented in [the allocator study](sound-d9-alloc.md#group-9-a-redux-envx-deviation-m), but this capture does not prove
+the identical underlying cause. No clear native bug is established, so no scratch behavioral fix is proposed or tested.
+S20 remains FAIL/unverified; the prior option-a fixed and first-KON-window figures remain historical, not a new verdict.
+
+Reproduce after `make pc` and `make redux`, with `TMPDIR` set to the assigned scratch root:
+
+```sh
+.venv/bin/python tools/pc/r4_alloc_input.py --build build/pc/r4alloc1
+MML_REDUX_SPU_STORES=1 .venv/bin/python tools/pc/r4_play.py --headless --unlimited --alloc-input \
+  --spu-wav build/pc/r4alloc1/redux.wav --log build/pc/r4alloc1/redux.log
+# Set P to the explicit game-over route in the reproduction block above.
+MML_R4_EON_TRACE=1 .venv/bin/python tools/pc/game_run.py --timeout 1500 $P --frames 7600 \
+  --program build/pc/r4alloc1/pc_game --log build/pc/r4alloc1/native.log --trace-state -- \
+  --trace-sound --audio-wav build/pc/r4alloc1/native.wav
+# Control: replace --alloc-input with --interpreter and use control.wav/control.log.
+```
+
+Observation control: recorder and plain interpreter captures are byte-identical WAVs,
+SHA-256 `34e535452935e0a4ae24f93b424ef032473baf443d733617684a896cbf3db24f` (881871 frames).
+Native diagnostic WAV matches r4hist1’s unchanged capture,
+SHA-256 `c26a146586a881078ee34a872a58e4238551de6118ef4581033aa9188b755d12`.
+Actual retail ENVX loads for voices 6/8 are 0 at frames 0, 72 and 78; at frame 84 voice 6 reads 21183 and voice 8 reads 0.
+These observations change no allocator input, register write or production DSP rule.
+
+
+## R4a ENVX origin across save/load (m7-r4origin1)
+
+Classification **(a): Redux state-load artifact in the tested playback setup**. Reload in the
+same process at the very cycle that created the state left 32767 visible. That control cannot
+distinguish restoration from a load that leaves the live register untouched. A follow-up can
+reload the boundary state later in the live process (around 14650, after verifying that voices
+6/8 have changed) and check whether the registers return to 32767, keep the later value or read zero.
+S20's reference starts from `build/pc/r4-state/pre-jingle.state`, saved at route vsync 14580,
+cycle 8228879932. The documented boot route reaches the notes before that snapshot: the last
+KON including voice 6 is at 14305 (mask 0x007d40), and voice 8 also at 14305.
+The observer begins at 13000, before those key-ons; the underlying libsnd log begins at boot.
+
+| Observation, voices 6 / 8 | Library cache | Actual CPU ENVX loads | Mixer |
+|---|---|---|---|
+| Live before save at 14580 | 32767 / 32767 | 32767 / 32767 at 14579 (before), 14580 and 14581 (after) | sustain 32767 / 32767 |
+| After creating state, same cycle | 32767 / 32767 | subsequent live loads remain 32767 | sustain 32767 / 32767 |
+| Same-process reload, same cycle | 32767 / 32767 | subsequent loads remain 32767 | sustain 32767 / 32767 |
+| Fresh process loads that live state with r4_play | refresh becomes 0 / 0 | 0 / 0 at loaded frames 0 and 1 | earlier chord at frame 78 still has release 3287 / 3287 while cache is 0 / 0 |
+
+At the boundary the live allocation ages are 69/70, owner 1, mixer on 1/stop 0, matching
+the earlier loaded capture's ages and envelope. These are selected sound observations, not a
+full game-state identity claim. Fresh load reproduces the earlier request-18 candidate split:
+voices 6/8 have cached 0 despite mixer release 3287. Loading the newly created state eliminates
+the age of the snapshot as a necessary cause. The fresh run used `r4_play.py --alloc-input` with
+`r4_alloc_input.lua` and loaded on the first running vsync after BIOS start. The live controls
+used `redux_libsnd.py` with `libsnd_probe.lua` and `r4_origin.lua`. A fresh load of the same boundary
+state under the origin observer would help distinguish process lifetime from harness differences.
+This does not prove real hardware ever exposes zero under these sustained notes.
+
+Evidence stays ignored under `build/pc/r4origin1/`: `live/redux.log`, `reload/redux.log`,
+`{live,reload}/capture/libsnd.log`, their `boundary.state`, and `fresh.log`/`fresh.wav`.
+The private observer uses actual retail CPU loads at 80072d44 after the load delay, the library
+cache at 800a33e0 + 54*voice + 6, and numerical mixer fields from the save schema.
+Creating snapshots restarts the SPU thread; the no-reload control and same-process reload agree
+at the boundary, but no whole-WAV equivalence for this observer is claimed.
+
+Reproduce with the explicit boot-route `P` from the earlier reproduction block and assigned TMPDIR:
+
+```sh
+.venv/bin/python tools/pc/r4_origin.py --out build/pc/r4origin1/live -- $P --until-pass 7600 --timeout 1500
+.venv/bin/python tools/pc/r4_origin.py --out build/pc/r4origin1/reload --reload -- $P --until-pass 7600 --timeout 1500
+.venv/bin/python tools/pc/r4_play.py --headless --unlimited --alloc-input --state build/pc/r4origin1/live/boundary.state --log build/pc/r4origin1/fresh.log --spu-wav build/pc/r4origin1/fresh.wav --timeout 240
+```
+
+Consequence: record the reference continuously from boot through the phrase, or retain the live
+process through the comparison window. A later loaded start alone cannot be presumed sufficient:
+held voices may never refresh to a nonzero register before being reused. Do not force native ENVX
+to zero. No production/tolerance change and no behavioral scratch fix were made. No new S20
+estimate is claimed: the live diagnostic did not record a comparison WAV, and the fresh-load WAV
+reproduces the artifact. A clean live reference plus the fixed 228–238 s and first-KON+10 s
+comparisons is the next task. Historical option-a counts remain 15/122 and 114/166 respectively;
+S20 remains FAIL/unverified, including the separate KON/EON phase and two-vblank questions.
+
+## R4a continuous live reference (m7-r4live1)
+
+Record from boot through the jingle, without loading or creating a state. Use the game-over route
+`P` from [the KON-to-EON reproduction](#scratch-diagnostic-and-windows), with the patched Redux
+build (`make redux`) and the same SCPH-7001 boot as the ENVX origin controls. Set
+`MML_REDUX_SPU_LIVE=1` together with `MML_REDUX_SPU_WAV` to start the 44,100 Hz sample-clock tap
+when the open SPU first synchronizes to the CPU clock. The dummy SDL sink discards host playback. The optional
+parts, wet and register-store outputs identify the first key group and its EON writes. `--reads`
+records the actual CPU loads around the former state boundary at vsync 14580.
+
+With `TMPDIR` set to the assigned scratch root, choose a fresh ignored output directory:
+
+```sh
+D="$PWD/build/pc/r4live1"
+mkdir -p "$D"
+SDL_AUDIODRIVER=dummy MML_REDUX_SPU_LIVE=1 MML_REDUX_SPU_STORES=1 \
+  MML_REDUX_SPU_WAV="$D/redux.wav" MML_REDUX_SPU_PARTS="$D/redux.parts" MML_REDUX_SPU_WET="$D/redux.wet" \
+  .venv/bin/python tools/pc/redux_libsnd.py $P --until-pass 7600 --reads 14579-14675 --timeout 1500 \
+  --out "$D/redux-live" --log "$D/redux-live.log"
+make pc
+.venv/bin/python tools/pc/r4_alloc_input.py --build "$D/native-trace"
+.venv/bin/python tools/pc/game_run.py --timeout 1500 $P --frames 7600 --program build/pc/pc_game \
+  --log "$D/native.log" --trace-state -- --trace-sound --audio-wav "$D/native.wav"
+MML_R4_EON_TRACE=1 .venv/bin/python tools/pc/game_run.py --timeout 1500 $P --frames 7600 \
+  --program "$D/native-trace/pc_game" --log "$D/native-trace.log" --trace-state -- \
+  --trace-sound --audio-wav "$D/native-trace.wav"
+cmp "$D/native.wav" "$D/native-trace.wav"
+```
+
+Select the game-over SEP start from the `SsSepPlay(0, 0, 1, 1)` at main state 9, step 3,
+window `0x13`. The first 0/0 note group must have the opening channel/program/key signature
+(1/1/36, 1/1/48, 2/2/55), including the matching tones and velocities. Use the first queued
+`hist-kon` with that note tick and exactly those voices. The comparison rejects an incomplete
+or mismatched opening. Use the trace from the same native run:
+
+```sh
+.venv/bin/python tools/pc/wet_compare.py --redux "$D/redux.wav" --native "$D/native-trace.wav" \
+  --jingle-trace "$D/native-trace.log" --require
+```
+
+The selected sample is 9,827,533 at native vblank 13371. The acceptance window is
+`[9827533, 10268533)`. The uninstrumented and traced native WAVs are byte-identical. Production
+uses the voice's first-frame EON latch (option a) with the existing floor, alignment and tolerances.
+
+The live tap completed 12,399,059 stereo frames. At the former state boundary, Redux vsync 14580,
+the retail CPU read `0x7fff` at both `0x1f801c6c` (voice 6 ENVX) and `0x1f801c8c` (voice 8 ENVX).
+The first Redux jingle key is sample 10,949,145, and the following 441,000 frames have zero CD
+contribution on both channels.
+
+| Native window (option a) | Redux aligned start | Correlation | RMS within ±1 dB | Below floor on both | Bands L | Bands R | Result |
+|---|---|---|---|---|---|---|---|
+| First KON + 10 s (S20) | 248.280 s | 0.994 | 149/166 | 34 | 21/21 | 21/21 | FAIL |
+| 228–238 s (diagnostic) | 253.430 s | 0.990 | 83/93 | 107 | 21/21 | 21/21 | FAIL |
+
+The first RMS miss in the anchored window is L at +2.8 s (−17.10 native, −18.27 Redux, in dBFS).
+It also includes one native tail at −59.03 dBFS where Redux is below the floor.
+**S20 remains a 1.0 blocker.** The first jingle group (voices 0–2) agrees in note fields, low KON
+mask `0x0007`, and first-frame EON `0x006b87`. The next group (voices 3/4, low KON `0x0018`)
+keys on 747 samples after the first group in Redux and 735 samples after it in native. Both use
+first-frame EON `0x006b9f`. A later chord has the first voice assignment difference in the phrase:
+low KON `0x5800` (voices 11/12/14) in Redux and `0x4880` (voices 7/11/14) in native. Its first-frame
+EON is `0x007fff` on both.
+
+### R4a opening KON timing and allocator (m7-r4sched1)
+
+Both opening note groups dispatch on consecutive sequencer ticks. At Redux vsyncs 14899 and
+14900, sequencer entry is 14,723 CPU cycles after the vblank callback both times. The low KON
+store (`0x1f801d88`, instruction `0x8006a828`) is then 8,062 and 17,696 cycles after entry.
+The 564,390-cycle vblank interval maps to 735 audio frames. Adding the 9,634-cycle increase
+inside the sequencer tick puts the stores 747 frames apart. The stores are in passes 6613 and 6614.
+Native flushes at the virtual vblank boundary, 735 samples apart. This measures the missing
+CPU-subtick timing. Both EON writes still precede the first rendered sample after their KON,
+with values `0x006b87` and `0x006b9f`.
+
+A private native run delayed only the second KON by 12 samples, keeping its first-frame send
+at `0x006b9f`. The first-KON window and S20 tolerances stayed in force.
+
+| Native run | RMS within ±1 dB | Bands L | Bands R | S20 |
+|---|---|---|---|---|
+| Control | 149/166 | 21/21 | 21/21 | FAIL |
+| Second KON delayed by 12 samples | 164/166 | 21/21 | 21/21 | FAIL |
+
+At the first allocation split, the retail CPU reads ENVX as 32767/0/0 for voices 7/11/12
+at Redux vsync 15019. Native sees all three at zero at vblank 13491. Voice 7 has ended in
+both mixers (ENDX set, mixer ENVX zero) and is still sequence-owned. Voices 11 and 12 have
+just keyed on. Both allocators take free voice 14. Native then steals the older zero-ENVX
+voice 7 followed by 11. Redux takes 11 followed by 12 because its CPU-facing ENVX
+reconstruction advances the ADSR from KON and KOFF without an ADPCM terminal event.
+No KOFF targets these three voices from their respective KONs through the split.
+The next check is a one-shot ADPCM ENDX/ENVX read across sample termination on Redux and
+hardware, before using the Redux allocation as a target for native.

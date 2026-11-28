@@ -296,3 +296,9 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st1d 0x80111D4C` | `St1d_defer_classE0_free_1D4C` (was `func_80111D4C`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `Pool_defer_classE0_free`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/game_80031618.c`. |
 | `st1d 0x80113AAC` | `St1d_defer_record_3C0_free_3AAC` (was `func_80113AAC`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_80031824`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/game_80031618.c`. |
 | `st1d 0x80112B90` | `St1d_defer_record_24_free_2B90` (was `func_80112B90`) | func | Applied by m7-stgfam5plus5 r1. New individual name, sole direct callee `func_800319F4`; no constant arguments. Verified behaviour in src/main/game_80031618.c. |
+
+### m7-namecarry1 r1: proven pool-header byte
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgBurst +0x01 (include/ovl/st1d_decls.h)` | `pool_id` (was `pad1`) | field | The same effect view and func_80031518 allocation as st1a use the reset-initialized class-0x60 pool ID. Ruling 1: initialized by the full-bank clear and subsequent byte store, not padding. |
