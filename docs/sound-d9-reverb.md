@@ -1599,14 +1599,16 @@ The observer begins at 13000, before those key-ons; the underlying libsnd log be
 | Live before save at 14580 | 32767 / 32767 | 32767 / 32767 in 14580 and 14581 | sustain 32767 / 32767 |
 | After creating state, same cycle | 32767 / 32767 | subsequent live loads remain 32767 | sustain 32767 / 32767 |
 | Same-process reload, same cycle | 32767 / 32767 | subsequent loads remain 32767 | sustain 32767 / 32767 |
-| Fresh process loads that live state | refresh becomes 0 / 0 | 0 / 0 at loaded frames 0 and 1 | earlier chord at frame 78 still has release 3287 / 3287 while cache is 0 / 0 |
+| Fresh process loads that live state with r4_play | refresh becomes 0 / 0 | 0 / 0 at loaded frames 0 and 1 | earlier chord at frame 78 still has release 3287 / 3287 while cache is 0 / 0 |
 
 At the boundary the live allocation ages are 69/70, owner 1, mixer on 1/stop 0, matching
 the earlier loaded capture's ages and envelope. These are selected sound observations, not a
 full game-state identity claim. Fresh load reproduces the earlier request-18 candidate split:
 voices 6/8 have cached 0 despite mixer release 3287. Loading the newly created state eliminates
-an old/corrupt snapshot as the necessary cause. The process-local register reconstruction or
-initialization at load remains the narrow implementation boundary; no emulator source was read.
+the age of the snapshot as a necessary cause. The fresh run used `r4_play.py --alloc-input` with
+`r4_alloc_input.lua` and loaded on the first running vsync after BIOS start. The live controls
+used `redux_libsnd.py` with `libsnd_probe.lua` and `r4_origin.lua`. A fresh load of the same boundary
+state under the origin observer would help distinguish process lifetime from harness differences.
 This does not prove real hardware ever exposes zero under these sustained notes.
 
 Evidence stays ignored under `build/pc/r4origin1/`: `live/redux.log`, `reload/redux.log`,
