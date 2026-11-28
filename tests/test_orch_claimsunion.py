@@ -1,7 +1,5 @@
-"""tools/orch/mergetip.sh on a docs/claims.md conflict (m7-orchtool1): after `git merge-file --union` the result must pass
-tools/claimslint.py and add no exact copy of a row the ours side (master) already has (t234 2026-11-21: 89 copied rows after a blank
-line); else the automerge is refused with Git's conflict left open. tmp repos with fake build tools (configure.py, ninja and make are
-no-ops); nothing here needs game data."""
+"""Synthetic claims-union merges: drop exact copied rows, then require claimslint; malformed tables leave the merge open.
+Fake build tools need no game data. Includes the t234 duplicate block and refusal controls."""
 import os
 import shutil
 import subprocess
@@ -67,7 +65,7 @@ def merge(r, fake, base, ours, theirs):
                           stdin=subprocess.DEVNULL)
 
 
-REFUSED = ("MERGE CONFLICT in lane: docs/claims.md (the union merge fails tools/claimslint.py or copies a row master already has; "
+REFUSED = ("MERGE CONFLICT in lane: docs/claims.md (the union merge fails tools/claimslint.py after exact-row deduplication; "
            "see ")
 
 
@@ -87,12 +85,16 @@ def test_a_clean_union_merges(repo):
     assert (r / "docs/claims.md").read_text() == HEAD + rows("a", "x", "y") + TAIL
 
 
-def test_a_union_that_copies_an_ours_row_is_refused(repo):
+def test_a_union_that_copies_an_ours_row_is_deduplicated(repo):
     """ours adds r1 then x, theirs y then r1: the union holds r1 twice; master already has it."""
     r, fake = repo
     res = merge(r, fake, rows("a"), rows("a", "r1", "x"), rows("a", "y", "r1"))
-    assert_refused(r, res)
-    assert "an exact copy of a row the ours side already has: | lane | r1 | open |" in (r / ".team/orch/mergetip.log").read_text()
+    assert res.returncode == 0, res.stdout + res.stderr
+    claims = (r / "docs/claims.md").read_text()
+    assert claims.count(rows("r1")) == 1
+    assert claims == HEAD + rows("a", "r1", "x", "y") + TAIL
+    assert not (r / ".git/MERGE_HEAD").exists()
+    assert git(r, "log", "-1", "--format=%s").startswith("Merge lane at ")
 
 
 def test_a_union_that_splits_the_table_is_refused(repo):

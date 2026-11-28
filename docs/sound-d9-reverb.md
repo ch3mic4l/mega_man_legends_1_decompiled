@@ -1287,3 +1287,156 @@ Holding the interpreter's own dry/CD/main parts fixed, that APF1 arithmetic diff
 **Ruled 2026-11-27 (user: no intermediate saturation; the "Rules" row and the r4ref1 ruling above).** The question was (hybrid rule, 2026-10-02): may native saturate the reflection sum before IIR, comb sum, APF1/APF2 prewrite working values and/or APF1/APF2 post-add continuations to follow these Redux observations, despite psx-spx's memory-only saturation formula? This is a decision about synthetic stress parity; the measured dynarec jingle input does not exercise these observed divergences; the separate interpreter input does exercise APF1 prewrite saturation. It is not a demonstrated fix for S20, which remains a release blocker either way. This task makes no DSP change. Group-9 ENVX, allocation and S18 rule T remain intact. The label remains **reverb unverified**.
 
 Evidence under ignored `build/pc/reverbpar1/`: `impulse-history3`, `step-history`, `measured-history`, each with `result.json`, `native.trace`, `redux.trace`, FIR sidecars and restoration/playback log; the differing cases also have `stage.json`. Step native/reference trace hashes are `5a90c1bc1d1e9eba95d203f5d6bcfd8bff4d7fb9f7427d9ea775da17f515753c` / `669e71bd77ca045a37e4638af3596e7b6624f18fc44a79a0538868d834996f39`; reconstructed-input hashes are `5ee742da77e85f8fe8f44096f35e3e019167ad9a30ddae71878b81bf2b158ecf` / `ec9de683d12ba6f9d1411c88de3135b871c283a35c57b17cec3b30a0ba9e4b05`. These are diagnostic data, never committed. The baseline R4a comparison continues to use complete mixed WAVs and its ruled global alignment/tolerances; zero-state controls do not replace that acceptance check.
+
+
+## R4a KON to EON store clocks (m7-r4kongap1 r1)
+
+Diagnostic measured 2026-11-27 in `farmhits`; no production rule or acceptance window changed.
+Redux `6a5223a169b6fff6001128f505c5906f586a424d` plus the five local patches has tracked tree
+`61c324c1847c632bf477708987ca82de63bc57c9` (independent private-index patch application equals the built tree).
+Patch `0005-spu-store-clock.patch` only adds an opt-in stderr observation in our existing capture hook, after
+`syncCapture` and before the register store. It records CPU cycle, completed frames, cycles since the preceding sample
+boundary, register, previous value, new value and PC. No debugger, breakpoint or interpreter switch: the normal dynarec
+WAV is byte-identical to the r4ref1 reference. The clock epoch is cycle 8,228,879,932 and one sample is 768 CPU cycles;
+all 881,871 frames complete. The synthetic recorder test checks opt-in behavior, exact boundary records and unchanged
+clock/register values. The analyzer refuses inconsistent epochs, missing/duplicate completion, partial/incorrect-length
+taps, unpaired keys and an EON value inconsistent with the observed first-frame boundary.
+
+The earlier report's “44 jingle key-ons” includes **38 phrase key-ons** (15 KON groups, samples 234,458–437,288) and
+**six later menu-tone key-ons** (voice 17, samples 734,524–881,260). The full table below reports all 44. The last menu key
+has no following EON before capture ends; it is recorded as absent, not assigned an invented gap. Menu gaps are not the
+sequencer's KON→EON instruction path and do not define the candidate rule.
+
+**Measured determinant.** Every one of the 38 phrase notes has the same **121-cycle** low-KON to low-EON gap,
+from PC `8006a810` to PC `80072cc4`. KON low/high and EON low/high stores are each one cycle apart. There is no observed
+gap extension in these 15 groups to attribute to a CD/IRQ interruption. KON phase is variable; 32 notes have EON in the
+same sample, six in the following sample (opening voices 0–2 at phase 663, then voices 8–10 at phase 750).
+Among eight notes whose own EON bit changes, four use the new bit and four the old bit, confirming the prior split.
+SPUCNT has **no store in any phrase tick**: its last preceding store is cycle 8,399,935,202, sample 222,728+166/768,
+`c0a1→c081`, PC `80069fe8`; `c081` (bit 7 enabled) holds throughout the phrase. There is no following SPUCNT store in
+the phrase itself. The final phrase group is followed much later by a SPUCNT store at sample 657,789, before the first
+menu key; the table preserves that interval observation. It gives the first-frame full EON and SPUCNT as well as its inferred send.
+The inference is the independently verified first-frame latch model (`r4_send.py`), not a direct private-voice-flag probe.
+
+**Candidate [R], not adopted:** for this sequencer path, latch the EON bit and SPUCNT bit 7 at the first SPU boundary
+after KON; the following EON store is 121 CPU cycles later, so use its new bit for KON phases 0–646 and its old bit for
+phases 647–767 (an EON store exactly at the boundary occurs after that first frame).
+The record's cycle/sample/phase identity and wet-tap values confirm this for all 38 phrase keys. This measures Redux's
+ordering; native still lacks a CPU sub-tick phase model. It establishes neither a universal hardware delay nor an
+instruction-count explanation outside the measured store path.
+
+### Scratch diagnostic and windows
+
+All three scratch executables link the current native game and production SPU DSP. An observed-only copy of the mixer
+adds an effective-send override: (a) leaves the production first-frame latch alone; (b) holds native EON/SPUCNT from the
+KON store for every key; (c) uses (a) except on the phrase, where each measured boundary-crossing decision chooses
+between native store-time and first-frame EON. c matches note identity (start, pitch, ADSRs, L/R volumes) and relative
+sample position within 600 samples; all 38 match exactly once, including changed physical voice allocation. It fails
+closed on a missing/ambiguous phrase match. The 600-sample bound is a trace association check, not an audio tolerance.
+It **transfers the reference phases**, rather than predicting them from native execution, and retains native EON history.
+No recorded Redux send value is forced into native. Thus c is a trace-driven timing diagnostic, not a shippable rule.
+The dry/CD/main-gain fields are identical across a/b/c; all per-voice product files have SHA-256
+`062618b9db42f5a664e2517e2386e66d36ed2ca4da3c52acae29ef715441e852`.
+
+Native first key is sample 9,827,533 (222.84655328798186 s), vblank 13,371. Each re-anchored window starts **exactly**
+there and lasts ten seconds; the old 222.7–232.7 diagnostic started 146.55 ms earlier and has different 100 ms bins.
+Both windows use unchanged `wet_compare.py`, global envelope alignment, −60 dBFS floor, ±1 dB RMS and ±3 dB bands.
+The reference alignment remains on its existing 10 ms envelope grid (a/c anchored: Redux 5.300 s; b: 5.320 s).
+Area level is the same independent R3 54-pair statistic for both audio windows, offset 1,528, with native snapshots
+at vblanks 13,342–13,692. A compliant area level alone is not the area's full PASS: all three area commands return FAIL.
+
+| Option | Native audio window | RMS channel-windows | Bands L | Bands R | Area dB | Envelope correlation | Audio verdict |
+|---|---|---|---|---|---|---|---|
+| (a) | 228–238 s | 15/122 | 20/21 | 20/21 | -0.40 | 0.895 | FAIL |
+| (a) | first KON: 222.846553288–232.846553288 s | 114/166 | 21/21 | 21/21 | -0.40 | 0.965 | FAIL |
+| (b) | 228–238 s | 10/122 | 20/21 | 18/21 | -4.70 | 0.889 | FAIL |
+| (b) | first KON: 222.846553288–232.846553288 s | 64/166 | 21/21 | 18/21 | -4.70 | 0.929 | FAIL |
+| (c) | 228–238 s | 17/122 | 20/21 | 20/21 | -1.99 | 0.897 | FAIL |
+| (c) | first KON: 222.846553288–232.846553288 s | 144/166 | 21/21 | 21/21 | -1.99 | 0.969 | FAIL |
+
+The fixed window loses the opening phrase and judges 24 native-above-floor/reference-below-floor channel-windows under
+every option. Anchoring improves correspondence, but **S20 remains FAIL**. c improves anchored RMS by 30 windows versus
+a while worsening area level by 1.59 dB. The first anchored c failure is the opening 100 ms L window: native −30.48 dBFS,
+reference −32.85 dBFS (+2.36 dB, globally aligned reference 5.300 s). The remaining EON-history differences identified by
+the latch report (voice 6 at reference 242,554 and voice 8 at 285,900) remain a separate investigation; this diagnostic
+does not prove that correcting those will pass. Reverb remains **unverified**.
+
+**Question 1 recommendation:** retain (a) as production pending a ruling; reject a switch to (b). The measured 121-cycle
+phase rule is a useful next diagnostic, but c's remaining failures and worse area level do not justify adopting it as
+production. A follow-up must explain native phase assignment and EON history before proposing that rule.
+**Question 2 recommendation:** authorize a separate change to anchor S20's ten-second window to its first jingle KON,
+with the same tolerances and global comparison. This corrects the stale route window; it does not turn this FAIL into PASS.
+
+Reproduce (all captures and scratch binaries remain ignored under `build/pc/r4kongap1/`):
+
+```sh
+# Apply tools/redux-patches/0005-spu-store-clock.patch after 0001..0004 and incrementally rebuild Redux per docs/emulator.md.
+MML_REDUX_SPU_STORES=1 .venv/bin/python tools/pc/r4_play.py --headless --unlimited \
+  --spu-wav build/pc/r4kongap1/redux.wav --spu-parts build/pc/r4kongap1/redux.parts \
+  --spu-voices build/pc/r4kongap1/redux.voices --spu-wet build/pc/r4kongap1/redux.wet --log build/pc/r4kongap1/redux.log
+.venv/bin/python tools/pc/r4_kon_gap.py build/pc/r4kongap1/redux.log build/pc/r4kongap1/redux.wet
+# Repeat --build a, b, c; TMPDIR is the task's assigned scratch root.
+.venv/bin/python tools/pc/r4_kon_gap.py build/pc/r4kongap1/redux.log build/pc/r4kongap1/redux.wet \
+  --build c --out build/pc/r4kongap1/c
+# Run the docs/pc-port.md game-over route ($P) through game_run.py, --frames 7600, --program .../c/pc_game,
+# --log .../c/native.log --trace-state -- --trace-sound --audio-wav .../c/native.wav --spu-snaps 13342-13692 .../c/snaps
+# (create the plain snaps directory first). Repeat for a and b.
+.venv/bin/python tools/pc/wet_compare.py --redux build/pc/r4kongap1/redux.wav \
+  --native build/pc/r4kongap1/c/native.wav --start 222.84655328798186 --end 232.84655328798186
+# Repeat with --start 228 --end 238 and both other options.
+.venv/bin/python tools/pc/reverb_area.py --redux /home/chris/MML1-lane3/build/pc/libsnd-reverb \
+  --native build/pc/r4kongap1/c/snaps --offset 1528 --require
+```
+
+### All 44 recorded key-ons
+
+“Sample+phase/768” is completed frames plus the fraction of the next sample period elapsed at the store, not a rounded
+sample timestamp. Following EON means the same-half EON store before the next nonzero KON. SPUCNT absence is explicit;
+its held value is observed in every first-frame wet record.
+
+| Voice | KON cycle; sample+phase/768 | EON cycle; sample+phase/768 | EON gap cycles / samples | Following SPUCNT cycle; sample+phase/768 (value) | First-frame EON / SPUCNT; latched send |
+|---|---|---|---|---|---|
+| 0 | 8408944339; 234458+663/768 | 8408944460; 234459+16/768 | 121 / 1 | none in tick | 006ac2 / c081; 0 |
+| 1 | 8408944339; 234458+663/768 | 8408944460; 234459+16/768 | 121 / 1 | none in tick | 006ac2 / c081; 1 |
+| 2 | 8408944339; 234458+663/768 | 8408944460; 234459+16/768 | 121 / 1 | none in tick | 006ac2 / c081; 0 |
+| 3 | 8409517881; 235205+509/768 | 8409518002; 235205+630/768 | 121 / 0 | none in tick | 006adf / c081; 1 |
+| 4 | 8409517881; 235205+509/768 | 8409518002; 235205+630/768 | 121 / 0 | none in tick | 006adf / c081; 1 |
+| 5 | 8412328652; 238865+400/768 | 8412328773; 238865+521/768 | 121 / 0 | none in tick | 006aff / c081; 1 |
+| 6 | 8415161590; 242554+186/768 | 8415161711; 242554+307/768 | 121 / 0 | none in tick | 006aff / c081; 1 |
+| 7 | 8418547943; 246963+427/768 | 8418548064; 246963+548/768 | 121 / 0 | none in tick | 006aff / c081; 1 |
+| 2 | 8447897027; 285178+391/768 | 8447897148; 285178+512/768 | 121 / 0 | none in tick | 006aff / c081; 1 |
+| 5 | 8447897027; 285178+391/768 | 8447897148; 285178+512/768 | 121 / 0 | none in tick | 006aff / c081; 1 |
+| 6 | 8447897027; 285178+391/768 | 8447897148; 285178+512/768 | 121 / 0 | none in tick | 006aff / c081; 1 |
+| 8 | 8448451882; 285900+750/768 | 8448452003; 285901+103/768 | 121 / 1 | none in tick | 006aff / c081; 0 |
+| 9 | 8448451882; 285900+750/768 | 8448452003; 285901+103/768 | 121 / 1 | none in tick | 006aff / c081; 1 |
+| 10 | 8448451882; 285900+750/768 | 8448452003; 285901+103/768 | 121 / 1 | none in tick | 006aff / c081; 0 |
+| 11 | 8476671669; 322645+377/768 | 8476671790; 322645+498/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
+| 12 | 8476671669; 322645+377/768 | 8476671790; 322645+498/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
+| 13 | 8476671669; 322645+377/768 | 8476671790; 322645+498/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
+| 11 | 8477245405; 323392+417/768 | 8477245526; 323392+538/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
+| 12 | 8477245405; 323392+417/768 | 8477245526; 323392+538/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
+| 14 | 8477245405; 323392+417/768 | 8477245526; 323392+538/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
+| 2 | 8505465398; 360137+250/768 | 8505465519; 360137+371/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
+| 5 | 8505465398; 360137+250/768 | 8505465519; 360137+371/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
+| 6 | 8505465398; 360137+250/768 | 8505465519; 360137+371/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
+| 8 | 8506594140; 361607+32/768 | 8506594261; 361607+153/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
+| 9 | 8506594140; 361607+32/768 | 8506594261; 361607+153/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
+| 10 | 8506594140; 361607+32/768 | 8506594261; 361607+153/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
+| 1 | 8534814113; 398351+613/768 | 8534814234; 398351+734/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
+| 4 | 8534814113; 398351+613/768 | 8534814234; 398351+734/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
+| 7 | 8534814113; 398351+613/768 | 8534814234; 398351+734/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
+| 11 | 8535369035; 399074+271/768 | 8535369156; 399074+392/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
+| 12 | 8535369035; 399074+271/768 | 8535369156; 399074+392/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
+| 13 | 8535369035; 399074+271/768 | 8535369156; 399074+392/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
+| 5 | 8563588980; 435819+56/768 | 8563589101; 435819+177/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
+| 6 | 8563588980; 435819+56/768 | 8563589101; 435819+177/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
+| 9 | 8563588980; 435819+56/768 | 8563589101; 435819+177/768 | 121 / 0 | none in tick | 007fff / c081; 1 |
+| 5 | 8564717694; 437288+578/768 | 8564717815; 437288+699/768 | 121 / 0 | 8734061961; 657789+77/768 (c0a1) | 007fff / c081; 1 |
+| 10 | 8564717694; 437288+578/768 | 8564717815; 437288+699/768 | 121 / 0 | 8734061961; 657789+77/768 (c0a1) | 007fff / c081; 1 |
+| 14 | 8564717694; 437288+578/768 | 8564717815; 437288+699/768 | 121 / 0 | 8734061961; 657789+77/768 (c0a1) | 007fff / c081; 1 |
+| 17 | 8792994670; 734524+306/768 | 8793296677; 734917+489/768 | 302007 / 393 | none in tick | 007fff / c081; 0 |
+| 17 | 8814254630; 762206+490/768 | 8814743796; 762843+440/768 | 489166 / 637 | none in tick | 007fff / c081; 0 |
+| 17 | 8835702184; 790133+108/768 | 8836190918; 790769+394/768 | 488734 / 636 | none in tick | 007fff / c081; 0 |
+| 17 | 8857149316; 818059+72/768 | 8857638050; 818695+358/768 | 488734 / 636 | none in tick | 007fff / c081; 0 |
+| 17 | 8878596437; 845985+25/768 | 8879085171; 846621+311/768 | 488734 / 636 | none in tick | 007fff / c081; 0 |
+| 17 | 8905687778; 881260+166/768 | none before capture ends | n/a | none in tick | 007fff / c081; 0 |
