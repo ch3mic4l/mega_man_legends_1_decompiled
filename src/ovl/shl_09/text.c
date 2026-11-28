@@ -481,9 +481,7 @@ PS1_LAYOUT(Shl09ForwardFx, 0x98);
 /* Allocates a transient effect carrying the source effect type and owner.
  * Places its display 0x64 scaled units forward of D_800B5558 using current aim and player yaw.
  * Called at timer 9 of the attached effect. */
-/* FAKEMATCH(ps1-split, edited body): the source byte-pair reads and the accumulator's high-halfword
- * reads use the registered PS1 split macros (user 2026-11-19 R1/R2); PC decodes the values without
- * local word/halfword unions (refused 2026-11-09). Functest: shl_09_Shl09_spawn_forward_effect. */
+/* FAKEMATCH(ps1-split, edited body): the source byte-pair reads and the accumulator's high-halfword reads use the registered PS1 split macros (user 2026-11-19 R1/R2); PC decodes the values without local word/halfword unions (refused 2026-11-09). Functest: shl_09_Shl09_spawn_forward_effect. */
 void Shl09_spawn_forward_effect(ShlSrc *rec) {
     s16 out[3];
     ShlVecRaw src;
