@@ -1090,3 +1090,60 @@ attempt looks unlikely to finish: pickup avoidance currently stalls the car
 fight, and the intermediate gates and all child identities remain unvalidated.
 Private specs, controllers and captures are retained under the ignored
 `.team/m7-cdphase6-r1-keep/cache/`; no game data is committed.
+
+
+### Accepted train endpoint and charged replay audit, m7-cdphase7 r1 (2026-11-27)
+
+The user accepted cdphase6's new train endpoint on November 27: Zenny 548
+replaces 318, together with the other state changes caused by that route.
+The selected continuation is `engine-window1/v023 -> post1/v001 ->
+key1/v000 -> exit2/v000`, from the retained engine360/car-destroyed prefix.
+It destroys the engine, sets the key flag and returns to stage 8 alive;
+its last sample is pass 66022, HP 12. This supersedes the preceding retry's
+requirement to recover 318 through input alone. PC versus Redux and every
+other acceptance condition remain required. The accepted endpoint is a
+reference choice, not a claim that this controller passes those comparisons.
+
+The old and new validated save images differ in Zenny 318 -> 548, HP
+36 -> 12, playtime 695870 -> 757355, scene timer (Game_work +0x62)
+121 -> 122, saved piece group 48 record 20 (3 -> 0) and record 36
+(0 -> 3), and 17 visited-map bytes. Display metadata (eight bytes) and
+seals/checksums (110 bytes) also change; no scene-flag byte changes.
+The ignored task report lists each map byte. `tools/statecmp.py state`
+on matched Continue replays at pass 6000 finds 80 shared fields, 79 equal;
+only Zenny differs then. That loaded-state comparison does not erase the
+raw saved-piece and visited-map differences.
+
+The full selected controller fails the Redux comparison before train combat.
+Dense samples agree through pass 5743; at 5744 PC has x/z/yaw
+-707/-1040/2405, Redux -724/-1067/2333. Six routesearch variants
+(shortened/capped lock holds, removing R2 or UP, waiting, removing L1)
+all retain endpoint differences. This is a new input-divergence obstacle,
+independent of the now-authorized money difference. Two further controls
+suppress pass-based inputs after 5700 or 5720 and agree on sampled checkpoint
+and endpoint fields through 6500 with no moved presses. They omit combat
+progress and are diagnostic controls, not repaired train routes.
+
+All 15 recursive descendants were replayed on PC from fresh saved states,
+plus maingate-entry separately. Their original checkpoints match apart from
+the inherited +230 Zenny, except maingate-entry's special-weapon energy
+32 versus required 0. An input-only energy-drain sweep reaches energy 0
+on PC. Its fresh proof completes input validation but has seven endpoint
+fields different from Redux (PC stage 26, Redux stage 4), so it is not an
+accepted repair. An earlier colliding-card attempt failed input validation.
+All 16 legs were also compared against Redux using the corresponding PC
+parent cards: eight endpoints match and eight differ. Of the eight matching
+endpoints, four also have matching sampled checkpoints and no moved presses;
+the others still have timing differences. These independent probes do not
+validate the connected chain, whose train and maingate parents fail.
+No route is committed as passing isolation on that evidence.
+
+The charge default, canonical hashes, R4 timing switch, deferred charged
+frame samples and R16 acknowledgements remain gated on the complete passing
+charged chain. The default stays cpu. Next repair the pass-5744 input
+split on both implementations, then replay the six train milestones,
+regenerate the accepted parent card, repair maingate-entry including input
+and energy checks, and rerun all 15 descendants. Budget at least another
+3.5-hour repair box plus roughly 25 minutes per whole-chain farm verdict;
+the combat divergence makes a completion estimate uncertain. Private
+controllers, cards and captures remain under ignored task evidence, never git.
