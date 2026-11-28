@@ -1314,7 +1314,8 @@ same sample, six in the following sample (opening voices 0–2 at phase 663, the
 Among eight notes whose own EON bit changes, four use the new bit and four the old bit, confirming the prior split.
 SPUCNT has **no store in any phrase tick**: its last preceding store is cycle 8,399,935,202, sample 222,728+166/768,
 `c0a1→c081`, PC `80069fe8`; `c081` (bit 7 enabled) holds throughout the phrase. There is no following SPUCNT store in
-any of the 44 key-to-next-key intervals. The table gives the first-frame full EON and SPUCNT as well as its inferred send.
+the phrase itself. The final phrase group is followed much later by a SPUCNT store at sample 657,789, before the first
+menu key; the table preserves that interval observation. It gives the first-frame full EON and SPUCNT as well as its inferred send.
 The inference is the independently verified first-frame latch model (`r4_send.py`), not a direct private-voice-flag probe.
 
 **Candidate [R], not adopted:** for this sequencer path, latch the EON bit and SPUCNT bit 7 at the first SPU boundary
