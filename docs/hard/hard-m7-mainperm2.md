@@ -2,7 +2,7 @@
 
 BASE: `8bbf932551c3d727c350e83fdb91f6d9fd7e10d9`; initial LIVE claim `0a19f31106e8013cb0b6bad631671699b5bee2c1`.
 
-60 assigned rows: 46 freshly measured at BASE and 14 excluded above 1,000 B. The original report claimed 32 same-body prior-farm exclusions and sent 14 rows into the two-seed sweep. The Sound_init exclusion is withdrawn below: only 31 qualify; 15 rows owe fresh searches. Servbot j2436 exited 0: 26 seed clients completed, 2 failed before farm submission. Zero promotions, zero production edits, zero fixture edits. All rows remain FUNCTIONAL.
+60 assigned rows: 46 freshly measured at BASE and 14 excluded above 1,000 B. Of the 46 measured rows, 31 qualify for same-body prior-farm exclusions and 15 received fresh two-seed searches. The original sweep (Servbot j2436) completed 26 seed searches and had two preparation failures. The fix round (j2450) completed four more searches, covering both original preparation failures and the withdrawn Sound_init exclusion. Zero promotions, zero production edits, zero fixture edits. All rows remain FUNCTIONAL.
 
 Every submitted job used scheduler placement (`--where any`), two cores, 25 minutes (1,500 seconds), deadline 1,800 seconds, and independent random seed. Client concurrency 64, preparation slots 4, queue allowance 7,200 seconds. Sweep wrapper exit 0 means terminal ledger states, not successful preparation of every row.
 
@@ -34,13 +34,13 @@ Every submitted job used scheduler placement (`--where any`), two cores, 25 minu
 | `func_80031F84` (`main/game_80031618`) | 308 | diff: func_80031F84 (main/game_80031618) (nonmatching): 5 differing lines (score 25) | seed 1: score 0, job 018r5lrj; seed 2: score 0, job 018r0g7q | Seed 1 narrows quadrants from s32 to unsigned short (M27); seed 2 inserts unsigned short new_var = quadrants (P13 narrow copy). Both refused; no linked promotion claimed. |
 | `Shadow_queue_actor_unclamped` (`main/game_8002C794`) | 312 | diff: Shadow_queue_actor_unclamped (main/game_8002C794) (nonmatching): 64 differing lines, size 304 vs 312 bytes (score 2170) | Same-body prior farm: docs/hard/hard-m7-mainretry7.md:51 at 12a1629aea (`Shadow_queue_actor_unclamped`) | Authorized exclusion: brief step 2 same-body run since 2026-11-19 |
 | `Screen_curtain_draw` (`main/game_800155A4`) | 324 | diff: Screen_curtain_draw (main/game_800155A4) (nonmatching): 74 differing lines, size 328 vs 324 bytes (score 3919) | Same-body prior farm: docs/hard/hard-m7-mainretry7.md:52 at 12a1629aea (`Screen_curtain_draw`) | Authorized exclusion: brief step 2 same-body run since 2026-11-19 |
-| `func_8002C8CC` (`main/game_8002C794`) | 324 | diff: func_8002C8CC (main/game_8002C794) (nonmatching): 61 differing lines, size 312 vs 324 bytes (score 2137) | seed 1: score unavailable, job not submitted; seed 2: score unavailable, job not submitted | Attempt failed: importer syntax error at assembler-label declaration; no farm run. Carried tooling blocker. |
+| `func_8002C8CC` (`main/game_8002C794`) | 324 | diff: func_8002C8CC (main/game_8002C794) (nonmatching): 61 differing lines, size 312 vs 324 bytes (score 2137) | seed 1: score 1065, job 045c42fr, 27 saved diff lines; seed 2: score 1070, job 045zhxvv, 47 saved diff lines | Attempt: both searches ran using the scratch alias; FUNCTIONAL retained |
 | `Pool_flush_pending_frees` (`main/game_80031618`) | 328 | diff: Pool_flush_pending_frees (main/game_80031618) (nonmatching): 42 differing lines (score 1510) | seed 1: score 840, job 0192e6y8; seed 2: score 940, job 01925a80 | Attempt: no zero-score candidate; FUNCTIONAL retained |
 | `Cd_supervise` (`main/game_80017618`) | 336 | diff: Cd_supervise (main/game_80017618) (nonmatching): 37 differing lines, size 340 vs 336 bytes (score 875) | seed 1: score 185, job 0196wamj; seed 2: score 185, job 0197ik22 | Attempt: no zero-score candidate; FUNCTIONAL retained |
 | `Camera_build_eye` (`main/game_8001DDE4`) | 368 | diff: Camera_build_eye (main/game_8001DDE4) (nonmatching): 63 differing lines, size 364 vs 368 bytes (score 2503) | Same-body prior farm: docs/hard/hard-m7-mainretry7.md:56 at 12a1629aea (`func_8001E550`) | Authorized exclusion: brief step 2 same-body run since 2026-11-19 |
 | `Score_records_init` (`main/game_80064060`) | 396 | diff: Score_records_init (main/game_80064060) (nonmatching): 76 differing lines, size 372 vs 396 bytes (score 3285) | Same-body prior farm: docs/hard/hard-m7-mainretry7.md:58 at 12a1629aea (`func_80067E6C`) | Authorized exclusion: brief step 2 same-body run since 2026-11-19 |
 | `Nearobj_collide_pairs` (`main/game_8003450C`) | 416 | diff: Nearobj_collide_pairs (main/game_8003450C) (nonmatching): 51 differing lines (score 2893) | Same-body prior farm: docs/hard/hard-m7-mainretry7.md:61 at 12a1629aea (`Nearobj_collide_pairs`) | Authorized exclusion: brief step 2 same-body run since 2026-11-19 |
-| `Sound_init` (`main/game_80017618`) | 436 | diff: Sound_init (main/game_80017618) (nonmatching): 38 differing lines (score 950) | Same-body prior farm: docs/hard/hard-m7-mainretry7.md:64 at 12a1629aea (`Sound_init`) | Authorized exclusion: brief step 2 same-body run since 2026-11-19 |
+| `Sound_init` (`main/game_80017618`) | 436 | diff: Sound_init (main/game_80017618) (nonmatching): 38 differing lines (score 950) | seed 1: score 130, job 0459gnfd, 30 saved diff lines; seed 2: score 130, job 0459cohd, 28 saved diff lines | Attempt: exclusion withdrawn because de50f09079 changed the clear loop after the cited runs; FUNCTIONAL retained |
 | `Player_start_hit_effect` (`main/game_8003545C`) | 452 | diff: Player_start_hit_effect (main/game_8003545C) (nonmatching): 17 differing lines, size 432 vs 452 bytes (score 1000) | Same-body prior farm: docs/hard/hard-m7-mainretry7.md:70 at 12a1629aea (`Player_start_hit_effect`) | Authorized exclusion: brief step 2 same-body run since 2026-11-19 |
 | `Start_bar_draw` (`main/game_8005ECE0`) | 548 | diff: Start_bar_draw (main/game_8005ECE0) (nonmatching): 20 differing lines (score 900) | seed 1: score 140, job 019iherz; seed 2: score 210, job 019iaov4 | Attempt: no zero-score candidate; FUNCTIONAL retained |
 | `Actor_pools_update_distances` (`main/game_800358F0`) | 552 | diff: Actor_pools_update_distances (main/game_800358F0) (nonmatching): 58 differing lines, size 520 vs 552 bytes (score 3075) | Same-body prior farm: docs/hard/hard-m7-mainretry7.md:79 at 12a1629aea (`Actor_pools_update_distances`) | Authorized exclusion: brief step 2 same-body run since 2026-11-19 |
@@ -108,7 +108,7 @@ Permuter scores are not tools/diff.py scores. The lines column is the number of 
 
 ## Historical body proof
 
-For the remaining 31 historical exclusions (Sound_init withdrawn), the function is pinned by its config/symbols.us.main.txt address. Declaration/body tokens match 12a1629aea (mainretry7) or c10434e398 (permsweep1); function, data-symbol and local identifiers differ; no literal, type or operator token differs. Every cited row records a completed farm run since 2026-11-19, not a queued attempt.
+For the 31 historical exclusions, each function is pinned by its address in `config/symbols.us.main.txt`. Comparing against 12a1629aea (mainretry7) or c10434e398 (permsweep1), function, data-symbol and local identifiers differ; no literal, type or operator token differs. Every cited row records a completed farm run since 2026-11-19.
 
 ## Acceptance and carried work
 
@@ -120,3 +120,24 @@ For the remaining 31 historical exclusions (Sound_init withdrawn), the function 
 - All other nonzero results remain uninstalled. No candidate is accepted merely for its lower permuter score. No naming pass is due because nothing was promoted.
 
 The resumed worktree includes interleaved stperm3/namecarry1 commits and a master merge while this task was parked. Those changes are not attributed to this sweep. fnltriage1 is updated only in the assigned rows, with fresh BASE linked figures; search scores are recorded here separately.
+
+## Fix-round seed results (m7-mainperm2fix r1)
+
+The searches used lane6 at `0487c73cd7fb015308e751774415f00d467fb67a` and four independently prepared seeds
+with `--where any --time 25m --deadline 1800 --cores 2`. Servbot j2450 exited 0. All four farm jobs
+used the full 1,500-second budget and returned their best saved candidate. Saved diff line counts include
+context and headers.
+
+| Function | Seed | Job ID | State / outcome | Deadline (s) | Best score | Saved diff.txt lines |
+|---|---:|---|---|---:|---:|---:|
+| `Sound_init` | 1 | 0459gnfd | done, rc=124 at 1500 s | 1800 | 130 | 30 |
+| `Sound_init` | 2 | 0459cohd | done, rc=124 at 1500 s | 1800 | 130 | 28 |
+| `func_8002C8CC` | 1 | 045c42fr | done, rc=124 at 1500 s | 1800 | 1065 | 27 |
+| `func_8002C8CC` | 2 | 045zhxvv | done, rc=124 at 1500 s | 1800 | 1070 | 47 |
+
+`Sound_init`'s old evidence was on c10434e398. Commit de50f09079 retyped `D_80098AD0` as `SeqSlot[5]`
+and changed the clear loop to `((u8 *)&D_80098AD0)[i] = 0xFF;`. Both new jobs used that body.
+
+For each `func_8002C8CC` package, `permute.check_target` confirmed identical instructions and relocations
+between the scratch alias package's base object and the tree's NON_MATCHING object before submission.
+The workaround was applied to the scratch importer input only.
