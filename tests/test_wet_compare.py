@@ -74,10 +74,49 @@ def test_jingle_window_requires_the_full_tail(tmp_path, capsys):
     assert "jingle window [1723, 442723) is outside the native WAV" in capsys.readouterr().out
 
 
+JINGLE_TRACE = """\
+pc_game: snd call vblank=10 tick=10 in=0 SsSepPlay 0 0 1 1
+hist-kon: sample=10 vblank=11 tick=10 mask=7 eon=0
+pc_game: snd call vblank=12 tick=12 in=0 SsSepPlay 0 0 1 1
+pc_game: main state 9 step 3 at pass=6 cd=1 since=2 vblank=12 stage=0 window=0x00000013
+hist-kon: sample=988 vblank=13 tick=12 mask=7 eon=0
+hist-note: sample=988 vblank=13 tick=13 voice=3 access=0 sequence=0 channel=1 program=1 tone=0 key=36 velocity=127 mode=4
+hist-note: sample=988 vblank=13 tick=13 voice=4 access=0 sequence=0 channel=1 program=1 tone=1 key=48 velocity=127 mode=4
+hist-note: sample=988 vblank=13 tick=13 voice=5 access=0 sequence=0 channel=2 program=2 tone=0 key=55 velocity=64 mode=4
+hist-kon: sample=1723 vblank=14 tick=13 mask=56 eon=0
+hist-kon: sample=2458 vblank=15 tick=14 mask=24 eon=0
+"""
+
+
+def test_jingle_trace_selects_the_first_game_over_key_group(tmp_path, monkeypatch, capsys):
+    trace = tmp_path / "trace.log"
+    trace.write_text(JINGLE_TRACE)
+    paths = [tmp_path / name for name in ("n.wav", "r.wav")]
+    for path in paths:
+        path.touch()
+    samples = range(1723 + 10 * RATE)
+    monkeypatch.setattr(wc, "read_wav", lambda path: (samples, samples))
+    monkeypatch.setattr(wc, "compare", lambda *args: (True, []))
+    assert wc.main(["--native", str(paths[0]), "--redux", str(paths[1]), "--jingle-trace", str(trace)]) == 0
+    assert "native samples [1723, 442723)" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("trace", [
+    JINGLE_TRACE.replace("step 3", "step 2"),
+    JINGLE_TRACE.replace("tick=13 mask=56", "tick=13 mask=7"),
+    JINGLE_TRACE.replace("key=55", "key=54"),
+    JINGLE_TRACE.split("hist-kon: sample=1723")[0],
+])
+def test_jingle_trace_rejects_unconfirmed_opening(trace):
+    with pytest.raises(wc.Setup, match="game-over SEP opening"):
+        wc.jingle_key_sample(trace.splitlines())
+
+
 @pytest.mark.parametrize("window_args", [
     ["--jingle-key-sample", "-1"],
     ["--jingle-key-sample", "0", "--start", "0", "--end", "10"],
     ["--jingle-key-sample", "0", "--end", "10"],
+    ["--jingle-key-sample", "0", "--jingle-trace", "trace"],
     ["--start", "0"],
 ])
 def test_invalid_window_options_are_rejected(window_args):

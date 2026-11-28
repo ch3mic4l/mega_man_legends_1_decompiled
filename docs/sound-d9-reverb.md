@@ -1665,11 +1665,20 @@ MML_R4_EON_TRACE=1 .venv/bin/python tools/pc/game_run.py --timeout 1500 $P --fra
 cmp "$D/native.wav" "$D/native-trace.wav"
 ```
 
-Take `KON` from the `hist-kon` sample of the first game-over jingle group in `native-trace.log`,
-cross-checked against the sequencer and the three matching KON voices in `redux-live.log`. Here
-`KON=9827533`, at native vblank 13371. The acceptance window is `[9827533, 10268533)` in the
-production WAV. The uninstrumented and traced native WAVs are byte-identical. Production uses the
-voice's first-frame EON latch (option a). The floor, global alignment and tolerances are unchanged.
+Select the game-over SEP start from the `SsSepPlay(0, 0, 1, 1)` at main state 9, step 3,
+window `0x13`. The first 0/0 note group must have the opening channel/program/key signature
+(1/1/36, 1/1/48, 2/2/55), including the matching tones and velocities. Use the first queued
+`hist-kon` with that note tick and exactly those voices. The comparison rejects an incomplete
+or mismatched opening. Use the trace from the same native run:
+
+```sh
+.venv/bin/python tools/pc/wet_compare.py --redux "$D/redux.wav" --native "$D/native-trace.wav" \
+  --jingle-trace "$D/native-trace.log" --require
+```
+
+The selected sample is 9,827,533 at native vblank 13371. The acceptance window is
+`[9827533, 10268533)`. The uninstrumented and traced native WAVs are byte-identical. Production
+uses the voice's first-frame EON latch (option a) with the existing floor, alignment and tolerances.
 
 The live tap completed 12,399,059 stereo frames. At the former state boundary, Redux vsync 14580,
 the retail CPU read `0x7fff` at both `0x1f801c6c` (voice 6 ENVX) and `0x1f801c8c` (voice 8 ENVX).

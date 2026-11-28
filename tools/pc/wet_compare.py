@@ -2,7 +2,7 @@
 """D9 S20: the wet audio, pc_game's WAV against recording R4 (Redux's audio output), with the tolerances ruled 2026-11-10
 (docs/sound-d9-reverb.md, "Wet audio: what R4's comparison runs").
 
-  wet_compare.py --redux WAV --native WAV --jingle-key-sample SAMPLE [--floor DB] [--realign-ms MS] [--require]
+  wet_compare.py --redux WAV --native WAV --jingle-trace LOG [--floor DB] [--realign-ms MS] [--require]
 
 S20 uses ten seconds starting at the first jingle key-on sample in the native WAV. For a diagnostic window, use
 --start SEC --end SEC instead. The native window is found in the Redux recording by the best normalized correlation
@@ -32,6 +32,7 @@ are a SKIP (exit 0), with --require a FAIL (exit 1). Last line `wet-compare: PAS
 import argparse
 import cmath
 import math
+import re
 import struct
 import sys
 import wave
@@ -49,6 +50,44 @@ CENTRES = (100, 125, 160, 200, 250, 315, 400, 500, 630, 800, 1000, 1250, 1600, 2
 
 class Setup(Exception):
     pass
+
+
+def jingle_key_sample(lines):
+    """Find the opening game-over SEP notes and confirm their queued KON."""
+    play = re.compile(r"pc_game: snd call vblank=(\d+) tick=\d+ in=0 SsSepPlay 0 0 1 1$")
+    scene = re.compile(r"pc_game: main state 9 step 3 at pass=\d+ cd=\d+ since=\d+ vblank=(\d+) "
+                       r"stage=0 window=0x00000013$")
+    note = re.compile(r"hist-note: sample=\d+ vblank=\d+ tick=(\d+) voice=(\d+) access=0 sequence=0 "
+                      r"channel=(\d+) program=(\d+) tone=(\d+) key=(\d+) velocity=(\d+) ")
+    kon = re.compile(r"hist-kon: sample=(\d+) vblank=\d+ tick=(\d+) mask=(\d+) ")
+    opening = [(1, 1, 0, 36, 127), (1, 1, 1, 48, 127), (2, 2, 0, 55, 64)]
+    play_vblank = None
+    started = False
+    note_tick = None
+    notes = []
+    voices = set()
+    for line in lines:
+        if match := play.match(line.rstrip()):
+            if started:
+                raise Setup("game-over SEP restarted before its opening KON")
+            play_vblank = match[1]
+        if match := scene.match(line.rstrip()):
+            started = started or match[1] == play_vblank
+        if not started:
+            continue
+        if match := note.match(line):
+            tick, voice, *fields = map(int, match.groups())
+            if (note_tick is not None and tick != note_tick) or not 0 <= voice < 24 or voice in voices:
+                raise Setup("invalid game-over SEP opening note group")
+            note_tick = tick
+            notes.append(tuple(fields))
+            voices.add(voice)
+        if (match := kon.match(line)) and note_tick is not None:
+            sample, tick, mask = map(int, match.groups())
+            if tick == note_tick and notes == opening and mask == sum(1 << voice for voice in voices):
+                return sample
+            raise Setup("game-over SEP opening notes do not match their KON")
+    raise Setup("game-over SEP opening KON missing from the native trace")
 
 
 def read_wav(path):
@@ -252,6 +291,7 @@ def main(argv=None):
     ap.add_argument("--native", type=Path, required=True)
     window = ap.add_mutually_exclusive_group(required=True)
     window.add_argument("--jingle-key-sample", type=int, help="first jingle key-on in the native WAV, a zero-based sample index")
+    window.add_argument("--jingle-trace", type=Path, help="select the first game-over jingle key-on from the native sound trace")
     window.add_argument("--start", type=float, help="diagnostic native window start, seconds")
     ap.add_argument("--end", type=float, help="diagnostic native window end, seconds (requires --start)")
     ap.add_argument("--floor", type=float, default=-60.0, help="absolute floor, dBFS: windows with both below it are not judged; native at or above it against Redux below it fails")
@@ -270,13 +310,17 @@ def main(argv=None):
     try:
         native = read_wav(a.native)
         start, end = a.start, a.end
-        if a.jingle_key_sample is not None:
-            stop_sample = a.jingle_key_sample + 10 * RATE
+        key_sample = a.jingle_key_sample
+        if a.jingle_trace is not None:
+            with a.jingle_trace.open() as trace:
+                key_sample = jingle_key_sample(trace)
+        if key_sample is not None:
+            stop_sample = key_sample + 10 * RATE
             if stop_sample > len(native[0]):
-                raise Setup(f"jingle window [{a.jingle_key_sample}, {stop_sample}) is outside the native WAV "
+                raise Setup(f"jingle window [{key_sample}, {stop_sample}) is outside the native WAV "
                             f"({len(native[0])} samples)")
-            start, end = a.jingle_key_sample / RATE, stop_sample / RATE
-            print(f"jingle window: native samples [{a.jingle_key_sample}, {stop_sample}) ({start:.9f}..{end:.9f} s)")
+            start, end = key_sample / RATE, stop_sample / RATE
+            print(f"jingle window: native samples [{key_sample}, {stop_sample}) ({start:.9f}..{end:.9f} s)")
         ok, lines = compare(read_wav(a.redux), native, start, end, a.floor, a.realign_ms)
     except (Setup, OSError, wave.Error) as e:
         print(f"wet-compare: setup error: {e}")
