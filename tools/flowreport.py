@@ -40,6 +40,7 @@ DEFAULTS = {
     "lane_parked_minutes": 120,
     "task_pane_idle_minutes": 30,
     "review_changes_unhandled": 20,
+    "review_ready_minutes": 30,
     "review_changes_max_age_hours": 24,
     "changes_rate_last10": 0.6,
     "unprocessed_event_minutes": 30,
@@ -393,14 +394,15 @@ def task_matches(c, task):
     return all((pane.get(k) if k in ("agent", "provider") else (pane.get("labels") or {}).get(k)) == v for k, v in raw.items())
 
 
-def _servbot_coders(repo):
+def _servbot_coders(repo, role="code"):
     """The enabled coder panes of config/servbot.yaml `panes:` as [{"pane", "model", "lane", "kind", "worktrees", "never"}] (a coder pane
     names `Coder rules` in its `sections:` or has a `lane:`; `enabled: false` panes are left out). One shared queue (user 2026-11-26): a coder
     takes any ready task of its model that is unbound or bound to its own lane, so the idle alert follows these panes, not the lanes.
     `kind`, `worktrees` and `never` are what Servbot's `load_panes` gives its dispatcher's identity check: the model's agent (None when the
     model cannot be resolved, which Servbot refuses), the resolved worktree paths relative to `root:` (None for `worktree: task`) and the
     `never_dispatch` pattern (`dispatchable()`, m7-flowalert1fix). `dispatch_labels` and `label_config` retain the normalized labels and
-    model aliases for task matching (core.pick_next with cfg), including effort, free labels, agent and provider."""
+    model aliases for task matching (core.pick_next with cfg), including effort, free labels, agent and provider.
+    With role='review', return enabled panes whose sections include `Reviewer rules` instead."""
     p = Path(repo) / "config" / "servbot.yaml"
     try:
         doc = cfgoverlay.load(p)   # with its untracked overlay of per-day choices (enabled, model), m7-cfgsplit1
@@ -417,7 +419,9 @@ def _servbot_coders(repo):
     for name, pane in (doc.get("panes") or {}).items():
         if not isinstance(pane, dict) or pane.get("enabled") is False or not isinstance(pane.get("model"), str):
             continue
-        if "Coder rules" in (pane.get("sections") or []) or pane.get("lane"):
+        sections = pane.get("sections") or []
+        matches_role = "Reviewer rules" in sections if role == "review" else "Coder rules" in sections or pane.get("lane")
+        if matches_role:
             try:
                 labels = core.pane_labels(cfg, pane) if core is not None else pane_labels_mirror(cfg, pane)
             except label_errors:
@@ -595,8 +599,8 @@ def requeued_at(t, events, now):
     return max(back) if back else now
 
 
-def servbot_runnable(db_path, queue, events_path=None, core=None, now=None):
-    """{task id: runnable since} for the queued and ready code tasks of `queue` that Servbot would dispatch now: `core.blockers()` (Servbot's own
+def servbot_runnable(db_path, queue, events_path=None, core=None, now=None, roles=("code",)):
+    """{task id: runnable since} for the queued and ready tasks of `roles` in `queue` that Servbot would dispatch now: `core.blockers()` (Servbot's own
     rule, so the two cannot drift: dependencies done, no dependency review that asked for changes, no pre-review hold, no claim overlapping a
     running, parked or ready task's) finds nothing. The database is opened read-only. `since` is the latest real transition out of a blocking
     state (m7-teamdocs1fix2): the task's ready time (`ready_at`, else its creation), its own return to the queue (requeued_at), its
@@ -621,7 +625,7 @@ def servbot_runnable(db_path, queue, events_path=None, core=None, now=None):
         by_id = {r["id"]: r for r in rows}
         out = {}
         for t in rows:
-            if t["role"] != "code" or t["state"] not in ("queued", "ready") or core.blockers(db, t, held):
+            if t["role"] not in roles or t["state"] not in ("queued", "ready") or core.blockers(db, t, held):
                 continue
             own = events.get(t["id"], ())
             marks = [t["ready_at"] or t["created"], max((ts for ts, ev in own if ev == "task-after"), default=0), requeued_at(t, own, now)]
@@ -1050,7 +1054,8 @@ def collect(a, now, th_cfg):
     parked_at = park_times(db_path.resolve().with_name("events.log"), a["queue"], tasks)
     lanes = resolve_branches(_servbot_panes(repo), th_cfg["branches"], tasks, _worktree_branches(repo))
     coders = _servbot_coders(repo)
-    runnable = servbot_runnable(db_path, a["queue"], now=now) if coders is not None else None
+    reviewers = _servbot_coders(repo, role="review")
+    runnable = servbot_runnable(db_path, a["queue"], now=now, roles=("code", "review"))
 
     merges = []
     rc, out = _git(repo, "log", "--first-parent", "--merges", "--format=%H%x09%ct%x09%s", "master")
@@ -1126,7 +1131,7 @@ def collect(a, now, th_cfg):
     return {"tasks": tasks, "tips": tips, "jobs": jobs, "lanes": lanes, "merges": merges, "tip_commits": tip_commits,
             "tip_merge_ts": tip_merge_ts, "ahead": ahead, "last_push": last_push, "last_poll": last_poll, "gates": gates,
             "reviews_text": reviews_text, "parked_at": parked_at, "idle_panes": panes, "unhandled_reviews": changes,
-            "carried_reviews": carried, "coders": coders, "runnable": runnable, "held_tips": held_tips(orch),
+            "carried_reviews": carried, "coders": coders, "reviewers": reviewers, "runnable": runnable, "held_tips": held_tips(orch),
             "progress": progress_rows(repo), "agent_states": agent_states(agents),
             "orch_context": orch_context(agents, a.get("orch_agent") or ORCH_AGENT)}
 
@@ -1312,6 +1317,16 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
             alert("coder_idle_minutes", c["pane"], f"free for {fmt_age(c['idle'])} while {c['ready']} ready {c['model']} task(s) wait, "
                   f"first {c['first']} (limit {th['coder_idle_minutes']}m)")
 
+    # Ready review tasks share the coder readiness clock and blockers; pane count is capacity, not current availability.
+    if th["review_ready_minutes"] > 0 and not ("runnable" in d and d["runnable"] is None):
+        for since, _, tid in ready_for(None, tasks, by_id, now, d.get("runnable"), role="review"):
+            minutes = (now - since) / 60
+            if minutes > th["review_ready_minutes"]:
+                t = by_id[tid]
+                panes = sum(task_matches(c, t) and (t.get("lane") is None or t["lane"] == c.get("lane"))
+                            for c in d.get("reviewers") or [])
+                alert("review_ready", tid, f"ready {minutes:.0f} min, {panes} review pane(s) of its model enabled")
+
     # ---- 4c. starved coders (m7-flowalert1): a free coder pane and no ready task of its model, the empty queue 4b leaves out --------
     # Herdr unreadable (agent_states None): Servbot cannot tell which pane takes input, so neither can this check: skipped, not guessed
     starved_herdr_unread = d.get("coders") is not None and not blockers_unread and d.get("agent_states") is None
@@ -1435,14 +1450,14 @@ def free_coder_panes(coders, tasks, by_id, now, runnable=None):
     return res
 
 
-def ready_for(c, tasks, by_id, now, runnable=None):
-    """[(runnable since, seq, task id)] of the ready work coder `c` could take now: a code task of its model, queued or ready, unbound or bound
-    to its lane, dependencies all done and (given `runnable`, Servbot's own blockers) one Servbot would dispatch."""
+def ready_for(c, tasks, by_id, now, runnable=None, role="code"):
+    """[(runnable since, seq, task id)] of ready tasks of `role`, optionally matched to pane `c` (None means all panes): queued or ready,
+    dependencies all done and (given `runnable`, Servbot's own blockers) one Servbot would dispatch."""
     since = []
     for t in tasks:
-        if t.get("role") != "code" or not task_matches(c, t) or t.get("state") not in ("queued", "ready"):
+        if t.get("role") != role or t.get("state") not in ("queued", "ready"):
             continue
-        if t.get("lane") is not None and t.get("lane") != c["lane"]:
+        if c is not None and (not task_matches(c, t) or (t.get("lane") is not None and t.get("lane") != c["lane"])):
             continue
         deps = [by_id.get(x) for x in (t.get("deps") or [])]
         if any(dep is None or dep.get("state") != "done" for dep in deps):
