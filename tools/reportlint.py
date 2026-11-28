@@ -2627,7 +2627,7 @@ def experiment_commands(text, tree):
 
 
 def experiment_launcher_operand(command):
-    """Locate a launcher's target, script or execution mode after leading options."""
+    """Locate a launcher's target, script or mode after leading options and make assignments."""
     launcher = command[0]
     values = O_LAUNCHER_VALUES[launcher]
     modes = O_LAUNCHER_MODES.get(launcher, ())
@@ -2636,6 +2636,9 @@ def experiment_launcher_operand(command):
         word = command[i]
         if word == "--":
             return i + 1
+        if launcher == "make" and re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", word):
+            i += 1
+            continue
         if word in modes or word == "-" or (not word.startswith("-") and word not in values):
             break
         i += 1
