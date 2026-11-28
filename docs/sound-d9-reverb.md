@@ -267,21 +267,21 @@ sampling a changed score key-on mask `0x000003` at playback frame 177. Capture a
 `.team/m7-r4state1-r2-report.md`, with logs under `build/pc/r4-state/`. All use SCPH-7001 (US), printed identity 502224b6.
 `--interpreter` remains available as a fallback. The monitored WAVs and the S20/S22 comparisons and S23 listening remain pending.
 
-Compare **R4a** for S20:
+For **S20** use the [continuous R4a capture](#r4a-continuous-live-reference-m7-r4live1) and the measured
+first jingle key-on sample from the native route:
 
 ```
-.venv/bin/python tools/pc/wet_compare.py --redux build/pc/r4a-jingle.wav --native build/pc/s20-reverb.wav --start 228.0 --end 238.0
+.venv/bin/python tools/pc/wet_compare.py --redux build/pc/r4live1/redux.wav --native build/pc/r4live1/native.wav --jingle-key-sample "$KON" --require
 ```
 
-`build/pc/s20-reverb.wav` is the first command of the previous section; 228.0..238.0 s is the jingle (vblank 13,679 = 227.98 s at 735
-frames a vblank) and its tail. The tool finds that window in R4 by the 10 ms envelope's correlation, then judges the ruled tolerances
+The ten-second window starts at `KON`, the zero-based sample index in the native WAV. The tool finds that window in R4a by the 10 ms
+envelope's correlation, then judges the ruled tolerances
 (2026-11-10): RMS per 100 ms within ±1 dB on each channel, and the long-term spectrum of each channel within ±3 dB in each of the 21
 third-octave bands from 100 Hz to 10 kHz (per channel: a mono sum would cancel opposite-phase content; a band with no power in both
 counts as equal). The last line is `wet-compare: PASS|FAIL (native A..B s)` and the exit code is 0/1, always
 from the global RMS and band judgement, including when `--realign-ms` is enabled. PASS drops the label "reverb unverified".
 
-`--start`/`--end` are positions in the **native** file: keep 228.0 and 238.0 for a recording begun at the saved state, including any
-silence while starting the window. The Redux offset is searched across the recording, rather than assumed to start at boot.
+`--start 228 --end 238` reproduces the former window as a secondary figure. The Redux offset is searched across the recording.
 Checked with a 20 s native crop starting at 223 s used as a synthetic shortened recording: native 228.000 s aligned to crop
 5.000 s, correlation 1.000, comparison PASS. This checks shortened-file alignment only, not Redux's audio fidelity.
 
@@ -1103,10 +1103,11 @@ called directly (`pc_spu_voice_latch_sends`) gives 881,871/881,871 masks = the l
 (`send()`) through `pc_spu_reverb_frame` 881,871/881,871 wet frames; both stay exact under the mutant, as they bypass
 `render_frame`.
 
-**S20 at the tip: FAIL, "reverb unverified" stays.** Fresh `build/pc/s20-reverb.wav` (the command in "Work area: native
-against R3", SHA-256 prefix `c26a146586a881078ee34a87`), against `build/pc/r4ref1/redux.wav` (= R4a, `8101c0a6…`):
+**Historical state-load R4a comparison: FAIL.** Fresh `build/pc/s20-reverb.wav` (the command in "Work area: native
+against R3", SHA-256 prefix `c26a146586a881078ee34a87`), against `build/pc/r4ref1/redux.wav` (`8101c0a6…`).
+The [continuous reference](#r4a-continuous-live-reference-m7-r4live1) supplies the current S20 result.
 
-| Run | 228.0–238.0 s (S20's window) | 222.7–232.7 s (retimed diagnostic) | R3 area level, offset 1,528 |
+| Run | 228.0–238.0 s (former S20 window) | 222.7–232.7 s (retimed diagnostic) | R3 area level, offset 1,528 |
 |---|---|---|---|
 | live EON read (BASE behaviour, same tip otherwise) | 15/122, bands 20/21 L, 20/21 R | 122/167 | −0.40 dB |
 | **latched at the key on's first frame (committed)** | **15/122**, 78 quiet, 24 native-above-floor fails; bands 20/21, 20/21 | **122/167**, 33 quiet; 21/21, 21/21 | −0.40 dB |
@@ -1634,3 +1635,58 @@ estimate is claimed: the live diagnostic did not record a comparison WAV, and th
 reproduces the artifact. A clean live reference plus the fixed 228–238 s and first-KON+10 s
 comparisons is the next task. Historical option-a counts remain 15/122 and 114/166 respectively;
 S20 remains FAIL/unverified, including the separate KON/EON phase and two-vblank questions.
+
+## R4a continuous live reference (m7-r4live1)
+
+Record from boot through the jingle, without loading or creating a state. Use the game-over route
+`P` from [the KON-to-EON reproduction](#scratch-diagnostic-and-windows), with the patched Redux
+build (`make redux`) and the same SCPH-7001 boot as the ENVX origin controls. Set
+`MML_REDUX_SPU_LIVE=1` together with `MML_REDUX_SPU_WAV` to start the 44,100 Hz sample-clock tap
+when the open SPU first synchronizes to the CPU clock. The dummy SDL sink discards host playback. The optional
+parts, wet and register-store outputs identify the first key group and its EON writes. `--reads`
+records the actual CPU loads around the former state boundary at vsync 14580.
+
+With `TMPDIR` set to the assigned scratch root, choose a fresh ignored output directory:
+
+```sh
+D="$PWD/build/pc/r4live1"
+mkdir -p "$D"
+SDL_AUDIODRIVER=dummy MML_REDUX_SPU_LIVE=1 MML_REDUX_SPU_STORES=1 \
+  MML_REDUX_SPU_WAV="$D/redux.wav" MML_REDUX_SPU_PARTS="$D/redux.parts" MML_REDUX_SPU_WET="$D/redux.wet" \
+  .venv/bin/python tools/pc/redux_libsnd.py $P --until-pass 7600 --reads 14579-14675 --timeout 1500 \
+  --out "$D/redux-live" --log "$D/redux-live.log"
+make pc
+.venv/bin/python tools/pc/r4_alloc_input.py --build "$D/native-trace"
+.venv/bin/python tools/pc/game_run.py --timeout 1500 $P --frames 7600 --program build/pc/pc_game \
+  --log "$D/native.log" --trace-state -- --trace-sound --audio-wav "$D/native.wav"
+MML_R4_EON_TRACE=1 .venv/bin/python tools/pc/game_run.py --timeout 1500 $P --frames 7600 \
+  --program "$D/native-trace/pc_game" --log "$D/native-trace.log" --trace-state -- \
+  --trace-sound --audio-wav "$D/native-trace.wav"
+cmp "$D/native.wav" "$D/native-trace.wav"
+```
+
+Take `KON` from the `hist-kon` sample of the first game-over jingle group in `native-trace.log`,
+cross-checked against the sequencer and the three matching KON voices in `redux-live.log`. Here
+`KON=9827533`, at native vblank 13371. The acceptance window is `[9827533, 10268533)` in the
+production WAV. The uninstrumented and traced native WAVs are byte-identical. Production uses the
+voice's first-frame EON latch (option a). The floor, global alignment and tolerances are unchanged.
+
+The live tap completed 12,399,059 stereo frames. At the former state boundary, Redux vsync 14580,
+the retail CPU read `0x7fff` at both `0x1f801c6c` (voice 6 ENVX) and `0x1f801c8c` (voice 8 ENVX).
+The first Redux jingle key is sample 10,949,145, and the following 441,000 frames have zero CD
+contribution on both channels.
+
+| Native window (option a) | Redux aligned start | Correlation | RMS within ±1 dB | Below floor on both | Bands L | Bands R | Result |
+|---|---|---|---|---|---|---|---|
+| First KON + 10 s (S20) | 248.280 s | 0.994 | 149/166 | 34 | 21/21 | 21/21 | FAIL |
+| 228–238 s (diagnostic) | 253.430 s | 0.990 | 83/93 | 107 | 21/21 | 21/21 | FAIL |
+
+The first RMS miss in the anchored window is L at +2.8 s (−17.10 native, −18.27 Redux, in dBFS).
+It also includes one native tail at −59.03 dBFS where Redux is below the floor.
+**S20 remains a 1.0 blocker.** The first jingle group (voices 0–2) agrees in note fields, low KON
+mask `0x0007`, and first-frame EON `0x006b87`. The next group (voices 3/4, low KON `0x0018`)
+keys on 747 samples after the first group in Redux and 735 samples after it in native. Both use
+first-frame EON `0x006b9f`. A later chord has the first voice assignment difference in the phrase:
+low KON `0x5800` (voices 11/12/14) in Redux and `0x4880` (voices 7/11/14) in native. Its first-frame
+EON is `0x007fff` on both. The next diagnostic is a scratch comparison aligned per KON with live
+send held at the observed value, then an ENVX/ENDX and key-off trace of that one chord if a residual remains.
