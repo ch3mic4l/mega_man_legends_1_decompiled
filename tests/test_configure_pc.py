@@ -584,7 +584,7 @@ PC_STEP_PROBES = [  # every one names a step somewhere in its raw text, so every
     "echo \"$((1 << 2))\"\npython3 tools/configure_pc.py\n",
     # r3: an escaped blank or operator before `#`, and a `cat` that is a shell function running its heredoc
     "echo \\ #; python3 tools/configure_pc.py\n",
-    "echo \;#; python3 tools/configure_pc.py\n",
+    "echo \\;#; python3 tools/configure_pc.py\n",
     "echo \\(#; python3 tools/configure_pc.py\n",
     "cat() { bash; }\ncat <<'EOF'\npython3 tools/configure_pc.py\nEOF\n",
     # r4: a `#` line inside multiline data that the script then runs (ANSI-C quoting with a backslash-newline, a trimmed heredoc)
