@@ -2,7 +2,8 @@
 """D9 S20: the wet audio, pc_game's WAV against recording R4 (Redux's audio output), with the tolerances ruled 2026-11-10
 (docs/sound-d9-reverb.md, "Wet audio: what R4's comparison runs").
 
-  wet_compare.py --redux WAV --native WAV --jingle-trace LOG [--floor DB] [--realign-ms MS] [--require]
+  wet_compare.py --redux WAV --native WAV
+    (--jingle-trace LOG | --jingle-key-sample SAMPLE | --start SEC --end SEC) [--floor DB] [--realign-ms MS] [--require]
 
 S20 uses ten seconds starting at the first jingle key-on sample in the native WAV. For a diagnostic window, use
 --start SEC --end SEC instead. The native window is found in the Redux recording by the best normalized correlation
