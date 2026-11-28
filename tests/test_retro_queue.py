@@ -333,7 +333,7 @@ def test_missing_executable_is_exit_2_without_a_traceback(monkeypatch, capsys, t
     def boom(cmd, **kw):
         raise FileNotFoundError(2, "No such file or directory")
     monkeypatch.setattr(rq.subprocess, "run", boom)
-    assert rq.main(["--repo", str(tmp_path), "--now", str(NOW)]) == 2
+    assert rq.main(["--repo", str(tmp_path), "--now", str(NOW), "--model", BASE_MODEL]) == 2
     err = capsys.readouterr().err
     assert err.startswith("retro_queue: error: cannot run servbot") and "Traceback" not in err and err.count("\n") == 1
 
