@@ -338,11 +338,15 @@ def test_post_promotion_pc_macro_swap(tmp_path, replacement, header_edit, status
     ("PS1_RESIDUE(x); return x + y;", b"same code", 1, True),
     ("PS1_RESIDUE(x); PS1_RESIDUE(y); return x + y;", b"same code", 2, True),
     pytest.param("PS1_RESIDUE(sv.pad); return x + y;", b"same code", 1, True, id="sv-pad"),
+    pytest.param("PS1_RESIDUE((sv).pad); return x + y;", b"same code", 1, True, id="grouped-lvalue"),
+    pytest.param("PS1_RESIDUE(*(u8 *)(p + 4)); return x + y;", b"same code", 1, True, id="pointer-cast-grouping"),
     pytest.param("PS1_RESIDUE(a[x++]); return x + y;", b"same code", 0, False, id="side-effect-increment"),
     pytest.param("PS1_RESIDUE(a[--x]); return x + y;", b"same code", 0, False, id="side-effect-decrement"),
     pytest.param("PS1_RESIDUE(a[x = y]); return x + y;", b"same code", 0, False, id="side-effect-assignment"),
     pytest.param("PS1_RESIDUE(a[x <<= y]); return x + y;", b"same code", 0, False, id="side-effect-compound-assignment"),
     pytest.param("PS1_RESIDUE(a[slot()]); return x + y;", b"same code", 0, False, id="side-effect-call"),
+    pytest.param("PS1_RESIDUE(*tbl[0]()); return x + y;", b"same code", 0, False, id="side-effect-indexed-call"),
+    pytest.param("PS1_RESIDUE(*(*fp)()); return x + y;", b"same code", 0, False, id="side-effect-parenthesized-call"),
     ("PS1_RESIDUE(x); return x + y;", b"changed code", 0, True),
     ("PS1_RESIDUE(x); return x + y;", None, 0, True),
     ("OTHER(x); return x + y;", b"same code", 0, False),
@@ -356,6 +360,7 @@ def test_post_promotion_pc_residue_insertion(tmp_path, monkeypatch, edit, linked
     src = tmp_path / path
     include = '#include "residue.h"\n'
     body = ("int func_A(int x, int y) { struct { int pad; } sv; int a[2]; "
+            "typedef unsigned char u8; u8 *p; int *(*tbl[1])(void), *(*fp)(void); "
             "extern int slot(void); return x + y; }\n")
     _overlay_cpp_config(tmp_path)
     (tmp_path / "include").mkdir()
