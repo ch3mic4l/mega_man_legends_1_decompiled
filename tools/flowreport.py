@@ -265,8 +265,113 @@ def _servbot_panes(repo):
     return lanes
 
 
-# Servbot's model -> agent table for a config without `models:` (core.DEFAULT_MODELS)
-SERVBOT_DEFAULT_MODELS = {"haiku": {"agent": "claude"}, "sonnet": {"agent": "claude"}, "opus": {"agent": "claude"}, "codex": {"agent": "codex"}}
+# Servbot's defaults (core.DEFAULT_MODELS / DEFAULT_EFFORTS).
+SERVBOT_DEFAULT_MODELS = {k: {"agent": a, "provider": p} for k, a, p in
+                         (("haiku", "claude", "anthropic"), ("sonnet", "claude", "anthropic"),
+                          ("opus", "claude", "anthropic"), ("codex", "codex", "openai"))}
+SERVBOT_DEFAULT_EFFORTS = ("low", "medium", "high", "xhigh", "max")
+
+
+def label_values_mirror(raw):
+    """core.parse_labels' pane/alias labels: normalized text, no reserved/derived keys."""
+    if raw is None:
+        return {}
+    if not isinstance(raw, dict):
+        raise ValueError("labels must be a mapping")
+    out = {}
+    for k, v in raw.items():
+        if not isinstance(k, str) or not re.fullmatch(r"[a-z][a-z0-9_]{0,30}", k) or k in ("model", "effort", "role", "agent", "provider"):
+            raise ValueError("unusable label name")
+        if isinstance(v, bool) or not isinstance(v, (str, int, float)) or not str(v).strip():
+            raise ValueError("label value must be a word or number")
+        out[k] = str(v).strip()
+    return out
+
+
+def effort_mirror(efforts, value, ordered=True):
+    """core.parse_effort's normalization and exact/ordered check."""
+    if value is None or value == "":
+        return None
+    value = str(value).strip().replace(" ", "")
+    base = value[2:] if ordered and value.startswith(">=") else value
+    if base not in efforts:
+        raise ValueError("effort must name a queue effort")
+    return value
+
+
+def label_config(doc):
+    """Normalize the raw models before pane_labels, as core.load_config does."""
+    core = servbot_core()
+    efforts = doc.get("efforts") or SERVBOT_DEFAULT_EFFORTS
+    raw = doc.get("models")
+    if core is not None:
+        try:
+            models = core.parse_models("flowreport", raw, efforts)
+        except core.Usage as e:
+            raise CollectError(str(e)) from e
+    else:
+        # Mirror parse_models' label expansion. Aliases may target real models only.
+        models = {}
+        raw = SERVBOT_DEFAULT_MODELS if raw is None else raw
+        for name, spec in raw.items():
+            if "model" not in spec:
+                agent = spec["agent"]
+                models[name] = {"agent": agent, "provider": spec.get("provider", {
+                    "claude": "anthropic", "codex": "openai", "agy": "google"}[agent]).strip()}
+        for name, spec in raw.items():
+            if "model" in spec:
+                models[name] = dict(models[spec["model"]], alias_of=spec["model"],
+                                    effort=effort_mirror(efforts, spec.get("effort")), labels=label_values_mirror(spec.get("labels")))
+    return {"models": models, "efforts": efforts}
+
+
+def pane_labels_mirror(cfg, pane):
+    """core.pane_labels for a normalized config, when Servbot cannot be imported."""
+    name = pane.get("model", pane.get("tier"))
+    m = cfg["models"][name]
+    model = m.get("alias_of", name)
+    effort = m.get("effort")
+    if pane.get("effort") is not None:
+        effort = effort_mirror(cfg["efforts"], pane["effort"], ordered=False)
+    elif effort and effort.startswith(">="):
+        raise ValueError("a pane needs one exact effort from the queue")
+    return dict(model=model, effort=effort, labels=dict(m.get("labels") or {}) | label_values_mirror(pane.get("labels")),
+                **cfg["models"][model])
+
+
+def task_matches(c, task):
+    """Servbot pick_next's task_labels / labels_mismatch, including legacy task aliases."""
+    cfg = c.get("label_config") or {"models": {}, "efforts": SERVBOT_DEFAULT_EFFORTS}
+    pane = c.get("dispatch_labels") or {"model": c["model"]}
+    core = servbot_core()
+    if core is not None:
+        row = dict(task, labels=json.dumps(task["labels"])) if isinstance(task.get("labels"), dict) else task
+        return core.labels_mismatch(cfg, core.task_labels(cfg, row), pane) is None
+    raw = task.get("labels") or {}
+    if isinstance(raw, str):
+        try:
+            raw = json.loads(raw)
+        except ValueError:
+            raw = {}
+    raw = raw if isinstance(raw, dict) else {}
+    model = task.get("model")
+    m = cfg["models"].get(model) or {}
+    effort = task.get("effort")
+    if m.get("alias_of"):
+        model, effort, raw = m["alias_of"], effort or m.get("effort"), dict(m.get("labels") or {}) | raw
+    if model is not None and model != pane["model"]:
+        return False
+    have = pane.get("effort")
+    if effort is not None:
+        if have is None:
+            return False
+        if effort.startswith(">="):
+            es = cfg["efforts"]
+            if have not in es or effort[2:] not in es or es.index(have) < es.index(effort[2:]):
+                return False
+        elif effort != have:
+            return False
+    return all((pane.get(k) if k in ("agent", "provider") else (pane.get("labels") or {}).get(k)) == v for k, v in raw.items())
 
 
 def _servbot_coders(repo):
@@ -274,8 +379,9 @@ def _servbot_coders(repo):
     names `Coder rules` in its `sections:` or has a `lane:`; `enabled: false` panes are left out). One shared queue (user 2026-11-26): a coder
     takes any ready task of its model that is unbound or bound to its own lane, so the idle alert follows these panes, not the lanes.
     `kind`, `worktrees` and `never` are what Servbot's `load_panes` gives its dispatcher's identity check: the model's agent (None when the
-    model is not in `models:`, which Servbot refuses), the resolved worktree paths relative to `root:` (None for `worktree: task`) and the
-    `never_dispatch` pattern (`dispatchable()`, m7-flowalert1fix)."""
+    model cannot be resolved, which Servbot refuses), the resolved worktree paths relative to `root:` (None for `worktree: task`) and the
+    `never_dispatch` pattern (`dispatchable()`, m7-flowalert1fix). `dispatch_labels` and `label_config` retain the normalized labels and
+    model aliases for task matching (core.pick_next with cfg), including effort, free labels, agent and provider."""
     p = Path(repo) / "config" / "servbot.yaml"
     try:
         doc = cfgoverlay.load(p)   # with its untracked overlay of per-day choices (enabled, model), m7-cfgsplit1
@@ -283,7 +389,9 @@ def _servbot_coders(repo):
         raise CollectError(f"{p}: {e}")
     if not isinstance(doc, dict) or not isinstance(doc.get("panes") or {}, dict):
         raise CollectError(f"{p}: no `panes:` mapping")
-    models = doc.get("models") if isinstance(doc.get("models"), dict) else SERVBOT_DEFAULT_MODELS
+    cfg = label_config(doc)
+    core = servbot_core()
+    label_errors = (KeyError, ValueError, TypeError) + ((core.Usage,) if core is not None else ())
     root = (p.parent / os.path.expanduser(str(doc.get("root") or "."))).resolve()
     never = doc.get("never_dispatch") or r"orchestrator"
     coders = []
@@ -291,16 +399,19 @@ def _servbot_coders(repo):
         if not isinstance(pane, dict) or pane.get("enabled") is False or not isinstance(pane.get("model"), str):
             continue
         if "Coder rules" in (pane.get("sections") or []) or pane.get("lane"):
-            m = models.get(pane["model"])
-            kind = m.get("agent") if isinstance(m, dict) and isinstance(m.get("agent"), str) else None
+            try:
+                labels = core.pane_labels(cfg, pane) if core is not None else pane_labels_mirror(cfg, pane)
+            except label_errors:
+                labels = {"model": pane["model"], "agent": None}
+            kind = labels["agent"]
             if pane.get("kind") is not None and pane.get("kind") != kind:
                 kind = None  # Servbot refuses a pane whose kind disagrees with its model's agent
             wt = pane.get("worktree")
             wt = [wt] if isinstance(wt, str) else wt
             wts = None if wt == ["task"] else [str((root / os.path.expanduser(x)).resolve()) for x in wt] \
                 if isinstance(wt, list) and wt and all(isinstance(x, str) and x and x != "task" for x in wt) else []
-            coders.append({"pane": str(name), "model": pane["model"], "lane": pane.get("lane"), "kind": kind, "worktrees": wts,
-                           "never": never})
+            coders.append({"pane": str(name), "model": labels["model"], "lane": pane.get("lane"), "kind": kind, "worktrees": wts,
+                           "never": never, "dispatch_labels": labels, "label_config": cfg})
     return coders
 
 
@@ -1310,7 +1421,7 @@ def ready_for(c, tasks, by_id, now, runnable=None):
     to its lane, dependencies all done and (given `runnable`, Servbot's own blockers) one Servbot would dispatch."""
     since = []
     for t in tasks:
-        if t.get("role") != "code" or t.get("model") != c["model"] or t.get("state") not in ("queued", "ready"):
+        if t.get("role") != "code" or not task_matches(c, t) or t.get("state") not in ("queued", "ready"):
             continue
         if t.get("lane") is not None and t.get("lane") != c["lane"]:
             continue
@@ -1367,12 +1478,11 @@ def type_last_tasks(coders, tasks, by_id, runnable=None):
                 break
             run.append((c["pane"], t["id"]))
         else:
-            lanes = {c.get("lane") for c in cs}
             n = 0
             for t in tasks:
-                if t.get("role") != "code" or t.get("model") != model or t.get("state") not in ("queued", "ready"):
+                if t.get("role") != "code" or t.get("state") not in ("queued", "ready"):
                     continue
-                if t.get("lane") is not None and t.get("lane") not in lanes:
+                if not any(task_matches(c, t) and (t.get("lane") is None or t.get("lane") == c.get("lane")) for c in cs):
                     continue
                 deps = [by_id.get(x) for x in (t.get("deps") or [])]
                 open_deps = [dep for dep in deps if dep is None or dep.get("state") != "done"]
