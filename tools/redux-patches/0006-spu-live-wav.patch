@@ -1,0 +1,29 @@
+# MML1 diagnostic, after 0004 and 0005: start the opt-in WAV tap on the first
+# CPU-clock synchronization after SPU open, without a state load. The existing
+# state-load tap and ordinary playback retain their entry points.
+# BIOS can enable CD reverb without a CD signal. The live tap still refuses
+# CD reverb when a nonzero CD sample reaches it.
+diff --git a/src/spu/spu.cc b/src/spu/spu.cc
+--- a/src/spu/spu.cc
++++ b/src/spu/spu.cc
+@@ -893,6 +893,8 @@
+ bool PCSX::SPU::impl::syncCapture() {
+     if (!captureMode()) return false;
+-    if (!m_capture || m_captureRendering || m_captureRestoring || !spuIsOpen) return true;
++    if (m_captureRendering || m_captureRestoring || !spuIsOpen) return true;
++    if (!m_capture && std::getenv("MML_REDUX_SPU_LIVE")) beginCapture();
++    if (!m_capture) return true;
+     const uint64_t now = g_emulator->m_cpu->m_regs.cycle;
+     const uint64_t period = g_emulator->m_psxClockSpeed / 44100;
+     if (!period || now < m_captureCycle) captureFailure("clock moved backwards");
+@@ -963,8 +965,9 @@
+     // decoded/resampled frames on this SAME CPU-driven sample clock as the voices and reverb.
+     SDLAudio::Frame cd;
+     if (!m_captureCD.empty()) { cd = m_captureCD.front(); m_captureCD.pop_front(); ++m_captureCDUsed; }
+-    if (spuCtrl & ControlFlags::CDReverbEnable) captureFailure("CD reverb unsupported");
++    if ((spuCtrl & ControlFlags::CDReverbEnable) && (cd.L != 0 || cd.R != 0))
++        captureFailure("CD reverb with CD input unsupported");
+     for (unsigned channel = 0; channel < 2; ++channel) {
+         const uint16_t mainRaw = regArea[(0xd80 - 0xc00) / 2 + channel];
+         const int cdGain = int16_t(regArea[(0xdb0 - 0xc00) / 2 + channel]);
+         const int cdPart = (spuCtrl & ControlFlags::CDAudioEnable)

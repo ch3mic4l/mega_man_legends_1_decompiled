@@ -51,6 +51,41 @@ def test_same_audio_at_another_moment_passes(tmp_path, capsys):
     assert "Redux 0.370 s" in capsys.readouterr().out
 
 
+def test_jingle_window_starts_at_the_measured_sample_and_lasts_exactly_ten_seconds(tmp_path, monkeypatch, capsys):
+    key = 1723  # Deliberately off the 10 ms and vblank grids.
+    args = setup(tmp_path, lambda s: s)[:-4] + ["--jingle-key-sample", str(key)]
+    samples = range(key + 10 * RATE)
+    monkeypatch.setattr(wc, "read_wav", lambda path: (samples, samples))
+
+    def check_window(redux, native, start, end, floor, realign_ms):
+        assert round(start * RATE) == key
+        assert round(end * RATE) == key + 10 * RATE
+        assert floor == -60
+        return True, []
+
+    monkeypatch.setattr(wc, "compare", check_window)
+    assert wc.main(args) == 0
+    assert "native samples [1723, 442723)" in capsys.readouterr().out
+
+
+def test_jingle_window_requires_the_full_tail(tmp_path, capsys):
+    args = setup(tmp_path, lambda s: s)[:-4] + ["--jingle-key-sample", "1723"]
+    assert wc.main(args) == 2
+    assert "jingle window [1723, 442723) is outside the native WAV" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("window_args", [
+    ["--jingle-key-sample", "-1"],
+    ["--jingle-key-sample", "0", "--start", "0", "--end", "10"],
+    ["--jingle-key-sample", "0", "--end", "10"],
+    ["--start", "0"],
+])
+def test_invalid_window_options_are_rejected(window_args):
+    with pytest.raises(SystemExit) as exc:
+        wc.main(["--native", "n.wav", "--redux", "r.wav", *window_args])
+    assert exc.value.code == 2
+
+
 def test_a_level_error_fails(tmp_path):
     assert wc.main(setup(tmp_path, lambda s: [x * 10 ** (1.5 / 20) for x in s])) == 1
 
