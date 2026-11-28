@@ -6,6 +6,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
+| lane3 | m7-retrotool11carry3 r1 (mml-m7-retrotool11carry3-r1): `docs/claims.md` (own row), `tools/reportlint.py`, `tests/test_reportlint.py` | LIVE: O12 make variable assignments before the target |
 | lane3 | m7-retrotool11carry2 r1 (mml-m7-retrotool11carry2-r1): `docs/claims.md` (own row), `tools/reportlint.py`, `tests/test_reportlint.py` | released: O12 launcher option matching and eight regression controls validated; no farm test (tooling brief) |
 | lane3 | m7-retrotool11carry1 r1 (mml-m7-retrotool11carry1-r1): `docs/claims.md` (own row), `tools/reportlint.py`, `tests/test_reportlint.py` | released: fixed O3 label truncation and O12 command matching; no farm test (tooling brief) |
 | lane3 | m7-retrotool11fix1 r1 (mml-m7-retrotool11fix1-r1): `docs/claims.md` (own row), `tools/reportlint.py`, `tests/test_reportlint.py` | released: fixed O12 command matching and O3 display, verified O10/O11 controls and report sweep; no farm test (tooling brief) |
