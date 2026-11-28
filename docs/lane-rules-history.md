@@ -1048,6 +1048,16 @@ still apply.
       (11-03; st17 `func_80117AA4`, st19 `func_80111C08` stay FUNCTIONAL), and a two-word copy through `(u32 *)&p` (st0b
       `func_8011602C` stays FUNCTIONAL).
 
+### M40: User 2026-11-27 ~14:00, mainq1 Q2 (Hud_draw_sprite_coloured)
+
+(added lines only; no old wording replaced; m7-mainq1fix r1)
+
+  - User 2026-11-27 ~14:00, mainq1 Q2 "Keep FAKEMATCH": main `Hud_draw_sprite_coloured` (`src/main/game_800485E4.c`) stays
+    FAKEMATCH(ps1-split, edited body), like its sibling `Hud_draw_sprite`. Its colour word and u/v/clut word stores go through the
+    registered split macros ([P4]); there is no plain-MATCHING ruling on those word stores, so a brief that asks for this function
+    "MATCHING in plain C" is met by this FAKEMATCH. The m7-mainq1 r1 review's [P2] class=rule (C22: the promotion landed without a
+    ruling) is settled by this ruling; the promotion is kept, not demoted.
+
 ### N3: A rename resolves its exposed formlint findings
 
 (old: `docs/lane-rules-functions.md` lines 328-329)
