@@ -6,7 +6,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
-| lane3 | m7-retrotool11carry1 r1 (mml-m7-retrotool11carry1-r1): `docs/claims.md` (own row), `tools/reportlint.py`, `tests/test_reportlint.py` | LIVE: carry two reportlint review findings and validate their regressions |
+| lane3 | m7-retrotool11carry1 r1 (mml-m7-retrotool11carry1-r1): `docs/claims.md` (own row), `tools/reportlint.py`, `tests/test_reportlint.py` | released: fixed O3 label truncation and O12 command matching; no farm test (tooling brief) |
 | lane3 | m7-retrotool11fix1 r1 (mml-m7-retrotool11fix1-r1): `docs/claims.md` (own row), `tools/reportlint.py`, `tests/test_reportlint.py` | released: fixed O12 command matching and O3 display, verified O10/O11 controls and report sweep; no farm test (tooling brief) |
 | lane3 | m7-retrotool11 r1 (mml-m7-retrotool11-r1): `docs/claims.md` (own row), `docs/lane-rules.md`, `tools/reportlint.py`, `tests/test_reportlint.py` | released: bind obligation evidence to its row; no farm test (tooling brief) |
 | decomp | m7-wetmix1 r1 (mml-m7-wetmix1-r1): `docs/claims.md`, `tests/test_wet_compare.py` | released: mixed-tick test catches removal of the opening note guard; farm test: lane tip (orchestrator) |
