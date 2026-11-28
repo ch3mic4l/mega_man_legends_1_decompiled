@@ -85,7 +85,7 @@ s32 Stg_flag_1FF_set(StgRec *arg0);
 void St08_set_uptown_entry_request(s16 arg0, s16 arg1, s16 arg2, s16 arg3);
 typedef struct {
     u8 f0;   /* 0x00 */
-    u8 pad1;
+    u8 pool_id; /* Byte 1: pool class and slot index, set by Pool_reset_actor_pools. */
     u8 f2;   /* 0x02 */
     u8 f3;   /* 0x03 */
 } St08Obj;

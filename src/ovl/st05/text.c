@@ -977,8 +977,8 @@ void Title_cue_request_entry_1_clear_actor_flag_02(TitleCtl *hdr) {
     }
 }
 
-/* Set the linked title sprite action to 4 at frame 0x19. */
-void Title_cue_sprite_mode_4(TitleCtl *controller) {
+/* Set the linked title sprite sub-mode f09 to 4 at frame 0x19 (f08 is the outer mode). */
+void Title_cue_sprite_f09_4(TitleCtl *controller) {
     StgRec *sprite = PS1_P(StgRec, controller->obj);
 
     if (controller->f10 == 0x19) {
@@ -1062,7 +1062,7 @@ void St05_step_title_scene_channel_ramp(TitleCtl *header) {
 extern s8 D_800B5318;
 extern s8 D_800B5319;
 
-/* Disable the overlay fade and cue actor mode 5 on the first frame.
+/* Disable the overlay fade and cue actor sub-mode f09 = 5 on the first frame.
  * Clear the paired player bytes on later frames. */
 void Title_step_actor_mode_5_and_fade(TitleCtl *controller) {
     StgHdlRec *handler = (StgHdlRec *)controller;

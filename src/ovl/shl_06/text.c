@@ -23,7 +23,7 @@ void Stg_dispatch_and_queue_contact(StgHdlRec *rec) {
 /* The effect record Shl06_copy_shot copies (PS1-layout: offsets in the comments; StgPos and StgPos32 as the stage records have them). */
 typedef struct Shl06Rec {
     u8 f00;         /* 0x00 */
-    u8 pad1;
+    u8 pool_id; /* Byte 1: pool class and slot index, set by Pool_reset_actor_pools. */
     u8 f02;         /* 0x02 */
     u8 pad3[0x9];
     u8 f0C;         /* 0x0C */
