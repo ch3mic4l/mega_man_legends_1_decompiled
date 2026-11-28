@@ -6,6 +6,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
+| decomp | m7-doccarry1 r1 (mml-m7-doccarry1-r1): `docs/claims.md`, `docs/pc-port.md`, `docs/hard/hard-m7-fnltriage2.md` | LIVE: carried RTPT timing and M27 wording corrections |
 | farmhits | m7-r4sched1 r1 (mml-m7-r4sched1-r1): `docs/claims.md`, `docs/sound-d9-reverb.md`, `docs/commands.md` (wet_compare row), `tools/pc/wet_compare.py`, `tests/test_wet_compare.py` | released: S20 anchor, opening KON timing and allocator inputs measured; farm test: lane tip (orchestrator) |
 | farmhits | m7-r4live1 r1 (mml-m7-r4live1-r1): `docs/claims.md`, `docs/commands.md`, `docs/sound-d9-reverb.md`, `docs/sound-d9-plan.md` (S20 and R4a), `tools/pc/wet_compare.py`, `tests/test_wet_compare.py`, `tests/test_redux_spu_tap.py`, `tools/redux-patches/0006-spu-live-wav.patch` | released: continuous R4a reference and S20 first-key window measured; farm test: lane tip (orchestrator) |
 | farmhits | m7-r4origin1 r1 (mml-m7-r4origin1-r1): `docs/claims.md`, `docs/sound-d9-reverb.md`, `docs/commands.md`, `tools/pc/r4_origin.py` (new), `redux/r4_origin.lua` (new), `tests/test_r4_origin.py` (new) | released: fresh-process Redux ENVX load artifact measured; no production change; farm test: lane tip (orchestrator) |
