@@ -348,16 +348,22 @@ def test_the_overlay_holds_only_per_day_pane_choices_and_loads(sb, tmp_path, whi
 # Labels against the running panes (m7-sblabels1 r1; user 2026-11-27 ~14:05: tasks and panes carry model + effort labels). Every enabled pane's
 # Servbot model + effort must equal the model + effort its active team profile starts it with (tools/team_profile.py resolves the profile the way
 # tools/team.sh does), so a label can no longer drift from the running pane (mml-reviewer/mml-reviewer2 were registered `opus-5.5-high` for weeks
-# while running Opus medium). A pane on an agent team.sh does not start (agy: mml-neon, mml-coder4 after .team/orch/lane4-switch.sh neon) is
-# started by hand: listed apart, its labels only checked to be complete. Checked for the tracked defaults, a synthetic overlay with one drifted
-# effort (the control), and, where they exist, the installed overlays of this checkout (config/local/: the orchestrator's main checkout).
+# while running Opus medium). The panes team.sh does not start are named here with the one model + effort each is started with by hand
+# (HAND_STARTED: mml-neon, and mml-coder4 after .team/orch/lane4-switch.sh neon): only a pane at exactly its pair is listed apart. Every other
+# enabled pane is compared with its profile whatever agent its label claims, so a wrong label cannot exempt itself (m7-sblabels1 r1 review P2: a
+# Sol coder or reviewer labelled gemini-4-neon was skipped); a pane with neither a profile nor its pair is drift. Checked for the tracked
+# defaults, synthetic overlays with drifted labels (the controls), and, where they exist, the installed overlays of this checkout (config/local/:
+# the orchestrator's main checkout).
+HAND_STARTED = {"mml-neon": ("agy", "gemini-4-neon", "medium"),       # started by hand in the "MML Lane 6" tab (config/servbot.yaml)
+                "mml-coder4": ("agy", "gemini-4-neon", "medium")}     # lane4-switch.sh neon: agy --model gemini-4-neon-medium
 PROFILES = ROOT / "config" / "team-profiles.yaml"
 INSTALLED_PROFILES_OVERLAY = ROOT / "config" / "local" / "team-profiles.local.yaml"
 
 
 def label_drift(core, dispatch, cfg, profiles_file):
-    """(drift, by_hand): `drift` lists each enabled pane whose Servbot model/effort differs from its active team profile's; `by_hand` the enabled
-    panes on an agent tools/team.sh does not start."""
+    """(drift, by_hand): `drift` lists each enabled pane whose Servbot agent/model/effort differs from its active team profile's (or, for a pane
+    with no profile, from its HAND_STARTED pair); `by_hand` the enabled panes at exactly their HAND_STARTED pair. The pane's own label never
+    decides whether it is compared."""
     import team_profile as tp
     data = tp.load(str(profiles_file))
     active = data["active"]
@@ -365,11 +371,15 @@ def label_drift(core, dispatch, cfg, profiles_file):
     for name, p in sorted(dispatch.load_panes(cfg).items()):
         if not p["enabled"]:
             continue
-        key = name[len("mml-"):] if name.startswith("mml-") else None
-        if p["agent"] not in tp.AGENTS or key not in tp.KEYS:
+        got = (p["agent"], p["model"], p["effort"])
+        if HAND_STARTED.get(name) == got:
             by_hand.append(name)
-            if not p["effort"]:
-                drift.append(f"{name}: started by hand ({p['agent']}) but states no effort")
+            continue
+        key = name[len("mml-"):] if name.startswith("mml-") else None
+        if key not in tp.KEYS:
+            hand = HAND_STARTED.get(name)
+            drift.append(f"{name}: Servbot {got[0]} {got[1]} {got[2] or '(no effort)'}, but "
+                         + (f"{name} is started by hand only as {' '.join(hand)}" if hand else "no team profile or hand-started pair names it"))
             continue
         spec = tp.resolve(data["profiles"], active, tp.group_of(key), key)
         want = (str(spec["model"]), str(spec["effort"]) if spec.get("effort") else None)
@@ -408,6 +418,25 @@ def test_a_drifted_label_is_found(sb, tmp_path):
     drift, _ = label_drift(core, dispatch, config_with_overlay(core, tmp_path, ov), profiles_copy(tmp_path))
     assert drift == ["mml-coder3: Servbot claude claude-opus-5-5 medium, profile lean starts codex gpt-6.1-sol medium",
                      "mml-reviewer: Servbot claude claude-opus-5-5 high, profile lean starts claude claude-opus-5-5 medium"]
+
+
+@pytest.mark.parametrize("overlay, found", [
+    # the review's probe (m7-sblabels1 r1 review, P2): a team coder or reviewer labelled Neon is not started by hand, so it is drift
+    ("mml-coder3: {model: gemini-4-neon}", ["mml-coder3: Servbot agy gemini-4-neon medium, profile lean starts codex gpt-6.1-sol medium"]),
+    ("mml-reviewer5: {model: gemini-4-neon}", ["mml-reviewer5: Servbot agy gemini-4-neon medium, profile lean starts codex gpt-6.1-sol medium"]),
+    # the hand-started panes only at the model + effort they are started with; anything else is compared with the profile, or has none
+    ("mml-coder4: {model: gemini-4-neon, effort: high}", ["mml-coder4: Servbot agy gemini-4-neon high, profile lean starts claude claude-opus-5-5 medium"]),
+    ("mml-neon: {model: claude-opus-5-5, effort: medium, enabled: true}",
+     ["mml-neon: Servbot claude claude-opus-5-5 medium, but mml-neon is started by hand only as agy gemini-4-neon medium"]),
+])
+def test_a_pane_labelled_as_started_by_hand_does_not_exempt_itself(sb, tmp_path, overlay, found):
+    """The control for the exception: only the known hand-started pane/model pairs (HAND_STARTED) skip the profile comparison."""
+    core, dispatch = sb
+    assert hasattr(core, "pane_labels"), f"Servbot at {SERVBOT_SRC} has no labels: merge its branch sblabels1 (m7-sblabels1) first"
+    ov = tmp_path / "hand.yaml"
+    ov.write_text(f"panes:\n  {overlay}\n")
+    drift, by_hand = label_drift(core, dispatch, config_with_overlay(core, tmp_path, ov), profiles_copy(tmp_path))
+    assert (drift, by_hand) == (found, [])
 
 
 def test_the_installed_overlays_label_the_panes_as_their_profile_starts_them(sb, tmp_path):
