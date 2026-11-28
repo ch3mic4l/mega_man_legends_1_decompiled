@@ -2,7 +2,7 @@
 
 BASE: `8bbf932551c3d727c350e83fdb91f6d9fd7e10d9`; initial LIVE claim `0a19f31106e8013cb0b6bad631671699b5bee2c1`.
 
-60 assigned rows: 46 freshly measured at BASE and 14 excluded above 1,000 B. Of the 46, 32 qualify for the same-body prior-farm exclusion; 14 entered the two-seed sweep. Servbot j2436 exited 0: 26 seed clients completed, 2 failed before farm submission. Zero promotions, zero production edits, zero fixture edits. All rows remain FUNCTIONAL.
+60 assigned rows: 46 freshly measured at BASE and 14 excluded above 1,000 B. The original report claimed 32 same-body prior-farm exclusions and sent 14 rows into the two-seed sweep. The Sound_init exclusion is withdrawn below: only 31 qualify; 15 rows owe fresh searches. Servbot j2436 exited 0: 26 seed clients completed, 2 failed before farm submission. Zero promotions, zero production edits, zero fixture edits. All rows remain FUNCTIONAL.
 
 Every submitted job used scheduler placement (`--where any`), two cores, 25 minutes (1,500 seconds), deadline 1,800 seconds, and independent random seed. Client concurrency 64, preparation slots 4, queue allowance 7,200 seconds. Sweep wrapper exit 0 means terminal ledger states, not successful preparation of every row.
 
@@ -108,7 +108,7 @@ Permuter scores are not tools/diff.py scores. The lines column is the number of 
 
 ## Historical body proof
 
-For all 32 historical exclusions, the function is pinned by its config/symbols.us.main.txt address. Declaration/body tokens match 12a1629aea (mainretry7) or c10434e398 (permsweep1); only config-proven same-address function identifiers differ. Literal, operator and type tokens are identical. Every cited row records a completed farm run since 2026-11-19, not a queued attempt.
+For the remaining 31 historical exclusions (Sound_init withdrawn), the function is pinned by its config/symbols.us.main.txt address. Declaration/body tokens match 12a1629aea (mainretry7) or c10434e398 (permsweep1); function, data-symbol and local identifiers differ; no literal, type or operator token differs. Every cited row records a completed farm run since 2026-11-19, not a queued attempt.
 
 ## Acceptance and carried work
 
@@ -116,7 +116,7 @@ For all 32 historical exclusions, the function is pinned by its config/symbols.u
 - `Stage_effect_pickup_test`: Farm starts at score 0 but linked BASE differs by 7 lines; existing bound overrun remains refused (source comment, mainpromo6).
 - `Stage_idx_break_cell_step`: BASE MATCH retained FUNCTIONAL: refused IDX/scratch/frame shaping (mainpromo7).
 - `Player_step_request`: BASE MATCH retained FUNCTIONAL: unresolved request-table bound (mainpromo7).
-- `func_8002C8CC`: both imports fail before submission: `extern s32 D_800987D8_view[] _permuter_ignore_line __asm__("D_800987D8");`, importer reports syntax error before `_permuter_ignore_line` around line 895. A tooling repair is outside this brief's file allowlist (C22); carry the importer repair and two-seed retry to a tooling/follow-up brief. This is an attempted pool row, not an authorized exclusion or a completed farm search.
+- `func_8002C8CC` (original attempt): both imports failed before submission: `extern s32 D_800987D8_view[] _permuter_ignore_line __asm__("D_800987D8");`, importer reports syntax error before `_permuter_ignore_line` around line 895. This did not prevent fresh searches: the scratch-only alias workaround is documented in `docs/hard/hard-m7-mainretry7.md:165-172` and applied in m7-mainperm2fix r1 below. A general importer repair is optional tooling work, not a blocker. The original preparation failure is not a completed farm search.
 - All other nonzero results remain uninstalled. No candidate is accepted merely for its lower permuter score. No naming pass is due because nothing was promoted.
 
 The resumed worktree includes interleaved stperm3/namecarry1 commits and a master merge while this task was parked. Those changes are not attributed to this sweep. fnltriage1 is updated only in the assigned rows, with fresh BASE linked figures; search scores are recorded here separately.

@@ -1177,6 +1177,8 @@ post-thread charging path and Redux's execution distribute vblanks across
 the loop differently. This is classification (b), a timing-model boundary
 mismatch, rather than evidence for repairing a FUNCTIONAL game body.
 
+The same phase (Redux count 2 at the loop top, PC 1 plus an idle vblank) holds at every traced pass 5738-5743; 5742 is where the raw pad word first changes inside it. Earlier passes were not traced.
+
 No unique replacement gameplay cost or charging phase follows from this
 trace. R4 freezes the gameplay calibration, and the November 26 ruling
 preserves original setup timing. Should a follow-up measure and revise the
