@@ -226,7 +226,6 @@ def select_model(repo):
         raise RetroError(f"{path}: panes must be a mapping")
     models = label_config(config)["models"]
     votes = Counter()
-    # Servbot defaults to both roles when roles is omitted. The legacy `codex` alias names the reviewer model.
     for name, pane in sorted(panes.items()):
         if name not in live or not isinstance(pane, dict) or pane.get("enabled") is False:
             continue
@@ -234,7 +233,10 @@ def select_model(repo):
         if roles is not None and (not isinstance(roles, list) or "code" not in roles):
             continue
         model = pane.get("model", pane.get("tier"))
-        if isinstance(model, str) and model != "codex" and model in models:
+        # A role-less pane using the legacy `codex` alias is a reviewer.
+        if roles is None and model == "codex":
+            continue
+        if isinstance(model, str) and model in models:
             votes[models[model].get("alias_of", model)] += 1
     if not votes:
         raise RetroError("no enabled live Servbot pane takes code tasks")

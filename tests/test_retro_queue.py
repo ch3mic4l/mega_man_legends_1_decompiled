@@ -177,6 +177,13 @@ def test_reviewer_and_disabled_code_panes_do_not_vote(fake, tmp_path):
     assert f.of("add")[0][5] == "gpt-6.2-sol"
 
 
+def test_coder_with_codex_alias_votes(fake, tmp_path):
+    f = fake(live=("coder",))
+    write_config(tmp_path, {"coder": {"model": "codex", "roles": ["code"]}})
+    assert go() == 0
+    assert f.of("add")[0][5] == "gpt-6.1-sol"
+
+
 def test_config_only_coder_does_not_vote(fake, tmp_path):
     f = fake(live=("z-coder",))
     write_config(tmp_path, {
