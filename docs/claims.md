@@ -6,6 +6,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
+| lane3 | m7-retrotool11fix1 r1 (mml-m7-retrotool11fix1-r1): `docs/claims.md` (own row), `tools/reportlint.py`, `tests/test_reportlint.py` | LIVE: fix O12 command matching and O3 display, verify O10/O11 controls and report sweep |
 | lane3 | m7-retrotool11 r1 (mml-m7-retrotool11-r1): `docs/claims.md` (own row), `docs/lane-rules.md`, `tools/reportlint.py`, `tests/test_reportlint.py` | released: bind obligation evidence to its row; no farm test (tooling brief) |
 | decomp | m7-wetmix1 r1 (mml-m7-wetmix1-r1): `docs/claims.md`, `tests/test_wet_compare.py` | released: mixed-tick test catches removal of the opening note guard; farm test: lane tip (orchestrator) |
 | decomp | m7-doccarry1 r1 (mml-m7-doccarry1-r1): `docs/claims.md`, `docs/pc-port.md`, `docs/hard/hard-m7-fnltriage2.md` | released: clarified R4 RTPT timing and restored M27 wording in P001/P175. Docs-only brief exempts this task from farm testing. |
