@@ -2532,3 +2532,18 @@ def test_retrotool8_multi_output_exit_against_checksummary_records_on_the_comman
     a = _cs_run(tree, "make pc-check", "pc-check: 226 files compile clean")
     code, out = _rl_cli(tree, cite(a, b))
     assert "[K3]" not in out, out
+
+
+@pytest.mark.parametrize("refkind", ["branch", "tag"])
+def test_recipewire1_authorized_hex_ref_cannot_redirect_commit(tree, refkind):
+    base = _lanes(tree)
+    parent = git(tree, "rev-parse", "lane6")
+    short = parent[:10]
+    git(tree, refkind, short, base)
+    assert rp.authorized_merges(f"Authorized merge: {short} (requested fix)\n", tree) == {
+        parent: (1, f"Authorized merge: {short} (requested fix)")}
+    # A hex ref with no matching object prefix cannot manufacture an authorization.
+    absent = "f" * 10
+    assert not git(tree, "rev-parse", "--disambiguate=" + absent)
+    git(tree, refkind, absent, base)
+    assert rp.authorized_merges(f"Authorized merge: {absent} (requested fix)\n", tree) == {}
