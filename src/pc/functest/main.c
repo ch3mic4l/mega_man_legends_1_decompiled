@@ -1511,6 +1511,14 @@ static const struct {
     {"st13_Stg_door_open_on_flag_7B1_at_tile", functest_st13_Stg_door_open_on_flag_7B1_at_tile},
     {"st14_Stg_door_open_on_flag_7B1_at_tile", functest_st14_Stg_door_open_on_flag_7B1_at_tile},
     {"st1a_Stg_door_open_on_flag_7B1_at_tile", functest_st1a_Stg_door_open_on_flag_7B1_at_tile},
+    {"st13_Stg_anim_palette_step", functest_st13_Stg_anim_palette_step},
+    {"st14_Stg_anim_palette_step", functest_st14_Stg_anim_palette_step},
+    {"st15_Stg_anim_palette_step", functest_st15_Stg_anim_palette_step},
+    {"st16_Stg_anim_palette_step", functest_st16_Stg_anim_palette_step},
+    {"st17_Stg_anim_palette_step", functest_st17_Stg_anim_palette_step},
+    {"st1a_Stg_anim_palette_step", functest_st1a_Stg_anim_palette_step},
+    {"st1d_Stg_anim_palette_step", functest_st1d_Stg_anim_palette_step},
+    {"st1e_Stg_anim_palette_step", functest_st1e_Stg_anim_palette_step},
 };
 
 int main(int argc, char **argv) {
