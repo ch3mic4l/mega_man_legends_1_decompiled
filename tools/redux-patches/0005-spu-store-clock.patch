@@ -1,0 +1,23 @@
+# MML1 diagnostic, after 0004: opt-in store timestamps in the existing capture hook.
+# Only our captureKey instrumentation is extended. No synthesis operation changes.
+# MML_REDUX_SPU_STORES=1 records KON, EON and SPUCNT before the store, after
+# syncCapture: sample is the next frame, phase is cycles after its preceding boundary.
+# Store clocks and register values are observations, never game code or data payloads.
+diff --git a/src/spu/spu.cc b/src/spu/spu.cc
+--- a/src/spu/spu.cc
++++ b/src/spu/spu.cc
+@@ -916,5 +916,14 @@
+ void PCSX::SPU::impl::captureKey(uint32_t reg, uint16_t val) {
++    if (m_capture && std::getenv("MML_REDUX_SPU_STORES") &&
++        (reg == 0xd88 || reg == 0xd8a || reg == 0xd98 || reg == 0xd9a || reg == 0xdaa)) {
++        const uint64_t now = g_emulator->m_cpu->m_regs.cycle;
++        std::fprintf(stderr, "spu-store: cycle=%llu sample=%u phase=%llu pc=0x%08x reg=0x%03x old=%u value=%u\n",
++                     (unsigned long long)now, m_captureFrames,
++                     (unsigned long long)(now - m_captureCycle),
++                     g_emulator->m_cpu->m_regs.pc, reg,
++                     unsigned(regArea[(reg - 0xc00) / 2]), unsigned(val));
++    }
+     if ((!m_captureParts && !m_captureVoices) || !val) return;
+     if (m_captureVoices && (reg == 0xd8c || reg == 0xd8e)) {
+         for (unsigned bit = 0; bit < 16; ++bit) {
+             const unsigned voice = bit + (reg == 0xd8e ? 16 : 0);
