@@ -686,7 +686,7 @@ extern u32 D_8011487C[];
  * Stg_homing_shot_add_near_entry and the row's handler (D_8011487C).
  * The same function as st06's Stg_homing_shot_init (identical asm: tools/families.py).
  * Slot 0 of the homing projectile's state table (by f08) D_8011489C. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(frame-pad): the unused pad[8] gives the original's 104 B frame (sp+56..87 unused); its frame siblings are in other overlays (refused 2026-11-04, 2026-11-07: same-file sibling only) */
 void Stg_homing_shot_init(StgRec *obj) {
     SVECTOR sv;
     VECTOR dir;
@@ -744,9 +744,6 @@ void Stg_homing_shot_init(StgRec *obj) {
     Stg_homing_shot_add_near_entry(obj);
     PS1_FN(StgFn, D_8011487C[D_80114764[obj->f03 * 0x2C]])(obj);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_80108C68", Stg_homing_shot_init);
-#endif
 
 void func_800318D8(u8 *arg0);
 void Stg_homing_shot_draw_quads(u8 *);

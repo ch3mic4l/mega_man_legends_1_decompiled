@@ -63,7 +63,7 @@ static MATRIX *scale_matrix(MATRIX *m,VECTOR *v) {
     wr32((u8 *)m+28,0x7ABCDEF0u); /* PS1-layout */ callback(ps1ram,4); return m;
 }
 void __wrap_Shadow_queue_at_ground(void *pos,s32 flags,s32 divisor,s32 low) {
-    if(!active) { __real_Shadow_queue_at_ground(pos,flags,divisor,low); return; }
+    if(!active) { if(ft_hook_shadow_ground) ft_hook_shadow_ground(pos,flags,divisor,low); else __real_Shadow_queue_at_ground(pos,flags,divisor,low); return; } /* another test's hook (wraps.h) while this one is inactive */
     record(&actual,ps1ram,5,(u32)((u8 *)pos-ps1ram),(u32)flags,(u32)divisor,(u32)low,NULL,NULL,pos);
     ps1ram[REC+0x3E]^=0x5A;
 }

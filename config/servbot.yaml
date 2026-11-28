@@ -36,6 +36,15 @@ agy:
 codex:
   fresh_screen: '(?ms)\A\s*[^\n]*>_ OpenAI Codex \(v[^\n]*\n(?:(?!^[ \t]*(?:•|└|›)|[^\n]*OpenAI Codex).)*^›[ \t]*Ask Codex to do anything[ \t]*\n(?:(?!^[ \t]*(?:•|└|›)|[^\n]*OpenAI Codex).)*\Z'
 
+# Claude Code relaunch (Servbot claudefresh1, m7-claudefresh1 r1; user 2026-11-27 ~19:05: "make sure the opus coder panes exit and relaunch claude code
+# when they are done with their current tasks so they also have the latest versions of claude code running"). Before a free Claude pane gets its next
+# task, Servbot compares the version it runs with `claude --version`; an older one is quit and started again with this line, then dispatched as usual.
+# The line comes from a command, not a list here: the active team profile and today's overlay decide each pane's model, effort and flags
+# (config/team-profiles.yaml, the same lines team.sh starts the panes with), and a copied list would drift at the next profile switch. A pane the
+# profile does not run as Claude makes the command exit 4: that relaunch fails and the pane is skipped, never started as Claude.
+claude:
+  start: {command: [.venv/bin/python, tools/team_profile.py, --file, config/team-profiles.yaml, --start-args, '{name}']}
+
 # The models a task may ask for (`servbot add --model`) and a pane may run. `agent` is the program in the pane; `provider` is who makes the model.
 # Labels (Servbot sblabels1, m7-sblabels1 r1; user 2026-11-27 ~14:05): a task and a pane each carry `model` (the real model id below), `effort`
 # (one of `efforts:`), `role` and free labels; a pane takes a task when every label the task names equals the pane's, and one the task leaves out

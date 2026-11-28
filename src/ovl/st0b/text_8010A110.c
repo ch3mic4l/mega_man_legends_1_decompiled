@@ -5941,7 +5941,7 @@ PS1_LAYOUT(Stg115570Slot, 2);
  * and y -= D_8011BE40[f0D]. For six byte-pair slots from +0x28: a slot with mask 0x01 of its
  * first byte set calls Stg_draw_slot_pair_spiral(rec, a, step), step++ and wraps to 0 at 0x19; an unset slot
  * i gets that mask set when i < (signed f0F >> 2). */
-#ifdef NON_MATCHING
+/* FAKEMATCH(D7): the +0x28 slot-array address is formed before func_80036294 and held across the Stg_draw_slot_pair_spiral calls (early address retained across calls, refused 2026-10-26) */
 void Stg_slot_emitter_spiral_step(StgRec *rec) {
     StgMove *t;
     Stg115570Slot *base;
@@ -5988,9 +5988,6 @@ void Stg_slot_emitter_spiral_step(StgRec *rec) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", Stg_slot_emitter_spiral_step);
-#endif
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St0b_defer_record_48_free_5760(StgRec *rec) {

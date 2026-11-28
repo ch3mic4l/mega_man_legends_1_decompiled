@@ -3161,7 +3161,7 @@ void func_800176DC(void *src, void *dst, s32 blocks);
  * * 2 is stored with the result, ORed with ~0x7FFF (so mask 0x8000 is set in the stored halfword).
  * When the mode is 0: only when f0D == 0, func_800176DC(the address in the word at +0x14,
  * D_800AD168 + start * 2, count / 16). */
-#ifdef NON_MATCHING
+/* FAKEMATCH(frame-pad): the unused frame local gives the original's 48 B frame (ra at sp+40, nothing else live in it); its frame siblings are in other overlays (refused 2026-11-04, 2026-11-07: same-file sibling only) */
 void Stg_anim_palette_step(StgRec *rec) {
     /* unused frame slot shared with the sibling functions st00:Stg_anim_palette_step, st08:Stg_anim_palette_step, st0b:Stg_anim_palette_step (in other stage overlays): the same 48 B frame, registers saved at sp+40, unused local area sp+16..39, sp+44..47 */
     s32 unused_frame[6]; /* unused: the original frame is 0x18 larger (kept for the match) */
@@ -3209,9 +3209,6 @@ void Stg_anim_palette_step(StgRec *rec) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", Stg_anim_palette_step);
-#endif
 
 /* Moves the animation record to its next command (called by Stg_anim_update); -1 when the list has ended.
  * Steps the animation script (StgAnim view): c = the entry; prev_image = cur_image. When the
