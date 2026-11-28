@@ -152,3 +152,5 @@ The three explicit exclusions are from the brief. Previously settled rows receiv
 ## Carried
 
 One 216-byte split-store promotion reached linked MATCH. The other per-row next levers and refused-form/bounds dispositions above remain open; they are not completion claims. The rename-tip devicelint has 0 findings; final range checks and own sanitizer farm are recorded at the committed tip in the task report. No demotion is authorized.
+
+Carried review correction (m7-demfake1 r1): func_8005D6E8 uses seven registered ps1-split word clears (2026-11-19) and one PS1_SET_HALF_PAIR (2026-11-08). The fixtures restore their saved RAM with memcpy; a memcmp immediately after that copy is tautological and was removed.

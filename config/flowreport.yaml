@@ -5,6 +5,9 @@ thresholds:
   lane_unmerged_hours: 12        # an open tip's oldest unmerged commit is older than this (hours)
   lane_changes_in_a_row: 3       # this many reviews in a row asked for changes on one lane
   coder_idle_minutes: 20         # a coder pane has run no task while a ready task of its model (unbound or of its lane) waited, longer than this (minutes)
+  coder_starved_minutes: 10      # an enabled coder pane Servbot would dispatch to has been free longer than this with no ready task of its model (minutes; repeats every 30m)
+  coder_type_queue_below: 1      # every enabled coder of a model is on a task and fewer than this many tasks of it are queued (0 = off; repeats every 30m)
+  orch_context_tokens: 120000    # the orchestrator session's last request (input + cache read + cache write) is above this (tokens; repeats every 30m)
   lane_parked_minutes: 120       # a coder task has been parked on open jobs for longer than this (minutes)
   task_pane_idle_minutes: 30     # a running task's Herdr pane has stayed idle/done without an open job at alert time (minutes)
   review_changes_unhandled: 20   # a changes-requested verdict has gone without a linked follow-up for longer than this (minutes)
@@ -16,7 +19,8 @@ thresholds:
   gates_failed_in_a_row: 2       # this many gates in a row ended GATE60 FAILED
   progress_done_drop: 0          # MATCHING + FAKEMATCH functions fell by more than this between the last two docs/progress.csv rows (m7-demtrip1)
 
-# A new alert is reported at once; one that keeps holding is reported again after this many hours.
+# A new alert is reported at once; one that keeps holding is reported again after this many hours (the three m7-flowalert1 alerts above:
+# every 30 minutes, REALERT_MINUTES in tools/flowreport.py).
 realert_hours: 6
 
 # The database (ORCH/flow.db) keeps every run for this many days; older runs are thinned to the last run of each local day (with its

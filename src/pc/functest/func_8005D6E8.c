@@ -39,7 +39,6 @@ void functest_func_8005D6E8(void) {
         FT_CHECK(memcmp(ps1ram+COUNT-4,wc,sizeof(wc))==0);
     }
     memcpy(ps1ram+HUD-16, saved_hud, sizeof(saved_hud));
+    /* Shared RAM restored by memcpy. */
     memcpy(ps1ram+COUNT-4, saved_count, sizeof(saved_count));
-    FT_CHECK(memcmp(ps1ram+HUD-16, saved_hud, sizeof(saved_hud)) == 0);
-    FT_CHECK(memcmp(ps1ram+COUNT-4, saved_count, sizeof(saved_count)) == 0);
 }

@@ -19,7 +19,7 @@ work area was compared with recording R3 in S20 (`m7-sndreverb2-r1`, "Work area:
 | Volume products divided by 8000h; values written to memory saturate to 16 bits | [P] |
 | Division as an arithmetic shift right by 15 (floor), as in the mixer | [A]; the APF and COMB stages [R] bit for bit on R3 |
 | The IIR's rounding: `(in + [d]*vWALL)*vIIR` and `[m-2]*(8000h - vIIR)` floored apart (psx-spx gives the formula `(in + [d]*vWALL - [m-2])*vIIR + [m-2]`, no rounding) | [R] (S20, R3: 324/324 SAME/DIFF pairs; one floor over the difference 209/324) |
-| Intermediate sums (the COMB sum, the APF stages) are not saturated; the output after the output volume is | [A] (Redux saturates them; they part only on overflow, m7-r4ref1) |
+| Intermediate sums (the reflection sum before the IIR, the COMB sum, the APF prewrite and post-add values) are not saturated; the output after the output volume is | [A], **ruled** (user 2026-11-27: no intermediate saturation; native keeps psx-spx's memory-only saturation though Redux clips some; they part only on overflow, m7-r4ref1, m7-reverbpar1) |
 | Left on one 44,100 Hz cycle, right on the next | [P] |
 | The pairing starts on left at reset | [A] |
 | Input and output resampled with the 39-tap FIR's coefficients | [P] |
@@ -30,7 +30,8 @@ work area was compared with recording R3 in S20 (`m7-sndreverb2-r1`, "Work area:
 | Reverb type numbers: 1 Room, 2 Studio Small, 3 Studio Medium, 4 Studio Large, 5 Hall, 6 Space Echo, 7 Chaos Echo, 8 Delay, 9 Half Echo | [R] type 2 = Studio Small (all 32 preset values and mBASE 0xFC18 as `reverb.c`); the others [A] the library's public mode order |
 | Type 0: 32 zero presets and mBASE 0xFFFE, the unit running on a 16-byte area at 7FFF0h (psx-spx's "Reverb off" example; with zero volumes it writes zeros there). An unknown type: nothing written | [R] for type 0 (native since S20); unknown types [A] |
 | Changing the type does not clear the work area (psx-spx asks the program to zero-fill it) | [P] |
-| The input is the sum of the EON voices after their voice volume, clamped to 16 bits, from this frame (the live EON register; Redux latches each voice's bit at its key-on, m7-r4ref1: the R4a difference) | [A] |
+| The input is the sum of the sending voices after their voice volume, clamped to 16 bits, from this frame | [A] |
+| A voice sends while its EON bit and SPUCNT bit 7 were both set at its last key on's sample (the voice's first rendered frame after `pc_spu_key_on`, so the same tick's EON store counts), held until its next key on; a later EON store or a key off does not change it ("The reverb send: key-on latch") | [R] (user ruling 2026-11-27; m7-r4ref1: Redux's whole R4a capture replays exactly under it; psx-spx's EON gives the routing only) |
 | The wet output joins the voice and CD sum before the main volume | [A] |
 | A voice's EON bit follows the keyed tone's mode byte (VAB tone +1, psx-spx: 0 normal, 4 reverb), written by the sequencer tick's key write right after its key on (`SpuSetKey(1, …)` then `SpuSetReverbVoice`), in the tick after the note was dispatched | [P] the byte, [R] the moment (R1; native since S18, `libsnd_seq.c` `seq_key_flush`) |
 | `SsUtReverbOn` sets SPUCNT bit 7 (the master enable) | [R] |
@@ -731,7 +732,7 @@ only, so the second call of the game's pair (both 0x40) leaves the level unchang
 The registers (R1), work area's cells (R3), and emulated-clock mixed audio (R4 tap) are measured (above).
 The fresh route at `m7-reverbpar1-r1` still fails the prescribed native 228–238 s comparison: **15/122 active RMS channel-windows pass, 107 fail, 78 are quiet; bands 20/21 per channel**. Its jingle starts 318 vblanks (5.3 s) earlier than the old capture; the fixed window now clips the phrase. A separate retimed 222.7–232.7 s diagnostic reproduces **122/167 RMS windows and 21/21 bands per channel**, still FAIL. This retiming does not redefine S20 acceptance. **R4a S20 PASS is required before the 1.0 release tag** (user 2026-11-26 22:15).
 
-The zero-history study below finds synthetic DIFF/comb/APF saturation differences requiring a hybrid-rule decision, but the **directly observed actual dynarec reference input** produces exact native/Redux RAM, FIR, phase/cursor and wet output for all 800000 frames, from both zero history and a common captured live state. The previous EON reconstruction differs from that actual input in 347764 frames. With actual reference input substituted into native, a diagnostic resolves 44 of the original 45 RMS failures but introduces five others. These results move the next investigation to input routing/scheduling and the remaining dry timing, without establishing a native reverb-core defect. Against a live-send reference R4a gives 153/167 (m7-r4ref1: the DSP matches Redux bit for bit, the reverb send differs, a question for the user). The DSP is unchanged; retain
+The zero-history study below finds synthetic DIFF/comb/APF saturation differences requiring a hybrid-rule decision, but the **directly observed actual dynarec reference input** produces exact native/Redux RAM, FIR, phase/cursor and wet output for all 800000 frames, from both zero history and a common captured live state. The previous EON reconstruction differs from that actual input in 347764 frames. With actual reference input substituted into native, a diagnostic resolves 44 of the original 45 RMS failures but introduces five others. These results move the next investigation to input routing/scheduling and the remaining dry timing, without establishing a native reverb-core defect. Against a live-send reference R4a gives 153/167 (m7-r4ref1: the DSP matches Redux bit for bit, the reverb send differs). **m7-r4latch1 (user ruling 2026-11-27):** the send is now latched at each key on's sample ([R]); the production latch replays Redux's whole R4a capture exactly (881,871/881,871 masks and wet frames), but at the tip S20 still prints `wet-compare: FAIL (native 228..238 s)` (15/122; retimed 122/167, unchanged: in this route the latch is byte-identical to the live read). The next divergence is the send of the jingle's opening notes, which in Redux depends on whether a sample boundary falls between the tick's KON and EON stores ("The reverb send: key-on latch"). The DSP is unchanged; retain
 **"reverb unverified"** until R4's comparison passes, and the label
 "no reverb" is not dropped as a *measured* claim. Own render, jingle window 228.0..236.5 s of `build/pc/gover-reverb.wav`
 against the dry `gover-no-reverb.wav`: RMS per second +26 % to +37 %, 192 of 749,700 samples at the post-main-volume ceiling
@@ -1051,13 +1052,20 @@ frames 316,598..321,798, at most 117 LSB in the final mix). The first divergent 
 2,783, Redux 3,157. psx-spx: "The values written to memory are saturated to -8000h..+7FFFh", nothing about intermediates
 (this doc's rule "Intermediate sums ... are not saturated" is [A]). Both DSP variants give 153/167 on the live-send reference.
 
-**Proposed acceptance criterion (a question for the user).** (1) The DSP counts as verified against Redux by the
+**Acceptance criterion (asked by m7-r4ref1; ruled 2026-11-27, below).** (1) The DSP counts as verified against Redux by the
 declared-start trace (every stage equal for impulse, step and in-range noise) and by the exact replay of Redux's whole
 capture (881,871/881,871 wet frames under Redux's send). (2) R4a is judged against the reference whose send matches the
 native reading the user picks: **keep the live EON send** (psx-spx's register, no latch) and judge against `redux-live.wav`
 (now 153/167, still FAIL by the ruled ±1 dB rule; the 14 windows to be attributed next), or **adopt Redux's key-on latch**
 as an [R] rule in the native mixer and judge against `redux.wav`. The two [A] overflow points (input clip before or after
 the FIR; APF intermediates saturated or not) need a ruling only if hardware evidence appears; neither moves R4a's count.
+
+**Ruled (user 2026-11-27 ~08:35, accepting the orchestrator's recommendation: "Go with your recommendations on the
+questions").** (1) The reverb send follows **Redux's key-on latch**: a voice's reverb flag (EON bit, and SPUCNT bit 7 as Redux
+latches it) is taken at that voice's key-on and held until its next key-on; an **[R]** rule (Redux-attested; psx-spx's EON
+text gives routing only and is silent on timing). R4a is judged against `redux.wav` as recorded. (2) **No** intermediate
+saturation: native keeps psx-spx's memory-only saturation (reflection pre-IIR, comb, APF prewrite and post-add stay
+unclipped); recorded, nothing changed. Implemented and measured by m7-r4latch1 ("The reverb send: key-on latch").
 
 Ignored evidence under `build/pc/r4ref1/` (Redux files copied from `build/pc/r4wet1/`, unchanged):
 
@@ -1069,6 +1077,68 @@ Ignored evidence under `build/pc/r4ref1/` (Redux files copied from `build/pc/r4w
 | redux.log | `8b2fea67d47c29c519a6e7b9aa37b5aece7cad3dd34c212a896019bcfcab1cc8` |
 | redux.wet | `393e17c20ed3d3945f9cfe8c0b67c7948a73d926c3c89a8a36846856322fdddd` |
 | redux.voices | `dbf113ad9554ed1dcc8ec8e283f6218d5d7859a789e984dec96741faaec3dfec` |
+
+### The reverb send: key-on latch (m7-r4latch1 r1)
+
+**The rule as implemented ([R], user ruling 2026-11-27).** `pc_spu_key_on` marks each keyed voice; the mixer's next frame
+(`render_frame`, first statement: `pc_spu_voice_latch_sends`) sets the voice's send to *EON bit set and SPUCNT bit 7 set*, as the
+registers hold them at that frame, and the voice feeds the unit while that latch holds, until its next key on. So an EON or
+SPUCNT store between the key on and the voice's first frame (the sequencer tick's own EON write, which follows its key write:
+`libsnd_seq.c` `seq_key_flush`, rule T) counts; a store after it, a key off, or `pc_spu_reverb_voice` changes nothing until
+the next key on. A reset clears every latch. This is r4ref1's measured rule, "the EON bit at the voice's own key-on sample",
+with native's key-on sample being the voice's first rendered frame: native has no CPU time between two stores of one tick.
+
+**Checks.** `pc_sputest` `test_reverb_send_latch` (EON set after the key on's frame: no send until the next key on, checked
+against the dry render; EON cleared after it: keeps sending, equal to the always-on render; a key off keeps the latch; SPUCNT bit
+7 clear at the key on: no send; the same-tick key on then EON store: sends): 8,265 checks PASS; with the mixer put back to
+the live EON read, 7 of them fail. `tools/pc/r4_send.py build/pc/r4ref1` replays Redux's capture through the **production
+mixer path** (m7-r4latch1fix): `pc_spu_render` itself, one frame at a time, with Redux's per-voice post-volume products injected
+in place of the voices' own (`pc_spu_mix_inject`, a PC-only hook in `mix.c`, off unless a replay sets it) and Redux's tapped
+EON and key-ons stored per frame, so `render_frame`'s own latch call, voice selection, reverb-input sum and clip and
+`pc_spu_reverb_frame` are the code the game runs: **881,871/881,871 wet frames = Redux recorded**. Mutant: with the mixer's
+`eon` initializer put back to the live read (`pc_spu_reverb_get().on_mask`, BASE's line) the same replay gives 362,166/881,871
+(first miss frame 27,651, wet `[176, -123]` against `[177, -123]`) and exits 1; restored, 881,871/881,871 again. Retained in
+`build/pc/r4latch1fix/` (`replay-tip.txt`, `replay-mutant.txt`, `mutant.diff`). Control, not the pass (m7-r4latch1): the latch
+called directly (`pc_spu_voice_latch_sends`) gives 881,871/881,871 masks = the latched model, and those masks summed in Python
+(`send()`) through `pc_spu_reverb_frame` 881,871/881,871 wet frames; both stay exact under the mutant, as they bypass
+`render_frame`.
+
+**S20 at the tip: FAIL, "reverb unverified" stays.** Fresh `build/pc/s20-reverb.wav` (the command in "Work area: native
+against R3", SHA-256 prefix `c26a146586a881078ee34a87`), against `build/pc/r4ref1/redux.wav` (= R4a, `8101c0a6…`):
+
+| Run | 228.0–238.0 s (S20's window) | 222.7–232.7 s (retimed diagnostic) | R3 area level, offset 1,528 |
+|---|---|---|---|
+| live EON read (BASE behaviour, same tip otherwise) | 15/122, bands 20/21 L, 20/21 R | 122/167 | −0.40 dB |
+| **latched at the key on's first frame (committed)** | **15/122**, 78 quiet, 24 native-above-floor fails; bands 20/21, 20/21 | **122/167**, 33 quiet; 21/21, 21/21 | −0.40 dB |
+| latched at the KON store, before the tick's EON store (first try, replaced) | 10/122 | 78/166 | −4.70 dB |
+
+The committed latch's WAV is byte-identical to the live read's over the whole 7,600-pass route: in this route no voice's
+EON bit changes between its first frame and its next key on, so the latch changes nothing audible here (as m7-reverbpar1's
+"first native render" control predicted). The fixed 228–238 s window no longer holds the phrase: the route's jingle now
+starts at vblank 13,371 (first key on; `SsSepOpen` 13,361), 308 vblanks before the old 13,679, so the alignment finds
+correlation 0.895 only (reverbpar1 found the same).
+
+**The next divergence (retimed window).** The first failing window is native **223.1 s R** (Redux 5.57 s): −1.60 dB (native
+−17.10, Redux −15.50 dBFS), then 223.2–223.6 R. Its cause is the send of the jingle's opening notes. Of the 44 jingle key-ons
+(all matched to native by start, pitch and voice, within −10..+333 samples), 6 latch differently: Redux sends, native not, at
+Redux samples **235,205 (voices 3 and 4)**, 238,865 (voice 5) and 322,645 (voice 12): there Redux's EON store for the voice
+lands *in the key-on's own sample* (EON changes at 235,205 itself, 0x6AC7 → 0x6ADF), so its latch takes the new bit; and two
+whose EON register already differed before the key on (voice 6 at 242,554: Redux 1, native 0; voice 8 at 285,900: Redux 0,
+native 1). In Redux the same store also lands *one sample after* the key on (voices 0–2 at 234,458: EON changes at 234,459, so
+the latch holds 0): of the jingle key-ons whose own bit changes, 4 change in the key-on sample and 4 one sample later. Whether
+Redux's sample boundary falls between the tick's KON and EON stores is its CPU timing, which native does not model; neither
+latch point reproduces both. The KON-store latch reproduces the "one sample later" cases and loses the opening chord
+(78/166). The first-frame latch reproduces the "same sample" cases and is the live read here (122/167).
+
+**R3 work area at the tip (item 5).** Snapshots moved with the jingle (`--spu-snaps 13342-13692`, 29 vblanks before the first
+key on as before; offset 1,528 = Redux's first key on 14,899 − 13,371): the newest 3 steps stay bit-identical: APF cells
+**3,852/3,852** exact and SAME/DIFF pairs **1,926/1,926** under the [R] rounding (R3 itself 648/648, 324/324); area level −0.40 dB
+over 54 pairs. `reverb_area.py` still prints FAIL: one located snapshot in the quiet area before the first key on
+(320/321 agree with `pc_game`'s address) and one ambiguous one (29/30 recorded position among the fits). The live read gives
+the same two misses (314/315, 35/36 on 13330–13680), so they come from the route's quiet lead-in, not from the latch.
+
+Ignored evidence: `build/pc/r4latch1/` (native sound probe at the tip: `native.parts`, `native.voices`, `native.wet`,
+`native.log`; `live.wav`, `b.wav` the two controls), `build/pc/reverb-native*/`.
 
 ### Zero-history stage boundary (m7-reverbpar1-r1)
 
@@ -1214,6 +1284,6 @@ Additional ignored evidence: `live-input/comparison.json`, `live-input/lags.json
 
 Holding the interpreter's own dry/CD/main parts fixed, that APF1 arithmetic difference changes **no** active 100 ms RMS judgement (168 active channel-windows); the largest absolute level change is 0.0000118613 dB. This is an isolated diagnostic, not S20 mixed-window acceptance. At the existing retimed native anchor, substituting actual interpreter input scores **155/167** active RMS windows: it resolves all 15 original failures but introduces 12. Saved, zero and native-formula-at-reference-history variants have the same judged counts; the last uses the native wet vector whose complete public-reader boundary comparison is above, not a claim of exact reference arithmetic. The unchanged native-input control remains 152/167. Engine choice and input replacement therefore do not establish a repair. Evidence: `interpreter-whole-{input,seed,zero}/`, `interpreter-whole-{analysis,formula-controls,boundary-comparison}.json`, `interpreter-parts-control.json`, `interpreter-swaps/`, and `interpreter-input-swap.log` under the task evidence root.
 
-**Question for the user (hybrid rule, 2026-10-02):** may native saturate the reflection sum before IIR, comb sum, APF1/APF2 prewrite working values and/or APF1/APF2 post-add continuations to follow these Redux observations, despite psx-spx's memory-only saturation formula? This is a decision about synthetic stress parity; the measured dynarec jingle input does not exercise these observed divergences; the separate interpreter input does exercise APF1 prewrite saturation. It is not a demonstrated fix for S20, which remains a release blocker either way. This task makes no DSP change. Group-9 ENVX, allocation and S18 rule T remain intact. The label remains **reverb unverified**.
+**Ruled 2026-11-27 (user: no intermediate saturation; the "Rules" row and the r4ref1 ruling above).** The question was (hybrid rule, 2026-10-02): may native saturate the reflection sum before IIR, comb sum, APF1/APF2 prewrite working values and/or APF1/APF2 post-add continuations to follow these Redux observations, despite psx-spx's memory-only saturation formula? This is a decision about synthetic stress parity; the measured dynarec jingle input does not exercise these observed divergences; the separate interpreter input does exercise APF1 prewrite saturation. It is not a demonstrated fix for S20, which remains a release blocker either way. This task makes no DSP change. Group-9 ENVX, allocation and S18 rule T remain intact. The label remains **reverb unverified**.
 
 Evidence under ignored `build/pc/reverbpar1/`: `impulse-history3`, `step-history`, `measured-history`, each with `result.json`, `native.trace`, `redux.trace`, FIR sidecars and restoration/playback log; the differing cases also have `stage.json`. Step native/reference trace hashes are `5a90c1bc1d1e9eba95d203f5d6bcfd8bff4d7fb9f7427d9ea775da17f515753c` / `669e71bd77ca045a37e4638af3596e7b6624f18fc44a79a0538868d834996f39`; reconstructed-input hashes are `5ee742da77e85f8fe8f44096f35e3e019167ad9a30ddae71878b81bf2b158ecf` / `ec9de683d12ba6f9d1411c88de3135b871c283a35c57b17cec3b30a0ba9e4b05`. These are diagnostic data, never committed. The baseline R4a comparison continues to use complete mixed WAVs and its ruled global alignment/tolerances; zero-state controls do not replace that acceptance check.

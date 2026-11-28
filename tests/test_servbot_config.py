@@ -255,9 +255,13 @@ def test_the_shared_queue_takes_unbound_coder_tasks_and_a_lane_still_binds_its_p
     con = sqlite3.connect(str(db))
     con.row_factory = sqlite3.Row
     assert con.execute("SELECT lane FROM tasks WHERE id=?", (tid,)).fetchone()["lane"] == "lane4"
-    assert core.pick_next(con, "mml", model4, "lane4")["id"] == tid                    # its own lane's pane takes it first (priority)
+    # picked the way the dispatcher picks: the pane's labels (dispatch.load_panes: an alias such as the overlay's `opus` expanded to its model) and the
+    # queue config, so a task stored under the label matches; the plain-name form (no cfg) compared the model column to the alias (m7-sblabels1fix2)
+    qcfg = core.load_config("mml", conf)
+    pane4 = dispatch.load_panes(qcfg)["mml-coder4"]
+    assert core.pick_next(con, "mml", pane4, "lane4", cfg=qcfg)["id"] == tid           # its own lane's pane takes it first (priority)
     for other in [None] + sorted({c.get("lane") for c in coders.values() if c.get("lane") not in (None, "lane4")}):
-        picked = core.pick_next(con, "mml", model4, other)
+        picked = core.pick_next(con, "mml", pane4, other, cfg=qcfg)
         assert picked is None or picked["id"] != tid, other                             # no other lane's pane, nor a pane without one
     con.close()
 
@@ -319,7 +323,8 @@ def test_servbot_lays_the_overlay_on_the_tracked_config(sb, tmp_path):
     assert cfg["overlay_loaded"] is True
     panes = dispatch.load_panes(cfg)
     assert set(panes) == set(base) and base["mml-coder"]["enabled"] and not panes["mml-coder"]["enabled"]
-    assert panes["mml-coder4"]["model"] == "neon" and panes["mml-coder4"]["kind"] == "agy" and base["mml-coder4"]["model"] == "opus"
+    assert panes["mml-coder4"]["model"] == "gemini-4-neon" and panes["mml-coder4"]["kind"] == "agy" and base["mml-coder4"]["model"] == "claude-opus-5-5"
+    assert panes["mml-coder4"]["effort"] == base["mml-coder4"]["effort"] == "medium"
     assert panes["mml-coder4"]["lane"] == "lane4" and panes["mml-coder4"]["worktrees"] == base["mml-coder4"]["worktrees"]   # the binding stays
     assert not panes["mml-reviewer3"]["enabled"] and panes["mml-neon"]["enabled"] and not base["mml-neon"]["enabled"]
     for n in set(panes) - {"mml-coder", "mml-coder4", "mml-reviewer3", "mml-neon"}:
@@ -337,11 +342,116 @@ def test_the_overlay_holds_only_per_day_pane_choices_and_loads(sb, tmp_path, whi
     assert set(raw) <= {"panes"}, sorted(raw)
     tracked = yaml.safe_load((ROOT / "config" / "servbot.yaml").read_text())["panes"]
     for n, c in (raw.get("panes") or {}).items():
-        assert isinstance(c, dict) and set(c) <= {"model", "enabled"}, (n, c)
+        assert isinstance(c, dict) and set(c) <= {"model", "effort", "enabled"}, (n, c)
         assert n in tracked, f"{n}: a pane the tracked config does not bind (lane, worktree, sections)"
     cfg = config_with_overlay(core, tmp_path, overlay)
     panes = dispatch.load_panes(cfg)
     assert {p["model"] for p in panes.values()} <= set(cfg["models"])
+
+
+# Labels against the running panes (m7-sblabels1 r1; user 2026-11-27 ~14:05: tasks and panes carry model + effort labels). Every enabled pane's
+# Servbot model + effort must equal the model + effort its active team profile starts it with (tools/team_profile.py resolves the profile the way
+# tools/team.sh does), so a label can no longer drift from the running pane (mml-reviewer/mml-reviewer2 were registered `opus-5.5-high` for weeks
+# while running Opus medium). The panes team.sh does not start are named here with the one model + effort each is started with by hand
+# (HAND_STARTED: mml-neon, and mml-coder4 after .team/orch/lane4-switch.sh neon): only a pane at exactly its pair is listed apart. Every other
+# enabled pane is compared with its profile whatever agent its label claims, so a wrong label cannot exempt itself (m7-sblabels1 r1 review P2: a
+# Sol coder or reviewer labelled gemini-4-neon was skipped); a pane with neither a profile nor its pair is drift. Checked for the tracked
+# defaults, synthetic overlays with drifted labels (the controls), and, where they exist, the installed overlays of this checkout (config/local/:
+# the orchestrator's main checkout).
+HAND_STARTED = {"mml-neon": ("agy", "gemini-4-neon", "medium"),       # started by hand in the "MML Lane 6" tab (config/servbot.yaml)
+                "mml-coder4": ("agy", "gemini-4-neon", "medium")}     # lane4-switch.sh neon: agy --model gemini-4-neon-medium
+PROFILES = ROOT / "config" / "team-profiles.yaml"
+INSTALLED_PROFILES_OVERLAY = ROOT / "config" / "local" / "team-profiles.local.yaml"
+
+
+def label_drift(core, dispatch, cfg, profiles_file):
+    """(drift, by_hand): `drift` lists each enabled pane whose Servbot agent/model/effort differs from its active team profile's (or, for a pane
+    with no profile, from its HAND_STARTED pair); `by_hand` the enabled panes at exactly their HAND_STARTED pair. The pane's own label never
+    decides whether it is compared."""
+    import team_profile as tp
+    data = tp.load(str(profiles_file))
+    active = data["active"]
+    drift, by_hand = [], []
+    for name, p in sorted(dispatch.load_panes(cfg).items()):
+        if not p["enabled"]:
+            continue
+        got = (p["agent"], p["model"], p["effort"])
+        if HAND_STARTED.get(name) == got:
+            by_hand.append(name)
+            continue
+        key = name[len("mml-"):] if name.startswith("mml-") else None
+        if key not in tp.KEYS:
+            hand = HAND_STARTED.get(name)
+            drift.append(f"{name}: Servbot {got[0]} {got[1]} {got[2] or '(no effort)'}, but "
+                         + (f"{name} is started by hand only as {' '.join(hand)}" if hand else "no team profile or hand-started pair names it"))
+            continue
+        spec = tp.resolve(data["profiles"], active, tp.group_of(key), key)
+        want = (str(spec["model"]), str(spec["effort"]) if spec.get("effort") else None)
+        if (p["model"], p["effort"]) != want or p["agent"] != spec["agent"]:
+            drift.append(f"{name}: Servbot {p['agent']} {p['model']} {p['effort'] or '(no effort)'}, profile {active} starts {spec['agent']} {want[0]} {want[1] or '(no effort)'}")
+    return drift, by_hand
+
+
+def profiles_copy(tmp_path, overlay=None):
+    """config/team-profiles.yaml copied alone (its overlay left out), or with `overlay` (a path or text) where it names one."""
+    d = tmp_path / "profiles"
+    (d / "local").mkdir(parents=True, exist_ok=True)
+    f = d / "team-profiles.yaml"
+    f.write_text(PROFILES.read_text())
+    if overlay is not None:
+        (d / "local" / "team-profiles.local.yaml").write_text(overlay.read_text() if isinstance(overlay, Path) else overlay)
+    return f
+
+
+def test_each_enabled_panes_labels_are_what_its_team_profile_starts(sb, tmp_path):
+    core, dispatch = sb
+    assert hasattr(core, "pane_labels"), f"Servbot at {SERVBOT_SRC} has no labels: merge its branch sblabels1 (m7-sblabels1) first"
+    drift, by_hand = label_drift(core, dispatch, committed_config(core, tmp_path), profiles_copy(tmp_path / "a"))
+    assert drift == [] and by_hand == []           # the tracked defaults: profile lean's defaults, mml-neon disabled
+    # the synthetic overlay: mml-coder4 on Neon (by hand), mml-neon on; the rest unchanged
+    drift, by_hand = label_drift(core, dispatch, config_with_overlay(core, tmp_path / "b", FIXTURE_OVERLAY), profiles_copy(tmp_path / "b"))
+    assert drift == [] and by_hand == ["mml-coder4", "mml-neon"]
+
+
+def test_a_drifted_label_is_found(sb, tmp_path):
+    """The control: a reviewer whose Servbot effort says high while its profile starts it at medium, and a coder whose model is another."""
+    core, dispatch = sb
+    assert hasattr(core, "pane_labels"), f"Servbot at {SERVBOT_SRC} has no labels: merge its branch sblabels1 (m7-sblabels1) first"
+    ov = tmp_path / "drift.yaml"
+    ov.write_text("panes:\n  mml-reviewer: {effort: high}\n  mml-coder3: {model: opus-5.5-high}\n")   # an alias keeps the pane's own effort
+    drift, _ = label_drift(core, dispatch, config_with_overlay(core, tmp_path, ov), profiles_copy(tmp_path))
+    assert drift == ["mml-coder3: Servbot claude claude-opus-5-5 medium, profile lean starts codex gpt-6.1-sol medium",
+                     "mml-reviewer: Servbot claude claude-opus-5-5 high, profile lean starts claude claude-opus-5-5 medium"]
+
+
+@pytest.mark.parametrize("overlay, found", [
+    # the review's probe (m7-sblabels1 r1 review, P2): a team coder or reviewer labelled Neon is not started by hand, so it is drift
+    ("mml-coder3: {model: gemini-4-neon}", ["mml-coder3: Servbot agy gemini-4-neon medium, profile lean starts codex gpt-6.1-sol medium"]),
+    ("mml-reviewer5: {model: gemini-4-neon}", ["mml-reviewer5: Servbot agy gemini-4-neon medium, profile lean starts codex gpt-6.1-sol medium"]),
+    # the hand-started panes only at the model + effort they are started with; anything else is compared with the profile, or has none
+    ("mml-coder4: {model: gemini-4-neon, effort: high}", ["mml-coder4: Servbot agy gemini-4-neon high, profile lean starts claude claude-opus-5-5 medium"]),
+    ("mml-neon: {model: claude-opus-5-5, effort: medium, enabled: true}",
+     ["mml-neon: Servbot claude claude-opus-5-5 medium, but mml-neon is started by hand only as agy gemini-4-neon medium"]),
+])
+def test_a_pane_labelled_as_started_by_hand_does_not_exempt_itself(sb, tmp_path, overlay, found):
+    """The control for the exception: only the known hand-started pane/model pairs (HAND_STARTED) skip the profile comparison."""
+    core, dispatch = sb
+    assert hasattr(core, "pane_labels"), f"Servbot at {SERVBOT_SRC} has no labels: merge its branch sblabels1 (m7-sblabels1) first"
+    ov = tmp_path / "hand.yaml"
+    ov.write_text(f"panes:\n  {overlay}\n")
+    drift, by_hand = label_drift(core, dispatch, config_with_overlay(core, tmp_path, ov), profiles_copy(tmp_path))
+    assert (drift, by_hand) == (found, [])
+
+
+def test_the_installed_overlays_label_the_panes_as_their_profile_starts_them(sb, tmp_path):
+    """This checkout's own overlays (config/local/), as the dispatcher reads them: in a lane worktree there are none (skipped)."""
+    core, dispatch = sb
+    if not INSTALLED_OVERLAY.is_file():
+        pytest.skip(f"no overlay installed at {INSTALLED_OVERLAY} (the tracked defaults apply: checked above)")
+    assert hasattr(core, "pane_labels"), f"Servbot at {SERVBOT_SRC} has no labels: merge its branch sblabels1 (m7-sblabels1) first"
+    prof = profiles_copy(tmp_path, INSTALLED_PROFILES_OVERLAY if INSTALLED_PROFILES_OVERLAY.is_file() else None)
+    drift, by_hand = label_drift(core, dispatch, config_with_overlay(core, tmp_path, INSTALLED_OVERLAY), prof)
+    assert drift == [], "\n".join(drift + ["fix config/local/servbot.local.yaml: tools/cfgoverlay.py set-pane config/servbot.yaml PANE model=M effort=E"])
 
 
 # The codex.fresh_screen pattern against real Codex screens (m7-sbnew1 r1, 2026-11-26; tests/fixtures/servbot-codex/, paths redacted to ~/MML1): read
