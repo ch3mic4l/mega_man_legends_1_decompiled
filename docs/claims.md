@@ -55,6 +55,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane6 | m7-fnltriage2 r1 (mml-m7-fnltriage2-r1): `docs/hard/hard-m7-fnltriage2.md`; stage FUNCTIONAL census only, game files added before edits | released; 189 rows triaged, no eligible unprotected A/B; own final-tip farm check pending |
 | lane6 | m7-recipecarry1 r1 (mml-m7-recipecarry1-r1): `docs/recipelint-spec.md`, `tools/reportlint.py`, `tests/test_reportlint.py` | released; both carried recipewire1 fixes committed; farm test: lane tip (orchestrator) |
 | lane3 | m7-orchcarry1 r1 (mml-m7-orchcarry1-r1): `docs/claims.md`, `tools/flowreport.py`, `tests/test_flowreport.py`, `tools/pc/build_rev.py`, `tests/test_configure_pc.py`, `docs/lane-rules.md`, `tools/orch/gate.sh`, `tests/test_orch_gate_rev.py` | released: four carried repairs, reviewer wording clarification and BASE-fail / tip-pass regressions; farm test: lane tip (orchestrator) |
+| lane6 | m7-cdphase8 r1 (mml-m7-cdphase8-r1): `docs/pc-p9.md`, `docs/lane-rules-route.md`, `docs/lane-rules-history.md`; full-state divergence diagnostics; additional files claimed before edits | LIVE; root cause at pass 5744, charged default unchanged |
 
 ## Coordination point: `game_80037534.c`
 
