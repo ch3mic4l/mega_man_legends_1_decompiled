@@ -2935,9 +2935,7 @@ void Stg_init_flagged_ruin_object(StgRec *obj) {
  * word +0x40 flashes; a selection of this object (the player's PL_WORK.f184) is released with event 0x60E, and event 0x61D drops it; the hits come off the hit points in byte +0xA, and
  * when they are used up or the kill bit is set it turns (the heading word +0x30 from the recorded hit direction unless its 4th halfword is set), counts
  * f08 up and sets the event 0x608 (0x609 if key & 0x1F); else the cell is cleared. At the end the effect func_800341BC and func_80051B68 are started on the object. */
-/* FAKEMATCH(ps1-split, D7, edited body): PS1_COPY_BYTES8_WORDS, PS1_COPY_BYTES8_VIEW, PS1_GET_BYTES_S16,
- * PS1_GET_BYTES_HALF, PS1_SET_BYTES_HALF and PS1_SET_WORD_SCALAR (R1, 2026-11-19); selected-player address retained across calls
- * (refused 2026-10-26). Functest st00_Stg_step_breakable_ruin_hit. */
+/* FAKEMATCH(ps1-split, D7, edited body): PS1_COPY_BYTES8_WORDS, PS1_COPY_BYTES8_VIEW, PS1_GET_BYTES_S16, PS1_GET_BYTES_HALF, PS1_SET_BYTES_HALF and PS1_SET_WORD_SCALAR (R1, 2026-11-19); selected-player address retained across calls (refused 2026-10-26). Functest st00_Stg_step_breakable_ruin_hit. */
 void Stg_step_breakable_ruin_hit(StgRec *obj) {
     /* PS1-layout: the word at +0x30 of the record */
     Ps1Bytes8_ pos;
