@@ -1119,10 +1119,10 @@ Dense samples agree through pass 5743; at 5744 PC has x/z/yaw
 -707/-1040/2405, Redux -724/-1067/2333. Six routesearch variants
 (shortened/capped lock holds, removing R2 or UP, waiting, removing L1)
 all retain endpoint differences. This is a new input-divergence obstacle,
-independent of the now-authorized money difference. Two further controls
-suppress pass-based inputs after 5700 or 5720 and agree on sampled checkpoint
-and endpoint fields through 6500 with no moved presses. They omit combat
-progress and are diagnostic controls, not repaired train routes.
+independent of the now-authorized money difference. Four freeze controls
+(from 5700/5720/5730/5740 through 6500): 5700, 5720 and 5740 agree on endpoint
+and sampled checkpoints with no moved presses, 5730 differs; the matching
+ones stop combat (HP 20/-4/-4) and are diagnostic only.
 
 All 15 recursive descendants were replayed on PC from fresh saved states,
 plus maingate-entry separately. Their original checkpoints match apart from
