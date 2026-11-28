@@ -81,9 +81,14 @@ exceptions:
       - src/main/game_800203A8.c
       - src/main/game_80064060.c
       - src/main/game_envelope.c
+      - src/main/game_800485E4.c
+      - src/main/game_8005ECE0.c
+      - src/main/game_8006259C.c
     reason: >-
       the display-buffer pointer, still declared `u32 D_80098934[]` in several main units; game.c uses scalar u32 plus
-      absolute_externs (D1 amendment Q-F1, user 2026-11-11 11:25). The -G0 files game_80013FB8.c
+      absolute_externs (D1 amendment Q-F1, user 2026-11-11 11:25), and so does game_800485E4.c (the twenty-eighth, user 2026-11-27
+      mainq1 Q1: Moji_sub_0A_frame_flash loads it once for both reads of its last addPrim, which only a scalar gives; game_8005ECE0.c and
+      game_8006259C.c keep the [] form). The -G0 files game_80013FB8.c
       (Title_draw_backdrop, D1 amendment 2026-10-27) and game_80014394.c (Title_draw_lower_quads, sixteenth, 2026-10-28) need the scalar, whose every read is its own lui/lw (at -G0 the [] form keeps the address
       in a saved register: 36 lines differ)
   - globals: [D_80098934]
