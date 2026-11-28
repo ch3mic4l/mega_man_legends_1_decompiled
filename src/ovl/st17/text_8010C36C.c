@@ -2121,7 +2121,7 @@ extern u8 D_8011BFA8[];
 extern u32 D_8011C0C0[];
 /* The same function as st06's Stg_homing_shot_init (identical asm: tools/families.py).
  * Slot 0 of the homing projectile's state table (by f08) D_8011C0E0. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(frame-pad): the unused pad[8] gives the original's 104 B frame (sp+56..87 unused); its frame siblings are in other overlays (refused 2026-11-04, 2026-11-07: same-file sibling only) */
 void Stg_homing_shot_init(StgRec *obj) {
     SVECTOR sv;
     VECTOR dir;
@@ -2179,9 +2179,6 @@ void Stg_homing_shot_init(StgRec *obj) {
     Stg_homing_shot_add_near_entry(obj);
     PS1_FN(StgFn, D_8011C0C0[D_8011BFA8[obj->f03 * 0x2C]])(obj);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", Stg_homing_shot_init);
-#endif
 void Stg_homing_shot_draw_quads(u8 *);
 void Stg_homing_shot_face_velocity(StgRec *);
 extern u8 D_8011BF92[];
