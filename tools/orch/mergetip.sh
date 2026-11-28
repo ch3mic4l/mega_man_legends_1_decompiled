@@ -62,6 +62,12 @@ regular_stages() {
   [ -f "$1" ] && [ ! -L "$1" ] || return 1
   [ "$(git ls-files -u -- "$1" | awk -F '\t' -v p="$1" '$2 == p { split($1, m, " "); if (m[1] == "100644" || m[1] == "100755") s = s m[3] } END { print s }')" = 123 ]
 }
+# A contained tip needs no merge or checks (m7-uptodate1). Test ancestry before the merge and its demotion tripwire;
+# orch_automerge.py owns the tip id and closes it through the same mark_merged call as a real merge.
+if git merge-base --is-ancestor "$SHA" HEAD; then
+  echo "tip $SHA already in master at $(git rev-parse HEAD): no checks" | tee -a "$L"
+  exit 0
+fi
 # the demotion tripwire (m7-demtrip1, user 2026-11-26 "Baseline them"), before anything is merged: a tip that lowers a function's tier
 # (MATCHING > FAKEMATCH > FUNCTIONAL > ASM, against master's HEAD) where no brief of its Servbot tip's tasks names the function in a
 # `Demote` line (tools/demotecheck.py --find-tip; docs/lane-rules-functions.md) gets a CHECK FAILED line naming the functions and exit 1,

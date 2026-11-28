@@ -571,3 +571,14 @@ def test_mergeguard1_main_says_a_busy_refusal_once_and_merges_when_free(monkeypa
     out = capsys.readouterr().out
     assert out.count("orch_automerge: mergetip.sh refused: another mergetip.sh is running") == 1
     assert "waiting for gate" not in out and "FAILED" not in out and "AUTOMERGE merged lane6" in out
+
+
+def test_already_contained_tip_uses_normal_marking_and_reports_a_mark_failure():
+    output = f"tip {'1' * 40} already in master at abc1234: no checks\n"
+    sh = Fake(TIPS, output=output)
+    assert am.step(sh, "mml", "m")[0] == "AUTOMERGE tip t7 already in master at abc1234: marked merged, no checks"
+    assert sh.marked == [("t7", "abc1234")]
+    sh = Fake(TIPS, output=output, mark=(False, "database locked"))
+    event, _ = am.step(sh, "mml", "m")
+    assert "marked merged, no checks" not in event
+    assert event.endswith("but `servbot tip merged t7` failed: database locked")
