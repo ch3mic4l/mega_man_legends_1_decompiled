@@ -2535,6 +2535,14 @@ O_ALLOW_SUBSTITUTE_RE = re.compile(
 )
 O_QUOTE_RE = re.compile(r"`([^`\n]+)`")
 O_COMMAND_LAUNCHERS = {"make", "python", "python3", "bash", "sh"}
+O_LAUNCHER_VALUES = {
+    "make": {"-C", "--directory", "-E", "--eval", "-f", "--file", "--makefile", "-I", "--include-dir",
+             "-o", "--old-file", "--assume-old", "-W", "--what-if", "--new-file", "--assume-new"},
+    "python": {"-W", "-X", "--check-hash-based-pycs"},
+    "bash": {"-o", "+o", "-O", "+O", "--init-file", "--rcfile"},
+    "sh": {"-o", "+o"},
+}
+O_LAUNCHER_MODES = {"python": {"-m", "-c"}, "bash": {"-c"}, "sh": {"-c"}}
 
 
 O_WRAPPER_VALUES = {
@@ -2618,17 +2626,47 @@ def experiment_commands(text, tree):
     return out
 
 
+def experiment_launcher_operand(command):
+    """Locate a launcher's target, script or execution mode after leading options."""
+    launcher = command[0]
+    values = O_LAUNCHER_VALUES[launcher]
+    modes = O_LAUNCHER_MODES.get(launcher, ())
+    i = 1
+    while i < len(command):
+        word = command[i]
+        if word == "--":
+            return i + 1
+        if word in modes or word == "-" or (not word.startswith("-") and word not in values):
+            break
+        i += 1
+        if word in values:
+            i += 1
+        elif launcher == "make" and i < len(command):
+            if word in {"-j", "--jobs"} and re.fullmatch(r"\d+", command[i]):
+                i += 1
+            elif word in {"-l", "--load-average", "--max-load"} and re.fullmatch(r"\d+(?:\.\d*)?|\.\d+", command[i]):
+                i += 1
+    return i
+
+
 def experiment_command_matches(required, actual):
     if required[0] != actual[0]:
         return False
-    start = 1
+    required_start = actual_start = 1
     if required[0] in O_COMMAND_LAUNCHERS:
-        if required[1] != actual[1]:
+        required_start = experiment_launcher_operand(required)
+        actual_start = experiment_launcher_operand(actual)
+        if (required_start >= len(required) or actual_start >= len(actual)
+                or required[required_start] != actual[actual_start]):
             return False
-        start = 2
+        options = iter(actual[1:actual_start])
+        if not all(option in options for option in required[1:required_start]):
+            return False
+        required_start += 1
+        actual_start += 1
     # Keep the brief's argument order while allowing additional options in the citation.
-    remaining = iter(actual[start:])
-    return all(arg in remaining for arg in required[start:])
+    remaining = iter(actual[actual_start:])
+    return all(arg in remaining for arg in required[required_start:])
 
 
 def experiment_result(command, quotes, body, runs):
@@ -2636,8 +2674,10 @@ def experiment_result(command, quotes, body, runs):
     for run in runs.outs:
         if run["command"] and command in experiment_commands(f"`{run['command']}`", runs.tree) and run["line"] in quotes:
             return True
-    argv = command[1:] if command[0] in O_COMMAND_LAUNCHERS else command
-    tool = Path(argv[0]).stem
+    tool_index = experiment_launcher_operand(command) if command[0] in O_COMMAND_LAUNCHERS else 0
+    if tool_index >= len(command):
+        return False
+    tool = Path(command[tool_index]).stem
     prefix = re.escape(tool).replace("_", "[-_]").replace(r"\-", "[-_]")
     expected = [q.split(":", 1)[0] for q in O_QUOTE_RE.findall(body) if re.match(r"^[\w.-]+:\s", q)]
     prefixes = "|".join([prefix, *map(re.escape, expected)])

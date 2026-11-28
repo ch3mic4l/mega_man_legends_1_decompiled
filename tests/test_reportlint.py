@@ -2728,6 +2728,30 @@ def test_retrotool11_production_experiment_matches_interpreter_and_script(tree, 
         assert hit[0] == "O12" and "quote this production experiment's command" in hit[1]
 
 
+@pytest.mark.parametrize(("required", "actual", "matches"), [
+    pytest.param("make pc-test", "make -j16 pc-test", True, id="make-jobs"),
+    pytest.param("make pc-test", "nice make -j16 pc-test", True, id="nice-make-jobs"),
+    pytest.param("make pc-test", "make -j 16 -C dir -f Makefile pc-test", True, id="make-option-values"),
+    pytest.param("make pc-test", "make -j pc-test", True, id="make-bare-jobs"),
+    pytest.param(".venv/bin/python tools/x.py --a", ".venv/bin/python -u tools/x.py --a", True, id="python-unbuffered"),
+    pytest.param("make pc-test", "make -j16 other-target", False, id="different-target"),
+    pytest.param("make pc-test", "make -C pc-test other-target pc-test", False, id="target-after-other-target"),
+    pytest.param(".venv/bin/python tools/x.py --a", ".venv/bin/python -u tools/y.py --a", False, id="different-script"),
+])
+def test_retrotool11_o12_launcher_options(tree, required, actual, matches):
+    brief = ("# Task m7-x\n## Do\n"
+             f"1. Run the production mixer path with `{required}`.\n" + O_TABLE_ASK)
+    result_prefix = Path(required.split()[1]).stem
+    row = ("Do 1: production run", "production mixer path", f"`{actual}` gave `{result_prefix}: PASS`", "PASS")
+    found, notes = o_found(tree, o_report(tree, [row]), brief, {"O12"})
+    assert not notes
+    if matches:
+        assert not found
+    else:
+        (hit,) = found
+        assert hit[0] == "O12" and "quote this production experiment's command" in hit[1]
+
+
 def test_retrotool11_production_experiment_rejects_unrelated_evidence(tree):
     production = "`build/pc/native_replay --mixer`"
     helper = "`python tools/probe_harness.py --mixer`"
