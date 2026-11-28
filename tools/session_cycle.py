@@ -26,6 +26,8 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 
 DEFAULT_PROMPT = "/pickup then start the next steps from HANDOFF.md"
+ORCH_NAME = "mml-orchestrator"
+RENAME_ATTEMPTS = 5  # retries for re-applying and verifying the pane's agent name after /clear
 WHY_EVERY = 30.0  # seconds between two "why it is still waiting" log lines
 READY = ("idle", "done")  # herdr states in which the agent takes input
 WORKER_NAME = re.compile(r"coder|reviewer|automater")  # any agent name containing one is a worker's
@@ -141,6 +143,12 @@ class Herdr:
         rc, _, raw = self.run("agent", "send-keys", pane, *keys)
         if rc != 0:
             raise OSError(f"herdr agent send-keys {pane} failed (exit {rc}): {raw[:200]}")
+
+    def rename(self, pane, name):
+        """Renames the agent on `pane` to `name`; OSError when herdr fails."""
+        rc, _, raw = self.run("agent", "rename", pane, name)
+        if rc != 0:
+            raise OSError(f"herdr agent rename {pane} {name} failed (exit {rc}): {raw[:200]}")
 
     def screen(self, pane):
         """The visible screen text; OSError when it cannot be read (an empty string is a screen, a failure is not)."""
@@ -466,7 +474,7 @@ class Cycle:
     def __init__(self, herdr, log, clock, pane, terminal, checkout, opts):
         # pane and terminal are pinned together at resolution (preflight): every record read later must carry both
         self.h, self.log, self.clock, self.pane, self.terminal, self.checkout, self.o = herdr, log, clock, pane, terminal, checkout, opts
-        self.names = {None, "mml-orchestrator"}  # the names the orchestrator's agent may have (run() adds the one seen at the start)
+        self.names = {None, ORCH_NAME}  # the names the orchestrator's agent may have (run() adds the one seen at the start)
         self.deadline = clock.now() + opts.timeout * 60
         if hasattr(herdr, "limit"):
             herdr.limit = self.deadline  # the same monotonic clock: no herdr call outlives the overall deadline
@@ -618,12 +626,13 @@ class Cycle:
         a = self.poll()
         check_agent(a, self.pane, self.checkout)
         self.names.add(a["name"])
+        wanted_name = a["name"] or ORCH_NAME
         age = handoff_age(self.checkout, o.max_handoff_age)
         log(f"cycle starting: pane {self.pane}, state {a['status']}, session {a['session']}, HANDOFF.md {age:.0f} min old, "
             f"settle {o.settle:g} s, timeout {o.timeout:g} min")
         if o.dry_run:
             log(f"dry run: would wait until the agent is idle/done for {o.settle:g} s, send '/clear' to pane {self.pane}, "
-                f"wait for a new session id and idle, send {o.prompt!r} (retry once if it does not start a turn); sending nothing")
+                f"wait for a new session id and idle, restore name {wanted_name!r} if dropped, send {o.prompt!r} (retry once if it does not start a turn); sending nothing")
             return
 
         # (a) never interrupt a turn; every send is preceded by a fresh gate (identity, readiness, the state-change
@@ -654,13 +663,20 @@ class Cycle:
             break
         self.wait_cleared(old, before)
 
-        # (c) the new session, ready and idle (the SessionStart hook starts team.sh --background; not waited for); the first
-        # pickup prompt is sent from inside this loop, so that activity at the send's own read restarts the settle
+        # (c) the new session, ready and idle (the SessionStart hook starts team.sh --background, which exits early when
+        # the worker panes are intact without renaming the orchestrator); re-apply and verify the pane's agent name if
+        # /clear dropped it, then send the pickup prompt from inside this loop so activity at the send's own read restarts
+        # the settle
         raw = None
         while True:
             a = self.wait_ready("waiting for the new session", o.ready_settle, need_session_change_from=old if old else None,
                                 give_up=o.ready_timeout)
             log(f"new session {a['session']} is ready")
+            if a["name"] != wanted_name:
+                a = self.restore_name(wanted_name)
+                if not is_ready(a) or not has_counters(a):
+                    log("the new session was not ready after restoring its name; waiting for a new settle")
+                    continue
             if self.gate("checking the new session before the pickup prompt", a) is None:
                 log("the new session was active again before the prompt could be sent; waiting for a new settle")
                 continue
@@ -719,6 +735,46 @@ class Cycle:
             log(f"the pickup prompt landed ({e}). Cycle done.")
             return
         raise Failed("the pickup prompt did not land after one retry; the new session is waiting at its prompt")
+
+    def restore_name(self, name):
+        """Re-applies `name` to the pinned pane after the new session is up and verifies it with a fresh `herdr agent get`.
+        Every rename call is preceded by a fresh strict read of the pane (pinned pane_id, terminal_id, check_agent, and
+        the agent's current name in `self.names`). Retries up to RENAME_ATTEMPTS times, then raises Failed loudly."""
+        last_name, last_err = None, None
+        for attempt in range(1, RENAME_ATTEMPTS + 1):
+            self.check_time("restoring the pane's agent name")
+            cur = self.poll()
+            if cur is None:
+                last_name, last_err = None, "the pane could not be read (or hosts no agent)"
+                self.log(f"WARN: rename attempt {attempt}/{RENAME_ATTEMPTS}: {last_err}")
+            elif cur["name"] == name:
+                self.log(f"pane {self.pane} already has agent name {name!r}")
+                return cur
+            elif cur["name"] not in self.names:
+                raise Failed(
+                    f"restoring the pane's agent name: the pane's agent is named {cur['name']!r}, "
+                    f"not as the orchestrator is ({sorted(n or '' for n in self.names)}); not renaming"
+                )
+            else:
+                try:
+                    self.h.rename(self.pane, name)
+                except OSError as e:
+                    last_name, last_err = cur["name"], str(e)
+                    self.log(f"WARN: rename attempt {attempt}/{RENAME_ATTEMPTS}: {e}")
+                else:
+                    verified = self.poll()
+                    if verified is not None and verified["name"] == name:
+                        self.log(f"restored pane {self.pane} agent name to {name!r} (verified on attempt {attempt}/{RENAME_ATTEMPTS})")
+                        return verified
+                    last_name = verified["name"] if verified is not None else None
+                    last_err = f"herdr agent get returned name {last_name!r}, expected {name!r}"
+                    self.log(f"WARN: rename attempt {attempt}/{RENAME_ATTEMPTS}: {last_err}")
+            if attempt < RENAME_ATTEMPTS:
+                self.sleep(self.o.poll)
+        raise Failed(
+            f"could not restore pane {self.pane} agent name to {name!r} after {RENAME_ATTEMPTS} attempts "
+            f"(last name {last_name!r}; {last_err})"
+        )
 
     def wait_cleared(self, old, before):
         end = self.clock.now() + self.o.clear_timeout
