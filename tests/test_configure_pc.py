@@ -1257,3 +1257,22 @@ def test_functest_build_state_uses_snapshot_provenance_and_preserves_mtime(tmp_p
     monkeypatch.setenv(build_rev.ENV, "none")
     build_rev.main(["--state", str(path)])
     assert path.read_text() == "none\n"
+
+
+def test_build_state_mid_write_failure_preserves_old_state(tmp_path, monkeypatch):
+    import build_rev
+
+    path = tmp_path / "state"
+    old = "a" * 40 + "\n"
+    path.write_text(old)
+    monkeypatch.setenv(build_rev.ENV, "b" * 40)
+
+    def interrupted_write(target, text, *args, **kwargs):
+        with target.open("w") as stream:
+            stream.write(text[:7])
+        raise OSError("synthetic mid-write failure")
+
+    monkeypatch.setattr(Path, "write_text", interrupted_write)
+    with pytest.raises(OSError, match="synthetic mid-write failure"):
+        build_rev.write_state(path)
+    assert path.read_text() == old
