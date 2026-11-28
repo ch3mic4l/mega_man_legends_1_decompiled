@@ -6,6 +6,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
+| lane4 | m7-sbagent1 r1 (mml-m7-sbagent1-r1): `docs/claims.md`, `~/servbot:servbot/core.py`, `~/servbot:servbot/dispatch.py`, `~/servbot:servbot/web.py`, `~/servbot:tests/test_dispatch.py`, `~/servbot:tests/test_relaunch.py`, `~/servbot:tests/test_web.py`, `~/servbot:README.md` (worktree branch `sbagent1`) | LIVE: pane agent override |
 | lane4 | m7-chkharden1fix r1 (mml-m7-chkharden1fix-r1): `docs/claims.md`, `tools/namepreflight.py`, `tests/test_namepreflight.py`, `tools/fakematch.py`, `tests/test_fakematch.py` | released: conservative suffix claims; directory/glob and adjacent-file regressions; measured acceptance; dead helper removed; farm test: lane tip (orchestrator) |
 | lane4 | m7-chkharden1 r1 (mml-m7-chkharden1-r1): `tools/fakematch.py`, `tools/namepreflight.py`, `tools/reportlint.py`, `tests/test_fakematch.py`, `tests/test_namepreflight.py`, `tests/test_namepreflight_manifest.py`, `tests/test_reportlint.py`, `tests/test_pc_farm_build.py` | released: refuse-first global evidence and exact inline claims; overlay provenance regression; farm test: lane tip (orchestrator) |
 | decomp | m7-revwait1 r1 (mml-m7-revwait1-r1): `docs/claims.md`, `tools/flowreport.py`, `tests/test_flowreport.py`, `config/flowreport.yaml`, `tools/orch/README.md` | released: ready-review wait alert with shared dispatch blockers, matching pane count and synthetic regressions; farm test: lane tip (orchestrator) |
