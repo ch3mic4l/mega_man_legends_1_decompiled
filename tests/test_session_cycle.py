@@ -2199,3 +2199,23 @@ def test_addendum_screens_at_the_last_read_before_the_first_pickup_send_nothing_
     pickups = [t for t, x in sim.sent_at if x == sc.DEFAULT_PROMPT]
     assert len(pickups) == 1 and hit
     assert pickups[0] >= hit[0] + 4 + cyc.o.ready_settle
+
+
+# -- m7-flowalert1: `auto-compact next`, the 0%-left form of the context notice (2.1.332; the cycle refused /clear for it 2026-11-27 09:14) --
+@pytest.mark.parametrize("notice", ["auto-compact next", "auto-compact next · /model opus[1m]"])
+def test_auto_compact_next_below_the_footer_is_accepted(notice):
+    assert sc.screen_prompt(with_notice(" " * 30 + notice)) == (True, "")
+    assert sc.screen_prompt(with_notice(" " * 28 + f"\x1b[0m\x1b[38;2;153;153;153m{notice}\x1b[0m") + "\r\n") == (True, "")
+
+
+def test_auto_compact_next_on_the_footer_line_as_the_real_screen_drew_it_is_accepted():
+    # ~/.cache/mml-cycle.log 2026-11-27 09:14:25: '⏵⏵ auto mode on (shift+tab to cycle)        auto-compact nex' (the log cuts at 60 characters)
+    assert sc.screen_prompt(SCREEN_LIVE_ORCH + "        \x1b[38;2;153;153;153mauto-compact next\x1b[0m") == (True, "")
+    assert sc.screen_prompt(SCREEN_LIVE_ORCH + " \x1b[38;2;153;153;153m· auto-compact next\x1b[0m") == (True, "")
+
+
+@pytest.mark.parametrize("line", ["auto-compact nexts", "auto-compact next now", "5% auto-compact next", "auto-compact next · esc to interrupt",
+                                  "auto-compact", "auto-compact next · /model a b"])
+def test_auto_compact_next_with_anything_else_is_refused(line):
+    ok, why = sc.screen_prompt(with_notice(" " * 28 + line))
+    assert not ok and why, line

@@ -1918,8 +1918,9 @@ the checked CPU and DMA writes and reads), `adpcm.c` (the SPU-ADPCM decoder), `v
   `out[0]` is multiplied by its effective volume `(ENVX * VOLX) >> 15` (`(sample * eff) >> 15`, clamped; the order psx-spx
   "ENVX" gives), the CD frame times the CD volume is added, the sum is clamped to 16 bits once, multiplied by the main
   volume and clamped again. The key-on mask and ENDX are untouched by the mixer.
-- Reverb (`reverb.c`, step S14): the psx-spx unit in sound RAM, fed by the EON voices; its output joins the sum before the
-  main volume (`docs/sound-d9-reverb.md`, with what is not yet measured).
+- Reverb (`reverb.c`, step S14): the psx-spx unit in sound RAM, fed by the voices whose send was latched at their key on
+  (EON and SPUCNT bit 7, [R] below); its output joins the sum before the main volume (`docs/sound-d9-reverb.md`, with what is
+  not yet measured).
 
 **Render contract (for S6, S7).** `pc_spu_render(int16_t *out, unsigned frames)` writes `frames` stereo frames at
 44,100 Hz, interleaved left, right, signed 16-bit; `frames` 0 or `out` NULL does nothing. It is integer only and reads no
@@ -1958,6 +1959,14 @@ sections; a choice psx-spx leaves open is marked [A] in the code.
 - [A] Where the mix saturates (psx-spx gives the products as `>> 15` but not the clamp points): each voice product and the
   CD product are clamped to 16 bits, the 32-bit sum is clamped once, then the main-volume product is clamped.
 - [A] The CD input joins the sum after voice 0 and before the main volume, as the state machine lists it.
+- [R] The reverb send is latched at each key on's sample and held to the next key on (user ruling 2026-11-27, m7-r4latch1):
+  the voice's first frame after `pc_spu_key_on` takes its EON bit and SPUCNT bit 7 (`pc_spu_voice_latch_sends`), so the
+  same tick's EON store counts; a later EON store or a key off does not change it. Redux-attested (m7-r4ref1: its whole R4a
+  capture replays exactly under this latch); psx-spx's EON text gives the routing only. `docs/sound-d9-reverb.md`, "The
+  reverb send: key-on latch".
+- The reverb unit saturates only what it writes to memory and its output (psx-spx); its intermediate sums (the reflection
+  sum before the IIR, the comb sum, the APF working values) stay unclipped, though Redux clips some (user ruling 2026-11-27:
+  no intermediate saturation; `docs/sound-d9-reverb.md`, "Rules").
 - [A] Each volume clocks once per frame, before its level is used.
 - [A] The sweep counter restarts from 0 after a step and on every register write (psx-spx does not say how it wraps).
 - [A] In the volume sweeps (`mix.c`) the pseudo-code's divisions (`/4`, `/2`, `*Level/8000h`) truncate toward zero (the

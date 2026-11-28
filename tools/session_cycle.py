@@ -339,13 +339,15 @@ def is_rule(line):
 # the token-warning component: `${pct}% until auto-compact`, or `${pct}% context used` when auto-compact does not apply, then ` · /model <alias>`
 # when a bigger-context model is on offer; the error-coloured `Context low (N% remaining)` with ` · Run /compact to compact & continue` or
 # ` · /model <alias>` when the context is nearly full). Seen on a real screen (2026-10-18 09:02): `5% until auto-compact`. The rest are the
-# renderer's exact strings, not yet seen on a screen; the model alias is any run of name characters.
+# renderer's exact strings, not yet seen on a screen; the model alias is any run of name characters. At 0% left, 2.1.332's renderer draws
+# `auto-compact next` instead of the percentage (seen on a real screen 2026-11-27 09:14, beside the mode line: the cycle refused /clear
+# for it, ~/.cache/mml-cycle.log; m7-flowalert1).
 # The auto-updater's notice, also on its own right-aligned line below the footer, seen on a real screen (2026-10-19 03:01, it stalled a
 # cycle for 15 min): `✔ Update installed · Restart to update`.
 _UPDATE_NOTICE = r"(?:✔ Update installed · Restart to update)"
 _PCT = r"(?:100|[1-9]?[0-9])"
 _MODEL_HINT = r"(?: · /model [A-Za-z0-9._\[\]-]+)"
-_CONTEXT_NOTICE = (rf"(?:{_PCT}% (?:until auto-compact|context used){_MODEL_HINT}?"
+_CONTEXT_NOTICE = (rf"(?:(?:{_PCT}% until auto-compact|{_PCT}% context used|auto-compact next){_MODEL_HINT}?"
                    rf"|Context low \({_PCT}% remaining\)(?: · Run /compact to compact & continue|{_MODEL_HINT})?)")
 _FOOTER_ITEM = rf"(?:⏵⏵ auto mode on|\(shift\+tab to cycle\)|Ctrl\+Y to paste deleted text|/rc|[0-9]+ shells?|↓ to manage|{_CONTEXT_NOTICE}|{_UPDATE_NOTICE})"
 FOOTER_LINE = re.compile(rf"{_FOOTER_ITEM}(?:(?:\s*·\s*|\s+){_FOOTER_ITEM})*")

@@ -732,6 +732,11 @@ Two timers keep the improvement loop running by itself (user 2026-11-17: "so I d
 - **`mml-flowreport.timer`**, every 15 minutes: `tools/flowreport.py --notify-agent mml-orchestrator` (figures and alerts: `tools/orch/README.md`,
   "Flow report"). A new alert prompts the orchestrator once. The figures live in the SQLite database `.team/orch/flow.db` (it replaced the old
   json, alert-log and state files); the report's "7. Trend" section and `tools/flowreport.py --history KEY` show how a figure moved.
+  Three alerts keep work flowing (m7-flowalert1, user 2026-11-27) and come back every 30 minutes while they hold, not after `realert_hours`:
+  `coder_starved_minutes` (an enabled coder pane Servbot would dispatch to has had no ready task of its model for 10 minutes: queue from
+  `.team/orch/backlog.md`, or tell the user the type has run dry), `coder_type_queue_below` (every enabled coder of a model is on a task with
+  nothing queued behind them: queue before one goes idle) and `orch_context_tokens` (the orchestrator's last request carried over 120k tokens:
+  write `HANDOFF.md`, then `tools/session_cycle.py --pane "$HERDR_PANE_ID"` at the next quiet point).
 - **`mml-retro.timer`**, daily 08:00 local: `tools/orch/retro_queue.py` adds one Sol coder task (`gpt-6.1-sol-high`) `mml-retro-DATE` from `config/servbot-templates/retro.md`
   (idempotent per date). The reader is a Sol coder pane, not the orchestrator: it reads the fresh flow figures, the day's changes-requested reviews and
   yesterday's retro, and writes `.team/retro-DATE.md` with one bottleneck and at most three proposals, each marked Tier A or B. Every finding carries

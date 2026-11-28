@@ -621,15 +621,20 @@ class Build:
             f"going on with --where nfs (the lab machines)")
         self.where, self.node = "nfs", None
 
-    def remove_node_run(self):
-        """The node's copy of the run folder, only when its .owner holds this run's nonce (or it never got one). -> problems."""
-        n, d = self.node or self.node_was, self.node_dir
+    def remove_node_run(self, rem=None, d=None, nonce=None, name=None):
+        """The node's copy of the run folder, only when its .owner holds this run's nonce (or it never got one). -> problems. The
+        arguments default to this run's node; retry_deletions() passes a receipt's (its node's ssh, folder, nonce and node name)."""
+        n = self.node or self.node_was
+        rem, d, nonce, name = rem or n.rem, d or self.node_dir, nonce or self.nonce, name or n.name
         q = ff.q(d)
-        rc, out, err = n.rem.text(f"[ ! -L {q} ] || exit 3; if [ -e {q} ]; then o=$(cat -- {q}/{OWNER} 2>/dev/null); "
-                                  f"[ -z \"$o\" ] || [ \"$o\" = {self.nonce} ] || exit 3; rm -rf -- {q}; fi; [ ! -e {q} ] && [ ! -L {q} ]",
-                                  timeout=CLEANUP_TIMEOUT)
+        try:
+            rc, out, err = rem.text(f"[ ! -L {q} ] || exit 3; if [ -e {q} ]; then o=$(cat -- {q}/{OWNER} 2>/dev/null); "
+                                    f"[ -z \"$o\" ] || [ \"$o\" = {nonce} ] || exit 3; rm -rf -- {q}; fi; [ ! -e {q} ] && [ ! -L {q} ]",
+                                    timeout=CLEANUP_TIMEOUT)
+        except OSError as e:
+            return [f"the node's run folder {name}:{d} not confirmed removed ({e})"]
         if rc != 0:
-            return [f"the node's run folder {n.name}:{d} not confirmed removed (exit {rc}: {(err or out).strip()[:120]})"]
+            return [f"the node's run folder {name}:{d} not confirmed removed (exit {rc}: {(err or out).strip()[:120]})"]
         return []
 
     def side(self, rec=None):
@@ -639,7 +644,10 @@ class Build:
         return self.rem, self.dir
 
     def retry_deletions(self):
-        """Retry directories whose jobs already stopped. Expire each receipt after confirming the paths are gone."""
+        """Retry directories whose jobs already stopped. Expire each receipt after confirming the paths are gone.
+        A receipt (named after the run folder) holds the run's nonce, then what is still to delete: `share` (the share's folder and lock,
+        remove_run()) and/or `node HOST NAME PATH` (the node's copy, remove_node_run() over HOST's ssh; m7-farmclean2). A receipt of the
+        nonce alone (written before m7-farmclean2) is `share`. A part that goes is dropped from the receipt; the receipt goes with the last."""
         try:
             entries = sorted(self.pending.iterdir())
         except FileNotFoundError:
@@ -651,12 +659,20 @@ class Build:
             if not RUN_RE.fullmatch(entry.name):
                 continue
             try:
-                nonce = entry.read_text().strip()
-                if not re.fullmatch(r"[0-9a-f]{32}", nonce):
-                    raise ValueError("invalid owner nonce")
-                problems = self.remove_run(entry.name, nonce)
+                nonce, share, node = self.read_receipt(entry)
+                problems = []
+                if share:
+                    problems = self.remove_run(entry.name, nonce)
+                    share = bool(problems)
+                if node:
+                    host, name, path = node
+                    found = self.remove_node_run(ff.Remote(self.rem.ssh, host, self.rem.sig, None), path, nonce, name)
+                    problems += found
+                    node = node if found else None
                 if problems:
                     say(f"warning: pending deletion {entry.name}: " + "; ".join(problems))
+                    if entry.read_text() != self.receipt_text(nonce, share, node):
+                        self.write_receipt(entry.name, nonce, share, node)    # the parts that went are dropped
                     continue
                 entry.unlink(missing_ok=True)
                 say(f"confirmed pending deletion of {entry.name}")
@@ -665,14 +681,50 @@ class Build:
             except (OSError, ValueError) as e:
                 say(f"warning: pending deletion {entry.name}: {e}")
 
-    def record_deletion(self):
+    @staticmethod
+    def read_receipt(entry):
+        """-> (nonce, share pending, (host, node name, path) or None). ValueError on anything else."""
+        lines = entry.read_text().splitlines()
+        nonce, rest = (lines[0].strip() if lines else ""), lines[1:]
+        if not re.fullmatch(r"[0-9a-f]{32}", nonce):
+            raise ValueError("invalid owner nonce")
+        if not rest:
+            return nonce, True, None                    # the old form: the share's folder only
+        share, node = False, None
+        for line in rest:
+            f = line.split("\t")
+            if f == ["share"] and not share:
+                share = True
+            elif (len(f) == 4 and f[0] == "node" and node is None and re.fullmatch(r"[A-Za-z0-9_.@-]{1,200}", f[1])
+                  and re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", f[2]) and ff.PATH_RE.match(f[3]) and ".." not in f[3].split("/")
+                  and os.path.basename(f[3]) == entry.name):
+                node = (f[1], f[2], f[3])
+            else:
+                raise ValueError(f"invalid receipt line {line[:80]!r}")
+        if not share and node is None:
+            raise ValueError("receipt names nothing to delete")
+        return nonce, share, node
+
+    @staticmethod
+    def receipt_text(nonce, share, node):
+        text = nonce + "\n"
+        if node is None:
+            return text if share else None              # share only: the old form, which older clients read too
+        return text + ("share\n" if share else "") + "node\t" + "\t".join(node) + "\n"
+
+    def record_deletion(self, share=True, node=False):
+        """The receipt of this run's paths whose removal was not confirmed: the share's folder (`share`) and/or the node's copy (`node`)."""
+        n = self.node or self.node_was
+        self.write_receipt(self.name, self.nonce, share, (self.a.node_host, n.name, self.node_dir) if node else None)
+
+    def write_receipt(self, name, nonce, share, node):
         self.pending.mkdir(parents=True, exist_ok=True)
         with tempfile.NamedTemporaryFile(mode="w", dir=self.pending, delete=False) as receipt:
             temp = Path(receipt.name)
             try:
-                receipt.write(self.nonce + "\n")
+                receipt.write(self.receipt_text(nonce, share, node))
                 receipt.flush()
-                temp.replace(self.pending / self.name)
+                temp.replace(self.pending / name)
             finally:
                 temp.unlink(missing_ok=True)
 
@@ -1047,23 +1099,36 @@ class Build:
                         problems.append("jobs still active: " + " ".join(r["id"] for r in left))
                 except ff.FarmError as e:
                     problems.append(f"cannot list or cancel this run's job: {e}")
+            # m7-farmclean2: once no job may still use them, both copies are removed independently (a failure on one side does not
+            # keep the other), and each removal not confirmed goes into the pending-deletion receipt that retry_deletions() of a later
+            # run retries. A job not confirmed stopped keeps both copies with no receipt (the retry does not look at jobs): expire_stale()
+            # and expire_node() remove them once the farm says they are free.
+            jobs_left = bool(problems)
+            share = node = False
             if self.created:
-                if problems:
+                if jobs_left:
                     problems.append(f"run folder kept: {self.dir}")
                 else:
-                    problems += self.remove_run(self.name, self.nonce)
-                    if problems:
-                        try:
-                            self.record_deletion()
-                        except OSError as e:
-                            problems.append(f"could not record pending deletion: {e}")
+                    found = self.remove_run(self.name, self.nonce)
+                    problems += found
+                    share = bool(found)
             elif self.creating:
-                problems += self.reconcile()
+                found, outcome = self.reconcile()
+                problems += found
+                share = outcome == "stuck"              # a confirmed-owned path that would not go (m7-farmclean2fix); an unresolved
+                                                        # ownership is no receipt: expire_stale() settles it after STALE_MIN
             if self.node_creating:
-                if problems:
+                if jobs_left:
                     problems.append(f"the node's run folder kept: {self.node_dir}")
                 else:
-                    problems += self.remove_node_run()
+                    found = self.remove_node_run()
+                    problems += found
+                    node = bool(found)
+            if share or node:
+                try:
+                    self.record_deletion(share, node)
+                except OSError as e:
+                    problems.append(f"could not record pending deletion: {e}")
         finally:
             self.rem.cancellable = True
         return problems
@@ -1079,9 +1144,11 @@ class Build:
             say("warning: " + message)
 
     def remove_run(self, name, nonce=None):
-        """Unlink release inputs first so a slow recursive delete does not retain the disc."""
-        path, lock = f"{self.runs}/{name}", f"{self.runs}/.{name}.lock"
-        d, lk = ff.q(path), ff.q(lock)
+        """Unlink release inputs first so a slow recursive delete does not retain the disc. With the nonce (this run's or a receipt's), a
+        staging folder the lock records this run made (`made`; one reconcile() could not remove) goes too, and the lock only after it;
+        a staging folder the lock does not record is kept and is a problem (expire_stale() settles it). -> problems."""
+        path, lock, stage = f"{self.runs}/{name}", f"{self.runs}/.{name}.lock", f"{self.runs}/.{name}.stage"
+        d, lk, sg = ff.q(path), ff.q(lock), ff.q(stage)
         inputs = " ".join(ff.q(f"{path}/{file}") for file in RELEASE_INPUTS)
         gone = "{ [ ! -e %s ] && [ ! -L %s ]; }"
         script = f"[ ! -L {d} ] && [ ! -L {lk} ] || exit 3\n"
@@ -1091,21 +1158,33 @@ class Build:
                        f"[ \"$(head -n 1 -- {lk} 2>/dev/null)\" = {nonce} ] || exit 3; fi\n")
         script += (f"rm -f -- {inputs}\n"
                    f"if rm -rf -- {d} && {gone % (d, d)}; then r=removed; else r=stuck; fi\n"
-                   f"l=kept; if [ \"$r\" = removed ]; then "
+                   f"s=absent\n")
+        if nonce:
+            script += (f"if ! {gone % (sg, sg)}; then "
+                       f"if [ \"$(head -n 1 -- {lk} 2>/dev/null)\" = {nonce} ] && grep -qx made -- {lk}; then "
+                       f"if rm -rf -- {sg} && {gone % (sg, sg)}; then s=removed; else s=stuck; fi; else s=kept; fi; fi\n")
+        script += (
+                   f"l=kept; if [ \"$r\" = removed ] && {{ [ \"$s\" = absent ] || [ \"$s\" = removed ]; }}; then "
                    f"if rm -f -- {lk} && {gone % (lk, lk)}; then l=removed; else l=stuck; fi; fi\n"
-                   f"echo \"dir=$r lock=$l\"\n")
+                   f"echo \"stage=$s dir=$r lock=$l\"\n")
         try:
             rc, out, err = self.rem.text(script, timeout=CLEANUP_TIMEOUT)
         except OSError as e:
             return [f"cannot remove run folder {path}: {e}"]
-        m = re.fullmatch(r"dir=(removed|stuck) lock=(removed|stuck|kept)", out.strip())
+        m = re.fullmatch(r"stage=(absent|removed|stuck|kept) dir=(removed|stuck) lock=(removed|stuck|kept)", out.strip())
         if rc != 0 or not m:
             return [f"run folder {path} and its lock not confirmed removed (exit {rc}: {(err or out).strip()[:120]})"]
-        if m.group(1) == "stuck":
-            return [f"run folder {path} still exists after rm -rf"]
-        if m.group(2) == "stuck":
-            return [f"lock {lock} still exists after rm -f"]
-        return []
+        st, dr, lck = m.groups()
+        problems = []
+        if st == "stuck":
+            problems.append(f"staging folder {stage} still exists after rm -rf")
+        elif st == "kept":
+            problems.append(f"staging folder {stage} kept: its lock does not record this run making it")
+        if dr == "stuck":
+            problems.append(f"run folder {path} still exists after rm -rf")
+        elif lck == "stuck":
+            problems.append(f"lock {lock} still exists after rm -f")
+        return problems
 
     LOCK_WAIT = 120                     # reconcile(): how long a still-running creation command may hold the lock (tests lower it)
 
@@ -1117,7 +1196,10 @@ class Build:
         otherwise; the run folder is deleted only when its OWNER holds this run's nonce. Removed and foreign paths are said; a creation that
         still holds the lock, an unresolved ownership or a path that would not go is a cleanup problem (kept; expire_stale() of a later run
         deletes the leftovers after STALE_MIN minutes). The lock goes once the nonce's creation is settled and nothing is left; a lock whose
-        rm fails or that is still there afterwards is a cleanup problem too. -> problems."""
+        rm fails or that is still there afterwards is a cleanup problem too. -> (problems, outcome): "settled" (each path of this run's is
+        removed; foreign and absent ones are left), "stuck" (a path confirmed this run's would not go: cleanup() records the pending-deletion
+        receipt, whose retry is remove_run() with the nonce; m7-farmclean2fix) or "unresolved" (a creation still holding the lock, a reply
+        that cannot be read, or an unresolved staging folder: no receipt, expire_stale() settles it)."""
         lk, sg, d = (ff.q(os.path.basename(x)) for x in (self.lock, self.staging, self.dir))
         n = self.nonce
         script = (f"mkdir -p -- {ff.q(self.runs)} && cd -- {ff.q(self.runs)} || exit 3\n"
@@ -1140,10 +1222,10 @@ class Build:
         what = out.strip()
         if rc == 0 and what == "busy":
             return [f"run folder {self.dir}: ownership unresolved: its creation command still held {self.lock} after {self.LOCK_WAIT} s "
-                    f"(whatever it makes is kept; expire_stale() deletes it after {STALE_MIN} min)"]
+                    f"(whatever it makes is kept; expire_stale() deletes it after {STALE_MIN} min)"], "unresolved"
         m = re.fullmatch(r"stage=(absent|removed|stuck|unresolved|foreign) dir=(absent|removed|stuck|foreign) lock=(kept|removed|stuck)", what)
         if rc != 0 or not m:
-            return [f"run folder {self.dir} not reconciled after a lost mkdir reply (exit {rc}: {(err or what).strip()[:120]})"]
+            return [f"run folder {self.dir} not reconciled after a lost mkdir reply (exit {rc}: {(err or what).strip()[:120]})"], "unresolved"
         st, dr, lock = m.groups()
         problems = []
         if st == "removed":
@@ -1163,7 +1245,9 @@ class Build:
             problems.append(f"run folder {self.dir} still exists after rm -rf")
         if lock == "stuck":
             problems.append(f"lock {self.lock} still exists after rm -f")
-        return problems
+        if st == "unresolved":
+            return problems, "unresolved"
+        return problems, "stuck" if "stuck" in (st, dr, lock) else "settled"
 
     def run(self, zstd):
         deadline_at = time.monotonic() + self.a.deadline
