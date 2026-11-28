@@ -44,7 +44,7 @@ Machine load: `-j16` (the cap of tools/pc/jobs.py) and `nice -n 10` by default; 
 this machine had 31 GiB of RAM, when big parallel builds froze it from OOM; 12 from 62 GiB, 2026-10-09; it is 16 since the 16-core CPU, 2026-10-22). Never `-J`: that sends the source to permuter@home, a third party
 (docs/legal.md), and is refused in every spelling (`-JJ`, `-Jj3`, `--pah`, `--prio=2`): the options are read by the
 permuter's own argument parser, so cluster and abbreviation rules are its. `--time` stops the run after that long (`90s`, `30m`, `2h`); `--prepare` builds the
-directory and prints how to run the permuter, without running it. Ctrl-C ends a run; the best result so far stays on disk.
+directory, runs the linked preflight and prints how to start an eligible search. Ctrl-C ends a run; the best result so far stays on disk.
 The permuter runs in a process group of its own, led by tools/permute_guard.py, a small supervisor that stays
 responsible for the whole group until its last member is gone (the permuter's workers can outlive its parent). It
 SIGINTs the group, so the workers stop too, and SIGKILLs what is left after 15 s, on `--time`, on Ctrl-C / SIGTERM /
@@ -57,8 +57,9 @@ means "run again", not an error.
 Reading a result: the run ends by printing the lowest-scoring `output-*` directory. `source.c` is the whole file the
 permuter wrote (`--no-context-output` drops the context above the function); copy the function back into
 src/, `ninja && tools/diff.py func_X`, then `make check`. `diff.txt` is the permuter's own diff; its score is not the
-same number as tools/diff.py's. Searches count stack and branch differences. Before searching, compare the actual
-permuter start with the full unit using linked symbols. Refuse a zero start when the linked comparison differs.
+same number as tools/diff.py's. Searches count stack and branch differences. Preflight compares the imported start,
+the full NON_MATCHING unit and the normal unit with only the target's C enabled. A zero start ends preflight with
+a distinct message for a linked match in the normal unit or a linked mismatch.
 Always confirm any candidate with tools/diff.py.
 
 Exit status: 0 (also when no match was found), 2 for a refusal or an error.
@@ -86,6 +87,7 @@ sys.path.append(str(ROOT / "tools" / "pc"))   # jobs.py only: appended, so nothi
 import configure  # noqa: E402
 import decompile  # noqa: E402  (INCLUDE_ASM lines, the jump tables an overlay keeps in its data .s)
 import diff  # noqa: E402  (unit lookup, function symbols)
+import gprobe  # noqa: E402  (compile a scratch source with the original unit settings)
 import jobs  # noqa: E402  (the one job cap, tools/pc/jobs.py)
 import m2ctx  # noqa: E402  (unit -> effective compiler settings)
 import symfile  # noqa: E402  (the address of a named function)
@@ -541,8 +543,36 @@ def prepare(root, func, unit_name=None, version="us", workdir=None):
     return unit, d
 
 
+def single_function_source(source, func, asm_line):
+    """Enable the target's own FUNCTIONAL block, leaving NON_MATCHING unset elsewhere."""
+    code = decompile.scan_source(source)[1]
+    lines = code.split("\n")
+    stack = []
+    opener = None
+    for index, line in enumerate(lines):
+        directive = decompile.DIRECTIVE.match(line)
+        if directive:
+            kind = directive[1]
+            if kind in ("if", "ifdef", "ifndef"):
+                stack.append(index)
+            elif kind == "endif" and stack:
+                if stack.pop() == opener:
+                    if len(re.findall(r"\bINCLUDE_ASM\s*\(", "\n".join(lines[opener:index]))) == 1:
+                        original = source.split("\n")
+                        start, end = guard.span(1)
+                        original[opener] = original[opener][:start] + "if 1" + original[opener][end:]
+                        return "\n".join(original)
+                    break
+        if index == asm_line:
+            guard = re.fullmatch(r"\s*#\s*(ifdef\s+NON_MATCHING)\s*", lines[stack[-1]]) if stack else None
+            if not guard:
+                break
+            opener = stack[-1]
+    raise PermuteError(f"{func}: cannot isolate its NON_MATCHING block for the normal-unit comparison")
+
+
 def check_start(root, unit, func, directory, options=SCORE_OPTIONS):
-    """Score the permuter's AST-round-tripped start and measure the full-unit linked difference before launch."""
+    """Score the imported start and compare both unit builds using the current linked symbols."""
     root = Path(root)
     with tempfile.TemporaryDirectory(prefix="permute-start-") as tmp:
         command = [sys.executable, str(root / PERMUTER_DIR / "permuter.py"), str(directory), *options, "--debug"]
@@ -553,8 +583,11 @@ def check_start(root, unit, func, directory, options=SCORE_OPTIONS):
             raise PermuteError(f"{func}: could not score imported start: {detail}")
         imported_score = int(scores[0])
 
-        source = (root / unit["source"]).read_text()
-        nonmatching = bool(decompile.find_include_asm(source, func))
+        source_path = root / unit["source"]
+        encoding, errors = decompile.ENCODING
+        source = source_path.read_text(encoding=encoding, errors=errors)
+        asm_sites = decompile.find_include_asm(source, func)
+        nonmatching = bool(asm_sites)
         base, target = diff.check_objects(root, unit, make=False, built=not nonmatching)
         elf, original, by_name = diff.diff_elf(root, unit, refuse_stale=True)
         if by_name:
@@ -562,10 +595,33 @@ def check_start(root, unit, func, directory, options=SCORE_OPTIONS):
         if nonmatching:
             base = Path(tmp) / "full-unit.o"
             diff.compile_at_g(root, unit, None, base, nonmatching=True)
-        score, lines, _, size = diff.diff_function(root, func, base, target, context=0, elf=elf, original=original)
-    status, verdict = diff.verdict(func, unit, score, lines, size, nonmatching=nonmatching)
-    message = f"imported start score {imported_score}; linked {verdict}"
-    if imported_score == 0 and status != diff.MATCH:
+        def linked(obj):
+            score, lines, _, size = diff.diff_function(root, func, obj, target, context=0, elf=elf, original=original)
+            status, verdict = diff.verdict(func, unit, score, lines, size)
+            return status, verdict.rsplit(": ", 1)[-1]
+
+        single_status, full_verdict = linked(base)
+        single_verdict = full_verdict
+        if nonmatching:
+            if len(asm_sites) != 1 or not asm_sites[0][2]:
+                raise PermuteError(f"{func}: expected one guarded INCLUDE_ASM for the normal-unit comparison")
+            scratch = Path(tmp) / source_path.name
+            scratch.write_text(single_function_source(source, func, asm_sites[0][0]), encoding=encoding, errors=errors)
+            single = Path(tmp) / "single-function.o"
+            comp = m2ctx.unit_compiler(unit["name"], source=unit["source"])
+            try:
+                gprobe.compile_c(root, scratch, comp, comp["g"], single, ("-iquote", str(source_path.parent.resolve())))
+            except gprobe.ProbeError as e:
+                raise PermuteError(str(e)) from e
+            single_status, single_verdict = linked(single)
+    message = (f"{func}: imported start score {imported_score}; full-unit linked {full_verdict}; "
+               f"single-function linked {single_verdict}")
+    if imported_score == 0:
+        if single_status == diff.MATCH:
+            reason = "start already matches linked in the normal unit; search is pointless"
+            if nonmatching:
+                reason += ", the form is the problem"
+            raise PermuteError(f"{message}; {reason}")
         raise PermuteError(message + "; refusing to search")
     return message
 
