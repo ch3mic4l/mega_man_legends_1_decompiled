@@ -1118,7 +1118,10 @@ EON bit changes between its first frame and its next key on, so the latch change
 starts at vblank 13,371 (first key on; `SsSepOpen` 13,361), 308 vblanks before the old 13,679, so the alignment finds
 correlation 0.895 only (reverbpar1 found the same).
 
-**The next divergence (retimed window).** The first failing window is native **223.1 s R** (Redux 5.57 s): −1.60 dB (native
+**Historical comparison at the KON store (corrected by m7-r4hist1 below).** The six differences counted in this paragraph
+compare Redux's first-sample send with native's pre-EON KON-store value, not native's committed first-frame latch. In particular,
+voice 6's native bit becomes 1 before rendering; the history discrepancy does not produce a first-sample mismatch there.
+The first failing retimed window is native **223.1 s R** (Redux 5.57 s): −1.60 dB (native
 −17.10, Redux −15.50 dBFS), then 223.2–223.6 R. Its cause is the send of the jingle's opening notes. Of the 44 jingle key-ons
 (all matched to native by start, pitch and voice, within −10..+333 samples), 6 latch differently: Redux sends, native not, at
 Redux samples **235,205 (voices 3 and 4)**, 238,865 (voice 5) and 322,645 (voice 12): there Redux's EON store for the voice
@@ -1440,3 +1443,63 @@ its held value is observed in every first-frame wet record.
 | 17 | 8857149316; 818059+72/768 | 8857638050; 818695+358/768 | 488734 / 636 | none in tick | 007fff / c081; 0 |
 | 17 | 8878596437; 845985+25/768 | 8879085171; 846621+311/768 | 488734 / 636 | none in tick | 007fff / c081; 0 |
 | 17 | 8905687778; 881260+166/768 | none before capture ends | n/a | none in tick | 007fff / c081; 0 |
+
+## R4a EON history before voices 6 and 8 (m7-r4hist1)
+
+The differing pre-KON bits come from an earlier **voice-allocation difference**, not different reverb flags on the two jingle
+notes. A matching five-note stage-music group assigns its last, dry tone to native voice 6 but Redux voice 8. EON was `6bce`
+on both sides immediately before that group; its writes become native `6b9e` and Redux `6ade` (XOR `0140`). Subsequent music
+writes preserve those two bits until the jingle. This localizes the history's origin to allocation/release state; it does not
+yet establish which allocator input first diverged or justify a production correction.
+
+Evidence uses the retained normal-dynarec r4kongap1 capture (patches 0001–0005), plus an observational private native build.
+`tools/pc/r4_eon_history.py --build build/pc/r4hist1` recompiles only a private sequencer object and wraps KON/EON calls;
+`MML_R4_EON_TRACE=1` records sample, vblank, driver tick, pending masks, note/channel inputs and keyed register identities.
+Its generated files stay outside production objects. The complete documented game-over route reaches all 21 presses and
+7600 frames. `build/pc/r4hist1/native.wav` is byte-identical to r4kongap1 option a (SHA256
+`c26a146586a881078ee34a872a58e4238551de6118ef4581033aa9188b755d12`); this recorder changes no send decision.
+
+| Event | Redux sample; playback vblank | Native sample; vblank; flush tick | Low KON; EON before → after (Redux / native) |
+|---|---|---|---|
+| Earlier five-note music group | 62496; 86 | 9657013; 13139; 13138 | `013c` / `007c`; `6bce→6ade` / `6bce→6b9e` |
+| First jingle group | 234458; 320 | 9827533; 13371; 13370 | `0007`; `6ac2→6ac7` / `6b82→6b87` |
+| Next group | 235205; 321 | 9828268; 13372; 13371 | `0018`; `6ac7→6adf` / `6b87→6b9f` |
+| Voice 5 | 238865; 326 | 9831943; 13377; 13376 | `0020`; `6adf→6aff` / `6b9f→6bbf` |
+| Voice 6 | 242554; 331 | 9835618; 13382; 13381 | `0040`; `6aff→6aff` / `6bbf→6bff` |
+| Voices 2, 5, 6 | 285178; 389 | 9878248; 13440; 13439 | `0064`; `6aff→6aff` / `6bff→6bff` |
+| Voices 8, 9, 10 | 285900; 390 | 9878983; 13441; 13440 | `0700`; `6aff→6fff` / `6bff→6fff` |
+
+Redux EON follows low KON by 121 CPU cycles, at sample/phase `242554+307/768` and `285901+103/768`; corresponding KON
+phases are `186/768` and `750/768`. Native writes both in one flush without an intervening sample. High halves remain zero.
+Reference playback vblanks 331/390 are +11/+70 from first jingle KON; native vblanks and flush ticks have exactly those
+offsets. Native dispatch precedes flush by one tick (Rule T); the two notes dispatch at vblank/tick 13381/13381 and
+13440/13440. Redux's capture does not expose its absolute driver counter: its flush ordinals are aligned using the keyed
+groups and playback vblanks, not a claimed read of that counter. The earlier music group is 234 playback vblanks before
+the jingle versus 232 native vblanks, so a single global offset must not be imposed on that earlier interval.
+
+The first group's five keyed identities (start/pitch/ADSR/volumes) match exactly except the final voice number. That dry
+tone is start 340128, pitch 2048, ADSR 33023/24523, volumes 1764/1764; native dispatch is access 0, sequence 0, channel 6,
+program 1, tone 1, key 36, velocity 122, mode 0, reader position 1298984, wait 0. At the targets, native voice 6 is
+channel/program/tone 2/2/0, key 55, velocity 106, mode 4, position 1290335; voice 8 is 0/0/2, key 60, velocity 100,
+mode 4, position 1290355. Their keyed register identities match Redux exactly, including start/pitch 434560/2225 and
+342256/4096 respectively. Positions are measured addresses, not copied sequence data.
+
+The write path is the driver's `SsSeqCalledTbyT` → `func_800725E0` → key write at PC `8006a810`, then
+`SpuSetReverbVoice` at PC `80072cc4`. Native equivalents are `note_on` → `pick` → `seq_key_on` → next `seq_key_flush`
+in `src/pc/psyq/libsnd_seq.c`. Flush computes `(old & ~on) | (seq_rvb & on)`: it preserves unkeyed history even after
+key-off. Both target tones request reverb. Therefore voice 6's differing **pre-write** bit is repaired by its own EON store
+before the first native sample; its first-sample own bit is 1 on both sides. Voice 8's first-sample bit remains native 1
+versus Redux 0 because Redux's EON crosses the sample boundary. The older “Redux 1 versus native 0” voice-6 observation
+describes the value at KON, not the final first-sample send; it must not be treated as a separate failing latch at voice 6.
+
+Next measurement: immediately before the dry tone's allocation, record both drivers' candidate voices 6–8: active/held/pending,
+priority, ENVX, envelope phase, note age and same-tick status; correlate their prior key-offs and the two-vblank music/jingle
+interval difference. Native `pick` first chooses inactive, unheld, unqueued voices whose phase is OFF or RELEASE with ENVX 0,
+then priority/envelope/age candidates. Current captures do not distinguish a release-tail difference from an earlier ownership
+or tick difference. Do not clear EON globally or force voice numbers. No bug fix or scratch fix was attempted; S20 and the
+separate KON/EON boundary ruling remain open. The unchanged option-a figures in the preceding table still apply to this WAV.
+
+Reproduce after `make pc` (set `TMPDIR` to the assigned task scratch root): build as above, run the documented game-over
+route with `--program build/pc/r4hist1/pc_game`, `--trace-state -- --trace-sound --audio-wav build/pc/r4hist1/native.wav`,
+then `.venv/bin/python tools/pc/r4_eon_history.py --redux build/pc/r4kongap1/redux.log --native build/pc/r4hist1/native.log`.
+The optional `--native-vblanks START END` and `--reference-samples START END` select other trace intervals.
