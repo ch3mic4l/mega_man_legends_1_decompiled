@@ -885,6 +885,7 @@ void Stg_homing_shot_init(StgRec *r) {
     sv.vx = dir.vx;
     sv.vy = dir.vy;
     sv.vz = dir.vz;
+    PS1_RESIDUE(sv.pad); /* on PS1 the full copy includes the unwritten fourth halfword */
     *(SVECTOR *)((u8 *)r + 0xCC) = sv; /* PS1-layout */
     tv = *(u16 *)(D_80117EFA + r->f03 * 0x2C);
     r->f6E = tv;

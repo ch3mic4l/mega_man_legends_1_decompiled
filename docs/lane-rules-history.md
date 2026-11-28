@@ -145,11 +145,14 @@ no naming pass is needed. `make check` must be green (an "in place" near-match t
   Use `/* FAKEMATCH(<class>, edited body): <device and ruling date> */` at promotion and keep the marker and registered functest.
   The report records a linked `tools/diff.py` MATCH and a green `make check`. The unchanged-body path still compares tokens.
 
-### P2: FAKEMATCH: PC macro swaps
+### P2: Post-promotion PC macro edits
 
 (old: `docs/lane-rules.md` lines 107-107)
 
 - **PC macro swaps (user 2026-11-19):** A post-promotion body edit may swap PC-side macros when `tools/fakematch.py --check --range` proves identical PS1-preprocessed function tokens.
+- **PC initialization (user 2026-11-28 H-Q1):** A promoted FAKEMATCH or MATCHING body may gain standalone
+  `PS1_RESIDUE(lvalue);` statements with every other body token preserved. Prove identity of the complete function bytes from
+  the normal PS1 links of the editing commit and its actual parent. A missing proof leaves the edit refused.
 
 ### P3: FAKEMATCH: allowed classes, ps1-varargs
 

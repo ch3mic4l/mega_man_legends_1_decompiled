@@ -41,7 +41,9 @@ renames pass the same checks at the commit that made them; it may return to a de
 is its old name's own symbol row there (m7-fmscope1fix).
 A changed declaration or statement, a promotion straight from INCLUDE_ASM and a lineage
 that cannot be traced through a parent are findings. A post-promotion swap of PC-side macros is allowed when the PS1
-preprocessor emits identical function tokens before and after the swap (user 2026-11-19). A shared-header rename may also account
+preprocessor emits identical function tokens before and after the swap (user 2026-11-19). Standalone PS1_RESIDUE statements
+may be inserted when the normally linked PS1 function bytes are identical to those of the editing commit's parent
+(user 2026-11-28 H-Q1). A shared-header rename may also account
 for a post-promotion edit, proven rename-only (user 2026-11-19 21:05; m7-renamefm1fix6): the changed headers are the old text with
 identifiers replaced (the map M), and the old unit's whole PS1-preprocessed token list with M applied to every token is the new one;
 M's new names are fresh in the old unit, its old names gone from the new one, and each is a member, tag or typedef name (a
@@ -1107,10 +1109,12 @@ def _mode_note(mode):
 
 
 @functools.lru_cache(maxsize=32)
-def macro_context(rev, path, name):
+def macro_context(rev, path, name, pc_syntax=False):
     """The PS1 body, active PS1 and PC macros, and PC body from this revision."""
     with cpp_tree(rev, path) as (root, pair):
         commands = (pp_command(pair, "ps1"), pp_command(pair, "pc"))
+        if pc_syntax:
+            subprocess.run([*commands[1], "-fsyntax-only", path], cwd=root, check=True, capture_output=True)
         bodies, macros = [], []
         for command in commands:
             pp = subprocess.run([*command, "-E", "-P", "-dD", path], cwd=root, check=True,
@@ -1174,6 +1178,122 @@ def inline_pc_macro_swap(old_def, new_def, old_path, path, parent, commit, name)
                     and after[2].get(macro) and after[1][macro] != after[2][macro]):
                 return [("inline VERSION_PC", macro)]
     return ()
+
+
+def residue_statement_end(definition, start):
+    """Find the end of a PS1_RESIDUE call followed by a semicolon."""
+    if definition[start:start + 2] != [("id", "PS1_RESIDUE"), ("op", "(")]:
+        return None
+    depth = 1
+    for i in range(start + 2, len(definition)):
+        kind, token = definition[i]
+        if kind == "pp" or (kind, token) == ("op", ";"):
+            return None
+        if (kind, token) == ("op", "("):
+            depth += 1
+        elif (kind, token) == ("op", ")"):
+            depth -= 1
+            if depth == 0:
+                if i > start + 2 and definition[i + 1:i + 2] == [("op", ";")]:
+                    return i + 2
+                return None
+    return None
+
+
+def residue_insertions(old_def, new_def):
+    """Count standalone inserted calls while retaining every old token in order."""
+    if old_def is None or len(new_def) <= len(old_def):
+        return 0
+    old_index = new_index = nesting = inserted = 0
+    while new_index < len(new_def):
+        prior = old_def[old_index - 1] if old_index else None
+        if not nesting and prior in {("op", "{"), ("op", ";"), ("op", "}")}:
+            end = residue_statement_end(new_def, new_index)
+            if end is not None and old_def[old_index:old_index + end - new_index] != new_def[new_index:end]:
+                inserted += 1
+                new_index = end
+                continue
+        token = new_def[new_index]
+        if old_def[old_index:old_index + 1] != [token]:
+            return 0
+        if token in {("op", "("), ("op", "[")}:
+            nesting += 1
+        elif token in {("op", ")"), ("op", "]")}:
+            nesting -= 1
+        old_index += 1
+        new_index += 1
+    return inserted if old_index == len(old_def) else 0
+
+
+def elf_function_bytes(path, name):
+    """Read the complete, nonempty function extent from a linked PS1 ELF."""
+    from elftools.elf.elffile import ELFFile
+
+    with path.open("rb") as f:
+        elf = ELFFile(f)
+        if elf["e_type"] != "ET_EXEC" or elf["e_machine"] != "EM_MIPS" or elf.elfclass != 32 or not elf.little_endian:
+            return None
+        symtab = elf.get_section_by_name(".symtab")
+        symbols = [s for s in (symtab.get_symbol_by_name(name) or []) if s["st_info"]["type"] == "STT_FUNC"
+                   and isinstance(s["st_shndx"], int)] if symtab is not None else []
+        if len(symbols) != 1:
+            return None
+        symbol = symbols[0]
+        section = elf.get_section(symbol["st_shndx"])
+        offset = symbol["st_value"] - section["sh_addr"]
+        size = symbol["st_size"]
+        if section["sh_flags"] & 4 and size > 0 and 0 <= offset <= section["sh_size"] - size:
+            return section.data()[offset:offset + size]
+    return None
+
+
+@functools.lru_cache(maxsize=16)
+def linked_function_bytes(rev, scope, name):
+    """Build the normal link in private scratch from the named Git revision."""
+    from elftools.common.exceptions import ELFError
+
+    source = Path.cwd()
+    target = f"build/us/{scope}.elf"
+    try:
+        with tempfile.TemporaryDirectory(prefix="fakematch-link-") as tmp:
+            root = Path(tmp)
+            archive = subprocess.check_output(["git", "archive", rev], timeout=60)
+            subprocess.run(["tar", "-x", "-C", tmp], input=archive, check=True, capture_output=True, timeout=60)
+            # split_asm asks Git which asm files are tracked. The archive is
+            # isolated, and all its generated output belongs to this build.
+            subprocess.run(["git", "init", "-q"], cwd=root, check=True, capture_output=True, timeout=30)
+            maspsx = subprocess.check_output(["git", "rev-parse", f"{rev}:tools/maspsx"], text=True, timeout=30).strip()
+            archive = subprocess.check_output(["git", "-C", "tools/maspsx", "archive", maspsx], timeout=60)
+            subprocess.run(["tar", "-x", "-C", str(root / "tools/maspsx")], input=archive, check=True,
+                           capture_output=True, timeout=60)
+            for directory in (".venv", "bin", "extract/us/disc"):
+                link = root / directory
+                link.parent.mkdir(parents=True, exist_ok=True)
+                link.symlink_to(source / directory, target_is_directory=True)
+            subprocess.run([".venv/bin/python", "configure.py", "--unit", scope.rsplit("/", 1)[-1]], cwd=root,
+                           check=True, capture_output=True, timeout=240)
+            subprocess.run(["nice", "ninja", "-j4", target], cwd=root, check=True, capture_output=True, timeout=300)
+            return elf_function_bytes(root / target, name)
+    except (OSError, subprocess.SubprocessError, ELFError):
+        return None
+
+
+def pc_residue_insertion(old_def, new_def, old_path, path, parent, commit, name):
+    """Prove H-Q1's insertion shape, active macro semantics, and linked PS1 identity."""
+    scope = scope_of(path)
+    count = residue_insertions(old_def, new_def)
+    # Without inner directives, macro_context's definitions at the start of the
+    # function apply to each inserted call.
+    if not count or scope is None or old_path != path or any(kind == "pp" for kind, _ in new_def):
+        return 0
+    try:
+        after = macro_context(commit, path, name, pc_syntax=True)
+    except (KeyError, OSError, subprocess.CalledProcessError, SystemExit):
+        return 0
+    if not after or after[1].get("PS1_RESIDUE") != "(lv) ((void)0)" or after[2].get("PS1_RESIDUE") != "(lv) ((lv) = 0)":
+        return 0
+    before_bytes = linked_function_bytes(parent, scope, name)
+    return count if before_bytes and before_bytes == linked_function_bytes(commit, scope, name) else 0
 
 
 def macro_swap(old_def, new_def, old_path, path, parent, commit, name):
@@ -2028,6 +2148,10 @@ def _body_change(subject, old_def, new_def, old_text, text, old_path, path, pare
     names = ", ".join(f"{a} -> {b}" for a, b in swaps)
     if swaps:
         return {}, (old_def, new_def, f"PC macro swap at {commit[:12]}: {names} (identical PS1 preprocessed tokens)"), None
+    residue = pc_residue_insertion(old_def, new_def, old_path, path, candidates[0], commit, name)
+    if residue:
+        note = f"PS1_RESIDUE insertion at {commit[:12]}: {residue} statement(s) (identical linked PS1 bytes)"
+        return {}, (old_def, new_def, note), None
     return {}, None, hint
 
 
