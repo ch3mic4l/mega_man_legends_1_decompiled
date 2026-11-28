@@ -17,6 +17,7 @@
 #include "gte_state.h"
 
 static PcHookFn checkpoint_fn;
+static PcHookFn pads_update_fn;
 static PcPassObserver pass_observer;
 static PcPassObserver input_observer;
 static u32 cd_finishes;                 /* entries of Cd_request_finish */
@@ -27,6 +28,19 @@ PcHookFn pc_hooks_set_checkpoint(PcHookFn fn) {
 
     checkpoint_fn = fn;
     return old;
+}
+
+PcHookFn pc_hooks_set_pads_update(PcHookFn fn) {
+    PcHookFn old = pads_update_fn;
+
+    pads_update_fn = fn;
+    return old;
+}
+
+void pc_hook_pads_update(void) {
+    if (pads_update_fn != NULL) {
+        pads_update_fn();
+    }
 }
 
 void pc_hook_checkpoint(void) {

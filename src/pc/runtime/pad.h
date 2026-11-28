@@ -57,6 +57,9 @@ s32 pc_pad_clear_mode(void);
  * encode(mask) followed by zeros up to its length, port 2 gets 0xFF followed by zeros [M for the first four bytes of port 2; A beyond]. Never
  * writes past a recorded length: a buffer shorter than 4 gets the first bytes of its pattern. */
 void pc_pad_vblank(void);
+/* Refreshes the pad buffers immediately with the current mask while started, without advancing the clock or vblank counter
+ * (used by the opt-in --pad-phase-trace replay option before Pads_update when Redux already sees a scripted edge). */
+void pc_pad_refresh_now(void);
 
 /* ---- the host's side ---- */
 
