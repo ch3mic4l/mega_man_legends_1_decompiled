@@ -408,8 +408,10 @@ def step(sh, queue, merge_cmd, dry_run=False, say=None, note=None, busy=None):
         return f"AUTOMERGE merge FAILED {lane} {rev} (tip {t['id']}): {tail[-1][:200] if tail else f'exit {rc}'}", tail
     sha = sh.head()
     ok, err = sh.mark_merged(t["id"], sha)
-    if ok and re.search(rf"^tip {re.escape(rev)} already in master at [0-9a-f]+: no checks$", output, re.M):
-        return f"AUTOMERGE tip {t['id']} already in master at {sha}: marked merged, no checks", tail
+    contained = re.search(r"^tip ([0-9a-f]{40}) already in master at [0-9a-f]+: no checks$", output, re.M)
+    if contained and contained.group(1).startswith(rev.lower()):
+        outcome = "marked merged, no checks" if ok else f"no checks; but `servbot tip merged {t['id']}` failed: {err[:160]}"
+        return f"AUTOMERGE tip {t['id']} already in master at {sha}: {outcome}", tail
     return f"AUTOMERGE merged {lane} {rev} (tip {t['id']}) as {sha}" + ("" if ok else f"; but `servbot tip merged {t['id']}` failed: {err[:160]}"), tail
 
 

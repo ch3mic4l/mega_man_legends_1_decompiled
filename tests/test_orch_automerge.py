@@ -582,3 +582,23 @@ def test_already_contained_tip_uses_normal_marking_and_reports_a_mark_failure():
     event, _ = am.step(sh, "mml", "m")
     assert "marked merged, no checks" not in event
     assert event.endswith("but `servbot tip merged t7` failed: database locked")
+
+
+@pytest.mark.parametrize("stored", ["abcdef1234", "ABCDEF1234", "abcdef1234" + "0" * 30])
+@pytest.mark.parametrize("mark_ok", [True, False])
+def test_recipewire1_contained_short_uppercase_and_mark_failure(stored, mark_ok):
+    full = "abcdef1234" + "0" * 30
+    tips = [{"id": "t7", "lane": "lane6", "rev": stored, "title": "fix", "created": 1.0}]
+    sh = Fake(tips, output=f"tip {full} already in master at abc1234: no checks\n",
+              mark=(mark_ok, "database locked"))
+    event, _ = am.step(sh, "mml", "m")
+    assert "already in master at abc1234" in event and "no checks" in event
+    assert ("marked merged" in event) == mark_ok
+    if not mark_ok:
+        assert event.endswith("but `servbot tip merged t7` failed: database locked")
+    assert sh.marked == [("t7", "abc1234")]
+
+
+def test_recipewire1_contained_output_must_match_stored_prefix():
+    sh = Fake(TIPS, output=f"tip {'a' * 40} already in master at abc1234: no checks\n")
+    assert "already in master" not in am.step(sh, "mml", "m")[0]
