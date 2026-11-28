@@ -1975,42 +1975,6 @@ def body_change(subject, old_def, new_def, old_text, text, old_path, path, paren
     return (*change, refused, (old, name) if old != name else None, commit)
 
 
-STATEMENT_IDS = {"return", "goto", "case", "else", "do", "sizeof", "break", "continue", "default"}
-# m7-checkhard5 #2: the storage-class specifiers, qualifiers and tag keywords that may stand before a declaration's type
-DECL_SPECIFIERS = {"static", "register", "auto", "extern", "const", "volatile", "signed", "unsigned", "struct", "union", "enum"}
-
-
-def def_declared_names(defn):
-    """The names a definition's token list declares itself (its parameters and locals: an identifier right after a type, as `s32 i`,
-    or after a type and `*`s where the type starts a declaration, as `StgRec *rec`, `u8 **pp`), never the return type or the function's
-    own name (the identifiers before the first `(`); a callee or a global is none of them. A type and `*`s start a declaration only
-    in declaration context (m7-checkhard5 #2): after `{`, `;`, `}` or a specifier (`static`, `const`, `struct`, ...), or in the
-    parameter list (its `(` or a `,` inside it); never after a bare `(` or an argument's `,` (`return (x * D_80042314);`)."""
-    toks = [t for _, t in defn]
-    kinds = [k for k, _ in defn]
-    head = toks.index("(") if "(" in toks else len(toks)
-    close, depth = len(toks), 0             # the parameter list's `)`
-    for k in range(head, len(toks)):
-        depth += {"(": 1, ")": -1}.get(toks[k], 0)
-        if depth == 0:
-            close = k
-            break
-    out = set()
-    for i in range(head + 1, len(toks)):
-        if kinds[i] != "id" or toks[i] in FIXED_IDS:
-            continue
-        j = i
-        while j > head and toks[j - 1] == "*":
-            j -= 1
-        if j - 1 <= head - 1 or kinds[j - 1] != "id" or toks[j - 1] in STATEMENT_IDS or toks[j - 1] in ("struct", "union", "enum"):
-            continue            # (a tag name after `struct` is no local)
-        if j < i and not (toks[j - 2] in ("{", ";", "}") or toks[j - 2] in DECL_SPECIFIERS or j - 2 == head
-                          or (toks[j - 2] == "," and j - 2 < close)):
-            continue            # `a * b`: a product, no declaration
-        out.add(toks[i])
-    return out
-
-
 def refused_global_renames(old_def, new_def, renames, old_text, text, old_path, path, parent, commit, old, name):
     """[(a, b)] of a step whose definitions differ only by a one-to-one identifier rename: each pair other than the function's own
     that `renames` (the accepted [sym] map) does not hold and that names a file-scope symbol (an address-spelled name, or one
@@ -2018,8 +1982,10 @@ def refused_global_renames(old_def, new_def, renames, old_text, text, old_path, 
     m = rename_map(old_def, new_def, lambda a, b: True)
     if not m:
         return []
-    own = def_declared_names(old_def) | def_declared_names(new_def)
-    return [(a, b) for a, b in m.items() if (a, b) != (old, name) and renames.get(a) != b and a not in own and b not in own
+    # Refuse first: positive global evidence wins. Token adjacency cannot prove that an address-spelled or file-scope
+    # symbol is a local (block externs and for conditions defeated that guess). An ambiguous shadow gets no exception;
+    # local-only names without global evidence still follow the final body comparison. Do not grow a C parser here.
+    return [(a, b) for a, b in m.items() if (a, b) != (old, name) and renames.get(a) != b
             and (ADDRESS_NAME_RE.match(a) or ADDRESS_NAME_RE.match(b) or declared_at(parent, old_path, old_text, a)
                  or declared_at(commit, path, text, b))]
 

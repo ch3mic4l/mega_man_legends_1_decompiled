@@ -147,6 +147,43 @@ def test_the_exact_symbols_path_still_names_its_file():
         assert pat[0] == "path" and pat[1].startswith("config/symbols.us."), scope
 
 
+@pytest.mark.parametrize("path", ["config/symbols.us.main.txt", "src/main/game.c"])
+@pytest.mark.parametrize("suffix", [".bak", "~", "+x", "/child"])
+def test_chkharden1_suffixed_inline_path_is_no_exact_claim(path, suffix):
+    pats = namepreflight.row_patterns(f"m7-test r1: `{path}`{suffix}")
+    assert ("path", path) not in pats
+    assert namepreflight.covers(pats, path)
+
+
+@pytest.mark.parametrize("span,directory", [("src/pc/functest/", "src/pc/functest/"),
+                                             ("src/ovl/st08/**", "src/ovl/st08/")])
+def test_chkharden1fix_inline_directory_and_glob_keep_coverage(span, directory):
+    assert ("dir", directory) in namepreflight.row_patterns(f"m7-test r1: `{span}` fixtures")
+
+
+def test_chkharden1fix_suffix_does_not_swallow_adjacent_inline_file():
+    pats = namepreflight.row_patterns("st08 `src/pc/functest/functest.h`/`main.c`")
+    assert ("path", "src/pc/functest/functest.h") not in pats
+    assert namepreflight.covers(pats, "src/pc/functest/functest.h")
+    assert namepreflight.covers(pats, "src/ovl/st08/main.c")
+
+
+def test_chkharden1fix_ambiguous_path_keeps_unit_context_for_following_file():
+    pats = namepreflight.row_patterns("st0c `src/pc/functest/main.c`/`functest.h`")
+    assert ("any", "functest.h") in pats
+    assert namepreflight.covers(pats, "src/pc/functest/main.c")
+
+
+def test_chkharden1fix_suffixed_exclusion_stays_excluded():
+    assert not namepreflight.covers(namepreflight.row_patterns("except `src/main/game.c`.bak"), "src/main/game.c")
+
+
+@pytest.mark.parametrize("path", ["config/symbols.us.main.txt", "src/main/game.c"])
+@pytest.mark.parametrize("punctuation", [".", ", done", ")", ""])
+def test_chkharden1_exact_inline_path_keeps_sentence_punctuation(path, punctuation):
+    assert ("path", path) in namepreflight.row_patterns(f"`{path}`{punctuation}")
+
+
 def test_a_claim_in_review_counts_too(tmp_path, capsys):
     repo, base = make_repo(tmp_path, ("lane4", "m7-bytepair3 r1: st05 `text_80110D38.c` pairs", "in review: 2 FAKEMATCH"))
     rename(repo)

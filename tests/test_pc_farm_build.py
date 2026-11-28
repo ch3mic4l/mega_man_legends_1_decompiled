@@ -2060,10 +2060,10 @@ def test_the_inventory_names_the_generated_inputs_and_gitlink_bytecode_only():
         assert not pfb.inventory_member(n, subs, splat), n
 
 
-def splat_tree(tree):
+def splat_tree(tree, patched=True):
     """sub_tree() plus a minimal committed config (configure's units, one overlay st05, two splat yamls) whose splat inputs name
     extract/us/disc/ROCK_NEO.EXE and extract/us/ovl/st05.bin; extract/ is ignored and both extracts exist; -> HEAD."""
-    sub_tree(tree, patched=True)
+    sub_tree(tree, patched=patched)
     cfg = {"config/units.us.yaml": "units:\n  main:\n    splat: config/splat.us.main.yaml\n"
                                    "overlays:\n  compiler: gcc\n  splat: config/splat.us.ovl.{id}.yaml\n"
                                    "  output: build/{version}/ovl/{id}.bin\n  symbols_from: main\n",
@@ -2071,7 +2071,7 @@ def splat_tree(tree):
                                       "  vram: '80100000'\n  size: 4\n",
            "config/splat.us.main.yaml": "options:\n  base_path: ..\n  target_path: extract/us/disc/ROCK_NEO.EXE\n",
            "config/splat.us.ovl.st05.yaml": "options:\n  base_path: ..\n  target_path: extract/us/ovl/st05.bin\n",
-           ".gitignore": "extract/\n"}
+           ".gitignore": "extract/\nbuild/\n"}
     for n, text in cfg.items():
         (tree / n).parent.mkdir(parents=True, exist_ok=True)
         (tree / n).write_text(text)
@@ -2098,12 +2098,13 @@ def test_the_splat_inputs_are_read_at_the_claimed_revision(tmp_path):
 
 @needs_zstd
 @pytest.mark.parametrize("case", ["splat-input", "force-tracked-extra"])
-def test_an_overlay_extract_counts_only_as_a_splat_input_of_the_revision(tmp_path, case):
+def test_an_overlay_extract_counts_only_as_a_splat_input_of_the_revision(tmp_path, case, env, monkeypatch):
     """m7-checkhard5 #1: extract/us/ovl/st05.bin, one of the revision's splat inputs, packs clean; the checkout race with a commit
     that force-tracks extract/us/ovl/extra.c (a direct child of extract/us/ovl/, but no splat input) sends `none`."""
-    tree = tmp_path / "tree"
-    tree.mkdir()
-    head = splat_tree(tree)
+    monkeypatch.delenv(build_rev.ENV, raising=False)
+    tree = env["tree"]
+    head = splat_tree(tree, patched=False)
+    assert build_rev.git_state(tree) == (head, False)
     paths = tracked(tree) + ["extract/us/disc/ROCK_NEO.EXE", "extract/us/ovl/st05.bin"]
     if case == "force-tracked-extra":
         (tree / "extract/us/ovl/extra.c").write_text("int extra;\n")
@@ -2115,6 +2116,17 @@ def test_an_overlay_extract_counts_only_as_a_splat_input_of_the_revision(tmp_pat
         assert subprocess.run(["git", "-C", str(tree), "check-ignore", "-q", "extract/us/ovl/extra.c"]).returncode == 0
     pack = tar_of(tree, paths, tmp_path / "p.tar.zst")
     assert pfb.pack_matches_head(tree, pack, ZSTD, head) == (case == "splat-input")
+    # Exercise the same archive at the production provenance boundary, not just its membership predicate.
+    def packed(root, dest, zstd):
+        dest.write_bytes(pack.read_bytes())
+        return len(paths), pack.stat().st_size
+    monkeypatch.setattr(pfb, "make_pack", packed)
+    env["fake"].functest = "\x7fELF pc_functest"
+    assert env["main"]() == 0
+    want = head if case == "splat-input" else "none"
+    assert [c for c in env["fake"].calls if c[0] == "run"][0][-1] == want
+    for build in ("build/pc", "build/pc-san"):
+        assert build_rev.read(tree / build / "pc_functest") == (head[:12] if case == "splat-input" else "")
 
 
 @needs_zstd
