@@ -1529,6 +1529,7 @@ static const struct {
     {"st19_Stg_homing_shot_init", functest_st19_Stg_homing_shot_init},
     {"st0b_Stg_slot_emitter_spiral_step", functest_st0b_Stg_slot_emitter_spiral_step},
     {"st0d_Stg_slot_emitter_spiral_step", functest_st0d_Stg_slot_emitter_spiral_step},
+    {"st0f_Stg_step_player_turn_sequence", functest_st0f_Stg_step_player_turn_sequence},
 };
 
 int main(int argc, char **argv) {

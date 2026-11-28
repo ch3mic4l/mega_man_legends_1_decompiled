@@ -1346,3 +1346,4 @@ void functest_st17_Stg_homing_shot_init(void);
 void functest_st19_Stg_homing_shot_init(void);
 void functest_st0b_Stg_slot_emitter_spiral_step(void);
 void functest_st0d_Stg_slot_emitter_spiral_step(void);
+void functest_st0f_Stg_step_player_turn_sequence(void);
