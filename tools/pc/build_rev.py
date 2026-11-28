@@ -93,7 +93,9 @@ def write_state(path, root=None):
     text = prov_text(*tree_state(root)) + "\n"
     if not out.exists() or out.read_text() != text:
         out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(text)
+        tmp = out.with_name(out.name + ".tmp")
+        tmp.write_text(text)
+        os.replace(tmp, out)
 
 
 def read(binary, sha=None):
