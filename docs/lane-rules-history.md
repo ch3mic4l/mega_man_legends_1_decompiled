@@ -1170,3 +1170,11 @@ gained: [C3] the fix when a master merge brings archived rows back (`tools/claim
 coder rules' claims line: a released row stays in `docs/claims.md` until the orchestrator's sweep moves it (the simpler of the two
 choices the brief offered: a task's last commit keeps releasing its row in place, no extra step); the naming sheet [N2]: an
 archived row is historical, the live-claim test reads `docs/claims.md`.
+
+### R3a
+
+2026-11-27, user ~17:10: "Accept the new end state" (m7-cdphase7; tag added in
+m7-cdphase8). The charged train reference is cdphase6's engine-window1/v023 ->
+post1/v001 -> key1/v000 -> exit2/v000 continuation, including its recorded saved-state
+differences. This specific acceptance waives no PC/Redux comparison, child replay,
+milestone fact or tolerance; R4 changes only with the complete passing charged chain.

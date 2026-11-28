@@ -2016,7 +2016,7 @@ PS1_LAYOUT(StgHalSub, 0x70);
 /* The effect record func_80031518 returns, as St1a_bob_one_cycle_then_set_flag_58 fills it (PS1-layout: offsets in the comments). */
 typedef struct {
     u8 kind;         /* 0x00 */
-    u8 pad1;
+    u8 pool_id; /* Byte 1: pool class and slot index, set by Pool_reset_actor_pools. */
     u8 f2;           /* 0x02 */
     u8 f3;           /* 0x03 */
     u8 pad4[0x6];
