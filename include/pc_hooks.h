@@ -16,6 +16,9 @@ void pc_hook_idle(int waiting);
 /* the top of the frame loop (Game_run_frame_loop): counts the passes that completed, for `pc_game --frames N` */
 void pc_hook_frame(void);
 
+/* the entry of Pads_update (src/main/game.c): lets opt-in replay options (e.g. --pad-phase-trace) refresh the pad buffer right before the game reads it; does nothing by default */
+void pc_hook_pads_update(void);
+
 /* The CPU-time model (`pc_game --cd-timing cpu`, pc_game's default since 2026-11-11, src/pc/runtime/cpu_time.h; while it is off all five do nothing): one byte of Cd_state_read_chunks's
  * byte-copy loops (src/main/game_80017618.c, its three `*dst++ = *src++` loops), one whole sector its ring loop copies with func_800176DC, one
  * sector of a sound bank's body it sends to the SPU (m7-inphase4), one word of Memory_range_zero's clear (the same file), and the game

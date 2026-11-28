@@ -18,6 +18,7 @@
 #include "clock.h"
 #include "hooks.h"
 #include "pad.h"
+#include "pad_phase.h"
 #include "pad_script.h"
 #include "runtime.h"
 #include "state_at.h"
@@ -1799,6 +1800,216 @@ static void test_support_at(void) {
     CHECK(pc_support_at_apply(game, err, sizeof(err)) == 0 && game[PC_SUPPORT_AT_REQUEST] == 1);
 }
 
+static u16 pad_buf_raw(const u8 buf[8]) {
+    return (u16)((u16)buf[2] | ((u16)buf[3] << 8));
+}
+
+/* Opt-in --pad-phase-trace (src/pc/runtime/pad_phase.c): no-trace/off control, synthetic trace with both offset directions
+ * (old-mask kept through Pads_update, new-mask visible early before Pads_update with 0 vblanks), 1-pass delayed pulse,
+ * no injection of unscripted trace bits, and malformed-trace error cases. */
+static void test_pad_phase(void) {
+    u8 buf0[8], buf1[8];
+    char err[320];
+    char *longline;
+    size_t i;
+    PcPassEvent ev;
+    int changed;
+    u16 mask;
+    u32 vbl_before;
+    static const struct { const char *text; const char *why; } bad[] = {
+        {"T 1 cd=0 since=0 stage=0 win=0\nE lines=1\n", "no pad sample"},
+        {"P pass=1 vbl=2\n", "missing pass= or raw="},
+        {"P raw=0xffff vbl=2\n", "missing pass= or raw="},
+        {"P pass=0 raw=0xffff\n", "invalid pass value"},
+        {"P pass=abc raw=0xffff\n", "invalid pass value"},
+        {"P pass=1 raw=ffff\n", "invalid raw value"},
+        {"P pass=1 raw=0x12345\n", "invalid raw value"},
+        {"P pass=1 raw=0xzzzz\n", "invalid raw value"},
+        {"P pass=1 raw=0xffff pass=2\n", "duplicate pass="},
+        {"P pass=1 raw=0xffff raw=0xffff\n", "duplicate raw="},
+        {"P pass=2 raw=0xffff\nP pass=2 raw=0xffff\n", "not greater than previous"},
+        {"P pass=3 raw=0xffff\nP pass=2 raw=0xffff\n", "not greater than previous"},
+        {"P pass=1 raw=0xffff bogus\n", "malformed token"},
+        {"Z pass=1 raw=0xffff\n", "unexpected trace record"},
+    };
+    static const char *synthetic_trace =
+        "# synthetic Redux replay trace for both offset directions\n"
+        "T 9 cd=0 since=0 stage=0 win=0\n"
+        "P pass=9 raw=0xffff vbl=2\n"
+        "T 10 cd=0 since=0 stage=0 win=0\n"
+        "P pass=10 raw=0xffff vbl=0\n"
+        "P pass=11 raw=0xffef vbl=2\n"
+        "P pass=12 raw=0xffef vbl=2\n"
+        "P pass=13 raw=0xffef vbl=0\n"
+        "P pass=14 raw=0xffff vbl=2\n"
+        "C frame=100\n"
+        "P pass=19 raw=0xffff vbl=2\n"
+        "P pass=20 raw=0xbfff vbl=1\n"
+        "P pass=21 raw=0xbfff vbl=2\n"
+        "P pass=22 raw=0xbfff vbl=2\n"
+        "P pass=23 raw=0xffff vbl=1\n"
+        "P pass=30 raw=0xffff vbl=0\n"
+        "P pass=31 raw=0xfff7 vbl=1\n"
+        "P pass=32 raw=0xffff vbl=1\n"
+        "P pass=40 raw=0xfeff vbl=2\n"
+        "E lines=18 tops=40 cds=1 pass=40\n";
+
+    /* 1. Off / no-trace control: PC_HOOK(pads_update) does nothing and default vblank timing applies. */
+    pc_pad_phase_reset();
+    pc_pad_script_reset();
+    pc_pad_reset();
+    pc_clock_reset();
+    pc_hooks_set_pads_update(NULL);
+    memset(buf0, 0, sizeof(buf0));
+    memset(buf1, 0, sizeof(buf1));
+    pc_pad_init(buf0, sizeof(buf0), buf1, sizeof(buf1));
+    pc_pad_start();
+    CHECK(!pc_pad_phase_active() && pc_pad_phase_count() == 0);
+    CHECK(pad_buf_raw(buf0) == 0xFFFFu);
+    CHECK(pc_pad_script_add("pass:10", "UP,3", err, sizeof(err)) == 0);
+    CHECK(pc_pad_script_add("pass:20", "CROSS,3", err, sizeof(err)) == 0);
+    /* Pass 10 with 1 vblank: UP becomes visible immediately on pass 10. */
+    ev.pass = 10; ev.cd = 0; ev.since = 0;
+    mask = pc_pad_script_step(&ev, &changed);
+    CHECK(mask == PC_PAD_UP && changed == 1);
+    pc_pad_set_mask(mask);
+    pc_pad_vblank();
+    pc_hook_pads_update();
+    CHECK(pad_buf_raw(buf0) == (u16)~PC_PAD_UP);
+    /* Pass 13 release with 1 vblank: returns to 0xFFFF. */
+    ev.pass = 13;
+    mask = pc_pad_script_step(&ev, &changed);
+    CHECK(mask == 0 && changed == 1);
+    pc_pad_set_mask(mask);
+    pc_pad_vblank();
+    pc_hook_pads_update();
+    CHECK(pad_buf_raw(buf0) == 0xFFFFu);
+    /* Pass 20 with 0 vblanks: CROSS is NOT yet in buffer when off. */
+    ev.pass = 20;
+    mask = pc_pad_script_step(&ev, &changed);
+    CHECK(mask == PC_PAD_CROSS && changed == 1);
+    pc_pad_set_mask(mask);
+    pc_hook_pads_update();
+    CHECK(pad_buf_raw(buf0) == 0xFFFFu);
+
+    /* 2. Synthetic trace ON: both offset directions, 1-pass delayed pulse, no unscripted injection. */
+    CHECK(write_file("pad-phase.trace", synthetic_trace) == 1);
+    CHECK(pc_pad_phase_load(path_of("pad-phase.trace"), err, sizeof(err)) == 0);
+    CHECK(pc_pad_phase_active() == 1 && pc_pad_phase_count() == 15);
+    pc_pad_script_reset();
+    pc_pad_reset();
+    pc_clock_reset();
+    pc_pad_init(buf0, sizeof(buf0), buf1, sizeof(buf1));
+    pc_pad_start();
+    pc_hooks_set_pads_update(pc_pad_phase_before_sample);
+    CHECK(pc_pad_script_add("pass:10", "UP,3", err, sizeof(err)) == 0);
+    CHECK(pc_pad_script_add("pass:20", "CROSS,3", err, sizeof(err)) == 0);
+    CHECK(pc_pad_script_add("pass:30", "START,1", err, sizeof(err)) == 0);
+
+    /* Direction A (old-mask kept): pass 10 stages UP, Redux still sees 0xffff -> keep 0xffff even after vblank! */
+    ev.pass = 10; ev.cd = 0; ev.since = 0;
+    mask = pc_pad_script_step(&ev, &changed);
+    CHECK(mask == PC_PAD_UP && changed == 1);
+    pc_pad_phase_step(ev.pass, mask);
+    pc_pad_vblank();
+    pc_hook_pads_update();
+    CHECK(pad_buf_raw(buf0) == 0xFFFFu);
+    /* Pass 11: Redux now sees UP (0xffef) -> UP is visible before Pads_update. */
+    ev.pass = 11;
+    mask = pc_pad_script_step(&ev, &changed);
+    CHECK(mask == PC_PAD_UP && changed == 0);
+    pc_pad_phase_step(ev.pass, mask);
+    pc_hook_pads_update();
+    CHECK(pad_buf_raw(buf0) == (u16)~PC_PAD_UP);
+    /* Pass 13 release: Redux still sees UP (0xffef) -> keep UP through Pads_update even after vblank! */
+    ev.pass = 13;
+    mask = pc_pad_script_step(&ev, &changed);
+    CHECK(mask == 0 && changed == 1);
+    pc_pad_phase_step(ev.pass, mask);
+    pc_pad_vblank();
+    pc_hook_pads_update();
+    CHECK(pad_buf_raw(buf0) == (u16)~PC_PAD_UP);
+    /* Pass 14: Redux now sees 0xffff -> release committed before Pads_update. */
+    ev.pass = 14;
+    mask = pc_pad_script_step(&ev, &changed);
+    CHECK(mask == 0 && changed == 0);
+    pc_pad_phase_step(ev.pass, mask);
+    pc_hook_pads_update();
+    CHECK(pad_buf_raw(buf0) == 0xFFFFu);
+
+    /* Direction B (new-mask early): pass 20 stages CROSS with 0 vblanks, Redux already sees CROSS -> visible before Pads_update without advancing vblanks! */
+    ev.pass = 20;
+    mask = pc_pad_script_step(&ev, &changed);
+    CHECK(mask == PC_PAD_CROSS && changed == 1);
+    vbl_before = pc_clock_vblanks();
+    pc_pad_phase_step(ev.pass, mask);
+    CHECK(pad_buf_raw(buf0) == 0xFFFFu); /* not refreshed until PC_HOOK(pads_update) */
+    pc_hook_pads_update();
+    CHECK(pad_buf_raw(buf0) == (u16)~PC_PAD_CROSS);
+    CHECK(pc_clock_vblanks() == vbl_before);
+    /* Pass 23 release with 0 vblanks, Redux already sees 0xffff -> release visible before Pads_update. */
+    ev.pass = 23;
+    mask = pc_pad_script_step(&ev, &changed);
+    CHECK(mask == 0 && changed == 1);
+    pc_pad_phase_step(ev.pass, mask);
+    pc_hook_pads_update();
+    CHECK(pad_buf_raw(buf0) == 0xFFFFu);
+
+    /* 1-pass pulse (START at pass 30, hold 1) delayed by 1 pass: seen on pass 31, released on pass 32. */
+    ev.pass = 30;
+    mask = pc_pad_script_step(&ev, &changed);
+    CHECK(mask == PC_PAD_START);
+    pc_pad_phase_step(ev.pass, mask);
+    pc_pad_vblank();
+    pc_hook_pads_update();
+    CHECK(pad_buf_raw(buf0) == 0xFFFFu);
+    ev.pass = 31;
+    mask = pc_pad_script_step(&ev, &changed);
+    CHECK(mask == 0);
+    pc_pad_phase_step(ev.pass, mask);
+    pc_hook_pads_update();
+    CHECK(pad_buf_raw(buf0) == (u16)~PC_PAD_START);
+    ev.pass = 32;
+    mask = pc_pad_script_step(&ev, &changed);
+    CHECK(mask == 0);
+    pc_pad_phase_step(ev.pass, mask);
+    pc_hook_pads_update();
+    CHECK(pad_buf_raw(buf0) == 0xFFFFu);
+
+    /* Unscripted trace bits (pass 40 has raw=0xfeff = L2 in trace, script has 0) are never injected. */
+    ev.pass = 40;
+    mask = pc_pad_script_step(&ev, &changed);
+    CHECK(mask == 0);
+    pc_pad_phase_step(ev.pass, mask);
+    pc_pad_vblank();
+    pc_hook_pads_update();
+    CHECK(pad_buf_raw(buf0) == 0xFFFFu);
+
+    CHECK(pc_pad_phase_kept_old() == 3 && pc_pad_phase_early_new() == 6);
+
+    /* 3. Malformed-trace error cases: rejected with a message, leaving the loaded valid trace untouched. */
+    for (i = 0; i < sizeof(bad) / sizeof(bad[0]); i++) {
+        err[0] = 0;
+        CHECK(write_file("bad-phase.trace", bad[i].text) == 1);
+        CHECK(pc_pad_phase_load(path_of("bad-phase.trace"), err, sizeof(err)) == -1);
+        CHECK(strstr(err, "--pad-phase-trace") == err && strstr(err, bad[i].why) != NULL);
+        CHECK(pc_pad_phase_active() == 1 && pc_pad_phase_count() == 15);
+    }
+    CHECK(pc_pad_phase_load(path_of("missing-phase.trace"), err, sizeof(err)) == -1 && strstr(err, "cannot read") != NULL);
+    longline = malloc(5000);
+    CHECK(longline != NULL);
+    memset(longline, ' ', 4900);
+    memcpy(longline + 4900, "P pass=1 raw=0xffff\n", 21);
+    CHECK(write_file("long-phase.trace", longline) == 1);
+    free(longline);
+    CHECK(pc_pad_phase_load(path_of("long-phase.trace"), err, sizeof(err)) == -1 && strstr(err, "longer than") != NULL);
+
+    pc_hooks_set_pads_update(NULL);
+    pc_pad_phase_reset();
+    pc_pad_script_reset();
+    CHECK(!pc_pad_phase_active() && pc_pad_phase_count() == 0);
+}
+
 int main(int argc, char **argv) {
     const char *dir = argc > 1 ? argv[1] : "build/pc/padtest-work";
     struct stat st;
@@ -1833,6 +2044,7 @@ int main(int argc, char **argv) {
     test_pad_script_file();
     test_state_at();
     test_support_at();
+    test_pad_phase();
 
     if (n_failed != 0) {
         printf("pc-padtest: FAIL (%d of %d checks failed)\n", n_failed, n_checks);
