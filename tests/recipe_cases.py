@@ -66,7 +66,7 @@ CASES = [
         (), (), id="expanded-operand",
     ),
     pytest.param(
-        recipe('DIR="$T"', EXPORT, 'rm -rf "$DIR"', RUN),
+        recipe('DIR="$T"', EXPORT, 'rm -rf "$DIR"', "unset DIR", RUN),
         (STALE_EXPORT,), (), id="expanded-removal-stale",
     ),
     pytest.param(
