@@ -11,12 +11,14 @@ from pathlib import Path
 
 import pytest
 
+import recipe_cases
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import recipelint  # noqa: E402
 
 SHA = "a" * 40
-BRIEF = "# Task m7-x\n## Do\n1. Prepare release recipes for the two checks.\n"
+BRIEF = recipe_cases.BRIEF
 HEAD = f"## For the user\nEnvironment: `desktop`.\nRevision: `{SHA}`\n"
 STALE = ['export XDG_CONFIG_HOME="$T/config"', 'rm -rf "$T"']
 
@@ -134,10 +136,11 @@ def test_case1_and_4_messages():
     assert has(found, "L1", NOT_LINE)
 
 
-def test_case13_construct_also_keeps_l2():
-    """the skipped conditional `unset` is no repair: the line is a finding and the stale run after it still is."""
-    found, _ = lint(recipe(*STALE, "false && unset XDG_CONFIG_HOME", "build/pc/pc_game"))
-    assert rules(found) == ["L1", "L2"]
+@pytest.mark.parametrize("body,expected_findings,expected_notes", recipe_cases.CASES)
+def test_shared_recipe_matrix(body, expected_findings, expected_notes):
+    found, notes = recipelint.lint_text(recipe_cases.SECTION + body, recipe_cases.BRIEF)
+    recipe_cases.assert_diagnostics(found, expected_findings)
+    recipe_cases.assert_diagnostics(notes, expected_notes)
 
 
 # ---------------------------------------------------------------- controls kept from r3
@@ -366,33 +369,21 @@ def test_recall_reldry3_r1():
 # ---------------------------------------------------------------- m7-recipelint1 r1 review (fix round r1)
 # Each review case was silent ([], []) or crashed at 433b8b4f03; the format now rejects the shape or keeps it exact.
 def test_review1_wrapper_by_path_is_no_recipe_line():
-    for line in ('/usr/bin/env rm -rf "$T"', '/usr/bin/nice rm -rf "$T"', 'env /bin/rm -rf "$T"', 'env env rm -rf "$T"'):
+    for line in ('/usr/bin/nice rm -rf "$T"', 'env /bin/rm -rf "$T"'):
         found, _ = lint(recipe('export X="$T/c"', line, "build/pc/pc_game"))
         assert has(found, "L1", NOT_LINE), (line, found)
 
 
 def test_review2_option_from_a_variable_is_no_recipe_line():
-    for lines in (["FLAG=-c", 'export X="$T/c"', """bash "$FLAG" 'rm -rf "$T"'""", "build/pc/pc_game"],
-                  ["F=-delete", 'export X="$T/c"', 'find "$T" "$F"', "build/pc/pc_game"],
-                  ["S=clean", 'git "$S" -fdx', "make pc"], ["O=-rf", 'rm "$O" "$T"', "make pc"],
+    for lines in (["F=-delete", 'export X="$T/c"', 'find "$T" "$F"', "build/pc/pc_game"],
+                  ["S=clean", 'git "$S" -fdx', "make pc"],
                   ["O=--version", 'mkdir "$O" -p "$T/c"', "make pc"], ['"$P" x'], ['"${P}m" -rf x'],
                   ['FLAG=-c', 'python3 "$FLAG" x']):
         found, _ = lint(recipe(*lines))
         assert has(found, "L1", NOT_LINE), (lines, found)
 
 
-def test_review3_pipeline_is_no_recipe_line():
-    """no pipelines at all: their parts run at once, so a repair in one part is no repair for another."""
-    found, _ = lint(recipe('export X="$T/c"', 'rm -rf "$T"', 'mkdir -p "$T/c" | build/pc/pc_game'))
-    assert has(found, "L1", "a pipeline"), found
-
-
-def test_review4_inherited_export_kept_symbolically():
-    found, _ = lint(recipe("export XDG_CONFIG_HOME", 'rm -rf "$XDG_CONFIG_HOME"', "build/pc/pc_game"))
-    assert rules(found) == ["L2"] and has(found, "L2", "XDG_CONFIG_HOME still exported"), found
-    # a removal elsewhere: the terminal's value is unknown, so a note, never a pass
-    found, notes = lint(recipe("export XDG_CONFIG_HOME", 'rm -rf "$HOME/.config"', "build/pc/pc_game"))
-    assert found == [] and has(notes, "L2", "exports the terminal's value"), (found, notes)
+def test_review4_inherited_export_repair_and_overrides():
     # repaired, given a value, unset, or unset before the export (exported with no value): clean
     for lines in (["export XDG_CONFIG_HOME", 'rm -rf "$XDG_CONFIG_HOME"', 'mkdir -p "$XDG_CONFIG_HOME"', "make pc"],
                   ["export XDG_CONFIG_HOME", 'rm -rf "$T"', 'XDG_CONFIG_HOME="$HOME/.c"', "make pc"],
