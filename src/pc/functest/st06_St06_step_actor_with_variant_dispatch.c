@@ -86,8 +86,8 @@ static void handler(void *p, unsigned which) {
     sync_record();
     phase = 3;
 }
-static void h0(void *p) { handler(p, 0); }
-static void h1(void *p) { handler(p, 1); }
+static void h0(StgRec *p) { handler(p, 0); }
+static void h1(StgRec *p) { handler(p, 1); }
 static const Ps1FnEntry entries[] = {
     {HANDLER(0), (void (*)(void))h0}, {HANDLER(1), (void (*)(void))h1}
 };
