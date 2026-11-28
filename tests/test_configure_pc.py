@@ -584,7 +584,7 @@ PC_STEP_PROBES = [  # every one names a step somewhere in its raw text, so every
     "echo \"$((1 << 2))\"\npython3 tools/configure_pc.py\n",
     # r3: an escaped blank or operator before `#`, and a `cat` that is a shell function running its heredoc
     "echo \\ #; python3 tools/configure_pc.py\n",
-    "echo \;#; python3 tools/configure_pc.py\n",
+    "echo \\;#; python3 tools/configure_pc.py\n",
     "echo \\(#; python3 tools/configure_pc.py\n",
     "cat() { bash; }\ncat <<'EOF'\npython3 tools/configure_pc.py\nEOF\n",
     # r4: a `#` line inside multiline data that the script then runs (ANSI-C quoting with a backslash-newline, a trimmed heredoc)
@@ -1276,3 +1276,4 @@ def test_build_state_mid_write_failure_preserves_old_state(tmp_path, monkeypatch
     with pytest.raises(OSError, match="synthetic mid-write failure"):
         build_rev.write_state(path)
     assert path.read_text() == old
+    assert not (tmp_path / "state.tmp").exists()
