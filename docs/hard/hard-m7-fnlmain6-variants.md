@@ -1044,7 +1044,7 @@ Individual link 21 / 495 / 708 of 724 B.
 
 ### diag16-signed-operands
 
-Give the first divide its live signed numerator in the former Z-delta variable, or group and type its two numerator operands. The remaining six lines differ in Z and X-square register ownership.
+Give the first divide its live signed numerator in the former Z-delta variable, or group and type its two numerator operands. The starting comparison differed in six lines involving Z and X-square register ownership.
 
 Full unit 16 / 85 / 724 of 724 B.
 Individual link 6 / 35 / 724 of 724 B.
@@ -1074,7 +1074,7 @@ Individual link 6 / 35 / 724 of 724 B.
 
 ### diag16-assign-operands
 
-Give the first divide its live signed numerator in the former Z-delta variable, or group and type its two numerator operands. The remaining six lines differ in Z and X-square register ownership.
+Give the first divide its live signed numerator in the former Z-delta variable, or group and type its two numerator operands. The starting comparison differed in six lines involving Z and X-square register ownership.
 
 Full unit 15 / 85 / 724 of 724 B.
 Individual link 5 / 35 / 724 of 724 B.
@@ -1106,7 +1106,7 @@ Individual link 5 / 35 / 724 of 724 B.
 
 ### diag16-use-axis-pair
 
-Give the first divide its live signed numerator in the former Z-delta variable, or group and type its two numerator operands. The remaining six lines differ in Z and X-square register ownership.
+Give the first divide its live signed numerator in the former Z-delta variable, or group and type its two numerator operands. The starting comparison differed in six lines involving Z and X-square register ownership.
 
 Full unit 45 / 446 / 732 of 724 B.
 Individual link 42 / 431 / 732 of 724 B.
@@ -1137,7 +1137,7 @@ Individual link 42 / 431 / 732 of 724 B.
 
 ### diag16-delay-z
 
-Give the first divide its live signed numerator in the former Z-delta variable, or group and type its two numerator operands. The remaining six lines differ in Z and X-square register ownership.
+Give the first divide its live signed numerator in the former Z-delta variable, or group and type its two numerator operands. The starting comparison differed in six lines involving Z and X-square register ownership.
 
 Full unit 11 / 60 / 724 of 724 B.
 Individual link 1 / 10 / 724 of 724 B.
@@ -1167,7 +1167,7 @@ Individual link 1 / 10 / 724 of 724 B.
 
 ### diag16-reuse-den
 
-Give the first divide its live signed numerator in the former Z-delta variable, or group and type its two numerator operands. The remaining six lines differ in Z and X-square register ownership.
+Give the first divide its live signed numerator in the former Z-delta variable, or group and type its two numerator operands. The starting comparison differed in six lines involving Z and X-square register ownership.
 
 Full unit 16 / 85 / 724 of 724 B.
 Individual link 6 / 35 / 724 of 724 B.

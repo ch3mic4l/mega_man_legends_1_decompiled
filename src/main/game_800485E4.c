@@ -4730,14 +4730,14 @@ s32 func_8005382C(s32 slot, u32 text, s32 entry) {
     record->flags = 1u << 31;
     record->speed = 1;
     record->color = 0;
-    record->sC2 = (u8)entry;
+    record->sC2 = (u8)entry; /* Store the low byte. Dropping the cast changes 10 lines, 476 to 472 B. */
     record->cnt = 0;
     record->x = 0;
     record->y = 0;
     record->wC = 0;
     record->wE = 0;
-    record->colorSet = record->color;
-    entry_byte = entry & 0xFF;
+    record->colorSet = record->color; /* Caching color across its reads changes 8 lines, 476 to 472 B. */
+    entry_byte = entry & 0xFF; /* The text-entry index is a byte. Removing the mask changes 24 lines, 476 to 472 B. */
     if (entry_byte != 0xFF) {
         u32 text_pos = text + PS1_P(u16, text)[entry_byte];
 
@@ -8190,8 +8190,9 @@ void Moji_draw_window_background(MojiSlot *r) {
     u32 opaque_base;
     u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
     u32 pp;
-    s16 yv;
+    s16 yv; /* Widening the signed vertex coordinate changes one line at the same size. */
 
+    /* Caching hB4 changes 19 lines (1964 to 1960 B); caching wcells changes 12 (1964 to 1952 B). */
     r->quad[2] = r->hB4 + r->wcells * 12;
     r->quad[6] = r->hB4 + r->wcells * 12;
     Moji_build_window_prims(r, D_8008AF18[r->endIdx]);
