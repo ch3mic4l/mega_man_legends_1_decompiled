@@ -913,3 +913,9 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st1a 0x8012A6C4` | `MainGate_step_scaled_fade_mode_01_idle` (was `func_8012A6C4`) | func | Behaviour: The linked scaled fade mode table selects this empty callback at D_80138EF4 word 1 (zero-based word offsets). |
 | `st1a 0x8012A6CC` | `MainGate_step_scaled_fade_mode_02_idle` (was `func_8012A6CC`) | func | Behaviour: The linked scaled fade mode table selects this empty callback at D_80138EF4 word 2 (zero-based word offsets). |
 | `st1a 0x801171E0` | `Stg_step_actor_chaser_mode_03_idle` (was `func_801171E0`) | func | Behaviour: Stg_actor_chaser_frame_update calls D_80132AEC[f09]. Mode 3 selects this empty handler. |
+
+### m7-namepass7 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1a 0x8010E5D8` | `Stg_idle_chase_actor_7` (was `Stg_step_near_actor_mode_07_idle`) | func | Behaviour. D_80131E5C[7] returns immediately. Its table shares [3] Stg_actor_chase_until_dash_range, [5] Stg_actor_back_off_facing_player with st09 D_8011E0B4. Same eight-byte body as round 1 st09 `St09_idle_chase_actor_7`. |

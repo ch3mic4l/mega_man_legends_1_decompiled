@@ -1309,3 +1309,7 @@ Individual census/table proposals, applied after exact-section ruling-23 and BAS
 ## m7-namepass2 r1
 
 49 MATCHING definitions (400 linked bytes). See the [per-address evidence](../naming/st1a.md#m7-namepass2-r1).
+
+## m7-namepass7 r1
+
+- `Stg_step_near_actor_mode_07_idle` → `Stg_idle_chase_actor_7` at 0x8010E5D8. D_80131E5C[7] returns immediately. Its table shares [3] Stg_actor_chase_until_dash_range, [5] Stg_actor_back_off_facing_player with st09 D_8011E0B4.
