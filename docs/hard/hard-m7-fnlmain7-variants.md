@@ -2708,7 +2708,7 @@ Linked comparison: 8/340, 52/64. Normal ELF: 3/16 words, 52/64 B, differs.
 
 Compare each published coordinate separately or pass an eight-byte snapshot to the probe. Both probe arguments refer to the same snapshot. Its fourth halfword comes from the image. This is diagnostic: equivalence also depends on aliasing and the untouched vector lane.
 
-Linked comparison: 92/1815, 2648/2616. Normal ELF: link failed (discarded .sdata).
+Linked comparison: 92/1815, 2648/2616. Normal ELF: link failed (undefined D_800B51DE).
 
 ```diff
 --- BASE/src/main/game_80037534.c
@@ -2726,7 +2726,7 @@ Linked comparison: 92/1815, 2648/2616. Normal ELF: link failed (discarded .sdata
 
 Compare each published coordinate separately or pass an eight-byte snapshot to the probe. Both probe arguments refer to the same snapshot. Its fourth halfword comes from the image. This is diagnostic: equivalence also depends on aliasing and the untouched vector lane.
 
-Linked comparison: 114/3007, 2680/2616. Normal ELF: link failed (discarded .sdata).
+Linked comparison: 114/3007, 2680/2616. Normal ELF: link failed (undefined D_800B51DE).
 
 ```diff
 --- BASE/src/main/game_80037534.c

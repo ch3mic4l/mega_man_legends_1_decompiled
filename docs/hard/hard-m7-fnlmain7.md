@@ -78,7 +78,7 @@ Each trial link opens its measured C changes, figures and rationale. A prior “
 
 ## Promotion
 
-Stage_idx_break_cell_step (648 B) uses the declared IdxRecord fields and the upper 16 bits of StgNode.key. The ordinary shift form matched all 162 words and the whole .main. Its normal tools/diff.py comparison matched. There is no same-file sibling supporting this pad for plain MATCHING. P3 admits the explicit frame-pad FAKEMATCH. The no-pad control changed four frame operands. The alternate field-only match still had an incompatible halfword read. Only shift-raw-frame was promoted (99cdcfc30b).
+Stage_idx_break_cell_step (648 B) uses the declared IdxRecord fields and the upper 16 bits of StgNode.key. The ordinary shift form matched all 162 words and the whole .main. Its normal tools/diff.py comparison matched. There is no same-file sibling supporting this pad for plain MATCHING. P3 admits the explicit frame-pad FAKEMATCH. The no-pad control changed four frame operands. The alternate field-only match still had an incompatible halfword read. Only shift-raw-frame was promoted (99cdcfc30b). Commit 262a0facf7 placed its marker on one line for the tier parser, and bcfac99999 documented the measured index widths without changing the body tokens.
 
 ## Private matches and ruling proposals
 
@@ -92,7 +92,7 @@ Stage_idx_break_cell_step (648 B) uses the declared IdxRecord fields and the upp
 
 **Boot globals.** Boot_start_title_task (64 B) previously matched privately with a D1 small-data configuration amendment. Its three zero stores require absolute addressing. A configuration change affects other users of the symbols. The three task-record clear forms all missed in the normal link. Retain FUNCTIONAL pending the named configuration ruling.
 
-**Camera vector.** Camera_scene_step (2,616 B) previously matched privately with separate gp halfword symbols and paired reads. The collision helper snapshots eight bytes from each input, including the halfword after the three coordinates. A three-component proof alone is insufficient. The scalar position and eight-byte snapshot trials all missed. Require eight-byte storage, defined position reads and residue treatment before accepting this form.
+**Camera vector.** Camera_scene_step (2,616 B) previously matched privately with separate gp halfword symbols and paired reads. The collision helper snapshots eight bytes from each input, including the halfword after the three coordinates. A three-component proof alone is insufficient. The snapshot alone differed at 2652/2616 B. Both scalar position forms referenced D_800B51DE, which the normal link could not resolve. Require eight-byte storage, defined position reads and residue treatment before accepting this form.
 
 ## Carried
 
