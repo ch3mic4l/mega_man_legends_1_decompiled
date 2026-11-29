@@ -31,7 +31,10 @@ fi
 # (merge base, release block merge, commit message) read; the conflict scratch files go to a temporary folder of this run (they went to a
 # fixed scratchpad of an old orchestrator session, which a reboot or cleanup deletes)
 SHA=$(git rev-parse --verify -q "$SHA^{commit}") || { echo "mergetip.sh: $2 names no commit"; exit 2; }
-S=$(mktemp -d); trap 'rm -rf "$S"' EXIT
+S=$(mktemp -d) || exit 1
+trap 'rm -rf "$S"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 TR="
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -350,14 +353,60 @@ check_failed() {
 # Read both modes so additions, removals, moves and re-pins all count. Explicit checkout uses the index pin.
 git diff --cached --raw --no-renames --ignore-submodules=none HEAD > "$S/gitlinks" 2>> "$L" \
   || check_failed "submodule update: cannot inspect staged gitlinks"
-submodules_changed=0
-update_submodules() {
-  # Without --force, checkout retains compatible local patches and refuses to overwrite conflicting ones.
-  git submodule update --init --recursive --checkout >> "$L" 2>&1 < /dev/null
+set_maspsx_patches() {
+  [ ! -e tools/maspsx/.git ] || MASPSX_PATCH_DIR="$2" tools/maspsx-patch.sh "$1"
 }
-if grep -qE '^(:160000 |:[0-9]{6} 160000 )' "$S/gitlinks"; then
-  submodules_changed=1
-  update_submodules || check_failed "submodule update: git submodule update --init --recursive --checkout"
+restore_submodules() {
+  local entry mode kind pin path current failed=0
+  if [ "$patch_phase" = candidate ]; then
+    set_maspsx_patches revert-applied "$S/candidate-patches" || failed=1
+  fi
+  # The real index may still hold the candidate pins. Use the original tree's gitlinks
+  # directly so restoration also works if the candidate removed a .gitmodules entry.
+  while IFS= read -r -d '' entry; do
+    IFS=' ' read -r mode kind pin <<< "${entry%%$'\t'*}"
+    path=${entry#*$'\t'}
+    [ "$mode" = 160000 ] && [ -e "$path/.git" ] || continue
+    if ! current=$(git -C "$path" rev-parse HEAD) ||
+       { [ "$current" != "$pin" ] && ! git -C "$path" checkout --detach "$pin"; } ||
+       ! git -C "$path" submodule update --init --recursive --checkout < /dev/null; then
+      failed=1
+    fi
+  done < "$S/original-tree"
+  set_maspsx_patches apply "$S/original-patches/tools/maspsx-patches" || failed=1
+  return "$failed"
+}
+finish_submodule_update() {
+  local rc=$?
+  trap '' INT TERM
+  if [ "$rc" != 0 ] && [ "$(git rev-parse HEAD)" = "$submodule_base" ] &&
+     ! restore_submodules >> "$L" 2>&1; then
+    echo "CHECK FAILED (submodule restore: could not restore original pins and patches; see $L)" | tee -a "$L"
+  fi
+  rm -rf "$S"
+  exit "$rc"
+}
+if grep -qE '^(:160000 |:[0-9]{6} 160000 )' "$S/gitlinks" ||
+   ! git diff --cached --quiet HEAD -- tools/maspsx-patches; then
+  submodule_base=$(git rev-parse HEAD) && git ls-tree -rz "$submodule_base" > "$S/original-tree" ||
+    check_failed "submodule update: cannot read original pins"
+  mkdir -p "$S/original-patches" "$S/candidate-patches" || check_failed "submodule update: cannot prepare patch snapshots"
+  if git cat-file -e "$submodule_base:tools/maspsx-patches" 2>/dev/null; then
+    (set -o pipefail; git archive "$submodule_base" tools/maspsx-patches | tar -x -C "$S/original-patches") >> "$L" 2>&1 ||
+      check_failed "submodule update: cannot read original maspsx patches"
+  fi
+  if [ -d tools/maspsx-patches ]; then
+    cp -R tools/maspsx-patches/. "$S/candidate-patches" || check_failed "submodule update: cannot save staged maspsx patches"
+  fi
+  patch_phase=original
+  trap finish_submodule_update EXIT
+  set_maspsx_patches revert "$S/original-patches/tools/maspsx-patches" >> "$L" 2>&1 ||
+    check_failed "submodule update: cannot revert maspsx patches"
+  git submodule update --init --recursive --checkout >> "$L" 2>&1 < /dev/null ||
+    check_failed "submodule update: git submodule update --init --recursive --checkout"
+  patch_phase=candidate
+  set_maspsx_patches apply "$S/candidate-patches" >> "$L" 2>&1 ||
+    check_failed "submodule update: cannot apply maspsx patches"
 fi
 { nice .venv/bin/python configure.py --version us $FS && nice ninja -j16 && nice ninja -j16 expected && nice make check && nice make pc-check; } >> "$L" 2>&1 \
   || check_failed
@@ -371,9 +420,6 @@ if ! nice .venv/bin/python tools/orch/mergetests.py --base HEAD --failed "$S/mt.
   ids=$(tr '\n' ' ' < "$S/mt.failed" 2>/dev/null | cut -c1-300)
   if git merge --abort >> "$L" 2>&1; then
     ab="merge aborted, nothing committed"
-    if [ "$submodules_changed" = 1 ] && ! update_submodules; then
-      ab="$ab; submodule restore failed: run git submodule update --init --recursive --checkout"
-    fi
   else
     ab="git merge --abort failed: merge left staged"
   fi

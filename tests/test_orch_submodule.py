@@ -40,8 +40,9 @@ def checkout(tmp_path, monkeypatch):
     git(repo, "init", "-qb", "integration")
     for directory in ("tools/orch", ".team/orch", ".venv/bin"):
         (repo / directory).mkdir(parents=True)
-    for script in ("tools/orch/mergetip.sh", "tools/orch/gate.sh", "tools/mml_temp.py"):
+    for script in ("tools/orch/mergetip.sh", "tools/orch/gate.sh", "tools/mml_temp.py", "tools/maspsx-patch.sh"):
         shutil.copyfile(ROOT / script, repo / script)
+    (repo / "tools/maspsx-patch.sh").chmod(0o755)
     (repo / ".gitignore").write_text(".team/\n.venv/\n")
     commit(repo, "base")
 
@@ -61,12 +62,21 @@ if [[ "$1" = configure.py ]]; then
         [[ "$(git -C tools/libchdr rev-parse HEAD)" = "$EXPECT_PIN" &&
            -f tools/libchdr/CMakeLists.txt ]] || exit 42
     fi
+    if [[ -n "$EXPECT_MASPSX" ]]; then
+        [[ "$(cat tools/maspsx/patchable.txt)" = "$EXPECT_MASPSX" ]] || exit 43
+    fi
 elif [[ "$1" = tools/orch/mergetests.py && -n "$FAIL_PYTEST" ]]; then
     exit 1
 fi
 """)
     for path in (bins / "ninja", bins / "make", repo / "tools/orch/gate_pytest.sh"):
-        write_script(path, 'echo "build $*" >> .team/calls\n')
+        write_script(path, '''
+echo "build $*" >> .team/calls
+if [[ -n "$INTERRUPT_BUILD" && "$*" = "$INTERRUPT_BUILD" ]]; then
+    kill -TERM "$PPID"
+fi
+[[ -z "$FAIL_BUILD" || "$*" != "$FAIL_BUILD" ]]
+''')
     monkeypatch.setenv("PATH", f"{bins}:{os.environ['PATH']}")
     return repo, origin, old, new
 
@@ -151,11 +161,109 @@ def test_merge_repin_preserves_local_patch(checkout, pytest_failure):
     if pytest_failure:
         assert result.returncode == 1 and "merge aborted, nothing committed" in result.stdout
         assert git(repo, "rev-parse", "HEAD") == base
-        assert git(repo / SUB, "rev-parse", "HEAD") == old and calls(repo)[-1] == "update"
+        assert git(repo / SUB, "rev-parse", "HEAD") == old
     else:
         assert result.returncode == 0, result.stdout + result.stderr
         assert git(repo, "rev-parse", "HEAD^2") == tip
         assert git(repo / SUB, "rev-parse", "HEAD") == new
+
+
+@pytest.mark.parametrize("interrupt", [False, True], ids=["build-fails", "term"])
+def test_held_merge_restores_original_pin_before_hand_abort(checkout, interrupt):
+    repo, origin, old, new = checkout
+    base = add_submodule(repo, origin, old)
+    git(repo, "checkout", "-qb", "lane")
+    git(repo / SUB, "checkout", "-q", new)
+    tip = commit(repo, "repin")
+    git(repo, "checkout", "-q", "integration")
+    git(repo / SUB, "checkout", "-q", old)
+
+    result = merge(repo, EXPECT_PIN=new, **{"INTERRUPT_BUILD" if interrupt else "FAIL_BUILD": "pc"})
+
+    if interrupt:
+        assert result.returncode == 143
+    else:
+        assert result.returncode == 1 and "CHECK FAILED (make pc)" in result.stdout
+    assert git(repo, "rev-parse", "HEAD") == base
+    assert git(repo, "rev-parse", "MERGE_HEAD") == tip
+    assert git(repo, "rev-parse", f":{SUB}") == new
+    assert git(repo / SUB, "rev-parse", "HEAD") == old
+    git(repo, "merge", "--abort")
+    assert git(repo, "status", "--porcelain") == ""
+
+
+def write_maspsx_patch(repo, patched):
+    sub = repo / "tools/maspsx"
+    source = sub / "patchable.txt"
+    source.write_text(f"{patched}\n")
+    patch = repo / "tools/maspsx-patches/local.patch"
+    patch.parent.mkdir(exist_ok=True)
+    patch.write_text(git(sub, "diff", "--", source.name) + "\n")
+    git(sub, "restore", "--", source.name)
+    return patch
+
+
+@pytest.mark.parametrize("failure", ["", "pc", "pytest", "patch"])
+def test_merge_reapplies_maspsx_patch_set_at_each_pin(checkout, failure):
+    repo, origin, old, _ = checkout
+    (origin / "patchable.txt").write_text("new upstream\n")
+    new = commit(origin, "overlapping new pin")
+    add_submodule(repo, origin, old, path="tools/maspsx")
+    sub = repo / "tools/maspsx"
+    patch = write_maspsx_patch(repo, "old patched")
+    base = commit(repo, "old patch set")
+    git(repo, "checkout", "-qb", "lane")
+    git(sub, "checkout", "-q", new)
+    if failure != "patch":
+        write_maspsx_patch(repo, "new patched")
+    tip = commit(repo, "new pin and patch set")
+    git(repo, "checkout", "-q", "integration")
+    git(sub, "checkout", "-q", old)
+    git(sub, "apply", str(patch))
+
+    result = merge(repo, EXPECT_MASPSX="new patched", FAIL_BUILD="pc" if failure == "pc" else "",
+                   FAIL_PYTEST="1" if failure == "pytest" else "")
+
+    log = (repo / ".team/orch/mergetip.log").read_text()
+    assert "maspsx-patch: reverted local.patch" in log
+    assert "maspsx-patch: applied local.patch" in log
+    if failure:
+        assert result.returncode == 1
+        assert "submodule restore:" not in result.stdout
+        assert git(repo, "rev-parse", "HEAD") == base
+        assert git(sub, "rev-parse", "HEAD") == old
+        assert (sub / "patchable.txt").read_text() == "old patched\n"
+        if failure == "pytest":
+            assert "merge aborted, nothing committed" in result.stdout
+            assert git(repo, "status", "--porcelain") == ""
+        else:
+            assert git(repo, "rev-parse", "MERGE_HEAD") == tip
+            assert git(repo, "rev-parse", ":tools/maspsx") == new
+            reason = "make pc" if failure == "pc" else "submodule update: cannot apply maspsx patches"
+            assert f"CHECK FAILED ({reason})" in result.stdout
+    else:
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert git(repo, "rev-parse", "HEAD^2") == tip
+        assert git(sub, "rev-parse", "HEAD") == new
+        assert (sub / "patchable.txt").read_text() == "new patched\n"
+
+
+@pytest.mark.parametrize("already_applied", [False, True])
+def test_gate_applies_maspsx_patches_before_configuring(checkout, already_applied):
+    repo, origin, old, _ = checkout
+    add_submodule(repo, origin, old, path="tools/maspsx")
+    patch = write_maspsx_patch(repo, "gate patched")
+    commit(repo, "gate patch set")
+    if already_applied:
+        git(repo / "tools/maspsx", "apply", str(patch))
+
+    run(repo, "gate.sh", "1", EXPECT_MASPSX="gate patched")
+
+    log = (repo / ".team/orch/gate1.log").read_text()
+    assert "maspsx-patch: applied local.patch" in log
+    if already_applied:
+        assert "maspsx-patch: reverted local.patch" in log
+    assert log.splitlines()[-1].startswith("GATE60 GREEN ")
 
 
 def test_merge_without_gitlink_changes_skips_update(checkout):

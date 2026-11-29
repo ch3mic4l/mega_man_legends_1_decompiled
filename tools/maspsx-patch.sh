@@ -12,6 +12,8 @@
 #   status   prints applied/pending per patch; exits 1 if any is not applied, or if the submodule
 #            differs from the pinned commit plus the patches in any other way (edited file, staged
 #            change or untracked file). `ignore = dirty` hides those from the superproject's status.
+#   revert-applied  rollback after a failed apply: reverse applied patches, skipping incompatible ones.
+# MASPSX_PATCH_DIR can select a snapshot of the patch files for a merge or its rollback.
 #
 # The submodule's working tree stays modified on purpose (we never commit inside it and never move
 # the pin); .gitmodules sets `ignore = dirty` so the superproject's `git status` stays clean, while a
@@ -20,6 +22,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SUB="$ROOT/tools/maspsx"
+PATCH_DIR="${MASPSX_PATCH_DIR:-$ROOT/tools/maspsx-patches}"
 MODE="${1:-apply}"
 
 die() {
@@ -27,7 +30,7 @@ die() {
   exit 1
 }
 
-mapfile -t PATCHES < <(compgen -G "$ROOT/tools/maspsx-patches/*.patch" | sort)
+mapfile -t PATCHES < <(compgen -G "$PATCH_DIR/*.patch" | sort)
 
 sub_ready() { [[ -e "$SUB/.git" ]]; }
 
@@ -81,7 +84,7 @@ case "$MODE" in
       fi
     done
     ;;
-  revert)
+  revert|revert-applied)
     sub_ready || exit 0
     for ((i = ${#PATCHES[@]} - 1; i >= 0; i--)); do
       p="${PATCHES[$i]}"
@@ -90,7 +93,7 @@ case "$MODE" in
         0) git -C "$SUB" apply --reverse "$p" || die "reverting $(basename "$p") failed"
            echo "maspsx-patch: reverted $(basename "$p")" ;;
         1) echo "maspsx-patch: $(basename "$p") not applied" ;;
-        *) die "$(basename "$p") neither applies nor is applied to tools/maspsx" \
+        *) [[ "$MODE" = revert-applied ]] || die "$(basename "$p") neither applies nor is applied to tools/maspsx" \
              "(submodule edited by hand? check 'git -C tools/maspsx diff')" ;;
       esac
     done
@@ -117,6 +120,6 @@ case "$MODE" in
     exit "$bad"
     ;;
   *)
-    die "usage: tools/maspsx-patch.sh [apply|revert|status]"
+    die "usage: tools/maspsx-patch.sh [apply|revert|status|revert-applied]"
     ;;
 esac
