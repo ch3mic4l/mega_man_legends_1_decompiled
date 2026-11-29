@@ -1218,9 +1218,8 @@ void St0b_step_animation_2_script_cues(StgRec *rec) {
     }
 }
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80103238(StgRec *unused) {}
+/* Slot 4 of the animation script table D_8011A570 returns without updating the record. */
+void St0b_idle_animation_script_4(StgRec *unused) {}
 
 /* Starts animation 3 and the opening script row on entry.
  * At each listed scene tick, sets up the paired scripts for that cue. */
@@ -1521,9 +1520,8 @@ void Stg_step_lake_actor_timed_cues(StgRec *actor) {
     }
 }
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80103BC0(StgRec *unused) {}
+/* Slot 7 of the lake cued actor table D_8011A75C returns without updating the record. */
+void St0b_idle_lake_cued_actor_7(StgRec *unused) {}
 
 extern s32 D_8011A8D0[];
 extern s32 D_8011A904[];
@@ -3290,7 +3288,7 @@ void St0b_free_multi_part_actor_and_child_70B0(void *rec) {
 extern u32 D_8011ABEC[];
 
 /* Class handler (D_801190D0[2]): calls the mode handler D_8011ABEC[f09] (St0b_init_actor_anim_0_mode_1, St0b_step_drift_x_and_up,
- * St0b_init_actor_rowtab_mode_3, func_80107298) with the record and the address of the block at +0x380, then the animation tick
+ * St0b_init_actor_rowtab_mode_3, St0b_idle_drift_actor_3) with the record and the address of the block at +0x380, then the animation tick
  * func_80032488 when f0D is 0. */
 void St0b_step_actor_modes_and_anim(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
@@ -3353,9 +3351,8 @@ void St0b_init_actor_rowtab_mode_3(StgRec *rec, s32 *table_out) {
     PS1_LOW_IF_NULL(u8, table)[0xC] = 7; /* PS1-layout: byte 0xC of the row table; the asm writes it unchecked, so a NULL table writes RAM byte 0xC */
 }
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80107298(StgRec *unused, s32 *unused1) {}
+/* Slot 3 of the drift actor table D_8011ABEC returns without updating the record. */
+void St0b_idle_drift_actor_3(StgRec *unused, s32 *unused1) {}
 
 extern u32 D_8011B170[];
 

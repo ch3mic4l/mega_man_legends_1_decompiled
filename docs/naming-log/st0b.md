@@ -582,3 +582,13 @@ Applied m7-stgapply29 r1 proposal `st0b:func_80103D5C` -> `St0b_step_mode_and_pa
 | `0x80109B68` | `Stg_near_stand_anim` | Behaviour (m7-namepass1 r1). Near-actor stand and idle handlers store the result in fAC. Returns animation index 1 for low-byte kind 0x11 and 0 otherwise. All 13 in-scope copies have the same 16 linked bytes. |
 | `0x8010E8A0` | `Stg_dispatch_homing_shot_state` | Behaviour (m7-namepass1 r1). The linked `D_8011B610` table selects the handler by `f08`. The table starts and steps the homing shot. |
 | `0x801134F0` | `Stg_dispatch_fading_particle_state` | Behaviour (m7-namepass1 r1). The linked `D_8011BC60` table selects the handler by `f08`. The handlers initialize the particle, fade it and defer release. |
+
+## m7-namepass4 r1
+
+| Address | Name | Evidence |
+|---|---|---|
+| `st0b 0x80103238` | `St0b_idle_animation_script_4` (was `func_80103238`) | Behaviour: Slot 4 of the animation script table D_8011A570 returns without updating the record. |
+| `st0b 0x80103BC0` | `St0b_idle_lake_cued_actor_7` (was `func_80103BC0`) | Behaviour: Slot 7 of the lake cued actor table D_8011A75C returns without updating the record. |
+| `st0b 0x80107298` | `St0b_idle_drift_actor_3` (was `func_80107298`) | Behaviour: Slot 3 of the drift actor table D_8011ABEC returns without updating the record. |
+| `st0b 0x8010F0FC` | `Stg_idle_homing_shot_2` (was `func_8010F0FC`) | Behaviour: Slot 2 of the homing shot table D_8011B610 returns without updating the record. |
+| `st0b 0x8010F158` | `Stg_idle_homing_shot_sound_0` (was `func_8010F158`) | Behaviour: Slot 0 of the homing shot sound table D_8011B5F8 returns without updating the record. |
