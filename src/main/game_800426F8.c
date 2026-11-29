@@ -622,13 +622,11 @@ void Projectile_init_homing(u8 *projectile) {
     Projectile_homing_setup_nop(projectile, &launch_rotation);
     projectile[9] = 0;
     projectile[8] += 1;
-    /* PS1-layout: byte +0xA selects the render flags at +0x1A/+0x32. */
+    /* PS1-layout: byte +0xA selects the current and previous render flags at +0x1A/+0x32. */
     if (projectile[0xA] != 0) {
-        /* PS1-layout: current and previous render flags at +0x1A/+0x32. */
         *(u16 *)(projectile + 0x1A) = 0x6208;
         *(u16 *)(projectile + 0x32) = 0x6208;
     } else {
-        /* PS1-layout: current and previous render flags at +0x1A/+0x32. */
         *(u16 *)(projectile + 0x1A) = 0x4208;
         *(u16 *)(projectile + 0x32) = 0x4208;
     }
