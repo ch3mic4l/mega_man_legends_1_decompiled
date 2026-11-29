@@ -6,6 +6,8 @@ Elapsed work through the ledger: about 28 minutes of hand trials and promotion w
 
 `tools/diff.py --nonmatching` figures give differing lines / score / candidate bytes → expected bytes. Equal extents are shown for results with no size delta. “Normal” is a private standard linked comparison with the candidate C replacing the asm wrapper.
 
+The [C variant appendix](hard-m7-fnlstage3-variants.md) preserves the source diffs for all 80 diagnostic variants and documents the 10 private normal links.
+
 | Row and translation unit | BASE diagnostic | Cause in the listing | Hand trials and private linked evidence | Disposition to apply at merge |
 |---|---:|---|---|---|
 | P001 `Stg_entry_setup`, `src/ovl/st00/text.c` | 0 / 0 / 524 → 524 B (MATCH) | Rectangle width views and narrowed UI calls produce the diagnostic match. The genuine x/y/w/h/word row changes argument staging. | typed rectangle row (54 / 3720 / 492 → 524 B) | Retain FUNCTIONAL. Prove compatible UI calls and the rectangle table extent. |
