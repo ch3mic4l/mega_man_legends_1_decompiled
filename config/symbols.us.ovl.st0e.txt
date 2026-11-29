@@ -276,3 +276,5 @@ St0e_idle_tile_tilt_2 = 0x80108574; // type:func
 St0e_idle_object_kind_5 = 0x8010859C; // type:func
 St0e_idle_object_kind_6 = 0x801085A4; // type:func
 St0e_idle_object_kind_7 = 0x801085AC; // type:func
+Stg_step_subtype_3_idle = 0x8010B1A0; // type:func
+Stg_step_subtype_5_idle = 0x8010B4C4; // type:func

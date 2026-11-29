@@ -1108,8 +1108,9 @@ void St13_dispatch_burst_object_b(StgFx *hdr) {
     PS1_FN(StgFn, D_80117764[obj->f08])(obj);
 }
 
-/* Does nothing (empty body). */
-void func_80106E10(StgFx *fx) {}
+/* Subtype 3 of D_80117720, the table Stg_dispatch_subtype_b calls by an object's subtype byte f3 (the same eight
+ * slots as st0e's D_80110604): an empty step, so a subtype-3 object does nothing. */
+void Stg_step_subtype_3_idle(StgFx *fx) {}
 
 typedef void StgFnU8(u8 *);
 
@@ -1225,8 +1226,9 @@ void Stg_player_contact_release(StgRec *rec) {
     Pool_defer_classE0_free((u8 *)rec);
 }
 
-/* Does nothing (empty body). */
-void func_80107134(StgFx *fx) {}
+/* Subtype 5 of D_80117720 (Stg_dispatch_subtype_b, by f3), between Stg_player_contact_frame_update and
+ * Stg_hit_switch_frame_update: an empty step, as in st0e. */
+void Stg_step_subtype_5_idle(StgFx *fx) {}
 
 extern u32 D_80117790[];
 

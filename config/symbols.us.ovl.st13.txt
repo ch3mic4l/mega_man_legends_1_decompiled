@@ -375,3 +375,5 @@ St13_dispatch_player_area_trigger_states = 0x80107DA0; // type:func
 St13_dispatch_five_tile_animation = 0x80114620; // type:func
 St13_dispatch_life_refill = 0x80114960; // type:func
 St13_dispatch_boss_trio_controller = 0x80114B8C; // type:func
+Stg_step_subtype_3_idle = 0x80106E10; // type:func
+Stg_step_subtype_5_idle = 0x80107134; // type:func

@@ -473,3 +473,10 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st0e 0x8010859C` | `St0e_idle_object_kind_5` (was `func_8010859C`) | func | Behaviour: Slot 5 of the object kind table D_801104B0 returns without updating the record. |
 | `st0e 0x801085A4` | `St0e_idle_object_kind_6` (was `func_801085A4`) | func | Behaviour: Slot 6 of the object kind table D_801104B0 returns without updating the record. |
 | `st0e 0x801085AC` | `St0e_idle_object_kind_7` (was `func_801085AC`) | func | Behaviour: Slot 7 of the object kind table D_801104B0 returns without updating the record. |
+
+### m7-namepass6 r1
+
+| Address | Name | Kind | Source |
+| --- | --- | --- | --- |
+| `st0e 0x8010B1A0` | `Stg_step_subtype_3_idle` (was `func_8010B1A0`) | func | Behaviour (m7-namepass6 r1): slot 3 of D_80110604, which Stg_dispatch_subtype calls by the subtype byte f3 (slots 0-2 St0e_dispatch_entry_object / _burst_object / _burst_object_b, 4 Stg_player_contact_frame_update, 6 Stg_hit_switch_frame_update, 7 Stg_switch_gate_frame_update). Empty body. Family (8 B, identical asm): st13 0x80106E10 (D_80117720[3], same eight slots), applied in the same commit; st14 0x801032E0 (D_801154E0[3]) off-unit. |
+| `st0e 0x8010B4C4` | `Stg_step_subtype_5_idle` (was `func_8010B4C4`) | func | Behaviour (m7-namepass6 r1): slot 5 of D_80110604 (Stg_dispatch_subtype, by f3), between Stg_player_contact_frame_update and Stg_hit_switch_frame_update. Empty body. Family: st13 0x80107134 (D_80117720[5]) in the same commit; st14 0x80103604 off-unit. |

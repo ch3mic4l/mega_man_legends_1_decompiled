@@ -327,3 +327,9 @@ Stg_title_controller_phase_4_start_row_5 from m7-stgpair10 r1: 104 B per copy; p
 | `st0e 0x8010859C` | `St0e_idle_object_kind_5` (was `func_8010859C`) | Behaviour: Slot 5 of the object kind table D_801104B0 returns without updating the record. |
 | `st0e 0x801085A4` | `St0e_idle_object_kind_6` (was `func_801085A4`) | Behaviour: Slot 6 of the object kind table D_801104B0 returns without updating the record. |
 | `st0e 0x801085AC` | `St0e_idle_object_kind_7` (was `func_801085AC`) | Behaviour: Slot 7 of the object kind table D_801104B0 returns without updating the record. |
+
+## m7-namepass6 r1
+
+Naming pass round 2 (queue task mml-m7-namepass6-r1, branch farmhits); rows in `docs/naming/st0e.md` under `### m7-namepass6 r1`.
+- `st0e:func_8010B1A0` -> `Stg_step_subtype_3_idle`: subtype table slot 3; empty; family with st13 0x80106E10.
+- `st0e:func_8010B4C4` -> `Stg_step_subtype_5_idle`: subtype table slot 5; empty; family with st13 0x80107134.

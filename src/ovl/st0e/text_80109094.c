@@ -1047,8 +1047,10 @@ void St0e_dispatch_burst_object_b(StgFx *hdr) {
     PS1_FN(StgFn, D_80110648[obj->f08])(obj);
 }
 
-/* Empty handler; the argument is unused. */
-void func_8010B1A0(StgFx *unused) {}
+/* Subtype 3 of D_80110604, the table Stg_dispatch_subtype calls by an object's subtype byte f3 (0-2 the entry and
+ * burst dispatchers, 4 Stg_player_contact_frame_update, 6-7 the hit switch and switch gate): an empty step, so a
+ * subtype-3 object does nothing. The same slot and body as st13's copy. */
+void Stg_step_subtype_3_idle(StgFx *unused) {}
 
 /* Calls D_8011065C[f08](rec) as a StgFn, then RotMatrixYXZ(SVECTOR at +0x30, MATRIX at +0x18) and ScaleMatrix with
  * a vector of three 0x1000. */
@@ -1155,8 +1157,9 @@ void Stg_player_contact_release(StgRec *rec) {
     Pool_defer_classE0_free((u8 *)rec);
 }
 
-/* Empty handler; the argument is unused. */
-void func_8010B4C4(StgFx *unused) {}
+/* Subtype 5 of D_80110604 (Stg_dispatch_subtype, by f3), between Stg_player_contact_frame_update and
+ * Stg_hit_switch_frame_update: an empty step. The same slot and body as st13's copy. */
+void Stg_step_subtype_5_idle(StgFx *unused) {}
 
 extern u32 D_80110674[];
 typedef void StgFnU8(u8 *);
