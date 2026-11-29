@@ -25,22 +25,41 @@ def test_s20_acceptance_constants():
                           2000, 2500, 3150, 4000, 5000, 6300, 8000, 10000)
 
 
-def test_s20_cadence_aligns_tick_events():
-    anchor = 57
+@pytest.mark.parametrize("cadence_scale", [False, True])
+def test_s20_cadence_aligns_tick_events(monkeypatch, cadence_scale):
+    anchor = 2 * wc.ENV
     ticks = (10, 100, 450, 550)
     redux_events = [round(tick * 564398 / 768) for tick in ticks]
     native_events = [tick * 735 for tick in ticks]
     redux = [0] * (anchor + 10 * RATE)
+    native = [0] * (10 * RATE)
     for event in redux_events:
         redux[anchor + event] = 10000
-    scaled, inverted = wc.scale_reference((redux, [-x for x in redux]), anchor, 0, 10 * RATE)
+    for event in native_events:
+        native[event] = 10000
 
-    for raw, expected, drift in zip(redux_events, native_events, (1, 11, 48, 59)):
-        actual = max(range(expected - 2, expected + 3), key=scaled.__getitem__)
-        assert expected - raw == drift
-        assert redux[anchor + raw] == 10000
-        assert abs(actual - expected) <= 1 and scaled[actual] > 6000
-        assert inverted[actual] == -scaled[actual]
+    # Hold the envelope anchor fixed and inspect the samples the comparison scores.
+    monkeypatch.setattr(wc, "align", lambda *_: (anchor // wc.ENV, 1.0))
+    scored_reference = []
+    compare_rms = wc.compare_rms
+
+    def record_rms(nat, reference, start, floor, lags=()):
+        scored_reference.append(tuple(channel[start:start + len(nat[0])] for channel in reference))
+        return compare_rms(nat, reference, start, floor, lags)
+
+    redux_stereo = (redux, [-x for x in redux])
+    monkeypatch.setattr(wc, "compare_rms", record_rms)
+    wc.compare(redux_stereo, (native, native), 0, 10, -60, cadence_scale=cadence_scale)
+    [(left, right)] = scored_reference
+
+    for expected, drift in zip(native_events, (1, 11, 48, 59)):
+        peak = max(range(expected - drift - 2, expected + 3), key=left.__getitem__)
+        if cadence_scale:
+            assert abs(peak - expected) <= 1
+        else:
+            assert peak == expected - drift
+        assert left[peak] > 6000
+        assert right[peak] == -left[peak]
 
 
 def signal(seconds, seed):
