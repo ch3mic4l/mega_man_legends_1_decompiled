@@ -13,11 +13,21 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 PROGRAM = ROOT / "build/pc/pc_game"
+LAUNCHER_DEMO = ROOT / "build/pc/pc_launcher_demo"
 CHD = ROOT / "disks/us/MEGAMAN_LEGENDS.chd"
 
 
 def run(args, **kwargs):
     return subprocess.run([str(a) for a in args], capture_output=True, text=True, timeout=30, **kwargs)
+
+
+@pytest.mark.skipif(not LAUNCHER_DEMO.is_file(), reason="build pc_launcher_demo first")
+def test_launcher_demo_warns_about_invalid_scale(tmp_path):
+    p = run([LAUNCHER_DEMO, "--test"], env={**os.environ, "TMPDIR": str(tmp_path)})
+    assert p.returncode == 0, p.stdout + p.stderr
+    prefix = f"pc_game: config {tmp_path}/launcher-"
+    suffix = "/settings.ini:3: invalid scale; using default"
+    assert any(line.startswith(prefix) and line.endswith(suffix) for line in p.stderr.splitlines()), p.stderr
 
 
 @pytest.fixture(scope="module")
