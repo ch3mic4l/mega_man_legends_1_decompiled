@@ -16,6 +16,13 @@ SPEC.loader.exec_module(wc)
 RATE = wc.RATE
 
 
+def test_s20_acceptance_constants():
+    assert (wc.RATE, wc.ENV, wc.WIN) == (44100, 441, 4410)
+    assert (wc.RMS_DB, wc.BAND_DB, wc.NFFT) == (1.0, 3.0, 8192)
+    assert wc.CENTRES == (100, 125, 160, 200, 250, 315, 400, 500, 630, 800, 1000, 1250, 1600,
+                          2000, 2500, 3150, 4000, 5000, 6300, 8000, 10000)
+
+
 def signal(seconds, seed):
     """A burst train with a decaying tail: noise bursts every 0.25 s, so the envelope has one best alignment."""
     rng = random.Random(seed)
@@ -61,6 +68,7 @@ def test_jingle_window_starts_at_the_measured_sample_and_lasts_exactly_ten_secon
         assert round(start * RATE) == key
         assert round(end * RATE) == key + 10 * RATE
         assert floor == -60
+        assert realign_ms == 0
         return True, []
 
     monkeypatch.setattr(wc, "compare", check_window)

@@ -4,6 +4,9 @@ version: 1
 limitations:
 - Rows 17 (Redux pictures), 18 (listening) and keyboard/window row 19 require human
   or separate comparison acceptance.
+- S20 is a separate 1.0 release gate. Compare against continuous CPU-clocked
+  Redux with patch 0007 enabled (R-Q4, 2026-11-28), following the R4a recipe in
+  docs/sound-d9-reverb.md.
 - Row 15 proves overlay loading/running, not playable spawns. Stage 31 is outside
   the game table.
 - Pass probes run at loop top; stage/window can switch before player setup. Positions

@@ -754,6 +754,44 @@ def test_a_scripted_run_publishes_the_frame_log_and_the_json_as_one_recording(pr
                                                                                        (2, "up", 5108)]
 
 
+@pytest.mark.parametrize("stock", [False, True])
+def test_s20_reference_selects_and_records_terminal_readback(press_world, capsys, monkeypatch, stock):
+    flag = "MML_REDUX_SPU_TERMINAL_READBACK"
+    wav = press_world["build"] / "s20.wav"
+    bios = press_world["build"] / "fake-bios.bin"
+    bios.touch()
+    monkeypatch.setenv("MML_REDUX_SPU_WAV", str(wav))
+    monkeypatch.delenv("MML_REDUX_SPU_LIVE", raising=False)
+    monkeypatch.setenv("MML_R4_ENVX_FIX", "1")
+    if stock:
+        monkeypatch.setenv(flag, "0")
+    else:
+        monkeypatch.delenv(flag, raising=False)
+    fake = scripted()
+    opt_out = ["--stock-redux"] if stock else []
+    rc, out, err = run_main(press_world, capsys, fake, *SCRIPTED_ARGS, "--s20-reference", "--bios", str(bios), *opt_out)
+    assert rc == 0 and err == ""
+    (cmd, env, _), = fake.calls
+    assert cmd[cmd.index("-bios") + 1] == str(bios)
+    assert env["MML_REDUX_SPU_LIVE"] == "1"
+    assert env["MML_REDUX_SPU_WAV"] == str(wav)
+    assert "MML_R4_ENVX_FIX" not in env
+    if stock:
+        assert flag not in env
+        assert f"{flag}=unset (stock comparison)" in out
+    else:
+        assert env[flag] == "1"
+        assert f"{flag}=1" in out
+    doc = json.loads((press_world["build"] / "pc" / "libsnd" / "libsnd.json").read_text())
+    assert doc["s20_reference"] == {"cpu_clocked": True, "terminal_readback": not stock}
+
+
+def test_stock_redux_requires_the_s20_reference_mode(press_world, capsys):
+    fake = scripted()
+    rc, _, err = run_main(press_world, capsys, fake, *SCRIPTED_ARGS, "--stock-redux")
+    assert rc == 2 and "--stock-redux needs --s20-reference" in err and not fake.calls
+
+
 def test_a_failed_rerun_over_an_existing_capture_leaves_the_recording_whole(press_world, capsys):
     # m7-sndbgm1 r1 review, P2: a failed rerun replaced frame.log before validation and left the previous run's libsnd.json beside it
     assert run_main(press_world, capsys, scripted(), *SCRIPTED_ARGS)[0] == 0

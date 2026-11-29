@@ -903,7 +903,7 @@ static void test_env_attack(void) {
  * level 3 (2000h). Shift 15 (the slowest): -8 every 16 ticks while the level is over 7000h, so sustain level 14 (7800h) is
  * passed after 256 steps (32767 - 2048 = 30719 = 77FFh), 4096 ticks. Shift 11 with level 0: -1 a tick once the level is
  * 4096 or less, so it lands on 800h exactly, the tick it turns to sustain (the test is level <= sustain level); at 801h it
- * is still decay. Level 15 (8000h, above the top) passes decay on the tick attack ends. */
+ * is still decay. Level 15 still takes one decay step after attack ends (R-Q3 disc v3). */
 static void test_env_decay(void) {
     static const struct {
         int sl, ticks;

@@ -154,6 +154,9 @@ A release tag must pass all of the following at that exact revision:
   newly added route. Keep the documented picture, listening and desktop acceptance checks.
   The [P3 stage census](pc-playthrough.md#p3-play-coverage-by-stage) records live input in all 24
   gameplay stages on unmodified routes, including the museum branch, and covers seven scripted scenes.
+- Before tagging 1.0, require S20 PASS against the continuous CPU-clocked Redux capture with patch 0007
+  enabled. The corrected terminal ENDX and ENVX reads agree with the console (R-Q4, 2026-11-28).
+  Follow the [R4a capture and comparison](sound-d9-reverb.md#r4a-continuous-live-reference-m7-r4live1).
 
 The Linux PC [earned chain](playthrough/README.md#the-chain-that-reaches-the-title-the-release-chain-m7-segroute109)
 plays from New Game through the ending and back to the title in 38 links with zero forges or overrides.
