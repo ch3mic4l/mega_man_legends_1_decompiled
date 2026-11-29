@@ -17,6 +17,16 @@ import release_check as rc
 import release_farm as rf
 
 
+def test_release_check_requires_launcher_smoke_and_notice():
+    recipe = subprocess.run(["make", "-n", "release-check"], cwd=ROOT,
+                            capture_output=True, text=True, check=True).stdout
+    expected = ("build/pc/pc_launcher_demo --test", "build/pc-san/pc_launcher_demo --test",
+                "cmp tools/imgui/LICENSE.txt build/pc/LICENSE.imgui.txt", "tools/pc/release_check.py")
+    positions = [recipe.index(step) for step in expected]
+    assert positions == sorted(positions)
+
+
+
 def entry():
     return dict(id='first', start='new_game', frames=20, presses=['pass:2 START'], evidence='documented route',
                 checks=[{'pass': 20, 'facts': {'stage': 0, 'hp': 80}, 'evidence': 'documented end'}])

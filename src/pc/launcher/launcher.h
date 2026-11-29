@@ -12,8 +12,18 @@ enum {
     PC_LAUNCHER_START = 1,
 };
 
-/* Edits the supplied in-memory settings. The caller owns the config and any save.
- * config_path provides the base directory for a relative disc path.
+typedef enum {
+    PC_LAUNCHER_AUTO,
+    PC_LAUNCHER_FORCE,
+    PC_LAUNCHER_BYPASS,
+} PcLauncherRequest;
+
+int pc_launcher_should_open(PcLauncherRequest request, int has_disc_argument, int skip, int shift);
+int pc_launcher_shift_held(void);
+
+/* Edits the supplied settings, saving to config_path only on Start with a verified disc.
+ * While a native picker is open, close the picker before quitting the launcher.
+ * The standalone demo can pass NULL to suppress persistence.
  * Returns PC_LAUNCHER_START, PC_LAUNCHER_QUIT, or -1 with an error message. */
 int pc_launcher_run(PcUserConfig *config, const char *config_path, char *err, size_t size);
 

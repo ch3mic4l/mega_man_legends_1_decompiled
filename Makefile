@@ -305,9 +305,13 @@ pc-launcher-demo:
 
 pc-launcher-test: pc-launcher-demo
 	$(PYTHON) tools/mml_temp.py run --timeout 30 pc build/pc/pc_launcher_demo --test
+	$(PYTHON) tools/pc/configure_pc.py --sanitize
+	nice -n 19 ninja -f build/pc-san/build.ninja -j$(PC_JOBS) build/pc-san/pc_launcher_demo
+	$(PYTHON) tools/mml_temp.py run --timeout 30 pc build/pc-san/pc_launcher_demo --test
+	cmp tools/imgui/LICENSE.txt build/pc/LICENSE.imgui.txt
 
-# Release milestone replay; the runner configures and builds only pc_game.
-release-check:
+# The launcher tests and packaged notice gate the release milestone replay.
+release-check: pc-launcher-test
 	$(PYTHON) tools/pc/release_check.py $(RELEASE_ARGS)
 
 # the game program (docs/pc-port.md, "Closure"): builds build/pc/pc_game (it links the static SDL3, so the SDL3 build comes first, minutes the first time, though SDL video is initialised only with --window) and runs it under a timeout; while main is mostly asm it ends at
