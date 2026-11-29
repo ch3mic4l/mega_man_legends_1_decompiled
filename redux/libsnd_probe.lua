@@ -761,6 +761,11 @@ end
 P.on_entry, P.on_return, P.w, P.note_error, P.guarded, P.phase_key = on_entry, on_return, w, note_error, guarded, phase_key
 local FIXTURE = os.getenv("MML_LIBSND_FIXTURE")
 if FIXTURE then dofile(FIXTURE) end
+if os.getenv("MML_R4_ENVX_FIX") == "1" then
+    assert(not FIXTURE, "the S20 ENVX correction cannot run with a libsnd fixture")
+    local script_dir = debug.getinfo(1, "S").source:match("^@(.*/)")
+    dofile(assert(script_dir) .. "r4_envx_fix.lua")(P, pb_each)
+end
 
 w("libsnd 2\n")
 f:flush()
