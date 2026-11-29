@@ -2055,7 +2055,7 @@ void Stg_camera_scene_step(void *object, void *args) {
                 request->ang = angle;
             }
             {
-                void *actor = rec;
+                void *actor = rec; /* Stage record returned to the actor pool. */
                 func_80031824(actor);
             }
         } else {

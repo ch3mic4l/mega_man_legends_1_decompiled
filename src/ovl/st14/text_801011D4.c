@@ -537,9 +537,9 @@ void Stg_entry_object_step(StgRec *arg0);
  * position, heading + 0x800), starts the effect func_80048EA4 with sound 0x176, sets f0E = 8, f09 = 2 and D_800C1CA4 = 1 (not when the player kind is already 3). In the other
  * stages it picks the table by the sign of f0F and applies the saved offsets D_800C1CAA, CA6 and CA8 to f38.y. The object is unidentified, so it keeps its address name. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: P-Q1 (2026-11-29) admits the register-only height copy w2. The matching split-halfword trial still passed
- * +0x18 as a full MATRIX to RotMatrixYXZ, overlapping this kind's SVECTOR argument at +0x30. The typed gate fixes the ground
- * and heading accesses only. A separate angle vector changed the call address and linked at 1112/1084 bytes. */
+/* FUNCTIONAL: P-Q1 (2026-11-29) admits the register-only height copy w2. P-Q2 admits a typed matrix at +0x18.
+ * This body retains pad[4] (frame-pad), the D_800C1CA4 address across three calls (addr-across-call), and the raw
+ * +0x2C pointer (D7). PS1 build is INCLUDE_ASM. Functest: st14_Stg_init_entry_object (entryinit.h). */
 void Stg_init_entry_object(StgRec *obj) {
     PL_WORK *pl;
     u8 *p2c;
