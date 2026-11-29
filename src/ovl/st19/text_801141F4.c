@@ -58,7 +58,7 @@ extern s16 D_80098A72;
 extern u8 D_800B526D;
 void St19_step_flag_52_transition_42(StgRec *arg0);
 void St19_step_flag_34_transition_41(StgRec *arg0);
-void func_8010094C(StgRec *arg0);
+void St19_step_area_02_idle(StgRec *arg0);
 void Scene_spawn_list(void *);
 extern u8 D_801171A8[];
 void St19_spawn_list_set_FF_6BC0_2(StgRec *arg0);
@@ -88,7 +88,7 @@ void Stg_near_actor_release(StgRec *arg0);
 extern u32 D_801177C4[];
 void Stg_idle_run(StgRec *arg0);
 extern u8 D_801177D4[][16];
-s32 func_8010373C(s32);
+s32 Stg_near_stand_anim(s32);
 void Stg_idle_wait_start(StgRec *arg0);
 s32 Stg_near_action_anim(s32);
 void Stg_idle_wait(StgRec *arg0);
@@ -188,7 +188,7 @@ void St19_reset_speed_y_on_fA6_mask_01(StgRec *arg0);
 void Camera_set_shake_from_distance(s32 power, u32 near, u32 far, s16 *pos);
 s32 func_8004B414(u8 *);
 void St19_step_actor_fall_and_impact(StgRec *arg0);
-void func_8010514C(StgRec *);
+void St19_step_paired_part_actor_state_04_idle(StgRec *);
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(P8, 8);
 extern u32 D_80117AB4[];
@@ -210,26 +210,26 @@ void St19_start_clip_06_with_sound_1B4(StgRec *arg0);
 void St19_eight_point_state_01_wait_fA6_bit_0(StgRec *arg0);
 void func_8005D6E8(u8 *);
 void St19_step_move_reverse_heading(StgRec *arg0);
-void func_801073C4(StgRec *arg0);
+void St19_step_eight_point_actor_state_04_idle(StgRec *arg0);
 extern u32 D_80117BD4[];
 void Stg_actor_phase_update_b(ObjHdr *h);
 void St19_pose_kind_41_actor_at_y_minus_50(StgRec *arg0);
 void St19_pose_kind_41_actor_at_y_0(StgRec *arg0);
 void St19_place_actor_clear_f0D_on_scene_word_2D(StgRec *arg0);
 extern u32 D_80117EBC[];
-void func_801076E8(ObjHdr *arg0);
-void func_80108018(StgRec *arg0);
+void St19_dispatch_proximity_actor(ObjHdr *arg0);
+void St19_release_proximity_actor(StgRec *arg0);
 void Stg_set_mode_1(StgRec *arg0);
 void St19_count_down_f35E_then_step_1(StgRec *arg0);
 void St19_step_sound_script(StgRec *r);
 void St19_step_sound_script_after_first_tick(StgRec *arg0);
 void St19_turn_to_player_then_state_1(StgRec *arg0);
 extern u32 D_8011804C[];
-void func_80108F20(ObjHdr *arg0);
-void func_8010977C(StgRec *arg0);
+void Stg_dispatch_homing_shot_state(ObjHdr *arg0);
+void Stg_step_homing_shot_state_02_idle(StgRec *arg0);
 void Stg_play_sound_144_at_pos(StgRec *arg0);
 void Stg_homing_shot_launch_sound_141(StgRec *arg0);
-void func_801097D8(StgRec *arg0);
+void Stg_step_homing_shot_sound_mode_00_idle(StgRec *arg0);
 void Stg_homing_shot_delayed_sound_142(StgRec *arg0);
 void St19_spawn_kind5_effect_at_pos_9834(StgRec *arg0);
 void St19_spawn_kind5_effect_at_pos_9854(StgRec *arg0);
@@ -247,9 +247,9 @@ void Stg_dispatch_subtype(ObjHdr *arg0);
 void St19_defer_record_10C_free_B320(u8 *arg0);
 void St19_defer_record_10C_free_C248(StgRec *arg0);
 extern u32 D_8011822C[];
-void func_8010C268(ObjHdr *arg0);
-void func_8010C880(StgRec *arg0);
-void func_8010C888(StgRec *arg0);
+void Stg_dispatch_tile_cube_state(ObjHdr *arg0);
+void Stg_step_tile_cube_state_05_idle(StgRec *arg0);
+void Stg_step_tile_cube_state_06_idle(StgRec *arg0);
 extern u32 D_80118258[];
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 void Stg_step_and_queue_near_entry(ObjHdr *h);
@@ -335,7 +335,7 @@ extern s32 D_801185BC[0x1F7]; /* a camera script */
 extern u32 D_80118D98[];
 extern u32 D_80118DA8[];
 void St19_start_cd_scene(StgRec *arg0);
-void func_80110AB8(StgHdlRec *arg0);
+void St19_step_phase_00_cue_02_idle(StgHdlRec *arg0);
 extern s32 D_8011851C;
 void St19_phase_00_cue_04_start_linked_actors(StgHdlRec *h);
 void Stg_script_pair_advance_player(u8 *);
@@ -960,14 +960,17 @@ void St19_group_0B_step_clip_04(StgRec *actor) {
     func_80032488(actor);
 }
 
-/* Empty: the body does nothing. */
-void func_80115310(StgRec *r) {}
+/* The group 0B pose table selects this empty callback.
+ * D_8011A3A8 word 5. */
+void St19_step_group_0B_pose_05_idle(StgRec *unused) {}
 
-/* Empty: the body does nothing. */
-void func_80115318(StgRec *r) {}
+/* The group 0B pose table selects this empty callback.
+ * D_8011A3A8 word 6. */
+void St19_step_group_0B_pose_06_idle(StgRec *unused) {}
 
-/* Empty: the body does nothing. */
-void func_80115320(StgRec *r) {}
+/* The group 0B pose table selects this empty callback.
+ * D_8011A3A8 word 7. */
+void St19_step_group_0B_pose_07_idle(StgRec *unused) {}
 
 /* The group 0B mode 8 handler selects one of clips 5 through 0xA from the requested state.
  * State 1 continues the selected clip. */
@@ -1001,8 +1004,9 @@ void St19_group_0B_step_clips_05_to_0A(StgRec *actor) {
     func_80032488(actor);
 }
 
-/* Empty: the body does nothing. */
-void func_801153D4(StgRec *r) {}
+/* The group 0B pose table selects this empty callback.
+ * D_8011A3A8 word 9. */
+void St19_step_group_0B_pose_09_idle(StgRec *unused) {}
 
 /* Sets entry yaw and selects clip 0x0B. Reloads the pose in state one
  * and ticks the animation in state two. */

@@ -201,9 +201,9 @@ void MainGate_step_kind_37_variant_3_copy_link_angle(StgFx *h) {
     *(u32 *)((u8 *)record + 0x48) = *(u32 *)((u8 *)p + 0x48); /* PS1-layout: a word over f48 and the 2 bytes of pad4A after it */
 }
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80127F14(StgFx *unused) {}
+/* The kind 37 variant table selects this empty callback.
+ * D_80133690 word 4, D_80133690 word 5. */
+void MainGate_step_kind_37_variant_4_5_idle(StgFx *unused) {}
 
 /* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St1a_defer_classE0_free_7F1C(StgRec *rec) {
@@ -1529,13 +1529,13 @@ void Stg_step_scaled_fade_effect(StgRec *effect) {
     RotMatrixY((u32)++effect->f0B << 7, matrix);
 }
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_8012A6C4(StgRec *unused) {}
+/* The scaled fade mode table selects this empty callback.
+ * D_80138EF4 word 1. */
+void MainGate_step_scaled_fade_mode_01_idle(StgRec *unused) {}
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_8012A6CC(StgRec *unused) {}
+/* The scaled fade mode table selects this empty callback.
+ * D_80138EF4 word 2. */
+void MainGate_step_scaled_fade_mode_02_idle(StgRec *unused) {}
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St1a_defer_record_48_free_A6D4(StgRec *rec) {

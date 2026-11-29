@@ -1305,3 +1305,23 @@ Individual census/table proposals, applied after exact-section ruling-23 and BAS
 | --- | --- | --- |
 | `st1a 0x80129A24` | `St1a_dispatch_camera_offset_sprite` | Table `D_80138DB0` (80138DB0): `MainGate_init_camera_offset_sprite`, `MainGate_follow_owner_camera_offset_sprite`, `MainGate_count_down_camera_offset_sprite`. Applied identifier-only from the m7-stgfam5plus6 r1 individual proposal. |
 | `st1a 0x80129D28` | `St1a_dispatch_owner_orbit_sprite` | Table `D_80138DBC` (80138DBC): `MainGate_init_owner_orbit_sprite`, `MainGate_step_owner_orbit_sprite`, `MainGate_count_down_owner_orbit_sprite`. Applied identifier-only from the m7-stgfam5plus6 r1 individual proposal. |
+
+## m7-namepass2 r1
+
+132 MATCHING definitions (1,572 linked bytes) received names in the stage pass. The dispatch names follow the linked first handler and selector field. Empty callbacks take their names from the scene cue, actor state, area slot or direct caller that selects them. Cue identifiers come from the row header, and the naming entries give zero-based word offsets.
+
+| Unit | Names | Linked bytes |
+|---|---:|---:|
+| st06 | 22 | 384 |
+| st14 | 1 | 8 |
+| st15 | 2 | 16 |
+| st16 | 7 | 56 |
+| st17 | 16 | 180 |
+| st18 | 3 | 24 |
+| st19 | 17 | 324 |
+| st1a | 49 | 400 |
+| st1b | 11 | 148 |
+| st1d | 3 | 24 |
+| st1e | 1 | 8 |
+
+The st14 p123fm3 definition and its referencing declarations and callers stayed outside the pass. The st19 fading-particle dispatcher and st1c standing-animation helper would expose existing caller forms. The st06 standing-animation caller has an inherited FAKEMATCH history finding. Addresses with an unidentified record or callback owner remain available for a later pass. Prior stage-family proposal addresses were checked against the merged symbol configuration.

@@ -255,3 +255,19 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st1b 0x80109028` | `St1b_defer_class40_free_9028` (was `func_80109028`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `Pool_defer_class40_free`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/game_80031618.c`. |
 | `st1b 0x8010A054` | `St1b_defer_record_10C_free_A054` (was `func_8010A054`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_800318D8`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/game_80031618.c`. |
 | `st1b 0x8010AF7C` | `St1b_defer_record_10C_free_AF7C` (was `func_8010AF7C`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_800318D8`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/game_80031618.c`. |
+
+### m7-namepass2 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1b 0x8010B278` | `Stg_dispatch_tile_cube_state` (was `func_8010B278`) | func | Behaviour: The record state f08 indexes D_8010EB24, whose first linked handler is Stg_tile_cube_init. Same dispatch and handler family as st05 Stg_dispatch_tile_cube_state. |
+| `st1b 0x80104DAC` | `Stg_near_stand_anim` (was `func_80104DAC`) | func | Behaviour: The near-actor stand handlers store this animation index in fAC. Kind 0x11 in the low byte selects animation 1 and every other kind selects 0. Same body and use as st10 Stg_near_stand_anim. |
+| `st1b 0x80100CE4` | `Flutter_step_story_area_03_idle` (was `func_80100CE4`) | func | Behaviour: The linked story area table selects this empty callback at D_8010D1BC word 3 (zero-based word offsets). |
+| `st1b 0x80100CEC` | `Flutter_step_story_area_04_idle` (was `func_80100CEC`) | func | Behaviour: The linked story area table selects this empty callback at D_8010D1BC word 4 (zero-based word offsets). |
+| `st1b 0x80100CF4` | `Flutter_step_story_area_05_idle` (was `func_80100CF4`) | func | Behaviour: The linked story area table selects this empty callback at D_8010D1BC word 5 (zero-based word offsets). |
+| `st1b 0x80100D68` | `Flutter_step_story_area_07_idle` (was `func_80100D68`) | func | Behaviour: The linked story area table selects this empty callback at D_8010D1BC word 7 (zero-based word offsets). |
+| `st1b 0x80100D70` | `Flutter_step_story_area_08_idle` (was `func_80100D70`) | func | Behaviour: The linked story area table selects this empty callback at D_8010D1BC word 8 (zero-based word offsets). |
+| `st1b 0x80100E5C` | `Flutter_step_area_05_idle` (was `func_80100E5C`) | func | Behaviour: The linked area table selects this empty callback at D_8010D12C word 5, D_8010D150 word 5, D_8010D198 word 5 (zero-based word offsets). |
+| `st1b 0x80100F34` | `Flutter_step_area_08_idle` (was `func_80100F34`) | func | Behaviour: The linked area table selects this empty callback at D_8010D12C word 8, D_8010D150 word 8, D_8010D174 word 8, D_8010D198 word 8 (zero-based word offsets). |
+| `st1b 0x8010B890` | `Stg_step_tile_cube_state_05_idle` (was `func_8010B890`) | func | Behaviour: The linked tile cube state table selects this empty callback at D_8010EB24 word 5 (zero-based word offsets). |
+| `st1b 0x8010B898` | `Stg_step_tile_cube_state_06_idle` (was `func_8010B898`) | func | Behaviour: The linked tile cube state table selects this empty callback at D_8010EB24 word 6 (zero-based word offsets). |

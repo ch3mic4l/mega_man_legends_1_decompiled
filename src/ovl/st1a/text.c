@@ -196,9 +196,9 @@ void Stg_area_start_transition_0_on_flag_7B0_1(StgRec *rec) {
     }
 }
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80100C54(StgRec *unused) {}
+/* The area table selects this empty callback.
+ * D_8012E854 word 4. */
+void MainGate_step_area_04_idle(StgRec *unused) {}
 
 /* When Sce_flag_test(0x7B0) != 0, calls Scene_start_transition(0). */
 void Stg_area_start_transition_0_on_flag_7B0_2(StgRec *rec) {
@@ -207,41 +207,41 @@ void Stg_area_start_transition_0_on_flag_7B0_2(StgRec *rec) {
     }
 }
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80100C8C(StgRec *unused) {}
+/* The area table selects this empty callback.
+ * D_8012E854 word 6. */
+void MainGate_step_area_06_idle(StgRec *unused) {}
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80100C94(StgRec *unused) {}
+/* The area table selects this empty callback.
+ * D_8012E854 word 7. */
+void MainGate_step_area_07_idle(StgRec *unused) {}
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80100C9C(StgRec *unused) {}
+/* The area table selects this empty callback.
+ * D_8012E854 word 8. */
+void MainGate_step_area_08_idle(StgRec *unused) {}
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80100CA4(StgRec *unused) {}
+/* The area table selects this empty callback.
+ * D_8012E854 word 9. */
+void MainGate_step_area_09_idle(StgRec *unused) {}
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80100CAC(StgRec *unused) {}
+/* The area table selects this empty callback.
+ * D_8012E854 word 10. */
+void MainGate_step_area_0A_idle(StgRec *unused) {}
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80100CB4(StgRec *unused) {}
+/* The area table selects this empty callback.
+ * D_8012E854 word 11. */
+void MainGate_step_area_0B_idle(StgRec *unused) {}
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80100CBC(StgRec *unused) {}
+/* The area table selects this empty callback.
+ * D_8012E854 word 12. */
+void MainGate_step_area_0C_idle(StgRec *unused) {}
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80100CC4(StgRec *unused) {}
+/* The area table selects this empty callback.
+ * D_8012E854 word 13. */
+void MainGate_step_area_0D_idle(StgRec *unused) {}
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80100CCC(StgRec *unused) {}
+/* The area table selects this empty callback.
+ * D_8012E854 word 14. */
+void MainGate_step_area_0E_idle(StgRec *unused) {}
 
 /* Selects the Area 15 boss phase from the saved flags on entry.
  * Starts scene 0x45 or 0x46 when the corresponding boss flag is set. */
@@ -277,9 +277,9 @@ void MainGate_step_area_15_boss_progress(StgRec *area) {
     }
 }
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80100DB8(StgRec *unused) {}
+/* The area table selects this empty callback.
+ * D_8012E854 word 16. */
+void MainGate_step_area_10_idle(StgRec *unused) {}
 
 /* Calls D_8012E94C[f04](rec). */
 /* Calls this record's f04-indexed table entry with the record. */
@@ -475,9 +475,9 @@ void MainGate_cue_00_start_cd_sequence(StgRec *scene) {
     }
 }
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_801013D4(StgRec *unused) {}
+/* The opening cue table selects this empty callback.
+ * D_8012F580 word 3. */
+void MainGate_step_opening_cue_01_idle(StgRec *unused) {}
 
 /* At entry, updates the tile at D_801396F4 and spawns
  * ten actors from the D_8012E958 descriptor table. */
@@ -503,13 +503,13 @@ void MainGate_opening_cue_03_clear_player_flag(StgRec *scene) {
     }
 }
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80101494(StgRec *unused) {}
+/* The opening cue table selects this empty callback.
+ * D_8012F580 word 9. */
+void MainGate_step_opening_cue_04_idle(StgRec *unused) {}
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_8010149C(StgRec *unused) {}
+/* The opening cue table selects this empty callback.
+ * D_8012F580 word 11. */
+void MainGate_step_opening_cue_05_idle(StgRec *unused) {}
 
 /* On entry, spawns the indexed kind-0x1C effects and three scene
  * actors. Clears mask 0x02 on the linked record at f30. */
@@ -569,25 +569,25 @@ void MainGate_opening_cue_07_clear_linked_actor_flags(StgRec *scene) {
     }
 }
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_801015E4(StgRec *unused) {}
+/* The opening cue table selects this empty callback.
+ * D_8012F580 word 17. */
+void MainGate_step_opening_cue_08_idle(StgRec *unused) {}
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_801015EC(StgRec *unused) {}
+/* The opening cue table selects this empty callback.
+ * D_8012F580 word 19. */
+void MainGate_step_opening_cue_09_idle(StgRec *unused) {}
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_801015F4(StgRec *unused) {}
+/* The opening cue table selects this empty callback.
+ * D_8012F580 word 21. */
+void MainGate_step_opening_cue_0A_idle(StgRec *unused) {}
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_801015FC(StgRec *unused) {}
+/* The opening cue table selects this empty callback.
+ * D_8012F580 word 23. */
+void MainGate_step_opening_cue_0B_idle(StgRec *unused) {}
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80101604(StgRec *unused) {}
+/* The opening cue table selects this empty callback.
+ * D_8012F580 word 25. */
+void MainGate_step_opening_cue_0C_idle(StgRec *unused) {}
 
 /* Initializes the linked object on frame zero, then raises three objects and
  * their tile through timed phases. Phase 2 clears mask 0x02 and restores the tile.
@@ -637,33 +637,33 @@ void MainGate_step_scene_raising_objects(StgRec *record) {
     }
 }
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_801017F4(StgRec *unused) {}
+/* The opening cue table selects this empty callback.
+ * D_8012F580 word 29. */
+void MainGate_step_opening_cue_0E_idle(StgRec *unused) {}
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_801017FC(StgRec *unused) {}
+/* The opening cue table selects this empty callback.
+ * D_8012F580 word 31. */
+void MainGate_step_opening_cue_0F_idle(StgRec *unused) {}
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80101804(StgRec *unused) {}
+/* The opening cue table selects this empty callback.
+ * D_8012F580 word 33. */
+void MainGate_step_opening_cue_10_idle(StgRec *unused) {}
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_8010180C(StgRec *unused) {}
+/* The opening cue table selects this empty callback.
+ * D_8012F580 word 35. */
+void MainGate_step_opening_cue_11_idle(StgRec *unused) {}
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80101814(StgRec *unused) {}
+/* The opening cue table selects this empty callback.
+ * D_8012F580 word 37. */
+void MainGate_step_opening_cue_12_idle(StgRec *unused) {}
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_8010181C(StgRec *unused) {}
+/* The opening cue table selects this empty callback.
+ * D_8012F580 word 39. */
+void MainGate_step_opening_cue_13_idle(StgRec *unused) {}
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80101824(StgRec *unused) {}
+/* The opening cue table selects this empty callback.
+ * D_8012F580 word 41. */
+void MainGate_step_opening_cue_14_idle(StgRec *unused) {}
 
 /* On cue entry, places the linked actor at z = -0x200, sets its yaw to 0x800
  * and clears the scene step. */
@@ -685,17 +685,17 @@ void MainGate_cue_15_place_linked_actor(StgRec *rec) {
     }
 }
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80101884(StgRec *unused) {}
+/* The opening cue table selects this empty callback.
+ * D_8012F580 word 45. */
+void MainGate_step_opening_cue_16_idle(StgRec *unused) {}
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_8010188C(StgRec *unused) {}
+/* The opening cue table selects this empty callback.
+ * D_8012F580 word 47. */
+void MainGate_step_opening_cue_17_idle(StgRec *unused) {}
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80101894(StgRec *unused) {}
+/* The opening cue table selects this empty callback.
+ * D_8012F580 word 49. */
+void MainGate_step_opening_cue_18_idle(StgRec *unused) {}
 
 /* Places the opening scene's slot-11 actor at (0, -1, 0x400) on cue entry
  * and resets its fixed-point position and rotation. Then spawns the four
@@ -725,9 +725,9 @@ void MainGate_cue_19_place_actor_and_spawn_group(StgRec *scene) {
     }
 }
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_8010194C(StgRec *unused) {}
+/* The opening cue table selects this empty callback.
+ * D_8012F580 word 53. */
+void MainGate_step_opening_cue_1A_idle(StgRec *unused) {}
 
 /* On cue entry, spawns three kind-0x1C effects for each actor in slots 14 through 17.
  * Each effect stores its source actor's pool ID. Draws flash mode 0 from age five. */
@@ -908,9 +908,9 @@ void MainGate_cue_group1_00_spawn_actors(StgRec *rec) {
     }
 }
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80101DB8(StgRec *unused) {}
+/* The opening cue table selects this empty callback.
+ * D_8012F580 word 73. */
+void MainGate_step_opening_cue_01_group_01_idle(StgRec *unused) {}
 
 /* On cue entry, sets both linked actors' positions and fixed-point origins,
  * with yaw 0x9C8 for the first and zero for the second. */
@@ -1083,13 +1083,13 @@ void MainGate_opening_cue_29_position_linked_actors(StgRec *scene) {
     }
 }
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80102198(StgRec *unused) {}
+/* The opening cue table selects this empty callback.
+ * D_8012F580 word 85. */
+void MainGate_step_opening_cue_07_group_01_idle(StgRec *unused) {}
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_801021A0(StgRec *unused) {}
+/* The opening cue table selects this empty callback.
+ * D_8012F580 word 87. */
+void MainGate_step_opening_cue_08_group_01_idle(StgRec *unused) {}
 
 /* On cue entry, places the linked actor at z = 0x200 and sets its yaw to 0x800. */
 void MainGate_cue_group1_09_place_linked_actor(StgRec *rec) {
@@ -1138,9 +1138,9 @@ void MainGate_cue_group1_0A_place_linked_actors(StgRec *scene) {
     }
 }
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80102288(StgRec *unused) {}
+/* The opening cue table selects this empty callback.
+ * D_8012F580 word 93. */
+void MainGate_step_opening_cue_0B_group_01_idle(StgRec *unused) {}
 
 /* Requests fade 0x0A and sets mask 0x80 in the scene state at age 0xDC. */
 void MainGate_cue_group1_0C_start_fade(StgRec *rec) {

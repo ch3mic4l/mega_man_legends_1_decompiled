@@ -60,3 +60,6 @@ Stg_spawn_type_0B = 0x80101D94; // type:func
 St18_defer_record_48_free_05B0 = 0x801005B0; // type:func
 St18_defer_record_48_free_06A0 = 0x801006A0; // type:func
 St18_play_four_frame_uv_anim_once = 0x80101CE8; // type:func
+St18_step_area_01_idle = 0x80100288; // type:func
+St18_step_area_02_idle = 0x80100290; // type:func
+St18_step_sine_height_actor_state_00_idle = 0x80101A38; // type:func

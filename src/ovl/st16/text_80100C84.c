@@ -4,7 +4,7 @@
 #include "plwork.h"
 #include "psyq/libc.h"
 #include "stgreq_ids.h"
-void func_80102C50(StgRec *);
+void StgFx_step_idle_source(StgRec *);
 void StgFx_child_step_growing_fade(StgRec *);
 void StgFx_step_growing_fade(StgFx *);
 void StgFx_step_radial_fall(StgRec *);
@@ -18,7 +18,7 @@ extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
 void Scene_start_transition(s32 arg0);
 void Stg_begin_transition_31(StgRec *arg0);
-void func_80100320(StgRec *arg0);
+void St16_step_area_01_idle(StgRec *arg0);
 void Stg_begin_transition_32(StgRec *arg0);
 extern s16 D_800C3560, D_800C3562, D_800C3564, D_800C356A;
 extern s8 D_800C356C, D_800C356D;
@@ -26,7 +26,7 @@ extern u8 D_800C3570, D_800C3571;
 void Stg_request_10(s8 arg0);
 void Stg_run_row_handler(StgStepHdl *arg0);
 void Stg_request_0A(s8 arg0);
-void func_80100A74(StgStepHdl *arg0);
+void St16_step_flight_link_cue_01_group_01_idle(StgStepHdl *arg0);
 void Stg_run_row_handler_b(StgStepHdl *arg0);
 void Cd_enqueue_2(s32, s32, s32);
 void Cd_enqueue_4_id(u32 id);
@@ -133,5 +133,6 @@ void Stg_step_second_flight_scene_transition(StgStepHdl *step) {
     }
 }
 
-/* Empty: the body does nothing. */
-void func_80100F60(StgRec *r) {}
+/* The flight height phase table selects this empty callback.
+ * D_80103B04 word 0. */
+void St16_step_flight_height_phase_00_idle(StgRec *unused) {}

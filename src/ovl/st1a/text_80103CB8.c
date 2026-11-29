@@ -219,9 +219,9 @@ void MainGate_title_cue_03_step_effect_pair(StgRec *scene) {
     }
 }
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80104370(StgRec *unused) {}
+/* The title cue table selects this empty callback.
+ * D_80130498 word 9. */
+void MainGate_step_title_cue_04_idle(StgRec *unused) {}
 
 /* Title actor linked in scene slot 0. The title cues use its current
  * position, fixed-point position, and local motion and model fields. */

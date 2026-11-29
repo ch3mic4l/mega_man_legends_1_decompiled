@@ -9,7 +9,7 @@
 #include "psyq/libc.h"
 #include "ovl/stgrect.h"
 
-void func_80102C50(StgRec *);
+void StgFx_step_idle_source(StgRec *);
 void StgFx_child_step_growing_fade(StgRec *);
 
 void StgFx_step_growing_fade(StgFx *);
@@ -120,8 +120,9 @@ void Stg_begin_transition_31(StgRec *r) {
     }
 }
 
-/* Empty: the body does nothing. */
-void func_80100320(StgRec *r) {}
+/* The area table selects this empty callback.
+ * D_801036A4 word 1. */
+void St16_step_area_01_idle(StgRec *unused) {}
 
 /* When f04 == 0: Scene_start_transition(0x32) and f04++. */
 /* Starts transition mode 0x32 once for this entry handler, then advances f04.
@@ -420,8 +421,9 @@ void St16_cue_request_0A_and_switch_actor_flags(StgStepHdl *step) {
     }
 }
 
-/* Empty: the body does nothing. */
-void func_80100A74(StgStepHdl *unused) {}
+/* The flight link cue table selects this empty callback.
+ * D_80103AD4 word 5. */
+void St16_step_flight_link_cue_01_group_01_idle(StgStepHdl *unused) {}
 
 /* Gate on f10 == 0: the records at f24/f28/f2C: f24 gets f09 = 2, state 0 and flags 3, f28/f2C lose flag 2; then the player's flag 1 is cleared.
  * Native fixture: src/pc/functest/st16_Stg_switch_linked_records.c. */

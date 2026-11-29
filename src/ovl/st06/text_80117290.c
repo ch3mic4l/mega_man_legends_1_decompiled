@@ -867,8 +867,10 @@ void St06_defer_classE0_free_8E90(StgRec *rec) {
     Pool_defer_classE0_free((u8 *)rec);
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_801258E8 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80118EB0(ObjHdr *hdr) {
+/* Dispatches the tile cube by its state byte f08.
+ * Table D_801258E8 starts with Stg_tile_cube_init.
+ * Each handler receives the same record. */
+void Stg_dispatch_tile_cube_state(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_801258E8[obj->f08])(obj);
 }
@@ -1034,11 +1036,13 @@ void Stg_tile_cube_restore(StgRec *r) {
     r->f08 = 1;
 }
 
-/* Empty: the body does nothing. */
-void func_801194C8(StgRec *r) {}
+/* The tile cube state table selects this empty callback.
+ * D_801258E8 word 5. */
+void Stg_step_tile_cube_state_05_idle(StgRec *unused) {}
 
-/* Empty: the body does nothing. */
-void func_801194D0(StgRec *r) {}
+/* The tile cube state table selects this empty callback.
+ * D_801258E8 word 6. */
+void Stg_step_tile_cube_state_06_idle(StgRec *unused) {}
 
 /* Runs the state handler of a stage record: calls the function that the table D_80125914 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St06_dispatch_city_hall_linked_slots(ObjHdr *hdr) {
@@ -1463,8 +1467,9 @@ void Stg_group_release_members(StgRec *r) {
     Pool_defer_classE0_free((u8 *)r);
 }
 
-/* Empty: the body does nothing. */
-void func_8011A1FC(StgRec *r) {}
+/* The route group state table selects this empty callback.
+ * D_80125A5C word 3. */
+void Stg_step_route_group_state_03_idle(StgRec *unused) {}
 
 /* For i below D_80125A04[f03].count: when (i & 3) is 0, w = the word at +0x14 + (i >> 2) * 4 and D_8012BB08[i] = w, else D_8012BB08[i] = w >> ((i & 3) * 8). Unpacks the four bytes of each word into consecutive entries. */
 void Stg_route_group_unpack_slots(StgRec *r) {
@@ -2027,8 +2032,10 @@ void St06_update_raid_progress_effects(s32 value) {
     }
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_8012B22C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8011B5B4(ObjHdr *hdr) {
+/* Dispatches the homing shot by its state byte f08.
+ * Table D_8012B22C starts with Stg_homing_shot_init.
+ * Each handler receives the same record. */
+void Stg_dispatch_homing_shot_state(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_8012B22C[obj->f08])(obj);
 }
@@ -2184,8 +2191,9 @@ done:
     PS1_FN(StgFn, D_8012B214[D_8012B0F4[proj->f03 * 0x2C]])(proj);
 }
 
-/* Empty: the body does nothing. */
-void func_8011BE10(StgRec *r) {}
+/* The homing shot state table selects this empty callback.
+ * D_8012B22C word 2. */
+void Stg_step_homing_shot_state_02_idle(StgRec *unused) {}
 
 /* func_8001A050(0x144, pos). */
 void Stg_play_sound_144_at_pos(StgRec *r) {
@@ -2198,8 +2206,9 @@ void Stg_homing_shot_launch_sound_141(StgRec *r) {
     func_8001A050(0x141, &r->pos);
 }
 
-/* Empty: the body does nothing. */
-void func_8011BE6C(StgRec *r) {}
+/* The homing shot sound mode table selects this empty callback.
+ * D_8012B214 word 0. */
+void Stg_step_homing_shot_sound_mode_00_idle(StgRec *unused) {}
 
 /* When f0C is nonzero: func_8001A050(0x142, pos) if it is 1, then f0C -= 1. */
 void Stg_homing_shot_delayed_sound_142(StgRec *r) {
@@ -2296,8 +2305,10 @@ void Stg_homing_shot_draw_quads(u8 *rec) {
     }
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_8012B674 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8011C1AC(ObjHdr *hdr) {
+/* Dispatches the track actor by its state byte f08.
+ * Table D_8012B674 starts with Stg_track_actor_init.
+ * Each handler receives the same record. */
+void Stg_dispatch_track_actor_state(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_8012B674[obj->f08])(obj);
 }
@@ -2404,8 +2415,9 @@ void St06_defer_record_10C_free_C5B8(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
-/* Empty: the body does nothing. */
-void func_8011C5D8(StgRec *r) {}
+/* The track actor state table selects this empty callback.
+ * D_8012B674 word 3. */
+void Stg_step_track_actor_state_03_idle(StgRec *unused) {}
 
 /* Track actor step 0: takes the next cell of its track (Stg_cell_select_next) and goes to step 1 (Stg_track_actor_move). */
 void Stg_track_actor_select_cell(StgRec *rec, u32 dispatch_arg) {

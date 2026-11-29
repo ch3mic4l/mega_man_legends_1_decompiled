@@ -665,9 +665,9 @@ void Stg_step_scene_synced_actor(StgRec *record, void *scene_data, void *sub_dat
     }
 }
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_801190BC(StgRec *unused, void *unused1, void *unused2) {}
+/* The scene synced actor state table selects this empty callback.
+ * D_80132C30 word 2. */
+void Stg_step_scene_synced_actor_state_02_idle(StgRec *unused, void *unused1, void *unused2) {}
 
 /* Sets fE = 0, fC = 0, fD = -1 and f04 = D_80132D38[script_index] on the init record cursor. */
 /* Starts the first script cursor: clear fE and fC, set fD to -1, and select the indexed script word for f04. */

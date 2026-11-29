@@ -859,3 +859,57 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 |---|---|---|---|
 | `st1a 0x80122268` | `St1a_init_carrier_attachment` | func | FAKEMATCH. Retained the applied name. Kind 0xFC captures fog values. The normal path saves the carried shot's direction and reads the carrier's attachment at +0x1F8. The typed `shot` holds the fog values and both direction fields. |
 | `st1a 0x80122A24` | `St1a_spawn_heading_effects_and_fade` | func | FAKEMATCH. Retained the applied name and existing heading/effect locals. The cutoff is -30, the heading targets the player, and the packed color follows the 16-tick countdown. |
+
+### m7-namepass2 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1a 0x8010BE08` | `Stg_near_stand_anim` (was `func_8010BE08`) | func | Behaviour: The near-actor stand handlers store this animation index in fAC. Kind 0x11 in the low byte selects animation 1 and every other kind selects 0. Same body and use as st10 Stg_near_stand_anim. |
+| `st1a 0x80100C54` | `MainGate_step_area_04_idle` (was `func_80100C54`) | func | Behaviour: The linked area table selects this empty callback at D_8012E854 word 4 (zero-based word offsets). |
+| `st1a 0x80100C8C` | `MainGate_step_area_06_idle` (was `func_80100C8C`) | func | Behaviour: The linked area table selects this empty callback at D_8012E854 word 6 (zero-based word offsets). |
+| `st1a 0x80100C94` | `MainGate_step_area_07_idle` (was `func_80100C94`) | func | Behaviour: The linked area table selects this empty callback at D_8012E854 word 7 (zero-based word offsets). |
+| `st1a 0x80100C9C` | `MainGate_step_area_08_idle` (was `func_80100C9C`) | func | Behaviour: The linked area table selects this empty callback at D_8012E854 word 8 (zero-based word offsets). |
+| `st1a 0x80100CA4` | `MainGate_step_area_09_idle` (was `func_80100CA4`) | func | Behaviour: The linked area table selects this empty callback at D_8012E854 word 9 (zero-based word offsets). |
+| `st1a 0x80100CAC` | `MainGate_step_area_0A_idle` (was `func_80100CAC`) | func | Behaviour: The linked area table selects this empty callback at D_8012E854 word 10 (zero-based word offsets). |
+| `st1a 0x80100CB4` | `MainGate_step_area_0B_idle` (was `func_80100CB4`) | func | Behaviour: The linked area table selects this empty callback at D_8012E854 word 11 (zero-based word offsets). |
+| `st1a 0x80100CBC` | `MainGate_step_area_0C_idle` (was `func_80100CBC`) | func | Behaviour: The linked area table selects this empty callback at D_8012E854 word 12 (zero-based word offsets). |
+| `st1a 0x80100CC4` | `MainGate_step_area_0D_idle` (was `func_80100CC4`) | func | Behaviour: The linked area table selects this empty callback at D_8012E854 word 13 (zero-based word offsets). |
+| `st1a 0x80100CCC` | `MainGate_step_area_0E_idle` (was `func_80100CCC`) | func | Behaviour: The linked area table selects this empty callback at D_8012E854 word 14 (zero-based word offsets). |
+| `st1a 0x80100DB8` | `MainGate_step_area_10_idle` (was `func_80100DB8`) | func | Behaviour: The linked area table selects this empty callback at D_8012E854 word 16 (zero-based word offsets). |
+| `st1a 0x801013D4` | `MainGate_step_opening_cue_01_idle` (was `func_801013D4`) | func | Behaviour: The linked opening cue table selects this empty callback at D_8012F580 word 3 (zero-based word offsets). |
+| `st1a 0x80101494` | `MainGate_step_opening_cue_04_idle` (was `func_80101494`) | func | Behaviour: The linked opening cue table selects this empty callback at D_8012F580 word 9 (zero-based word offsets). |
+| `st1a 0x8010149C` | `MainGate_step_opening_cue_05_idle` (was `func_8010149C`) | func | Behaviour: The linked opening cue table selects this empty callback at D_8012F580 word 11 (zero-based word offsets). |
+| `st1a 0x801015E4` | `MainGate_step_opening_cue_08_idle` (was `func_801015E4`) | func | Behaviour: The linked opening cue table selects this empty callback at D_8012F580 word 17 (zero-based word offsets). |
+| `st1a 0x801015EC` | `MainGate_step_opening_cue_09_idle` (was `func_801015EC`) | func | Behaviour: The linked opening cue table selects this empty callback at D_8012F580 word 19 (zero-based word offsets). |
+| `st1a 0x801015F4` | `MainGate_step_opening_cue_0A_idle` (was `func_801015F4`) | func | Behaviour: The linked opening cue table selects this empty callback at D_8012F580 word 21 (zero-based word offsets). |
+| `st1a 0x801015FC` | `MainGate_step_opening_cue_0B_idle` (was `func_801015FC`) | func | Behaviour: The linked opening cue table selects this empty callback at D_8012F580 word 23 (zero-based word offsets). |
+| `st1a 0x80101604` | `MainGate_step_opening_cue_0C_idle` (was `func_80101604`) | func | Behaviour: The linked opening cue table selects this empty callback at D_8012F580 word 25 (zero-based word offsets). |
+| `st1a 0x801017F4` | `MainGate_step_opening_cue_0E_idle` (was `func_801017F4`) | func | Behaviour: The linked opening cue table selects this empty callback at D_8012F580 word 29 (zero-based word offsets). |
+| `st1a 0x801017FC` | `MainGate_step_opening_cue_0F_idle` (was `func_801017FC`) | func | Behaviour: The linked opening cue table selects this empty callback at D_8012F580 word 31 (zero-based word offsets). |
+| `st1a 0x80101804` | `MainGate_step_opening_cue_10_idle` (was `func_80101804`) | func | Behaviour: The linked opening cue table selects this empty callback at D_8012F580 word 33 (zero-based word offsets). |
+| `st1a 0x8010180C` | `MainGate_step_opening_cue_11_idle` (was `func_8010180C`) | func | Behaviour: The linked opening cue table selects this empty callback at D_8012F580 word 35 (zero-based word offsets). |
+| `st1a 0x80101814` | `MainGate_step_opening_cue_12_idle` (was `func_80101814`) | func | Behaviour: The linked opening cue table selects this empty callback at D_8012F580 word 37 (zero-based word offsets). |
+| `st1a 0x8010181C` | `MainGate_step_opening_cue_13_idle` (was `func_8010181C`) | func | Behaviour: The linked opening cue table selects this empty callback at D_8012F580 word 39 (zero-based word offsets). |
+| `st1a 0x80101824` | `MainGate_step_opening_cue_14_idle` (was `func_80101824`) | func | Behaviour: The linked opening cue table selects this empty callback at D_8012F580 word 41 (zero-based word offsets). |
+| `st1a 0x80101884` | `MainGate_step_opening_cue_16_idle` (was `func_80101884`) | func | Behaviour: The linked opening cue table selects this empty callback at D_8012F580 word 45 (zero-based word offsets). |
+| `st1a 0x8010188C` | `MainGate_step_opening_cue_17_idle` (was `func_8010188C`) | func | Behaviour: The linked opening cue table selects this empty callback at D_8012F580 word 47 (zero-based word offsets). |
+| `st1a 0x80101894` | `MainGate_step_opening_cue_18_idle` (was `func_80101894`) | func | Behaviour: The linked opening cue table selects this empty callback at D_8012F580 word 49 (zero-based word offsets). |
+| `st1a 0x8010194C` | `MainGate_step_opening_cue_1A_idle` (was `func_8010194C`) | func | Behaviour: The linked opening cue table selects this empty callback at D_8012F580 word 53 (zero-based word offsets). |
+| `st1a 0x80101DB8` | `MainGate_step_opening_cue_01_group_01_idle` (was `func_80101DB8`) | func | Behaviour: The linked opening cue table selects this empty callback at D_8012F580 word 73 (zero-based word offsets). |
+| `st1a 0x80102198` | `MainGate_step_opening_cue_07_group_01_idle` (was `func_80102198`) | func | Behaviour: The linked opening cue table selects this empty callback at D_8012F580 word 85 (zero-based word offsets). |
+| `st1a 0x801021A0` | `MainGate_step_opening_cue_08_group_01_idle` (was `func_801021A0`) | func | Behaviour: The linked opening cue table selects this empty callback at D_8012F580 word 87 (zero-based word offsets). |
+| `st1a 0x80102288` | `MainGate_step_opening_cue_0B_group_01_idle` (was `func_80102288`) | func | Behaviour: The linked opening cue table selects this empty callback at D_8012F580 word 93 (zero-based word offsets). |
+| `st1a 0x80104370` | `MainGate_step_title_cue_04_idle` (was `func_80104370`) | func | Behaviour: The linked title cue table selects this empty callback at D_80130498 word 9 (zero-based word offsets). |
+| `st1a 0x8010578C` | `MainGate_step_finale_cue_01_idle` (was `func_8010578C`) | func | Behaviour: The linked finale cue table selects this empty callback at D_80131270 word 3 (zero-based word offsets). |
+| `st1a 0x80105794` | `MainGate_step_finale_cue_02_idle` (was `func_80105794`) | func | Behaviour: The linked finale cue table selects this empty callback at D_80131270 word 5 (zero-based word offsets). |
+| `st1a 0x80105BA8` | `MainGate_step_finale_cue_09_idle` (was `func_80105BA8`) | func | Behaviour: The linked finale cue table selects this empty callback at D_80131270 word 19 (zero-based word offsets). |
+| `st1a 0x80106010` | `MainGate_step_finale_cue_13_idle` (was `func_80106010`) | func | Behaviour: The linked finale cue table selects this empty callback at D_80131270 word 39 (zero-based word offsets). |
+| `st1a 0x80106620` | `MainGate_step_finale_cue_1A_idle` (was `func_80106620`) | func | Behaviour: The linked finale cue table selects this empty callback at D_80131270 word 53 (zero-based word offsets). |
+| `st1a 0x8010E5D8` | `Stg_step_near_actor_mode_07_idle` (was `func_8010E5D8`) | func | Behaviour: The linked near actor mode table selects this empty callback at D_80131E5C word 7 (zero-based word offsets). |
+| `st1a 0x801130A0` | `MainGate_step_actor_cue_07_idle` (was `func_801130A0`) | func | Behaviour: The linked actor cue table selects this empty callback at D_80132208 word 7 (zero-based word offsets). |
+| `st1a 0x801190BC` | `Stg_step_scene_synced_actor_state_02_idle` (was `func_801190BC`) | func | Behaviour: The linked scene synced actor state table selects this empty callback at D_80132C30 word 2 (zero-based word offsets). |
+| `st1a 0x8012369C` | `MainGate_step_foe_part_idle` (was `func_8012369C`) | func | Behaviour: The linked foe part table selects this empty callback at D_8013317C word 0 (zero-based word offsets). |
+| `st1a 0x80127F14` | `MainGate_step_kind_37_variant_4_5_idle` (was `func_80127F14`) | func | Behaviour: The linked kind 37 variant table selects this empty callback at D_80133690 word 4, D_80133690 word 5 (zero-based word offsets). |
+| `st1a 0x8012A6C4` | `MainGate_step_scaled_fade_mode_01_idle` (was `func_8012A6C4`) | func | Behaviour: The linked scaled fade mode table selects this empty callback at D_80138EF4 word 1 (zero-based word offsets). |
+| `st1a 0x8012A6CC` | `MainGate_step_scaled_fade_mode_02_idle` (was `func_8012A6CC`) | func | Behaviour: The linked scaled fade mode table selects this empty callback at D_80138EF4 word 2 (zero-based word offsets). |
+| `st1a 0x801171E0` | `Stg_step_actor_chaser_mode_03_idle` (was `func_801171E0`) | func | Behaviour: Stg_actor_chaser_frame_update calls D_80132AEC[f09]. Mode 3 selects this empty handler. |

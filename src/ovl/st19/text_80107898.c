@@ -61,7 +61,7 @@ extern s16 D_80098A72;
 extern u8 D_800B526D;
 void St19_step_flag_52_transition_42(StgRec *arg0);
 void St19_step_flag_34_transition_41(StgRec *arg0);
-void func_8010094C(StgRec *arg0);
+void St19_step_area_02_idle(StgRec *arg0);
 void Scene_spawn_list(void *);
 extern u8 D_801171A8[];
 void St19_spawn_list_set_FF_6BC0_2(StgRec *arg0);
@@ -91,7 +91,7 @@ void Stg_near_actor_release(StgRec *arg0);
 extern u32 D_801177C4[];
 void Stg_idle_run(StgRec *arg0);
 extern u8 D_801177D4[][16];
-s32 func_8010373C(s32);
+s32 Stg_near_stand_anim(s32);
 void Stg_idle_wait_start(StgRec *arg0);
 s32 Stg_near_action_anim(s32);
 void Stg_idle_wait(StgRec *arg0);
@@ -191,7 +191,7 @@ void St19_reset_speed_y_on_fA6_mask_01(StgRec *arg0);
 void Camera_set_shake_from_distance(s32 power, u32 near, u32 far, s16 *pos);
 s32 func_8004B414(u8 *);
 void St19_step_actor_fall_and_impact(StgRec *arg0);
-void func_8010514C(StgRec *);
+void St19_step_paired_part_actor_state_04_idle(StgRec *);
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(P8, 8);
 extern u32 D_80117AB4[];
@@ -213,14 +213,14 @@ void St19_start_clip_06_with_sound_1B4(StgRec *arg0);
 void St19_eight_point_state_01_wait_fA6_bit_0(StgRec *arg0);
 void func_8005D6E8(u8 *);
 void St19_step_move_reverse_heading(StgRec *arg0);
-void func_801073C4(StgRec *arg0);
+void St19_step_eight_point_actor_state_04_idle(StgRec *arg0);
 extern u32 D_80117BD4[];
 void Stg_actor_phase_update_b(ObjHdr *h);
 void St19_pose_kind_41_actor_at_y_minus_50(StgRec *arg0);
 void St19_pose_kind_41_actor_at_y_0(StgRec *arg0);
 void St19_place_actor_clear_f0D_on_scene_word_2D(StgRec *arg0);
 extern u32 D_80117EBC[];
-void func_801076E8(ObjHdr *arg0);
+void St19_dispatch_proximity_actor(ObjHdr *arg0);
 void St19_update_proximity_actor(StgRec *actor);
 s32 St19_pos_in_xz_box(StgPos, StgPos, s32, s32);
 extern u32 D_80117E8C[];
@@ -452,8 +452,9 @@ void St19_update_proximity_actor(StgRec *actor) {
     }
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80108018(StgRec *rec) {
+/* Releases the proximity actor in state 3. The pool marks the slot
+ * for deferred release and Pool_flush_pending_frees reclaims it later. */
+void St19_release_proximity_actor(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
@@ -836,8 +837,10 @@ u8 St19_restore_blocked_actor_axes(StgRec *r) {
 
 extern u32 D_8011804C[];
 
-/* Calls the handler that the table D_8011804C holds at the record's f08, with the record. */
-void func_80108F20(ObjHdr *h) {
+/* Dispatches the homing shot by its state byte f08.
+ * Table D_8011804C starts with Stg_homing_shot_init.
+ * Each handler receives the same record. */
+void Stg_dispatch_homing_shot_state(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
     PS1_FN(StgFn, D_8011804C[r->f08])(r);
 }
@@ -1018,8 +1021,9 @@ done:
     PS1_FN(StgFn, D_80118034[D_80117F14[proj->f03 * 0x2C]])(proj);
 }
 
-/* Empty: the body does nothing. */
-void func_8010977C(StgRec *r) {}
+/* The homing shot state table selects this empty callback.
+ * D_8011804C word 2. */
+void Stg_step_homing_shot_state_02_idle(StgRec *unused) {}
 
 /* Plays sound 0x144 at the record's position (func_8001A050). */
 void Stg_play_sound_144_at_pos(StgRec *r) {
@@ -1032,8 +1036,9 @@ void Stg_homing_shot_launch_sound_141(StgRec *r) {
     func_8001A050(0x141, &r->pos);
 }
 
-/* Empty: the body does nothing. */
-void func_801097D8(StgRec *r) {}
+/* The homing shot sound mode table selects this empty callback.
+ * D_80118034 word 0. */
+void Stg_step_homing_shot_sound_mode_00_idle(StgRec *unused) {}
 
 /* When f0C is not 0, plays sound 0x142 at the position if f0C is 1, then decrements f0C. */
 void Stg_homing_shot_delayed_sound_142(StgRec *r) {

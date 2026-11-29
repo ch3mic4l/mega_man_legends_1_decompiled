@@ -12,7 +12,7 @@
 #include "stage_id.h"
 s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
 void Model_rows_copy_with_delta(u32, u32, s32);
-void func_80102C50(StgRec *);
+void StgFx_step_idle_source(StgRec *);
 void StgFx_child_step_growing_fade(StgRec *);
 void StgFx_step_growing_fade(StgFx *);
 void StgFx_step_radial_fall(StgRec *);
@@ -26,7 +26,7 @@ extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
 void Scene_start_transition(s32 arg0);
 void Stg_begin_transition_31(StgRec *arg0);
-void func_80100320(StgRec *arg0);
+void St16_step_area_01_idle(StgRec *arg0);
 void Stg_begin_transition_32(StgRec *arg0);
 extern s16 D_800C3560, D_800C3562, D_800C3564, D_800C356A;
 extern s8 D_800C356C, D_800C356D;
@@ -34,9 +34,9 @@ extern u8 D_800C3570, D_800C3571;
 void Stg_request_10(s8 arg0);
 void Stg_run_row_handler(StgStepHdl *arg0);
 void Stg_request_0A(s8 arg0);
-void func_80100A74(StgStepHdl *arg0);
+void St16_step_flight_link_cue_01_group_01_idle(StgStepHdl *arg0);
 void Stg_run_row_handler_b(StgStepHdl *arg0);
-void func_80100F60(StgRec *arg0);
+void St16_step_flight_height_phase_00_idle(StgRec *arg0);
 void Fade_start_task(u32 arg0);
 
 /* The flight height handler uses a single signed height at +0x0E. */
@@ -103,8 +103,9 @@ void St16_step_flight_actor_height_ramps(StgRec *record) {
     }
 }
 
-/* Empty: the body does nothing. */
-void func_801010CC(StgRec *r) {}
+/* The flight height phase table selects this empty callback.
+ * D_80103B04 word 2. */
+void St16_step_flight_height_phase_02_idle(StgRec *unused) {}
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
@@ -378,11 +379,13 @@ void Stg_animated_actor_frame_update_a(ObjHdr *h) {
     Actor_pose_build_yxz((u8 *)r);
 }
 
-/* Empty: the body does nothing. */
-void func_801017F4(StgRec *r) {}
+/* The flight spawn mode table selects this empty callback.
+ * D_80103BC4 word 0. */
+void St16_step_flight_spawn_mode_00_idle(StgRec *unused) {}
 
-/* Empty: the body does nothing. */
-void func_801017FC(StgRec *r) {}
+/* The flight spawn mode table selects this empty callback.
+ * D_80103BC4 word 1. */
+void St16_step_flight_spawn_mode_01_idle(StgRec *unused) {}
 
 StgFx *StgFx_spawn_attached(s32 arg0, s16 arg1, s16 arg2, s16 arg3, u8 arg4);
 extern u32 D_8010E054; /* address of a StgFx */
@@ -1115,13 +1118,14 @@ void StgFx_sprite_pair_source_or_fading_child_update(StgRec *r) {
     StgFx_child_step_growing_fade(r);
 }
 
-/* Empty: the body does nothing. */
-void func_80102C50(StgRec *r) {}
+/* StgFx_idle_source_or_child_update calls this empty source handler when f0D is zero.
+ * The other branch updates the growing child. */
+void StgFx_step_idle_source(StgRec *unused) {}
 
-/* When f0D == 0: func_80102C50(rec) and return. Otherwise StgFx_child_step_growing_fade(rec). */
+/* When f0D == 0: StgFx_step_idle_source(rec) and return. Otherwise StgFx_child_step_growing_fade(rec). */
 void StgFx_idle_source_or_child_update(StgRec *r) {
     if (r->f0D == 0) {
-        func_80102C50(r);
+        StgFx_step_idle_source(r);
         return;
     }
     StgFx_child_step_growing_fade(r);

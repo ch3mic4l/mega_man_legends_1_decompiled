@@ -51,7 +51,7 @@ void St17_install_scratchpad_tables(void) {
     D_800B5320 = 0;
 }
 
-void func_80100704(void);
+void St17_finish_entry_setup_idle(void);
 extern u32 D_8011ABB8[], D_8011AD1C[], D_8011AD44[], D_8011AE74[];
 extern u8 D_8011AD54[], D_8011ADF4[];
 extern s8 D_800B55FE[];
@@ -64,7 +64,7 @@ void Map_overlay_select_stage_row(s32);
 
 /* Draw set-up of the title entry D_800C1B61 selects (st17's copy of the family in the st0f..st1e overlays; the form is the one in st1e:Stg_entry_setup without the x byte pointer): the entry's
  * rectangle (include/ovl/stgrect.h) goes to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, after Backdrop_load_layers on the entry's list;
- * D_800B55FE is set to 1; then the spawn list (func_8002EA50), the block and record (Scene_apply_environment), Map_overlay_select_stage_row(0) and the controller's next step func_80100704 follow. */
+ * D_800B55FE is set to 1; then the spawn list (func_8002EA50), the block and record (Scene_apply_environment), Map_overlay_select_stage_row(0) and the controller's next step St17_finish_entry_setup_idle follow. */
 /* FAKEMATCH(F354): the table word's address is taken early, before the 0x48 store, and read once after it (the F354 early pointer, refused 2026-11-03) */
 void Stg_entry_setup(void) {
     s32 off;
@@ -94,11 +94,11 @@ void Stg_entry_setup(void) {
     entry = D_800C1B61[0];
     Scene_apply_environment((u8 *)&D_8011ADF4[D_8011AE74[entry] * 8], &D_8011AD54[entry * 40]);
     Map_overlay_select_stage_row(0);
-    func_80100704();
+    St17_finish_entry_setup_idle();
 }
 
-/* Empty handler; no state changes or calls. */
-void func_80100704(void) {}
+/* Stg_entry_setup calls this empty stage-specific hook immediately after Map_overlay_select_stage_row(0). */
+void St17_finish_entry_setup_idle(void) {}
 
 extern s8 D_800C1B62[];
 extern u32 D_8011AEA4[];
@@ -110,14 +110,17 @@ void Stg_area_row_handler_run(void) {
     PS1_FN(StgFn, PS1_P(u32, D_8011AEA4[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
-/* Empty handler; the argument is unused. */
-void func_80100760(StgRec *unused_0) {}
+/* The air battle area table selects this empty callback.
+ * D_8011AE84 word 0. */
+void St17_step_air_battle_area_00_idle(StgRec *unused_0) {}
 
-/* Empty handler; the argument is unused. */
-void func_80100768(StgRec *unused_0) {}
+/* The air battle area table selects this empty callback.
+ * D_8011AE84 word 1. */
+void St17_step_air_battle_area_01_idle(StgRec *unused_0) {}
 
-/* Empty handler; the argument is unused. */
-void func_80100770(StgRec *unused_0) {}
+/* The air battle area table selects this empty callback.
+ * D_8011AE84 word 2. */
+void St17_step_air_battle_area_02_idle(StgRec *unused_0) {}
 
 s32 Sce_flag_test(u32 n);
 void Scene_start_transition(s32 arg0);
