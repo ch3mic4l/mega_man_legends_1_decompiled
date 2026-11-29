@@ -1409,8 +1409,8 @@ void St02_scene_step_actor_turn(StgRec *rec) {
     rec->f56 = rec->f56 + 5;
 }
 
-/* Empty: the body does nothing. */
-void func_80102330(StgRec *rec) {}
+/* Slot 2 of the turning actor table D_801074D8 returns without updating the record. */
+void St02_idle_turning_actor_2(StgRec *rec) {}
 
 extern u32 D_801074D8[];
 
@@ -1458,8 +1458,8 @@ void St02_scene_step_actor_spin(StgRec *rec) {
     *(s32 *)((u8 *)rec + 0x4C) = *(s32 *)((u8 *)rec + 0x4C) + 0x111111;
 }
 
-/* Empty: the body does nothing. */
-void func_80102450(StgRec *rec) {}
+/* Slot 3 of the spin actor table D_801074E4 returns without updating the record. */
+void St02_idle_spin_actor_3(StgRec *rec) {}
 
 extern u32 D_801074E4[];
 
@@ -1532,8 +1532,8 @@ void Stg_scene_step_actor_departure(StgRec *actor) {
     }
 }
 
-/* Empty: the body does nothing. */
-void func_801026E0(StgRec *rec) {}
+/* Slot 3 of the departing actor table D_801074F4 returns without updating the record. */
+void St02_idle_departing_actor_3(StgRec *rec) {}
 
 extern u32 D_801074F4[];
 
@@ -1811,8 +1811,8 @@ void St02_scene_move_y_until_frame_11(StgRec *r) {
     }
 }
 
-/* Empty handler; its specific scene role is unknown. */
-void func_80102F14(StgRec *rec) {}
+/* Slot 4 of the animation 10 table D_801076FC returns without updating the record. */
+void St02_idle_animation_10_4(StgRec *rec) {}
 
 extern u32 D_801076FC[];
 
@@ -1920,8 +1920,8 @@ void St02_scene_move_z_until_frame_18(StgRec *rec) {
     }
 }
 
-/* Empty handler; its specific scene role is unknown. */
-void func_80103274(StgRec *rec) {}
+/* Slot 3 of the animation 1A table D_80107710 returns without updating the record. */
+void St02_idle_animation_1A_3(StgRec *rec) {}
 
 extern u32 D_80107710[];
 
