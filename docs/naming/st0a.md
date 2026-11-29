@@ -372,3 +372,13 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 |---|---|---|---|
 | `st0a 0x80113A68` | `Stg_dispatch_fading_particle_state` (was `func_80113A68`) | func | Behaviour (m7-namepass1 r1). The linked `D_80116574` table selects the handler by `f08`. The handlers initialize the particle, fade it and defer release. |
 | `st0a 0x801072E0` | `Stg_near_stand_anim` (was `func_801072E0`) | func | Behaviour (m7-namepass1 r1). Near-actor stand and idle handlers store the result in fAC. Returns animation index 1 for low-byte kind 0x11 and 0 otherwise. All 13 in-scope copies have the same 16 linked bytes. |
+
+### m7-namepass4 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0a 0x8010CBB4` | `St0a_idle_woods_boss_3` (was `func_8010CBB4`) | func | Behaviour: Slot 3 of the woods boss table D_80116208 returns without updating the record. |
+| `st0a 0x80100DD0` | `St0a_idle_placement_cue_0` (was `func_80100DD0`) | func | Behaviour: The placement cue table D_80115470 uses this empty callback in row 0. |
+| `st0a 0x80100DD8` | `St0a_idle_placement_cue_1` (was `func_80100DD8`) | func | Behaviour: The placement cue table D_80115470 uses this empty callback in row 1. |
+| `st0a 0x80100DE0` | `St0a_idle_placement_cue_2` (was `func_80100DE0`) | func | Behaviour: The placement cue table D_80115470 uses this empty callback in row 2. |
+| `st0a 0x80100EE0` | `St0a_idle_placement_cue_6` (was `func_80100EE0`) | func | Behaviour: The placement cue table D_80115470 uses this empty callback in row 6. |

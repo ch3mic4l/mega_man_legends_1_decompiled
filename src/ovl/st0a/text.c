@@ -451,14 +451,14 @@ void Stg_finish_woods_entry_scene(StgRec *scene) {
     }
 }
 
-/* Empty: the body does nothing. */
-void func_80100DD0(StgRec *r) {}
+/* The placement cue table D_80115470 uses this empty callback in row 0. */
+void St0a_idle_placement_cue_0(StgRec *r) {}
 
-/* Empty: the body does nothing. */
-void func_80100DD8(StgRec *r) {}
+/* The placement cue table D_80115470 uses this empty callback in row 1. */
+void St0a_idle_placement_cue_1(StgRec *r) {}
 
-/* Empty: the body does nothing. */
-void func_80100DE0(StgRec *r) {}
+/* The placement cue table D_80115470 uses this empty callback in row 2. */
+void St0a_idle_placement_cue_2(StgRec *r) {}
 
 /* When f10 is 0: sets the position of the record at f28 to x = -0x13B8, z = 0x19B8, its rot.y to 0x500, and its fixed-point x and z
  * to the position << 16. */
@@ -507,8 +507,8 @@ void St0a_cue_place_actor_heading_900(StgRec *r) {
     }
 }
 
-/* Empty: the body does nothing. */
-void func_80100EE0(StgRec *r) {}
+/* The placement cue table D_80115470 uses this empty callback in row 6. */
+void St0a_idle_placement_cue_6(StgRec *r) {}
 
 /* Empty: the body does nothing. */
 void func_80100EE8(StgRec *r) {}

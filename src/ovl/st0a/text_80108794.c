@@ -103,13 +103,13 @@ extern s16 D_800B55F4;
 extern u8 D_800B51B9;
 extern u32 D_80098A58;
 void Stg_finish_woods_entry_scene(StgRec *arg0);
-void func_80100DD0(StgRec *arg0);
-void func_80100DD8(StgRec *arg0);
-void func_80100DE0(StgRec *arg0);
+void St0a_idle_placement_cue_0(StgRec *arg0);
+void St0a_idle_placement_cue_1(StgRec *arg0);
+void St0a_idle_placement_cue_2(StgRec *arg0);
 void St0a_cue_place_actor_xz_heading_500(StgRec *arg0);
 void St0a_cue_place_actor_xz_1A00_heading_500(StgRec *arg0);
 void St0a_cue_place_actor_heading_900(StgRec *arg0);
-void func_80100EE0(StgRec *arg0);
+void St0a_idle_placement_cue_6(StgRec *arg0);
 void func_80100EE8(StgRec *arg0);
 extern u32 D_801154C0[];
 void Stg_dispatch_f04_b(StgRec *arg0);
@@ -2430,8 +2430,8 @@ void St0a_woods_boss_release(StgRec *rec) {
     Pool_defer_class40_free((u8 *)rec);
 }
 
-/* Empty: the body does nothing. */
-void func_8010CBB4(StgRec *r) {}
+/* Slot 3 of the woods boss table D_80116208 returns without updating the record. */
+void St0a_idle_woods_boss_3(StgRec *r) {}
 
 /* The record's second block from 0x440 (PS1-layout; StgRec ends at 0x398): flag word, counter, three halfwords and a bound object's address. */
 typedef struct {
