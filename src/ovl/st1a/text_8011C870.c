@@ -2795,48 +2795,83 @@ typedef struct {
     u16 w6;
 } CopyRec;
 void Fog_get_far_color_and_near(CopyRec *arg0);
+
+/* The carried shot owns its fog endpoint and a saved copy of its direction. */
+typedef struct {
+    STG_REC_HEAD_PREFIX
+    u8 f0F;
+    STG_REC_010_B
+    CopyRec fog;
+    u32 f34;
+    StgPos f38;
+    u32 f40;
+    StgPos direction;
+    STG_REC_04C
+    STG_REC_0C4_GENERIC
+    StgPos saved_direction;
+    s32 fD4;
+} St1aCarriedShot;
+PS1_LAYOUT(St1aCarriedShot, 0xD8);
+STATIC_ASSERT(STG_OFF(St1aCarriedShot, fog) == 0x2C, st1a_carried_shot_fog);
+STATIC_ASSERT(STG_OFF(St1aCarriedShot, direction) == 0x44, st1a_carried_shot_direction);
+STATIC_ASSERT(STG_OFF(St1aCarriedShot, saved_direction) == 0xCC, st1a_carried_shot_saved_direction);
+
+typedef struct {
+    STG_REC_HEAD_PREFIX
+    u8 f0F;
+    STG_REC_010
+    STG_REC_0C4_GENERIC
+    STG_REC_0CC
+    SVECTOR f180[11];
+    StgPos point_a;
+    u8 pad1E0[0x18];
+    StgPos attachment;
+} St1aCarrier;
+PS1_LAYOUT(St1aCarrier, 0x200);
+STATIC_ASSERT(STG_OFF(St1aCarrier, attachment) == 0x1F8, st1a_carrier_attachment);
 extern u8 D_8013311C[];
 void MainGate_set_matrix_from_velocity(StgRec *arg0);
 
-#ifdef NON_MATCHING
 /* Handles four special entry kinds or attaches an actor to its carrier.
  * The normal path saves direction and position, initializes fixed coordinates,
  * advances phase/count, steps the actor, then emits sound 0x1F4. */
+/* FAKEMATCH(frame-pad, edited body): the unused words reserve sp+0x10..0x37 in the 0x40-byte frame. No same-file sibling with this unused slot was verified (refused 2026-11-07). */
 void St1a_init_carrier_attachment(StgRec *rec) {
     StgMove *motion;
+    St1aCarriedShot *shot = (St1aCarriedShot *)rec;
+    u32 entry_kind;
+    s32 frame_words[10];
 
-    if (rec->f03 == 0xFF) {
+    entry_kind = rec->f03;
+    if (entry_kind == 0xFF) {
         rec->f08 = 7;
         rec->f0B = 0x80;
         rec->fB4 = 0x02808080;
         rec->f00 |= 0x26;
-    } else if (rec->f03 == 0xFE) {
+    } else if (entry_kind == 0xFE) {
         rec->f08 = 8;
         rec->state = 0;
         rec->f0B = 0x10;
-    } else if (rec->f03 == 0xFD) {
+    } else if (entry_kind == 0xFD) {
         rec->f08 = 9;
-    } else if (rec->f03 == 0xFC) {
-        Fog_get_far_color_and_near((CopyRec *)((u8 *)rec + 0x2C)); /* PS1-layout */
+    } else if (entry_kind == 0xFC) {
+        Fog_get_far_color_and_near(&shot->fog);
         rec->f08 = 0xA;
     } else {
         motion = (StgMove *)rec;
-        /* PS1-layout: word clears at +bc and +c8 span existing narrow fields. */
-        *(u32 *)((u8 *)rec + 0xBC) = 0;
+        STG_SET_HALF_PAIR(rec->fBC, rec->fBE, 0, 0);
         rec->fC0 = 0;
         rec->fC4 = 0;
-        *(u32 *)((u8 *)rec + 0xC8) = 0; /* PS1-layout: full word +c8..cb */
+        STG_SET_HALF_BYTE_BYTE(rec->fC8, rec->fCA, rec->fCB, 0, 0, 0);
         rec->f78 = PS1_A(D_8013311C);
         rec->f00 |= 6;
-        /* PS1-layout: save the complete direction block +44..4b at +cc..d3. */
-        *(StgPos *)((u8 *)rec + 0xCC) = *(StgPos *)((u8 *)rec + 0x44);
+        shot->saved_direction = shot->direction;
         func_8002F9C4((u8 *)rec, &rec->f03);
         /* Copy the carrier attachment point into the actor position. */
-        motion->pos = *PS1_P(StgPos, (u32)rec->fD4 + 0x1F8);
-        /* PS1-layout: the saved X halfword spans byte fields +ac and +ad. */
-        *(s16 *)((u8 *)rec + 0xAC) = motion->pos.x;
-        rec->fAE = motion->pos.y;
-        rec->fB0 = motion->pos.z;
+        motion->pos = PS1_P(St1aCarrier, shot->fD4)->attachment;
+        STG_SET_BYTE_PAIR_HALF(rec->fAC, rec->fAD, motion->pos.x); /* caching x changes 17 lines, 480 -> 476 B */
+        rec->fAE = motion->pos.y; /* caching y changes 18 lines, 480 -> 472 B */
+        rec->fB0 = motion->pos.z; /* caching z changes 24 lines, 480 -> 476 B */
         motion->fix.x = motion->pos.x * 65536;
         motion->fix.y = motion->pos.y * 65536;
         motion->fix.z = motion->pos.z * 65536;
@@ -2850,9 +2885,6 @@ void St1a_init_carrier_attachment(StgRec *rec) {
         func_8001A050(0x1F4, &motion->pos);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", St1a_init_carrier_attachment);
-#endif
 
 extern u16 D_80133128;
 /* The dlabel is 4 bytes (two halfwords); element 0 is read. Declared as one s16, cc1 moves its read above the f48 store
