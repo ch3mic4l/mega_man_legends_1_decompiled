@@ -68,20 +68,22 @@ typedef struct {
 } StgDisp;
 PS1_LAYOUT(StgDisp, 0x9A);
 
-/* State 0 of a shot: velocity from the current aim times the player-selected scale,
- * previous motion, display fields and distance; queues sound 0x127 and goes to state 3
- * on an immediate contact. The flags byte at +0 is stored back unchanged
- * (STG_REWRITE_FLAGS, user ruling 2026-11-10, question 25). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: The signed player selector at +0x51E needs a proved 0..7 range for the tuning table. */
 typedef union { StgPos point; s16 values[4]; } Shl05Pos;
 typedef union { StgPos32 point; s32 values[4]; } Shl05Fix;
 typedef struct { u8 prefix[0x14]; Shl05Pos pos; Shl05Fix fix; Shl05Pos previous_pos; Shl05Fix previous_fix; } Shl05Motion;
 PS1_LAYOUT(Shl05Motion, 0x44);
+extern s8 D_800B56CE[];
+
+/* State 0 of a shot: velocity from the current aim times the player-selected scale,
+ * previous motion, display fields and distance; queues sound 0x127 and goes to state 3
+ * on an immediate contact. The flags byte at +0 is stored back unchanged
+ * (STG_REWRITE_FLAGS, user ruling 2026-11-10, question 25). */
+/* FAKEMATCH(parked-const, edited body): the tuning row size is held in a local for the three signed address calculations (ruling 2026-11-01). */
 void Shl05_initialize_shot(StgRec *shot) {
     SVECTOR direction;
     SVECTOR rotation;
     VECTOR velocity;
+    s32 row_stride;
     MATRIX matrix;
 
     PS1_RESIDUE(rotation.pad);
@@ -106,9 +108,10 @@ void Shl05_initialize_shot(StgRec *shot) {
     direction.vx = velocity.vx;
     direction.vy = velocity.vy;
     direction.vz = velocity.vz;
-    shot->f44 = (direction.vx * D_80089C6C[((s8 *)(PL_WORK *)D_800B51B0)[0x51E]].scale) >> 4; /* PS1-layout: signed player index */
-    shot->f46 = (direction.vy * D_80089C6C[((s8 *)(PL_WORK *)D_800B51B0)[0x51E]].scale) >> 4; /* PS1-layout: signed player index */
-    shot->f48 = (direction.vz * D_80089C6C[((s8 *)(PL_WORK *)D_800B51B0)[0x51E]].scale) >> 4; /* PS1-layout: signed player index */
+    row_stride = sizeof(Shl05Tuning);
+    shot->f44 = (direction.vx * PS1_P(Shl05Tuning, PS1_A(D_80089C6C) + D_800B56CE[0] * row_stride)->scale) >> 4; /* PS1-layout: signed player index */
+    shot->f46 = (direction.vy * PS1_P(Shl05Tuning, PS1_A(D_80089C6C) + D_800B56CE[0] * row_stride)->scale) >> 4; /* PS1-layout: signed player index */
+    shot->f48 = (direction.vz * PS1_P(Shl05Tuning, PS1_A(D_80089C6C) + D_800B56CE[0] * row_stride)->scale) >> 4; /* PS1-layout: signed player index */
     shot->f4C = 0;
     shot->f50 = 0;
     shot->f7C = 0;
@@ -139,9 +142,6 @@ void Shl05_initialize_shot(StgRec *shot) {
         shot->f0D = 0;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/shl_05/nonmatchings/text", Shl05_initialize_shot);
-#endif
 
 extern s8 Game_stage[];
 void Stg_integrate_clamped_velocity(StgRec *rec);
