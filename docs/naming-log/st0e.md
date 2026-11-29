@@ -305,3 +305,11 @@ Stg_title_controller_phase_4_start_row_5 from m7-stgpair10 r1: 104 B per copy; p
 
 - `st0e func_80100EE8` -> `Stg_title_controller_phase_4_start_row_5`.
 - `st14 func_8010E3EC` -> `Stg_title_controller_phase_4_start_row_5`.
+
+## m7-namepass1 r1
+
+| Address | Name | Evidence |
+|---|---|---|
+| `0x80104DBC` | `St0e_dispatch_spawned_child_actor_state` | D_80110398 holds the spawned child actor init, per-frame step and release handlers. |
+| `0x80104F10` | `St0e_step_spawned_child_actor` | Linked D_80110398 slot 1 sits between the child's init and free handlers. This frame step handles retirement, chase, damage and animation. |
+| `0x8010BF78` | `St0e_dispatch_flagged_model_effect_state` | D_801106C4 holds the flagged model effect init, per-frame step and deferred release handlers. |

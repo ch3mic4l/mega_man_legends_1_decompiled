@@ -42,7 +42,7 @@ extern FtNormalColour *ft_hook_NormalColorCol;
 typedef s32 FtCone(VECTOR *, s32, s32, VECTOR *, s32, s32);
 extern FtCone *ft_hook_Bearing_in_opposed_windows_vec;
 typedef s32 FtShortCone(SVECTOR *, s32, s32, SVECTOR *, s32, s32);
-extern FtShortCone *ft_hook_func_80031EF0;
+extern FtShortCone *ft_hook_Bearing_in_opposed_windows_svec;
 
 typedef s32 FtMoveProbe(SVECTOR *dst, SVECTOR *src, u8 *tab, u32 mask);
 typedef s32 FtObjProbe(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b, s32 c);
@@ -138,8 +138,8 @@ typedef s32 FtLookup(s32 key);
 extern FtLookup *ft_hook_func_8003AC24;
 s32 ft_real_func_8003AC24(s32 key);
 
-/* Bearing_between_svec (the bearing of two positions) is defined in the object of its caller func_80031EF0 (game_8001F23C.c): pc_functest links its -fno-inline, weakened copy (FUNCTEST_DOUBLES, with the
- * production body kept as __real_Bearing_between_svec) and wraps.c defines the strong Bearing_between_svec, which calls the hook when a test sets one and else the production body. Not in pc_game. */
+/* FUNCTEST_DOUBLES keeps the production Bearing_between_svec from game_8002D004.c as __real_Bearing_between_svec in pc_functest.
+ * The strong definition in wraps.c calls the hook when set and the production body otherwise. */
 typedef s32 FtBearing(SVECTOR *a, SVECTOR *b);
 extern FtBearing *ft_hook_Bearing_between_svec;
 
@@ -196,7 +196,7 @@ extern FtGenHook *ft_hook_st08_hit;
 /* st05_Stg_near_mode2_walk: private call boundaries, inactive outside its fixture. */
 extern FtGenHook *ft_hook_st05_countdown;
 enum { FTG_ST05_FRONT = 5301, FTG_ST05_ANIM };
-/* st05_func_80119188.c: private hook for the five same-file helpers func_80119188 calls (FUNCTEST_OVL_DOUBLES; b = the record, c = the sub-block); NULL runs production code. */
+/* st05_St05_step_phase_object_modes.c: private hook for the five same-file helpers func_80119188 calls (FUNCTEST_OVL_DOUBLES; b = the record, c = the sub-block); NULL runs production code. */
 extern FtGenHook *ft_hook_st05_phase_obj;
 enum { FTG_ST05_93C8 = 5311, FTG_ST05_948C, FTG_ST05_9718, FTG_ST05_9A90, FTG_ST05_9BE0, FTG_ST05_953C };
 /* st03_Stg_near_mode2_pick families: private recording hook for the idle-choice helpers (c = real result). */
@@ -316,7 +316,7 @@ enum {
     FTG_1D854, FTG_1E3F0, FTG_4AC8C,
     /* st1a_Stg_actor_chaser_frame_update.c (an actor record's per-frame step): the overlay's three routines (C, FTG_D) and main's block routine func_8003648C (--wrap) */
     FTG_ST1A_69B0, FTG_ST1A_6B78, FTG_ST1A_6C10, FTG_3648C,
-    /* st0e_func_80104F10.c (an actor record's per-frame step): the overlay's three routines it calls (C, FTG_D) */
+    /* st0e_St0e_step_spawned_child_actor.c (an actor record's per-frame step): the overlay's three routines it calls (C, FTG_D) */
     FTG_ST0E_50A0, FTG_ST0E_5148, FTG_ST0E_51B0,
     /* st19_Stg_route_turn_advance.c (a record's turn step): the overlay's two routines (C, FTG_D) */
     FTG_ST19_B7F4, FTG_ST19_BD20,

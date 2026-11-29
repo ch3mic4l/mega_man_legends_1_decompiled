@@ -268,3 +268,10 @@ Stg_step_model_row_script_pair_7E from m7-stgpair6 r1: 328 B per copy; advances 
 ## m7-stgfam5plus5 r1: st0d
 
 - `st0d:func_8010B27C` -> `St0d_defer_record_48_free_B27C`: sole direct callee `func_80031988` establishes the pool release; identifier-only rename and complete consumers.
+
+## m7-namepass1 r1
+
+| Address | Name | Evidence |
+|---|---|---|
+| `0x80107C94` | `Stg_near_stand_anim` | Behaviour (m7-namepass1 r1). Near-actor stand and idle handlers store the result in fAC. Returns animation index 1 for low-byte kind 0x11 and 0 otherwise. All 13 in-scope copies have the same 16 linked bytes. |
+| `0x8010B97C` | `St0d_dispatch_single_slot_emitter` | Behaviour (m7-namepass1 r1). The linked `D_801124E4` table selects the handler by `f08`. The handlers initialize the emitter, run the single-slot step and defer release. |

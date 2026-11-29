@@ -570,7 +570,7 @@ typedef void St05PhaseFn(u8 *, u16 *);
  * up the object, 2 = restart, 4 = key 1, 0x200 = hold, 0x400 = key 2, 1 = phase change). Runs the helpers, steps the animation index (0 -> 1 or 2 on the keys, 1 -> 0, 1 or 2 when
  * +0xA7 is -1, 2 -> 3 then), runs the phase handler D_80131900[+9], and on the phase-change bit moves the phase on (0 and 2: 3 on hold else 1; 1: 3 on hold else 2; 3: the
  * counter +8 = 2 and phase 0; else only +0xA = 0) and clears the bit. */
-void func_80119188(u8 *rec, u8 *sub);
+void St05_step_phase_object_modes(u8 *rec, u8 *sub);
 s32 func_8001A050(s32, StgPos *);
 /* Applies the damage word of the sub-block to the object: with a nonzero amount (low 24 bits of +0x20) and a hurting kind (0x18000000) the hit points +0x6E go down by the
  * amount (the old value to +0xB2; at or below zero the flags get bit 9 and bit 0 set, bits 1, 5, 6 and 7 cleared), the effect 0xA0 starts at the position and the colour +0x15E
@@ -4068,8 +4068,9 @@ void Stg_sprite_drop_set_end_fx_kind3(StgRec *obj, StgFx *fx) {
 
 extern u32 D_80132124[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80132124 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80120A68(ObjHdr *hdr) {
+/* Dispatch by f08 through D_80132124.
+ * The handlers initialize the track actor, advance it along its route and defer release. */
+void Stg_dispatch_track_actor_state(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80132124[obj->f08])(obj);
 }
@@ -6401,8 +6402,9 @@ void St05_defer_record_10C_free_5390(StgRec *rec) {
 
 extern u32 D_801322A8[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_801322A8 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_801253B0(StgRec *obj) {
+/* Dispatch by f08 through D_801322A8.
+ * The handlers place the slot actor at the floor, adjust brightness or volume, run the launch phase and defer release. */
+void St05_dispatch_slot_actor_state(StgRec *obj) {
     PS1_FN(StgFn, D_801322A8[obj->f08])(obj);
 }
 
@@ -7345,8 +7347,9 @@ void Stg_shot_fx_spawn(StgRec *rec, s32 mode) {
 
 extern u32 D_80132408[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80132408 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80127154(ObjHdr *hdr) {
+/* Dispatch by f08 through D_80132408.
+ * The first two handlers initialize and advance the block pair cycle. */
+void Stg_dispatch_block_pair_cycle(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80132408[obj->f08])(obj);
 }
@@ -7418,8 +7421,9 @@ void func_801272A8(StgRec *obj) {}
 
 extern u32 D_80137618[];
 
-/* ObjCallR-style handler: calls the function that the table D_80137618 holds at the record's state byte f08, with the record as its argument. */
-void func_801272B0(ObjHdr *h) {
+/* Dispatch the tile cube by f08. The state table waits on the event flag
+ * and switches between the flattened and restored tile shapes. */
+void Stg_dispatch_tile_cube_state(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
 
     PS1_FN(StgFn, D_80137618[obj->f08])(obj);
@@ -7648,8 +7652,9 @@ void St05_step_queue_hit_kind_7(StgRec *obj) {
 
 extern u32 D_8013764C[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8013764C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_801279D0(ObjHdr *hdr) {
+/* Dispatch by f08 through D_8013764C.
+ * The handlers initialize the model, wait for its signal and defer releasing it. */
+void St05_dispatch_scaled_model_on_signal(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_8013764C[obj->f08])(obj);
 }
@@ -8272,9 +8277,9 @@ void Stg_chance_event_step(StgRec *obj) {
     }
 }
 
-/* Is the player (arg1, a record with the same layout) within reach of the stage object obj's position (+0x38) in the direction its byte +3 gives (func_80031EF0, limits 0x1FF)? */
+/* Is the player (arg1, a record with the same layout) within reach of the stage object obj's position (+0x38) in the direction its byte +3 gives (Bearing_in_opposed_windows_svec, limits 0x1FF)? */
 u8 Stg_player_in_reach(StgRec *obj, StgRec *pl) {
-    return func_80031EF0((SVECTOR *)&obj->f38, ((obj->f03 << 10) - 0x400) & 0xC00, 0x1FF, (SVECTOR *)&pl->pos, pl->f56, 0x1FF);
+    return Bearing_in_opposed_windows_svec((SVECTOR *)&obj->f38, ((obj->f03 << 10) - 0x400) & 0xC00, 0x1FF, (SVECTOR *)&pl->pos, pl->f56, 0x1FF);
 }
 
 /* Stg_selected_react: if obj (a stage record) is the player's current selection (D_800B5334 holds its address) it picks a reaction from the flag byte f0C and returns 1,
