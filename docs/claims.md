@@ -6,6 +6,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
+| lane6 | m7-fnlstage4 r3 (mml-m7-fnlstage4-r3): `docs/claims.md` (own row), `docs/hard/hard-m7-fnlstage4.md` (stage FUNCTIONAL evidence) | live: scoped linked comparisons and source trials |
 | lane6 | m7-r4hwenvx1 r1 (mml-m7-r4hwenvx1-r1): `docs/claims.md` (own row), `docs/sound-d9-reverb.md` (R-Q3), `docs/pc-port.md` (SPU envelope), `tests/test_r4_envx_card.py`, `src/pc/sputest/sputest.c`, `src/pc/sndtest/sndtest.c`, `src/pc/sndtest/seqtest.c`, `src/pc/spu/adsr.c`, `tools/redux-patches/0007-spu-terminal-readback.patch` | released: R-Q3 hardware terminal readback recorded; native ADSR and corrected capture reference measured; farm test: lane tip, orchestrator |
 | lane6 | m7-r4envx3 r1 (mml-m7-r4envx3-r1): `docs/claims.md` (own row), `docs/sound-d9-reverb.md` (R-Q3 console section), `docs/commands.md` (card builder row), `tools/trace/r4_envx_card.S`, `tools/trace/r4_envx_end.S` (card build), `tools/pc/r4_envx_card.py`, `tests/test_r4_envx_card.py` | released: v3 SPU upload and readback, R-Q3 console evidence; farm test: lane tip (orchestrator) |
 | lane6 | m7-r4card2 r1 (mml-m7-r4card2-r1): `docs/claims.md` (own row), `tools/trace/r4_envx_card.S`, `tests/test_r4_envx_card.py`, `docs/sound-d9-reverb.md` (R-Q3 procedure) | released: R-Q3 card failure display and code table; farm test: lane tip (orchestrator) |
