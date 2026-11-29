@@ -107,8 +107,10 @@ int run_smoke(const fs::path &directory)
 
 int test_launcher()
 {
+    // The dummy video driver has no focused window for the virtual gamepad.
     if (!set_environment("SDL_VIDEODRIVER", "dummy") ||
         !set_environment("SDL_RENDER_DRIVER", "software") ||
+        !set_environment(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1") ||
         !set_environment("SDL_FILE_DIALOG_DRIVER", "unavailable") ||
         !set_environment("MML_LAUNCHER_SCREENSHOT", ""))
         return 1;
