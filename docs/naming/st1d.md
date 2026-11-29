@@ -308,3 +308,11 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `st1d 0x8010CDE4` | `Stg_init_object_with_children`, local `owner` | func, local | MATCHING. State 0 of `D_80114E2C`. The `owner` is the record resolved from `f0C` and receives both child slots. The next handler resolves the same owner and checks its liveness. |
+
+### m7-namepass2 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1d 0x80100674` | `Subcity_step_area_03_idle` (was `func_80100674`) | func | The linked area table selects this empty callback at D_801149F8 word 3 (zero-based word offsets). |
+| `st1d 0x8010067C` | `Subcity_step_area_04_idle` (was `func_8010067C`) | func | The linked area table selects this empty callback at D_801149F8 word 4 (zero-based word offsets). |
+| `st1d 0x80100684` | `Subcity_step_area_05_idle` (was `func_80100684`) | func | The linked area table selects this empty callback at D_801149F8 word 5 (zero-based word offsets). |

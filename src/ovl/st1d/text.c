@@ -152,17 +152,17 @@ void Subcity_area_2_enable_slot_0_until_flag_618(StgRec *h) {
     }
 }
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80100674(StgRec *unused) {}
+/* The area table selects this empty callback.
+ * D_801149F8 word 3. */
+void Subcity_step_area_03_idle(StgRec *unused) {}
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_8010067C(StgRec *unused) {}
+/* The area table selects this empty callback.
+ * D_801149F8 word 4. */
+void Subcity_step_area_04_idle(StgRec *unused) {}
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80100684(StgRec *unused) {}
+/* The area table selects this empty callback.
+ * D_801149F8 word 5. */
+void Subcity_step_area_05_idle(StgRec *unused) {}
 
 /* PS1-layout: a random halfword at +0x432 (beyond StgRec's end). */
 void St1d_actor_and_child_run(ObjHdr *h) {
