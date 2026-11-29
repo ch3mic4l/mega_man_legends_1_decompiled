@@ -6,7 +6,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
-| decomp | m7-r4subtick1 r1 (mml-m7-r4subtick1-r1): `docs/claims.md` (own row), `docs/sound-d9-reverb.md` (R4a CPU-subtick model study) | live: read-only check of running task briefs found no overlapping claim; farm test: lane tip (orchestrator) |
+| decomp | m7-r4subtick1 r1 (mml-m7-r4subtick1-r1): `docs/claims.md` (own row), `docs/sound-d9-reverb.md` (R4a CPU-subtick model study) | released: clock table, model fit and private sound trials documented; farm test: lane tip (orchestrator) |
 | decomp | m7-permimport1fix1 r1 (mml-m7-permimport1fix1-r1): `docs/claims.md` (own row), `tools/permute.py`, `tests/test_permute.py`, `docs/commands.md` (permute rows), `docs/hard/hard-m7-permimport1.md` | released: normal-unit guard, audit dispositions and prepare gate documented; farm test: lane tip (orchestrator) |
 | decomp | m7-permimport1 r1 (mml-m7-permimport1-r1): `docs/claims.md` (own row), `tools/permute.py`, `tools/permute_farm.py`, `tests/test_permute.py`, `tests/test_permute_farm.py`, `docs/commands.md` (permute rows), `docs/hard/hard-m7-permimport1.md`, `docs/hard/hard-m7-stperm8.md` (four dispositions and Carried paragraph) | released: audited seven zero starts, three replayed and four refused at preflight; farm test: lane tip (orchestrator) |
 | farmhits | m7-r4envx1carry1 r1 (mml-m7-r4envx1carry1-r1): `docs/claims.md` (own row), `docs/sound-d9-reverb.md`, `redux/r4_envx_fix.lua`, `tools/pc/r4_envx_end.py`, `tests/test_r4_envx_end.py` | released: corrected the S20 count, named the ENVX guard fields, and covered the missing WAV frame count setup error; farm test: lane tip (orchestrator) |
