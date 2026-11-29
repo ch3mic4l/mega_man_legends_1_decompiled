@@ -77,6 +77,8 @@ NATIVE_ONLY(PcAudioStats);
  * installed (P19: SsIsEos turns, GAME OVER ends). Returns NULL, owning nothing, when neither a device nor a WAV was asked for
  * (no sink to install), or when out of memory. */
 PcAudioOut *pc_audio_open(int want_device, u32 target_frames, PcWavOut *wav, char *warn, size_t warn_size);
+/* Apply gain to the SDL output stream only; WAV and sequencer use the original samples. */
+PcAudioOut *pc_audio_open_with_gain(int want_device, u32 target_frames, PcWavOut *wav, float gain, char *warn, size_t warn_size);
 
 /* The null output (pc_game --no-audio; docs/pc-port.md, "Sound output (D9 S7)"): neither a device nor a WAV. Installed like any
  * output, it renders the frames due through pc_spu_render, counts them and discards them, and ticks the sequencer at the same
