@@ -174,6 +174,9 @@ t0=$(date +%s)
 { time nice -n 19 ninja -f build/pc-san/build.ninja -j"$JOBS"; } 2>"$D/time.san" || { cat "$D/time.san"; fail "ninja build/pc-san"; }
 wall=$(( $(date +%s) - t0 ))
 peak=$(cat /sys/fs/cgroup/memory.peak 2>/dev/null || echo 0)
+TMPDIR="$D" timeout 30 build/pc/pc_launcher_demo --test || fail "launcher demo (headless)"
+TMPDIR="$D" timeout 30 build/pc-san/pc_launcher_demo --test || fail "launcher demo (sanitized headless)"
+grep '^pc-launcher-demo: PASS' "$D/build.log" >&3
 progs=$(find build/pc build/pc-san -maxdepth 1 -type f -name 'pc_*' -perm -u+x | sort)
 [ -n "$progs" ] || fail "no programs built"
 # each tree's syms.ld too: the disc checks (pc-cd, pc-gtelib) read it beside the program; ci_local runs them all with --no-build

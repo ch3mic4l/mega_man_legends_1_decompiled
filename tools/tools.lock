@@ -1,4 +1,11 @@
 {
+  "submodules": {
+    "tools/imgui": {
+      "url": "https://github.com/ocornut/imgui.git",
+      "tag": "v1.93.0",
+      "commit": "c1aaac65e896a45f81f47a4d68f9959e0f86c859"
+    }
+  },
   "tools": [
     {
       "name": "gcc-2.7.2-psx",
