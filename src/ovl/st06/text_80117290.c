@@ -2206,8 +2206,9 @@ void Stg_homing_shot_launch_sound_141(StgRec *r) {
     func_8001A050(0x141, &r->pos);
 }
 
-/* Empty: the body does nothing. */
-void func_8011BE6C(StgRec *r) {}
+/* The homing shot sound mode table selects this empty callback.
+ * D_8012B214 word 0. */
+void Stg_step_homing_shot_sound_mode_00_idle(StgRec *unused) {}
 
 /* When f0C is nonzero: func_8001A050(0x142, pos) if it is 1, then f0C -= 1. */
 void Stg_homing_shot_delayed_sound_142(StgRec *r) {
@@ -2414,8 +2415,9 @@ void St06_defer_record_10C_free_C5B8(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
-/* Empty: the body does nothing. */
-void func_8011C5D8(StgRec *r) {}
+/* The track actor state table selects this empty callback.
+ * D_8012B674 word 3. */
+void Stg_step_track_actor_state_03_idle(StgRec *unused) {}
 
 /* Track actor step 0: takes the next cell of its track (Stg_cell_select_next) and goes to step 1 (Stg_track_actor_move). */
 void Stg_track_actor_select_cell(StgRec *rec, u32 dispatch_arg) {
