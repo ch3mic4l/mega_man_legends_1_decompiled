@@ -1843,6 +1843,86 @@ The corrected RMS errors span −1.18 to +1.50 dB. One native tail at
 
 ### R-Q3 on a console with a USB memory card adapter
 
+On 2026-11-28, the US SCPH-7001 ran the v2 diagnostic disc (r4card2)
+with a known-good card. It went blue to green and verified the card save.
+The export produced these rows.
+
+| Offset (samples) | Timer ticks | ENDX bit 0 | ENVX |
+| ---: | ---: | ---: | ---: |
+| -1 | 65535 (pre-KON sentinel) | 1 | `0x0000` |
+| +0 | 1 | 1 | `0x0000` |
+| +4 | 384 | 0 | `0x7fff` |
+| +8 | 768 | 0 | `0x3fff` |
+| +12 | 1153 | 0 | `0x3fff` |
+| +36 | 3456 | 0 | `0x3fff` |
+| +48 | 4609 | 0 | `0x3fff` |
+| +60 | 5760 | 0 | `0x3fff` |
+| +84 | 8065 | 0 | `0x3fff` |
+| +120 | 11521 | 0 | `0x3fff` |
+| +128 | 12288 | 0 | `0x3fff` |
+| +512 | 49152 | 0 | `0x3fff` |
+
+The intervening four-sample rows from +8 to +128 also had ENDX 0 and
+ENVX `0x3fff`. Their tick counts were 96 per sample except for the
+one-tick differences shown above. In the standalone Redux run, ENDX was
+zero at +0 and set at +36, with mixer silence from +60. The user heard a
+repeating sound on earlier console runs. The v2 save shows that ENDX never
+set again in the sampled window. One possible cause is playback of older
+SPU RAM data at `0x2000`. Testing the upload hypothesis and measuring
+terminal ENVX require the RAM readback and longer window from v3.
+R-Q3 remains OPEN pending a v3 console run.
+
+The v2 disc wrote `0x0004` to `1F801DACh`, the documented 512 KiB
+configuration, and set the transfer address correctly in eight-byte units.
+It waited a fixed interval after writing Stop and filled the FIFO with
+SPUCNT disabled. It then enabled the SPU and requested Manual Write in
+one write, polled SPUSTAT with a combined `0x0430` mask, and proceeded
+after writing Stop without checking that Stop took effect. The combined
+mask checks bits 4–5 and the correct busy bit 10, but does not establish
+the mode and busy conditions in separate waits. The FIFO-before-Manual
+Write ordering is itself the documented ordering.
+
+Disc v3 enables the SPU in Stop mode and polls SPUSTAT before setting the
+address. It fills the FIFO in Stop, selects Manual Write, polls the
+delayed mode mirror, then waits for busy to clear. It saves SPUCNT and
+SPUSTAT at that point. After Stop takes effect, it reloads the start
+address and selects DMA Read. DMA4 reads one 16-word block with the
+documented stable DEV4 timing. The first 32 bytes are the two ADPCM
+blocks. The guest compares those bytes with the intended upload before
+KON and saves both the bytes and the match flag. DuckStation models a
+timed FIFO and Mednafen models DMA reads as sequential little-endian
+halfwords at the transfer cursor. Their models are cross-checks for the
+registers and data path. The hardware sequence follows psx-spx.
+[SPU status and memory access](https://psx-spx.consoledev.net/soundprocessingunitspu/#spu-memory-access)
+[DuckStation SPU](https://github.com/stenzek/duckstation/blob/master/src/core/spu.cpp)
+[Mednafen SPU](https://github.com/TASEmulators/mednafen/blob/master/src/psx/spu.cpp#L3577)
+
+The v3 save uses layout version 2. The checksum covers the 42 rows
+and upload diagnostics. After the four-sample rows through +128, the
+guest takes a row every 256 samples from +256 through +2048. Rows
+store 32-bit elapsed ticks. The guest reconstructs them from Timer 2's
+16-bit counter using successive targets less than half a wrap apart.
+The decoder also reads the original 35-row v1 saves.
+
+A v3 disc cold boot in CPU-clocked Redux with an SCPH-7001 BIOS reached
+green. The save reported SPUCNT `0xc010`, SPUSTAT `0x0010`, and an
+exact 32-byte `MATCH`. The first set ENDX row after it cleared was at
++32, compared with +36 for the standalone probe. The terminal CPU ENVX
+was `0x3fff` at both +512 and +2048. The full table is printed by
+`decode`; selected rows are below.
+
+| Offset (samples) | Timer ticks | ENDX bit 0 | ENVX |
+| ---: | ---: | ---: | ---: |
+| -1 | 4294967295 (pre-KON sentinel) | 1 | `0x0000` |
+| +0 | 1 | 0 | `0x0000` |
+| +4 | 385 | 0 | `0x0000` |
+| +8 | 769 | 0 | `0x7000` |
+| +12 | 1152 | 0 | `0x3fff` |
+| +28 | 2689 | 0 | `0x3fff` |
+| +32 | 3073 | 1 | `0x3fff` |
+| +512 | 49152 | 1 | `0x3fff` |
+| +2048 | 196608 | 1 | `0x3fff` |
+
 1. From the checkout, run `make tools` to install `bin/mkpsxiso` and
    `make extract` to extract your own NTSC-U disc. Then run
    `.venv/bin/python tools/pc/r4_envx_card.py build`. Open
@@ -1852,7 +1932,9 @@ The corrected RMS errors span −1.18 to +1.50 dB. One native tail at
 2. Use your USB adapter to back up the entire card. The test may reuse a
    block from a save you deleted earlier. The full backup keeps that data.
    Put the card directly in slot 1 with at least one free block and leave
-   slot 2 empty. The BIOS can update a reserved test sector on cards it initializes.
+   slot 2 empty. If the card still holds the earlier test save, export it
+   first and remove that save in the console's card manager before booting
+   v3. The BIOS can update a reserved test sector on cards it initializes.
    Leave the card inserted while the disc is running. The test creates
    `MMLR4ENVX`, titled **MML R4 ENVX TEST** in the console's card manager.
 3. Boot the disc. Blue means the test is running. Give it up to 30 seconds after
@@ -1874,7 +1956,7 @@ The corrected RMS errors span −1.18 to +1.50 dB. One native tail at
    | --- | --- | --- | --- |
    | `0x01` | Raw read request rejected | `_card_read` return | Magenta |
    | `0x02` | Raw read did not finish ready | `_card_wait` status. The spec lists `0x11` for timeout and `0x21` for general failure. | Magenta |
-   | `0x03` | Raw read failed with BIOS NEW | `_card_wait` status, with the separate BIOS NEW event observed | Magenta |
+   | `0x03` | BIOS NEW event seen after raw read | `_card_wait` status, including `0x01` (ready) | Magenta |
    | `0x04` | Sector checksum failed | XOR of all 128 bytes, expected 0 | Magenta |
    | `0x05` | Invalid card header | First byte read from the card header | Magenta |
    | `0x06` | Invalid directory entry status | Entry status | Magenta |
@@ -1890,30 +1972,41 @@ The corrected RMS errors span −1.18 to +1.50 dB. One native tail at
    | `0x10` | Close after read failed | BIOS `close` return | Purple |
    | `0x11` | Wrong read length | BIOS `read` return | Purple |
    | `0x12` | Read-back differs from save buffer | Byte offset of the first mismatched 4-byte word | Purple |
+   | `0x13` | BIOS NEW event could not be opened | `OpenEvent` return (`0xff` for -1) | Magenta |
+   | `0x14` | SPU transfer timed out | Phase 1 initial Stop, 2 Manual Write mode, 3 write busy, 4 Stop before read, 5 DMA Read mode, 6 DMA4 completion, 7 final Stop | Magenta |
 
    After insertion or power-on, the card can keep flag bit 3 set until a
    write. The read-only preflight calls `_new_card` before each raw read to
    allow that read. The call has no return value. After each wait, the
    guest checks for the low-level NEW event separately from the returned
-   status. A purple result means the new save may be incomplete.
+   status. Step `0x03` was added in r4card2 and stops even on ready
+   status. It shows that NEW was seen despite the `_new_card` call.
+   A purple result means the new save may be incomplete.
    [BIOS card calls](https://psx-spx.consoledev.net/dev/ps1/kernelbios/memory-card-functions/)
    [BIOS events](https://psx-spx.consoledev.net/dev/ps1/kernelbios/event-summary/)
    [Card FLAG byte](https://psx-spx.consoledev.net/ps1/sio/controllersandmemorycards/memory-card-read-write-commands/)
 
 4. Read the card with the adapter. From the checkout, run
    `.venv/bin/python tools/pc/r4_envx_card.py decode PATH-TO-EXPORT`. Send the
-   printed table and verdict to the orchestrator with your console model
+   printed SPUCNT, SPUSTAT, RAM readback, table and verdict to the
+   orchestrator with your console model
    (`SCPH-xxxx`), region, and BIOS version if you know it. If the command says
    the format is unknown, keep your backup and ask the orchestrator how to
    share the export.
 
    If you just want to send the card file, send the adapter's export as is
-   and the orchestrator will run the decoder.
+   and the orchestrator will run the decoder. A v3 save with `MISMATCH`
+   still contains the timing rows, but the decoder marks the ENVX result
+   inconclusive. Green confirms the card write and verification.
+
+For an emulator control, `r4_envx_card.py build --bad-upload` builds a
+separate BIN/CUE under `build/r4-envx-card-bad-upload/`. It changes one
+ADPCM halfword before transfer so the upload must decode as `MISMATCH`.
 
 The decoder recognizes a raw 128 KiB card by its `MC` header, a DexDrive GME
 card by `123-456-STD` and a 3904-byte wrapper, and a Virtual Game Station
 card by `VgsM` and a 64-byte wrapper. For single saves it accepts a one-block
 MCS directory and title frame, or a PS1 PSV header and its one-block data.
-File extensions are optional. The decoder prints only the test save's table.
+File extensions are optional. The decoder prints data from the test save only.
 [PS1 memory card and export formats](https://psx-spx.consoledev.net/controllersandmemorycards/#memory-card-data-format)
 [PS1 PSV layout](https://playstationdev.wiki/ps3/PS1_Savedata)

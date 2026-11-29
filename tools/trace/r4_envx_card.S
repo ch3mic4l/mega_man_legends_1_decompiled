@@ -95,12 +95,11 @@ card_save:
     bios    0xb0, 0x08          /* OpenEvent */
     move    $s4, $v0
     li      $t0, NO_EVENT
-    beq     $s4, $t0, end_event_setup
+    beq     $s4, $t0, fail_open_event
     move    $a0, $s4
     bios    0xb0, 0x0c          /* EnableEvent */
     nop
 
-end_event_setup:
     li      $a0, 2              /* ExitCriticalSection */
     syscall
     nop
@@ -126,14 +125,11 @@ read_directory:
     move    $a0, $zero
     bios    0xb0, 0x5d          /* _card_wait */
     move    $s5, $v0
-    li      $t0, NO_EVENT
-    beq     $s4, $t0, check_wait
     move    $a0, $s4
     bios    0xb0, 0x0b          /* TestEvent: NEW is separate from status */
     nop
     bnez    $v0, fail_new_card
     nop
-check_wait:
     li      $t0, 1
     bne     $s5, $t0, fail_wait
     move    $t0, $s1
@@ -217,12 +213,9 @@ more_entries:
     bnez    $t0, read_directory
     nop
 
-    li      $t0, NO_EVENT
-    beq     $s4, $t0, init_filesystem
     move    $a0, $s4
     bios    0xb0, 0x09          /* CloseEvent before BIOS filesystem I/O */
     nop
-init_filesystem:
     bios    0xa0, 0x70          /* _bu_init, automatic formatting off */
     nop
     /* Assemble the payload in the icon-bearing block, with a uint32 byte sum. */
@@ -315,6 +308,8 @@ readback_mismatch:
     failure fail_reopen,       0x0f, $v0, PURPLE
     failure fail_close_read,   0x10, $v0, PURPLE
     failure fail_read,         0x11, $s1, PURPLE
+    failure fail_open_event,   0x13, $s4, MAGENTA
+    failure fail_spu_transfer, 0x14, $a2, MAGENTA
 
 show_failure:
     jal     paint_screen
@@ -431,11 +426,11 @@ save_block:
     .8byte  0x1111111111111110
     .8byte  0x0000000000000000
     .ascii  "RENV"
-    .half   1, ROW_COUNT
+    .half   2, ROW_COUNT
 save_checksum:
     .word   0
 save_table:
-    .space  ROW_COUNT * 6
+    .space  ROW_COUNT * ROW_SIZE + UPLOAD_DIAGNOSTICS_SIZE
     .space  CARD_BLOCK - (. - save_block)
 readback:
     .space  CARD_BLOCK
