@@ -1150,14 +1150,6 @@ typedef void StgStepFn(StgStepHdl *);
 /* A handler called through StgHdlRec's table, with the record it was found in. */
 typedef void StgHdlFn(StgHdlRec *);
 
-/* An entry of the st10 message-scene cue table addressed by StgRec's fA4..fA7. */
-typedef struct {
-    u8 flag;        /* byte 0, 255 ends the table */
-    u8 pad1[3];
-    u32 handler;    /* byte 4, address of a StgHdlFn (PS1_FN) */
-} StgCueEnt;
-PS1_LAYOUT(StgCueEnt, 8);
-
 /* The record whose byte at 0x89 a setter writes (PS1-layout; overlaps StgRec's f88, so it is its own type). */
 typedef struct {
     u8 pad0[0x89];
