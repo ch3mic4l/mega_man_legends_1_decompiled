@@ -7439,11 +7439,11 @@ void Stg_block_pair_cycle_step(StgRec *obj) {
     } while (i < 2);
 }
 
-/* Empty stage handler; returns without reading or changing state. */
-void func_801272A0(StgRec *obj) {}
+/* Slot 2 of the block pair table D_80132408 returns without updating the record. */
+void Stg_idle_block_pair_2(StgRec *obj) {}
 
-/* Empty stage handler; returns without reading or changing state. */
-void func_801272A8(StgRec *obj) {}
+/* Slot 3 of the block pair table D_80132408 returns without updating the record. */
+void Stg_idle_block_pair_3(StgRec *obj) {}
 
 extern u32 D_80137618[];
 
@@ -7631,11 +7631,11 @@ void Stg_tile_cube_restore(StgRec *obj) {
     obj->f08 = 1;
 }
 
-/* Empty stage handler; returns without reading or changing state. */
-void func_801278C8(StgRec *obj) {}
+/* Slot 5 of the tile cube table D_80137618 returns without updating the record. */
+void Stg_idle_tile_cube_5(StgRec *obj) {}
 
-/* Empty stage handler; returns without reading or changing state. */
-void func_801278D0(StgRec *obj) {}
+/* Slot 6 of the tile cube table D_80137618 returns without updating the record. */
+void Stg_idle_tile_cube_6(StgRec *obj) {}
 
 extern u32 D_80137644[];
 
@@ -9032,8 +9032,8 @@ void Stg_group_release_members(StgRec *obj) {
     Pool_defer_classE0_free((u8 *)obj);
 }
 
-/* Empty stage handler; returns without reading or changing state. */
-void func_80129DCC(StgRec *obj) {}
+/* Slot 3 of the route group table D_80137744 returns without updating the record. */
+void Stg_idle_route_group_3(StgRec *obj) {}
 
 extern u8 D_80138008[];
 
