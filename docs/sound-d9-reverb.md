@@ -1741,9 +1741,10 @@ print the CPU mailbox and the voice-0 ENVX column from the CPU-clocked SPU tap.
 .venv/bin/python tools/pc/r4_envx_end.py --redux bin/pcsx-redux/pcsx-redux
 ```
 
-The runner counts an ENDX set only after a post-KON sample has shown ENDX
-clear. If ENDX never clears after KON, the runner reports an inconclusive
-result.
+The RAM runner reports pre-KON ENDX for context. The PASS criteria use pre-KON
+ENVX (zero) and count an ENDX set only after a post-KON sample has shown ENDX
+clear, regardless of the pre-KON ENDX bit. If ENDX never clears after KON, the
+runner reports an inconclusive result.
 
 | Nominal samples after KON | CPU timer ticks | CPU ENDX bit 0 | CPU ENVX | Mixer ENVX at sample offset |
 |---:|---:|---:|---:|---:|
