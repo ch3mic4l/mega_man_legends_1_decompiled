@@ -1983,6 +1983,7 @@ void Stg_route_turn_advance(StgRec *rec) {
             Stg_route_point_event(rec);
         }
     }
+    /* NEEDED (formlint): caching the f4C speed step across the two branches changes 7 lines, 424 to 420 bytes. */
     if (route->f1A > route->f1C) {
         rec->f44 = rec->f44 - rec->f4C;
     } else {
