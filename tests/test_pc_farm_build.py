@@ -1985,6 +1985,51 @@ def test_every_member_of_a_clean_pack_matches_its_revision(tmp_path):
 
 
 @needs_zstd
+@pytest.mark.parametrize("submodule", [False, True], ids=["main-tree", "submodule"])
+@pytest.mark.parametrize("case", ["checkout", "edited-crlf", "unexpected-crlf"])
+def test_clean_pack_uses_checkout_conversion_from_the_pinned_tree(tmp_path, submodule, case):
+    tree = tmp_path / "tree"
+    tree.mkdir()
+    sub_tree(tree)
+    repo = tree / "tools/libchdr" if submodule else tree
+    g(repo, "config", "core.autocrlf", "false")
+    attrs = repo / ".gitattributes"
+    attrs.write_text("converted.txt text eol=crlf\nliteral.txt -text\n")
+    converted = repo / "converted.txt"
+    literal = repo / "literal.txt"
+    converted.write_bytes(b"original\n")
+    literal.write_bytes(b"original\n")
+    g(repo, "add", ".gitattributes", converted.name, literal.name)
+    g(repo, "commit", "-qm", "pin attributes and sample files")
+    if submodule:
+        # A main-tree rule for the same path must not govern a submodule blob.
+        (tree / ".gitattributes").write_text("tools/libchdr/*.txt -text\n")
+        g(tree, "add", ".gitattributes", "tools/libchdr")
+        g(tree, "commit", "-qm", "pin the converted submodule")
+    converted.unlink()
+    g(repo, "checkout-index", "--index", converted.name)
+    assert converted.read_bytes() == b"original\r\n"
+    before = build_rev.git_state(tree)
+    head = g(tree, "rev-parse", "HEAD")
+    assert before == (head, False)
+
+    # Simulate a file edit while tar reads the tree, restored before its status check.
+    if case == "edited-crlf":
+        converted.write_bytes(b"original!\r\n")
+    elif case == "unexpected-crlf":
+        literal.write_bytes(b"original\r\n")
+    pack = tar_of(tree, tracked(tree), tmp_path / "p.tar.zst")
+    g(repo, "checkout-index", "--force", "--index", converted.name, literal.name)
+    assert build_rev.git_state(tree) == before
+    expected = case == "checkout"
+    assert pfb.snapshot_prov(tree, pack, ZSTD, before) == (head if expected else "none")
+
+    # Neither relaxing nor tightening the current checkout's rules changes the verdict.
+    attrs.write_text("converted.txt -text\nliteral.txt text eol=crlf\n")
+    assert pfb.pack_matches_head(tree, pack, ZSTD, head) == expected
+
+
+@needs_zstd
 @pytest.mark.parametrize("case", ["extra-file", "gitlink-edit", "gitlink-untracked", "gitlink-extra-tracked", "unpatched"])
 def test_a_packed_member_the_revision_does_not_hold_sends_none(tmp_path, case):
     """An archive with an extra src/pc/functest/extra.c (a commit that adds a file, checked out while tar read the tree), an edited
