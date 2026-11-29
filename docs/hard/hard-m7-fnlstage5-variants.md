@@ -8750,3 +8750,1396 @@ Derive the tagged console entry address from the original stored address and a t
 +            index++;
 +            entry_addr = first_entry + index * sizeof(StgWatch);
 ```
+
+## Packet, countdown, velocity and spawn-row trials
+
+## P139 · St17_init_random_drift_motion
+
+Source `src/ovl/st17/text_8010C36C.c`.
+
+### P139-linear-initializer
+
+Give the linear mode its own inline initializer with an explicit random sample.
+
+23 lines / 210 score / 664/668 bytes. Private single-function link 23 lines / 210 score / 664/668 bytes.
+
+```diff
+--- src/ovl/st17/text_8010C36C.c
++++ src/ovl/st17/text_8010C36C.c
+@@ -2995,0 +2996,16 @@
++static inline void set_linear_drift(StgRec *rec, StgSlotAB *slot, u32 r) {
++    if (rec->f0C == 0) {
++        slot->fA = rec->pos.x - ((r & 0xF) + 0x1900);
++        rec->f44 = -0x50 - (s32)((r >> 2) & 3);
++    } else {
++        slot->fA = rec->pos.x + ((r & 0xF) + 0x1900);
++        rec->f44 = ((r >> 2) & 3) + 0x50;
++    }
++    rec->f46 = 0;
++    rec->f48 = 0;
++    rec->f88 = 0x3D08000E;
++    rec->f8C = 0x2C808080;
++    PS1_SET_WORD_BYTE(rec->f94, 2, D_8011C210[0]);
++    PS1_SET_WORD_BYTE(rec->f94, 3, D_8011C211[0]);
++}
++
+@@ -3011,13 +3027 @@
+-        if (rec->f0C == 0) {
+-            slot->fA = rec->pos.x - ((r & 0xF) + 0x1900);
+-            rec->f44 = -0x50 - (s32)((r >> 2) & 3);
+-        } else {
+-            slot->fA = rec->pos.x + ((r & 0xF) + 0x1900);
+-            rec->f44 = ((r >> 2) & 3) + 0x50;
+-        }
+-        rec->f46 = 0;
+-        rec->f48 = 0;
+-        rec->f88 = 0x3D08000E;
+-        rec->f8C = 0x2C808080;
+-        *((u8 *)rec + 0x96) /* PS1-layout */ = D_8011C210[0];
+-        *((u8 *)rec + 0x97) /* PS1-layout */ = D_8011C211[0];
++        set_linear_drift(rec, slot, r);
+@@ -3054,2 +3058,2 @@
+-        *((u8 *)rec + 0x96) /* PS1-layout */ = D_8011C21C[0];
+-        *((u8 *)rec + 0x97) /* PS1-layout */ = D_8011C21D[0];
++        PS1_SET_WORD_BYTE(rec->f94, 2, D_8011C21C[0]);
++        PS1_SET_WORD_BYTE(rec->f94, 3, D_8011C21D[0]);
+@@ -3059,2 +3063,2 @@
+-    *(u16 *)&rec->f98 = 0x40;
+-    ((s32 *)rec)[0xC8 / 4] = 0; /* PS1-layout */
++    PS1_SET_WORD_HALF(rec->f98, 0, 0x40);
++    STG_SET_HALF_BYTE_BYTE(rec->fC8, rec->fCA, rec->fCB, 0, 0, 0); /* PS1-layout */
+@@ -3063 +3067 @@
+-    *(s32 *)((u8 *)rec + 0xBC) = 0; /* PS1-layout: a word over fBC and fBE */
++    STG_SET_HALF_PAIR(rec->fBC, rec->fBE, 0, 0); /* PS1-layout: a word over fBC and fBE */
+@@ -3068,3 +3072,3 @@
+-    *(u16 *)&rec->f90 = rec->pos.x;
+-    *(u16 *)((u8 *)rec + 0x92) = rec->pos.y; /* PS1-layout */
+-    *(u16 *)&rec->f94 = rec->pos.z;
++    PS1_SET_WORD_HALF(rec->f90, 0, rec->pos.x);
++    PS1_SET_WORD_HALF(rec->f90, 1, rec->pos.y); /* PS1-layout */
++    PS1_SET_WORD_HALF(rec->f94, 0, rec->pos.z);
+```
+
+### P139-angular-initializer
+
+Give the angular mode its own inline initializer with an explicit random sample.
+
+23 lines / 210 score / 664/668 bytes. Private single-function link 23 lines / 210 score / 664/668 bytes.
+
+```diff
+--- src/ovl/st17/text_8010C36C.c
++++ src/ovl/st17/text_8010C36C.c
+@@ -2995,0 +2996,33 @@
++static inline void set_angular_drift(StgRec *rec, StgSlotAB *slot, u32 r) {
++    switch (rec->f0C) {
++    case 0:
++    case 7:
++        rec->f4C = -0x20 - (s32)(r & 0xF);
++        break;
++    case 1:
++    case 6:
++        rec->f4C = -0x10 - (s32)(r & 7);
++        break;
++    case 2:
++    case 5:
++        rec->f4C = (r & 7) + 0x10;
++        break;
++    case 3:
++    case 4:
++        rec->f4C = (r & 0xF) + 0x20;
++        break;
++    }
++    if (!(rec->f0C & 1)) {
++        rec->f4E = -0x20 - (s32)((r >> 3) & 0xF);
++        rec->f50 = -0x10;
++    } else {
++        rec->f4E = ((r >> 3) & 0xF) + 0x20;
++        rec->f50 = -0x10;
++    }
++    slot->fE = (r >> 6) & 0xF;
++    rec->f88 = 0x3C48000E;
++    rec->f8C = 0x2C808080;
++    PS1_SET_WORD_BYTE(rec->f94, 2, D_8011C21C[0]);
++    PS1_SET_WORD_BYTE(rec->f94, 3, D_8011C21D[0]);
++}
++
+@@ -3022,2 +3055,2 @@
+-        *((u8 *)rec + 0x96) /* PS1-layout */ = D_8011C210[0];
+-        *((u8 *)rec + 0x97) /* PS1-layout */ = D_8011C211[0];
++        PS1_SET_WORD_BYTE(rec->f94, 2, D_8011C210[0]);
++        PS1_SET_WORD_BYTE(rec->f94, 3, D_8011C211[0]);
+@@ -3026,30 +3059 @@
+-        switch (rec->f0C) {
+-        case 0:
+-        case 7:
+-            rec->f4C = -0x20 - (s32)(r & 0xF);
+-            break;
+-        case 1:
+-        case 6:
+-            rec->f4C = -0x10 - (s32)(r & 7);
+-            break;
+-        case 2:
+-        case 5:
+-            rec->f4C = (r & 7) + 0x10;
+-            break;
+-        case 3:
+-        case 4:
+-            rec->f4C = (r & 0xF) + 0x20;
+-            break;
+-        }
+-        if (!(rec->f0C & 1)) {
+-            rec->f4E = -0x20 - (s32)((r >> 3) & 0xF);
+-            rec->f50 = -0x10;
+-        } else {
+-            rec->f4E = ((r >> 3) & 0xF) + 0x20;
+-            rec->f50 = -0x10;
+-        }
+-        slot->fE = (r >> 6) & 0xF;
+-        rec->f88 = 0x3C48000E;
+-        rec->f8C = 0x2C808080;
+-        *((u8 *)rec + 0x96) /* PS1-layout */ = D_8011C21C[0];
+-        *((u8 *)rec + 0x97) /* PS1-layout */ = D_8011C21D[0];
++        set_angular_drift(rec, slot, r);
+@@ -3059,2 +3063,2 @@
+-    *(u16 *)&rec->f98 = 0x40;
+-    ((s32 *)rec)[0xC8 / 4] = 0; /* PS1-layout */
++    PS1_SET_WORD_HALF(rec->f98, 0, 0x40);
++    STG_SET_HALF_BYTE_BYTE(rec->fC8, rec->fCA, rec->fCB, 0, 0, 0); /* PS1-layout */
+@@ -3063 +3067 @@
+-    *(s32 *)((u8 *)rec + 0xBC) = 0; /* PS1-layout: a word over fBC and fBE */
++    STG_SET_HALF_PAIR(rec->fBC, rec->fBE, 0, 0); /* PS1-layout: a word over fBC and fBE */
+@@ -3068,3 +3072,3 @@
+-    *(u16 *)&rec->f90 = rec->pos.x;
+-    *(u16 *)((u8 *)rec + 0x92) = rec->pos.y; /* PS1-layout */
+-    *(u16 *)&rec->f94 = rec->pos.z;
++    PS1_SET_WORD_HALF(rec->f90, 0, rec->pos.x);
++    PS1_SET_WORD_HALF(rec->f90, 1, rec->pos.y); /* PS1-layout */
++    PS1_SET_WORD_HALF(rec->f94, 0, rec->pos.z);
+```
+
+### P139-mode-initializers
+
+Factor each mode into the inline setup routine that consumes its own copy of the sample.
+
+23 lines / 210 score / 664/668 bytes. Private single-function link 23 lines / 210 score / 664/668 bytes.
+
+```diff
+--- src/ovl/st17/text_8010C36C.c
++++ src/ovl/st17/text_8010C36C.c
+@@ -2995,0 +2996,49 @@
++static inline void set_linear_drift(StgRec *rec, StgSlotAB *slot, u32 r) {
++    if (rec->f0C == 0) {
++        slot->fA = rec->pos.x - ((r & 0xF) + 0x1900);
++        rec->f44 = -0x50 - (s32)((r >> 2) & 3);
++    } else {
++        slot->fA = rec->pos.x + ((r & 0xF) + 0x1900);
++        rec->f44 = ((r >> 2) & 3) + 0x50;
++    }
++    rec->f46 = 0;
++    rec->f48 = 0;
++    rec->f88 = 0x3D08000E;
++    rec->f8C = 0x2C808080;
++    PS1_SET_WORD_BYTE(rec->f94, 2, D_8011C210[0]);
++    PS1_SET_WORD_BYTE(rec->f94, 3, D_8011C211[0]);
++}
++
++static inline void set_angular_drift(StgRec *rec, StgSlotAB *slot, u32 r) {
++    switch (rec->f0C) {
++    case 0:
++    case 7:
++        rec->f4C = -0x20 - (s32)(r & 0xF);
++        break;
++    case 1:
++    case 6:
++        rec->f4C = -0x10 - (s32)(r & 7);
++        break;
++    case 2:
++    case 5:
++        rec->f4C = (r & 7) + 0x10;
++        break;
++    case 3:
++    case 4:
++        rec->f4C = (r & 0xF) + 0x20;
++        break;
++    }
++    if (!(rec->f0C & 1)) {
++        rec->f4E = -0x20 - (s32)((r >> 3) & 0xF);
++        rec->f50 = -0x10;
++    } else {
++        rec->f4E = ((r >> 3) & 0xF) + 0x20;
++        rec->f50 = -0x10;
++    }
++    slot->fE = (r >> 6) & 0xF;
++    rec->f88 = 0x3C48000E;
++    rec->f8C = 0x2C808080;
++    PS1_SET_WORD_BYTE(rec->f94, 2, D_8011C21C[0]);
++    PS1_SET_WORD_BYTE(rec->f94, 3, D_8011C21D[0]);
++}
++
+@@ -3011,13 +3060 @@
+-        if (rec->f0C == 0) {
+-            slot->fA = rec->pos.x - ((r & 0xF) + 0x1900);
+-            rec->f44 = -0x50 - (s32)((r >> 2) & 3);
+-        } else {
+-            slot->fA = rec->pos.x + ((r & 0xF) + 0x1900);
+-            rec->f44 = ((r >> 2) & 3) + 0x50;
+-        }
+-        rec->f46 = 0;
+-        rec->f48 = 0;
+-        rec->f88 = 0x3D08000E;
+-        rec->f8C = 0x2C808080;
+-        *((u8 *)rec + 0x96) /* PS1-layout */ = D_8011C210[0];
+-        *((u8 *)rec + 0x97) /* PS1-layout */ = D_8011C211[0];
++        set_linear_drift(rec, slot, r);
+@@ -3026,30 +3063 @@
+-        switch (rec->f0C) {
+-        case 0:
+-        case 7:
+-            rec->f4C = -0x20 - (s32)(r & 0xF);
+-            break;
+-        case 1:
+-        case 6:
+-            rec->f4C = -0x10 - (s32)(r & 7);
+-            break;
+-        case 2:
+-        case 5:
+-            rec->f4C = (r & 7) + 0x10;
+-            break;
+-        case 3:
+-        case 4:
+-            rec->f4C = (r & 0xF) + 0x20;
+-            break;
+-        }
+-        if (!(rec->f0C & 1)) {
+-            rec->f4E = -0x20 - (s32)((r >> 3) & 0xF);
+-            rec->f50 = -0x10;
+-        } else {
+-            rec->f4E = ((r >> 3) & 0xF) + 0x20;
+-            rec->f50 = -0x10;
+-        }
+-        slot->fE = (r >> 6) & 0xF;
+-        rec->f88 = 0x3C48000E;
+-        rec->f8C = 0x2C808080;
+-        *((u8 *)rec + 0x96) /* PS1-layout */ = D_8011C21C[0];
+-        *((u8 *)rec + 0x97) /* PS1-layout */ = D_8011C21D[0];
++        set_angular_drift(rec, slot, r);
+@@ -3059,2 +3067,2 @@
+-    *(u16 *)&rec->f98 = 0x40;
+-    ((s32 *)rec)[0xC8 / 4] = 0; /* PS1-layout */
++    PS1_SET_WORD_HALF(rec->f98, 0, 0x40);
++    STG_SET_HALF_BYTE_BYTE(rec->fC8, rec->fCA, rec->fCB, 0, 0, 0); /* PS1-layout */
+@@ -3063 +3071 @@
+-    *(s32 *)((u8 *)rec + 0xBC) = 0; /* PS1-layout: a word over fBC and fBE */
++    STG_SET_HALF_PAIR(rec->fBC, rec->fBE, 0, 0); /* PS1-layout: a word over fBC and fBE */
+@@ -3068,3 +3076,3 @@
+-    *(u16 *)&rec->f90 = rec->pos.x;
+-    *(u16 *)((u8 *)rec + 0x92) = rec->pos.y; /* PS1-layout */
+-    *(u16 *)&rec->f94 = rec->pos.z;
++    PS1_SET_WORD_HALF(rec->f90, 0, rec->pos.x);
++    PS1_SET_WORD_HALF(rec->f90, 1, rec->pos.y); /* PS1-layout */
++    PS1_SET_WORD_HALF(rec->f94, 0, rec->pos.z);
+```
+
+## P140 · St17_draw_sphere_quads
+
+Source `src/ovl/st17/text_8010C36C.c`.
+
+### P140-primitive-colour
+
+Build the whole primitive command once from the initial shade, as all twelve packets use that sample.
+
+67 lines / 3906 score / 464/496 bytes. Private single-function link 68 lines / 3911 score / 464/496 bytes.
+
+```diff
+--- src/ovl/st17/text_8010C36C.c
++++ src/ovl/st17/text_8010C36C.c
+@@ -4161 +4161 @@
+-    u32 c;
++    u32 colour_command;
+@@ -4170 +4170,4 @@
+-    c = (u8)(fx->f0F * 6);
++    {
++        u32 channel = (u8)(fx->f0F * 6);
++        colour_command = 0x2E000000u | (channel << 16) | (channel << 8) | channel;
++    }
+@@ -4182 +4185 @@
+-        packet[1] = (c << 16) | (c << 8 | 0x2E000000) | c;
++        packet[1] = colour_command;
+```
+
+## P146 · St19_step_point_fx_then_flag
+
+Source `src/ovl/st19/text.c`.
+
+### P146-countdown-work
+
+The actor state preceding this step starts the same countdown. Model its work from +0x2e8, including the selector and sound latch used in this step.
+
+17 lines / 395 score / 428/440 bytes. Private single-function link 13 lines / 375 score / 428/440 bytes.
+
+```diff
+--- src/ovl/st19/text.c
++++ src/ovl/st19/text.c
+@@ -3685,0 +3686,11 @@
++    typedef struct {
++        u8 head[0x24];
++        StgPos point;
++        u8 middle[0x76 - 0x24 - sizeof(StgPos)];
++        s16 countdown;
++        u8 selector;
++        u8 rest[9];
++        u8 sound_played;
++    } PointEffectWork;
++    PS1_LAYOUT(PointEffectWork, 0x84);
++    PointEffectWork *work = (PointEffectWork *)((u8 *)r + 0x2E8);
+@@ -3690 +3701 @@
+-        if (*(u8 *)&r->f36A == 0) {
++        if (work->sound_played == 0) {
+@@ -3692,6 +3703,6 @@
+-            *(u8 *)&r->f36A = 1;
+-        }
+-        if (r->f35E != 0) {
+-            if ((r->f35E & 3) == 0) {
+-                slot = D_80117B84[(*(u8 *)&r->f360 & 7) * 10];
+-                *(Bytes8 *)((u8 *)r + 0x30C) /* PS1-layout */ = *(Bytes8 *)&D_80117B86[(*(u8 *)&r->f360 & 7) * 10];
++            work->sound_played = 1;
++        }
++        if (work->countdown != 0) {
++            if ((work->countdown & 3) == 0) {
++                slot = D_80117B84[(work->selector & 7) * 10];
++                *(Bytes8 *)((u8 *)r + 0x30C) /* PS1-layout */ = *(Bytes8 *)&D_80117B86[(work->selector & 7) * 10];
+@@ -3703 +3714 @@
+-                    fx->f0D = r->f360 & 3;
++                    fx->f0D = work->selector & 3;
+@@ -3709 +3720 @@
+-            r->f35E--;
++            work->countdown--;
+@@ -3715 +3726 @@
+-            r->f35E = 0x78;
++            work->countdown = 0x78;
+```
+
+### P146-work-point-coordinates
+
+Use the point in the same work record for both the full eight-byte copy and its later coordinate loads.
+
+17 lines / 395 score / 428/440 bytes. Private single-function link 13 lines / 375 score / 428/440 bytes.
+
+```diff
+--- src/ovl/st19/text.c
++++ src/ovl/st19/text.c
+@@ -3685,0 +3686,11 @@
++    typedef struct {
++        u8 head[0x24];
++        StgPos point;
++        u8 middle[0x76 - 0x24 - sizeof(StgPos)];
++        s16 countdown;
++        u8 selector;
++        u8 rest[9];
++        u8 sound_played;
++    } PointEffectWork;
++    PS1_LAYOUT(PointEffectWork, 0x84);
++    PointEffectWork *work = (PointEffectWork *)((u8 *)r + 0x2E8);
+@@ -3690 +3701 @@
+-        if (*(u8 *)&r->f36A == 0) {
++        if (work->sound_played == 0) {
+@@ -3692,6 +3703,6 @@
+-            *(u8 *)&r->f36A = 1;
+-        }
+-        if (r->f35E != 0) {
+-            if ((r->f35E & 3) == 0) {
+-                slot = D_80117B84[(*(u8 *)&r->f360 & 7) * 10];
+-                *(Bytes8 *)((u8 *)r + 0x30C) /* PS1-layout */ = *(Bytes8 *)&D_80117B86[(*(u8 *)&r->f360 & 7) * 10];
++            work->sound_played = 1;
++        }
++        if (work->countdown != 0) {
++            if ((work->countdown & 3) == 0) {
++                slot = D_80117B84[(work->selector & 7) * 10];
++                *(Bytes8 *)&work->point /* PS1-layout */ = *(Bytes8 *)&D_80117B86[(work->selector & 7) * 10];
+@@ -3703,4 +3714,4 @@
+-                    fx->f0D = r->f360 & 3;
+-                    fx->f38.x = r->f180[slot].vx + r->f30C;
+-                    fx->f38.y = r->f180[slot].vy + r->f30E;
+-                    fx->f38.z = r->f180[slot].vz + r->f310;
++                    fx->f0D = work->selector & 3;
++                    fx->f38.x = r->f180[slot].vx + work->point.x;
++                    fx->f38.y = r->f180[slot].vy + work->point.y;
++                    fx->f38.z = r->f180[slot].vz + work->point.z;
+@@ -3709 +3720 @@
+-            r->f35E--;
++            work->countdown--;
+@@ -3715 +3726 @@
+-            r->f35E = 0x78;
++            work->countdown = 0x78;
+```
+
+### P146-work-indexed-columns
+
+Read the selector once. Use its bounded index for the slot column and a signed byte displacement for the position column.
+
+17 lines / 395 score / 428/440 bytes. Private single-function link 13 lines / 375 score / 428/440 bytes.
+
+```diff
+--- src/ovl/st19/text.c
++++ src/ovl/st19/text.c
+@@ -3685,0 +3686,11 @@
++    typedef struct {
++        u8 head[0x24];
++        StgPos point;
++        u8 middle[0x76 - 0x24 - sizeof(StgPos)];
++        s16 countdown;
++        u8 selector;
++        u8 rest[9];
++        u8 sound_played;
++    } PointEffectWork;
++    PS1_LAYOUT(PointEffectWork, 0x84);
++    PointEffectWork *work = (PointEffectWork *)((u8 *)r + 0x2E8);
+@@ -3690 +3701 @@
+-        if (*(u8 *)&r->f36A == 0) {
++        if (work->sound_played == 0) {
+@@ -3692,6 +3703,7 @@
+-            *(u8 *)&r->f36A = 1;
+-        }
+-        if (r->f35E != 0) {
+-            if ((r->f35E & 3) == 0) {
+-                slot = D_80117B84[(*(u8 *)&r->f360 & 7) * 10];
+-                *(Bytes8 *)((u8 *)r + 0x30C) /* PS1-layout */ = *(Bytes8 *)&D_80117B86[(*(u8 *)&r->f360 & 7) * 10];
++            work->sound_played = 1;
++        }
++        if (work->countdown != 0) {
++            if ((work->countdown & 3) == 0) {
++                u32 row_index = (work->selector & 7);
++                slot = D_80117B84[row_index * 10];
++                *(Bytes8 *)&work->point /* PS1-layout */ = *(Bytes8 *)&D_80117B86[(s32)row_index * 10];
+@@ -3703,4 +3715,4 @@
+-                    fx->f0D = r->f360 & 3;
+-                    fx->f38.x = r->f180[slot].vx + r->f30C;
+-                    fx->f38.y = r->f180[slot].vy + r->f30E;
+-                    fx->f38.z = r->f180[slot].vz + r->f310;
++                    fx->f0D = work->selector & 3;
++                    fx->f38.x = r->f180[slot].vx + work->point.x;
++                    fx->f38.y = r->f180[slot].vy + work->point.y;
++                    fx->f38.z = r->f180[slot].vz + work->point.z;
+@@ -3709 +3721 @@
+-            r->f35E--;
++            work->countdown--;
+@@ -3715 +3727 @@
+-            r->f35E = 0x78;
++            work->countdown = 0x78;
+```
+
+### P146-signed-position-column
+
+Test whether the signed-byte position-column index that recovered the st1d stride also recovers the two separate multiplies here. The prior mask limits the index to seven.
+
+14 lines / 95 score / 440/440 bytes. Private single-function link 8 lines / 65 score / 440/440 bytes.
+
+```diff
+--- src/ovl/st19/text.c
++++ src/ovl/st19/text.c
+@@ -3685,0 +3686,11 @@
++    typedef struct {
++        u8 head[0x24];
++        StgPos point;
++        u8 middle[0x76 - 0x24 - sizeof(StgPos)];
++        s16 countdown;
++        u8 selector;
++        u8 rest[9];
++        u8 sound_played;
++    } PointEffectWork;
++    PS1_LAYOUT(PointEffectWork, 0x84);
++    PointEffectWork *work = (PointEffectWork *)((u8 *)r + 0x2E8);
+@@ -3690 +3701 @@
+-        if (*(u8 *)&r->f36A == 0) {
++        if (work->sound_played == 0) {
+@@ -3692,6 +3703,7 @@
+-            *(u8 *)&r->f36A = 1;
+-        }
+-        if (r->f35E != 0) {
+-            if ((r->f35E & 3) == 0) {
+-                slot = D_80117B84[(*(u8 *)&r->f360 & 7) * 10];
+-                *(Bytes8 *)((u8 *)r + 0x30C) /* PS1-layout */ = *(Bytes8 *)&D_80117B86[(*(u8 *)&r->f360 & 7) * 10];
++            work->sound_played = 1;
++        }
++        if (work->countdown != 0) {
++            if ((work->countdown & 3) == 0) {
++                u32 row_index = (work->selector & 7);
++                slot = D_80117B84[row_index * 10];
++                *(Bytes8 *)&work->point /* PS1-layout */ = *(Bytes8 *)&D_80117B86[(s8)row_index * 10];
+@@ -3703,4 +3715,4 @@
+-                    fx->f0D = r->f360 & 3;
+-                    fx->f38.x = r->f180[slot].vx + r->f30C;
+-                    fx->f38.y = r->f180[slot].vy + r->f30E;
+-                    fx->f38.z = r->f180[slot].vz + r->f310;
++                    fx->f0D = work->selector & 3;
++                    fx->f38.x = r->f180[slot].vx + work->point.x;
++                    fx->f38.y = r->f180[slot].vy + work->point.y;
++                    fx->f38.z = r->f180[slot].vz + work->point.z;
+@@ -3709 +3721 @@
+-            r->f35E--;
++            work->countdown--;
+@@ -3715 +3727 @@
+-            r->f35E = 0x78;
++            work->countdown = 0x78;
+```
+
+### P146-signed-slot-column
+
+Apply the same signed-column hypothesis to the slot load and compare the use order in the two table accesses.
+
+14 lines / 95 score / 440/440 bytes. Private single-function link 8 lines / 65 score / 440/440 bytes.
+
+```diff
+--- src/ovl/st19/text.c
++++ src/ovl/st19/text.c
+@@ -3685,0 +3686,11 @@
++    typedef struct {
++        u8 head[0x24];
++        StgPos point;
++        u8 middle[0x76 - 0x24 - sizeof(StgPos)];
++        s16 countdown;
++        u8 selector;
++        u8 rest[9];
++        u8 sound_played;
++    } PointEffectWork;
++    PS1_LAYOUT(PointEffectWork, 0x84);
++    PointEffectWork *work = (PointEffectWork *)((u8 *)r + 0x2E8);
+@@ -3690 +3701 @@
+-        if (*(u8 *)&r->f36A == 0) {
++        if (work->sound_played == 0) {
+@@ -3692,6 +3703,7 @@
+-            *(u8 *)&r->f36A = 1;
+-        }
+-        if (r->f35E != 0) {
+-            if ((r->f35E & 3) == 0) {
+-                slot = D_80117B84[(*(u8 *)&r->f360 & 7) * 10];
+-                *(Bytes8 *)((u8 *)r + 0x30C) /* PS1-layout */ = *(Bytes8 *)&D_80117B86[(*(u8 *)&r->f360 & 7) * 10];
++            work->sound_played = 1;
++        }
++        if (work->countdown != 0) {
++            if ((work->countdown & 3) == 0) {
++                u32 row_index = (work->selector & 7);
++                slot = D_80117B84[(s8)row_index * 10];
++                *(Bytes8 *)&work->point /* PS1-layout */ = *(Bytes8 *)&D_80117B86[(s32)row_index * 10];
+@@ -3703,4 +3715,4 @@
+-                    fx->f0D = r->f360 & 3;
+-                    fx->f38.x = r->f180[slot].vx + r->f30C;
+-                    fx->f38.y = r->f180[slot].vy + r->f30E;
+-                    fx->f38.z = r->f180[slot].vz + r->f310;
++                    fx->f0D = work->selector & 3;
++                    fx->f38.x = r->f180[slot].vx + work->point.x;
++                    fx->f38.y = r->f180[slot].vy + work->point.y;
++                    fx->f38.z = r->f180[slot].vz + work->point.z;
+@@ -3709 +3721 @@
+-            r->f35E--;
++            work->countdown--;
+@@ -3715 +3727 @@
+-            r->f35E = 0x78;
++            work->countdown = 0x78;
+```
+
+### P146-point-column-origin
+
+Express the ten-byte row as a two-byte header and an eight-byte payload, using the position column as the copy origin.
+
+17 lines / 395 score / 428/440 bytes. Private single-function link 13 lines / 375 score / 428/440 bytes.
+
+```diff
+--- src/ovl/st19/text.c
++++ src/ovl/st19/text.c
+@@ -3685,0 +3686,11 @@
++    typedef struct {
++        u8 head[0x24];
++        StgPos point;
++        u8 middle[0x76 - 0x24 - sizeof(StgPos)];
++        s16 countdown;
++        u8 selector;
++        u8 rest[9];
++        u8 sound_played;
++    } PointEffectWork;
++    PS1_LAYOUT(PointEffectWork, 0x84);
++    PointEffectWork *work = (PointEffectWork *)((u8 *)r + 0x2E8);
+@@ -3690 +3701 @@
+-        if (*(u8 *)&r->f36A == 0) {
++        if (work->sound_played == 0) {
+@@ -3692,6 +3703,8 @@
+-            *(u8 *)&r->f36A = 1;
+-        }
+-        if (r->f35E != 0) {
+-            if ((r->f35E & 3) == 0) {
+-                slot = D_80117B84[(*(u8 *)&r->f360 & 7) * 10];
+-                *(Bytes8 *)((u8 *)r + 0x30C) /* PS1-layout */ = *(Bytes8 *)&D_80117B86[(*(u8 *)&r->f360 & 7) * 10];
++            work->sound_played = 1;
++        }
++        if (work->countdown != 0) {
++            if ((work->countdown & 3) == 0) {
++                u32 row_index = (work->selector & 7);
++                const Bytes8 *point_column = (const Bytes8 *)D_80117B86;
++                slot = D_80117B84[row_index * 10];
++                *(Bytes8 *)&work->point /* PS1-layout */ = *(const Bytes8 *)((const u8 *)point_column + row_index * (sizeof(Bytes8) + 2));
+@@ -3703,4 +3716,4 @@
+-                    fx->f0D = r->f360 & 3;
+-                    fx->f38.x = r->f180[slot].vx + r->f30C;
+-                    fx->f38.y = r->f180[slot].vy + r->f30E;
+-                    fx->f38.z = r->f180[slot].vz + r->f310;
++                    fx->f0D = work->selector & 3;
++                    fx->f38.x = r->f180[slot].vx + work->point.x;
++                    fx->f38.y = r->f180[slot].vy + work->point.y;
++                    fx->f38.z = r->f180[slot].vz + work->point.z;
+@@ -3709 +3722 @@
+-            r->f35E--;
++            work->countdown--;
+@@ -3715 +3728 @@
+-            r->f35E = 0x78;
++            work->countdown = 0x78;
+```
+
+## P157 · Stg_draw_radial_bands
+
+Source `src/ovl/st1a/text_80117BCC.c`.
+
+### P157-slot-position
+
+Use the three position members of an entry of the work record’s 0x10c-byte slot table. Reload the table after the trigonometry calls.
+
+103 lines / 3878 score / 676/680 bytes. Private single-function link 103 lines / 3878 score / 676/680 bytes.
+
+```diff
+--- src/ovl/st1a/text_80117BCC.c
++++ src/ovl/st1a/text_80117BCC.c
+@@ -2182,0 +2183 @@
++    StgFoeInit *work = (StgFoeInit *)((u8 *)record + STG_OFF(StgRec, f440));
+@@ -2189,0 +2191,6 @@
++    typedef struct {
++        u8 head[0x14];
++        StgPos pos;
++        u8 tail[0x10C - 0x14 - sizeof(StgPos)];
++    } BandSlot;
++    PS1_LAYOUT(BandSlot, 0x10C);
+@@ -2191 +2198 @@
+-    u32 shade;
++    u32 red, green, blue;
+@@ -2194 +2201 @@
+-        age = *PS1_P(s8, PS1_A(record) + 0x4B2 + slot);
++        age = *PS1_P(s8, PS1_A(work) + slot + STG_OFF(StgFoeInit, f72));
+@@ -2197 +2204 @@
+-            age = *PS1_P(s8, PS1_A(record) + 0x4B2 + slot);
++            age = *PS1_P(s8, PS1_A(work) + slot + STG_OFF(StgFoeInit, f72));
+@@ -2202 +2209,5 @@
+-            shade = (s16)delta < 16 ? ((s16)delta + 1) * 8 : 128;
++            if ((s16)delta < 16) {
++                red = green = blue = ((s16)delta + 1) * 8;
++            } else {
++                red = green = blue = 128;
++            }
+@@ -2204 +2215 @@
+-            position.x = *PS1_P(u16, ((StgRecSlots *)record)->f4A0 + slot * 0x10C + 0x14) + offset;
++            position.x = (u16)PS1_P(BandSlot, work->f60)[slot].pos.x + offset;
+@@ -2206,3 +2217,3 @@
+-            position.z = *PS1_P(u16, ((StgRecSlots *)record)->f4A0 + slot * 0x10C + 0x18) + offset;
+-            position.y = *PS1_P(u16, ((StgRecSlots *)record)->f4A0 + slot * 0x10C + 0x16) + height;
+-            packet[1] = 0x2E000000u | ((shade & 255) << 16) | ((shade & 255) << 8) | (shade & 255);
++            position.z = (u16)PS1_P(BandSlot, work->f60)[slot].pos.z + offset;
++            position.y = (u16)PS1_P(BandSlot, work->f60)[slot].pos.y + height;
++            packet[1] = 0x2E000000u | ((blue & 255) << 16) | ((green & 255) << 8) | (red & 255);
+```
+
+### P157-slot-fade-step
+
+Keep the full delta for the two products and a signed halfword for the angle, shade and final size.
+
+112 lines / 4240 score / 676/680 bytes. Private single-function link 112 lines / 4240 score / 676/680 bytes.
+
+```diff
+--- src/ovl/st1a/text_80117BCC.c
++++ src/ovl/st1a/text_80117BCC.c
+@@ -2182,0 +2183 @@
++    StgFoeInit *work = (StgFoeInit *)((u8 *)record + STG_OFF(StgRec, f440));
+@@ -2188,0 +2190 @@
++    s16 fade_step;
+@@ -2189,0 +2192,6 @@
++    typedef struct {
++        u8 head[0x14];
++        StgPos pos;
++        u8 tail[0x10C - 0x14 - sizeof(StgPos)];
++    } BandSlot;
++    PS1_LAYOUT(BandSlot, 0x10C);
+@@ -2191 +2199 @@
+-    u32 shade;
++    u32 red, green, blue;
+@@ -2194 +2202 @@
+-        age = *PS1_P(s8, PS1_A(record) + 0x4B2 + slot);
++        age = *PS1_P(s8, PS1_A(work) + slot + STG_OFF(StgFoeInit, f72));
+@@ -2197 +2205 @@
+-            age = *PS1_P(s8, PS1_A(record) + 0x4B2 + slot);
++            age = *PS1_P(s8, PS1_A(work) + slot + STG_OFF(StgFoeInit, f72));
+@@ -2199 +2207,2 @@
+-            angle = (D_80132DFC[band].angle + (s16)delta * 24) & 0xFFF;
++            fade_step = delta;
++            angle = (D_80132DFC[band].angle + fade_step * 24) & 0xFFF;
+@@ -2202 +2211,5 @@
+-            shade = (s16)delta < 16 ? ((s16)delta + 1) * 8 : 128;
++            if (fade_step < 16) {
++                red = green = blue = (fade_step + 1) * 8;
++            } else {
++                red = green = blue = 128;
++            }
+@@ -2204 +2217 @@
+-            position.x = *PS1_P(u16, ((StgRecSlots *)record)->f4A0 + slot * 0x10C + 0x14) + offset;
++            position.x = (u16)PS1_P(BandSlot, work->f60)[slot].pos.x + offset;
+@@ -2206,3 +2219,3 @@
+-            position.z = *PS1_P(u16, ((StgRecSlots *)record)->f4A0 + slot * 0x10C + 0x18) + offset;
+-            position.y = *PS1_P(u16, ((StgRecSlots *)record)->f4A0 + slot * 0x10C + 0x16) + height;
+-            packet[1] = 0x2E000000u | ((shade & 255) << 16) | ((shade & 255) << 8) | (shade & 255);
++            position.z = (u16)PS1_P(BandSlot, work->f60)[slot].pos.z + offset;
++            position.y = (u16)PS1_P(BandSlot, work->f60)[slot].pos.y + height;
++            packet[1] = 0x2E000000u | ((blue & 255) << 16) | ((green & 255) << 8) | (red & 255);
+@@ -2214 +2227 @@
+-            packet[6] = (s16)delta + 8;
++            packet[6] = fade_step + 8;
+```
+
+### P157-halfword-fade-step
+
+Separate the signed fade step used by the colour and angle from the full-width projection products.
+
+112 lines / 4240 score / 676/680 bytes. Private single-function link 112 lines / 4240 score / 676/680 bytes.
+
+```diff
+--- src/ovl/st1a/text_80117BCC.c
++++ src/ovl/st1a/text_80117BCC.c
+@@ -2182,0 +2183 @@
++    StgFoeInit *work = (StgFoeInit *)((u8 *)record + STG_OFF(StgRec, f440));
+@@ -2188,0 +2190 @@
++    s16 fade_step;
+@@ -2191 +2193 @@
+-    u32 shade;
++    u32 red, green, blue;
+@@ -2194 +2196 @@
+-        age = *PS1_P(s8, PS1_A(record) + 0x4B2 + slot);
++        age = *PS1_P(s8, PS1_A(work) + slot + STG_OFF(StgFoeInit, f72));
+@@ -2197 +2199 @@
+-            age = *PS1_P(s8, PS1_A(record) + 0x4B2 + slot);
++            age = *PS1_P(s8, PS1_A(work) + slot + STG_OFF(StgFoeInit, f72));
+@@ -2199 +2201,2 @@
+-            angle = (D_80132DFC[band].angle + (s16)delta * 24) & 0xFFF;
++            fade_step = delta;
++            angle = (D_80132DFC[band].angle + fade_step * 24) & 0xFFF;
+@@ -2202 +2205,5 @@
+-            shade = (s16)delta < 16 ? ((s16)delta + 1) * 8 : 128;
++            if (fade_step < 16) {
++                red = green = blue = (fade_step + 1) * 8;
++            } else {
++                red = green = blue = 128;
++            }
+@@ -2204 +2211 @@
+-            position.x = *PS1_P(u16, ((StgRecSlots *)record)->f4A0 + slot * 0x10C + 0x14) + offset;
++            position.x = *PS1_P(u16, work->f60 + slot * 0x10C + 0x14) + offset;
+@@ -2206,3 +2213,3 @@
+-            position.z = *PS1_P(u16, ((StgRecSlots *)record)->f4A0 + slot * 0x10C + 0x18) + offset;
+-            position.y = *PS1_P(u16, ((StgRecSlots *)record)->f4A0 + slot * 0x10C + 0x16) + height;
+-            packet[1] = 0x2E000000u | ((shade & 255) << 16) | ((shade & 255) << 8) | (shade & 255);
++            position.z = *PS1_P(u16, work->f60 + slot * 0x10C + 0x18) + offset;
++            position.y = *PS1_P(u16, work->f60 + slot * 0x10C + 0x16) + height;
++            packet[1] = 0x2E000000u | ((blue & 255) << 16) | ((green & 255) << 8) | (red & 255);
+@@ -2214 +2221 @@
+-            packet[6] = (s16)delta + 8;
++            packet[6] = fade_step + 8;
+```
+
+### P157-row-phase-values
+
+Name the radius and height samples from the selected band after allocation, as in the two signed divide-and-scale paths.
+
+87 lines / 4555 score / 680/680 bytes. Private single-function link 87 lines / 4555 score / 680/680 bytes.
+
+```diff
+--- src/ovl/st1a/text_80117BCC.c
++++ src/ovl/st1a/text_80117BCC.c
+@@ -2182,0 +2183 @@
++    StgFoeInit *work = (StgFoeInit *)((u8 *)record + STG_OFF(StgRec, f440));
+@@ -2188,0 +2190 @@
++    s16 fade_step;
+@@ -2189,0 +2192,6 @@
++    typedef struct {
++        u8 head[0x14];
++        StgPos pos;
++        u8 tail[0x10C - 0x14 - sizeof(StgPos)];
++    } BandSlot;
++    PS1_LAYOUT(BandSlot, 0x10C);
+@@ -2191 +2199 @@
+-    u32 shade;
++    u32 red, green, blue;
+@@ -2194 +2202 @@
+-        age = *PS1_P(s8, PS1_A(record) + 0x4B2 + slot);
++        age = *PS1_P(s8, PS1_A(work) + slot + STG_OFF(StgFoeInit, f72));
+@@ -2195,0 +2204 @@
++            s16 band_height, band_radius;
+@@ -2197 +2206,3 @@
+-            age = *PS1_P(s8, PS1_A(record) + 0x4B2 + slot);
++            age = *PS1_P(s8, PS1_A(work) + slot + STG_OFF(StgFoeInit, f72));
++            band_height = D_80132DFC[band].height;
++            band_radius = D_80132DFC[band].radius;
+@@ -2199,4 +2210,9 @@
+-            angle = (D_80132DFC[band].angle + (s16)delta * 24) & 0xFFF;
+-            height = (s16)(D_80132DFC[band].height - delta * (D_80132DFC[band].height / 16));
+-            radius = (s16)(D_80132DFC[band].radius - delta * (D_80132DFC[band].radius / 16));
+-            shade = (s16)delta < 16 ? ((s16)delta + 1) * 8 : 128;
++            fade_step = delta;
++            angle = (D_80132DFC[band].angle + fade_step * 24) & 0xFFF;
++            height = (s16)(band_height - delta * (band_height / 16));
++            radius = (s16)(band_radius - delta * (band_radius / 16));
++            if (fade_step < 16) {
++                red = green = blue = (fade_step + 1) * 8;
++            } else {
++                red = green = blue = 128;
++            }
+@@ -2204 +2220 @@
+-            position.x = *PS1_P(u16, ((StgRecSlots *)record)->f4A0 + slot * 0x10C + 0x14) + offset;
++            position.x = (u16)PS1_P(BandSlot, work->f60)[slot].pos.x + offset;
+@@ -2206,3 +2222,3 @@
+-            position.z = *PS1_P(u16, ((StgRecSlots *)record)->f4A0 + slot * 0x10C + 0x18) + offset;
+-            position.y = *PS1_P(u16, ((StgRecSlots *)record)->f4A0 + slot * 0x10C + 0x16) + height;
+-            packet[1] = 0x2E000000u | ((shade & 255) << 16) | ((shade & 255) << 8) | (shade & 255);
++            position.z = (u16)PS1_P(BandSlot, work->f60)[slot].pos.z + offset;
++            position.y = (u16)PS1_P(BandSlot, work->f60)[slot].pos.y + height;
++            packet[1] = 0x2E000000u | ((blue & 255) << 16) | ((green & 255) << 8) | (red & 255);
+@@ -2214 +2230 @@
+-            packet[6] = (s16)delta + 8;
++            packet[6] = fade_step + 8;
+```
+
+### P157-byte-colour
+
+Use one byte per primitive colour channel, as consumed by the packet.
+
+112 lines / 4240 score / 676/680 bytes. Private single-function link 112 lines / 4240 score / 676/680 bytes.
+
+```diff
+--- src/ovl/st1a/text_80117BCC.c
++++ src/ovl/st1a/text_80117BCC.c
+@@ -2182,0 +2183 @@
++    StgFoeInit *work = (StgFoeInit *)((u8 *)record + STG_OFF(StgRec, f440));
+@@ -2188,0 +2190 @@
++    s16 fade_step;
+@@ -2189,0 +2192,6 @@
++    typedef struct {
++        u8 head[0x14];
++        StgPos pos;
++        u8 tail[0x10C - 0x14 - sizeof(StgPos)];
++    } BandSlot;
++    PS1_LAYOUT(BandSlot, 0x10C);
+@@ -2191 +2199 @@
+-    u32 shade;
++    u8 red, green, blue;
+@@ -2194 +2202 @@
+-        age = *PS1_P(s8, PS1_A(record) + 0x4B2 + slot);
++        age = *PS1_P(s8, PS1_A(work) + slot + STG_OFF(StgFoeInit, f72));
+@@ -2197 +2205 @@
+-            age = *PS1_P(s8, PS1_A(record) + 0x4B2 + slot);
++            age = *PS1_P(s8, PS1_A(work) + slot + STG_OFF(StgFoeInit, f72));
+@@ -2199 +2207,2 @@
+-            angle = (D_80132DFC[band].angle + (s16)delta * 24) & 0xFFF;
++            fade_step = delta;
++            angle = (D_80132DFC[band].angle + fade_step * 24) & 0xFFF;
+@@ -2202 +2211,5 @@
+-            shade = (s16)delta < 16 ? ((s16)delta + 1) * 8 : 128;
++            if (fade_step < 16) {
++                red = green = blue = (fade_step + 1) * 8;
++            } else {
++                red = green = blue = 128;
++            }
+@@ -2204 +2217 @@
+-            position.x = *PS1_P(u16, ((StgRecSlots *)record)->f4A0 + slot * 0x10C + 0x14) + offset;
++            position.x = (u16)PS1_P(BandSlot, work->f60)[slot].pos.x + offset;
+@@ -2206,3 +2219,3 @@
+-            position.z = *PS1_P(u16, ((StgRecSlots *)record)->f4A0 + slot * 0x10C + 0x18) + offset;
+-            position.y = *PS1_P(u16, ((StgRecSlots *)record)->f4A0 + slot * 0x10C + 0x16) + height;
+-            packet[1] = 0x2E000000u | ((shade & 255) << 16) | ((shade & 255) << 8) | (shade & 255);
++            position.z = (u16)PS1_P(BandSlot, work->f60)[slot].pos.z + offset;
++            position.y = (u16)PS1_P(BandSlot, work->f60)[slot].pos.y + height;
++            packet[1] = 0x2E000000u | ((blue & 255) << 16) | ((green & 255) << 8) | (red & 255);
+@@ -2214 +2227 @@
+-            packet[6] = (s16)delta + 8;
++            packet[6] = fade_step + 8;
+```
+
+### P157-slot-byte-offset
+
+Compute the displacement after sine and reuse it after cosine. The slot table pointer is still fetched at each use.
+
+91 lines / 4595 score / 680/680 bytes. Private single-function link 91 lines / 4595 score / 680/680 bytes.
+
+```diff
+--- src/ovl/st1a/text_80117BCC.c
++++ src/ovl/st1a/text_80117BCC.c
+@@ -2182,0 +2183 @@
++    StgFoeInit *work = (StgFoeInit *)((u8 *)record + STG_OFF(StgRec, f440));
+@@ -2187,0 +2189 @@
++    u32 slot_offset;
+@@ -2188,0 +2191 @@
++    s16 fade_step;
+@@ -2189,0 +2193,6 @@
++    typedef struct {
++        u8 head[0x14];
++        StgPos pos;
++        u8 tail[0x10C - 0x14 - sizeof(StgPos)];
++    } BandSlot;
++    PS1_LAYOUT(BandSlot, 0x10C);
+@@ -2191 +2200 @@
+-    u32 shade;
++    u32 red, green, blue;
+@@ -2194 +2203 @@
+-        age = *PS1_P(s8, PS1_A(record) + 0x4B2 + slot);
++        age = *PS1_P(s8, PS1_A(work) + slot + STG_OFF(StgFoeInit, f72));
+@@ -2195,0 +2205 @@
++            s16 band_height, band_radius;
+@@ -2197 +2207,3 @@
+-            age = *PS1_P(s8, PS1_A(record) + 0x4B2 + slot);
++            age = *PS1_P(s8, PS1_A(work) + slot + STG_OFF(StgFoeInit, f72));
++            band_height = D_80132DFC[band].height;
++            band_radius = D_80132DFC[band].radius;
+@@ -2199,4 +2211,9 @@
+-            angle = (D_80132DFC[band].angle + (s16)delta * 24) & 0xFFF;
+-            height = (s16)(D_80132DFC[band].height - delta * (D_80132DFC[band].height / 16));
+-            radius = (s16)(D_80132DFC[band].radius - delta * (D_80132DFC[band].radius / 16));
+-            shade = (s16)delta < 16 ? ((s16)delta + 1) * 8 : 128;
++            fade_step = delta;
++            angle = (D_80132DFC[band].angle + fade_step * 24) & 0xFFF;
++            height = (s16)(band_height - delta * (band_height / 16));
++            radius = (s16)(band_radius - delta * (band_radius / 16));
++            if (fade_step < 16) {
++                red = green = blue = (fade_step + 1) * 8;
++            } else {
++                red = green = blue = 128;
++            }
+@@ -2204 +2221,2 @@
+-            position.x = *PS1_P(u16, ((StgRecSlots *)record)->f4A0 + slot * 0x10C + 0x14) + offset;
++            slot_offset = slot * sizeof(BandSlot);
++            position.x = (u16)PS1_P(BandSlot, work->f60 + slot_offset)->pos.x + offset;
+@@ -2206,3 +2224,3 @@
+-            position.z = *PS1_P(u16, ((StgRecSlots *)record)->f4A0 + slot * 0x10C + 0x18) + offset;
+-            position.y = *PS1_P(u16, ((StgRecSlots *)record)->f4A0 + slot * 0x10C + 0x16) + height;
+-            packet[1] = 0x2E000000u | ((shade & 255) << 16) | ((shade & 255) << 8) | (shade & 255);
++            position.z = (u16)PS1_P(BandSlot, work->f60 + slot_offset)->pos.z + offset;
++            position.y = (u16)PS1_P(BandSlot, work->f60 + slot_offset)->pos.y + height;
++            packet[1] = 0x2E000000u | ((blue & 255) << 16) | ((green & 255) << 8) | (red & 255);
+@@ -2214 +2232 @@
+-            packet[6] = (s16)delta + 8;
++            packet[6] = fade_step + 8;
+```
+
+### P157-radius-at-scale
+
+Load the radius after the height calculation so each projection consumes its own signed halfword.
+
+112 lines / 4240 score / 676/680 bytes. Private single-function link 112 lines / 4240 score / 676/680 bytes.
+
+```diff
+--- src/ovl/st1a/text_80117BCC.c
++++ src/ovl/st1a/text_80117BCC.c
+@@ -2182,0 +2183 @@
++    StgFoeInit *work = (StgFoeInit *)((u8 *)record + STG_OFF(StgRec, f440));
+@@ -2188,0 +2190 @@
++    s16 fade_step;
+@@ -2189,0 +2192,6 @@
++    typedef struct {
++        u8 head[0x14];
++        StgPos pos;
++        u8 tail[0x10C - 0x14 - sizeof(StgPos)];
++    } BandSlot;
++    PS1_LAYOUT(BandSlot, 0x10C);
+@@ -2191 +2199 @@
+-    u32 shade;
++    u32 red, green, blue;
+@@ -2194 +2202 @@
+-        age = *PS1_P(s8, PS1_A(record) + 0x4B2 + slot);
++        age = *PS1_P(s8, PS1_A(work) + slot + STG_OFF(StgFoeInit, f72));
+@@ -2195,0 +2204 @@
++            s16 band_height, band_radius;
+@@ -2197 +2206,2 @@
+-            age = *PS1_P(s8, PS1_A(record) + 0x4B2 + slot);
++            age = *PS1_P(s8, PS1_A(work) + slot + STG_OFF(StgFoeInit, f72));
++            band_height = D_80132DFC[band].height;
+@@ -2199,4 +2209,10 @@
+-            angle = (D_80132DFC[band].angle + (s16)delta * 24) & 0xFFF;
+-            height = (s16)(D_80132DFC[band].height - delta * (D_80132DFC[band].height / 16));
+-            radius = (s16)(D_80132DFC[band].radius - delta * (D_80132DFC[band].radius / 16));
+-            shade = (s16)delta < 16 ? ((s16)delta + 1) * 8 : 128;
++            fade_step = delta;
++            angle = (D_80132DFC[band].angle + fade_step * 24) & 0xFFF;
++            height = (s16)(band_height - delta * (band_height / 16));
++            band_radius = D_80132DFC[band].radius;
++            radius = (s16)(band_radius - delta * (band_radius / 16));
++            if (fade_step < 16) {
++                red = green = blue = (fade_step + 1) * 8;
++            } else {
++                red = green = blue = 128;
++            }
+@@ -2204 +2220 @@
+-            position.x = *PS1_P(u16, ((StgRecSlots *)record)->f4A0 + slot * 0x10C + 0x14) + offset;
++            position.x = (u16)PS1_P(BandSlot, work->f60)[slot].pos.x + offset;
+@@ -2206,3 +2222,3 @@
+-            position.z = *PS1_P(u16, ((StgRecSlots *)record)->f4A0 + slot * 0x10C + 0x18) + offset;
+-            position.y = *PS1_P(u16, ((StgRecSlots *)record)->f4A0 + slot * 0x10C + 0x16) + height;
+-            packet[1] = 0x2E000000u | ((shade & 255) << 16) | ((shade & 255) << 8) | (shade & 255);
++            position.z = (u16)PS1_P(BandSlot, work->f60)[slot].pos.z + offset;
++            position.y = (u16)PS1_P(BandSlot, work->f60)[slot].pos.y + height;
++            packet[1] = 0x2E000000u | ((blue & 255) << 16) | ((green & 255) << 8) | (red & 255);
+@@ -2214 +2230 @@
+-            packet[6] = (s16)delta + 8;
++            packet[6] = fade_step + 8;
+```
+
+### P157-offset-at-scale
+
+Combine the reusable slot displacement with separate height and radius sampling.
+
+116 lines / 4280 score / 676/680 bytes. Private single-function link 116 lines / 4280 score / 676/680 bytes.
+
+```diff
+--- src/ovl/st1a/text_80117BCC.c
++++ src/ovl/st1a/text_80117BCC.c
+@@ -2182,0 +2183 @@
++    StgFoeInit *work = (StgFoeInit *)((u8 *)record + STG_OFF(StgRec, f440));
+@@ -2187,0 +2189 @@
++    u32 slot_offset;
+@@ -2188,0 +2191 @@
++    s16 fade_step;
+@@ -2189,0 +2193,6 @@
++    typedef struct {
++        u8 head[0x14];
++        StgPos pos;
++        u8 tail[0x10C - 0x14 - sizeof(StgPos)];
++    } BandSlot;
++    PS1_LAYOUT(BandSlot, 0x10C);
+@@ -2191 +2200 @@
+-    u32 shade;
++    u32 red, green, blue;
+@@ -2194 +2203 @@
+-        age = *PS1_P(s8, PS1_A(record) + 0x4B2 + slot);
++        age = *PS1_P(s8, PS1_A(work) + slot + STG_OFF(StgFoeInit, f72));
+@@ -2195,0 +2205 @@
++            s16 band_height, band_radius;
+@@ -2197 +2207,2 @@
+-            age = *PS1_P(s8, PS1_A(record) + 0x4B2 + slot);
++            age = *PS1_P(s8, PS1_A(work) + slot + STG_OFF(StgFoeInit, f72));
++            band_height = D_80132DFC[band].height;
+@@ -2199,4 +2210,10 @@
+-            angle = (D_80132DFC[band].angle + (s16)delta * 24) & 0xFFF;
+-            height = (s16)(D_80132DFC[band].height - delta * (D_80132DFC[band].height / 16));
+-            radius = (s16)(D_80132DFC[band].radius - delta * (D_80132DFC[band].radius / 16));
+-            shade = (s16)delta < 16 ? ((s16)delta + 1) * 8 : 128;
++            fade_step = delta;
++            angle = (D_80132DFC[band].angle + fade_step * 24) & 0xFFF;
++            height = (s16)(band_height - delta * (band_height / 16));
++            band_radius = D_80132DFC[band].radius;
++            radius = (s16)(band_radius - delta * (band_radius / 16));
++            if (fade_step < 16) {
++                red = green = blue = (fade_step + 1) * 8;
++            } else {
++                red = green = blue = 128;
++            }
+@@ -2204 +2221,2 @@
+-            position.x = *PS1_P(u16, ((StgRecSlots *)record)->f4A0 + slot * 0x10C + 0x14) + offset;
++            slot_offset = slot * sizeof(BandSlot);
++            position.x = (u16)PS1_P(BandSlot, work->f60 + slot_offset)->pos.x + offset;
+@@ -2206,3 +2224,3 @@
+-            position.z = *PS1_P(u16, ((StgRecSlots *)record)->f4A0 + slot * 0x10C + 0x18) + offset;
+-            position.y = *PS1_P(u16, ((StgRecSlots *)record)->f4A0 + slot * 0x10C + 0x16) + height;
+-            packet[1] = 0x2E000000u | ((shade & 255) << 16) | ((shade & 255) << 8) | (shade & 255);
++            position.z = (u16)PS1_P(BandSlot, work->f60 + slot_offset)->pos.z + offset;
++            position.y = (u16)PS1_P(BandSlot, work->f60 + slot_offset)->pos.y + height;
++            packet[1] = 0x2E000000u | ((blue & 255) << 16) | ((green & 255) << 8) | (red & 255);
+@@ -2214 +2232 @@
+-            packet[6] = (s16)delta + 8;
++            packet[6] = fade_step + 8;
+```
+
+### P157-signed-scale-inputs
+
+Promote each signed table member on load and keep its full-width value through divide and multiply.
+
+112 lines / 4687 score / 680/680 bytes. Private single-function link 112 lines / 4687 score / 680/680 bytes.
+
+```diff
+--- src/ovl/st1a/text_80117BCC.c
++++ src/ovl/st1a/text_80117BCC.c
+@@ -2182,0 +2183 @@
++    StgFoeInit *work = (StgFoeInit *)((u8 *)record + STG_OFF(StgRec, f440));
+@@ -2188,0 +2190 @@
++    s16 fade_step;
+@@ -2189,0 +2192,6 @@
++    typedef struct {
++        u8 head[0x14];
++        StgPos pos;
++        u8 tail[0x10C - 0x14 - sizeof(StgPos)];
++    } BandSlot;
++    PS1_LAYOUT(BandSlot, 0x10C);
+@@ -2191 +2199 @@
+-    u32 shade;
++    u32 red, green, blue;
+@@ -2194 +2202 @@
+-        age = *PS1_P(s8, PS1_A(record) + 0x4B2 + slot);
++        age = *PS1_P(s8, PS1_A(work) + slot + STG_OFF(StgFoeInit, f72));
+@@ -2195,0 +2204 @@
++            s32 band_height, band_radius;
+@@ -2197 +2206,2 @@
+-            age = *PS1_P(s8, PS1_A(record) + 0x4B2 + slot);
++            age = *PS1_P(s8, PS1_A(work) + slot + STG_OFF(StgFoeInit, f72));
++            band_height = D_80132DFC[band].height;
+@@ -2199,4 +2209,10 @@
+-            angle = (D_80132DFC[band].angle + (s16)delta * 24) & 0xFFF;
+-            height = (s16)(D_80132DFC[band].height - delta * (D_80132DFC[band].height / 16));
+-            radius = (s16)(D_80132DFC[band].radius - delta * (D_80132DFC[band].radius / 16));
+-            shade = (s16)delta < 16 ? ((s16)delta + 1) * 8 : 128;
++            fade_step = delta;
++            angle = (D_80132DFC[band].angle + fade_step * 24) & 0xFFF;
++            height = (s16)(band_height - delta * (band_height / 16));
++            band_radius = D_80132DFC[band].radius;
++            radius = (s16)(band_radius - delta * (band_radius / 16));
++            if (fade_step < 16) {
++                red = green = blue = (fade_step + 1) * 8;
++            } else {
++                red = green = blue = 128;
++            }
+@@ -2204 +2220 @@
+-            position.x = *PS1_P(u16, ((StgRecSlots *)record)->f4A0 + slot * 0x10C + 0x14) + offset;
++            position.x = (u16)PS1_P(BandSlot, work->f60)[slot].pos.x + offset;
+@@ -2206,3 +2222,3 @@
+-            position.z = *PS1_P(u16, ((StgRecSlots *)record)->f4A0 + slot * 0x10C + 0x18) + offset;
+-            position.y = *PS1_P(u16, ((StgRecSlots *)record)->f4A0 + slot * 0x10C + 0x16) + height;
+-            packet[1] = 0x2E000000u | ((shade & 255) << 16) | ((shade & 255) << 8) | (shade & 255);
++            position.z = (u16)PS1_P(BandSlot, work->f60)[slot].pos.z + offset;
++            position.y = (u16)PS1_P(BandSlot, work->f60)[slot].pos.y + height;
++            packet[1] = 0x2E000000u | ((blue & 255) << 16) | ((green & 255) << 8) | (red & 255);
+@@ -2214 +2230 @@
+-            packet[6] = (s16)delta + 8;
++            packet[6] = fade_step + 8;
+```
+
+## P160 · Stg_init_scaled_motion
+
+Source `src/ovl/st1a/text_8011C870.c`.
+
+### P160-early-x-product
+
+Sample the signed X velocity and its scale before clearing the intervening Y component, where the first multiply begins.
+
+44 lines / 2065 score / 680/684 bytes. Private single-function link 44 lines / 2065 score / 680/684 bytes.
+
+```diff
+--- src/ovl/st1a/text_8011C870.c
++++ src/ovl/st1a/text_8011C870.c
+@@ -2603,0 +2604 @@
++        s32 scaled_x = (s32)((u32)(s32)record->f44*(u32)(s32)D_801330F4[0])>>8;
+@@ -2605 +2606 @@
+-        record->f44=(s32)((u32)(s32)record->f44*(u32)(s32)D_801330F4[0])>>8;
++        record->f44=scaled_x;
+```
+
+### P160-two-velocity-products
+
+Keep the two separately loaded scale products in logical X and Z temporaries while the record positions are initialized.
+
+35 lines / 1665 score / 680/684 bytes. Private single-function link 35 lines / 1665 score / 680/684 bytes.
+
+```diff
+--- src/ovl/st1a/text_8011C870.c
++++ src/ovl/st1a/text_8011C870.c
+@@ -2603,0 +2604,2 @@
++        s32 scaled_z;
++        s32 scaled_x = (s32)((u32)(s32)record->f44*(u32)(s32)D_801330F4[0])>>8;
+@@ -2605 +2607,2 @@
+-        record->f44=(s32)((u32)(s32)record->f44*(u32)(s32)D_801330F4[0])>>8;
++        record->f44=scaled_x;
++        scaled_z = (s32)((u32)(s32)record->f48*(u32)(s32)D_801330F4[0])>>8;
+@@ -2615 +2618 @@
+-        record->f48=(s32)((u32)(s32)record->f48*(u32)(s32)D_801330F4[0])>>8;
++        record->f48=scaled_z;
+```
+
+### P160-velocity-and-position-samples
+
+Read the Y and Z samples for the saved position before the velocity stores, preserving the separate later fixed-position reads.
+
+36 lines / 1665 score / 680/684 bytes. Private single-function link 36 lines / 1665 score / 680/684 bytes.
+
+```diff
+--- src/ovl/st1a/text_8011C870.c
++++ src/ovl/st1a/text_8011C870.c
+@@ -2603,0 +2604,4 @@
++        s16 saved_y = motion->pos.y;
++        s16 saved_z = motion->pos.z;
++        s32 scaled_z;
++        s32 scaled_x = (s32)((u32)(s32)record->f44*(u32)(s32)D_801330F4[0])>>8;
+@@ -2605 +2609,2 @@
+-        record->f44=(s32)((u32)(s32)record->f44*(u32)(s32)D_801330F4[0])>>8;
++        record->f44=scaled_x;
++        scaled_z = (s32)((u32)(s32)record->f48*(u32)(s32)D_801330F4[0])>>8;
+@@ -2611 +2616 @@
+-        record->fAE=motion->pos.y; record->fB0=motion->pos.z;
++        record->fAE=saved_y; record->fB0=saved_z;
+@@ -2615 +2620 @@
+-        record->f48=(s32)((u32)(s32)record->f48*(u32)(s32)D_801330F4[0])>>8;
++        record->f48=scaled_z;
+```
+
+## P161 · Stg_step_scaled_motion
+
+Source `src/ovl/st1a/text_8011C870.c`.
+
+### P161-signed-velocity-limit
+
+Keep the signed, post-add velocity used for the store and both clamp comparisons.
+
+52 lines / 2336 score / 704/704 bytes; no codegen change vs BASE. Private single-function link 47 lines / 2306 score / 704/704 bytes.
+
+```diff
+--- src/ovl/st1a/text_8011C870.c
++++ src/ovl/st1a/text_8011C870.c
+@@ -2648,3 +2648,5 @@
+-    record->f46=(u16)record->f46+(u16)record->f4E;
+-    if(record->f03 == 0) { lower=record->f46; upper=limit=D_80133100[0]; }
+-    else { lower=limit=*PS1_P(s16,PS1_A(D_80133100)+record->f03*2); upper=record->f46; }
++    {
++    s16 velocity = (u16)record->f46+(u16)record->f4E;
++    record->f46 = velocity;
++    if(record->f03 == 0) { lower=velocity; upper=limit=D_80133100[0]; }
++    else { lower=limit=*PS1_P(s16,PS1_A(D_80133100)+record->f03*2); upper=velocity; }
+@@ -2651,0 +2654 @@
++    }
+```
+
+### P161-branch-local-limits
+
+Express the rising and falling velocity bounds within their respective branches.
+
+56 lines / 2646 score / 700/704 bytes. Private single-function link 52 lines / 2621 score / 700/704 bytes.
+
+```diff
+--- src/ovl/st1a/text_8011C870.c
++++ src/ovl/st1a/text_8011C870.c
+@@ -2635 +2635 @@
+-    s32 limit, lower, upper;
++    s32 limit;
+@@ -2649,3 +2649,7 @@
+-    if(record->f03 == 0) { lower=record->f46; upper=limit=D_80133100[0]; }
+-    else { lower=limit=*PS1_P(s16,PS1_A(D_80133100)+record->f03*2); upper=record->f46; }
+-    if(lower<upper) record->f46=limit;
++    if(record->f03 == 0) {
++        limit = D_80133100[0];
++        if(record->f46 < limit) record->f46 = limit;
++    } else {
++        limit = *PS1_P(s16,PS1_A(D_80133100)+record->f03*2);
++        if(limit < record->f46) record->f46 = limit;
++    }
+```
+
+## P185 · Stg_spawn_pass_nodes
+
+Source `src/ovl/st1d/text_801108AC.c`.
+
+### P185-head-first-key-search
+
+Compare the odd head once and only try its key on failure. The selected row supplies the flag and both comparisons.
+
+35 lines / 1473 score / 1256/1248 bytes. Private single-function link 35 lines / 1473 score / 1256/1248 bytes.
+
+```diff
+--- src/ovl/st1d/text_801108AC.c
++++ src/ovl/st1d/text_801108AC.c
+@@ -748 +748 @@
+-                    if (done1 == 0 && (list[1].head == D_8011A758 || list[1].key == D_8011A758)) {
++                    if (done1 == 0) {
+@@ -750 +750,2 @@
+-                        match = list[1].head == D_8011A758;
++                        match = list[i].head == D_8011A758;
++                        if (!match && list[i].key != D_8011A758) continue;
+```
+
+### P185-key-through-index
+
+Initialize the odd row independently on both short-circuit paths, so the key fallback consumes the index.
+
+34 lines / 2165 score / 1296/1248 bytes. Private single-function link 34 lines / 2165 score / 1296/1248 bytes.
+
+```diff
+--- src/ovl/st1d/text_801108AC.c
++++ src/ovl/st1d/text_801108AC.c
+@@ -748,3 +748,8 @@
+-                    if (done1 == 0 && (list[1].head == D_8011A758 || list[1].key == D_8011A758)) {
+-                        i = 1;
+-                        match = list[1].head == D_8011A758;
++                    if (done1 == 0) {
++                        if (list[1].head != D_8011A758) {
++                            i = 1;
++                            if (list[i].key != D_8011A758) continue;
++                        } else {
++                            i = 1;
++                        }
++                        match = list[i].head == D_8011A758;
+```
+
+### P185-paired-eligibility
+
+Name the odd header that feeds both key tests and the optional stage index update.
+
+31 lines / 1243 score / 1256/1248 bytes. Private single-function link 31 lines / 1243 score / 1256/1248 bytes.
+
+```diff
+--- src/ovl/st1d/text_801108AC.c
++++ src/ovl/st1d/text_801108AC.c
+@@ -748 +748,4 @@
+-                    if (done1 == 0 && (list[1].head == D_8011A758 || list[1].key == D_8011A758)) {
++                    if (!done1) {
++                        row = &list[1];
++                        match = row->head == D_8011A758;
++                        if (!match && row->key != D_8011A758) continue;
+@@ -750 +752,0 @@
+-                        match = list[1].head == D_8011A758;
+```
+
+### P185-odd-origin-row
+
+Address both odd rows from their first entry with a bounded index. The event kind still uses the original row number.
+
+46 lines / 1135 score / 1264/1248 bytes. Private single-function link 46 lines / 1135 score / 1264/1248 bytes.
+
+```diff
+--- src/ovl/st1d/text_801108AC.c
++++ src/ovl/st1d/text_801108AC.c
+@@ -748,3 +748,4 @@
+-                    if (done1 == 0 && (list[1].head == D_8011A758 || list[1].key == D_8011A758)) {
+-                        i = 1;
+-                        match = list[1].head == D_8011A758;
++                    i = 1;
++                    if (done1 == 0 && (list[i].head == D_8011A758 || list[i].key == D_8011A758)) {
++                        StgSpawnRow *odd = &list[1];
++                        match = odd->head == D_8011A758;
+@@ -753 +754 @@
+-                            row = &list[i];
++                            row = odd + (i - 1);
+```
+
+### P185-odd-pair-index
+
+Address both odd rows from their first entry with a bounded index. The event kind still uses the original row number.
+
+47 lines / 1515 score / 1272/1248 bytes. Private single-function link 47 lines / 1515 score / 1272/1248 bytes.
+
+```diff
+--- src/ovl/st1d/text_801108AC.c
++++ src/ovl/st1d/text_801108AC.c
+@@ -748,3 +748,4 @@
+-                    if (done1 == 0 && (list[1].head == D_8011A758 || list[1].key == D_8011A758)) {
+-                        i = 1;
+-                        match = list[1].head == D_8011A758;
++                    i = 1;
++                    if (done1 == 0 && (list[i].head == D_8011A758 || list[i].key == D_8011A758)) {
++                        StgSpawnRow *odd = &list[1];
++                        match = odd->head == D_8011A758;
+@@ -753 +754 @@
+-                            row = &list[i];
++                            row = odd + 2 * (i / 2);
+```
