@@ -3452,9 +3452,9 @@ void St1a_defer_record_10C_free_367C(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_8012369C(StgRec *unused) {}
+/* The foe part table selects this empty callback.
+ * D_8013317C word 0. */
+void MainGate_step_foe_part_idle(StgRec *unused) {}
 
 /* State handler of a part of the multi-part stage object (the owner's address in the block at +0xBC, see Stg_step_owner_driven_part). State 0 waits for the owner's
  * f0F bit 3 (until then it clears f00 bit 1), then sets the colour word fB4 to 0x2E000000, the fall step f4E to 8, f46 and the counter at 0xC0 to 0, shows the

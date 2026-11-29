@@ -905,3 +905,8 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st1a 0x80105BA8` | `MainGate_step_finale_cue_09_idle` (was `func_80105BA8`) | func | The linked finale cue table selects this empty callback at D_80131270 word 19 (zero-based word offsets). |
 | `st1a 0x80106010` | `MainGate_step_finale_cue_13_idle` (was `func_80106010`) | func | The linked finale cue table selects this empty callback at D_80131270 word 39 (zero-based word offsets). |
 | `st1a 0x80106620` | `MainGate_step_finale_cue_1A_idle` (was `func_80106620`) | func | The linked finale cue table selects this empty callback at D_80131270 word 53 (zero-based word offsets). |
+| `st1a 0x8010E5D8` | `Stg_step_near_actor_mode_07_idle` (was `func_8010E5D8`) | func | The linked near actor mode table selects this empty callback at D_80131E5C word 7 (zero-based word offsets). |
+| `st1a 0x801130A0` | `MainGate_step_actor_cue_07_idle` (was `func_801130A0`) | func | The linked actor cue table selects this empty callback at D_80132208 word 7 (zero-based word offsets). |
+| `st1a 0x801190BC` | `Stg_step_scene_synced_actor_state_02_idle` (was `func_801190BC`) | func | The linked scene synced actor state table selects this empty callback at D_80132C30 word 2 (zero-based word offsets). |
+| `st1a 0x8012369C` | `MainGate_step_foe_part_idle` (was `func_8012369C`) | func | The linked foe part table selects this empty callback at D_8013317C word 0 (zero-based word offsets). |
+| `st1a 0x80127F14` | `MainGate_step_kind_37_variant_4_5_idle` (was `func_80127F14`) | func | The linked kind 37 variant table selects this empty callback at D_80133690 word 4, D_80133690 word 5 (zero-based word offsets). |

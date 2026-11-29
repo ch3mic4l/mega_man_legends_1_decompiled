@@ -201,9 +201,9 @@ void MainGate_step_kind_37_variant_3_copy_link_angle(StgFx *h) {
     *(u32 *)((u8 *)record + 0x48) = *(u32 *)((u8 *)p + 0x48); /* PS1-layout: a word over f48 and the 2 bytes of pad4A after it */
 }
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80127F14(StgFx *unused) {}
+/* The kind 37 variant table selects this empty callback.
+ * D_80133690 word 4, D_80133690 word 5. */
+void MainGate_step_kind_37_variant_4_5_idle(StgFx *unused) {}
 
 /* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St1a_defer_classE0_free_7F1C(StgRec *rec) {
