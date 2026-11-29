@@ -1835,7 +1835,11 @@ FN_PTR_FIELD = re.compile(r"\(\s*\*\s*([A-Za-z_]\w*)\s*\)")
 
 
 def record_bodies(text, coverage=False):
-    """{record name: (`struct` or `union`, body)} of one file's top-level record definitions, by tag and by typedef name."""
+    """Map top-level record tags and typedef names to (kind, body) in the matching view.
+
+    With coverage=True, scan the raw text of all preprocessor arms and key tags
+    by (kind, tag). Keep duplicate keys with a None value to mark ambiguity.
+    """
     t = scan(text if coverage else matching_text(text))[1]
     if coverage:
         # Look at every preprocessor arm. D17 needs a single known definition and
