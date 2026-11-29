@@ -84,7 +84,7 @@ extern u32 D_80122470, D_80122474; /* stored addresses (u32 slots) */
 void Stg_step_sequence_triggers_ab(StgRec *);
 void St00_step_effect_piece_emitter(StgRec *);
 void St00_step_drifting_effect_piece(StgRec *);
-void func_80118518(StgRec *);
+void StgFx_idle_growing_fade_source(StgRec *);
 void StgFx_child_step_growing_fade(StgRec *);
 void StgFx_step_growing_fade(StgFx *);
 void StgFx_step_radial_fall(StgRec *);
@@ -142,7 +142,7 @@ void Stg_draw_color_overlay(u8 r, u8 g, u8 b, u16 t);
 void Title_step_intro_cue_00_overlay_and_actor_modes(TitleCtl *c);
 void St00_step_title_cue_01_reset_actors(TitleCtl *c);
 void St00_step_intro_cue_02_slot0_mode_2(TitleCtl *c);
-void func_8010089C(TitleCtl *c);
+void St00_idle_intro_cue_03(TitleCtl *c);
 void Title_cue_reset_actor_state(TitleCtl *c);
 void St00_step_title_cue_05_place_actor(TitleCtl *c);
 void St00_step_intro_cue_06_slot0_mode_3_and_effect(TitleCtl *c);

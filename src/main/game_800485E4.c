@@ -69,7 +69,7 @@ PS1_LAYOUT(Stg_req, 0x1A);
 
 extern Stg_req D_800C3558[]; /* unsized: a 0x1A-byte object would go gp-relative under -G32 and the record lies out of the gp window */
 extern u32 D_8008A9D4[]; /* per transfer kind (the top six bits of the request's h10): a word for D_800BC7F0 */
-extern u32 D_8008A9F4[]; /* the routine table the record's +0xA4 is set to */
+extern u32 Scene_door_handler_rows[]; /* the routine table the record's +0xA4 is set to */
 extern u8 D_800BC730[]; /* an object record (game_80017618.c); its word +0xC0 is the camera script pointer D_800BC7F0 (PS1-layout) */
 s32 func_80042238(u8 *rec);
 
@@ -89,7 +89,7 @@ void Scene_door_phase0(u8 *scene) {
     case 1:
         if (func_80042238(D_800B51B0) != 0) {
             *(u32 *)(D_800BC730 + 0xC0) = D_8008A9D4[(s16)request->h10 >> 10]; /* PS1-layout: D_800BC7F0 */
-            *(u32 *)(scene + 0xA4) = PS1_A(D_8008A9F4); /* PS1-layout */
+            *(u32 *)(scene + 0xA4) = PS1_A(Scene_door_handler_rows); /* PS1-layout */
             *(u32 *)(scene + 0xC) = 0; /* PS1-layout */
             scene[5] = 0;  /* PS1-layout */
             scene[4] = scene[4] + 1;  /* PS1-layout */
@@ -280,8 +280,9 @@ done:
     pl->fBD = (t & 0xDF) | 0x40;
 }
 
-/* Does nothing. */
-void func_80048BE4(void) {
+/* Scene_door_phase0 installs Scene_door_handler_rows when the player is ready.
+ * The first cue runs this empty callback and the next row ends the table. */
+void Scene_idle_door_cue(void) {
 }
 
 /* The cell index of the point (halfwords x at 0 and z at 4, in 512-unit cells after an offset of 0x8000): relative to the map's origin

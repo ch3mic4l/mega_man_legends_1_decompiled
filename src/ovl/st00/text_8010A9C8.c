@@ -86,7 +86,7 @@ extern u32 D_80122470, D_80122474; /* stored addresses (u32 slots) */
 void Stg_step_sequence_triggers_ab(StgRec *);
 void St00_step_effect_piece_emitter(StgRec *);
 void St00_step_drifting_effect_piece(StgRec *);
-void func_80118518(StgRec *);
+void StgFx_idle_growing_fade_source(StgRec *);
 void StgFx_child_step_growing_fade(StgRec *);
 void StgFx_step_growing_fade(StgFx *);
 void StgFx_step_radial_fall(StgRec *);
@@ -144,7 +144,7 @@ void Stg_draw_color_overlay(u8 r, u8 g, u8 b, u16 t);
 void Title_step_intro_cue_00_overlay_and_actor_modes(TitleCtl *c);
 void St00_step_title_cue_01_reset_actors(TitleCtl *c);
 void St00_step_intro_cue_02_slot0_mode_2(TitleCtl *c);
-void func_8010089C(TitleCtl *c);
+void St00_idle_intro_cue_03(TitleCtl *c);
 void Title_cue_reset_actor_state(TitleCtl *c);
 void St00_step_title_cue_05_place_actor(TitleCtl *c);
 void St00_step_intro_cue_06_slot0_mode_3_and_effect(TitleCtl *c);
@@ -1372,8 +1372,9 @@ void St00_step_move_z_until_frame_3B(StgRec *rec) {
     }
 }
 
-/* Empty. */
-void func_8010CDA0(StgRec *rec) {
+/* Entry 12 of D_8011C440 leaves the record unchanged.
+ * The dispatcher can keep selecting this entry until its index changes. */
+void St00_idle_anim_10_sequence(StgRec *actor) {
 }
 
 extern u32 D_8011C440[];
@@ -1494,8 +1495,9 @@ void St00_move_x_minus_timed(StgRec *rec) {
     ((StgMove *)rec)->fix.x += -0x1B3BE; /* 0xFFFE4C42 */
 }
 
-/* Empty. */
-void func_8010D184(StgRec *rec) {
+/* Entry 3 of D_8011C47C leaves the record unchanged.
+ * The dispatcher can keep selecting this entry until its index changes. */
+void St00_idle_timed_x_motion(StgRec *actor) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011C47C holds at the record's state byte state (offset 0x0A), with the record as its argument. */
@@ -1519,8 +1521,9 @@ void St00_move_z_minus_until_frame(StgRec *rec) {
     }
 }
 
-/* Empty. */
-void func_8010D254(StgRec *rec) {
+/* Entry 2 of D_8011C48C leaves the record unchanged.
+ * The dispatcher can keep selecting this entry until its index changes. */
+void St00_idle_anim_1A_z_motion(StgRec *actor) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011C48C holds at the record's state byte state (offset 0x0A), with the record as its argument. */
@@ -1562,8 +1565,9 @@ void St00_step_move_x_until_pose_20(StgRec *rec) {
     }
 }
 
-/* Empty. */
-void func_8010D3A4(StgRec *rec) {
+/* Entry 3 of D_8011C498 leaves the record unchanged.
+ * The dispatcher can keep selecting this entry until its index changes. */
+void St00_idle_anim_1C_x_motion(StgRec *actor) {
 }
 
 extern u32 D_8011C498[];
@@ -1605,8 +1609,9 @@ void St00_move_down_until_frame(StgRec *rec) {
     }
 }
 
-/* Empty. */
-void func_8010D4F4(StgRec *rec) {
+/* Entry 4 of D_8011C4A8 leaves the record unchanged.
+ * The dispatcher can keep selecting this entry until its index changes. */
+void St00_idle_anim_1D_motion(StgRec *actor) {
 }
 
 extern u32 D_8011C4A8[];
@@ -1679,8 +1684,9 @@ void St00_start_anim_20(StgRec *rec) {
     rec->state++;
 }
 
-/* Empty. */
-void func_8010D760(StgRec *rec) {
+/* Entry 5 of D_8011C4C4 leaves the record unchanged.
+ * The dispatcher can keep selecting this entry until its index changes. */
+void St00_idle_anim_1F_sequence(StgRec *actor) {
 }
 
 extern u32 D_8011C4C4[];
@@ -1884,8 +1890,9 @@ void St00_wait_frame_5_start_anim_0(StgRec *obj) {
     func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
 }
 
-/* Empty record handler; the record is unused. */
-void func_8010DE60(StgRec *unused) {}
+/* Entry 2 of D_8011C6F4 leaves the record unchanged.
+ * The dispatcher can keep selecting this entry until its index changes. */
+void St00_idle_anim_12_to_0_sequence(StgRec *actor) {}
 
 extern u32 D_8011C6F4[];
 /* Object step: runs the state handler D_8011C6F4[state] on obj. */
@@ -1913,8 +1920,9 @@ void St00_start_anim_14_on_pose_59(StgRec *obj) {
     }
 }
 
-/* Empty: the body does nothing. */
-void func_8010DF54(StgRec *rec) {}
+/* Entry 2 of D_8011C700 leaves the record unchanged.
+ * The dispatcher can keep selecting this entry until its index changes. */
+void St00_idle_anim_13_to_14_sequence(StgRec *actor) {}
 
 extern u32 D_8011C700[];
 /* Scene actor mode step (entry 3 of the st00 mode table D_8011C72C): runs the state handler
@@ -2227,8 +2235,9 @@ void St00_init_tracked_scene_actor(StgRec *obj) {
     obj->f08++;
 }
 
-/* Empty: the body does nothing. */
-void func_8010E9BC(StgRec *rec) {}
+/* Entry 0 of D_8011C7DC leaves the record unchanged.
+ * The next table entry selects Stg_dispatch_state_i. */
+void St00_idle_tracked_scene_actor_mode(StgRec *actor) {}
 
 /* The same function as St00_start_anim_10_and_advance_b (identical asm: tools/families.py). */
 /* Starts animation 0x10 through func_800322A8 (which also stores the animation ID 0x10 in fAC) and advances the record's state;
@@ -2397,8 +2406,9 @@ void St00_start_anim_14_on_frame_77(StgRec *obj) {
     }
 }
 
-/* Empty record handler; the record is unused. */
-void func_8010EF74(StgRec *unused) {}
+/* Entry 2 of D_8011C7F0 leaves the record unchanged.
+ * The dispatcher can keep selecting this entry until its index changes. */
+void St00_idle_anim_12_to_14_sequence(StgRec *actor) {}
 
 extern u32 D_8011C7F0[];
 /* Object step: runs the state handler D_8011C7F0[state] on obj. */
@@ -3101,8 +3111,9 @@ void St00_defer_record_10C_free_0834(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
-/* Empty record handler; the record is unused. */
-void func_80110854(StgRec *rec) {}
+/* Entry 0 of D_8011C86C leaves the record unchanged.
+ * The next table entry selects Stg_jump_toward_player_step. */
+void St00_idle_child_actor_mode(StgRec *actor) {}
 
 /* The part of the record from 0xBC on that func_80114D5C works on (PS1-layout: offsets from 0xBC, with the StgRec offsets): the flag halfword, the
  * countdown, the byte at 0xC4, and the hit word at 0xD0. */

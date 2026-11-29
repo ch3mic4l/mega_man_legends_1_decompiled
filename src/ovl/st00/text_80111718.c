@@ -84,7 +84,7 @@ extern u32 D_8011C338[], D_8011C3A4[];
 extern u32 D_80122470, D_80122474; /* stored addresses (u32 slots) */
 void St00_step_effect_piece_emitter(StgRec *);
 void St00_step_drifting_effect_piece(StgRec *);
-void func_80118518(StgRec *);
+void StgFx_idle_growing_fade_source(StgRec *);
 void StgFx_child_step_growing_fade(StgRec *);
 void StgFx_step_growing_fade(StgFx *);
 void StgFx_step_radial_fall(StgRec *);
@@ -141,7 +141,7 @@ void Stg_draw_color_overlay(u8 r, u8 g, u8 b, u16 t);
 void Title_step_intro_cue_00_overlay_and_actor_modes(TitleCtl *c);
 void St00_step_title_cue_01_reset_actors(TitleCtl *c);
 void St00_step_intro_cue_02_slot0_mode_2(TitleCtl *c);
-void func_8010089C(TitleCtl *c);
+void St00_idle_intro_cue_03(TitleCtl *c);
 void Title_cue_reset_actor_state(TitleCtl *c);
 void St00_step_title_cue_05_place_actor(TitleCtl *c);
 void St00_step_intro_cue_06_slot0_mode_3_and_effect(TitleCtl *c);
@@ -287,7 +287,7 @@ void St00_wait_anim_frame_20_arm_timer_1E(StgRec *rec);
 void St00_countdown_reset_slot3_actor(StgRec *rec);
 void St00_start_anim_14_after_frame_2D(StgRec *rec);
 void St00_step_move_z_until_frame_3B(StgRec *rec);
-void func_8010CDA0(StgRec *rec);
+void St00_idle_anim_10_sequence(StgRec *rec);
 extern u32 D_8011C440[];
 void Stg_dispatch_state(StgRec *obj);
 void St00_start_anim_15_before_move_z(StgRec *rec);
@@ -306,24 +306,24 @@ void St00_start_anim_19_and_set_other_mode(StgRec *rec);
 void St00_start_anim_30(StgRec *rec);
 void St00_wait_frame_26_start_anim_22(StgRec *rec);
 void St00_move_x_minus_timed(StgRec *rec);
-void func_8010D184(StgRec *rec);
+void St00_idle_timed_x_motion(StgRec *rec);
 void Stg_dispatch_state_b(StgRec *obj);
 void St00_start_anim_1A(StgRec *rec);
 void St00_move_z_minus_until_frame(StgRec *rec);
-void func_8010D254(StgRec *rec);
+void St00_idle_anim_1A_z_motion(StgRec *rec);
 void Stg_dispatch_state_c(StgRec *obj);
 void St00_start_anim_1B_once(StgRec *rec);
 void St00_start_anim_1C(StgRec *rec);
 void St00_wait_anim_frame_9(StgRec *rec);
 void St00_step_move_x_until_pose_20(StgRec *rec);
-void func_8010D3A4(StgRec *rec);
+void St00_idle_anim_1C_x_motion(StgRec *rec);
 extern u32 D_8011C498[];
 void Stg_dispatch_state_d(StgRec *obj);
 void St00_start_anim_1D(StgRec *rec);
 void St00_wait_anim_frame_8(StgRec *rec);
 void St00_step_actor_z_minus_until_frame_0D(StgRec *rec);
 void St00_move_down_until_frame(StgRec *rec);
-void func_8010D4F4(StgRec *rec);
+void St00_idle_anim_1D_motion(StgRec *rec);
 extern u32 D_8011C4A8[];
 void Stg_dispatch_state_e(StgRec *obj);
 void St00_start_anim_1E_and_cue_scene_actor(StgRec *rec);
@@ -335,7 +335,7 @@ void St00_step_move_z_until_pose_28(StgRec *rec);
 void St00_step_move_z_minus_until_frame_3C(StgRec *rec);
 void St00_wait_pose_3F(StgRec *rec);
 void St00_start_anim_20(StgRec *rec);
-void func_8010D760(StgRec *rec);
+void St00_idle_anim_1F_sequence(StgRec *rec);
 extern u32 D_8011C4C4[];
 void Stg_dispatch_state_f(StgRec *obj);
 void St00_step_published_scene_actor_mode(StgRec *rec);
@@ -1318,8 +1318,9 @@ void St00_dispatch_attachment_transform_phase(StgRec *obj) {
     PS1_FN(StgFn, D_8011CA10[obj->f09])(obj);
 }
 
-/* Empty body. */
-void func_8011304C(StgRec *rec) {
+/* Entry 0 of D_8011CA28 leaves the record unchanged.
+ * The next table entry selects St00_step_y_by_scratchpad_parity. */
+void St00_idle_vertical_jitter_phase(StgRec *actor) {
 }
 
 /* f38.y += 2 when bit 0 of the halfword at SCRATCHPAD(2) is set, else f38.y -= 2. */
@@ -1441,8 +1442,9 @@ void func_801132EC(StgRec *rec) {
     rec->f38.y = v >> 16;
 }
 
-/* Empty body. */
-void func_8011334C(StgRec *rec) {
+/* Entry 2 of D_8011CA3C leaves the record unchanged.
+ * The dispatcher can keep selecting this entry until its index changes. */
+void St00_idle_scene_object_vertical_motion(StgRec *actor) {
 }
 
 extern u32 D_8011CA3C[];
@@ -1492,8 +1494,9 @@ void St00_step_y_shake_countdown_a(StgRec *rec) {
     }
 }
 
-/* Empty body. */
-void func_801134A0(StgRec *rec) {
+/* Entry 3 of D_8011CA48 leaves the record unchanged.
+ * The dispatcher can keep selecting this entry until its index changes. */
+void St00_idle_vertical_shake_sequence(StgRec *actor) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011CA48 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
@@ -1507,8 +1510,9 @@ void St00_dispatch_matrix_motion_phase(StgRec *obj) {
     PS1_FN(StgFn, D_8011CA58[obj->f09])(obj);
 }
 
-/* Empty body. */
-void func_80113520(StgRec *rec) {
+/* Entry 0 of D_8011CA70 leaves the record unchanged.
+ * The next table entry selects Stg_dispatch_state_n. */
+void St00_idle_z_motion_phase(StgRec *actor) {
 }
 
 /* The word at 0x44 = f38.z << 16, state++. */
@@ -1538,8 +1542,9 @@ void St00_dispatch_z_motion_phase(StgRec *obj) {
     PS1_FN(StgFn, D_8011CA70[obj->f09])(obj);
 }
 
-/* Empty body. */
-void func_801135DC(StgRec *rec) {
+/* Entry 0 of D_8011CA8C leaves the record unchanged.
+ * The next table entry selects Stg_dispatch_state_o. */
+void St00_idle_landing_phase(StgRec *actor) {
 }
 
 /* f0C = 0x12, the word at 0x44 = 0, state++. */
@@ -1593,8 +1598,9 @@ void St00_step_y_shake_countdown_b(StgRec *rec) {
     }
 }
 
-/* Empty body. */
-void func_80113724(StgRec *rec) {
+/* Entry 4 of D_8011CA78 leaves the record unchanged.
+ * The dispatcher can keep selecting this entry until its index changes. */
+void St00_idle_landing_sequence(StgRec *actor) {
 }
 
 extern u32 D_8011CA78[];
@@ -1629,8 +1635,9 @@ void St00_reset_display_matrix(StgRec *rec) {
     }
 }
 
-/* Empty body. */
-void func_801137FC(StgRec *rec) {
+/* Entry 0 of D_8011CAB8 leaves the record unchanged.
+ * The next table entry selects Stg_dispatch_state_p. */
+void St00_idle_texture_scroll_phase(StgRec *actor) {
 }
 
 /* f0E = 0, f0D = 0, state++. */
@@ -1702,8 +1709,9 @@ void St00_step_move_z_two_frames(StgRec *rec) {
     rec->f38.z += 0x20;
 }
 
-/* Empty body. */
-void func_80113B70(StgRec *rec) {
+/* Entry 5 of D_8011CAA0 leaves the record unchanged.
+ * The dispatcher can keep selecting this entry until its index changes. */
+void St00_idle_texture_scroll_sequence(StgRec *actor) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011CAA0 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
@@ -1825,8 +1833,9 @@ void St00_spawn_effect_random_x(StgRec *rec) {
     }
 }
 
-/* Empty body. */
-void func_80113E9C(StgRec *rec) {
+/* Entry 6 of D_8011CAC0 leaves the record unchanged.
+ * The next table entry selects St00_copy_f38_from_indexed_record. */
+void St00_idle_attachment_subtype_6(StgRec *actor) {
 }
 
 /* Runs the handler of a stage record: calls the function that the table D_8011CAC0 holds at the record's byte f03 (offset 0x03), with the record as its argument. */
@@ -1915,8 +1924,9 @@ void St00_defer_classE0_free_4148(StgRec *obj) {
     Pool_defer_classE0_free((u8 *)obj);
 }
 
-/* State 0 of D_8011CAF0, the live state: nothing to do (Stg_shootable_object_take_hit sends the record to state 1 when its hit points run out). */
-void func_80114168(StgRec *obj) {
+/* Entry 0 of D_8011CAF0 leaves the record unchanged.
+ * The next table entry selects Stg_shootable_object_die. */
+void St00_idle_shootable_object_mode(StgRec *actor) {
 }
 
 void Contact_clear_carry_links(s32);
@@ -2806,8 +2816,9 @@ void Stg_advance_record_state(StgRec *h) {
     record_bytes[8]++;
 }
 
-/* An empty step of an st00 actor (a state whose handler does nothing; the state table still calls it with the record). */
-void func_80115E48(StgRec *rec) {
+/* Entry 8 of D_8011CCE4 leaves the record unchanged.
+ * The next table entry selects St00_defer_classE0_free_5E50. */
+void St00_idle_flag_607_object_state(StgRec *actor) {
 }
 
 /* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
@@ -3407,8 +3418,9 @@ void St00_emit_fx_every_eighth_call_then_free(StgFx *emitter) {
     }
 }
 
-/* Empty: the body does nothing. */
-void func_801171C4(StgFx *fx) {}
+/* Entry 2 of D_8011CD68 leaves the record unchanged.
+ * The dispatcher can keep selecting this entry until its index changes. */
+void St00_idle_periodic_emitter_kind_2(StgFx *effect) {}
 
 /* Advances the emitted piece by kind and ticks down its lifetime.
  * Keep the signed table index and repeated reads in kind 0. In kind 1
@@ -3498,11 +3510,13 @@ void Stg_emit_jittered_sprites(StgFx *emitter) {
     emitter->f09++;
 }
 
-/* Empty: the body does nothing. */
-void func_801174BC(StgFx *fx) {}
+/* Entry 1 of D_8011CD9C leaves the record unchanged.
+ * The dispatcher can keep selecting this entry until its index changes. */
+void St00_idle_jittered_sprite_emitter_kind_1(StgFx *effect) {}
 
-/* Empty effect handler; the record is unused. */
-void func_801174C4(StgFx *fx) {}
+/* Entry 2 of D_8011CD9C leaves the record unchanged.
+ * The dispatcher can keep selecting this entry until its index changes. */
+void St00_idle_jittered_sprite_emitter_kind_2(StgFx *effect) {}
 
 /* Move the sprite vertically and advance its texture U coordinate. The -1 terminator advances to the release step. */
 void Stg_step_jittered_sprite(StgFx *sprite) {
@@ -4062,13 +4076,14 @@ void StgFx_sprite_pair_source_or_fading_child_update(StgFx *fx) { /* a D_8011CE5
     StgFx_child_step_growing_fade((StgRec *)fx);
 }
 
-/* Empty: the body does nothing. */
-void func_80118518(StgRec *rec) {}
+/* Source step for the growing-fade effect. The dispatcher selects this empty
+ * handler when byte +0x0D is zero and updates a child otherwise. */
+void StgFx_idle_growing_fade_source(StgRec *source) {}
 
-/* D_8011CE50 handler: dispatches to func_80118518 when f0D is zero, otherwise StgFx_child_step_growing_fade. */
+/* D_8011CE50 handler: dispatches to StgFx_idle_growing_fade_source when f0D is zero, otherwise StgFx_child_step_growing_fade. */
 void StgFx_idle_source_or_child_update(StgFx *fx) { /* a D_8011CE50 handler, called through StgFxFn */
     if (((StgRec *)fx)->f0D == 0) { /* StgRec's f0D is s8: lb */
-        func_80118518((StgRec *)fx);
+        StgFx_idle_growing_fade_source((StgRec *)fx);
         return;
     }
     StgFx_child_step_growing_fade((StgRec *)fx);
