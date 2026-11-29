@@ -268,11 +268,12 @@ sampling a changed score key-on mask `0x000003` at playback frame 177. Capture a
 `.team/m7-r4state1-r2-report.md`, with logs under `build/pc/r4-state/`. All use SCPH-7001 (US), printed identity 502224b6.
 `--interpreter` remains available as a fallback. The monitored WAVs and the S20/S22 comparisons and S23 listening remain pending.
 
-For **S20** use the [continuous R4a capture](#r4a-continuous-live-reference-m7-r4live1) and the measured
-first jingle key-on sample from the native route:
+For **S20** use the [continuous R4a capture and comparison recipe](#r4a-continuous-live-reference-m7-r4live1).
+If the opening key-on sample has already been measured in the native run, pass it as `KON`:
 
 ```
-.venv/bin/python tools/pc/wet_compare.py --redux build/pc/r4live1/redux.wav --native build/pc/r4live1/native.wav --jingle-key-sample "$KON" --require
+.venv/bin/python tools/pc/wet_compare.py --redux "$D/redux.wav" --redux-json "$D/redux-live/libsnd.json" \
+  --native "$D/native.wav" --jingle-key-sample "$KON" --require
 ```
 
 The ten-second window starts at `KON`, the zero-based sample index in the native WAV. The tool finds that window in R4a by the 10 ms
@@ -1649,8 +1650,9 @@ Record from boot through the jingle. Use the 21-input game-over route
 and `make redux` (pinned Redux `6a5223a169b6fff6001128f505c5906f586a424d` with patches 0001–0007).
 `--s20-reference` starts the 44,100 Hz tap when the open SPU first synchronizes to the CPU clock
 and sets `MML_REDUX_SPU_TERMINAL_READBACK=1` for patch 0007. The command prints the flag state
-and records it as `s20_reference.terminal_readback` in `--out/libsnd.json`. For a stock comparison,
-add `--stock-redux` and use a fresh output directory. The dummy SDL sink discards host
+and records it as `s20_reference.terminal_readback` in `--out/libsnd.json`. The same record holds
+`wav`, the published WAV path relative to the checkout root, and `wav_sha256`, its SHA-256 digest.
+For a stock comparison, add `--stock-redux` and use a fresh output directory. The dummy SDL sink discards host
 playback. The parts, wet and register-store outputs identify the first key group and its EON
 writes. `--reads` records the CPU loads around the former state boundary at vsync 14580.
 
@@ -1681,8 +1683,8 @@ window `0x13`. The first 0/0 note group must have the opening channel/program/ke
 or mismatched opening. Use the trace from the same native run:
 
 ```sh
-.venv/bin/python tools/pc/wet_compare.py --redux "$D/redux.wav" --native "$D/native-trace.wav" \
-  --jingle-trace "$D/native-trace.log" --require
+.venv/bin/python tools/pc/wet_compare.py --redux "$D/redux.wav" --redux-json "$D/redux-live/libsnd.json" \
+  --native "$D/native-trace.wav" --jingle-trace "$D/native-trace.log" --require
 ```
 
 The selected sample is 9,827,533 at native vblank 13371. The acceptance window is
