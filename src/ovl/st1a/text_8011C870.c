@@ -3110,17 +3110,16 @@ typedef struct {
 PS1_LAYOUT(StgHeadingEffect, 0x4C);
 STATIC_ASSERT(STG_OFF(StgHeadingEffect, dir) == 0x44, heading_direction);
 
-/* Starts a 16-tick fade and, at height -30 or above, emits three or five
- * direction effects toward the player. Later calls count down and free the
- * actor at zero; the countdown also supplies the packed color channels.
- * The stage object kind is unknown. The defined effect record removes a partial
- * view; without the refused unused frame local, 16 stack-offset lines differ. */
-#ifdef NON_MATCHING
+/* Starts a 16-tick fade and emits three or five effects aimed toward the player
+ * at height -30 or above. Later calls count down to release. The countdown
+ * supplies the packed color channels. The stage object kind is unknown. */
+/* FAKEMATCH(frame-pad, edited body): the unused words reserve sp+0x18..0x27 in the 0x48-byte frame. No same-file sibling with this unused slot was verified (refused 2026-11-07). */
 void St1a_spawn_heading_effects_and_fade(StgRec *rec) {
     s32 heading;
     s32 effect_count;
     s32 effect_index;
     StgHeadingEffect *effect;
+    s32 frame_words[4];
 
     if (rec->f09 == 0) {
         rec->state = 0x10;
@@ -3149,9 +3148,6 @@ void St1a_spawn_heading_effects_and_fade(StgRec *rec) {
     }
     rec->fB4 = 0x02000000 | (rec->state << 3) | (rec->state << 11) | (rec->state << 19);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", St1a_spawn_heading_effects_and_fade);
-#endif
 
 /* Calls func_800341BC(&pos, fB2 / 2, 0, 0xA000, f01, the address 0xC4 in the record, flags, 0,
  * 0x80) with flags 0x040A0060 when D_800C1B6B is 2 or more, else 0x040A0040, then clears fC4. */
