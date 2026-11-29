@@ -68,3 +68,106 @@ Historical log corrections for the orchestrator:
 | [hard-m7-stperm3.md:17](hard-m7-stperm3.md#L17) | P181: full-unit BASE misses an operand-order line | The body already matches linked in the normal unit and needs a legal form. The entire full-unit difference is an absolute jump operand changed by placement drift. |
 | [hard-m7-stperm3.md:19](hard-m7-stperm3.md#L19) | P143: farm best 0, start ignored stack differences | The historical score was zero at the masked start. Strict scoring starts at 42, and the later zero candidate needs a legal frame form. |
 | [hard-m7-stperm3.md:32](hard-m7-stperm3.md#L32) | P181/P143 grouped as early zero-score exits | P181's current body already matches linked in the normal unit. P143's historical start was zero because the scorer masked stack differences. |
+
+## Legal form retries (m7-legalform1 r1)
+
+Trials rebuilt the normal linked unit with only the named FUNCTIONAL body enabled and used
+`tools/diff.py FUNCTION --unit UNIT`. Figures are differing lines / score. The retained
+FUNCTIONAL controls match only in their refused forms.
+
+| Row and unit | Disposition | Evidence and governing rule |
+| --- | --- | --- |
+| P035 `st05/text_8011A194:St05_step_ground_wave` | FUNCTIONAL | The review returned the function to `NON_MATCHING` with its fixture. The kept body drops the alias and copies the two `StgPos` values with `PS1_COPY_BYTES8` (R1). D17 still flags the whole-local source read. The early flag pointer across calls and the low-RAM allocation-failure path stay in the kept body. |
+| P118 `st13/text_80104F90:Stg_ground_obj_run` | MATCHING | Overlapping tail word lvalues and an incompatible whole-vector lvalue (P5) replaced by split stores into the real effect slots, an owned SVECTOR field, and a typed word in the bounded eight-entry chase row. MATCH, 828 B, `eecf1fb5b9`. |
+| P181 `st1d/text_8010A570:Stg_init_object_with_children` | FUNCTIONAL | The review returned the function to `NON_MATCHING` with its fixture. Typed array-element and copy-view forms miss by 1 differing line / score 10. The matching form still steers operand order with a byte offset (M2/M4/M39), even when it names `f180[1]`. The kept copy spans all eight bytes of each selected vector in `f180[1..2]`. |
+| Pickup `main/game_80043F34:Stage_effect_pickup_test` | FUNCTIONAL | P5 bounds refusal for the reach and amount rows. The typed guarded form with observed adjacent objects scored 75 / 5470. Even that extent cannot cover all signed modes: mode -2 forms a negative amount index. Need proven ROM ownership and reachable input ranges before choosing a representation or adding bounds. |
+| P163 `st1a/text_8011C870:St1a_init_carrier_attachment` | FAKEMATCH | Typed fog, saved direction and carrier attachment owners plus split stores. The P19 retry caches the unchanged entry-kind byte and documents the reload costs. The unused ten words reserve sp+0x10–0x37 in the 0x40-byte frame. No eligible same-file unused slot supported MATCHING under P13/M31. P1/P3 frame-pad and edited body, MATCH, 480 B, `ed0c15986a`. |
+| P164 `st1a/text_8011C870:St1a_spawn_heading_effects_and_fade` | FAKEMATCH | Four unused words reserve sp+0x18–0x27 in the 0x48-byte frame. No eligible same-file unused slot supported MATCHING under P13/M31. P1/P3 frame-pad and edited body, MATCH, 420 B, `759ae54ba1`. |
+
+P035: the D17 whole-read finding is a false positive for PC initialization. On the allocation-success path,
+`position_storage.x`, `.y` and `.z` are assigned before the copy, and `PS1_RESIDUE(position_storage.w)` sets `.w` to zero on PC.
+Those four halfwords cover the entire `StgPos`. `tools/devicelint.py:2935–2940` only consults member sets for a member read,
+so the in-memory FAKEMATCH diagnostic flags the whole-local source of `PS1_COPY_BYTES8` despite those dominating sets.
+
+Servbot wrapper `j2483` exited 0. All six requested replay searches ran to their 600 s
+limit and yielded candidates. P163 seeds `12p2ak1q`, `12p1xlg2`, `12p1q31n` each reached
+strict 138 from 170 and normal linked 6 / 138. P164 seeds `12p27kc8`, `12p299v9`,
+`12ppcgyq` each reached strict 122 from 234 and normal linked 16 / 122.
+Reapplying each distinct best delta in the normal unit reproduced those figures. The
+hand edits filled the full frame gaps. The same-file placement sibling used its slots
+for live MATRIX/VECTOR data, so it did not establish either unused region.
+
+### Measured trial ledger
+
+| Row | Rewrite | Normal linked result |
+| --- | --- | --- |
+| P035 | baseline | MATCH |
+| P035 | direct sample address | 38 differing lines, size 444 vs 440 bytes (score 1288) |
+| P035 | low macro only | MATCH |
+| P035 | low split threshold direct flags | 38 differing lines, size 436 vs 440 bytes (score 321) |
+| P035 | low split threshold typed local | 38 / 416 |
+| P035 | low split threshold | MATCH |
+| P035 | member address relative to ram probe | 45 differing lines, size 448 vs 440 bytes (score 449) |
+| P035 | neutral sample owned position | MATCH |
+| P035 | neutral sample value | MATCH |
+| P035 | owned threshold and flags | 18 differing lines, size 452 vs 440 bytes (score 383) |
+| P035 | signed address and cosine | 45 differing lines, size 448 vs 440 bytes (score 449) |
+| P035 | split cosine and address | 45 differing lines, size 448 vs 440 bytes (score 449) |
+| P035 | typed address assigned in branch | 38 differing lines, size 444 vs 440 bytes (score 1288) |
+| P035 | typed effect or low ram position | 42 differing lines, size 448 vs 440 bytes (score 1611) |
+| P035 | typed flag and low | 38 differing lines, size 436 vs 440 bytes (score 321) |
+| P035 | typed flag only | 38 differing lines, size 436 vs 440 bytes (score 321) |
+| P035 | typed low explicit w | 49 differing lines, size 444 vs 440 bytes (score 595) |
+| P035 | typed low split stores | 46 differing lines, size 408 vs 440 bytes (score 1231) |
+| P035 | unsigned address and cosine | 45 differing lines, size 448 vs 440 bytes (score 449) |
+| P035 | aligned position memcpy | 9 differing lines, size 424 vs 440 bytes (score 1205) |
+| P035 | eight-byte view with direct local source | MATCH; D17 sees a whole-local read after member stores |
+| P035 | eight-byte view with typed source pointer | MATCH; D17 clean, PS1 residue retained and PC initializes the fourth halfword |
+| P118 | baseline | MATCH |
+| P118 | owned vector chase | MATCH |
+| P118 | owned vector typed fields | 11 differing lines, size 832 vs 828 bytes (score 255) |
+| P118 | owned vector | MATCH |
+| P118 | tail split copy view | MATCH |
+| P118 | tail typed address | MATCH |
+| P118 | tail vector copy | MATCH |
+| P118 | typed memcpy pairs | 10 differing lines, size 812 vs 828 bytes (score 1220) |
+| P118 | typed split pairs | 16 / 1980 |
+| P118 | typed view pairs | 2 / 20 |
+| P118 | typed view split heads | 7 differing lines, size 840 vs 828 bytes (score 710) |
+| P181 | baseline | MATCH |
+| P181 | array byte index explicit shift | 1 / 10 |
+| P181 | array byte offset reverse | 1 / 10 |
+| P181 | array byte offset | 1 / 10 |
+| P181 | array element index view | 1 / 10 |
+| P181 | declared member offset and element size | 1 / 10 |
+| P181 | declared member offset and shift | MATCH |
+| P181 | declared member offset summed with index | 1 / 10 |
+| P181 | element offset | 1 / 10 |
+| P181 | object byte declared offset | 1 / 10 |
+| P181 | object byte original expression | MATCH |
+| P181 | sibling memcpy | 1 / 10 |
+| P181 | typed array reverse | 1 / 10 |
+| P181 | typed array step | 1 / 10 |
+| P181 | typed child position width | 6 / 35 |
+| P181 | typed child ptr index in bytes | 1 / 10 |
+| P181 | typed copy base | 1 / 10 |
+| P181 | typed copy view | 1 / 10 |
+| P181 | typed fields block | 24 differing lines, size 408 vs 404 bytes (score 2810) |
+| P181 | typed fields | Scratch build failed before linked comparison |
+| P181 | typed local vector | 16 differing lines, size 420 vs 404 bytes (score 498) |
+| P181 | typed signed index | 1 / 10 |
+| P181 | typed two child rows | 13 differing lines, size 416 vs 404 bytes (score 422) |
+| pickup | baseline | MATCH |
+| pickup | bounds probe | 59 differing lines, size 348 vs 296 bytes (score 4000) |
+| pickup | one constant and real object fallback | 66 differing lines, size 380 vs 296 bytes (score 4230) |
+| pickup | typed bounds and adjacent objects | 75 differing lines, size 412 vs 296 bytes (score 5470) |
+| P163 | baseline | 6 / 170 |
+| P163 | frame and spanning stores split | MATCH |
+| P163 | one frame array | MATCH |
+| P163 | owned direction and attachment | MATCH |
+| P163 | owned direction only | MATCH |
+| P163 | replayed best | 6 / 138 |
+| P163 | spanning stores split | 6 / 170 |
+| P164 | baseline | 16 / 234 |
+| P164 | one frame array | MATCH |
+| P164 | replayed best | 16 / 122 |

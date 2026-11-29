@@ -5617,39 +5617,81 @@ void Stg_actor_ground_follow(StgRec *rec) {
     rec->f20 = (u32)ground_y << 16;
 }
 
-extern u32 D_8011852C[];
+extern u32 D_8011852C[8];
 
-/* The record from +0x348 as Stg_ground_obj_run addresses it through one register (PS1-layout, a view: offsets from 0x348, StgRec's fields in the comments): the flag group, the two
- * halfwords OR-ed into func_800341BC's attribute argument, the position its two effects start from and the two 0x10-byte effect records it fills. */
+/* The ground object's effect tail holds the flags, attributes, spawn vector
+ * and the two effect slots passed to func_800341BC. */
 typedef struct {
-    u32 head;       /* 0x00, cleared every frame */
-    u8 rest[0xC];
-} StgFxSlot;
-PS1_LAYOUT(StgFxSlot, 0x10);
+    u16 f368;
+    u8 f36A;
+    u8 f36B;
+    STG_REC_36C_GENERIC
+    u32 f370;
+    u16 f374;
+    u16 f376;
+} StgGroundNearFx;
+PS1_LAYOUT(StgGroundNearFx, 0x10);
+typedef struct {
+    u16 f378;
+    u16 f37A;
+    s16 f37C;
+    s16 f37E;
+    s16 f380;
+    s16 f382;
+    u8 f384;
+    s8 f385;
+    s8 f386;
+    u8 f387;
+} StgGroundAheadFx;
+PS1_LAYOUT(StgGroundAheadFx, 0x10);
 typedef struct {
     StgSub sub;     /* 0x00 (StgRec sub) */
-    u8 pad08[0x8];
+    s16 f350;
+    u16 f352;
+    s16 f354;
+    s16 f356;
     u16 attr0;      /* 0x10 (StgRec f354.z) */
-    u8 pad12[0x2];
+    s16 f35A;
     s16 attr1;      /* 0x14 (StgRec f35C) */
-    u8 pad16[0x2];
-    StgPos at;      /* 0x18 (StgRec f360..f366) */
-    StgFxSlot fx0;  /* 0x20 (StgRec f368..) */
-    StgFxSlot fx1;  /* 0x30 (StgRec f378..) */
+    s16 f35E;
+    SVECTOR at;      /* 0x18 (StgRec f360..f366) */
+    StgGroundNearFx fx0;  /* 0x20 (StgRec f368..) */
+    StgGroundAheadFx fx1;  /* 0x30 (StgRec f378..) */
 } StgFxTail;
 PS1_LAYOUT(StgFxTail, 0x40);
 
-/* Per-frame run of a ground object (the single entry of D_80116068): saves pos/fix/rot to pos2/fix2/rot2, runs D_8011852C[f08]
- * (entry 0 Stg_ground_obj_init), updates the animation, follows the ground height while f74 is 0 and queues a shadow (func_8002C8CC);
- * with mask 0x01 / 0x02 it emits the effects fx0 at f180[0] and fx1 ahead, then clears both heads.
- * FUNCTIONAL: the overlapping tail word stores and StgPos copy are refused. */
-#ifdef NON_MATCHING
+/* Ground-object record prefix through the chase state at +0x388. */
+typedef struct {
+    STG_REC_HEAD_PREFIX
+    u8 f0F;
+    STG_REC_010
+    STG_REC_0C4_GENERIC
+    STG_REC_0CC
+    STG_REC_180_GENERIC
+    STG_REC_2C8
+    STG_REC_308_HEAD
+    StgFxTail effects;
+    u8 chase[0x10];
+} StgGroundObject;
+PS1_LAYOUT(StgGroundObject, 0x398);
+STATIC_ASSERT(STG_OFF(StgGroundObject, chase) == 0x388, stg_ground_chase);
+STATIC_ASSERT(STG_OFF(StgGroundObject, effects) == 0x348, stg_ground_fx_tail);
+STATIC_ASSERT(STG_OFF(StgFxTail, at) == 0x18, stg_ground_fx_position);
+STATIC_ASSERT(STG_OFF(StgFxTail, fx0) == 0x20, stg_ground_fx_near);
+STATIC_ASSERT(STG_OFF(StgFxTail, fx1) == 0x30, stg_ground_fx_ahead);
+
+/* The single entry of D_80116068, this runs mode D_8011852C[f08] (entry 0
+ * Stg_ground_obj_init) and updates the ground object's animation each frame.
+ * Saves the previous motion, follows ground height when f74 is zero and queues
+ * a shadow. Masks 0x01 and 0x02 in the effect flags select the effect at f180[0]
+ * and the second one ahead of it. Both slot heads are cleared every frame. */
 void Stg_ground_obj_run(ObjHdr *header) {
     StgRec *record = (StgRec *)header; /* table handler type */
-    StgFxTail *effects;
+    StgGroundObject *ground = (StgGroundObject *)header; /* per-kind layout */
+    StgFxTail *effect_tail;
     u8 next_action; /* NEEDED (formlint): widening to s32 or u32 gives 2 differing lines, 828 -> 828 B. */
     s32 ground_y;
-    s16 step_y; /* s16: an s32 is 24 differing lines, 828 -> 824 B (formlint) */
+    s16 current_y; /* s16: an s32 is 24 differing lines, 828 -> 824 B (formlint) */
 
     record->fAD = record->fAC;
     ((StgMove *)record)->pos2 = ((StgMove *)record)->pos;
@@ -5659,12 +5701,12 @@ void Stg_ground_obj_run(ObjHdr *header) {
     record->f75 = record->f74;
     STG_SET_BYTE_PAIR_HALF(record->sub.f2, record->sub.cnt, rand()); /* sh at +0x34A (8010F078): adjacent real bytes, one rand() evaluation */
     PS1_FN(StgFn, D_8011852C[record->f08])(record);
-    effects = (StgFxTail *)((u8 *)record + 0x348); /* PS1-layout */
+    effect_tail = &ground->effects;
     /* the fixed-point position from the 16-bit one; stored x, y, z (z first: differing lines) */
     ((StgMove *)record)->fix.x = (u32)(s32)record->pos.x << 16;
     ((StgMove *)record)->fix.y = (u32)(s32)record->pos.y << 16;
     ((StgMove *)record)->fix.z = (u32)(s32)record->pos.z << 16;
-    if (func_8003648C((u8 *)record + 0x388 /* PS1-layout: the 0x10-byte chase record at +0x388..+0x397, wider than f388 */, (u8 *)record)) {
+    if (func_8003648C(ground->chase, (u8 *)record)) {
         record->sub.flags = record->sub.flags | 0x20;
     } else {
         record->sub.flags = record->sub.flags & 0xFFDF;
@@ -5684,9 +5726,9 @@ void Stg_ground_obj_run(ObjHdr *header) {
         if (height_delta >= 0 ? height_delta > 0x100 : (s16)ground_y - record->pos.y > 0x100) {
             record->f03 = 0;
         }
-        step_y = record->pos.y;
-        if (step_y < (s16)ground_y) {
-            record->pos.y = step_y + 0x28;
+        current_y = record->pos.y;
+        if (current_y < (s16)ground_y) {
+            record->pos.y = current_y + 0x28;
             if ((s16)ground_y < record->pos.y) {
                 record->pos.y = ground_y;
             }
@@ -5695,22 +5737,18 @@ void Stg_ground_obj_run(ObjHdr *header) {
         }
     }
     func_8002C8CC((u8 *)record, 0x80, 0x200, 0);
-    /* the flag halfword is read through effects (the original keeps the group's address in a register; record->sub.flags would use the record's base) */
-    if (effects->sub.flags & 1) {
-        effects->at = *(StgPos *)&record->f180[0]; /* PS1-layout: the whole 8-byte vector, including pad; memcpy gives 8 differing lines, 812 vs 828 B. */
-        func_800341BC((u8 *)&effects->at, 0x6E, 0, 0x8000, record->f01, (u8 *)&effects->fx0, effects->attr0 | 0x04880000, 0x800000, 0);
-        if (effects->sub.flags & 2) {
-            effects->at.x = effects->at.x + (rsin(record->f56 + 0x800) * 0x64 >> 12);
-            effects->at.z = effects->at.z + (rcos(record->f56 + 0x800) * 0x64 >> 12);
-            func_800341BC((u8 *)&effects->at, 0x50, 0, 0x8000, record->f01, (u8 *)&effects->fx1, effects->attr1 | 0x04880000, 0x800000, 0);
+    if (effect_tail->sub.flags & 1) {
+        effect_tail->at = record->f180[0];
+        func_800341BC((u8 *)&effect_tail->at, 0x6E, 0, 0x8000, record->f01, (u8 *)&effect_tail->fx0, effect_tail->attr0 | 0x04880000, 0x800000, 0);
+        if (effect_tail->sub.flags & 2) {
+            effect_tail->at.vx = effect_tail->at.vx + (rsin(record->f56 + 0x800) * 0x64 >> 12);
+            effect_tail->at.vz = effect_tail->at.vz + (rcos(record->f56 + 0x800) * 0x64 >> 12);
+            func_800341BC((u8 *)&effect_tail->at, 0x50, 0, 0x8000, record->f01, (u8 *)&effect_tail->fx1, effect_tail->attr1 | 0x04880000, 0x800000, 0);
         }
     }
-    effects->fx0.head = 0;
-    effects->fx1.head = 0;
+    STG_SET_HALF_BYTE_BYTE(effect_tail->fx0.f368, effect_tail->fx0.f36A, effect_tail->fx0.f36B, 0, 0, 0);
+    STG_SET_HALF_PAIR(effect_tail->fx1.f378, effect_tail->fx1.f37A, 0, 0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", Stg_ground_obj_run);
-#endif
 
 extern u8 D_80118520[];
 
