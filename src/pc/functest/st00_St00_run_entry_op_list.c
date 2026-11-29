@@ -17,7 +17,7 @@
 #include <string.h>
 #include <sys/wait.h>
 #include <unistd.h>
-void st00__func_80114504(StgRec *);
+void st00__St00_run_entry_op_list(StgRec *);
 extern u32 D_8011CC9C[], D_8011CB24[];
 #define REC 0x140010u
 #define ROW 0x142010u
@@ -59,7 +59,7 @@ static int body(void) {
         D_800B51C4[0]=(s16)v;D_800B51C8[0]=(s16)(v^0x9234);
         memcpy(ps1ram+REC-16,expected,WIN);
         put16(expected+16+0x38,cell(v));put16(expected+16+0x3A,cell(v^0x9234));
-        st00__func_80114504((StgRec *)(ps1ram+REC));
+        st00__St00_run_entry_op_list((StgRec *)(ps1ram+REC));
         C(memcmp(ps1ram+REC-16,expected,WIN)==0); C(seen==0);
     }
     for(slot=0;slot<3;slot++) for(n=1;n<=4;n++) {
@@ -68,7 +68,7 @@ static int body(void) {
         memcpy(ps1ram+ROW,rows,sizeof(rows)); expected_calls=n;seen=0;change_next=n==2;
         memcpy(ps1ram+REC-16,expected,WIN);
         memcpy(want,ps1ram,RAM);
-        st00__func_80114504((StgRec *)(ps1ram+REC));
+        st00__St00_run_entry_op_list((StgRec *)(ps1ram+REC));
         memcpy(want+REC-16,expected,WIN);memcpy(want+ROW,rows,sizeof(rows));
         C(seen==n);C(memcmp(ps1ram,want,RAM)==0);
     }
@@ -77,7 +77,7 @@ static int body(void) {
     memcpy(ps1ram,entry,RAM);C(memcmp(ps1ram,entry,RAM)==0);
     free(want);free(entry);return bad?1:0;
 }
-void functest_st00_func_80114504(void) {
+void functest_st00_St00_run_entry_op_list(void) {
     pid_t pid;int status=-1;u8 *saved=malloc(RAM);
     FT_CHECK(saved!=NULL);if(!saved)return;memcpy(saved,ps1ram,RAM);
     fflush(NULL);pid=fork();FT_CHECK(pid>=0);
