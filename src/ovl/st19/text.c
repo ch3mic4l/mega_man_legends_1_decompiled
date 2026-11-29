@@ -191,8 +191,9 @@ void St19_step_flag_34_transition_41(StgRec *r) {
     }
 }
 
-/* Empty: the body does nothing. */
-void func_8010094C(StgRec *r) {}
+/* The area table selects this empty callback.
+ * D_80116BA0 word 2. */
+void St19_step_area_02_idle(StgRec *unused) {}
 
 void Scene_spawn_list(void *);
 extern u8 D_801171A8[];
@@ -2583,8 +2584,9 @@ void St19_emit_point_fx_until_flag_52(StgRec *r) {
     }
 }
 
-/* Empty: the body does nothing. */
-void func_8010514C(StgRec *r) {}
+/* The paired part actor state table selects this empty callback.
+ * D_80117A00 word 4. */
+void St19_step_paired_part_actor_state_04_idle(StgRec *unused) {}
 
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(P8, 8);
@@ -3721,8 +3723,9 @@ void St19_step_point_fx_then_flag(StgRec *r) {
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", St19_step_point_fx_then_flag);
 #endif
 
-/* Empty: the body does nothing. */
-void func_801073C4(StgRec *r) {}
+/* The eight point actor state table selects this empty callback.
+ * D_80117B70 word 4. */
+void St19_step_eight_point_actor_state_04_idle(StgRec *unused) {}
 
 extern u32 D_80117BD4[];
 

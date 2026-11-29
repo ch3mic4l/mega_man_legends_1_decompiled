@@ -61,7 +61,7 @@ extern s16 D_80098A72;
 extern u8 D_800B526D;
 void St19_step_flag_52_transition_42(StgRec *arg0);
 void St19_step_flag_34_transition_41(StgRec *arg0);
-void func_8010094C(StgRec *arg0);
+void St19_step_area_02_idle(StgRec *arg0);
 void Scene_spawn_list(void *);
 extern u8 D_801171A8[];
 void St19_spawn_list_set_FF_6BC0_2(StgRec *arg0);
@@ -191,7 +191,7 @@ void St19_reset_speed_y_on_fA6_mask_01(StgRec *arg0);
 void Camera_set_shake_from_distance(s32 power, u32 near, u32 far, s16 *pos);
 s32 func_8004B414(u8 *);
 void St19_step_actor_fall_and_impact(StgRec *arg0);
-void func_8010514C(StgRec *);
+void St19_step_paired_part_actor_state_04_idle(StgRec *);
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(P8, 8);
 extern u32 D_80117AB4[];
@@ -213,7 +213,7 @@ void St19_start_clip_06_with_sound_1B4(StgRec *arg0);
 void St19_eight_point_state_01_wait_fA6_bit_0(StgRec *arg0);
 void func_8005D6E8(u8 *);
 void St19_step_move_reverse_heading(StgRec *arg0);
-void func_801073C4(StgRec *arg0);
+void St19_step_eight_point_actor_state_04_idle(StgRec *arg0);
 extern u32 D_80117BD4[];
 void Stg_actor_phase_update_b(ObjHdr *h);
 void St19_pose_kind_41_actor_at_y_minus_50(StgRec *arg0);
@@ -1021,8 +1021,9 @@ done:
     PS1_FN(StgFn, D_80118034[D_80117F14[proj->f03 * 0x2C]])(proj);
 }
 
-/* Empty: the body does nothing. */
-void func_8010977C(StgRec *r) {}
+/* The homing shot state table selects this empty callback.
+ * D_8011804C word 2. */
+void Stg_step_homing_shot_state_02_idle(StgRec *unused) {}
 
 /* Plays sound 0x144 at the record's position (func_8001A050). */
 void Stg_play_sound_144_at_pos(StgRec *r) {
@@ -1035,8 +1036,9 @@ void Stg_homing_shot_launch_sound_141(StgRec *r) {
     func_8001A050(0x141, &r->pos);
 }
 
-/* Empty: the body does nothing. */
-void func_801097D8(StgRec *r) {}
+/* The homing shot sound mode table selects this empty callback.
+ * D_80118034 word 0. */
+void Stg_step_homing_shot_sound_mode_00_idle(StgRec *unused) {}
 
 /* When f0C is not 0, plays sound 0x142 at the position if f0C is 1, then decrements f0C. */
 void Stg_homing_shot_delayed_sound_142(StgRec *r) {
