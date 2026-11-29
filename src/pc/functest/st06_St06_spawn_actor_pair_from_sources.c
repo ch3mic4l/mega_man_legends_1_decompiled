@@ -1,5 +1,6 @@
 /* DATA-OK: invented source records, allocation addresses, and initial RAM. */
 #include "functest.h"
+#include "memmap.h"
 #include "runtime.h"
 #include "wraps.h"
 
@@ -46,7 +47,7 @@ static void model_spawn(unsigned index, unsigned destination) {
 
     /* PS1-layout: consecutive loads and stores from the original actor-pair routine.
      * Later source loads can observe earlier writes when the records overlap. */
-    store_word(expected + SLOT + index * 4, 0x80000000u + destination);
+    store_word(expected + SLOT + index * 4, PS1_KSEG0_BASE + destination);
     actor[0x00] = 1;
     actor[0x02] = source[0x01];
     actor[0x03] = 1;
