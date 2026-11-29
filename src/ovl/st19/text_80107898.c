@@ -452,8 +452,9 @@ void St19_update_proximity_actor(StgRec *actor) {
     }
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80108018(StgRec *rec) {
+/* Releases the proximity actor in state 3. The pool marks the slot
+ * for deferred release and Pool_flush_pending_frees reclaims it later. */
+void St19_release_proximity_actor(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 

@@ -400,3 +400,4 @@ St19_dispatch_scene_key_model = 0x8010FE88; // type:func
 St19_dispatch_proximity_actor = 0x801076E8; // type:func
 Stg_dispatch_homing_shot_state = 0x80108F20; // type:func
 Stg_dispatch_tile_cube_state = 0x8010C268; // type:func
+St19_release_proximity_actor = 0x80108018; // type:func
