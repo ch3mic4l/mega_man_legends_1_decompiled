@@ -1,4 +1,5 @@
 void functest_st06_St06_step_actor_with_variant_dispatch(void);
+void functest_st10_St10_step_message_scene_player_cues(void);
 void functest_st08_Stg_step_timed_trial(void);
 void functest_st0b_Stg_lake_step_spawn_waves(void);
 void functest_Game_spawn_state(void);
@@ -1537,6 +1538,7 @@ static const struct {
     {"st0d_Stg_slot_emitter_spiral_step", functest_st0d_Stg_slot_emitter_spiral_step},
     {"st0f_Stg_step_player_turn_sequence", functest_st0f_Stg_step_player_turn_sequence},
     {"st05_St05_step_attack_actor_shadow", functest_st05_St05_step_attack_actor_shadow},
+    {"st10_St10_step_message_scene_player_cues", functest_st10_St10_step_message_scene_player_cues},
 };
 
 int main(int argc, char **argv) {
