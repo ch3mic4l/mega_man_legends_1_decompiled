@@ -634,7 +634,7 @@ FUNCTEST_OVL_DOUBLES = [("st08", ["St08_trial_round_over", "St08_set_trial_messa
                         ("shl_0a", ["Shl_spawn_shell_burst",
                                     "Shl_update_shell_contact"]),
                         ("st1c", ["Stg_near_actor_step"]),
-                        # st05 func_80119188's test (src/pc/functest/st05_func_80119188.c): its five same-file helpers (ft_hook_st05_phase_obj in wraps.c);
+                        # st05 St05_step_phase_object_modes's test (src/pc/functest/st05_St05_step_phase_object_modes.c): its five same-file helpers (ft_hook_st05_phase_obj in wraps.c);
                         # St05_is_outside_walk_bounds, the same-file callee of St05_tick_timer_and_test_walk_bounds, for that function's test (st05_St05_tick_timer_and_test_walk_bounds.c)
                         ("st05", ["St05_apply_hit_damage", "St05_tick_timer_and_test_walk_bounds", "St05_step_turn_angle_ramp", "St05_turn_tilt_or_sway", "St05_ease_height_to_selected_level", "St05_is_outside_walk_bounds"]),
                         # Stg_slot_emitter_spiral_step's test (src/pc/functest/stg_slot_emitter_spiral_step.c): the same-overlay draw of st0b and st0d (FTG_D in wraps.c)

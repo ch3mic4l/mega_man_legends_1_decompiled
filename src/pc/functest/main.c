@@ -1421,7 +1421,7 @@ static const struct {
     {"st08_Stg_walker_appear_at_player", functest_st08_Stg_walker_appear_at_player},
     {"st05_St05_hold_player_when_free", functest_st05_St05_hold_player_when_free},
     {"st05_St05_phase_wander_then_rise_and_spawn", functest_st05_St05_phase_wander_then_rise_and_spawn},
-    {"st05_func_80119188", functest_st05_func_80119188},
+    {"st05_St05_step_phase_object_modes", functest_st05_St05_step_phase_object_modes},
     {"st05_St05_swap_route_descriptors", functest_st05_St05_swap_route_descriptors},
     {"st05_St05_tick_timer_and_test_walk_bounds", functest_st05_St05_tick_timer_and_test_walk_bounds},
     {"st05_St05_step_halfword_table_pair", functest_st05_St05_step_halfword_table_pair},

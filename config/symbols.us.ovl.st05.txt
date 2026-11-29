@@ -638,3 +638,4 @@ St05_init_title_scene_script = 0x801019DC; // type:func
 St05_step_slot_brightness_or_volume = 0x80124F9C; // type:func
 Stg_step_aimed_signal = 0x80113100; // type:func
 St05_scale_model_matrix_0x200 = 0x8012B44C; // type:func
+St05_step_phase_object_modes = 0x80119188; // type:func

@@ -2369,7 +2369,7 @@ s32 st05__func_8010FCC8(s32 a) {
 _Static_assert(FT_SAME_TYPE(__real_st05__Stg_player_in_front_box, st05__Stg_player_in_front_box), "st05 front-box signature");
 _Static_assert(FT_SAME_TYPE(__real_st05__func_8010FCC8, st05__func_8010FCC8), "st05 animation lookup signature");
 
-/* st05_func_80119188: the five helpers of the phase object's per-frame handler live in its own translation unit (text_80116F7C.c);
+/* st05_St05_step_phase_object_modes: the five helpers of the phase object's per-frame handler live in its own translation unit (text_80116F7C.c);
  * the functest-only overlay copy weakens them. NULL runs production code. St05_apply_hit_damage's production parameters are the unit's
  * file-local record types (St05Hit, St05HitSub), so the double takes them as byte pointers, as its own test declares it. */
 FtGenHook *ft_hook_st05_phase_obj;
