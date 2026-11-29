@@ -73,6 +73,10 @@ The cause column uses the earlier [stage pass](hard-m7-fnlstage4.md) where its l
 
 ## For the user's ruling
 
+**P076/P087 (Stg_aim_state_start).** Ruled 2026-11-29 09:4x: keep FUNCTIONAL (user, recommendation).
+
+**P076/P087 packed clears.** Ruled 2026-11-29 09:4x: if admitted later, their own class, apart from the stack-store question (user, recommendation).
+
 **P076 / P087, duplicate stack stores of one position argument (372 B each).** Both targets write the position address at sp+0x14 and sp+0x10 and pass it to the row constructor. Neither stack word is read back. The private C copies an initialized PS1 address through both elements of `s32 row_pos[2]`. With the direct PS1 stores, both copies link at 0/0, 372/372 B. Both restored FUNCTIONAL bodies give 22/548, 364/372 B. M37 R2 admits “a typed, named aggregate local where the asm stores a live value into a stack slot nothing reads” and says “No pad words.” The array introduces two C reads that the target does not perform. The frame-pad class covers a gap backed by a same-file sibling. Neither class expressly admits this copy chain. On PC both elements receive an initialized 32-bit PS1 address, but the C introduces dependencies that are unnecessary for the call. Recommend keeping both FUNCTIONAL unless a written ruling admits the duplicate stores and names their class.
 
 **P076 / P087, classification of the packed clears.** Replacing both stage aliases with the underlying PS1 macros preserved both 372 B links. Neither direct macro is listed under ps1-split in the registry in `include/ps1ops.h`. Both stores clear consecutive fields, and the bounded PC field accesses avoid host alignment and aliasing hazards. Recommend classifying these admitted word stores separately from the proposed stack device. Changing the registry alone would leave the stack question open.

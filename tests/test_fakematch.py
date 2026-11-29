@@ -792,6 +792,58 @@ def test_rename_proof_covers_the_c_file_outside_function_bodies(tmp_path):
     assert r.returncode == 1 and "split the rename into its own commit" in r.stdout, r.stdout + r.stderr
 
 
+@pytest.mark.parametrize("case", [
+    "member", "scalar", "member_and_variable", "member_and_body", "variable", "block_record",
+    "pc_collision", "access_twice", "inactive_access",
+])
+def test_file_scope_member_rename(tmp_path, case):
+    _overlay_cpp_config(tmp_path)
+    (tmp_path / "include").mkdir()
+    header = tmp_path / "include/rec.h"
+    header.write_text("#ifdef VERSION_PC\nstruct Other { int left; };\n#endif\n" if case == "pc_collision" else "/* empty */\n")
+    src = tmp_path / "src/ovl/st05/text.c"
+
+    def revision(new):
+        field = "right" if new and case != "variable" else "left"
+        param = "count" if new and case in {"variable", "member_and_variable"} else "n"
+        decl = f"struct Rec {{ int {field}; }};\n"
+        if case == "scalar" and not new:
+            decl = f"struct Rec {{ int {field}[1]; }};\n"
+            field += "[0]"
+        head = '#include "rec.h"\n'
+        if case == "block_record":
+            body = f"int func_A(int {param}) {{ {decl}struct Rec r; return r.{field}; }}\n"
+        else:
+            head += decl
+            op = "-" if new and case == "member_and_body" else "+"
+            body = f"int func_A(struct Rec *r, int {param}) {{ return r->{field} {op} {param}; }}\n"
+        if case == "access_twice":
+            head += "#define TWICE(x) ((x)+(x))\n"
+            head += f"int other(struct Rec *r) {{ return TWICE(r->{field}); }}\n"
+        if case == "inactive_access":
+            head += f"#if 0\nint other(struct Rec *r) {{ return r->{field}; }}\n#endif\n"
+        return head, body
+
+    head, body = revision(False)
+    promoted = _promote(tmp_path, head + WRAP.format(body=body, name="func_A"), head + MARK + body)
+    assert promoted.returncode == 0, promoted.stdout + promoted.stderr
+    head, body = revision(True)
+    src.write_text(head + MARK + body)
+    _commit(tmp_path, "Name the local record member")
+    result = _range(tmp_path)
+    accepted = case in {"member", "scalar"}
+    assert result.returncode == (0 if accepted else 1), result.stdout + result.stderr
+    assert ("unit-local rename at" if accepted else "differs from the body promoted") in result.stdout
+    if case == "variable":
+        assert "no identifier is renamed in a header the unit includes; split the rename" in result.stdout
+    if case == "pc_collision":
+        assert "left is still a name in the new unit" in result.stdout and "(PC preprocessor)" in result.stdout
+    if case == "access_twice":
+        assert "does not land as its own single access" in result.stdout
+    if case == "inactive_access":
+        assert "source access never reaches either preprocessor view" in result.stdout
+
+
 def test_post_promotion_shared_type_rename_is_refused(tmp_path):
     # m7-renamefm1fix8: the proof takes member renames only; a typedef rename is refused (it was accepted before).
     _overlay_cpp_config(tmp_path)
