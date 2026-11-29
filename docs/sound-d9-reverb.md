@@ -179,7 +179,8 @@ cannot supply S22 or S23. Never use `--unlimited` for recording.
 
 ### R4a jingle (S20, state 14,580)
 
-Prepare once (already captured by lane3, 21,161,385 bytes):
+The [continuous R4a capture](#r4a-continuous-live-reference-m7-r4live1) supplies the S20 reference.
+For the historical monitor diagnostic, prepare once (already captured by lane3, 21,161,385 bytes):
 
 ```sh
 .venv/bin/python tools/pc/redux_libsnd.py $P --until-pass 7600 --timeout 1500 \
@@ -728,6 +729,11 @@ only, so the second call of the game's pair (both 0x40) leaves the level unchang
 - the core.
 
 ## Status: unverified against Redux
+
+**R-Q4 (2026-11-28):** S20 uses [continuous CPU-clocked Redux with patch 0007](#r4a-continuous-live-reference-m7-r4live1)
+because it agrees with the console's terminal ENDX and ENVX reads (R-Q3 disc v3).
+The corrected reference measured **151/166** active RMS channel-windows within ±1 dB and 21/21 bands per channel.
+**S20 remains FAIL and blocks the 1.0 release.**
 
 The registers (R1), work area's cells (R3), and emulated-clock mixed audio (R4 tap) are measured (above).
 The fresh route at `m7-reverbpar1-r1` still fails the prescribed native 228–238 s comparison: **15/122 active RMS channel-windows pass, 107 fail, 78 are quiet; bands 20/21 per channel**. Its jingle starts 318 vblanks (5.3 s) earlier than the old capture; the fixed window now clips the phrase. A separate retimed 222.7–232.7 s diagnostic reproduces **122/167 RMS windows and 21/21 bands per channel**, still FAIL. This retiming does not redefine S20 acceptance. **R4a S20 PASS is required before the 1.0 release tag** (user 2026-11-26 22:15).
@@ -1638,22 +1644,25 @@ S20 remains FAIL/unverified, including the separate KON/EON phase and two-vblank
 
 ## R4a continuous live reference (m7-r4live1)
 
-Record from boot through the jingle, without loading or creating a state. Use the game-over route
-`P` from [the KON-to-EON reproduction](#scratch-diagnostic-and-windows), with the patched Redux
-build (`make redux`) and the same SCPH-7001 boot as the ENVX origin controls. Set
-`MML_REDUX_SPU_LIVE=1` together with `MML_REDUX_SPU_WAV` to start the 44,100 Hz sample-clock tap
-when the open SPU first synchronizes to the CPU clock. The dummy SDL sink discards host playback. The optional
-parts, wet and register-store outputs identify the first key group and its EON writes. `--reads`
-records the actual CPU loads around the former state boundary at vsync 14580.
+Record from boot through the jingle. Use the 21-input game-over route
+`P` from [the KON-to-EON reproduction](#scratch-diagnostic-and-windows), the SCPH-7001 BIOS,
+and `make redux` (pinned Redux `6a5223a169b6fff6001128f505c5906f586a424d` with patches 0001–0007).
+`--s20-reference` starts the 44,100 Hz tap when the open SPU first synchronizes to the CPU clock
+and sets `MML_REDUX_SPU_TERMINAL_READBACK=1` for patch 0007. The command prints the flag state
+and records it as `s20_reference.terminal_readback` in `--out/libsnd.json`. For a stock comparison,
+add `--stock-redux` and use a fresh output directory. The dummy SDL sink discards host
+playback. The parts, wet and register-store outputs identify the first key group and its EON
+writes. `--reads` records the CPU loads around the former state boundary at vsync 14580.
 
 With `TMPDIR` set to the assigned scratch root, choose a fresh ignored output directory:
 
 ```sh
-D="$PWD/build/pc/r4live1"
+D="$PWD/build/pc/s20-reference"
 mkdir -p "$D"
-SDL_AUDIODRIVER=dummy MML_REDUX_SPU_LIVE=1 MML_REDUX_SPU_STORES=1 \
+SDL_AUDIODRIVER=dummy MML_REDUX_SPU_STORES=1 \
   MML_REDUX_SPU_WAV="$D/redux.wav" MML_REDUX_SPU_PARTS="$D/redux.parts" MML_REDUX_SPU_WET="$D/redux.wet" \
-  .venv/bin/python tools/pc/redux_libsnd.py $P --until-pass 7600 --reads 14579-14675 --timeout 1500 \
+  .venv/bin/python tools/pc/redux_libsnd.py $P --s20-reference --bios bin/pcsx-redux/Scph7001.bin \
+  --until-pass 7600 --reads 14579-14675 --timeout 1500 \
   --out "$D/redux-live" --log "$D/redux-live.log"
 make pc
 .venv/bin/python tools/pc/r4_alloc_input.py --build "$D/native-trace"
@@ -1680,7 +1689,7 @@ The selected sample is 9,827,533 at native vblank 13371. The acceptance window i
 `[9827533, 10268533)`. The uninstrumented and traced native WAVs are byte-identical. Production
 uses the voice's first-frame EON latch (option a) with the existing floor, alignment and tolerances.
 
-The live tap completed 12,399,059 stereo frames. At the former state boundary, Redux vsync 14580,
+In the original stock measurement the live tap completed 12,399,059 stereo frames. At the former state boundary, Redux vsync 14580,
 the retail CPU read `0x7fff` at both `0x1f801c6c` (voice 6 ENVX) and `0x1f801c8c` (voice 8 ENVX).
 The first Redux jingle key is sample 10,949,145, and the following 441,000 frames have zero CD
 contribution on both channels.
@@ -1909,11 +1918,31 @@ consistent with a flag latched at the start of decoding the last 28-sample
 block. Stock Redux cold boot of disc v3 first read ENDX 1 at +32. Both stock
 runs kept the CPU ENVX read at `0x3fff` after the mixer reached zero.
 
-With local patch 0007 enabled in the CPU-clocked capture, disc v3 read
+With local patch 0007 enabled by `MML_REDUX_SPU_TERMINAL_READBACK=1` in the CPU-clocked capture, disc v3 read
 ENDX 0 and ENVX `0x3fff` at +56, then ENDX 1 and ENVX zero from +60 through
 +2048. Startup remains different. Redux clears ENDX by the +0 poll and
 reads ENVX zero at +4, `0x7fff` at +8 and `0x3fff` at +12. The console
 still reads ENDX 1 at +0 and reaches the attack peak at +4.
+
+The paired S20 replays used the same CPU-clocked interpreter build, SCPH-7001 BIOS
+and controller route. Both aligned at Redux 248.280 s and passed 21/21 bands per
+channel. The tip native WAV passed 149/166 active RMS channel-windows against
+stock Redux and 151/166 with patch 0007 enabled. The private +12-sample
+second-KON delay control passed 164/166 against either reference. All four rows fail S20.
+
+| KON group | Stock Redux | Corrected Redux | Tip native |
+| --- | --- | --- | --- |
+| 8 | `0x3800` | `0x1880` | `0x3800` |
+| 9 | `0x5800` | `0x6080` | `0x4880` |
+
+The tip native S20 WAV matched the r4sched1 WAV byte for byte. The 38 jingle keys
+use ADSR1/ADSR2 `0xafff/0x5fce` (34 keys) and `0x80ff/0x5fcd` (four).
+Both pairs select sustain level 15, decay shift 15 and a sustain rate that holds
+the level. The added decay tick only advances the counter by `0x0800`, below
+the `0x8000` needed for a level change. Then the voice enters sustain at the
+same level as before. The other voices on the retained route also use decay
+shift 15 and the same held sustain rate, so the phase correction leaves their
+rendered envelopes identical as well.
 
 ### R-Q3 on a console with a USB memory card adapter
 

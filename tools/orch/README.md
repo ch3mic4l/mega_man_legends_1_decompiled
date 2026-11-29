@@ -10,6 +10,9 @@ The merge exit trap restores the original pins in existing checkouts and reappli
 This covers both a pytest abort and a held merge, whose index keeps the candidate pins for a hand resolution.
 For a hand merge, run `tools/maspsx-patch.sh revert` with the original patch set before merging. After staging the resolutions,
 run the submodule update above and `tools/maspsx-patch.sh apply` before running build checks.
+For a held merge, extract HEAD's original patches (for example, `git archive HEAD tools/maspsx-patches | tar -x -C DIR`), run
+`MASPSX_PATCH_DIR=DIR/tools/maspsx-patches tools/maspsx-patch.sh revert`, then update the submodules and apply the candidate patches
+as above.
 The gate does this after checking a committed hand merge's index and ordinary files against HEAD.
 Checkout preserves compatible local edits and stops if a re-pin would overwrite them.
 
@@ -96,7 +99,8 @@ newest run's figures and the alerts in force; the old `--json PATH` option is go
 the last 7 local days that has a run; the daily retro judges whether a figure moved from it and from `--history`.
 Run `.venv/bin/python tools/flowreport.py --dry-run` to see the report without writing. Exit 0 no new alert, 1 a new alert, 2 an error with a
 one-line message: a missing or failing `servbot` / `git`, an unreadable input, a malformed `config/flowreport.yaml` (an unknown key, a threshold,
-`realert_hours` or `history_full_days` that is not a finite number >= 0, `branches` that is not a lane -> branch map, or `realert_minutes` that is not a mapping from non-empty alert keys to positive integers), a write or database failure.
+`realert_hours` or `history_full_days` that is not a finite number >= 0, `branches` that is not a lane -> branch map, or an invalid
+`realert_minutes` entry as described below), a write or database failure.
 Exit 2 also covers an unexpected error, reported as `flowreport: internal error: TYPE: message`; a crash is never exit 1 (that would count as a new alert and as success for the service).
 
 | figure | what it is |
@@ -143,7 +147,13 @@ it depends on the review, or if it was created after the verdict and depends on 
 Follow-ups without one of these links are invisible to the check.
 
 The report emits a **new** alert as soon as it first sees the episode. While the alert stays active, `realert_minutes` in
-`config/flowreport.yaml` sets the repeat interval for each listed alert key in positive whole minutes. The shipped config uses
+`config/flowreport.yaml` maps these keys to repeat intervals in positive whole minutes.
+
+- `changes_rate_last10`, `coder_idle_minutes`, `coder_starved_minutes`, `coder_type_queue_below`, `gates_failed_in_a_row`
+- `lane_changes_in_a_row`, `lane_parked_minutes`, `lane_unmerged_hours`, `orch_context_tokens`, `origin_behind_hours`
+- `progress_done_drop`, `review_changes_unhandled`, `review_ready`, `task_pane_idle_minutes`, `tip_held`, `tip_ready_minutes`, `unprocessed_event_minutes`
+
+An unknown key causes exit 2 and the error lists the accepted keys. The shipped config uses
 120 minutes for `coder_starved_minutes` and 30 for `coder_type_queue_below` and `orch_context_tokens`. When omitted from the
 mapping, each of these three uses its built-in 30-minute interval. Other unlisted keys use `realert_hours` (default 6).
 Per-key intervals longer than two minutes allow two minutes for timer drift. An alert that clears is reported again as a new

@@ -351,17 +351,20 @@ extern u8 D_8011014C[];
  * (rand() & 0x1F) + 0x10, f06 = 1. Cases 1 and 2 also, when (s32) D_80098A58 >= 0: D_800A395C =
  * 1, f00 = 0, func_80042314(player). Then while f06 != 0 and the first byte of the table at
  * +0xA4 is not 0xFF, calls the handler at +4 of that table with the record. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(ps1-split, edited body): R1 (2026-11-19) splits the countdown and cue-table address into their underlying bytes on PC. StgCueEnt names the flag byte and handler word at their original offsets. */
 void St10_step_message_scene_player_cues(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     switch (rec->f06) {
     case 0:
         if (func_80042238((u8 *)pl) != 0) {
+            u32 table_address;
+
             func_8001F1DC();
             func_8001E6C0(0, 0, 0);
             D_800BC7F0 = PS1_A(D_8011014C);
-            *(u32 *)((u8 *)rec + 0xA4) = PS1_A(D_8011013C); /* PS1-layout */
+            table_address = PS1_A(D_8011013C);
+            PS1_SET_BYTE_QUAD_WORD(rec->fA4, rec->fA5, rec->fA6, rec->fA7, table_address);
             pl->kind = 3;
             pl->f09 = 1;
             pl->savedFix.x = -0x1000000; /* the saved 16.16 X coordinate: -0x100 */
@@ -378,8 +381,12 @@ void St10_step_message_scene_player_cues(StgRec *rec) {
             func_80053A08(1, 0);
         }
         break;
-    case 1:
-        if ((*(s32 *)((u8 *)rec + 0xC) /* PS1-layout */ -= 1) < 0) {
+    case 1: {
+        /* The original subtract wraps before the signed branch. */
+        u32 remaining = PS1_GET_BYTE_QUAD_WORD(rec->f0C, rec->f0D, rec->f0E, rec->f0F) - 1u;
+
+        PS1_SET_BYTE_QUAD_WORD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, remaining);
+        if ((s32)remaining < 0) {
             pl->f448 = 0x32;
             rec->f06++;
         }
@@ -389,9 +396,12 @@ void St10_step_message_scene_player_cues(StgRec *rec) {
             func_80042314((u8 *)pl);
         }
         break;
+    }
     case 2:
         if (pl->fA7 < 0) {
-            *(s32 *)((u8 *)rec + 0xC) = (rand() & 0x1F) + 0x10; /* PS1-layout: word store over f0C..f0F */
+            u32 countdown = (rand() & 0x1F) + 0x10;
+
+            PS1_SET_BYTE_QUAD_WORD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, countdown);
             rec->f06--;
         }
         if ((s32)D_80098A58 >= 0) {
@@ -402,16 +412,14 @@ void St10_step_message_scene_player_cues(StgRec *rec) {
         break;
     }
     if (rec->f06 != 0) {
-        u8 *tab = PS1_P(u8, *(u32 *)((u8 *)rec + 0xA4) /* PS1-layout */);
+        StgCueEnt *tab = PS1_P(StgCueEnt, PS1_GET_BYTE_QUAD_WORD(rec->fA4, rec->fA5, rec->fA6, rec->fA7));
 
-        if (tab[0] != 0xFF) { /* PS1-layout: the table at 0xA4 is a record (byte 0, handler word at +4) */
-            PS1_FN(StgFn, *(u32 *)(tab + 4) /* PS1-layout */)(rec);
+        /* Byte zero is the terminator flag, even when the upper bytes are nonzero. */
+        if (tab->flag != 0xFF) {
+            PS1_FN(StgHdlFn, tab->handler)((StgHdlRec *)rec);
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", St10_step_message_scene_player_cues);
-#endif
 
 /* Calls Camera_step_scene_script() and Scene_step_script_record(). */
 void Stg_step_camera_and_scene_scripts(StgHdlRec *obj) {

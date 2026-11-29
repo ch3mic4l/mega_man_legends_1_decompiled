@@ -9484,7 +9484,7 @@ found:
 
 extern s32 D_800BBDC0[];
 
-/* Reset the HUD object count and clear the first eight words of rows 2..4,
+/* Reset the count of HUD rows taken and clear the first eight words of rows 2..4,
  * keeping their object words. Stage scene entry uses this before taking rows.
  * Codegen: indexing the word view by row_index * 9 keeps the reduced loop. */
 void Hud_rows_clear(void) {
