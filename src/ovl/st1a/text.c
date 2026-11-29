@@ -908,9 +908,9 @@ void MainGate_cue_group1_00_spawn_actors(StgRec *rec) {
     }
 }
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80101DB8(StgRec *unused) {}
+/* The opening cue table selects this empty callback.
+ * D_8012F580 word 73. */
+void MainGate_step_opening_cue_01_group_01_idle(StgRec *unused) {}
 
 /* On cue entry, sets both linked actors' positions and fixed-point origins,
  * with yaw 0x9C8 for the first and zero for the second. */
@@ -1083,13 +1083,13 @@ void MainGate_opening_cue_29_position_linked_actors(StgRec *scene) {
     }
 }
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80102198(StgRec *unused) {}
+/* The opening cue table selects this empty callback.
+ * D_8012F580 word 85. */
+void MainGate_step_opening_cue_07_group_01_idle(StgRec *unused) {}
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_801021A0(StgRec *unused) {}
+/* The opening cue table selects this empty callback.
+ * D_8012F580 word 87. */
+void MainGate_step_opening_cue_08_group_01_idle(StgRec *unused) {}
 
 /* On cue entry, places the linked actor at z = 0x200 and sets its yaw to 0x800. */
 void MainGate_cue_group1_09_place_linked_actor(StgRec *rec) {
@@ -1138,9 +1138,9 @@ void MainGate_cue_group1_0A_place_linked_actors(StgRec *scene) {
     }
 }
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80102288(StgRec *unused) {}
+/* The opening cue table selects this empty callback.
+ * D_8012F580 word 93. */
+void MainGate_step_opening_cue_0B_group_01_idle(StgRec *unused) {}
 
 /* Requests fade 0x0A and sets mask 0x80 in the scene state at age 0xDC. */
 void MainGate_cue_group1_0C_start_fade(StgRec *rec) {
