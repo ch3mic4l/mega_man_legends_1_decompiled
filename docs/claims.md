@@ -6,7 +6,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
-| lane4 | m7-fnlmain3 r1 (mml-m7-fnlmain3-r1): `docs/claims.md` (own row), `src/main/game_800203A8.c`, `docs/hard/hard-m7-fnlmain3.md`, `docs/hard/hard-m7-fnltriage1.md` (only this unit’s promoted rows, if any) | LIVE: linked FUNCTIONAL retry; farm test: lane tip (orchestrator) |
+| lane4 | m7-fnlmain3 r1 (mml-m7-fnlmain3-r1): `docs/claims.md` (own row), `src/main/game_800203A8.c`, `docs/hard/hard-m7-fnlmain3.md`, `docs/hard/hard-m7-fnltriage1.md` (only this unit’s promoted rows, if any) | released: linked audit of 29 rows and private trials; all remain FUNCTIONAL; farm test: lane tip (orchestrator) |
 | lane4 | m7-fnlbound2 r1 (mml-m7-fnlbound2-r1): `docs/claims.md` (own row), `src/main/game_8002D004.c` and `src/pc/functest/Table_copy_row8.c` (carried comments), `docs/hard/hard-m7-fnlbound1.md`, `docs/hard/hard-m7-fnlbound2.md` | released: audit recorded; both rows remain FUNCTIONAL; farm test: lane tip (orchestrator) |
 | lane4 | m7-fnlmain1 r1 (mml-m7-fnlmain1-r1): `docs/claims.md` (own row), `docs/hard/hard-m7-fnlmain1.md` | released: refreshed 137 rows, measured three functions, recorded four rulings, zero promotions; farm test: lane tip (orchestrator) |
 | lane3 | m7-r4card1carry1 r1 (mml-m7-r4card1carry1-r1): `docs/claims.md` (own row), `tools/pc/r4_envx_card.py`, `tools/pc/r4_envx_end.py`, `tests/test_r4_envx_card.py`, `tests/test_r4_envx_end.py`, `tests/test_san_test.py`, `docs/sound-d9-reverb.md` (R4a RAM runner and R-Q3 card procedure) | released: R-Q3 review carry and sanitizer launcher fixture; farm test: lane tip (orchestrator) |
