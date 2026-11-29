@@ -3510,11 +3510,13 @@ void Stg_emit_jittered_sprites(StgFx *emitter) {
     emitter->f09++;
 }
 
-/* Empty: the body does nothing. */
-void func_801174BC(StgFx *fx) {}
+/* Entry 1 of D_8011CD9C leaves the record unchanged.
+ * The dispatcher can keep selecting this entry until its index changes. */
+void St00_idle_jittered_sprite_emitter_kind_1(StgFx *effect) {}
 
-/* Empty effect handler; the record is unused. */
-void func_801174C4(StgFx *fx) {}
+/* Entry 2 of D_8011CD9C leaves the record unchanged.
+ * The dispatcher can keep selecting this entry until its index changes. */
+void St00_idle_jittered_sprite_emitter_kind_2(StgFx *effect) {}
 
 /* Move the sprite vertically and advance its texture U coordinate. The -1 terminator advances to the release step. */
 void Stg_step_jittered_sprite(StgFx *sprite) {
