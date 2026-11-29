@@ -1098,6 +1098,20 @@ def test_bad_realert_minutes_value_is_a_config_error(env, value, capsys):
     assert tree(env) == []
 
 
+def test_realert_minutes_accepts_emitted_key(tmp_path):
+    config = tmp_path / "flowreport.yaml"
+    config.write_text("realert_minutes: {review_ready: 45}\n")
+    *_, intervals = fr.load_config(config)
+    assert intervals["review_ready"] == 45
+
+
+def test_realert_minutes_rejects_misspelled_key(tmp_path):
+    config = tmp_path / "flowreport.yaml"
+    config.write_text("realert_minutes: {review_readdy: 45}\n")
+    with pytest.raises(fr.CollectError, match=r"unknown realert_minutes key 'review_readdy'; known keys: .*\breview_ready\b"):
+        fr.load_config(config)
+
+
 def test_atomic_write_leaves_no_temp(tmp_path):
     fr.atomic_write(tmp_path / "x.md", "hello\n")
     assert [p.name for p in tmp_path.iterdir()] == ["x.md"]
