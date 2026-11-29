@@ -29,33 +29,44 @@ static s32 probe(SVECTOR *a,SVECTOR *b,u8 *v,u32 flags){
     FT_CHECK(address(a)==p&&address(b)==p&&v==NULL&&flags==65535);
     FT_CHECK(memcmp(ps1ram+REC,wanted,sizeof wanted)==0);
     /* The vector's fourth halfword is undefined stack residue in the asm. */
-    if(allocated){FT_CHECK(memcmp(ps1ram+FX,effect,0x3e)==0);FT_CHECK(memcmp(ps1ram+FX+0x40,effect+0x40,0x40)==0);}
+    if (allocated) {
+        FT_CHECK(memcmp(ps1ram + FX, effect, 0x3e) == 0);
+        FT_CHECK(memcmp(ps1ram + FX + 0x40, effect + 0x40, 0x40) == 0);
+    } else {
+        FT_CHECK(memcmp(ps1ram + FX, effect, sizeof effect) == 0);
+    }
     return hit;
 }
 static s32 floor_height(u8 *p,s32 *v,s32 zero,u32 byte){
-    height_calls++;FT_CHECK(address(p)==FX+0x38&&v==NULL&&zero==0&&byte==0x69);return height;
+    unsigned expected_position = allocated ? FX + 0x38 : 0x24;
+    u32 expected_pool_id = allocated ? 0x69 : 0x37;
+    height_calls++;
+    FT_CHECK(address(p) == expected_position && v == NULL && zero == 0 && byte == expected_pool_id);
+    return height;
 }
 /* The real distance and hit classification helpers run. Axis-aligned vectors
  * use the same real square-root helper; hit masks avoid unrelated damage.
  * The only ignored bytes are the two original stack-residue bytes in fx+3E. */
 void functest_st05_St05_step_ground_wave(void){
-    u8 *saved=malloc(PS1_RAM_SIZE);unsigned threshold,hit_case,h,i;u32 limit,distance,displacement;
+    u8 *saved=malloc(PS1_RAM_SIZE);unsigned threshold,hit_case,h;u32 limit,distance,displacement;
     static const s32 hits[]={0,1,-1,0x8001};static const s32 heights[]={-129,-128,-127};
     FtGenHook *old_debris=ft_hook_debris;FtMoveProbe *old_probe=ft_hook_func_80049C54;FtHeight *old_height=ft_hook_func_80048EA4;
     FT_CHECK(saved!=NULL);if(!saved)return;memcpy(saved,ps1ram,PS1_RAM_SIZE);
     ft_hook_debris=debris;ft_hook_func_80049C54=probe;ft_hook_func_80048EA4=floor_height;
     put16(ps1ram,0x15c000+12+6,0);
-    /* Allocation failure aborts in the retained PC body at PS1_P(0x24); this fixture covers successful allocations. */
-    for(state=0;state<256;state++)for(allocated=1;allocated<2;allocated++)for(sign_case=0;sign_case<2;sign_case++)
+    ps1ram[1] = 0x37; /* On allocation failure the height call reads low RAM's slot byte. */
+    for(state=0;state<256;state++)for(allocated=0;allocated<2;allocated++)for(sign_case=0;sign_case<2;sign_case++)
     for(threshold=0;threshold<5;threshold++)for(hit_case=0;hit_case<4;hit_case++)for(h=0;h<3;h++){
-        if(!allocated&&hit_case==1)continue; /* The old PC body dereferences a NULL fx on this path; do not invoke C UB. */
         memset(wanted,0xa5,sizeof wanted);memset(effect,0x69,sizeof effect);
         wanted[10]=state;put16(wanted,0x14,100);put16(wanted,0x16,0xffff);put16(wanted,0x18,200); /* PS1-layout */
         put16(wanted,0x56,0x8123);put16(wanted,0x440,0xffff);
-        displacement=64*(state+4);distance=SquareRoot0(displacement*displacement);
+        displacement = allocated ? 64 * (state + 4) : 0x123;
+        distance = SquareRoot0(displacement * displacement);
         limit=threshold==0?0:threshold==1?512:threshold==2?distance-512:threshold==3?distance-513:0xfffffe00u;
         put32(wanted,0x520,limit);memcpy(at_trig,wanted,sizeof wanted);memcpy(ps1ram+REC,wanted,sizeof wanted);memcpy(ps1ram+FX,effect,sizeof effect);
-        for(i=0;i<3;i++)put16(ps1ram,0x24+2*i,i==0?100:i==1?0xffff:200);
+        put16(ps1ram, 0x24, 100 + (sign_case ? -(s32)displacement : (s32)displacement));
+        put16(ps1ram, 0x26, 0xffff);
+        put16(ps1ram, 0x28, 200);
         if(allocated){effect[0]=7;effect[2]=0x80;effect[3]=0xfe;put16(effect,0x38,100+(sign_case?-(s32)displacement:(s32)displacement));put16(effect,0x3a,0xffff);put16(effect,0x3c,200);} /* PS1-layout */
         if(distance>limit+512u&&state>=61)put16(wanted,0x440,0xffbf);
         hit=hits[hit_case];height=heights[h];probe_calls=height_calls=trig_calls=0;
@@ -63,7 +74,12 @@ void functest_st05_St05_step_ground_wave(void){
         if(hit_case>=2||(hit_case==1&&height < -128))put16(wanted,0x440,get16(wanted,0x440)&0xffbf);
         FT_CHECK(probe_calls==1&&height_calls==(hit_case==1)&&trig_calls==(allocated?2:0));
         FT_CHECK(memcmp(ps1ram+REC,wanted,sizeof wanted)==0);
-        if(allocated){FT_CHECK(memcmp(ps1ram+FX,effect,0x3e)==0);FT_CHECK(memcmp(ps1ram+FX+0x40,effect+0x40,0x40)==0);}
+        if (allocated) {
+            FT_CHECK(memcmp(ps1ram + FX, effect, 0x3e) == 0);
+            FT_CHECK(memcmp(ps1ram + FX + 0x40, effect + 0x40, 0x40) == 0);
+        } else {
+            FT_CHECK(memcmp(ps1ram + FX, effect, sizeof effect) == 0);
+        }
     }
     ft_hook_debris=old_debris;ft_hook_func_80049C54=old_probe;ft_hook_func_80048EA4=old_height;memcpy(ps1ram,saved,PS1_RAM_SIZE);free(saved);
 }
