@@ -8172,8 +8172,7 @@ void Moji_sub_03_frame_place(MojiSlot *slot) {
     }
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: tested by src/pc/functest/Moji_draw_window_background.c. The original adds a signed layer offset to the PS1
+/* The original adds a signed layer offset to the PS1
  * address of the ordering table at +0x70. Layer -1 reaches the word at +0x6C. Resolve the word's address
  * in PS1 RAM before linking so the signed offset does not index outside a C array. */
 #define MOJI_LAYER_WORD(base, layer) PS1_P(u32, (base) + (u32)(0x70 + (layer) * 4))
@@ -8187,7 +8186,8 @@ extern u8 D_8008AF18[]; /* the background's colour entry (Moji_build_window_prim
  * (the texture page at 0x3C0, 0x100; the second one with the semi-transparency mode 2, as the asm passes a1 = 2 to its GetTPage). */
 void Moji_draw_window_background(MojiSlot *r) {
     DR_MODE *mode;
-    u32 db_addr;
+    u32 frame_base;
+    u32 opaque_base;
     u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
     u32 pp;
     s16 yv;
@@ -8227,12 +8227,12 @@ void Moji_draw_window_background(MojiSlot *r) {
     PS1_P(POLY_G4, r->prim[5])->y2 = r->y + r->quad[7];
     PS1_P(POLY_G4, r->prim[5])->x3 = r->x + r->quad[6] + 1;
     yv = r->y + r->quad[7] + 1;
-    db_addr = D_80098934; /* the asm loads the buffer pointer BEFORE the last vertex store (t8g r4: a primitive over the variable shows it) */
+    frame_base = D_80098934; /* the asm loads the buffer pointer BEFORE the last vertex store (t8g r4: a primitive over the variable shows it) */
     PS1_P(POLY_G4, r->prim[5])->y3 = yv;
-    addPrim(MOJI_LAYER_WORD(db_addr, r->layer), PS1_P(POLY_G4, r->prim[2]));
-    addPrim(MOJI_LAYER_WORD(db_addr, r->layer), PS1_P(POLY_G4, r->prim[3]));
-    addPrim(MOJI_LAYER_WORD(db_addr, r->layer), PS1_P(POLY_G4, r->prim[4]));
-    addPrim(MOJI_LAYER_WORD(db_addr, r->layer), PS1_P(POLY_G4, r->prim[5]));
+    addPrim(MOJI_LAYER_WORD(frame_base, r->layer), PS1_P(POLY_G4, r->prim[2]));
+    addPrim(MOJI_LAYER_WORD(frame_base, r->layer), PS1_P(POLY_G4, r->prim[3]));
+    addPrim(MOJI_LAYER_WORD(frame_base, r->layer), PS1_P(POLY_G4, r->prim[4]));
+    addPrim(MOJI_LAYER_WORD(frame_base, r->layer), PS1_P(POLY_G4, r->prim[5]));
     PS1_P(POLY_F4, r->prim[0])->x0 = r->x + r->quad[0];
     PS1_P(POLY_F4, r->prim[0])->y0 = r->y + r->quad[1];
     PS1_P(POLY_F4, r->prim[0])->x1 = r->x + r->quad[2];
@@ -8241,14 +8241,14 @@ void Moji_draw_window_background(MojiSlot *r) {
     PS1_P(POLY_F4, r->prim[0])->y2 = r->y + r->quad[5];
     PS1_P(POLY_F4, r->prim[0])->x3 = r->x + r->quad[6];
     PS1_P(POLY_F4, r->prim[0])->y3 = r->y + r->quad[7];
-    addPrim(MOJI_LAYER_WORD(db_addr, r->layer), PS1_P(POLY_F4, r->prim[0]));
+    addPrim(MOJI_LAYER_WORD(frame_base, r->layer), PS1_P(POLY_F4, r->prim[0]));
     {
     u32 at = *prim_ptr; /* this packet's own block: local-alloc then gives it s1, as the asm */
     DR_MODE *opaque = PS1_P(DR_MODE, at);
     *prim_ptr = at + 0xC;
     SetDrawMode(opaque, 0, 0, GetTPage(0, 0, 0x3C0, 0x100), NULL);
-    db_addr = D_80098934;
-    addPrim(MOJI_LAYER_WORD(db_addr, r->layer), opaque);
+    opaque_base = D_80098934;
+    addPrim(MOJI_LAYER_WORD(opaque_base, r->layer), opaque);
     }
     PS1_P(POLY_F4, r->prim[1])->x0 = r->x + r->quad[0];
     PS1_P(POLY_F4, r->prim[1])->y0 = r->y + r->quad[1];
@@ -8258,18 +8258,14 @@ void Moji_draw_window_background(MojiSlot *r) {
     PS1_P(POLY_F4, r->prim[1])->y2 = r->y + r->quad[5];
     PS1_P(POLY_F4, r->prim[1])->x3 = r->x + r->quad[6];
     PS1_P(POLY_F4, r->prim[1])->y3 = r->y + r->quad[7];
-    addPrim(MOJI_LAYER_WORD(db_addr, r->layer), PS1_P(POLY_F4, r->prim[1]));
+    addPrim(MOJI_LAYER_WORD(opaque_base, r->layer), PS1_P(POLY_F4, r->prim[1]));
     pp = *prim_ptr;
     *prim_ptr = pp + 0xC;
     mode = PS1_P(DR_MODE, pp);
     SetDrawMode(mode, 0, 0, GetTPage(0, 2, 0x3C0, 0x100), NULL);
-    db_addr = D_80098934;
-    addPrim(MOJI_LAYER_WORD(db_addr, r->layer), mode);
+    addPrim(MOJI_LAYER_WORD(D_80098934, r->layer), mode);
 }
 #undef MOJI_LAYER_WORD
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_draw_window_background);
-#endif
 
 /* A MojiDrawFn (the draw handler at 0x8008AAC4: D_8008AAC0[1]), the open/close animation of a window frame (b7D = the phase 0..2): phase 0 sets the frame to the whole 320 x 240 screen with the
  * bytes +0xB0..+0xB2 cleared, sets flags 0x14000000, saves flag bit 27 at +0x80 and sets it; phase 1 grows the three bytes +0xB0..+0xB2 by 8 a call (flag 0x10000000) until the
