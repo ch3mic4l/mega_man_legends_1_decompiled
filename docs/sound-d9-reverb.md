@@ -2061,27 +2061,57 @@ voice figure. The comparison still fails because two listed voice
 differences no longer occur, first at play 1 tick 7705. No score or fixture
 expectation was changed.
 
-To reproduce the clocks, run the r4sched1 cold-boot press sequence through
-`redux_libsnd.py --until-pass 7600` with the live SPU WAV and store tap
-enabled (the r4live1 procedure). In a private copy of `libsnd_probe.lua`
-record `PCSX.getCPUCycles()` on `GPU::Vsync`, at `0x8006ed3c` and at
-the KOFF bus writes (`0x8006a8f8/0x8006a8fc` for the jingle).
-Use the SPU tap's store cycles for KON and EON. For the repeat, add the
-same observers and Exec probes at
-`0x800725e0/0x8007276c/0x80072818/0x80072940/0x80072970` to a private
-`r4_play.lua` with the existing pre-jingle state. Use the interpreter
-for instruction-path measurements and log the slot and attribute mask
-(`s1`, `v0`) at the attribute call. The retail disassembly can be read
-with `mipsel-linux-gnu-objdump -d --start-address=0x800725e0
---stop-address=0x800729e0 build/us/main.elf`.
+Set `P` to the full press list in [Game-over jingle](pc-port.md#game-over-jingle-d9-s13),
+`R` to the absolute path of the store-tap Redux executable from `make redux`,
+and `TMPDIR` to the assigned scratch directory. Prepare the pre-jingle
+state with the [R4a save command](#r4a-jingle-s20-state-14580). With
+`MML_R4_SUBTICK=1`, `redux/libsnd_probe.lua` and `redux/r4_play.lua` load
+`redux/r4_subtick_clock.lua` to record vblank, sequencer entry and both
+KOFF instruction clocks. The replay also records sweep, history, dirty,
+attribute and flush clocks, including slot and mask at the attribute
+call. KON and EON cycles come from Redux's SPU store tap.
+
+```sh
+D="$PWD/build/pc/r4subtick1fix1"
+mkdir -p "$D"
+cp build/pc/r4-state/pre-jingle.state "$D/pre-jingle.state"
+SDL_AUDIODRIVER=dummy MML_R4_SUBTICK=1 MML_REDUX_SPU_LIVE=1 MML_REDUX_SPU_STORES=1 \
+  MML_REDUX_SPU_WAV="$D/measured-live.wav" MML_REDUX_SPU_PARTS="$D/measured-live.parts" \
+  .venv/bin/python tools/pc/redux_libsnd.py $P --redux "$R" --until-pass 7600 --timeout 1500 \
+  --out "$D/measured-live" --log "$D/measured-live.log"
+MML_R4_SUBTICK=1 MML_REDUX_SPU_STORES=1 .venv/bin/python tools/pc/r4_play.py \
+  --redux "$R" --state "$D/pre-jingle.state" --headless --unlimited --interpreter \
+  --spu-wav "$D/measured-load.wav" --spu-parts "$D/measured-load.parts" --log "$D/measured-load.log"
+make pc
+.venv/bin/python tools/pc/r4_alloc_input.py --build "$D/native-trace"
+MML_R4_EON_TRACE=1 .venv/bin/python tools/pc/game_run.py --timeout 1500 $P --frames 7600 \
+  --program "$D/native-trace/pc_game" --log "$D/native.log" --trace-state -- \
+  --trace-sound --audio-wav "$D/native.wav"
+.venv/bin/python tools/pc/r4_subtick_fit.py "$D/measured-live.log" "$D/measured-load.log" "$D/native.log"
+```
+
+The retail disassembly can be read with `mipsel-linux-gnu-objdump -d
+--start-address=0x800725e0 --stop-address=0x800729e0 build/us/main.elf`.
 
 The native trial uses the private link recipe in `r4_eon_history.py`
 with an instrumented sequencer object and linker wraps for key-off,
 key-on, EON and mixer render. Use the full model above at the tick's key
 flush and log both the logical and mixer sample. Run the same press list
 under `game_run.py --frames 7600 --trace-state`, with `--trace-sound`
-and `--audio-wav` for the game. Pass each measured first KON to
-`wet_compare.py --jingle-key-sample SAMPLE --require`. For R4b use
+and `--audio-wav` for the game. Use the r4live1 interpreter cold-boot
+WAV from the procedure above as the reference. The three commands use
+each native WAV's first KON.
+
+```sh
+.venv/bin/python tools/pc/wet_compare.py --redux build/pc/r4live1/redux.wav \
+  --native build/pc/r4subtick1/control/a.wav --jingle-key-sample 9827533 --require
+.venv/bin/python tools/pc/wet_compare.py --redux build/pc/r4live1/redux.wav \
+  --native build/pc/r4subtick1/prototype/a.wav --jingle-key-sample 9827562 --require
+.venv/bin/python tools/pc/wet_compare.py --redux build/pc/r4live1/redux.wav \
+  --native build/pc/r4subtick1/prototype/a-phase.wav --jingle-key-sample 9827562 --require
+```
+
+For R4b use
 `cd:9+400 START` and `cd:9+700 START`; add `pass:4400 START` to skip
 the scene for R4c. Run R5 with `config/pc_r5_bgm.press`, an audio WAV
 sink and the same state and sound traces, then use `libsnd_live.py --bgm`
@@ -2090,7 +2120,10 @@ against the retained R5 trace.
 **Recommendation.** Keep the existing first-frame latch under R-Q1 and
 defer adopting the cost model as FUNCTIONAL PC behaviour. It is accurate
 on the R4a sequencer path, but gives no S20 RMS gain and changes stage
-audio and the key/voice observations used by libsnd fixtures. Revisit
+audio and the key/voice observations used by libsnd fixtures. Even with
+tick membership restored, R5 still loses two expected voice groups for
+an unexplained reason, first at play 1 tick 7705, so the model changes
+voice-state outcomes beyond trace tagging. Revisit
 after R-Q3's console ENVX evidence. If the console supports a cause-2
 change, compare it alone and together with this timing model against the
 same cold-boot reference. ENVX affects allocation before KON, and moving

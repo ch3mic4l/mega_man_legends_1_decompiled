@@ -73,6 +73,7 @@ def main(argv=None):
     ap.add_argument("--part", choices=("jingle", "door-xa", "bgm"), default="jingle",
                     help="sound to verify after loading the corresponding prepared state")
     ap.add_argument("--bios", "-bios", default="bin/pcsx-redux/Scph7001.bin", help="BIOS passed to Redux's -bios flag")
+    ap.add_argument("--redux", type=Path, help="override the installed PCSX-Redux executable")
     ap.add_argument("--headless", action="store_true")
     ap.add_argument("--unlimited", action="store_true")
     ap.add_argument("--interpreter", action="store_true", help="fallback if dynarec fails")
@@ -109,18 +110,19 @@ def main(argv=None):
         if wav and not args.headless:
             raise libsnd.SetupError("--spu-wav requires --headless")
         bios = (ROOT / args.bios).resolve()
+        redux = (ROOT / args.redux).resolve() if args.redux else libsnd.REDUX
         cue = ROOT / "build/us/MML.cue"
         script = ROOT / "redux/r4_play.lua"
-        for path in (state, bios, cue, script, libsnd.REDUX):
+        for path in (state, bios, cue, script, redux):
             if not path.is_file():
                 raise libsnd.SetupError(f"missing input: {path}")
-        if log in (state, cue, bios, libsnd.REDUX, script):
+        if log in (state, cue, bios, redux, script):
             raise libsnd.SetupError("--log must differ from the playback inputs")
-        if wet in (cue, bios, libsnd.REDUX, script) or history in (cue, bios, libsnd.REDUX, script):
+        if wet in (cue, bios, redux, script) or history in (cue, bios, redux, script):
             raise libsnd.SetupError("--spu-wet must differ from playback inputs")
-        if voices in (cue, bios, libsnd.REDUX, script):
+        if voices in (cue, bios, redux, script):
             raise libsnd.SetupError("--spu-voices must differ from playback inputs")
-        if wav in (state, cue, bios, libsnd.REDUX, script, log):
+        if parts in (cue, bios, redux, script) or wav in (state, cue, bios, redux, script, log):
             raise libsnd.SetupError("--spu-wav must differ from inputs and --log")
         parent = libsnd.under_build(ROOT / "build/pc/r4-state", "scratch directory")
         parent.mkdir(parents=True, exist_ok=True)
@@ -129,9 +131,13 @@ def main(argv=None):
             work = Path(work)
             # Empty local config isolates the user's OpenBIOS preference and saved debugger settings.
             (work / "pcsx.json").write_text("{}\n")
-            cmd = ["nice", "-n", "10", "stdbuf", "-oL", "-eL", str(libsnd.REDUX),
-                   "-lua_stdout", "-debugger" if args.xa_markers or args.alloc_input else "-no-debugger", "-no-gdb", "-no-webserver",
-                   "-interpreter" if args.interpreter or args.xa_markers or args.alloc_input else "-dynarec", "-softgpu", "-bios", str(bios),
+            subtick = os.getenv("MML_R4_SUBTICK") == "1"
+            debugger = args.xa_markers or args.alloc_input or subtick
+            if subtick and not args.interpreter:
+                raise libsnd.SetupError("MML_R4_SUBTICK=1 requires --interpreter")
+            cmd = ["nice", "-n", "10", "stdbuf", "-oL", "-eL", str(redux),
+                   "-lua_stdout", "-debugger" if debugger else "-no-debugger", "-no-gdb", "-no-webserver",
+                   "-interpreter" if args.interpreter or debugger else "-dynarec", "-softgpu", "-bios", str(bios),
                    "-memcard1", str(work / "mc1.mcd"), "-memcard2", str(work / "mc2.mcd"),
                    "-iso", str(cue), "-run", "-dofile", str(script)]
             if args.headless:
