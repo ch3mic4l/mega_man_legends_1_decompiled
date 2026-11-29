@@ -325,7 +325,7 @@ static void SDLCALL device_pull(void *userdata, SDL_AudioStream *stream, int add
     }
 }
 
-static int open_device(PcAudioOut *out, char *warn, size_t warn_size) {
+static int open_device(PcAudioOut *out, float gain, char *warn, size_t warn_size) {
     SDL_AudioSpec spec;
 
     if (!SDL_InitSubSystem(SDL_INIT_AUDIO)) {
@@ -343,7 +343,8 @@ static int open_device(PcAudioOut *out, char *warn, size_t warn_size) {
     }
     out->ring_on = 1;
     out->device_opened = 1;
-    if (!SDL_ResumeAudioStreamDevice(out->stream)) {
+    if ((gain != 1.0f && !SDL_SetAudioStreamGain(out->stream, gain)) ||
+        !SDL_ResumeAudioStreamDevice(out->stream)) {
         set_err(warn, warn_size, "cannot start the audio device: %s", SDL_GetError());
         SDL_DestroyAudioStream(out->stream);
         out->stream = NULL;
@@ -377,7 +378,7 @@ static void close_device(PcAudioOut *out) {
     out->ring_on = 0;
 }
 
-PcAudioOut *pc_audio_open(int want_device, u32 target_frames, PcWavOut *wav, char *warn, size_t warn_size) {
+PcAudioOut *pc_audio_open_with_gain(int want_device, u32 target_frames, PcWavOut *wav, float gain, char *warn, size_t warn_size) {
     PcAudioOut *out;
 
     if (warn != NULL && warn_size > 0) {
@@ -396,9 +397,13 @@ PcAudioOut *pc_audio_open(int want_device, u32 target_frames, PcWavOut *wav, cha
     if (want_device) {
         /* a device that cannot open (warned) with no WAV leaves out as the null output (no stream, no WAV, ring off), not NULL:
          * installed, it still ticks the sequencer, so SsIsEos turns and GAME OVER ends without sound (P19, m7-pcplay10) */
-        (void)open_device(out, warn, warn_size);
+        (void)open_device(out, gain, warn, warn_size);
     }
     return out;
+}
+
+PcAudioOut *pc_audio_open(int want_device, u32 target_frames, PcWavOut *wav, char *warn, size_t warn_size) {
+    return pc_audio_open_with_gain(want_device, target_frames, wav, 1.0f, warn, warn_size);
 }
 
 PcAudioOut *pc_audio_open_null(void) {

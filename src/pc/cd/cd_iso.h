@@ -32,5 +32,8 @@ int pc_cd_iso_find(const char *name, PcCdIsoFile *out, char *err, size_t err_siz
  * refused before anything is read, and so is an extent that is not inside the image or not readable (the same check). 0 and *data (free it),
  * or -1 with a message in err. */
 int pc_cd_iso_read_file(const char *name, u32 min_size, u32 max_size, PcCdIsoFile *file, u8 **data, char *err, size_t err_size);
+/* The same ISO walk on a private image. NULL selects the normal HLE path. */
+int pc_cd_iso_read_image_file(PcCdImage *image, const char *name, u32 min_size, u32 max_size, PcCdIsoFile *file, u8 **data,
+                              char *err, size_t err_size);
 
 #endif /* PC_CD_ISO_H */
