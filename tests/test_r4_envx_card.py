@@ -150,6 +150,41 @@ def test_legacy_console_numbers_decode(capsys, tmp_path):
     ]
 
 
+def test_layout_2_console_numbers_decode(capsys, tmp_path):
+    # Transcribed timer and register values from the disc v3 SCPH-7001 decode.
+    ticks = (
+        384, 768, 1152, 1537, 1921, 2304, 2688, 3072, 3456, 3840, 4224,
+        4608, 4992, 5377, 5761, 6144, 6528, 6912, 7296, 7680, 8064, 8448,
+        8832, 9217, 9601, 9984, 10368, 10752, 11136, 11520, 11904, 12288,
+        24576, 49152, 73728, 98304, 122880, 147456, 172032, 196608,
+    )
+    offsets = [-1, *range(0, 129, 4), *range(256, 2049, 256)]
+    rows = [(0xffffffff, 1, 0), (1, 1, 0), (ticks[0], 0, 0x7fff)]
+    rows.extend((tick, int(offset >= 60), 0x3fff if offset < 60 else 0)
+                for offset, tick in zip(offsets[3:], ticks[1:], strict=True))
+    upload = (0xc010, 0x0010, 1, card.EXPECTED_ADPCM)
+    source = tmp_path / "console-layout-2.mcs"
+    source.write_bytes(make_export("mcs", make_block(rows, upload)))
+
+    assert card.main(["decode", str(source)]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[0] == "After upload: SPUCNT 0xc010, SPUSTAT 0x0010"
+    assert lines[1] == f"SPU RAM readback: MATCH ({card.EXPECTED_ADPCM.hex(' ')})"
+    table = [line.split() for line in lines[3:45]]
+    assert [(int(offset), int(tick), int(endx), int(envx, 16))
+            for offset, tick, endx, envx in table] == [
+        (offset, *row) for offset, row in zip(offsets, rows, strict=True)
+    ]
+    assert lines[45:] == [
+        "First ENDX set: +60 (5761 ticks, ENDX 1, ENVX 0x0000)",
+        "Last nonzero ENVX: +56 (5377 ticks, ENDX 0, ENVX 0x3fff)",
+        "First subsequent zero: +60 (5761 ticks, ENDX 1, ENVX 0x0000)",
+        "+512 row: +512 (49152 ticks, ENDX 1, ENVX 0x0000)",
+        "+2048 row: +2048 (196608 ticks, ENDX 1, ENVX 0x0000)",
+        "matches Mednafen/DuckStation/psx-spx (zero)",
+    ]
+
+
 def v2_rows():
     return [(0xffffffff, 1, 0), *rows_for(0x3fff)[1:-1]] + [
         (offset * 96, 1, 0x3fff) for offset in range(256, 2049, 256)

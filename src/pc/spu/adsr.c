@@ -139,8 +139,8 @@ void pc_spu_env_end_mute(PcSpuEnv *e) {
     env_enter(e, PC_SPU_PHASE_RELEASE);
 }
 
-/* [A] The phase changes are tested after the tick's step, one after another, so a sustain level of 8000h passes decay on the
- * tick attack reaches the top. Sustain holds until key off, at zero or at the top alike. */
+/* Each tick applies one phase's step before checking its transition. Even with a sustain threshold of 8000h, the
+ * SCPH-7001 R-Q3 probe sees the attack peak and then one decay step (7FFFh to 3FFFh). */
 void pc_spu_env_tick(PcSpuEnv *e, u16 adsr1, u16 adsr2) {
     EnvRate r;
 
@@ -151,8 +151,7 @@ void pc_spu_env_tick(PcSpuEnv *e, u16 adsr1, u16 adsr2) {
     env_step(e, e->phase, &r);
     if (e->phase == PC_SPU_PHASE_ATTACK && e->level == PC_SPU_ENV_MAX) {
         env_enter(e, PC_SPU_PHASE_DECAY);
-    }
-    if (e->phase == PC_SPU_PHASE_DECAY && e->level <= env_sustain_level(adsr1)) {
+    } else if (e->phase == PC_SPU_PHASE_DECAY && e->level <= env_sustain_level(adsr1)) {
         env_enter(e, PC_SPU_PHASE_SUSTAIN);
     }
     if (e->phase == PC_SPU_PHASE_RELEASE && e->level == 0) {

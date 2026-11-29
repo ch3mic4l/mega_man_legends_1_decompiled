@@ -460,15 +460,15 @@ static void allocation(void) {
     EQ(pc_snd_seq_voice(0,&p),1);EQ(p.pitch,semis(15));EQ(pc_snd_seq_voice(2,&p),1);EQ(p.pitch,semis(2));
     for(i=15;i<PC_SPU_VOICES;i++)EQ(pc_spu_voice_state(i).phase,PC_SPU_PHASE_OFF);
 
-    /* Release tail kept: ADSR 000Fh/1FCCh (psx-spx: fast linear attack, sustain level Fh, sustain shift 1Fh that never steps, linear
-     * release shift 0Ch: -8 every 2 samples, about 8,200 samples to zero). Two voices; each tick's keys reach the SPU at the next
+    /* Release tail kept: ADSR 00FFh/1FCCh (fast linear attack, decay shift Fh holds the peak through the first decay tick,
+     * sustain rate 7Fh holds it, linear release shift 0Ch: -8 every 2 samples, about 8,200 samples to zero). Two voices; each tick's keys reach the SPU at the next
      * tick's start (D9 S18). Voice 0's tail is still sounding, so the next note takes voice 1 (rule 1); with both releasing, the
      * lower envelope, voice 0, is reused (rule 2); once its tail has ended the voice is free again (the last note comes 2 ticks
      * after the release before it, so that release is written and rendered first). */
     {
         static const u8 tail[]={1,0x90,60,127, 1,0x90,60,0, 1,0x90,62,127, 1,0x90,62,0, 1,0x90,64,127, 1,0x90,64,0,
             2,0x90,65,127, 8,0xFF,0x2F,0};
-        setup();bank_with(0x000F,0x1FCC,0,0);SsSetReservedVoice(2);seq(AT,tail,sizeof(tail),60,1000000);
+        setup();bank_with(0x00FF,0x1FCC,0,0);SsSetReservedVoice(2);seq(AT,tail,sizeof(tail),60,1000000);
         EQ(SsSeqOpen(AT,0),0);SsSeqPlay(0,1,1);
         ticks(1);EQ(pc_snd_seq_voice(0,&p),1);EQ(p.pitch,4096);EQ(pc_spu_voice_state(0).phase,PC_SPU_PHASE_OFF);
         ticks(1);EQ(pc_snd_seq_voice(0,&p),0);render(256);
@@ -485,8 +485,8 @@ static void allocation(void) {
         ticks(1);EQ(pc_snd_seq_voice(0,&p),1);EQ(p.pitch,semis(5));EQ(pc_snd_seq_voice(1,&p),0);
     }
 
-    /* Rule A (fixtures A1-A3): ADSR 280Fh/1FCCh (psx-spx: linear attack shift 0Ah, +14 a sample, about 2,340 samples to 7FFFh;
-     * sustain level Fh that never steps; linear release, -8 every 2 samples); three voices. Voice 0 sustains at 7FFFh and voice 1
+    /* Rule A (fixtures A1-A3): ADSR 28FFh/1FCCh (linear attack shift 0Ah, +14 a sample, about 2,340 samples to 7FFFh;
+     * decay shift Fh and sustain rate 7Fh hold the peak; linear release, -8 every 2 samples); three voices. Voice 0 sustains at 7FFFh and voice 1
      * is still in its attack when two notes key in one tick: the first takes free voice 2, the second steals voice 1, the lowest
      * envelope, over the older sustained voice 0, passing over voice 2 keyed in that same tick. Next tick voice 0 is released at
      * 7FFFh and a note steals voice 2: voices 1 and 2 tie on envelope and key-on tick, the one keyed first goes (voice 2, keyed
@@ -495,7 +495,7 @@ static void allocation(void) {
     {
         static const u8 env[]={1,0x90,60,127, 2,0x90,62,127, 2,0x90,64,127, 0,0x90,65,127, 2,0x90,60,0, 0,0x90,67,127,
             8,0xFF,0x2F,0};
-        setup();bank_with(0x280F,0x1FCC,0,0);SsSetReservedVoice(3);seq(AT,env,sizeof(env),60,1000000);
+        setup();bank_with(0x28FF,0x1FCC,0,0);SsSetReservedVoice(3);seq(AT,env,sizeof(env),60,1000000);
         EQ(SsSeqOpen(AT,0),0);SsSeqPlay(0,1,1);
         ticks(2);render(4000);st=pc_spu_voice_state(0);EQ(st.phase,PC_SPU_PHASE_SUSTAIN);EQ(st.envx,0x7FFF);
         ticks(2);render(500);st=pc_spu_voice_state(1);EQ(st.phase,PC_SPU_PHASE_ATTACK);EQ(st.envx>0&&st.envx<0x7FFF,1);
