@@ -16,6 +16,12 @@
 #include "gte.h"
 #include "ovl/st0e_decls.h"
 
+typedef struct {
+    s16 x, y, z;
+    u16 pad; /* Brightness at +6, including the high control bit. */
+} St0eTitleEntry;
+PS1_LAYOUT(St0eTitleEntry, 8);
+
 /* Class-40 kind 5, subtype 6: D_8010F608[5] -> D_8010F4E8[6] ->
  * Stg_title_controller_run -> D_80110150. Actor_step_pool_40 provides a
  * 0x5A4-byte slot. The cursor initializer writes all eight script members.
@@ -26,7 +32,7 @@ typedef struct {
     STG_REC_010
     STG_REC_0C4_GENERIC
     STG_REC_0CC
-    SVECTOR entries[24];
+    St0eTitleEntry entries[24];
     u8 pad240[0x88];
     STG_REC_2C8
     STG_REC_308
@@ -439,7 +445,7 @@ void Stg_title_controller_run(ObjHdr *h) {
  * (stride 8), sets bit 15 of the halfword at +0x22E, clears the bytes at +0x10B and +0x117, sets the four slot bytes to -1 (+0x143, +0x147, +0x14B, +0x14F) and steps to the next state. */
 /* FAKEMATCH(D7, edited body): the script address is held across two calls for one use (user 2026-11-11 D7 R2). */
 void Stg_title_controller_init(StgRec *rec) {
-    StgTabRec *sub = &((St0eTitleControllerRec *)rec)->script; /* PS1-layout */
+    StgTabRec *sub = &((St0eTitleControllerRec *)rec)->script;
     u32 i;
 
     rec->f00 |= 2;
@@ -451,12 +457,12 @@ void Stg_title_controller_init(StgRec *rec) {
     }
     rec->f158 = 0x02000200;
     rec->f58 = 0;
-    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0); /* PS1-layout: one word over f15C and f15E */
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     rec->f15E = 0;
     for (i = 0; i < 0x18; i++) {
-        ((St0eTitleControllerRec *)rec)->entries[i].pad = 0x4210; /* PS1-layout */
+        ((St0eTitleControllerRec *)rec)->entries[i].pad = 0x4210;
     }
-    ((St0eTitleControllerRec *)rec)->entries[21].pad |= 0x8000; /* PS1-layout */
+    ((St0eTitleControllerRec *)rec)->entries[21].pad |= 0x8000;
     func_8002F9C4((u8 *)rec, NULL);
     func_800322A8((u8 *)rec, 0, 0);
     Stg_init_script_pair_cursor((s32)PS1_A(rec), sub, 0);
