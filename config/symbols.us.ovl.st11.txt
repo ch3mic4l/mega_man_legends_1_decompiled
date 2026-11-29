@@ -159,3 +159,4 @@ St11_defer_record_3C0_free_67A0 = 0x801067A0; // type:func
 St11_dispatch_sprite_fx = 0x80107EBC; // type:func
 St11_dispatch_vram_strip_scroll = 0x80109050; // type:func
 Stg_dispatch_tile_cube_state = 0x80108394; // type:func
+Stg_near_stand_anim = 0x80103EBC; // type:func

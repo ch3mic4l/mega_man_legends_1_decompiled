@@ -288,3 +288,4 @@ St0a_dispatch_homing_orb = 0x8011025C; // type:func
 St0a_dispatch_enemy_shot = 0x801127C0; // type:func
 Stg_dispatch_fading_particle_state = 0x80113A68; // type:func
 St0a_dispatch_sprite_fx = 0x80113D54; // type:func
+Stg_near_stand_anim = 0x801072E0; // type:func

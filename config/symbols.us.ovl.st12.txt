@@ -153,3 +153,4 @@ St12_defer_record_3C0_free_5974 = 0x80105974; // type:func
 St12_defer_record_10C_free_6BFC = 0x80106BFC; // type:func
 St12_defer_record_10C_free_7B24 = 0x80107B24; // type:func
 Stg_dispatch_tile_cube_state = 0x801012B8; // type:func
+Stg_near_stand_anim = 0x801043D0; // type:func

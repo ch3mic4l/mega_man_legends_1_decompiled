@@ -421,3 +421,4 @@ St0b_dispatch_phased_sprite_fx = 0x80116134; // type:func
 St0b_dispatch_lake_boat_encounter = 0x801166EC; // type:func
 St0b_dispatch_vram_strips = 0x80117ED0; // type:func
 Stg_dispatch_homing_shot_state = 0x8010E8A0; // type:func
+Stg_near_stand_anim = 0x80109B68; // type:func

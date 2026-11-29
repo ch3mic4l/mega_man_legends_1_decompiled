@@ -230,3 +230,4 @@ St04_dispatch_held_player_message_music = 0x80109FA0; // type:func
 St04_dispatch_child_scene_messages = 0x8010A248; // type:func
 St04_step_player_message_scene = 0x80101C1C; // type:func
 Stg_dispatch_tile_cube_state = 0x801089B8; // type:func
+Stg_near_stand_anim = 0x80104A24; // type:func
