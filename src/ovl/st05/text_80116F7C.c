@@ -1330,6 +1330,7 @@ void St05_step_tossed_bounce(StgRec *rec) {
         Actor_anim_unpack_pose((u8 *)rec);
         *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x128)) = rec->f54;
         Actor_pose_build_yaw((u8 *)rec);
+        /* NEEDED: Y uses the updated velocity. Caching f46 changes 15 lines, 784 to 780 bytes. */
         rec->f46 = (s16)((u16)rec->f46 + (u16)rec->f4E);
         rec->f1C = (s32)((u32)rec->f1C + ((u32)(s32)rec->f44 << 12));
         rec->f24 += (u32)(s32)rec->f48 << 12;
