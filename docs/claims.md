@@ -6,6 +6,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
+| farmhits | m7-r4subtick2fix1 r1 (mml-m7-r4subtick2fix1-r1): `docs/claims.md` (own row), `docs/sound-d9-reverb.md`, `docs/playthrough/README.md` | active |
 | farmhits | m7-r4subtick2 r1 (mml-m7-r4subtick2-r1): `docs/claims.md` (own row), `docs/sound-d9-reverb.md`, `docs/playthrough/README.md` (1.0 blockers), `src/pc/psyq/libsnd_seq.c`, `src/pc/psyq/libspu.c`, `src/pc/runtime/snd.h`, `src/pc/sdl/audio.c`, `src/pc/spu/voice.c`, `src/pc/spu/spu.h`, `src/pc/sndtest/seqtest.c`, `tests/test_r4_subtick_fit.py` | released: measured cadence passes private S20 diagnostic; production clock carried for ruling |
 | lane3 | m7-r4ref2 r1 (mml-m7-r4ref2-r1): `docs/claims.md`, `tools/pc/redux_libsnd.py`, `tests/test_redux_libsnd.py`, `tests/test_wet_compare.py`, `config/release_milestones.yaml`, `docs/commands.md`, `docs/sound-d9-reverb.md`, `docs/sound-d9-plan.md`, `docs/playthrough/README.md`, `docs/building-from-your-disc.md`, `src/pc/sputest/sputest.c` | released: R-Q4 S20 Redux reference and R-Q3 documentation carries; farm test: lane tip (orchestrator) |
 | lane3 | m7-lane3carry3 r1 (mml-m7-lane3carry3-r1): `docs/claims.md` (own row), `tests/test_flowreport.py`, `tools/orch/README.md` (realert key list) | released: flowreport test checks the README list against ALERT_KEYS; scratch missing-key control fails; farm test: lane tip (orchestrator) |
