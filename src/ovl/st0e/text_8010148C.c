@@ -1956,11 +1956,11 @@ void St0e_init_spawned_child_actor(StgRec *rec) {
     St0e_reset_move_state(rec);
 }
 
-/* The per-frame step of a stage 0e object (the twin of st05 func_8010C37C): saves the motion block,
- * ends the object (state 2) when its word f80 passes 0x5F5E0F (6,249,999) unless flag 0x80 holds, else runs the
- * chase step func_8003648C on the record at +0x348 into the word +0x358 after it, the handler D_801103B0[f09], the animation step
- * and the effect calls. Which object it is is not known. */
-void func_80104F10(StgRec *obj) {
+/* Frame step for the spawned child actor (D_80110398[1]).
+ * Saves motion and retires the actor when f80 exceeds 0x5F5E0F unless f06 has mask 0x80.
+ * Otherwise applies hits, updates chase at +0x348 and dispatches D_801103B0[f09].
+ * A live actor updates animation, contact, near objects and effects. */
+void St0e_step_spawned_child_actor(StgRec *obj) {
     u8 anim; /* u8, not u32/s32: an int-wide local costs 1 differing line */
     StgChase348 *chase; /* the chase record and its result word (D7: a typed sub-record, two field uses) */
 
