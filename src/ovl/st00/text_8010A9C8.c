@@ -1565,8 +1565,9 @@ void St00_step_move_x_until_pose_20(StgRec *rec) {
     }
 }
 
-/* Empty. */
-void func_8010D3A4(StgRec *rec) {
+/* Entry 3 of D_8011C498 leaves the record unchanged.
+ * The dispatcher can keep selecting this entry until its index changes. */
+void St00_idle_anim_1C_x_motion(StgRec *actor) {
 }
 
 extern u32 D_8011C498[];
@@ -1608,8 +1609,9 @@ void St00_move_down_until_frame(StgRec *rec) {
     }
 }
 
-/* Empty. */
-void func_8010D4F4(StgRec *rec) {
+/* Entry 4 of D_8011C4A8 leaves the record unchanged.
+ * The dispatcher can keep selecting this entry until its index changes. */
+void St00_idle_anim_1D_motion(StgRec *actor) {
 }
 
 extern u32 D_8011C4A8[];
@@ -1682,8 +1684,9 @@ void St00_start_anim_20(StgRec *rec) {
     rec->state++;
 }
 
-/* Empty. */
-void func_8010D760(StgRec *rec) {
+/* Entry 5 of D_8011C4C4 leaves the record unchanged.
+ * The dispatcher can keep selecting this entry until its index changes. */
+void St00_idle_anim_1F_sequence(StgRec *actor) {
 }
 
 extern u32 D_8011C4C4[];
@@ -1887,8 +1890,9 @@ void St00_wait_frame_5_start_anim_0(StgRec *obj) {
     func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
 }
 
-/* Empty record handler; the record is unused. */
-void func_8010DE60(StgRec *unused) {}
+/* Entry 2 of D_8011C6F4 leaves the record unchanged.
+ * The dispatcher can keep selecting this entry until its index changes. */
+void St00_idle_anim_12_to_0_sequence(StgRec *actor) {}
 
 extern u32 D_8011C6F4[];
 /* Object step: runs the state handler D_8011C6F4[state] on obj. */
@@ -1916,8 +1920,9 @@ void St00_start_anim_14_on_pose_59(StgRec *obj) {
     }
 }
 
-/* Empty: the body does nothing. */
-void func_8010DF54(StgRec *rec) {}
+/* Entry 2 of D_8011C700 leaves the record unchanged.
+ * The dispatcher can keep selecting this entry until its index changes. */
+void St00_idle_anim_13_to_14_sequence(StgRec *actor) {}
 
 extern u32 D_8011C700[];
 /* Scene actor mode step (entry 3 of the st00 mode table D_8011C72C): runs the state handler
