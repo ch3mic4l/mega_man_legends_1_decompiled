@@ -13159,3 +13159,48 @@ Parent: assign-active-first. Stg_update_multi_part_actor 17/815, 2064/2076 B.
          *(u16 *)((u8 *)actor + 0xA /* PS1-layout */) = 0; /* PS1-layout */
          tail->flags &= ~1;
 ~~~
+
+## Fix round 1
+
+Each change below is relative to the matching body for its row. Figures give differing lines / score and built / expected bytes.
+
+**P076 and P087.** The same substitutions in each original promoted body produced 0/0, 372/372 B. Both received D17.
+
+```diff
+-    STG_SET_HALF_PAIR(rec->fBC, rec->fBE, 0, 0);
++    PS1_SET_HALF_PAIR(rec->fBC, rec->fBE, 0, 0);
+-    STG_SET_HALF_BYTE_BYTE_WORD(rec->fC8, rec->fCA, rec->fCB, 0);
++    PS1_SET_HALF_BYTE_BYTE_WORD(rec->fC8, rec->fCA, rec->fCB, 0);
+```
+
+**P088.** Independent replacements in the case 2 and case 5 arms produced 55/2070, 996/1064 B and 22/395, 1052/1064 B respectively. Case 5 must read the release word again after the flag helper. The retained typed request and duplicated calls give 0/0, 1064/1064 B.
+
+```diff
+-        if (scene->message != 0x7fffffff) {
+-            if (D_80098A58 & 0x08000000) break;
+-            St0d_camera_dispatch(rec, scene);
+-        } else {
+-            St0d_camera_dispatch(rec, scene);
+-        }
++        if (scene->message != 0x7fffffff && (D_80098A58 & 0x08000000)) break;
++        St0d_camera_dispatch(rec, scene);
+```
+
+```diff
+-            if (flag != 0x7fffffff) {
+-                if (Sce_flag_test(flag)) func_8001DA8C(scene->on_release);
+-            } else {
+-                func_8001DA8C(set_flag);
+-            }
++            if (flag == 0x7fffffff || Sce_flag_test(flag))
++                func_8001DA8C(scene->on_release);
+```
+
+**P091.** Replacing `pad` by `brightness` in the owning type, offset assertion and both field accesses preserved 0/0, 252/252 B, but the edited-body check rejected the local member rename. The plain form below, with the brightness spelling, gave 16/964, 236/252 B. The retained owner uses the old member spelling with the meaning documented at its declaration.
+
+```diff
+-    StgTabRec *sub = &((St0eTitleControllerRec *)rec)->script;
+@@
+-    Stg_init_script_pair_cursor((s32)PS1_A(rec), sub, 0);
++    Stg_init_script_pair_cursor((s32)PS1_A(rec), &((St0eTitleControllerRec *)rec)->script, 0);
+```
