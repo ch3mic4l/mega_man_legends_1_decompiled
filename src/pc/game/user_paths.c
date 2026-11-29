@@ -1,4 +1,5 @@
 /* Player paths and directory creation. Keep platform-specific filesystem calls here. */
+#define _XOPEN_SOURCE 700
 #include "user_paths.h"
 
 #include <errno.h>
@@ -8,6 +9,8 @@
 #include <sys/stat.h>
 #ifdef _WIN32
 #include <direct.h>
+#else
+#include <unistd.h>
 #endif
 
 static int absolute(const char path[]) {
@@ -41,16 +44,14 @@ static int path_for(const char *variable, const char *fallback, const char *suff
 }
 
 int pc_user_paths(PcUserPaths *paths, char *err, size_t size) {
-    int n;
-
     if (path_for("XDG_CONFIG_HOME", ".config", "/config.ini", paths->config, sizeof(paths->config)) != 0 ||
         path_for("XDG_DATA_HOME", ".local/share", "", paths->data, sizeof(paths->data)) != 0) {
         snprintf(err, size, "player paths need absolute HOME or XDG_CONFIG_HOME/XDG_DATA_HOME, and paths shorter than %d bytes",
                  PC_USER_PATH_MAX);
         return -1;
     }
-    n = snprintf(paths->card1, sizeof(paths->card1), "%s/card1.mcd", paths->data);
-    if (n < 0 || (size_t)n >= sizeof(paths->card1)) {
+    if (snprintf(paths->card1, sizeof(paths->card1), "%s/card1.mcd", paths->data) >= (int)sizeof(paths->card1) ||
+        snprintf(paths->card2, sizeof(paths->card2), "%s/card2.mcd", paths->data) >= (int)sizeof(paths->card2)) {
         snprintf(err, size, "the player card path is too long");
         return -1;
     }
@@ -103,4 +104,47 @@ int pc_user_disc_path(const char *config, const char value[], char *out, size_t 
         return -1;
     }
     return n < 0 || (size_t)n >= size ? -1 : 0;
+}
+
+int pc_user_resolve_path(const char *path, char out[PC_USER_PATH_MAX]) {
+    if (path[0] == 0) {
+        return -1;
+    }
+#ifdef _WIN32
+    return _fullpath(out, path, PC_USER_PATH_MAX) == NULL ? -1 : 0;
+#else
+    char *resolved = realpath(path, NULL);
+    char input[PC_USER_PATH_MAX], cwd[PC_USER_PATH_MAX];
+    char *part, *rest;
+    size_t used = 0;
+    int length;
+
+    if (resolved != NULL) {
+        length = snprintf(out, PC_USER_PATH_MAX, "%s", resolved);
+        free(resolved);
+        return length < 0 || length >= PC_USER_PATH_MAX ? -1 : 0;
+    }
+    if (absolute(path)) {
+        length = snprintf(input, sizeof(input), "%s", path);
+    } else {
+        if (getcwd(cwd, sizeof(cwd)) == NULL) return -1;
+        length = snprintf(input, sizeof(input), "%s/%s", cwd, path);
+    }
+    if (length < 0 || length >= PC_USER_PATH_MAX) return -1;
+
+    for (part = strtok_r(input, "/", &rest); part != NULL; part = strtok_r(NULL, "/", &rest)) {
+        if (strcmp(part, ".") == 0) continue;
+        if (strcmp(part, "..") == 0) {
+            while (used > 0 && out[--used] != '/') {}
+            continue;
+        }
+        size_t n = strlen(part);
+        out[used++] = '/';
+        memcpy(out + used, part, n);
+        used += n;
+    }
+    if (used == 0) out[used++] = '/';
+    out[used] = 0;
+    return 0;
+#endif
 }

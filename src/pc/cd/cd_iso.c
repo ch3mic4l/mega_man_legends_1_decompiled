@@ -149,8 +149,7 @@ static int name_matches(const u8 *id, u32 id_len, const char *name) {
 /* The span [lba, lba + sectors) of the attached image is inside it and readable, sector by sector, before the HLE reads it: a short or
  * damaged image, or an extent past its end, is a message here (a start-up error for the caller), not the drive model's loud stop on a
  * sector it cannot deliver. The reads are of the image file only; the drive model is not touched. */
-static int check_span(const char *what, s32 lba, u32 sectors, char *err, size_t err_size) {
-    PcCdImage *image = pc_cd_image();
+static int image_span(PcCdImage *image, const char *what, s32 lba, u32 sectors, u8 *dst, char *err, size_t err_size) {
     u8 raw[PC_CD_SECTOR_SIZE];
     char why[PC_CD_ERR_SIZE];
     u32 i;
@@ -160,7 +159,7 @@ static int check_span(const char *what, s32 lba, u32 sectors, char *err, size_t 
         return -1;
     }
     if (lba < 0 || sectors > pc_cd_image_sector_count(image) || (u32)lba > pc_cd_image_sector_count(image) - sectors) {
-        set_err(err, err_size, "%s: sectors %d..%d lie outside the image (%u sectors)", what, (int)lba, (int)lba + (int)sectors - 1,
+        set_err(err, err_size, "%s: sectors %d..%lld lie outside the image (%u sectors)", what, (int)lba, (long long)lba + sectors - 1,
                 (unsigned)pc_cd_image_sector_count(image));
         return -1;
     }
@@ -169,17 +168,36 @@ static int check_span(const char *what, s32 lba, u32 sectors, char *err, size_t 
             set_err(err, err_size, "%s: %s", what, why);
             return -1;
         }
+        if (dst != NULL) {
+            u8 mm, ss, ff;
+            const u8 *header = raw + PC_CD_OFF_HEADER;
+
+            if (pc_cd_lba_to_msf(lba + (s32)i, &mm, &ss, &ff) != 0 ||
+                header[0] != pc_cd_to_bcd(mm) || header[1] != pc_cd_to_bcd(ss) || header[2] != pc_cd_to_bcd(ff) ||
+                header[3] != 2 || (raw[PC_CD_OFF_SUBHEADER + 2] & 0x20) != 0) {
+                set_err(err, err_size, "%s: sector %d is not the expected Mode 2 Form 1 sector", what, lba + (s32)i);
+                return -1;
+            }
+            memcpy(dst + (size_t)i * PC_CD_ISO_SECTOR, raw + PC_CD_OFF_DATA, PC_CD_ISO_SECTOR);
+        }
     }
     return 0;
 }
 
-int pc_cd_iso_find(const char *name, PcCdIsoFile *out, char *err, size_t err_size) {
+/* A supplied image is read directly, without changing the live drive. The boot path still goes through the HLE. */
+static int read_span(PcCdImage *image, const char *what, s32 lba, u32 sectors, u8 *dst, char *err, size_t err_size) {
+    if (image != NULL) return image_span(image, what, lba, sectors, dst, err, err_size);
+    if (image_span(pc_cd_image(), what, lba, sectors, NULL, err, err_size) != 0) return -1;
+    return pc_cd_hle_read(lba, sectors, dst, err, err_size);
+}
+
+static int find_file(PcCdImage *image, const char *name, PcCdIsoFile *out, char *err, size_t err_size) {
     u8 pvd[PC_CD_ISO_SECTOR];
     u8 *dir;
     u32 dir_lba, dir_size, off = 0;
     int rc = -1;
 
-    if (check_span("the primary volume descriptor", 16, 1, err, err_size) != 0 || pc_cd_hle_read(16, 1, pvd, err, err_size) != 0) {
+    if (read_span(image, "the primary volume descriptor", 16, 1, pvd, err, err_size) != 0) {
         return -1;
     }
     /* ECMA-119 8.4: type 1, "CD001", version 1; the root directory record is at +156 (9.1: extent at +2, length at +10) */
@@ -200,8 +218,7 @@ int pc_cd_iso_find(const char *name, PcCdIsoFile *out, char *err, size_t err_siz
         set_err(err, err_size, "out of memory");
         return -1;
     }
-    if (check_span("the root directory", (s32)dir_lba, dir_size / PC_CD_ISO_SECTOR, err, err_size) != 0 ||
-        pc_cd_hle_read((s32)dir_lba, dir_size / PC_CD_ISO_SECTOR, dir, err, err_size) != 0) {
+    if (read_span(image, "the root directory", (s32)dir_lba, dir_size / PC_CD_ISO_SECTOR, dir, err, err_size) != 0) {
         free(dir);
         return -1;
     }
@@ -231,11 +248,16 @@ int pc_cd_iso_find(const char *name, PcCdIsoFile *out, char *err, size_t err_siz
     return rc;
 }
 
-int pc_cd_iso_read_file(const char *name, u32 min_size, u32 max_size, PcCdIsoFile *file, u8 **data, char *err, size_t err_size) {
+int pc_cd_iso_find(const char *name, PcCdIsoFile *out, char *err, size_t err_size) {
+    return find_file(NULL, name, out, err, err_size);
+}
+
+int pc_cd_iso_read_image_file(PcCdImage *image, const char *name, u32 min_size, u32 max_size, PcCdIsoFile *file, u8 **data,
+                              char *err, size_t err_size) {
     u32 sectors;
     u8 *buf;
 
-    if (pc_cd_iso_find(name, file, err, err_size) != 0) {
+    if (find_file(image, name, file, err, err_size) != 0) {
         return -1;
     }
     if (file->size < min_size || file->size > max_size) {
@@ -244,18 +266,19 @@ int pc_cd_iso_read_file(const char *name, u32 min_size, u32 max_size, PcCdIsoFil
         return -1;
     }
     sectors = (file->size + PC_CD_ISO_SECTOR - 1) / PC_CD_ISO_SECTOR;
-    if (check_span(name, file->lba, sectors, err, err_size) != 0) {
-        return -1;
-    }
     buf = malloc((size_t)(sectors + 1) * PC_CD_ISO_SECTOR);
     if (buf == NULL) {
         set_err(err, err_size, "out of memory");
         return -1;
     }
-    if (pc_cd_hle_read(file->lba, sectors, buf, err, err_size) != 0) {
+    if (read_span(image, name, file->lba, sectors, buf, err, err_size) != 0) {
         free(buf);
         return -1;
     }
     *data = buf;
     return 0;
+}
+
+int pc_cd_iso_read_file(const char *name, u32 min_size, u32 max_size, PcCdIsoFile *file, u8 **data, char *err, size_t err_size) {
+    return pc_cd_iso_read_image_file(NULL, name, min_size, max_size, file, data, err, err_size);
 }

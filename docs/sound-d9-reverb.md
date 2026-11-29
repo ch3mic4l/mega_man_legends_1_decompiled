@@ -1741,6 +1741,10 @@ print the CPU mailbox and the voice-0 ENVX column from the CPU-clocked SPU tap.
 .venv/bin/python tools/pc/r4_envx_end.py --redux bin/pcsx-redux/pcsx-redux
 ```
 
+The runner counts an ENDX set only after a post-KON sample has shown ENDX
+clear. If ENDX never clears after KON, the runner reports an inconclusive
+result.
+
 | Nominal samples after KON | CPU timer ticks | CPU ENDX bit 0 | CPU ENVX | Mixer ENVX at sample offset |
 |---:|---:|---:|---:|---:|
 | -1 | 65535 (pre-KON marker) | 0 | 0 | 0 |
@@ -1836,6 +1840,51 @@ same S20 tolerances as the stock run.
 
 The corrected RMS errors span −1.18 to +1.50 dB. One native tail at
 −59.03 dBFS still falls below the floor in Redux. S20 remains a 1.0 blocker.
+
+### R-Q3 on a console with a USB memory card adapter
+
+1. From the checkout, run `make tools` to install `bin/mkpsxiso` and
+   `make extract` to extract your own NTSC-U disc. Then run
+   `.venv/bin/python tools/pc/r4_envx_card.py build`. Open
+   `build/r4-envx-card/r4-envx-card.cue` in a burner that supports raw BIN/CUE.
+   Keep the `.bin` beside it and burn at a low speed onto a write-once CD-R.
+   Use a console that already boots CD-Rs.
+2. Use your USB adapter to back up the entire card. The test may reuse a
+   block from a save you deleted earlier. The full backup keeps that data.
+   Put the card directly in slot 1 with at least one free block and leave
+   slot 2 empty. The BIOS can update a reserved test sector on cards it initializes.
+   Leave the card inserted while the disc is running. The test creates
+   `MMLR4ENVX`, titled **MML R4 ENVX TEST** in the console's card manager.
+3. Boot the disc. Blue means the test is running. Give it up to 30 seconds after
+   blue appears. When the screen turns green, the test has read back and
+   verified its save. If the screen is still blue after 30 seconds, power off
+   and report "stuck blue". If it shows an error colour, power off and note the
+   colour. Always power off before removing the card.
+
+   | Colour | Meaning |
+   | --- | --- |
+   | Red | Card full. |
+   | Pink (red with some blue) | Test file already exists. |
+   | Magenta (equally bright red and blue) | Card missing, unreadable, or has an invalid directory or remapped sectors. The same colour appears if opening the new file fails. |
+   | Purple (blue with some red) | A write or read-back check failed. The new test file may be incomplete. |
+
+4. Read the card with the adapter. From the checkout, run
+   `.venv/bin/python tools/pc/r4_envx_card.py decode PATH-TO-EXPORT`. Send the
+   printed table and verdict to the orchestrator with your console model
+   (`SCPH-xxxx`), region, and BIOS version if you know it. If the command says
+   the format is unknown, keep your backup and ask the orchestrator how to
+   share the export.
+
+   If you just want to send the card file, send the adapter's export as is
+   and the orchestrator will run the decoder.
+
+The decoder recognizes a raw 128 KiB card by its `MC` header, a DexDrive GME
+card by `123-456-STD` and a 3904-byte wrapper, and a Virtual Game Station
+card by `VgsM` and a 64-byte wrapper. For single saves it accepts a one-block
+MCS directory and title frame, or a PS1 PSV header and its one-block data.
+File extensions are optional. The decoder prints only the test save's table.
+[PS1 memory card and export formats](https://psx-spx.consoledev.net/controllersandmemorycards/#memory-card-data-format)
+[PS1 PSV layout](https://playstationdev.wiki/ps3/PS1_Savedata)
 
 ### R4a CPU-subtick model study (m7-r4subtick1)
 

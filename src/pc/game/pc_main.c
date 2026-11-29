@@ -685,6 +685,7 @@ int main(int argc, char **argv) {
     const char *pad_phase_trace = NULL; /* --pad-phase-trace FILE (opt-in Redux pad-sample boundary, off by default) */
     int no_audio = 0;               /* --no-audio: no device with --window; without --audio-wav, the null sink */
     u32 audio_target = 0;           /* --audio-latency MS as frames, 0 = the default (audio.h) */
+    float audio_gain = 1.0f;
     PcExeLoad exe;
     PcFrontendOptions fe_opts;
     PcUserPaths user_paths;
@@ -1103,7 +1104,7 @@ int main(int argc, char **argv) {
     if (nsaves != 0 && (card[0].path != NULL || card[0].none || card[0].scratch)) {
         return usage("--save-at takes card 1 from --save-card: no --card1, --no-card1 or --card1-scratch with it");
     }
-    if (card[1].scratch && card[1].path == NULL) {
+    if (!player && card[1].scratch && card[1].path == NULL) {
         return usage("--card2-scratch needs --card2 PATH (card 2 is empty by default)");
     }
     if (ramhash_file == NULL && (checkpoints != 0 || margin != 1)) {
@@ -1138,9 +1139,11 @@ int main(int argc, char **argv) {
         }
         fe_opts.window = !headless;
         if (!headless) {
+            fe_opts.player_config = &user_config;
             if (fe_opts.scale == 0) fe_opts.scale = user_config.scale;
             fe_opts.fullscreen |= user_config.fullscreen;
             if (audio_target == 0 && !no_audio) audio_target = (u32)(user_config.audio_latency * 441u / 10u);
+            audio_gain = user_config.mute ? 0.0f : user_config.volume / 100.0f;
         }
         for (i = 0; i < PC_USER_BUTTONS; i++) {
             if (user_config.keyboard[i][0] != 0 && pc_video_bind(0, (u16)(1u << i), user_config.keyboard[i]) != 0) {
@@ -1162,7 +1165,13 @@ int main(int argc, char **argv) {
             cue = user_config.disc;
         }
         if (nsaves == 0 && !card[0].none && card[0].path == NULL) {
-            card[0].path = user_paths.card1;
+            card[0].path = user_config.card1[0] != 0 ? user_config.card1 : user_paths.card1;
+        }
+        if (user_config.card2 && !card[1].none && card[1].path == NULL) {
+            card[1].path = user_config.card2_path[0] != 0 ? user_config.card2_path : user_paths.card2;
+        }
+        if (card[1].scratch && card[1].path == NULL) {
+            return usage("--card2-scratch needs --card2 PATH or an enabled player card 2");
         }
     }
     if (fe_opts.fullscreen && !fe_opts.window) {
@@ -1334,7 +1343,7 @@ int main(int argc, char **argv) {
         if (wav != NULL && pc_wav_arm_signal(wav) != 0) {   /* the sizes on SIGINT/SIGTERM/SIGHUP and ps1_fatal too (wav_out.h) */
             fprintf(stderr, "pc_game: audio: %s: no signal finalizer slot: its sizes are kept on exit only\n", pc_wav_path(wav));
         }
-        audio = pc_audio_open(fe_opts.window && !no_audio, audio_target, wav, err, sizeof(err));
+        audio = pc_audio_open_with_gain(fe_opts.window && !no_audio, audio_target, wav, audio_gain, err, sizeof(err));
         if (err[0] != 0) {
             fprintf(stderr, "pc_game: audio: %s: the run goes on without the device\n", err);
         }

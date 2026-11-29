@@ -497,14 +497,11 @@ PcFrontend *pc_frontend_start(const PcFrontendOptions *o, const char *root, cons
     if (o->window) {
         char why[256];
 
-        f->video = pc_video_open(o->scale != 0 ? o->scale : 2, 1, why, sizeof(why));
+        f->video = pc_video_open_player(o->scale != 0 ? o->scale : 2, 1, o->player_config, o->fullscreen, why, sizeof(why));
         if (f->video == NULL) {
             snprintf(err, err_size, "--window: %s", why);
             free(f);
             return NULL;
-        }
-        if (o->fullscreen && pc_video_set_fullscreen(f->video, 1, why, sizeof(why)) != 0) {
-            fprintf(stderr, "pc_game: fullscreen unavailable: %s; staying windowed\n", why);
         }
     }
     gpu_soft_reset();
