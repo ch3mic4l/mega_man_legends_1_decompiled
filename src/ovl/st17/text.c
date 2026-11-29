@@ -110,14 +110,17 @@ void Stg_area_row_handler_run(void) {
     PS1_FN(StgFn, PS1_P(u32, D_8011AEA4[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
-/* Empty handler; the argument is unused. */
-void func_80100760(StgRec *unused_0) {}
+/* The air battle area table selects this empty callback.
+ * D_8011AE84 word 0. */
+void St17_step_air_battle_area_00_idle(StgRec *unused_0) {}
 
-/* Empty handler; the argument is unused. */
-void func_80100768(StgRec *unused_0) {}
+/* The air battle area table selects this empty callback.
+ * D_8011AE84 word 1. */
+void St17_step_air_battle_area_01_idle(StgRec *unused_0) {}
 
-/* Empty handler; the argument is unused. */
-void func_80100770(StgRec *unused_0) {}
+/* The air battle area table selects this empty callback.
+ * D_8011AE84 word 2. */
+void St17_step_air_battle_area_02_idle(StgRec *unused_0) {}
 
 s32 Sce_flag_test(u32 n);
 void Scene_start_transition(s32 arg0);

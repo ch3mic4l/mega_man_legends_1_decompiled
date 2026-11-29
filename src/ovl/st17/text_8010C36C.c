@@ -38,9 +38,9 @@ extern s8 D_800C1B61[];
 extern u32 D_8011AEA4[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
-void func_80100760(StgRec *arg0);
-void func_80100768(StgRec *arg0);
-void func_80100770(StgRec *arg0);
+void St17_step_air_battle_area_00_idle(StgRec *arg0);
+void St17_step_air_battle_area_01_idle(StgRec *arg0);
+void St17_step_air_battle_area_02_idle(StgRec *arg0);
 extern u32 D_8011AEE4[];
 void St17_dispatch_axis_motion_phase(ObjHdr *arg0);
 void Stg_set_f89_low6(StgRec89 *arg0, s32 arg1);
@@ -2273,8 +2273,9 @@ done:
     PS1_FN(StgFn, D_8011C0C8[D_8011BFA8[proj->f03 * 0x2C]])(proj);
 }
 
-/* Empty handler; the argument is unused. */
-void func_8011033C(StgRec *unused_0) {}
+/* The homing shot state table selects this empty callback.
+ * D_8011C0E0 word 2. */
+void Stg_step_homing_shot_state_02_idle(StgRec *unused_0) {}
 
 /* Calls func_8001A050(0x144, &pos). */
 void Stg_play_sound_144_at_pos(StgRec *obj) {
@@ -2287,8 +2288,9 @@ void Stg_homing_shot_launch_sound_141(StgRec *obj) {
     func_8001A050(0x141, &obj->pos);
 }
 
-/* Empty handler; the argument is unused. */
-void func_80110398(StgRec *unused_0) {}
+/* The homing shot sound mode table selects this empty callback.
+ * D_8011C0C8 word 0. */
+void Stg_step_homing_shot_sound_mode_00_idle(StgRec *unused_0) {}
 
 /* When f0C is nonzero: calls func_8001A050(0x142, &pos) if f0C is 1, then decrements f0C. */
 void Stg_homing_shot_delayed_sound_142(StgRec *obj) {
