@@ -14,7 +14,7 @@
 #include "nearobj.h"
 #include "actorhelpers.h"
 #include "stgqueue.h"
-void func_80113A68(StgRec *);
+void Stg_dispatch_fading_particle_state(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 void Stg_leash_obj_hover(StgRec *);

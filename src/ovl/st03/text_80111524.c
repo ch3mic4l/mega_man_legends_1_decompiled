@@ -1241,8 +1241,9 @@ void func_801132B4(StgRec *rec) {}
 
 extern u32 D_8011748C[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011748C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_801132BC(ObjHdr *hdr) {
+/* Dispatch by f08 through D_8011748C.
+ * The first handler initializes an eighth-scale pool object. The second leaves the record idle. */
+void St03_dispatch_eighth_scale_pool_object_state(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_8011748C[obj->f08])(obj);
 }

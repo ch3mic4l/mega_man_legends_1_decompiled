@@ -328,3 +328,4 @@ St03_dispatch_particle = 0x8010FB38; // type:func
 St03_dispatch_five_tile_animation = 0x80113D7C; // type:func
 St03_dispatch_life_refill = 0x801140BC; // type:func
 Stg_dispatch_tile_cube_state = 0x80112C94; // type:func
+St03_dispatch_eighth_scale_pool_object_state = 0x801132BC; // type:func

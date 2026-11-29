@@ -211,3 +211,4 @@ St0d_defer_record_48_free_B27C = 0x8010B27C; // type:func
 St0d_dispatch_animation_preview = 0x80109BB0; // type:func
 St0d_dispatch_spiral_emitter = 0x8010B010; // type:func
 St0d_dispatch_spread_emitter = 0x8010B508; // type:func
+St0d_dispatch_single_slot_emitter = 0x8010B97C; // type:func

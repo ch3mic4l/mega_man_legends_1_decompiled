@@ -323,8 +323,9 @@ void Stg_sprite_fx_fade_spread(StgRec *r) {
 
 extern u32 D_8011E3AC[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011E3AC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_801170B0(StgRec *obj) {
+/* Dispatch by f08 through D_8011E3AC.
+ * The first two handlers initialize and advance the block pair cycle. */
+void Stg_dispatch_block_pair_cycle(StgRec *obj) {
     PS1_FN(StgFn, D_8011E3AC[obj->f08])(obj);
 }
 

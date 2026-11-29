@@ -365,3 +365,9 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st0a 0x8010AEE4` | `St0a_defer_record_3C0_free_AEE4` (was `func_8010AEE4`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_80031824`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/game_80031618.c`. |
 | `st0a 0x80113A48` | `St0a_defer_record_48_free_3A48` (was `func_80113A48`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_80031988`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/game_80031618.c`. |
 | `st0a 0x8010F0D4` | `St0a_release_woods_boss_F0D4` (was `func_8010F0D4`) | func | Applied by m7-stgfam5plus5 r1. New individual name, sole direct callee `St0a_woods_boss_release`; no constant arguments. Verified behaviour in the named direct callee and its definition. |
+
+### m7-namepass1 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0a 0x80113A68` | `Stg_dispatch_fading_particle_state` (was `func_80113A68`) | func | Behaviour (m7-namepass1 r1). The linked `D_80116574` table selects the handler by `f08`. The handlers initialize the particle, fade it and defer release. |

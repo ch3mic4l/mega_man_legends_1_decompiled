@@ -640,3 +640,7 @@ Stg_step_aimed_signal = 0x80113100; // type:func
 St05_scale_model_matrix_0x200 = 0x8012B44C; // type:func
 St05_step_phase_object_modes = 0x80119188; // type:func
 Stg_dispatch_tile_cube_state = 0x801272B0; // type:func
+St05_dispatch_scaled_model_on_signal = 0x801279D0; // type:func
+Stg_dispatch_block_pair_cycle = 0x80127154; // type:func
+Stg_dispatch_track_actor_state = 0x80120A68; // type:func
+St05_dispatch_slot_actor_state = 0x801253B0; // type:func

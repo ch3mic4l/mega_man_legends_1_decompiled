@@ -3836,8 +3836,9 @@ void Stg_draw_slot_pair_spread(StgRec *rec, s32 angle, s8 steps) {
 
 extern u32 D_801124E4[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_801124E4 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8010B97C(StgRec *obj) {
+/* Dispatch by f08 through D_801124E4.
+ * The handlers initialize the emitter, run the single-slot step and defer release. */
+void St0d_dispatch_single_slot_emitter(StgRec *obj) {
     PS1_FN(StgFn, D_801124E4[obj->f08])(obj);
 }
 

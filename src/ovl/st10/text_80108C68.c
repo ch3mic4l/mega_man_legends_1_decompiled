@@ -666,8 +666,9 @@ s32 Stg_walker_check_player_behind(StgRec *r) {
 
 extern u32 D_8011489C[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011489C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80109A6C(ObjHdr *hdr) {
+/* Dispatch by f08 through D_8011489C.
+ * The table starts and steps the homing shot. */
+void Stg_dispatch_homing_shot_state(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_8011489C[obj->f08])(obj);
 }
