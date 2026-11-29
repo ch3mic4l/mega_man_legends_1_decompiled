@@ -485,8 +485,8 @@ void St03_spawn_actor_list_15_4F7C_2(TitleCtl *h) {
     }
 }
 
-/* No-op handler; leaves the supplied record unchanged. */
-void func_80101158(TitleCtl *ctl) {}
+/* Area step table D_80114FA0 selects this empty list handler in slot 0. */
+void St03_idle_area_entry_4FA0_0(TitleCtl *ctl) {}
 
 /* Slot 1 of the area handler table D_80114FA0, also listed in D_8011C69C. When state is 0: Stg_spawn_list_by_index(0x13),
  * Stg_spawn_list_by_index(0x25), state = 0xFF (the same body as St03_spawn_actor_lists_13_25_4F7C_1). */
@@ -538,8 +538,8 @@ void St03_spawn_actor_list_19_4FC4_2(TitleCtl *h) {
     }
 }
 
-/* No-op handler; leaves the supplied record unchanged. */
-void func_801012BC(TitleCtl *ctl) {}
+/* Area step table D_80114FE8 selects this empty list handler in slot 0. */
+void St03_idle_area_entry_4FE8_0(TitleCtl *ctl) {}
 
 /* Area step: slot 1 of the area table D_80114FE8. On its first step (f04 = 0) spawns list 0x13 through
  * Stg_spawn_list_by_index, then parks the step at f04 = 0xFF.

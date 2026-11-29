@@ -335,3 +335,6 @@ Stg_idle_tile_cube_5 = 0x801132AC; // type:func
 Stg_idle_tile_cube_6 = 0x801132B4; // type:func
 St03_idle_eighth_scale_pool_object_1 = 0x801133AC; // type:func
 St03_idle_flag_45_scene_cue = 0x801048D8; // type:func
+St03_idle_flag_52A_scene_cue = 0x80104CFC; // type:func
+St03_idle_area_entry_4FA0_0 = 0x80101158; // type:func
+St03_idle_area_entry_4FE8_0 = 0x801012BC; // type:func
