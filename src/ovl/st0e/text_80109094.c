@@ -1554,8 +1554,8 @@ void St0e_reset_when_flag_clear(StgRec *rec) {
     }
 }
 
-/* Calls D_801106C4[f08](rec) as a StgFn. */
-void func_8010BF78(StgFx *h) {
+/* Dispatch the flagged model effect's init, frame step or release by state byte f08. */
+void St0e_dispatch_flagged_model_effect_state(StgFx *h) {
     StgRec *rec = (StgRec *)h;
     PS1_FN(StgFn, D_801106C4[rec->f08])(rec);
 }

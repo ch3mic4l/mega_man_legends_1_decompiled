@@ -457,3 +457,5 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `st0e 0x80104F10` | `St0e_step_spawned_child_actor` (was `func_80104F10`) | func | Linked D_80110398 slot 1 sits between the child's init and free handlers. This frame step handles retirement, chase, damage and animation. |
+| `st0e 0x80104DBC` | `St0e_dispatch_spawned_child_actor_state` (was `func_80104DBC`) | func | D_80110398 holds the spawned child actor init, per-frame step and release handlers. |
+| `st0e 0x8010BF78` | `St0e_dispatch_flagged_model_effect_state` (was `func_8010BF78`) | func | D_801106C4 holds the flagged model effect init, per-frame step and deferred release handlers. |

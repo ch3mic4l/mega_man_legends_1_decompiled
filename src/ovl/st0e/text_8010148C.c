@@ -1911,8 +1911,8 @@ void Stg_actor_ground_follow(StgRec *rec) {
     rec->f20 = (u32)ground_y << 16;
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_80110398 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80104DBC(ObjHdr *hdr) {
+/* Dispatch the spawned child actor's init, frame step or release by state byte f08. */
+void St0e_dispatch_spawned_child_actor_state(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80110398[obj->f08])(obj);
 }
