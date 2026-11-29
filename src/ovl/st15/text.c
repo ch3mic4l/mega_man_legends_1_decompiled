@@ -128,8 +128,9 @@ void St15_start_scene_4A(StgRec *r) {
     }
 }
 
-/* Empty: the body does nothing. */
-void func_801002B0(StgRec *r) {}
+/* The area table selects this empty callback.
+ * D_80102768 word 1. */
+void St15_step_area_01_idle(StgRec *unused) {}
 
 extern s16 D_800C3560[];
 extern s16 D_800C3562[];
@@ -988,8 +989,9 @@ void Stg_actor_move_forward_fast(StgRec *r) {
     func_8002FEA4((u8 *)r, 0x100, 0, 0);
 }
 
-/* Empty: the body does nothing. */
-void func_80101B8C(StgRec *r) {}
+/* The epilogue actor mode table selects this empty callback.
+ * D_80102EB4 word 1. */
+void St15_step_epilogue_actor_mode_01_idle(StgRec *unused) {}
 
 extern u32 D_80102EB4[];
 
