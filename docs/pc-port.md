@@ -75,6 +75,10 @@ build/pc/pc_xaplay --listen --cue disks/us/MML.cue --lba 52979 --count 672 --fil
 build/pc/pc_padinput --interactive [--timeout SECONDS]                                               # check 2: a real keyboard / controller, needs a terminal, Escape ends it
 ```
 
+| Pending release click-through | What to check |
+| --- | --- |
+| PC launcher | Open `build/pc/pc_game` from a desktop. Pick your US CHD or CUE with the native picker, visit all pages with keyboard and a real controller, change one setting and quit. Reopen and confirm it was discarded. Change it again, select Start and verify the game opens and the setting persists. Try holding Shift with Skip enabled. |
+
 **Carried into M7** (none blocks the D4′ decision; each has its detail where it is described):
 - **The CD fidelity rule.** The CD layer applies the same hybrid rule as the GPU and GTE (psx-spx first, Redux only where psx-spx is silent, seven differences kept and listed) by default and by no recorded ruling of its own; the user may want to confirm it ("CD layer", "Assumptions [A] that are left, and psx-spx rules kept against Redux").
 - **GTE unnamed commands** are no-ops (Redux raises an exception); the game uses none of the 42 numbers, so this matters only if a future caller does ("GTE", `config/pc_gte_acknowledged.yaml`).
@@ -147,22 +151,21 @@ source headers' old mtimes), so a second `make pc` is a ninja no-op.
 
 ## Launcher
 
-`src/pc/launcher/launcher.h` exposes a C entry point that edits a caller-owned
-`PcUserConfig` in memory and returns Start, Quit or an error. The SDL3 and Dear
-ImGui implementation lives in `launcher.cpp`. Disc offers the system CHD/CUE
-picker and a built-in browser, Display edits scale and fullscreen, and the other
-pages are reserved for launchui1. Keyboard and gamepad navigation are enabled.
+The normal `pc_game` build includes the SDL3 and Dear ImGui launcher. Its C entry point
+takes a caller-owned `PcUserConfig`, checks the disc image read-only and writes the config
+on Start before returning control to the game. See [Launcher](playing.md#launcher) for
+entry rules, pages and controls.
 
-`make pc-launcher-demo` builds `build/pc/pc_launcher_demo`. Host `g++` compiles
-the ImGui core, the SDL3 platform and renderer backends, and the launcher using
-the build's static SDL3 install. The archive is `build/pc/libpclauncher.a` and the
-demo links the C++ runtime statically. `pc_game` does not link the archive yet.
+The normal and ASan/UBSan builds share the static SDL3 install. In each tree,
+`libimgui.a` contains the ImGui core and SDL3 backends. `pc_game` and
+`pc_launcher_demo` link the C++ runtime statically. The demo uses a dedicated test
+build of the launcher to drive input and supply an invented disc fixture. The
+production game uses the real fingerprint check for every selected image.
 
-`make pc-launcher-test` uses dummy video and the software renderer to check Start,
-Display edits, file selection in the built-in browser and Esc. The same test
-runs in `make pc-test-farm`, on the farm PC build worker for both build trees,
-and in the sanitizer suite. Set `MML_LAUNCHER_FALLBACK=1` to open the built-in
-browser during an interactive demo.
+`make pc-launcher-test` checks both builds under dummy video. The test covers
+settings round trips, invalid disc gating, picker fallback, key and button capture,
+keyboard and gamepad navigation, and Quit. The release check also compares
+`build/pc/LICENSE.imgui.txt` with the upstream MIT notice.
 
 ## Data symbols
 
@@ -2003,8 +2006,9 @@ sections; a choice psx-spx leaves open is marked [A] in the code.
 - [A] The main volume and the CD volume are 0 after `pc_spu_reset` (the game sets them: `SsSetMVol`, `SsSetSerialVol`, D9 S8).
 - [A] Envelope: the step and the counter increment are worked out afresh every tick from the current level; bit 15 of the
   counter is cleared when the level steps; each phase starts its counter at zero; the exponential decrease rounds down
-  (toward minus infinity), so a slow release still reaches zero; the phase changes are tested after the tick's step, one
-  after another (a sustain level of 8000h passes decay on the tick attack reaches the top); sustain holds until key off, at
+  (toward minus infinity), so a slow release still reaches zero; the tick tests the transition for the phase that supplied
+  its step. At a sustain threshold of 8000h, decay still has its own tick. [M] The disc v3 console probe with decay shift zero
+  observed 7FFFh at +4 and 3FFFh by +8 (R-Q3, `docs/sound-d9-reverb.md`). Sustain holds until key off, at
   0 or at 7FFFh alike; key off in release or off changes nothing (the release is not restarted); decay's 4-bit shift never
   reaches the never-step rate, release's shift 1Fh does; the envelope ticks before the sample multiply.
 

@@ -707,9 +707,15 @@ local function snapshot_spu(frame)
     end
 end
 
+if os.getenv("MML_R4_SUBTICK") == "1" then
+    local script_dir = assert(debug.getinfo(1, "S").source:match("^@(.*/)"))
+    P.subtick = dofile(script_dir .. "r4_subtick_clock.lua")(function() return P.vsync end, guarded, false)
+end
+
 SMOKE.vsync_listener(guarded(function()      -- through vsync_rotate.lua: a plain listener dies of Redux's stack leak (R5 at vsync ~21,800)
     P.vsync = P.vsync + 1
     if P.finished then return end
+    if P.subtick then P.subtick.vsync() end
     if SAVE_FRAME and P.vsync == SAVE_FRAME then
         local slice = PCSX.createSaveState()
         local out = assert(io.open(assert(SAVE_FILE), "wb"))

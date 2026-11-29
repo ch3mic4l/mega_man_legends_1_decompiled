@@ -116,7 +116,12 @@ void SDLCALL receive_dialog(void *userdata, const char *const *files, int)
     dialog.result.store(result, std::memory_order_release);
 }
 
-enum class Target { Display, ScaleUp, Fullscreen, Browse, DiscFile, Start, Count, Escape };
+enum class Target {
+    Disc, Display, Audio, Controls, Cards, Advanced, Browse, DiscFile,
+    ScaleUp, Fullscreen, Filter, Fit, Monitor, Latency, Volume, Mute,
+    Key, Pad, KeyDefault, ResetAll, Card1, Card2, Card2Path, Renderer, Software, Skip,
+    Start, Quit, Escape, Close, ReleaseDialog, CaptureKey, CapturePad, Count
+};
 
 // Demo scripts drive real ImGui mouse/key input over multiple frames. Widget rectangles are
 // collected only to locate controls independently of fonts, DPI and window geometry.
@@ -124,45 +129,112 @@ class Script {
 public:
     Script()
     {
+#ifdef PC_LAUNCHER_TEST
         const char *mode = SDL_getenv("MML_LAUNCHER_TEST");
         if (!mode)
             return;
-        if (std::strcmp(mode, "display-start") == 0)
-            steps = {Target::Display, Target::ScaleUp, Target::Fullscreen, Target::Start};
+        if (std::strcmp(mode, "all-pages") == 0)
+            steps = {Target::Browse, Target::DiscFile, Target::Display, Target::ScaleUp, Target::Fullscreen,
+                     Target::Filter, Target::Fit, Target::Monitor, Target::Audio, Target::Latency, Target::Volume,
+                     Target::Mute, Target::Controls, Target::ResetAll, Target::Key, Target::CaptureKey,
+                     Target::KeyDefault, Target::Key, Target::CaptureKey, Target::Pad, Target::CapturePad,
+                     Target::Cards, Target::Card1, Target::Card2, Target::Card2Path,
+                     Target::Advanced, Target::Renderer, Target::Software, Target::Skip, Target::Start};
         else if (std::strcmp(mode, "browse-start") == 0)
             steps = {Target::Browse, Target::DiscFile, Target::Start};
+        else if (std::strcmp(mode, "bad-disc") == 0)
+            steps = {Target::Start, Target::Quit};
+        else if (std::strcmp(mode, "pending-dialog") == 0)
+            steps = {Target::Browse, Target::Quit, Target::Escape, Target::Close, Target::ReleaseDialog, Target::Quit};
+        else if (std::strcmp(mode, "quit") == 0)
+            steps = {Target::Quit};
         else if (std::strcmp(mode, "escape") == 0)
             steps = {Target::Escape};
-        else
+        else if (std::strcmp(mode, "keyboard") == 0 || std::strcmp(mode, "gamepad") == 0) {
+            steps = {Target::Display, Target::Start};
+            navigation = std::strcmp(mode, "keyboard") == 0 ? ImGuiKey_Tab : ImGuiKey_GamepadDpadDown;
+        } else
             invalid = true;
+#endif
     }
 
-    void begin_frame(ImGuiIO &io)
+    void send_sdl(SDL_Window *window, Target target)
+    {
+        SDL_Event event{};
+        if (target == Target::CaptureKey) {
+            event.type = SDL_EVENT_KEY_DOWN;
+            event.key.windowID = SDL_GetWindowID(window);
+            event.key.scancode = SDL_SCANCODE_K;
+            event.key.key = SDLK_K;
+        } else if (target == Target::Close) {
+            event.type = SDL_EVENT_WINDOW_CLOSE_REQUESTED;
+            event.window.windowID = SDL_GetWindowID(window);
+        } else {
+            event.type = SDL_EVENT_GAMEPAD_BUTTON_DOWN;
+            event.gbutton.button = SDL_GAMEPAD_BUTTON_NORTH;
+        }
+        SDL_PushEvent(&event);
+    }
+
+    void begin_frame(ImGuiIO &io, SDL_Window *window, const std::shared_ptr<Dialog> &dialog)
     {
         if (steps.empty())
             return;
         ++frames;
         if (step < steps.size()) {
             const Target target = steps[step];
+            const auto &point = points[static_cast<size_t>(target)];
             if (target == Target::Escape) {
                 io.AddKeyEvent(ImGuiKey_Escape, true);
                 ++step;
-            } else {
-                const auto &point = points[static_cast<size_t>(target)];
-                if (phase == 0 && point.valid) {
-                    click = point.position;
-                    io.AddMousePosEvent(click.x, click.y);
-                    ++phase;
-                } else if (phase == 1) {
-                    io.AddMousePosEvent(click.x, click.y);
-                    io.AddMouseButtonEvent(0, true);
-                    ++phase;
-                } else if (phase == 2) {
-                    io.AddMousePosEvent(click.x, click.y);
-                    io.AddMouseButtonEvent(0, false);
-                    phase = 0;
+            } else if (target == Target::ReleaseDialog) {
+                if (dialog && dialog->result == DialogResult::Waiting) {
+                    dialog->result = DialogResult::Cancelled;
+#ifdef PC_LAUNCHER_TEST
+                    SDL_SetEnvironmentVariable(SDL_GetEnvironment(), "MML_LAUNCHER_TEST_DIALOG_RELEASED", "1", true);
+#endif
                     ++step;
                 }
+            } else if (target == Target::CaptureKey || target == Target::CapturePad || target == Target::Close) {
+                send_sdl(window, target);
+                ++step;
+            } else if (navigation != ImGuiKey_None) {
+                if (navigation == ImGuiKey_GamepadDpadDown)
+                    io.BackendFlags |= ImGuiBackendFlags_HasGamepad;
+                if (held != ImGuiKey_None) {
+                    io.AddKeyEvent(held, false);
+                    held = ImGuiKey_None;
+                    if (activating) {
+                        activating = false;
+                        ++step;
+                    }
+                } else {
+                    if (point.focused) {
+                        activating = true;
+                        held = navigation == ImGuiKey_Tab ? ImGuiKey_Enter : ImGuiKey_GamepadFaceDown;
+                    } else {
+                        held = navigation;
+                        if (navigation == ImGuiKey_GamepadDpadDown && target == Target::Start && frames % 12 >= 8)
+                            held = ImGuiKey_GamepadDpadRight;
+                    }
+                    io.AddKeyEvent(held, true);
+                }
+            } else if (phase == 0 && point.valid) {
+                click = point.position;
+                io.AddMousePosEvent(click.x, click.y);
+                ++phase;
+            } else if (phase == 1) {
+                io.AddMousePosEvent(click.x, click.y);
+                io.AddMouseButtonEvent(0, true);
+                ++phase;
+            } else if (phase == 2) {
+                io.AddMousePosEvent(click.x, click.y);
+                io.AddMouseButtonEvent(0, false);
+                if (target == Target::Card1 || target == Target::Card2Path) {
+                    io.AddInputCharactersUTF8(target == Target::Card1 ? "first.mcd" : "second.mcd");
+                }
+                phase = 0;
+                ++step;
             }
         }
         points.fill({});
@@ -174,10 +246,10 @@ public:
             return;
         const auto min = ImGui::GetItemRectMin();
         const auto max = ImGui::GetItemRectMax();
-        points[static_cast<size_t>(target)] = {{(min.x + max.x) / 2, (min.y + max.y) / 2}, true};
+        points[static_cast<size_t>(target)] = {{(min.x + max.x) / 2, (min.y + max.y) / 2}, true, ImGui::IsItemFocused()};
     }
 
-    bool expired() const { return frames >= 120; }
+    bool expired() const { return frames >= 240; }
     bool active() const { return !steps.empty(); }
     bool invalid = false;
 
@@ -185,6 +257,7 @@ private:
     struct Point {
         ImVec2 position;
         bool valid;
+        bool focused;
     };
 
     std::array<Point, static_cast<size_t>(Target::Count)> points{};
@@ -193,6 +266,8 @@ private:
     int phase = 0;
     int frames = 0;
     ImVec2 click{};
+    ImGuiKey navigation = ImGuiKey_None, held = ImGuiKey_None;
+    bool activating = false;
 };
 
 void text_wrapped(const char *text)
@@ -204,7 +279,39 @@ void text_wrapped(const char *text)
 
 class Shell {
 public:
-    Shell(PcUserConfig &config, const char *config_path) : config(config), config_path(config_path) {}
+    Shell(PcUserConfig &config, const char *config_path) : config(config), config_path(config_path)
+    {
+        check_disc();
+    }
+
+    bool closing_allowed() const { return !dialog; }
+    const std::shared_ptr<Dialog> &pending_dialog() const { return dialog; }
+
+    // Consume captured input before the ImGui backend can use it for navigation.
+    bool capture_event(const SDL_Event &event)
+    {
+        if (capture < 0)
+            return false;
+        const char *name = nullptr;
+        if (event.type == SDL_EVENT_KEY_DOWN && event.key.scancode == SDL_SCANCODE_ESCAPE) {
+            capture = -1;
+            return true;
+        }
+        if (!capture_pad && event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat)
+            name = SDL_GetScancodeName(event.key.scancode);
+        if (capture_pad && event.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN)
+            name = SDL_GetGamepadStringForButton(static_cast<SDL_GamepadButton>(event.gbutton.button));
+        if (capture_pad && event.type == SDL_EVENT_GAMEPAD_AXIS_MOTION && event.gaxis.value >= (SDL_JOYSTICK_AXIS_MAX / 2 + 1)) {
+            if (event.gaxis.axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER) name = "left_trigger";
+            if (event.gaxis.axis == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) name = "right_trigger";
+        }
+        if (name && *name && std::strlen(name) < PC_USER_BINDING_MAX) {
+            std::strcpy(capture_pad ? config.gamepad[capture] : config.keyboard[capture], name);
+            capture = -1;
+            return true;
+        }
+        return false;
+    }
 
     int draw(SDL_Window *window, Script &script)
     {
@@ -232,44 +339,99 @@ public:
         ImGui::Spacing();
 
         const float unit = ImGui::GetFontSize();
-        const auto footer = ImGui::GetFrameHeightWithSpacing() + ImGui::GetStyle().ItemSpacing.y * 2;
+        const auto footer = ImGui::GetFrameHeightWithSpacing() +
+                            (save_error.empty() ? 2 : 5) * ImGui::GetStyle().ItemSpacing.y;
         const float height = std::max(unit, ImGui::GetContentRegionAvail().y - footer);
-        ImGui::BeginChild("Pages", ImVec2(unit * 10, height));
+        ImGui::BeginChild("Pages", ImVec2(unit * 10, height), ImGuiChildFlags_NavFlattened);
         for (size_t i = 0; i < std::size(pages); ++i) {
-            if (ImGui::Selectable(pages[i], page == static_cast<Page>(i), 0, ImVec2(0, unit * 1.65f)))
+            if (ImGui::Selectable(pages[i], page == static_cast<Page>(i), 0, ImVec2(0, unit * 1.65f))) {
                 page = static_cast<Page>(i);
-            if (i == static_cast<size_t>(Page::Display))
-                script.track(Target::Display);
+                capture = -1;
+            }
+            script.track(static_cast<Target>(i));
         }
         ImGui::EndChild();
         ImGui::SameLine();
-        ImGui::BeginChild("Settings", ImVec2(0, height), ImGuiChildFlags_Borders);
+        ImGui::BeginChild("Settings", ImVec2(0, height), ImGuiChildFlags_Borders | ImGuiChildFlags_NavFlattened);
         switch (page) {
         case Page::Disc: draw_disc(window, script); break;
         case Page::Display: draw_display(script); break;
-        default: ImGui::TextUnformatted("Coming in launchui1"); break;
+        case Page::Audio: draw_audio(script); break;
+        case Page::Controls: draw_controls(script); break;
+        case Page::Cards: draw_cards(script); break;
+        case Page::Advanced: draw_advanced(script); break;
         }
         ImGui::EndChild();
 
         ImGui::Separator();
+        if (!save_error.empty())
+            text_wrapped(save_error.c_str());
         const float button_width = unit * 5;
         const float buttons_width = 2 * button_width + ImGui::GetStyle().ItemSpacing.x;
         ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max(0.0f, ImGui::GetContentRegionAvail().x - buttons_width));
-        ImGui::BeginDisabled(dialog != nullptr);
+        ImGui::BeginDisabled(dialog != nullptr || !disc_valid || capture >= 0);
         const bool start = ImGui::Button("Start", ImVec2(button_width, 0));
         script.track(Target::Start);
         ImGui::EndDisabled();
         ImGui::SameLine();
+        ImGui::BeginDisabled(dialog != nullptr);
         const bool quit = ImGui::Button("Quit", ImVec2(button_width, 0));
+        script.track(Target::Quit);
+        ImGui::EndDisabled();
         ImGui::End();
-        if (quit || ImGui::IsKeyPressed(ImGuiKey_Escape, false))
+        if (quit || (!dialog && capture < 0 && ImGui::IsKeyPressed(ImGuiKey_Escape, false)))
             return PC_LAUNCHER_QUIT;
-        return start ? PC_LAUNCHER_START : running;
+        if (start) {
+            // A selected image can be replaced after validation while the launcher is open.
+            check_disc();
+            if (disc_valid) {
+                PcUserConfig saved = config;
+                pc_user_config_add_recent(&saved, saved.disc);
+                char error[512];
+                if (config_path &&
+                    ((config.card1[0] && pc_user_disc_path(config_path, config.card1, saved.card1, sizeof(saved.card1)) != 0) ||
+                     (config.card2_path[0] && pc_user_disc_path(config_path, config.card2_path, saved.card2_path, sizeof(saved.card2_path)) != 0))) {
+                    save_error = "A memory card path is too long or cannot be resolved.";
+                    page = Page::Cards;
+                    return running;
+                }
+                if (!config_path || pc_user_config_save(config_path, &saved, error, sizeof(error)) == 0) {
+                    config = saved;
+                    return PC_LAUNCHER_START;
+                }
+                save_error = error;
+            } else {
+                save_error = disc_status;
+                page = Page::Disc;
+            }
+        }
+        return running;
     }
 
     static constexpr int running = 2;
 
 private:
+    void check_disc()
+    {
+        disc_valid = false;
+        if (!config.disc[0]) {
+            disc_status = "Select a CHD or CUE image.";
+            return;
+        }
+#ifdef PC_LAUNCHER_TEST
+        // The scripted UI tests use a one-byte, invented disc fixture. Wrong-disc tests
+        // still run the real checker, and the separate CD test verifies the fingerprint.
+        if (const char *fixture = SDL_getenv("MML_LAUNCHER_TEST_DISC"); fixture && std::strcmp(fixture, config.disc) == 0) {
+            disc_valid = true;
+            disc_status = "Mega Man Legends (USA) disc verified.";
+            return;
+        }
+#endif
+        char error[512];
+        disc_valid = pc_user_disc_check(config.disc, error, sizeof(error)) == 0;
+        disc_status = disc_valid ? "Mega Man Legends (USA) disc verified." : error;
+    }
+
     void set_disc(const char *path)
     {
         if (!fits_disc_field(path)) {
@@ -281,6 +443,8 @@ private:
             return;
         }
         std::strcpy(config.disc, path);
+        check_disc();
+        save_error.clear();
         message.clear();
         browser.shown = false;
     }
@@ -288,22 +452,52 @@ private:
     void draw_disc(SDL_Window *window, Script &script)
     {
         ImGui::TextUnformatted("Disc image");
-        text_wrapped(config.disc[0] ? config.disc : "No disc selected");
+        if (config.disc[0])
+            text_wrapped(config.disc);
+        text_wrapped(disc_status.c_str());
+#ifdef PC_LAUNCHER_TEST
+        if (script.active() && SDL_getenv("MML_LAUNCHER_TEST_EXPECT_BAD") && !disc_valid &&
+            disc_status.find("not a CHD or CUE") != std::string::npos)
+            SDL_SetEnvironmentVariable(SDL_GetEnvironment(), "MML_LAUNCHER_TEST_SAW_BAD", "1", true);
+#endif
         ImGui::BeginDisabled(dialog != nullptr);
         if (ImGui::Button("Browse")) {
             message.clear();
             const auto directory = browse_directory(config, config_path);
+#ifdef PC_LAUNCHER_TEST
             const char *fallback = SDL_getenv("MML_LAUNCHER_FALLBACK");
+#else
+            const char *fallback = nullptr;
+#endif
             if (fallback && std::strcmp(fallback, "1") == 0) {
                 browser.open(directory);
             } else {
                 static constexpr SDL_DialogFileFilter filters[] = {{"Disc images", "chd;cue"}, {"CHD", "chd"}, {"CUE", "cue"}};
                 dialog = std::make_shared<Dialog>(directory);
+#ifdef PC_LAUNCHER_TEST
+                const char *mode = SDL_getenv("MML_LAUNCHER_TEST");
+                if (!mode || std::strcmp(mode, "pending-dialog") != 0)
+#endif
                 SDL_ShowOpenFileDialog(receive_dialog, new std::shared_ptr<Dialog>(dialog), window,
                                        filters, static_cast<int>(std::size(filters)), dialog->location.c_str(), false);
             }
         }
         script.track(Target::Browse);
+        if (!browser.shown && config.recent[0][0]) {
+            if (ImGui::BeginCombo("Recent discs", "Choose a recent image")) {
+                for (const auto &recent : config.recent) {
+                    if (!recent[0])
+                        break;
+                    // User paths may contain the label delimiter ##.
+                    ImGui::PushID(recent);
+                    if (ImGui::Selectable("##recent"))
+                        set_disc(recent);
+                    ImGui::GetWindowDrawList()->AddText(ImGui::GetItemRectMin(), ImGui::GetColorU32(ImGuiCol_Text), recent);
+                    ImGui::PopID();
+                }
+                ImGui::EndCombo();
+            }
+        }
         ImGui::EndDisabled();
         if (dialog)
             ImGui::TextUnformatted("Waiting for the system file picker...");
@@ -372,13 +566,150 @@ private:
         if (ImGui::Checkbox("Fullscreen", &fullscreen))
             config.fullscreen = fullscreen;
         script.track(Target::Fullscreen);
+        const char *items[] = {"Nearest", "Linear"};
+        for (int i = 0; i < 2; ++i) {
+            ImGui::PushID(i);
+            if (ImGui::RadioButton(items[i], config.filter == i))
+                config.filter = static_cast<PcUserFilter>(i);
+            if (i == 1) script.track(Target::Filter);
+            ImGui::PopID();
+            if (i == 0) ImGui::SameLine();
+        }
+        const char *fits[] = {"Fit 4:3", "Integer scale", "Stretch"};
+        for (int i = 0; i < 3; ++i) {
+            if (ImGui::RadioButton(fits[i], config.fit == i))
+                config.fit = static_cast<PcUserFit>(i);
+            if (i == 1) script.track(Target::Fit);
+            if (i != 2) ImGui::SameLine();
+        }
+        int displays = 0;
+        SDL_free(SDL_GetDisplays(&displays));
+        number("Monitor", config.monitor, std::max(displays, config.monitor), script, Target::Monitor);
+        ImGui::TextUnformatted("0 uses the primary monitor.");
+    }
+
+    static void checkbox(const char *label, int &value)
+    {
+        bool enabled = value != 0;
+        if (ImGui::Checkbox(label, &enabled))
+            value = enabled;
+    }
+
+    static void number(const char *label, int &value, int max, Script &script, Target target, int minimum = 1)
+    {
+        ImGui::PushID(label);
+        ImGui::Text("%s: %d", label, value);
+        if (ImGui::Button("-") && value > 0)
+            value = value == minimum ? 0 : value - 1;
+        ImGui::SameLine();
+        if (ImGui::Button("+") && value < max)
+            value = value == 0 ? minimum : value + 1;
+        script.track(target);
+        ImGui::PopID();
+    }
+
+    void draw_audio(Script &script)
+    {
+        ImGui::TextUnformatted("Leave latency at 0 to use the audio backend default.");
+        number("Latency (ms)", config.audio_latency, 180, script, Target::Latency, 20);
+        number("Volume (%)", config.volume, 100, script, Target::Volume);
+        checkbox("Mute", config.mute);
+        script.track(Target::Mute);
+    }
+
+    void binding(int row, bool pad, Script &script)
+    {
+        auto &name = pad ? config.gamepad[row] : config.keyboard[row];
+        std::string label = capture == row && capture_pad == pad ? "Press input..." : (name[0] ? name : "Default");
+        ImGui::PushID(pad);
+        const float reset_width = ImGui::CalcTextSize("Reset").x + 2 * ImGui::GetStyle().FramePadding.x;
+        const float width = std::max(ImGui::GetFontSize() * 2,
+                                     ImGui::GetContentRegionAvail().x - reset_width - ImGui::GetStyle().ItemSpacing.x);
+        if (ImGui::Button((label + "###binding").c_str(), ImVec2(width, 0))) {
+            capture = row;
+            capture_pad = pad;
+        }
+        if (row == 0)
+            script.track(pad ? Target::Pad : Target::Key);
+        ImGui::SameLine();
+        if (ImGui::SmallButton("Reset"))
+            name[0] = 0;
+        if (row == 0 && !pad)
+            script.track(Target::KeyDefault);
+        ImGui::PopID();
+    }
+
+    void draw_controls(Script &script)
+    {
+        ImGui::TextUnformatted(capture >= 0 ? "Press a new input or Esc to cancel." : "Select a binding to capture an input.");
+        if (ImGui::Button("Reset all bindings")) {
+            std::memset(config.keyboard, 0, sizeof(config.keyboard));
+            std::memset(config.gamepad, 0, sizeof(config.gamepad));
+            capture = -1;
+        }
+        script.track(Target::ResetAll);
+        if (ImGui::BeginTable("Bindings", 3, ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_ScrollY, ImVec2(0, 0))) {
+            ImGui::TableSetupColumn("Button", ImGuiTableColumnFlags_WidthFixed);
+            ImGui::TableSetupColumn("Keyboard");
+            ImGui::TableSetupColumn("Gamepad");
+            ImGui::TableSetupScrollFreeze(0, 1);
+            ImGui::TableHeadersRow();
+            for (int row = 0; row < PC_USER_BUTTONS; ++row) {
+                ImGui::PushID(row);
+                ImGui::TableNextRow();
+                ImGui::TableNextColumn();
+                ImGui::TextUnformatted(pc_user_button_name(row));
+                ImGui::TableNextColumn();
+                binding(row, false, script);
+                ImGui::TableNextColumn();
+                binding(row, true, script);
+                ImGui::PopID();
+            }
+            ImGui::EndTable();
+        }
+    }
+
+    void draw_cards(Script &script)
+    {
+        ImGui::InputTextWithHint("Card 1", "Default player card", config.card1, sizeof(config.card1));
+        script.track(Target::Card1);
+        checkbox("Enable card 2", config.card2);
+        script.track(Target::Card2);
+        ImGui::BeginDisabled(!config.card2);
+        ImGui::InputTextWithHint("Card 2", "Default player card", config.card2_path, sizeof(config.card2_path));
+        script.track(Target::Card2Path);
+        ImGui::EndDisabled();
+    }
+
+    void draw_advanced(Script &script)
+    {
+        const bool open = ImGui::BeginCombo("Renderer", config.renderer);
+        if (!open) script.track(Target::Renderer);
+        if (open) {
+            if (ImGui::Selectable("auto", std::strcmp(config.renderer, "auto") == 0))
+                std::strcpy(config.renderer, "auto");
+            for (int i = 0; i < SDL_GetNumRenderDrivers(); ++i) {
+                const char *name = SDL_GetRenderDriver(i);
+                if (name && std::strlen(name) < sizeof(config.renderer) && pc_user_renderer_available(name)) {
+                    if (ImGui::Selectable(name, std::strcmp(config.renderer, name) == 0))
+                        std::strcpy(config.renderer, name);
+                    if (std::strcmp(name, "software") == 0)
+                        script.track(Target::Software);
+                }
+            }
+            ImGui::EndCombo();
+        }
+        checkbox("Skip launcher on startup", config.skip);
+        script.track(Target::Skip);
     }
 
     PcUserConfig &config;
     const char *config_path;
     Page page = Page::Disc;
     Browser browser;
-    std::string message;
+    std::string message, disc_status, save_error;
+    bool disc_valid = false, capture_pad = false;
+    int capture = -1;
     std::shared_ptr<Dialog> dialog;
 };
 
@@ -426,6 +757,22 @@ void style_for_scale(float scale)
 }
 } // namespace
 
+int pc_launcher_should_open(PcLauncherRequest request, int has_disc_argument, int skip, int shift)
+{
+    return request == PC_LAUNCHER_FORCE ||
+           (request == PC_LAUNCHER_AUTO && (shift || (!has_disc_argument && !skip)));
+}
+
+int pc_launcher_shift_held(void)
+{
+    if (!SDL_InitSubSystem(SDL_INIT_VIDEO))
+        return false;
+    SDL_PumpEvents();
+    const bool held = (SDL_GetModState() & SDL_KMOD_SHIFT) != 0;
+    SDL_QuitSubSystem(SDL_INIT_VIDEO);
+    return held;
+}
+
 int pc_launcher_run(PcUserConfig *config, const char *config_path, char *err, size_t size)
 {
     auto fail = [err, size](const char *what, const char *detail) {
@@ -446,7 +793,7 @@ int pc_launcher_run(PcUserConfig *config, const char *config_path, char *err, si
     Session session;
     session.sdl = SDL_InitSubSystem(flags);
     if (!session.sdl)
-        return fail("SDL init", SDL_GetError());
+        return fail("SDL_Init", SDL_GetError());
     session.window = SDL_CreateWindow("Mega Man Legends Launcher", 800, 520,
                                       SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_RESIZABLE);
     if (!session.window)
@@ -477,13 +824,19 @@ int pc_launcher_run(PcUserConfig *config, const char *config_path, char *err, si
 
     Shell shell(*config, config_path);
     float scale = 0;
+#ifdef PC_LAUNCHER_TEST
     const char *screenshot = SDL_getenv("MML_LAUNCHER_SCREENSHOT");
+#else
+    const char *screenshot = nullptr;
+#endif
     for (;;) {
         SDL_Event event;
         while (SDL_PollEvent(&event)) {
+            if (shell.capture_event(event))
+                continue;
             ImGui_ImplSDL3_ProcessEvent(&event);
-            if (event.type == SDL_EVENT_QUIT ||
-                (event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED && event.window.windowID == SDL_GetWindowID(session.window)))
+            if (shell.closing_allowed() && (event.type == SDL_EVENT_QUIT ||
+                (event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED && event.window.windowID == SDL_GetWindowID(session.window))))
                 return PC_LAUNCHER_QUIT;
         }
         const float new_scale = std::max(1.0f, SDL_GetWindowDisplayScale(session.window) /
@@ -495,7 +848,7 @@ int pc_launcher_run(PcUserConfig *config, const char *config_path, char *err, si
 
         ImGui_ImplSDLRenderer3_NewFrame();
         ImGui_ImplSDL3_NewFrame();
-        script.begin_frame(io);
+        script.begin_frame(io, session.window, shell.pending_dialog());
         ImGui::NewFrame();
         const int result = shell.draw(session.window, script);
         ImGui::Render();

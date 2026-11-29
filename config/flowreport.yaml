@@ -20,9 +20,14 @@ thresholds:
   gates_failed_in_a_row: 2       # this many gates in a row ended GATE60 FAILED
   progress_done_drop: 0          # MATCHING + FAKEMATCH functions fell by more than this between the last two docs/progress.csv rows (m7-demtrip1)
 
-# A new alert is reported at once; one that keeps holding is reported again after this many hours (the three m7-flowalert1 alerts above:
-# every 30 minutes, REALERT_MINUTES in tools/flowreport.py).
+# A new alert is reported at once. An alert that stays active repeats after this many hours unless it has a per-key interval.
 realert_hours: 6
+# Per-key repeat intervals are positive whole minutes. Omitted keys use the built-in defaults (30 minutes for these three)
+# or realert_hours if the key has no built-in interval.
+realert_minutes:
+  coder_starved_minutes: 120
+  coder_type_queue_below: 30
+  orch_context_tokens: 30
 
 # The database (ORCH/flow.db) keeps every run for this many days; older runs are thinned to the last run of each local day (with its
 # metrics). Alert episodes and events are never thinned.

@@ -1,6 +1,6 @@
 /* The PC game program's entry point (docs/pc-port.md, "Closure" and "pc_game start-up"; M7 tasks 8 and 10).
  *
- *     pc_game [--play [--headless]] [--cue FILE | --chd FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--rammask FILE [--ramowned FILE]] [--checkpoints N] [--margin N]]
+ *     pc_game [--play [--headless]] [--launcher | --no-launcher] [--cue FILE | --chd FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--rammask FILE [--ramowned FILE]] [--checkpoints N] [--margin N]]
  *             [--window [--scale N] [--fullscreen] [--audio-latency MS] [--test-late FIRST:COUNT:US]...] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...
  *             [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps] [--perf-log FILE]
  *             [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--trace-state] [--trace-sound]
@@ -177,6 +177,9 @@
 #include "../psyq/libsnd_seq.h"
 #include "wav_out.h"
 #include "user_config.h"
+#ifdef PC_GAME_LAUNCHER
+#include "../launcher/launcher.h"
+#endif
 #include "video.h"
 
 #include <limits.h>
@@ -226,7 +229,7 @@ static void close_audio(void) {
 
 static int usage(const char *why) {
     fprintf(stderr, "pc_game: setup error: %s\n", why);
-    fprintf(stderr, "usage: pc_game [--play [--headless]] [--cue FILE | --chd FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--rammask FILE [--ramowned FILE]] [--checkpoints N] [--margin N]]\n"
+    fprintf(stderr, "usage: pc_game [--play [--headless]] [--launcher | --no-launcher] [--cue FILE | --chd FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--rammask FILE [--ramowned FILE]] [--checkpoints N] [--margin N]]\n"
                     "                [--window [--scale N] [--fullscreen] [--audio-latency MS] [--test-late FIRST:COUNT:US]...] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...\n"
                     "                [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps] [--perf-log FILE]\n"
                     "                [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--pad-phase-trace FILE] [--trace-state] [--trace-sound]\n"
@@ -692,6 +695,9 @@ int main(int argc, char **argv) {
     PcUserConfig user_config;
     int player = argc == 1, headless = 0, config_created = 0;
 
+#ifdef PC_GAME_LAUNCHER
+    PcLauncherRequest launcher_request = PC_LAUNCHER_AUTO;
+#endif
     CardOpt card[2] = {{NULL, 0, 0}, {NULL, 0, 0}};
 
     pc_frontend_options_init(&fe_opts);
@@ -704,6 +710,16 @@ int main(int argc, char **argv) {
     for (i = 1; i < argc; i++) {
         if (strcmp(argv[i], "--play") == 0) {
             player = 1;
+#ifdef PC_GAME_LAUNCHER
+        } else if (strcmp(argv[i], "--launcher") == 0 || strcmp(argv[i], "--no-launcher") == 0) {
+            if (launcher_request != PC_LAUNCHER_AUTO) {
+                return usage("give only one --launcher or --no-launcher");
+            }
+            launcher_request = strcmp(argv[i], "--launcher") == 0 ? PC_LAUNCHER_FORCE : PC_LAUNCHER_BYPASS;
+            if (launcher_request == PC_LAUNCHER_FORCE || argc == 2) {
+                player = 1;
+            }
+#endif
         } else if (strcmp(argv[i], "--headless") == 0) {
             headless = 1;
         } else if (strcmp(argv[i], "--fullscreen") == 0) {
@@ -1133,10 +1149,39 @@ int main(int argc, char **argv) {
         return usage("--headless needs --play and excludes --window");
     }
     if (player) {
+        int *create_config = &config_created;
+#ifdef PC_GAME_LAUNCHER
+        if (headless && launcher_request == PC_LAUNCHER_FORCE) {
+            return usage("--launcher needs a window");
+        }
+        if (!headless && launcher_request != PC_LAUNCHER_BYPASS) {
+            create_config = NULL;
+        }
+#endif
         if (pc_user_paths(&user_paths, err, sizeof(err)) != 0 ||
-            pc_user_config_load(user_paths.config, &user_config, &config_created, err, sizeof(err)) != 0) {
+            pc_user_config_load(user_paths.config, &user_config, create_config, err, sizeof(err)) != 0) {
             return setup_error("player settings", err);
         }
+#ifdef PC_GAME_LAUNCHER
+        if (!headless && pc_launcher_should_open(launcher_request, disc_option, user_config.skip,
+                launcher_request == PC_LAUNCHER_AUTO && (disc_option || user_config.skip) && pc_launcher_shift_held())) {
+            int result;
+            if (disc_option && pc_user_resolve_path(cue, user_config.disc) != 0) {
+                return setup_error("launcher disc path", cue);
+            }
+            result = pc_launcher_run(&user_config, user_paths.config, err, sizeof(err));
+            if (result < 0) {
+                return setup_error("launcher", err);
+            }
+            if (result == PC_LAUNCHER_QUIT) {
+                return 0;
+            }
+            cue = user_config.disc;
+        } else if (!create_config && access(user_paths.config, F_OK) != 0 && errno == ENOENT &&
+                   pc_user_config_load(user_paths.config, &user_config, &config_created, err, sizeof(err)) != 0) {
+            return setup_error("player settings", err);
+        }
+#endif
         fe_opts.window = !headless;
         if (!headless) {
             fe_opts.player_config = &user_config;

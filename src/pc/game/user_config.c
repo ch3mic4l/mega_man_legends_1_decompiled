@@ -1,5 +1,5 @@
 /* The player's INI file. The parser and writer share the same key and value rules. */
-#define _POSIX_C_SOURCE 200809L
+#define _XOPEN_SOURCE 700
 #include "user_config.h"
 
 #include <ctype.h>
@@ -113,7 +113,7 @@ static int number(const char *value, int low, int high) {
     char *end;
     long n;
 
-    if (!isdigit((unsigned char)value[0])) return -1;
+    if (!isdigit((unsigned char)*value)) return -1;
     errno = 0;
     n = strtol(value, &end, 10);
     return errno != 0 || *end != 0 || n < low || n > high ? -1 : (int)n;
@@ -155,14 +155,14 @@ static int unquote(const char *value, char decoded[PC_USER_PATH_MAX]) {
 static int parse_path(const char *path, const char *value, char *out, int quotes, int empty_ok) {
     char decoded[PC_USER_PATH_MAX];
 
-    out[0] = 0;
-    if (quotes && value[0] == '"') {
+    *out = 0;
+    if (quotes && *value == '"') {
         if (unquote(value, decoded) != 0) return 0;
         value = decoded;
     }
-    if (value[0] == 0) return empty_ok;
+    if (*value == 0) return empty_ok;
     if (pc_user_disc_path(path, value, out, PC_USER_PATH_MAX) == 0) return 1;
-    out[0] = 0;
+    *out = 0;
     return 0;
 }
 
@@ -175,7 +175,7 @@ static int apply_value(PcUserConfig *config, Field field, const char *path, cons
         case NUMBER:
             i = number(value, field.low, field.high);
             *(int *)out = i < 0 ? field.fallback : i;
-            return i >= 0;
+            return i >= 0 || (field.low > field.fallback && strcmp(value, "0") == 0);
         case FULLSCREEN:
             i = strcmp(value, "true") == 0 || strcmp(value, "1") == 0;
             *(int *)out = i;
@@ -193,11 +193,15 @@ static int apply_value(PcUserConfig *config, Field field, const char *path, cons
             strcpy(out, i ? value : "auto");
             return i;
         case DISC:
-            return parse_path(path, value, out, quoted_disc, quoted_disc && value[0] == '"');
+            return parse_path(path, value, out, quoted_disc, quoted_disc && *value == '"');
         case PATH:
             return parse_path(path, value, out, 1, 1);
         case BINDING:
-            i = value[0] != 0 && strlen(value) < PC_USER_BINDING_MAX;
+            if (strcmp(value, "default") == 0) {
+                *(char *)out = 0;
+                return 1;
+            }
+            i = *value != 0 && strlen(value) < PC_USER_BINDING_MAX;
             strcpy(out, i ? value : "");
             return i;
     }
@@ -207,7 +211,7 @@ static int apply_value(PcUserConfig *config, Field field, const char *path, cons
 typedef struct ConfigLine {
     struct ConfigLine *next;
     size_t length, start, end;
-    int key, quoted_disc;
+    int key, quoted_disc, section_anchor;
     char text[];
 } ConfigLine;
 
@@ -252,10 +256,11 @@ static void parse_line(PcUserConfig *config, ParseState *state, const char *path
         state->section = UNKNOWN_SECTION;
         if (length >= 2 && key[length - 1] == ']') {
             key[length - 1] = 0;
-            int i = choice(key + 1, sections, SECTION_COUNT);
+            int i = choice(++key, sections, SECTION_COUNT);
             if (i >= 0) state->section = (Section)i;
         }
         if (state->section == UNKNOWN_SECTION) warning(diag, lineno, "section");
+        else if (line != NULL) line->section_anchor = 1;
         return;
     }
     eq = strchr(key, '=');
@@ -263,9 +268,10 @@ static void parse_line(PcUserConfig *config, ParseState *state, const char *path
         warning(diag, lineno, "line (expected key=value)");
         return;
     }
-    *eq = 0;
+    if (line != NULL) line->section_anchor = 1;
+    *eq++ = 0;
     key = trim(key);
-    value = trim(eq + 1);
+    value = trim(eq);
     for (field_index = 0; field_index < FIELD_COUNT; field_index++) {
         Field field = field_at(field_index);
         if (field.section != state->section || strcmp(field.name, key) != 0) continue;
@@ -304,7 +310,7 @@ static int read_config(FILE *file, const char *path, PcUserConfig *config, Confi
         }
         parse_line(config, &state, path, ++lineno, preserve == NULL, raw, (size_t)len, line);
         if (preserve != NULL) {
-            if (state.section < SECTION_COUNT) preserve->sections[state.section] = line;
+            if (line->section_anchor && state.section < SECTION_COUNT) preserve->sections[state.section] = line;
             if (line->key >= 0) preserve->keys[line->key] = line;
         }
     }
@@ -335,6 +341,7 @@ int pc_user_config_load(const char *path, PcUserConfig *config, int *created, ch
     if (created != NULL) *created = 0;
     file = fopen(path, "rb");
     if (file == NULL && errno == ENOENT) {
+        if (created == NULL) return 0;
         if (pc_user_ensure_parent(path, err, size) != 0) return -1;
         file = fopen(path, "wx");
         if (file != NULL) {
@@ -343,7 +350,7 @@ int pc_user_config_load(const char *path, PcUserConfig *config, int *created, ch
                 snprintf(err, size, "cannot write config %s", path);
                 return -1;
             }
-            if (created != NULL) *created = 1;
+            *created = 1;
             return 0;
         }
         if (errno == EEXIST) file = fopen(path, "rb");
@@ -367,7 +374,7 @@ void pc_user_config_add_recent(PcUserConfig *config, const char *disc) {
     if (pc_user_resolve_path(disc, resolved) != 0) return;
     for (size_t i = 0; i < PC_USER_RECENT_MAX && count < PC_USER_RECENT_MAX - 1; i++) {
         const char *entry = config->recent[i];
-        if (entry[0] == 0 ||
+        if (*entry == 0 ||
             (pc_user_resolve_path(entry, previous) == 0 && strcmp(resolved, previous) == 0)) continue;
         if (i != count) strcpy(config->recent[count], entry);
         count++;
@@ -379,7 +386,7 @@ void pc_user_config_add_recent(PcUserConfig *config, const char *disc) {
 
 static int path_needs_quotes(const char *value) {
     size_t len = strlen(value);
-    return len && (isspace((unsigned char)value[0]) || isspace((unsigned char)value[len - 1]) ||
+    return len && (isspace((unsigned char)*value) || isspace((unsigned char)value[len - 1]) ||
                    strpbrk(value, "\r\n") != NULL);
 }
 
@@ -441,7 +448,7 @@ static int value_text(const PcUserConfig *config, Field field, char out[INI_LINE
     if (memchr(value, 0, capacity) == NULL) return -1;
     if (field.kind == RENDERER && !pc_user_renderer_available(value)) return -1;
     if (field.kind == BINDING && path_needs_quotes(value)) return -1;
-    strcpy(out, value);
+    strcpy(out, field.kind == BINDING && !*value ? "default" : value);
     return 0;
 }
 
@@ -468,10 +475,10 @@ static void write_value(ConfigWrite *out, const char *value, int quoted) {
 }
 
 static int quote_value(ConfigWrite *out, Field field, const char *value, int marked) {
-    if (field.kind == PATH) return path_needs_quotes(value) || value[0] == '"';
+    if (field.kind == PATH) return path_needs_quotes(value) || *value == '"';
     if (field.kind != DISC) return 0;
     if (marked) return 1;
-    if (path_needs_quotes(value) || value[0] == 0) {
+    if (path_needs_quotes(value) || *value == 0) {
         begin_line(out);
         fprintf(out->file, "%s%s", QUOTED_DISC, out->eol);
         return 1;
@@ -521,7 +528,9 @@ static void write_config(const ConfigFile *source, ConfigWrite *out) {
 static int replace_config(const char *path, const ConfigFile *source, ConfigWrite *out, mode_t mode, int use_template) {
     char tmp[PC_USER_PATH_MAX];
     const char *slash = strrchr(path, '/');
-    int n = snprintf(tmp, sizeof(tmp), "%.*s.mml-config.XXXXXX", slash != NULL ? (int)(slash - path + 1) : 0, path);
+    int prefix = slash == NULL ? 0 : (int)(slash - path);
+    if (slash != NULL) ++prefix;
+    int n = snprintf(tmp, sizeof(tmp), "%.*s.mml-config.XXXXXX", prefix, path);
     if (n < 0 || (size_t)n >= sizeof(tmp)) {
         errno = ENAMETOOLONG;
         return -1;
@@ -554,7 +563,17 @@ int pc_user_config_save(const char *path, const PcUserConfig *config, char *err,
     PcUserConfig before;
     ConfigFile source = {0};
     ConfigWrite out = {.at_line_start = 1};
-    FILE *file = fopen(path, "rb");
+    struct stat link;
+    char *target = NULL;
+    if (lstat(path, &link) == 0 && S_ISLNK(link.st_mode)) {
+        target = realpath(path, NULL);
+        if (target == NULL) {
+            snprintf(err, size, "cannot resolve config %s: %s", path, strerror(errno));
+            return -1;
+        }
+    }
+    const char *destination = target != NULL ? target : path;
+    FILE *file = fopen(destination, "rb");
     int result = -1, changed = 0, exists = file != NULL;
     mode_t mode = 0600;
 
@@ -594,10 +613,11 @@ int pc_user_config_save(const char *path, const PcUserConfig *config, char *err,
     if (!exists && pc_user_ensure_parent(path, err, size) != 0) goto done;
 
     out.eol = source.eol != NULL ? source.eol : "\n";
-    result = replace_config(path, &source, &out, mode, !changed);
+    result = replace_config(destination, &source, &out, mode, !changed);
     if (result != 0) snprintf(err, size, "cannot save config %s: %s", path, strerror(errno));
 
 done:
+    free(target);
     for (int i = 0; i < FIELD_COUNT; i++) free(out.values[i]);
     while (source.first != NULL) {
         ConfigLine *line = source.first;
