@@ -733,7 +733,8 @@ only, so the second call of the game's pair (both 0x40) leaves the level unchang
 
 **R-Q4 (2026-11-28):** S20 uses [continuous CPU-clocked Redux with patch 0007](#r4a-continuous-live-reference-m7-r4live1)
 because it agrees with the console's terminal ENDX and ENVX reads (R-Q3 disc v3).
-The corrected reference measured **151/166** active RMS channel-windows within ±1 dB and 21/21 bands per channel.
+With the [R-Q5 cadence correction](#s20-reference-cadence-m7-s20scale1), the reference measures **149/166**
+active RMS channel-windows within ±1 dB and 21/21 bands per channel.
 **S20 remains FAIL and blocks the 1.0 release.**
 
 The registers (R1), work area's cells (R3), and emulated-clock mixed audio (R4 tap) are measured (above).
@@ -1690,8 +1691,10 @@ or mismatched opening. Use the trace from the same native run:
 The selected sample is 9,827,533 at native vblank 13371. The acceptance window is
 `[9827533, 10268533)`. The uninstrumented and traced native WAVs are byte-identical. Production
 uses the voice's first-frame EON latch (option a) with the existing floor, alignment and tolerances.
+The comparator defaults to the [R-Q5 cadence correction](#s20-reference-cadence-m7-s20scale1) after verifying
+the original WAV. Use `--no-cadence-scale` to reproduce the original reference timing.
 
-In the original stock measurement the live tap completed 12,399,059 stereo frames. At the former state boundary, Redux vsync 14580,
+In the historical unscaled measurement below the live tap completed 12,399,059 stereo frames. At the former state boundary, Redux vsync 14580,
 the retail CPU read `0x7fff` at both `0x1f801c6c` (voice 6 ENVX) and `0x1f801c8c` (voice 8 ENVX).
 The first Redux jingle key is sample 10,949,145, and the following 441,000 frames have zero CD
 contribution on both channels.
@@ -2445,7 +2448,7 @@ at a fresh play and clamping can hide timing errors across longer scores
 and overlapping sequences. The proposal adopts Redux's measured
 149.978-tick vblank for the sequencer/audio clock only and retains the
 150-tick game vblank. On the console the sequencer ticks on the vblank
-interrupt ([D9 plan](sound-d9-plan.md#l51)), so option 1 would decouple
+interrupt ([D9 plan](sound-d9-plan.md#clock-tie-in)), so option 1 would decouple
 the audio clock from the game's 150-tick vblank. The user chose option 4
 on 2026-11-29 (R-Q5), scaling the S20 reference. A production clock under
 option 1 would carry Redux phase across
@@ -2453,3 +2456,44 @@ starts, rewinds and overlapping sequences and preserve the order of
 game-visible ENVX reads and key shadow updates alongside direct and CD
 audio.
 The private trials and local logs are under `build/pc/r4subtick2/`.
+
+### S20 reference cadence (m7-s20scale1)
+
+R-Q5 (2026-11-29) stretches the continuous R-Q4 Redux recording about
+the existing global envelope anchor by exactly 564,480/564,398. The
+comparator verifies the original WAV against the terminal-readback
+record in `libsnd.json`, then resamples the comparison interval with a
+normalized 32-tap Hann-windowed sinc. The pitch drops by 0.0145%, about
+0.25 cent within 400-cent bands. The native window starts at sample
+9,827,533 and runs for ten seconds. The selected Redux region contains
+sequenced audio and its reverb tail, with zero CD signal in both
+component channels. The R4c first-stage-KON comparison uses its own
+90-second path.
+
+| Redux reference | Cadence scale | RMS within ±1 dB | RMS range | Bands within ±3 dB (L/R) | S20 |
+| --- | --- | ---: | --- | --- | --- |
+| Fresh R-Q4 WAV | Off | 149/166 | −1.18 to +1.54 dB | 21/21 each | FAIL |
+| Fresh R-Q4 WAV | On | 149/166 | −1.18 to +1.52 dB | 21/21 each | FAIL |
+| Archived r4subtick2 WAV | Off | 151/166 | −1.18 to +1.50 dB | 21/21 each | FAIL |
+| Archived r4subtick2 WAV | On | 151/166 | −1.18 to +1.45 dB | 21/21 each | FAIL |
+
+The fresh reference and its `libsnd.json` are under `build/pc/s20scale1/`.
+The unscaled WAV has SHA-256
+`b2ffa043ed0cbef59929324edbdde2cf89031765c5d090e2652da4249827ab47`.
+The archived WAV under `build/pc/r4subtick2/` has SHA-256
+`a3495e2150fbcd9944ee5c5adc679e0fc02219ddf6eb8225fd014bb6effaf173`
+and predates WAV binding in `libsnd.json`. The two references have the
+same sample indices for the 15 KON groups, with different voice masks at
+groups 8 and 9 (fresh `0x3800`/`0x5800`, archived `0x1880`/`0x6080`).
+Their early PCM differs, including the two extra left-channel misses
+at +2.8 s and +3.0 s on the fresh reference.
+
+The first gap between KON groups is 735 samples on native and 747 on
+Redux. Scaling adds about 0.11 sample to the Redux gap. On the archived
+reference, the earlier second-KON delay control recovered 13 judged
+windows and the exact relative KON replay passed. The fresh scaled run
+still misses on the left at +2.8, +3.0, +3.1, +5.8, +6.3, +7.5 and +8.2 s,
+and on the right at +3.6, +5.1, +5.9, +6.0, +6.2 and +7.8 through +8.2 s.
+The left +8.2 s wet tail fails the floor rule (native −59.03 dBFS,
+scaled Redux −60.08 dBFS). The opening write phase and the tail remain
+visible after the cadence correction. S20 PASS remains a 1.0 tag gate.

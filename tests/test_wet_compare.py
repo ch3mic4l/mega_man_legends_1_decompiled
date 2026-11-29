@@ -25,6 +25,24 @@ def test_s20_acceptance_constants():
                           2000, 2500, 3150, 4000, 5000, 6300, 8000, 10000)
 
 
+def test_s20_cadence_aligns_tick_events():
+    anchor = 57
+    ticks = (10, 100, 450, 550)
+    redux_events = [round(tick * 564398 / 768) for tick in ticks]
+    native_events = [tick * 735 for tick in ticks]
+    redux = [0] * (anchor + 10 * RATE)
+    for event in redux_events:
+        redux[anchor + event] = 10000
+    scaled, inverted = wc.scale_reference((redux, [-x for x in redux]), anchor, 0, 10 * RATE)
+
+    for raw, expected, drift in zip(redux_events, native_events, (1, 11, 48, 59)):
+        actual = max(range(expected - 2, expected + 3), key=scaled.__getitem__)
+        assert expected - raw == drift
+        assert redux[anchor + raw] == 10000
+        assert abs(actual - expected) <= 1 and scaled[actual] > 6000
+        assert inverted[actual] == -scaled[actual]
+
+
 def signal(seconds, seed):
     """A burst train with a decaying tail: noise bursts every 0.25 s, so the envelope has one best alignment."""
     rng = random.Random(seed)
@@ -98,21 +116,37 @@ def test_redux_reference_provenance(tmp_path, capsys, require, case, reason):
         assert lines == [f"wet-compare: {verdict} ({reason})"]
 
 
-def test_jingle_window_starts_at_the_measured_sample_and_lasts_exactly_ten_seconds(tmp_path, monkeypatch, capsys):
+@pytest.mark.parametrize("opt_out", [False, True])
+def test_jingle_window_start_duration_and_cadence(tmp_path, monkeypatch, capsys, opt_out):
     key = 1723  # Deliberately off the 10 ms and vblank grids.
-    args = setup(tmp_path, lambda s: s)[:-4] + ["--jingle-key-sample", str(key)]
+    wav = tmp_path / "r.wav"
+    native_wav = tmp_path / "n.wav"
+    record = tmp_path / "libsnd.json"
+    write(wav, [1000, 2000])
+    native_wav.touch()
+    original = wav.read_bytes()
+    record.write_text(json.dumps({"s20_reference": {
+        "terminal_readback": True, "wav_sha256": hashlib.sha256(original).hexdigest(),
+    }}))
+    args = ["--native", str(native_wav), "--redux", str(wav), "--redux-json", str(record),
+            "--jingle-key-sample", str(key), "--require"]
     samples = range(key + 10 * RATE)
-    monkeypatch.setattr(wc, "read_wav", lambda path: (samples, samples))
+    read_wav = wc.read_wav
+    monkeypatch.setattr(wc, "read_wav", lambda path, stream=None:
+                        (samples, samples) if path == native_wav else read_wav(path, stream))
 
-    def check_window(redux, native, start, end, floor, realign_ms):
+    def check_window(redux, native, start, end, floor, realign_ms, *, cadence_scale):
         assert round(start * RATE) == key
         assert round(end * RATE) == key + 10 * RATE
         assert floor == -60
         assert realign_ms == 0
+        assert cadence_scale is not opt_out
+        assert redux == ([1000, 2000], [1000, 2000])
         return True, []
 
     monkeypatch.setattr(wc, "compare", check_window)
-    assert wc.main(args) == 0
+    assert wc.main(args + (["--no-cadence-scale"] if opt_out else [])) == 0
+    assert wav.read_bytes() == original
     assert "native samples [1723, 442723)" in capsys.readouterr().out
 
 
@@ -144,7 +178,7 @@ def test_jingle_trace_selects_the_first_game_over_key_group(tmp_path, monkeypatc
         path.touch()
     samples = range(1723 + 10 * RATE)
     monkeypatch.setattr(wc, "read_wav", lambda path: (samples, samples))
-    monkeypatch.setattr(wc, "compare", lambda *args: (True, []))
+    monkeypatch.setattr(wc, "compare", lambda *args, **kwargs: (kwargs["cadence_scale"], []))
     assert wc.main(["--native", str(paths[0]), "--redux", str(paths[1]), "--jingle-trace", str(trace)]) == 0
     assert "native samples [1723, 442723)" in capsys.readouterr().out
 

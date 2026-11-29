@@ -3017,6 +3017,8 @@ Every earlier row re-checked with the fix (the default `cpu`; "before" is m7-inp
 
 **Acknowledged deviations of the default** (until a real-console measurement exists):
 - **The vblank period**: 150 ticks against Redux's 149.978 (564,398 cycles) and psx-spx's 150.43 (59.826 Hz); the three disagree, and the user kept 150.
+  S20 stretches the Redux R4a comparison reference by 564,480/564,398 (R-Q5 option 4, 2026-11-29).
+  [S20 cadence correction](sound-d9-reverb.md#s20-reference-cadence-m7-s20scale1).
   Its edges: Clozer's CD finish 11 one pass early (PC 5065 against 5066, `Game_work` from 5067; "Clozer's finish 11" above), Clozer's
   `rand_calls` from pass 5354, and finish 24 of cdlag2's script one pass early (6136 against 6137, `cd` 24 against 23 at 6137; "Finish 24"
   above; acknowledged by "Orchestrator 2026-11-11 12:25", `docs/lane-rules-route.md` [R4]). A scratch 149.978-tick vblank closes all three (inphase1, inphase3; not landed).
