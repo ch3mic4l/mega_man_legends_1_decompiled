@@ -4,6 +4,7 @@
 .equ CARD_BLOCK, 8192
 .equ CARD_SECTOR, 128
 .equ CREATE_ONE_BLOCK, 0x10202  /* one block, create-only, write */
+.equ NO_EVENT, -1              /* valid event handles start at 0xf1000000 */
 .equ BLUE,    0x02ff0000       /* GP0(02h): BGR */
 .equ GREEN,   0x0200ff00
 .equ RED,     0x020000ff
@@ -84,18 +85,26 @@ card_save:
     bios    0xb0, 0x5b          /* let the Pad/Card handler acknowledge VBlank */
     nop
 
+    li      $a0, 1              /* EnterCriticalSection for OpenEvent */
+    syscall
+    nop
     li      $a0, 0xf0000011     /* low-level hardware card events */
     li      $a1, 0x2000         /* NEW */
     li      $a2, 0x2000         /* polling mode, no callback */
     move    $a3, $zero
     bios    0xb0, 0x08          /* OpenEvent */
     move    $s4, $v0
-    bltz    $s4, start_preflight /* optional diagnostics */
+    li      $t0, NO_EVENT
+    beq     $s4, $t0, end_event_setup
     move    $a0, $s4
     bios    0xb0, 0x0c          /* EnableEvent */
     nop
 
-start_preflight:
+end_event_setup:
+    li      $a0, 2              /* ExitCriticalSection */
+    syscall
+    nop
+
     /* Read-only preflight before _bu_init and file open, which can write
      * a reserved card-change test frame.
      * The card-change flag can remain set until a write. Permit it per read.
@@ -117,7 +126,8 @@ read_directory:
     move    $a0, $zero
     bios    0xb0, 0x5d          /* _card_wait */
     move    $s5, $v0
-    bltz    $s4, check_wait
+    li      $t0, NO_EVENT
+    beq     $s4, $t0, check_wait
     move    $a0, $s4
     bios    0xb0, 0x0b          /* TestEvent: NEW is separate from status */
     nop
@@ -207,7 +217,8 @@ more_entries:
     bnez    $t0, read_directory
     nop
 
-    bltz    $s4, init_filesystem
+    li      $t0, NO_EVENT
+    beq     $s4, $t0, init_filesystem
     move    $a0, $s4
     bios    0xb0, 0x09          /* CloseEvent before BIOS filesystem I/O */
     nop
