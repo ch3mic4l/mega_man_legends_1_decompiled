@@ -303,13 +303,15 @@ STATIC_ASSERT(STG_OFF(St1eScroll, h) == 6, st1escroll_h);
 
 /* State 1 of D_801058DC draws three
  * sprites per row of Stg_scroll_sprite_data, advances a line every 18 frames and ends at row 0xA5.
- * PC guards the asm's dead list[row - 1][3] read at row zero; the unguarded C is UB.
+ * At row zero the preceding height byte belongs to the last sprite in the same RAM object.
  * The existing st1e_Stg_scroll_sprite_list fixture covers this scrolling body and its sprite stores. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(parked-const, edited body): the predecessor read keeps the four-byte row stride in a local (ruling 2026-11-01). */
 void Stg_scroll_sprite_list(StgRec *obj) {
     St1eScroll *scroll = (St1eScroll *)((u8 *)obj + 0x28); /* PS1-layout */
+    /* The loop sign-extends row with sll/sra after decrement. Widening changes 63 lines and shrinks 512 to 484 bytes. */
     s16 row = scroll->row;
-    u16 line_in_row = scroll->h;
+    u32 line_in_row = scroll->h;
+    s32 row_stride;
     s32 y = 0x102 - scroll->frame % 18;
 
     if (row >= 0) {
@@ -322,13 +324,13 @@ void Stg_scroll_sprite_list(StgRec *obj) {
             Stg_draw_scroll_sprite(0, Stg_scroll_sprite_data.list[row][0], row_y);
             Stg_draw_scroll_sprite(1, Stg_scroll_sprite_data.list[row][1], row_y);
             Stg_draw_scroll_sprite(2, Stg_scroll_sprite_data.list[row][2], row_y);
-            if (row > 0)
-                line_in_row = Stg_scroll_sprite_data.list[row - 1][3];
+            row_stride = sizeof(Stg_scroll_sprite_data.list[0]);
+            line_in_row = *PS1_P(u8, PS1_A(&Stg_scroll_sprite_data.list[0][3]) + (row - 1) * row_stride);
             row--;
             y = row_y - 18;
         } while (row >= 0);
     }
-    scroll->frame += 1;
+    scroll->frame = (u32)scroll->frame + 1;
     if (scroll->frame % 18 == 0) {
         if (Stg_scroll_sprite_data.list[scroll->row][3] == 0) {
             scroll->row = scroll->row + 1;
@@ -344,9 +346,7 @@ void Stg_scroll_sprite_list(StgRec *obj) {
     if (scroll->row >= 0xA5)
         obj->f08 = 2;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text_80102AFC", Stg_scroll_sprite_list);
-#endif
+
 
 void func_80031988(u8 *arg0);
 extern u8 D_800C4C4D;
