@@ -2016,54 +2016,50 @@ void Stg_spawn_downtown_actor_shot(StgRec *rec) {
 s32 func_800302E4(u8 *, u8 *);
 void Stage_idx_damage_hit_mask(s32 a, s32 b);
 
-/* Called by St05_step_ground_wave_states on even counts: spawns fx kind 7 on the ground ahead of the record (distance (state + 4) << 6 along
- * f56 + 0x800). Clears mask 0x40 of f440 (ends the wave) when it is past range (state >= 0x3D), when func_80049C54 hits a tile
- * (then Stage_idx_damage_hit_mask(hit, 0x190)) or when the height probe is below -0x80. With no fx record it still probes address 0x24 (aborts on PC). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the defined plain form is 39 lines off / score 426, 440 B against
- * 440 B, so the closer-only task rule retains this early flag pointer and reused
- * address/cosine local. The new fixture checks successful allocation and kills
- * the state-boundary mutant; allocation failure is a separately recorded abort. */
+/* On even wave counts, spawn a ground effect ahead of the actor. When allocation
+ * fails the original still probes low RAM +0x24 and reads slot byte +1 on the
+ * height path. Range, a damaging hit, or height below -0x80 ends the wave. */
+/* FAKEMATCH(addr-across-call, ps1-split, edited body): f440's early address survives multiple calls (D7, 2026-11-11). The four-byte threshold read at +0x520 and the unset position halfword use the R1/R2 macros (2026-11-19). */
 void St05_step_ground_wave(StgRec *rec) {
     StgFx *effect;
-    s32 pos; /* PS1 address of the new effect's position (+0x14), 0 while there is no effect; it also holds the rcos result meanwhile (one variable for both, as the original's register allocation has it) */
-    StgPos position;
+    s32 sample; /* Consume the cosine first, then reuse the local for the probe address. */
+    StgPos position_storage;
+    StgPos *position = &position_storage;
     s32 hit_mask;
     s32 radial_product;
-    u16 *flags = &rec->f440; /* the flag word's address taken up front, held in a register across the calls: needed for the match */
+    u16 *flags = &rec->f440;
 
-    pos = 0;
+    sample = 0;
     effect = (StgFx *)func_80031618();
     if (effect != NULL) {
         effect->kind = 7;
         effect->f2 = 0x80;
         effect->f3 = 0xFE;
-        pos = rcos(rec->f56 + 0x800);
-        PS1_RESIDUE(position.w);
+        sample = rcos(rec->f56 + 0x800);
+        PS1_RESIDUE(position_storage.w);
         radial_product = rsin(rec->f56 + 0x800) * (rec->state + 4);
-        position.x = rec->pos.x + (radial_product >> 6);
-        position.y = -1;
-        position.z = rec->pos.z + ((pos * (rec->state + 4)) >> 6);
-        pos = (s32)PS1_A(effect) + 0x14;
-        effect->f38 = position;
+        position->x = rec->pos.x + (radial_product >> 6);
+        position->y = -1;
+        position->z = rec->pos.z + ((sample * (rec->state + 4)) >> 6);
+        /* The probe adds 0x24 to this base, including after a failed allocation. */
+        sample = (s32)(PS1_A(&effect->f38) - 0x24);
+        PS1_COPY_BYTES8_VIEW(effect->f38, *position);
     }
-    if ((u32)func_800302E4((u8 *)&rec->pos, PS1_P(u8, pos + 0x24)) > *(u32 *)((u8 *)rec + 0x520) + 0x200 && rec->state >= 0x3D) { /* PS1-layout */
+    if ((u32)func_800302E4((u8 *)&rec->pos, PS1_P_LOW(u8, sample + 0x24)) > PS1_GET_BYTE_QUAD_WORD(rec->pad502[0x1E], rec->pad502[0x1F], rec->pad502[0x20], rec->pad502[0x21]) + 0x200 &&
+        rec->state >= 0x3D) {
         rec->f440 &= 0xFFBF;
     }
-    pos += 0x24; /* the effect's position copy at +0x38 */
-    hit_mask = func_80049C54(PS1_P(u8, pos), PS1_P(u8, pos), NULL, 0xFFFF);
+    sample += 0x24; /* the effect's position copy at +0x38 */
+    hit_mask = func_80049C54(PS1_P_LOW(u8, sample), PS1_P_LOW(u8, sample), NULL, 0xFFFF);
     if (hit_mask != 0) {
         if ((s16)Stage_idx_hit_mask_hp(hit_mask) != 0) { /* The asm tests the low signed halfword. */
             Stage_idx_damage_hit_mask(hit_mask, 0x190);
             *flags &= 0xFFBF;
-        } else if (func_80048EA4(PS1_P(u8, pos), NULL, 0, *((u8 *)effect + 1)) < -0x80) { /* PS1-layout: the unnamed byte at +1 */
+        } else if (func_80048EA4(PS1_P_LOW(u8, sample), NULL, 0, PS1_LOW_IF_NULL(StgFx, effect)->pool_id) < -0x80) {
             *flags &= 0xFFBF;
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", St05_step_ground_wave);
-#endif
 
 extern StgPos D_800B5274; /* the player record's fC4 (PL_WORK +0xC4), its own symbol in the original */
 
