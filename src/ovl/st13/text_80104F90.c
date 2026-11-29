@@ -5680,16 +5680,17 @@ STATIC_ASSERT(STG_OFF(StgFxTail, at) == 0x18, stg_ground_fx_position);
 STATIC_ASSERT(STG_OFF(StgFxTail, fx0) == 0x20, stg_ground_fx_near);
 STATIC_ASSERT(STG_OFF(StgFxTail, fx1) == 0x30, stg_ground_fx_ahead);
 
-/* Per-frame run of a ground object (the single entry of D_80116068): saves pos/fix/rot to pos2/fix2/rot2, runs D_8011852C[f08]
- * (entry 0 Stg_ground_obj_init), updates the animation, follows the ground height while f74 is 0 and queues a shadow (func_8002C8CC);
- * with mask 0x01 / 0x02 it emits the effects fx0 at f180[0] and fx1 ahead, then clears both slot heads. */
+/* Runs the ground object's active mode each frame and updates its animation.
+ * Saves the previous motion, follows ground height when f74 is zero and queues
+ * a shadow. Masks 0x01 and 0x02 in the effect flags select the effect at f180[0]
+ * and the second one ahead of it. Both slot heads are cleared every frame. */
 void Stg_ground_obj_run(ObjHdr *header) {
     StgRec *record = (StgRec *)header; /* table handler type */
     StgGroundObject *ground = (StgGroundObject *)header; /* per-kind layout */
-    StgFxTail *effects;
+    StgFxTail *effect_tail;
     u8 next_action; /* NEEDED (formlint): widening to s32 or u32 gives 2 differing lines, 828 -> 828 B. */
     s32 ground_y;
-    s16 step_y; /* s16: an s32 is 24 differing lines, 828 -> 824 B (formlint) */
+    s16 current_y; /* s16: an s32 is 24 differing lines, 828 -> 824 B (formlint) */
 
     record->fAD = record->fAC;
     ((StgMove *)record)->pos2 = ((StgMove *)record)->pos;
@@ -5699,7 +5700,7 @@ void Stg_ground_obj_run(ObjHdr *header) {
     record->f75 = record->f74;
     STG_SET_BYTE_PAIR_HALF(record->sub.f2, record->sub.cnt, rand()); /* sh at +0x34A (8010F078): adjacent real bytes, one rand() evaluation */
     PS1_FN(StgFn, D_8011852C[record->f08])(record);
-    effects = &ground->effects;
+    effect_tail = &ground->effects;
     /* the fixed-point position from the 16-bit one; stored x, y, z (z first: differing lines) */
     ((StgMove *)record)->fix.x = (u32)(s32)record->pos.x << 16;
     ((StgMove *)record)->fix.y = (u32)(s32)record->pos.y << 16;
@@ -5724,9 +5725,9 @@ void Stg_ground_obj_run(ObjHdr *header) {
         if (height_delta >= 0 ? height_delta > 0x100 : (s16)ground_y - record->pos.y > 0x100) {
             record->f03 = 0;
         }
-        step_y = record->pos.y;
-        if (step_y < (s16)ground_y) {
-            record->pos.y = step_y + 0x28;
+        current_y = record->pos.y;
+        if (current_y < (s16)ground_y) {
+            record->pos.y = current_y + 0x28;
             if ((s16)ground_y < record->pos.y) {
                 record->pos.y = ground_y;
             }
@@ -5735,17 +5736,17 @@ void Stg_ground_obj_run(ObjHdr *header) {
         }
     }
     func_8002C8CC((u8 *)record, 0x80, 0x200, 0);
-    if (effects->sub.flags & 1) {
-        effects->at = record->f180[0];
-        func_800341BC((u8 *)&effects->at, 0x6E, 0, 0x8000, record->f01, (u8 *)&effects->fx0, effects->attr0 | 0x04880000, 0x800000, 0);
-        if (effects->sub.flags & 2) {
-            effects->at.vx = effects->at.vx + (rsin(record->f56 + 0x800) * 0x64 >> 12);
-            effects->at.vz = effects->at.vz + (rcos(record->f56 + 0x800) * 0x64 >> 12);
-            func_800341BC((u8 *)&effects->at, 0x50, 0, 0x8000, record->f01, (u8 *)&effects->fx1, effects->attr1 | 0x04880000, 0x800000, 0);
+    if (effect_tail->sub.flags & 1) {
+        effect_tail->at = record->f180[0];
+        func_800341BC((u8 *)&effect_tail->at, 0x6E, 0, 0x8000, record->f01, (u8 *)&effect_tail->fx0, effect_tail->attr0 | 0x04880000, 0x800000, 0);
+        if (effect_tail->sub.flags & 2) {
+            effect_tail->at.vx = effect_tail->at.vx + (rsin(record->f56 + 0x800) * 0x64 >> 12);
+            effect_tail->at.vz = effect_tail->at.vz + (rcos(record->f56 + 0x800) * 0x64 >> 12);
+            func_800341BC((u8 *)&effect_tail->at, 0x50, 0, 0x8000, record->f01, (u8 *)&effect_tail->fx1, effect_tail->attr1 | 0x04880000, 0x800000, 0);
         }
     }
-    STG_SET_HALF_BYTE_BYTE(effects->fx0.f368, effects->fx0.f36A, effects->fx0.f36B, 0, 0, 0);
-    STG_SET_HALF_PAIR(effects->fx1.f378, effects->fx1.f37A, 0, 0);
+    STG_SET_HALF_BYTE_BYTE(effect_tail->fx0.f368, effect_tail->fx0.f36A, effect_tail->fx0.f36B, 0, 0, 0);
+    STG_SET_HALF_PAIR(effect_tail->fx1.f378, effect_tail->fx1.f37A, 0, 0);
 }
 
 extern u8 D_80118520[];
