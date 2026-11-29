@@ -1,6 +1,7 @@
 /* The SDL3 window (video.h). */
 #include "video.h"
 
+#include "app_identity.h"
 #include "pad_sdl.h"
 
 #include <SDL3/SDL.h>
@@ -152,6 +153,7 @@ PcVideo *pc_video_open_player(int scale, int pace, const PcUserConfig *config, i
             SDL_SetHintWithPriority(SDL_HINT_RENDER_DRIVER, config->renderer, SDL_HINT_DEFAULT);
         }
     }
+    pc_app_identity_init();    /* before the first window: the desktop's name for it (app_identity.h) */
     probe_failed = !probe_video();
     if (probe_failed) SDL_SetHintWithPriority(SDL_HINT_VIDEO_FORCE_EGL, "1", SDL_HINT_OVERRIDE);
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
@@ -184,6 +186,7 @@ PcVideo *pc_video_open_player(int scale, int pace, const PcUserConfig *config, i
         free(v);
         return NULL;
     }
+    pc_app_icon_set(v->window);
     SDL_SetRenderVSync(v->renderer, 0);     /* paced by pc_video_present, not by the display */
     if (pc_pad_sdl_init() != 0) {
         set_err(err, err_size, "the pad input could not start: %s", SDL_GetError());

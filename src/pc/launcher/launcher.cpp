@@ -1,4 +1,5 @@
 #include "launcher.h"
+#include "../sdl/app_identity.h"
 #include "../sdl/pad_defaults.h"
 
 #include "imgui.h"
@@ -857,15 +858,16 @@ int pc_launcher_run(PcUserConfig *config, const char *config_path, char *err, si
         return fail("Unknown MML_LAUNCHER_TEST script", nullptr);
 
     constexpr auto flags = SDL_INIT_VIDEO | SDL_INIT_GAMEPAD;
+    pc_app_identity_init();
     session.sdl = SDL_InitSubSystem(flags);
     if (!session.sdl)
         return fail("SDL_Init", SDL_GetError());
     if (!script.attach_gamepad())
         return fail("Attach launcher test gamepad", SDL_GetError());
-    session.window = SDL_CreateWindow("Mega Man Legends Launcher", 800, 520,
-                                      SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_RESIZABLE);
+    session.window = SDL_CreateWindow(PC_APP_NAME, 800, 520, SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_RESIZABLE);
     if (!session.window)
         return fail("Create launcher window", SDL_GetError());
+    pc_app_icon_set(session.window);
     SDL_SetWindowMinimumSize(session.window, 560, 390);
     // A null renderer name lets SDL use SDL_HINT_RENDER_DRIVER, as in the game's video path.
     session.renderer = SDL_CreateRenderer(session.window, nullptr);
