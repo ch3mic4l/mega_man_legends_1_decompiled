@@ -312,11 +312,11 @@ extern s8 D_80089EEC[], D_80089EF4[], D_80089EFC[], D_80089F00[]; /* neighbour c
 void Stage_idx_break_cell_step(u16 cell) {
     u32 x, z, i, nx, nz;
     s32 c;
-    u16 rec;
+    u16 rec; /* The tile map stores halfwords. Widening rec gives 636 bytes and changes 39 lines. */
     u8 pad[8];
 
     z = cell >> 8;
-    x = cell & 0xFF;
+    x = cell & 0xFF; /* x occupies the low byte. Dropping the mask includes z and changes nine lines. */
     rec = *(TILE_MAP + x + z * TILE_W);
     if ((PS1_P(IdxRecord, STAGE_IDX)[rec].d & 0xFFF) != 0) {
         for (i = 0; i < 8; i++) {
