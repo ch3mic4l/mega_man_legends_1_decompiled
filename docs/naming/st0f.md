@@ -55,3 +55,13 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `st0f 0x8010383C` | `Stg_near_stand_anim` (was `func_8010383C`) | func | Behaviour (m7-namepass1 r1). Near-actor stand and idle handlers store the result in fAC. Returns animation index 1 for low-byte kind 0x11 and 0 otherwise. All 13 in-scope copies have the same 16 linked bytes. |
+
+### m7-namepass4 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0f 0x80100354` | `St0f_idle_area_entry_4D24_1` (was `func_80100354`) | func | Behaviour: Slot 1 of the area list table D_80104D24 returns without spawning a list. |
+| `st0f 0x80100458` | `St0f_idle_area_entry_4D34_1` (was `func_80100458`) | func | Behaviour: Slot 1 of the area list table D_80104D34 returns without spawning a list. |
+| `st0f 0x8010052C` | `St0f_idle_area_entry_4D44_1` (was `func_8010052C`) | func | Behaviour: Slot 1 of the area list table D_80104D44 returns without spawning a list. |
+| `st0f 0x80100630` | `St0f_idle_area_entry_4D54_1` (was `func_80100630`) | func | Behaviour: Slot 1 of the area list table D_80104D54 returns without spawning a list. |
+| `st0f 0x80100734` | `St0f_idle_area_entry_4D64_1` (was `func_80100734`) | func | Behaviour: Slot 1 of the area list table D_80104D64 returns without spawning a list. |

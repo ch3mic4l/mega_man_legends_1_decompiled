@@ -132,8 +132,8 @@ void St0f_spawn_list_early_set_FF_4D24_0(s32 *h) {
     }
 }
 
-/* Empty: the body does nothing. */
-void func_80100354(s32 *h) {}
+/* Slot 1 of the area list table D_80104D24 returns without spawning a list. */
+void St0f_idle_area_entry_4D24_1(s32 *record) {}
 
 extern u8 D_80105848[];
 
@@ -172,8 +172,8 @@ void St0f_spawn_list_early_set_E1_4D34_0(s32 *h) {
     }
 }
 
-/* Empty: the body does nothing. */
-void func_80100458(s32 *h) {}
+/* Slot 1 of the area list table D_80104D34 returns without spawning a list. */
+void St0f_idle_area_entry_4D34_1(s32 *record) {}
 
 extern u8 D_80105850[];
 
@@ -213,8 +213,8 @@ void St0f_spawn_list_early_set_E1_4D44_0(s32 *h) {
     }
 }
 
-/* Empty: the body does nothing. */
-void func_8010052C(s32 *h) {}
+/* Slot 1 of the area list table D_80104D44 returns without spawning a list. */
+void St0f_idle_area_entry_4D44_1(s32 *record) {}
 
 extern u8 D_80105858[];
 
@@ -252,8 +252,8 @@ void St0f_spawn_list_early_set_E1_4D54_0(s32 *h) {
     }
 }
 
-/* Empty: the body does nothing. */
-void func_80100630(s32 *h) {}
+/* Slot 1 of the area list table D_80104D54 returns without spawning a list. */
+void St0f_idle_area_entry_4D54_1(s32 *record) {}
 
 /* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80105858 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void St0f_spawn_list_set_FF_4D54_2(s32 *hdr) {
@@ -288,8 +288,8 @@ void St0f_spawn_list_early_set_E1_4D64_0(s32 *h) {
     }
 }
 
-/* Empty: the body does nothing. */
-void func_80100734(s32 *h) {}
+/* Slot 1 of the area list table D_80104D64 returns without spawning a list. */
+void St0f_idle_area_entry_4D64_1(s32 *record) {}
 
 extern u8 D_80105890[];
 
