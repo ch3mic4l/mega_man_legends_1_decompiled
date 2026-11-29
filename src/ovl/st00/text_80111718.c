@@ -2012,10 +2012,11 @@ s32 Stg_shootable_object_take_hit(StgRec *obj) {
 
 extern u32 D_8011CB18[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011CB18 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80114424(ObjHdr *hdr) {
-    StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_8011CB18[obj->f08])(obj);
+/* Dispatches the entry-op record by its state byte at +0x08.
+ * D_8011CB18 starts by clearing list state, then runs the area-specific op list. */
+void St00_dispatch_entry_op_state(ObjHdr *hdr) {
+    StgRec *rec = (StgRec *)hdr;
+    PS1_FN(StgFn, D_8011CB18[rec->f08])(rec);
 }
 
 /* A 16-byte row of the lists the table D_8011CC9C addresses: a tag byte (-1 ends the list) and a word at +8 (PS1-layout). */
@@ -2657,10 +2658,11 @@ s32 St00_test_record_in_entry_box(StgRec *rec, u8 *entry) {
 
 extern u32 D_8011CCE4[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011CCE4 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80115A4C(ObjHdr *hdr) {
-    StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_8011CCE4[obj->f08])(obj);
+/* Dispatches D_8011CCE4 by the record's state byte at +0x08.
+ * The initial handler releases the record if flag 0x607 is set. */
+void St00_dispatch_flag_607_object_state(ObjHdr *hdr) {
+    StgRec *rec = (StgRec *)hdr;
+    PS1_FN(StgFn, D_8011CCE4[rec->f08])(rec);
 }
 
 /* When flag 0x607 is set, calls Pool_defer_classE0_free(arg0) and returns. Otherwise sets mask 0x06 of
@@ -2815,11 +2817,12 @@ void St00_defer_classE0_free_5E50(StgRec *rec) {
 
 extern u32 D_8011CD2C[]; /* per state byte +8: the PS1 code address of the state's handler */
 
-/* The per-pass step of an actor slot of this overlay that runs by the state byte +8: calls the handler D_8011CD2C[f08] with the record. */
-void func_80115E70(ObjHdr *hdr) {
-    StgRec *obj = (StgRec *)hdr;
+/* Dispatches D_8011CD2C by the record's state byte at +0x08.
+ * Its initial handler branches on variant and the ruin flags 0x608 and 0x609. */
+void St00_dispatch_flagged_ruin_object_state(ObjHdr *hdr) {
+    StgRec *rec = (StgRec *)hdr;
 
-    PS1_FN(StgFn, D_8011CD2C[obj->f08])(obj);
+    PS1_FN(StgFn, D_8011CD2C[rec->f08])(rec);
 }
 
 typedef struct { u8 b[8]; } Eight; /* PS1-layout, 8 bytes at byte alignment: the copy is two lwl/lwr pairs */

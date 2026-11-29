@@ -474,3 +474,6 @@ St00_dispatch_animation_script_switch = 0x80119398; // type:func
 Stg_anim_palette16_step = 0x80119580; // type:func
 St00_dispatch_animation = 0x80119800; // type:func
 St00_run_entry_op_list = 0x80114504; // type:func
+St00_dispatch_entry_op_state = 0x80114424; // type:func
+St00_dispatch_flag_607_object_state = 0x80115A4C; // type:func
+St00_dispatch_flagged_ruin_object_state = 0x80115E70; // type:func
