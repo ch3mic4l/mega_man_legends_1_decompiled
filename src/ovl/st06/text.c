@@ -438,7 +438,7 @@ s32 Stg_flag_1FF_set(TitleCtl *ctl) {
     return 0;
 }
 
-/* Twice (source records 0x14 bytes apart starting at base): d = Pool_take_class20_actor(); when not NULL, stores d in slot i of the pair D_8012BEC8/D_8012BECC, then f00 = 1, f02 = src[1], f04 = src[2], f03 = 1, the word at d+0x14 = the word at src+0xC, the word at d+0xC = the word at src+0x8, pos.z = the z of the StgPos at src+0xC, rot.y = its w, and fix.x/y/z = the StgPos x/y/z << 16. */
+/* Twice (source records 0x14 bytes apart starting at base): d = Pool_take_class20_actor(); when not NULL, stores d in slot i of D_8012BEC8, then f00 = 1, f02 = src[1], f04 = src[2], f03 = 1, the word at d+0x14 = the word at src+0xC, the word at d+0xC = the word at src+0x8, pos.z = the z of the StgPos at src+0xC, rot.y = its w, and fix.x/y/z = the StgPos x/y/z << 16. */
 /* FUNCTIONAL: inherited D16 computed four-byte store; plain trial changes PS1 bytes.
  * Matching C at BASE 3a3649599e is the equivalence proof; retained for NON_MATCHING. */
 #ifdef NON_MATCHING
@@ -455,7 +455,7 @@ void St06_spawn_actor_pair_from_sources(u8 *base) {
         if (d != NULL) {
             m = (StgMove *)d;
             p = (StgPos *)(src + 0x0C); /* PS1-layout */
-            PS1_P(u32, PS1_A(&D_8012BEC8))[i] = PS1_A(d); /* PS1-layout: D_8012BEC8 and D_8012BECC are the two slots of one table */
+            D_8012BEC8[i] = PS1_A(d);
             d->f00 = 1;
             d->f02 = src[1]; /* PS1-layout */
             d->f04 = src[2]; /* PS1-layout */
@@ -503,10 +503,10 @@ void St06_spawn_actor_from_source(St06SpawnSource *src_ptr) {
     }
 }
 
-/* func_80031824 on the records stored in D_8012BEC8 and D_8012BECC. */
+/* func_80031824 on both records stored in D_8012BEC8. */
 void St06_release_record_pair(void) {
-    func_80031824(PS1_P(u8, D_8012BEC8));
-    func_80031824(PS1_P(u8, D_8012BECC));
+    func_80031824(PS1_P(u8, D_8012BEC8[0]));
+    func_80031824(PS1_P(u8, D_8012BEC8[1]));
 }
 
 /* When f04 is 0, Stg_city_hall_setup_sprite_dialogue(r); otherwise Stg_city_hall_step_sprite_dialogue(r). */
@@ -539,8 +539,8 @@ void Stg_city_hall_setup_sprite_dialogue(StgRec *controller) {
         *(u32 *)((u8 *)controller + 0xA4) = PS1_A(D_80122744); /* PS1-layout */
         Scene_spawn_record(D_8012271C);
         Scene_spawn_record(D_8012271C + 0x14);
-        D_8012BEC8 = *(u32 *)((u8 *)controller + 0x24); /* PS1-layout */
-        D_8012BECC = *(u32 *)((u8 *)controller + 0x28); /* PS1-layout */
+        D_8012BEC8[0] = *(u32 *)((u8 *)controller + 0x24); /* PS1-layout */
+        D_8012BEC8[1] = *(u32 *)((u8 *)controller + 0x28); /* PS1-layout */
         controller->state = 0;
         controller->f0B = 0;
         STG_SET_BYTE_QUAD(controller->f0C, controller->f0D, controller->f0E, controller->f0F, 0, 0, 0, 0); /* a word over f0C..f0F */
