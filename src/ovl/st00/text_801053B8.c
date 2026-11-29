@@ -572,7 +572,6 @@ s32 Stg_slot_hit_reaction(StgRec *rec) {
     SVECTOR *to_origin = &origin;
     StgTail348 *grp = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
     s32 damage = PS1_GET_HALF_PAIR_WORD(rec->f35C, rec->f35E) & 0xFFFFFF;
-    /* bearing stays s16: with s32 the narrowing and scheduling around the call change (18 differing lines, 576 -> 560 B) */
     s16 bearing;
 
     if (damage != 0) {
