@@ -10,7 +10,8 @@ too big. Each rule below is one line tagged `[ID]`; its reason, date and full ol
 **Your task.**
 - [C1] Work only in the worktree and branch the brief names; never touch `master`, never push; commit per `CLAUDE.md` with `make check`
   green; use only the `servbot` verbs on your own task that the prompt lists; never add, cancel or reprioritise tasks.
-- [C2] Start with `git merge --no-ff master` (`make check` green); that merge is your BASE unless the brief says otherwise. Do a review's
+- [C2] Start with `git merge --no-ff master`, then run `git submodule update --init --recursive --checkout` before building
+  (`make check` green). That merge is your BASE unless the brief says otherwise. Do a review's
   addendum fixes first. Never reset, amend or rebase commits that are parked, in review or merged. A branch with the old single
   naming files: see [N0] in the naming sheet.
 

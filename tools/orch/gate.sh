@@ -45,13 +45,25 @@ echo "GATE: revision $REV" >> $L
 GATE_ALLOW="tools/team.sh"
 tree_at_rev() {
   # fail closed (review m7-retrolint3fix P2): git's own exit status is checked before its output is read; a git error is not clean
-  local d a; d=$(git diff --name-only "$REV" -- . $(for f in $GATE_ALLOW; do printf ' :(exclude)%s' $f; done)) \
+  local d a; d=$(git diff --name-only "$@" "$REV" -- . $(for f in $GATE_ALLOW; do printf ' :(exclude)%s' $f; done)) \
     || { echo "GATE: git diff against ${REV:-(no revision)} failed: the tracked tree is unknown: not green"; return 1; }
   d=$(printf '%s' "$d" | tr '\n' ' ')
   [ -z "$d" ] || { echo "GATE: tracked files differ from $REV: ${d% }: not green (commit or drop them)"; return 1; }
+  [ "$#" = 0 ] || return 0
   a=$(git diff --name-only "$REV" -- $GATE_ALLOW) || { echo "GATE: git diff against $REV failed: the tracked tree is unknown: not green"; return 1; }
   a=$(printf '%s' "$a" | tr '\n' ' ')
   [ -z "$a" ] || echo "GATE: note: uncommitted edits in allowed files (not gate inputs): ${a% }"
+}
+prepare_submodules() {
+  if [ -e "$(git rev-parse --git-path MERGE_HEAD)" ]; then
+    echo "GATE: a merge is open; finish or abort it before running the gate"
+    return 1
+  fi
+  # A committed hand merge can leave stale submodule checkouts. Check the full index and ordinary files
+  # before updating; tree_at_rev after the update checks submodule worktrees too.
+  tree_at_rev --cached --ignore-submodules=none && tree_at_rev --ignore-submodules=all || return 1
+  git submodule update --init --recursive --checkout < /dev/null ||
+    { echo "CHECK FAILED (submodule update: git submodule update --init --recursive --checkout)"; return 1; }
 }
 same_head() {
   local head
@@ -77,4 +89,4 @@ farm_tests() {
 # rebuilds expected/ (its splat edge depends on those files) before the tests read it
 SPI=$(cat config/symbols.*.txt config/splat*.yaml 2>/dev/null | sha1sum | cut -c1-40); FS=
 [ "$(cat .team/orch/splat-inputs.sha 2>/dev/null)" = "$SPI" ] || FS=--force-splat
-{ tree_at_rev && nice .venv/bin/python configure.py --version us $FS && echo "$SPI" > .team/orch/splat-inputs.sha && nice ninja -j16 && nice ninja -j16 expected && nice make check && nice make pc-check && nice make pc -j16 && { GATE_PYTEST_REV=$REV bash tools/orch/gate_pytest.sh "$L" & PYT=$!; true; } && farm_tests && nice make pc-san-test-farm && wait_pytest && same_head && tree_at_rev; } >> "$L" 2>&1 && echo "GATE60 GREEN $SHORTREV" >> "$L" || echo "GATE60 FAILED" >> "$L"
+{ prepare_submodules && tree_at_rev && nice .venv/bin/python configure.py --version us $FS && echo "$SPI" > .team/orch/splat-inputs.sha && nice ninja -j16 && nice ninja -j16 expected && nice make check && nice make pc-check && nice make pc -j16 && { GATE_PYTEST_REV=$REV bash tools/orch/gate_pytest.sh "$L" & PYT=$!; true; } && farm_tests && nice make pc-san-test-farm && wait_pytest && same_head && tree_at_rev; } >> "$L" 2>&1 && echo "GATE60 GREEN $SHORTREV" >> "$L" || echo "GATE60 FAILED" >> "$L"

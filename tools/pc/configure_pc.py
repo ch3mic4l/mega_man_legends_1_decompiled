@@ -72,6 +72,7 @@ import argparse
 import io
 import re
 import shlex
+import subprocess
 import sys
 from pathlib import Path
 
@@ -679,6 +680,27 @@ class SetupError(Exception):
     """Environment or usage error (exit status 2)."""
 
 
+def check_pc_submodules(root, callmap):
+    # Farm source snapshots omit .git and are checked against the pins when packed.
+    if not (root / ".git").exists():
+        return
+    required = {"tools/libchdr": "CMakeLists.txt"}
+    if not callmap and (root / "src/pc/launcher/launcher.cpp").is_file():
+        required["tools/imgui"] = "imgui.cpp"
+    fix = "git submodule update --init --recursive --checkout --"
+    try:
+        status = subprocess.run(["git", "submodule", "status", "--", *required], cwd=root,
+                                capture_output=True, text=True, check=True)
+    except (OSError, subprocess.CalledProcessError) as exc:
+        raise SetupError(f"cannot read PC submodule pins: run `{fix} {' '.join(required)}`") from exc
+    current = {line[1:].split()[1] for line in status.stdout.splitlines() if line.startswith(" ")}
+    stale = [path for path, source in required.items()
+             if path not in current or not (root / path / source).is_file()]
+    if stale:
+        paths = " ".join(stale)
+        raise SetupError(f"{paths} missing or at the wrong commit: run `{fix} {paths}`")
+
+
 _C_LEXEME = re.compile(r"""/\*.*?\*/|//[^\n]*|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'""", re.S)
 
 
@@ -1170,6 +1192,7 @@ def main(argv=None):
     if args.build_dir is None:
         args.build_dir = SAN_BUILD_DIR if args.sanitize else CALLMAP_BUILD_DIR if args.callmap else "build/pc"
     try:
+        check_pc_submodules(ROOT, args.callmap)
         elf = Path(args.elf)
         if not (ROOT / elf).is_file():
             raise SetupError(f"{args.elf} not found: run `make` first (the PC build reads the matching build's symbol "
