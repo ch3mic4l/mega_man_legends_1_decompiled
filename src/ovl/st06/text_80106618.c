@@ -86,8 +86,9 @@ void St06_place_player_for_license_scene(StgHdlRec *handler) {
  * D_801245B0 word 7. */
 void St06_step_license_scene_cue_03_idle(StgHdlRec *unused) {}
 
-/* Empty: the body does nothing. */
-void func_801067C4(StgHdlRec *h) {}
+/* The license scene cue table selects this empty callback.
+ * D_801245B0 word 3, D_801245B0 word 5, D_801245B0 word 9, D_801245B0 word 11, D_801245B0 word 13. */
+void St06_step_shared_license_scene_cue_idle(StgHdlRec *unused) {}
 
 extern u8 D_80124434[];
 extern u8 D_80124484[];

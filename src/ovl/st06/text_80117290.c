@@ -1036,11 +1036,13 @@ void Stg_tile_cube_restore(StgRec *r) {
     r->f08 = 1;
 }
 
-/* Empty: the body does nothing. */
-void func_801194C8(StgRec *r) {}
+/* The tile cube state table selects this empty callback.
+ * D_801258E8 word 5. */
+void Stg_step_tile_cube_state_05_idle(StgRec *unused) {}
 
-/* Empty: the body does nothing. */
-void func_801194D0(StgRec *r) {}
+/* The tile cube state table selects this empty callback.
+ * D_801258E8 word 6. */
+void Stg_step_tile_cube_state_06_idle(StgRec *unused) {}
 
 /* Runs the state handler of a stage record: calls the function that the table D_80125914 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St06_dispatch_city_hall_linked_slots(ObjHdr *hdr) {
@@ -1465,8 +1467,9 @@ void Stg_group_release_members(StgRec *r) {
     Pool_defer_classE0_free((u8 *)r);
 }
 
-/* Empty: the body does nothing. */
-void func_8011A1FC(StgRec *r) {}
+/* The route group state table selects this empty callback.
+ * D_80125A5C word 3. */
+void Stg_step_route_group_state_03_idle(StgRec *unused) {}
 
 /* For i below D_80125A04[f03].count: when (i & 3) is 0, w = the word at +0x14 + (i >> 2) * 4 and D_8012BB08[i] = w, else D_8012BB08[i] = w >> ((i & 3) * 8). Unpacks the four bytes of each word into consecutive entries. */
 void Stg_route_group_unpack_slots(StgRec *r) {
@@ -2188,8 +2191,9 @@ done:
     PS1_FN(StgFn, D_8012B214[D_8012B0F4[proj->f03 * 0x2C]])(proj);
 }
 
-/* Empty: the body does nothing. */
-void func_8011BE10(StgRec *r) {}
+/* The homing shot state table selects this empty callback.
+ * D_8012B22C word 2. */
+void Stg_step_homing_shot_state_02_idle(StgRec *unused) {}
 
 /* func_8001A050(0x144, pos). */
 void Stg_play_sound_144_at_pos(StgRec *r) {
