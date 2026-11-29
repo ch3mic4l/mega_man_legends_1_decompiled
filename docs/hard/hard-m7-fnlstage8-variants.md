@@ -10413,9 +10413,9 @@ Patch from working source.
  }
 ```
 
-## Final four promoted bodies
+## Linked bodies at the original pass tip
 
-The patch below uses the task BASE for every file. It includes the final declarations, markers and comments. The actor experiments above were withdrawn in 2e255d21cb.
+The patch below uses the task BASE for every file. It records the declarations, markers and comments at d0f8731413. Only the shl_06 frame-pad promotion survived review. The shl_05, shl_09 and P188 diffs are historical measurements. See [the ruling proposals](hard-m7-fnlstage8.md#for-the-users-ruling). The actor experiments above were withdrawn in 2e255d21cb.
 
 ```diff
 diff --git a/src/ovl/shl_05/text.c b/src/ovl/shl_05/text.c
