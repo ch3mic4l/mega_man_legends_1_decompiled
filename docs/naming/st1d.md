@@ -302,3 +302,9 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `StgBurst +0x01 (include/ovl/st1d_decls.h)` | `pool_id` (was `pad1`) | field | The same effect view and func_80031518 allocation as st1a use the reset-initialized class-0x60 pool ID. Ruling 1: initialized by the full-bank clear and subsequent byte store, not padding. |
+
+## m7-legalform1 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1d 0x8010CDE4` | `Stg_init_object_with_children`, local `owner` | func, local | MATCHING. State 0 of `D_80114E2C`. The `owner` is the record resolved from `f0C` and receives both child slots. The next handler resolves the same owner and checks its liveness. |

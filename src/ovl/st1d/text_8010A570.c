@@ -1347,7 +1347,7 @@ void Stg_object_with_children_run(ObjHdr *h) {
 void Stg_init_object_with_children(u8 *header) {
     StgRec *parent = (StgRec *)header;
     StgRec *child;
-    StgRec *linked;
+    StgRec *owner;
     s8 child_index; /* the child being made: 0 or 1; stays a signed byte: the asm truncates the incremented counter with sll 24 / sra 24 (0x8010CF20-24), and widening it to s32 changes 48 differing lines and the size, 404 -> 388 B (formlint) */
 
     parent->f00 |= 2;
@@ -1387,9 +1387,9 @@ void Stg_init_object_with_children(u8 *header) {
             child->f24 = (u32)(s32)child->pos.z << 16;
         }
     }
-    linked = (StgRec *)func_80036294(parent->f0C);
-    linked->f0D = parent->f0D;
-    linked->f0E = parent->f0E;
+    owner = (StgRec *)func_80036294(parent->f0C);
+    owner->f0D = parent->f0D;
+    owner->f0E = parent->f0E;
     parent->f08 = 1;
 }
 
