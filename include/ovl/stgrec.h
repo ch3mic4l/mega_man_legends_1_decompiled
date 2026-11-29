@@ -775,9 +775,30 @@ typedef struct StgTurnGateRec {
     STG_REC_010_B
     StgTurnGate2C gate; /* 0x2C */
 } StgTurnGateRec;
+/* Separate view for the P-Q2 (b) matrix/gate overlap. The orchestrator chose a sibling
+ * because PS1 cc1 rejects anonymous members and [P2] freezes the wait-player bodies.
+ * The entry initialization also writes the last rotation word, including MATRIX padding. */
+typedef struct StgTurnGateMatrixRec {
+    STG_REC_HEAD_PREFIX
+    u8 f0F;
+    s32 f10;
+    s16 x, y;
+    union {
+        MATRIX m;
+        struct {
+            s16 z, w;
+            s32 f1C;
+            u32 f20, f24, f28;
+            StgTurnGate2C gate;
+        } fields;
+    } view;
+} StgTurnGateMatrixRec;
+PS1_LAYOUT(StgTurnGateMatrixRec, sizeof(StgTurnGateRec));
 PS1_LAYOUT(StgTurnGate2C, 0xC);
 PS1_LAYOUT(StgTurnGateRec, 0x38);
 #ifndef VERSION_PC
+STATIC_ASSERT(STG_OFF(StgTurnGateMatrixRec, view.m) == STG_OFF(StgTurnGateRec, pos.z), stgturngatematrixrec_off_m);
+STATIC_ASSERT(STG_OFF(StgTurnGateMatrixRec, view.fields.gate) == STG_OFF(StgTurnGateRec, gate), stgturngatematrixrec_off_gate);
 STATIC_ASSERT(STG_OFF(StgTurnGateRec, gate) == 0x2C, stgturngaterec_off_gate);
 #endif
 

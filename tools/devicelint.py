@@ -2622,13 +2622,18 @@ def source_ub_sites(text, names=None, include_dir=None):
 # ps1-split (user 2026-11-19, R1/R2): the hand casts a split body may not hold: an access through a pointer cast (`*(T *)&x`,
 # `*(T *)((u8 *)x + K)`, `*(T *)(p + K)`; T not a character type or void: byte access is defined C) and a scalar pointer cast of
 # an address (`(u32 *)&x`, a width view of a field). A struct view passed on (`(SVECTOR *)&rec->pos`) is the view rulings' business. The ruling moves these into a named macro of the record's header
-# (the cast lives only in the macro's PS1 branch). A typed sub-record pointer (`(StgSub *)((u8 *)rec + K)`) is judged by the
-# D7 / view rulings, not here.
+# (the cast lives only in the macro's PS1 branch). D7 governs typed sub-record locals. P-Q2 requires a typed member when
+# passing the matrix output at a byte offset.
 _CHARLIKE = r"(?!(?:const\s+|volatile\s+)*(?:(?:unsigned|signed)\s+)?(?:u8|s8|char|void)\s*\*\s*\))"
 _PTR_CAST = (r"\(\s*" + _CHARLIKE + r"(?:const\s+|volatile\s+)*(?:(?:unsigned|signed)\s+)?(?:struct\s+)?[A-Za-z_]\w*"
              r"(?:\s+(?:const|volatile))?\s*\*+\s*\)")
 _SCALAR_CAST = (r"\(\s*(?:const\s+|volatile\s+)*(?:(?:unsigned|signed)\s+)?(?:u16|s16|u32|s32|u64|s64|int|short|long|unsigned|signed|"
                 r"float|double)(?:\s+(?:int|long))?(?:\s+(?:const|volatile))?\s*\*+\s*\)")
+# P-Q2: check newly promoted or changed split bodies for a view reconstructed from a byte offset.
+BYTE_OFFSET_VIEW = re.compile(
+    _PTR_CAST + r"\s*\(\s*\(\s*(?:const\s+|volatile\s+)*(?:[us]8|(?:(?:unsigned|signed)\s+)?char)"
+    r"\s*\*\s*\)\s*[A-Za-z_]\w*(?:\s*(?:->|\.)\s*[A-Za-z_]\w*)*\s*[+-]"
+)
 SPLIT_CASTS = [
     # the operand may be an address (`&x`), an expression (`(p + K)`) or a named pointer local (`u8 *p = &rec->f74; *(u32 *)p`, r2 review 2)
     (re.compile(r"(?<![\w)\]])\*\s*" + _PTR_CAST + r"\s*(?:[&(]|[A-Za-z_]\w*)"),
@@ -3554,6 +3559,15 @@ def lint_source(old, new, include_dir=None, only=None):
             if not classes:
                 hits.append((ln, name, "D17", "FAKEMATCH marker names no device class"))
             if fakematch.SPLIT in classes:
+                for match in BYTE_OFFSET_VIEW.finditer(src.lit, fn.lo, fn.hi):
+                    end = _unary_operand_end(src.lit, match.start()) or match.end()
+                    expr = src.lit[match.start():end]
+                    if any(lc.is_ptr and lc.init == expr
+                           and fn.stmts[lc.stmt_idx][0] <= match.start() < fn.stmts[lc.stmt_idx][1]
+                           and re.search(r"\b" + re.escape(lc.name) + r"\s*->", src.lit[fn.lo:fn.hi]) for lc in fn.locals):
+                        continue  # A declared sub-record view is checked by D7.
+                    site = " ".join(fakematch.pp_tokens(expr))
+                    hits.append((src.line(match.start()), name, "D17", f"pointer cast over a byte offset: `{site}`; use the typed member"))
                 # ps1-split (user 2026-11-19, R1/R2): every access-width form and unset local goes through a named split macro.
                 for line, site, msg in split_hits(fn, fakematch.split_macros(include_dir or DEFAULT_INCLUDE), with_ub=False,
                                                   inits=fakematch.split_initializers(include_dir or DEFAULT_INCLUDE)):
