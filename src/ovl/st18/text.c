@@ -143,11 +143,13 @@ void Stg_begin_transition_30(StgRec *r) {
     }
 }
 
-/* Empty: the body does nothing. */
-void func_80100288(StgRec *r) {}
+/* The area table selects this empty callback.
+ * D_801020D0 word 1. */
+void St18_step_area_01_idle(StgRec *unused) {}
 
-/* Empty: the body does nothing. */
-void func_80100290(StgRec *r) {}
+/* The area table selects this empty callback.
+ * D_801020D0 word 2. */
+void St18_step_area_02_idle(StgRec *unused) {}
 
 void St18_step_type_0E_frame_pairs(StgRec *);
 
@@ -1000,8 +1002,9 @@ void St18_init_object_and_set_y_neg_190(StgRec *r) {
     r->f08 += 1;
 }
 
-/* Empty: the body does nothing. */
-void func_80101A38(StgRec *r) {}
+/* The sine height actor state table selects this empty callback.
+ * D_801027E8 word 0. */
+void St18_step_sine_height_actor_state_00_idle(StgRec *unused) {}
 
 /* Spawns a type-0x0E effect at the actor's horizontal position.
  * Lowers the actor by one or two units per tick in the next two states. */
