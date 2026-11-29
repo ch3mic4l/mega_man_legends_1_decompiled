@@ -351,7 +351,6 @@ extern u8 D_8011014C[];
  * (rand() & 0x1F) + 0x10, f06 = 1. Cases 1 and 2 also, when (s32) D_80098A58 >= 0: D_800A395C =
  * 1, f00 = 0, func_80042314(player). Then while f06 != 0 and the first byte of the table at
  * +0xA4 is not 0xFF, calls the handler at +4 of that table with the record. */
-#ifdef NON_MATCHING
 /* FAKEMATCH(ps1-split, edited body): R1 (2026-11-19) splits the countdown and cue-table address into their underlying bytes on PC. */
 void St10_step_message_scene_player_cues(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -421,9 +420,6 @@ void St10_step_message_scene_player_cues(StgRec *rec) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", St10_step_message_scene_player_cues);
-#endif
 
 /* Calls Camera_step_scene_script() and Scene_step_script_record(). */
 void Stg_step_camera_and_scene_scripts(StgHdlRec *obj) {
