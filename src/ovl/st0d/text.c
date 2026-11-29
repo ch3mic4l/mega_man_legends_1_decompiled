@@ -1,5 +1,6 @@
 /* st0d (ST0D.BIN): STAGE_BOAT_SHOP, the game's save label "Boat Shop" (docs/stages.md). */
 #include "common.h"
+#include "ovl/stage_request.h"
 #include "cdqueue.h"
 #include "nearobj.h"
 #include "ps1ptr.h"
@@ -781,27 +782,11 @@ void St0d_cue_clear_flag_2_and_set_entry(StgRec *rec) {
     }
 }
 
-/* The request record at D_800C3558 (PS1-layout, the same bytes as main's Stg_req in game_800485E4.c). */
-typedef struct {
-    s16 pos[4];  /* 0x00 */
-    s16 dst[4];  /* 0x08, D_800C3560 */
-    u16 h10;     /* 0x10 */
-    u16 ang;     /* 0x12, D_800C356A */
-    s8 mode;     /* 0x14, D_800C356C */
-    s8 b15;      /* 0x15, D_800C356D */
-    u8 b16;      /* 0x16, D_800C356E */
-    u8 b17;      /* 0x17, D_800C356F */
-    u8 b18;      /* 0x18, D_800C3570 */
-    u8 b19;      /* 0x19, D_800C3571 */
-} St0dReq;
-
-extern u8 D_800C3558[];
-
 /* Populate the Boat Shop entry request with its fixed position
  * and the given entry. The scene mode selects the three
  * branch-control bytes. */
 void St0d_set_boat_shop_entry_request(s32 mode, s32 entry) {
-    St0dReq *request = (St0dReq *)D_800C3558;
+    St0dReq *request = &D_800C3558;
 
     switch (mode) {
     case 0:

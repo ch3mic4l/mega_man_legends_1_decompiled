@@ -16,12 +16,26 @@
 #include "gte.h"
 #include "ovl/st0e_decls.h"
 
+typedef struct {
+    s16 x, y, z;
+    u16 pad; /* Brightness at +6, including the high control bit. */
+} St0eTitleEntry;
+PS1_LAYOUT(St0eTitleEntry, 8);
+
 /* Class-40 kind 5, subtype 6: D_8010F608[5] -> D_8010F4E8[6] ->
  * Stg_title_controller_run -> D_80110150. Actor_step_pool_40 provides a
  * 0x5A4-byte slot. The cursor initializer writes all eight script members.
- * The common fields retain their generic layout; only this kind's tail differs. */
+ * The common fields retain their generic layout; this kind has 24 brightness entries at +0x180 and a script at +0x500. */
 typedef struct {
-    STG_REC_HEAD
+    STG_REC_HEAD_PREFIX
+    u8 f0F;
+    STG_REC_010
+    STG_REC_0C4_GENERIC
+    STG_REC_0CC
+    St0eTitleEntry entries[24];
+    u8 pad240[0x88];
+    STG_REC_2C8
+    STG_REC_308
     STG_REC_350_GENERIC
     STG_REC_354
     STG_REC_364_GENERIC
@@ -32,6 +46,7 @@ typedef struct {
     StgTabRec script;
 } St0eTitleControllerRec;
 PS1_LAYOUT(St0eTitleControllerRec, 0x514);
+STATIC_ASSERT(STG_OFF(St0eTitleControllerRec, entries[23].pad) == 0x23E, st0e_title_last_entry);
 STATIC_ASSERT(STG_OFF(St0eTitleControllerRec, script) == 0x500, st0e_title_script_offset);
 
 /* Stores the addresses of D_8010F508, D_8010F608, D_8010F624, D_8010F6E4, D_8010F748,
@@ -426,12 +441,11 @@ void Stg_title_controller_run(ObjHdr *h) {
     Stg_step_model_row_sequence_pair((StgRec *)h, p);
 }
 
-/* The device `sub = (...)rec + 0x500` (taken at entry and held across two calls for one use) is needed for the bytes: the plain form (address at its use) is 236 B against 252 B, so this copy stays FUNCTIONAL (the devicelint ruling, keeping the device C). */
-#ifdef NON_MATCHING
 /* Title-controller init: sets the flag bits and the facing (f56: 0xC00 or 0x800 by f03), loads the words at +0x158/+0x15C, writes the 0x4210 brightness halfword into each of the 0x18 entries from +0x186
  * (stride 8), sets bit 15 of the halfword at +0x22E, clears the bytes at +0x10B and +0x117, sets the four slot bytes to -1 (+0x143, +0x147, +0x14B, +0x14F) and steps to the next state. */
+/* FAKEMATCH(D7, edited body): the script address is held across two calls for one use (user 2026-11-11 D7 R2). */
 void Stg_title_controller_init(StgRec *rec) {
-    StgTabRec *sub = (StgTabRec *)((u8 *)rec + 0x500); /* PS1-layout */
+    StgTabRec *sub = &((St0eTitleControllerRec *)rec)->script;
     u32 i;
 
     rec->f00 |= 2;
@@ -443,12 +457,12 @@ void Stg_title_controller_init(StgRec *rec) {
     }
     rec->f158 = 0x02000200;
     rec->f58 = 0;
-    *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout: one word over f15C and f15E */
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     rec->f15E = 0;
     for (i = 0; i < 0x18; i++) {
-        *(s16 *)((u8 *)rec + 0x186 + i * 8) = 0x4210; /* PS1-layout */
+        ((St0eTitleControllerRec *)rec)->entries[i].pad = 0x4210;
     }
-    *(u16 *)((u8 *)rec + 0x22E) |= 0x8000; /* PS1-layout */
+    ((St0eTitleControllerRec *)rec)->entries[21].pad |= 0x8000;
     func_8002F9C4((u8 *)rec, NULL);
     func_800322A8((u8 *)rec, 0, 0);
     Stg_init_script_pair_cursor((s32)PS1_A(rec), sub, 0);
@@ -461,9 +475,6 @@ void Stg_title_controller_init(StgRec *rec) {
     rec->state = 0;
     rec->f0D++;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", Stg_title_controller_init);
-#endif
 
 /* When state == 0: func_800322A8(rec, 2, 0), f0D = 0, state++. Then in every call: pos.x += 3
  * when f03 == 0, else pos.z += 3; then pos2 = pos, fix2 = fix, rot2 = rot. */

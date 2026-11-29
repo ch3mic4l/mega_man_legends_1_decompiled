@@ -21,7 +21,7 @@ their rows; the promotion-time totals do not count these later edits.
 ## Totals per class
 
 These totals describe BASE. The 2026-11-18 ruling added F1 (one-statement `do { S; } while (0);`) and D12 (F2 identical arms)
-as marked-only classes. Edited bodies use the `, edited body` marker modifier with a linked MATCH and a retained functest.
+as marked-only classes. The 2026-11-29 RB1 ruling added `narrow-latch` for register-only s8/u8 latches holding 0 or 1, with transition coverage. Edited bodies use the `, edited body` marker modifier with a linked MATCH and a retained functest.
 
 | class | unchanged | bytes | changed | bytes |
 |---|---:|---:|---:|---:|

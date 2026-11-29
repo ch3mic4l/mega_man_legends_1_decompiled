@@ -167,7 +167,9 @@ Shifts, asm and compiler settings:
   It may insert standalone `PS1_RESIDUE(lvalue);` statements in a FAKEMATCH or MATCHING body when a normal PS1 link proves
   the function bytes identical to the editing commit's actual parent and all other body tokens are preserved (user 2026-11-28 H-Q1).
 - [P3] Allowed classes (`tools/fakematch.py`): `D7`, `countdown-row`, `frame-pad`, `reload-block`, `carry-temp`, `parked-const`, `F354`,
-  `addr-across-call`, `volatile`, `F1` (one-statement `do { S; } while (0);`), `D12` (F2 duplicate arms), `ps1-varargs`, `ps1-split`. F1
+  `addr-across-call`, `volatile`, `F1` (one-statement `do { S; } while (0);`), `D12` (F2 duplicate arms), `ps1-varargs`, `ps1-split`, `narrow-latch`.
+  The 2026-11-29 RB1 ruling admits an s8/u8 register-only latch holding only 0 or 1, with no byte loads or stores in the asm.
+  Its retained functest must exercise transitions that set, inherit and clear it. F1
   and F2 need their marker and stay out of plain MATCHING. `ps1-varargs`: `(char *)&format + 4` for main `Debug_text_append` on PS1,
   `va_start`/`va_arg` on PC.
 - [P4] `ps1-split`: the access-width UB forms (`cast-read`, `wide-store`, `f15C-union`, `incompatible-view`, `matrix-padding`,

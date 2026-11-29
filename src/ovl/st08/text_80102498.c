@@ -2075,23 +2075,28 @@ void Actor_anim_unpack_pose(u8 *);
 
 /* Copy the motion history, move, and bounce at the depth or collision limit.
  * Advance rotation, animation and draw state after either branch. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: two lines differ, 416 B versus 420 B; an early single-field
- * tail address would restore the omitted instruction but is a D7 device.
- * The independent fixture covers engine-call effects and signed boundaries. */
 void Stg_update_bouncing_actor(StgRec *rec) {
     StgMove *motion = (StgMove *)rec;
+    StgSubHit *hit = (StgSubHit *)((u8 *)rec + 0x348); /* PS1-layout */
+
     motion->pos2 = motion->pos;
     motion->fix2 = motion->fix;
     motion->rot2 = motion->rot;
+    /* Reload each updated halfword for its fixed coordinate. Caching x, y or z gives
+     * 20, 19 or 35 differing lines respectively, each 416 B instead of 420 B. */
     rec->pos.x = rec->pos.x + rec->f44;
     rec->pos.y = rec->pos.y + rec->f46;
     rec->pos.z = rec->pos.z + rec->f48;
     motion->fix.x = (u32)(s32)rec->pos.x << 16;
     motion->fix.y = (u32)(s32)rec->pos.y << 16;
     motion->fix.z = (u32)(s32)rec->pos.z << 16;
-    if (rec->pos.z >= 0x400 || (*(u32 *)((u8 *)rec + 0x350) & 0x04000000)) { /* PS1-layout */
-        func_8001A050((*(u32 *)((u8 *)rec + 0x350) & 0x04000000) ? 0x162 : 0x161, &rec->pos); /* PS1-layout */
+    /* The sound branch rereads hits. Caching it gives 12 differing lines, 416 B. */
+    if (rec->pos.z >= 0x400 || (hit->hits & 0x04000000)) {
+        if (hit->hits & 0x04000000) {
+            func_8001A050(0x162, &rec->pos);
+        } else {
+            func_8001A050(0x161, &rec->pos);
+        }
         if (rec->f44 < 0) {
             rec->f44 = -0x50;
         } else {
@@ -2101,7 +2106,7 @@ void Stg_update_bouncing_actor(StgRec *rec) {
         rec->f46 = -0x3C;
         rec->f09 += 1;
     } else {
-        St08_add_actor_near_entry_raised(rec, (StgSubHit *)((u8 *)rec + 0x348)); /* PS1-layout */
+        St08_add_actor_near_entry_raised(rec, hit);
     }
     rec->f58 = rec->f58 + 0x400;
     Actor_anim_step_pose(rec);
@@ -2110,9 +2115,6 @@ void Stg_update_bouncing_actor(StgRec *rec) {
     Actor_pose_build_yaw((u8 *)rec);
     func_8002C8CC((u8 *)rec, 0x28, 0x200, 0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", Stg_update_bouncing_actor);
-#endif
 
 /* Moves the departing object and frees it below Y = -599. Turns it about X in the
  * direction selected by its horizontal velocity, then updates and draws it. */

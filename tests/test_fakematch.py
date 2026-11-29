@@ -29,6 +29,13 @@ def test_several_classes_and_their_rules():
     assert fakematch.accepted_rules(["D14", "D16"]) == set()
 
 
+def test_narrow_latch_is_allowed_without_excusing_device_findings():
+    text = "/* FAKEMATCH(narrow-latch): register-only 0/1 skip (user 2026-11-29 RB1) */\nvoid walk(void) {}\n"
+    assert not fakematch.marker_problems(text)
+    assert fakematch.marked(text) == {"walk": ["narrow-latch"]}
+    assert fakematch.accepted_rules(["narrow-latch"]) == set()
+
+
 def test_edited_body_is_a_modifier_and_needs_an_allowed_class():
     body = "void f(void) {}\n"
     text = EDITED_MARK + body

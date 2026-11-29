@@ -1,7 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, row and record offsets, and values derived by hand from the asm. */
-/* Equivalence test of the spawn-row walker (FUNCTIONAL: MATCHING in m7-cgenfam2, demoted in m7-cgenfam2fix for its unproven `s8` latch; the PS1 build is INCLUDE_ASM): `Stg_row_spawn_walk` of the st13 overlay (src/ovl/st13/text_80104F90.c; the C symbol of the PC build is st13__Stg_row_spawn_walk), `func_8010C968` of st0e
- * (st0e__Stg_row_spawn_walk) and `Stg_row_spawn_walk` of st14 (st14__Stg_row_spawn_walk): three 700-byte functions with the same asm under masking of the relocations (the normalised splits are identical), so the same C body in each overlay
- * (records in include/ovl/stgrowspawn.h) and one test that runs each of the three on the same scenes. The asm (Stg_row_spawn_walk.s of the matching build's split), step by step, with R the stage record in a0 and T the
+/* Equivalence test of the three 700-byte Stg_row_spawn_walk copies in st0e, st13 and st14. Each registered
+ * test runs its overlay against the same model. With R the stage record in a0 and T the
  * row list in a1: s1 = T, s0 = T + 0x10 (so the row's byte n is at s0 + n - 0x10), s3 = R + 0x2C, s2 = 0 (skip):
  *   - row: v1 = lbu row[1] (the kind). If it is 0x20: v1 = lbu row[2]; v0 = s2; if row[2] == 0x35 { a0 = lw s3[8] (the word at R + 0x34); if the flag query of a0 is not 0 { s2 = 1; v0 = 1 } }; if v0 is not 0: next row.
  *     Else the query of 0x60C: if set, Sce_flag_clear(0x60C) (clears it); a0 = Pool_take_class20_actor(); store the object (below).
@@ -17,7 +16,7 @@
  * its number and answer, a clear with its number, an allocation with its pool and the slot it returned. So the order of the calls shows, e.g. that on a 0x20 row with 0x60C set the clear (0x8010810C) comes
  * before the allocation (0x80108114); any other callee reaching a hook is logged as a stray event.
  *
- * Expectations. (1) `lits`: a literal scene (every number below worked out by hand from the description above): nine rows, the expected object fields written as numbers, and the expected event log. (2) `model()`: the
+ * Expectations. (1) `lits`: a literal scene (every number below worked out by hand from the description above): ten rows, the expected object fields written as numbers, and the expected event log. (2) `model()`: the
  * asm above on a register copy over the same image, calling the same callees through the same hooks; the C's final 2 MiB image and its event log (every call, its arguments and its result, in order) must equal the
  * model's, on 400 seeded scenes for each of the three units, and the model must give the literal scene's event log too.
  * Model-only controls (each must differ from the asm model on at least three cases): s2 cleared at the start of every row, s2 not cleared by the other kinds, the 0x35 test reading R + 0x30, the selectors 1 and 2 swapped,
@@ -437,34 +436,37 @@ static void put_row(u32 at, const LitRow *r) {
 }
 
 static int lits(unsigned unit, CallFn *fn) {
-    static const LitRow rows[9] = {
+    static const LitRow rows[] = {
         /* 0: a 0x20 row: spawns in slot 0 of the pool A and clears the flag 0x60C */
         {0x12, 0x20, 0x11, 0x22, 0x33, 0x44, 0x55, 0x07, 0x81, 0x91, 0xA1, 0xB1, 0x8001, 0x7FFF, 0x1234},
         /* 1: a 0x60 row of selector 2, the flag 0x100 is set: skipped */
         {0x13, 0x60, 0x2A, 0x01, 0x02, 0x03, 0x04, 0x05, 0x02, 0x06, 0x07, 0x08, 0x0101, 0x0202, 0x0303},
-        /* 2: a 0x60 row of selector 1, the flag 0x101 is clear: slot 0 of the pool B */
+        /* 2: a plain 0x20 after the blocked 0x60 inherits its skip: no event or allocation. */
+        {.f00 = 0x31, .kind = 0x20},
+        /* 3: a 0x60 row of selector 1, the flag 0x101 is clear: slot 0 of the pool B */
         {0x14, 0x60, 0x2A, 0x23, 0x34, 0x45, 0x56, 0xFF, 0x01, 0x92, 0xA2, 0xB2, 0x0102, 0x0304, 0xFFFF},
-        /* 3: an 0xE0 row: record 0 of the pool C */
+        /* 4: an 0xE0 row: record 0 of the pool C */
         {0x15, 0xE0, 0x56, 0x67, 0x78, 0x89, 0x9A, 0xAB, 0x01, 0x02, 0x03, 0x04, 0xAAAA, 0xBBBB, 0xCCCC},
-        /* 4: a 0x20 row of the sub-kind 0x35, the flag 0x102 is set: skipped, and the skip stays set */
+        /* 5: a 0x20 row of the sub-kind 0x35, the flag 0x102 is set: skipped, and the skip stays set */
         {0x16, 0x20, 0x35, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x0001, 0x0001, 0x0001},
-        /* 5: a 0x20 row of another sub-kind: skipped through the skip of the row before */
+        /* 6: a 0x20 row of another sub-kind: skipped through the skip of the row before */
         {0x17, 0x20, 0x00, 0x02, 0x02, 0x02, 0x02, 0x02, 0x02, 0x02, 0x02, 0x02, 0x0002, 0x0002, 0x0002},
-        /* 6: another kind: clears the skip, makes nothing */
+        /* 7: another kind: clears the skip, makes nothing */
         {0x18, 0x77, 0x00, 0x03, 0x03, 0x03, 0x03, 0x03, 0x03, 0x03, 0x03, 0x03, 0x0003, 0x0003, 0x0003},
-        /* 7: a 0x20 row: slot 1 of the pool A */
+        /* 8: a 0x20 row: slot 1 of the pool A */
         {0x19, 0x20, 0x00, 0x71, 0x72, 0x73, 0x74, 0x75, 0x76, 0x77, 0x78, 0x79, 0x7A7B, 0x7C7D, 0x7E7F},
-        /* 8: the end row */
+        /* 9: the end row */
         {0xFF, 0x20, 0x00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
     };
-    /* row 0: the query of 0x60C (set), its clear, then the allocation; row 1: the query of f2C = 0x100 (set: skipped); row 2: the query of f30 = 0x101 (clear), the pool B; row 3: the pool C; row 4: the
-     * query of f34 = 0x102 (set: skipped); rows 5 and 6: nothing; row 7: the query of 0x60C (now clear: no clear), the pool A's next slot */
+    /* row 0: the query of 0x60C (set), its clear, then the allocation; row 1: the query of f2C = 0x100 (set: skipped); row 2: inherits the skip; row 3: the query of f30 = 0x101 (clear), the pool B; row 4: the pool C; row 5: the
+     * query of f34 = 0x102 (set: skipped); rows 6 and 7: nothing; row 8: the query of 0x60C (now clear: no clear), the pool A's next slot */
     static const Ev want[10] = {
         {EV_Q, 0x60C, 1}, {EV_CLR, 0x60C, 0}, {EV_A, 0, O_POOL_A}, {EV_Q, 0x100, 1}, {EV_Q, 0x101, 0},
         {EV_B, 0, O_POOL_B}, {EV_C, 0, O_POOL_C}, {EV_Q, 0x102, 1}, {EV_Q, 0x60C, 0}, {EV_A, 0, O_POOL_A + 0x3C0},
     };
     int ok = 1;
     unsigned i, n;
+    const unsigned row_count = sizeof rows / sizeof rows[0];
     u32 k, a0 = O_POOL_A, a1 = O_POOL_A + 0x3C0, b0 = O_POOL_B, c0 = O_POOL_C;
 
     memcpy(ps1ram, pat_ram, PS1_RAM_SIZE);
@@ -479,9 +481,9 @@ static int lits(unsigned unit, CallFn *fn) {
     wr32(O_USED_A, 0);
     wr32(O_USED_B, 0);
     wr32(O_USED_C, 0);
-    for (i = 0; i < 9; i++)
+    for (i = 0; i < row_count; i++)
         put_row(O_ROWS + 0x14u * i, &rows[i]);
-    wr32(O_ROWS + 0x14u * 9, 0xFEFEFEFEu);
+    wr32(O_ROWS + 0x14u * row_count, 0xFEFEFEFEu);
     memcpy(snap, ps1ram, PS1_RAM_SIZE);
     ev_n = 0;
     fn(A(O_ROWS));
@@ -507,20 +509,20 @@ static int lits(unsigned unit, CallFn *fn) {
         fprintf(stderr, "%s: literal: object 0 is wrong\n", units[unit].name);
         ok = 0;
     }
-    /* object 1 (row 2), slot 0 of the pool B */
+    /* object 1 (row 3), slot 0 of the pool B */
     if (!(rd8(b0 + 0) == 0x14 && rd8(b0 + 2) == 0x2A && rd8(b0 + 3) == 0x23 && rd8(b0 + 4) == 0x34 && rd8(b0 + 5) == 0x45 && rd16(b0 + 0x56) == 0xFF0 && rd8(b0 + 0xC) == 0x01 && rd8(b0 + 0xD) == 0x92 &&
           rd8(b0 + 0xE) == 0xA2 && rd8(b0 + 0xF) == 0xB2 && rd16(b0 + 0x14) == 0x0102 && rd16(b0 + 0x16) == 0x0304 && rd16(b0 + 0x18) == 0xFFFF && rd32(b0 + 0x1C) == 0x01020000u &&
           rd32(b0 + 0x20) == 0x03040000u && rd32(b0 + 0x24) == 0xFFFF0000u && rd8(b0 + 6) == 3)) {
         fprintf(stderr, "%s: literal: object 1 is wrong\n", units[unit].name);
         ok = 0;
     }
-    /* the record of row 3, record 0 of the pool C */
+    /* the record of row 4, record 0 of the pool C */
     if (!(rd8(c0 + 0) == 0x15 && rd8(c0 + 2) == 0x56 && rd8(c0 + 3) == 0x67 && rd8(c0 + 4) == 0x78 && rd8(c0 + 5) == 0x89 && rd8(c0 + 0xC) == 0x01 && rd8(c0 + 0xD) == 0x02 && rd8(c0 + 0xE) == 0x03 &&
           rd8(c0 + 0xF) == 0x04 && rd16(c0 + 0x38) == 0xAAAA && rd16(c0 + 0x3A) == 0xBBBB && rd16(c0 + 0x3C) == 0xCCCC && rd8(c0 + 6) == 3)) {
         fprintf(stderr, "%s: literal: record 0 is wrong\n", units[unit].name);
         ok = 0;
     }
-    /* object 3 (row 7), slot 1 of the pool A */
+    /* object 3 (row 8), slot 1 of the pool A */
     if (!(rd8(a1 + 0) == 0x19 && rd8(a1 + 2) == 0x00 && rd8(a1 + 3) == 0x71 && rd8(a1 + 4) == 0x72 && rd8(a1 + 5) == 0x73 && rd16(a1 + 0x56) == 0x750 && rd8(a1 + 0xC) == 0x76 && rd8(a1 + 0xD) == 0x77 &&
           rd8(a1 + 0xE) == 0x78 && rd8(a1 + 0xF) == 0x79 && rd16(a1 + 0x14) == 0x7A7B && rd16(a1 + 0x16) == 0x7C7D && rd16(a1 + 0x18) == 0x7E7F && rd32(a1 + 0x1C) == 0x7A7B0000u &&
           rd32(a1 + 0x20) == 0x7C7D0000u && rd32(a1 + 0x24) == 0x7E7F0000u)) {
@@ -549,7 +551,7 @@ static int lits(unsigned unit, CallFn *fn) {
 }
 
 
-void functest_st13_Stg_row_spawn_walk(void) {
+static void check_unit(unsigned unit, CallFn *walk) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     unsigned f, seen[NFLAW + 1] = {0};
     u32 k;
@@ -570,13 +572,9 @@ void functest_st13_Stg_row_spawn_walk(void) {
 
     /* st0e and st14 have the st13 asm word for word (relocations aside). The model gives the literal scene's log too. */
     FT_CHECK(lits(NUNIT, call_model));
-    FT_CHECK(lits(0, call_st13));
-    FT_CHECK(same_run(0, call_st13, seen));
-    FT_CHECK(lits(1, call_st0e));
-    FT_CHECK(same_run(1, call_st0e, seen));
-    FT_CHECK(lits(2, call_st14));
-    FT_CHECK(same_run(2, call_st14, seen));
-    for (f = 1; f <= NFLAW; f++) {
+    FT_CHECK(lits(unit, walk));
+    FT_CHECK(same_run(unit, walk, seen));
+    for (f = 1; unit == 0 && f <= NFLAW; f++) {
         if (seen[f] < 3)
             fprintf(stderr, "st13_Stg_row_spawn_walk: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
@@ -591,4 +589,16 @@ void functest_st13_Stg_row_spawn_walk(void) {
     free(snap);
     free(img_c);
     free(img_m);
+}
+
+void functest_st13_Stg_row_spawn_walk(void) {
+    check_unit(0, call_st13);
+}
+
+void functest_st0e_Stg_row_spawn_walk(void) {
+    check_unit(1, call_st0e);
+}
+
+void functest_st14_Stg_row_spawn_walk(void) {
+    check_unit(2, call_st14);
 }

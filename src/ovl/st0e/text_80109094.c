@@ -854,7 +854,7 @@ void Stg_lift_carry_player(StgRec *rec) {
 /* Plays sound 0x179 and loads a fixed camera entry (D_800C3560..D_800C3571, D_800C356C = 1) chosen by the stage, then
  * f09++. Also in st13, st14. */
 void Stg_set_camera_by_stage(StgRec *rec) {
-    St13Req *req = (St13Req *)D_800C3558;
+    St0dReq *req = &D_800C3558;
 
     D_800C356C = 1;
     func_8001A050(0x179, &rec->f38);
@@ -1860,14 +1860,8 @@ call_last:
  * Runs on stage 0xE from the stage's setup function. The same asm as the copies in st13 and st14 (include/ovl/stgrowspawn.h).
  * Skip latch: a 0x20 row inherits the latch of the row before it, whatever its kind; every other kind clears it on entry, and a 0x60
  * row of sub-kind 0x2A sets it again when its f2C / f30 flag blocks the spawn, which then also skips the 0x20 rows that follow.
- * FUNCTIONAL (m7-cgenfam2fix): this body builds byte-identical only with a narrow latch (`s8`, also `s16`: linked MATCH); `s32`, `u32`,
- * `int` and `unsigned` give 15 differing lines (score 1585, 688:700 B), `u8` / `u16` 7 lines (score 1400). The asm shows no width for
- * the latch: s2 is only set (addu zero, addiu 1, the sltu result) and copied to v0 by addu, never stored, loaded or extended
- * (Stg_row_spawn_walk.s, was func_8010C968.s: lines 10, 22-29, 46-71), so the narrow-counter ruling does not cover the
- * `s8`; the form is a lead (docs/hard/hard-m7-cgenfam2.md).
- * The 0x20 and 0x60 arms each write the row-to-actor copy (arm duplication, user 2026-11-02). The PS1 build is INCLUDE_ASM.
  * Functest: src/pc/functest/st13_Stg_row_spawn_walk.c (all three copies). */
-#ifdef NON_MATCHING
+/* FAKEMATCH(narrow-latch): register-only s8 skip holds 0 or 1 across rows (user 2026-11-29 RB1). */
 void Stg_row_spawn_walk(StgRec *rec, s32 table) {
     StgSpawnRow14 *row = PS1_P(StgSpawnRow14, table);
     StgSpawnFlags2C *flags = (StgSpawnFlags2C *)((u8 *)rec + 0x2C); /* PS1-layout */
@@ -1961,9 +1955,6 @@ void Stg_row_spawn_walk(StgRec *rec, s32 table) {
         }
     } while ((++row)->f00 != -1);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", Stg_row_spawn_walk);
-#endif
 
 /* Walks every 0x14-byte spawn row at `table` up to the f00 == -1 row, unlike Stg_row_spawn_walk with no scene-flag skip, and
  * spawns only kinds 0x20 and 0xE0, each when its pool hands out a record: kind 0x20 from Pool_take_class20_actor (the row's bytes,
