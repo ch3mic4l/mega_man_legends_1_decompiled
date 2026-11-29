@@ -142,3 +142,17 @@ def test_staged_naming_file_oversized_refused(tmp_path):
     r.write("docs/naming.md", b"| row |\n" * (600 * 1024 // 8))
     res = subprocess.run([sys.executable, str(TOOL), "--staged"], cwd=tmp_path, capture_output=True, text=True)
     assert res.returncode == 1 and "too large" in res.stderr, res.stderr
+
+
+# The README banner (user 2026-11-28): binary content is allowed for that exact path only, never by extension.
+@pytest.mark.parametrize("path,rejected", [
+    ("docs/images/banner.jpg", False),
+    ("docs/images/other.jpg", True),
+    ("banner.jpg", True),
+])
+def test_binary_allowed_only_for_the_banner_path(tmp_path, path, rejected):
+    repo = Repo(tmp_path)
+    repo.write(path, b"\xff\xd8\xff\xe0\0\x10JFIF\0synthetic")
+    result = subprocess.run([sys.executable, str(TOOL), "--staged"], cwd=tmp_path, capture_output=True, text=True)
+    assert result.returncode == int(rejected), result.stderr
+    assert ("is a binary file" in result.stderr) == rejected
