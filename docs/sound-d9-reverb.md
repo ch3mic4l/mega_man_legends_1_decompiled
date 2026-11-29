@@ -2390,7 +2390,7 @@ alignment, first-KON-plus-10-second window, −60 dBFS floor and tolerances.
 | Private logical/physical timing trial | 149/166 | 21/21 / 21/21 | FAIL |
 | Only the second KON delayed by 12 samples | 164/166 | 21/21 / 21/21 | FAIL |
 | Exact relative KON timestamps for all 15 chords | 165/165 | 21/21 / 21/21 | PASS, capture-specific diagnostic |
-| Measured NTSC cadence, with 0 or 64 samples of render lead | 165/165 each | 21/21 / 21/21 each | PASS, private timing diagnostic |
+| Measured Redux cadence, with 0 or 64 samples of render lead | 165/165 each | 21/21 / 21/21 each | PASS, private timing diagnostic |
 
 The exact-KON diagnostic used the observed relative timestamps and a
 common 32-sample lead to keep every queued write at or after its
@@ -2417,21 +2417,33 @@ generated pass-7500 cards are byte-identical. For R4c, the objective
 comparison against fresh patched Redux used each capture's first stage
 KON and the next 90 seconds. BASE meets the ±1 dB diagnostic threshold
 in 1,111/1,800 channel-windows and the timed trial in 1,114/1,800, with
-21/21 bands per channel in both. The two native clips differ in
-3,915,615 stereo frames. The S23 monitor and listening check remains
-with the user.
+21/21 bands per channel in both. The timed trial differs from BASE in
+3,915,615 of 3,969,000 stereo frames. The zero-lead Redux cadence trial
+meets the threshold in 1,102/1,800 channel-windows, with 21/21 bands per
+channel, and differs from BASE in 3,916,001 of 3,969,000 stereo frames.
+The S23 monitor and listening check remains with the user.
 
-Redux's NTSC counter advances 2,146 CPU cycles per scanline across 263
-lines (`src/core/psxcounters.cc` in the pinned build). The vblank period
-is 564,398 CPU cycles, 82 cycles shorter than native's 735 × 768. Over
-the first to last jingle group this accounts for about 29.5 samples of
-drift. The cadence trial subtracts those 82 cycles per tick since the
-latest fresh sequence start from the measured store offsets. Both
-choices of render lead span −0.17 to +0.16 dB across the judged windows.
-The trial clamps an offset of less than zero to the dispatch boundary.
-Reanchoring at a fresh play and clamping negative offsets can hide
-timing errors across longer scores and overlapping sequences. A
-production clock needs to carry the retail phase through those cases
-and preserve the order of game-visible ENVX reads, key shadow updates
-and direct or CD audio.
+Black-box measurements over 605 frames on Clozer and 3,795 on the tree
+route give Redux a vblank period of 564,398 CPU cycles (149.978 ticks).
+That is 82 cycles shorter than native's 564,480 cycles (735 × 768) and
+accounts for about 29.5 samples of drift from the first to the last
+jingle group. The cadence trial subtracts this Redux-specific difference
+per tick since the latest fresh sequence start from the measured store
+offsets. Both choices of render lead span −0.17 to +0.16 dB across the
+judged windows. S20 measures agreement with the R-Q4 Redux capture and
+its cadence. The psx-spx figure of 59.826 Hz gives about 566,100 cycles
+per vblank, longer than native's period. The user ruled on 2026-11-11
+that game vblank stays at 150 ticks. An earlier scratch build changed
+game vblank to 149.978 ticks, moved Clozer's CD finishes into alignment
+with Redux for finishes 1–11, and moved the first `rand_calls` difference
+to pass 8312. [Clozer measurements and acknowledged deviations](pc-port.md#boot-rung-ram-comparison).
+
+The trial clamps a negative offset to the dispatch boundary. Reanchoring
+at a fresh play and clamping can hide timing errors across longer scores
+and overlapping sequences. The proposal adopts Redux's measured
+149.978-tick vblank for the sequencer/audio clock only and retains the
+150-tick game vblank. A production clock would carry Redux phase across
+starts, rewinds and overlapping sequences and preserve the order of
+game-visible ENVX reads and key shadow updates alongside direct and CD
+audio.
 The private trials and local logs are under `build/pc/r4subtick2/`.
