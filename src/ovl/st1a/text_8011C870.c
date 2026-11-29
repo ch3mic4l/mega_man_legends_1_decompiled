@@ -2832,9 +2832,9 @@ STATIC_ASSERT(STG_OFF(St1aCarrier, attachment) == 0x1F8, st1a_carrier_attachment
 extern u8 D_8013311C[];
 void MainGate_set_matrix_from_velocity(StgRec *arg0);
 
-/* Handles four special entry kinds or attaches an actor to its carrier.
- * The normal path saves direction and position, initializes fixed coordinates,
- * advances phase/count, steps the actor, then emits sound 0x1F4. */
+/* Kind 0xFC saves the far color and near distance before selecting state 0xA.
+ * The normal path saves the carried shot's direction, copies the carrier's
+ * attachment point, initializes fixed coordinates, then steps the shot and plays 0x1F4. */
 /* FAKEMATCH(frame-pad, edited body): the unused words reserve sp+0x10..0x37 in the 0x40-byte frame. No same-file sibling with this unused slot was verified (refused 2026-11-07). */
 void St1a_init_carrier_attachment(StgRec *rec) {
     StgMove *motion;
