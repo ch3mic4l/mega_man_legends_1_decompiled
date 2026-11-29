@@ -57,6 +57,7 @@ models:
   claude-opus-5-5: {agent: claude, provider: anthropic}
   gpt-6.1-sol: {agent: codex, provider: openai}
   gpt-6.2-sol: {agent: codex, provider: openai}
+  gpt-6.2-astra: {agent: codex, provider: openai}
   gpt-6.1-terra: {agent: codex, provider: openai}
   gemini-4-neon: {agent: agy, provider: google}          # agy's own model id fuses the effort (`--model gemini-4-neon-medium`); here it is two labels
   # Aliases: the old single names, so `servbot add --model X`, queued tasks and the store keep their meaning (`servbot migrate` rewrites stored
