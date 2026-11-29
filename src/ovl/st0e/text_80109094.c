@@ -2932,8 +2932,10 @@ s32 St0e_trigger_unless_flags_604_to_606(StgRec *rec) {
     return 1;
 }
 
-/* Returns 1. */
-s32 func_8010ED60(StgRec *rec) {
+/* The condition of Cardon prompt zones 0-4: St0e_select_prompt_zone calls D_80110C78[zone] and skips the zone on 0;
+ * zone 5 uses St0e_trigger_unless_flags_604_to_606. Returns 1, so these five zones always pass this test (the
+ * completed-zone mask and the scene flag of D_80110CA8 still apply). */
+s32 St0e_test_prompt_zone_always(StgRec *rec) {
     return 1;
 }
 
