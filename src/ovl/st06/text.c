@@ -438,42 +438,45 @@ s32 Stg_flag_1FF_set(TitleCtl *ctl) {
     return 0;
 }
 
-/* Twice (source records 0x14 bytes apart starting at base): d = Pool_take_class20_actor(); when not NULL, stores d in slot i of D_8012BEC8, then f00 = 1, f02 = src[1], f04 = src[2], f03 = 1, the word at d+0x14 = the word at src+0xC, the word at d+0xC = the word at src+0x8, pos.z = the z of the StgPos at src+0xC, rot.y = its w, and fix.x/y/z = the StgPos x/y/z << 16. */
-/* FUNCTIONAL: inherited D16 computed four-byte store; plain trial changes PS1 bytes.
- * Matching C at BASE 3a3649599e is the equivalence proof; retained for NON_MATCHING. */
-#ifdef NON_MATCHING
+typedef struct {
+    u8 pad00, f01, f02, pad03[5];
+    u32 f08;
+    StgPos pos;
+} St06SpawnPairSource;
+PS1_LAYOUT(St06SpawnPairSource, 0x14);
+STATIC_ASSERT(STG_OFF(St06SpawnPairSource, pos) == 0xC, st06_spawn_pair_pos_offset);
+
+/* Allocates up to two actors, using one 0x14-byte source record and one slot per attempt. */
+/* FAKEMATCH(ps1-split, edited body): registered packed position read and byte-quad store reproduce the original widths (2026-11-19). */
 void St06_spawn_actor_pair_from_sources(u8 *base) {
     s32 i;
-    u8 *src;
+    St06SpawnPairSource *src;
     StgRec *d;
     StgMove *m;
     StgPos *p;
 
-    src = base;
+    src = (St06SpawnPairSource *)base;
     for (i = 0; i < 2; i++) {
         d = (StgRec *)Pool_take_class20_actor();
         if (d != NULL) {
             m = (StgMove *)d;
-            p = (StgPos *)(src + 0x0C); /* PS1-layout */
+            p = &src->pos;
             D_8012BEC8[i] = PS1_A(d);
             d->f00 = 1;
-            d->f02 = src[1]; /* PS1-layout */
-            d->f04 = src[2]; /* PS1-layout */
+            d->f02 = src->f01;
+            d->f04 = src->f02;
             d->f03 = 1;
-            *(u32 *)((u8 *)d + 0x14) = *(u32 *)(src + 0xC); /* PS1-layout: pos.x and pos.y as one word */
-            *(u32 *)((u8 *)d + 0xC) = *(u32 *)(src + 0x8); /* PS1-layout */
+            STG_SET_HALF_PAIR_WORD(d->pos.x, d->pos.y, PS1_GET_HALF_PAIR_WORD(p->x, p->y));
+            PS1_SET_BYTE_QUAD_WORD(d->f0C, d->f0D, d->f0E, d->f0F, src->f08);
             d->pos.z = p->z;
             m->rot.y = p->w;
             m->fix.x = (s32)((u32)p->x << 16);
             m->fix.y = (s32)((u32)p->y << 16);
             m->fix.z = (s32)((u32)p->z << 16); /* p->z is read again here: caching it in a local changes 27 lines and shrinks the function from 244 to 232 bytes */
         }
-        src += 0x14;
+        src++;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", St06_spawn_actor_pair_from_sources);
-#endif
 
 /* Like one pass of St06_spawn_actor_pair_from_sources on the source record arg0, without the slot store: d = Pool_take_class20_actor(); when not NULL, f00 = 1, f02 = src f01, f04 = src f02, f03 = src f04, the word at d+0x14 = the word at src+0xC, the word at d+0xC = the word at src+0x8, pos.z = the u16 z of the StgPos at src+0xC, rot.y = its w, fix.x/y/z = the StgPos x/y/z << 16. */
 /* FAKEMATCH(ps1-split, edited body): packed position load and byte-quad store use defined PC field accesses (split-store ruling 2026-11-19); linked comparison and the assembly-derived st06_St06_spawn_actor_from_source fixture cover allocation, overlap and shifts. */
