@@ -383,8 +383,9 @@ void Stg_animated_actor_frame_update_a(ObjHdr *h) {
  * D_80103BC4 word 0. */
 void St16_step_flight_spawn_mode_00_idle(StgRec *unused) {}
 
-/* Empty: the body does nothing. */
-void func_801017FC(StgRec *r) {}
+/* The flight spawn mode table selects this empty callback.
+ * D_80103BC4 word 1. */
+void St16_step_flight_spawn_mode_01_idle(StgRec *unused) {}
 
 StgFx *StgFx_spawn_attached(s32 arg0, s16 arg1, s16 arg2, s16 arg3, u8 arg4);
 extern u32 D_8010E054; /* address of a StgFx */
