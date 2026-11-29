@@ -33,7 +33,7 @@ void St00_init_object_unit_scale(StgRec *);
 extern u16 D_8011CDA8[];
 extern u32 D_8011CDC0[], D_8011CDC4[];
 extern u8 D_8011CDCC[], D_8011CDCD[], D_8011CDCE[], D_8011CDCF[];
-extern u32 D_8011CA08[], D_8011CD60[], D_8011CD68[], D_8011CD94[], D_8011CD9C[], D_8011C2E0[], D_8011C2A8[], St00_published_scene_actor_mode_handlers[], D_8011C47C[];
+extern u32 St00_spin_matrix_state_handlers[], D_8011CD60[], D_8011CD68[], D_8011CD94[], D_8011CD9C[], D_8011C2E0[], D_8011C2A8[], St00_published_scene_actor_mode_handlers[], D_8011C47C[];
 extern volatile u32 D_80122468; /* a stored address (u32 slot) */
 extern u16 D_8012246C;
 extern volatile u32 D_80122460; /* stored address (u32 slot) */
@@ -370,7 +370,7 @@ void Stg_fill_position_effect_19(StgRec *, StgFx *);
  * fixed-point position +0x1C/+0x20/+0x24 moves by them << 8. The three halfword self-stores of the position (+0x14..+0x18) are in the original's code. */
 void Stg_integrate_clamped_velocity(StgRec *rec);
 void St00_defer_record_10C_free_0834(StgRec *rec);
-extern u32 D_8011C88C[];
+extern u32 Stg_watch_handlers[];
 void St00_dispatch_watch(ObjHdr *hdr);
 void Stg_watch_init(StgRec *obj);
 void Stg_watch_update(StgRec *rec);

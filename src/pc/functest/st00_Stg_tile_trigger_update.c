@@ -2,7 +2,7 @@
 /* Equivalence test of the MATCHING `Stg_tile_trigger_update` of the st00 overlay (st00:0x8011216C, src/ovl/st00/text_80111718.c; the C symbol of the PC build is st00__Stg_tile_trigger_update): the per-frame step of a
  * stage-object record that runs its state handler and then colours the record by where it lies against the player. The asm is Stg_tile_trigger_update.s of the matching build's split:
  *
- *   - the handler is the code address D_8011C928[byte +8] (a table of u32 at 0x8011C928), called with the record; it may change any field, and everything below reads the
+ *   - the handler is the code address Stg_tile_trigger_handlers[byte +8] (a table of u32 at 0x8011C928), called with the record; it may change any field, and everything below reads the
  *     record after it;
  *   - the signed byte +0xD == 0xA: byte +0 &= 0xFD, and the word at 0x8015C008 + 12 * (word +0x44) (the node of an IDX entry) = the word +0x30; then, with the event
  *     0x606 set (bit 0x02 of the byte 0xC0 of the flag array Sce_flag) and the signed byte +0xD == 0x17: byte +0 &= 0xFD;
@@ -61,7 +61,7 @@ extern s16 D_80092348[1025]; /* libgte's quarter-wave table: zero in the test's 
 #define FLG_LEN 0x100u
 #define PL_OFF 0x000B51C4u    /* D_800B51C4: the player's position halfwords */
 #define PL_LEN 0x10u
-#define TBL_OFF 0x0011C928u   /* D_8011C928: the handler table */
+#define TBL_OFF 0x0011C928u   /* Stg_tile_trigger_handlers: the handler table */
 #define TBL_LEN 0x40u
 #define SP_LEN 0x40u          /* the scratchpad bytes compared */
 #define NH 4

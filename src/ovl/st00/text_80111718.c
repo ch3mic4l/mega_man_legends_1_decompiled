@@ -38,7 +38,7 @@ void St00_init_object_unit_scale(StgRec *);
 extern u16 D_8011CDA8[];
 extern u32 D_8011CDC0[], D_8011CDC4[];
 extern u8 D_8011CDCC[], D_8011CDCD[], D_8011CDCE[], D_8011CDCF[];
-extern u32 D_8011CA08[], D_8011CD60[], D_8011CD68[], D_8011CD94[], D_8011CD9C[], D_8011C2E0[], D_8011C2A8[], St00_published_scene_actor_mode_handlers[], D_8011C47C[];
+extern u32 St00_spin_matrix_state_handlers[], D_8011CD60[], D_8011CD68[], D_8011CD94[], D_8011CD9C[], D_8011C2E0[], D_8011C2A8[], St00_published_scene_actor_mode_handlers[], D_8011C47C[];
 extern volatile u32 D_80122468; /* a stored address (u32 slot) */
 extern u16 D_8012246C;
 extern volatile u32 D_80122460; /* stored address (u32 slot) */
@@ -374,7 +374,7 @@ void Stg_fill_position_effect_19(StgRec *, StgFx *);
  * fixed-point position +0x1C/+0x20/+0x24 moves by them << 8. The three halfword self-stores of the position (+0x14..+0x18) are in the original's code. */
 void Stg_integrate_clamped_velocity(StgRec *rec);
 void St00_defer_record_10C_free_0834(StgRec *rec);
-extern u32 D_8011C88C[];
+extern u32 Stg_watch_handlers[];
 void St00_dispatch_watch(ObjHdr *hdr);
 extern u32 D_8011C898[]; /* per stage: the PS1 address of a word table indexed by D_800C1B61 */
 extern u8 D_801224EC[], D_801224ED[];
@@ -651,7 +651,7 @@ PS1_LAYOUT(StgSpawnHdr, 12);
  * and, for the classes 0x20, 0x40, 0x60, the halfwords +0x54, +0x58, +0x5C and +0x60 cleared and +0x56 and +0x5E = (entry byte 7) << 4. The pair
  * (the entry's index in the list, the record's byte 1) is appended to D_801224EC, which ends with 0xFF, 0xFF. Then the record's bytes 0x1C and 0x1D get
  * the low bytes of the header's halfwords +2 and +0 and its byte +8 = 1.
- * Slot 2 of the watch record's state table D_8011C88C (indexed by f08; slot 1 Stg_watch_update). */
+ * Slot 2 of the watch record's state table Stg_watch_handlers (indexed by f08; slot 1 Stg_watch_update). */
 void Stg_watch_spawn_list(StgRec *rec) {
     /* PS1-layout: the word +0x18 and the bytes 0x1C and 0x1D of the record */
     s32 i = 0;
@@ -742,9 +742,9 @@ void Stg_watch_spawn_list(StgRec *rec) {
     rec->f08 = 1;
 }
 
-extern u32 D_8011C928[];
+extern u32 Stg_tile_trigger_handlers[];
 
-/* Per-frame update of the floor trigger (kind table st00 D_8011A6CC; its state table D_8011C928 holds Stg_tile_trigger_wait; the
+/* Per-frame update of the floor trigger (kind table st00 D_8011A6CC; its state table Stg_tile_trigger_handlers holds Stg_tile_trigger_wait; the
  * same code as st09 Stg_tile_trigger_update): runs the state, clears f00 mask 0x02 for kind 0xA (handing the word +0x30 to the stage
  * entry table as the node of entry +0x44) and, with scene flag 0x606, for kind 0x17. Unless scene flag 0x7B0 is set it projects the
  * player's point, the edge point (0x100, 0, 0) turned by the angles at +0x0C/+0x03 and moved to +0x38, and +0x38 itself, and tints
@@ -766,7 +766,7 @@ void Stg_tile_trigger_update(ObjHdr *h) {
     /* PS1-layout: the words at 0x30 (the entry's new node) and 0x44 (the entry index) of the record */
     u32 *w = (u32 *)obj;
 
-    PS1_FN(StgFn, D_8011C928[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_tile_trigger_handlers[obj->f08])(obj);
     if (obj->f0D == 0xA) {
         obj->f00 &= 0xFD;
         ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[w[17]].node = w[12];
@@ -849,7 +849,7 @@ void Stg_tile_trigger_update(ObjHdr *h) {
 s32 func_8003AC24(s32);
 s32 Map_cell_tile(s16 *);
 
-/* State 0 of the floor trigger's state table (st00 D_8011C928; run by Stg_tile_trigger_update): sets f00 mask 0x06, builds its
+/* State 0 of the floor trigger's state table (st00 Stg_tile_trigger_handlers; run by Stg_tile_trigger_update): sets f00 mask 0x06, builds its
  * Y-turned matrix at +0x18 (f0C << 10), takes the map tile under it (Map_cell_tile, word +0x44), saves that tile's stage-entry
  * node (+0x2C) and the alternate node func_8003AC24 gives (+0x30), then goes to Stg_tile_trigger_wait. */
 void Stg_tile_trigger_init(StgRec *rec) {
@@ -1005,7 +1005,7 @@ void Stg_tile_trigger_start_close(StgRec *door) {
     }
 }
 
-/* State 4 of the floor trigger's state table (st00 D_8011C928): grows its X scale back from 0 to 0x1000 over 0x10 frames (the
+/* State 4 of the floor trigger's state table (st00 Stg_tile_trigger_handlers): grows its X scale back from 0 to 0x1000 over 0x10 frames (the
  * halfword +0x18 = (0x10 - f0B) << 8, Y-turned by f0C << 10), the reverse of state 2's shrink; at the end goes to f08 5, plays
  * sound 0x186 and clears scene flag 0x7B2
  * (Sce_flag_clear). docs/emulator.md calls the object a door. */
@@ -1078,12 +1078,12 @@ void Stg_scaling_object_init(StgRec *obj) {
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", Stg_scaling_object_init);
 #endif
 
-/* Entry 0 of D_8011C94C (the sub-state table of the scaling object, indexed by f09): the object takes the sub-state its controller left in f0C. */
+/* Entry 0 of St00_scaling_object_mode_handlers (the sub-state table of the scaling object, indexed by f09): the object takes the sub-state its controller left in f0C. */
 void St00_scaling_object_take_queued_substate(StgRec *obj) {
     obj->f09 = obj->f0C;
 }
 
-/* Entry 1 of D_8011C94C: the scale kind f0D (percent) counts down to 10, then the sub-state and f0C go back to 0. */
+/* Entry 1 of St00_scaling_object_mode_handlers: the scale kind f0D (percent) counts down to 10, then the sub-state and f0C go back to 0. */
 void St00_scaling_object_step_toward_10_percent(StgRec *obj) {
     if (obj->f0D != 10) {
         obj->f0D -= 1;
@@ -1093,7 +1093,7 @@ void St00_scaling_object_step_toward_10_percent(StgRec *obj) {
     }
 }
 
-/* Entry 2 of D_8011C94C: the scale kind f0D (percent) counts up to 100, then the sub-state and f0C go back to 0. */
+/* Entry 2 of St00_scaling_object_mode_handlers: the scale kind f0D (percent) counts up to 100, then the sub-state and f0C go back to 0. */
 void St00_scaling_object_step_toward_100_percent(StgRec *obj) {
     if (obj->f0D == 100) {
         obj->f09 = 0;
@@ -1103,15 +1103,15 @@ void St00_scaling_object_step_toward_100_percent(StgRec *obj) {
     }
 }
 
-extern u32 D_8011C94C[];
+extern u32 St00_scaling_object_mode_handlers[];
 
-/* The per-pass step of the scaling object: runs the sub-state D_8011C94C[f09], then the x and z scale halfwords of the matrix (+0x18 and +0x28) are f0D percent of 0x1000. */
+/* The per-pass step of the scaling object: runs the sub-state St00_scaling_object_mode_handlers[f09], then the x and z scale halfwords of the matrix (+0x18 and +0x28) are f0D percent of 0x1000. */
 void St00_scaling_object_step(StgRec *obj) {
     /* PS1-layout: the matrix words at 0x18 and 0x28 of the record */
     s32 *record_words = (s32 *)obj;
     s32 scale;
 
-    PS1_FN(StgFn, D_8011C94C[obj->f09])(obj);
+    PS1_FN(StgFn, St00_scaling_object_mode_handlers[obj->f09])(obj);
     scale = (s32)((u32)obj->f0D << 12) / 100;
     *(s16 *)&record_words[6] = scale;
     *(s16 *)&record_words[10] = scale;
@@ -1165,11 +1165,11 @@ void St00_step_spin_angle(StgRec *rec) {
     *(s32 *)&rec->f44 += 0x91A2B;
 }
 
-/* Calls the handler D_8011CA08[state]; then the eight words 6..13 (bytes 0x18..0x37) = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; RotMatrixY(f46, the matrix at word 6). */
+/* Calls the handler St00_spin_matrix_state_handlers[state]; then the eight words 6..13 (bytes 0x18..0x37) = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; RotMatrixY(f46, the matrix at word 6). */
 void St00_step_spin_matrix_about_y(StgRec *rec) {
     /* PS1-layout: the words at 0x18..0x34 of the record */
     s32 *w;
-    PS1_FN(StgFn, D_8011CA08[rec->state])(rec);
+    PS1_FN(StgFn, St00_spin_matrix_state_handlers[rec->state])(rec);
     w = (s32 *)rec;
     PS1_SET_HALF_PAIR(rec->pos.z, rec->pos.w, 0x1000, 0);
     w[7] = 0;

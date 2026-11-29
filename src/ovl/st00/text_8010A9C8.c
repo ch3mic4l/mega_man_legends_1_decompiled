@@ -34,7 +34,7 @@ void St00_init_object_unit_scale(StgRec *);
 extern u16 D_8011CDA8[];
 extern u32 D_8011CDC0[], D_8011CDC4[];
 extern u8 D_8011CDCC[], D_8011CDCD[], D_8011CDCE[], D_8011CDCF[];
-extern u32 D_8011CA08[], D_8011CD60[], D_8011CD68[], D_8011CD94[], D_8011CD9C[], D_8011C2E0[], D_8011C2A8[], St00_published_scene_actor_mode_handlers[], D_8011C47C[];
+extern u32 St00_spin_matrix_state_handlers[], D_8011CD60[], D_8011CD68[], D_8011CD94[], D_8011CD9C[], D_8011C2E0[], D_8011C2A8[], St00_published_scene_actor_mode_handlers[], D_8011C47C[];
 extern volatile u32 D_80122468; /* a stored address (u32 slot) */
 extern u16 D_8012246C;
 extern volatile u32 D_80122460; /* stored address (u32 slot) */
@@ -3030,7 +3030,7 @@ typedef struct {
 } StgTail144E8;
 PS1_LAYOUT(StgTail144E8, 0x38);
 s32 Stg_child_take_hit(StgRec *rec);
-extern u32 D_8011C86C[];
+extern u32 Stg_child_actor_mode_handlers[];
 extern StgPos D_801224AC[1];
 extern s16 D_801224AE[1];
 extern s16 D_801224B0[1];
@@ -3038,7 +3038,7 @@ extern StgPos32 D_801224B4[1];
 extern s32 D_801224B8;
 extern s32 D_801224BC;
 /* Per-frame step of the record: copies the position to pos2/fix2/rot2, picks the colour (white once when flag 0x20 of f0E is set) and a random value,
- * follows the parent's vector and matrix when flag 0x10 of the tail halfword is set, runs the state handler D_8011C86C[f09], then rebuilds the matrix
+ * follows the parent's vector and matrix when flag 0x10 of the tail halfword is set, runs the state handler Stg_child_actor_mode_handlers[f09], then rebuilds the matrix
  * at 0x8C from rot (when the flag is clear), lets func_8002FEA4 move the record (0x40) and registers the near-object (record bit 0 and flag 8).
  * The same function as st09's Stg_child_actor_step (identical asm: tools/families.py). */
 void Stg_child_actor_step(StgRec *obj) {
@@ -3066,7 +3066,7 @@ void Stg_child_actor_step(StgRec *obj) {
     if (tail->f00 & 2) {
         Stg_child_take_hit(obj);
     }
-    PS1_FN(StgFn, D_8011C86C[obj->f09])(obj);
+    PS1_FN(StgFn, Stg_child_actor_mode_handlers[obj->f09])(obj);
     if (tail->f00 & 1) {
         obj->f09 = 0;
         STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
@@ -3111,7 +3111,7 @@ void St00_defer_record_10C_free_0834(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
-/* Entry 0 of D_8011C86C leaves the record unchanged.
+/* Entry 0 of Stg_child_actor_mode_handlers leaves the record unchanged.
  * The next table entry selects Stg_jump_toward_player_step. */
 void St00_idle_child_actor_mode(StgRec *actor) {}
 
@@ -3524,10 +3524,10 @@ s32 Stg_child_take_hit(StgRec *rec) {
     return 1;
 }
 
-extern u32 D_8011C88C[];
+extern u32 Stg_watch_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011C88C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table Stg_watch_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St00_dispatch_watch(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_8011C88C[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_watch_handlers[obj->f08])(obj);
 }
