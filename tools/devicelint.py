@@ -2628,10 +2628,12 @@ _PTR_CAST = (r"\(\s*" + _CHARLIKE + r"(?:const\s+|volatile\s+)*(?:(?:unsigned|si
              r"(?:\s+(?:const|volatile))?\s*\*+\s*\)")
 _SCALAR_CAST = (r"\(\s*(?:const\s+|volatile\s+)*(?:(?:unsigned|signed)\s+)?(?:u16|s16|u32|s32|u64|s64|int|short|long|unsigned|signed|"
                 r"float|double)(?:\s+(?:int|long))?(?:\s+(?:const|volatile))?\s*\*+\s*\)")
+# P-Q2: check newly promoted or changed split bodies for a view reconstructed from a byte offset.
+BYTE_OFFSET_VIEW = re.compile(
+    _PTR_CAST + r"\s*\(\s*\(\s*(?:const\s+|volatile\s+)*(?:[us]8|(?:(?:unsigned|signed)\s+)?char)"
+    r"\s*\*\s*\)\s*[A-Za-z_]\w*(?:\s*(?:->|\.)\s*[A-Za-z_]\w*)*\s*[+-]"
+)
 SPLIT_CASTS = [
-    (re.compile(_PTR_CAST + r"\s*\(\s*\(\s*(?:const\s+|volatile\s+)*(?:[us]8|(?:(?:unsigned|signed)\s+)?char)"
-                r"\s*\*\s*\)\s*[A-Za-z_]\w*(?:\s*(?:->|\.)\s*[A-Za-z_]\w*)*\s*[+-]"),
-     "a pointer cast over a byte offset (use the typed member)"),
     # the operand may be an address (`&x`), an expression (`(p + K)`) or a named pointer local (`u8 *p = &rec->f74; *(u32 *)p`, r2 review 2)
     (re.compile(r"(?<![\w)\]])\*\s*" + _PTR_CAST + r"\s*(?:[&(]|[A-Za-z_]\w*)"),
      "an access through a pointer cast (`*(T *)&x`, `*(T *)(p + K)`, `*(T *)p`)"),
@@ -3556,6 +3558,10 @@ def lint_source(old, new, include_dir=None, only=None):
             if not classes:
                 hits.append((ln, name, "D17", "FAKEMATCH marker names no device class"))
             if fakematch.SPLIT in classes:
+                for match in BYTE_OFFSET_VIEW.finditer(src.lit, fn.lo, fn.hi):
+                    end = _unary_operand_end(src.lit, match.start()) or match.end()
+                    site = " ".join(fakematch.pp_tokens(src.lit[match.start():end]))
+                    hits.append((src.line(match.start()), name, "D17", f"pointer cast over a byte offset: `{site}`; use the typed member"))
                 # ps1-split (user 2026-11-19, R1/R2): every access-width form and unset local goes through a named split macro.
                 for line, site, msg in split_hits(fn, fakematch.split_macros(include_dir or DEFAULT_INCLUDE), with_ub=False,
                                                   inits=fakematch.split_initializers(include_dir or DEFAULT_INCLUDE)):

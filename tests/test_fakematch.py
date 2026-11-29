@@ -1248,12 +1248,17 @@ def test_split_body_findings(tmp_path, body, shows):
 def test_split_rotation_output_uses_the_typed_matrix(tmp_path):
     body = ("    RotMatrixYXZ(&gate->rot, (MATRIX *)((u8 *)rec + 0x18));\n"
             "    rec->f40 = T_GET_WORD(rec->f44, rec->f46);\n")
-    _, src = _split_repo(tmp_path, body)
-    result = _check(tmp_path)
+    _, src = _split_repo(tmp_path, body.replace("(MATRIX *)((u8 *)rec + 0x18)", "&rec->view.m"))
+    _commit(tmp_path, "typed matrix")
+    src.write_text(src.read_text().replace("&rec->view.m", "(MATRIX *)((u8 *)rec + 0x18)"))
+    _commit(tmp_path, "raw output argument")
+    command = [sys.executable, str(ROOT / "tools/devicelint.py"), "--range", "HEAD~1", "HEAD"]
+    result = subprocess.run(command, cwd=tmp_path, capture_output=True, text=True)
     assert result.returncode == 1 and "pointer cast over a byte offset" in result.stdout, result.stdout
 
     src.write_text(src.read_text().replace("(MATRIX *)((u8 *)rec + 0x18)", "&rec->view.m"))
-    result = _check(tmp_path)
+    _commit(tmp_path, "use typed output")
+    result = subprocess.run(command, cwd=tmp_path, capture_output=True, text=True)
     assert result.returncode == 0, result.stdout + result.stderr
 
 
