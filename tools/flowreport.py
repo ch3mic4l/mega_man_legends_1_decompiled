@@ -22,6 +22,7 @@ import sys
 import tempfile
 import time
 from datetime import datetime
+from enum import Enum
 from pathlib import Path
 
 import yaml
@@ -29,6 +30,30 @@ import yaml
 import cfgoverlay
 import flowstore
 from flowstore import StoreError
+
+class AlertKey(Enum):
+    """Keys emitted by compute() and accepted in realert_minutes."""
+
+    CHANGES_RATE_LAST10 = "changes_rate_last10"
+    CODER_IDLE_MINUTES = "coder_idle_minutes"
+    CODER_STARVED_MINUTES = "coder_starved_minutes"
+    CODER_TYPE_QUEUE_BELOW = "coder_type_queue_below"
+    GATES_FAILED_IN_A_ROW = "gates_failed_in_a_row"
+    LANE_CHANGES_IN_A_ROW = "lane_changes_in_a_row"
+    LANE_PARKED_MINUTES = "lane_parked_minutes"
+    LANE_UNMERGED_HOURS = "lane_unmerged_hours"
+    ORCH_CONTEXT_TOKENS = "orch_context_tokens"
+    ORIGIN_BEHIND_HOURS = "origin_behind_hours"
+    PROGRESS_DONE_DROP = "progress_done_drop"
+    REVIEW_CHANGES_UNHANDLED = "review_changes_unhandled"
+    REVIEW_READY = "review_ready"
+    TASK_PANE_IDLE_MINUTES = "task_pane_idle_minutes"
+    TIP_HELD = "tip_held"
+    TIP_READY_MINUTES = "tip_ready_minutes"
+    UNPROCESSED_EVENT_MINUTES = "unprocessed_event_minutes"
+
+
+ALERT_KEYS = frozenset(key.value for key in AlertKey)
 
 DEFAULTS = {
     "lane_unmerged_hours": 12,
@@ -52,7 +77,11 @@ DEFAULTS = {
 DEFAULT_REALERT_HOURS = 6
 # Alerts that come back sooner than realert_hours while they hold (m7-flowalert1, user 2026-11-27: one wake handled wrongly must not
 # silence them for six hours): key -> default minutes. REALERT_SLACK allows for timer drift.
-DEFAULT_REALERT_MINUTES = {"coder_starved_minutes": 30, "coder_type_queue_below": 30, "orch_context_tokens": 30}
+DEFAULT_REALERT_MINUTES = {
+    AlertKey.CODER_STARVED_MINUTES.value: 30,
+    AlertKey.CODER_TYPE_QUEUE_BELOW.value: 30,
+    AlertKey.ORCH_CONTEXT_TOKENS.value: 30,
+}
 REALERT_SLACK = 120
 ORCH_AGENT = "mml-orchestrator"
 CLAUDE_PROJECTS = Path.home() / ".claude" / "projects"
@@ -246,6 +275,9 @@ def load_config(path):
             for key, minutes in intervals.items():
                 if not isinstance(key, str) or not key:
                     raise CollectError(f"config {p}: realert_minutes keys must be non-empty strings ({key!r})")
+                if key not in ALERT_KEYS:
+                    known = ", ".join(sorted(ALERT_KEYS))
+                    raise CollectError(f"config {p}: unknown realert_minutes key {key!r}; known keys: {known}")
                 if type(minutes) is not int or minutes <= 0:
                     raise CollectError(f"config {p}: realert_minutes.{key} must be a positive integer ({minutes!r})")
                 per_key[key] = minutes
@@ -1167,8 +1199,8 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
     by_id = {t["id"]: t for t in tasks}
     alerts = []
 
-    def alert(key, subject, text):
-        alerts.append((key, subject, text))
+    def alert(key: AlertKey, subject, text):
+        alerts.append((key.value, subject, text))
 
     # ---- reviews: verdicts, newest last -------------------------------------------------------------------------------------
     revs = []
@@ -1203,10 +1235,10 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
             L["tip"] = {"id": tip["id"], "status": tip.get("status"), "rev": (tip.get("rev") or "")[:9],
                         "unmerged": None if cs is None else len(cs), "oldest_unmerged": min(cs) if cs else None}
             if cs and (now - min(cs)) / 3600 > th["lane_unmerged_hours"]:
-                alert("lane_unmerged_hours", lane, f"tip {tip['id']} {L['tip']['rev']} has {len(cs)} unmerged commit(s), the oldest "
+                alert(AlertKey.LANE_UNMERGED_HOURS, lane, f"tip {tip['id']} {L['tip']['rev']} has {len(cs)} unmerged commit(s), the oldest "
                       f"{fmt_age(now - min(cs))} old (limit {th['lane_unmerged_hours']}h)")
         if streak >= th["lane_changes_in_a_row"]:
-            alert("lane_changes_in_a_row", lane, f"{streak} reviews in a row asked for changes (limit {th['lane_changes_in_a_row']})")
+            alert(AlertKey.LANE_CHANGES_IN_A_ROW, lane, f"{streak} reviews in a row asked for changes (limit {th['lane_changes_in_a_row']})")
         lanes[lane] = L
 
     # ---- 2. reviews ---------------------------------------------------------------------------------------------------------
@@ -1236,7 +1268,7 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
                "carried_skipped": len(revs) - len(alert_revs)}
     r10 = reviews["last10"]["rate"]
     if len(last10) >= 10 and r10 is not None and r10 > th["changes_rate_last10"]:
-        alert("changes_rate_last10", "all", f"{reviews['last10']['changes']} of the last 10 reviews asked for changes "
+        alert(AlertKey.CHANGES_RATE_LAST10, "all", f"{reviews['last10']['changes']} of the last 10 reviews asked for changes "
               f"(rate {r10:.2f}, limit {th['changes_rate_last10']})")
 
     # ---- 3. latency ---------------------------------------------------------------------------------------------------------
@@ -1280,10 +1312,10 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
             minutes = (now - since) / 60
             if minutes > th["task_pane_idle_minutes"] and ident not in open_jobs:
                 pane = t.get("pane") or a["pane_id"]
-                alert("task_pane_idle_minutes", ident, f"pane {pane} ({a['agent_status']}) idle for {minutes:.1f}m "
+                alert(AlertKey.TASK_PANE_IDLE_MINUTES, ident, f"pane {pane} ({a['agent_status']}) idle for {minutes:.1f}m "
                       f"(limit {th['task_pane_idle_minutes']}m)")
     for r in d.get("unhandled_reviews", []):
-        alert("review_changes_unhandled", r["id"], f"review of {r['of']} asked for changes {(now - r['finished']) / 60:.1f}m ago "
+        alert(AlertKey.REVIEW_CHANGES_UNHANDLED, r["id"], f"review of {r['of']} asked for changes {(now - r['finished']) / 60:.1f}m ago "
               f"and has no linked follow-up (limit {th['review_changes_unhandled']}m)")
     parked_at = d.get("parked_at", {})
     for lane in d["lanes"]:
@@ -1316,7 +1348,7 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
             if age / 60 > th["lane_parked_minutes"]:
                 job_ids = ", ".join(j["id"] for j in waiting)
                 approx = "about " if estimate else ""
-                alert("lane_parked_minutes", t["id"], f"{lane}: parked on jobs {job_ids} for {approx}{fmt_age(age)} "
+                alert(AlertKey.LANE_PARKED_MINUTES, t["id"], f"{lane}: parked on jobs {job_ids} for {approx}{fmt_age(age)} "
                       f"(limit {th['lane_parked_minutes']}m)")
 
     # ---- 4b. free coders (one shared queue, user 2026-11-26): a coder pane with no running task while a ready task of its model waits
@@ -1326,7 +1358,7 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
         free_coder_panes(d["coders"], tasks, by_id, now, d.get("runnable"))
     for c in free_coders or []:
         if c["idle"] / 60 > th["coder_idle_minutes"]:
-            alert("coder_idle_minutes", c["pane"], f"free for {fmt_age(c['idle'])} while {c['ready']} ready {c['model']} task(s) wait, "
+            alert(AlertKey.CODER_IDLE_MINUTES, c["pane"], f"free for {fmt_age(c['idle'])} while {c['ready']} ready {c['model']} task(s) wait, "
                   f"first {c['first']} (limit {th['coder_idle_minutes']}m)")
 
     # Ready review tasks share the coder readiness clock and blockers; pane count is capacity, not current availability.
@@ -1337,7 +1369,7 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
                 t = by_id[tid]
                 panes = sum(task_matches(c, t) and (t.get("lane") is None or t["lane"] == c.get("lane"))
                             for c in d.get("reviewers") or [])
-                alert("review_ready", tid, f"ready {minutes:.0f} min, {panes} review pane(s) of its model enabled")
+                alert(AlertKey.REVIEW_READY, tid, f"ready {minutes:.0f} min, {panes} review pane(s) of its model enabled")
 
     # ---- 4c. starved coders (m7-flowalert1): a free coder pane and no ready task of its model, the empty queue 4b leaves out --------
     # Herdr unreadable (agent_states None): Servbot cannot tell which pane takes input, so neither can this check: skipped, not guessed
@@ -1347,21 +1379,21 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
     for c in starved or []:
         if c["idle"] is None or c["idle"] / 60 > th["coder_starved_minutes"]:
             how = "with no Servbot task on record" if c["idle"] is None else f"for {fmt_age(c['idle'])}"
-            alert("coder_starved_minutes", c["pane"], f"{c['model']} coder free {how} and no ready {c['model']} task is queued for it "
+            alert(AlertKey.CODER_STARVED_MINUTES, c["pane"], f"{c['model']} coder free {how} and no ready {c['model']} task is queued for it "
                   f"(limit {th['coder_starved_minutes']}m): queue from .team/orch/backlog.md")
     # ---- 4d. early warning (m7-flowalert1): every enabled coder of a model on a task, too little queued behind them -----------------
     last_tasks = None if d.get("coders") is None or blockers_unread else type_last_tasks(d["coders"], tasks, by_id, d.get("runnable"))
     for model, x in (last_tasks or {}).items():
         if x["queued"] < th["coder_type_queue_below"]:
             on = ", ".join(f"{p} {t}" for p, t in x["panes"])
-            alert("coder_type_queue_below", model, f"all {len(x['panes'])} enabled {model} coder(s) are on a task ({on}) and {x['queued']} "
+            alert(AlertKey.CODER_TYPE_QUEUE_BELOW, model, f"all {len(x['panes'])} enabled {model} coder(s) are on a task ({on}) and {x['queued']} "
                   f"{model} task(s) are queued behind them (limit below {th['coder_type_queue_below']}): queue from .team/orch/backlog.md "
                   "before one goes idle")
     # ---- 4e. the orchestrator's context size (m7-flowalert1, flow note 2026-11-27 item 4.3) ---------------------------------------
     ctx = d.get("orch_context")
     if ctx and ctx.get("tokens") is not None and ctx["tokens"] > th["orch_context_tokens"]:
         at = f" at {fmt_time(ctx['at'])}" if ctx.get("at") else ""
-        alert("orch_context_tokens", ctx["pane"], f"context {ctx['tokens']:,} tokens (last request{at}: input + cache read + cache write; "
+        alert(AlertKey.ORCH_CONTEXT_TOKENS, ctx["pane"], f"context {ctx['tokens']:,} tokens (last request{at}: input + cache read + cache write; "
               f"limit {th['orch_context_tokens']:,}): cycle at the next quiet point: write HANDOFF.md, then "
               'tools/session_cycle.py --pane "$HERDR_PANE_ID"')
 
@@ -1376,7 +1408,7 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
             ts, ident = min(pend)
             ev["oldest"] = {"id": ident, "finished": ts, "age": now - ts}
             if (now - ts) / 60 > th["unprocessed_event_minutes"]:
-                alert("unprocessed_event_minutes", ident, f"finished {fmt_age(now - ts)} ago, after the last wake poll "
+                alert(AlertKey.UNPROCESSED_EVENT_MINUTES, ident, f"finished {fmt_age(now - ts)} ago, after the last wake poll "
                       f"{fmt_time(d['last_poll'])} (limit {th['unprocessed_event_minutes']}m; {len(pend)} unprocessed)")
 
     # ---- tips ready and unmerged --------------------------------------------------------------------------------------------
@@ -1390,14 +1422,14 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
             since = max(marks) if marks else None
             tips_ready.append({"id": t["id"], "lane": t.get("lane"), "since": since})
             if since is not None and (now - since) / 60 > th["tip_ready_minutes"]:
-                alert("tip_ready_minutes", t["id"], f"tip {t['id']} ({t.get('lane')}) has been ready and unmerged for "
+                alert(AlertKey.TIP_READY_MINUTES, t["id"], f"tip {t['id']} ({t.get('lane')}) has been ready and unmerged for "
                       f"{fmt_age(now - since)} (limit {th['tip_ready_minutes']}m)")
 
     # ---- held tips (m7-demtrip1): orch_automerge.py holds a CHECK FAILED tip at its revision (the demotion tripwire's list in `why`) ------
     open_revs = {t["id"]: t.get("rev") for t in d["tips"] if t.get("state") == "open"}
     held = [h for h in (d.get("held_tips") or []) if h.get("rev") and open_revs.get(h["id"]) == h["rev"]]
     for h in held:
-        alert("tip_held", h["id"], f"tip {h['id']} ({h.get('lane') or '?'} {h['rev'][:10]}) is held by automerge: "
+        alert(AlertKey.TIP_HELD, h["id"], f"tip {h['id']} ({h.get('lane') or '?'} {h['rev'][:10]}) is held by automerge: "
               f"{(h.get('why') or 'CHECK FAILED (no reason recorded)')[:300]}")
 
     # ---- progress (m7-demtrip1): MATCHING + FAKEMATCH must not fall between two progress rows ----------------------------------
@@ -1407,7 +1439,7 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
         a0, a1 = rows[-2], rows[-1]
         prog = {"from": a0["done"], "to": a1["done"], "change": a1["done"] - a0["done"], "rows": f"{a0['date']} {a0['commit']} -> {a1['date']} {a1['commit']}"}
         if a0["done"] - a1["done"] > th["progress_done_drop"]:
-            alert("progress_done_drop", a1["commit"], f"MATCHING + FAKEMATCH fell from {a0['done']} to {a1['done']} ({prog['change']}) between "
+            alert(AlertKey.PROGRESS_DONE_DROP, a1["commit"], f"MATCHING + FAKEMATCH fell from {a0['done']} to {a1['done']} ({prog['change']}) between "
                   f"docs/progress.csv rows {prog['rows']} (limit {th['progress_done_drop']}); tools/demotecheck.py on each lane tip merged "
                   "between them names the functions")
 
@@ -1427,10 +1459,10 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
                                               "age": None if newest["mtime"] is None else now - newest["mtime"]},
             "gates_failed_in_a_row": streak}
     if d["ahead"] and d["last_push"] is not None and (now - d["last_push"]) / 3600 > th["origin_behind_hours"]:
-        alert("origin_behind_hours", "master", f"master is {d['ahead']} commit(s) ahead of origin/master, last push "
+        alert(AlertKey.ORIGIN_BEHIND_HOURS, "master", f"master is {d['ahead']} commit(s) ahead of origin/master, last push "
               f"{fmt_age(now - d['last_push'])} ago (limit {th['origin_behind_hours']}h)")
     if streak >= th["gates_failed_in_a_row"]:
-        alert("gates_failed_in_a_row", "gate", f"{streak} gates in a row failed (newest gate{newest['n']}; limit {th['gates_failed_in_a_row']})")
+        alert(AlertKey.GATES_FAILED_IN_A_ROW, "gate", f"{streak} gates in a row failed (newest gate{newest['n']}; limit {th['gates_failed_in_a_row']})")
 
     summary = {"unmerged_total": sum(x["tip"]["unmerged"] or 0 for x in lanes.values() if x["tip"]),
                "lanes_active": sum(1 for x in idle.values() if x["active"]),
