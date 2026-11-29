@@ -1,8 +1,8 @@
 # Stage FUNCTIONAL pass 5 — measured C variants
 
-Apply each independent hunk to `e16f128e1801c9a2deb367fc1b880dd67e1d041f`. Zero-context hunks show only project-authored C. The hard log gives the BASE comparison for each row. Figures below compare against the reference function and give differing listing lines, score, and built/expected bytes. The unchanged-codegen label uses a separate function comparison against the compiled BASE C.
+Apply each numbered hand trial independently to `e16f128e1801c9a2deb367fc1b880dd67e1d041f`. Zero-context hunks show only project-authored C. The hard log gives the BASE comparison for each row. Figures below compare against the reference function and give differing listing lines, score, and built/expected bytes. The unchanged-codegen label compares the function with compiled BASE C and identifies the build context. Later sections specify the starting C for plain-form checks and search outputs.
 
-Four st17 measurements used the [shared ring definitions](#shared-st17-ring-definitions) in the same translation unit. Their entries give both full-unit results.
+Six st17 measurements used the [shared ring definitions](#shared-st17-ring-definitions) in the same translation unit. Four reference scores changed with those neighbors. Each hand entry that used later enclosing source names the exact commit. To reproduce it, apply the candidate edits by function and declaration name at that revision.
 
 ## P122 · Stg_watch_update
 
@@ -94,7 +94,9 @@ Use registered partial-word stores for the three rotation lanes and the register
 
 Address the three-word translation subarray of the matrix passed to RotMatrixYXZ. Read yaw from the high half of its second word and use its first word for the ground coordinate.
 
-0 lines / 0 score / 1084/1084 bytes; no codegen change vs BASE. Private single-function link 0 lines / 0 score / 1084/1084 bytes.
+0 lines / 0 score / 1084/1084 bytes. Private single-function link 0 lines / 0 score / 1084/1084 bytes.
+
+Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
 --- src/ovl/st14/text_801011D4.c
@@ -817,7 +819,9 @@ Give the weighted heading one accumulator and add the other endpoint product bef
 
 Compute the interpolated numerator in modulo-word arithmetic, then use the signed quotient. Replace the cast word clear with the registered store to the two halfword fields.
 
-4 lines / 20 score / 1076/1076 bytes; no codegen change vs BASE. Private single-function link 4 lines / 20 score / 1076/1076 bytes.
+4 lines / 20 score / 1076/1076 bytes. Private single-function link 4 lines / 20 score / 1076/1076 bytes.
+
+Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
 --- src/ovl/st14/text_8010CB98.c
@@ -837,7 +841,9 @@ Compute the interpolated numerator in modulo-word arithmetic, then use the signe
 
 Keep each endpoint contribution distinct from the remaining and elapsed frame counts. Replace the cast word clear with the registered store to the two halfword fields.
 
-4 lines / 20 score / 1076/1076 bytes; no codegen change vs BASE. Private single-function link 4 lines / 20 score / 1076/1076 bytes.
+4 lines / 20 score / 1076/1076 bytes. Private single-function link 4 lines / 20 score / 1076/1076 bytes.
+
+Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
 --- src/ovl/st14/text_8010CB98.c
@@ -1611,7 +1617,9 @@ Keep the signed rand result for straight motion and decode its unsigned bit fiel
 
 Issue the clears and position stores with registered operations on the declared scalar and byte lanes.
 
-24 lines / 215 score / 664/668 bytes; no codegen change vs BASE. Private single-function link 23 lines / 210 score / 664/668 bytes.
+24 lines / 215 score / 664/668 bytes. Private single-function link 23 lines / 210 score / 664/668 bytes.
+
+Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
 --- src/ovl/st17/text_8010C36C.c
@@ -1672,6 +1680,10 @@ Read the two coordinate pairs through their actual consecutive halfwords. The un
 
 62 lines / 3299 score / 472/496 bytes. Private single-function link 62 lines / 3299 score / 472/496 bytes.
 
+Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
+
+Original full-unit source: `8c9d5d50d6` (the two ring functions use their promoted definitions).
+
 ```diff
 --- src/ovl/st17/text_8010C36C.c
 +++ src/ovl/st17/text_8010C36C.c
@@ -1687,6 +1699,10 @@ Read the two coordinate pairs through their actual consecutive halfwords. The un
 Walk the twelve fixed angle pairs as two byte lanes of each indexed row while retaining the two halfword-pair packet copies.
 
 62 lines / 3299 score / 472/496 bytes. Private single-function link 62 lines / 3299 score / 472/496 bytes.
+
+Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
+
+Original full-unit source: `8c9d5d50d6` (the two ring functions use their promoted definitions).
 
 ```diff
 --- src/ovl/st17/text_8010C36C.c
@@ -2439,7 +2455,9 @@ Source `src/ovl/st19/text_80107898.c`.
 
 Evaluate the difference in word precision while keeping the stored heading and facing as halfwords.
 
-25 lines / 1213 score / 428/424 bytes; no codegen change vs BASE. Private single-function link 24 lines / 1208 score / 428/424 bytes.
+25 lines / 1213 score / 428/424 bytes. Private single-function link 24 lines / 1208 score / 428/424 bytes.
+
+Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
 --- src/ovl/st19/text_80107898.c
@@ -2486,7 +2504,9 @@ Represent both angles by their signed word values after load. Keep the masked ne
 
 Reload the updated facing once in the wraparound branches and reuse that value at each comparison.
 
-25 lines / 1213 score / 428/424 bytes; no codegen change vs BASE. Private single-function link 24 lines / 1208 score / 428/424 bytes.
+25 lines / 1213 score / 428/424 bytes. Private single-function link 24 lines / 1208 score / 428/424 bytes.
+
+Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
 --- src/ovl/st19/text_80107898.c
@@ -2710,7 +2730,9 @@ Source `src/ovl/st1a/text_80103CB8.c`.
 
 Follow the newly traced D_8012FF64 title spawn record through its unchecked class-40 allocation. Model the low-RAM point on the failed-allocation path. This control deliberately leaves Phase 2 unresolved.
 
-0 lines / 0 score / 532/532 bytes; no codegen change vs BASE. Private single-function link 0 lines / 0 score / 532/532 bytes.
+0 lines / 0 score / 532/532 bytes. Private single-function link 0 lines / 0 score / 532/532 bytes.
+
+Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
 --- src/ovl/st1a/text_80103CB8.c
@@ -3214,7 +3236,9 @@ Source `src/ovl/st1a/text_80113460.c`.
 
 The handler argument is live in a0 before the increment load. Tie the byte increment to delivery of that same argument, unlike fnlstage1’s cast on the assigned value.
 
-1 lines / 5 score / 76/76 bytes; no codegen change vs BASE. Private single-function link 1 lines / 5 score / 76/76 bytes.
+1 lines / 5 score / 76/76 bytes. Private single-function link 1 lines / 5 score / 76/76 bytes.
+
+Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
 --- src/ovl/st1a/text_80113460.c
@@ -3286,7 +3310,9 @@ Use independent halfword indices for the two loops to separate their live ranges
 
 Use one byte load for the accepted weight and store it before accumulating the signed halfword total.
 
-36 lines / 445 score / 480/480 bytes; no codegen change vs BASE. Private single-function link 24 lines / 525 score / 480/480 bytes.
+36 lines / 445 score / 480/480 bytes. Private single-function link 24 lines / 525 score / 480/480 bytes.
+
+Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
 --- src/ovl/st1a/text_80117BCC.c
@@ -3390,7 +3416,9 @@ Source `src/ovl/st1a/text_8011C870.c`.
 
 Name the matrix shared by rotation and scaling at its first use to test the missing intermediate base formation.
 
-45 lines / 2325 score / 680/684 bytes; no codegen change vs BASE. Private single-function link 45 lines / 2325 score / 680/684 bytes.
+45 lines / 2325 score / 680/684 bytes. Private single-function link 45 lines / 2325 score / 680/684 bytes.
+
+Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
 --- src/ovl/st1a/text_8011C870.c
@@ -3410,7 +3438,9 @@ Name the matrix shared by rotation and scaling at its first use to test the miss
 
 Use the existing draw record, whose transform begins four bytes after its tag, for both the five initial words and the library matrix arguments.
 
-45 lines / 2325 score / 680/684 bytes; no codegen change vs BASE. Private single-function link 45 lines / 2325 score / 680/684 bytes.
+45 lines / 2325 score / 680/684 bytes. Private single-function link 45 lines / 2325 score / 680/684 bytes.
+
+Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
 --- src/ovl/st1a/text_8011C870.c
@@ -3431,7 +3461,9 @@ Use the existing draw record, whose transform begins four bytes after its tag, f
 
 Carry the enclosing draw record across the saved coordinate stores and matrix operations.
 
-45 lines / 2325 score / 680/684 bytes; no codegen change vs BASE. Private single-function link 45 lines / 2325 score / 680/684 bytes.
+45 lines / 2325 score / 680/684 bytes. Private single-function link 45 lines / 2325 score / 680/684 bytes.
+
+Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
 --- src/ovl/st1a/text_8011C870.c
@@ -3700,7 +3732,9 @@ Accumulate each channel into its eventual call argument, keeping the second prod
 
 Express the low product and sum in the unsigned word domain, retaining signed truncation for the divide.
 
-8 lines / 40 score / 436/436 bytes; no codegen change vs BASE. Private single-function link 8 lines / 40 score / 436/436 bytes.
+8 lines / 40 score / 436/436 bytes. Private single-function link 8 lines / 40 score / 436/436 bytes.
+
+Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
 --- src/ovl/st1a/text_8011C870.c
@@ -3720,7 +3754,9 @@ Express the low product and sum in the unsigned word domain, retaining signed tr
 
 Give the second channel term a full product and narrow to the low word before the signed quotient. Test whether LO can go directly to its distinct consumer register.
 
-8 lines / 40 score / 436/436 bytes; no codegen change vs BASE. Private single-function link 8 lines / 40 score / 436/436 bytes.
+8 lines / 40 score / 436/436 bytes. Private single-function link 8 lines / 40 score / 436/436 bytes.
+
+Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
 --- src/ovl/st1a/text_8011C870.c
@@ -3740,7 +3776,9 @@ Give the second channel term a full product and narrow to the low word before th
 
 Factor each genuine interpolation into the same typed blend used by all four call arguments. Keep both signed endpoint loads visible to the inliner.
 
-8 lines / 40 score / 436/436 bytes; no codegen change vs BASE. Private single-function link 8 lines / 40 score / 436/436 bytes.
+8 lines / 40 score / 436/436 bytes. Private single-function link 8 lines / 40 score / 436/436 bytes.
+
+Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
 --- src/ovl/st1a/text_8011C870.c
@@ -3765,7 +3803,9 @@ Factor each genuine interpolation into the same typed blend used by all four cal
 
 Hold the duration shared by all four channel divisors along with the elapsed count; preserve the post-call reread for deletion.
 
-8 lines / 40 score / 436/436 bytes; no codegen change vs BASE. Private single-function link 8 lines / 40 score / 436/436 bytes.
+8 lines / 40 score / 436/436 bytes. Private single-function link 8 lines / 40 score / 436/436 bytes.
+
+Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
 --- src/ovl/st1a/text_8011C870.c
@@ -3791,7 +3831,9 @@ Hold the duration shared by all four channel divisors along with the elapsed cou
 
 Bind the four final channel values in register-argument order. Each covers a complete interpolation and signed divide before submission.
 
-8 lines / 40 score / 436/436 bytes; no codegen change vs BASE. Private single-function link 8 lines / 40 score / 436/436 bytes.
+8 lines / 40 score / 436/436 bytes. Private single-function link 8 lines / 40 score / 436/436 bytes.
+
+Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
 --- src/ovl/st1a/text_8011C870.c
@@ -3868,7 +3910,9 @@ Accumulate each channel into its eventual call argument, keeping the second prod
 
 Give the second channel term a full product and narrow to the low word before the signed quotient. Test whether LO can go directly to its distinct consumer register.
 
-8 lines / 40 score / 436/436 bytes; no codegen change vs BASE. Private single-function link 8 lines / 40 score / 436/436 bytes.
+8 lines / 40 score / 436/436 bytes. Private single-function link 8 lines / 40 score / 436/436 bytes.
+
+Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
 --- src/ovl/st1a/text_8011C870.c
@@ -3888,7 +3932,9 @@ Give the second channel term a full product and narrow to the low word before th
 
 Factor each genuine interpolation into the same typed blend used by all four call arguments. Keep both signed endpoint loads visible to the inliner.
 
-8 lines / 40 score / 436/436 bytes; no codegen change vs BASE. Private single-function link 8 lines / 40 score / 436/436 bytes.
+8 lines / 40 score / 436/436 bytes. Private single-function link 8 lines / 40 score / 436/436 bytes.
+
+Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
 --- src/ovl/st1a/text_8011C870.c
@@ -3913,7 +3959,9 @@ Factor each genuine interpolation into the same typed blend used by all four cal
 
 Hold the duration shared by all four channel divisors along with the elapsed count; preserve the post-call reread for deletion.
 
-8 lines / 40 score / 436/436 bytes; no codegen change vs BASE. Private single-function link 8 lines / 40 score / 436/436 bytes.
+8 lines / 40 score / 436/436 bytes. Private single-function link 8 lines / 40 score / 436/436 bytes.
+
+Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
 --- src/ovl/st1a/text_8011C870.c
@@ -3939,7 +3987,9 @@ Hold the duration shared by all four channel divisors along with the elapsed cou
 
 Bind the four final channel values in register-argument order. Each covers a complete interpolation and signed divide before submission.
 
-8 lines / 40 score / 436/436 bytes; no codegen change vs BASE. Private single-function link 8 lines / 40 score / 436/436 bytes.
+8 lines / 40 score / 436/436 bytes. Private single-function link 8 lines / 40 score / 436/436 bytes.
+
+Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
 --- src/ovl/st1a/text_8011C870.c
@@ -4480,7 +4530,9 @@ Within each reached axis, take the world position first, then the signed rectang
 
 Read the declared halfword position and unsigned rectangle byte before interpreting the origin as signed during subtraction, matching both narrow loads in the reference.
 
-17 lines / 405 score / 104/104 bytes; no codegen change vs BASE. Private single-function link 17 lines / 405 score / 104/104 bytes.
+17 lines / 405 score / 104/104 bytes. Private single-function link 17 lines / 405 score / 104/104 bytes.
+
+Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
 --- src/ovl/st1a/text_8012B97C.c
@@ -4505,7 +4557,9 @@ Source `src/ovl/st1b/text_80109988.c`.
 
 Evaluate the difference in word precision while keeping the stored heading and facing as halfwords.
 
-24 lines / 1208 score / 428/424 bytes; no codegen change vs BASE. Private single-function link 24 lines / 1208 score / 428/424 bytes.
+24 lines / 1208 score / 428/424 bytes. Private single-function link 24 lines / 1208 score / 428/424 bytes.
+
+Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
 --- src/ovl/st1b/text_80109988.c
@@ -4552,7 +4606,9 @@ Represent both angles by their signed word values after load. Keep the masked ne
 
 Reload the updated facing once in the wraparound branches and reuse that value at each comparison.
 
-24 lines / 1208 score / 428/424 bytes; no codegen change vs BASE. Private single-function link 24 lines / 1208 score / 428/424 bytes.
+24 lines / 1208 score / 428/424 bytes. Private single-function link 24 lines / 1208 score / 428/424 bytes.
+
+Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
 --- src/ovl/st1b/text_80109988.c
@@ -4788,6 +4844,8 @@ Keep all five extern declarations byte-wide and assemble the aligned word using 
 
 5 lines / 50 score / 360/360 bytes. Private single-function link 5 lines / 50 score / 360/360 bytes.
 
+Original full-unit source: `3d38276ce9` (the P175 header comment records the current refusal).
+
 ```diff
 --- src/ovl/st1d/text.c
 +++ src/ovl/st1d/text.c
@@ -4818,6 +4876,8 @@ The five address adds commute their register operands. Write the runtime displac
 
 5 lines / 50 score / 360/360 bytes. Private single-function link 5 lines / 50 score / 360/360 bytes.
 
+Original full-unit source: `3d38276ce9` (the P175 header comment records the current refusal).
+
 ```diff
 --- src/ovl/st1d/text.c
 +++ src/ovl/st1d/text.c
@@ -4847,6 +4907,8 @@ The five address adds commute their register operands. Write the runtime displac
 Use a single named owner for the rectangle and derive its five column addresses within the first eight-byte row before translating the entry displacement.
 
 5 lines / 50 score / 360/360 bytes. Private single-function link 5 lines / 50 score / 360/360 bytes.
+
+Original full-unit source: `3d38276ce9` (the P175 header comment records the current refusal).
 
 ```diff
 --- src/ovl/st1d/text.c
@@ -5083,7 +5145,9 @@ Hold the signed countdown from the entry read through both entry tests. Preserve
 
 Copy the owned vector, including its pad halfword, from the unaligned table record without an aggregate pointer cast.
 
-44 lines / 3026 score / 288/340 bytes; no codegen change vs BASE. Private single-function link 44 lines / 3026 score / 288/340 bytes.
+44 lines / 3026 score / 288/340 bytes. Private single-function link 44 lines / 3026 score / 288/340 bytes.
+
+Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
 --- src/ovl/st1d/text_8010A570.c
@@ -5097,7 +5161,9 @@ Copy the owned vector, including its pad halfword, from the unaligned table reco
 
 Preserve the stored vector across allocation. Read the unsigned lane contributions with the registered operation instead of hand halfword casts.
 
-44 lines / 3026 score / 288/340 bytes; no codegen change vs BASE. Private single-function link 44 lines / 3026 score / 288/340 bytes.
+44 lines / 3026 score / 288/340 bytes. Private single-function link 44 lines / 3026 score / 288/340 bytes.
+
+Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
 --- src/ovl/st1d/text_8010A570.c
@@ -5207,6 +5273,8 @@ Use just the segment-preserving address as the entry loop state; translate it at
 
 82 lines / 3090 score / 1216/1216 bytes. Private single-function link 82 lines / 3090 score / 1216/1216 bytes.
 
+Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes definition).
+
 ```diff
 --- src/ovl/st1d/text_801108AC.c
 +++ src/ovl/st1d/text_801108AC.c
@@ -5248,7 +5316,9 @@ Source `src/ovl/st1d/text_801108AC.c`.
 
 Use the registered little-endian pair load at each aligned halfword site.
 
-0 lines / 0 score / 304/304 bytes; no codegen change vs BASE. Private single-function link 0 lines / 0 score / 304/304 bytes.
+0 lines / 0 score / 304/304 bytes. Private single-function link 0 lines / 0 score / 304/304 bytes.
+
+Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
 --- src/ovl/st1d/text_801108AC.c
@@ -5268,7 +5338,9 @@ Use the registered little-endian pair load at each aligned halfword site.
 
 Translate each aligned halfword and the byte after doing signed displacement in the PS1 address space; no C subarray indexing.
 
-0 lines / 0 score / 304/304 bytes; no codegen change vs BASE. Private single-function link 0 lines / 0 score / 304/304 bytes.
+0 lines / 0 score / 304/304 bytes. Private single-function link 0 lines / 0 score / 304/304 bytes.
+
+Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
 --- src/ovl/st1d/text_801108AC.c
@@ -5290,7 +5362,9 @@ Translate each aligned halfword and the byte after doing signed displacement in 
 
 Read the translated address as little-endian bytes on PC, lhu on PS1; the entire signed selector range stays in RAM.
 
-0 lines / 0 score / 304/304 bytes; no codegen change vs BASE. Private single-function link 0 lines / 0 score / 304/304 bytes.
+0 lines / 0 score / 304/304 bytes. Private single-function link 0 lines / 0 score / 304/304 bytes.
+
+Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
 --- src/ovl/st1d/text_801108AC.c
@@ -5334,6 +5408,8 @@ Finish the current tile immediately once group one is filled. Otherwise seed the
 
 6 lines / 515 score / 1252/1248 bytes. Private single-function link 6 lines / 515 score / 1252/1248 bytes.
 
+Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes definition).
+
 ```diff
 --- src/ovl/st1d/text_801108AC.c
 +++ src/ovl/st1d/text_801108AC.c
@@ -5350,6 +5426,8 @@ Finish the current tile immediately once group one is filled. Otherwise seed the
 Seed the odd cursor at the second real row. Advance only on the first iteration so the pointer remains in the four-row array.
 
 107 lines / 2185 score / 1292/1248 bytes. Private single-function link 107 lines / 2185 score / 1292/1248 bytes.
+
+Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes definition).
 
 ```diff
 --- src/ovl/st1d/text_801108AC.c
@@ -5373,6 +5451,8 @@ Seed the odd cursor at the second real row. Advance only on the first iteration 
 Terminate after processing odd row three and advance the pointer only when a further row exists.
 
 68 lines / 1958 score / 1264/1248 bytes. Private single-function link 68 lines / 1958 score / 1264/1248 bytes.
+
+Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes definition).
 
 ```diff
 --- src/ovl/st1d/text_801108AC.c
@@ -5400,6 +5480,8 @@ Advance the PS1 byte address by the row stride and translate only the two access
 
 59 lines / 1708 score / 1256/1248 bytes. Private single-function link 59 lines / 1708 score / 1256/1248 bytes.
 
+Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes definition).
+
 ```diff
 --- src/ovl/st1d/text_801108AC.c
 +++ src/ovl/st1d/text_801108AC.c
@@ -5423,6 +5505,8 @@ Carry the head comparison through the guard to its use in the odd-row loop and s
 
 35 lines / 1473 score / 1256/1248 bytes. Private single-function link 35 lines / 1473 score / 1256/1248 bytes.
 
+Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes definition).
+
 ```diff
 --- src/ovl/st1d/text_801108AC.c
 +++ src/ovl/st1d/text_801108AC.c
@@ -5442,6 +5526,8 @@ Use the start index in the odd-row eligibility test before its spawn loop. The t
 
 6 lines / 515 score / 1252/1248 bytes. Private single-function link 6 lines / 515 score / 1252/1248 bytes.
 
+Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes definition).
+
 ```diff
 --- src/ovl/st1d/text_801108AC.c
 +++ src/ovl/st1d/text_801108AC.c
@@ -5458,6 +5544,8 @@ Use the start index in the odd-row eligibility test before its spawn loop. The t
 
 8 lines / 870 score / 1248/1248 bytes. Private single-function link 8 lines / 870 score / 1248/1248 bytes.
 
+Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes definition).
+
 ```diff
 --- src/ovl/st1d/text_801108AC.c
 +++ src/ovl/st1d/text_801108AC.c
@@ -5472,7 +5560,11 @@ Use the start index in the odd-row eligibility test before its spawn loop. The t
 
 Use the start index in the odd-row eligibility test before its spawn loop. The target makes this index available in the head-comparison delay slot.
 
-5 lines / 175 score / 1252/1248 bytes; no codegen change vs BASE. Private single-function link 5 lines / 175 score / 1252/1248 bytes.
+5 lines / 175 score / 1252/1248 bytes. Private single-function link 5 lines / 175 score / 1252/1248 bytes.
+
+Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
+
+Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes definition).
 
 ```diff
 --- src/ovl/st1d/text_801108AC.c
@@ -5487,6 +5579,8 @@ Use the start index in the odd-row eligibility test before its spawn loop. The t
 Separate the head and key entrances so both select row one before the shared odd-row traversal.
 
 31 lines / 2000 score / 1284/1248 bytes. Private single-function link 31 lines / 2000 score / 1284/1248 bytes.
+
+Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes definition).
 
 ```diff
 --- src/ovl/st1d/text_801108AC.c
@@ -5509,6 +5603,8 @@ Select the first odd row explicitly and test both keys through the same descript
 
 6 lines / 515 score / 1252/1248 bytes. Private single-function link 6 lines / 515 score / 1252/1248 bytes.
 
+Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes definition).
+
 ```diff
 --- src/ovl/st1d/text_801108AC.c
 +++ src/ovl/st1d/text_801108AC.c
@@ -5524,7 +5620,11 @@ Select the first odd row explicitly and test both keys through the same descript
 
 Use a post-tested odd-row traversal. Its first row always exists after a key match.
 
-5 lines / 175 score / 1252/1248 bytes; no codegen change vs BASE. Private single-function link 5 lines / 175 score / 1252/1248 bytes.
+5 lines / 175 score / 1252/1248 bytes. Private single-function link 5 lines / 175 score / 1252/1248 bytes.
+
+Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
+
+Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes definition).
 
 ```diff
 --- src/ovl/st1d/text_801108AC.c
@@ -7596,7 +7696,9 @@ Source `src/ovl/st14/text_801011D4.c`.
 
 Keep the signed projected cell differences as native integers and convert at their unsigned extent comparisons, targeting the extra early width load.
 
-82 lines / 3090 score / 1216/1216 bytes; no codegen change vs BASE. Private single-function link 82 lines / 3090 score / 1216/1216 bytes.
+82 lines / 3090 score / 1216/1216 bytes. Private single-function link 82 lines / 3090 score / 1216/1216 bytes.
+
+Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
 --- src/ovl/st14/text_801011D4.c
@@ -7658,7 +7760,9 @@ Source `src/ovl/st1a/text_80113460.c`.
 
 Form the phase-member address after the initializer changes the record, and use that address for the read and write.
 
-1 lines / 5 score / 76/76 bytes; no codegen change vs BASE. Private single-function link 1 lines / 5 score / 76/76 bytes.
+1 lines / 5 score / 76/76 bytes. Private single-function link 1 lines / 5 score / 76/76 bytes.
+
+Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
 --- src/ovl/st1a/text_80113460.c
@@ -7677,7 +7781,9 @@ Form the phase-member address after the initializer changes the record, and use 
 
 Finish the phase transition during evaluation of the record argument. The helper has returned and the increment precedes dispatch.
 
-1 lines / 5 score / 76/76 bytes; no codegen change vs BASE. Private single-function link 1 lines / 5 score / 76/76 bytes.
+1 lines / 5 score / 76/76 bytes. Private single-function link 1 lines / 5 score / 76/76 bytes.
+
+Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
 --- src/ovl/st1a/text_80113460.c
@@ -7692,7 +7798,9 @@ Finish the phase transition during evaluation of the record argument. The helper
 
 Take the read from the incoming dispatch argument and use the retained record only for the store.
 
-1 lines / 5 score / 76/76 bytes; no codegen change vs BASE. Private single-function link 1 lines / 5 score / 76/76 bytes.
+1 lines / 5 score / 76/76 bytes. Private single-function link 1 lines / 5 score / 76/76 bytes.
+
+Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
 --- src/ovl/st1a/text_80113460.c
@@ -7810,7 +7918,9 @@ Source `src/ovl/st1a/text_80124060.c`.
 
 Keep the signed projected cell differences as native integers and convert at their unsigned extent comparisons, targeting the extra early width load.
 
-105 lines / 3746 score / 1216/1216 bytes; no codegen change vs BASE. Private single-function link 105 lines / 3746 score / 1216/1216 bytes.
+105 lines / 3746 score / 1216/1216 bytes. Private single-function link 105 lines / 3746 score / 1216/1216 bytes.
+
+Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
 --- src/ovl/st1a/text_80124060.c
@@ -7872,7 +7982,9 @@ Source `src/ovl/st1a/text_8012B97C.c`.
 
 Inline the shared axis test with explicit input cell and rectangle fields. Its result goes directly to the outer horizontal branch or the vertical return.
 
-17 lines / 405 score / 104/104 bytes; no codegen change vs BASE. Private single-function link 17 lines / 405 score / 104/104 bytes.
+17 lines / 405 score / 104/104 bytes. Private single-function link 17 lines / 405 score / 104/104 bytes.
+
+Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
 --- src/ovl/st1a/text_8012B97C.c
@@ -7894,7 +8006,9 @@ Inline the shared axis test with explicit input cell and rectangle fields. Its r
 
 Pass the player’s declared coordinate into the shared axis calculation and reduce to a signed cell there.
 
-17 lines / 405 score / 104/104 bytes; no codegen change vs BASE. Private single-function link 17 lines / 405 score / 104/104 bytes.
+17 lines / 405 score / 104/104 bytes. Private single-function link 17 lines / 405 score / 104/104 bytes.
+
+Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
 --- src/ovl/st1a/text_8012B97C.c
@@ -7917,7 +8031,9 @@ Pass the player’s declared coordinate into the shared axis calculation and red
 
 Expose the rectangle origin first and the signed player sample second at the inline call. The two loads and their extensions have independent lifetimes.
 
-17 lines / 405 score / 104/104 bytes; no codegen change vs BASE. Private single-function link 17 lines / 405 score / 104/104 bytes.
+17 lines / 405 score / 104/104 bytes. Private single-function link 17 lines / 405 score / 104/104 bytes.
+
+Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
 --- src/ovl/st1a/text_8012B97C.c
@@ -7946,6 +8062,8 @@ Form the shared dynamic joint displacement first and add the owned point-array o
 
 38 lines / 510 score / 508/520 bytes. Private single-function link 30 lines / 470 score / 508/520 bytes.
 
+Original full-unit source: `3d38276ce9` (the P175 header comment records the current refusal).
+
 ```diff
 --- src/ovl/st1d/text.c
 +++ src/ovl/st1d/text.c
@@ -7958,7 +8076,11 @@ Form the shared dynamic joint displacement first and add the owned point-array o
 
 Address the selector through its nonnegative unsigned index and the position through the signed array subscript. The original computes two ten-byte displacements.
 
-48 lines / 675 score / 512/520 bytes; no codegen change vs BASE. Private single-function link 40 lines / 635 score / 512/520 bytes.
+48 lines / 675 score / 512/520 bytes. Private single-function link 40 lines / 635 score / 512/520 bytes.
+
+Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
+
+Original full-unit source: `3d38276ce9` (the P175 header comment records the current refusal).
 
 ```diff
 --- src/ovl/st1d/text.c
@@ -7977,6 +8099,8 @@ Snapshot the two complete unaligned position words in the row’s declared StgPo
 
 70 lines / 1589 score / 544/520 bytes. Private single-function link 61 lines / 1544 score / 544/520 bytes.
 
+Original full-unit source: `3d38276ce9` (the P175 header comment records the current refusal).
+
 ```diff
 --- src/ovl/st1d/text.c
 +++ src/ovl/st1d/text.c
@@ -7993,6 +8117,8 @@ Snapshot the two complete unaligned position words in the row’s declared StgPo
 Read the byte index from its named column in translated address space while retaining the typed aggregate position copy and joint member displacement.
 
 48 lines / 584 score / 508/520 bytes. Private single-function link 40 lines / 544 score / 508/520 bytes.
+
+Original full-unit source: `3d38276ce9` (the P175 header comment records the current refusal).
 
 ```diff
 --- src/ovl/st1d/text.c
@@ -8011,6 +8137,8 @@ Keep the selector in the typed row and address the unaligned position as a compl
 
 38 lines / 510 score / 508/520 bytes. Private single-function link 30 lines / 470 score / 508/520 bytes.
 
+Original full-unit source: `3d38276ce9` (the P175 header comment records the current refusal).
+
 ```diff
 --- src/ovl/st1d/text.c
 +++ src/ovl/st1d/text.c
@@ -8028,6 +8156,8 @@ Give the header lookup its own selector and retain the existing masked index for
 
 38 lines / 510 score / 508/520 bytes. Private single-function link 30 lines / 470 score / 508/520 bytes.
 
+Original full-unit source: `3d38276ce9` (the P175 header comment records the current refusal).
+
 ```diff
 --- src/ovl/st1d/text.c
 +++ src/ovl/st1d/text.c
@@ -8044,6 +8174,8 @@ Give the header lookup its own selector and retain the existing masked index for
 Read the position as the final eight bytes of a ten-byte row. The final row ends at the array’s legal one-past address. This is a layout experiment only.
 
 38 lines / 510 score / 508/520 bytes. Private single-function link 30 lines / 470 score / 508/520 bytes.
+
+Original full-unit source: `3d38276ce9` (the P175 header comment records the current refusal).
 
 ```diff
 --- src/ovl/st1d/text.c
@@ -8699,7 +8831,11 @@ Source `src/ovl/st1d/text_801108AC.c`.
 
 Keep the signed projected cell differences as native integers and convert at their unsigned extent comparisons, targeting the extra early width load.
 
-105 lines / 3746 score / 1216/1216 bytes; no codegen change vs BASE. Private single-function link 105 lines / 3746 score / 1216/1216 bytes.
+105 lines / 3746 score / 1216/1216 bytes. Private single-function link 105 lines / 3746 score / 1216/1216 bytes.
+
+Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
+
+Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes definition).
 
 ```diff
 --- src/ovl/st1d/text_801108AC.c
@@ -8721,6 +8857,8 @@ Read both player coordinates before the entry corner and extents, matching the o
 
 109 lines / 4006 score / 1216/1216 bytes. Private single-function link 109 lines / 4006 score / 1216/1216 bytes.
 
+Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes definition).
+
 ```diff
 --- src/ovl/st1d/text_801108AC.c
 +++ src/ovl/st1d/text_801108AC.c
@@ -8738,6 +8876,8 @@ Read both player coordinates before the entry corner and extents, matching the o
 Derive the tagged console entry address from the original stored address and a typed row index. The source preserves its KSEG alias across callbacks.
 
 135 lines / 4620 score / 1228/1216 bytes. Private single-function link 135 lines / 4620 score / 1228/1216 bytes.
+
+Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes definition).
 
 ```diff
 --- src/ovl/st1d/text_801108AC.c
@@ -8766,6 +8906,10 @@ Give the linear mode its own inline initializer with an explicit random sample.
 23 lines / 210 score / 664/668 bytes. Private single-function link 23 lines / 210 score / 664/668 bytes.
 
 Full unit with BASE neighbors: 24 lines / 215 score / 664/668 bytes. With the two promoted ring definitions: 23 lines / 210 score / 664/668 bytes.
+
+Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
+
+Original full-unit source: `8c9d5d50d6` (the two ring functions use their promoted definitions).
 
 ```diff
 --- src/ovl/st17/text_8010C36C.c
@@ -8831,6 +8975,10 @@ Give the angular mode its own inline initializer with an explicit random sample.
 23 lines / 210 score / 664/668 bytes. Private single-function link 23 lines / 210 score / 664/668 bytes.
 
 Full unit with BASE neighbors: 24 lines / 215 score / 664/668 bytes. With the two promoted ring definitions: 23 lines / 210 score / 664/668 bytes.
+
+Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
+
+Original full-unit source: `8c9d5d50d6` (the two ring functions use their promoted definitions).
 
 ```diff
 --- src/ovl/st17/text_8010C36C.c
@@ -8930,6 +9078,10 @@ Factor each mode into the inline setup routine that consumes its own copy of the
 23 lines / 210 score / 664/668 bytes. Private single-function link 23 lines / 210 score / 664/668 bytes.
 
 Full unit with BASE neighbors: 24 lines / 215 score / 664/668 bytes. With the two promoted ring definitions: 23 lines / 210 score / 664/668 bytes.
+
+Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
+
+Original full-unit source: `8c9d5d50d6` (the two ring functions use their promoted definitions).
 
 ```diff
 --- src/ovl/st17/text_8010C36C.c
@@ -9059,6 +9211,8 @@ Build the whole primitive command once from the initial shade, as all twelve pac
 67 lines / 3906 score / 464/496 bytes. Private single-function link 68 lines / 3911 score / 464/496 bytes.
 
 Full unit with BASE neighbors: 68 lines / 3911 score / 464/496 bytes. With the two promoted ring definitions: 67 lines / 3906 score / 464/496 bytes.
+
+Original full-unit source: `8c9d5d50d6` (the two ring functions use their promoted definitions).
 
 ```diff
 --- src/ovl/st17/text_8010C36C.c
@@ -10003,7 +10157,9 @@ Source `src/ovl/st1a/text_8011C870.c`.
 
 Keep the signed, post-add velocity used for the store and both clamp comparisons.
 
-52 lines / 2336 score / 704/704 bytes; no codegen change vs BASE. Private single-function link 47 lines / 2306 score / 704/704 bytes.
+52 lines / 2336 score / 704/704 bytes. Private single-function link 47 lines / 2306 score / 704/704 bytes.
+
+Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
 --- src/ovl/st1a/text_8011C870.c
@@ -10056,6 +10212,8 @@ Compare the odd head once and only try its key on failure. The selected row supp
 
 35 lines / 1473 score / 1256/1248 bytes. Private single-function link 35 lines / 1473 score / 1256/1248 bytes.
 
+Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes definition).
+
 ```diff
 --- src/ovl/st1d/text_801108AC.c
 +++ src/ovl/st1d/text_801108AC.c
@@ -10073,6 +10231,8 @@ Compare the odd head once and only try its key on failure. The selected row supp
 Initialize the odd row independently on both short-circuit paths, so the key fallback consumes the index.
 
 34 lines / 2165 score / 1296/1248 bytes. Private single-function link 34 lines / 2165 score / 1296/1248 bytes.
+
+Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes definition).
 
 ```diff
 --- src/ovl/st1d/text_801108AC.c
@@ -10097,6 +10257,8 @@ Name the odd header that feeds both key tests and the optional stage index updat
 
 31 lines / 1243 score / 1256/1248 bytes. Private single-function link 31 lines / 1243 score / 1256/1248 bytes.
 
+Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes definition).
+
 ```diff
 --- src/ovl/st1d/text_801108AC.c
 +++ src/ovl/st1d/text_801108AC.c
@@ -10115,6 +10277,8 @@ Name the odd header that feeds both key tests and the optional stage index updat
 Address both odd rows from their first entry with a bounded index. The event kind still uses the original row number.
 
 46 lines / 1135 score / 1264/1248 bytes. Private single-function link 46 lines / 1135 score / 1264/1248 bytes.
+
+Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes definition).
 
 ```diff
 --- src/ovl/st1d/text_801108AC.c
@@ -10138,6 +10302,8 @@ Address both odd rows from their first entry with a bounded index. The event kin
 
 47 lines / 1515 score / 1272/1248 bytes. Private single-function link 47 lines / 1515 score / 1272/1248 bytes.
 
+Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes definition).
+
 ```diff
 --- src/ovl/st1d/text_801108AC.c
 +++ src/ovl/st1d/text_801108AC.c
@@ -10156,7 +10322,7 @@ Address both odd rows from their first entry with a bounded index. The event kin
 
 ### Shared st17 ring definitions
 
-For the four entries above, apply this common hunk to a separate copy of the BASE file. Copy the added include and the two updated ring function definitions into the candidate unit. The private single-function comparisons use the ordinary linked neighbors.
+For those six st17 entries, apply this common hunk to a separate copy of the BASE file. Copy the added include and the two updated ring function definitions into the candidate unit. The private single-function comparisons use the ordinary linked neighbors.
 
 ```diff
 --- src/ovl/st17/text_8010C36C.c
