@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic PS1-layout record, no game data.
- * st05 func_80119188 (576 B asm, MATCHING; m7-stgapply70 r1): the phase object's per-frame handler. s = the sub-block (a1), rec = a0.
+ * st05 St05_step_phase_object_modes (576 B asm, MATCHING; m7-stgapply70 r1): the phase object's per-frame handler. s = the sub-block (a1), rec = a0.
  * lhu s & 2: St05_apply_hit_damage(rec, s). St05_tick_timer_and_test_walk_bounds(rec, s). lhu s (reloaded) & 0x200 clear: St05_step_turn_angle_ramp, St05_turn_tilt_or_sway,
  * St05_ease_height_to_selected_level (rec, s). lbu +0xAC (after the calls): 0: lhu s & 4 -> sb 1 +0xAC; lhu s & 0x400 -> sb 2 +0xAC. 1: lb +0xA7 == -1:
  * (lhu s & 4 ? sb 1 +0xAC, sb 0xFF +0xAD : sb 0 +0xAC); then lhu s & 0x400 -> sb 2 +0xAC. 2: lb +0xA7 == -1 -> sb 3 +0xAC.
@@ -15,7 +15,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void st05__func_80119188(u8 *rec, u8 *sub);
+void st05__St05_step_phase_object_modes(u8 *rec, u8 *sub);
 #define REC 0x140000u
 #define SUB 0x200u          /* the sub-block's offset in the window */
 #define WIN 0x300
@@ -100,7 +100,7 @@ static void model(u8 *e) {
         put16(sb, get16(sb) & 0xFFFE);
     }
 }
-void functest_st05_func_80119188(void) {
+void functest_st05_St05_step_phase_object_modes(void) {
     static const u8 acs[] = {0, 1, 2, 3, 7};
     static const u8 a7s[] = {0xFF, 0x00, 0x80};
     static const u16 bits[5] = {0x0001, 0x0002, 0x0004, 0x0200, 0x0400};
@@ -123,7 +123,7 @@ void functest_st05_func_80119188(void) {
             expected[0xAC] = acs[a]; expected[0xA7] = a7s[b]; expected[9] = (u8)p; /* PS1-layout */
             memcpy(active, expected, WIN); count = cursor = 0;
             model(expected);
-            st05__func_80119188(active, active + SUB);
+            st05__St05_step_phase_object_modes(active, active + SUB);
             FT_CHECK(cursor == count && memcmp(active, expected, WIN) == 0);
         }
     ft_hook_st05_phase_obj = oldhook;

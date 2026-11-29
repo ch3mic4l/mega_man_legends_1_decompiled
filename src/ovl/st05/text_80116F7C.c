@@ -1663,42 +1663,42 @@ void St05_turn_tilt_or_sway(u8 *, u16 *);
 void St05_ease_height_to_selected_level(u8 *, u16 *);
 typedef void St05PhaseFn(u8 *, u16 *);
 
-/* A stage object's per-frame handler (PS1-layout: rec byte +9 is the phase, +0xAC the animation index, +0xA7 a signed counter; s the flag halfword of the sub-block, bit 1 = set
- * up the object, 2 = restart, 4 = key 1, 0x200 = hold, 0x400 = key 2, 1 = phase change). Runs the helpers, steps the animation index (0 -> 1 or 2 on the keys, 1 -> 0, 1 or 2 when
- * +0xA7 is -1, 2 -> 3 then), runs the phase handler D_80131900[+9], and on the phase-change bit moves the phase on (0 and 2: 3 on hold else 1; 1: 3 on hold else 2; 3: the
- * counter +8 = 2 and phase 0; else only +0xA = 0) and clears the bit. */
-void func_80119188(u8 *rec, u8 *sub) {
-    u16 *s = (u16 *)sub;
-    u32 a;
+/* Updates the phase object's movement, hit state and animation each frame.
+ * PS1-layout: phase at +9, phase timer at +0xA, animation at +0xAC and +0xAD, end marker at +0xA7.
+ * Runs D_80131900 at the current phase and consumes mask 0x01 of the sub-block's flags.
+ * Mask 0x200 holds movement and sends phases 0 through 2 straight to phase 3. */
+void St05_step_phase_object_modes(u8 *rec, u8 *state_data) {
+    u16 *phase_flags = (u16 *)state_data;
+    u32 flags_after_handler;
 
-    if (*s & 2) {
-        St05_apply_hit_damage((St05Hit *)rec, (St05HitSub *)s);
+    if (*phase_flags & 2) {
+        St05_apply_hit_damage((St05Hit *)rec, (St05HitSub *)phase_flags);
     }
-    St05_tick_timer_and_test_walk_bounds(rec, s);
-    if (!(*s & 0x200)) {
-        St05_step_turn_angle_ramp(rec, s);
-        St05_turn_tilt_or_sway(rec, s);
-        St05_ease_height_to_selected_level(rec, s);
+    St05_tick_timer_and_test_walk_bounds(rec, phase_flags);
+    if (!(*phase_flags & 0x200)) {
+        St05_step_turn_angle_ramp(rec, phase_flags);
+        St05_turn_tilt_or_sway(rec, phase_flags);
+        St05_ease_height_to_selected_level(rec, phase_flags);
     }
     switch (rec[0xAC]) {
     case 0:
-        if (*s & 4) {
+        if (*phase_flags & 4) {
             rec[0xAC] = 1;
         }
-        if (*s & 0x400) {
+        if (*phase_flags & 0x400) {
             rec[0xAC] = 2;
         }
         break;
     case 1:
         if ((s8)rec[0xA7] == -1) {
-            if (*s & 4) {
+            if (*phase_flags & 4) {
                 rec[0xAC] = 1;
                 rec[0xAD] = 0xFF;
             } else {
                 rec[0xAC] = 0;
             }
         }
-        if (*s & 0x400) {
+        if (*phase_flags & 0x400) {
             rec[0xAC] = 2;
         }
         break;
@@ -1708,26 +1708,26 @@ void func_80119188(u8 *rec, u8 *sub) {
         }
         break;
     }
-    PS1_FN(St05PhaseFn, D_80131900[rec[9]])(rec, s);
-    a = *s;
-    if (a & 1) {
+    PS1_FN(St05PhaseFn, D_80131900[rec[9]])(rec, phase_flags); /* PS1-layout: phase byte at +9 */
+    flags_after_handler = *phase_flags;
+    if (flags_after_handler & 1) {
         switch (rec[9]) {
         case 0:
-            if (a & 0x200) {
+            if (flags_after_handler & 0x200) {
                 rec[9] = 3;
             } else {
                 rec[9] = 1;
             }
             break;
         case 1:
-            if (a & 0x200) {
+            if (flags_after_handler & 0x200) {
                 rec[9] = 3;
             } else {
                 rec[9] = 2;
             }
             break;
         case 2:
-            if (a & 0x200) {
+            if (flags_after_handler & 0x200) {
                 rec[9] = 3;
             } else {
                 rec[9] = 1;
@@ -1739,7 +1739,7 @@ void func_80119188(u8 *rec, u8 *sub) {
             break;
         }
         *(u16 *)(rec + 0xA) = 0;
-        *s &= 0xFFFE;
+        *phase_flags &= 0xFFFE;
     }
 }
 
@@ -2093,7 +2093,7 @@ s32 Stg_actor_faces_player(StgRec *rec) {
 
 extern s16 D_800BBCF8[];
 
-/* Entry 0 of the phase table D_80131900 (run by func_80119188): the object bobs up and down until flag 0x610 is set, then
+/* Entry 0 of the phase table D_80131900 (run by St05_step_phase_object_modes): the object bobs up and down until flag 0x610 is set, then
  * settles at -0x400 and asks for phase 1. A stage object's phase-0 handler (PS1-layout: s the flag halfword of the sub-block, +4 a halfword step counter): while the flag 0x610 is clear the height pos.y (+0x16) follows the
  * sine table D_800BBCF8 (a 2-byte stride, the counter's low six bits) times 3 / 0x200 below -0x400 and the counter runs up; when it is set the height is -0x400, the counter 0 and
  * the sub-block's bit 0 is set. +0x20 = height << 16. */
@@ -2111,7 +2111,7 @@ void Stg_obj_phase0_step(u8 *rec, u16 *s) {
 
 void Chase_reset(u8 *);
 
-/* A stage object's phase-1 handler (entry 1 of the phase table D_80131900, run by func_80119188; PS1-layout: s the flag halfword of the sub-block, +2 a seed, +4 a halfword step counter, +0x28 a work block).
+/* A stage object's phase-1 handler (entry 1 of the phase table D_80131900, run by St05_step_phase_object_modes; PS1-layout: s the flag halfword of the sub-block, +2 a seed, +4 a halfword step counter, +0x28 a work block).
  * rec +0xA counts calls: the first one sets the counter to seed % 40 + 0x5A. */
 void Stg_obj_phase1_step(u8 *rec, u16 *s) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -2154,7 +2154,7 @@ void Stg_obj_phase1_step(u8 *rec, u16 *s) {
     }
 }
 
-/* A stage object's phase-2 handler (entry 2 of the phase table D_80131900, run by func_80119188; PS1-layout: s the flag halfword of the sub-block, +2 a seed, +4 a halfword countdown, +6 a halfword, +0x28 a work block).
+/* A stage object's phase-2 handler (entry 2 of the phase table D_80131900, run by St05_step_phase_object_modes; PS1-layout: s the flag halfword of the sub-block, +2 a seed, +4 a halfword countdown, +6 a halfword, +0x28 a work block).
  * The first call sets the countdown to (seed & 0x1F) + 0x40. With flag bit 3 the object ends the phase (flags: bits 5 and 6 cleared, bit 0 set) when it faces the player or the
  * countdown is 0; without it, when the countdown is 0 it sets +6 = 0x20 and the flags bits 5 and 6 cleared, bits 0, 3 and 4 set. The countdown goes down once a call. */
 void Stg_obj_phase2_step(u8 *rec, u16 *s) {

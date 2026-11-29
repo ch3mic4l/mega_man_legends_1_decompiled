@@ -122,7 +122,7 @@ void Stg_near_actor_release(StgRec *rec);
 extern u32 D_80116E58[];
 void Stg_idle_run(StgRec *obj);
 extern u8 D_80116E68[][16];
-s32 func_8010A44C(s32);
+s32 Stg_near_stand_anim(s32);
 void Stg_idle_wait_start(StgRec *rec);
 s32 Stg_near_action_anim(s32);
 void Stg_idle_wait(StgRec *rec);
@@ -1045,8 +1045,9 @@ void Stg_hoverer_run(ObjHdr *obj) {
 
 extern u32 D_80117460[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80117460 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80112C94(ObjHdr *hdr) {
+/* Dispatch the tile cube by f08. The state table waits on the event flag
+ * and switches between the flattened and restored tile shapes. */
+void Stg_dispatch_tile_cube_state(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80117460[obj->f08])(obj);
 }
@@ -1240,8 +1241,9 @@ void func_801132B4(StgRec *rec) {}
 
 extern u32 D_8011748C[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011748C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_801132BC(ObjHdr *hdr) {
+/* Dispatch by f08 through D_8011748C.
+ * The first handler initializes an eighth-scale pool object. The second leaves the record idle. */
+void St03_dispatch_eighth_scale_pool_object_state(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_8011748C[obj->f08])(obj);
 }

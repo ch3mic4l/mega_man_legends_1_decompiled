@@ -74,7 +74,7 @@ void Stg_near_actor_release(StgRec *arg0);
 extern u32 D_80114454[];
 void Stg_idle_run(StgRec *arg0);
 extern u8 D_80114464[][16];
-s32 func_80104C00(s32);
+s32 Stg_near_stand_anim(s32);
 void Stg_idle_wait_start(StgRec *arg0);
 s32 Stg_near_action_anim(s32);
 void Stg_idle_wait(StgRec *arg0);
@@ -666,8 +666,9 @@ s32 Stg_walker_check_player_behind(StgRec *r) {
 
 extern u32 D_8011489C[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011489C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80109A6C(ObjHdr *hdr) {
+/* Dispatch by f08 through D_8011489C.
+ * The table starts and steps the homing shot. */
+void Stg_dispatch_homing_shot_state(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_8011489C[obj->f08])(obj);
 }
@@ -1514,8 +1515,9 @@ void Stg_shot_fx_spawn(StgRec *rec, s32 mode) {
 
 extern u32 D_801148E8[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_801148E8 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8010B760(ObjHdr *hdr) {
+/* Dispatch the tile cube by f08. The state table waits on the event flag
+ * and switches between the flattened and restored tile shapes. */
+void Stg_dispatch_tile_cube_state(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_801148E8[obj->f08])(obj);
 }

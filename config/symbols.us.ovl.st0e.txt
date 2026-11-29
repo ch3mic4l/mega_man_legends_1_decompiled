@@ -264,3 +264,6 @@ St0e_dispatch_sparks = 0x8010DE08; // type:func
 St0e_dispatch_vram_strip_scroll = 0x8010E3CC; // type:func
 St0e_dispatch_zone_prompt = 0x8010E7BC; // type:func
 St0e_run_cardon_hit_reaction_markers = 0x801085B4; // type:func
+St0e_step_spawned_child_actor = 0x80104F10; // type:func
+St0e_dispatch_spawned_child_actor_state = 0x80104DBC; // type:func
+St0e_dispatch_flagged_model_effect_state = 0x8010BF78; // type:func

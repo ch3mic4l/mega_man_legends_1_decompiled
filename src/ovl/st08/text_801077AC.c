@@ -134,7 +134,7 @@ void Stg_near_actor_release(StgRec *arg0);
 extern u32 D_801138A4[];
 void Stg_dispatch_state(StgRec *arg0);
 extern u8 D_801138B4[][16];
-s32 func_8010545C(s32);
+s32 Stg_near_stand_anim(s32);
 void Stg_idle_wait_start(StgRec *arg0);
 s32 Stg_near_action_anim(s32);
 void Stg_idle_wait(StgRec *arg0);
@@ -1367,8 +1367,9 @@ s32 Stg_walker_check_player_behind(StgRec *r) {
 
 extern u32 D_80113FC4[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80113FC4 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80109710(ObjHdr *hdr) {
+/* Dispatch by f08 through D_80113FC4.
+ * The handlers initialize the track actor, advance it along its route and defer release. */
+void Stg_dispatch_track_actor_state(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80113FC4[obj->f08])(obj);
 }

@@ -543,12 +543,12 @@ void St00_copy_f38_from_indexed_record(StgRec *rec);
 void func_80113E9C(StgRec *rec);
 void St00_defer_classE0_free_4148(StgRec *obj);
 extern u32 D_8011CB18[];
-void func_80114424(ObjHdr *hdr);
+void St00_dispatch_entry_op_state(ObjHdr *hdr);
 typedef struct { s8 tag; u8 pad1[7]; u32 f8; u8 padC[4]; } StgRow;
 PS1_LAYOUT(StgRow, 0x10);
 extern u32 D_8011CC9C[];
 void St00_init_entry_op_lists(StgRec *rec);
-/* A 0x10-byte entry of a stage object's table (PS1-layout; the dispatch of func_80114504 steps by 0x10 and passes it): the opcode and a byte, the offsets from
+/* A 0x10-byte entry of a stage object's table (PS1-layout; the dispatch of St00_run_entry_op_list steps by 0x10 and passes it): the opcode and a byte, the offsets from
  * the record's position, then the extents, the state byte the handlers keep at +8 (St00_step_scene_flag_610_stream_cue and St00_step_scene_flag_610_prompt read and set it through the byte pointer)
  * and seven bytes nothing here reads. */
 typedef struct {
@@ -561,7 +561,7 @@ typedef struct {
 PS1_LAYOUT(StgBoxEnt, 0x10);
 extern u32 D_8011CC9C[], D_8011CB24[];
 typedef void StgOpFn(StgRec *, u8 *);
-void func_80114504(StgRec *rec);
+void St00_run_entry_op_list(StgRec *rec);
 void St00_defer_classE0_free_45D4(StgRec *h);
 s32 St00_test_record_in_entry_box(StgRec *, u8 *);
 void Cd_enqueue_7_id(u32);
@@ -585,7 +585,7 @@ void St00_step_scene_flag_61A_prompt(StgRec *rec, u8 *ent);
 void St00_step_scene_flag_61B_prompt(StgRec *rec, u8 *ent);
 void St00_step_scene_flag_61C_prompt(StgRec *rec, u8 *ent);
 extern u32 D_8011CCE4[];
-void func_80115A4C(ObjHdr *hdr);
+void St00_dispatch_flag_607_object_state(ObjHdr *hdr);
 void St00_init_object_unless_flag_607(StgRec *rec);
 void St00_wait_flag_607_swap_idx_node(StgRec *obj);
 void St00_wait_player_near_set_flag_607(StgRec *rec);
