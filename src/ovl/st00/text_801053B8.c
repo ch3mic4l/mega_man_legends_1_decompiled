@@ -552,57 +552,63 @@ s32 Stg_react_pick_weighted(StgRec *rec) {
     return 1;
 }
 
+typedef struct {
+    u8 header[0x14];
+    SVECTOR position;
+    u8 body[0x348];
+    SVECTOR impact;
+} ReactionActor;
+PS1_LAYOUT(ReactionActor, 0x36C);
+
 /* The hit reaction of an actor slot whose group sits at +0x348 (PS1-layout; called by Stg_kind_actor_update when group flag bit 1 is set; always returns 1): the word +0x35C gives the
  * damage (low 24 bits) and the hit modes (0x38000000; none: sound 0xA3). The damage is taken off +0x6E (the old value goes to +0xB2); at or below 0 the group flag 2 is cleared and
  * 0x88 set, and the damage becomes the step length of the descriptor (D_80098844 by the byte +2, byte +9). With group flag 8 the step counter +0x352 runs up by the damage:
  * below the length (and bit 0x20000000 clear) the sound is 0xA0, else sound 0xA2 and the turn: Bearing_between_svec gives the bearing to the target (the record's position, or the
  * origin when group +0x22 bit 0 is clear) as the new yaw +0x56 (its opposite when the bearing is more than a quarter turn from the current yaw), +0x9 = 4 and +0xA, +0x352 clear.
  * Without group flag 8 the counter is only tested for the sound (0xA0, or 0xA2 at or above the length). Then +0x15E = 0x7FFF. The twin of Stg_actor_take_hit for the group at +0x348. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a pointer to a local, taken at the start only to keep &origin in a saved register (D7, D10); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 423a9d9c3 is the historical equivalence proof; the functest st00_Stg_slot_hit_reaction (src/pc/functest/st00_Stg_slot_hit_reaction.c) now models the asm. */
+/* FAKEMATCH(addr-across-call, ps1-split, edited body): the address of origin is held across the hit sound (D7, 2026-11-03). The hit word, direction flag and state pair use registered field accesses. */
 s32 Stg_slot_hit_reaction(StgRec *rec) {
     SVECTOR origin = {0, 0, 0, 0};
-    SVECTOR *to_origin = &origin; /* the pointer keeps &origin in a register (s2) from the start, as the original does; passing &origin directly rebuilds it at the call */
+    SVECTOR *to_origin = &origin;
     StgTail348 *grp = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
-    u32 *hit_word = (u32 *)((u8 *)rec + 0x35C); /* PS1-layout: the word +0x35C, low 24 bits the damage, 0x38000000 the hit modes */
-    s32 damage = *hit_word & 0xFFFFFF;
+    s32 damage = PS1_GET_HALF_PAIR_WORD(rec->f35C, rec->f35E) & 0xFFFFFF;
     /* bearing stays s16: with s32 the narrowing and scheduling around the call change (18 differing lines, 576 -> 560 B) */
     s16 bearing;
 
     if (damage != 0) {
-        if (*hit_word & 0x38000000) {
+        if (PS1_GET_HALF_PAIR_WORD(rec->f35C, rec->f35E) & 0x38000000) {
             rec->fB2 = rec->f6E;
             if ((rec->f6E -= damage) <= 0) {
                 grp->flags = (grp->flags & 0xFFFD) | 0x88;
-                damage = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9];
+                damage = PS1_P(u8, *PS1_P(u32, D_80098844 + rec->f02 * sizeof(u32)))[9];
             }
             if (grp->flags & 8) {
                 rec->f352 += damage;
-                if ((*hit_word & 0x20000000) == 0 && (s16)rec->f352 < PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9]) {
+                if ((PS1_GET_HALF_PAIR_WORD(rec->f35C, rec->f35E) & 0x20000000) == 0 && (s16)rec->f352 < PS1_P(u8, *PS1_P(u32, D_80098844 + rec->f02 * sizeof(u32)))[9]) {
                     func_8001A050(0xA0, &rec->pos);
                 } else {
                     func_8001A050(0xA2, &rec->pos);
-                    if (rec->f36A & 1) {
-                        bearing = Bearing_between_svec((SVECTOR *)&rec->pos, (SVECTOR *)((u8 *)rec + 0x364)); /* PS1-layout: the target vector, f364 is its first halfword */
+                    if (PS1_GET_BYTE_PAIR_HALF(rec->f36A, rec->f36B) & 1) {
+                        bearing = Bearing_between_svec(&((ReactionActor *)rec)->position, &((ReactionActor *)rec)->impact);
                         if ((((rec->f56 - bearing) + 0x400) & 0xFFF) < 0x800) {
                             rec->f56 = bearing;
                         } else {
                             rec->f56 = (bearing + 0x800) & 0xFFF;
                         }
                     } else {
-                        bearing = Bearing_between_svec(to_origin, (SVECTOR *)((u8 *)rec + 0x364)); /* PS1-layout: the target vector, f364 is its first halfword */
+                        bearing = Bearing_between_svec(to_origin, &((ReactionActor *)rec)->impact);
                         rec->f56 = bearing;
                     }
                     rec->f09 = 4;
-                    *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: state and f0B */
+                    PS1_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
                     grp->fA = 0;
                 }
             } else {
                 s32 sound = 0xA2;
 
-                if ((*hit_word & 0x20000000) == 0) {
+                if ((PS1_GET_HALF_PAIR_WORD(rec->f35C, rec->f35E) & 0x20000000) == 0) {
                     sound = 0xA0;
-                    if ((s16)rec->f352 >= PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9]) {
+                    if ((s16)rec->f352 >= PS1_P(u8, *PS1_P(u32, D_80098844 + rec->f02 * sizeof(u32)))[9]) {
                         sound = 0xA2;
                     }
                 }
@@ -615,11 +621,6 @@ s32 Stg_slot_hit_reaction(StgRec *rec) {
     }
     return 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801053B8", Stg_slot_hit_reaction);
-/* The 8 zero bytes of the original's rodata that its `SVECTOR origin = {0, 0, 0, 0}` copy reads; the asm names them (the C above compiled to the same bytes). */
-const SVECTOR D_801000CC = {0, 0, 0, 0};
-#endif
 
 void Stg_step_bobbing_object(StgRec *rec);
 void Stg_init_bobbing_object(StgRec *rec);
