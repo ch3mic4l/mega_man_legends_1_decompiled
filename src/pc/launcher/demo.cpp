@@ -19,51 +19,88 @@ bool set_environment(const char *key, const char *value)
     return false;
 }
 
+std::string contents(const fs::path &path)
+{
+    std::ifstream file(path, std::ios::binary);
+    return {std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
+}
+
+bool test_entry()
+{
+    return pc_launcher_should_open(PC_LAUNCHER_AUTO, 0, 0, 0) &&
+           !pc_launcher_should_open(PC_LAUNCHER_AUTO, 1, 0, 0) &&
+           !pc_launcher_should_open(PC_LAUNCHER_AUTO, 0, 1, 0) &&
+           pc_launcher_should_open(PC_LAUNCHER_AUTO, 1, 1, 1) &&
+           pc_launcher_should_open(PC_LAUNCHER_FORCE, 1, 1, 0) &&
+           !pc_launcher_should_open(PC_LAUNCHER_BYPASS, 0, 0, 1);
+}
+
 int run_smoke(const fs::path &directory)
 {
-    // These are invented paths and an empty fixture. The shell only chooses a path.
     const auto disc = directory / "sample##disc.CUE";
+    const auto bad = directory / "wrong.txt";
     const auto config_path = directory / "settings.ini";
-    if (!std::ofstream(disc) || !std::ofstream(directory / "skip.txt")) {
-        std::fprintf(stderr, "pc-launcher-demo: cannot create fixture in %s\n", directory.c_str());
+    if (!std::ofstream(disc).put('x') || !std::ofstream(bad) || !test_entry())
         return 1;
-    }
 
     struct Case {
-        const char *label;
         const char *script;
-        int result, scale, fullscreen;
-        std::string disc;
-        bool force_fallback = false;
+        int result;
+        bool fallback = false;
     };
     const Case cases[] = {
-        {"display-start", "display-start", PC_LAUNCHER_START, 3, 1, "original.chd"},
-        {"forced fallback", "browse-start", PC_LAUNCHER_START, 2, 0, disc.string(), true},
-        {"unavailable picker", "browse-start", PC_LAUNCHER_START, 2, 0, disc.string()},
-        {"escape", "escape", PC_LAUNCHER_QUIT, 2, 0, "original.chd"},
+        {"all-pages", PC_LAUNCHER_START, true}, {"browse-start", PC_LAUNCHER_START},
+        {"keyboard", PC_LAUNCHER_START}, {"gamepad", PC_LAUNCHER_START},
+        {"bad-disc", PC_LAUNCHER_QUIT}, {"quit", PC_LAUNCHER_QUIT},
+        {"escape", PC_LAUNCHER_QUIT}, {"pending-dialog", PC_LAUNCHER_QUIT},
     };
     for (const auto &test : cases) {
-        PcUserConfig config{};
-        std::strcpy(config.disc, "original.chd");
-        config.scale = 2;
-        config.audio_latency = 67;
-        std::strcpy(config.keyboard[0], "Return");
-        std::strcpy(config.gamepad[0], "south");
-        if (!set_environment("MML_LAUNCHER_TEST", test.script) ||
-            !set_environment("MML_LAUNCHER_FALLBACK", test.force_fallback ? "1" : "0"))
+        const std::string mode = test.script;
+        const bool invalid_disc = mode == "bad-disc";
+        const bool needs_picker = mode == "all-pages" || mode == "browse-start";
+        const std::string initial_disc = needs_picker ? "" : (invalid_disc ? bad : disc).string();
+        const std::string initial = "# settings kept verbatim\n[game]\nscale=999\n[audio]\nvolume=36\n"
+                                    "[keyboard]\nstart=Return\n[gamepad]\nstart=south\n"
+                                    "[game]\ndisc=" + initial_disc + "\n";
+        if (!(std::ofstream(config_path, std::ios::binary) << initial) ||
+            !set_environment("MML_LAUNCHER_TEST", test.script) ||
+            !set_environment("MML_LAUNCHER_FALLBACK", test.fallback ? "1" : "0") ||
+            !set_environment("MML_LAUNCHER_TEST_DISC", disc.c_str()) ||
+            !set_environment("MML_LAUNCHER_TEST_EXPECT_BAD", invalid_disc ? "1" : "") ||
+            !set_environment("MML_LAUNCHER_TEST_SAW_BAD", "") ||
+            !set_environment("MML_LAUNCHER_TEST_DIALOG_RELEASED", ""))
             return 1;
-        char err[256];
+        char err[512]{};
+        PcUserConfig config;
+        if (pc_user_config_load(config_path.c_str(), &config, nullptr, err, sizeof(err)) != 0 || config.scale != 2)
+            return 1;
         const int result = pc_launcher_run(&config, config_path.c_str(), err, sizeof(err));
-        if (result != test.result || config.scale != test.scale || config.fullscreen != test.fullscreen ||
-            config.disc != test.disc || config.audio_latency != 67 ||
-            std::strcmp(config.keyboard[0], "Return") || std::strcmp(config.gamepad[0], "south") ||
-            fs::exists(config_path)) {
-            std::fprintf(stderr, "pc-launcher-demo: %s failed (result=%d, scale=%d, fullscreen=%d, disc=%s) %s\n",
-                         test.label, result, config.scale, config.fullscreen, config.disc, err);
+        if (result != test.result ||
+            (result == PC_LAUNCHER_QUIT && contents(config_path) != initial) ||
+            (invalid_disc && std::strcmp(SDL_getenv("MML_LAUNCHER_TEST_SAW_BAD"), "1")) ||
+            (mode == "pending-dialog" && std::strcmp(SDL_getenv("MML_LAUNCHER_TEST_DIALOG_RELEASED"), "1"))) {
+            std::fprintf(stderr, "pc-launcher-demo: %s result=%d: %s\n", test.script, result, err);
             return 1;
         }
+        if (mode == "all-pages") {
+            const std::string bytes = contents(config_path);
+            PcUserConfig saved;
+            if (pc_user_config_load(config_path.c_str(), &saved, nullptr, err, sizeof(err)) != 0 ||
+                saved.disc != disc || saved.recent[0] != disc || saved.scale != 3 || !saved.fullscreen ||
+                saved.filter != PC_USER_FILTER_LINEAR || saved.fit != PC_USER_FIT_INTEGER || saved.monitor != 1 ||
+                saved.audio_latency != 20 || saved.volume != 37 || !saved.mute ||
+                std::strcmp(saved.keyboard[0], "K") || std::strcmp(saved.gamepad[0], SDL_GetGamepadStringForButton(SDL_GAMEPAD_BUTTON_NORTH)) ||
+                saved.keyboard[3][0] || saved.gamepad[3][0] || !saved.card2 ||
+                saved.card1 != directory / "first.mcd" || saved.card2_path != directory / "second.mcd" ||
+                std::strcmp(saved.renderer, "software") || !saved.skip ||
+                bytes.find("# settings kept verbatim\n") != 0 ||
+                pc_user_config_save(config_path.c_str(), &saved, err, sizeof(err)) != 0 || contents(config_path) != bytes) {
+                std::fprintf(stderr, "pc-launcher-demo: pages round trip failed: %s\n%s\n", err, bytes.c_str());
+                return 1;
+            }
+        }
     }
-    std::puts("pc-launcher-demo: PASS (Display and Start, forced and unavailable-picker CHD/CUE fallback, Esc and Quit)");
+    std::puts("pc-launcher-demo: PASS (pages, config, disc gating, picker, entry, capture, keyboard, gamepad and Quit)");
     return 0;
 }
 
@@ -108,8 +145,8 @@ int main(int argc, char **argv)
         return 2;
     }
 
-    PcUserConfig config{};
-    config.scale = 2;
+    PcUserConfig config;
+    pc_user_config_init(&config);
     char err[256];
     const int result = pc_launcher_run(&config, nullptr, err, sizeof(err));
     if (result < 0) {

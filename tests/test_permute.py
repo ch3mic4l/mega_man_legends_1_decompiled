@@ -1,7 +1,7 @@
 """tools/permute.py: the permuter's arguments and refusals, the compile command it hands to import.py (from the unit's
 compiler settings, the same source as ninja's rule), the target `.s` (a function's own `.s`, an overlay's jump tables
 copied in), the check of target.o against the expected object and the directory layout, all on synthetic inputs.
-The tests that run the real permuter on the real game's function skip when `build/`, `expected/` or `asm/` are absent."""
+The game integration tests skip when their build inputs are absent."""
 import os
 import re
 import shlex
@@ -764,41 +764,52 @@ def test_real_matching_function_starts_at_score_zero(tmp_path):
     assert "base score = 0" in r.stdout, r.stdout + r.stderr
 
 
-@needs_game
-def test_stack_frame_mismatch_scores_nonzero_with_linked_preflight(tmp_path):
-    func = "St1a_init_carrier_attachment"
-    unit, directory = prepare_real(func, workdir=tmp_path)
-    assert unit["name"] == "st1a/text_8011C870"
-    assert "imported start score 170;" in permute.check_start(ROOT, unit, func, directory)
+# --- linked preflight on synthetic functions -----------------------------------------------------------
+
+@needs_as
+def test_stack_frame_mismatch_scores_nonzero_with_linked_preflight(tmp_path, monkeypatch):
+    source = tmp_path / "base.c"
+    source.write_text("void frame(void) {}\n")
+    unit = {"name": "main/test", "source": str(source)}
+    template = "addiu $sp,$sp,-{0}\nsw $ra,{1}($sp)\nlw $ra,{1}($sp)\njr $ra\naddiu $sp,$sp,{0}"
+    target, built = tmp_path / "target.o", tmp_path / "built.o"
+    assemble(target, func("frame", template.format(16, 12)))
+    assemble(built, func("frame", template.format(24, 20)))
+    # Supply the assembled candidate to the real scorer. Only the frame size and stack offsets differ.
+    (tmp_path / "compile.sh").write_text(f'cp {shlex.quote(str(built))} "$3"\n')
+    (tmp_path / "settings.toml").write_text(toml.dumps({"func_name": "frame", "objdump_command": permute.OBJDUMP}))
+    elf = tmp_path / "linked.elf"
+    subprocess.run(["mipsel-linux-gnu-ld", "-e", "frame", "-o", elf, built], check=True)
+    monkeypatch.setattr(permute.diff, "check_objects", lambda *args, **kwargs: (built, target))
+    monkeypatch.setattr(permute.diff, "diff_elf", lambda *args, **kwargs: (elf, {}, False))
+
+    linked_mismatch = (
+        r"full-unit linked [1-9]\d* differing lines? \(score [1-9]\d*\); "
+        r"single-function linked [1-9]\d* differing lines? \(score [1-9]\d*\)"
+    )
+    assert re.fullmatch(r"frame: imported start score [1-9]\d*; " + linked_mismatch,
+                        permute.check_start(ROOT, unit, "frame", tmp_path))
     with pytest.raises(permute.PermuteError, match=(
-        r"imported start score 0; full-unit linked 12 differing lines \(score 200\); "
-        r"single-function linked 6 differing lines \(score 170\); refusing to search"
+        r"imported start score 0; " + linked_mismatch + r"; refusing to search"
     )):
-        permute.check_start(ROOT, unit, func, directory, ())
+        permute.check_start(ROOT, unit, "frame", tmp_path, ())
 
 
-@needs_game
-@pytest.mark.parametrize("options", [[], ["--prepare"]])
-def test_local_zero_start_already_matches_with_normal_unit_placement(tmp_path, monkeypatch, capsys, options):
-    func = "St05_step_ground_wave"
-    prepared = prepare_real(func, workdir=tmp_path)
-    monkeypatch.setattr(permute, "prepare", lambda *args: prepared)
-    monkeypatch.setattr(permute, "run_permuter", lambda *args: pytest.fail("search was started"))
-    assert permute.main([func, *options]) == 2
-    error = capsys.readouterr().err
-    assert "imported start score 0; full-unit linked 1 differing line (score 5); single-function linked MATCH" in error
-    assert "start already matches linked in the normal unit; search is pointless, the form is the problem" in error
-    assert "refusing to search" not in error
-
-
-def test_zero_start_refuses_single_function_mismatch_even_if_full_unit_matches(tmp_path, monkeypatch):
-    unit = {"name": "main/test", "source": "test.c"}
-    (tmp_path / "test.c").write_text(
+def mock_zero_start(tmp_path, monkeypatch, *, full_score, single_score):
+    source = tmp_path / "test.c"
+    unit = {"name": "main/test", "source": str(source)}
+    source.write_text(
         '#ifdef NON_MATCHING\nvoid func(void) {}\n#else\nINCLUDE_ASM("test", func);\n#endif\n'
         '#ifdef NON_MATCHING\nvoid other(void) {}\n#else\nINCLUDE_ASM("test", other);\n#endif\n'
     )
-    monkeypatch.setattr(permute.subprocess, "run",
-                        lambda *args, **kwargs: subprocess.CompletedProcess(args, 0, "[func] base score = 0\n", ""))
+    run = subprocess.run
+
+    def score_start(command, **kwargs):
+        if Path(command[1]).name == "permuter.py":
+            return subprocess.CompletedProcess(command, 0, "[func] base score = 0\n", "")
+        return run(command, **kwargs)
+
+    monkeypatch.setattr(permute.subprocess, "run", score_start)
     monkeypatch.setattr(permute.diff, "check_objects", lambda *args, **kwargs: (None, "target.o"))
     monkeypatch.setattr(permute.diff, "diff_elf", lambda *args, **kwargs: ("linked.elf", {}, False))
     monkeypatch.setattr(permute.diff, "compile_at_g", lambda *args, **kwargs: None)
@@ -810,18 +821,36 @@ def test_zero_start_refuses_single_function_mismatch_even_if_full_unit_matches(t
         assert "-DNON_MATCHING" not in extra
 
     def linked_diff(root, func, base, target, **kwargs):
-        if base.name == "single-function.o":
-            return 5, 1, "", None
-        return 0, 0, "", None
+        score = single_score if base.name == "single-function.o" else full_score
+        return score, int(score != 0), "", None
 
     monkeypatch.setattr(permute.gprobe, "compile_c", compile_single)
     monkeypatch.setattr(permute.diff, "diff_function", linked_diff)
+    return unit
+
+
+@pytest.mark.parametrize("options", [[], ["--prepare"]])
+def test_local_zero_start_already_matches_with_normal_unit_placement(tmp_path, monkeypatch, capsys, options):
+    unit = mock_zero_start(tmp_path, monkeypatch, full_score=5, single_score=0)
+    monkeypatch.setattr(permute, "prepare", lambda *args: (unit, tmp_path))
+    monkeypatch.setattr(permute, "run_permuter", lambda *args: pytest.fail("search was started"))
+    assert permute.main(["func", *options]) == 2
+    error = capsys.readouterr().err
+    assert "imported start score 0; full-unit linked 1 differing line (score 5); single-function linked MATCH" in error
+    assert "start already matches linked in the normal unit; search is pointless, the form is the problem" in error
+    assert "refusing to search" not in error
+
+
+def test_zero_start_refuses_single_function_mismatch_even_if_full_unit_matches(tmp_path, monkeypatch):
+    unit = mock_zero_start(tmp_path, monkeypatch, full_score=0, single_score=5)
     with pytest.raises(permute.PermuteError, match=(
         r"imported start score 0; full-unit linked MATCH; single-function linked "
         r"1 differing line \(score 5\); refusing to search"
     )):
         permute.check_start(tmp_path, unit, "func", tmp_path)
 
+
+# --- additional game integration coverage --------------------------------------------------------------
 
 @needs_game
 @pytest.mark.parametrize("func", ["Logo_movie_step", "Logo_cd_sync_cb"])
@@ -836,7 +865,6 @@ def test_real_logo_function_prepares_whatever_asm_holds(tmp_path, func):
 
 @needs_game
 def test_real_asm_function_is_refused(capsys, monkeypatch, tmp_path):
-    import re
     # m7-harden4 row 4: any INCLUDE_ASM name, named functions too (game.c has no `func_` left, so the old `func_` pattern
     # skipped). A live INCLUDE_ASM is one outside a FUNCTIONAL function's `#ifdef NON_MATCHING` group (that C is imported as C);
     # main's game.c first, then any other unit. When none is left (every function is C), a real FUNCTIONAL function of game.c
