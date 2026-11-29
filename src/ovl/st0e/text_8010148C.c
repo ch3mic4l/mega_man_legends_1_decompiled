@@ -3721,22 +3721,22 @@ void St0e_step_tilt_z_to_C00(StgRec *rec) {
     }
 }
 
-/* Empty handler; the argument is unused. */
-void func_80108574(StgRec *unused) {}
+/* Slot 2 of the tile tilt table D_801104F8 returns without updating the record. */
+void St0e_idle_tile_tilt_2(StgRec *unused) {}
 
 /* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St0e_defer_classE0_free_857C(StgRec *rec) {
     Pool_defer_classE0_free((u8 *)rec);
 }
 
-/* Empty handler; the argument is unused. */
-void func_8010859C(StgRec *unused) {}
+/* Slot 5 of the object kind table D_801104B0 returns without updating the record. */
+void St0e_idle_object_kind_5(StgRec *unused) {}
 
-/* Empty handler; the argument is unused. */
-void func_801085A4(StgRec *unused) {}
+/* Slot 6 of the object kind table D_801104B0 returns without updating the record. */
+void St0e_idle_object_kind_6(StgRec *unused) {}
 
-/* Empty handler; the argument is unused. */
-void func_801085AC(StgRec *unused) {}
+/* Slot 7 of the object kind table D_801104B0 returns without updating the record. */
+void St0e_idle_object_kind_7(StgRec *unused) {}
 
 /* St0e_dispatch_cardon_hit_reaction_markers(rec). */
 void St0e_run_cardon_hit_reaction_markers(StgRec *rec) {

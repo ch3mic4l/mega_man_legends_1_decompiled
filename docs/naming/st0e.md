@@ -469,3 +469,7 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st0e 0x80107C48` | `St0e_idle_object_kind_1` (was `func_80107C48`) | func | Behaviour: Slot 1 of the object kind table D_801104B0 returns without updating the record. |
 | `st0e 0x80107C50` | `St0e_idle_object_kind_2` (was `func_80107C50`) | func | Behaviour: Slot 2 of the object kind table D_801104B0 returns without updating the record. |
 | `st0e 0x801080A4` | `St0e_idle_spinning_object_0` (was `func_801080A4`) | func | Behaviour: Slot 0 of the spinning object table D_801104E0 returns without updating the record. |
+| `st0e 0x80108574` | `St0e_idle_tile_tilt_2` (was `func_80108574`) | func | Behaviour: Slot 2 of the tile tilt table D_801104F8 returns without updating the record. |
+| `st0e 0x8010859C` | `St0e_idle_object_kind_5` (was `func_8010859C`) | func | Behaviour: Slot 5 of the object kind table D_801104B0 returns without updating the record. |
+| `st0e 0x801085A4` | `St0e_idle_object_kind_6` (was `func_801085A4`) | func | Behaviour: Slot 6 of the object kind table D_801104B0 returns without updating the record. |
+| `st0e 0x801085AC` | `St0e_idle_object_kind_7` (was `func_801085AC`) | func | Behaviour: Slot 7 of the object kind table D_801104B0 returns without updating the record. |
