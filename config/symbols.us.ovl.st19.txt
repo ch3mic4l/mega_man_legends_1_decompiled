@@ -412,3 +412,5 @@ Stg_step_tile_cube_state_06_idle = 0x8010C888; // type:func
 St19_step_phase_00_cue_02_idle = 0x80110AB8; // type:func
 St19_step_group_0B_pose_05_idle = 0x80115310; // type:func
 St19_step_group_0B_pose_06_idle = 0x80115318; // type:func
+St19_step_group_0B_pose_07_idle = 0x80115320; // type:func
+St19_step_group_0B_pose_09_idle = 0x801153D4; // type:func

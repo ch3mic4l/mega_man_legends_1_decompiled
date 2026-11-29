@@ -968,8 +968,9 @@ void St19_step_group_0B_pose_05_idle(StgRec *unused) {}
  * D_8011A3A8 word 6. */
 void St19_step_group_0B_pose_06_idle(StgRec *unused) {}
 
-/* Empty: the body does nothing. */
-void func_80115320(StgRec *r) {}
+/* The group 0B pose table selects this empty callback.
+ * D_8011A3A8 word 7. */
+void St19_step_group_0B_pose_07_idle(StgRec *unused) {}
 
 /* The group 0B mode 8 handler selects one of clips 5 through 0xA from the requested state.
  * State 1 continues the selected clip. */
@@ -1003,8 +1004,9 @@ void St19_group_0B_step_clips_05_to_0A(StgRec *actor) {
     func_80032488(actor);
 }
 
-/* Empty: the body does nothing. */
-void func_801153D4(StgRec *r) {}
+/* The group 0B pose table selects this empty callback.
+ * D_8011A3A8 word 9. */
+void St19_step_group_0B_pose_09_idle(StgRec *unused) {}
 
 /* Sets entry yaw and selects clip 0x0B. Reloads the pose in state one
  * and ticks the animation in state two. */
