@@ -139,7 +139,7 @@ void Stg_draw_color_overlay(u8 r, u8 g, u8 b, u16 t);
 void Title_step_intro_cue_00_overlay_and_actor_modes(TitleCtl *c);
 void St00_step_title_cue_01_reset_actors(TitleCtl *c);
 void St00_step_intro_cue_02_slot0_mode_2(TitleCtl *c);
-void func_8010089C(TitleCtl *c);
+void St00_idle_intro_cue_03(TitleCtl *c);
 void Title_cue_reset_actor_state(TitleCtl *c);
 void St00_step_title_cue_05_place_actor(TitleCtl *c);
 void St00_step_intro_cue_06_slot0_mode_3_and_effect(TitleCtl *c);
@@ -380,8 +380,9 @@ void Title_step_cue_07_turn_and_advance_actors(TitleCtl *scene) {
     }
 }
 
-/* Empty controller step; the controller is unused. */
-void func_80101618(TitleCtl *ctl) {}
+/* The second scene table (D_8011BA4C) selects this callback for selectors 0 and 0x08.
+ * The script counts the frames in this row without changing any actor here. */
+void St00_idle_scene2_cue_08(TitleCtl *scene) {}
 
 /* When the word f10 is 0: sets f09 to 8, the state byte to 0 and the word at +0x24 to 0xFC200000
  * on the object at obj, and f09 and the state byte to 0 on the object at f28. */
@@ -399,18 +400,21 @@ void St00_cue_set_actor_modes_8_and_0(TitleCtl *c) {
     }
 }
 
-/* Empty body; does nothing. */
-void func_80101660(TitleCtl *c) {
+/* The second scene table (D_8011BA4C) selects this callback for selectors 0 and 0x0A.
+ * The script counts the frames in this row without changing any actor here. */
+void St00_idle_scene2_cue_0A(TitleCtl *scene) {
 
 }
 
-/* Empty body; does nothing. */
-void func_80101668(TitleCtl *c) {
+/* The second scene table (D_8011BA4C) selects this callback for selectors 0 and 0x0B.
+ * The script counts the frames in this row without changing any actor here. */
+void St00_idle_scene2_cue_0B(TitleCtl *scene) {
 
 }
 
-/* Empty body; does nothing. */
-void func_80101670(TitleCtl *c) {
+/* The second scene table (D_8011BA4C) selects this callback for selectors 0 and 0x0C.
+ * The script counts the frames in this row without changing any actor here. */
+void St00_idle_scene2_cue_0C(TitleCtl *scene) {
 
 }
 

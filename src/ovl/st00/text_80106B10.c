@@ -144,7 +144,7 @@ void Stg_draw_color_overlay(u8 r, u8 g, u8 b, u16 t);
 void Title_step_intro_cue_00_overlay_and_actor_modes(TitleCtl *c);
 void St00_step_title_cue_01_reset_actors(TitleCtl *c);
 void St00_step_intro_cue_02_slot0_mode_2(TitleCtl *c);
-void func_8010089C(TitleCtl *c);
+void St00_idle_intro_cue_03(TitleCtl *c);
 void Title_cue_reset_actor_state(TitleCtl *c);
 void St00_step_title_cue_05_place_actor(TitleCtl *c);
 void St00_step_intro_cue_06_slot0_mode_3_and_effect(TitleCtl *c);

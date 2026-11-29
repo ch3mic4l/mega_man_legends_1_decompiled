@@ -309,8 +309,9 @@ void St00_step_intro_cue_02_slot0_mode_2(TitleCtl *c) {
     }
 }
 
-/* Empty. */
-void func_8010089C(TitleCtl *c) {
+/* The intro table (D_8011B2E8) selects this callback for selectors 0 and 0x03.
+ * The script counts the frames in this row without changing any actor here. */
+void St00_idle_intro_cue_03(TitleCtl *scene) {
 }
 
 /* A title cue entry (slot 9 of the cue table D_8011B2E8, which St00_init_title_scene_records installs):
