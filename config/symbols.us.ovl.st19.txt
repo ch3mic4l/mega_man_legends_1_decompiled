@@ -397,3 +397,6 @@ func_8010E7B8 = 0x8010E7B8; // type:func
 St19_dispatch_sprite_fx = 0x8010F5EC; // type:func
 St19_dispatch_timed_sparks = 0x8010FB00; // type:func
 St19_dispatch_scene_key_model = 0x8010FE88; // type:func
+St19_dispatch_proximity_actor = 0x801076E8; // type:func
+Stg_dispatch_homing_shot_state = 0x80108F20; // type:func
+Stg_dispatch_tile_cube_state = 0x8010C268; // type:func

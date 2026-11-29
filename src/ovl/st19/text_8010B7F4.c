@@ -222,7 +222,7 @@ void St19_pose_kind_41_actor_at_y_minus_50(StgRec *arg0);
 void St19_pose_kind_41_actor_at_y_0(StgRec *arg0);
 void St19_place_actor_clear_f0D_on_scene_word_2D(StgRec *arg0);
 extern u32 D_80117EBC[];
-void func_801076E8(ObjHdr *arg0);
+void St19_dispatch_proximity_actor(ObjHdr *arg0);
 void func_80108018(StgRec *arg0);
 void Stg_set_mode_1(StgRec *arg0);
 void St19_count_down_f35E_then_step_1(StgRec *arg0);
@@ -230,7 +230,7 @@ void St19_step_sound_script(StgRec *r);
 void St19_step_sound_script_after_first_tick(StgRec *arg0);
 void St19_turn_to_player_then_state_1(StgRec *arg0);
 extern u32 D_8011804C[];
-void func_80108F20(ObjHdr *arg0);
+void Stg_dispatch_homing_shot_state(ObjHdr *arg0);
 void func_8010977C(StgRec *arg0);
 void Stg_play_sound_144_at_pos(StgRec *arg0);
 void Stg_homing_shot_launch_sound_141(StgRec *arg0);
@@ -656,8 +656,10 @@ void St19_defer_record_10C_free_C248(StgRec *rec) {
 
 extern u32 D_8011822C[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011822C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8010C268(ObjHdr *hdr) {
+/* Dispatches the tile cube by its state byte f08.
+ * Table D_8011822C starts with Stg_tile_cube_init.
+ * Each handler receives the same record. */
+void Stg_dispatch_tile_cube_state(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_8011822C[obj->f08])(obj);
 }

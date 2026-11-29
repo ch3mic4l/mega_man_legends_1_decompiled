@@ -220,7 +220,7 @@ void St19_pose_kind_41_actor_at_y_minus_50(StgRec *arg0);
 void St19_pose_kind_41_actor_at_y_0(StgRec *arg0);
 void St19_place_actor_clear_f0D_on_scene_word_2D(StgRec *arg0);
 extern u32 D_80117EBC[];
-void func_801076E8(ObjHdr *arg0);
+void St19_dispatch_proximity_actor(ObjHdr *arg0);
 void St19_update_proximity_actor(StgRec *actor);
 s32 St19_pos_in_xz_box(StgPos, StgPos, s32, s32);
 extern u32 D_80117E8C[];
@@ -836,8 +836,10 @@ u8 St19_restore_blocked_actor_axes(StgRec *r) {
 
 extern u32 D_8011804C[];
 
-/* Calls the handler that the table D_8011804C holds at the record's f08, with the record. */
-void func_80108F20(ObjHdr *h) {
+/* Dispatches the homing shot by its state byte f08.
+ * Table D_8011804C starts with Stg_homing_shot_init.
+ * Each handler receives the same record. */
+void Stg_dispatch_homing_shot_state(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
     PS1_FN(StgFn, D_8011804C[r->f08])(r);
 }

@@ -3827,8 +3827,10 @@ void St19_start_anim_9_once_b(StgRec *r) {
 
 extern u32 D_80117EBC[];
 
-/* Calls D_80117EBC[f08](rec). */
-void func_801076E8(ObjHdr *h) {
+/* Dispatches the proximity actor by its state byte f08.
+ * Table D_80117EBC starts with St19_init_proximity_actor.
+ * Each handler receives the same record. */
+void St19_dispatch_proximity_actor(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
     PS1_FN(StgFn, D_80117EBC[r->f08])(r);
 }
