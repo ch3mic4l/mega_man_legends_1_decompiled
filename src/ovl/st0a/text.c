@@ -510,8 +510,8 @@ void St0a_cue_place_actor_heading_900(StgRec *r) {
 /* The placement cue table D_80115470 uses this empty callback in row 6. */
 void St0a_idle_placement_cue_6(StgRec *r) {}
 
-/* Empty: the body does nothing. */
-void func_80100EE8(StgRec *r) {}
+/* The placement cue table D_80115470 uses this empty callback in row 7. */
+void St0a_idle_placement_cue_7(StgRec *r) {}
 
 /* Waits for the player to cross the scene trigger and face the scripted direction.
  * Saves the pose for each cue, releases the scene actors at the start, and advances

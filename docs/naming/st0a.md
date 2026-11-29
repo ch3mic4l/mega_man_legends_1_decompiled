@@ -382,3 +382,4 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st0a 0x80100DD8` | `St0a_idle_placement_cue_1` (was `func_80100DD8`) | func | Behaviour: The placement cue table D_80115470 uses this empty callback in row 1. |
 | `st0a 0x80100DE0` | `St0a_idle_placement_cue_2` (was `func_80100DE0`) | func | Behaviour: The placement cue table D_80115470 uses this empty callback in row 2. |
 | `st0a 0x80100EE0` | `St0a_idle_placement_cue_6` (was `func_80100EE0`) | func | Behaviour: The placement cue table D_80115470 uses this empty callback in row 6. |
+| `st0a 0x80100EE8` | `St0a_idle_placement_cue_7` (was `func_80100EE8`) | func | Behaviour: The placement cue table D_80115470 uses this empty callback in row 7. |

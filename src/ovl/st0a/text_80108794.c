@@ -110,7 +110,7 @@ void St0a_cue_place_actor_xz_heading_500(StgRec *arg0);
 void St0a_cue_place_actor_xz_1A00_heading_500(StgRec *arg0);
 void St0a_cue_place_actor_heading_900(StgRec *arg0);
 void St0a_idle_placement_cue_6(StgRec *arg0);
-void func_80100EE8(StgRec *arg0);
+void St0a_idle_placement_cue_7(StgRec *arg0);
 extern u32 D_801154C0[];
 void Stg_dispatch_f04_b(StgRec *arg0);
 void Hud_rows_clear(void);
