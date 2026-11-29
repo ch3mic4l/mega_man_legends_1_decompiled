@@ -6,6 +6,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
+| decomp | m7-r4subtick1fix1 r1 (mml-m7-r4subtick1fix1-r1): `docs/claims.md` (own row), `docs/sound-d9-reverb.md` (R4a CPU-subtick model study), `redux/libsnd_probe.lua`, `redux/r4_play.lua`, `redux/r4_subtick_clock.lua`, `tools/pc/r4_play.py`, `tools/pc/r4_subtick_fit.py`, `tests/test_r4_subtick_fit.py` | live: R4a CPU clocks and model reproduction; farm test: lane tip (orchestrator) |
 | decomp | m7-r4subtick1 r1 (mml-m7-r4subtick1-r1): `docs/claims.md` (own row), `docs/sound-d9-reverb.md` (R4a CPU-subtick model study) | released: clock table, model fit and private sound trials documented; farm test: lane tip (orchestrator) |
 | lane3 | m7-r4card1carry1 r1 (mml-m7-r4card1carry1-r1): `docs/claims.md` (own row), `tools/pc/r4_envx_card.py`, `tools/pc/r4_envx_end.py`, `tests/test_r4_envx_card.py`, `tests/test_r4_envx_end.py`, `tests/test_san_test.py`, `docs/sound-d9-reverb.md` (R4a RAM runner and R-Q3 card procedure) | released: R-Q3 review carry and sanitizer launcher fixture; farm test: lane tip (orchestrator) |
 | lane3 | m7-subinit1 r1 (mml-m7-subinit1-r1): `docs/claims.md` (own row), `docs/lane-rules.md`, `tools/orch/README.md`, `tools/orch/mergetip.sh`, `tools/orch/gate.sh`, `tools/pc/configure_pc.py`, `tests/test_orch_submodule.py` | released: merge and gate initialize pinned submodules and PC configure names the repair command; farm test: lane tip (orchestrator) |
