@@ -2130,9 +2130,9 @@ FTG_D(FTG_ST05_267B0, st05__St05_spawn_timed_offset_effect, (StgRec *a, s32 b), 
 
 /* st19 speed/flag helpers: exact production signatures; NULL hook runs the production function. */
 FtSt19Helper *ft_hook_st19_helper;
-s32 __real_st19__func_8010373C(s32);
-s32 st19__func_8010373C(s32 a) {
-    return ft_hook_st19_helper ? ft_hook_st19_helper(0x373C,NULL,a) : __real_st19__func_8010373C(a);
+s32 __real_st19__Stg_near_stand_anim(s32);
+s32 st19__Stg_near_stand_anim(s32 a) {
+    return ft_hook_st19_helper ? ft_hook_st19_helper(0x373C,NULL,a) : __real_st19__Stg_near_stand_anim(a);
 }
 s32 __real_st19__Stg_near_walk_anim(u8);
 s32 st19__Stg_near_walk_anim(u8 a) {
@@ -2420,8 +2420,8 @@ FT_IDLE_SPEED(st08__Stg_near_move_speed) FT_IDLE_KIND(FTG_IDLE_WALK, st08__Stg_n
 FT_IDLE_SPEED(st0b__Stg_near_move_speed) FT_IDLE_KIND(FTG_IDLE_WALK, st0b__Stg_near_walk_anim, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st0b__Stg_near_stand_anim, s32)
 FT_IDLE_SPEED(st06__Stg_near_move_speed) FT_IDLE_KIND(FTG_IDLE_WALK, st06__Stg_near_walk_anim, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st06__func_8010BC10, s32)
 FT_IDLE_SPEED(st0c__Stg_near_move_speed) FT_IDLE_KIND(FTG_IDLE_WALK, st0c__Stg_near_walk_anim, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st0c__Stg_near_stand_anim, s32)
-FT_IDLE_SPEED(st1a__Stg_near_move_speed) FT_IDLE_KIND(FTG_IDLE_WALK, st1a__Stg_near_walk_anim, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st1a__func_8010BE08, s32)
-FT_IDLE_SPEED(st1b__Stg_near_move_speed) FT_IDLE_KIND(FTG_IDLE_WALK, st1b__Stg_near_walk_anim, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st1b__func_80104DAC, s32)
+FT_IDLE_SPEED(st1a__Stg_near_move_speed) FT_IDLE_KIND(FTG_IDLE_WALK, st1a__Stg_near_walk_anim, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st1a__Stg_near_stand_anim, s32)
+FT_IDLE_SPEED(st1b__Stg_near_move_speed) FT_IDLE_KIND(FTG_IDLE_WALK, st1b__Stg_near_walk_anim, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st1b__Stg_near_stand_anim, s32)
 
 /* stagefix1 row tail: signatures from st11/text.c; inactive outside its fixture. */
 FtGenHook *ft_hook_stagefix1;

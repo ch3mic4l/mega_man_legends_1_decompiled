@@ -859,3 +859,9 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 |---|---|---|---|
 | `st1a 0x80122268` | `St1a_init_carrier_attachment` | func | FAKEMATCH. Retained the applied name. Kind 0xFC captures fog values. The normal path saves the carried shot's direction and reads the carrier's attachment at +0x1F8. The typed `shot` holds the fog values and both direction fields. |
 | `st1a 0x80122A24` | `St1a_spawn_heading_effects_and_fade` | func | FAKEMATCH. Retained the applied name and existing heading/effect locals. The cutoff is -30, the heading targets the player, and the packed color follows the 16-tick countdown. |
+
+### m7-namepass2 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1a 0x8010BE08` | `Stg_near_stand_anim` (was `func_8010BE08`) | func | The near-actor stand handlers store this animation index in fAC. Kind 0x11 in the low byte selects animation 1 and every other kind selects 0. Same body and use as st10 Stg_near_stand_anim. |

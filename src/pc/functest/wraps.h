@@ -21,7 +21,7 @@ typedef StgFx *FtSt1aSpawn(u16 *, s8, s8, s16, s32, u8, u8);
 typedef StgFx *FtSt1aBurst(s16, s16, s8, s16, s32, s32);
 extern FtSt1aSpawn *ft_hook_st1a_B320;
 extern FtSt1aBurst *ft_hook_st1a_B440;
-/* st19 speed/flag helpers func_8010373C / func_8010374C / func_8010378C (st03_Stg_near_mode2_pick.c): one hook gets the
+/* st19 speed/flag helpers Stg_near_stand_anim / func_8010374C / func_8010378C (st03_Stg_near_mode2_pick.c): one hook gets the
  * helper's low address halfword (0x373C, 0x374C, 0x378C), the record (378C only, else NULL) and the int argument. */
 typedef s32 FtSt19Helper(s32 which, StgRec *rec, s32 arg);
 extern FtSt19Helper *ft_hook_st19_helper;

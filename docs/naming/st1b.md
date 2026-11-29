@@ -261,3 +261,4 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `st1b 0x8010B278` | `Stg_dispatch_tile_cube_state` (was `func_8010B278`) | func | The record state f08 indexes D_8010EB24, whose first linked handler is Stg_tile_cube_init. Same dispatch and handler family as st05 Stg_dispatch_tile_cube_state. |
+| `st1b 0x80104DAC` | `Stg_near_stand_anim` (was `func_80104DAC`) | func | The near-actor stand handlers store this animation index in fAC. Kind 0x11 in the low byte selects animation 1 and every other kind selects 0. Same body and use as st10 Stg_near_stand_anim. |

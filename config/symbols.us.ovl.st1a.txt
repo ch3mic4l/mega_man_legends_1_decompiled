@@ -672,3 +672,4 @@ MainGate_count_down_camera_offset_sprite = 0x80129B7C; // type:func
 MainGate_count_down_owner_orbit_sprite = 0x80129E68; // type:func
 St1a_dispatch_camera_offset_sprite = 0x80129A24; // type:func
 St1a_dispatch_owner_orbit_sprite = 0x80129D28; // type:func
+Stg_near_stand_anim = 0x8010BE08; // type:func
