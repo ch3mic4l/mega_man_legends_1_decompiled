@@ -131,7 +131,7 @@ tool=${PF_TOOL:?}; cd "$tool" || exit 3
 pkg=$run/pkg; out=$run/permuter.raw; peak=$run/peak; echo 0 > "$peak"
 ( while :; do s=$(ps -eo rss= | awk '{s+=$1} END{print s+0}'); read -r m < "$peak"; [ "$s" -gt "$m" ] && echo "$s" > "$peak"; sleep 2; done ) &
 sp=$!; SECONDS=0
-timeout -s TERM -k 20 "$secs" "$tool/.venv/bin/python" tools/decomp-permuter/permuter.py "$pkg" -j "${FARM_CPUS:-1}" --stop-on-zero > "$out" 2>&1
+timeout -s TERM -k 20 "$secs" "$tool/.venv/bin/python" tools/decomp-permuter/permuter.py "$pkg" -j "${FARM_CPUS:-1}" --stop-on-zero @SCORE_OPTIONS@ > "$out" 2>&1
 rc=$?
 kill "$sp" 2>/dev/null; wait "$sp" 2>/dev/null
 tr '\r' '\n' < "$out" | awk '/base score/ && !b {print; b=1; next} /^iteration/ {last=$0; next} n < 40 {print; n++} END {if (last != "") print last}' > "$pkg/permuter.log"
@@ -141,7 +141,7 @@ rm -f "$out" "$peak"
 echo "pfjob rc=$rc node=${FARM_NODE:-?} secs=$SECONDS peak_mb=$((pk / 1024))"
 [ "$rc" = 124 ] && exit 0
 exit "$rc"
-'''
+'''.replace("@SCORE_OPTIONS@", shlex.join(pm.SCORE_OPTIONS))
 
 
 def sha1_file(p):
@@ -1094,6 +1094,7 @@ def main(argv=None, root=ROOT):
         return collect_main(a, root)
     try:
         unit, d = pm.prepare(root, a.func, a.unit, a.version, workdir=os.path.abspath(a.workdir) if a.workdir else None)
+        print(f"permute: {pm.check_start(root, unit, a.func, d)}", flush=True)
     except (pm.PermuteError, pm.diff.DiffError, pm.decompile.DecompError, pm.m2ctx.CtxError) as e:
         print(f"permute_farm: error: {e}", file=sys.stderr)
         return 2

@@ -3,6 +3,7 @@ compiler settings, the same source as ninja's rule), the target `.s` (a function
 copied in), the check of target.o against the expected object and the directory layout, all on synthetic inputs.
 The tests that run the real permuter on the real game's function skip when `build/`, `expected/` or `asm/` are absent."""
 import os
+import re
 import shlex
 import shutil
 import signal
@@ -33,10 +34,11 @@ def comp(name):
 # --- arguments and refusals -----------------------------------------------------------------------------
 
 def test_default_jobs_is_low_and_an_explicit_j_wins():
-    assert permute.permuter_args([]) == ["-j", "16"]
-    assert permute.permuter_args(["--stop-on-zero"]) == ["-j", "16", "--stop-on-zero"]
-    assert permute.permuter_args(["-j", "6"]) == ["-j", "6"]
-    assert permute.permuter_args(["--stop-on-zero", "-j12"]) == ["--stop-on-zero", "-j12"]
+    strict = ["--stack-diffs", "--no-ignore-branch-targets"]
+    assert permute.permuter_args([]) == ["-j", "16", *strict]
+    assert permute.permuter_args(["--stop-on-zero"]) == ["-j", "16", "--stop-on-zero", *strict]
+    assert permute.permuter_args(["-j", "6"]) == ["-j", "6", *strict]
+    assert permute.permuter_args(["--stop-on-zero", "-j12"]) == ["--stop-on-zero", "-j12", *strict]
     assert permute.DEFAULT_JOBS == 16
 
 
@@ -760,6 +762,65 @@ def test_real_matching_function_starts_at_score_zero(tmp_path):
     r = subprocess.run([sys.executable, str(ROOT / "tools/decomp-permuter/permuter.py"), str(d), "--debug"],
                        cwd=work, capture_output=True, text=True)
     assert "base score = 0" in r.stdout, r.stdout + r.stderr
+
+
+@needs_game
+def test_stack_frame_mismatch_scores_nonzero_with_linked_preflight(tmp_path):
+    func = "St1a_init_carrier_attachment"
+    unit, directory = prepare_real(func, workdir=tmp_path)
+    assert unit["name"] == "st1a/text_8011C870"
+    assert "imported start score 170;" in permute.check_start(ROOT, unit, func, directory)
+    with pytest.raises(permute.PermuteError, match=(
+        r"imported start score 0; full-unit linked 12 differing lines \(score 200\); "
+        r"single-function linked 6 differing lines \(score 170\); refusing to search"
+    )):
+        permute.check_start(ROOT, unit, func, directory, ())
+
+
+@needs_game
+@pytest.mark.parametrize("options", [[], ["--prepare"]])
+def test_local_zero_start_already_matches_with_normal_unit_placement(tmp_path, monkeypatch, capsys, options):
+    func = "St05_step_ground_wave"
+    prepared = prepare_real(func, workdir=tmp_path)
+    monkeypatch.setattr(permute, "prepare", lambda *args: prepared)
+    monkeypatch.setattr(permute, "run_permuter", lambda *args: pytest.fail("search was started"))
+    assert permute.main([func, *options]) == 2
+    error = capsys.readouterr().err
+    assert "imported start score 0; full-unit linked 1 differing line (score 5); single-function linked MATCH" in error
+    assert "start already matches linked in the normal unit; search is pointless, the form is the problem" in error
+    assert "refusing to search" not in error
+
+
+def test_zero_start_refuses_single_function_mismatch_even_if_full_unit_matches(tmp_path, monkeypatch):
+    unit = {"name": "main/test", "source": "test.c"}
+    (tmp_path / "test.c").write_text(
+        '#ifdef NON_MATCHING\nvoid func(void) {}\n#else\nINCLUDE_ASM("test", func);\n#endif\n'
+        '#ifdef NON_MATCHING\nvoid other(void) {}\n#else\nINCLUDE_ASM("test", other);\n#endif\n'
+    )
+    monkeypatch.setattr(permute.subprocess, "run",
+                        lambda *args, **kwargs: subprocess.CompletedProcess(args, 0, "[func] base score = 0\n", ""))
+    monkeypatch.setattr(permute.diff, "check_objects", lambda *args, **kwargs: (None, "target.o"))
+    monkeypatch.setattr(permute.diff, "diff_elf", lambda *args, **kwargs: ("linked.elf", {}, False))
+    monkeypatch.setattr(permute.diff, "compile_at_g", lambda *args, **kwargs: None)
+    monkeypatch.setattr(permute.m2ctx, "unit_compiler", lambda *args, **kwargs: {"g": 0})
+
+    def compile_single(root, source, comp, g, out, extra):
+        assert source.read_text().startswith("#if 1\nvoid func")
+        assert '#ifdef NON_MATCHING\nvoid other' in source.read_text()
+        assert "-DNON_MATCHING" not in extra
+
+    def linked_diff(root, func, base, target, **kwargs):
+        if base.name == "single-function.o":
+            return 5, 1, "", None
+        return 0, 0, "", None
+
+    monkeypatch.setattr(permute.gprobe, "compile_c", compile_single)
+    monkeypatch.setattr(permute.diff, "diff_function", linked_diff)
+    with pytest.raises(permute.PermuteError, match=(
+        r"imported start score 0; full-unit linked MATCH; single-function linked "
+        r"1 differing line \(score 5\); refusing to search"
+    )):
+        permute.check_start(tmp_path, unit, "func", tmp_path)
 
 
 @needs_game
