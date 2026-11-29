@@ -2404,6 +2404,10 @@ def main(argv=None):
             for line, site, msg in sites:
                 if "UB-class form" in msg:
                     continue            # the excluded-form walk below names these
+                if not msg.startswith("uses unregistered alias"):
+                    print(f"{p}:{line}: {func}: FAKEMATCH({SPLIT}) {msg}: `{site}`")
+                    total += 1
+                    continue
                 finding = (line, func, "D17", f"FAKEMATCH({SPLIT}) {msg}: `{site}`")
                 if not devicelint.report(p, finding, text, accepted, baseline, args.head if args.range else None):
                     total += 1

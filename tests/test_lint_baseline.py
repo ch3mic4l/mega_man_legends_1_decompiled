@@ -218,7 +218,11 @@ def test_the_real_baseline_loads():
         pytest.skip("no baseline files")
     entries = lint_accepted.Baseline(root=str(ROOT)).entries()
     assert entries and {e["base"] for e in entries} and all(e["ruling"] == lint_accepted.BASELINE_RULING for e in entries)
-    assert len({e["base"] for e in entries}) == 1, "one BASE for the whole baseline"
+    # Each census records the master revision that actually supplied its bodies.
+    for e in entries:
+        promotion = e["id"].startswith(("bl-devicelint-promotion-", "bl-devicelint-split-alias-"))
+        expected = "7ea5e3a3cd6567c4c8f067c1682533fb666d354f" if promotion else "ab4aa9f2a61752c5413df670814e6172367d6a20"
+        assert e["base"] == expected, e["id"]
     for p in (ROOT / "config/lint_baseline").iterdir():
         assert p.stat().st_size < 512 * 1024, p
 

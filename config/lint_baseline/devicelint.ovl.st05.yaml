@@ -36,16 +36,6 @@
   body_sha256: "41d76fafc21c9489035e35c20d43d08db6e72bf813d00065d620114a020b75ca"
   base: "7ea5e3a3cd6567c4c8f067c1682533fb666d354f"
   ruling: "user 2026-11-26 Baseline them"
-- id: "bl-devicelint-promotion-ovl.st05-St05_step_ground_wave-1"
-  kind: "baseline"
-  tool: "devicelint"
-  rule: "D17 fakematch-marker"
-  file: "src/ovl/st05/text_8011A194.c"
-  function: "St05_step_ground_wave"
-  text: "hand pointer cast outside a registered split accessor: ( u8 * ) & rec -> pos"
-  body_sha256: "9d24283773bb51b9747be9cb80aa2f516d0d0746264d2f57dcaf64c6abcf26b0"
-  base: "7ea5e3a3cd6567c4c8f067c1682533fb666d354f"
-  ruling: "user 2026-11-26 Baseline them"
 
 # Split alias diagnostics at master 7ea5e3a3cd6567c4c8f067c1682533fb666d354f.
 - id: "bl-devicelint-split-alias-ovl.st05-Stg_init_actor_companion-1"

@@ -35,7 +35,7 @@ def test_hand_cast(line):
 
 
 def test_typed_access_and_registered_accessor():
-    text = source("use(&entry, tab->field, PS1_GET_WORD_HI_U16(((Entry *)bytes)->field));")
+    text = source("use(&entry, tab->field, (u8 *)&tab->field, PS1_GET_WORD_HI_U16(((Entry *)bytes)->field));")
     assert lint.promotion_forms(None, text, lint.DEFAULT_INCLUDE) == []
 
 

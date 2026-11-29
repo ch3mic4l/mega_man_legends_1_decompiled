@@ -3449,10 +3449,12 @@ def promotion_casts(fn, macros):
         ty, ptr, dims = locals_.get(name, ("", 0, 0))
         # Besides globals and integer addresses, cover the cited byte-buffer
         # record view and the byte read through the address of a wider member.
-        if (name[0].isdigit() or (name not in locals_ and (name in globals_ or re.fullmatch(r"D_[\dA-Fa-f]{8}", name)))
+        before = body[:m.start()].rstrip()
+        byte_member = (m["addr"] and m["members"] and before.endswith("*") and _unary_amp(before[:-1])
+                       and re.search(r"\b(?:u8|s8|uint8|sint8|char)\b", m["type"]))
+        if (byte_member or name[0].isdigit() or (name not in locals_ and (name in globals_ or re.fullmatch(r"D_[\dA-Fa-f]{8}", name)))
                 or (ty in PRIM_SIZE and not dims and not ptr)
-                or (name in fn.params and ptr == 1 and ty in ("u8", "s8", "char", "uint8", "sint8"))
-                or (m["addr"] and m["members"] and re.search(r"\b(?:u8|s8|uint8|sint8|char)\b", m["type"]))):
+                or (name in fn.params and ptr == 1 and ty in ("u8", "s8", "char", "uint8", "sint8"))):
             end = _unary_operand_end(body, m.start("operand")) or m.end("members")
             site = " ".join(fakematch.pp_tokens(body[m.start():max(end, m.end())]))
             yield fn.src.line(fn.lo + m.start()), "hand pointer cast outside a registered split accessor: " + site
