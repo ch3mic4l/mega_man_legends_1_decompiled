@@ -2106,8 +2106,10 @@ void St17_place_above_origin_and_step_negative_z(StgRec *obj) {
 
 extern u32 D_8011C0E0[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011C0E0 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8010FAE0(ObjHdr *hdr) {
+/* Dispatches the homing shot by its state byte f08.
+ * Table D_8011C0E0 starts with Stg_homing_shot_init.
+ * Each handler receives the same record. */
+void Stg_dispatch_homing_shot_state(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_8011C0E0[obj->f08])(obj);
 }

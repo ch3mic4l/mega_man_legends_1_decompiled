@@ -78,7 +78,7 @@ void Stg_dispatch_state_b(StgRec *arg0);
 void St17_step_cursor_effect_group_and_anim(StgRec *arg0);
 void St17_descender_tick_anim_pose_yxz(StgRec *h, s32 *arg1);
 extern u32 D_8011C0E0[];
-void func_8010FAE0(ObjHdr *arg0);
+void Stg_dispatch_homing_shot_state(ObjHdr *arg0);
 void func_8011033C(StgRec *arg0);
 void Stg_play_sound_144_at_pos(StgRec *arg0);
 void Stg_homing_shot_launch_sound_141(StgRec *arg0);
