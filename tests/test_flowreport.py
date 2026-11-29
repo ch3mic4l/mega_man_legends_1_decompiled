@@ -1095,6 +1095,7 @@ def test_bad_realert_minutes_value_is_a_config_error(env, value, capsys):
     Path(env["argv"][5]).write_text(f"realert_minutes: {{coder_starved_minutes: {value}}}\n")
     assert fr.main(env["argv"]) == 2
     assert "realert_minutes.coder_starved_minutes must be a positive integer" in capsys.readouterr().err
+    assert tree(env) == []
 
 
 def test_realert_minutes_accepts_emitted_key(tmp_path):
@@ -1109,7 +1110,6 @@ def test_realert_minutes_rejects_misspelled_key(tmp_path):
     config.write_text("realert_minutes: {review_readdy: 45}\n")
     with pytest.raises(fr.CollectError, match=r"unknown realert_minutes key 'review_readdy'; known keys: .*\breview_ready\b"):
         fr.load_config(config)
-    assert tree(env) == []
 
 
 def test_atomic_write_leaves_no_temp(tmp_path):
