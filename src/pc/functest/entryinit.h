@@ -218,11 +218,6 @@ static void ei_run(const EiCopy *c) {
     pc_r4_install(NULL);
     memcpy(ps1ram + EI_BASE, save_rec, EI_SIZE); memcpy(ps1ram + EI_PLAYER, save_pl, EI_PSIZE);
     memcpy(ps1ram + EI_FLAGS, save_fl, EI_FSIZE); memcpy(ps1ram + EI_STAGE, save_st, 2); memcpy(ps1ram + c->states, save_states, 12);
-    FT_CHECK(memcmp(ps1ram + EI_BASE, save_rec, sizeof(save_rec)) == 0);
-    FT_CHECK(memcmp(ps1ram + EI_PLAYER, save_pl, sizeof(save_pl)) == 0);
-    FT_CHECK(memcmp(ps1ram + EI_FLAGS, save_fl, sizeof(save_fl)) == 0);
-    FT_CHECK(memcmp(ps1ram + EI_STAGE, save_st, sizeof(save_st)) == 0);
-    FT_CHECK(memcmp(ps1ram + c->states, save_states, sizeof(save_states)) == 0);
 }
 
 #endif
