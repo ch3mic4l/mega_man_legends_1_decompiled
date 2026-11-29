@@ -4696,12 +4696,6 @@ void Moji_work_reset(void) {
     D_80098960 = 0;
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_8005382C.c (pc_functest). 11 differing lines (m7-swfix23), all one swap: the
- * asm keeps `slot` in s3 and the hoisted 0x40000 in s2, cc1 the other way round. Slot 4's flags and halfword +0xC2 written as Moji_work[4]'s fields
- * (cc1 then builds their address at each access, as the asm does; as the symbols D_800BB9C8 / D_800BBA8A it keeps the address in a saved
- * register), `(u8)entry` for +0xC2 (with `entry & 0xFF` cc1 shares the mask with entry_byte) and `text +` first in the entry's address: 31 lines
- * (score 1,096) before, 31 (score 703) with the fields, 12 with the cast, 11 with the order. */
 extern s32 D_80098824[];
 
 /* Starts the message in text slot `slot` (0..4) with the text at PS1 address `text`: unless the low byte of `entry` is 0xFF
@@ -4723,11 +4717,15 @@ s32 func_8005382C(s32 slot, u32 text, s32 entry) {
         Cd_enqueue_2(0, 1, 0);
     }
     if (slot != 4) {
+        /* M15: sharing the reset after the CD test swaps the slot and mask registers (11 lines). */
         if (Moji_work[4].flags & 0x40000) {
             Cd_enqueue_2(0, 1, 0);
+            Moji_work[4].flags = 0;
+            Moji_work[4].sC2 = 0xFF;
+        } else {
+            Moji_work[4].flags = 0;
+            Moji_work[4].sC2 = 0xFF;
         }
-        Moji_work[4].flags = 0;
-        Moji_work[4].sC2 = 0xFF;
     }
     record->flags = 1u << 31;
     record->speed = 1;
@@ -4767,12 +4765,9 @@ s32 func_8005382C(s32 slot, u32 text, s32 entry) {
     record->lineh = 0;
     record->hBC = 0;
     record->draw = record->w6C;
-    D_80098A58 |= (1u << 31) | (0x08000000 >> slot);
+    D_80098A58 |= (1u << 31) | PS1_SRAV(0x08000000, slot);
     return 1;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005382C);
-#endif
 
 /* The text request of the stage overlays: func_8005382C for the slot with the message data at STAGE_MSG_DATA and the entry byte. */
 s32 func_80053A08(s32 slot, s32 entry) {
