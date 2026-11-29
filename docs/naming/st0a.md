@@ -383,3 +383,8 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st0a 0x80100DE0` | `St0a_idle_placement_cue_2` (was `func_80100DE0`) | func | Behaviour: The placement cue table D_80115470 uses this empty callback in row 2. |
 | `st0a 0x80100EE0` | `St0a_idle_placement_cue_6` (was `func_80100EE0`) | func | Behaviour: The placement cue table D_80115470 uses this empty callback in row 6. |
 | `st0a 0x80100EE8` | `St0a_idle_placement_cue_7` (was `func_80100EE8`) | func | Behaviour: The placement cue table D_80115470 uses this empty callback in row 7. |
+| `st0a 0x80100584` | `St0a_idle_area_row_0` (was `func_80100584`) | func | Behaviour: Stg_area_row_handler_run selects row 0 in D_80114B08. Its first entry in D_80114ADC leaves the area record untouched. |
+| `st0a 0x801006D4` | `St0a_idle_area_row_2` (was `func_801006D4`) | func | Behaviour: Stg_area_row_handler_run selects row 2 in D_80114B08. Its first entry in D_80114AE4 leaves the area record untouched. |
+| `st0a 0x801006DC` | `St0a_idle_area_row_3` (was `func_801006DC`) | func | Behaviour: Stg_area_row_handler_run selects row 3 in D_80114B08. Its first entry in D_80114AE8 leaves the area record untouched. |
+| `st0a 0x801006E4` | `St0a_idle_area_row_4` (was `func_801006E4`) | func | Behaviour: Stg_area_row_handler_run selects row 4 in D_80114B08. Its first entry in D_80114AEC leaves the area record untouched. |
+| `st0a 0x801006EC` | `St0a_idle_area_row_5` (was `func_801006EC`) | func | Behaviour: Stg_area_row_handler_run selects row 5 in D_80114B08. Its first entry in D_80114AF0 leaves the area record untouched. |
