@@ -13,7 +13,7 @@
 #include "ovl/stganim.h"
 #include "actorhelpers.h"
 #include "stage_id.h"
-void func_80105250(StgRec *);
+void StgFx_idle_source_update(StgRec *);
 void StgFx_child_step_growing_fade(StgRec *);
 void StgFx_step_growing_fade(StgRec *);
 void StgFx_step_radial_fall(StgRec *);
@@ -57,9 +57,9 @@ extern s8 D_8010A5F0;
 extern s8 D_8010A5F4;
 void Stg_step_opening_actor_cues(StgHdlRec *h);
 void func_8010068C(void);
-void func_80100828(StgHdlRec *arg0);
+void St02_idle_flight_cue_4(StgHdlRec *arg0);
 void St02_cue_place_link24_actor_mode_0(StgHdlRec *h);
-void func_8010086C(StgHdlRec *arg0);
+void St02_idle_flight_cue_6(StgHdlRec *arg0);
 void St02_place_flight_actor_and_step_modes(StgHdlRec *h);
 void St02_cue_link24_mode_3_and_link28_mode_0(StgHdlRec *h);
 void St02_cue_link28_actor_modes_3_and_4(StgHdlRec *h);
@@ -99,11 +99,11 @@ void func_80030150(s32 *, s16 *);
 void Actor_pose_build_yxz(u8 *record); /* include/poseangles.h */
 void St02_update_actor_pos_and_pose(StgRec *arg0);
 void St02_init_drift_actor_angles(StgRec *r);
-void func_801021D0(StgRec *arg0);
+void St02_idle_drift_actor_2(StgRec *arg0);
 extern u32 D_801074C0[];
 void St02_scene_step_drifting_actor(StgRec *arg0);
 void St02_scene_advance_actor_state(StgRec *arg0);
-void func_80102270(StgRec *arg0);
+void St02_idle_sliding_actor_2(StgRec *arg0);
 extern u32 D_801074CC[];
 void Stg_scene_actor_run_states_round_pos(StgRec *arg0);
 void St02_init_turning_actor(StgRec *arg0);
@@ -967,14 +967,14 @@ void StgFx_sprite_pair_source_or_fading_child_update(StgRec *rec) {
     StgFx_child_step_growing_fade(rec);
 }
 
-/* Empty source-state callback used by StgFx_idle_source_or_child_update. The subtype identity is unknown. */
-void func_80105250(StgRec *rec) {}
+/* StgFx_idle_source_or_child_update calls this empty source handler when the subtype byte is zero. */
+void StgFx_idle_source_update(StgRec *rec) {}
 
 /* Runs an empty callback for source records and the expanding-child update for children.
  * Slot 3 of Stg_fx6_handlers, which Stg_fx6_dispatch indexes by subtype f03. */
 void StgFx_idle_source_or_child_update(StgRec *rec) {
     if (rec->f0D == 0) {
-        func_80105250(rec);
+        StgFx_idle_source_update(rec);
         return;
     }
     StgFx_child_step_growing_fade(rec);

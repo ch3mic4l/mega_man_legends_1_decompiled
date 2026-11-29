@@ -17,7 +17,7 @@
 #include "cdqueue.h"
 #include "gamehelpers.h"
 
-void func_80105250(StgRec *);
+void StgFx_idle_source_update(StgRec *);
 void StgFx_child_step_growing_fade(StgRec *);
 
 void StgFx_step_growing_fade(StgRec *);
@@ -352,8 +352,8 @@ void Stg_setup_flight_scene_3(StgHdlRec *scene) {
     }
 }
 
-/* Empty: the body does nothing. */
-void func_80100828(StgHdlRec *scene) {}
+/* The flight cue table D_8010738C uses this empty callback in row 4. */
+void St02_idle_flight_cue_4(StgHdlRec *scene) {}
 
 /* When f10 == 0: the record at f24 gets f24 = 0xF7000000, f20 = 0xFE8D0000, f24 = 0xFFA80000, f09 = 0 and state = 0. */
 /* Scene frame zero resets the f24-linked actor mode/state and f20. Its f24
@@ -372,8 +372,8 @@ void St02_cue_place_link24_actor_mode_0(StgHdlRec *scene) {
     }
 }
 
-/* Empty: the body does nothing. */
-void func_8010086C(StgHdlRec *scene) {}
+/* The flight cue table D_8010738C uses this empty callback in row 6. */
+void St02_idle_flight_cue_6(StgHdlRec *scene) {}
 
 /* When f10 == 0: the record at f24 gets f1C = 0xF6C10000, f20 = 0xFF9F0000, f24 = 0xFEA00000, f09 = 1, state = 0, f56 = 0;
  * the record at f28 gets f09 = 3 and state = 0. When f10 == 0x6C: the record at f24 gets f09 = 2 and state = 0. */
@@ -1341,8 +1341,8 @@ void Stg_scene_step_actor_drift(StgRec *actor) {
     }
 }
 
-/* Empty: the body does nothing. */
-void func_801021D0(StgRec *rec) {}
+/* Slot 2 of the drift actor table D_801074C0 returns without updating the record. */
+void St02_idle_drift_actor_2(StgRec *rec) {}
 
 extern u32 D_801074C0[];
 
@@ -1375,8 +1375,8 @@ void Stg_scene_actor_slide_neg_z(StgRec *rec) {
     rec->f24 += 0xFFF36886;
 }
 
-/* Empty: the body does nothing. */
-void func_80102270(StgRec *rec) {}
+/* Slot 2 of the sliding actor table D_801074CC returns without updating the record. */
+void St02_idle_sliding_actor_2(StgRec *rec) {}
 
 extern u32 D_801074CC[];
 
