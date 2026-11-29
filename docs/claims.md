@@ -6,7 +6,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
-| lane3 | m7-lane3carry5 r1 (mml-m7-lane3carry5-r1): `docs/claims.md` (own row), `tools/pc/redux_libsnd.py`, `tests/test_redux_libsnd.py` | live: defer S20 WAV publication until validation |
+| lane3 | m7-lane3carry5 r1 (mml-m7-lane3carry5-r1): `docs/claims.md` (own row), `tools/pc/redux_libsnd.py`, `tests/test_redux_libsnd.py` | released: S20 WAV publication waits for validation; farm test: lane tip (orchestrator) |
 | lane3 | m7-lane3carry4 r1 (mml-m7-lane3carry4-r1): `docs/claims.md` (own row), `tools/pc/redux_libsnd.py`, `tools/pc/wet_compare.py`, `tests/test_redux_libsnd.py`, `tests/test_wet_compare.py`, `docs/commands.md` (Redux libsnd and wet comparison rows), `docs/sound-d9-reverb.md` (R4a capture and acceptance recipe) | released: published WAV bound by path and SHA-256, with optional provenance verification wired into the R4a acceptance recipe; farm test: lane tip (orchestrator) |
 | lane3 | m7-r4ref2 r1 (mml-m7-r4ref2-r1): `docs/claims.md`, `tools/pc/redux_libsnd.py`, `tests/test_redux_libsnd.py`, `tests/test_wet_compare.py`, `config/release_milestones.yaml`, `docs/commands.md`, `docs/sound-d9-reverb.md`, `docs/sound-d9-plan.md`, `docs/playthrough/README.md`, `docs/building-from-your-disc.md`, `src/pc/sputest/sputest.c` | released: R-Q4 S20 Redux reference and R-Q3 documentation carries; farm test: lane tip (orchestrator) |
 | lane3 | m7-lane3carry3 r1 (mml-m7-lane3carry3-r1): `docs/claims.md` (own row), `tests/test_flowreport.py`, `tools/orch/README.md` (realert key list) | released: flowreport test checks the README list against ALERT_KEYS; scratch missing-key control fails; farm test: lane tip (orchestrator) |

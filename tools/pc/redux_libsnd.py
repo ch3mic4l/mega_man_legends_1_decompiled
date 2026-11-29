@@ -698,7 +698,7 @@ def publish_bytes(path, data, what):
 
 def run(cue, elf, frames, timeout, out, redux, log=None, grace=5.0, presses=(), until_pass=None, exe=None, extra_env=None,
         reads=None, snaps=None, snap_ram=None, any_window=False, frame_text_out=None, save_state=None,
-        s20_terminal_readback=None, bios_file=None, s20_reference_out=None):
+        s20_terminal_readback=None, bios_file=None, s20_capture_out=None):
     """Returns (ok, message, log text, the BIOS Redux says it loaded); a scripted run appends the frame probe's log text to
     `frame_text_out` (a list) when given, and run() itself writes no frame log. `presses` (redux_frame.load_presses' dicts) with `until_pass`
     (the game pass at which the run ends) is the scripted-input mode. `extra_env` (only redux_libsnd_fixtures.py passes it) adds the
@@ -708,7 +708,8 @@ def run(cue, elf, frames, timeout, out, redux, log=None, grace=5.0, presses=(), 
     presses) lets the route leave the first stage (MML_SMOKE_LIVE_ANY_WINDOW: the smoke's LIVE state keeps only its heartbeat).
     `save_state` is (opening vsync frame, destination under build/): the full emulator state for R4 playback.
     `s20_terminal_readback` selects patch 0007 for a continuous S20 capture; None leaves the capture environment alone.
-    When given, `s20_reference_out` receives the provenance of the published WAV."""
+    On a successful S20 capture, `s20_capture_out` receives (private WAV path, destination, provenance).
+    The caller then owns cleanup of the private WAV directory."""
     cue, elf, redux = Path(cue).resolve(), Path(elf).resolve(), Path(redux).resolve()
     if bios_file is not None:
         bios_file = Path(bios_file).resolve()
@@ -884,16 +885,16 @@ def run(cue, elf, frames, timeout, out, redux, log=None, grace=5.0, presses=(), 
         if wav_work is not None:
             if not captured_wav.is_file() or not captured_wav.stat().st_size:
                 return False, "Redux did not write the S20 reference WAV", log_text, r.bios
-            checked_destination(wav, "MML_REDUX_SPU_WAV")
             try:
                 with captured_wav.open("rb") as f:
-                    os.replace(captured_wav, wav)
                     digest = hashlib.file_digest(f, "sha256").hexdigest()
             except OSError as e:
                 raise SetupError(f"MML_REDUX_SPU_WAV {wav}: {e.strerror or e}") from e
-            if s20_reference_out is not None:
-                s20_reference_out.append({"cpu_clocked": True, "terminal_readback": s20_terminal_readback,
-                                          "wav": wav.relative_to(ROOT).as_posix(), "wav_sha256": digest})
+            if s20_capture_out is not None:
+                provenance = {"cpu_clocked": True, "terminal_readback": s20_terminal_readback,
+                              "wav": wav.relative_to(ROOT).as_posix(), "wav_sha256": digest}
+                s20_capture_out.append((captured_wav, wav, provenance))
+                wav_work = None
         return True, f"smoke PASS ({text.strip()}) [{r.seconds:.0f} s] ({smoke.bios_text(r.bios)})", log_text, r.bios
     finally:
         if wav_work is not None:
@@ -1014,6 +1015,7 @@ def main(argv=None):
                     help="use the continuous CPU-clocked S20 tap with patch 0007; set MML_REDUX_SPU_WAV")
     ap.add_argument("--stock-redux", action="store_true", help="with --s20-reference: disable patch 0007 for comparison")
     args = ap.parse_args(argv)
+    s20_capture = []
     try:
         reads, snaps = parse_frames(args.reads, "--reads"), parse_frames(args.snaps, "--snaps")
         snap_ram = parse_span(args.snap_ram) if args.snap_ram else None
@@ -1038,19 +1040,18 @@ def main(argv=None):
             s20_terminal_readback = not args.stock_redux
             print(f"redux_libsnd: S20 CPU-clocked capture, {TERMINAL_READBACK}="
                   f"{'1' if s20_terminal_readback else 'unset (stock comparison)'}", flush=True)
-        frame_box, s20_reference = [], []
+        frame_box = []
         with smoke.terminate_guard() as guard:
             ok, msg, text, bios = run(args.cue, args.elf, args.frames, args.timeout, args.out, args.redux, args.log, args.grace,
                                       presses, args.until_pass, args.exe, reads=reads, snaps=snaps, snap_ram=snap_ram,
                                       any_window=args.live_any_window, frame_text_out=frame_box, save_state=save_state,
                                       s20_terminal_readback=s20_terminal_readback, bios_file=args.bios,
-                                      s20_reference_out=s20_reference)
+                                      s20_capture_out=s20_capture)
             guard.check()
         frame_text = frame_box[0] if frame_box else None
 
         def failed():
-            """A failed run: its frame-probe log is kept as the diagnostic, apart from the recording (frame.log and the JSON stay
-            as the last validated run left them)."""
+            """Keep the failed frame log for diagnosis, leaving the validated frame log, JSON and S20 WAV in place."""
             if frame_text is not None:
                 write_output(Path(args.out) / "frame-failed.log", frame_text, "the failed run's frame-probe log")
             return 1
@@ -1080,10 +1081,16 @@ def main(argv=None):
             for pr in problems:
                 print(f"redux_libsnd: FAILED: probe log: {pr} (raw log: {raw})", file=sys.stderr)
             return failed()
-        # one recording: the validated frame log and the JSON that binds it, written whole, then renamed into place (the JSON last)
-        publish_recording(args.out, ([("frame.log", frame_text, "the frame-probe log")] if frame_text is not None else [])
-                          + [("libsnd.json", json_text(log, bios, frame_text=frame_text,
-                                                      s20_reference=s20_reference[0] if s20_reference else None), "the JSON file")])
+        captured_wav, wav, provenance = s20_capture[0] if s20_capture else (None, None, None)
+        recording = [("frame.log", frame_text, "the frame-probe log")] if frame_text is not None else []
+        recording.append(("libsnd.json", json_text(log, bios, frame_text=frame_text, s20_reference=provenance), "the JSON file"))
+        if captured_wav is not None:
+            checked_destination(wav, "MML_REDUX_SPU_WAV")
+            try:
+                os.replace(captured_wav, wav)
+            except OSError as e:
+                raise SetupError(f"MML_REDUX_SPU_WAV {wav}: {e.strerror or e}") from e
+        publish_recording(args.out, recording)
         print(f"redux_libsnd: {len(log['calls'])} calls, {len(log['vabs'])} VAB open(s); {Path(args.out) / 'libsnd.json'}")
         return 0
     except SetupError as e:
@@ -1095,6 +1102,9 @@ def main(argv=None):
     except smoke.Terminated as e:
         print(f"redux_libsnd: stopped by signal {e.signum}; Redux stopped and the scratch directory removed", file=sys.stderr)
         return 128 + e.signum
+    finally:
+        if s20_capture:
+            shutil.rmtree(s20_capture[0][0].parent, ignore_errors=True)
 
 
 if __name__ == "__main__":
