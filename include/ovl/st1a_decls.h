@@ -882,7 +882,7 @@ void Stg_actor_anim_then_return_to_chase(StgRec *arg0);
 void Stg_dispatch_zero_or_other_state_c(StgRec *arg0);
 void Stg_actor_chase_lead_in(StgRec *arg0);
 void Stg_actor_chase_player(StgRec *arg0);
-void func_801171E0(StgRec *arg0);
+void Stg_step_actor_chaser_mode_03_idle(StgRec *arg0);
 void Stg_dispatch_zero_or_other_state_d(StgRec *arg0);
 void Stg_actor_charge_until_anim_end(StgRec *);
 void Stg_actor_turn_until_anim_end(StgRec *r);

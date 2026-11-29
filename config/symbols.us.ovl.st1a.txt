@@ -720,3 +720,4 @@ MainGate_step_foe_part_idle = 0x8012369C; // type:func
 MainGate_step_kind_37_variant_4_5_idle = 0x80127F14; // type:func
 MainGate_step_scaled_fade_mode_01_idle = 0x8012A6C4; // type:func
 MainGate_step_scaled_fade_mode_02_idle = 0x8012A6CC; // type:func
+Stg_step_actor_chaser_mode_03_idle = 0x801171E0; // type:func

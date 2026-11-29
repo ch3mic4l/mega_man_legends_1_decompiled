@@ -2062,9 +2062,9 @@ void Stg_actor_walk_toward_player(StgRec *rec) {
     }
 }
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_801171E0(StgRec *unused) {} /* a table handler (D_80132AEC) that has nothing to do: arg0 unused */
+/* The chaser mode table selects this empty callback.
+ * D_80132AEC word 3. */
+void Stg_step_actor_chaser_mode_03_idle(StgRec *unused) {}
 
 void Stg_actor_spark_attack_backstep(StgRec *arg0);
 void Stg_actor_anim_then_return_to_chase_b(StgRec *arg0);

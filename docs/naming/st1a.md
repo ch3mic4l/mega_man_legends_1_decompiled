@@ -912,3 +912,4 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st1a 0x80127F14` | `MainGate_step_kind_37_variant_4_5_idle` (was `func_80127F14`) | func | The linked kind 37 variant table selects this empty callback at D_80133690 word 4, D_80133690 word 5 (zero-based word offsets). |
 | `st1a 0x8012A6C4` | `MainGate_step_scaled_fade_mode_01_idle` (was `func_8012A6C4`) | func | The linked scaled fade mode table selects this empty callback at D_80138EF4 word 1 (zero-based word offsets). |
 | `st1a 0x8012A6CC` | `MainGate_step_scaled_fade_mode_02_idle` (was `func_8012A6CC`) | func | The linked scaled fade mode table selects this empty callback at D_80138EF4 word 2 (zero-based word offsets). |
+| `st1a 0x801171E0` | `Stg_step_actor_chaser_mode_03_idle` (was `func_801171E0`) | func | Stg_actor_chaser_frame_update calls D_80132AEC[f09]. Mode 3 selects this empty handler. |
