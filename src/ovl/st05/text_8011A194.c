@@ -2019,9 +2019,7 @@ void Stage_idx_damage_hit_mask(s32 a, s32 b);
 /* St05_step_ground_wave_states calls this on even counts to place an effect ahead. When allocation
  * fails the original still probes low RAM +0x24 and reads slot byte +1 on the
  * height path. Range, a damaging hit, or height below -0x80 ends the wave. */
-/* FUNCTIONAL: the early f440 address survives multiple calls. D17 rejects the
- * whole-position copy after the member stores and the PS1_RESIDUE of w. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(addr-across-call, ps1-split, edited body): f440's early address survives multiple calls (D7, 2026-11-11). The four-byte threshold read at +0x520 and the unset position halfword use the R1/R2 macros (2026-11-19). */
 void St05_step_ground_wave(StgRec *rec) {
     StgFx *effect;
     s32 sample; /* Consume the cosine first, then reuse the local for the probe address. */
@@ -2061,10 +2059,6 @@ void St05_step_ground_wave(StgRec *rec) {
         }
     }
 }
-
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", St05_step_ground_wave);
-#endif
 
 extern StgPos D_800B5274; /* the player record's fC4 (PL_WORK +0xC4), its own symbol in the original */
 
