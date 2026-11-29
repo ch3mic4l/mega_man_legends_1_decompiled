@@ -1,4 +1,6 @@
 #include "launcher.h"
+#include "../sdl/app_identity.h"
+#include "../sdl/pad_defaults.h"
 
 #include "imgui.h"
 #include "imgui_impl_sdl3.h"
@@ -6,6 +8,7 @@
 #include <SDL3/SDL.h>
 
 #include <algorithm>
+#include <climits>
 #include <array>
 #include <atomic>
 #include <cmath>
@@ -338,6 +341,13 @@ public:
         check_disc();
     }
 
+    // The banner replaces the text heading; null keeps the heading.
+    void set_banner(SDL_Texture *texture, int width, int height)
+    {
+        banner = texture;
+        banner_size = ImVec2(static_cast<float>(width), static_cast<float>(height));
+    }
+
     bool closing_allowed() const { return !dialog; }
     const std::shared_ptr<Dialog> &pending_dialog() const { return dialog; }
 
@@ -385,9 +395,7 @@ public:
         ImGui::SetNextWindowPos(viewport->WorkPos);
         ImGui::SetNextWindowSize(viewport->WorkSize);
         ImGui::Begin("Launcher", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoSavedSettings);
-        ImGui::PushFont(nullptr, 22.0f);
-        ImGui::TextUnformatted("Mega Man Legends");
-        ImGui::PopFont();
+        draw_heading(viewport->WorkSize.y);
         ImGui::Spacing();
         ImGui::Separator();
         ImGui::Spacing();
@@ -663,6 +671,30 @@ private:
         ImGui::PopID();
     }
 
+    // The banner at the content width, aspect kept, at most 22% of the window height (114 px of the
+    // default 520), centred; the text heading without it.
+    void draw_heading(float window_height)
+    {
+        if (banner) {
+            const float available = ImGui::GetContentRegionAvail().x;
+            ImVec2 size(available, available * banner_size.y / banner_size.x);
+            if (size.y > window_height * 0.22f)
+                size = ImVec2(window_height * 0.22f * banner_size.x / banner_size.y, window_height * 0.22f);
+            ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (available - size.x) / 2);
+            ImGui::Image(ImTextureRef(static_cast<ImTextureID>(reinterpret_cast<intptr_t>(banner))), size);
+        } else {
+            ImGui::PushFont(nullptr, 22.0f);
+            ImGui::TextUnformatted(PC_APP_NAME);
+            ImGui::PopFont();
+        }
+#ifdef PC_LAUNCHER_TEST
+        const std::string heading = banner ? "banner " + std::to_string(static_cast<int>(banner_size.x)) + "x" +
+                                                 std::to_string(static_cast<int>(banner_size.y))
+                                           : "text";
+        SDL_SetEnvironmentVariable(SDL_GetEnvironment(), "MML_LAUNCHER_TEST_HEADING", heading.c_str(), true);
+#endif
+    }
+
     void draw_audio(Script &script)
     {
         ImGui::TextUnformatted("Leave latency at 0 to use the audio backend default.");
@@ -675,7 +707,7 @@ private:
     void binding(int row, bool pad, Script &script)
     {
         auto &name = pad ? config.gamepad[row] : config.keyboard[row];
-        std::string label = capture == row && capture_pad == pad ? "Press input..." : (name[0] ? name : "Default");
+        std::string label = capture == row && capture_pad == pad ? "Press input..." : pc_launcher_binding_label(&config, row, pad);
         ImGui::PushID(pad);
         const float reset_width = ImGui::CalcTextSize("Reset").x + 2 * ImGui::GetStyle().FramePadding.x;
         const float width = std::max(ImGui::GetFontSize() * 2,
@@ -766,6 +798,8 @@ private:
     bool disc_valid = false, capture_pad = false;
     int capture = -1;
     std::shared_ptr<Dialog> dialog;
+    SDL_Texture *banner = nullptr;
+    ImVec2 banner_size;
 };
 
 struct Session {
@@ -776,9 +810,12 @@ struct Session {
     bool sdl = false;
     bool platform = false;
     bool graphics = false;
+    SDL_Texture *banner = nullptr;
 
     ~Session()
     {
+        if (banner)
+            SDL_DestroyTexture(banner);
         if (graphics)
             ImGui_ImplSDLRenderer3_Shutdown();
         if (platform)
@@ -793,6 +830,66 @@ struct Session {
             SDL_QuitSubSystem(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD);
     }
 };
+
+// The size from a JPEG's start-of-frame segment (SOF0..SOF15 without DHT, JPG and DAC), which
+// SDL_ConvertPixels needs before it decodes. False for a stream that reaches its scan without one.
+bool jpeg_size(const Uint8 *data, size_t size, int &width, int &height)
+{
+    size_t at = 2;
+    while (at + 4 <= size) {
+        if (data[at] != 0xFF)
+            return false;
+        const Uint8 marker = data[at + 1];
+        if (marker == 0xFF) {
+            ++at;
+            continue;
+        }
+        if (marker == 0x01 || (marker >= 0xD0 && marker <= 0xD7)) {
+            at += 2;
+            continue;
+        }
+        if (marker == 0xD9 || marker == 0xDA)
+            return false;
+        const size_t length = static_cast<size_t>(data[at + 2]) << 8 | data[at + 3];
+        if (length < 2 || at + 2 + length > size)
+            return false;
+        if (marker >= 0xC0 && marker <= 0xCF && marker != 0xC4 && marker != 0xC8 && marker != 0xCC) {
+            if (length < 7)
+                return false;
+            height = data[at + 5] << 8 | data[at + 6];
+            width = data[at + 7] << 8 | data[at + 8];
+            return true;
+        }
+        at += 2 + length;
+    }
+    return false;
+}
+
+// The banner as a texture, or null (one stderr line) to keep the text heading.
+SDL_Texture *load_banner(SDL_Renderer *renderer, int &width, int &height)
+{
+    const void *data = pc_launcher_banner_jpg;
+    size_t size = pc_launcher_banner_jpg_size;
+    void *file = nullptr;
+#ifdef PC_LAUNCHER_TEST
+    const char *path = SDL_getenv("MML_LAUNCHER_TEST_BANNER");
+    if (path && *path) {
+        file = SDL_LoadFile(path, &size);
+        data = file;
+    }
+#endif
+    SDL_Surface *image = data ? pc_launcher_image_decode(data, size) : nullptr;
+    SDL_free(file);
+    SDL_Texture *texture = image ? SDL_CreateTextureFromSurface(renderer, image) : nullptr;
+    if (image) {
+        width = image->w;
+        height = image->h;
+        SDL_DestroySurface(image);
+    }
+    if (!texture)
+        std::fprintf(stderr, "pc_game: launcher banner: %s; showing the text heading\n", SDL_GetError());
+    return texture;
+}
 
 void style_for_scale(float scale)
 {
@@ -811,6 +908,55 @@ void style_for_scale(float scale)
     style.ScaleAllSizes(scale);
 }
 } // namespace
+
+SDL_Surface *pc_launcher_image_decode(const void *data, size_t size)
+{
+    static const Uint8 png[] = {0x89, 'P', 'N', 'G'};
+    const auto *bytes = static_cast<const Uint8 *>(data);
+    if (!data || size < 4 || size > static_cast<size_t>(INT_MAX)) {
+        SDL_SetError("the image is empty or too large");
+        return nullptr;
+    }
+    if (std::memcmp(bytes, png, sizeof(png)) == 0) {
+        SDL_Surface *loaded = SDL_LoadPNG_IO(SDL_IOFromConstMem(data, size), true);
+        if (!loaded)
+            return nullptr;
+        if (loaded->w > 8192 || loaded->h > 8192) {
+            SDL_DestroySurface(loaded);
+            SDL_SetError("the image is over 8192 pixels on a side");
+            return nullptr;
+        }
+        SDL_Surface *rgba = SDL_ConvertSurface(loaded, SDL_PIXELFORMAT_RGBA32);
+        SDL_DestroySurface(loaded);
+        return rgba;
+    }
+    int width = 0, height = 0;
+    if (bytes[0] != 0xFF || bytes[1] != 0xD8 || !jpeg_size(bytes, size, width, height)) {
+        SDL_SetError("the image is neither PNG nor JPEG");
+        return nullptr;
+    }
+    if (width < 1 || height < 1 || width > 8192 || height > 8192) {
+        SDL_SetError("the JPEG is %dx%d, not 1..8192 pixels on a side", width, height);
+        return nullptr;
+    }
+    SDL_Surface *rgba = SDL_CreateSurface(width, height, SDL_PIXELFORMAT_RGBA32);
+    if (rgba && !SDL_ConvertPixels(width, height, SDL_PIXELFORMAT_MJPG, data, static_cast<int>(size),
+                                   SDL_PIXELFORMAT_RGBA32, rgba->pixels, rgba->pitch)) {
+        SDL_DestroySurface(rgba);
+        return nullptr;
+    }
+    return rgba;
+}
+
+const char *pc_launcher_binding_label(const PcUserConfig *config, int row, int gamepad)
+{
+    const char *saved = gamepad ? config->gamepad[row] : config->keyboard[row];
+    if (saved[0])
+        return saved;
+    // An empty slot keeps the default binding (pc_main binds only saved names): show that input.
+    const char *name = pc_pad_sdl_default_name(gamepad, 1u << row);
+    return name && name[0] ? name : "None";
+}
 
 int pc_launcher_should_open(PcLauncherRequest request, int has_disc_argument, int skip, int shift)
 {
@@ -846,15 +992,16 @@ int pc_launcher_run(PcUserConfig *config, const char *config_path, char *err, si
         return fail("Unknown MML_LAUNCHER_TEST script", nullptr);
 
     constexpr auto flags = SDL_INIT_VIDEO | SDL_INIT_GAMEPAD;
+    pc_app_identity_init();
     session.sdl = SDL_InitSubSystem(flags);
     if (!session.sdl)
         return fail("SDL_Init", SDL_GetError());
     if (!script.attach_gamepad())
         return fail("Attach launcher test gamepad", SDL_GetError());
-    session.window = SDL_CreateWindow("Mega Man Legends Launcher", 800, 520,
-                                      SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_RESIZABLE);
+    session.window = SDL_CreateWindow(PC_APP_NAME, 800, 520, SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_RESIZABLE);
     if (!session.window)
         return fail("Create launcher window", SDL_GetError());
+    pc_app_icon_set(session.window);
     SDL_SetWindowMinimumSize(session.window, 560, 390);
     // A null renderer name lets SDL use SDL_HINT_RENDER_DRIVER, as in the game's video path.
     session.renderer = SDL_CreateRenderer(session.window, nullptr);
@@ -863,6 +1010,8 @@ int pc_launcher_run(PcUserConfig *config, const char *config_path, char *err, si
     if (!session.renderer)
         return fail("Create launcher renderer", SDL_GetError());
     const bool vsync = !script.active() && SDL_SetRenderVSync(session.renderer, 1);
+    int banner_width = 0, banner_height = 0;
+    session.banner = load_banner(session.renderer, banner_width, banner_height);
 
     IMGUI_CHECKVERSION();
     session.previous = ImGui::GetCurrentContext();
@@ -882,6 +1031,7 @@ int pc_launcher_run(PcUserConfig *config, const char *config_path, char *err, si
         return fail("Initialize ImGui SDL renderer backend", nullptr);
 
     Shell shell(*config, config_path);
+    shell.set_banner(session.banner, banner_width, banner_height);
     float scale = 0;
 #ifdef PC_LAUNCHER_TEST
     const char *screenshot = SDL_getenv("MML_LAUNCHER_SCREENSHOT");

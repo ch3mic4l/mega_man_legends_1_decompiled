@@ -7,27 +7,30 @@
 typedef struct {
     int source;    /* an SDL_Scancode or an SDL_GamepadButton */
     u16 bit;       /* the PC_PAD_ bit it presses */
+    int fallback;  /* the default source, kept when a binding replaces source */
 } Mapping;
+
+#define MAP(source, bit) {source, bit, source}
 
 /* The mapping tables: the only place the assignment is written. */
 static Mapping k_keys[] = {
-    {SDL_SCANCODE_UP, PC_PAD_UP},
-    {SDL_SCANCODE_DOWN, PC_PAD_DOWN},
-    {SDL_SCANCODE_LEFT, PC_PAD_LEFT},
-    {SDL_SCANCODE_RIGHT, PC_PAD_RIGHT},
-    {SDL_SCANCODE_Z, PC_PAD_CROSS},
-    {SDL_SCANCODE_X, PC_PAD_CIRCLE},
-    {SDL_SCANCODE_A, PC_PAD_SQUARE},
-    {SDL_SCANCODE_S, PC_PAD_TRIANGLE},
-    {SDL_SCANCODE_Q, PC_PAD_L1},
-    {SDL_SCANCODE_W, PC_PAD_R1},
-    {SDL_SCANCODE_1, PC_PAD_L2},
-    {SDL_SCANCODE_2, PC_PAD_R2},
-    {SDL_SCANCODE_RETURN, PC_PAD_START},
-    {SDL_SCANCODE_KP_ENTER, PC_PAD_START},
-    {SDL_SCANCODE_RSHIFT, PC_PAD_SELECT},
-    {SDL_SCANCODE_UNKNOWN, PC_PAD_L3},
-    {SDL_SCANCODE_UNKNOWN, PC_PAD_R3},
+    MAP(SDL_SCANCODE_UP, PC_PAD_UP),
+    MAP(SDL_SCANCODE_DOWN, PC_PAD_DOWN),
+    MAP(SDL_SCANCODE_LEFT, PC_PAD_LEFT),
+    MAP(SDL_SCANCODE_RIGHT, PC_PAD_RIGHT),
+    MAP(SDL_SCANCODE_Z, PC_PAD_CROSS),
+    MAP(SDL_SCANCODE_X, PC_PAD_CIRCLE),
+    MAP(SDL_SCANCODE_A, PC_PAD_SQUARE),
+    MAP(SDL_SCANCODE_S, PC_PAD_TRIANGLE),
+    MAP(SDL_SCANCODE_Q, PC_PAD_L1),
+    MAP(SDL_SCANCODE_W, PC_PAD_R1),
+    MAP(SDL_SCANCODE_1, PC_PAD_L2),
+    MAP(SDL_SCANCODE_2, PC_PAD_R2),
+    MAP(SDL_SCANCODE_RETURN, PC_PAD_START),
+    MAP(SDL_SCANCODE_KP_ENTER, PC_PAD_START),
+    MAP(SDL_SCANCODE_RSHIFT, PC_PAD_SELECT),
+    MAP(SDL_SCANCODE_UNKNOWN, PC_PAD_L3),
+    MAP(SDL_SCANCODE_UNKNOWN, PC_PAD_R3),
 };
 
 /* Sources after SDL's button range name its two trigger axes. */
@@ -35,22 +38,22 @@ static Mapping k_keys[] = {
 #define RIGHT_TRIGGER (SDL_GAMEPAD_BUTTON_COUNT + 1)
 
 static Mapping k_buttons[] = {
-    {SDL_GAMEPAD_BUTTON_SOUTH, PC_PAD_CROSS},
-    {SDL_GAMEPAD_BUTTON_EAST, PC_PAD_CIRCLE},
-    {SDL_GAMEPAD_BUTTON_WEST, PC_PAD_SQUARE},
-    {SDL_GAMEPAD_BUTTON_NORTH, PC_PAD_TRIANGLE},
-    {SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, PC_PAD_L1},
-    {SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, PC_PAD_R1},
-    {SDL_GAMEPAD_BUTTON_BACK, PC_PAD_SELECT},
-    {SDL_GAMEPAD_BUTTON_START, PC_PAD_START},
-    {SDL_GAMEPAD_BUTTON_DPAD_UP, PC_PAD_UP},
-    {SDL_GAMEPAD_BUTTON_DPAD_DOWN, PC_PAD_DOWN},
-    {SDL_GAMEPAD_BUTTON_DPAD_LEFT, PC_PAD_LEFT},
-    {SDL_GAMEPAD_BUTTON_DPAD_RIGHT, PC_PAD_RIGHT},
-    {SDL_GAMEPAD_BUTTON_LEFT_STICK, PC_PAD_L3},
-    {SDL_GAMEPAD_BUTTON_RIGHT_STICK, PC_PAD_R3},
-    {LEFT_TRIGGER, PC_PAD_L2},
-    {RIGHT_TRIGGER, PC_PAD_R2},
+    MAP(SDL_GAMEPAD_BUTTON_SOUTH, PC_PAD_CROSS),
+    MAP(SDL_GAMEPAD_BUTTON_EAST, PC_PAD_CIRCLE),
+    MAP(SDL_GAMEPAD_BUTTON_WEST, PC_PAD_SQUARE),
+    MAP(SDL_GAMEPAD_BUTTON_NORTH, PC_PAD_TRIANGLE),
+    MAP(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, PC_PAD_L1),
+    MAP(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, PC_PAD_R1),
+    MAP(SDL_GAMEPAD_BUTTON_BACK, PC_PAD_SELECT),
+    MAP(SDL_GAMEPAD_BUTTON_START, PC_PAD_START),
+    MAP(SDL_GAMEPAD_BUTTON_DPAD_UP, PC_PAD_UP),
+    MAP(SDL_GAMEPAD_BUTTON_DPAD_DOWN, PC_PAD_DOWN),
+    MAP(SDL_GAMEPAD_BUTTON_DPAD_LEFT, PC_PAD_LEFT),
+    MAP(SDL_GAMEPAD_BUTTON_DPAD_RIGHT, PC_PAD_RIGHT),
+    MAP(SDL_GAMEPAD_BUTTON_LEFT_STICK, PC_PAD_L3),
+    MAP(SDL_GAMEPAD_BUTTON_RIGHT_STICK, PC_PAD_R3),
+    MAP(LEFT_TRIGGER, PC_PAD_L2),
+    MAP(RIGHT_TRIGGER, PC_PAD_R2),
 };
 
 #define N_KEYS (sizeof(k_keys) / sizeof(k_keys[0]))
@@ -90,6 +93,23 @@ int pc_pad_sdl_bind(int gamepad, u16 bit, const char *name) {
         }
     }
     return found ? 0 : -1;
+}
+
+const char *pc_pad_sdl_default_name(int gamepad, unsigned bit) {
+    const Mapping *map = gamepad ? k_buttons : k_keys;
+    size_t count = gamepad ? N_BUTTONS : N_KEYS, i;
+
+    for (i = 0; i < count; i++) {
+        int source = map[i].fallback;
+
+        if (map[i].bit != bit) continue;
+        /* The first row wins: START's keyboard default names its first key, Return. */
+        if (!gamepad) return source == SDL_SCANCODE_UNKNOWN ? "" : SDL_GetScancodeName((SDL_Scancode)source);
+        if (source == LEFT_TRIGGER) return "left_trigger";
+        if (source == RIGHT_TRIGGER) return "right_trigger";
+        return source == SDL_GAMEPAD_BUTTON_INVALID ? "" : SDL_GetGamepadStringForButton((SDL_GamepadButton)source);
+    }
+    return NULL;
 }
 
 void pc_pad_sdl_set_admit_filter(PcPadSdlAdmit admit, void *user) {

@@ -25,7 +25,7 @@ game itself. These rules apply to every commit, human- or AI-written.
 - `.gitignore` excludes `disks/ extract/ asm/ assets/ build/ expected/ bin/ .venv/` and game file types.
 - `.githooks/pre-commit` and `.githooks/pre-push` run `tools/check_hygiene.py`, which rejects game-data
   paths and extensions, binaries (one exception by exact path: `docs/images/banner.jpg`, the README banner, original
-  fan art and not game data; user 2026-11-28), files over 512 KB (`docs/naming-log.md`, a growing hand-written log: 4 MB), assembly outside `tools/`/`tests/`, PlayStation
+  fan art and not game data; user 2026-11-28; the PC build embeds it into `pc_game` as the launcher banner, generated under `build/`, no second copy), files over 512 KB (`docs/naming-log.md`, a growing hand-written log: 4 MB), assembly outside `tools/`/`tests/`, PlayStation
   executable headers, and large numeric data dumps in C files. Enable the hooks with
   `git config core.hooksPath .githooks` (done by `make setup`).
 - In `--pre-push` the content rules (the list above) check every blob each pushed commit added or changed, so game data in
