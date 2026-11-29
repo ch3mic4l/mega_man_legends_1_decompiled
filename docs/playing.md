@@ -12,11 +12,9 @@ Run the built program with no arguments, using its absolute path if you are outs
 /path/to/MML1/build/pc/pc_game
 ```
 
-The first run creates a commented config file and prints one line, `pc_game: created player settings PATH.`,
-with the `disc=` setting to add and this guide's absolute path; it exits with status 2 and opens no window.
-A later run while `disc` is still unset says `pc_game: no disc is set in PATH.` instead. Set `disc` there,
-then run again. The game opens a window with keyboard/gamepad input and sound.
-Close the window or press Escape to quit; F11 toggles desktop fullscreen.
+The launcher opens on a normal desktop start. Choose your disc and select **Start** to save
+your settings and open the game. Close the game window or press Escape to quit. F11 toggles
+desktop fullscreen.
 
 At the title, press Return (Start), then use the arrow keys to choose New Game and Z (Cross)
 to confirm the menus. Wait through the opening scene, or use Start to skip it. The first ruin
@@ -41,16 +39,40 @@ To choose an image for one run, use player mode explicitly:
 # Or: --play --cue /path/to/MML.cue
 ```
 
-No arguments and `--play` use player settings. Existing invocations with flags and no `--play`, including
+No arguments, `--play`, and `--launcher` use player settings. Existing developer invocations, including
 `make pc-game` and `tools/pc/game_run.py`, retain their developer defaults: headless unless `--window`,
 repository disc fallback, and the existing card paths. Use `--play` when adding options to a player run.
+
+## Launcher
+
+- **Disc** opens the system file picker, or the built-in browser when the system picker is
+  unavailable. Choose your own US CHD or CUE, or choose a previously used image from the recent
+  list. Start becomes available when the executable fingerprint matches.
+- **Display** sets the monitor, pixel filter, aspect or scaling mode, window scale and fullscreen.
+- **Audio** sets the device latency, volume and mute. Latency 0 uses the backend default.
+- **Controls** captures the next keyboard key or controller input for a selected binding.
+  Reset restores the default for one binding. Reset all restores the whole layout.
+- **Memory cards** sets card 1's path and optionally enables card 2 with its own path.
+  Relative paths are resolved beside the config file.
+- **Advanced** selects an SDL renderer and can skip the launcher on later starts.
+
+Use Tab and Enter or the gamepad's directional pad and confirm button to navigate. For a
+native file picker, close the picker first to return to the launcher. Quit, Escape and the
+window close control leave the config file as it was.
+
+Use `--launcher` to open the launcher even with a disc argument or with Skip enabled.
+Holding Shift at startup also overrides Skip when the desktop driver exposes the startup
+modifier state. Use `--launcher` on desktops that report modifiers only after a window
+receives focus. An explicit `--chd` or `--cue` starts directly by default, and
+`--no-launcher` starts directly using the configured disc if needed. Headless runs go
+directly to the game.
 
 ## Config and saves
 
 Config is `$XDG_CONFIG_HOME/mml-pc/config.ini`, falling back to `$HOME/.config/mml-pc/config.ini`.
 Player card 1 is `$XDG_DATA_HOME/mml-pc/card1.mcd`, falling back to
 `$HOME/.local/share/mml-pc/card1.mcd`. Empty or relative XDG directory values use the HOME fallback.
-Config directories are created on first run; data directories and a blank card are created when the
+Config directories are created when you first save from the launcher or start directly; data directories and a blank card are created when the
 persistent card is first opened. Back up the card while the game is closed. Card 2 is absent by default;
 explicit `--card1 PATH` / `--card2 PATH`, scratch and disabled-card options still work (see
 [Memory cards](pc-card.md#memory-card)). Developer card defaults remain under `mml-port/cards/`.

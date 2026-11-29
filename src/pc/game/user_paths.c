@@ -107,7 +107,7 @@ int pc_user_disc_path(const char *config, const char value[], char *out, size_t 
 }
 
 int pc_user_resolve_path(const char *path, char out[PC_USER_PATH_MAX]) {
-    if (path[0] == 0) {
+    if (*path == 0) {
         return -1;
     }
 #ifdef _WIN32

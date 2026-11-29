@@ -219,8 +219,8 @@ def test_save_preserves_crlf_unknown_lines_and_shadowed_values(parser, player_en
     updated = path.read_bytes()
     assert updated.startswith(source.replace(b" disc = before.chd ",
                                               f'# mml-pc: quoted disc paths\r\n disc = "{disc_path}" '.encode())
-                              .replace(b" 090  \r\n; audio options\r\n", b" 37  \r\n; audio options\r\nmute=1\r\n")
-                              .replace(b"# display comment\r\n", b"# display comment\r\nfilter=linear\r\nfit=integer\r\nrenderer=software\r\n"))
+                              .replace(b" 090  \r\n; audio options\r\n", b" 37  \r\nmute=1\r\n; audio options\r\n")
+                              .replace(b"# display comment\r\n", b"filter=linear\r\nfit=integer\r\nrenderer=software\r\n# display comment\r\n"))
     assert b"keep=yes\r\n# Memory cards\r\n[cards]\r\n" in updated
     assert updated.endswith(b"# Launcher settings and recent discs\r\n[launcher]\r\nskip=1\r\n")
     assert path.stat().st_mode & 0o777 == 0o640
@@ -230,6 +230,23 @@ def test_save_preserves_crlf_unknown_lines_and_shadowed_values(parser, player_en
         "2", "1", "1", "software", "1", "37", "1", "1")
     assert run([parser, "save"], env=player_env).returncode == 0
     assert path.read_bytes() == updated
+
+
+def test_save_through_symlink_preserves_link_and_uses_config_directory(parser, player_env, tmp_path):
+    path = settings(player_env, "")
+    target = tmp_path / "redirected.ini"
+    target.write_bytes(b"[game]\ndisc=relative.chd\n[audio]\nvolume=20\n\n# end\n")
+    target.chmod(0o640)
+    path.unlink()
+    path.symlink_to(os.path.relpath(target, path.parent))
+    p = run([parser, "edit", "", "", str(path.parent / "relative.chd")], env=player_env)
+    assert p.returncode == 0, p.stderr
+    assert path.is_symlink() and path.resolve() == target
+    assert target.stat().st_mode & 0o777 == 0o640
+    assert b"volume=37\nmute=1\n\n# end\n" in target.read_bytes()
+    got, warnings = parsed(parser, player_env)
+    assert not warnings and got["disc"] == str(path.parent / "relative.chd")
+
 
 
 def test_disc_quotes_stay_literal_in_legacy_configs(parser, player_env):
@@ -393,6 +410,16 @@ def disc_check(tmp_path_factory):
     source = work / "disc_check.c"
     source.write_text(r'''
 #include "user_config.h"
+#include "cd_image.h"
+#include <stdlib.h>
+int __real_pc_cd_image_read(PcCdImage *, s32, u8 *, char *, size_t);
+int __wrap_pc_cd_image_read(PcCdImage *image, s32 lba, u8 *out, char *err, size_t size) {
+    if (lba == 18 && getenv("MML_TEST_FAIL_EXE_READ")) {
+        snprintf(err, size, "injected read failure at sector %d", lba);
+        return -1;
+    }
+    return __real_pc_cd_image_read(image, lba, out, err, size);
+}
 int main(int argc, char **argv) {
     char err[512] = "unchanged";
     if (argc != 2) return 2;
@@ -403,8 +430,9 @@ int main(int argc, char **argv) {
 ''')
     program = work / "disc_check"
     deps = sorted((build / "chdr/deps").glob("*/*.a"))
-    p = run(["gcc", "-m64", "-std=c17", "-Wall", "-Wextra", "-Werror", "-no-pie", "-Wl,--gc-sections",
-             "-Isrc/pc/game", source, archive, chdr, *deps, "-lm", "-o", program], cwd=ROOT)
+    p = run(["gcc", "-m64", "-std=c17", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-no-pie", "-Wl,--gc-sections",
+             "-Isrc/pc/game", "-Isrc/pc/cd", "-Iinclude", "-Isrc/pc/runtime", "-Wl,--wrap=pc_cd_image_read",
+             source, archive, chdr, *deps, "-lm", "-o", program], cwd=ROOT)
     assert p.returncode == 0, p.stderr
     return program
 
@@ -432,6 +460,31 @@ def test_disc_check_rejects_bad_inputs(disc_check, tmp_path):
     assert p.returncode == 1 and p.stdout == "this is not Mega Man Legends (USA)\n" and not p.stderr
 
 
+def test_disc_check_distinguishes_read_error_from_wrong_exe(disc_check, tmp_path):
+    cue = tmp_path / "test.cue"
+    cue.write_text('FILE "track.bin" BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\n')
+    sectors = bytearray(2352 * 20)
+    for lba in range(16, 20):
+        sectors[lba * 2352 + 12:lba * 2352 + 16] = bytes((0, 2, 0x16 + lba - 16, 2))
+    pvd, directory = 16 * 2352 + 24, 17 * 2352 + 24
+    sectors[pvd:pvd + 7] = b"\x01CD001\x01"
+    sectors[pvd + 158:pvd + 162] = (17).to_bytes(4, "little")
+    sectors[pvd + 166:pvd + 170] = (2048).to_bytes(4, "little")
+    identifier = b"ROCK_NEO.EXE;1"
+    sectors[directory] = 33 + len(identifier)
+    sectors[directory + 2:directory + 6] = (18).to_bytes(4, "little")
+    sectors[directory + 10:directory + 14] = (2052).to_bytes(4, "little")
+    sectors[directory + 32] = len(identifier)
+    sectors[directory + 33:directory + 33 + len(identifier)] = identifier
+    (tmp_path / "track.bin").write_bytes(sectors)
+    p = run([disc_check, cue], cwd=tmp_path)
+    assert p.returncode == 1 and p.stdout == "this is not Mega Man Legends (USA)\n"
+    p = run([disc_check, cue], cwd=tmp_path, env={**os.environ, "MML_TEST_FAIL_EXE_READ": "1"})
+    assert p.returncode == 1 and p.stdout.startswith("cannot read this disc image:")
+    assert "injected read failure at sector 18" in p.stdout
+
+
+
 @pytest.mark.skipif(not CHD.is_file(), reason="user's read-only CHD needed")
 def test_disc_check_accepts_us_chd(disc_check):
     start = time.perf_counter()
@@ -442,15 +495,32 @@ def test_disc_check_accepts_us_chd(disc_check):
 
 
 @pytest.mark.skipif(not PROGRAM.is_file(), reason="build pc_game first")
-def test_no_argument_first_run_names_config_and_disc_flags(player_env, tmp_path):
-    p = run([PROGRAM], cwd=tmp_path, env=player_env)
+def test_bypass_first_run_names_config_and_disc_flags(player_env, tmp_path):
+    p = run([PROGRAM, "--no-launcher"], cwd=tmp_path, env=player_env)
     path = Path(player_env["XDG_CONFIG_HOME"]) / "mml-pc/config.ini"
     assert p.returncode == 2 and str(path) in p.stderr and "--chd FILE" in p.stderr and "--cue FILE" in p.stderr
     assert len(p.stderr.splitlines()) == 1 and path.is_file()
     assert f"created player settings {path}." in p.stderr and f" {ROOT}/docs/playing.md." in p.stderr
     assert not Path(player_env["XDG_DATA_HOME"]).exists()
-    p = run([PROGRAM], cwd=tmp_path, env=player_env)  # a later run without a disc says so; nothing is rewritten
+    p = run([PROGRAM, "--no-launcher"], cwd=tmp_path, env=player_env)  # a later run without a disc says so; nothing is rewritten
     assert p.returncode == 2 and len(p.stderr.splitlines()) == 1 and f"no disc is set in {path}." in p.stderr
+
+
+@pytest.mark.skipif(not PROGRAM.is_file(), reason="build pc_game first")
+def test_game_uses_launcher_entry_rules(player_env, tmp_path):
+    player_env["SDL_VIDEO_DRIVER"] = "mml-test-no-such-driver"
+    path = Path(player_env["XDG_CONFIG_HOME"]) / "mml-pc/config.ini"
+    p = run([PROGRAM], cwd=tmp_path, env=player_env)
+    assert p.returncode == 2 and "launcher: SDL_Init" in p.stderr and not path.exists()
+    settings(player_env, "[launcher]\nskip=1\n")
+    p = run([PROGRAM], cwd=tmp_path, env=player_env)
+    assert p.returncode == 2 and "no disc is set" in p.stderr
+    p = run([PROGRAM, "--launcher"], cwd=tmp_path, env=player_env)
+    assert p.returncode == 2 and "launcher: SDL_Init" in p.stderr
+    for args in (["--play", "--chd", "missing.chd"], ["--no-launcher", "--chd", "missing.chd"]):
+        p = run([PROGRAM, *args], cwd=tmp_path, env=player_env)
+        assert p.returncode == 2 and "missing.chd" in p.stderr and "launcher:" not in p.stderr
+
 
 
 def test_first_run_line_compiles_with_a_percent_in_the_root(tmp_path):
@@ -502,7 +572,7 @@ def test_window_player_settings_and_invalid_bindings(disc, player_env, tmp_path)
                         "[display]\nmonitor=999\nfilter=linear\nfit=stretch\nrenderer=software\n"
                         "[keyboard]\ncross=not-a-key\n[gamepad]\ncross=not-a-button\n")
     player_env["SDL_RENDER_DRIVER"] = "software"
-    p = run([PROGRAM, "--play", "--frames", "2", "--card1-scratch", "--no-audio", "--scale", "1"],
+    p = run([PROGRAM, "--play", "--no-launcher", "--frames", "2", "--card1-scratch", "--no-audio", "--scale", "1"],
             cwd=tmp_path, env=player_env)
     assert p.returncode == 0, p.stderr
     assert p.stderr.count("using default") == 2
@@ -552,7 +622,7 @@ def test_player_config_cards_use_host_paths_and_cli_overrides(disc, player_env, 
 
 @pytest.mark.parametrize("headless", [True, False], ids=["headless", "dummy-audio-device"])
 def test_player_volume_and_mute_preserve_ramhash_and_wav(disc, player_env, tmp_path, headless):
-    cmd = [PROGRAM, "--play", "--frames", "60", "--card1-scratch"]
+    cmd = [PROGRAM, "--play", "--no-launcher", "--frames", "60", "--card1-scratch"]
     if headless:
         cmd.append("--headless")
     player_env["SDL_RENDER_DRIVER"] = "software"

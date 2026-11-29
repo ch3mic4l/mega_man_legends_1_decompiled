@@ -46,8 +46,8 @@ cd MML1
 `make setup` initializes the pinned submodules and Python environment; `make tools`
 fetches the pinned PS1 compilers, disc tools and SDL3 source. No system libchdr, zlib or zstd is needed:
 the PC build compiles `tools/libchdr` and its bundled codecs with the host compiler.
-The PC launcher demo builds the Dear ImGui v1.93.0 submodule (`tools/imgui`) with the host `g++`
-against the same static SDL3 install as the PC game.
+The PC build compiles Dear ImGui v1.93.0 (`tools/imgui`) with host `g++` for the launcher in
+`pc_game` and the standalone launcher demo. Both use the same static SDL3 install.
 
 For a CHD, use an absolute path to your own image in the symbolic-link command below. Run each
 command once, in order, from the clone's root:
