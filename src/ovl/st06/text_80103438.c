@@ -220,8 +220,9 @@ void St06_finish_cd_scene(StgRec *r) {
     }
 }
 
-/* Empty: the body does nothing. */
-void func_80103A84(StgHdlRec *h) {}
+/* The scene actor mode cue table selects this empty callback.
+ * D_80123E80 word 1. */
+void St06_step_scene_actor_mode_cue_00_idle(StgHdlRec *unused) {}
 
 /* At tick zero release the f24 actor and spawn the D_80123A08 record.
  * On the next tick start mode 1 on the f28 actor. */
@@ -284,8 +285,9 @@ void St06_step_scene_actor_mode_5_cue(StgHdlRec *h) {
     }
 }
 
-/* Empty: the body does nothing. */
-void func_80103BDC(StgHdlRec *h) {}
+/* The scene actor mode cue table selects this empty callback.
+ * D_80123E80 word 9. */
+void St06_step_scene_actor_mode_cue_03_group_01_idle(StgHdlRec *unused) {}
 
 /* Timed script on f10 (+0x10), acting on the record at f28 (+0x28): 0x00: f09 = 6, state = 0, f0D = 0; 0x1E: f09 = 7,
  * state = 0, f0D = 0. */
@@ -373,8 +375,9 @@ void St06_step_scene_actor_mode_cues(StgHdlRec *handler) {
     }
 }
 
-/* Empty: the body does nothing. */
-void func_80103DC0(StgHdlRec *h) {}
+/* The scene actor mode cue table selects this empty callback.
+ * D_80123E80 word 17. */
+void St06_step_scene_actor_mode_cue_07_group_01_idle(StgHdlRec *unused) {}
 
 /* At f10 (+0x10) == 0: on the record at f28 (+0x28) sets f09 = 0xC, state = 0, f0D = 0. */
 void St06_start_scene_actor_mode_C(StgHdlRec *h) {
@@ -462,8 +465,9 @@ void St06_set_stage_6_entry_request(s8 value) {
     D_800C3570 = 0xFF;
 }
 
-/* Empty: the body does nothing. */
-void func_80103F34(StgHdlRec *h) {}
+/* The message scene a cue table selects this empty callback.
+ * D_801242C4 word 1. */
+void St06_step_message_scene_a_cue_00_idle(StgHdlRec *unused) {}
 
 /* Timed script on f10 (+0x10): at 1 calls func_80053A08(0, 1) and sets D_800B55F8 = 0x35; whenever mask 0x08000000 of
  * D_80098A58 is clear calls func_8001F158(). */
