@@ -27,7 +27,7 @@ class D cases `Logo_fade_setup`, `Shl05_initialize_shot` and
 | `Stack_switch_scratchpad` | `main/game_800155A4` | 6 / 600 / 8:32 | The switch at `2034–2048` saves `sp` at `0x80098B44`, waits, then sets `sp` to the top of scratchpad. The native no-op generates only the return. M29 excludes this stack mutation. |
 | `Stage_effect_pickup_test` | `main/game_80043F34` | 7 / 35 / 296:296 | The reports at `2ae4`, `2b08` and the subsequent loads show resolved immediates against symbolic relocations. The prior matching form crosses from `Pickup_reach` into the angle table and crosses the amount-table boundaries for signed modes. The 2026-11-01 bound ruling and P5 exclude that form. |
 | `func_80031D5C` | `main/game_80031618` | 8 / 105 / 112:112 | The default step is assigned to `v1` at `744`; cc1 makes the wrapped subtraction first and uses `a2` as the result. The target copies the residual in the `bgez` slot at `754`; cc1 saves the incoming limit there. Six source shapes left a miss. |
-| `Boot_start_title_task` | `main/game` | 9 / 345 / 52:64 | The three zero stores at `1758–176c` each form an absolute address; cc1 uses three single `gp` stores. Private full-image MATCH under a D1 amendment, detailed below. Ruling required. |
+| `Boot_start_title_task` | `main/game` | 9 / 345 / 52:64 | The three zero stores at `1758–176c` each form an absolute address; cc1 uses three single `gp` stores. Both private variants matched the full main image (see Ruling proposal). F-Q1 refused; Boot stays FUNCTIONAL. |
 | `Player_start_hit_effect` | `main/game_8003545C` | 17 / 1000 / 432:452 | The two side branches independently load/store z and establish the hit-slot base at `390–3a4` and the other side's join. cc1 cross-jumps the shared tails and saves 20 B. Three source shapes left a miss. The frame-gap local also lacks a sibling proof. |
 | `Start_bar_draw` | `main/game_8005ECE0` | 20 / 900 / 548:548 | The packet stores and their values rotate registers around `2d90–2db8`, including the hoisted `0xC` and `0x3E83` texture fields. Changing the field schedule and sharing the column base left misses. |
 | `StgFx_spray` | `main/game_80043F34` | 24 / 146 / 764:764 | The target saves odds, row and count in that order at `1db8–1dcc`; cc1 saves count, row and odds. Several reported body differences are relocation/label display. The row-first clamp reduced differing lines with a size penalty, and input copies and threshold scope left the swap. |
@@ -84,28 +84,29 @@ promotion. The already refused forms were screened under their existing rulings.
 
 ## Ruling proposal
 
-**D1, per-symbol absolute storage access (64 B).** Consider allowing
-`absolute_externs: [D_80098AA8]` as an addition to the existing settings for
-`src/main/game.c` to unlock `Boot_start_title_task`. A private build activated
-only Boot's C in the normal PS1 translation unit, added a `u32 words[3]` view to
-the 12-byte `TaskRec` union, and cleared each word through that declared member.
-The normal linker command with just the object path changed produced
-`Boot_start_title_task` at `0x800133d8`, MATCH (64/64 B, zero changed words).
-`mipsel-linux-gnu-objcopy -O binary` and `cmp -s` against the BASE main binary
-returned 0, covering every linked neighbor and loadable byte. A diagnostic
-relink with the three original storage symbols also returned 0. The typed
-zero-initializer-and-copy control emitted a reference to discarded `.sdata`
-and did not link. The single-symbol form eliminates the PC-facing first-word
-cast and the two separate aliases in this function. Keep the existing record
-extent and alignment, and require the boot fixture to verify all three words
-and the reopen call before promotion. The PC layout and runtime fixture are
-unverified for the private variant. This is a scoped amendment to M36/M37's
-D1 precedent. The brief's pool omits its header and configuration, so neither
-was edited.
+**gate D1 (per-symbol compiler settings, `absolute_externs`).** This label is
+unrelated to fnltriage2 class D1. Two private builds of the normal
+`src/main/game.c` translation unit enabled only `Boot_start_title_task`:
+
+1. The single-symbol form required both `absolute_externs: [D_80098AA8]` for
+   this unit and a `TaskRec` union view declaring `u32 words[3]` over its
+   s8/s16 fields. Boot cleared the three words through that member. This
+   cross-field word view is close to the refused [M28]/D14 and [M37 Q4] forms.
+   With only the object path changed in the normal link, Boot at `0x800133d8`
+   matched 64/64 B. After `mipsel-linux-gnu-objcopy -O binary`, `cmp -s`
+   against the BASE main binary returned 0, including all linked neighbors.
+2. Making the three existing symbols (`D_80098AA8`, `D_80098AAC` and
+   `D_80098AB0`) absolute also matched the full main binary (`cmp -s` exit 0).
+   This variant kept the refused first-word cast `*(s32 *)&D_80098AA8`.
+
+The typed zero-initializer-and-copy control referenced discarded `.sdata` and
+failed to link. The private union view had no PC layout or runtime fixture
+validation.
+
+**Outcome:** user 2026-11-28 21:4x (F-Q1): refused; Boot stays FUNCTIONAL.
 
 ## Carried
 
-- The Boot D1 decision and native fixture validation remain open.
 - `Player_step_request` and `Stage_effect_pickup_test` require defined table
   bounds before revisiting their matching forms. `func_80031F84` requires its
   full-width interface. The two scratchpad stack helpers remain under M29.
