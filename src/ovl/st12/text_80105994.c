@@ -900,7 +900,6 @@ void Stg_route_walk_to_point(StgRec *obj) {
     }
 }
 
-#ifdef NON_MATCHING
 /* The route block at 0xCC of the walker record (PS1-layout; offsets from 0xCC). */
 typedef struct {
     u8 pad0[0x18];
@@ -919,38 +918,41 @@ void Stg_route_point_event(StgRec *obj);
  * func_8002FEA4, Stg_route_actor_hit_on_contact and the new heading from Bearing_between_svec against route point D_80109430[point]. */
 void Stg_route_turn_advance(StgRec *rec) {
     St12Route *route = (St12Route *)((u8 *)rec + 0xCC); /* PS1-layout */
-    /* s16 as the asm's lh/sh show (signed compares, narrow stores back; the 10-23 narrow rule); this gives the original 0x48 frame. */
-    s16 facing = rec->f56;
-    s16 heading = route->heading;
-    s32 gap = facing - heading;
-    gap = abs(gap);
-    if (gap >= 0x800) {
-        if (heading < facing) {
-            rec->f56 = (facing + 0x14) & 0xFFF;
-            heading = route->heading;
-            gap = rec->f56 - heading;
-            if (gap < 0) gap = -gap;
-            if (gap >= 0x800 || rec->f56 < heading) goto move;
+    s32 diff;
+
+    diff = rec->f56 - route->heading;
+    if (abs(diff) >= 0x800) {
+        if (route->heading < rec->f56) {
+            rec->f56 = (rec->f56 + 0x14) & 0xFFF;
+            if (abs(rec->f56 - route->heading) < 0x800 && rec->f56 >= route->heading) {
+                rec->f56 = route->heading;
+                rec->f09 = 3;
+                Stg_route_point_event(rec);
+            }
         } else {
-            rec->f56 = (facing - 0x14) & 0xFFF;
-            heading = route->heading;
-            gap = rec->f56 - heading;
-            if (gap < 0) gap = -gap;
-            if (gap >= 0x800 || heading < rec->f56) goto move;
+            rec->f56 = (rec->f56 - 0x14) & 0xFFF;
+            if (abs(rec->f56 - route->heading) < 0x800 && rec->f56 <= route->heading) {
+                rec->f56 = route->heading;
+                rec->f09 = 3;
+                Stg_route_point_event(rec);
+            }
         }
-    } else if (heading < facing) {
-        rec->f56 = (facing - 0x14) & 0xFFF;
-        heading = route->heading;
-        if (heading < rec->f56) goto move;
+    } else if (route->heading < rec->f56) {
+        rec->f56 = (rec->f56 - 0x14) & 0xFFF;
+        if (rec->f56 <= route->heading) {
+            rec->f56 = route->heading;
+            rec->f09 = 3;
+            Stg_route_point_event(rec);
+        }
     } else {
-        rec->f56 = (facing + 0x14) & 0xFFF;
-        heading = route->heading;
-        if (rec->f56 < heading) goto move;
+        rec->f56 = (rec->f56 + 0x14) & 0xFFF;
+        if (rec->f56 >= route->heading) {
+            rec->f56 = route->heading;
+            rec->f09 = 3;
+            Stg_route_point_event(rec);
+        }
     }
-    rec->f56 = heading;
-    rec->f09 = 3;
-    Stg_route_point_event(rec);
-move:
+    /* NEEDED (formlint): caching the f4C speed step across the two branches changes 7 lines, 424 to 420 bytes. */
     if (route->f1A > route->f1C) {
         rec->f44 = rec->f44 - rec->f4C;
     } else {
@@ -960,6 +962,3 @@ move:
     Stg_route_actor_hit_on_contact((StgMove *)rec);
     route->heading = Bearing_between_svec((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */, (SVECTOR *)(D_80109430 + route->point * 8)) & 0xFFF;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_80105994", Stg_route_turn_advance);
-#endif
