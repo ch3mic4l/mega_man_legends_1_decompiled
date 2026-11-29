@@ -26,7 +26,7 @@ extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
 void Scene_start_transition(s32 arg0);
 void Stg_begin_transition_31(StgRec *arg0);
-void func_80100320(StgRec *arg0);
+void St16_step_area_01_idle(StgRec *arg0);
 void Stg_begin_transition_32(StgRec *arg0);
 extern s16 D_800C3560, D_800C3562, D_800C3564, D_800C356A;
 extern s8 D_800C356C, D_800C356D;
@@ -34,9 +34,9 @@ extern u8 D_800C3570, D_800C3571;
 void Stg_request_10(s8 arg0);
 void Stg_run_row_handler(StgStepHdl *arg0);
 void Stg_request_0A(s8 arg0);
-void func_80100A74(StgStepHdl *arg0);
+void St16_step_flight_link_cue_01_group_01_idle(StgStepHdl *arg0);
 void Stg_run_row_handler_b(StgStepHdl *arg0);
-void func_80100F60(StgRec *arg0);
+void St16_step_flight_height_phase_00_idle(StgRec *arg0);
 void Fade_start_task(u32 arg0);
 
 /* The flight height handler uses a single signed height at +0x0E. */
@@ -103,8 +103,9 @@ void St16_step_flight_actor_height_ramps(StgRec *record) {
     }
 }
 
-/* Empty: the body does nothing. */
-void func_801010CC(StgRec *r) {}
+/* The flight height phase table selects this empty callback.
+ * D_80103B04 word 2. */
+void St16_step_flight_height_phase_02_idle(StgRec *unused) {}
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
@@ -378,8 +379,9 @@ void Stg_animated_actor_frame_update_a(ObjHdr *h) {
     Actor_pose_build_yxz((u8 *)r);
 }
 
-/* Empty: the body does nothing. */
-void func_801017F4(StgRec *r) {}
+/* The flight spawn mode table selects this empty callback.
+ * D_80103BC4 word 0. */
+void St16_step_flight_spawn_mode_00_idle(StgRec *unused) {}
 
 /* Empty: the body does nothing. */
 void func_801017FC(StgRec *r) {}
