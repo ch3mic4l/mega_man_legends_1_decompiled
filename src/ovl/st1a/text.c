@@ -277,9 +277,9 @@ void MainGate_step_area_15_boss_progress(StgRec *area) {
     }
 }
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80100DB8(StgRec *unused) {}
+/* The area table selects this empty callback.
+ * D_8012E854 word 16. */
+void MainGate_step_area_10_idle(StgRec *unused) {}
 
 /* Calls D_8012E94C[f04](rec). */
 /* Calls this record's f04-indexed table entry with the record. */
@@ -475,9 +475,9 @@ void MainGate_cue_00_start_cd_sequence(StgRec *scene) {
     }
 }
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_801013D4(StgRec *unused) {}
+/* The opening cue table selects this empty callback.
+ * D_8012F580 word 3. */
+void MainGate_step_opening_cue_01_idle(StgRec *unused) {}
 
 /* At entry, updates the tile at D_801396F4 and spawns
  * ten actors from the D_8012E958 descriptor table. */
@@ -503,13 +503,13 @@ void MainGate_opening_cue_03_clear_player_flag(StgRec *scene) {
     }
 }
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80101494(StgRec *unused) {}
+/* The opening cue table selects this empty callback.
+ * D_8012F580 word 9. */
+void MainGate_step_opening_cue_04_idle(StgRec *unused) {}
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_8010149C(StgRec *unused) {}
+/* The opening cue table selects this empty callback.
+ * D_8012F580 word 11. */
+void MainGate_step_opening_cue_05_idle(StgRec *unused) {}
 
 /* On entry, spawns the indexed kind-0x1C effects and three scene
  * actors. Clears mask 0x02 on the linked record at f30. */
@@ -569,9 +569,9 @@ void MainGate_opening_cue_07_clear_linked_actor_flags(StgRec *scene) {
     }
 }
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_801015E4(StgRec *unused) {}
+/* The opening cue table selects this empty callback.
+ * D_8012F580 word 17. */
+void MainGate_step_opening_cue_08_idle(StgRec *unused) {}
 
 /* Empty handler; its arguments are unused and it makes no calls.
  * The owning object is unidentified. */

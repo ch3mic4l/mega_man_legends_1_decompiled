@@ -875,3 +875,8 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st1a 0x80100CBC` | `MainGate_step_area_0C_idle` (was `func_80100CBC`) | func | The linked area table selects this empty callback at D_8012E854 word 12 (zero-based word offsets). |
 | `st1a 0x80100CC4` | `MainGate_step_area_0D_idle` (was `func_80100CC4`) | func | The linked area table selects this empty callback at D_8012E854 word 13 (zero-based word offsets). |
 | `st1a 0x80100CCC` | `MainGate_step_area_0E_idle` (was `func_80100CCC`) | func | The linked area table selects this empty callback at D_8012E854 word 14 (zero-based word offsets). |
+| `st1a 0x80100DB8` | `MainGate_step_area_10_idle` (was `func_80100DB8`) | func | The linked area table selects this empty callback at D_8012E854 word 16 (zero-based word offsets). |
+| `st1a 0x801013D4` | `MainGate_step_opening_cue_01_idle` (was `func_801013D4`) | func | The linked opening cue table selects this empty callback at D_8012F580 word 3 (zero-based word offsets). |
+| `st1a 0x80101494` | `MainGate_step_opening_cue_04_idle` (was `func_80101494`) | func | The linked opening cue table selects this empty callback at D_8012F580 word 9 (zero-based word offsets). |
+| `st1a 0x8010149C` | `MainGate_step_opening_cue_05_idle` (was `func_8010149C`) | func | The linked opening cue table selects this empty callback at D_8012F580 word 11 (zero-based word offsets). |
+| `st1a 0x801015E4` | `MainGate_step_opening_cue_08_idle` (was `func_801015E4`) | func | The linked opening cue table selects this empty callback at D_8012F580 word 17 (zero-based word offsets). |
