@@ -73,6 +73,8 @@ void functest_st13_Stg_lift_carry_player(void);
 void functest_st14_Stg_lift_carry_player(void);
 void functest_st09_Stg_child_actor_step(void);
 void functest_support_state_menus(void);
+void functest_st09_Stg_actor_reaction_run(void);
+void functest_st0e_Stg_actor_reaction_run(void);
 void functest_st13_Stg_actor_reaction_run(void);
 void functest_st14_Stg_actor_reaction_run(void);
 void functest_st1d_Stg_actor_reaction_run(void);
@@ -391,6 +393,8 @@ static const struct {
     {"st19_St19_run_scene_script", functest_st19_St19_run_scene_script},
     {"st19_St19_sparks_step_draw", functest_st19_St19_sparks_step_draw},
     {"st19_St19_setup_stage_entry", functest_st19_St19_setup_stage_entry},
+    {"st09_Stg_actor_reaction_run", functest_st09_Stg_actor_reaction_run},
+    {"st0e_Stg_actor_reaction_run", functest_st0e_Stg_actor_reaction_run},
     {"st13_Stg_actor_reaction_run", functest_st13_Stg_actor_reaction_run},
     {"st14_Stg_actor_reaction_run", functest_st14_Stg_actor_reaction_run},
     {"st1d_Stg_actor_reaction_run", functest_st1d_Stg_actor_reaction_run},

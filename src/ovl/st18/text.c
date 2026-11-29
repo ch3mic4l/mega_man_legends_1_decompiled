@@ -1112,17 +1112,15 @@ typedef struct { STG_REC_HEAD_PREFIX u8 f0F; s32 f10; StgPos pos; s32 f1C; u32 f
 PS1_LAYOUT(St18UvOwned24, 0x24);
 STATIC_ASSERT(STG_OFF(St18UvOwned24, f1C) == 0x1C, uv_node_key_offset);
 
-/* FUNCTIONAL: removing the unused frame array leaves 6 stack-offset lines different.
- * Fixture st18_St18_play_four_frame_uv_anim_once models the complete lifetime and restores RAM.
- * Steps a stage record's 4x4 counter: tick counts 0..3, then step advances; at step 4 the record is
+/* Steps a stage record's 4x4 counter: tick counts 0..3, then step advances; at step 4 the record is
  * released (func_800319F4). Otherwise it looks up step's table entry and passes it, with the word-2
  * address of the Stage_node_pair_read buffer built from the record's key, to Table_set_row8.
  * The (s8) casts on tick/step are needed: without them the compares and the table index change
  * (5, 4 and 1 differing lines; 172 -> 168 B). */
-#ifdef NON_MATCHING
+/* FAKEMATCH(frame-pad, edited body): the two pad words reserve sp+0x20..0x27 (frame ruling, 2026-11-07). Same-file Stg_build_object_matrix stores rotation words at sp+0x20 and sp+0x24 in the original asm. */
 void St18_play_four_frame_uv_anim_once(ObjHdr *h) {
     St18UvOwned24 *rec = (St18UvOwned24 *)h;
-    s32 words[4];
+    struct { s32 words[4]; s32 pad[2]; } pair;
 
     rec->f0C++;
     if ((s8)rec->f0C == 4) {
@@ -1133,12 +1131,9 @@ void St18_play_four_frame_uv_anim_once(ObjHdr *h) {
             return;
         }
     }
-    Stage_node_pair_read(words, rec->f1C, 0, 5);
-    Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)words[2]), 0, D_801027F4[(s8)rec->f0D]);
+    Stage_node_pair_read(pair.words, rec->f1C, 0, 5);
+    Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)pair.words[2]), 0, D_801027F4[(s8)rec->f0D]);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", St18_play_four_frame_uv_anim_once);
-#endif
 
 u8 *Pool_take_classC0_object(void); /* main: the next free slot of the 16-slot pool of 0x24 bytes */
 s32 func_8003AC24(s32 arg0);
