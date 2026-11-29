@@ -2622,7 +2622,7 @@ def source_ub_sites(text, names=None, include_dir=None):
 # ps1-split (user 2026-11-19, R1/R2): the hand casts a split body may not hold: an access through a pointer cast (`*(T *)&x`,
 # `*(T *)((u8 *)x + K)`, `*(T *)(p + K)`; T not a character type or void: byte access is defined C) and a scalar pointer cast of
 # an address (`(u32 *)&x`, a width view of a field). A struct view passed on (`(SVECTOR *)&rec->pos`) is the view rulings' business. The ruling moves these into a named macro of the record's header
-# (the cast lives only in the macro's PS1 branch). D7 governs typed sub-record locals. P-Q2 requires a typed member when
+# (the cast lives only in the macro's PS1 branch). Member-only sub-record locals are judged by the view rulings [M12]/[M32]. P-Q2 requires a typed member when
 # passing the matrix output at a byte offset.
 _CHARLIKE = r"(?!(?:const\s+|volatile\s+)*(?:(?:unsigned|signed)\s+)?(?:u8|s8|char|void)\s*\*\s*\))"
 _PTR_CAST = (r"\(\s*" + _CHARLIKE + r"(?:const\s+|volatile\s+)*(?:(?:unsigned|signed)\s+)?(?:struct\s+)?[A-Za-z_]\w*"
@@ -2640,6 +2640,17 @@ SPLIT_CASTS = [
      "an access through a pointer cast (`*(T *)&x`, `*(T *)(p + K)`, `*(T *)p`)"),
     (re.compile(r"(?:^|[=(,?:])\s*" + _SCALAR_CAST + r"\s*&", re.M), "a scalar pointer cast of an address (`(u32 *)&x`, a width view)"),
 ]
+
+
+def member_only_view(fn, offset, expr):
+    """[M12]/[M32] govern a local view used exclusively for member access."""
+    for local in fn.locals:
+        start, end = fn.stmts[local.stmt_idx][:2]
+        if local.is_ptr and local.init == expr and start <= offset < end:
+            uses = classify_use(fn.src.lit[end:fn.hi], local.name, is_ptr=True)
+            return bool(uses) and all(fn.src.lit[end + pos + len(local.name):fn.hi].lstrip().startswith("->")
+                                      for _, pos in uses)
+    return False
 
 
 def _macro_args(text, pos):
@@ -3562,10 +3573,8 @@ def lint_source(old, new, include_dir=None, only=None):
                 for match in BYTE_OFFSET_VIEW.finditer(src.lit, fn.lo, fn.hi):
                     end = _unary_operand_end(src.lit, match.start()) or match.end()
                     expr = src.lit[match.start():end]
-                    if any(lc.is_ptr and lc.init == expr
-                           and fn.stmts[lc.stmt_idx][0] <= match.start() < fn.stmts[lc.stmt_idx][1]
-                           and re.search(r"\b" + re.escape(lc.name) + r"\s*->", src.lit[fn.lo:fn.hi]) for lc in fn.locals):
-                        continue  # A declared sub-record view is checked by D7.
+                    if member_only_view(fn, match.start(), expr):
+                        continue
                     site = " ".join(fakematch.pp_tokens(expr))
                     hits.append((src.line(match.start()), name, "D17", f"pointer cast over a byte offset: `{site}`; use the typed member"))
                 # ps1-split (user 2026-11-19, R1/R2): every access-width form and unset local goes through a named split macro.
