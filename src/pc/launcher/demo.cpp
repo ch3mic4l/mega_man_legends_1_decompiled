@@ -35,12 +35,36 @@ bool test_entry()
            !pc_launcher_should_open(PC_LAUNCHER_BYPASS, 0, 0, 1);
 }
 
+bool label_is(const PcUserConfig &config, int row, int gamepad, const char *expected)
+{
+    const char *label = pc_launcher_binding_label(&config, row, gamepad);
+    if (std::strcmp(label, expected) == 0)
+        return true;
+    std::fprintf(stderr, "pc-launcher-demo: binding %d/%d shows \"%s\", expected \"%s\"\n", row, gamepad, label, expected);
+    return false;
+}
+
+// Rows are PC_PAD_ bit numbers: 1 L3, 3 START, 4 UP, 8 L2, 14 CROSS. An empty slot shows its default input.
+bool test_labels()
+{
+    PcUserConfig config;
+    pc_user_config_init(&config);
+    if (!label_is(config, 4, 0, "Up") || !label_is(config, 3, 0, "Return") || !label_is(config, 1, 0, "None") ||
+        !label_is(config, 14, 1, "a") || !label_is(config, 8, 1, "left_trigger") || !label_is(config, 3, 1, "start"))
+        return false;
+    std::strcpy(config.keyboard[14], "K");
+    if (!label_is(config, 14, 0, "K"))
+        return false;
+    config.keyboard[14][0] = 0;    // what the row's Reset button does
+    return label_is(config, 14, 0, "Z");
+}
+
 int run_smoke(const fs::path &directory)
 {
     const auto disc = directory / "sample##disc.CUE";
     const auto bad = directory / "wrong.txt";
     const auto config_path = directory / "settings.ini";
-    if (!std::ofstream(disc).put('x') || !std::ofstream(bad) || !test_entry())
+    if (!std::ofstream(disc).put('x') || !std::ofstream(bad) || !test_entry() || !test_labels())
         return 1;
 
     struct Case {
@@ -84,6 +108,9 @@ int run_smoke(const fs::path &directory)
             return 1;
         }
         if (mode == "all-pages") {
+            // Reset all cleared the saved START bindings (Return, south): their buttons show the defaults.
+            if (!label_is(config, 0, 0, "K") || !label_is(config, 3, 0, "Return") || !label_is(config, 3, 1, "start"))
+                return 1;
             const std::string bytes = contents(config_path);
             PcUserConfig saved;
             if (pc_user_config_load(config_path.c_str(), &saved, nullptr, err, sizeof(err)) != 0 ||
@@ -101,7 +128,7 @@ int run_smoke(const fs::path &directory)
             }
         }
     }
-    std::puts("pc-launcher-demo: PASS (pages, config, disc gating, picker, entry, capture, keyboard, gamepad and Quit)");
+    std::puts("pc-launcher-demo: PASS (pages, config, disc gating, picker, entry, capture, binding labels, keyboard, gamepad and Quit)");
     return 0;
 }
 
