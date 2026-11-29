@@ -574,6 +574,8 @@ what you verified, anything uncertain) or `STATUS: BLOCKED` (the question). Neve
 last action, reply in this pane with the report path and one line so the orchestrator can see it
 without opening the file.
 
+For a sound experiment, put the clean-checkout rerun and its results row in the brief’s acceptance criteria ([Coder rules, Sound experiments](lane-rules.md#sound-experiments)).
+
 Before the report, run `tools/formlint.py --range <base>` (`<base>`: the commit your work started from; it lints the working
 tree) and fix what it says: a `PLAIN MATCHES` variant is applied, a `NEEDED` site gets a comment saying what the plain form does
 instead (the tool's own `differing lines` and `size A -> B B` figures); put the clean run in the report. `--range` also takes
@@ -761,7 +763,7 @@ answers. A proposal with no tier, or one the orchestrator is unsure about, is Ti
 retro once, do its Tier A items, send the digest. **Idle lane with an unhandled review** (retro 2026-11-20 #3): when a lane-idle alert and an unhandled CHANGES REQUESTED review (no linked
 fix task past the 20-min threshold) name the same lane, triage them together before giving any lane fresh work: the review's fix round (its own task and review) goes first, and a blocker that keeps it from being queued is logged with `retro_log.py add --kind alert`. **Review-streak alert** (retro 2026-11-21 #3): when a lane hits the review-streak alert, its next fix brief maps each still-open finding to its acceptance check and carries the earlier regression cases forward. **Checker-only findings go to the backlog** (user 2026-11-20): when a review of tooling-checker work finds only new checker gaps (no wrong promotion, no game-code or rule violation), merge the work as is, log the gaps in `.team/orch/carried-findings.md` and fold them into one later hardening task; a wrong promotion or a rule/brief violation still gets a fix round. It never edits the retro (the next retro reads the log to judge whether a figure moved).
 
-**Wake close** (retro 2026-11-28 #1): Before ending any wake, triage CHANGES REQUESTED reviews with no linked fix task first (see **Idle lane with an unhandled review**). Then compare ready tasks (`servbot ls`) with free panes (Servbot's pane config) for each enabled coder model. If a model has a free pane and no ready work, queue the next eligible item from `.team/orch/backlog.md` (see the starvation and low-queue alerts above). If no item is eligible, record the blocker with `tools/orch/retro_log.py add --kind alert` and tell the user that the model has run dry. Queue only eligible work.
+**Wake close** (retro 2026-11-28 #1 and retro 2026-11-29 #1). Before ending any wake, triage CHANGES REQUESTED reviews with no linked fix task and queue overdue fix rounds first (see **Idle lane with an unhandled review**). For each enabled coder model, count its unbound ready coding tasks (`servbot ls`) and its free coder panes (Servbot's pane config). If the model has more free panes than ready tasks, queue eligible unbound items from `.team/orch/backlog.md` until the ready count reaches the free-pane count or eligible work runs out. Record each remaining shortfall with `tools/orch/retro_log.py add --kind alert`, giving the model, the number of unfilled panes, and the blocking dependency or decision owner and user question ID. Tell the user when a model has run dry.
 
 ## Reviewer brief
 

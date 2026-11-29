@@ -118,6 +118,13 @@ end with `STATUS: DONE` or `STATUS: BLOCKED` (reason on the line above); reply o
 `docs/lane-rules-naming.md`; "FAKEMATCH", "Stored pad lanes", "Unwritten pad", "Big functions" → `docs/lane-rules-promotion.md`;
 "Route rules: state identity", "Route searches" → `docs/lane-rules-route.md`.
 
+### Sound experiments
+
+- [C32] Rerun each sound experiment from a clean checkout with the documented local inputs and only committed, project-authored
+  hooks and analysis tools. Record the exact command used for the rerun, including the reference it compares against. In the
+  results row, identify the reference as hardware or emulator, cite any applicable timing ruling (for S20, the R-Q5 reference
+  time scale of 2026-11-29), and give the recommended variant's measured residuals against that reference (retro 2026-11-29 #3).
+
 ## Reviewer rules
 
 Read `CLAUDE.md` and `docs/legal.md` first, then the brief. The brief gives the review tree (a scratch tree), the range, and what to check.
