@@ -2030,6 +2030,11 @@ def lint(orig, new, funcs=None, overlay=True, path=None):
                             f"record: pass `(u8 *){a.group(1)}`")
             for a in re.finditer(r"(?:^|,)\s*\(\s*(?:u8|void)\s*\*\s*\)\s*&\s*(\w+)\s*->\s*(f[0-9A-Fa-f]+)\b", args):
                 fld = fields.get(a.group(2))
+                # func_8002F9C4 forwards its second argument unchanged to Table_lookup_entry, which only compares *key.
+                # Require the field address to be the whole second argument, with no offset or nested call.
+                if (callee == "func_8002F9C4" and fld == 1
+                        and a.start() == len(split_top(args)[0]) and a.end() == len(args.rstrip())):
+                    continue
                 if fld and fld < 8 and a.group(2) not in ("f00", "f0"):
                     hits.append(f"{fn}: `{callee}(... (u8 *)&{a.group(1)}->{a.group(2)} ...)` passes a {fld}-byte field's address as a byte pointer: if the "
                                 f"callee reads more than {fld} bytes from it, pass `(u8 *){a.group(1)} + 0xOFF /* PS1-layout */`")

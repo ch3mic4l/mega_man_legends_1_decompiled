@@ -34,6 +34,19 @@ def test_array_extern_is_clean():
     assert lint(CLEAN) == []
 
 
+def test_stage_lookup_only_uses_one_byte_of_its_key():
+    prefix = "void indexed(u8 *rec, u8 *key) { rec[0] = key[1]; }\n"
+    for call, expected in [
+        ("func_8002F9C4((u8 *)r, (u8 *)&r->f0C)", 0),
+        ("indexed((u8 *)r, (u8 *)&r->f0C)", 1),
+        ("func_8002F9C4((u8 *)&r->f0C, 0)", 1),
+        ("func_8002F9C4((u8 *)r, (u8 *)&r->f0C + 1)", 1),
+    ]:
+        text = prefix + "void f(StgRec *r) {\n    " + call + ";\n}\n"
+        hits = [h for h in lint(text, funcs=["f"]) if "field's address as a byte pointer" in h]
+        assert len(hits) == expected, (call, hits)
+
+
 @pytest.mark.parametrize("args", [
     "(s32 *)&r->f1C, (s16 *)&r->pos",
     "(s32 *)((u8 *)r + 0x1C) /* PS1-layout */,\n"
