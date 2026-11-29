@@ -6,6 +6,7 @@
 #include "stgturn.h"
 #include "stgmove.h"
 #include "ovl/stgrec.h"
+#include "ovl/stgring.h"
 #include "objhdr.h"
 #include "stgqueue.h"
 #include "scene.h"
@@ -1563,66 +1564,56 @@ typedef struct {
 } StgRingRow;
 PS1_LAYOUT(StgRingRow, 8);
 extern StgRingRow D_801180A4[];
-#ifdef NON_MATCHING
 /* Reads the 24 ring rows, emits packets inside their open time windows,
  * and retires rows at the upper boundary while widening the effect. */
 void Stg_ring_rows_emit_expand(StgRec *r, u16 unused_z, u8 unused_count) {
-    u32 *packet;
-    u8 i;
-    s16 t;
-    s16 d;
-    u32 delta;
-    s32 angle;
-    s32 rise;
-    s32 radial;
-    s32 red, green, blue;
-    SVECTOR v;
+    u8 i; /* The row subscript and loop bound both use the low byte. */ /* NEEDED (formlint): u8 to u32: 64 lines, size 668 to 652 B, u8 to s32: 64 lines, size 668 to 652 B. */
 
+    (void)unused_z;
+    (void)unused_count;
     for (i = 0; i < 24; i++) {
-        t = r->fCC;
-        if (D_801180A4[i].start < t && t < D_801180A4[i].start + 16) {
-            packet = Effect_take_sprite_primitive();
-            /* PS1 word arithmetic: unsigned (modular) delta, products and differences, converted to the signed word afterward. */
-            delta = (u32)r->fCC - (u16)D_801180A4[i].start;
-            t = (s16)delta;
-            d = (s16)delta;
-            angle = ((u16)D_801180A4[i].angle + d * 24) & 0xFFF;
-            rise = (s32)((u32)D_801180A4[i].rise - delta * (u32)(D_801180A4[i].rise / 16));
-            radial = (s32)((u32)D_801180A4[i].radius - delta * (u32)(D_801180A4[i].radius / 16));
-            if (d < 8) {
-                red = (d + 1) * 12;
-                green = (d + 1) * 28;
+        s16 phase = r->fCC; /* The saved phase is a signed halfword before and after allocation. */ /* NEEDED (formlint): s16 to s32: 79 lines, size 668 to 648 B. */
+
+        if (D_801180A4[i].start < phase && phase < D_801180A4[i].start + 16) {
+            u32 *packet = Effect_take_sprite_primitive();
+            s32 red, green, blue;
+            s16 height; /* NEEDED (formlint): s16 to s32: 46 lines. */
+            s16 radial; /* NEEDED (formlint): s16 to s32: 72 lines, size 668 to 664 B. */
+            s16 angle; /* NEEDED (formlint): s16 to s32: 57 lines. */
+            SVECTOR point;
+
+            phase = (u32)r->fCC - D_801180A4[i].start;
+            angle = (D_801180A4[i].angle + phase * 24) & 0xFFF;
+            height = D_801180A4[i].rise - phase * (D_801180A4[i].rise / 16);
+            radial = D_801180A4[i].radius - phase * (D_801180A4[i].radius / 16);
+            if (phase < 8) {
+                red = (phase + 1) * 12;
+                green = (phase + 1) * 28;
                 blue = red;
             } else {
                 red = 0x60;
                 green = 0xE0;
                 blue = 0x60;
             }
-            v.vx = r->pos.x + ((rsin(angle) * (s16)radial) >> 12);
-            v.vz = r->pos.z + ((rcos(angle) * (s16)radial) >> 12);
-            v.vy = (u16)r->pos.y + (u32)rise;
-            packet[1] = ((blue & 0xFF) << 16) | 0x2E000000 | ((green & 0xFF) << 8) | (red & 0xFF);
-            packet[2] = ((u32)(s32)v.vy << 16) + v.vx;
-            packet[3] = 0x3D482040;
-            packet[4] = v.vz;
-            packet[5] = 0x2E205F;
+            point.vx = r->pos.x + ((rsin(angle) * radial) >> 12);
+            point.vz = r->pos.z + ((rcos(angle) * radial) >> 12);
+            point.vy = r->pos.y + height;
+            packet[1] = ((blue & 0xff) << 16) | 0x2e000000 | ((green & 0xff) << 8) | (red & 0xff);
+            packet[2] = ((u32)(s32)point.vy << 16) + point.vx;
+            packet[4] = point.vz;
+            packet[3] = 0x3d482040;
+            packet[7] = 0x3f40;
+            packet[9] = 0x3f5f;
+            packet[5] = 0x2e205f;
             packet[6] = 0x40;
-            packet[7] = 0x3F40;
             packet[8] = 0;
-            packet[9] = 0x3F5F;
         }
-        if (t == D_801180A4[i].start + 16) {
-            u16 width;
+        if (phase == D_801180A4[i].start + 16) {
             r->f0B--;
-            memcpy(&width, (u8 *)r + 0x98 /* PS1-layout */, sizeof(width));
-            width += 8;
-            memcpy((u8 *)r + 0x98 /* PS1-layout */, &width, sizeof(width));
+            ((StgRingRec *)r)->f98 += 8;
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", Stg_ring_rows_emit_expand);
-#endif
 
 #ifdef NON_MATCHING
 /* Emits ring packets with the row-dependent rise and fade, then decrements
