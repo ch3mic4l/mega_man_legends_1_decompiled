@@ -2,7 +2,7 @@
 """D9 S20: the wet audio, pc_game's WAV against recording R4 (Redux's audio output), with the tolerances ruled 2026-11-10
 (docs/sound-d9-reverb.md, "Wet audio: what R4's comparison runs").
 
-  wet_compare.py --redux WAV --native WAV
+  wet_compare.py --redux WAV [--redux-json PATH] --native WAV
     (--jingle-trace LOG | --jingle-key-sample SAMPLE | --start SEC --end SEC) [--floor DB] [--realign-ms MS] [--require]
 
 S20 uses ten seconds starting at the first jingle key-on sample in the native WAV. For a diagnostic window, use
@@ -26,12 +26,16 @@ The long-term bands still use the original globally aligned segment, without spl
 RMS result is printed separately; the final verdict and exit code always use the global RMS and bands. Local alignment can
 select different content and cannot recover dropped samples, so its result is not S20 acceptance.
 
-Both WAVs: 16-bit PCM, stereo, 44,100 Hz (record R4 with `pw-record --rate 44100 --channels 2 --format s16`). Absent files
-are a SKIP (exit 0), with --require a FAIL (exit 1). Last line `wet-compare: PASS|FAIL|SKIP (...)`; exit 0 pass/skip, 1 fail,
+Both WAVs: 16-bit PCM, stereo, 44,100 Hz (record R4 with `pw-record --rate 44100 --channels 2 --format s16`).
+--redux-json checks that libsnd.json records terminal readback and binds the selected Redux WAV by SHA-256.
+Absent files or rejected provenance are a SKIP (exit 0), with --require a FAIL (exit 1).
+Last line `wet-compare: PASS|FAIL|SKIP (...)`; exit 0 pass/skip, 1 fail,
 2 a setup error (other format, window outside the file). Figures only; the recordings stay under build/.
 """
 import argparse
 import cmath
+import hashlib
+import json
 import math
 import re
 import struct
@@ -91,9 +95,9 @@ def jingle_key_sample(lines):
     raise Setup("game-over SEP opening KON missing from the native trace")
 
 
-def read_wav(path):
+def read_wav(path, stream=None):
     """(left, right) as lists of ints."""
-    with wave.open(str(path)) as w:
+    with wave.open(str(path) if stream is None else stream) as w:
         if (w.getnchannels(), w.getsampwidth(), w.getframerate()) != (2, 2, RATE):
             raise Setup(f"{path}: {w.getnchannels()} ch, {8 * w.getsampwidth()} bit, {w.getframerate()} Hz; needs 2 ch, "
                         f"16 bit, {RATE} Hz")
@@ -286,9 +290,35 @@ def compare(redux, native, start, end, floor, realign_ms=0):
     return ok, lines
 
 
+def redux_reference_problem(path, wav):
+    """Check the provenance against the open WAV that will be compared."""
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return "absent Redux JSON"
+    except (OSError, ValueError):
+        return "unreadable or invalid Redux JSON"
+    reference = doc.get("s20_reference") if isinstance(doc, dict) else None
+    if not isinstance(reference, dict):
+        return "absent S20 reference record in Redux JSON"
+    if reference.get("terminal_readback") is not True:
+        return "S20 reference terminal_readback is not true"
+    if reference.get("wav_sha256") != hashlib.file_digest(wav, "sha256").hexdigest():
+        return "S20 reference wav_sha256 does not match the Redux WAV"
+    wav.seek(0)
+    return None
+
+
+def unavailable(reason, require):
+    word = "FAIL" if require else "SKIP"
+    print(f"wet-compare: {word} ({reason})")
+    return 1 if require else 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--redux", type=Path, required=True)
+    ap.add_argument("--redux-json", type=Path, help="verify the S20 reference and WAV SHA-256 in this libsnd.json")
     ap.add_argument("--native", type=Path, required=True)
     window = ap.add_mutually_exclusive_group(required=True)
     window.add_argument("--jingle-key-sample", type=int, help="first jingle key-on in the native WAV, a zero-based sample index")
@@ -296,7 +326,7 @@ def main(argv=None):
     window.add_argument("--start", type=float, help="diagnostic native window start, seconds")
     ap.add_argument("--end", type=float, help="diagnostic native window end, seconds (requires --start)")
     ap.add_argument("--floor", type=float, default=-60.0, help="absolute floor, dBFS: windows with both below it are not judged; native at or above it against Redux below it fails")
-    ap.add_argument("--require", action="store_true", help="absent files fail instead of skipping")
+    ap.add_argument("--require", action="store_true", help="absent files or rejected provenance fail instead of skipping")
     ap.add_argument("--realign-ms", type=float, default=0, help="diagnostic local RMS alignment radius, 0..1000 ms; 10 ms grid, 1 s context; bands stay globally aligned")
     a = ap.parse_args(argv)
     if (a.start is None) != (a.end is None):
@@ -305,10 +335,15 @@ def main(argv=None):
         ap.error("--jingle-key-sample must be nonnegative")
     missing = [str(p) for p in (a.redux, a.native) if not p.is_file()]
     if missing:
-        word = "FAIL" if a.require else "SKIP"
-        print(f"wet-compare: {word} (absent: {', '.join(missing)}; R4 is the user's recording, docs/sound-d9-plan.md)")
-        return 1 if a.require else 0
+        return unavailable(f"absent: {', '.join(missing)}; R4 is the user's recording, docs/sound-d9-plan.md", a.require)
     try:
+        redux = None
+        if a.redux_json is not None:
+            with a.redux.open("rb") as wav:
+                problem = redux_reference_problem(a.redux_json, wav)
+                if problem:
+                    return unavailable(problem, a.require)
+                redux = read_wav(a.redux, wav)
         native = read_wav(a.native)
         start, end = a.start, a.end
         key_sample = a.jingle_key_sample
@@ -322,7 +357,9 @@ def main(argv=None):
                             f"({len(native[0])} samples)")
             start, end = key_sample / RATE, stop_sample / RATE
             print(f"jingle window: native samples [{key_sample}, {stop_sample}) ({start:.9f}..{end:.9f} s)")
-        ok, lines = compare(read_wav(a.redux), native, start, end, a.floor, a.realign_ms)
+        if redux is None:
+            redux = read_wav(a.redux)
+        ok, lines = compare(redux, native, start, end, a.floor, a.realign_ms)
     except (Setup, OSError, wave.Error) as e:
         print(f"wet-compare: setup error: {e}")
         return 2

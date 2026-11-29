@@ -784,15 +784,13 @@ def test_stack_frame_mismatch_scores_nonzero_with_linked_preflight(tmp_path, mon
     monkeypatch.setattr(permute.diff, "diff_elf", lambda *args, **kwargs: (elf, {}, False))
 
     linked_mismatch = (
-        r"full-unit linked [1-9]\d* differing lines? \(score [1-9]\d*\); "
-        r"single-function linked [1-9]\d* differing lines? \(score [1-9]\d*\)"
+        "full-unit linked 4 differing lines (score 26); "
+        "single-function linked 4 differing lines (score 26)"
     )
-    assert re.fullmatch(r"frame: imported start score [1-9]\d*; " + linked_mismatch,
-                        permute.check_start(ROOT, unit, "frame", tmp_path))
-    with pytest.raises(permute.PermuteError, match=(
-        r"imported start score 0; " + linked_mismatch + r"; refusing to search"
-    )):
+    assert permute.check_start(ROOT, unit, "frame", tmp_path) == f"frame: imported start score 26; {linked_mismatch}"
+    with pytest.raises(permute.PermuteError) as error:
         permute.check_start(ROOT, unit, "frame", tmp_path, ())
+    assert str(error.value) == f"frame: imported start score 0; {linked_mismatch}; refusing to search"
 
 
 def mock_zero_start(tmp_path, monkeypatch, *, full_score, single_score):

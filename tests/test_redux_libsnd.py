@@ -4,10 +4,12 @@ the JSON file, the rule that outputs stay under build/, the runner with Redux mo
 file."""
 import errno
 import hashlib
+import io
 import json
 import os
 import re
 import sys
+import wave
 from pathlib import Path
 
 import pytest
@@ -240,9 +242,10 @@ def test_the_outputs_stay_under_build(tmp_path, monkeypatch):
 class Fake:
     def __init__(self, log_text=LOG, result="PASS state=LIVE frames=450", returncode=0, timed_out=False, exception=None,
                  stdout=b"redux says hello\n", during=None, bios_lines=("Known BIOS detected: SCPH-7001 (US) (502224b6)",),
-                 frame_log=None):
+                 frame_log=None, wav_bytes=None):
         self.bios_lines = list(bios_lines)
         self.frame_log = frame_log
+        self.wav_bytes = wav_bytes
         self.log_text, self.result, self.returncode = log_text, result, returncode
         self.timed_out, self.exception = timed_out, exception
         self.stdout, self.during = stdout, during
@@ -259,6 +262,8 @@ class Fake:
             Path(env["MML_LIBSND_LOG"]).write_text(self.log_text)
         if self.frame_log is not None and "MML_FRAME_LOG" in env:
             Path(env["MML_FRAME_LOG"]).write_text(self.frame_log)       # the chained frame probe's log (scripted runs only)
+        if self.wav_bytes is not None:
+            Path(env["MML_REDUX_SPU_WAV"]).write_bytes(self.wav_bytes)
         if self.result is not None:
             Path(env["MML_SMOKE_RESULT"]).write_text(self.result + "\n")
         run = smoke.Run()
@@ -727,8 +732,8 @@ def frame_log(end_pass=7700, presses=SCRIPTED_PRESSES, drop=(), errors=(), end=T
     return "\n".join(lines) + "\n"
 
 
-def scripted(**kw):
-    return Fake(result="PASS frame-probe moments=1", log_text=SCRIPTED_LOG, frame_log=frame_log(**kw))
+def scripted(*, wav_bytes=None, **kw):
+    return Fake(result="PASS frame-probe moments=1", log_text=SCRIPTED_LOG, frame_log=frame_log(**kw), wav_bytes=wav_bytes)
 
 
 def test_a_scripted_run_turns_the_smokes_taps_off_loads_the_frame_probe_and_ends_at_the_pass(press_world, capsys):
@@ -752,6 +757,87 @@ def test_a_scripted_run_publishes_the_frame_log_and_the_json_as_one_recording(pr
     assert doc["frame_log"]["sha256"] == hashlib.sha256((out / "frame.log").read_bytes()).hexdigest()
     assert [(p["k"], p["what"], p["pass"]) for p in doc["frame_log"]["presses"]] == [(1, "down", 4400), (1, "up", 4406), (2, "down", 5100),
                                                                                        (2, "up", 5108)]
+
+
+def s20_wav_bytes(sample=1):
+    data = io.BytesIO()
+    with wave.open(data, "wb") as capture:
+        capture.setparams((2, 2, 44100, 0, "NONE", "not compressed"))
+        capture.writeframes(b"\x00\x00" + sample.to_bytes(2, "little"))
+    return data.getvalue()
+
+
+@pytest.mark.parametrize("stock", [False, True])
+def test_s20_reference_selects_and_records_terminal_readback(press_world, capsys, monkeypatch, stock):
+    flag = "MML_REDUX_SPU_TERMINAL_READBACK"
+    wav = press_world["build"] / "s20.wav"
+    monkeypatch.setattr(rl, "ROOT", wav.parent.parent)
+    wav.write_bytes(b"older capture")
+    wav_bytes = s20_wav_bytes()
+    bios = press_world["build"] / "fake-bios.bin"
+    bios.touch()
+    monkeypatch.setenv("MML_REDUX_SPU_WAV", str(wav))
+    monkeypatch.delenv("MML_REDUX_SPU_LIVE", raising=False)
+    monkeypatch.setenv("MML_R4_ENVX_FIX", "1")
+    if stock:
+        monkeypatch.setenv(flag, "0")
+    else:
+        monkeypatch.delenv(flag, raising=False)
+    fake = scripted(wav_bytes=wav_bytes)
+    opt_out = ["--stock-redux"] if stock else []
+    rc, out, err = run_main(press_world, capsys, fake, *SCRIPTED_ARGS, "--s20-reference", "--bios", str(bios), *opt_out)
+    assert rc == 0 and err == ""
+    (cmd, env, _), = fake.calls
+    assert cmd[cmd.index("-bios") + 1] == str(bios)
+    assert env["MML_REDUX_SPU_LIVE"] == "1"
+    assert env["MML_REDUX_SPU_WAV"] != str(wav)
+    assert wav.read_bytes() == wav_bytes
+    assert not list(wav.parent.glob(".s20-*"))
+    assert "MML_R4_ENVX_FIX" not in env
+    if stock:
+        assert flag not in env
+        assert f"{flag}=unset (stock comparison)" in out
+    else:
+        assert env[flag] == "1"
+        assert f"{flag}=1" in out
+    doc = json.loads((press_world["build"] / "pc" / "libsnd" / "libsnd.json").read_text())
+    assert doc["s20_reference"] == {"cpu_clocked": True, "terminal_readback": not stock,
+                                     "wav": "build/s20.wav", "wav_sha256": hashlib.sha256(wav.read_bytes()).hexdigest()}
+
+
+def test_s20_reference_rejected_by_validate_log_keeps_the_previous_recording(press_world, capsys, monkeypatch):
+    wav = press_world["build"] / "s20.wav"
+    monkeypatch.setattr(rl, "ROOT", wav.parent.parent)
+    monkeypatch.setenv("MML_REDUX_SPU_WAV", str(wav))
+    args = (*SCRIPTED_ARGS, "--s20-reference")
+    original = s20_wav_bytes()
+    assert run_main(press_world, capsys, scripted(wav_bytes=original), *args)[0] == 0
+    record = press_world["build"] / "pc" / "libsnd" / "libsnd.json"
+    previous_json = record.read_bytes()
+
+    rerun = scripted(wav_bytes=s20_wav_bytes(2))
+    rerun.log_text = SCRIPTED_LOG.replace("end errors=0 calls=9 rets=9\n", "")
+    rc, _, err = run_main(press_world, capsys, rerun, *args)
+    assert rc == 1 and "FAILED: probe log: no `end` line" in err
+    assert not list(wav.parent.glob(".s20-*"))
+    assert record.read_bytes() == previous_json
+    assert wav.read_bytes() == original
+
+
+def test_s20_reference_does_not_bind_an_older_wav_when_redux_writes_none(press_world, capsys, monkeypatch):
+    wav = press_world["build"] / "s20.wav"
+    wav.write_bytes(b"older capture")
+    monkeypatch.setenv("MML_REDUX_SPU_WAV", str(wav))
+    rc, _, err = run_main(press_world, capsys, scripted(), *SCRIPTED_ARGS, "--s20-reference")
+    assert rc == 1 and "Redux did not write the S20 reference WAV" in err
+    assert wav.read_bytes() == b"older capture"
+    assert not (press_world["build"] / "pc" / "libsnd" / "libsnd.json").exists()
+
+
+def test_stock_redux_requires_the_s20_reference_mode(press_world, capsys):
+    fake = scripted()
+    rc, _, err = run_main(press_world, capsys, fake, *SCRIPTED_ARGS, "--stock-redux")
+    assert rc == 2 and "--stock-redux needs --s20-reference" in err and not fake.calls
 
 
 def test_a_failed_rerun_over_an_existing_capture_leaves_the_recording_whole(press_world, capsys):

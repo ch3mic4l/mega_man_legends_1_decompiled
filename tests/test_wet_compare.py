@@ -1,5 +1,7 @@
 """tools/pc/wet_compare.py (D9 S20, R4's comparison) on synthetic WAVs: no recording."""
+import hashlib
 import importlib.util
+import json
 import math
 import random
 import re
@@ -14,6 +16,13 @@ SPEC = importlib.util.spec_from_file_location("wet_compare", ROOT / "tools/pc/we
 wc = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(wc)
 RATE = wc.RATE
+
+
+def test_s20_acceptance_constants():
+    assert (wc.RATE, wc.ENV, wc.WIN) == (44100, 441, 4410)
+    assert (wc.RMS_DB, wc.BAND_DB, wc.NFFT) == (1.0, 3.0, 8192)
+    assert wc.CENTRES == (100, 125, 160, 200, 250, 315, 400, 500, 630, 800, 1000, 1250, 1600,
+                          2000, 2500, 3150, 4000, 5000, 6300, 8000, 10000)
 
 
 def signal(seconds, seed):
@@ -51,6 +60,44 @@ def test_same_audio_at_another_moment_passes(tmp_path, capsys):
     assert "Redux 0.370 s" in capsys.readouterr().out
 
 
+@pytest.mark.parametrize("require", [False, True])
+@pytest.mark.parametrize(("case", "reason"), [
+    ("match", None),
+    ("mismatch", "S20 reference wav_sha256 does not match the Redux WAV"),
+    ("absent-digest", "S20 reference wav_sha256 does not match the Redux WAV"),
+    ("readback-false", "S20 reference terminal_readback is not true"),
+    ("readback-integer", "S20 reference terminal_readback is not true"),
+    ("absent-record", "absent S20 reference record in Redux JSON"),
+    ("absent-json", "absent Redux JSON"),
+    ("invalid-json", "unreadable or invalid Redux JSON"),
+])
+def test_redux_reference_provenance(tmp_path, capsys, require, case, reason):
+    args = setup(tmp_path, lambda s: s)
+    wav = tmp_path / "r.wav"
+    record = tmp_path / "libsnd.json"
+    reference = {"terminal_readback": True, "wav_sha256": hashlib.sha256(wav.read_bytes()).hexdigest()}
+    if case == "mismatch":
+        write(wav, [0, 1])
+    if case == "absent-digest":
+        del reference["wav_sha256"]
+    if case == "readback-false":
+        reference["terminal_readback"] = False
+    if case == "readback-integer":
+        reference["terminal_readback"] = 1
+    if case != "absent-json":
+        doc = {} if case == "absent-record" else {"s20_reference": reference}
+        record.write_text("{" if case == "invalid-json" else json.dumps(doc))
+
+    rc = wc.main([*args, "--redux-json", str(record), *(["--require"] if require else [])])
+    lines = capsys.readouterr().out.splitlines()
+    if reason is None:
+        assert rc == 0 and lines[-1] == "wet-compare: PASS (native 1..2.5 s)"
+    else:
+        verdict = "FAIL" if require else "SKIP"
+        assert rc == int(require)
+        assert lines == [f"wet-compare: {verdict} ({reason})"]
+
+
 def test_jingle_window_starts_at_the_measured_sample_and_lasts_exactly_ten_seconds(tmp_path, monkeypatch, capsys):
     key = 1723  # Deliberately off the 10 ms and vblank grids.
     args = setup(tmp_path, lambda s: s)[:-4] + ["--jingle-key-sample", str(key)]
@@ -61,6 +108,7 @@ def test_jingle_window_starts_at_the_measured_sample_and_lasts_exactly_ten_secon
         assert round(start * RATE) == key
         assert round(end * RATE) == key + 10 * RATE
         assert floor == -60
+        assert realign_ms == 0
         return True, []
 
     monkeypatch.setattr(wc, "compare", check_window)
