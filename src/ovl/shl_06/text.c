@@ -169,10 +169,8 @@ void Shl06_spawn_impact(StgRec *rec) {
     }
 }
 
-/* Empty: the body does nothing. */
-/* Empty launch hook called with the shot and its matrix; neither argument is used.
- * The intended operation is unknown, so its address name is retained. */
-void func_800D8CB8(StgRec *shot, MATRIX *matrix) {}
+/* Shl06_launch_shot passes the shot and its rotation matrix to this empty hook before registering collision. */
+void Shl06_shot_launch_nop(StgRec *shot, MATRIX *matrix) {}
 
 /* The copy of shl_03's Shl_spawn_trail_effect (identical code): spawns an effect record when the allocator has a free one. */
 /* Allocates a kind-1, variant-0x83 trail effect at the source position.
@@ -223,7 +221,7 @@ extern s32 D_800D9090[3]; /* Throws the record off: its heading is pitch minus a
  * by the player's value (Weapon_get_slot_range, slot 6) plus a random 0..0x1F into the speeds f44/f46/f48 (>> 4) and copied to 0xA4. The position and the display
  * position at 0x90 are refreshed from the high halves of the fixed-point position at 0x1C; the fixed-point words and the position copy are then copied
  * whole (fix2 = fix keeps the fractional halves, pos2 = pos); the size bytes at 0x96/0x97 come from the first pair of Shl06_display_size_pairs (u, v), 0x18 is
- * stored at 0x98, and the record goes on to func_800D8CB8 and Shl06_register_collision (state 0 or not selects the pos word 0x4208 or 0x6208). */
+ * stored at 0x98, and the record goes on to Shl06_shot_launch_nop and Shl06_register_collision (state 0 or not selects the pos word 0x4208 or 0x6208). */
 /* the 12 bytes before Shl06_display_size_pairs */
 
 /* Launches a shot using the supplied pitch and yaw with random pitch and speed variation.
@@ -288,7 +286,7 @@ void Shl06_launch_shot(StgRec *shot, s32 pitch, s32 yaw) {
     display_pos->v = Shl06_display_size_pairs[0].v;
     *(u16 *)((u8 *)shot + 0x98) = 0x18; /* PS1-layout */
     shot->f0B = 0;
-    func_800D8CB8(shot, &matrix);
+    Shl06_shot_launch_nop(shot, &matrix);
     shot->f09 = 0;
     shot->f08++;
     /* matching: the stores are written in both arms (one shared store of a local `w` hoists the 0x4208 load above the branch and bases the stores on a0) */
