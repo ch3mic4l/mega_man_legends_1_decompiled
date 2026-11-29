@@ -2019,12 +2019,13 @@ void Stage_idx_damage_hit_mask(s32 a, s32 b);
 /* St05_step_ground_wave_states calls this on even counts to place an effect ahead. When allocation
  * fails the original still probes low RAM +0x24 and reads slot byte +1 on the
  * height path. Range, a damaging hit, or height below -0x80 ends the wave. */
-/* FAKEMATCH(addr-across-call, ps1-split, edited body): f440's early address survives multiple calls (D7, 2026-11-11). The four-byte threshold read at +0x520 and the unset position halfword use the R1/R2 macros (2026-11-19). */
+/* FUNCTIONAL: the early f440 address survives multiple calls. D17 rejects the
+ * whole-position copy after the member stores and the PS1_RESIDUE of w. */
+#ifdef NON_MATCHING
 void St05_step_ground_wave(StgRec *rec) {
     StgFx *effect;
     s32 sample; /* Consume the cosine first, then reuse the local for the probe address. */
     StgPos position_storage;
-    StgPos *position = &position_storage;
     s32 hit_mask;
     s32 radial_product;
     u16 *flags = &rec->f440;
@@ -2038,12 +2039,12 @@ void St05_step_ground_wave(StgRec *rec) {
         sample = rcos(rec->f56 + 0x800);
         PS1_RESIDUE(position_storage.w);
         radial_product = rsin(rec->f56 + 0x800) * (rec->state + 4);
-        position->x = rec->pos.x + (radial_product >> 6);
-        position->y = -1;
-        position->z = rec->pos.z + ((sample * (rec->state + 4)) >> 6);
+        position_storage.x = rec->pos.x + (radial_product >> 6);
+        position_storage.y = -1;
+        position_storage.z = rec->pos.z + ((sample * (rec->state + 4)) >> 6);
         /* The probe adds 0x24 to this base, including after a failed allocation. */
         sample = (s32)(PS1_A(&effect->f38) - 0x24);
-        PS1_COPY_BYTES8_VIEW(effect->f38, *position);
+        PS1_COPY_BYTES8(effect->f38, position_storage);
     }
     if ((u32)func_800302E4((u8 *)&rec->pos, PS1_P_LOW(u8, sample + 0x24)) > PS1_GET_BYTE_QUAD_WORD(rec->pad502[0x1E], rec->pad502[0x1F], rec->pad502[0x20], rec->pad502[0x21]) + 0x200 &&
         rec->state >= 0x3D) {
@@ -2060,6 +2061,10 @@ void St05_step_ground_wave(StgRec *rec) {
         }
     }
 }
+
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", St05_step_ground_wave);
+#endif
 
 extern StgPos D_800B5274; /* the player record's fC4 (PL_WORK +0xC4), its own symbol in the original */
 

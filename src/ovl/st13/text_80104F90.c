@@ -5680,7 +5680,8 @@ STATIC_ASSERT(STG_OFF(StgFxTail, at) == 0x18, stg_ground_fx_position);
 STATIC_ASSERT(STG_OFF(StgFxTail, fx0) == 0x20, stg_ground_fx_near);
 STATIC_ASSERT(STG_OFF(StgFxTail, fx1) == 0x30, stg_ground_fx_ahead);
 
-/* Runs the ground object's active mode each frame and updates its animation.
+/* The single entry of D_80116068, this runs mode D_8011852C[f08] (entry 0
+ * Stg_ground_obj_init) and updates the ground object's animation each frame.
  * Saves the previous motion, follows ground height when f74 is zero and queues
  * a shadow. Masks 0x01 and 0x02 in the effect flags select the effect at f180[0]
  * and the second one ahead of it. Both slot heads are cleared every frame. */
