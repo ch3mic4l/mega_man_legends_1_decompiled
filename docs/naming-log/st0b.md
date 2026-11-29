@@ -574,3 +574,11 @@ Stg_turn_z_variant_update from m7-stgpair9 r1: 276 B per copy; kind-0x21 variant
 ## m7-stgsingle34 r1 — mode and payload wrapper
 
 Applied m7-stgapply29 r1 proposal `st0b:func_80103D5C` -> `St0b_step_mode_and_payload` (132 B), consolidating its identical duplicate proposal. D_8011A938[f09] dispatch precedes optional animation and the conditional +0x4E0 payload-script call. The only non-identifier C edit adds the missing PS1-layout comment; FAKEMATCH(D7) body tokens and its assembly-derived fixture oracle stay unchanged. The fixture and registry identifiers follow the new name. Lane6 m7-stgfam5plus6 claims neighboring functions, not this wrapper or the changed declarations.
+
+## m7-namepass1 r1
+
+| Address | Name | Evidence |
+|---|---|---|
+| `0x80109B68` | `Stg_near_stand_anim` | Behaviour (m7-namepass1 r1). Near-actor stand and idle handlers store the result in fAC. Returns animation index 1 for low-byte kind 0x11 and 0 otherwise. All 13 in-scope copies have the same 16 linked bytes. |
+| `0x8010E8A0` | `Stg_dispatch_homing_shot_state` | Behaviour (m7-namepass1 r1). The linked `D_8011B610` table selects the handler by `f08`. The table starts and steps the homing shot. |
+| `0x801134F0` | `Stg_dispatch_fading_particle_state` | Behaviour (m7-namepass1 r1). The linked `D_8011BC60` table selects the handler by `f08`. The handlers initialize the particle, fade it and defer release. |
