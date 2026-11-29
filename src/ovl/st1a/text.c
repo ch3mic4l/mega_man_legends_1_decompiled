@@ -573,21 +573,21 @@ void MainGate_opening_cue_07_clear_linked_actor_flags(StgRec *scene) {
  * D_8012F580 word 17. */
 void MainGate_step_opening_cue_08_idle(StgRec *unused) {}
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_801015EC(StgRec *unused) {}
+/* The opening cue table selects this empty callback.
+ * D_8012F580 word 19. */
+void MainGate_step_opening_cue_09_idle(StgRec *unused) {}
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_801015F4(StgRec *unused) {}
+/* The opening cue table selects this empty callback.
+ * D_8012F580 word 21. */
+void MainGate_step_opening_cue_0A_idle(StgRec *unused) {}
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_801015FC(StgRec *unused) {}
+/* The opening cue table selects this empty callback.
+ * D_8012F580 word 23. */
+void MainGate_step_opening_cue_0B_idle(StgRec *unused) {}
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80101604(StgRec *unused) {}
+/* The opening cue table selects this empty callback.
+ * D_8012F580 word 25. */
+void MainGate_step_opening_cue_0C_idle(StgRec *unused) {}
 
 /* Initializes the linked object on frame zero, then raises three objects and
  * their tile through timed phases. Phase 2 clears mask 0x02 and restores the tile.
@@ -637,9 +637,9 @@ void MainGate_step_scene_raising_objects(StgRec *record) {
     }
 }
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_801017F4(StgRec *unused) {}
+/* The opening cue table selects this empty callback.
+ * D_8012F580 word 29. */
+void MainGate_step_opening_cue_0E_idle(StgRec *unused) {}
 
 /* Empty handler; its arguments are unused and it makes no calls.
  * The owning object is unidentified. */
