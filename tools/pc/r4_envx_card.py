@@ -123,7 +123,11 @@ def print_verdict(rows):
     for offset, (ticks, endx, envx) in zip(OFFSETS, rows):
         print(f"{offset:+6d} {ticks:11d} {endx:4d} 0x{envx:04x}")
 
-    first_endx = next((i for i, (_, endx, _) in enumerate(rows[1:], 1) if endx == 1), None)
+    # The first post-KON samples can still see ENDX from before KON.
+    first_clear = next((i for i in range(1, len(rows)) if rows[i][1] == 0), None)
+    first_endx = None
+    if first_clear is not None:
+        first_endx = next((i for i in range(first_clear + 1, len(rows)) if rows[i][1] == 1), None)
     last_nonzero = next((i for i in range(len(rows) - 1, 0, -1) if rows[i][2]), None)
     first_zero = last_nonzero + 1 if last_nonzero is not None and last_nonzero < len(rows) - 1 else None
     print(f"First ENDX set: {show(first_endx)}")
@@ -135,9 +139,11 @@ def print_verdict(rows):
             or any(abs(ticks - 96 * offset) > 2
                    for offset, (ticks, _, _) in zip(OFFSETS[1:], rows[1:]))):
         verdict = "inconclusive (invalid timer schedule or ENDX bit)"
+    elif first_clear is None:
+        verdict = "inconclusive (ENDX never cleared after KON)"
     elif first_endx is None or any(not row[1] for row in rows[first_endx:]):
         verdict = "inconclusive (missing or unstable ENDX transition)"
-    elif not any(envx for _, _, envx in rows[1:first_endx]):
+    elif not any(envx for _, _, envx in rows[first_clear:first_endx]):
         verdict = "inconclusive (missing active ENVX interval before ENDX)"
     elif rows[-1][2]:
         verdict = "matches Redux (nonzero)"

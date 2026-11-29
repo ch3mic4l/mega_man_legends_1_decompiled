@@ -57,12 +57,17 @@ def measure(log, capture):
         print(f"{offset:6d} {ticks:11d} {endx:8d} {envx:8d} "
               f"{mixer_offset:12d} {mixer[mixer_offset + 1][0]:10d}")
 
-    first_endx = next((offset for offset, (_, endx, _) in zip(OFFSETS, rows) if endx), None)
+    # The first post-KON samples can still see ENDX from before KON.
+    first_clear = next((i for i in range(1, len(rows)) if rows[i][1] == 0), None)
+    if first_clear is None:
+        print("envx-end: inconclusive (ENDX never cleared after KON)")
+        return 1
+    first_endx = next((OFFSETS[i] for i in range(first_clear + 1, len(rows)) if rows[i][1] == 1), None)
     last_audible = max((offset for offset, (envx, _, left, right) in enumerate(mixer[1:])
                         if envx or left or right), default=None)
     silent = last_audible + 1 if last_audible is not None and last_audible < last_offset else None
     _, late_endx, late_envx = rows[-1]
-    ok = (rows[0][1:] == (0, 0) and first_endx == 36 and silent == 60 and
+    ok = (rows[0][2] == 0 and first_endx == 36 and silent == 60 and
           (late_endx, late_envx) == (1, 0x3fff))
     endx_text = "unset" if first_endx is None else f"{first_endx:+d}"
     silent_text = "unobserved" if silent is None else f"+{silent}"

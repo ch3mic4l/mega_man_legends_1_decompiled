@@ -83,9 +83,26 @@ def test_zero_verdict(capsys):
     assert "matches Mednafen/DuckStation/psx-spx (zero)" in out
 
 
+@pytest.mark.parametrize("late_envx", [0, 0x3fff])
+def test_stale_endx_at_kon_keeps_the_verdict(late_envx, capsys):
+    rows = rows_for(late_envx)
+    rows[1] = (1, 0, 0)
+    card.print_verdict(rows)
+    control = capsys.readouterr().out.splitlines()
+
+    rows[1] = (1, 1, 0)
+    card.print_verdict(rows)
+    stale = capsys.readouterr().out.splitlines()
+
+    assert stale[-5:] == control[-5:]
+    assert stale[-5].startswith("First ENDX set: +36")
+    assert stale[-1].startswith("matches ")
+
+
 @pytest.mark.parametrize(
     ("rows", "reason"),
     [
+        ([(ticks, 1, envx) for ticks, _, envx in rows_for(0)], "ENDX never cleared after KON"),
         ([(ticks, 0, envx) for ticks, _, envx in rows_for(0)], "ENDX transition"),
         ([(ticks, endx, 0) for ticks, endx, _ in rows_for(0)], "active ENVX interval"),
         ([(ticks + 3, endx, envx) for ticks, endx, envx in rows_for(0)], "timer schedule"),
