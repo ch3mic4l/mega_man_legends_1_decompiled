@@ -2887,61 +2887,58 @@ void Stg_ring_rows_emit_expand(StgRec *r, u16 unused_z, u8 unused_count) {
 }
 
 
-#ifdef NON_MATCHING
 /* Emit and fade the active rows of the packet ring. */
 void Stg_ring_rows_emit_fade(u8 *obj) {
     StgRec *r = (StgRec *)obj;
-    u8 i;
+    u8 i; /* The row subscript and loop bound both use the low byte. */ /* NEEDED (formlint): u8 to u32: 85 lines, size 764 to 748 B, u8 to s32: 85 lines, size 764 to 748 B. */
+
     for (i = 0; i < 24; i++) {
         if ((u32)r->fCC < (u32)(D_8011C138[i].start + 16)) {
             u32 *packet = Effect_take_sprite_primitive();
-            u32 elapsed = r->fCC;
-            s32 base = D_8011C138[i].start;
             s32 red, green, blue;
-            s32 height, radial;
-            s16 angle;
-            SVECTOR v;
-            s32 unused[2]; /* Original sibling: func_801144B4 (same file) leaves sp+0x10..0x27 unused, covering this
-                            * function's sp+0x18..0x1F above v. */
-            if (elapsed < (u32)base) {
+            s16 height; /* NEEDED (formlint): s16 to s32: 45 lines, size 764 to 768 B. */
+            s16 radial; /* NEEDED (formlint): s16 to s32: 49 lines, size 764 to 760 B. */
+            s16 angle; /* NEEDED (formlint): s16 to s32: 34 lines, size 764 to 756 B. */
+            SVECTOR point;
+
+            if ((u32)r->fCC < (u32)D_8011C138[i].start) {
                 red = 0x60;
-                green = 0xe0;
+                green = 0xE0;
                 blue = 0x60;
                 angle = D_8011C138[i].angle;
-                height = (D_8011C138[i].rise / 16) * elapsed;
-                radial = (D_8011C138[i].radius / 16) * elapsed;
+                height = (D_8011C138[i].rise / 16) * (u32)r->fCC;
+                radial = (D_8011C138[i].radius / 16) * (u32)r->fCC;
             } else {
-                u32 delta = elapsed - base;
-                s16 d = delta;
-                red = 0x60 - d * 6;
-                green = -0x20 - d * 14;
+                /* The colour ramp uses the signed low half of the elapsed time. */
+                s16 phase = (u32)r->fCC - D_8011C138[i].start; /* NEEDED (formlint): s16 to s32: 30 lines, size 764 to 760 B. */
+
+                red = 0x60 - phase * 6;
+                green = -0x20 - phase * 14;
                 blue = red;
                 angle = D_8011C138[i].angle;
-                height = base * (D_8011C138[i].rise / 16);
-                radial = base * (D_8011C138[i].radius / 16);
-                height += delta * (D_8011C138[i].rise / 32);
-                radial += delta * (D_8011C138[i].radius / 32);
+                height = D_8011C138[i].start * (D_8011C138[i].rise / 16);
+                radial = D_8011C138[i].start * (D_8011C138[i].radius / 16);
+                height += phase * (D_8011C138[i].rise / 32);
+                radial += phase * (D_8011C138[i].radius / 32);
             }
-            v.vx = r->pos.x + ((rsin(angle) * (s16)radial) >> 12);
-            v.vz = r->pos.z + ((rcos(angle) * (s16)radial) >> 12);
-            v.vy = r->pos.y + height;
-            packet[1] = ((blue & 0xff) << 16) | ((green & 0xff) << 8) | 0x2e000000 | (red & 0xff);
-            packet[2] = ((u32)(u16)v.vy << 16) + v.vx;
+            point.vx = r->pos.x + ((rsin(angle) * radial) >> 12);
+            point.vz = r->pos.z + ((rcos(angle) * radial) >> 12);
+            point.vy = r->pos.y + height;
+            packet[1] = ((blue & 0xff) << 16) | 0x2e000000 | ((green & 0xff) << 8) | (red & 0xff);
+            packet[2] = ((u32)(s32)point.vy << 16) + point.vx;
+            packet[4] = point.vz;
+            packet[3] = 0x3d482040;
             packet[7] = 0x3f40;
             packet[9] = 0x3f5f;
-            packet[3] = 0x3d482040;
             packet[5] = 0x2e205f;
             packet[6] = 0x30;
             packet[8] = 0;
-            packet[4] = v.vz;
         }
-        if (r->fCC == D_8011C138[i].start + 16)
+        if (r->fCC == D_8011C138[i].start + 16) {
             r->f0B--;
+        }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", Stg_ring_rows_emit_fade);
-#endif
 
 
 extern u32 D_8011C1F8[];
