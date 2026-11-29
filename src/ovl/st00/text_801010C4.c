@@ -920,10 +920,10 @@ void St00_step_cd_scene_1_then_request_stage00_entry4(TitleCtl *ctl) {
 
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(P8, 8);
-extern u32 D_8011BE9C[];
+extern u32 Stg_actor_frame_handlers[];
 
 /* The per-frame step (ObjCall) of the hopping +0x328 actor: copies fAC to fAD and pos, fix and rot to their previous copies,
- * sets the colour f15E = 0x4210 and a random f32A (rand()), runs the outer handler st00 D_8011BE9C[f08] (init, modes, ...), then restarts
+ * sets the colour f15E = 0x4210 and a random f32A (rand()), runs the outer handler st00 Stg_actor_frame_handlers[f08] (init, modes, ...), then restarts
  * the animation (func_800322A8) when fAC changed, else steps it (func_80032488). With f00 mask 2 it draws (func_8002C8CC, 0x30,
  * 0x200); with f00 mask 1 and group flag 4 it copies the 8 bytes at +0x180 to +0x334 and calls func_800341BC (0x50) from there.
  * The hit word +0x33C is cleared every frame. */
@@ -937,7 +937,7 @@ void Stg_actor_frame_update(ObjHdr *h) {
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     rec->f15E = 0x4210;
     *(u16 *)((u8 *)rec + 0x32A) = rand(); /* PS1-layout */
-    PS1_FN(StgFn, D_8011BE9C[rec->f08])(rec);
+    PS1_FN(StgFn, Stg_actor_frame_handlers[rec->f08])(rec);
     grp = (u8 *)rec + 0x328; /* PS1-layout */
     if (rec->fAD != *(u8 *)&rec->fAC) {
         func_800322A8((u8 *)rec, *(u8 *)&rec->fAC, 0);
@@ -1026,14 +1026,14 @@ void Stg_actor_setup(StgRec *rec) {
     rec->f15E = 0x4210;
 }
 
-extern u32 D_8011BEA8[];
+extern u32 Stg_actor_mode_handlers[];
 s32 func_8003648C(void *, u8 *);
 void Stage_pickup_drop_row(void *, void *, s32);
 s32 Stg_turn_pick_weighted(StgRec *);
 s32 Stg_actor_take_hit(StgRec *);
 
 /* The Stg_actor_mode_update family (same asm, tools/families.py --extent; m7-extfam1 r1): also st09, st14, st1a, st1d. */
-/* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of Stg_kind_actor_update with the state handler row D_8011BEA8): group flag 4
+/* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of Stg_kind_actor_update with the state handler row Stg_actor_mode_handlers): group flag 4
  * of +0x10 follows func_8003648C on the group's +0x24 unless record flag bit 5 of +3; group flag bit 1 runs Stg_actor_take_hit; the handler runs; group flag bit 0 (state
  * done) picks the next state (1: from +0xE; 6: 5 below +0x6E < 0x33, else 9 with group flag 0x10, else Stg_turn_pick_weighted; any other: 9 or Stg_turn_pick_weighted), clears +0xA, flag
  * bit 6 of +3 and the group flag. Counts the group halfwords +0x34, +0x36, +0xA down; with group flag 0x40 counts +0x38 down and on underflow starts an effect record
@@ -1050,7 +1050,7 @@ void Stg_actor_mode_update(StgRec *rec) {
     if (*(u16 *)s & 2) {
         Stg_actor_take_hit(rec);
     }
-    PS1_FN(StgFn, D_8011BEA8[rec->f09])(rec); /* f09 reread below, not cached: the handler may change it; a local is 22 differing lines (formlint) */
+    PS1_FN(StgFn, Stg_actor_mode_handlers[rec->f09])(rec); /* f09 reread below, not cached: the handler may change it; a local is 22 differing lines (formlint) */
     if (*(u16 *)s & 1) {
         switch (rec->f09) {
         case 1:
@@ -1157,7 +1157,7 @@ set:
 }
 
 
-/* Mode 1 of the hopping +0x328 actor (entry 1 of its f09 table st00 D_8011BEA8): turns to face the player. State 0 sets the turn limit
+/* Mode 1 of the hopping +0x328 actor (entry 1 of its f09 table st00 Stg_actor_mode_handlers): turns to face the player. State 0 sets the turn limit
  * f66 = |func_80031BEC(pos, player, f56, 0x800)| >> 3 (an eighth of the angle to the player) and the counter +0x32C = 8; each
  * frame then turns f56 toward the player by at most f66 (the step kept at +0x36C) and counts down, setting group flag 1
  * ("mode done") once the counter is below 0. Wander walk and the approach send here after a wall or a height step. */

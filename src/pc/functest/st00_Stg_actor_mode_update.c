@@ -3,7 +3,7 @@
  * PS1-layout word: the word at record +0x368 (group +0x40) holds the PS1 address of the effect record `func_80031618` returned, and four bytes follow it (+0x36C..+0x36F). A
  * pointer-sized store there would write 8 bytes on the PC, a host address into a 4-byte field (the review of m7-userpath17 r1, finding 1). The branch under test: record flag
  * bit 5 of +3 set (func_8003648C is not called; group flag 0x10 is cleared), group flags 1 and 2 clear (no state change, no Stg_actor_take_hit), group flag 0x40 set, the handler (a
- * native stand-in reached through the R4 table, D_8011BEA8[byte +9]) does nothing; the halfword +0x360 counted down underflows (0 or 0x8001..0xFFFF) -> func_80031618 (real), then,
+ * native stand-in reached through the R4 table, Stg_actor_mode_handlers[byte +9]) does nothing; the halfword +0x360 counted down underflows (0 or 0x8001..0xFFFF) -> func_80031618 (real), then,
  * with a record, kind 5, +2 := 0x80, +3 := 0x41 and the record's position (+0x14, 8 bytes) at the effect record's +0x38; then, record or not, func_80031824 (real: the actor record is
  * slot 0 of the 0x3C0-byte pool: its pending bit, byte +0 := 0), Stage_pickup_drop_row (asm: a hook, wraps.h: the record, record + 0x180, the halfword +0x32E) and func_8001A050 (real: the
  * sound 0xA1 and the words at +0x180 into the queue). The counters +0x35C, +0x35E, +0x332 (nonzero ones count down) are also checked.
@@ -28,7 +28,7 @@ void st00__Stg_actor_mode_update(void *rec);
 #define BITS 0x00098838u /* D_80098838: the in-use words of the two banks */
 #define PEND 0x0009880Cu /* D_8009880C: pending word of the 0x3C0 pool; D_800987E8 its in-use word */
 #define USEW 0x000987E8u
-#define TBL 0x0011BEA8u /* D_8011BEA8: 16 handler addresses */
+#define TBL 0x0011BEA8u /* Stg_actor_mode_handlers: 16 handler addresses */
 #define QPTR 0x00098938u
 #define QBASE 0x000BE4F8u
 #define QSENT 0x000BE6D8u
