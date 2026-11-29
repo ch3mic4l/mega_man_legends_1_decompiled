@@ -34,7 +34,7 @@ void St00_init_object_unit_scale(StgRec *);
 extern u16 D_8011CDA8[];
 extern u32 D_8011CDC0[], D_8011CDC4[];
 extern u8 D_8011CDCC[], D_8011CDCD[], D_8011CDCE[], D_8011CDCF[];
-extern u32 D_8011CA08[], D_8011CD60[], D_8011CD68[], D_8011CD94[], D_8011CD9C[], D_8011C2E0[], D_8011C2A8[], D_8011C4DC[], D_8011C47C[];
+extern u32 D_8011CA08[], D_8011CD60[], D_8011CD68[], D_8011CD94[], D_8011CD9C[], D_8011C2E0[], D_8011C2A8[], St00_published_scene_actor_mode_handlers[], D_8011C47C[];
 extern volatile u32 D_80122468; /* a stored address (u32 slot) */
 extern u16 D_8012246C;
 extern volatile u32 D_80122460; /* stored address (u32 slot) */
@@ -1697,10 +1697,10 @@ void Stg_dispatch_state_f(StgRec *obj) {
     PS1_FN(StgFn, D_8011C4C4[obj->state])(obj);
 }
 
-/* Calls the handler D_8011C4DC[f09]; then func_80030150(the three words from 0x1C, the three halfwords at 0x14); when f0C is 0, func_80032488(rec);
+/* Calls the handler St00_published_scene_actor_mode_handlers[f09]; then func_80030150(the three words from 0x1C, the three halfwords at 0x14); when f0C is 0, func_80032488(rec);
  * ends with func_8002C8CC(rec, 0x32, 0x2AB, 0). */
 void St00_step_published_scene_actor_mode(StgRec *rec) {
-    PS1_FN(StgFn, D_8011C4DC[rec->f09])(rec);
+    PS1_FN(StgFn, St00_published_scene_actor_mode_handlers[rec->f09])(rec);
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C, three halfwords at 0x14 */
     if (rec->f0C == 0) {
         func_80032488(rec);
@@ -1858,13 +1858,13 @@ void St00_step_move_forward_50(StgRec *obj) {
     func_8002FEA4((u8 *)obj, 0x50, 0, 0);
 }
 
-extern u32 D_8011C6EC[];
-/* Object step: runs the state handler D_8011C6EC[state] on obj, then plays sound effect 0x90 when the byte pointed to by f98 is 6 or
+extern u32 St00_cue_sound_state_handlers[];
+/* Object step: runs the state handler St00_cue_sound_state_handlers[state] on obj, then plays sound effect 0x90 when the byte pointed to by f98 is 6 or
  * 0x16 (likely an animation frame marker; exact meaning unknown). */
 void St00_step_states_with_cue_sound(StgRec *obj) {
     u32 v;
 
-    PS1_FN(StgFn, D_8011C6EC[obj->state])(obj);
+    PS1_FN(StgFn, St00_cue_sound_state_handlers[obj->state])(obj);
     v = *PS1_P(u8, obj->f98);
     if (v == 6 || v == 0x16) {
         Sound_queue_command(0x90, 0, 0x64);
@@ -1920,16 +1920,16 @@ void St00_start_anim_14_on_pose_59(StgRec *obj) {
     }
 }
 
-/* Entry 2 of D_8011C700 leaves the record unchanged.
+/* Entry 2 of Stg_scene_actor_round_pos_state_handlers leaves the record unchanged.
  * The dispatcher can keep selecting this entry until its index changes. */
 void St00_idle_anim_13_to_14_sequence(StgRec *actor) {}
 
-extern u32 D_8011C700[];
-/* Scene actor mode step (entry 3 of the st00 mode table D_8011C72C): runs the state handler
- * D_8011C700[state] on obj, then rounds pos from the 16.16 fix words (func_80030150).
- * Same code as the second st00 copy (_b, D_8011C718) and st02's copy (D_801074CC). */
+extern u32 Stg_scene_actor_round_pos_state_handlers[];
+/* Scene actor mode step (entry 3 of the st00 mode table St00_tinted_scene_actor_mode_handlers): runs the state handler
+ * Stg_scene_actor_round_pos_state_handlers[state] on obj, then rounds pos from the 16.16 fix words (func_80030150).
+ * Same code as the second st00 copy (_b, Stg_scene_actor_round_pos_b_state_handlers) and st02's copy (D_801074CC). */
 void Stg_scene_actor_run_states_round_pos(StgRec *obj) {
-    PS1_FN(StgFn, D_8011C700[obj->state])(obj);
+    PS1_FN(StgFn, Stg_scene_actor_round_pos_state_handlers[obj->state])(obj);
     func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
 }
 
@@ -2029,7 +2029,7 @@ void St00_start_anim_1A_and_timer_2C(StgRec *obj) {
 }
 
 /* The second copy of St00_count_down_f0C_then_next_state (identical asm: tools/families.py; suffix rule): slot 1
- * of the state table D_8011C718, after St00_start_anim_1A_and_timer_2C arms f0C. */
+ * of the state table Stg_scene_actor_round_pos_b_state_handlers, after St00_start_anim_1A_and_timer_2C arms f0C. */
 void St00_count_down_f0C_then_next_state_b(StgRec *rec) {
     if (--rec->f0C == 0) {
         rec->state++;
@@ -2058,11 +2058,11 @@ void St00_step_move_down(StgRec *obj) {
     obj->f20 += 0x300000;
 }
 
-extern u32 D_8011C718[];
-/* Scene actor mode step (entry 10 of D_8011C72C): the _b copy of Stg_scene_actor_run_states_round_pos
- * with the state table D_8011C718; then rounds pos from fix (func_80030150). */
+extern u32 Stg_scene_actor_round_pos_b_state_handlers[];
+/* Scene actor mode step (entry 10 of St00_tinted_scene_actor_mode_handlers): the _b copy of Stg_scene_actor_run_states_round_pos
+ * with the state table Stg_scene_actor_round_pos_b_state_handlers; then rounds pos from fix (func_80030150). */
 void Stg_scene_actor_run_states_round_pos_b(StgRec *obj) {
-    PS1_FN(StgFn, D_8011C718[obj->state])(obj);
+    PS1_FN(StgFn, Stg_scene_actor_round_pos_b_state_handlers[obj->state])(obj);
     func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
 }
 
@@ -2081,13 +2081,13 @@ void St00_step_fixed_position_animation_1B(StgRec *actor) {
     func_80030150(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values);
 }
 
-extern u32 D_8011C72C[];
+extern u32 St00_tinted_scene_actor_mode_handlers[];
 void Actor_pose_build_yaw(u8 *);
 void Actor_anim_unpack_pose(u8 *);
-/* Object step: runs the handler D_8011C72C[f09] on obj; with f0C zero calls func_80032488, otherwise Actor_anim_unpack_pose and
+/* Object step: runs the handler St00_tinted_scene_actor_mode_handlers[f09] on obj; with f0C zero calls func_80032488, otherwise Actor_anim_unpack_pose and
  * Actor_pose_build_yaw; then func_8002C8CC (0x32, 0x2AB). */
 void St00_step_tinted_scene_actor_mode(StgRec *obj) {
-    PS1_FN(StgFn, D_8011C72C[obj->f09])(obj);
+    PS1_FN(StgFn, St00_tinted_scene_actor_mode_handlers[obj->f09])(obj);
     if (obj->f0C == 0) {
         func_80032488(obj);
     } else {
