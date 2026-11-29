@@ -30,13 +30,16 @@ def measure(log, capture):
         raise SetupError("CPU mailbox timer does not follow the guest schedule")
     if any(endx not in (0, 1) or not 0 <= envx <= 0xffff for _, endx, envx in rows):
         raise SetupError("invalid CPU mailbox value")
+    frame_count = re.search(r"^spu-wav: complete frames=(\d+)", log, re.M)
+    if frame_count is None:
+        raise SetupError("no spu-wav frame count")
+    frames = int(frame_count[1])
     stores, keys = r4_kon_gap.parse(log)
     if len(keys) != 1 or keys[0][1] != 0 or "spu-off:" in log:
         raise SetupError("expected a single voice-0 KON and no KOFF")
     key, _ = keys[0]
     if sum(s.reg == 0xd88 and s.sample == key and s.value == 1 for s in stores) != 1:
         raise SetupError("voice tap key disagrees with store clock")
-    frames = int(re.search(r"^spu-wav: complete frames=(\d+)", log, re.M)[1])
     if capture.stat().st_size != frames * FRAME_SIZE or key < 1 or frames < key + 512:
         raise SetupError("missing or truncated mixer frames")
 

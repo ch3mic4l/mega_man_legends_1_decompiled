@@ -1794,7 +1794,7 @@ the voice is off with no noise or KOFF since its last KON, and the live
 envelope is already zero. ENDX alone also covers repeat blocks and can
 precede mixer exhaustion. The hook runs during vsyncs 14899–15499 of the
 same cold-boot route and changes only the CPU register carrying the readback.
-All 39 replacements were voice 7 reads of `0x7fff` at vsyncs 14980–15019.
+All 40 replacements were voice 7 reads of `0x7fff`, one per vsync at 14980–15019.
 
 With `P` set to the same [cold-boot controller route](#scratch-diagnostic-and-windows)
 and `TMPDIR` set to the assigned scratch root, replay and compare against the
