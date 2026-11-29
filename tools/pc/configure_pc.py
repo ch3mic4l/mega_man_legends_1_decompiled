@@ -400,7 +400,7 @@ FUNCTEST_GEN_WRAPS = ["Actor_reset_24_joint_scales", "Memory_range_zero", "Hud_r
                       "Hit_queue_target",
                       # st0b_Stg_waypoint_component_step.c: distance; st05_Stg_update_paired_actor.c: cone; st0b_Stg_update_multi_part_actor.c: bearing/sound;
                       # st08_Stg_update_score_scene.c: rank, message and scene calls; st05_Stg_hit_spin_step.c: sound.
-                      "Math_horizontal_distance_squared", "func_80031EF0", "Hud_life_gauge_blink_once", "Moji_set_timer_value", "Moji_set_number_value", "Sound_seq_slot_is_playing",
+                      "Math_horizontal_distance_squared", "Bearing_in_opposed_windows_svec", "Hud_life_gauge_blink_once", "Moji_set_timer_value", "Moji_set_number_value", "Sound_seq_slot_is_playing",
                       "Table_lookup_entry_alt", "Contact_carry_actor_pose",
                       "MulMatrix0",
                       "SquareRoot0",

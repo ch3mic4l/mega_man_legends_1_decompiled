@@ -151,7 +151,7 @@ void Player_start_hit_effect(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 si
     __real_Player_start_hit_effect(vec, found, rec, index, side);
 }
 
-/* Bearing_between_svec lives in its caller func_80031EF0's translation unit (FUNCTEST_DOUBLES, like Math_steer_direction): this strong definition is what every caller reaches */
+/* FUNCTEST_DOUBLES builds a separate copy of Bearing_between_svec in game_8002D004.c. This strong definition takes its place in pc_functest. */
 FtBearing *ft_hook_Bearing_between_svec;
 s32 __real_Bearing_between_svec(SVECTOR *a, SVECTOR *b);
 
@@ -2095,13 +2095,13 @@ FTG_DR(FTG_ST05_6254, st05__St05_paired_actor_take_hit, (StgRec *a), (a), a, 0, 
 FTG_D(FTG_ST05_6528, st05__St05_swap_route_descriptors, (StgRec *a), (a), a, 0, 0)
 
 /* m7-ovlbig2 st0b dispatcher: preserve all six bearing arguments. */
-FtShortCone *ft_hook_func_80031EF0;
-s32 __real_func_80031EF0(SVECTOR *a,s32 b,s32 c,SVECTOR *d,s32 e,s32 f);
-s32 __wrap_func_80031EF0(SVECTOR *a,s32 b,s32 c,SVECTOR *d,s32 e,s32 f) {
-    if(ft_hook_func_80031EF0) return ft_hook_func_80031EF0(a,b,c,d,e,f);
-    return __real_func_80031EF0(a,b,c,d,e,f);
+FtShortCone *ft_hook_Bearing_in_opposed_windows_svec;
+s32 __real_Bearing_in_opposed_windows_svec(SVECTOR *a,s32 b,s32 c,SVECTOR *d,s32 e,s32 f);
+s32 __wrap_Bearing_in_opposed_windows_svec(SVECTOR *a,s32 b,s32 c,SVECTOR *d,s32 e,s32 f) {
+    if(ft_hook_Bearing_in_opposed_windows_svec) return ft_hook_Bearing_in_opposed_windows_svec(a,b,c,d,e,f);
+    return __real_Bearing_in_opposed_windows_svec(a,b,c,d,e,f);
 }
-_Static_assert(FT_SAME_TYPE(__wrap_func_80031EF0, func_80031EF0), "short cone double type");
+_Static_assert(FT_SAME_TYPE(__wrap_Bearing_in_opposed_windows_svec, Bearing_in_opposed_windows_svec), "short cone double type");
 FTG_V(FTG_D4C0, Hud_life_gauge_blink_once, (void), (), 0, 0, 0)
 FTG_DR(FTG_ST0B_6550, st0b__St0b_apply_multi_part_damage, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_ST0B_6E4C, st0b__Stg_emit_lake_actor_effect, (StgRec *a), (a), a, 0, 0)
