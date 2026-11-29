@@ -179,7 +179,11 @@ static void ei_run(const EiCopy *c) {
     static const u8 kinds[] = {3, 0};
     static const u8 f0fs[] = {0, 0x05, 0x80};
     static const u8 f0ds[] = {0, 7};
-    static const s16 caas[4][3] = {{0, 0, 0}, {-5, (s16)0x8001, 0}, {0x123, 0, 7}, {0, 3, -2}}; /* D_800C1CAA, CA6, CA8 */
+    /* D_800C1CAA, CA6, CA8. Each selected source reaches both signed endpoints. */
+    static const s16 caas[][3] = {
+        {0, 0, 0}, {-5, (s16)0x8001, 0}, {0x123, 0, 7}, {0, 3, -2},
+        {0, -32768, 32767}, {0, 32767, -32768}
+    };
     u8 save_rec[EI_SIZE], save_pl[EI_PSIZE], save_fl[EI_FSIZE], save_st[2], save_states[12];
     u8 in_r[EI_SIZE], in_p[EI_PSIZE], in_f[EI_FSIZE];
     unsigned s, m, a, pos, rt, k, h, d, g, i;
@@ -189,7 +193,7 @@ static void ei_run(const EiCopy *c) {
     pc_r4_install(&ft);
     ft_gen_hook = ei_generic; ft_hook_RotMatrixYXZ = ei_rot; ft_hook_func_80048EA4 = ei_height; ft_hook_func_8001A050 = ei_sound;
     for (s = 0; s < 8; s++) for (m = 0; m < 6; m++) for (a = 0; a < 2; a++) for (pos = 0; pos < 3; pos++) for (rt = 0; rt < 3; rt++)
-    for (k = 0; k < 2; k++) for (h = 0; h < 3; h++) for (d = 0; d < 2; d++) for (g = 0; g < 4; g++) {
+    for (k = 0; k < 2; k++) for (h = 0; h < 3; h++) for (d = 0; d < 2; d++) for (g = 0; g < sizeof(caas) / sizeof(caas[0]); g++) {
         for (i = 0; i < EI_SIZE; i++) ei_r[i] = (u8)(i * 29 + s + 3 * g);
         for (i = 0; i < EI_PSIZE; i++) ei_p[i] = (u8)(i * 13 + m + h);
         for (i = 0; i < EI_FSIZE; i++) ei_f[i] = (u8)(i * 7 + 0x40);
@@ -214,6 +218,11 @@ static void ei_run(const EiCopy *c) {
     pc_r4_install(NULL);
     memcpy(ps1ram + EI_BASE, save_rec, EI_SIZE); memcpy(ps1ram + EI_PLAYER, save_pl, EI_PSIZE);
     memcpy(ps1ram + EI_FLAGS, save_fl, EI_FSIZE); memcpy(ps1ram + EI_STAGE, save_st, 2); memcpy(ps1ram + c->states, save_states, 12);
+    FT_CHECK(memcmp(ps1ram + EI_BASE, save_rec, sizeof(save_rec)) == 0);
+    FT_CHECK(memcmp(ps1ram + EI_PLAYER, save_pl, sizeof(save_pl)) == 0);
+    FT_CHECK(memcmp(ps1ram + EI_FLAGS, save_fl, sizeof(save_fl)) == 0);
+    FT_CHECK(memcmp(ps1ram + EI_STAGE, save_st, sizeof(save_st)) == 0);
+    FT_CHECK(memcmp(ps1ram + c->states, save_states, sizeof(save_states)) == 0);
 }
 
 #endif
