@@ -1494,8 +1494,9 @@ void St00_step_y_shake_countdown_a(StgRec *rec) {
     }
 }
 
-/* Empty body. */
-void func_801134A0(StgRec *rec) {
+/* Entry 3 of D_8011CA48 leaves the record unchanged.
+ * The dispatcher can keep selecting this entry until its index changes. */
+void St00_idle_vertical_shake_sequence(StgRec *actor) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011CA48 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
@@ -1509,8 +1510,9 @@ void St00_dispatch_matrix_motion_phase(StgRec *obj) {
     PS1_FN(StgFn, D_8011CA58[obj->f09])(obj);
 }
 
-/* Empty body. */
-void func_80113520(StgRec *rec) {
+/* Entry 0 of D_8011CA70 leaves the record unchanged.
+ * The next table entry selects Stg_dispatch_state_n. */
+void St00_idle_z_motion_phase(StgRec *actor) {
 }
 
 /* The word at 0x44 = f38.z << 16, state++. */
@@ -1540,8 +1542,9 @@ void St00_dispatch_z_motion_phase(StgRec *obj) {
     PS1_FN(StgFn, D_8011CA70[obj->f09])(obj);
 }
 
-/* Empty body. */
-void func_801135DC(StgRec *rec) {
+/* Entry 0 of D_8011CA8C leaves the record unchanged.
+ * The next table entry selects Stg_dispatch_state_o. */
+void St00_idle_landing_phase(StgRec *actor) {
 }
 
 /* f0C = 0x12, the word at 0x44 = 0, state++. */
@@ -1595,8 +1598,9 @@ void St00_step_y_shake_countdown_b(StgRec *rec) {
     }
 }
 
-/* Empty body. */
-void func_80113724(StgRec *rec) {
+/* Entry 4 of D_8011CA78 leaves the record unchanged.
+ * The dispatcher can keep selecting this entry until its index changes. */
+void St00_idle_landing_sequence(StgRec *actor) {
 }
 
 extern u32 D_8011CA78[];
@@ -1704,8 +1708,9 @@ void St00_step_move_z_two_frames(StgRec *rec) {
     rec->f38.z += 0x20;
 }
 
-/* Empty body. */
-void func_80113B70(StgRec *rec) {
+/* Entry 5 of D_8011CAA0 leaves the record unchanged.
+ * The dispatcher can keep selecting this entry until its index changes. */
+void St00_idle_texture_scroll_sequence(StgRec *actor) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011CAA0 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
