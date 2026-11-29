@@ -1292,10 +1292,11 @@ s32 func_8004B414(u8 *);
 /* Steps actor motion and responds to collision flags.
  * Reads the player and D_801318B8 motion table; updates the record, player and control globals,
  * and calls movement, sound and effect helpers. The actor's game identity is unknown. */
-/* FAKEMATCH(carry-temp, edited body): vertical carries the first bounce-table sample across the gravity and count stores (refused 2026-11-04). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: 12 differing lines (score 755), 796 / 784 B. Left: the hit path's f48/f44 >>= 2 fold into lhu/sll/sra (the original
+ * keeps lh/sra), and the case-0 f46 read sits above the f4E/f0E stores, an order the 11-04 ruling refuses (docs/hard/hard-m7-cgen1g.md). */
 void St05_step_tossed_bounce(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    s16 vertical;
     s32 hit;
     s8 count;
     StgFx *fx;
@@ -1306,10 +1307,9 @@ void St05_step_tossed_bounce(StgRec *rec) {
         func_800322A8((u8 *)rec, 0x16, 0);
         rec->f48 = (s16)(-(rcos(pl->rot.y) * 1024) >> 12);
         rec->f44 = (s16)(-(rsin(pl->rot.y) * 1024) >> 12);
-        vertical = D_801318B8[0];
+        rec->f46 = D_801318B8[0];
         rec->f4E = 0x80;
         rec->f0E = 0;
-        rec->f46 = vertical;
         rec->f0F++;
         pl->fBD |= 0x20;
         Sound_request_mix_fade(0x10);
@@ -1330,7 +1330,6 @@ void St05_step_tossed_bounce(StgRec *rec) {
         Actor_anim_unpack_pose((u8 *)rec);
         *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x128)) = rec->f54;
         Actor_pose_build_yaw((u8 *)rec);
-        /* NEEDED: Y uses the updated velocity. Caching f46 changes 15 lines, 784 to 780 bytes. */
         rec->f46 = (s16)((u16)rec->f46 + (u16)rec->f4E);
         rec->f1C = (s32)((u32)rec->f1C + ((u32)(s32)rec->f44 << 12));
         rec->f24 += (u32)(s32)rec->f48 << 12;
@@ -1356,8 +1355,8 @@ void St05_step_tossed_bounce(StgRec *rec) {
             rec->f0E++;
             /* The signed byte selects a halfword even before this symbol. */
             rec->f46 = *PS1_P(s16, PS1_A(D_801318B8) + (u32)((s32)(s8)rec->f0E * 2));
-            rec->f44 = (rec->f44 * 1024) >> 12;
-            rec->f48 = (rec->f48 * 1024) >> 12;
+            rec->f48 >>= 2;
+            rec->f44 >>= 2;
             fx = (StgFx *)func_80031618();
             if (fx != NULL) {
                 fx->kind = 1;
@@ -1375,6 +1374,9 @@ void St05_step_tossed_bounce(StgRec *rec) {
         pl->fBD &= 0xDF;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", St05_step_tossed_bounce);
+#endif
 
 /* Starts Paprika at the fixed route position, then moves and turns
  * on the scene timeline. Spawns a trail effect near the actor during
