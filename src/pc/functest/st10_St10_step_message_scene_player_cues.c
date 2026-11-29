@@ -13,7 +13,8 @@
 void st10__St10_step_message_scene_player_cues(StgRec *);
 extern u8 D_8011013C[], D_8011014C[];
 extern u8 D_800A395C;
-extern u32 D_80098A58, D_800BC7F0;
+extern u32 D_80098A58;
+extern u32 D_800BC7F0[];
 
 #define RECORD (ps1ram + 0x1C8000)
 #define HANDLER_ADDRESS (PS1_KSEG0_BASE + 0x11040u)
@@ -37,12 +38,12 @@ static CueCall calls[6];
 static unsigned count, next;
 static int clear_phase_on_release;
 
-static void put16(u8 *p, u16 value) {
+static void put16(u8 p[static 2], u16 value) {
     p[0] = (u8)value;
     p[1] = (u8)(value >> 8);
 }
 
-static void put32(u8 *p, u32 value) {
+static void put32(u8 p[static 4], u32 value) {
     put16(p, (u16)value);
     put16(p + 2, (u16)(value >> 16));
 }
@@ -50,7 +51,7 @@ static void put32(u8 *p, u32 value) {
 static void check_image(const CueImage *image) {
     FT_CHECK(memcmp(RECORD, image->record, sizeof image->record) == 0);
     FT_CHECK(memcmp(D_800B51B0, image->player, sizeof image->player) == 0);
-    FT_CHECK(D_800BC7F0 == image->script);
+    FT_CHECK(D_800BC7F0[0] == image->script);
     FT_CHECK(D_800A395C == image->release);
 }
 
@@ -58,7 +59,7 @@ static void expect(const CueImage *image, int kind, long long a, long long b, lo
     calls[count++] = (CueCall){*image, kind, a, b, c, result};
 }
 
-static void converted_position(u8 *pos) {
+static void converted_position(u8 pos[static 6]) {
     put16(pos, 0x8123);
     put16(pos + 2, 0x4567);
     put16(pos + 4, 0xFEDC);
@@ -66,6 +67,7 @@ static void converted_position(u8 *pos) {
 
 static long long observe(int kind, long long a, long long b, long long c) {
     const CueCall *call;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     FT_CHECK(next < count);
     if (next >= count)
@@ -74,7 +76,7 @@ static long long observe(int kind, long long a, long long b, long long c) {
     FT_CHECK(kind == call->kind && a == call->a && b == call->b && c == call->c);
     check_image(&call->image);
     if (kind == FTG_30150)
-        converted_position(D_800B51B0 + 0x438);
+        converted_position((u8 *)&pl->savedPos);
     if (kind == FTG_42314 && clear_phase_on_release)
         RECORD[6] = 0;
     if (kind == CUE_HANDLER)
@@ -91,9 +93,8 @@ static const char *const names[] = {"synthetic_cue_handler"};
 static const Ps1FnTable dispatch = {entries, names, 1, NULL, 0};
 
 static void model(CueImage *image, u32 countdown, u32 flags, int ready, u8 kind, s32 random_value) {
-    u8 *record = image->record;
-    u8 *player = image->player;
-    unsigned phase = record[6];
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    unsigned phase = image->record[6];
 
     if (phase == 0) {
         expect(image, FTG_42238, (intptr_t)D_800B51B0, 0, 0, ready);
@@ -101,46 +102,46 @@ static void model(CueImage *image, u32 countdown, u32 flags, int ready, u8 kind,
             expect(image, FTG_1F1DC, 0, 0, 0, 0);
             expect(image, FTG_E6C0, 0, 0, 0, 0);
             image->script = PS1_A(D_8011014C);
-            put32(record + 0xA4, PS1_A(D_8011013C));
-            player[8] = 3;
-            player[9] = 1;
-            put32(player + 0x428, 0xFF000000);
-            put32(player + 0x42C, 0xFFFF0000);
-            put32(player + 0x430, 0xFEDD0000);
-            player[0xBD] |= 0x10;
-            expect(image, FTG_30150, (intptr_t)(D_800B51B0 + 0x428),
-                   (intptr_t)(D_800B51B0 + 0x438), 0, 0);
-            converted_position(player + 0x438);
-            put16(player + 0x442, 0x800);
-            put16(player + 0x440, 0);
-            put16(player + 0x444, 0);
-            player[0x448] = 0x30;
-            put32(record + 0xC, 10);
-            record[6]++;
+            put32(image->record + 0xA4, PS1_A(D_8011013C));
+            image->player[8] = 3;
+            image->player[9] = 1;
+            put32(image->player + 0x428, 0xFF000000);
+            put32(image->player + 0x42C, 0xFFFF0000);
+            put32(image->player + 0x430, 0xFEDD0000);
+            image->player[0xBD] |= 0x10;
+            expect(image, FTG_30150, (intptr_t)&pl->savedFix,
+                   (intptr_t)&pl->savedPos, 0, 0);
+            converted_position(image->player + 0x438);
+            put16(image->player + 0x442, 0x800);
+            put16(image->player + 0x440, 0);
+            put16(image->player + 0x444, 0);
+            image->player[0x448] = 0x30;
+            put32(image->record + 0xC, 10);
+            image->record[6]++;
             expect(image, FTG_53A08, 1, 0, 0, 0);
         }
     } else if (phase == 1) {
         countdown--;
-        put32(record + 0xC, countdown);
+        put32(image->record + 0xC, countdown);
         if (countdown & 0x80000000u) {
-            player[0x448] = 0x32;
-            record[6]++;
+            image->player[0x448] = 0x32;
+            image->record[6]++;
         }
-    } else if (phase == 2 && (player[0xA7] & 0x80)) {
+    } else if (phase == 2 && (image->player[0xA7] & 0x80)) {
         expect(image, FTG_RAND, 0, 0, 0, random_value);
-        put32(record + 0xC, ((u32)random_value & 31) + 16);
-        record[6]--;
+        put32(image->record + 0xC, ((u32)random_value & 31) + 16);
+        image->record[6]--;
     }
     if ((phase == 1 || phase == 2) && !(flags & 0x80000000u)) {
         image->release = 1;
-        record[0] = 0;
+        image->record[0] = 0;
         expect(image, FTG_42314, (intptr_t)D_800B51B0, 0, 0, 0);
         if (clear_phase_on_release)
-            record[6] = 0;
+            image->record[6] = 0;
     }
-    if (record[6] != 0 && kind != 0xFF) {
+    if (image->record[6] != 0 && kind != 0xFF) {
         expect(image, CUE_HANDLER, (intptr_t)RECORD, 0, 0, 0);
-        record[5] = 0xD3;
+        image->record[5] = 0xD3;
     }
 }
 
@@ -155,7 +156,7 @@ void functest_st10_St10_step_message_scene_player_cues(void) {
     memcpy(saved.record, RECORD, sizeof saved.record);
     memcpy(saved.player, D_800B51B0, sizeof saved.player);
     memcpy(saved_table, D_8011013C, sizeof saved_table);
-    saved.script = D_800BC7F0;
+    saved.script = D_800BC7F0[0];
     saved.release = D_800A395C;
     ft_gen_hook = observe;
     pc_r4_install(&dispatch);
@@ -179,7 +180,7 @@ void functest_st10_St10_step_message_scene_player_cues(void) {
             put32(D_8011013C + 4, HANDLER_ADDRESS);
             memcpy(RECORD, wanted.record, sizeof wanted.record);
             memcpy(D_800B51B0, wanted.player, sizeof wanted.player);
-            D_800BC7F0 = wanted.script;
+            D_800BC7F0[0] = wanted.script;
             D_800A395C = wanted.release;
             D_80098A58 = flags;
             count = next = 0;
@@ -194,7 +195,7 @@ void functest_st10_St10_step_message_scene_player_cues(void) {
     pc_r4_install(NULL);
     ft_gen_hook = old_hook;
     D_80098A58 = saved_flags;
-    D_800BC7F0 = saved.script;
+    D_800BC7F0[0] = saved.script;
     D_800A395C = saved.release;
     memcpy(D_8011013C, saved_table, sizeof saved_table);
     memcpy(D_800B51B0, saved.player, sizeof saved.player);
