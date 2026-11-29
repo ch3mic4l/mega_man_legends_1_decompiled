@@ -430,7 +430,7 @@ int main(int argc, char **argv) {
 ''')
     program = work / "disc_check"
     deps = sorted((build / "chdr/deps").glob("*/*.a"))
-    p = run(["gcc", "-m64", "-std=c17", "-Wall", "-Wextra", "-Werror", "-no-pie", "-Wl,--gc-sections",
+    p = run(["gcc", "-m64", "-std=c17", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-no-pie", "-Wl,--gc-sections",
              "-Isrc/pc/game", "-Isrc/pc/cd", "-Iinclude", "-Isrc/pc/runtime", "-Wl,--wrap=pc_cd_image_read",
              source, archive, chdr, *deps, "-lm", "-o", program], cwd=ROOT)
     assert p.returncode == 0, p.stderr
