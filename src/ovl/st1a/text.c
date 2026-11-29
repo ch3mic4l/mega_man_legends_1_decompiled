@@ -661,9 +661,9 @@ void MainGate_step_opening_cue_12_idle(StgRec *unused) {}
  * D_8012F580 word 39. */
 void MainGate_step_opening_cue_13_idle(StgRec *unused) {}
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80101824(StgRec *unused) {}
+/* The opening cue table selects this empty callback.
+ * D_8012F580 word 41. */
+void MainGate_step_opening_cue_14_idle(StgRec *unused) {}
 
 /* On cue entry, places the linked actor at z = -0x200, sets its yaw to 0x800
  * and clears the scene step. */
@@ -685,17 +685,17 @@ void MainGate_cue_15_place_linked_actor(StgRec *rec) {
     }
 }
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80101884(StgRec *unused) {}
+/* The opening cue table selects this empty callback.
+ * D_8012F580 word 45. */
+void MainGate_step_opening_cue_16_idle(StgRec *unused) {}
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_8010188C(StgRec *unused) {}
+/* The opening cue table selects this empty callback.
+ * D_8012F580 word 47. */
+void MainGate_step_opening_cue_17_idle(StgRec *unused) {}
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80101894(StgRec *unused) {}
+/* The opening cue table selects this empty callback.
+ * D_8012F580 word 49. */
+void MainGate_step_opening_cue_18_idle(StgRec *unused) {}
 
 /* Places the opening scene's slot-11 actor at (0, -1, 0x400) on cue entry
  * and resets its fixed-point position and rotation. Then spawns the four
@@ -725,9 +725,9 @@ void MainGate_cue_19_place_actor_and_spawn_group(StgRec *scene) {
     }
 }
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_8010194C(StgRec *unused) {}
+/* The opening cue table selects this empty callback.
+ * D_8012F580 word 53. */
+void MainGate_step_opening_cue_1A_idle(StgRec *unused) {}
 
 /* On cue entry, spawns three kind-0x1C effects for each actor in slots 14 through 17.
  * Each effect stores its source actor's pool ID. Draws flash mode 0 from age five. */
