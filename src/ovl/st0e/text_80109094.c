@@ -854,7 +854,7 @@ void Stg_lift_carry_player(StgRec *rec) {
 /* Plays sound 0x179 and loads a fixed camera entry (D_800C3560..D_800C3571, D_800C356C = 1) chosen by the stage, then
  * f09++. Also in st13, st14. */
 void Stg_set_camera_by_stage(StgRec *rec) {
-    St13Req *req = (St13Req *)D_800C3558;
+    St0dReq *req = &D_800C3558;
 
     D_800C356C = 1;
     func_8001A050(0x179, &rec->f38);

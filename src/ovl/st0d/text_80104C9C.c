@@ -1,5 +1,6 @@
 /* DATA-OK: decompiled code, not game data. The hex literals are record offsets, flag masks and addresses read from the asm; the 1,024-literal limit is passed only because the file is long and commented. */
 #include "common.h"
+#include "ovl/stage_request.h"
 #include "nearobj.h"
 #include "ps1ptr.h"
 #include "psyq/libgte.h"
@@ -108,19 +109,6 @@ void St0d_place_boat_shop_entry_actors(StgRec *arg0);
 void St0d_cue_clear_flag_2_and_turn_actor(StgRec *arg0);
 void St0d_cue_swap_actor_flag_2(StgRec *arg0);
 void St0d_cue_clear_flag_2_and_set_entry(StgRec *arg0);
-typedef struct {
-    s16 pos[4];  /* 0x00 */
-    s16 dst[4];  /* 0x08, D_800C3560 */
-    u16 h10;     /* 0x10 */
-    u16 ang;     /* 0x12, D_800C356A */
-    s8 mode;     /* 0x14, D_800C356C */
-    s8 b15;      /* 0x15, D_800C356D */
-    u8 b16;      /* 0x16, D_800C356E */
-    u8 b17;      /* 0x17, D_800C356F */
-    u8 b18;      /* 0x18, D_800C3570 */
-    u8 b19;      /* 0x19, D_800C3571 */
-} St0dReq;
-extern u8 D_800C3558[];
 extern u32 D_8010CF54[];
 void Stg_dispatch_f04_b(StgRec *arg0);
 void func_80101BE0(StgRec *arg0);
@@ -1969,12 +1957,12 @@ static inline void St0d_camera_dispatch(StgRec *rec, St0dSceneArgs *scene) {
 
 /* Holds the player during a camera scene, waits for dialogue/fades, then
  * restores control and optionally publishes a camera request before release. */
-/* FAKEMATCH(ps1-split, edited body): pass the two positions as read-only vectors and
- * define the unused fourth camera word on PC (R1/R2, user 2026-11-19). */
+/* FAKEMATCH(ps1-split, edited body): pass the two positions as read-only vectors and define the unused fourth camera word on PC (R1/R2, user 2026-11-19). */
 void Stg_camera_scene_step(void *object, void *args) {
     StgRec *rec = object;
     St0dSceneArgs *scene = args;
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    void *player_object = D_800B51B0;
+    PL_WORK *player = player_object;
     s32 turn;
     switch (rec->f09) {
     case 0:
@@ -2016,6 +2004,7 @@ void Stg_camera_scene_step(void *object, void *args) {
         }
         break;
     case 2:
+        /* One dispatch after a combined guard changes 55 linked lines (996/1064 B). */
         if (scene->message != 0x7fffffff) {
             if (D_80098A58 & 0x08000000) break;
             St0d_camera_dispatch(rec, scene);
@@ -2040,6 +2029,7 @@ void Stg_camera_scene_step(void *object, void *args) {
         u32 set_flag = scene->on_release;
         if (set_flag != 0x7fffffff) {
             u32 flag = scene->condition;
+            /* One release call after a combined guard changes 22 linked lines (1052/1064 B). */
             if (flag != 0x7fffffff) {
                 if (Sce_flag_test(flag)) func_8001DA8C(scene->on_release);
             } else {
@@ -2049,7 +2039,7 @@ void Stg_camera_scene_step(void *object, void *args) {
         if (scene->latch == 1) {
             u32 address = scene->camera;
             if (address != 0x7fffffff) {
-                St0dReq *request = (St0dReq *)D_800C3558;
+                St0dReq *request = &D_800C3558;
                 s16 angle; /* Widening the camera angle changes one linked instruction. */
                 request->mode = PS1_P(St0dCamEnt, scene->camera)->mode;
                 request->b16 = PS1_P(St0dCamEnt, scene->camera)->b9;
@@ -2063,7 +2053,10 @@ void Stg_camera_scene_step(void *object, void *args) {
                 request->b18 = 2;
                 request->ang = angle;
             }
-            func_80031824((u8 *)rec);
+            {
+                void *actor = rec;
+                func_80031824(actor);
+            }
         } else {
             scene->latch = 1;
             rec->f09 = 0;

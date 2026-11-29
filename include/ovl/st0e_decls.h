@@ -1,6 +1,8 @@
 #ifndef OVL_ST0E_DECLS_H
 #define OVL_ST0E_DECLS_H
 
+#include "ovl/stage_request.h"
+
 #include "common.h"
 #include "ps1ptr.h"
 #include "ovl/stgrec.h"
@@ -57,15 +59,6 @@ typedef struct {
     u32 list; /* 0x08: the PS1 address of the StgSpawnEnt list */
 } StgSpawnHdr;
 PS1_LAYOUT(StgSpawnHdr, 12);
-/* The request record at D_800C3558 (PS1-layout, the same bytes as st0d's St0dReq). */
-typedef struct {
-    u8 pad00[0x15];
-    s8 b15;      /* 0x15, D_800C356D */
-    u8 pad16[0x2];
-    u8 b18;      /* 0x18, D_800C3570 */
-    u8 b19;      /* 0x19, D_800C3571 */
-} St13Req;
-PS1_LAYOUT(St13Req, 0x1A);
 extern u32 D_8008CE74;
 extern u32 D_80098844;
 extern u32 D_80098928;
@@ -83,7 +76,6 @@ extern u32 D_800B5334;
 extern s8 D_800C1B61[];
 extern s8 D_800C1B62[];
 extern u16 D_800C1C84;
-extern u8 D_800C3558[];
 extern s16 D_800C3560[];
 extern s16 D_800C3562[];
 extern s16 D_800C3564[];
