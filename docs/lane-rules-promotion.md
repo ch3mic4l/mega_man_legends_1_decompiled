@@ -185,7 +185,8 @@ Shifts, asm and compiler settings:
 - [P6] Lints: devicelint accepts in a marked function only its classes' rules (D17 flags an excluded or unknown class); formlint still
   runs; `tools/fakematch.py --check` checks markers and functests (`--check --range BASE`, and `make hygiene`); the body comparison runs
   in range mode only.
-- [P7] A post-promotion edit may follow a shared-header member rename in the same range (also `[0]` → scalar at the same offset and
+- [P7] A post-promotion edit may follow a member rename in a shared header or of a struct, union or typedef declared at file scope in
+  the unit's own source file (user 2026-11-29 09:4x), in the same range (also `[0]` → scalar at the same offset and
   width), every use updated, PS1 bytes unchanged. `tools/fakematch.py` proves it (rename-only proof: struct/union member renames only,
   identifier pairs, every use a member declarator or `.x`/`->x` access, under both preprocessors); a refused rename goes in its own commits.
 - [P8] `make progress` counts the tier apart and credits it in the %.

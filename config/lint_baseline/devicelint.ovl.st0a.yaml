@@ -1,0 +1,12 @@
+
+# Split alias diagnostics at master 7ea5e3a3cd6567c4c8f067c1682533fb666d354f.
+- id: "bl-devicelint-split-alias-ovl.st0a-St0a_step_homing_object_fall-1"
+  kind: "baseline"
+  tool: "devicelint"
+  rule: "D17 fakematch-marker"
+  file: "src/ovl/st0a/text_8010F1F0.c"
+  function: "St0a_step_homing_object_fall"
+  text: "FAKEMATCH(ps1-split) uses unregistered alias STG_SET_BYTE_PAIR_HALF for PS1_SET_BYTE_PAIR_HALF: `STG_SET_BYTE_PAIR_HALF`"
+  body_sha256: "d69d23b0038bd5460815326cf0cc2aff8072767d3a38a0bbd56a2fa1d138c1d7"
+  base: "7ea5e3a3cd6567c4c8f067c1682533fb666d354f"
+  ruling: "user 2026-11-26 Baseline them"
