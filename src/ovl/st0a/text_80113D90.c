@@ -12,7 +12,7 @@
 #include "playerpos.h"
 #include "plwork.h"
 #include "gamehelpers.h"
-void func_80113A68(StgRec *);
+void Stg_dispatch_fading_particle_state(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 void Stg_leash_obj_hover(StgRec *);
@@ -173,7 +173,7 @@ void Stg_near_actor_release(StgRec *arg0);
 extern u32 D_80115F20[];
 void Stg_idle_run(StgRec *arg0);
 extern u8 D_80115F30[][16];
-s32 func_801072E0(s32);
+s32 Stg_near_stand_anim(s32);
 void Stg_idle_wait_start(StgRec *arg0);
 s32 Stg_near_action_anim(s32);
 void Stg_idle_wait(StgRec *arg0);
@@ -312,7 +312,6 @@ void Stg_dispatch_and_queue_contact(ObjHdr *h);
 void Stg_particle_start(StgRec *arg0);
 void St0a_defer_record_48_free_3A48(StgRec *arg0);
 extern u32 D_80116574[];
-void func_80113A68(StgRec *arg0);
 void Stg_particle_emitter_run(ObjHdr *h);
 extern u32 D_80116580[];
 void St0a_dispatch_sprite_fx(ObjHdr *arg0);

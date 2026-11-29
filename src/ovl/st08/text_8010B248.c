@@ -133,7 +133,7 @@ void Stg_near_actor_release(StgRec *arg0);
 extern u32 D_801138A4[];
 void Stg_dispatch_state(StgRec *arg0);
 extern u8 D_801138B4[][16];
-s32 func_8010545C(s32);
+s32 Stg_near_stand_anim(s32);
 void Stg_idle_wait_start(StgRec *arg0);
 s32 Stg_near_action_anim(s32);
 void Stg_idle_wait(StgRec *arg0);
@@ -268,7 +268,7 @@ void Stg_actor_run_state_queue_shadow(ObjHdr *h);
 void St08_defer_record_3C0_free_88EC(StgRec *arg0);
 void Stg_walker_enter_step(StgRec *arg0);
 extern u32 D_80113FC4[];
-void func_80109710(ObjHdr *arg0);
+void Stg_dispatch_track_actor_state(ObjHdr *arg0);
 void Stg_track_actor_tilt_to_ground(StgRec *, s32);
 void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_80113FD4[];
@@ -1007,8 +1007,9 @@ void St08_run_trial_thrown_object(ObjHdr *h) {
 
 extern u32 D_801140FC[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_801140FC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8010CB78(ObjHdr *hdr) {
+/* Dispatch the tile cube by f08. The state table waits on the event flag
+ * and switches between the flattened and restored tile shapes. */
+void Stg_dispatch_tile_cube_state(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_801140FC[obj->f08])(obj);
 }
@@ -1732,9 +1733,9 @@ void Stg_chance_event_step(StgRec *r) {
     }
 }
 
-/* Returns func_80031EF0(&rec + 0x38, ((f03 << 10) - 0x400) & 0xC00, 0x1FF, &pl->pos, pl->f56, 0x1FF). */
+/* Returns Bearing_in_opposed_windows_svec(&rec + 0x38, ((f03 << 10) - 0x400) & 0xC00, 0x1FF, &pl->pos, pl->f56, 0x1FF). */
 u8 Stg_player_in_reach(StgRec *r, StgRec *pl) {
-    return func_80031EF0((SVECTOR *)&r->f38, ((r->f03 << 10) - 0x400) & 0xC00, 0x1FF, (SVECTOR *)&pl->pos, pl->f56, 0x1FF);
+    return Bearing_in_opposed_windows_svec((SVECTOR *)&r->f38, ((r->f03 << 10) - 0x400) & 0xC00, 0x1FF, (SVECTOR *)&pl->pos, pl->f56, 0x1FF);
 }
 
 /* Stg_selected_react: if obj (a stage record) is the player's current selection (D_800B5334 holds its address) it picks a reaction from the flag byte f0C and returns 1,

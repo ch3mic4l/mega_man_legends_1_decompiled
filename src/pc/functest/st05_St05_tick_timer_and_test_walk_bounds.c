@@ -4,7 +4,7 @@
  * lh +0x18; v = (+0x56 + 0x200) & 0xFFF; jal St05_is_outside_walk_bounds(x +0x14, z +0x18, v / 0x400); nonzero: lhu s (reloaded), & 0xFFF7, sh.
  * The callee is a same-file double (FUNCTEST_OVL_DOUBLES, ft_hook_st05_phase_obj): the hook checks its arguments and the window at the
  * call, rewrites the flags (so the reload after the call shows) and answers 0, 1 or another nonzero value. The test calls the real
- * function (`__real_st05__St05_tick_timer_and_test_walk_bounds`): its own double, for func_80119188's test, would report to the hook instead. */
+ * function (`__real_st05__St05_tick_timer_and_test_walk_bounds`): its own double, for St05_step_phase_object_modes's test, would report to the hook instead. */
 #include "functest.h"
 #include "wraps.h"
 #include "runtime.h"

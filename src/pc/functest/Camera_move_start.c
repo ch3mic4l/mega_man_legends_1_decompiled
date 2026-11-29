@@ -198,7 +198,7 @@ static void run_stg_anim(u32 cur_yaw_word) {
     wr16(REC + 0x18, 50);
     wr16(REC + 0x56, 0x123);  /* f56: copied to the +0x348 group's +4 */
     ps1ram[REC + 0xAC] = 0x5C;
-    ps1ram[REC + 0x02] = 0x11; /* func_80107C94(0x11) = 1 */
+    ps1ram[REC + 0x02] = 0x11; /* Stg_near_stand_anim(0x11) = 1 */
     ps1ram[REC + 0x348 + 3] = 4; /* the counter */
     ps1ram[SCENE] = 0x12;
     ps1ram[SCENE + 1] = 0x34;
@@ -216,7 +216,7 @@ static void run_stg_anim(u32 cur_yaw_word) {
     FT_CHECK(rd32(0x00098674u) == 0x34);
     FT_CHECK(ps1ram[REC + 0x348 + 4] == 0x23 && ps1ram[REC + 0x348 + 5] == 0x01); /* f56 */
     FT_CHECK(ps1ram[REC + 0x348 + 2] == 0x5C);    /* the old +0xAC */
-    FT_CHECK(ps1ram[REC + 0xAC] == 1);            /* func_80107C94(0x11) */
+    FT_CHECK(ps1ram[REC + 0xAC] == 1);            /* Stg_near_stand_anim(0x11) */
     FT_CHECK(ps1ram[REC + 0x348 + 3] == 5);       /* the counter stepped */
 }
 

@@ -490,7 +490,7 @@ void St02_cue_link28_actor_mode_5(StgHdlRec *scene) {
     }
 }
 
-StgFx *func_80105724(u32, s32, s32, s32, u8);
+StgFx *Stg_fx7_spawn(u32, s32, s32, s32, u8);
 extern s32 D_800BBCC4;
 extern s32 D_800BBCC8;
 extern s16 D_800BBCE0;
@@ -530,7 +530,7 @@ void Stg_step_scene_start_fx7(StgHdlRec *scene) {
         Stg_fx_follow_spawn(((StgRec *)scene)->f30, 0x3E8, 0, -0x1F4);
     }
     if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7) == 7) {
-        func_80105724(((StgRec *)scene)->f30, 0x190, -0x64, 0x12C, 1U);
+        Stg_fx7_spawn(((StgRec *)scene)->f30, 0x190, -0x64, 0x12C, 1U);
     }
 }
 
@@ -594,7 +594,7 @@ void St02_step_flight_effect_handoff(StgHdlRec *scene) {
         Stg_fx_follow_spawn(*(u32 *)((u8 *)scene + 0x30), 0x3E8, 0, -0x1F4); /* PS1-layout */
     }
     if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7) == 7) {
-        func_80105724(((StgRec *)scene)->f30, 0x190, -0x64, 0x12C, 1);
+        Stg_fx7_spawn(((StgRec *)scene)->f30, 0x190, -0x64, 0x12C, 1);
     }
 }
 
@@ -668,7 +668,7 @@ void St02_flight_scene_9_set_layer_flags(StgHdlRec *scene) {
 }
 
 /* When f10 == 0: clears bit 1 of the byte at f24, the record at f28 gets f09 = 2 and state = 0; D_800BBB38 = 0, D_800BBAC8 = 3, D_800BBA90 = 3.
- * Whenever the low three bits of the halfword at scratchpad 0x2 are all set: func_80105724(f30, 0x190, -0x64, 0x12C, 1). */
+ * Whenever the low three bits of the halfword at scratchpad 0x2 are all set: Stg_fx7_spawn(f30, 0x190, -0x64, 0x12C, 1). */
 /* The original comment's bit 1 is mask 0x02. */
 void St02_flight_scene_A_set_actor_and_layer_flags(StgHdlRec *scene) {
     StgRec *rec;
@@ -683,7 +683,7 @@ void St02_flight_scene_A_set_actor_and_layer_flags(StgHdlRec *scene) {
         D_800BBA90 = 3;
     }
     if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7) == 7) {
-        func_80105724(((StgRec *)scene)->f30, 0x190, -0x64, 0x12C, 1);
+        Stg_fx7_spawn(((StgRec *)scene)->f30, 0x190, -0x64, 0x12C, 1);
     }
 }
 
@@ -736,12 +736,12 @@ void Stg_scene_effect_step(StgHdlRec *scene) {
     effect_offset = &D_800BBC02;
     *effect_offset -= 6;
     if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7) == 7) {
-        func_80105724(((StgRec *)scene)->f30, 0x190, -0x64, 0x12C, 1);
+        Stg_fx7_spawn(((StgRec *)scene)->f30, 0x190, -0x64, 0x12C, 1);
     }
 }
 
 /* When f10 == 0: the record at f30 gets f1C = f20 = f24 = 0, f09 = 3 and state = 0; D_800BBC02 = -0x80.
- * Whenever the low three bits of the halfword at scratchpad 0x2 are all set: func_80105724(f30, 0x190, -0x64, 0x12C, 1). */
+ * Whenever the low three bits of the halfword at scratchpad 0x2 are all set: Stg_fx7_spawn(f30, 0x190, -0x64, 0x12C, 1). */
 void St02_step_flight_actor_effect_cue(StgHdlRec *scene) {
     StgRec *rec;
 
@@ -755,7 +755,7 @@ void St02_step_flight_actor_effect_cue(StgHdlRec *scene) {
         D_800BBC02 = -0x80;
     }
     if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7) == 7) {
-        func_80105724(((StgRec *)scene)->f30, 0x190, -0x64, 0x12C, 1);
+        Stg_fx7_spawn(((StgRec *)scene)->f30, 0x190, -0x64, 0x12C, 1);
     }
 }
 
@@ -763,7 +763,7 @@ extern u16 D_800BBC00;
 
 /* Flight scene row 22 resets its linked actor and effect counters at frame zero.
  * Ramp the counters from frame 0x73, then emit effect 7 on each eighth
- * scratchpad tick through func_80105724. */
+ * scratchpad tick through Stg_fx7_spawn. */
 void St02_step_flight_reset_and_effect_ramp(StgHdlRec *scene) {
     StgRec *rec;
     u16 *ramp_counter;
@@ -789,11 +789,11 @@ void St02_step_flight_reset_and_effect_ramp(StgHdlRec *scene) {
         D_800BBC02 = D_800BBC02 + 0x21;
     }
     if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7) == 7) {
-        func_80105724(((StgRec *)scene)->f30, 0x190, -0x64, 0x12C, 1);
+        Stg_fx7_spawn(((StgRec *)scene)->f30, 0x190, -0x64, 0x12C, 1);
     }
 }
 
-/* D_800BBC00 += 0x16. Whenever the low three bits of the halfword at scratchpad 0x2 are all set: func_80105724(f30, 0x190, -0x64, 0x12C, 1). */
+/* D_800BBC00 += 0x16. Whenever the low three bits of the halfword at scratchpad 0x2 are all set: Stg_fx7_spawn(f30, 0x190, -0x64, 0x12C, 1). */
 void St02_step_flight_accelerated_effect_ramp(StgHdlRec *h) {
     StgRec *rec = (StgRec *)h;
     StgRec *self;
@@ -803,15 +803,15 @@ void St02_step_flight_accelerated_effect_ramp(StgHdlRec *h) {
     ctr = &D_800BBC00;
     *ctr = *ctr + 0x16;
     if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x02)) & 7) == 7) {
-        func_80105724(self->f30, 0x190, -0x64, 0x12C, 1);
+        Stg_fx7_spawn(self->f30, 0x190, -0x64, 0x12C, 1);
     }
 }
 
-/* Whenever the low three bits of the halfword at scratchpad 0x2 are all set: func_80105724(f30, 0x190, -0x64, 0x12C, 1). */
+/* Whenever the low three bits of the halfword at scratchpad 0x2 are all set: Stg_fx7_spawn(f30, 0x190, -0x64, 0x12C, 1). */
 void St02_flight_scene_C_2_spawn_fx7(StgHdlRec *scene) {
     StgRec *scene_rec = (StgRec *)scene;
     if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x02)) & 7) == 7) {
-        func_80105724(scene_rec->f30, 0x190, -0x64, 0x12C, 1);
+        Stg_fx7_spawn(scene_rec->f30, 0x190, -0x64, 0x12C, 1);
     }
 }
 
@@ -1464,7 +1464,7 @@ void func_80102450(StgRec *rec) {}
 extern u32 D_801074E4[];
 
 /* Calls the handler D_801074E4[state] with the record, copies f46, f4A, f4E to f54, f56, f58, then func_80030150(rec + 0x1C, rec + 0x14).
- * Whenever the low two bits of the halfword at scratchpad 0x2 are both set: func_80105724(rec, 0x190, -0x64, 0, 1) and func_80105724(rec, -0x190, -0x64, 0xC8, 1). */
+ * Whenever the low two bits of the halfword at scratchpad 0x2 are both set: Stg_fx7_spawn(rec, 0x190, -0x64, 0, 1) and Stg_fx7_spawn(rec, -0x190, -0x64, 0xC8, 1). */
 void Stg_scene_step_spinning_actor(StgRec *rec) {
     s32 angle_x, angle_y, angle_z; /* s32 temporaries keep the signed halfword loads */
     PS1_FN(StgFn, D_801074E4[rec->state])(rec);
@@ -1476,8 +1476,8 @@ void Stg_scene_step_spinning_actor(StgRec *rec) {
     rec->f58 = angle_z;
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
     if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3) == 3) {
-        func_80105724(PS1_A(rec), 0x190, -0x64, 0, 1);
-        func_80105724(PS1_A(rec), -0x190, -0x64, 0xC8, 1);
+        Stg_fx7_spawn(PS1_A(rec), 0x190, -0x64, 0, 1);
+        Stg_fx7_spawn(PS1_A(rec), -0x190, -0x64, 0xC8, 1);
     }
 }
 
@@ -1492,7 +1492,7 @@ void St02_init_actor_half_turn_y(StgRec *rec) {
 
 void St02_spawn_kind_0D_at_offset(StgRec *rec, s32 offset_x, s32 offset_y, s32 offset_z);
 
-/* f0C++ (a byte). While the signed f0C >= 0x46 and f0C is odd: func_80105724(rec, x, 0x1F4, 0x190, 0) for x = 0, -0x64, 0x64.
+/* f0C++ (a byte). While the signed f0C >= 0x46 and f0C is odd: Stg_fx7_spawn(rec, x, 0x1F4, 0x190, 0) for x = 0, -0x64, 0x64.
  * When f0C == 0x5A: St02_spawn_kind_0D_at_offset(rec, 0, 0x1F4, 0x258). When f0C == 0x64: f0C = 0x32, state++. Always f24 += 0xA00000 and f20 += 0xA0000. */
 void St02_scene_step_actor_pre_departure(StgRec *rec) {
     u32 t;
@@ -1501,9 +1501,9 @@ void St02_scene_step_actor_pre_departure(StgRec *rec) {
     *(u8 *)&rec->f0C = t;
     if ((s8)t >= 0x46) {
         if (t & 1) {
-            func_80105724(PS1_A(rec), 0, 0x1F4, 0x190, 0);
-            func_80105724(PS1_A(rec), -0x64, 0x1F4, 0x190, 0);
-            func_80105724(PS1_A(rec), 0x64, 0x1F4, 0x190, 0);
+            Stg_fx7_spawn(PS1_A(rec), 0, 0x1F4, 0x190, 0);
+            Stg_fx7_spawn(PS1_A(rec), -0x64, 0x1F4, 0x190, 0);
+            Stg_fx7_spawn(PS1_A(rec), 0x64, 0x1F4, 0x190, 0);
         }
     }
     if ((s8)rec->f0C == 0x5A) {
@@ -1526,9 +1526,9 @@ void Stg_scene_step_actor_departure(StgRec *actor) {
     }
     actor->f24 += 0xA00000;
     if (actor->f0C & 1) { /* reread: caching f0C changes 12 lines (180 -> 172 B) */
-        func_80105724(PS1_A(actor), 0, 0x1F4, 0x12C, 0);
-        func_80105724(PS1_A(actor), -0x64, 0x1F4, 0x12C, 0);
-        func_80105724(PS1_A(actor), 0x64, 0x1F4, 0x12C, 0);
+        Stg_fx7_spawn(PS1_A(actor), 0, 0x1F4, 0x12C, 0);
+        Stg_fx7_spawn(PS1_A(actor), -0x64, 0x1F4, 0x12C, 0);
+        Stg_fx7_spawn(PS1_A(actor), 0x64, 0x1F4, 0x12C, 0);
     }
 }
 
@@ -1547,8 +1547,8 @@ void Stg_scene_step_ascending_actor(StgRec *actor) {
 
     PS1_FN(StgFn, D_801074F4[actor->state])(actor);
     if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3) == 3) {
-        func_80105724(PS1_A(actor), 0x190, -0x64, 0, 1);
-        func_80105724(PS1_A(actor), -0x190, -0x64, 0xC8, 1);
+        Stg_fx7_spawn(PS1_A(actor), 0x190, -0x64, 0, 1);
+        Stg_fx7_spawn(PS1_A(actor), -0x190, -0x64, 0xC8, 1);
     }
     angle_x = actor->f46;
     angle_y = actor->f4A;

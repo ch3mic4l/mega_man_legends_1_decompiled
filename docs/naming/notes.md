@@ -1486,3 +1486,9 @@ All six 64-B full-extent copies (`tools/families.py --extent`, family 264 at BAS
 ## m7-stgfam5plus5 r1: st1a individually evidenced wrappers
 
 ## m7-stgsingle30 r1 new singleton names
+
+## m7-namepass1 r1
+
+Stage dispatchers were named from each linked handler table and its callers. For the 60-byte copies, every instruction agrees after masking the two table-address immediates. The per-overlay naming rows identify the tables and the behaviors that distinguish them. Eleven stand-animation helpers were named after verifying identical linked bytes without masks. Two other copies retain address names after existing caller form findings came into range. They return animation index 1 for kind byte 0x11 and 0 otherwise. The earlier m7-stgname15 proposals already have names at the in-scope linked addresses.
+
+The stage 03 forest actor proposal remains in [st03.md](st03.md#m7-namepass1-r1). Its D7 finding requires a separate ruling or repair.

@@ -160,7 +160,7 @@ extern u32 D_8011E398[];
 void St09_dispatch_sprite_fx(ObjHdr *arg0);
 void Stg_sprite_fx_fade_shrink(StgRec *arg0);
 extern u32 D_8011E3AC[];
-void func_801170B0(StgRec *arg0);
+void Stg_dispatch_block_pair_cycle(StgRec *arg0);
 void func_801171FC(StgRec *arg0);
 void func_80117204(StgRec *arg0);
 extern u32 D_8011E3BC[];

@@ -328,3 +328,4 @@ St09_dispatch_sprite_fx = 0x80116BD8; // type:func
 St09_dispatch_three_tile_trigger_offsets = 0x8011720C; // type:func
 St09_dispatch_vram_strip_scroll = 0x80117488; // type:func
 St09_dispatch_watch = 0x80117878; // type:func
+Stg_dispatch_block_pair_cycle = 0x801170B0; // type:func
