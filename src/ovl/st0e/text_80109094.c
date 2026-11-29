@@ -1594,9 +1594,8 @@ typedef struct {
 } St0eModelTableEntry;
 PS1_LAYOUT(St0eModelTableEntry, 12);
 
-/* FAKEMATCH(ps1-split, edited body): registered packed reads and stores (2026-11-19).
- * One word each for the model address at 0x14, tile at 0x44 and node at 0x0C.
- * The PC uses the declared fields and evaluates the IDX load once. */
+/* The PC uses the declared fields and evaluates the IDX load once. */
+/* FAKEMATCH(ps1-split, edited body): registered word operations at +0x14, +0x44 and +0x0C (2026-11-19). */
 void Stg_init_flagged_model_effect(StgRec *rec) {
     St0eFlaggedModelEffect *effect = (St0eFlaggedModelEffect *)rec;
     StgPos col; /* The original passes a stack copy of the table colour. */
