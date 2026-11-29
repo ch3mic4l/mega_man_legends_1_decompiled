@@ -324,9 +324,11 @@ STATIC_ASSERT(STG_OFF(Shl09MatrixRec, matrix) == 0x8C, shl09_matrix_off_8c);
 STATIC_ASSERT(STG_OFF(Shl09MatrixRec, fAC) == 0xAC, shl09_matrix_off_ac);
 STATIC_ASSERT(STG_OFF(Shl09MatrixRec, fBC) == 0xBC, shl09_matrix_off_bc);
 
-/* FAKEMATCH(ps1-split, parked-const, edited body): the signed selector and the matrix
- * pad word use the registered split macros (2026-11-19). The scale-row stride stays
- * in a local for the three loads (parked constant, 2026-11-01). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: MATCH as written (linked, m7-promo5 r1) with the ps1-split macros PS1_RESIDUE, PS1_GET_S8_SCALAR and PS1_SET_MATRIX_PAD_WORD and the matrix as
+ * the Shl09MatrixRec kind type's declared field at 0x8C (form 2, no longer a view over f8C..fA8). Held on one question, as shl_05 Shl05_initialize_shot: the
+ * signed player byte +0x53C indexes the three 8-row tables, and no write path proves it 0..7. The PS1 build is INCLUDE_ASM; functest
+ * shl_09_Shl09_update_attachment_matrix. */
 void Shl09_update_attachment_matrix(StgRec *rec) {
     MATRIX player_matrix;
     SVECTOR offset;
@@ -334,7 +336,6 @@ void Shl09_update_attachment_matrix(StgRec *rec) {
     VECTOR vector;
     MATRIX *effect_matrix;
     s32 level;
-    s32 scale_stride;
     s32 contact_value;
 
     PS1_RESIDUE(offset.pad);
@@ -365,31 +366,26 @@ void Shl09_update_attachment_matrix(StgRec *rec) {
     offset.vy = 0x1000;
     offset.vz = 0;
     ApplyMatrix(effect_matrix, &offset, &vector);
-    offset.vx = (s32)((u32)vector.vx * 0x50u) >> 4;
-    offset.vy = (s32)((u32)vector.vy * 0x50u) >> 4;
-    offset.vz = (s32)((u32)vector.vz * 0x50u) >> 4;
-    /* Translate each signed displacement in PS1 RAM, including levels outside 0..7. */
-    vector.vx = ((u32)attachment_pos.x << 16) + ((u32)offset.vx << 8) *
-                *PS1_P(s32, PS1_A(Shl09_attachment_offsets) + level * sizeof(s32));
-    vector.vy = ((u32)attachment_pos.y << 16) + ((u32)offset.vy << 8) *
-                *PS1_P(s32, PS1_A(Shl09_attachment_offsets) + level * sizeof(s32));
-    vector.vz = ((u32)attachment_pos.z << 16) + ((u32)offset.vz << 8) *
-                *PS1_P(s32, PS1_A(Shl09_attachment_offsets) + level * sizeof(s32));
+    offset.vx = (vector.vx * 0x50) >> 4;
+    offset.vy = (vector.vy * 0x50) >> 4;
+    offset.vz = (vector.vz * 0x50) >> 4;
+    vector.vx = (s32)((u32)attachment_pos.x << 16) + (s32)((u32)offset.vx << 8) * Shl09_attachment_offsets[level];
+    vector.vy = (s32)((u32)attachment_pos.y << 16) + (s32)((u32)offset.vy << 8) * Shl09_attachment_offsets[level];
+    vector.vz = (s32)((u32)attachment_pos.z << 16) + (s32)((u32)offset.vz << 8) * Shl09_attachment_offsets[level];
     offset.vx = vector.vx >> 16;
     offset.vy = vector.vy >> 16;
     offset.vz = vector.vz >> 16;
-    scale_stride = sizeof(ShlScaleRow);
-    vector.vx = (u32)PS1_P(ShlScaleRow, PS1_A(Shl09_attachment_scales) + level * scale_stride)->xz + 0x1000;
-    vector.vz = (u32)PS1_P(ShlScaleRow, PS1_A(Shl09_attachment_scales) + level * scale_stride)->xz + 0x1000;
-    vector.vy = (u32)PS1_P(ShlScaleRow, PS1_A(Shl09_attachment_scales) + level * scale_stride)->y + 0x1000;
+    vector.vx = Shl09_attachment_scales[level].xz + 0x1000;
+    vector.vz = Shl09_attachment_scales[level].xz + 0x1000;
+    vector.vy = Shl09_attachment_scales[level].y + 0x1000;
     ScaleMatrix(effect_matrix, &vector);
-    Nearobj_append_pair((u8 *)&offset,
-                       *PS1_P(s32, PS1_A(Shl09_attachment_radii) + level * sizeof(s32)), (u8 *)&rec->pos,
-                       *PS1_P(s32, PS1_A(Shl09_attachment_radii) + level * sizeof(s32)),
-                       0x200, 0x4000, rec->f01, (u8 *)&rec->fBC /* the callee writes its results from here (fBC..fC3) */, contact_value | 0x28000000, 0, 0x80);
+    Nearobj_append_pair((u8 *)&offset, Shl09_attachment_radii[level], (u8 *)&rec->pos, Shl09_attachment_radii[level], 0x200, 0x4000, rec->f01, (u8 *)&rec->fBC /* the callee writes its results from here (fBC..fC3) */, contact_value | 0x28000000, 0, 0x80);
     STG_SET_HALF_PAIR(rec->fBC, rec->fBE, 0, 0);
     rec->fC0 = 0;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/shl_09/nonmatchings/text", Shl09_update_attachment_matrix);
+#endif
 
 extern s32 Shl09_flying_contact_values[];
 extern s32 Shl09_forward_radii[];
