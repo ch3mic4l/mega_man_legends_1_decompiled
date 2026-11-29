@@ -8,7 +8,7 @@ Live-claim test: read-only `servbot ls --all --json`, all six lane claim files p
 
 | Row | Function / unit | Bytes | BASE lines / score | Permuter best | Outcome / new class |
 |---|---|---:|---|---|---|
-| P035 | `st05:St05_step_ground_wave` | 440 | 1 differing line (score 5) | no improved output; imported start linked 1 lines / score 5 | Normal-unit linked MATCH with the current body. The full-unit line is placement drift. Early flag address, low-RAM view and residue copy still require a legal form. FUNCTIONAL / C. |
+| P035 | `st05:St05_step_ground_wave` | 440 | 1 differing line (score 5) | no improved output; imported start linked 1 lines / score 5 | Normal-unit linked MATCH with the current body. The full-unit line is placement drift. At the time, the early flag address, low-RAM view and residue copy required a legal form. Current tier: [FAKEMATCH](hard-m7-permimport1.md) in `6433b4f8c9` (440 B, linked MATCH). |
 | P036 | `st05:Stg_spawn_player_orbit_shot` | 368 | 5 differing lines (score 25) | no improved output; imported start linked 14 lines / score 70 | Attempt complete: nonzero linked result; retains FUNCTIONAL / C. |
 | P118 | `st13:Stg_ground_obj_run` | 828 | 5 differing lines (score 25) | no improved output; imported start linked 5 lines / score 25 | Normal-unit linked MATCH with the current body. The full-unit lines are placement drift. Overlapping tail stores and the incompatible position view still require a legal form. FUNCTIONAL / C. |
 | P165 | `st1a:Stg_colour_fade_step` | 436 | 8 differing lines (score 40) | score 0; linked 0 lines / score 0 (seed 1) | Refused hit: incompatible callee return prototype (P5); linked MATCH, retains FUNCTIONAL / C. |
