@@ -2235,7 +2235,7 @@ void St00_init_tracked_scene_actor(StgRec *obj) {
     obj->f08++;
 }
 
-/* Entry 0 of D_8011C7DC leaves the record unchanged.
+/* Entry 0 of St00_tracked_scene_actor_mode_handlers leaves the record unchanged.
  * The next table entry selects Stg_dispatch_state_i. */
 void St00_idle_tracked_scene_actor_mode(StgRec *actor) {}
 
@@ -2300,10 +2300,10 @@ void Stg_dispatch_state_i(StgRec *obj) {
     PS1_FN(StgFn, D_8011C7C4[obj->state])(obj);
 }
 
-extern u32 D_8011C7DC[];
-/* Object step: runs the handler D_8011C7DC[f09] on obj, then func_80030150, func_80032488 and func_8002C8CC (0x32, 0x2AB). */
+extern u32 St00_tracked_scene_actor_mode_handlers[];
+/* Object step: runs the handler St00_tracked_scene_actor_mode_handlers[f09] on obj, then func_80030150, func_80032488 and func_8002C8CC (0x32, 0x2AB). */
 void St00_step_tracked_scene_actor_mode(StgRec *obj) {
-    PS1_FN(StgFn, D_8011C7DC[obj->f09])(obj);
+    PS1_FN(StgFn, St00_tracked_scene_actor_mode_handlers[obj->f09])(obj);
     func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
     func_80032488(obj);
     func_8002C8CC((u8 *)obj, 0x32, 0x2AB, 0);
@@ -2426,11 +2426,11 @@ void Stg_start_animation_13(StgRec *rec) {
     }
 }
 
-extern u32 D_8011C7FC[];
-/* Object step (f08 != 0): runs the handler D_8011C7FC[f09] on obj, then func_80030150, func_8002C8CC (0x190, 0x200) and
+extern u32 St00_fixed_pose_scene_actor_mode_handlers[];
+/* Object step (f08 != 0): runs the handler St00_fixed_pose_scene_actor_mode_handlers[f09] on obj, then func_80030150, func_8002C8CC (0x190, 0x200) and
  * func_80032488. Called by Stg_init_or_step_object_c. */
 void St00_step_fixed_pose_scene_actor_mode(StgRec *obj) {
-    PS1_FN(StgFn, D_8011C7FC[obj->f09])(obj);
+    PS1_FN(StgFn, St00_fixed_pose_scene_actor_mode_handlers[obj->f09])(obj);
     func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
     func_8002C8CC((u8 *)obj, 0x190, 0x200, 0);
     func_80032488(obj);
@@ -2506,12 +2506,12 @@ void Stg_start_animation_0_b(StgRec *rec) {
     }
 }
 
-extern u32 D_8011C80C[];
-/* Object step (f08 != 0): runs func_80030150 on obj, then the handler D_8011C80C[f09], then func_8002C8CC (0x190, 0x200).
+extern u32 St00_shadow_object_mode_handlers[];
+/* Object step (f08 != 0): runs func_80030150 on obj, then the handler St00_shadow_object_mode_handlers[f09], then func_8002C8CC (0x190, 0x200).
  * Called by Stg_init_or_step_object_d. */
 void St00_step_object_with_shadow(StgRec *obj) {
     func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
-    PS1_FN(StgFn, D_8011C80C[obj->f09])(obj);
+    PS1_FN(StgFn, St00_shadow_object_mode_handlers[obj->f09])(obj);
     func_8002C8CC((u8 *)obj, 0x190, 0x200, 0);
 }
 
@@ -2527,17 +2527,17 @@ void Stg_init_or_step_object_d(ObjHdr *h) {
     St00_init_actor_slot_flags((StgRec *)h);
 }
 
-extern u32 D_8011C84C[];
+extern u32 Stg_throwable_handlers[];
 void Hit_queue_target(u8 *);
 
-/* An object handler (row of D_8011A5D4): runs the state handler (the row D_8011C84C by byte +8), steps the animation frame +0xF (0..5) unless flag 1 of byte +3 is set and, with the flag
+/* An object handler (row of D_8011A5D4): runs the state handler (the row Stg_throwable_handlers by byte +8), steps the animation frame +0xF (0..5) unless flag 1 of byte +3 is set and, with the flag
  * clear, starts the effect func_800341BC at the three halfwords +0x90 (0x4000 when the state +0xA is set, else 0x8000) and calls Hit_queue_target, then func_8002C8CC.
- * The throwable object's per-frame wrapper: runs its five-entry handler row D_8011C84C (slot 0 Stg_throwable_launch). */
+ * The throwable object's per-frame wrapper: runs its five-entry handler row Stg_throwable_handlers (slot 0 Stg_throwable_launch). */
 void Stg_throwable_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u16 pos[4]; /* the fourth halfword stands for the original's unwritten stack padding: func_800341BC reads eight bytes */
 
-    PS1_FN(StgFn, D_8011C84C[rec->f08])(rec);
+    PS1_FN(StgFn, Stg_throwable_handlers[rec->f08])(rec);
     /* NEEDED (formlint): reread `rec->f03` x2 cached in a new local of the field's own type: 9 differing lines,
      * size 296 -> 276 B. */
     if (!(rec->f03 & 1)) {
@@ -2621,7 +2621,7 @@ void Stg_throwable_set_break_fx(StgRec *, StgFx *);
 /* Updates an object that a hit can launch along the player's heading.
  * On release, spawns its effect and frees the record. Otherwise saves
  * the position, integrates velocity and updates the effect position.
- * Slot 1 of the throwable's handler row D_8011C84C: its flight after a launch: integrates the velocity until a bounce or the f0C timeout moves it to slot 3; a 0x20000000 hit kicks it again, other hits end it. */
+ * Slot 1 of the throwable's handler row Stg_throwable_handlers: its flight after a launch: integrates the velocity until a bounce or the f0C timeout moves it to slot 3; a 0x20000000 hit kicks it again, other hits end it. */
 /* FAKEMATCH(frame-pad, edited body): unused local sizes the original frame (2026-11-07). */
 void Stg_throwable_fly(StgRec *rec) {
     s32 pad[6]; /* unused: the original's frame has these 24 bytes */
@@ -2693,7 +2693,7 @@ hit:
 /* Copies the integer position into the sprite fields and picks a texture pair
  * using f03 and f0F. Tries to allocate and initialize an effect, then releases
  * the actor through func_800318D8.
- * Slot 2 of the throwable's handler row D_8011C84C: ends the object with its break effect and frees the record. */
+ * Slot 2 of the throwable's handler row Stg_throwable_handlers: ends the object with its break effect and frees the record. */
 void Stg_throwable_break(StgRec *rec) {
     s32 x;
     s32 y;
@@ -2730,7 +2730,7 @@ void Stg_throwable_break(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
-/* State 3 of the f08 row D_8011C84C (Stg_throwable_fly enters it on landing or timeout). A hit with mask 0x20000000 relaunches the record
+/* State 3 of the f08 row Stg_throwable_handlers (Stg_throwable_fly enters it on landing or timeout). A hit with mask 0x20000000 relaunches the record
  * along the player's yaw (f08 = 1); a hit with 0x1C000000 (moving) or 0x1A000000 (still) ends it (Stg_throwable_set_break_fx, func_800318D8).
  * Otherwise it integrates (Stg_integrate_clamped_velocity, Stg_throwable_hit_bounce), copies pos to +0x90..+0x94 and blinks the colour word
  * +0x8C (odd ticks, every tick from f0D 0xF), ending the record at f0D 0x1E. */
@@ -2819,7 +2819,7 @@ void Stg_step_launched_object_blink_out(StgRec *rec) {
 /* Initializes the sprite fields using the actor's fixed-point position and
  * a texture pair selected by f03 and f0F. Saves the current position and
  * enables mask 0x02 of f00.
- * Slot 4 of the throwable's handler row D_8011C84C: holds the object still, refreshing its sprite fields at its position. */
+ * Slot 4 of the throwable's handler row Stg_throwable_handlers: holds the object still, refreshing its sprite fields at its position. */
 void Stg_throwable_draw_still(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
     /* unused frame slot shared with the sibling functions Stg_throwable_launch, Stg_throwable_break (in this file): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
@@ -2969,10 +2969,10 @@ void Stg_fill_position_effect_19(StgRec *rec, StgFx *fx) {
     fx->f38 = rec->pos;
 }
 
-extern u32 D_8011C860[];
-/* Object step: runs the state handler D_8011C860[f08] on obj, then clears fD0. */
+extern u32 Stg_child_actor_handlers[];
+/* Object step: runs the state handler Stg_child_actor_handlers[f08] on obj, then clears fD0. */
 void Stg_child_actor_run(ObjHdr *h) {
-    PS1_FN(StgFn, D_8011C860[((StgRec *)h)->f08])((StgRec *)h);
+    PS1_FN(StgFn, Stg_child_actor_handlers[((StgRec *)h)->f08])((StgRec *)h);
     ((StgRec *)h)->fD0 = 0;
 }
 
@@ -3106,7 +3106,7 @@ void Stg_child_actor_step(StgRec *obj) {
     }
 }
 
-/* D_8011C860 handler: passes the record to func_800318D8. */
+/* Stg_child_actor_handlers handler: passes the record to func_800318D8. */
 void St00_defer_record_10C_free_0834(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
