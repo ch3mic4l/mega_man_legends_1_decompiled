@@ -2016,7 +2016,7 @@ void Stg_spawn_downtown_actor_shot(StgRec *rec) {
 s32 func_800302E4(u8 *, u8 *);
 void Stage_idx_damage_hit_mask(s32 a, s32 b);
 
-/* On even wave counts, spawn a ground effect ahead of the actor. When allocation
+/* St05_step_ground_wave_states calls this on even counts to place an effect ahead. When allocation
  * fails the original still probes low RAM +0x24 and reads slot byte +1 on the
  * height path. Range, a damaging hit, or height below -0x80 ends the wave. */
 /* FAKEMATCH(addr-across-call, ps1-split, edited body): f440's early address survives multiple calls (D7, 2026-11-11). The four-byte threshold read at +0x520 and the unset position halfword use the R1/R2 macros (2026-11-19). */
