@@ -1894,28 +1894,17 @@ void Stg_actor_run(ObjHdr *hdr) {
 
 extern u8 D_80115BE0[];
 
-/* The update stores the chase result at +0x358. The ground check updates flags
- * at +0x35C, and the walk step tests bits 0 and 2 of that word. */
-typedef struct {
-    s32 chase_result;
-    u32 ground_flags;
-} StgActorChaseStatus;
-PS1_LAYOUT(StgActorChaseStatus, 8);
-
 /* Sets shield and motion fields from the actor type descriptor, including life and flags.
  * Runs bank/model setup and the animation helper, then enters state 1. */
-/* FAKEMATCH(ps1-split, edited body): the registered word-store macros clear the hit and heading lanes and write the descriptor flags (2026-11-19). Functest: st14_Stg_actor_init. */
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st14_Stg_actor_init.c). The best plain form of this asm is 8 to 11 differing lines (docs/hard/hard-m7-families3.md): the four word stores at
+ * +0x358 / +0x35C / +0x368 / +0x36C land late in cc1's order. Same asm as st1a's Stg_actor_init (they differ in the address stored at +0x78). */
+#ifdef NON_MATCHING
 void Stg_actor_init(StgRec *actor) {
-    StgActorChaseStatus *status;
     u32 type_flags;
-    u8 *descriptor;
-    s32 life;
-    StgScale *scale = (StgScale *)((u8 *)actor + 0x158); /* PS1-layout: four scale and colour lanes */
 
-    scale->x = 0x200;
-    scale->y = 0x200;
-    scale->z = 0x200;
-    scale->colour = 0x4210;
+    actor->f158 = 0x02000200;
+    actor->f15C = 0x200;
+    actor->f15E = 0x4210;
     actor->f54 = 0;
     actor->f58 = 0;
     actor->f48 = 0;
@@ -1928,29 +1917,27 @@ void Stg_actor_init(StgRec *actor) {
     func_8002F9C4((u8 *)actor, 0);
     Chase_init((u8 *)actor + 0x348 /* PS1-layout */, 4, -0x60);
     actor->f78 = PS1_A(D_80115BE0);
-    /* NEEDED: caching the two f02 reads changes 18 linked lines, 300 -> 292 B. */
-    descriptor = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02]);
-    life = descriptor[8];
     actor->f74 = 0;
-    actor->fB0 = life << 4;
-    actor->f6E = life << 4;
+    actor->fB0 = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8] << 4;
+    actor->f6E = actor->fB0;
     actor->fB2 = 0;
-    status = (StgActorChaseStatus *)((u8 *)actor + 0x358); /* PS1-layout */
-    status->chase_result = 0;
-    status->ground_flags = 0;
-    PS1_SET_HALF_BYTE_BYTE_WORD(actor->f368, actor->f36A, actor->f36B, 0);
-    PS1_SET_HALF_BYTE_BYTE_WORD(actor->f36C, actor->f36E, actor->f36F, 0);
-    descriptor = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02]);
-    type_flags = descriptor[0xB] | 0x01000000;
+    *(u32 *)((u8 *)actor + 0x358) /* PS1-layout */ = 0;
+    *(u32 *)((u8 *)actor + 0x35C) /* PS1-layout */ = 0;
+    *(u32 *)((u8 *)actor + 0x368) /* PS1-layout */ = 0;
+    *(u32 *)((u8 *)actor + 0x36C) /* PS1-layout */ = 0;
+    type_flags = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xB] | 0x01000000;
     actor->f37C = 0x100;
     actor->f37E = 0x40;
-    PS1_SET_HALF_PAIR_WORD(actor->f378, actor->f37A, type_flags);
+    STG_SET_HALF_PAIR_WORD(actor->f378, actor->f37A, type_flags);
     func_800322A8((u8 *)actor, 0, 0);
     actor->f08 = 1;
     actor->f09 = 0;
     actor->state = 0;
     actor->f0B = 0;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", Stg_actor_init);
+#endif
 
 extern u32 D_80115BEC[];
 void Stg_take_hit_stun_threshold(StgRec *r);
