@@ -1858,15 +1858,47 @@ The corrected RMS errors span −1.18 to +1.50 dB. One native tail at
 3. Boot the disc. Blue means the test is running. Give it up to 30 seconds after
    blue appears. When the screen turns green, the test has read back and
    verified its save. If the screen is still blue after 30 seconds, power off
-   and report "stuck blue". If it shows an error colour, power off and note the
-   colour. Always power off before removing the card.
+   and report "stuck blue". If it shows blocks, take a photo before powering
+   off or write down all 16 blocks in each visible row. Always power off
+   before removing the card.
 
-   | Colour | Meaning |
-   | --- | --- |
-   | Red | Card full. |
-   | Pink (red with some blue) | Test file already exists. |
-   | Magenta (equally bright red and blue) | Card missing, unreadable, or has an invalid directory or remapped sectors. The same colour appears if opening the new file fails. |
-   | Purple (blue with some red) | A write or read-back check failed. The new test file may be incomplete. |
+   Read each row left to right, white as 1 and black as 0, with the most
+   significant bit first. The grey borders mark the blocks. The gap in the
+   middle divides the bytes. In the top row the left byte is the step and
+   the right byte is its value. If a lower row appears, all 16 bits form the
+   raw sector number, starting at zero. For example, `00000010 00010001`
+   on top and 16 black blocks below means step `0x02`, status `0x11`, sector 0.
+   Use the blocks if the TV makes the background colours look alike.
+
+   | Step | Failed check | Right byte (low 8 bits) | Background |
+   | --- | --- | --- | --- |
+   | `0x01` | Raw read request rejected | `_card_read` return | Magenta |
+   | `0x02` | Raw read did not finish ready | `_card_wait` status. The spec lists `0x11` for timeout and `0x21` for general failure. | Magenta |
+   | `0x03` | Raw read failed with BIOS NEW | `_card_wait` status, with the separate BIOS NEW event observed | Magenta |
+   | `0x04` | Sector checksum failed | XOR of all 128 bytes, expected 0 | Magenta |
+   | `0x05` | Invalid card header | First byte read from the card header | Magenta |
+   | `0x06` | Invalid directory entry status | Entry status | Magenta |
+   | `0x07` | Invalid directory link | Stored link | Magenta |
+   | `0x08` | Test save already present | Sector containing the entry | Pink |
+   | `0x09` | Broken-sector remapping present | First byte of the mapped sector field | Magenta |
+   | `0x0a` | Allocated entry links to a free block | Bitmap of overlapping blocks, truncated to 8 bits | Magenta |
+   | `0x0b` | Card full | Free block bitmap, always 0 here | Red |
+   | `0x0c` | Create-only open failed | BIOS `open` return | Magenta |
+   | `0x0d` | Close after write failed | BIOS `close` return | Purple |
+   | `0x0e` | Wrong write length | BIOS `write` return | Purple |
+   | `0x0f` | Read-only open failed | BIOS `open` return | Purple |
+   | `0x10` | Close after read failed | BIOS `close` return | Purple |
+   | `0x11` | Wrong read length | BIOS `read` return | Purple |
+   | `0x12` | Read-back differs from save buffer | Byte offset of the first mismatched 4-byte word | Purple |
+
+   After insertion or power-on, the card can keep flag bit 3 set until a
+   write. The read-only preflight calls `_new_card` before each raw read to
+   allow that read. The call has no return value. After each wait, the
+   guest checks for the low-level NEW event separately from the returned
+   status. A purple result means the new save may be incomplete.
+   [BIOS card calls](https://psx-spx.consoledev.net/dev/ps1/kernelbios/memory-card-functions/)
+   [BIOS events](https://psx-spx.consoledev.net/dev/ps1/kernelbios/event-summary/)
+   [Card FLAG byte](https://psx-spx.consoledev.net/ps1/sio/controllersandmemorycards/memory-card-read-write-commands/)
 
 4. Read the card with the adapter. From the checkout, run
    `.venv/bin/python tools/pc/r4_envx_card.py decode PATH-TO-EXPORT`. Send the

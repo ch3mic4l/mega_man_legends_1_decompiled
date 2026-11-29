@@ -1,4 +1,5 @@
-"""R-Q3 decoder and missing-extract tests using invented cards and saves."""
+"""R-Q3 failure code and decoder tests using invented cards and saves."""
+import re
 import struct
 import sys
 from pathlib import Path
@@ -7,6 +8,41 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools/pc"))
 import r4_envx_card as card  # noqa: E402
+
+
+def test_displayed_failure_steps_match_console_table():
+    assembly = (card.ROOT / "tools/trace/r4_envx_card.S").read_text()
+    procedure = (card.ROOT / "docs/sound-d9-reverb.md").read_text().split(
+        "### R-Q3 on a console with a USB memory card adapter", 1
+    )[1]
+    expected = [
+        ("read_request", "Raw read request rejected"),
+        ("wait", "Raw read did not finish ready"),
+        ("new_card", "Raw read failed with BIOS NEW"),
+        ("sector_xor", "Sector checksum failed"),
+        ("header", "Invalid card header"),
+        ("entry_status", "Invalid directory entry status"),
+        ("entry_link", "Invalid directory link"),
+        ("exists", "Test save already present"),
+        ("remap", "Broken-sector remapping present"),
+        ("overlap", "Allocated entry links to a free block"),
+        ("full", "Card full"),
+        ("create", "Create-only open failed"),
+        ("close_write", "Close after write failed"),
+        ("write", "Wrong write length"),
+        ("reopen", "Read-only open failed"),
+        ("close_read", "Close after read failed"),
+        ("read", "Wrong read length"),
+        ("compare", "Read-back differs from save buffer"),
+    ]
+    assembly_codes = re.findall(r"^\s+failure fail_(\w+),\s+0x([\da-f]{2}),", assembly, re.M)
+    doc_codes = re.findall(r"^\s*\| `0x([\da-f]{2})` \| ([^|]+?) \|", procedure, re.M)
+    assert sorted(assembly_codes, key=lambda pair: pair[1]) == [
+        (site, f"{code:02x}") for code, (site, _) in enumerate(expected, 1)
+    ]
+    assert doc_codes == [
+        (f"{code:02x}", meaning) for code, (_, meaning) in enumerate(expected, 1)
+    ]
 
 
 def rows_for(late_envx):
