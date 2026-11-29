@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Measure CPU and mixer ENVX across a synthetic one-shot ADPCM ending in Redux."""
+"""Measure CPU and mixer ENVX across a synthetic one-shot ADPCM ending in Redux.
+
+The RAM runner prints the pre-KON ENDX bit. Its verdict uses the pre-KON
+ENVX value and requires a post-KON ENDX clear before counting the terminal set.
+"""
 import argparse
 import math
 import os

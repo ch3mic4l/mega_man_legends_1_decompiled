@@ -4,11 +4,14 @@ Moved here from the untracked `.team/orch/` on 2026-11-15 (user: commit the tool
 Their state and logs stay in `.team/orch/` (gitignored): `pending-merges.txt`, `held-tips.txt`, `merge.log`, `mergetip.log`,
 `followups.txt`, `pytest-times.tsv`, `gateN.log`. Rows in `docs/commands.md`.
 
-When the staged merge adds, moves, removes or re-pins a gitlink, `mergetip.sh` runs
-`git submodule update --init --recursive --checkout` before building. An update failure leaves the merge staged and holds the tip.
-For a hand merge, run the same command from the repository root after staging the resolutions and before running build checks.
-The gate accepts a committed hand merge and updates submodules after checking its index and ordinary files against HEAD.
-The checkout preserves compatible local patches, including those in `tools/maspsx`, and stops if a re-pin would overwrite them.
+When a staged merge changes gitlinks or the maspsx patch set, `mergetip.sh` reverts the original maspsx patches,
+runs `git submodule update --init --recursive --checkout`, and applies the merged patch set before building.
+The merge exit trap restores the original pins in existing checkouts and reapplies the original patches when the merge fails.
+This covers both a pytest abort and a held merge, whose index keeps the candidate pins for a hand resolution.
+For a hand merge, run `tools/maspsx-patch.sh revert` with the original patch set before merging. After staging the resolutions,
+run the submodule update above and `tools/maspsx-patch.sh apply` before running build checks.
+The gate does this after checking a committed hand merge's index and ordinary files against HEAD.
+Checkout preserves compatible local edits and stops if a re-pin would overwrite them.
 
 | Script | What it does |
 |---|---|
