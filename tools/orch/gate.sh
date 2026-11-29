@@ -62,8 +62,14 @@ prepare_submodules() {
   # A committed hand merge can leave stale submodule checkouts. Check the full index and ordinary files
   # before updating; tree_at_rev after the update checks submodule worktrees too.
   tree_at_rev --cached --ignore-submodules=none && tree_at_rev --ignore-submodules=all || return 1
+  if [ -e tools/maspsx/.git ]; then
+    tools/maspsx-patch.sh revert || { echo "CHECK FAILED (submodule update: cannot revert maspsx patches)"; return 1; }
+  fi
   git submodule update --init --recursive --checkout < /dev/null ||
     { echo "CHECK FAILED (submodule update: git submodule update --init --recursive --checkout)"; return 1; }
+  if [ -e tools/maspsx/.git ]; then
+    tools/maspsx-patch.sh apply || { echo "CHECK FAILED (submodule update: cannot apply maspsx patches)"; return 1; }
+  fi
 }
 same_head() {
   local head

@@ -191,3 +191,11 @@ order against the C before closing the E4 bounds obligation.
 
 No runtime route was run: optional sampled maxima would not close these static
 writer and control-flow gaps. No evidence justifies DISPROVED or a promotion.
+
+## Follow-up in m7-fnlbound2 r1
+
+The [follow-up audit](hard-m7-fnlbound2.md) compared the E4 assembly and C
+and found zero target overlaps in the extracted US DAT records. It ruled out
+same-frame reuse of the prior enhancement column's guard. Both bytes remain
+**NOT PROVED**. The follow-up records the outstanding shared-window guard
+ownership and answer-list predecessor bounds for each target.

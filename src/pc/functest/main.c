@@ -1,4 +1,5 @@
 void functest_st06_St06_step_actor_with_variant_dispatch(void);
+void functest_st10_St10_step_message_scene_player_cues(void);
 void functest_st08_Stg_step_timed_trial(void);
 void functest_st0b_Stg_lake_step_spawn_waves(void);
 void functest_Game_spawn_state(void);
@@ -72,6 +73,8 @@ void functest_st13_Stg_lift_carry_player(void);
 void functest_st14_Stg_lift_carry_player(void);
 void functest_st09_Stg_child_actor_step(void);
 void functest_support_state_menus(void);
+void functest_st09_Stg_actor_reaction_run(void);
+void functest_st0e_Stg_actor_reaction_run(void);
 void functest_st13_Stg_actor_reaction_run(void);
 void functest_st14_Stg_actor_reaction_run(void);
 void functest_st1d_Stg_actor_reaction_run(void);
@@ -390,6 +393,8 @@ static const struct {
     {"st19_St19_run_scene_script", functest_st19_St19_run_scene_script},
     {"st19_St19_sparks_step_draw", functest_st19_St19_sparks_step_draw},
     {"st19_St19_setup_stage_entry", functest_st19_St19_setup_stage_entry},
+    {"st09_Stg_actor_reaction_run", functest_st09_Stg_actor_reaction_run},
+    {"st0e_Stg_actor_reaction_run", functest_st0e_Stg_actor_reaction_run},
     {"st13_Stg_actor_reaction_run", functest_st13_Stg_actor_reaction_run},
     {"st14_Stg_actor_reaction_run", functest_st14_Stg_actor_reaction_run},
     {"st1d_Stg_actor_reaction_run", functest_st1d_Stg_actor_reaction_run},
@@ -1533,6 +1538,7 @@ static const struct {
     {"st0d_Stg_slot_emitter_spiral_step", functest_st0d_Stg_slot_emitter_spiral_step},
     {"st0f_Stg_step_player_turn_sequence", functest_st0f_Stg_step_player_turn_sequence},
     {"st05_St05_step_attack_actor_shadow", functest_st05_St05_step_attack_actor_shadow},
+    {"st10_St10_step_message_scene_player_cues", functest_st10_St10_step_message_scene_player_cues},
 };
 
 int main(int argc, char **argv) {

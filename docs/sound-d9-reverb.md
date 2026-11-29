@@ -1723,8 +1723,8 @@ at Redux vsync 15019. Native sees all three at zero at vblank 13491. Voice 7 has
 both mixers (ENDX set, mixer ENVX zero) and is still sequence-owned. Voices 11 and 12 have
 just keyed on. Both allocators take free voice 14. Native then steals the older zero-ENVX
 voice 7 followed by 11. Redux takes 11 followed by 12, most likely because its CPU-facing
-ENVX reconstruction advances the ADSR from KON and KOFF without an ADPCM terminal event
-(inferred from Redux's readback and source; unconfirmed on hardware).
+ENVX reconstruction advances the ADSR from KON and KOFF without an ADPCM terminal event.
+The console result below confirms the zero readback for the synthetic non-repeating voice.
 No KOFF targets these three voices from their respective KONs through the split.
 
 ### R4a terminal ENVX readback (m7-r4envx1 r1)
@@ -1741,9 +1741,10 @@ print the CPU mailbox and the voice-0 ENVX column from the CPU-clocked SPU tap.
 .venv/bin/python tools/pc/r4_envx_end.py --redux bin/pcsx-redux/pcsx-redux
 ```
 
-The runner counts an ENDX set only after a post-KON sample has shown ENDX
-clear. If ENDX never clears after KON, the runner reports an inconclusive
-result.
+The RAM runner reports pre-KON ENDX for context. The PASS criteria use pre-KON
+ENVX (zero) and count an ENDX set only after a post-KON sample has shown ENDX
+clear, regardless of the pre-KON ENDX bit. If ENDX never clears after KON, the
+runner reports an inconclusive result.
 
 | Nominal samples after KON | CPU timer ticks | CPU ENDX bit 0 | CPU ENVX | Mixer ENVX at sample offset |
 |---:|---:|---:|---:|---:|
@@ -1785,8 +1786,8 @@ a separate envelope from KON and KOFF and misses the terminal ADPCM event.
   repeat address. [ADPCM flag bits](https://psx-spx.consoledev.net/soundprocessingunitspu/#flag-bits-in-2nd-byte-of-adpcm-header).
 
 These sources agree that Redux's CPU ENVX is stale after a non-repeating, non-noise
-voice has finished. The synthetic result establishes the Redux mismatch. R-Q3 still
-covers the exact transition and timing on real hardware.
+voice has finished. The disc v3 console result below confirms the zero model
+and places the terminal transition on the playback boundary to within the polling interval.
 
 For the S20 replay, `MML_R4_ENVX_FIX=1` enables `redux/r4_envx_fix.lua` in
 the libsnd probe. Its Lua execution breakpoint at `0x80072d44` changes the
@@ -1841,7 +1842,160 @@ same S20 tolerances as the stock run.
 The corrected RMS errors span −1.18 to +1.50 dB. One native tail at
 −59.03 dBFS still falls below the floor in Redux. S20 remains a 1.0 blocker.
 
+### R-Q3 answer from disc v3 (m7-r4hwenvx1 r1)
+
+**ANSWERED.** On 2026-11-28 the US SCPH-7001 ran disc v3 at
+`0174eb850ad3b729cc4c13e4e5755b4f7b7aabde` and wrote a save layout 2 export.
+After the upload, SPUCNT was `0xc010`, SPUSTAT was `0x0010`, and the
+32-byte SPU RAM readback matched both synthetic blocks. Stock CPU-clocked
+Redux also passed the RAM readback on a cold boot of disc v3 and reported
+the same SPUCNT and SPUSTAT. The timer counts and CPU register reads follow.
+
+| Offset (samples) | Console ticks | Console ENDX | Console ENVX | Stock Redux ticks | Stock Redux ENDX | Stock Redux ENVX |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| -1 | 4294967295 | 1 | `0x0000` | 4294967295 | 1 | `0x0000` |
+| +0 | 1 | 1 | `0x0000` | 1 | 0 | `0x0000` |
+| +4 | 384 | 0 | `0x7fff` | 385 | 0 | `0x0000` |
+| +8 | 768 | 0 | `0x3fff` | 769 | 0 | `0x7000` |
+| +12 | 1152 | 0 | `0x3fff` | 1152 | 0 | `0x3fff` |
+| +16 | 1537 | 0 | `0x3fff` | 1536 | 0 | `0x3fff` |
+| +20 | 1921 | 0 | `0x3fff` | 1920 | 0 | `0x3fff` |
+| +24 | 2304 | 0 | `0x3fff` | 2304 | 0 | `0x3fff` |
+| +28 | 2688 | 0 | `0x3fff` | 2689 | 0 | `0x3fff` |
+| +32 | 3072 | 0 | `0x3fff` | 3073 | 1 | `0x3fff` |
+| +36 | 3456 | 0 | `0x3fff` | 3456 | 1 | `0x3fff` |
+| +40 | 3840 | 0 | `0x3fff` | 3840 | 1 | `0x3fff` |
+| +44 | 4224 | 0 | `0x3fff` | 4224 | 1 | `0x3fff` |
+| +48 | 4608 | 0 | `0x3fff` | 4608 | 1 | `0x3fff` |
+| +52 | 4992 | 0 | `0x3fff` | 4993 | 1 | `0x3fff` |
+| +56 | 5377 | 0 | `0x3fff` | 5377 | 1 | `0x3fff` |
+| +60 | 5761 | 1 | `0x0000` | 5761 | 1 | `0x3fff` |
+| +64 | 6144 | 1 | `0x0000` | 6144 | 1 | `0x3fff` |
+| +68 | 6528 | 1 | `0x0000` | 6528 | 1 | `0x3fff` |
+| +72 | 6912 | 1 | `0x0000` | 6912 | 1 | `0x3fff` |
+| +76 | 7296 | 1 | `0x0000` | 7296 | 1 | `0x3fff` |
+| +80 | 7680 | 1 | `0x0000` | 7681 | 1 | `0x3fff` |
+| +84 | 8064 | 1 | `0x0000` | 8065 | 1 | `0x3fff` |
+| +88 | 8448 | 1 | `0x0000` | 8448 | 1 | `0x3fff` |
+| +92 | 8832 | 1 | `0x0000` | 8832 | 1 | `0x3fff` |
+| +96 | 9217 | 1 | `0x0000` | 9216 | 1 | `0x3fff` |
+| +100 | 9601 | 1 | `0x0000` | 9600 | 1 | `0x3fff` |
+| +104 | 9984 | 1 | `0x0000` | 9985 | 1 | `0x3fff` |
+| +108 | 10368 | 1 | `0x0000` | 10369 | 1 | `0x3fff` |
+| +112 | 10752 | 1 | `0x0000` | 10753 | 1 | `0x3fff` |
+| +116 | 11136 | 1 | `0x0000` | 11136 | 1 | `0x3fff` |
+| +120 | 11520 | 1 | `0x0000` | 11520 | 1 | `0x3fff` |
+| +124 | 11904 | 1 | `0x0000` | 11904 | 1 | `0x3fff` |
+| +128 | 12288 | 1 | `0x0000` | 12288 | 1 | `0x3fff` |
+| +256 | 24576 | 1 | `0x0000` | 24577 | 1 | `0x3fff` |
+| +512 | 49152 | 1 | `0x0000` | 49152 | 1 | `0x3fff` |
+| +768 | 73728 | 1 | `0x0000` | 73728 | 1 | `0x3fff` |
+| +1024 | 98304 | 1 | `0x0000` | 98304 | 1 | `0x3fff` |
+| +1280 | 122880 | 1 | `0x0000` | 122881 | 1 | `0x3fff` |
+| +1536 | 147456 | 1 | `0x0000` | 147457 | 1 | `0x3fff` |
+| +1792 | 172032 | 1 | `0x0000` | 172032 | 1 | `0x3fff` |
+| +2048 | 196608 | 1 | `0x0000` | 196608 | 1 | `0x3fff` |
+
+At pitch `0x1000`, the two 16-byte ADPCM blocks each play 28 samples.
+The console still reads ENDX 0 and ENVX `0x3fff` at +56, then reads ENDX 1
+and ENVX zero at +60 and through +2048. The decoder identifies the zero
+model described by Mednafen, DuckStation and psx-spx. The 4-sample grid
+bounds both transitions to (+56, +60]. It cannot resolve their order within
+that interval, the exact SPU tick, or the CPU-to-SPU phase at key-on.
+
+The earlier standalone Redux RAM probe first read ENDX 1 at +36 while its
+mixer first went silent at +60. That is a 24-sample difference on its grid,
+consistent with a flag latched at the start of decoding the last 28-sample
+block. Stock Redux cold boot of disc v3 first read ENDX 1 at +32. Both stock
+runs kept the CPU ENVX read at `0x3fff` after the mixer reached zero.
+
+With local patch 0007 enabled in the CPU-clocked capture, disc v3 read
+ENDX 0 and ENVX `0x3fff` at +56, then ENDX 1 and ENVX zero from +60 through
++2048. Startup remains different. Redux clears ENDX by the +0 poll and
+reads ENVX zero at +4, `0x7fff` at +8 and `0x3fff` at +12. The console
+still reads ENDX 1 at +0 and reaches the attack peak at +4.
+
 ### R-Q3 on a console with a USB memory card adapter
+
+Earlier on 2026-11-28, the US SCPH-7001 ran diagnostic disc v2 (r4card2)
+with a known-good card. It went blue to green and verified the card save.
+The export produced these rows.
+
+| Offset (samples) | Timer ticks | ENDX bit 0 | ENVX |
+| ---: | ---: | ---: | ---: |
+| -1 | 65535 (pre-KON sentinel) | 1 | `0x0000` |
+| +0 | 1 | 1 | `0x0000` |
+| +4 | 384 | 0 | `0x7fff` |
+| +8 | 768 | 0 | `0x3fff` |
+| +12 | 1153 | 0 | `0x3fff` |
+| +36 | 3456 | 0 | `0x3fff` |
+| +48 | 4609 | 0 | `0x3fff` |
+| +60 | 5760 | 0 | `0x3fff` |
+| +84 | 8065 | 0 | `0x3fff` |
+| +120 | 11521 | 0 | `0x3fff` |
+| +128 | 12288 | 0 | `0x3fff` |
+| +512 | 49152 | 0 | `0x3fff` |
+
+The intervening four-sample rows from +8 to +128 also had ENDX 0 and
+ENVX `0x3fff`. Their tick counts were 96 per sample except for the
+one-tick differences shown above. In the standalone Redux run, ENDX was
+zero at +0 and set at +36, with mixer silence from +60. The user heard a
+repeating sound on earlier console runs. The save layout 1 export from disc v2 shows that ENDX never
+set again in the sampled window. One possible cause is playback of older
+SPU RAM data at `0x2000`. Testing the upload hypothesis and measuring
+terminal ENVX require the RAM readback and longer window from disc v3.
+The disc v3 run above verified the upload and settled R-Q3.
+
+Disc v2 wrote `0x0004` to `1F801DACh`, the documented 512 KiB
+configuration, and set the transfer address correctly in eight-byte units.
+It waited a fixed interval after writing Stop and filled the FIFO with
+SPUCNT disabled. It then enabled the SPU and requested Manual Write in
+one write, polled SPUSTAT with a combined `0x0430` mask, and proceeded
+after writing Stop without checking that Stop took effect. The combined
+mask checks bits 4–5 and the correct busy bit 10, but does not establish
+the mode and busy conditions in separate waits. The FIFO-before-Manual
+Write ordering is itself the documented ordering.
+
+Disc v3 enables the SPU in Stop mode and polls SPUSTAT before setting the
+address. It fills the FIFO in Stop, selects Manual Write, polls the
+delayed mode mirror, then waits for busy to clear. It saves SPUCNT and
+SPUSTAT at that point. After Stop takes effect, it reloads the start
+address and selects DMA Read. DMA4 reads one 16-word block with the
+documented stable DEV4 timing. The first 32 bytes are the two ADPCM
+blocks. The guest compares those bytes with the intended upload before
+KON and saves both the bytes and the match flag. DuckStation models a
+timed FIFO and Mednafen models DMA reads as sequential little-endian
+halfwords at the transfer cursor. Their models are cross-checks for the
+registers and data path. The hardware sequence follows psx-spx.
+[SPU status and memory access](https://psx-spx.consoledev.net/soundprocessingunitspu/#spu-memory-access)
+[DuckStation SPU](https://github.com/stenzek/duckstation/blob/master/src/core/spu.cpp)
+[Mednafen SPU](https://github.com/TASEmulators/mednafen/blob/master/src/psx/spu.cpp#L3577)
+
+Disc v3 writes save layout 2. The checksum covers the 42 rows
+and upload diagnostics. After the four-sample rows through +128, the
+guest takes a row every 256 samples from +256 through +2048. Rows
+store 32-bit elapsed ticks. The guest reconstructs them from Timer 2's
+16-bit counter using successive targets less than half a wrap apart.
+The decoder also reads the 35-row save layout 1 used by discs v1 and v2.
+
+A cold boot of disc v3 in CPU-clocked Redux with an SCPH-7001 BIOS reached
+green. The save reported SPUCNT `0xc010`, SPUSTAT `0x0010`, and an
+exact 32-byte `MATCH`. The first set ENDX row after it cleared was at
++32, compared with +36 for the standalone probe. The terminal CPU ENVX
+was `0x3fff` at both +512 and +2048. The full table is printed by
+`decode`; selected rows are below.
+
+| Offset (samples) | Timer ticks | ENDX bit 0 | ENVX |
+| ---: | ---: | ---: | ---: |
+| -1 | 4294967295 (pre-KON sentinel) | 1 | `0x0000` |
+| +0 | 1 | 0 | `0x0000` |
+| +4 | 385 | 0 | `0x0000` |
+| +8 | 769 | 0 | `0x7000` |
+| +12 | 1152 | 0 | `0x3fff` |
+| +28 | 2689 | 0 | `0x3fff` |
+| +32 | 3073 | 1 | `0x3fff` |
+| +512 | 49152 | 1 | `0x3fff` |
+| +2048 | 196608 | 1 | `0x3fff` |
 
 1. From the checkout, run `make tools` to install `bin/mkpsxiso` and
    `make extract` to extract your own NTSC-U disc. Then run
@@ -1852,37 +2006,82 @@ The corrected RMS errors span −1.18 to +1.50 dB. One native tail at
 2. Use your USB adapter to back up the entire card. The test may reuse a
    block from a save you deleted earlier. The full backup keeps that data.
    Put the card directly in slot 1 with at least one free block and leave
-   slot 2 empty. The BIOS can update a reserved test sector on cards it initializes.
+   slot 2 empty. If the card still holds the earlier test save, export it
+   first and remove that save in the console's card manager before booting
+   v3. The BIOS can update a reserved test sector on cards it initializes.
    Leave the card inserted while the disc is running. The test creates
    `MMLR4ENVX`, titled **MML R4 ENVX TEST** in the console's card manager.
 3. Boot the disc. Blue means the test is running. Give it up to 30 seconds after
    blue appears. When the screen turns green, the test has read back and
    verified its save. If the screen is still blue after 30 seconds, power off
-   and report "stuck blue". If it shows an error colour, power off and note the
-   colour. Always power off before removing the card.
+   and report "stuck blue". If it shows blocks, take a photo before powering
+   off or write down all 16 blocks in each visible row. Always power off
+   before removing the card.
 
-   | Colour | Meaning |
-   | --- | --- |
-   | Red | Card full. |
-   | Pink (red with some blue) | Test file already exists. |
-   | Magenta (equally bright red and blue) | Card missing, unreadable, or has an invalid directory or remapped sectors. The same colour appears if opening the new file fails. |
-   | Purple (blue with some red) | A write or read-back check failed. The new test file may be incomplete. |
+   Read each row left to right, white as 1 and black as 0, with the most
+   significant bit first. The grey borders mark the blocks. The gap in the
+   middle divides the bytes. In the top row the left byte is the step and
+   the right byte is its value. If a lower row appears, all 16 bits form the
+   raw sector number, starting at zero. For example, `00000010 00010001`
+   on top and 16 black blocks below means step `0x02`, status `0x11`, sector 0.
+   Use the blocks if the TV makes the background colours look alike.
+
+   | Step | Failed check | Right byte (low 8 bits) | Background |
+   | --- | --- | --- | --- |
+   | `0x01` | Raw read request rejected | `_card_read` return | Magenta |
+   | `0x02` | Raw read did not finish ready | `_card_wait` status. The spec lists `0x11` for timeout and `0x21` for general failure. | Magenta |
+   | `0x03` | BIOS NEW event seen after raw read | `_card_wait` status, including `0x01` (ready) | Magenta |
+   | `0x04` | Sector checksum failed | XOR of all 128 bytes, expected 0 | Magenta |
+   | `0x05` | Invalid card header | First byte read from the card header | Magenta |
+   | `0x06` | Invalid directory entry status | Entry status | Magenta |
+   | `0x07` | Invalid directory link | Stored link | Magenta |
+   | `0x08` | Test save already present | Sector containing the entry | Pink |
+   | `0x09` | Broken-sector remapping present | First byte of the mapped sector field | Magenta |
+   | `0x0a` | Allocated entry links to a free block | Bitmap of overlapping blocks, truncated to 8 bits | Magenta |
+   | `0x0b` | Card full | Free block bitmap, always 0 here | Red |
+   | `0x0c` | Create-only open failed | BIOS `open` return | Magenta |
+   | `0x0d` | Close after write failed | BIOS `close` return | Purple |
+   | `0x0e` | Wrong write length | BIOS `write` return | Purple |
+   | `0x0f` | Read-only open failed | BIOS `open` return | Purple |
+   | `0x10` | Close after read failed | BIOS `close` return | Purple |
+   | `0x11` | Wrong read length | BIOS `read` return | Purple |
+   | `0x12` | Read-back differs from save buffer | Byte offset of the first mismatched 4-byte word | Purple |
+   | `0x13` | BIOS NEW event could not be opened | `OpenEvent` return (`0xff` for -1) | Magenta |
+   | `0x14` | SPU transfer timed out | Phase 1 initial Stop, 2 Manual Write mode, 3 write busy, 4 Stop before read, 5 DMA Read mode, 6 DMA4 completion, 7 final Stop | Magenta |
+
+   After insertion or power-on, the card can keep flag bit 3 set until a
+   write. The read-only preflight calls `_new_card` before each raw read to
+   allow that read. The call has no return value. After each wait, the
+   guest checks for the low-level NEW event separately from the returned
+   status. Step `0x03` was added in r4card2 and stops even on ready
+   status. It shows that NEW was seen despite the `_new_card` call.
+   A purple result means the new save may be incomplete.
+   [BIOS card calls](https://psx-spx.consoledev.net/dev/ps1/kernelbios/memory-card-functions/)
+   [BIOS events](https://psx-spx.consoledev.net/dev/ps1/kernelbios/event-summary/)
+   [Card FLAG byte](https://psx-spx.consoledev.net/ps1/sio/controllersandmemorycards/memory-card-read-write-commands/)
 
 4. Read the card with the adapter. From the checkout, run
    `.venv/bin/python tools/pc/r4_envx_card.py decode PATH-TO-EXPORT`. Send the
-   printed table and verdict to the orchestrator with your console model
+   printed SPUCNT, SPUSTAT, RAM readback, table and verdict to the
+   orchestrator with your console model
    (`SCPH-xxxx`), region, and BIOS version if you know it. If the command says
    the format is unknown, keep your backup and ask the orchestrator how to
    share the export.
 
    If you just want to send the card file, send the adapter's export as is
-   and the orchestrator will run the decoder.
+   and the orchestrator will run the decoder. A v3 save with `MISMATCH`
+   still contains the timing rows, but the decoder marks the ENVX result
+   inconclusive. Green confirms the card write and verification.
+
+For an emulator control, `r4_envx_card.py build --bad-upload` builds a
+separate BIN/CUE under `build/r4-envx-card-bad-upload/`. It changes one
+ADPCM halfword before transfer so the upload must decode as `MISMATCH`.
 
 The decoder recognizes a raw 128 KiB card by its `MC` header, a DexDrive GME
 card by `123-456-STD` and a 3904-byte wrapper, and a Virtual Game Station
 card by `VgsM` and a 64-byte wrapper. For single saves it accepts a one-block
 MCS directory and title frame, or a PS1 PSV header and its one-block data.
-File extensions are optional. The decoder prints only the test save's table.
+File extensions are optional. The decoder prints data from the test save only.
 [PS1 memory card and export formats](https://psx-spx.consoledev.net/controllersandmemorycards/#memory-card-data-format)
 [PS1 PSV layout](https://playstationdev.wiki/ps3/PS1_Savedata)
 

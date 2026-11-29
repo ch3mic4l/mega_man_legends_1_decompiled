@@ -1,0 +1,66 @@
+# Opt in during CPU-clocked captures with MML_REDUX_SPU_TERMINAL_READBACK=1.
+# Read synchronized ENVX and latch non-repeating ENDX when the final block is consumed.
+diff --git a/src/spu/registers.cc b/src/spu/registers.cc
+index 570fb1100..ba37a905a 100644
+--- a/src/spu/registers.cc
++++ b/src/spu/registers.cc
+@@ -20,6 +20,7 @@
+ #include "spu/registers.h"
+
+ #include <algorithm>
++#include <cstdlib>
+
+ #include "core/logger.h"
+ #include "core/psxemulator.h"
+@@ -569,7 +570,16 @@ uint16_t PCSX::SPU::impl::readRegister(uint32_t reg) {
+                 // Answered at the READER'S cycle, not from the live value. The live
+                 // value is wherever the SPU thread's batch loop happened to be, which
+                 // is why the same assertion reads a different number every run.
+-                const uint16_t envx = reconstructEnvelope(ch, readerCycle());
++                static const bool terminalReadback = std::getenv("MML_REDUX_SPU_TERMINAL_READBACK") != nullptr;
++                uint16_t envx;
++                if (terminalReadback && m_capture) {
++                    // syncCapture() has advanced the mixer to the reader. A queued
++                    // key-on reads zero until its first envelope step.
++                    auto &voice = s_chan[ch];
++                    envx = voice.data.get<Chan::New>().value ? 0 : voice.adsr.ex().get<exEnvelopeVol>().value;
++                } else {
++                    envx = reconstructEnvelope(ch, readerCycle());
++                }
+                 PCSX::PSXSPU_LOGGER::Log("SPU.read, Voice[%02i] Current ADSR Volume = %04x\n", ch, envx);
+                 return envx;
+             }
+diff --git a/src/spu/spu.cc b/src/spu/spu.cc
+index 34ca8719b..dcb3fc8a2 100644
+--- a/src/spu/spu.cc
++++ b/src/spu/spu.cc
+@@ -181,7 +181,12 @@ void PCSX::SPU::impl::triggerIrq() {
+ bool PCSX::SPU::impl::decodeNextBlock(int ch, SPUCHAN *voice) {
+     // Current decode position.
+     uint8_t *cursor = voice->adpcm.curr();
+-    if (cursor == AdpcmDecoder::kStopped) return false;
++    static const bool terminalReadback = std::getenv("MML_REDUX_SPU_TERMINAL_READBACK") != nullptr;
++    const bool deferEndx = terminalReadback && m_capture;
++    if (cursor == AdpcmDecoder::kStopped) {
++        if (deferEndx) spuEndx |= 1u << ch;
++        return false;
++    }
+
+     auto &irqDone = voice->data.get<Chan::IrqDone>().value;
+     auto &ignoreLoop = voice->data.get<Chan::IgnoreLoop>().value;
+@@ -209,13 +214,12 @@ bool PCSX::SPU::impl::decodeNextBlock(int ch, SPUCHAN *voice) {
+
+     // Stop/loop flag: this is the last block of the sample.
+     if (blockFlags & 1) {
+-        // ENDX latches on the end flag.
+-        spuEndx |= 1u << ch;
+-
+         // Only loop when the flag byte is exactly 3 (loop-end + repeat) and a loop address was
+         // latched. Requiring exactly 3 avoids loop hang-ups (e.g. DQ4), and the null-loop guard
+         // avoids following an address that was never set.
+         cursor = (blockFlags != 3 || voice->adpcm.loop() == nullptr) ? AdpcmDecoder::kStopped : voice->adpcm.loop();
++        // Defer a terminal block until the next decode request, after its samples play.
++        if (!deferEndx || cursor != AdpcmDecoder::kStopped) spuEndx |= 1u << ch;
+     }
+
+     // The address counter is 19 bits wide: a stream with no end flag runs off the top of

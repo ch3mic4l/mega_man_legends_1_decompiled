@@ -166,7 +166,7 @@ static int image_span(PcCdImage *image, const char *what, s32 lba, u32 sectors, 
     for (i = 0; i < sectors; i++) {
         if (pc_cd_image_read(image, lba + (s32)i, raw, why, sizeof(why)) != 0) {
             set_err(err, err_size, "%s: %s", what, why);
-            return -1;
+            return PC_CD_ISO_IO_ERROR;
         }
         if (dst != NULL) {
             u8 mm, ss, ff;
@@ -195,11 +195,8 @@ static int find_file(PcCdImage *image, const char *name, PcCdIsoFile *out, char 
     u8 pvd[PC_CD_ISO_SECTOR];
     u8 *dir;
     u32 dir_lba, dir_size, off = 0;
-    int rc = -1;
-
-    if (read_span(image, "the primary volume descriptor", 16, 1, pvd, err, err_size) != 0) {
-        return -1;
-    }
+    int rc = read_span(image, "the primary volume descriptor", 16, 1, pvd, err, err_size);
+    if (rc != 0) return rc;
     /* ECMA-119 8.4: type 1, "CD001", version 1; the root directory record is at +156 (9.1: extent at +2, length at +10) */
     if (pvd[0] != 1 || memcmp(pvd + 1, "CD001", 5) != 0 || pvd[6] != 1) {
         set_err(err, err_size, "sector 16 is not an ISO 9660 primary volume descriptor");
@@ -218,10 +215,12 @@ static int find_file(PcCdImage *image, const char *name, PcCdIsoFile *out, char 
         set_err(err, err_size, "out of memory");
         return -1;
     }
-    if (read_span(image, "the root directory", (s32)dir_lba, dir_size / PC_CD_ISO_SECTOR, dir, err, err_size) != 0) {
+    rc = read_span(image, "the root directory", (s32)dir_lba, dir_size / PC_CD_ISO_SECTOR, dir, err, err_size);
+    if (rc != 0) {
         free(dir);
-        return -1;
+        return rc;
     }
+    rc = -1;
     while (off < dir_size) {
         u32 len = dir[off];
 
@@ -257,9 +256,8 @@ int pc_cd_iso_read_image_file(PcCdImage *image, const char *name, u32 min_size, 
     u32 sectors;
     u8 *buf;
 
-    if (find_file(image, name, file, err, err_size) != 0) {
-        return -1;
-    }
+    int rc = find_file(image, name, file, err, err_size);
+    if (rc != 0) return rc;
     if (file->size < min_size || file->size > max_size) {
         set_err(err, err_size, "%s: implausible size %u (expected %u to %u)", name, (unsigned)file->size, (unsigned)min_size,
                 (unsigned)max_size);
@@ -271,14 +269,15 @@ int pc_cd_iso_read_image_file(PcCdImage *image, const char *name, u32 min_size, 
         set_err(err, err_size, "out of memory");
         return -1;
     }
-    if (read_span(image, name, file->lba, sectors, buf, err, err_size) != 0) {
+    rc = read_span(image, name, file->lba, sectors, buf, err, err_size);
+    if (rc != 0) {
         free(buf);
-        return -1;
+        return rc;
     }
     *data = buf;
     return 0;
 }
 
 int pc_cd_iso_read_file(const char *name, u32 min_size, u32 max_size, PcCdIsoFile *file, u8 **data, char *err, size_t err_size) {
-    return pc_cd_iso_read_image_file(NULL, name, min_size, max_size, file, data, err, err_size);
+    return pc_cd_iso_read_image_file(NULL, name, min_size, max_size, file, data, err, err_size) == 0 ? 0 : -1;
 }

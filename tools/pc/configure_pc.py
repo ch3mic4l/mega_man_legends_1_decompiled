@@ -916,7 +916,7 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     # the game program: the archives in one group (the closure's stubs and R4 table in libpcstubs.a come last: no result may depend on
     # the order, the stub list leaves out everything a C object defines), the unreferenced sections dropped as in the thread test, and
     # the static SDL3 (the window and the pad input, src/pc/sdl/: only `pc_game --window` starts its video)
-    n.rule("linkpcgame", command=f"gcc {' '.join(link_flags)} -Wl,--gc-sections -o $out $objs -Wl,--start-group $libs -Wl,--end-group $chdr "
+    n.rule("linkpcgame", command=f"$driver {' '.join(link_flags)} -Wl,--gc-sections -o $out $objs -Wl,--start-group $libs -Wl,--end-group $chdr "
                                  f"$syms -T {ARENA_LD} $$({sdl_pc}) -lm", description="LINK $out")
     # the FUNCTIONAL equivalence test: the game link without SDL3 (no window, no pad input)
     # Debug_text_format_number (the number formatter) is replaced by Debug_text_append's test double, src/pc/functest/Debug_text_append.c: the formatter is defined in the
@@ -940,13 +940,15 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     n.rule("linksdl", command=f"gcc {' '.join(link_flags)} -o $out $objs $libs $chdr -T {ARENA_LD} $$({sdl_pc}) -lm",
            description="LINK $out")
     n.rule("launcher_link", command=f"g++ {' '.join(link_flags)} -static-libstdc++ -static-libgcc "
-           f"-Wl,--gc-sections -o $out $in $$({sdl_pc}) -lm", description="LINK $out")
+           f"-Wl,--gc-sections -o $out $in -Wl,--start-group $libs -Wl,--end-group $chdr "
+           f"$$({sdl_pc}) -lm", description="LINK $out")
+    n.rule("copy_notice", command="cp $in $out", description="NOTICE $out")
     n.newline()
 
     outputs = []
 
     def edge(out_, rule, inputs, **kw):
-        if rule.startswith("link"):
+        if rule.startswith("link") or rule == "launcher_link":
             kw["implicit"] = [*kw.get("implicit", []), *chdr_libs]
         n.build(out_, rule, inputs, **kw)
         outputs.append(out_)
@@ -1007,7 +1009,10 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     dtc_objs = objects(datacheck, lambda rel: rt_flags)
     san_objs = objects(santest, lambda rel: rt_flags) if sanitize else []
     tht_objs = objects(threadtest, lambda rel: rt_flags)
-    pcg_objs = objects(pcgame, lambda rel: rt_flags + [root_define])
+    launcher = "src/pc/launcher"
+    with_launcher = not callmap and (root / launcher / "launcher.cpp").is_file()
+    pcg_objs = objects(pcgame, lambda rel: rt_flags + [root_define] +
+                       (["-DPC_GAME_LAUNCHER"] if with_launcher else []))
     if callmap:     # the hooks, in pc_game's link only (the call-map tree)
         pcg_objs += objects(sorted(p.relative_to(root).as_posix() for p in (root / CALLMAP_DIR).glob("*.c")), lambda rel: rt_flags)
     lgt_objs = objects(libgtetest, lambda rel: rt_flags)
@@ -1102,10 +1107,43 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     if cardtest:
         progs.append(edge(f"{b}/{CARDTEST_NAME}", "linkrt", crt_objs, implicit=[libpcrt, ARENA_LD],
                           variables={"objs": " ".join(crt_objs), "libs": libpcrt}))
+    if with_launcher:
+        imgui = "tools/imgui"
+        cpp_flags = ["-m64", "-std=c++17", "-O2", "-g", "-fno-pie", "-fdata-sections", "-ffunction-sections",
+                     f"-I{sdl_install}/include", f"-I{imgui}", f"-I{imgui}/backends"]
+        if sanitize:
+            cpp_flags += SAN_FLAGS
+        upstream = [f"{imgui}/{name}" for name in (
+            "imgui", "imgui_draw", "imgui_tables", "imgui_widgets",
+            "backends/imgui_impl_sdl3", "backends/imgui_impl_sdlrenderer3")]
+
+        def launcher_object(source, target, extra_flags):
+            return edge(f"{b}/obj/{target}.o", "cxx", f"{source}.cpp", order_only=sdl_stamp[1],
+                        variables={"cxxflags": " ".join([*cpp_flags, *extra_flags])})
+
+        imgui_objects = [launcher_object(rel, rel, []) for rel in upstream]
+        libimgui = edge(f"{b}/libimgui.a", "ar", imgui_objects)
+        launcher_object_file = launcher_object(f"{launcher}/launcher", f"{launcher}/launcher", OWN_WARN)
+        launcher_test = launcher_object(f"{launcher}/launcher", f"{launcher}/launcher_test",
+                                        [*OWN_WARN, "-DPC_LAUNCHER_TEST"])
+        demo = launcher_object(f"{launcher}/demo", f"{launcher}/demo", OWN_WARN)
+        demo_libs = [libimgui, libpcsdl, libpcrt]
+        notice = edge(f"{b}/LICENSE.imgui.txt", "copy_notice", f"{imgui}/LICENSE.txt")
+        config_objects = [f"{b}/obj/src/pc/game/{name}.o" for name in ("user_config", "user_paths")]
+        progs.append(edge(f"{b}/pc_launcher_demo", "launcher_link", [demo, launcher_test, *config_objects],
+                          implicit=[*demo_libs, *sdl_stamp], order_only=notice,
+                          variables={"libs": " ".join(demo_libs)}))
     if pcgame:
         game_libs = [*([libpcsdl] if libpcsdl else []), libpcrt, libgame, *([libpcovl] if libpcovl else []), libpcstubs]
+        driver = "gcc"
+        if with_launcher:
+            pcg_objs.append(launcher_object_file)
+            game_libs.append(libimgui)
+            driver = "g++ -static-libstdc++ -static-libgcc"
         progs.append(edge(f"{b}/{PCGAME_NAME}", "linkpcgame", pcg_objs, implicit=[*game_libs, syms, ARENA_LD, *sdl_stamp],
-                          variables={"objs": " ".join(pcg_objs), "libs": " ".join(game_libs), "syms": syms}))
+                          order_only=[notice] if with_launcher else [],
+                          variables={"objs": " ".join(pcg_objs), "libs": " ".join(game_libs), "syms": syms,
+                                     "driver": driver}))
     if functest:
         state = f"{b}/functest-build-state"
         n.build(f"{b}/force-build-state", "phony")
@@ -1142,24 +1180,6 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     if videotest and libpcsdl:
         progs.append(edge(f"{b}/{VIDEOTEST_NAME}", "linksdl", vdt_objs, implicit=[libpcsdl, libpcrt, ARENA_LD, *sdl_stamp],
                           variables={"objs": " ".join(vdt_objs), "libs": f"{libpcsdl} {libpcrt}"}))
-    launcher = "src/pc/launcher"
-    if not callmap and (Path(root) / launcher / "launcher.cpp").is_file():
-        imgui = "tools/imgui"
-        cpp_flags = ["-m64", "-std=c++17", "-O2", "-g", "-fno-pie", "-fdata-sections", "-ffunction-sections",
-                     f"-I{sdl_install}/include", f"-I{imgui}", f"-I{imgui}/backends"]
-        if sanitize:
-            cpp_flags += SAN_FLAGS
-        upstream = [f"{imgui}/{name}.cpp" for name in (
-            "imgui", "imgui_draw", "imgui_tables", "imgui_widgets",
-            "backends/imgui_impl_sdl3", "backends/imgui_impl_sdlrenderer3")]
-        launcher_objs = []
-        for rel in [*upstream, f"{launcher}/launcher.cpp", f"{launcher}/demo.cpp"]:
-            flags = cpp_flags if rel in upstream else [*cpp_flags, *OWN_WARN]
-            launcher_objs.append(edge(f"{b}/obj/{rel[:-4]}.o", "cxx", rel, order_only=sdl_stamp[1],
-                                      variables={"cxxflags": " ".join(flags)}))
-        liblauncher = edge(f"{b}/libpclauncher.a", "ar", launcher_objs[:-1])
-        progs.append(edge(f"{b}/pc_launcher_demo", "launcher_link", [launcher_objs[-1], liblauncher],
-                          implicit=sdl_stamp))
     if datacheck:    # not in `pc`: `make pc-data` builds it
         extra.append(edge(f"{b}/{DATACHECK_NAME}", "linkrt", dtc_objs, implicit=[libpcrt, ARENA_LD],
                           variables={"objs": " ".join(dtc_objs), "libs": libpcrt}))

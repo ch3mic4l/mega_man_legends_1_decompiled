@@ -117,10 +117,12 @@ int pc_exe_verify(const u8 *file, const PcExeHeader *h, const PcExeBss *bss, u32
     return 0;
 }
 
-static u8 *read_exe(PcCdImage *image, const char *name, const char *want_sha1, PcExeLoad *out, char *err, size_t err_size) {
+static u8 *read_exe(PcCdImage *image, const char *name, const char *want_sha1, PcExeLoad *out, int *read_status, char *err, size_t err_size) {
     u8 *buf = NULL;
 
-    if (pc_cd_iso_read_image_file(image, name, EXE_MIN_SIZE, EXE_MAX_SIZE, &out->file, &buf, err, err_size) != 0) {
+    int status = pc_cd_iso_read_image_file(image, name, EXE_MIN_SIZE, EXE_MAX_SIZE, &out->file, &buf, err, err_size);
+    if (read_status != NULL) *read_status = status;
+    if (status != 0) {
         return NULL;
     }
     pc_sha1_hex_of(buf, out->file.size, out->sha1);
@@ -145,7 +147,7 @@ int pc_exe_boot_load(const char *name, const char *want_sha1, u32 linked_bss_sta
         set_err(err, err_size, "CdInit failed");
         return -1;
     }
-    u8 *buf = read_exe(NULL, name, want_sha1, out, err, err_size);
+    u8 *buf = read_exe(NULL, name, want_sha1, out, NULL, err, err_size);
     if (buf == NULL) return -1;
     if (pc_exe_choose_bss(&out->header, linked_bss_start, linked_bss_end, &out->bss, err, err_size) != 0) {
         free(buf);
@@ -185,13 +187,17 @@ int pc_user_disc_check(const char *path, char *err, size_t size) {
         set_err(err, size, "%s", msg);
         return -1;
     }
-    u8 *buf = read_exe(image, "ROCK_NEO.EXE", US_EXE_SHA1, &exe, why, sizeof(why));
+    int read_status;
+    u8 *buf = read_exe(image, "ROCK_NEO.EXE", US_EXE_SHA1, &exe, &read_status, why, sizeof(why));
     pc_cd_image_close(image);
     if (buf == NULL) {
-        set_err(err, size, "this is not Mega Man Legends (USA)");
+        if (read_status == PC_CD_ISO_IO_ERROR)
+            set_err(err, size, "cannot read this disc image: %s", why);
+        else
+            set_err(err, size, "this is not Mega Man Legends (USA)");
         return -1;
     }
     free(buf);
-    if (err != NULL && size != 0) err[0] = 0;
+    if (err != NULL && size != 0) *err = '\0';
     return 0;
 }
