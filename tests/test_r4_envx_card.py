@@ -1,0 +1,125 @@
+"""R-Q3 decoder and missing-extract tests using invented cards and saves."""
+import struct
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools/pc"))
+import r4_envx_card as card  # noqa: E402
+
+
+def rows_for(late_envx):
+    # The retail BIOS can leave ENDX set before this guest issues KON.
+    return [(0xffff, 1, 0)] + [
+        (offset * 96, int(offset >= 36), 0x3fff if 8 <= offset < 60 else late_envx if offset >= 60 else 0)
+        for offset in range(0, 129, 4)
+    ] + [(512 * 96, 1, late_envx)]
+
+
+def make_block(rows):
+    block = bytearray(8192)
+    block[:4] = b"SC\x11\x01"
+    table = b"".join(struct.pack("<HHH", *row) for row in rows)
+    struct.pack_into("<4sHHI", block, 0x100, b"RENV", 1, 35, sum(table))
+    block[0x10c:0x10c + len(table)] = table
+    return block
+
+
+def make_entry(name):
+    entry = bytearray(128)
+    struct.pack_into("<IIH", entry, 0, 0x51, 8192, 0xffff)
+    entry[10:10 + len(name)] = name
+    return entry
+
+
+def make_export(kind, block, name=b"MMLR4ENVX"):
+    if kind == "mcs":
+        return make_entry(name) + block
+    if kind == "psv":
+        header = bytearray(0x84)
+        header[:4] = b"\0VSP"
+        header[0x3c] = 1
+        struct.pack_into("<II", header, 0x40, 8192, 0x84)
+        header[0x64:0x64 + len(name)] = name
+        return header + block
+
+    data = bytearray(131072)
+    data[:2] = b"MC"
+    data[128:256] = make_entry(b"TESTDUMMY")
+    data[8192:8209] = b"OTHER SAVE SECRET"
+    data[256:384] = make_entry(name)
+    data[16384:24576] = block
+    if kind == "gme":
+        return b"123-456-STD".ljust(3904, b"\0") + data
+    if kind == "vgs":
+        return b"VgsM".ljust(64, b"\0") + data
+    return data
+
+
+@pytest.mark.parametrize("kind", ["raw", "gme", "vgs", "mcs", "psv"])
+def test_supported_container_and_nonzero_verdict(kind, tmp_path, capsys):
+    source = tmp_path / "export.bin"  # signature and size, independent of extension
+    data = make_export(kind, make_block(rows_for(0x3fff)))
+    source.write_bytes(data)
+
+    assert card.main(["decode", str(source)]) == 0
+
+    out, err = capsys.readouterr()
+    assert "First ENDX set: +36" in out
+    assert "Last nonzero ENVX: +512" in out
+    assert "First subsequent zero: unobserved" in out
+    assert "+512 row: +512 (49152 ticks, ENDX 1, ENVX 0x3fff)" in out
+    assert "matches Redux (nonzero)" in out
+    assert "OTHER SAVE SECRET" not in out + err
+    assert source.read_bytes() == data
+
+
+def test_zero_verdict(capsys):
+    card.print_verdict(rows_for(0))
+    out = capsys.readouterr().out
+    assert "Last nonzero ENVX: +56" in out
+    assert "First subsequent zero: +60" in out
+    assert "matches Mednafen/DuckStation/psx-spx (zero)" in out
+
+
+@pytest.mark.parametrize(
+    ("rows", "reason"),
+    [
+        ([(ticks, 0, envx) for ticks, _, envx in rows_for(0)], "ENDX transition"),
+        ([(ticks, endx, 0) for ticks, endx, _ in rows_for(0)], "active ENVX interval"),
+        ([(ticks + 3, endx, envx) for ticks, endx, envx in rows_for(0)], "timer schedule"),
+    ],
+)
+def test_inconclusive_verdict(rows, reason, capsys):
+    card.print_verdict(rows)
+    out = capsys.readouterr().out
+    assert "inconclusive" in out and reason in out
+
+
+@pytest.mark.parametrize("problem", ["checksum", "magic", "missing", "unknown"])
+def test_decoder_errors(problem, tmp_path, capsys):
+    block = make_block(rows_for(0))
+    name = b"MMLR4ENVX"
+    if problem == "checksum":
+        block[0x10c] ^= 1
+        expected = "table checksum mismatch"
+    elif problem == "magic":
+        block[0x100] ^= 1
+        expected = "invalid MMLR4ENVX magic"
+    elif problem == "missing":
+        name = b"MMLR4ENVX_OLD"
+        expected = "MMLR4ENVX save is missing"
+    else:
+        expected = "unknown format, send the file to the orchestrator"
+    source = tmp_path / "export.mcr"
+    source.write_bytes(bytes(131072) if problem == "unknown" else make_export("raw", block, name))
+    assert card.main(["decode", str(source)]) == 2
+    out, err = capsys.readouterr()
+    assert not out and expected in err
+
+
+def test_missing_disc_extract(tmp_path):
+    with pytest.raises(ValueError, match=r"need license sectors in extract/us.*make extract"):
+        card.build_disc(tmp_path)
+    assert not (tmp_path / "build").exists()
