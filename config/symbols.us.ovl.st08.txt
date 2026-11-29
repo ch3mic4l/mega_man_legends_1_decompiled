@@ -309,3 +309,4 @@ Stg_idle_tile_cube_6 = 0x8010D198; // type:func
 Stg_idle_route_group_3 = 0x8010F324; // type:func
 Stg_idle_track_actor_3 = 0x80109B3C; // type:func
 St08_idle_eighth_scale_actor_1 = 0x8010A8E8; // type:func
+St08_idle_fade_cue = 0x80102320; // type:func

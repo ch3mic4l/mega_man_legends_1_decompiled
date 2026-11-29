@@ -105,7 +105,7 @@ void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 void Fade_start_task(u32);
 void St08_step_scene_script_skippable(StgRec *arg0);
-void func_80102320(StgRec *arg0);
+void St08_idle_fade_cue(StgRec *arg0);
 void func_8001F158();
 extern s16 D_80098A72;
 void St08_fade_and_advance_scene_script(StgRec *arg0);
