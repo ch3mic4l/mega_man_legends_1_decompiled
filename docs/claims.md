@@ -6,6 +6,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
+| lane6 | m7-r4envx3 r1 (mml-m7-r4envx3-r1): `docs/claims.md` (own row), `docs/sound-d9-reverb.md` (R-Q3 console section), `docs/commands.md` (card builder row), `tools/trace/r4_envx_card.S`, `tools/trace/r4_envx_end.S` (card build), `tools/pc/r4_envx_card.py`, `tests/test_r4_envx_card.py` | live: R-Q3 console evidence, v3 upload and readback; farm test: lane tip (orchestrator) |
 | lane6 | m7-r4card2 r1 (mml-m7-r4card2-r1): `docs/claims.md` (own row), `tools/trace/r4_envx_card.S`, `tests/test_r4_envx_card.py`, `docs/sound-d9-reverb.md` (R-Q3 procedure) | released: R-Q3 card failure display and code table; farm test: lane tip (orchestrator) |
 | lane3 | m7-r4card1carry1 r1 (mml-m7-r4card1carry1-r1): `docs/claims.md` (own row), `tools/pc/r4_envx_card.py`, `tools/pc/r4_envx_end.py`, `tests/test_r4_envx_card.py`, `tests/test_r4_envx_end.py`, `tests/test_san_test.py`, `docs/sound-d9-reverb.md` (R4a RAM runner and R-Q3 card procedure) | released: R-Q3 review carry and sanitizer launcher fixture; farm test: lane tip (orchestrator) |
 | lane3 | m7-subinit1 r1 (mml-m7-subinit1-r1): `docs/claims.md` (own row), `docs/lane-rules.md`, `tools/orch/README.md`, `tools/orch/mergetip.sh`, `tools/orch/gate.sh`, `tools/pc/configure_pc.py`, `tests/test_orch_submodule.py` | released: merge and gate initialize pinned submodules and PC configure names the repair command; farm test: lane tip (orchestrator) |
