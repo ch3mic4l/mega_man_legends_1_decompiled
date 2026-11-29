@@ -2379,7 +2379,6 @@ PS1_LAYOUT(StgAimRec, 0x30);
 extern StgAimSrc D_8010DB90[];
 extern s32 D_800B51CC[]; /* Player_work + 0x1C: [0] fix.x, [2] fix.z, [6] fix2.x, [8] fix2.z */
 void Stg_aim_load_path_step(StgRec *rec, StgAimRec *aim);
-#ifdef NON_MATCHING
 extern u8 D_8010D7D0[];
 extern u8 D_8010DA34[];
 u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word);
@@ -2387,9 +2386,12 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word);
  * the aim record (aim) the start position f44/f48/f56 * 0x10000 and the entry table that f03 picks (1: D_8010D7D0, else D_8010DA34). Stg_aim_load_path_step loads
  * the first entry. The two effect slots (func_80031618) get kind 1, f2 0x15, f3 0/1 and the owner's f01, and Stg_rowtab_create makes the row table
  * on the position at +0x14. The state counter f08 advances. */
+/* FAKEMATCH(ps1-split, edited body): the two word clears span the declared fields at +0xBC and +0xC8. */
 void Stg_aim_state_start(StgRec *rec, s32 *sub) {
     StgAimRec *aim = (StgAimRec *)sub; /* the table calls it with an s32 * */
     StgFx *fx;
+    /* M37 R2: the call stores the live position address at sp+0x14, then sp+0x10. */
+    s32 row_pos[2];
 
     rec->f00 |= 6;
     func_8002F9C4((u8 *)rec, NULL);
@@ -2400,41 +2402,40 @@ void Stg_aim_state_start(StgRec *rec, s32 *sub) {
     rec->f48 = 0;
     aim->f10 = rec->f44 * 0x10000;
     aim->f14 = rec->f48 * 0x10000;
-    aim->f20 = rec->f56 * 0x10000;
+    aim->f20 = (u32)(s32)rec->f56 << 16;
     if (rec->f03 == 1) {
         aim->f2C = PS1_A(D_8010D7D0);
     } else {
         aim->f2C = PS1_A(D_8010DA34);
     }
     Stg_aim_load_path_step(rec, aim);
-    *(u32 *)((u8 *)rec + 0xBC) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(rec->fBC, rec->fBE, 0, 0); /* PS1-layout */
     rec->fC0 = 0;
     rec->fC4 = 0;
-    *(u32 *)((u8 *)rec + 0xC8) = 0; /* PS1-layout */
+    STG_SET_HALF_BYTE_BYTE_WORD(rec->fC8, rec->fCA, rec->fCB, 0); /* PS1-layout */
     fx = (StgFx *)func_80031618();
     if (fx != NULL) {
         fx->kind = 1;
         fx->f2 = 0x15;
         fx->f3 = 0;
-        fx->f0D = 0;
         fx->f0C = rec->f01;
         fx->f06 |= 0x20;
+        fx->f0D = 0;
     }
     fx = (StgFx *)func_80031618();
     if (fx != NULL) {
-        fx->f2 = 0x15;
         fx->kind = 1;
+        fx->f2 = 0x15;
         fx->f3 = 1;
         fx->f0C = rec->f01;
         fx->f06 |= 0x20;
     }
-    aim->f28 = PS1_A(Stg_rowtab_create(rec, 2, PS1_A(&rec->pos)));
+    row_pos[1] = PS1_A(&rec->pos);
+    row_pos[0] = row_pos[1];
+    aim->f28 = PS1_A(Stg_rowtab_create(rec, 2, row_pos[0]));
     rec->f09 = 0;
     rec->f08++;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", Stg_aim_state_start);
-#endif
 
 extern u8 D_8010DC00[];
 s32 Math_horizontal_distance(s16 *, s16 *);
