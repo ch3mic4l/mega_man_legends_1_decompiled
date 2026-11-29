@@ -944,20 +944,46 @@ extern u8 D_801319C8[];
 extern u32 D_8009884C;
 void Table_lookup_entry_alt(u8 *, u8 *);
 
+/* The landing actor clears two words in each hit row and initializes the chase
+ * controller immediately after the ninth row. The colour lane is the fourth
+ * halfword in each of the fourteen eight-byte segment records. */
+typedef struct {
+    u32 hit, payload;
+    u8 tail[8];
+} LandingHitRow;
+PS1_LAYOUT(LandingHitRow, 0x10);
+
+typedef struct {
+    u16 flags, f02, blend, f06, step, sum;
+    u8 pad0C[4];
+    LandingHitRow rows[9];
+    u8 chase[0x10];
+    u8 padB0[0x3A];
+    u8 fEA, fEB, fEC, fED, fEE;
+    u8 padEF;
+} LandingCycle;
+PS1_LAYOUT(LandingCycle, 0xF0);
+
+typedef struct {
+    u8 prefix[0x180];
+    SVECTOR segments[14];
+    u8 pad1F0[0x250];
+    LandingCycle cycle;
+} LandingActor;
+PS1_LAYOUT(LandingActor, 0x530);
+
 /* Entry 0 of D_80131988 (the mode table of St05_step_attack_actor_shadow): sets up the object whose state 3 is Stg_landing_sequence_step. Heading
  * from f0C when f03 is 0, bank func_8002F9C4 (Table_lookup_entry_alt for f03 1), draw words f158 = 0x04000400 and f15C = 0x400 (scale z,
  * colour f15E 0), the sub-record at +0x440 (flags 0x19E, nine 16-byte rows cleared, Chase_init on +0xA0), hit points from
  * byte 8 of D_8009884C[f02] << 6, mode f08 = 1 (f03 0) or 3 (f03 1 or 2), animation 0, the 14 colour halfwords at +0x186 = 0x4210. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the sub-record at +0x440 is a raw (u8 *) view held across calls (D7; it needs a typed sub-record first, with +4 written
- * as a word and later as a halfword); the cast stores at +0x64 and +0xA are the pair macros (m7-matchsweep2). */
 void St05_init_landing_actor(StgRec *obj) {
-    u8 *sub;
-    s16 i; /* asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter (v0/v0) that an addiu steps */
+    LandingCycle *sub;
+    s16 i; /* asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter; using s32 gives 48 differing lines, 472/492 B */
     s32 hp;
+    u32 mode;
 
     obj->f00 |= 2;
-    sub = (u8 *)obj + 0x440; /* PS1-layout */
+    sub = &((LandingActor *)obj)->cycle;
     obj->f54 = 0;
     if (obj->f03 == 0) {
         obj->f56 = ((u32)(s32)obj->f0C << 9) & 0xE00;
@@ -972,54 +998,53 @@ void St05_init_landing_actor(StgRec *obj) {
     }
     obj->f158 = 0x04000400;
     STG_SET_SCALEZ_COLOUR(obj, 0x400, 0);
-    *(u16 *)sub = 0x19E;
-    *(u32 *)(sub + 4) = 0; /* PS1-layout */
-    *(u32 *)(sub + 8) = 0; /* PS1-layout */
+    sub->flags = 0x19E;
+    PS1_SET_HALF_PAIR(sub->blend, sub->f06, 0, 0);
+    PS1_SET_HALF_PAIR(sub->step, sub->sum, 0, 0);
     i = 0;
     do {
-        *(u32 *)(sub + ((u32)(s32)i << 4) + 0x10) = 0;
-        *(u32 *)(sub + ((u32)(s32)i << 4) + 0x14) = 0;
+        sub->rows[i].hit = 0;
+        sub->rows[i].payload = 0;
         i++;
     } while (i < 9);
-    Chase_init(sub + 0xA0, 0xA, -0x1F4); /* PS1-layout */
-    hp = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[8] << 6;
+    Chase_init(sub->chase, 0xA, -0x1F4);
+    hp = PS1_P(u8, *PS1_P(u32, D_8009884C + obj->f02 * sizeof(u32)))[8] << 6;
     obj->f78 = PS1_A(D_801319C8);
     obj->f6E = hp;
     obj->fB0 = hp;
     obj->fB2 = hp;
+    /* Subtypes 1 and 2 have distinct dispatch targets in the original. */
     switch (obj->f03) {
     case 0:
-        obj->f08 = 1;
-        obj->f09 = 0;
-        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
+        mode = 1;
         break;
     case 1:
-        obj->f08 = 3;
-        obj->f09 = 0;
-        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
+        mode = 3;
         break;
     case 2:
-        obj->f08 = 3;
-        obj->f09 = 0;
-        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
+        mode = 3;
         break;
+    default:
+        goto start_animation;
     }
+    obj->f08 = mode;
+    obj->f09 = 0;
+    STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
+
+start_animation:
     func_800322A8((u8 *)obj, 0, 0);
     i = 0;
     do {
-        *(u16 *)((u8 *)obj + ((u32)(s32)i << 3) + 0x186) = 0x4210; /* PS1-layout */
+        ((LandingActor *)obj)->segments[i].pad = 0x4210;
         i++;
     } while (i < 14);
     obj->f15E = 0;
-    sub[0xED] = 1; /* PS1-layout */
-    sub[0xEE] = 1; /* PS1-layout */
-    sub[0xEB] = 0; /* PS1-layout */
-    sub[0xEA] = 0; /* PS1-layout */
-    *(u16 *)(sub + 4) = 0xF; /* PS1-layout */
+    sub->fED = 1;
+    sub->fEE = 1;
+    sub->fEB = 0;
+    sub->fEA = 0;
+    sub->blend = 0xF;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", St05_init_landing_actor);
-#endif
 
 extern u32 D_80131998[];
 void Hud_life_gauge_blink_once(void);
@@ -4330,39 +4355,40 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_route_check_entry)
 #endif
 
 /* Places the record at the point offset from its centre by a (cos, sin) step of its heading, then snaps it with func_80030150. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(volatile, edited body): reload the stored Z centre for the turn (volatile ruling 2026-11-03). */
 void Stg_track_place_record(StgRec *rec) {
-    s8 sign = 1;
+    const volatile StgRec *coords = rec;
+    s8 sign = 1; /* NEEDED: s32 sign differs by 19 lines (360/396 B). */
     u32 cosv; /* unsigned steps preserve the MIPS low-word coordinate updates */
     u32 sinv;
+    u32 direction;
     StgSubCCCell *sub = (StgSubCCCell *)((u8 *)rec + 0xCC); /* PS1-layout: centre, direction and heading cell */
 
-    if (PS1_P(u8, rec->fCC)[rec->fDA * 8 + 2] & 0x10) {
+    if (*PS1_P(u8, sub->tbl + sub->idx * 8 + 2) & 0x10) {
         sign = -1;
     }
-    cosv = rcos(rec->fDE) * 8192;
-    sinv = rsin(rec->fDE) * 8192;
+    cosv = (u32)rcos(sub->f12) * 8192;
+    sinv = rsin(sub->f12);
     rec->f1C = sub->f16 * 65536; /* PS1-layout */
     rec->f24 = sub->f18 * 65536; /* PS1-layout */
-    if (rec->fD8 == 0) {
-        rec->f24 -= sinv;
+    sinv *= 8192;
+    direction = rec->fD8;
+    if (direction == 0) {
+        rec->f24 = coords->f24 - sinv; /* NEEDED: caching Z changes 36 lines (392/396 B). */
         rec->f1C += sign * cosv;
-    } else if (rec->fD8 == 1) {
+    } else if (direction == 1) {
         rec->f1C -= sinv;
-        rec->f24 -= sign * cosv;
-    } else if (rec->fD8 == 2) {
-        rec->f24 += sinv;
+        rec->f24 = coords->f24 - sign * cosv;
+    } else if (direction == 2) {
+        rec->f24 = coords->f24 + sinv;
         rec->f1C -= sign * cosv;
     } else {
         rec->f1C += sinv;
-        rec->f24 += sign * cosv;
+        rec->f24 = coords->f24 + sign * cosv;
     }
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
-    rec->f56 = (sub->dir << 10) + sign * (u16)sub->f12;
+    rec->f56 = (sub->dir << 10) + sign * sub->f12;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_track_place_record);
-#endif
 
 /* Route-walker state block at +0xCC (per-kind record cast, form 2; fields match StgRec +0xCC..+0xEC). */
 typedef struct {

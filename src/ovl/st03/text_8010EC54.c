@@ -1557,7 +1557,6 @@ void Stg_route_walk_to_point(StgRec *rec) {
     }
 }
 
-#ifdef NON_MATCHING
 /* The route block at 0xCC of the walker record (PS1-layout; offsets from 0xCC). */
 typedef struct {
     u8 pad0[0x18];
@@ -1571,52 +1570,60 @@ PS1_LAYOUT(St03Route, 0x22);
 
 void Stg_route_point_event(StgRec *obj);
 
+typedef struct {
+    u8 header[0x14];
+    SVECTOR position;
+    u8 body[0xB0];
+    St03Route route;
+} RouteActor;
+PS1_LAYOUT(RouteActor, 0xEE);
+
 /* Turns the actor toward its route heading, then advances its speed and position.
  * On reaching the heading, enters state 3 and runs its transition handler.
- * Reloads route->heading after each facing store, as the assembly does. */
+ * The snap test uses the updated facing. */
 void Stg_route_turn_advance(StgRec *rec) {
-    St03Route *route = (St03Route *)((u8 *)rec + 0xCC); /* PS1-layout */
-    /* s16 as the asm's lh/sh show (signed compares, narrow stores back; the 10-23 narrow rule); this gives the original 0x48 frame. */
-    s16 facing = rec->f56;
-    s16 heading = route->heading;
-    s32 gap = facing - heading;
-    gap = abs(gap);
-    if (gap >= 0x800) {
-        if (heading < facing) {
-            rec->f56 = (facing + 0x14) & 0xFFF;
-            heading = route->heading;
-            gap = rec->f56 - heading;
-            if (gap < 0) gap = -gap;
-            if (gap >= 0x800 || rec->f56 < heading) goto move;
+    St03Route *route = &((RouteActor *)rec)->route;
+    s32 diff;
+
+    diff = rec->f56 - route->heading;
+    if (abs(diff) >= 0x800) {
+        if (route->heading < rec->f56) {
+            rec->f56 = (rec->f56 + 0x14) & 0xFFF;
+            if (abs(rec->f56 - route->heading) < 0x800 && rec->f56 >= route->heading) {
+                rec->f56 = route->heading;
+                rec->f09 = 3;
+                Stg_route_point_event(rec);
+            }
         } else {
-            rec->f56 = (facing - 0x14) & 0xFFF;
-            heading = route->heading;
-            gap = rec->f56 - heading;
-            if (gap < 0) gap = -gap;
-            if (gap >= 0x800 || heading < rec->f56) goto move;
+            rec->f56 = (rec->f56 - 0x14) & 0xFFF;
+            if (abs(rec->f56 - route->heading) < 0x800 && rec->f56 <= route->heading) {
+                rec->f56 = route->heading;
+                rec->f09 = 3;
+                Stg_route_point_event(rec);
+            }
         }
-    } else if (heading < facing) {
-        rec->f56 = (facing - 0x14) & 0xFFF;
-        heading = route->heading;
-        if (heading < rec->f56) goto move;
+    } else if (route->heading < rec->f56) {
+        rec->f56 = (rec->f56 - 0x14) & 0xFFF;
+        if (rec->f56 <= route->heading) {
+            rec->f56 = route->heading;
+            rec->f09 = 3;
+            Stg_route_point_event(rec);
+        }
     } else {
-        rec->f56 = (facing + 0x14) & 0xFFF;
-        heading = route->heading;
-        if (rec->f56 < heading) goto move;
+        rec->f56 = (rec->f56 + 0x14) & 0xFFF;
+        if (rec->f56 >= route->heading) {
+            rec->f56 = route->heading;
+            rec->f09 = 3;
+            Stg_route_point_event(rec);
+        }
     }
-    rec->f56 = heading;
-    rec->f09 = 3;
-    Stg_route_point_event(rec);
-move:
     if (route->f1A > route->f1C) {
-        rec->f44 = rec->f44 - rec->f4C;
+        rec->f44 = rec->f44 - rec->f4C; /* NEEDED: caching rec->f4C in a local changes 7 lines, 424 -> 420 B */
     } else {
         rec->f44 = rec->f44 + rec->f4C;
     }
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
     Stg_route_actor_hit_on_contact((StgMove *)rec);
-    route->heading = Bearing_between_svec((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */, (SVECTOR *)(D_80117388 + route->point * 8)) & 0xFFF;
+    route->heading = Bearing_between_svec(&((RouteActor *)rec)->position,
+                                          PS1_P(SVECTOR, PS1_A(D_80117388) + route->point * sizeof(SVECTOR))) & 0xFFF;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", Stg_route_turn_advance);
-#endif
