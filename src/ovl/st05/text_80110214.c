@@ -239,7 +239,7 @@ void St05_spawn_area_list_08_once(TitleCtl *h);
 void St05_spawn_area_lists_07_18(TitleCtl *h);
 void St05_spawn_actor_list_0B_0854_2(TitleCtl *arg0);
 void St05_spawn_actor_list_0B_0868_2(TitleCtl *arg0);
-void func_8010729C(TitleCtl *arg0);
+void St05_idle_area_entry_0868_4(TitleCtl *arg0);
 void St05_spawn_actor_list_0C_087C_2(TitleCtl *arg0);
 void St05_spawn_area_lists_0C_19(TitleCtl *arg0);
 void St05_spawn_area_lists_0E_19(TitleCtl *arg0);

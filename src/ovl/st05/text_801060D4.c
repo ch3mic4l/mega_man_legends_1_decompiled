@@ -804,8 +804,8 @@ void St05_spawn_actor_list_0B_0868_2(TitleCtl *h) {
     }
 }
 
-/* Empty title-controller handler; returns without reading or changing state. */
-void func_8010729C(TitleCtl *ctl) {}
+/* Area step table D_80130868 selects this empty list handler in slot 4. */
+void St05_idle_area_entry_0868_4(TitleCtl *ctl) {}
 
 /* Slot 0 of the Downtown area step table D_8013087C: once (while f04 is 0), unless St05_test_flag_200_and_arm_object() & 0xFF,
  * spawns area list 0xA (Stg_spawn_list_by_index) and, when Map_cell_tile_attr(D_80130984) is 0x100,
