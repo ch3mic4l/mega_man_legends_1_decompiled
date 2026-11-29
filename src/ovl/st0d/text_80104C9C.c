@@ -1979,6 +1979,7 @@ void Stg_camera_scene_step(void *object, void *args) {
     switch (rec->f09) {
     case 0:
         if (player->f184 == PS1_A(rec)) {
+            /* Test the signed halfword bearing. Removing the cast changes 26 lines, 1064 to 1060 B. */
             s32 first = (s16)func_80031BEC(PS1_STGPOS_VECTOR_ARG(rec->pos),
                 PS1_STGPOS_VECTOR_ARG(player->pos), rec->f56, 0x800);
             s32 target[4];
@@ -1986,6 +1987,7 @@ void Stg_camera_scene_step(void *object, void *args) {
                 rec->f64 = (0u - (u32)(s16)func_80031BEC(PS1_STGPOS_VECTOR_ARG(rec->pos),
                 PS1_STGPOS_VECTOR_ARG(player->pos), rec->f56, 0x800)) >> 3;
             } else {
+                /* The positive arm also narrows before shifting. Removing it changes 27 lines, 1064 to 1060 B. */
                 rec->f64 = (s16)func_80031BEC(PS1_STGPOS_VECTOR_ARG(rec->pos),
                 PS1_STGPOS_VECTOR_ARG(player->pos), rec->f56, 0x800) >> 3;
             }
@@ -2048,7 +2050,7 @@ void Stg_camera_scene_step(void *object, void *args) {
             u32 address = scene->camera;
             if (address != 0x7fffffff) {
                 St0dReq *request = (St0dReq *)D_800C3558;
-                s16 angle;
+                s16 angle; /* Widening the camera angle changes one linked instruction. */
                 request->mode = PS1_P(St0dCamEnt, scene->camera)->mode;
                 request->b16 = PS1_P(St0dCamEnt, scene->camera)->b9;
                 request->b17 = PS1_P(St0dCamEnt, scene->camera)->b10;

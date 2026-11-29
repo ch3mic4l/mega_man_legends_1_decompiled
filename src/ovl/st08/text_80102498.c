@@ -2082,12 +2082,15 @@ void Stg_update_bouncing_actor(StgRec *rec) {
     motion->pos2 = motion->pos;
     motion->fix2 = motion->fix;
     motion->rot2 = motion->rot;
+    /* Reload each updated halfword for its fixed coordinate. Caching x, y or z gives
+     * 20, 19 or 35 differing lines respectively, each 416 B instead of 420 B. */
     rec->pos.x = rec->pos.x + rec->f44;
     rec->pos.y = rec->pos.y + rec->f46;
     rec->pos.z = rec->pos.z + rec->f48;
     motion->fix.x = (u32)(s32)rec->pos.x << 16;
     motion->fix.y = (u32)(s32)rec->pos.y << 16;
     motion->fix.z = (u32)(s32)rec->pos.z << 16;
+    /* The sound branch rereads hits. Caching it gives 12 differing lines, 416 B. */
     if (rec->pos.z >= 0x400 || (hit->hits & 0x04000000)) {
         if (hit->hits & 0x04000000) {
             func_8001A050(0x162, &rec->pos);
