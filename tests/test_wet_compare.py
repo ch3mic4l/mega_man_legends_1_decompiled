@@ -1,5 +1,7 @@
 """tools/pc/wet_compare.py (D9 S20, R4's comparison) on synthetic WAVs: no recording."""
+import hashlib
 import importlib.util
+import json
 import math
 import random
 import re
@@ -56,6 +58,44 @@ def setup(tmp_path, redux_fn):
 def test_same_audio_at_another_moment_passes(tmp_path, capsys):
     assert wc.main(setup(tmp_path, lambda s: s)) == 0
     assert "Redux 0.370 s" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("require", [False, True])
+@pytest.mark.parametrize(("case", "reason"), [
+    ("match", None),
+    ("mismatch", "S20 reference wav_sha256 does not match the Redux WAV"),
+    ("absent-digest", "S20 reference wav_sha256 does not match the Redux WAV"),
+    ("readback-false", "S20 reference terminal_readback is not true"),
+    ("readback-integer", "S20 reference terminal_readback is not true"),
+    ("absent-record", "absent S20 reference record in Redux JSON"),
+    ("absent-json", "absent Redux JSON"),
+    ("invalid-json", "unreadable or invalid Redux JSON"),
+])
+def test_redux_reference_provenance(tmp_path, capsys, require, case, reason):
+    args = setup(tmp_path, lambda s: s)
+    wav = tmp_path / "r.wav"
+    record = tmp_path / "libsnd.json"
+    reference = {"terminal_readback": True, "wav_sha256": hashlib.sha256(wav.read_bytes()).hexdigest()}
+    if case == "mismatch":
+        write(wav, [0, 1])
+    if case == "absent-digest":
+        del reference["wav_sha256"]
+    if case == "readback-false":
+        reference["terminal_readback"] = False
+    if case == "readback-integer":
+        reference["terminal_readback"] = 1
+    if case != "absent-json":
+        doc = {} if case == "absent-record" else {"s20_reference": reference}
+        record.write_text("{" if case == "invalid-json" else json.dumps(doc))
+
+    rc = wc.main([*args, "--redux-json", str(record), *(["--require"] if require else [])])
+    lines = capsys.readouterr().out.splitlines()
+    if reason is None:
+        assert rc == 0 and lines[-1] == "wet-compare: PASS (native 1..2.5 s)"
+    else:
+        verdict = "FAIL" if require else "SKIP"
+        assert rc == int(require)
+        assert lines == [f"wet-compare: {verdict} ({reason})"]
 
 
 def test_jingle_window_starts_at_the_measured_sample_and_lasts_exactly_ten_seconds(tmp_path, monkeypatch, capsys):

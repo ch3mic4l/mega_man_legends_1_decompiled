@@ -61,5 +61,6 @@ checking that `0xBFC03D60` is a return address, 12 bytes of `Scph7001.bin` (offs
 nothing from them was kept or used, and `docs/pc-port.md` states the conclusion only as "most likely the retail BIOS's".
 
 ## Publishing
-The repo is local-only for now. Before publishing anywhere, choose a project license (MIT recommended) and
-run `tools/check_hygiene.py --all`.
+The project adopted the [MIT license](../LICENSE) on 2026-11-28. It covers this project’s own work, including the platform layer, tools, documentation and the decompiled C as written here. It grants no rights to the original game, game data or third-party components. Third-party components retain their own terms, listed in the [release audit](release-audit-1.0.md).
+
+The repo is local-only for now. Run `tools/check_hygiene.py --all` before publishing.
