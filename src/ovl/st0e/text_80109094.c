@@ -1568,52 +1568,76 @@ extern u16 D_80110F42[][25];
 /* Initialize the flagged model effect and its tile state.
  * Restore cached colours when flag 0x62D is set, then cache colours and vertices.
  * Select the state by model variant and prepare the effect texture. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the computed word at +0x0C spans f0C..f0F (D16,
- * 2026-11-10); computed four-field stores have no allowed macro. A typed
- * whole-kind view changes scheduling (516 vs 524 bytes); keep the original C.
- * Synthetic oracle: st0e_Stg_init_flagged_model_effect covers every byte and call boundary. */
-void Stg_init_flagged_model_effect(StgRec *rec) {
-    StgPos col; /* matching form: the original copies the table row to the stack and hands that copy over (8 bytes, lwl/lwr) */
-    u32 i;
-    u16 *vtx;
-    u8 *model;
+/* Partial record for the flagged effect. Map_cell_tile walks the halfword
+ * array of the point at +0x38. The rest of the prefix is the stage record. */
+typedef struct {
+    STG_REC_HEAD_PREFIX
+    u8 f0F;
+    STG_REC_010_B
+    STG_REC_02C_GENERIC
+    StgPosArr f38;
+    u32 f40;
+    s16 f44, f46;
+} St0eFlaggedModelEffect;
+PS1_LAYOUT(St0eFlaggedModelEffect, 0x48);
+#ifndef VERSION_PC
+STATIC_ASSERT(STG_OFF(St0eFlaggedModelEffect, pos) == 0x14, st0e_effect_pos);
+STATIC_ASSERT(STG_OFF(St0eFlaggedModelEffect, f0C) == 0x0C, st0e_effect_node);
+STATIC_ASSERT(STG_OFF(St0eFlaggedModelEffect, f38) == 0x38, st0e_effect_point);
+STATIC_ASSERT(STG_OFF(St0eFlaggedModelEffect, f44) == 0x44, st0e_effect_tile);
+#endif
 
-    rec->f30 = 0x400;
-    rec->f34 = 0;
-    rec->f00 |= 6;
-    func_8002F9C4((u8 *)rec, (u8 *)rec + 3); /* PS1-layout */
-    rec->f40 = 0x02808080;
+/* Model_table_entry returns the start of a 12-byte entry with its colour first. */
+typedef struct {
+    StgPos colour;
+    u32 tail;
+} St0eModelTableEntry;
+PS1_LAYOUT(St0eModelTableEntry, 12);
+
+/* FAKEMATCH(ps1-split, edited body): registered packed reads and stores (2026-11-19).
+ * One word each for the model address at 0x14, tile at 0x44 and node at 0x0C.
+ * The PC uses the declared fields and evaluates the IDX load once. */
+void Stg_init_flagged_model_effect(StgRec *rec) {
+    St0eFlaggedModelEffect *effect = (St0eFlaggedModelEffect *)rec;
+    StgPos col; /* The original passes a stack copy of the table colour. */
+    u32 i;
+    StgPos *vtx;
+    u32 block;
+    u32 node;
+
+    effect->f30 = 0x400;
+    effect->f34 = 0;
+    effect->f00 |= 6;
+    func_8002F9C4((u8 *)rec, &effect->f03);
+    effect->f40 = 0x02808080;
     if (Sce_flag_test(0x62D) != 0) {
         for (i = 0; i < 0x10; i++) {
-            col = D_80110CF4[rec->f03][i];
-            Model_table_entry_set(*(u32 *)&rec->pos, i | 0x10000, (u8 *)&col);
+            col = D_80110CF4[effect->f03][i];
+            Model_table_entry_set(PS1_GET_HALF_PAIR_WORD(effect->pos.x, effect->pos.y), i | 0x10000, (u8 *)&col);
         }
     }
-    if (rec->f03 == 3) {
+    if (effect->f03 == 3) {
         func_8001DA8C(0x62D);
     }
     for (i = 0; i < 0x10; i++) {
-        D_80110CF4[rec->f03][i] = *(StgPos *)Model_table_entry(*(u32 *)&rec->pos, i | 0x10000);
+        D_80110CF4[effect->f03][i] = ((St0eModelTableEntry *)Model_table_entry(
+            PS1_GET_HALF_PAIR_WORD(effect->pos.x, effect->pos.y), i | 0x10000))->colour;
     }
-    model = PS1_P(u8, *(u32 *)&rec->pos);
-    model = PS1_P(u8, *(u32 *)(model + 0x70) /* PS1-layout */);
-    vtx = PS1_P(u16, *(u32 *)(model + 0x24) /* PS1-layout */);
+    block = *PS1_P(u32, PS1_GET_HALF_PAIR_WORD(effect->pos.x, effect->pos.y) + 0x70); /* PS1-layout: first model table address */
+    vtx = PS1_P(StgPos, *PS1_P(u32, block + 0x24)); /* PS1-layout: vertex stream address in the block */
     for (i = 0; i < 0x19; i++) {
-        D_80110F42[rec->f03][i] = vtx[1];
-        vtx += 4;
+        D_80110F42[effect->f03][i] = vtx->y;
+        vtx++;
     }
-    rec->state = (rec->f03 - 1) * 0x10;
-    *(s32 *)((u8 *)rec + 0x44) /* PS1-layout */ = Map_cell_tile((s16 *)&rec->f38);
-    *(s32 *)((u8 *)rec + 0xC) /* PS1-layout */ = ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[*(s32 *)((u8 *)rec + 0x44) /* PS1-layout */].node;
-    rec->f2C = func_8003AC24(D_80110698);
-    rec->f08 = 1;
-    rec->f09 = 0;
-    rec->f0B = 0;
+    effect->state = (effect->f03 - 1) * 0x10;
+    PS1_SET_HALF_PAIR_WORD(effect->f44, effect->f46, Map_cell_tile(effect->f38.values));
+    node = ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[(s32)PS1_GET_HALF_PAIR_WORD(effect->f44, effect->f46)].node;
+    PS1_SET_BYTE_QUAD_WORD(effect->f0C, effect->f0D, effect->f0E, effect->f0F, node);
+    effect->f2C = func_8003AC24(D_80110698);
+    effect->f08 = 1;
+    effect->f09 = 0;
+    effect->f0B = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", Stg_init_flagged_model_effect);
-#endif
 extern u8 D_80110D74[3][16][8];
 extern StgPos D_80110EF4[16];
 
