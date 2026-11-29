@@ -196,9 +196,9 @@ void Stg_area_start_transition_0_on_flag_7B0_1(StgRec *rec) {
     }
 }
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80100C54(StgRec *unused) {}
+/* The area table selects this empty callback.
+ * D_8012E854 word 4. */
+void MainGate_step_area_04_idle(StgRec *unused) {}
 
 /* When Sce_flag_test(0x7B0) != 0, calls Scene_start_transition(0). */
 void Stg_area_start_transition_0_on_flag_7B0_2(StgRec *rec) {
@@ -207,21 +207,21 @@ void Stg_area_start_transition_0_on_flag_7B0_2(StgRec *rec) {
     }
 }
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80100C8C(StgRec *unused) {}
+/* The area table selects this empty callback.
+ * D_8012E854 word 6. */
+void MainGate_step_area_06_idle(StgRec *unused) {}
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80100C94(StgRec *unused) {}
+/* The area table selects this empty callback.
+ * D_8012E854 word 7. */
+void MainGate_step_area_07_idle(StgRec *unused) {}
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80100C9C(StgRec *unused) {}
+/* The area table selects this empty callback.
+ * D_8012E854 word 8. */
+void MainGate_step_area_08_idle(StgRec *unused) {}
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80100CA4(StgRec *unused) {}
+/* The area table selects this empty callback.
+ * D_8012E854 word 9. */
+void MainGate_step_area_09_idle(StgRec *unused) {}
 
 /* Empty handler; its arguments are unused and it makes no calls.
  * The owning object is unidentified. */

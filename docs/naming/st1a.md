@@ -865,3 +865,8 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `st1a 0x8010BE08` | `Stg_near_stand_anim` (was `func_8010BE08`) | func | The near-actor stand handlers store this animation index in fAC. Kind 0x11 in the low byte selects animation 1 and every other kind selects 0. Same body and use as st10 Stg_near_stand_anim. |
+| `st1a 0x80100C54` | `MainGate_step_area_04_idle` (was `func_80100C54`) | func | The linked area table selects this empty callback at D_8012E854 word 4 (zero-based word offsets). |
+| `st1a 0x80100C8C` | `MainGate_step_area_06_idle` (was `func_80100C8C`) | func | The linked area table selects this empty callback at D_8012E854 word 6 (zero-based word offsets). |
+| `st1a 0x80100C94` | `MainGate_step_area_07_idle` (was `func_80100C94`) | func | The linked area table selects this empty callback at D_8012E854 word 7 (zero-based word offsets). |
+| `st1a 0x80100C9C` | `MainGate_step_area_08_idle` (was `func_80100C9C`) | func | The linked area table selects this empty callback at D_8012E854 word 8 (zero-based word offsets). |
+| `st1a 0x80100CA4` | `MainGate_step_area_09_idle` (was `func_80100CA4`) | func | The linked area table selects this empty callback at D_8012E854 word 9 (zero-based word offsets). |
