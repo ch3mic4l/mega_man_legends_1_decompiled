@@ -641,25 +641,25 @@ void MainGate_step_scene_raising_objects(StgRec *record) {
  * D_8012F580 word 29. */
 void MainGate_step_opening_cue_0E_idle(StgRec *unused) {}
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_801017FC(StgRec *unused) {}
+/* The opening cue table selects this empty callback.
+ * D_8012F580 word 31. */
+void MainGate_step_opening_cue_0F_idle(StgRec *unused) {}
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80101804(StgRec *unused) {}
+/* The opening cue table selects this empty callback.
+ * D_8012F580 word 33. */
+void MainGate_step_opening_cue_10_idle(StgRec *unused) {}
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_8010180C(StgRec *unused) {}
+/* The opening cue table selects this empty callback.
+ * D_8012F580 word 35. */
+void MainGate_step_opening_cue_11_idle(StgRec *unused) {}
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80101814(StgRec *unused) {}
+/* The opening cue table selects this empty callback.
+ * D_8012F580 word 37. */
+void MainGate_step_opening_cue_12_idle(StgRec *unused) {}
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_8010181C(StgRec *unused) {}
+/* The opening cue table selects this empty callback.
+ * D_8012F580 word 39. */
+void MainGate_step_opening_cue_13_idle(StgRec *unused) {}
 
 /* Empty handler; its arguments are unused and it makes no calls.
  * The owning object is unidentified. */
