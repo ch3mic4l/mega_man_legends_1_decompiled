@@ -84,7 +84,7 @@ ALLOWED = {
     "F1": ("a one-statement `do { S; } while (0)` boundary (ruling 2026-11-18)", {"F1"}),
     "D12": ("duplicate identical if/else arms (F2, ruling 2026-11-18)", {"D12"}),
     "carry-temp": ("a carry temp across an unrelated store (refused 2026-11-02)", {"D15"}),
-    "narrow-latch": ("a register-only narrow (s8/u8) 0/1 latch the asm never loads or stores as a byte (user ruling 2026-11-29 RB1)", set()),
+    "narrow-latch": ("a register-only s8/u8 0/1 latch (RB1), or a register-only narrow local copy whose value provably fits (P-Q1, 2026-11-29 09:4x); no narrow memory access to the local; test latch transitions or source extremes, including both signs for signed copies", set()),
     "parked-const": ("a constant parked in a local (refused 2026-11-01)", {"D4"}),
     "F354": ("the F354 early table pointer (refused 2026-11-03)", {"D13"}),
     "addr-across-call": ("a global's or record's address held across a call (refused 2026-11-02 / 11-09)", {"D7"}),

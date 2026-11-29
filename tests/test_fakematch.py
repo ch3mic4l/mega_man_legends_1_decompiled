@@ -36,6 +36,13 @@ def test_narrow_latch_is_allowed_without_excusing_device_findings():
     assert fakematch.accepted_rules(["narrow-latch"]) == set()
 
 
+def test_register_only_height_copy_accepts_marker_and_retains_other_device_checks():
+    text = "/* FAKEMATCH(narrow-latch, frame-pad): s16 copy of a signed halfword (2026-11-29 P-Q1) */\nvoid place(void) {}\n"
+    assert not fakematch.marker_problems(text)
+    assert fakematch.marked(text) == {"place": ["narrow-latch", "frame-pad"]}
+    assert fakematch.accepted_rules(["narrow-latch", "frame-pad"]) == fakematch.accepted_rules(["frame-pad"])
+
+
 def test_edited_body_is_a_modifier_and_needs_an_allowed_class():
     body = "void f(void) {}\n"
     text = EDITED_MARK + body
