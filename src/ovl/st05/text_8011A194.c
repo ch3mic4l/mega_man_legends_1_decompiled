@@ -4354,39 +4354,40 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_route_check_entry)
 #endif
 
 /* Places the record at the point offset from its centre by a (cos, sin) step of its heading, then snaps it with func_80030150. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(volatile, edited body): reload the stored Z centre for the turn (volatile ruling 2026-11-03). */
 void Stg_track_place_record(StgRec *rec) {
-    s8 sign = 1;
+    const volatile StgRec *coords = rec;
+    s8 sign = 1; /* NEEDED: s32 sign differs by 19 lines (360/396 B). */
     u32 cosv; /* unsigned steps preserve the MIPS low-word coordinate updates */
     u32 sinv;
+    u32 direction;
     StgSubCCCell *sub = (StgSubCCCell *)((u8 *)rec + 0xCC); /* PS1-layout: centre, direction and heading cell */
 
-    if (PS1_P(u8, rec->fCC)[rec->fDA * 8 + 2] & 0x10) {
+    if (*PS1_P(u8, sub->tbl + sub->idx * 8 + 2) & 0x10) {
         sign = -1;
     }
-    cosv = rcos(rec->fDE) * 8192;
-    sinv = rsin(rec->fDE) * 8192;
+    cosv = (u32)rcos(sub->f12) * 8192;
+    sinv = rsin(sub->f12);
     rec->f1C = sub->f16 * 65536; /* PS1-layout */
     rec->f24 = sub->f18 * 65536; /* PS1-layout */
-    if (rec->fD8 == 0) {
-        rec->f24 -= sinv;
+    sinv *= 8192;
+    direction = rec->fD8;
+    if (direction == 0) {
+        rec->f24 = coords->f24 - sinv; /* NEEDED: caching Z changes 36 lines (392/396 B). */
         rec->f1C += sign * cosv;
-    } else if (rec->fD8 == 1) {
+    } else if (direction == 1) {
         rec->f1C -= sinv;
-        rec->f24 -= sign * cosv;
-    } else if (rec->fD8 == 2) {
-        rec->f24 += sinv;
+        rec->f24 = coords->f24 - sign * cosv;
+    } else if (direction == 2) {
+        rec->f24 = coords->f24 + sinv;
         rec->f1C -= sign * cosv;
     } else {
         rec->f1C += sinv;
-        rec->f24 += sign * cosv;
+        rec->f24 = coords->f24 + sign * cosv;
     }
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
-    rec->f56 = (sub->dir << 10) + sign * (u16)sub->f12;
+    rec->f56 = (sub->dir << 10) + sign * sub->f12;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_track_place_record);
-#endif
 
 /* Route-walker state block at +0xCC (per-kind record cast, form 2; fields match StgRec +0xCC..+0xEC). */
 typedef struct {

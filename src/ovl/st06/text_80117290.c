@@ -2556,43 +2556,41 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", Stg_route_check_entry)
 /* With track = rec + 0xCC: sign = -1 when byte 2 of entry byte +0xDA of the table at +0xCC has mask 0x10, else 1. x and z are the halfwords at
  * +0xE2 and +0xE4 << 16; byte +0xD8 (0, 1, 2, other) picks how rsin(a) * 0x2000 and sign * rcos(a) * 0x2000 (a = the halfword at +0xDE) are
  * added or subtracted. The words at +0x1C and +0x24 = x and z, func_80030150(+0x1C, +0x14), the halfword at +0x56 = (byte +0xD8 << 10) + sign * (u16)a. */
-#ifdef NON_MATCHING
-void Stg_track_place_record(u8 *rec) {
-    s8 sign = 1;
-    s32 cosv, sinv;
-    u32 x, z, s, c; /* unsigned: the asm wraps (addu/subu) */
-    u8 *track = rec + 0xCC; /* PS1-layout */
+/* FAKEMATCH(volatile, edited body): reload the stored Z centre for the turn (volatile ruling 2026-11-03). */
+void Stg_track_place_record(u8 *record_bytes) {
+    StgRec *rec = (StgRec *)record_bytes;
+    const volatile StgRec *coords = rec;
+    s8 sign = 1; /* NEEDED: s32 sign differs by 19 lines (360/396 B). */
+    u32 cosv; /* unsigned steps preserve the MIPS low-word coordinate updates */
+    u32 sinv;
+    u32 direction;
+    StgSubCCCell *sub = (StgSubCCCell *)(record_bytes + 0xCC); /* PS1-layout: centre, direction and heading cell */
 
-    if (PS1_P(u8, *(u32 *)track)[rec[0xDA] * 8 + 2] & 0x10) { /* PS1-layout */
+    if (*PS1_P(u8, sub->tbl + sub->idx * 8 + 2) & 0x10) {
         sign = -1;
     }
-    cosv = rcos(*(s16 *)(track + 0x12)) * 0x2000; /* PS1-layout */
-    sinv = rsin(*(s16 *)(track + 0x12)); /* PS1-layout */
-    x = (u32)(((StgRec *)rec)->fE2 * 0x10000);
-    z = (u32)(*(s16 *)(rec + 0xE4) * 0x10000); /* PS1-layout */
-    s = (u32)(sinv * 0x2000);
-    c = (u32)(sign * cosv);
-    if (track[0xC] == 0) { /* PS1-layout */
-        z -= s;
-        x += c;
-    } else if (track[0xC] == 1) { /* PS1-layout */
-        x -= s;
-        z -= c;
-    } else if (track[0xC] == 2) { /* PS1-layout */
-        z += s;
-        x -= c;
+    cosv = (u32)rcos(sub->blend) * 8192;
+    sinv = rsin(sub->blend);
+    rec->f1C = sub->edge_x * 65536; /* PS1-layout */
+    rec->f24 = sub->edge_z * 65536; /* PS1-layout */
+    sinv *= 8192;
+    direction = rec->fD8;
+    if (direction == 0) {
+        rec->f24 = coords->f24 - sinv; /* NEEDED: caching Z changes 36 lines (392/396 B). */
+        rec->f1C += sign * cosv;
+    } else if (direction == 1) {
+        rec->f1C -= sinv;
+        rec->f24 = coords->f24 - sign * cosv;
+    } else if (direction == 2) {
+        rec->f24 = coords->f24 + sinv;
+        rec->f1C -= sign * cosv;
     } else {
-        x += s;
-        z += c;
+        rec->f1C += sinv;
+        rec->f24 = coords->f24 + sign * cosv;
     }
-    *(u32 *)(rec + 0x1C) = x; /* PS1-layout */
-    *(u32 *)(rec + 0x24) = z; /* PS1-layout */
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
-    *(s16 *)(rec + 0x56) = (track[0xC] << 10) + sign * *(u16 *)(track + 0x12); /* PS1-layout */
+    rec->f56 = (sub->dir << 10) + sign * sub->blend;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", Stg_track_place_record);
-#endif
 
 /* Route-walker state block at +0xCC (per-kind record cast, form 2; fields match StgRec +0xCC..+0xEC). */
 typedef struct {
