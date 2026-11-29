@@ -7583,3 +7583,1170 @@ The st19 sanitizer fixture covers every pair of 12-bit headings and 15 target of
 +        FT_CHECK(memcmp(ps1ram + REC, exp + REC, 0x100) == 0);
 +        memcpy(ps1ram + REC, saved + REC, 0x100);
 ```
+
+## Additional hand trials
+
+## P122 · Stg_watch_update
+
+Source `src/ovl/st14/text_801011D4.c`.
+
+### P122-signed-cell-distances
+
+Keep the signed projected cell differences as native integers and convert at their unsigned extent comparisons, targeting the extra early width load.
+
+82 lines / 3090 score / 1216/1216 bytes; no codegen change vs BASE. Private single-function link 82 lines / 3090 score / 1216/1216 bytes.
+
+```diff
+--- src/ovl/st14/text_801011D4.c
++++ src/ovl/st14/text_801011D4.c
+@@ -134,4 +134,4 @@
+-                u32 dx = (D_800B51C4[0] >> 9) - PS1_P(StgWatch, entry_addr)->x;
+-                u32 dz = (D_800B51C8[0] >> 9) - PS1_P(StgWatch, entry_addr)->z;
+-
+-                if (dx < PS1_P(StgWatch, entry_addr)->w && dz < PS1_P(StgWatch, entry_addr)->h) {
++                s32 dx = (D_800B51C4[0] >> 9) - PS1_P(StgWatch, entry_addr)->x;
++                s32 dz = (D_800B51C8[0] >> 9) - PS1_P(StgWatch, entry_addr)->z;
++
++                if ((u32)dx < PS1_P(StgWatch, entry_addr)->w && (u32)dz < PS1_P(StgWatch, entry_addr)->h) {
+```
+
+### P122-sample-both-coordinates
+
+Read both player coordinates before the entry corner and extents, matching the original load group before the horizontal branch.
+
+87 lines / 3215 score / 1216/1216 bytes. Private single-function link 87 lines / 3215 score / 1216/1216 bytes.
+
+```diff
+--- src/ovl/st14/text_801011D4.c
++++ src/ovl/st14/text_801011D4.c
+@@ -134,2 +134,4 @@
+-                u32 dx = (D_800B51C4[0] >> 9) - PS1_P(StgWatch, entry_addr)->x;
+-                u32 dz = (D_800B51C8[0] >> 9) - PS1_P(StgWatch, entry_addr)->z;
++                s32 x = D_800B51C4[0];
++                s32 z = D_800B51C8[0];
++                u32 dx = (x >> 9) - PS1_P(StgWatch, entry_addr)->x;
++                u32 dz = (z >> 9) - PS1_P(StgWatch, entry_addr)->z;
+```
+
+### P122-watch-index-from-origin
+
+Derive the tagged console entry address from the original stored address and a typed row index. The source preserves its KSEG alias across callbacks.
+
+86 lines / 3470 score / 1216/1216 bytes. Private single-function link 86 lines / 3470 score / 1216/1216 bytes.
+
+```diff
+--- src/ovl/st14/text_801011D4.c
++++ src/ovl/st14/text_801011D4.c
+@@ -128 +128,3 @@
+-    u32 entry_addr = watch_fields[0]; /* the entry's address as stored (KSEG0 or KSEG1): watch_fields[1] gets the same form */
++    u32 first_entry = watch_fields[0];
++    u32 index = 0;
++    u32 entry_addr = first_entry; /* the entry's address as stored (KSEG0 or KSEG1): watch_fields[1] gets the same form */
+@@ -227 +229,2 @@
+-            entry_addr += 0xC;
++            index++;
++            entry_addr = first_entry + index * sizeof(StgWatch);
+```
+
+## P156 · St1a_actor_init_with_owner
+
+Source `src/ovl/st1a/text_80113460.c`.
+
+### P156-phase-member
+
+Form the phase-member address after the initializer changes the record, and use that address for the read and write.
+
+1 lines / 5 score / 76/76 bytes; no codegen change vs BASE. Private single-function link 1 lines / 5 score / 76/76 bytes.
+
+```diff
+--- src/ovl/st1a/text_80113460.c
++++ src/ovl/st1a/text_80113460.c
+@@ -2406 +2406,2 @@
+-    StgRec *rec = (StgRec *)record;
++    StgRec *rec = record;
++    u8 *phase;
+@@ -2409 +2410,2 @@
+-    rec->f08++;
++    phase = &rec->f08;
++    *phase = *phase + 1;
+```
+
+### P156-phase-in-handler-argument
+
+Finish the phase transition during evaluation of the record argument. The helper has returned and the increment precedes dispatch.
+
+1 lines / 5 score / 76/76 bytes; no codegen change vs BASE. Private single-function link 1 lines / 5 score / 76/76 bytes.
+
+```diff
+--- src/ovl/st1a/text_80113460.c
++++ src/ovl/st1a/text_80113460.c
+@@ -2409,2 +2409 @@
+-    rec->f08++;
+-    MainGate_step_kind_13_scene_indexed_mode(rec, owner);
++    MainGate_step_kind_13_scene_indexed_mode((rec->f08++, rec), owner);
+```
+
+### P156-read-as-dispatch-argument
+
+Take the read from the incoming dispatch argument and use the retained record only for the store.
+
+1 lines / 5 score / 76/76 bytes; no codegen change vs BASE. Private single-function link 1 lines / 5 score / 76/76 bytes.
+
+```diff
+--- src/ovl/st1a/text_80113460.c
++++ src/ovl/st1a/text_80113460.c
+@@ -2407,0 +2408 @@
++    u8 phase;
+@@ -2409 +2410,2 @@
+-    rec->f08++;
++    phase = ((StgRec *)record)->f08;
++    rec->f08 = phase + 1;
+```
+
+## P157 · Stg_draw_radial_bands
+
+Source `src/ovl/st1a/text_80117BCC.c`.
+
+### P157-work-tail
+
+Use the caller’s existing work-tail layout for both the live slot table and the two ages. Reload the table and age after their respective helper calls.
+
+108 lines / 4775 score / 632/680 bytes. Private single-function link 108 lines / 4775 score / 632/680 bytes.
+
+```diff
+--- src/ovl/st1a/text_80117BCC.c
++++ src/ovl/st1a/text_80117BCC.c
+@@ -2182,0 +2183 @@
++    StgFoeInit *work = (StgFoeInit *)((u8 *)record + STG_OFF(StgRec, f440));
+@@ -2194 +2195 @@
+-        age = *PS1_P(s8, PS1_A(record) + 0x4B2 + slot);
++        age = *PS1_P(s8, PS1_A(work) + slot + STG_OFF(StgFoeInit, f72));
+@@ -2197 +2198 @@
+-            age = *PS1_P(s8, PS1_A(record) + 0x4B2 + slot);
++            age = *PS1_P(s8, PS1_A(work) + slot + STG_OFF(StgFoeInit, f72));
+@@ -2204 +2205 @@
+-            position.x = *PS1_P(u16, ((StgRecSlots *)record)->f4A0 + slot * 0x10C + 0x14) + offset;
++            position.x = *PS1_P(u16, work->f60 + slot * 0x10C + 0x14) + offset;
+@@ -2206,2 +2207,2 @@
+-            position.z = *PS1_P(u16, ((StgRecSlots *)record)->f4A0 + slot * 0x10C + 0x18) + offset;
+-            position.y = *PS1_P(u16, ((StgRecSlots *)record)->f4A0 + slot * 0x10C + 0x16) + height;
++            position.z = *PS1_P(u16, work->f60 + slot * 0x10C + 0x18) + offset;
++            position.y = *PS1_P(u16, work->f60 + slot * 0x10C + 0x16) + height;
+```
+
+### P157-work-tail-byte
+
+Keep the first age comparison signed and explicitly convert the byte reloaded after allocation. The listing uses a signed load before and an unsigned load plus sign extension after the call.
+
+108 lines / 4775 score / 632/680 bytes. Private single-function link 108 lines / 4775 score / 632/680 bytes.
+
+```diff
+--- src/ovl/st1a/text_80117BCC.c
++++ src/ovl/st1a/text_80117BCC.c
+@@ -2182,0 +2183 @@
++    StgFoeInit *work = (StgFoeInit *)((u8 *)record + STG_OFF(StgRec, f440));
+@@ -2194 +2195 @@
+-        age = *PS1_P(s8, PS1_A(record) + 0x4B2 + slot);
++        age = *PS1_P(s8, PS1_A(work) + slot + STG_OFF(StgFoeInit, f72));
+@@ -2197 +2198 @@
+-            age = *PS1_P(s8, PS1_A(record) + 0x4B2 + slot);
++            age = (s8)*PS1_P(u8, PS1_A(work) + slot + STG_OFF(StgFoeInit, f72));
+@@ -2204 +2205 @@
+-            position.x = *PS1_P(u16, ((StgRecSlots *)record)->f4A0 + slot * 0x10C + 0x14) + offset;
++            position.x = *PS1_P(u16, work->f60 + slot * 0x10C + 0x14) + offset;
+@@ -2206,2 +2207,2 @@
+-            position.z = *PS1_P(u16, ((StgRecSlots *)record)->f4A0 + slot * 0x10C + 0x18) + offset;
+-            position.y = *PS1_P(u16, ((StgRecSlots *)record)->f4A0 + slot * 0x10C + 0x16) + height;
++            position.z = *PS1_P(u16, work->f60 + slot * 0x10C + 0x18) + offset;
++            position.y = *PS1_P(u16, work->f60 + slot * 0x10C + 0x16) + height;
+```
+
+### P157-work-tail-channels
+
+Keep the three primitive colour channels explicit across both trig calls. The listing assigns each ramp endpoint to three saved registers.
+
+103 lines / 3878 score / 676/680 bytes. Private single-function link 103 lines / 3878 score / 676/680 bytes.
+
+```diff
+--- src/ovl/st1a/text_80117BCC.c
++++ src/ovl/st1a/text_80117BCC.c
+@@ -2182,0 +2183 @@
++    StgFoeInit *work = (StgFoeInit *)((u8 *)record + STG_OFF(StgRec, f440));
+@@ -2191 +2192 @@
+-    u32 shade;
++    u32 red, green, blue;
+@@ -2194 +2195 @@
+-        age = *PS1_P(s8, PS1_A(record) + 0x4B2 + slot);
++        age = *PS1_P(s8, PS1_A(work) + slot + STG_OFF(StgFoeInit, f72));
+@@ -2197 +2198 @@
+-            age = *PS1_P(s8, PS1_A(record) + 0x4B2 + slot);
++            age = *PS1_P(s8, PS1_A(work) + slot + STG_OFF(StgFoeInit, f72));
+@@ -2202 +2203,5 @@
+-            shade = (s16)delta < 16 ? ((s16)delta + 1) * 8 : 128;
++            if ((s16)delta < 16) {
++                red = green = blue = ((s16)delta + 1) * 8;
++            } else {
++                red = green = blue = 128;
++            }
+@@ -2204 +2209 @@
+-            position.x = *PS1_P(u16, ((StgRecSlots *)record)->f4A0 + slot * 0x10C + 0x14) + offset;
++            position.x = *PS1_P(u16, work->f60 + slot * 0x10C + 0x14) + offset;
+@@ -2206,3 +2211,3 @@
+-            position.z = *PS1_P(u16, ((StgRecSlots *)record)->f4A0 + slot * 0x10C + 0x18) + offset;
+-            position.y = *PS1_P(u16, ((StgRecSlots *)record)->f4A0 + slot * 0x10C + 0x16) + height;
+-            packet[1] = 0x2E000000u | ((shade & 255) << 16) | ((shade & 255) << 8) | (shade & 255);
++            position.z = *PS1_P(u16, work->f60 + slot * 0x10C + 0x18) + offset;
++            position.y = *PS1_P(u16, work->f60 + slot * 0x10C + 0x16) + height;
++            packet[1] = 0x2E000000u | ((blue & 255) << 16) | ((green & 255) << 8) | (red & 255);
+```
+
+## P167 · Stg_watch_update
+
+Source `src/ovl/st1a/text_80124060.c`.
+
+### P167-signed-cell-distances
+
+Keep the signed projected cell differences as native integers and convert at their unsigned extent comparisons, targeting the extra early width load.
+
+105 lines / 3746 score / 1216/1216 bytes; no codegen change vs BASE. Private single-function link 105 lines / 3746 score / 1216/1216 bytes.
+
+```diff
+--- src/ovl/st1a/text_80124060.c
++++ src/ovl/st1a/text_80124060.c
+@@ -103,4 +103,4 @@
+-                u32 dx = (D_800B51C4[0] >> 9) - ent->x;
+-                u32 dz = (D_800B51C8[0] >> 9) - ent->z;
+-
+-                if (dx < ent->w && dz < ent->h) {
++                s32 dx = (D_800B51C4[0] >> 9) - ent->x;
++                s32 dz = (D_800B51C8[0] >> 9) - ent->z;
++
++                if ((u32)dx < ent->w && (u32)dz < ent->h) {
+```
+
+### P167-sample-both-coordinates
+
+Read both player coordinates before the entry corner and extents, matching the original load group before the horizontal branch.
+
+109 lines / 4006 score / 1216/1216 bytes. Private single-function link 109 lines / 4006 score / 1216/1216 bytes.
+
+```diff
+--- src/ovl/st1a/text_80124060.c
++++ src/ovl/st1a/text_80124060.c
+@@ -103,2 +103,4 @@
+-                u32 dx = (D_800B51C4[0] >> 9) - ent->x;
+-                u32 dz = (D_800B51C8[0] >> 9) - ent->z;
++                s32 x = D_800B51C4[0];
++                s32 z = D_800B51C8[0];
++                u32 dx = (x >> 9) - ent->x;
++                u32 dz = (z >> 9) - ent->z;
+```
+
+### P167-watch-index-from-origin
+
+Derive the tagged console entry address from the original stored address and a typed row index. The source preserves its KSEG alias across callbacks.
+
+135 lines / 4620 score / 1228/1216 bytes. Private single-function link 135 lines / 4620 score / 1228/1216 bytes.
+
+```diff
+--- src/ovl/st1a/text_80124060.c
++++ src/ovl/st1a/text_80124060.c
+@@ -96 +96,3 @@
+-    u32 entry_addr = watch_fields[0]; /* the entry's address as stored (KSEG0 or KSEG1): watch_fields[1] gets the same form */
++    u32 first_entry = watch_fields[0];
++    u32 index = 0;
++    u32 entry_addr = first_entry; /* the entry's address as stored (KSEG0 or KSEG1): watch_fields[1] gets the same form */
+@@ -196 +198,2 @@
+-            entry_addr += 0xC;
++            index++;
++            entry_addr = first_entry + index * sizeof(StgWatch);
+```
+
+## P173 · Stg_player_in_box
+
+Source `src/ovl/st1a/text_8012B97C.c`.
+
+### P173-axis-helper
+
+Inline the shared axis test with explicit input cell and rectangle fields. Its result goes directly to the outer horizontal branch or the vertical return.
+
+17 lines / 405 score / 104/104 bytes; no codegen change vs BASE. Private single-function link 17 lines / 405 score / 104/104 bytes.
+
+```diff
+--- src/ovl/st1a/text_8012B97C.c
++++ src/ovl/st1a/text_8012B97C.c
+@@ -275,0 +276,4 @@
++static inline s32 St1a_cell_within_span(s32 cell, u8 origin, u8 extent) {
++    return (u16)(cell - (s8)origin) < extent;
++}
++
+@@ -277,3 +281,2 @@
+-    if ((u16)((D_800B51C4[0] >> 9) - (s8)rect->b[0]) < rect->b[2]) {
+-        return (u16)((D_800B51C8[0] >> 9) - (s8)rect->b[1]) < rect->b[3];
+-    }
++    if (St1a_cell_within_span(D_800B51C4[0] >> 9, rect->b[0], rect->b[2]))
++        return St1a_cell_within_span(D_800B51C8[0] >> 9, rect->b[1], rect->b[3]);
+```
+
+### P173-axis-sample-helper
+
+Pass the player’s declared coordinate into the shared axis calculation and reduce to a signed cell there.
+
+17 lines / 405 score / 104/104 bytes; no codegen change vs BASE. Private single-function link 17 lines / 405 score / 104/104 bytes.
+
+```diff
+--- src/ovl/st1a/text_8012B97C.c
++++ src/ovl/st1a/text_8012B97C.c
+@@ -275,0 +276,5 @@
++static inline s32 St1a_cell_within_span(s16 position, u8 origin, u8 extent) {
++    s32 cell = position >> 9;
++    return (u16)(cell - (s8)origin) < extent;
++}
++
+@@ -277,3 +282,2 @@
+-    if ((u16)((D_800B51C4[0] >> 9) - (s8)rect->b[0]) < rect->b[2]) {
+-        return (u16)((D_800B51C8[0] >> 9) - (s8)rect->b[1]) < rect->b[3];
+-    }
++    if (St1a_cell_within_span(D_800B51C4[0], rect->b[0], rect->b[2]))
++        return St1a_cell_within_span(D_800B51C8[0], rect->b[1], rect->b[3]);
+```
+
+### P173-axis-origin-first
+
+Expose the rectangle origin first and the signed player sample second at the inline call. The two loads and their extensions have independent lifetimes.
+
+17 lines / 405 score / 104/104 bytes; no codegen change vs BASE. Private single-function link 17 lines / 405 score / 104/104 bytes.
+
+```diff
+--- src/ovl/st1a/text_8012B97C.c
++++ src/ovl/st1a/text_8012B97C.c
+@@ -275,0 +276,5 @@
++static inline s32 St1a_cell_within_span(u8 origin, s16 position, u8 extent) {
++    s32 cell = position >> 9;
++    return (u16)(cell - (s8)origin) < extent;
++}
++
+@@ -277,3 +282,2 @@
+-    if ((u16)((D_800B51C4[0] >> 9) - (s8)rect->b[0]) < rect->b[2]) {
+-        return (u16)((D_800B51C8[0] >> 9) - (s8)rect->b[1]) < rect->b[3];
+-    }
++    if (St1a_cell_within_span(rect->b[0], D_800B51C4[0], rect->b[2]))
++        return St1a_cell_within_span(rect->b[1], D_800B51C8[0], rect->b[3]);
+```
+
+## P177 · St1d_step_burst_then_fade
+
+Source `src/ovl/st1d/text.c`.
+
+### P177-joint-origin-last
+
+Form the shared dynamic joint displacement first and add the owned point-array offset last, to allow each load to carry its field displacement.
+
+38 lines / 510 score / 508/520 bytes. Private single-function link 30 lines / 470 score / 508/520 bytes.
+
+```diff
+--- src/ovl/st1d/text.c
++++ src/ovl/st1d/text.c
+@@ -1391 +1391 @@
+-                    point = PS1_P(SVECTOR, PS1_A(rec) + 0x180u + (u32)point_index * 8u); /* PS1-layout: point_index is a full unsigned byte (lbu). */
++                    point = PS1_P(SVECTOR, PS1_A(rec) + (u32)point_index * sizeof(SVECTOR) + STG_OFF(StgRec, f180)); /* PS1-layout: point_index is a full unsigned byte (lbu). */
+```
+
+### P177-separate-row-index
+
+Address the selector through its nonnegative unsigned index and the position through the signed array subscript. The original computes two ten-byte displacements.
+
+48 lines / 675 score / 512/520 bytes; no codegen change vs BASE. Private single-function link 40 lines / 635 score / 512/520 bytes.
+
+```diff
+--- src/ovl/st1d/text.c
++++ src/ovl/st1d/text.c
+@@ -1373 +1373 @@
+-    u32 row_index;
++    s32 row_index;
+@@ -1383 +1383 @@
+-                point_index = D_80114B50[row_index].idx;
++                point_index = D_80114B50[(u32)row_index].idx;
+```
+
+### P177-position-snapshot
+
+Snapshot the two complete unaligned position words in the row’s declared StgPos type before the store.
+
+70 lines / 1589 score / 544/520 bytes. Private single-function link 61 lines / 1544 score / 544/520 bytes.
+
+```diff
+--- src/ovl/st1d/text.c
++++ src/ovl/st1d/text.c
+@@ -1384 +1384,4 @@
+-                sub->f38 = D_80114B50[row_index].pos;
++                {
++                    StgPos position = D_80114B50[row_index].pos;
++                    sub->f38 = position;
++                }
+```
+
+### P177-selector-byte-address
+
+Read the byte index from its named column in translated address space while retaining the typed aggregate position copy and joint member displacement.
+
+48 lines / 584 score / 508/520 bytes. Private single-function link 40 lines / 544 score / 508/520 bytes.
+
+```diff
+--- src/ovl/st1d/text.c
++++ src/ovl/st1d/text.c
+@@ -1383 +1383 @@
+-                point_index = D_80114B50[row_index].idx;
++                point_index = *PS1_P(u8, PS1_A(&D_80114B50[0].idx) + row_index * sizeof(St1dFxRow));
+@@ -1391 +1391 @@
+-                    point = PS1_P(SVECTOR, PS1_A(rec) + 0x180u + (u32)point_index * 8u); /* PS1-layout: point_index is a full unsigned byte (lbu). */
++                    point = PS1_P(SVECTOR, PS1_A(rec) + (u32)point_index * sizeof(SVECTOR) + STG_OFF(StgRec, f180)); /* PS1-layout: point_index is a full unsigned byte (lbu). */
+```
+
+### P177-offset-row-copy
+
+Keep the selector in the typed row and address the unaligned position as a complete object from the first row’s position column.
+
+38 lines / 510 score / 508/520 bytes. Private single-function link 30 lines / 470 score / 508/520 bytes.
+
+```diff
+--- src/ovl/st1d/text.c
++++ src/ovl/st1d/text.c
+@@ -1384 +1384 @@
+-                sub->f38 = D_80114B50[row_index].pos;
++                sub->f38 = *PS1_P(StgPos, PS1_A(&D_80114B50[0].pos) + row_index * sizeof(St1dFxRow));
+@@ -1391 +1391 @@
+-                    point = PS1_P(SVECTOR, PS1_A(rec) + 0x180u + (u32)point_index * 8u); /* PS1-layout: point_index is a full unsigned byte (lbu). */
++                    point = PS1_P(SVECTOR, PS1_A(rec) + (u32)point_index * sizeof(SVECTOR) + STG_OFF(StgRec, f180)); /* PS1-layout: point_index is a full unsigned byte (lbu). */
+```
+
+### P177-header-and-position
+
+Give the header lookup its own selector and retain the existing masked index for the position path. Both are taken before the allocator may change the record.
+
+38 lines / 510 score / 508/520 bytes. Private single-function link 30 lines / 470 score / 508/520 bytes.
+
+```diff
+--- src/ovl/st1d/text.c
++++ src/ovl/st1d/text.c
+@@ -1383 +1383 @@
+-                point_index = D_80114B50[row_index].idx;
++                point_index = D_80114B50[sub->f52 & 7].idx;
+@@ -1391 +1391 @@
+-                    point = PS1_P(SVECTOR, PS1_A(rec) + 0x180u + (u32)point_index * 8u); /* PS1-layout: point_index is a full unsigned byte (lbu). */
++                    point = PS1_P(SVECTOR, PS1_A(rec) + (u32)point_index * sizeof(SVECTOR) + STG_OFF(StgRec, f180)); /* PS1-layout: point_index is a full unsigned byte (lbu). */
+```
+
+### P177-row-end-to-position
+
+Read the position as the final eight bytes of a ten-byte row. The final row ends at the array’s legal one-past address. This is a layout experiment only.
+
+38 lines / 510 score / 508/520 bytes. Private single-function link 30 lines / 470 score / 508/520 bytes.
+
+```diff
+--- src/ovl/st1d/text.c
++++ src/ovl/st1d/text.c
+@@ -1384 +1384 @@
+-                sub->f38 = D_80114B50[row_index].pos;
++                sub->f38 = *(const StgPos *)((const u8 *)(D_80114B50 + (row_index + 1)) - sizeof(StgPos));
+@@ -1391 +1391 @@
+-                    point = PS1_P(SVECTOR, PS1_A(rec) + 0x180u + (u32)point_index * 8u); /* PS1-layout: point_index is a full unsigned byte (lbu). */
++                    point = PS1_P(SVECTOR, PS1_A(rec) + (u32)point_index * sizeof(SVECTOR) + STG_OFF(StgRec, f180)); /* PS1-layout: point_index is a full unsigned byte (lbu). */
+```
+
+## P180 · St1d_step_countdown_point_fx
+
+Source `src/ovl/st1d/text_8010A570.c`.
+
+### P180-point-work-tail
+
+Give the offset vector, selector and signed countdown one owned work-record view rooted at +0x308. Reload the countdown through that view after the allocator.
+
+30 lines / 2030 score / 300/340 bytes. Private single-function link 30 lines / 2030 score / 300/340 bytes.
+
+```diff
+--- src/ovl/st1d/text_8010A570.c
++++ src/ovl/st1d/text_8010A570.c
+@@ -595,0 +596,9 @@
++typedef struct {
++    u8 pad00[0x38];
++    StgPos offset;
++    u8 pad40[0x6];
++    u8 selector;
++    u8 pad47;
++    s8 countdown;
++} St1dPointWork;
++
+@@ -597 +606 @@
+-    u8 *record_bytes = (u8 *)rec;
++    St1dPointWork *work = (St1dPointWork *)((u8 *)rec + STG_OFF(StgRec, f308));
+@@ -602 +611 @@
+-    if ((s8)record_bytes[0x350] /* PS1-layout */ == 0) {
++    if (work->countdown == 0) {
+@@ -604,2 +613,2 @@
+-    } else if (((s8)record_bytes[0x350] /* PS1-layout */ & 3) == 0) {
+-        entry = &D_80114D70[record_bytes[0x34E] /* PS1-layout */ & 7];
++    } else if ((work->countdown & 3) == 0) {
++        entry = &D_80114D70[work->selector /* PS1-layout */ & 7];
+@@ -607 +616 @@
+-        *(Bytes8U *)(record_bytes + 0x340) = *(Bytes8U *)&entry->pos; /* PS1-layout: an unaligned 8-byte copy from the table entry's +2 to +0x340 */
++        work->offset = entry->pos; /* PS1-layout: an unaligned 8-byte copy from the table entry's +2 to +0x340 */
+@@ -613 +622 @@
+-            fx[0xD] = record_bytes[0x34E] /* PS1-layout */ & 3; /* PS1-layout */
++            fx[0xD] = work->selector /* PS1-layout */ & 3; /* PS1-layout */
+@@ -615,6 +624,6 @@
+-            ((StgFx *)fx)->f38.x = rec->f180[point_index].vx + *(u16 *)&record_bytes[0x340]; /* PS1-layout */
+-            ((StgFx *)fx)->f38.y = rec->f180[point_index].vy + *(u16 *)&record_bytes[0x342]; /* PS1-layout */
+-            ((StgFx *)fx)->f38.z = rec->f180[point_index].vz + *(u16 *)&record_bytes[0x344]; /* PS1-layout */
+-        }
+-    }
+-    record_bytes[0x350] = record_bytes[0x350] /* PS1-layout */ - 1; /* PS1-layout */
++            ((StgFx *)fx)->f38.x = rec->f180[point_index].vx + (u16)work->offset.x; /* PS1-layout */
++            ((StgFx *)fx)->f38.y = rec->f180[point_index].vy + (u16)work->offset.y; /* PS1-layout */
++            ((StgFx *)fx)->f38.z = rec->f180[point_index].vz + (u16)work->offset.z; /* PS1-layout */
++        }
++    }
++    work->countdown = work->countdown /* PS1-layout */ - 1; /* PS1-layout */
+```
+
+### P180-nonzero-work-first
+
+Place the zero-count transition after the spawn path, retaining the shared post-allocation countdown. The listing branches forward for the zero-count case.
+
+24 lines / 1515 score / 300/340 bytes. Private single-function link 24 lines / 1515 score / 300/340 bytes.
+
+```diff
+--- src/ovl/st1d/text_8010A570.c
++++ src/ovl/st1d/text_8010A570.c
+@@ -595,0 +596,9 @@
++typedef struct {
++    u8 pad00[0x38];
++    StgPos offset;
++    u8 pad40[0x6];
++    u8 selector;
++    u8 pad47;
++    s8 countdown;
++} St1dPointWork;
++
+@@ -597 +606 @@
+-    u8 *record_bytes = (u8 *)rec;
++    St1dPointWork *work = (St1dPointWork *)((u8 *)rec + STG_OFF(StgRec, f308));
+@@ -602,4 +611,3 @@
+-    if ((s8)record_bytes[0x350] /* PS1-layout */ == 0) {
+-        rec->f08 = 2;
+-    } else if (((s8)record_bytes[0x350] /* PS1-layout */ & 3) == 0) {
+-        entry = &D_80114D70[record_bytes[0x34E] /* PS1-layout */ & 7];
++    if (work->countdown != 0) {
++        if ((work->countdown & 3) == 0) {
++        entry = &D_80114D70[work->selector /* PS1-layout */ & 7];
+@@ -607 +615 @@
+-        *(Bytes8U *)(record_bytes + 0x340) = *(Bytes8U *)&entry->pos; /* PS1-layout: an unaligned 8-byte copy from the table entry's +2 to +0x340 */
++        work->offset = entry->pos; /* PS1-layout: an unaligned 8-byte copy from the table entry's +2 to +0x340 */
+@@ -613 +621 @@
+-            fx[0xD] = record_bytes[0x34E] /* PS1-layout */ & 3; /* PS1-layout */
++            fx[0xD] = work->selector /* PS1-layout */ & 3; /* PS1-layout */
+@@ -615,6 +623,9 @@
+-            ((StgFx *)fx)->f38.x = rec->f180[point_index].vx + *(u16 *)&record_bytes[0x340]; /* PS1-layout */
+-            ((StgFx *)fx)->f38.y = rec->f180[point_index].vy + *(u16 *)&record_bytes[0x342]; /* PS1-layout */
+-            ((StgFx *)fx)->f38.z = rec->f180[point_index].vz + *(u16 *)&record_bytes[0x344]; /* PS1-layout */
+-        }
+-    }
+-    record_bytes[0x350] = record_bytes[0x350] /* PS1-layout */ - 1; /* PS1-layout */
++            ((StgFx *)fx)->f38.x = rec->f180[point_index].vx + (u16)work->offset.x; /* PS1-layout */
++            ((StgFx *)fx)->f38.y = rec->f180[point_index].vy + (u16)work->offset.y; /* PS1-layout */
++            ((StgFx *)fx)->f38.z = rec->f180[point_index].vz + (u16)work->offset.z; /* PS1-layout */
++        }
++        }
++    } else {
++        rec->f08 = 2;
++    }
++    work->countdown = work->countdown /* PS1-layout */ - 1; /* PS1-layout */
+```
+
+### P180-selected-table-fields
+
+Index the two table fields directly from the masked selector, allowing the linker’s column displacements to reach each load.
+
+15 lines / 385 score / 328/340 bytes. Private single-function link 12 lines / 370 score / 328/340 bytes.
+
+```diff
+--- src/ovl/st1d/text_8010A570.c
++++ src/ovl/st1d/text_8010A570.c
+@@ -595,0 +596,9 @@
++typedef struct {
++    u8 pad00[0x38];
++    StgPos offset;
++    u8 pad40[0x6];
++    u8 selector;
++    u8 pad47;
++    s8 countdown;
++} St1dPointWork;
++
+@@ -597,2 +606,2 @@
+-    u8 *record_bytes = (u8 *)rec;
+-    StgOfsEnt *entry;
++    St1dPointWork *work = (St1dPointWork *)((u8 *)rec + STG_OFF(StgRec, f308));
++    s32 selected;
+@@ -602,6 +611,5 @@
+-    if ((s8)record_bytes[0x350] /* PS1-layout */ == 0) {
+-        rec->f08 = 2;
+-    } else if (((s8)record_bytes[0x350] /* PS1-layout */ & 3) == 0) {
+-        entry = &D_80114D70[record_bytes[0x34E] /* PS1-layout */ & 7];
+-        slot = entry->idx;
+-        *(Bytes8U *)(record_bytes + 0x340) = *(Bytes8U *)&entry->pos; /* PS1-layout: an unaligned 8-byte copy from the table entry's +2 to +0x340 */
++    if (work->countdown != 0) {
++        if ((work->countdown & 3) == 0) {
++        selected = work->selector & 7;
++        slot = D_80114D70[selected].idx;
++        work->offset = D_80114D70[selected].pos; /* PS1-layout: an unaligned 8-byte copy from the table entry's +2 to +0x340 */
+@@ -613 +621 @@
+-            fx[0xD] = record_bytes[0x34E] /* PS1-layout */ & 3; /* PS1-layout */
++            fx[0xD] = work->selector /* PS1-layout */ & 3; /* PS1-layout */
+@@ -615,6 +623,9 @@
+-            ((StgFx *)fx)->f38.x = rec->f180[point_index].vx + *(u16 *)&record_bytes[0x340]; /* PS1-layout */
+-            ((StgFx *)fx)->f38.y = rec->f180[point_index].vy + *(u16 *)&record_bytes[0x342]; /* PS1-layout */
+-            ((StgFx *)fx)->f38.z = rec->f180[point_index].vz + *(u16 *)&record_bytes[0x344]; /* PS1-layout */
+-        }
+-    }
+-    record_bytes[0x350] = record_bytes[0x350] /* PS1-layout */ - 1; /* PS1-layout */
++            ((StgFx *)fx)->f38.x = rec->f180[point_index].vx + (u16)work->offset.x; /* PS1-layout */
++            ((StgFx *)fx)->f38.y = rec->f180[point_index].vy + (u16)work->offset.y; /* PS1-layout */
++            ((StgFx *)fx)->f38.z = rec->f180[point_index].vz + (u16)work->offset.z; /* PS1-layout */
++        }
++        }
++    } else {
++        rec->f08 = 2;
++    }
++    work->countdown = work->countdown /* PS1-layout */ - 1; /* PS1-layout */
+```
+
+### P180-position-column-address
+
+Use the address of the first owned position field with the complete table stride, independently of the byte lookup in the header column.
+
+15 lines / 385 score / 328/340 bytes. Private single-function link 12 lines / 370 score / 328/340 bytes.
+
+```diff
+--- src/ovl/st1d/text_8010A570.c
++++ src/ovl/st1d/text_8010A570.c
+@@ -595,0 +596,9 @@
++typedef struct {
++    u8 pad00[0x38];
++    StgPos offset;
++    u8 pad40[0x6];
++    u8 selector;
++    u8 pad47;
++    s8 countdown;
++} St1dPointWork;
++
+@@ -597,2 +606,2 @@
+-    u8 *record_bytes = (u8 *)rec;
+-    StgOfsEnt *entry;
++    St1dPointWork *work = (St1dPointWork *)((u8 *)rec + STG_OFF(StgRec, f308));
++    s32 selected;
+@@ -602,6 +611,5 @@
+-    if ((s8)record_bytes[0x350] /* PS1-layout */ == 0) {
+-        rec->f08 = 2;
+-    } else if (((s8)record_bytes[0x350] /* PS1-layout */ & 3) == 0) {
+-        entry = &D_80114D70[record_bytes[0x34E] /* PS1-layout */ & 7];
+-        slot = entry->idx;
+-        *(Bytes8U *)(record_bytes + 0x340) = *(Bytes8U *)&entry->pos; /* PS1-layout: an unaligned 8-byte copy from the table entry's +2 to +0x340 */
++    if (work->countdown != 0) {
++        if ((work->countdown & 3) == 0) {
++        selected = work->selector & 7;
++        slot = D_80114D70[selected].idx;
++        work->offset = *PS1_P(StgPos, PS1_A(&D_80114D70[0].pos) + (u32)selected * sizeof(StgOfsEnt)); /* PS1-layout: an unaligned 8-byte copy from the table entry's +2 to +0x340 */
+@@ -613 +621 @@
+-            fx[0xD] = record_bytes[0x34E] /* PS1-layout */ & 3; /* PS1-layout */
++            fx[0xD] = work->selector /* PS1-layout */ & 3; /* PS1-layout */
+@@ -615,6 +623,9 @@
+-            ((StgFx *)fx)->f38.x = rec->f180[point_index].vx + *(u16 *)&record_bytes[0x340]; /* PS1-layout */
+-            ((StgFx *)fx)->f38.y = rec->f180[point_index].vy + *(u16 *)&record_bytes[0x342]; /* PS1-layout */
+-            ((StgFx *)fx)->f38.z = rec->f180[point_index].vz + *(u16 *)&record_bytes[0x344]; /* PS1-layout */
+-        }
+-    }
+-    record_bytes[0x350] = record_bytes[0x350] /* PS1-layout */ - 1; /* PS1-layout */
++            ((StgFx *)fx)->f38.x = rec->f180[point_index].vx + (u16)work->offset.x; /* PS1-layout */
++            ((StgFx *)fx)->f38.y = rec->f180[point_index].vy + (u16)work->offset.y; /* PS1-layout */
++            ((StgFx *)fx)->f38.z = rec->f180[point_index].vz + (u16)work->offset.z; /* PS1-layout */
++        }
++        }
++    } else {
++        rec->f08 = 2;
++    }
++    work->countdown = work->countdown /* PS1-layout */ - 1; /* PS1-layout */
+```
+
+### P180-header-column-address
+
+Retain a typed row position and address the selector as the header column of the eight-row table.
+
+25 lines / 459 score / 328/340 bytes. Private single-function link 22 lines / 444 score / 328/340 bytes.
+
+```diff
+--- src/ovl/st1d/text_8010A570.c
++++ src/ovl/st1d/text_8010A570.c
+@@ -595,0 +596,9 @@
++typedef struct {
++    u8 pad00[0x38];
++    StgPos offset;
++    u8 pad40[0x6];
++    u8 selector;
++    u8 pad47;
++    s8 countdown;
++} St1dPointWork;
++
+@@ -597,2 +606,2 @@
+-    u8 *record_bytes = (u8 *)rec;
+-    StgOfsEnt *entry;
++    St1dPointWork *work = (St1dPointWork *)((u8 *)rec + STG_OFF(StgRec, f308));
++    s32 selected;
+@@ -602,6 +611,5 @@
+-    if ((s8)record_bytes[0x350] /* PS1-layout */ == 0) {
+-        rec->f08 = 2;
+-    } else if (((s8)record_bytes[0x350] /* PS1-layout */ & 3) == 0) {
+-        entry = &D_80114D70[record_bytes[0x34E] /* PS1-layout */ & 7];
+-        slot = entry->idx;
+-        *(Bytes8U *)(record_bytes + 0x340) = *(Bytes8U *)&entry->pos; /* PS1-layout: an unaligned 8-byte copy from the table entry's +2 to +0x340 */
++    if (work->countdown != 0) {
++        if ((work->countdown & 3) == 0) {
++        selected = work->selector & 7;
++        slot = *PS1_P(u8, PS1_A(&D_80114D70[0].idx) + (u32)selected * sizeof(StgOfsEnt));
++        work->offset = D_80114D70[selected].pos; /* PS1-layout: an unaligned 8-byte copy from the table entry's +2 to +0x340 */
+@@ -613 +621 @@
+-            fx[0xD] = record_bytes[0x34E] /* PS1-layout */ & 3; /* PS1-layout */
++            fx[0xD] = work->selector /* PS1-layout */ & 3; /* PS1-layout */
+@@ -615,6 +623,9 @@
+-            ((StgFx *)fx)->f38.x = rec->f180[point_index].vx + *(u16 *)&record_bytes[0x340]; /* PS1-layout */
+-            ((StgFx *)fx)->f38.y = rec->f180[point_index].vy + *(u16 *)&record_bytes[0x342]; /* PS1-layout */
+-            ((StgFx *)fx)->f38.z = rec->f180[point_index].vz + *(u16 *)&record_bytes[0x344]; /* PS1-layout */
+-        }
+-    }
+-    record_bytes[0x350] = record_bytes[0x350] /* PS1-layout */ - 1; /* PS1-layout */
++            ((StgFx *)fx)->f38.x = rec->f180[point_index].vx + (u16)work->offset.x; /* PS1-layout */
++            ((StgFx *)fx)->f38.y = rec->f180[point_index].vy + (u16)work->offset.y; /* PS1-layout */
++            ((StgFx *)fx)->f38.z = rec->f180[point_index].vz + (u16)work->offset.z; /* PS1-layout */
++        }
++        }
++    } else {
++        rec->f08 = 2;
++    }
++    work->countdown = work->countdown /* PS1-layout */ - 1; /* PS1-layout */
+```
+
+### P180-row-copy-helper
+
+Copy the owned eight-byte position with its alignment and padding while keeping the header read separate.
+
+15 lines / 385 score / 328/340 bytes. Private single-function link 12 lines / 370 score / 328/340 bytes.
+
+```diff
+--- src/ovl/st1d/text_8010A570.c
++++ src/ovl/st1d/text_8010A570.c
+@@ -595,0 +596,9 @@
++typedef struct {
++    u8 pad00[0x38];
++    StgPos offset;
++    u8 pad40[0x6];
++    u8 selector;
++    u8 pad47;
++    s8 countdown;
++} St1dPointWork;
++
+@@ -597,2 +606,2 @@
+-    u8 *record_bytes = (u8 *)rec;
+-    StgOfsEnt *entry;
++    St1dPointWork *work = (St1dPointWork *)((u8 *)rec + STG_OFF(StgRec, f308));
++    s32 selected;
+@@ -602,6 +611,5 @@
+-    if ((s8)record_bytes[0x350] /* PS1-layout */ == 0) {
+-        rec->f08 = 2;
+-    } else if (((s8)record_bytes[0x350] /* PS1-layout */ & 3) == 0) {
+-        entry = &D_80114D70[record_bytes[0x34E] /* PS1-layout */ & 7];
+-        slot = entry->idx;
+-        *(Bytes8U *)(record_bytes + 0x340) = *(Bytes8U *)&entry->pos; /* PS1-layout: an unaligned 8-byte copy from the table entry's +2 to +0x340 */
++    if (work->countdown != 0) {
++        if ((work->countdown & 3) == 0) {
++        selected = work->selector & 7;
++        slot = D_80114D70[selected].idx;
++        memcpy(&work->offset, &D_80114D70[selected].pos, sizeof(work->offset)); /* PS1-layout: an unaligned 8-byte copy from the table entry's +2 to +0x340 */
+@@ -613 +621 @@
+-            fx[0xD] = record_bytes[0x34E] /* PS1-layout */ & 3; /* PS1-layout */
++            fx[0xD] = work->selector /* PS1-layout */ & 3; /* PS1-layout */
+@@ -615,6 +623,9 @@
+-            ((StgFx *)fx)->f38.x = rec->f180[point_index].vx + *(u16 *)&record_bytes[0x340]; /* PS1-layout */
+-            ((StgFx *)fx)->f38.y = rec->f180[point_index].vy + *(u16 *)&record_bytes[0x342]; /* PS1-layout */
+-            ((StgFx *)fx)->f38.z = rec->f180[point_index].vz + *(u16 *)&record_bytes[0x344]; /* PS1-layout */
+-        }
+-    }
+-    record_bytes[0x350] = record_bytes[0x350] /* PS1-layout */ - 1; /* PS1-layout */
++            ((StgFx *)fx)->f38.x = rec->f180[point_index].vx + (u16)work->offset.x; /* PS1-layout */
++            ((StgFx *)fx)->f38.y = rec->f180[point_index].vy + (u16)work->offset.y; /* PS1-layout */
++            ((StgFx *)fx)->f38.z = rec->f180[point_index].vz + (u16)work->offset.z; /* PS1-layout */
++        }
++        }
++    } else {
++        rec->f08 = 2;
++    }
++    work->countdown = work->countdown /* PS1-layout */ - 1; /* PS1-layout */
+```
+
+### P180-signed-byte-position
+
+Interpret the position subscript as the signed low byte used by the countdown record while the header retains the native masked index. The eight legal input rows give both the same value.
+
+14 lines / 95 score / 340/340 bytes. Private single-function link 8 lines / 65 score / 340/340 bytes.
+
+```diff
+--- src/ovl/st1d/text_8010A570.c
++++ src/ovl/st1d/text_8010A570.c
+@@ -595,0 +596,9 @@
++typedef struct {
++    u8 pad00[0x38];
++    StgPos offset;
++    u8 pad40[0x6];
++    u8 selector;
++    u8 pad47;
++    s8 countdown;
++} St1dPointWork;
++
+@@ -597,2 +606,2 @@
+-    u8 *record_bytes = (u8 *)rec;
+-    StgOfsEnt *entry;
++    St1dPointWork *work = (St1dPointWork *)((u8 *)rec + STG_OFF(StgRec, f308));
++    s32 selected;
+@@ -602,6 +611,5 @@
+-    if ((s8)record_bytes[0x350] /* PS1-layout */ == 0) {
+-        rec->f08 = 2;
+-    } else if (((s8)record_bytes[0x350] /* PS1-layout */ & 3) == 0) {
+-        entry = &D_80114D70[record_bytes[0x34E] /* PS1-layout */ & 7];
+-        slot = entry->idx;
+-        *(Bytes8U *)(record_bytes + 0x340) = *(Bytes8U *)&entry->pos; /* PS1-layout: an unaligned 8-byte copy from the table entry's +2 to +0x340 */
++    if (work->countdown != 0) {
++        if ((work->countdown & 3) == 0) {
++        selected = work->selector & 7;
++        slot = D_80114D70[selected].idx;
++        work->offset = D_80114D70[(s8)selected].pos; /* PS1-layout: an unaligned 8-byte copy from the table entry's +2 to +0x340 */
+@@ -613 +621 @@
+-            fx[0xD] = record_bytes[0x34E] /* PS1-layout */ & 3; /* PS1-layout */
++            fx[0xD] = work->selector /* PS1-layout */ & 3; /* PS1-layout */
+@@ -615,6 +623,9 @@
+-            ((StgFx *)fx)->f38.x = rec->f180[point_index].vx + *(u16 *)&record_bytes[0x340]; /* PS1-layout */
+-            ((StgFx *)fx)->f38.y = rec->f180[point_index].vy + *(u16 *)&record_bytes[0x342]; /* PS1-layout */
+-            ((StgFx *)fx)->f38.z = rec->f180[point_index].vz + *(u16 *)&record_bytes[0x344]; /* PS1-layout */
+-        }
+-    }
+-    record_bytes[0x350] = record_bytes[0x350] /* PS1-layout */ - 1; /* PS1-layout */
++            ((StgFx *)fx)->f38.x = rec->f180[point_index].vx + (u16)work->offset.x; /* PS1-layout */
++            ((StgFx *)fx)->f38.y = rec->f180[point_index].vy + (u16)work->offset.y; /* PS1-layout */
++            ((StgFx *)fx)->f38.z = rec->f180[point_index].vz + (u16)work->offset.z; /* PS1-layout */
++        }
++        }
++    } else {
++        rec->f08 = 2;
++    }
++    work->countdown = work->countdown /* PS1-layout */ - 1; /* PS1-layout */
+```
+
+### P180-offset-in-halfwords
+
+Compute the header address in units of a table row and the packed position address in units of its five halfwords. The position is halfword-aligned.
+
+15 lines / 385 score / 328/340 bytes. Private single-function link 12 lines / 370 score / 328/340 bytes.
+
+```diff
+--- src/ovl/st1d/text_8010A570.c
++++ src/ovl/st1d/text_8010A570.c
+@@ -595,0 +596,9 @@
++typedef struct {
++    u8 pad00[0x38];
++    StgPos offset;
++    u8 pad40[0x6];
++    u8 selector;
++    u8 pad47;
++    s8 countdown;
++} St1dPointWork;
++
+@@ -597,2 +606,2 @@
+-    u8 *record_bytes = (u8 *)rec;
+-    StgOfsEnt *entry;
++    St1dPointWork *work = (St1dPointWork *)((u8 *)rec + STG_OFF(StgRec, f308));
++    s32 selected;
+@@ -602,6 +611,5 @@
+-    if ((s8)record_bytes[0x350] /* PS1-layout */ == 0) {
+-        rec->f08 = 2;
+-    } else if (((s8)record_bytes[0x350] /* PS1-layout */ & 3) == 0) {
+-        entry = &D_80114D70[record_bytes[0x34E] /* PS1-layout */ & 7];
+-        slot = entry->idx;
+-        *(Bytes8U *)(record_bytes + 0x340) = *(Bytes8U *)&entry->pos; /* PS1-layout: an unaligned 8-byte copy from the table entry's +2 to +0x340 */
++    if (work->countdown != 0) {
++        if ((work->countdown & 3) == 0) {
++        selected = work->selector & 7;
++        slot = D_80114D70[selected].idx;
++        work->offset = *PS1_P(StgPos, PS1_A(&D_80114D70[0].pos) + (selected * (s32)(sizeof(StgOfsEnt) / sizeof(s16))) * (s32)sizeof(s16)); /* PS1-layout: an unaligned 8-byte copy from the table entry's +2 to +0x340 */
+@@ -613 +621 @@
+-            fx[0xD] = record_bytes[0x34E] /* PS1-layout */ & 3; /* PS1-layout */
++            fx[0xD] = work->selector /* PS1-layout */ & 3; /* PS1-layout */
+@@ -615,6 +623,9 @@
+-            ((StgFx *)fx)->f38.x = rec->f180[point_index].vx + *(u16 *)&record_bytes[0x340]; /* PS1-layout */
+-            ((StgFx *)fx)->f38.y = rec->f180[point_index].vy + *(u16 *)&record_bytes[0x342]; /* PS1-layout */
+-            ((StgFx *)fx)->f38.z = rec->f180[point_index].vz + *(u16 *)&record_bytes[0x344]; /* PS1-layout */
+-        }
+-    }
+-    record_bytes[0x350] = record_bytes[0x350] /* PS1-layout */ - 1; /* PS1-layout */
++            ((StgFx *)fx)->f38.x = rec->f180[point_index].vx + (u16)work->offset.x; /* PS1-layout */
++            ((StgFx *)fx)->f38.y = rec->f180[point_index].vy + (u16)work->offset.y; /* PS1-layout */
++            ((StgFx *)fx)->f38.z = rec->f180[point_index].vz + (u16)work->offset.z; /* PS1-layout */
++        }
++        }
++    } else {
++        rec->f08 = 2;
++    }
++    work->countdown = work->countdown /* PS1-layout */ - 1; /* PS1-layout */
+```
+
+### P180-read-selector-at-position
+
+Resample the selector for the position after reading the header. The two reads have no intervening store or call.
+
+15 lines / 385 score / 328/340 bytes. Private single-function link 12 lines / 370 score / 328/340 bytes.
+
+```diff
+--- src/ovl/st1d/text_8010A570.c
++++ src/ovl/st1d/text_8010A570.c
+@@ -595,0 +596,9 @@
++typedef struct {
++    u8 pad00[0x38];
++    StgPos offset;
++    u8 pad40[0x6];
++    u8 selector;
++    u8 pad47;
++    s8 countdown;
++} St1dPointWork;
++
+@@ -597,2 +606,2 @@
+-    u8 *record_bytes = (u8 *)rec;
+-    StgOfsEnt *entry;
++    St1dPointWork *work = (St1dPointWork *)((u8 *)rec + STG_OFF(StgRec, f308));
++    s32 selected;
+@@ -602,6 +611,5 @@
+-    if ((s8)record_bytes[0x350] /* PS1-layout */ == 0) {
+-        rec->f08 = 2;
+-    } else if (((s8)record_bytes[0x350] /* PS1-layout */ & 3) == 0) {
+-        entry = &D_80114D70[record_bytes[0x34E] /* PS1-layout */ & 7];
+-        slot = entry->idx;
+-        *(Bytes8U *)(record_bytes + 0x340) = *(Bytes8U *)&entry->pos; /* PS1-layout: an unaligned 8-byte copy from the table entry's +2 to +0x340 */
++    if (work->countdown != 0) {
++        if ((work->countdown & 3) == 0) {
++        selected = work->selector & 7;
++        slot = D_80114D70[selected].idx;
++        work->offset = D_80114D70[work->selector & 7].pos; /* PS1-layout: an unaligned 8-byte copy from the table entry's +2 to +0x340 */
+@@ -613 +621 @@
+-            fx[0xD] = record_bytes[0x34E] /* PS1-layout */ & 3; /* PS1-layout */
++            fx[0xD] = work->selector /* PS1-layout */ & 3; /* PS1-layout */
+@@ -615,6 +623,9 @@
+-            ((StgFx *)fx)->f38.x = rec->f180[point_index].vx + *(u16 *)&record_bytes[0x340]; /* PS1-layout */
+-            ((StgFx *)fx)->f38.y = rec->f180[point_index].vy + *(u16 *)&record_bytes[0x342]; /* PS1-layout */
+-            ((StgFx *)fx)->f38.z = rec->f180[point_index].vz + *(u16 *)&record_bytes[0x344]; /* PS1-layout */
+-        }
+-    }
+-    record_bytes[0x350] = record_bytes[0x350] /* PS1-layout */ - 1; /* PS1-layout */
++            ((StgFx *)fx)->f38.x = rec->f180[point_index].vx + (u16)work->offset.x; /* PS1-layout */
++            ((StgFx *)fx)->f38.y = rec->f180[point_index].vy + (u16)work->offset.y; /* PS1-layout */
++            ((StgFx *)fx)->f38.z = rec->f180[point_index].vz + (u16)work->offset.z; /* PS1-layout */
++        }
++        }
++    } else {
++        rec->f08 = 2;
++    }
++    work->countdown = work->countdown /* PS1-layout */ - 1; /* PS1-layout */
+```
+
+### P180-position-through-row-end
+
+Locate the position at the last eight bytes of the selected row using the legal following-row address, including the one-past end of the table.
+
+15 lines / 385 score / 328/340 bytes. Private single-function link 12 lines / 370 score / 328/340 bytes.
+
+```diff
+--- src/ovl/st1d/text_8010A570.c
++++ src/ovl/st1d/text_8010A570.c
+@@ -595,0 +596,9 @@
++typedef struct {
++    u8 pad00[0x38];
++    StgPos offset;
++    u8 pad40[0x6];
++    u8 selector;
++    u8 pad47;
++    s8 countdown;
++} St1dPointWork;
++
+@@ -597,2 +606,2 @@
+-    u8 *record_bytes = (u8 *)rec;
+-    StgOfsEnt *entry;
++    St1dPointWork *work = (St1dPointWork *)((u8 *)rec + STG_OFF(StgRec, f308));
++    s32 selected;
+@@ -602,6 +611,5 @@
+-    if ((s8)record_bytes[0x350] /* PS1-layout */ == 0) {
+-        rec->f08 = 2;
+-    } else if (((s8)record_bytes[0x350] /* PS1-layout */ & 3) == 0) {
+-        entry = &D_80114D70[record_bytes[0x34E] /* PS1-layout */ & 7];
+-        slot = entry->idx;
+-        *(Bytes8U *)(record_bytes + 0x340) = *(Bytes8U *)&entry->pos; /* PS1-layout: an unaligned 8-byte copy from the table entry's +2 to +0x340 */
++    if (work->countdown != 0) {
++        if ((work->countdown & 3) == 0) {
++        selected = work->selector & 7;
++        slot = D_80114D70[selected].idx;
++        work->offset = *(const StgPos *)((const u8 *)&D_80114D70[selected + 1] - sizeof(StgPos)); /* PS1-layout: an unaligned 8-byte copy from the table entry's +2 to +0x340 */
+@@ -613 +621 @@
+-            fx[0xD] = record_bytes[0x34E] /* PS1-layout */ & 3; /* PS1-layout */
++            fx[0xD] = work->selector /* PS1-layout */ & 3; /* PS1-layout */
+@@ -615,6 +623,9 @@
+-            ((StgFx *)fx)->f38.x = rec->f180[point_index].vx + *(u16 *)&record_bytes[0x340]; /* PS1-layout */
+-            ((StgFx *)fx)->f38.y = rec->f180[point_index].vy + *(u16 *)&record_bytes[0x342]; /* PS1-layout */
+-            ((StgFx *)fx)->f38.z = rec->f180[point_index].vz + *(u16 *)&record_bytes[0x344]; /* PS1-layout */
+-        }
+-    }
+-    record_bytes[0x350] = record_bytes[0x350] /* PS1-layout */ - 1; /* PS1-layout */
++            ((StgFx *)fx)->f38.x = rec->f180[point_index].vx + (u16)work->offset.x; /* PS1-layout */
++            ((StgFx *)fx)->f38.y = rec->f180[point_index].vy + (u16)work->offset.y; /* PS1-layout */
++            ((StgFx *)fx)->f38.z = rec->f180[point_index].vz + (u16)work->offset.z; /* PS1-layout */
++        }
++        }
++    } else {
++        rec->f08 = 2;
++    }
++    work->countdown = work->countdown /* PS1-layout */ - 1; /* PS1-layout */
+```
+
+## P181 · Stg_init_object_with_children
+
+Source `src/ovl/st1d/text_8010A570.c`.
+
+### P181-array-object-bytes
+
+Index the object representation of the complete owned point array. Add the one-point header displacement after the variable stride.
+
+2 lines / 15 score / 404/404 bytes. Private single-function link 1 lines / 10 score / 404/404 bytes.
+
+```diff
+--- src/ovl/st1d/text_8010A570.c
++++ src/ovl/st1d/text_8010A570.c
+@@ -1386,2 +1386 @@
+-            memcpy(&child->pos, (const u8 *)parent + ((u32)(s32)child_index << 3) +
+-                   STG_OFF(StgRec, f180[1]), sizeof(child->pos)); /* PS1-layout */
++            memcpy(&child->pos, (const u8 *)&parent->f180 + (u32)child_index * sizeof(parent->f180[0]) + sizeof(parent->f180[0]), sizeof(child->pos)); /* PS1-layout */
+```
+
+### P181-point-after-index
+
+Select the indexed point before advancing to the following element. Both selected points are in the declared array.
+
+2 lines / 15 score / 404/404 bytes. Private single-function link 1 lines / 10 score / 404/404 bytes.
+
+```diff
+--- src/ovl/st1d/text_8010A570.c
++++ src/ovl/st1d/text_8010A570.c
+@@ -1386,2 +1386 @@
+-            memcpy(&child->pos, (const u8 *)parent + ((u32)(s32)child_index << 3) +
+-                   STG_OFF(StgRec, f180[1]), sizeof(child->pos)); /* PS1-layout */
++            memcpy(&child->pos, &parent->f180[child_index] + 1, sizeof(child->pos)); /* PS1-layout */
+```
+
+### P181-offset-local
+
+Hold the displacement from the owned array in bytes, including the one-element skip.
+
+7 lines / 135 score / 408/404 bytes. Private single-function link 6 lines / 130 score / 408/404 bytes.
+
+```diff
+--- src/ovl/st1d/text_8010A570.c
++++ src/ovl/st1d/text_8010A570.c
+@@ -1386,2 +1386,4 @@
+-            memcpy(&child->pos, (const u8 *)parent + ((u32)(s32)child_index << 3) +
+-                   STG_OFF(StgRec, f180[1]), sizeof(child->pos)); /* PS1-layout */
++            {
++                u32 point_offset = ((u32)child_index + 1) * sizeof(parent->f180[0]);
++            memcpy(&child->pos, (const u8 *)&parent->f180 + point_offset, sizeof(child->pos));
++            }
+```
+
+### P181-copy-selected-point
+
+Name the selected element before the whole-object copy so the compiler can allocate its address separately.
+
+6 lines / 125 score / 408/404 bytes. Private single-function link 5 lines / 120 score / 408/404 bytes.
+
+```diff
+--- src/ovl/st1d/text_8010A570.c
++++ src/ovl/st1d/text_8010A570.c
+@@ -1386,2 +1386,4 @@
+-            memcpy(&child->pos, (const u8 *)parent + ((u32)(s32)child_index << 3) +
+-                   STG_OFF(StgRec, f180[1]), sizeof(child->pos)); /* PS1-layout */
++            {
++                const SVECTOR *selected_point = parent->f180 + (child_index + 1);
++            memcpy(&child->pos, selected_point, sizeof(child->pos));
++            }
+```
+
+## P183 · Stg_watch_update
+
+Source `src/ovl/st1d/text_801108AC.c`.
+
+### P183-signed-cell-distances
+
+Keep the signed projected cell differences as native integers and convert at their unsigned extent comparisons, targeting the extra early width load.
+
+105 lines / 3746 score / 1216/1216 bytes; no codegen change vs BASE. Private single-function link 105 lines / 3746 score / 1216/1216 bytes.
+
+```diff
+--- src/ovl/st1d/text_801108AC.c
++++ src/ovl/st1d/text_801108AC.c
+@@ -94,4 +94,4 @@
+-                u32 dx = (D_800B51C4[0] >> 9) - ent->x;
+-                u32 dz = (D_800B51C8[0] >> 9) - ent->z;
+-
+-                if (dx < ent->w && dz < ent->h) {
++                s32 dx = (D_800B51C4[0] >> 9) - ent->x;
++                s32 dz = (D_800B51C8[0] >> 9) - ent->z;
++
++                if ((u32)dx < ent->w && (u32)dz < ent->h) {
+```
+
+### P183-sample-both-coordinates
+
+Read both player coordinates before the entry corner and extents, matching the original load group before the horizontal branch.
+
+109 lines / 4006 score / 1216/1216 bytes. Private single-function link 109 lines / 4006 score / 1216/1216 bytes.
+
+```diff
+--- src/ovl/st1d/text_801108AC.c
++++ src/ovl/st1d/text_801108AC.c
+@@ -94,2 +94,4 @@
+-                u32 dx = (D_800B51C4[0] >> 9) - ent->x;
+-                u32 dz = (D_800B51C8[0] >> 9) - ent->z;
++                s32 x = D_800B51C4[0];
++                s32 z = D_800B51C8[0];
++                u32 dx = (x >> 9) - ent->x;
++                u32 dz = (z >> 9) - ent->z;
+```
+
+### P183-watch-index-from-origin
+
+Derive the tagged console entry address from the original stored address and a typed row index. The source preserves its KSEG alias across callbacks.
+
+135 lines / 4620 score / 1228/1216 bytes. Private single-function link 135 lines / 4620 score / 1228/1216 bytes.
+
+```diff
+--- src/ovl/st1d/text_801108AC.c
++++ src/ovl/st1d/text_801108AC.c
+@@ -87 +87,3 @@
+-    u32 entry_addr = watch_fields[0]; /* the entry's address as stored (KSEG0 or KSEG1): watch_fields[1] gets the same form */
++    u32 first_entry = watch_fields[0];
++    u32 index = 0;
++    u32 entry_addr = first_entry; /* the entry's address as stored (KSEG0 or KSEG1): watch_fields[1] gets the same form */
+@@ -187 +189,2 @@
+-            entry_addr += 0xC;
++            index++;
++            entry_addr = first_entry + index * sizeof(StgWatch);
+```
