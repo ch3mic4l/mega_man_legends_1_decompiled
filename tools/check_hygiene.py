@@ -29,6 +29,9 @@ FORBIDDEN_EXTS = {
 ASM_EXTS = {".s"}
 ASM_ALLOWED_PREFIXES = ("tools/", "tests/")
 BINARY_ALLOWED_EXTS = set()  # nothing yet; add deliberately, never for game-derived files
+# Exact paths whose binary content is allowed (user 2026-11-28: the README banner, original fan art, not game data).
+# Path by path, never by extension: a blanket .jpg/.png allowance would let extracted textures through.
+BINARY_ALLOWED_PATHS = {"docs/images/banner.jpg"}
 MAX_BYTES = 512 * 1024
 # Hand-written logs that only ever grow; still text-checked below, just allowed past MAX_BYTES.
 # docs/naming.md and docs/naming-log.md are split per unit since m7-namesplit1 (docs/naming/, docs/naming-log/): no exception, so a
@@ -147,7 +150,7 @@ def check_entry(mode, sha, path, limits=None):
     data = git("cat-file", "blob", sha)
     if PSX_EXE_MAGIC in data:
         problems.append("contains a PlayStation executable header (PS-X EXE)")
-    if b"\0" in data[:8192] and ext not in BINARY_ALLOWED_EXTS:
+    if b"\0" in data[:8192] and ext not in BINARY_ALLOWED_EXTS and path not in BINARY_ALLOWED_PATHS:
         problems.append("is a binary file")
     if ext in (".c", ".h") and DATA_OK_MARKER not in data:
         count = len(HEX_LITERAL.findall(data))
