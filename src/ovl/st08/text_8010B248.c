@@ -105,7 +105,7 @@ void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 void Fade_start_task(u32);
 void St08_step_scene_script_skippable(StgRec *arg0);
-void func_80102320(StgRec *arg0);
+void St08_idle_fade_cue(StgRec *arg0);
 void func_8001F158();
 extern s16 D_80098A72;
 void St08_fade_and_advance_scene_script(StgRec *arg0);
@@ -274,10 +274,10 @@ void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_80113FD4[];
 void Stg_track_actor_step(StgRec *arg0);
 void St08_defer_record_10C_free_9B1C(StgRec *arg0);
-void func_80109B3C(StgRec *arg0);
+void Stg_idle_track_actor_3(StgRec *arg0);
 extern u8 D_80113FEC[];
 void St08_init_eighth_scale_actor(StgRec *arg0, u32 arg1);
-void func_8010A8E8(StgRec *h, u32 arg1);
+void St08_idle_eighth_scale_actor_1(StgRec *h, u32 arg1);
 void St08_defer_record_10C_free_A8F0(StgRec *h, u32 arg1);
 extern u32 D_80113FF8[];
 void Stg_dispatch_subtype(ObjHdr *arg0);
@@ -1226,11 +1226,11 @@ void Stg_tile_cube_restore(StgRec *rec) {
     FADE->f08 = 1;
 }
 
-/* Empty: the body does nothing. */
-void func_8010D190(StgRec *r) {}
+/* Slot 5 of the tile cube table D_801140FC returns without updating the record. */
+void Stg_idle_tile_cube_5(StgRec *r) {}
 
-/* Empty: the body does nothing. */
-void func_8010D198(StgRec *r) {}
+/* Slot 6 of the tile cube table D_801140FC returns without updating the record. */
+void Stg_idle_tile_cube_6(StgRec *r) {}
 
 extern u32 D_80114128[];
 
@@ -2420,8 +2420,8 @@ void Stg_group_release_members(StgRec *r) {
     Pool_defer_classE0_free((u8 *)r);
 }
 
-/* Empty: the body does nothing. */
-void func_8010F324(StgRec *r) {}
+/* Slot 3 of the route group table D_80114214 returns without updating the record. */
+void Stg_idle_route_group_3(StgRec *r) {}
 
 
 /* Unpacks the record's words at +0x14 into the D_80118588 byte buffer, lowest byte first.

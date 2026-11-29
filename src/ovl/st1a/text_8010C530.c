@@ -1184,9 +1184,9 @@ void Stg_actor_airborne_move(StgRec *obj) {
     obj->f46 = (u16) obj->f46 + (u16) obj->f4E;
 }
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_8010E5D8(StgRec *unused) {}
+/* The near actor mode table selects this empty callback.
+ * D_80131E5C word 7. */
+void Stg_step_near_actor_mode_07_idle(StgRec *unused) {}
 
 /* Sets f37C = 0x100, fAC = 0, f09 = 0, state = 0. */
 void Stg_actor_enter_idle(StgRec *obj) {
@@ -3586,9 +3586,9 @@ void MainGate_step_actor_cue_06(StgRec *actor, StgRec *scene, StgRec *cursor) {
     }
 }
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_801130A0(StgRec *unused, StgRec *unused1, StgRec *unused2) {}
+/* The actor cue table selects this empty callback.
+ * D_80132208 word 7. */
+void MainGate_step_actor_cue_07_idle(StgRec *unused, StgRec *unused1, StgRec *unused2) {}
 
 /* Clears cursor state and f08, stores -1 in its byte f09 and stores the word D_8013231C[index] at
  * +4. */

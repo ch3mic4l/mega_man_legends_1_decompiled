@@ -246,3 +246,6 @@ St1d_dispatch_enemy_shot = 0x8010FEBC; // type:func
 St1d_dispatch_watch = 0x80110870; // type:func
 St1d_dispatch_sprite_fx = 0x80112258; // type:func
 St1d_dispatch_subtype = 0x80112B18; // type:func
+Subcity_step_area_03_idle = 0x80100674; // type:func
+Subcity_step_area_04_idle = 0x8010067C; // type:func
+Subcity_step_area_05_idle = 0x80100684; // type:func

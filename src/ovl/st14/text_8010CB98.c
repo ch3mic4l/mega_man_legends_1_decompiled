@@ -104,7 +104,7 @@ void Stg_dispatch_state_b(StgRec *arg0);
 void Stg_actor_hit_hop_launch(StgRec *);
 void Stg_actor_hit_hop_land(StgRec *);
 void Stg_dispatch_zero_or_other_state(StgRec *arg0);
-void func_8010C504(StgRec *arg0);
+void Stg_step_near_actor_mode_07_idle(StgRec *arg0);
 void Stg_actor_release(StgRec *arg0);
 typedef struct {
     u8 pad0[4];

@@ -506,11 +506,11 @@ void Stg_tile_cube_restore(StgRec *obj) {
     }
 }
 
-/* Empty handler; the argument is unused. */
-void func_801089AC(StgRec *unused) {}
+/* Slot 5 of the tile cube table D_8010E14C returns without updating the record. */
+void Stg_idle_tile_cube_5(StgRec *unused) {}
 
-/* Empty handler; the argument is unused. */
-void func_801089B4(StgRec *unused) {}
+/* Slot 6 of the tile cube table D_8010E14C returns without updating the record. */
+void Stg_idle_tile_cube_6(StgRec *unused) {}
 
 extern u32 D_8010E178[];
 

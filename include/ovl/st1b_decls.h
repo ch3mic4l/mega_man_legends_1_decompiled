@@ -275,19 +275,19 @@ void Stg_run_area_scene_handler(void);
 void St1b_spawn_list_D938_once(StgRec *arg0);
 void Flutter_step_area_1_story(StgRec *arg0);
 void Flutter_setup_story_area_2(StgRec *arg0);
-void func_80100CE4(StgRec *arg0);
-void func_80100CEC(StgRec *arg0);
-void func_80100CF4(StgRec *arg0);
+void Flutter_step_story_area_03_idle(StgRec *arg0);
+void Flutter_step_story_area_04_idle(StgRec *arg0);
+void Flutter_step_story_area_05_idle(StgRec *arg0);
 void Flutter_check_story_area_6_scene(StgRec *arg0);
-void func_80100D68(StgRec *arg0);
-void func_80100D70(StgRec *arg0);
+void Flutter_step_story_area_07_idle(StgRec *arg0);
+void Flutter_step_story_area_08_idle(StgRec *arg0);
 void St1b_spawn_list_set_FF_D12C_0(StgRec *arg0);
 void St1b_spawn_list_set_FF_D12C_1(StgRec *arg0);
 void St1b_spawn_list_set_FF_D12C_2(StgRec *arg0);
-void func_80100E5C(StgRec *arg0);
+void Flutter_step_area_05_idle(StgRec *arg0);
 void Flutter_setup_area_6_scene(StgRec *arg0);
 void St1b_spawn_list_set_FF_D12C_7(StgRec *arg0);
-void func_80100F34(StgRec *arg0);
+void Flutter_step_area_08_idle(StgRec *arg0);
 void St1b_spawn_list_set_FF_D150_0(StgRec *arg0);
 void St1b_spawn_list_set_FF_D150_1(StgRec *arg0);
 void St1b_spawn_list_set_FF_D150_2(StgRec *arg0);
@@ -386,7 +386,7 @@ void Stg_near_mode8_face_track(StgRec *arg0);
 void Stg_near_mode8_face_end(StgRec *arg0);
 void Stg_near_selected_mode_set(StgRec *arg0);
 s32 Stg_near_action_anim(s32 arg0);
-s32 func_80104DAC(s32 arg0);
+s32 Stg_near_stand_anim(s32 arg0);
 s32 Stg_near_walk_anim(u8 arg0);
 s16 Stg_near_move_speed(StgRec *arg0, s32 arg1);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
@@ -505,7 +505,7 @@ s32 Stg_tile_event_choices_done(void);
 /* Stg_turn_step: heading step of a stage record, a mode handler the overlay's handler table calls with the record (obj). turn is the shortest signed turn
  * func_80031D5C returns for the record's f64, its heading f56 and the byte f0F; it is made non-negative when f362 is 0 and non-positive otherwise. A zero
  * turn flips two flags of the tail block at +0x348 (f14 and f16 each become 1 - f), copies the tail's f1E to f18 and sets state 1; otherwise a countdown in
- * the tail (f8) ends in state 1, or, when Stg_player_in_front_box(obj, 0x40, 0x64) reports a hit, the countdown is reloaded with 0x3C, fAC gets func_80104DAC(f02),
+ * the tail (f8) ends in state 1, or, when Stg_player_in_front_box(obj, 0x40, 0x64) reports a hit, the countdown is reloaded with 0x3C, fAC gets Stg_near_stand_anim(f02),
  * state 6 is set and the function returns. In the other cases the heading f56 advances by turn (mod 0x1000) and func_8002FEA4 is called with the record, f44,
  * 0 and 0. What the tail flags and the countdown stand for is not known. */
 void Stg_turn_step(StgRec *obj);

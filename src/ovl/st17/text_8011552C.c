@@ -23,15 +23,15 @@ void Stg_particle_fade_step(StgRec *);
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
 void func_800319F4(u8 *arg0);
 void func_80031988(u8 *arg0);
-void func_80100704(void);
+void St17_finish_entry_setup_idle(void);
 extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
 extern u32 D_8011AEA4[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
-void func_80100760(StgRec *arg0);
-void func_80100768(StgRec *arg0);
-void func_80100770(StgRec *arg0);
+void St17_step_air_battle_area_00_idle(StgRec *arg0);
+void St17_step_air_battle_area_01_idle(StgRec *arg0);
+void St17_step_air_battle_area_02_idle(StgRec *arg0);
 extern u32 D_8011AEE4[];
 void St17_dispatch_axis_motion_phase(ObjHdr *arg0);
 void Stg_set_f89_low6(StgRec89 *arg0, s32 arg1);
@@ -78,11 +78,11 @@ void Stg_dispatch_state_b(StgRec *arg0);
 void St17_step_cursor_effect_group_and_anim(StgRec *arg0);
 void St17_descender_tick_anim_pose_yxz(StgRec *h, s32 *arg1);
 extern u32 D_8011C0E0[];
-void func_8010FAE0(ObjHdr *arg0);
-void func_8011033C(StgRec *arg0);
+void Stg_dispatch_homing_shot_state(ObjHdr *arg0);
+void Stg_step_homing_shot_state_02_idle(StgRec *arg0);
 void Stg_play_sound_144_at_pos(StgRec *arg0);
 void Stg_homing_shot_launch_sound_141(StgRec *arg0);
-void func_80110398(StgRec *arg0);
+void Stg_step_homing_shot_sound_mode_00_idle(StgRec *arg0);
 void Stg_homing_shot_delayed_sound_142(StgRec *arg0);
 void St17_spawn_kind5_effect_at_pos_03F4(StgRec *arg0);
 void St17_spawn_kind5_effect_at_pos_0414(StgRec *arg0);
@@ -1888,11 +1888,13 @@ void St17_step_timeline_unlock_and_spawn_records(StgRec *stg) {
     }
 }
 
-/* Empty handler; the argument is unused. */
-void func_8011864C(StgRec *unused_0) {}
+/* The scene 03 timeline cue table selects this empty callback.
+ * D_80121F08 word 9. */
+void St17_step_scene_03_timeline_cue_04_idle(StgRec *unused_0) {}
 
-/* Empty handler; the argument is unused. */
-void func_80118654(StgRec *unused_0) {}
+/* The scene 03 timeline cue table selects this empty callback.
+ * D_80121F08 word 11. */
+void St17_step_scene_03_timeline_cue_05_idle(StgRec *unused_0) {}
 
 void func_8001F158(void);
 
@@ -1976,11 +1978,13 @@ void St17_cue_timeline_03_spawn_record_and_set_mode_2(StgRec *obj) {
     }
 }
 
-/* Empty handler; the argument is unused. */
-void func_801188B0(StgRec *unused_0) {}
+/* The scene 03 timeline cue table selects this empty callback.
+ * D_80121F08 word 17. */
+void St17_step_scene_03_timeline_cue_01_group_01_idle(StgRec *unused_0) {}
 
-/* Empty handler; the argument is unused. */
-void func_801188B8(StgRec *unused_0) {}
+/* The scene 03 timeline cue table selects this empty callback.
+ * D_80121F08 word 19. */
+void St17_step_scene_03_timeline_cue_02_group_01_idle(StgRec *unused_0) {}
 
 /* Timeline 03 (D_80121F08) group 1, cue 3: when f10 == 0, spawns the record D_80121AA8 through Scene_spawn_record. */
 void St17_cue_timeline_03_spawn_record_1AA8(StgRec *obj) {
@@ -2339,11 +2343,13 @@ void St17_start_playable_scene_with_cue_B1(StgRec *scene) {
     }
 }
 
-/* Empty handler; the argument is unused. */
-void func_801192B4(StgRec *unused_0) {}
+/* The scene 06 timeline cue table selects this empty callback.
+ * D_80122628 word 1. */
+void St17_step_scene_06_timeline_cue_00_idle(StgRec *unused_0) {}
 
-/* Empty handler; the argument is unused. */
-void func_801192BC(StgRec *unused_0) {}
+/* The scene 06 timeline cue table selects this empty callback.
+ * D_80122628 word 3. */
+void St17_step_scene_06_timeline_cue_01_idle(StgRec *unused_0) {}
 
 extern u8 D_80122010[];
 void St17_set_stage17_entry_request_saved_pose_b(u8 *arg0, s32 arg1);

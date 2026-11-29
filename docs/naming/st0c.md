@@ -217,3 +217,15 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `st0c 0x80105580` | `Stg_near_stand_anim` (was `func_80105580`) | func | Behaviour (m7-namepass1 r1). Near-actor stand and idle handlers store the result in fAC. Returns animation index 1 for low-byte kind 0x11 and 0 otherwise. All 13 in-scope copies have the same 16 linked bytes. |
+
+### m7-namepass4 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0c 0x8010B500` | `Stg_idle_turn_z_offset_xplus_0` (was `func_8010B500`) | func | Behaviour: Slot 0 of the turn z offset xplus table D_8010D81C returns without updating the record. |
+| `st0c 0x8010B54C` | `Stg_idle_turn_z_offset_xplus_2` (was `func_8010B54C`) | func | Behaviour: Slot 2 of the turn z offset xplus table D_8010D81C returns without updating the record. |
+| `st0c 0x8010B5BC` | `Stg_idle_turn_z_offset_xminus_0` (was `func_8010B5BC`) | func | Behaviour: Slot 0 of the turn z offset xminus table D_8010D82C returns without updating the record. |
+| `st0c 0x8010B608` | `Stg_idle_turn_z_offset_xminus_2` (was `func_8010B608`) | func | Behaviour: Slot 2 of the turn z offset xminus table D_8010D82C returns without updating the record. |
+| `st0c 0x8010B67C` | `Stg_idle_turn_z_mode_0` (was `func_8010B67C`) | func | Behaviour: Stg_turn_z_unless_mode_0 calls this empty hook when the mode byte is zero. |
+| `st0c 0x80100FA4` | `St0c_idle_area_entry_C7A8_1` (was `func_80100FA4`) | func | Behaviour: Area step table D_8010C7A8 selects this empty list handler in slot 1. |
+| `st0c 0x80100FF8` | `St0c_idle_area_entry_C7B8_1` (was `func_80100FF8`) | func | Behaviour: Area step table D_8010C7B8 selects this empty list handler in slot 1. |

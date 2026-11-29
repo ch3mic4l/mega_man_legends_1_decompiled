@@ -376,8 +376,10 @@ s32 St06_apply_hit_damage_mode_3(StgRec *r) {
     return 1;
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_80125368 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80111EA8(ObjHdr *hdr) {
+/* Dispatches the offset waypoint actor by its state byte f08.
+ * Table D_80125368 starts with St06_init_offset_waypoint_actor.
+ * Each handler receives the same record. */
+void St06_dispatch_offset_waypoint_actor(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80125368[obj->f08])(obj);
 }

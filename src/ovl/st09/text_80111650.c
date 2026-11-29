@@ -97,7 +97,7 @@ void Stg_dispatch_state_b(StgRec *arg0);
 void Stg_actor_hit_hop_launch(StgRec *);
 void Stg_actor_hit_hop_land(StgRec *);
 void Stg_dispatch_zero_or_other_state(StgRec *arg0);
-void func_8010E3B0(StgRec *arg0);
+void St09_idle_chase_actor_7(StgRec *arg0);
 void St09_defer_record_3C0_free_E460(StgRec *arg0);
 s32 Stg_enemy_hit_step(StgRec *);
 extern u32 D_8011E110[];
@@ -1672,8 +1672,8 @@ void St09_defer_record_10C_free_49F0(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
-/* Empty: the body does nothing. */
-void func_80114A10(StgRec *r) {} /* called through D_8011E2E4 as StgFn; the parameter is unused */
+/* Slot 0 of the jumping child table D_8011E2E4 returns without updating the record. */
+void St09_idle_jumping_child_0(StgRec *r) {}
 
 /* The part of the record from 0xBC on that Stg_child_rise_and_detach works on (PS1-layout: offsets from 0xBC, with the StgRec offsets): the flag halfword, the
  * countdown, the byte at 0xC4, and the hit word at 0xD0. */

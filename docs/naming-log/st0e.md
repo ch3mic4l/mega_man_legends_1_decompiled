@@ -313,3 +313,17 @@ Stg_title_controller_phase_4_start_row_5 from m7-stgpair10 r1: 104 B per copy; p
 | `0x80104DBC` | `St0e_dispatch_spawned_child_actor_state` | D_80110398 holds the spawned child actor init, per-frame step and release handlers. |
 | `0x80104F10` | `St0e_step_spawned_child_actor` | Linked D_80110398 slot 1 sits between the child's init and free handlers. This frame step handles retirement, chase, damage and animation. |
 | `0x8010BF78` | `St0e_dispatch_flagged_model_effect_state` | D_801106C4 holds the flagged model effect init, per-frame step and deferred release handlers. |
+
+## m7-namepass4 r1
+
+| Address | Name | Evidence |
+|---|---|---|
+| `st0e 0x80100AB8` | `St0e_idle_linked_actor_cue_1` (was `func_80100AB8`) | Behaviour: The linked actor cue table D_80110128 uses this empty callback in row 1. |
+| `st0e 0x80107C40` | `St0e_idle_object_kind_0` (was `func_80107C40`) | Behaviour: Slot 0 of the object kind table D_801104B0 returns without updating the record. |
+| `st0e 0x80107C48` | `St0e_idle_object_kind_1` (was `func_80107C48`) | Behaviour: Slot 1 of the object kind table D_801104B0 returns without updating the record. |
+| `st0e 0x80107C50` | `St0e_idle_object_kind_2` (was `func_80107C50`) | Behaviour: Slot 2 of the object kind table D_801104B0 returns without updating the record. |
+| `st0e 0x801080A4` | `St0e_idle_spinning_object_0` (was `func_801080A4`) | Behaviour: Slot 0 of the spinning object table D_801104E0 returns without updating the record. |
+| `st0e 0x80108574` | `St0e_idle_tile_tilt_2` (was `func_80108574`) | Behaviour: Slot 2 of the tile tilt table D_801104F8 returns without updating the record. |
+| `st0e 0x8010859C` | `St0e_idle_object_kind_5` (was `func_8010859C`) | Behaviour: Slot 5 of the object kind table D_801104B0 returns without updating the record. |
+| `st0e 0x801085A4` | `St0e_idle_object_kind_6` (was `func_801085A4`) | Behaviour: Slot 6 of the object kind table D_801104B0 returns without updating the record. |
+| `st0e 0x801085AC` | `St0e_idle_object_kind_7` (was `func_801085AC`) | Behaviour: Slot 7 of the object kind table D_801104B0 returns without updating the record. |

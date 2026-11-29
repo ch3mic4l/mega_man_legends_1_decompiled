@@ -843,8 +843,8 @@ void Stg_sprite_fx_fade_spread(StgRec *rec) {
     rec->f09--;
 }
 
-/* Empty handler; the argument is unused. */
-void func_8010B500(StgRec *rec) {}
+/* Slot 0 of the turn z offset xplus table D_8010D81C returns without updating the record. */
+void Stg_idle_turn_z_offset_xplus_0(StgRec *rec) {}
 
 /* f38.x += 2 and f38.y -= 1; when f38.y is then -100, f09++. */
 void Stg_turn_z_offset_slide_xplus_up(StgRec *rec) {
@@ -859,8 +859,8 @@ void Stg_turn_z_offset_slide_xplus_up(StgRec *rec) {
     }
 }
 
-/* Empty handler; the argument is unused. */
-void func_8010B54C(StgRec *rec) {}
+/* Slot 2 of the turn z offset xplus table D_8010D81C returns without updating the record. */
+void Stg_idle_turn_z_offset_xplus_2(StgRec *rec) {}
 
 /* f38.x -= 2 and f38.y += 1; when f38.y is then 0, f09 = 0. */
 void Stg_turn_z_offset_return_xminus_down(StgRec *rec) {
@@ -881,8 +881,8 @@ void Stg_dispatch_turn_z_offset_xplus_phase(StgRec *obj) {
     PS1_FN(StgFn, D_8010D81C[obj->f09])(obj);
 }
 
-/* Empty handler; the argument is unused. */
-void func_8010B5BC(StgRec *rec) {}
+/* Slot 0 of the turn z offset xminus table D_8010D82C returns without updating the record. */
+void Stg_idle_turn_z_offset_xminus_0(StgRec *rec) {}
 
 /* f09 phase 1 of the turn object's variant 1 (D_8010D82C[1]), the mirror of Stg_turn_z_offset_slide_xplus_up: each
  * tick slides the offset f38 left and down (x -= 2, y += 1; negative Y is up); when y reaches 100 f09++ moves on
@@ -900,8 +900,8 @@ void Stg_turn_z_offset_slide_xminus_down(StgRec *r) {
     }
 }
 
-/* Empty handler; the argument is unused. */
-void func_8010B608(StgRec *rec) {}
+/* Slot 2 of the turn z offset xminus table D_8010D82C returns without updating the record. */
+void Stg_idle_turn_z_offset_xminus_2(StgRec *rec) {}
 
 /* f38.x += 2 and f38.y -= 1; when f38.x is then 0, f09 = 0. */
 void Stg_turn_z_offset_return_xplus_up(StgRec *rec) {
@@ -917,7 +917,8 @@ void Stg_dispatch_turn_z_offset_xminus_phase(StgRec *obj) {
     PS1_FN(StgFn, D_8010D82C[obj->f09])(obj);
 }
 
-void func_8010B67C(void) {}
+/* Stg_turn_z_unless_mode_0 calls this empty hook when the mode byte is zero. */
+void Stg_idle_turn_z_mode_0(void) {}
 
 /* The halfword at 0x0C += 0x11 (over the byte fields f0C/f0D: the computed-pair store of the pair read, user 2026-11-24): the Z angle
  * the kind runner Stg_turn_z_variant_update passes to RotMatrixZ. The same code as st0b Stg_turn_z_step (m7-stgapply57 r1, the m7-stgpair8 r1 proposal). */
@@ -925,10 +926,10 @@ void Stg_turn_z_step(StgRec *rec) {
     STG_SET_BYTE_PAIR_HALF(rec->f0C, rec->f0D, STG_GET_BYTE_PAIR_HALF(rec->f0C, rec->f0D) + 0x11);
 }
 
-/* Calls func_8010B67C() when f09 is 0, else Stg_turn_z_step(r). */
+/* Calls Stg_idle_turn_z_mode_0() when f09 is 0, else Stg_turn_z_step(r). */
 void Stg_turn_z_unless_mode_0(StgRec *r) {
     if (r->f09 == 0) {
-        func_8010B67C();
+        Stg_idle_turn_z_mode_0();
     } else {
         Stg_turn_z_step(r);
     }

@@ -428,8 +428,10 @@ void Stg_circle_around_start_point(ObjHdr *h) {
     *(StgPos *)((u8 *)(StgRec *)m + 0xAC) = m->pos; /* PS1-layout */
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_8010EB24 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8010B278(ObjHdr *hdr) {
+/* Dispatches the tile cube by its state byte f08.
+ * Table D_8010EB24 starts with Stg_tile_cube_init.
+ * Each handler receives the same record. */
+void Stg_dispatch_tile_cube_state(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_8010EB24[obj->f08])(obj);
 }
@@ -603,11 +605,13 @@ void Stg_tile_cube_restore(StgRec *obj) {
     ((St1bFade *)obj)->f08 = 1;
 }
 
-/* Empty handler; the argument is unused. */
-void func_8010B890(StgRec *unused) {}
+/* The tile cube state table selects this empty callback.
+ * D_8010EB24 word 5. */
+void Stg_step_tile_cube_state_05_idle(StgRec *unused) {}
 
-/* Empty handler; the argument is unused. */
-void func_8010B898(StgRec *unused) {}
+/* The tile cube state table selects this empty callback.
+ * D_8010EB24 word 6. */
+void Stg_step_tile_cube_state_06_idle(StgRec *unused) {}
 
 /* Calls (the table at the address in D_80113CD0[f03])[f08](rec). */
 void Stg_variant_state_dispatch(ObjHdr *h) {

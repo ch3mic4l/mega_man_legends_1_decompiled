@@ -1075,8 +1075,9 @@ void Ending_init_forward_actor(StgRec *actor) {
     actor->f08 += 1;
 }
 
-/* Empty: the body does nothing. */
-void func_80101B54(StgRec *r) {}
+/* The actor movement mode table selects this empty callback.
+ * D_80104A24 word 0. */
+void Ending_step_actor_movement_mode_00_idle(StgRec *unused) {}
 
 
 /* Moves the actor forward at speed 0x80. The next handler in the same

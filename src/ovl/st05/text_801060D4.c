@@ -54,7 +54,7 @@ s32 func_8001A050(s32 arg0, StgPos *arg1);
 extern u32 D_80137DA0;
 void Title_step_actor_shift_z_and_sound_111(TitleCtl *h);
 void Title_open_message_05_and_release_actor(TitleCtl *h);
-void func_80101220(TitleCtl *arg0);
+void St05_idle_title_message_cue_1(TitleCtl *arg0);
 void Title_open_message_0E_and_cue_paprika(TitleCtl *h);
 void Model_rows_copy_with_delta(u32, u32, s32);
 s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
@@ -62,7 +62,7 @@ extern s8 D_8012E45C;
 extern s8 D_8012E45D;
 void Title_open_message_08_and_apply_model_cues(TitleCtl *h);
 void Stg_run_row_handler(StgHdlRec *arg0);
-void func_801016E8(TitleCtl *arg0);
+void St05_idle_shared_title_cue(TitleCtl *arg0);
 u8 *Pool_take_class20_actor(void);
 u8 *Pool_take_class40_actor(void);
 void func_80030150(s32 *, s16 *);
@@ -128,7 +128,7 @@ extern u8 D_80137DE0[];
 void St05_draw_title_loader_background_tile(void);
 extern u32 D_8012EF08[];
 void Stg_dispatch_f04(StgRec *arg0);
-void func_80103558(TitleCtl *arg0);
+void St05_idle_intro_cue_0(TitleCtl *arg0);
 void St05_select_cursor_cue_scripts(s32);
 void func_801037CC(u8 *);
 void St05_step_intro_cursor_cues(TitleCtl *h);
@@ -140,8 +140,8 @@ extern u8 D_8012EF28[0x14];
 void St05_release_effect_pool_and_spawn_intro_actor(TitleCtl *arg0);
 extern u8 D_8012EF3C[];
 void St05_spawn_intro_actor_on_cue(TitleCtl *h);
-void func_80103734(TitleCtl *arg0);
-void func_8010373C(TitleCtl *arg0);
+void St05_idle_intro_cue_5(TitleCtl *arg0);
+void St05_idle_intro_cue_6(TitleCtl *arg0);
 typedef struct {
     u16 cur;        /* 0x00 */
     u16 prev;       /* 0x02, also the global D_80137E02 */
@@ -804,8 +804,8 @@ void St05_spawn_actor_list_0B_0868_2(TitleCtl *h) {
     }
 }
 
-/* Empty title-controller handler; returns without reading or changing state. */
-void func_8010729C(TitleCtl *ctl) {}
+/* Area step table D_80130868 selects this empty list handler in slot 4. */
+void St05_idle_area_entry_0868_4(TitleCtl *ctl) {}
 
 /* Slot 0 of the Downtown area step table D_8013087C: once (while f04 is 0), unless St05_test_flag_200_and_arm_object() & 0xFF,
  * spawns area list 0xA (Stg_spawn_list_by_index) and, when Map_cell_tile_attr(D_80130984) is 0x100,

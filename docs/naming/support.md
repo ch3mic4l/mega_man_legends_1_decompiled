@@ -45,3 +45,10 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `support D_801DC298` | `Support_list_answer` | data | behaviour (m7-shlname2 r1): the weapon screens' answer halfword: 0 while the cursor runs, 1 a weapon taken, 2 back (pad mask 0x1000); `Support_roll_enhance_choice` also sets 1 (Zenny short) and 3 (paid); the steps of `Support_roll_change_weapon` / `Support_roll_enhance_weapon` switch on it. |
 | `support D_801DC209`, `D_801DC20A`, `D_801DC20B` | `Support_step`, `Support_sub_step`, `Support_sub_step_2` | data | behaviour (m7-shlname2 r1): the state block's bytes +1, +2, +3: the current screen handler's step, and the sub-steps of Roll's menu choices (+2 also Data's save step `Support_data_save_step`; each switches on them; the word stores 0x203 / 0x503 at `Support_state_block` set index and step together). |
 | `support D_801DC210` | `Support_screen_result` | data | behaviour (m7-shlname2 r1): the halfword `func_801D816C` returns to main's `Support_screen_state` each frame (state block + 8): `Support_wait_text_set_result` sets a signed byte, `Support_roll_car_leave` -1 (leave the screen). |
+
+### m7-namepass4 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `support 0x801D86BC` | `Support_model_a_idle` (was `func_801D86BC`) | func | Behaviour: Support_model_a_handlers selects this empty callback in slot 2, after the init and animate entries. |
+| `support 0x801D881C` | `Support_model_b_idle` (was `func_801D881C`) | func | Behaviour: Support_model_b_handlers selects this empty callback in slot 2, after the init and animate entries. |

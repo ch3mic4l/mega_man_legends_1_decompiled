@@ -1819,11 +1819,11 @@ void Stg_tile_cube_restore(StgRec *obj) {
     }
 }
 
-/* Empty stage handler; returns without reading or changing state. */
-void func_80108FD0(StgRec *obj) {}
+/* Slot 5 of the tile cube table D_8010CBB8 returns without updating the record. */
+void Stg_idle_tile_cube_5(StgRec *obj) {}
 
-/* Empty stage handler; returns without reading or changing state. */
-void func_80108FD8(StgRec *obj) {}
+/* Slot 6 of the tile cube table D_8010CBB8 returns without updating the record. */
+void Stg_idle_tile_cube_6(StgRec *obj) {}
 
 extern u32 D_80111C84[];
 

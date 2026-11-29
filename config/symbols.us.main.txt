@@ -1295,3 +1295,5 @@ Scene_check_skip_request = 0x8001DE84; // type:func
 Contact_reflect_speed = 0x8004AC8C; // type:func
 Actor_anim_step_pose = 0x80032538; // type:func
 Bearing_in_opposed_windows_svec = 0x80031EF0; // type:func
+Scene_idle_door_cue = 0x80048BE4; // type:func
+Scene_door_handler_rows = 0x8008A9F4;

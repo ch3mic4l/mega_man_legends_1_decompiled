@@ -122,8 +122,8 @@ void Stg_area_row_handler_run(void) {
     PS1_FN(StgFn, PS1_P(u32, D_80114B08[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
-/* Empty: the body does nothing. */
-void func_80100584(StgRec *r) {}
+/* Stg_area_row_handler_run selects row 0 in D_80114B08. Its first entry in D_80114ADC leaves the area record untouched. */
+void St0a_idle_area_row_0(StgRec *r) {}
 
 void Scene_spawn_list(void *);
 s32 Sce_flag_test(u32 arg0);
@@ -182,17 +182,17 @@ void St0a_step_woods_entry_flags(StgRec *ctl) {
     }
 }
 
-/* Empty: the body does nothing. */
-void func_801006D4(StgRec *r) {}
+/* Stg_area_row_handler_run selects row 2 in D_80114B08. Its first entry in D_80114AE4 leaves the area record untouched. */
+void St0a_idle_area_row_2(StgRec *r) {}
 
-/* Empty: the body does nothing. */
-void func_801006DC(StgRec *r) {}
+/* Stg_area_row_handler_run selects row 3 in D_80114B08. Its first entry in D_80114AE8 leaves the area record untouched. */
+void St0a_idle_area_row_3(StgRec *r) {}
 
-/* Empty: the body does nothing. */
-void func_801006E4(StgRec *r) {}
+/* Stg_area_row_handler_run selects row 4 in D_80114B08. Its first entry in D_80114AEC leaves the area record untouched. */
+void St0a_idle_area_row_4(StgRec *r) {}
 
-/* Empty: the body does nothing. */
-void func_801006EC(StgRec *r) {}
+/* Stg_area_row_handler_run selects row 5 in D_80114B08. Its first entry in D_80114AF0 leaves the area record untouched. */
+void St0a_idle_area_row_5(StgRec *r) {}
 
 extern u8 D_80114EC8[];
 
@@ -451,14 +451,14 @@ void Stg_finish_woods_entry_scene(StgRec *scene) {
     }
 }
 
-/* Empty: the body does nothing. */
-void func_80100DD0(StgRec *r) {}
+/* The placement cue table D_80115470 uses this empty callback in row 0. */
+void St0a_idle_placement_cue_0(StgRec *r) {}
 
-/* Empty: the body does nothing. */
-void func_80100DD8(StgRec *r) {}
+/* The placement cue table D_80115470 uses this empty callback in row 1. */
+void St0a_idle_placement_cue_1(StgRec *r) {}
 
-/* Empty: the body does nothing. */
-void func_80100DE0(StgRec *r) {}
+/* The placement cue table D_80115470 uses this empty callback in row 2. */
+void St0a_idle_placement_cue_2(StgRec *r) {}
 
 /* When f10 is 0: sets the position of the record at f28 to x = -0x13B8, z = 0x19B8, its rot.y to 0x500, and its fixed-point x and z
  * to the position << 16. */
@@ -507,11 +507,11 @@ void St0a_cue_place_actor_heading_900(StgRec *r) {
     }
 }
 
-/* Empty: the body does nothing. */
-void func_80100EE0(StgRec *r) {}
+/* The placement cue table D_80115470 uses this empty callback in row 6. */
+void St0a_idle_placement_cue_6(StgRec *r) {}
 
-/* Empty: the body does nothing. */
-void func_80100EE8(StgRec *r) {}
+/* The placement cue table D_80115470 uses this empty callback in row 7. */
+void St0a_idle_placement_cue_7(StgRec *r) {}
 
 /* Waits for the player to cross the scene trigger and face the scripted direction.
  * Saves the pose for each cue, releases the scene actors at the start, and advances

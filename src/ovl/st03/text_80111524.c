@@ -55,12 +55,12 @@ void St03_spawn_actor_list_12_4F58_1(TitleCtl *h);
 u8 *Pool_take_class20_actor(void);
 void St03_spawn_kind_09_actor_4F7C_0(TitleCtl *h);
 void St03_spawn_actor_list_15_4F7C_2(TitleCtl *h);
-void func_80101158(TitleCtl *arg0);
+void St03_idle_area_entry_4FA0_0(TitleCtl *arg0);
 void St03_spawn_actor_list_15_4FA0_2(TitleCtl *h);
 void St03_spawn_actor_list_17_4FC4_0(TitleCtl *h);
 void Stg_area_spawn_list_18_once(TitleCtl *h);
 void St03_spawn_actor_list_19_4FC4_2(TitleCtl *h);
-void func_801012BC(TitleCtl *arg0);
+void St03_idle_area_entry_4FE8_0(TitleCtl *arg0);
 void St03_spawn_actor_list_13_4FE8_1(TitleCtl *h);
 void St03_spawn_actor_list_15_4FE8_2(TitleCtl *h);
 void St03_spawn_actor_list_1A_500C_0(TitleCtl *h);
@@ -87,7 +87,7 @@ extern u32 D_801166A8[];
 void Stg_dispatch_f04_b(StgRec *obj);
 extern u32 D_801166B4[];
 void Stg_dispatch_f04_c(StgRec *obj);
-void func_801048D8(StgHdlRec *arg0);
+void St03_idle_flag_45_scene_cue(StgHdlRec *arg0);
 extern u32 D_80116790[];
 void Stg_cue_player_run(StgRec *rec);
 void func_8001E6C0(s32 arg0, s32 arg1, s32 arg2);
@@ -99,7 +99,7 @@ extern u8 D_801166C0[];
 extern u8 D_80116768[];
 void St03_init_scene_camera_and_player_mode(StgHdlRec *scene);
 void Stg_run_row_handler(StgHdlRec *scene);
-void func_80104CFC(StgHdlRec *arg0);
+void St03_idle_flag_52A_scene_cue(StgHdlRec *arg0);
 extern u32 D_80116860[];
 void Stg_cue_player_run_b(StgRec *rec);
 u8 *Scene_spawn_record(u8 *arg0);
@@ -265,7 +265,7 @@ void St03_defer_record_48_free_FB18(StgRec *rec);
 extern u32 D_801171D8[];
 void Stg_particle_emitter_run(ObjHdr *h);
 void St03_defer_record_10C_free_0128(StgRec *rec);
-void func_8011027C(StgRec *arg0);
+void St03_idle_forest_waypoint_actor_1(StgRec *arg0);
 extern u32 D_80117260[];
 void Stg_run_route_phase(StgRec *rec);
 void St03_defer_record_10C_free_0768(StgRec *arg0);
@@ -1233,11 +1233,11 @@ void Stg_tile_cube_restore(StgRec *rec) {
     }
 }
 
-/* No-op handler; leaves the supplied record unchanged. */
-void func_801132AC(StgRec *rec) {}
+/* Slot 5 of the tile cube table D_80117460 returns without updating the record. */
+void Stg_idle_tile_cube_5(StgRec *rec) {}
 
-/* No-op handler; leaves the supplied record unchanged. */
-void func_801132B4(StgRec *rec) {}
+/* Slot 6 of the tile cube table D_80117460 returns without updating the record. */
+void Stg_idle_tile_cube_6(StgRec *rec) {}
 
 extern u32 D_8011748C[];
 
@@ -1278,8 +1278,8 @@ void St03_init_pool_object_eighth_scale(StgRec *rec) {
     rec->f08++;
 }
 
-/* No-op handler; leaves the supplied record unchanged. */
-void func_801133AC(StgRec *rec) {}
+/* Slot 1 of the eighth scale pool object table D_8011748C returns without updating the record. */
+void St03_idle_eighth_scale_pool_object_1(StgRec *rec) {}
 
 extern u32 D_8011C7FC[];
 

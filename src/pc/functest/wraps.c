@@ -1077,13 +1077,13 @@ FTG_DR(FTG_SHL_9010, shl_0d__Shl_probe_beam_path, (StgRec *a), (a), a, 0, 0)
 FTG_DR(FTG_SHL_91FC, shl_0d__Shl_test_beam_contact, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_SHL_8AB8, shl_0d__Shl_update_beam_transform, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_SHL_8D08, shl_0d__Shl_append_beam_segments, (StgRec *a), (a), a, 0, 0)
-FTG_D(FTG_SHL04_8ADC, shl_04__func_800D8ADC, (StgRec *a, s32 b), (a, b), a, b, 0)
+FTG_D(FTG_SHL04_8ADC, shl_04__Shl04_follow_contact_nop, (StgRec *a, s32 b), (a, b), a, b, 0)
 FTG_D(FTG_SHL04_8AE4, shl_04__Shl04_update_follow_matrix, (u8 *a, SVECTOR *b), (a, b), a, b, 0)
 FTG_D(FTG_SHL04_89F8, shl_04__Shl04_register_follow_collision, (void *a), (a), a, 0, 0)
-void func_800D8ADC(StgRec *, s32);
+void Shl04_follow_contact_nop(StgRec *, s32);
 void Shl04_update_follow_matrix(u8 *, SVECTOR *);
 void func_800D89F8(void *);
-_Static_assert(FT_SAME_TYPE(shl_04__func_800D8ADC, func_800D8ADC), "shl_04 hit double type");
+_Static_assert(FT_SAME_TYPE(shl_04__Shl04_follow_contact_nop, Shl04_follow_contact_nop), "shl_04 hit double type");
 _Static_assert(FT_SAME_TYPE(shl_04__Shl04_update_follow_matrix, Shl04_update_follow_matrix), "shl_04 matrix double type");
 _Static_assert(FT_SAME_TYPE(shl_04__Shl04_register_follow_collision, func_800D89F8), "shl_04 register double type");
 s32 func_800D8A6C(StgRec *);
@@ -1929,7 +1929,7 @@ FTG_D(FTG_ST1C_01D0, st1c__Stg_clear_entry_word, (void), (), 0, 0, 0)
 FTG_D(FTG_ST14_03B0, st14__Stg_apply_scene_area_locks, (void), (), 0, 0, 0)
 FTG_D(FTG_ST15_0200, st15__Stg_clear_entry_word, (void), (), 0, 0, 0)
 FTG_D(FTG_ST16_0270, st16__Stg_clear_entry_word, (void), (), 0, 0, 0)
-FTG_D(FTG_ST17_0704, st17__func_80100704, (void), (), 0, 0, 0)
+FTG_D(FTG_ST17_0704, st17__St17_finish_entry_setup_idle, (void), (), 0, 0, 0)
 FTG_D(FTG_ST18_01D8, st18__Stg_clear_entry_word, (void), (), 0, 0, 0)
 FTG_D(FTG_ST1D_0460, st1d__Stg_clear_entry_word, (void), (), 0, 0, 0)
 FTG_D(FTG_ST1E_028C, st1e__Stg_clear_entry_word, (void), (), 0, 0, 0)
@@ -2130,9 +2130,9 @@ FTG_D(FTG_ST05_267B0, st05__St05_spawn_timed_offset_effect, (StgRec *a, s32 b), 
 
 /* st19 speed/flag helpers: exact production signatures; NULL hook runs the production function. */
 FtSt19Helper *ft_hook_st19_helper;
-s32 __real_st19__func_8010373C(s32);
-s32 st19__func_8010373C(s32 a) {
-    return ft_hook_st19_helper ? ft_hook_st19_helper(0x373C,NULL,a) : __real_st19__func_8010373C(a);
+s32 __real_st19__Stg_near_stand_anim(s32);
+s32 st19__Stg_near_stand_anim(s32 a) {
+    return ft_hook_st19_helper ? ft_hook_st19_helper(0x373C,NULL,a) : __real_st19__Stg_near_stand_anim(a);
 }
 s32 __real_st19__Stg_near_walk_anim(u8);
 s32 st19__Stg_near_walk_anim(u8 a) {
@@ -2420,8 +2420,8 @@ FT_IDLE_SPEED(st08__Stg_near_move_speed) FT_IDLE_KIND(FTG_IDLE_WALK, st08__Stg_n
 FT_IDLE_SPEED(st0b__Stg_near_move_speed) FT_IDLE_KIND(FTG_IDLE_WALK, st0b__Stg_near_walk_anim, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st0b__Stg_near_stand_anim, s32)
 FT_IDLE_SPEED(st06__Stg_near_move_speed) FT_IDLE_KIND(FTG_IDLE_WALK, st06__Stg_near_walk_anim, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st06__func_8010BC10, s32)
 FT_IDLE_SPEED(st0c__Stg_near_move_speed) FT_IDLE_KIND(FTG_IDLE_WALK, st0c__Stg_near_walk_anim, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st0c__Stg_near_stand_anim, s32)
-FT_IDLE_SPEED(st1a__Stg_near_move_speed) FT_IDLE_KIND(FTG_IDLE_WALK, st1a__Stg_near_walk_anim, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st1a__func_8010BE08, s32)
-FT_IDLE_SPEED(st1b__Stg_near_move_speed) FT_IDLE_KIND(FTG_IDLE_WALK, st1b__Stg_near_walk_anim, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st1b__func_80104DAC, s32)
+FT_IDLE_SPEED(st1a__Stg_near_move_speed) FT_IDLE_KIND(FTG_IDLE_WALK, st1a__Stg_near_walk_anim, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st1a__Stg_near_stand_anim, s32)
+FT_IDLE_SPEED(st1b__Stg_near_move_speed) FT_IDLE_KIND(FTG_IDLE_WALK, st1b__Stg_near_walk_anim, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st1b__Stg_near_stand_anim, s32)
 
 /* stagefix1 row tail: signatures from st11/text.c; inactive outside its fixture. */
 FtGenHook *ft_hook_stagefix1;

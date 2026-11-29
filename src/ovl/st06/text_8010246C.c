@@ -464,8 +464,9 @@ void St06_place_city_hall_linked_actor(StgRec *r) {
     }
 }
 
-/* Empty: the body does nothing. */
-void func_80103238(StgHdlRec *h) {}
+/* The city hall actor cue table selects this empty callback.
+ * D_801239C0 word 1. */
+void St06_step_city_hall_actor_cue_00_idle(StgHdlRec *unused) {}
 
 /* Sets f08 (+0x08) of the record at f24 (+0x24) to 2 when f10 (+0x10) is 0, and to 1 when f10 is 0x59. */
 void St06_step_city_hall_actor_mode_2_then_1(StgHdlRec *h) {
