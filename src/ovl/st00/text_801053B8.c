@@ -572,7 +572,7 @@ s32 Stg_slot_hit_reaction(StgRec *rec) {
     SVECTOR *to_origin = &origin;
     StgTail348 *grp = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
     s32 damage = PS1_GET_HALF_PAIR_WORD(rec->f35C, rec->f35E) & 0xFFFFFF;
-    s16 bearing;
+    s16 bearing; /* NEEDED: the yaw stores the signed halfword; widening changes 18 lines, 576 to 560 B. */
 
     if (damage != 0) {
         if (PS1_GET_HALF_PAIR_WORD(rec->f35C, rec->f35E) & 0x38000000) {
