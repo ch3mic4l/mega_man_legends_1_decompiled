@@ -128,7 +128,7 @@ EXCLUDED = {
 # The devicelint rules an excluded class stands for: a marker never accepts these.
 EXCLUDED_RULES = {"D14", "D16"}
 
-MARKER_RE = re.compile(r"^[ \t]*/\*[ \t]*FAKEMATCH\(([^)]*)\)[ \t]*:(.*?)\*/[ \t]*$", re.M)
+MARKER_RE = re.compile(r"^[ \t]*/\*[ \t]*FAKEMATCH\(([^)\n]*)\)[ \t]*:(.*?)\*/[ \t]*$", re.M)
 LOOSE_RE = re.compile(r"\bFAKEMATCH\b")
 HEADER_NAME_RE = re.compile(r"(\w+)\s*\([^{};]*\)\s*$")
 SOURCE_DIRS = ("src/main", "src/ovl", "src/logo")
@@ -2337,10 +2337,6 @@ def main(argv=None):
         print(f"fakematch: {n} marker(s)", file=sys.stderr)
         return 0
     total = 0
-    for p in c_files(paths):
-        for line, msg in marker_problems(open(p, encoding="utf-8", errors="replace").read()):
-            print(f"{p}:{line}: {msg}")
-            total += 1
     reg = "src/pc/functest/main.c"
     if args.range:
         # Every FAKEMATCH function of the HEAD tree (not only the files the range changed) must have a registry row at HEAD: a
@@ -2352,9 +2348,10 @@ def main(argv=None):
         base = bases[0]
         head = args.head
         old, new = registry_names(git_show(base, reg) or ""), registry_names(git_show(head, reg) or "")
-        names = subprocess.run(["git", "grep", "-l", "FAKEMATCH(", head, "--", *SOURCE_DIRS],
+        names = subprocess.run(["git", "grep", "-l", "FAKEMATCH", head, "--", *SOURCE_DIRS],
                                capture_output=True, text=True).stdout.split()
-        files = sorted(n.split(":", 1)[1] for n in names if n.endswith(".c"))
+        changed = git_lines("diff", "--no-renames", "--name-only", "--diff-filter=AM", base, head, "--", *SOURCE_DIRS)
+        files = sorted({n.split(":", 1)[1] for n in names if n.endswith(".c")} | {p for p in changed if p.endswith(".c")})
         read = lambda p: git_show(head, p) or ""
     else:
         # The no-range run (make hygiene): the working tree's markers against the working tree's registry.
@@ -2388,6 +2385,18 @@ def main(argv=None):
     for p in files:
         p = os.path.normpath(p)
         text = read(p)
+        # Inspect markers in the requested revision, including malformed
+        # markers that the normal tier parser cannot attach to a definition.
+        previous = git_show(base, p) if args.range and ("FAKEMATCH" in text or devicelint.SCALAR_WALK.search(text)) else None
+        forms = devicelint.promotion_forms(previous, text, inc or devicelint.DEFAULT_INCLUDE)
+        split_lines = {line for line, _, _, msg in forms if msg == "FAKEMATCH marker must be on one line"}
+        for line, msg in marker_problems(text):
+            if line not in split_lines:
+                print(f"{p}:{line}: {msg}")
+                total += 1
+        for finding in forms:
+            if not devicelint.report(p, finding, text, accepted, baseline, args.head if args.range else None):
+                total += 1
         funcs = marked(text)
         split = {f for f, cls in funcs.items() if SPLIT in cls}
         for func, sites in sorted(devicelint.split_sites(text, split, inc or devicelint.DEFAULT_INCLUDE).items()):
@@ -2395,8 +2404,9 @@ def main(argv=None):
             for line, site, msg in sites:
                 if "UB-class form" in msg:
                     continue            # the excluded-form walk below names these
-                print(f"{p}:{line}: {func}: FAKEMATCH({SPLIT}) {msg}: `{site}`")
-                total += 1
+                finding = (line, func, "D17", f"FAKEMATCH({SPLIT}) {msg}: `{site}`")
+                if not devicelint.report(p, finding, text, accepted, baseline, args.head if args.range else None):
+                    total += 1
         if funcs:
             # A marker never stands over a UB-class form (EXCLUDED), whatever classes it names: devicelint's own D14/D16 walk finds them.
             for func, sites in sorted(devicelint.source_ub_sites(text, set(funcs), inc).items()):

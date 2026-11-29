@@ -157,6 +157,9 @@ RULES = [
      "its body to call a registered split macro (fakematch.split_macros) and to hold no hand cast of an address, of a byte-offset view "
      "or a constant-stepped byte pointer, and no local read but never set (a split macro's first argument counts as set)",
      "the FAKEMATCH tier (user 2026-11-16): byte-identical C through a marked style device; never a form a ruling calls UB", None),
+    ("D19", "scalar-extern-walk",
+     "a promoted body indexes a scalar extern by PS1_A(&x) + i * sizeof(x) inside a dereferenced PS1_P",
+     "P5 scalar-extern, fnlstage3 review", None),
     ("D18", "unruled-memory-call",
      "a call to `__builtin_memcpy` or `__builtin_memset` in MATCHING game C",
      "m7-formfix2 r1: these forms need a ruling before use in MATCHING code", None),
@@ -3275,6 +3278,14 @@ def split_hits(fn, macros, with_ub=True, inits=frozenset()):
                 not_split.add(pos)
                 out.append((line, name, f"the file redefines the registered split macro {name} (or #undefs it) before this use: the "
                             "definition active here is not the registered one, so it is no split macro"))
+            # A stage forwarding macro can be valid for D16 yet unregistered
+            # for ps1-split. Diagnose the invocation even beside a valid call.
+            if name not in macros and (pos, name) not in cast_seen and body[pos + len(name):].lstrip().startswith("("):
+                active = _active(tl, name, line)
+                target = re.fullmatch(r"\s*(\w+)\s*\([^()]*\)\s*", active[1]) if active else None
+                if target and (target[1] in macros or target[1] in RULED_CAST_MACROS):
+                    cast_seen.add((pos, name))
+                    out.append((line, name, f"uses unregistered alias {name} for {target[1]}"))
             hit = cast_of(name, line, frozenset())
             if not hit or (pos, name) in cast_seen:
                 continue
@@ -3414,13 +3425,92 @@ def extern_views(src, sizes, new_lines):
 
 # --- drivers --------------------------------------------------------------------------------------------
 
+# Review forms that need the promotion tier or a comparison with BASE.
+PROMOTION_CAST = re.compile(
+    r"\(\s*(?P<type>(?:(?:const|volatile|struct|union|unsigned|signed)\s+)*[A-Za-z_]\w*"
+    r"(?:\s+(?:const|volatile|int|long))*\s*\*+(?:\s*(?:const|volatile))?)\s*\)"
+    r"(?=\s*(?P<operand>\(*\s*)(?P<addr>&\s*)?(?P<base>0[xX][\da-fA-F]+[uUlL]*|\d+[uUlL]*|[A-Za-z_]\w*)"
+    r"(?P<members>(?:\s*(?:->|\.)\s*[A-Za-z_]\w*)*))")
+SCALAR_WALK = re.compile(
+    r"\*\s*PS1_P\s*\(\s*\w+\s*,\s*PS1_A\s*\(\s*&\s*(?P<base>\w+)\s*\)\s*\+\s*"
+    r"[A-Za-z_]\w*\s*\*\s*sizeof\s*\(\s*(?P=base)\s*\)\s*\)")
+
+
+def promotion_casts(fn, macros):
+    body = fn.src.lit[fn.lo:fn.hi]
+    locals_ = fn_scope(fn)
+    globals_ = file_tables(fn.src)[2]
+    spans = [(m.start(), _macro_call_end(body, m.end() - 1))
+             for m in re.finditer(r"\b(\w+)\s*\(", body) if m[1] in macros]
+    for m in PROMOTION_CAST.finditer(body):
+        if _in_spans(m.start(), spans):
+            continue
+        name = m["base"]
+        ty, ptr, dims = locals_.get(name, ("", 0, 0))
+        # Besides globals and integer addresses, cover the cited byte-buffer
+        # record view and the byte read through the address of a wider member.
+        if (name[0].isdigit() or (name not in locals_ and (name in globals_ or re.fullmatch(r"D_[\dA-Fa-f]{8}", name)))
+                or (ty in PRIM_SIZE and not dims and not ptr)
+                or (name in fn.params and ptr == 1 and ty in ("u8", "s8", "char", "uint8", "sint8"))
+                or (m["addr"] and m["members"] and re.search(r"\b(?:u8|s8|uint8|sint8|char)\b", m["type"]))):
+            end = _unary_operand_end(body, m.start("operand")) or m.end("members")
+            site = " ".join(fakematch.pp_tokens(body[m.start():max(end, m.end())]))
+            yield fn.src.line(fn.lo + m.start()), "hand pointer cast outside a registered split accessor: " + site
+
+
+def promotion_forms(old, new, include_dir, only=None):
+    """The promotion checks shared by both range commands and the working-tree sweep."""
+    if "FAKEMATCH" not in new and not SCALAR_WALK.search(new):
+        return []
+    src = Src(new)
+    src.include_dir = include_dir
+    marks = fakematch.marked(new)
+    prev = Src(old) if old else None
+    if prev:
+        prev.include_dir = include_dir
+    old_marks = fakematch.marked(old) if prev else {}
+    out = []
+    for name, (_, hs, lo, hi, gap) in src.funcs.items():
+        if only is not None and name not in only:
+            continue
+        mark = re.search(r"/\*\s*FAKEMATCH\((?:(?!\*/).)*\*/\s*\Z", src.text[gap:hs], re.S)
+        if mark and "\n" in mark[0].rstrip() and name not in marks:
+            out.append((src.line(gap + mark.start()), name, "D17", "FAKEMATCH marker must be on one line"))
+        if fakematch.SPLIT in marks.get(name, ()):
+            macros = fakematch.split_macros(include_dir)
+            fn = Fn(src, name, {})
+            prior = collections.Counter()
+            if prev and name in prev.funcs and fakematch.SPLIT in old_marks.get(name, ()):
+                prior.update(msg for _, msg in promotion_casts(Fn(prev, name, {}), macros))
+            for line, msg in promotion_casts(fn, macros):
+                if prior[msg]:
+                    prior[msg] -= 1
+                else:
+                    out.append((line, name, "D17", msg))
+        if prev and name in prev.funcs and (name in marks) == (name in old_marks):
+            continue
+        for m in SCALAR_WALK.finditer(src.lit, lo, hi):
+            # Require an actual extern scalar in this translation unit. Arrays,
+            # records and local shadows are outside this narrowly defined rule.
+            symbol = m["base"]
+            fn = Fn(src, name, {})
+            if symbol in fn_scope(fn):
+                continue
+            cpp = subprocess.run([*fakematch._cpp_cmd(include_dir, "ps1"), "-E", "-P", "-"],
+                                 input=new, text=True, capture_output=True)
+            scalar = r"\bextern\s+(?:(?:const|volatile|signed|unsigned)\s+)*(?:" + "|".join(PRIM_SIZE) + r")\s+"
+            if not cpp.returncode and re.search(scalar + re.escape(symbol) + r"\s*;", cpp.stdout):
+                out.append((src.line(m.start()), name, "D19", f"indexes scalar extern {symbol} by its own size"))
+    return out
+
+
 def lint_source(old, new, include_dir=None, only=None):
     """[(line, func, rule id, message)] of the functions of `new` that are MATCHING and new or changed against `old` (None: every function counts as new)."""
     src = Src(new)
     src.include_dir = include_dir
     old_src = Src(old) if old else None
     cbl = src.comment_lines()
-    out, checked = [], []
+    out, checked = promotion_forms(old, new, include_dir or DEFAULT_INCLUDE, only), []
     by_func = {name: (ln, classes) for ln, name, classes, _ in fakematch.markers(new) if name}
     old_marks = fakematch.marked(old) if old else {}
     for name in src.funcs:
@@ -3504,6 +3594,7 @@ FIX = {
            "(`tools/devicelint.py --rules` D16); a hand cast store is never MATCHING",
     "D17": "name an allowed class in the marker (`tools/devicelint.py --rules` D17; docs/lane-rules-promotion.md, \"FAKEMATCH\"); a UB class "
            "keeps the function FUNCTIONAL; a ps1-split body calls only its split macros",
+    "D19": "declare the indexed object as an array or a record and access it through its declared type",
     "D18": "copy or clear field by field, or keep the function FUNCTIONAL until a ruling allows the builtin",
 }
 
@@ -3519,6 +3610,8 @@ def ps1_source(path):
 
 
 def lint_range(args):
+    if len(args) == 3 and args[1] == "--head":
+        args = [args[0], args[2]]
     if not 1 <= len(args) <= 2:
         print("usage: devicelint.py --range BASE [HEAD]", file=sys.stderr)
         return 2
