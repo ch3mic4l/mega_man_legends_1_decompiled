@@ -54,7 +54,7 @@ static inline void Shl06_spawn_spread_shot(const SVECTOR *rotation, StgRec *shot
 
 /* Aims the original shot, then attempts one pair plus the pairs enabled by the
  * signed player level. Each successful allocation consumes one random draw. */
-/* FAKEMATCH(frame-pad, edited body): three unused shot-work locals retain the original frame slots (refused 2026-11-07). */
+/* FAKEMATCH(frame-pad, edited body): unused direction, velocity and matrix locals accompany the pitch vector (refused 2026-11-07). */
 void Shl06_initialize_spread_shots(StgHdlRec *header) {
     StgRec *shot = (StgRec *)header;
     /* The four locals sit where same-file sibling Shl06_launch_shot (func_800D8E44) keeps its own (sp+0x10..0x4F);
