@@ -1,19 +1,24 @@
 /* The PS-X EXE loader shared by `pc_game` and `pc_cdcheck` (docs/pc-port.md, "pc_game start-up"). */
 #include "cd_exe.h"
+#include "../game/user_config.h"
 
 #include "psyq/libcd.h"
 
 #include "runtime.h"
 #include "sha1.h"
 
+#include <errno.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
+#include <sys/stat.h>
 
 #define EXE_MIN_SIZE (PC_EXE_HEADER_SIZE + 4)
 #define EXE_MAX_SIZE (4u << 20)
+/* config/disc.us.yaml, files.ROCK_NEO.EXE. The released checker works without the source tree. */
+#define US_EXE_SHA1 "ffc08fd2b6113e84dc0e75ba63a4feaca0eb1d46"
 
 static void set_err(char *err, size_t n, const char *fmt, ...) __attribute__((format(printf, 3, 4)));
 
@@ -112,27 +117,37 @@ int pc_exe_verify(const u8 *file, const PcExeHeader *h, const PcExeBss *bss, u32
     return 0;
 }
 
-int pc_exe_boot_load(const char *name, const char *want_sha1, u32 linked_bss_start, u32 linked_bss_end, PcExeLoad *out, char *err,
-                     size_t err_size) {
+static u8 *read_exe(PcCdImage *image, const char *name, const char *want_sha1, PcExeLoad *out, char *err, size_t err_size) {
     u8 *buf = NULL;
-    u32 bad;
 
-    if (CdInit() != 1) {
-        set_err(err, err_size, "CdInit failed");
-        return -1;
-    }
-    if (pc_cd_iso_read_file(name, EXE_MIN_SIZE, EXE_MAX_SIZE, &out->file, &buf, err, err_size) != 0) {
-        return -1;
+    if (pc_cd_iso_read_image_file(image, name, EXE_MIN_SIZE, EXE_MAX_SIZE, &out->file, &buf, err, err_size) != 0) {
+        return NULL;
     }
     pc_sha1_hex_of(buf, out->file.size, out->sha1);
     if (want_sha1 != NULL && strcasecmp(want_sha1, out->sha1) != 0) {
         set_err(err, err_size, "%s at LBA %d has another SHA-1 than expected (this is not the disc image the build was made for)", name,
                 (int)out->file.lba);
         free(buf);
+        return NULL;
+    }
+    if (pc_exe_parse(buf, out->file.size, &out->header, err, err_size) != 0) {
+        free(buf);
+        return NULL;
+    }
+    return buf;
+}
+
+int pc_exe_boot_load(const char *name, const char *want_sha1, u32 linked_bss_start, u32 linked_bss_end, PcExeLoad *out, char *err,
+                     size_t err_size) {
+    u32 bad;
+
+    if (CdInit() != 1) {
+        set_err(err, err_size, "CdInit failed");
         return -1;
     }
-    if (pc_exe_parse(buf, out->file.size, &out->header, err, err_size) != 0 ||
-        pc_exe_choose_bss(&out->header, linked_bss_start, linked_bss_end, &out->bss, err, err_size) != 0) {
+    u8 *buf = read_exe(NULL, name, want_sha1, out, err, err_size);
+    if (buf == NULL) return -1;
+    if (pc_exe_choose_bss(&out->header, linked_bss_start, linked_bss_end, &out->bss, err, err_size) != 0) {
         free(buf);
         return -1;
     }
@@ -142,5 +157,41 @@ int pc_exe_boot_load(const char *name, const char *want_sha1, u32 linked_bss_sta
         ps1_fatal("the EXE image in ps1ram differs from the file after the load (first at 0x%08X)", (unsigned)bad);
     }
     free(buf);
+    return 0;
+}
+
+int pc_user_disc_check(const char *path, char *err, size_t size) {
+    struct stat st;
+    PcExeLoad exe;
+    char why[PC_CD_ERR_SIZE];
+
+    if (stat(path, &st) != 0) {
+        set_err(err, size, "%s", errno == ENOENT || errno == ENOTDIR ? "file not found" : "cannot access this file");
+        return -1;
+    }
+    if (!S_ISREG(st.st_mode)) {
+        set_err(err, size, "not a CHD or CUE file");
+        return -1;
+    }
+    PcCdImage *image = pc_cd_image_open(path, why, sizeof(why));
+    if (image == NULL) {
+        const char *ext = strrchr(path, '.');
+        const char *msg = "not a CHD or CUE file";
+        if (strncmp(why, "cannot open the image ", sizeof("cannot open the image ") - 1) == 0) {
+            msg = "cannot open the BIN file named by this CUE";
+        } else if (ext != NULL && strcasecmp(ext, ".chd") == 0) {
+            msg = "cannot open this CHD file";
+        }
+        set_err(err, size, "%s", msg);
+        return -1;
+    }
+    u8 *buf = read_exe(image, "ROCK_NEO.EXE", US_EXE_SHA1, &exe, why, sizeof(why));
+    pc_cd_image_close(image);
+    if (buf == NULL) {
+        set_err(err, size, "this is not Mega Man Legends (USA)");
+        return -1;
+    }
+    free(buf);
+    if (err != NULL && size != 0) err[0] = 0;
     return 0;
 }

@@ -6,11 +6,14 @@ import os
 from pathlib import Path
 import shlex
 import subprocess
+import tempfile
+import time
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 PROGRAM = ROOT / "build/pc/pc_game"
+CHD = ROOT / "disks/us/MEGAMAN_LEGENDS.chd"
 
 
 def run(args, **kwargs):
@@ -23,7 +26,14 @@ def parser(tmp_path_factory):
     source = work / "probe.c"
     source.write_text(r'''
 #include "user_config.h"
+#include <signal.h>
 #include <string.h>
+#include <sys/resource.h>
+
+int pc_user_renderer_available(const char *name) {
+    return strcmp(name, "auto") == 0 || strcmp(name, "software") == 0;
+}
+
 int main(int argc, char **argv) {
     PcUserPaths paths;
     PcUserConfig config;
@@ -32,13 +42,41 @@ int main(int argc, char **argv) {
     if (pc_user_paths(&paths, err, sizeof(err)) != 0) {
         fprintf(stderr, "%s\n", err); return 2;
     }
-    printf("config=%s\ndata=%s\ncard=%s\n", paths.config, paths.data, paths.card1);
+    printf("config=%s\ndata=%s\ncard=%s\ncard2_default=%s\n", paths.config, paths.data, paths.card1, paths.card2);
     if (argc > 1 && strcmp(argv[1], "paths") == 0) return 0;
     if (pc_user_config_load(paths.config, &config, &created, err, sizeof(err)) != 0) {
         fprintf(stderr, "%s\n", err); return 2;
     }
+    if (argc > 1) {
+        if (strcmp(argv[1], "edit") == 0 || strcmp(argv[1], "fail") == 0) {
+            config.volume = 37;
+            config.mute = 1;
+            strcpy(config.renderer, "software");
+            config.filter = PC_USER_FILTER_LINEAR;
+            config.fit = PC_USER_FIT_INTEGER;
+            config.card2 = 1;
+            config.skip = 1;
+            strcpy(config.card1, argv[2]);
+            strcpy(config.card2_path, argv[3]);
+            strcpy(config.disc, argv[4]);
+        }
+        if (strcmp(argv[1], "fail") == 0) {
+            const struct rlimit limit = {8, 8};
+            if (signal(SIGXFSZ, SIG_IGN) == SIG_ERR || setrlimit(RLIMIT_FSIZE, &limit) != 0) return 3;
+        }
+        if (strcmp(argv[1], "recent") == 0) {
+            for (i = 2; i < argc; i++) pc_user_config_add_recent(&config, argv[i]);
+        }
+        if (pc_user_config_save(paths.config, &config, err, sizeof(err)) != 0) {
+            fprintf(stderr, "%s\n", err); return 4;
+        }
+    }
     printf("created=%d\n", created);
     printf("disc=%s\nscale=%d\nfullscreen=%d\nlatency=%d\n", config.disc, config.scale, config.fullscreen, config.audio_latency);
+    printf("monitor=%d\nfilter=%d\nfit=%d\nrenderer=%s\nvolume=%d\nmute=%d\n",
+           config.monitor, config.filter, config.fit, config.renderer, config.volume, config.mute);
+    printf("card1=%s\ncard2=%d\ncard2_path=%s\nskip=%d\n", config.card1, config.card2, config.card2_path, config.skip);
+    for (i = 0; i < PC_USER_RECENT_MAX; i++) printf("recent%d=%s\n", i + 1, config.recent[i]);
     for (i = 0; i < PC_USER_BUTTONS; i++) {
         printf("key.%s=%s\npad.%s=%s\n", pc_user_button_name(i), config.keyboard[i], pc_user_button_name(i), config.gamepad[i]);
     }
@@ -76,7 +114,7 @@ def test_xdg_resolution_has_no_side_effects(parser, player_env, tmp_path):
     assert p.returncode == 0
     values = dict(line.split("=", 1) for line in p.stdout.splitlines())
     assert values == {"config": f"{tmp_path}/config/mml-pc/config.ini", "data": f"{tmp_path}/data/mml-pc",
-                      "card": f"{tmp_path}/data/mml-pc/card1.mcd"}
+                      "card": f"{tmp_path}/data/mml-pc/card1.mcd", "card2_default": f"{tmp_path}/data/mml-pc/card2.mcd"}
     assert not list(tmp_path.iterdir())
 
 
@@ -87,9 +125,14 @@ def test_home_fallback_and_first_use(parser, player_env, xdg):
     assert got["config"] == player_env["HOME"] + "/.config/mml-pc/config.ini"
     assert got["card"] == player_env["HOME"] + "/.local/share/mml-pc/card1.mcd"
     assert got["scale"] == "2" and got["fullscreen"] == got["latency"] == "0" and not warnings
+    assert got["monitor"] == got["filter"] == got["fit"] == got["mute"] == got["card2"] == got["skip"] == "0"
+    assert got["volume"] == "100" and got["renderer"] == "auto"
+    assert got["card1"] == got["card2_path"] == ""
+    assert all(got[f"recent{i}"] == "" for i in range(1, 9))
     assert got["created"] == "1"
     template = Path(got["config"])
     before = template.read_bytes()
+    assert run([parser, "save"], env=player_env).returncode == 0
     again, _ = parsed(parser, player_env)
     assert template.read_bytes() == before and again["created"] == "0"
     assert not Path(got["card"]).exists()  # card creation belongs to the validated game startup
@@ -142,6 +185,81 @@ def test_bad_duplicate_resets_to_default(parser, player_env):
     assert len(warnings.splitlines()) == 3
 
 
+@pytest.mark.parametrize("section,key,value,default", [
+    ("display", "monitor", "-1", "0"), ("display", "monitor", "2147483648", "0"),
+    ("display", "filter", "cubic", "0"), ("display", "fit", "crop", "0"),
+    ("display", "renderer", "missing", "auto"), ("audio", "volume", "101", "100"),
+    ("audio", "volume", "-1", "100"), ("audio", "mute", "true", "0"),
+    ("cards", "card1", '"unterminated', ""), ("cards", "card2", "2", "0"),
+    ("cards", "card2_path", r'"bad\q"', ""), ("launcher", "skip", "2", "0"),
+    *[("launcher", f"recent{i}", '"unterminated', "") for i in range(1, 9)],
+])
+def test_invalid_launcher_values(parser, player_env, section, key, value, default):
+    settings(player_env, f"[{section}]\n{key}={value}\n")
+    got, warnings = parsed(parser, player_env)
+    assert got[key] == default
+    assert len(warnings.splitlines()) == 1 and f"invalid {key}; using default" in warnings
+
+
+def test_save_preserves_crlf_unknown_lines_and_shadowed_values(parser, player_env):
+    path = settings(player_env, "")
+    source = (b" ; heading\r\n[game]\r\n disc = before.chd \r\n"
+              b"[audio]\r\nvolume=20\r\n\r\n[future]\r\nreserved = x ; #\r\n"
+              b"[audio]\r\n  volume \t=  090  \r\n; audio options\r\n"
+              b"[display]\r\nmonitor=2\r\n# display comment\r\n[future]\r\nkeep=yes")
+    path.write_bytes(source)
+    path.chmod(0o640)
+    assert run([parser, "save"], env=player_env).returncode == 0
+    assert path.read_bytes() == source
+    first = str(path.parent / 'my é =#; " card.mcd')
+    second = str(path.parent / 'path with "quotes" and a \\ ')
+    disc_path = str(path.parent / "disc ending in whitespace ")
+    p = run([parser, "edit", first, second, disc_path], env=player_env)
+    assert p.returncode == 0, p.stderr
+    updated = path.read_bytes()
+    assert updated.startswith(source.replace(b" disc = before.chd ",
+                                              f'# mml-pc: quoted disc paths\r\n disc = "{disc_path}" '.encode())
+                              .replace(b" 090  \r\n; audio options\r\n", b" 37  \r\n; audio options\r\nmute=1\r\n")
+                              .replace(b"# display comment\r\n", b"# display comment\r\nfilter=linear\r\nfit=integer\r\nrenderer=software\r\n"))
+    assert b"keep=yes\r\n# Memory cards\r\n[cards]\r\n" in updated
+    assert updated.endswith(b"# Launcher settings and recent discs\r\n[launcher]\r\nskip=1\r\n")
+    assert path.stat().st_mode & 0o777 == 0o640
+    got, _ = parsed(parser, player_env)
+    assert (got["card1"], got["card2_path"], got["disc"]) == (first, second, disc_path)
+    assert tuple(got[key] for key in ("monitor", "filter", "fit", "renderer", "mute", "volume", "card2", "skip")) == (
+        "2", "1", "1", "software", "1", "37", "1", "1")
+    assert run([parser, "save"], env=player_env).returncode == 0
+    assert path.read_bytes() == updated
+
+
+def test_disc_quotes_stay_literal_in_legacy_configs(parser, player_env):
+    path = settings(player_env, '[game]\ndisc="literal.chd"\n')
+    got, warnings = parsed(parser, player_env)
+    assert not warnings and got["disc"] == str(path.parent / '"literal.chd"')
+
+
+def test_save_failure_keeps_original_and_cleans_temp(parser, player_env):
+    source = "[audio]\nvolume=50\n"
+    path = settings(player_env, source)
+    p = run([parser, "fail", "/card1", "/card2", "/disc"], env=player_env)
+    assert p.returncode == 4 and "cannot save config" in p.stderr
+    assert path.read_text() == source
+    assert list(path.parent.iterdir()) == [path]
+
+
+def test_recent_disc_paths_deduplicate_and_cap(parser, player_env, tmp_path):
+    files = [tmp_path / f"disc {i} = #;é.chd" for i in range(9)]
+    files[2].touch()
+    alias = tmp_path / "alias.chd"
+    alias.symlink_to(files[2])
+    p = run([parser, "recent", *files, alias, f"./ghost/../{files[4].name}"], env=player_env, cwd=tmp_path)
+    assert p.returncode == 0, p.stderr
+    got, warnings = parsed(parser, player_env)
+    assert not warnings
+    assert [got[f"recent{i}"] for i in range(1, 9)] == [
+        str(files[i]) for i in (4, 2, 8, 7, 6, 5, 3, 1)]
+
+
 def test_bad_lines_and_sections_do_not_hide_following_settings(parser, player_env):
     path = settings(player_env, "")
     path.write_bytes(b"x" * 5000 + b"\nscale=3\n[unknown]\nscale=8\n[game]\nno equals\nscale=6\x00junk\nfullscreen=1\n")
@@ -185,6 +303,16 @@ static bool admit(SDL_JoystickID id, void *user) { return id == *(SDL_JoystickID
 int main(void) {
     char err[256]; PcVideo *v; SDL_JoystickID id; SDL_Joystick *stick; SDL_VirtualJoystickDesc desc;
     SDL_Window **windows; SDL_Event e; int count;
+    PcUserConfig config = {.monitor = 1, .fit = PC_USER_FIT_INTEGER, .filter = PC_USER_FILTER_LINEAR, .renderer = "software"};
+    SDL_RendererLogicalPresentation fit;
+    static const u8 rgb[12] = {0};
+    assert(pc_user_renderer_available("auto") && pc_user_renderer_available("software"));
+    assert(!pc_user_renderer_available("not-a-renderer"));
+    for (int i = 0; i < SDL_GetNumRenderDrivers(); i++) {
+        const char *name = SDL_GetRenderDriver(i);
+        assert(pc_user_renderer_available(name));
+        puts(name);
+    }
     SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "dummy");
     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
     SDL_SetHint(SDL_HINT_AUTO_UPDATE_JOYSTICKS, "0");
@@ -200,7 +328,8 @@ int main(void) {
     assert(pc_video_bind(1, PC_PAD_R2, "left_trigger") == 0);
     assert(pc_video_bind(1, PC_PAD_TRIANGLE, "invalid") == -1);
     pc_pad_sdl_set_admit_filter(admit, &id); id = 0;
-    v = pc_video_open(2, 0, err, sizeof(err)); assert(v);
+    v = pc_video_open_player(2, 0, &config, 1, err, sizeof(err)); assert(v);
+    assert(pc_video_present(v, rgb, 2, 2, err, sizeof(err)) == 0);
     key(SDL_SCANCODE_Z, 1); key(SDL_SCANCODE_RETURN, 1); key(SDL_SCANCODE_KP_ENTER, 1); key(SDL_SCANCODE_A, 1);
     assert(pc_pad_sdl_mask() == 0);
     key(SDL_SCANCODE_SPACE, 1); key(SDL_SCANCODE_TAB, 1); key(SDL_SCANCODE_X, 1);
@@ -223,8 +352,11 @@ int main(void) {
     assert(SDL_SetJoystickVirtualAxis(stick, SDL_GAMEPAD_AXIS_LEFT_TRIGGER, 32767)); SDL_UpdateJoysticks();
     assert(pc_pad_sdl_mask() == PC_PAD_R2);
     windows = SDL_GetWindows(&count); assert(windows && count == 1);
-    assert(pc_video_set_fullscreen(v, 1, err, sizeof(err)) == 0);
+    SDL_Renderer *renderer = SDL_GetRenderer(windows[0]);
+    assert(renderer && strcmp(SDL_GetRendererName(renderer), "software") == 0);
+    assert(SDL_GetRenderLogicalPresentation(renderer, NULL, NULL, &fit) && fit == SDL_LOGICAL_PRESENTATION_INTEGER_SCALE);
     assert(SDL_GetWindowFlags(windows[0]) & SDL_WINDOW_FULLSCREEN);
+    assert(SDL_GetDisplayForWindow(windows[0]) == SDL_GetPrimaryDisplay());
     memset(&e, 0, sizeof(e)); e.type = SDL_EVENT_KEY_DOWN; e.key.scancode = SDL_SCANCODE_F11;
     assert(SDL_PushEvent(&e)); assert(pc_video_pump(v) == 0);
     assert(!(SDL_GetWindowFlags(windows[0]) & SDL_WINDOW_FULLSCREEN));
@@ -244,8 +376,69 @@ int main(void) {
              "-Isrc/pc/runtime", "-Isrc/pc/sdl", f"-I{install}/include", source, "src/pc/sdl/video.c", "src/pc/sdl/pad_sdl.c",
              "-o", program, *shlex.split(flags.stdout)], cwd=ROOT)
     assert p.returncode == 0, p.stderr
-    p = run([program], cwd=tmp_path)
+    p = run([program], cwd=tmp_path, env={**os.environ, "SDL_VIDEO_DRIVER": "dummy", "SDL_RENDER_DRIVER": "software"})
     assert p.returncode == 0, p.stderr
+    assert "software" in p.stdout.splitlines()
+    print("Static SDL3 render drivers:", ", ".join(p.stdout.splitlines()))
+
+
+@pytest.fixture(scope="module")
+def disc_check(tmp_path_factory):
+    build = ROOT / "build/pc"
+    archive = build / "libpcrt.a"
+    chdr = build / "chdr/libchdr-static.a"
+    if not archive.is_file() or not chdr.is_file():
+        pytest.skip("build PC runtime and libchdr first")
+    work = tmp_path_factory.mktemp("disc-check")
+    source = work / "disc_check.c"
+    source.write_text(r'''
+#include "user_config.h"
+int main(int argc, char **argv) {
+    char err[512] = "unchanged";
+    if (argc != 2) return 2;
+    int r = pc_user_disc_check(argv[1], err, sizeof(err));
+    if (err[0]) puts(err);
+    return r == 0 ? 0 : 1;
+}
+''')
+    program = work / "disc_check"
+    deps = sorted((build / "chdr/deps").glob("*/*.a"))
+    p = run(["gcc", "-m64", "-std=c17", "-Wall", "-Wextra", "-Werror", "-no-pie", "-Wl,--gc-sections",
+             "-Isrc/pc/game", source, archive, chdr, *deps, "-lm", "-o", program], cwd=ROOT)
+    assert p.returncode == 0, p.stderr
+    return program
+
+
+def test_disc_check_uses_the_release_fingerprint():
+    import yaml
+
+    manifest = yaml.safe_load((ROOT / "config/disc.us.yaml").read_text())
+    sha1 = manifest["files"]["ROCK_NEO.EXE"]
+    assert f'#define US_EXE_SHA1 "{sha1}"' in (ROOT / "src/pc/cd/cd_exe.c").read_text()
+
+
+def test_disc_check_rejects_bad_inputs(disc_check, tmp_path):
+    non_disc = tmp_path / "note.txt"
+    non_disc.write_text("Synthetic text file.\n")
+    cue = tmp_path / "test.cue"
+    cue.write_text('FILE "track.bin" BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\n')
+    cases = [(tmp_path / "missing.chd", "file not found"), (non_disc, "not a CHD or CUE file"),
+             (cue, "cannot open the BIN file named by this CUE")]
+    for path, expected in cases:
+        p = run([disc_check, path], cwd=tmp_path)
+        assert p.returncode == 1 and p.stdout == f"{expected}\n" and not p.stderr
+    (tmp_path / "track.bin").write_bytes(bytes(2352 * 20))
+    p = run([disc_check, cue], cwd=tmp_path)
+    assert p.returncode == 1 and p.stdout == "this is not Mega Man Legends (USA)\n" and not p.stderr
+
+
+@pytest.mark.skipif(not CHD.is_file(), reason="user's read-only CHD needed")
+def test_disc_check_accepts_us_chd(disc_check):
+    start = time.perf_counter()
+    p = run([disc_check, CHD])
+    elapsed = time.perf_counter() - start
+    assert p.returncode == 0 and not p.stdout and not p.stderr, p
+    print(f"US CHD disc check including process launch: {elapsed * 1000:.1f} ms")
 
 
 @pytest.mark.skipif(not PROGRAM.is_file(), reason="build pc_game first")
@@ -282,10 +475,9 @@ def test_first_run_line_compiles_with_a_percent_in_the_root(tmp_path):
 
 @pytest.fixture
 def disc():
-    path = ROOT / "disks/us/MEGAMAN_LEGENDS.chd"
-    if not PROGRAM.is_file() or not path.is_file():
+    if not PROGRAM.is_file() or not CHD.is_file():
         pytest.skip("built game and user's read-only CHD needed")
-    return path
+    return CHD
 
 
 def test_headless_player_from_temp_cwd(disc, player_env, tmp_path):
@@ -307,11 +499,15 @@ def test_no_arguments_with_disc_opens_window(disc, player_env, tmp_path):
 
 def test_window_player_settings_and_invalid_bindings(disc, player_env, tmp_path):
     settings(player_env, f"disc={disc}\nscale=3\nfullscreen=true\naudio_latency=20\n"
+                        "[display]\nmonitor=999\nfilter=linear\nfit=stretch\nrenderer=software\n"
                         "[keyboard]\ncross=not-a-key\n[gamepad]\ncross=not-a-button\n")
+    player_env["SDL_RENDER_DRIVER"] = "software"
     p = run([PROGRAM, "--play", "--frames", "2", "--card1-scratch", "--no-audio", "--scale", "1"],
             cwd=tmp_path, env=player_env)
     assert p.returncode == 0, p.stderr
     assert p.stderr.count("using default") == 2
+    assert p.stderr.count("display 999 is unavailable; using the primary display") == 1
+    assert "video=dummy renderer=software" in p.stderr
     assert "invalid keyboard.cross" in p.stderr and "invalid gamepad.cross" in p.stderr
     assert "frames 2 reached" in p.stdout
 
@@ -325,8 +521,49 @@ def test_explicit_disc_overrides_config_and_scratch_makes_no_data(disc, player_e
 
 
 def test_developer_mode_ignores_player_config(disc, player_env, tmp_path):
-    settings(player_env, "disc=/missing/disc.chd\nscale=8\nfullscreen=true\naudio_latency=180\n")
+    settings(player_env, "disc=/missing/disc.chd\nscale=8\nfullscreen=true\naudio_latency=180\n"
+                         "[cards]\ncard1=unused.mcd\ncard2=1\ncard2_path=unused2.mcd\n")
     p = run([PROGRAM, "--chd", disc, "--frames", "1"], cwd=tmp_path, env=player_env)
     assert p.returncode == 0, p.stderr
     assert (Path(player_env["XDG_DATA_HOME"]) / "mml-port/cards/card1.mcd").stat().st_size == 131072
     assert not (Path(player_env["XDG_DATA_HOME"]) / "mml-pc").exists()
+
+
+def test_player_config_cards_use_host_paths_and_cli_overrides(disc, player_env, tmp_path):
+    path = settings(player_env, f"disc={disc}\n[cards]\ncard1=primary.mcd\ncard2=1\ncard2_path=secondary.mcd\n")
+    cmd = [PROGRAM, "--play", "--headless", "--frames", "1"]
+    explicit = tmp_path / "explicit.mcd"
+    p = run([*cmd, "--no-card1", "--card2", explicit], cwd=tmp_path, env=player_env)
+    assert p.returncode == 0, p.stderr
+    assert explicit.stat().st_size == 131072
+    assert not (path.parent / "primary.mcd").exists() and not (path.parent / "secondary.mcd").exists()
+    p = run(cmd, cwd=tmp_path, env=player_env)
+    assert p.returncode == 0, p.stderr
+    assert (path.parent / "primary.mcd").stat().st_size == (path.parent / "secondary.mcd").stat().st_size == 131072
+    settings(player_env, f"disc={disc}\n[cards]\ncard2=1\n")
+    p = run([*cmd, "--card1-scratch", "--card2-scratch"], cwd=tmp_path, env=player_env)
+    assert p.returncode == 0 and not Path(player_env["XDG_DATA_HOME"]).exists(), p.stderr
+    p = run([*cmd, "--card1-scratch", "--no-card2"], cwd=tmp_path, env=player_env)
+    assert p.returncode == 0 and not Path(player_env["XDG_DATA_HOME"]).exists(), p.stderr
+    p = run([*cmd, "--card1-scratch"], cwd=tmp_path, env=player_env)
+    assert p.returncode == 0, p.stderr
+    assert (Path(player_env["XDG_DATA_HOME"]) / "mml-pc/card2.mcd").stat().st_size == 131072
+
+
+@pytest.mark.parametrize("headless", [True, False], ids=["headless", "dummy-audio-device"])
+def test_player_volume_and_mute_preserve_ramhash_and_wav(disc, player_env, tmp_path, headless):
+    cmd = [PROGRAM, "--play", "--frames", "60", "--card1-scratch"]
+    if headless:
+        cmd.append("--headless")
+    player_env["SDL_RENDER_DRIVER"] = "software"
+    with tempfile.TemporaryDirectory(prefix="player-audio-", dir=ROOT / "build") as out:
+        outputs = []
+        for volume, mute in ((100, 0), (0, 1)):
+            settings(player_env, f"disc={disc}\n[audio]\nvolume={volume}\nmute={mute}\n")
+            ram, wav = Path(out) / f"ram-{mute}.json", Path(out) / f"audio-{mute}.wav"
+            p = run([*cmd, "--ramhash", ram, "--audio-wav", wav], cwd=tmp_path, env=player_env)
+            assert p.returncode == 0, p.stderr
+            assert ("pc_game: audio: output:" in p.stderr) == (not headless)
+            outputs.append((ram.read_bytes(), wav.read_bytes()))
+        assert outputs[0] == outputs[1]
+        assert len(outputs[0][1]) > 44

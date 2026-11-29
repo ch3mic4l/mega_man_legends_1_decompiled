@@ -3,12 +3,17 @@
 
 #include <stddef.h>
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #define PC_USER_PATH_MAX 4096
 
 typedef struct {
     char config[PC_USER_PATH_MAX];
     char data[PC_USER_PATH_MAX];
     char card1[PC_USER_PATH_MAX];
+    char card2[PC_USER_PATH_MAX];
 } PcUserPaths;
 
 /* Absolute XDG directories, or HOME fallbacks. Resolves names only; makes nothing. */
@@ -17,5 +22,11 @@ int pc_user_paths(PcUserPaths *paths, char *err, size_t size);
 int pc_user_ensure_parent(const char *file, char *err, size_t size);
 /* A config disc path is absolute, or relative to the config's directory. */
 int pc_user_disc_path(const char *config, const char value[], char *out, size_t size);
+/* Canonical absolute path for an existing file, or a normalized absolute name for a missing file. */
+int pc_user_resolve_path(const char *path, char out[PC_USER_PATH_MAX]);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif
