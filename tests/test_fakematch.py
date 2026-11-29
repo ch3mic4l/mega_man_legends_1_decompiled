@@ -1245,6 +1245,18 @@ def test_split_body_findings(tmp_path, body, shows):
     assert r.returncode == 1 and shows in r.stdout, r.stdout + r.stderr
 
 
+def test_split_rotation_output_uses_the_typed_matrix(tmp_path):
+    body = ("    RotMatrixYXZ(&gate->rot, (MATRIX *)((u8 *)rec + 0x18));\n"
+            "    rec->f40 = T_GET_WORD(rec->f44, rec->f46);\n")
+    _, src = _split_repo(tmp_path, body)
+    result = _check(tmp_path)
+    assert result.returncode == 1 and "pointer cast over a byte offset" in result.stdout, result.stdout
+
+    src.write_text(src.read_text().replace("(MATRIX *)((u8 *)rec + 0x18)", "&rec->view.m"))
+    result = _check(tmp_path)
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
 def test_split_unset_local_through_the_macro_passes(tmp_path):
     _split_repo(tmp_path, "    s32 v;\n\n    T_UNSET(v, 0);\n    if (v) {\n        rec->f48 = 1;\n    }\n"
                           "    rec->f40 = T_GET_WORD(rec->f44, rec->f46);\n")
