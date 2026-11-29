@@ -6,6 +6,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
+| farmhits | m7-r4envx1carry1 r1 (mml-m7-r4envx1carry1-r1): `docs/claims.md` (own row), `docs/sound-d9-reverb.md`, `redux/r4_envx_fix.lua`, `tools/pc/r4_envx_end.py`, `tests/test_r4_envx_end.py` | LIVE |
 | decomp | m7-stperm8 r1 (mml-m7-stperm8-r1): `docs/claims.md` (own row), `docs/hard/hard-m7-stperm8.md`, `src/ovl/st05/text_80116F7C.c`, `src/ovl/st05/text_8011A194.c`, `src/ovl/st13/text_80104F90.c`, `src/ovl/st14/text_8010CB98.c`, `src/ovl/st17/text_8010C36C.c`, `src/ovl/st1a/text_8011C870.c` (brief pool functions) | released: 17 pool rows measured and excluded under brief item 2; 0 eligible farm runs and 0 promotions; farm test: lane tip (orchestrator) |
 | farmhits | m7-r4envx1fix1 r1 (mml-m7-r4envx1fix1-r1): `docs/claims.md` (own row), `docs/sound-d9-reverb.md`, `tools/pc/r4_envx_end.py`, `redux/libsnd_probe.lua`, `redux/r4_envx_fix.lua` | released: committed the synthetic runner and correction hook, reproduced both measurements; farm test: lane tip (orchestrator) |
 | farmhits | m7-r4envx1 r1 (mml-m7-r4envx1-r1): `docs/claims.md` (own row), `docs/sound-d9-reverb.md`, `tools/trace/r4_envx_end.S`, `redux/r4_envx_end.lua` | released: synthetic terminal ENVX result and corrected S20 measurement; farm test: lane tip (orchestrator) |
