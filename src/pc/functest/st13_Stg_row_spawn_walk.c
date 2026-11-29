@@ -441,25 +441,25 @@ static int lits(unsigned unit, CallFn *fn) {
         {0x12, 0x20, 0x11, 0x22, 0x33, 0x44, 0x55, 0x07, 0x81, 0x91, 0xA1, 0xB1, 0x8001, 0x7FFF, 0x1234},
         /* 1: a 0x60 row of selector 2, the flag 0x100 is set: skipped */
         {0x13, 0x60, 0x2A, 0x01, 0x02, 0x03, 0x04, 0x05, 0x02, 0x06, 0x07, 0x08, 0x0101, 0x0202, 0x0303},
-        /* A plain 0x20 after the blocked 0x60 inherits its skip: no event or allocation. */
+        /* 2: a plain 0x20 after the blocked 0x60 inherits its skip: no event or allocation. */
         {.f00 = 0x31, .kind = 0x20},
-        /* 2: a 0x60 row of selector 1, the flag 0x101 is clear: slot 0 of the pool B */
+        /* 3: a 0x60 row of selector 1, the flag 0x101 is clear: slot 0 of the pool B */
         {0x14, 0x60, 0x2A, 0x23, 0x34, 0x45, 0x56, 0xFF, 0x01, 0x92, 0xA2, 0xB2, 0x0102, 0x0304, 0xFFFF},
-        /* 3: an 0xE0 row: record 0 of the pool C */
+        /* 4: an 0xE0 row: record 0 of the pool C */
         {0x15, 0xE0, 0x56, 0x67, 0x78, 0x89, 0x9A, 0xAB, 0x01, 0x02, 0x03, 0x04, 0xAAAA, 0xBBBB, 0xCCCC},
-        /* 4: a 0x20 row of the sub-kind 0x35, the flag 0x102 is set: skipped, and the skip stays set */
+        /* 5: a 0x20 row of the sub-kind 0x35, the flag 0x102 is set: skipped, and the skip stays set */
         {0x16, 0x20, 0x35, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x0001, 0x0001, 0x0001},
-        /* 5: a 0x20 row of another sub-kind: skipped through the skip of the row before */
+        /* 6: a 0x20 row of another sub-kind: skipped through the skip of the row before */
         {0x17, 0x20, 0x00, 0x02, 0x02, 0x02, 0x02, 0x02, 0x02, 0x02, 0x02, 0x02, 0x0002, 0x0002, 0x0002},
-        /* 6: another kind: clears the skip, makes nothing */
+        /* 7: another kind: clears the skip, makes nothing */
         {0x18, 0x77, 0x00, 0x03, 0x03, 0x03, 0x03, 0x03, 0x03, 0x03, 0x03, 0x03, 0x0003, 0x0003, 0x0003},
-        /* 7: a 0x20 row: slot 1 of the pool A */
+        /* 8: a 0x20 row: slot 1 of the pool A */
         {0x19, 0x20, 0x00, 0x71, 0x72, 0x73, 0x74, 0x75, 0x76, 0x77, 0x78, 0x79, 0x7A7B, 0x7C7D, 0x7E7F},
-        /* 8: the end row */
+        /* 9: the end row */
         {0xFF, 0x20, 0x00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
     };
-    /* row 0: the query of 0x60C (set), its clear, then the allocation; row 1: the query of f2C = 0x100 (set: skipped); row 2: the query of f30 = 0x101 (clear), the pool B; row 3: the pool C; row 4: the
-     * query of f34 = 0x102 (set: skipped); rows 5 and 6: nothing; row 7: the query of 0x60C (now clear: no clear), the pool A's next slot */
+    /* row 0: the query of 0x60C (set), its clear, then the allocation; row 1: the query of f2C = 0x100 (set: skipped); row 2: inherits the skip; row 3: the query of f30 = 0x101 (clear), the pool B; row 4: the pool C; row 5: the
+     * query of f34 = 0x102 (set: skipped); rows 6 and 7: nothing; row 8: the query of 0x60C (now clear: no clear), the pool A's next slot */
     static const Ev want[10] = {
         {EV_Q, 0x60C, 1}, {EV_CLR, 0x60C, 0}, {EV_A, 0, O_POOL_A}, {EV_Q, 0x100, 1}, {EV_Q, 0x101, 0},
         {EV_B, 0, O_POOL_B}, {EV_C, 0, O_POOL_C}, {EV_Q, 0x102, 1}, {EV_Q, 0x60C, 0}, {EV_A, 0, O_POOL_A + 0x3C0},
@@ -585,7 +585,6 @@ static void check_unit(unsigned unit, CallFn *walk) {
     ft_hook_func_80031518 = NULL;
     ft_hook_Pool_take_classE0_object = NULL;
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);
-    FT_CHECK(memcmp(old_ram, ps1ram, PS1_RAM_SIZE) == 0);
     free(old_ram);
     free(snap);
     free(img_c);
