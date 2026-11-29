@@ -447,8 +447,9 @@ void St1b_spawn_list_set_FF_D12C_2(StgRec *obj) {
     }
 }
 
-/* Empty handler; the argument is unused. */
-void func_80100E5C(StgRec *unused) {}
+/* The area table selects this empty callback.
+ * D_8010D12C word 5, D_8010D150 word 5, D_8010D198 word 5. */
+void Flutter_step_area_05_idle(StgRec *unused) {}
 
 /* Runs scene 0x56 once after flag 0x21. On other visits,
  * spawns the regular area 6 actors. */
@@ -472,8 +473,9 @@ void St1b_spawn_list_set_FF_D12C_7(StgRec *obj) {
     }
 }
 
-/* Empty handler; the argument is unused. */
-void func_80100F34(StgRec *unused) {}
+/* The area table selects this empty callback.
+ * D_8010D12C word 8, D_8010D150 word 8, D_8010D174 word 8, D_8010D198 word 8. */
+void Flutter_step_area_08_idle(StgRec *unused) {}
 
 /* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D8C8 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void St1b_spawn_list_set_FF_D150_0(StgRec *obj) {
