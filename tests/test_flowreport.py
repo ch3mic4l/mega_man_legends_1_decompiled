@@ -1001,6 +1001,7 @@ BAD_CONFIGS = [
     "realert_hours: .nan\n", "realert_hours: null\n", "history_full_days: soon\n", "history_full_days: -1\n", "history_full_days: .nan\n",
     "history_full_days: .inf\n", "history_full_days: true\n", "history_full_days: null\n", "history_full_days: [3]\n", "history_full_days: 1" + "0" * 400 + "\n", "branches: farmhits\n", "branches: [a, b]\n", "branches: {lane1: 5}\n",
     "branches: {lane1: ''}\n", "thresholds: {coder_idle_minutes: 1" + "0" * 400 + "}\n", "realert_hours: 1" + "0" * 400 + "\n", "branches: {1: x}\n", "nonsense: 1\n", "- a\n- b\n", "just a string\n", "{ unclosed: [\n",
+    "realert_minutes: [30]\n", "realert_minutes: {1: 30}\n",
 ]
 
 
@@ -1015,9 +1016,9 @@ def test_malformed_config_is_a_one_line_exit_2(env, text, capsys):
 
 def test_empty_and_partial_config_is_fine(tmp_path):
     p = tmp_path / "c.yaml"
-    for text, want in (("", (fr.DEFAULTS, 6, {}, 30)), ("thresholds:\nrealert_hours: 0\nbranches:\nhistory_full_days: 0\n", (fr.DEFAULTS, 0, {}, 0))):
+    for text, hours, days in (("", 6, 30), ("thresholds:\nrealert_hours: 0\nbranches:\nhistory_full_days: 0\n", 0, 0)):
         p.write_text(text)
-        assert fr.load_config(p) == want
+        assert fr.load_config(p) == (fr.DEFAULTS, hours, {}, days, fr.DEFAULT_REALERT_MINUTES)
     p.write_text("thresholds: {changes_rate_last10: 0.5, coder_idle_minutes: 7}\n")
     assert fr.load_config(p)[0]["changes_rate_last10"] == 0.5
 
@@ -1070,19 +1071,31 @@ def test_help_is_exit_0(capsys):
 
 
 def test_load_config_defaults_and_override(tmp_path):
-    th, realert, br, hist = fr.load_config(tmp_path / "missing.yaml")
+    th, realert, br, hist, per_key = fr.load_config(tmp_path / "missing.yaml")
     assert th == fr.DEFAULTS and realert == 6 and br == {} and hist == 30
+    assert per_key == dict.fromkeys(("coder_starved_minutes", "coder_type_queue_below", "orch_context_tokens"), 30)
     p = tmp_path / "c.yaml"
     p.write_text("thresholds: {coder_idle_minutes: 5, review_changes_max_age_hours: 48}\n"
-                 "realert_hours: 2\nbranches: {lane1: farmhits}\nhistory_full_days: 9.5\n")
-    th, realert, br, hist = fr.load_config(p)
+                 "realert_hours: 2\nbranches: {lane1: farmhits}\nhistory_full_days: 9.5\n"
+                 "realert_minutes: {coder_starved_minutes: 45, origin_behind_hours: 60}\n")
+    th, realert, br, hist, overrides = fr.load_config(p)
     assert th["coder_idle_minutes"] == 5 and th["lane_unmerged_hours"] == 12 and realert == 2 and br == {"lane1": "farmhits"} and hist == 9.5
     assert th["review_changes_max_age_hours"] == 48
+    assert overrides == {**per_key, "coder_starved_minutes": 45, "origin_behind_hours": 60}
 
 
 def test_shipped_config_matches_defaults():
-    th, realert, br, hist = fr.load_config(ROOT / "config" / "flowreport.yaml")
+    th, realert, br, hist, per_key = fr.load_config(ROOT / "config" / "flowreport.yaml")
     assert th == fr.DEFAULTS and realert == 6 and br == {"lane1": "farmhits"} and hist == fr.DEFAULT_HISTORY_FULL_DAYS
+    assert per_key == {"coder_starved_minutes": 120, "coder_type_queue_below": 30, "orch_context_tokens": 30}
+
+
+@pytest.mark.parametrize("value", ["0", "-2", "1.5", "30.0", "true", "'30'", "null"])
+def test_bad_realert_minutes_value_is_a_config_error(env, value, capsys):
+    Path(env["argv"][5]).write_text(f"realert_minutes: {{coder_starved_minutes: {value}}}\n")
+    assert fr.main(env["argv"]) == 2
+    assert "realert_minutes.coder_starved_minutes must be a positive integer" in capsys.readouterr().err
+    assert tree(env) == []
 
 
 def test_atomic_write_leaves_no_temp(tmp_path):
@@ -2402,14 +2415,30 @@ def test_new_alerts_repeat_every_30_minutes_while_they_hold(key):
     assert fr.new_alerts(b, {("origin_behind_hours", "master"): NOW}, NOW + 30 * M, 6)[0] == []
 
 
-def test_starved_alert_repeats_through_the_store_every_30_minutes(env, capsys):
+@pytest.mark.parametrize("minutes", [30, 120])
+def test_starved_alert_repeats_through_the_store_at_configured_interval(env, capsys, minutes):
+    if minutes == 120:
+        Path(env["argv"][5]).write_text("realert_minutes: {coder_starved_minutes: 120}\n")
     env["state"]["data"] = data(coders=CODERS[:1], tasks=[done_on("mml-coder2", NOW - H)])
-    for t, printed in ((NOW, True), (NOW + 15 * M, False), (NOW + 30 * M - 3, True), (NOW + 45 * M, False), (NOW + 60 * M + 4, True)):
-        fr.main(at(env, t))
+    interval = minutes * M - fr.REALERT_SLACK
+    repeat = NOW + interval
+    second_repeat = repeat + interval
+    for t, printed in ((NOW, True), (repeat - 1, False), (repeat, True), (repeat + M, False), (second_repeat, True)):
+        assert fr.main(at(env, t)) == int(printed)
         assert ("ALERT coder_starved_minutes mml-coder2" in capsys.readouterr().out) is printed, t
-    env["state"]["data"]["tasks"].append(coder_task("q", created=NOW + 61 * M))  # a task is queued: the alert clears
-    fr.main(at(env, NOW + 75 * M))
+    env["state"]["data"]["tasks"].append(coder_task("q", created=second_repeat + M))  # a task is queued: the alert clears
+    fr.main(at(env, second_repeat + 2 * M))
     assert "coder_starved_minutes" not in capsys.readouterr().out
+
+
+def test_dry_run_uses_configured_realert_minutes(env, capsys):
+    Path(env["argv"][5]).write_text("realert_minutes: {coder_starved_minutes: 1}\n")
+    env["state"]["data"] = data(coders=CODERS[:1], tasks=[done_on("mml-coder2", NOW - H)])
+    assert fr.main(at(env, NOW)) == 1
+    capsys.readouterr()
+    for elapsed, expected in ((M - 1, 0), (M, 1)):
+        assert fr.main(at(env, NOW + elapsed) + ["--dry-run"]) == expected
+        assert f"{expected} new alert(s)" in capsys.readouterr().out
 
 
 # ---- m7-retrotool8 r1 (retro 2026-11-27 #3): the task-state checks on the production path. The tests above write Servbot's events by
