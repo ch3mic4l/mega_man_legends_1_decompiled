@@ -80,10 +80,36 @@ l2=left_trigger
 | `fullscreen` | `true` / `false` or `1` / `0`; default false. `--fullscreen` starts fullscreen; F11 toggles it. |
 | `audio_latency` | Integer 20–180, in milliseconds; omitted uses the backend's 66.7 ms trough target. `--audio-latency MS` overrides it. |
 
-Keys and section names are case-sensitive. Spaces around keys and values are trimmed; spaces inside
-paths are preserved. Do not quote paths or use `~` expansion. Blank lines and whole lines starting with
-`#` or `;` are ignored; trailing comments are not supported. Invalid entries warn on one line and use
-the default. Unknown keys or sections also warn. Settings are loaded at startup, so restart after edits.
+| Section | Key | Value and default |
+| --- | --- | --- |
+| `[display]` | `monitor` | Integer 0–2,147,483,647. Default 0 for the primary display. Positive numbers select a display in SDL's enumeration order, starting at 1. A display that is missing at startup falls back to the primary. On Wayland the compositor places windowed windows. |
+| `[display]` | `filter` | `nearest` (default) or `linear` for texture scaling. |
+| `[display]` | `fit` | `4:3` (default) letterboxes the game picture. `integer` scales in whole multiples and `stretch` fills the window. |
+| `[display]` | `renderer` | `auto` (default) or a renderer compiled into SDL. The Linux static build provides `opengl`, `opengles2`, `vulkan`, `gpu` and `software`. `SDL_RENDER_DRIVER` overrides this setting. Startup can fall back to software. |
+| `[audio]` | `volume` | Integer 0–100, default 100. Controls the output device. |
+| `[audio]` | `mute` | 0 (default) or 1 to silence the device. WAV recordings use the original samples. |
+| `[cards]` | `card1` | Path to the first card. Empty by default, using the player card path above. `--card1 PATH` or `--no-card1` overrides it. |
+| `[cards]` | `card2` | 0 (default) leaves port 2 empty. 1 enables it. `--card2 PATH` enables it for one run and `--no-card2` disables it. |
+| `[cards]` | `card2_path` | Path to the second card when enabled. Empty by default, using `card2.mcd` beside the default card 1 path. |
+| `[launcher]` | `skip` | Launcher preference, 0 (default) or 1. |
+| `[launcher]` | `recent1` | Most recent disc path. Empty by default. |
+| `[launcher]` | `recent2` | Second recent disc path. Empty by default. |
+| `[launcher]` | `recent3` | Third recent disc path. Empty by default. |
+| `[launcher]` | `recent4` | Fourth recent disc path. Empty by default. |
+| `[launcher]` | `recent5` | Fifth recent disc path. Empty by default. |
+| `[launcher]` | `recent6` | Sixth recent disc path. Empty by default. |
+| `[launcher]` | `recent7` | Seventh recent disc path. Empty by default. |
+| `[launcher]` | `recent8` | Eighth recent disc path. Empty by default. |
+
+Keys and section names are case-sensitive. Blank lines and whole lines starting with `#` or `;`
+are ignored. Leading and trailing whitespace is trimmed from unquoted values. Spaces inside a path,
+`=`, `#`, `;` and UTF-8 characters are literal. Relative paths resolve from the config directory.
+Card and recent paths can use double quotes to keep edge whitespace or to escape a character with
+`\"`, `\\`, `\n`, `\r` or `\t`. The existing `[game]` disc value is also literal unless the
+preceding line is `# mml-pc: quoted disc paths`, which enables the same double-quoted path syntax for
+that assignment. Shell expansion and trailing comments are unsupported. Invalid entries warn on one
+line and use the default. Unknown keys or sections also warn. Settings are loaded at startup, so
+restart after edits.
 
 ## Controls
 
@@ -117,7 +143,7 @@ For a bounded headless check using the player config and paths:
 /path/to/MML1/build/pc/pc_game --play --headless --frames 2 --card1-scratch
 ```
 
-This suppresses the configured window, scale, fullscreen and audio-device latency. The scratch-card
+This skips display and audio-device settings. The scratch-card
 option keeps the persistent card untouched. Further developer options are in [commands.md](commands.md).
 
 Window startup first probes SDL video and a hidden renderer in a child process. A fatal GLX error

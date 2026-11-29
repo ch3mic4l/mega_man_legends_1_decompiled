@@ -40,6 +40,10 @@ Task hard logs live in `docs/hard/hard-m7-*.md`. Hygiene rejects the old top-lev
 Tools are pinned git submodules (`tools/`) or downloads verified by sha256 (`tools/tools.lock` → `bin/`),
 never copied into the repo.
 
+| Component | License and use | Release notice |
+| --- | --- | --- |
+| Dear ImGui v1.93.0 (`tools/imgui`, `c1aaac65e896a45f81f47a4d68f9959e0f86c859`) | MIT. Core and SDL3/SDL_Renderer3 backends for the PC launcher. | Include `tools/imgui/LICENSE.txt` with the release that uses it. |
+
 No third-party PS1 SDK reimplementation (e.g. psyz, whose PC library compiles its own decompilation of Sony's Psy-Q
 libraries) is used: not as a submodule, not partially, not as reference material to read (user decision, 2026-10-01). Our
 platform layer (`src/pc/`) is written from public hardware documentation (psx-spx) and from behaviour observed by running

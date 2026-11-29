@@ -174,6 +174,9 @@ t0=$(date +%s)
 { time nice -n 19 ninja -f build/pc-san/build.ninja -j"$JOBS"; } 2>"$D/time.san" || { cat "$D/time.san"; fail "ninja build/pc-san"; }
 wall=$(( $(date +%s) - t0 ))
 peak=$(cat /sys/fs/cgroup/memory.peak 2>/dev/null || echo 0)
+TMPDIR="$D" timeout 30 build/pc/pc_launcher_demo --test || fail "launcher demo (headless)"
+TMPDIR="$D" timeout 30 build/pc-san/pc_launcher_demo --test || fail "launcher demo (sanitized headless)"
+grep '^pc-launcher-demo: PASS' "$D/build.log" >&3
 progs=$(find build/pc build/pc-san -maxdepth 1 -type f -name 'pc_*' -perm -u+x | sort)
 [ -n "$progs" ] || fail "no programs built"
 # each tree's syms.ld too: the disc checks (pc-cd, pc-gtelib) read it beside the program; ci_local runs them all with --no-build
@@ -351,7 +354,7 @@ def _gitlink_blobs(root, rev, sub, oid):
 
 def expected_members(root, rev):
     """({path: (is link, blob oid)} of every file make_pack packs from REV: the commit's blobs and, for each gitlink (tools/libchdr, ...),
-    the blobs of its pinned commit (SUB_PATCHES applied), recursively; [gitlink path, ...]) or None when one cannot be read."""
+    the blobs of its pinned commit (SUB_PATCHES applied), recursively; {gitlink path: pinned commit}) or None when one cannot be read."""
     ls = subprocess.run(["git", "-C", str(root), "ls-tree", "-r", "-z", rev], capture_output=True)
     if ls.returncode:
         return None
@@ -366,7 +369,7 @@ def expected_members(root, rev):
             links.append((name, oid.decode()))
         elif kind == b"blob" and not _vcs(name):
             want[name] = (mode == b"120000", oid.decode())
-    subs = []
+    subs = {}
     while links:
         sub, oid = links.pop()
         got = _gitlink_blobs(root, rev, sub, oid)
@@ -374,7 +377,7 @@ def expected_members(root, rev):
             return None
         want.update(got[0])
         links += got[1]
-        subs.append(sub)
+        subs[sub] = oid
     return want, subs
 
 
@@ -431,9 +434,23 @@ def inventory_member(name, subs, splat_inputs=frozenset()):
     return bool(sub) and bool(SUBMODULE_CACHE.fullmatch(name[len(sub) + 1:]))
 
 
+def matches_checkout(root, rev, subs, name, oid, data):
+    """Compare a raw-blob mismatch with Git's checkout bytes for the pinned path."""
+    sub = max((s for s in subs if name.startswith(s + "/")), key=len, default="")
+    if sub:
+        root = Path(root) / sub
+        rev = subs[sub]
+        name = name[len(sub) + 1:]
+    # An individual response has no framing mixed with the filtered bytes. In
+    # cat-file's batch mode the size in the header is the unfiltered blob size.
+    result = subprocess.run(["git", "-C", str(root), f"--attr-source={rev}",
+                             "cat-file", "--filters", f"--path={name}", oid], capture_output=True)
+    return result.returncode == 0 and result.stdout == data
+
+
 def pack_matches_head(root, pack, zstd, rev):
     """True when `pack` holds exactly what make_pack packs from commit REV (m7-checkhard4 #5: every member checked): each file of REV and of
-    its gitlink trees (pinned commits, SUB_PATCHES applied) with its blob (content, and symlink or not), and any other file member one of
+    its gitlink trees (pinned commits, SUB_PATCHES applied) with its blob or Git's checkout bytes for its pinned path, and any other file member one of
     the named generated inputs an overlay extract the revision's splat configs name or a gitlink's bytecode cache (inventory_member(); m7-checkhard4fix #1,
     m7-checkhard5 #1), so a clean provenance claim names what was packed even when the tree changed and changed back while
     tar read it (a commit that adds a file, or moves a submodule). False on any difference, on a hard-link or special member, or when git
@@ -459,7 +476,8 @@ def pack_matches_head(root, pack, zstd, rev):
                 link, oid = want[name]
                 if m.issym() == link and (m.issym() or m.isfile()):
                     data = os.fsencode(m.linkname) if link else t.extractfile(m).read()
-                    if hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest() == oid:
+                    raw_matches = hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest() == oid
+                    if raw_matches or (not link and matches_checkout(root, rev, subs, name, oid, data)):
                         seen.add(name)
                         continue
                 ok = False

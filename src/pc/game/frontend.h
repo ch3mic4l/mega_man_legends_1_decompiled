@@ -4,6 +4,7 @@
 #include "hooks.h"
 #include "outpath.h"
 #include "audio.h"
+#include "user_config.h"
 
 #include <stddef.h>
 
@@ -46,6 +47,7 @@ typedef struct {
     int fullscreen;                         /* player's config or --fullscreen */
     int exit_after_dumps;                   /* --exit-after-dumps */
     int scale;                              /* 0 = the default, 2 */
+    const PcUserConfig *player_config;       /* display settings for a player window */
     int ndumps;
     unsigned dump_vblank[PC_FRONTEND_MAX_DUMPS];        /* --dump-frame; unused for a moment */
     unsigned char dump_is_moment[PC_FRONTEND_MAX_DUMPS];
