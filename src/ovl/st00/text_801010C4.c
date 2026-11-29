@@ -81,7 +81,7 @@ extern u32 D_80122470, D_80122474; /* stored addresses (u32 slots) */
 void Stg_step_sequence_triggers_ab(StgRec *);
 void St00_step_effect_piece_emitter(StgRec *);
 void St00_step_drifting_effect_piece(StgRec *);
-void func_80118518(StgRec *);
+void StgFx_idle_growing_fade_source(StgRec *);
 void StgFx_child_step_growing_fade(StgRec *);
 void StgFx_step_growing_fade(StgFx *);
 void StgFx_step_radial_fall(StgRec *);
@@ -159,8 +159,8 @@ void St00_step_intro_cue_13_slot0_mode_B(TitleCtl *c);
  * controller keeps at 0x64 and points the callback record at D_8011B2E8. */
 void St00_init_title_scene_records(TitleCtl *c);
 void St00_step_cue_callback_with_scroll_sway(TitleCtl *c);
-/* The title controller's state machine, states 0..7 (the stage-0 title: the same shape as the title overlay's func_8010049C).
- * State 7 hands the game over: it sets the work bytes of main's D_800C3560 block, starts sound 0x604 and queues a CD request. In
+/* Scene controller for CD request 3, with states 0..7.
+ * State 7 hands the game over: it sets the work bytes of main's D_800C3560 block, clears scene flag 0x604 and queues a CD request. In
  * states 6 and 7 the full-screen tile Stg_draw_color_overlay is drawn while D_80122428 is set. */
 void func_801010C4(TitleCtl *ctl) {
     switch (ctl->state) {

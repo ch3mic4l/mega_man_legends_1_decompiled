@@ -84,7 +84,7 @@ extern u32 D_8011C338[], D_8011C3A4[];
 extern u32 D_80122470, D_80122474; /* stored addresses (u32 slots) */
 void St00_step_effect_piece_emitter(StgRec *);
 void St00_step_drifting_effect_piece(StgRec *);
-void func_80118518(StgRec *);
+void StgFx_idle_growing_fade_source(StgRec *);
 void StgFx_child_step_growing_fade(StgRec *);
 void StgFx_step_growing_fade(StgFx *);
 void StgFx_step_radial_fall(StgRec *);
@@ -4076,13 +4076,14 @@ void StgFx_sprite_pair_source_or_fading_child_update(StgFx *fx) { /* a D_8011CE5
     StgFx_child_step_growing_fade((StgRec *)fx);
 }
 
-/* Empty: the body does nothing. */
-void func_80118518(StgRec *rec) {}
+/* Source step for the growing-fade effect. The dispatcher selects this empty
+ * handler when byte +0x0D is zero and updates a child otherwise. */
+void StgFx_idle_growing_fade_source(StgRec *source) {}
 
-/* D_8011CE50 handler: dispatches to func_80118518 when f0D is zero, otherwise StgFx_child_step_growing_fade. */
+/* D_8011CE50 handler: dispatches to StgFx_idle_growing_fade_source when f0D is zero, otherwise StgFx_child_step_growing_fade. */
 void StgFx_idle_source_or_child_update(StgFx *fx) { /* a D_8011CE50 handler, called through StgFxFn */
     if (((StgRec *)fx)->f0D == 0) { /* StgRec's f0D is s8: lb */
-        func_80118518((StgRec *)fx);
+        StgFx_idle_growing_fade_source((StgRec *)fx);
         return;
     }
     StgFx_child_step_growing_fade((StgRec *)fx);
