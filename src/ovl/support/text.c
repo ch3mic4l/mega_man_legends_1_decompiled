@@ -232,8 +232,8 @@ void Support_model_a_animate(void *rec) {
     func_80032488(rec);
 }
 
-/* Empty: the body does nothing. */
-void func_801D86BC(void *rec) {}
+/* Support_model_a_handlers selects this empty callback in slot 2, after the init and animate entries. */
+void Support_model_a_idle(void *rec) {}
 
 extern u32 Support_model_b_handlers[];
 
@@ -298,8 +298,8 @@ void Support_model_b_animate(void *rec) {
     func_80032488(rec);
 }
 
-/* Empty: the body does nothing. */
-void func_801D881C(void *rec) {}
+/* Support_model_b_handlers selects this empty callback in slot 2, after the init and animate entries. */
+void Support_model_b_idle(void *rec) {}
 
 extern s16 D_801DC212[]; /* an array on purpose: Support_roll_change_weapon_cursor reaches Support_weapon_list_dir (+0x88) from its address, and the compiler then keeps that address in a register */
 extern s32 D_801DC218;

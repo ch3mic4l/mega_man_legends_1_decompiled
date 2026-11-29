@@ -13,7 +13,7 @@
 #include "ovl/stganim.h"
 #include "actorhelpers.h"
 #include "stage_id.h"
-void func_80105250(StgRec *);
+void StgFx_idle_source_update(StgRec *);
 void StgFx_child_step_growing_fade(StgRec *);
 void StgFx_step_growing_fade(StgRec *);
 void StgFx_step_radial_fall(StgRec *);
@@ -57,9 +57,9 @@ extern s8 D_8010A5F0;
 extern s8 D_8010A5F4;
 void Stg_step_opening_actor_cues(StgHdlRec *h);
 void func_8010068C(void);
-void func_80100828(StgHdlRec *arg0);
+void St02_idle_flight_cue_4(StgHdlRec *arg0);
 void St02_cue_place_link24_actor_mode_0(StgHdlRec *h);
-void func_8010086C(StgHdlRec *arg0);
+void St02_idle_flight_cue_6(StgHdlRec *arg0);
 void St02_place_flight_actor_and_step_modes(StgHdlRec *h);
 void St02_cue_link24_mode_3_and_link28_mode_0(StgHdlRec *h);
 void St02_cue_link28_actor_modes_3_and_4(StgHdlRec *h);
@@ -74,7 +74,7 @@ extern s8 D_800BBC18;
 void St02_flight_scene_9_set_layer_flags(StgHdlRec *h);
 StgFx *Stg_fx7_spawn(u32, s32, s32, s32, u8);
 void St02_flight_scene_A_set_actor_and_layer_flags(StgHdlRec *h);
-void func_80100F80(StgHdlRec *arg0);
+void St02_idle_flight_cue_20(StgHdlRec *arg0);
 extern s16 D_800BBC02;
 void St02_step_flight_actor_effect_cue(StgHdlRec *h);
 extern u16 D_800BBC00;
@@ -99,27 +99,27 @@ void func_80030150(s32 *, s16 *);
 void Actor_pose_build_yxz(u8 *record); /* include/poseangles.h */
 void St02_update_actor_pos_and_pose(StgRec *arg0);
 void St02_init_drift_actor_angles(StgRec *r);
-void func_801021D0(StgRec *arg0);
+void St02_idle_drift_actor_2(StgRec *arg0);
 extern u32 D_801074C0[];
 void St02_scene_step_drifting_actor(StgRec *arg0);
 void St02_scene_advance_actor_state(StgRec *arg0);
-void func_80102270(StgRec *arg0);
+void St02_idle_sliding_actor_2(StgRec *arg0);
 extern u32 D_801074CC[];
 void Stg_scene_actor_run_states_round_pos(StgRec *arg0);
 void St02_init_turning_actor(StgRec *arg0);
 void St02_scene_step_actor_turn(StgRec *arg0);
-void func_80102330(StgRec *arg0);
+void St02_idle_turning_actor_2(StgRec *arg0);
 extern u32 D_801074D8[];
 void St02_scene_step_turning_actor(StgRec *arg0);
 void St02_init_spin_actor_angles(StgRec *arg0);
 void St02_scene_arm_spin_countdown(StgRec *arg0);
 void St02_scene_step_actor_spin(StgRec *arg0);
-void func_80102450(StgRec *);
+void St02_idle_spin_actor_3(StgRec *);
 void St02_init_actor_half_turn_y(StgRec *arg0);
 void St02_spawn_kind_0D_at_offset(StgRec *rec, s32 offset_x, s32 offset_y, s32 offset_z);
 void St02_scene_step_actor_pre_departure(StgRec *arg0);
 void Stg_scene_step_actor_departure(StgRec *arg0);
-void func_801026E0(StgRec *arg0);
+void St02_idle_departing_actor_3(StgRec *arg0);
 extern u32 D_801074F4[];
 void Stg_scene_step_ascending_actor(StgRec *arg0);
 s32 rsin(s32);
@@ -134,7 +134,7 @@ void St02_scene_start_animation_10_clear_count(StgRec *arg0);
 void St02_scene_move_y_count_frame_1B(StgRec *arg0);
 void St02_scene_wait_animation_frame_07(StgRec *arg0);
 void St02_scene_move_y_until_frame_11(StgRec *r);
-void func_80102F14(StgRec *arg0);
+void St02_idle_animation_10_4(StgRec *arg0);
 extern u32 D_801076FC[];
 void Stg_dispatch_state(StgRec *arg0);
 void Stg_start_animation_12(StgRec *arg0);
@@ -148,7 +148,7 @@ void Stg_start_animation_19(StgRec *arg0);
 void St02_scene_start_animation_1A_clear_timer(StgRec *arg0);
 void St02_scene_wait_animation_frame_10(StgRec *arg0);
 void St02_scene_move_z_until_frame_18(StgRec *arg0);
-void func_80103274(StgRec *arg0);
+void St02_idle_animation_1A_3(StgRec *arg0);
 extern u32 D_80107710[];
 void Stg_dispatch_state_b(StgRec *arg0);
 extern u32 D_80107720[];
@@ -164,11 +164,11 @@ void func_8010388C(StgRec *);
 void Stg_start_animation_7(StgRec *arg0);
 void St02_scene_start_animation_02_at_frame_00(StgRec *arg0);
 void St02_scene_start_animation_04_at_frame_22(StgRec *arg0);
-void func_80103988(StgRec *arg0);
+void St02_idle_animation_02_04_2(StgRec *arg0);
 extern u32 D_80107994[];
 void Stg_dispatch_state_c(StgRec *arg0);
 void St02_scene_start_animation_03_at_frame_00(StgRec *arg0);
-void func_80103A74(StgRec *arg0);
+void St02_idle_animation_03_01_2(StgRec *arg0);
 extern u32 D_801079A0[];
 void Stg_dispatch_state_d(StgRec *arg0);
 void Stg_start_animation_5(StgRec *arg0);
@@ -178,7 +178,7 @@ void Stg_start_animation_8(StgRec *arg0);
 void St02_scene_start_animation_09(StgRec *h);
 void St02_scene_wait_animation_frame_12(StgRec *arg0);
 void St02_scene_move_z_until_frame_17(StgRec *arg0);
-void func_80103C98(StgRec *arg0);
+void St02_idle_animation_09_3(StgRec *arg0);
 extern u32 D_801079AC[];
 void Stg_dispatch_state_e(StgRec *arg0);
 extern u32 D_801079BC[];
@@ -967,14 +967,14 @@ void StgFx_sprite_pair_source_or_fading_child_update(StgRec *rec) {
     StgFx_child_step_growing_fade(rec);
 }
 
-/* Empty source-state callback used by StgFx_idle_source_or_child_update. The subtype identity is unknown. */
-void func_80105250(StgRec *rec) {}
+/* StgFx_idle_source_or_child_update calls this empty source handler when the subtype byte is zero. */
+void StgFx_idle_source_update(StgRec *rec) {}
 
 /* Runs an empty callback for source records and the expanding-child update for children.
  * Slot 3 of Stg_fx6_handlers, which Stg_fx6_dispatch indexes by subtype f03. */
 void StgFx_idle_source_or_child_update(StgRec *rec) {
     if (rec->f0D == 0) {
-        func_80105250(rec);
+        StgFx_idle_source_update(rec);
         return;
     }
     StgFx_child_step_growing_fade(rec);

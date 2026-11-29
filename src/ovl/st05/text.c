@@ -317,8 +317,8 @@ void Title_open_message_05_and_release_actor(TitleCtl *hdr) {
     }
 }
 
-/* Empty title-controller handler; returns without reading or changing state. */
-void func_80101220(TitleCtl *ctl) {}
+/* The title message cue table D_8012E790 uses this empty callback in row 1. */
+void St05_idle_title_message_cue_1(TitleCtl *ctl) {}
 
 /* Open message 0xE on the first frame and set the linked Paprika actor's mode to 8.
  * Clear the actor's f0F byte for the new mode. */
@@ -490,8 +490,8 @@ void St05_finish_title_player_handoff(StgRec *rec) {
     }
 }
 
-/* Empty title-controller handler; returns without reading or changing state. */
-void func_801016E8(TitleCtl *ctl) {}
+/* Both title cue tables D_8012E740 and D_8012E790 select this empty callback, in rows 8 and 9 respectively. */
+void St05_idle_shared_title_cue(TitleCtl *ctl) {}
 
 u8 *Pool_take_class20_actor(void);
 u8 *Pool_take_class40_actor(void);
@@ -1700,8 +1700,8 @@ void Stg_step_intro_actor_motion(StgRec *scene) {
     }
 }
 
-/* Empty title-controller handler; returns without reading or changing state. */
-void func_80103558(TitleCtl *ctl) {}
+/* The intro cue table D_8012F3B8 uses this empty callback in row 0. */
+void St05_idle_intro_cue_0(TitleCtl *ctl) {}
 
 
 /* Set the player scene bit on the first frame. Alternate the two cursor
@@ -1773,11 +1773,11 @@ void St05_spawn_intro_actor_on_cue(TitleCtl *scene) {
     }
 }
 
-/* Empty title-controller handler; returns without reading or changing state. */
-void func_80103734(TitleCtl *ctl) {}
+/* The intro cue table D_8012F3B8 uses this empty callback in row 5. */
+void St05_idle_intro_cue_5(TitleCtl *ctl) {}
 
-/* Empty title-controller handler; returns without reading or changing state. */
-void func_8010373C(TitleCtl *ctl) {}
+/* The intro cue table D_8012F3B8 uses this empty callback in row 6. */
+void St05_idle_intro_cue_6(TitleCtl *ctl) {}
 
 /* Advance the linked actor mode and clear its action for the next cue. */
 void St05_advance_intro_actor_mode(StgRec *scene) {

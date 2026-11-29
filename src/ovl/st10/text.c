@@ -187,8 +187,8 @@ void Stg_setup_yass_entry_flag_48(TitleCtl *entry) {
     }
 }
 
-/* Empty handler; the argument is unused. */
-void func_80100838(TitleCtl *h) {}
+/* The Yass area tables reuse this empty handler in slots 1 through 3 of D_8010F914 and its sibling tables. */
+void St10_idle_yass_area_entry(TitleCtl *record) {}
 
 /* While f04 == 0: Scene_spawn_list(D_8011005C), f04 += 1. */
 void St10_spawn_list_005C_once(TitleCtl *h) {
@@ -217,8 +217,8 @@ void St10_spawn_list_0054_once(TitleCtl *h) {
     }
 }
 
-/* Empty handler; the argument is unused. */
-void func_8010093C(TitleCtl *h) {}
+/* Slot 4 of D_8010F92C and D_8010F944 selects this second empty Yass area handler. */
+void St10_idle_yass_area_entry_b(TitleCtl *record) {}
 
 extern u8 D_80110064[];
 
@@ -427,8 +427,8 @@ void Stg_step_camera_and_scene_scripts(StgHdlRec *obj) {
     Scene_step_script_record();
 }
 
-/* Empty handler; the argument is unused. */
-void func_80100E60(StgHdlRec *unused) {}
+/* Stg_init_yass_scene_controller installs D_801101C8. Its first two cue rows share this empty callback. */
+void St10_idle_yass_scene_cue(StgHdlRec *unused) {}
 
 void func_8001F158(void);
 void func_800318D8(u8 *);

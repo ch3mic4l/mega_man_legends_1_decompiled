@@ -36,7 +36,7 @@ void Shl04_initialize_follow(StgRec *rec) {
 }
 
 extern u8 D_80089AB6;
-void func_800D8ADC(StgRec *rec, s32 unused);
+void Shl04_follow_contact_nop(StgRec *rec, s32 unused);
 void Shl04_update_follow_matrix(u8 *obj, SVECTOR *rot);
 
 typedef struct {
@@ -77,7 +77,7 @@ void Shl04_update_follow(StgRec *rec) {
     follow_z = obj->outz;
     rec->pos.z = follow_z + (follow_z - obj->z) * 4;
     if (Contact_probe_and_damage((u8 *)rec, 0x80) != 0) {
-        func_800D8ADC(rec, 1);
+        Shl04_follow_contact_nop(rec, 1);
         Sound_queue_command(0x125, 0, 0);
     }
     if (obj->f170 != 4) {
@@ -135,9 +135,8 @@ void Shl04_register_follow_collision(void *record) {
     *(s32 *)((u8 *)rec + 0xC8) = 0; /* PS1-layout */
 }
 
-/* Empty contact hook called by Shl04_update_follow; neither argument is used.
- * The intended operation is unknown, so its address name is retained. */
-void func_800D8ADC(StgRec *rec, s32 unused) {} /* an empty step: Shl04_update_follow passes the record and 1 */
+/* Shl04_update_follow calls this empty hook with the follow record and 1 on contact. */
+void Shl04_follow_contact_nop(StgRec *rec, s32 unused) {}
 
 extern u32 D_800DD600; /* Places the near-object's matrix +0x248 (PS1-layout): a copy of its matrix +0x228 is rotated by rot (RotMatrix, MulMatrix) and gets as translation the
  * vector +0x20 of the record D_800DD600 transformed by the unrotated copy (ApplyMatrix) plus the position +0x3C0; the translation is also stored as the halfword

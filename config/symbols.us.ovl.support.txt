@@ -52,3 +52,5 @@ Support_draw_weapon_list = 0x801D9C74; // type:func
 Support_draw_weapon_gauge = 0x801DA7DC; // type:func
 Support_roll_splash_mine_step = 0x801DBD78; // type:func
 Support_step_screen = 0x801D816C; // type:func
+Support_model_a_idle = 0x801D86BC; // type:func
+Support_model_b_idle = 0x801D881C; // type:func

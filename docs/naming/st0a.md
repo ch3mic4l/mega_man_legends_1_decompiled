@@ -372,3 +372,19 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 |---|---|---|---|
 | `st0a 0x80113A68` | `Stg_dispatch_fading_particle_state` (was `func_80113A68`) | func | Behaviour (m7-namepass1 r1). The linked `D_80116574` table selects the handler by `f08`. The handlers initialize the particle, fade it and defer release. |
 | `st0a 0x801072E0` | `Stg_near_stand_anim` (was `func_801072E0`) | func | Behaviour (m7-namepass1 r1). Near-actor stand and idle handlers store the result in fAC. Returns animation index 1 for low-byte kind 0x11 and 0 otherwise. All 13 in-scope copies have the same 16 linked bytes. |
+
+### m7-namepass4 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0a 0x8010CBB4` | `St0a_idle_woods_boss_3` (was `func_8010CBB4`) | func | Behaviour: Slot 3 of the woods boss table D_80116208 returns without updating the record. |
+| `st0a 0x80100DD0` | `St0a_idle_placement_cue_0` (was `func_80100DD0`) | func | Behaviour: The placement cue table D_80115470 uses this empty callback in row 0. |
+| `st0a 0x80100DD8` | `St0a_idle_placement_cue_1` (was `func_80100DD8`) | func | Behaviour: The placement cue table D_80115470 uses this empty callback in row 1. |
+| `st0a 0x80100DE0` | `St0a_idle_placement_cue_2` (was `func_80100DE0`) | func | Behaviour: The placement cue table D_80115470 uses this empty callback in row 2. |
+| `st0a 0x80100EE0` | `St0a_idle_placement_cue_6` (was `func_80100EE0`) | func | Behaviour: The placement cue table D_80115470 uses this empty callback in row 6. |
+| `st0a 0x80100EE8` | `St0a_idle_placement_cue_7` (was `func_80100EE8`) | func | Behaviour: The placement cue table D_80115470 uses this empty callback in row 7. |
+| `st0a 0x80100584` | `St0a_idle_area_row_0` (was `func_80100584`) | func | Behaviour: Stg_area_row_handler_run selects row 0 in D_80114B08. Its first entry in D_80114ADC leaves the area record untouched. |
+| `st0a 0x801006D4` | `St0a_idle_area_row_2` (was `func_801006D4`) | func | Behaviour: Stg_area_row_handler_run selects row 2 in D_80114B08. Its first entry in D_80114AE4 leaves the area record untouched. |
+| `st0a 0x801006DC` | `St0a_idle_area_row_3` (was `func_801006DC`) | func | Behaviour: Stg_area_row_handler_run selects row 3 in D_80114B08. Its first entry in D_80114AE8 leaves the area record untouched. |
+| `st0a 0x801006E4` | `St0a_idle_area_row_4` (was `func_801006E4`) | func | Behaviour: Stg_area_row_handler_run selects row 4 in D_80114B08. Its first entry in D_80114AEC leaves the area record untouched. |
+| `st0a 0x801006EC` | `St0a_idle_area_row_5` (was `func_801006EC`) | func | Behaviour: Stg_area_row_handler_run selects row 5 in D_80114B08. Its first entry in D_80114AF0 leaves the area record untouched. |

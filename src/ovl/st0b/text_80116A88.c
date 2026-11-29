@@ -137,7 +137,7 @@ extern u32 D_8011A570[];
 void St0b_script_actor_A570_update(ObjHdr *h);
 void St0b_step_animation_1_script_rows_1_0(StgRec *arg0);
 void St0b_start_mode_3_anim_2_script_row_B(StgRec *arg0);
-void func_80103238(StgRec *arg0);
+void St0b_idle_animation_script_4(StgRec *arg0);
 void St0b_step_animation_3_script_cues(StgRec *arg0);
 extern u32 D_8011A6E4[];
 extern u32 D_8011A720[];
@@ -148,7 +148,7 @@ void St0b_step_animation_8_script_rows_1_0(StgRec *arg0);
 void St0b_start_animation_A_script_row_3(StgRec *arg0);
 void St0b_step_animation_B_script_rows_4_5(StgRec *arg0);
 void Stg_step_lake_actor_timed_cues(StgRec *arg0);
-void func_80103BC0(StgRec *arg0);
+void St0b_idle_lake_cued_actor_7(StgRec *arg0);
 extern s32 D_8011A8D0[];
 extern s32 D_8011A904[];
 void Stg_step_model_row_halfword_script_pair_2A_40_b(void *, void *);
@@ -174,7 +174,7 @@ void St0b_on_part_4_destroyed(StgRec *arg0);
 void St0b_free_multi_part_actor_and_child_70B0(void *arg0);
 void St0b_init_actor_anim_0_mode_1(StgRec *arg0, s32 *arg1);
 void St0b_step_drift_x_and_up(StgRec *arg0, s32 *arg1);
-void func_80107298(StgRec *arg0, s32 *arg1);
+void St0b_idle_drift_actor_3(StgRec *arg0, s32 *arg1);
 extern u32 D_8011B170[];
 void Stg_near_actor_run(ObjHdr *arg0);
 void Stg_near_actor_release(StgRec *arg0);
@@ -311,10 +311,10 @@ void St0b_step_lake_sway_phase_3(StgRec *actor);
 void Stg_start_animation_0(StgRec *arg0);
 extern u32 D_8011B610[];
 void Stg_dispatch_homing_shot_state(ObjHdr *arg0);
-void func_8010F0FC(StgRec *arg0);
+void Stg_idle_homing_shot_2(StgRec *arg0);
 void Stg_play_sound_144_at_pos(StgRec *arg0);
 void Stg_homing_shot_launch_sound_141(StgRec *arg0);
-void func_8010F158(StgRec *arg0);
+void Stg_idle_homing_shot_sound_0(StgRec *arg0);
 void Stg_homing_shot_delayed_sound_142(StgRec *arg0);
 void St0b_spawn_kind5_effect_at_pos_F1B4(StgRec *arg0);
 void St0b_spawn_kind5_effect_at_pos_F1D4(StgRec *arg0);
@@ -1302,9 +1302,8 @@ void Stg_scroll_vram_strips(StgRec *obj) {
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", Stg_scroll_vram_strips);
 #endif
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_801183FC(StgRec *unused) {}
+/* Slot 0 of the turn z offset xplus table D_8011C40C returns without updating the record. */
+void Stg_idle_turn_z_offset_xplus_0(StgRec *unused) {}
 
 /* f38.x += 2 and f38.y -= 1; when f38.y is then -100, f09++. */
 void Stg_turn_z_offset_slide_xplus_up(StgRec *rec) {
@@ -1318,9 +1317,8 @@ void Stg_turn_z_offset_slide_xplus_up(StgRec *rec) {
     }
 }
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80118448(StgRec *unused) {}
+/* Slot 2 of the turn z offset xplus table D_8011C40C returns without updating the record. */
+void Stg_idle_turn_z_offset_xplus_2(StgRec *unused) {}
 
 /* f38.x -= 2 and f38.y += 1; when f38.y is then 0, f09 = 0. */
 void Stg_turn_z_offset_return_xminus_down(StgRec *rec) {
@@ -1342,9 +1340,8 @@ void Stg_dispatch_turn_z_offset_xplus_phase(StgRec *obj) {
     PS1_FN(StgFn, D_8011C40C[obj->f09])(obj);
 }
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_801184B8(StgRec *unused) {}
+/* Slot 0 of the turn z offset xminus table D_8011C41C returns without updating the record. */
+void Stg_idle_turn_z_offset_xminus_0(StgRec *unused) {}
 
 /* f09 phase 1 of the turn object's variant 1 (D_8011C41C[1]), the mirror of Stg_turn_z_offset_slide_xplus_up: each
  * tick slides the offset f38 left and down (x -= 2, y += 1; negative Y is up); when y reaches 100 f09++ moves on
@@ -1362,9 +1359,8 @@ void Stg_turn_z_offset_slide_xminus_down(StgRec *r) {
     }
 }
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80118504(StgRec *unused) {}
+/* Slot 2 of the turn z offset xminus table D_8011C41C returns without updating the record. */
+void Stg_idle_turn_z_offset_xminus_2(StgRec *unused) {}
 
 /* f38.x += 2 and f38.y -= 1; when f38.x is then 0, f09 = 0. */
 void Stg_turn_z_offset_return_xplus_up(StgRec *rec) {
@@ -1382,9 +1378,8 @@ void Stg_dispatch_turn_z_offset_xminus_phase(StgRec *obj) {
     PS1_FN(StgFn, D_8011C41C[obj->f09])(obj);
 }
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80118578(void) {}
+/* Stg_turn_z_unless_mode_0 calls this empty hook when the mode byte is zero. */
+void Stg_idle_turn_z_mode_0(void) {}
 
 /* The halfword at 0x0C += 0x11 (over the byte fields f0C/f0D: the computed-pair store of the pair read, user 2026-11-24): the Z angle
  * the kind runner Stg_turn_z_variant_update passes to RotMatrixZ. The same code as st0c Stg_turn_z_step (m7-stgapply57 r1, the m7-stgpair8 r1 proposal). */
@@ -1393,10 +1388,10 @@ void Stg_turn_z_step(StgRec *rec) {
 }
 
 void Stg_turn_z_step(StgRec *arg0);
-/* When f09 is 0 it calls func_80118578(); otherwise Stg_turn_z_step(r). */
+/* When f09 is 0 it calls Stg_idle_turn_z_mode_0(); otherwise Stg_turn_z_step(r). */
 void Stg_turn_z_unless_mode_0(StgRec *r) {
     if (r->f09 == 0) {
-        func_80118578();
+        Stg_idle_turn_z_mode_0();
     } else {
         Stg_turn_z_step(r);
     }

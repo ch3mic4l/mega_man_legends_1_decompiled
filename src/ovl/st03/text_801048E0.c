@@ -52,12 +52,12 @@ void St03_spawn_actor_list_12_4F58_1(TitleCtl *h);
 u8 *Pool_take_class20_actor(void);
 void St03_spawn_kind_09_actor_4F7C_0(TitleCtl *h);
 void St03_spawn_actor_list_15_4F7C_2(TitleCtl *h);
-void func_80101158(TitleCtl *arg0);
+void St03_idle_area_entry_4FA0_0(TitleCtl *arg0);
 void St03_spawn_actor_list_15_4FA0_2(TitleCtl *h);
 void St03_spawn_actor_list_17_4FC4_0(TitleCtl *h);
 void Stg_area_spawn_list_18_once(TitleCtl *h);
 void St03_spawn_actor_list_19_4FC4_2(TitleCtl *h);
-void func_801012BC(TitleCtl *arg0);
+void St03_idle_area_entry_4FE8_0(TitleCtl *arg0);
 void St03_spawn_actor_list_13_4FE8_1(TitleCtl *h);
 void St03_spawn_actor_list_15_4FE8_2(TitleCtl *h);
 void St03_spawn_actor_list_1A_500C_0(TitleCtl *h);
@@ -84,7 +84,7 @@ extern u32 D_801166A8[];
 void Stg_dispatch_f04_b(StgRec *obj);
 extern u32 D_801166B4[];
 void Stg_dispatch_f04_c(StgRec *obj);
-void func_801048D8(StgHdlRec *arg0);
+void St03_idle_flag_45_scene_cue(StgHdlRec *arg0);
 extern u8 D_800C4C48[];
 extern SVECTOR D_80100108;
 
@@ -239,8 +239,8 @@ void St03_step_skippable_scene_end_flag_45(StgHdlRec *scene) {
     }
 }
 
-/* No-op handler; leaves the supplied record unchanged. */
-void func_80104CFC(StgHdlRec *scene) {}
+/* St03_init_skip_52A_scene_scripts_and_actors installs D_80116810, whose cue rows share this empty callback. */
+void St03_idle_flag_52A_scene_cue(StgHdlRec *scene) {}
 
 void func_8001F158(void);
 extern u32 D_800C4C6C[];

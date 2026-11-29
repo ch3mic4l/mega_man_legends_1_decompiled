@@ -1133,8 +1133,8 @@ void Stg_finish_uptown_reload_scene(StgRec *scene) {
     }
 }
 
-/* Empty: the body does nothing. */
-void func_80102320(StgRec *r) {}
+/* The first two rows in fade cue table D_801132EC share this empty callback. */
+void St08_idle_fade_cue(StgRec *r) {}
 
 
 /* State byte f06. 0: Fade_start_task(0xA), f06 = 1. 1: when D_80098A72 is 0 it calls func_8001F158(). */

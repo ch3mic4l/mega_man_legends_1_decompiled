@@ -32,3 +32,9 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `Shl06Rec +0x01 (text.c)` | `pool_id` (was `pad1`) | field | Shl06_initialize_spread_shots passes Pool_take_child_effect_slot results to Shl06_copy_shot. The allocator uses D_800BFB20; Pool_reset_actor_pools clears the bank and writes 0x10 OR slot index at byte 1. Ruling 1: initialized by the full-bank clear and subsequent byte store, not padding. |
+
+### m7-namepass4 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `shl_06 0x800D8CB8` | `Shl06_shot_launch_nop` (was `func_800D8CB8`) | func | Behaviour: Shl06_launch_shot passes the shot and its rotation matrix to this empty hook before registering collision. |

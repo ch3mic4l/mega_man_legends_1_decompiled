@@ -5,3 +5,4 @@ Shl04_register_follow_collision = 0x800D89F8; // type:func
 Shl04_state_handlers = 0x800D8C44;
 Stg_dispatch_state = 0x800D8804; // type:func
 Shl04_update_follow_matrix = 0x800D8AE4; // type:func
+Shl04_follow_contact_nop = 0x800D8ADC; // type:func

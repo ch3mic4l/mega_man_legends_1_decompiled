@@ -59,7 +59,7 @@ s32 func_8001A050(s32 arg0, StgPos *arg1);
 extern u32 D_80137DA0;
 void Title_step_actor_shift_z_and_sound_111(TitleCtl *h);
 void Title_open_message_05_and_release_actor(TitleCtl *h);
-void func_80101220(TitleCtl *arg0);
+void St05_idle_title_message_cue_1(TitleCtl *arg0);
 void Title_open_message_0E_and_cue_paprika(TitleCtl *h);
 void Model_rows_copy_with_delta(u32, u32, s32);
 s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
@@ -67,7 +67,7 @@ extern s8 D_8012E45C;
 extern s8 D_8012E45D;
 void Title_open_message_08_and_apply_model_cues(TitleCtl *h);
 void Stg_run_row_handler(StgHdlRec *arg0);
-void func_801016E8(TitleCtl *arg0);
+void St05_idle_shared_title_cue(TitleCtl *arg0);
 u8 *Pool_take_class20_actor(void);
 u8 *Pool_take_class40_actor(void);
 void func_80030150(s32 *, s16 *);
@@ -140,7 +140,7 @@ extern u8 D_80137DE0[];
 void St05_draw_title_loader_background_tile(void);
 extern u32 D_8012EF08[];
 void Stg_dispatch_f04(StgRec *arg0);
-void func_80103558(TitleCtl *arg0);
+void St05_idle_intro_cue_0(TitleCtl *arg0);
 void St05_select_cursor_cue_scripts(s32);
 void func_801037CC(u8 *);
 void St05_step_intro_cursor_cues(TitleCtl *h);
@@ -152,8 +152,8 @@ extern u8 D_8012EF28[0x14];
 void St05_release_effect_pool_and_spawn_intro_actor(TitleCtl *arg0);
 extern u8 D_8012EF3C[];
 void St05_spawn_intro_actor_on_cue(TitleCtl *h);
-void func_80103734(TitleCtl *arg0);
-void func_8010373C(TitleCtl *arg0);
+void St05_idle_intro_cue_5(TitleCtl *arg0);
+void St05_idle_intro_cue_6(TitleCtl *arg0);
 typedef struct {
     u16 cur;        /* 0x00 */
     u16 prev;       /* 0x02, also the global D_80137E02 */
@@ -246,7 +246,7 @@ void St05_spawn_area_list_08_once(TitleCtl *h);
 void St05_spawn_area_lists_07_18(TitleCtl *h);
 void St05_spawn_actor_list_0B_0854_2(TitleCtl *arg0);
 void St05_spawn_actor_list_0B_0868_2(TitleCtl *arg0);
-void func_8010729C(TitleCtl *arg0);
+void St05_idle_area_entry_0868_4(TitleCtl *arg0);
 void St05_spawn_actor_list_0C_087C_2(TitleCtl *arg0);
 void St05_spawn_area_lists_0C_19(TitleCtl *arg0);
 void St05_spawn_area_lists_0E_19(TitleCtl *arg0);
@@ -1256,8 +1256,8 @@ step:
     }
 }
 
-/* Empty stage handler; returns without reading or changing state. */
-void func_8011B52C(StgRec *obj) {}
+/* Slot 2 of the downtown attack table D_80131998 returns without updating the record. */
+void St05_idle_downtown_attack_2(StgRec *obj) {}
 
 #ifdef NON_MATCHING
 /* Blends the actor's heading, moves it to a table position, then turns toward
@@ -1356,8 +1356,8 @@ void St05_step_dash_to_point_face_player(StgRec *obj) {
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", St05_step_dash_to_point_face_player);
 #endif
 
-/* Empty stage handler; returns without reading or changing state. */
-void func_8011B8F0(StgRec *obj) {}
+/* Slot 4 of the downtown attack table D_80131998 returns without updating the record. */
+void St05_idle_downtown_attack_4(StgRec *obj) {}
 
 void Camera_set_shake_from_distance(s32 power, u32 near, u32 far, s16 *pos);
 
@@ -4199,8 +4199,8 @@ void St05_defer_record_10C_free_0E74(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
-/* Empty stage handler; returns without reading or changing state. */
-void func_80120E94(StgRec *obj) {}
+/* Slot 3 of the track actor table D_80132124 returns without updating the record. */
+void Stg_idle_track_actor_3(StgRec *obj) {}
 
 void Stg_cell_select_next(StgRec *);
 
@@ -6704,8 +6704,8 @@ void St05_clear_carry_links_and_free(StgRec *obj) {
     func_800318D8((u8 *)obj);
 }
 
-/* Empty stage handler; returns without reading or changing state. */
-void func_80125C84(StgRec *obj) {}
+/* Slot 2 of the placed hit spin actor table D_801323AC returns without updating the record. */
+void St05_idle_placed_hit_spin_actor_2(StgRec *obj) {}
 
 /* Calls func_80051B68(rec, 1, -1, 0), calls rsin and rcos on f56 and drops the results, then registers a copy of the position with y lowered
  * by 0x50 through func_800341BC (0x80, 0, 0x8000, f01, the word +0xBC, 0x08880000, 0, 0x80) and clears the word fBC. */
@@ -6828,8 +6828,8 @@ void St05_dispatch_f0C_handler_b(StgRec *obj) {
     PS1_FN(StgFn, D_801323E4[obj->f0C])(obj);
 }
 
-/* Empty stage handler; returns without reading or changing state. */
-void func_80126034(StgRec *obj) {}
+/* Slot 0 of the hit spin table D_801323CC returns without updating the record. */
+void St05_idle_hit_spin_0(StgRec *obj) {}
 
 /* Decelerate the Downtown actor after the hit-spin cue.
  * Advance the hit response when speed is low, play cue 0x18B
@@ -7439,11 +7439,11 @@ void Stg_block_pair_cycle_step(StgRec *obj) {
     } while (i < 2);
 }
 
-/* Empty stage handler; returns without reading or changing state. */
-void func_801272A0(StgRec *obj) {}
+/* Slot 2 of the block pair table D_80132408 returns without updating the record. */
+void Stg_idle_block_pair_2(StgRec *obj) {}
 
-/* Empty stage handler; returns without reading or changing state. */
-void func_801272A8(StgRec *obj) {}
+/* Slot 3 of the block pair table D_80132408 returns without updating the record. */
+void Stg_idle_block_pair_3(StgRec *obj) {}
 
 extern u32 D_80137618[];
 
@@ -7631,11 +7631,11 @@ void Stg_tile_cube_restore(StgRec *obj) {
     obj->f08 = 1;
 }
 
-/* Empty stage handler; returns without reading or changing state. */
-void func_801278C8(StgRec *obj) {}
+/* Slot 5 of the tile cube table D_80137618 returns without updating the record. */
+void Stg_idle_tile_cube_5(StgRec *obj) {}
 
-/* Empty stage handler; returns without reading or changing state. */
-void func_801278D0(StgRec *obj) {}
+/* Slot 6 of the tile cube table D_80137618 returns without updating the record. */
+void Stg_idle_tile_cube_6(StgRec *obj) {}
 
 extern u32 D_80137644[];
 
@@ -9032,8 +9032,8 @@ void Stg_group_release_members(StgRec *obj) {
     Pool_defer_classE0_free((u8 *)obj);
 }
 
-/* Empty stage handler; returns without reading or changing state. */
-void func_80129DCC(StgRec *obj) {}
+/* Slot 3 of the route group table D_80137744 returns without updating the record. */
+void Stg_idle_route_group_3(StgRec *obj) {}
 
 extern u8 D_80138008[];
 

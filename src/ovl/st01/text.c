@@ -125,14 +125,17 @@ void Stg_title_start_sound(TitleCtl *ctl) {
     }
 }
 
-/* Empty: the body does nothing. */
-void func_801002BC(TitleCtl *ctl) {}
+/* Slot 1 of the title entry table D_80100F08 returns without updating the record. */
+void St01_idle_title_entry_1(TitleCtl *ctl) {}
 
-void func_801002C4(TitleCtl *ctl) {}
+/* Slot 2 of the title entry table D_80100F08 returns without updating the record. */
+void St01_idle_title_entry_2(TitleCtl *ctl) {}
 
-void func_801002CC(TitleCtl *ctl) {}
+/* Slot 3 of the title entry table D_80100F08 returns without updating the record. */
+void St01_idle_title_entry_3(TitleCtl *ctl) {}
 
-void func_801002D4(TitleCtl *ctl) {}
+/* Slot 4 of the title entry table D_80100F08 returns without updating the record. */
+void St01_idle_title_entry_4(TitleCtl *ctl) {}
 
 void func_801002DC(void) {}
 
@@ -250,8 +253,8 @@ void func_8010049C(TitleCtl *ctl) {
     }
 }
 
-/* Empty: the body does nothing. */
-void func_801006A0(StgRec *rec) {}
+/* Slot 0 of the title sprite table D_80100F8C returns without updating the record. */
+void St01_idle_title_sprite_0(StgRec *rec) {}
 
 /* The sprite object's slide animation (state f0A = 0..3): 0 starts it, 1 and 2 count f0C/f0D down and move pos.x / pos.y one
  * step each time they reach zero, 3 waits out f0C and then calls func_80031824. */

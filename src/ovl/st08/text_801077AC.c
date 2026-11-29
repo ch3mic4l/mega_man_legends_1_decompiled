@@ -106,7 +106,7 @@ void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 void Fade_start_task(u32);
 void St08_step_scene_script_skippable(StgRec *arg0);
-void func_80102320(StgRec *arg0);
+void St08_idle_fade_cue(StgRec *arg0);
 void func_8001F158();
 extern s16 D_80098A72;
 void St08_fade_and_advance_scene_script(StgRec *arg0);
@@ -1478,8 +1478,8 @@ void St08_defer_record_10C_free_9B1C(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
-/* Empty: the body does nothing. */
-void func_80109B3C(StgRec *r) {}
+/* Slot 3 of the track actor table D_80113FC4 returns without updating the record. */
+void Stg_idle_track_actor_3(StgRec *r) {}
 
 void Stg_cell_select_next(StgRec *);
 /* Track actor step 0: takes the next cell of its track (Stg_cell_select_next) and goes to step 1 (Stg_track_actor_move). */
@@ -1949,8 +1949,8 @@ void St08_init_eighth_scale_actor(StgRec *r, u32 unused) {
     r->f08 = r->f08 + 1;
 }
 
-/* Empty: the body does nothing. */
-void func_8010A8E8(StgRec *h, u32 unused) {}
+/* Slot 1 of the eighth scale actor table D_80113FE0 returns without updating the record. */
+void St08_idle_eighth_scale_actor_1(StgRec *record, u32 unused) {}
 
 /* One-call wrapper: func_800318D8(rec). */
 void St08_defer_record_10C_free_A8F0(StgRec *h, u32 unused) {

@@ -13,3 +13,10 @@ all existing comments remain unchanged; no names-table row was added.
 `support func_801D8704` is MATCHING using the existing `SupCmd` layout. The naming pass adds a short comment identifying the second SUPPORT model initializer and its timer, and names the pointer argument `record` and the typed local `cmd`; `fix_x`, `fix_y` and `fix_z` already describe their roles. The existing long behavior comment is retained. The model identity and the shared timer's wider meaning are not established, so no global or field is renamed.
 
 `Support_model_b_init` remains a proposed row in `docs/naming.md`: a rename would change `src/pc/functest/support_func_801D8704.c`, outside the assigned source pool. The existing equivalence fixture remains registered and unchanged for the orchestrator's final tests. No other pool function was promoted or renamed.
+
+## m7-namepass4 r1
+
+| Address | Name | Evidence |
+|---|---|---|
+| `support 0x801D86BC` | `Support_model_a_idle` (was `func_801D86BC`) | Behaviour: Support_model_a_handlers selects this empty callback in slot 2, after the init and animate entries. |
+| `support 0x801D881C` | `Support_model_b_idle` (was `func_801D881C`) | Behaviour: Support_model_b_handlers selects this empty callback in slot 2, after the init and animate entries. |

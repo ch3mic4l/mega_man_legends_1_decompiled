@@ -465,7 +465,8 @@ void St0c_spawn_list_set_FF_C7A8_0(StgRec *rec) {
     }
 }
 
-void func_80100FA4(StgRec *rec) {}
+/* Area step table D_8010C7A8 selects this empty list handler in slot 1. */
+void St0c_idle_area_entry_C7A8_1(StgRec *rec) {}
 
 /* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010CB40 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void St0c_spawn_list_set_FF_C7B8_0(StgRec *obj) {
@@ -475,7 +476,8 @@ void St0c_spawn_list_set_FF_C7B8_0(StgRec *obj) {
     }
 }
 
-void func_80100FF8(StgRec *rec) {}
+/* Area step table D_8010C7B8 selects this empty list handler in slot 1. */
+void St0c_idle_area_entry_C7B8_1(StgRec *rec) {}
 
 /* Starts transition 0x1E if flag 0x30 is clear. When the flag is
  * set, clears the count for IDX slot 0x19D and applies the scene flags. */
