@@ -31,3 +31,4 @@ Part of `docs/naming-log.md` (split by tools/namingsplit.py, m7-namesplit1): the
 | `st0f 0x8010052C` | `St0f_idle_area_entry_4D44_1` (was `func_8010052C`) | Behaviour: Slot 1 of the area list table D_80104D44 returns without spawning a list. |
 | `st0f 0x80100630` | `St0f_idle_area_entry_4D54_1` (was `func_80100630`) | Behaviour: Slot 1 of the area list table D_80104D54 returns without spawning a list. |
 | `st0f 0x80100734` | `St0f_idle_area_entry_4D64_1` (was `func_80100734`) | Behaviour: Slot 1 of the area list table D_80104D64 returns without spawning a list. |
+| `st0f 0x80100838` | `St0f_idle_area_entry_4D74_1` (was `func_80100838`) | Behaviour: Slot 1 of the area list table D_80104D74 returns without spawning a list. |

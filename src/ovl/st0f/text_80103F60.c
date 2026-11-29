@@ -52,7 +52,7 @@ void St0f_spawn_list_set_FF_4D54_2(s32 *h);
 void St0f_idle_area_entry_4D64_1(s32 *h);
 extern u8 D_80105890[];
 void St0f_spawn_list_set_FF_4D64_2(s32 *h);
-void func_80100838(s32 *h);
+void St0f_idle_area_entry_4D74_1(s32 *h);
 void St0f_spawn_list_set_FF_4D74_2(s32 *h);
 extern u8 D_80105898[];
 void St0f_spawn_list_set_FF_4D84_2(s32 *h);

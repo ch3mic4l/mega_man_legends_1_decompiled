@@ -125,3 +125,4 @@ St0f_idle_area_entry_4D34_1 = 0x80100458; // type:func
 St0f_idle_area_entry_4D44_1 = 0x8010052C; // type:func
 St0f_idle_area_entry_4D54_1 = 0x80100630; // type:func
 St0f_idle_area_entry_4D64_1 = 0x80100734; // type:func
+St0f_idle_area_entry_4D74_1 = 0x80100838; // type:func
