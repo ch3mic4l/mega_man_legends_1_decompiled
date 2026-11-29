@@ -479,8 +479,9 @@ void St00_cue_child_mode_A(TitleCtl *c) {
     }
 }
 
-/* Empty body; does nothing. */
-void func_8010178C(TitleCtl *c) {
+/* The second scene table (D_8011BA4C) selects this callback for selectors 0 and 0x12.
+ * The script counts the frames in this row without changing any actor here. */
+void St00_idle_scene2_cue_12(TitleCtl *scene) {
 
 }
 
@@ -516,8 +517,9 @@ void St00_step_scene2_cue_15_slot1_mode_2(TitleCtl *c) {
     }
 }
 
-/* Empty body; does nothing. */
-void func_8010183C(TitleCtl *c) {
+/* The second scene table (D_8011BA4C) selects this callback for selectors 0 and 0x16.
+ * The script counts the frames in this row without changing any actor here. */
+void St00_idle_scene2_cue_16(TitleCtl *scene) {
 
 }
 
@@ -531,8 +533,9 @@ void Title_step_cue_17_reset_actor_states(TitleCtl *scene) {
     }
 }
 
-/* Empty body; does nothing. */
-void func_80101880(TitleCtl *c) {
+/* The second scene table (D_8011BA4C) selects this callback for selectors 0 and 0x18.
+ * The script counts the frames in this row without changing any actor here. */
+void St00_idle_scene2_cue_18(TitleCtl *scene) {
 
 }
 
@@ -710,8 +713,9 @@ void Stg_ruin_scene_spawn_effects(TitleCtl *ctl) {
     }
 }
 
-/* Empty body; does nothing. */
-void func_80101D80(TitleCtl *c) {
+/* The ruin scene table (D_8011BE44) selects this callback for selectors 0 and 0x02.
+ * The script counts the frames in this row without changing any actor here. */
+void St00_idle_ruin_scene_cue_02_group0(TitleCtl *scene) {
 
 }
 
@@ -795,8 +799,9 @@ void Title_cue_reset_actor_state_c(TitleCtl *c) {
     }
 }
 
-/* Empty body; does nothing. */
-void func_80101F74(TitleCtl *c) {
+/* The ruin scene table (D_8011BE44) selects this callback for selectors 1 and 0x02.
+ * The script counts the frames in this row without changing any actor here. */
+void St00_idle_ruin_scene_cue_02_group1(TitleCtl *scene) {
 
 }
 
