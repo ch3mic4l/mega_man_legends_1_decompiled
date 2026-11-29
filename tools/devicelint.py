@@ -3460,6 +3460,15 @@ def promotion_casts(fn, macros):
             yield fn.src.line(fn.lo + m.start()), "hand pointer cast outside a registered split accessor: " + site
 
 
+def multiline_marker(src, name):
+    """Location and intended classes for a split-line comment attached to this function."""
+    _, hs, _, _, gap = src.funcs[name]
+    match = re.search(r"/\*\s*FAKEMATCH\(([^)*]*)\)(?:(?!\*/).)*\*/\s*\Z", src.text[gap:hs], re.S)
+    if match and "\n" in match[0].rstrip():
+        return src.line(gap + match.start()), {c.strip() for c in match[1].split(",")}
+    return None, set()
+
+
 def promotion_forms(old, new, include_dir, only=None):
     """The promotion checks shared by both range commands and the working-tree sweep."""
     if "FAKEMATCH" not in new and not SCALAR_WALK.search(new):
@@ -3472,18 +3481,20 @@ def promotion_forms(old, new, include_dir, only=None):
         prev.include_dir = include_dir
     old_marks = fakematch.marked(old) if prev else {}
     out = []
-    for name, (_, hs, lo, hi, gap) in src.funcs.items():
+    for name, (_, _, lo, hi, _) in src.funcs.items():
         if only is not None and name not in only:
             continue
-        mark = re.search(r"/\*\s*FAKEMATCH\((?:(?!\*/).)*\*/\s*\Z", src.text[gap:hs], re.S)
-        if mark and "\n" in mark[0].rstrip() and name not in marks:
-            out.append((src.line(gap + mark.start()), name, "D17", "FAKEMATCH marker must be on one line"))
-        if fakematch.SPLIT in marks.get(name, ()):
+        marker_line, classes = (None, marks[name]) if name in marks else multiline_marker(src, name)
+        if marker_line:
+            out.append((marker_line, name, "D17", "FAKEMATCH marker must be on one line"))
+        if fakematch.SPLIT in classes:
             macros = fakematch.split_macros(include_dir)
             fn = Fn(src, name, {})
             prior = collections.Counter()
-            if prev and name in prev.funcs and fakematch.SPLIT in old_marks.get(name, ()):
-                prior.update(msg for _, msg in promotion_casts(Fn(prev, name, {}), macros))
+            if prev and name in prev.funcs:
+                old_classes = old_marks[name] if name in old_marks else multiline_marker(prev, name)[1]
+                if fakematch.SPLIT in old_classes:
+                    prior.update(msg for _, msg in promotion_casts(Fn(prev, name, {}), macros))
             for line, msg in promotion_casts(fn, macros):
                 if prior[msg]:
                     prior[msg] -= 1

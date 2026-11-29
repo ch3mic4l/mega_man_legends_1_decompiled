@@ -39,6 +39,14 @@ def test_typed_access_and_registered_accessor():
     assert lint.promotion_forms(None, text, lint.DEFAULT_INCLUDE) == []
 
 
+def test_multiline_split_marker_still_checks_hand_cast():
+    text = source("use((Entry *)bytes);", MARK.replace("word read", "word\n read"))
+    findings = lint.promotion_forms(None, text, lint.DEFAULT_INCLUDE)
+    assert [(line, name, rule) for line, name, rule, _ in findings] == [(4, "check", "D17"), (8, "check", "D17")]
+    assert "one line" in findings[0][3] and "hand pointer cast" in findings[1][3]
+    assert lint.promotion_forms(text, source("use((Entry *)bytes);"), lint.DEFAULT_INCLUDE) == []
+
+
 def test_range_counts_only_added_casts():
     line = "use((Entry *)bytes);"
     before = source(line)
