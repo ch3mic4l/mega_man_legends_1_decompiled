@@ -1,6 +1,8 @@
 #include "launcher.h"
+#include "../sdl/app_identity.h"
 
 #include <SDL3/SDL.h>
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -59,12 +61,52 @@ bool test_labels()
     return label_is(config, 14, 0, "Z");
 }
 
+// The window icon: a blue square with white MML1 centred (the letters' bounding box).
+bool test_icon()
+{
+    SDL_Surface *icon = pc_app_icon_create();
+    if (!icon || icon->w != 128 || icon->h != 128) {
+        std::fprintf(stderr, "pc-launcher-demo: icon: %s\n", icon ? "not 128x128" : SDL_GetError());
+        SDL_DestroySurface(icon);
+        return false;
+    }
+    int left = icon->w, right = -1, top = icon->h, bottom = -1;
+    bool colours = true;
+    for (int y = 0; y < icon->h; ++y) {
+        for (int x = 0; x < icon->w; ++x) {
+            Uint8 r = 0, g = 0, b = 0, a = 0;
+            colours = SDL_ReadSurfacePixel(icon, x, y, &r, &g, &b, &a) && a == 255 && colours;
+            if (r == 255 && g == 255 && b == 255) {
+                left = std::min(left, x), right = std::max(right, x), top = std::min(top, y), bottom = std::max(bottom, y);
+            } else if (b <= r || b <= g) {
+                colours = false;    // neither white nor blue
+            }
+        }
+    }
+    SDL_DestroySurface(icon);
+    if (colours && right > left && std::abs(left - (127 - right)) <= 1 && std::abs(top - (127 - bottom)) <= 1 &&
+        right - left > 100)
+        return true;
+    std::fprintf(stderr, "pc-launcher-demo: icon text box %d..%d x %d..%d (colours %d)\n", left, right, top, bottom, colours);
+    return false;
+}
+
+bool test_identity()
+{
+    const char *name = SDL_GetAppMetadataProperty(SDL_PROP_APP_METADATA_NAME_STRING);
+    const char *id = SDL_GetAppMetadataProperty(SDL_PROP_APP_METADATA_IDENTIFIER_STRING);
+    if (name && id && !std::strcmp(name, "Mega Man Legends") && !std::strcmp(id, "Mega Man Legends"))
+        return true;
+    std::fprintf(stderr, "pc-launcher-demo: app name \"%s\", id \"%s\"\n", name ? name : "", id ? id : "");
+    return false;
+}
+
 int run_smoke(const fs::path &directory)
 {
     const auto disc = directory / "sample##disc.CUE";
     const auto bad = directory / "wrong.txt";
     const auto config_path = directory / "settings.ini";
-    if (!std::ofstream(disc).put('x') || !std::ofstream(bad) || !test_entry() || !test_labels())
+    if (!std::ofstream(disc).put('x') || !std::ofstream(bad) || !test_entry() || !test_labels() || !test_icon())
         return 1;
 
     struct Case {
@@ -107,6 +149,8 @@ int run_smoke(const fs::path &directory)
             std::fprintf(stderr, "pc-launcher-demo: %s result=%d: %s\n", test.script, result, err);
             return 1;
         }
+        if (!test_identity())
+            return 1;
         if (mode == "all-pages") {
             // Reset all cleared the saved START bindings (Return, south): their buttons show the defaults.
             if (!label_is(config, 0, 0, "K") || !label_is(config, 3, 0, "Return") || !label_is(config, 3, 1, "start"))
@@ -128,7 +172,7 @@ int run_smoke(const fs::path &directory)
             }
         }
     }
-    std::puts("pc-launcher-demo: PASS (pages, config, disc gating, picker, entry, capture, binding labels, keyboard, gamepad and Quit)");
+    std::puts("pc-launcher-demo: PASS (pages, config, disc gating, picker, entry, capture, binding labels, icon, app name, keyboard, gamepad and Quit)");
     return 0;
 }
 
