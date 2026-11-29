@@ -1121,9 +1121,11 @@ def extern_bounds(ast, rel, in_tree, types, main_syms, ovl_syms):
 # --- the lint -------------------------------------------------------------------------------------------
 
 def lint_files(root):
-    """Repo-relative paths of the files the lint reads: src/**/*.c (LOGO's is out of scope) and include/**/*.h."""
+    """Paths for literal checks, including the launcher C++ sources and its C API header."""
     src = [p for p in sorted((root / "src").rglob("*.c")) if "logo" not in p.relative_to(root / "src").parts[:1]]
-    return [*src, *sorted((root / "include").rglob("*.h"))]
+    launcher = root / "src/pc/launcher"
+    return [*src, *sorted((root / "include").rglob("*.h")), *sorted(launcher.glob("*.cpp")),
+            *sorted(launcher.glob("*.h"))]
 
 
 def literal_sites(root, only=None):
@@ -1495,6 +1497,11 @@ def main(argv=None):
         print(f"{f}:{line}: {text}" if line else f"{f}: {text}")
     for note in notes:
         print(note)
+    if only is None:
+        launcher_files = sorted(p.relative_to(root).as_posix() for p in (root / "src/pc/launcher").glob("*.cpp"))
+        if launcher_files:
+            print("pc-check: launcher addr/otmask checked; C-only compile and AST checks exclude "
+                  + ", ".join(launcher_files))
     bad = len(findings) + len(lint_findings)
     if bad:
         built = ("lint only" if args.lint_only else

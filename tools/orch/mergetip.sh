@@ -347,6 +347,18 @@ check_failed() {
   echo "CHECK FAILED${1:+ ($1)} in $LANE (merge staged, not committed; see $L)" | tee -a "$L"
   exit 1
 }
+# Read both modes so additions, removals, moves and re-pins all count. Explicit checkout uses the index pin.
+git diff --cached --raw --no-renames --ignore-submodules=none HEAD > "$S/gitlinks" 2>> "$L" \
+  || check_failed "submodule update: cannot inspect staged gitlinks"
+submodules_changed=0
+update_submodules() {
+  # Without --force, checkout retains compatible local patches and refuses to overwrite conflicting ones.
+  git submodule update --init --recursive --checkout >> "$L" 2>&1 < /dev/null
+}
+if grep -qE '^(:160000 |:[0-9]{6} 160000 )' "$S/gitlinks"; then
+  submodules_changed=1
+  update_submodules || check_failed "submodule update: git submodule update --init --recursive --checkout"
+fi
 { nice .venv/bin/python configure.py --version us $FS && nice ninja -j16 && nice ninja -j16 expected && nice make check && nice make pc-check; } >> "$L" 2>&1 \
   || check_failed
 # The pc target caps Ninja and SDL3 at 16 jobs and builds pc_game for the release tests below.
@@ -357,7 +369,14 @@ nice make pc >> "$L" 2>&1 || check_failed "make pc"
 # tree back to master's HEAD, nothing committed), the failing ids in the log and the wake line; the tip stays open for the orchestrator
 if ! nice .venv/bin/python tools/orch/mergetests.py --base HEAD --failed "$S/mt.failed" >> "$L" 2>&1 < /dev/null; then
   ids=$(tr '\n' ' ' < "$S/mt.failed" 2>/dev/null | cut -c1-300)
-  if git merge --abort >> "$L" 2>&1; then ab="merge aborted, nothing committed"; else ab="git merge --abort failed: merge left staged"; fi
+  if git merge --abort >> "$L" 2>&1; then
+    ab="merge aborted, nothing committed"
+    if [ "$submodules_changed" = 1 ] && ! update_submodules; then
+      ab="$ab; submodule restore failed: run git submodule update --init --recursive --checkout"
+    fi
+  else
+    ab="git merge --abort failed: merge left staged"
+  fi
   echo "CHECK FAILED (pytest: ${ids:-no ids}) in $LANE ($ab; the tip stays open; see $L)" | tee -a "$L"
   exit 1
 fi

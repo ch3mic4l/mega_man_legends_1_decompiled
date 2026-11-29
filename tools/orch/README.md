@@ -4,6 +4,12 @@ Moved here from the untracked `.team/orch/` on 2026-11-15 (user: commit the tool
 Their state and logs stay in `.team/orch/` (gitignored): `pending-merges.txt`, `held-tips.txt`, `merge.log`, `mergetip.log`,
 `followups.txt`, `pytest-times.tsv`, `gateN.log`. Rows in `docs/commands.md`.
 
+When the staged merge adds, moves, removes or re-pins a gitlink, `mergetip.sh` runs
+`git submodule update --init --recursive --checkout` before building. An update failure leaves the merge staged and holds the tip.
+For a hand merge, run the same command from the repository root after staging the resolutions and before running build checks.
+The gate accepts a committed hand merge and updates submodules after checking its index and ordinary files against HEAD.
+The checkout preserves compatible local patches, including those in `tools/maspsx`, and stops if a re-pin would overwrite them.
+
 | Script | What it does |
 |---|---|
 | `automerge.sh` | Loop over `pending-merges.txt` (`LANE SHA JOB MESSAGE`): when the lane-tip farm test JOB passes, merge with `mergetip.sh`. Exits after the first merge, failed merge (the merge is left open for the orchestrator) or failed tip test; a failure moves its line to `pending-merges-failed.txt` and writes the event to `am-MMDD-HHMM.log`, which the AUTOMERGE wake reports; `mergetip.sh`'s exit 3 keeps the line for the next poll (m7-mergeguard1). Start: `(bash tools/orch/automerge.sh > LOG 2>&1 &)`. |

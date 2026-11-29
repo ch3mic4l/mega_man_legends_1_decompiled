@@ -5,10 +5,10 @@ local FIRST_VSYNC, LAST_VSYNC = 14899, 15499
 local ENVX_RESULT_PC, VOICE_BANK_PTR = 0x80072d44, 0x800908d0
 local VOICE_STRIDE, VOICES = 16, 24
 local ENDX_FIELD = 19          -- libsnd_probe.lua: snap endx (psx-spx ENDX voice bits).
-local PENDING_KON_FIELD = 1    -- Redux snapshot's pending KON (psx-spx SPU Key On).
+local PENDING_KON_FIELD = 1    -- Redux src/core/sstate.h: SPU channel field 1 (pending KON).
 local DECODER_PTR_FIELD = 8    -- libsnd_probe.lua: snapv cur (-1 when decoding stops).
 local VOICE_ON_FIELD = 10      -- libsnd_probe.lua: snapv on (zero when off).
-local NOISE_FIELD = 28         -- Redux snapshot's noise flag (psx-spx SPU Noise mode).
+local NOISE_FIELD = 28         -- Redux src/core/sstate.h: SPU channel field 28 (noise flag).
 local MIXER_ENVX_FIELD = 11    -- libsnd_probe.lua: snapv env (live mixer ENVX).
 
 local function terminal_voice(voice, mask, pb_each)
