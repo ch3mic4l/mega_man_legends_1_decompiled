@@ -1256,8 +1256,8 @@ step:
     }
 }
 
-/* Empty stage handler; returns without reading or changing state. */
-void func_8011B52C(StgRec *obj) {}
+/* Slot 2 of the downtown attack table D_80131998 returns without updating the record. */
+void St05_idle_downtown_attack_2(StgRec *obj) {}
 
 #ifdef NON_MATCHING
 /* Blends the actor's heading, moves it to a table position, then turns toward
@@ -1356,8 +1356,8 @@ void St05_step_dash_to_point_face_player(StgRec *obj) {
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", St05_step_dash_to_point_face_player);
 #endif
 
-/* Empty stage handler; returns without reading or changing state. */
-void func_8011B8F0(StgRec *obj) {}
+/* Slot 4 of the downtown attack table D_80131998 returns without updating the record. */
+void St05_idle_downtown_attack_4(StgRec *obj) {}
 
 void Camera_set_shake_from_distance(s32 power, u32 near, u32 far, s16 *pos);
 
@@ -4199,8 +4199,8 @@ void St05_defer_record_10C_free_0E74(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
-/* Empty stage handler; returns without reading or changing state. */
-void func_80120E94(StgRec *obj) {}
+/* Slot 3 of the track actor table D_80132124 returns without updating the record. */
+void Stg_idle_track_actor_3(StgRec *obj) {}
 
 void Stg_cell_select_next(StgRec *);
 
@@ -6704,8 +6704,8 @@ void St05_clear_carry_links_and_free(StgRec *obj) {
     func_800318D8((u8 *)obj);
 }
 
-/* Empty stage handler; returns without reading or changing state. */
-void func_80125C84(StgRec *obj) {}
+/* Slot 2 of the placed hit spin actor table D_801323AC returns without updating the record. */
+void St05_idle_placed_hit_spin_actor_2(StgRec *obj) {}
 
 /* Calls func_80051B68(rec, 1, -1, 0), calls rsin and rcos on f56 and drops the results, then registers a copy of the position with y lowered
  * by 0x50 through func_800341BC (0x80, 0, 0x8000, f01, the word +0xBC, 0x08880000, 0, 0x80) and clears the word fBC. */
@@ -6828,8 +6828,8 @@ void St05_dispatch_f0C_handler_b(StgRec *obj) {
     PS1_FN(StgFn, D_801323E4[obj->f0C])(obj);
 }
 
-/* Empty stage handler; returns without reading or changing state. */
-void func_80126034(StgRec *obj) {}
+/* Slot 0 of the hit spin table D_801323CC returns without updating the record. */
+void St05_idle_hit_spin_0(StgRec *obj) {}
 
 /* Decelerate the Downtown actor after the hit-spin cue.
  * Advance the hit response when speed is low, play cue 0x18B
