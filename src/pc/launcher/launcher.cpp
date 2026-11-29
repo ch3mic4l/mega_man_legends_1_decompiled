@@ -120,7 +120,7 @@ enum class Target {
     Disc, Display, Audio, Controls, Cards, Advanced, Browse, DiscFile,
     ScaleUp, Fullscreen, Filter, Fit, Monitor, Latency, Volume, Mute,
     Key, Pad, KeyDefault, ResetAll, Card1, Card2, Card2Path, Renderer, Software, Skip,
-    Start, Quit, Escape, Close, ReleaseDialog, CaptureKey, CapturePad, Count
+    Start, Quit, Escape, Close, QuitEvent, ReleaseDialog, CaptureKey, CapturePad, Count
 };
 
 // Demo scripts drive real ImGui mouse/key input over multiple frames. Widget rectangles are
@@ -146,6 +146,8 @@ public:
             steps = {Target::Start, Target::Quit};
         else if (std::strcmp(mode, "pending-dialog") == 0)
             steps = {Target::Browse, Target::Quit, Target::Escape, Target::Close, Target::ReleaseDialog, Target::Quit};
+        else if (std::strcmp(mode, "pending-dialog-quit") == 0)
+            steps = {Target::Browse, Target::QuitEvent};
         else if (std::strcmp(mode, "quit") == 0)
             steps = {Target::Quit};
         else if (std::strcmp(mode, "escape") == 0)
@@ -158,6 +160,33 @@ public:
 #endif
     }
 
+    ~Script()
+    {
+        if (joystick)
+            SDL_CloseJoystick(joystick);
+        if (joystick_id)
+            SDL_DetachVirtualJoystick(joystick_id);
+    }
+
+    bool attach_gamepad()
+    {
+        if (navigation != ImGuiKey_GamepadDpadDown)
+            return true;
+        SDL_VirtualJoystickDesc desc;
+        SDL_INIT_INTERFACE(&desc);
+        desc.type = SDL_JOYSTICK_TYPE_GAMEPAD;
+        desc.naxes = SDL_GAMEPAD_AXIS_COUNT;
+        desc.nbuttons = SDL_GAMEPAD_BUTTON_COUNT;
+        desc.name = "Launcher test gamepad";
+        joystick_id = SDL_AttachVirtualJoystick(&desc);
+        if (!joystick_id)
+            return false;
+        joystick = SDL_OpenJoystick(joystick_id);
+        return joystick != nullptr;
+    }
+
+    bool has_virtual_gamepad() const { return joystick != nullptr; }
+
     void send_sdl(SDL_Window *window, Target target)
     {
         SDL_Event event{};
@@ -169,6 +198,8 @@ public:
         } else if (target == Target::Close) {
             event.type = SDL_EVENT_WINDOW_CLOSE_REQUESTED;
             event.window.windowID = SDL_GetWindowID(window);
+        } else if (target == Target::QuitEvent) {
+            event.type = SDL_EVENT_QUIT;
         } else {
             event.type = SDL_EVENT_GAMEPAD_BUTTON_DOWN;
             event.gbutton.button = SDL_GAMEPAD_BUTTON_NORTH;
@@ -176,10 +207,10 @@ public:
         SDL_PushEvent(&event);
     }
 
-    void begin_frame(ImGuiIO &io, SDL_Window *window, const std::shared_ptr<Dialog> &dialog)
+    bool begin_frame(ImGuiIO &io, SDL_Window *window, const std::shared_ptr<Dialog> &dialog)
     {
         if (steps.empty())
-            return;
+            return true;
         ++frames;
         if (step < steps.size()) {
             const Target target = steps[step];
@@ -187,6 +218,11 @@ public:
             if (target == Target::Escape) {
                 io.AddKeyEvent(ImGuiKey_Escape, true);
                 ++step;
+            } else if (target == Target::QuitEvent) {
+                if (dialog && dialog->result == DialogResult::Waiting) {
+                    send_sdl(window, target);
+                    ++step;
+                }
             } else if (target == Target::ReleaseDialog) {
                 if (dialog && dialog->result == DialogResult::Waiting) {
                     dialog->result = DialogResult::Cancelled;
@@ -199,10 +235,9 @@ public:
                 send_sdl(window, target);
                 ++step;
             } else if (navigation != ImGuiKey_None) {
-                if (navigation == ImGuiKey_GamepadDpadDown)
-                    io.BackendFlags |= ImGuiBackendFlags_HasGamepad;
                 if (held != ImGuiKey_None) {
-                    io.AddKeyEvent(held, false);
+                    if (!set_navigation_key(io, held, false))
+                        return false;
                     held = ImGuiKey_None;
                     if (activating) {
                         activating = false;
@@ -217,7 +252,8 @@ public:
                         if (navigation == ImGuiKey_GamepadDpadDown && target == Target::Start && frames % 12 >= 8)
                             held = ImGuiKey_GamepadDpadRight;
                     }
-                    io.AddKeyEvent(held, true);
+                    if (!set_navigation_key(io, held, true))
+                        return false;
                 }
             } else if (phase == 0 && point.valid) {
                 click = point.position;
@@ -238,6 +274,7 @@ public:
             }
         }
         points.fill({});
+        return true;
     }
 
     void track(Target target)
@@ -254,6 +291,21 @@ public:
     bool invalid = false;
 
 private:
+    bool set_navigation_key(ImGuiIO &io, ImGuiKey key, bool down)
+    {
+        switch (key) {
+        case ImGuiKey_GamepadDpadDown:
+            return SDL_SetJoystickVirtualButton(joystick, SDL_GAMEPAD_BUTTON_DPAD_DOWN, down);
+        case ImGuiKey_GamepadDpadRight:
+            return SDL_SetJoystickVirtualButton(joystick, SDL_GAMEPAD_BUTTON_DPAD_RIGHT, down);
+        case ImGuiKey_GamepadFaceDown:
+            return SDL_SetJoystickVirtualButton(joystick, SDL_GAMEPAD_BUTTON_SOUTH, down);
+        default:
+            io.AddKeyEvent(key, down);
+            return true;
+        }
+    }
+
     struct Point {
         ImVec2 position;
         bool valid;
@@ -268,6 +320,8 @@ private:
     ImVec2 click{};
     ImGuiKey navigation = ImGuiKey_None, held = ImGuiKey_None;
     bool activating = false;
+    SDL_JoystickID joystick_id = 0;
+    SDL_Joystick *joystick = nullptr;
 };
 
 void text_wrapped(const char *text)
@@ -476,7 +530,8 @@ private:
                 dialog = std::make_shared<Dialog>(directory);
 #ifdef PC_LAUNCHER_TEST
                 const char *mode = SDL_getenv("MML_LAUNCHER_TEST");
-                if (!mode || std::strcmp(mode, "pending-dialog") != 0)
+                if (!mode || (std::strcmp(mode, "pending-dialog") != 0 &&
+                              std::strcmp(mode, "pending-dialog-quit") != 0))
 #endif
                 SDL_ShowOpenFileDialog(receive_dialog, new std::shared_ptr<Dialog>(dialog), window,
                                        filters, static_cast<int>(std::size(filters)), dialog->location.c_str(), false);
@@ -785,15 +840,17 @@ int pc_launcher_run(PcUserConfig *config, const char *config_path, char *err, si
     if (!config)
         return fail("Launcher needs a configuration", nullptr);
 
+    Session session;
     Script script;
     if (script.invalid)
         return fail("Unknown MML_LAUNCHER_TEST script", nullptr);
 
     constexpr auto flags = SDL_INIT_VIDEO | SDL_INIT_GAMEPAD;
-    Session session;
     session.sdl = SDL_InitSubSystem(flags);
     if (!session.sdl)
         return fail("SDL_Init", SDL_GetError());
+    if (!script.attach_gamepad())
+        return fail("Attach launcher test gamepad", SDL_GetError());
     session.window = SDL_CreateWindow("Mega Man Legends Launcher", 800, 520,
                                       SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_RESIZABLE);
     if (!session.window)
@@ -818,6 +875,8 @@ int pc_launcher_run(PcUserConfig *config, const char *config_path, char *err, si
     session.platform = ImGui_ImplSDL3_InitForSDLRenderer(session.window, session.renderer);
     if (!session.platform)
         return fail("Initialize ImGui SDL platform backend", nullptr);
+    if (script.has_virtual_gamepad())
+        ImGui_ImplSDL3_SetGamepadMode(ImGui_ImplSDL3_GamepadMode_AutoAll);
     session.graphics = ImGui_ImplSDLRenderer3_Init(session.renderer);
     if (!session.graphics)
         return fail("Initialize ImGui SDL renderer backend", nullptr);
@@ -835,8 +894,9 @@ int pc_launcher_run(PcUserConfig *config, const char *config_path, char *err, si
             if (shell.capture_event(event))
                 continue;
             ImGui_ImplSDL3_ProcessEvent(&event);
-            if (shell.closing_allowed() && (event.type == SDL_EVENT_QUIT ||
-                (event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED && event.window.windowID == SDL_GetWindowID(session.window))))
+            if (event.type == SDL_EVENT_QUIT ||
+                (event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED && shell.closing_allowed() &&
+                 event.window.windowID == SDL_GetWindowID(session.window)))
                 return PC_LAUNCHER_QUIT;
         }
         const float new_scale = std::max(1.0f, SDL_GetWindowDisplayScale(session.window) /
@@ -847,8 +907,12 @@ int pc_launcher_run(PcUserConfig *config, const char *config_path, char *err, si
         }
 
         ImGui_ImplSDLRenderer3_NewFrame();
+        if (!script.begin_frame(io, session.window, shell.pending_dialog()))
+            return fail("Set launcher test gamepad button", SDL_GetError());
+        // Publish virtual button changes before the ImGui backend polls for this frame.
+        if (script.has_virtual_gamepad())
+            SDL_UpdateJoysticks();
         ImGui_ImplSDL3_NewFrame();
-        script.begin_frame(io, session.window, shell.pending_dialog());
         ImGui::NewFrame();
         const int result = shell.draw(session.window, script);
         ImGui::Render();

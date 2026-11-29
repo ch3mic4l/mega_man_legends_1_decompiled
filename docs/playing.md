@@ -62,10 +62,10 @@ window close control leave the config file as it was.
 
 Use `--launcher` to open the launcher even with a disc argument or with Skip enabled.
 Holding Shift at startup also overrides Skip when the desktop driver exposes the startup
-modifier state. Use `--launcher` on desktops that report modifiers only after a window
-receives focus. An explicit `--chd` or `--cue` starts directly by default, and
-`--no-launcher` starts directly using the configured disc if needed. Headless runs go
-directly to the game.
+modifier state. Shift may go undetected if the game has no focused window, which is
+expected on Wayland. Use `--launcher` in that case. An explicit `--chd` or `--cue`
+starts directly by default. `--no-launcher` starts directly using the configured
+disc if needed. Headless runs go directly to the game.
 
 ## Config and saves
 

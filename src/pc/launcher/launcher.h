@@ -22,7 +22,8 @@ int pc_launcher_should_open(PcLauncherRequest request, int has_disc_argument, in
 int pc_launcher_shift_held(void);
 
 /* Edits the supplied settings, saving to config_path only on Start with a verified disc.
- * While a native picker is open, close the picker before quitting the launcher.
+ * While a native picker is open, launcher controls and window close are deferred.
+ * An SDL quit event still exits the launcher.
  * The standalone demo can pass NULL to suppress persistence.
  * Returns PC_LAUNCHER_START, PC_LAUNCHER_QUIT, or -1 with an error message. */
 int pc_launcher_run(PcUserConfig *config, const char *config_path, char *err, size_t size);
