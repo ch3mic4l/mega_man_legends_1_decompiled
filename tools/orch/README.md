@@ -10,6 +10,9 @@ The merge exit trap restores the original pins in existing checkouts and reappli
 This covers both a pytest abort and a held merge, whose index keeps the candidate pins for a hand resolution.
 For a hand merge, run `tools/maspsx-patch.sh revert` with the original patch set before merging. After staging the resolutions,
 run the submodule update above and `tools/maspsx-patch.sh apply` before running build checks.
+For a held merge, extract HEAD's original patches (for example, `git archive HEAD tools/maspsx-patches | tar -x -C DIR`), run
+`MASPSX_PATCH_DIR=DIR/tools/maspsx-patches tools/maspsx-patch.sh revert`, then update the submodules and apply the candidate patches
+as above.
 The gate does this after checking a committed hand merge's index and ordinary files against HEAD.
 Checkout preserves compatible local edits and stops if a re-pin would overwrite them.
 
