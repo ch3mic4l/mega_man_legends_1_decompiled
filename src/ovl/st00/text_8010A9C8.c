@@ -1372,8 +1372,9 @@ void St00_step_move_z_until_frame_3B(StgRec *rec) {
     }
 }
 
-/* Empty. */
-void func_8010CDA0(StgRec *rec) {
+/* Entry 12 of D_8011C440 leaves the record unchanged.
+ * The dispatcher can keep selecting this entry until its index changes. */
+void St00_idle_anim_10_sequence(StgRec *actor) {
 }
 
 extern u32 D_8011C440[];
@@ -1494,8 +1495,9 @@ void St00_move_x_minus_timed(StgRec *rec) {
     ((StgMove *)rec)->fix.x += -0x1B3BE; /* 0xFFFE4C42 */
 }
 
-/* Empty. */
-void func_8010D184(StgRec *rec) {
+/* Entry 3 of D_8011C47C leaves the record unchanged.
+ * The dispatcher can keep selecting this entry until its index changes. */
+void St00_idle_timed_x_motion(StgRec *actor) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011C47C holds at the record's state byte state (offset 0x0A), with the record as its argument. */
@@ -1519,8 +1521,9 @@ void St00_move_z_minus_until_frame(StgRec *rec) {
     }
 }
 
-/* Empty. */
-void func_8010D254(StgRec *rec) {
+/* Entry 2 of D_8011C48C leaves the record unchanged.
+ * The dispatcher can keep selecting this entry until its index changes. */
+void St00_idle_anim_1A_z_motion(StgRec *actor) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011C48C holds at the record's state byte state (offset 0x0A), with the record as its argument. */

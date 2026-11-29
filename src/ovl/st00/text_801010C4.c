@@ -736,8 +736,9 @@ void St00_step_ruin_scene_cue_slot0_mode_1(TitleCtl *c) {
     }
 }
 
-/* Empty body; does nothing. */
-void func_80101DDC(TitleCtl *c) {
+/* The ruin scene table (D_8011BE44) selects this callback for selectors 1 and 0x03.
+ * The script counts the frames in this row without changing any actor here. */
+void St00_idle_ruin_scene_cue_03_group1(TitleCtl *scene) {
 
 }
 

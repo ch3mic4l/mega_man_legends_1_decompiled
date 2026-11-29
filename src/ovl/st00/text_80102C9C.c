@@ -987,8 +987,9 @@ void St00_init_scaled_actor_anim_0(StgRec *obj) {
     obj->f08++;
 }
 
-/* Empty D_8011BF24 handler; the record is unused. */
-void func_80104524(StgRec *rec) { /* a D_8011BF24 handler (called through StgFn) that does nothing */
+/* Entry 0 of D_8011BF24 leaves the record unchanged.
+ * The next table entry selects St00_step_states_and_carry_contact. */
+void St00_idle_actor_animation_mode(StgRec *actor) {
 
 }
 
