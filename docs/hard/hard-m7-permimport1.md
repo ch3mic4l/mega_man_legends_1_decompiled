@@ -77,7 +77,7 @@ FUNCTIONAL controls match only in their refused forms.
 
 | Row and unit | Disposition | Evidence and governing rule |
 | --- | --- | --- |
-| P035 `st05/text_8011A194:St05_step_ground_wave` | FAKEMATCH | P13 early flag address across calls and P4 threshold/residue macros. `PS1_P_LOW` and `PS1_LOW_IF_NULL` preserve allocation-failure accesses at +0x24 and +1. M14 permits reusing the sample local after the cosine's final use. The probe base derives from the typed effect position. A separate owning threshold type scored 18 / 383. P1/P3 addr-across-call, ps1-split and edited body, MATCH, 440 B, `6a60b65e67`. |
+| P035 `st05/text_8011A194:St05_step_ground_wave` | FAKEMATCH | P13 early flag address across calls and P4 threshold/residue macros. `PS1_P_LOW` and `PS1_LOW_IF_NULL` preserve allocation-failure accesses at +0x24 and +1. M14 permits reusing the sample local after the cosine's final use. The probe base derives from the typed effect position. A separate owning threshold type scored 18 / 383. The one-line P1/P3 marker names addr-across-call, ps1-split and edited body. The aligned `memcpy` emits four word instructions in place of the original eight unaligned operations. `PS1_COPY_BYTES8_VIEW` through a typed pointer preserves those operations. MATCH, 440 B, `c09bc42630`. |
 | P118 `st13/text_80104F90:Stg_ground_obj_run` | MATCHING | Overlapping tail word lvalues and an incompatible whole-vector lvalue (P5) replaced by split stores into the real effect slots, an owned SVECTOR field, and a typed word in the bounded eight-entry chase row. MATCH, 828 B, `eecf1fb5b9`. |
 | P181 `st1d/text_8010A570:Stg_init_object_with_children` | MATCHING | An incompatible StgPos lvalue and a literal offset chosen to order the addition (P5/P13) gave way to memcpy from the complete parent representation. The start derives from the declared f180[1] member, the two iterations stay in f180[1..2], and all eight vector bytes are copied. Direct array addresses missed by 1 / 10, while declared member offset plus shifted index gave MATCH, 404 B, `fa93593fc6`. |
 | Pickup `main/game_80043F34:Stage_effect_pickup_test` | FUNCTIONAL | P5 bounds refusal for the reach and amount rows. The typed guarded form with observed adjacent objects scored 75 / 5470. Even that extent cannot cover all signed modes: mode -2 forms a negative amount index. Need proven ROM ownership and reachable input ranges before choosing a representation or adding bounds. |
@@ -115,6 +115,9 @@ for live MATRIX/VECTOR data, so it did not establish either unused region.
 | P035 | typed low explicit w | 49 differing lines, size 444 vs 440 bytes (score 595) |
 | P035 | typed low split stores | 46 differing lines, size 408 vs 440 bytes (score 1231) |
 | P035 | unsigned address and cosine | 45 differing lines, size 448 vs 440 bytes (score 449) |
+| P035 | aligned position memcpy | 9 differing lines, size 424 vs 440 bytes (score 1205) |
+| P035 | eight-byte view with direct local source | MATCH; D17 sees a whole-local read after member stores |
+| P035 | eight-byte view with typed source pointer | MATCH; D17 clean, PS1 residue retained and PC initializes the fourth halfword |
 | P118 | baseline | MATCH |
 | P118 | owned vector chase | MATCH |
 | P118 | owned vector typed fields | 11 differing lines, size 832 vs 828 bytes (score 255) |
