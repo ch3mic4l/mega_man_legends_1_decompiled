@@ -1844,6 +1844,86 @@ The corrected RMS errors span −1.18 to +1.50 dB. One native tail at
 
 ### R-Q3 on a console with a USB memory card adapter
 
+On 2026-11-28, the US SCPH-7001 ran the v2 diagnostic disc (r4card2)
+with a known-good card. It went blue to green and verified the card save.
+The export produced these rows.
+
+| Offset (samples) | Timer ticks | ENDX bit 0 | ENVX |
+| ---: | ---: | ---: | ---: |
+| -1 | 65535 (pre-KON sentinel) | 1 | `0x0000` |
+| +0 | 1 | 1 | `0x0000` |
+| +4 | 384 | 0 | `0x7fff` |
+| +8 | 768 | 0 | `0x3fff` |
+| +12 | 1153 | 0 | `0x3fff` |
+| +36 | 3456 | 0 | `0x3fff` |
+| +48 | 4609 | 0 | `0x3fff` |
+| +60 | 5760 | 0 | `0x3fff` |
+| +84 | 8065 | 0 | `0x3fff` |
+| +120 | 11521 | 0 | `0x3fff` |
+| +128 | 12288 | 0 | `0x3fff` |
+| +512 | 49152 | 0 | `0x3fff` |
+
+The intervening four-sample rows from +8 to +128 also had ENDX 0 and
+ENVX `0x3fff`. Their tick counts were 96 per sample except for the
+one-tick differences shown above. In the standalone Redux run, ENDX was
+zero at +0 and set at +36, with mixer silence from +60. The user heard a
+repeating sound on earlier console runs. The v2 save shows that ENDX never
+set again in the sampled window. One possible cause is playback of older
+SPU RAM data at `0x2000`. Testing the upload hypothesis and measuring
+terminal ENVX require the RAM readback and longer window from v3.
+R-Q3 remains OPEN pending a v3 console run.
+
+The v2 disc wrote `0x0004` to `1F801DACh`, the documented 512 KiB
+configuration, and set the transfer address correctly in eight-byte units.
+It waited a fixed interval after writing Stop and filled the FIFO with
+SPUCNT disabled. It then enabled the SPU and requested Manual Write in
+one write, polled SPUSTAT with a combined `0x0430` mask, and proceeded
+after writing Stop without checking that Stop took effect. The combined
+mask checks bits 4–5 and the correct busy bit 10, but does not establish
+the mode and busy conditions in separate waits. The FIFO-before-Manual
+Write ordering is itself the documented ordering.
+
+Disc v3 enables the SPU in Stop mode and polls SPUSTAT before setting the
+address. It fills the FIFO in Stop, selects Manual Write, polls the
+delayed mode mirror, then waits for busy to clear. It saves SPUCNT and
+SPUSTAT at that point. After Stop takes effect, it reloads the start
+address and selects DMA Read. DMA4 reads one 16-word block with the
+documented stable DEV4 timing. The first 32 bytes are the two ADPCM
+blocks. The guest compares those bytes with the intended upload before
+KON and saves both the bytes and the match flag. DuckStation models a
+timed FIFO and Mednafen models DMA reads as sequential little-endian
+halfwords at the transfer cursor. Their models are cross-checks for the
+registers and data path. The hardware sequence follows psx-spx.
+[SPU status and memory access](https://psx-spx.consoledev.net/soundprocessingunitspu/#spu-memory-access)
+[DuckStation SPU](https://github.com/stenzek/duckstation/blob/master/src/core/spu.cpp)
+[Mednafen SPU](https://github.com/TASEmulators/mednafen/blob/master/src/psx/spu.cpp#L3577)
+
+The v3 save uses layout version 2. The checksum covers the 42 rows
+and upload diagnostics. After the four-sample rows through +128, the
+guest takes a row every 256 samples from +256 through +2048. Rows
+store 32-bit elapsed ticks. The guest reconstructs them from Timer 2's
+16-bit counter using successive targets less than half a wrap apart.
+The decoder also reads the original 35-row v1 saves.
+
+A v3 disc cold boot in CPU-clocked Redux with an SCPH-7001 BIOS reached
+green. The save reported SPUCNT `0xc010`, SPUSTAT `0x0010`, and an
+exact 32-byte `MATCH`. The first set ENDX row after it cleared was at
++32, compared with +36 for the standalone probe. The terminal CPU ENVX
+was `0x3fff` at both +512 and +2048. The full table is printed by
+`decode`; selected rows are below.
+
+| Offset (samples) | Timer ticks | ENDX bit 0 | ENVX |
+| ---: | ---: | ---: | ---: |
+| -1 | 4294967295 (pre-KON sentinel) | 1 | `0x0000` |
+| +0 | 1 | 0 | `0x0000` |
+| +4 | 385 | 0 | `0x0000` |
+| +8 | 769 | 0 | `0x7000` |
+| +12 | 1152 | 0 | `0x3fff` |
+| +28 | 2689 | 0 | `0x3fff` |
+| +32 | 3073 | 1 | `0x3fff` |
+| +512 | 49152 | 1 | `0x3fff` |
+| +2048 | 196608 | 1 | `0x3fff` |
+
 1. From the checkout, run `make tools` to install `bin/mkpsxiso` and
    `make extract` to extract your own NTSC-U disc. Then run
    `.venv/bin/python tools/pc/r4_envx_card.py build`. Open
@@ -1853,36 +1933,325 @@ The corrected RMS errors span −1.18 to +1.50 dB. One native tail at
 2. Use your USB adapter to back up the entire card. The test may reuse a
    block from a save you deleted earlier. The full backup keeps that data.
    Put the card directly in slot 1 with at least one free block and leave
-   slot 2 empty. The BIOS can update a reserved test sector on cards it initializes.
+   slot 2 empty. If the card still holds the earlier test save, export it
+   first and remove that save in the console's card manager before booting
+   v3. The BIOS can update a reserved test sector on cards it initializes.
    Leave the card inserted while the disc is running. The test creates
    `MMLR4ENVX`, titled **MML R4 ENVX TEST** in the console's card manager.
 3. Boot the disc. Blue means the test is running. Give it up to 30 seconds after
    blue appears. When the screen turns green, the test has read back and
    verified its save. If the screen is still blue after 30 seconds, power off
-   and report "stuck blue". If it shows an error colour, power off and note the
-   colour. Always power off before removing the card.
+   and report "stuck blue". If it shows blocks, take a photo before powering
+   off or write down all 16 blocks in each visible row. Always power off
+   before removing the card.
 
-   | Colour | Meaning |
-   | --- | --- |
-   | Red | Card full. |
-   | Pink (red with some blue) | Test file already exists. |
-   | Magenta (equally bright red and blue) | Card missing, unreadable, or has an invalid directory or remapped sectors. The same colour appears if opening the new file fails. |
-   | Purple (blue with some red) | A write or read-back check failed. The new test file may be incomplete. |
+   Read each row left to right, white as 1 and black as 0, with the most
+   significant bit first. The grey borders mark the blocks. The gap in the
+   middle divides the bytes. In the top row the left byte is the step and
+   the right byte is its value. If a lower row appears, all 16 bits form the
+   raw sector number, starting at zero. For example, `00000010 00010001`
+   on top and 16 black blocks below means step `0x02`, status `0x11`, sector 0.
+   Use the blocks if the TV makes the background colours look alike.
+
+   | Step | Failed check | Right byte (low 8 bits) | Background |
+   | --- | --- | --- | --- |
+   | `0x01` | Raw read request rejected | `_card_read` return | Magenta |
+   | `0x02` | Raw read did not finish ready | `_card_wait` status. The spec lists `0x11` for timeout and `0x21` for general failure. | Magenta |
+   | `0x03` | BIOS NEW event seen after raw read | `_card_wait` status, including `0x01` (ready) | Magenta |
+   | `0x04` | Sector checksum failed | XOR of all 128 bytes, expected 0 | Magenta |
+   | `0x05` | Invalid card header | First byte read from the card header | Magenta |
+   | `0x06` | Invalid directory entry status | Entry status | Magenta |
+   | `0x07` | Invalid directory link | Stored link | Magenta |
+   | `0x08` | Test save already present | Sector containing the entry | Pink |
+   | `0x09` | Broken-sector remapping present | First byte of the mapped sector field | Magenta |
+   | `0x0a` | Allocated entry links to a free block | Bitmap of overlapping blocks, truncated to 8 bits | Magenta |
+   | `0x0b` | Card full | Free block bitmap, always 0 here | Red |
+   | `0x0c` | Create-only open failed | BIOS `open` return | Magenta |
+   | `0x0d` | Close after write failed | BIOS `close` return | Purple |
+   | `0x0e` | Wrong write length | BIOS `write` return | Purple |
+   | `0x0f` | Read-only open failed | BIOS `open` return | Purple |
+   | `0x10` | Close after read failed | BIOS `close` return | Purple |
+   | `0x11` | Wrong read length | BIOS `read` return | Purple |
+   | `0x12` | Read-back differs from save buffer | Byte offset of the first mismatched 4-byte word | Purple |
+   | `0x13` | BIOS NEW event could not be opened | `OpenEvent` return (`0xff` for -1) | Magenta |
+   | `0x14` | SPU transfer timed out | Phase 1 initial Stop, 2 Manual Write mode, 3 write busy, 4 Stop before read, 5 DMA Read mode, 6 DMA4 completion, 7 final Stop | Magenta |
+
+   After insertion or power-on, the card can keep flag bit 3 set until a
+   write. The read-only preflight calls `_new_card` before each raw read to
+   allow that read. The call has no return value. After each wait, the
+   guest checks for the low-level NEW event separately from the returned
+   status. Step `0x03` was added in r4card2 and stops even on ready
+   status. It shows that NEW was seen despite the `_new_card` call.
+   A purple result means the new save may be incomplete.
+   [BIOS card calls](https://psx-spx.consoledev.net/dev/ps1/kernelbios/memory-card-functions/)
+   [BIOS events](https://psx-spx.consoledev.net/dev/ps1/kernelbios/event-summary/)
+   [Card FLAG byte](https://psx-spx.consoledev.net/ps1/sio/controllersandmemorycards/memory-card-read-write-commands/)
 
 4. Read the card with the adapter. From the checkout, run
    `.venv/bin/python tools/pc/r4_envx_card.py decode PATH-TO-EXPORT`. Send the
-   printed table and verdict to the orchestrator with your console model
+   printed SPUCNT, SPUSTAT, RAM readback, table and verdict to the
+   orchestrator with your console model
    (`SCPH-xxxx`), region, and BIOS version if you know it. If the command says
    the format is unknown, keep your backup and ask the orchestrator how to
    share the export.
 
    If you just want to send the card file, send the adapter's export as is
-   and the orchestrator will run the decoder.
+   and the orchestrator will run the decoder. A v3 save with `MISMATCH`
+   still contains the timing rows, but the decoder marks the ENVX result
+   inconclusive. Green confirms the card write and verification.
+
+For an emulator control, `r4_envx_card.py build --bad-upload` builds a
+separate BIN/CUE under `build/r4-envx-card-bad-upload/`. It changes one
+ADPCM halfword before transfer so the upload must decode as `MISMATCH`.
 
 The decoder recognizes a raw 128 KiB card by its `MC` header, a DexDrive GME
 card by `123-456-STD` and a 3904-byte wrapper, and a Virtual Game Station
 card by `VgsM` and a 64-byte wrapper. For single saves it accepts a one-block
 MCS directory and title frame, or a PS1 PSV header and its one-block data.
-File extensions are optional. The decoder prints only the test save's table.
+File extensions are optional. The decoder prints data from the test save only.
 [PS1 memory card and export formats](https://psx-spx.consoledev.net/controllersandmemorycards/#memory-card-data-format)
 [PS1 PSV layout](https://playstationdev.wiki/ps3/PS1_Savedata)
+
+### R4a CPU-subtick model study (m7-r4subtick1)
+
+The retail sequencer's KON is 27–42 samples into the vblank on the measured
+jingle. A voice-attribute refresh accounts for most of that span. The private
+native model reproduces the difference between the first two groups to one
+sample. S20 still fails, and the scheduling change reaches beyond the jingle.
+
+The vblank and sequencer clocks below come from an interpreter cold boot on
+the r4sched1 route with the store-clock Redux build. The WAV matched r4live1
+byte for byte (12,399,059 stereo frames). The saved-state run with
+`r4_play.py` and `r4_kon_gap.py` reproduced the r4kongap1 WAV and all 44
+key-ons. The cold-boot and replay keys agree in voice and in start address,
+pitch, ADSR1/2 and L/R volumes. The latter fields pair the cold-boot notes to
+the native control, even where voice assignment differs. Timing uses the
+cold boot throughout. Loading the saved state under dynarec gives a different
+CPU phase, including a 121-cycle KON-to-EON gap where the cold boot gives 130.
+
+Each Redux store cell gives **cycles from that vblank / cycles from
+`SsSeqCalledTbyT` entry / completed sample offset**. Subtract the completed
+sample at vblank from the completed sample at the store, using
+`floor((cycle − 2216) / 768)` at both endpoints. Native offsets use the
+recorded mixer sample minus `583 + (native_vblank − 1) × 735`. The last two
+columns give native offsets and Redux-minus-native differences in **KON /
+KOFF / EON** order. Repeated cells are one shared bus write for the chord.
+For the 38 jingle notes the table gives low KOFF and EON. Their paired high
+stores are respectively +3 and +7 cycles and land on the same implied
+sample as the low stores in every row. All jingle KON bits are low. Redux
+emits the KOFF pair with a zero mask in some ticks. Native elides zero-mask
+KOFF calls, and paired nonzero masks can differ where allocation differs.
+
+The last six keys are direct menu tones (high KON). Their enclosing
+vblank's sequencer KOFF writes are zero-mask and independent of the tone
+(`19713/4990/26` low and `19716/4993/26` high for all six).
+There is no paired KOFF or EON on the direct path. For context the table gives
+the next timer tick's EON high store (`+1V`), measured from that next
+vblank and its sequencer entry. The corresponding low store is
+`19933/5210/26` for all six. The native timer's writes are independent of the
+menu KON as well.
+
+| Redux vblank | Voice Redux → native | Redux KON | Redux KOFF | Redux EON | Native samples | Difference |
+|---:|:---:|---:|---:|---:|---:|---:|
+| 14899 | 0 → 0 | 22785/8062/30 | 22695/7972/30 | 22915/8192/30 | 0/–/0 | 30/–/30 |
+| 14899 | 1 → 1 | 22785/8062/30 | 22695/7972/30 | 22915/8192/30 | 0/–/0 | 30/–/30 |
+| 14899 | 2 → 2 | 22785/8062/30 | 22695/7972/30 | 22915/8192/30 | 0/–/0 | 30/–/30 |
+| 14900 | 3 → 3 | 32419/17696/42 | 32329/17606/42 | 32549/17826/42 | 0/–/0 | 42/–/42 |
+| 14900 | 4 → 4 | 32419/17696/42 | 32329/17606/42 | 32549/17826/42 | 0/–/0 | 42/–/42 |
+| 14905 | 5 → 5 | 20592/5869/27 | 20502/5779/27 | 20722/5999/27 | 0/0/0 | 27/27/27 |
+| 14910 | 6 → 6 | 32129/17406/42 | 32039/17316/42 | 32259/17536/42 | 0/0/0 | 42/42/42 |
+| 14916 | 7 → 7 | 32088/17365/42 | 31998/17275/42 | 32218/17495/42 | 0/0/0 | 42/42/42 |
+| 14968 | 2 → 2 | 32504/17781/42 | 32414/17691/42 | 32634/17911/42 | 0/–/0 | 42/–/42 |
+| 14968 | 5 → 5 | 32504/17781/42 | 32414/17691/42 | 32634/17911/42 | 0/–/0 | 42/–/42 |
+| 14968 | 6 → 6 | 32504/17781/42 | 32414/17691/42 | 32634/17911/42 | 0/–/0 | 42/–/42 |
+| 14969 | 8 → 8 | 22457/7734/30 | 22367/7644/30 | 22587/7864/30 | 0/–/0 | 30/–/30 |
+| 14969 | 9 → 9 | 22457/7734/30 | 22367/7644/30 | 22587/7864/30 | 0/–/0 | 30/–/30 |
+| 14969 | 10 → 10 | 22457/7734/30 | 22367/7644/30 | 22587/7864/30 | 0/–/0 | 30/–/30 |
+| 15019 | 11 → 11 | 22334/7611/29 | 22244/7521/29 | 22464/7741/29 | 0/0/0 | 29/29/29 |
+| 15019 | 12 → 12 | 22334/7611/29 | 22244/7521/29 | 22464/7741/29 | 0/0/0 | 29/29/29 |
+| 15019 | 13 → 13 | 22334/7611/29 | 22244/7521/29 | 22464/7741/29 | 0/0/0 | 29/29/29 |
+| 15020 | 11 → 7 | 32175/17452/42 | 32085/17362/42 | 32305/17582/42 | 0/0/0 | 42/42/42 |
+| 15020 | 12 → 11 | 32175/17452/42 | 32085/17362/42 | 32305/17582/42 | 0/0/0 | 42/42/42 |
+| 15020 | 14 → 14 | 32175/17452/42 | 32085/17362/42 | 32305/17582/42 | 0/0/0 | 42/42/42 |
+| 15070 | 2 → 2 | 32280/17557/42 | 32190/17467/42 | 32410/17687/42 | 0/0/0 | 42/42/42 |
+| 15070 | 5 → 5 | 32280/17557/42 | 32190/17467/42 | 32410/17687/42 | 0/0/0 | 42/42/42 |
+| 15070 | 6 → 6 | 32280/17557/42 | 32190/17467/42 | 32410/17687/42 | 0/0/0 | 42/42/42 |
+| 15072 | 8 → 8 | 32217/17494/42 | 32127/17404/42 | 32347/17624/43 | 0/0/0 | 42/42/43 |
+| 15072 | 9 → 9 | 32217/17494/42 | 32127/17404/42 | 32347/17624/43 | 0/0/0 | 42/42/43 |
+| 15072 | 10 → 10 | 32217/17494/42 | 32127/17404/42 | 32347/17624/43 | 0/0/0 | 42/42/43 |
+| 15122 | 1 → 1 | 32301/17578/42 | 32211/17488/42 | 32431/17708/42 | 0/0/0 | 42/42/42 |
+| 15122 | 4 → 4 | 32301/17578/42 | 32211/17488/42 | 32431/17708/42 | 0/0/0 | 42/42/42 |
+| 15122 | 7 → 7 | 32301/17578/42 | 32211/17488/42 | 32431/17708/42 | 0/0/0 | 42/42/42 |
+| 15123 | 11 → 11 | 22314/7591/29 | 22224/7501/29 | 22444/7721/29 | 0/0/0 | 29/29/29 |
+| 15123 | 12 → 12 | 22314/7591/29 | 22224/7501/29 | 22444/7721/29 | 0/0/0 | 29/29/29 |
+| 15123 | 13 → 13 | 22314/7591/29 | 22224/7501/29 | 22444/7721/29 | 0/0/0 | 29/29/29 |
+| 15173 | 5 → 5 | 22355/7632/29 | 22265/7542/29 | 22485/7762/29 | 0/0/0 | 29/29/29 |
+| 15173 | 6 → 6 | 22355/7632/29 | 22265/7542/29 | 22485/7762/29 | 0/0/0 | 29/29/29 |
+| 15173 | 9 → 9 | 22355/7632/29 | 22265/7542/29 | 22485/7762/29 | 0/0/0 | 29/29/29 |
+| 15175 | 5 → 5 | 22272/7549/29 | 22182/7459/29 | 22402/7679/30 | 0/0/0 | 29/29/30 |
+| 15175 | 10 → 10 | 22272/7549/29 | 22182/7459/29 | 22402/7679/30 | 0/0/0 | 29/29/30 |
+| 15175 | 14 → 14 | 22272/7549/29 | 22182/7459/29 | 22402/7679/30 | 0/0/0 | 29/29/30 |
+| 15579 | 17 → 17 | 305863/–/399 | – | +1V 19940/5217/26 | 597/–/– | −198/–/– |
+| 15617 | 17 → 17 | 100283/–/131 | – | +1V 19940/5217/26 | 88/–/– | 43/–/– |
+| 15655 | 17 → 17 | 100730/–/131 | – | +1V 19940/5217/26 | 88/–/– | 43/–/– |
+| 15693 | 17 → 17 | 100730/–/131 | – | +1V 19940/5217/26 | 88/–/– | 43/–/– |
+| 15731 | 17 → 17 | 100730/–/131 | – | +1V 19940/5217/26 | 88/–/– | 43/–/– |
+| 15779 | 17 → 17 | 100968/–/131 | – | +1V 19940/5217/26 | 88/–/– | 43/–/– |
+
+**Path costs.** Entry was 14,723 cycles after vblank in all 15 jingle groups.
+The voice sweep beginning at `0x800725e0` samples ENVX and updates history
+before walking the dirty slots. Its branches account for some residual
+variation. The attribute call at `0x80072940` uses mask `0x60093` for a new
+note and mask `3` for a volume-only update. Two adjacent full calls are
+1,098 cycles apart and two adjacent volume calls 911 apart. With no
+volume refresh, the first full call moves 84 cycles per preceding clean
+slot (174, 594 and 846 cycles into the sweep for slots 0, 5 and 8).
+Subtracting that scan cost gives increments of 1,014 and 827 cycles.
+Vblank 14899 has three full calls and no volume-only calls. Vblank 14900
+has two full calls and thirteen volume-only calls. KON then follows KOFF
+low by 90 cycles. EON low follows KON by 130 cycles. Rounding EON and
+KON separately can move EON across a sample boundary, as at 15175.
+
+**Models.** Fit the median residual in cycles with one jingle store group
+held out at a time. Convert predictions to the nearest sample with
+`floor((cycles + 384) / 768)`. Each note counts once in the error figures,
+so a chord shares its prediction and contributes once per note. For all
+three candidates the six menu offsets use the existing direct native
+timing. That path needs a model of the caller's scheduling. The first
+menu tone alone costs 198 samples of error.
+
+| KON model | Fit with all jingle groups | 38 jingle max / mean absolute samples | All 44 max / mean absolute samples | Per-title data |
+|---|---|---:|---:|---|
+| One constant | 32,088 cycles from vblank | 15 / 9.39 | 198 / 17.50 | Offset fitted here |
+| Entry plus full attributes | 14,723 + 14,410 + 1,014 × new notes | 13 / 9.58 | 198 / 17.66 | Entry and intercept fitted here, attribute cost from retail path |
+| Entry plus full and volume attributes | 14,723 + 4,612 + 1,014 × new notes + 827 × volume-only slots | 1 / 0.18 | 198 / 9.55 | Entry and intercept fitted here, attribute costs from retail path |
+
+The full fit predicts `max(reserved voices − new notes, 0)` volume-only
+slots when a track-volume setter has marked the tick dirty, zero otherwise.
+That classification agreed with the probed path for all 15 groups (15
+reserved voices in this run). The prototype uses the current reserve count
+and the KON mask's population count. There are no score, asset or route
+lookups. The constants cover this NTSC-U build. Timing on another build
+or title needs new evidence.
+
+**Private mixer trial.** The sequencer still updates its logical key
+shadow at the old tick boundary. The mixer applies KOFF and KON at the
+nearest modeled sample, with KOFF 90 cycles earlier. The primary trial
+writes EON in the same render slot as KON, preserving the first-frame
+latch. The phase sensitivity run rounds a single EON pair at KON +130
+cycles and keeps the same latch rule. Both cases put EON on the KON
+sample for the first two groups. The private queue splits rendering at
+the pending writes. Direct key paths retain their native timing. A
+conflicting immediate write can force the queue to drain early. None did
+on R4a, R4b or R4c. The model covers key/EON writes at sample boundaries.
+The dirty voice attributes themselves still reach the native mixer through
+the existing calls, and the trial does not reproduce the timing of
+individual attribute stores or the EON halves.
+
+The opening native KON samples move from 9827533 and 9828268 (735 apart)
+to 9827562 and 9828310 (748 apart). Cold-boot Redux has a gap of 747. The
+only comparison window is each native run's first KON through the next
+441,000 stereo frames. `wet_compare.py --require` aligns the reference
+envelope at 248.280 s and applies the existing S20 floors and tolerances.
+
+| Native run | RMS within ±1 dB | Bands L / R within ±3 dB | Both below floor | Native-only above floor | S20 |
+|---|---:|---:|---:|---:|---|
+| Observed control | 149/166 | 21/21 / 21/21 | 34 | 1 | FAIL |
+| Full cost model | 149/166 | 21/21 / 21/21 | 34 | 1 | FAIL |
+| Full cost model, separate EON phase | 149/166 | 21/21 / 21/21 | 34 | 1 | FAIL |
+
+The control's judged errors span −1.18 to +1.54 dB, mean +0.17 dB. Both
+model runs span −1.16 to +1.74 dB, mean +0.09 dB. Their above-floor tail
+is −58.98 dBFS (control −59.03). The earlier two-note test moved only the
+second KON and reached 164/166. The broader model also moves later chords
+and does not reproduce that numerical improvement.
+
+| Control | Result with the timing model |
+|---|---|
+| R4b door XA | Two CD-anchored START presses, 7,300 game passes. The full 10,736,595-frame WAV is byte-identical. Both decode 3,827 XA sectors to 7,715,232 frames and drop no CD frames. Zero queued sequencer writes on the route. |
+| R4c stage BGM | Same two START presses and intro skip, 10,200 passes. `SsSepPlay` stays at vblank 8973 and all three rewind vblanks agree (13414, 16486, 19558). The first stage KON moves +28 samples (6614113 → 6614141). With each 90 s clip anchored at its own first BGM KON, 3,915,100 of 3,969,000 stereo frames differ, first at +52,981. XA decode totals agree (2,027 sectors, 4,086,432 frames). |
+| R5 live score (S21) | Both runs reach 21,000 passes and deliver all 17 presses. The control PASS has 3/3 aligned rewinds and 4,950/5,059 notes matched on Redux voices. The unmodified comparison FAILs for the trial because the render-time writes report `in=0`; it loses the score groups and their rewind placement. |
+| `pc_sndtest` | Control PASS (2,937 checks), trial FAIL (35 of 2,937). Immediate reads after a sequencer tick encounter pre-write voice state, and the logical tick's expected key trace is absent. |
+| `pc_sputest` | PASS (8,265 checks) against the existing DSP implementation. |
+
+R4b/R4c are native control comparisons. S22 and the S23 listening check
+remain open. The R5 trace failure is observable at the first chord:
+sequence KON at vblank 9433 is inside the tick in the control and at the
+same vblank outside the tick in the trial.
+For diagnosis, a second prototype run with the logical flush probe
+produced a byte-identical WAV. Match its 5,872 nonzero logical KON/KOFF
+writes one-to-one to the original trial log by vblank, direction and mask.
+Restore the originating tick and `in=1` on those lines in a copy of the
+log. This recovers all three aligned rewinds and the 4,950/5,059 score
+voice figure. The comparison still fails because two listed voice
+differences no longer occur, first at play 1 tick 7705. No score or fixture
+expectation was changed.
+
+Set `P` to the full press list in [Game-over jingle](pc-port.md#game-over-jingle-d9-s13),
+`R` to the absolute path of the store-tap Redux executable from `make redux`,
+and `TMPDIR` to the assigned scratch directory. Prepare the pre-jingle
+state with the [R4a save command](#r4a-jingle-s20-state-14580). With
+`MML_R4_SUBTICK=1`, `redux/libsnd_probe.lua` and `redux/r4_play.lua` load
+`redux/r4_subtick_clock.lua` to record vblank, sequencer entry and both
+KOFF instruction clocks. The replay also records sweep, history, dirty,
+attribute and flush clocks, including slot and mask at the attribute
+call. KON and EON cycles come from Redux's SPU store tap.
+
+```sh
+D="$PWD/build/pc/r4subtick1fix1"
+mkdir -p "$D"
+cp build/pc/r4-state/pre-jingle.state "$D/pre-jingle.state"
+SDL_AUDIODRIVER=dummy MML_R4_SUBTICK=1 MML_REDUX_SPU_LIVE=1 MML_REDUX_SPU_STORES=1 \
+  MML_REDUX_SPU_WAV="$D/measured-live.wav" MML_REDUX_SPU_PARTS="$D/measured-live.parts" \
+  .venv/bin/python tools/pc/redux_libsnd.py $P --redux "$R" --until-pass 7600 --timeout 1500 \
+  --out "$D/measured-live" --log "$D/measured-live.log"
+MML_R4_SUBTICK=1 MML_REDUX_SPU_STORES=1 .venv/bin/python tools/pc/r4_play.py \
+  --redux "$R" --state "$D/pre-jingle.state" --headless --unlimited --interpreter \
+  --spu-wav "$D/measured-load.wav" --spu-parts "$D/measured-load.parts" --log "$D/measured-load.log"
+make pc
+.venv/bin/python tools/pc/r4_alloc_input.py --build "$D/native-trace"
+MML_R4_EON_TRACE=1 .venv/bin/python tools/pc/game_run.py --timeout 1500 $P --frames 7600 \
+  --program "$D/native-trace/pc_game" --log "$D/native.log" --trace-state -- \
+  --trace-sound --audio-wav "$D/native.wav"
+.venv/bin/python tools/pc/r4_subtick_fit.py "$D/measured-live.log" "$D/measured-load.log" "$D/native.log"
+```
+
+The retail disassembly can be read with `mipsel-linux-gnu-objdump -d
+--start-address=0x800725e0 --stop-address=0x800729e0 build/us/main.elf`.
+
+The native trial uses the private link recipe in `r4_eon_history.py`
+with an instrumented sequencer object and linker wraps for key-off,
+key-on, EON and mixer render. Use the full model above at the tick's key
+flush and log both the logical and mixer sample. Run the same press list
+under `game_run.py --frames 7600 --trace-state`, with `--trace-sound`
+and `--audio-wav` for the game. Use the r4live1 interpreter cold-boot
+WAV from the procedure above as the reference. The three commands use
+each native WAV's first KON.
+
+```sh
+.venv/bin/python tools/pc/wet_compare.py --redux build/pc/r4live1/redux.wav \
+  --native build/pc/r4subtick1/control/a.wav --jingle-key-sample 9827533 --require
+.venv/bin/python tools/pc/wet_compare.py --redux build/pc/r4live1/redux.wav \
+  --native build/pc/r4subtick1/prototype/a.wav --jingle-key-sample 9827562 --require
+.venv/bin/python tools/pc/wet_compare.py --redux build/pc/r4live1/redux.wav \
+  --native build/pc/r4subtick1/prototype/a-phase.wav --jingle-key-sample 9827562 --require
+```
+
+For R4b use
+`cd:9+400 START` and `cd:9+700 START`; add `pass:4400 START` to skip
+the scene for R4c. Run R5 with `config/pc_r5_bgm.press`, an audio WAV
+sink and the same state and sound traces, then use `libsnd_live.py --bgm`
+against the retained R5 trace.
+
+**Recommendation.** Keep the existing first-frame latch under R-Q1 and
+defer adopting the cost model as FUNCTIONAL PC behaviour. It is accurate
+on the R4a sequencer path, but gives no S20 RMS gain and changes stage
+audio and the key/voice observations used by libsnd fixtures. Even with
+tick membership restored, R5 still loses two expected voice groups for
+an unexplained reason, first at play 1 tick 7705, so the model changes
+voice-state outcomes beyond trace tagging. Revisit
+after R-Q3's console ENVX evidence. If the console supports a cause-2
+change, compare it alone and together with this timing model against the
+same cold-boot reference. ENVX affects allocation before KON, and moving
+KON changes the elapsed envelope time seen on a later tick. The two
+effects need to be measured together before assigning any S20 gain.
