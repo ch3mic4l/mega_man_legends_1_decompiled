@@ -218,3 +218,5 @@ Stg_idle_turn_z_offset_xplus_2 = 0x8010B54C; // type:func
 Stg_idle_turn_z_offset_xminus_0 = 0x8010B5BC; // type:func
 Stg_idle_turn_z_offset_xminus_2 = 0x8010B608; // type:func
 Stg_idle_turn_z_mode_0 = 0x8010B67C; // type:func
+St0c_idle_area_entry_C7A8_1 = 0x80100FA4; // type:func
+St0c_idle_area_entry_C7B8_1 = 0x80100FF8; // type:func

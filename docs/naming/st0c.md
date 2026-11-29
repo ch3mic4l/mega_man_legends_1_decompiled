@@ -227,3 +227,5 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st0c 0x8010B5BC` | `Stg_idle_turn_z_offset_xminus_0` (was `func_8010B5BC`) | func | Behaviour: Slot 0 of the turn z offset xminus table D_8010D82C returns without updating the record. |
 | `st0c 0x8010B608` | `Stg_idle_turn_z_offset_xminus_2` (was `func_8010B608`) | func | Behaviour: Slot 2 of the turn z offset xminus table D_8010D82C returns without updating the record. |
 | `st0c 0x8010B67C` | `Stg_idle_turn_z_mode_0` (was `func_8010B67C`) | func | Behaviour: Stg_turn_z_unless_mode_0 calls this empty hook when the mode byte is zero. |
+| `st0c 0x80100FA4` | `St0c_idle_area_entry_C7A8_1` (was `func_80100FA4`) | func | Behaviour: Area step table D_8010C7A8 selects this empty list handler in slot 1. |
+| `st0c 0x80100FF8` | `St0c_idle_area_entry_C7B8_1` (was `func_80100FF8`) | func | Behaviour: Area step table D_8010C7B8 selects this empty list handler in slot 1. |
