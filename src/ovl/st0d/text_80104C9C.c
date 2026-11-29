@@ -1925,25 +1925,12 @@ void St0d_init_camera_scene_actor(StgRec *rec, void *sub) {
 
 INCLUDE_RODATA("asm/us/ovl/st0d/nonmatchings/text_80104C9C", D_80100118);
 
-#ifdef NON_MATCHING
-/* The scene arguments overlap several record fields; copy their object bytes. */
-static u32 St0d_scene_arg(void *args, u32 index) {
-    u32 word;
-    memcpy(&word, (u8 *)args + index * sizeof(word), sizeof(word)); /* PS1-layout */
-    return word;
-}
-/* Stores value as the fourth word of the scene arguments. */
-static void St0d_scene_set_latch(void *args, u32 value) {
-    memcpy((u8 *)args + 12, &value, sizeof(value)); /* PS1-layout: fourth argument word */
-}
-/* Returns how far rec should turn toward the player (func_80031BEC, capped at limit), measured on
- * copies of both positions. */
-static s32 St0d_scene_turn(StgRec *rec, PL_WORK *player, s32 limit) {
-    SVECTOR from, to;
-    memcpy(&from, &rec->pos, sizeof(from));
-    memcpy(&to, &player->pos, sizeof(to));
-    return func_80031BEC(&from, &to, rec->f56, limit);
-}
+/* St0d_init_camera_scene_actor fills these five words at record +0x348. */
+typedef struct {
+    u32 message, on_release, condition, latch, camera;
+} St0dSceneArgs;
+PS1_LAYOUT(St0dSceneArgs, 20);
+
 typedef struct {
     s16 x, y, z, angle;
     s8 mode;
@@ -1951,22 +1938,56 @@ typedef struct {
 } St0dCamEnt;
 PS1_LAYOUT(St0dCamEnt, 12);
 
+/* Dispatches the scene mode once dialogue permits the transition. */
+static inline void St0d_camera_dispatch(StgRec *rec, St0dSceneArgs *scene) {
+    switch ((s8)rec->f0E) {
+    case 0:
+        Camera_move_end_scene_restore();
+        rec->f09 = 4;
+        break;
+    case 1:
+        Fade_start_task(0xa);
+        rec->f09 = 3;
+        break;
+    case 2: {
+        u32 flag = scene->condition;
+        if (flag == 0x7fffffff) {
+            Camera_move_end_scene_restore();
+            rec->f09 = 4;
+        } else if (Sce_flag_test(flag)) {
+            Fade_start_task(0xa);
+            rec->f09 = 3;
+        } else {
+            scene->latch = 0;
+            Camera_move_end_scene_restore();
+            rec->f09 = 4;
+        }
+        break;
+    }
+    }
+}
+
 /* Holds the player during a camera scene, waits for dialogue/fades, then
  * restores control and optionally publishes a camera request before release. */
+/* FAKEMATCH(ps1-split, edited body): pass the two positions as read-only vectors and
+ * define the unused fourth camera word on PC (R1/R2, user 2026-11-19). */
 void Stg_camera_scene_step(void *object, void *args) {
-    StgRec *rec = (StgRec *)object;
+    StgRec *rec = object;
+    St0dSceneArgs *scene = args;
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     s32 turn;
     switch (rec->f09) {
     case 0:
         if (player->f184 == PS1_A(rec)) {
-            s32 first = (s16)St0d_scene_turn(rec, player, 0x800);
+            s32 first = (s16)func_80031BEC(PS1_STGPOS_VECTOR_ARG(rec->pos),
+                PS1_STGPOS_VECTOR_ARG(player->pos), rec->f56, 0x800);
             s32 target[4];
-            SVECTOR from, to;
             if (first < 0) {
-                rec->f64 = (0u - (u32)(s16)St0d_scene_turn(rec, player, 0x800)) >> 3;
+                rec->f64 = (0u - (u32)(s16)func_80031BEC(PS1_STGPOS_VECTOR_ARG(rec->pos),
+                PS1_STGPOS_VECTOR_ARG(player->pos), rec->f56, 0x800)) >> 3;
             } else {
-                rec->f64 = (s16)St0d_scene_turn(rec, player, 0x800) >> 3;
+                rec->f64 = (s16)func_80031BEC(PS1_STGPOS_VECTOR_ARG(rec->pos),
+                PS1_STGPOS_VECTOR_ARG(player->pos), rec->f56, 0x800) >> 3;
             }
             player->f184 = 0;
             player->f00 &= ~2;
@@ -1975,18 +1996,16 @@ void Stg_camera_scene_step(void *object, void *args) {
             target[1] = rec->f180[0].vy - 0x20;
             target[2] = rec->f180[0].vz;
             PS1_RESIDUE(target[3]); /* The fourth camera word is undefined in the original. */
-            memcpy(&from, &player->pos, sizeof(from));
-            memcpy(&to, &rec->pos, sizeof(to));
             Camera_move_start_scene_hold(target, 0x100,
-                (u32)Bearing_between_svec(&from, &to) + 0x800u, D_800A396C);
+                (u32)Bearing_between_svec(PS1_STGPOS_VECTOR_ARG(player->pos), PS1_STGPOS_VECTOR_ARG(rec->pos)) + 0x800u, D_800A396C);
             rec->f09++;
         }
         break;
     case 1:
-        turn = St0d_scene_turn(rec, player, rec->f64);
+        turn = func_80031BEC(PS1_STGPOS_VECTOR_ARG(rec->pos), PS1_STGPOS_VECTOR_ARG(player->pos), rec->f56, rec->f64);
         rec->f56 = ((u32)rec->f56 + (u32)turn) & 0xfff;
         if ((s16)turn == 0 && func_8003A13C() == 0) {
-            u32 message = St0d_scene_arg(args, 0);
+            u32 message = scene->message;
             if (message != 0x7fffffff) {
                 func_80053A08(0, message);
                 rec->fAC = 8;
@@ -1995,31 +2014,17 @@ void Stg_camera_scene_step(void *object, void *args) {
         }
         break;
     case 2:
-        if (St0d_scene_arg(args, 0) != 0x7fffffff && (D_80098A58 & 0x08000000)) break;
-        switch ((s8)rec->f0E) {
-        case 0:
-            Camera_move_end_scene_restore(); rec->f09 = 4;
-            break;
-        case 1:
-            Fade_start_task(0xa); rec->f09 = 3;
-            break;
-        case 2: {
-            u32 flag = St0d_scene_arg(args, 2);
-            if (flag == 0x7fffffff) {
-                Camera_move_end_scene_restore(); rec->f09 = 4;
-            } else if (Sce_flag_test(flag)) {
-                Fade_start_task(0xa); rec->f09 = 3;
-            } else {
-                St0d_scene_set_latch(args, 0);
-                Camera_move_end_scene_restore(); rec->f09 = 4;
-            }
-            break;
-        }
+        if (scene->message != 0x7fffffff) {
+            if (D_80098A58 & 0x08000000) break;
+            St0d_camera_dispatch(rec, scene);
+        } else {
+            St0d_camera_dispatch(rec, scene);
         }
         break;
     case 3:
         if (D_80098A72 == 0) {
-            Camera_move_end_scene_restore(); rec->f09++;
+            Camera_move_end_scene_restore();
+            rec->f09++;
         }
         break;
     case 4:
@@ -2030,40 +2035,41 @@ void Stg_camera_scene_step(void *object, void *args) {
         }
         break;
     case 5: {
-        u32 set_flag = St0d_scene_arg(args, 1);
+        u32 set_flag = scene->on_release;
         if (set_flag != 0x7fffffff) {
-            u32 flag = St0d_scene_arg(args, 2);
-            if (flag == 0x7fffffff || Sce_flag_test(flag)) func_8001DA8C(set_flag);
+            u32 flag = scene->condition;
+            if (flag != 0x7fffffff) {
+                if (Sce_flag_test(flag)) func_8001DA8C(scene->on_release);
+            } else {
+                func_8001DA8C(set_flag);
+            }
         }
-        if (St0d_scene_arg(args, 3) == 1) {
-            u32 address = St0d_scene_arg(args, 4);
+        if (scene->latch == 1) {
+            u32 address = scene->camera;
             if (address != 0x7fffffff) {
-                St0dCamEnt *entry = PS1_P(St0dCamEnt, address);
+                St0dReq *request = (St0dReq *)D_800C3558;
                 s16 angle;
-                D_800C356C = entry->mode;
-                D_800C356E = entry->b9;
-                D_800C356F = entry->b10;
-                D_800C3560 = entry->x;
-                D_800C3562 = entry->y;
-                D_800C3564 = entry->z;
-                angle = entry->angle;
-                D_800C3571 = 0xff;
-                D_800C356D = 0;
-                D_800C3570 = 2;
-                D_800C356A = angle;
+                request->mode = PS1_P(St0dCamEnt, scene->camera)->mode;
+                request->b16 = PS1_P(St0dCamEnt, scene->camera)->b9;
+                request->b17 = PS1_P(St0dCamEnt, scene->camera)->b10;
+                request->dst[0] = PS1_P(St0dCamEnt, scene->camera)->x;
+                request->dst[1] = PS1_P(St0dCamEnt, scene->camera)->y;
+                request->dst[2] = PS1_P(St0dCamEnt, scene->camera)->z;
+                angle = PS1_P(St0dCamEnt, scene->camera)->angle;
+                request->b19 = 0xff;
+                request->b15 = 0;
+                request->b18 = 2;
+                request->ang = angle;
             }
             func_80031824((u8 *)rec);
         } else {
-            St0d_scene_set_latch(args, 1);
+            scene->latch = 1;
             rec->f09 = 0;
         }
         break;
     }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", Stg_camera_scene_step);
-#endif
 
 /* Stg_rowtab_create: takes a free object record (Pool_take_class20_actor; returns NULL when there is none) and sets it up as a table of rows. owner is the stage record
  * creating it (its byte +1 is copied to +0x8A of the new record); count_arg is the row count (1..6: 0 or more than 6 frees the record again with func_80031824 and
