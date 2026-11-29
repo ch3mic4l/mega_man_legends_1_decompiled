@@ -1217,8 +1217,9 @@ void Stg_player_contact_tip_over(StgRec *rec) {
     }
 }
 
-/* Does nothing (empty body). */
-void func_8010710C(StgRec *rec) {}
+/* f09 state 2 of the contact object's sub-state table D_80117784, after Stg_player_contact_tip_over: empty, so the
+ * tipped object stays as it is (as in st0e). */
+void Stg_player_contact_idle_after_tip_over(StgRec *rec) {}
 
 /* State 2 of the player-contact object's table (slot 1 Stg_player_contact_state_run): the release.
  * Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
@@ -1297,8 +1298,9 @@ void St13_defer_classE0_free_7318(StgRec *rec) {
     Pool_defer_classE0_free((u8 *)rec);
 }
 
-/* Does nothing (empty body). */
-void func_80107338(StgRec *rec) {}
+/* f09 state 0 of the hit switch's sub-state table D_8011779C: the switch before a hit. Empty; Stg_hit_switch_step sets
+ * f09 = 1 (Stg_hit_switch_press) when the hit word is nonzero (as in st0e). */
+void Stg_hit_switch_idle_unpressed(StgRec *rec) {}
 
 /* For f05 of 0, 1 or 2 takes scene flag 0x605, 0x606 or 0x604: if it is clear, plays sound 0x11E at f38; then sets it. Then sets f2C to
  * 0x10, f09 to 2 and f0B to 0x80. */

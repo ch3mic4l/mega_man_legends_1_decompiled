@@ -333,3 +333,5 @@ Stg_title_controller_phase_4_start_row_5 from m7-stgpair10 r1: 104 B per copy; p
 Naming pass round 2 (queue task mml-m7-namepass6-r1, branch farmhits); rows in `docs/naming/st0e.md` under `### m7-namepass6 r1`.
 - `st0e:func_8010B1A0` -> `Stg_step_subtype_3_idle`: subtype table slot 3; empty; family with st13 0x80106E10.
 - `st0e:func_8010B4C4` -> `Stg_step_subtype_5_idle`: subtype table slot 5; empty; family with st13 0x80107134.
+- `st0e:func_8010B49C` -> `Stg_player_contact_idle_after_tip_over`: contact sub-state 2 after the tip-over; empty; family with st13 0x8010710C.
+- `st0e:func_8010B6C8` -> `Stg_hit_switch_idle_unpressed`: hit switch sub-state 0 before a hit; empty; family with st13 0x80107338.
