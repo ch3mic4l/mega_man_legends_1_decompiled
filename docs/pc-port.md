@@ -1774,7 +1774,7 @@ in 73 `SsIsEos` returns (frames 15,329-15,471: no sequencer) and 403 `SpuGetKeyS
 Redux 1 or 3; the shared yaml acknowledges only the scripted capture's 85, so this capture has its own list, `config/pc_libsnd_gover_acknowledged.yaml`, with those exact counts). The
 jingle window (ticks 13,379-13,655): 38 key ons, 37 on the recorded voice, 14 of 15 groups equal (the replay column; the earlier 15 of 15 relied on the wrong bytes).
 
-**Listening.** Since S14 the render has the reverb unit, **"reverb unverified"** (`docs/sound-d9-reverb.md`: no Redux capture holds wet audio yet) and is not claimed to sound right; the user listens to it beside the earlier dry render (the same command writing `build/pc/gover-no-reverb.wav`, made before S14):
+**Listening.** The S14 reverb unit was measured against Redux. S20 closed as an acknowledged deviation (R-Q6, 2026-11-29, `docs/sound-d9-reverb.md`). The user listens to it beside the earlier dry render (the same command writing `build/pc/gover-no-reverb.wav`, made before S14):
 
 ```
 P="--press cd:9+400 START --press cd:9+700 START --press pass:4400 START --press pass:4600 UP,100 \
@@ -1784,7 +1784,7 @@ P="--press cd:9+400 START --press cd:9+700 START --press pass:4400 START --press
    --press pass:6300 CIRCLE,8 --press pass:6400 R1,30 --press pass:6480 L1,30 --press pass:6560 L2,30 \
    --press pass:6640 TRIANGLE,8"
 .venv/bin/python tools/pc/game_run.py --frames 7600 --timeout 1500 $P --trace-state -- --audio-wav build/pc/gover-reverb.wav
-aplay build/pc/gover-reverb.wav       # reverb unverified; the jingle starts near 228.0 s (vblank 13,679)
+aplay build/pc/gover-reverb.wav       # measured against Redux; S20 closed as an acknowledged deviation (R-Q6, 2026-11-29). The jingle starts near 228.0 s (vblank 13,679)
 ```
 
 The WAV (about 45 MB) stays in `build/`, never in git.

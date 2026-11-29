@@ -21,7 +21,7 @@ their rows; the promotion-time totals do not count these later edits.
 ## Totals per class
 
 These totals describe BASE. The 2026-11-18 ruling added F1 (one-statement `do { S; } while (0);`) and D12 (F2 identical arms)
-as marked-only classes. The 2026-11-29 RB1 ruling added `narrow-latch` for register-only s8/u8 latches holding 0 or 1, with transition coverage. Edited bodies use the `, edited body` marker modifier with a linked MATCH and a retained functest.
+as marked-only classes. The 2026-11-29 RB1 ruling added `narrow-latch` for register-only s8/u8 latches holding 0 or 1, with transition coverage. P-Q1 (user 2026-11-29 09:4x) extends it to register-only narrow local copies whose values provably fit. The asm has no narrow memory access to the copy itself, and the functest covers the source extremes and both signs for signed copies. Edited bodies use the `, edited body` marker modifier with a linked MATCH and a retained functest.
 
 | class | unchanged | bytes | changed | bytes |
 |---|---:|---:|---:|---:|

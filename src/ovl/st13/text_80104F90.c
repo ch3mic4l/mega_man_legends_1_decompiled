@@ -490,7 +490,9 @@ void Stg_entry_object_step(StgRec *arg0);
 
 /* The same body as st14 Stg_init_entry_object (the setup of a stage entry object; see there). */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C builds byte-identical (at commit 372abf016) only through devices: the unused pad[4] that sizes the frame (frame-pad), D_800C1CA4's address held in `flag` across func_80042238, func_80048EA4 and func_8001A050 for the store at the end of the standing arm (addr-across-call), the raw `(u8 *)obj + 0x2C` pointer held across the calls (D7) and the narrow copy w2 of v for the halfword store (a narrow copy, refused 2026-11-01; outside the 2026-11-16 style-device classes). Kept as the PC body, the PS1 build is INCLUDE_ASM; functest st13_Stg_init_entry_object (src/pc/functest/st13_Stg_init_entry_object.c, model entryinit.h) is registered. */
+/* FUNCTIONAL: P-Q1 (2026-11-29) admits the register-only height copy w2. The matching split-halfword trial still passed
+ * +0x18 as a full MATRIX to RotMatrixYXZ, overlapping this kind's SVECTOR argument at +0x30. The typed gate fixes the ground
+ * and heading accesses only. A separate angle vector changed the call address and linked at 1112/1084 bytes. */
 void Stg_init_entry_object(StgRec *obj) {
     PL_WORK *pl;
     u8 *p2c;

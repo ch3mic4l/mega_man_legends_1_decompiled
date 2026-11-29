@@ -8172,9 +8172,9 @@ void Moji_sub_03_frame_place(MojiSlot *slot) {
     }
 }
 
-/* The original adds a signed layer offset to the PS1
- * address of the ordering table at +0x70. Layer -1 reaches the word at +0x6C. Resolve the word's address
- * in PS1 RAM before linking so the signed offset does not index outside a C array. */
+/* The original adds a signed layer offset to the PS1 address of the ordering table
+ * at +0x70. Layer -1 reaches the word at +0x6C. Resolve the word's address in PS1
+ * RAM before linking so the signed offset does not index outside a C array. */
 #define MOJI_LAYER_WORD(base, layer) PS1_P(u32, (base) + (u32)(0x70 + (layer) * 4))
 
 extern u8 D_8008AF18[]; /* the background's colour entry (Moji_build_window_prims's argument), by the end index */

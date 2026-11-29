@@ -36,6 +36,13 @@ def test_narrow_latch_is_allowed_without_excusing_device_findings():
     assert fakematch.accepted_rules(["narrow-latch"]) == set()
 
 
+def test_register_only_height_copy_accepts_marker_and_retains_other_device_checks():
+    text = "/* FAKEMATCH(narrow-latch, frame-pad): s16 copy of a signed halfword (2026-11-29 P-Q1) */\nvoid place(void) {}\n"
+    assert not fakematch.marker_problems(text)
+    assert fakematch.marked(text) == {"place": ["narrow-latch", "frame-pad"]}
+    assert fakematch.accepted_rules(["narrow-latch", "frame-pad"]) == fakematch.accepted_rules(["frame-pad"])
+
+
 def test_edited_body_is_a_modifier_and_needs_an_allowed_class():
     body = "void f(void) {}\n"
     text = EDITED_MARK + body
@@ -829,6 +836,12 @@ def test_file_scope_member_rename(tmp_path, case):
     assert ("unit-local rename at" if accepted else "differs from the body promoted") in result.stdout
     if case == "variable":
         assert "no identifier is renamed in a header the unit includes; split the rename" in result.stdout
+    if case == "member_and_variable":
+        finding, = (line for line in result.stdout.splitlines() if "differs from the body promoted" in line)
+        assert finding.endswith("no identifier is renamed in a header the unit includes; split the rename into its own commit")
+        assert any("unit-local rename" in line and
+                   "`n` -> `count` in src/ovl/st05/text.c is outside a file-scope member declaration or access" in line
+                   for line in result.stdout.splitlines())
     if case == "pc_collision":
         assert "left is still a name in the new unit" in result.stdout and "(PC preprocessor)" in result.stdout
     if case == "access_twice":

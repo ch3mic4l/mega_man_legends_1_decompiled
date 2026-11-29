@@ -2193,9 +2193,9 @@ s32 Stg_near_action_anim(s32 value) {
     }
 }
 
-/* Returns 1 when the low byte of the argument is 0x11, else 0. */
-s32 Stg_near_stand_anim(s32 value) {
-    return (value & 0xFF) == 0x11;
+/* Returns 1 when the low byte of kind is 0x11, else 0. */
+s32 Stg_near_stand_anim(s32 kind) {
+    return (kind & 0xFF) == 0x11;
 }
 
 /* The walk animation of a near actor of kind f02 (callers store it in fAC beside the walk speed of Stg_near_move_speed).

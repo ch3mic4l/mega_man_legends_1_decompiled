@@ -84,7 +84,7 @@ ALLOWED = {
     "F1": ("a one-statement `do { S; } while (0)` boundary (ruling 2026-11-18)", {"F1"}),
     "D12": ("duplicate identical if/else arms (F2, ruling 2026-11-18)", {"D12"}),
     "carry-temp": ("a carry temp across an unrelated store (refused 2026-11-02)", {"D15"}),
-    "narrow-latch": ("a register-only narrow (s8/u8) 0/1 latch the asm never loads or stores as a byte (user ruling 2026-11-29 RB1)", set()),
+    "narrow-latch": ("a register-only s8/u8 0/1 latch (RB1), or a register-only narrow local copy whose value provably fits (P-Q1, 2026-11-29 09:4x); no narrow memory access to the local; test latch transitions or source extremes, including both signs for signed copies", set()),
     "parked-const": ("a constant parked in a local (refused 2026-11-01)", {"D4"}),
     "F354": ("the F354 early table pointer (refused 2026-11-03)", {"D13"}),
     "addr-across-call": ("a global's or record's address held across a call (refused 2026-11-02 / 11-09)", {"D7"}),
@@ -1959,7 +1959,7 @@ def apply_header_map(m, old_def):
     return out
 
 
-def shared_header_renames(old_def, new_def, old_path, path, before, commit, old_name, new_name):
+def shared_header_renames(old_def, new_def, old_path, path, before, commit, old_name, new_name, local_refusals):
     """The rename-only proof (user rulings 8/9, 2026-11-19), member renames only since m7-renamefm1fix8: ([(old, new, header)],
     None) when
     - the header diffs only rename struct or union member declarators (header_map), into a consistent one-to-one map M;
@@ -1992,7 +1992,9 @@ def shared_header_renames(old_def, new_def, old_path, path, before, commit, old_
         return (), why
     if not m:
         if old_path == path:
-            m, changes, _ = header_rename_map(before, commit, [path], source=path)
+            m, changes, reason = header_rename_map(before, commit, [path], source=path)
+            if reason:
+                local_refusals.append(f"{new_name}: unit-local rename refused at {commit[:12]}: {reason}")
         if not m:
             # Historical accepted findings key on this diagnostic for edits without a declaration map.
             return (), "no identifier is renamed in a header the unit includes"
@@ -2173,12 +2175,12 @@ def _body_change(subject, old_def, new_def, old_text, text, old_path, path, pare
     if (base and git_show(base, old_path) == old_text
             and is_ancestor(parent, base) and is_ancestor(base, commit) and base != commit):
         before = base
-    shared, why = shared_header_renames(old_def, new_def, old_path, path, before, commit, old, name)
+    local_refusals = []
+    shared, why = shared_header_renames(old_def, new_def, old_path, path, before, commit, old, name, local_refusals)
     if shared:
         names = ", ".join(f"{a} -> {b} ({header})" for a, b, header in shared)
         origin = "unit-local" if any(header == path for _, _, header in shared) else "shared-header"
         return {}, (old_def, new_def, f"{origin} rename at {commit[:12]}: {names}"), None
-    hint = f"no shared-header rename proof at {commit[:12]}: {why}; split the rename into its own commit" if why else None
     # m7-checkhard4 #1: the renames are proved against the commit's actual parent(s) on the selected lineage (each must give the
     # same map), not the simplified path history's parent, which skips symbol-table-only commits
     reals = lineage_parents(parent, commit, old_path, old_text)
@@ -2189,10 +2191,15 @@ def _body_change(subject, old_def, new_def, old_text, text, old_path, path, pare
     if shared_names:
         # m7-renamefm1fix6 review P3: a member, tag or typedef name is declared in a shared header, so its rename needs the
         # whole-unit proof above; the [sym] default-name exception never covers it.
-        return {}, None, (f"no shared-header rename proof at {commit[:12]}: {why or 'none'}; the [sym] default-name exception "
-                          f"does not cover the member, tag or typedef name(s) {', '.join(shared_names)}; split the rename into "
-                          "its own commit")
-    if renames or old != name:
+        renames = {}
+        why = (f"{why or 'none'}; the [sym] default-name exception does not cover the member, tag or typedef name(s) "
+               f"{', '.join(shared_names)}")
+    # Only the historical hint participates in the exact finding key.
+    hint = None
+    if why:
+        key = f"no shared-header rename proof at {commit[:12]}: {why}; split the rename into its own commit"
+        hint = key, local_refusals
+    if shared_names or renames or old != name:
         return renames, None, hint
     # The path history skips commits that only changed headers. Use the real parent on the selected lineage.
     candidates = lineage_parents(parent, commit, old_path, old_text)
@@ -2261,11 +2268,14 @@ def promotion_finding(func, final, c, opath, old, old_def, changes, name, promot
             notices.extend(accepted)
         return refused
     i, was, now = first_difference(want, final)
-    hints = "".join(f"; {hint}" for _, _, hint, *_ in changes if hint)
+    hints = [hint for _, _, hint, *_ in changes if hint]
+    if notices is not None:
+        for _, details in hints:
+            notices.extend(details)
     # Keep this hint stable for exact finding keys (ef6fbbb454). H-Q1 also allows proved PS1_RESIDUE insertions.
     return refused + [f"{func}: FAKEMATCH body differs from the body promoted in {c[:12]} ({where}): `{was}` -> `{now}`; after the "
             "promotion only comments, verified PC macro swaps, shared-header renames and [sym] default-name renames may change"
-            + hints]
+            + "".join(f"; {key}" for key, _ in hints)]
 
 
 def compared_sha256(defn):

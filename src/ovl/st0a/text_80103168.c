@@ -2413,7 +2413,7 @@ s32 Stg_near_action_anim(s32 kind) {
     }
 }
 
-/* Returns whether (kind & 0xFF) == 0x11. */
+/* Returns 1 when the low byte of kind is 0x11, else 0. */
 s32 Stg_near_stand_anim(s32 kind) {
     return (kind & 0xFF) == 0x11;
 }

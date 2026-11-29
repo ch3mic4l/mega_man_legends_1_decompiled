@@ -1772,7 +1772,7 @@ s32 Stg_near_action_anim(s32 kind) {
     }
 }
 
-/* Returns 1 when (x & 0xFF) == 0x11, else 0. */
+/* Returns 1 when the low byte of kind is 0x11, else 0. */
 s32 Stg_near_stand_anim(s32 kind) {
     return (kind & 0xFF) == 0x11;
 }
@@ -1961,6 +1961,7 @@ static inline void St0d_camera_dispatch(StgRec *rec, St0dSceneArgs *scene) {
 void Stg_camera_scene_step(void *object, void *args) {
     StgRec *rec = object;
     St0dSceneArgs *scene = args;
+    /* Direct casts match 1064/1064 B, but change the promoted body. */
     void *player_object = D_800B51B0;
     PL_WORK *player = player_object;
     s32 turn;
