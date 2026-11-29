@@ -43,8 +43,8 @@ void St12_defer_record_48_free_1298(u8 *arg0);
 extern u32 D_80108B68[];
 void Stg_dispatch_tile_cube_state(ObjHdr *arg0);
 void Stg_idle_tile_cube_5(StgRec *arg0);
-void func_801018D8(StgRec *arg0);
-void func_801018E0(StgRec *arg0);
+void Stg_idle_tile_cube_6(StgRec *arg0);
+void St12_idle_model_axes_0(StgRec *arg0);
 /* Drives the model pitch consumed by St12_step_actor_model_matrix.
  * States 10 and 20 move Y, and 21 and 22 move X. Each returns
  * to state 2 at its own threshold. */

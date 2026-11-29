@@ -844,8 +844,8 @@ void Stg_tile_cube_restore(StgRec *obj) {
 /* Slot 5 of the tile cube table D_80108B68 returns without updating the record. */
 void Stg_idle_tile_cube_5(StgRec *unused) {}
 
-/* Empty handler; the argument is unused. */
-void func_801018D8(StgRec *unused) {}
+/* Slot 6 of the tile cube table D_80108B68 returns without updating the record. */
+void Stg_idle_tile_cube_6(StgRec *unused) {}
 
-/* Empty handler; the argument is unused. */
-void func_801018E0(StgRec *unused) {}
+/* Slot 0 of the model axes table D_80108B94 returns without updating the record. */
+void St12_idle_model_axes_0(StgRec *unused) {}

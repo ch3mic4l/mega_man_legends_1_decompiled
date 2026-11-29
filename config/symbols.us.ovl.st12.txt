@@ -159,3 +159,5 @@ St12_idle_linked_group_cue_0 = 0x80100878; // type:func
 St12_idle_linked_group_cue_3 = 0x80100A74; // type:func
 St12_idle_linked_group_cue_4 = 0x80100A7C; // type:func
 Stg_idle_tile_cube_5 = 0x801018D0; // type:func
+Stg_idle_tile_cube_6 = 0x801018D8; // type:func
+St12_idle_model_axes_0 = 0x801018E0; // type:func
