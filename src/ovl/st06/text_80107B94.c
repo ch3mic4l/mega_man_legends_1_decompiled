@@ -140,8 +140,9 @@ void St06_apply_scene_palette_fade_steps(StgRec *r) {
     }
 }
 
-/* Empty: the body does nothing. */
-void func_80107F1C(StgHdlRec *h) {}
+/* The scene actor setup cue table selects this empty callback.
+ * D_80124934 word 1, D_80124934 word 3, D_80124934 word 5. */
+void St06_step_scene_actor_setup_cue_idle(StgHdlRec *unused) {}
 
 /* Stage the player at (0x206, -0x301, 0x90F) and wait for scene byte 9.
  * Open message 0x13, then request CD item 0x70003 after dismissal and advance the scene script after 10 ticks. */

@@ -558,7 +558,7 @@ void Stg_run_row_handler_d(StgHdlRec *arg0);
 s32 St06_find_set_flag_243_to_245(void);
 void St06_collect_flags_243_to_245_mask(StgRec *arg0);
 void St06_apply_scene_palette_fade_steps(StgRec *arg0);
-void func_80107F1C(StgHdlRec *arg0);
+void St06_step_scene_actor_setup_cue_idle(StgHdlRec *arg0);
 void Stg_cue_player_run_b(u8 *);
 void St06_setup_scene_actors(StgHdlRec *arg0);
 void Stg_run_row_handler_e(StgHdlRec *arg0);
