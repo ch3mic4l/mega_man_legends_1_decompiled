@@ -268,7 +268,7 @@ void St00_matrix_actor_wait_until_near(StgRec *rec);
  * func_8002FEA4(rec, 0x200, 0, 0), +0x384 += 0x800 and bit 0 of the halfword +0x348 is set. */
 void St00_matrix_actor_dash_and_stretch(StgRec *rec);
 void St00_defer_record_3C0_free_7384(u8 *record_bytes);
-extern u32 D_8011C184[];
+extern u32 Stg_actor4e0_mode_handlers[];
 extern s16 D_8011C1C0, D_8011C1C2, D_8011C1C4, D_8011C1C6;
 s32 Stg_actor4e0_pick_wander(StgRec *);
 s32 Stg_take_hit_stagger_or_defeat(StgRec *);
@@ -319,7 +319,7 @@ void Stg_actor4e0_step(StgRec *obj) {
         }
     }
     /* `obj->f09` is read 2 times: cached in a local it gives 46 differing lines (800 -> 796 B) (formlint) */
-    PS1_FN(StgFn, D_8011C184[obj->f09])(obj);
+    PS1_FN(StgFn, Stg_actor4e0_mode_handlers[obj->f09])(obj);
     if (sub->flags & 1) {
         switch (obj->f09) {
         case 4:
@@ -426,7 +426,7 @@ void Stg_actor4e0_wait_for_flag(StgRec *obj) {
     }
 }
 
-/* Entry 1 of the f09 table of the +0x4E0 actor (st00 D_8011C184; entry 0 Stg_actor4e0_wait_for_flag): looks around on the spot. It
+/* Entry 1 of the f09 table of the +0x4E0 actor (st00 Stg_actor4e0_mode_handlers; entry 0 Stg_actor4e0_wait_for_flag): looks around on the spot. It
  * turns its angle +0x518 by 0x200 a frame either way (twice that, and shorter runs, when bit 0 of the random +0x4E2 is set) for 10 or
  * 5 frames, pauses 8 and repeats; after four turns it is done (group flag 1) when f03 mask 0x80 or the scene flag is set. With
  * either set, a close player (f80 <= 0x1FFFF) or a hit sends it to f09 4 (Stg_actor4e0_drop_and_land). */
@@ -1397,14 +1397,14 @@ void St00_step_actor_move_z(StgRec *rec) {
     ((StgMove *)rec)->fix.z += 0x50000;
 }
 
-extern u32 D_8011C474[];
+extern u32 St00_actor_z_walk_state_handlers[];
 void Sound_queue_command(u16, s32, s32);
 
-/* Calls the handler D_8011C474[state]; then, when *f98 (the byte at the address in f98) is 2 or 0x16, Sound_queue_command(0x90, 0, 0x64). */
+/* Calls the handler St00_actor_z_walk_state_handlers[state]; then, when *f98 (the byte at the address in f98) is 2 or 0x16, Sound_queue_command(0x90, 0, 0x64). */
 void St00_step_actor_z_walk_with_pose_sound(StgRec *rec) {
     u32 phase;
 
-    PS1_FN(StgFn, D_8011C474[rec->state])(rec);
+    PS1_FN(StgFn, St00_actor_z_walk_state_handlers[rec->state])(rec);
     phase = *PS1_P(u8, rec->f98);
     if (phase == 2 || phase == 0x16) {
         Sound_queue_command(0x90, 0, 0x64);

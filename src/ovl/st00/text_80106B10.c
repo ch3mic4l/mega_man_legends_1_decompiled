@@ -726,11 +726,11 @@ typedef struct {
     u32 f18;        /* 0x18 */
 } StgTabLink;
 PS1_LAYOUT(StgTabLink, 0x1C);
-extern u32 D_8011C054[];
+extern u32 Stg_two_child_actor_handlers[];
 void Actor_anim_unpack_pose(u8 *arg0);
 void Actor_pose_build_yaw(u8 *arg0);
 /* Per-frame update of the two-child actor (kind table D_8011A4A8): copies pos, fix and rot to their second copies, sets f15E
- * to 0x4210, seeds the tail halfword +0x4E2 with rand() and runs the mode D_8011C054[f08]; then animates (func_800322A8 on an fAC
+ * to 0x4210, seeds the tail halfword +0x4E2 with rand() and runs the mode Stg_two_child_actor_handlers[f08]; then animates (func_800322A8 on an fAC
  * change or func_80032488 with tail mask 0x10, else Actor_anim_unpack_pose and Actor_pose_build_yaw), calls func_8002C8CC on f00 mask 0x02,
  * func_800341BC at +0x4EC on f00 mask 0x01 with tail mask 0x08, and clears the link word +0x4F4. */
 void Stg_two_child_actor_update(ObjHdr *h) {
@@ -746,7 +746,7 @@ void Stg_two_child_actor_update(ObjHdr *h) {
     rec->f15E = 0x4210;
     tail = (StgTabLink *)((u8 *)rec + 0x4E0); /* PS1-layout: the sub-record and the words after it (0x4EC position, 0x4F4 flags/link) */
     tail->f02 = rand();
-    PS1_FN(StgFn, D_8011C054[rec->f08])(rec);
+    PS1_FN(StgFn, Stg_two_child_actor_handlers[rec->f08])(rec);
     if (tail->f00 & 0x10) {
         anim = rec->fAC;
         if (rec->fAD != anim) {
@@ -866,7 +866,7 @@ void Stg_two_child_actor_init(StgRec *obj) {
 }
 
 s32 Stg_take_hit_mark_children(StgRec *);
-extern u32 D_8011C068[];
+extern u32 Stg_two_child_actor_mode_handlers[];
 void func_8005D6E8(u8 *);
 /* Mode 1 step of the two-child actor (the HUD-row mode its init picks when f03 is nonzero): the same contact, hit and
  * f09 handler calls as Stg_two_child_actor_step; on the done flag a dead actor goes to f09 0 (in the opening ruin once:
@@ -883,7 +883,7 @@ void Stg_two_child_actor_step_hud(StgRec *rec) {
     if (fl[0] & 2) {
         Stg_take_hit_mark_children(rec);
     }
-    PS1_FN(StgFn, D_8011C068[rec->f09])(rec);
+    PS1_FN(StgFn, Stg_two_child_actor_mode_handlers[rec->f09])(rec);
     if (fl[0] & 1) {
         if (rec->f6E <= 0) {
             rec->f09 = 0;
@@ -953,7 +953,7 @@ void Stg_two_child_actor_step(StgRec *rec) {
     if (t->f00 & 2) {
         Stg_take_hit_mark_children(rec);
     }
-    PS1_FN(StgFn, D_8011C068[rec->f09])(rec); /* f09 is reread here, not cached in a local: a local changes 36 lines */
+    PS1_FN(StgFn, Stg_two_child_actor_mode_handlers[rec->f09])(rec); /* f09 is reread here, not cached in a local: a local changes 36 lines */
     if (t->f00 & 1) {
         switch (rec->f09) {
         case 3:
@@ -2257,12 +2257,12 @@ s32 Stg_take_hit_mark_children(StgRec *rec) {
     return 1;
 }
 
-extern u32 D_8011C178[];
+extern u32 Stg_actor4e0_frame_handlers[];
 void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 
 /* Per-frame step of the +0x4E0 actor (the one-slot ObjCall table D_8011A4AC; the twin of Stg_actor_frame_update, whose group is
  * at +0x328): saves fAC into fAD, snapshots pos/fix/rot, sets colour 0x4210 and a rand() halfword at +0x4E2, runs the state
- * handler D_8011C178[f08] (0 Stg_actor4e0_init, 1 Stg_actor4e0_step), restarts or steps the animation, then the common tail; with
+ * handler Stg_actor4e0_frame_handlers[f08] (0 Stg_actor4e0_init, 1 Stg_actor4e0_step), restarts or steps the animation, then the common tail; with
  * f00 mask 0x01 and group flag 8 it queues a near object from +0x180, and it clears the word +0x4F4. Same family as st13's copy
  * (relocation-masked match). The group is the typed StgNear4E0 sub-record (D7 ruling 2026-10-26). */
 void Stg_actor4e0_frame_update(ObjHdr *hdr) {
@@ -2275,7 +2275,7 @@ void Stg_actor4e0_frame_update(ObjHdr *hdr) {
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     obj->f15E = 0x4210;
     ((StgNear4E0 *)((u8 *)obj + 0x4E0))->f02 = rand(); /* PS1-layout */
-    PS1_FN(StgFn, D_8011C178[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_actor4e0_frame_handlers[obj->f08])(obj);
     grp = (StgNear4E0 *)((u8 *)obj + 0x4E0); /* PS1-layout */
     if (obj->fAD != *(u8 *)&obj->fAC) {
         Actor_anim_select_no_yaw_pose((u8 *)obj, *(u8 *)&obj->fAC, 0);
