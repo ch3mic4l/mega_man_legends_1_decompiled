@@ -775,7 +775,7 @@ typedef struct StgTurnGateRec {
     STG_REC_010_B
     StgTurnGate2C gate; /* 0x2C */
 } StgTurnGateRec;
-/* Separate view for the P-Q2 (b) matrix/gate overlap. The orchestrator chose a sibling
+/* Unused retry view for the P-Q2 (b) matrix/gate overlap. P123 remains FUNCTIONAL pending a padding-store ruling. The orchestrator chose a sibling
  * because PS1 cc1 rejects anonymous members and [P2] freezes the wait-player bodies.
  * The entry initialization also writes the last rotation word, including MATRIX padding. */
 typedef struct StgTurnGateMatrixRec {

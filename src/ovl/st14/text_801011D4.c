@@ -535,9 +535,10 @@ void Stg_entry_object_step(StgRec *arg0);
  * heading f0F (RotMatrixYXZ) and registers the object (func_8002F9C4). In the stages 0xE, 0x14 and 0x13 it either marks the object as used (f05 low nibble set, or the saved
  * flag D_800C1CA4 set: state 0, f38.y set to -0x181 or -1, f0E = 8) or, when the player stands on the object's x and z, puts the player at the object (position, saved
  * position, heading + 0x800), starts the effect func_80048EA4 with sound 0x176, sets f0E = 8, f09 = 2 and D_800C1CA4 = 1 (not when the player kind is already 3). In the other
- * stages it picks the table by the sign of f0F and applies the saved offsets D_800C1CAA, CA6 and CA8 to f38.y. The object is unidentified, so it keeps its address name. */
+ * stages it picks the table by the sign of f0F and applies the saved offsets D_800C1CAA, CA6 and CA8 to f38.y. The object is unidentified. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: P-Q1 (2026-11-29) admits the register-only height copy w2. P-Q2 admits a typed matrix at +0x18.
+ * The word store f28 = 0x1000 spans m[2][2] and padding at +0x2A..+0x2B, refused under [M34] (hard-m7-fnlstage5 P123).
  * This body retains pad[4] (frame-pad), the D_800C1CA4 address across three calls (addr-across-call), and the raw
  * +0x2C pointer (D7). PS1 build is INCLUDE_ASM. Functest: st14_Stg_init_entry_object (entryinit.h). */
 void Stg_init_entry_object(StgRec *obj) {
