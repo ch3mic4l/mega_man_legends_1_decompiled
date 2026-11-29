@@ -24,7 +24,8 @@ game itself. These rules apply to every commit, human- or AI-written.
 ## How it is enforced
 - `.gitignore` excludes `disks/ extract/ asm/ assets/ build/ expected/ bin/ .venv/` and game file types.
 - `.githooks/pre-commit` and `.githooks/pre-push` run `tools/check_hygiene.py`, which rejects game-data
-  paths and extensions, binaries, files over 512 KB (`docs/naming-log.md`, a growing hand-written log: 4 MB), assembly outside `tools/`/`tests/`, PlayStation
+  paths and extensions, binaries (one exception by exact path: `docs/images/banner.jpg`, the README banner, original
+  fan art and not game data; user 2026-11-28), files over 512 KB (`docs/naming-log.md`, a growing hand-written log: 4 MB), assembly outside `tools/`/`tests/`, PlayStation
   executable headers, and large numeric data dumps in C files. Enable the hooks with
   `git config core.hooksPath .githooks` (done by `make setup`).
 - In `--pre-push` the content rules (the list above) check every blob each pushed commit added or changed, so game data in
@@ -38,6 +39,10 @@ Task hard logs live in `docs/hard/hard-m7-*.md`. Hygiene rejects the old top-lev
 ## Third-party tools
 Tools are pinned git submodules (`tools/`) or downloads verified by sha256 (`tools/tools.lock` → `bin/`),
 never copied into the repo.
+
+| Component | License and use | Release notice |
+| --- | --- | --- |
+| Dear ImGui v1.93.0 (`tools/imgui`, `c1aaac65e896a45f81f47a4d68f9959e0f86c859`) | MIT. Core and SDL3/SDL_Renderer3 backends for the PC launcher. | Include `tools/imgui/LICENSE.txt` with the release that uses it. |
 
 No third-party PS1 SDK reimplementation (e.g. psyz, whose PC library compiles its own decompilation of Sony's Psy-Q
 libraries) is used: not as a submodule, not partially, not as reference material to read (user decision, 2026-10-01). Our

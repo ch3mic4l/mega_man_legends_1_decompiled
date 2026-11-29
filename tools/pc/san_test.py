@@ -534,7 +534,7 @@ def main(argv=None):
             raise SetupError(str(e)) from e
         names = ["pc_selftest", "pc_gputest", "pc_gpusoft", "pc_gtetest", "pc_cdtest", "pc_xatest", "pc_xaplay", "pc_padtest",
                  "pc_padinput", "pc_datatest", "pc_threadtest", "pc_libgtetest", "pc_sndtest", "pc_sputest", "pc_videotest", "pc_functest", "pc_cardtest",
-                 "pc_santest",
+                 "pc_santest", "pc_launcher_demo",
                  "pc_cdcheck", "pc_xacheck", "pc_datacheck", "pc_game"]
         missing = [n for n in names if not (build / n).is_file()]
         if missing:
@@ -578,6 +578,10 @@ def main(argv=None):
             check_program(rep, "pc_sndtest", [str(build / "pc_sndtest")], sound_env, t, r"pc-sndtest: PASS")
         check_program(rep, "pc_sputest", [str(build / "pc_sputest")], env, t, r"pc-sputest: PASS")
         check_program(rep, "pc_videotest", [str(build / "pc_videotest"), f"{w}/videotest-work"], env, t, r"pc-videotest: PASS")
+        with scratch("pc") as work:
+            launcher_env = dict(env, TMPDIR=str(work))
+            check_program(rep, "pc_launcher_demo", [str(build / "pc_launcher_demo"), "--test"],
+                          launcher_env, t, r"pc-launcher-demo: PASS")
         run_functest(rep, build, env, t, args.functest_jobs, args.functest_farm, args.functest_local_in_window)
         check_program(rep, "pc_cardtest", [str(build / "pc_cardtest")], env, t, r"pc-cardtest: PASS")
         run_replay(rep, build, env, t, count)

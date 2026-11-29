@@ -17,7 +17,12 @@
 .equ LATE_TICKS, 512 * TICKS_PER_SAMPLE
 .equ ROW_COUNT, 35
 
+.ifdef ENVX_CARD
+.set _start, card_boot
+.else
 _start:
+.endif
+measure_start:
     li      $s0, SPU_BASE
     li      $s1, TIMER2_BASE
     sh      $zero, 0x1aa($s0)      /* disable SPU, stop RAM transfer */
@@ -96,7 +101,11 @@ _start:
     move    $s3, $s5
 
 finished_spin:
+.ifdef ENVX_CARD
+    b       card_save
+.else
     b       finished_spin
+.endif
     nop
 
 sample:

@@ -1,3 +1,5 @@
+![Mega Man Legends 1 Decompiled](docs/images/banner.jpg)
+
 # Mega Man Legends (PS1) decompilation
 
 A work-in-progress **matching decompilation** of *Mega Man Legends* for the PlayStation

@@ -1,0 +1,240 @@
+"""Exercise the merge and gate entry points with local, synthetic gitlinks."""
+import os
+import shlex
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from tools.pc import configure_pc
+
+ROOT = Path(__file__).resolve().parents[1]
+SUB = "tools/libchdr"
+UPDATE = "git submodule update --init --recursive --checkout"
+
+
+@pytest.fixture
+def checkout(tmp_path, monkeypatch):
+    monkeypatch.setenv("GIT_ALLOW_PROTOCOL", "file")
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", "/dev/null")
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    monkeypatch.setenv("GIT_AUTHOR_NAME", "Submodule Test")
+    monkeypatch.setenv("GIT_AUTHOR_EMAIL", "submodule@example.com")
+    monkeypatch.setenv("GIT_COMMITTER_NAME", "Submodule Test")
+    monkeypatch.setenv("GIT_COMMITTER_EMAIL", "submodule@example.com")
+    monkeypatch.setenv("MML_TMPDIR", str(tmp_path / "scratch"))
+    repo = tmp_path / "integration"
+    origin = tmp_path / "origin"
+    origin.mkdir()
+    repo.mkdir()
+    git(origin, "init", "-qb", "main")
+    source = origin / "CMakeLists.txt"
+    source.write_text("old pin\n")
+    (origin / "imgui.cpp").write_text("// synthetic source\n")
+    (origin / "patchable.txt").write_text("upstream\n")
+    old = commit(origin, "old pin")
+    source.write_text("new pin\n")
+    new = commit(origin, "new pin")
+
+    git(repo, "init", "-qb", "integration")
+    for directory in ("tools/orch", ".team/orch", ".venv/bin"):
+        (repo / directory).mkdir(parents=True)
+    for script in ("tools/orch/mergetip.sh", "tools/orch/gate.sh", "tools/mml_temp.py"):
+        shutil.copyfile(ROOT / script, repo / script)
+    (repo / ".gitignore").write_text(".team/\n.venv/\n")
+    commit(repo, "base")
+
+    bins = tmp_path / "bin"
+    bins.mkdir()
+    real_git = shlex.quote(shutil.which("git"))
+    write_script(bins / "git", f"""
+if [[ "$1 $2" = "submodule update" ]]; then
+    echo update >> .team/calls
+fi
+exec {real_git} "$@"
+""")
+    write_script(repo / ".venv/bin/python", """
+if [[ "$1" = configure.py ]]; then
+    echo configure >> .team/calls
+    if [[ -n "$EXPECT_PIN" ]]; then
+        [[ "$(git -C tools/libchdr rev-parse HEAD)" = "$EXPECT_PIN" &&
+           -f tools/libchdr/CMakeLists.txt ]] || exit 42
+    fi
+elif [[ "$1" = tools/orch/mergetests.py && -n "$FAIL_PYTEST" ]]; then
+    exit 1
+fi
+""")
+    for path in (bins / "ninja", bins / "make", repo / "tools/orch/gate_pytest.sh"):
+        write_script(path, 'echo "build $*" >> .team/calls\n')
+    monkeypatch.setenv("PATH", f"{bins}:{os.environ['PATH']}")
+    return repo, origin, old, new
+
+
+def git(repo, *args):
+    return subprocess.run(["git", *args], cwd=repo, check=True, text=True, capture_output=True).stdout.strip()
+
+
+def commit(repo, message):
+    git(repo, "add", "-A")
+    git(repo, "commit", "-qm", message)
+    return git(repo, "rev-parse", "HEAD")
+
+
+def write_script(path, text):
+    path.write_text("#!/bin/bash\n" + text)
+    path.chmod(0o755)
+
+
+def add_submodule(repo, origin, pin, path=SUB):
+    git(repo, "submodule", "add", "-q", str(origin), path)
+    git(repo, "config", "-f", ".gitmodules", f"submodule.{path}.ignore", "dirty")
+    git(repo / path, "checkout", "-q", pin)
+    return commit(repo, "add pinned submodule")
+
+
+def run(repo, script, *args, **env):
+    return subprocess.run(["bash", f"tools/orch/{script}", *args], cwd=repo, text=True,
+                          capture_output=True, timeout=60, env={**os.environ, **env})
+
+
+def merge(repo, **env):
+    return run(repo, "mergetip.sh", "lane", "lane", "synthetic change", **env)
+
+
+def calls(repo):
+    path = repo / ".team/calls"
+    return path.read_text().splitlines() if path.exists() else []
+
+
+@pytest.mark.parametrize("unavailable", [False, True], ids=["add", "failed-init"])
+def test_merge_adding_a_submodule(checkout, unavailable):
+    repo, origin, _, new = checkout
+    base = git(repo, "rev-parse", "HEAD")
+    git(repo, "checkout", "-qb", "lane")
+    tip = add_submodule(repo, origin, new)
+    # Give the integration tree an uninitialized worktree and no cached clone.
+    git(repo, "submodule", "deinit", "--", SUB)
+    shutil.rmtree(repo / ".git/modules" / SUB)
+    git(repo, "checkout", "-q", "integration")
+    if unavailable:
+        origin.rename(origin.with_name("unavailable"))
+    result = merge(repo, EXPECT_PIN=new)
+    if unavailable:
+        assert result.returncode == 1
+        assert result.stdout.startswith(f"CHECK FAILED (submodule update: {UPDATE})")
+        assert git(repo, "rev-parse", "HEAD") == base
+        assert git(repo, "rev-parse", "MERGE_HEAD") == tip
+        assert git(repo, "rev-parse", f":{SUB}") == new
+        assert calls(repo) == ["update"]
+    else:
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert git(repo, "rev-parse", "HEAD^2") == tip
+        assert (repo / SUB / "CMakeLists.txt").read_text() == "new pin\n"
+        assert calls(repo)[:2] == ["update", "configure"]
+
+
+@pytest.mark.parametrize("pytest_failure", [False, True], ids=["repin", "abort-restores-pin"])
+def test_merge_repin_preserves_local_patch(checkout, pytest_failure):
+    repo, origin, old, new = checkout
+    base = add_submodule(repo, origin, old)
+    git(repo, "checkout", "-qb", "lane")
+    git(repo / SUB, "checkout", "-q", new)
+    tip = commit(repo, "repin")
+    git(repo, "checkout", "-q", "integration")
+    git(repo / SUB, "checkout", "-q", old)
+    patch = repo / SUB / "patchable.txt"
+    patch.write_text("locally patched\n")
+    result = merge(repo, EXPECT_PIN=new, FAIL_PYTEST="1" if pytest_failure else "")
+    assert calls(repo)[:2] == ["update", "configure"]
+    assert patch.read_text() == "locally patched\n"
+    if pytest_failure:
+        assert result.returncode == 1 and "merge aborted, nothing committed" in result.stdout
+        assert git(repo, "rev-parse", "HEAD") == base
+        assert git(repo / SUB, "rev-parse", "HEAD") == old and calls(repo)[-1] == "update"
+    else:
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert git(repo, "rev-parse", "HEAD^2") == tip
+        assert git(repo / SUB, "rev-parse", "HEAD") == new
+
+
+def test_merge_without_gitlink_changes_skips_update(checkout):
+    repo, origin, old, _ = checkout
+    add_submodule(repo, origin, old)
+    git(repo, "checkout", "-qb", "lane")
+    (repo / "ordinary.txt").write_text("ordinary change\n")
+    commit(repo, "ordinary change")
+    git(repo, "checkout", "-q", "integration")
+    result = merge(repo, EXPECT_PIN=old)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert calls(repo)[0] == "configure" and "update" not in calls(repo)
+
+
+def test_repin_refuses_to_overwrite_a_local_patch(checkout):
+    repo, origin, old, new = checkout
+    base = add_submodule(repo, origin, old)
+    git(repo, "checkout", "-qb", "lane")
+    git(repo / SUB, "checkout", "-q", new)
+    tip = commit(repo, "repin")
+    git(repo, "checkout", "-q", "integration")
+    git(repo / SUB, "checkout", "-q", old)
+    patch = repo / SUB / "CMakeLists.txt"
+    patch.write_text("locally patched build file\n")
+    result = merge(repo, EXPECT_PIN=new)
+    assert result.returncode == 1
+    assert result.stdout.startswith(f"CHECK FAILED (submodule update: {UPDATE})")
+    assert git(repo, "rev-parse", "HEAD") == base
+    assert git(repo, "rev-parse", "MERGE_HEAD") == tip
+    assert patch.read_text() == "locally patched build file\n"
+    assert calls(repo) == ["update"]
+
+
+def test_gate_updates_the_checkout_after_a_committed_hand_merge(checkout):
+    repo, origin, old, new = checkout
+    add_submodule(repo, origin, old)
+    git(repo, "checkout", "-qb", "lane")
+    git(repo / SUB, "checkout", "-q", new)
+    commit(repo, "repin")
+    git(repo, "checkout", "-q", "integration")
+    git(repo / SUB, "checkout", "-q", old)
+    git(repo, "merge", "--no-ff", "--no-edit", "lane")
+    run(repo, "gate.sh", "1", EXPECT_PIN=new)
+    assert calls(repo)[:2] == ["update", "configure"]
+    assert (repo / ".team/orch/gate1.log").read_text().splitlines()[-1].startswith("GATE60 GREEN ")
+
+
+def test_gate_refuses_an_open_hand_merge_before_updating(checkout):
+    repo, origin, old, new = checkout
+    add_submodule(repo, origin, old)
+    git(repo, "checkout", "-qb", "lane")
+    git(repo / SUB, "checkout", "-q", new)
+    tip = commit(repo, "repin")
+    git(repo, "checkout", "-q", "integration")
+    git(repo / SUB, "checkout", "-q", old)
+    git(repo, "merge", "--no-ff", "--no-commit", "lane")
+    run(repo, "gate.sh", "1", EXPECT_PIN=new)
+    assert calls(repo) == []
+    assert git(repo, "rev-parse", "MERGE_HEAD") == tip
+    assert (repo / ".team/orch/gate1.log").read_text().splitlines()[-2:] == [
+        "GATE: a merge is open; finish or abort it before running the gate", "GATE60 FAILED"]
+
+
+@pytest.mark.parametrize("submodule", [SUB, "tools/imgui"])
+@pytest.mark.parametrize("checkout_state", ["missing", "wrong"])
+def test_configure_pc_names_the_fix_before_writing_ninja(checkout, submodule, checkout_state, monkeypatch, capsys):
+    repo, origin, old, new = checkout
+    add_submodule(repo, origin, new)
+    if submodule == "tools/imgui":
+        add_submodule(repo, origin, new, path=submodule)
+        launcher = repo / "src/pc/launcher"
+        launcher.mkdir(parents=True)
+        (launcher / "launcher.cpp").touch()
+    if checkout_state == "missing":
+        git(repo, "submodule", "deinit", "--", submodule)
+    else:
+        git(repo / submodule, "checkout", "-q", old)
+    monkeypatch.setattr(configure_pc, "ROOT", repo)
+    assert configure_pc.main([]) == 2
+    err = capsys.readouterr().err.splitlines()
+    assert err == [f"configure_pc: error: {submodule} missing or at the wrong commit: run `{UPDATE} -- {submodule}`"]
+    assert not (repo / "build/pc/build.ninja").exists()
