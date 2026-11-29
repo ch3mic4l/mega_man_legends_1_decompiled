@@ -35,14 +35,14 @@ extern u32 D_800989FC;
 void Stg_clear_entry_word(void);
 void St12_spawn_list_8798_once(StgRec *arg0);
 void St12_spawn_list_87A0_once(StgRec *arg0);
-void func_80100878(StgHdlRec *arg0);
-void func_80100A74(StgHdlRec *arg0);
-void func_80100A7C(StgHdlRec *arg0);
+void St12_idle_linked_group_cue_0(StgHdlRec *arg0);
+void St12_idle_linked_group_cue_3(StgHdlRec *arg0);
+void St12_idle_linked_group_cue_4(StgHdlRec *arg0);
 void Stg_run_row_handler(StgHdlRec *arg0);
 void St12_defer_record_48_free_1298(u8 *arg0);
 extern u32 D_80108B68[];
 void Stg_dispatch_tile_cube_state(ObjHdr *arg0);
-void func_801018D0(StgRec *arg0);
+void Stg_idle_tile_cube_5(StgRec *arg0);
 void func_801018D8(StgRec *arg0);
 void func_801018E0(StgRec *arg0);
 /* Drives the model pitch consumed by St12_step_actor_model_matrix.
@@ -90,8 +90,8 @@ void St12_step_model_axes(StgRec *actor) {
     }
 }
 
-/* Empty handler; the argument is unused. */
-void func_801019E4(StgRec *unused) {}
+/* Slot 2 of the model axes table D_80108B94 returns without updating the record. */
+void St12_idle_model_axes_2(StgRec *unused) {}
 
 extern u32 D_80108B94[];
 extern u32 D_80108BA0[];

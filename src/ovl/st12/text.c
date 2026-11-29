@@ -243,8 +243,8 @@ void St12_set_stage0C_entry_request(s8 mode) {
     D_800C356D[0] = 0;
 }
 
-/* Empty handler; the argument is unused. */
-void func_80100878(StgHdlRec *unused) {}
+/* The linked group cue table D_80108AF0 uses this empty callback in row 0. */
+void St12_idle_linked_group_cue_0(StgHdlRec *unused) {}
 
 /* Queues entry request 1 at the start of the cue.
  * Allocates a kind 1 effect at tick 0xB. */
@@ -315,11 +315,11 @@ void Stg_step_request_2_linked_group(StgHdlRec *obj) {
     }
 }
 
-/* Empty handler; the argument is unused. */
-void func_80100A74(StgHdlRec *unused) {}
+/* The linked group cue table D_80108AF0 uses this empty callback in row 3. */
+void St12_idle_linked_group_cue_3(StgHdlRec *unused) {}
 
-/* Empty handler; the argument is unused. */
-void func_80100A7C(StgHdlRec *unused) {}
+/* The linked group cue table D_80108AF0 uses this empty callback in row 4. */
+void St12_idle_linked_group_cue_4(StgHdlRec *unused) {}
 
 /* Queues entry request 3 and clears the seven-actor group. On the entry
  * tick, starts phase 1 and state 0xA on the two leading scene actors. */
@@ -841,8 +841,8 @@ void Stg_tile_cube_restore(StgRec *obj) {
     ((u8 *)obj)[8] = 1; /* PS1-layout */ /* through the byte pointer: via fx the store takes a0 instead of s0 */
 }
 
-/* Empty handler; the argument is unused. */
-void func_801018D0(StgRec *unused) {}
+/* Slot 5 of the tile cube table D_80108B68 returns without updating the record. */
+void Stg_idle_tile_cube_5(StgRec *unused) {}
 
 /* Empty handler; the argument is unused. */
 void func_801018D8(StgRec *unused) {}
