@@ -53,6 +53,7 @@ int run_smoke(const fs::path &directory)
         {"keyboard", PC_LAUNCHER_START}, {"gamepad", PC_LAUNCHER_START},
         {"bad-disc", PC_LAUNCHER_QUIT}, {"quit", PC_LAUNCHER_QUIT},
         {"escape", PC_LAUNCHER_QUIT}, {"pending-dialog", PC_LAUNCHER_QUIT},
+        {"pending-dialog-quit", PC_LAUNCHER_QUIT},
     };
     for (const auto &test : cases) {
         const std::string mode = test.script;

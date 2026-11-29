@@ -120,7 +120,7 @@ enum class Target {
     Disc, Display, Audio, Controls, Cards, Advanced, Browse, DiscFile,
     ScaleUp, Fullscreen, Filter, Fit, Monitor, Latency, Volume, Mute,
     Key, Pad, KeyDefault, ResetAll, Card1, Card2, Card2Path, Renderer, Software, Skip,
-    Start, Quit, Escape, Close, ReleaseDialog, CaptureKey, CapturePad, Count
+    Start, Quit, Escape, Close, QuitEvent, ReleaseDialog, CaptureKey, CapturePad, Count
 };
 
 // Demo scripts drive real ImGui mouse/key input over multiple frames. Widget rectangles are
@@ -146,6 +146,8 @@ public:
             steps = {Target::Start, Target::Quit};
         else if (std::strcmp(mode, "pending-dialog") == 0)
             steps = {Target::Browse, Target::Quit, Target::Escape, Target::Close, Target::ReleaseDialog, Target::Quit};
+        else if (std::strcmp(mode, "pending-dialog-quit") == 0)
+            steps = {Target::Browse, Target::QuitEvent};
         else if (std::strcmp(mode, "quit") == 0)
             steps = {Target::Quit};
         else if (std::strcmp(mode, "escape") == 0)
@@ -169,6 +171,8 @@ public:
         } else if (target == Target::Close) {
             event.type = SDL_EVENT_WINDOW_CLOSE_REQUESTED;
             event.window.windowID = SDL_GetWindowID(window);
+        } else if (target == Target::QuitEvent) {
+            event.type = SDL_EVENT_QUIT;
         } else {
             event.type = SDL_EVENT_GAMEPAD_BUTTON_DOWN;
             event.gbutton.button = SDL_GAMEPAD_BUTTON_NORTH;
@@ -187,6 +191,11 @@ public:
             if (target == Target::Escape) {
                 io.AddKeyEvent(ImGuiKey_Escape, true);
                 ++step;
+            } else if (target == Target::QuitEvent) {
+                if (dialog && dialog->result == DialogResult::Waiting) {
+                    send_sdl(window, target);
+                    ++step;
+                }
             } else if (target == Target::ReleaseDialog) {
                 if (dialog && dialog->result == DialogResult::Waiting) {
                     dialog->result = DialogResult::Cancelled;
@@ -476,7 +485,8 @@ private:
                 dialog = std::make_shared<Dialog>(directory);
 #ifdef PC_LAUNCHER_TEST
                 const char *mode = SDL_getenv("MML_LAUNCHER_TEST");
-                if (!mode || std::strcmp(mode, "pending-dialog") != 0)
+                if (!mode || (std::strcmp(mode, "pending-dialog") != 0 &&
+                              std::strcmp(mode, "pending-dialog-quit") != 0))
 #endif
                 SDL_ShowOpenFileDialog(receive_dialog, new std::shared_ptr<Dialog>(dialog), window,
                                        filters, static_cast<int>(std::size(filters)), dialog->location.c_str(), false);
@@ -835,8 +845,9 @@ int pc_launcher_run(PcUserConfig *config, const char *config_path, char *err, si
             if (shell.capture_event(event))
                 continue;
             ImGui_ImplSDL3_ProcessEvent(&event);
-            if (shell.closing_allowed() && (event.type == SDL_EVENT_QUIT ||
-                (event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED && event.window.windowID == SDL_GetWindowID(session.window))))
+            if (event.type == SDL_EVENT_QUIT ||
+                (event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED && shell.closing_allowed() &&
+                 event.window.windowID == SDL_GetWindowID(session.window)))
                 return PC_LAUNCHER_QUIT;
         }
         const float new_scale = std::max(1.0f, SDL_GetWindowDisplayScale(session.window) /
