@@ -399,14 +399,15 @@ def split_top(text, sep=","):
 
 
 class Local:
-    def __init__(self, name, type_, quals, is_ptr, is_arr, stmt_idx, init, volatile_obj):
-        self.name, self.type, self.quals, self.is_ptr, self.is_arr = name, type_, quals, is_ptr, is_arr
+    def __init__(self, name, type_, quals, is_ptr, dims, stmt_idx, init, volatile_obj):
+        self.name, self.type, self.quals, self.is_ptr = name, type_, quals, is_ptr
+        self.dims, self.is_arr = dims, bool(dims)
         self.stmt_idx, self.init, self.volatile_obj = stmt_idx, init, volatile_obj
         self.reads, self.writes, self.modifies, self.addr = [], [], [], False   # statement indices (the initialiser is a write at stmt_idx)
 
 
 def parse_decl(stmt_text):
-    """[(type, quals, name, is_ptr, is_arr, init, volatile_obj)] of a declaration statement, else None."""
+    """[(type, quals, name, is_ptr, array dimensions, init, volatile_obj)] of a declaration statement, else None."""
     m = DECL.match(stmt_text)
     if not m or m.group("type") in KEYWORDS:
         return None
@@ -419,7 +420,7 @@ def parse_decl(stmt_text):
         dm = re.match(r"^(?P<stars>(?:\*\s*(?:(?:const|volatile)\s+)*)*)\s*(?P<name>[A-Za-z_]\w*)\s*(?P<dims>(?:\[[^\]]*\]\s*)*)\s*(?:=\s*(?P<init>.*))?$", d, re.S)
         if not dm:
             return None
-        out.append((m.group("type"), m.group("q") + " ", dm.group("name"), "*" in dm.group("stars"), bool(dm.group("dims")), (dm.group("init") or "").strip(),
+        out.append((m.group("type"), m.group("q") + " ", dm.group("name"), "*" in dm.group("stars"), dm.group("dims"), (dm.group("init") or "").strip(),
                     "volatile" in dm.group("stars")))
     return out
 
@@ -585,8 +586,8 @@ class Fn:
             if ds is None or any(d[2] in KEYWORDS for d in ds):
                 continue
             self.decl_stmt.add(i)
-            for ty, q, nm, ptr, arr, init, vol in ds:
-                self.locals.append(Local(nm, ty, q, ptr, arr, i, init, vol))
+            for ty, q, nm, ptr, dims, init, vol in ds:
+                self.locals.append(Local(nm, ty, q, ptr, dims, i, init, vol))
         for lc in self.locals:
             for i, (s, e, t) in enumerate(self.stmts):
                 if i == lc.stmt_idx:
@@ -1833,47 +1834,72 @@ FIELD_NAME = re.compile(r"(\**)\s*([A-Za-z_]\w*)\s*((?:\[[^\]]*\])*)\Z")
 FN_PTR_FIELD = re.compile(r"\(\s*\*\s*([A-Za-z_]\w*)\s*\)")
 
 
-def record_bodies(text):
+def record_bodies(text, coverage=False):
     """{record name: (`struct` or `union`, body)} of one file's top-level record definitions, by tag and by typedef name."""
-    t = scan(matching_text(text))[1]
+    t = scan(text if coverage else matching_text(text))[1]
+    if coverage:
+        # Look at every preprocessor arm. D17 needs a single known definition and
+        # distinguishes typedef names from tags.
+        packed = re.search(r"(?m)^\s*#\s*pragma\s+pack\b|\b_Pragma\s*\(", t)
+        functions_ = iter(functions(t))
+        fn = next(functions_, None)
     out, pos = {}, 0
     while True:
         m = RECORD_HEAD.search(t, pos)
         if not m:
             return out
+        if coverage:
+            while fn and fn[3] < m.start():
+                fn = next(functions_, None)
+            if fn and fn[2] < m.start() < fn[3]:
+                pos = fn[3] + 1
+                continue
         b = m.end() - 1
         e = match_close(t, b)
         rec = (m.group(2), t[b + 1:e])
-        if m.group(3):
-            out.setdefault(m.group(3), rec)
         tail = re.match(r"\s*(\w+)\s*;", t[e + 1:])
+        if coverage:
+            if (packed or re.search(r"(?m)^\s*#", t[b + 1:e])
+                    or not (tail or re.match(r"\s*;", t[e + 1:]))):
+                rec = None
+        keys = []
+        if m.group(3):
+            keys.append((m.group(2), m.group(3)) if coverage else m.group(3))
         if m.group(1) and tail:
-            out.setdefault(tail.group(1), rec)
+            keys.append(tail.group(1))
+        for key in keys:
+            out[key] = None if coverage and key in out else out.get(key, rec)
         pos = e + 1
 
 
 _INCLUDE_BODIES = {}
 
 
-def file_bodies(src):
+def file_bodies(src, coverage=False):
     """The record bodies of the file over those of include/ (the file's win), cached per Src. A name that two headers define differently (st08's and st0c's
     StgSubHit) depends on the file's includes, which the lint does not follow, so it is left out unless the file defines it itself: `src._ambiguous`."""
-    if getattr(src, "_bodies", None) is None:
+    attr = "_coverage_bodies" if coverage else "_bodies"
+    if getattr(src, attr, None) is None:
         d = getattr(src, "include_dir", None)
-        if d not in _INCLUDE_BODIES:
+        if coverage and d is None:
+            d = DEFAULT_INCLUDE
+        cache_key = (d, coverage)
+        if cache_key not in _INCLUDE_BODIES:
             merged, ambiguous = {}, set()
             if d and os.path.isdir(d):
                 for dp, _, fns in sorted(os.walk(d)):
                     for fn in sorted(fns):
                         if fn.endswith(".h"):
-                            for k, v in record_bodies(read_text(os.path.join(dp, fn))).items():
+                            for k, v in record_bodies(read_text(os.path.join(dp, fn)), coverage).items():
                                 if merged.setdefault(k, v) != v:
                                     ambiguous.add(k)
-            _INCLUDE_BODIES[d] = ({k: v for k, v in merged.items() if k not in ambiguous}, ambiguous)
-        merged, ambiguous = _INCLUDE_BODIES[d]
-        own = record_bodies(src.raw)
-        src._bodies, src._ambiguous = {**merged, **own}, ambiguous - set(own)
-    return src._bodies
+            _INCLUDE_BODIES[cache_key] = ({k: v for k, v in merged.items() if k not in ambiguous}, ambiguous)
+        merged, ambiguous = _INCLUDE_BODIES[cache_key]
+        own = record_bodies(src.raw, coverage)
+        setattr(src, attr, {**merged, **own})
+        if not coverage:
+            src._ambiguous = ambiguous - set(own)
+    return getattr(src, attr)
 
 
 def _body_chunks(body):
@@ -2896,7 +2922,95 @@ def _in_spans(pos, spans):
     return any(a <= pos < b for a, b in spans)
 
 
-def _unset_uses(body, lc, init_sets, decl=None):
+_CoverageLayout = collections.namedtuple("_CoverageLayout", "size align members complete")
+
+
+def _coverage_array(layout, dims):
+    """Wrap a layout in constant-size arrays, retaining counts without expanding the elements."""
+    for dim in reversed(re.findall(r"\[([^\]]*)\]", dims)):
+        count = c_int(dim)
+        if count is None or count <= 0:
+            return None
+        layout = _CoverageLayout(layout.size * count, layout.align, (count, layout), layout.complete)
+    return layout
+
+
+def _coverage_type(ty, quals, bodies, active=frozenset()):
+    """Layout of fixed-width scalars and plain records. Unknown types or unsupported declarations have no layout."""
+    kind = next((q for q in quals.split() if q in ("struct", "union", "enum")), None)
+    if kind is None and ty in PRIM_SIZE and ty != "long":
+        size = PRIM_SIZE[ty]
+        return _CoverageLayout(size, size, None, True)
+    key = (kind, ty) if kind else ty
+    rec = bodies.get(key)
+    if not rec or rec[0] != "struct" or key in active:
+        return None
+    return _coverage_record(rec[1], bodies, active | {key})
+
+
+def _coverage_record(body, bodies, active):
+    """Keep direct members so a part read can be proved even when its enclosing record has padding."""
+    members, offset, align = {}, 0, 1
+    if not body.rstrip().endswith(";"):
+        return None
+    for chunk in _body_chunks(body):
+        inline = RECORD_HEAD.match(chunk)
+        if inline:
+            end = match_close(chunk, inline.end() - 1)
+            if inline.group(2) != "struct":
+                return None
+            layout = _coverage_record(chunk[inline.end():end], bodies, active)
+            decls = chunk[end + 1:]
+        else:
+            head = TYPE_HEAD.fullmatch(chunk)
+            if not head or not head.group(2) or not head.group(2)[0].isspace():
+                return None
+            layout = _coverage_type(head.group(1), chunk[:head.start(1)], bodies, active)
+            decls = head.group(2)
+        if layout is None:
+            return None
+        for decl in split_top(decls):
+            member = FIELD_NAME.fullmatch(decl.strip())
+            if not member or member.group(1) or member.group(2) in members:
+                return None                      # bitfield, pointer, attribute or unsupported declarator
+            field = _coverage_array(layout, member.group(3))
+            if field is None:
+                return None
+            members[member.group(2)] = field
+            offset = _align_up(offset, field.align) + field.size
+            align = max(align, field.align)
+    size = _align_up(offset, align)
+    complete = size == sum(field.size for field in members.values()) and all(field.complete for field in members.values())
+    return _CoverageLayout(size, align, members, complete) if members else None
+
+
+def _covered_parts(layout, part, proven):
+    """Prove all children of the read part, using the existing flow test for each store."""
+    def covered(node, path):
+        if proven(path):
+            return True
+        if node.members is None:
+            return False
+        if isinstance(node.members, dict):
+            return all(covered(child, path + "." + name) for name, child in node.members.items())
+        count, element = node.members
+        return all(covered(element, f"{path}[{i}]") for i in range(count))
+
+    for step in re.findall(_PART, part):
+        members = layout.members
+        if step.startswith(".") and isinstance(members, dict):
+            layout = members.get(step[1:])
+        elif step.startswith("[") and isinstance(members, tuple) and step[1:-1].isdecimal():
+            index = int(step[1:-1])
+            layout = members[1] if index < members[0] else None
+        else:
+            return False
+        if layout is None:
+            return False
+    return layout.complete and layout.members is not None and covered(layout, part)
+
+
+def _unset_uses(body, lc, init_sets, decl=None, local_layout=None):
     """[(pos, text, why)] of the uses of local `lc` in a FAKEMATCH(ps1-split) body that the split rule refuses (fix3: refuse,
     don't extend). Each textual use of the local, in order, is one of:
     - a set: a plain `=` store of the whole local or of a whole member / constant-index element (it takes effect at the end of
@@ -2907,7 +3021,8 @@ def _unset_uses(body, lc, init_sets, decl=None):
       callee may store through it);
     - a read: any other use; a compound assignment or an increment (`+=`, `|=`, `++`, ...) is a read (then a set);
     - unclassified: a member or element through a variable index (`w[i]`), anything else the scan cannot name: a finding.
-    A read of a part (or of the whole local) that no earlier set covers is a finding. Pointer locals are tracked whole only.
+    A read with no earlier covering set is a finding unless all its children are provably set in a padding-free layout.
+    Pointer locals are tracked whole only.
     `decl` is the declaration statement's (start, end) in `body`: its first use of the name is the declarator."""
     name = re.escape(lc.name)
     parts_ok = lc.is_arr or not lc.is_ptr
@@ -2932,12 +3047,21 @@ def _unset_uses(body, lc, init_sets, decl=None):
         m7-checkhard1, fix3 review 1)."""
         return part == k or (part.startswith(k) and part[len(k)] in ".[")
 
-    def is_set(part, pos):
+    def proven(part, pos):
         """A set that takes effect before pos and provably runs before it (_Flow; fix3 review 3)."""
         sets = list(whole_sets)
         if part is not None:
             sets += [x for k, xs in part_sets.items() if covers(k, part) for x in xs]
         return flow.proven_any(sets, pos)
+
+    def is_set(part, pos):
+        if proven(part, pos):
+            return True
+        prefix = part or ""
+        if not local_layout or not any(key != part and covers(prefix, key) for key in part_sets):
+            return False
+        layout = local_layout()
+        return layout is not None and _covered_parts(layout, prefix, lambda path: proven(path, pos))
 
     uses, declared = [], False
     for m in re.finditer(r"(?<![\w.>])" + name + r"\b", body):
@@ -3183,10 +3307,19 @@ def split_hits(fn, macros, with_ub=True, inits=frozenset()):
                 for part in PART_SETTERS[m.group(1)]:
                     init_sets.append((st, _macro_call_end(body, m.end() - 1), _norm_parts(args[0]) + part))
     msg = "an unset local goes through a split macro that initializes it (PS1 leaves the store out, PC sets the value)"
+    local_names = collections.Counter(lc.name for lc in fn.locals)
+    local_types = re.search(r"\btypedef\b|\b(?:struct|union|enum)\s+(?:\w+\s*)?[{;]", body)
     for lc in fn.locals:
         s0, _, t0 = fn.stmts[lc.stmt_idx]
         decl = (s0 - fn.lo, s0 - fn.lo + len(t0))
-        for pos, text, why in _unset_uses(body, lc, init_sets, decl):
+
+        @functools.lru_cache(maxsize=1)
+        def local_layout():
+            layout = _coverage_type(lc.type, lc.quals, file_bodies(fn.src, coverage=True))
+            return _coverage_array(layout, lc.dims) if layout is not None else None
+
+        can_infer = not lc.is_ptr and not local_types and local_names[lc.name] == 1
+        for pos, text, why in _unset_uses(body, lc, init_sets, decl, local_layout if can_infer else None):
             if "cannot classify" in why:
                 out.append((fn.src.line(fn.lo + pos), text, f"`{text}` {why}: set each part by a plain `=` store or {msg}"))
             elif text == lc.name:
