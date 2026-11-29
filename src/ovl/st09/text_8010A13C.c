@@ -1753,10 +1753,10 @@ void Stg_actor_reaction_run_start(u8 *h) {
 }
 
 /* The same function as st0e's Stg_actor_reaction_run (identical asm: tools/families.py). */
-#ifdef NON_MATCHING
+/* FAKEMATCH(D7, ps1-split, edited body): the +0x348 base survives animation for one store (D7, 2026-11-02). PS1_SET_HALF_VIA stores at +0x38 on PS1 and to f380 on PC (R1, 2026-11-19). */
 void Stg_actor_reaction_run(u8 *hdr) {
     StgRec *rec = (StgRec *)hdr;
-    StgTail348 *tail = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
+    StgSub *sub = &rec->sub;
 
     if ((rec->fC4 & 0xF00) || (u32)rec->f80 > 0x200000U) {
         rec->f380 = (rec->f56 + 0x800) & 0xFFF;
@@ -1767,14 +1767,11 @@ void Stg_actor_reaction_run(u8 *hdr) {
         }
         func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
         rec->state = 4;
-        tail->u38.h.f380 = (rec->f56 + 0x800) & 0xFFF;
+        PS1_SET_HALF_VIA(sub, 0x38, rec->f380, (rec->f56 + 0x800) & 0xFFF);
         return;
     }
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", Stg_actor_reaction_run);
-#endif
 
 /* Same as Stg_actor_patrol_turn_back: turns f56 by 0x80 toward f380; when they are equal: f44 = 0x50, f09 = 0, state = 0, f0F = 0, the byte at +0x384 = 0, fAC = 1, fCA &= 0xFE, func_800322A8 (record, 1, 0). f56 is masked 0xFFF. */
 void Stg_actor_reaction_turn_back(u8 *h) {

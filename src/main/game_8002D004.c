@@ -466,7 +466,7 @@ typedef struct { u32 w[2]; } Row8;
  * The overlay callers pass the table address as they read it from a record (a stored PS1 address, an s32 there), so it is translated here (PS1_P, rule C1).
  * The two words are read first, then stored to a stack struct and copied from there as bytes, as the asm does; with the struct assignment `Row8 t = tbl[i]` the stack frame is allocated before the loads (2 differing lines, score 60). */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. It matched at commit 359cd9866 and has a native regression test in src/pc/functest/Table_copy_row8.c. */
 /* Copies the 8-byte row `i` of the table at the PS1 address `table` to `dst` (any alignment) and returns `dst`; the overlays'
  * packet builders (st00, st13, st17, st1b, st1e) copy a texture-coordinate row with it. */
 u8 *Table_copy_row8(u8 *dst, u32 table, s32 i) {
