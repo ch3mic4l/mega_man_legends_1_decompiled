@@ -26,6 +26,8 @@ struct PcVideo {
     SDL_Window *window;
     SDL_Renderer *renderer;
     SDL_Texture *texture;
+    SDL_ScaleMode filter;
+    SDL_RendererLogicalPresentation fit;
     u32 tex_w, tex_h;
     u8 *last;               /* the picture of the last present */
     u32 last_w, last_h;
@@ -49,6 +51,54 @@ static void set_err(char *err, size_t n, const char *fmt, ...) {
         vsnprintf(err, n, fmt, ap);
         va_end(ap);
     }
+}
+
+int pc_user_renderer_available(const char *name) {
+    if (strcmp(name, "auto") == 0 || strcmp(name, "software") == 0) return 1;
+    for (int i = 0; i < SDL_GetNumRenderDrivers(); i++) {
+        if (strcmp(name, SDL_GetRenderDriver(i)) == 0) return 1;
+    }
+    return 0;
+}
+
+static bool create_window(PcVideo *v, int scale, int monitor, SDL_DisplayID *display, bool *warned) {
+    const char *title = "Mega Man Legends (PC port)";
+    int w = WINDOW_W * scale, h = WINDOW_H * scale;
+    *display = 0;
+
+    if (monitor != 0) {
+        int count = 0;
+        SDL_DisplayID *displays = SDL_GetDisplays(&count);
+        if (displays != NULL && monitor > 0 && monitor <= count) *display = displays[monitor - 1];
+        SDL_free(displays);
+        if (!*display && !*warned) {
+            fprintf(stderr, "pc_game: display %d is unavailable; using the primary display\n", monitor);
+            *warned = true;
+        }
+    }
+    if (!*display) {
+        return SDL_CreateWindowAndRenderer(title, w, h, SDL_WINDOW_RESIZABLE, &v->window, &v->renderer);
+    }
+
+    SDL_PropertiesID props = SDL_CreateProperties();
+    int position = SDL_WINDOWPOS_CENTERED_DISPLAY(*display);
+    if (!props) return false;
+    if (SDL_SetStringProperty(props, SDL_PROP_WINDOW_CREATE_TITLE_STRING, title) &&
+        SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_WIDTH_NUMBER, w) &&
+        SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_HEIGHT_NUMBER, h) &&
+        SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_X_NUMBER, position) &&
+        SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_Y_NUMBER, position) &&
+        SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_RESIZABLE_BOOLEAN, true) &&
+        SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_HIDDEN_BOOLEAN, true)) {
+        v->window = SDL_CreateWindowWithProperties(props);
+    }
+    SDL_DestroyProperties(props);
+    if (!v->window) return false;
+    v->renderer = SDL_CreateRenderer(v->window, NULL);
+    if (!v->renderer) return false;
+    SDL_ShowWindow(v->window);
+    SDL_SyncWindow(v->window);
+    return true;
 }
 
 /* Xlib can exit inside GLX setup, before SDL can return a failure. Probe before
@@ -76,9 +126,11 @@ static int probe_video(void) {
 #endif
 }
 
-PcVideo *pc_video_open(int scale, int pace, char *err, size_t err_size) {
+PcVideo *pc_video_open_player(int scale, int pace, const PcUserConfig *config, int fullscreen, char *err, size_t err_size) {
     PcVideo *v;
     int probe_failed;
+    bool warned = false;
+    SDL_DisplayID display = 0;
 
     if (scale < 1 || scale > 8) {
         set_err(err, err_size, "the window scale %d is not in 1..8", scale);
@@ -90,6 +142,16 @@ PcVideo *pc_video_open(int scale, int pace, char *err, size_t err_size) {
         return NULL;
     }
     v->pace = pace;
+    v->filter = SDL_SCALEMODE_NEAREST;
+    v->fit = SDL_LOGICAL_PRESENTATION_LETTERBOX;
+    if (config != NULL) {
+        if (config->filter == PC_USER_FILTER_LINEAR) v->filter = SDL_SCALEMODE_LINEAR;
+        if (config->fit == PC_USER_FIT_INTEGER) v->fit = SDL_LOGICAL_PRESENTATION_INTEGER_SCALE;
+        if (config->fit == PC_USER_FIT_STRETCH) v->fit = SDL_LOGICAL_PRESENTATION_STRETCH;
+        if (strcmp(config->renderer, "auto") != 0) {
+            SDL_SetHintWithPriority(SDL_HINT_RENDER_DRIVER, config->renderer, SDL_HINT_DEFAULT);
+        }
+    }
     probe_failed = !probe_video();
     if (probe_failed) SDL_SetHintWithPriority(SDL_HINT_VIDEO_FORCE_EGL, "1", SDL_HINT_OVERRIDE);
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
@@ -109,8 +171,7 @@ PcVideo *pc_video_open(int scale, int pace, char *err, size_t err_size) {
             if (attempt == 2) SDL_SetHintWithPriority(SDL_HINT_RENDER_DRIVER, "software", SDL_HINT_OVERRIDE);
             if (!SDL_InitSubSystem(SDL_INIT_VIDEO)) continue;
         }
-        if (SDL_CreateWindowAndRenderer("Mega Man Legends (PC port)", WINDOW_W * scale, WINDOW_H * scale,
-                                       SDL_WINDOW_RESIZABLE, &v->window, &v->renderer)) {
+        if (create_window(v, scale, config != NULL ? config->monitor : 0, &display, &warned)) {
             fprintf(stderr, "pc_game: video=%s renderer=%s startup=%s\n", SDL_GetCurrentVideoDriver(),
                     SDL_GetRendererName(v->renderer), attempt == 0 && !probe_failed ? "default" : attempt < 2 ? "EGL" : "software/EGL");
             break;
@@ -134,7 +195,23 @@ PcVideo *pc_video_open(int scale, int pace, char *err, size_t err_size) {
     }
     v->pad = 1;
     v->next_ns = SDL_GetTicksNS();
+    if (fullscreen) {
+        char why[256];
+        if (display) {
+            /* SDL remembers the requested display for the subsequent fullscreen call, even when the window manager
+             * controls the windowed position (as on Wayland). */
+            int position = SDL_WINDOWPOS_CENTERED_DISPLAY(display);
+            (void)SDL_SetWindowPosition(v->window, position, position);
+        }
+        if (pc_video_set_fullscreen(v, 1, why, sizeof(why)) != 0) {
+            fprintf(stderr, "pc_game: fullscreen unavailable: %s; staying windowed\n", why);
+        }
+    }
     return v;
+}
+
+PcVideo *pc_video_open(int scale, int pace, char *err, size_t err_size) {
+    return pc_video_open_player(scale, pace, NULL, 0, err, err_size);
 }
 
 int pc_video_set_fullscreen(PcVideo *v, int fullscreen, char *err, size_t err_size) {
@@ -189,8 +266,8 @@ int pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t 
             set_err(err, err_size, "cannot create the %ux%u texture: %s", w, h, SDL_GetError());
             return -1;
         }
-        SDL_SetTextureScaleMode(v->texture, SDL_SCALEMODE_NEAREST);
-        SDL_SetRenderLogicalPresentation(v->renderer, (int)w, (int)h, SDL_LOGICAL_PRESENTATION_LETTERBOX);
+        SDL_SetTextureScaleMode(v->texture, v->filter);
+        SDL_SetRenderLogicalPresentation(v->renderer, (int)w, (int)h, v->fit);
         v->tex_w = w;
         v->tex_h = h;
     }

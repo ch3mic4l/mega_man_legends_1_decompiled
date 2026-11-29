@@ -69,6 +69,7 @@ help:
 	@echo "               pc_game --window (by hand, never automated) opens the SDL3 window: docs/pc-port.md, \"Video\""
 	@echo "               needs make, make tools and make extract first; not part of make, make check or ci_local.sh"
 	@echo "make pc-frame     pc_game --dump-at moments compared with Redux's display area at the same game moment (tools/pc/redux_frame.py, needs make redux)"
+	@echo "make pc-launcher-demo  build the SDL3/ImGui launcher demo; make pc-launcher-test runs its headless smoke test"
 	@echo "make pc-ramhash  pc_game --ramhash build/pc/ramhash/pc.json compared with build/pc/ramhash/redux.json (tools/pc/redux_ramhash.py, needs make redux)"
 	@echo "               over the checkpoints both reached (tools/pc/ramhash_run.py); not part of make, make check or ci_local.sh"
 	@echo "make pc-test-farm  make pc-test with pc_functest's functions in jobs on the compute farm (tools/pc/functest_farm.py); make pc-san-test-farm the same for"
@@ -297,6 +298,14 @@ pc:
 	$(PYTHON) tools/pc/configure_pc.py
 	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS)
 
+.PHONY: pc-launcher-demo pc-launcher-test
+pc-launcher-demo:
+	$(PYTHON) tools/pc/configure_pc.py
+	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS) build/pc/pc_launcher_demo
+
+pc-launcher-test: pc-launcher-demo
+	$(PYTHON) tools/mml_temp.py run --timeout 30 pc build/pc/pc_launcher_demo --test
+
 # Release milestone replay; the runner configures and builds only pc_game.
 release-check:
 	$(PYTHON) tools/pc/release_check.py $(RELEASE_ARGS)
@@ -345,6 +354,7 @@ define PC_RUNTIME_TESTS
 	$(PYTHON) tools/mml_temp.py run pc build/pc/pc_sndtest
 	build/pc/pc_sputest
 	build/pc/pc_videotest
+	$(PYTHON) tools/mml_temp.py run --timeout 30 pc build/pc/pc_launcher_demo --test
 endef
 
 pc-test: pc

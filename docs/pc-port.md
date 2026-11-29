@@ -145,6 +145,25 @@ would allow a native PipeWire audio backend and XTest input injection; the Pulse
 No i386 package is used. `build_sdl3.py` touches the install's declared outputs after `cmake --install` (which keeps the
 source headers' old mtimes), so a second `make pc` is a ninja no-op.
 
+## Launcher
+
+`src/pc/launcher/launcher.h` exposes a C entry point that edits a caller-owned
+`PcUserConfig` in memory and returns Start, Quit or an error. The SDL3 and Dear
+ImGui implementation lives in `launcher.cpp`. Disc offers the system CHD/CUE
+picker and a built-in browser, Display edits scale and fullscreen, and the other
+pages are reserved for launchui1. Keyboard and gamepad navigation are enabled.
+
+`make pc-launcher-demo` builds `build/pc/pc_launcher_demo`. Host `g++` compiles
+the ImGui core, the SDL3 platform and renderer backends, and the launcher using
+the build's static SDL3 install. The archive is `build/pc/libpclauncher.a` and the
+demo links the C++ runtime statically. `pc_game` does not link the archive yet.
+
+`make pc-launcher-test` uses dummy video and the software renderer to check Start,
+Display edits, file selection in the built-in browser and Esc. The same test
+runs in `make pc-test-farm`, on the farm PC build worker for both build trees,
+and in the sanitizer suite. Set `MML_LAUNCHER_FALLBACK=1` to open the built-in
+browser during an interactive demo.
+
 ## Data symbols
 
 Stage 1 of docs/PLAN.md §2.7's data model: data that is not yet C stays in the PS1 RAM image, by name.

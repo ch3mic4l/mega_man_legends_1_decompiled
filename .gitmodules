@@ -14,3 +14,6 @@
 [submodule "tools/libchdr"]
 	path = tools/libchdr
 	url = https://github.com/rtissera/libchdr.git
+[submodule "tools/imgui"]
+	path = tools/imgui
+	url = https://github.com/ocornut/imgui.git

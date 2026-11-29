@@ -72,6 +72,7 @@ import argparse
 import io
 import re
 import shlex
+import subprocess
 import sys
 from pathlib import Path
 
@@ -679,6 +680,27 @@ class SetupError(Exception):
     """Environment or usage error (exit status 2)."""
 
 
+def check_pc_submodules(root, callmap):
+    # Farm source snapshots omit .git and are checked against the pins when packed.
+    if not (root / ".git").exists():
+        return
+    required = {"tools/libchdr": "CMakeLists.txt"}
+    if not callmap and (root / "src/pc/launcher/launcher.cpp").is_file():
+        required["tools/imgui"] = "imgui.cpp"
+    fix = "git submodule update --init --recursive --checkout --"
+    try:
+        status = subprocess.run(["git", "submodule", "status", "--", *required], cwd=root,
+                                capture_output=True, text=True, check=True)
+    except (OSError, subprocess.CalledProcessError) as exc:
+        raise SetupError(f"cannot read PC submodule pins: run `{fix} {' '.join(required)}`") from exc
+    current = {line[1:].split()[1] for line in status.stdout.splitlines() if line.startswith(" ")}
+    stale = [path for path, source in required.items()
+             if path not in current or not (root / path / source).is_file()]
+    if stale:
+        paths = " ".join(stale)
+        raise SetupError(f"{paths} missing or at the wrong commit: run `{fix} {paths}`")
+
+
 _C_LEXEME = re.compile(r"""/\*.*?\*/|//[^\n]*|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'""", re.S)
 
 
@@ -864,6 +886,8 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
            description="LIBCHDR (static, bundled codecs)", restat=True)
     n.rule("cc", command="gcc $cflags -MMD -MF $out.d -c $in -o $out", depfile="$out.d", deps="gcc",
            description="CC $in")
+    n.rule("cxx", command="g++ $cxxflags -MMD -MF $out.d -c $in -o $out", depfile="$out.d", deps="gcc",
+           description="CXX $in")
     n.rule("ar", command="rm -f $out && ar rcs $out $in", description="AR $out")
     # an overlay: ld -r of its objects, every symbol it defines (and every reference to a function of its own ELF) prefixed <id>__
     n.rule("ovlink", command=f"{PYTHON} tools/pc/ovl_link.py --id $id --elf $elf --out $out $in", description="OVL $id")
@@ -915,6 +939,8 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     # the XA player: the runtime archive, the arena script and the static SDL3, no game code and no data symbols
     n.rule("linksdl", command=f"gcc {' '.join(link_flags)} -o $out $objs $libs $chdr -T {ARENA_LD} $$({sdl_pc}) -lm",
            description="LINK $out")
+    n.rule("launcher_link", command=f"g++ {' '.join(link_flags)} -static-libstdc++ -static-libgcc "
+           f"-Wl,--gc-sections -o $out $in $$({sdl_pc}) -lm", description="LINK $out")
     n.newline()
 
     outputs = []
@@ -1116,6 +1142,24 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     if videotest and libpcsdl:
         progs.append(edge(f"{b}/{VIDEOTEST_NAME}", "linksdl", vdt_objs, implicit=[libpcsdl, libpcrt, ARENA_LD, *sdl_stamp],
                           variables={"objs": " ".join(vdt_objs), "libs": f"{libpcsdl} {libpcrt}"}))
+    launcher = "src/pc/launcher"
+    if not callmap and (Path(root) / launcher / "launcher.cpp").is_file():
+        imgui = "tools/imgui"
+        cpp_flags = ["-m64", "-std=c++17", "-O2", "-g", "-fno-pie", "-fdata-sections", "-ffunction-sections",
+                     f"-I{sdl_install}/include", f"-I{imgui}", f"-I{imgui}/backends"]
+        if sanitize:
+            cpp_flags += SAN_FLAGS
+        upstream = [f"{imgui}/{name}.cpp" for name in (
+            "imgui", "imgui_draw", "imgui_tables", "imgui_widgets",
+            "backends/imgui_impl_sdl3", "backends/imgui_impl_sdlrenderer3")]
+        launcher_objs = []
+        for rel in [*upstream, f"{launcher}/launcher.cpp", f"{launcher}/demo.cpp"]:
+            flags = cpp_flags if rel in upstream else [*cpp_flags, *OWN_WARN]
+            launcher_objs.append(edge(f"{b}/obj/{rel[:-4]}.o", "cxx", rel, order_only=sdl_stamp[1],
+                                      variables={"cxxflags": " ".join(flags)}))
+        liblauncher = edge(f"{b}/libpclauncher.a", "ar", launcher_objs[:-1])
+        progs.append(edge(f"{b}/pc_launcher_demo", "launcher_link", [launcher_objs[-1], liblauncher],
+                          implicit=sdl_stamp))
     if datacheck:    # not in `pc`: `make pc-data` builds it
         extra.append(edge(f"{b}/{DATACHECK_NAME}", "linkrt", dtc_objs, implicit=[libpcrt, ARENA_LD],
                           variables={"objs": " ".join(dtc_objs), "libs": libpcrt}))
@@ -1148,6 +1192,7 @@ def main(argv=None):
     if args.build_dir is None:
         args.build_dir = SAN_BUILD_DIR if args.sanitize else CALLMAP_BUILD_DIR if args.callmap else "build/pc"
     try:
+        check_pc_submodules(ROOT, args.callmap)
         elf = Path(args.elf)
         if not (ROOT / elf).is_file():
             raise SetupError(f"{args.elf} not found: run `make` first (the PC build reads the matching build's symbol "
