@@ -733,6 +733,7 @@ void functest_st11_Stg_near_mode2_pick(void);
 void functest_st11_Stg_shot_init(void);
 
 void functest_st06_St06_spawn_actor_from_source(void);
+void functest_st06_St06_spawn_actor_pair_from_sources(void);
 void functest_st06_St06_apply_hit_damage_step_2(void);
 void functest_st06_St06_apply_hit_damage_mode_3(void);
 #endif

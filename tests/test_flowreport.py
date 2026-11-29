@@ -4,6 +4,7 @@ Synthetic data only: no Servbot, no git, no real clock (`now` is a constant)."""
 import hashlib
 import json
 import os
+import re
 import sqlite3
 import subprocess
 import sys
@@ -1096,6 +1097,29 @@ def test_bad_realert_minutes_value_is_a_config_error(env, value, capsys):
     assert fr.main(env["argv"]) == 2
     assert "realert_minutes.coder_starved_minutes must be a positive integer" in capsys.readouterr().err
     assert tree(env) == []
+
+
+def test_realert_minutes_accepts_emitted_key(tmp_path):
+    config = tmp_path / "flowreport.yaml"
+    config.write_text("realert_minutes: {review_ready: 45}\n")
+    *_, intervals = fr.load_config(config)
+    assert intervals["review_ready"] == 45
+
+
+def test_realert_minutes_rejects_misspelled_key(tmp_path):
+    config = tmp_path / "flowreport.yaml"
+    config.write_text("realert_minutes: {review_readdy: 45}\n")
+    with pytest.raises(fr.CollectError, match=r"unknown realert_minutes key 'review_readdy'; known keys: .*\breview_ready\b"):
+        fr.load_config(config)
+
+
+def test_realert_minutes_readme_lists_all_alert_keys():
+    readme = (ROOT / "tools/orch/README.md").read_text(encoding="utf-8")
+    # The paragraph introducing realert_minutes is followed by the list of keys.
+    key_list = re.search(r"(?m)^[^\n]*`realert_minutes`[^\n]*\n(?:[^\n]+\n)*\n((?:- [^\n]+\n)+)", readme)
+    assert key_list, "Expected a bullet list after the realert_minutes paragraph"
+    documented_keys = set(re.findall(r"`([^`\n]+)`", key_list[1]))
+    assert documented_keys == fr.ALERT_KEYS
 
 
 def test_atomic_write_leaves_no_temp(tmp_path):

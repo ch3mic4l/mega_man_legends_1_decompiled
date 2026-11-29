@@ -1835,10 +1835,11 @@ FN_PTR_FIELD = re.compile(r"\(\s*\*\s*([A-Za-z_]\w*)\s*\)")
 
 
 def record_bodies(text, coverage=False):
-    """Map top-level record tags and typedef names to (kind, body) in the matching view.
+    """Map record tags and typedef names to (kind, body), using the matching view by default.
 
     With coverage=True, scan the raw text of all preprocessor arms and key tags
-    by (kind, tag). Keep duplicate keys with a None value to mark ambiguity.
+    by (kind, tag). Skip records inside functions. None marks a duplicate key,
+    file-level packing, a conditional record body, or an unsupported declarator tail.
     """
     t = scan(text if coverage else matching_text(text))[1]
     if coverage:

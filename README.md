@@ -12,6 +12,8 @@ code overlays. A **native Linux PC port** builds from the same source; release t
 Build and play: [Build from your own disc](docs/building-from-your-disc.md), then
 [Playing on Linux](docs/playing.md). The roadmap and release criteria are in [docs/PLAN.md](docs/PLAN.md).
 
+The project’s own work is [MIT-licensed](LICENSE). See the [license scope](docs/legal.md#publishing).
+
 ## Quick start (Linux x86-64)
 
 Install the [build dependencies](docs/building-from-your-disc.md#dependencies) first. From a fresh
