@@ -661,7 +661,7 @@ static void test_simple_returns_and_records(void) {
 #define SE_ADDR 0x1000u                /* a synthetic sample: one looping ADPCM block (shift 0, filter 0, nibbles 7) */
 #define SE_ADDR2 0x2000u
 #define SE_VOICE 17
-#define SE_ADSR1 0x000Fu               /* attack linear, shift 0 step +7 (fastest); decay shift 0; sustain level Fh (max) */
+#define SE_ADSR1 0x00FFu               /* fastest linear attack; decay shift Fh holds the peak through the first decay tick */
 #define SE_ADSR2 0x1FC0u               /* sustain rate all ones (holds); release linear, shift 0 (fastest) */
 
 static void se_setup(void) {

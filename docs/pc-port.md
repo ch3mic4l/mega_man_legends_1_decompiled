@@ -2003,8 +2003,9 @@ sections; a choice psx-spx leaves open is marked [A] in the code.
 - [A] The main volume and the CD volume are 0 after `pc_spu_reset` (the game sets them: `SsSetMVol`, `SsSetSerialVol`, D9 S8).
 - [A] Envelope: the step and the counter increment are worked out afresh every tick from the current level; bit 15 of the
   counter is cleared when the level steps; each phase starts its counter at zero; the exponential decrease rounds down
-  (toward minus infinity), so a slow release still reaches zero; the phase changes are tested after the tick's step, one
-  after another (a sustain level of 8000h passes decay on the tick attack reaches the top); sustain holds until key off, at
+  (toward minus infinity), so a slow release still reaches zero; the tick tests the transition for the phase that supplied
+  its step. At a sustain threshold of 8000h, decay still has its own tick. [M] The disc v3 console probe with decay shift zero
+  observed 7FFFh at +4 and 3FFFh by +8 (R-Q3, `docs/sound-d9-reverb.md`). Sustain holds until key off, at
   0 or at 7FFFh alike; key off in release or off changes nothing (the release is not restarted); decay's 4-bit shift never
   reaches the never-step rate, release's shift 1Fh does; the envelope ticks before the sample multiply.
 
