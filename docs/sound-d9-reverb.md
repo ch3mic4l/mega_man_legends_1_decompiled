@@ -2444,7 +2444,11 @@ The trial clamps a negative offset to the dispatch boundary. Reanchoring
 at a fresh play and clamping can hide timing errors across longer scores
 and overlapping sequences. The proposal adopts Redux's measured
 149.978-tick vblank for the sequencer/audio clock only and retains the
-150-tick game vblank. A production clock would carry Redux phase across
+150-tick game vblank. On the console the sequencer ticks on the vblank
+interrupt ([D9 plan](sound-d9-plan.md#l51)), so option 1 would decouple
+the audio clock from the game's 150-tick vblank. The user chose option 4
+on 2026-11-29 (R-Q5), scaling the S20 reference. A production clock under
+option 1 would carry Redux phase across
 starts, rewinds and overlapping sequences and preserve the order of
 game-visible ENVX reads and key shadow updates alongside direct and CD
 audio.
