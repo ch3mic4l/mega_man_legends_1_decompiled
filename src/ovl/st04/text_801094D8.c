@@ -227,7 +227,7 @@ extern u32 D_8010CAB8[];
 void Stg_run_route_phase(StgRec *arg0);
 void St04_defer_record_10C_free_7F60(StgRec *arg0);
 extern u32 D_8010CBB8[];
-void func_801089B8(ObjHdr *arg0);
+void Stg_dispatch_tile_cube_state(ObjHdr *arg0);
 void func_80108FD0(StgRec *arg0);
 void func_80108FD8(StgRec *arg0);
 extern u32 D_80111C84[];

@@ -290,7 +290,7 @@ extern u32 D_801140F4[];
 typedef void StgObjFn(StgRec *, u8 *);
 void St08_run_trial_thrown_object(ObjHdr *h);
 extern u32 D_801140FC[];
-void func_8010CB78(ObjHdr *arg0);
+void Stg_dispatch_tile_cube_state(ObjHdr *arg0);
 void func_8010D190(StgRec *arg0);
 void func_8010D198(StgRec *arg0);
 extern u32 D_80114128[];

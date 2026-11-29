@@ -700,7 +700,7 @@ void func_80127154(ObjHdr *arg0);
 void func_801272A0(StgRec *arg0);
 void func_801272A8(StgRec *arg0);
 extern u32 D_80137618[];
-void func_801272B0(ObjHdr *h);
+void Stg_dispatch_tile_cube_state(ObjHdr *h);
 /* The record Stg_tile_cube_init sets up (PS1-layout, offsets in the comments): +0x18 is a MATRIX whose rotation part is five words, +0x44 the PS1 address of a
  * 12-byte table entry (Model_table_entry on the model at +0x14) that receives eight colour words picked by the byte at +3. */
 typedef struct {

@@ -7418,8 +7418,9 @@ void func_801272A8(StgRec *obj) {}
 
 extern u32 D_80137618[];
 
-/* ObjCallR-style handler: calls the function that the table D_80137618 holds at the record's state byte f08, with the record as its argument. */
-void func_801272B0(ObjHdr *h) {
+/* Dispatch the tile cube by f08. The state table waits on the event flag
+ * and switches between the flattened and restored tile shapes. */
+void Stg_dispatch_tile_cube_state(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
 
     PS1_FN(StgFn, D_80137618[obj->f08])(obj);

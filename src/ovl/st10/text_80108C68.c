@@ -1514,8 +1514,9 @@ void Stg_shot_fx_spawn(StgRec *rec, s32 mode) {
 
 extern u32 D_801148E8[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_801148E8 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8010B760(ObjHdr *hdr) {
+/* Dispatch the tile cube by f08. The state table waits on the event flag
+ * and switches between the flattened and restored tile shapes. */
+void Stg_dispatch_tile_cube_state(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_801148E8[obj->f08])(obj);
 }

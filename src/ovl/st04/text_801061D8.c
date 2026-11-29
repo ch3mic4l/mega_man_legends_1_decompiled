@@ -1622,8 +1622,9 @@ void Stg_integrate_thrown_object(StgRec *obj) {
 
 extern u32 D_8010CBB8[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8010CBB8 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_801089B8(ObjHdr *hdr) {
+/* Dispatch the tile cube by f08. The state table waits on the event flag
+ * and switches between the flattened and restored tile shapes. */
+void Stg_dispatch_tile_cube_state(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_8010CBB8[obj->f08])(obj);
 }

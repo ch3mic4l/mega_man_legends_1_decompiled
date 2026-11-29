@@ -311,8 +311,9 @@ void Stg_sprite_fx_fade_spread(StgRec *obj) {
 
 extern u32 D_8010E14C[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8010E14C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80108394(ObjHdr *hdr) {
+/* Dispatch the tile cube by f08. The state table waits on the event flag
+ * and switches between the flattened and restored tile shapes. */
+void Stg_dispatch_tile_cube_state(ObjHdr *hdr) {
     PS1_FN(StgFn, D_8010E14C[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 

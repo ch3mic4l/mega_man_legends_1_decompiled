@@ -301,3 +301,4 @@ St08_update_score_scene_1F84 = 0x80101F84; // type:func
 St08_dispatch_timed_trial = 0x80110BA0; // type:func
 St08_dispatch_five_tile_animation = 0x801119F0; // type:func
 St08_dispatch_two_tile_animation = 0x80111D24; // type:func
+Stg_dispatch_tile_cube_state = 0x8010CB78; // type:func

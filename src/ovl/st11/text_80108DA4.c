@@ -142,7 +142,7 @@ extern u32 D_8010E138[];
 void St11_dispatch_sprite_fx(ObjHdr *arg0);
 void Stg_sprite_fx_fade_shrink(StgRec *arg0);
 extern u32 D_8010E14C[];
-void func_80108394(ObjHdr *arg0);
+void Stg_dispatch_tile_cube_state(ObjHdr *arg0);
 void func_801089AC(StgRec *arg0);
 void func_801089B4(StgRec *arg0);
 extern u32 D_8010E1E0[];

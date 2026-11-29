@@ -176,7 +176,7 @@ void Stg_sprite_drop_run(ObjHdr *arg0);
 void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
 void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
 extern u32 D_801148E8[];
-void func_8010B760(ObjHdr *arg0);
+void Stg_dispatch_tile_cube_state(ObjHdr *arg0);
 void func_8010BD78(StgRec *arg0);
 void func_8010BD80(StgRec *arg0);
 extern u32 D_80114920[];
