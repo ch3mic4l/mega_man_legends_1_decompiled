@@ -827,6 +827,8 @@ def test_file_scope_member_rename(tmp_path, case):
     accepted = case in {"member", "scalar"}
     assert result.returncode == (0 if accepted else 1), result.stdout + result.stderr
     assert ("unit-local rename at" if accepted else "differs from the body promoted") in result.stdout
+    if case == "variable":
+        assert "no identifier is renamed in a header the unit includes; split the rename" in result.stdout
     if case == "pc_collision":
         assert "left is still a name in the new unit" in result.stdout and "(PC preprocessor)" in result.stdout
     if case == "access_twice":

@@ -1988,10 +1988,14 @@ def shared_header_renames(old_def, new_def, old_path, path, before, commit, old_
             return (), f"the unit does not preprocess{_mode_note(mode)}"
     headers = frozenset().union(*(o[0] | n[0] for o, n in units.values()))
     m, changes, why = header_rename_map(before, commit, headers)
-    if not why and not m and old_path == path:
-        m, changes, why = header_rename_map(before, commit, [path], source=path)
-    if why or not m:
-        return (), why or "no identifier is renamed in a header the unit includes or in a file-scope record"
+    if why:
+        return (), why
+    if not m:
+        if old_path == path:
+            m, changes, _ = header_rename_map(before, commit, [path], source=path)
+        if not m:
+            # Historical accepted findings key on this diagnostic for edits without a declaration map.
+            return (), "no identifier is renamed in a header the unit includes"
     declared = {a: False for a in m}
     why = _unit_roles(m, units["ps1"][0][1], units["ps1"][1][1], "ps1", declared)
     if why:
