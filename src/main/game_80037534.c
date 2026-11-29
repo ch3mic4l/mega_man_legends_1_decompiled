@@ -308,8 +308,7 @@ extern s8 D_80089EEC[], D_80089EF4[], D_80089EFC[], D_80089F00[]; /* neighbour c
  * record in the eight cells around (offsets D_80089EEC / D_80089EF4) go on the stack, then Stage_idx_break_record clears the record. No count left: the entry is popped and the
  * cells around it (four, D_80089EFC / D_80089F00) with another record, a node of the same key (halfword +2 of the node word at +8) and a count left go on the stack.
  */
-/* FAKEMATCH(frame-pad, edited body): the unused eight-byte pad restores the original frame;
- * dropping it changes four frame operands. Frame gap without a same-file sibling refused 2026-11-07. */
+/* FAKEMATCH(frame-pad, edited body): the unused eight-byte pad restores four frame operands (no same-file sibling, refused 2026-11-07). */
 void Stage_idx_break_cell_step(u16 cell) {
     u32 x, z, i, nx, nz;
     s32 c;
