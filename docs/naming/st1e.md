@@ -147,4 +147,4 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `st1e 0x80101B54` | `Ending_step_actor_movement_mode_00_idle` (was `func_80101B54`) | func | The linked actor movement mode table selects this empty callback at D_80104A24 word 0 (zero-based word offsets). |
+| `st1e 0x80101B54` | `Ending_step_actor_movement_mode_00_idle` (was `func_80101B54`) | func | Behaviour: The linked actor movement mode table selects this empty callback at D_80104A24 word 0 (zero-based word offsets). |

@@ -313,6 +313,6 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `st1d 0x80100674` | `Subcity_step_area_03_idle` (was `func_80100674`) | func | The linked area table selects this empty callback at D_801149F8 word 3 (zero-based word offsets). |
-| `st1d 0x8010067C` | `Subcity_step_area_04_idle` (was `func_8010067C`) | func | The linked area table selects this empty callback at D_801149F8 word 4 (zero-based word offsets). |
-| `st1d 0x80100684` | `Subcity_step_area_05_idle` (was `func_80100684`) | func | The linked area table selects this empty callback at D_801149F8 word 5 (zero-based word offsets). |
+| `st1d 0x80100674` | `Subcity_step_area_03_idle` (was `func_80100674`) | func | Behaviour: The linked area table selects this empty callback at D_801149F8 word 3 (zero-based word offsets). |
+| `st1d 0x8010067C` | `Subcity_step_area_04_idle` (was `func_8010067C`) | func | Behaviour: The linked area table selects this empty callback at D_801149F8 word 4 (zero-based word offsets). |
+| `st1d 0x80100684` | `Subcity_step_area_05_idle` (was `func_80100684`) | func | Behaviour: The linked area table selects this empty callback at D_801149F8 word 5 (zero-based word offsets). |
