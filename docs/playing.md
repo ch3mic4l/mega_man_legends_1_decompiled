@@ -14,7 +14,8 @@ Run the built program with no arguments, using its absolute path if you are outs
 
 The launcher opens on a normal desktop start. Choose your disc and select **Start** to save
 your settings and open the game. Close the game window or press Escape to quit. F11 toggles
-desktop fullscreen.
+desktop fullscreen. The taskbar and window switcher list the launcher and the game as
+**Mega Man Legends**, with a blue `MML1` icon (the executable is still `pc_game`).
 
 At the title, press Return (Start), then use the arrow keys to choose New Game and Z (Cross)
 to confirm the menus. Wait through the opening scene, or use Start to skip it. The first ruin
