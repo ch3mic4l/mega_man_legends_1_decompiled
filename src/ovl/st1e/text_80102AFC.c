@@ -63,7 +63,7 @@ extern u8 D_8010496C[];
 void Stg_start_scene_script(TitleCtl *);
 void Stg_run_row_handler(StgHdlRec *arg0);
 void Ending_init_forward_actor(StgRec *arg0);
-void func_80101B54(StgRec *arg0);
+void Ending_step_actor_movement_mode_00_idle(StgRec *arg0);
 void Ending_move_actor_forward_slow(StgRec *h);
 void Ending_turn_and_move_actor(StgRec *arg0);
 void func_80030150(s32 *, s16 *);

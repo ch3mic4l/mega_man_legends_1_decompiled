@@ -142,3 +142,9 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `st1e 0x80101EA4` | `St1e_defer_record_3C0_free_1EA4` (was `func_80101EA4`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_80031824`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/game_80031618.c`. |
+
+### m7-namepass2 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1e 0x80101B54` | `Ending_step_actor_movement_mode_00_idle` (was `func_80101B54`) | func | The linked actor movement mode table selects this empty callback at D_80104A24 word 0 (zero-based word offsets). |
