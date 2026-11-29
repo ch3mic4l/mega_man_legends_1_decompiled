@@ -1635,8 +1635,9 @@ void St00_reset_display_matrix(StgRec *rec) {
     }
 }
 
-/* Empty body. */
-void func_801137FC(StgRec *rec) {
+/* Entry 0 of D_8011CAB8 leaves the record unchanged.
+ * The next table entry selects Stg_dispatch_state_p. */
+void St00_idle_texture_scroll_phase(StgRec *actor) {
 }
 
 /* f0E = 0, f0D = 0, state++. */
@@ -1832,8 +1833,9 @@ void St00_spawn_effect_random_x(StgRec *rec) {
     }
 }
 
-/* Empty body. */
-void func_80113E9C(StgRec *rec) {
+/* Entry 6 of D_8011CAC0 leaves the record unchanged.
+ * The next table entry selects St00_copy_f38_from_indexed_record. */
+void St00_idle_attachment_subtype_6(StgRec *actor) {
 }
 
 /* Runs the handler of a stage record: calls the function that the table D_8011CAC0 holds at the record's byte f03 (offset 0x03), with the record as its argument. */
@@ -1922,8 +1924,9 @@ void St00_defer_classE0_free_4148(StgRec *obj) {
     Pool_defer_classE0_free((u8 *)obj);
 }
 
-/* State 0 of D_8011CAF0, the live state: nothing to do (Stg_shootable_object_take_hit sends the record to state 1 when its hit points run out). */
-void func_80114168(StgRec *obj) {
+/* Entry 0 of D_8011CAF0 leaves the record unchanged.
+ * The next table entry selects Stg_shootable_object_die. */
+void St00_idle_shootable_object_mode(StgRec *actor) {
 }
 
 void Contact_clear_carry_links(s32);
@@ -2813,8 +2816,9 @@ void Stg_advance_record_state(StgRec *h) {
     record_bytes[8]++;
 }
 
-/* An empty step of an st00 actor (a state whose handler does nothing; the state table still calls it with the record). */
-void func_80115E48(StgRec *rec) {
+/* Entry 8 of D_8011CCE4 leaves the record unchanged.
+ * The next table entry selects St00_defer_classE0_free_5E50. */
+void St00_idle_flag_607_object_state(StgRec *actor) {
 }
 
 /* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
@@ -3414,8 +3418,9 @@ void St00_emit_fx_every_eighth_call_then_free(StgFx *emitter) {
     }
 }
 
-/* Empty: the body does nothing. */
-void func_801171C4(StgFx *fx) {}
+/* Entry 2 of D_8011CD68 leaves the record unchanged.
+ * The dispatcher can keep selecting this entry until its index changes. */
+void St00_idle_periodic_emitter_kind_2(StgFx *effect) {}
 
 /* Advances the emitted piece by kind and ticks down its lifetime.
  * Keep the signed table index and repeated reads in kind 0. In kind 1

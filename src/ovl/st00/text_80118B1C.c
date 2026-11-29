@@ -520,7 +520,7 @@ extern u32 D_8011CA78[];
 void Stg_dispatch_state_o(StgRec *obj);
 void St00_dispatch_fall_land_phase(StgRec *obj);
 void St00_reset_display_matrix(StgRec *rec);
-void func_801137FC(StgRec *rec);
+void St00_idle_texture_scroll_phase(StgRec *rec);
 void St00_step_reset_counters(StgRec *rec);
 /* Every third call (fD counts to 3) it takes two 8-byte entries (Model_table_entry with the word at 0x14, x and y) and fills their four (u, v) pairs
  * from the pair D_8011CA94[2 * f0E] of the base offsets; at the sixth round (f0E) it clears fD and goes on (state++). The round counter is
@@ -540,7 +540,7 @@ void St00_copy_f38_from_indexed_record(StgRec *rec);
  * z is f38.z - 0x40 or + 0x40 by a random bit. The first rand() result is not used. */
 /* Spawns a kind-1 effect (sub-kind 3) beside the record: x is f38.x - 0x80 when a random bit is set, else f38.x + 0x80, y is f38.y - 0x20, z is f38.z.
  * The first rand() result is not used. */
-void func_80113E9C(StgRec *rec);
+void St00_idle_attachment_subtype_6(StgRec *rec);
 void St00_defer_classE0_free_4148(StgRec *obj);
 extern u32 D_8011CB18[];
 void St00_dispatch_entry_op_state(ObjHdr *hdr);
