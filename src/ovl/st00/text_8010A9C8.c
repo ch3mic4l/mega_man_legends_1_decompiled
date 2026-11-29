@@ -242,15 +242,15 @@ extern u32 Stg_kind_actor_handlers[];
  * runs only with flag bit 2 of the record, and the effect func_800341BC (0x30, no last argument) only with record flag bit 1 and group flag 4. */
 void Stg_kind_actor_step(ObjHdr *h);
 void Stg_kind_actor_init(StgRec *actor);
-extern u32 D_8011BF38[];
+extern u32 Stg_kind_actor_mode_handlers[];
 void Stage_pickup_drop_first(void *, void *);
 void Stg_kind_actor_update(StgRec *rec);
 void Stg_kind_actor_release(StgRec *rec);
 void Stg_kind_actor_fall(StgRec *rec);
-extern u32 D_8011C000[];
+extern u32 St00_matrix_actor_frame_handlers[];
 /* An actor slot's per-frame wrapper (PS1-layout: the matrix at +0x208, the group at +0x348 and its record at +0x37C): remembers the animation
  * (byte +0xAC into +0xAD), copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour word 0x4210 and a random halfword at
- * +0x34A, runs the state handler D_8011C000[byte +8], then restarts the animation (func_800322A8) if the handler changed it or else steps it
+ * +0x34A, runs the state handler St00_matrix_actor_frame_handlers[byte +8], then restarts the animation (func_800322A8) if the handler changed it or else steps it
  * (func_80032488), scales the matrix when the group's flag 0x20 is set, runs func_8002C8CC with 0x30 and 0x200 and, with flag 8, copies the
  * 8 bytes at +0x180 to +0x354 and starts the effect func_800341BC on them. Clears the word +0x35C. */
 void St00_matrix_actor_frame_update(ObjHdr *h);
@@ -259,7 +259,7 @@ extern u8 D_8011C014[];
  * D_80098844 of object descriptors by the byte +2 whose byte +8 goes into the halfwords +0x6E, +0xB0 and +0xB2): flag bit 1, size words 0x200, the group's
  * flags 0x2C, Chase_init on +0x36C, the state handler row D_8011C014, state 1 and animation 0, colour 0x4210 and the byte +0xFF = -1. */
 void St00_matrix_actor_setup(StgRec *rec);
-extern u32 D_8011C00C[];
+extern u32 St00_matrix_actor_mode_handlers[];
 void St00_step_actor_contact_dispatch(StgRec *rec);
 void St00_defer_record_3C0_free_66B8(StgRec *rec);
 void St00_matrix_actor_wait_until_near(StgRec *rec);

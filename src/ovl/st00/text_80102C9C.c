@@ -1191,12 +1191,12 @@ void Stg_kind_actor_init(StgRec *actor) {
     actor->f15E = 0x4210;
 }
 
-extern u32 D_8011BF38[];
+extern u32 Stg_kind_actor_mode_handlers[];
 s32 func_8003648C(void *, u8 *);
 void Stage_pickup_drop_first(void *, void *);
 
 /* Mode slot 1 of the kind actor (st00 Stg_kind_actor_handlers; slot 0 Stg_kind_actor_init): the per-frame update. Group flag 0x20 sets or clears
- * flag 0x10 from func_8003648C on +0x36C, flag 2 runs Stg_slot_hit_reaction, then the f09 state D_8011BF38[f09] runs; when it is done
+ * flag 0x10 from func_8003648C on +0x36C, flag 2 runs Stg_slot_hit_reaction, then the f09 state Stg_kind_actor_mode_handlers[f09] runs; when it is done
  * (flag 1) states 4 and 5 go back to 3, state 3 goes to 2 with flag 0x10, and any other to Stg_react_pick_weighted. With flag 0x80 the
  * countdown at +0x37E ends it: an effect (kind 5), the record freed, sound 0xA1. */
 void Stg_kind_actor_update(StgRec *rec) {
@@ -1213,7 +1213,7 @@ void Stg_kind_actor_update(StgRec *rec) {
     if (tail->flags & 2) {
         Stg_slot_hit_reaction(rec);
     }
-    PS1_FN(StgFn, D_8011BF38[rec->f09])(rec); /* reread, not cached in a local: a local is 33 differing lines (formlint) */
+    PS1_FN(StgFn, Stg_kind_actor_mode_handlers[rec->f09])(rec); /* reread, not cached in a local: a local is 33 differing lines (formlint) */
     if (tail->flags & 1) {
         switch (rec->f09) {
         case 4:
@@ -1261,7 +1261,7 @@ void Stg_kind_actor_release(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-/* State 0 of the kind actor's f09 table (st00 D_8011BF38; the update calls it each frame). Waits: sets animation 0, the group
+/* State 0 of the kind actor's f09 table (st00 Stg_kind_actor_mode_handlers; the update calls it each frame). Waits: sets animation 0, the group
  * counter +0x4 = 0x3C and f350 = 0, clears group flag 0x20, then counts +0x4 down and sets group flag 1 (state done; the update
  * picks the next state) once it is below 0. */
 void Stg_kind_actor_wait(StgRec *rec) {
@@ -1284,7 +1284,7 @@ void Stg_kind_actor_wait(StgRec *rec) {
     }
 }
 
-/* State 1 of the kind actor's f09 table (st00 D_8011BF38; the update calls it each frame). Wanders: walks forward at f44 (speeding
+/* State 1 of the kind actor's f09 table (st00 Stg_kind_actor_mode_handlers; the update calls it each frame). Wanders: walks forward at f44 (speeding
  * up by f4C, reset every 0x19 frames), turns by the fixed step f66 and follows the ground height (func_80048E6C). A wall hit or a
  * rise of 0x21 or more turns it round; a drop of 0x21 or more sends it to f09 = 4 (the fall). Sets group flag 1 after 0x32 frames. */
 void Stg_kind_actor_wander(StgRec *rec) {
@@ -1345,7 +1345,7 @@ void Stg_kind_actor_wander(StgRec *rec) {
     }
 }
 
-/* State 2 of the kind actor's f09 table (st00 D_8011BF38; the update calls it each frame). Chases the player: like
+/* State 2 of the kind actor's f09 table (st00 Stg_kind_actor_mode_handlers; the update calls it each frame). Chases the player: like
  * Stg_kind_actor_wander, but turns toward the player (func_80031BEC, limit 0x30) instead of by a fixed step; a drop sends it to
  * f09 = 4. Within distance 0x1E847 and facing the player (Bearing_in_opposed_windows_vec) it goes to f09 = 5 (the leap). */
 void Stg_kind_actor_chase(StgRec *rec) {
