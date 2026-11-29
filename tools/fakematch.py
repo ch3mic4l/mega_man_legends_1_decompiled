@@ -43,7 +43,7 @@ A changed declaration or statement, a promotion straight from INCLUDE_ASM and a 
 that cannot be traced through a parent are findings. A post-promotion swap of PC-side macros is allowed when the PS1
 preprocessor emits identical function tokens before and after the swap (user 2026-11-19). Standalone PS1_RESIDUE statements
 may be inserted when the normally linked PS1 function bytes are identical to those of the editing commit's parent
-(user 2026-11-28 H-Q1). A shared-header rename may also account
+(user 2026-11-28 H-Q1). A shared-header or unit-local member rename may also account
 for a post-promotion edit, proven rename-only (user 2026-11-19 21:05; m7-renamefm1fix6): the changed headers are the old text with
 identifiers replaced (the map M), and the old unit's whole PS1-preprocessed token list with M applied to every token is the new one;
 M's new names are fresh in the old unit, its old names gone from the new one, and each is a member, tag or typedef name (a
@@ -1450,7 +1450,7 @@ def _index_is(toks, i, value):
 MEMBER_ROLES = {"member", "access"}
 
 
-def token_roles(toks):
+def token_roles(toks, *, file_scope=False):
     """{token index: role} of every identifier (no keyword or base type) in a list of C tokens (kind, text, ...) without directives:
     "member" a struct or union member declarator (in a record body, outside every parenthesis the body opened, before `;`, `,`,
     `[` or `:`), "access" a member after `.` or `->`, "tag" after struct/union/enum, "typedef" any other identifier of a
@@ -1482,7 +1482,8 @@ def token_roles(toks):
                 out[k] = "access"
             elif (stack and stack[-1][0] == "record" and paren == stack[-1][1] and prev not in ("struct", "union", "enum")
                   and nxt in (";", ",", "[", ":")):
-                out[k] = "member"
+                out[k] = ("member" if not file_scope or (paren == 0 and all(frame[0] == "record" for frame in stack))
+                          else "block member")
             elif stack and stack[-1][0] == "record" and paren > stack[-1][1]:
                 out[k] = "parenthesized"
             elif prev in ("struct", "union", "enum"):
@@ -1539,21 +1540,22 @@ def _header_place(toks, i, roles, spans):
     return None
 
 
-def _header_roles(toks, spans):
+def _header_roles(toks, spans, *, file_scope=False):
     """token_roles of a header's flat tokens with its directives left out, keyed by the index in the full list."""
     inside = {k for start, end in spans for k in range(start, end + 1)}
     keep = [k for k in range(len(toks)) if k not in inside]
-    return {keep[k]: role for k, role in token_roles([toks[k] for k in keep]).items()}
+    return {keep[k]: role for k, role in token_roles([toks[k] for k in keep], file_scope=file_scope).items()}
 
 
 @functools.lru_cache(maxsize=256)
-def header_map(before, commit, path):
-    """The identifier pairs of one header's diff: [(old, new, pad, spans)] at every place where the new text has another identifier
+def header_map(before, commit, path, *, unit_source=False):
+    """The identifier pairs of one header or source diff: [(old, new, pad, spans, role)] at every place where the new text has another identifier
     (pad: the one-element array declarator `x[1]` became the scalar `y`, ruling 8's pad386[0] -> f386), [] for an unchanged
-    header, or a reason string when any other token changed, was added or was removed, or when a changed identifier is no
+    file, or a reason string when any other token changed, was added or was removed, or when a changed identifier is no
     struct or union member declarator (m7-renamefm1fix8: an extern, typedef, macro name or parameter, function, enum
     constant, tag, conditional or parenthesized declarator is refused). spans: the changed token's (start, end) offsets in the old and
-    the new text, None for an unchanged one (m7-checkhard2 r1 P4: each changed token is checked where it lands, _changes_land)."""
+    the new text, None for an unchanged one. In a unit source the raw tokens must be file-scope member declarations or accesses.
+    Only declarations supply the map. Each changed token is checked where it lands (_changes_land)."""
     old, new = git_show(before, path), git_show(commit, path)
     if old is None or new is None:
         return f"{path} added or removed"
@@ -1561,24 +1563,31 @@ def header_map(before, commit, path):
         return []
     old_at, new_at = [], []
     old, new = flat_tokens(old, old_at), flat_tokens(new, new_at)
+    old_spans, new_spans = _directive_spans(old), _directive_spans(new)
+    old_roles = _header_roles(old, old_spans, file_scope=unit_source)
+    new_roles = _header_roles(new, new_spans, file_scope=unit_source)
     pairs, places, i, j = [], [], 0, 0
     while i < len(old) and j < len(new):
         a, b = old[i], new[j]
         if a[0] == "id" and b[0] == "id" and not ({a[1], b[1]} & FIXED_IDS):
-            pad = a != b and _index_is(old, i + 1, 1) and new[j + 1:j + 2] != [("op", "[")]
-            pairs.append((a[1], b[1], pad, (old_at[i], new_at[j]) if a != b else None))
+            access = unit_source and old_roles.get(i) == new_roles.get(j) == "access"
+            collapse = a != b and _index_is(old, i + 1, 0 if access else 1) and new[j + 1:j + 2] != [("op", "[")]
+            pad = collapse and not access
+            pairs.append((a[1], b[1], pad, (old_at[i], new_at[j]) if a != b else None, "access" if access else "member"))
             if a != b:
                 places.append((i, j))
-            i, j = i + (4 if pad else 1), j + 1
+            i, j = i + (4 if collapse else 1), j + 1
             continue
         if a != b:
             return f"`{a[1]}` -> `{b[1]}` in {path} (not an identifier replacement)"
         i, j = i + 1, j + 1
     if i < len(old) or j < len(new):
         return f"tokens {'removed from' if i < len(old) else 'added to'} {path}"
-    old_spans, new_spans = _directive_spans(old), _directive_spans(new)
-    old_roles, new_roles = _header_roles(old, old_spans), _header_roles(new, new_spans)
     for i, j in places:
+        if unit_source:
+            if old_roles.get(i) == new_roles.get(j) and old_roles.get(i) in MEMBER_ROLES:
+                continue
+            return f"`{old[i][1]}` -> `{new[j][1]}` in {path} is outside a file-scope member declaration or access"
         why = _header_place(old, i, old_roles, old_spans) or _header_place(new, j, new_roles, new_spans)
         if why:
             return (f"`{old[i][1]}` -> `{new[j][1]}` in {path}: {why} (the rename-only proof takes struct or union member "
@@ -1586,18 +1595,20 @@ def header_map(before, commit, path):
     return pairs
 
 
-def header_rename_map(before, commit, headers):
-    """({old: (new, pad, header)}, [(header, old span, new span, old, new)], None) from the diffs of the unit's headers, or ({}, [], reason).
+def header_rename_map(before, commit, headers, source=None):
+    """({old: (new, pad, header)}, [(header, old span, new span, old, new, role)], None) from the supplied declaration files, or ({}, [], reason).
     One old name has one new name and one new name one old name across every changed header; an old name also kept as itself in a changed
     header is no rename. The list holds every changed token's place (_changes_land)."""
     forward, backward, kept, changes = {}, {}, set(), []
     for header in sorted(headers):
-        got = header_map(before, commit, header)
+        got = header_map(before, commit, header, unit_source=header == source)
         if isinstance(got, str):
             return {}, [], got
-        for a, b, pad, spans in got:
+        for a, b, pad, spans, role in got:
             if spans:
-                changes.append((header, *spans, a, b))
+                changes.append((header, *spans, a, b, role))
+                if role == "access":
+                    continue
             if a == b:
                 kept.add(a)
             elif forward.setdefault(a, (b, pad, header))[:2] != (b, pad):
@@ -1606,8 +1617,9 @@ def header_rename_map(before, commit, headers):
                 return {}, [], f"{a} -> {b} and {backward[b]} -> {b} (an inconsistent rename)"
     for a in sorted(kept & forward.keys()):
         return {}, [], f"{a} -> {forward[a][0]}, but {a} is kept in a header (a partial rename)"
-    if not forward:
-        return {}, [], "no identifier is renamed in a header the unit includes"
+    for header, _, _, a, b, role in changes:
+        if role == "access" and (a not in forward or forward[a][0] != b):
+            return {}, [], f"{a} -> {b} in {header} has no matching member declaration"
     return forward, changes, None
 
 
@@ -1642,7 +1654,8 @@ def _changes_land(before, commit, old_path, path, changes):
     """Why a changed header token is not shown to be a member declarator where it lands, or None (m7-checkhard2 r1 P4: one declaration's
     evidence never covers another token of the same spelling, such as an unused `#define UNUSED left` or a declarator under `#if 0`). Each
     changed token, in the old headers and in the new alike, is replaced by a marker of its own and the unit preprocessed again under the PS1
-    and the PC build's preprocessor: every place a marker lands must be a struct or union member declarator, and each must land at least once."""
+    and the PC build's preprocessor: every place a marker lands must be a struct or union member declarator, and each must land at least once. A changed unit-source access has its own marker and must land as an access exactly once
+    in each view that includes it."""
     try:
         names = _unit_names(before, old_path) | _unit_names(commit, path)
     except (KeyError, OSError, subprocess.CalledProcessError, SystemExit):
@@ -1662,7 +1675,15 @@ def _changes_land(before, commit, old_path, path, changes):
                 _, toks, _ = preprocessed_unit(rev, upath, mode, edits)
             except (KeyError, OSError, subprocess.CalledProcessError, SystemExit):
                 return f"the {side} unit does not preprocess with its changed header tokens marked{note}"
-            roles = token_roles(toks)
+            if upath in by_header:
+                # Each occurrence in the whole unit must come from one of the marked source tokens.
+                # A macro producing an additional access would leave its original spelling in the output.
+                spellings = {old if side == "old" else new for _, _, _, old, new, _ in changes}
+                unmarked = next((t for t in toks if t[0] == "id" and t[1] in spellings), None)
+                if unmarked:
+                    return f"{unmarked[1]} has no source marker at {unmarked[2]}:{unmarked[3]}{note}"
+            roles = token_roles(toks, file_scope=upath in by_header)
+            accesses = set()
             for i, t in enumerate(toks):
                 m = marker_re.fullmatch(t[1]) if t[0] == "id" else None
                 if not m:
@@ -1670,14 +1691,20 @@ def _changes_land(before, commit, old_path, path, changes):
                 n = int(m[1])
                 if n >= len(changes):
                     return f"a marker `{t[1]}` the probe did not place lands in the {side} unit at {t[2]}:{t[3]}{note}"
-                header, _, _, a, b = changes[n]
-                if roles.get(i) != "member":
+                header, _, _, a, b, role = changes[n]
+                if role == "access":
+                    if roles.get(i) != role or n in accesses:
+                        return f"{a} -> {b}: the {side} source access does not land as its own single access{note}"
+                    accesses.add(n)
+                elif roles.get(i) != "member":
                     return (f"`{a}` -> `{b}` in {header}: the {side} token lands as a{'n' if roles.get(i) in ('ordinary', 'access') else ''} "
                             f"{roles.get(i)} name at {t[2]}:{t[3]}, not a struct or union member declarator (each changed token must "
                             f"declare a member; m7-checkhard2 r1 P4){note}")
                 landed.add(n)
-        for n, (header, _, _, a, b) in enumerate(changes):
+        for n, (header, _, _, a, b, role) in enumerate(changes):
             if n not in landed:
+                if role == "access":
+                    return f"{a} -> {b}: the {side} source access never reaches either preprocessor view"
                 return (f"`{a}` -> `{b}` in {header}: the {side} token does not land as a struct or union member declarator in the "
                         "preprocessed unit (an unused macro text, or a declaration the preprocessor drops: another declaration of the "
                         "same name proves nothing for it; m7-checkhard2 r1 P4)")
@@ -1936,6 +1963,7 @@ def shared_header_renames(old_def, new_def, old_path, path, before, commit, old_
     """The rename-only proof (user rulings 8/9, 2026-11-19), member renames only since m7-renamefm1fix8: ([(old, new, header)],
     None) when
     - the header diffs only rename struct or union member declarators (header_map), into a consistent one-to-one map M;
+      alternatively the unit source supplies M from its own file-scope member declarations and updates only their accesses;
     and, under both the PS1 build's preprocessor and the PC build's (m7-checkhard2: a macro arm only one of them sees is checked too):
     - every new name is absent from OLD's preprocessed unit and every old name from NEW's (a bijection on the unit: no collision,
       no shadowing, no partial rename), and every place of an old name in OLD's unit and of a new name in NEW's is a member
@@ -1960,8 +1988,10 @@ def shared_header_renames(old_def, new_def, old_path, path, before, commit, old_
             return (), f"the unit does not preprocess{_mode_note(mode)}"
     headers = frozenset().union(*(o[0] | n[0] for o, n in units.values()))
     m, changes, why = header_rename_map(before, commit, headers)
-    if why:
-        return (), why
+    if not why and not m and old_path == path:
+        m, changes, why = header_rename_map(before, commit, [path], source=path)
+    if why or not m:
+        return (), why or "no identifier is renamed in a header the unit includes or in a file-scope record"
     declared = {a: False for a in m}
     why = _unit_roles(m, units["ps1"][0][1], units["ps1"][1][1], "ps1", declared)
     if why:
@@ -2142,7 +2172,8 @@ def _body_change(subject, old_def, new_def, old_text, text, old_path, path, pare
     shared, why = shared_header_renames(old_def, new_def, old_path, path, before, commit, old, name)
     if shared:
         names = ", ".join(f"{a} -> {b} ({header})" for a, b, header in shared)
-        return {}, (old_def, new_def, f"shared-header rename at {commit[:12]}: {names}"), None
+        origin = "unit-local" if any(header == path for _, _, header in shared) else "shared-header"
+        return {}, (old_def, new_def, f"{origin} rename at {commit[:12]}: {names}"), None
     hint = f"no shared-header rename proof at {commit[:12]}: {why}; split the rename into its own commit" if why else None
     # m7-checkhard4 #1: the renames are proved against the commit's actual parent(s) on the selected lineage (each must give the
     # same map), not the simplified path history's parent, which skips symbol-table-only commits
