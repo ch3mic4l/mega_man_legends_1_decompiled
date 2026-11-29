@@ -223,25 +223,25 @@ void MainGate_step_area_08_idle(StgRec *unused) {}
  * D_8012E854 word 9. */
 void MainGate_step_area_09_idle(StgRec *unused) {}
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80100CAC(StgRec *unused) {}
+/* The area table selects this empty callback.
+ * D_8012E854 word 10. */
+void MainGate_step_area_0A_idle(StgRec *unused) {}
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80100CB4(StgRec *unused) {}
+/* The area table selects this empty callback.
+ * D_8012E854 word 11. */
+void MainGate_step_area_0B_idle(StgRec *unused) {}
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80100CBC(StgRec *unused) {}
+/* The area table selects this empty callback.
+ * D_8012E854 word 12. */
+void MainGate_step_area_0C_idle(StgRec *unused) {}
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80100CC4(StgRec *unused) {}
+/* The area table selects this empty callback.
+ * D_8012E854 word 13. */
+void MainGate_step_area_0D_idle(StgRec *unused) {}
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80100CCC(StgRec *unused) {}
+/* The area table selects this empty callback.
+ * D_8012E854 word 14. */
+void MainGate_step_area_0E_idle(StgRec *unused) {}
 
 /* Selects the Area 15 boss phase from the saved flags on entry.
  * Starts scene 0x45 or 0x46 when the corresponding boss flag is set. */

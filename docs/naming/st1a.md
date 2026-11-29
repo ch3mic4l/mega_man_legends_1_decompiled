@@ -870,3 +870,8 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st1a 0x80100C94` | `MainGate_step_area_07_idle` (was `func_80100C94`) | func | The linked area table selects this empty callback at D_8012E854 word 7 (zero-based word offsets). |
 | `st1a 0x80100C9C` | `MainGate_step_area_08_idle` (was `func_80100C9C`) | func | The linked area table selects this empty callback at D_8012E854 word 8 (zero-based word offsets). |
 | `st1a 0x80100CA4` | `MainGate_step_area_09_idle` (was `func_80100CA4`) | func | The linked area table selects this empty callback at D_8012E854 word 9 (zero-based word offsets). |
+| `st1a 0x80100CAC` | `MainGate_step_area_0A_idle` (was `func_80100CAC`) | func | The linked area table selects this empty callback at D_8012E854 word 10 (zero-based word offsets). |
+| `st1a 0x80100CB4` | `MainGate_step_area_0B_idle` (was `func_80100CB4`) | func | The linked area table selects this empty callback at D_8012E854 word 11 (zero-based word offsets). |
+| `st1a 0x80100CBC` | `MainGate_step_area_0C_idle` (was `func_80100CBC`) | func | The linked area table selects this empty callback at D_8012E854 word 12 (zero-based word offsets). |
+| `st1a 0x80100CC4` | `MainGate_step_area_0D_idle` (was `func_80100CC4`) | func | The linked area table selects this empty callback at D_8012E854 word 13 (zero-based word offsets). |
+| `st1a 0x80100CCC` | `MainGate_step_area_0E_idle` (was `func_80100CCC`) | func | The linked area table selects this empty callback at D_8012E854 word 14 (zero-based word offsets). |
