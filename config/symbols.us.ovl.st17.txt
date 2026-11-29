@@ -398,3 +398,4 @@ St17_step_scene_06_timeline_cue_01_idle = 0x801192BC; // type:func
 St17_step_scene_06_timeline_cue_04_group_01_idle = 0x80119770; // type:func
 St17_step_tint_scene_cue_00_idle = 0x80119BD4; // type:func
 St17_step_tint_scene_cue_07_idle = 0x8011A2F4; // type:func
+St17_finish_entry_setup_idle = 0x80100704; // type:func

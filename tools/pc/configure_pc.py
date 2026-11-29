@@ -625,7 +625,7 @@ FUNCTEST_OVL_DOUBLES = [("st08", ["St08_trial_round_over", "St08_set_trial_messa
                                   "St17_text_pair_select_second",
                                   "St17_group_06_step_text_cursors",
                                   "Stg_select_halfword_script_pair",
-                                  "St17_step_cursor_effect_group", "func_80100704"]),
+                                  "St17_step_cursor_effect_group", "St17_finish_entry_setup_idle"]),
                         # the controller's next step each Stg_entry_setup copy ends with (src/pc/functest/st0a_Stg_entry_setup.c); the
                         # tails of st0d, st0f, st14, st15, st16, st17 and st1d are in their overlays' tuples above
                         ("st1c", ["Stg_clear_entry_word"]), ("st18", ["Stg_clear_entry_word"]), ("st1e", ["Stg_clear_entry_word"]),
