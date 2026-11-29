@@ -4,23 +4,62 @@
 #include "user_paths.h"
 #include <stdio.h>
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #define PC_USER_BUTTONS 16
 #define PC_USER_BINDING_MAX 64
+#define PC_USER_RENDERER_MAX 32
+#define PC_USER_RECENT_MAX 8
+
+typedef enum {
+    PC_USER_FILTER_NEAREST,
+    PC_USER_FILTER_LINEAR
+} PcUserFilter;
+
+typedef enum {
+    PC_USER_FIT_4_3,
+    PC_USER_FIT_INTEGER,
+    PC_USER_FIT_STRETCH
+} PcUserFit;
 
 typedef struct {
     char disc[PC_USER_PATH_MAX];
     int scale, fullscreen, audio_latency; /* ms; 0 keeps the audio backend's default */
     char keyboard[PC_USER_BUTTONS][PC_USER_BINDING_MAX];
     char gamepad[PC_USER_BUTTONS][PC_USER_BINDING_MAX];
+    int monitor;
+    PcUserFilter filter;
+    PcUserFit fit;
+    char renderer[PC_USER_RENDERER_MAX];
+    int volume, mute;
+    char card1[PC_USER_PATH_MAX];
+    int card2;
+    char card2_path[PC_USER_PATH_MAX];
+    int skip;
+    char recent[PC_USER_RECENT_MAX][PC_USER_PATH_MAX];
 } PcUserConfig;
 
 /* Names in wire bit order, shared by the INI keys and SDL binding adapter. */
 const char *pc_user_button_name(int index);
 void pc_user_config_init(PcUserConfig *config);
-/* Bad entries warn once and use their default. No disc or SDL needed. Returns -1 on an I/O error. */
+/* Bad entries warn once and use their default. No disc access or SDL initialization. Returns -1 on an I/O error. */
 int pc_user_config_parse(FILE *file, const char *path, PcUserConfig *config);
 /* Loads existing settings, or creates a commented template exclusively on first use; *created (when not NULL) is 1 if this call
  * wrote the template, else 0. */
 int pc_user_config_load(const char *path, PcUserConfig *config, int *created, char *err, size_t size);
+/* Save changed values atomically and preserve the rest of the file. Returns -1 with a message on failure. */
+int pc_user_config_save(const char *path, const PcUserConfig *config, char *err, size_t size);
+/* Add an absolute path on success; an empty or unresolvable path leaves the list alone. */
+void pc_user_config_add_recent(PcUserConfig *config, const char *disc);
+/* Check a disc read-only against the US executable fingerprint. No SDL or game state. */
+int pc_user_disc_check(const char *path, char *err, size_t size);
+/* True for "auto" and this SDL build's render drivers; callable before SDL initialization. */
+int pc_user_renderer_available(const char *name);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif
