@@ -247,8 +247,8 @@ void St19_defer_record_10C_free_B320(u8 *arg0);
 void St19_defer_record_10C_free_C248(StgRec *arg0);
 extern u32 D_8011822C[];
 void Stg_dispatch_tile_cube_state(ObjHdr *arg0);
-void func_8010C880(StgRec *arg0);
-void func_8010C888(StgRec *arg0);
+void Stg_step_tile_cube_state_05_idle(StgRec *arg0);
+void Stg_step_tile_cube_state_06_idle(StgRec *arg0);
 extern u32 D_80118258[];
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 void Stg_step_and_queue_near_entry(ObjHdr *h);
@@ -500,8 +500,9 @@ void St19_phase_00_cue_01_slide_player(StgHdlRec *header) {
     Stg_script_pair_advance_player((u8 *)player);
 }
 
-/* Empty: the body does nothing. */
-void func_80110AB8(StgHdlRec *h) {}
+/* The phase 00 cue table selects this empty callback.
+ * D_80118DA8 word 5. */
+void St19_step_phase_00_cue_02_idle(StgHdlRec *unused) {}
 extern u8 D_800B55F8;
 
 extern u8 D_800B55F8;

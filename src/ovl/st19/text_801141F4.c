@@ -248,8 +248,8 @@ void St19_defer_record_10C_free_B320(u8 *arg0);
 void St19_defer_record_10C_free_C248(StgRec *arg0);
 extern u32 D_8011822C[];
 void Stg_dispatch_tile_cube_state(ObjHdr *arg0);
-void func_8010C880(StgRec *arg0);
-void func_8010C888(StgRec *arg0);
+void Stg_step_tile_cube_state_05_idle(StgRec *arg0);
+void Stg_step_tile_cube_state_06_idle(StgRec *arg0);
 extern u32 D_80118258[];
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 void Stg_step_and_queue_near_entry(ObjHdr *h);
@@ -335,7 +335,7 @@ extern s32 D_801185BC[0x1F7]; /* a camera script */
 extern u32 D_80118D98[];
 extern u32 D_80118DA8[];
 void St19_start_cd_scene(StgRec *arg0);
-void func_80110AB8(StgHdlRec *arg0);
+void St19_step_phase_00_cue_02_idle(StgHdlRec *arg0);
 extern s32 D_8011851C;
 void St19_phase_00_cue_04_start_linked_actors(StgHdlRec *h);
 void Stg_script_pair_advance_player(u8 *);
@@ -960,11 +960,13 @@ void St19_group_0B_step_clip_04(StgRec *actor) {
     func_80032488(actor);
 }
 
-/* Empty: the body does nothing. */
-void func_80115310(StgRec *r) {}
+/* The group 0B pose table selects this empty callback.
+ * D_8011A3A8 word 5. */
+void St19_step_group_0B_pose_05_idle(StgRec *unused) {}
 
-/* Empty: the body does nothing. */
-void func_80115318(StgRec *r) {}
+/* The group 0B pose table selects this empty callback.
+ * D_8011A3A8 word 6. */
+void St19_step_group_0B_pose_06_idle(StgRec *unused) {}
 
 /* Empty: the body does nothing. */
 void func_80115320(StgRec *r) {}
