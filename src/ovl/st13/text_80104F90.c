@@ -489,11 +489,13 @@ extern u8 D_80117714[];
 void Stg_entry_object_step(StgRec *arg0);
 
 /* The same body as st14 Stg_init_entry_object (the setup of a stage entry object; see there). */
-/* FAKEMATCH(narrow-latch, frame-pad, addr-across-call, ps1-split, edited body): w2 copies the signed height (P-Q1 2026-11-29); pad[4] sizes the frame (2026-11-07); the D_800C1CA4 address spans three calls (2026-11-02); word-half stores use P4 (2026-11-19), with the typed matrix and gate at their P-Q2 offsets (2026-11-29). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: P-Q1 (2026-11-29) admits the register-only height copy w2. P-Q2 admits a typed matrix at +0x18.
+ * This body retains pad[4] (frame-pad), the D_800C1CA4 address across three calls (addr-across-call), and the raw
+ * +0x2C pointer (D7). PS1 build is INCLUDE_ASM. Functest: st13_Stg_init_entry_object (entryinit.h). */
 void Stg_init_entry_object(StgRec *obj) {
     PL_WORK *pl;
-    StgTurnGateMatrixRec *entry = (StgTurnGateMatrixRec *)obj;
-    StgTurnGate2C *gate;
+    u8 *p2c;
     s16 w; /* narrow copy of D_800C1CAA: loaded once and stored from the same register */
     s32 v;
     s16 w2; /* matching form: narrow copy of v for the halfword store, which keeps the load sign-extended and the store from a second register */
@@ -507,7 +509,7 @@ void Stg_init_entry_object(StgRec *obj) {
     u8 *pos;
 
     /* matching form: the matrix at 0x18 is set through words; equivalent named matrix-component stores change 43 listing lines and grow the function by 20 bytes */
-    PS1_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
+    STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
     obj->f20 = 0x1000;
     obj->f28 = 0x1000;
     obj->f1C = 0;
@@ -516,17 +518,17 @@ void Stg_init_entry_object(StgRec *obj) {
     obj->f30 = 0;
     obj->f34 = 0;
     /* matching form: the two halfword clears repeat part of the word clears above; dropping them changes 36 listing lines and shrinks the function by 8 bytes */
-    PS1_SET_WORD_HALF(entry->view.m.t[1], 0, 0);
-    PS1_SET_WORD_HALF(entry->view.m.t[2], 0, 0);
+    *(s16 *)((u8 *)obj + 0x30) = 0; /* PS1-layout */
+    *(s16 *)((u8 *)obj + 0x34) = 0; /* PS1-layout */
     obj->f00 |= 6;
-    entry->view.fields.gate.rot.vy = (s32)((u32)obj->f0F << 0x18) >> 0x14;
-    RotMatrixYXZ(&entry->view.fields.gate.rot, &entry->view.m);
-    pl = PS1_P(PL_WORK, PS1_A(D_800B51B0));
-    gate = &entry->view.fields.gate;
+    *(s16 *)((u8 *)obj + 0x32) = (s32)((u32)obj->f0F << 0x18) >> 0x14; /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)((u8 *)obj + 0x30) /* PS1-layout */, (MATRIX *)((u8 *)obj + 0x18) /* PS1-layout */);
+    pl = (PL_WORK *)D_800B51B0;
+    p2c = (u8 *)obj + 0x2C; /* PS1-layout: f2C and the halfword at +0x32 */
     if (Game_stage[0] == STAGE_CARDON_RUINS) {
         func_8002F9C4((u8 *)obj, NULL);
     } else {
-        func_8002F9C4((u8 *)obj, (u8 *)&obj->f0C); /* PS1-layout */
+        func_8002F9C4((u8 *)obj, (u8 *)obj + 0xC); /* PS1-layout */
     }
     obj->f0B = obj->f0D;
     if (Game_stage[0] == STAGE_CARDON_RUINS || Game_stage[0] == STAGE_LAKE_RUINS || PS1_GET_BYTE_PAIR_HALF(Game_stage[0], D_800C1B61[0]) /* one lhu over the stage and the area */ == STAGE_AREA(STAGE_CLOZER_RUINS, 0)) {
@@ -556,7 +558,7 @@ void Stg_init_entry_object(StgRec *obj) {
                 pl->savedPos.z = z;
                 pl->savedFix.y = (s32)((u32)(s32)pl->savedPos.y << 0x10);
                 pl->savedFix.z = (s32)((u32)(s32)pl->savedPos.z << 0x10);
-                pl->rot.y = (gate->rot.vy + 0x800) & 0xFFF;
+                pl->rot.y = (*(u16 *)(p2c + 6) + 0x800) & 0xFFF; /* PS1-layout: halfword at +0x32 */
                 pl->savedRot.y = pl->rot.y;
                 if (func_80042238((u8 *)pl) != 1 || pl->kind == 3) {
                     return;
@@ -580,11 +582,11 @@ void Stg_init_entry_object(StgRec *obj) {
                 pl->savedPos.z = z;
                 pl->savedFix.y = (s32)((u32)(s32)pl->savedPos.y << 0x10);
                 pl->savedFix.z = (s32)((u32)(s32)pl->savedPos.z << 0x10);
-                pl->rot.y = (gate->rot.vy + 0x800) & 0xFFF;
+                pl->rot.y = (*(u16 *)(p2c + 6) + 0x800) & 0xFFF; /* PS1-layout: halfword at +0x32 */
                 pl->savedRot.y = pl->rot.y;
                 obj->f0E = 8;
                 obj->f09 = 2;
-                gate->ground_y = func_80048EA4(pos, D_801176FC, 0, 0xFFFF);
+                *(u32 *)p2c = func_80048EA4(pos, D_801176FC, 0, 0xFFFF);
                 func_8001A050(0x176, (StgPos *)pos);
                 *flag = 1;
             } else {
@@ -612,14 +614,14 @@ void Stg_init_entry_object(StgRec *obj) {
         if ((obj->f05 & 0xF) == 2) {
             w = D_800C1CAA;
             if (w != 0) {
-                gate->ground_y = obj->f38.y;
+                *(u32 *)p2c = obj->f38.y;
                 obj->f38.y = w;
                 obj->f05 = 0x11;
             } else {
-                gate->ground_y = obj->f38.y;
+                *(u32 *)p2c = obj->f38.y;
             }
         } else {
-            gate->ground_y = obj->f38.y;
+            *(u32 *)p2c = obj->f38.y;
             v = (obj->f0B == 0) ? D_800C1CA6 : D_800C1CA8;
             w2 = v;
             if (v != 0) {
@@ -633,6 +635,9 @@ void Stg_init_entry_object(StgRec *obj) {
     obj->f0D = 0x78;
     Stg_entry_object_step(obj);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", Stg_init_entry_object);
+#endif
 
 void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_8011774C[];
