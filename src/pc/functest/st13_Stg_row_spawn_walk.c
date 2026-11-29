@@ -509,20 +509,20 @@ static int lits(unsigned unit, CallFn *fn) {
         fprintf(stderr, "%s: literal: object 0 is wrong\n", units[unit].name);
         ok = 0;
     }
-    /* object 1 (row 2), slot 0 of the pool B */
+    /* object 1 (row 3), slot 0 of the pool B */
     if (!(rd8(b0 + 0) == 0x14 && rd8(b0 + 2) == 0x2A && rd8(b0 + 3) == 0x23 && rd8(b0 + 4) == 0x34 && rd8(b0 + 5) == 0x45 && rd16(b0 + 0x56) == 0xFF0 && rd8(b0 + 0xC) == 0x01 && rd8(b0 + 0xD) == 0x92 &&
           rd8(b0 + 0xE) == 0xA2 && rd8(b0 + 0xF) == 0xB2 && rd16(b0 + 0x14) == 0x0102 && rd16(b0 + 0x16) == 0x0304 && rd16(b0 + 0x18) == 0xFFFF && rd32(b0 + 0x1C) == 0x01020000u &&
           rd32(b0 + 0x20) == 0x03040000u && rd32(b0 + 0x24) == 0xFFFF0000u && rd8(b0 + 6) == 3)) {
         fprintf(stderr, "%s: literal: object 1 is wrong\n", units[unit].name);
         ok = 0;
     }
-    /* the record of row 3, record 0 of the pool C */
+    /* the record of row 4, record 0 of the pool C */
     if (!(rd8(c0 + 0) == 0x15 && rd8(c0 + 2) == 0x56 && rd8(c0 + 3) == 0x67 && rd8(c0 + 4) == 0x78 && rd8(c0 + 5) == 0x89 && rd8(c0 + 0xC) == 0x01 && rd8(c0 + 0xD) == 0x02 && rd8(c0 + 0xE) == 0x03 &&
           rd8(c0 + 0xF) == 0x04 && rd16(c0 + 0x38) == 0xAAAA && rd16(c0 + 0x3A) == 0xBBBB && rd16(c0 + 0x3C) == 0xCCCC && rd8(c0 + 6) == 3)) {
         fprintf(stderr, "%s: literal: record 0 is wrong\n", units[unit].name);
         ok = 0;
     }
-    /* object 3 (row 7), slot 1 of the pool A */
+    /* object 3 (row 8), slot 1 of the pool A */
     if (!(rd8(a1 + 0) == 0x19 && rd8(a1 + 2) == 0x00 && rd8(a1 + 3) == 0x71 && rd8(a1 + 4) == 0x72 && rd8(a1 + 5) == 0x73 && rd16(a1 + 0x56) == 0x750 && rd8(a1 + 0xC) == 0x76 && rd8(a1 + 0xD) == 0x77 &&
           rd8(a1 + 0xE) == 0x78 && rd8(a1 + 0xF) == 0x79 && rd16(a1 + 0x14) == 0x7A7B && rd16(a1 + 0x16) == 0x7C7D && rd16(a1 + 0x18) == 0x7E7F && rd32(a1 + 0x1C) == 0x7A7B0000u &&
           rd32(a1 + 0x20) == 0x7C7D0000u && rd32(a1 + 0x24) == 0x7E7F0000u)) {
