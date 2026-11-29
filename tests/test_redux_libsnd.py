@@ -759,17 +759,21 @@ def test_a_scripted_run_publishes_the_frame_log_and_the_json_as_one_recording(pr
                                                                                        (2, "up", 5108)]
 
 
+def s20_wav_bytes(sample=1):
+    data = io.BytesIO()
+    with wave.open(data, "wb") as capture:
+        capture.setparams((2, 2, 44100, 0, "NONE", "not compressed"))
+        capture.writeframes(b"\x00\x00" + sample.to_bytes(2, "little"))
+    return data.getvalue()
+
+
 @pytest.mark.parametrize("stock", [False, True])
 def test_s20_reference_selects_and_records_terminal_readback(press_world, capsys, monkeypatch, stock):
     flag = "MML_REDUX_SPU_TERMINAL_READBACK"
     wav = press_world["build"] / "s20.wav"
     monkeypatch.setattr(rl, "ROOT", wav.parent.parent)
     wav.write_bytes(b"older capture")
-    data = io.BytesIO()
-    with wave.open(data, "wb") as capture:
-        capture.setparams((2, 2, 44100, 0, "NONE", "not compressed"))
-        capture.writeframes(b"\x00\x00\x01\x00")
-    wav_bytes = data.getvalue()
+    wav_bytes = s20_wav_bytes()
     bios = press_world["build"] / "fake-bios.bin"
     bios.touch()
     monkeypatch.setenv("MML_REDUX_SPU_WAV", str(wav))
@@ -788,6 +792,7 @@ def test_s20_reference_selects_and_records_terminal_readback(press_world, capsys
     assert env["MML_REDUX_SPU_LIVE"] == "1"
     assert env["MML_REDUX_SPU_WAV"] != str(wav)
     assert wav.read_bytes() == wav_bytes
+    assert not list(wav.parent.glob(".s20-*"))
     assert "MML_R4_ENVX_FIX" not in env
     if stock:
         assert flag not in env
@@ -798,6 +803,25 @@ def test_s20_reference_selects_and_records_terminal_readback(press_world, capsys
     doc = json.loads((press_world["build"] / "pc" / "libsnd" / "libsnd.json").read_text())
     assert doc["s20_reference"] == {"cpu_clocked": True, "terminal_readback": not stock,
                                      "wav": "build/s20.wav", "wav_sha256": hashlib.sha256(wav.read_bytes()).hexdigest()}
+
+
+def test_s20_reference_rejected_by_validate_log_keeps_the_previous_recording(press_world, capsys, monkeypatch):
+    wav = press_world["build"] / "s20.wav"
+    monkeypatch.setattr(rl, "ROOT", wav.parent.parent)
+    monkeypatch.setenv("MML_REDUX_SPU_WAV", str(wav))
+    args = (*SCRIPTED_ARGS, "--s20-reference")
+    original = s20_wav_bytes()
+    assert run_main(press_world, capsys, scripted(wav_bytes=original), *args)[0] == 0
+    record = press_world["build"] / "pc" / "libsnd" / "libsnd.json"
+    previous_json = record.read_bytes()
+
+    rerun = scripted(wav_bytes=s20_wav_bytes(2))
+    rerun.log_text = SCRIPTED_LOG.replace("end errors=0 calls=9 rets=9\n", "")
+    rc, _, err = run_main(press_world, capsys, rerun, *args)
+    assert rc == 1 and "FAILED: probe log: no `end` line" in err
+    assert not list(wav.parent.glob(".s20-*"))
+    assert record.read_bytes() == previous_json
+    assert wav.read_bytes() == original
 
 
 def test_s20_reference_does_not_bind_an_older_wav_when_redux_writes_none(press_world, capsys, monkeypatch):
