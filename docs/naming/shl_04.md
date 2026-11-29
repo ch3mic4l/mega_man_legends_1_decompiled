@@ -11,3 +11,9 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `shl_04 func_800D89F8` | `Shl04_register_follow_collision` | func | Behaviour (m7-solsw92 r1): This function registers the followed object's transformed position and its extrapolated position. |
 | `shl_04 func_800D8AE4` | `Shl04_update_follow_matrix` (was `func_800D8AE4`) | func | Behaviour (proposed in m7-solsw92 r1; renamed in m7-shlname3 r1 now that it is FAKEMATCH and `tools/fakematch.py --check --range` accepts a `[sym]` default-name rename): `Shl04_update_follow` calls it each frame with the followed object and a y rotation; it transforms D_800DD600's offset through that object's base matrix +0x228 and writes the rotated matrix +0x248 and the position +0x3C8. Its assembly-derived fixture is retained. |
 | `shl_04 D_800D8C44` | `Shl04_state_handlers` | data | Behaviour (m7-solsw92 r1): The dispatcher uses f08 to index this state-handler table. |
+
+### m7-namepass4 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `shl_04 0x800D8ADC` | `Shl04_follow_contact_nop` (was `func_800D8ADC`) | func | Behaviour: Shl04_update_follow calls this empty hook with the follow record and 1 on contact. |
