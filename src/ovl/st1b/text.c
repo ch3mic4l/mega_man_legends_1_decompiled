@@ -391,14 +391,17 @@ void Flutter_setup_story_area_2(StgRec *entry) {
     }
 }
 
-/* Empty handler; the argument is unused. */
-void func_80100CE4(StgRec *unused) {}
+/* The story area table selects this empty callback.
+ * D_8010D1BC word 3. */
+void Flutter_step_story_area_03_idle(StgRec *unused) {}
 
-/* Empty handler; the argument is unused. */
-void func_80100CEC(StgRec *unused) {}
+/* The story area table selects this empty callback.
+ * D_8010D1BC word 4. */
+void Flutter_step_story_area_04_idle(StgRec *unused) {}
 
-/* Empty handler; the argument is unused. */
-void func_80100CF4(StgRec *unused) {}
+/* The story area table selects this empty callback.
+ * D_8010D1BC word 5. */
+void Flutter_step_story_area_05_idle(StgRec *unused) {}
 
 /* Starts scene 0x56 on area 6 entry when flag 0x21 is set
  * and the scene has yet to play. */
@@ -412,11 +415,13 @@ void Flutter_check_story_area_6_scene(StgRec *entry) {
     }
 }
 
-/* Empty handler; the argument is unused. */
-void func_80100D68(StgRec *unused) {}
+/* The story area table selects this empty callback.
+ * D_8010D1BC word 7. */
+void Flutter_step_story_area_07_idle(StgRec *unused) {}
 
-/* Empty handler; the argument is unused. */
-void func_80100D70(StgRec *unused) {}
+/* The story area table selects this empty callback.
+ * D_8010D1BC word 8. */
+void Flutter_step_story_area_08_idle(StgRec *unused) {}
 
 /* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D8C0 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void St1b_spawn_list_set_FF_D12C_0(StgRec *obj) {
