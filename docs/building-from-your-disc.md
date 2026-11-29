@@ -156,10 +156,11 @@ A release tag must pass all of the following at that exact revision:
   newly added route. Keep the documented picture, listening and desktop acceptance checks.
   The [P3 stage census](pc-playthrough.md#p3-play-coverage-by-stage) records live input in all 24
   gameplay stages on unmodified routes, including the museum branch, and covers seven scripted scenes.
-- Before tagging 1.0, require S20 PASS against the continuous CPU-clocked Redux capture with patch 0007
-  enabled. The corrected terminal ENDX and ENVX reads agree with the console (R-Q4, 2026-11-28).
-  Follow the [R4a capture and comparison](sound-d9-reverb.md#r4a-continuous-live-reference-m7-r4live1)
-  with the default Redux reference cadence correction (R-Q5, 2026-11-29).
+- For 1.0 audio sign-off, the user runs the [S23 listening check](pc-port.md#listening-list-d9-s23) at the
+  release revision. R-Q6 (user, 2026-11-29) closes S20 as an acknowledged deviation against the Redux emulator.
+  The archived comparison reached 151/166 RMS channel-windows within ±1 dB and 21/21 bands per channel. The
+  opening KON gap differs by 12 samples (0.27 ms). The fresh capture reached 149/166 with two further left-channel
+  misses from Redux dry and wet changes. [S20 measurements](sound-d9-reverb.md#s20-reference-cadence-m7-s20scale1).
 
 The Linux PC [earned chain](playthrough/README.md#the-chain-that-reaches-the-title-the-release-chain-m7-segroute109)
 plays from New Game through the ending and back to the title in 38 links with zero forges or overrides.

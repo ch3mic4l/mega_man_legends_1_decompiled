@@ -60,6 +60,10 @@ The table is ordered by BASE linked differing lines and score. Figures give line
 
 ## For the user's ruling
 
+**Shl05_initialize_shot and Shl09_update_attachment_matrix.** Ruled 2026-11-29 09:4x: keep FUNCTIONAL (user, recommendation).
+
+**P188 (Stg_scroll_sprite_list).** Ruled 2026-11-29 09:4x: keep FUNCTIONAL (user, recommendation).
+
 **Signed table index translated through PS1 RAM.** Shl05_initialize_shot (616 B) and Shl09_update_attachment_matrix (732 B) each matched privately at 0/0, totaling 1,348 B. Their signed player bytes at +0x51E and +0x53C can represent values outside the eight declared rows. Translating the signed displacement through PS1_A and PS1_P lets the PC read neighboring emulated RAM. The private synthetic fixtures exercised all 256 selectors, with 13,825 checks for shl_05 and 7,682 for shl_09. Those checks establish which bytes the trial reads. The gameplay bound of 0..7 remains unproved. Recommend retaining FUNCTIONAL under D3/D4 until that bound is proved or the user explicitly admits the translated lookup.
 
 **P188 in-object predecessor read.** Stg_scroll_sprite_list matched privately at 0/0, 512/512 B. It uses the same integer address round trip, but the extent evidence differs. Within St1eSpriteData, sprites[195] is immediately followed by list, so at row zero the address for list[-1][3] reaches sprites[194].tpage. The result of that read is dead. A native negative subscript still crosses the list subarray boundary, and translating it through PS1 RAM ties the PC read to that exact layout. The matching trial also widens line_in_row and the frame increment. Recommend retaining the guarded FUNCTIONAL body under RB3. Any exception would need to cover this specific predecessor and the additional codegen changes.

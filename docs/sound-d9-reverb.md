@@ -4,8 +4,8 @@ The reverb unit in `src/pc/spu/reverb.c`, written from psx-spx (`SPU Reverb Regi
 Resampling`, `Reverb Computation Order`, `SPU Reverb Examples`). No other implementation was read. Tags: **[P]** psx-spx
 states it, **[R]** measured in PCSX-Redux as a black box, **[A]** an assumption psx-spx leaves open. Recording R1 (D9 S18,
 `m7-sndphase1-r1`) measured the register values the game's library writes and when (below, "Redux recordings R1 and R3"); the core's
-work area was compared with recording R3 in S20 (`m7-sndreverb2-r1`, "Work area: native against R3"); mixed audio is measured by the R4 tap below but still fails S20 acceptance
-(see "Status"). Where R1 contradicts a row, the row says so and the recording wins; S20 made the code follow it.
+work area was compared with recording R3 in S20 (`m7-sndreverb2-r1`, "Work area: native against R3"); mixed audio was measured by the R4 tap below. R-Q6 (user, 2026-11-29) closes S20 as an acknowledged deviation against Redux
+(see [Status](#status-acknowledged-deviation-against-redux)). Where R1 contradicts a row, the row says so and the recording wins; S20 made the code follow it.
 
 ## Rules
 
@@ -281,7 +281,7 @@ envelope's correlation, then judges the ruled tolerances
 (2026-11-10): RMS per 100 ms within ±1 dB on each channel, and the long-term spectrum of each channel within ±3 dB in each of the 21
 third-octave bands from 100 Hz to 10 kHz (per channel: a mono sum would cancel opposite-phase content; a band with no power in both
 counts as equal). The last line is `wet-compare: PASS|FAIL (native A..B s)` and the exit code is 0/1, always
-from the global RMS and band judgement, including when `--realign-ms` is enabled. PASS drops the label "reverb unverified".
+from the global RMS and band judgement, including when `--realign-ms` is enabled. The verdict describes measured agreement with the comparison capture.
 
 `--start 228 --end 238` reproduces the former window as a secondary figure. The Redux offset is searched across the recording.
 Checked with a 20 s native crop starting at 223 s used as a synthetic shortened recording: native 228.000 s aligned to crop
@@ -729,20 +729,22 @@ only, so the second call of the game's pair (both 0x40) leaves the level unchang
 - the presets and the work area;
 - the core.
 
-## Status: unverified against Redux
+## Status: acknowledged deviation against Redux
 
 **R-Q4 (2026-11-28):** S20 uses [continuous CPU-clocked Redux with patch 0007](#r4a-continuous-live-reference-m7-r4live1)
 because it agrees with the console's terminal ENDX and ENVX reads (R-Q3 disc v3).
-With the [R-Q5 cadence correction](#s20-reference-cadence-m7-s20scale1), the reference measures **149/166**
-active RMS channel-windows within ±1 dB and 21/21 bands per channel.
-**S20 remains FAIL and blocks the 1.0 release.**
+**R-Q6 (user, 2026-11-29):** S20 is closed as an acknowledged deviation against the Redux emulator. The 1.0 audio sign-off is the [user’s S23 listening check](pc-port.md#listening-list-d9-s23).
+The [cadence comparison](#s20-reference-cadence-m7-s20scale1) measured 151/166 archived and 149/166 fresh RMS
+channel-windows within ±1 dB, with 21/21 bands per channel within ±3 dB in both captures. The opening KON
+store-phase residual is 12 samples (0.27 ms), and the fresh Redux capture has two extra left-channel misses from
+changes in its dry and wet components. Further investigation is optional after 1.0.
+
+The studies below record their diagnostic verdicts under the original tolerances.
 
 The registers (R1), work area's cells (R3), and emulated-clock mixed audio (R4 tap) are measured (above).
-The fresh route at `m7-reverbpar1-r1` still fails the prescribed native 228–238 s comparison: **15/122 active RMS channel-windows pass, 107 fail, 78 are quiet; bands 20/21 per channel**. Its jingle starts 318 vblanks (5.3 s) earlier than the old capture; the fixed window now clips the phrase. A separate retimed 222.7–232.7 s diagnostic reproduces **122/167 RMS windows and 21/21 bands per channel**, still FAIL. This retiming does not redefine S20 acceptance. **R4a S20 PASS is required before the 1.0 release tag** (user 2026-11-26 22:15).
+The route measured for `m7-reverbpar1-r1` failed the then-prescribed native 228–238 s comparison: **15/122 active RMS channel-windows pass, 107 fail, 78 are quiet; bands 20/21 per channel**. Its jingle starts 318 vblanks (5.3 s) earlier than the old capture; the fixed window now clips the phrase. A separate retimed 222.7–232.7 s diagnostic reproduces **122/167 RMS windows and 21/21 bands per channel**, still FAIL. The user had required a comparison PASS on 2026-11-26 at 22:15. R-Q6 superseded that release requirement.
 
-The zero-history study below finds synthetic DIFF/comb/APF saturation differences requiring a hybrid-rule decision, but the **directly observed actual dynarec reference input** produces exact native/Redux RAM, FIR, phase/cursor and wet output for all 800000 frames, from both zero history and a common captured live state. The previous EON reconstruction differs from that actual input in 347764 frames. With actual reference input substituted into native, a diagnostic resolves 44 of the original 45 RMS failures but introduces five others. These results move the next investigation to input routing/scheduling and the remaining dry timing, without establishing a native reverb-core defect. Against a live-send reference R4a gives 153/167 (m7-r4ref1: the DSP matches Redux bit for bit, the reverb send differs). **m7-r4latch1 (user ruling 2026-11-27):** the send is now latched at each key on's sample ([R]); the production latch replays Redux's whole R4a capture exactly (881,871/881,871 masks and wet frames), but at the tip S20 still prints `wet-compare: FAIL (native 228..238 s)` (15/122; retimed 122/167, unchanged: in this route the latch is byte-identical to the live read). The next divergence is the send of the jingle's opening notes, which in Redux depends on whether a sample boundary falls between the tick's KON and EON stores ("The reverb send: key-on latch"). The DSP is unchanged; retain
-**"reverb unverified"** until R4's comparison passes, and the label
-"no reverb" is not dropped as a *measured* claim. Own render, jingle window 228.0..236.5 s of `build/pc/gover-reverb.wav`
+The zero-history study below finds synthetic DIFF/comb/APF saturation differences requiring a hybrid-rule decision, but the **directly observed actual dynarec reference input** produces exact native/Redux RAM, FIR, phase/cursor and wet output for all 800000 frames, from both zero history and a common captured live state. The previous EON reconstruction differs from that actual input in 347764 frames. With actual reference input substituted into native, a diagnostic resolves 44 of the original 45 RMS failures but introduces five others. These results move the next investigation to input routing/scheduling and the remaining dry timing, without establishing a native reverb-core defect. Against a live-send reference R4a gives 153/167 (m7-r4ref1: the DSP matches Redux bit for bit, the reverb send differs). **m7-r4latch1 (user ruling 2026-11-27):** the send is now latched at each key on's sample ([R]); the production latch replays Redux's whole R4a capture exactly (881,871/881,871 masks and wet frames), and the comparator at that revision printed `wet-compare: FAIL (native 228..238 s)` (15/122; retimed 122/167, unchanged: in this route the latch is byte-identical to the live read). The next divergence is the send of the jingle's opening notes, which in Redux depends on whether a sample boundary falls between the tick's KON and EON stores ("The reverb send: key-on latch"). The DSP stayed unchanged in that study. The native render, jingle window 228.0..236.5 s of `build/pc/gover-reverb.wav`
 against the dry `gover-no-reverb.wav`: RMS per second +26 % to +37 %, 192 of 749,700 samples at the post-main-volume ceiling
 (the dry one 0), and a tail after the jingle (236 s: 41 dry, 503 wet). Those figures are the render, not a comparison.
 
@@ -1113,7 +1115,7 @@ called directly (`pc_spu_voice_latch_sends`) gives 881,871/881,871 masks = the l
 
 **Historical state-load R4a comparison: FAIL.** Fresh `build/pc/s20-reverb.wav` (the command in "Work area: native
 against R3", SHA-256 prefix `c26a146586a881078ee34a87`), against `build/pc/r4ref1/redux.wav` (`8101c0a6…`).
-The [continuous reference](#r4a-continuous-live-reference-m7-r4live1) supplies the current S20 result.
+The [cadence comparison](#s20-reference-cadence-m7-s20scale1) records the S20 measurements accepted under R-Q6.
 
 | Run | 228.0–238.0 s (former S20 window) | 222.7–232.7 s (retimed diagnostic) | R3 area level, offset 1,528 |
 |---|---|---|---|
@@ -1296,7 +1298,7 @@ Additional ignored evidence: `live-input/comparison.json`, `live-input/lags.json
 
 Holding the interpreter's own dry/CD/main parts fixed, that APF1 arithmetic difference changes **no** active 100 ms RMS judgement (168 active channel-windows); the largest absolute level change is 0.0000118613 dB. This is an isolated diagnostic, not S20 mixed-window acceptance. At the existing retimed native anchor, substituting actual interpreter input scores **155/167** active RMS windows: it resolves all 15 original failures but introduces 12. Saved, zero and native-formula-at-reference-history variants have the same judged counts; the last uses the native wet vector whose complete public-reader boundary comparison is above, not a claim of exact reference arithmetic. The unchanged native-input control remains 152/167. Engine choice and input replacement therefore do not establish a repair. Evidence: `interpreter-whole-{input,seed,zero}/`, `interpreter-whole-{analysis,formula-controls,boundary-comparison}.json`, `interpreter-parts-control.json`, `interpreter-swaps/`, and `interpreter-input-swap.log` under the task evidence root.
 
-**Ruled 2026-11-27 (user: no intermediate saturation; the "Rules" row and the r4ref1 ruling above).** The question was (hybrid rule, 2026-10-02): may native saturate the reflection sum before IIR, comb sum, APF1/APF2 prewrite working values and/or APF1/APF2 post-add continuations to follow these Redux observations, despite psx-spx's memory-only saturation formula? This is a decision about synthetic stress parity; the measured dynarec jingle input does not exercise these observed divergences; the separate interpreter input does exercise APF1 prewrite saturation. It is not a demonstrated fix for S20, which remains a release blocker either way. This task makes no DSP change. Group-9 ENVX, allocation and S18 rule T remain intact. The label remains **reverb unverified**.
+**Ruled 2026-11-27 (user: no intermediate saturation; the "Rules" row and the r4ref1 ruling above).** The question was (hybrid rule, 2026-10-02): may native saturate the reflection sum before IIR, comb sum, APF1/APF2 prewrite working values and/or APF1/APF2 post-add continuations to follow these Redux observations, despite psx-spx's memory-only saturation formula? This is a decision about synthetic stress parity; the measured dynarec jingle input does not exercise these observed divergences; the separate interpreter input does exercise APF1 prewrite saturation. This study left the measured S20 discrepancy in place. The task made no DSP change. Group-9 ENVX, allocation and S18 rule T remained intact.
 
 Evidence under ignored `build/pc/reverbpar1/`: `impulse-history3`, `step-history`, `measured-history`, each with `result.json`, `native.trace`, `redux.trace`, FIR sidecars and restoration/playback log; the differing cases also have `stage.json`. Step native/reference trace hashes are `5a90c1bc1d1e9eba95d203f5d6bcfd8bff4d7fb9f7427d9ea775da17f515753c` / `669e71bd77ca045a37e4638af3596e7b6624f18fc44a79a0538868d834996f39`; reconstructed-input hashes are `5ee742da77e85f8fe8f44096f35e3e019167ad9a30ddae71878b81bf2b158ecf` / `ec9de683d12ba6f9d1411c88de3135b871c283a35c57b17cec3b30a0ba9e4b05`. These are diagnostic data, never committed. The baseline R4a comparison continues to use complete mixed WAVs and its ruled global alignment/tolerances; zero-state controls do not replace that acceptance check.
 
@@ -1367,11 +1369,11 @@ at vblanks 13,342–13,692. A compliant area level alone is not the area's full 
 | (c) | first KON: 222.846553288–232.846553288 s | 144/166 | 21/21 | 21/21 | -1.99 | 0.969 | FAIL |
 
 The fixed window loses the opening phrase and judges 24 native-above-floor/reference-below-floor channel-windows under
-every option. Anchoring improves correspondence, but **S20 remains FAIL**. c improves anchored RMS by 30 windows versus
+every option. Anchoring improved correspondence. Each option in this study failed the diagnostic. c improves anchored RMS by 30 windows versus
 a while worsening area level by 1.59 dB. The first anchored c failure is the opening 100 ms L window: native −30.48 dBFS,
 reference −32.85 dBFS (+2.36 dB, globally aligned reference 5.300 s). The remaining EON-history differences identified by
 the latch report (voice 6 at reference 242,554 and voice 8 at 285,900) remain a separate investigation; this diagnostic
-does not prove that correcting those will pass. Reverb remains **unverified**.
+did not establish the result of correcting those differences.
 
 **Question 1 recommendation:** retain (a) as production pending a ruling; reject a switch to (b). The measured 121-cycle
 phase rule is a useful next diagnostic, but c's remaining failures and worse area level do not justify adopting it as
@@ -1517,8 +1519,7 @@ sample 62496. Native uses the private recorder. Immediately before the dry tone'
 priority, ENVX, envelope phase, note age and same-tick status; correlate their prior key-offs and the two-vblank music/jingle
 interval difference. Native `pick` first chooses inactive, unheld, unqueued voices whose phase is OFF or RELEASE with ENVX 0,
 then priority/envelope/age candidates. Current captures do not distinguish a release-tail difference from an earlier ownership
-or tick difference. Do not clear EON globally or force voice numbers. No bug fix or scratch fix was attempted; S20 and the
-separate KON/EON boundary ruling remain open. The unchanged option-a figures in the preceding table still apply to this WAV.
+or tick difference. Do not clear EON globally or force voice numbers. The study attempted no behavioral fix and left the separate KON/EON boundary question open. The option-a figures in the preceding table apply to this WAV.
 
 Reproduce after `make pc` (set `TMPDIR` to the assigned task scratch root): build as above, run the documented game-over
 route with `--program build/pc/r4hist1/pc_game`, `--trace-state -- --trace-sound --audio-wav build/pc/r4hist1/native.wav`,
@@ -1568,7 +1569,7 @@ history for the long-held notes, at or before the loaded snapshot; distinguishin
 preceding live run needs a new capture beginning before those notes. The related register/mixer distinction is already
 documented in [the allocator study](sound-d9-alloc.md#group-9-a-redux-envx-deviation-m), but this capture does not prove
 the identical underlying cause. No clear native bug is established, so no scratch behavioral fix is proposed or tested.
-S20 remains FAIL/unverified; the prior option-a fixed and first-KON-window figures remain historical, not a new verdict.
+The prior option-a fixed and first-KON-window figures apply to the earlier capture.
 
 Reproduce after `make pc` and `make redux`, with `TMPDIR` set to the assigned scratch root:
 
@@ -1641,8 +1642,8 @@ held voices may never refresh to a nonzero register before being reused. Do not 
 to zero. No production/tolerance change and no behavioral scratch fix were made. No new S20
 estimate is claimed: the live diagnostic did not record a comparison WAV, and the fresh-load WAV
 reproduces the artifact. A clean live reference plus the fixed 228–238 s and first-KON+10 s
-comparisons is the next task. Historical option-a counts remain 15/122 and 114/166 respectively;
-S20 remains FAIL/unverified, including the separate KON/EON phase and two-vblank questions.
+comparisons followed in the next study. The historical option-a counts were 15/122 and 114/166 respectively.
+The study left the separate KON/EON phase and two-vblank questions open.
 
 ## R4a continuous live reference (m7-r4live1)
 
@@ -1688,7 +1689,7 @@ or mismatched opening. Use the trace from the same native run:
   --native "$D/native-trace.wav" --jingle-trace "$D/native-trace.log" --require
 ```
 
-The selected sample is 9,827,533 at native vblank 13371. The acceptance window is
+The selected sample is 9,827,533 at native vblank 13371. The diagnostic window is
 `[9827533, 10268533)`. The uninstrumented and traced native WAVs are byte-identical. Production
 uses the voice's first-frame EON latch (option a) with the existing floor, alignment and tolerances.
 The comparator defaults to the [R-Q5 cadence correction](#s20-reference-cadence-m7-s20scale1) after verifying
@@ -1706,7 +1707,7 @@ contribution on both channels.
 
 The first RMS miss in the anchored window is L at +2.8 s (−17.10 native, −18.27 Redux, in dBFS).
 It also includes one native tail at −59.03 dBFS where Redux is below the floor.
-**S20 remains a 1.0 blocker.** The first jingle group (voices 0–2) agrees in note fields, low KON
+In this capture the first jingle group (voices 0–2) agrees in note fields, low KON
 mask `0x0007`, and first-frame EON `0x006b87`. The next group (voices 3/4, low KON `0x0018`)
 keys on 747 samples after the first group in Redux and 735 samples after it in native. Both use
 first-frame EON `0x006b9f`. A later chord has the first voice assignment difference in the phrase:
@@ -1854,7 +1855,7 @@ same S20 tolerances as the stock run.
 | Terminal readback zeroed | 0.994 | 151/166 | 34 | 21/21 | 21/21 | FAIL |
 
 The corrected RMS errors span −1.18 to +1.50 dB. One native tail at
-−59.03 dBFS still falls below the floor in Redux. S20 remains a 1.0 blocker.
+−59.03 dBFS fell below the floor in this Redux comparison.
 
 ### R-Q3 answer from disc v3 (m7-r4hwenvx1 r1)
 
@@ -1933,7 +1934,7 @@ The paired S20 replays used the same CPU-clocked interpreter build, SCPH-7001 BI
 and controller route. Both aligned at Redux 248.280 s and passed 21/21 bands per
 channel. The tip native WAV passed 149/166 active RMS channel-windows against
 stock Redux and 151/166 with patch 0007 enabled. The private +12-sample
-second-KON delay control passed 164/166 against either reference. All four rows fail S20.
+second-KON delay control passed 164/166 against either reference. All four rows failed the S20 diagnostic.
 
 | KON group | Stock Redux | Corrected Redux | Tip native |
 | --- | --- | --- | --- |
@@ -2124,7 +2125,7 @@ File extensions are optional. The decoder prints data from the test save only.
 The retail sequencer's KON is 27–42 samples into the vblank on the measured
 jingle. A voice-attribute refresh accounts for most of that span. The private
 native model reproduces the difference between the first two groups to one
-sample. S20 still fails, and the scheduling change reaches beyond the jingle.
+sample. The diagnostic still failed in that trial, and the scheduling change reached beyond the jingle.
 
 The vblank and sequencer clocks below come from an interpreter cold boot on
 the r4sched1 route with the store-clock Redux build. The WAV matched r4live1
@@ -2445,16 +2446,15 @@ to pass 8312. [Clozer measurements and acknowledged deviations](pc-port.md#boot-
 
 The trial clamps a negative offset to the dispatch boundary. Reanchoring
 at a fresh play and clamping can hide timing errors across longer scores
-and overlapping sequences. The proposal adopts Redux's measured
-149.978-tick vblank for the sequencer/audio clock only and retains the
-150-tick game vblank. On the console the sequencer ticks on the vblank
-interrupt ([D9 plan](sound-d9-plan.md#clock-tie-in)), so option 1 would decouple
-the audio clock from the game's 150-tick vblank. The user chose option 4
-on 2026-11-29 (R-Q5), scaling the S20 reference. A production clock under
+and overlapping sequences. **Option 1 (R-Q5)** proposed Redux's measured 149.978-tick vblank for the sequencer/audio clock
+while retaining the 150-tick game vblank. The console sequencer ticks on the vblank IRQ.
+Option 1 would decouple the audio and game clocks, narrowing the 2026-11-11 ruling for audio
+and introducing an acknowledged deviation from the console timing described by psx-spx.
+The user chose option 4 on 2026-11-29, scaling the S20 reference. A production clock under
 option 1 would carry Redux phase across
 starts, rewinds and overlapping sequences and preserve the order of
 game-visible ENVX reads and key shadow updates alongside direct and CD
-audio.
+audio. [D9 clock tie-in](sound-d9-plan.md#clock-tie-in).
 The private trials and local logs are under `build/pc/r4subtick2/`.
 
 ### S20 reference cadence (m7-s20scale1)
@@ -2485,15 +2485,22 @@ The archived WAV under `build/pc/r4subtick2/` has SHA-256
 and predates WAV binding in `libsnd.json`. The two references have the
 same sample indices for the 15 KON groups, with different voice masks at
 groups 8 and 9 (fresh `0x3800`/`0x5800`, archived `0x1880`/`0x6080`).
-Their early PCM differs, including the two extra left-channel misses
-at +2.8 s and +3.0 s on the fresh reference.
+The fresh reference has two extra left-channel misses at +2.8 s and +3.0 s from changes in its own dry and wet
+components. The cause of the Redux-side changes remains open.
 
 The first gap between KON groups is 735 samples on native and 747 on
-Redux. Scaling adds about 0.11 sample to the Redux gap. On the archived
-reference, the earlier second-KON delay control recovered 13 judged
-windows and the exact relative KON replay passed. The fresh scaled run
+Redux. Scaling adds about 0.11 sample to the Redux gap. The 12-sample
+store-phase residual (0.27 ms) accounts for most of the archival mismatch. Against the
+archived reference, delaying the second KON reached 164/166, and replaying all 15 KONs reached
+165/165 in the private r4subtick2 trial. The separate private Redux cadence trial also measured 165/165.
+The fresh scaled run
 still misses on the left at +2.8, +3.0, +3.1, +5.8, +6.3, +7.5 and +8.2 s,
 and on the right at +3.6, +5.1, +5.9, +6.0, +6.2 and +7.8 through +8.2 s.
 The left +8.2 s wet tail fails the floor rule (native −59.03 dBFS,
 scaled Redux −60.08 dBFS). The opening write phase and the tail remain
-visible after the cadence correction. S20 PASS remains a 1.0 tag gate.
+visible after the cadence correction.
+
+**R-Q6 (user, 2026-11-29)** closes S20 as an acknowledged deviation measured against the Redux emulator.
+The results above apply to those captures. The comparison retains its window, floor, tolerances and diagnostic verdict.
+The user’s S23 listening check is the 1.0 audio sign-off. Further S20 investigation is optional after 1.0.
+[S23 listening list](pc-port.md#listening-list-d9-s23).

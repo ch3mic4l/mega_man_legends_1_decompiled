@@ -113,9 +113,10 @@ established resampler defect or a measurement of Redux's internal interpolator. 
 are frequency dependent and do not justify a uniform gain patch. No CD-volume mismatch or sink drop
 is observed. Preserve the psx-spx table implementation; do not adjust gain or replace it with a curve
 chosen to pass Redux. Next obtain a declared-input XA response and phase trace to distinguish
-reference interpolation from native table/rounding behavior before a sink change. At this stage S22 level was FAIL;
-S20/reverb remains unverified. The original R4b mixed WAV remains available; CD-only acceptance here
-addresses XA and does not establish full mixed-output equivalence.
+reference interpolation from native table/rounding behavior before a sink change. At this stage S22 level was FAIL.
+S20 closed as an [acknowledged Redux deviation](sound-d9-reverb.md#s20-reference-cadence-m7-s20scale1) under
+R-Q6 (user, 2026-11-29). The user’s S23 listening check is the 1.0 audio sign-off. The original R4b mixed WAV remains available.
+CD-only acceptance here addresses XA and does not establish full mixed-output equivalence.
 
 ## Reproduction
 
