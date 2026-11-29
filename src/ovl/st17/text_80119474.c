@@ -134,7 +134,7 @@ void Stg_sequence_pair_select_second_2B78(s32 arg0);
 extern u32 D_80121FDC[];
 void Stg_dispatch_f04_c(StgRec *arg0);
 void St17_step_scene_06_timeline_cue_00_idle(StgRec *);
-void func_801192BC(StgRec *);
+void St17_step_scene_06_timeline_cue_01_idle(StgRec *);
 void Cd_enqueue_4_id(u32);
 void Cd_enqueue_6(s32 arg0);
 s32 Cd_is_busy(void);
@@ -261,8 +261,9 @@ void St17_cue_timeline_06_spawn_record_2060(StgRec *obj) {
     }
 }
 
-/* Empty handler; the argument is unused. */
-void func_80119770(StgRec *unused_0) {}
+/* The scene 06 timeline cue table selects this empty callback.
+ * D_80122628 word 21. */
+void St17_step_scene_06_timeline_cue_04_group_01_idle(StgRec *unused_0) {}
 
 void Pool_defer_class40_free(u8 *arg0);
 
@@ -463,8 +464,9 @@ void St17_draw_screen_tint(void) {
     addPrim(&display->ot, draw_mode);
 }
 
-/* Empty handler; the argument is unused. */
-void func_80119BD4(StgRec *unused_0) {}
+/* The tint scene cue table selects this empty callback.
+ * D_80122A34 word 1. */
+void St17_step_tint_scene_cue_00_idle(StgRec *unused_0) {}
 extern u8 D_801226F0[];
 extern u16 D_80122A04[12]; /* three tint rows of four halfwords */
 
@@ -698,8 +700,9 @@ void St17_step_scene_2A_actor_and_script_cues(StgRec *scene) {
     Stg_sequence_pair_step_player();
 }
 
-/* Empty handler; the argument is unused. */
-void func_8011A2F4(StgRec *unused_0) {}
+/* The tint scene cue table selects this empty callback.
+ * D_80122A34 word 15. */
+void St17_step_tint_scene_cue_07_idle(StgRec *unused_0) {}
 
 extern u8 D_80122B9C;
 extern u8 D_800B5320;

@@ -2347,8 +2347,9 @@ void St17_start_playable_scene_with_cue_B1(StgRec *scene) {
  * D_80122628 word 1. */
 void St17_step_scene_06_timeline_cue_00_idle(StgRec *unused_0) {}
 
-/* Empty handler; the argument is unused. */
-void func_801192BC(StgRec *unused_0) {}
+/* The scene 06 timeline cue table selects this empty callback.
+ * D_80122628 word 3. */
+void St17_step_scene_06_timeline_cue_01_idle(StgRec *unused_0) {}
 
 extern u8 D_80122010[];
 void St17_set_stage17_entry_request_saved_pose_b(u8 *arg0, s32 arg1);
