@@ -282,3 +282,4 @@ St1b_dispatch_life_refill = 0x8010C1C0; // type:func
 St1b_step_scene_cue_actor = 0x801065AC; // type:func
 St1b_step_animated_actor_model = 0x80106DBC; // type:func
 St1b_step_vertex_cue_actor = 0x80108D3C; // type:func
+Stg_dispatch_tile_cube_state = 0x8010B278; // type:func

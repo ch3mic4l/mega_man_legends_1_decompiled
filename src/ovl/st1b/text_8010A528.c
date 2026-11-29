@@ -428,8 +428,10 @@ void Stg_circle_around_start_point(ObjHdr *h) {
     *(StgPos *)((u8 *)(StgRec *)m + 0xAC) = m->pos; /* PS1-layout */
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_8010EB24 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8010B278(ObjHdr *hdr) {
+/* Dispatches the tile cube by its state byte f08.
+ * Table D_8010EB24 starts with Stg_tile_cube_init.
+ * Each handler receives the same record. */
+void Stg_dispatch_tile_cube_state(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_8010EB24[obj->f08])(obj);
 }

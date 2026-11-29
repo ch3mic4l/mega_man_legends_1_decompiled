@@ -255,3 +255,9 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st1b 0x80109028` | `St1b_defer_class40_free_9028` (was `func_80109028`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `Pool_defer_class40_free`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/game_80031618.c`. |
 | `st1b 0x8010A054` | `St1b_defer_record_10C_free_A054` (was `func_8010A054`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_800318D8`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/game_80031618.c`. |
 | `st1b 0x8010AF7C` | `St1b_defer_record_10C_free_AF7C` (was `func_8010AF7C`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_800318D8`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/game_80031618.c`. |
+
+### m7-namepass2 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1b 0x8010B278` | `Stg_dispatch_tile_cube_state` (was `func_8010B278`) | func | The record state f08 indexes D_8010EB24, whose first linked handler is Stg_tile_cube_init. Same dispatch and handler family as st05 Stg_dispatch_tile_cube_state. |
