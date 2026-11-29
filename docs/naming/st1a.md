@@ -852,3 +852,10 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 |---|---|---|---|
 | `StgBurst +0x01 (include/ovl/st1a_decls.h)` | `pool_id` (was `pad1`) | field | func_80031518 returns D_8009CF88 slots; Pool_reset_actor_pools clears the bank and writes 0x60 OR slot index at byte 1. Ruling 1: initialized by the full-bank clear and subsequent byte store, not padding. |
 | `StgHalFx +0x01 (text_80117BCC.c)` | `pool_id` (was `pad1`) | field | St1a_bob_one_cycle_then_set_flag_58 allocates this view through func_80031518; the reset sets the same class-0x60 byte. Ruling 1: initialized by the full-bank clear and subsequent byte store, not padding. |
+
+## m7-legalform1 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1a 0x80122268` | `St1a_init_carrier_attachment` | func | FAKEMATCH. Retained the applied name. Kind 0xFC captures fog values. The normal path saves the carried shot's direction and reads the carrier's attachment at +0x1F8. The typed `shot` holds the fog values and both direction fields. |
+| `st1a 0x80122A24` | `St1a_spawn_heading_effects_and_fade` | func | FAKEMATCH. Retained the applied name and existing heading/effect locals. The cutoff is -30, the heading targets the player, and the packed color follows the 16-tick countdown. |

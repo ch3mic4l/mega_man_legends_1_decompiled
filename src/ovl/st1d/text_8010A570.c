@@ -1343,14 +1343,14 @@ void Stg_object_with_children_run(ObjHdr *h) {
  * record's f56, f0C and f01 (as f0D), copies the position pair i (8 bytes at 0x188 + 8 * i) into its own position and scales
  * x, y and z to 16.16 fixed point in f1C, f20 and f24. The parent remembers the child's slot in f0D (first) or f0E (second).
  * Last it looks up the object the record's f0C names (func_80036294), gives it the two child slots as its f0D and f0E, and
- * moves the record on to state 1 (f08 = 1). What kind 0x48 is has not been read, so the function keeps its func_ name. */
-/* FUNCTIONAL: the raw source offset only matches by steering operand order;
- * the typed array-element spelling misses. Keep the equivalence fixture. */
+ * moves the record on to state 1 (f08 = 1). The child uses kind 0x48. */
+/* FUNCTIONAL: the typed source misses by one line (score 10). The raw offset
+ * steers operand order even when spelled with the declared member offset. */
 #ifdef NON_MATCHING
 void Stg_init_object_with_children(u8 *header) {
     StgRec *parent = (StgRec *)header;
     StgRec *child;
-    StgRec *linked;
+    StgRec *owner;
     s8 child_index; /* the child being made: 0 or 1; stays a signed byte: the asm truncates the incremented counter with sll 24 / sra 24 (0x8010CF20-24), and widening it to s32 changes 48 differing lines and the size, 404 -> 388 B (formlint) */
 
     parent->f00 |= 2;
@@ -1382,15 +1382,17 @@ void Stg_init_object_with_children(u8 *header) {
             child->f0D = parent->f01;
             child->f0E = 0;
             child->f0F = 0;
-            child->pos = *(StgPos *)((u8 *)parent + ((u32)(s32)child_index << 3) + 0x188); /* PS1-layout */
+            /* Copy the owned SVECTOR's bytes, including its fourth halfword. */
+            memcpy(&child->pos, (const u8 *)parent + ((u32)(s32)child_index << 3) +
+                   STG_OFF(StgRec, f180[1]), sizeof(child->pos)); /* PS1-layout */
             child->f1C = (u32)(s32)child->pos.x << 16;
             child->f20 = (u32)(s32)child->pos.y << 16;
             child->f24 = (u32)(s32)child->pos.z << 16;
         }
     }
-    linked = (StgRec *)func_80036294(parent->f0C);
-    linked->f0D = parent->f0D;
-    linked->f0E = parent->f0E;
+    owner = (StgRec *)func_80036294(parent->f0C);
+    owner->f0D = parent->f0D;
+    owner->f0E = parent->f0E;
     parent->f08 = 1;
 }
 #else
