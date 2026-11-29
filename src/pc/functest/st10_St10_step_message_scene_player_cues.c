@@ -18,6 +18,7 @@ extern u32 D_800BC7F0[];
 
 #define RECORD (ps1ram + 0x1C8000)
 #define HANDLER_ADDRESS (PS1_KSEG0_BASE + 0x11040u)
+#define SIGN_BIT (1u << 31)
 enum { CUE_HANDLER = -1 };
 
 typedef struct {
@@ -105,7 +106,7 @@ static void model(CueImage *image, u32 countdown, u32 flags, int ready, u8 kind,
             put32(image->record + 0xA4, PS1_A(D_8011013C));
             image->player[8] = 3;
             image->player[9] = 1;
-            put32(image->player + 0x428, 0xFF000000);
+            put32(image->player + 0x428, (u32)-0x1000000);
             put32(image->player + 0x42C, 0xFFFF0000);
             put32(image->player + 0x430, 0xFEDD0000);
             image->player[0xBD] |= 0x10;
@@ -123,7 +124,7 @@ static void model(CueImage *image, u32 countdown, u32 flags, int ready, u8 kind,
     } else if (phase == 1) {
         countdown--;
         put32(image->record + 0xC, countdown);
-        if (countdown & 0x80000000u) {
+        if (countdown & SIGN_BIT) {
             image->player[0x448] = 0x32;
             image->record[6]++;
         }
@@ -132,7 +133,7 @@ static void model(CueImage *image, u32 countdown, u32 flags, int ready, u8 kind,
         put32(image->record + 0xC, ((u32)random_value & 31) + 16);
         image->record[6]--;
     }
-    if ((phase == 1 || phase == 2) && !(flags & 0x80000000u)) {
+    if ((phase == 1 || phase == 2) && !(flags & SIGN_BIT)) {
         image->release = 1;
         image->record[0] = 0;
         expect(image, FTG_42314, (intptr_t)D_800B51B0, 0, 0, 0);
@@ -146,7 +147,7 @@ static void model(CueImage *image, u32 countdown, u32 flags, int ready, u8 kind,
 }
 
 void functest_st10_St10_step_message_scene_player_cues(void) {
-    static const u32 countdowns[] = {0, 1, 0x100, 0x10000, 0x80000000u, 0xFFFFFFFFu};
+    static const u32 countdowns[] = {0, 1, 0x100, 0x10000, SIGN_BIT, 0xFFFFFFFFu};
     const u32 saved_flags = D_80098A58;
     FtGenHook *old_hook = ft_gen_hook;
     CueImage saved, wanted;
@@ -164,7 +165,7 @@ void functest_st10_St10_step_message_scene_player_cues(void) {
     for (phase = 0; phase < 4; phase++) for (i = 0; i < sizeof countdowns / sizeof countdowns[0]; i++) {
         for (options = 0; options < 32; options++) {
             u8 kind = options & 4 ? 0xFF : 0xFE;
-            u32 flags = options & 8 ? 0x80000000u : 0;
+            u32 flags = options & 8 ? SIGN_BIT : 0;
             s32 random_value = (s32)(0x10203040u + 7 * i);
 
             memset(wanted.record, 0xA5, sizeof wanted.record);
