@@ -302,6 +302,8 @@ void functest_st0e_Stg_scene_flag_wait_and_shrink(void);
 void functest_st14_Stg_scene_flag_wait_and_shrink(void);
 void functest_stg_spawn_pass(void);
 void functest_st13_Stg_row_spawn_walk(void);
+void functest_st0e_Stg_row_spawn_walk(void);
+void functest_st14_Stg_row_spawn_walk(void);
 void functest_st1d_Stg_spawn_pass_nodes(void);
 void functest_st1d_Stg_tile_restore_tick(void);
 void functest_st09_St09_init_ground_offset_actor(void);
