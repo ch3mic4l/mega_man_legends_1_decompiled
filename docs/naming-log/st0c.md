@@ -74,3 +74,9 @@ The `Stg_throwable_run` purpose lines now name the `PS1_FN` table each copy call
 - `st0c:func_80109648` -> `St0c_defer_record_10C_free_9648`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
 - `st0c:func_8010A570` -> `St0c_defer_record_10C_free_A570`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
 - `st0c:func_8010B008` -> `St0c_defer_record_48_free_B008`: sole direct callee `func_80031988` establishes the pool release; identifier-only rename and complete consumers.
+
+## m7-namepass1 r1
+
+| Address | Name | Evidence |
+|---|---|---|
+| `0x80105580` | `Stg_near_stand_anim` | Behaviour (m7-namepass1 r1). Near-actor stand and idle handlers store the result in fAC. Returns animation index 1 for low-byte kind 0x11 and 0 otherwise. All 13 in-scope copies have the same 16 linked bytes. |

@@ -119,3 +119,4 @@ St0f_install_scratchpad_tables = 0x8010005C; // type:func
 St0f_init_turn_sequence_actor = 0x80103C28; // type:func
 Stg_select_city_hall_turn_dialogue = 0x80103E08; // type:func
 Stg_step_city_hall_entry_transition = 0x80100E3C; // type:func
+Stg_near_stand_anim = 0x8010383C; // type:func

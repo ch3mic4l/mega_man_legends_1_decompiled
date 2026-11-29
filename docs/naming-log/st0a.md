@@ -146,3 +146,10 @@ Resolved the competing single-copy proposal rows using their bodies and dispatch
 - Full-extent masked-hash census over 10,840 game extents leaves just two st10-st1f func_ singletons without proposals: st13 0x8010D9F8 (60 B) and st14 0x8010D9F8 (56 B). Both are FUNCTIONAL stale caller-frame continuation tails (PC_HOOK/stale_tail), not independently callable stage routines; no honest callable name is proposed. st17 0x80103E6C already has proposals; 0x80105CF8 was already surveyed with its name kept.
 - Prior stgsingle31 review: P2 text-cue correction is already in BASE; P3's six stage addresses were dropped by lane1's current claims, so there is no duplicate rename/demotion to resolve here. No historical claim row is edited.
 - Final comment review restored the article in the emitter codegen note (the local-identifier replacement had also changed the prose word). C tokens remain unchanged.
+
+## m7-namepass1 r1
+
+| Address | Name | Evidence |
+|---|---|---|
+| `0x801072E0` | `Stg_near_stand_anim` | Behaviour (m7-namepass1 r1). Near-actor stand and idle handlers store the result in fAC. Returns animation index 1 for low-byte kind 0x11 and 0 otherwise. All 13 in-scope copies have the same 16 linked bytes. |
+| `0x80113A68` | `Stg_dispatch_fading_particle_state` | Behaviour (m7-namepass1 r1). The linked `D_80116574` table selects the handler by `f08`. The handlers initialize the particle, fade it and defer release. |

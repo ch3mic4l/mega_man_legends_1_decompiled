@@ -260,3 +260,10 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `st0d 0x8010B27C` | `St0d_defer_record_48_free_B27C` (was `func_8010B27C`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_80031988`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/game_80031618.c`. |
+
+### m7-namepass1 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0d 0x8010B97C` | `St0d_dispatch_single_slot_emitter` (was `func_8010B97C`) | func | Behaviour (m7-namepass1 r1). The linked `D_801124E4` table selects the handler by `f08`. The handlers initialize the emitter, run the single-slot step and defer release. |
+| `st0d 0x80107C94` | `Stg_near_stand_anim` (was `func_80107C94`) | func | Behaviour (m7-namepass1 r1). Near-actor stand and idle handlers store the result in fAC. Returns animation index 1 for low-byte kind 0x11 and 0 otherwise. All 13 in-scope copies have the same 16 linked bytes. |

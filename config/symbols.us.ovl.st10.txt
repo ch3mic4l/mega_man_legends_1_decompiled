@@ -252,3 +252,6 @@ St10_spawn_kind5_effect_at_pos_A380 = 0x8010A380; // type:func
 St10_spawn_kind5_effect_at_pos_A3A0 = 0x8010A3A0; // type:func
 St10_dispatch_watcher = 0x80104D48; // type:func
 St10_dispatch_sprite_fx = 0x8010EB28; // type:func
+Stg_dispatch_tile_cube_state = 0x8010B760; // type:func
+Stg_dispatch_homing_shot_state = 0x80109A6C; // type:func
+Stg_near_stand_anim = 0x80104C00; // type:func

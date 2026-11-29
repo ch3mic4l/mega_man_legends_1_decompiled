@@ -17,7 +17,7 @@
 #include "stagedata.h"
 #include "stgreq_ids.h"
 
-void func_801134F0(StgRec *);
+void Stg_dispatch_fading_particle_state(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 
 void Stg_particle_fade_step(StgRec *);

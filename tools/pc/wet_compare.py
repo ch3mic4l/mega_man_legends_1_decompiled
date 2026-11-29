@@ -3,12 +3,13 @@
 (docs/sound-d9-reverb.md, "Wet audio: what R4's comparison runs").
 
   wet_compare.py --redux WAV [--redux-json PATH] --native WAV
-    (--jingle-trace LOG | --jingle-key-sample SAMPLE | --start SEC --end SEC) [--floor DB] [--realign-ms MS] [--require]
+    (--jingle-trace LOG | --jingle-key-sample SAMPLE | --start SEC --end SEC)
+    [--no-cadence-scale] [--floor DB] [--realign-ms MS] [--require]
 
 S20 uses ten seconds starting at the first jingle key-on sample in the native WAV. For a diagnostic window, use
 --start SEC --end SEC instead. The native window is found in the Redux recording by the best normalized correlation
-of the 10 ms RMS envelopes (the recording starts at an unknown moment and Redux's SPU is not vblank-locked, so no clock
-arithmetic). Then, on the aligned window, per channel:
+of the 10 ms RMS envelopes. S20 stretches the reference time from that anchor by the native/Redux vblank period ratio
+(R-Q5). --no-cadence-scale compares the original reference, as does the fixed-window diagnostic. Then, per channel:
 - RMS per 100 ms window within +-1 dB, under an absolute floor (--floor, -60 dBFS). A window where both levels are below
   the floor is counted, not judged. A window with the native level at or above the floor and the reference below it fails,
   whatever the difference (a native tail where Redux has stopped; -59.8 dBFS against digital silence fails). A window with
@@ -21,8 +22,8 @@ difference is printed so a gain error shows as one constant offset.
 
 --realign-ms is a recording diagnostic: each 100 ms RMS window gets one common stereo lag, in 10 ms steps within the
 requested radius of the global alignment, chosen by envelope correlation over up to 1 s of surrounding native audio.
-Constant envelopes retain the global lag. Both channels use the same lag; no gain correction or time stretching is done.
-The long-term bands still use the original globally aligned segment, without splicing locally shifted windows. The local
+Constant envelopes retain the global lag. Both channels use the same lag, with no per-window stretch or gain correction.
+The long-term bands still use the globally aligned segment, without splicing locally shifted windows. The local
 RMS result is printed separately; the final verdict and exit code always use the global RMS and bands. Local alignment can
 select different content and cannot recover dropped samples, so its result is not S20 acceptance.
 
@@ -43,6 +44,8 @@ import sys
 import wave
 from pathlib import Path
 
+import numpy as np
+
 RATE = 44100
 ENV = 441                # 10 ms
 WIN = 4410               # 100 ms
@@ -51,6 +54,8 @@ BAND_DB = 3.0
 NFFT = 8192
 CENTRES = (100, 125, 160, 200, 250, 315, 400, 500, 630, 800, 1000, 1250, 1600, 2000, 2500, 3150, 4000, 5000, 6300, 8000,
            10000)
+# Native and measured Redux vblank CPU cycles (docs/pc-port.md:2808, R-Q5, 2026-11-29).
+NATIVE_VBLANK_CYCLES, REDUX_VBLANK_CYCLES = 564_480, 564_398
 
 
 class Setup(Exception):
@@ -104,6 +109,29 @@ def read_wav(path, stream=None):
         data = w.readframes(w.getnframes())
     s = struct.unpack(f"<{len(data) // 2}h", data)
     return list(s[0::2]), list(s[1::2])
+
+
+def scale_reference(redux, anchor, start, stop):
+    """Resample [start, stop) output frames relative to the selected raw Redux anchor."""
+    source, phase = np.divmod(np.arange(start, stop, dtype=np.int64) * REDUX_VBLANK_CYCLES,
+                              NATIVE_VBLANK_CYCLES)
+    source += anchor
+    fraction = phase / NATIVE_VBLANK_CYCLES
+    # 32-tap Hann-windowed sinc. Extend the endpoints and preserve DC gain at each phase.
+    radius = 16
+    first = max(0, int(source[0]) - radius + 1)
+    last = min(len(redux[0]), int(source[-1]) + radius + 1)
+    pcm = np.array([channel[first:last] for channel in redux])
+    output = np.zeros((2, len(source)))
+    gain = np.zeros(len(source))
+    for tap in range(1 - radius, radius + 1):
+        distance = tap - fraction
+        weight = np.sinc(distance) * (0.5 + 0.5 * np.cos(np.pi * distance / radius))
+        index = np.clip(source + tap - first, 0, last - first - 1)
+        output += pcm[:, index] * weight
+        gain += weight
+    left, right = (output / gain).tolist()
+    return left, right
 
 
 def envelope(left, right):
@@ -244,7 +272,7 @@ def compare_rms(nat, redux, rs, floor, lags=()):
     return inside, judged, line
 
 
-def compare(redux, native, start, end, floor, realign_ms=0):
+def compare(redux, native, start, end, floor, realign_ms=0, *, cadence_scale=False):
     """(global_ok, lines), including optional local RMS diagnostics."""
     if not all(math.isfinite(x) for x in (start, end, floor, realign_ms)) or not 0 <= realign_ms <= 1000:
         raise Setup("start, end and floor must be finite; --realign-ms must be finite and in 0..1000")
@@ -257,17 +285,28 @@ def compare(redux, native, start, end, floor, realign_ms=0):
         raise Setup("Redux WAV is shorter than the native window, or the window is shorter than 10 ms")
     off, r = align(ne, re)
     rs = off * ENV
-    if rs + (e - s) > len(redux[0]):
-        raise Setup("the aligned window runs past the Redux WAV")
-    rdx = (redux[0][rs:rs + e - s], redux[1][rs:rs + e - s])
+    frames = e - s
     lines = [f"aligned: native {start:.3f} s = Redux {rs / RATE:.3f} s (envelope correlation {r:.3f})"]
-    lags = local_lags(ne, re, off, e - s, math.floor(realign_ms / 10)) if realign_ms else []
+    available = len(redux[0]) - rs
+    radius = math.floor(realign_ms / 10)
+    if cadence_scale:
+        available = (available - 1) * NATIVE_VBLANK_CYCLES // REDUX_VBLANK_CYCLES + 1
+    if frames > available:
+        raise Setup("the aligned window runs past the Redux WAV")
+    if cadence_scale:
+        lines.append(f"Redux reference cadence: stretched {NATIVE_VBLANK_CYCLES}/{REDUX_VBLANK_CYCLES} from the anchor")
+        lead = min(radius, off) * ENV
+        redux = scale_reference(redux, rs, -lead, min(frames + radius * ENV, available))
+        rs, off = lead, lead // ENV
+        if realign_ms:
+            re = envelope(*redux)
+    rdx = (redux[0][rs:rs + frames], redux[1][rs:rs + frames])
+    lags = local_lags(ne, re, off, frames, radius) if realign_ms else []
     if lags:
         lines.append(f"local alignment diagnostic: radius {realign_ms:g} ms, grid 10 ms, context up to 1 s; "
                      f"lags {min(x[0] for x in lags) * 10:+d}..{max(x[0] for x in lags) * 10:+d} ms, "
                      f"correlation {min(x[1] for x in lags):.3f}..{max(x[1] for x in lags):.3f}; "
                      "same lag for L/R; bands retain global alignment; not S20 acceptance")
-        radius = math.floor(realign_ms / 10)
         lines.append(f"local alignment quality: {sum(abs(lag) == radius for lag, _ in lags) if radius else 0}/{len(lags)} "
                      f"at search boundary; {sum(r < 0.8 for _, r in lags)}/{len(lags)} contexts below correlation 0.8 "
                      "(includes quiet contexts)")
@@ -327,6 +366,7 @@ def main(argv=None):
     ap.add_argument("--end", type=float, help="diagnostic native window end, seconds (requires --start)")
     ap.add_argument("--floor", type=float, default=-60.0, help="absolute floor, dBFS: windows with both below it are not judged; native at or above it against Redux below it fails")
     ap.add_argument("--require", action="store_true", help="absent files or rejected provenance fail instead of skipping")
+    ap.add_argument("--no-cadence-scale", action="store_true", help="compare the S20 window with the unscaled Redux WAV")
     ap.add_argument("--realign-ms", type=float, default=0, help="diagnostic local RMS alignment radius, 0..1000 ms; 10 ms grid, 1 s context; bands stay globally aligned")
     a = ap.parse_args(argv)
     if (a.start is None) != (a.end is None):
@@ -359,7 +399,8 @@ def main(argv=None):
             print(f"jingle window: native samples [{key_sample}, {stop_sample}) ({start:.9f}..{end:.9f} s)")
         if redux is None:
             redux = read_wav(a.redux)
-        ok, lines = compare(redux, native, start, end, a.floor, a.realign_ms)
+        ok, lines = compare(redux, native, start, end, a.floor, a.realign_ms,
+                            cadence_scale=key_sample is not None and not a.no_cadence_scale)
     except (Setup, OSError, wave.Error) as e:
         print(f"wet-compare: setup error: {e}")
         return 2

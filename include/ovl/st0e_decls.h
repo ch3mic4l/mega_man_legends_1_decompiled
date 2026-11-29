@@ -247,7 +247,7 @@ void Stg_actor_close_ramp_up(StgRec *arg0);
 void Stg_actor_close_ramp_down(StgRec *arg0);
 void Stg_actor_hop_start(StgRec *arg0);
 void Stg_actor_reaction_turn_hold_tint(StgRec *);
-void func_80104DBC(ObjHdr *arg0);
+void St0e_dispatch_spawned_child_actor_state(ObjHdr *hdr);
 void St0e_apply_child_hit_damage(StgRec *);
 void St0e_update_move_contact_flags(StgRec *);
 void St0e_add_actor_near_entry(StgRec *);

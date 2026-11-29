@@ -621,8 +621,8 @@ void Subcity_restore_key_door_node(StgRec *door) {
 }
 
 /* f09 == 0: D_800C356C = 1, D_800C356E = 0x1D; with temp = D_800C1B61[0] * 10 the halfwords D_800C3560[0], D_800C3562[0], D_800C3564[0] and D_800C356A[0] are loaded from D_80115258, D_8011525A, D_8011525C and D_8011525E at offset temp, D_800C3571[0] = 0xFF, D_800C356D[0] = 0, D_800C3570[0] = 2, D_800C356F = D_80115260[temp], f09 += 1 and it returns. Otherwise, when D_800C356C is 2: D_800C356C = 3, func_80042314(D_800B51B0) and f08 = 2. */
-/* FUNCTIONAL: functest st1d_Subcity_request_area_reentry; only the byte-offset cast reads match (refused), the typed row is 24 lines, 308/304 B (docs/hard/hard-m7-retry20c.md). */
-#ifdef NON_MATCHING
+/* PS1-layout: the signed selector advances each field address in ten-byte steps. */
+/* FAKEMATCH(ps1-split, edited body): PS1_GET_BYTES_HALF reads the four aligned halfwords from byte data (R1, 2026-11-19). */
 void Subcity_request_area_reentry(StgRec *rec) {
     s32 row_offset;
 
@@ -630,11 +630,11 @@ void Subcity_request_area_reentry(StgRec *rec) {
         D_800C356C = 1;
         D_800C356E = 0x1D;
         row_offset = D_800C1B61[0] * 0xA;
-        D_800C3560[0] = *(u16 *)(D_80115258 + row_offset);
-        D_800C3562[0] = *(u16 *)(D_8011525A + row_offset);
-        D_800C3564[0] = *(u16 *)(D_8011525C + row_offset);
-        D_800C356A[0] = *(u16 *)(D_8011525E + row_offset);
-        D_800C356F = D_80115260[row_offset];
+        D_800C3560[0] = PS1_GET_BYTES_HALF(PS1_P(u8, PS1_A(D_80115258) + (u32)row_offset));
+        D_800C3562[0] = PS1_GET_BYTES_HALF(PS1_P(u8, PS1_A(D_8011525A) + (u32)row_offset));
+        D_800C3564[0] = PS1_GET_BYTES_HALF(PS1_P(u8, PS1_A(D_8011525C) + (u32)row_offset));
+        D_800C356A[0] = PS1_GET_BYTES_HALF(PS1_P(u8, PS1_A(D_8011525E) + (u32)row_offset));
+        D_800C356F = *PS1_P(u8, PS1_A(D_80115260) + (u32)row_offset);
         D_800C3571[0] = 0xFF;
         D_800C356D[0] = 0;
         D_800C3570[0] = 2;
@@ -647,9 +647,6 @@ void Subcity_request_area_reentry(StgRec *rec) {
         rec->f08 = 2;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801108AC", Subcity_request_area_reentry);
-#endif
 
 /* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St1d_defer_classE0_free_1D4C(StgRec *rec) {

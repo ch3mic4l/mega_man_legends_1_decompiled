@@ -20,7 +20,7 @@
 #include "bearing.h"
 #include "stgreq_ids.h"
 #include "stage_id.h"
-void func_801134F0(StgRec *);
+void Stg_dispatch_fading_particle_state(StgRec *);
 void Stg_particle_emitter_step(StgRec *arg0);
 void Stg_particle_fade_step(StgRec *);
 void func_800322A8(u8 *, s32, s32);
@@ -184,7 +184,7 @@ void Stg_near_actor_release(StgRec *arg0);
 extern u32 D_8011B1A0[];
 void Stg_idle_run(StgRec *arg0);
 extern u8 D_8011B1B0[][16];
-s32 func_80109B68(s32);
+s32 Stg_near_stand_anim(s32);
 void Stg_idle_wait_start(StgRec *arg0);
 s32 Stg_near_action_anim(s32);
 void Stg_idle_wait(StgRec *arg0);
@@ -2586,8 +2586,9 @@ void Stg_start_animation_0(StgRec *rec) {
 
 extern u32 D_8011B610[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011B610 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8010E8A0(ObjHdr *hdr) {
+/* Dispatch by f08 through D_8011B610.
+ * The table starts and steps the homing shot. */
+void Stg_dispatch_homing_shot_state(ObjHdr *hdr) {
     PS1_FN(StgFn, D_8011B610[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
@@ -4767,8 +4768,9 @@ void St0b_defer_record_48_free_34D0(StgRec *rec) {
 
 extern u32 D_8011BC60[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011BC60 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_801134F0(StgRec *obj) {
+/* Dispatch by f08 through D_8011BC60.
+ * The handlers initialize the particle, fade it and defer release. */
+void Stg_dispatch_fading_particle_state(StgRec *obj) {
     PS1_FN(StgFn, D_8011BC60[obj->f08])(obj);
 }
 
@@ -4777,7 +4779,7 @@ void func_801134F0(StgRec *obj) {
  * 0xD = (rand() & 7) * 2 + 0x40, the halfwords at +0x1C and +0x20 = this record's plus (rand() &
  * 0xF), the halfword at +0x1E copied, the word at +0x14 = 0x3D48004E, byte 0x22 = (rand() & 3) *
  * 0x20 + 0x20, byte 0x23 = 0, the halfword at +0x24 = (s8)f0E, byte 0xF = f0F, the word at +0x28
- * = f28, the word at +0x2C = this record's address. Then func_801134F0(p) is called once for
+ * = f28, the word at +0x2C = this record's address. Then Stg_dispatch_fading_particle_state(p) is called once for
  * each count in the halfword at +0x26, that halfword is cleared, and f0B = rand() & 3. */
 void Stg_particle_emitter_step(StgRec *rec) {
     u8 *p;
@@ -4804,7 +4806,7 @@ void Stg_particle_emitter_step(StgRec *rec) {
             *(u32 *)(p + 0x28) = rec->f28;
             *(u32 *)(p + 0x2C) = PS1_A(rec);
             for (i = 0; i < *(u16 *)((u8 *)rec + 0x26); i++) { /* PS1-layout */
-                func_801134F0((StgRec *)p);
+                Stg_dispatch_fading_particle_state((StgRec *)p);
             }
             *(u16 *)((u8 *)rec + 0x26) = 0; /* PS1-layout */
             rec->f0B = rand() & 3;
@@ -4815,7 +4817,7 @@ void Stg_particle_emitter_step(StgRec *rec) {
 /* An object-loop handler (D_80119260[0], slot 0x64): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void Stg_particle_emitter_run(ObjHdr *h) {
     if (((StgRec *)h)->f03 == 1) {
-        func_801134F0((StgRec *)h);
+        Stg_dispatch_fading_particle_state((StgRec *)h);
         return;
     }
     if (((StgRec *)h)->f08 != 2) {

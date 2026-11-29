@@ -828,7 +828,7 @@ void Stg_actor_with_children_frame(ObjHdr *h) {
 
 /* Sets up an actor of this stage (`rec` is its record; the set-up half of the per-frame steps above, caller not traced; g = the group at +0x328). Unless flag
  * 0x40 of the byte +0xF is set it first takes four child records (func_80031618) into the slots g + 0x50 (+0x378..+0x384), each marked 9 with the bytes +2 / +3
- * set to 0xF / 1 and +0xC to the high nibble of the actor's byte +3; if one cannot be had it gives back the ones taken (func_80031988) and leaves. It reads
+ * set to 0xF / 1 and +0xC to the high nibble of the actor's byte +3; on failure it calls func_80031824 and leaves, releasing slot 0 only if the first take failed. It reads
  * the bytes +0xD / +0xE from the records in the slots at g + 0x58 / g + 0x5C, takes one more record (Pool_take_class20_actor) into g + 0x4C (+0x374) and fills it from
  * the table row D_80113FC0[byte +0xC * 0x14] (byte and word copies, the position halfwords widened to words at +0x1C..+0x3C, the clears at +0x54..+0x60);
  * a failed take gives everything back here too. Then it clears the motion words and the group's words, sets the hit points f6E / fB0 / fB2 from byte +8 of
@@ -850,8 +850,7 @@ typedef struct StgChildrenRec { STG_REC_HEAD_PREFIX u8 f0F; STG_REC_010 STG_REC_
 PS1_LAYOUT(StgChildrenRec, 0x388);
 STATIC_ASSERT(STG_OFF(StgChildrenRec, children.slots) == 0x374, children_slot_start);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the in-array slot index differs by 3 linked lines; forming slots - 1 is refused. */
+/* FAKEMATCH(ps1-split, edited body): PS1_SET_BYTE_QUAD_WORD copies the descriptor word into four child bytes (R1, 2026-11-19). */
 void Stg_init_actor_with_children(StgRec *rec) {
     s32 k;
     StgChildrenGroup *g;
@@ -866,17 +865,17 @@ void Stg_init_actor_with_children(StgRec *rec) {
         i = 0;
         do {
             o = func_80031618();
-            g->slots[i + 1] = PS1_A(o); /* PS1-layout */
+            (&g->slots[1])[i] = PS1_A(o); /* PS1-layout */
             if (o != NULL) {
                 *o = 9;
-                PS1_P(u8, g->slots[i + 1])[2] = 0xF; /* PS1-layout */
-                PS1_P(u8, g->slots[i + 1])[3] = 1; /* PS1-layout */
-                PS1_P(u8, g->slots[i + 1])[0xC] = ((u8 *)rec)[3] >> 4; /* PS1-layout */
+                PS1_P(u8, (&g->slots[1])[i])[2] = 0xF; /* PS1-layout */
+                PS1_P(u8, (&g->slots[1])[i])[3] = 1; /* PS1-layout */
+                PS1_P(u8, (&g->slots[1])[i])[0xC] = rec->f03 >> 4; /* PS1-layout */
             } else {
                 func_80031824((u8 *)rec);
                 while (i == 0) {
                     i = i - 1;
-                    func_80031988(PS1_P(u8, g->slots[i + 1])); /* PS1-layout */
+                    func_80031988(PS1_P(u8, (&g->slots[1])[i])); /* PS1-layout */
                 }
                 return;
             }
@@ -887,7 +886,7 @@ void Stg_init_actor_with_children(StgRec *rec) {
         n = Pool_take_class20_actor();
         g->slots[0] = PS1_A(n); /* PS1-layout */
         if (n != NULL) {
-            row = &((St1dChildSpawnRow *)D_80113FC0)[rec->f0C];
+            row = PS1_P(St1dChildSpawnRow, PS1_A(D_80113FC0) + (u32)(s32)rec->f0C * sizeof(*row));
             *n = row->kind;
             PS1_P(u8, g->slots[0])[2] = row->f02; /* PS1-layout */
             PS1_P(u8, g->slots[0])[3] = row->f03; /* PS1-layout */
@@ -903,12 +902,12 @@ void Stg_init_actor_with_children(StgRec *rec) {
             PS1_P(StgMove, g->slots[0])->rot.x = PS1_P(StgMove, g->slots[0])->rot2.x = 0;
             PS1_P(StgMove, g->slots[0])->rot.y = PS1_P(StgMove, g->slots[0])->rot2.y = row->turn << 4;
             PS1_P(StgMove, g->slots[0])->rot.z = PS1_P(StgMove, g->slots[0])->rot2.z = 0;
-            PS1_P(u8, g->slots[0])[0xD] = ((u8 *)rec)[1]; /* PS1-layout */
+            PS1_P(u8, g->slots[0])[0xD] = rec->f01; /* PS1-layout */
         } else {
             func_80031824((u8 *)rec);
             i = 0;
             do {
-                func_80031988(PS1_P(u8, g->slots[i + 1])); /* PS1-layout */
+                func_80031988(PS1_P(u8, (&g->slots[1])[i])); /* PS1-layout */
                 i = i + 1;
             } while (i < 4);
             return;
@@ -949,9 +948,6 @@ void Stg_init_actor_with_children(StgRec *rec) {
     STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0); /* PS1-layout: the state byte and the one after it */ /* PS1-layout: a halfword over state and f0B */
     rec->f15E = 0x4210;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80105FB0", Stg_init_actor_with_children);
-#endif
 
 /* Mode slot 1 (the per-frame update) of the actor with children (st1d D_80114C7C; slot 0 Stg_init_actor_with_children): takes hits
  * through Stg_actor_damage_take on group flag 0x02, runs its f09 state (D_80114C88[f09]), counts the halfword +0x332 down to 0

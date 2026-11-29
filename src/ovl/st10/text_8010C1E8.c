@@ -69,7 +69,7 @@ void Stg_near_actor_release(StgRec *arg0);
 extern u32 D_80114454[];
 void Stg_idle_run(StgRec *arg0);
 extern u8 D_80114464[][16];
-s32 func_80104C00(s32);
+s32 Stg_near_stand_anim(s32);
 void Stg_idle_wait_start(StgRec *arg0);
 s32 Stg_near_action_anim(s32);
 void Stg_idle_wait(StgRec *arg0);
@@ -163,7 +163,7 @@ void Stg_leash_obj_pick_wander(StgRec *arg0);
 void St10_defer_record_3C0_free_8C48(StgRec *arg0);
 void Stg_walker_enter_step(StgRec *arg0);
 extern u32 D_8011489C[];
-void func_80109A6C(ObjHdr *arg0);
+void Stg_dispatch_homing_shot_state(ObjHdr *arg0);
 void func_8010A2C8(StgRec *arg0);
 void Stg_play_sound_144_at_pos(StgRec *arg0);
 void Stg_homing_shot_launch_sound_141(StgRec *arg0);
@@ -176,7 +176,7 @@ void Stg_sprite_drop_run(ObjHdr *arg0);
 void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
 void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
 extern u32 D_801148E8[];
-void func_8010B760(ObjHdr *arg0);
+void Stg_dispatch_tile_cube_state(ObjHdr *arg0);
 void func_8010BD78(StgRec *arg0);
 void func_8010BD80(StgRec *arg0);
 extern u32 D_80114920[];
@@ -549,9 +549,9 @@ void Stg_chance_event_step(StgRec *obj) {
 }
 
 
-/* Returns func_80031EF0(&obj->f38, ((f03 << 10) - 0x400) & 0xC00, 0x1FF, &pl->pos, pl->f56, 0x1FF). */
+/* Returns Bearing_in_opposed_windows_svec(&obj->f38, ((f03 << 10) - 0x400) & 0xC00, 0x1FF, &pl->pos, pl->f56, 0x1FF). */
 u8 Stg_player_in_reach(StgRec *obj, StgRec *pl) {
-    return func_80031EF0((SVECTOR *)&obj->f38, ((obj->f03 << 10) - 0x400) & 0xC00, 0x1FF, (SVECTOR *)&pl->pos, pl->f56, 0x1FF);
+    return Bearing_in_opposed_windows_svec((SVECTOR *)&obj->f38, ((obj->f03 << 10) - 0x400) & 0xC00, 0x1FF, (SVECTOR *)&pl->pos, pl->f56, 0x1FF);
 }
 
 /* Stg_selected_react: if obj (a stage record) is the player's current selection (D_800B5334 holds its address) it picks a reaction from the flag byte f0C and returns 1,

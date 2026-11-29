@@ -15,3 +15,9 @@ Part of `docs/naming-log.md` (split by tools/namingsplit.py, m7-namesplit1): the
 ### m7-stgsingle34 r1: palette16
 
 `st00:func_80119580` -> `Stg_anim_palette16_step` (460 B), m7-frc2 proposal (`docs/hard/hard-m7-frc2.md`), supersedes m7-retry5a palette_fade: the unflagged path copies rather than fades. MATCHING (restored by m7-stgsingle34fix r1): the original D5 citation is valid. Same-file Stg_sprite_fx_fade_shrink (0x80118EF4) has the same 0x20 frame, ra at 0x18 and untouched sp+0x10..0x17; Frame R1 permits its signed-narrow frame as a sibling (11-07 rule; docs/hard/hard-m7-frc2.md:13). Original executable body retained; the erroneous demotion is reversed.
+
+## m7-namepass1 r1
+
+| Address | Name | Evidence |
+|---|---|---|
+| `0x8010383C` | `Stg_near_stand_anim` | Behaviour (m7-namepass1 r1). Near-actor stand and idle handlers store the result in fAC. Returns animation index 1 for low-byte kind 0x11 and 0 otherwise. All 13 in-scope copies have the same 16 linked bytes. |

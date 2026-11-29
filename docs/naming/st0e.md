@@ -451,3 +451,11 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `st0e 0x8010B9D0` | `Stg_scene_flag_wait_and_shrink` (was `func_8010B9D0`) | func | Applied by m7-stgunblock9 r1 from m7-stgunblock8 r1; m7-stgunblock8 r1 behaviour proposal. All three 628 B copies are slot 1 of the f08 tables D_8011068C / D_801177A8 / D_80115568. The enclosing Stg_switch_gate_frame_update applies f2C as vertical scale; after the scene flags and zero choice result, this step subtracts 0x40 until zero, then changes owner and child f08 to 2 and starts fade task 8. The name identifies these observed operations, without assigning an object identity. Calls align position by position in all copies. Marker Y subtracts 0x96 (up). |
+
+### m7-namepass1 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0e 0x80104F10` | `St0e_step_spawned_child_actor` (was `func_80104F10`) | func | Linked D_80110398 slot 1 sits between the child's init and free handlers. This frame step handles retirement, chase, damage and animation. |
+| `st0e 0x80104DBC` | `St0e_dispatch_spawned_child_actor_state` (was `func_80104DBC`) | func | D_80110398 holds the spawned child actor init, per-frame step and release handlers. |
+| `st0e 0x8010BF78` | `St0e_dispatch_flagged_model_effect_state` (was `func_8010BF78`) | func | D_801106C4 holds the flagged model effect init, per-frame step and deferred release handlers. |
