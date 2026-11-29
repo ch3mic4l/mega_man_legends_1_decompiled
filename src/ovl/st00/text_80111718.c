@@ -30,7 +30,7 @@
 #include "stgmodel.h"
 #include "gamehelpers.h"
 #include "stage_id.h"
-extern u32 D_8011D21C[], D_8011CA48[], D_8011CA10[], D_8011CA20[], D_8011CA28[], D_8011CA58[], D_8011CA70[], D_8011CA8C[], D_8011CAA0[], D_8011CAB8[], D_8011CAC0[], D_8011CF48[], D_8011C48C[];
+extern u32 D_8011D21C[], D_8011CA48[], St00_attachment_transform_mode_handlers[], St00_vertical_jitter_state_handlers[], St00_vertical_jitter_mode_handlers[], St00_matrix_motion_mode_handlers[], St00_z_motion_mode_handlers[], D_8011CA8C[], D_8011CAA0[], D_8011CAB8[], D_8011CAC0[], D_8011CF48[], D_8011C48C[];
 extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresses */
 void Stg_dispatch_subtype(StgRec *);
 void St00_spawn_effect_random_x(StgRec *);
@@ -1266,7 +1266,7 @@ void St00_set_matrix_at_slot0_actor_midpoint(StgRec *rec) {
     rec->f40 = 0x02808080;
 }
 
-/* Class E0 kind 3 (D_8011A6CC[3]), subtype 0, state 3 of D_8011CA10.
+/* Class E0 kind 3 (D_8011A6CC[3]), subtype 0, state 3 of St00_attachment_transform_mode_handlers.
  * All four states use the matrix at 0x18; state 3 sets position and colour.
  * Actor_step_pool_E0 supplies 0x50-byte slots; this layout ends at 0x44. */
 typedef struct {
@@ -1313,12 +1313,12 @@ void St00_place_at_actor_point(StgRec *rec) {
     ((St00PointActorRec *)rec)->colour = 0x02808080;
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011CA10 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St00_attachment_transform_mode_handlers holds at the record's byte f09 (offset 0x09), with the record as its argument. */
 void St00_dispatch_attachment_transform_phase(StgRec *obj) {
-    PS1_FN(StgFn, D_8011CA10[obj->f09])(obj);
+    PS1_FN(StgFn, St00_attachment_transform_mode_handlers[obj->f09])(obj);
 }
 
-/* Entry 0 of D_8011CA28 leaves the record unchanged.
+/* Entry 0 of St00_vertical_jitter_mode_handlers leaves the record unchanged.
  * The next table entry selects St00_step_y_by_scratchpad_parity. */
 void St00_idle_vertical_jitter_phase(StgRec *actor) {
 }
@@ -1343,11 +1343,11 @@ void St00_step_sink_jitter_base(StgRec *rec) {
     *(s32 *)&rec->f44 += 0x1999A; /* PS1-layout: the 16.16 word at 0x44 (f44, f46) */
 }
 
-/* Calls the handler D_8011CA20[state]; then f38.y = f46 + 2 when bit 0 of the halfword at SCRATCHPAD(2) is set, else f46 - 2. */
+/* Calls the handler St00_vertical_jitter_state_handlers[state]; then f38.y = f46 + 2 when bit 0 of the halfword at SCRATCHPAD(2) is set, else f46 - 2. */
 void St00_step_object_vertical_jitter(StgRec *rec) {
     s32 y;
 
-    PS1_FN(StgFn, D_8011CA20[rec->state])(rec);
+    PS1_FN(StgFn, St00_vertical_jitter_state_handlers[rec->state])(rec);
     y = rec->f46;
     rec->f38.y = y;
     if (*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1) {
@@ -1357,9 +1357,9 @@ void St00_step_object_vertical_jitter(StgRec *rec) {
     }
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011CA28 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St00_vertical_jitter_mode_handlers holds at the record's byte f09 (offset 0x09), with the record as its argument. */
 void St00_dispatch_vertical_jitter_phase(StgRec *obj) {
-    PS1_FN(StgFn, D_8011CA28[obj->f09])(obj);
+    PS1_FN(StgFn, St00_vertical_jitter_mode_handlers[obj->f09])(obj);
 }
 
 /* the eight words 6..13 (bytes 0x18..0x37) = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0. */
@@ -1505,12 +1505,12 @@ void Stg_dispatch_state_m(StgRec *obj) {
     PS1_FN(StgFn, D_8011CA48[obj->state])(obj);
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011CA58 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St00_matrix_motion_mode_handlers holds at the record's byte f09 (offset 0x09), with the record as its argument. */
 void St00_dispatch_matrix_motion_phase(StgRec *obj) {
-    PS1_FN(StgFn, D_8011CA58[obj->f09])(obj);
+    PS1_FN(StgFn, St00_matrix_motion_mode_handlers[obj->f09])(obj);
 }
 
-/* Entry 0 of D_8011CA70 leaves the record unchanged.
+/* Entry 0 of St00_z_motion_mode_handlers leaves the record unchanged.
  * The next table entry selects Stg_dispatch_state_n. */
 void St00_idle_z_motion_phase(StgRec *actor) {
 }
@@ -1537,9 +1537,9 @@ void Stg_dispatch_state_n(StgRec *obj) {
     PS1_FN(StgFn, D_8011CA68[obj->state])(obj);
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011CA70 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St00_z_motion_mode_handlers holds at the record's byte f09 (offset 0x09), with the record as its argument. */
 void St00_dispatch_z_motion_phase(StgRec *obj) {
-    PS1_FN(StgFn, D_8011CA70[obj->f09])(obj);
+    PS1_FN(StgFn, St00_z_motion_mode_handlers[obj->f09])(obj);
 }
 
 /* Entry 0 of D_8011CA8C leaves the record unchanged.
