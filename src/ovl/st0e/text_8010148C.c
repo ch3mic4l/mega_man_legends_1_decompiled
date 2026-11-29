@@ -3405,14 +3405,14 @@ void St0e_step_object_kind_save_prev_pos(ObjHdr *hdr) {
     obj->fD4 = 0;
 }
 
-/* Empty handler; the argument is unused. */
-void func_80107C40(StgRec *unused) {}
+/* Slot 0 of the object kind table D_801104B0 returns without updating the record. */
+void St0e_idle_object_kind_0(StgRec *unused) {}
 
-/* Empty handler; the argument is unused. */
-void func_80107C48(StgRec *unused) {}
+/* Slot 1 of the object kind table D_801104B0 returns without updating the record. */
+void St0e_idle_object_kind_1(StgRec *unused) {}
 
-/* Empty handler; the argument is unused. */
-void func_80107C50(StgRec *unused) {}
+/* Slot 2 of the object kind table D_801104B0 returns without updating the record. */
+void St0e_idle_object_kind_2(StgRec *unused) {}
 
 /* Runs the state handler of a stage record: calls the function that the table D_801104D4 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St0e_dispatch_cardon_hit_reaction_markers(StgRec *obj) {
@@ -3545,8 +3545,8 @@ void St0e_defer_record_3C0_free_8084(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-/* Empty handler; the argument is unused. */
-void func_801080A4(StgRec *unused) {}
+/* Slot 0 of the spinning object table D_801104E0 returns without updating the record. */
+void St0e_idle_spinning_object_0(StgRec *unused) {}
 
 /* Slows the object's pitch and resets its animation and marker at the end.
  * The heading chooses the location and tile effect used for the reset. */

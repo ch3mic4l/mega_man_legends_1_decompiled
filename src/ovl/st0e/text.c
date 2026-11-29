@@ -397,8 +397,8 @@ void Stg_cue_linked_actor_phases_1_to_3(StgRec *rec) {
     }
 }
 
-/* Empty handler; the argument is unused. */
-void func_80100AB8(StgRec *unused) {}
+/* The linked actor cue table D_80110128 uses this empty callback in row 1. */
+void St0e_idle_linked_actor_cue_1(StgRec *unused) {}
 
 /* When f10 is 0x1E: the record at f24 gets f09 = 4 and state = 0. */
 void Stg_cue_linked_actor_phase_4(StgRec *rec) {
