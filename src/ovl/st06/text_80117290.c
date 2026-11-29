@@ -867,8 +867,10 @@ void St06_defer_classE0_free_8E90(StgRec *rec) {
     Pool_defer_classE0_free((u8 *)rec);
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_801258E8 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80118EB0(ObjHdr *hdr) {
+/* Dispatches the tile cube by its state byte f08.
+ * Table D_801258E8 starts with Stg_tile_cube_init.
+ * Each handler receives the same record. */
+void Stg_dispatch_tile_cube_state(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_801258E8[obj->f08])(obj);
 }
@@ -2027,8 +2029,10 @@ void St06_update_raid_progress_effects(s32 value) {
     }
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_8012B22C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8011B5B4(ObjHdr *hdr) {
+/* Dispatches the homing shot by its state byte f08.
+ * Table D_8012B22C starts with Stg_homing_shot_init.
+ * Each handler receives the same record. */
+void Stg_dispatch_homing_shot_state(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_8012B22C[obj->f08])(obj);
 }
@@ -2296,8 +2300,10 @@ void Stg_homing_shot_draw_quads(u8 *rec) {
     }
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_8012B674 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8011C1AC(ObjHdr *hdr) {
+/* Dispatches the track actor by its state byte f08.
+ * Table D_8012B674 starts with Stg_track_actor_init.
+ * Each handler receives the same record. */
+void Stg_dispatch_track_actor_state(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_8012B674[obj->f08])(obj);
 }
