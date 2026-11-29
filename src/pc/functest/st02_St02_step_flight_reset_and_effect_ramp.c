@@ -14,7 +14,7 @@ static u8 saved[PS1_RAM_SIZE], expected[PS1_RAM_SIZE];
 static unsigned calls, wanted_calls;
 static int active;
 void st02__St02_step_flight_reset_and_effect_ramp(StgHdlRec *);
-StgFx *__real_st02__func_80105724(u32,s32,s32,s32,u8);
+StgFx *__real_st02__Stg_fx7_spawn(u32,s32,s32,s32,u8);
 static void w16(u8 *p,unsigned v){u16 x=v;memcpy(p,&x,2);}
 static void w32(u8 *p,u32 v){memcpy(p,&v,4);}
 static unsigned r16(u8 *p){u16 x;memcpy(&x,p,2);return x;}
@@ -26,8 +26,8 @@ static long long gen(int k,long long a,long long b,long long c){
     w16(expected+0xBBC00,r16(expected+0xBBC00)+11);w16(expected+0xBBC02,r16(expected+0xBBC02)+33);
     return 0;
 }
-StgFx *st02__func_80105724(u32 a,s32 x,s32 y,s32 z,u8 kind){
-    if(!active)return __real_st02__func_80105724(a,x,y,z,kind);
+StgFx *st02__Stg_fx7_spawn(u32 a,s32 x,s32 y,s32 z,u8 kind){
+    if(!active)return __real_st02__Stg_fx7_spawn(a,x,y,z,kind);
     FT_CHECK(a==PS1_A(ps1ram+ACT)&&x==400&&y==-100&&z==300&&kind==1);at_call();return NULL;
 }
 void functest_st02_St02_step_flight_reset_and_effect_ramp(void){
