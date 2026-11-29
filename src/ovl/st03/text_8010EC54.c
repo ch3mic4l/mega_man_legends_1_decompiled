@@ -88,7 +88,7 @@ extern u32 D_801166A8[];
 void Stg_dispatch_f04_b(StgRec *obj);
 extern u32 D_801166B4[];
 void Stg_dispatch_f04_c(StgRec *obj);
-void func_801048D8(StgHdlRec *arg0);
+void St03_idle_flag_45_scene_cue(StgHdlRec *arg0);
 extern u32 D_80116790[];
 void Stg_cue_player_run(StgRec *rec);
 void func_8001E6C0(s32 arg0, s32 arg1, s32 arg2);
@@ -998,8 +998,8 @@ void Stg_step_forest_actor_bounce(StgRec *rec) {
     }
 }
 
-/* No-op handler; leaves the supplied record unchanged. */
-void func_8011027C(StgRec *rec) {}
+/* Slot 1 of the forest waypoint actor table D_801171F0 returns without updating the record. */
+void St03_idle_forest_waypoint_actor_1(StgRec *rec) {}
 
 /* The walk table: 0x10-byte rows from D_80117204, split by field (the original names each column): the target point x, y, z (D_80117204, D_80117206,
  * D_80117208), the walking speed (D_8011720A), the squared arrival distance (D_8011720C) and the turn limit (D_80117210). Rows are indexed by f0C. */

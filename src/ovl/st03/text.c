@@ -2350,7 +2350,7 @@ void Stg_dispatch_f04_c(StgRec *obj) {
     PS1_FN(StgFn, D_801166B4[obj->f04])(obj);
 }
 
-/* No-op handler; leaves the supplied record unchanged. */
-void func_801048D8(StgHdlRec *scene) {}
+/* St03_step_skippable_scene_end_flag_45 installs D_80116768 through its scene initializer. Its four cue rows share this empty callback. */
+void St03_idle_flag_45_scene_cue(StgHdlRec *scene) {}
 
 INCLUDE_RODATA("asm/us/ovl/st03/nonmatchings/text", D_80100108);

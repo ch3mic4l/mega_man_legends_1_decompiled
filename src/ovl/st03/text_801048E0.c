@@ -84,7 +84,7 @@ extern u32 D_801166A8[];
 void Stg_dispatch_f04_b(StgRec *obj);
 extern u32 D_801166B4[];
 void Stg_dispatch_f04_c(StgRec *obj);
-void func_801048D8(StgHdlRec *arg0);
+void St03_idle_flag_45_scene_cue(StgHdlRec *arg0);
 extern u8 D_800C4C48[];
 extern SVECTOR D_80100108;
 
