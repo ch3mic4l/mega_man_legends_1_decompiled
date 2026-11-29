@@ -96,3 +96,9 @@ both word reads before any destination write, including overlap, and have a
 defined byte transfer on PC. The existing fixture covers row selection and
 unaligned destination writes. Retain M14's refusal and look for a defined
 typed/byte-copy form before asking to reopen it.
+
+M29's "forbidden elsewhere" rule refuses the stack-pointer writes needed by
+`Stack_restore_high` (24 B) and `Stack_switch_high` (80 B), 104 B total.
+Both PS1 bodies replace the active stack pointer. Applying that operation to
+the host stack would break the PC call frame. Keep both rows FUNCTIONAL under
+the refusal. No private linked trial was run and no ruling change is proposed.
