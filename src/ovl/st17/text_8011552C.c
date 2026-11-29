@@ -1888,11 +1888,13 @@ void St17_step_timeline_unlock_and_spawn_records(StgRec *stg) {
     }
 }
 
-/* Empty handler; the argument is unused. */
-void func_8011864C(StgRec *unused_0) {}
+/* The scene 03 timeline cue table selects this empty callback.
+ * D_80121F08 word 9. */
+void St17_step_scene_03_timeline_cue_04_idle(StgRec *unused_0) {}
 
-/* Empty handler; the argument is unused. */
-void func_80118654(StgRec *unused_0) {}
+/* The scene 03 timeline cue table selects this empty callback.
+ * D_80121F08 word 11. */
+void St17_step_scene_03_timeline_cue_05_idle(StgRec *unused_0) {}
 
 void func_8001F158(void);
 
@@ -1976,11 +1978,13 @@ void St17_cue_timeline_03_spawn_record_and_set_mode_2(StgRec *obj) {
     }
 }
 
-/* Empty handler; the argument is unused. */
-void func_801188B0(StgRec *unused_0) {}
+/* The scene 03 timeline cue table selects this empty callback.
+ * D_80121F08 word 17. */
+void St17_step_scene_03_timeline_cue_01_group_01_idle(StgRec *unused_0) {}
 
-/* Empty handler; the argument is unused. */
-void func_801188B8(StgRec *unused_0) {}
+/* The scene 03 timeline cue table selects this empty callback.
+ * D_80121F08 word 19. */
+void St17_step_scene_03_timeline_cue_02_group_01_idle(StgRec *unused_0) {}
 
 /* Timeline 03 (D_80121F08) group 1, cue 3: when f10 == 0, spawns the record D_80121AA8 through Scene_spawn_record. */
 void St17_cue_timeline_03_spawn_record_1AA8(StgRec *obj) {
@@ -2339,8 +2343,9 @@ void St17_start_playable_scene_with_cue_B1(StgRec *scene) {
     }
 }
 
-/* Empty handler; the argument is unused. */
-void func_801192B4(StgRec *unused_0) {}
+/* The scene 06 timeline cue table selects this empty callback.
+ * D_80122628 word 1. */
+void St17_step_scene_06_timeline_cue_00_idle(StgRec *unused_0) {}
 
 /* Empty handler; the argument is unused. */
 void func_801192BC(StgRec *unused_0) {}
