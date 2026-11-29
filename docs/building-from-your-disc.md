@@ -136,6 +136,8 @@ and libchdr's public metadata definitions.
 
 ## Release checklist
 
+See the [1.0 release notes draft](release-notes-1.0.md) and [release contents and license audit](release-audit-1.0.md).
+
 A release tag must pass all of the following at that exact revision:
 
 - A fresh Linux x86-64 clone builds using this guide and the user's own disc, then a second fresh
