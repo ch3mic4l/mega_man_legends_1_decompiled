@@ -77,3 +77,4 @@ St16_step_flight_height_phase_00_idle = 0x80100F60; // type:func
 St16_step_flight_height_phase_02_idle = 0x801010CC; // type:func
 St16_step_flight_spawn_mode_00_idle = 0x801017F4; // type:func
 St16_step_flight_spawn_mode_01_idle = 0x801017FC; // type:func
+StgFx_step_idle_source = 0x80102C50; // type:func

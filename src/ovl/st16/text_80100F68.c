@@ -12,7 +12,7 @@
 #include "stage_id.h"
 s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
 void Model_rows_copy_with_delta(u32, u32, s32);
-void func_80102C50(StgRec *);
+void StgFx_step_idle_source(StgRec *);
 void StgFx_child_step_growing_fade(StgRec *);
 void StgFx_step_growing_fade(StgFx *);
 void StgFx_step_radial_fall(StgRec *);
@@ -1118,13 +1118,14 @@ void StgFx_sprite_pair_source_or_fading_child_update(StgRec *r) {
     StgFx_child_step_growing_fade(r);
 }
 
-/* Empty: the body does nothing. */
-void func_80102C50(StgRec *r) {}
+/* StgFx_idle_source_or_child_update calls this empty source handler when f0D is zero.
+ * The other branch updates the growing child. */
+void StgFx_step_idle_source(StgRec *unused) {}
 
-/* When f0D == 0: func_80102C50(rec) and return. Otherwise StgFx_child_step_growing_fade(rec). */
+/* When f0D == 0: StgFx_step_idle_source(rec) and return. Otherwise StgFx_child_step_growing_fade(rec). */
 void StgFx_idle_source_or_child_update(StgRec *r) {
     if (r->f0D == 0) {
-        func_80102C50(r);
+        StgFx_step_idle_source(r);
         return;
     }
     StgFx_child_step_growing_fade(r);

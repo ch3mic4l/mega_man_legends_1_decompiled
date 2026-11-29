@@ -4,7 +4,7 @@
 #include "plwork.h"
 #include "psyq/libc.h"
 #include "stgreq_ids.h"
-void func_80102C50(StgRec *);
+void StgFx_step_idle_source(StgRec *);
 void StgFx_child_step_growing_fade(StgRec *);
 void StgFx_step_growing_fade(StgFx *);
 void StgFx_step_radial_fall(StgRec *);
