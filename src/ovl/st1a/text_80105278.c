@@ -190,13 +190,13 @@ void MainGate_cue_00_start_intro_actors(StgRec *scene) {
     }
 }
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_8010578C(StgRec *unused) {}
+/* The finale cue table selects this empty callback.
+ * D_80131270 word 3. */
+void MainGate_step_finale_cue_01_idle(StgRec *unused) {}
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80105794(StgRec *unused) {}
+/* The finale cue table selects this empty callback.
+ * D_80131270 word 5. */
+void MainGate_step_finale_cue_02_idle(StgRec *unused) {}
 
 /* At entry, clears mask 0x02 in the player and linked actor,
  * spawns one actor and starts event 0x0D. Draws fade mode 3 each tick. */
@@ -342,9 +342,9 @@ void MainGate_cue_08_place_player_and_actor(StgRec *scene) {
     }
 }
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80105BA8(StgRec *unused) {}
+/* The finale cue table selects this empty callback.
+ * D_80131270 word 19. */
+void MainGate_step_finale_cue_09_idle(StgRec *unused) {}
 
 /* Main Gate cue 0x0A clears mask 0x02 in the player flag byte at age zero. */
 void MainGate_cue_0A_clear_player_flag(StgRec *rec) {
@@ -504,9 +504,9 @@ void MainGate_cue_12_clear_actor_flags_and_request_event(StgRec *rec) {
     }
 }
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80106010(StgRec *unused) {}
+/* The finale cue table selects this empty callback.
+ * D_80131270 word 39. */
+void MainGate_step_finale_cue_13_idle(StgRec *unused) {}
 
 /* Releases linked records and initializes a replacement through
  * Scene_spawn_record at age zero. Moves its +0x48 word on later calls and advances
@@ -703,9 +703,9 @@ void MainGate_cue_19_select_player_sequences(StgRec *scene) {
     }
 }
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80106620(StgRec *unused) {}
+/* The finale cue table selects this empty callback.
+ * D_80131270 word 53. */
+void MainGate_step_finale_cue_1A_idle(StgRec *unused) {}
 
 /* At entry, clears mask 0x02 in the player and linked actor,
  * spawns two actors and starts event 0x10. */
