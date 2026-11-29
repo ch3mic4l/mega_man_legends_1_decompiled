@@ -4696,12 +4696,6 @@ void Moji_work_reset(void) {
     D_80098960 = 0;
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_8005382C.c (pc_functest). 11 differing lines (m7-swfix23), all one swap: the
- * asm keeps `slot` in s3 and the hoisted 0x40000 in s2, cc1 the other way round. Slot 4's flags and halfword +0xC2 written as Moji_work[4]'s fields
- * (cc1 then builds their address at each access, as the asm does; as the symbols D_800BB9C8 / D_800BBA8A it keeps the address in a saved
- * register), `(u8)entry` for +0xC2 (with `entry & 0xFF` cc1 shares the mask with entry_byte) and `text +` first in the entry's address: 31 lines
- * (score 1,096) before, 31 (score 703) with the fields, 12 with the cast, 11 with the order. */
 extern s32 D_80098824[];
 
 /* Starts the message in text slot `slot` (0..4) with the text at PS1 address `text`: unless the low byte of `entry` is 0xFF
@@ -4723,23 +4717,27 @@ s32 func_8005382C(s32 slot, u32 text, s32 entry) {
         Cd_enqueue_2(0, 1, 0);
     }
     if (slot != 4) {
+        /* M15: sharing the reset after the CD test swaps the slot and mask registers (11 lines). */
         if (Moji_work[4].flags & 0x40000) {
             Cd_enqueue_2(0, 1, 0);
+            Moji_work[4].flags = 0;
+            Moji_work[4].sC2 = 0xFF;
+        } else {
+            Moji_work[4].flags = 0;
+            Moji_work[4].sC2 = 0xFF;
         }
-        Moji_work[4].flags = 0;
-        Moji_work[4].sC2 = 0xFF;
     }
     record->flags = 1u << 31;
     record->speed = 1;
     record->color = 0;
-    record->sC2 = (u8)entry;
+    record->sC2 = (u8)entry; /* Store the low byte. Dropping the cast changes 10 lines, 476 to 472 B. */
     record->cnt = 0;
     record->x = 0;
     record->y = 0;
     record->wC = 0;
     record->wE = 0;
-    record->colorSet = record->color;
-    entry_byte = entry & 0xFF;
+    record->colorSet = record->color; /* Caching color across its reads changes 8 lines, 476 to 472 B. */
+    entry_byte = entry & 0xFF; /* The text-entry index is a byte. Removing the mask changes 24 lines, 476 to 472 B. */
     if (entry_byte != 0xFF) {
         u32 text_pos = text + PS1_P(u16, text)[entry_byte];
 
@@ -4767,12 +4765,9 @@ s32 func_8005382C(s32 slot, u32 text, s32 entry) {
     record->lineh = 0;
     record->hBC = 0;
     record->draw = record->w6C;
-    D_80098A58 |= (1u << 31) | (0x08000000 >> slot);
+    D_80098A58 |= (1u << 31) | PS1_SRAV(0x08000000, slot);
     return 1;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005382C);
-#endif
 
 /* The text request of the stage overlays: func_8005382C for the slot with the message data at STAGE_MSG_DATA and the entry byte. */
 s32 func_80053A08(s32 slot, s32 entry) {
@@ -8177,8 +8172,7 @@ void Moji_sub_03_frame_place(MojiSlot *slot) {
     }
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: tested by src/pc/functest/Moji_draw_window_background.c. The original adds a signed layer offset to the PS1
+/* The original adds a signed layer offset to the PS1
  * address of the ordering table at +0x70. Layer -1 reaches the word at +0x6C. Resolve the word's address
  * in PS1 RAM before linking so the signed offset does not index outside a C array. */
 #define MOJI_LAYER_WORD(base, layer) PS1_P(u32, (base) + (u32)(0x70 + (layer) * 4))
@@ -8192,11 +8186,13 @@ extern u8 D_8008AF18[]; /* the background's colour entry (Moji_build_window_prim
  * (the texture page at 0x3C0, 0x100; the second one with the semi-transparency mode 2, as the asm passes a1 = 2 to its GetTPage). */
 void Moji_draw_window_background(MojiSlot *r) {
     DR_MODE *mode;
-    u32 db_addr;
+    u32 frame_base;
+    u32 opaque_base;
     u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
     u32 pp;
-    s16 yv;
+    s16 yv; /* Widening the signed vertex coordinate changes one line at the same size. */
 
+    /* Caching hB4 changes 19 lines (1964 to 1960 B); caching wcells changes 12 (1964 to 1952 B). */
     r->quad[2] = r->hB4 + r->wcells * 12;
     r->quad[6] = r->hB4 + r->wcells * 12;
     Moji_build_window_prims(r, D_8008AF18[r->endIdx]);
@@ -8232,12 +8228,12 @@ void Moji_draw_window_background(MojiSlot *r) {
     PS1_P(POLY_G4, r->prim[5])->y2 = r->y + r->quad[7];
     PS1_P(POLY_G4, r->prim[5])->x3 = r->x + r->quad[6] + 1;
     yv = r->y + r->quad[7] + 1;
-    db_addr = D_80098934; /* the asm loads the buffer pointer BEFORE the last vertex store (t8g r4: a primitive over the variable shows it) */
+    frame_base = D_80098934; /* the asm loads the buffer pointer BEFORE the last vertex store (t8g r4: a primitive over the variable shows it) */
     PS1_P(POLY_G4, r->prim[5])->y3 = yv;
-    addPrim(MOJI_LAYER_WORD(db_addr, r->layer), PS1_P(POLY_G4, r->prim[2]));
-    addPrim(MOJI_LAYER_WORD(db_addr, r->layer), PS1_P(POLY_G4, r->prim[3]));
-    addPrim(MOJI_LAYER_WORD(db_addr, r->layer), PS1_P(POLY_G4, r->prim[4]));
-    addPrim(MOJI_LAYER_WORD(db_addr, r->layer), PS1_P(POLY_G4, r->prim[5]));
+    addPrim(MOJI_LAYER_WORD(frame_base, r->layer), PS1_P(POLY_G4, r->prim[2]));
+    addPrim(MOJI_LAYER_WORD(frame_base, r->layer), PS1_P(POLY_G4, r->prim[3]));
+    addPrim(MOJI_LAYER_WORD(frame_base, r->layer), PS1_P(POLY_G4, r->prim[4]));
+    addPrim(MOJI_LAYER_WORD(frame_base, r->layer), PS1_P(POLY_G4, r->prim[5]));
     PS1_P(POLY_F4, r->prim[0])->x0 = r->x + r->quad[0];
     PS1_P(POLY_F4, r->prim[0])->y0 = r->y + r->quad[1];
     PS1_P(POLY_F4, r->prim[0])->x1 = r->x + r->quad[2];
@@ -8246,14 +8242,14 @@ void Moji_draw_window_background(MojiSlot *r) {
     PS1_P(POLY_F4, r->prim[0])->y2 = r->y + r->quad[5];
     PS1_P(POLY_F4, r->prim[0])->x3 = r->x + r->quad[6];
     PS1_P(POLY_F4, r->prim[0])->y3 = r->y + r->quad[7];
-    addPrim(MOJI_LAYER_WORD(db_addr, r->layer), PS1_P(POLY_F4, r->prim[0]));
+    addPrim(MOJI_LAYER_WORD(frame_base, r->layer), PS1_P(POLY_F4, r->prim[0]));
     {
     u32 at = *prim_ptr; /* this packet's own block: local-alloc then gives it s1, as the asm */
     DR_MODE *opaque = PS1_P(DR_MODE, at);
     *prim_ptr = at + 0xC;
     SetDrawMode(opaque, 0, 0, GetTPage(0, 0, 0x3C0, 0x100), NULL);
-    db_addr = D_80098934;
-    addPrim(MOJI_LAYER_WORD(db_addr, r->layer), opaque);
+    opaque_base = D_80098934;
+    addPrim(MOJI_LAYER_WORD(opaque_base, r->layer), opaque);
     }
     PS1_P(POLY_F4, r->prim[1])->x0 = r->x + r->quad[0];
     PS1_P(POLY_F4, r->prim[1])->y0 = r->y + r->quad[1];
@@ -8263,18 +8259,14 @@ void Moji_draw_window_background(MojiSlot *r) {
     PS1_P(POLY_F4, r->prim[1])->y2 = r->y + r->quad[5];
     PS1_P(POLY_F4, r->prim[1])->x3 = r->x + r->quad[6];
     PS1_P(POLY_F4, r->prim[1])->y3 = r->y + r->quad[7];
-    addPrim(MOJI_LAYER_WORD(db_addr, r->layer), PS1_P(POLY_F4, r->prim[1]));
+    addPrim(MOJI_LAYER_WORD(opaque_base, r->layer), PS1_P(POLY_F4, r->prim[1]));
     pp = *prim_ptr;
     *prim_ptr = pp + 0xC;
     mode = PS1_P(DR_MODE, pp);
     SetDrawMode(mode, 0, 0, GetTPage(0, 2, 0x3C0, 0x100), NULL);
-    db_addr = D_80098934;
-    addPrim(MOJI_LAYER_WORD(db_addr, r->layer), mode);
+    addPrim(MOJI_LAYER_WORD(D_80098934, r->layer), mode);
 }
 #undef MOJI_LAYER_WORD
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_draw_window_background);
-#endif
 
 /* A MojiDrawFn (the draw handler at 0x8008AAC4: D_8008AAC0[1]), the open/close animation of a window frame (b7D = the phase 0..2): phase 0 sets the frame to the whole 320 x 240 screen with the
  * bytes +0xB0..+0xB2 cleared, sets flags 0x14000000, saves flag bit 27 at +0x80 and sets it; phase 1 grows the three bytes +0xB0..+0xB2 by 8 a call (flag 0x10000000) until the
