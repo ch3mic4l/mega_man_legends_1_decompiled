@@ -1618,7 +1618,7 @@ void Stg_route_turn_advance(StgRec *rec) {
         }
     }
     if (route->f1A > route->f1C) {
-        rec->f44 = rec->f44 - rec->f4C; /* NEEDED: caching rec->f4C in a local changes 9 lines, 424 -> 420 B */
+        rec->f44 = rec->f44 - rec->f4C; /* NEEDED: caching rec->f4C in a local changes 7 lines, 424 -> 420 B */
     } else {
         rec->f44 = rec->f44 + rec->f4C;
     }
