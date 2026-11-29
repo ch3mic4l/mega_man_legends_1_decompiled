@@ -1914,9 +1914,9 @@ ENDX 0 and ENVX `0x3fff` at +56, then ENDX 1 and ENVX zero from +60 through
 reads ENVX zero at +4, `0x7fff` at +8 and `0x3fff` at +12. The console
 still reads ENDX 1 at +0 and reaches the attack peak at +4.
 
-### Earlier R-Q3 console run with disc v2
+### R-Q3 on a console with a USB memory card adapter
 
-On 2026-11-28, the US SCPH-7001 ran diagnostic disc v2 (r4card2)
+Earlier on 2026-11-28, the US SCPH-7001 ran diagnostic disc v2 (r4card2)
 with a known-good card. It went blue to green and verified the card save.
 The export produced these rows.
 
