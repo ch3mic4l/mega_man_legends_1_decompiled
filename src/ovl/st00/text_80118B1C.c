@@ -476,7 +476,7 @@ void St00_set_matrix_at_slot0_actor_midpoint(StgRec *rec);
  * at 0x180..0x184 of the actor at slot 0 (x less 0x14), the colour 0x02808080. */
 void St00_place_at_actor_point(StgRec *rec);
 void St00_dispatch_attachment_transform_phase(StgRec *obj);
-void func_8011304C(StgRec *rec);
+void St00_idle_vertical_jitter_phase(StgRec *rec);
 void St00_step_y_by_scratchpad_parity(StgRec *rec);
 void St00_init_jitter_base_from_y(StgRec *rec);
 void St00_step_sink_jitter_base(StgRec *rec);
@@ -491,7 +491,7 @@ void Stg_dispatch_state_l(StgRec *obj);
 extern u32 D_800C4C94; /* entry 3 of D_800C4C88: the address of a stage-object record */
 void St00_init_rise_set_scene_obj_mode_1(StgRec *rec);
 void func_801132EC(StgRec *rec);
-void func_8011334C(StgRec *rec);
+void St00_idle_scene_object_vertical_motion(StgRec *rec);
 extern u32 D_8011CA3C[];
 void St00_dispatch_state(StgRec *rec);
 void St00_init_descent_from_y(StgRec *rec);

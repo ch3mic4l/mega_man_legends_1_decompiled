@@ -2235,8 +2235,9 @@ void St00_init_tracked_scene_actor(StgRec *obj) {
     obj->f08++;
 }
 
-/* Empty: the body does nothing. */
-void func_8010E9BC(StgRec *rec) {}
+/* Entry 0 of D_8011C7DC leaves the record unchanged.
+ * The next table entry selects Stg_dispatch_state_i. */
+void St00_idle_tracked_scene_actor_mode(StgRec *actor) {}
 
 /* The same function as St00_start_anim_10_and_advance_b (identical asm: tools/families.py). */
 /* Starts animation 0x10 through func_800322A8 (which also stores the animation ID 0x10 in fAC) and advances the record's state;
@@ -2405,8 +2406,9 @@ void St00_start_anim_14_on_frame_77(StgRec *obj) {
     }
 }
 
-/* Empty record handler; the record is unused. */
-void func_8010EF74(StgRec *unused) {}
+/* Entry 2 of D_8011C7F0 leaves the record unchanged.
+ * The dispatcher can keep selecting this entry until its index changes. */
+void St00_idle_anim_12_to_14_sequence(StgRec *actor) {}
 
 extern u32 D_8011C7F0[];
 /* Object step: runs the state handler D_8011C7F0[state] on obj. */
@@ -3109,8 +3111,9 @@ void St00_defer_record_10C_free_0834(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
-/* Empty record handler; the record is unused. */
-void func_80110854(StgRec *rec) {}
+/* Entry 0 of D_8011C86C leaves the record unchanged.
+ * The next table entry selects Stg_jump_toward_player_step. */
+void St00_idle_child_actor_mode(StgRec *actor) {}
 
 /* The part of the record from 0xBC on that func_80114D5C works on (PS1-layout: offsets from 0xBC, with the StgRec offsets): the flag halfword, the
  * countdown, the byte at 0xC4, and the hit word at 0xD0. */

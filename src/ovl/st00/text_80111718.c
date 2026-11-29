@@ -1318,8 +1318,9 @@ void St00_dispatch_attachment_transform_phase(StgRec *obj) {
     PS1_FN(StgFn, D_8011CA10[obj->f09])(obj);
 }
 
-/* Empty body. */
-void func_8011304C(StgRec *rec) {
+/* Entry 0 of D_8011CA28 leaves the record unchanged.
+ * The next table entry selects St00_step_y_by_scratchpad_parity. */
+void St00_idle_vertical_jitter_phase(StgRec *actor) {
 }
 
 /* f38.y += 2 when bit 0 of the halfword at SCRATCHPAD(2) is set, else f38.y -= 2. */
@@ -1441,8 +1442,9 @@ void func_801132EC(StgRec *rec) {
     rec->f38.y = v >> 16;
 }
 
-/* Empty body. */
-void func_8011334C(StgRec *rec) {
+/* Entry 2 of D_8011CA3C leaves the record unchanged.
+ * The dispatcher can keep selecting this entry until its index changes. */
+void St00_idle_scene_object_vertical_motion(StgRec *actor) {
 }
 
 extern u32 D_8011CA3C[];
