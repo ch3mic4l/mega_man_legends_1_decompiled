@@ -1567,7 +1567,7 @@ extern StgRingRow D_801180A4[];
 /* Reads the 24 ring rows, emits packets inside their open time windows,
  * and retires rows at the upper boundary while widening the effect. */
 void Stg_ring_rows_emit_expand(StgRec *r, u16 unused_z, u8 unused_count) {
-    u8 i; /* The row subscript and loop bound both use the low byte. */ /* NEEDED (formlint): u8 to u32: 64 lines, size 668 to 652 B, u8 to s32: 64 lines, size 668 to 652 B. */
+    u8 i; /* The asm masks the row subscript and loop counter with andi 0xff. */ /* NEEDED (formlint): u8 to u32: 64 lines, size 668 to 652 B, u8 to s32: 64 lines, size 668 to 652 B. */
 
     (void)unused_z;
     (void)unused_count;
@@ -1619,7 +1619,7 @@ void Stg_ring_rows_emit_expand(StgRec *r, u16 unused_z, u8 unused_count) {
  * the active-row count at each row's terminal time. */
 void Stg_ring_rows_emit_fade(u8 *obj) {
     StgRec *r = (StgRec *)obj;
-    u8 i; /* The row subscript and loop bound both use the low byte. */ /* NEEDED (formlint): u8 to u32: 85 lines, size 764 to 748 B, u8 to s32: 85 lines, size 764 to 748 B. */
+    u8 i; /* The asm masks the row subscript and loop counter with andi 0xff. */ /* NEEDED (formlint): u8 to u32: 85 lines, size 764 to 748 B, u8 to s32: 85 lines, size 764 to 748 B. */
 
     for (i = 0; i < 24; i++) {
         if ((u32)r->fCC < (u32)(D_801180A4[i].start + 16)) {

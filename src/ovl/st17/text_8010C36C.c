@@ -2838,7 +2838,7 @@ extern StgRingRow D_8011C138[];
 
 /* Emit packets for the active rows of the expanding ring. */
 void Stg_ring_rows_emit_expand(StgRec *r, u16 unused_z, u8 unused_count) {
-    u8 i; /* The row subscript and loop bound both use the low byte. */ /* NEEDED (formlint): u8 to u32: 64 lines, size 668 to 652 B, u8 to s32: 64 lines, size 668 to 652 B. */
+    u8 i; /* The asm masks the row subscript and loop counter with andi 0xff. */ /* NEEDED (formlint): u8 to u32: 64 lines, size 668 to 652 B, u8 to s32: 64 lines, size 668 to 652 B. */
 
     (void)unused_z;
     (void)unused_count;
@@ -2890,7 +2890,7 @@ void Stg_ring_rows_emit_expand(StgRec *r, u16 unused_z, u8 unused_count) {
 /* Emit and fade the active rows of the packet ring. */
 void Stg_ring_rows_emit_fade(u8 *obj) {
     StgRec *r = (StgRec *)obj;
-    u8 i; /* The row subscript and loop bound both use the low byte. */ /* NEEDED (formlint): u8 to u32: 85 lines, size 764 to 748 B, u8 to s32: 85 lines, size 764 to 748 B. */
+    u8 i; /* The asm masks the row subscript and loop counter with andi 0xff. */ /* NEEDED (formlint): u8 to u32: 85 lines, size 764 to 748 B, u8 to s32: 85 lines, size 764 to 748 B. */
 
     for (i = 0; i < 24; i++) {
         if ((u32)r->fCC < (u32)(D_8011C138[i].start + 16)) {
