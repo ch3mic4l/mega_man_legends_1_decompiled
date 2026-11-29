@@ -189,12 +189,15 @@ void Stg_run_row_handler(TitleCtl *c) {
     }
 }
 
-/* The controller's state machine, states 0..10 (6..9 do nothing). States 0..3 wait for the player's record and the CD, 4 sets the
+/* Scene mode 0x47's handler: slot 0x47 of main's scene-mode table D_80089024, called each frame by Scene_step_transition with
+ * the scene record D_800C4C48 (st01 is the only overlay with a function at this address; no other reference). Game_init_state
+ * sets its done flag 0x3C7 on every start; which screen it plays is not identified.
+ * The controller's state machine, states 0..10 (6..9 do nothing). States 0..3 wait for the player's record and the CD, 4 sets the
  * callbacks up, 5 waits for the callback to finish or the sound to end, and 10 (also reached from 5) runs the per-frame code and,
  * once the vsync counter is zero, hands the game over to the main task loop. Matching: D_80098AA8 is counted as an array element (its
  * address in a register, as in st07's func_801006D8); as a scalar the last block is 14 lines off, 520 vs 516 B. The relocation of the
  * last call names D_80013420 in the original; the function's name is used so the PC build passes a native function (as in st07). */
-void func_8010049C(TitleCtl *ctl) {
+void St01_step_scene_47(TitleCtl *ctl) {
     switch (ctl->state) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
