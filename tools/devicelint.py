@@ -157,12 +157,12 @@ RULES = [
      "its body to call a registered split macro (fakematch.split_macros) and to hold no hand cast of an address, of a byte-offset view "
      "or a constant-stepped byte pointer, and no local read but never set (a split macro's first argument counts as set)",
      "the FAKEMATCH tier (user 2026-11-16): byte-identical C through a marked style device; never a form a ruling calls UB", None),
-    ("D19", "scalar-extern-walk",
-     "a promoted body indexes a scalar extern by PS1_A(&x) + i * sizeof(x) inside a dereferenced PS1_P",
-     "P5 scalar-extern, fnlstage3 review", None),
     ("D18", "unruled-memory-call",
      "a call to `__builtin_memcpy` or `__builtin_memset` in MATCHING game C",
      "m7-formfix2 r1: these forms need a ruling before use in MATCHING code", None),
+    ("D19", "scalar-extern-walk",
+     "a promoted body indexes a scalar extern by PS1_A(&x) + i * sizeof(x) inside a dereferenced PS1_P",
+     "P5 scalar-extern, fnlstage3 review", None),
 ]
 RULE = {r[0]: r for r in RULES}
 
