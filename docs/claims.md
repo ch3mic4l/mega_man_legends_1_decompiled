@@ -124,6 +124,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane3 | m7-fnltriage2fix3 r1 (mml-m7-fnltriage2fix3-r1): `docs/claims.md`, `src/ovl/st06/text_8010FF90.c` (P046 only), `docs/hard/hard-m7-fnltriage2.md`, `src/pc/functest/st06_St06_step_actor_with_variant_dispatch.c`, `src/pc/functest/main.c`, `src/pc/functest/wraps.c`, `src/pc/functest/wraps.h`, `tools/pc/configure_pc.py` (P046 recording double only) | released: P046 FAKEMATCH and exact-typed fixture checked; farm test: lane tip (orchestrator) |
 | lane3 | m7-l3carry1 r1 (mml-m7-l3carry1-r1): `docs/claims.md`, `docs/hard/hard-m7-fnltriage2.md` | released: both hard-log rows give the three full sibling markers; docs-only validation |
 | lane6 | m7-namecarry1fix r1 (mml-m7-namecarry1fix-r1): `docs/claims.md`, `config/symbols.us.ovl.st05.txt`, `docs/naming/st05.md` | released: carried st05 references corrected; farm test: lane tip (orchestrator) |
+| lane4 | m7-d17cover1 r1 (mml-m7-d17cover1-r1): `docs/claims.md`, `tools/devicelint.py`, `tests/test_devicelint.py` | released: D17 aggregate local coverage and synthetic lint regressions; farm test: lane tip (orchestrator) |
 
 ## Coordination point: `game_80037534.c`
 
