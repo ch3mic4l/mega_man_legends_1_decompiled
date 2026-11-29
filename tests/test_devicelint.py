@@ -2310,6 +2310,91 @@ def test_mainpromo6_d17_members_set_in_every_arm():
     assert any("`p.y`" in h[3] for h in d17(body)), d17(body)
 
 
+def d17_aggregate(decl, stores, source="p", records="", copy=False):
+    read = (f"PS1_COPY_BYTES8(a->pos, {source});" if copy else
+            f"consume({source}, PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA));")
+    body = f"    {decl};\n{stores}\n    {read}"
+    return [h[3] for h in lint(records + marked("ps1-split", body)) if h[2] == "D17"]
+
+
+@pytest.mark.parametrize(("last_store", "covered"), [
+    ("PS1_RESIDUE(p.w);", True),
+    ("if (a->f00) p.w = 4; else PS1_RESIDUE(p.w);", True),
+    ("", False),
+    ("if (a->f00) PS1_RESIDUE(p.w);", False),
+])
+def test_d17_whole_record_copy_needs_every_member_on_every_path(last_store, covered):
+    hits = d17_aggregate("StgPos p", f"p.x = 1; p.y = 2; p.z = 3; {last_store}", copy=True)
+    if covered:
+        assert hits == []
+    else:
+        assert len(hits) == 1 and "local `p`" in hits[0]
+
+
+@pytest.mark.parametrize(("definition", "stores"), [
+    ("union { s16 x, y; }", "p.x = 1; p.y = 2;"),
+    ("struct { u8 x; u32 y; }", "p.x = 1; p.y = 2;"),
+    ("struct { u32 x; u8 y; }", "p.x = 1; p.y = 2;"),
+    ("struct { u32 x : 16, y : 16; }", "p.x = 1; p.y = 2;"),
+    ("struct { s16 x, y[]; }", "p.x = 1; p.y[0] = 2;"),
+    ("struct { s16 x, y[COUNT]; }", "p.x = 1; p.y[0] = 2;"),
+    ("struct { s16 x; Unknown y; }", "p.x = 1; p.y = 2;"),
+    ("struct { union { s16 a, b; } x; s16 y; }", "p.x.a = 1; p.x.b = 2; p.y = 3;"),
+    ("struct { struct { u32 a; u8 b; } x; u8 y[4]; }",
+     "p.x.a = 1; p.x.b = 2; p.y[0] = 0; p.y[1] = 0; p.y[2] = 0; p.y[3] = 0;"),
+    ("struct { s16 x, y; } __attribute__((aligned(8)))", "p.x = 1; p.y = 2;"),
+])
+def test_d17_refuses_unproved_layouts(definition, stores):
+    hits = d17_aggregate("Sample p", stores, records=f"typedef {definition} Sample;\n")
+    assert len(hits) == 1 and "local `p`" in hits[0]
+
+
+@pytest.mark.parametrize("records", ["", "typedef struct Sample Sample;\n"])
+def test_d17_refuses_unknown_or_incomplete_record(records):
+    hits = d17_aggregate("Sample p", "p.x = 1; p.y = 2;", records=records)
+    assert len(hits) == 1 and "local `p`" in hits[0]
+
+
+def test_d17_refuses_different_layouts_in_preprocessor_arms():
+    records = """#ifdef VERSION_PC
+typedef struct { s16 x; u32 y; } Sample;
+#else
+typedef struct { s16 x, y; } Sample;
+#endif
+"""
+    hits = d17_aggregate("Sample p", "p.x = 1; p.y = 2;", records=records)
+    assert len(hits) == 1 and "local `p`" in hits[0]
+
+
+@pytest.mark.parametrize(("source", "stores", "covered"), [
+    ("p", "p.inner.y = 2; p.words[0] = 3; p.words[1] = 4;", True),
+    ("p", "p.words[0] = 3; p.words[1] = 4;", False),
+    ("p", "p.inner.y = 2; p.words[0] = 3; p.words[2] = 4;", False),
+    ("p.inner", "p.inner.y = 2;", True),
+    ("p.inner", "", False),
+    ("p.words", "p.words[0] = 3; p.words[01] = 4;", True),
+    ("p.words", "p.words[0] = 3;", False),
+])
+def test_d17_nested_record_and_array_coverage(source, stores, covered):
+    records = "struct Point { s16 x, y; };\ntypedef struct { struct Point inner; s16 words[2]; } Sample;\n"
+    hits = d17_aggregate("Sample p", f"p.inner.x = 1; {stores}", source, records)
+    if covered:
+        assert hits == []
+    else:
+        assert len(hits) == 1 and f"`{source}`" in hits[0]
+
+
+def test_d17_local_array_element_can_be_covered_by_its_members():
+    hits = d17_aggregate("StgPos p[2]", "p[1].x = 1; p[1].y = 2; p[1].z = 3; PS1_RESIDUE(p[1].w);", "p[1]")
+    assert hits == []
+
+
+def test_d17_padding_outside_the_read_part_does_not_block_coverage():
+    records = "typedef struct { StgPos inner; u8 x; } Sample;\n"
+    assert d17_aggregate("Sample p", "p.inner.x = 1; p.inner.y = 2; p.inner.z = 3; PS1_RESIDUE(p.inner.w);",
+                         "p.inner", records) == []
+
+
 # m7-reportfill1 (user 2026-11-26 item 9.5): every printed finding says what to change to clear it; the message itself stays the key of the
 # accepted list and the baseline.
 def test_every_rule_has_a_fix_hint():
