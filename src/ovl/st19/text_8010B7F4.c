@@ -860,11 +860,11 @@ void Stg_tile_cube_restore(StgRec *r) {
 
 /* The tile cube state table selects this empty callback.
  * D_8011822C word 5. */
-void Stg_step_tile_cube_state_05_idle(StgRec *unused) {}
+void Stg_idle_tile_cube_5(StgRec *unused) {}
 
 /* The tile cube state table selects this empty callback.
  * D_8011822C word 6. */
-void Stg_step_tile_cube_state_06_idle(StgRec *unused) {}
+void Stg_idle_tile_cube_6(StgRec *unused) {}
 
 extern u32 D_80118258[];
 

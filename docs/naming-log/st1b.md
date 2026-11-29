@@ -57,3 +57,8 @@ byte-identical (`make check`), every copy of a family in one commit.
 ## m7-namepass2 r1
 
 11 MATCHING definitions (148 linked bytes). See the [per-address evidence](../naming/st1b.md#m7-namepass2-r1).
+
+## m7-namepass7 r1
+
+- `Stg_step_tile_cube_state_05_idle` → `Stg_idle_tile_cube_5` at 0x8010B890. D_8010EB24[5] returns immediately. Its table shares [0] Stg_tile_cube_init, [2] Stg_tile_cube_flatten with st10 D_801148E8.
+- `Stg_step_tile_cube_state_06_idle` → `Stg_idle_tile_cube_6` at 0x8010B898. D_8010EB24[6] returns immediately. Its table shares [0] Stg_tile_cube_init, [2] Stg_tile_cube_flatten with st10 D_801148E8.

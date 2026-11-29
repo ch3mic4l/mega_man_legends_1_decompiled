@@ -291,5 +291,5 @@ Flutter_step_story_area_07_idle = 0x80100D68; // type:func
 Flutter_step_story_area_08_idle = 0x80100D70; // type:func
 Flutter_step_area_05_idle = 0x80100E5C; // type:func
 Flutter_step_area_08_idle = 0x80100F34; // type:func
-Stg_step_tile_cube_state_05_idle = 0x8010B890; // type:func
-Stg_step_tile_cube_state_06_idle = 0x8010B898; // type:func
+Stg_idle_tile_cube_5 = 0x8010B890; // type:func
+Stg_idle_tile_cube_6 = 0x8010B898; // type:func
