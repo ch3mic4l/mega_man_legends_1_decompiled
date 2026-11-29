@@ -18,6 +18,9 @@ typedef enum {
     PC_LAUNCHER_BYPASS,
 } PcLauncherRequest;
 
+/* The text of a Controls binding button: the saved name of row's keyboard (gamepad != 0: gamepad) binding,
+ * else the name of the input bound to it by default (pc_pad_sdl_default_name), else "None". */
+const char *pc_launcher_binding_label(const PcUserConfig *config, int row, int gamepad);
 int pc_launcher_should_open(PcLauncherRequest request, int has_disc_argument, int skip, int shift);
 int pc_launcher_shift_held(void);
 

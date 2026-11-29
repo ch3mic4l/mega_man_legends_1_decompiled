@@ -2,6 +2,7 @@
 #define PC_PAD_SDL_H
 
 #include "pad.h"
+#include "pad_defaults.h"
 
 #include <SDL3/SDL.h>
 

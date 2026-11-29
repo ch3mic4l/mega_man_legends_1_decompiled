@@ -1,4 +1,5 @@
 #include "launcher.h"
+#include "../sdl/pad_defaults.h"
 
 #include "imgui.h"
 #include "imgui_impl_sdl3.h"
@@ -675,7 +676,7 @@ private:
     void binding(int row, bool pad, Script &script)
     {
         auto &name = pad ? config.gamepad[row] : config.keyboard[row];
-        std::string label = capture == row && capture_pad == pad ? "Press input..." : (name[0] ? name : "Default");
+        std::string label = capture == row && capture_pad == pad ? "Press input..." : pc_launcher_binding_label(&config, row, pad);
         ImGui::PushID(pad);
         const float reset_width = ImGui::CalcTextSize("Reset").x + 2 * ImGui::GetStyle().FramePadding.x;
         const float width = std::max(ImGui::GetFontSize() * 2,
@@ -811,6 +812,16 @@ void style_for_scale(float scale)
     style.ScaleAllSizes(scale);
 }
 } // namespace
+
+const char *pc_launcher_binding_label(const PcUserConfig *config, int row, int gamepad)
+{
+    const char *saved = gamepad ? config->gamepad[row] : config->keyboard[row];
+    if (saved[0])
+        return saved;
+    // An empty slot keeps the default binding (pc_main binds only saved names): show that input.
+    const char *name = pc_pad_sdl_default_name(gamepad, 1u << row);
+    return name && name[0] ? name : "None";
+}
 
 int pc_launcher_should_open(PcLauncherRequest request, int has_disc_argument, int skip, int shift)
 {
