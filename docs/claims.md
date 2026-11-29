@@ -125,6 +125,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane3 | m7-l3carry1 r1 (mml-m7-l3carry1-r1): `docs/claims.md`, `docs/hard/hard-m7-fnltriage2.md` | released: both hard-log rows give the three full sibling markers; docs-only validation |
 | lane6 | m7-namecarry1fix r1 (mml-m7-namecarry1fix-r1): `docs/claims.md`, `config/symbols.us.ovl.st05.txt`, `docs/naming/st05.md` | released: carried st05 references corrected; farm test: lane tip (orchestrator) |
 | decomp | m7-legalform1 r1 (mml-m7-legalform1-r1): `docs/claims.md`, `docs/naming/st1a.md`, `docs/naming/st1d.md`, `docs/naming/st05.md`, `src/pc/functest/st05_St05_step_ground_wave.c`, `docs/naming/st13.md`, `docs/naming-log/st13.md`, `docs/hard/hard-m7-stperm3.md`, `docs/hard/hard-m7-stperm4.md`, `docs/hard/hard-m7-permimport1.md`, `src/ovl/st05/text_8011A194.c` (P035), `src/ovl/st13/text_80104F90.c` (P118), `src/ovl/st1d/text_8010A570.c` (P181), `src/ovl/st1a/text_8011C870.c` (P163/P164), `src/main/game_80043F34.c` (Stage_effect_pickup_test) | released: P118/P181 MATCHING, P035/P163/P164 FAKEMATCH, pickup FUNCTIONAL (P5); eight historical corrections; farm test: lane tip (orchestrator) |
+| decomp | m7-legalform1fix1 r1 (mml-m7-legalform1fix1-r1): `docs/claims.md` (own row), `docs/hard/hard-m7-permimport1.md`, `src/ovl/st05/text_8011A194.c` (P035), `src/ovl/st13/text_80104F90.c` (P118 comment), `src/ovl/st1d/text_8010A570.c` (P181) | live: legalform1 review fixes |
 
 ## Coordination point: `game_80037534.c`
 
