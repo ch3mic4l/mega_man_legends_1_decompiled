@@ -11,3 +11,7 @@ Fix round of m7-stgapply22 r1 (review m7-stgapply22-r1).
 ## m7-stgfam5plus5 r1: st1e
 
 - `st1e:func_80101EA4` -> `St1e_defer_record_3C0_free_1EA4`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+
+## m7-namepass2 r1
+
+1 MATCHING definition (8 linked bytes). See the [per-address evidence](../naming/st1e.md#m7-namepass2-r1).
