@@ -1,4 +1,4 @@
-/* Native regression test of `Table_copy_row8` (src/main/game_8002D004.c, MATCHING): copies row `i` of an 8-byte-row table to a destination that need not
+/* Native regression test of `Table_copy_row8` (src/main/game_8002D004.c, FUNCTIONAL): copies row `i` of an 8-byte-row table to a destination that need not
  * be word-aligned, and returns the destination. The overlay callers hand it the table address as they read it from a record: a stored PS1 address. The
  * expectation comes from the asm (two word loads at table + 8 * i and + 8 * i + 4, stored to the stack, copied to the destination byte-aligned with
  * lwl/lwr/swl/swr, the destination returned in v0); the data is synthetic, in `ps1ram`.

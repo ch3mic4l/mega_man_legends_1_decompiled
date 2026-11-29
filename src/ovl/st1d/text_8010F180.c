@@ -218,16 +218,13 @@ void Subcity_start_actor_anim_02(StgRec *actor) {
     actor_bytes[0x66] = 0x10;
 }
 
-/* The same function as st0e's Stg_actor_reaction_run (identical asm: tools/families.py), with this overlay's limit constant 0x480000. */
+/* The reaction-run sequence used by st0e, with this actor's distance limit of 0x480000. */
 /* Moves through func_8002FEA4 until collision flags or f80 select a turn.
  * Then records the opposite heading, selects animation 0xD or 0xE and
  * sets state 4. The actor identity is unknown. */
-/* FUNCTIONAL: use the real heading member directly; no one-field tail view.
- * The assembly reloads f56 after animation. Guarded callback-order fixture:
- * st1d_Subcity_step_actor_choose_turn. Ten linked lines differ (176 vs 184 B). */
-#ifdef NON_MATCHING
+/* FAKEMATCH(D7, ps1-split, edited body): the +0x348 base survives animation for one store (D7, 2026-11-02). PS1_SET_HALF_VIA stores at +0x38 on PS1 and to f380 on PC (R1, 2026-11-19). */
 void Subcity_step_actor_choose_turn(StgRec *rec) {
-
+    StgSub *sub = &rec->sub;
     if ((rec->fC4 & 0xF00) || (u32)rec->f80 > 0x480000U) {
         rec->f380 = (rec->f56 + 0x800) & 0xFFF;
         if (rec->f380 < rec->f56) {
@@ -237,14 +234,11 @@ void Subcity_step_actor_choose_turn(StgRec *rec) {
         }
         func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
         rec->state = 4;
-        rec->f380 = (rec->f56 + 0x800) & 0xFFF;
+        PS1_SET_HALF_VIA(sub, 0x38, rec->f380, (rec->f56 + 0x800) & 0xFFF);
         return;
     }
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010F180", Subcity_step_actor_choose_turn);
-#endif
 
 /* Turns the actor toward the heading stored by the previous state.
  * On arrival, resets the mode, starts animation 1 and clears mask 0x01

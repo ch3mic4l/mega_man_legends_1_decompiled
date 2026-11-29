@@ -51,10 +51,9 @@ DEFAULTS = {
 }
 DEFAULT_REALERT_HOURS = 6
 # Alerts that come back sooner than realert_hours while they hold (m7-flowalert1, user 2026-11-27: one wake handled wrongly must not
-# silence them for six hours): key -> minutes. REALERT_SLACK lets the 15-minute timer repeat at its second run after the last report
-# (run times drift by seconds), not its third.
-REALERT_MINUTES = {"coder_starved_minutes": 30, "coder_type_queue_below": 30, "orch_context_tokens": 30}
-REALERT_SLACK = 120.0
+# silence them for six hours): key -> default minutes. REALERT_SLACK allows for timer drift.
+DEFAULT_REALERT_MINUTES = {"coder_starved_minutes": 30, "coder_type_queue_below": 30, "orch_context_tokens": 30}
+REALERT_SLACK = 120
 ORCH_AGENT = "mml-orchestrator"
 CLAUDE_PROJECTS = Path.home() / ".claude" / "projects"
 DEFAULT_HISTORY_FULL_DAYS = 30
@@ -204,10 +203,13 @@ def _number(v):
 
 
 def load_config(path):
-    """(thresholds, realert_hours, branches, history_full_days). A missing file is the defaults; a broken one (unreadable, not YAML, a wrong shape, an
-    unknown key, a value that is not a finite number >= 0 (also `realert_hours`, `history_full_days`), `branches` not a lane -> branch map of strings) is a CollectError."""
+    """Return thresholds, realert_hours, branches, history_full_days and per-key repeat minutes.
+
+    A missing file uses defaults. An unreadable or invalid config raises CollectError.
+    """
     th = dict(DEFAULTS)
     realert = DEFAULT_REALERT_HOURS
+    per_key = DEFAULT_REALERT_MINUTES.copy()
     history_days = DEFAULT_HISTORY_FULL_DAYS
     branches = {}
     p = Path(path)
@@ -221,7 +223,7 @@ def load_config(path):
         if not isinstance(doc, dict):
             raise CollectError(f"config {p}: not a mapping")
         for k in doc:
-            if k not in ("thresholds", "realert_hours", "branches", "history_full_days"):
+            if k not in ("thresholds", "realert_hours", "realert_minutes", "branches", "history_full_days"):
                 raise CollectError(f"config {p}: unknown key {k}")
         t = doc.get("thresholds")
         if t is not None:
@@ -237,6 +239,16 @@ def load_config(path):
             realert = doc["realert_hours"]
             if not _number(realert):
                 raise CollectError(f"config {p}: realert_hours is not a finite number >= 0 ({realert!r})")
+        if "realert_minutes" in doc:
+            intervals = doc["realert_minutes"]
+            if not isinstance(intervals, dict):
+                raise CollectError(f"config {p}: realert_minutes is not a mapping")
+            for key, minutes in intervals.items():
+                if not isinstance(key, str) or not key:
+                    raise CollectError(f"config {p}: realert_minutes keys must be non-empty strings ({key!r})")
+                if type(minutes) is not int or minutes <= 0:
+                    raise CollectError(f"config {p}: realert_minutes.{key} must be a positive integer ({minutes!r})")
+                per_key[key] = minutes
         if "history_full_days" in doc:
             history_days = doc["history_full_days"]
             if not _number(history_days):
@@ -246,7 +258,7 @@ def load_config(path):
             if not isinstance(b, dict) or not all(isinstance(k, str) and isinstance(v, str) and v for k, v in b.items()):
                 raise CollectError(f"config {p}: branches is not a lane -> branch map of strings")
             branches = b
-    return th, realert, branches, history_days
+    return th, realert, branches, history_days, per_key
 
 
 def _servbot_panes(repo):
@@ -1676,17 +1688,20 @@ def flatten_metrics(figures):
 
 def new_alerts(alerts, in_force, now, realert_hours, per_key=None):
     """(new alerts, {(key, subject): 'new' | 'repeat' | 'hold'}). `in_force` = {(key, subject): last reported epoch}. New = not in force at
-    the last run ('new'), or last reported more than realert_hours ago (a key of `per_key`, default REALERT_MINUTES: at least its minutes
-    less REALERT_SLACK ago), or at a time after `now` ('repeat'); the rest 'hold'."""
-    per_key = REALERT_MINUTES if per_key is None else per_key
+    the last run ('new'), or last reported more than realert_hours ago (per-key intervals take precedence and allow clock slack
+    when longer than REALERT_SLACK), or at a time after `now` ('repeat'); the rest 'hold'."""
+    per_key = DEFAULT_REALERT_MINUTES if per_key is None else per_key
     new, kinds = [], {}
     for k, s, t in alerts:
         if (k, s) in kinds:
             continue
         last = in_force.get((k, s))
+        repeat_seconds = per_key.get(k, 0) * 60
+        if repeat_seconds > REALERT_SLACK:
+            repeat_seconds -= REALERT_SLACK
         if last is None:
             kinds[(k, s)] = "new"
-        elif last > now or (now - last >= per_key[k] * 60 - REALERT_SLACK if k in per_key else now - last > realert_hours * 3600):
+        elif last > now or (now - last >= repeat_seconds if k in per_key else now - last > realert_hours * 3600):
             kinds[(k, s)] = "repeat"
         else:
             kinds[(k, s)] = "hold"
@@ -1911,7 +1926,7 @@ def _main(argv):
             return 0
         repo = repo or main_checkout()
         cfg = args.config or str(Path(repo) / "config" / "flowreport.yaml")
-        th, realert, branches, history_days = load_config(cfg)
+        th, realert, branches, history_days, per_key = load_config(cfg)
         out_md = args.out or str(Path(orch) / "flow-report.md")
         # Everything collected is made storable once, here: one odd character in a lane name, a task id or a review line must not stop the run
         data = flowstore.safe_data(collect({"repo": repo, "orch_dir": orch, "queue": args.queue, "window_hours": args.window_hours,
@@ -1919,13 +1934,13 @@ def _main(argv):
                                            {"branches": branches, **th}))
         previous_panes = previous_idle_panes(db_path, now) if data.get("idle_panes") else None
         figures, alerts = compute(data, now, th, args.window_hours, previous_panes)
-        return write_run(args, orch, db_path, out_md, figures, alerts, now, realert, history_days)
+        return write_run(args, orch, db_path, out_md, figures, alerts, now, realert, history_days, per_key)
     except (CollectError, StoreError) as e:
         print("flowreport: error: " + " ".join(str(e).split()), file=sys.stderr)  # one line, whatever the exception text
         return 2
 
 
-def write_run(args, orch, db_path, out_md, figures, alerts, now, realert, history_days):
+def write_run(args, orch, db_path, out_md, figures, alerts, now, realert, history_days, per_key):
     """Render the report, then the order of effects: stage the run in one transaction, write flow-report.md atomically, commit; only
     then rename the old files, print the new alert lines and notify. A failure before the commit rolls the transaction back (exit 2), so
     the database holds nothing of this run and the next run reports the same alerts again."""
@@ -1940,7 +1955,7 @@ def write_run(args, orch, db_path, out_md, figures, alerts, now, realert, histor
                 in_force = store.in_force()
             else:  # no database yet: a real run would import the old state file, so it decides what is new here too
                 in_force = {tuple(k.split(" ", 1)): v for k, v in read_old_files(orch)["alerts"].items() if " " in k}
-            new, _ = new_alerts(alerts, in_force, now, realert)
+            new, _ = new_alerts(alerts, in_force, now, realert, per_key)
             print(md, end="")
             print(f"flowreport: dry run, nothing written or sent; {len(new)} new alert(s)")
             return 1 if new else 0
@@ -1954,7 +1969,7 @@ def write_run(args, orch, db_path, out_md, figures, alerts, now, realert, histor
 
         with store.transaction():
             new, imported = store.stage_run(now, args.window_hours, json.dumps(figures, sort_keys=True, default=str), metrics, alerts,
-                                            lambda in_force: new_alerts(alerts, in_force, now, realert), history_days, old)
+                                            lambda in_force: new_alerts(alerts, in_force, now, realert, per_key), history_days, old)
             write_md()
         # committed
         if imported:
