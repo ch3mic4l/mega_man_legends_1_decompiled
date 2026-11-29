@@ -687,8 +687,8 @@ void St02_flight_scene_A_set_actor_and_layer_flags(StgHdlRec *scene) {
     }
 }
 
-/* Empty: the body does nothing. */
-void func_80100F80(StgHdlRec *scene) {}
+/* Flight scene table D_8010738C selects this empty callback in cue row 20. */
+void St02_idle_flight_cue_20(StgHdlRec *scene) {}
 
 extern s8 D_800BBBE0;
 extern s32 D_800BBBE4;
@@ -2167,8 +2167,8 @@ void St02_scene_start_animation_04_at_frame_22(StgRec *rec) {
     }
 }
 
-/* Empty handler; its specific scene role is unknown. */
-void func_80103988(StgRec *rec) {}
+/* Slot 2 of the animation 02 04 table D_80107994 returns without updating the record. */
+void St02_idle_animation_02_04_2(StgRec *rec) {}
 
 extern u32 D_80107994[];
 
@@ -2195,8 +2195,8 @@ void St02_scene_start_animation_01_at_frame_00(StgRec *rec) {
     }
 }
 
-/* Empty handler; its specific scene role is unknown. */
-void func_80103A74(StgRec *rec) {}
+/* Slot 2 of the animation 03 01 table D_801079A0 returns without updating the record. */
+void St02_idle_animation_03_01_2(StgRec *rec) {}
 
 extern u32 D_801079A0[];
 
@@ -2274,8 +2274,8 @@ void St02_scene_move_z_until_frame_17(StgRec *rec) {
     }
 }
 
-/* Empty handler; its specific scene role is unknown. */
-void func_80103C98(StgRec *rec) {}
+/* Slot 3 of the animation 09 table D_801079AC returns without updating the record. */
+void St02_idle_animation_09_3(StgRec *rec) {}
 
 extern u32 D_801079AC[];
 

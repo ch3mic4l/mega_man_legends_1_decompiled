@@ -197,3 +197,7 @@ St02_idle_spin_actor_3 = 0x80102450; // type:func
 St02_idle_departing_actor_3 = 0x801026E0; // type:func
 St02_idle_animation_10_4 = 0x80102F14; // type:func
 St02_idle_animation_1A_3 = 0x80103274; // type:func
+St02_idle_animation_02_04_2 = 0x80103988; // type:func
+St02_idle_animation_03_01_2 = 0x80103A74; // type:func
+St02_idle_animation_09_3 = 0x80103C98; // type:func
+St02_idle_flight_cue_20 = 0x80100F80; // type:func
