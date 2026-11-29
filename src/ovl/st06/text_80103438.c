@@ -607,8 +607,9 @@ void Stg_advance_player_entry1(StgHdlRec *hdr) {
     }
 }
 
-/* Empty: the body does nothing. */
-void func_801043F4(StgHdlRec *h) {}
+/* The message scene a cue table selects this empty callback.
+ * D_801242C4 word 15. */
+void St06_step_message_scene_a_cue_03_group_01_idle(StgHdlRec *unused) {}
 
 /* At f10 (+0x10) == 0: sets the Player_work saved position to (-0x4E, -1, -0x51) with its 16.16 copy, saved rot.y = 0x800
  * and f448 = 0x30; calls Scene_spawn_record(D_80123EFC); sets up the record at f24 (+0x24) (f03 = 0,
@@ -652,8 +653,9 @@ void St06_start_scene_place_player_and_spawn_4_a(StgHdlRec *h) {
     }
 }
 
-/* Empty: the body does nothing. */
-void func_801045AC(StgHdlRec *h) {}
+/* The message scene a cue table selects this empty callback.
+ * D_801242C4 word 19, D_80124374 word 23. */
+void St06_step_shared_message_scene_cue_idle(StgHdlRec *unused) {}
 
 /* Cue 2 of scene 2 in D_801242C4 and of scene 0xC in D_80124374; the same function as St06_step_linked_actors_state_2_cue_b (identical asm). */
 /* When the f28 (+0x28) record has f08 == 1, sets f08 = 2 on the f28, f2C and f30 records. At f10 (+0x10) == 0x3D calls
@@ -858,8 +860,9 @@ void St06_step_message_40_actor_cue_a(StgHdlRec *h) {
     }
 }
 
-/* Empty: the body does nothing. */
-void func_80104D20(StgHdlRec *h) {}
+/* The message scene b cue table selects this empty callback.
+ * D_80124374 word 1. */
+void St06_step_message_scene_b_cue_00_group_0A_idle(StgHdlRec *unused) {}
 
 /* At f10 (+0x10) == 1 sets D_800B55F8 = 0x82 and calls func_80053A08(0, 2); whenever mask 0x08000000 of D_80098A58 is
  * clear calls func_8001F158(). */
@@ -1023,8 +1026,9 @@ void Stg_advance_player_entry4(StgHdlRec *hdr) {
     }
 }
 
-/* Empty: the body does nothing. */
-void func_801052E8(StgHdlRec *h) {}
+/* The message scene b cue table selects this empty callback.
+ * D_80124374 word 19. */
+void St06_step_message_scene_b_cue_05_group_0B_idle(StgHdlRec *unused) {}
 
 /* At f10 (+0x10) == 0: sets the Player_work saved position to (-0x4E, -1, -0x51) with its 16.16 copy, saved rot.y = 0x800
  * and f448 = 0x30; calls Scene_spawn_record(D_80123EFC); sets up the record at f24 (+0x24) (f03 = 0,

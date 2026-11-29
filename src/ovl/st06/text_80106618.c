@@ -82,8 +82,9 @@ void St06_place_player_for_license_scene(StgHdlRec *handler) {
     }
 }
 
-/* Empty: the body does nothing. */
-void func_801067BC(StgHdlRec *h) {}
+/* The license scene cue table selects this empty callback.
+ * D_801245B0 word 7. */
+void St06_step_license_scene_cue_03_idle(StgHdlRec *unused) {}
 
 /* Empty: the body does nothing. */
 void func_801067C4(StgHdlRec *h) {}
