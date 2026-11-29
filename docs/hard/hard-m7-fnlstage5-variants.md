@@ -2,6 +2,8 @@
 
 Apply each independent hunk to `e16f128e1801c9a2deb367fc1b880dd67e1d041f`. Zero-context hunks show only project-authored C. The hard log gives the BASE comparison for each row. Figures below compare against the reference function and give differing listing lines, score, and built/expected bytes. The unchanged-codegen label uses a separate function comparison against the compiled BASE C.
 
+Four st17 measurements used the [shared ring definitions](#shared-st17-ring-definitions) in the same translation unit. Their entries give both full-unit results.
+
 ## P122 · Stg_watch_update
 
 Source `src/ovl/st14/text_801011D4.c`.
@@ -8763,6 +8765,8 @@ Give the linear mode its own inline initializer with an explicit random sample.
 
 23 lines / 210 score / 664/668 bytes. Private single-function link 23 lines / 210 score / 664/668 bytes.
 
+Full unit with BASE neighbors: 24 lines / 215 score / 664/668 bytes. With the two promoted ring definitions: 23 lines / 210 score / 664/668 bytes.
+
 ```diff
 --- src/ovl/st17/text_8010C36C.c
 +++ src/ovl/st17/text_8010C36C.c
@@ -8825,6 +8829,8 @@ Give the linear mode its own inline initializer with an explicit random sample.
 Give the angular mode its own inline initializer with an explicit random sample.
 
 23 lines / 210 score / 664/668 bytes. Private single-function link 23 lines / 210 score / 664/668 bytes.
+
+Full unit with BASE neighbors: 24 lines / 215 score / 664/668 bytes. With the two promoted ring definitions: 23 lines / 210 score / 664/668 bytes.
 
 ```diff
 --- src/ovl/st17/text_8010C36C.c
@@ -8922,6 +8928,8 @@ Give the angular mode its own inline initializer with an explicit random sample.
 Factor each mode into the inline setup routine that consumes its own copy of the sample.
 
 23 lines / 210 score / 664/668 bytes. Private single-function link 23 lines / 210 score / 664/668 bytes.
+
+Full unit with BASE neighbors: 24 lines / 215 score / 664/668 bytes. With the two promoted ring definitions: 23 lines / 210 score / 664/668 bytes.
 
 ```diff
 --- src/ovl/st17/text_8010C36C.c
@@ -9049,6 +9057,8 @@ Source `src/ovl/st17/text_8010C36C.c`.
 Build the whole primitive command once from the initial shade, as all twelve packets use that sample.
 
 67 lines / 3906 score / 464/496 bytes. Private single-function link 68 lines / 3911 score / 464/496 bytes.
+
+Full unit with BASE neighbors: 68 lines / 3911 score / 464/496 bytes. With the two promoted ring definitions: 67 lines / 3906 score / 464/496 bytes.
 
 ```diff
 --- src/ovl/st17/text_8010C36C.c
@@ -10142,4 +10152,166 @@ Address both odd rows from their first entry with a bounded index. The event kin
 @@ -753 +754 @@
 -                            row = &list[i];
 +                            row = odd + 2 * (i / 2);
+```
+
+### Shared st17 ring definitions
+
+For the four entries above, apply this common hunk to a separate copy of the BASE file. Copy the added include and the two updated ring function definitions into the candidate unit. The private single-function comparisons use the ordinary linked neighbors.
+
+```diff
+--- src/ovl/st17/text_8010C36C.c
++++ src/ovl/st17/text_8010C36C.c
+@@ -6,0 +7 @@
++#include "ovl/stgring.h"
+@@ -2841,11 +2842,4 @@
+-    u32 *packet;
+-    u8 i;
+-    s16 t;
+-    s16 d;
+-    u32 delta;
+-    s32 angle;
+-    s32 rise;
+-    s32 radial;
+-    s32 red, green, blue;
+-    SVECTOR v;
+-
++    u8 i; /* The asm masks the row subscript and loop counter with andi 0xff. */ /* NEEDED (formlint): u8 to u32: 64 lines, size 668 to 652 B, u8 to s32: 64 lines, size 668 to 652 B. */
++
++    (void)unused_z;
++    (void)unused_count;
+@@ -2853,13 +2847,17 @@
+-        t = r->fCC;
+-        if (D_8011C138[i].start < t && t < D_8011C138[i].start + 16) {
+-            packet = Effect_take_sprite_primitive();
+-            /* PS1 word arithmetic: unsigned (modular) delta, products and differences, converted to the signed word afterward. */
+-            delta = (u32)r->fCC - (u16)D_8011C138[i].start;
+-            t = (s16)delta;
+-            d = (s16)delta;
+-            angle = ((u16)D_8011C138[i].angle + d * 24) & 0xFFF;
+-            rise = (s32)((u32)D_8011C138[i].rise - delta * (u32)(D_8011C138[i].rise / 16));
+-            radial = (s32)((u32)D_8011C138[i].radius - delta * (u32)(D_8011C138[i].radius / 16));
+-            if (d < 8) {
+-                red = (d + 1) * 12;
+-                green = (d + 1) * 28;
++        s16 phase = r->fCC; /* The saved phase is a signed halfword before and after allocation. */ /* NEEDED (formlint): s16 to s32: 79 lines, size 668 to 648 B. */
++
++        if (D_8011C138[i].start < phase && phase < D_8011C138[i].start + 16) {
++            u32 *packet = Effect_take_sprite_primitive();
++            s32 red, green, blue;
++            s16 height; /* NEEDED (formlint): s16 to s32: 46 lines. */
++            s16 radial; /* NEEDED (formlint): s16 to s32: 72 lines, size 668 to 664 B. */
++            s16 angle; /* NEEDED (formlint): s16 to s32: 57 lines. */
++            SVECTOR point;
++
++            phase = (u32)r->fCC - D_8011C138[i].start;
++            angle = (D_8011C138[i].angle + phase * 24) & 0xFFF;
++            height = D_8011C138[i].rise - phase * (D_8011C138[i].rise / 16);
++            radial = D_8011C138[i].radius - phase * (D_8011C138[i].radius / 16);
++            if (phase < 8) {
++                red = (phase + 1) * 12;
++                green = (phase + 1) * 28;
+@@ -2872,8 +2870,10 @@
+-            v.vx = r->pos.x + ((rsin(angle) * (s16)radial) >> 12);
+-            v.vz = r->pos.z + ((rcos(angle) * (s16)radial) >> 12);
+-            v.vy = (u16)r->pos.y + (u32)rise;
+-            packet[1] = ((blue & 0xFF) << 16) | 0x2E000000 | ((green & 0xFF) << 8) | (red & 0xFF);
+-            packet[2] = ((u32)(s32)v.vy << 16) + v.vx;
+-            packet[3] = 0x3D482040;
+-            packet[4] = v.vz;
+-            packet[5] = 0x2E205F;
++            point.vx = r->pos.x + ((rsin(angle) * radial) >> 12);
++            point.vz = r->pos.z + ((rcos(angle) * radial) >> 12);
++            point.vy = r->pos.y + height;
++            packet[1] = ((blue & 0xff) << 16) | 0x2e000000 | ((green & 0xff) << 8) | (red & 0xff);
++            packet[2] = ((u32)(s32)point.vy << 16) + point.vx;
++            packet[4] = point.vz;
++            packet[3] = 0x3d482040;
++            packet[7] = 0x3f40;
++            packet[9] = 0x3f5f;
++            packet[5] = 0x2e205f;
+@@ -2881 +2880,0 @@
+-            packet[7] = 0x3F40;
+@@ -2883,4 +2882,2 @@
+-            packet[9] = 0x3F5F;
+-        }
+-        if (t == D_8011C138[i].start + 16) {
+-            u16 width;
++        }
++        if (phase == D_8011C138[i].start + 16) {
+@@ -2888,3 +2885 @@
+-            memcpy(&width, (u8 *)r + 0x98 /* PS1-layout */, sizeof(width));
+-            width += 8;
+-            memcpy((u8 *)r + 0x98 /* PS1-layout */, &width, sizeof(width));
++            ((StgRingRec *)r)->f98 += 8;
+@@ -2903 +2898,2 @@
+-    u8 i;
++    u8 i; /* The asm masks the row subscript and loop counter with andi 0xff. */ /* NEEDED (formlint): u8 to u32: 85 lines, size 764 to 748 B, u8 to s32: 85 lines, size 764 to 748 B. */
++
+@@ -2907,2 +2902,0 @@
+-            u32 elapsed = r->fCC;
+-            s32 base = D_8011C138[i].start;
+@@ -2910,6 +2904,6 @@
+-            s32 height, radial;
+-            s16 angle;
+-            SVECTOR v;
+-            s32 unused[2]; /* Original sibling: func_801144B4 (same file) leaves sp+0x10..0x27 unused, covering this
+-                            * function's sp+0x18..0x1F above v. */
+-            if (elapsed < (u32)base) {
++            s16 height; /* NEEDED (formlint): s16 to s32: 45 lines, size 764 to 768 B. */
++            s16 radial; /* NEEDED (formlint): s16 to s32: 49 lines, size 764 to 760 B. */
++            s16 angle; /* NEEDED (formlint): s16 to s32: 34 lines, size 764 to 756 B. */
++            SVECTOR point;
++
++            if ((u32)r->fCC < (u32)D_8011C138[i].start) {
+@@ -2917 +2911 @@
+-                green = 0xe0;
++                green = 0xE0;
+@@ -2920,2 +2914,2 @@
+-                height = (D_8011C138[i].rise / 16) * elapsed;
+-                radial = (D_8011C138[i].radius / 16) * elapsed;
++                height = (D_8011C138[i].rise / 16) * (u32)r->fCC;
++                radial = (D_8011C138[i].radius / 16) * (u32)r->fCC;
+@@ -2923,4 +2917,5 @@
+-                u32 delta = elapsed - base;
+-                s16 d = delta;
+-                red = 0x60 - d * 6;
+-                green = -0x20 - d * 14;
++                /* The colour ramp uses the signed low half of the elapsed time. */
++                s16 phase = (u32)r->fCC - D_8011C138[i].start; /* NEEDED (formlint): s16 to s32: 30 lines, size 764 to 760 B. */
++
++                red = 0x60 - phase * 6;
++                green = -0x20 - phase * 14;
+@@ -2929,10 +2924,12 @@
+-                height = base * (D_8011C138[i].rise / 16);
+-                radial = base * (D_8011C138[i].radius / 16);
+-                height += delta * (D_8011C138[i].rise / 32);
+-                radial += delta * (D_8011C138[i].radius / 32);
+-            }
+-            v.vx = r->pos.x + ((rsin(angle) * (s16)radial) >> 12);
+-            v.vz = r->pos.z + ((rcos(angle) * (s16)radial) >> 12);
+-            v.vy = r->pos.y + height;
+-            packet[1] = ((blue & 0xff) << 16) | ((green & 0xff) << 8) | 0x2e000000 | (red & 0xff);
+-            packet[2] = ((u32)(u16)v.vy << 16) + v.vx;
++                height = D_8011C138[i].start * (D_8011C138[i].rise / 16);
++                radial = D_8011C138[i].start * (D_8011C138[i].radius / 16);
++                height += phase * (D_8011C138[i].rise / 32);
++                radial += phase * (D_8011C138[i].radius / 32);
++            }
++            point.vx = r->pos.x + ((rsin(angle) * radial) >> 12);
++            point.vz = r->pos.z + ((rcos(angle) * radial) >> 12);
++            point.vy = r->pos.y + height;
++            packet[1] = ((blue & 0xff) << 16) | 0x2e000000 | ((green & 0xff) << 8) | (red & 0xff);
++            packet[2] = ((u32)(s32)point.vy << 16) + point.vx;
++            packet[4] = point.vz;
++            packet[3] = 0x3d482040;
+@@ -2941 +2937,0 @@
+-            packet[3] = 0x3d482040;
+@@ -2945,3 +2941,2 @@
+-            packet[4] = v.vz;
+-        }
+-        if (r->fCC == D_8011C138[i].start + 16)
++        }
++        if (r->fCC == D_8011C138[i].start + 16) {
+@@ -2948,0 +2944 @@
++        }
 ```
