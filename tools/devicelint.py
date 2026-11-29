@@ -2622,7 +2622,8 @@ def source_ub_sites(text, names=None, include_dir=None):
 # ps1-split (user 2026-11-19, R1/R2): the hand casts a split body may not hold: an access through a pointer cast (`*(T *)&x`,
 # `*(T *)((u8 *)x + K)`, `*(T *)(p + K)`; T not a character type or void: byte access is defined C) and a scalar pointer cast of
 # an address (`(u32 *)&x`, a width view of a field). A struct view passed on (`(SVECTOR *)&rec->pos`) is the view rulings' business. The ruling moves these into a named macro of the record's header
-# (the cast lives only in the macro's PS1 branch). P-Q2 (2026-11-29) requires a typed member for a struct view at a byte offset.
+# (the cast lives only in the macro's PS1 branch). D7 governs typed sub-record locals. P-Q2 requires a typed member when
+# passing the matrix output at a byte offset.
 _CHARLIKE = r"(?!(?:const\s+|volatile\s+)*(?:(?:unsigned|signed)\s+)?(?:u8|s8|char|void)\s*\*\s*\))"
 _PTR_CAST = (r"\(\s*" + _CHARLIKE + r"(?:const\s+|volatile\s+)*(?:(?:unsigned|signed)\s+)?(?:struct\s+)?[A-Za-z_]\w*"
              r"(?:\s+(?:const|volatile))?\s*\*+\s*\)")
@@ -3560,7 +3561,12 @@ def lint_source(old, new, include_dir=None, only=None):
             if fakematch.SPLIT in classes:
                 for match in BYTE_OFFSET_VIEW.finditer(src.lit, fn.lo, fn.hi):
                     end = _unary_operand_end(src.lit, match.start()) or match.end()
-                    site = " ".join(fakematch.pp_tokens(src.lit[match.start():end]))
+                    expr = src.lit[match.start():end]
+                    if any(lc.is_ptr and lc.init == expr
+                           and fn.stmts[lc.stmt_idx][0] <= match.start() < fn.stmts[lc.stmt_idx][1]
+                           and re.search(r"\b" + re.escape(lc.name) + r"\s*->", src.lit[fn.lo:fn.hi]) for lc in fn.locals):
+                        continue  # A declared sub-record view is checked by D7.
+                    site = " ".join(fakematch.pp_tokens(expr))
                     hits.append((src.line(match.start()), name, "D17", f"pointer cast over a byte offset: `{site}`; use the typed member"))
                 # ps1-split (user 2026-11-19, R1/R2): every access-width form and unset local goes through a named split macro.
                 for line, site, msg in split_hits(fn, fakematch.split_macros(include_dir or DEFAULT_INCLUDE), with_ub=False,
