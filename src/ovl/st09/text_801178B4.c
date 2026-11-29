@@ -104,7 +104,7 @@ void Stg_dispatch_state_b(StgRec *arg0);
 void Stg_actor_hit_hop_launch(StgRec *);
 void Stg_actor_hit_hop_land(StgRec *);
 void Stg_dispatch_zero_or_other_state(StgRec *arg0);
-void func_8010E3B0(StgRec *arg0);
+void St09_idle_chase_actor_7(StgRec *arg0);
 void St09_defer_record_3C0_free_E460(StgRec *arg0);
 s32 Stg_enemy_hit_step(StgRec *);
 extern u32 D_8011E110[];
@@ -132,7 +132,7 @@ void Stg_enemy_shot_release(StgRec *arg0);
 extern u32 D_8011E2D8[];
 void Stg_child_actor_run(ObjHdr *h);
 void St09_defer_record_10C_free_49F0(StgRec *h);
-void func_80114A10(StgRec *arg0);
+void St09_idle_jumping_child_0(StgRec *arg0);
 extern u32 D_8011E304[];
 void St09_step_mode_handler(ObjHdr *h);
 extern u32 D_8011E310[];
@@ -161,8 +161,8 @@ void St09_dispatch_sprite_fx(ObjHdr *arg0);
 void Stg_sprite_fx_fade_shrink(StgRec *arg0);
 extern u32 D_8011E3AC[];
 void Stg_dispatch_block_pair_cycle(StgRec *arg0);
-void func_801171FC(StgRec *arg0);
-void func_80117204(StgRec *arg0);
+void Stg_idle_block_pair_2(StgRec *arg0);
+void Stg_idle_block_pair_3(StgRec *arg0);
 extern u32 D_8011E3BC[];
 void St09_dispatch_three_tile_trigger_offsets(ObjHdr *arg0);
 extern u32 D_8011E41C[];
@@ -883,8 +883,8 @@ void St09_defer_classE0_free_8D98(StgRec *rec) {
     Pool_defer_classE0_free((u8 *)rec);
 }
 
-/* Empty: the body does nothing. */
-void func_80118DB8(StgRec *r) {} /* called through D_8011E4E4 as StgFn; the parameter is unused */
+/* Slot 0 of the shootable object table D_8011E4E4 returns without updating the record. */
+void St09_idle_shootable_object_0(StgRec *r) {}
 
 void Contact_clear_carry_links(s32 arg0);
 extern VECTOR D_8011E4FC[1];

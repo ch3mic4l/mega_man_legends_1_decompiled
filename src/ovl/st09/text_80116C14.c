@@ -98,7 +98,7 @@ void Stg_dispatch_state_b(StgRec *arg0);
 void Stg_actor_hit_hop_launch(StgRec *);
 void Stg_actor_hit_hop_land(StgRec *);
 void Stg_dispatch_zero_or_other_state(StgRec *arg0);
-void func_8010E3B0(StgRec *arg0);
+void St09_idle_chase_actor_7(StgRec *arg0);
 void St09_defer_record_3C0_free_E460(StgRec *arg0);
 s32 Stg_enemy_hit_step(StgRec *);
 extern u32 D_8011E110[];
@@ -126,7 +126,7 @@ void Stg_enemy_shot_release(StgRec *arg0);
 extern u32 D_8011E2D8[];
 void Stg_child_actor_run(ObjHdr *h);
 void St09_defer_record_10C_free_49F0(StgRec *h);
-void func_80114A10(StgRec *arg0);
+void St09_idle_jumping_child_0(StgRec *arg0);
 extern u32 D_8011E304[];
 void St09_step_mode_handler(ObjHdr *h);
 extern u32 D_8011E310[];
@@ -385,11 +385,11 @@ void Stg_block_pair_cycle_step(StgRec *r) {
     } while (i < 2);
 }
 
-/* Empty: the body does nothing. */
-void func_801171FC(StgRec *r) {}
+/* Slot 2 of the block pair table D_8011E3AC returns without updating the record. */
+void Stg_idle_block_pair_2(StgRec *r) {}
 
-/* Empty: the body does nothing. */
-void func_80117204(StgRec *r) {}
+/* Slot 3 of the block pair table D_8011E3AC returns without updating the record. */
+void Stg_idle_block_pair_3(StgRec *r) {}
 
 extern u32 D_8011E3BC[];
 
