@@ -1,4 +1,4 @@
--- R4: plain saved-state playback, without scripted pad input or Exec breakpoints.
+-- R4: saved-state playback without scripted pad input. Probes are opt-in.
 -- The runner uses a private working directory and supplies the state and duration.
 local ffi = require("ffi")
 
@@ -94,6 +94,11 @@ guarded(function()
     if alloc_script and alloc_script ~= "" then
         MML_R4.alloc = dofile(alloc_script)(space, function() return loaded and count or -1 end, guarded)
     end
+    if os.getenv("MML_R4_SUBTICK") == "1" then
+        local script_dir = assert(debug.getinfo(1, "S").source:match("^@(.*/)"))
+        MML_R4.subtick = dofile(script_dir .. "r4_subtick_clock.lua")(
+            function() return loaded and count or -1 end, guarded, true)
+    end
     MML_R4.vsync = PCSX.Events.createEventListener("GPU::Vsync", guarded(function()
         if not loaded then
             -- Loading during startup loses the CPU state; wait for the first running vsync.
@@ -111,6 +116,7 @@ guarded(function()
             return
         end
         count = count + 1
+        if MML_R4.subtick then MML_R4.subtick.vsync() end
         local gains = string.format("main=0x%04x,0x%04x wet=0x%04x,0x%04x cd=0x%04x,0x%04x ctrl=0x%04x",
             tonumber(space:readU16At(0x1f801d80)), tonumber(space:readU16At(0x1f801d82)),
             tonumber(space:readU16At(0x1f801d84)), tonumber(space:readU16At(0x1f801d86)),
