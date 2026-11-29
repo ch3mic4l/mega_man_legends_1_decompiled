@@ -65,7 +65,7 @@ s32 Stg_flag_1FF_set_areas_4_5(TitleCtl *h);
 extern u32 D_80110138[];
 void Stg_dispatch_f04(StgRec *arg0);
 void Stg_step_camera_and_scene_scripts(StgHdlRec *arg0);
-void func_80100E60(StgHdlRec *arg0);
+void St10_idle_yass_scene_cue(StgHdlRec *arg0);
 void Stg_run_row_handler(StgHdlRec *arg0);
 void Stg_actor_shadow_release(u8 *arg0);
 extern u32 D_80114424[];
@@ -838,8 +838,8 @@ done:
     PS1_FN(StgFn, D_80114884[D_80114764[proj->f03 * 0x2C]])(proj);
 }
 
-/* Empty handler; the argument is unused. */
-void func_8010A2C8(StgRec *unused) {}
+/* Slot 2 of the homing shot table D_8011489C returns without updating the record. */
+void Stg_idle_homing_shot_2(StgRec *unused) {}
 
 /* Calls func_8001A050(0x144, &pos). */
 void Stg_play_sound_144_at_pos(StgRec *obj) {
@@ -852,8 +852,8 @@ void Stg_homing_shot_launch_sound_141(StgRec *obj) {
     func_8001A050(0x141, &obj->pos);
 }
 
-/* Empty handler; the argument is unused. */
-void func_8010A324(StgRec *unused) {}
+/* Slot 0 of the homing shot sound table D_80114884 returns without updating the record. */
+void Stg_idle_homing_shot_sound_0(StgRec *unused) {}
 
 /* When f0C is nonzero: func_8001A050(0x142, &pos) if f0C is 1; then f0C--. */
 void Stg_homing_shot_delayed_sound_142(StgRec *obj) {
@@ -1711,11 +1711,11 @@ void Stg_tile_cube_restore(StgRec *obj) {
     obj->f08 = 1;
 }
 
-/* Empty handler; the argument is unused. */
-void func_8010BD78(StgRec *unused) {}
+/* Slot 5 of the tile cube table D_801148E8 returns without updating the record. */
+void Stg_idle_tile_cube_5(StgRec *unused) {}
 
-/* Empty handler; the argument is unused. */
-void func_8010BD80(StgRec *unused) {}
+/* Slot 6 of the tile cube table D_801148E8 returns without updating the record. */
+void Stg_idle_tile_cube_6(StgRec *unused) {}
 
 extern u32 D_80114914[];
 

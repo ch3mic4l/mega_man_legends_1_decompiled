@@ -427,8 +427,8 @@ void Stg_step_camera_and_scene_scripts(StgHdlRec *obj) {
     Scene_step_script_record();
 }
 
-/* Empty handler; the argument is unused. */
-void func_80100E60(StgHdlRec *unused) {}
+/* Stg_init_yass_scene_controller installs D_801101C8. Its first two cue rows share this empty callback. */
+void St10_idle_yass_scene_cue(StgHdlRec *unused) {}
 
 void func_8001F158(void);
 void func_800318D8(u8 *);
