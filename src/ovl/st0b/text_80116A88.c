@@ -1302,9 +1302,8 @@ void Stg_scroll_vram_strips(StgRec *obj) {
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", Stg_scroll_vram_strips);
 #endif
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_801183FC(StgRec *unused) {}
+/* Slot 0 of the turn z offset xplus table D_8011C40C returns without updating the record. */
+void Stg_idle_turn_z_offset_xplus_0(StgRec *unused) {}
 
 /* f38.x += 2 and f38.y -= 1; when f38.y is then -100, f09++. */
 void Stg_turn_z_offset_slide_xplus_up(StgRec *rec) {
@@ -1318,9 +1317,8 @@ void Stg_turn_z_offset_slide_xplus_up(StgRec *rec) {
     }
 }
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80118448(StgRec *unused) {}
+/* Slot 2 of the turn z offset xplus table D_8011C40C returns without updating the record. */
+void Stg_idle_turn_z_offset_xplus_2(StgRec *unused) {}
 
 /* f38.x -= 2 and f38.y += 1; when f38.y is then 0, f09 = 0. */
 void Stg_turn_z_offset_return_xminus_down(StgRec *rec) {
@@ -1342,9 +1340,8 @@ void Stg_dispatch_turn_z_offset_xplus_phase(StgRec *obj) {
     PS1_FN(StgFn, D_8011C40C[obj->f09])(obj);
 }
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_801184B8(StgRec *unused) {}
+/* Slot 0 of the turn z offset xminus table D_8011C41C returns without updating the record. */
+void Stg_idle_turn_z_offset_xminus_0(StgRec *unused) {}
 
 /* f09 phase 1 of the turn object's variant 1 (D_8011C41C[1]), the mirror of Stg_turn_z_offset_slide_xplus_up: each
  * tick slides the offset f38 left and down (x -= 2, y += 1; negative Y is up); when y reaches 100 f09++ moves on
@@ -1362,9 +1359,8 @@ void Stg_turn_z_offset_slide_xminus_down(StgRec *r) {
     }
 }
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80118504(StgRec *unused) {}
+/* Slot 2 of the turn z offset xminus table D_8011C41C returns without updating the record. */
+void Stg_idle_turn_z_offset_xminus_2(StgRec *unused) {}
 
 /* f38.x += 2 and f38.y -= 1; when f38.x is then 0, f09 = 0. */
 void Stg_turn_z_offset_return_xplus_up(StgRec *rec) {
@@ -1382,9 +1378,8 @@ void Stg_dispatch_turn_z_offset_xminus_phase(StgRec *obj) {
     PS1_FN(StgFn, D_8011C41C[obj->f09])(obj);
 }
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80118578(void) {}
+/* Stg_turn_z_unless_mode_0 calls this empty hook when the mode byte is zero. */
+void Stg_idle_turn_z_mode_0(void) {}
 
 /* The halfword at 0x0C += 0x11 (over the byte fields f0C/f0D: the computed-pair store of the pair read, user 2026-11-24): the Z angle
  * the kind runner Stg_turn_z_variant_update passes to RotMatrixZ. The same code as st0c Stg_turn_z_step (m7-stgapply57 r1, the m7-stgpair8 r1 proposal). */
@@ -1393,10 +1388,10 @@ void Stg_turn_z_step(StgRec *rec) {
 }
 
 void Stg_turn_z_step(StgRec *arg0);
-/* When f09 is 0 it calls func_80118578(); otherwise Stg_turn_z_step(r). */
+/* When f09 is 0 it calls Stg_idle_turn_z_mode_0(); otherwise Stg_turn_z_step(r). */
 void Stg_turn_z_unless_mode_0(StgRec *r) {
     if (r->f09 == 0) {
-        func_80118578();
+        Stg_idle_turn_z_mode_0();
     } else {
         Stg_turn_z_step(r);
     }
