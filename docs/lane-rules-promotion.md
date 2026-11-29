@@ -189,7 +189,8 @@ Shifts, asm and compiler settings:
   in range mode only.
 - [P7] A post-promotion edit may follow a member rename in a shared header or of a struct, union or typedef declared at file scope in
   the unit's own source file (user 2026-11-29 09:4x), in the same range (also `[0]` → scalar at the same offset and
-  width), every use updated, PS1 bytes unchanged. `tools/fakematch.py` proves it (rename-only proof: struct/union member renames only,
+  width), every use updated, PS1 bytes unchanged. For a unit-local rename, the old and new names must be unique to that record
+  in the whole preprocessed unit, headers included. `tools/fakematch.py` proves it (rename-only proof: struct/union member renames only,
   identifier pairs, every use a member declarator or `.x`/`->x` access, under both preprocessors); a refused rename goes in its own commits.
 - [P8] `make progress` counts the tier apart and credits it in the %.
 - [P9] A declared pad byte or halfword in a game record becomes a named field where a word clear or store proves its lane; untouched
