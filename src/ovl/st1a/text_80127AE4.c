@@ -1529,13 +1529,13 @@ void Stg_step_scaled_fade_effect(StgRec *effect) {
     RotMatrixY((u32)++effect->f0B << 7, matrix);
 }
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_8012A6C4(StgRec *unused) {}
+/* The scaled fade mode table selects this empty callback.
+ * D_80138EF4 word 1. */
+void MainGate_step_scaled_fade_mode_01_idle(StgRec *unused) {}
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_8012A6CC(StgRec *unused) {}
+/* The scaled fade mode table selects this empty callback.
+ * D_80138EF4 word 2. */
+void MainGate_step_scaled_fade_mode_02_idle(StgRec *unused) {}
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St1a_defer_record_48_free_A6D4(StgRec *rec) {

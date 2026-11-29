@@ -718,3 +718,5 @@ MainGate_step_actor_cue_07_idle = 0x801130A0; // type:func
 Stg_step_scene_synced_actor_state_02_idle = 0x801190BC; // type:func
 MainGate_step_foe_part_idle = 0x8012369C; // type:func
 MainGate_step_kind_37_variant_4_5_idle = 0x80127F14; // type:func
+MainGate_step_scaled_fade_mode_01_idle = 0x8012A6C4; // type:func
+MainGate_step_scaled_fade_mode_02_idle = 0x8012A6CC; // type:func
