@@ -1924,8 +1924,8 @@ void St00_defer_classE0_free_4148(StgRec *obj) {
     Pool_defer_classE0_free((u8 *)obj);
 }
 
-/* Entry 0 of D_8011CAF0 leaves the record unchanged.
- * The next table entry selects Stg_shootable_object_die. */
+/* State 0 of D_8011CAF0 (indexed by byte +9), the live state: leaves the record unchanged.
+ * Stg_shootable_object_take_hit sets byte +9 to 1 (Stg_shootable_object_die) when its hit points run out. */
 void St00_idle_shootable_object_mode(StgRec *actor) {
 }
 
