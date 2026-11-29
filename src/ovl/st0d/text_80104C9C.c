@@ -91,11 +91,11 @@ void Camera_reset_to_player(void);
 void func_80042314(u8 *);
 extern s8 D_800A395C;
 void Stg_finish_boat_shop_repair(StgRec *scene);
-void func_80101110(StgRec *arg0);
+void St0d_step_boat_shop_entry_cue_00_idle(StgRec *arg0);
 void St0d_set_boat_shop_entry_request(s32, s32);
 void St0d_cue_place_pair_and_set_entry(StgRec *arg0);
-void func_801011BC(StgRec *arg0);
-void func_801011C4(StgRec *arg0);
+void St0d_step_boat_shop_entry_cue_02_idle(StgRec *arg0);
+void St0d_step_boat_shop_entry_cue_03_idle(StgRec *arg0);
 extern u8 D_8010C874;
 extern u8 D_8010C89C;
 void St0d_cue_place_boat_shop_actor(StgRec *arg0);
@@ -111,7 +111,7 @@ void St0d_cue_swap_actor_flag_2(StgRec *arg0);
 void St0d_cue_clear_flag_2_and_set_entry(StgRec *arg0);
 extern u32 D_8010CF54[];
 void Stg_dispatch_f04_b(StgRec *arg0);
-void func_80101BE0(StgRec *arg0);
+void St0d_step_boat_shop_first_visit_cue_00_idle(StgRec *arg0);
 extern s32 D_8010CF74;
 void St0d_load_boat_shop_stage_request(s8 arg0);
 void St0d_cue_free_actors_and_load_3(StgRec *arg0);
@@ -396,8 +396,10 @@ void Stg_circle_around_start_point(ObjHdr *h) {
     *(StgPos *)((u8 *)(StgRec *)m + 0xAC) = m->pos; /* PS1-layout */
 }
 
-/* The D_8010BE2C callback accepts an object header and does no work. */
-void func_801053C4(ObjHdr *hdr) {}
+/* Entry 0x25 of D_8010BE2C, the kind table Stg_install_kind_handlers puts at scratchpad 0x60; Actor_step_pool_60
+ * (and the 0x60 class case of Scene_release_spawned_actors) calls it by an object's kind. Every other entry is 0,
+ * so kind 0x25 is the only one with a handler, and the handler changes nothing. */
+void St0d_step_kind_25_idle(ObjHdr *hdr) {}
 
 extern u32 D_8010E1E4[];
 

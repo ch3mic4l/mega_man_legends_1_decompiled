@@ -267,3 +267,13 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 |---|---|---|---|
 | `st0d 0x8010B97C` | `St0d_dispatch_single_slot_emitter` (was `func_8010B97C`) | func | Behaviour (m7-namepass1 r1). The linked `D_801124E4` table selects the handler by `f08`. The handlers initialize the emitter, run the single-slot step and defer release. |
 | `st0d 0x80107C94` | `Stg_near_stand_anim` (was `func_80107C94`) | func | Behaviour (m7-namepass1 r1). Near-actor stand and idle handlers store the result in fAC. Returns animation index 1 for low-byte kind 0x11 and 0 otherwise. All 13 in-scope copies have the same 16 linked bytes. |
+
+### m7-namepass6 r1
+
+| Address | Name | Kind | Source |
+| --- | --- | --- | --- |
+| `st0d 0x80101110` | `St0d_step_boat_shop_entry_cue_00_idle` (was `func_80101110`) | func | Behaviour (m7-namepass6 r1): the handler of row 0 of script 0 (cue header 0x00AA0000, word 1) in D_8010CEEC, the Boat Shop entry scene table that St0d_step_scene_callback_until_input installs at fA4 and runs each frame (existing comment of St0d_place_boat_shop_entry_actors). Empty body. Row naming as st06's message scene cue idles (namepass2): cue header byte 0 = script, byte 1 = row. |
+| `st0d 0x801011BC` | `St0d_step_boat_shop_entry_cue_02_idle` (was `func_801011BC`) | func | Behaviour (m7-namepass6 r1): row 2 of script 0 (cue header 0x003C0200, word 5) in D_8010CEEC, after St0d_cue_place_pair_and_set_entry. Empty body. |
+| `st0d 0x801011C4` | `St0d_step_boat_shop_entry_cue_03_idle` (was `func_801011C4`) | func | Behaviour (m7-namepass6 r1): row 3 of script 0 (cue header 0x01680300, word 7) in D_8010CEEC, before St0d_cue_place_boat_shop_actor. Empty body (a separate function from row 2's). |
+| `st0d 0x80101BE0` | `St0d_step_boat_shop_first_visit_cue_00_idle` (was `func_80101BE0`) | func | Behaviour (m7-namepass6 r1): row 0 of script 0 (cue header 0x00960000, word 1) in D_8010D258, the table Stg_step_boat_shop_opening state 5 installs when f0B is 0; state 2 sets f0B = 0 when scene flag 0x12 is clear and then sets the flag (the first visit; f0B = 1 picks D_8010D430). Before St0d_cue_free_actors_and_load_3. Empty body. |
+| `st0d 0x801053C4` | `St0d_step_kind_25_idle` (was `func_801053C4`) | func | Behaviour (m7-namepass6 r1): entry 0x25 (word 0x8010BEC0) of D_8010BE2C, the kind table Stg_install_kind_handlers stores at scratchpad 0x60; main Actor_step_pool_60 and Scene_release_spawned_actors call entry [kind]. All other entries are 0. Empty body. |
