@@ -62,3 +62,4 @@ byte-identical (`make check`), every copy of a family in one commit.
 
 - `Stg_step_tile_cube_state_05_idle` → `Stg_idle_tile_cube_5` at 0x8010B890. D_8010EB24[5] returns immediately. Its table shares [0] Stg_tile_cube_init, [2] Stg_tile_cube_flatten with st10 D_801148E8.
 - `Stg_step_tile_cube_state_06_idle` → `Stg_idle_tile_cube_6` at 0x8010B898. D_8010EB24[6] returns immediately. Its table shares [0] Stg_tile_cube_init, [2] Stg_tile_cube_flatten with st10 D_801148E8.
+- `func_8010021C` → `Flutter_idle_scene_row_00`. The row at D_8010C560 + 4 has header 0xFFFF0000, this callback at +4, then a 0xFF/null end row. st04 D_8010BFD8 and st07 D_80105E1C have the same header and terminator. St04_step_player_message_scene and Title_step_intro_load install those rows and call their +4 handlers. The st1b trigger is unknown.

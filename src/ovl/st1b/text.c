@@ -21,8 +21,9 @@
 #include "ovl/st1b_decls.h"
 #include "ovl/stgrect.h"
 
-/* Empty. */
-void func_8010021C(void) {
+/* Empty callback in the type-zero scene row at D_8010C560 + 4.
+ * Its handler word is followed by the type-0xFF end row. */
+void Flutter_idle_scene_row_00(void) {
 
 }
 
