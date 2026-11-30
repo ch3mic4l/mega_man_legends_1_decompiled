@@ -583,9 +583,6 @@ typedef struct {
 
 extern StgOfsEnt Subcity_timed_effect_point_offsets[8];
 
-/* While the countdown at +0x350 runs, periodically spawns an effect
- * at a table-selected actor point plus its stored offset. Zero countdown
- * selects f08 = 2; the actor identity is unknown. */
 typedef struct {
     u8 pad00[0x38];
     StgPos offset;
@@ -598,6 +595,9 @@ PS1_LAYOUT(St1dPointWork, 0x4A);
 STATIC_ASSERT(STG_OFF(St1dPointWork, selector) == 0x46, st1d_point_selector);
 STATIC_ASSERT(STG_OFF(St1dPointWork, countdown) == 0x48, st1d_point_countdown);
 
+/* While the countdown at +0x350 runs, periodically spawns an effect
+ * at a table-selected actor point plus its stored offset. Zero countdown
+ * selects f08 = 2; the actor identity is unknown. */
 /* FAKEMATCH(ps1-split, narrow-latch, edited body): registered unaligned eight-byte copy and a bounded register-only selector copy (P-Q1, 2026-11-29). Fixture st1d_St1d_step_countdown_point_fx retained. */
 void St1d_step_countdown_point_fx(StgRec *rec) {
     St1dPointWork *work = (St1dPointWork *)((u8 *)rec + 0x308); /* PS1-layout: owned work area, offset vector and two control bytes. */
