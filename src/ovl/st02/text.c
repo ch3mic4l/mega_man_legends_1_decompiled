@@ -1341,18 +1341,18 @@ void Stg_scene_step_actor_drift(StgRec *actor) {
     }
 }
 
-/* Slot 2 of the drift actor table D_801074C0 returns without updating the record. */
+/* Slot 2 of the drift actor table St02_drifting_actor_state_handlers returns without updating the record. */
 void St02_idle_drift_actor_2(StgRec *rec) {}
 
-extern u32 D_801074C0[];
+extern u32 St02_drifting_actor_state_handlers[];
 
-/* Calls the handler D_801074C0[state] with the record, copies f46, f4A, f4E to f54, f56, f58, then func_80030150(&fix, &pos). */
+/* Calls the handler St02_drifting_actor_state_handlers[state] with the record, copies f46, f4A, f4E to f54, f56, f58, then func_80030150(&fix, &pos). */
 void St02_scene_step_drifting_actor(StgRec *rec) {
     s32 angle_x;
     s32 angle_y;
     s32 angle_z;
 
-    PS1_FN(StgFn, D_801074C0[rec->state])(rec);
+    PS1_FN(StgFn, St02_drifting_actor_state_handlers[rec->state])(rec);
     angle_x = rec->f46;
     angle_y = rec->f4A;
     angle_z = rec->f4E;
@@ -1362,29 +1362,29 @@ void St02_scene_step_drifting_actor(StgRec *rec) {
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
 }
 
-/* State 0 of D_801074CC (the table of Stg_scene_actor_run_states_round_pos): state++ only, so the slide of
+/* State 0 of Stg_scene_actor_round_pos_state_handlers (the table of Stg_scene_actor_run_states_round_pos): state++ only, so the slide of
  * Stg_scene_actor_slide_neg_z (state 1) starts on the next call. */
 void St02_scene_advance_actor_state(StgRec *rec) {
     rec->state = rec->state + 1;
 }
 
-/* State handler D_801074CC[1]: adds 0xFFF36886 (about -12.6 in 16.16) to f24, the z word of the fix block at +0x1C,
+/* State handler Stg_scene_actor_round_pos_state_handlers[1]: adds 0xFFF36886 (about -12.6 in 16.16) to f24, the z word of the fix block at +0x1C,
  * which the dispatcher copies to pos, so the actor slides about 12.6 units toward -Z per call (no end test). Same family
  * as st1e Stg_scene_actor_slide_neg_z. */
 void Stg_scene_actor_slide_neg_z(StgRec *rec) {
     rec->f24 += 0xFFF36886;
 }
 
-/* Slot 2 of the sliding actor table D_801074CC returns without updating the record. */
+/* Slot 2 of the sliding actor table Stg_scene_actor_round_pos_state_handlers returns without updating the record. */
 void St02_idle_sliding_actor_2(StgRec *rec) {}
 
-extern u32 D_801074CC[];
+extern u32 Stg_scene_actor_round_pos_state_handlers[];
 
 /* Scene actor mode step (entry 2 of the st02 mode table D_80107504): runs the state handler
- * D_801074CC[state] on rec, then rounds pos from the 16.16 fix words (func_80030150).
+ * Stg_scene_actor_round_pos_state_handlers[state] on rec, then rounds pos from the 16.16 fix words (func_80030150).
  * Same code as st00's Stg_scene_actor_run_states_round_pos and _b. */
 void Stg_scene_actor_run_states_round_pos(StgRec *rec) {
-    PS1_FN(StgFn, D_801074CC[rec->state])(rec);
+    PS1_FN(StgFn, Stg_scene_actor_round_pos_state_handlers[rec->state])(rec);
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
 }
 
@@ -1409,14 +1409,14 @@ void St02_scene_step_actor_turn(StgRec *rec) {
     rec->f56 = rec->f56 + 5;
 }
 
-/* Slot 2 of the turning actor table D_801074D8 returns without updating the record. */
+/* Slot 2 of the turning actor table St02_turning_actor_state_handlers returns without updating the record. */
 void St02_idle_turning_actor_2(StgRec *rec) {}
 
-extern u32 D_801074D8[];
+extern u32 St02_turning_actor_state_handlers[];
 
-/* Calls the handler D_801074D8[state] with the record, then func_8002FEA4(rec, 0x100, 0, 0). */
+/* Calls the handler St02_turning_actor_state_handlers[state] with the record, then func_8002FEA4(rec, 0x100, 0, 0). */
 void St02_scene_step_turning_actor(StgRec *rec) {
-    PS1_FN(StgFn, D_801074D8[rec->state])(rec);
+    PS1_FN(StgFn, St02_turning_actor_state_handlers[rec->state])(rec);
     func_8002FEA4((u8 *)rec, 0x100, 0, 0);
 }
 
@@ -1441,7 +1441,7 @@ void St02_scene_arm_spin_countdown(StgRec *rec) {
     }
 }
 
-/* State 2 of D_801074E4 (Stg_scene_step_spinning_actor): turns the actor each call, the 16.16 angle word at +0x48 by
+/* State 2 of Stg_spinning_actor_state_handlers (Stg_scene_step_spinning_actor): turns the actor each call, the 16.16 angle word at +0x48 by
  * -0x17.DDDD and the one at +0x4C by +0x11.1111 (their high halves are f4A and f4E, which the caller copies to the
  * rotation). The byte countdown f0C, armed by St02_scene_arm_spin_countdown, reloads 0x2D and steps state when it expires. */
 /* PS1-layout: byte timer +0x0C; angular words +0x48/+0x4C. */
@@ -1458,16 +1458,16 @@ void St02_scene_step_actor_spin(StgRec *rec) {
     *(s32 *)((u8 *)rec + 0x4C) = *(s32 *)((u8 *)rec + 0x4C) + 0x111111;
 }
 
-/* Slot 3 of the spin actor table D_801074E4 returns without updating the record. */
+/* Slot 3 of the spin actor table Stg_spinning_actor_state_handlers returns without updating the record. */
 void St02_idle_spin_actor_3(StgRec *rec) {}
 
-extern u32 D_801074E4[];
+extern u32 Stg_spinning_actor_state_handlers[];
 
-/* Calls the handler D_801074E4[state] with the record, copies f46, f4A, f4E to f54, f56, f58, then func_80030150(rec + 0x1C, rec + 0x14).
+/* Calls the handler Stg_spinning_actor_state_handlers[state] with the record, copies f46, f4A, f4E to f54, f56, f58, then func_80030150(rec + 0x1C, rec + 0x14).
  * Whenever the low two bits of the halfword at scratchpad 0x2 are both set: Stg_fx7_spawn(rec, 0x190, -0x64, 0, 1) and Stg_fx7_spawn(rec, -0x190, -0x64, 0xC8, 1). */
 void Stg_scene_step_spinning_actor(StgRec *rec) {
     s32 angle_x, angle_y, angle_z; /* s32 temporaries keep the signed halfword loads */
-    PS1_FN(StgFn, D_801074E4[rec->state])(rec);
+    PS1_FN(StgFn, Stg_spinning_actor_state_handlers[rec->state])(rec);
     angle_x = rec->f46;
     angle_y = rec->f4A;
     angle_z = rec->f4E;
@@ -1532,10 +1532,10 @@ void Stg_scene_step_actor_departure(StgRec *actor) {
     }
 }
 
-/* Slot 3 of the departing actor table D_801074F4 returns without updating the record. */
+/* Slot 3 of the departing actor table Stg_ascending_actor_state_handlers returns without updating the record. */
 void St02_idle_departing_actor_3(StgRec *rec) {}
 
-extern u32 D_801074F4[];
+extern u32 Stg_ascending_actor_state_handlers[];
 
 /* Step the flight actor through ascent and departure.
  * Spawn a pair of effects every four ticks and refresh
@@ -1545,7 +1545,7 @@ void Stg_scene_step_ascending_actor(StgRec *actor) {
     s32 angle_y;
     s32 angle_z;
 
-    PS1_FN(StgFn, D_801074F4[actor->state])(actor);
+    PS1_FN(StgFn, Stg_ascending_actor_state_handlers[actor->state])(actor);
     if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3) == 3) {
         Stg_fx7_spawn(PS1_A(actor), 0x190, -0x64, 0, 1);
         Stg_fx7_spawn(PS1_A(actor), -0x190, -0x64, 0xC8, 1);

@@ -100,16 +100,16 @@ void Actor_pose_build_yxz(u8 *record); /* include/poseangles.h */
 void St02_update_actor_pos_and_pose(StgRec *arg0);
 void St02_init_drift_actor_angles(StgRec *r);
 void St02_idle_drift_actor_2(StgRec *arg0);
-extern u32 D_801074C0[];
+extern u32 St02_drifting_actor_state_handlers[];
 void St02_scene_step_drifting_actor(StgRec *arg0);
 void St02_scene_advance_actor_state(StgRec *arg0);
 void St02_idle_sliding_actor_2(StgRec *arg0);
-extern u32 D_801074CC[];
+extern u32 Stg_scene_actor_round_pos_state_handlers[];
 void Stg_scene_actor_run_states_round_pos(StgRec *arg0);
 void St02_init_turning_actor(StgRec *arg0);
 void St02_scene_step_actor_turn(StgRec *arg0);
 void St02_idle_turning_actor_2(StgRec *arg0);
-extern u32 D_801074D8[];
+extern u32 St02_turning_actor_state_handlers[];
 void St02_scene_step_turning_actor(StgRec *arg0);
 void St02_init_spin_actor_angles(StgRec *arg0);
 void St02_scene_arm_spin_countdown(StgRec *arg0);
@@ -120,7 +120,7 @@ void St02_spawn_kind_0D_at_offset(StgRec *rec, s32 offset_x, s32 offset_y, s32 o
 void St02_scene_step_actor_pre_departure(StgRec *arg0);
 void Stg_scene_step_actor_departure(StgRec *arg0);
 void St02_idle_departing_actor_3(StgRec *arg0);
-extern u32 D_801074F4[];
+extern u32 Stg_ascending_actor_state_handlers[];
 void Stg_scene_step_ascending_actor(StgRec *arg0);
 s32 rsin(s32);
 void St02_scene_step_actor_bob(StgRec *arg0);
