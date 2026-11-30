@@ -21,3 +21,6 @@ NEEDED figures remain additive. Audited all 205 original comment blocks
 English words such as from, at and a retain their ordinary meanings. This round
 changes comments only; the nine function names, three data names and proposals
 are unchanged.
+
+## m7-namepass12 r1
+- `Shl_update_ballistic_shell` uses `Shl0a_shell_frame_uv`. The low three frame-counter bits select a pair copied to display_pos.u and display_pos.v.

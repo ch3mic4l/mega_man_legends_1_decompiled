@@ -651,7 +651,7 @@ void Stg_step_model_row_sequence_pair(void *obj, void *blk) {
     r->f8 = r->f6;
 }
 
-/* Copies pos to pos2, f1C to f34, f20 to fix2.y, f24 to fix2.z, f28 to f40 and rot to rot2; calls D_80110294[f03](rec, f28); when the byte at 0 has mask 2: func_8002C8CC(rec, 0xC, 0x200, 0).
+/* Copies pos to pos2, f1C to f34, f20 to fix2.y, f24 to fix2.z, f28 to f40 and rot to rot2; calls St0e_actor_slot_handlers[f03](rec, f28); when the byte at 0 has mask 2: func_8002C8CC(rec, 0xC, 0x200, 0).
  * Entry of the kind table D_8010F4D8: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
 void Stg_actor_slot_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
@@ -670,7 +670,7 @@ void Stg_actor_slot_run(ObjHdr *h) {
     ((StgMove *)rec)->fix2.z = w24;
     rec->f40 = w28;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
-    PS1_FN(StgFnV1, D_80110294[rec->f03])(rec, w28);
+    PS1_FN(StgFnV1, St0e_actor_slot_handlers[rec->f03])(rec, w28);
     if (*((u8 *)rec) & 2) {
         func_8002C8CC((u8 *)rec, 0xC, 0x200, 0);
     }

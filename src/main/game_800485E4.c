@@ -1403,8 +1403,8 @@ void Map_set_probe_vector(Vec3i *vec) {
 s32 Map_collide_move(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag);
 
 extern s32 D_80098AC4[]; /* the probe's height: the +4 word of the vector D_80098AC0, declared where Contact_probe_floor uses it */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8004B414.c (pc_functest: literal truth-table rows, each also run through a model of the asm on the same input, and random records, on the production callee chain Map_set_probe_vector, Pool_class_of_id, Map_collide_move, Map_part_collide and the box tests: the result bits 0x300, 0xC00 and 0x3000 alone and combined); a match attempt (the near-match of docs/hard.md: the second read of each scratchpad halfword only reloads through a volatile first read, 18 differing lines at best here, then the permuter in an earlier session: score 200) stays open. */
+/* Equivalence test: src/pc/functest/func_8004B414.c; the production collision
+ * callees are exercised by literal truth-table rows and randomized records. */
 /* The position update of an actor record after its collision move: Map_collide_move moves the working position of the record's (x, y, z) at +0x14
  * towards the saved one at +0x2C (the mode byte +0x74; `flag` 0x8000 for the record class zero, byte +1 below 0x10; the vector at the PS1 address in +0x78, or none,
  * gives the offsets Map_set_probe_vector puts in the scratchpad). A positive result r says which axes moved (0x300 x, 0xC00 z, 0x3000 y): each one
@@ -1417,59 +1417,65 @@ extern s32 D_80098AC4[]; /* the probe's height: the +4 word of the vector D_8009
 #define SPAD16S(off) (*(s16 *)MEMMAP_PTR(SCRATCHPAD(off)))
 #define SPAD8(off) (*(u8 *)MEMMAP_PTR(SCRATCHPAD(off)))
 
+/* FAKEMATCH(D7, carry-temp, edited body): one-field scratch pointers and restore values held across unrelated clears (M13/M15, 2026-11-02); functest retained. */
 s32 func_8004B414(u8 *rec) {
-    u32 vec = *(u32 *)(rec + 0x78);
+    u32 vec = *(u32 *)(rec + 0x78); /* PS1-layout */
     u32 flag;
     s32 r;
 
     Map_set_probe_vector(vec != 0 ? PS1_P(Vec3i, vec) : NULL);
     flag = (Pool_class_of_id(rec[1]) == 0) << 15; /* PS1-layout */
     /* PS1-layout: the actor record's position +0x14, target +0x2C and mode byte +0x74 */
-    r = Map_collide_move((SVECTOR *)(rec + 0x14), (SVECTOR *)(rec + 0x2C), *(s8 *)(rec + 0x74), flag);
-    if (r == 0) {
-        return r;
-    }
-    if (r > 0) {
-        if (r & 0x300) {
-            *(u16 *)(rec + 0x14) = SPAD16(0xC0);
-            *(s32 *)(rec + 0x1C) = SPAD16S(0xC0) << 16;
+    r = Map_collide_move((SVECTOR *)(rec + 0x14), (SVECTOR *)(rec + 0x2C), *(s8 *)(rec + 0x74), flag); /* PS1-layout */
+    if (r != 0) {
+        if (r > 0) {
+            typedef struct { s16 x, y, z; } ProbePoint;
+            PS1_LAYOUT(ProbePoint, 6);
+            if (r & 0x300) {
+                ProbePoint *probe = MEMMAP_PTR(SCRATCHPAD(0xC0));
+                *(u16 *)(rec + 0x14) = probe->x; /* PS1-layout */
+                *(s32 *)(rec + 0x1C) = (s32)((u32)(s32)probe->x << 16); /* PS1-layout */
+            }
+            if (r & 0xC00) {
+                ProbePoint *probe = MEMMAP_PTR(SCRATCHPAD(0xC0));
+                *(u16 *)(rec + 0x18) = probe->z; /* PS1-layout */
+                *(s32 *)(rec + 0x24) = (s32)((u32)(s32)probe->z << 16); /* PS1-layout */
+            }
+            if (r & 0x3000) {
+                ProbePoint *probe = MEMMAP_PTR(SCRATCHPAD(0xC0));
+                *(u16 *)(rec + 0x16) = probe->y; /* PS1-layout */
+                *(s32 *)(rec + 0x20) = (s32)((u32)(s32)probe->y << 16); /* PS1-layout */
+            }
+            if (*(s8 *)(rec + 0x74) != 2) { /* PS1-layout */
+                rec[0x74] = SPAD8(0xF6);
+            }
+            return r;
         }
-        if (r & 0xC00) {
-            *(u16 *)(rec + 0x18) = SPAD16(0xC4);
-            *(s32 *)(rec + 0x24) = SPAD16S(0xC4) << 16;
-        }
-        if (r & 0x3000) {
-            *(u16 *)(rec + 0x16) = SPAD16(0xC2);
-            *(s32 *)(rec + 0x20) = SPAD16S(0xC2) << 16;
-        }
-        if (*(s8 *)(rec + 0x74) != 2) {
-            rec[0x74] = SPAD8(0xF6);
-        }
-        return r;
-    }
-    if (flag != 0) {
-        s32 mode = *(s8 *)(rec + 0x74);
-        s32 w34 = *(s32 *)(rec + 0x34), w3C = *(s32 *)(rec + 0x3C);
-        u16 h2C = *(u16 *)(rec + 0x2C), h30 = *(u16 *)(rec + 0x30);
+        if (flag != 0) {
+            /* PS1-layout: saved position +0x2C/+0x30, fixed words +0x34/+0x3C, mode +0x74. */
+            u32 h2C = *(u16 *)(rec + 0x2C), h30 = *(u16 *)(rec + 0x30); /* PS1-layout */
+            s32 w34 = *(s32 *)(rec + 0x34), w3C = *(s32 *)(rec + 0x3C); /* PS1-layout */
+            s32 mode = *(s8 *)(rec + 0x74); /* PS1-layout */
 
-        *(u16 *)(rec + 0x48) = 0;
-        *(u16 *)(rec + 0x44) = 0;
-        *(u16 *)(rec + 0x14) = h2C;
-        *(u16 *)(rec + 0x18) = h30;
-        *(s32 *)(rec + 0x1C) = w34;
-        *(s32 *)(rec + 0x24) = w3C;
-        if (mode != 0) {
-            rec[0x74] = 0;
-            *(u16 *)(rec + 0x46) = 0;
-            *(u16 *)(rec + 0x16) = *(u16 *)(rec + 0x2E);
-            *(s32 *)(rec + 0x20) = *(s32 *)(rec + 0x38);
+            *(u16 *)(rec + 0x48) = 0; /* PS1-layout */
+            *(u16 *)(rec + 0x44) = 0; /* PS1-layout */
+            *(u16 *)(rec + 0x14) = h2C; /* PS1-layout */
+            *(u16 *)(rec + 0x18) = h30; /* PS1-layout */
+            *(s32 *)(rec + 0x1C) = w34; /* PS1-layout */
+            *(s32 *)(rec + 0x24) = w3C; /* PS1-layout */
+            if (mode != 0) {
+                rec[0x74] = 0;
+                *(u16 *)(rec + 0x46) = 0; /* PS1-layout */
+                *(u16 *)(rec + 0x16) = *(u16 *)(rec + 0x2E); /* PS1-layout */
+                *(s32 *)(rec + 0x20) = *(s32 *)(rec + 0x38); /* PS1-layout */
+            }
+        } else {
+            *(SVECTOR *)(rec + 0x14) = *(SVECTOR *)(rec + 0x2C); /* PS1-layout */
+            *(s32 *)(rec + 0x1C) = *(s32 *)(rec + 0x34); /* PS1-layout */
+            *(s32 *)(rec + 0x20) = *(s32 *)(rec + 0x38); /* PS1-layout */
+            *(s32 *)(rec + 0x24) = *(s32 *)(rec + 0x3C); /* PS1-layout */
+            *(s32 *)(rec + 0x28) = *(s32 *)(rec + 0x40); /* PS1-layout */
         }
-    } else {
-        *(SVECTOR *)(rec + 0x14) = *(SVECTOR *)(rec + 0x2C);
-        *(s32 *)(rec + 0x1C) = *(s32 *)(rec + 0x34);
-        *(s32 *)(rec + 0x20) = *(s32 *)(rec + 0x38);
-        *(s32 *)(rec + 0x24) = *(s32 *)(rec + 0x3C);
-        *(s32 *)(rec + 0x28) = *(s32 *)(rec + 0x40);
     }
     return r;
 }
@@ -1477,9 +1483,6 @@ s32 func_8004B414(u8 *rec) {
 #undef SPAD16
 #undef SPAD16S
 #undef SPAD8
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004B414);
-#endif
 
 /* Load the effect's collision bounds and test its move against the stage.
  * Copy the corrected axes from scratchpad on a hit. A negative result

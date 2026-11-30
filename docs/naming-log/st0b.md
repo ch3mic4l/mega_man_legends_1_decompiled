@@ -597,3 +597,47 @@ Applied m7-stgapply29 r1 proposal `st0b:func_80103D5C` -> `St0b_step_mode_and_pa
 | `st0b 0x801184B8` | `Stg_idle_turn_z_offset_xminus_0` (was `func_801184B8`) | Behaviour: Slot 0 of the turn z offset xminus table D_8011C41C returns without updating the record. |
 | `st0b 0x80118504` | `Stg_idle_turn_z_offset_xminus_2` (was `func_80118504`) | Behaviour: Slot 2 of the turn z offset xminus table D_8011C41C returns without updating the record. |
 | `st0b 0x80118578` | `Stg_idle_turn_z_mode_0` (was `func_80118578`) | Behaviour: Stg_turn_z_unless_mode_0 calls this empty hook when the mode byte is zero. |
+
+## m7-namepass12 r1
+- `Stg_near_actor_run` uses `St0b_near_actor_handlers`. The f08 selector dispatches the actor. Named slots include [0] Stg_near_actor_init, [1] Stg_near_actor_step, [2] Stg_near_actor_release.
+- `Stg_near_actor_step` uses `St0b_near_actor_mode_handlers`. The f09 selector dispatches the actor. Named slots include [0] Stg_idle_run, [1] Stg_near_mode1_run, [2] Stg_near_mode2_run, [3] Stg_wander_run.
+- `Stg_idle_run` uses `St0b_idle_state_handlers`. The state selector dispatches the actor. Named slots include [0] Stg_idle_wait_start, [1] Stg_idle_wait, [2] Stg_idle_action_end, [3] Stg_idle_anim_wait.
+- `Stg_near_mode1_run` uses `St0b_near_mode1_state_handlers`. The state selector dispatches the actor. Named slots include [0] Stg_near_mode1_begin, [1] Stg_near_mode1_pick, [2] Stg_near_mode1_walk, [3] Stg_near_mode1_wait.
+- `Stg_near_mode2_run` uses `St0b_near_mode2_state_handlers`. The state selector dispatches the actor. Named slots include [0] Stg_near_mode2_begin, [1] Stg_near_mode2_pick, [2] Stg_near_mode2_walk, [3] Stg_turn_step.
+- `Stg_near_mode4_run` uses `St0b_near_mode4_step_handlers`. The sub.cnt selector dispatches the actor. Named slots include [0] Stg_near_mode4_face_begin, [1] Stg_near_mode4_face_track, [2] Stg_near_mode4_face_anim_wait, [3] Stg_near_mode4_face_end.
+- `Stg_near_mode5_run` uses `St0b_near_mode5_step_handlers`. The sub.cnt selector dispatches the actor. Named slots include [0] Stg_near_mode5_face_begin, [1] Stg_near_mode5_face_track, [2] Stg_near_mode5_face_end.
+- `Stg_near_mode6_run` uses `St0b_near_mode6_step_handlers`. The sub.cnt selector dispatches the actor. Named slots include [0] Stg_near_mode6_begin, [1] Stg_near_mode4_face_track, [2] Stg_near_mode4_face_anim_wait, [3] Stg_near_mode4_face_end.
+- `Stg_near_mode8_run` uses `St0b_near_mode8_step_handlers`. The sub.cnt selector dispatches the actor. Named slots include [0] Stg_near_mode8_face_begin, [1] Stg_near_mode8_face_track, [2] Stg_near_mode8_face_end.
+- `Stg_throwable_run` uses `St0b_throwable_handlers`. The f08 selector dispatches the actor. Named slots include [0] Stg_throwable_launch, [1] Stg_throwable_fly, [2] Stg_throwable_break, [3] Stg_step_launched_object_blink_out.
+- `Stg_anim_run` uses `St0b_anim_handlers`. The f08 selector dispatches the actor. Named slots include [0] Stg_anim_start, [1] Stg_anim_update.
+- `St0b_homing_orb_handlers`: `St0b_dispatch_homing_orb` at `src/ovl/st0b/text_8010A110.c:3081`. The f08 selector dispatches to [0] Stg_homing_orb_init, [1] Stg_homing_orb_grow, [2] Stg_homing_orb_fly, [3] Stg_homing_orb_fade.
+- `St0b_slot0_follower_handlers`: `St0b_dispatch_slot0_follower` at `src/ovl/st0b/text_8010A110.c:3883`. The f08 selector dispatches to [0] Stg_follow_slot0_init, [1] Stg_follow_slot0_step, [2] Stg_follow_slot0_jitter_step.
+- `St0b_sprite_fx_handlers`: `St0b_dispatch_sprite_fx` at `src/ovl/st0b/text_8010A110.c:5221`. The f08 selector dispatches to [0] Stg_sprite_fx_init, [1] Stg_sprite_fx_fade_grow, [2] Stg_sprite_fx_brighten, [3] Stg_sprite_fx_fade_shrink.
+- `St0b_spiral_emitter_handlers`: `St0b_dispatch_spiral_emitter` at `src/ovl/st0b/text_8010A110.c:5903`. The f08 selector dispatches to [0] Stg_slot_emitter_init, [1] Stg_slot_emitter_spiral_step, [2] St0b_defer_record_48_free_5760.
+- `St0b_spread_emitter_handlers`: `St0b_dispatch_spread_emitter` at `src/ovl/st0b/text_8010A110.c:6051`. The f08 selector dispatches to [0] Stg_slot_emitter_init, [1] Stg_slot_emitter_spread_step, [2] St0b_defer_record_48_free_5760.
+- `St0b_single_emitter_handlers`: `St0b_dispatch_single_emitter` at `src/ovl/st0b/text_8010A110.c:6159`. The f08 selector dispatches to [0] Stg_slot_emitter_init, [1] Stg_slot_emitter_single_step, [2] St0b_defer_record_48_free_5760.
+- `St0b_phased_sprite_fx_handlers`: `St0b_dispatch_phased_sprite_fx` at `src/ovl/st0b/text_8010A110.c:6250`. The f08 selector dispatches to [0] St0b_start_phased_sprite_fx, [1] St0b_age_phased_sprite_fx.
+- `St0b_lake_boat_encounter_handlers`: `St0b_dispatch_lake_boat_encounter` at `src/ovl/st0b/text_8010A110.c:6419`. The f08 selector dispatches to [0] Stg_setup_lake_boat_encounter, [1] Stg_lake_step_run, [2] St0b_defer_record_24_free_6A68.
+- `St0b_vram_strips_handlers`: `St0b_dispatch_vram_strips` at `src/ovl/st0b/text_80116A88.c:1168`. The f08 selector dispatches to [0] St0b_init_vram_strip_scroll, [1] Stg_scroll_vram_strips.
+
+## m7-namepass12fix1 r1
+
+Unit-prefix 18 family data names for the shared PC symbol set. Function names and body forms are preserved.
+- `0x8011C164`: `St0b_anim_handlers` mirrors `Stg_anim_handlers` (family).
+- `0x8011B658`: `St0b_homing_orb_handlers` mirrors `Stg_homing_orb_handlers` (family).
+- `0x8011B1A0`: `St0b_idle_state_handlers` mirrors `Stg_idle_state_handlers` (family).
+- `0x8011C16C`: `St0b_lake_boat_encounter_handlers` mirrors `Stg_lake_boat_encounter_handlers` (family).
+- `0x8011B170`: `St0b_near_actor_handlers` mirrors `Stg_near_actor_handlers` (family).
+- `0x8011B17C`: `St0b_near_actor_mode_handlers` mirrors `Stg_near_actor_mode_handlers` (family).
+- `0x8011B1F0`: `St0b_near_mode1_state_handlers` mirrors `Stg_near_mode1_state_handlers` (family).
+- `0x8011B28C`: `St0b_near_mode2_state_handlers` mirrors `Stg_near_mode2_state_handlers` (family).
+- `0x8011B354`: `St0b_near_mode4_step_handlers` mirrors `Stg_near_mode4_step_handlers` (family).
+- `0x8011B364`: `St0b_near_mode5_step_handlers` mirrors `Stg_near_mode5_step_handlers` (family).
+- `0x8011B370`: `St0b_near_mode6_step_handlers` mirrors `Stg_near_mode6_step_handlers` (family).
+- `0x8011B39C`: `St0b_near_mode8_step_handlers` mirrors `Stg_near_mode8_step_handlers` (family).
+- `0x8011BE6C`: `St0b_single_emitter_handlers` mirrors `Stg_single_emitter_handlers` (family).
+- `0x8011B76C`: `St0b_slot0_follower_handlers` mirrors `Stg_slot0_follower_handlers` (family).
+- `0x8011BE54`: `St0b_spiral_emitter_handlers` mirrors `Stg_spiral_emitter_handlers` (family).
+- `0x8011BE60`: `St0b_spread_emitter_handlers` mirrors `Stg_spread_emitter_handlers` (family).
+- `0x8011BCBC`: `St0b_sprite_fx_handlers` mirrors `Stg_sprite_fx_handlers` (family).
+- `0x8011B758`: `St0b_throwable_handlers` mirrors `Stg_throwable_handlers` (family).

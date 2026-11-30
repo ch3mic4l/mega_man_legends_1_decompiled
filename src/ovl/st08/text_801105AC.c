@@ -124,10 +124,10 @@ s32 func_80042238(u8 *);
 void Stg_setup_painter_scene(StgRec *arg0);
 extern u32 D_8011330C[];
 void Stg_dispatch_f04_b(StgRec *arg0);
-extern u32 D_80113874[];
+extern u32 St08_near_actor_handlers[];
 void Stg_near_actor_run(ObjHdr *arg0);
 void Stg_near_actor_release(StgRec *arg0);
-extern u32 D_801138A4[];
+extern u32 St08_idle_state_handlers[];
 void Stg_dispatch_state(StgRec *arg0);
 extern u8 D_801138B4[][16];
 s32 Stg_near_stand_anim(s32);
@@ -136,7 +136,7 @@ s32 Stg_near_action_anim(s32);
 void Stg_idle_wait(StgRec *arg0);
 void Stg_idle_action_end(StgRec *arg0);
 void Stg_idle_anim_wait(StgRec *arg0);
-extern u32 D_801138F4[];
+extern u32 St08_near_mode1_state_handlers[];
 void Stg_near_mode1_run(StgRec *arg0);
 void Stg_near_mode1_begin(StgRec *arg0);
 extern u8 D_80113960[][16];
@@ -155,7 +155,7 @@ void Stg_near_mode1_action_wait(StgRec *arg0);
 void Stg_near_mode1_turn_home(StgRec *arg0);
 void Stg_near_mode1_blocked_wait(StgRec *arg0);
 void Stg_near_mode1_anim_wait(StgRec *arg0);
-extern u32 D_80113990[];
+extern u32 St08_near_mode2_state_handlers[];
 void Stg_near_mode2_run(StgRec *arg0);
 void Stg_near_mode2_begin(StgRec *arg0);
 extern u8 D_801139BC[][16];
@@ -164,14 +164,14 @@ void Stg_near_mode2_pick(StgRec *arg0);
 void Stg_near_mode2_wait(StgRec *arg0);
 void Stg_near_mode2_turn_around(StgRec *arg0);
 void Stg_near_mode2_blocked_wait(StgRec *arg0);
-extern u32 D_801139EC[];
+extern u32 St08_wander_state_handlers[];
 void Stg_wander_run(StgRec *arg0);
 void Stg_wander_init(StgRec *arg0);
 void Stg_wander_wait(StgRec *arg0);
 void Stg_wander_circle(StgRec *arg0);
 void Stg_wander_turn(StgRec *arg0);
 void Stg_wander_turn_away(StgRec *arg0);
-extern u32 D_80113A58[];
+extern u32 St08_near_mode4_step_handlers[];
 void Stg_near_mode4_run(StgRec *arg0);
 void func_80063BC8(s32, s32, s32, s32);
 void Stg_near_mode4_face_begin(StgRec *arg0);
@@ -181,17 +181,17 @@ void Stg_near_mode4_face_track(StgRec *arg0);
 void Stg_near_mode4_face_anim_wait(StgRec *arg0);
 u8 Stg_near_face_skip_turn_back(StgRec *);
 void Stg_near_mode4_face_end(StgRec *arg0);
-extern u32 D_80113A68[];
+extern u32 St08_near_mode5_step_handlers[];
 void Stg_near_mode5_run(StgRec *arg0);
 void Stg_near_mode5_face_begin(StgRec *arg0);
 void Stg_near_mode5_face_track(StgRec *arg0);
 void Stg_near_mode5_face_end(StgRec *arg0);
-extern u32 D_80113A74[];
+extern u32 St08_near_mode6_step_handlers[];
 void Stg_near_mode6_run(StgRec *arg0);
 void Stg_near_mode6_begin(StgRec *arg0);
 void Stg_near_mode6_behind_wait(StgRec *arg0);
 void Stg_near_mode6_behind_end(StgRec *arg0);
-extern u32 D_80113A8C[];
+extern u32 St08_near_mode7_step_handlers[];
 void Stg_near_mode7_run(StgRec *arg0);
 u32 func_8003A13C(void);
 void Stg_near_mode7_request_post(StgRec *arg0);
@@ -199,7 +199,7 @@ s32 Camera_move_end_scene_restore(void);
 void Stg_near_mode7_face_track(StgRec *arg0);
 void Stg_near_mode7_play_wait(StgRec *arg0);
 void Stg_near_mode7_face_end(StgRec *arg0);
-extern u32 D_80113AA0[];
+extern u32 St08_near_mode8_step_handlers[];
 void Stg_near_mode8_run(StgRec *arg0);
 void Stg_near_mode8_face_begin(StgRec *arg0);
 void Stg_near_mode8_face_track(StgRec *arg0);
@@ -226,11 +226,11 @@ void Stg_inward_slide_run(StgRec *arg0);
 extern u32 D_80113ACC[];
 void Stg_run_scene_object_until_phase_B_a(ObjHdr *h);
 typedef void StgFnRecU32(StgRec *, u32);
-extern u32 D_80113AD8[];
+extern u32 St08_actor_slot_handlers[];
 void Stg_actor_slot_run(ObjHdr *h);
 void Stg_set_slot2_flag(u8 *arg0, u8 arg1);
 void Stg_set_slot01_flags(u8 *arg0, u8 arg1);
-extern u32 D_80113AE0[];
+extern u32 St08_npc_rise_away_handlers[];
 void Stg_npc_rise_away_run(StgRec *arg0);
 void St08_init_fade_message_actor(StgRec *);
 void St08_step_actor_motion_with_fade_message(StgRec *arg0);
@@ -264,11 +264,11 @@ extern u32 D_80113B3C[];
 void Stg_actor_run_state_queue_shadow(ObjHdr *h);
 void St08_defer_record_3C0_free_88EC(StgRec *arg0);
 void Stg_walker_enter_step(StgRec *arg0);
-extern u32 D_80113FC4[];
+extern u32 St08_track_actor_handlers[];
 void Stg_dispatch_track_actor_state(ObjHdr *arg0);
 void Stg_track_actor_tilt_to_ground(StgRec *, s32);
 void func_80051B68(u8 *, s32, s32, u32);
-extern u32 D_80113FD4[];
+extern u32 St08_track_actor_mode_handlers[];
 void Stg_track_actor_step(StgRec *arg0);
 void St08_defer_record_10C_free_9B1C(StgRec *arg0);
 void Stg_idle_track_actor_3(StgRec *arg0);
@@ -279,37 +279,37 @@ void St08_defer_record_10C_free_A8F0(StgRec *h, u32 arg1);
 extern u32 D_80113FF8[];
 void Stg_dispatch_subtype(ObjHdr *arg0);
 void St08_defer_record_10C_free_AD74(StgRec *arg0);
-extern u32 D_80114024[];
+extern u32 St08_facing_actor_handlers[];
 void Stg_facing_actor_run(StgFx *arg0);
 void St08_defer_record_10C_free_BC9C(StgRec *arg0);
 void St08_add_struck_object_near_entry(StgRec *arg0);
 extern u32 D_801140C0[];
 void Stg_run_scene_object_until_phase_B_b(ObjHdr *h);
 void St08_add_thrown_object_near_entry(StgRec *arg0);
-extern u32 D_801140F4[];
+extern u32 St08_trial_thrown_object_handlers[];
 typedef void StgObjFn(StgRec *, u8 *);
 void St08_run_trial_thrown_object(ObjHdr *h);
-extern u32 D_801140FC[];
+extern u32 St08_tile_cube_handlers[];
 void Stg_dispatch_tile_cube_state(ObjHdr *arg0);
 void Stg_idle_tile_cube_5(StgRec *arg0);
 void Stg_idle_tile_cube_6(StgRec *arg0);
-extern u32 D_80114128[];
+extern u32 St08_event_object_handlers[];
 void Stg_step_and_queue_near_entry(ObjHdr *h);
-extern u32 D_80114134[];
+extern u32 St08_event_object_mode_handlers[];
 void Stg_event_object_run(StgRec *arg0);
 void Stg_flag_681_set(u8 arg0, u8 arg1);
-extern u32 D_80114160[];
+extern u32 St08_award_a_handlers[];
 void Stg_award_a_run(ObjHdr *arg0);
-extern u32 D_8011416C[];
+extern u32 St08_award_a_subtype_handlers[];
 void Stg_award_a_update(StgRec *arg0);
 void Pool_defer_classE0_free(u8 *);
 void Stg_award_a_end(StgRec *arg0);
-extern u32 D_80114178[];
+extern u32 St08_award_a_mode_handlers[];
 void Stg_award_a_state_run(StgRec *arg0);
-extern u32 D_801141A0[];
+extern u32 St08_award_b_handlers[];
 void Stg_award_b_update(ObjHdr *h);
 void Stg_award_b_end(StgRec *arg0);
-extern u32 D_80114214[];
+extern u32 St08_route_group_handlers[];
 void Stg_stage_slots_run(ObjHdr *arg0);
 extern StgCountEnt D_801141BC[];
 extern u32 D_80118548[];
@@ -861,13 +861,13 @@ void Stg_puff_particle_burst(StgRec *r) {
     func_80031988((u8 *)r);
 }
 
-extern u32 D_8011833C[];
+extern u32 St08_anim_handlers[];
 
 /* The animation record's per-frame step: its state table holds Stg_anim_start (0) and Stg_anim_update (1).
- * Runs the state handler of a stage record: calls the function that the table D_8011833C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St08_anim_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void Stg_anim_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_8011833C[obj->f08])(obj);
+    PS1_FN(StgFn, St08_anim_handlers[obj->f08])(obj);
 }
 
 extern u8 D_800AD168[]; /* main's image-word table */
@@ -978,12 +978,12 @@ s32 Stg_anim_advance(StgAnim *a) {
     return 0;
 }
 
-extern u32 D_8011847C[];
+extern u32 St08_five_tile_animation_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011847C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St08_five_tile_animation_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St08_dispatch_five_tile_animation(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_8011847C[obj->f08])(obj);
+    PS1_FN(StgFn, St08_five_tile_animation_handlers[obj->f08])(obj);
 }
 
 s32 func_8003AC24(s32);
@@ -1058,12 +1058,12 @@ void Stg_step_uptown_texture_frames(StgRec *r) {
     }
 }
 
-extern u32 D_80118508[];
+extern u32 St08_two_tile_animation_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80118508 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St08_two_tile_animation_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St08_dispatch_two_tile_animation(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80118508[obj->f08])(obj);
+    PS1_FN(StgFn, St08_two_tile_animation_handlers[obj->f08])(obj);
 }
 
 extern u8 D_80118485;

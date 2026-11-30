@@ -20,3 +20,6 @@ all existing comments remain unchanged; no names-table row was added.
 |---|---|---|
 | `support 0x801D86BC` | `Support_model_a_idle` (was `func_801D86BC`) | Behaviour: Support_model_a_handlers selects this empty callback in slot 2, after the init and animate entries. |
 | `support 0x801D881C` | `Support_model_b_idle` (was `func_801D881C`) | Behaviour: Support_model_b_handlers selects this empty callback in slot 2, after the init and animate entries. |
+
+## m7-namepass12 r1
+- `Support_open_step` uses `Support_player_start_by_stage`. The signed stage byte indexes the entry passed to Support_set_player_start. Support_roll_car_leave uses the same lookup at line 1964.

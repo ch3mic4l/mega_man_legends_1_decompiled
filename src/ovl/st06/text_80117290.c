@@ -808,10 +808,10 @@ s32 St06_apply_hit_damage_mode_4(StgRec *r) {
     return 1;
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_801258DC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St06_model_byte_cycle_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St06_dispatch_model_byte_cycle(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_801258DC[obj->f08])(obj);
+    PS1_FN(StgFn, St06_model_byte_cycle_handlers[obj->f08])(obj);
 }
 
 /* The word over pos.z and pos.w = 0x1000, f1C = 0, f20 = 0x1000, f24 = 0, f28 = 0x1000, f2C/f30/f34 = 0, f00 |= 2, func_8002F9C4(r, 0), f40 = 0x02808080, f0C = f0D = 0, f08 += 1. */
@@ -868,18 +868,18 @@ void St06_defer_classE0_free_8E90(StgRec *rec) {
 }
 
 /* Dispatches the tile cube by its state byte f08.
- * Table D_801258E8 starts with Stg_tile_cube_init.
+ * Table St06_tile_cube_handlers starts with Stg_tile_cube_init.
  * Each handler receives the same record. */
 void Stg_dispatch_tile_cube_state(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_801258E8[obj->f08])(obj);
+    PS1_FN(StgFn, St06_tile_cube_handlers[obj->f08])(obj);
 }
 
 #define CUBE_W(o, n, v) (*PS1_P(u32, (o)->f44 + (n)) = (v))
 /* Init of a cube record o: f00 |= 6, func_8002F9C4(o, o + 3), the matrix m set to the identity diagonal and turned by RotMatrixY(f0C << 10),
  * f40 = 0x808080, f08 += 1, f44 = Model_table_entry(f14, 0x10000). Then f03 (0 to 3) picks eight words written into the model at f44
  * (offsets 0x0, 0x4, 0xC, 0x10, 0x18, 0x1C, 0x24, 0x28).
- * Slot 0 of the tile cube's seven-entry handler table D_801258E8 (slots 1-4 wait, flatten, wait, restore; 5-6 no-ops). */
+ * Slot 0 of the tile cube's seven-entry handler table St06_tile_cube_handlers (slots 1-4 wait, flatten, wait, restore; 5-6 no-ops). */
 void Stg_tile_cube_init(StgRec *rec) {
     St05Cube *o = (St05Cube *)rec;
 
@@ -939,7 +939,7 @@ void Stg_tile_cube_init(StgRec *rec) {
 }
 
 /* When Map_cell_tile of the position at f38 equals Map_cell_tile(D_800B51C4) and Sce_flag_test(0x7B1) is nonzero: f0B = 0x18, f08 += 1.
- * Slot 1 of the tile cube's handler table D_801258E8: waits until the player stands on the cube's tile with event 0x7B1 set. */
+ * Slot 1 of the tile cube's handler table St06_tile_cube_handlers: waits until the player stands on the cube's tile with event 0x7B1 set. */
 void Stg_tile_cube_wait_event_set(StgRec *r) {
     s32 a = Map_cell_tile((s16 *)&r->f38);
     s32 b = Map_cell_tile(D_800B51C4);
@@ -951,7 +951,7 @@ void Stg_tile_cube_wait_event_set(StgRec *r) {
 }
 
 /* While f0B is nonzero: f0B -= 1, f1C = 0, f24 = 0, the word over pos.z and pos.w = 0x1000, f20 = 0x1000, f28 = 0x1000, the halfword at +0x20 = (f0B << 12) / 24, RotMatrixY(f0C << 10, the matrix at +0x18); then for four 12-byte entries of the table the word at +0x44 points to, bytes +1, +3, +5 and +7 each gain D_80125904..D_80125907[4 * i]. When f0B is 0: f08 += 1. Counterpart of Stg_tile_cube_restore, which subtracts the same amounts.
- * Slot 2 of the tile cube's handler table D_801258E8: flattens the cube over 24 frames (Y scale f0B/24) while shifting its colours. */
+ * Slot 2 of the tile cube's handler table St06_tile_cube_handlers: flattens the cube over 24 frames (Y scale f0B/24) while shifting its colours. */
 void Stg_tile_cube_flatten(StgRec *r) {
     s32 i;
     s32 k;
@@ -988,7 +988,7 @@ void Stg_tile_cube_flatten(StgRec *r) {
 }
 
 /* When Map_cell_tile of the position at f38 equals Map_cell_tile(D_800B51C4) and Sce_flag_test(0x7B1) is 0: f0B = 0, f08 += 1.
- * Slot 3 of the tile cube's handler table D_801258E8: waits until the player stands on the cube's tile with event 0x7B1 clear. */
+ * Slot 3 of the tile cube's handler table St06_tile_cube_handlers: waits until the player stands on the cube's tile with event 0x7B1 clear. */
 void Stg_tile_cube_wait_event_clear(StgRec *r) {
     s32 tile;
 
@@ -1000,7 +1000,7 @@ void Stg_tile_cube_wait_event_clear(StgRec *r) {
 }
 
 /* While f0B is below 0x18: f0B += 1, f1C = 0, f24 = 0, the word over pos.z and pos.w = 0x1000, f20 = 0x1000, f28 = 0x1000, the halfword at +0x20 = (f0B << 12) / 24, RotMatrixY(f0C << 10, the matrix at +0x18); then for four 12-byte entries of the table the word at +0x44 points to, bytes +1, +3, +5 and +7 each lose D_80125904..D_80125907[4 * i]. Otherwise f08 = 1. Counterpart of Stg_tile_cube_flatten, which adds the same amounts.
- * Slot 4 of the tile cube's handler table D_801258E8: raises the cube back over 24 frames (the reverse of Stg_tile_cube_flatten), then slot 1 again. */
+ * Slot 4 of the tile cube's handler table St06_tile_cube_handlers: raises the cube back over 24 frames (the reverse of Stg_tile_cube_flatten), then slot 1 again. */
 void Stg_tile_cube_restore(StgRec *r) {
     s32 i;
     s32 k;
@@ -1037,17 +1037,17 @@ void Stg_tile_cube_restore(StgRec *r) {
 }
 
 /* The tile cube state table selects this empty callback.
- * D_801258E8 word 5. */
-void Stg_step_tile_cube_state_05_idle(StgRec *unused) {}
+ * St06_tile_cube_handlers word 5. */
+void Stg_idle_tile_cube_5(StgRec *unused) {}
 
 /* The tile cube state table selects this empty callback.
- * D_801258E8 word 6. */
-void Stg_step_tile_cube_state_06_idle(StgRec *unused) {}
+ * St06_tile_cube_handlers word 6. */
+void Stg_idle_tile_cube_6(StgRec *unused) {}
 
-/* Runs the state handler of a stage record: calls the function that the table D_80125914 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St06_city_hall_linked_slots_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St06_dispatch_city_hall_linked_slots(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80125914[obj->f08])(obj);
+    PS1_FN(StgFn, St06_city_hall_linked_slots_handlers[obj->f08])(obj);
 }
 
 /* Switch on f09. Case 0: f09 += 1; for i = 0..6, o = Pool_take_class20_actor(); when non-NULL, e = D_80125924[i], D_8012BAAC[i] = the address of o, o f00/f02/f04/f03 = e f0..f3, the word at +8 = 0, the word at +0xC = e f4 with f0C |= 0x10, pos from e f8/fA/fC, f1C/f20/f24 = those << 16, f54 = 0, f56 = e fE, f58 = 0, and the word at +0x328 = 0 (for i == 5: D_8012BAAC[1]). Case 1: when *D_800C4C48 is nonzero, f09 += 1 and the state halfword = 0. Case 2: when *D_800C4C48 is 0, f09 = 0, the state halfword = 0 and f08 += 1. */
@@ -1146,7 +1146,7 @@ void Stg_linked_slot_create(StgRec *, s32, s32);
 
 s32 Stg_select_city_hall_linked_slots(StgRec *r);
 
-/* Runs City Hall's seven linked slots after the D_80125914 setup state. Selects slots,
+/* Runs City Hall's seven linked slots after the St06_city_hall_linked_slots_handlers setup state. Selects slots,
  * starts free slots or transfers their links on record flags, and clears or frees spent slots.
  * Once the used-slot mask at D_8012BAA0 empties, advances the dispatcher to its next state. */
 void Stg_step_city_hall_linked_slots(StgRec *rec) {
@@ -1373,10 +1373,10 @@ s32 Stg_select_city_hall_linked_slots(StgRec *controller) {
 }
 
 /* The per-frame step of the record whose state table starts Stg_stage_slots_create: runs the handler by f08.
- * Runs the state handler of a stage record: calls the function that the table D_80125A5C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St06_route_group_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void Stg_stage_slots_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80125A5C[obj->f08])(obj);
+    PS1_FN(StgFn, St06_route_group_handlers[obj->f08])(obj);
 }
 
 /* Creates record-pool slots for the stage and entry-point selection.
@@ -1468,7 +1468,7 @@ void Stg_group_release_members(StgRec *r) {
 }
 
 /* The route group state table selects this empty callback.
- * D_80125A5C word 3. */
+ * St06_route_group_handlers word 3. */
 void Stg_step_route_group_state_03_idle(StgRec *unused) {}
 
 /* For i below D_80125A04[f03].count: when (i & 3) is 0, w = the word at +0x14 + (i >> 2) * 4 and D_8012BB08[i] = w, else D_8012BB08[i] = w >> ((i & 3) * 8). Unpacks the four bytes of each word into consecutive entries. */
@@ -1781,10 +1781,10 @@ void Stg_route_member_check_stop(StgRec *r) {
     }
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_80125A6C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St06_texture_u_scroll_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St06_dispatch_texture_u_scroll(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80125A6C[obj->f08])(obj);
+    PS1_FN(StgFn, St06_texture_u_scroll_handlers[obj->f08])(obj);
 }
 
 extern s32 D_8012BB18;
@@ -1850,10 +1850,10 @@ void St06_step_texture_u_scroll(StgRec *rec) {
     }
 }
 
-/* Calls D_80125A74[f08](r): f08 selects the handler. */
+/* Calls St06_raid_progress_cues_handlers[f08](r): f08 selects the handler. */
 void St06_dispatch_raid_progress_cues(ObjHdr *h) {
     StgRec *stg = (StgRec *)h;
-    PS1_FN(StgFn, D_80125A74[stg->f08])(stg);
+    PS1_FN(StgFn, St06_raid_progress_cues_handlers[stg->f08])(stg);
 }
 
 /* When Sce_flag_test(0x640) is 0: a record from Pool_take_classE0_object() gets [0] = 1, [2] = 0x13, [3] = [4] = 0, the word at +0xC = 0, and f1C = its address; a record from func_80031518() gets [0] = 1, [2] = 0xF, [3] = 0, the word at +0xC = 0. For i = 0..5 a record from func_80031618() (when non-NULL) is stored at D_8012BB20[i] and gets kind = 1, f2 = 0xC, f3 = 0, f0C = f0D = 0, f0E = i, f0F = 0, f09 = 6 - i * 2, f0A = 0. For i = 0..6, D_8012BB3C[i] = Stage_idx_record_hp(Map_cell_tile(the position at D_80125A80 + i * 8 bytes)). Then f09 = 0, f08 += 1. When the flag is nonzero: f08 = 2. */
@@ -2193,7 +2193,7 @@ done:
 
 /* The homing shot state table selects this empty callback.
  * D_8012B22C word 2. */
-void Stg_step_homing_shot_state_02_idle(StgRec *unused) {}
+void Stg_idle_homing_shot_2(StgRec *unused) {}
 
 /* func_8001A050(0x144, pos). */
 void Stg_play_sound_144_at_pos(StgRec *r) {
@@ -2208,7 +2208,7 @@ void Stg_homing_shot_launch_sound_141(StgRec *r) {
 
 /* The homing shot sound mode table selects this empty callback.
  * D_8012B214 word 0. */
-void Stg_step_homing_shot_sound_mode_00_idle(StgRec *unused) {}
+void Stg_idle_homing_shot_sound_0(StgRec *unused) {}
 
 /* When f0C is nonzero: func_8001A050(0x142, pos) if it is 1, then f0C -= 1. */
 void Stg_homing_shot_delayed_sound_142(StgRec *r) {
@@ -2306,11 +2306,11 @@ void Stg_homing_shot_draw_quads(u8 *rec) {
 }
 
 /* Dispatches the track actor by its state byte f08.
- * Table D_8012B674 starts with Stg_track_actor_init.
+ * Table St06_track_actor_handlers starts with Stg_track_actor_init.
  * Each handler receives the same record. */
 void Stg_dispatch_track_actor_state(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_8012B674[obj->f08])(obj);
+    PS1_FN(StgFn, St06_track_actor_handlers[obj->f08])(obj);
 }
 
 extern u32 D_8012B5F0[];
@@ -2396,7 +2396,7 @@ void Stg_track_actor_step(StgRec *rec) {
     *(Bytes8 *)((u8 *)rec + 0x5C) = *(Bytes8 *)((u8 *)rec + 0x54); /* PS1-layout */
     rec->f58 = 0;
     rec->f54 = 0;
-    PS1_FN(StgFnPA, D_8012B684[rec->f09])(rec, saved_f28);
+    PS1_FN(StgFnPA, St06_track_actor_mode_handlers[rec->f09])(rec, saved_f28);
     ((StgMove *)rec)->pos.y = Map_ground_height((s16 *)((u8 *)rec + 0x14)); /* PS1-layout */
     Stg_track_actor_tilt_to_ground(rec, 0x100);
     mtx = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
@@ -2416,7 +2416,7 @@ void St06_defer_record_10C_free_C5B8(StgRec *rec) {
 }
 
 /* The track actor state table selects this empty callback.
- * D_8012B674 word 3. */
+ * St06_track_actor_handlers word 3. */
 void Stg_step_track_actor_state_03_idle(StgRec *unused) {}
 
 /* Track actor step 0: takes the next cell of its track (Stg_cell_select_next) and goes to step 1 (Stg_track_actor_move). */
@@ -2813,13 +2813,13 @@ void Stg_cell_select_next(StgRec *rec) {
 
 
 
-/* Calls the handler D_8012B6C0[f08](r). When f03 has mask 1 clear, f0F += 1; f0F wraps to 0 at 6. halves = the halfwords at +0x90, +0x92, +0x94. When f03 has mask 1 clear: func_800341BC(halves, 0x20, 0, 0x4000 when state is nonzero or else 0x8000, f01, the buffer at +0x9C, 0x08000000, 0, 0x80), then Hit_queue_target(r). Finally func_8002C8CC(r, 0x3C, 0x200, 0).
- * The throwable object's per-frame wrapper: runs its five-entry handler row D_8012B6C0 (slot 0 Stg_throwable_launch). */
+/* Calls the handler St06_throwable_handlers[f08](r). When f03 has mask 1 clear, f0F += 1; f0F wraps to 0 at 6. halves = the halfwords at +0x90, +0x92, +0x94. When f03 has mask 1 clear: func_800341BC(halves, 0x20, 0, 0x4000 when state is nonzero or else 0x8000, f01, the buffer at +0x9C, 0x08000000, 0, 0x80), then Hit_queue_target(r). Finally func_8002C8CC(r, 0x3C, 0x200, 0).
+ * The throwable object's per-frame wrapper: runs its five-entry handler row St06_throwable_handlers (slot 0 Stg_throwable_launch). */
 void Stg_throwable_run(ObjHdr *h) {
     StgRec *stg = (StgRec *)h;
     u16 halves[4];
 
-    PS1_FN(StgFn, D_8012B6C0[stg->f08])(stg);
+    PS1_FN(StgFn, St06_throwable_handlers[stg->f08])(stg);
     if (!(stg->f03 & 1)) {
         stg->f0F++;
     }
@@ -2899,7 +2899,7 @@ void Stg_throwable_launch(StgRec *r) {
 /* Launches the object along the player's heading or releases it in
  * response to contact flags. While active, saves the position, steps
  * clamped velocity and updates the effect position until a hit or timeout.
- * Slot 1 of the throwable's handler row D_8012B6C0: its flight after a launch: integrates the velocity until a bounce or the f0C timeout moves it to slot 3; a 0x20000000 hit kicks it again, other hits end it. */
+ * Slot 1 of the throwable's handler row St06_throwable_handlers: its flight after a launch: integrates the velocity until a bounce or the f0C timeout moves it to slot 3; a 0x20000000 hit kicks it again, other hits end it. */
 /* FAKEMATCH(frame-pad, D12, edited body): unused local sizes the original frame (2026-11-07), and both contact-test arms jump to kill (2026-11-02). */
 void Stg_throwable_fly(StgRec *rec) {
     u32 contact = rec->f9C;
@@ -2971,7 +2971,7 @@ kill:
 }
 
 /* pos and the halfwords at +0x90/+0x92/+0x94 = the halfwords at +0x1E, +0x22, +0x26; f88 = 0x3D48000E, f8C = 0x2C808080. The bytes at +0x96/+0x97 come from D_8012B6A8/D_8012B6AA (when f03 has mask 0x80) or D_8012B690/D_8012B692, indexed by f0F * 2; the halfword at +0x98 = 0x20. A record from func_80031618() (when non-NULL) goes to Stg_throwable_set_break_fx(r, it). Then f00 = 0, func_800318D8(r).
- * Slot 2 of the throwable's handler row D_8012B6C0: ends the object with its break effect and frees the record. */
+ * Slot 2 of the throwable's handler row St06_throwable_handlers: ends the object with its break effect and frees the record. */
 void Stg_throwable_break(StgRec *r) {
     s32 x;
     s32 y;
@@ -3012,7 +3012,7 @@ void Stg_throwable_break(StgRec *r) {
  * While active, steps clamped velocity and flashes its colour. On a hit
  * or expiry, starts the effect and releases the record.
  * Same body as st00's Stg_step_launched_object_blink_out (tools/families.py).
- * Slot 3 of the throwable's handler row D_8012B6C0 (st00's Stg_step_launched_object_blink_out). */
+ * Slot 3 of the throwable's handler row St06_throwable_handlers (st00's Stg_step_launched_object_blink_out). */
 /* FAKEMATCH(frame-pad, edited body): unused local sizes the original frame (2026-11-07). */
 void Stg_step_launched_object_blink_out(StgRec *r) {
     s32 unused_frame_words[4]; /* unused: the original's frame has these 16 bytes */
@@ -3095,7 +3095,7 @@ void Stg_step_launched_object_blink_out(StgRec *r) {
 }
 
 /* f88 = 0x3D48000E, f8C = 0x2C808080, f7C = 0, the byte at +0x76 = 0; func_80030150 turns fix into pos; the halfwords at +0x90/+0x92/+0x94 = pos.x, pos.y - 0x10, pos.z; fix2 = fix, pos2 = pos. The bytes at +0x96/+0x97 come from D_8012B6A8/D_8012B6AA (when f03 has mask 0x80) or D_8012B690/D_8012B692, indexed by f0F * 2; the halfword at +0x98 = 0x20; f00 |= 2.
- * Slot 4 of the throwable's handler row D_8012B6C0: holds the object still, refreshing its sprite fields at its position. */
+ * Slot 4 of the throwable's handler row St06_throwable_handlers: holds the object still, refreshing its sprite fields at its position. */
 void Stg_throwable_draw_still(StgRec *r) {
     /* unused frame slot shared with the sibling functions St06_init_grounded_scene_actor, St06_init_grounded_scene_actor_b, Stg_throwable_launch (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger than the locals need */
@@ -3236,7 +3236,7 @@ void Stg_fill_position_effect_19(StgRec *r, StgFx *fx_rec) {
     fx_rec->f38 = r->pos;
 }
 
-/* pos2 = pos, fix2 = fix, rot2 = rot; fBE = rand(); the handler D_8012B6D4[f08](r). RotMatrixYXZ of the vector at +0x54 into the matrix at +0x8C, ScaleMatrix(matrix, (0x200, 0x200, 0x200)), func_80051B68(r, 1, -1, 0x01000008). */
+/* pos2 = pos, fix2 = fix, rot2 = rot; fBE = rand(); the handler St06_waypoint_actor_handlers[f08](r). RotMatrixYXZ of the vector at +0x54 into the matrix at +0x8C, ScaleMatrix(matrix, (0x200, 0x200, 0x200)), func_80051B68(r, 1, -1, 0x01000008). */
 void Stg_waypoint_actor_run(ObjHdr *obj) {
     StgRec *stg = (StgRec *)obj;
     VECTOR scale;
@@ -3247,7 +3247,7 @@ void Stg_waypoint_actor_run(ObjHdr *obj) {
     ((StgMove *)stg)->rot2 = ((StgMove *)stg)->rot;
     mtx = (MATRIX *)((u8 *)stg + 0x8C); /* PS1-layout */
     stg->fBE = rand();
-    PS1_FN(StgFn, D_8012B6D4[stg->f08])(stg);
+    PS1_FN(StgFn, St06_waypoint_actor_handlers[stg->f08])(stg);
     RotMatrixYXZ((SVECTOR *)((u8 *)stg + 0x54), mtx); /* PS1-layout */
     scale.vx = 0x200;
     scale.vy = 0x200;
@@ -3294,12 +3294,12 @@ void Stg_waypoint_actor_init(StgRec *rec) {
     rec->fB4 = 0x808080;
 }
 
-/* f00 |= 2 when Sce_flag_test(4) is set. Calls the handler D_8012B6E0[f09](r); +0xAC = the 8 bytes at +0x14. When the halfword at +0xBC has mask 1: f09 = 0, the halfword over state and f0B = 0, and mask 1 of that halfword is cleared. */
+/* f00 |= 2 when Sce_flag_test(4) is set. Calls the handler St06_route_phase_mode_handlers[f09](r); +0xAC = the 8 bytes at +0x14. When the halfword at +0xBC has mask 1: f09 = 0, the halfword over state and f0B = 0, and mask 1 of that halfword is cleared. */
 void Stg_run_route_phase(StgRec *r) {
     if (Sce_flag_test(4U) != 0) {
         r->f00 |= 2;
     }
-    PS1_FN(StgFn, D_8012B6E0[r->f09])(r);
+    PS1_FN(StgFn, St06_route_phase_mode_handlers[r->f09])(r);
     *(Bytes8 *)((u8 *)r + 0xAC) = *(Bytes8 *)((u8 *)r + 0x14); /* PS1-layout */
     if (*(u16 *)&r->fBC & 1) {
         r->f09 = 0;
@@ -3738,10 +3738,10 @@ void St06_update_bobbing_actor_matrix(StgRec *actor) {
     RotMatrixZ(actor->f58, matrix);
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_8012B82C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St06_slot0_follower_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St06_dispatch_slot0_follower(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_8012B82C[obj->f08])(obj);
+    PS1_FN(StgFn, St06_slot0_follower_handlers[obj->f08])(obj);
 }
 
 extern u32 D_800C4C6C[];
@@ -3805,7 +3805,7 @@ void Stg_dispatch_subtype_d(ObjHdr *h) {
     PS1_FN(StgFn, D_8012B848[fx_rec->f3])((StgRec *)fx_rec); /* the same record seen as an effect (its kind byte) */
 }
 
-/* +0x2C = the 8 bytes at +0x14, fix2 = fix, f40 = f28, +0x5C = the 8 bytes at +0x54; calls the handler D_8012B850[f08](r); RotMatrixYXZ of the vector at +0x54 into the matrix at +0x8C, ScaleMatrix(matrix, (0x200, 0x200, 0x200)); +0xAC = the 8 bytes at +0x14. When f00 has mask 1: func_80051B68(r, 1, -1, 0x01000008). When f00 has mask 2: func_8002C8CC(r, 0x104, 0x200, 1).
+/* +0x2C = the 8 bytes at +0x14, fix2 = fix, f40 = f28, +0x5C = the 8 bytes at +0x54; calls the handler St06_route_actor_handlers[f08](r); RotMatrixYXZ of the vector at +0x54 into the matrix at +0x8C, ScaleMatrix(matrix, (0x200, 0x200, 0x200)); +0xAC = the 8 bytes at +0x14. When f00 has mask 1: func_80051B68(r, 1, -1, 0x01000008). When f00 has mask 2: func_8002C8CC(r, 0x104, 0x200, 1).
  * Kind 0 of the two-entry kind table D_8012B848 (by f3): the route actor's per-frame wrapper (its f08 table starts with Stg_route_actor_init). */
 void Stg_route_actor_run(StgRec *r) {
     VECTOR scale;
@@ -3825,7 +3825,7 @@ void Stg_route_actor_run(StgRec *r) {
     ((StgMove *)r)->fix2.z = fz;
     r->f40 = saved_f28;
     *(Bytes8 *)((u8 *)r + 0x5C) = *(Bytes8 *)((u8 *)r + 0x54); /* PS1-layout */
-    PS1_FN(StgFn, D_8012B850[r->f08])(r);
+    PS1_FN(StgFn, St06_route_actor_handlers[r->f08])(r);
     mtx = (MATRIX *)((u8 *)r + 0x8C); /* PS1-layout */
     RotMatrixYXZ((SVECTOR *)((u8 *)r + 0x54), mtx); /* PS1-layout */
     scale.vx = 0x200;
@@ -3844,7 +3844,7 @@ void Stg_route_actor_run(StgRec *r) {
 /* Init: +0xAC = pos; f54/f56/f58, +0x44, +0x48, +0x64, f70, +0x74 = 0; f4C = 2; func_8002F9C4(r, NULL);
    +0xEC = 1, +0xEA = 0x140; RotMatrixYXZ from the SVECTOR at +0x54 into the MATRIX at +0x8C, ScaleMatrix by (0x200,0x200,0x200);
    f6E = 0x400, f78 = D_8012B8F8, f10 = D_8012B904, f08 = 1, f09 = 0, fB4 = 0x808080, +0xEE = 0xF, +0xEF..+0xF2 = 0; then Stg_route_actor_step.
- * Slot 0 of the route actor's four-entry f08 table D_8012B850; its f09 mode table runs Stg_route_aim_point and the other route modes. */
+ * Slot 0 of the route actor's four-entry f08 table St06_route_actor_handlers; its f09 mode table runs Stg_route_aim_point and the other route modes. */
 void Stg_route_actor_init(StgRec *r) {
     s32 scale_words[3];
 
@@ -3880,11 +3880,11 @@ void Stg_route_actor_init(StgRec *r) {
     Stg_route_actor_step(r);
 }
 
-/* Per-frame, only while f0C == 0: Stg_route_actor_check_links, then the handler D_8012B860[f09]. Calls func_80053A08(0, 0x15) once (fF0 set to 1)
+/* Per-frame, only while f0C == 0: Stg_route_actor_check_links, then the handler St06_route_actor_mode_handlers[f09]. Calls func_80053A08(0, 0x15) once (fF0 set to 1)
    when the s16 at PL_WORK +0x6E < fB0 / 2 and D_80098A58 lacks mask 0x08000000; calls func_80053A08(0, D_8012B8F4[+0xCC.f26]) when
    PL_WORK f71 < 0, +0xCC.f25 == 0 and D_80098A58 lacks mask 0x08000000 (f25 = 1, f26 steps up to 2). f25 is cleared once f71 >= 0. When PL_WORK f184 == r, it is
    cleared; unless D_80098A58 has mask 0x08000000: fBD |= 0x40, func_80042238(pl), func_80053A08(0, 0x13), f08 = 3, f09 = 0.
- * Slot 1 of the route actor's f08 table D_8012B850: runs the f09 route mode and requests its messages from the player's state. */
+ * Slot 1 of the route actor's f08 table St06_route_actor_handlers: runs the f09 route mode and requests its messages from the player's state. */
 void Stg_route_actor_step(StgRec *r) {
     StgSubCC *sub = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -3892,7 +3892,7 @@ void Stg_route_actor_step(StgRec *r) {
 
     if (r->f0C == 0) {
         Stg_route_actor_check_links(r);
-        PS1_FN(StgFn, D_8012B860[r->f09])(r);
+        PS1_FN(StgFn, St06_route_actor_mode_handlers[r->f09])(r);
         if ((u8)r->fF0 == 0 && *(s16 *)((u8 *)pl + 0x6E) /* PS1-layout */ < pl->fB0 / 2 && !(D_80098A58 & 0x08000000)) {
             func_80053A08(0, 0x15);
             *(u8 *)&r->fF0 = 1;
@@ -3964,7 +3964,7 @@ void Stg_route_actor_request_stage_change(StgRec *r) {
 }
 
 /* f56 = Bearing_between_svec(+0x14, D_8012B884 + byte[+0xEC] * 8) & 0xFFF; f09 = 1; +0xDC and +0xE0 = func_800302E4(D_8012B884 + n*8 - 8, D_8012B884 + n*8), n = byte[+0xEC].
- * Slot 0 of the route actor's mode table D_8012B860 (indexed by f09; slot 2 Stg_route_turn_advance). */
+ * Slot 0 of the route actor's mode table St06_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_aim_point(StgRec *r) {
     s32 byte_off;
     s32 retval;
@@ -3981,7 +3981,7 @@ void Stg_route_aim_point(StgRec *r) {
    +0xDC = func_800302E4(+0x14, D_8012B884 + byte[+0xEC] * 8). When +0xE0 < +0xDC: byte[+0xEC]++. At 0xD: f09 = 3, f4C = 0x200,
    func_8001A050(0x180, +0x14). Else f09 = 2, +0xE4 = Bearing_between_svec(+0x14, D_8012B884 + n*8) & 0xFFF, +0xE6 = |f56 - +0xE4| & 0xFFF
    (0x1000 - it when >= 0x800), +0xE8 = +0xE6 / 2.
- * Slot 1 of the route actor's mode table D_8012B860 (indexed by f09; slot 2 Stg_route_turn_advance). */
+ * Slot 1 of the route actor's mode table St06_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_walk_to_point(StgRec *r) {
     s32 ang12;
     /* NEEDED: Widening the current heading to s32 changes 12 lines (352 -> 352 B). */

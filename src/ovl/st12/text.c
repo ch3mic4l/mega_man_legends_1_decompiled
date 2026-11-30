@@ -642,13 +642,13 @@ void St12_defer_record_48_free_1298(u8 *rec) {
     func_80031988(rec);
 }
 
-extern u32 D_80108B68[];
+extern u32 St12_tile_cube_handlers[];
 
 /* Dispatch the tile cube by f08. The state table waits on the event flag
  * and switches between the flattened and restored tile shapes. */
 void Stg_dispatch_tile_cube_state(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80108B68[obj->f08])(obj);
+    PS1_FN(StgFn, St12_tile_cube_handlers[obj->f08])(obj);
 }
 
 /* The record func_801272EC sets up (PS1-layout, offsets in the comments): +0x18 is a MATRIX whose rotation part is five words, +0x44 the PS1 address of a
@@ -673,7 +673,7 @@ PS1_LAYOUT(St05Cube, 0x48);
 void func_8002F9C4(u8 *, u8 *);
 u8 *Model_table_entry(u32, u32);
 /* f00 |= 6; func_8002F9C4(obj, obj + 3); the words m[0..4] = 0x1000, 0, 0x1000, 0, 0x1000; RotMatrixY(f0C << 10, m); f40 = 0x808080; f08++; f44 = PS1_A(Model_table_entry(f14, 0x10000)). Switch on f03 (0..3): stores eight words at offsets 0x0, 0x4, 0xC, 0x10, 0x18, 0x1C, 0x24, 0x28 (relative to the address held in f44), with a different constant set for each case.
- * Slot 0 of the tile cube's seven-entry handler table D_80108B68 (slots 1-4 wait, flatten, wait, restore; 5-6 no-ops). */
+ * Slot 0 of the tile cube's seven-entry handler table St12_tile_cube_handlers (slots 1-4 wait, flatten, wait, restore; 5-6 no-ops). */
 void Stg_tile_cube_init(StgRec *obj) {
     St05Cube *o = (St05Cube *)obj;
 
@@ -733,7 +733,7 @@ void Stg_tile_cube_init(StgRec *obj) {
 }
 
 /* When Map_cell_tile(&f38) equals Map_cell_tile(D_800B51C4) and Sce_flag_test(0x7B1) is non-zero: f0B = 0x18, f08++.
- * Slot 1 of the tile cube's handler table D_80108B68: waits until the player stands on the cube's tile with event 0x7B1 set. */
+ * Slot 1 of the tile cube's handler table St12_tile_cube_handlers: waits until the player stands on the cube's tile with event 0x7B1 set. */
 void Stg_tile_cube_wait_event_set(StgRec *obj) {
     s32 a = Map_cell_tile((s16 *)&obj->f38);
     s32 b = Map_cell_tile(D_800B51C4);
@@ -750,7 +750,7 @@ extern u8 D_80108B86[];
 extern u8 D_80108B87[];
 
 /* When f0B is non-zero: f0B--; the matrix at 0x18 is set by word stores (0x1C, 0x24 = 0; 0x18, 0x20, 0x28 = 0x1000), f20 = (f0B << 0xC) / 24, then RotMatrixY(signed byte at 0xC << 0xA, matrix at 0x18); then for i in 0..3, with prim = the word at 0x44 as a pointer + 0xC * i: prim[1], prim[3], prim[5] and prim[7] += D_80108B84[4i], D_80108B85[4i], D_80108B86[4i] and D_80108B87[4i]. When f0B is 0: f08++.
- * Slot 2 of the tile cube's handler table D_80108B68: flattens the cube over 24 frames (Y scale f0B/24) while shifting its colours. */
+ * Slot 2 of the tile cube's handler table St12_tile_cube_handlers: flattens the cube over 24 frames (Y scale f0B/24) while shifting its colours. */
 void Stg_tile_cube_flatten(StgRec *obj) {
     StgFx *fx = (StgFx *)obj;
     s32 i;
@@ -790,7 +790,7 @@ void Stg_tile_cube_flatten(StgRec *obj) {
 }
 
 /* When Map_cell_tile(&f38) equals Map_cell_tile(D_800B51C4) and Sce_flag_test(0x7B1) is 0: f0B = 0, f08++.
- * Slot 3 of the tile cube's handler table D_80108B68: waits until the player stands on the cube's tile with event 0x7B1 clear. */
+ * Slot 3 of the tile cube's handler table St12_tile_cube_handlers: waits until the player stands on the cube's tile with event 0x7B1 clear. */
 void Stg_tile_cube_wait_event_clear(StgRec *obj) {
     s32 tile;
 
@@ -802,7 +802,7 @@ void Stg_tile_cube_wait_event_clear(StgRec *obj) {
 }
 
 /* When f0B < 0x18: f0B++; the matrix at 0x18 is set by word stores (0x1C, 0x24 = 0; 0x18, 0x20, 0x28 = 0x1000), f20 = (f0B << 0xC) / 24, then RotMatrixY(signed byte at 0xC << 0xA, matrix at 0x18); then for i in 0..3, with prim = the word at 0x44 as a pointer + 0xC * i: prim[1], prim[3], prim[5] and prim[7] -= D_80108B84[4i], D_80108B85[4i], D_80108B86[4i] and D_80108B87[4i]. Otherwise: f08 = 1.
- * Slot 4 of the tile cube's handler table D_80108B68: raises the cube back over 24 frames (the reverse of Stg_tile_cube_flatten), then slot 1 again. */
+ * Slot 4 of the tile cube's handler table St12_tile_cube_handlers: raises the cube back over 24 frames (the reverse of Stg_tile_cube_flatten), then slot 1 again. */
 void Stg_tile_cube_restore(StgRec *obj) {
     StgFx *fx = (StgFx *)obj;
     s32 i;
@@ -841,10 +841,10 @@ void Stg_tile_cube_restore(StgRec *obj) {
     ((u8 *)obj)[8] = 1; /* PS1-layout */ /* through the byte pointer: via fx the store takes a0 instead of s0 */
 }
 
-/* Slot 5 of the tile cube table D_80108B68 returns without updating the record. */
+/* Slot 5 of the tile cube table St12_tile_cube_handlers returns without updating the record. */
 void Stg_idle_tile_cube_5(StgRec *unused) {}
 
-/* Slot 6 of the tile cube table D_80108B68 returns without updating the record. */
+/* Slot 6 of the tile cube table St12_tile_cube_handlers returns without updating the record. */
 void Stg_idle_tile_cube_6(StgRec *unused) {}
 
 /* Slot 0 of the model axes table D_80108B94 returns without updating the record. */

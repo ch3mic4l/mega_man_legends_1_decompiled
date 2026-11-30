@@ -173,7 +173,7 @@ s32 Stg_talk_npc_wait_select(StgRec *);
  * the turn is 0 and func_8003A13C() is 0, plays func_80053A08(0, 0x2A), func_800322A8(record, 8, 0), clears f09 and goes to
  * the next mode. 3: once mask 0x08000000 of D_80098A58 is clear, Camera_move_end_scene_restore() and next mode. 4: when
  * func_8003A13C() is 0 clears mask 0x40 of the player's byte +0xBD, ORs 2 into its f00 and returns to mode 1.
- * Slot 1 of the two-entry actor handler table D_80125168. */
+ * Slot 1 of the two-entry actor handler table St06_actor_slot_handlers. */
 void Stg_talk_npc_step(StgRec *r, s32 param2) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 turn;
@@ -371,18 +371,18 @@ void Stg_step_tilt_and_vertical_speed(StgRec *r) {
 }
 
 /* Per-frame entry of the rise-away NPC: copies pos, fix and rot to pos2, fix2 and rot2, then runs state f08 of its
- * table D_80125170 (slot 0 Stg_npc_rise_away_init, slot 1 Stg_npc_rise_away_step). */
+ * table St06_npc_rise_away_handlers (slot 0 Stg_npc_rise_away_init, slot 1 Stg_npc_rise_away_step). */
 void Stg_npc_rise_away_run(StgRec *rec) {
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
-    PS1_FN(StgFn, D_80125170[rec->f08])(rec);
+    PS1_FN(StgFn, St06_npc_rise_away_handlers[rec->f08])(rec);
 }
 
 /* Stg_talk_npc_setup(record); func_800322A8(record, 3, rand() & 3); Stg_set_slot01_flags(record, 1); Stg_set_slot2_flag(record, 0);
  * f46 (+0x46) = -0x10, f74 (+0x74) = 1, pos.y -= 0x50 with f20 (+0x20) = pos.y << 16, next mode f08, then
  * func_8001A050(0x109, &pos).
- * Slot 0 of the rise-away actor's two-entry state table D_80125170 (slot 1 Stg_npc_rise_away_step): starts it 0x50 up and rising, with the take-off sound 0x109 of the roaming NPC's mode 4. */
+ * Slot 0 of the rise-away actor's two-entry state table St06_npc_rise_away_handlers (slot 1 Stg_npc_rise_away_step): starts it 0x50 up and rising, with the take-off sound 0x109 of the roaming NPC's mode 4. */
 void Stg_npc_rise_away_init(StgRec *r) {
     u16 new_y;
     u8 next_mode; /* u8: u32 or s32 differ in 8 lines */
@@ -403,7 +403,7 @@ void Stg_npc_rise_away_init(StgRec *r) {
 
 /* When pos.y is below func_80048E6C(record) - 0x7D0 (compared as unsigned) calls func_80031824(record). Lowers f46 (+0x46) by 0x10 and, unless
  * Stg_npc_move_or_free(record, &lim_io) returns non-zero, calls func_80032488(record).
- * Slot 1 of the rise-away actor's two-entry state table D_80125170 (slot 0 Stg_npc_rise_away_init): speeds the rise up by 0x10 a frame and frees the record 0x7D0 above the ground. */
+ * Slot 1 of the rise-away actor's two-entry state table St06_npc_rise_away_handlers (slot 0 Stg_npc_rise_away_init): speeds the rise up by 0x10 a frame and frees the record 0x7D0 above the ground. */
 void Stg_npc_rise_away_step(StgRec *r) {
     u32 lim_io;
     u32 lim;

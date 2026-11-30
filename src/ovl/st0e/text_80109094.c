@@ -262,7 +262,7 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", Stg_watch_update);
  * 0x60 func_80031518, 0xE0 Pool_take_classE0_object allocate an object; when non-NULL it is filled from the entry and the
  * pair (entry index, object byte 1) is appended at D_80110CD8. After the loop it writes -1 and 0xFF at the current
  * pair slot, copies hdr->h2 to byte 0x1C and hdr->h0 to byte 0x1D, and sets f08 = 1.
- * Slot 2 of the watch record's state table D_80110538 (indexed by f08; slot 1 Stg_watch_update). */
+ * Slot 2 of the watch record's state table St0e_watch_handlers (indexed by f08; slot 1 Stg_watch_update). */
 void Stg_watch_spawn_list(StgRec *rec) {
     /* PS1-layout: the word +0x18 and the bytes 0x1C and 0x1D of the record */
     s32 i = 0;
@@ -353,10 +353,10 @@ void Stg_watch_spawn_list(StgRec *rec) {
     rec->f08 = 1;
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_801105D4 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St0e_spinning_object_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St0e_dispatch_spinning_object(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_801105D4[obj->f08])(obj);
+    PS1_FN(StgFn, St0e_spinning_object_handlers[obj->f08])(obj);
 }
 
 /* f00 |= 6, func_8002F9C4(rec, rec + 3), f40 = 0x02808080, the word at +0x4C = 0. When f03 == 0: 7 times
@@ -453,10 +453,10 @@ void Stg_dispatch_subtype(ObjHdr *h) {
     PS1_FN(StgFxFn, D_80110604[fx->f3])(fx);
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_80110624 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St0e_entry_object_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St0e_dispatch_entry_object(StgFx *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80110624[obj->f08])(obj);
+    PS1_FN(StgFn, St0e_entry_object_handlers[obj->f08])(obj);
 }
 
 extern s16 D_800C1CA4[];
@@ -914,10 +914,10 @@ void Stg_entry_object_wait_text_start_carry(StgRec *rec) {
     }
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_80110648 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St0e_burst_object_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St0e_dispatch_burst_object(StgFx *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80110648[obj->f08])(obj);
+    PS1_FN(StgFn, St0e_burst_object_handlers[obj->f08])(obj);
 }
 
 /* Init: matrix at +0x18 with diagonal 0x1000 and the rest of f1C..f34 cleared, halfwords at +0x30, +0x32, +0x34 =
@@ -1041,10 +1041,10 @@ void Stg_spawn_burst_square_and_finish(StgRec *rec) {
     func_8001A050(0x114, &rec->f38);
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_80110648 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St0e_burst_object_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St0e_dispatch_burst_object_b(StgFx *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80110648[obj->f08])(obj);
+    PS1_FN(StgFn, St0e_burst_object_handlers[obj->f08])(obj);
 }
 
 /* Subtype 3 of D_80110604, the table Stg_dispatch_subtype calls by an object's subtype byte f3 (0-2 the entry and
@@ -1448,10 +1448,10 @@ void Stg_dispatch_subtype_b(ObjHdr *h) {
     PS1_FN(StgFxFn, D_801106A0[fx->f3])(fx);
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_801106B0 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St0e_eighth_scale_actor_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St0e_dispatch_eighth_scale_actor(StgFx *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_801106B0[obj->f08])(obj);
+    PS1_FN(StgFn, St0e_eighth_scale_actor_handlers[obj->f08])(obj);
 }
 
 void St0e_step_eighth_scale_actor(StgRec *arg0);
@@ -1494,13 +1494,13 @@ void St0e_init_eighth_scale_actor(StgRec *rec) {
     St0e_step_eighth_scale_actor(rec);
 }
 
-/* Calls D_801106BC[f09](rec) as a StgFn, RotMatrixYXZ(SVECTOR at +0x2C, MATRIX at +0x18), then ScaleMatrix with a
+/* Calls St0e_eighth_scale_actor_mode_handlers[f09](rec) as a StgFn, RotMatrixYXZ(SVECTOR at +0x2C, MATRIX at +0x18), then ScaleMatrix with a
  * vector of three 0x200. */
 void St0e_step_eighth_scale_actor(StgRec *rec) {
     s32 scale[3];
     u8 *m;
 
-    PS1_FN(StgFn, D_801106BC[rec->f09])(rec);
+    PS1_FN(StgFn, St0e_eighth_scale_actor_mode_handlers[rec->f09])(rec);
     m = (u8 *)rec + 0x18; /* PS1-layout: the sub-record at +0x18 */
     RotMatrixYXZ((SVECTOR *)((u8 *)rec + 0x2C), (MATRIX *)m); /* PS1-layout: an SVECTOR over f2C and f30 */
     scale[0] = 0x200;
@@ -2569,9 +2569,9 @@ void Stg_fx_spawn_arc_burst(s32 kind, s32 idx, s32 count, s16 *pos, s32 start, s
     }
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_80110C10 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St0e_sparks_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St0e_dispatch_sparks(ObjHdr *hdr) {
-    PS1_FN(StgFn, D_80110C10[((StgRec *)hdr)->f08])(((StgRec *)hdr));
+    PS1_FN(StgFn, St0e_sparks_handlers[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
 /* One of the four 8-byte entries at 0x28 of the record (PS1-layout). */
@@ -2585,7 +2585,7 @@ typedef struct {
     s16 f6;
 } Stg5898Ent;
 PS1_LAYOUT(Stg5898Ent, 8);
-/* Slot 0 of the spark effect's state table (D_80110C10[0]; slot 1 Stg_fx_sparks_update): f08 = 1, clears f09, state,
+/* Slot 0 of the spark effect's state table (St0e_sparks_handlers[0]; slot 1 Stg_fx_sparks_update): f08 = 1, clears f09, state,
  * f0B and f0D..f0F, then seeds the four 8-byte sparks at +0x28 from rand(): byte 0 0..0x1F, byte 1 0..0xF, byte 2
  * (the lifetime) 1..0x40, byte 3 the f03 row's byte + 0..0x1F, byte 4 the row's halfword 2 (its low byte), halfword 6
  * the row's halfword 4 + 0..0x3F; the rows: D_80110C00. The same function as the st14 and st1a copies (identical asm). */
@@ -2686,12 +2686,12 @@ void Stg_fx_spark_line(StgSparkPt end, StgSparkPt start, u8 bright) {
     line->tpage = 0xE1000020;
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_80110C58 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St0e_vram_strip_scroll_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St0e_dispatch_vram_strip_scroll(ObjHdr *hdr) {
-    PS1_FN(StgFn, D_80110C58[((StgRec *)hdr)->f08])(((StgRec *)hdr));
+    PS1_FN(StgFn, St0e_vram_strip_scroll_handlers[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
-/* Slot 0 of the VRAM strip scroller's state table D_80110C58 (slot 1 Stg_vram_strip_scroll): f09 = 0, state = 0, f0B = 0, f08++. */
+/* Slot 0 of the VRAM strip scroller's state table St0e_vram_strip_scroll_handlers (slot 1 Stg_vram_strip_scroll): f09 = 0, state = 0, f0B = 0, f08++. */
 void Stg_vram_strip_scroll_init(StgRec *rec) {
     rec->f09 = 0;
     rec->state = 0;
@@ -2712,7 +2712,7 @@ extern St0eScrollRow D_80110C1C[];
 extern u32 D_80098934[];
 
 /* Texture scroll step: copy of st09 Stg_vram_strip_scroll (see there); functest st14_Stg_vram_strip_scroll runs all four.
- * Slot 1 of the scroll record's two-entry table D_80110C58: scrolls two VRAM texture strips by its phase while the row's scene flag is set. */
+ * Slot 1 of the scroll record's two-entry table St0e_vram_strip_scroll_handlers: scrolls two VRAM texture strips by its phase while the row's scene flag is set. */
 void Stg_vram_strip_scroll(StgRec *rec) {
     s32 row_index = rec->f03;
     s32 phase = rec->state;
@@ -2749,12 +2749,12 @@ void Stg_vram_strip_scroll(StgRec *rec) {
     else rec->state = (rec->state - D_80110C1C[row_index].step) & 0x3f;
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_80110C60 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St0e_zone_prompt_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St0e_dispatch_zone_prompt(ObjHdr *hdr) {
-    PS1_FN(StgFn, D_80110C60[((StgRec *)hdr)->f08])(((StgRec *)hdr));
+    PS1_FN(StgFn, St0e_zone_prompt_handlers[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
-/* Mode 0 of the Cardon prompt-zone trigger (D_80110C60, run by St0e_dispatch_zone_prompt): when D_800C1B62[0] is not 3 or all six zone
+/* Mode 0 of the Cardon prompt-zone trigger (St0e_zone_prompt_handlers, run by St0e_dispatch_zone_prompt): when D_800C1B62[0] is not 3 or all six zone
  * bits of D_800C1C84 are set (0x3F), goes to mode 2 (nothing left to prompt); otherwise mode 1 (St0e_select_prompt_zone through
  * St0e_dispatch_zone_prompt_phase) with f09, state and f0B cleared. St0e_select_prompt_zone repeats the same test. */
 void St0e_init_prompt_zone_trigger(StgRec *rec) {
