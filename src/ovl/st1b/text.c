@@ -466,10 +466,10 @@ void Flutter_setup_area_6_scene(StgRec *entry) {
     }
 }
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D928 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list Flutter_scene_07_area_07_spawns with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void St1b_spawn_list_set_FF_D12C_7(StgRec *obj) {
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_8010D928);
+        Scene_spawn_list(Flutter_scene_07_area_07_spawns);
         obj->f04 = 0xFF;
     }
 }
@@ -478,26 +478,26 @@ void St1b_spawn_list_set_FF_D12C_7(StgRec *obj) {
  * D_8010D12C word 8, D_8010D150 word 8, D_8010D174 word 8, D_8010D198 word 8. */
 void Flutter_step_area_08_idle(StgRec *unused) {}
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D8C8 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list Flutter_scene_07_area_08_spawns with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void St1b_spawn_list_set_FF_D150_0(StgRec *obj) {
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_8010D8C8);
+        Scene_spawn_list(Flutter_scene_07_area_08_spawns);
         obj->f04 = 0xFF;
     }
 }
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D8E8 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list Flutter_scene_08_area_01_spawns with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void St1b_spawn_list_set_FF_D150_1(StgRec *obj) {
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_8010D8E8);
+        Scene_spawn_list(Flutter_scene_08_area_01_spawns);
         obj->f04 = 0xFF;
     }
 }
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D908 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list Flutter_scene_08_area_02_spawns with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void St1b_spawn_list_set_FF_D150_2(StgRec *obj) {
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_8010D908);
+        Scene_spawn_list(Flutter_scene_08_area_02_spawns);
         obj->f04 = 0xFF;
     }
 }
@@ -534,10 +534,10 @@ void Stg_area_step_mark_done(StgRec *obj) {
     }
 }
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D928 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list Flutter_scene_07_area_07_spawns with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void St1b_spawn_list_set_FF_D174_7(StgRec *obj) {
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_8010D928);
+        Scene_spawn_list(Flutter_scene_07_area_07_spawns);
         obj->f04 = 0xFF;
     }
 }
