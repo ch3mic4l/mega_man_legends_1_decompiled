@@ -2749,12 +2749,12 @@ void Stg_vram_strip_scroll(StgRec *rec) {
     else rec->state = (rec->state - D_80110C1C[row_index].step) & 0x3f;
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_80110C60 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St0e_zone_prompt_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St0e_dispatch_zone_prompt(ObjHdr *hdr) {
-    PS1_FN(StgFn, D_80110C60[((StgRec *)hdr)->f08])(((StgRec *)hdr));
+    PS1_FN(StgFn, St0e_zone_prompt_handlers[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
-/* Mode 0 of the Cardon prompt-zone trigger (D_80110C60, run by St0e_dispatch_zone_prompt): when D_800C1B62[0] is not 3 or all six zone
+/* Mode 0 of the Cardon prompt-zone trigger (St0e_zone_prompt_handlers, run by St0e_dispatch_zone_prompt): when D_800C1B62[0] is not 3 or all six zone
  * bits of D_800C1C84 are set (0x3F), goes to mode 2 (nothing left to prompt); otherwise mode 1 (St0e_select_prompt_zone through
  * St0e_dispatch_zone_prompt_phase) with f09, state and f0B cleared. St0e_select_prompt_zone repeats the same test. */
 void St0e_init_prompt_zone_trigger(StgRec *rec) {

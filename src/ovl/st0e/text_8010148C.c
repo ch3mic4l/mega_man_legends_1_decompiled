@@ -2520,10 +2520,10 @@ void Stg_floater_collect(StgRec *rec) {
     }
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_801103FC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table Stg_leaper_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St0e_dispatch_leaper(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_801103FC[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_leaper_handlers[obj->f08])(obj);
 }
 
 /* Init: the halfwords f54, f58, f48, f46, f44, f50, f4E and f4C = 0; f00 |= 6; func_8002F9C4(rec, 0); Chase_init(rec + 0xD8, 9, -0x60); f78 = the address of D_80110408; f74 = 0;
@@ -3649,12 +3649,12 @@ void St0e_step_hit_swing_decay(StgRec *rec) {
     rec->f54 = (rec->f54 - rec->f4C) & 0xFFF;
 }
 
-/* Calls D_801104EC[f08](rec); RotMatrixYXZ(the rotation at 0x54, the matrix at 0x8C); ScaleMatrix(matrix, (0x1000, 0x1000, 0x1000)). */
+/* Calls St0e_tilting_object_handlers[f08](rec); RotMatrixYXZ(the rotation at 0x54, the matrix at 0x8C); ScaleMatrix(matrix, (0x1000, 0x1000, 0x1000)). */
 void St0e_step_and_build_rotation(StgRec *rec) {
     s32 scale[3];
     u8 *m;
 
-    PS1_FN(StgFn, D_801104EC[rec->f08])(rec);
+    PS1_FN(StgFn, St0e_tilting_object_handlers[rec->f08])(rec);
     m = (u8 *)rec + 0x8C; /* PS1-layout: the sub-record at +0x8C */
     RotMatrixYXZ((SVECTOR *)&((StgMove *)rec)->rot, (MATRIX *)m);
     scale[0] = 0x1000;
