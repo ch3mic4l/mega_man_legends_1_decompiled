@@ -143,7 +143,7 @@ void St0a_cue_free_scene_actors_spawn_three(StgRec *arg0);
 void St0a_step_scene_player_mode_30_cue(StgRec *arg0);
 void St0a_cue_message_28_then_player_mode_81(StgRec *arg0);
 typedef void StgU8Fn(u8 *);
-extern u32 D_801158F4[];
+extern u32 Stg_hopper_handlers[];
 void Stg_run_state_clear_f35C(ObjHdr *arg0);
 void Stg_actor_shadow_release(u8 *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
@@ -412,7 +412,7 @@ void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 s32 Stg_talk_npc_wait_select(StgRec *);
 
 /* Per-frame update, state in f08. 0: Stg_talk_npc_setup (record), advance. 1: when Stg_talk_npc_wait_select (record) is nonzero, advance. 2: the signed delta from func_80031BEC (pos, player pos, f56, f64) is added to f56 (& 0xFFF); when the delta's low 16 bits are 0 and func_8003A13C () is 0: func_80053A08 (0, 0x2A), func_800322A8 (record, 8, 0), f09 = 0, advance. 3: when mask 0x08000000 of D_80098A58 is clear: Camera_move_end_scene_restore (), advance. 4: when func_8003A13C () is 0: mask 0x40 cleared in the player's fBD, mask 2 set in the player's f00, f08 = 1. Every frame ends with func_80051B68 (record, 1, -1, 0).
- * Slot 1 of the two-entry actor handler table D_80116128. */
+ * Slot 1 of the two-entry actor handler table Stg_actor_slot_handlers. */
 void Stg_talk_npc_step(StgRec *r) {
     PL_WORK *pl;
     s32 delta;

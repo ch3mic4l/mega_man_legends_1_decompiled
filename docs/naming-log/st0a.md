@@ -183,3 +183,5 @@ Resolved the competing single-copy proposal rows using their bodies and dispatch
 - `Stg_near_mode5_run` uses `Stg_near_mode5_step_handlers`. The sub.cnt selector dispatches the actor. Named slots include [0] Stg_near_mode5_face_begin, [1] Stg_near_mode5_face_track, [2] Stg_near_mode5_face_end.
 - `Stg_near_mode6_run` uses `Stg_near_mode6_step_handlers`. The sub.cnt selector dispatches the actor. Named slots include [0] Stg_near_mode6_begin, [1] Stg_near_mode4_face_track, [2] Stg_near_mode4_face_anim_wait, [3] Stg_near_mode4_face_end.
 - `Stg_near_mode8_run` uses `Stg_near_mode8_step_handlers`. The sub.cnt selector dispatches the actor. Named slots include [0] Stg_near_mode8_face_begin, [1] Stg_near_mode8_face_track, [2] Stg_near_mode8_face_end.
+- `Stg_actor_slot_run` uses `Stg_actor_slot_handlers`. The f03 selector dispatches the actor. Named slots include [0] Stg_roaming_npc_step, [1] Stg_talk_npc_step.
+- `Stg_run_state_clear_f35C` uses `Stg_hopper_handlers`. The f08 selector dispatches the actor. Named slots include [0] Stg_hopper_init, [1] Stg_actor_shadow_step, [2] Stg_actor_shadow_release.
