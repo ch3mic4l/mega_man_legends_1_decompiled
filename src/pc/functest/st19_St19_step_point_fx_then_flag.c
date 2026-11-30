@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FAKEMATCH `St19_step_point_fx_then_flag(rec)` of the st19 overlay (src/ovl/st19/text.c; the C symbol of the PC build is st19__St19_step_point_fx_then_flag): the idle step of a record
+/* Equivalence test of the FUNCTIONAL `St19_step_point_fx_then_flag(rec)` of the st19 overlay (src/ovl/st19/text.c; the C symbol of the PC build is st19__St19_step_point_fx_then_flag): the idle step of a record
  * with fA7 (the signed byte 0xA7) == -1. The asm (440 bytes), s0 = the record:
  *   - fA7 != -1: nothing. Else if the byte 0x36A is 0: func_8001A050(0x1B5, rec + 0x14) and the byte = 1.
  *   - the halfword f35E != 0: when (f35E & 3) == 0 (the sign-extended halfword): i = (byte 0x360 & 7) * 10, slot = byte D_80117B84[i], the 8 bytes D_80117B86[i..i+7] are copied (unaligned) to
