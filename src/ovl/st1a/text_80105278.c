@@ -1142,10 +1142,10 @@ s32 MainGate_draw_screen_fade(s32 mode) {
     return done;
 }
 
-extern u32 D_801315C0[];
+extern u32 St1a_wandering_actor_states[];
 
 /* The per-frame step (ObjCall) of the hopping +0x328 actor: copies fAC to fAD and pos, fix and rot to their previous copies,
- * sets the colour f15E = 0x4210 and a random f32A (rand()), runs the outer handler st1a D_801315C0[f08] (init, modes, ...), then restarts
+ * sets the colour f15E = 0x4210 and a random f32A (rand()), runs the outer handler st1a St1a_wandering_actor_states[f08] (init, modes, ...), then restarts
  * the animation (func_800322A8) when fAC changed, else steps it (func_80032488). With f00 mask 2 it draws (func_8002C8CC, 0x30,
  * 0x200); with f00 mask 1 and group flag 4 it copies the 8 bytes at +0x180 to +0x334 and calls func_800341BC (0x50) from there.
  * The hit word +0x33C is cleared every frame. */
@@ -1158,7 +1158,7 @@ void Stg_actor_frame_update(ObjHdr *h) {
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     obj->f15E = 0x4210;
     obj->f32A = rand();
-    PS1_FN(StgFn, D_801315C0[obj->f08])(obj);
+    PS1_FN(StgFn, St1a_wandering_actor_states[obj->f08])(obj);
     grp = (StgGrp328 *)((u8 *)obj + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
     if (obj->fAD != *(u8 *)&obj->fAC) {
         func_800322A8((u8 *)obj, *(u8 *)&obj->fAC, 0);
@@ -1242,7 +1242,7 @@ void Stg_actor_setup(StgRec *rec) {
 }
 
 /* The mode wrapper of the hopping +0x328 actor (outer handler f08 = 1): group flag 0x10 = func_8003648C finds the +0x34C record in
- * contact (never with f03 mask 0x20); group flag 2 runs Stg_actor_take_hit; then the mode st1a D_801315CC[f09]. When the mode sets group
+ * contact (never with f03 mask 0x20); group flag 2 runs Stg_actor_take_hit; then the mode st1a St1a_wandering_actor_modes[f09]. When the mode sets group
  * flag 1 ("done"): mode 1 returns to f0E; mode 6 goes to 5 (Stg_bounce_update) when f6E < 0x33; else mode 9 with flag 0x10, or
  * Stg_turn_pick_weighted. Counts +0x35C, +0x35E and +0x332 down to 0; with group flag 0x40 counts +0x360 and, below 0, starts an
  * effect (func_80031618, kind 5, at pos), calls func_80031824 and Stage_pickup_drop_row (with +0x32E) and plays sound 0xA1 (the death
@@ -1259,7 +1259,7 @@ void Stg_actor_mode_update(StgRec *rec) {
     if (group->f00 & 2) {
         Stg_actor_take_hit(rec);
     }
-    PS1_FN(StgFn, D_801315CC[rec->f09])(rec); /* NEEDED (formlint): reread rec->f09 x2 cached in a new local of the field's own type: 24 differing lines. */
+    PS1_FN(StgFn, St1a_wandering_actor_modes[rec->f09])(rec); /* NEEDED (formlint): reread rec->f09 x2 cached in a new local of the field's own type: 24 differing lines. */
     if (group->f00 & 1) {
         switch (rec->f09) {
         case 1:
@@ -1370,7 +1370,7 @@ block_16:
     }
 }
 
-/* Mode 1 of the hopping +0x328 actor (entry 1 of its f09 table st1a D_801315CC): turns to face the player. State 0 sets the turn limit
+/* Mode 1 of the hopping +0x328 actor (entry 1 of its f09 table st1a St1a_wandering_actor_modes): turns to face the player. State 0 sets the turn limit
  * f66 = |func_80031BEC(pos, player, f56, 0x800)| >> 3 (an eighth of the angle to the player) and the counter +0x32C = 8; each
  * frame then turns f56 toward the player by at most f66 (the step kept at +0x36C) and counts down, setting group flag 1
  * ("mode done") once the counter is below 0. Wander walk and the approach send here after a wall or a height step. */

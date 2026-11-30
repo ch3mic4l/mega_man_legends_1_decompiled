@@ -17,6 +17,18 @@ import configure_pc  # noqa: E402
 import jobs  # noqa: E402
 
 
+def test_data_elfs_share_gensyms_inputs_and_exclude_logo(tmp_path):
+    game = ["src/main/game.c", "src/ovl/st02/text.c", "src/ovl/st01/text.c", "src/ovl/st02/other.c"]
+    assert configure_pc.data_elfs(tmp_path, "build/test/main.elf", game) == [
+        "build/test/main.elf", "build/test/ovl/st01.elf", "build/test/ovl/st02.elf"]
+    for rel in [*game, "src/logo/game.c", "src/pc/runtime/core.c"]:
+        path = tmp_path / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.touch()
+    assert configure_pc.data_elfs(tmp_path) == [
+        "build/us/main.elf", "build/us/ovl/st01.elf", "build/us/ovl/st02.elf"]
+
+
 def unwrap(text):
     """Ninja text with every `$`+newline continuation joined: ninja_syntax wraps a long line at a space as ` $` and goes on
     with an indent (4 spaces on a build line, 6 in a rule's or an edge's variable), so a command or an edge matched as one

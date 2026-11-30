@@ -94,7 +94,7 @@ their copies typed. Not yet converted: the MATCHING `func_8010B374` family (st0a
 take `&((St14BossRec *)rec)->work` at the access. `St14_boss_apply_hits` was measured in
 [the typed record trials](hard/hard-m7-typefields2.md) and remains FUNCTIONAL in this pass.
 
-The scratchpad +0x5C table `D_80114634[0x17]` selects the boss through `D_801144F0[0]` and `func_8010E9DC`.
+The scratchpad +0x5C table `St14_pool_40_handler_rows[0x17]` selects the boss through `D_801144F0[0]` and `func_8010E9DC`.
 The main dispatcher `Actor_step_pool_40` and the allocator `Pool_take_class40_actor` both use 0x5A4-byte `D_800C3580` slots.
 The gate word at +0x574 fits within the boss type's 0x578-byte extent.
 
@@ -186,7 +186,7 @@ is only honest when every handler of that kind uses the bytes that way: read the
 ## st0e kinds 0 and 7: the turning gate and the child link (m7-castread1, lane6)
 
 - `StgChildLinkRec` (0x4C, shared: st0e, st13, st14): kind 7 of st0e `D_80110604` (update `func_8010B810`, states `D_8011068C`; st13
-  `D_801177A8`, st14 `D_80115568`). State 0 `Stg_obj_init_child` stores the new child's address at 0x48 as one word; state 1
+  `D_801177A8`, st14 `St14_switch_gate_states`). State 0 `Stg_obj_init_child` stores the new child's address at 0x48 as one word; state 1
   (`func_8010B9D0` and copies, FAKEMATCH(D7)) reads `child` and sets the child's f08.
 - `StgTurnGateRec` (0x38, shared: st0e, st13, st14): kind 0 of st0e `D_80110604` (`func_80109DB0` runs `D_80110624[f08]`; state 1
   `func_8010A228` runs `D_80110630[f09]`), an actor of the 0x50-byte `D_800BF118` pool. `StgTurnGate2C gate` at 0x2C: `u32 ground_y`,
@@ -201,7 +201,7 @@ is only honest when every handler of that kind uses the bytes that way: read the
 0x180..0x2C7 with 24 `SVECTOR` entries and opaque remainder, and 0x500 with `StgTabRec script`.
 The init writes entries 0..23 and sets entry 21's brightness bit; offset assertions cover the last
 brightness halfword (0x23E) and script (0x500), with total extent 0x514. The st14 scratchpad +0x5C
-table `D_80114634[5]` selects the row at 0x801144CC; subkind 6 selects `Stg_title_controller_run`,
+table `St14_pool_40_handler_rows[5]` selects the row at 0x801144CC; subkind 6 selects `Stg_title_controller_run`,
 whose state 0 selects `Stg_title_controller_init`. `Actor_step_pool_40` supplies 0x5A4-byte slots.
 The accesses use form 2. The init is FAKEMATCH(D7): its script address survives two calls for one
 use; forming it at its use gives 16 differing lines / 236 B against 252 B. The registered
@@ -215,7 +215,7 @@ The gunner region has named 0x350/0x354 words, a 16-byte chase record (Chase_ini
 writes offsets 6, 7 and 15), ground word at 0x3A8 and heading/countdown halfwords
 at 0x3AC/0x3AE; the record extent 0x3B8 also includes the byte written at 0x3B4.
 The class-0x20 dispatch selects `Stg_gunner_run` at kind 0x57 and then initializer
-slot 0 of `D_80114DC0`. Its 0x3C0-byte pool slot covers the declared record.
+slot 0 of `Subcity_gunner_handlers`. Its 0x3C0-byte pool slot covers the declared record.
 The init uses form 2 and is FAKEMATCH(D7), retaining its registered fixture: moving
 the timer assignment to its declaration misses 7 lines; eliminating the pointer
 misses 21 (344 vs 356 B). The st1a copy now uses the same owning layout and
@@ -236,7 +236,7 @@ is the linked class-0x20 actor; slots 1..4 are the four effect records. The
 allocation-failure path decrements i=0 to -1 and reads slot i+1=0, within that
 same declared array. `*(slots + i + 1)` matches; indexing `slots[i+1]` misses
 three linked operand-order lines. Kind 0x0E dispatches through
-`Stg_actor_with_children_frame` and `D_80114C7C[0]` to this initializer;
+`Stg_actor_with_children_frame` and `Subcity_actor_with_children_handlers[0]` to this initializer;
 `Actor_step_pool_20` supplies 0x3C0-byte slots. Its `St1dChildSpawnRow` is the
 20-byte descriptor shape (D_80113FC0 through D_80113FFC: three stored rows);
 position and fixed-position copies use the existing `StgMove` view. The

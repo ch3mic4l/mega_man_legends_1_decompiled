@@ -26,24 +26,24 @@ void func_80031988(u8 *arg0);
 void St17_finish_entry_setup_idle(void);
 extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
-extern u32 D_8011AEA4[];
+extern u32 St17_area_handler_rows[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
 void St17_step_air_battle_area_00_idle(StgRec *arg0);
 void St17_step_air_battle_area_01_idle(StgRec *arg0);
 void St17_step_air_battle_area_02_idle(StgRec *arg0);
-extern u32 D_8011AEE4[];
+extern u32 St17_axis_motion_phases[];
 void St17_dispatch_axis_motion_phase(ObjHdr *arg0);
 void Stg_set_f89_low6(StgRec89 *arg0, s32 arg1);
-extern u32 D_8011AF14[];
+extern u32 St17_spark_group_kinds[];
 void Stg_spark_class_run(ObjHdr *arg0);
-extern u32 D_8011B028[];
+extern u32 St17_timed_model_animation_phases[];
 void St17_dispatch_timed_model_animation_phase(ObjHdr *arg0);
 void Stg_particle_start(StgRec *arg0);
 void St17_defer_record_48_free_532C(StgRec *arg0);
-extern u32 D_8011B0AC[];
+extern u32 St17_particle_states[];
 void Stg_particle_emitter_run(ObjHdr *h);
-extern u32 D_8011B4FC[];
+extern u32 St17_effect_row_kinds[];
 void St17_effect_rows_run(ObjHdr *arg0);
 extern u32 D_8011B5A4[];
 void Stg_start_first_script_cursor(void *arg0, StgInitA *arg1, s32 arg2);
@@ -69,15 +69,15 @@ extern u32 D_8011BA68[];
 void Stg_start_first_script_cursor_f(void *arg0, StgInitA *arg1, s32 arg2);
 extern u32 D_8011BA90[];
 void Stg_start_second_script_cursor_f(void *arg0, StgInitB *arg1, s32 arg2);
-extern u32 D_8011BCD4[];
+extern u32 St17_group_orbit_actor_states[];
 void St17_dispatch_group_orbit_actor(ObjHdr *arg0);
-extern u32 D_8011BD08[];
+extern u32 St17_orbit_approach_states[];
 void Stg_dispatch_state(StgRec *arg0);
-extern u32 D_8011BD1C[];
+extern u32 St17_orbit_vertical_states[];
 void Stg_dispatch_state_b(StgRec *arg0);
 void St17_step_cursor_effect_group_and_anim(StgRec *arg0);
 void St17_descender_tick_anim_pose_yxz(StgRec *h, s32 *arg1);
-extern u32 D_8011C0E0[];
+extern u32 St17_homing_shot_states[];
 void Stg_dispatch_homing_shot_state(ObjHdr *arg0);
 void Stg_idle_homing_shot_2(StgRec *arg0);
 void Stg_play_sound_144_at_pos(StgRec *arg0);
@@ -86,30 +86,30 @@ void Stg_idle_homing_shot_sound_0(StgRec *arg0);
 void Stg_homing_shot_delayed_sound_142(StgRec *arg0);
 void St17_spawn_kind5_effect_at_pos_03F4(StgRec *arg0);
 void St17_spawn_kind5_effect_at_pos_0414(StgRec *arg0);
-extern u32 D_8011C104[];
+extern u32 St17_sprite_drop_states[];
 void Stg_sprite_drop_run(ObjHdr *arg0);
 void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
 void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
-extern u32 D_8011C128[];
+extern u32 St17_homing_orb_states[];
 void St17_dispatch_homing_orb(ObjHdr *arg0);
-extern u32 D_8011C250[];
+extern u32 St17_spark_emission_kinds[];
 void Stg_dispatch_subtype(ObjHdr *arg0);
-extern u32 D_8011C288[];
+extern u32 St17_flash_and_sphere_kinds[];
 void Stg_dispatch_subtype_b(ObjHdr *arg0);
-extern u32 D_8011C290[];
+extern u32 St17_screen_flash_states[];
 void St17_dispatch_screen_flash(StgFx *arg0);
 void St17_wait_for_screen_flash(StgRec *effect);
-extern u32 D_8011C2B0[];
+extern u32 St17_timed_sphere_states[];
 void St17_dispatch_timed_sphere_effect(StgFx *arg0);
-extern u32 D_8011C588[];
+extern u32 St17_anim_handlers[];
 void Stg_anim_run(ObjHdr *arg0);
 s32 Stg_anim_advance(StgAnim *a);
 void Stg_anim_palette_step(StgAnim *);
 void Stg_anim_update(StgRec *arg0);
 void func_80114D30(void);
-extern u32 D_8011C620[];
+extern u32 St17_entry_variant_states[];
 void St17_dispatch_entry_variant(ObjHdr *arg0);
-extern u32 D_8011C63C[];
+extern u32 St17_air_battle_subtypes[];
 void Stg_dispatch_subtype_c(StgRec *arg0);
 void St17_defer_record_24_free_5014(StgRec *arg0);
 void Cd_enqueue_2(s32, s32, s32);
@@ -823,12 +823,12 @@ s32 Stg_health_bar_lock_if_alive(void) {
     return 0;
 }
 
-extern u32 D_8011C648[];
+extern u32 St17_record_scroll_subtypes[];
 
-/* Calls the handler that the table D_8011C648 holds at index f3, with the record. */
+/* Calls the handler that the table St17_record_scroll_subtypes holds at index f3, with the record. */
 void Stg_dispatch_subtype_d(ObjHdr *h) {
     StgFx *fx = (StgFx *)h;
-    PS1_FN(StgFxFn, D_8011C648[fx->f3])(fx);
+    PS1_FN(StgFxFn, St17_record_scroll_subtypes[fx->f3])(fx);
 }
 
 extern s16 D_800C1C86[];
@@ -890,12 +890,12 @@ void St17_undo_record_scroll_and_free(StgFx *fx) {
     func_800319F4((u8 *)fx);
 }
 
-extern u32 D_80121230[];
+extern u32 St17_cd_scene_phases[];
 
-/* Runs the handler of a stage record: calls the function that the table D_80121230 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
+/* Runs the handler of a stage record: calls the function that the table St17_cd_scene_phases holds at the record's byte f04 (offset 0x04), with the record as its argument. */
 /* Calls this record's f04-indexed table entry with the record. */
 void Stg_dispatch_f04(StgRec *obj) {
-    PS1_FN(StgFn, D_80121230[obj->f04])(obj);
+    PS1_FN(StgFn, St17_cd_scene_phases[obj->f04])(obj);
 }
 
 extern u8 D_800BBA90;
@@ -1566,12 +1566,12 @@ void St17_copy_title_record_entry(s32 selection_index, s32 entry_index) {
     *(u16 *)(D_800BBA94 + 0x1E + record_offset) = *(u16 *)(D_801219C8 + selection_offset + 4); /* PS1-layout */
 }
 
-extern u32 D_80121A38[];
+extern u32 St17_scene_data_03_phases[];
 
-/* Calls the handler at index f04 of the table D_80121A38 with the record. */
+/* Calls the handler at index f04 of the table St17_scene_data_03_phases with the record. */
 /* Calls this record's f04-indexed table entry with the record. */
 void Stg_dispatch_f04_b(StgRec *obj) {
-    PS1_FN(StgFn, D_80121A38[obj->f04])(obj);
+    PS1_FN(StgFn, St17_scene_data_03_phases[obj->f04])(obj);
 }
 
 extern u8 D_80121A44[];
@@ -2148,12 +2148,12 @@ void St17_step_player_byte_script_pair(PL_WORK *player) {
     player->f169 = voice->cur2;
 }
 
-extern u32 D_80121FDC[];
+extern u32 St17_scene_data_06_phases[];
 
-/* Runs the handler of a stage record: calls the function that the table D_80121FDC holds at the record's byte f04 (offset 0x04), with the record as its argument. */
+/* Runs the handler of a stage record: calls the function that the table St17_scene_data_06_phases holds at the record's byte f04 (offset 0x04), with the record as its argument. */
 /* Calls this record's f04-indexed table entry with the record. */
 void Stg_dispatch_f04_c(StgRec *obj) {
-    PS1_FN(StgFn, D_80121FDC[obj->f04])(obj);
+    PS1_FN(StgFn, St17_scene_data_06_phases[obj->f04])(obj);
 }
 
 extern u8 D_80121FE8[];

@@ -201,7 +201,7 @@ void MainGate_step_kind_13_scene_10_anim_15(StgRec *h, StgRec *owner) {
 extern u32 D_80132BD4[];
 typedef void StgFnRecRec(StgRec *, StgRec *);
 
-/* Handler of the table D_80132C18 (StgFnSub shape: record and sub-record): when D_80132BD4 has an entry for the stage
+/* Handler of the table St1a_kind_13_variant_0_states (StgFnSub shape: record and sub-record): when D_80132BD4 has an entry for the stage
  * D_800C4C51, saves the previous position, fixed-point position and rotation, runs that entry with the sub-record,
  * then MainGate_step_kind_13_script_pair, and calls func_8002C8CC with 0x64 and 0x200. */
 void MainGate_step_kind_13_scene_indexed_mode(void *h, void *owner) {
@@ -219,11 +219,11 @@ void MainGate_step_kind_13_scene_indexed_mode(void *h, void *owner) {
     }
 }
 
-/* Calls the function at D_80132C18[f08] with (rec, &rec->f4E0); unused is unused. */
+/* Calls the function at St1a_kind_13_variant_0_states[f08] with (rec, &rec->f4E0); unused is unused. */
 void MainGate_step_kind_13_variant_0(void *record, void *unused) {
     StgRec *r = (StgRec *)record;
 
-    PS1_FN(StgFnSub, D_80132C18[r->f08])(record, &r->f4E0);
+    PS1_FN(StgFnSub, St1a_kind_13_variant_0_states[r->f08])(record, &r->f4E0);
 }
 
 /* Initializes the actor, sets the owner's states to 4 and 7, and starts animation 0x16.
@@ -263,20 +263,20 @@ void MainGate_step_kind_13_variant_1_scene_cues(void *record, void *owner) {
     func_80032488(record);
 }
 
-/* Calls the function at D_80132C20[f08] with (rec, &rec->f4E0), then MainGate_step_kind_13_script_pair(rec, the PS1
+/* Calls the function at St1a_kind_13_variant_1_states[f08] with (rec, &rec->f4E0), then MainGate_step_kind_13_script_pair(rec, the PS1
  * address of owner). */
 void MainGate_step_kind_13_variant_1(void *h, void *owner) {
     StgRec *record = (StgRec *)h;
 
-    PS1_FN(StgFnSub, D_80132C20[record->f08])(record, &record->f4E0);
+    PS1_FN(StgFnSub, St1a_kind_13_variant_1_states[record->f08])(record, &record->f4E0);
     MainGate_step_kind_13_script_pair(record, PS1_A(owner));
 }
 
-/* Calls the function at D_80132C28[f03] with (rec, &rec->f4E0). */
+/* Calls the function at St1a_kind_13_variants[f03] with (rec, &rec->f4E0). */
 void MainGate_step_kind_13_actor(ObjHdr *h) {
     StgRec *record = (StgRec *)h;
 
-    PS1_FN(StgFnSub, D_80132C28[record->f03])(record, &record->f4E0);
+    PS1_FN(StgFnSub, St1a_kind_13_variants[record->f03])(record, &record->f4E0);
 }
 
 /* The 0x14-byte block initialised by Stg_scene_synced_actor_init: f02 selects the
@@ -291,7 +291,7 @@ typedef struct {
 PS1_LAYOUT(StgAnimCursorBlock, 0x14);
 
 /* Copies pos, fix and rot to pos2, fix2 and rot2 and fAD = fAC. Calls the function at
- * D_80132C30[f08] with (rec, D_800C4C48, f4E0), then St1a_step_model_row_script_pair_rows_0D_0F(rec, f4E0). When fAC != fAD
+ * St1a_scene_synced_actor_states[f08] with (rec, D_800C4C48, f4E0), then St1a_step_model_row_script_pair_rows_0D_0F(rec, f4E0). When fAC != fAD
  * it calls func_800322A8(rec, fAC, the halfword f02 of the sub-record), else func_80032488(rec).
  * When the byte at +0x12 of the sub-record is nonzero, calls func_8002C8CC(rec, 0x80, 0x200, 0). D_8012D600[1]: class-0x40 kind 0x13, sub 1. */
 void MainGate_step_kind_13_sub_1_actor(ObjHdr *header) {
@@ -307,7 +307,7 @@ void MainGate_step_kind_13_sub_1_actor(ObjHdr *header) {
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     obj->fAD = obj->fAC;
     cursor_block = (StgAnimCursorBlock *)obj->f4E0;
-    PS1_FN(StgFnArgs, D_80132C30[obj->f08])(obj, D_800C4C48, cursor_block);
+    PS1_FN(StgFnArgs, St1a_scene_synced_actor_states[obj->f08])(obj, D_800C4C48, cursor_block);
     St1a_step_model_row_script_pair_rows_0D_0F(obj, cursor_block);
     anim_id = obj->fAC;
     if (anim_id != obj->fAD) {
@@ -324,7 +324,7 @@ void MainGate_step_kind_13_sub_1_actor(ObjHdr *header) {
  * fAD to 0xFF and the first two halfwords of the init block to 0, runs the two init calls Stg_start_first_script_cursor_f / Stg_start_second_script_cursor_f on the
  * block, then splits on f03: 0 gives colour 0x421, fAC 1, init byte 0x12 = 0 and state f08 = 1; otherwise colour 0x4210, fAC 0,
  * byte 0x12 = 1 and f08 = 2. Ends with f09, state and f0B cleared. rec: the object; scene: unused (the scene record); block: its
- * 0x14-byte init block (StgAnimCursorBlock). D_80132C30[0]; Stg_step_scene_synced_actor is [1]. */
+ * 0x14-byte init block (StgAnimCursorBlock). St1a_scene_synced_actor_states[0]; Stg_step_scene_synced_actor is [1]. */
 void Stg_scene_synced_actor_init(StgRec *rec, void *scene, void *block) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
@@ -666,7 +666,7 @@ void Stg_step_scene_synced_actor(StgRec *record, void *scene_data, void *sub_dat
 }
 
 /* The scene synced actor state table selects this empty callback.
- * D_80132C30 word 2. */
+ * St1a_scene_synced_actor_states word 2. */
 void Stg_step_scene_synced_actor_state_02_idle(StgRec *unused, void *unused1, void *unused2) {}
 
 /* Sets fE = 0, fC = 0, fD = -1 and f04 = D_80132D38[script_index] on the init record cursor. */
@@ -741,7 +741,7 @@ void St1a_step_model_row_script_pair_rows_0D_0F(StgRec *rec, void *cursors) {
     sequence_pair->prev2 = sequence_pair->cur2;
 }
 
-extern u32 D_80132DA0[];
+extern u32 St1a_foe_states[];
 extern s16 D_800B521E;
 /* The head of the sub-record at 0x440 (PS1-layout): `flags.w` is the packed view of the flags halfword (+0x440) and the random
  * halfword (+0x442, `s->f02 = rand()` in Stg_foe_step_combat_actor), read whole; `flags.h` is the flags halfword written alone. Word +0x18. */
@@ -756,14 +756,14 @@ typedef struct {
 PS1_LAYOUT(StgFoeFlags, 0x1C);
 
 
-/* Per-frame handler of class-0x40 kind 0x13 sub 2 (D_8012D600[2]): runs the state handler D_80132DA0[f08], then, while the
+/* Per-frame handler of class-0x40 kind 0x13 sub 2 (D_8012D600[2]): runs the state handler St1a_foe_states[f08], then, while the
  * halfword at +0x4BA is below 2, sets flag 0x200 of the sub-record if D_800B521E <= 0 (also arming +0x4BA/+0x4B8 and
  * sound 0x1E9 when mask 0x10200 of the packed word is clear: flag 0x200 and the low bit of the random halfword), else clears
  * it. Always clears sub word +0x18. */
 void MainGate_step_kind_13_sub_2_actor(ObjHdr *h) {
     StgFoeFlags *sub; /* the 0x440 sub-record, taken after the state handler */
 
-    PS1_FN(StgFn, D_80132DA0[((StgRec *)h)->f08])((StgRec *)h);
+    PS1_FN(StgFn, St1a_foe_states[((StgRec *)h)->f08])((StgRec *)h);
     sub = (StgFoeFlags *)((u8 *)h + 0x440); /* PS1-layout */
     if (*(s16 *)((u8 *)h + 0x4BA) < 2) { /* PS1-layout */
         if (D_800B521E <= 0) {
@@ -946,7 +946,7 @@ void Stg_foe_init_combat_actor(StgRec *foe) {
 
 /* Per-tick update of a foe record: copies fAC to fAD and pos/fix/rot to pos2/fix2/rot2, sets the pad halfwords of the 16 vectors from 0x180
  * to 0x4210, stores rand() in f02 of the block at +0x440, calls Hud_life_gauge_blink_once, calls St1a_foe_apply_hit_damage when bit 2 of the block's f00 is set and
- * runs the handler D_80132DAC[f09]. It then sets the record's f78 from D_80132DE4[block f53] and the block's fC to func_8004B414 when that
+ * runs the handler St1a_foe_combat_phases[f09]. It then sets the record's f78 from D_80132DE4[block f53] and the block's fC to func_8004B414 when that
  * f78 is nonzero, else to 0. When bit 0 of the block's f00 is set it updates f09 according to its current value (calling St1a_choose_next_state or
  * setting 7 depending on the life f6E), zeroes the state/f0B halfword and clears the bit. It decrements the block's fA and f78 while they
  * are nonzero (f7A = -1 when f78 is 0). When bit 5 of the block's f00 is set it calls func_800322A8(rec, fAC, 0) if fAC differs from fAD,
@@ -973,7 +973,7 @@ void Stg_foe_step_combat_actor(StgRec *foe) {
     if (combat->f00 & 4) {
         St1a_foe_apply_hit_damage(foe);
     }
-    PS1_FN(StgFn, D_80132DAC[foe->f09])(foe);
+    PS1_FN(StgFn, St1a_foe_combat_phases[foe->f09])(foe);
     entry = D_80132DE4[combat->f53];
     foe->f78 = entry;
     if (entry != 0) {
@@ -2373,11 +2373,11 @@ s32 St1a_foe_apply_hit_damage(StgRec *rec) {
     return 1;
 }
 
-/* Calls the function at D_80132EE4[f08] with the record, then func_8002C8CC(rec, 0x100, 0x200,
+/* Calls the function at St1a_kind_16_actor_states[f08] with the record, then func_8002C8CC(rec, 0x100, 0x200,
  * 0). */
 void MainGate_step_kind_16_actor(ObjHdr *h) {
     StgRec *record = (StgRec *)h;
-    PS1_FN(StgFn, D_80132EE4[record->f08])(record);
+    PS1_FN(StgFn, St1a_kind_16_actor_states[record->f08])(record);
     func_8002C8CC((u8 *)record, 0x100, 0x200, 0);
 }
 
@@ -2397,7 +2397,7 @@ PS1_LAYOUT(St1aRecTail, 0x524);
 
 /* Init of a stage record: f00 mask 0x42, func_8002F9C4, Actor_reset_24_joint_scales, zeroes 0x440..0x520 (Memory_range_zero); then scale/colour,
  * flags 0, row 1 when D_800C1B6B >= 2 (else 0), pos, fix and their copies, f08 = 1, clears f44..f4A, f54..f58, f64/f66, f78,
- * f10, f09. Last it posts an animation request (0, 0) in the sub-record and serves it at once (func_800322A8). Mode 0 of D_80132EE4 (MainGate_step_kind_16_actor). */
+ * f10, f09. Last it posts an animation request (0, 0) in the sub-record and serves it at once (func_800322A8). Mode 0 of St1a_kind_16_actor_states (MainGate_step_kind_16_actor). */
 void MainGate_kind_16_mode_0_init(StgRec *record) {
     StgSub440 *sub = &((St1aRecTail *)record)->sub;
 
@@ -2444,19 +2444,19 @@ void MainGate_kind_16_mode_0_init(StgRec *record) {
 
 void MainGate_queue_kind_16_joint_near_objects(StgRec *, s32);
 void Stg_boss_apply_hit_damage(StgRec *);
-extern u32 D_80132EF0[];
+extern u32 St1a_boss_combat_phases[];
 
 /* Per-frame step of a stage record (rec): keeps the second copies of its position and fixed-point position (pos2, fix2) current, runs the
- * mode handler D_80132EF0[f09], then serves the animation request in the 0x440 sub-record (sub): a positive request count (f98) is cleared and
+ * mode handler St1a_boss_combat_phases[f09], then serves the animation request in the 0x440 sub-record (sub): a positive request count (f98) is cleared and
  * starts the animation whose two signed bytes (f9A, f9B) it holds (func_800322A8); a zero count calls func_80032488, a negative one does nothing.
- * Last the halfword at +0x9C of the sub-record goes to MainGate_queue_kind_16_joint_near_objects. Mode 1 of D_80132EE4 (MainGate_step_kind_16_actor). */
+ * Last the halfword at +0x9C of the sub-record goes to MainGate_queue_kind_16_joint_near_objects. Mode 1 of St1a_kind_16_actor_states (MainGate_step_kind_16_actor). */
 void MainGate_kind_16_mode_1_step(StgRec *rec) {
     StgSub440 *sub; /* the 0x440 sub-record, taken after the handler call */
 
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     Stg_boss_apply_hit_damage(rec);
-    PS1_FN(StgFn, D_80132EF0[rec->f09])(rec);
+    PS1_FN(StgFn, St1a_boss_combat_phases[rec->f09])(rec);
     sub = (StgSub440 *)((u8 *)rec + 0x440); /* PS1-layout */
     if (sub->f98 > 0) {
         sub->f98 = 0;

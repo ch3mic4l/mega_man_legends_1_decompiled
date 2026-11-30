@@ -4,7 +4,7 @@
  *   - the motion block is saved with unaligned word copies: 8 bytes +0x14 -> +0x2C, 16 bytes +0x1C -> +0x34, 8 bytes +0x54 -> +0x5C;
  *   - v1 = lbu 0xAC, a1 = lbu 0x74, halfword 0x15E = 0x4210, byte 0xAD = v1, byte 0x75 = a1 (in the delay slot of the jal); Stg_take_hit_knock_back(rec);
  *   - v0 = lb 0xC (read after the call): when it is nonzero s1 = rec + 0x4E0 and v0 = func_8003648C(s1, rec), else v0 = 1; word 0x4F0 = v0;
- *   - the handler: the word D_80132AEC + 4 * lbu 9 (read after the above), a code address, is called with rec;
+ *   - the handler: the word St1a_actor_chaser_phases + 4 * lbu 9 (read after the above), a code address, is called with rec;
  *   - v1 = lbu 8 (after the handler): when it is not 2: Stg_actor_chaser_check_wall_and_ground(rec), Stg_actor_queue_hit_test(rec), then lbu 0 (after both) & 2: func_8002C8CC(rec, 0x118, 0x200, 0).
  *
  * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram, the callees as **recording doubles** (wraps.h: the generic hook `ft_gen_hook`; test doubles of pc_functest only) and
@@ -33,7 +33,7 @@ void st1a__Stg_actor_chaser_frame_update(StgRec *arg0);
 
 #define REC 0x001F0000u
 #define SZ_R 0x600u
-#define TAB 0x00132AECu /* D_80132AEC */
+#define TAB 0x00132AECu /* St1a_actor_chaser_phases */
 #define TAB_COUNT 7u
 #define NH 3
 #define HADDR(n) (PS1_KSEG0_BASE + 0x11000u + 0x100u * (n))
