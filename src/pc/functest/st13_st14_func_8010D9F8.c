@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic arguments only. */
-/* Test of the FUNCTIONAL st13 and st14 func_8010D9F8 (src/ovl/st13/text_80104F90.c, src/ovl/st14/text_8010CB98.c). On the PS1
+/* Test of the FUNCTIONAL st13 func_8010D9F8 and st14 St14_stop_at_crossing_fx_tail (src/ovl/st13/text_80104F90.c, src/ovl/st14/text_8010CB98.c). On the PS1
  * the symbol is the tail of the function before it, entered only from stale copies of st0e calls; the PC body is a stop
  * (pc_hook_stale_tail, pc_missing_stop). Checked, for each overlay and the callers' argument shapes: the call never returns, and
  * the stop's report names the symbol, its address and "tail entered from a stale st0e copy". A body that returns fails. */
@@ -10,7 +10,7 @@
 #include <string.h>
 
 void st13__func_8010D9F8(s32 zero, s32 kind, s32 count, void *pos);
-void st14__func_8010D9F8(s32 zero, s32 kind, s32 count, void *pos);
+void st14__St14_stop_at_crossing_fx_tail(s32 zero, s32 kind, s32 count, void *pos);
 
 typedef void StaleFn(s32, s32, s32, void *);
 
@@ -56,6 +56,6 @@ void functest_st13_func_8010D9F8(void) {
     check_one(st13__func_8010D9F8, "st13:func_8010D9F8");
 }
 
-void functest_st14_func_8010D9F8(void) {
-    check_one(st14__func_8010D9F8, "st14:func_8010D9F8");
+void functest_st14_St14_stop_at_crossing_fx_tail(void) {
+    check_one(st14__St14_stop_at_crossing_fx_tail, "st14:func_8010D9F8");
 }

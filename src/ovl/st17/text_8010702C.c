@@ -22,24 +22,24 @@ void func_80031988(u8 *arg0);
 void St17_finish_entry_setup_idle(void);
 extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
-extern u32 D_8011AEA4[];
+extern u32 St17_area_handler_rows[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
 void St17_step_air_battle_area_00_idle(StgRec *arg0);
 void St17_step_air_battle_area_01_idle(StgRec *arg0);
 void St17_step_air_battle_area_02_idle(StgRec *arg0);
-extern u32 D_8011AEE4[];
+extern u32 St17_axis_motion_phases[];
 void St17_dispatch_axis_motion_phase(ObjHdr *arg0);
 void Stg_set_f89_low6(StgRec89 *arg0, s32 arg1);
-extern u32 D_8011AF14[];
+extern u32 St17_spark_group_kinds[];
 void Stg_spark_class_run(ObjHdr *arg0);
-extern u32 D_8011B028[];
+extern u32 St17_timed_model_animation_phases[];
 void St17_dispatch_timed_model_animation_phase(ObjHdr *arg0);
 void Stg_particle_start(StgRec *arg0);
 void St17_defer_record_48_free_532C(StgRec *arg0);
-extern u32 D_8011B0AC[];
+extern u32 St17_particle_states[];
 void Stg_particle_emitter_run(ObjHdr *h);
-extern u32 D_8011B4FC[];
+extern u32 St17_effect_row_kinds[];
 void St17_effect_rows_run(ObjHdr *arg0);
 extern u32 D_8011B5A4[];
 void Stg_start_first_script_cursor(void *arg0, StgInitA *arg1, s32 arg2);
@@ -925,11 +925,11 @@ void St17_step_clip_00_actor(ObjHdr *hdr) {
 }
 
 typedef void StgFnArgs(StgRec *, void *, void *);
-extern u32 D_8011B844[];
+extern u32 St17_scene_model_script_states[];
 void Stg_step_model_row_script_pair_2A_40_a(StgRec *, void *);
 
 /* Per-frame step of an st17 object (queued-object table entry), as the st0a and st1a ones with another table: saves pos, fix, rot and
- * fAC, calls the state handler D_8011B844[f08] and Stg_step_model_row_script_pair_2A_40_a with the cursor at +0x4E0, then func_800322A8 (animation change, the
+ * fAC, calls the state handler St17_scene_model_script_states[f08] and Stg_step_model_row_script_pair_2A_40_a with the cursor at +0x4E0, then func_800322A8 (animation change, the
  * cursor's f02 as third argument) if fAC changed, else func_80032488. */
 /* FAKEMATCH(D7): the f4E0 cursor is held across the handler call and Stg_step_model_row_script_pair_2A_40_a, which take it as void * / another type, so the 2+ typed calls rule does not cover it (D7, refused 2026-11-02 / 11-08) */
 void Stg_step_scene_model_scripts_and_animation(ObjHdr *h) {
@@ -942,7 +942,7 @@ void Stg_step_scene_model_scripts_and_animation(ObjHdr *h) {
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     rec->fAD = rec->fAC;
     cursor = (StgTabRec *)rec->f4E0;
-    PS1_FN(StgFnArgs, D_8011B844[rec->f08])(rec, D_800C4C48, cursor);
+    PS1_FN(StgFnArgs, St17_scene_model_script_states[rec->f08])(rec, D_800C4C48, cursor);
     Stg_step_model_row_script_pair_2A_40_a(rec, cursor);
     new_anim = rec->fAC;
     if (new_anim != rec->fAD) {
@@ -955,7 +955,7 @@ void Stg_step_scene_model_scripts_and_animation(ObjHdr *h) {
 void Stg_start_first_script_cursor_e(void *arg0, StgInitA *arg1, s32 arg2);
 void Stg_start_second_script_cursor_e(void *arg0, StgInitB *arg1, s32 arg2);
 
-/* D_8011B844[0], the init step before St17_step_multi_phase_scene_actor (step 1): marks the record live, looks its entry up (func_8002F9C4), sets scale and colour,
+/* St17_scene_model_script_states[0], the init step before St17_step_multi_phase_scene_actor (step 1): marks the record live, looks its entry up (func_8002F9C4), sets scale and colour,
  * animation 9, clears the first two halfwords of the StgInit cursor record it is given and starts its two scripts
  * (Stg_start_first_script_cursor_e index 6, Stg_start_second_script_cursor_e index 9), then moves to step 1 (f08++, f09 = 0). */
 void St17_init_multi_phase_scene_actor(StgRec *rec, void *unused, void *cursor_arg) {

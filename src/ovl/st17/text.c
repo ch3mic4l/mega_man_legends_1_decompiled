@@ -32,28 +32,28 @@ void func_800319F4(u8 *arg0);
 void func_80031988(u8 *arg0);
 
 extern u8 D_800B5320;
-extern u8 D_8011A82C[];
-extern u8 D_8011A9CC[];
-extern u8 D_8011AA18[];
-extern u8 D_8011AAD8[];
-extern u8 D_8011AB44[];
-extern u8 D_8011ABB4[];
+extern u8 St17_pool_20_handler_rows[];
+extern u8 St17_pool_40_handler_rows[];
+extern u8 St17_pool_60_handlers[];
+extern u8 St17_effect_kind_handlers[];
+extern u8 St17_pool_C0_handlers[];
+extern u8 St17_pool_E0_handlers[];
 
 /* Install six stage table addresses in scratchpad 0x58..0x6C and clear D_800B5320.
  * The tables retain their address names because their contents are not identified. */
 void St17_install_scratchpad_tables(void) {
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(&D_8011A82C);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(&D_8011A9CC);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(&D_8011AA18);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(&D_8011AAD8);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(&D_8011AB44);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(&D_8011ABB4);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(&St17_pool_20_handler_rows);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(&St17_pool_40_handler_rows);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(&St17_pool_60_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(&St17_effect_kind_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(&St17_pool_C0_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(&St17_pool_E0_handlers);
     D_800B5320 = 0;
 }
 
 void St17_finish_entry_setup_idle(void);
-extern u32 D_8011ABB8[], D_8011AD1C[], D_8011AD44[], D_8011AE74[];
-extern u8 D_8011AD54[], D_8011ADF4[];
+extern u32 St17_entry_backdrop_lists[], D_8011AD1C[], D_8011AD44[], St17_entry_environment_indices[];
+extern u8 St17_entry_environment_records[], St17_environment_blocks[];
 extern s8 D_800B55FE[];
 extern s8 D_800C1B61[];
 extern s8 D_800C356D[];
@@ -72,7 +72,7 @@ void Stg_entry_setup(void) {
     s32 entry;
     u32 *extra;
 
-    Backdrop_load_layers(PS1_P(u32, D_8011ABB8[D_800C1B61[0]]));
+    Backdrop_load_layers(PS1_P(u32, St17_entry_backdrop_lists[D_800C1B61[0]]));
     off = D_800C1B61[0] * 8;
     w = STAGE_RECT_W(off);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;
@@ -92,7 +92,7 @@ void Stg_entry_setup(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
     func_8002EA50(PS1_P(u8, D_8011AD1C[D_800C1B61[0]]), D_800C356D[0]);
     entry = D_800C1B61[0];
-    Scene_apply_environment((u8 *)&D_8011ADF4[D_8011AE74[entry] * 8], &D_8011AD54[entry * 40]);
+    Scene_apply_environment((u8 *)&St17_environment_blocks[St17_entry_environment_indices[entry] * 8], &St17_entry_environment_records[entry * 40]);
     Map_overlay_select_stage_row(0);
     St17_finish_entry_setup_idle();
 }
@@ -101,13 +101,13 @@ void Stg_entry_setup(void) {
 void St17_finish_entry_setup_idle(void) {}
 
 extern s8 D_800C1B62[];
-extern u32 D_8011AEA4[];
+extern u32 St17_area_handler_rows[];
 extern u8 D_800989F8[];
-/* Dispatch the stage controller through D_8011AEA4 using the two entry bytes,
+/* Dispatch the stage controller through St17_area_handler_rows using the two entry bytes,
  * passing D_800989F8 as the controller record. The table roles are not identified.
  * The same function as st0e's Stg_area_row_handler_run (identical asm: tools/families.py). */
 void Stg_area_row_handler_run(void) {
-    PS1_FN(StgFn, PS1_P(u32, D_8011AEA4[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
+    PS1_FN(StgFn, PS1_P(u32, St17_area_handler_rows[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
 /* The air battle area table selects this empty callback.
@@ -189,12 +189,12 @@ void St17_init_and_step_model_clip(ObjHdr *obj) {
     func_80032488(obj);
 }
 
-extern u32 D_8011AEE4[];
+extern u32 St17_axis_motion_phases[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011AEE4 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St17_axis_motion_phases holds at the record's byte f09 (offset 0x09), with the record as its argument. */
 void St17_dispatch_axis_motion_phase(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_8011AEE4[obj->f09])(obj);
+    PS1_FN(StgFn, St17_axis_motion_phases[obj->f09])(obj);
 }
 
 void func_80032488(void *rec);
@@ -230,15 +230,15 @@ void St17_step_actor_axis_motion(StgRec *actor) {
 #include "psyq/libc.h"
 
 void func_80051B68(u8 *, s32, s32, u32);
-extern u32 D_8011AEE8[];
+extern u32 St17_row_table_actor_states[];
 
 typedef void St17Hdl(StgRec *, u8 *);
 
 /* Per-frame step of a stage object with a mode handler: copies the position, fixed-point position and rotation to their second copies,
- * stores a random halfword in f32E (the first halfword after the 0x328 group's header), runs the mode handler D_8011AEE8[f08] on the
+ * stores a random halfword in f32E (the first halfword after the 0x328 group's header), runs the mode handler St17_row_table_actor_states[f08] on the
  * object and its 0x328 group, starts the animation (func_800322A8, from fAC and f0C) when the byte fAC differs from fAD, else steps it
  * (func_80032488), queues the collision test (func_80051B68, kind 1) and remembers fAC in fAD. fAC is read as an unsigned byte, as the
- * original does. D_8011A778[1]: sub 1 of the type-0x0A table (entry 0x0A of D_8011A82C). */
+ * original does. D_8011A778[1]: sub 1 of the type-0x0A table (entry 0x0A of St17_pool_20_handler_rows). */
 void St17_step_type_0A_sub_1_actor(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     u16 *grp; /* the 0x328 group: its first halfword f328 is the handler's second argument, grp[3] is f32E */
@@ -247,7 +247,7 @@ void St17_step_type_0A_sub_1_actor(ObjHdr *hdr) {
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     grp = (u16 *)((u8 *)obj + 0x328); /* PS1-layout: the group starts at f328 */
     grp[3] = rand();
-    PS1_FN(St17Hdl, D_8011AEE8[obj->f08])(obj, (u8 *)grp /* PS1-layout: the 0x328 group */);
+    PS1_FN(St17Hdl, St17_row_table_actor_states[obj->f08])(obj, (u8 *)grp /* PS1-layout: the 0x328 group */);
     if ((u8)obj->fAC != obj->fAD) {
         func_800322A8((u8 *)obj, (u8)obj->fAC, obj->f0C);
     } else {
