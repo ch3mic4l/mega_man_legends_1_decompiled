@@ -249,6 +249,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane3 | m7-fnlmain10 r1 (mml-m7-fnlmain10-r1): `src/pc/functest/Start_down_menu_step.c` | LIVE: verify full RAM and scratchpad restoration |
 | lane3 | m7-fnlmain10 r1 (mml-m7-fnlmain10-r1): `src/main/game_8003BE40.c` | LIVE: promote Actor_aim_turn_step after exact private linked comparison |
 | lane3 | m7-fnlmain10 r1 (mml-m7-fnlmain10-r1): `src/pc/functest/Actor_aim_turn_step.c` | LIVE: verify restored aim-turn fixture memory and observers |
+| lane3 | m7-fnlmain10 r1 (mml-m7-fnlmain10-r1): `docs/hard/hard-m7-fnlmain10-variants.md` | LIVE: retain measured C patches and linked figures |
 
 ## Coordination point: `game_80037534.c`
 
