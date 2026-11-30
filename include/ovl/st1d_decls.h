@@ -192,12 +192,12 @@ extern u32 Subcity_linked_actor_modes[];
 extern u8 D_80114BEC[]; /* the overlay table whose address f78 holds */
 extern s16 D_80114BF8[];
 extern u8 D_80114BFC[];
-extern u32 D_80114C14[];
+extern u32 Subcity_wandering_actor_modes[];
 extern u8 D_80114C40[];
 extern u8 D_80114C58[];
 extern u8 D_80114C64[];
 extern StgPos D_80114C74;
-extern u32 D_80114C88[];
+extern u32 Subcity_actor_with_children_modes[];
 extern u32 D_80114D14[];
 extern u32 D_80114D3C[];
 extern u32 D_80114D50[];
