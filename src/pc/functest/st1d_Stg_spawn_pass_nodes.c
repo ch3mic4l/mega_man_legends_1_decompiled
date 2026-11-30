@@ -1,18 +1,18 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and values derived by hand from the asm. */
 /* Equivalence test of the FUNCTIONAL `Stg_spawn_pass_nodes` of the st1d overlay (src/ovl/st1d/text_801108AC.c; the C symbol of the PC build is st1d__Stg_spawn_pass_nodes): the spawn pass of the stage
  * object Subcity_step_spawn_nodes_or_facing_tint (a variant of Stg_spawn_pass's, which stg_spawn_pass.c tests). The asm (Stg_spawn_pass_nodes.s of the matching build's split), step by step:
- *   - sp38 = sp40 = 0 (the done flags of the two groups), s5 = 0 and the found flag a2 = 0; the table T = D_80115220 has 8-byte entries (stage byte, entry byte, a word at +4), ended by a first byte of
+ *   - sp38 = sp40 = 0 (the done flags of the two groups), s5 = 0 and the found flag a2 = 0; the table T = Subcity_node_spawn_maps has 8-byte entries (stage byte, entry byte, a word at +4), ended by a first byte of
  *     0xFF: when lb Game_stage[0] == lbu entry[0] and lb Game_stage[1] == lbu entry[1], s5 = the word at +4 (the list of spawn rows) and a2 = 1; the first hit stops the walk;
  *   - a2 == 0: return. Else the window of the scratchpad is read (x0 = lbu 0x1F800040, y0 = 0x41, x1 = 0x42, y1 = 0x43), then Sce_flag_clear(0x5F) is called (a real function of main: it clears a scenario
  *     flag); if not (y0 < y1) return;
  *   - y from y0 while y < y1, x from x0 while x < x1 (signed compares): cell = lh at (lw 0x1F800048) + 2 * ((y - y0) * lhu 0x1F800044 + (x - x0)); cell <= 0: next tile. Else off = 12 * cell,
- *     D_8011A758 = the first word of the tile's node (the word at D_8015C008 + off is the node's address);
- *   - group 0 (when sp38 == 0, i.e. no object of group 0 yet): a row word w0 = the word at s5 + 0; when w0 == D_8011A758 or the word at s5 + 4 == D_8011A758, s7 = (w0 == D_8011A758) and for s3 = 0, 2
- *     (the row pointer p = s5, s5 + 0x20): when (s7 & 0xFF): D_8011A758 = the word at p + 0 and the word D_8015C008[off] = func_8003AC24(the word at p + 4); then p0 = Pool_take_classE0_object(); 0: next object.
+ *     Subcity_spawn_node_key = the first word of the tile's node (the word at D_8015C008 + off is the node's address);
+ *   - group 0 (when sp38 == 0, i.e. no object of group 0 yet): a row word w0 = the word at s5 + 0; when w0 == Subcity_spawn_node_key or the word at s5 + 4 == Subcity_spawn_node_key, s7 = (w0 == Subcity_spawn_node_key) and for s3 = 0, 2
+ *     (the row pointer p = s5, s5 + 0x20): when (s7 & 0xFF): Subcity_spawn_node_key = the word at p + 0 and the word D_8015C008[off] = func_8003AC24(the word at p + 4); then p0 = Pool_take_classE0_object(); 0: next object.
  *     Else sp38 = 1, p0[0] = 5, p0[2] = 0x35, p0[3] = (s3 == 0 ? 0 : 2), p0[0xD] = lbu(p + 0xF), func_8002F9C4(p0, p0 + 0xD) [the byte store is in the delay slot of the call: before it], the words
  *     0x1000, 0, 0x1000, 0, 0x1000 at p0 + 0x18..0x28, p0[0xC] = lbu(p + 0xE), sh p0[0x38] = lhu D_8015C000[off] + lhu p[8], sh p0[0x3C] = lhu D_8015C004[off] + lhu p[0xC], sh p0[0x3A] = lhu D_8015C002[off]
  *     (the row's +0xA is not used), RotMatrixY(lb p0[0xC] << 10, p0 + 0x18), sw p0[0x44] = cell, sw p0[0x2C] = the word D_8015C008[off] (after the update above), sw p0[0x30] = func_8003AC24(the word at p + 0);
- *   - group 1 (when sp40 == 0): the same with the rows one place on (s5 + 0x10, the pointer p = s5 + 0x10, s5 + 0x30; s3 = 1, 3, so p0[3] = (s3 == 1 ? 0 : 2)), the key compared is D_8011A758 **read again**
+ *   - group 1 (when sp40 == 0): the same with the rows one place on (s5 + 0x10, the pointer p = s5 + 0x10, s5 + 0x30; s3 = 1, 3, so p0[3] = (s3 == 1 ? 0 : 2)), the key compared is Subcity_spawn_node_key **read again**
  *     (group 0 may have retargeted it), the done flag is sp40. Nothing else is written but the stack.
  * The callees run for real (Pool_take_classE0_object: the first free record of the pool D_800BF118 and its in-use word D_800989CC; func_8002F9C4: the entry lookup in the table at 0x8016C000, whose fixture has one
  * entry for each f03 value so that a hit stores the entry's word at record + 0x88, f03 or the byte at +0xD deciding which; RotMatrixY, the library routine; Sce_flag_clear) except func_8003AC24, a
@@ -43,8 +43,8 @@ void Sce_flag_clear(u32 n);
 
 #define A(off) (PS1_KSEG0_BASE + (off))
 #define O_STAGE 0x000C1B60u /* Game_stage (the stage byte, then the entry byte) */
-#define O_KEY 0x0011A758u   /* D_8011A758 */
-#define O_MAP 0x00115220u   /* D_80115220: the stage table */
+#define O_KEY 0x0011A758u   /* Subcity_spawn_node_key */
+#define O_MAP 0x00115220u   /* Subcity_node_spawn_maps: the stage table */
 #define O_USED 0x000989CCu  /* D_800989CC, the in-use word of the pool */
 #define O_POOL 0x000BF118u  /* D_800BF118: 32 records of 0x50 bytes */
 #define O_IDX 0x0015C000u   /* D_8015C000: the 12-byte tile records */
@@ -85,7 +85,7 @@ static u8 pat_ram[PS1_RAM_SIZE];
 enum {
     F_NONE,
     F_XINCL,       /* the x bound inclusive */
-    F_KEY0,        /* group 1 compares with the key as read before group 0 (not D_8011A758 read again) */
+    F_KEY0,        /* group 1 compares with the key as read before group 0 (not Subcity_spawn_node_key read again) */
     F_F03SWAP,     /* f03 = 2 for the first object and 0 for the second */
     F_YFROMROW,    /* the y position adds the row's +0xA */
     F_KINDSWAP,    /* f0C and f0D from the swapped kind bytes */
@@ -354,7 +354,7 @@ static int d78_same_run(const char *what, unsigned seen[NFLAW + 1], int census) 
  *   R2 head 0xC2C2 key 0       dx 0x20 dz 0x40 kind 0x05 0x33      R3 head 0xD3D3 key KEYS[3] dx 2 dz 4 kind 0x7F 0x44
  * Window (2,1)-(4,3), width 5: the tile map has index 0 -> cell 2 (node 1 = KEYS[1]), 1 -> 0 (skipped), 5 -> -1 (skipped), 6 -> cell 3 (node 2 = KEYS[2]).
  * Tile (2,1): key KEYS[1]. Group 0: R0.key matches (head does not: no retarget) -> objects from R0 (f03 0) and R2 (f03 2); done. Group 1: R1.head == KEYS[1]: the retarget runs for both
- * objects: object R1 (f03 0): D_8011A758 = R1.head, node = lookup(R1.key = KEYS[2]); object R3 (f03 2): D_8011A758 = R3.head, node = lookup(R3.key); the final lookup of each object takes its row's head.
+ * objects: object R1 (f03 0): Subcity_spawn_node_key = R1.head, node = lookup(R1.key = KEYS[2]); object R3 (f03 2): Subcity_spawn_node_key = R3.head, node = lookup(R3.key); the final lookup of each object takes its row's head.
  * Tile (3,2) = index 6 (cell 3): both groups done: nothing. The double's order of calls: 0: R0.head (f30 of object 0), 1: R2.head, 2: R1.key, 3: R1.head, 4: R3.key, 5: R3.head. */
 static int lits(void) {
     int ok = 1;
@@ -464,9 +464,9 @@ static int lits(void) {
             }
         }
     }
-    /* the tile record 2's node word at the end: the retarget of R3 (lookup 4), and D_8011A758 = R3.head, then tile (3,2) set it to its node's key (KEYS[2]) */
+    /* the tile record 2's node word at the end: the retarget of R3 (lookup 4), and Subcity_spawn_node_key = R3.head, then tile (3,2) set it to its node's key (KEYS[2]) */
     if (d78_rd32(O_IDX + 32) != node_after || d78_rd32(O_KEY) != KEYS[2] || lk_n != 6) {
-        fprintf(stderr, "st1d Stg_spawn_pass_nodes: literal: node word %08X (want %08X), D_8011A758 %08X, %d lookups (want 6)\n", d78_rd32(O_IDX + 32), node_after, d78_rd32(O_KEY), lk_n);
+        fprintf(stderr, "st1d Stg_spawn_pass_nodes: literal: node word %08X (want %08X), Subcity_spawn_node_key %08X, %d lookups (want 6)\n", d78_rd32(O_IDX + 32), node_after, d78_rd32(O_KEY), lk_n);
         ok = 0;
     }
     if (d78_rd32(O_USED) != 0xF0000000u) {

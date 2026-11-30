@@ -63,3 +63,9 @@ byte-identical (`make check`), every copy of a family in one commit.
 - `Stg_step_tile_cube_state_05_idle` → `Stg_idle_tile_cube_5` at 0x8010B890. D_8010EB24[5] returns immediately. Its table shares [0] Stg_tile_cube_init, [2] Stg_tile_cube_flatten with st10 D_801148E8.
 - `Stg_step_tile_cube_state_06_idle` → `Stg_idle_tile_cube_6` at 0x8010B898. D_8010EB24[6] returns immediately. Its table shares [0] Stg_tile_cube_init, [2] Stg_tile_cube_flatten with st10 D_801148E8.
 - `func_8010021C` → `Flutter_idle_scene_row_00`. The row at D_8010C560 + 4 has header 0xFFFF0000, this callback at +4, then a 0xFF/null end row. st04 D_8010BFD8 and st07 D_80105E1C have the same header and terminator. St04_step_player_message_scene and Title_step_intro_load install those rows and call their +4 handlers. The st1b trigger is unknown.
+
+## m7-namepass10 r1
+
+149 overlay data names. [Addresses, readers and linked slots](../naming/st1b.md#m7-namepass10-r1). func_80100224 is empty and the linked st1b image has no aligned pointer to it. Flutter_idle_scene_row_00 occurs at 0x8010C568 only. Its scene trigger is unknown.
+
+Field proposal for the st15/st18 vertex-schedule family and its st1b/st1e copies: SceneEnt.f0 and f2 are the two trigger keys and f4 is the script index. Stg_trigger_slot5_vertex_scripts and Stg_trigger_slot6_vertex_scripts compare the keys and index the vertex-script tables. The naming rules call for PC suite coverage of field changes; the orchestrator owns that suite.

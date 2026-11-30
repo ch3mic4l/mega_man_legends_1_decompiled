@@ -18,7 +18,7 @@
 #include "actorhelpers.h"
 #include "ovl/st1b_decls.h"
 
-/* The handlers of D_8010E6EC (Flutter_step_group_actor_animation calls them): the record and its halfword at +0x328 (f328), which they store and read as pos.y. */
+/* The handlers of Flutter_group_actor_handlers (Flutter_step_group_actor_animation calls them): the record and its halfword at +0x328 (f328), which they store and read as pos.y. */
 typedef void St1bGroupFn(StgRec *, u16 *);
 
 void Cd_enqueue_2(s32, s32, s32);
@@ -184,7 +184,7 @@ void Stg_near_actor_init(StgRec *actor) {
  * is inside the box of half-width f368 around the actor (Stg_player_in_front_box with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
  * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls Stg_near_selected_mode_set when the sub-record's flag 2 is set, runs the
  * mode handler D_8010E4C0[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (func_800322A8) when fAC
- * changed or else steps the current one (func_80032488), draws with the three words of the row D_8010DF58[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
+ * changed or else steps the current one (func_80032488), draws with the three words of the row Flutter_near_actor_draw_parameters[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
  * queues the collision test (func_80051B68) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. The same function in every stage
  * overlay that has near actors (identical asm: tools/families.py); the two calls with the two kinds stay two calls, a single call with a ternary or a variable
  * for the kind changes 5 lines and the size (440 B vs 444 B). */
@@ -193,7 +193,7 @@ void Stg_near_actor_step(StgRec *actor) {
     StgSub *sub;
     u32 *shape;
 
-    shape = D_8010DF58 + actor->f02 * 3;
+    shape = Flutter_near_actor_draw_parameters + actor->f02 * 3;
     sub = &actor->sub;
     if (Stg_player_in_front_box(actor, 0, actor->f368)) {
         move = (StgMove *)actor;
@@ -233,16 +233,16 @@ void Stg_near_actor_release(StgRec *rec) {
 }
 
 /* Mode 0 of a near actor (the mode table of Stg_near_actor_step): stands, waits and plays its kind's idle action.
- * Runs the state handler of a stage record: calls the function that the table D_8010E4E4 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table Flutter_idle_state_handlers holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 void Stg_idle_run(StgRec *obj) {
-    PS1_FN(StgFn, D_8010E4E4[obj->state])(obj);
+    PS1_FN(StgFn, Flutter_idle_state_handlers[obj->state])(obj);
 }
 
 /* State 0 of the idle mode: the stand animation and a random wait f350 from the row f0E & 3, then state 1.
- * Takes row f0E & 3 of the table D_8010E4F4, sets fAC = Stg_near_stand_anim(f02), f350 = a random entry
+ * Takes row f0E & 3 of the table Flutter_idle_wait_delays, sets fAC = Stg_near_stand_anim(f02), f350 = a random entry
  * of that row (rand() & 0xF) and adds 1 to state. */
 void Stg_idle_wait_start(StgRec *obj) {
-    u8 *row = D_8010E4F4[obj->f0E & 3];
+    u8 *row = Flutter_idle_wait_delays[obj->f0E & 3];
 
     obj->fAC = Stg_near_stand_anim(obj->f02);
     obj->f350 = row[rand() & 0xF];
@@ -291,9 +291,9 @@ void Stg_idle_anim_wait(StgRec *obj) {
 }
 
 /* Mode 1 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): one of the modes f0D & 7 can start an actor in (a walk along its path with turns and waits).
- * Runs the state handler of a stage record: calls the function that the table D_8010E534 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table Flutter_near_mode1_state_handlers holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 void Stg_near_mode1_run(StgRec *obj) {
-    PS1_FN(StgFn, D_8010E534[obj->state])(obj);
+    PS1_FN(StgFn, Flutter_near_mode1_state_handlers[obj->state])(obj);
 }
 
 /* State 0 of near-actor mode 1 (the table of Stg_near_mode1_run): sets up the walk leg.
@@ -309,17 +309,17 @@ void Stg_near_mode1_begin(StgRec *obj) {
 }
 
 /* State 1 of near-actor mode 1 (the table of Stg_near_mode1_run): picks the next step of the walk.
- * Picks s = D_8010E560[(f0D & 0x30) + (rand() & 0xF)]. 0: fAC = Stg_near_walk_anim(f02), f44 =
- * Stg_near_move_speed(record, 1), delay row D_8010E5A0[0]. 1: fAC = Stg_near_stand_anim(f02), delay row
- * D_8010E5A0[1]. Other values: when the tail halfword at +0x16 equals (s16) the one at +0x1E, s
+ * Picks s = Flutter_near_mode1_action_choices[(f0D & 0x30) + (rand() & 0xF)]. 0: fAC = Stg_near_walk_anim(f02), f44 =
+ * Stg_near_move_speed(record, 1), delay row Flutter_near_mode1_delays[0]. 1: fAC = Stg_near_stand_anim(f02), delay row
+ * Flutter_near_mode1_delays[1]. Other values: when the tail halfword at +0x16 equals (s16) the one at +0x1E, s
  * becomes 0xFF and nothing else is set; otherwise fAC = Stg_near_walk_anim(f02), f64 = the tail value
  * at +0xA (plus 0x800, masked with 0xFFF, when the tail halfword at +0x14 is 0) and delay row
- * D_8010E5C0. Always sets the tail halfword at +0x8 (f350) from a random entry of the delay row;
+ * Flutter_near_mode1_turn_delays. Always sets the tail halfword at +0x8 (f350) from a random entry of the delay row;
  * unless s is 0xFF, then sets state = state + 1 + s. */
 void Stg_near_mode1_pick(StgRec *obj) {
     StgSubTail *t;
-    u8 *row = D_8010E5A0[0];
-    u8 *idx = D_8010E560 + ((u8)obj->f0D & 0x30);
+    u8 *row = Flutter_near_mode1_delays[0];
+    u8 *idx = Flutter_near_mode1_action_choices + ((u8)obj->f0D & 0x30);
     /* NEEDED (formlint plain variants): local s: u8 -> u32: 14 differing lines, size 356 -> 352 B.
      * local s: u8 -> s32: 14 differing lines, size 356 -> 352 B.
      */
@@ -334,7 +334,7 @@ void Stg_near_mode1_pick(StgRec *obj) {
         break;
     case 1:
         obj->fAC = Stg_near_stand_anim(obj->f02);
-        row = D_8010E5A0[1];
+        row = Flutter_near_mode1_delays[1];
         break;
     default:
         if (t->f16 == (s16)t->f1E) {
@@ -346,7 +346,7 @@ void Stg_near_mode1_pick(StgRec *obj) {
          * own type: 19 differing lines, size 356 -> 340 B.
          */
         obj->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
-        row = D_8010E5C0;
+        row = Flutter_near_mode1_turn_delays;
         break;
     }
     t->f8 = row[rand() & 0xF];
@@ -512,9 +512,9 @@ void Stg_near_mode1_anim_wait(StgRec *obj) {
 }
 
 /* Mode 2 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): one of the modes f0D & 7 can start an actor in (a walk to and fro; the meaning of its tail flags is not read).
- * Runs the state handler of a stage record: calls the function that the table D_8010E5D0 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table Flutter_near_mode2_state_handlers holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 void Stg_near_mode2_run(StgRec *obj) {
-    PS1_FN(StgFn, D_8010E5D0[obj->state])(obj);
+    PS1_FN(StgFn, Flutter_near_mode2_state_handlers[obj->state])(obj);
 }
 
 /* State 0 of near-actor mode 2 (the table of Stg_near_mode2_run): sets up the to-and-fro walk.
@@ -547,16 +547,16 @@ typedef struct {
 PS1_LAYOUT(StgChoiceTail, 0x1E);
 
 /* State 1 of near-actor mode 2 (the table of Stg_near_mode2_run): picks the next step of the walk.
- * Chooses a state action from D_8010E5EC, updating the actor's animation and turn target.
+ * Chooses a state action from Flutter_near_mode2_action_choices, updating the actor's animation and turn target.
  * Case 0 uses f35E and mask 0x08 of f0D; case 2 stores the opposite heading.
- * A second random draw from the selected D_8010E5FC row sets the countdown.
+ * A second random draw from the selected Flutter_near_mode2_delays row sets the countdown.
  * The actor and table meanings are unknown, so their address names remain. */
 /* FAKEMATCH(countdown-row): the countdowns row pointer is formed before rand() and read once after it (refused 2026-11-07) */
 void Stg_near_mode2_pick(StgRec *rec) {
     StgChoiceTail *tail;
     /* device: row address held across rand() (D7), refused */
-    u8 *countdowns = D_8010E5FC[0];
-    s32 action = D_8010E5EC[rand() & 0xF];
+    u8 *countdowns = Flutter_near_mode2_delays[0];
+    s32 action = Flutter_near_mode2_action_choices[rand() & 0xF];
 
     tail = (StgChoiceTail *)((u8 *)rec + 0x348); /* PS1-layout: f16, heading and countdown are distinct fields (D7 ruling). */
     switch (action) {
@@ -573,16 +573,16 @@ void Stg_near_mode2_pick(StgRec *rec) {
             rec->f44 = Stg_near_move_speed(rec, 1);
             rec->fAC = Stg_near_walk_anim(rec->f02);
         }
-        countdowns = D_8010E5FC[0];
+        countdowns = Flutter_near_mode2_delays[0];
         break;
     case 1:
         rec->fAC = Stg_near_stand_anim(rec->f02);
-        countdowns = D_8010E5FC[1];
+        countdowns = Flutter_near_mode2_delays[1];
         rec->state += 3;
         break;
     case 2:
         rec->fAC = Stg_near_walk_anim(rec->f02);
-        countdowns = D_8010E5FC[2];
+        countdowns = Flutter_near_mode2_delays[2];
         tail->heading = (rec->f56 + 0x800) & 0xFFF;
         rec->state += 4;
         break;
@@ -723,9 +723,9 @@ void Stg_near_mode2_blocked_wait(StgRec *obj) {
 }
 
 /* Mode 3 of a near actor (the mode table of Stg_near_actor_step): wanders around its home position inside a box.
- * Runs the state handler of a stage record: calls the function that the table D_8010E62C holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table Flutter_wander_state_handlers holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 void Stg_wander_run(StgRec *obj) {
-    PS1_FN(StgFn, D_8010E62C[obj->state])(obj);
+    PS1_FN(StgFn, Flutter_wander_state_handlers[obj->state])(obj);
 }
 
 /* State 0 of the wander mode: the walk speed and the home box size (f35C = f0E * 16, f35E = f0F * 16), then state 1 (Stg_wander_pick).
@@ -769,13 +769,13 @@ void Stg_wander_pick(StgRec *obj) {
     u8 s;   /* u8: the row byte is kept narrow (andi 0xFF at the 0xFF test); widening it changes 33 lines (552 -> 548 B) */
 
     if (obj->f02 == 0x2A) {
-        row = D_8010E658;
-        away = D_8010E678;
-        wait = D_8010E688; /* set in each arm: cc1 cross-jumps the two loads to the join, before rand() (one assignment after the if is scheduled after the call) */
+        row = Flutter_wander_kind_2A_action_choices;
+        away = Flutter_wander_kind_2A_fast_walk_choices;
+        wait = Flutter_wander_delays; /* set in each arm: cc1 cross-jumps the two loads to the join, before rand() (one assignment after the if is scheduled after the call) */
     } else {
-        row = D_8010E648;
-        away = D_8010E668;
-        wait = D_8010E688;
+        row = Flutter_wander_action_choices;
+        away = Flutter_wander_fast_walk_choices;
+        wait = Flutter_wander_delays;
     }
     s = row[rand() & 0xF];
     switch (s) {
@@ -956,9 +956,9 @@ void Stg_wander_turn_away(StgRec *obj) {
 }
 
 /* Mode 4 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): its state table starts with a turn to face the player.
- * Runs the state handler of a stage record: calls the function that the table D_8010E698 holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table Flutter_near_mode4_step_handlers holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
 void Stg_near_mode4_run(StgRec *obj) {
-    PS1_FN(StgFn, D_8010E698[obj->sub.cnt])(obj);
+    PS1_FN(StgFn, Flutter_near_mode4_step_handlers[obj->sub.cnt])(obj);
 }
 
 /*
@@ -1090,9 +1090,9 @@ void Stg_near_mode4_face_end(StgRec *obj) {
 }
 
 /* Mode 5 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): its state table starts with a turn to face the player.
- * Runs the state handler of a stage record: calls the function that the table D_8010E6A8 holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table Flutter_near_mode5_step_handlers holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
 void Stg_near_mode5_run(StgRec *obj) {
-    PS1_FN(StgFn, D_8010E6A8[obj->sub.cnt])(obj);
+    PS1_FN(StgFn, Flutter_near_mode5_step_handlers[obj->sub.cnt])(obj);
 }
 
 /*
@@ -1169,9 +1169,9 @@ void Stg_near_mode5_face_end(StgRec *obj) {
 }
 
 /* Mode 6 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): the mode Stg_near_selected_mode_set picks for kind 0x34 when the player selects the actor.
- * Runs the state handler of a stage record: calls the function that the table D_8010E6B4 holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table Flutter_near_mode6_step_handlers holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
 void Stg_near_mode6_run(StgRec *obj) {
-    PS1_FN(StgFn, D_8010E6B4[obj->sub.cnt])(obj);
+    PS1_FN(StgFn, Flutter_near_mode6_step_handlers[obj->sub.cnt])(obj);
 }
 
 /* State 0 of near-actor mode 6 (kind 0x34 when selected): a player in front gets the face-the-player states 1..3 (message f0C), else states 4..5 (f0C + 1).
@@ -1249,9 +1249,9 @@ void Stg_near_mode6_behind_end(StgRec *obj) {
 }
 
 /* Mode 7 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): the mode Stg_near_selected_mode_set picks for kind 0x11 when the player selects the actor.
- * Runs the state handler of a stage record: calls the function that the table D_8010E6CC holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table Flutter_near_mode7_step_handlers holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
 void Stg_near_mode7_run(StgRec *obj) {
-    PS1_FN(StgFn, D_8010E6CC[obj->sub.cnt])(obj);
+    PS1_FN(StgFn, Flutter_near_mode7_step_handlers[obj->sub.cnt])(obj);
 }
 
 /* State 0 of near-actor mode 7 (kind 0x11 when selected): player byte +9 = 0x10 and flag 2 off, the scene camera on the actor, the turn to face the player.
@@ -1349,9 +1349,9 @@ void Stg_near_mode7_face_end(StgRec *obj) {
 }
 
 /* Mode 8 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): the mode Stg_near_selected_mode_set picks for kind 0x49 when the player selects the actor.
- * Runs the state handler of a stage record: calls the function that the table D_8010E6E0 holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table Flutter_near_mode8_step_handlers holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
 void Stg_near_mode8_run(StgRec *obj) {
-    PS1_FN(StgFn, D_8010E6E0[obj->sub.cnt])(obj);
+    PS1_FN(StgFn, Flutter_near_mode8_step_handlers[obj->sub.cnt])(obj);
 }
 
 /* State 0 of near-actor mode 8 (kind 0x49 when selected): animation 8, saves heading and animation, starts the turn to face the player (request f0C).
@@ -1472,7 +1472,7 @@ s32 Stg_near_walk_anim(u8 value) {
 }
 
 /* The move speed of a near actor (stored in f44): sel 1 the kind's walk speed from its byte table, else a run speed by kind (0x40, 0x140 or 0x180).
- * When (u8)mode is 1, returns the byte D_8010E438[f02]. Otherwise returns 0x40 when f02 is 0x2A,
+ * When (u8)mode is 1, returns the byte Flutter_near_walk_speeds[f02]. Otherwise returns 0x40 when f02 is 0x2A,
  * 0x140 when f02 is 5 and 0x180 for any other f02. */
 s16 Stg_near_move_speed(StgRec *obj, s32 mode) {
     if ((u8)mode != 1) {
@@ -1487,7 +1487,7 @@ s16 Stg_near_move_speed(StgRec *obj, s32 mode) {
         }
         return 0x180;
     }
-    return D_8010E438[obj->f02];
+    return Flutter_near_walk_speeds[obj->f02];
 }
 
 /* Whether the player is within a box in front of the object: the centre is the object's x and z (+0x14, +0x18) displaced by about `ahead` position units along its heading f56
@@ -1527,7 +1527,7 @@ void Flutter_step_group_actor_animation(ObjHdr *header) {
     ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
     ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
     actor->fAD = actor->fAC;
-    PS1_FN(St1bGroupFn, D_8010E6EC[actor->f08])(actor, &actor->f328);
+    PS1_FN(St1bGroupFn, Flutter_group_actor_handlers[actor->f08])(actor, &actor->f328);
     if (*(u8 *)&actor->fAC != actor->fAD) {
         func_800322A8((u8 *)actor, *(u8 *)&actor->fAC, 0);
     } else {
@@ -1625,17 +1625,17 @@ void Flutter_step_group_actor_vertical_drop(StgRec *actor) {
     }
 }
 
-/* Calls D_8010E6F8[f09](record). Then when f0D is 0: func_80030150(the three words at +0x1C, pos)
+/* Calls Flutter_group_actor_mode_handlers[f09](record). Then when f0D is 0: func_80030150(the three words at +0x1C, pos)
  * and func_80032488(record). */
 void Stg_actor_run_step_and_animate_a(StgRec *obj) {
-    PS1_FN(StgFn, D_8010E6F8[obj->f09])(obj);
+    PS1_FN(StgFn, Flutter_group_actor_mode_handlers[obj->f09])(obj);
     if (obj->f0D == 0) {
         func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values); /* PS1-layout: three words from 0x1C */
         func_80032488(obj);
     }
 }
 
-/* An object-loop handler (D_8010C608[10][0], slot 0x58): main calls it through ObjCall; the slot is viewed as a StgRec. */
+/* An object-loop handler (Flutter_pool_20_handler_rows[10][0], slot 0x58): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void Stg_init_and_run_object(ObjHdr *header) {
     if (((StgRec *)header)->f08 == 0) {
         Flutter_init_actor_model_anim_0_a((StgRec *)header);
@@ -1646,7 +1646,7 @@ void Stg_init_and_run_object(ObjHdr *header) {
 /* Copies pos, fix and rot of the motion block to pos2, fix2 and rot2 and calls
  * D_8010E700[f03](record, the fourth word of fix). Then when mask 0x02 of f00 is set, calls
  * func_8002C8CC(record, 0xC, 0x200, 0).
- * Entry of the kind table D_8010C5A8: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
+ * Entry of the kind table Flutter_pool_20_kind_10_subhandlers: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
 void Stg_actor_slot_run(ObjHdr *h) {
     u32 sub_addr;
 

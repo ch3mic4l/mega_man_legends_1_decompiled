@@ -39,22 +39,22 @@ u8 *Pool_take_classE0_object(void);
 void func_8002EE90(s32 a, s32 b);
 
 extern s8 D_800B5320;
-extern u32 D_80103DC8[], D_80103F3C[], D_80103F58[], D_8010403C[], D_801040C8[], D_801040E4[];
+extern u32 Ending_pool_20_handler_rows[], Ending_pool_40_handler_rows[], Ending_pool_60_handlers[], Ending_stage_effect_kind_handlers[], Ending_pool_C0_handlers[], Ending_pool_E0_handlers[];
 
 /* Installs six object-table addresses at scratchpad 0x58..0x6C and clears D_800B5320. */
 void Stg_install_object_tables(void) {
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_80103DC8);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_80103F3C);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(D_80103F58);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(D_8010403C);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(D_801040C8);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(D_801040E4);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(Ending_pool_20_handler_rows);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(Ending_pool_40_handler_rows);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(Ending_pool_60_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(Ending_stage_effect_kind_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(Ending_pool_C0_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(Ending_pool_E0_handlers);
     D_800B5320 = 0;
 }
 
 void Stg_clear_entry_word(void);
-extern u32 D_80104190[], D_80104238[], D_8010426C[], D_801043B8[];
-extern u8 D_80104288[], D_801043A0[];
+extern u32 Ending_entry_backdrop_layers[], Ending_entry_spawn_lists[], D_8010426C[], Ending_entry_environment_block_indices[];
+extern u8 Ending_entry_environment_records[], D_801043A0[];
 extern s8 D_800B55FE[];
 extern s8 D_800C356D;
 void Backdrop_load_layers(u32 *tab);
@@ -74,7 +74,7 @@ void Stg_entry_setup(void) {
     u8 *rect;
     off = D_800C1B61[0] * 8;
     rect = (u8 *)MEMMAP_PTR(STAGE_RECT_TABLE) + off; /* the entry's x byte is addressed through a pointer made before the call (the form that matches) */
-    Backdrop_load_layers(PS1_P(u32, D_80104190[D_800C1B61[0]]));
+    Backdrop_load_layers(PS1_P(u32, Ending_entry_backdrop_layers[D_800C1B61[0]]));
     w = STAGE_RECT_W(off);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;
     h = STAGE_RECT_H(off);
@@ -92,9 +92,9 @@ void Stg_entry_setup(void) {
     extra = &D_8010426C[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
-    func_8002EA50(PS1_P(u8, D_80104238[D_800C1B61[0]]), D_800C356D);
+    func_8002EA50(PS1_P(u8, Ending_entry_spawn_lists[D_800C1B61[0]]), D_800C356D);
     entry = D_800C1B61[0];
-    Scene_apply_environment((u8 *)&D_801043A0[D_801043B8[entry] * 8], &D_80104288[entry * 40]);
+    Scene_apply_environment((u8 *)&D_801043A0[Ending_entry_environment_block_indices[entry] * 8], &Ending_entry_environment_records[entry * 40]);
     Map_overlay_select_stage_row(0);
     Stg_clear_entry_word();
 }
@@ -725,13 +725,13 @@ void func_8001E6C0(s32, s32, s32);
 u8 *Scene_spawn_record(u8 *);
 void Scene_start_script(u8 *, u8 *);
 u8 *Pool_take_classC0_object(void);
-extern u8 D_8010444C[];
-extern u8 D_8010487C[];
-extern u8 D_8010496C[];
+extern u8 Ending_scene_script_stop_word[];
+extern u8 Ending_scene_spawn_records[];
+extern u8 Ending_scene_script[];
 
 /* Starts the scene script in state 3 of Stg_step_scene_controller: moves the camera toward zero,
- * installs D_8010496C with its stop word D_8010444C, and spawns the twelve rows of
- * D_8010487C. Also allocates a kind-6 effect with mask 0x20 set in f06. */
+ * installs Ending_scene_script with its stop word Ending_scene_script_stop_word, and spawns the twelve rows of
+ * Ending_scene_spawn_records. Also allocates a kind-6 effect with mask 0x20 set in f06. */
 void Stg_start_scene_script(TitleCtl *ctl) { /* ctl is unused; Stg_step_scene_controller passes its controller. */
     u8 *spawn_row;
     s32 i;
@@ -739,8 +739,8 @@ void Stg_start_scene_script(TitleCtl *ctl) { /* ctl is unused; Stg_step_scene_co
 
     func_8001E6C0(0, 0, 0);
     i = 0;
-    Scene_start_script(D_8010496C, D_8010444C);
-    spawn_row = D_8010487C;
+    Scene_start_script(Ending_scene_script, Ending_scene_script_stop_word);
+    spawn_row = Ending_scene_spawn_records;
     do {
         Scene_spawn_record(spawn_row);
         i += 1;
@@ -1120,7 +1120,7 @@ void Stg_actor_run_step_and_animate(StgRec *rec) {
     }
 }
 
-/* An object-loop handler (D_80103DC8[10][0], slot 0x58): main calls it through ObjCall; the slot is viewed as a StgRec. */
+/* An object-loop handler (Ending_pool_20_handler_rows[10][0], slot 0x58): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void Stg_init_and_run_object(ObjHdr *header) {
     if (((StgRec *)header)->f08 == 0) {
         Ending_init_forward_actor((StgRec *)header);
@@ -1156,7 +1156,7 @@ void Stg_start_animation_1_a(StgRec *r) {
     }
 }
 
-/* When state is 0, calls func_800322A8(rec, 2, 0) and does state++ (slot 2 of D_80104A38: animation 2 once). */
+/* When state is 0, calls func_800322A8(rec, 2, 0) and does state++ (slot 2 of Ending_model_actor_mode_handlers: animation 2 once). */
 void Stg_start_animation_2(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 2, 0);
@@ -1178,7 +1178,7 @@ void Ending_step_actor_z_rotation(StgRec *actor) {
     actor->f58 =  (actor->f58 + 0x11C);
 }
 
-extern u32 D_80104A38[];
+extern u32 Ending_model_actor_mode_handlers[];
 
 /* Refreshes the actor's model when the model selector changes.
  * Saves the selector and runs the f09 phase handler. */
@@ -1187,7 +1187,7 @@ void Ending_refresh_model_and_step_actor(StgRec *actor) {
         func_8002F9C4((u8 *)actor, &actor->f0E);
     }
     actor->f0F = actor->f0E;
-    PS1_FN(StgFn, D_80104A38[actor->f09])(actor);
+    PS1_FN(StgFn, Ending_model_actor_mode_handlers[actor->f09])(actor);
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
@@ -1196,12 +1196,12 @@ void St1e_defer_record_3C0_free_1EA4(StgRec *rec) {
 }
 
 void Actor_pose_build_yxz(u8 *);
-extern u32 D_80104A4C[];
+extern u32 Ending_actor_pose_handlers[];
 
 /* Runs the actor state handler, then updates position and animation unless
  * f0D suppresses the update. Mode 4 also rebuilds the joint pose. */
 void Ending_step_actor_pose(ObjHdr *hdr) {
-    PS1_FN(StgFn, D_80104A4C[((StgRec *)hdr)->f08])((StgRec *)hdr);
+    PS1_FN(StgFn, Ending_actor_pose_handlers[((StgRec *)hdr)->f08])((StgRec *)hdr);
     if (((StgRec *)hdr)->f0D == 0) {
         func_80030150(((StgMotionArr *)hdr)->fix.values, ((StgMotionArr *)hdr)->pos.values); /* PS1-layout: three words from 0x1C, three halfwords at 0x14 */
         if (((StgRec *)hdr)->f09 == 4) {
@@ -1278,10 +1278,10 @@ void Stg_step_slot5_vertex_scripts(StgRec *record) {
 
 extern u8 D_800C4C48[];
 extern s32 D_800C4C64;
-extern u32 D_801098F8, D_801098FC, D_80109910, D_80109914;
-extern u32 D_80104C54[], D_80104CA8[], D_80105098[], D_801050EC[];
+extern u32 Ending_slot5_pair_10_cue_cursor, Ending_slot5_pair_12_cue_cursor, Ending_slot6_pair_10_cue_cursor, Ending_slot6_pair_12_cue_cursor;
+extern u32 D_80104C54[], Ending_slot5_pair_12_scripts[], Ending_slot6_pair_10_scripts[], Ending_slot6_pair_12_scripts[];
 
-/* One entry of the two trigger schedules (D_801098F8 and D_801098FC, D_80109910 and D_80109914 point into them; the stage sets them): f0's low byte is 0xFF at the end, f0 and f2 are the
+/* One entry of the two trigger schedules (Ending_slot5_pair_10_cue_cursor and Ending_slot5_pair_12_cue_cursor, Ending_slot6_pair_10_cue_cursor and Ending_slot6_pair_12_cue_cursor point into them; the stage sets them): f0's low byte is 0xFF at the end, f0 and f2 are the
  * scene keys a trigger waits for, f4 selects the table word to hand on. */
 typedef struct {
     u16 f0;
@@ -1293,33 +1293,33 @@ PS1_LAYOUT(SceneEnt, 6);
 void Stg_step_slot5_vertex_scripts(StgRec *arg0);
 void Stg_step_slot6_vertex_scripts(StgRec *arg0);
 
-/* Fires the entry the first cursor (D_801098F8) points at when its key equals the scene key (the halfword at the scene record's +8, then D_800C4C64) and the entry of the second (D_801098FC) when its key equals the
+/* Fires the entry the first cursor (Ending_slot5_pair_10_cue_cursor) points at when its key equals the scene key (the halfword at the scene record's +8, then D_800C4C64) and the entry of the second (Ending_slot5_pair_12_cue_cursor) when its key equals the
  * scene record's +8 and +0x1C, each with its own table and handler, and moves that cursor on by one entry (6 bytes); then runs Stg_step_slot5_vertex_scripts. */
 void Stg_trigger_slot5_vertex_scripts(StgRec *rec) {
     u8 *scene_rec;
     SceneEnt *entry;
 
     scene_rec = D_800C4C48;
-    entry = PS1_P(SceneEnt, D_801098F8);
+    entry = PS1_P(SceneEnt, Ending_slot5_pair_10_cue_cursor);
     if ((*(u8 *)&entry->f0 != 0xFF) && (entry->f0 == *(u16 *)(D_800C4C48 + 8)) && ((s32)entry->f2 == D_800C4C64)) { /* PS1-layout: byte 0 of f0, the scene record's key halfword (+8, +9) */
         D_801098E8 = D_80104C54[entry->f4];
         Stg_apply_slot5_vertex_pair_10(rec);
-        D_801098F8 += 6;
+        Ending_slot5_pair_10_cue_cursor += 6;
     }
-    entry = PS1_P(SceneEnt, D_801098FC);
+    entry = PS1_P(SceneEnt, Ending_slot5_pair_12_cue_cursor);
     if ((*(u8 *)&entry->f0 != 0xFF) && (entry->f0 == *(u16 *)&scene_rec[8]) && ((s32)entry->f2 == *(s32 *)&scene_rec[0x1C])) { /* PS1-layout */
-        D_801098F0 = D_80104CA8[entry->f4];
+        D_801098F0 = Ending_slot5_pair_12_scripts[entry->f4];
         Stg_apply_slot5_vertex_pair_12(rec);
-        D_801098FC += 6;
+        Ending_slot5_pair_12_cue_cursor += 6;
     }
     Stg_step_slot5_vertex_scripts(rec);
 }
 
-extern u32 D_801098F8, D_801098FC;
-extern u8 D_80104CFC[], D_80104D8C[];
+extern u32 Ending_slot5_pair_10_cue_cursor, Ending_slot5_pair_12_cue_cursor;
+extern u8 Ending_slot5_pair_10_cues[], Ending_slot5_pair_12_cues[];
 
 /* Init handler: clears the record's scratch state (func_8002F9C4), sets scale x, y and z to 0x200 and the colour
- * to 0x4210 (the StgScale halfwords at +0x158), points the stage's two schedule cursors (D_801098F8 / D_801098FC)
+ * to 0x4210 (the StgScale halfwords at +0x158), points the stage's two schedule cursors (Ending_slot5_pair_10_cue_cursor / Ending_slot5_pair_12_cue_cursor)
  * at their first entries and advances f08. Called once (f08 == 0) by the object-loop handler St1e_step_vertex_schedule_actor; the st15/st18/st1e copies share the body. */
 void Stg_init_vertex_schedules_a(StgRec *rec) {
     StgScale *scale;
@@ -1328,12 +1328,12 @@ void Stg_init_vertex_schedules_a(StgRec *rec) {
     scale = (StgScale *)((u8 *)rec + 0x158); /* PS1-layout */
     STG_SET_HALF_PAIR(scale->x, scale->y, 0x200, 0x200);
     STG_SET_HALF_PAIR(scale->z, scale->colour, 0x200, 0x4210);
-    D_801098F8 = PS1_A(D_80104CFC);
-    D_801098FC = PS1_A(D_80104D8C);
+    Ending_slot5_pair_10_cue_cursor = PS1_A(Ending_slot5_pair_10_cues);
+    Ending_slot5_pair_12_cue_cursor = PS1_A(Ending_slot5_pair_12_cues);
     rec->f08++;
 }
 
-/* Slot 0 of D_80104E1C starts animation 0x10 and sets the motion gate.
+/* Slot 0 of Ending_scheduled_animation_handlers starts animation 0x10 and sets the motion gate.
  * The frame byte at 9 advances state 2; state 4 clears the gate. */
 void Ending_step_actor_anim_10(StgRec *rec) {
     switch (rec->state) {
@@ -1357,7 +1357,7 @@ set:
     }
 }
 
-/* Slot 1 of D_80104E1C starts animation 0x11, gates motion with f0D
+/* Slot 1 of Ending_scheduled_animation_handlers starts animation 0x11, gates motion with f0D
  * and adds to the actor's X coordinate in state 4. */
 void Ending_step_actor_anim_11(StgRec *rec) {
     switch (rec->state) {
@@ -1391,7 +1391,7 @@ void Ending_step_actor_anim_11(StgRec *rec) {
     }
 }
 
-/* Slot 2 of D_80104E1C starts animation 0x12 and moves the actor in X and Z.
+/* Slot 2 of Ending_scheduled_animation_handlers starts animation 0x12 and moves the actor in X and Z.
  * The animation byte advances the states and f0D gates motion in the caller. */
 void Ending_step_actor_anim_12(StgRec *rec) {
     switch (rec->state) {
@@ -1429,7 +1429,7 @@ void Ending_step_actor_anim_12(StgRec *rec) {
     }
 }
 
-/* Slot 3 of D_80104E1C starts animation 0x13 and chains animations
+/* Slot 3 of Ending_scheduled_animation_handlers starts animation 0x13 and chains animations
  * 0x14 and 0x15 at the specified animation ticks. */
 void Ending_step_actor_anim_13(StgRec *rec) {
     switch (rec->state) {
@@ -1456,7 +1456,7 @@ void Ending_step_actor_anim_13(StgRec *rec) {
     }
 }
 
-/* Starts animation 0x16 once: in state 0 calls func_800322A8(rec, 0x16, 0) and advances the state. Mode table: D_80104E1C slot 4. */
+/* Starts animation 0x16 once: in state 0 calls func_800322A8(rec, 0x16, 0) and advances the state. Mode table: Ending_scheduled_animation_handlers slot 4. */
 void Stg_scene_start_animation_16(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 0x16, 0);
@@ -1464,14 +1464,14 @@ void Stg_scene_start_animation_16(StgRec *r) {
     }
 }
 
-extern u32 D_80104E1C[];
+extern u32 Ending_scheduled_animation_handlers[];
 
 /* The Stg_step_scheduled_animation family (same asm, tools/families.py --extent; m7-extfam3 r1): also st18. The first of the two st1e copies (the suffix rule, docs/naming.md). */
-/* Calls the handler at D_80104E1C[f09] with the record. When f0D is 0 it then runs func_80030150
+/* Calls the handler at Ending_scheduled_animation_handlers[f09] with the record. When f0D is 0 it then runs func_80030150
  * on the three words from 0x1C and pos, then func_80032488. Regardless, it finishes with
  * Stg_trigger_slot5_vertex_scripts(rec). */
 void Stg_step_scheduled_animation(StgRec *rec) {
-    PS1_FN(StgFn, D_80104E1C[rec->f09])(rec);
+    PS1_FN(StgFn, Ending_scheduled_animation_handlers[rec->f09])(rec);
     if (rec->f0D == 0) {
         func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C */
         func_80032488((void *)rec);
@@ -1555,33 +1555,33 @@ void Stg_step_slot6_vertex_scripts(StgRec *record) {
     }
 }
 
-/* Fires the entry the first cursor (D_80109910) points at when its key equals the scene key (the halfword at the scene record's +8, then D_800C4C64) and the entry of the second (D_80109914) when its key equals the
+/* Fires the entry the first cursor (Ending_slot6_pair_10_cue_cursor) points at when its key equals the scene key (the halfword at the scene record's +8, then D_800C4C64) and the entry of the second (Ending_slot6_pair_12_cue_cursor) when its key equals the
  * scene record's +8 and +0x1C, each with its own table and handler, and moves that cursor on by one entry (6 bytes); then runs Stg_step_slot6_vertex_scripts. */
 void Stg_trigger_slot6_vertex_scripts(StgRec *rec) {
     u8 *scene_rec;
     SceneEnt *entry;
 
     scene_rec = D_800C4C48;
-    entry = PS1_P(SceneEnt, D_80109910);
+    entry = PS1_P(SceneEnt, Ending_slot6_pair_10_cue_cursor);
     if ((*(u8 *)&entry->f0 != 0xFF) && (entry->f0 == *(u16 *)(D_800C4C48 + 8)) && ((s32)entry->f2 == D_800C4C64)) { /* PS1-layout: byte 0 of f0, the scene record's key halfword (+8, +9) */
-        D_80109900 = D_80105098[entry->f4];
+        D_80109900 = Ending_slot6_pair_10_scripts[entry->f4];
         Stg_apply_slot6_vertex_pair_10(rec);
-        D_80109910 += 6;
+        Ending_slot6_pair_10_cue_cursor += 6;
     }
-    entry = PS1_P(SceneEnt, D_80109914);
+    entry = PS1_P(SceneEnt, Ending_slot6_pair_12_cue_cursor);
     if ((*(u8 *)&entry->f0 != 0xFF) && (entry->f0 == *(u16 *)&scene_rec[8]) && ((s32)entry->f2 == *(s32 *)&scene_rec[0x1C])) { /* PS1-layout */
-        D_80109908 = D_801050EC[entry->f4];
+        D_80109908 = Ending_slot6_pair_12_scripts[entry->f4];
         Stg_apply_slot6_vertex_pair_12(rec);
-        D_80109914 += 6;
+        Ending_slot6_pair_12_cue_cursor += 6;
     }
     Stg_step_slot6_vertex_scripts(rec);
 }
 
-extern u32 D_80109910, D_80109914;
-extern u8 D_80105164[], D_801051E8[];
+extern u32 Ending_slot6_pair_10_cue_cursor, Ending_slot6_pair_12_cue_cursor;
+extern u8 Ending_slot6_pair_10_cues[], Ending_slot6_pair_12_cues[];
 
 /* Init handler: clears the record's scratch state (func_8002F9C4), sets scale x, y and z to 0x200 and the colour
- * to 0x4210 (the StgScale halfwords at +0x158), points the stage's two schedule cursors (D_80109910 / D_80109914)
+ * to 0x4210 (the StgScale halfwords at +0x158), points the stage's two schedule cursors (Ending_slot6_pair_10_cue_cursor / Ending_slot6_pair_12_cue_cursor)
  * at their first entries and advances f08. Called once (f08 == 0) by the frame update Stg_track_actor_frame_update (text_80102AFC.c); the st15/st18/st1e copies share the body. */
 void Stg_init_vertex_schedules_b(StgRec *rec) {
     StgScale *scale;
@@ -1590,7 +1590,7 @@ void Stg_init_vertex_schedules_b(StgRec *rec) {
     scale = (StgScale *)((u8 *)rec + 0x158); /* PS1-layout */
     STG_SET_HALF_PAIR(scale->x, scale->y, 0x200, 0x200);
     STG_SET_HALF_PAIR(scale->z, scale->colour, 0x200, 0x4210);
-    D_80109910 = PS1_A(D_80105164);
-    D_80109914 = PS1_A(D_801051E8);
+    Ending_slot6_pair_10_cue_cursor = PS1_A(Ending_slot6_pair_10_cues);
+    Ending_slot6_pair_12_cue_cursor = PS1_A(Ending_slot6_pair_12_cues);
     rec->f08++;
 }

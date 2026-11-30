@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets and values read by hand from the asm. */
 /* Equivalence test of the FUNCTIONAL `Subcity_request_area_reentry(rec)` of the st1d overlay (src/ovl/st1d/text_801108AC.c; the C symbol of the PC build is st1d__Subcity_request_area_reentry). The asm:
- *   byte +9 == 0: D_800C356C = 1, D_800C356E = 0x1D; t = (s8)D_800C1B61 * 10; halfwords D_800C3560 = D_80115258[t], D_800C3562 = D_8011525A[t], D_800C3564 = D_8011525C[t],
- *     D_800C356A = D_8011525E[t] (byte offsets); v = the byte D_80115260[t]; D_800C3571 = 0xFF, D_800C356D = 0, D_800C3570 = 2, D_800C356F = v; byte +9 += 1; return;
+ *   byte +9 == 0: D_800C356C = 1, D_800C356E = 0x1D; t = (s8)D_800C1B61 * 10; halfwords D_800C3560 = Subcity_reentry_x[t], D_800C3562 = Subcity_reentry_y[t], D_800C3564 = Subcity_reentry_z[t],
+ *     D_800C356A = Subcity_reentry_angle[t] (byte offsets); v = the byte Subcity_reentry_entry[t]; D_800C3571 = 0xFF, D_800C356D = 0, D_800C3570 = 2, D_800C356F = v; byte +9 += 1; return;
  *   otherwise, when (s8)D_800C356C == 2: D_800C356C = 3 (stored before the call), func_80042314(&D_800B51B0), byte +8 = 2 (after the call).
  * func_80042314 is a recording double (wraps.c FTG_42314 via ft_gen_hook); it logs its argument and the bytes D_800C356C and +8 seen at the call.
  * Expectations: `model()` replays the asm on a copy of ps1ram; the whole image and the call log must equal the C's. Model-only controls (each must differ from the asm on at least three
@@ -25,7 +25,7 @@
 void st1d__Subcity_request_area_reentry(StgRec *rec);
 
 #define REC 0x001F0000u
-#define TAB 0x00115258u /* D_80115258..D_80115260: rows of 10 bytes */
+#define TAB 0x00115258u /* Subcity_reentry_x..Subcity_reentry_entry: rows of 10 bytes */
 #define G 0x000C3560u   /* D_800C3560..D_800C3571 */
 #define O_1B61 0x000C1B61u
 #define O_PLAYER 0x000B51B0u
