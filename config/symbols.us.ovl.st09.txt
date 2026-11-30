@@ -346,3 +346,4 @@ Stg_actor_mode_handlers = 0x8011DE48;
 Stg_block_pair_handlers = 0x8011E3AC;
 Stg_leaper_handlers = 0x8011E314;
 Stg_sprite_fx_handlers = 0x8011E398;
+Stg_enemy_shot_handlers = 0x8011E2BC;

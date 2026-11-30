@@ -120,7 +120,7 @@ extern s8 Game_stage[];
 void Stg_two_child_actor_step_hud(StgRec *arg0);
 void Stg_throwable_set_break_fx(StgRec *arg0, StgFx *arg1);
 void Stg_fill_position_effect_19(StgRec *arg0, StgFx *arg1);
-extern u32 D_8011E2BC[];
+extern u32 Stg_enemy_shot_handlers[];
 void St09_dispatch_enemy_shot(ObjHdr *h);
 void Stg_enemy_shot_release(StgRec *arg0);
 extern u32 Stg_child_actor_handlers[];
