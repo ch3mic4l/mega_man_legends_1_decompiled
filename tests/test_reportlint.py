@@ -16,6 +16,321 @@ sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "pc"))
 import namepreflight  # noqa: E402
 import reportlint as rp  # noqa: E402
+import reportaudit as ra  # noqa: E402
+
+
+def audit_commit(tree, path, text, subject):
+    p = tree / path
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(text)
+    git(tree, "add", path)
+    git(tree, "commit", "-qm", subject)
+    return git(tree, "rev-parse", "HEAD")
+
+
+def test_audit_per_commit_rejects_combined_tree(tree):
+    base = git(tree, "rev-parse", "HEAD")
+    first = audit_commit(tree, "src/main/a.c", "int One(void) { return 1; }\n", "[sym] one")
+    tip = audit_commit(tree, "config/a.txt", "two\n", "[sym] two")
+    lines = [f"make check at {tip}: exit 0, byte-identical",
+             f"make check at {first}: not checked alone; combined tree byte-identical"]
+    found = ra.per_commit(tree, base, tip, lines, "Checks: `make check` per commit")
+    assert len(found) == 1 and first in found[0][2] and found[0][0] == "H1"
+
+
+def test_audit_per_commit_accepts_exact_shas_and_docs_only(tree):
+    base = git(tree, "rev-parse", "HEAD")
+    first = audit_commit(tree, "include/a.h", "int One(void);\n", "[sym] one")
+    tip = audit_commit(tree, "docs/a.md", "prose\n", "[docs] evidence")
+    assert not ra.per_commit(tree, base, tip, [f"make check {first[:10]}: exit 0"],
+                             "Checks: `make check` per commit")
+
+
+def test_audit_per_commit_does_not_accept_failed_exit(tree):
+    base = git(tree, "rev-parse", "HEAD")
+    tip = audit_commit(tree, "Makefile", "all:\n", "[tools] build")
+    assert ra.per_commit(tree, base, tip, [f"make check {tip}: exit 2"], "make check per commit")
+
+
+@pytest.mark.parametrize("offset", [2, 1])
+def test_audit_apply_diff_unbalanced_function_uses_exact_context(offset):
+    source = "int Broken(void) {\n    return 1;\n"
+    patch = f"@@ -{offset} +{offset} @@\n-    return 1;\n+    return 2;\n"
+    assert ra.apply_diff(source, patch, "Broken") == source.replace("return 1", "return 2")
+    with pytest.raises(ValueError, match="missing or ambiguous"):
+        ra.apply_diff(source, patch.replace("return 1", "return 9"), "Broken")
+
+
+@pytest.mark.parametrize("audit, rule", [("per_commit", "H1"), ("pre_rename", "H2"),
+                                       ("item_rows", "O12"), ("variants", "H4")])
+def test_audit_unexpected_exception_fails_closed(tree, monkeypatch, audit, rule):
+    base = git(tree, "rev-parse", "HEAD")
+    tip = audit_commit(tree, "docs/a.md", "prose\n", "[docs] tip")
+
+    def broken(*args, **kwargs):
+        raise RuntimeError("synthetic audit failure")
+
+    monkeypatch.setattr(ra, audit, broken)
+    text = f"Review range: {base}..{tip}\nTested: {tip}\nSTATUS: DONE\n"
+    found = rp.lint_text(text, None, tree, revision=tip)
+    assert any(tag == rule and "could not be checked: synthetic audit failure" in message
+               for tag, _, message in found)
+
+
+@pytest.mark.parametrize("command", ["fakematch", "namepreflight"])
+def test_audit_pre_rename_rejects_final_tree_and_substitutes(tree, command):
+    base = git(tree, "rev-parse", "HEAD")
+    tip = audit_commit(tree, "src/main/a.c", "int Renamed(void) { return 0; }\n", "[sym] rename")
+    brief = f"Check before you rename: tools/{command}.py on the function range."
+    assert ra.pre_rename(tree, base, tip, [f"{command} at {tip}: 0 findings", "empty bodies; skipped checks"], brief)
+
+
+@pytest.mark.parametrize("command", ["fakematch", "namepreflight"])
+def test_audit_pre_rename_accepts_parent_and_earlier_ancestor(tree, command):
+    base = git(tree, "rev-parse", "HEAD")
+    first = audit_commit(tree, "src/main/a.c", "int Renamed(void) { return 0; }\n", "[sym] rename")
+    tip = audit_commit(tree, "src/main/b.c", "int Next(void) { return 0; }\n", "[sym] rename next")
+    brief = f"Pre-rename checks: tools/{command}.py before a rename."
+    assert not ra.pre_rename(tree, base, tip, [f"{command} at {base}: 0 findings"], brief)
+    assert ra.pre_rename(tree, base, tip, [f"{command} at {first}: 0 findings"], brief)
+
+
+def test_audit_pre_rename_rejects_sibling(tree):
+    base = git(tree, "rev-parse", "HEAD")
+    git(tree, "checkout", "-qb", "sibling")
+    sibling = audit_commit(tree, "other.txt", "other\n", "other")
+    git(tree, "checkout", "--detach", base)
+    tip = audit_commit(tree, "src/main/a.c", "int Renamed(void) { return 0; }\n", "[sym] rename")
+    assert ra.pre_rename(tree, base, tip, [f"fakematch at {sibling}: 0 findings"], "Pre-rename checks: fakematch")
+
+
+def audit_rows(text):
+    return rp.obligation_rows(("## Obligation table\n\n| Obligation | Evidence | Result |\n|---|---|---|\n" + text).splitlines())[0]
+
+
+def test_audit_item_rows_rejects_aggregate_pool_and_bodies(tree):
+    base = git(tree, "rev-parse", "HEAD")
+    audit_commit(tree, "config/symbols.us.main.txt", "One_table = 0x80012340;\nTwo_table = 0x80012350;\n", "[sym] data")
+    tip = audit_commit(tree, "src/main/a.c", "int First(void) { return 1; }\nint Second(void) { return 2; }\n", "[sym] bodies")
+    rows = audit_rows("| Pool rows (2 applied) | two rows | PASS |\n| Edited bodies | checks | PASS |")
+    found = ra.item_rows(tree, base, tip, "one obligation table row per edited function; each pool row", rows)
+    assert len(found) == 6
+    assert all(any(name in message for _, _, message in found)
+               for name in ["One_table", "Two_table", "main:First", "main:Second"])
+
+
+def test_audit_item_rows_accepts_per_item_with_shared_evidence(tree):
+    base = git(tree, "rev-parse", "HEAD")
+    audit_commit(tree, "src/main/a.c", "int First(void) { return 1; }\n", "[sym] bodies")
+    tip = audit_commit(tree, "config/symbols.us.main.txt", "One_table = 0x80012340;\n", "[sym] data")
+    rows = audit_rows("| main:First | shared check | PASS |\n| One_table | shared check | PASS |")
+    assert not ra.item_rows(tree, base, tip, "one obligation table row per edited function; each pool row", rows)
+
+
+def test_audit_item_rows_requires_pending_pool_and_row_identity(tree):
+    base = git(tree, "rev-parse", "HEAD")
+    tip = audit_commit(tree, "docs/a.md", "prose\n", "[docs] pool")
+    brief = "one row per pool row\n\n## Retry pool\n- main:First\n- main:Second\nAllowed exclusions: none\nRetry evidence: required\n"
+    rows = audit_rows("| main:First | main:Second shares the check | PASS |")
+    found = ra.item_rows(tree, base, tip, brief, rows)
+    assert len(found) == 1 and "main:Second" in found[0][2]
+
+
+def variant_fixture(tree, *, prerequisite=False, count=1, figure=True, whitespace=False):
+    source = "typedef unsigned char u8;\nextern u8 Pool[];\nint Actor_test(void) {\n    return Pool[0];\n}\n"
+    base = audit_commit(tree, "src/main/a.c", source, "[tools] synthetic base")
+    diff = "--- BASE/src/main/a.c\n+++ form/src/main/a.c\n@@ -4 +4 @@\n-    return Pool[0];\n+    return ((RoomSlot *)Pool)[0].flags;\n"
+    appendix = f"BASE `{base}`\n\n## Actor_test\n\n### typed-slot\n\n"
+    if figure:
+        appendix += "Linked figure: 2/100, 20/24 B.\n\n"
+    if prerequisite:
+        appendix += "Prerequisite: `room-slot`\n\n"
+    appendix += f"```diff\n{diff}```\n"
+    if prerequisite:
+        appendix += "\n## Prerequisite edits\n\n**`room-slot`**\n\n```diff\n--- BASE/src/main/a.c\n+++ room-slot/src/main/a.c\n@@ -1 +1,2 @@\n typedef unsigned char u8;\n+typedef struct { u8 flags; u8 kind; } RoomSlot;\n```\n"
+    if whitespace:
+        appendix += "Trailing spaces here.  \n"
+    audit_commit(tree, "docs/hard/hard-m7-case-variants.md", appendix, "[docs] forms")
+    tip = audit_commit(tree, "docs/hard/hard-m7-case.md",
+                       f"| Function | BASE | Cause | Variants |\n|---|---|---|---|\n| `Actor_test` | 0/0 | synthetic | {count} measured |\n", "[docs] log")
+    return base, tip
+
+
+def test_audit_variants_rejects_rooms_slot_without_definition(tree):
+    base, tip = variant_fixture(tree)
+    found, _ = ra.variants(tree, base, tip, "", ["docs/hard/hard-m7-case-variants.md"])
+    assert any(rule == "H4" and "RoomSlot" in message for rule, _, message in found)
+
+
+def test_audit_variants_accepts_shared_prerequisite(tree):
+    base, tip = variant_fixture(tree, prerequisite=True)
+    assert ra.variants(tree, base, tip, "", ["docs/hard/hard-m7-case-variants.md"]) == ([], [])
+
+
+@pytest.mark.parametrize("citation", ["hard-m7-case.md", "hard-m7-case-variants.md"])
+def test_audit_variants_ignores_unchanged_legacy_citation(tree, citation):
+    appendix = "docs/hard/hard-m7-case-variants.md"
+    audit_commit(tree, appendix, "Legacy appendix without candidate sections.\n", "[docs] legacy")
+    base = audit_commit(tree, "docs/hard/hard-m7-case.md", f"See {appendix}\n", "[docs] legacy log")
+    tip = audit_commit(tree, "docs/a.md", "Unrelated update.\n", "[docs] tip")
+    report = f"See docs/hard/{citation}"
+    assert ra.variants(tree, base, tip, report, ["docs/a.md"]) == ([], [])
+    text = f"Review range: {base}..{tip}\n{report}\nTested: {tip}\nSTATUS: DONE\n"
+    assert not rp.lint_text(text, None, tree, revision=tip)
+
+
+@pytest.mark.parametrize("changed", [
+    ["docs/hard/hard-m7-case.md"],
+    ["docs/hard/hard-m7-case-variants.md"],
+    ["docs/hard/hard-m7-case.md", "docs/hard/hard-m7-case-variants.md"],
+])
+def test_audit_variants_keeps_changed_log_and_appendix_in_scope(tree, changed):
+    _, base = variant_fixture(tree)
+    log = "docs/hard/hard-m7-case.md"
+    appendix = "docs/hard/hard-m7-case-variants.md"
+    for path in changed:
+        addition = "See hard-m7-case-variants.md\n" if path == log else "\nUpdated appendix.\n"
+        audit_commit(tree, path, (tree / path).read_text() + addition, "[docs] update evidence")
+    tip = git(tree, "rev-parse", "HEAD")
+    assert set(git(tree, "diff", "--name-only", base, tip).splitlines()) == set(changed)
+    found, _ = ra.variants(tree, base, tip, "", changed)
+    if appendix in changed:
+        assert any(rule == "H4" and "RoomSlot" in message for rule, _, message in found)
+    else:
+        assert not any(rule in {"H3", "H4"} for rule, _, _ in found)
+        text = f"Review range: {base}..{tip}\nTested: {tip}\nSTATUS: DONE\n"
+        assert not any(rule in {"H3", "H4"} for rule, _, _ in rp.lint_text(text, None, tree, revision=tip))
+
+
+@pytest.mark.parametrize("cell, heading, expected", [
+    ("Evidence", "Retry dispositions", True),
+    ("Exclusion", "Retry dispositions", False),
+    ("Evidence", "Other section", False),
+])
+def test_audit_variants_selects_unchanged_appendix_only_in_retry_evidence(tree, cell, heading, expected):
+    _, base = variant_fixture(tree)
+    tip = audit_commit(tree, "docs/a.md", "prose\n", "[docs] tip")
+    appendix = "docs/hard/hard-m7-case-variants.md"
+    evidence = appendix if cell == "Evidence" else ""
+    exclusion = appendix if cell == "Exclusion" else ""
+    report = (f"## {heading}\n\n| Function | Disposition | Exclusion | Evidence |\n"
+              f"|---|---|---|---|\n| main:Actor_test | FUNCTIONAL | {exclusion} | {evidence} |\n")
+    found, _ = ra.variants(tree, base, tip, report, ["docs/a.md"])
+    assert bool(found) == expected
+    if expected:
+        assert any(rule == "H4" and "RoomSlot" in message for rule, _, message in found)
+
+
+def test_audit_variants_rejects_missing_forms_figures_and_committed_whitespace(tree):
+    base, tip = variant_fixture(tree, prerequisite=True, count=2, figure=False, whitespace=True)
+    found, _ = ra.variants(tree, base, tip, "", ["docs/hard/hard-m7-case-variants.md"])
+    assert {rule for rule, _, _ in found} == {"H3", "H5"}
+    assert not git(tree, "diff", "--check")  # plain working-tree check misses it
+
+
+def test_audit_variants_accepts_explicit_reduced_count(tree):
+    base, tip = variant_fixture(tree, prerequisite=True, count=2)
+    found, _ = ra.variants(tree, base, tip, "Variant count: Actor_test = 1 (reduced from 2; form second carried: source lost)",
+                           ["docs/hard/hard-m7-case-variants.md"])
+    assert not found
+
+
+@pytest.mark.parametrize("replacement", ["((RoomSlot *)Pool)[0].missing", "Unretained_global"])
+def test_audit_variants_rejects_unresolved_field_or_global(tree, replacement):
+    base, tip = variant_fixture(tree, prerequisite=True)
+    p = tree / "docs/hard/hard-m7-case-variants.md"
+    text = p.read_text().replace("((RoomSlot *)Pool)[0].flags", replacement)
+    tip = audit_commit(tree, str(p.relative_to(tree)), text, "[docs] broken prerequisite use")
+    found, _ = ra.variants(tree, base, tip, "", [str(p.relative_to(tree))])
+    assert any(rule == "H4" and ("missing" in message or "Unretained_global" in message) for rule, _, message in found)
+
+
+def test_audit_per_commit_keeps_isolated_clause_before_combined_statement(tree):
+    base = git(tree, "rev-parse", "HEAD")
+    first = audit_commit(tree, "src/main/a.c", "int One;\n", "[sym] one")
+    tip = audit_commit(tree, "src/main/b.c", "int Two;\n", "[sym] two")
+    lines = [f"Per-commit make check: {first} checked alone (byte-identical). {tip} checked together on the combined tree (byte-identical)."]
+    found = ra.per_commit(tree, base, tip, lines, "make check per commit")
+    assert len(found) == 1 and tip in found[0][2]
+
+
+def test_audit_pre_rename_optional_namepreflight_does_not_waive_fakematch(tree):
+    base = git(tree, "rev-parse", "HEAD")
+    tip = audit_commit(tree, "src/main/a.c", "int Name;\n", "[sym] rename")
+    brief = "Check before you rename: tools/fakematch.py before the rename commit (tools/namepreflight.py where it fits)."
+    found = ra.pre_rename(tree, base, tip, [], brief)
+    assert len(found) == 1 and "fakematch" in found[0][2]
+
+
+def test_audit_legacy_base_and_tested_activates_individual_obligations(tree):
+    base = git(tree, "rev-parse", "HEAD")
+    tip = audit_commit(tree, "src/main/a.c", "int Named(void) { return 0; }\n", "[sym] rename")
+    text = f"BASE = `{base}`\n## Obligation table\n| Obligation | Evidence | Result |\n|---|---|---|\n| Edited bodies | shared | PASS |\nTested: {tip} (make check)\nSTATUS: DONE\n"
+    assert ra.legacy_bounds(tree, text, tip) == (base, tip)
+    found = rp.lint_text(text, "one row per edited function", tree, revision=tip)
+    assert any(rule == "O12" and "main:Named" in message for rule, _, message in found)
+
+
+def test_audit_context_reads_committed_headers_and_ignores_inactive_includes(tree):
+    audit_commit(tree, "include/layout.h", "typedef struct { int flags; } RoomSlot;\n", "[tools] header")
+    base = audit_commit(tree, "src/main/a.c", '#include "layout.h"\n#ifdef VERSION_PC\n#include <nonexistent.h>\n#endif\nRoomSlot slot;\nint Read(void) { return slot.flags; }\n', "[tools] source")
+    (tree / "include/layout.h").write_text("not valid C\n")
+    code, errors = ra.Context(tree, base).compile("src/main/a.c", {})
+    assert code == 0, errors
+
+
+def test_audit_pre_rename_range_start_is_not_run_revision(tree):
+    base = git(tree, "rev-parse", "HEAD")
+    tip = audit_commit(tree, "src/main/a.c", "int New_name;\n", "[sym] rename")
+    brief = "Pre-rename checks: fakematch"
+    for line in [f"fakematch --range {base} --head {tip}: 0 findings",
+                 f"fakematch --range {base} HEAD: 0 findings",
+                 f"fakematch range {base}..{tip} at {tip}: 0 findings"]:
+        assert ra.pre_rename(tree, base, tip, [line], brief)
+    assert not ra.pre_rename(tree, base, tip, [f"fakematch --range {base} --head {base}: 0 findings"], brief)
+
+
+def test_audit_per_commit_requires_exit_or_bytes_and_binds_range_tip(tree):
+    base = git(tree, "rev-parse", "HEAD")
+    first = audit_commit(tree, "src/main/a.c", "int First;\n", "[sym] first")
+    tip = audit_commit(tree, "src/main/b.c", "int Second;\n", "[sym] second")
+    found = ra.per_commit(tree, base, tip, [f"make check {first}: clean", f"make check range {first}..{tip} at {tip}: exit 0",
+                                         f"make check: byte-identical at {first}..{tip}",
+                                         f"make check --head {first}..{tip}: exit 0"],
+                          "make check per commit")
+    assert len(found) == 1 and first in found[0][2]
+
+
+@pytest.mark.parametrize("path", ["tools/maspsx", "tools/split_asm.py", "tools/extern_absolute.py", "tools/build_arc.py"])
+def test_audit_per_commit_includes_assembler_build_inputs(tree, path):
+    base = git(tree, "rev-parse", "HEAD")
+    tip = audit_commit(tree, path, "synthetic\n", "[tools] build input")
+    assert ra.per_commit(tree, base, tip, [], "make check before every commit")
+
+
+def test_audit_item_rows_does_not_treat_control_macro_calls_as_definitions(tree):
+    base = git(tree, "rev-parse", "HEAD")
+    source = "#define FL_BIT(x) (1 << (x))\nint Named(int x) {\n    if (FL_BIT(x)) { x++; }\n    if (FL_BIT(x)) { x++; }\n    return x;\n}\n"
+    tip = audit_commit(tree, "src/main/a.c", source, "[sym] data reader")
+    found = ra.item_rows(tree, base, tip, "one obligation row per edited function", audit_rows("| Edited bodies | checks | PASS |"))
+    assert any("main:Named" in message for _, _, message in found)
+    assert not any("could not" in message or "FL_BIT" in message for _, _, message in found)
+
+
+def test_audit_variants_ratio_inside_source_is_not_a_measurement(tree):
+    base, tip = variant_fixture(tree, prerequisite=True, figure=False)
+    path = "docs/hard/hard-m7-case-variants.md"
+    text = (tree / path).read_text().replace("((RoomSlot *)Pool)[0].flags", "((RoomSlot *)Pool)[0].flags + 4 / 2")
+    tip = audit_commit(tree, path, text, "[docs] ratio is C")
+    found, _ = ra.variants(tree, base, tip, "", [path])
+    assert any(rule == "H3" and "measured figure" in message for rule, _, message in found)
+
+
+def test_audit_variants_reduced_count_must_name_the_actual_original(tree):
+    base, tip = variant_fixture(tree, prerequisite=True, count=9)
+    found, _ = ra.variants(tree, base, tip, "Variant count: Actor_test = 1 (reduced from 2; second carried)",
+                           ["docs/hard/hard-m7-case-variants.md"])
+    assert any(rule == "H3" and "original measured count" in message for rule, _, message in found)
 
 BRIEF = """# Task m7-x
 **Time box:** 4 h. Keep going.
