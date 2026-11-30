@@ -1198,9 +1198,9 @@ void St04_init_north_gate_tutorial_actor(StgRec *obj) {
     obj->f09 = 0;
 }
 
-extern u32 D_8010CAAC[];
+extern u32 Stg_waypoint_actor_handlers[];
 
-/* Saves pos2, fix2 and rot2; fBE = rand(); calls D_8010CAAC[f08]; rebuilds the matrix at +0x8C (RotMatrixYXZ of +0x54, scale 0x200); func_80051B68(rec, 1, -1, 0x01000008). */
+/* Saves pos2, fix2 and rot2; fBE = rand(); calls Stg_waypoint_actor_handlers[f08]; rebuilds the matrix at +0x8C (RotMatrixYXZ of +0x54, scale 0x200); func_80051B68(rec, 1, -1, 0x01000008). */
 void Stg_waypoint_actor_run(ObjHdr *obj) {
     StgRec *record = (StgRec *)obj;
     VECTOR scale;
@@ -1211,7 +1211,7 @@ void Stg_waypoint_actor_run(ObjHdr *obj) {
     ((StgMove *)record)->rot2 = ((StgMove *)record)->rot;
     matrix = (MATRIX *)((u8 *)record + 0x8C); /* PS1-layout */
     record->fBE = rand();
-    PS1_FN(StgFn, D_8010CAAC[record->f08])(record);
+    PS1_FN(StgFn, Stg_waypoint_actor_handlers[record->f08])(record);
     RotMatrixYXZ((SVECTOR *)((u8 *)record + 0x54), matrix); /* PS1-layout */
     scale.vx = 0x200;
     scale.vy = 0x200;
@@ -1267,14 +1267,14 @@ void Stg_waypoint_actor_init(StgRec *h) {
 }
 
 
-extern u32 D_8010CAB8[];
+extern u32 Stg_route_phase_mode_handlers[];
 
-/* f00 |= 2 when Sce_flag_test(4); calls D_8010CAB8[f09]; copies 8 bytes from +0x14 to +0xAC; when mask 0x01 of the halfword at +0xBC is set: f09 = 0, state halfword 0, that mask cleared. */
+/* f00 |= 2 when Sce_flag_test(4); calls Stg_route_phase_mode_handlers[f09]; copies 8 bytes from +0x14 to +0xAC; when mask 0x01 of the halfword at +0xBC is set: f09 = 0, state halfword 0, that mask cleared. */
 void Stg_run_route_phase(StgRec *obj) {
     if (Sce_flag_test(4) != 0) {
         obj->f00 = obj->f00 | 2;
     }
-    PS1_FN(StgFn, D_8010CAB8[obj->f09])(obj);
+    PS1_FN(StgFn, Stg_route_phase_mode_handlers[obj->f09])(obj);
     /* PS1-layout: record views use the explicit byte offsets below. */
     *(Bytes8 *)((u8 *)obj + 0xAC) = *(Bytes8 *)((u8 *)obj + 0x14);
     /* PS1-layout: record views use the explicit byte offsets below. */
@@ -1620,13 +1620,13 @@ void Stg_integrate_thrown_object(StgRec *obj) {
     func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
 }
 
-extern u32 D_8010CBB8[];
+extern u32 Stg_tile_cube_handlers[];
 
 /* Dispatch the tile cube by f08. The state table waits on the event flag
  * and switches between the flattened and restored tile shapes. */
 void Stg_dispatch_tile_cube_state(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_8010CBB8[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_tile_cube_handlers[obj->f08])(obj);
 }
 
 /* The record func_801272EC sets up (PS1-layout, offsets in the comments): +0x18 is a MATRIX whose rotation part is five words, +0x44 the PS1 address of a
@@ -1651,7 +1651,7 @@ PS1_LAYOUT(St05Cube, 0x48);
 u8 *Model_table_entry(u32, u32);
 /* Init (St05Cube): f00 |= 6; func_8002F9C4; matrix words m[0..4] = 0x1000, 0, 0x1000, 0, 0x1000; RotMatrixY(f0C << 10); f40 = 0x808080; f08++; f44 = PS1 address of Model_table_entry(f14, 0x10000);
  * then 8 colour words are written into that entry according to f03 (0..3).
- * Slot 0 of the tile cube's seven-entry handler table D_8010CBB8 (slots 1-4 wait, flatten, wait, restore; 5-6 no-ops). */
+ * Slot 0 of the tile cube's seven-entry handler table Stg_tile_cube_handlers (slots 1-4 wait, flatten, wait, restore; 5-6 no-ops). */
 void Stg_tile_cube_init(StgRec *obj) {
     St05Cube *o = (St05Cube *)obj;
 
@@ -1712,7 +1712,7 @@ void Stg_tile_cube_init(StgRec *obj) {
 
 s32 Map_cell_tile(s16 *);
 /* When Map_cell_tile of the position at f38 equals that of D_800B51C4 and Sce_flag_test(0x7B1) is non-zero: f0B = 0x18, f08++.
- * Slot 1 of the tile cube's handler table D_8010CBB8: waits until the player stands on the cube's tile with event 0x7B1 set. */
+ * Slot 1 of the tile cube's handler table Stg_tile_cube_handlers: waits until the player stands on the cube's tile with event 0x7B1 set. */
 void Stg_tile_cube_wait_event_set(StgRec *obj) {
     s32 a = Map_cell_tile((s16 *)&obj->f38);
     s32 b = Map_cell_tile(D_800B51C4);
@@ -1731,7 +1731,7 @@ extern u8 D_8010CBD7[13];
 
 /* While f0B != 0: f0B--, rebuild the matrix at +0x18 (scale (f0B << 12) / 24, RotMatrixY(f0C << 10)) and add the column bytes D_8010CBD4..7 to the 4 colour entries behind +0x44 (stride 0xC);
  * otherwise f08++.
- * Slot 2 of the tile cube's handler table D_8010CBB8: flattens the cube over 24 frames (Y scale f0B/24) while shifting its colours. */
+ * Slot 2 of the tile cube's handler table Stg_tile_cube_handlers: flattens the cube over 24 frames (Y scale f0B/24) while shifting its colours. */
 void Stg_tile_cube_flatten(StgRec *obj) {
     s32 i;
     s32 tab;
@@ -1769,7 +1769,7 @@ void Stg_tile_cube_flatten(StgRec *obj) {
 }
 
 /* When Map_cell_tile of the position at f38 equals that of D_800B51C4 and Sce_flag_test(0x7B1) is zero: f0B = 0, f08++.
- * Slot 3 of the tile cube's handler table D_8010CBB8: waits until the player stands on the cube's tile with event 0x7B1 clear. */
+ * Slot 3 of the tile cube's handler table Stg_tile_cube_handlers: waits until the player stands on the cube's tile with event 0x7B1 clear. */
 void Stg_tile_cube_wait_event_clear(StgRec *obj) {
     s32 cell_tile;
 
@@ -1782,7 +1782,7 @@ void Stg_tile_cube_wait_event_clear(StgRec *obj) {
 
 /* The fade-in twin of Stg_tile_cube_flatten: for 24 passes it steps f0B up, rebuilds the scaled Y rotation matrix at +0x18 and darkens the four
  * 12-byte colour entries behind +0x44 by the table's column bytes; once f0B reaches 24 it moves on to state 1.
- * Slot 4 of the tile cube's handler table D_8010CBB8: raises the cube back over 24 frames (the reverse of Stg_tile_cube_flatten), then slot 1 again. */
+ * Slot 4 of the tile cube's handler table Stg_tile_cube_handlers: raises the cube back over 24 frames (the reverse of Stg_tile_cube_flatten), then slot 1 again. */
 void Stg_tile_cube_restore(StgRec *obj) {
     s32 i;
     s32 tab;
@@ -1819,19 +1819,19 @@ void Stg_tile_cube_restore(StgRec *obj) {
     }
 }
 
-/* Slot 5 of the tile cube table D_8010CBB8 returns without updating the record. */
+/* Slot 5 of the tile cube table Stg_tile_cube_handlers returns without updating the record. */
 void Stg_idle_tile_cube_5(StgRec *obj) {}
 
-/* Slot 6 of the tile cube table D_8010CBB8 returns without updating the record. */
+/* Slot 6 of the tile cube table Stg_tile_cube_handlers returns without updating the record. */
 void Stg_idle_tile_cube_6(StgRec *obj) {}
 
-extern u32 D_80111C84[];
+extern u32 Stg_award_a_handlers[];
 
 /* The per-frame step of the record whose state table starts Stg_award_a_init: runs the handler by f08.
- * Runs the state handler of a stage record: calls the function that the table D_80111C84 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table Stg_award_a_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void Stg_award_a_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80111C84[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_award_a_handlers[obj->f08])(obj);
 }
 
 /* The record func_80127D08 and func_80128B0C set up (PS1-layout, offsets in the comments): +0x18 is a MATRIX (rotation part 0x18..0x2C, translation 0x2C..0x34 zeroed here). */
@@ -1891,9 +1891,9 @@ void Stg_award_a_init(StgRec *obj) {
 }
 
 void func_80051B68(u8 *, s32, s32, u32);
-extern u32 D_80111C90[];
+extern u32 Stg_award_a_subtype_handlers[];
 
-/* Calls D_80111C90[f03]. When f03 != 2: func_80051B68(rec, 7, 0, 0); copies 8 bytes from +0x38 with y -= 0x2D; func_800341BC(tmp, 0x28, 0, 0x8000, f01, rec + 0x48, 0x04000000, 0, 0x80);
+/* Calls Stg_award_a_subtype_handlers[f03]. When f03 != 2: func_80051B68(rec, 7, 0, 0); copies 8 bytes from +0x38 with y -= 0x2D; func_800341BC(tmp, 0x28, 0, 0x8000, f01, rec + 0x48, 0x04000000, 0, 0x80);
  * clears the word at +0x48. */
 void Stg_award_a_update(StgRec *obj) {
     union {
@@ -1903,7 +1903,7 @@ void Stg_award_a_update(StgRec *obj) {
 
     /* NEEDED (formlint): reread `obj->f03` x2 cached in a new local of the field's own type: 22 differing lines,
      * size 208 -> 212 B. */
-    PS1_FN(StgFn, D_80111C90[obj->f03])(obj);
+    PS1_FN(StgFn, Stg_award_a_subtype_handlers[obj->f03])(obj);
     if (obj->f03 != 2) {
         func_80051B68((u8 *)obj, 7, 0, 0);
         tmp.b = *(Bytes8 *)((u8 *)obj + 0x38); /* PS1-layout: the position at 0x38 and the 2 bytes after it */

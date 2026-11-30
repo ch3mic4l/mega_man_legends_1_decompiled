@@ -217,21 +217,21 @@ void St04_step_actor_action_dispatch_reset(StgRec *arg0);
 void St04_defer_record_3C0_free_6BCC(StgRec *arg0);
 void St04_step_countdown_flag(StgRec *arg0);
 void St04_step_anim_chain_10_11_17(StgRec *arg0);
-extern u32 D_8010CAAC[];
+extern u32 Stg_waypoint_actor_handlers[];
 void Stg_waypoint_actor_run(ObjHdr *obj);
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
-extern u32 D_8010CAB8[];
+extern u32 Stg_route_phase_mode_handlers[];
 void Stg_run_route_phase(StgRec *arg0);
 void St04_defer_record_10C_free_7F60(StgRec *arg0);
-extern u32 D_8010CBB8[];
+extern u32 Stg_tile_cube_handlers[];
 void Stg_dispatch_tile_cube_state(ObjHdr *arg0);
 void Stg_idle_tile_cube_5(StgRec *arg0);
 void Stg_idle_tile_cube_6(StgRec *arg0);
-extern u32 D_80111C84[];
+extern u32 Stg_award_a_handlers[];
 void Stg_award_a_run(ObjHdr *arg0);
-extern u32 D_80111C90[];
+extern u32 Stg_award_a_subtype_handlers[];
 void Stg_award_a_update(StgRec *arg0);
 void Pool_defer_classE0_free(u8 *);
 void Stg_award_a_end(StgRec *arg0);
