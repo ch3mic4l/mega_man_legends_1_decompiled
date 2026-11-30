@@ -277,3 +277,13 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st0d 0x801011C4` | `St0d_step_boat_shop_entry_cue_03_idle` (was `func_801011C4`) | func | Behaviour (m7-namepass6 r1): row 3 of script 0 (cue header 0x01680300, word 7) in D_8010CEEC, before St0d_cue_place_boat_shop_actor. Empty body (a separate function from row 2's). |
 | `st0d 0x80101BE0` | `St0d_step_boat_shop_first_visit_cue_00_idle` (was `func_80101BE0`) | func | Behaviour (m7-namepass6 r1): row 0 of script 0 (cue header 0x00960000, word 1) in D_8010D258, the table Stg_step_boat_shop_opening state 5 installs when f0B is 0; state 2 sets f0B = 0 when scene flag 0x12 is clear and then sets the flag (the first visit; f0B = 1 picks D_8010D430). Before St0d_cue_free_actors_and_load_3. Empty body. |
 | `st0d 0x801053C4` | `St0d_step_kind_25_idle` (was `func_801053C4`) | func | Behaviour (m7-namepass6 r1): entry 0x25 (word 0x8010BEC0) of D_8010BE2C, the kind table Stg_install_kind_handlers stores at scratchpad 0x60; main Actor_step_pool_60 and Scene_release_spawned_actors call entry [kind]. Its other handlers are Stg_variant_dispatch (entry 0x12, word 0x8010BE74) and Stg_circle_around_start_point (entry 0x14, word 0x8010BE7C). Empty body. |
+
+### m7-namepass12 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0d 0x8010E1E4` | `Stg_near_actor_handlers` (was `D_8010E1E4`) | data | `Stg_near_actor_run` at `src/ovl/st0d/text_80104C9C.c:410`. The f08 selector dispatches the actor. Named slots include [0] Stg_near_actor_init, [1] Stg_near_actor_step, [2] Stg_near_actor_release. |
+| `st0d 0x8010E214` | `Stg_idle_state_handlers` (was `D_8010E214`) | data | `Stg_idle_run` at `src/ovl/st0d/text_80104C9C.c:553`. The state selector dispatches the actor. Named slots include [0] Stg_idle_wait_start, [1] Stg_idle_wait, [2] Stg_idle_action_end, [3] Stg_idle_anim_wait. |
+| `st0d 0x8010E264` | `Stg_near_mode1_state_handlers` (was `D_8010E264`) | data | `Stg_near_mode1_run` at `src/ovl/st0d/text_80104C9C.c:615`. The state selector dispatches the actor. Named slots include [0] Stg_near_mode1_begin, [1] Stg_near_mode1_pick, [2] Stg_near_mode1_walk, [3] Stg_near_mode1_wait. |
+| `st0d 0x8010E300` | `Stg_near_mode2_state_handlers` (was `D_8010E300`) | data | `Stg_near_mode2_run` at `src/ovl/st0d/text_80104C9C.c:831`. The state selector dispatches the actor. Named slots include [0] Stg_near_mode2_begin, [1] Stg_near_mode2_pick, [2] Stg_near_mode2_walk, [3] Stg_turn_step. |
+| `st0d 0x8010E35C` | `Stg_wander_state_handlers` (was `D_8010E35C`) | data | `Stg_wander_run` at `src/ovl/st0d/text_80104C9C.c:1042`. The state selector dispatches the actor. Named slots include [0] Stg_wander_init, [1] Stg_wander_pick, [2] Stg_wander_walk, [3] Stg_wander_wait. |

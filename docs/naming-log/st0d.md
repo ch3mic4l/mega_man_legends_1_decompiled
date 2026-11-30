@@ -284,3 +284,10 @@ Naming pass round 2 (queue task mml-m7-namepass6-r1, branch farmhits); rows in `
 - `st0d:func_801011C4` -> `St0d_step_boat_shop_entry_cue_03_idle`: D_8010CEEC word 7; empty.
 - `st0d:func_80101BE0` -> `St0d_step_boat_shop_first_visit_cue_00_idle`: D_8010D258 word 1, the f0B == 0 (flag 0x12 first set) table; empty.
 - `st0d:func_801053C4` -> `St0d_step_kind_25_idle`: kind table entry 0x25 (the table's other handlers: Stg_variant_dispatch at 0x12, Stg_circle_around_start_point at 0x14); empty.
+
+## m7-namepass12 r1
+- `Stg_near_actor_run` uses `Stg_near_actor_handlers`. The f08 selector dispatches the actor. Named slots include [0] Stg_near_actor_init, [1] Stg_near_actor_step, [2] Stg_near_actor_release.
+- `Stg_idle_run` uses `Stg_idle_state_handlers`. The state selector dispatches the actor. Named slots include [0] Stg_idle_wait_start, [1] Stg_idle_wait, [2] Stg_idle_action_end, [3] Stg_idle_anim_wait.
+- `Stg_near_mode1_run` uses `Stg_near_mode1_state_handlers`. The state selector dispatches the actor. Named slots include [0] Stg_near_mode1_begin, [1] Stg_near_mode1_pick, [2] Stg_near_mode1_walk, [3] Stg_near_mode1_wait.
+- `Stg_near_mode2_run` uses `Stg_near_mode2_state_handlers`. The state selector dispatches the actor. Named slots include [0] Stg_near_mode2_begin, [1] Stg_near_mode2_pick, [2] Stg_near_mode2_walk, [3] Stg_turn_step.
+- `Stg_wander_run` uses `Stg_wander_state_handlers`. The state selector dispatches the actor. Named slots include [0] Stg_wander_init, [1] Stg_wander_pick, [2] Stg_wander_walk, [3] Stg_wander_wait.
