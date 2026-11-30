@@ -1850,9 +1850,9 @@ void Stg_near_mode5_face_end(StgRec *obj) {
 }
 
 /* Mode 6 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): the mode Stg_near_selected_mode_set picks for kind 0x34 when the player selects the actor.
- * Runs the state handler of a stage record: calls the function that the table D_801250F8 holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table Stg_near_mode6_step_handlers holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
 void Stg_near_mode6_run(StgRec *obj) {
-    PS1_FN(StgFn, D_801250F8[obj->sub.cnt])(obj);
+    PS1_FN(StgFn, Stg_near_mode6_step_handlers[obj->sub.cnt])(obj);
 }
 
 /* State 0 of near-actor mode 6 (kind 0x34 when selected): a player in front gets the face-the-player states 1..3 (message f0C), else states 4..5 (f0C + 1).
@@ -1922,9 +1922,9 @@ void Stg_near_mode6_behind_end(StgRec *r) {
 }
 
 /* Mode 7 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): the mode Stg_near_selected_mode_set picks for kind 0x11 when the player selects the actor.
- * Runs the state handler of a stage record: calls the function that the table D_80125110 holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table Stg_near_mode7_step_handlers holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
 void Stg_near_mode7_run(StgRec *obj) {
-    PS1_FN(StgFn, D_80125110[obj->sub.cnt])(obj);
+    PS1_FN(StgFn, Stg_near_mode7_step_handlers[obj->sub.cnt])(obj);
 }
 
 /* State 0 of near-actor mode 7 (kind 0x11 when selected): player byte +9 = 0x10 and flag 2 off, the scene camera on the actor, the turn to face the player.
@@ -2021,9 +2021,9 @@ void Stg_near_mode7_face_end(StgRec *r) {
 }
 
 /* Mode 8 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): the mode Stg_near_selected_mode_set picks for kind 0x49 when the player selects the actor.
- * Runs the state handler of a stage record: calls the function that the table D_80125124 holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table Stg_near_mode8_step_handlers holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
 void Stg_near_mode8_run(StgRec *obj) {
-    PS1_FN(StgFn, D_80125124[obj->sub.cnt])(obj);
+    PS1_FN(StgFn, Stg_near_mode8_step_handlers[obj->sub.cnt])(obj);
 }
 
 /* State 0 of near-actor mode 8 (kind 0x49 when selected): animation 8, saves heading and animation, starts the turn to face the player (request f0C).
@@ -2418,7 +2418,7 @@ void Stg_step_actor_motion_snapshot(StgFx *h) {
 }
 
 /* Copies pos to pos2 (8 bytes), fix x, y and z to fix2 and the word f28 to fix2.w, and rot to rot2
- * (8 bytes). Calls the handler D_80125168[f03] with (r, f28), then, when the mask 0x02 of f00 is
+ * (8 bytes). Calls the handler Stg_actor_slot_handlers[f03] with (r, f28), then, when the mask 0x02 of f00 is
  * set, func_8002C8CC(r, 0xC, 0x200, 0).
  * Entry of the kind table D_80121AF8: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
 void Stg_actor_slot_run(ObjHdr *h) {
@@ -2434,7 +2434,7 @@ void Stg_actor_slot_run(ObjHdr *h) {
     t = r->f28;
     m->fix2.w = t;
     *(Bytes8 *)&m->rot2 = *(Bytes8 *)&m->rot; /* PS1-layout */
-    PS1_FN(StgFn3, D_80125168[r->f03])(r, t);
+    PS1_FN(StgFn3, Stg_actor_slot_handlers[r->f03])(r, t);
     if (r->f00 & 2) {
         func_8002C8CC((u8 *)r, 0xC, 0x200, 0);
     }

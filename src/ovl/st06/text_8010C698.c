@@ -173,7 +173,7 @@ s32 Stg_talk_npc_wait_select(StgRec *);
  * the turn is 0 and func_8003A13C() is 0, plays func_80053A08(0, 0x2A), func_800322A8(record, 8, 0), clears f09 and goes to
  * the next mode. 3: once mask 0x08000000 of D_80098A58 is clear, Camera_move_end_scene_restore() and next mode. 4: when
  * func_8003A13C() is 0 clears mask 0x40 of the player's byte +0xBD, ORs 2 into its f00 and returns to mode 1.
- * Slot 1 of the two-entry actor handler table D_80125168. */
+ * Slot 1 of the two-entry actor handler table Stg_actor_slot_handlers. */
 void Stg_talk_npc_step(StgRec *r, s32 param2) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 turn;
