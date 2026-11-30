@@ -83,7 +83,7 @@ void Stg_leaper_leap_air(StgRec *);
 void Stg_leaper_leap_rebound_fall(StgRec *);
 void Stg_dispatch_zero_or_other_state_f(StgRec *arg0);
 void St13_defer_record_10C_free_45F8(StgRec *arg0);
-extern u32 D_80117630[];
+extern u32 Stg_sprite_fx_handlers[];
 void St13_dispatch_sprite_fx(ObjHdr *arg0);
 void Stg_sprite_fx_fade_shrink(StgRec *arg0);
 extern u32 D_80117660[];
