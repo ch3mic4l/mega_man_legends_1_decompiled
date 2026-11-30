@@ -3915,12 +3915,12 @@ void Stg_interactive_object_state(StgRec *obj) {
 }
 
 s32 func_8003648C(void *, u8 *);
-extern u32 D_80118448[];
+extern u32 Stg_interactive_object_handlers[];
 
-/* Per-frame step of a stage object of this overlay (an entry of the object table, run for the kinds that use the mode table D_80118448):
+/* Per-frame step of a stage object of this overlay (an entry of the object table, run for the kinds that use the mode table Stg_interactive_object_handlers):
  * remembers the animation number (fAC into fAD), sets the colour halfword f15E to 0x4210, and for a nonzero mode asks func_8003648C
  * about the chase record at +0x328 and sets or clears bit 0 of the flag halfword at +0x308 from its answer. Then it runs the mode
- * handler D_80118448[mode] (mode = byte +8). Mode 0 queues a hit test of the object (func_80051B68); any other mode appends the near-object record at
+ * handler Stg_interactive_object_handlers[mode] (mode = byte +8). Mode 0 queues a hit test of the object (func_80051B68); any other mode appends the near-object record at
  * +0x310 (func_800341BC, from the halfword +0x31E, the byte +1, the word at +0x30C and the address of the word at +0x320). If the animation number did
  * not change, the animation is ticked (func_80032488). The word at +0x320 is cleared last. `ext` is the group at +0x308.
  * Slot 1 of the interactive object's two-entry table Stg_actor_slot_handlers (its slot 0 is this overlay's own handler, not st00's Stg_interactive_object_state): its per-frame run through the five-entry f08 table. */
@@ -3937,7 +3937,7 @@ void Stg_interactive_object_run(StgRec *obj) {
             obj->f308 = obj->f308 & 0xFFFE;
         }
     }
-    PS1_FN(StgFn, D_80118448[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_interactive_object_handlers[obj->f08])(obj);
     if (obj->f08 == 0) {
         func_80051B68((u8 *)obj, 1, -1, 0x01000000);
     } else {
@@ -3957,7 +3957,7 @@ extern u32 D_8008CE74;
  * state = 0x2D and the word at +0x30C to 0x048C0002. */
 /* Runs the record state step, including player checks, sound and control-field updates.
  * The object kind is unidentified, so its offset name stays.
- * Slot 0 of the interactive object's f08 table D_80118448: waits to be the player's selection, then shows text slot 4. */
+ * Slot 0 of the interactive object's f08 table Stg_interactive_object_handlers: waits to be the player's selection, then shows text slot 4. */
 void Stg_interactive_object_talk(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgArea308 *group = (StgArea308 *)((u8 *)rec + 0x308); /* PS1-layout; D7 R1 (2026-11-11): addiu a0,s0,0x308 before the switch; case 5 has no intervening call. */
@@ -4007,7 +4007,7 @@ void Stg_interactive_object_talk(StgRec *rec) {
 void Stg_interactive_object_take_damage(StgRec *);
 /* Switch on f09: 0 sets f09 = 1 and falls into 1, which decrements the byte at +0x0A (state) and,
  * when it reaches 0, sets f08 = 3 and f09 = 0. Always ends with Stg_interactive_object_take_damage(r).
- * Slot 1 of the interactive object's f08 table D_80118448: ticks its countdown and steps on when it runs out; damage through Stg_interactive_object_take_damage. */
+ * Slot 1 of the interactive object's f08 table Stg_interactive_object_handlers: ticks its countdown and steps on when it runs out; damage through Stg_interactive_object_take_damage. */
 void Stg_interactive_object_countdown(StgRec *rec) {
     u8 step = rec->f09;
     /* matching form: u8 `left` (as u32 or s32: 5 differing lines, 112 -> 108 B) */
@@ -4034,7 +4034,7 @@ s32 Stg_interactive_object_spawn_ahead(StgRec *);
  * state = 4 and f09++ when Stg_interactive_object_spawn_ahead(r) returns nonzero; 2, 4 and 6 decrement state and do
  * f09++ when it reaches 0; 7 sets f08 = 1, f09 = 0, state = 0x1E. Always ends with
  * Stg_interactive_object_take_damage(r).
- * Slot 3 of the interactive object's five-entry f08 table D_80118448 (slot 0 Stg_interactive_object_talk, slot 1 Stg_interactive_object_countdown): once group flag 1 of +0x308 is set it tries a spawn (Stg_interactive_object_spawn_ahead) on each update until one succeeds (a failed allocation is retried on a later update); each success starts a four-update countdown in state before the next attempt, and after the third spawn's countdown it goes back to slot 1 with state 0x1E. */
+ * Slot 3 of the interactive object's five-entry f08 table Stg_interactive_object_handlers (slot 0 Stg_interactive_object_talk, slot 1 Stg_interactive_object_countdown): once group flag 1 of +0x308 is set it tries a spawn (Stg_interactive_object_spawn_ahead) on each update until one succeeds (a failed allocation is retried on a later update); each success starts a four-update countdown in state before the next attempt, and after the third spawn's countdown it goes back to slot 1 with state 0x1E. */
 void Stg_interactive_object_spawn_three(StgRec *rec) {
     u32 left;
     u16 *flags = (u16 *)((u8 *)rec + 0x308); /* PS1-layout */
@@ -4076,7 +4076,7 @@ void Stage_pickup_drop_first(void *, void *);
 
 /* When func_80031618() returns a record: kind = 5, f2 = 0x80, f3 = 0, f38 = the StgPos at +0x310
  * of r, then Stage_pickup_drop_first(r, &pos) and func_80031824(r).
- * Slot 4 of the interactive object's f08 table D_80118448; Stg_interactive_object_take_damage selects it when f6E <= 0 after a hit. */
+ * Slot 4 of the interactive object's f08 table Stg_interactive_object_handlers; Stg_interactive_object_take_damage selects it when f6E <= 0 after a hit. */
 void Stg_interactive_object_destroy(StgRec *rec) {
     StgFx *fx = (StgFx *)func_80031618();
 
