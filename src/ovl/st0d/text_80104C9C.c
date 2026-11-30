@@ -397,8 +397,8 @@ void Stg_circle_around_start_point(ObjHdr *h) {
 }
 
 /* Entry 0x25 of D_8010BE2C, the kind table Stg_install_kind_handlers puts at scratchpad 0x60; Actor_step_pool_60
- * (and the 0x60 class case of Scene_release_spawned_actors) calls it by an object's kind. Every other entry is 0,
- * so kind 0x25 is the only one with a handler, and the handler changes nothing. */
+ * (and the 0x60 class case of Scene_release_spawned_actors) calls it by an object's kind. The table's other
+ * handlers are Stg_variant_dispatch (kind 0x12) and Stg_circle_around_start_point (kind 0x14); this one changes nothing. */
 void St0d_step_kind_25_idle(ObjHdr *hdr) {}
 
 extern u32 D_8010E1E4[];

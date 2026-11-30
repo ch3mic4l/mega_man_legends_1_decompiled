@@ -283,4 +283,4 @@ Naming pass round 2 (queue task mml-m7-namepass6-r1, branch farmhits); rows in `
 - `st0d:func_801011BC` -> `St0d_step_boat_shop_entry_cue_02_idle`: D_8010CEEC word 5; empty.
 - `st0d:func_801011C4` -> `St0d_step_boat_shop_entry_cue_03_idle`: D_8010CEEC word 7; empty.
 - `st0d:func_80101BE0` -> `St0d_step_boat_shop_first_visit_cue_00_idle`: D_8010D258 word 1, the f0B == 0 (flag 0x12 first set) table; empty.
-- `st0d:func_801053C4` -> `St0d_step_kind_25_idle`: kind table entry 0x25, the table's only non-zero word; empty.
+- `st0d:func_801053C4` -> `St0d_step_kind_25_idle`: kind table entry 0x25 (the table's other handlers: Stg_variant_dispatch at 0x12, Stg_circle_around_start_point at 0x14); empty.
