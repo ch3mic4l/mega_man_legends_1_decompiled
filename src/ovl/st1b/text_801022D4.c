@@ -233,16 +233,16 @@ void Stg_near_actor_release(StgRec *rec) {
 }
 
 /* Mode 0 of a near actor (the mode table of Stg_near_actor_step): stands, waits and plays its kind's idle action.
- * Runs the state handler of a stage record: calls the function that the table D_8010E4E4 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table Flutter_idle_state_handlers holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 void Stg_idle_run(StgRec *obj) {
-    PS1_FN(StgFn, D_8010E4E4[obj->state])(obj);
+    PS1_FN(StgFn, Flutter_idle_state_handlers[obj->state])(obj);
 }
 
 /* State 0 of the idle mode: the stand animation and a random wait f350 from the row f0E & 3, then state 1.
- * Takes row f0E & 3 of the table D_8010E4F4, sets fAC = Stg_near_stand_anim(f02), f350 = a random entry
+ * Takes row f0E & 3 of the table Flutter_idle_wait_delays, sets fAC = Stg_near_stand_anim(f02), f350 = a random entry
  * of that row (rand() & 0xF) and adds 1 to state. */
 void Stg_idle_wait_start(StgRec *obj) {
-    u8 *row = D_8010E4F4[obj->f0E & 3];
+    u8 *row = Flutter_idle_wait_delays[obj->f0E & 3];
 
     obj->fAC = Stg_near_stand_anim(obj->f02);
     obj->f350 = row[rand() & 0xF];
@@ -291,9 +291,9 @@ void Stg_idle_anim_wait(StgRec *obj) {
 }
 
 /* Mode 1 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): one of the modes f0D & 7 can start an actor in (a walk along its path with turns and waits).
- * Runs the state handler of a stage record: calls the function that the table D_8010E534 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table Flutter_near_mode1_state_handlers holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 void Stg_near_mode1_run(StgRec *obj) {
-    PS1_FN(StgFn, D_8010E534[obj->state])(obj);
+    PS1_FN(StgFn, Flutter_near_mode1_state_handlers[obj->state])(obj);
 }
 
 /* State 0 of near-actor mode 1 (the table of Stg_near_mode1_run): sets up the walk leg.
@@ -309,17 +309,17 @@ void Stg_near_mode1_begin(StgRec *obj) {
 }
 
 /* State 1 of near-actor mode 1 (the table of Stg_near_mode1_run): picks the next step of the walk.
- * Picks s = D_8010E560[(f0D & 0x30) + (rand() & 0xF)]. 0: fAC = Stg_near_walk_anim(f02), f44 =
- * Stg_near_move_speed(record, 1), delay row D_8010E5A0[0]. 1: fAC = Stg_near_stand_anim(f02), delay row
- * D_8010E5A0[1]. Other values: when the tail halfword at +0x16 equals (s16) the one at +0x1E, s
+ * Picks s = Flutter_near_mode1_action_choices[(f0D & 0x30) + (rand() & 0xF)]. 0: fAC = Stg_near_walk_anim(f02), f44 =
+ * Stg_near_move_speed(record, 1), delay row Flutter_near_mode1_delays[0]. 1: fAC = Stg_near_stand_anim(f02), delay row
+ * Flutter_near_mode1_delays[1]. Other values: when the tail halfword at +0x16 equals (s16) the one at +0x1E, s
  * becomes 0xFF and nothing else is set; otherwise fAC = Stg_near_walk_anim(f02), f64 = the tail value
  * at +0xA (plus 0x800, masked with 0xFFF, when the tail halfword at +0x14 is 0) and delay row
- * D_8010E5C0. Always sets the tail halfword at +0x8 (f350) from a random entry of the delay row;
+ * Flutter_near_mode1_turn_delays. Always sets the tail halfword at +0x8 (f350) from a random entry of the delay row;
  * unless s is 0xFF, then sets state = state + 1 + s. */
 void Stg_near_mode1_pick(StgRec *obj) {
     StgSubTail *t;
-    u8 *row = D_8010E5A0[0];
-    u8 *idx = D_8010E560 + ((u8)obj->f0D & 0x30);
+    u8 *row = Flutter_near_mode1_delays[0];
+    u8 *idx = Flutter_near_mode1_action_choices + ((u8)obj->f0D & 0x30);
     /* NEEDED (formlint plain variants): local s: u8 -> u32: 14 differing lines, size 356 -> 352 B.
      * local s: u8 -> s32: 14 differing lines, size 356 -> 352 B.
      */
@@ -334,7 +334,7 @@ void Stg_near_mode1_pick(StgRec *obj) {
         break;
     case 1:
         obj->fAC = Stg_near_stand_anim(obj->f02);
-        row = D_8010E5A0[1];
+        row = Flutter_near_mode1_delays[1];
         break;
     default:
         if (t->f16 == (s16)t->f1E) {
@@ -346,7 +346,7 @@ void Stg_near_mode1_pick(StgRec *obj) {
          * own type: 19 differing lines, size 356 -> 340 B.
          */
         obj->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
-        row = D_8010E5C0;
+        row = Flutter_near_mode1_turn_delays;
         break;
     }
     t->f8 = row[rand() & 0xF];
@@ -512,9 +512,9 @@ void Stg_near_mode1_anim_wait(StgRec *obj) {
 }
 
 /* Mode 2 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): one of the modes f0D & 7 can start an actor in (a walk to and fro; the meaning of its tail flags is not read).
- * Runs the state handler of a stage record: calls the function that the table D_8010E5D0 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table Flutter_near_mode2_state_handlers holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 void Stg_near_mode2_run(StgRec *obj) {
-    PS1_FN(StgFn, D_8010E5D0[obj->state])(obj);
+    PS1_FN(StgFn, Flutter_near_mode2_state_handlers[obj->state])(obj);
 }
 
 /* State 0 of near-actor mode 2 (the table of Stg_near_mode2_run): sets up the to-and-fro walk.
