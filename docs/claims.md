@@ -254,7 +254,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | decomp | m7-fmsummary1 r1 (mml-m7-fmsummary1-r1): `docs/claims.md` (own row), `tools/lint_accepted.py`, `tools/reportlint.py`, `tests/test_reportlint.py`, `tests/test_checksummary.py` | released; shared suffix parser and synthetic regression tests; farm test: lane tip (orchestrator) |
 | decomp | m7-fnlmain11 r1 (mml-m7-fnlmain11-r1): `docs/claims.md` (own row), `docs/hard/hard-m7-fnlmain11.md` | LIVE: report audit formatting |
 | decomp | m7-fnlmain11 r1 (mml-m7-fnlmain11-r1): `docs/claims.md` (own row), `src/main/game_800485E4.c` (only Map_wall_resolve_diagonal trial and its normal-link validation) | released: diagonal seed restored after the bounded farm search; farm test: lane tip (orchestrator) |
-| decomp | m7-fnlmain11 r1 (mml-m7-fnlmain11-r1): `docs/claims.md` (own row), `docs/hard/hard-m7-fnlmain11-variants.md` | released: 108 linked C trials and four unlinked inputs; farm test: lane tip (orchestrator) |
+| decomp | m7-fnlmain11 r1 (mml-m7-fnlmain11-r1): `docs/claims.md` (own row), `docs/hard/hard-m7-fnlmain11-variants.md` | LIVE: report audit formatting |
 
 ## Coordination point: `game_80037534.c`
 
