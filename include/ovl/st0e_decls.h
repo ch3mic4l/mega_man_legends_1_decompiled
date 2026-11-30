@@ -110,7 +110,7 @@ extern u8 D_801103A4[];
 extern u32 D_801103B0[];
 extern u16 D_801103C4[];
 extern u32 Stg_eighth_scale_actor_frame_handlers[];
-extern u32 D_801103D8[];
+extern u32 Stg_floater_mode_handlers[];
 extern u32 D_801103FC[];
 extern u8 D_80110408[];
 extern u32 D_80110414[];

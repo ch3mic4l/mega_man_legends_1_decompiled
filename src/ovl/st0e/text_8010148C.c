@@ -2351,10 +2351,10 @@ void Stg_eighth_scale_actor_init(StgRec *rec) {
     rec->fB4 = 0x808080;
 }
 
-/* Entry 1 of the floater's state table Stg_eighth_scale_actor_frame_handlers (same asm as the st03 and st05 copies). Calls the mode handler D_801103D8[f09](rec);
+/* Entry 1 of the floater's state table Stg_eighth_scale_actor_frame_handlers (same asm as the st03 and st05 copies). Calls the mode handler Stg_floater_mode_handlers[f09](rec);
  * the 8 bytes at 0xAC = the 8 bytes at pos. When fBC has mask 1: f09 = 0; state and f0B = 0; fBC &= 0xFFFE. */
 void Stg_floater_mode_step(StgRec *rec) {
-    PS1_FN(StgFn, D_801103D8[rec->f09])(rec);
+    PS1_FN(StgFn, Stg_floater_mode_handlers[rec->f09])(rec);
     *(Bytes8 *)((u8 *)rec + 0xAC) = *(Bytes8 *)&rec->pos; /* PS1-layout: an 8-byte copy over fAC, fAD, fAE, fB0 and fB2 */
     if ((u16)rec->fBC & 1) {
         rec->f09 = 0;
@@ -2368,7 +2368,7 @@ void St0e_defer_record_10C_free_5B40(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
-/* Mode 0 of a floating object (f09 table D_801103D8, run by Stg_floater_mode_step): state 0 sets the timer +0xC0 to 0x3C, state 1
+/* Mode 0 of a floating object (f09 table Stg_floater_mode_handlers, run by Stg_floater_mode_step): state 0 sets the timer +0xC0 to 0x3C, state 1
  * moves it up 2 a frame (pos.y - 2; negative Y is up) until the timer runs out, state 2 bobs it about that height
  * (f46 = 0x10 times D_800BBCF8) and spins f54/f56/f58. A player within 0x80 vertically and 0x20 across: sound 5, mode 4.
  * Matching form (m7-swfix16): the three differences in a row, |dy| as a ternary. Test: st05_Stg_floater_rise_and_bob.c. */
@@ -2426,7 +2426,7 @@ done:
     }
 }
 
-/* Floater mode 1 (D_801103D8 slot 1): clears mask 0x02 of f00 only; slot 5, Stg_floater_set_flag_02, sets it. */
+/* Floater mode 1 (Stg_floater_mode_handlers slot 1): clears mask 0x02 of f00 only; slot 5, Stg_floater_set_flag_02, sets it. */
 void Stg_floater_clear_flag_02(StgRec *rec) {
     rec->f00 &= 0xFD;
 }
@@ -2478,7 +2478,7 @@ void Stg_move_hit_step(StgRec *obj) {
     }
 }
 
-/* Slot 3 of the floater's f09 table D_801103D8 (run by Stg_floater_mode_step, after Stg_move_hit_step): a hop
+/* Slot 3 of the floater's f09 table Stg_floater_mode_handlers (run by Stg_floater_mode_step, after Stg_move_hit_step): a hop
  * that ends on the floor. State 0: state 1, f46 = -0x32, f00 |= 2, f4E = 4, then the state 1 step. State 1:
  * pos.y += f46 (negative Y is up: it rises first; f20 = pos.y << 16), f46 += f4E; when func_8004B414 reports
  * the floor (mask 0x1000), state 2 and fBC |= 1. State 2 and above: nothing. Copy: st05's. */
@@ -2509,7 +2509,7 @@ void Stg_floater_hop_to_floor(StgRec *obj) {
     }
 }
 
-/* f09 mode 4 of the floater's mode table D_801103D8 (the st05 copy's twin), selected when the player touches it:
+/* f09 mode 4 of the floater's mode table Stg_floater_mode_handlers (the st05 copy's twin), selected when the player touches it:
  * in state 0 only, returns its own pool slot (func_800318D8), sets scene flag 0x611 (func_8001DA8C) and does
  * state++; after that it does nothing. */
 void Stg_floater_collect(StgRec *rec) {
