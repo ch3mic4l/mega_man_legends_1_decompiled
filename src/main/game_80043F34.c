@@ -1599,9 +1599,9 @@ void Stage_pickup_spray(void *pos, u32 spec) {
     u32 step;
     u32 angle;
     u32 drop_index;
-    u32 count_a = spec & 0xFF;
-    u32 row_a = (spec >> 8) & 0xFF;
-    u32 count_b = (spec >> 16) & 0xFF;
+    u32 count_a = spec & 0xFF; /* & 0xFF NEEDED: without it 25 differing lines, 1028 -> 1024 B (formlint) */
+    u32 row_a = (spec >> 8) & 0xFF; /* & 0xFF NEEDED: without it 21 differing lines, 1028 -> 1024 B (formlint) */
+    u32 count_b = (spec >> 16) & 0xFF; /* & 0xFF NEEDED: without it 33 differing lines, 1028 -> 1024 B (formlint) */
     u32 row_b = spec >> 24;
     u8 *rec;
     u32 type_roll;
