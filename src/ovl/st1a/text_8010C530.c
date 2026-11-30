@@ -1184,9 +1184,9 @@ void Stg_actor_airborne_move(StgRec *obj) {
     obj->f46 = (u16) obj->f46 + (u16) obj->f4E;
 }
 
-/* The near actor mode table selects this empty callback.
+/* The chase actor state table selects this empty callback.
  * D_80131E5C word 7. */
-void Stg_step_near_actor_mode_07_idle(StgRec *unused) {}
+void Stg_idle_chase_actor_7(StgRec *unused) {}
 
 /* Sets f37C = 0x100, fAC = 0, f09 = 0, state = 0. */
 void Stg_actor_enter_idle(StgRec *obj) {

@@ -53,3 +53,13 @@ byte-identical (`make check`), every copy of a family in one commit.
 - `st1b:func_80109028` -> `St1b_defer_class40_free_9028`: sole direct callee `Pool_defer_class40_free` establishes the pool release; identifier-only rename and complete consumers.
 - `st1b:func_8010A054` -> `St1b_defer_record_10C_free_A054`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
 - `st1b:func_8010AF7C` -> `St1b_defer_record_10C_free_AF7C`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
+
+## m7-namepass2 r1
+
+11 MATCHING definitions (148 linked bytes). See the [per-address evidence](../naming/st1b.md#m7-namepass2-r1).
+
+## m7-namepass7 r1
+
+- `Stg_step_tile_cube_state_05_idle` → `Stg_idle_tile_cube_5` at 0x8010B890. D_8010EB24[5] returns immediately. Its table shares [0] Stg_tile_cube_init, [2] Stg_tile_cube_flatten with st10 D_801148E8.
+- `Stg_step_tile_cube_state_06_idle` → `Stg_idle_tile_cube_6` at 0x8010B898. D_8010EB24[6] returns immediately. Its table shares [0] Stg_tile_cube_init, [2] Stg_tile_cube_flatten with st10 D_801148E8.
+- `func_8010021C` → `Flutter_idle_scene_row_00`. The row at D_8010C560 + 4 has header 0xFFFF0000, this callback at +4, then a 0xFF/null end row. st04 D_8010BFD8 and st07 D_80105E1C have the same header and terminator. St04_step_player_message_scene and Title_step_intro_load install those rows and call their +4 handlers. The st1b trigger is unknown.

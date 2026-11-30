@@ -14,7 +14,8 @@ Run the built program with no arguments, using its absolute path if you are outs
 
 The launcher opens on a normal desktop start. Choose your disc and select **Start** to save
 your settings and open the game. Close the game window or press Escape to quit. F11 toggles
-desktop fullscreen.
+desktop fullscreen. The taskbar and window switcher list the launcher and the game as
+**Mega Man Legends**, with a blue `MML1` icon (the executable is still `pc_game`).
 
 At the title, press Return (Start), then use the arrow keys to choose New Game and Z (Cross)
 to confirm the menus. Wait through the opening scene, or use Start to skip it. The first ruin
@@ -51,7 +52,10 @@ repository disc fallback, and the existing card paths. Use `--play` when adding 
 - **Display** sets the monitor, pixel filter, aspect or scaling mode, window scale and fullscreen.
 - **Audio** sets the device latency, volume and mute. Latency 0 uses the backend default.
 - **Controls** captures the next keyboard key or controller input for a selected binding.
-  Reset restores the default for one binding. Reset all restores the whole layout.
+  Each button shows its input; a binding left at its default shows the default input (for
+  example `Up`, `Return` or `a`; Start's second default key, Keypad Enter, is not shown), and
+  `None` when there is no default. Reset restores the default for one binding. Reset all
+  restores the whole layout.
 - **Memory cards** sets card 1's path and optionally enables card 2 with its own path.
   Relative paths are resolved beside the config file.
 - **Advanced** selects an SDL renderer and can skip the launcher on later starts.

@@ -506,7 +506,7 @@ FUNCTEST_OVL_DOUBLES = [("st08", ["St08_trial_round_over", "St08_set_trial_messa
                         ("st1b", ["Stg_entry_finish_tracking_and_flags", "Stg_near_move_speed", "Stg_near_walk_anim", "Stg_near_stand_anim", "Stg_route_point_event", "Stg_route_actor_hit_on_contact",
                                   "Flutter_begin_target_actor_talk", "Stg_near_actor_step"]),
                         # st19 St19_setup_stage_entry and St19_step_phase_02_stage_request (src/pc/functest/st19_St19_setup_stage_entry.c, st19_St19_step_phase_02_stage_request.c): the spawn routine and the sound-slot setter, C in their own translation unit
-                        # st03_Stg_near_mode2_pick.c (st19 copy func_80101B4C): its helpers Stg_near_stand_anim, func_8010374C, func_8010378C.
+                        # st03_Stg_near_mode2_pick.c (st19 copy Stg_near_mode2_pick): its helpers Stg_near_stand_anim, Stg_near_walk_anim, Stg_near_move_speed.
                         ("st19", ["Stg_entry_finish_tracking_and_flags", "Stg_init_script_pair_cursor", "Stg_route_point_event", "Stg_route_actor_hit_on_contact", "Stg_select_halfword_script_pair", "Stg_select_script_pair", "Stg_script_pair_advance_player", "St19_load_stage_request", "Stg_step_model_row_halfword_script_pair_rows_10_12", "Stg_step_model_row_halfword_script_pair_2A_40",
                                     "Stg_near_actor_step", "St19_update_proximity_actor", "Stg_start_first_script_cursor", "Stg_start_second_script_cursor", "St19_dispatch_group_09_phase", "Stg_step_model_row_script_pair_rows_10_12", "Stg_start_first_script_cursor_b", "Stg_start_second_script_cursor_b", "St19_dispatch_group_0B_phase", "Stg_step_model_row_script_pair_2A_40",
                                   "Stg_near_stand_anim", "Stg_near_walk_anim", "Stg_near_move_speed"]),
@@ -943,6 +943,8 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
            f"-Wl,--gc-sections -o $out $in -Wl,--start-group $libs -Wl,--end-group $chdr "
            f"$$({sdl_pc}) -lm", description="LINK $out")
     n.rule("copy_notice", command="cp $in $out", description="NOTICE $out")
+    # a committed file's bytes as a generated C array under build/ (the launcher banner, docs/images/banner.jpg)
+    n.rule("embed", command=f"{PYTHON} tools/pc/embed_file.py $in $out $symbol", description="EMBED $out")
     n.newline()
 
     outputs = []
@@ -1124,20 +1126,26 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
         imgui_objects = [launcher_object(rel, rel, []) for rel in upstream]
         libimgui = edge(f"{b}/libimgui.a", "ar", imgui_objects)
         launcher_object_file = launcher_object(f"{launcher}/launcher", f"{launcher}/launcher", OWN_WARN)
+        # the banner drawn above the launcher pages: the committed README art, embedded at build time (no copy in src/)
+        banner_c = edge(f"{b}/gen/launcher_banner.c", "embed", "docs/images/banner.jpg",
+                        implicit=["tools/pc/embed_file.py"], variables={"symbol": "pc_launcher_banner_jpg"})
+        banner_object = edge(f"{b}/obj/gen/launcher_banner.o", "cc", banner_c,
+                             variables={"cflags": " ".join(["-m64", "-std=gnu17", "-O2", "-fno-pie", "-fdata-sections",
+                                                            *OWN_WARN])})
         launcher_test = launcher_object(f"{launcher}/launcher", f"{launcher}/launcher_test",
                                         [*OWN_WARN, "-DPC_LAUNCHER_TEST"])
         demo = launcher_object(f"{launcher}/demo", f"{launcher}/demo", OWN_WARN)
         demo_libs = [libimgui, libpcsdl, libpcrt]
         notice = edge(f"{b}/LICENSE.imgui.txt", "copy_notice", f"{imgui}/LICENSE.txt")
         config_objects = [f"{b}/obj/src/pc/game/{name}.o" for name in ("user_config", "user_paths")]
-        progs.append(edge(f"{b}/pc_launcher_demo", "launcher_link", [demo, launcher_test, *config_objects],
+        progs.append(edge(f"{b}/pc_launcher_demo", "launcher_link", [demo, launcher_test, banner_object, *config_objects],
                           implicit=[*demo_libs, *sdl_stamp], order_only=notice,
                           variables={"libs": " ".join(demo_libs)}))
     if pcgame:
         game_libs = [*([libpcsdl] if libpcsdl else []), libpcrt, libgame, *([libpcovl] if libpcovl else []), libpcstubs]
         driver = "gcc"
         if with_launcher:
-            pcg_objs.append(launcher_object_file)
+            pcg_objs.extend([launcher_object_file, banner_object])
             game_libs.append(libimgui)
             driver = "g++ -static-libstdc++ -static-libgcc"
         progs.append(edge(f"{b}/{PCGAME_NAME}", "linkpcgame", pcg_objs, implicit=[*game_libs, syms, ARENA_LD, *sdl_stamp],

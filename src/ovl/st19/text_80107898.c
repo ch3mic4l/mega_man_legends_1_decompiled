@@ -1023,7 +1023,7 @@ done:
 
 /* The homing shot state table selects this empty callback.
  * D_8011804C word 2. */
-void Stg_step_homing_shot_state_02_idle(StgRec *unused) {}
+void Stg_idle_homing_shot_2(StgRec *unused) {}
 
 /* Plays sound 0x144 at the record's position (func_8001A050). */
 void Stg_play_sound_144_at_pos(StgRec *r) {
@@ -1038,7 +1038,7 @@ void Stg_homing_shot_launch_sound_141(StgRec *r) {
 
 /* The homing shot sound mode table selects this empty callback.
  * D_80118034 word 0. */
-void Stg_step_homing_shot_sound_mode_00_idle(StgRec *unused) {}
+void Stg_idle_homing_shot_sound_0(StgRec *unused) {}
 
 /* When f0C is not 0, plays sound 0x142 at the position if f0C is 1, then decrements f0C. */
 void Stg_homing_shot_delayed_sound_142(StgRec *r) {
