@@ -128,7 +128,9 @@ EXCLUDED = {
 # The devicelint rules an excluded class stands for: a marker never accepts these.
 EXCLUDED_RULES = {"D14", "D16"}
 
-MARKER_RE = re.compile(r"^[ \t]*/\*[ \t]*FAKEMATCH\(([^)\n]*)\)[ \t]*:(.*?)\*/[ \t]*$", re.M | re.S)
+MARKER_RE = re.compile(r"^[ \t]*/\*[ \t]*FAKEMATCH\(([^)\n]*)\)[ \t]*:(.*?)\*/[ \t]*$", re.M)
+# Malformed historical markers still anchor the promoted body; current markers remain one-line only.
+HISTORY_MARKER_RE = re.compile(MARKER_RE.pattern, re.M | re.S)
 LOOSE_RE = re.compile(r"\bFAKEMATCH\b")
 HEADER_NAME_RE = re.compile(r"(\w+)\s*\([^{};]*\)\s*$")
 SOURCE_DIRS = ("src/main", "src/ovl", "src/logo")
@@ -139,9 +141,10 @@ def parse_classes(text):
     return [c.strip() for c in text.split(",") if c.strip()]
 
 
-def _markers(text):
+def _markers(text, *, history=False):
     out = []
-    for m in MARKER_RE.finditer(text):
+    pattern = HISTORY_MARKER_RE if history else MARKER_RE
+    for m in pattern.finditer(text):
         line = text.count("\n", 0, m.start()) + 1
         rest = text[m.end():]
         stripped = rest.lstrip()
@@ -161,11 +164,11 @@ def markers(text):
     return [(line, name, [c for c in args if c != EDITED_BODY], note) for line, name, args, note in _markers(text)]
 
 
-def edited_marker(text, func):
+def edited_marker(text, func, *, history=False):
     """Whether the function's marker declares an edited body and names only allowed devices."""
     return any(name == func and len(args) > 1 and args.count(EDITED_BODY) == 1
                and all(c == EDITED_BODY or c in ALLOWED for c in args)
-               for _, name, args, _ in _markers(text))
+               for _, name, args, _ in _markers(text, history=history))
 
 
 def marked(text):
@@ -851,7 +854,7 @@ def predecessor(name, new_text, old_text):
         if old is None:
             return None
     d = pick_definition(defs, old)
-    return (old, d[0] if d else None, old in marked(old_text))
+    return (old, d[0] if d else None, any(n == old for _, n, _, _ in _markers(old_text, history=True)))
 
 
 @functools.lru_cache(maxsize=256)
@@ -2324,7 +2327,7 @@ def body_findings(path, func, text, rev, hops=8, notices=None, base=None, trace=
                 break           # not in this file before c: created here, or moved in from another file
             p, (old, old_def, old_marked), old_text = chosen
             if not old_marked:
-                return at_promotion(c, path, old, old_def, changes, name, d[0], edited and edited_marker(text_c, name), notices)
+                return at_promotion(c, path, old, old_def, changes, name, d[0], edited and edited_marker(text_c, name, history=True), notices)
             if old_def != d[0]:
                 causal.append(c)
             changes.append(body_change(subject, old_def, d[0], old_text, text_c, path, path, p, c, old, name, base))
@@ -2352,7 +2355,7 @@ def body_findings(path, func, text, rev, hops=8, notices=None, base=None, trace=
                     "holds it"]
         q, (old, old_def, old_marked) = found
         if not old_marked:
-            return at_promotion(c, q, old, old_def, changes, name, d[0], edited and edited_marker(text_c, name), notices)
+            return at_promotion(c, q, old, old_def, changes, name, d[0], edited and edited_marker(text_c, name, history=True), notices)
         if old_def != d[0]:
             causal.append(c)
         changes.append(body_change(graph[c][1], old_def, d[0], git_show(parent[0], q), text_c, q, path,

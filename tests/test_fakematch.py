@@ -1982,7 +1982,7 @@ def test_bytes8_view_initializer_checks_the_actual_copy_contract(tmp_path, mutat
 def test_history_keeps_promotion_anchor_when_multiline_marker_and_body_change(tmp_path):
     multiline = EDITED_MARK.replace(" */", "\n * measured at promotion */")
     r = _promote(tmp_path, WRAP.format(body=FUNC_A, name="func_A"), multiline + FUNC_A)
-    assert r.returncode == 0, r.stdout + r.stderr
+    assert r.returncode == 1 and "marker must be on one line" in r.stdout, r.stdout + r.stderr
     promoted = git(tmp_path, "rev-parse", "HEAD").stdout.strip()
     src = tmp_path / "src/ovl/st05/text.c"
     src.write_text(EDITED_MARK + FUNC_A.replace("u8 sel", "u32 sel"))
