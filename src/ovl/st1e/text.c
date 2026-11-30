@@ -725,13 +725,13 @@ void func_8001E6C0(s32, s32, s32);
 u8 *Scene_spawn_record(u8 *);
 void Scene_start_script(u8 *, u8 *);
 u8 *Pool_take_classC0_object(void);
-extern u8 D_8010444C[];
-extern u8 D_8010487C[];
-extern u8 D_8010496C[];
+extern u8 Ending_scene_script_stop_word[];
+extern u8 Ending_scene_spawn_records[];
+extern u8 Ending_scene_script[];
 
 /* Starts the scene script in state 3 of Stg_step_scene_controller: moves the camera toward zero,
- * installs D_8010496C with its stop word D_8010444C, and spawns the twelve rows of
- * D_8010487C. Also allocates a kind-6 effect with mask 0x20 set in f06. */
+ * installs Ending_scene_script with its stop word Ending_scene_script_stop_word, and spawns the twelve rows of
+ * Ending_scene_spawn_records. Also allocates a kind-6 effect with mask 0x20 set in f06. */
 void Stg_start_scene_script(TitleCtl *ctl) { /* ctl is unused; Stg_step_scene_controller passes its controller. */
     u8 *spawn_row;
     s32 i;
@@ -739,8 +739,8 @@ void Stg_start_scene_script(TitleCtl *ctl) { /* ctl is unused; Stg_step_scene_co
 
     func_8001E6C0(0, 0, 0);
     i = 0;
-    Scene_start_script(D_8010496C, D_8010444C);
-    spawn_row = D_8010487C;
+    Scene_start_script(Ending_scene_script, Ending_scene_script_stop_word);
+    spawn_row = Ending_scene_spawn_records;
     do {
         Scene_spawn_record(spawn_row);
         i += 1;
@@ -1278,10 +1278,10 @@ void Stg_step_slot5_vertex_scripts(StgRec *record) {
 
 extern u8 D_800C4C48[];
 extern s32 D_800C4C64;
-extern u32 D_801098F8, D_801098FC, D_80109910, D_80109914;
-extern u32 D_80104C54[], D_80104CA8[], D_80105098[], D_801050EC[];
+extern u32 Ending_slot5_pair_10_cue_cursor, Ending_slot5_pair_12_cue_cursor, Ending_slot6_pair_10_cue_cursor, Ending_slot6_pair_12_cue_cursor;
+extern u32 D_80104C54[], Ending_slot5_pair_12_scripts[], Ending_slot6_pair_10_scripts[], Ending_slot6_pair_12_scripts[];
 
-/* One entry of the two trigger schedules (D_801098F8 and D_801098FC, D_80109910 and D_80109914 point into them; the stage sets them): f0's low byte is 0xFF at the end, f0 and f2 are the
+/* One entry of the two trigger schedules (Ending_slot5_pair_10_cue_cursor and Ending_slot5_pair_12_cue_cursor, Ending_slot6_pair_10_cue_cursor and Ending_slot6_pair_12_cue_cursor point into them; the stage sets them): f0's low byte is 0xFF at the end, f0 and f2 are the
  * scene keys a trigger waits for, f4 selects the table word to hand on. */
 typedef struct {
     u16 f0;
@@ -1293,33 +1293,33 @@ PS1_LAYOUT(SceneEnt, 6);
 void Stg_step_slot5_vertex_scripts(StgRec *arg0);
 void Stg_step_slot6_vertex_scripts(StgRec *arg0);
 
-/* Fires the entry the first cursor (D_801098F8) points at when its key equals the scene key (the halfword at the scene record's +8, then D_800C4C64) and the entry of the second (D_801098FC) when its key equals the
+/* Fires the entry the first cursor (Ending_slot5_pair_10_cue_cursor) points at when its key equals the scene key (the halfword at the scene record's +8, then D_800C4C64) and the entry of the second (Ending_slot5_pair_12_cue_cursor) when its key equals the
  * scene record's +8 and +0x1C, each with its own table and handler, and moves that cursor on by one entry (6 bytes); then runs Stg_step_slot5_vertex_scripts. */
 void Stg_trigger_slot5_vertex_scripts(StgRec *rec) {
     u8 *scene_rec;
     SceneEnt *entry;
 
     scene_rec = D_800C4C48;
-    entry = PS1_P(SceneEnt, D_801098F8);
+    entry = PS1_P(SceneEnt, Ending_slot5_pair_10_cue_cursor);
     if ((*(u8 *)&entry->f0 != 0xFF) && (entry->f0 == *(u16 *)(D_800C4C48 + 8)) && ((s32)entry->f2 == D_800C4C64)) { /* PS1-layout: byte 0 of f0, the scene record's key halfword (+8, +9) */
         D_801098E8 = D_80104C54[entry->f4];
         Stg_apply_slot5_vertex_pair_10(rec);
-        D_801098F8 += 6;
+        Ending_slot5_pair_10_cue_cursor += 6;
     }
-    entry = PS1_P(SceneEnt, D_801098FC);
+    entry = PS1_P(SceneEnt, Ending_slot5_pair_12_cue_cursor);
     if ((*(u8 *)&entry->f0 != 0xFF) && (entry->f0 == *(u16 *)&scene_rec[8]) && ((s32)entry->f2 == *(s32 *)&scene_rec[0x1C])) { /* PS1-layout */
-        D_801098F0 = D_80104CA8[entry->f4];
+        D_801098F0 = Ending_slot5_pair_12_scripts[entry->f4];
         Stg_apply_slot5_vertex_pair_12(rec);
-        D_801098FC += 6;
+        Ending_slot5_pair_12_cue_cursor += 6;
     }
     Stg_step_slot5_vertex_scripts(rec);
 }
 
-extern u32 D_801098F8, D_801098FC;
-extern u8 D_80104CFC[], D_80104D8C[];
+extern u32 Ending_slot5_pair_10_cue_cursor, Ending_slot5_pair_12_cue_cursor;
+extern u8 Ending_slot5_pair_10_cues[], Ending_slot5_pair_12_cues[];
 
 /* Init handler: clears the record's scratch state (func_8002F9C4), sets scale x, y and z to 0x200 and the colour
- * to 0x4210 (the StgScale halfwords at +0x158), points the stage's two schedule cursors (D_801098F8 / D_801098FC)
+ * to 0x4210 (the StgScale halfwords at +0x158), points the stage's two schedule cursors (Ending_slot5_pair_10_cue_cursor / Ending_slot5_pair_12_cue_cursor)
  * at their first entries and advances f08. Called once (f08 == 0) by the object-loop handler St1e_step_vertex_schedule_actor; the st15/st18/st1e copies share the body. */
 void Stg_init_vertex_schedules_a(StgRec *rec) {
     StgScale *scale;
@@ -1328,8 +1328,8 @@ void Stg_init_vertex_schedules_a(StgRec *rec) {
     scale = (StgScale *)((u8 *)rec + 0x158); /* PS1-layout */
     STG_SET_HALF_PAIR(scale->x, scale->y, 0x200, 0x200);
     STG_SET_HALF_PAIR(scale->z, scale->colour, 0x200, 0x4210);
-    D_801098F8 = PS1_A(D_80104CFC);
-    D_801098FC = PS1_A(D_80104D8C);
+    Ending_slot5_pair_10_cue_cursor = PS1_A(Ending_slot5_pair_10_cues);
+    Ending_slot5_pair_12_cue_cursor = PS1_A(Ending_slot5_pair_12_cues);
     rec->f08++;
 }
 
@@ -1555,33 +1555,33 @@ void Stg_step_slot6_vertex_scripts(StgRec *record) {
     }
 }
 
-/* Fires the entry the first cursor (D_80109910) points at when its key equals the scene key (the halfword at the scene record's +8, then D_800C4C64) and the entry of the second (D_80109914) when its key equals the
+/* Fires the entry the first cursor (Ending_slot6_pair_10_cue_cursor) points at when its key equals the scene key (the halfword at the scene record's +8, then D_800C4C64) and the entry of the second (Ending_slot6_pair_12_cue_cursor) when its key equals the
  * scene record's +8 and +0x1C, each with its own table and handler, and moves that cursor on by one entry (6 bytes); then runs Stg_step_slot6_vertex_scripts. */
 void Stg_trigger_slot6_vertex_scripts(StgRec *rec) {
     u8 *scene_rec;
     SceneEnt *entry;
 
     scene_rec = D_800C4C48;
-    entry = PS1_P(SceneEnt, D_80109910);
+    entry = PS1_P(SceneEnt, Ending_slot6_pair_10_cue_cursor);
     if ((*(u8 *)&entry->f0 != 0xFF) && (entry->f0 == *(u16 *)(D_800C4C48 + 8)) && ((s32)entry->f2 == D_800C4C64)) { /* PS1-layout: byte 0 of f0, the scene record's key halfword (+8, +9) */
-        D_80109900 = D_80105098[entry->f4];
+        D_80109900 = Ending_slot6_pair_10_scripts[entry->f4];
         Stg_apply_slot6_vertex_pair_10(rec);
-        D_80109910 += 6;
+        Ending_slot6_pair_10_cue_cursor += 6;
     }
-    entry = PS1_P(SceneEnt, D_80109914);
+    entry = PS1_P(SceneEnt, Ending_slot6_pair_12_cue_cursor);
     if ((*(u8 *)&entry->f0 != 0xFF) && (entry->f0 == *(u16 *)&scene_rec[8]) && ((s32)entry->f2 == *(s32 *)&scene_rec[0x1C])) { /* PS1-layout */
-        D_80109908 = D_801050EC[entry->f4];
+        D_80109908 = Ending_slot6_pair_12_scripts[entry->f4];
         Stg_apply_slot6_vertex_pair_12(rec);
-        D_80109914 += 6;
+        Ending_slot6_pair_12_cue_cursor += 6;
     }
     Stg_step_slot6_vertex_scripts(rec);
 }
 
-extern u32 D_80109910, D_80109914;
-extern u8 D_80105164[], D_801051E8[];
+extern u32 Ending_slot6_pair_10_cue_cursor, Ending_slot6_pair_12_cue_cursor;
+extern u8 Ending_slot6_pair_10_cues[], Ending_slot6_pair_12_cues[];
 
 /* Init handler: clears the record's scratch state (func_8002F9C4), sets scale x, y and z to 0x200 and the colour
- * to 0x4210 (the StgScale halfwords at +0x158), points the stage's two schedule cursors (D_80109910 / D_80109914)
+ * to 0x4210 (the StgScale halfwords at +0x158), points the stage's two schedule cursors (Ending_slot6_pair_10_cue_cursor / Ending_slot6_pair_12_cue_cursor)
  * at their first entries and advances f08. Called once (f08 == 0) by the frame update Stg_track_actor_frame_update (text_80102AFC.c); the st15/st18/st1e copies share the body. */
 void Stg_init_vertex_schedules_b(StgRec *rec) {
     StgScale *scale;
@@ -1590,7 +1590,7 @@ void Stg_init_vertex_schedules_b(StgRec *rec) {
     scale = (StgScale *)((u8 *)rec + 0x158); /* PS1-layout */
     STG_SET_HALF_PAIR(scale->x, scale->y, 0x200, 0x200);
     STG_SET_HALF_PAIR(scale->z, scale->colour, 0x200, 0x4210);
-    D_80109910 = PS1_A(D_80105164);
-    D_80109914 = PS1_A(D_801051E8);
+    Ending_slot6_pair_10_cue_cursor = PS1_A(Ending_slot6_pair_10_cues);
+    Ending_slot6_pair_12_cue_cursor = PS1_A(Ending_slot6_pair_12_cues);
     rec->f08++;
 }
