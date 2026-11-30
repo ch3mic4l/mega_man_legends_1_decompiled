@@ -236,3 +236,4 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 |---|---|---|---|
 | `st0c 0x8010D728` | `Stg_facing_actor_handlers` (was `D_8010D728`) | data | `Stg_facing_actor_run` at `src/ovl/st0c/text_80109B1C.c:252`. The f08 selector dispatches the actor. Named slots include [0] Stg_facing_actor_init, [1] Stg_facing_check. |
 | `st0c 0x8010D654` | `Stg_npc_rise_away_handlers` (was `D_8010D654`) | data | `Stg_npc_rise_away_run` at `src/ovl/st0c/text_80105868.c:378`. The f08 selector dispatches the actor. Named slots include [0] Stg_npc_rise_away_init, [1] Stg_npc_rise_away_step. |
+| `st0c 0x8010D6B8` | `Stg_leash_obj_handlers` (was `D_8010D6B8`) | data | `Stg_leash_obj_run` at `src/ovl/st0c/text_80105868.c:1600`. The f08 selector dispatches the actor. Named slots include [0] Stg_leash_obj_init, [1] Stg_leash_obj_wander, [2] Stg_leash_obj_release, [3] Stg_leash_obj_return_home. |

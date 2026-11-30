@@ -222,3 +222,4 @@ St0c_idle_area_entry_C7A8_1 = 0x80100FA4; // type:func
 St0c_idle_area_entry_C7B8_1 = 0x80100FF8; // type:func
 Stg_facing_actor_handlers = 0x8010D728;
 Stg_npc_rise_away_handlers = 0x8010D654;
+Stg_leash_obj_handlers = 0x8010D6B8;

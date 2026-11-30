@@ -1591,13 +1591,13 @@ void Stg_retarget_angle_toward(StgRec *rec, s16 val, s16 ref) {
     }
 }
 
-/* pos2 = pos, fix2 = fix, rot2 = rot; calls D_8010D6B8[f08](hdr); func_8002C8CC(hdr, 0xC, 0x200, 0) when mask 2 of f00 is set; then func_80032488(hdr) when f0B is non-zero, else f0B++.
+/* pos2 = pos, fix2 = fix, rot2 = rot; calls Stg_leash_obj_handlers[f08](hdr); func_8002C8CC(hdr, 0xC, 0x200, 0) when mask 2 of f00 is set; then func_80032488(hdr) when f0B is non-zero, else f0B++.
  * The leashed object's per-frame wrapper (entry of D_8010C0B8): runs its state table at f08 (slot 0 Stg_leash_obj_init). */
 void Stg_leash_obj_run(ObjHdr *hdr) {
     ((StgMove *)hdr)->pos2 = ((StgMove *)hdr)->pos;
     ((StgMove *)hdr)->fix2 = ((StgMove *)hdr)->fix;
     ((StgMove *)hdr)->rot2 = ((StgMove *)hdr)->rot;
-    PS1_FN(StgFn, D_8010D6B8[((StgRec *)hdr)->f08])((StgRec *)hdr);
+    PS1_FN(StgFn, Stg_leash_obj_handlers[((StgRec *)hdr)->f08])((StgRec *)hdr);
     if (((StgRec *)hdr)->f00 & 2) {
         func_8002C8CC((u8 *)hdr, 0xC, 0x200, 0);
     }
@@ -1640,7 +1640,7 @@ void Stg_leash_obj_init(StgRec *rec) {
 }
 
 /* f56 = (f56 + f66) & 0xFFF; when --sub.f4 reaches 0: f08 = 3, f09 = 0. Then Stg_leash_obj_hover(rec).
- * Slot 1 of the leashed object's state table D_8010D6B8: turns by f66 for the sub.f4 countdown, then slot 3 (Stg_leash_obj_return_home). */
+ * Slot 1 of the leashed object's state table Stg_leash_obj_handlers: turns by f66 for the sub.f4 countdown, then slot 3 (Stg_leash_obj_return_home). */
 void Stg_leash_obj_wander(StgRec *rec) {
     rec->f56 = ((u16)rec->f56 + (u16)rec->f66) & 0xFFF;
     if (--rec->sub.f4 == 0) {
@@ -1654,7 +1654,7 @@ void Stg_leash_obj_wander(StgRec *rec) {
  * case 0: when d >= f0D and f0D is non-zero, f09 = 1; otherwise reset (Stg_leash_obj_pick_wander(rec), f08 = 1, f09 = 0).
  * case 1: f56 = (f56 + func_80031BEC(&pos, the position at 0x364, f56, f64)) & 0xFFF; when d (the word at 0x350) is (unsigned) below 2, reset the same way. Case 0 compares d with f0D unsigned too.
  * Then Stg_leash_obj_hover(rec).
- * Slot 3 of the leashed object's state table D_8010D6B8: once it is f0D or more from home (+0x364) it turns back until it is there, then wanders again. */
+ * Slot 3 of the leashed object's state table Stg_leash_obj_handlers: once it is f0D or more from home (+0x364) it turns back until it is there, then wanders again. */
 void Stg_leash_obj_return_home(StgRec *rec) {
     s32 d;
     s32 thr;

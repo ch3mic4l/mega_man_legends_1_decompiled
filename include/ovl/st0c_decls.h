@@ -150,7 +150,7 @@ extern u32 Stg_npc_rise_away_handlers[];
 extern u32 D_8010D674[];
 extern u32 D_8010D69C[];
 extern u32 D_8010D6A8[];
-extern u32 D_8010D6B8[];
+extern u32 Stg_leash_obj_handlers[];
 extern u8 D_8010D6D8[12];
 extern u8 D_8010D6D9[11]; /* PS1-layout: elements 1, 3, .. 11 of the 12-byte pair table D_8010D6D8 */
 extern u8 D_8010D6E4[12];
