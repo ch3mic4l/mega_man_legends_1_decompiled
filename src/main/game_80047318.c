@@ -2,6 +2,7 @@
 #include "nearobj.h"
 #include "psyq/libgte.h"
 #include "ps1ptr.h"
+#include "ps1ops.h"
 #include "plwork.h"
 #include "psyq/libc.h"
 
@@ -181,10 +182,6 @@ void Effect_scale_draw_step(u8 *effect) {
 /* Steps the effect record dispatched by Effect_scale_draw_step through D_8008A718.
  * Updates scale/velocity, grey colour and state bytes, rebuilds its matrix
  * and calls RotMatrixY. Effect kind unknown. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: 88 differing lines, 1064/1064 bytes (score 3270).
- * Per-case motion/colour stores and the typed effect fields follow the asm;
- * matrix setup and register allocation still differ. */
 /* Scale/fade effect with a rotation matrix and paired speed/acceleration. */
 typedef struct {
     s16 speed, accel;
@@ -201,19 +198,20 @@ typedef struct {
     ScaleMotion motion;
 } ScaleFadeRecord;
 PS1_LAYOUT(ScaleFadeRecord, 0x48);
+/* FAKEMATCH(ps1-split, edited body): the matrix reset is the original's word stores over halfword pairs through
+ * PS1_SET_HALF_PAIR_WORD, the last over m[2][2] and the MATRIX padding at +0x12 through PS1_SET_MATRIX_PAD_WORD (R1, user
+ * 2026-11-19; precedent St17_transform_18_model_points); functest Effect_scale_step_fade */
 void Effect_scale_step_fade(u8 *rec) {
     ScaleFadeRecord *fx = (ScaleFadeRecord *)rec;
     ScaleMotion *motion = &fx->motion;
     s32 mode = fx->mode & 0xF;
     s32 grey;
     u32 colour;
-    u32 *matrix;
 
     switch (mode) {
     default:
     case 0:
     case 3:
-        grey = 0x80;
         motion->speed = (u16)motion->speed + (u16)motion->accel;
         fx->scale = (u16)fx->scale + (u16)motion->speed;
         if (motion->speed <= 0) {
@@ -223,14 +221,17 @@ void Effect_scale_step_fade(u8 *rec) {
             }
             motion->accel = 0;
             motion->speed = -10;
-            if (fx->scale < 0x100)
+            if (fx->scale >= 0x100)
+                grey = 0x80;
+            else
                 grey = fx->scale - 100;
+        } else {
+            grey = 0x80;
         }
         colour = (u32)grey;
         fx->colour = 0x02000000 | colour | (colour << 8) | (colour << 16);
         break;
     case 1:
-        grey = 0x80;
         motion->speed = (u16)motion->speed + (u16)motion->accel;
         fx->scale = (u16)fx->scale + (u16)motion->speed;
         if (fx->scale < 0) {
@@ -239,11 +240,12 @@ void Effect_scale_step_fade(u8 *rec) {
         }
         if (motion->speed <= 0 && fx->scale < 0x100)
             grey = fx->scale >> 1;
+        else
+            grey = 0x80;
         colour = (u32)grey;
         fx->colour = 0x02000000 | colour | (colour << 8) | (colour << 16);
         break;
     case 2:
-        grey = 0x80;
         motion->speed = (u16)motion->speed + (u16)motion->accel;
         fx->scale = (u16)fx->scale + (u16)motion->speed;
         if (motion->speed <= 0) {
@@ -253,12 +255,13 @@ void Effect_scale_step_fade(u8 *rec) {
         if (fx->scale >= 0x10F) {
             fx->fade += 14;
             grey = fx->fade <= 0x80 ? 0x80 - fx->fade : 0;
+        } else {
+            grey = 0x80;
         }
         colour = (u32)grey;
         fx->colour = 0x02000000 | colour | (colour << 8) | (colour << 16);
         break;
     case 4:
-        grey = 0x80;
         motion->speed = (u16)motion->speed + (u16)motion->accel;
         fx->scale = (u16)fx->scale + (u16)motion->speed;
         if (motion->speed <= 0) {
@@ -268,8 +271,12 @@ void Effect_scale_step_fade(u8 *rec) {
             }
             motion->accel = 0;
             motion->speed = -20;
-            if (fx->scale <= 0x400)
+            if (fx->scale > 0x400)
+                grey = 0x80;
+            else
                 grey = fx->scale >> 3;
+        } else {
+            grey = 0x80;
         }
         colour = (u32)grey;
         fx->colour = 0x02000000 | colour | (colour << 8) | (colour << 16);
@@ -288,12 +295,13 @@ void Effect_scale_step_fade(u8 *rec) {
         fx->colour = 0x02000000 | colour | (colour << 8) | (colour << 16);
         break;
     case 6:
-        grey = 0x80;
         motion->speed = (u16)motion->speed + (u16)motion->accel;
         fx->scale = (u16)fx->scale + (u16)motion->speed;
         if (fx->scale > 0x800) {
             fx->fade += 10;
             grey = fx->fade <= 0x80 ? 0x80 - fx->fade : 0;
+        } else {
+            grey = 0x80;
         }
         colour = (u32)grey;
         fx->colour = 0x02000000 | colour | (colour << 8) | (colour << 16);
@@ -303,19 +311,18 @@ void Effect_scale_step_fade(u8 *rec) {
         }
         break;
     }
-    /* Packed clears include matrix padding; typing the first diagonal too gives 157 lines off. */
-    matrix = (u32 *)(rec + 0x18); /* PS1-layout */
-    matrix[0] = matrix[2] = matrix[4] = 0x1000;
-    matrix[1] = matrix[3] = matrix[5] = matrix[6] = matrix[7] = 0;
-    *(u16 *)(rec + 0x18) = fx->scale; /* PS1-layout */
-    fx->mat.m[1][1] = fx->scale;
-    fx->mat.m[2][2] = fx->scale;
+    PS1_SET_HALF_PAIR_WORD(fx->mat.m[0][0], fx->mat.m[0][1], 0x1000);
+    PS1_SET_HALF_PAIR_WORD(fx->mat.m[1][1], fx->mat.m[1][2], 0x1000);
+    PS1_SET_MATRIX_PAD_WORD(fx->mat, 0x1000);
+    PS1_SET_HALF_PAIR_WORD(fx->mat.m[0][2], fx->mat.m[1][0], 0);
+    PS1_SET_HALF_PAIR_WORD(fx->mat.m[2][0], fx->mat.m[2][1], 0);
+    fx->mat.t[0] = 0;
+    fx->mat.t[1] = 0;
+    fx->mat.t[2] = 0;
+    fx->mat.m[0][0] = fx->mat.m[1][1] = fx->mat.m[2][2] = fx->scale;
     fx->angle++;
     RotMatrixY((s32)fx->angle * 128, &fx->mat);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80047318", Effect_scale_step_fade);
-#endif
 
 /* Entry 1 of D_8008A718, the scale effect's per-state handlers (index +9, called by Effect_scale_draw_step): an empty state. */
 void Effect_scale_noop_substate_1(void) {
