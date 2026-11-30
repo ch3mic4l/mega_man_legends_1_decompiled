@@ -281,7 +281,7 @@ void Stg_actor_ground_follow(StgRec *rec) {
 
 /* Copies pos to pos2 and fix to fix2, sets f15E = 0x4210 and sub.f6 = rand(), and f56 =
  * (Bearing_between_svec(position at +0x14 of func_80036294(f0C), pos) + 0x800) & 0xFFF. Calls
- * D_80114D50[f08](h), then zeroes the words f320, +0x328, +0x330 and f338. */
+ * Subcity_linked_part_handlers[f08](h), then zeroes the words f320, +0x328, +0x330 and f338. */
 void Stg_linked_part_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
 
@@ -290,14 +290,14 @@ void Stg_linked_part_run(ObjHdr *h) {
     rec->f15E = 0x4210;
     rec->sub.f6 = rand();
     rec->f56 = (Bearing_between_svec((SVECTOR *)(func_80036294(rec->f0C) + 0x14), (SVECTOR *)&rec->pos) + 0x800) & 0xFFF;  /* PS1-layout: the target object's position at +0x14 */
-    PS1_FN(StgFnU8, D_80114D50[rec->f08])((u8 *)rec);
+    PS1_FN(StgFnU8, Subcity_linked_part_handlers[rec->f08])((u8 *)rec);
     *(u32 *)&rec->f320 = 0;
     STG_SET_HALF_PAIR(rec->f328, rec->f32A, 0, 0);
     STG_SET_HALF_PAIR(rec->f330, rec->f332, 0, 0);
     rec->f338 = 0;
 }
 
-/* D_80114D50[0], the set-up step of the part Stg_linked_part_run steps (step 1 is Stg_step_linked_part_damage): the bank (func_8002F9C4), the draw scale,
+/* Subcity_linked_part_handlers[0], the set-up step of the part Stg_linked_part_run steps (step 1 is Stg_step_linked_part_damage): the bank (func_8002F9C4), the draw scale,
  * animation 0 (Actor_anim_select_no_yaw_pose), its matrix f160 copied from row f03 of the record func_80036294(f0D) returns (also passed to
  * Actor_joint_pose_build), the hit points f6E / fB0 / fB2 and byte +0x73 from its D_80098844 descriptor, mode f08 = 1, mask 0x02 of f0E. */
 void Stg_linked_part_init(u8 *h) {
@@ -330,7 +330,7 @@ void Stg_linked_part_init(u8 *h) {
     rec->f0E |= 2; /* after the f73 store in the source: earlier, cc1 reloads D_80098844 */
 }
 
-extern u32 D_80114D5C[];
+extern u32 Subcity_linked_part_mode_handlers[];
 
 /* PS1-layout: the effect block at +0x308 of the record: three fixed-point words and the 16-bit position they round to (Position_add_rotated_offset's arguments), four
  * 8-byte effect records (func_800341BC's last record argument), a halfword at +0x42 and a byte at +0x48. */
@@ -358,7 +358,7 @@ PS1_LAYOUT(St1dFx308, 0x4C);
  * 0x7FFF. With that halfword zero, the words at f320, +0x330 and f338 (mask 0x00FFFFFF) each play
  * sound 0xA3; with mask 0x02 set the same applies once o1.f0F is 0 (otherwise f15E = 0x7FFF and
  * o1.f0F -= 1), including +0x328. Then, unless f09 is 2, f09 = 0 or 1 by mask 0x40 of f0E. Always
- * D_80114D5C[f09](h), Actor_anim_step_pose and Actor_joint_pose_build; when f09 != 2 the pose build
+ * Subcity_linked_part_mode_handlers[f09](h), Actor_anim_step_pose and Actor_joint_pose_build; when f09 != 2 the pose build
  * follows an f160 matrix copy from o2 (done twice when mask 0x80 of o1.f0C is set) and four
  * Position_add_rotated_offset and func_800341BC effect spawns (0xC8 from f180[0], 0x46 three times from f180[7])
  * follow it, then it returns; when f09 == 2 the pose is built from f160 as it is. */
@@ -457,7 +457,7 @@ void Stg_step_linked_part_damage(u8 *part_bytes) {
             }
         }
     }
-    PS1_FN(StgFn, D_80114D5C[part->f09])(part);
+    PS1_FN(StgFn, Subcity_linked_part_mode_handlers[part->f09])(part);
     if (part->f09 != 2) {
         Actor_anim_step_pose(part);
         part->f160 = *(MATRIX *)(joint_source + ((u32)part->f03 << 5) + 0x208); /* PS1-layout */
@@ -548,10 +548,10 @@ void Subcity_select_actor_clip_from_flags(StgRec *actor) {
     }
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_80114D68 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table Subcity_linked_part_clip_handlers holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 /* Calls this record's state-indexed table entry with the record. */
 void Stg_dispatch_state_b(StgRec *obj) {
-    PS1_FN(StgFn, D_80114D68[obj->state])(obj);
+    PS1_FN(StgFn, Subcity_linked_part_clip_handlers[obj->state])(obj);
 }
 
 /* When mask 0x04 of f0E is clear, sets fAC = fAD = 5, calls Actor_anim_select_no_yaw_pose(rec, fAC, 0),
@@ -618,7 +618,7 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", St1d_step_countdown_po
 #endif
 
 /* PS1-layout: the 8 bytes at +0x14 go to +0x2C and the 8 at +0x54 to +0x5C (unaligned), the words at +0x1C..+0x28 to +0x34..+0x40,
- * the halfword at +0x15E is 0x4210, the one at +0x3B2 a random value, the handler at D_80114DC0[byte +8] runs on the record, and
+ * the halfword at +0x15E is 0x4210, the one at +0x3B2 a random value, the handler at Subcity_gunner_handlers[byte +8] runs on the record, and
  * the word at +0x350 is cleared. */
 void Stg_gunner_run(ObjHdr *h) {
     u8 *raw = (u8 *)h;
@@ -630,7 +630,7 @@ void Stg_gunner_run(ObjHdr *h) {
     *(Bytes8U *)&raw[0x5C] = *(Bytes8U *)&raw[0x54]; /* PS1-layout: an unaligned 8-byte copy from +0x54 to +0x5C (see the comment above the function) */
     ((StgRec *)raw)->f15E = 0x4210;
     ((StgRec *)raw)->f3B2 = rand();
-    PS1_FN(StgFn, D_80114DC0[((StgRec *)raw)->f08])((StgRec *)raw);
+    PS1_FN(StgFn, Subcity_gunner_handlers[((StgRec *)raw)->f08])((StgRec *)raw);
     *(u32 *)&raw[0x350] = 0; /* PS1-layout: a word over f350 and f352 */
 }
 
@@ -713,10 +713,10 @@ void Stg_init_actor_record(StgRec *actor) {
 }
 
 
-/* Slot 1 (the per-frame update) of the gunner's mode table (st1d D_80114DC0; slot 0 Stg_init_actor_record). Takes the hit damage
+/* Slot 1 (the per-frame update) of the gunner's mode table (st1d Subcity_gunner_handlers; slot 0 Stg_init_actor_record). Takes the hit damage
  * at +0x350 from f6E: at 0 or below it goes to Stg_gunner_defeat_bursts (f09 5); else a build-up past 0x10 x descriptor byte 9
  * sends it to Stg_gunner_recover_to_attack (f09 4, sound 0xA2), a lighter hit to Stg_gunner_face_player (f09 3, sound 0xA0). Then
- * runs its f09 state (D_80114DCC), steps its animation and ground height, and calls func_8002C8CC (f00 mask 0x02) and the near-
+ * runs its f09 state (Subcity_gunner_mode_handlers), steps its animation and ground height, and calls func_8002C8CC (f00 mask 0x02) and the near-
  * object append func_800341BC (+0x3B4 mask 0x08). */
 void Stg_gunner_update(StgRec *rec) {
     StgActTail *s;
@@ -787,7 +787,7 @@ void Stg_gunner_update(StgRec *rec) {
             rec->f09 = 1;
         }
     }
-    PS1_FN(StgFn, D_80114DCC[rec->f09])(rec);
+    PS1_FN(StgFn, Subcity_gunner_mode_handlers[rec->f09])(rec);
     func_80032488(rec);
     if (rec->fA6 & 0x40) {
         func_8001A050(0x1BD, &rec->pos);
