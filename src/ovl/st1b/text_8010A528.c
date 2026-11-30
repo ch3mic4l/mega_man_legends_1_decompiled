@@ -851,10 +851,10 @@ void Stg_five_tile_anim_step(StgRec *rec) {
     } while (strip_count < 5);
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_80113E50 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St1b_life_refill_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St1b_dispatch_life_refill(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80113E50[obj->f08])(obj);
+    PS1_FN(StgFn, St1b_life_refill_handlers[obj->f08])(obj);
 }
 
 /* f08 = 1. */
@@ -863,7 +863,7 @@ void Stg_set_mode_1(StgRec *obj) {
     obj->f08 = 1;
 }
 
-/* Mode 1 of the life-refill event (f08 table D_80113E50): waits for scene flag 0x60C, then mode 2 from step 0. */
+/* Mode 1 of the life-refill event (f08 table St1b_life_refill_handlers): waits for scene flag 0x60C, then mode 2 from step 0. */
 void Stg_life_refill_wait_flag(StgRec *rec) {
     if (Sce_flag_test(0x60CU) != 0) {
         rec->f08 = 2;
@@ -876,7 +876,7 @@ s32 func_8005382C(s32, u32, s32);
 extern u32 D_8008CE04;
 extern u32 D_8008CE3C;
 
-/* Mode 2 of the life-refill event (f08 table D_80113E50): takes the player into a scripted state (kind 3), plays its animations
+/* Mode 2 of the life-refill event (f08 table St1b_life_refill_handlers): takes the player into a scripted state (kind 3), plays its animations
  * 0x30, 0x36 and 0x35 around two messages (func_8005382C, sound 0x13F) and refills its life to the maximum fB0
  * (Player_change_life); when the text ends hands the player back, returns to mode 1 and clears scene flag 0x60C. */
 void Stg_life_refill_run(StgRec *rec) {

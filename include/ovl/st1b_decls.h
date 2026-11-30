@@ -209,7 +209,7 @@ extern u8 D_80113D75[];
 extern u8 D_80113DAF[];
 extern u8 D_80113DE9[];
 extern u32 St1b_five_tile_animation_handlers[];
-extern u32 D_80113E50[];
+extern u32 St1b_life_refill_handlers[];
 extern u32 D_80113E94;
 extern s16 D_80113E98;
 extern u32 D_80113E9C;

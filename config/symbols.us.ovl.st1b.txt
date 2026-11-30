@@ -349,3 +349,4 @@ Flutter_route_actor_mode_handlers = 0x8010EA74;
 Flutter_facing_actor_handlers = 0x8010EA88;
 Flutter_tile_cube_handlers = 0x8010EB24;
 St1b_five_tile_animation_handlers = 0x80113E48;
+St1b_life_refill_handlers = 0x80113E50;
