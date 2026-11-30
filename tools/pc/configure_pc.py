@@ -386,7 +386,7 @@ FUNCTEST_GEN_WRAPS = ["Actor_reset_24_joint_scales", "Memory_range_zero", "Hud_r
                       "Camera_build_eye",
                       # Stage_idx_apply_choices's test (src/pc/functest/Stage_idx_apply_choices.c): the stage 5 and 6 timers' set-up it calls first (game_8003B5B4.c, cross-object)
                       "Stage_choice_setup",
-                      # st1d St1d_step_burst_then_fade's test (src/pc/functest/st1d_St1d_step_burst_then_fade.c): the effect-set starter its state 1 calls (asm in game_800485E4.c)
+                      # st1d St1d_step_burst_then_fade's test (src/pc/functest/st1d_St1d_step_burst_then_fade.c): the HUD-row removal its state 1 calls (FAKEMATCH C in game_800485E4.c)
                       "Hud_row_remove_object",
                       # Start_weapon_charge_draw.c: sprite-table value (actorhelpers.h, cross-object);
                       # its digit drawer Start_pair_digits_draw is now a FUNCTEST_DOUBLES entry on master.
