@@ -30,16 +30,16 @@ void Pool_defer_classE0_free(u8 *arg0);
 void func_800322A8(u8 *, s32, s32);
 void Stg_init_script_pair_cursor(s32 arg0, StgTabRec *r, s32 arg2);
 void func_8002F9C4(u8 *, u8 *);
-extern u8 Stg_pool_20_handler_rows[];
-extern u8 Stg_pool_40_handler_rows[];
-extern u8 Stg_pool_60_handlers[];
+extern u8 St14_pool_20_handler_rows[];
+extern u8 St14_pool_40_handler_rows[];
+extern u8 St14_pool_60_handlers[];
 extern u8 D_80114754[];
-extern u8 Stg_pool_C0_handlers[];
-extern u8 Stg_pool_E0_handlers[];
+extern u8 St14_pool_C0_handlers[];
+extern u8 St14_pool_E0_handlers[];
 void Stg_install_kind_handlers(void);
 extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
-extern u32 Stg_area_handler_rows[];
+extern u32 St14_area_handler_rows[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
 void Stg_area_start_transition_0_on_flag_7B0_1(StgRec *arg0);
@@ -851,7 +851,7 @@ void Stg_title_controller_run(ObjHdr *object) {
     Stg_step_model_row_sequence_pair(object, update_block);
 }
 
-/* Class-0x40 kind 5, subkind 6: Stg_pool_40_handler_rows[5] -> D_801144CC[6].
+/* Class-0x40 kind 5, subkind 6: St14_pool_40_handler_rows[5] -> D_801144CC[6].
  * Actor_step_pool_40 supplies a 0x5A4-byte slot; this kind uses 24 entries
  * at +0x180 and the script at +0x500 within that slot. */
 typedef struct StgTitleRec {
@@ -1230,7 +1230,7 @@ STATIC_ASSERT(STG_OFF(St14Area4E0, warning_played) == 0x92, area4e0_warning_play
 STATIC_ASSERT(STG_OFF(St14Area4E0, gate) == 0x94, area4e0_gate);
 
 /* Kind 0x17 on the 0x5A4-byte pool (Actor_step_pool_40, scratchpad +0x5C).
- * Stg_pool_40_handler_rows[0x17] selects D_801144F0, whose handler dispatches through St14_boss_combat_states.
+ * St14_pool_40_handler_rows[0x17] selects D_801144F0, whose handler dispatches through St14_boss_combat_states.
  * The work area begins at +0x4E0 and includes the gate word at +0x574. */
 typedef struct {
     STG_REC_HEAD
@@ -3101,26 +3101,26 @@ void St14_append_near_object_and_clear_slots(StgRec *arg0) {
     *(s32 *)((u8 *)arg0 + 0xC8) /* PS1-layout */ = 0;
 }
 
-extern u32 Stg_anim_handlers[];
+extern u32 St14_anim_handlers[];
 
 /* The animation record's per-frame step: its state table holds Stg_anim_start (0) and Stg_anim_update (1).
- * Runs the state handler of a stage record: calls the function that the table Stg_anim_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St14_anim_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void Stg_anim_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, Stg_anim_handlers[obj->f08])(obj);
+    PS1_FN(StgFn, St14_anim_handlers[obj->f08])(obj);
 }
 
-extern u32 Stg_anim_scripts[]; /* the animation scripts' addresses, indexed by the script number */
+extern u32 St14_anim_scripts[]; /* the animation scripts' addresses, indexed by the script number */
 extern u8 D_800AD168[]; /* main's image-word table */
 s32 Stg_anim_advance(StgAnim *a);
 
-/* script = Stg_anim_scripts[script number at +3]; entry = script = that address. entry_ticks = the
+/* script = St14_anim_scripts[script number at +3]; entry = script = that address. entry_ticks = the
  * duration byte of that first entry, ticks_shown = 0, cur_image = D_800AD168 + (first entry's
  * little-endian frame index) * 2. When Stg_anim_advance(rec) != 0: func_800319F4(rec). f08 = 1 either
  * way. */
 void Stg_anim_start(StgRec *rec) {
     StgAnimCmd *c;
-    u32 script = Stg_anim_scripts[((StgAnim *)rec)->script_id];
+    u32 script = St14_anim_scripts[((StgAnim *)rec)->script_id];
 
     ((StgAnim *)rec)->entry = script;
     ((StgAnim *)rec)->script = script;
@@ -3150,11 +3150,11 @@ void Stg_anim_update(StgRec *rec) {
 }
 
 extern u16 D_80116104[]; /* the table of 3 halfwords per entry (start, count, mode): the data is still split in three symbols here, one per column */
-extern u16 Stg_anim_palette_counts[];
+extern u16 St14_anim_palette_counts[];
 extern u16 D_80116108[];
 void func_800176DC(void *src, void *dst, s32 blocks);
 
-/* kind = f03 indexes the table of 3 halfwords (start, count, mode: D_80116104, Stg_anim_palette_counts,
+/* kind = f03 indexes the table of 3 halfwords (start, count, mode: D_80116104, St14_anim_palette_counts,
  * D_80116108). When the mode is nonzero: for i < count, the 5-bit R, G, B channels of the u16 a =
  * src[i] (src = the address in the word at +0x14) and b = other[i] (the address in the word at
  * +0x18) are blended as ca + ((cb - ca) * f0D) / f0C, and the halfword at D_800AD168 + (start + i)
@@ -3183,7 +3183,7 @@ void Stg_anim_palette_step(StgRec *rec) {
 
     kind = rec->f03;
     start = D_80116104[kind * 3];
-    count = Stg_anim_palette_counts[kind * 3];
+    count = St14_anim_palette_counts[kind * 3];
     if (D_80116108[kind * 3] != 0) {
         i = 0;
         if (count != 0) {

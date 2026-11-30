@@ -26,25 +26,25 @@ void func_80031988(u8 *arg0);
 
 void Pool_defer_classE0_free(u8 *arg0);
 
-extern u8 Stg_pool_20_handler_rows[];
-extern u8 Stg_pool_40_handler_rows[];
-extern u8 Stg_pool_60_handlers[];
+extern u8 St14_pool_20_handler_rows[];
+extern u8 St14_pool_40_handler_rows[];
+extern u8 St14_pool_60_handlers[];
 extern u8 D_80114754[];
-extern u8 Stg_pool_C0_handlers[];
-extern u8 Stg_pool_E0_handlers[];
-/* Scratchpad words 0x58, 0x5C, 0x60, 0x64, 0x68, 0x6C = PS1_A(Stg_pool_20_handler_rows), PS1_A(Stg_pool_40_handler_rows), PS1_A(Stg_pool_60_handlers), PS1_A(D_80114754), PS1_A(Stg_pool_C0_handlers), PS1_A(Stg_pool_E0_handlers). */
+extern u8 St14_pool_C0_handlers[];
+extern u8 St14_pool_E0_handlers[];
+/* Scratchpad words 0x58, 0x5C, 0x60, 0x64, 0x68, 0x6C = PS1_A(St14_pool_20_handler_rows), PS1_A(St14_pool_40_handler_rows), PS1_A(St14_pool_60_handlers), PS1_A(D_80114754), PS1_A(St14_pool_C0_handlers), PS1_A(St14_pool_E0_handlers). */
 void Stg_install_kind_handlers(void) {
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(Stg_pool_20_handler_rows);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(Stg_pool_40_handler_rows);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(Stg_pool_60_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(St14_pool_20_handler_rows);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(St14_pool_40_handler_rows);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(St14_pool_60_handlers);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(D_80114754);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(Stg_pool_C0_handlers);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(Stg_pool_E0_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(St14_pool_C0_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(St14_pool_E0_handlers);
 }
 
 void Stg_apply_scene_area_locks(void);
 extern u32 D_80114C64[], D_80114E70[], D_80114F7C[], D_80113F94[];
-extern u8 Stg_entry_environment_records[], Stg_environment_blocks[];
+extern u8 St14_entry_environment_records[], St14_environment_blocks[];
 extern s8 D_800C356D[], D_800B55FE[];
 void Map_overlay_select_stage_row(s32);
 void func_8002EA50(u8 *, s32);
@@ -79,7 +79,7 @@ void Stg_entry_setup(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
     func_8002EA50(PS1_P(u8, D_80114C64[D_800C1B61[0]]), D_800C356D[0]);
     entry = D_800C1B61[0];
-    Scene_apply_environment((u8 *)&Stg_environment_blocks[D_80114F7C[entry] * 8], &Stg_entry_environment_records[entry * 40]);
+    Scene_apply_environment((u8 *)&St14_environment_blocks[D_80114F7C[entry] * 8], &St14_entry_environment_records[entry * 40]);
     Map_overlay_select_stage_row(D_80113F94[D_800C1B61[0]]);
     Stg_apply_scene_area_locks();
 }
@@ -95,12 +95,12 @@ void Stg_apply_scene_area_locks(void) {
 }
 
 extern s8 D_800C1B61[];
-extern u32 Stg_area_handler_rows[];
+extern u32 St14_area_handler_rows[];
 extern u8 D_800989F8[];
-/* Calls the function in word (s8)D_800C1B61 of the table Stg_area_handler_rows[D_800C1B62[0]] with D_800989F8.
+/* Calls the function in word (s8)D_800C1B61 of the table St14_area_handler_rows[D_800C1B62[0]] with D_800989F8.
  * The same function as st0e's Stg_area_row_handler_run (identical asm: tools/families.py). */
 void Stg_area_row_handler_run(void) {
-    PS1_FN(StgFn, PS1_P(u32, Stg_area_handler_rows[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
+    PS1_FN(StgFn, PS1_P(u32, St14_area_handler_rows[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
 extern s16 D_800C1CA4[];

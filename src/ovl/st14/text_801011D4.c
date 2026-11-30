@@ -33,16 +33,16 @@ void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
 void func_80031988(u8 *arg0);
 void Pool_defer_classE0_free(u8 *arg0);
-extern u8 Stg_pool_20_handler_rows[];
-extern u8 Stg_pool_40_handler_rows[];
-extern u8 Stg_pool_60_handlers[];
+extern u8 St14_pool_20_handler_rows[];
+extern u8 St14_pool_40_handler_rows[];
+extern u8 St14_pool_60_handlers[];
 extern u8 D_80114754[];
-extern u8 Stg_pool_C0_handlers[];
-extern u8 Stg_pool_E0_handlers[];
+extern u8 St14_pool_C0_handlers[];
+extern u8 St14_pool_E0_handlers[];
 void Stg_install_kind_handlers(void);
 extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
-extern u32 Stg_area_handler_rows[];
+extern u32 St14_area_handler_rows[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
 void Stg_area_start_transition_0_on_flag_7B0_1(StgRec *arg0);
@@ -1137,7 +1137,6 @@ void St14_call_stale_tail_at_square_offsets(StgRec *rec) {
     func_8001A050(0x114, &rec->f38);
 }
 
-extern u32 St14_burst_object_states[];
 
 /* Runs the state handler of a stage record: calls the function that the table St14_burst_object_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St14_dispatch_burst_object_b(StgFx *hdr) {
