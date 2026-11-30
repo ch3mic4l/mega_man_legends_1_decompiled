@@ -1258,29 +1258,28 @@ void St06_wait_music_10_then_set_flag_628(StgRec *r) {
 }
 
 /* Reciprocal object address at record +0x328 (PS1-layout). */
-typedef struct {
-    u32 peer;
-} St06ObjectLink;
-PS1_LAYOUT(St06ObjectLink, 4);
 /* Creates a type-0x20 slot and links it to owner when the pool has space.
  * Records the slot in D_8012BAAC and its live mask D_8012BAA0, copying the
  * owner position and facing. Called by Stg_step_city_hall_linked_slots for indices 3..6;
  * the remaining record fields have no established names. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: narrow local copies of the word params made before Pool_take_class20_actor (narrow param vs word callers, refused 11-04); params used directly do not match. */
+/* FAKEMATCH(narrow-latch, carry-temp, edited body): the word arguments are copied before allocation.
+ * Stg_step_city_hall_linked_slots supplies indices 3..6 and kind 0 or 1 (P-Q1, 2026-11-29).
+ * The live-mask load precedes the child peer store and its OR follows that store. */
 void Stg_linked_slot_create(StgRec *owner, s32 slot_index, s32 slot_kind)
 {
     StgRec *slot;
-    s16 index; /* s32: 38 differing lines, 256 / 276 B. */
-    u8 kind; /* u32 or s32: 4 differing lines, 276 / 276 B. */
+    s16 index;
+    u8 kind;
+    u16 mask;
 
     index = slot_index;
     kind = slot_kind;
     slot = (StgRec *)Pool_take_class20_actor();
     if (slot != NULL) {
-        D_8012BAAC[index] = PS1_A(slot);
-        D_8012BAA0 |= 1u << index;
-        ((St06ObjectLink *)((u8 *)slot + 0x328))->peer = PS1_A(owner); /* PS1-layout */
+        *PS1_P(u32, PS1_A(D_8012BAAC) + index * sizeof(u32)) = PS1_A(slot);
+        mask = D_8012BAA0;
+        STG_SET_HALF_PAIR_WORD(slot->f328, slot->f32A, PS1_A(owner));
+        D_8012BAA0 = mask | PS1_SLLV(1u, index);
         slot->f00 = 1;
         slot->f02 = 0x20;
         slot->f04 = 0;
@@ -1289,7 +1288,7 @@ void Stg_linked_slot_create(StgRec *owner, s32 slot_index, s32 slot_kind)
         slot->f0D = index - 3;
         slot->f0E = 0;
         slot->f0F = 1;
-        ((St06ObjectLink *)((u8 *)owner + 0x328))->peer = PS1_A(slot); /* PS1-layout */
+        STG_SET_HALF_PAIR_WORD(owner->f328, owner->f32A, PS1_A(slot));
         slot->pos.x = owner->pos.x;
         slot->pos.y = owner->pos.y;
         slot->pos.z = owner->pos.z;
@@ -1301,9 +1300,6 @@ void Stg_linked_slot_create(StgRec *owner, s32 slot_index, s32 slot_kind)
         slot->f54 = 0;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", Stg_linked_slot_create);
-#endif
 
 /* Builds the linked-slot selection in controller f0F from the occupied slots' flags and f80 values.
  * Updates the shared slot state through Hud_life_gauge_blink_hold or Hud_life_gauge_blink_clear and returns whether D_8012BAA4 has reached 0x12. */
