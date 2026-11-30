@@ -271,7 +271,7 @@ extern u32 Stg_track_actor_handlers[];
 void Stg_dispatch_track_actor_state(ObjHdr *arg0);
 void Stg_track_actor_tilt_to_ground(StgRec *, s32);
 void func_80051B68(u8 *, s32, s32, u32);
-extern u32 D_80113FD4[];
+extern u32 Stg_track_actor_mode_handlers[];
 void Stg_track_actor_step(StgRec *arg0);
 void St08_defer_record_10C_free_9B1C(StgRec *arg0);
 void Stg_idle_track_actor_3(StgRec *arg0);

@@ -1433,7 +1433,7 @@ void Stg_track_actor_init(StgRec *rec) {
     rec->f08++;
 }
 
-extern u32 D_80113FD4[];
+extern u32 Stg_track_actor_mode_handlers[];
 
 /* Slot 1 of the track actor's f08 table, every frame: saves the motion block, runs the f09 step (select the next cell, move along it,
  * turn at its corner), sets pos.y from the ground and tilts to it (Stg_track_actor_tilt_to_ground), copies the position to +0xAC,
@@ -1459,7 +1459,7 @@ void Stg_track_actor_step(StgRec *rec) {
     *(Bytes8 *)((u8 *)rec + 0x5C) = *(Bytes8 *)((u8 *)rec + 0x54);
     rec->f58 = 0;
     rec->f54 = 0;
-    PS1_FN(StgFnPA, D_80113FD4[rec->f09])(rec, step_arg);
+    PS1_FN(StgFnPA, Stg_track_actor_mode_handlers[rec->f09])(rec, step_arg);
     ((StgMove *)rec)->pos.y = Map_ground_height((s16 *)&((StgMove *)rec)->pos);
     Stg_track_actor_tilt_to_ground(rec, 0x100);
     matrix = (MATRIX *)((u8 *)rec + 0x8C);
@@ -1966,12 +1966,12 @@ void Stg_dispatch_subtype(ObjHdr *h) {
     PS1_FN(StgFxFn, D_80113FF8[fx->f3])(fx);
 }
 
-extern u32 D_80114000[];
+extern u32 Stg_route_actor_handlers[];
 
 /* Reached through D_80113FF8 by the effect dispatcher Stg_dispatch_subtype (StgFxFn), but the record it works on reaches past 0xAC: viewed in place as the full record
  * (a StgRec * local copy of the parameter gives 4 differing lines, size 332 vs 328 B). */
 /* Per-frame step of an effect record (StgFx): saves the previous position, fixed-point position and rotation, runs the state
- * handler D_80114000[f08], builds the matrix at +0x8C from the rotation at +0x54, scales it by 0x200 on all axes, copies the
+ * handler Stg_route_actor_handlers[f08], builds the matrix at +0x8C from the rotation at +0x54, scales it by 0x200 on all axes, copies the
  * position to +0xAC, and draws with func_80051B68 (f00 mask 1) and func_8002C8CC with 0x104, 0x200 and 1 (mask 2).
  * Kind 0 of the two-entry kind table D_80113FF8 (by f3): the route actor's per-frame wrapper (its f08 table starts with Stg_route_actor_init). */
 void Stg_route_actor_run(StgFx *fx) {
@@ -1981,7 +1981,7 @@ void Stg_route_actor_run(StgFx *fx) {
     ((StgMove *)fx)->pos2 = ((StgMove *)fx)->pos;
     ((StgMove *)fx)->fix2 = ((StgMove *)fx)->fix;
     ((StgMove *)fx)->rot2 = ((StgMove *)fx)->rot;
-    PS1_FN(StgFn, D_80114000[((StgRec *)fx)->f08])((StgRec *)fx);
+    PS1_FN(StgFn, Stg_route_actor_handlers[((StgRec *)fx)->f08])((StgRec *)fx);
     mat = (MATRIX *)((u8 *)fx + 0x8C); /* PS1-layout */
     RotMatrixYXZ((SVECTOR *)((u8 *)fx + 0x54), mat); /* PS1-layout */
     scale.vx = 0x200;
@@ -2001,7 +2001,7 @@ extern u8 D_801140A8[];
 extern u8 D_801140B4[];
 void Stg_route_actor_step(StgRec *);
 /* Init: copies pos to +0xAC, clears f54/f56/f58, the words at +0x44, +0x48, +0x64, +0x74 and f70, f4C = 2, calls func_8002F9C4(rec, NULL), sets the byte +0xEC = 1 and the halfword +0xEA = 0x140. Builds RotMatrixYXZ from the angles at +0x54 into the matrix at +0x8C, scaled by 0x200 on each axis. Then f6E = 0x400, f78 = address of D_801140A8, f10 = address of D_801140B4, f08 = 1, f09 = 0, fB4 = 0x808080, byte +0xEE = 0xF, bytes +0xEF..+0xF2 = 0, and finishes with Stg_route_actor_step(rec).
- * Slot 0 of the route actor's four-entry f08 table D_80114000; its f09 mode table runs Stg_route_aim_point and the other route modes. */
+ * Slot 0 of the route actor's four-entry f08 table Stg_route_actor_handlers; its f09 mode table runs Stg_route_aim_point and the other route modes. */
 void Stg_route_actor_init(StgRec *r) {
     s32 scale[3];
 
@@ -2043,7 +2043,7 @@ extern u32 D_80114010[];
 extern u8 D_801140A4[];
 
 /* Per-frame, only while f0C is 0: Stg_route_actor_check_links(rec), then the handler D_80114010[f09](rec). Byte fF0 == 0, player life below half of player fB0 and mask 0x08000000 of D_80098A58 clear -> func_80053A08(0, 0x15) and fF0 = 1. The flag byte at +0xF1 is cleared when player f71 is not negative; when f71 is negative and the flag is 0 (and the D_80098A58 mask is clear) it calls func_80053A08(0, D_801140A4[byte +0xF2]), sets the flag and advances +0xF2 unless it is 2. When player f184 is this record it is cleared and, if the D_80098A58 mask is clear: ORs mask 0x40 into player fBD, func_80042238(player), func_80053A08(0, 0x13), f08 = 3, f09 = 0.
- * Slot 1 of the route actor's f08 table D_80114000: runs the f09 route mode and requests its messages from the player's state. */
+ * Slot 1 of the route actor's f08 table Stg_route_actor_handlers: runs the f09 route mode and requests its messages from the player's state. */
 void Stg_route_actor_step(StgRec *r) {
     PL_WORK *pl; /* assigned after the declarations: with the initialiser cc1 builds the address before the first load and adds a nop (460 bytes against 456) */
     u8 *cc = (u8 *)r + 0xCC; /* PS1-layout */

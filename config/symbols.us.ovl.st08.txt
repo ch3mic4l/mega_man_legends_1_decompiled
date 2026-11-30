@@ -335,3 +335,5 @@ Stg_npc_rise_away_handlers = 0x80113AE0;
 Stg_leash_obj_handlers = 0x80113AFC;
 Stg_walker_handlers = 0x80113B48;
 Stg_track_actor_handlers = 0x80113FC4;
+Stg_track_actor_mode_handlers = 0x80113FD4;
+Stg_route_actor_handlers = 0x80114000;
