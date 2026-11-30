@@ -240,7 +240,7 @@ void Stg_route_actor_check_links(StgRec *rec) {
     }
 }
 
-/* Copies pos, fix and rot to pos2, fix2 and rot2, then calls the handler D_8010D728[f08](fx). RotMatrixYXZ(the rotation at 0x54, the matrix at 0x8C), ScaleMatrix(that matrix, 0x200 on each axis),
+/* Copies pos, fix and rot to pos2, fix2 and rot2, then calls the handler Stg_facing_actor_handlers[f08](fx). RotMatrixYXZ(the rotation at 0x54, the matrix at 0x8C), ScaleMatrix(that matrix, 0x200 on each axis),
  * the position at 0xAC = pos. When mask 1 of f00 is set: func_80051B68(fx, 1, -1, 0x20000008). When mask 2 is set: func_8002C8CC(fx, 0x104, 0x200, 1).
  * Kind 1 of the two-entry kind table D_8010D6FC (by f3): the per-frame wrapper of the standing actor whose state table holds Stg_facing_check. */
 void Stg_facing_actor_run(StgFx *fx) {
@@ -249,7 +249,7 @@ void Stg_facing_actor_run(StgFx *fx) {
     ((StgMove *)fx)->pos2 = ((StgMove *)fx)->pos;
     ((StgMove *)fx)->fix2 = ((StgMove *)fx)->fix;
     ((StgMove *)fx)->rot2 = ((StgMove *)fx)->rot;
-    PS1_FN(StgFn, D_8010D728[((StgRec *)fx)->f08])((StgRec *)fx);
+    PS1_FN(StgFn, Stg_facing_actor_handlers[((StgRec *)fx)->f08])((StgRec *)fx);
     RotMatrixYXZ((SVECTOR *)((u8 *)fx + 0x54) /* PS1-layout */, (MATRIX *)((u8 *)fx + 0x8C) /* PS1-layout */);
     scale[0] = 0x200;
     scale[1] = 0x200;
@@ -265,7 +265,7 @@ void Stg_facing_actor_run(StgFx *fx) {
 }
 
 /* The same function as st05's Stg_facing_actor_init (identical asm: tools/families.py).
- * Slot 0 of the facing actor's f08 table D_8010D728 (slot 1 Stg_facing_check, slot 3 Stg_facing_actor_select_request; Stg_facing_actor_run dispatches it). */
+ * Slot 0 of the facing actor's f08 table Stg_facing_actor_handlers (slot 1 Stg_facing_check, slot 3 Stg_facing_actor_select_request; Stg_facing_actor_run dispatches it). */
 void Stg_facing_actor_init(StgRec *rec) {
     /* the four clears at +0x44, +0x48, +0x64, +0x74 are word stores over the halfword/byte fields; narrower stores covering the same bytes grow the function 184 -> 200 bytes */
     *(StgPos *)((u8 *)rec + 0xAC) = rec->pos; /* PS1-layout */

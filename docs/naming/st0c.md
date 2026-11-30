@@ -229,3 +229,10 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st0c 0x8010B67C` | `Stg_idle_turn_z_mode_0` (was `func_8010B67C`) | func | Behaviour: Stg_turn_z_unless_mode_0 calls this empty hook when the mode byte is zero. |
 | `st0c 0x80100FA4` | `St0c_idle_area_entry_C7A8_1` (was `func_80100FA4`) | func | Behaviour: Area step table D_8010C7A8 selects this empty list handler in slot 1. |
 | `st0c 0x80100FF8` | `St0c_idle_area_entry_C7B8_1` (was `func_80100FF8`) | func | Behaviour: Area step table D_8010C7B8 selects this empty list handler in slot 1. |
+
+### m7-namepass12 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0c 0x8010D728` | `Stg_facing_actor_handlers` (was `D_8010D728`) | data | `Stg_facing_actor_run` at `src/ovl/st0c/text_80109B1C.c:252`. The f08 selector dispatches the actor. Named slots include [0] Stg_facing_actor_init, [1] Stg_facing_check. |
+| `st0c 0x8010D654` | `Stg_npc_rise_away_handlers` (was `D_8010D654`) | data | `Stg_npc_rise_away_run` at `src/ovl/st0c/text_80105868.c:378`. The f08 selector dispatches the actor. Named slots include [0] Stg_npc_rise_away_init, [1] Stg_npc_rise_away_step. |

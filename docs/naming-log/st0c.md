@@ -92,3 +92,7 @@ The `Stg_throwable_run` purpose lines now name the `PS1_FN` table each copy call
 | `st0c 0x8010B67C` | `Stg_idle_turn_z_mode_0` (was `func_8010B67C`) | Behaviour: Stg_turn_z_unless_mode_0 calls this empty hook when the mode byte is zero. |
 | `st0c 0x80100FA4` | `St0c_idle_area_entry_C7A8_1` (was `func_80100FA4`) | Behaviour: Area step table D_8010C7A8 selects this empty list handler in slot 1. |
 | `st0c 0x80100FF8` | `St0c_idle_area_entry_C7B8_1` (was `func_80100FF8`) | Behaviour: Area step table D_8010C7B8 selects this empty list handler in slot 1. |
+
+## m7-namepass12 r1
+- `Stg_facing_actor_run` uses `Stg_facing_actor_handlers`. The f08 selector dispatches the actor. Named slots include [0] Stg_facing_actor_init, [1] Stg_facing_check.
+- `Stg_npc_rise_away_run` uses `Stg_npc_rise_away_handlers`. The f08 selector dispatches the actor. Named slots include [0] Stg_npc_rise_away_init, [1] Stg_npc_rise_away_step.
