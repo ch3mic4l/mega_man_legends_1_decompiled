@@ -2,11 +2,11 @@
  * body changed in m7-stgunblock5 r1's formlint repair: the (s16)/(u16) casts on the f56 store and the (u8) cast on the
  * state increment dropped). The model is written from the st13 asm with the record's asm offsets (PS1-layout), never
  * from the C:
- *   d = Bearing_step_yaw(r+0x14, D_800B51C4, lh +0x56, 0x80); sh (lhu +0x56 + d) & 0xFFF at +0x56. lb +0xA7 != 0:
+ *   d = func_80031BEC(r+0x14, D_800B51C4, lh +0x56, 0x80); sh (lhu +0x56 + d) & 0xFFF at +0x56. lb +0xA7 != 0:
  *   func_800322A8(r, 5, 0); sb lbu +0x0A + 1 (a reload after the call) at +0x0A; return. Else three tests of lbu
  *   +0xA4: == 3: sh -0x600 at +0x44; == 9: sh -0x400 at +0x44; == 0xB: sh 0 at +0x44; then func_80032488(r) and
  *   func_8002FEA4(r, lh +0x44, lh +0x46, lh +0x48). Every call but the turn rewrites +0x0A and +0x44..+0x49, so the
- *   later reads must reload them; +0x56 is left alone (the C reads it and calls Bearing_step_yaw in one expression, and
+ *   later reads must reload them; +0x56 is left alone (the C reads it and calls func_80031BEC in one expression, and
  *   the real callee never writes the record). */
 #include "functest.h"
 #include "wraps.h"
@@ -120,15 +120,15 @@ static void run(void (*fn)(StgRec *)) {
 }
 
 void functest_st13_Stg_actor_spark_attack_backstep(void) {
-    FtTurn *old_turn = ft_hook_Bearing_step_yaw;
+    FtTurn *old_turn = ft_hook_func_80031BEC;
     FtMove *old_move = ft_hook_func_8002FEA4;
     FtGenHook *old_gen = ft_gen_hook;
-    ft_hook_Bearing_step_yaw = wk_turn;
+    ft_hook_func_80031BEC = wk_turn;
     ft_hook_func_8002FEA4 = wk_move;
     ft_gen_hook = wk_gen;
     run(st13__Stg_actor_spark_attack_backstep);
     run(st1a__Stg_actor_spark_attack_backstep);
-    ft_hook_Bearing_step_yaw = old_turn;
+    ft_hook_func_80031BEC = old_turn;
     ft_hook_func_8002FEA4 = old_move;
     ft_gen_hook = old_gen;
 }

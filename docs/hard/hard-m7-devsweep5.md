@@ -6,7 +6,7 @@ Scope: st00–st0f; 60 findings (35 D5, 16 D7, 9 D16). Live task snapshots and a
 
 Five functions (1,204 PS1 bytes) become FUNCTIONAL. Original C is preserved except the measured plain local widening and its NEEDED comment in func_80110BA4, applied and verified while still MATCHING. No pre-existing FUNCTIONAL body or functest registration is edited. BASE make check proves the inherited C equivalence; the widened body also passed make check before demotion. No farm permuter was used.
 
-One false positive for tools/devicelint.py: st05 Stg_turn_relative_to_player already satisfies R2. `StgSub *sub = &record->sub` has its real member type and one flags use; the switch has no calls, the if/else calls exactly one Bearing_step_yaw, and the default returns. Expected assembly forms s1 = s0 + 0x348 at +0x20 and uses 0(s1) after the call. The existing R2 comment stays unchanged; no tool change.
+One false positive for tools/devicelint.py: st05 Stg_turn_relative_to_player already satisfies R2. `StgSub *sub = &record->sub` has its real member type and one flags use; the switch has no calls, the if/else calls exactly one func_80031BEC, and the default returns. Expected assembly forms s1 = s0 + 0x348 at +0x20 and uses 0(s1) after the call. The existing R2 comment stays unchanged; no tool change.
 
 Classification yields no permitted replacement macro at the three eligible D16 sites. Original-baseline formlint trials found no device-removing PLAIN match. Its prev widening and optional redundant cast removal are unrelated to D7; only mandatory prev widening was applied. Caching p->z differs in both spawn functions and already has NEEDED comments.
 

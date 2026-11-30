@@ -1,13 +1,13 @@
 /* DATA-OK: synthetic fixtures. Family 857 (256 B, MATCHING, two copies: st13 Stg_actor_walk_toward_player, st1a Stg_actor_walk_toward_player; the st1a
  * body changed in m7-stgunblock5 r1's formlint repair: `kind` u8 -> u32 and the (s16)/(u16) casts on the f56 store
  * dropped). The model is written from the st13 asm with the record's asm offsets (PS1-layout), never from the C:
- *   d = Bearing_step_yaw(r+0x14, D_800B51C4, lh +0x56, 0x40); sh (lhu +0x56 + d) & 0xFFF at +0x56 (a reload after the call).
+ *   d = func_80031BEC(r+0x14, D_800B51C4, lh +0x56, 0x40); sh (lhu +0x56 + d) & 0xFFF at +0x56 (a reload after the call).
  *   lw +0x4F0 != 0 and lbu +0x06 & 0x80: rand() & 1 ? A(r) : (B(r), func_8002FEA4(r, lh +0x44, lh +0x46, lh +0x48));
  *   return. Else func_80032488(r); func_8002FEA4(r, lh +0x44, lh +0x46, lh +0x48); k = lbu +0xA4 (a reload);
  *   k == 5 or k == 0x13: func_8001A050(0x1B7, r+0x14).
  * A and B are the copies' own overlay routines (st13 Stg_actor_start_spark_attack / Stg_actor_return_to_chase, st1a Stg_actor_start_spark_attack /
  * Stg_actor_return_to_chase), recording doubles (FTG_D). Every call rewrites +0x44..+0x49 and +0xA4, so the later reads must
- * reload them; +0x56 is left alone (the C reads it and calls Bearing_step_yaw in one expression, and the real callee
+ * reload them; +0x56 is left alone (the C reads it and calls func_80031BEC in one expression, and the real callee
  * never writes the record), so the stored angle stays observable. */
 #include "functest.h"
 #include "wraps.h"
@@ -131,11 +131,11 @@ static void run(void (*fn)(StgRec *)) {
 }
 
 void functest_st13_Stg_actor_walk_toward_player(void) {
-    FtTurn *old_turn = ft_hook_Bearing_step_yaw;
+    FtTurn *old_turn = ft_hook_func_80031BEC;
     FtMove *old_move = ft_hook_func_8002FEA4;
     FtSound *old_sound = ft_hook_func_8001A050;
     FtGenHook *old_gen = ft_gen_hook;
-    ft_hook_Bearing_step_yaw = wk_turn;
+    ft_hook_func_80031BEC = wk_turn;
     ft_hook_func_8002FEA4 = wk_move;
     ft_hook_func_8001A050 = wk_sound;
     ft_gen_hook = wk_gen;
@@ -145,7 +145,7 @@ void functest_st13_Stg_actor_walk_toward_player(void) {
     wk_a_kind = FTG_ST1A_7820;
     wk_b_kind = FTG_ST1A_77AC;
     run(st1a__Stg_actor_walk_toward_player);
-    ft_hook_Bearing_step_yaw = old_turn;
+    ft_hook_func_80031BEC = old_turn;
     ft_hook_func_8002FEA4 = old_move;
     ft_hook_func_8001A050 = old_sound;
     ft_gen_hook = old_gen;

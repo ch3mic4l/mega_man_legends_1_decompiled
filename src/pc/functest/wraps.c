@@ -375,7 +375,7 @@ s32 __wrap_func_8001A050(s32 id, StgPos *pos) {
 }
 
 /* the callees of st00's Stg_actor_charge_at_player: same rule */
-FtTurn *ft_hook_Bearing_step_yaw;
+FtTurn *ft_hook_func_80031BEC;
 FtFree *ft_hook_func_80031824;
 FtFree *ft_hook_func_800319F4;
 void __real_func_800319F4(u8 *rec);
@@ -384,7 +384,7 @@ void __wrap_func_800319F4(u8 *rec) {
     else __real_func_800319F4(rec);
 }
 
-s32 __real_Bearing_step_yaw(SVECTOR *a, SVECTOR *b, s16 base, s32 lim);
+s32 __real_func_80031BEC(SVECTOR *a, SVECTOR *b, s16 base, s32 lim);
 void __real_func_80031824(u8 *rec);
 
 /* st13_Stg_start_hit_knockback.c: the bearing turn; the hook takes the same arguments */
@@ -395,8 +395,8 @@ s32 __wrap_func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag) {
     return ft_hook_func_80031F84 != NULL ? ft_hook_func_80031F84(pos, sub, angle, flag) : __real_func_80031F84(pos, sub, angle, flag);
 }
 
-s32 __wrap_Bearing_step_yaw(SVECTOR *a, SVECTOR *b, s16 base, s32 lim) {
-    return ft_hook_Bearing_step_yaw != NULL ? ft_hook_Bearing_step_yaw(a, b, base, lim) : __real_Bearing_step_yaw(a, b, base, lim);
+s32 __wrap_func_80031BEC(SVECTOR *a, SVECTOR *b, s16 base, s32 lim) {
+    return ft_hook_func_80031BEC != NULL ? ft_hook_func_80031BEC(a, b, base, lim) : __real_func_80031BEC(a, b, base, lim);
 }
 
 void __wrap_func_80031824(u8 *rec) {
@@ -846,7 +846,7 @@ s32 st05__Stg_actor_shadow_take_hit(StgRec *a) {
 _Static_assert(FT_SAME_TYPE(st05__Stg_actor_shadow_take_hit, Stg_actor_shadow_take_hit), "st05__Stg_actor_shadow_take_hit vs Stg_actor_shadow_take_hit (include/ovl/st05obj.h)");
 _Static_assert(FT_SAME_TYPE(__real_st05__Stg_actor_shadow_take_hit, Stg_actor_shadow_take_hit), "__real_st05__Stg_actor_shadow_take_hit vs Stg_actor_shadow_take_hit");
 
-/* Stg_turn_shoot_substate's two callees that no test replaced before (st05_Stg_turn_shoot_substate.c; its other three, Bearing_step_yaw, func_80031518 and func_8001A050, have their own hooks above): the pitch turn (the hook gets the two
+/* Stg_turn_shoot_substate's two callees that no test replaced before (st05_Stg_turn_shoot_substate.c; its other three, func_80031BEC, func_80031518 and func_8001A050, have their own hooks above): the pitch turn (the hook gets the two
  * vectors as host pointers and the base angle and the limit packed into one word) and the model-block routine */
 s32 __real_Bearing_step_pitch(SVECTOR *a, SVECTOR *b, s16 base, s16 lim);
 s32 __wrap_Bearing_step_pitch(SVECTOR *a, SVECTOR *b, s16 base, s16 lim) {
@@ -1331,8 +1331,8 @@ _Static_assert(FT_SAME_TYPE(__wrap_func_80048EA4, func_80048EA4), "__wrap_func_8
 _Static_assert(FT_SAME_TYPE(*ft_hook_func_80048EA4, func_80048EA4), "the height hook vs the declaration of func_80048EA4");
 _Static_assert(FT_SAME_TYPE(__real_func_8001A050, func_8001A050), "__real_func_8001A050 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_8001A050, func_8001A050), "__wrap_func_8001A050 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_Bearing_step_yaw, Bearing_step_yaw), "__real_Bearing_step_yaw vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_Bearing_step_yaw, Bearing_step_yaw), "__wrap_Bearing_step_yaw vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_80031BEC, func_80031BEC), "__real_func_80031BEC vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_80031BEC, func_80031BEC), "__wrap_func_80031BEC vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Mesh_draw_indexed_colours, Mesh_draw_indexed_colours), "__real_Mesh_draw_indexed_colours vs its declaration");
 _Static_assert(FT_SAME_TYPE(*ft_hook_Mesh_draw_indexed_colours, Mesh_draw_indexed_colours), "the list drawer's hook vs the declaration of Mesh_draw_indexed_colours");
 _Static_assert(FT_SAME_TYPE(__real_Model_draw_jointed_block, Model_draw_jointed_block), "__real_Model_draw_jointed_block vs its declaration");

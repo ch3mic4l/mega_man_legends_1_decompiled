@@ -368,7 +368,7 @@ extern SVECTOR D_8011709C[];
  * Sets flag 0x607 when the turn completes. */
 /* D7 R2 (user 2026-11-11): the asm forms &rec->sub in s1 at entry (addiu s1, s0, 0x348) and keeps it across Sce_flag_test /
  * Sce_flag_clear for its one store; sub is a real member's own type, set at its declaration. */
-/* Equivalence test (kept): src/pc/functest/st03_Stg_forest_script_turn_on_cue.c (every step, the re-reads after Sce_flag_clear and Bearing_step_yaw, the call order). */
+/* Equivalence test (kept): src/pc/functest/st03_Stg_forest_script_turn_on_cue.c (every step, the re-reads after Sce_flag_clear and func_80031BEC, the call order). */
 /* FAKEMATCH(D7): the &rec->sub pointer formed at entry is held across Sce_flag_test and Sce_flag_clear (two calls) to its one store (D7, refused 2026-11-02; R2 scope: exactly one call, 2026-11-11 11:25) */
 void Stg_forest_script_turn_on_cue(StgRec *rec) {
     StgSub *sub = &rec->sub;
@@ -408,7 +408,7 @@ void Stg_forest_script_turn_on_cue(StgRec *rec) {
         }
         break;
     case 5:
-        turn = Bearing_step_yaw((SVECTOR *)&rec->pos, D_8011709C, rec->f56, 0x40);
+        turn = func_80031BEC((SVECTOR *)&rec->pos, D_8011709C, rec->f56, 0x40);
         rec->f56 = ((u16) rec->f56 + (u16)turn) & 0xFFF;
         if ((s16) turn == 0) {
             func_8001DA8C(0x607U);
@@ -449,7 +449,7 @@ void Stg_forest_script_walk_on_cue(StgRec *rec) {
         }
         break;
     case 2:
-        turn = Bearing_step_yaw((SVECTOR *)&rec->pos, &D_801170A4, rec->f56, 0x50);
+        turn = func_80031BEC((SVECTOR *)&rec->pos, &D_801170A4, rec->f56, 0x50);
         rec->f56 = ((u16)rec->f56 + (u32)turn) & 0xFFF;
         func_8002FEA4((u8 *)rec, 0x140, 0, 0);
         func_8004B414((u8 *)rec);
@@ -501,10 +501,10 @@ void Stg_step_roll_dialog(StgRec *actor) {
         actor->fAC = 0;
         actor->state++;
         /* Required for matching: the angle call is repeated in the test and in the arms; caching one call before the sign test changes 44 listing lines and shrinks the function from 496 to 444 bytes. */
-        if (Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, 0x800) < 0) {
-            turn = -Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, 0x800);
+        if (func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, 0x800) < 0) {
+            turn = -func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, 0x800);
         } else {
-            turn = Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, 0x800);
+            turn = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, 0x800);
         }
         actor->f64 = (u32)turn >> 3;
         actor->f44 = 0;
@@ -512,7 +512,7 @@ void Stg_step_roll_dialog(StgRec *actor) {
         actor->f48 = 0;
         break;
     case 3:
-        turn = Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, actor->f64);
+        turn = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, actor->f64);
         actor->f56 = (actor->f56 + turn) & 0xFFF;
         if (D_80098A58 & 0x200000) {
             actor->fAC = 8;
@@ -520,7 +520,7 @@ void Stg_step_roll_dialog(StgRec *actor) {
         }
         break;
     case 4:
-        turn = Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, actor->f64);
+        turn = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, actor->f64);
         actor->f56 = (actor->f56 + turn) & 0xFFF;
         if (actor->fA7 < 0) {
             actor->fAC = 0;
@@ -591,7 +591,7 @@ void Stg_player_dialog_step(StgRec *actor) {
         break;
     case 2:
         if (actor->state == 0) {
-            turn_step = Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, actor->f64);
+            turn_step = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, actor->f64);
             actor->f56 = (actor->f56 + turn_step) & 0xFFF;
             if (turn_step == 0) {
                 actor->f08 = actor->f08 + 1;
@@ -656,7 +656,7 @@ void Stg_player_dialog_step(StgRec *actor) {
         break;
     case 13:
         target = D_80100294;
-        turn_step = Bearing_step_yaw((SVECTOR *)&actor->pos, &target, actor->f56, actor->f64);
+        turn_step = func_80031BEC((SVECTOR *)&actor->pos, &target, actor->f56, actor->f64);
         actor->f56 = (actor->f56 + turn_step) & 0xFFF;
         if (turn_step == 0) {
             func_800322A8((u8 *)actor, 1, 0);

@@ -71,10 +71,10 @@ static void run(unsigned which){
     static const s32 turns[]={0,-111,0x10007};
     unsigned place,a,b,c,d,cases=0,controls=0,i;
     FtGenHook *oldgen=ft_gen_hook,*oldtrig=ft_hook_debris;FtBearing *oldbear=ft_hook_Bearing_between_svec;
-    FtTurn *oldturn=ft_hook_Bearing_step_yaw;FtMove *oldmove=ft_hook_func_8002FEA4;
+    FtTurn *oldturn=ft_hook_func_80031BEC;FtMove *oldmove=ft_hook_func_8002FEA4;
     FtCamHoldHook *oldcam=ft_hook_camera_hold;FtStgDistance *olddist=ft_hook_Stg_distance_3s16;
     fm_save(&saved);fm_pattern();fm_save(&initial);ft_gen_hook=generic;ft_hook_debris=generic;
-    ft_hook_Bearing_between_svec=bearing;ft_hook_Bearing_step_yaw=turn;ft_hook_func_8002FEA4=move;
+    ft_hook_Bearing_between_svec=bearing;ft_hook_func_80031BEC=turn;ft_hook_func_8002FEA4=move;
     ft_hook_camera_hold=camera;ft_hook_Stg_distance_3s16=distance;
     for(place=0;place<2;place++)for(mutate=0;mutate<2;mutate++)for(a=0;a<5;a++)for(b=0;b<4;b++)for(c=0;c<4;c++)for(d=0;d<3;d++){
         rec=0x170000+place*0x10004;fm_load(&initial);ps1ram[rec+10]=states[a];sh(ps1ram+rec+0x36C,timers[b]);
@@ -88,7 +88,7 @@ static void run(unsigned which){
         FT_CHECK(seen==ncall);fm_save(&got);FT_CHECK(fm_cmp("st05 motion","C",&want,&got)==0);cases++;
     }
     FT_CHECK(cases==960);fm_copy(&control,&got);FT_CHECK(fm_far_controls(&want,&got,&control,&controls)==2 && controls==2);
-    ft_gen_hook=oldgen;ft_hook_debris=oldtrig;ft_hook_Bearing_between_svec=oldbear;ft_hook_Bearing_step_yaw=oldturn;
+    ft_gen_hook=oldgen;ft_hook_debris=oldtrig;ft_hook_Bearing_between_svec=oldbear;ft_hook_func_80031BEC=oldturn;
     ft_hook_func_8002FEA4=oldmove;ft_hook_camera_hold=oldcam;ft_hook_Stg_distance_3s16=olddist;
     fm_load(&saved);fm_save(&got);FT_CHECK(fm_equal(&saved,&got));
 }

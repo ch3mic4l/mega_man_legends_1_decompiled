@@ -5,7 +5,7 @@
  * (x, z, w, h halfwords), indexed by lh +0xC4.
  *   - lbu +0xA: 0 = init (sb 1 to +0xA, sh 30 to +0xC0, byte +0 |= 2, then mask 0x40 of +0xF: sh 0 to +0x44 and sb 4 to D_8011CB28,
  *     else sh 0x240 and sb 5; sh 22 to +0x4C, sh 0 to +0x48, sh 1 to +0xC4) and fall into 1; 1 = the body; any other = straight to the tail.
- *   - body: t = table (+0xF reread) + lh +0xC4 * 8; D_8011CB18 = {lhu t.x, 0, lhu t.z}; turn = Bearing_step_yaw(rec + 0x14, D_8011CB18,
+ *   - body: t = table (+0xF reread) + lh +0xC4 * 8; D_8011CB18 = {lhu t.x, 0, lhu t.z}; turn = func_80031BEC(rec + 0x14, D_8011CB18,
  *     lh +0x56, 32); sh turn * 4 to +0x48, sh (turn << 19) >> 20 (logical) to +0x58, sh (lhu +0x56 + turn) & 0xFFF to +0x56;
  *     func_8002FEA4(rec, lh +0x44, 0, lh +0x48). Then (after the call) w = (s16)lhu t.w, h = (s16)lhu t.h:
  *     (u32)(lh +0x14 - (lh t.x - (w >> 1))) < (u32)w and the same for z (+0x18, t.z, h), both unsigned: when lh +0xC4 == lbu D_8011CB28,
@@ -36,7 +36,7 @@
 #include "ovl/stgrec.h"
 void st03__Stg_follow_waypoint_route(StgRec *rec);
 
-_Static_assert(FT_SAME_TYPE(*ft_hook_Bearing_step_yaw, Bearing_step_yaw), "turn hook type");
+_Static_assert(FT_SAME_TYPE(*ft_hook_func_80031BEC, func_80031BEC), "turn hook type");
 
 #define O_REC 0x001F0000u /* the record passed in */
 #define O_FX 0x001F1000u  /* the effect slots func_80031618 hands out, 0x40 apart */
@@ -399,7 +399,7 @@ void functest_st03_Stg_follow_waypoint_route(void) {
     memset(br, 0, sizeof br);
     for (k = 0; k < PS1_RAM_SIZE; k++)
         pat_ram[k] = (u8)nx();
-    ft_hook_Bearing_step_yaw = h_turn;
+    ft_hook_func_80031BEC = h_turn;
     ft_hook_func_8002FEA4 = h_move;
     ft_hook_debris = h_alloc;
     ft_hook_Position_add_rotated_offset = h_pos;
@@ -422,7 +422,7 @@ void functest_st03_Stg_follow_waypoint_route(void) {
         snprintf(name, sizeof name, "case %u", i);
         FT_CHECK(wp_run(name));
     }
-    ft_hook_Bearing_step_yaw = NULL;
+    ft_hook_func_80031BEC = NULL;
     ft_hook_func_8002FEA4 = NULL;
     ft_hook_debris = old_debris;
     ft_hook_Position_add_rotated_offset = NULL;

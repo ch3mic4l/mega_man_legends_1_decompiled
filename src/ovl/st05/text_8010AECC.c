@@ -450,7 +450,7 @@ void Stg_hopper_bounce_drop(StgRec *obj) {
 }
 
 /* Steering step: on state 0 sets state 1, speed f44 = 0xC0, turn limit f66 = 0x18 and animation fAC = 9, then falls into the state 1 body
- * (any other state returns). Each call sets f56 to (f56 + Bearing_step_yaw(player pos, own pos, f56, 0x18)) & 0xFFF, moves by f44 with
+ * (any other state returns). Each call sets f56 to (f56 + func_80031BEC(player pos, own pos, f56, 0x18)) & 0xFFF, moves by f44 with
  * func_8002FEA4, reads the hit mask (func_8004B414) and the ground height (func_80048E6C), which it stores in pos.y and in f20 (shifted
  * left 16). If any of the hit mask bits 0xF00 is set, or pos.y differs from the saved pos2.y by more than 0x10, it copies the saved pos2
  * and fix2 back over pos and fix and adds 0x800 to f56. When the low nine bits of the sub-record halfword at +2 are 0 it sets f09 to 1 and
@@ -480,7 +480,7 @@ void Stg_hopper_chase_player(StgRec *rec) {
     rec->fAC = 9;
 steer: /* shared tail of the first-call setup and state 1 */
     player_pos = &player->pos;
-    rec->f56 = (rec->f56 + Bearing_step_yaw((SVECTOR *)player_pos, (SVECTOR *)&rec->pos, rec->f56, 0x18)) & 0xFFF;
+    rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)player_pos, (SVECTOR *)&rec->pos, rec->f56, 0x18)) & 0xFFF;
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
     hit = func_8004B414((u8 *)rec);
     ground = func_80048E6C((u8 *)rec);
@@ -903,7 +903,7 @@ void St05_step_flag_waypoint_walk(StgRec *obj) {
     if (obj->fA6 != 0) {
         func_8001A050(0xD7, &obj->pos);
     }
-    obj->f56 = (obj->f56 + Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&D_80130B24[obj->f03], obj->f56, obj->f64)) & 0xFFF;
+    obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&D_80130B24[obj->f03], obj->f56, obj->f64)) & 0xFFF;
     func_8002FEA4((u8 *)obj, obj->f44, obj->f46, obj->f48);
     dx = obj->pos.x - D_80130B24[obj->f03].x;
     dz = obj->pos.z - D_80130B24[obj->f03].z;

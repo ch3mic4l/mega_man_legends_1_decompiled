@@ -3,7 +3,7 @@
  * s0 = the record, s1 = s0 + 0x348 (the tail); the tables are D_8010CA7C (x), CA7E (z), CA80 (w), CA82 (d): entries of 8 bytes, the index counts entries (index * 4 halfwords).
  *   - state = byte 0xA. 0: state = 1, byte 0xAC = 1, halfword 0x44 = 0x31; i = lhu 0x384; halfword 0x37C = x[i] + ((s16)w[i] >> 1), halfword 0x37E = 0, halfword 0x380 = z[i] + ((s16)d[i] >> 1),
  *     halfword 0x350 = 0; then state 1's body. 1: the body alone. Any other state: nothing happens.
- *   - body: halfword 0x56 = (0x56 + Bearing_step_yaw(rec + 0x14, rec + 0x37C, (s16)0x56, 8)) & 0xFFF; func_8002FEA4(rec, (s16)0x44, 0, 0); hit = func_8004B414(rec); y = func_80048E6C(rec);
+ *   - body: halfword 0x56 = (0x56 + func_80031BEC(rec + 0x14, rec + 0x37C, (s16)0x56, 8)) & 0xFFF; func_8002FEA4(rec, (s16)0x44, 0, 0); hit = func_8004B414(rec); y = func_80048E6C(rec);
  *     halfword 0x16 = y; word 0x20 = y << 16; d = (s16)0x16 - (s16)0x2E. |d| >= 0x21: halfword 0x56 = (0x56 + 0x800) & 0xFFF, halfword 0x16 = lhu 0x2E, word 0x20 = lw 0x38, return.
  *     Else hit & 0xF00: halfword 0x56 = (0x56 + 0x800) & 0xFFF. Then i = lhu 0x384; (u32)((s16)0x14 - (s16)x[i]) < (u32)(s16)w[i] and (u32)((s16)0x18 - (s16)z[i]) < (u32)(s16)d[i]:
  *     i + 1 stored at 0x384 (0 when it reaches 4), halfword 0x348 |= 1.
@@ -32,7 +32,7 @@
 void st04__Stg_step_waypoint_box_tour(StgRec *arg0);
 void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
 
-_Static_assert(FT_SAME_TYPE(*ft_hook_Bearing_step_yaw, Bearing_step_yaw), "turn hook type");
+_Static_assert(FT_SAME_TYPE(*ft_hook_func_80031BEC, func_80031BEC), "turn hook type");
 _Static_assert(FT_SAME_TYPE(*ft_hook_func_8004B414, func_8004B414), "probe hook type");
 _Static_assert(FT_SAME_TYPE(*ft_hook_func_80048E6C, func_80048E6C), "height hook type");
 
@@ -374,7 +374,7 @@ void functest_st04_Stg_step_waypoint_box_tour(void) {
     memcpy(old_scr, g_scratch, PS1_SCRATCH_SIZE);
     for (k = 0; k < PS1_RAM_SIZE; k++)
         pat_ram[k] = (u8)nx();
-    ft_hook_Bearing_step_yaw = h_turn;
+    ft_hook_func_80031BEC = h_turn;
     ft_hook_func_8002FEA4 = h_move;
     ft_hook_func_8004B414 = h_probe;
     ft_hook_func_80048E6C = h_height;
@@ -395,7 +395,7 @@ void functest_st04_Stg_step_waypoint_box_tour(void) {
         snprintf(name, sizeof name, "random %u", i);
         FT_CHECK(sf_run(name, &c, seen));
     }
-    ft_hook_Bearing_step_yaw = NULL;
+    ft_hook_func_80031BEC = NULL;
     ft_hook_func_8002FEA4 = NULL;
     ft_hook_func_8004B414 = NULL;
     ft_hook_func_80048E6C = NULL;

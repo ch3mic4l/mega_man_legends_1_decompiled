@@ -721,7 +721,7 @@ face:
         }
         /* fallthrough */
     case 3:
-        turn = Bearing_step_yaw((SVECTOR *)&actor->pos, &sub->target, actor->f56, actor->f66);
+        turn = func_80031BEC((SVECTOR *)&actor->pos, &sub->target, actor->f56, actor->f66);
         actor->f56 = (actor->f56 + turn) & 0xFFF;
         func_8002FEA4((u8 *)actor, actor->f44, 0, 0);
         if ((s16)turn == 0) {
@@ -772,7 +772,7 @@ void St05_step_chase_retreat(StgRec *actor) {
     case 2:
 chase:
         ang = actor->f56;
-        turn = Bearing_step_yaw((SVECTOR *)&actor->pos, &sub->target, (ang + 0x800) & 0xFFF, actor->f66);
+        turn = func_80031BEC((SVECTOR *)&actor->pos, &sub->target, (ang + 0x800) & 0xFFF, actor->f66);
         actor->f56 = (actor->f56 + turn) & 0xFFF;
         func_8002FEA4((u8 *)actor, -actor->f44, 0, 0);
         if ((s16)turn == 0) {
@@ -980,7 +980,7 @@ void St05_step_route_walk_and_swap(StgRec *obj) {
             sub->direction = direction;
             sub->flags &= 0xFFEF;
         } else {
-            obj->f56 = (obj->f56 + Bearing_step_yaw((SVECTOR *)&obj->pos, &sub->target, obj->f56, 0x800)) & 0xFFF;
+            obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, &sub->target, obj->f56, 0x800)) & 0xFFF;
         }
         /* NEEDED (formlint): cast `(s16)` removed (expression): 1 differing line. */
         if (obj->f44 < (s16)D_8013179C[obj->f03]) { /* Signed limit; removing the cast changes 1 listing line. */
@@ -1044,7 +1044,7 @@ void St05_step_route_walk(StgRec *obj) {
             }
             sub->direction = direction;
         } else {
-            obj->f56 = (obj->f56 + Bearing_step_yaw((SVECTOR *)&obj->pos, &sub->target, obj->f56, 0x800)) & 0xFFF;
+            obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, &sub->target, obj->f56, 0x800)) & 0xFFF;
         }
         /* NEEDED (formlint): cast `(s16)` removed (expression): 1 differing line. */
         if (obj->f44 < (s16)D_8013179C[obj->f03]) { /* Signed limit; removing the cast changes 1 listing line. */
@@ -1100,7 +1100,7 @@ void St05_step_route_walk_with_range_gate(StgRec *obj) {
             sub->direction = direction;
             sub->flags &= 0xFFEF;
         } else {
-            obj->f56 = (obj->f56 + Bearing_step_yaw((SVECTOR *)&obj->pos, &sub->target, obj->f56, 0x800)) & 0xFFF;
+            obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, &sub->target, obj->f56, 0x800)) & 0xFFF;
         }
         /* NEEDED (formlint): cast `(s16)` removed (expression): 1 differing line. */
         if (obj->f44 < (s16)D_8013179C[obj->f03]) { /* Signed limit; removing the cast changes 1 listing line. */
@@ -1180,7 +1180,7 @@ void St05_step_route_walk_and_retreat_0(StgRec *rec) {
             }
         } else {
             s32 heading = rec->f56;
-            s32 turn = Bearing_step_yaw((SVECTOR *)&rec->pos, &route->target, (heading + 0x800) & 0xFFF, 0x800);
+            s32 turn = func_80031BEC((SVECTOR *)&rec->pos, &route->target, (heading + 0x800) & 0xFFF, 0x800);
             rec->f56 = (rec->f56 + (u32)turn) & 0xFFF;
         }
         goto move;
@@ -1283,7 +1283,7 @@ void St05_step_route_walk_and_retreat_2(StgRec *rec) {
             }
         } else {
             s32 heading = rec->f56;
-            s32 turn = Bearing_step_yaw((SVECTOR *)&rec->pos, &route->target, (heading + 0x800) & 0xFFF, 0x800);
+            s32 turn = func_80031BEC((SVECTOR *)&rec->pos, &route->target, (heading + 0x800) & 0xFFF, 0x800);
             rec->f56 = (rec->f56 + (u32)turn) & 0xFFF;
         }
         goto move;
@@ -1726,7 +1726,7 @@ void Stg_leash_obj_wander(StgRec *obj) {
 
 s32 func_800302E4(u8 *, u8 *);
 void Stg_leash_obj_pick_wander(StgRec *arg0);
-/* dist = func_800302E4(&pos, the position at +0x364) >> 7, stored at +0x350. Switch on f09. 0: when dist >= f0D and f0D != 0: f09 = 1; else reset. 1: f56 += Bearing_step_yaw(pos, the +0x364 position, f56, f64)
+/* dist = func_800302E4(&pos, the position at +0x364) >> 7, stored at +0x350. Switch on f09. 0: when dist >= f0D and f0D != 0: f09 = 1; else reset. 1: f56 += func_80031BEC(pos, the +0x364 position, f56, f64)
  * (& 0xFFF); stays unless dist < 2, then reset. Reset = Stg_leash_obj_pick_wander(rec), f08 = 1, f09 = 0. Ends with Stg_leash_obj_hover(rec).
  * Slot 3 of the leashed object's state table St05_leash_obj_handlers: once it is f0D or more from home (+0x364) it turns back until it is there, then wanders again. */
 void Stg_leash_obj_return_home(StgRec *obj) {
@@ -1748,7 +1748,7 @@ void Stg_leash_obj_return_home(StgRec *obj) {
         }
         goto reset_state;
     case 1:
-        obj->f56 = (obj->f56 + Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&((StgLeashRec *)obj)->home, obj->f56, obj->f64)) & 0xFFF;
+        obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&((StgLeashRec *)obj)->home, obj->f56, obj->f64)) & 0xFFF;
         if ((u32)((StgLeashRec *)obj)->home_dist >= 2U) {
             break;
         }
@@ -1955,7 +1955,7 @@ void Stg_anim_8_on_window_flag_b(StgRec *r) {
 }
 
 /* A step handler of the stage object that the Item Development / Leave choices start (the state machine of Stg_init_support_choice_actor's object, one of the handlers St05_support_choice_actor_mode_handlers picks by +9): step 0 (state byte +0xA = 0) moves to step 1,
- * clears the animation byte +0xAC and copies the halfword at +0xC into the turn limit +0x64; steps 0 and 1 then turn the wander angle (the halfword at +0x352, the sub-record's +0xA) toward the player: Bearing_step_yaw
+ * clears the animation byte +0xAC and copies the halfword at +0xC into the turn limit +0x64; steps 0 and 1 then turn the wander angle (the halfword at +0x352, the sub-record's +0xA) toward the player: func_80031BEC
  * turns from the object's position (+0x14) to the player's (Player_work +0x14), starting from the heading +0x56 plus the wander angle, limited to +0x64, and the result is added to the wander angle (mod 0x1000).
  * Then, while bit 2 of +0xF is set, +0xAC becomes 8 when bit 0x200000 of D_80098A58 (the text state) is set, otherwise 0 when the signed byte +0xA7 is negative. No result. Entry 2 of
  * St05_support_choice_actor_mode_handlers; the name follows the object's init (Stg_init_support_choice_actor) and what the step does, not what the object looks like (not seen on screen). */
@@ -1973,7 +1973,7 @@ void St05_step_support_choice_actor_face_player(StgRec *obj) {
         /* fallthrough */
     case 1:
         base = obj->f56 + *(s16 *)(sub + 0xA);
-        *(u16 *)(sub + 0xA) = (*(u16 *)(sub + 0xA) + Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, base & 0xFFF, obj->f64)) & 0xFFF;
+        *(u16 *)(sub + 0xA) = (*(u16 *)(sub + 0xA) + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, base & 0xFFF, obj->f64)) & 0xFFF;
         break;
     }
     if (obj->f0F & 2) {

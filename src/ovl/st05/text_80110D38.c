@@ -411,7 +411,7 @@ s32 Stg_npc_move_or_free(StgRec *, u32 *);
 /* Switch on f08, with the halfwords at +0x360/+0x362/+0x364 added to f54/f56/f58 in state 1 (f56 only in state 6). Common step of states 1, 3, 4, 5, 6: Stg_npc_move_or_free(rec, &hit) returns nonzero (low byte) -> return;
  * otherwise (states 1, 3, 4 only) pos.y = func_80048E6C(rec), f20 = pos.y << 16, then (states 1, 3, 4, 5) Stg_npc_set_turn_rate(rec, hit) when hit != 0. 0: Stg_talk_npc_setup, func_800322A8(rec, 1, 0), Stg_set_slot01_flags(rec, 0),
  * Stg_set_slot2_flag(rec, 1), f08 = 1. 1: Stg_npc_pick_mode_by_distance, func_80032488; f09 == 0 -> f08 = 2, else f09--. 2: at f09 == 0xA: Stg_npc_set_turn_rate(rec, 0), f08 = 1, f09 = rand() & 0x3F; then in either case Stg_npc_pick_mode_by_distance, f09++.
- * 3: f56 turns toward the player (Bearing_step_yaw with pos, f56, f64), Stg_npc_pick_mode_by_distance, func_80032488. 4: when fA4 is 0 or 8: func_8001A050(0x109, pos), func_800322A8(rec, 4, 0), Stg_set_slot01_flags(rec, 1),
+ * 3: f56 turns toward the player (func_80031BEC with pos, f56, f64), Stg_npc_pick_mode_by_distance, func_80032488. 4: when fA4 is 0 or 8: func_8001A050(0x109, pos), func_800322A8(rec, 4, 0), Stg_set_slot01_flags(rec, 1),
  * Stg_set_slot2_flag(rec, 1), f46 = -0x100, f74 = 1, f08++, else func_80032488. 5: when fA7 < 0: func_800322A8(rec, 3, 0), Stg_set_slot01_flags(rec, 1), Stg_set_slot2_flag(rec, 0), f08++, else func_80032488.
  * 6: f56 += the halfword at +0x362; f46 = -0x100 / 0x40 / 0 as pos.y (unsigned compare) is greater than / less than / equal to func_80048E6C(rec) - 0x258; Stg_npc_set_turn_rate when hit != 0 or (f09 & 0x3F) == 0; Stg_npc_turn_back_after_hits(rec, hit), f09++, func_80032488.
  * 8: f56 turns by func_80031D5C(f66, f56, f64), f08 = 6 when that is 0, func_80032488. Ends by clearing the word at +0x348 (the returns above skip it). */
@@ -468,7 +468,7 @@ void Stg_roaming_npc_step(StgRec *obj, s32 *unused_context) {
     case 3:
         /* the (s16) is kept: without it 40 lines change (1088 -> 1080 bytes) */
         /* NEEDED (formlint): cast `(s16)` removed: 40 differing lines, size 1088 -> 1080 B. */
-        query_value = (s16)Bearing_step_yaw((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos, obj->f56, obj->f64);
+        query_value = (s16)func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos, obj->f56, obj->f64);
         obj->f56 = ((u16)obj->f56 + query_value) & 0xFFF;
         /* NEEDED (formlint): mask `& 0xFF` removed: 38 differing lines, size 1088 -> 1084 B. */
         if (Stg_npc_move_or_free(obj, &query_value) & 0xFF) { /* 38 lines change without the & 0xFF (1088 -> 1084 bytes) */
@@ -583,7 +583,7 @@ void Stg_talk_npc_step(StgRec *obj, s32 *unused_context) {
         }
         break;
     case 2:
-        turn = Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, obj->f64);
+        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, obj->f64);
         obj->f56 = ((u16)obj->f56 + turn) & 0xFFF;
         /* NEEDED (formlint): cast `(s16)` removed (expression): 9 differing lines, size 360 -> 356 B. */
         if ((s16)turn == 0) {
@@ -701,7 +701,7 @@ void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 extern s32 D_800A396C;
 extern s32 D_80137E80[4];
 
-/* When this object is the one the player selected (D_800B5334): sets f64 to an eighth of the bearing from the object to the player (Bearing_step_yaw, measured from f56 within
+/* When this object is the one the player selected (D_800B5334): sets f64 to an eighth of the bearing from the object to the player (func_80031BEC, measured from f56 within
  * 0x800), unbinds the player from it (f184 = 0, flag bit 1 cleared, fBD bit 0x40 set), copies the object's point f180[0] (lowered by 0x20) to D_80137E80 and starts a camera
  * move to it (Camera_move_start_scene_hold) facing the object from the player; returns 1, else 0. The st06 variant St06_talk_npc_14_wait_select sets fBD bit 0x80.
  * State 1 of Stg_talk_npc_step: waits for the player to pick this record. */
@@ -716,12 +716,12 @@ s32 Stg_talk_npc_wait_select(StgRec *obj) {
         /* Matching form: the bearing call is repeated in each arm, as in the original; the sign test is not cached. The (s16) casts narrow the
          * result as the original does (sll/sra 16): without them 5, 9 and 6 lines change (304 -> 300/296 B). */
         /* NEEDED (formlint): cast `(s16)` removed: 5 differing lines, size 304 -> 300 B. */
-        if ((s16)Bearing_step_yaw(pos, plpos, obj->f56, 0x800) < 0) {
+        if ((s16)func_80031BEC(pos, plpos, obj->f56, 0x800) < 0) {
             /* NEEDED (formlint): cast `(s16)` removed: 9 differing lines, size 304 -> 296 B. */
-            turn = (u32)-(s16)Bearing_step_yaw(pos, plpos, obj->f56, 0x800) >> 3;
+            turn = (u32)-(s16)func_80031BEC(pos, plpos, obj->f56, 0x800) >> 3;
         } else {
             /* NEEDED (formlint): cast `(s16)` removed: 6 differing lines, size 304 -> 300 B. */
-            turn = (s16)Bearing_step_yaw(pos, plpos, obj->f56, 0x800) >> 3; /* narrowed (see above) */
+            turn = (s16)func_80031BEC(pos, plpos, obj->f56, 0x800) >> 3; /* narrowed (see above) */
         }
         obj->f64 = turn;
         pl->f184 = 0;

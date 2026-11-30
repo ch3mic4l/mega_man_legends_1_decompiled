@@ -1350,4 +1350,3 @@ Fade_request_rates = 0x80097A48;
 Moji_price_item = 0x80098930;
 Scene_reset_script_counters = 0x8001F1DC; // type:func
 Hud_row_remove_object = 0x8005D6E8; // type:func
-Bearing_step_yaw = 0x80031BEC; // type:func

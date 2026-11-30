@@ -269,9 +269,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80031618", Pool_flush_pending_frees);
 
 /* Return a signed yaw step from current_angle toward the target bearing.
  * Use the full residual when it is below twice the halfword step size.
- * At exactly half a turn, use the reverse residual test and a positive sign.
- * Family copy of Bearing_step_pitch: same body, but the yaw via Bearing_between_svec. */
-s32 Bearing_step_yaw(SVECTOR *from, SVECTOR *to, s16 current_angle, s32 step_size) {
+ * At exactly half a turn, use the reverse residual test and a positive sign. */
+s32 func_80031BEC(SVECTOR *from, SVECTOR *to, s16 current_angle, s32 step_size) {
     s16 step = step_size;
     u32 delta = (Bearing_between_svec(from, to) - current_angle) & 0xFFF;
 
@@ -288,7 +287,7 @@ s32 Bearing_step_yaw(SVECTOR *from, SVECTOR *to, s16 current_angle, s32 step_siz
 }
 
 /* Return a signed pitch step toward the elevation of the second point.
- * As in Bearing_step_yaw, a residual below twice the step can replace it.
+ * As in func_80031BEC, a residual below twice the step can replace it.
  * A half-turn residual takes the reverse test and keeps the positive sign. */
 s32 Bearing_step_pitch(SVECTOR *a, SVECTOR *b, s16 base, s16 lim) {
     s16 step = lim;

@@ -236,7 +236,7 @@ PS1_LAYOUT(Stg09HdlEnt, 8);
 /* The junk shop husband's cutscene (scene 0x17, after his talk, event 0x60C; the scene handler D_8011DD64 points at): walks
  * the player in, turns him toward the husband once flag 0x60D is set and, once flag 0xC is set, releases the player and puts
  * him back at the fixed position (docs/pc-playthrough.md P12).
- * Cutscene state machine on f06 (record argument; PL_WORK at D_800B51B0 and the record D_8011EA60[0] are also used). 0: once func_80042238(player) is nonzero, sets the player's kind = 3, f09 = 1, saved fixed position (0x58620000, 0xFDBF0000, 0x1D8B0000), saved rotation y = 0xDD4 and f448 = 0x30, sets a counter fC = 0x1E, calls func_8002EE90(0x3FE, 5) and ORs 3 into f00 and f06 of the scene record. 1: counts fC down and, when it reaches 0, sets fC = 0x24, f06 + 1, scene f09 = 1 and the halfword at +0xA = 0. 2: once Sce_flag_test(0x60D) is set, turns the player (f448 = 0xD on the first tick, then savedRot.y steps toward the scene record with Bearing_step_yaw, step limit 0x20, until fC runs out, then f448 = 0x30 and f06 + 1); state 2 then always falls into 3: once Sce_flag_test(0xC) is set, func_80042314(player), f00 = 0, D_800A395C = 1, func_8002EE90(0x3FE, 0xA) and ORs 3 into f00 and f06 of the scene record. After the switch, while f06 is 1 or 2 it calls the handler named by the entry at fA4 unless its code is 0xFF; if Scene_check_skip_request() is then nonzero it stops sounds and Moji (Stg_run_queued_obj_handlers, Moji_work_stop_all, Player_clear_request, Cd_enqueue_2(0, 1, 0), Sound_key_off_voices_15_to_23), sets f06 = 3, func_8001DA8C(0xC) and puts the player back at the fixed position with rotation y = 0x961. */
+ * Cutscene state machine on f06 (record argument; PL_WORK at D_800B51B0 and the record D_8011EA60[0] are also used). 0: once func_80042238(player) is nonzero, sets the player's kind = 3, f09 = 1, saved fixed position (0x58620000, 0xFDBF0000, 0x1D8B0000), saved rotation y = 0xDD4 and f448 = 0x30, sets a counter fC = 0x1E, calls func_8002EE90(0x3FE, 5) and ORs 3 into f00 and f06 of the scene record. 1: counts fC down and, when it reaches 0, sets fC = 0x24, f06 + 1, scene f09 = 1 and the halfword at +0xA = 0. 2: once Sce_flag_test(0x60D) is set, turns the player (f448 = 0xD on the first tick, then savedRot.y steps toward the scene record with func_80031BEC, step limit 0x20, until fC runs out, then f448 = 0x30 and f06 + 1); state 2 then always falls into 3: once Sce_flag_test(0xC) is set, func_80042314(player), f00 = 0, D_800A395C = 1, func_8002EE90(0x3FE, 0xA) and ORs 3 into f00 and f06 of the scene record. After the switch, while f06 is 1 or 2 it calls the handler named by the entry at fA4 unless its code is 0xFF; if Scene_check_skip_request() is then nonzero it stops sounds and Moji (Stg_run_queued_obj_handlers, Moji_work_stop_all, Player_clear_request, Cd_enqueue_2(0, 1, 0), Sound_key_off_voices_15_to_23), sets f06 = 3, func_8001DA8C(0xC) and puts the player back at the fixed position with rotation y = 0x961. */
 void Stg_step_junk_shop_husband_scene(StgRec *h) {
     Stg09Cut *cut = (Stg09Cut *)h; /* PS1-layout */
     StgRec *scene = PS1_P(StgRec, D_8011EA60[0]);
@@ -282,7 +282,7 @@ void Stg_step_junk_shop_husband_scene(StgRec *h) {
                 pl->f448 = 0xD;
             }
             if (cut->fC != 0 && --cut->fC != 0) {
-                pl->savedRot.y = (pl->savedRot.y + Bearing_step_yaw((SVECTOR *)&pl->pos, (SVECTOR *)&scene->pos, pl->savedRot.y, 0x20)) & 0xFFF;
+                pl->savedRot.y = (pl->savedRot.y + func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&scene->pos, pl->savedRot.y, 0x20)) & 0xFFF;
             } else {
                 pl->f448 = 0x30;
                 cut->f06++;
@@ -605,7 +605,7 @@ void Stg_obj_links_step_head_track(StgRec *r) {
         Stg_obj_links_check_hit(r);
     }
     base = (r->f56 + g->f3C) & 0xFFF; /* a local: passed straight, cc1 narrows the load of f56 to lhu */
-    turn = Bearing_step_yaw((SVECTOR *)&r->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, base, 0x40);
+    turn = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, base, 0x40);
     r->f64 = turn;
     if (((g->f3C + turn + 0x500) & 0xFFF) < 0xA00) {
         g->f3C = g->f3C + turn;
@@ -801,7 +801,7 @@ void Stg_walk_chase_player(StgRec *r) {
         if (r->fA6 == 2) {
             func_8001A050(0xB6, &r->pos);
         }
-        r->f64 = Bearing_step_yaw((SVECTOR *)&r->pos, (SVECTOR *)&PS1_P(PL_WORK, g->f58)->pos, r->f56, 0x10);
+        r->f64 = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&PS1_P(PL_WORK, g->f58)->pos, r->f56, 0x10);
         r->f56 = ((u16)r->f56 + r->f64) & 0xFFF;
         func_8002FEA4((u8 *)r, 0x100, 0, 0);
         g->f5C = func_8004B414((u8 *)r);
@@ -958,7 +958,7 @@ void Stg_timed_turn_to_target(StgRec *actor) {
     case 0:
         actor->state = 1;
         actor->fAC = 5;
-        actor->f66 = Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)(PS1_P(u8, *(u32 *)((u8 *)actor + 0x380)) + 0x14), actor->f56, 0x800) >> 2; /* PS1-layout */
+        actor->f66 = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)(PS1_P(u8, *(u32 *)((u8 *)actor + 0x380)) + 0x14), actor->f56, 0x800) >> 2; /* PS1-layout */
         actor->f32C = 4;
         actor->f330 = 0;
         PS1_P(u8, *(u32 *)((u8 *)actor + 0x368 /* PS1-layout */))[0xF] |= 1;
@@ -970,7 +970,7 @@ void Stg_timed_turn_to_target(StgRec *actor) {
             *(u16 *)group |= 1;
         }
         step = actor->f66;
-        actor->f56 = (actor->f56 + Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)(PS1_P(u8, *(u32 *)(group + 0x58)) + 0x14), actor->f56, step < 0 ? -step : step)) & 0xFFF; /* PS1-layout */
+        actor->f56 = (actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)(PS1_P(u8, *(u32 *)(group + 0x58)) + 0x14), actor->f56, step < 0 ? -step : step)) & 0xFFF; /* PS1-layout */
         break;
     }
 }
@@ -1354,7 +1354,7 @@ typedef struct {
 PS1_LAYOUT(Stg09Approach, 0x5C);
 /* Five-state approach of a st09 record towards the player: state 0 starts a 10 frame ramp that grows the field f46 (fed to func_8002FEA4),
  * state 2 waits for func_8004B414 to report bit 0x1000, state 3 waits 3 frames, then picks a turn step towards the player (a third of the
- * angle Bearing_step_yaw finds) and state 4 turns the heading f56 by that step each frame, setting flag bit 0 once its 3 frames have run out. */
+ * angle func_80031BEC finds) and state 4 turns the heading f56 by that step each frame, setting flag bit 0 once its 3 frames have run out. */
 void Stg_approach_player(StgRec *rec) {
     Stg09Approach *grp = (Stg09Approach *)((u8 *)rec + 0x328); /* PS1-layout */
     s32 turn_step;
@@ -1387,7 +1387,7 @@ void Stg_approach_player(StgRec *rec) {
             break;
         }
         rec->state = 4;
-        rec->f66 = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)((u8 *)PS1_P(PL_WORK, grp->player) + 0x14), rec->f56, 0x800) / 3; /* PS1-layout */
+        rec->f66 = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)((u8 *)PS1_P(PL_WORK, grp->player) + 0x14), rec->f56, 0x800) / 3; /* PS1-layout */
         grp->timer = 3;
     case 4:
         grp->timer = grp->timer - 1;
@@ -1395,7 +1395,7 @@ void Stg_approach_player(StgRec *rec) {
             grp->flags |= 1;
         }
         turn_step = rec->f66;
-        rec->f56 = (rec->f56 + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)((u8 *)PS1_P(PL_WORK, grp->player) + 0x14), rec->f56, turn_step < 0 ? -turn_step : turn_step)) & 0xFFF; /* PS1-layout */
+        rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)((u8 *)PS1_P(PL_WORK, grp->player) + 0x14), rec->f56, turn_step < 0 ? -turn_step : turn_step)) & 0xFFF; /* PS1-layout */
         break;
     }
 }
@@ -1651,7 +1651,7 @@ slide:
         g->f04 = g->f04 - 1;
         if (g->f04 < 0) {
             r->state = 3;
-            r->f66 = Bearing_step_yaw((SVECTOR *)&r->pos, (SVECTOR *)(PS1_P(u8, g->f58) + 0x14) /* PS1-layout */, r->f56, 0x800) / 3;
+            r->f66 = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)(PS1_P(u8, g->f58) + 0x14) /* PS1-layout */, r->f56, 0x800) / 3;
             g->f04 = 3;
             /* fallthrough */
     case 3:
@@ -1660,7 +1660,7 @@ slide:
                 g->flags |= 1;
             }
             lim = r->f66;
-            r->f56 = (r->f56 + Bearing_step_yaw((SVECTOR *)&r->pos, (SVECTOR *)(PS1_P(u8, g->f58) + 0x14) /* PS1-layout */, r->f56, lim < 0 ? -lim : lim)) & 0xFFF;
+            r->f56 = (r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)(PS1_P(u8, g->f58) + 0x14) /* PS1-layout */, r->f56, lim < 0 ? -lim : lim)) & 0xFFF;
         }
         break;
     }
@@ -2001,7 +2001,7 @@ block_16:
 }
 
 /* Mode 1 of the hopping +0x328 actor (entry 1 of its f09 table st09 St09_actor_mode_handlers): turns to face the player. State 0 sets the turn limit
- * f66 = |Bearing_step_yaw(pos, player, f56, 0x800)| >> 3 (an eighth of the angle to the player) and the counter +0x32C = 8; each
+ * f66 = |func_80031BEC(pos, player, f56, 0x800)| >> 3 (an eighth of the angle to the player) and the counter +0x32C = 8; each
  * frame then turns f56 toward the player by at most f66 (the step kept at +0x36C) and counts down, setting group flag 1
  * ("mode done") once the counter is below 0. Wander walk and the approach send here after a wall or a height step. */
 void Stg_actor_turn_to_player(StgRec *rec) {
@@ -2013,8 +2013,8 @@ void Stg_actor_turn_to_player(StgRec *rec) {
     case 0:
         rec->state = 1;
         rec->fAC = 1;
-        rec->f66 = (u32)(Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x800) < 0 ? -Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x800)
-                                                                                      : Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x800)) >> 3;
+        rec->f66 = (u32)(func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x800) < 0 ? -func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x800)
+                                                                                      : func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x800)) >> 3;
         *(s16 *)(grp + 4) = 8; /* PS1-layout */
         *(s16 *)(grp + 8) = 0; /* PS1-layout */
     case 1:
@@ -2022,7 +2022,7 @@ void Stg_actor_turn_to_player(StgRec *rec) {
         if ((s16)*(u16 *)(grp + 4) < 0) { /* PS1-layout */
             *(u16 *)grp |= 1;
         }
-        step = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, rec->f66);
+        step = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, rec->f66);
         *(s16 *)(grp + 0x44) = step; /* PS1-layout */
         rec->f56 = (rec->f56 + step) & 0xFFF;
         break;

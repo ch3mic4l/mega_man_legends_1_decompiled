@@ -190,7 +190,7 @@ static void suite(unsigned lo, unsigned hi) {
     static const int timers[]={-32768,-1,0,1,10,32767};
     memcpy(saved,ps1ram,sizeof(saved));memcpy(saved_scratch,g_scratch,sizeof(saved_scratch));
     ft_hook_st05_direction=select_dir;ft_hook_st05_alternate=alternate;
-    ft_hook_Bearing_step_yaw=turn;ft_hook_func_8002FEA4=move;ft_gen_hook=generic;
+    ft_hook_func_80031BEC=turn;ft_hook_func_8002FEA4=move;ft_gen_hook=generic;
     memset(&cs,0,sizeof(cs));cs.sentinel=99;cs.first=4;cs.second=1;
     cs.speed=-37;cs.accel=31;cs.limit=300;cs.turn=-1234;cs.timer=10;
     for(i=0;i<256;i++) { cs.state=i;run(); }
@@ -223,7 +223,7 @@ static void suite(unsigned lo, unsigned hi) {
     cs.state=2;cs.x=32767;cs.z=0;cs.effect=1;cs.turn=INT32_MAX;run();
     cs.turn=INT32_MIN;run();
     ft_hook_st05_direction=NULL;ft_hook_st05_alternate=NULL;
-    ft_hook_Bearing_step_yaw=NULL;ft_hook_func_8002FEA4=NULL;ft_gen_hook=NULL;
+    ft_hook_func_80031BEC=NULL;ft_hook_func_8002FEA4=NULL;ft_gen_hook=NULL;
     memcpy(ps1ram,saved,sizeof(saved));memcpy(g_scratch,saved_scratch,sizeof(saved_scratch));
 }
 void functest_st05_St05_step_route_walk_and_retreat_0(void) { suite(0,1); }

@@ -46,7 +46,7 @@ void functest_st1a_Stg_ground_obj_mode1_watch(void) {
     static const s8 signs[] = {-128, -1, 0, 127};
     static const s16 headings[] = {-32768, -1, 0, 0xFFF, 32767};
     u8 saved[sizeof(expected)]; unsigned k,d,r,f,s,h,i;
-    memcpy(saved, ps1ram + REC, sizeof(saved)); ft_st1a_damage_step_wrap=1; ft_gen_hook=call; ft_hook_Bearing_step_yaw = turn;
+    memcpy(saved, ps1ram + REC, sizeof(saved)); ft_st1a_damage_step_wrap=1; ft_gen_hook=call; ft_hook_func_80031BEC = turn;
     for (k=0;k<2;k++) for(d=0;d<5;d++) for(r=0;r<7;r++) for(f=0;f<4;f++) for(s=0;s<4;s++) for(h=0;h<5;h++) {
         u8 initial_mode=modes[(k+d+r+f+s+h)%6];
         unsigned effective_flags=flags[f];
@@ -67,5 +67,5 @@ void functest_st1a_Stg_ground_obj_mode1_watch(void) {
         }
         FT_CHECK(calls==(early?1u:(k+1u+((result==0 && (effective_flags&0x20))?1u:0u)))); snapshot();
     }
-    ft_gen_hook=NULL; ft_st1a_damage_step_wrap=0; ft_hook_Bearing_step_yaw=NULL; memcpy(ps1ram+REC,saved,sizeof(saved));
+    ft_gen_hook=NULL; ft_st1a_damage_step_wrap=0; ft_hook_func_80031BEC=NULL; memcpy(ps1ram+REC,saved,sizeof(saved));
 }

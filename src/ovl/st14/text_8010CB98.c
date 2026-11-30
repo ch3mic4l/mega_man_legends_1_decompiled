@@ -1485,7 +1485,7 @@ void St14_boss_step_close_turn(StgRec *rec) {
     s32 hit;
 
     if (St14_boss_test_hit_and_enter_state_4_or_5(rec) == 0) {
-        rec->f56 = (rec->f56 + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x10)) & 0xFFF;
+        rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x10)) & 0xFFF;
         if ((u32)sub->distance >= 0x600) {
             St14_boss_enter_state_6(rec);
             return;
@@ -1560,7 +1560,7 @@ void St14_boss_step_charge(StgRec *rec) {
         sub->draw[1] = 0;
     }
     if (rec->f44 != 0) {
-        rec->f56 = (rec->f56 + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x30)) & 0xFFF;
+        rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x30)) & 0xFFF;
         func_8002FEA4((u8 *)rec, rec->f44, rec->f46, rec->f48);
     }
 }
@@ -1784,13 +1784,13 @@ s32 St14_boss_test_hit_and_enter_state_4_or_5(StgRec *rec) {
     return 1;
 }
 
-s32 Bearing_step_yaw(SVECTOR *a, SVECTOR *b, s16 base, s32 lim);
+s32 func_80031BEC(SVECTOR *a, SVECTOR *b, s16 base, s32 lim);
 
-/* turn = Bearing_step_yaw(&pos, the position at +0x4E4, f56, 0x80); f56 = (f56 + turn) & 0xFFF. */
+/* turn = func_80031BEC(&pos, the position at +0x4E4, f56, 0x80); f56 = (f56 + turn) & 0xFFF. */
 void St14_boss_turn_to_target_pos(StgRec *r) {
     s32 turn;
 
-    turn = Bearing_step_yaw((SVECTOR *)((u8 *)r + 0x14) /* PS1-layout */, &((St14BossRec *)r)->work.target_pos, r->f56, 0x80);
+    turn = func_80031BEC((SVECTOR *)((u8 *)r + 0x14) /* PS1-layout */, &((St14BossRec *)r)->work.target_pos, r->f56, 0x80);
     r->f56 = (r->f56 + turn) & 0xFFF;
 }
 
@@ -2719,7 +2719,7 @@ void Stg_hoverer_chase_player(StgRec *rec) {
     here.vx = ((StgMove *)rec)->fix.x >> 16;
     here.vy = ((StgMove *)rec)->fix.y >> 16;
     here.vz = ((StgMove *)rec)->fix.z >> 16;
-    rec->f66 = (rec->f66 + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f66, 0x20)) & 0xFFF;
+    rec->f66 = (rec->f66 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f66, 0x20)) & 0xFFF;
     rec->f44 += 5;
     if (rec->f44 > 0xA0) {
         rec->f44 = 0xA0;

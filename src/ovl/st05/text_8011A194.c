@@ -6134,7 +6134,7 @@ void Stg_hoverer_chase_player(StgRec *rec) {
     here.vx = ((StgMove *)rec)->fix.x >> 16;
     here.vy = ((StgMove *)rec)->fix.y >> 16;
     here.vz = ((StgMove *)rec)->fix.z >> 16;
-    rec->f66 = (rec->f66 + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f66, 0x20)) & 0xFFF;
+    rec->f66 = (rec->f66 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f66, 0x20)) & 0xFFF;
     rec->f44 += 5;
     if (rec->f44 > 0xA0) {
         rec->f44 = 0xA0;
@@ -6753,14 +6753,14 @@ void St05_step_actor_waypoint_approach(StgRec *actor) {
     target.vx = (u32)D_801322CC[*route_entry * 2] << 8;
     target.vz = (u32)D_801322CD[*route_entry * 2] << 8;
     target.vy = actor->pos.y;
-    actor->f56 = (actor->f56 + Bearing_step_yaw((SVECTOR *)&actor->pos, &target, actor->f56, actor->f64)) & 0xFFF;
+    actor->f56 = (actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, &target, actor->f56, actor->f64)) & 0xFFF;
     /* The asm tests the result's low 16 bits (sll 16); without the cast, 2 differing lines (240 -> 236 B). */
     if ((s16)Stg_route_point_reached(actor) != 0) {
         actor->f09 = 2;
     }
 }
 
-/* Same turn toward a target as St05_step_actor_waypoint_approach, but the target comes from the entry's fourth byte (D_801322E4[state] byte 3). When Bearing_step_yaw
+/* Same turn toward a target as St05_step_actor_waypoint_approach, but the target comes from the entry's fourth byte (D_801322E4[state] byte 3). When func_80031BEC
  * returns 0 the state goes up by 1 (back to 0 once it reaches 0xE) and f09 becomes 1. */
 void St05_step_actor_turn_to_next_waypoint(StgRec *obj) {
     SVECTOR sp;
@@ -6772,7 +6772,7 @@ void St05_step_actor_turn_to_next_waypoint(StgRec *obj) {
     sp.vx = D_801322CC[route_entry[3] * 2] << 8;
     sp.vz = D_801322CD[route_entry[3] * 2] << 8;
     sp.vy = *(u16 *)&obj->pos.y; /* PS1-layout */
-    turn_step = Bearing_step_yaw((SVECTOR *)&obj->pos, &sp, obj->f56, obj->f64);
+    turn_step = func_80031BEC((SVECTOR *)&obj->pos, &sp, obj->f56, obj->f64);
     *(u16 *)&obj->f56 = (*(u16 *)&obj->f56 + turn_step) & 0xFFF; /* PS1-layout */
     if (turn_step == 0) {
         next_state = obj->state + 1;

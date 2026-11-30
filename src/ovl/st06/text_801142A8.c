@@ -236,7 +236,7 @@ void St06_dispatch_contact_approach(ObjHdr *hdr) {
 extern u8 D_800B5558[];
 
 /* Initialisation: sets bits 1 and 2 (mask 0x6) of f00, calls func_8002F9C4(rec, 0), sets f158 = 0x02000200, the word at +0x15C = 0x42100200 and zeroes
- * f78, f10 and f58. It adds Bearing_step_yaw(pos, D_800B5558, f56, 0x200) to f56 and Bearing_step_pitch(pos, D_800B5558, 0xC00, 0x400) to f54 (both masked
+ * f78, f10 and f58. It adds func_80031BEC(pos, D_800B5558, f56, 0x200) to f56 and Bearing_step_pitch(pos, D_800B5558, 0xC00, 0x400) to f54 (both masked
  * with 0xFFF first), copies pos to f2C8.pos, zeroes f2C8.f08/f0C/f10/f14 and f0B, adds 1 to f08 and calls Actor_anim_select_no_yaw_pose(rec, 0, 0) and Actor_pose_build_yxz(rec).
  * Finally the vector (0, 0, -0x1000) goes through ApplyMatrix with the matrix at f160 and VectorNormalS stores the result at +0x44. */
 /* FAKEMATCH(frame-pad): the unused pad[4] covers the 0x10 bytes between the SVECTOR and the VECTOR, with no same-file sibling (refused 2026-11-01 / 11-07); functest st06_func_80114988 */
@@ -258,7 +258,7 @@ void Stg_init_contact_approach(StgRec *rec) {
     rec->f58 = 0;
     rec->f56 = rec->f56 & 0xFFF;
     rec->f54 = rec->f54 & 0xFFF;
-    rec->f56 = rec->f56 + Bearing_step_yaw(pos_ptr, (SVECTOR *)D_800B5558, rec->f56, 0x200);
+    rec->f56 = rec->f56 + func_80031BEC(pos_ptr, (SVECTOR *)D_800B5558, rec->f56, 0x200);
     rec->f54 = rec->f54 + Bearing_step_pitch(pos_ptr, (SVECTOR *)D_800B5558, 0xC00, 0x400);
     rec->f2C8.pos = rec->pos;
     rec->f2C8.f10 = 0; /* stores kept in the original's order: 0x2D8, 0x2DC, then 0x2D0, 0x2D4 */
@@ -842,7 +842,7 @@ void Stg_leash_obj_wander(StgRec *r, s32 spare) {
 
 /* spare is unused. Stores func_800302E4(&pos, +0x364) >> 7 in the word at +0x350, then switches on f09.
  * Case 0: when that value (unsigned) is >= f0D (a signed byte, sign-extended) and f0D is nonzero, f09 += 1; otherwise falls into the reset.
- * Case 1: f56 = (f56 + Bearing_step_yaw(&pos, +0x364, f56, f64)) & 0xFFF; stays while the value is >= 2, otherwise does the reset.
+ * Case 1: f56 = (f56 + func_80031BEC(&pos, +0x364, f56, f64)) & 0xFFF; stays while the value is >= 2, otherwise does the reset.
  * Reset: Stg_leash_obj_pick_wander(r), f08 = 1, f09 = 0. Ends with Stg_leash_obj_hover(r).
  * Slot 3 of the leashed object's state table St06_leash_obj_handlers: once it is f0D or more from home (+0x364) it turns back until it is there, then wanders again. */
 void Stg_leash_obj_return_home(StgRec *r, s32 spare) {
@@ -862,7 +862,7 @@ void Stg_leash_obj_return_home(StgRec *r, s32 spare) {
         }
         goto reset_state;
     case 1:
-        r->f56 = (r->f56 + Bearing_step_yaw((SVECTOR *)&r->pos, (SVECTOR *)((u8 *)r + 0x364), r->f56, r->f64)) & 0xFFF; /* PS1-layout */
+        r->f56 = (r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)((u8 *)r + 0x364), r->f56, r->f64)) & 0xFFF; /* PS1-layout */
         if ((u32)*(s32 *)((u8 *)r + 0x350) >= 2U) { /* PS1-layout */
             break;
         }

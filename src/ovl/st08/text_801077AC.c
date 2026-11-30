@@ -252,7 +252,7 @@ extern u8 D_800BC730[]; /* an object record (PS1-layout) */
 
 /* Steps on f09 (+0x09). 0: St08_init_introduction_actor, func_8001E6C0(0, 0, 0) and six words of D_800BC730. 1: when func_80042238(player), player kind = 3.
  * 2: places the player (savedPos 0x64, -1, -0xDE, savedRot.y 0x800, f448 = 0x30). 3: waits for D_80098A72 == 0. 4: turns both towards
- * each other with Bearing_step_yaw until both turns are 0 (func_80053A08(0, 0x2A)). 5: moves 0x28 frames with func_8002FEA4(0x80). 6 and 7
+ * each other with func_80031BEC until both turns are 0 (func_80053A08(0, 0x2A)). 5: moves 0x28 frames with func_8002FEA4(0x80). 6 and 7
  * wait for D_80098A58 mask 0x08000000 (bit 27) clear; 7 sets D_800A395C = 1, f0C = 0x2C, zeroes f04, f08, f09, state, f0B, f0D..f0F and
  * calls func_8001DA8C(0x234), Sce_flag_select_in_group(0x2E9). unused is never read. */
 void Stg_step_actor_introduction(StgRec *r, u32 unused) {
@@ -300,9 +300,9 @@ void Stg_step_actor_introduction(StgRec *r, u32 unused) {
         }
         break;
     case 4:
-        turn_r = Bearing_step_yaw((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->f64);
+        turn_r = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->f64);
         r->f56 = ((u16)r->f56 + turn_r) & 0xFFF;
-        turn_pl = Bearing_step_yaw((SVECTOR *)&pl->pos, (SVECTOR *)&r->pos, pl->rot.y, r->f64); /* formlint: reread `pl->rot.y` x2 cached in a new local of the field's own type would give 24 differing lines */
+        turn_pl = func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&r->pos, pl->rot.y, r->f64); /* formlint: reread `pl->rot.y` x2 cached in a new local of the field's own type would give 24 differing lines */
         pl->savedRot.y = ((u16)pl->rot.y + turn_pl) & 0xFFF;
         if ((u16)turn_r + (u16)turn_pl == 0) {
             func_80053A08(0, 0x2A);
@@ -463,7 +463,7 @@ void Stg_leash_obj_wander(StgRec *r, u32 unused) {
 
 s32 func_800302E4(u8 *, u8 *);
 void Stg_leash_obj_pick_wander(StgRec *arg0);
-/* Per-frame: the distance between pos and the point at +0x364 (func_800302E4 result >> 7) is stored at +0x350. f09 == 0: when it is at least f0D and f0D is non-zero, f09 becomes 1; otherwise Stg_leash_obj_pick_wander, f08 = 1, f09 = 0. f09 == 1: f56 turns by Bearing_step_yaw (turn rate f64) towards the +0x364 point (mod 0x1000) and the same reset happens once the distance is below 2. Ends with Stg_leash_obj_hover(rec).
+/* Per-frame: the distance between pos and the point at +0x364 (func_800302E4 result >> 7) is stored at +0x350. f09 == 0: when it is at least f0D and f0D is non-zero, f09 becomes 1; otherwise Stg_leash_obj_pick_wander, f08 = 1, f09 = 0. f09 == 1: f56 turns by func_80031BEC (turn rate f64) towards the +0x364 point (mod 0x1000) and the same reset happens once the distance is below 2. Ends with Stg_leash_obj_hover(rec).
  * Slot 3 of the leashed object's state table St08_leash_obj_handlers: once it is f0D or more from home (+0x364) it turns back until it is there, then wanders again. */
 void Stg_leash_obj_return_home(StgRec *r, u32 unused) {
     s32 dist;
@@ -482,7 +482,7 @@ void Stg_leash_obj_return_home(StgRec *r, u32 unused) {
         }
         goto reset_state;
     case 1:
-        r->f56 = (r->f56 + Bearing_step_yaw((SVECTOR *)&r->pos, (SVECTOR *)((u8 *)r + 0x364), r->f56, r->f64)) & 0xFFF; /* PS1-layout */
+        r->f56 = (r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)((u8 *)r + 0x364), r->f56, r->f64)) & 0xFFF; /* PS1-layout */
         if ((u32)*(s32 *)((u8 *)r + 0x350) >= 2U) { /* PS1-layout */
             break;
         }
@@ -979,7 +979,7 @@ void Stg_walker_step(StgRec *obj) {
         }
         break;
     case 10:
-        turn = Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&sub->target, obj->f56, obj->f64);
+        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&sub->target, obj->f56, obj->f64);
         obj->f56 = (obj->f56 + turn) & 0xFFF;
         if ((s16)turn == 0) {
             obj->f09 = obj->f09 + 1;

@@ -497,7 +497,7 @@ def test_d7_r2_exact_member_type_from_header(tmp_path):
 # --- D8 field-offset views ----------------------------------------------------------------------------------------
 
 def test_d8_byte_pointer_from_one_member_to_another():
-    assert rules(fn("    Bearing_step_yaw((u8 *)&a->f10 + 8);")) == ["D8"]
+    assert rules(fn("    func_80031BEC((u8 *)&a->f10 + 8);")) == ["D8"]
     assert rules(fn("    a->f00 = ((u8 *)&a->sub)[5];")) == ["D8"]
 
 
@@ -508,8 +508,8 @@ def test_d8_a_dereferenced_cast_plus_one_is_a_value_not_a_pointer():
 
 
 def test_d8_the_whole_record_or_a_zero_offset_is_clean():
-    assert rules(fn("    Bearing_step_yaw((u8 *)&a->f10 + 0);")) == []
-    assert rules(fn("    Bearing_step_yaw((u8 *)a + 8);")) == []
+    assert rules(fn("    func_80031BEC((u8 *)&a->f10 + 0);")) == []
+    assert rules(fn("    func_80031BEC((u8 *)a + 8);")) == []
 
 
 def test_d8_overlapping_record_extern():

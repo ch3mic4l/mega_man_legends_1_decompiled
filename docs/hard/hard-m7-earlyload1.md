@@ -25,7 +25,7 @@ device.
 | st04 | `func_801061D8` | | unchanged | frame pad, and a step read ahead of stores with no call |
 | st02 | `func_80100F88` | `text.c` | unchanged | word-clear schedule |
 | st1a | `func_80125628` | | unchanged | matrix copy schedule |
-| st05 | `func_80115430`, `func_801157E4` | | unchanged | heading read before `Bearing_step_yaw` is in the asm order already; 44 / 46 lines still differ for other reasons |
+| st05 | `func_80115430`, `func_801157E4` | | unchanged | heading read before `func_80031BEC` is in the asm order already; 44 / 46 lines still differ for other reasons |
 | st0b | `func_8010295C` | `text_80101270.c` | unchanged | `sub_rec = rec->f4E0` is an array address (D7 / F354), plus a word view past `f158` |
 | st09, st1a | `Stg_ground_obj_init` | | already MATCHING | |
 | main | `Cd_enqueue_4_id` | `game_80017618.c` | unchanged | raw-word view of the request node; no call in the function |

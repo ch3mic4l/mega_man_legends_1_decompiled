@@ -1682,7 +1682,7 @@ void Stg_actor_chase_player(StgRec *obj) {
             obj->fAC = obj->fAD;
             return;
         }
-        turn_step = Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, obj->f66);
+        turn_step = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, obj->f66);
         if ((turn_step < 0 ? -turn_step : turn_step) < 0x10 && (u32)obj->f80 < *(u32 *)((u8 *)tail + 0x34) /* PS1-layout */) {
             if (obj->f0C == 0) {
                 obj->f09 = 7;
@@ -1744,7 +1744,7 @@ void Stg_roamer_approach_player(StgRec *obj) {
             return;
         }
         /* NEEDED (formlint): cast `(s16)` removed: 7 differing lines, size 556 -> 548 B. */
-        turn = (s16)Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, obj->f66);
+        turn = (s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, obj->f66);
         if (turn < 0) {
             turn = -turn;
         }
@@ -1759,7 +1759,7 @@ void Stg_roamer_approach_player(StgRec *obj) {
             STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             return;
         }
-        obj->f56 = (obj->f56 + Bearing_step_yaw((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos, obj->f56, obj->f66)) & 0xFFF;
+        obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos, obj->f56, obj->f66)) & 0xFFF;
         func_8002FEA4((u8 *)obj, obj->f44 * 0x10, 0, 0);
         hit = func_8004B414((u8 *)obj);
         ground_y = func_80048E6C((u8 *)obj);
@@ -1817,7 +1817,7 @@ void Stg_roamer_spin(StgRec *obj) {
  * sets animation 1 and clears record f350. A zero low-halfword step sets sub
  * flag mask 0x01. */
 void Stg_turn_relative_to_player(StgRec *record) {
-    StgSub *sub = &record->sub; /* D7 R2 (2026-11-11): a real member of its own type, set here and used once (flags) after Bearing_step_yaw; the asm forms this address at the top (addiu s1, s0, 0x348) */
+    StgSub *sub = &record->sub; /* D7 R2 (2026-11-11): a real member of its own type, set here and used once (flags) after func_80031BEC; the asm forms this address at the top (addiu s1, s0, 0x348) */
     s32 turn_step;
 
     switch (record->state) {
@@ -1832,9 +1832,9 @@ void Stg_turn_relative_to_player(StgRec *record) {
         return;
     }
     if (record->f03 < 2 && record->f0C == 0) {
-        turn_step = Bearing_step_yaw((SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, (SVECTOR *)&record->pos, record->f56, record->f66);
+        turn_step = func_80031BEC((SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, (SVECTOR *)&record->pos, record->f56, record->f66);
     } else {
-        turn_step = Bearing_step_yaw((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56, record->f66);
+        turn_step = func_80031BEC((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56, record->f66);
     }
     if ((s16)turn_step == 0) { /* the asm tests the low halfword (sll 16; bnez). */
         sub->flags |= 1;
@@ -2398,7 +2398,7 @@ void Stg_roamer_throw_child(StgRec *obj) {
         countdown = (u16)sub->f4 - 1;
         sub->f4 = countdown;
         if ((s16)countdown >= 0) {
-            obj->f56 = (obj->f56 + Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x40)) & 0xFFF;
+            obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x40)) & 0xFFF;
             obj->pos.y -= 4;
             obj->f20 = (u32)(s32)obj->pos.y << 16;
             PS1_P(StgRec, sub->u38.link)->pos.x = obj->pos.x;
@@ -2475,7 +2475,7 @@ void Stg_roamer_throw_companion(StgRec *record) {
         sub->f4--;
         if (sub->f4 >= 0) {
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-            record->f56 = (record->f56 + Bearing_step_yaw((SVECTOR *)&record->pos, (SVECTOR *)&PS1_P(StgRec, D_801380A0[(s8)record->f0E])->pos, record->f56, 0x40)) & 0xFFF;
+            record->f56 = (record->f56 + func_80031BEC((SVECTOR *)&record->pos, (SVECTOR *)&PS1_P(StgRec, D_801380A0[(s8)record->f0E])->pos, record->f56, 0x40)) & 0xFFF;
             record->pos.y -= 4;
             record->f20 = (u32)(s32)record->pos.y << 0x10;
             obj->pos.x = record->pos.x;

@@ -2,8 +2,8 @@
  * bodies changed in m7-stgunblock4 r1's formlint repair). The model is written from the st04 asm with the record's
  * asm offsets (PS1-layout), never from the C:
  *   s = lbu +0x0A. s == 1: the turn below. s >= 2 (or not 0): return. s == 0: sb s + 1 at +0x0A, sb 0 at +0xAC;
- *   t = Bearing_step_yaw(r+0x14, r+0x354, lh +0x56, 0x800); t < 0: t = -(a second call), else a second call; sh t >>> 3
- *   at +0x64, sh 0x1E at +0x34C. Turn: d = Bearing_step_yaw(r+0x14, r+0x354, lh +0x56, lh +0x64); sh (lhu +0x56 + d) &
+ *   t = func_80031BEC(r+0x14, r+0x354, lh +0x56, 0x800); t < 0: t = -(a second call), else a second call; sh t >>> 3
+ *   at +0x64, sh 0x1E at +0x34C. Turn: d = func_80031BEC(r+0x14, r+0x354, lh +0x56, lh +0x64); sh (lhu +0x56 + d) &
  *   0xFFF at +0x56; d << 16 == 0: lhu +0x348 | 2 stored, lbu +0x0A + 1 (a reload) stored. */
 #include "functest.h"
 #include "wraps.h"
@@ -31,7 +31,7 @@ static void w16(u8 *p, u32 v) { u16 x = (u16)v; memcpy(p, &x, 2); }
 static u32 r16(const u8 *p) { u16 x; memcpy(&x, p, 2); return x; }
 static s32 s16at(const u8 *p) { return (s16)r16(p); }
 
-/* Bearing_step_yaw: logged with the record; the result comes from a table by case and call number, and each call
+/* func_80031BEC: logged with the record; the result comes from a table by case and call number, and each call
  * rewrites +0x56, +0x64 and +0x0A so the later reads must reload them. */
 static s32 wt_turn(SVECTOR *a, SVECTOR *b, s16 base, s32 lim) {
     static const s32 res[] = {0, 0x10000, -0x10000, 0x123, -0x456, 0x7FFF0000, -1, 0x2468, -0x8000, 0x30000, 8, -9};
@@ -107,9 +107,9 @@ static void run(void (*fn)(StgRec *)) {
 }
 
 void functest_st04_Stg_watch_turn_to_home_facing(void) {
-    FtTurn *old = ft_hook_Bearing_step_yaw;
-    ft_hook_Bearing_step_yaw = wt_turn;
+    FtTurn *old = ft_hook_func_80031BEC;
+    ft_hook_func_80031BEC = wt_turn;
     run(st04__Stg_watch_turn_to_home_facing);
     run(st10__Stg_watch_turn_to_home_facing);
-    ft_hook_Bearing_step_yaw = old;
+    ft_hook_func_80031BEC = old;
 }

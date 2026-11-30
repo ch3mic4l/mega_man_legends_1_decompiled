@@ -508,7 +508,7 @@ void St19_steer_actor_toward_waypoint(StgRec *actor) {
     }
     target.vx = actor->f364;
     target.vz = actor->f366;
-    actor->f56 = (actor->f56 + Bearing_step_yaw((SVECTOR *)&actor->pos, &target, actor->f56, turn_rate)) & 0xFFF;
+    actor->f56 = (actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, &target, actor->f56, turn_rate)) & 0xFFF;
     actor->pos.y = func_80048E6C((u8 *)actor);
     actor->f1C = (u32)(s32)actor->pos.x << 0x10;
     actor->f20 = (u32)(s32)actor->pos.y << 0x10;
@@ -561,7 +561,7 @@ void St19_step_actor_retreat_jump(StgRec *actor) {
 
     switch (actor->state) {
     case 0:
-        turn = Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, 0x800);
+        turn = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, 0x800);
         actor->f46 = -0x21C;
         actor->f48 = 0x5A;
         actor->fAC = 5;
@@ -662,11 +662,11 @@ void St19_step_timed_actor_leap(StgRec *actor) {
     func_8002FEA4((u8 *)actor, actor->f44, actor->f46, 0);
 }
 
-/* Turns f56 towards the player position (Bearing_step_yaw, rate f64) and sets f08 to 1 when the turn it returned is 0 in its low 16 bits. */
+/* Turns f56 towards the player position (func_80031BEC, rate f64) and sets f08 to 1 when the turn it returned is 0 in its low 16 bits. */
 void St19_turn_to_player_then_state_1(StgRec *r) {
     s32 turn;
 
-    turn = Bearing_step_yaw((SVECTOR *)&r->pos, (SVECTOR *)D_800B51C4, r->f56, r->f64);
+    turn = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)D_800B51C4, r->f56, r->f64);
     r->f56 = ((u16)r->f56 + turn) & 0xFFF;
     if (((u32)turn << 0x10) == 0) {
         r->f08 = 1;
@@ -695,7 +695,7 @@ void St19_chase_offset_player_position(StgRec *r) {
     if (*(u8 *)&r->fAC == 2) { /* the original loads fAC unsigned (lbu) */
         turn_rate = 0xC8;
     }
-    r->f56 = (r->f56 + Bearing_step_yaw((SVECTOR *)&r->pos, (SVECTOR *)&target, r->f56, turn_rate)) & 0xFFF;
+    r->f56 = (r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&target, r->f56, turn_rate)) & 0xFFF;
     r->pos.y = func_80048E6C((u8 *)r);
     r->f1C = (u32)(s32)r->pos.x << 0x10;
     r->f20 = (u32)(s32)r->pos.y << 0x10;

@@ -17,7 +17,7 @@
 
 /* A step machine on f08 (set to 0x1B first when byte 0 of D_800C4C48 is 0). A step advances f08 by 1 (case 11 does it
  * inline). Case 0: St06_init_grounded_actor_facing_F38(rec), advance. 1: when scene byte 9 == 2, clears mask 0x02 of the player's f00 and
- * advances. 2/8/12/15: adds Bearing_step_yaw(pos, player pos, f56, f64) to f56 (& 0xFFF); when that result is 0 as an s16
+ * advances. 2/8/12/15: adds func_80031BEC(pos, player pos, f56, f64) to f56 (& 0xFFF); when that result is 0 as an s16
  * and func_8003A13C() == 0: func_80053A08(0, 0x2A / 0x2D / 0x2F / 0x32), then the settle below (12 and 15 clear mask
  * 0x02 of the player's f00 as well). 4/6/10/19/21/23/25: func_80053A08(0, 0x2B / 0x2C / 0x2E / 0x33 / 0x34 / 0x35 / 0x36),
  * then settle: func_800322A8(rec, 8, 0), f09 = 0, advance. 17: func_80053A08(0, 0x59), advance. 3/5/9/16/18/20/22/24:
@@ -50,7 +50,7 @@ void Stg_step_city_hall_conversation(StgRec *actor, s32 unused_arg) {
         }
         break;
     case 2:
-        turn_delta = Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, actor->f64);
+        turn_delta = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, actor->f64);
         actor->f56 = (actor->f56 + turn_delta) & 0xFFF;
         if ((s16)turn_delta == 0 && func_8003A13C() == 0) {
             func_80053A08(0, 0x2A);
@@ -87,7 +87,7 @@ void Stg_step_city_hall_conversation(StgRec *actor, s32 unused_arg) {
         }
         break;
     case 8:
-        turn_delta = Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, actor->f64);
+        turn_delta = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, actor->f64);
         actor->f56 = (actor->f56 + turn_delta) & 0xFFF;
         if ((s16)turn_delta == 0 && func_8003A13C() == 0) {
             func_80053A08(0, 0x2D);
@@ -110,7 +110,7 @@ void Stg_step_city_hall_conversation(StgRec *actor, s32 unused_arg) {
         }
         break;
     case 12:
-        turn_delta = Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, actor->f64);
+        turn_delta = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, actor->f64);
         actor->f56 = (actor->f56 + turn_delta) & 0xFFF;
         if ((s16)turn_delta == 0 && func_8003A13C() == 0) {
             player->f00 &= 0xFD;
@@ -125,7 +125,7 @@ void Stg_step_city_hall_conversation(StgRec *actor, s32 unused_arg) {
         }
         break;
     case 15:
-        turn_delta = Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, actor->f64);
+        turn_delta = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, actor->f64);
         actor->f56 = (actor->f56 + turn_delta) & 0xFFF;
         if ((s16)turn_delta == 0 && func_8003A13C() == 0) {
             func_80053A08(0, 0x32);
@@ -170,7 +170,7 @@ store:
 s32 Stg_talk_npc_wait_select_b(StgRec *);
 
 /* Same mode switch as Stg_talk_npc_step (f08 at +0x08): 0: St06_init_grounded_actor_facing_F38 and next mode. 1: next mode once Stg_talk_npc_wait_select_b is
- * non-zero. 2: turns f56 (+0x56) towards Player_work's pos with Bearing_step_yaw(..., f56, f64) and, when the turn is 0 and
+ * non-zero. 2: turns f56 (+0x56) towards Player_work's pos with func_80031BEC(..., f56, f64) and, when the turn is 0 and
  * func_8003A13C() is 0, plays func_80053A08(0, 0x48), func_800322A8(record, 8, 0), clears f09 and goes to the next mode. 3:
  * once mask 0x08000000 of D_80098A58 is clear, Camera_move_end_scene_restore() and next mode. 4: when func_8003A13C() is 0
  * clears mask 0x40 of the player's byte +0xBD, ORs 2 into its f00 and returns to mode 1. Ends with
@@ -190,7 +190,7 @@ void St06_step_talk_npc_message_48(StgRec *r, s32 spare) {
         }
         break;
     case 2:
-        n = Bearing_step_yaw((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->f64);
+        n = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->f64);
         r->f56 = (r->f56 + n) & 0xFFF;
         if ((s16)n == 0 && func_8003A13C() == 0) {
             func_80053A08(0, 0x48);
@@ -260,8 +260,8 @@ s32 Stg_talk_npc_wait_select_b(StgRec *r) {
         pos = (SVECTOR *)&r->pos;
         ppos = (SVECTOR *)&pl->pos;
         /* |angle| >> 3: the call is repeated in the condition and in each arm (no shared temporary) */
-        r->f64 = ((s16)Bearing_step_yaw(pos, ppos, r->f56, 0x800) < 0) ? ((u32)-(s16)Bearing_step_yaw(pos, ppos, r->f56, 0x800) >> 3)
-                                                                     : ((s16)Bearing_step_yaw(pos, ppos, r->f56, 0x800) >> 3);
+        r->f64 = ((s16)func_80031BEC(pos, ppos, r->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC(pos, ppos, r->f56, 0x800) >> 3)
+                                                                     : ((s16)func_80031BEC(pos, ppos, r->f56, 0x800) >> 3);
         pl->f184 = 0;
         pl->f00 &= 0xFD;
         pl->fBD |= 0x40;

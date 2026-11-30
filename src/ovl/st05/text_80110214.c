@@ -402,7 +402,7 @@ void Stg_run_turn_countdown(StgRec *rec) {
         *(s16 *)(countdown + 4) /* PS1-layout */ = 0x28;
         /* fallthrough */
     case 1:
-        rec->f56 = (rec->f56 + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&player->pos, rec->f56, rec->f64)) & 0xFFF;
+        rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&player->pos, rec->f56, rec->f64)) & 0xFFF;
         frames_left = *(u16 *)(countdown + 4) /* PS1-layout */ - 1;
         goto count;
     case 2:
@@ -412,7 +412,7 @@ void Stg_run_turn_countdown(StgRec *rec) {
         break;
     case 3:
         angle = rec->f56 + *(s16 *)(countdown + 0xA) /* PS1-layout */;
-        *(u16 *)(countdown + 0xA) /* PS1-layout */ = (*(u16 *)(countdown + 0xA) /* PS1-layout */ + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&player->pos, angle & 0xFFF, rec->f64)) & 0xFFF;
+        *(u16 *)(countdown + 0xA) /* PS1-layout */ = (*(u16 *)(countdown + 0xA) /* PS1-layout */ + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&player->pos, angle & 0xFFF, rec->f64)) & 0xFFF;
         countdown++; /* the no-op pair is what the permuter found to give the original's schedule (the load of the countdown after the store) */
         countdown--;
         frames_left = *(u16 *)(countdown + 4) /* PS1-layout */ - 1;

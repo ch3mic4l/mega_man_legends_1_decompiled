@@ -80,7 +80,7 @@ void functest_st0b_Stg_waypoint_component_step(void){
     static const s16 borders[]={-513,-512,-511,0,511,512};
     u8 *save=malloc(PS1_RAM_SIZE),saved_scratch[PS1_SCRATCH_SIZE];u32 i,j,p;int want;u16 sc;
     FT_CHECK(save!=NULL);if(!save)return;memcpy(save,ps1ram,PS1_RAM_SIZE);memcpy(saved_scratch,g_scratch,sizeof saved_scratch);
-    ft_gen_hook=hook;ft_hook_Bearing_step_yaw=turn;ft_hook_func_8002FEA4=move;
+    ft_gen_hook=hook;ft_hook_func_80031BEC=turn;ft_hook_func_8002FEA4=move;
     for(i=0;i<2592;i++){
         ram=initial;memset(ram,0xA6,PS1_RAM_SIZE);for(j=0;j<0x500;j++)ram[REC+j]=(u8)rnd();
         ram[REC+10]=(u8)(i%7<5?i%3:i%256);ram[REC+11]=(u8)((i/3)%5);ram[0xC1B61]=(u8)((i/15)%3-1);
@@ -96,5 +96,5 @@ void functest_st0b_Stg_waypoint_component_step(void){
         st0b__Stg_waypoint_component_step((StgRec *)(ps1ram+REC));
         FT_CHECK(nlog==want);FT_CHECK(memcmp(logs[0],logs[1],sizeof logs[0])==0);FT_CHECK(memcmp(expected,ps1ram,PS1_RAM_SIZE)==0);
     }
-    ft_gen_hook=NULL;ft_hook_Bearing_step_yaw=NULL;ft_hook_func_8002FEA4=NULL;memcpy(ps1ram,save,PS1_RAM_SIZE);memcpy(g_scratch,saved_scratch,sizeof saved_scratch);free(save);
+    ft_gen_hook=NULL;ft_hook_func_80031BEC=NULL;ft_hook_func_8002FEA4=NULL;memcpy(ps1ram,save,PS1_RAM_SIZE);memcpy(g_scratch,saved_scratch,sizeof saved_scratch);free(save);
 }

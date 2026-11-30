@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
 /* The asm model of st13 Stg_chase_player_timed and of its 60 B tail (the split symbol func_8010D9F8) with recording doubles for its two callees, shared by
- * st13_Stg_chase_player_timed.c and st13_Stg_actor_update_fade.c (which calls D928 when the byte at +0xA6 is 0). The doubles are wraps.h hooks: Bearing_step_yaw (the turn) and
+ * st13_Stg_chase_player_timed.c and st13_Stg_actor_update_fade.c (which calls D928 when the byte at +0xA6 is 0). The doubles are wraps.h hooks: func_80031BEC (the turn) and
  * func_8002FEA4 (the move); both are NULL outside a test. Only static definitions: include it once per translation unit. */
 #ifndef ST13_D928_MODEL_H
 #define ST13_D928_MODEL_H
@@ -74,19 +74,19 @@ static void d9_h_move(u8 *rec, s32 a, s32 b, s32 c) {
 
 static void d9_hooks_on(D9Log *l) {
     d9_hook_log = l;
-    ft_hook_Bearing_step_yaw = d9_h_turn;
+    ft_hook_func_80031BEC = d9_h_turn;
     ft_hook_func_8002FEA4 = d9_h_move;
 }
 
 static void d9_hooks_off(void) {
-    ft_hook_Bearing_step_yaw = NULL;
+    ft_hook_func_80031BEC = NULL;
     ft_hook_func_8002FEA4 = NULL;
     d9_hook_log = NULL;
 }
 
 /* the asm on the image `im`; flaw 0 is the asm, 1.. the model-only controls.
  * D928: when byte +3 is 2 and (word +8) & 0xFFFF00 is 0x60000: byte +0xCB < 0xB4 (unsigned): the turn and move below, then +0xCB += 1; else +0xCB = 0, +9 = 1, +0xA = 0, +0xCA &= 0x7F.
- * Any other record takes the tail (D9F8): the turn and move only. The turn: Bearing_step_yaw(rec + 0x14, D_800B51C4, (s16) +0x56, (s16) +0x382); +0x56 = (+0x56 + result) & 0xFFF;
+ * Any other record takes the tail (D9F8): the turn and move only. The turn: func_80031BEC(rec + 0x14, D_800B51C4, (s16) +0x56, (s16) +0x382); +0x56 = (+0x56 + result) & 0xFFF;
  * the move: func_8002FEA4(rec, (s16) +0x44, 0, 0). */
 static void d9_model(u8 *im, D9Log *l, unsigned flaw) {
     u8 *r = im + D9_REC;

@@ -73,11 +73,11 @@ void functest_st06_Stg_hopper_chase_player(void) {
     static const s32 hits[]={0,1,0x100,0x800,0xf00,0x10000};
     static const u16 flags[]={0,1,0x1ff,0x200,0xffff};
     static const s32 turns[]={-4096,-1,0,1,4096,0x1234};
-    u8 saved[WIN];FtTurn *oldturn=ft_hook_Bearing_step_yaw;FtMove *oldmove=ft_hook_func_8002FEA4;
+    u8 saved[WIN];FtTurn *oldturn=ft_hook_func_80031BEC;FtMove *oldmove=ft_hook_func_8002FEA4;
     FtProbeRec *oldhit=ft_hook_func_8004B414,*oldheight=ft_hook_func_80048E6C;
     unsigned s,h,g,b,f,k,bit,serial=0;
     diagnostic=0;memcpy(saved,ps1ram+REC,WIN);
-    ft_hook_Bearing_step_yaw=turn;ft_hook_func_8002FEA4=move;
+    ft_hook_func_80031BEC=turn;ft_hook_func_8002FEA4=move;
     ft_hook_func_8004B414=hit;ft_hook_func_80048E6C=height;
     for(s=0;s<5;s++) for(h=0;h<6;h++) for(g=0;g<7;g++) for(b=0;b<6;b++) for(f=0;f<5;f++) for(k=0;k<2;k++) {
         Case c={.state=states[s],.seed=serial,.changes=k,.saved=(u16)(signed16((u16)heights[h])-gaps[g]),
@@ -96,7 +96,7 @@ void functest_st06_Stg_hopper_chase_player(void) {
         exercise(c);serial++;
     }
     FT_CHECK(serial==12696);
-    ft_hook_Bearing_step_yaw=oldturn;ft_hook_func_8002FEA4=oldmove;
+    ft_hook_func_80031BEC=oldturn;ft_hook_func_8002FEA4=oldmove;
     ft_hook_func_8004B414=oldhit;ft_hook_func_80048E6C=oldheight;
     memcpy(ps1ram+REC,saved,WIN);
 }

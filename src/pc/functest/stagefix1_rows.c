@@ -47,7 +47,7 @@ static void run(void (*step)(StgRec *)) {
     StgRec *r = (StgRec *)(ps1ram + REC);
     unsigned s, d, h, t, sign, i;
     memcpy(saved, r, SIZE);
-    ft_hook_Bearing_step_yaw = turn;
+    ft_hook_func_80031BEC = turn;
     ft_hook_func_8002FEA4 = move;
     ft_hook_func_8004B414 = probe;
     ft_hook_func_80048E6C = height;
@@ -82,7 +82,7 @@ static void run(void (*step)(StgRec *)) {
         FT_CHECK(calls == (s < 2 ? 4u : 0u));
         FT_CHECK(memcmp(r, expected, SIZE) == 0);
     }
-    ft_hook_Bearing_step_yaw = NULL; ft_hook_func_8002FEA4 = NULL;
+    ft_hook_func_80031BEC = NULL; ft_hook_func_8002FEA4 = NULL;
     ft_hook_func_8004B414 = NULL; ft_hook_func_80048E6C = NULL;
     memcpy(r, saved, SIZE);
 }

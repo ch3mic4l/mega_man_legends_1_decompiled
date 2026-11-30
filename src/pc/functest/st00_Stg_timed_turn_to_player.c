@@ -36,7 +36,7 @@ void functest_st00_Stg_timed_turn_to_player(void) {
     unsigned state, c, t, sound;
     record = ps1ram + 0x150000;
     memcpy(saved, record, sizeof(saved));
-    ft_hook_Bearing_step_yaw = turn_hook;
+    ft_hook_func_80031BEC = turn_hook;
     ft_hook_func_8001A050 = sound_hook;
     for (state = 0; state < 3; state++) for (c = 0; c < 6; c++)
     for (t = 0; t < 5; t++) for (sound = 0; sound < 2; sound++) {
@@ -70,6 +70,6 @@ void functest_st00_Stg_timed_turn_to_player(void) {
         if (state == 0) { FT_CHECK(bases[0] == 0x1234 && limits[0] == 0x800); FT_CHECK(bases[1] == (s16)0xABCD && limits[1] == magnitude); }
         if (state == 1) FT_CHECK(bases[0] == 0x1234 && limits[0] == 0x2222);
     }
-    ft_hook_Bearing_step_yaw = NULL; ft_hook_func_8001A050 = NULL;
+    ft_hook_func_80031BEC = NULL; ft_hook_func_8001A050 = NULL;
     memcpy(record, saved, sizeof(saved));
 }

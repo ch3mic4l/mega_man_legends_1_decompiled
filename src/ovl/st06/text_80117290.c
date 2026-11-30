@@ -195,7 +195,7 @@ void Stg_step_flyer_attack(StgRec *actor) {
         }
         break;
     case 2:
-        actor->f56 = ((u16)actor->f56 + Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, 0x40)) & 0xFFF;
+        actor->f56 = ((u16)actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, 0x40)) & 0xFFF;
         /* PS1-layout: the player's position copied to +0x38 of the tail, then its three fixed-point words to +0x40 */
         *(StgPos *)((u8 *)tail + 0x38) = player->pos;
         *(StgPos32 *)((u8 *)tail + 0x40) = player->fix;
@@ -240,7 +240,7 @@ void Stg_step_flyer_attack(StgRec *actor) {
         } else {
             tail->f50 = player->pos;
         }
-        actor->f56 = ((u16)actor->f56 + Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)&tail->f50, actor->f56, 0x20)) & 0xFFF;
+        actor->f56 = ((u16)actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&tail->f50, actor->f56, 0x20)) & 0xFFF;
         height_delta = ((u16)actor->pos.y + 0x400) - func_80048E6C((u8 *)actor);
         actor->f4E = height_delta;
         func_8002FEA4((u8 *)actor, 0, (D_800BBD38[tail->f04] * height_delta) >> 0xC, 0);
@@ -294,7 +294,7 @@ void St06_step_flyer_launch_child(StgRec *obj) {
         if (obj->fA6 != 0) {
             func_8001A050(0x154, &obj->pos);
         }
-        turn = Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, 0x40);
+        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, 0x40);
         obj->f56 = (obj->f56 + turn) & 0xFFF;
         if (turn >= 0 ? turn < 0x40 : -turn < 0x40) {
             if (obj->fA7 < 0) {
@@ -346,7 +346,7 @@ void St06_step_flyer_release_pieces(StgRec *rec) {
         rec->f440 |= 0x20;
         return;
     case 1:
-        turn = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&player->pos, rec->f56, 0x40);
+        turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&player->pos, rec->f56, 0x40);
         rec->f56 = (rec->f56 + turn) & 0xFFF;
         if (turn >= 0 ? turn < 0x40 : -turn < 0x40) {
             if (rec->fA7 < 0) {
@@ -435,7 +435,7 @@ void St06_step_flyer_impact(StgRec *rec) {
 #define RAY_HIT(rec, pl) St06_test_heading_ray_hit((rec), (u8 *)(pl))
 #endif
 
-/* Switch on state (t = tail record at +0x440, pl = Player_work). Case 0: fAC = 8, state += 1, t f00 |= 0x20. Case 1: when fA7 is negative, fAC = 9 and state += 1; otherwise when fA6 is nonzero: if t f00 has mask 0x800 or St06_test_heading_ray_hit(r, pl) is 0, fAC = 0xA and state += 2, else Camera_set_shake_from_distance(0x10, 0x400, 0x2000, pos), Stage_idx_damage_hit_mask(t f7C, descriptor byte +0xB) and St06_spawn_fx_at_point_5_or_10(r). Case 2: the same test on fA6, but the first branch sets fAC = 0xA, state += 1, t f04 = 0x10, t f00 |= 0xC0. Case 3: f56 turns toward pl pos via Bearing_step_yaw (step 0x20, masked to 0xFFF); f4E = pos.y + 0x400 - func_80048E6C(r); func_8002FEA4(r, 0, D_800BBD38[t f04] * f4E >> 12, 0); t f04 counts down and state += 1 when negative. Case 4: f56 turns the same way; when fA7 is negative, t f00 |= 1 and the result masked with 0xF73F (0xF33F when t f0E is 0). */
+/* Switch on state (t = tail record at +0x440, pl = Player_work). Case 0: fAC = 8, state += 1, t f00 |= 0x20. Case 1: when fA7 is negative, fAC = 9 and state += 1; otherwise when fA6 is nonzero: if t f00 has mask 0x800 or St06_test_heading_ray_hit(r, pl) is 0, fAC = 0xA and state += 2, else Camera_set_shake_from_distance(0x10, 0x400, 0x2000, pos), Stage_idx_damage_hit_mask(t f7C, descriptor byte +0xB) and St06_spawn_fx_at_point_5_or_10(r). Case 2: the same test on fA6, but the first branch sets fAC = 0xA, state += 1, t f04 = 0x10, t f00 |= 0xC0. Case 3: f56 turns toward pl pos via func_80031BEC (step 0x20, masked to 0xFFF); f4E = pos.y + 0x400 - func_80048E6C(r); func_8002FEA4(r, 0, D_800BBD38[t f04] * f4E >> 12, 0); t f04 counts down and state += 1 when negative. Case 4: f56 turns the same way; when fA7 is negative, t f00 |= 1 and the result masked with 0xF73F (0xF33F when t f0E is 0). */
 void St06_run_ray_hit_fx_sequence(StgRec *r) {
     StgTail440 *t = (StgTail440 *)((u8 *)r + 0x440); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -480,7 +480,7 @@ void St06_run_ray_hit_fx_sequence(StgRec *r) {
         }
         return;
     case 3:
-        r->f56 = ((u16)r->f56 + Bearing_step_yaw((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, 0x20)) & 0xFFF;
+        r->f56 = ((u16)r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, 0x20)) & 0xFFF;
         y = ((u16)r->pos.y + 0x400) - func_80048E6C((u8 *)r);
         r->f4E = y;
         func_8002FEA4((u8 *)r, 0, (D_800BBD38[t->f04] * y) >> 0xC, 0);
@@ -490,7 +490,7 @@ void St06_run_ray_hit_fx_sequence(StgRec *r) {
         }
         return;
     case 4:
-        r->f56 = ((u16)r->f56 + Bearing_step_yaw((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, 0x20)) & 0xFFF;
+        r->f56 = ((u16)r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, 0x20)) & 0xFFF;
         if (r->fA7 < 0) {
             flags = t->f00 | 1;
             t->f00 = flags & 0xF73F;
@@ -502,7 +502,7 @@ void St06_run_ray_hit_fx_sequence(StgRec *r) {
     }
 }
 
-/* t = tail record at +0x440, pl = Player_work. The position at t+0x50 = D_801258B8 when t f00 has mask 0x400, else pl pos. Switch on state. Case 0: state += 1, fAC = 0, f4C = 0, t f00 |= 0x20, falls into case 1. Case 1: f56 turns toward t+0x50 via Bearing_step_yaw (step 0x60, masked to 0xFFF); when the turn is under 0x60: if t f02 has no mask 1 or t f0C is nonzero, state += 1 and t f04 = 0, else f0D = 3 and t f00 |= 1. Case 2: f56 turns with step 0x20; then, in order: when t f0C is 0 and t f00 has no 0x400 and f80 <= 0x7FFFF, f0D = 1 and t f00 |= 1; when t f0C is 0 and (flag word & 0x500) is 0x100, f0D = 1 (f80 <= 0x7FFFF), 2 (f80 <= 0x1FFFFF and t f88 is not 2) or 3, and t f00 |= 1; when St06_test_heading_ray_hit(r) is nonzero, f0D = 5 and t f00 |= 1. Otherwise t f80 counts up (clearing t f00 mask 0x400) while t f78 has mask 0xF00, else t f80 = 0; f4E = func_80048E6C(r) - 0x200 - t f80 * 8 - pos.y, set to +-0x80 when its magnitude is above 0x40 (the code also has a << 4 arm for a difference within 8, which the test above never reaches); func_8002FEA4(r, f4C + 0x100, (D_800BBCF8[t f04] * 5 >> 7) + f4E, 0); t f04 = (t f04 + 1) & 0x3F; f4C += 0x10 while below 0x80. */
+/* t = tail record at +0x440, pl = Player_work. The position at t+0x50 = D_801258B8 when t f00 has mask 0x400, else pl pos. Switch on state. Case 0: state += 1, fAC = 0, f4C = 0, t f00 |= 0x20, falls into case 1. Case 1: f56 turns toward t+0x50 via func_80031BEC (step 0x60, masked to 0xFFF); when the turn is under 0x60: if t f02 has no mask 1 or t f0C is nonzero, state += 1 and t f04 = 0, else f0D = 3 and t f00 |= 1. Case 2: f56 turns with step 0x20; then, in order: when t f0C is 0 and t f00 has no 0x400 and f80 <= 0x7FFFF, f0D = 1 and t f00 |= 1; when t f0C is 0 and (flag word & 0x500) is 0x100, f0D = 1 (f80 <= 0x7FFFF), 2 (f80 <= 0x1FFFFF and t f88 is not 2) or 3, and t f00 |= 1; when St06_test_heading_ray_hit(r) is nonzero, f0D = 5 and t f00 |= 1. Otherwise t f80 counts up (clearing t f00 mask 0x400) while t f78 has mask 0xF00, else t f80 = 0; f4E = func_80048E6C(r) - 0x200 - t f80 * 8 - pos.y, set to +-0x80 when its magnitude is above 0x40 (the code also has a << 4 arm for a difference within 8, which the test above never reaches); func_8002FEA4(r, f4C + 0x100, (D_800BBCF8[t f04] * 5 >> 7) + f4E, 0); t f04 = (t f04 + 1) & 0x3F; f4C += 0x10 while below 0x80. */
 /* Pursue the player or the alternate target at D_801258B8.
  * Choose an attack when the target is in range and the cooldown is clear.
  * Adjust forward speed and height while continuing the approach. */
@@ -529,7 +529,7 @@ void Stg_step_flyer_pursuit(StgRec *actor) {
         tail->f00 = tail->f00 | 0x20;
         /* fallthrough */
     case 1:
-        turn = Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)&tail->f50, actor->f56, 0x60);
+        turn = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&tail->f50, actor->f56, 0x60);
         actor->f56 = ((u16)actor->f56 + turn) & 0xFFF;
         if (turn < 0x60) {
             if (!(tail->f02 & 1) || tail->f0C != 0) {
@@ -544,7 +544,7 @@ void Stg_step_flyer_pursuit(StgRec *actor) {
         }
         return;
     case 2:
-        actor->f56 = ((u16)actor->f56 + Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)&tail->f50, actor->f56, 0x20)) & 0xFFF;
+        actor->f56 = ((u16)actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&tail->f50, actor->f56, 0x20)) & 0xFFF;
         if (tail->f0C == 0 && !(tail->f00 & 0x400) && (u32)actor->f80 <= 0x7FFFF) {
             actor->f0D = 1;
             tail->f00 = tail->f00 | 1;
@@ -3362,7 +3362,7 @@ extern StgPos D_8012BB78[1];
 extern StgPos32 D_8012BB60[1];
 extern St04Spark D_8012B74C[4][4];
 /* Follows a waypoint route (one of two tables, by f0F mask 0x40): steers toward the current point's centre
- * (Bearing_step_yaw), speeds up far from it and slows near it, steps to the next point inside its rectangle and sets the
+ * (func_80031BEC), speeds up far from it and slows near it, steps to the next point inside its rectangle and sets the
  * done flag (mask 0x01 at +0xBC) and stops at the last one; every fourth frame up to 4 trail effects. Also in st03, st04. */
 void Stg_follow_waypoint_route(StgRec *r) {
     St04Blk *blk = (St04Blk *)((u8 *)r + 0xBC); /* PS1-layout */
@@ -3401,7 +3401,7 @@ void Stg_follow_waypoint_route(StgRec *r) {
         D_8012BB70[0].vx = box->x;
         D_8012BB70[0].vy = 0;
         D_8012BB70[0].vz = box->z;
-        turn = Bearing_step_yaw((SVECTOR *)&r->pos, D_8012BB70, r->f56, 0x20);
+        turn = func_80031BEC((SVECTOR *)&r->pos, D_8012BB70, r->f56, 0x20);
         r->f48 = turn * 4;
         r->f58 = ((u32)turn << 0x13) >> 0x14;
         r->f56 = (r->f56 + turn) & 0xFFF;

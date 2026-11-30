@@ -55,8 +55,8 @@ void Flutter_step_facing_dialogue(u8 *header) {
     case 2:
         actor_pos = (SVECTOR *)&obj->pos;
         player_pos = (SVECTOR *)&pl->pos;
-        obj_add = Bearing_step_yaw(actor_pos, player_pos, obj->f56, obj->f64);
-        pl_add = Bearing_step_yaw(player_pos, actor_pos, pl->rot.y, obj->f64);
+        obj_add = func_80031BEC(actor_pos, player_pos, obj->f56, obj->f64);
+        pl_add = func_80031BEC(player_pos, actor_pos, pl->rot.y, obj->f64);
         obj->f56 = (obj->f56 + obj_add) & 0xFFF;
         pl->savedRot.y = ((u16)pl->savedRot.y + pl_add) & 0xFFF;
         if (((s16)obj_add + (s16)pl_add) == 0 && func_8003A13C() == 0) {

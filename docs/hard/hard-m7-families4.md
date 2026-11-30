@@ -16,7 +16,7 @@ then restored with `git checkout`. Nothing from these attempts is committed.
   form measures 45 lines, 668 vs 700 B (score 1303): rejected. Left as ASM.
 - **772 B x 5, st0e `func_8010714C` (st05 `func_8012478C`, st14 `func_801115E0`, st1a `func_80120950`; st03 excluded).** The sibling of the converted
   432 B step `func_80106F9C` (same sub-record at +0xCC, same 0xA-step toward `func_80048E6C`'s height), with a speed `f46` clamped to +-0xA0 by a
-  +-5 step toward `D_800B51D0` and a turn by `Bearing_step_yaw`. Not converted: before the `Bearing_step_yaw` call the target stores the halfwords +0x1E, +0x22,
+  +-5 step toward `D_800B51D0` and a turn by `func_80031BEC`. Not converted: before the `func_80031BEC` call the target stores the halfwords +0x1E, +0x22,
   +0x26 of the record into three stack halfwords (sp+0x18..0x1C) that nothing in the function reads back; a plain C form has no such local, and a dead
   `SVECTOR` local is a scheduling device. Left as ASM.
 - **556 B x 6, st08 `func_80108F00` (st10 `func_8010925C`, st12 `func_80105F88`, ...; st03 excluded).** A state `switch` (case 0 initialises, case 1 steps and

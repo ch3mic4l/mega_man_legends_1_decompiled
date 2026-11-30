@@ -62,7 +62,7 @@ static s32 model(void) {
 void functest_st05_Stg_talk_npc_wait_select_b(void) {
     unsigned k,controls=0; s32 result;
     fm_save(&saved);fm_pattern();fm_save(&start);
-    ft_hook_Bearing_step_yaw=turn;ft_hook_Bearing_between_svec=bearing;ft_hook_camera_hold=camera;
+    ft_hook_func_80031BEC=turn;ft_hook_Bearing_between_svec=bearing;ft_hook_camera_hold=camera;
     for(k=0;k<16384;k++) {
         fm_load(&start);rec=0x140000+(k&1)*0x10004;
         put32(ps1ram,0xB5334,((1u << 31)|rec)^((k%4)==0?0x20000000u:0));
@@ -76,6 +76,6 @@ void functest_st05_Stg_talk_npc_wait_select_b(void) {
         FT_CHECK(next==ncall && turn_count==(result?2u:0u));fm_save(&actual);FT_CHECK(fm_cmp("st05 talk","C",&expected,&actual)==0);
     }
     fm_copy(&at_call[0],&actual);FT_CHECK(fm_far_controls(&expected,&actual,&at_call[0],&controls)==2 && controls==2);
-    ft_hook_Bearing_step_yaw=NULL;ft_hook_Bearing_between_svec=NULL;ft_hook_camera_hold=NULL;
+    ft_hook_func_80031BEC=NULL;ft_hook_Bearing_between_svec=NULL;ft_hook_camera_hold=NULL;
     fm_load(&saved);fm_save(&actual);FT_CHECK(fm_equal(&saved,&actual));
 }

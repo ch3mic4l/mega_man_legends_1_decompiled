@@ -270,7 +270,7 @@
   rule: "LINT"
   file: "src/ovl/st05/text_80113E6C.c"
   function: "St05_step_support_choice_actor_face_player"
-  text: "line +14: `*(u16 *)(sub + 0xA) = (*(u16 *)(sub + 0xA) + Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR ` offsets a byte view of a record (`sub + CONST`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
+  text: "line +14: `*(u16 *)(sub + 0xA) = (*(u16 *)(sub + 0xA) + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR ` offsets a byte view of a record (`sub + CONST`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "4e023bb22b1a0727a1c366877f20b50a0dc5b7291ca9d53d0109426e51ff4ee4"
   base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
   ruling: "user 2026-11-26 Baseline them"

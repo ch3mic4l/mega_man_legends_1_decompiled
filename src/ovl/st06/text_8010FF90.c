@@ -151,7 +151,7 @@ void St06_step_timed_turn_then_flag_linked(StgRec *r) {
 }
 
 /* State 0: state = 1, fAC = 1, f366 = 0x200, the halfword at +0x368 = -0x301, f36A = 0x1400. Later calls: turn f56 (+0x56)
- * towards the target at +0x366 by Bearing_step_yaw(pos, +0x366, f56, 0x10) (mask 0xFFF) and, once that returns 0, OR 1 into f32C. */
+ * towards the target at +0x366 by func_80031BEC(pos, +0x366, f56, 0x10) (mask 0xFFF) and, once that returns 0, OR 1 into f32C. */
 void St06_step_turn_toward_fixed_point(StgRec *r) {
     s32 delta;
 
@@ -163,7 +163,7 @@ void St06_step_turn_toward_fixed_point(StgRec *r) {
         STG_SET_BYTE_PAIR(r->f36A, r->f36B, 0, 0x14);
         return;
     }
-    delta = Bearing_step_yaw((SVECTOR *)&((StgMove *)r)->pos, (SVECTOR *)((u8 *)r + 0x366), /* PS1-layout */ r->f56, 0x10);
+    delta = func_80031BEC((SVECTOR *)&((StgMove *)r)->pos, (SVECTOR *)((u8 *)r + 0x366), /* PS1-layout */ r->f56, 0x10);
     r->f56 = (r->f56 + delta) & 0xFFF;
     if (((u32)delta << 16) == 0) {
         r->f32C |= 1;

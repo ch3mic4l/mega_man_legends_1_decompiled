@@ -31,42 +31,42 @@ Lane column: the files a running lane's worktree changes against its merge base 
 
 | file:line | function | tier | what the block wraps | device? | differing lines: baseline → without | lane | outcome |
 |---|---|---|---|---|---|---|---|
-| `ovl/st0b/text_80101270.c:3442` | `func_80109638` | MATCHING | the `f56 = (f56 + Bearing_step_yaw(...)) & 0xFFF` update (family 184 B) | yes | 0 → 11 (184→176 B) | coder3 | left for coder3 |
+| `ovl/st0b/text_80101270.c:3442` | `func_80109638` | MATCHING | the `f56 = (f56 + func_80031BEC(...)) & 0xFFF` update (family 184 B) | yes | 0 → 11 (184→176 B) | coder3 | left for coder3 |
 | `ovl/st0b/text_80101270.c:3507` | `func_80109940` | MATCHING | the `if (D_800987B0 == 0) {...}` block (family 128 B) | yes | 0 → 7 (128→124 B) | coder3 | left for coder3 |
 | `ovl/st1a/text_80117BCC.c:186` | `func_80118270` | MATCHING | four steps (`func_80117910`, `func_80117930`, `func_800322A8`, `f08 += 1`) | yes | 0 → 9 | coder3 | left for coder3 |
-| `ovl/st1a/text_80107D68.c:1230` | `func_8010B8D8` | MATCHING | the `f56 = (f56 + Bearing_step_yaw(...)) & 0xFFF` update (family 184 B) | yes | 0 → 11 (184→176 B) | coder3 | left for coder3 |
+| `ovl/st1a/text_80107D68.c:1230` | `func_8010B8D8` | MATCHING | the `f56 = (f56 + func_80031BEC(...)) & 0xFFF` update (family 184 B) | yes | 0 → 11 (184→176 B) | coder3 | left for coder3 |
 | `ovl/st1a/text_80107D68.c:1293` | `func_8010BBE0` | MATCHING | the `if (D_800987B0 == 0) {...}` block (family 128 B) | yes | 0 → 7 (128→124 B) | coder3 | left for coder3 |
 | `ovl/st1a/text_80105278.c:624` | `func_801066A0` | MATCHING | the flag-mask update and the player record's init stores (20 lines) | yes | 0 → 2 | - | back to `INCLUDE_ASM` (without the device 2 lines; permuter, 12 min local: best score 170, no zero) |
 | `ovl/st1a/text_80103CB8.c:45` | `func_80103ECC` | MATCHING | the fog/colour word stores `D_800B55DC..` (11 lines) | yes | 0 → 7 | - | back to `INCLUDE_ASM` (without the device 7-8 lines; permuter, 10 min local: best score 110, no zero) |
-| `ovl/st04/text.c:1817` | `func_801044F4` | MATCHING | the `f56 = (f56 + Bearing_step_yaw(...)) & 0xFFF` update (family 184 B) | yes | 0 → 11 (184→176 B) | coder3 | left for coder3 |
+| `ovl/st04/text.c:1817` | `func_801044F4` | MATCHING | the `f56 = (f56 + func_80031BEC(...)) & 0xFFF` update (family 184 B) | yes | 0 → 11 (184→176 B) | coder3 | left for coder3 |
 | `ovl/st04/text.c:1882` | `func_801047FC` | MATCHING | the `if (D_800987B0 == 0) {...}` block (family 128 B) | yes | 0 → 7 (128→124 B) | coder3 | left for coder3 |
 | `ovl/st07/text.c:174` | `func_8010036C` | MATCHING | one `u16` copy inside the copy loop (nested in a real `do` loop) | yes | 0 → 20 | coder3 | left for coder3 |
-| `ovl/st11/text.c:1453` | `func_8010398C` | MATCHING | the `f56 = (f56 + Bearing_step_yaw(...)) & 0xFFF` update (family 184 B) | yes | 0 → 11 (184→176 B) | coder3 | left for coder3 |
+| `ovl/st11/text.c:1453` | `func_8010398C` | MATCHING | the `f56 = (f56 + func_80031BEC(...)) & 0xFFF` update (family 184 B) | yes | 0 → 11 (184→176 B) | coder3 | left for coder3 |
 | `ovl/st11/text.c:1518` | `func_80103C94` | MATCHING | the `if (D_800987B0 == 0) {...}` block (family 128 B) | yes | 0 → 7 (128→124 B) | coder3 | left for coder3 |
-| `ovl/st1b/text_801022D4.c:931` | `func_8010487C` | MATCHING | the `f56 = (f56 + Bearing_step_yaw(...)) & 0xFFF` update (family 184 B) | yes | 0 → 11 (184→176 B) | coder3 | left for coder3 |
+| `ovl/st1b/text_801022D4.c:931` | `func_8010487C` | MATCHING | the `f56 = (f56 + func_80031BEC(...)) & 0xFFF` update (family 184 B) | yes | 0 → 11 (184→176 B) | coder3 | left for coder3 |
 | `ovl/st1b/text_801022D4.c:994` | `func_80104B84` | MATCHING | the `if (D_800987B0 == 0) {...}` block (family 128 B) | yes | 0 → 7 (128→124 B) | coder3 | left for coder3 |
 | `ovl/st19/text_801106C4.c:775` | `func_80111B1C` | MATCHING | two blocks: `D_800C3570`/`D_800C3560` stores; the `D_800C3564` store | yes | 0 → 19 | - | back to `INCLUDE_ASM` (without the devices 19 and 4 lines) |
 | `ovl/st19/text_801106C4.c:780` | `func_80111B1C` | MATCHING | two blocks: `D_800C3570`/`D_800C3560` stores; the `D_800C3564` store | yes | 0 → 4 | - | back to `INCLUDE_ASM` (same function as the row above) |
 | `ovl/st19/text.c:113` | `Stg_entry_setup` | MATCHING | nothing: an empty `do {} while (0);` after a `break;` (dead code in the switch) | yes | 0 → 15 (436→440 B) | coder3 | left for coder3 |
-| `ovl/st19/text.c:1250` | `func_8010320C` | MATCHING | the `f56 = (f56 + Bearing_step_yaw(...)) & 0xFFF` update (family 184 B) | yes | 0 → 11 (184→176 B) | coder3 | left for coder3 |
+| `ovl/st19/text.c:1250` | `func_8010320C` | MATCHING | the `f56 = (f56 + func_80031BEC(...)) & 0xFFF` update (family 184 B) | yes | 0 → 11 (184→176 B) | coder3 | left for coder3 |
 | `ovl/st19/text.c:1315` | `func_80103514` | MATCHING | the `if (D_800987B0 == 0) {...}` block (family 128 B) | yes | 0 → 7 (128→124 B) | coder3 | left for coder3 |
-| `ovl/st0c/text.c:1763` | `func_80105050` | MATCHING | the `f56 = (f56 + Bearing_step_yaw(...)) & 0xFFF` update (family 184 B) | yes | 0 → 11 (184→176 B) | coder3 | left for coder3 |
+| `ovl/st0c/text.c:1763` | `func_80105050` | MATCHING | the `f56 = (f56 + func_80031BEC(...)) & 0xFFF` update (family 184 B) | yes | 0 → 11 (184→176 B) | coder3 | left for coder3 |
 | `ovl/st0c/text.c:1826` | `func_80105358` | MATCHING | the `if (D_800987B0 == 0) {...}` block (family 128 B) | yes | 0 → 7 (128→124 B) | coder3 | left for coder3 |
-| `ovl/st08/text_80102498.c:1248` | `func_80104F2C` | MATCHING | the `f56 = (f56 + Bearing_step_yaw(...)) & 0xFFF` update (family 184 B) | yes | 0 → 11 (184→176 B) | coder3 | left for coder3 |
+| `ovl/st08/text_80102498.c:1248` | `func_80104F2C` | MATCHING | the `f56 = (f56 + func_80031BEC(...)) & 0xFFF` update (family 184 B) | yes | 0 → 11 (184→176 B) | coder3 | left for coder3 |
 | `ovl/st08/text_80102498.c:1315` | `func_80105234` | MATCHING | the `if (D_800987B0 == 0) {...}` block (family 128 B) | yes | 0 → 7 (128→124 B) | coder3 | left for coder3 |
 | `ovl/st10/text_8010558C.c:967` | `func_801083B4` | MATCHING | the whole body: the clamp of `f328` (with its `return`s) | yes | 0 → 8 (88→84 B) | coder3 | left for coder3 |
 | `ovl/st10/text_8010558C.c:988` | `func_8010840C` | MATCHING | the whole body: the clamp of `f328` (with its `return`s) | yes | 0 → 8 (88→84 B) | coder3 | left for coder3 |
-| `ovl/st10/text.c:1844` | `func_801046D0` | MATCHING | the `f56 = (f56 + Bearing_step_yaw(...)) & 0xFFF` update (family 184 B) | yes | 0 → 11 (184→176 B) | coder3 | left for coder3 |
+| `ovl/st10/text.c:1844` | `func_801046D0` | MATCHING | the `f56 = (f56 + func_80031BEC(...)) & 0xFFF` update (family 184 B) | yes | 0 → 11 (184→176 B) | coder3 | left for coder3 |
 | `ovl/st10/text.c:1909` | `func_801049D8` | MATCHING | the `if (D_800987B0 == 0) {...}` block (family 128 B) | yes | 0 → 7 (128→124 B) | coder3 | left for coder3 |
-| `ovl/st0f/text.c:1442` | `func_8010330C` | MATCHING | the `f56 = (f56 + Bearing_step_yaw(...)) & 0xFFF` update (family 184 B) | yes | 0 → 11 (184→176 B) | coder3 | left for coder3 |
+| `ovl/st0f/text.c:1442` | `func_8010330C` | MATCHING | the `f56 = (f56 + func_80031BEC(...)) & 0xFFF` update (family 184 B) | yes | 0 → 11 (184→176 B) | coder3 | left for coder3 |
 | `ovl/st0f/text.c:1507` | `func_80103614` | MATCHING | the `if (D_800987B0 == 0) {...}` block (family 128 B) | yes | 0 → 7 (128→124 B) | coder3 | left for coder3 |
 | `ovl/st0e/text_8010148C.c:1519` | `func_80104F10` | MATCHING | the `fix`->`fix2` block copy (6 lines) | yes | 0 → 14 | coder3 | left for coder3 |
 | `ovl/st0e/text_8010148C.c:2015` | `func_801060DC` | MATCHING | nothing: an empty statement between two stores | yes | 0 → 7 | coder3 | left for coder3 |
 | `ovl/st00/text_80111718.c:1103` | `func_801129D4` | MATCHING | the object's init stores (17 lines) | yes | 0 → 5 | coder3 | left for coder3 |
 | `ovl/st00/text_80102C9C.c:843` | `func_80103FAC` | MATCHING | a `loop:` / `goto done` search loop (8 lines) | yes | 0 → 6 (204→208 B) | coder3 | left for coder3 |
-| `ovl/st13/text_80104F90.c:2823` | `func_8010B2AC` | MATCHING | the `f56 = (f56 + Bearing_step_yaw(...)) & 0xFFF` update (family 184 B) | yes | 0 → 11 (184→176 B) | coder3 | left for coder3 |
+| `ovl/st13/text_80104F90.c:2823` | `func_8010B2AC` | MATCHING | the `f56 = (f56 + func_80031BEC(...)) & 0xFFF` update (family 184 B) | yes | 0 → 11 (184→176 B) | coder3 | left for coder3 |
 | `ovl/st13/text_80104F90.c:2888` | `func_8010B5B4` | MATCHING | the `if (D_800987B0 == 0) {...}` block (family 128 B) | yes | 0 → 7 (128→124 B) | coder3 | left for coder3 |
-| `ovl/st05/text_8010C8A0.c:1619` | `func_8010F798` | MATCHING | the `f56 = (f56 + Bearing_step_yaw(...)) & 0xFFF` update (family 184 B) | yes | 0 → 11 (184→176 B) | coder6 | left for coder6 |
+| `ovl/st05/text_8010C8A0.c:1619` | `func_8010F798` | MATCHING | the `f56 = (f56 + func_80031BEC(...)) & 0xFFF` update (family 184 B) | yes | 0 → 11 (184→176 B) | coder6 | left for coder6 |
 | `ovl/st05/text_8010C8A0.c:1684` | `func_8010FAA0` | MATCHING | the `if (D_800987B0 == 0) {...}` block (family 128 B) | yes | 0 → 7 (128→124 B) | coder6 | left for coder6 |
 | `ovl/st05/text_80110214.c:548` | `func_8011061C` | MATCHING | three counter stores (`f0C`, `f08`) | yes | 0 → 8 | coder3,coder6 | left for coder3,coder6 |
 | `ovl/st05/text_80110214.c:580` | `func_8011070C` | MATCHING | three counter stores (`f0C`, `f08`) | yes | 0 → 8 | coder3,coder6 | left for coder3,coder6 |
@@ -74,20 +74,20 @@ Lane column: the files a running lane's worktree changes against its merge base 
 | `ovl/st05/text.c:668` | `func_80101A70` | MATCHING | eleven stores to the `D_80137D..` bytes | yes | 0 → 11 | coder6 | left for coder6 |
 | `ovl/st15/text.c:604` | `func_80100FF0` | MATCHING | three stores (`f158`, `+0x15C`, `D_80108504`) | yes | 0 → 6 (116→112 B) | coder3 | left for coder3 |
 | `ovl/st17/text_8011552C.c:1232` | `func_80117AA4` | MATCHING | five stores (`D_80122B6B..70`) | yes | 0 → 10 | coder3 | left for coder3 |
-| `ovl/st12/text_801018E8.c:1063` | `func_80103EA0` | MATCHING | the `f56 = (f56 + Bearing_step_yaw(...)) & 0xFFF` update (family 184 B) | yes | 0 → 11 (184→176 B) | coder3 | left for coder3 |
+| `ovl/st12/text_801018E8.c:1063` | `func_80103EA0` | MATCHING | the `f56 = (f56 + func_80031BEC(...)) & 0xFFF` update (family 184 B) | yes | 0 → 11 (184→176 B) | coder3 | left for coder3 |
 | `ovl/st12/text_801018E8.c:1128` | `func_801041A8` | MATCHING | the `if (D_800987B0 == 0) {...}` block (family 128 B) | yes | 0 → 7 (128→124 B) | coder3 | left for coder3 |
-| `ovl/st03/text_801048E0.c:2390` | `func_80109F1C` | MATCHING | the `f56 = (f56 + Bearing_step_yaw(...)) & 0xFFF` update (family 184 B) | yes | 0 → 11 (184→176 B) | - | back to `INCLUDE_ASM` (without the device 11 lines) |
+| `ovl/st03/text_801048E0.c:2390` | `func_80109F1C` | MATCHING | the `f56 = (f56 + func_80031BEC(...)) & 0xFFF` update (family 184 B) | yes | 0 → 11 (184→176 B) | - | back to `INCLUDE_ASM` (without the device 11 lines) |
 | `ovl/st03/text_801048E0.c:2456` | `func_8010A224` | MATCHING | the `if (D_800987B0 == 0) {...}` block (family 128 B) | yes | 0 → 7 (128→124 B) | - | back to `INCLUDE_ASM` (without the device 5-7 lines; a permuter "zero" was its own re-inserted `do {} while (0)`; `volatile s8 D_800987B0` gave 6) |
-| `ovl/st1c/text.c:1021` | `func_80102780` | MATCHING | the `f56 = (f56 + Bearing_step_yaw(...)) & 0xFFF` update (family 184 B) | yes | 0 → 11 (184→176 B) | coder3 | left for coder3 |
+| `ovl/st1c/text.c:1021` | `func_80102780` | MATCHING | the `f56 = (f56 + func_80031BEC(...)) & 0xFFF` update (family 184 B) | yes | 0 → 11 (184→176 B) | coder3 | left for coder3 |
 | `ovl/st1c/text.c:1086` | `func_80102A88` | MATCHING | the `if (D_800987B0 == 0) {...}` block (family 128 B) | yes | 0 → 7 (128→124 B) | coder3 | left for coder3 |
-| `ovl/st06/text_80107B94.c:1415` | `func_8010B6E0` | MATCHING | the `f56 = (f56 + Bearing_step_yaw(...)) & 0xFFF` update (family 184 B) | yes | 0 → 11 (184→176 B) | coder3 | left for coder3 |
+| `ovl/st06/text_80107B94.c:1415` | `func_8010B6E0` | MATCHING | the `f56 = (f56 + func_80031BEC(...)) & 0xFFF` update (family 184 B) | yes | 0 → 11 (184→176 B) | coder3 | left for coder3 |
 | `ovl/st06/text_80107B94.c:1478` | `func_8010B9E8` | MATCHING | the `if (D_800987B0 == 0) {...}` block (family 128 B) | yes | 0 → 7 (128→124 B) | coder3 | left for coder3 |
 | `ovl/st0a/text_80108794.c:1005` | `func_8010B710` | MATCHING | `d = target - cur` and its abs | yes | 0 → 8 (88→84 B) | coder3 | left for coder3 |
 | `ovl/st0a/text_80108794.c:1023` | `func_8010B768` | MATCHING | `d = target - cur` | yes | 0 → 8 (88→84 B) | coder3 | left for coder3 |
 | `ovl/st0a/text_8010F1F0.c:1120` | `func_80111C3C` | MATCHING | nothing: an empty block | yes | 0 → 4 | coder3 | left for coder3 |
-| `ovl/st0a/text_80103168.c:1847` | `func_80106DB0` | MATCHING | the `f56 = (f56 + Bearing_step_yaw(...)) & 0xFFF` update (family 184 B) | yes | 0 → 11 (184→176 B) | coder3 | left for coder3 |
+| `ovl/st0a/text_80103168.c:1847` | `func_80106DB0` | MATCHING | the `f56 = (f56 + func_80031BEC(...)) & 0xFFF` update (family 184 B) | yes | 0 → 11 (184→176 B) | coder3 | left for coder3 |
 | `ovl/st0a/text_80103168.c:1913` | `func_801070B8` | MATCHING | the `if (D_800987B0 == 0) {...}` block (family 128 B) | yes | 0 → 7 (128→124 B) | coder3 | left for coder3 |
-| `ovl/st0d/text_80104C9C.c:1292` | `func_80107764` | MATCHING | the `f56 = (f56 + Bearing_step_yaw(...)) & 0xFFF` update (family 184 B) | yes | 0 → 11 (184→176 B) | coder3 | left for coder3 |
+| `ovl/st0d/text_80104C9C.c:1292` | `func_80107764` | MATCHING | the `f56 = (f56 + func_80031BEC(...)) & 0xFFF` update (family 184 B) | yes | 0 → 11 (184→176 B) | coder3 | left for coder3 |
 | `ovl/st0d/text_80104C9C.c:1358` | `func_80107A6C` | MATCHING | the `if (D_800987B0 == 0) {...}` block (family 128 B) | yes | 0 → 7 (128→124 B) | coder3 | left for coder3 |
 | `main/game_8003BE40.c:1320` | `Actor_action_leap_sideways` | MATCHING | one store `*(s16 *)(rec + 0x48) = vz` | yes | 0 → 4 | coder5,coder6 | left for coder5,coder6 |
 | `main/game_8003BE40.c:1567` | `Actor_action_step_ledge` | MATCHING | an `if` setting record bytes +0x74..0x76 | yes | 0 → 9 | coder5,coder6 | left for coder5,coder6 |

@@ -267,7 +267,7 @@ void Stg_turn_then_walk_to_actor(StgRec *rec) {
         *(StgPos *)(sub + 0xC) = ((StgMove *)target_actor)->pos; /* PS1-layout */
         /* fallthrough */
     case 1:
-        turn = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)(sub + 0xC), rec->f56, rec->f64); /* PS1-layout */
+        turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)(sub + 0xC), rec->f56, rec->f64); /* PS1-layout */
         rec->f56 = (rec->f56 + turn) & 0xFFF;
         if (rec->fA6 == 1) {
             Sound_queue_command(0x10C, 0, 0);
@@ -283,7 +283,7 @@ void Stg_turn_then_walk_to_actor(StgRec *rec) {
         *(StgPos *)(sub + 0xC) = ((StgMove *)target_actor)->pos; /* PS1-layout */
         /* fallthrough */
     case 3:
-        rec->f56 = (rec->f56 + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)(sub + 0xC), rec->f56, rec->f64)) & 0xFFF; /* PS1-layout */
+        rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)(sub + 0xC), rec->f56, rec->f64)) & 0xFFF; /* PS1-layout */
         func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
         if (rec->fA6 == 1) {
             Sound_queue_command(0x10C, 0, 0);

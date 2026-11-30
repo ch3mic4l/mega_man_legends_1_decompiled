@@ -48,7 +48,7 @@ void functest_st0c_Stg_hopper_chase_player(void){
     static const s32 grounds[]={-32769,-32768,-17,-16,-1,0,1,16,17,32767,32768},hits[]={0,0xff,0x100,0x800,0xf00,0x1000,-1,0x200,0x400},turns[]={0,1,-1,0x10000};
     static const u16 flags[]={0,1,0x100,0x1ff,0x200,0xfe00,0xffff,2,4,8,0x10,0x20,0x40,0x80};
     u8 saved[sizeof(StgRec)],initial[sizeof(StgRec)],expected[sizeof(StgRec)];unsigned s,h,g,f,m,v,i,active,e,stage;
-    memcpy(saved,ps1ram+REC,sizeof(saved));ft_hook_Bearing_step_yaw=turn;ft_hook_func_8002FEA4=move;ft_gen_hook=probe;
+    memcpy(saved,ps1ram+REC,sizeof(saved));ft_hook_func_80031BEC=turn;ft_hook_func_8002FEA4=move;ft_gen_hook=probe;
     for(e=0;e<5;e++)for(s=0;s<4;s++)for(h=0;h<5;h++)for(g=0;g<11;g++)for(f=0;f<14;f++)for(m=0;m<9;m++)for(v=0;v<4;v++){
         u32 raw=(u32)grounds[g]&0xffffu; s32 diff;
         if(f>=7 && (e || h!=2 || g!=5 || m || v))continue;
@@ -71,5 +71,5 @@ void functest_st0c_Stg_hopper_chase_player(void){
         memcpy(ps1ram+REC,initial,sizeof(initial));calls=0;st0c__Stg_hopper_chase_player((StgRec *)(ps1ram+REC));
         FT_CHECK(calls==(active?4:0));FT_CHECK(memcmp(ps1ram+REC,expected,sizeof(expected))==0);
     }
-    ft_hook_Bearing_step_yaw=NULL;ft_hook_func_8002FEA4=NULL;ft_gen_hook=NULL;memcpy(ps1ram+REC,saved,sizeof(saved));
+    ft_hook_func_80031BEC=NULL;ft_hook_func_8002FEA4=NULL;ft_gen_hook=NULL;memcpy(ps1ram+REC,saved,sizeof(saved));
 }

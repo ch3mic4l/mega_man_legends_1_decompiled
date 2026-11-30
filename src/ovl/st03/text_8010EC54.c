@@ -356,7 +356,7 @@ void Stg_walker_step(StgRec *obj) {
         }
         break;
     case 10:
-        turn = Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&sub->target, obj->f56, obj->f64);
+        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&sub->target, obj->f56, obj->f64);
         obj->f56 = (obj->f56 + turn) & 0xFFF;
         if ((s16)turn == 0) {
             obj->f09 = obj->f09 + 1;
@@ -1011,7 +1011,7 @@ extern u32 D_8011720C[];
 extern u32 D_80117210[];
 
 /* State 0: state++, f44 = D_8011720A[f0D * 8] and the halfwords at +0xCA, +0xCC, +0xCE = D_80117204/06/08[f0C * 8] (a target point), then falls into state 1.
- * State 1: f56 = (f56 + Bearing_step_yaw(pos, target, f56, D_80117210[f0C * 4])) & 0xFFF, func_8002FEA4(rec, f44, 0, 0); when the squared x/z distance from pos
+ * State 1: f56 = (f56 + func_80031BEC(pos, target, f56, D_80117210[f0C * 4])) & 0xFFF, func_8002FEA4(rec, f44, 0, 0); when the squared x/z distance from pos
  * to the target is below D_8011720C[f0C * 4], state++. States 2 and up do nothing. */
 void Stg_step_forest_script_waypoint(StgRec *rec) {
     s32 dx;
@@ -1031,7 +1031,7 @@ void Stg_step_forest_script_waypoint(StgRec *rec) {
         *(u16 *)((u8 *)rec + 0xCC) = D_80117206[rec->f0C * 8]; /* PS1-layout */
         *(u16 *)((u8 *)rec + 0xCE) = D_80117208[rec->f0C * 8]; /* PS1-layout */
     }
-    rec->f56 = ((u16)rec->f56 + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)((u8 *)rec + 0xCA), rec->f56, D_80117210[rec->f0C * 4])) & 0xFFF; /* PS1-layout */
+    rec->f56 = ((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)((u8 *)rec + 0xCA), rec->f56, D_80117210[rec->f0C * 4])) & 0xFFF; /* PS1-layout */
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
     dx = ((StgMove *)rec)->pos.x - *(s16 *)((u8 *)rec + 0xCA); /* PS1-layout */
     dz = ((StgMove *)rec)->pos.z - *(s16 *)((u8 *)rec + 0xCE); /* PS1-layout */
@@ -1209,7 +1209,7 @@ typedef struct {
 PS1_LAYOUT(St03Cnt, 0xA);
 
 /* Follows a waypoint route (one of two tables, by f0F mask 0x40): steers toward the current point's centre
- * (Bearing_step_yaw), speeds up far from it and slows near it, steps to the next point inside its rectangle and sets the
+ * (func_80031BEC), speeds up far from it and slows near it, steps to the next point inside its rectangle and sets the
  * done flag (mask 0x01 at +0xBC) and stops at the last one; every fourth frame up to 4 trail effects. Also in st04, st06. */
 void Stg_follow_waypoint_route(StgRec *rec) {
     St03Cnt *cnt = (St03Cnt *)((u8 *)rec + 0xBC); /* PS1-layout */
@@ -1250,7 +1250,7 @@ void Stg_follow_waypoint_route(StgRec *rec) {
         D_8011CB18[0].vx = t->x;
         D_8011CB18[0].vy = 0;
         D_8011CB18[0].vz = t->z;
-        turn = Bearing_step_yaw((SVECTOR *)&rec->pos, D_8011CB18, rec->f56, 0x20);
+        turn = func_80031BEC((SVECTOR *)&rec->pos, D_8011CB18, rec->f56, 0x20);
         rec->f48 = turn * 4;
         rec->f58 = ((u32)turn << 0x13) >> 0x14;
         rec->f56 = (rec->f56 + turn) & 0xFFF;

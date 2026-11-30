@@ -5,13 +5,13 @@
  *   - s0 = R, s1 = R + 0x348; v0 = lbu R+0x0A [the state byte]: 0 goes to the start block, 1 straight to the common block, anything else (also 0x80..0xFF) returns with nothing read or written;
  *   - the start block: the byte +0x0A = state + 1 (= 1), the byte +0xAC = 0, the halfword +0x64 = 0x20; then the common block;
  *   - the common block: o = func_80036294(lb R+0x0C) (the object a near-object id names: the id's class picks the pool, its low bits the slot); the 8 bytes at o+0x14 are copied (lwl/lwr, then
- *     swl/swr) to R+0x354 (= s1+0xC); r = Bearing_step_yaw(R+0x14, R+0x354, lh R+0x56, lh R+0x64) (the copy is made BEFORE the call, the halfwords are read before it); then the halfword +0x56 =
+ *     swl/swr) to R+0x354 (= s1+0xC); r = func_80031BEC(R+0x14, R+0x354, lh R+0x56, lh R+0x64) (the copy is made BEFORE the call, the halfwords are read before it); then the halfword +0x56 =
  *     (lhu R+0x56 [read AFTER the call] + r) & 0xFFF.
  * Nothing else is read or written: no global, no scratchpad.
  *
  * Fixtures: a 0x400-byte record at O_REC (and at O_REC + 4: both word-aligned) full of sentinel bytes, the 2 MiB image and the scratchpad filled with a pattern, the position bytes of every pool
  * object the cases name written with values of their own. func_80036294 and Pool_class_of_id are the real ones (the object address of each id is a literal table written by hand from the pools'
- * bases and strides, not computed by the code under test); Bearing_step_yaw is a recording double (wraps.h: the arguments as ps1ram offsets, the 8 bytes each vector argument points at, read at the
+ * bases and strides, not computed by the code under test); func_80031BEC is a recording double (wraps.h: the arguments as ps1ram offsets, the 8 bytes each vector argument points at, read at the
  * call), whose result comes from the case and which, when the case asks, overwrites the halfword +0x56 during the call (a read of +0x56 moved in front of the call shows). The expectation is
  * built by hand from the list above (`expect()`), and the whole 2 MiB and the scratchpad are compared. Cases: every id of `objs` (18 ids across all eight pools, slot 0, the last slots, the ids
  * 0x80..0xFF as negative bytes) x the states 0 and 1 x six (+0x56, +0x64, result, scribble) combinations; every state byte 2..255 (nothing happens, no call); a literal row table (written out
@@ -84,7 +84,7 @@ typedef struct {
     u8 id;         /* the byte at +0x0C (read as a signed byte) */
     u16 f56;
     u16 f64;
-    s32 ret;       /* what Bearing_step_yaw returns */
+    s32 ret;       /* what func_80031BEC returns */
     int scribble;  /* 1: the double overwrites +0x56 with `scr` during the call */
     u16 scr;
     u32 obj;       /* the offset of the object the id names (0 if none is expected to be read) */
@@ -296,7 +296,7 @@ void functest_st03_Stg_face_near_obj_step(void) {
     u32 r, b, o, s, k;
     Case c;
 
-    ft_hook_Bearing_step_yaw = h_turn;
+    ft_hook_func_80031BEC = h_turn;
 
     for (r = 0; r < sizeof rows / sizeof rows[0]; r++) {
         const Row *w = &rows[r];
@@ -380,7 +380,7 @@ void functest_st03_Stg_face_near_obj_step(void) {
     g_scratch[0x10] ^= 1;
     FT_CHECK(image_ok());
 
-    ft_hook_Bearing_step_yaw = NULL;
+    ft_hook_func_80031BEC = NULL;
     memset(ps1ram, 0, PS1_RAM_SIZE);
     memset(g_scratch, 0, PS1_SCRATCH_SIZE);
 }

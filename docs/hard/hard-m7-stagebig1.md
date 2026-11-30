@@ -82,7 +82,7 @@ type, is the D7 device; all three copies stay FUNCTIONAL.
 Both twins take one new FUNCTIONAL body (functest `st05_func_80115430` kept, 4,299 checks, both twins): 57 → 44 lines
 (`func_80115430`, 944/948 B, score 948) and 57 → 46 lines (`func_801157E4`, score 958). Changes: no `next` row local
 (the row is read again through `PS1_P(St05WalkRow, route->current)` after `current` moves, as the target reloads it)
-and the heading read into a local before the `Bearing_step_yaw` call. What is left is register allocation and the
+and the heading read into a local before the `func_80031BEC` call. What is left is register allocation and the
 order of the case 2 loads. Closer forms found, not adopted:
 - 39 lines, score 218: a `no_link` local holding the "no link" constant across the case 2 test, plus an `old_dir`
   temporary carried across the `route->direction` store. The carry temp is refused (11-02 ruling).
@@ -145,7 +145,7 @@ Lines off on the base tree (census above); none had a by-hand pass this round.
 6. 1328 B (st0a `func_801099DC` + 3 copies): 239 lines, 1172/1328.
    **stagebig2 r1: MATCH** in all four copies (committed 8e5e68651, naming 0cb894fbd; functest `st0a_func_801099DC`
    21145 checks PASS). What fixed it: the turn calls pass `(SVECTOR *)&actor->pos` and the player's `pos` straight to
-   `Bearing_step_yaw` (no helper), mode 1 sets `turn = 0` in an if/else, and `turn` / `side` are `s16` (the asm
+   `func_80031BEC` (no helper), mode 1 sets `turn = 0` in an if/else, and `turn` / `side` are `s16` (the asm
    sign-extends each result). Permuter not needed.
 7. 804 B (st0a `func_8010A02C` + 3 copies): 255 lines, 1248/804.
    **stagebig2 r1: MATCH** in all four copies (committed dabee1bae, lint fixes 944bbb804, naming b60a4d027; functest

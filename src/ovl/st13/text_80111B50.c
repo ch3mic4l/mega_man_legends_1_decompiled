@@ -541,7 +541,7 @@ void Stg_actor4e0_chase_player(StgRec *obj) {
             obj->fAC = obj->fAD;
             break;
         }
-        turn = Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, 0x20);
+        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, 0x20);
         obj->f66 = turn;
         obj->f56 = (obj->f56 + turn) & 0xFFF;
         func_8002FEA4((u8 *)obj, 0x100, 0, 0);
@@ -901,7 +901,7 @@ void Stg_actor4e0_turn_to_player(StgRec *rec) {
     case 0:
         rec->state = 1;
         rec->fAC = 4;
-        rec->f66 = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x800) >> 4;
+        rec->f66 = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x800) >> 4;
         sub->timer = 0x10;
         sub->f08 = 0;
         /* fall through */
@@ -934,7 +934,7 @@ void Stg_actor4e0_hop_to_player(StgRec *rec) {
     case 0:
         rec->state = 1;
         rec->fAC = 7;
-        rec->f66 = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x800) >> 4;
+        rec->f66 = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x800) >> 4;
         rec->f46 = -0x200;
         rec->f4E = 0x40;
         sub->timer = 0x10;
@@ -992,7 +992,7 @@ void Stg_actor4e0_return_to_area(StgRec *rec) {
     case 1:
         tab->f04--;
         if (tab->f04 >= 0) {
-            rec->f56 = (rec->f56 + Bearing_step_yaw((SVECTOR *)&rec->pos, D_80118D2C, rec->f56, 0x80)) & 0xFFF;
+            rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, D_80118D2C, rec->f56, 0x80)) & 0xFFF;
             return;
         }
         rec->state = 2;
@@ -1001,7 +1001,7 @@ void Stg_actor4e0_return_to_area(StgRec *rec) {
         tab->f04 = 0x12C;
         /* fallthrough */
     case 2:
-        rec->f56 = (rec->f56 + Bearing_step_yaw((SVECTOR *)&rec->pos, D_80118D2C, rec->f56, 0x20)) & 0xFFF;
+        rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, D_80118D2C, rec->f56, 0x20)) & 0xFFF;
         func_8002FEA4((u8 *)rec, 0x70, 0, 0);
         func_8004B414((u8 *)rec);
         if (rec->fA6 != 0) {

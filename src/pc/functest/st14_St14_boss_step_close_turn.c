@@ -56,10 +56,10 @@ void functest_st14_St14_boss_step_close_turn(void) {
     static const s32 hits[]={0,1,-1}, deltas[]={0,1,-1,0x12345678};
     static const u32 distances[]={0,0x15F90,0x15F91,0xFFFFFFFFu}, counters[]={0,0x5FF,0x600,0x601,0xFFFFFFFFu};
     static const u16 timers[]={0,1,0xFFFF}; static const u8 frames[]={0,11,12,13,41,42,43,255};
-    u8 saved[SIZE]; FtGenHook *old=ft_gen_hook,*oldfx=ft_hook_debris; FtTurn *oldturn=ft_hook_Bearing_step_yaw;
+    u8 saved[SIZE]; FtGenHook *old=ft_gen_hook,*oldfx=ft_hook_debris; FtTurn *oldturn=ft_hook_func_80031BEC;
     FtMove *oldmove=ft_hook_func_8002FEA4; FtSound *oldsound=ft_hook_func_8001A050;
     unsigned h,c,n,d,m,p,k,i;
-    memcpy(saved,ps1ram+BASE,SIZE); ft_gen_hook=hook; ft_hook_debris=hook; ft_hook_Bearing_step_yaw=turn; ft_hook_func_8002FEA4=move; ft_hook_func_8001A050=sound;
+    memcpy(saved,ps1ram+BASE,SIZE); ft_gen_hook=hook; ft_hook_debris=hook; ft_hook_func_80031BEC=turn; ft_hook_func_8002FEA4=move; ft_hook_func_8001A050=sound;
     for(h=0;h<3;h++) for(c=0;c<5;c++) for(n=0;n<3;n++) for(d=0;d<4;d++) for(m=0;m<3;m++) for(p=0;p<3;p++) for(k=0;k<8;k++) {
         unsigned seed=h+c+n+d+m+p+k;
         for(i=0;i<SIZE;i++) expected[i]=(u8)(i*43+seed*31+(i>>3));
@@ -67,5 +67,5 @@ void functest_st14_St14_boss_step_close_turn(void) {
         memcpy(ps1ram+BASE,expected,SIZE); count=seen=0; model(); st14__St14_boss_step_close_turn((StgRec *)(ps1ram + BASE));
         FT_CHECK(seen==count && memcmp(ps1ram+BASE,expected,SIZE)==0);
     }
-    ft_gen_hook=old; ft_hook_debris=oldfx; ft_hook_Bearing_step_yaw=oldturn; ft_hook_func_8002FEA4=oldmove; ft_hook_func_8001A050=oldsound; memcpy(ps1ram+BASE,saved,SIZE);
+    ft_gen_hook=old; ft_hook_debris=oldfx; ft_hook_func_80031BEC=oldturn; ft_hook_func_8002FEA4=oldmove; ft_hook_func_8001A050=oldsound; memcpy(ps1ram+BASE,saved,SIZE);
 }

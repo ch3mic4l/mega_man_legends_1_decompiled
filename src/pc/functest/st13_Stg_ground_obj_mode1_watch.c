@@ -34,7 +34,7 @@ void functest_st13_Stg_ground_obj_mode1_watch(void){
     static const s16 headings[]={-32768,-1,0,4095,32767};
     static const s32 deltas[]={-32769,-64,0,64,65535};
     u8 saved[SIZE];unsigned v,d,r,f,a,h,s,i;
-    memcpy(saved,ps1ram+BASE,SIZE);ft_hook_solsw105=hook;ft_hook_Bearing_step_yaw=turn;
+    memcpy(saved,ps1ram+BASE,SIZE);ft_hook_solsw105=hook;ft_hook_func_80031BEC=turn;
     for(v=0;v<3;v++)for(d=0;d<4;d++)for(r=0;r<8;r++)for(f=0;f<4;f++)for(a=0;a<4;a++)for(h=0;h<5;h++)for(s=0;s<6;s++){
         unsigned want=variants[v]?1:0; s32 low=((u8)responses[r]<128?(s32)(u8)responses[r]:(s32)(u8)responses[r]-256);
         for(i=0;i<SIZE;i++)expected[i]=(u8)(i*37+r+d);
@@ -49,5 +49,5 @@ void functest_st13_Stg_ground_obj_mode1_watch(void){
         }
         FT_CHECK(calls==want);observe();
     }
-    ft_hook_solsw105=NULL;ft_hook_Bearing_step_yaw=NULL;memcpy(ps1ram+BASE,saved,SIZE);
+    ft_hook_solsw105=NULL;ft_hook_func_80031BEC=NULL;memcpy(ps1ram+BASE,saved,SIZE);
 }

@@ -1136,7 +1136,7 @@ void Stg_step_police_car_scene(StgRec *record) {
         if (player_y != func_80048E6C((u8 *)player)) {
             break;
         }
-        turn_delta = Bearing_step_yaw((SVECTOR *)&player->pos, (SVECTOR *)D_801164DC, player->rot.y, 0x20); /* PS1-layout */
+        turn_delta = func_80031BEC((SVECTOR *)&player->pos, (SVECTOR *)D_801164DC, player->rot.y, 0x20); /* PS1-layout */
         if (((u32)turn_delta << 16) == 0) {
             player->f448 = 0x30;
             controller->f06++;
@@ -1670,7 +1670,7 @@ void Stg_step_citizens_card_scene(StgRec *record) {
         break;
     case 15:
         first_actor = PS1_P(u8, D_8011CB30[0]);
-        turn_delta = Bearing_step_yaw((SVECTOR *)&player->savedPos, (SVECTOR *)(first_actor + 0x14), player->savedRot.y, 0x50); /* PS1-layout */
+        turn_delta = func_80031BEC((SVECTOR *)&player->savedPos, (SVECTOR *)(first_actor + 0x14), player->savedRot.y, 0x50); /* PS1-layout */
         D_8011CA84 = turn_delta;
         player->savedRot.y = (player->savedRot.y + turn_delta) & 0xFFF;
         Player_move_saved_position(player, 0x200, 0, 0);
@@ -1845,7 +1845,7 @@ void Stg_step_officer_scene(StgRec *record) {
         }
         break;
     case 6:
-        turn_delta = Bearing_step_yaw((SVECTOR *)&player->savedPos, (SVECTOR *)((u8 *)actor + 0x14), player->savedRot.y, 0x20); /* PS1-layout */
+        turn_delta = func_80031BEC((SVECTOR *)&player->savedPos, (SVECTOR *)((u8 *)actor + 0x14), player->savedRot.y, 0x20); /* PS1-layout */
         player->savedRot.y = (player->savedRot.y + turn_delta) & 0xFFF;
         if (((u32)turn_delta << 16) == 0) {
             player->f448 = 0x31;
