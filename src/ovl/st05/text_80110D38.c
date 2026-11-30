@@ -219,7 +219,7 @@ extern StgEnt8 D_801309BC[];
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
 void Stg_bind_window_node_to_tile(void);
-extern u32 Stg_area_scene_handlers[], D_80130930[];
+extern u32 St05_area_scene_handlers[], D_80130930[];
 extern TitleCtl D_800989F8;
 /* Run the handler the current entry D_800C1B61 selects on the title controller: from the stage's own table while the scene
  * flag 0x1FF is clear (a stage byte of 0xB sets the flag instead), then from the table the stage byte D_800C1B62 selects
@@ -260,7 +260,7 @@ s32 St05_reset_title_scenario_set_flag_1FF(TitleCtl *c);
  * A full pool skips the object. */
 u8 *Pool_take_classE0_object(void);
 void Stg_roamer_clear_flag_02(StgRec *arg0);
-extern u32 Stg_hopper_handlers[];
+extern u32 St05_hopper_handlers[];
 void Stg_run_state_clear_f35C(ObjHdr *h);
 void Stg_actor_shadow_release(StgRec *h);
 extern u32 St05_scene_cue_actor_handlers[];
@@ -286,10 +286,10 @@ void Chase_init(u8 *, u8, u32);
 void St05_init_variant_actor(StgRec *arg0);
 void St05_defer_record_3C0_free_C644(StgRec *h);
 void St05_steer_with_ground_limit(StgRec *arg0);
-extern u32 Stg_near_actor_handlers[];
+extern u32 St05_near_actor_handlers[];
 void Stg_near_actor_run(ObjHdr *arg0);
 void Stg_near_actor_release(StgRec *arg0);
-extern u32 Stg_idle_state_handlers[];
+extern u32 St05_idle_state_handlers[];
 void Stg_idle_run(StgRec *arg0);
 extern u8 D_80131128[][16];
 s32 func_8010FCC8(s32);
@@ -298,7 +298,7 @@ s32 Stg_near_action_anim(s32);
 void Stg_idle_wait(StgRec *arg0);
 void Stg_idle_action_end(StgRec *arg0);
 void Stg_idle_anim_wait(StgRec *arg0);
-extern u32 Stg_near_mode1_state_handlers[];
+extern u32 St05_near_mode1_state_handlers[];
 void Stg_near_mode1_run(StgRec *arg0);
 void Stg_near_mode1_begin(StgRec *arg0);
 extern u8 D_801311D4[][16];
@@ -317,7 +317,7 @@ void Stg_near_mode1_action_wait(StgRec *arg0);
 void Stg_near_mode1_turn_home(StgRec *arg0);
 void Stg_near_mode1_blocked_wait(StgRec *arg0);
 void Stg_near_mode1_anim_wait(StgRec *arg0);
-extern u32 Stg_near_mode2_state_handlers[];
+extern u32 St05_near_mode2_state_handlers[];
 void Stg_near_mode2_run(StgRec *arg0);
 void Stg_near_mode2_begin(StgRec *arg0);
 extern u8 D_80131230[][16];
@@ -326,14 +326,14 @@ void Stg_near_mode2_pick(StgRec *arg0);
 void Stg_near_mode2_wait(StgRec *arg0);
 void Stg_near_mode2_turn_around(StgRec *arg0);
 void Stg_near_mode2_blocked_wait(StgRec *arg0);
-extern u32 Stg_wander_state_handlers[];
+extern u32 St05_wander_state_handlers[];
 void Stg_wander_run(StgRec *arg0);
 void Stg_wander_init(StgRec *arg0);
 void Stg_wander_wait(StgRec *arg0);
 void Stg_wander_circle(StgRec *arg0);
 void Stg_wander_turn(StgRec *arg0);
 void Stg_wander_turn_away(StgRec *arg0);
-extern u32 Stg_near_mode4_step_handlers[];
+extern u32 St05_near_mode4_step_handlers[];
 void Stg_near_mode4_run(StgRec *arg0);
 void func_80063BC8(s32, s32, s32, s32);
 void Stg_near_mode4_face_begin(StgRec *arg0);
@@ -342,17 +342,17 @@ void Stg_near_mode4_face_track(StgRec *arg0);
 void Stg_near_mode4_face_anim_wait(StgRec *arg0);
 u8 Stg_near_face_skip_turn_back(StgRec *);
 void Stg_near_mode4_face_end(StgRec *arg0);
-extern u32 Stg_near_mode5_step_handlers[];
+extern u32 St05_near_mode5_step_handlers[];
 void Stg_near_mode5_run(StgRec *arg0);
 void Stg_near_mode5_face_begin(StgRec *arg0);
 void Stg_near_mode5_face_track(StgRec *arg0);
 void Stg_near_mode5_face_end(StgRec *arg0);
-extern u32 Stg_near_mode6_step_handlers[];
+extern u32 St05_near_mode6_step_handlers[];
 void Stg_near_mode6_run(StgRec *arg0);
 void Stg_near_mode6_begin(StgRec *arg0);
 void Stg_near_mode6_behind_wait(StgRec *arg0);
 void Stg_near_mode6_behind_end(StgRec *arg0);
-extern u32 Stg_near_mode7_step_handlers[];
+extern u32 St05_near_mode7_step_handlers[];
 void Stg_near_mode7_run(StgRec *arg0);
 u32 func_8003A13C(void);
 void Stg_near_mode7_request_post(StgRec *arg0);
@@ -362,7 +362,7 @@ void Stg_near_mode7_play_wait(StgRec *arg0);
 extern u8 D_800B51B9;
 extern u8 D_800B51BA;
 void Stg_near_mode7_face_end(StgRec *arg0);
-extern u32 Stg_near_mode8_step_handlers[];
+extern u32 St05_near_mode8_step_handlers[];
 void Stg_near_mode8_run(StgRec *arg0);
 void Stg_near_mode8_face_begin(StgRec *arg0);
 void Stg_near_mode8_face_track(StgRec *arg0);
@@ -397,7 +397,7 @@ void St05_step_scene_actor_vertical_coast(StgRec *arg0, StgRec *arg1, StgCnt *ar
 void St05_init_mode_actor_anim_9(StgRec *arg0);
 void func_80110A00(StgRec *arg0);
 void St05_defer_class40_free_0B78(StgRec *arg0);
-extern u32 Stg_actor_slot_handlers[];
+extern u32 St05_actor_slot_handlers[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_actor_slot_run(ObjHdr *h);
 void Stg_npc_pick_mode_by_distance(u8 *);
@@ -565,8 +565,8 @@ s32 Stg_talk_npc_wait_select(StgRec *);
  * (f56) toward the player and, once the step is 0 and func_8003A13C returns 0, calls func_80053A08(0, 0x2A) and func_800322A8(rec, 8, 0), phase 3 waits
  * for bit 27 of D_80098A58 to clear and calls Camera_move_end_scene_restore, and phase 4 waits for func_8003A13C to return 0, then clears bit 6 of the
  * player's fBD, sets bit 1 of its f00 and returns to phase 1. Every call ends with func_80051B68(rec, 1, -1, 0).
- * unused_context (the handler table Stg_actor_slot_handlers's second argument) is unused.
- * Slot 1 of the two-entry actor handler table Stg_actor_slot_handlers. */
+ * unused_context (the handler table St05_actor_slot_handlers's second argument) is unused.
+ * Slot 1 of the two-entry actor handler table St05_actor_slot_handlers. */
 void Stg_talk_npc_step(StgRec *obj, s32 *unused_context) {
     PL_WORK *pl;
     s32 turn;
@@ -784,18 +784,18 @@ void Stg_step_tilt_and_vertical_speed(StgRec *obj) {
     Actor_pose_build_yxz((u8 *) obj);
 }
 
-extern u32 Stg_npc_rise_away_handlers[];
+extern u32 St05_npc_rise_away_handlers[];
 /* Per-frame entry of the rise-away NPC: copies pos, fix and rot to pos2, fix2 and rot2, then runs state f08 of its
- * table Stg_npc_rise_away_handlers (slot 0 Stg_npc_rise_away_init, slot 1 Stg_npc_rise_away_step). */
+ * table St05_npc_rise_away_handlers (slot 0 Stg_npc_rise_away_init, slot 1 Stg_npc_rise_away_step). */
 void Stg_npc_rise_away_run(StgRec *obj) {
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    PS1_FN(StgFn, Stg_npc_rise_away_handlers[obj->f08])(obj);
+    PS1_FN(StgFn, St05_npc_rise_away_handlers[obj->f08])(obj);
 }
 
 /* Stg_talk_npc_setup, func_800322A8(rec, 3, rand() & 3), Stg_set_slot01_flags(rec, 1), Stg_set_slot2_flag(rec, 0), f08++, f46 = -0x10, f74 = 1, pos.y -= 0x50, f20 = pos.y << 16, func_8001A050(0x109, pos).
- * Slot 0 of the rise-away actor's two-entry state table Stg_npc_rise_away_handlers (slot 1 Stg_npc_rise_away_step): starts it 0x50 up and rising, with the take-off sound 0x109. */
+ * Slot 0 of the rise-away actor's two-entry state table St05_npc_rise_away_handlers (slot 1 Stg_npc_rise_away_step): starts it 0x50 up and rising, with the take-off sound 0x109. */
 void Stg_npc_rise_away_init(StgRec *obj) {
     u16 y;
     u8 next_step; /* codegen: a byte copy of f08 + 1 (addiu, then sb); an s32 or u32 local changes 8 lines */
@@ -815,7 +815,7 @@ void Stg_npc_rise_away_init(StgRec *obj) {
 }
 
 /* func_80031824 when pos.y < func_80048E6C(rec) - 0x7D0; f46 -= 0x10; func_80032488 unless Stg_npc_move_or_free(rec, &hit) returns nonzero.
- * Slot 1 of the rise-away actor's two-entry state table Stg_npc_rise_away_handlers (slot 0 Stg_npc_rise_away_init): speeds the rise up by 0x10 a frame and frees the record 0x7D0 above the ground. */
+ * Slot 1 of the rise-away actor's two-entry state table St05_npc_rise_away_handlers (slot 0 Stg_npc_rise_away_init): speeds the rise up by 0x10 a frame and frees the record 0x7D0 above the ground. */
 void Stg_npc_rise_away_step(StgRec *rec) {
     u32 query_value;
     u32 height_limit;
@@ -833,12 +833,12 @@ void Stg_npc_rise_away_step(StgRec *rec) {
     }
 }
 
-extern u32 Stg_actor_and_companion_handlers[];
+extern u32 St05_actor_and_companion_handlers[];
 extern MATRIX D_80137E90, D_80137EB0, D_80137ED0, D_80137EF0, D_80137F10;
 s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
 
 /* Entry of the dispatch table D_8012D95C: the per-frame step of a stage object with the sub-record at +0x328 (St05Rec328) and a companion object. It runs the object's mode
- * routine Stg_actor_and_companion_handlers[f08] (also once ahead of the first frame, when the mode is 0: the set-up St05_init_near_object_with_companion), keeps the position pairs (+0x14 -> +0x2C, +0x1C.. -> +0x34..,
+ * routine St05_actor_and_companion_handlers[f08] (also once ahead of the first frame, when the mode is 0: the set-up St05_init_near_object_with_companion), keeps the position pairs (+0x14 -> +0x2C, +0x1C.. -> +0x34..,
  * +0x54 -> +0x5C) as the "previous frame" values, sets the colour f15E to 0x4210 (0x7FFF for one frame when bit 1 of f0F was set) and the sub-record's f2 to a random number.
  * With bit 5 of the sub-record's flags the object follows the near-object entry at sub-record +0x34 (its position +0x180 and its heading change). After the mode routine it
  * animates (Actor_anim_select_no_yaw_pose when the animation byte fAC changed, else Actor_anim_step_pose). Bit 2 of the flags turns two of the parts (the angles at the scratchpad words 0x120 + 8 * n for
@@ -852,7 +852,7 @@ void Stg_update_actor_and_companion(ObjHdr *header) {
     St05Rec328 *work;
 
     if (actor->f08 == 0) {
-        PS1_FN(StgFn, Stg_actor_and_companion_handlers[0])(actor);
+        PS1_FN(StgFn, St05_actor_and_companion_handlers[0])(actor);
     }
     actor->fAD = actor->fAC;
     ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
@@ -874,7 +874,7 @@ void Stg_update_actor_and_companion(ObjHdr *header) {
         actor->f24 = (u32)actor->pos.z << 16;
         actor->f56 = (actor->f56 + (PS1_P(StgRec, work->f34)->f56 - PS1_P(StgRec, work->f34)->f5E)) & 0xFFF;
     }
-    PS1_FN(StgFn, Stg_actor_and_companion_handlers[actor->f08])(actor);
+    PS1_FN(StgFn, St05_actor_and_companion_handlers[actor->f08])(actor);
     if (actor->fAD != *(u8 *)&actor->fAC) {
         Actor_anim_select_no_yaw_pose((u8 *)actor, *(u8 *)&actor->fAC, 0);
     } else {

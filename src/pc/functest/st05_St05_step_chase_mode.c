@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
 /* Test of the selection of the sub-states of the sub-state table D_80131398 of a stage object with the sub-record at +0x328 (src/ovl/st05/text_80111F80.c; the C symbols of the PC build are
- * st05__St05_step_chase_mode and st05__St05_step_attack_mode_reset): the mode table Stg_actor_and_companion_handlers entry 1 (St05_step_chase_mode, which hands the sub-state over) and entry 5 (St05_step_attack_mode_reset, which always goes back to
+ * st05__St05_step_chase_mode and st05__St05_step_attack_mode_reset): the mode table St05_actor_and_companion_handlers entry 1 (St05_step_chase_mode, which hands the sub-state over) and entry 5 (St05_step_attack_mode_reset, which always goes back to
  * sub-state 1). The sub-states 2 (Stg_step_companion_throw), 6 (Stg_step_tracking_fire) and, in the overlay's C, 7 and 8 (Stg_step_aimed_signal, Stg_step_aimed_companion_release) are reached by no run of the game the T9z cases drive, so
  * this test sets the object state by hand and checks which handler is selected and what the dispatcher does with the sub-record afterwards. The asm is St05_step_chase_mode.s and St05_step_attack_mode_reset.s of
  * the matching build's split (the jump table jtbl_80100434):
@@ -39,7 +39,7 @@
 void st05__St05_step_chase_mode(StgRec *obj);
 void st05__St05_step_attack_mode_reset(StgRec *obj);
 
-/* the targets have the production types (ovl/st05obj.h) and the dispatch type of the mode table Stg_actor_and_companion_handlers */
+/* the targets have the production types (ovl/st05obj.h) and the dispatch type of the mode table St05_actor_and_companion_handlers */
 _Static_assert(FT_SAME_TYPE(st05__St05_step_chase_mode, St05_step_chase_mode), "st05__St05_step_chase_mode vs St05_step_chase_mode");
 _Static_assert(FT_SAME_TYPE(st05__St05_step_attack_mode_reset, St05_step_attack_mode_reset), "st05__St05_step_attack_mode_reset vs St05_step_attack_mode_reset");
 _Static_assert(FT_SAME_TYPE(st05__St05_step_chase_mode, StgFn), "st05__St05_step_chase_mode vs StgFn");

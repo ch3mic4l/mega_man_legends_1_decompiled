@@ -225,7 +225,7 @@ extern StgEnt8 D_801309BC[];
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
 void Stg_bind_window_node_to_tile(void);
-extern u32 Stg_area_scene_handlers[], D_80130930[];
+extern u32 St05_area_scene_handlers[], D_80130930[];
 extern TitleCtl D_800989F8;
 /* Run the handler the current entry D_800C1B61 selects on the title controller: from the stage's own table while the scene
  * flag 0x1FF is clear (a stage byte of 0xB sets the flag instead), then from the table the stage byte D_800C1B62 selects
@@ -266,7 +266,7 @@ s32 St05_reset_title_scenario_set_flag_1FF(TitleCtl *c);
  * A full pool skips the object. */
 u8 *Pool_take_classE0_object(void);
 void Stg_roamer_clear_flag_02(StgRec *arg0);
-extern u32 Stg_hopper_handlers[];
+extern u32 St05_hopper_handlers[];
 void Stg_run_state_clear_f35C(ObjHdr *h);
 void Stg_actor_shadow_release(StgRec *h);
 extern u32 St05_scene_cue_actor_handlers[];
@@ -293,10 +293,10 @@ extern u8 D_8013227C[];
 void St05_init_variant_actor(StgRec *arg0);
 void St05_defer_record_3C0_free_C644(StgRec *h);
 void St05_steer_with_ground_limit(StgRec *arg0);
-extern u32 Stg_near_actor_handlers[];
+extern u32 St05_near_actor_handlers[];
 void Stg_near_actor_run(ObjHdr *arg0);
 void Stg_near_actor_release(StgRec *arg0);
-extern u32 Stg_idle_state_handlers[];
+extern u32 St05_idle_state_handlers[];
 void Stg_idle_run(StgRec *arg0);
 extern u8 D_80131128[][16];
 s32 func_8010FCC8(s32);
@@ -305,7 +305,7 @@ s32 Stg_near_action_anim(s32);
 void Stg_idle_wait(StgRec *arg0);
 void Stg_idle_action_end(StgRec *arg0);
 void Stg_idle_anim_wait(StgRec *arg0);
-extern u32 Stg_near_mode1_state_handlers[];
+extern u32 St05_near_mode1_state_handlers[];
 void Stg_near_mode1_run(StgRec *arg0);
 void Stg_near_mode1_begin(StgRec *arg0);
 extern u8 D_801311D4[][16];
@@ -324,7 +324,7 @@ void Stg_near_mode1_action_wait(StgRec *arg0);
 void Stg_near_mode1_turn_home(StgRec *arg0);
 void Stg_near_mode1_blocked_wait(StgRec *arg0);
 void Stg_near_mode1_anim_wait(StgRec *arg0);
-extern u32 Stg_near_mode2_state_handlers[];
+extern u32 St05_near_mode2_state_handlers[];
 void Stg_near_mode2_run(StgRec *arg0);
 void Stg_near_mode2_begin(StgRec *arg0);
 extern u8 D_80131230[][16];
@@ -333,14 +333,14 @@ void Stg_near_mode2_pick(StgRec *arg0);
 void Stg_near_mode2_wait(StgRec *arg0);
 void Stg_near_mode2_turn_around(StgRec *arg0);
 void Stg_near_mode2_blocked_wait(StgRec *arg0);
-extern u32 Stg_wander_state_handlers[];
+extern u32 St05_wander_state_handlers[];
 void Stg_wander_run(StgRec *arg0);
 void Stg_wander_init(StgRec *arg0);
 void Stg_wander_wait(StgRec *arg0);
 void Stg_wander_circle(StgRec *arg0);
 void Stg_wander_turn(StgRec *arg0);
 void Stg_wander_turn_away(StgRec *arg0);
-extern u32 Stg_near_mode4_step_handlers[];
+extern u32 St05_near_mode4_step_handlers[];
 void Stg_near_mode4_run(StgRec *arg0);
 void func_80063BC8(s32, s32, s32, s32);
 void Stg_near_mode4_face_begin(StgRec *arg0);
@@ -349,17 +349,17 @@ void Stg_near_mode4_face_track(StgRec *arg0);
 void Stg_near_mode4_face_anim_wait(StgRec *arg0);
 u8 Stg_near_face_skip_turn_back(StgRec *);
 void Stg_near_mode4_face_end(StgRec *arg0);
-extern u32 Stg_near_mode5_step_handlers[];
+extern u32 St05_near_mode5_step_handlers[];
 void Stg_near_mode5_run(StgRec *arg0);
 void Stg_near_mode5_face_begin(StgRec *arg0);
 void Stg_near_mode5_face_track(StgRec *arg0);
 void Stg_near_mode5_face_end(StgRec *arg0);
-extern u32 Stg_near_mode6_step_handlers[];
+extern u32 St05_near_mode6_step_handlers[];
 void Stg_near_mode6_run(StgRec *arg0);
 void Stg_near_mode6_begin(StgRec *arg0);
 void Stg_near_mode6_behind_wait(StgRec *arg0);
 void Stg_near_mode6_behind_end(StgRec *arg0);
-extern u32 Stg_near_mode7_step_handlers[];
+extern u32 St05_near_mode7_step_handlers[];
 void Stg_near_mode7_run(StgRec *arg0);
 u32 func_8003A13C(void);
 void Stg_near_mode7_request_post(StgRec *arg0);
@@ -369,7 +369,7 @@ void Stg_near_mode7_play_wait(StgRec *arg0);
 extern u8 D_800B51B9;
 extern u8 D_800B51BA;
 void Stg_near_mode7_face_end(StgRec *arg0);
-extern u32 Stg_near_mode8_step_handlers[];
+extern u32 St05_near_mode8_step_handlers[];
 void Stg_near_mode8_run(StgRec *arg0);
 void Stg_near_mode8_face_begin(StgRec *arg0);
 void Stg_near_mode8_face_track(StgRec *arg0);
@@ -405,15 +405,15 @@ void St05_step_scene_actor_vertical_coast(StgRec *arg0, StgRec *arg1, StgCnt *ar
 void St05_init_mode_actor_anim_9(StgRec *arg0);
 void func_80110A00(StgRec *arg0);
 void St05_defer_class40_free_0B78(StgRec *arg0);
-extern u32 Stg_actor_slot_handlers[];
+extern u32 St05_actor_slot_handlers[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_actor_slot_run(ObjHdr *h);
 void Stg_set_slot2_flag(u8 *arg0, u8 arg1);
 void Stg_set_slot01_flags(u8 *arg0, u8 arg1);
-extern u32 Stg_npc_rise_away_handlers[];
+extern u32 St05_npc_rise_away_handlers[];
 void Stg_npc_rise_away_run(StgRec *arg0);
 void St05_free_actor_and_companion(StgRec *arg0);
-extern u32 Stg_paired_actor_mode_handlers[];
+extern u32 St05_paired_actor_mode_handlers[];
 void Stg_step_paired_actor_state_a(StgRec *arg0);
 void Stg_step_paired_actor_state_b(StgRec *arg0);
 void St05_step_paired_actor_wait_60_frames(StgRec *arg0);
@@ -425,7 +425,7 @@ extern u16 D_8013179C[];
 void St05_step_actor_brake_forward(StgRec *arg0);
 void St05_step_actor_brake_reverse(StgRec *arg0);
 void St05_step_actor_halt_then_wait_companion(StgRec *r);
-extern u32 Stg_leash_obj_handlers[];
+extern u32 St05_leash_obj_handlers[];
 typedef void StgFnW(StgRec *, u32);
 void Stg_leash_obj_wander(StgRec *arg0);
 void Stg_leash_obj_release(StgRec *arg0);
@@ -866,7 +866,7 @@ s32 St05_append_attack_near_objects(StgRec *arg0);
 /* The per-frame step of a stage object of the St05_attack_actor_shadow_handlers mode table (the twin of St05_actor_shadow_step for St05_shadow_actor_mode_handlers): the previous-frame copies (the animation +0xAD, the position, fixed position and rotation), the 14
  * halfwords at +0x186 (stride 8) set to 0x4210, a random halfword and the square root of +0x80 in the sub-record at +0x440, the mode handler St05_attack_actor_shadow_handlers[f08], the animation start (func_80032488, or func_800322A8 with the
  * new animation), the effect St05_append_attack_near_objects with sub flag 8, the window of D_801319D4 the player (+0xEC, 0..16) and the object (+0xED, 0..3) stand in, and with sub flags 0x100 and 0x80 the shadow draws
- * (Shadow_queue_at_ground) at the f180 vectors 0 and 3, 6, 9, 12 lifted by 0x1E0 and 0xA0. Reached after a poke (f09 := 4, f0A := 0 on a Stg_floater_mode_handlers object, T9zk): Actor_step_pool_40's object loop then runs it for another record. */
+ * (Shadow_queue_at_ground) at the f180 vectors 0 and 3, 6, 9, 12 lifted by 0x1E0 and 0xA0. Reached after a poke (f09 := 4, f0A := 0 on a St05_floater_mode_handlers object, T9zk): Actor_step_pool_40's object loop then runs it for another record. */
 /* ObjCall handler (objhdr.h): the slot loop of Actor_step_pool_40 calls it with the record as an ObjHdr. */
 /* FAKEMATCH(D7): the raw +0x440 sub-record address is formed at entry and held across the rand, SquareRoot0, handler, animation and effect calls (early address retained across calls, refused 2026-10-26) */
 void St05_step_attack_actor_shadow(ObjHdr *h) {
@@ -2965,7 +2965,7 @@ typedef struct {
 } StgAnimBlk;
 PS1_LAYOUT(StgAnimBlk, 0x16);
 
-extern u32 Stg_animation_block_handlers[];
+extern u32 St05_animation_block_handlers[];
 extern u32 D_80137F80;
 extern u32 D_80137F88;
 
@@ -3001,7 +3001,7 @@ void Stg_step_animation_block(ObjHdr *header) {
     animation->f12 = animation->f10;
     D_80137F88 = D_80137F80;
     D_80137F8C = D_80137F84;
-    PS1_FN(StgFn, Stg_animation_block_handlers[obj->f08])(obj);
+    PS1_FN(StgFn, St05_animation_block_handlers[obj->f08])(obj);
     previous_animation = obj->fAD;
     current_animation = *(u8 *)&obj->fAC;
     if (previous_animation != current_animation) {
@@ -3050,7 +3050,7 @@ void Stg_init_animation_block(StgRec *rec) {
 void St05_step_animation_block_cue(StgRec *arg0);
 extern u32 St05_animation_block_actor_mode_handlers[];
 
-/* St05_update_animation_block_actor, entry 1 of Stg_animation_block_handlers (after Stg_init_animation_block): the per-frame step of an
+/* St05_update_animation_block_actor, entry 1 of St05_animation_block_handlers (after Stg_init_animation_block): the per-frame step of an
  * animation-block actor. Calls the handler that the table St05_animation_block_actor_mode_handlers holds at the byte f09 with the record, then St05_step_animation_block_cue(rec). */
 void St05_update_animation_block_actor(StgRec *obj) {
     PS1_FN(StgFn, St05_animation_block_actor_mode_handlers[obj->f09])(obj);
@@ -4091,13 +4091,13 @@ void Stg_sprite_drop_set_end_fx_kind3(StgRec *obj, StgFx *fx) {
     fx->f20 = obj->pos.z;
 }
 
-extern u32 Stg_track_actor_handlers[];
+extern u32 St05_track_actor_handlers[];
 
-/* Dispatch by f08 through Stg_track_actor_handlers.
+/* Dispatch by f08 through St05_track_actor_handlers.
  * The handlers initialize the track actor, advance it along its route and defer release. */
 void Stg_dispatch_track_actor_state(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, Stg_track_actor_handlers[obj->f08])(obj);
+    PS1_FN(StgFn, St05_track_actor_handlers[obj->f08])(obj);
 }
 
 #define ST06_ENT(r) PS1_P(u8, (r)->f0D * 8 + (r)->fD0) /* PS1-layout: 8-byte table entries */
@@ -4164,7 +4164,7 @@ void Stg_track_actor_init(StgRec *rec) {
     rec->f08++;
 }
 
-extern u32 Stg_track_actor_mode_handlers[];
+extern u32 St05_track_actor_mode_handlers[];
 
 /* Slot 1 of the track actor's f08 table, every frame: saves the motion block, runs the f09 step (select the next cell, move along it,
  * turn at its corner), sets pos.y from the ground and tilts to it (Stg_track_actor_tilt_to_ground), copies the position to +0xAC,
@@ -4180,7 +4180,7 @@ void Stg_track_actor_step(StgRec *rec) {
     motion->rot2 = motion->rot;
     rec->f58 = 0;
     rec->f54 = 0;
-    PS1_FN(StgFn, Stg_track_actor_mode_handlers[rec->f09])(rec);
+    PS1_FN(StgFn, St05_track_actor_mode_handlers[rec->f09])(rec);
     rec->pos.y = Map_ground_height((s16 *)&rec->pos);
     Stg_track_actor_tilt_to_ground(rec, 0x100);
     mtx = (MATRIX *)(bytes + 0x8C); /* PS1-layout */
@@ -4199,7 +4199,7 @@ void St05_defer_record_10C_free_0E74(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
-/* Slot 3 of the track actor table Stg_track_actor_handlers returns without updating the record. */
+/* Slot 3 of the track actor table St05_track_actor_handlers returns without updating the record. */
 void Stg_idle_track_actor_3(StgRec *obj) {}
 
 void Stg_cell_select_next(StgRec *);
@@ -4599,20 +4599,20 @@ void Stg_cell_select_next(StgRec *rec) {
 
 
 
-extern u32 Stg_throwable_handlers[];
+extern u32 St05_throwable_handlers[];
 void Hit_queue_target(u8 *rec);
 
-/* Runs the handler that the table Stg_throwable_handlers holds at f08 with the record. When the mask 1 of f03 is clear f0F moves up by 1; when f0F is 6 it
+/* Runs the handler that the table St05_throwable_handlers holds at f08 with the record. When the mask 1 of f03 is clear f0F moves up by 1; when f0F is 6 it
  * is cleared. The halfwords f90, +0x92 and f94 are gathered into a position; when the mask 1 of f03 is clear, func_800341BC registers a
  * 0x20 area there (flag 0x4000 when the state byte is not 0, else 0x8000, handle word +0x9C) and Hit_queue_target(rec) is called. Ends with
  * func_8002C8CC(rec, 0x3C, 0x200, 0).
- * The throwable object's per-frame wrapper: runs its five-entry handler row Stg_throwable_handlers (slot 0 Stg_throwable_launch). */
+ * The throwable object's per-frame wrapper: runs its five-entry handler row St05_throwable_handlers (slot 0 Stg_throwable_launch). */
 void Stg_throwable_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     u16 effect_pos[4]; /* func_800341BC copies 8 bytes from its first argument: the fourth halfword is never written (stack residue on the PS1) */
 
     PS1_RESIDUE(effect_pos[3]);
-    PS1_FN(StgFn, Stg_throwable_handlers[obj->f08])(obj);
+    PS1_FN(StgFn, St05_throwable_handlers[obj->f08])(obj);
     /* NEEDED (formlint): reread `obj->f03` x2 cached in a new local of the field's own type: 9 differing lines,
      * size 296 -> 276 B. */
     if (!(obj->f03 & 1)) {
@@ -4711,7 +4711,7 @@ void Stg_integrate_clamped_velocity(StgRec *arg0);
  * Stg_throwable_hit_bounce; a nonzero (s16) result sets f08 to 3 and clears f0D; then f0C at 0x96 or more does the same, else f0C
  * moves up by 1. Last the
  * halfwords +0x90..+0x94 get the position (+0x92 less 0x10) and the byte +0x76 is cleared.
- * Slot 1 of the throwable's handler row Stg_throwable_handlers: its flight after a launch: integrates the velocity until a bounce or the f0C timeout moves it to slot 3; a 0x20000000 hit kicks it again, other hits end it. */
+ * Slot 1 of the throwable's handler row St05_throwable_handlers: its flight after a launch: integrates the velocity until a bounce or the f0C timeout moves it to slot 3; a 0x20000000 hit kicks it again, other hits end it. */
 /* FAKEMATCH(frame-pad, D7, edited body): unused local sizes the original frame (2026-11-07), and the player yaw address is held across rsin for rcos (2026-10-26). */
 void Stg_throwable_fly(StgRec *rec) {
     u32 flags;
@@ -4795,7 +4795,7 @@ body:
  * f88 and f8C are 0x3D48000E and 0x2C808080, the shape bytes +0x96 and +0x97 come from D_80132158/5A (the mask 0x80 of f03 set) or
  * D_80132140/42 at (s8)f0F * 2, and the halfword +0x98 is 0x20. An effect record from func_80031618 is filled by Stg_throwable_set_break_fx when
  * there is one; then f00 is cleared and func_800318D8 is called.
- * Slot 2 of the throwable's handler row Stg_throwable_handlers: ends the object with its break effect and frees the record. */
+ * Slot 2 of the throwable's handler row St05_throwable_handlers: ends the object with its break effect and frees the record. */
 void Stg_throwable_break(StgRec *obj) {
     s32 x;
     s32 y;
@@ -4846,7 +4846,7 @@ extern s16 D_800B5206[];
  * positions, Stg_integrate_clamped_velocity steps, Stg_throwable_hit_bounce may hit, +0x90..+0x94 get the position (+0x92 less 0x10), and the counter +0xD (at most 0x1E, flashing
  * the colour word +0x8C on every frame whose bit it shares with 1 or, from 0xF on, -1) runs out into the hit code, written out at each of its three places (a goto to one copy does not match).
  * The same function as st00's Stg_step_launched_object_blink_out (identical asm: tools/families.py).
- * Slot 3 of the throwable's handler row Stg_throwable_handlers (st00's Stg_step_launched_object_blink_out). */
+ * Slot 3 of the throwable's handler row St05_throwable_handlers (st00's Stg_step_launched_object_blink_out). */
 /* FAKEMATCH(frame-pad, edited body): unused local sizes the original frame (2026-11-07). */
 void Stg_step_launched_object_blink_out(StgRec *rec) {
     s32 unused_frame[4]; /* unused: the original's frame has these 16 bytes */
@@ -4932,7 +4932,7 @@ void Stg_step_launched_object_blink_out(StgRec *rec) {
  * +0x14, sets the halfwords +0x90..+0x94 to the position (+0x92 less 0x10), copies fix and pos to fix2 and pos2, takes the shape bytes
  * +0x96 and +0x97 from D_80132158/5A (the mask 0x80 of f03 set) or D_80132140/42 at (s8)f0F * 2, sets the halfword +0x98 to 0x20 and sets
  * the mask 2 in f00.
- * Slot 4 of the throwable's handler row Stg_throwable_handlers: holds the object still, refreshing its sprite fields at its position. */
+ * Slot 4 of the throwable's handler row St05_throwable_handlers: holds the object still, refreshing its sprite fields at its position. */
 void Stg_throwable_draw_still(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
     /* unused frame slot shared with the sibling functions Stg_step_aimed_signal, St05_step_kind9_animation_rows, Stg_throwable_launch (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
@@ -5082,12 +5082,12 @@ void Stg_fill_position_effect_19(StgRec *obj, StgFx *fx) {
     fx->f38 = obj->pos;
 }
 
-extern u32 Stg_eighth_scale_actor_frame_handlers[];
+extern u32 St05_eighth_scale_actor_frame_handlers[];
 
 /* Per-frame step of a stage object the Leave choice runs (an entry of the dispatch table D_8012DB2C, an ObjCall; the object that
  * Stg_eighth_scale_actor_init sets up). Argument: the object slot. It first keeps last frame's values (the position at +0x14, the fixed-point
  * position at +0x1C..+0x28 and the rotation at +0x54 are copied to +0x2C, +0x34 and +0x5C), draws a random halfword into +0xBE,
- * and runs the sub-handler Stg_eighth_scale_actor_frame_handlers[f08] (Stg_eighth_scale_actor_init is entry 0). Then it rebuilds the object's rotation matrix at +0x8C from
+ * and runs the sub-handler St05_eighth_scale_actor_frame_handlers[f08] (Stg_eighth_scale_actor_init is entry 0). Then it rebuilds the object's rotation matrix at +0x8C from
  * the three angles at +0x54 (RotMatrixYXZ) and scales it by 0x200 on every axis. With flag 2 set it calls func_8002C8CC with
  * values derived from the angle at +0x58 (what that call does is not known). With flag 1 and bit 2 of +0xBC set it lowers the
  * position by 0x20, appends a record to the near-object table with func_800341BC (nearobj_table.c) and puts the position back.
@@ -5104,7 +5104,7 @@ void Stg_eighth_scale_actor_frame_update(ObjHdr *obj) {
     MOVE->rot2 = MOVE->rot;
     mtx = (MATRIX *)((u8 *)obj + 0x8C); /* PS1-layout */
     OBJ->fBE = rand();
-    PS1_FN(StgFn, Stg_eighth_scale_actor_frame_handlers[OBJ->f08])(OBJ);
+    PS1_FN(StgFn, St05_eighth_scale_actor_frame_handlers[OBJ->f08])(OBJ);
     RotMatrixYXZ((SVECTOR *)((u8 *)obj + 0x54) /* PS1-layout */, mtx);
     scale_words[0] = 0x200;
     scale_words[1] = 0x200;
@@ -5128,7 +5128,7 @@ void Stg_eighth_scale_actor_frame_update(ObjHdr *obj) {
 
 extern u8 D_801321A8[];
 
-/* Entry 0 of the sub-handler table Stg_eighth_scale_actor_frame_handlers (called by Stg_eighth_scale_actor_frame_update through the record's byte +8): the set-up of the stage object Stg_eighth_scale_actor_frame_update runs
+/* Entry 0 of the sub-handler table St05_eighth_scale_actor_frame_handlers (called by Stg_eighth_scale_actor_frame_update through the record's byte +8): the set-up of the stage object Stg_eighth_scale_actor_frame_update runs
  * object. Argument: the object record. It stores the starting position at +0xAC, clears the motion words (+0x44, +0x48, +0x54,
  * +0x58, +0x64, +0x70, +0x74), sets the angle +0x54 to 0x400 and the heading +0x56 from the low three bits of f0C, turns flags 2 and 4
  * on, looks the object's table entry up (func_8002F9C4), clears fBC and fC0, builds the rotation matrix at +0x8C scaled by 0x200,
@@ -5168,13 +5168,13 @@ void Stg_eighth_scale_actor_init(StgRec *obj) {
     obj->fB4 = 0x808080;
 }
 
-extern u32 Stg_floater_mode_handlers[];
+extern u32 St05_floater_mode_handlers[];
 
-/* Entry 1 of the floater's state table Stg_eighth_scale_actor_frame_handlers (same asm as the st03 and st0e copies). Runs the mode handler that Stg_floater_mode_handlers holds
+/* Entry 1 of the floater's state table St05_eighth_scale_actor_frame_handlers (same asm as the st03 and st0e copies). Runs the mode handler that St05_floater_mode_handlers holds
  * at f09 with the record, then stores the position at +0xAC. When the flag 1 of fBC is set it clears f09 and the halfword of state and
  * f0B (+0xA) and clears that flag. */
 void Stg_floater_mode_step(StgRec *obj) {
-    PS1_FN(StgFn, Stg_floater_mode_handlers[obj->f09])(obj);
+    PS1_FN(StgFn, St05_floater_mode_handlers[obj->f09])(obj);
     *(StgPos *)((u8 *)obj + 0xAC) = obj->pos; /* PS1-layout */
     if (obj->fBC & 1) {
         obj->f09 = 0;
@@ -5188,7 +5188,7 @@ void St05_defer_record_10C_free_2C34(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
-/* Mode 0 of a floating object (f09 table Stg_floater_mode_handlers, run by Stg_floater_mode_step): state 0 sets the timer +0xC0 to 0x3C, state 1
+/* Mode 0 of a floating object (f09 table St05_floater_mode_handlers, run by Stg_floater_mode_step): state 0 sets the timer +0xC0 to 0x3C, state 1
  * moves it up 2 a frame (pos.y - 2; negative Y is up) until the timer runs out, state 2 bobs it about that height
  * (f46 = 0x10 times D_800BBCF8) and spins f54/f56/f58. A player within 0x80 vertically and 0x20 across: sound 5, mode 4.
  * Matching form (m7-swfix16): the three differences in a row, |dy| as a ternary. Test: st05_Stg_floater_rise_and_bob.c. */
@@ -5246,7 +5246,7 @@ done:
     }
 }
 
-/* Floater mode 1 (Stg_floater_mode_handlers slot 1): clears mask 0x02 of f00 only; slot 5, Stg_floater_set_flag_02, sets it. */
+/* Floater mode 1 (St05_floater_mode_handlers slot 1): clears mask 0x02 of f00 only; slot 5, Stg_floater_set_flag_02, sets it. */
 void Stg_floater_clear_flag_02(StgRec *obj) {
     obj->f00 &= 0xFD;
 }
@@ -5298,7 +5298,7 @@ void Stg_move_hit_step(StgRec *obj) {
     }
 }
 
-/* Slot 3 of the floater's f09 table Stg_floater_mode_handlers (run by Stg_floater_mode_step, after Stg_move_hit_step): a hop
+/* Slot 3 of the floater's f09 table St05_floater_mode_handlers (run by Stg_floater_mode_step, after Stg_move_hit_step): a hop
  * that ends on the floor. State 0: state 1, speed f46 = -0x32, acceleration f4E = 4, bit 1 of f00; each frame
  * pos.y += f46 (negative Y is up: it rises first), the word +0x20 = pos.y << 16, f46 += f4E; when func_8004B414
  * reports the floor (bit 12), state 2 and bit 0 of fBC (the mode step then returns the record to mode 0). Copy: st0e's. */
@@ -5329,7 +5329,7 @@ void Stg_floater_hop_to_floor(StgRec *obj) {
     }
 }
 
-/* f09 mode 4 of the floater's mode table Stg_floater_mode_handlers, which Stg_floater_rise_and_bob selects when the player touches
+/* f09 mode 4 of the floater's mode table St05_floater_mode_handlers, which Stg_floater_rise_and_bob selects when the player touches
  * it: in state 0 only, returns its own pool slot (func_800318D8), sets scene flag 0x611 (func_8001DA8C) and does
  * state++; after that it does nothing. */
 void Stg_floater_collect(StgRec *obj) {
@@ -5348,9 +5348,9 @@ void Stg_dispatch_subtype(ObjHdr *h) {
     PS1_FN(StgFxFn, D_801321B4[effect->f3])(effect);
 }
 
-extern u32 Stg_route_actor_handlers[];
+extern u32 St05_route_actor_handlers[];
 
-/* Per-frame step of a stage effect (kind unknown): saves the previous position, rotation and fixed-point position, runs the mode handler Stg_route_actor_handlers[f08], rebuilds the
+/* Per-frame step of a stage effect (kind unknown): saves the previous position, rotation and fixed-point position, runs the mode handler St05_route_actor_handlers[f08], rebuilds the
  * matrix at +0x8C from the angles at +0x54 scaled to 0x200 in all three axes, copies the position to +0xAC, and queues the hit test (bit 0 of the flags) and the draw (bit 1).
  * Kind 0 of the two-entry kind table D_801321B4 (by f3): the route actor's per-frame wrapper (its f08 table starts with Stg_route_actor_init). */
 void Stg_route_actor_run(StgFx *h) {
@@ -5360,7 +5360,7 @@ void Stg_route_actor_run(StgFx *h) {
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
-    PS1_FN(StgFn, Stg_route_actor_handlers[((StgRec *)h)->f08])((StgRec *)h);
+    PS1_FN(StgFn, St05_route_actor_handlers[((StgRec *)h)->f08])((StgRec *)h);
     orient = (MATRIX *)((u8 *)h + 0x8C); /* PS1-layout */
     RotMatrixYXZ((SVECTOR *)((u8 *)h + 0x54), orient); /* PS1-layout */
     scale_xyz[0] = 0x200;
@@ -5383,7 +5383,7 @@ void Stg_route_actor_step(StgRec *);
  * f4C to 2, calls func_8002F9C4, sets the byte +0xEC to 1 and the halfword +0xEA to 0x140, builds the rotation matrix at +0x8C scaled by
  * 0x200 on every axis, sets f6E to 0x400, +0x78 and f10 to the addresses of D_80132264 and D_80132270, f08 to 1, f09 to 0, fB4 to
  * 0x808080, the byte +0xEE to 0xF and the bytes +0xEF..+0xF2 to 0, then calls Stg_route_actor_step.
- * Slot 0 of the route actor's four-entry f08 table Stg_route_actor_handlers; its f09 mode table runs Stg_route_aim_point and the other route modes. */
+ * Slot 0 of the route actor's four-entry f08 table St05_route_actor_handlers; its f09 mode table runs Stg_route_aim_point and the other route modes. */
 void Stg_route_actor_init(StgRec *obj) {
     s32 scale_words[3];
 
@@ -5420,17 +5420,17 @@ void Stg_route_actor_init(StgRec *obj) {
     Stg_route_actor_step(obj);
 }
 
-extern u32 Stg_route_actor_mode_handlers[];
+extern u32 St05_route_actor_mode_handlers[];
 extern u8 D_80132260[];
 void Stg_route_actor_check_links(StgRec *arg0);
 
-/* Does nothing unless f0C is 0. Then it calls Stg_route_actor_check_links and the handler Stg_route_actor_mode_handlers[f09]. If the byte fF0 is 0, the player's life is below
+/* Does nothing unless f0C is 0. Then it calls Stg_route_actor_check_links and the handler St05_route_actor_mode_handlers[f09]. If the byte fF0 is 0, the player's life is below
  * half of its fB0 and the mask 0x08000000 of D_80098A58 is clear, it plays func_80053A08(0, 0x15) and sets fF0 to 1. The player's f71
  * drives the byte +0xF1 of the record: a nonzero value is cleared when f71 is not negative; when f71 is negative, the value is 0 and the mask is
  * clear, func_80053A08(0, D_80132260[+0xF2]) plays, +0xF1 becomes 1 and +0xF2 counts up to 2. When the player's f184 holds this record's
  * address it is cleared and, if the mask is clear, the player's fBD gets the mask 0x40, func_80042238 is called on the player,
  * func_80053A08(0, 0x13) plays and the record goes to f08 3, f09 0.
- * Slot 1 of the route actor's f08 table Stg_route_actor_handlers: runs the f09 route mode and requests its messages from the player's state. */
+ * Slot 1 of the route actor's f08 table St05_route_actor_handlers: runs the f09 route mode and requests its messages from the player's state. */
 void Stg_route_actor_step(StgRec *obj) {
     StgSubCC *sub = (StgSubCC *)((u8 *)obj + 0xCC); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -5439,7 +5439,7 @@ void Stg_route_actor_step(StgRec *obj) {
         return;
     }
     Stg_route_actor_check_links(obj);
-    PS1_FN(StgFn, Stg_route_actor_mode_handlers[obj->f09])(obj);
+    PS1_FN(StgFn, St05_route_actor_mode_handlers[obj->f09])(obj);
     if (*(u8 *)&obj->fF0 == 0 && *(s16 *)((u8 *)pl + 0x6E) < pl->fB0 / 2 && !(D_80098A58 & 0x08000000)) { /* PS1-layout: the halfword at +0x6E */
         func_80053A08(0, 0x15);
         *(u8 *)&obj->fF0 = 1;
@@ -5516,7 +5516,7 @@ s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b);
 extern u8 D_801321F0[];
 /* Sets f56 to the Bearing_between_svec angle (mask 0xFFF) from the position to the entry of D_801321F0 at the byte +0xEC (8 bytes an entry),
  * f09 to 1, and the words +0xDC and +0xE0 to the func_800302E4 result for the previous entry and that entry.
- * Slot 0 of the route actor's mode table Stg_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
+ * Slot 0 of the route actor's mode table St05_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_aim_point(StgRec *obj) {
     s32 waypoint_offset;
     s32 segment_distance;
@@ -5536,7 +5536,7 @@ void Stg_route_actor_hit_on_contact(StgMove *arg0);
  * +0xEC goes up by 1. At 0xD the record goes to f09 3 with f4C 0x200 and sound 0x180 (func_8001A050), returns. Otherwise f09 is 2,
  * +0xE4 is the Bearing_between_svec angle to the next entry (mask 0xFFF), +0xE6 is |f56 - +0xE4| masked by 0xFFF (reduced to 0x1000 minus
  * that when it is 0x800 or more) and +0xE8 is half of it.
- * Slot 1 of the route actor's mode table Stg_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
+ * Slot 1 of the route actor's mode table St05_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_walk_to_point(StgRec *obj) {
     s32 target_heading;
     /* NEEDED (formlint): local `speed`: s16 -> s32: 12 differing lines. */
@@ -5647,7 +5647,7 @@ extern u8 D_801321E8[];
  * entries and clears f44, state 1 sets f09 4 with sound 0x17B, then +0xED counts down and at 0 f09 is 1, f4C 0xF, sound 0x17E, state 0.
  * Case 13 steps the record with func_8002FEA4 while f44 is above 0 (f44 drops by f4C), else it sets f03 1, clears f44, f08, f09 and the
  * state and sets D_800C1B89[0] 0xC and D_800C1B8A[0] 0. Other values set f09 0 and call Stg_route_aim_point.
- * Slot 3 of the route actor's mode table Stg_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
+ * Slot 3 of the route actor's mode table St05_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_point_event(StgRec *obj) {
     u8 *sub = (u8 *)obj + 0xCC; /* PS1-layout */
     /* NEEDED (formlint): local `st`: u8 -> u32: 35 differing lines, size 1036 -> 1032 B. */
@@ -5800,7 +5800,7 @@ extern u8 D_801321F8[];
  * f44) and calls Stg_route_actor_hit_on_contact. It stores in +0xDC the func_800302E4 distance from the position to the D_801321F8 entry at the byte +0xEC
  * (8 bytes an entry). Below 0x25D it stores the distance to the entry before it in +0xDC and +0xE0, sets f09 3, the byte +0xED to 0x3C,
  * the halfword +0xEA to 0x400 and f44 to 0.
- * Slot 4 of the route actor's mode table Stg_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
+ * Slot 4 of the route actor's mode table St05_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_curve_to_point(StgRec *r) {
     u8 *sub;
     s32 v;
@@ -5866,9 +5866,9 @@ void Stg_route_actor_check_links(StgRec *obj) {
     }
 }
 
-extern u32 Stg_facing_actor_handlers[];
+extern u32 St05_facing_actor_handlers[];
 
-/* Per-frame step of a stage effect: saves the previous position, rotation and fixed-point position, runs the handler Stg_facing_actor_handlers[f08],
+/* Per-frame step of a stage effect: saves the previous position, rotation and fixed-point position, runs the handler St05_facing_actor_handlers[f08],
  * rebuilds the matrix at +0x8C from the angles at +0x54 scaled to 0x200 on every axis and copies the position to +0xAC. Mask 1 of f00
  * calls func_80051B68 (1, -1, 0x20000008), mask 2 calls func_8002C8CC (0x104, 0x200, 1).
  * Kind 1 of the two-entry kind table D_801321B4 (by f3): the per-frame wrapper of the standing actor whose state table holds Stg_facing_check. */
@@ -5879,7 +5879,7 @@ void Stg_facing_actor_run(StgFx *obj) {
     m->pos2 = m->pos;
     m->fix2 = m->fix;
     m->rot2 = m->rot;
-    PS1_FN(StgFn, Stg_facing_actor_handlers[((StgRec *)obj)->f08])((StgRec *)obj);
+    PS1_FN(StgFn, St05_facing_actor_handlers[((StgRec *)obj)->f08])((StgRec *)obj);
     RotMatrixYXZ((SVECTOR *)((u8 *)obj + 0x54) /* PS1-layout */, (MATRIX *)((u8 *)obj + 0x8C)); /* PS1-layout */
     scale_words[0] = 0x200;
     scale_words[1] = 0x200;
@@ -5897,7 +5897,7 @@ void Stg_facing_actor_run(StgFx *obj) {
 /* Set-up of a stage object. It copies the position to +0xAC, clears f54, f58, the words +0x44, +0x48, +0x64 and +0x74 and f70, sets the
  * mask 6 in f00, calls func_8002F9C4, sets +0x78 and f10 to the addresses of D_80132264 and D_80132270, f08 to 3 when f0D is not 0
  * else 1, the state to 0 and fB4 to 0x808080.
- * Slot 0 of the facing actor's f08 table Stg_facing_actor_handlers (slot 1 Stg_facing_check, slot 3 Stg_facing_actor_select_request). */
+ * Slot 0 of the facing actor's f08 table St05_facing_actor_handlers (slot 1 Stg_facing_check, slot 3 Stg_facing_actor_select_request). */
 void Stg_facing_actor_init(StgRec *obj) {
     /* the four clears at +0x44, +0x48, +0x64, +0x74 are word stores over the halfword/byte fields; narrower stores covering the same bytes grow the function 184 -> 200 bytes */
     *(StgPos *)((u8 *)obj + 0xAC) = obj->pos; /* PS1-layout */
@@ -6193,10 +6193,10 @@ void Stg_hoverer_spin_then_release(StgRec *r) {
 }
 
 s32 Math_heading_xz(s32, s32, s32, s32);
-extern u32 Stg_hoverer_mode_handlers[];
+extern u32 St05_hoverer_mode_handlers[];
 
 /* Per-frame step of a stage object. When fE8 is nonzero: the mask 0x20000000 sets f0C 1, f09 2 and f66 from Math_heading_xz(0, 0, fF0, fF4); the
- * mask 0x02000000 sets f09 2; the mask 0x08000000 together with a nonzero low 24 bits sets f09 2. It then runs the handler Stg_hoverer_mode_handlers[f09], registers
+ * mask 0x02000000 sets f09 2; the mask 0x08000000 together with a nonzero low 24 bits sets f09 2. It then runs the handler St05_hoverer_mode_handlers[f09], registers
  * the record with func_800341BC (0x20 and the position at +0x14) and clears the word +0xE8. */
 void Stg_hoverer_step(StgRec *obj) {
     u32 hit_flags;
@@ -6218,7 +6218,7 @@ void Stg_hoverer_step(StgRec *obj) {
             obj->f09 = 2;
         }
     }
-    PS1_FN(StgFn, Stg_hoverer_mode_handlers[obj->f09])(obj);
+    PS1_FN(StgFn, St05_hoverer_mode_handlers[obj->f09])(obj);
     /* PS1-layout: record views use the explicit byte offsets below. */
     func_800341BC((u8 *)obj + 0x14, 0x20, 0, 0x8000, obj->f01, sub_bytes + 0x1C, 0x04080000, 0x800000, 0);
     *(u32 *)(sub_bytes + 0x1C) = 0; /* PS1-layout */
@@ -6229,9 +6229,9 @@ void St05_defer_record_10C_free_4C8C(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
-extern u32 Stg_hoverer_handlers[];
+extern u32 St05_hoverer_handlers[];
 
-/* Per-frame step of a scaled stage object (kind unknown): saves the previous position, rotation and fixed-point position, runs the mode handler Stg_hoverer_handlers[f08], then
+/* Per-frame step of a scaled stage object (kind unknown): saves the previous position, rotation and fixed-point position, runs the mode handler St05_hoverer_handlers[f08], then
  * rebuilds the object's matrix from scratch: the scale (the halfword at +0xE6 in all three axes) times the rotation from the angles at +0x54, with the position
  * copy at +0xAC; draws it (Shadow_queue_at_ground) when bit 2 of the flags is set. `ident` is the stack copy of an identity matrix the rotation is built in. */
 void Stg_hoverer_run(ObjHdr *h) {
@@ -6243,7 +6243,7 @@ void Stg_hoverer_run(ObjHdr *h) {
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    PS1_FN(StgFn, Stg_hoverer_handlers[obj->f08])(obj);
+    PS1_FN(StgFn, St05_hoverer_handlers[obj->f08])(obj);
     *(StgPos *)((u8 *)obj + 0xAC) /* PS1-layout */ = ((StgMove *)obj)->pos;
     orient = (MATRIX *)((u8 *)obj + 0x8C); /* PS1-layout */
     size = *(s16 *)((u8 *)obj + 0xE6); /* PS1-layout */
@@ -6588,7 +6588,7 @@ void Scene_add_fade_step(s32);
  * matrix and emits a collision effect after drawing. The actor identity and
  * the wider meanings of its mode and sound tables remain unknown. */
 #ifdef NON_MATCHING
-extern u32 Stg_hit_spin_mode_handlers[];
+extern u32 St05_hit_spin_mode_handlers[];
 extern u8 D_801323A0[], D_801323A8[];
 extern u16 D_80132390[];
 void Stg_dispatch_f0B_handler(StgRec *);
@@ -6618,7 +6618,7 @@ void Stg_hit_spin_step(StgRec *obj) {
     s8 count;
     u16 heading;
 
-    PS1_FN(St05HitStep, Stg_hit_spin_mode_handlers[obj->f09])(obj);
+    PS1_FN(St05HitStep, St05_hit_spin_mode_handlers[obj->f09])(obj);
     coord = (St05Coord *)((u8 *)obj + 0x88); /* PS1-layout: coordinate block */
     player = (PL_WORK *)D_800B51B0;
     if (obj->f0B != 0 && obj->f03 == 0) {
@@ -7143,11 +7143,11 @@ void St05_spawn_timed_offset_effect(StgRec *obj, s32 variant) {
     }
 }
 
-extern u32 Stg_aimed_shot_handlers[];
+extern u32 St05_aimed_shot_handlers[];
 
 /* Per-frame step of a stage record: runs its state handler by f08, then Hit_queue_target queues it (flag byte mask 3) and clears +0x7C. */
 void Stg_dispatch_and_queue_contact(ObjHdr *h) {
-    PS1_FN(StgFn, Stg_aimed_shot_handlers[((StgRec *)h)->f08])((StgRec *)h);
+    PS1_FN(StgFn, St05_aimed_shot_handlers[((StgRec *)h)->f08])((StgRec *)h);
     Hit_queue_target((u8 *)(StgRec *)h);
 }
 
@@ -7371,13 +7371,13 @@ void Stg_shot_fx_spawn(StgRec *rec, s32 mode) {
     }
 }
 
-extern u32 Stg_block_pair_handlers[];
+extern u32 St05_block_pair_handlers[];
 
-/* Dispatch by f08 through Stg_block_pair_handlers.
+/* Dispatch by f08 through St05_block_pair_handlers.
  * The first two handlers initialize and advance the block pair cycle. */
 void Stg_dispatch_block_pair_cycle(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, Stg_block_pair_handlers[obj->f08])(obj);
+    PS1_FN(StgFn, St05_block_pair_handlers[obj->f08])(obj);
 }
 
 extern u32 D_80137F98;
@@ -7439,20 +7439,20 @@ void Stg_block_pair_cycle_step(StgRec *obj) {
     } while (i < 2);
 }
 
-/* Slot 2 of the block pair table Stg_block_pair_handlers returns without updating the record. */
+/* Slot 2 of the block pair table St05_block_pair_handlers returns without updating the record. */
 void Stg_idle_block_pair_2(StgRec *obj) {}
 
-/* Slot 3 of the block pair table Stg_block_pair_handlers returns without updating the record. */
+/* Slot 3 of the block pair table St05_block_pair_handlers returns without updating the record. */
 void Stg_idle_block_pair_3(StgRec *obj) {}
 
-extern u32 Stg_tile_cube_handlers[];
+extern u32 St05_tile_cube_handlers[];
 
 /* Dispatch the tile cube by f08. The state table waits on the event flag
  * and switches between the flattened and restored tile shapes. */
 void Stg_dispatch_tile_cube_state(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
 
-    PS1_FN(StgFn, Stg_tile_cube_handlers[obj->f08])(obj);
+    PS1_FN(StgFn, St05_tile_cube_handlers[obj->f08])(obj);
 }
 
 /* The record Stg_tile_cube_init sets up (PS1-layout, offsets in the comments): +0x18 is a MATRIX whose rotation part is five words, +0x44 the PS1 address of a
@@ -7480,7 +7480,7 @@ u8 *Model_table_entry(u32, u32);
 
 /* Sets up the record: bit 1 and 2 of its first byte, the bank wrapper on +3, an identity matrix turned about Y by the byte at +0xC, the colour 0x808080 at +0x40, and
  * (after the counter at +8 goes up by one) the table entry of the model at +0x14, whose words are filled with the colour pattern of kind +3 (0..3).
- * Slot 0 of the tile cube's seven-entry handler table Stg_tile_cube_handlers (slots 1-4 wait, flatten, wait, restore; 5-6 no-ops). */
+ * Slot 0 of the tile cube's seven-entry handler table St05_tile_cube_handlers (slots 1-4 wait, flatten, wait, restore; 5-6 no-ops). */
 void Stg_tile_cube_init(StgRec *obj) {
     St05Cube *o = (St05Cube *)obj;
 
@@ -7540,7 +7540,7 @@ void Stg_tile_cube_init(StgRec *obj) {
 }
 
 /* When the stage object's sector (Map_cell_tile of its position +0x38) is the player's (D_800B51C4) and scenario flag 0x7B1 is set: sets +0x0B to 0x18 and advances +0x08.
- * Slot 1 of the tile cube's handler table Stg_tile_cube_handlers: waits until the player stands on the cube's tile with event 0x7B1 set. */
+ * Slot 1 of the tile cube's handler table St05_tile_cube_handlers: waits until the player stands on the cube's tile with event 0x7B1 set. */
 void Stg_tile_cube_wait_event_set(StgRec *obj) {
     s32 a = Map_cell_tile((s16 *)&obj->f38);
     s32 b = Map_cell_tile(D_800B51C4);
@@ -7558,7 +7558,7 @@ extern u8 D_80137637[13];
 
 /* Counts the byte at +0xB down to 0 (then the byte at +8 is advanced): the matrix at +0x18 is scaled on one axis by the count and turned about Y by the byte at +0xC, and the four
  * 12-byte table entries behind +0x44 have the colour bytes of the table at D_80137634 added.
- * Slot 2 of the tile cube's handler table Stg_tile_cube_handlers: flattens the cube over 24 frames (Y scale f0B/24) while shifting its colours. */
+ * Slot 2 of the tile cube's handler table St05_tile_cube_handlers: flattens the cube over 24 frames (Y scale f0B/24) while shifting its colours. */
 void Stg_tile_cube_flatten(StgRec *obj) {
     s32 i;
     s32 k; /* the byte offset into the tables, kept as its own counter beside i (stride 4 against 0xC) */
@@ -7589,7 +7589,7 @@ void Stg_tile_cube_flatten(StgRec *obj) {
 }
 
 /* Compares Map_cell_tile of the halfwords at +0x38 with Map_cell_tile(D_800B51C4); when they are equal and Sce_flag_test(0x7B1) is 0, clears f0B and adds 1 to f08.
- * Slot 3 of the tile cube's handler table Stg_tile_cube_handlers: waits until the player stands on the cube's tile with event 0x7B1 clear. */
+ * Slot 3 of the tile cube's handler table St05_tile_cube_handlers: waits until the player stands on the cube's tile with event 0x7B1 clear. */
 void Stg_tile_cube_wait_event_clear(StgRec *obj) {
     s32 tile;
 
@@ -7602,7 +7602,7 @@ void Stg_tile_cube_wait_event_clear(StgRec *obj) {
 
 /* Counts the byte at +0xB up to 0x18 (then the byte at +8 is set to 1): the matrix at +0x18 is scaled on one axis by the count and turned about Y by the byte at +0xC, and the four
  * 12-byte table entries behind +0x44 have the colour bytes of the table at D_80137634 taken off.
- * Slot 4 of the tile cube's handler table Stg_tile_cube_handlers: raises the cube back over 24 frames (the reverse of Stg_tile_cube_flatten), then slot 1 again. */
+ * Slot 4 of the tile cube's handler table St05_tile_cube_handlers: raises the cube back over 24 frames (the reverse of Stg_tile_cube_flatten), then slot 1 again. */
 void Stg_tile_cube_restore(StgRec *obj) {
     s32 i;
     s32 k; /* the byte offset into the tables, kept as its own counter beside i (stride 4 against 0xC) */
@@ -7631,10 +7631,10 @@ void Stg_tile_cube_restore(StgRec *obj) {
     obj->f08 = 1;
 }
 
-/* Slot 5 of the tile cube table Stg_tile_cube_handlers returns without updating the record. */
+/* Slot 5 of the tile cube table St05_tile_cube_handlers returns without updating the record. */
 void Stg_idle_tile_cube_5(StgRec *obj) {}
 
-/* Slot 6 of the tile cube table Stg_tile_cube_handlers returns without updating the record. */
+/* Slot 6 of the tile cube table St05_tile_cube_handlers returns without updating the record. */
 void Stg_idle_tile_cube_6(StgRec *obj) {}
 
 extern u32 St05_hit_kind_7_model_handlers[];
@@ -7794,16 +7794,16 @@ typedef struct {
     u32 f48;      /* 0x48 */
 } St05Fx;
 PS1_LAYOUT(St05Fx, 0x4C);
-extern u32 Stg_event_object_handlers[];
+extern u32 St05_event_object_handlers[];
 
-/* Runs the kind handler Stg_event_object_handlers[+8] after func_80051B68(rec, 7, 0, 0), then starts the effect func_800341BC at the record's +0x38 position lowered by
+/* Runs the kind handler St05_event_object_handlers[+8] after func_80051B68(rec, 7, 0, 0), then starts the effect func_800341BC at the record's +0x38 position lowered by
  * 0x50 (a local copy), owner id +1, handle word +0x48, which it clears afterwards. */
 void Stg_step_and_queue_near_entry(ObjHdr *h) {
     St05Fx *rec = (St05Fx *)h;
     StgPos p;
 
     func_80051B68((u8 *)rec, 7, 0, 0);
-    PS1_FN(StgFn, Stg_event_object_handlers[rec->f08])((StgRec *)rec);
+    PS1_FN(StgFn, St05_event_object_handlers[rec->f08])((StgRec *)rec);
     p = rec->f38;
     p.y -= 0x50;
     func_800341BC((u8 *)&p, 0x64, 0, 0x8000, rec->f01, (u8 *)h + 0x48 /* PS1-layout: the handle word, a record member of the enclosing object */, 0x4000000, 0, 0x80);
@@ -7914,13 +7914,13 @@ void Stg_event_object_wait_trigger(StgRec *obj) {
     }
 }
 
-extern u32 Stg_event_object_mode_handlers[];
+extern u32 St05_event_object_mode_handlers[];
 
 /* Slot 2 of the event object's state table, after Stg_event_object_init and Stg_event_object_wait_trigger: runs the
- * event kind's handler from Stg_event_object_mode_handlers by the record's f09 (0 and 1 Stg_message_event_step, 2 Stg_paid_heal_event_step,
+ * event kind's handler from St05_event_object_mode_handlers by the record's f09 (0 and 1 Stg_message_event_step, 2 Stg_paid_heal_event_step,
  * 3 Stg_chance_event_step), with the record as its argument. */
 void Stg_event_object_run(StgRec *obj) {
-    PS1_FN(StgFn, Stg_event_object_mode_handlers[obj->f09])(obj);
+    PS1_FN(StgFn, St05_event_object_mode_handlers[obj->f09])(obj);
 }
 
 extern s32 D_8008CACC[];
@@ -8099,7 +8099,7 @@ extern s16 D_80137680[4][2];
 extern u32 D_8008CE0C;
 void Stg_flags_220_advance(void);
 /* The same function as st10's Stg_chance_event_step (identical asm: tools/families.py).
- * Slot 3 of the event object's four-entry handler table Stg_event_object_mode_handlers. */
+ * Slot 3 of the event object's four-entry handler table St05_event_object_mode_handlers. */
 void Stg_chance_event_step(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *p;
@@ -8364,13 +8364,13 @@ void Stg_flag_681_set(u8 group, u8 index) {
     }
 }
 
-extern u32 Stg_award_a_handlers[];
+extern u32 St05_award_a_handlers[];
 
 /* The per-frame step of the record whose state table starts Stg_award_a_init: runs the handler by f08.
- * Runs the state handler of a stage record: calls the function that the table Stg_award_a_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St05_award_a_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void Stg_award_a_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, Stg_award_a_handlers[obj->f08])(obj);
+    PS1_FN(StgFn, St05_award_a_handlers[obj->f08])(obj);
 }
 
 extern u8 D_801376B4[];
@@ -8406,16 +8406,16 @@ void Stg_award_a_init(StgRec *obj) {
 }
 #undef ORB
 
-extern u32 Stg_award_a_subtype_handlers[];
+extern u32 St05_award_a_subtype_handlers[];
 
-/* The twin of Stg_step_and_queue_near_entry for the stage object whose kind is the byte +3: runs the handler Stg_award_a_subtype_handlers[+3], then, unless the kind is 2, func_80051B68(rec, 7, 0, 0) and starts the effect
+/* The twin of Stg_step_and_queue_near_entry for the stage object whose kind is the byte +3: runs the handler St05_award_a_subtype_handlers[+3], then, unless the kind is 2, func_80051B68(rec, 7, 0, 0) and starts the effect
  * func_800341BC at the record's +0x38 position lowered by 0x2D (a local copy), owner id +1, handle word +0x48, which it clears afterwards. */
 void Stg_award_a_update(StgRec *obj) {
     StgPos p;
 
     /* NEEDED (formlint): reread `obj->f03` x2 cached in a new local of the field's own type: 22 differing lines,
      * size 208 -> 212 B. */
-    PS1_FN(StgFn, Stg_award_a_subtype_handlers[obj->f03])(obj);
+    PS1_FN(StgFn, St05_award_a_subtype_handlers[obj->f03])(obj);
     if (obj->f03 != 2) {
         func_80051B68((u8 *)obj, 7, 0, 0);
         p = obj->f38;
@@ -8441,12 +8441,12 @@ void Stg_award_a_end(StgRec *obj) {
     }
 }
 
-extern u32 Stg_award_a_mode_handlers[];
+extern u32 St05_award_a_mode_handlers[];
 
 /* Kind 0 of award object A (slot 0 of the kind table Stg_award_a_update runs by +3): runs the state by f09 (Stg_award_a_wait, _give, _turn).
- * Runs the state handler of a stage record: calls the function that the table Stg_award_a_mode_handlers holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St05_award_a_mode_handlers holds at the record's byte f09 (offset 0x09), with the record as its argument. */
 void Stg_award_a_state_run(StgRec *obj) {
-    PS1_FN(StgFn, Stg_award_a_mode_handlers[obj->f09])(obj);
+    PS1_FN(StgFn, St05_award_a_mode_handlers[obj->f09])(obj);
 }
 
 s32 Stg_award_a_ready(StgRec *arg0);
@@ -8777,15 +8777,15 @@ void Stg_award_a_burst_spawn(StgRec *obj) {
     } while ((u32) (i & 0xFF) < 3U);
 }
 
-extern u32 Stg_award_b_handlers[];
+extern u32 St05_award_b_handlers[];
 
-/* Same shape as Stg_step_and_queue_near_entry: the kind handler Stg_award_b_handlers[+8], then the effect func_800341BC at the +0x38 position lowered by 0x2D (a local copy). */
+/* Same shape as Stg_step_and_queue_near_entry: the kind handler St05_award_b_handlers[+8], then the effect func_800341BC at the +0x38 position lowered by 0x2D (a local copy). */
 void Stg_award_b_update(ObjHdr *h) {
     St05Fx *rec = (St05Fx *)h;
     StgPos p;
 
     func_80051B68((u8 *)rec, 7, 0, 0);
-    PS1_FN(StgFn, Stg_award_b_handlers[rec->f08])((StgRec *)rec);
+    PS1_FN(StgFn, St05_award_b_handlers[rec->f08])((StgRec *)rec);
     p = rec->f38;
     p.y -= 0x2D;
     func_800341BC((u8 *)&p, 0x32, 0, 0x8000, rec->f01, (u8 *)h + 0x48 /* PS1-layout: the handle word, a record member of the enclosing object */, 0x4000000, 0, 0x80);
@@ -8924,13 +8924,13 @@ s32 Stg_award_b_ready(StgRec *obj) {
     return 0;
 }
 
-extern u32 Stg_route_group_handlers[];
+extern u32 St05_route_group_handlers[];
 
 /* The per-frame step of the record whose state table starts Stg_stage_slots_create: runs the handler by f08.
- * Runs the state handler of a stage record: calls the function that the table Stg_route_group_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St05_route_group_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void Stg_stage_slots_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, Stg_route_group_handlers[obj->f08])(obj);
+    PS1_FN(StgFn, St05_route_group_handlers[obj->f08])(obj);
 }
 
 extern StgCountEnt D_801376EC[];
@@ -9032,7 +9032,7 @@ void Stg_group_release_members(StgRec *obj) {
     Pool_defer_classE0_free((u8 *)obj);
 }
 
-/* Slot 3 of the route group table Stg_route_group_handlers returns without updating the record. */
+/* Slot 3 of the route group table St05_route_group_handlers returns without updating the record. */
 void Stg_idle_route_group_3(StgRec *obj) {}
 
 extern u8 D_80138008[];

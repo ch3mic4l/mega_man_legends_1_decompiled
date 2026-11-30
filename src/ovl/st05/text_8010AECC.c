@@ -218,7 +218,7 @@ extern StgEnt8 D_801309BC[];
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
 void Stg_bind_window_node_to_tile(void);
-extern u32 Stg_area_scene_handlers[], D_80130930[];
+extern u32 St05_area_scene_handlers[], D_80130930[];
 extern TitleCtl D_800989F8;
 /* Run the handler the current entry D_800C1B61 selects on the title controller: from the stage's own table while the scene
  * flag 0x1FF is clear (a stage byte of 0xB sets the flag instead), then from the table the stage byte D_800C1B62 selects
@@ -259,7 +259,7 @@ s32 St05_reset_title_scenario_set_flag_1FF(TitleCtl *c);
  * A full pool skips the object. */
 u8 *Pool_take_classE0_object(void);
 void Stg_roamer_clear_flag_02(StgRec *arg0);
-extern u32 Stg_hopper_handlers[];
+extern u32 St05_hopper_handlers[];
 void Stg_run_state_clear_f35C(ObjHdr *h);
 void Stg_actor_shadow_release(StgRec *h);
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
@@ -918,7 +918,7 @@ void St05_step_flag_waypoint_walk(StgRec *obj) {
 extern u32 D_80130B3C[];
 
 /* Calls D_80130B3C[f08]; clears the word at +0x35C. The second st05 copy of family 158 (suffix rule; the first,
- * Stg_run_state_clear_f35C at 0x8010A814, runs Stg_hopper_handlers). */
+ * Stg_run_state_clear_f35C at 0x8010A814, runs St05_hopper_handlers). */
 void Stg_run_state_clear_f35C_b(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     PS1_FN(StgFn, D_80130B3C[obj->f08])(obj);

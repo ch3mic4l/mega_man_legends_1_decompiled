@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, flag masks and halfword values derived by hand from the asm. */
 /* Equivalence test of the FAKEMATCH `St05_actor_shadow_step` of the st05 overlay (src/ovl/st05/text_801060D4.c; the C symbol of the PC build is st05__St05_actor_shadow_step; m7-card-t9zj): the per-frame step of the
- * object that Stg_hopper_init sets up (entry 1 of the mode table Stg_hopper_handlers), the twin of Stg_roamer_frame's object. The asm (St05_actor_shadow_step.s of the matching build's split), with O the record and
+ * object that Stg_hopper_init sets up (entry 1 of the mode table St05_hopper_handlers), the twin of Stg_roamer_frame's object. The asm (St05_actor_shadow_step.s of the matching build's split), with O the record and
  * S = O + 0x348 its sub-record, in this order:
  *   - O+0xAD = O+0xAC; 8 bytes O+0x14 -> O+0x2C; 16 bytes O+0x1C -> O+0x34; 8 bytes O+0x54 -> O+0x5C; the halfword O+0x15E = 0x4210 (the delay slot of the jal) and r = rand(): the halfword O+0x34A = r;
  *   - when the halfword S+0 & 0x104 == 0x104: Stg_actor_shadow_take_hit(O);
@@ -40,7 +40,7 @@
 
 void st05__St05_actor_shadow_step(StgRec *obj);
 
-/* the target has the production type (ovl/st05obj.h) and the dispatch type of the mode table Stg_hopper_handlers */
+/* the target has the production type (ovl/st05obj.h) and the dispatch type of the mode table St05_hopper_handlers */
 _Static_assert(FT_SAME_TYPE(st05__St05_actor_shadow_step, St05_actor_shadow_step), "st05__St05_actor_shadow_step vs St05_actor_shadow_step");
 _Static_assert(FT_SAME_TYPE(st05__St05_actor_shadow_step, StgFn), "st05__St05_actor_shadow_step vs StgFn");
 
