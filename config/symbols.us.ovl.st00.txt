@@ -571,3 +571,4 @@ Stg_fx6_handlers = 0x8011CE50;
 Stg_sprite_fx_handlers = 0x8011CE60;
 St00_palette_anim_handlers = 0x8011CE74;
 St00_anim_script_switch_handlers = 0x8011CF48;
+Stg_anim_handlers = 0x8011D21C;

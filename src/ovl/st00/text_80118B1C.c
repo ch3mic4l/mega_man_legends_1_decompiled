@@ -25,7 +25,7 @@
 #include "actorhelpers.h"
 #include "plwork.h"
 #include "stgreq_ids.h"
-extern u32 D_8011D21C[], D_8011CA48[], St00_attachment_transform_mode_handlers[], St00_vertical_jitter_state_handlers[], St00_vertical_jitter_mode_handlers[], St00_matrix_motion_mode_handlers[], St00_z_motion_mode_handlers[], St00_fall_land_mode_handlers[], D_8011CAA0[], St00_texture_scroll_mode_handlers[], St00_attachment_subtype_handlers[], St00_anim_script_switch_handlers[], D_8011C48C[];
+extern u32 Stg_anim_handlers[], D_8011CA48[], St00_attachment_transform_mode_handlers[], St00_vertical_jitter_state_handlers[], St00_vertical_jitter_mode_handlers[], St00_matrix_motion_mode_handlers[], St00_z_motion_mode_handlers[], St00_fall_land_mode_handlers[], D_8011CAA0[], St00_texture_scroll_mode_handlers[], St00_attachment_subtype_handlers[], St00_anim_script_switch_handlers[], D_8011C48C[];
 extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresses */
 void Stg_dispatch_subtype(StgRec *);
 void St00_spawn_effect_random_x(StgRec *);
@@ -1050,10 +1050,10 @@ s32 Stg_anim_advance_b(StgAnim *a) {
     return 0;
 }
 
-/* Runs the handler D_8011D21C[f08] on the slot viewed as a StgAnim. */
+/* Runs the handler Stg_anim_handlers[f08] on the slot viewed as a StgAnim. */
 void St00_dispatch_animation(ObjHdr *h) {
     StgAnim *a = (StgAnim *)h;
-    PS1_FN(StgAnimFn, D_8011D21C[a->f08])(a);
+    PS1_FN(StgAnimFn, Stg_anim_handlers[a->f08])(a);
 }
 
 /* The sibling of Stg_anim_start_b on the D_8011D10C scripts: set up the first frame, then Stg_anim_advance, and func_800319F4 on a nonzero result. */
