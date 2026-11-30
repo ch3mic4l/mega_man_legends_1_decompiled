@@ -128,7 +128,7 @@ EXCLUDED = {
 # The devicelint rules an excluded class stands for: a marker never accepts these.
 EXCLUDED_RULES = {"D14", "D16"}
 
-MARKER_RE = re.compile(r"^[ \t]*/\*[ \t]*FAKEMATCH\(([^)\n]*)\)[ \t]*:(.*?)\*/[ \t]*$", re.M)
+MARKER_RE = re.compile(r"^[ \t]*/\*[ \t]*FAKEMATCH\(([^)\n]*)\)[ \t]*:(.*?)\*/[ \t]*$", re.M | re.S)
 LOOSE_RE = re.compile(r"\bFAKEMATCH\b")
 HEADER_NAME_RE = re.compile(r"(\w+)\s*\([^{};]*\)\s*$")
 SOURCE_DIRS = ("src/main", "src/ovl", "src/logo")
