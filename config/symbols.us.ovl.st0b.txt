@@ -450,3 +450,5 @@ Stg_spiral_emitter_handlers = 0x8011BE54;
 Stg_spread_emitter_handlers = 0x8011BE60;
 Stg_single_emitter_handlers = 0x8011BE6C;
 St0b_phased_sprite_fx_handlers = 0x8011BE94;
+Stg_lake_boat_encounter_handlers = 0x8011C16C;
+St0b_vram_strips_handlers = 0x8011C404;

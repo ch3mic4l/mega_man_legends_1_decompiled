@@ -379,7 +379,7 @@ void Stg_anim_run(ObjHdr *arg0);
 s32 Stg_anim_advance(StgAnim *a);
 void Stg_anim_palette_step(StgAnim *);
 void Stg_anim_update(StgRec *arg0);
-extern u32 D_8011C16C[];
+extern u32 Stg_lake_boat_encounter_handlers[];
 void St0b_dispatch_lake_boat_encounter(ObjHdr *arg0);
 extern u32 D_8011C178[];
 void Stg_lake_step_run(StgRec *arg0);
@@ -1160,12 +1160,12 @@ void St0b_step_encounter_sound_cue(StgRec *controller) {
     }
 }
 
-extern u32 D_8011C404[];
+extern u32 St0b_vram_strips_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011C404 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St0b_vram_strips_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St0b_dispatch_vram_strips(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_8011C404[obj->f08])(obj);
+    PS1_FN(StgFn, St0b_vram_strips_handlers[obj->f08])(obj);
 }
 
 /* f09, state, f0B, f0C and f0D = 0, f08++. */

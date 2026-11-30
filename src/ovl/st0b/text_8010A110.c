@@ -6412,11 +6412,11 @@ s32 Stg_anim_advance(StgAnim *a) {
     return 0;
 }
 
-extern u32 D_8011C16C[];
+extern u32 Stg_lake_boat_encounter_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011C16C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table Stg_lake_boat_encounter_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St0b_dispatch_lake_boat_encounter(ObjHdr *hdr) {
-    PS1_FN(StgFn, D_8011C16C[((StgRec *)hdr)->f08])(((StgRec *)hdr));
+    PS1_FN(StgFn, Stg_lake_boat_encounter_handlers[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
 void Hud_row5_setup(s16, s16, u8);
@@ -6510,7 +6510,7 @@ void Stg_setup_lake_boat_encounter(StgRec *rec) {
 
 extern u32 D_8011C178[];
 
-/* Slot 1 of D_8011C16C (run by f08): runs the lake sequence's step by f09 (Stg_lake_step_spawn_waves, ..., Stg_lake_step_hud_encounter).
+/* Slot 1 of Stg_lake_boat_encounter_handlers (run by f08): runs the lake sequence's step by f09 (Stg_lake_step_spawn_waves, ..., Stg_lake_step_hud_encounter).
  * Runs the state handler of a stage record: calls the function that the table D_8011C178 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
 void Stg_lake_step_run(StgRec *obj) {
     PS1_FN(StgFn, D_8011C178[obj->f09])(obj);
