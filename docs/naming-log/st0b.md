@@ -610,3 +610,4 @@ Applied m7-stgapply29 r1 proposal `st0b:func_80103D5C` -> `St0b_step_mode_and_pa
 - `Stg_near_mode8_run` uses `Stg_near_mode8_step_handlers`. The sub.cnt selector dispatches the actor. Named slots include [0] Stg_near_mode8_face_begin, [1] Stg_near_mode8_face_track, [2] Stg_near_mode8_face_end.
 - `Stg_throwable_run` uses `Stg_throwable_handlers`. The f08 selector dispatches the actor. Named slots include [0] Stg_throwable_launch, [1] Stg_throwable_fly, [2] Stg_throwable_break, [3] Stg_step_launched_object_blink_out.
 - `Stg_anim_run` uses `Stg_anim_handlers`. The f08 selector dispatches the actor. Named slots include [0] Stg_anim_start, [1] Stg_anim_update.
+- `Stg_homing_orb_handlers`: `St0b_dispatch_homing_orb` at `src/ovl/st0b/text_8010A110.c:3081`. The f08 selector dispatches to [0] Stg_homing_orb_init, [1] Stg_homing_orb_grow, [2] Stg_homing_orb_fly, [3] Stg_homing_orb_fade.
