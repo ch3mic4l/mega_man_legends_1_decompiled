@@ -320,10 +320,10 @@ void Stg_entry_setup(void) {
     Stg_entry_finish_tracking_and_flags();
 }
 
-/* Scene_clear_spawned_actor_tracking(); Scene_apply_area_lock_rows(D_8010DAA0, &D_8010DAA8[D_800C1B62[0]]); D_800989FC = 0. */
+/* Scene_clear_spawned_actor_tracking(); Scene_apply_area_lock_rows(Flutter_area_lock_ids, &Flutter_area_lock_flag_rows[D_800C1B62[0]]); D_800989FC = 0. */
 void Stg_entry_finish_tracking_and_flags(void) {
     Scene_clear_spawned_actor_tracking();
-    Scene_apply_area_lock_rows((u8 *)D_8010DAA0, (u8 *)&D_8010DAA8[D_800C1B62[0]]);
+    Scene_apply_area_lock_rows((u8 *)Flutter_area_lock_ids, (u8 *)&Flutter_area_lock_flag_rows[D_800C1B62[0]]);
     D_800989FC = 0;
 }
 
@@ -361,7 +361,7 @@ void Flutter_step_area_1_story(StgRec *entry) {
             Scene_start_transition(0x48);
             return;
         }
-        Scene_spawn_list(D_8010D940);
+        Scene_spawn_list(Flutter_story_area_1_spawns);
         if (Sce_flag_test(0x70U) == 0) {
             func_8001DA8C(0x70U);
             Fade_start_task(2);
@@ -382,7 +382,7 @@ void Flutter_step_area_1_story(StgRec *entry) {
  * releases the actors tracked in scene slots 0 through 2. */
 void Flutter_setup_story_area_2(StgRec *entry) {
     if (entry->f04 == 0) {
-        Scene_spawn_list(D_8010D948);
+        Scene_spawn_list(Flutter_story_area_2_spawns);
         if (Sce_flag_test(0x6F) == 0) {
             Scene_release_spawned_actor(0);
             Scene_release_spawned_actor(1);
@@ -440,10 +440,10 @@ void St1b_spawn_list_set_FF_D12C_1(StgRec *obj) {
     }
 }
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D900 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list Flutter_scene_07_area_02_spawns with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void St1b_spawn_list_set_FF_D12C_2(StgRec *obj) {
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_8010D900);
+        Scene_spawn_list(Flutter_scene_07_area_02_spawns);
         obj->f04 = 0xFF;
     }
 }
@@ -460,7 +460,7 @@ void Flutter_setup_area_6_scene(StgRec *entry) {
             Scene_start_transition(0x56);
             func_8001DA8C(0x33);
         } else {
-            Scene_spawn_list(D_8010D920);
+            Scene_spawn_list(Flutter_scene_07_area_05_spawns);
         }
         entry->f04 = 0xFF;
     }

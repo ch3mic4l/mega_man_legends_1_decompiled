@@ -79,7 +79,7 @@ void Stg_step_scheduled_animation_b(StgRec *obj) {
 
 void Flutter_init_scene_animation_tracks(StgRec *arg0);
 
-/* Frame update of the track actor, variant 0 of its f03 table (D_8010C600[0]): the first frame (f08 0) runs the init
+/* Frame update of the track actor, variant 0 of its f03 table (Flutter_pool_40_kind_06_subhandlers[0]): the first frame (f08 0) runs the init
  * Flutter_init_scene_animation_tracks, then every frame the step Stg_step_scheduled_animation_b (f09 phase, fix to pos, the tracks); in any
  * phase but 0 and 5 it queues the shadow func_8002C8CC(rec, 0x32, 0x2AB, 0). Same family as st1e Stg_track_actor_frame_update. */
 void Stg_track_actor_frame_update(ObjHdr *h) {
