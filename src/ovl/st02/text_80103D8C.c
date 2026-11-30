@@ -104,7 +104,7 @@ extern u32 St02_drifting_actor_state_handlers[];
 void St02_scene_step_drifting_actor(StgRec *arg0);
 void St02_scene_advance_actor_state(StgRec *arg0);
 void St02_idle_sliding_actor_2(StgRec *arg0);
-extern u32 Stg_scene_actor_round_pos_state_handlers[];
+extern u32 St02_scene_actor_round_pos_state_handlers[];
 void Stg_scene_actor_run_states_round_pos(StgRec *arg0);
 void St02_init_turning_actor(StgRec *arg0);
 void St02_scene_step_actor_turn(StgRec *arg0);
@@ -120,7 +120,7 @@ void St02_spawn_kind_0D_at_offset(StgRec *rec, s32 offset_x, s32 offset_y, s32 o
 void St02_scene_step_actor_pre_departure(StgRec *arg0);
 void Stg_scene_step_actor_departure(StgRec *arg0);
 void St02_idle_departing_actor_3(StgRec *arg0);
-extern u32 Stg_ascending_actor_state_handlers[];
+extern u32 St02_ascending_actor_state_handlers[];
 void Stg_scene_step_ascending_actor(StgRec *arg0);
 s32 rsin(s32);
 void St02_scene_step_actor_bob(StgRec *arg0);
@@ -128,7 +128,7 @@ extern u32 St02_mode_and_pose_actor_mode_handlers[];
 void St02_scene_step_actor_by_mode_and_pose(StgRec *arg0);
 void St02_scene_reload_entry_on_key_change(StgRec *arg0);
 void St02_defer_record_3C0_free_2970(StgRec *h);
-extern u32 Stg_animated_actor_frame_handlers[];
+extern u32 St02_animated_actor_frame_handlers[];
 void Stg_animated_actor_frame_update(ObjHdr *h);
 void St02_scene_start_animation_10_clear_count(StgRec *arg0);
 void St02_scene_move_y_count_frame_1B(StgRec *arg0);
@@ -254,7 +254,7 @@ void Stg_sync_linked_roll_to_anim(StgRec *source) {
     }
 }
 
-/* The first step of the flight-motion object (while f08 is 0, before the phases of Stg_flight_motion_mode_handlers run): sets it up for drawing.
+/* The first step of the flight-motion object (while f08 is 0, before the phases of St02_flight_motion_mode_handlers run): sets it up for drawing.
  * Registers the record (func_8002F9C4), sets f158 = 0x02000200 and the word at +0x15C = 0x42100200 and advances f08. */
 void St02_init_flight_motion_object(StgRec *rec) {
     /* The original passes a third argument (a2 = 0) that func_8002F9C4 ignores. The PS1 build keeps that call for the match (through a three-parameter type);
@@ -272,7 +272,7 @@ void St02_init_flight_motion_object(StgRec *rec) {
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80030150(s32 *fix, s16 *pos);
 
-/* Stg_flight_motion_mode_handlers[0]. Start motion sequence 1 and switch to phase 1 after 30 ticks.
+/* St02_flight_motion_mode_handlers[0]. Start motion sequence 1 and switch to phase 1 after 30 ticks.
  * Update the halfword position from the fixed-point coordinates. */
 void Stg_step_flight_motion_sequence_1(StgRec *rec) {
     if (rec->state == 0) {
@@ -290,7 +290,7 @@ void Stg_step_flight_motion_sequence_1(StgRec *rec) {
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C */
 }
 
-/* Stg_flight_motion_mode_handlers[1]. Start motion sequence 2 and return to phase 0 at frame 0x47.
+/* St02_flight_motion_mode_handlers[1]. Start motion sequence 2 and return to phase 0 at frame 0x47.
  * Update the halfword position from the fixed-point coordinates. */
 void Stg_step_flight_motion_sequence_2(StgRec *rec) {
     if (rec->state == 0) {
@@ -306,7 +306,7 @@ void Stg_step_flight_motion_sequence_2(StgRec *rec) {
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C */
 }
 
-/* Stg_flight_motion_mode_handlers[2]. Convert the fixed-point position and start motion sequence 3
+/* St02_flight_motion_mode_handlers[2]. Convert the fixed-point position and start motion sequence 3
  * on entry. Advance the sequence on subsequent ticks. */
 void Stg_step_flight_motion_sequence_3(StgRec *rec) {
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from +0x1C, three halfwords at +0x14 */
@@ -319,12 +319,12 @@ void Stg_step_flight_motion_sequence_3(StgRec *rec) {
     func_80032488(rec);
 }
 
-extern u32 Stg_flight_motion_mode_handlers[];
+extern u32 St02_flight_motion_mode_handlers[];
 
-/* Dispatches the motion phase in f09 through Stg_flight_motion_mode_handlers for St02_scene_update_actor_c.
+/* Dispatches the motion phase in f09 through St02_flight_motion_mode_handlers for St02_scene_update_actor_c.
  * The table owner is not identified, so the function keeps its address name. */
 void Stg_dispatch_flight_motion_phase(StgRec *obj) {
-    PS1_FN(StgFn, Stg_flight_motion_mode_handlers[obj->f09])(obj);
+    PS1_FN(StgFn, St02_flight_motion_mode_handlers[obj->f09])(obj);
 }
 
 void St02_init_flight_motion_object(StgRec *arg0);
