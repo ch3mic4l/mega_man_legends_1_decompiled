@@ -6,7 +6,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
-| lane4 | m7-fnlstage10fix1 r1 (mml-m7-fnlstage10fix1-r1): `src/ovl/st06/text_80117290.c` Stg_linked_slot_create; `src/ovl/st08/text_801077AC.c` Stg_track_place_record; `src/ovl/st0b/text_80116A88.c` Stg_lake_trigger_row_reached; `docs/hard/hard-m7-fnlstage10.md`; `tools/fakematch.py`; `tests/test_fakematch.py` | LIVE: review repairs |
+| lane4 | m7-fnlstage10fix1 r1 (mml-m7-fnlstage10fix1-r1): `src/ovl/st06/text_80117290.c` Stg_linked_slot_create; `src/ovl/st08/text_801077AC.c` Stg_track_place_record; `src/ovl/st0b/text_80116A88.c` Stg_lake_trigger_row_reached; `docs/hard/hard-m7-fnlstage10.md`; `tools/fakematch.py`; `tests/test_fakematch.py` | released: six review findings repaired; own final-tip sanitizer farm required |
 | decomp | m7-retrotool13fix2 r1 (mml-m7-retrotool13fix2-r1): `tools/reportaudit.py`, `tests/test_reportlint.py`, `docs/claims.md` (own row) | released: unchanged appendix audit scope repaired with synthetic regressions; no farm item per brief |
 | decomp | m7-retrotool13fix1 r1 (mml-m7-retrotool13fix1-r1): `tools/reportaudit.py`, `tools/reportlint.py`, `tests/test_reportlint.py`, `docs/claims.md` (own row) | released; all three review repairs; tooling and synthetic tests; farm check explicitly waived by brief |
 | decomp | m7-hygpy1 r2 (mml-m7-hygpy1-r2): `docs/claims.md` (own row), `Makefile` (hygiene Python recipes), `docs/commands.md` (make hygiene row) | released; venv recipes with bootstrap fallbacks; no farm run required (tooling only) |
