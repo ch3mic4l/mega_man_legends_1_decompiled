@@ -1903,7 +1903,7 @@ def test_retrotool5_t1_t2_tip_not_ancestor_is_finding(tree, capsys):
 
 
 def test_retrotool5_f1_no_code_range_vs_code_range(tree):
-    """Controls (e) and (f): docs/tools-only range with no-farm sentence -> no F1; touching src/ or a build config -> F1."""
+    """A report-only waiver never drops the brief obligation, including on docs/tools-only ranges."""
     base = git(tree, "rev-parse", "HEAD")
     (tree / "docs").mkdir()
     (tree / "tools").mkdir()
@@ -1914,9 +1914,11 @@ def test_retrotool5_f1_no_code_range_vs_code_range(tree):
     git(tree, "add", "-A")
     git(tree, "commit", "-qm", "[docs] docs/tools/lint registry only")
     tip_nocode = git(tree, "rev-parse", "HEAD")
-    # Control (e): no code changed + report says no farm run is needed -> no F1
+    # m7-lintcarry1: only the brief authorizes skipping a required farm item.
     found, _ = new_rules(tree, "- farm: no farm run is needed (docs/tools only)\n", FARM_BRIEF, base=base, head=tip_nocode)
-    assert [r for r, _ in found] == [], found
+    assert [r for r, _ in found] == ["F1"], found
+    waived = FARM_BRIEF + "\nNO FARM ITEM in this round: drop that check."
+    assert new_rules(tree, "- farm: omitted\n", waived, base=base, head=tip_nocode)[0] == []
     # Without the no-farm sentence, F1 still fires
     found_silent, _ = new_rules(tree, "- make check: OK\n", FARM_BRIEF, base=base, head=tip_nocode)
     assert [r for r, _ in found_silent] == ["F1"], found_silent
@@ -2803,4 +2805,9 @@ def test_lintcarry1_f1_explicit_brief_waiver(tree, waiver):
 
 def test_lintcarry1_f1_waiver_is_specific_to_the_farm_item(tree):
     brief = FARM_BRIEF + "\nSkip the `make pc-san-test-farm` item."
+    assert [r for r, _ in new_rules(tree, "- farm: omitted\n", brief)[0]] == ["F1"]
+
+
+def test_lintcarry1_f1_one_waived_suite_keeps_the_other_required(tree):
+    brief = FARM_BRIEF + "Checks: `make pc-san-test-farm`.\nSkip the `make pc-san-test-farm` item."
     assert [r for r, _ in new_rules(tree, "- farm: omitted\n", brief)[0]] == ["F1"]

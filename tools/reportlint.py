@@ -1740,16 +1740,6 @@ def chronology(lines, tree, in_fence):
     return found, notes
 
 
-F1_CODE_RE = re.compile(
-    r"^(?:src/|include/|tools/pc/|configure[^/]*\.py$|"
-    r"config/(?:compilers|units\.[^/]+|overlays\.[^/]+|disc\.[^/]+|splat\.[^/]+|"
-    r"shift_acknowledged\.[^/]+|pc_[^/]+)\.yaml$)"
-)
-F1_NO_FARM_RE = re.compile(
-    r"\bno\s+(?:final[- ]tip\s+)?farm\s+(?:run|test|check)s?\b"
-    r"|\bfarm(?:\s+(?:run|test|check))?\s*[:=-]?\s*(?:is\s+)?(?:not\s+(?:needed|required|run|applicable)|none|n/a|skipped)\b",
-    re.I,
-)
 def brief_waives_farm(brief):
     """Only the brief can explicitly drop a farm obligation; a waiver of one suite keeps the other required."""
     text = re.sub(r"[`*]", "", brief or "")
@@ -1834,21 +1824,12 @@ def farm_evidence(lines, runs, brief, tree, head, tested, rbase=None, rtip=None,
     """[F1]: a brief that requires a farm check (`make pc-test-farm` or `make pc-san-test-farm` among its checks, or the
     `Tested: <sha> (group <id>, PASS ...)` form) needs a passing farm run of the tip, or of a commit with the tip's tree: a
     retained farm output, or a farm line on the `Tested:` line, whose tested revision (the farm line's `rev`) is that. A farm
-    run of an earlier tip, a dirty tree, or a lane-tip delegation is a finding. When BASE..TIP changes no file under `src/`,
-    `include/`, `tools/pc/` or the build configs (`configure*.py`, build-read `config/*.yaml`) and the report says no farm
-    run is needed, F1 gives no finding (m7-retrotool5 r1)."""
+    run of an earlier tip, a dirty tree, or a lane-tip delegation is a finding. An explicit waiver in the brief drops
+    the waived farm item (m7-lintcarry1 r1). A report-only waiver never drops a brief obligation, even for a docs-only range."""
     if brief is None or not head or not any(k == "farm" for k, _c in checksummary.brief_required(brief)):
         return []
     if brief_waives_farm(brief):
         return []
-    if tree and rbase and rtip:
-        raw = subprocess.run(["git", "diff", "-z", "--no-renames", "--name-only", rbase, rtip], cwd=tree, capture_output=True)
-        if raw.returncode == 0:
-            paths = [n for n in raw.stdout.decode("utf-8", errors="replace").split("\0") if n]
-            if not any(F1_CODE_RE.match(p) for p in paths):
-                skip_fn = in_fence or (lambda _i: False)
-                if any(F1_NO_FARM_RE.search(x) for _i, x in logical_lines(lines, skip_fn)):
-                    return []
     line = tested[-1][0] if tested else len(lines) or 1
     seen = []
     for o in runs.of("farm"):
