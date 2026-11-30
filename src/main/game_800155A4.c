@@ -469,14 +469,14 @@ void Player_place_at_spawn(PL_WORK *player, SpawnRec *spawn, s32 clear_flags) {
 
 void Game_request_flutter_takeoff(s32 support_result);
 extern u16 Game_stage;
-extern s32 D_80098810;
+extern s32 Frame_skip_draw_otag;
 extern s32 D_80098864; /* the scene number (game.c); a scalar in this -G0 file */
 
 /* Runs the START menu (main state 4, Game_main_state_handlers[4]). Opens the menu, delegates each frame to Start_step_menu_screen, then returns to play.
  * A five-step handler on the state record, step in the signed byte +1. 0 waits for the
- * scratchpad byte 0 (the display buffer in use) to be non-zero, sets D_80098810 and the scene word D_80098864 to 1, runs Moji_work_stop_all and Screen_fx_clear_slots, keys off the voices 0x10, 0x16 and 0x17 (Sound_key_off_voice),
- * starts the fade 0 and steps on; 1 clears D_80098810, runs Start_init_menu_state, queues Cd_enqueue_2(0, 1, 0) and steps on; 2 adds Start_step_menu_screen's answer to the step; 3 sets D_80098810 to 1,
- * clears D_80098864, runs Stage_sync_player_sounds and steps on; 4 waits for the CD, clears D_80098810, runs Player_resume_sounds on the player, clears bit 0x40 of the player's flag byte +0xBD, restarts the
+ * scratchpad byte 0 (the display buffer in use) to be non-zero, sets Frame_skip_draw_otag and the scene word D_80098864 to 1, runs Moji_work_stop_all and Screen_fx_clear_slots, keys off the voices 0x10, 0x16 and 0x17 (Sound_key_off_voice),
+ * starts the fade 0 and steps on; 1 clears Frame_skip_draw_otag, runs Start_init_menu_state, queues Cd_enqueue_2(0, 1, 0) and steps on; 2 adds Start_step_menu_screen's answer to the step; 3 sets Frame_skip_draw_otag to 1,
+ * clears D_80098864, runs Stage_sync_player_sounds and steps on; 4 waits for the CD, clears Frame_skip_draw_otag, runs Player_resume_sounds on the player, clears bit 0x40 of the player's flag byte +0xBD, restarts the
  * fade (Moji_work_stop_all, Screen_fx_stop(-1)) and returns to state 3, step 1. MATCHING at -G0 (the globals are reached by lui/sw). */
 void Start_menu_state(GameRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -484,7 +484,7 @@ void Start_menu_state(GameRec *rec) {
     switch (rec->sub) {
     case 0:
         if (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) != 0) {
-            D_80098810 = 1;
+            Frame_skip_draw_otag = 1;
             D_80098864 = 1;
             Moji_work_stop_all();
             Screen_fx_clear_slots();
@@ -496,7 +496,7 @@ void Start_menu_state(GameRec *rec) {
         }
         break;
     case 1:
-        D_80098810 = 0;
+        Frame_skip_draw_otag = 0;
         Start_init_menu_state();
         Cd_enqueue_2(0, 1, 0);
         rec->sub = rec->sub + 1;
@@ -505,14 +505,14 @@ void Start_menu_state(GameRec *rec) {
         rec->sub += Start_step_menu_screen();
         break;
     case 3:
-        D_80098810 = 1;
+        Frame_skip_draw_otag = 1;
         D_80098864 = 0;
         Stage_sync_player_sounds();
         rec->sub = rec->sub + 1;
         break;
     case 4:
         if (Cd_is_busy() == 0) {
-            D_80098810 = 0;
+            Frame_skip_draw_otag = 0;
             Player_resume_sounds((u8 *)pl);
             pl->fBD &= 0xBF;
             Moji_work_stop_all();
@@ -526,7 +526,7 @@ void Start_menu_state(GameRec *rec) {
 
 /* Main state 5, the SUPPORT screen (the request byte +0x81 = 1 sends Game_play_state here; nine stage-overlay functions write the 1; that they are the support car's terminal is a hypothesis, untraced). Step 0 sets
  * bit 0x40 of the player's flag byte +0xBD, and once the CD is quiet loads file 0xCF (the stage words 0x603, 0xB13 and 0x61B) or 0xCE, plays 0x17 / 0x10 and runs the
- * frame; 1 runs the frame until D_80098810 is set; 2 waits for D_80098788, closes the windows and queues the same file again (Cd_enqueue_6); 3 waits for the CD and starts the
+ * frame; 1 runs the frame until Frame_skip_draw_otag is set; 2 waits for D_80098788, closes the windows and queues the same file again (Cd_enqueue_6); 3 waits for the CD and starts the
  * overlay (Support_init, Light_fixed_models); 4 waits for D_80098A72 and plays 1; 4 and 5 run the overlay's frame (Support_step_screen): a positive answer is the destination
  * (file 0x17, Game_request_flutter_takeoff, sounds 0x10 and 0x15) and steps on, a negative one goes back to step 2; 6 waits for D_80098788 and queues file 0x17; 7 waits for the CD
  * and returns to state 3 (step 1, or step 6 when D_800C356C is set). */
@@ -552,7 +552,7 @@ void Support_screen_state(GameRec *rec) {
         Game_step_frame();
         break;
     case 1:
-        if (D_80098810 == 0) {
+        if (Frame_skip_draw_otag == 0) {
             Game_step_frame();
             break;
         }

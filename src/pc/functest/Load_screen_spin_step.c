@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic points, corner indices, colour and page words, quads and ordering-table words.
- * Model: main/game_80017618/Load_screen_spin_step.s (796 bytes). b = scratchpad byte 0, step = (s8)D_80098A6C, pic = (s8)D_80098A6B; D_80098810 = 0 (word);
+ * Model: main/game_80017618/Load_screen_spin_step.s (796 bytes). b = scratchpad byte 0, step = (s8)D_80098A6C, pic = (s8)D_80098A6B; Frame_skip_draw_otag = 0 (word);
  * colour = word D_80097A60[pic * 2 + ((step & 3) != 0)], page = word D_80097A78[pic]; Load_screen_transform_points(0xA0, 0x78, pic == 1 ? 0 : step << 5,
  * (s16)(step * 200 + 0x100)); then ten 40-byte quads from Load_screen_quads + b * 400: tag word 0x09000000, word +4 = the colour, +0x16 = (+0x16 & 0x7F) | page,
  * +0xE = GetClut(0, 0x1F0), the corners (+8/+A, +0x10/+0x12, +0x18/+0x1A, +0x20/+0x22) = the x and y halfwords of Load_screen_points[idx] for the quad's four
@@ -9,7 +9,7 @@
  * the scale agree; the whole RAM and scratchpad must equal the model's. The buffer byte is 0 or 1 (the game's two buffers: larger values make the quads
  * overlap Load_screen_points, which the asm and the C then read in different states). Model-only controls (each must differ from the asm on at least three
  * cases): the two colour words swapped, no turn for any picture, the scale step 100, corners 1 and 2 swapped, the page mask 0xFF, the link without the
- * 24-bit mask, the threshold 0x3F, D_80098A6A not incremented, D_80098810 left alone, the no-turn picture taken as 0.
+ * 24-bit mask, the threshold 0x3F, D_80098A6A not incremented, Frame_skip_draw_otag left alone, the no-turn picture taken as 0.
  * The calls are also logged (doubles of Load_screen_transform_points and GetClut that forward to the real ones): the model's log and the function's must agree in
  * number, order, arguments and the state at each call (see log_call), so a call with an angle the sine table folds back, or one made twice, fails. */
 #include "functest.h"
@@ -38,7 +38,7 @@ static u16 rd16(u32 o) { u16 v; memcpy(&v, ps1ram + o, 2); return v; }
 static void wr32(u32 o, u32 v) { memcpy(ps1ram + o, &v, 4); }
 static void wr16(u32 o, u16 v) { memcpy(ps1ram + o, &v, 2); }
 /* the call log: the transform and the GetClut calls in order, each with its arguments and the state the asm has at the call (the buffer's quad set,
- * Load_screen_points, the bytes D_80098A68..D_80098A77, D_80098810, the OT head word, the buffer byte). At a GetClut call the current quad's tag keeps only its
+ * Load_screen_points, the bytes D_80098A68..D_80098A77, Frame_skip_draw_otag, the OT head word, the buffer byte). At a GetClut call the current quad's tag keeps only its
  * length byte: the asm stores the whole word 0x09000000 there, the PC C only the length (setlen) until addPrim writes the link. */
 #define NCALL 16
 typedef struct {

@@ -37,7 +37,7 @@ void Model_draw_billboard(u8 *rec, s32 flags);
 #define AUX_LEN 0x400u
 #define SPAD_LEN 0x400u
 #define TAB_S 0x000BBCF8u /* D_800BBCF8: the table whose entry times the size gives the `s` term */
-#define TAB_C 0x000BAEB0u /* D_800BAEB0: the `c` term */
+#define TAB_C 0x000BAEB0u /* Math_cos_table: the `c` term */
 #define FOG 0x000C0DC0u
 #define MAXREC 6
 

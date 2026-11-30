@@ -8,7 +8,7 @@
  *     +0xC = 0, +0x14 = 0xFFFFFF, +0x1C = 0xFFFFFF; the other words are not written. After each buffer's quads SetDrawMode(Load_screen_draw_modes + 0xC * k, 1, 1, 0x140, NULL), which
  *     the PC build's HLE leaves as: tag length byte (+3) 2, word +4 = 0xE1000000 | 0x400 | 0x200 | 0x140, word +8 = 0 (the link bytes kept). Then the counter byte
  *     D_80098A6C = 0x3C and D_80098A6B = (unsigned byte) + 1;
- *   - frame 1: the word D_80098934 (the display buffer's address) is read once before the quads, D_80098810 = 0 (a word), r = 4 * the SIGNED counter byte (`lb`). For i =
+ *   - frame 1: the word D_80098934 (the display buffer's address) is read once before the quads, Frame_skip_draw_otag = 0 (a word), r = 4 * the SIGNED counter byte (`lb`). For i =
  *     0..31, with j = (i + 1) & 31 and b the unsigned scratchpad byte 0 (read again for each quad), the quad q = D_800991D8 + 0x480 * b + 0x24 * i gets the halfwords x0 (+8)
  *     = ((cos_i * r) >> 12) + 0xA0, y0 (+0xA) = ((sin_i * r) >> 12) + 0x78, x1 / y1 (+0x10 / +0x12) the same with entry j, x2 / y2 (+0x18 / +0x1A) = ((cos_i * 105) >> 11)
  *     + 0xA0 / ((sin_i * 105) >> 11) + 0x78, x3 / y3 (+0x20 / +0x22) the same with entry j (32-bit products, arithmetic shifts, truncated stores), then is linked at the head
@@ -43,7 +43,7 @@ _Static_assert(FT_SAME_TYPE(Load_screen_close_ring, ModeFn), "Load_screen_close_
 #define OFF_CNT 0x00098A6Cu   /* D_80098A6C: the counter byte */
 #define OFF_EN 0x00098A70u    /* Fade_overlay_enable: s16 */
 #define OFF_COLOR 0x00098A76u /* Fade_overlay_colour: u16 */
-#define OFF_BUSY 0x00098810u  /* D_80098810: s32 */
+#define OFF_BUSY 0x00098810u  /* Frame_skip_draw_otag: s32 */
 #define OFF_PTR 0x00098934u   /* D_80098934: address of the display buffer */
 #define OFF_RING 0x000991D8u  /* D_800991D8: 2 rows of 32 quads, 0x24 each */
 #define OFF_TAB 0x00099AD8u   /* D_80099AD8: 32 x {s16 cos, s16 sin} */

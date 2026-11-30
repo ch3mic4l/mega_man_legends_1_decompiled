@@ -265,7 +265,7 @@ void func_80020A40(void) {
 
 void Map_cell_cull(s32 x, s32 y, s32 tile, SVECTOR *pos);
 
-extern u32 D_8009886C[]; /* the point count Map_draw_queued_tiles drains; lui-addressed in every function of the unit */
+extern u32 Map_tile_queue_count[]; /* the point count Map_draw_queued_tiles drains; lui-addressed in every function of the unit */
 void Memory_clear_mask_bits(s32 *src, s32 *dst);
 void Map_draw_queued_tiles(void);
 
@@ -274,13 +274,13 @@ void Map_draw_queued_tiles(void);
 #define SP_U32(o) (*(u32 *)MEMMAP_PTR(SCRATCHPAD(o)))
 
 /* Draws the nonzero tiles in the scratchpad map window for scene mode 1.
- * Loads its GTE translation, resets the D_8009886C queue count, and culls each cell.
+ * Loads its GTE translation, resets the Map_tile_queue_count queue count, and culls each cell.
  * Then clears the overlapping bitmap bits and draws the queued tiles. */
 void Map_window_draw(void) {
     s32 col, row, first_col, col_end, first_row, row_end;
     SVECTOR pos;
 
-    D_8009886C[0] = 0;
+    Map_tile_queue_count[0] = 0;
     gte_ctc2_tv(MEMMAP_PTR(SCRATCHPAD(0x30)));
     first_row = SP_U8(0x41);
     row_end = SP_U8(0x43);
@@ -311,7 +311,7 @@ void Map_window_draw(void) {
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
  * Not MATCHING: 118 differing lines, 1708 vs 1700 bytes, score 1,997 (m7-mainbig5; 120, 1712 B before), docs/hard/hard-m7-mainbig5.md.
  * The original leaves the stack vector's vy unset. Map_cell_cull writes it on both tile-sign paths before either lwc2 reads the vector. */
-extern u32 D_8009886C[]; /* the point count Map_draw_queued_tiles drains; lui-addressed in every function of the unit */
+extern u32 Map_tile_queue_count[]; /* the point count Map_draw_queued_tiles drains; lui-addressed in every function of the unit */
 extern s32 D_800A39A0[], D_800A39A8[];
 extern u32 D_80097C78[], D_80097C84[]; /* two views of one word table (the second starts three entries in) */
 extern s16 D_800A3A10[], D_800A3A12[];
@@ -324,7 +324,7 @@ void Map_scan_rows(s32 x0, s32 x1, s32 y0, s32 y1);
 #define SP_U32(o) (*(u32 *)MEMMAP_PTR(SCRATCHPAD(o)))
 #define ABS(x) ((x) < 0 ? -(x) : (x))
 
-/* The tile map's draw step, the sibling of Map_scan_rows (a handwritten function in the original): clears D_8009886C, loads the GTE
+/* The tile map's draw step, the sibling of Map_scan_rows (a handwritten function in the original): clears Map_tile_queue_count, loads the GTE
  * translation from the scratchpad words 0x30..0x38, copies the mode-table word for the scratchpad byte 0x74 (the second table while its flag
  * 0x78 bit 2 is set and the byte is below 3) to the halfword 0x76, and from the camera angles D_800A3A12 (yaw) and D_800A3A10 (pitch) works
  * out the visible window of the map: the centre from the view (+0x28, +0x2C) shifted by the yaw's sine and cosine scaled by the pitch's cosine,
@@ -338,7 +338,7 @@ void Map_draw_tiles(void) {
     s32 x_lo, x_hi, z_lo, z_hi, yaw_minus, yaw_plus;
     SVECTOR pos;
 
-    D_8009886C[0] = 0;
+    Map_tile_queue_count[0] = 0;
     gte_ctc2_tv(MEMMAP_PTR(SCRATCHPAD(0x30)));
     if ((SP_U8(0x78) & 4) && SP_U8(0x74) < 3) {
         k = D_80097C84[SP_U8(0x74)];
@@ -599,7 +599,7 @@ void Map_scan_rows(s32 x0, s32 x1, s32 y0, s32 y1) {
 #undef SP_U16
 #undef SP_U8
 
-extern u32 D_8009886C[], D_800BBE50[]; /* the queue of packed points Map_draw_queued_tiles drains */
+extern u32 Map_tile_queue_count[], Map_tile_queue[]; /* the queue of packed points Map_draw_queued_tiles drains */
 extern u32 D_80139F04[];             /* a table of record addresses in the stage overlay window */
 extern u8 D_800C0DC0[];
 void Tile_draw_by_depth(s32 x, s32 y, s32 tile);
@@ -657,7 +657,7 @@ void Map_cell_cull(s32 x, s32 y, s32 tile, SVECTOR *pos) {
 /* m7-mainfix1: 24 differing lines, 420/424 B; independent assembly model
  * and mutant checks in src/pc/functest/Tile_draw_by_depth.c. */
 /* A tile at the grid cell (x, y) with height tile bits 8..12 (a negative tile): its point is rotated, and by depth it is queued (under 0x401: the
- * packed word x << 24 | y << 16 | tile into D_800BBE50, up to 0x80 of them, for Map_draw_queued_tiles), or drawn now with Tile_draw on the
+ * packed word x << 24 | y << 16 | tile into Map_tile_queue, up to 0x80 of them, for Map_draw_queued_tiles), or drawn now with Tile_draw on the
  * record at the pointer +0x18 (0x401..0xAF0, the tile unmasked), +0x1C (0xAF1..0x1C20) or +0x20 (beyond), of the record table (bit 7 of the tile
  * selects D_80139F04's entry by (tile << 1) & 0xF8, else the STG chunk), with the fog word at scratchpad 0x138 from the byte table D_800C0DC0
  * and the translation of scratchpad 0x1C set (0x30 put back after). */
@@ -693,11 +693,11 @@ void Tile_draw_by_depth(s32 x, s32 y, s32 tile) {
         p = *(u32 *)(tab + 0x1C);
         tile &= 0x7FFF;
     } else if (depth < 0x401) {
-        u32 n = D_8009886C[0];
+        u32 n = Map_tile_queue_count[0];
 
         if (n < 0x80) {
-            D_800BBE50[n] = ((u32)x << 24) | ((u32)y << 16) | (tile & 0xFFFF);
-            D_8009886C[0] = n + 1;
+            Map_tile_queue[n] = ((u32)x << 24) | ((u32)y << 16) | (tile & 0xFFFF);
+            Map_tile_queue_count[0] = n + 1;
         }
         return;
     } else {
@@ -932,20 +932,20 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Tile_draw);
  * (69 lines, 5,023, 428 B against 380 B before m7-lane6big14: the queue through a pointer, which cc1 strength-reduces to the original's
  * walker, the MAC stores by gte_swc2_mac, the translations by gte_ctc2_tv, the fog word through the 0x130 pointer, the tile word taken
  * once). Left: the pad store, and the record table's index added as `addu $at, idx, $at` (a numeric address's expansion, not a symbol's). */
-extern u32 D_8009886C[], D_800BBE50[], D_80139F04[]; /* D_80139F04: a table in the stage overlay window */
+extern u32 Map_tile_queue_count[], Map_tile_queue[], D_80139F04[]; /* D_80139F04: a table in the stage overlay window */
 extern u8 D_800C0DC0[];
 void Tile_draw_subdivided(u8 *src, SVECTOR *pos, u32 flags);
 
-/* For each of the D_8009886C packed words w of D_800BBE50 (x = bits 31..24, z = bits 23..16, y = bits 12..8, i.e. a point in the
+/* For each of the Map_tile_queue_count packed words w of Map_tile_queue (x = bits 31..24, z = bits 23..16, y = bits 12..8, i.e. a point in the
  * stage's grid): rotates the point with the GTE matrix and its translation, picks a record (the table D_80139F04 when bit 7 is set, else the
  * STG chunk), takes the pointer at its +0x18 and calls Tile_draw_subdivided on the record behind it (+8) and the point, with the
  * translation of scratchpad 0x1C set and the depth-scaled word at scratchpad 0x138 stored (the byte table D_800C0DC0 by depth / 0x200). The translation
  * of scratchpad 0x30 is put back after each call. */
 void Map_draw_queued_tiles(void) {
-    u32 n = D_8009886C[0];
+    u32 n = Map_tile_queue_count[0];
     u32 i;
     u32 *fog = MEMMAP_PTR(SCRATCHPAD(0x130));
-    u32 *queue = D_800BBE50;
+    u32 *queue = Map_tile_queue;
 
     for (i = 0; i < n; i++) {
         u32 w = queue[i];
@@ -4294,7 +4294,7 @@ void Actor_draw_pool_50(void) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the linked halfword-array form still differs. See docs/hard/hard-m7-gtevz1.md. */
-extern s16 D_800BAEB0[], D_800BBCF8[]; /* the 64-entry cosine and sine tables (game.c) */
+extern s16 Math_cos_table[], D_800BBCF8[]; /* the 64-entry cosine and sine tables (game.c) */
 extern u8 D_800C0DC0[];                /* a 32-entry byte table (outside the gp window) */
 
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
@@ -4401,7 +4401,7 @@ void Model_draw_billboard(u8 *rec, s32 flags) {
     if (flags & 0x20) {
         s32 i = *(u16 *)(rec + 0x12) & 0x3F;
         u32 sn = (u32)(D_800BBCF8[i] * size) >> 12;
-        u32 cs = (u32)(D_800BAEB0[i] * size) >> 12;
+        u32 cs = (u32)(Math_cos_table[i] * size) >> 12;
 
         vh[0] = mac[0] - cs + sn;
         vh[1] = mac[1] - cs - sn;

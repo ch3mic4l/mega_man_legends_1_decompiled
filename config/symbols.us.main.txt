@@ -1384,3 +1384,7 @@ Scene_mode_handlers = 0x80089024;
 Stage_music_hooks = 0x800823A0;
 StgFx_state_handlers = 0x8008A214;
 Model_slot_draw_handlers = 0x800898D0;
+Map_tile_queue_count = 0x8009886C;
+Map_tile_queue = 0x800BBE50;
+Math_cos_table = 0x800BAEB0;
+Frame_skip_draw_otag = 0x80098810;

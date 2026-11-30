@@ -7,7 +7,7 @@
  *     link 0), +4 = 0x3A000000 (code 0x3A: semi-transparent gouraud quad, colour 0), +0xC = 0, +0x14 = 0x303030, +0x1C = 0x303030 (the other colours); the other words are
  *     not written. Then SetDrawMode(Load_screen_draw_modes + 0xC * k, 1, 1, 0x140, NULL), which the PC build's HLE leaves as: tag length byte (+3) 2, word +4 = 0xE1000000 | 0x400 | 0x200
  *     | 0x140, word +8 = 0 (the link bytes +0..+2 are kept). Then the counter byte D_80098A6C = 0x3C and the sub-state D_80098A6B = (unsigned byte) + 1;
- *   - frame: b is the unsigned byte at scratchpad 0 (not limited), c the SIGNED byte at D_80098A6C; D_80098810 = 0 (a word); y = (0x3C - c) * 3 in 32 bits. The upper quad
+ *   - frame: b is the unsigned byte at scratchpad 0 (not limited), c the SIGNED byte at D_80098A6C; Frame_skip_draw_otag = 0 (a word); y = (0x3C - c) * 3 in 32 bits. The upper quad
  *     is D_800991D8 + 0x480 * b, the lower one +0x24 further. Upper: x0 (+8) = 0, y0 (+0xA) = y, x1 (+0x10) = 0x140, y1 (+0x12) = y, x2 (+0x18) = 0, y2 (+0x1A) = 0,
  *     x3 (+0x20) = 0x140, y3 (+0x22) = 0 (halfwords; y is truncated to 16 bits). Lower: y0 = y1 = 0xF0 - y (truncated), y2 = y3 = 0xF0, the x as above. D_80098934 holds
  *     the address of the display buffer; its word at +0x78 is the third ordering-table entry. Each of the three packets (upper quad, lower quad, DR_MODE Load_screen_draw_modes + 0xC * b)
@@ -40,7 +40,7 @@ _Static_assert(FT_SAME_TYPE(Load_screen_bands_close, ModeFn), "Load_screen_bands
 #define OFF_CNT 0x00098A6Cu   /* D_80098A6C: the counter byte */
 #define OFF_EN 0x00098A70u    /* Fade_overlay_enable: s16 */
 #define OFF_COLOR 0x00098A76u /* Fade_overlay_colour: u16 */
-#define OFF_BUSY 0x00098810u  /* D_80098810: s32 */
+#define OFF_BUSY 0x00098810u  /* Frame_skip_draw_otag: s32 */
 #define OFF_PTR 0x00098934u   /* D_80098934: address of the display buffer */
 #define OFF_RING 0x000991D8u  /* D_800991D8: 2 rows of 32 quads, 0x24 each */
 #define OFF_DR 0x00098160u    /* Load_screen_draw_modes: DR_MODE[], 0xC each */

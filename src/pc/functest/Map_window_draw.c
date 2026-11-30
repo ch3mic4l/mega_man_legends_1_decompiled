@@ -2,7 +2,7 @@
 /* Equivalence test of the FUNCTIONAL `Map_window_draw` (src/main/game_800203A8.c): the tile map's draw step for mode 1. The expectation comes from
  * the original asm, read instruction by instruction (Map_window_draw.s of the matching build's split); S is the scratchpad:
  *
- *   - D_8009886C = 0; the GTE translation (control registers 5, 6, 7) is loaded from the words S+0x30, S+0x34, S+0x38; the stack vector's pad
+ *   - Map_tile_queue_count = 0; the GTE translation (control registers 5, 6, 7) is loaded from the words S+0x30, S+0x34, S+0x38; the stack vector's pad
  *     is 0x320 and its vy is never written (not checked);
  *   - the loop bounds are read ONCE at entry: y0 = byte S+0x41, y1 = S+0x43, x0 = S+0x40, x1 = S+0x42 (so a callback that changes the bytes
  *     does not change the iteration count); the loops are signed `slt`: y from y0 while y < y1, x from x0 while x < x1;
@@ -18,7 +18,7 @@
  * 0x40..0x43), the same one the model applies at the same call. The Map_draw_queued_tiles double checks the clear area is already cleared and counts.
  *
  * Two expectations per case: `model()`, the asm in its order on a shadow of the scratchpad, and the literal rows of `literal()` (the ramp map:
- * tile = column + row * width + 1 by construction, vx / vz as numbers). Four checks per case: call log, clear area and drain order, D_8009886C
+ * tile = column + row * width + 1 by construction, vx / vz as numbers). Four checks per case: call log, clear area and drain order, Map_tile_queue_count
  * and the GTE translation, the scratchpad unchanged. Flawed models (the row-first index (x - x0) * width + (y - y0), no width, a bound read per
  * tile, a cached origin byte) are rejected at least once. Synthetic data in `ps1ram` at fixed offsets. */
 #include "functest.h"
@@ -41,7 +41,7 @@ void Map_window_draw(void);
 #define MAP_SPAN 1024       /* halfwords filled on each side of the pointer */
 #define CLR 0x0015BC00u     /* STAGE_CLEAR_LOW_FIRST in ps1ram */
 #define CLR_BYTES 0x200u
-#define DCOUNT 0x0009886Cu /* D_8009886C */
+#define DCOUNT 0x0009886Cu /* Map_tile_queue_count */
 #define SPN 0x50u
 #define MAXCALL 80
 
@@ -279,7 +279,7 @@ static void run_case(const char *name, u32 x0, u32 y0, u32 x1, u32 y1, u32 width
     a = pc_gte_cfc2(5);
     b = pc_gte_cfc2(6);
     if (get32(ps1ram, DCOUNT) != 0 || a != get32(sp_start, 0x30) || b != get32(sp_start, 0x34) || pc_gte_cfc2(7) != get32(sp_start, 0x38)) {
-        report(name, "D_8009886C / GTE translation", (int)get32(ps1ram, DCOUNT), 0);
+        report(name, "Map_tile_queue_count / GTE translation", (int)get32(ps1ram, DCOUNT), 0);
         misc_ok = 0;
     }
     sp_ok = memcmp(g_scratch, spm, SPN) == 0;

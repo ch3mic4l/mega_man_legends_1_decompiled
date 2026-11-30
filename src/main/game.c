@@ -101,7 +101,7 @@ extern volatile s32 Frame_vsync_count;
  * addressing, no layout claim. */
 extern s32 D_800D9BCC[], D_800D9BD0[];   /* both set from VSync(1) each frame */
 extern volatile s32 D_80098A90; /* the last DrawSync(1) result; volatile only to order its store in Game_run_frame_loop (see the marker there) */
-extern s32 D_80098810[];                 /* nonzero: skip DrawOTag */
+extern s32 Frame_skip_draw_otag[];                 /* nonzero: skip DrawOTag */
 extern s32 D_80098864[];                 /* the scene number */
 extern u32 D_800806EC[];                 /* per-scene word table, rows of 8 bytes, two words each */
 extern u32 D_800A4D40[], D_8009BF88[], D_8009AE48[]; /* ordering tables, ClearOTagR'd (two buffers each) */
@@ -159,7 +159,7 @@ void Game_run_frame_loop(void) {
             PutDrawEnv(&PS1_P(GameDB, D_80098934)->draw);
         }
         Cd_flush_marked_image_pages();
-        if (D_80098810[0] == 0) {
+        if (Frame_skip_draw_otag[0] == 0) {
             DrawOTag(&PS1_P(GameDB, D_80098934)->ot[7]);
         }
         Pads_update();
@@ -196,7 +196,7 @@ void Game_run_frame_loop(void) {
 extern u8 D_800C0FC0[]; /* the third pad-sized block (cleared with the two pad states) */
 extern u32 D_800C0C34[], D_800C0D9C[]; /* a pad state's word at +0x34 */
 extern s32 D_800D9B00[], D_80098824[], D_80098864[];
-extern s16 D_800BAEB0[]; /* the 64-entry cosine and sine tables, filled below */
+extern s16 Math_cos_table[]; /* the 64-entry cosine table (D_800BBCF8 the sine table), filled below */
 void Cd_loader_init(void);
 void Card_init(void);
 void Sound_init(void);
@@ -205,7 +205,7 @@ void Thread_init_slots(void);
 s32 Frame_vsync_cb(void);
 void Debug_clear_text_queue(void);
 
-/* The program's one-time start-up (Logo_system_init is its twin in the LOGO program): resets callbacks and starts the CD loader, resets the GPU and sets video mode 0 and the GTE offset (0xA0, 0x78) and screen distance 0x180, zeroes the three pad-sized blocks and starts the two pads (InitPAD, StartPAD), sets up the display buffers and the thread slots, installs the VSync callback and fills the 64-entry cosine and sine tables D_800BAEB0 / D_800BBCF8 (angle step 0x40 of 0x1000). */
+/* The program's one-time start-up (Logo_system_init is its twin in the LOGO program): resets callbacks and starts the CD loader, resets the GPU and sets video mode 0 and the GTE offset (0xA0, 0x78) and screen distance 0x180, zeroes the three pad-sized blocks and starts the two pads (InitPAD, StartPAD), sets up the display buffers and the thread slots, installs the VSync callback and fills the 64-entry cosine and sine tables Math_cos_table / D_800BBCF8 (angle step 0x40 of 0x1000). */
 void Game_system_init(void) {
     s32 angle;
 
@@ -238,7 +238,7 @@ void Game_system_init(void) {
     D_80098824[0] = 0;
     D_80098864[0] = 0;
     do {
-        D_800BAEB0[angle >> 6] = rcos(angle);
+        Math_cos_table[angle >> 6] = rcos(angle);
         D_800BBCF8[angle >> 6] = rsin(angle);
         angle += 0x40;
     } while (angle < 0x1000);
@@ -932,7 +932,7 @@ void Title_toggle_stage(u8 *task) {
     Thread_request_reopen(Game_run_main_task);
 }
 
-extern s32 D_80098810[]; /* nonzero: skip DrawOTag */
+extern s32 Frame_skip_draw_otag[]; /* nonzero: skip DrawOTag */
 extern s32 D_80098864[]; /* the scene number */
 extern u8 Title_scene_kind_handlers[], Title_scene_environment[], D_800808D0[]; /* the first scene's data tables (extents unknown) */
 void Pool_reset_actor_pools(s32 arg0);
@@ -950,7 +950,7 @@ void Title_start_scene(u8 *task) {
     switch ((s8)task[1]) { /* PS1-layout */
     case 0:
         if (D_80098A72[0] == 0) {
-            D_80098810[0] = 1;
+            Frame_skip_draw_otag[0] = 1;
             D_80098864[0] = 0;
             Pool_reset_actor_pools(1);
             Fog_first_setup();
@@ -961,7 +961,7 @@ void Title_start_scene(u8 *task) {
         }
         break;
     case 1:
-        D_80098810[0] = 0;
+        Frame_skip_draw_otag[0] = 0;
         *(s16 *)(task + 0xA) = 0; /* PS1-layout */
         Title_step_scene_objects(task);
         Fade_start_task(2);

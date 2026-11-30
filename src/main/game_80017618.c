@@ -583,7 +583,7 @@ void Load_screen_task(void) {
 }
 
 /* the stage-load steps Load_screen_begin_step0 and Load_screen_begin_step (declared outside the NON_MATCHING block: Load_screen_begin_step is plain C) */
-extern s32 D_80098810, D_80098824, D_80098864; /* D_80098824 a scalar here, [] elsewhere in main: the [] form builds its address once (lui/addiu, then lw/sw) where this file reloads it per access */
+extern s32 Frame_skip_draw_otag, D_80098824, D_80098864; /* D_80098824 a scalar here, [] elsewhere in main: the [] form builds its address once (lui/addiu, then lw/sw) where this file reloads it per access */
 extern s16 D_800C0C4A, D_800C0C5E, D_800C0C66, D_800C0CDA, D_800C0CEE, D_800C0CF6;
 extern s8 D_800C0C72, D_800C0C73, D_800C0C74, D_800C0D02, D_800C0D03, D_800C0D04;
 void Load_screen_quads_init(void);
@@ -594,7 +594,7 @@ void Load_screen_quads_init(void);
 
 /* Entry 0 of the loading task's step table Load_screen_step_handlers, the same code as entry 7, Load_screen_begin_step (hence the name).
  * Stage-load step 0 of the phase: once the frame's buffer byte (scratchpad 0) is nonzero it zeroes the two display buffers' drawing offsets
- * and flags, calls Moji_work_stop_all, sets the three flags D_80098810 / D_80098824 / D_80098864, builds the loading-screen primitives with
+ * and flags, calls Moji_work_stop_all, sets the three flags Frame_skip_draw_otag / D_80098824 / D_80098864, builds the loading-screen primitives with
  * Load_screen_quads_init and goes to sub-step 1; sub-step 1 returns to 0 and advances the step D_80098A6A. */
 void Load_screen_begin_step0(void) {
     switch (D_80098A6B) {
@@ -611,7 +611,7 @@ void Load_screen_begin_step0(void) {
             D_800C0D04 = 0;
             D_800C0D03 = 0;
             Moji_work_stop_all();
-            D_80098810 = 1;
+            Frame_skip_draw_otag = 1;
             D_80098824 = 1;
             D_80098864 = 1;
             D_80098A6B = D_80098A6B + 1;
@@ -626,7 +626,7 @@ void Load_screen_begin_step0(void) {
 }
 
 /* Loading-screen step (entry 7 of the step table Load_screen_step_handlers, which the loading task Load_screen_task runs once per frame): waits until the frame's buffer byte (scratchpad 0) is
- * non-zero, then clears the drawing offsets and clip flags of the two display records, calls Moji_work_stop_all (closes the message windows), sets the three busy flags D_80098810,
+ * non-zero, then clears the drawing offsets and clip flags of the two display records, calls Moji_work_stop_all (closes the message windows), sets the three busy flags Frame_skip_draw_otag,
  * D_80098824 and D_80098864, builds the loading screen's primitives (Load_screen_quads_init) and goes to sub-state 1; sub-state 1 returns to 0 and advances the step byte D_80098A6A.
  * No arguments, no result. The same code as entry 0, Load_screen_begin_step0 (named for it when it matched, m7-swfix18; the compiler makes a jump table for that copy only). The names of the
  * step, sub-step and phase bytes (D_80098A6A, D_80098A6B, D_80098A69) are not given: the same bytes are the state of the fade effect (Fade_start_task) and the writers of D_80098A68
@@ -647,7 +647,7 @@ void Load_screen_begin_step(void) {
             D_800C0D04 = 0;
             D_800C0D03 = 0;
             Moji_work_stop_all();
-            D_80098810 = 1;
+            Frame_skip_draw_otag = 1;
             D_80098824 = 1;
             D_80098864 = 1;
             D_80098A6B = D_80098A6B + 1;
@@ -664,8 +664,8 @@ void Load_screen_begin_step(void) {
 /* MATCHING (m7-swfix19; was FUNCTIONAL): the sub-step advance written `D_80098A6B++` (found by a 15-min farm permuter run, reduced by hand);
  * the switch compiles to branches, so the recorded jump-table blocker (docs/rodata.md) never applied (`make check` byte-identical). */
 /* Stage-load step: waits for the buffer byte (scratchpad 0) to be 0 and the flags D_80098824 / D_80098864 to clear, then, with the byte
- * nonzero and D_80098824 clear, sets the two display buffers' drawing offsets (0x100) and flags, clears D_80098810 and goes to sub-step 1;
- * sub-step 1 clears D_80098810 and D_80098A72 and calls Thread_exit (ends the fade task).
+ * nonzero and D_80098824 clear, sets the two display buffers' drawing offsets (0x100) and flags, clears Frame_skip_draw_otag and goes to sub-step 1;
+ * sub-step 1 clears Frame_skip_draw_otag and D_80098A72 and calls Thread_exit (ends the fade task).
  * Name source: behaviour, and its slot: entry 1 of the step table Load_screen_step_handlers, a near twin of entry 8 (Load_screen_end_step, proposed
  * Load_screen_end_step) that also clears D_80098864 (m7-swfix19; the suffix as Load_screen_begin_step0's). */
 void Load_screen_end_step1(void) {
@@ -689,14 +689,14 @@ void Load_screen_end_step1(void) {
             D_800C0D04 = 1;
             D_800C0D02 = 0;
             D_800C0D03 = 1;
-            D_80098810 = 0;
+            Frame_skip_draw_otag = 0;
             D_80098824 = 0;
             D_80098864 = 0;
             D_80098A6B++; /* codegen: with `+= 1` the add is scheduled after the 0x100 stores, which then come first: 22 differing lines, score 820 */
         }
         break;
     case 1:
-        D_80098810 = 0;
+        Frame_skip_draw_otag = 0;
         D_80098A72[0] = 0;
         Thread_exit();
         break;
@@ -704,13 +704,13 @@ void Load_screen_end_step1(void) {
 }
 
 /* Loading-screen step (entry 8 of the step table Load_screen_step_handlers), the last one: it waits until the frame's buffer byte (scratchpad 0) is non-zero, resets the drawing offsets and
- * clip flags of the two display records (D_800C0C4A... and D_800C0CDA..., 0x100 wide, flags 1) and the busy flags, then (sub-state 1) clears the busy flag D_80098810 and the
+ * clip flags of the two display records (D_800C0C4A... and D_800C0CDA..., 0x100 wide, flags 1) and the busy flags, then (sub-state 1) clears the busy flag Frame_skip_draw_otag and the
  * fade's busy flag D_80098A72 and ends the loading task through Thread_exit (the thread's end; it does not return to this step). No arguments, no result. Runs once per
  * frame while the loading task is in this step. The meaning of the flag D_80098824 is not traced (a flag the earlier steps set and this one waits to see clear).
  * Named `Load_screen_end_step` in m7-swfix21 (behaviour: resets the display records and ends the loading task). */
 /* Sub-state 0 waits for the frame's buffer byte (scratchpad 0) to turn nonzero, with D_80098824 cleared on the way (a
- * flag the earlier steps set), then resets the two display buffers' drawing offsets and clip rectangles (0x100 wide, flags 1), clears D_80098810 and D_80098824 and goes on;
- * sub-state 1 clears D_80098810 and the fade busy flag D_80098A72 and ends the task (Thread_exit). */
+ * flag the earlier steps set), then resets the two display buffers' drawing offsets and clip rectangles (0x100 wide, flags 1), clears Frame_skip_draw_otag and D_80098824 and goes on;
+ * sub-state 1 clears Frame_skip_draw_otag and the fade busy flag D_80098A72 and ends the task (Thread_exit). */
 /* MATCHING (m7-swfix21; was FUNCTIONAL, 16 differing lines): the sub-state step is the block's last statement and written `++` (cc1 still adds early, from the
  * switch's load, and stores last; `+= 1` there is 22 lines). Native test src/pc/functest/Load_screen_end_step.c (kept). */
 void Load_screen_end_step(void) {
@@ -735,13 +735,13 @@ void Load_screen_end_step(void) {
             D_800C0D04 = 1;
             D_800C0D02 = 0;
             D_800C0D03 = 1;
-            D_80098810 = 0;
+            Frame_skip_draw_otag = 0;
             D_80098824 = 0;
             D_80098A6B++;
         }
         break;
     case 1:
-        D_80098810 = 0;
+        Frame_skip_draw_otag = 0;
         D_80098A72[0] = 0;
         Thread_exit();
         break;
@@ -783,7 +783,7 @@ void Load_screen_spin_step(void) {
 
     corner = (u8 (*)[4])&D_8008214C[18]; /* PS1-layout: the corner table right after the 18 points */
     step = D_80098A6C;
-    D_80098810 = 0;
+    Frame_skip_draw_otag = 0;
     quad = Load_screen_quads[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))];
     pic = D_80098A6B;
     if ((step & 3) == 0) {
@@ -872,7 +872,7 @@ void Load_screen_expand_ring(void) {
     case 1:
         ot_head = PS1_P(ShadeDB, D_80098934[0]);
         scale = PS1_RAM_REF(s8, D_80098A6C) * 4;
-        D_80098810 = 0;
+        Frame_skip_draw_otag = 0;
         for (i = 0; i < 32; i++) {
             next_vertex = i + 1;
             buf_idx = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
@@ -948,7 +948,7 @@ void Load_screen_close_ring(void) {
     case 1:
         db = PS1_P(ShadeDB, D_80098934[0]);
         k = *(s8 *)&D_80098A6C * 4;
-        D_80098810 = 0;
+        Frame_skip_draw_otag = 0;
         for (i = 0; i < 32; i++) {
             j = i + 1;
             buf = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
@@ -1042,7 +1042,7 @@ void Load_screen_bands_close(void) {
         buf_or_edge = (0x3C - D_80098A6C) * 3;
         display_address = D_80098934;
         shade_db = PS1_P(ShadeDB, *display_address);
-        D_80098810 = 0;
+        Frame_skip_draw_otag = 0;
         active_band = &D_800991D8[disp_buf][0];
         active_band->x0 = 0;
         active_band->y0 = buf_or_edge;
@@ -1101,7 +1101,7 @@ void Load_screen_step_grey_overlay(void) {
 
         addPrim(&db->ot2, &D_80098178[buffer]);
         addPrim(&db->ot2, &Load_screen_draw_modes[buffer]);
-        D_80098810 = 0;
+        Frame_skip_draw_otag = 0;
         PS1_RAM_REF(s8, D_80098A6C) = PS1_RAM_REF(FadeCtl, D_80098A68).b4 - 1;
         if (PS1_RAM_REF(s8, D_80098A6C) == 0) {
             Fade_overlay_enable[0] = 1;
