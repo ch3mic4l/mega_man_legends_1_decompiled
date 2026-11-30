@@ -492,4 +492,3 @@ def item_rows(tree, base, tip, brief, rows):
         out.append(("O12", 1, f"missing individual obligation row for `{item}`: name it in the obligation/required cell "
                     "and give its evidence and result"))
     return out
-
