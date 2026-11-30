@@ -1353,3 +1353,4 @@ void functest_st0f_Stg_step_player_turn_sequence(void);
 void functest_st05_St05_step_attack_actor_shadow(void);
 
 void functest_st04_St04_step_player_message_scene(void);
+void functest_st13_Stg_actor_variant_step(void);

@@ -927,6 +927,7 @@ static const struct {
     {"st1a_St1a_init_carrier_attachment", functest_st1a_St1a_init_carrier_attachment},
     {"st1a_Stg_actor_chaser_frame_update", functest_st1a_Stg_actor_chaser_frame_update},
     {"st04_St04_step_player_message_scene", functest_st04_St04_step_player_message_scene},
+    {"st13_Stg_actor_variant_step", functest_st13_Stg_actor_variant_step},
     {"st13_Stg_actor_chaser_frame_update", functest_st13_Stg_actor_chaser_frame_update},
     {"st1a_MainGate_setup_area_1_intro", functest_st1a_MainGate_setup_area_1_intro},
     {"st1a_St1a_draw_screen_flash", functest_st1a_St1a_draw_screen_flash},
