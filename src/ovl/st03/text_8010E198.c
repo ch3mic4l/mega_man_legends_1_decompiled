@@ -240,12 +240,12 @@ s32 func_8001A050(s32 id, StgPos *pos);
 void Stg_step_forest_cued_actor(ObjHdr *rec);
 void St03_init_forest_dialog_lead(StgRec *rec);
 void St03_play_lead_walk_sound(StgRec *rec);
-extern u32 D_80117104[];
+extern u32 St03_fast_walk_actor_handlers[];
 void St03_dispatch_fast_walk_actor(ObjHdr *h);
 void St03_defer_record_3C0_free_D3C4(StgRec *rec);
-extern u32 D_80117140[];
+extern u32 St03_fixed_point_walk_actor_handlers[];
 void St03_dispatch_fixed_point_walk_actor(ObjHdr *h);
-extern u32 D_8011714C[];
+extern u32 St03_fixed_point_walk_actor_mode_handlers[];
 void St03_fixed_point_walk_actor_frame_update(StgRec *rec);
 void St03_defer_record_3C0_free_DC34(StgRec *rec);
 void Stg_advance_from_state_0_clear_fAC_c(StgRec *rec);
@@ -361,17 +361,17 @@ s32 Stg_talk_npc_wait_select_b(StgRec *rec) {
     return 0;
 }
 
-extern u32 D_80117178[];
+extern u32 Stg_leash_obj_handlers[];
 
 /* Per-frame wrapper of the stage object D_80114348 names: keeps last frame's position, fix and turn (pos2, fix2, rot2), runs the state handler
- * D_80117178[f08], the shadow (func_8002C8CC, size 0xC) while flag bit 1 is set, and from the second frame on func_80032488.
+ * Stg_leash_obj_handlers[f08], the shadow (func_8002C8CC, size 0xC) while flag bit 1 is set, and from the second frame on func_80032488.
  * The leashed object's per-frame wrapper (entry of D_80114348): runs its state table at f08 (slot 0 Stg_leash_obj_init). */
 void Stg_leash_obj_run(ObjHdr *h) {
     /* the record is viewed through a cast at each use (a StgRec * local copy of h: 12 differing lines, 240 -> 252 B) */
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
-    PS1_FN(StgFn, D_80117178[((StgRec *)h)->f08])((StgRec *)h);
+    PS1_FN(StgFn, Stg_leash_obj_handlers[((StgRec *)h)->f08])((StgRec *)h);
     if (((StgRec *)h)->f00 & 2) {
         func_8002C8CC((u8 *)h, 0xC, 0x200, 0);
     }
@@ -414,7 +414,7 @@ void Stg_leash_obj_init(StgRec *rec) {
 }
 
 /* f56 = (f56 + f66) & 0xFFF. Decrements sub.f4; when it reaches 0: f08 = 3 and f09 = 0. Then calls Stg_leash_obj_hover(rec).
- * Slot 1 of the leashed object's state table D_80117178: turns by f66 for the sub.f4 countdown, then slot 3 (Stg_leash_obj_return_home). */
+ * Slot 1 of the leashed object's state table Stg_leash_obj_handlers: turns by f66 for the sub.f4 countdown, then slot 3 (Stg_leash_obj_return_home). */
 void Stg_leash_obj_wander(StgRec *rec) {
     rec->f56 = ((u16)rec->f56 + (u16)rec->f66) & 0xFFF;
     if (--rec->sub.f4 == 0) {
@@ -428,7 +428,7 @@ s32 func_800302E4(u8 *, u8 *);
 void Stg_leash_obj_pick_wander(StgRec *rec);
 /* d = func_800302E4(&pos, the vector at +0x364) >> 7, stored at +0x350. f09 0: when d >= f0D and f0D != 0, f09++; otherwise reset (below). f09 1: f56 is advanced by
  * func_80031BEC toward the point at +0x364 (with f56 and f64, & 0xFFF); when d < 2 it resets: Stg_leash_obj_pick_wander(rec), f08 = 1, f09 = 0. Always ends with Stg_leash_obj_hover(rec).
- * Slot 3 of the leashed object's state table D_80117178: once it is f0D or more from home (+0x364) it turns back until it is there, then wanders again. */
+ * Slot 3 of the leashed object's state table Stg_leash_obj_handlers: once it is f0D or more from home (+0x364) it turns back until it is there, then wanders again. */
 void Stg_leash_obj_return_home(StgRec *rec) {
     s32 d;
     s32 f0d;
@@ -512,12 +512,12 @@ void Stg_leash_obj_pick_wander(StgRec *rec) {
     rec->f66 = (rand() & 0xF) - 8;
 }
 
-extern u32 D_80117198[];
+extern u32 Stg_walker_handlers[];
 
 /* Per-frame wrapper of the stage object D_8011434C names: keeps last frame's position, fix and turn and fAC in fAD, runs the state handler
- * D_80117198[f08], func_80032488 from the second frame on, the shadow (size 0x30) while flag bit 1 is set, func_80051B68 outside state 7; in state 1
+ * Stg_walker_handlers[f08], func_80032488 from the second frame on, the shadow (size 0x30) while flag bit 1 is set, func_80051B68 outside state 7; in state 1
  * the point at +0x35C follows the position 0x1E lower; the word at +0x354 is cleared every frame.
- * The walker's per-frame wrapper (the one entry of its kind table): runs its eight-entry state table D_80117198 (slot 0 Stg_walker_init, slot 1 Stg_walker_step, slot 4 Stg_intro_step). */
+ * The walker's per-frame wrapper (the one entry of its kind table): runs its eight-entry state table Stg_walker_handlers (slot 0 Stg_walker_init, slot 1 Stg_walker_step, slot 4 Stg_intro_step). */
 void Stg_walker_run(ObjHdr *h) {
     StgTail348 *s;
 
@@ -526,7 +526,7 @@ void Stg_walker_run(ObjHdr *h) {
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
     ((StgRec *)h)->fAD = ((StgRec *)h)->fAC;
-    PS1_FN(StgFn, D_80117198[((StgRec *)h)->f08])((StgRec *)h);
+    PS1_FN(StgFn, Stg_walker_handlers[((StgRec *)h)->f08])((StgRec *)h);
     s = (StgTail348 *)((u8 *)h + 0x348); /* PS1-layout */
     if (((StgRec *)h)->f0B != 0) {
         func_80032488(h);
@@ -554,7 +554,7 @@ extern u16 D_801171D0[];
  * colour halfword from D_801171D0 by the index byte f0E, stored over 0x158..0x15E), drops the object to the ground height func_80048E6C returns and
  * keeps that position at 0x36C, installs its handler tables (f78, f10), clears its counters and sub-record, then picks the animation and state by
  * the kind byte f03 (0: anim 1, state 1; 1: anim 3, state 3; 2: anim 2, state 7 and flag bit 1 cleared).
- * Slot 0 of the walking object's two-entry handler table D_80117198. */
+ * Slot 0 of the walking object's two-entry handler table Stg_walker_handlers. */
 void Stg_walker_init(StgRec *rec) {
     u32 col;
     s32 y;

@@ -374,12 +374,12 @@ void St03_play_lead_walk_sound(StgRec *rec) {
     }
 }
 
-extern u32 D_80117104[];
+extern u32 St03_fast_walk_actor_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80117104 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St03_fast_walk_actor_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St03_dispatch_fast_walk_actor(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80117104[obj->f08])(obj);
+    PS1_FN(StgFn, St03_fast_walk_actor_handlers[obj->f08])(obj);
 }
 
 typedef struct {
@@ -664,12 +664,12 @@ void Stg_step_landing_flutter_dialog(StgRec *obj) {
     }
 }
 
-extern u32 D_80117140[];
+extern u32 St03_fixed_point_walk_actor_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80117140 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St03_fixed_point_walk_actor_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St03_dispatch_fixed_point_walk_actor(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80117140[obj->f08])(obj);
+    PS1_FN(StgFn, St03_fixed_point_walk_actor_handlers[obj->f08])(obj);
 }
 
 extern Quad4 D_8011CAD8[];
@@ -713,11 +713,11 @@ void St03_init_fixed_point_walk_actor(StgRec *rec) {
     St03_fixed_point_walk_actor_frame_update(rec);
 }
 
-extern u32 D_8011714C[];
+extern u32 St03_fixed_point_walk_actor_mode_handlers[];
 void func_80051B68(u8 *, s32, s32, u32);
 
-/* Slot 1 of the fixed-point walk actor's kind table D_80117140 (after its init St03_init_fixed_point_walk_actor), every frame: snapshots
- * pos/fix/rot, sets colour 0x4210 and a rand() seed over sub.f2/sub.cnt, runs the f09 handler of D_8011714C (1
+/* Slot 1 of the fixed-point walk actor's kind table St03_fixed_point_walk_actor_handlers (after its init St03_init_fixed_point_walk_actor), every frame: snapshots
+ * pos/fix/rot, sets colour 0x4210 and a rand() seed over sub.f2/sub.cnt, runs the f09 handler of St03_fixed_point_walk_actor_mode_handlers (1
  * St03_walk_to_fixed_point_set_flag_606); sub mask 0x01 resets f09, state and f0B. Then the animation restart or step,
  * func_8002C8CC on f00 mask 0x02 and func_80051B68(rec, 3, -1, 0). Same family as St03_slow_walk_actor_frame_update. */
 void St03_fixed_point_walk_actor_frame_update(StgRec *rec) {
@@ -729,7 +729,7 @@ void St03_fixed_point_walk_actor_frame_update(StgRec *rec) {
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     rec->f15E = 0x4210;
     STG_SET_BYTE_PAIR_HALF(rec->sub.f2, rec->sub.cnt, rand());
-    PS1_FN(StgFn, D_8011714C[rec->f09])(rec);
+    PS1_FN(StgFn, St03_fixed_point_walk_actor_mode_handlers[rec->f09])(rec);
     if (rec->sub.flags & 1) {
         rec->f09 = 0;
         STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);

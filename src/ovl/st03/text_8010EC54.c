@@ -246,12 +246,12 @@ s32 func_8001A050(s32 id, StgPos *pos);
 void Stg_step_forest_cued_actor(ObjHdr *rec);
 void St03_init_forest_dialog_lead(StgRec *rec);
 void St03_play_lead_walk_sound(StgRec *rec);
-extern u32 D_80117104[];
+extern u32 St03_fast_walk_actor_handlers[];
 void St03_dispatch_fast_walk_actor(ObjHdr *h);
 void St03_defer_record_3C0_free_D3C4(StgRec *rec);
-extern u32 D_80117140[];
+extern u32 St03_fixed_point_walk_actor_handlers[];
 void St03_dispatch_fixed_point_walk_actor(ObjHdr *h);
-extern u32 D_8011714C[];
+extern u32 St03_fixed_point_walk_actor_mode_handlers[];
 void St03_fixed_point_walk_actor_frame_update(StgRec *rec);
 void St03_defer_record_3C0_free_DC34(StgRec *rec);
 void Stg_advance_from_state_0_clear_fAC_c(StgRec *rec);
@@ -276,7 +276,7 @@ s32 func_800302E4(u8 *, u8 *);
  * f0D * 4, else it steers by the heading step f66 and counts the countdown down, at 0 it draws a short new one (1..32) and goes to 2; 2 waits for the animation to
  * end (fA7 < 0), stops it and goes to 3, which counts the countdown down to 0 and returns to 0; 10 turns toward sub->target and goes to 11 when the turn is done; 11 and 15
  * keep walking while the countdown runs; 20 turns toward the heading sub->heading and goes to 1.
- * Slot 1 of the walking object's two-entry handler table D_80117198. */
+ * Slot 1 of the walking object's two-entry handler table Stg_walker_handlers. */
 void Stg_walker_step(StgRec *obj) {
     StgSteerSub *sub = (StgSteerSub *)((u8 *)obj + 0x348); /* PS1-layout */
     s32 turn;
