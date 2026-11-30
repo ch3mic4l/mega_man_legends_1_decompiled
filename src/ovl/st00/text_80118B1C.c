@@ -25,7 +25,7 @@
 #include "actorhelpers.h"
 #include "plwork.h"
 #include "stgreq_ids.h"
-extern u32 D_8011D21C[], D_8011CA48[], St00_attachment_transform_mode_handlers[], St00_vertical_jitter_state_handlers[], St00_vertical_jitter_mode_handlers[], St00_matrix_motion_mode_handlers[], St00_z_motion_mode_handlers[], St00_fall_land_mode_handlers[], D_8011CAA0[], St00_texture_scroll_mode_handlers[], St00_attachment_subtype_handlers[], D_8011CF48[], D_8011C48C[];
+extern u32 D_8011D21C[], D_8011CA48[], St00_attachment_transform_mode_handlers[], St00_vertical_jitter_state_handlers[], St00_vertical_jitter_mode_handlers[], St00_matrix_motion_mode_handlers[], St00_z_motion_mode_handlers[], St00_fall_land_mode_handlers[], D_8011CAA0[], St00_texture_scroll_mode_handlers[], St00_attachment_subtype_handlers[], St00_anim_script_switch_handlers[], D_8011C48C[];
 extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresses */
 void Stg_dispatch_subtype(StgRec *);
 void St00_spawn_effect_random_x(StgRec *);
@@ -637,7 +637,7 @@ extern Bytes3 D_8010030C;
 /* The same function as st09's Stg_sprite_fx_init (identical asm: tools/families.py). */
 /* Sets mask 0x02 of kind and initializes the sprite and state from f3.
  * Some variants use f0C to select colour or table entries.
- * Slot 0 of the sprite effect's state table (by f08) D_8011CE60. */
+ * Slot 0 of the sprite effect's state table (by f08) Stg_sprite_fx_handlers. */
 void Stg_sprite_fx_init(StgRec *h) {
     StgFx *obj = (StgFx *)h;
     Bytes3 tab_f24;
@@ -721,7 +721,7 @@ void Stg_sprite_fx_init(StgRec *h) {
 /* The same function as st09's Stg_sprite_fx_fade_grow (identical asm: tools/families.py). */
 /* Ticks the effect countdown and adjusts colour and f24 while active.
  * Releases the effect through func_80031988 when the countdown expires.
- * Slot 1 of the sprite effect's state table (by f08) D_8011CE60. */
+ * Slot 1 of the sprite effect's state table (by f08) Stg_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_grow(StgRec *rec) {
     rec->f0B--;
     if (rec->f0B == 0) {
@@ -735,7 +735,7 @@ void Stg_sprite_fx_fade_grow(StgRec *rec) {
 /* The same function as st09's Stg_sprite_fx_brighten (identical asm: tools/families.py). */
 /* Initializes the effect colour and colour step from f0C. Updates
  * colour as f24 grows, then clears f24 and advances f09 at the limit.
- * Slot 2 of the sprite effect's state table (by f08) D_8011CE60. */
+ * Slot 2 of the sprite effect's state table (by f08) Stg_sprite_fx_handlers. */
 void Stg_sprite_fx_brighten(StgRec *rec) {
     StgFx *fx = (StgFx *)rec;
     s16 old_f24; /* matching: old_f24 stays an s16 (an s32 local removes the eight-byte frame, changes twelve listing lines and shrinks the function by twelve bytes) */
@@ -776,8 +776,8 @@ void Stg_sprite_fx_brighten(StgRec *rec) {
 }
 
 /* When f24 is <= 0 it calls func_80031988(slot); otherwise f24 -= 8 and f18 -= f26.
- * Slot 3 of the sprite effect's state table (by f08) D_8011CE60. */
-void Stg_sprite_fx_fade_shrink(StgRec *rec) { /* a D_8011CE60 handler, called through StgFn; the slot is an effect (StgFx) */
+ * Slot 3 of the sprite effect's state table (by f08) Stg_sprite_fx_handlers. */
+void Stg_sprite_fx_fade_shrink(StgRec *rec) { /* a Stg_sprite_fx_handlers handler, called through StgFn; the slot is an effect (StgFx) */
     if (((StgFx *)rec)->f24 <= 0) {
         func_80031988((u8 *)rec);
         return;
@@ -789,7 +789,7 @@ void Stg_sprite_fx_fade_shrink(StgRec *rec) { /* a D_8011CE60 handler, called th
 /* The same function as st09's Stg_sprite_fx_fade_spread (identical asm: tools/families.py). */
 /* Adjusts the effect's colour and f24 and ticks f09. Releases the
  * effect through func_80031988 when f09 has reached zero.
- * Slot 4 of the sprite effect's state table (by f08) D_8011CE60. */
+ * Slot 4 of the sprite effect's state table (by f08) Stg_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_spread(StgRec *rec) {
     if (rec->f09 == 0) {
         func_80031988((u8 *)rec);
@@ -800,10 +800,10 @@ void Stg_sprite_fx_fade_spread(StgRec *rec) {
     rec->f09--;
 }
 
-extern u32 D_8011CE74[];
-/* Object step (D_8011A644 entry, ObjCall): runs the handler D_8011CE74[f08] on the slot viewed as a StgRec. */
+extern u32 St00_palette_anim_handlers[];
+/* Object step (D_8011A644 entry, ObjCall): runs the handler St00_palette_anim_handlers[f08] on the slot viewed as a StgRec. */
 void St00_dispatch_palette_animation(ObjHdr *h) {
-    PS1_FN(StgFn, D_8011CE74[((StgRec *)h)->f08])((StgRec *)h);
+    PS1_FN(StgFn, St00_palette_anim_handlers[((StgRec *)h)->f08])((StgRec *)h);
 }
 
 extern u32 D_8011CE7C[];
@@ -937,9 +937,9 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80118B1C", St00_palette_anim_step
 #endif
 
 /* An animation pool slot's handler (D_8011A644[3], slot 0x68, 0x24-byte slots: main calls it through ObjCall): run the handler the byte
- * at +8 selects from D_8011CF48 (StgAnimFn, on the slot viewed as a StgAnim). */
+ * at +8 selects from St00_anim_script_switch_handlers (StgAnimFn, on the slot viewed as a StgAnim). */
 void St00_dispatch_animation_script_switch(ObjHdr *h) {
-    PS1_FN(StgAnimFn, D_8011CF48[((StgAnim *)h)->f08])((StgAnim *)h);
+    PS1_FN(StgAnimFn, St00_anim_script_switch_handlers[((StgAnim *)h)->f08])((StgAnim *)h);
 }
 
 /* The Stg_anim_start family (same asm, tools/families.py --extent; m7-extfam3 r1): also st02, st03, st05, st07, st08, st0b, st0d, st13, st14, st15, st16, st17, st1a, st1d, st1e and st00's own Stg_anim_start. The second copy in st00 (the suffix rule, docs/naming.md), for the D_8011CF28 scripts: it calls Stg_anim_advance_b and frees a finished slot with func_80031988 (the 0x48-byte pool) where the named copies call func_800319F4. */

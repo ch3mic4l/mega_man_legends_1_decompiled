@@ -30,7 +30,7 @@
 #include "stgmodel.h"
 #include "gamehelpers.h"
 #include "stage_id.h"
-extern u32 D_8011D21C[], D_8011CA48[], St00_attachment_transform_mode_handlers[], St00_vertical_jitter_state_handlers[], St00_vertical_jitter_mode_handlers[], St00_matrix_motion_mode_handlers[], St00_z_motion_mode_handlers[], St00_fall_land_mode_handlers[], D_8011CAA0[], St00_texture_scroll_mode_handlers[], St00_attachment_subtype_handlers[], D_8011CF48[], D_8011C48C[];
+extern u32 D_8011D21C[], D_8011CA48[], St00_attachment_transform_mode_handlers[], St00_vertical_jitter_state_handlers[], St00_vertical_jitter_mode_handlers[], St00_matrix_motion_mode_handlers[], St00_z_motion_mode_handlers[], St00_fall_land_mode_handlers[], D_8011CAA0[], St00_texture_scroll_mode_handlers[], St00_attachment_subtype_handlers[], St00_anim_script_switch_handlers[], D_8011C48C[];
 extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresses */
 void Stg_dispatch_subtype(StgRec *);
 void St00_spawn_effect_random_x(StgRec *);
@@ -3633,14 +3633,14 @@ void Stg_spawn_effect_rows(StgFx *source) {
     }
 }
 
-extern u32 Stg_colour_pulse_child_handlers[], D_8011CDE8[];
+extern u32 Stg_colour_pulse_child_handlers[], Stg_colour_pulse_source_handlers[];
 typedef void StgBytesFn(u8 *);
-/* Per-frame dispatcher of a short-lived effect record (StgFx, pool of func_80031618): while byte f0D is 0 it calls the handler D_8011CDE8[f3] with the record,
+/* Per-frame dispatcher of a short-lived effect record (StgFx, pool of func_80031618): while byte f0D is 0 it calls the handler Stg_colour_pulse_source_handlers[f3] with the record,
  * otherwise the handler Stg_colour_pulse_child_handlers[f08] (byte-argument type). Caller unknown (object table). Argument: the effect record. No return value. */
 void StgFx_dispatch_source_or_child_d(ObjHdr *h) {
     /* the object table calls it with the slot header: viewed as the effect record at each use */
     if (*(s8 *)&((StgFx *)h)->f0D == 0) { /* lb: f0D is u8 here */
-        PS1_FN(StgFxFn, D_8011CDE8[((StgFx *)h)->f3])((StgFx *)h);
+        PS1_FN(StgFxFn, Stg_colour_pulse_source_handlers[((StgFx *)h)->f3])((StgFx *)h);
     } else {
         PS1_FN(StgBytesFn, Stg_colour_pulse_child_handlers[((StgFx *)h)->f08])((u8 *)h);
     }
@@ -3868,10 +3868,10 @@ void StgFx_step_particle_emitter(StgFx *fx) {
 }
 
 void StgFx_init_particle_emitter(StgFx *);
-/* A D_8011CE50 effect handler. For the source record (f0D == 0): on its first frame StgFx_init_particle_emitter, then
+/* A Stg_fx6_handlers effect handler. For the source record (f0D == 0): on its first frame StgFx_init_particle_emitter, then
  * always its orbiting step StgFx_step_particle_emitter. For a detached child (f0D != 0): StgFx_child_step_radial. Family 257 with
  * StgFx_sprite_pair_source_or_fading_child_update: the same body in st00, st02 and st16 (identical asm). */
-void StgFx_particle_source_or_radial_child_update(StgFx *fx) { /* a D_8011CE50 handler, called through StgFxFn */
+void StgFx_particle_source_or_radial_child_update(StgFx *fx) { /* a Stg_fx6_handlers handler, called through StgFxFn */
     if (((StgRec *)fx)->f0D == 0) { /* StgRec's f0D is s8: lb */
         if (fx->f08 == 0) {
             StgFx_init_particle_emitter(fx);
@@ -3945,7 +3945,7 @@ void StgFx_step_attached_sprite(StgRec *);
 /* The same function as st02's Stg_fx_parent_sprite_update (identical asm: tools/families.py). */
 /* Runs the sprite update when f0D is zero, initializing it on entry
  * through StgFx_init_attached_sprite before calling StgFx_step_attached_sprite. */
-void Stg_fx_parent_sprite_update(StgFx *fx) { /* a D_8011CE50 handler, called through StgFxFn */
+void Stg_fx_parent_sprite_update(StgFx *fx) { /* a Stg_fx6_handlers handler, called through StgFxFn */
     if (((StgRec *)fx)->f0D == 0) { /* StgRec's f0D is s8: lb */
         if (fx->f08 == 0) {
             StgFx_init_attached_sprite(fx);
@@ -4062,10 +4062,10 @@ void StgFx_spawn_sprite_pair(StgRec *rec) {
     }
 }
 
-/* A D_8011CE50 effect handler. For the source record (f0D == 0): on its first frame Stg_advance_record_state_d (f08 += 1),
+/* A Stg_fx6_handlers effect handler. For the source record (f0D == 0): on its first frame Stg_advance_record_state_d (f08 += 1),
  * then always StgFx_spawn_sprite_pair. For a child (f0D != 0): StgFx_child_step_growing_fade. The family 257 twin of
  * StgFx_particle_source_or_radial_child_update; the same body in st00, st02 and st16. */
-void StgFx_sprite_pair_source_or_fading_child_update(StgFx *fx) { /* a D_8011CE50 handler, called through StgFxFn */
+void StgFx_sprite_pair_source_or_fading_child_update(StgFx *fx) { /* a Stg_fx6_handlers handler, called through StgFxFn */
     if (((StgRec *)fx)->f0D == 0) { /* StgRec's f0D is s8: lb */
         if (fx->f08 == 0) {
             Stg_advance_record_state_d((u8 *)fx);
@@ -4080,8 +4080,8 @@ void StgFx_sprite_pair_source_or_fading_child_update(StgFx *fx) { /* a D_8011CE5
  * handler when byte +0x0D is zero and updates a child otherwise. */
 void StgFx_idle_growing_fade_source(StgRec *source) {}
 
-/* D_8011CE50 handler: dispatches to StgFx_idle_growing_fade_source when f0D is zero, otherwise StgFx_child_step_growing_fade. */
-void StgFx_idle_source_or_child_update(StgFx *fx) { /* a D_8011CE50 handler, called through StgFxFn */
+/* Stg_fx6_handlers handler: dispatches to StgFx_idle_growing_fade_source when f0D is zero, otherwise StgFx_child_step_growing_fade. */
+void StgFx_idle_source_or_child_update(StgFx *fx) { /* a Stg_fx6_handlers handler, called through StgFxFn */
     if (((StgRec *)fx)->f0D == 0) { /* StgRec's f0D is s8: lb */
         StgFx_idle_growing_fade_source((StgRec *)fx);
         return;
@@ -4089,13 +4089,13 @@ void StgFx_idle_source_or_child_update(StgFx *fx) { /* a D_8011CE50 handler, cal
     StgFx_child_step_growing_fade((StgRec *)fx);
 }
 
-extern u32 D_8011CE50[];
-/* Object step: with f08 == 2 frees the record (func_80031988), else runs the handler D_8011CE50[f3]. */
+extern u32 Stg_fx6_handlers[];
+/* Object step: with f08 == 2 frees the record (func_80031988), else runs the handler Stg_fx6_handlers[f3]. */
 void Stg_fx6_dispatch(ObjHdr *h) {
     if (((StgFx *)h)->f08 == 2) {
         func_80031988((u8 *)h);
     } else {
-        PS1_FN(StgFxFn, D_8011CE50[((StgFx *)h)->f3])((StgFx *)h);
+        PS1_FN(StgFxFn, Stg_fx6_handlers[((StgFx *)h)->f3])((StgFx *)h);
     }
 }
 
@@ -4280,10 +4280,10 @@ void St00_step_piece_emitter_or_piece(ObjHdr *h) {
     St00_step_drifting_effect_piece((StgRec *)h);
 }
 
-extern u32 D_8011CE60[];
-/* Object step (D_8011A604 entry, ObjCall): runs the handler D_8011CE60[f08] on the slot viewed as a StgRec. */
+extern u32 Stg_sprite_fx_handlers[];
+/* Object step (D_8011A604 entry, ObjCall): runs the handler Stg_sprite_fx_handlers[f08] on the slot viewed as a StgRec. */
 void St00_dispatch_sprite_fx(ObjHdr *h) {
-    PS1_FN(StgFn, D_8011CE60[((StgRec *)h)->f08])((StgRec *)h);
+    PS1_FN(StgFn, Stg_sprite_fx_handlers[((StgRec *)h)->f08])((StgRec *)h);
 }
 
 INCLUDE_RODATA("asm/us/ovl/st00/nonmatchings/text_80111718", D_80100308);
