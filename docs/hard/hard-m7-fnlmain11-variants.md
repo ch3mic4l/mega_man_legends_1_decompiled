@@ -3897,7 +3897,7 @@ Private native fixture. pc-functest: PASS (400075 checks, 1 function(s))
 
 These private inputs failed before comparison. The mode23 experiments were repeated with the correct function type. The two byte-copy spellings left unresolved external symbols in their private objects.
 
-### Map_probe_trigger_part / bsd-overlap-copy
+**Map_probe_trigger_part / bsd-overlap-copy**
 
 Linker could not resolve `bcopy`.
 
@@ -3917,7 +3917,7 @@ Linker could not resolve `bcopy`.
 +    } while (0);
 ```
 
-### Map_probe_trigger_part / builtin-overlap-copy
+**Map_probe_trigger_part / builtin-overlap-copy**
 
 Linker could not resolve `__builtin_bcopy`.
 
@@ -3936,7 +3936,7 @@ Linker could not resolve `__builtin_bcopy`.
 +    } while (0);
 ```
 
-### Map_walk_models_mode23 / bit-block-sentinel
+**Map_walk_models_mode23 / bit-block-sentinel**
 
 Compiler rejected a call through a pointer-to-pointer typedef.
 
@@ -3954,7 +3954,7 @@ Compiler rejected a call through a pointer-to-pointer typedef.
 +    } while (bits != bits_end);
 ```
 
-### Map_walk_models_mode23 / common-group-advance
+**Map_walk_models_mode23 / common-group-advance**
 
 Compiler rejected a call through a pointer-to-pointer typedef.
 
