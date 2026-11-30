@@ -494,3 +494,7 @@ from the two findings introduced by that incomplete transition. No history was r
 ## m7-namepass2 r1
 
 3 MATCHING definitions (24 linked bytes). See the [per-address evidence](../naming/st1d.md#m7-namepass2-r1).
+
+## m7-namepass10 r1
+
+92 overlay data names. [Addresses, readers and linked slots](../naming/st1d.md#m7-namepass10-r1). All defined functions already have names.

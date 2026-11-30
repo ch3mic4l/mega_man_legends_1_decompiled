@@ -25,28 +25,28 @@ extern s8 D_800C1B10;
 void func_80031824(u8 *arg0);
 
 extern s8 D_800B5320;
-extern u8 D_80103650[];
-extern u8 D_80103790[];
-extern u8 D_801037A4[];
-extern u8 D_801037A8[];
-extern u8 D_801037E0[];
-extern u8 D_801037E4[];
+extern u8 Museum_pool_20_handler_rows[];
+extern u8 Museum_pool_40_handler_rows[];
+extern u8 Museum_pool_60_handlers[];
+extern u8 Museum_stage_effect_kind_handlers[];
+extern u8 Museum_pool_C0_handlers[];
+extern u8 Museum_pool_E0_handlers[];
 
-/* Stores the addresses of D_80103650, D_80103790, D_801037A4, D_801037A8, D_801037E0 and
- * D_801037E4 into the scratchpad words at 0x58 to 0x6C and sets D_800B5320 to 0. */
+/* Stores the addresses of Museum_pool_20_handler_rows, Museum_pool_40_handler_rows, Museum_pool_60_handlers, Museum_stage_effect_kind_handlers, Museum_pool_C0_handlers and
+ * Museum_pool_E0_handlers into the scratchpad words at 0x58 to 0x6C and sets D_800B5320 to 0. */
 void Stg_install_object_tables(void) {
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_80103650);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_80103790);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(D_801037A4);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(D_801037A8);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(D_801037E0);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(D_801037E4);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(Museum_pool_20_handler_rows);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(Museum_pool_40_handler_rows);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(Museum_pool_60_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(Museum_stage_effect_kind_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(Museum_pool_C0_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(Museum_pool_E0_handlers);
     D_800B5320 = 0;
 }
 
 void Stg_clear_entry_word(void);
-extern u32 D_801038C0[], D_80103940[], D_80103A18[];
-extern u8 D_80103948[], D_80103998[];
+extern u32 Museum_entry_spawn_lists[], D_80103940[], Museum_entry_environment_block_indices[];
+extern u8 Museum_entry_environment_records[], Museum_environment_blocks[];
 extern s8 D_800C356D[], D_800B55FE[];
 
 /* Draw set-up of the title entry D_800C1B61 selects. The entry's rectangle (the stage rectangle table, include/ovl/stgrect.h) goes to scratchpad 0x40..0x47
@@ -76,9 +76,9 @@ void Stg_entry_setup(void) {
     extra = &D_80103940[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
-    func_8002EA50(PS1_P(u8, D_801038C0[D_800C1B61[0]]), D_800C356D[0]);
+    func_8002EA50(PS1_P(u8, Museum_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
     entry = D_800C1B61[0];
-    Scene_apply_environment((u8 *)&D_80103998[D_80103A18[entry] * 8], &D_80103948[entry * 40]);
+    Scene_apply_environment((u8 *)&Museum_environment_blocks[Museum_entry_environment_block_indices[entry] * 8], &Museum_entry_environment_records[entry * 40]);
     Map_overlay_select_stage_row(0);
     Stg_clear_entry_word();
 }
@@ -92,13 +92,13 @@ void Stg_clear_entry_word(void) {
 
 extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
-extern u32 D_80103C84[];
+extern u32 Museum_area_handler_rows[];
 extern u8 D_800989F8[];
-/* Calls the handler at index (the s8 D_800C1B61) of the table that D_80103C84[D_800C1B62[0]]
+/* Calls the handler at index (the s8 D_800C1B61) of the table that Museum_area_handler_rows[D_800C1B62[0]]
  * points to, with D_800989F8 as the record.
  * Stg_area_handler_run without its scene-flag-0x1FF first table: the row is always D_800C1B62[0]. */
 void Stg_area_row_handler_run(void) {
-    PS1_FN(StgFn, PS1_P(u32, D_80103C84[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
+    PS1_FN(StgFn, PS1_P(u32, Museum_area_handler_rows[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
 void Scene_spawn_list(void *);
@@ -172,13 +172,13 @@ s32 St1c_scene_flag_score_band(void) {
     return 2;
 }
 
-extern u32 D_80104228[];
+extern u32 Museum_near_actor_handlers[];
 
 /* The per-frame step of the record whose state table starts Stg_near_actor_init: runs the handler by f08.
- * Runs the state handler of a stage record: calls the function that the table D_80104228 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table Museum_near_actor_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void Stg_near_actor_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80104228[obj->f08])(obj);
+    PS1_FN(StgFn, Museum_near_actor_handlers[obj->f08])(obj);
 }
 
 /* The block at 0x348 of the record as this initialiser keeps its address in a register (PS1-layout: offsets from 0x348 in the comments; StgRec's sub, f350, f352,
@@ -259,18 +259,18 @@ void Stg_near_actor_init(StgRec *actor) {
     Stg_near_actor_step(actor);
 }
 
-extern u32 D_80103CCC[][3];
+extern u32 Museum_near_actor_draw_parameters[][3];
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_selected_mode_set(StgRec *r);
-extern u32 D_80104234[];
+extern u32 Museum_near_actor_mode_handlers[];
 void func_80032488(void *rec);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80051B68(u8 *, s32, s32, u32);
-/* An actor's per-frame step while the player is near (state 1 of D_80104228, also called by Stg_near_actor_init at the end of setup): only when the player
+/* An actor's per-frame step while the player is near (state 1 of Museum_near_actor_handlers, also called by Stg_near_actor_init at the end of setup): only when the player
  * is inside the box of half-width f368 around the actor (Stg_player_in_front_box with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
  * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls Stg_near_selected_mode_set when the sub-record's flag 2 is set, runs the
- * mode handler D_80104234[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (func_800322A8) when fAC
- * changed or else steps the current one (func_80032488), draws with the three words of the row D_80103CCC[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
+ * mode handler Museum_near_actor_mode_handlers[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (func_800322A8) when fAC
+ * changed or else steps the current one (func_80032488), draws with the three words of the row Museum_near_actor_draw_parameters[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
  * queues the collision test (func_80051B68) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. Two calls with the two kinds, not a
  * conditional kind: the single call with a ternary or a variable for the kind is 5 differing lines, 440 B vs 444 B.
  * The same function as st04's Stg_near_actor_step (identical asm: tools/families.py). */
@@ -280,7 +280,7 @@ void Stg_near_actor_step(StgRec *actor) {
     u8 anim; /* u32 or s32: 2 differing lines */
     s32 ground_y;
 
-    shape = D_80103CCC[actor->f02];
+    shape = Museum_near_actor_draw_parameters[actor->f02];
     if (Stg_player_in_front_box(actor, 0, actor->f368)) {
         actor->fAD = actor->fAC;
         ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
@@ -290,7 +290,7 @@ void Stg_near_actor_step(StgRec *actor) {
         if (sub->flags & 2) {
             Stg_near_selected_mode_set(actor);
         }
-        PS1_FN(StgFn, D_80104234[actor->f09])(actor);
+        PS1_FN(StgFn, Museum_near_actor_mode_handlers[actor->f09])(actor);
         if (!(actor->f0D & 0x20)) {
             ground_y = func_80048E6C((u8 *)actor);
             *(s16 *)((u8 *)actor + 0x16) = ground_y; /* PS1-layout */
@@ -319,21 +319,21 @@ void Stg_near_actor_release(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-extern u32 D_80104258[];
+extern u32 Museum_idle_state_handlers[];
 
 /* Mode 0 of a near actor (the mode table of Stg_near_actor_step): stands, waits and plays its kind's idle action.
- * Runs the state handler of a stage record: calls the function that the table D_80104258 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table Museum_idle_state_handlers holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 void Stg_idle_run(StgRec *obj) {
-    PS1_FN(StgFn, D_80104258[obj->state])(obj);
+    PS1_FN(StgFn, Museum_idle_state_handlers[obj->state])(obj);
 }
 
-extern u8 D_80104268[][16];
+extern u8 Museum_idle_wait_delays[][16];
 s32 func_80102CB0(s32);
 /* State 0 of the idle mode: the stand animation and a random wait f350 from the row f0E & 3, then state 1.
- * Sets fAC to func_80102CB0(f02) and f350 to D_80104268[f0E & 3][rand() & 0xF], then increments
+ * Sets fAC to func_80102CB0(f02) and f350 to Museum_idle_wait_delays[f0E & 3][rand() & 0xF], then increments
  * state. */
 void Stg_idle_wait_start(StgRec *r) {
-    u8 *row = D_80104268[r->f0E & 3];
+    u8 *row = Museum_idle_wait_delays[r->f0E & 3];
 
     r->fAC = func_80102CB0(r->f02);
     r->f350 = row[rand() & 0xF];
@@ -382,12 +382,12 @@ void Stg_idle_anim_wait(StgRec *r) {
     }
 }
 
-extern u32 D_801042A8[];
+extern u32 Museum_near_mode1_state_handlers[];
 
 /* Mode 1 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): one of the modes f0D & 7 can start an actor in (a walk along its path with turns and waits).
- * Runs the state handler of a stage record: calls the function that the table D_801042A8 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table Museum_near_mode1_state_handlers holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 void Stg_near_mode1_run(StgRec *obj) {
-    PS1_FN(StgFn, D_801042A8[obj->state])(obj);
+    PS1_FN(StgFn, Museum_near_mode1_state_handlers[obj->state])(obj);
 }
 
 
@@ -403,21 +403,21 @@ void Stg_near_mode1_begin(StgRec *r) {
     r->state++;
 }
 
-extern u8 D_80104314[][16];
-extern u8 D_801042D4[];
+extern u8 Museum_near_mode1_delays[][16];
+extern u8 Museum_near_mode1_action_choices[];
 s32 Stg_near_walk_anim(u8);
-extern u8 D_80104334[];
+extern u8 Museum_near_mode1_turn_delays[];
 /* State 1 of near-actor mode 1 (the table of Stg_near_mode1_run): picks the next step of the walk.
- * s = D_801042D4[(f0D & 0x30) + (rand() & 0xF)]. Case 0: fAC = Stg_near_walk_anim(f02) and f44 =
+ * s = Museum_near_mode1_action_choices[(f0D & 0x30) + (rand() & 0xF)]. Case 0: fAC = Stg_near_walk_anim(f02) and f44 =
  * Stg_near_move_speed(rec, 1). Case 1: fAC = func_80102CB0(f02) and the table row becomes
- * D_80104314[1]. Other values: when f35E equals f366 it sets s to 0xFF; else fAC =
+ * Museum_near_mode1_delays[1]. Other values: when f35E equals f366 it sets s to 0xFF; else fAC =
  * Stg_near_walk_anim(f02), f64 = f352 when f35C is nonzero else (f352 + 0x800) & 0xFFF, and the row
- * becomes D_80104334. Then f350 = row[rand() & 0xF] (row D_80104314[0] unless changed), and
+ * becomes Museum_near_mode1_turn_delays. Then f350 = row[rand() & 0xF] (row Museum_near_mode1_delays[0] unless changed), and
  * unless s is 0xFF state increases by s + 1. */
 void Stg_near_mode1_pick(StgRec *r) {
     StgSubTail *t;
-    u8 *row = D_80104314[0];
-    u8 *idx = D_801042D4 + ((u8)r->f0D & 0x30);
+    u8 *row = Museum_near_mode1_delays[0];
+    u8 *idx = Museum_near_mode1_action_choices + ((u8)r->f0D & 0x30);
     /* NEEDED (formlint): local `s`: u8 -> u32: 14 differing lines, size 356 -> 352 B; local `s`: u8 -> s32: 14 differing lines, size 356 -> 352 B. */
     u8 s;
 
@@ -430,7 +430,7 @@ void Stg_near_mode1_pick(StgRec *r) {
         break;
     case 1:
         r->fAC = func_80102CB0(r->f02);
-        row = D_80104314[1];
+        row = Museum_near_mode1_delays[1];
         break;
     default:
         if (t->f16 == (s16)t->f1E) {
@@ -440,7 +440,7 @@ void Stg_near_mode1_pick(StgRec *r) {
         r->fAC = Stg_near_walk_anim(r->f02);
         /* NEEDED (formlint): reread `t->fA` x2 cached in a new local of the field's own type: 19 differing lines, size 356 -> 340 B. */
         r->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
-        row = D_80104334;
+        row = Museum_near_mode1_turn_delays;
         break;
     }
     t->f8 = row[rand() & 0xF];
@@ -603,12 +603,12 @@ void Stg_near_mode1_anim_wait(StgRec *r) {
     }
 }
 
-extern u32 D_80104344[];
+extern u32 Museum_near_mode2_state_handlers[];
 
 /* Mode 2 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): one of the modes f0D & 7 can start an actor in (a walk to and fro; the meaning of its tail flags is not read).
- * Runs the state handler of a stage record: calls the function that the table D_80104344 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table Museum_near_mode2_state_handlers holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 void Stg_near_mode2_run(StgRec *obj) {
-    PS1_FN(StgFn, D_80104344[obj->state])(obj);
+    PS1_FN(StgFn, Museum_near_mode2_state_handlers[obj->state])(obj);
 }
 
 /* State 0 of near-actor mode 2 (the table of Stg_near_mode2_run): sets up the to-and-fro walk.
@@ -629,8 +629,8 @@ void Stg_near_mode2_begin(StgRec *r) {
     r->state = state;
 }
 
-extern u8 D_80104370[][16];
-extern u8 D_80104360[];
+extern u8 Museum_near_mode2_delays[][16];
+extern u8 Museum_near_mode2_action_choices[];
 /* State 1 of near-actor mode 2 (the table of Stg_near_mode2_run): picks the next step of the walk.
  * Chooses a random row, advances the actor state and selects its animation/speed.
  * The row supplies a second random value for the tail countdown; mask 0x08
@@ -640,8 +640,8 @@ void Stg_near_mode2_pick(StgRec *rec) {
     /* Two distinct tail fields: f16 selects the state step; f8 receives the delay.
      * The typed pointer therefore has two honest uses across calls (D7 ruling). */
     StgSubTail *tail;
-    u8 *delay_row = D_80104370[0];
-    s32 choice = D_80104360[rand() & 0xF];
+    u8 *delay_row = Museum_near_mode2_delays[0];
+    s32 choice = Museum_near_mode2_action_choices[rand() & 0xF];
 
     tail = (StgSubTail *)((u8 *)rec + 0x348); /* PS1-layout */
     switch (choice) {
@@ -658,16 +658,16 @@ void Stg_near_mode2_pick(StgRec *rec) {
             rec->f44 = Stg_near_move_speed(rec, 1);
             rec->fAC = Stg_near_walk_anim(rec->f02);
         }
-        delay_row = D_80104370[0];
+        delay_row = Museum_near_mode2_delays[0];
         break;
     case 1:
         rec->fAC = func_80102CB0(rec->f02);
-        delay_row = D_80104370[1];
+        delay_row = Museum_near_mode2_delays[1];
         rec->state += 3;
         break;
     case 2:
         rec->fAC = Stg_near_walk_anim(rec->f02);
-        delay_row = D_80104370[2];
+        delay_row = Museum_near_mode2_delays[2];
         rec->f364 = (rec->f56 + 0x800) & 0xFFF;
         rec->state += 4;
         break;
@@ -838,11 +838,11 @@ typedef struct {
     u16 f1E;        /* 0x1E (StgRec f366) */
 } StgSubBox;
 PS1_LAYOUT(StgSubBox, 0x20);
-extern u8 D_801043CC[];
-extern u8 D_801043EC[];
-extern u8 D_801043BC[];
-extern u8 D_801043DC[];
-extern u8 D_801043FC[];
+extern u8 Museum_wander_kind_2A_action_choices[];
+extern u8 Museum_wander_kind_2A_fast_walk_choices[];
+extern u8 Museum_wander_action_choices[];
+extern u8 Museum_wander_fast_walk_choices[];
+extern u8 Museum_wander_delays[];
 /* State 1 of the wander mode (Stg_wander_run): draws an action from a random row (one row for kind 0x2A, one for the others): 0 walk
  * (state 2; animation 2 and Stg_near_move_speed sel 2 when f0D has mask 0x08 or a second random row says so), 1 stand (state 3), 2 walk in a circle
  * (state 4; only while the actor is inside its home box, f354 +- half of f35C / f35E, else no action this time), 3 turn to a random
@@ -859,13 +859,13 @@ void Stg_wander_pick(StgRec *r) {
     u8 s;   /* u8: the row byte is kept narrow (andi 0xFF at the 0xFF test); widening it changes 33 lines (552 -> 548 B) */
 
     if (r->f02 == 0x2A) {
-        row = D_801043CC;
-        away = D_801043EC;
-        wait = D_801043FC; /* set in each arm: cc1 cross-jumps the two loads to the join, before rand() (one assignment after the if is scheduled after the call) */
+        row = Museum_wander_kind_2A_action_choices;
+        away = Museum_wander_kind_2A_fast_walk_choices;
+        wait = Museum_wander_delays; /* set in each arm: cc1 cross-jumps the two loads to the join, before rand() (one assignment after the if is scheduled after the call) */
     } else {
-        row = D_801043BC;
-        away = D_801043DC;
-        wait = D_801043FC;
+        row = Museum_wander_action_choices;
+        away = Museum_wander_fast_walk_choices;
+        wait = Museum_wander_delays;
     }
     s = row[rand() & 0xF];
     switch (s) {
@@ -1174,12 +1174,12 @@ void Stg_near_mode4_face_end(StgRec *obj) {
     }
 }
 
-extern u32 D_8010441C[];
+extern u32 Museum_near_mode5_step_handlers[];
 
 /* Mode 5 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): its state table starts with a turn to face the player.
- * Runs the state handler of a stage record: calls the function that the table D_8010441C holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table Museum_near_mode5_step_handlers holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
 void Stg_near_mode5_run(StgRec *obj) {
-    PS1_FN(StgFn, D_8010441C[obj->sub.cnt])(obj);
+    PS1_FN(StgFn, Museum_near_mode5_step_handlers[obj->sub.cnt])(obj);
 }
 
 /*
@@ -1255,12 +1255,12 @@ void Stg_near_mode5_face_end(StgRec *obj) {
     }
 }
 
-extern u32 D_80104428[];
+extern u32 Museum_near_mode6_step_handlers[];
 
 /* Mode 6 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): the mode Stg_near_selected_mode_set picks for kind 0x34 when the player selects the actor.
- * Runs the state handler of a stage record: calls the function that the table D_80104428 holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table Museum_near_mode6_step_handlers holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
 void Stg_near_mode6_run(StgRec *obj) {
-    PS1_FN(StgFn, D_80104428[obj->sub.cnt])(obj);
+    PS1_FN(StgFn, Museum_near_mode6_step_handlers[obj->sub.cnt])(obj);
 }
 
 /* State 0 of near-actor mode 6 (kind 0x34 when selected): a player in front gets the face-the-player states 1..3 (message f0C), else states 4..5 (f0C + 1).
@@ -1329,12 +1329,12 @@ void Stg_near_mode6_behind_end(StgRec *r) {
     }
 }
 
-extern u32 D_80104440[];
+extern u32 Museum_near_mode7_step_handlers[];
 
 /* Mode 7 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): the mode Stg_near_selected_mode_set picks for kind 0x11 when the player selects the actor.
- * Runs the state handler of a stage record: calls the function that the table D_80104440 holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table Museum_near_mode7_step_handlers holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
 void Stg_near_mode7_run(StgRec *obj) {
-    PS1_FN(StgFn, D_80104440[obj->sub.cnt])(obj);
+    PS1_FN(StgFn, Museum_near_mode7_step_handlers[obj->sub.cnt])(obj);
 }
 
 extern u8 D_800B51B9;
@@ -1441,12 +1441,12 @@ void Stg_near_mode7_face_end(StgRec *r) {
     r->f56 = (r->f56 + (s16)delta) & 0xFFF;
 }
 
-extern u32 D_80104454[];
+extern u32 Museum_near_mode8_step_handlers[];
 
 /* Mode 8 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): the mode Stg_near_selected_mode_set picks for kind 0x49 when the player selects the actor.
- * Runs the state handler of a stage record: calls the function that the table D_80104454 holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table Museum_near_mode8_step_handlers holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
 void Stg_near_mode8_run(StgRec *obj) {
-    PS1_FN(StgFn, D_80104454[obj->sub.cnt])(obj);
+    PS1_FN(StgFn, Museum_near_mode8_step_handlers[obj->sub.cnt])(obj);
 }
 
 /* State 0 of near-actor mode 8 (kind 0x49 when selected): animation 8, saves heading and animation, starts the turn to face the player (request f0C).
@@ -1558,11 +1558,11 @@ s32 Stg_near_walk_anim(u8 value) {
     return 1;
 }
 
-extern u8 D_801041AC[];
+extern u8 Museum_near_walk_speeds[];
 
 /* The move speed of a near actor (stored in f44): sel 1 the kind's walk speed from its byte table, else a run speed by kind (0x40, 0x140 or 0x180).
  * When the low byte of sel is not 1, return 0x40 for f02 0x2A, 0x140 for 5, else 0x180. When it
- * is 1, return D_801041AC[f02]. */
+ * is 1, return Museum_near_walk_speeds[f02]. */
 s16 Stg_near_move_speed(StgRec *r, s32 sel) {
     if ((u8)sel != 1) {
         /* NEEDED (formlint): reread `r->f02` x3 cached in a new local of the field's own type: 5 differing lines. */
@@ -1574,7 +1574,7 @@ s16 Stg_near_move_speed(StgRec *r, s32 sel) {
         }
         return 0x180;
     }
-    return D_801041AC[r->f02];
+    return Museum_near_walk_speeds[r->f02];
 }
 
 /* Whether the player is within a box in front of the object: the centre is the object's x and z (+0x14, +0x18) displaced by about `ahead` position units along its heading f56
@@ -1632,7 +1632,7 @@ typedef struct {
 } St1cMotion;
 PS1_LAYOUT(St1cMotion, 0x50);
 
-/* D_80104478 selects the initializer, the update and the release to the
+/* Museum_receptionist_handlers selects the initializer, the update and the release to the
  * 0x3C0-byte actor pool. The motion fields end at the initializer's +0x64 clear. */
 typedef struct {
     STG_REC_HEAD_PREFIX
@@ -1828,12 +1828,12 @@ void Museum_step_relic_donation(StgRec *receptionist) {
     }
 }
 
-extern u32 D_8010446C[];
+extern u32 Museum_receptionist_mode_handlers[];
 
-/* Slot 1 of D_80104478 (after Museum_init_receptionist): runs the receptionist's step by f09 (talk wait, intro, relic donation).
- * Runs the state handler of a stage record: calls the function that the table D_8010446C holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+/* Slot 1 of Museum_receptionist_handlers (after Museum_init_receptionist): runs the receptionist's step by f09 (talk wait, intro, relic donation).
+ * Runs the state handler of a stage record: calls the function that the table Museum_receptionist_mode_handlers holds at the record's byte f09 (offset 0x09), with the record as its argument. */
 void Museum_step_receptionist_run(StgRec *obj) {
-    PS1_FN(StgFn, D_8010446C[obj->f09])(obj);
+    PS1_FN(StgFn, Museum_receptionist_mode_handlers[obj->f09])(obj);
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
@@ -1841,23 +1841,23 @@ void St1c_defer_record_3C0_free_343C(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-extern u32 D_80104478[];
+extern u32 Museum_receptionist_handlers[];
 
-/* Call D_80104478[f08] with the record, then call func_8002C8CC(r, 0x3C, 0x200, 0) when mask
+/* Call Museum_receptionist_handlers[f08] with the record, then call func_8002C8CC(r, 0x3C, 0x200, 0) when mask
  * 0x02 of f00 is set. */
 void Stg_actor_run_state_queue_shadow(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
-    PS1_FN(StgFn, D_80104478[r->f08])(r);
+    PS1_FN(StgFn, Museum_receptionist_handlers[r->f08])(r);
     if (r->f00 & 2) {
         func_8002C8CC((u8 *)r, 0x3C, 0x200, 0);
     }
 }
 
-extern u16 D_80104484[];
-extern u16 D_80104486[];
-extern u16 D_80104488[];
-extern u16 D_8010448A[];
-extern u8 D_801044C4[];
+extern u16 Museum_relic_display_x[];
+extern u16 Museum_relic_display_y[];
+extern u16 Museum_relic_display_z[];
+extern u16 Museum_relic_display_yaw[];
+extern u8 Museum_relic_display_keys[];
 extern u8 D_801044CC[];
 
 /* Positions and orients the displayed relic for its donation index.
@@ -1874,20 +1874,20 @@ void Museum_step_relic_display(ObjHdr *hdr) {
     switch (display->f08) {
     case 0:
         display->f00 |= 6;
-        display->f03 = D_801044C4[display->f0C];
+        display->f03 = Museum_relic_display_keys[display->f0C];
         func_8002F9C4((u8 *)display, (u8 *)display + 3); /* PS1-layout */
         relic_index = display->f0C;
         display->f40 = ((relic_index == 5) ? 0x02800000 : 0x800000) | 0x8080;
-        display->f38.x = D_80104484[display->f0C * 4];
-        display->f38.y = D_80104486[display->f0C * 4];
-        display->f38.z = D_80104488[display->f0C * 4];
+        display->f38.x = Museum_relic_display_x[display->f0C * 4];
+        display->f38.y = Museum_relic_display_y[display->f0C * 4];
+        display->f38.z = Museum_relic_display_z[display->f0C * 4];
         display->f10 = PS1_A(D_801044CC);
         display->f08++;
         /* fallthrough */
     case 1:
         rot.vx = 0;
         mtx = (MATRIX *)((u8 *)display + 0x18); /* PS1-layout */
-        rot.vy = D_8010448A[display->f0C * 4];
+        rot.vy = Museum_relic_display_yaw[display->f0C * 4];
         rot.vz = 0;
         RotMatrixYXZ(&rot, mtx);
         scale.vx = 0x200;

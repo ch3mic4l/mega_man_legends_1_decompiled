@@ -18,7 +18,7 @@
 #include "bearing.h"
 #include "ovl/st1d_decls.h"
 #include "stage_id.h"
-/* Entry 3 of the +0x328 actor's f09 table (st1d D_80114C14; Stg_bounce_update is entry 5): winds up (sound 0xB4, 0x2D frames or
+/* Entry 3 of the +0x328 actor's f09 table (st1d Subcity_wandering_actor_modes; Stg_bounce_update is entry 5): winds up (sound 0xB4, 0x2D frames or
  * f0D), then charges, turning toward the player (func_80031BEC) and moving 0x300 per frame on the ground. A hit (+0x33C mask
  * 0x02000000) sends it to f09 6, a ledge to f09 8; when the charge runs out it recovers for 0xA frames and sets group flag 1. */
 void Stg_actor_charge_at_player(StgRec *rec) {
@@ -118,7 +118,7 @@ void Stg_actor_charge_at_player(StgRec *rec) {
     }
 }
 
-/* Entry 4 of the +0x328 actor's f09 table (st1d D_80114C14): steps back (sound 0xB1, func_8002FEA4 -0x70) on the ground, pauses,
+/* Entry 4 of the +0x328 actor's f09 table (st1d Subcity_wandering_actor_modes): steps back (sound 0xB1, func_8002FEA4 -0x70) on the ground, pauses,
  * fires a shot (Stg_actor_spawn_shot, the class 0x60 pool) while recoiling, then steps forward (0xE0) and sets group flag 1 with the
  * halfword +0x35C from the kind's descriptor row (byte 0xC). */
 void Stg_actor_back_off_and_fire(StgRec *rec) {
@@ -304,7 +304,7 @@ void Stg_bounce_update(StgRec *rec) {
     }
 }
 
-/* Mode 6 of the hopping +0x328 actor (entry 6 of its f09 table st1d D_80114C14): a straight drop. The group counter +0x32C runs
+/* Mode 6 of the hopping +0x328 actor (entry 6 of its f09 table st1d Subcity_wandering_actor_modes): a straight drop. The group counter +0x32C runs
  * from 0xA down; while it is >= 0 the vertical speed f46 = 0xA - counter (1 up to 0xA), then it stays. Each frame moves the
  * record by (0, f46 << 7, 0) (func_8002FEA4; f46 > 0 is down, negative Y is up). Once the counter is negative and
  * func_8004B414 reports the floor (mask 0x1000) it sets group flag 1, the wrapper's "mode done". The charge and the take-hit handler pick it. */
@@ -337,7 +337,7 @@ void Stg_actor_drop_to_floor(StgRec *rec) {
     }
 }
 
-/* Mode 7 of the hopping +0x328 actor (entry 7 of its f09 table st1d D_80114C14): five hops backward over the byte table D_80114C4C. Each
+/* Mode 7 of the hopping +0x328 actor (entry 7 of its f09 table st1d Subcity_wandering_actor_modes): five hops backward over the byte table D_80114C4C. Each
  * frame moves by (f44 * 16, f46 * 16, 0) along the heading (func_8002FEA4) with f44 = -0x10 and f46 = (D_80114C4C[f0B + 1] - counter) * 8,
  * negative (up, negative Y is up) early in the hop and positive late. On the floor (func_8004B414 mask 0x1000, sound 0xDE) f0B steps
  * by 2 to the next hop; a wall (mask 0xF00) zeroes f44. After the fifth (f0B >= 0xA): group flag 1 when f6E <= 0, else 0x12 frames
@@ -368,7 +368,7 @@ void Stg_actor_hops_back(StgRec *rec) {
     case 2:
         count = *(u16 *)(grp + 4) - 1; /* PS1-layout */
         *(s16 *)(grp + 4) = count; /* PS1-layout */
-        step = D_80114C4D[rec->f0B] - count;
+        step = Subcity_back_hop_vertical_steps[rec->f0B] - count;
         rec->f46 = step * 8;
         func_8002FEA4((u8 *)rec, rec->f44 * 16, rec->f46 * 16, 0);
         hit = func_8004B414((u8 *)rec);
@@ -409,8 +409,8 @@ void Stg_actor_hops_back(StgRec *rec) {
     }
 }
 
-/* Mode 8 of the hopping +0x328 actor (entry 8 of its f09 table st1d D_80114C14): five hops forward, as Stg_actor_hops_back but with
- * f44 = 0x10 over the byte table D_80114C58, or f44 = 8 over D_80114C64 (plus f32A = 7 and f330 from byte 0xB of the kind row) when f03 has
+/* Mode 8 of the hopping +0x328 actor (entry 8 of its f09 table st1d Subcity_wandering_actor_modes): five hops forward, as Stg_actor_hops_back but with
+ * f44 = 0x10 over the byte table Subcity_forward_hop_steps, or f44 = 8 over D_80114C64 (plus f32A = 7 and f330 from byte 0xB of the kind row) when f03 has
  * mask 0x40 (an init start 0x20 lower, pos.y += 0x20; also set by a charge on a height step). Each hop's f46 = (steps[f0B + 1] - counter) * 8 runs from up to down (negative Y
  * is up); the floor (func_8004B414 mask 0x1000, sound 0xDE) takes the next hop, a wall (mask 0xF00) zeroes f44. After the fifth:
  * group flag 1 when f6E <= 0, else 0x12 frames turning toward the player (func_80031BEC, limit 0x80), then group flags 9. */
@@ -436,8 +436,8 @@ void Stg_actor_hops_forward(StgRec *rec) {
             rec->f330 = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[(s16)rec->f32E * 16 + 0xB];
         } else {
             rec->f44 = 0x10;
-            grp->f3C = PS1_A(D_80114C58);
-            rec->f32C = D_80114C58[0];
+            grp->f3C = PS1_A(Subcity_forward_hop_steps);
+            rec->f32C = Subcity_forward_hop_steps[0];
         }
         if (rec->f6E <= 0) {
             grp->f00 &= 0xFFFB;
@@ -494,7 +494,7 @@ void Stg_actor_hops_forward(StgRec *rec) {
     }
 }
 
-/* Mode 9 of the hopping +0x328 actor (entry 9 of its f09 table st1d D_80114C14): walks at the player and picks the attack. Every frame
+/* Mode 9 of the hopping +0x328 actor (entry 9 of its f09 table st1d Subcity_wandering_actor_modes): walks at the player and picks the attack. Every frame
  * f36E = the player-to-actor bearing less the player's yaw (Bearing_between_svec, D_800B5206). Mode 3 (Stg_actor_charge_at_player) when
  * f80 > 0x480000 with group flag 0x10. Else turns toward the player (limit 0x20) and walks 0x34 on the ground (sound 0xB0 when
  * fA6 == 1); a height step over 0x20 (position restored) or a wall (func_8004B414 mask 0xF00) gives mode 1 with f0E = 4. Then
@@ -570,7 +570,7 @@ restart:
     }
 }
 
-/* Mode 0xA of the hopping +0x328 actor (entry 10 of its f09 table st1d D_80114C14): a timed walk at the player, picked by
+/* Mode 0xA of the hopping +0x328 actor (entry 10 of its f09 table st1d Subcity_wandering_actor_modes): a timed walk at the player, picked by
  * Stg_actor_approach_pick_attack when the halfword +0x35E is 0 and f80 <= 0x11FFF. State 0 sets the counter +0x32C = 0x2D and
  * f330 from byte 0xA of the kind row (D_80098844). Each frame: sound 0xB5 when fA6 == 1, counter - 1 (when it is <= 0: +0x35E = 0x2D
  * and group flag 1, the wrapper's "mode done"), a turn toward the player (func_80031BEC, limit 0x20) and a walk of 0x34 on the
@@ -611,7 +611,7 @@ void Stg_actor_walk_at_player_timed(StgRec *rec) {
     }
 }
 
-/* The turn pick of an actor slot (group at +0x328): the low nibble of the group halfword +0x32A is looked up in the running sum of the four byte limits D_80114C70 (6, 4, 4, 2);
+/* The turn pick of an actor slot (group at +0x328): the low nibble of the group halfword +0x32A is looked up in the running sum of the four byte limits Subcity_turn_choice_weights (6, 4, 4, 2);
  * the index of the first sum it does not exceed (4 if none) sets the heading step +0x66 (0, +0x10, -0x10 for 0, 1, 2) with f09 = 2, or f09 = 0 for 3 and 4; clears +0xA. Returns 1.
  * The same function as st00's Stg_turn_pick_weighted (identical asm: tools/families.py). */
 s32 Stg_turn_pick_weighted(StgRec *rec) {
@@ -620,7 +620,7 @@ s32 Stg_turn_pick_weighted(StgRec *rec) {
     s32 nib = rec->f32A & 0xF;
 
     for (; i < 4; i++) {
-        sum += D_80114C70[i];
+        sum += Subcity_turn_choice_weights[i];
         if (nib < sum) {
             break;
         }
@@ -757,22 +757,22 @@ call_a0:
     return 1;
 }
 
-extern u32 D_80114C7C[];
-extern s16 D_80114CA0[];
-extern StgPos D_8011A6B0;
-extern StgPos32 D_8011A6B8;
+extern u32 Subcity_actor_with_children_handlers[];
+extern s16 Subcity_linked_child_forward_offsets[];
+extern StgPos Subcity_link_step_saved_position;
+extern StgPos32 Subcity_link_step_saved_fixed_position;
 void Stg_obj_links_update(ObjHdr *h);
 
 void Memory_copy_words(s32 *src, s32 *dst, s32 count);
 
-/* The per-frame kind entry of the actor with children (kind table word st1d D_80114088): saves the motion block, runs its mode
- * handler (D_80114C7C[f08]; slot 0 Stg_init_actor_with_children), steps its animation and draws it (Actor_pose_build_yaw, func_8002C8CC).
+/* The per-frame kind entry of the actor with children (kind table word st1d Subcity_pool_20_kind_0E_subhandlers): saves the motion block, runs its mode
+ * handler (Subcity_actor_with_children_handlers[f08]; slot 0 Stg_init_actor_with_children), steps its animation and draws it (Actor_pose_build_yaw, func_8002C8CC).
  * With f00 mask 0x02 it queues func_800341BC on +0x188, runs Stg_obj_links_update on the linked record at +0x374 and moves the two
- * children at +0x378 and +0x37C to the points st1d D_80114CA0 turned by its heading. */
+ * children at +0x378 and +0x37C to the points st1d Subcity_linked_child_forward_offsets turned by its heading. */
 void Stg_actor_with_children_frame(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u8 *grp;
-    s16 i; /* the asm sign-extends the index (sll/sra 16) before it indexes D_80114CA0 and after the increment, before the `< 2` test */
+    s16 i; /* the asm sign-extends the index (sll/sra 16) before it indexes Subcity_linked_child_forward_offsets and after the increment, before the `< 2` test */
     u16 ang;
 
     rec->fAD = rec->fAC;
@@ -781,7 +781,7 @@ void Stg_actor_with_children_frame(ObjHdr *h) {
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     rec->f15E = 0x4210;
     rec->f32A = rand();
-    PS1_FN(StgFn, D_80114C7C[rec->f08])(rec);
+    PS1_FN(StgFn, Subcity_actor_with_children_handlers[rec->f08])(rec);
     Memory_copy_words((s32 *)((u8 *)rec + 0x35C), (s32 *)MEMMAP_PTR(SCRATCHPAD(0x120)), 6); /* PS1-layout */
     Actor_pose_build_yaw((u8 *)rec);
     grp = (u8 *)rec + 0x328; /* PS1-layout */
@@ -807,17 +807,17 @@ void Stg_actor_with_children_frame(ObjHdr *h) {
                 }
                 i = 0;
                 do {
-                    D_8011A6B0 = ((StgMove *)rec)->pos;
-                    D_8011A6B8 = ((StgMove *)rec)->fix;
+                    Subcity_link_step_saved_position = ((StgMove *)rec)->pos;
+                    Subcity_link_step_saved_fixed_position = ((StgMove *)rec)->fix;
                     ang = rec->f56;
                     rec->f56 = (*(u16 *)(grp + 0x46) + ang) & 0xFFF; /* PS1-layout */
-                    func_8002FEA4((u8 *)rec, D_80114CA0[i], -0x8A0, 0);
+                    func_8002FEA4((u8 *)rec, Subcity_linked_child_forward_offsets[i], -0x8A0, 0);
                     *(u16 *)(PS1_P(u8, *(u32 *)(grp + 0x50 + i * 4)) + 0x1C) = rec->pos.x; /* PS1-layout */
                     *(u16 *)(PS1_P(u8, *(u32 *)(grp + 0x50 + i * 4)) + 0x1E) = rec->pos.y; /* PS1-layout */
                     *(u16 *)(PS1_P(u8, *(u32 *)(grp + 0x50 + i * 4)) + 0x20) = rec->pos.z; /* PS1-layout */
                     i++;
-                    ((StgMove *)rec)->pos = D_8011A6B0;
-                    ((StgMove *)rec)->fix = D_8011A6B8;
+                    ((StgMove *)rec)->pos = Subcity_link_step_saved_position;
+                    ((StgMove *)rec)->fix = Subcity_link_step_saved_fixed_position;
                     rec->f56 = ang;
                 } while (i < 2);
             }
@@ -949,8 +949,8 @@ void Stg_init_actor_with_children(StgRec *rec) {
     rec->f15E = 0x4210;
 }
 
-/* Mode slot 1 (the per-frame update) of the actor with children (st1d D_80114C7C; slot 0 Stg_init_actor_with_children): takes hits
- * through Stg_actor_damage_take on group flag 0x02, runs its f09 state (D_80114C88[f09]), counts the halfword +0x332 down to 0
+/* Mode slot 1 (the per-frame update) of the actor with children (st1d Subcity_actor_with_children_handlers; slot 0 Stg_init_actor_with_children): takes hits
+ * through Stg_actor_damage_take on group flag 0x02, runs its f09 state (Subcity_actor_with_children_modes[f09]), counts the halfword +0x332 down to 0
  * and, with group flag 0x08 clear, calls func_80051B68(3, -1, 0). */
 void Stg_actor_with_children_step(StgRec *rec) {
     s16 remaining;
@@ -958,7 +958,7 @@ void Stg_actor_with_children_step(StgRec *rec) {
     if (rec->f328 & 2) {
         Stg_actor_damage_take(rec);
     }
-    PS1_FN(StgFn, D_80114C88[rec->f09])(rec);
+    PS1_FN(StgFn, Subcity_actor_with_children_modes[rec->f09])(rec);
     remaining = rec->f332;
     if (remaining != 0) {
         rec->f332 = remaining - 1;
@@ -968,7 +968,7 @@ void Stg_actor_with_children_step(StgRec *rec) {
     }
 }
 
-/* Mode slot 2 of the actor with children (st1d D_80114C7C): hands the record back to the actor pool (func_80031824) and, unless
+/* Mode slot 2 of the actor with children (st1d Subcity_actor_with_children_handlers): hands the record back to the actor pool (func_80031824) and, unless
  * f0F mask 0x40, its children at +0x378 and +0x37C (func_80031988); with f0F mask 0x02 also clear, the linked record at +0x374
  * (func_80031824) and the children at +0x380 and +0x384. */
 void Stg_actor_with_children_release(StgRec *rec) {
@@ -984,7 +984,7 @@ void Stg_actor_with_children_release(StgRec *rec) {
     }
 }
 
-/* State 0 of the actor with children's f09 table (st1d D_80114C88; run by Stg_actor_with_children_step): turns in place (the
+/* State 0 of the actor with children's f09 table (st1d Subcity_actor_with_children_modes; run by Stg_actor_with_children_step): turns in place (the
  * halfword +0x36E += 0x40, 12-bit), clears f330 and keeps the record at its ground height (func_80048E6C). */
 void Stg_actor_with_children_turn_in_place(StgRec *rec) {
     s32 ground_height;
@@ -996,7 +996,7 @@ void Stg_actor_with_children_turn_in_place(StgRec *rec) {
     rec->f20 = (u32) ground_height << 0x10;
 }
 
-/* Entry 2 of the f09 table of the actor with children (st1d D_80114C88; entries 0 and 1 Stg_actor_with_children_turn_in_place and
+/* Entry 2 of the f09 table of the actor with children (st1d Subcity_actor_with_children_modes; entries 0 and 1 Stg_actor_with_children_turn_in_place and
  * _defeat): turns its launch angle +0x36E by 0x40 a frame until it lines up on a quarter turn, waits 15 frames, then launches two
  * kind-9 records from its position in opposite directions (the heading + f46 and that + 0x800; Position_add_rotated_offset, 0x600 out, -0x7C0 up)
  * and starts over. Stays on the ground. */
@@ -1048,7 +1048,7 @@ void Stg_actor_with_children_launch_pair(StgRec *rec) {
     rec->f20 = (u32) ground_y << 0x10;
 }
 
-/* State 1 of the actor with children's f09 table (st1d D_80114C88), entered when Stg_actor_damage_take empties its life: a burst
+/* State 1 of the actor with children's f09 table (st1d Subcity_actor_with_children_modes), entered when Stg_actor_damage_take empties its life: a burst
  * effect (kind 5) at +0x180, a 0xA-frame hop under gravity, then a second burst at +0x188, Stage_pickup_drop_first on +0x180 and, unless f0F
  * masks 0x42, byte +8 = 4 of the linked record at +0x374. Phase 2 frees the record and, by the f0F masks, its children. */
 void Stg_actor_with_children_defeat(StgRec *rec) {
@@ -1140,11 +1140,11 @@ s32 Stg_actor_damage_take(StgRec *rec) {
     return 1;
 }
 
-extern u32 D_80114CB0[];
+extern u32 Subcity_variant_actor_states[];
 
 /* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): copies 8 bytes from +0x14 to +0x2C, the words
  * f1C..f28 to f34..f40 and 8 bytes from +0x54 to +0x5C (previous-frame copies), sets f15E to 0x4210 and a random halfword at
- * f1DA, sets f00 bit 1 when f03 is 2 and f08 is not 0, runs D_80114CB0[f08]; for f03 2 and f08 not 0 it plays the sounds 0x190
+ * f1DA, sets f00 bit 1 when f03 is 2 and f08 is not 0, runs Subcity_variant_actor_states[f08]; for f03 2 and f08 not 0 it plays the sounds 0x190
  * and 0x191 as the signed byte at +0x64 leaves and re-enters zero (the byte at +0x67 remembers which), clears f00 bit 1 when
  * f15E has bit 0x8000 and the byte at +0x66 is 0, and sets f15E to 0x7FFF when the tail word +0x350 has an address in it;
  * clears that tail word. */
@@ -1166,7 +1166,7 @@ void Stg_actor_variant_run(ObjHdr *h) {
     if (obj->f03 == 2 && obj->f08 != 0) { /* f08 is read three times: cached in a local it gives 27 differing lines, size 472 -> 464 B */
         obj->f00 |= 2;
     }
-    PS1_FN(StgFn, D_80114CB0[obj->f08])(obj);
+    PS1_FN(StgFn, Subcity_variant_actor_states[obj->f08])(obj);
     if (obj->f03 == 2) {
         if (obj->f08 != 0) {
             if (snd[3] != 0 && snd[0] == 0) { /* PS1-layout */
@@ -1249,11 +1249,11 @@ void Stg_actor_variant_init(StgRec *actor) {
 }
 
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
-extern u32 D_80114CC0[];
+extern u32 Subcity_variant_actor_modes[];
 void Stg_actor_ground_follow(StgRec *arg0);
 
-/* Per-frame update. Clears mask 8 of fCA and sets it when func_8003648C(+0x368, rec) is non-zero; decrements f1DD and f1D8 when non-zero. The tick is the masked address bits of the word over f350 and f352. With a tick: f1DC += 1 when f09 is 1, fB2 = f6E, f6E -= tick, f1D8 += tick. If f6E <= 0: f09 = 7, clears mask 2 of fCA. Else f15E = 0x7FFF and, when (fCA lacks mask 0x10 and f1D8 has reached descriptor byte [9] of D_80098844[f02]) or the word has mask 0x20000000: unless f09 is 5, plays sound 0xA2, f09 = 6, f56 = func_80031F84(pos, +0x358, f56, 0) + 0x800 (mod 0x1000), f44 = 0xC0, f46 = -0xC0, and sets state 0 / fAC 8 or state 1 / fAC 0xA by whether the upper halfword of the result is 0, each followed by func_800322A8(rec, fAC, 0). Else plays sound 0xA0; with f1DD non-zero, f1DC == 2 and f09 not 5 it sets f09 = 5, state 0, fAC 6, func_800322A8(rec, 6, 0) and mask 0x40 of fCA; with f1DD zero it sets f1DD = 0x1E, f1DC = 0 and, when Bearing_in_opposed_windows_vec against the player returns 0 and f09 is not 8, f09 = 6, state 4, aims with func_80031BEC, fAC = 0xD and calls func_800322A8. With no tick, when f09 is not 2, 3, 4, 5 or 8 and fCA lacks mask 0x10: decrements the byte at +0x386 when non-zero; with fCA mask 8 it chooses f09 and state (1/0, 3/0, 3/5, 0/6, 4) from f80, f03 and the Bearing_in_opposed_windows_vec test and may call func_800322A8; without fCA mask 8, when f09 is 0 and state is 6 it sets f44 = 0x50, state 0, f0F = 0, f385 = 0x78, clears the byte at +0x384 and clears mask 0x81 of fCA. Then calls D_80114CC0[f09](rec); plays sound 0x159 (fA6 mask 4) or 0x15A (mask 8); calls Stg_actor_ground_follow(rec) unless f09 is 5, 6 or 7; calls func_800341BC on the sub-record at +0x348 with arguments that depend on f03 (2) and f00 mask 2; with fCA mask 2 it does two more func_800341BC calls at positions from ApplyMatrix of the matrices at +0x228 and +0x268; and calls func_8002C8CC(rec, 0xA0, 0x200, 0) when f03 is not 2 and f00 has mask 2.
- * Slot 1 of the actor variant's state table (D_80114CB0), after Stg_actor_variant_init: the per-frame step. */
+/* Per-frame update. Clears mask 8 of fCA and sets it when func_8003648C(+0x368, rec) is non-zero; decrements f1DD and f1D8 when non-zero. The tick is the masked address bits of the word over f350 and f352. With a tick: f1DC += 1 when f09 is 1, fB2 = f6E, f6E -= tick, f1D8 += tick. If f6E <= 0: f09 = 7, clears mask 2 of fCA. Else f15E = 0x7FFF and, when (fCA lacks mask 0x10 and f1D8 has reached descriptor byte [9] of D_80098844[f02]) or the word has mask 0x20000000: unless f09 is 5, plays sound 0xA2, f09 = 6, f56 = func_80031F84(pos, +0x358, f56, 0) + 0x800 (mod 0x1000), f44 = 0xC0, f46 = -0xC0, and sets state 0 / fAC 8 or state 1 / fAC 0xA by whether the upper halfword of the result is 0, each followed by func_800322A8(rec, fAC, 0). Else plays sound 0xA0; with f1DD non-zero, f1DC == 2 and f09 not 5 it sets f09 = 5, state 0, fAC 6, func_800322A8(rec, 6, 0) and mask 0x40 of fCA; with f1DD zero it sets f1DD = 0x1E, f1DC = 0 and, when Bearing_in_opposed_windows_vec against the player returns 0 and f09 is not 8, f09 = 6, state 4, aims with func_80031BEC, fAC = 0xD and calls func_800322A8. With no tick, when f09 is not 2, 3, 4, 5 or 8 and fCA lacks mask 0x10: decrements the byte at +0x386 when non-zero; with fCA mask 8 it chooses f09 and state (1/0, 3/0, 3/5, 0/6, 4) from f80, f03 and the Bearing_in_opposed_windows_vec test and may call func_800322A8; without fCA mask 8, when f09 is 0 and state is 6 it sets f44 = 0x50, state 0, f0F = 0, f385 = 0x78, clears the byte at +0x384 and clears mask 0x81 of fCA. Then calls Subcity_variant_actor_modes[f09](rec); plays sound 0x159 (fA6 mask 4) or 0x15A (mask 8); calls Stg_actor_ground_follow(rec) unless f09 is 5, 6 or 7; calls func_800341BC on the sub-record at +0x348 with arguments that depend on f03 (2) and f00 mask 2; with fCA mask 2 it does two more func_800341BC calls at positions from ApplyMatrix of the matrices at +0x228 and +0x268; and calls func_8002C8CC(rec, 0xA0, 0x200, 0) when f03 is not 2 and f00 has mask 2.
+ * Slot 1 of the actor variant's state table (Subcity_variant_actor_states), after Stg_actor_variant_init: the per-frame step. */
 void Stg_actor_variant_step(StgRec *rec) {
     SVECTOR sv;
     VECTOR out;
@@ -1415,7 +1415,7 @@ void Stg_actor_variant_step(StgRec *rec) {
             }
         }
     }
-    PS1_FN(StgFn, D_80114CC0[rec->f09])(rec);
+    PS1_FN(StgFn, Subcity_variant_actor_modes[rec->f09])(rec);
     a6 = rec->fA6;
     if (a6 & 4) {
         func_8001A050(0x159, &rec->pos);
@@ -1491,9 +1491,9 @@ void Stg_actor_variant_wait_player_near(StgRec *rec) {
     }
 }
 
-extern u32 D_80114CE4[];
+extern u32 Subcity_actor_patrol_handlers[];
 
-/* Colour-fade step of a stage object: runs the state handler D_80114CE4[state]; while f03 is 2 it packs the three 5-bit colour
+/* Colour-fade step of a stage object: runs the state handler Subcity_actor_patrol_handlers[state]; while f03 is 2 it packs the three 5-bit colour
  * channels kept in the bytes at +0x64..+0x66 into the colour halfword f15E (red | green << 5 | blue << 10), lowers the first
  * two channels by 4 each frame and, once the first drops below zero, zeroes both and sets bit 0x8000 of f15E; with that bit
  * set the third channel counts down by one to zero. The object's kind is not shown by the code. */
@@ -1502,7 +1502,7 @@ void Stg_actor_patrol_step(StgRec *obj) {
     s32 level;
     s32 red, green, blue;
 
-    PS1_FN(StgFn, D_80114CE4[obj->state])(obj);
+    PS1_FN(StgFn, Subcity_actor_patrol_handlers[obj->state])(obj);
     if (obj->f03 == 2) {
         /* PS1-layout: c[0], c[1] and c[2] are the bytes at +0x64, +0x65 and +0x66 */
         red = chan[0] & 0x1F; /* PS1-layout */
@@ -1619,7 +1619,7 @@ void Stg_actor_patrol_resume_walk(StgRec *rec) {
     }
 }
 
-/* State 3 of the foe's patrol table (slot 3 of D_80114CE4).
+/* State 3 of the foe's patrol table (slot 3 of Subcity_actor_patrol_handlers).
  * state = 1, f385 = 0xA. If f1DA has mask 1: f0E = 0, fAC = 0xD; else f0E = 1, fAC = 0xE. Then func_800322A8(rec, fAC, 0). */
 void Stg_actor_patrol_look_start(StgRec *rec) {
     rec->state = 1;
@@ -1634,7 +1634,7 @@ void Stg_actor_patrol_look_start(StgRec *rec) {
     func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
 }
 
-/* Slot 4 of the patrol actor's state table D_80114CE4 (after Stg_actor_patrol_look_start, which sets f385 = 0xA):
+/* Slot 4 of the patrol actor's state table Subcity_actor_patrol_handlers (after Stg_actor_patrol_look_start, which sets f385 = 0xA):
  * If f385 is 0, sets state = 1; otherwise decrements f385. */
 void Stg_actor_patrol_wait_timer(StgRec *rec) {
     if (rec->f385 == 0) {
@@ -1697,7 +1697,7 @@ void Stg_chase_player_timed_b(StgRec *rec) {
     func_8002FEA4((u8 *)rec, (s32)rec->f44, 0, 0);
 }
 
-/* An object-loop step: runs the record's per-state handler D_80114D00[state], then, for a record with f03 == 2, steps its tint: while the countdown f387 is
+/* An object-loop step: runs the record's per-state handler Subcity_approach_states[state], then, for a record with f03 == 2, steps its tint: while the countdown f387 is
  * zero it packs the three 5-bit channels in the bytes +0x64, +0x65, +0x66 into the halfword f15E with the top bit set, raises the +0x66 channel by one and,
  * once that reaches 0x10, clears the top bit, pins it at 0x10 and raises the other two by four (until the +0x64 one is 0x10); while f387 is non-zero it
  * counts it down and resets the tint to the bare top bit with the three channels cleared. What f15E colours is not read.
@@ -1708,7 +1708,7 @@ void Stg_state_tint_step_alt(StgRec *obj) {
     s32 tint;
     u8 n; /* u32 or s32: 17 differing lines */
 
-    PS1_FN(StgFn, D_80114D00[obj->state])(obj);
+    PS1_FN(StgFn, Subcity_approach_states[obj->state])(obj);
     /* PS1-layout: ramp is the three colour bytes at +0x64, +0x65, +0x66 of the record */
     ramp = (u8 *)obj + 0x64;
     if (obj->f03 == 2) {
@@ -1746,7 +1746,7 @@ void Stg_state_tint_step_alt(StgRec *obj) {
     }
 }
 
-/* State 0 of the foe's approach table (slot 0 of D_80114D00).
+/* State 0 of the foe's approach table (slot 0 of Subcity_approach_states).
  * fAC = 0 with func_800322A8(rec, 0, 0), f385 = 0xA, f1DE = 0x5A, state = 1, f387 = 1. */
 void Stg_actor_approach_start(StgRec *rec) {
     rec->fAC = 0;
@@ -1897,13 +1897,13 @@ void Stg_actor_update_fade(StgRec *rec) {
     }
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_80114D14 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table Subcity_close_range_states holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 /* Calls this record's state-indexed table entry with the record. */
 void Stg_dispatch_state(StgRec *obj) {
-    PS1_FN(StgFn, D_80114D14[obj->state])(obj);
+    PS1_FN(StgFn, Subcity_close_range_states[obj->state])(obj);
 }
 
-/* State 0 of the foe's close-range mode (slot 0 of D_80114D14).
+/* State 0 of the foe's close-range mode (slot 0 of Subcity_close_range_states).
  * Steps f56 towards the player: f56 = (f56 + func_80031BEC(pos, the player pos, f56, f382)) & 0xFFF. When that step is 0 (as a halfword): fAC = 3, sets mask 2 of fCA, calls func_800322A8(rec, fAC, 0), reads descriptor byte [0xB] of D_80098844[f02], sets state = 1 and stores the byte in the halfword at +0xC8. */
 void Stg_actor_close_face_player(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -1950,7 +1950,7 @@ void Stg_actor_close_ramp_down(StgRec *rec) {
     }
 }
 
-/* State 4 of the foe's close-range mode (slot 4 of D_80114D14).
+/* State 4 of the foe's close-range mode (slot 4 of Subcity_close_range_states).
  * When fA7 is -1: the byte at +0x386 = 0x3C; if f03 is not 2 then f09 = 0 and state = 6, else f09 = 8 and state = 0. If the byte at +0xCA has mask 0x80 the byte at +0xCB = 0 (and the mask is set again in +0xCA). Then the halfword at +0x382 = 0x10, fAC = 1 and func_800322A8(rec, 1, 0). */
 void Stg_actor_close_end(StgRec *rec) {
     u8 *grp = (u8 *)rec + 0x348; /* PS1-layout */
@@ -2075,7 +2075,7 @@ void Stg_actor_hop_step(StgRec *rec) {
     s32 next_blue;
 
     blk = (u8 *)rec + 0xC4; /* PS1-layout: the block at 0xC4 (word, then flags at +6) */
-    PS1_FN(StgFn, D_80114D30[rec->state])(rec);
+    PS1_FN(StgFn, Subcity_actor_hop_handlers[rec->state])(rec);
     if (rec->f03 == 2) {
         blue = *(s8 *)((u8 *)rec + 0x66); /* PS1-layout: byte 0x66 (the low byte of f66) */
         if (blue == 0) {

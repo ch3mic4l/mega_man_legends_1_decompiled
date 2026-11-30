@@ -25,7 +25,7 @@ extern u8 D_801178CC[], D_801178DC[][16], D_80117718[];
 extern u8 D_80125030[], D_80125040[][16], D_80124E7C[];
 extern u8 D_8010D54C[], D_8010D55C[][16], D_8010D398[];
 extern u8 D_80131CC8[], D_80131CD8[][16], D_80131B14[];
-extern u8 D_8010E5EC[], D_8010E5FC[][16], D_8010E438[];
+extern u8 Flutter_near_mode2_action_choices[], Flutter_near_mode2_delays[][16], Flutter_near_walk_speeds[];
 #define REC 0x140000u
 #define SIZE 0x400u
 /* Two call logs. log_: every call in order, rand (kind FTG_RAND) and the speed/walk/idle helpers of the copies that run
@@ -149,7 +149,7 @@ void functest_st1a_Stg_near_mode2_pick(void) {
     run_kept(st1a__Stg_near_mode2_pick,D_80131CC8,D_80131CD8,D_80131B14,0);
 }
 void functest_st1b_Stg_near_mode2_pick(void) {
-    run_kept(st1b__Stg_near_mode2_pick,D_8010E5EC,D_8010E5FC,D_8010E438,0);
+    run_kept(st1b__Stg_near_mode2_pick,Flutter_near_mode2_action_choices,Flutter_near_mode2_delays,Flutter_near_walk_speeds,0);
 }
 void functest_st08_Stg_near_mode2_pick(void) {
     run_kept(st08__Stg_near_mode2_pick,D_801139AC,D_801139BC,D_801137F8,0);

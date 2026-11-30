@@ -14,7 +14,7 @@
 #include <stdint.h>
 #include <string.h>
 void st1a__MainGate_step_kind_13_sub_1_actor(ObjHdr *);
-extern u32 D_80132C30[];
+extern u32 St1a_scene_synced_actor_states[];
 #define REC 0x140000u
 #define SIZE (sizeof(StgRec) + 32)
 #define HBASE (PS1_KSEG0_BASE + 0x12000u)
@@ -77,9 +77,9 @@ void functest_st1a_MainGate_step_kind_13_sub_1_actor(void) {
     u8 saved[SIZE]; u32 saved_table[3], test_table[3]; FtGenHook *old = ft_gen_hook;
     unsigned a, p, g, t, i;
     int old_wrap = ft_solsw109_wrap;
-    memcpy(saved, ps1ram + REC - 16, SIZE); memcpy(saved_table, D_80132C30, sizeof(saved_table));
+    memcpy(saved, ps1ram + REC - 16, SIZE); memcpy(saved_table, St1a_scene_synced_actor_states, sizeof(saved_table));
     for (i = 0; i < 3; i++) test_table[i] = HBASE + i * 4;
-    memcpy(D_80132C30, test_table, sizeof(test_table)); pc_r4_install(&table); ft_gen_hook = hook; ft_solsw109_wrap = 1;
+    memcpy(St1a_scene_synced_actor_states, test_table, sizeof(test_table)); pc_r4_install(&table); ft_gen_hook = hook; ft_solsw109_wrap = 1;
     for (mutation = 0; mutation < 2; mutation++) for (slot = 0; slot < 3; slot++) for (equal = 0; equal < 2; equal++)
     for (a = 0; a < sizeof(values); a++) for (p = 0; p < sizeof(halves) / sizeof(halves[0]); p++)
     for (g = 0; g < sizeof(values); g++) for (t = 0; t < sizeof(values); t++) {
@@ -89,8 +89,8 @@ void functest_st1a_MainGate_step_kind_13_sub_1_actor(void) {
         memcpy(expected + 16 + 0x4E2, &parameter, 2); memcpy(ps1ram + REC - 16, expected, SIZE);
         count = seen = 0; model(); st1a__MainGate_step_kind_13_sub_1_actor((ObjHdr *)(ps1ram + REC));
         FT_CHECK(seen == count && memcmp(ps1ram + REC - 16, expected, SIZE) == 0);
-        FT_CHECK(memcmp(D_80132C30, test_table, sizeof(test_table)) == 0);
+        FT_CHECK(memcmp(St1a_scene_synced_actor_states, test_table, sizeof(test_table)) == 0);
     }
-    ft_solsw109_wrap = old_wrap; ft_gen_hook = old; pc_r4_install(NULL); memcpy(D_80132C30, saved_table, sizeof(saved_table));
+    ft_solsw109_wrap = old_wrap; ft_gen_hook = old; pc_r4_install(NULL); memcpy(St1a_scene_synced_actor_states, saved_table, sizeof(saved_table));
     memcpy(ps1ram + REC - 16, saved, SIZE);
 }

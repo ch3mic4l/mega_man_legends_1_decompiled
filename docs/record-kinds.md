@@ -215,7 +215,7 @@ The gunner region has named 0x350/0x354 words, a 16-byte chase record (Chase_ini
 writes offsets 6, 7 and 15), ground word at 0x3A8 and heading/countdown halfwords
 at 0x3AC/0x3AE; the record extent 0x3B8 also includes the byte written at 0x3B4.
 The class-0x20 dispatch selects `Stg_gunner_run` at kind 0x57 and then initializer
-slot 0 of `D_80114DC0`. Its 0x3C0-byte pool slot covers the declared record.
+slot 0 of `Subcity_gunner_handlers`. Its 0x3C0-byte pool slot covers the declared record.
 The init uses form 2 and is FAKEMATCH(D7), retaining its registered fixture: moving
 the timer assignment to its declaration misses 7 lines; eliminating the pointer
 misses 21 (344 vs 356 B). The st1a copy now uses the same owning layout and
@@ -236,7 +236,7 @@ is the linked class-0x20 actor; slots 1..4 are the four effect records. The
 allocation-failure path decrements i=0 to -1 and reads slot i+1=0, within that
 same declared array. `*(slots + i + 1)` matches; indexing `slots[i+1]` misses
 three linked operand-order lines. Kind 0x0E dispatches through
-`Stg_actor_with_children_frame` and `D_80114C7C[0]` to this initializer;
+`Stg_actor_with_children_frame` and `Subcity_actor_with_children_handlers[0]` to this initializer;
 `Actor_step_pool_20` supplies 0x3C0-byte slots. Its `St1dChildSpawnRow` is the
 20-byte descriptor shape (D_80113FC0 through D_80113FFC: three stored rows);
 position and fixed-position copies use the existing `StgMove` view. The

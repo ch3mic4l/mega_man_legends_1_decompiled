@@ -692,14 +692,14 @@ void MainGate_step_arena_entry_setup(StgRec *scene) {
     }
 }
 
-/* Runs the handler of a stage record: calls the function that the table D_80130508 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
+/* Runs the handler of a stage record: calls the function that the table St1a_title_sequence_phases holds at the record's byte f04 (offset 0x04), with the record as its argument. */
 /* Calls this record's f04-indexed table entry with the record. */
 void Stg_dispatch_f04_c(StgRec *obj) {
-    PS1_FN(StgFn, D_80130508[obj->f04])(obj);
+    PS1_FN(StgFn, St1a_title_sequence_phases[obj->f04])(obj);
 }
 
-/* Runs the handler of a stage record: calls the function that the table D_80130514 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
+/* Runs the handler of a stage record: calls the function that the table St1a_finale_scene_phases holds at the record's byte f04 (offset 0x04), with the record as its argument. */
 /* Calls this record's f04-indexed table entry with the record. */
 void Stg_dispatch_f04_d(StgRec *obj) {
-    PS1_FN(StgFn, D_80130514[obj->f04])(obj);
+    PS1_FN(StgFn, St1a_finale_scene_phases[obj->f04])(obj);
 }

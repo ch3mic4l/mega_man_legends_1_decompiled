@@ -18,7 +18,7 @@
 
 s32 Stg_talk_npc_wait_select_b(StgRec *);
 
-/* The talk object's step, the only f08 state (D_8010E7B0[0]); same family as st03 Stg_talk_object_step. On f09: the set-up,
+/* The talk object's step, the only f08 state (Flutter_talk_object_states[0]); same family as st03 Stg_talk_object_step. On f09: the set-up,
  * the wait for the player's pick (Stg_talk_npc_wait_select_b), message f0C posted once the camera is idle (func_80063BC8), the camera
  * restored, then the player released (flag 0x1FF cleared, or back to 0). Every pass func_80051B68(rec, 1, -1, 0) queues a hit
  * test when f00 bit 0 or 1 is set. */
@@ -90,7 +90,7 @@ void Stg_actor_init_on_floor(StgRec *obj) {
     obj->state = 0;
 }
 
-/* The Stg_talk_npc_wait_select family (same asm, tools/families.py --extent; m7-extfam3 r1): also st03, st04, st05, st06, st08, st0a, st0c, st10, st11, st12 and st1b's own Stg_talk_npc_wait_select. The second copy in st1b (the suffix rule, docs/naming.md), with its own camera target D_80113E74. */
+/* The Stg_talk_npc_wait_select family (same asm, tools/families.py --extent; m7-extfam3 r1): also st03, st04, st05, st06, st08, st0a, st0c, st10, st11, st12 and st1b's own Stg_talk_npc_wait_select. The second copy in st1b (the suffix rule, docs/naming.md), with its own camera target Flutter_second_talk_camera_target. */
 /* The same function as st04's Stg_talk_npc_wait_select (identical asm: tools/families.py). */
 s32 Stg_talk_npc_wait_select_b(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -106,22 +106,22 @@ s32 Stg_talk_npc_wait_select_b(StgRec *obj) {
         pl->f184 = 0;
         pl->f00 &= 0xFD;
         pl->fBD |= 0x40;
-        D_80113E74[0] = obj->f180[0].vx;
-        D_80113E74[1] = obj->f180[0].vy - 0x20;
-        D_80113E74[2] = obj->f180[0].vz;
-        Camera_move_start_scene_hold(D_80113E74, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos) + 0x800, D_800A396C);
+        Flutter_second_talk_camera_target[0] = obj->f180[0].vx;
+        Flutter_second_talk_camera_target[1] = obj->f180[0].vy - 0x20;
+        Flutter_second_talk_camera_target[2] = obj->f180[0].vz;
+        Camera_move_start_scene_hold(Flutter_second_talk_camera_target, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;
 }
 
-/* Copies pos, fix and rot to pos2, fix2 and rot2; calls D_8010E7C0[f08](rec). If f00 mask 0x02 is set: func_8002C8CC(rec, 0xC, 0x200, 0). If f0B != 0: func_80032488(rec); else f0B++.
- * The leashed object's per-frame wrapper (entry of D_8010C5F4): runs its state table at f08 (slot 0 Stg_leash_obj_init). */
+/* Copies pos, fix and rot to pos2, fix2 and rot2; calls Flutter_leash_obj_handlers[f08](rec). If f00 mask 0x02 is set: func_8002C8CC(rec, 0xC, 0x200, 0). If f0B != 0: func_80032488(rec); else f0B++.
+ * The leashed object's per-frame wrapper (entry of Flutter_pool_20_kind_4E_subhandlers): runs its state table at f08 (slot 0 Stg_leash_obj_init). */
 void Stg_leash_obj_run(ObjHdr *h) {
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
-    PS1_FN(StgFn, D_8010E7C0[((StgRec *)h)->f08])((StgRec *)h);
+    PS1_FN(StgFn, Flutter_leash_obj_handlers[((StgRec *)h)->f08])((StgRec *)h);
     if (((StgRec *)h)->f00 & 2) {
         func_8002C8CC((u8 *)h, 0xC, 0x200, 0);
     }
@@ -164,7 +164,7 @@ void Stg_leash_obj_init(StgRec *rec) {
 }
 
 /* f56 = (f56 + f66) & 0xFFF; if --sub.f4 == 0: f08 = 3, f09 = 0. Then Stg_leash_obj_hover(rec).
- * Slot 1 of the leashed object's state table D_8010E7C0: turns by f66 for the sub.f4 countdown, then slot 3 (Stg_leash_obj_return_home). */
+ * Slot 1 of the leashed object's state table Flutter_leash_obj_handlers: turns by f66 for the sub.f4 countdown, then slot 3 (Stg_leash_obj_return_home). */
 void Stg_leash_obj_wander(StgRec *obj) {
     obj->f56 = ((u16)obj->f56 + (u16)obj->f66) & 0xFFF;
     if (--obj->sub.f4 == 0) {
@@ -178,7 +178,7 @@ void Stg_leash_obj_wander(StgRec *obj) {
  0: if d >= f0D (unsigned compare) and f0D != 0: f09++; otherwise reset.
  1: f56 = (f56 + func_80031BEC(rec pos, the point at +0x364, f56, f64)) & 0xFFF; if d >= 2 (unsigned) stay; otherwise reset.
  Reset: Stg_leash_obj_pick_wander(rec), f08 = 1, f09 = 0. Then Stg_leash_obj_hover(rec).
- * Slot 3 of the leashed object's state table D_8010E7C0: once it is f0D or more from home (+0x364) it turns back until it is there, then wanders again. */
+ * Slot 3 of the leashed object's state table Flutter_leash_obj_handlers: once it is f0D or more from home (+0x364) it turns back until it is there, then wanders again. */
 void Stg_leash_obj_return_home(StgRec *obj) {
     s32 distance;
     s32 threshold;
@@ -218,7 +218,7 @@ void Stg_leash_obj_release(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-extern u16 D_8010E7D0[];
+extern u16 Flutter_ground_height_jitter[];
 
 /* A stage object keeps near the ground height func_80048E6C returns for it: it moves by its own step (f44, f46), and when Map_test_point_outside says it has left
  * (non-zero) the record is freed. Otherwise the height y at +0x16 is compared with the ground g: more than 0x64 above it, y drops to the ground plus a jitter
@@ -239,7 +239,7 @@ void Stg_leash_obj_hover(StgRec *obj) {
     }
     ground = func_80048E6C((u8 *)obj);
     g = ground;
-    jit = D_8010E7D0[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7];
+    jit = Flutter_ground_height_jitter[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7];
     y = obj->pos.y;
     lim = 0x64; /* matching form: the two offsets (0x64, 0x190) share one variable; as literals the first arm adds its operands in the other order */
     if (y > g - lim) {
@@ -264,8 +264,8 @@ void Stg_leash_obj_pick_wander(StgRec *obj) {
     obj->f66 = (rand() & 0xF) - 8;
 }
 
-/* Copies pos, fix and rot to pos2, fix2 and rot2; fAD = fAC; calls D_8010E7E0[f08](rec). If f0B != 0: func_80032488(rec); else f0B++. If f00 mask 0x02 is set: func_8002C8CC(rec, 0x30, 0x200, 0). If f08 != 7: func_80051B68(rec, 2, -1, 0). If f08 == 1: pos is copied to +0x35C and the halfword at +0x35E -= 0x1E. Finally the word at +0x354 = 0.
- * The walker's per-frame wrapper (the one entry of its kind table): runs its eight-entry state table D_8010E7E0 (slot 0 Stg_walker_init, slot 1 Stg_walker_step, slot 4 Stg_intro_step). */
+/* Copies pos, fix and rot to pos2, fix2 and rot2; fAD = fAC; calls Flutter_walker_handlers[f08](rec). If f0B != 0: func_80032488(rec); else f0B++. If f00 mask 0x02 is set: func_8002C8CC(rec, 0x30, 0x200, 0). If f08 != 7: func_80051B68(rec, 2, -1, 0). If f08 == 1: pos is copied to +0x35C and the halfword at +0x35E -= 0x1E. Finally the word at +0x354 = 0.
+ * The walker's per-frame wrapper (the one entry of its kind table): runs its eight-entry state table Flutter_walker_handlers (slot 0 Stg_walker_init, slot 1 Stg_walker_step, slot 4 Stg_intro_step). */
 void Stg_walker_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     StgSubTail *t;
@@ -274,7 +274,7 @@ void Stg_walker_run(ObjHdr *h) {
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     obj->fAD = obj->fAC;
-    PS1_FN(StgFn, D_8010E7E0[obj->f08])(obj);
+    PS1_FN(StgFn, Flutter_walker_handlers[obj->f08])(obj);
     t = (StgSubTail *)((u8 *)obj + 0x348); /* PS1-layout: the tail of the record from +0x348 */
     if (obj->f0B != 0) {
         func_80032488(obj);
@@ -296,7 +296,7 @@ void Stg_walker_run(ObjHdr *h) {
 
 /* Init: f54, f56, f58 = 0; f64 = 0x40; f00 |= 2; func_8002F9C4(rec, NULL); v = D_8010E818[f0E]; f15E = 0x4210; f78 = D_8010E80C; f15C, the halfword at +0x15A and the low halfword of f158 = v; pos.y = func_80048E6C(rec), f20 = pos.y << 16; pos is copied to +0x36C; f10 = D_8010E800; f6E, fB0, fB2, f44, f46, f48, f74, f0E, f0F, f08, f09, state, f0B, sub.flags = 0; the words at f354.x and f354.z = 0; the word at +0x350 = 0x7FFFFFFF.
  Then switch on f03. 1: func_800322A8(rec, 3, 0), f08 = 3. 2: func_800322A8(rec, 2, 0), f08 = 7, f00 &= 0xFD. Otherwise (0 and default): func_800322A8(rec, 1, 0), f08 = 1.
- * Slot 0 of the walking object's two-entry handler table D_8010E7E0. */
+ * Slot 0 of the walking object's two-entry handler table Flutter_walker_handlers. */
 void Stg_walker_init(StgRec *obj) {
     u32 packed_value;
 

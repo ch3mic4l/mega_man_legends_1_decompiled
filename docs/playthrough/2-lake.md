@@ -642,10 +642,10 @@ area-entry flag. The verified earlier battle-entry condition remains stage
 stage 23 / area 3; otherwise Flutter 27 / area 6.
 
 The missing transition out of Flutter has a more precise condition now.
-Own-game `st1b`'s area-6 spawn list (`D_8010CB18[6]`) contains a kind-C0,
-selector-1C record with variant `f03=1`. Scratch table `D_8010C810[0x1C]`
+Own-game `st1b`'s area-6 spawn list (`Flutter_entry_spawn_lists[6]`) contains a kind-C0,
+selector-1C record with variant `f03=1`. Scratch table `Flutter_pool_C0_handlers[0x1C]`
 selects `func_8010C3EC` (`text_8010A528.c`). In state 0 that record waits for
-`D_80113E5C[1]`, flag **`604`**. Its other variant waits for `649`.
+`Flutter_stage16_exit_flags[1]`, flag **`604`**. Its other variant waits for `649`.
 After the message mask `D_80098A58 & 0x08000000` clears, then the unidentified globals
 `D_80098A72 == 0 && D_80098788 == 0`, it requests stage 22 / area 0
 (area 2 for variant 0). Thus the area-6 `604` event, followed by the stage-22
@@ -679,7 +679,7 @@ There is no fixed C setter of `604`, `649` or `21` in those overlays. Main's
 `func_8001DA8C(n)` writes the requested flag; its item dependants do not supply
 these three. `Moji_cmd_9A_sce_flag_set` forwards the following little-endian
 halfword to it. Save loading can restore flags, but is not an earned event.
-`D_80113E5C = {649,604}` in st1b is a **reader** table, not a setter.
+`Flutter_stage16_exit_flags = {649,604}` in st1b is a **reader** table, not a setter.
 The relevant authored paths are:
 
 | Flag | Writer / event | Area and condition; measured reach |
@@ -700,7 +700,7 @@ reused temporary flag `604` has no setters elsewhere in the game.
 A further static prerequisite is in `ST03_07.MSG`: entry `30` (offset `10FC`)
 checks `1F0`, then cursor 1 selects entry `32`, whose cursor 1 selects `34`;
 entry `34` sets `1F0` at offset `1476`. The chapter-7 area-7 spawn list
-`D_8010D928` creates a kind-25, subselector-1 actor with message entry `30`.
+`Flutter_scene_07_area_07_spawns` creates a kind-25, subselector-1 actor with message entry `30`.
 It starts at (1160,-1,236), but walks: the passive read at pass 36640 finds it
 at (688,-1,236). Thus the spawn coordinate is not an interaction position at
 an arbitrary later pass. The active area-7 bank was verified as `ST03_07.MSG`.
