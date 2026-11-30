@@ -22,7 +22,7 @@ void Cd_enqueue_7_id(u32 id);
 extern u8 D_8010EA90[];
 
 /* Switch on the byte at +0xEC. 2: by state. 0: if D_80098A58 mask 0x08000000 is clear: func_80053A08(0, 0x17), f44 = 0, state++. 1: if the byte at +0xEE has mask 1 clear and D_80098A58 mask 0x08000000 is clear: state = 2, Cd_enqueue_7_id(0x140006). 2: func_80053A08(0, 0x16), state++. 3: if D_80098A58 mask 0x08000000 is clear: f09 = 0, func_8001A050(0x17C, pos), f44 = 0, Stg_route_aim_point(rec), state = 0. 5, 7, 10: test mask 2, 4, 8 of the byte at +0xEE. If it is clear: state++. Else: if the byte at +0xEF == 0: func_8001A050(0x17D, pos), the byte at +0xEF = 1; f44 = 0 whether or not that ran. Then if state != 0: f09 = 0; if f44 == 0: func_8001A050(0x17C, pos); then, f44 or not, the byte at +0xEF = 0; Stg_route_aim_point(rec); state = 0 (case 10 then calls Cd_enqueue_7_id(0x140009)). 12: state 0: if the byte at +0xEF == 0: func_8001A050(0x17D, pos), the byte at +0xEF = 1; if D_80098A58 mask 0x08000000 is clear: state++, func_80053A08(0, 0x18), d = func_800302E4(D_8010EA90 + the byte at +0xEC * 8, D_8010EA90 + 0x10 + the byte at +0xEC * 8), the words at +0xDC and +0xE0 = d, f44 = 0. State 1: if D_80098A58 mask 0x08000000 is clear: f09 = 4, func_8001A050(0x17B, pos), state++. Any other state: if the byte at +0xED != 0 it is decremented; else f09 = 1, f4C = 0xF, func_8001A050(0x17E, pos), state = 0. 13: if f44 > 0: func_8002FEA4(rec, f44, 0, 0), f44 -= f4C; else f03 = 1, f44, f08, f09, state = 0, D_800C1B89[0] = 0xC, D_800C1B8A[0] = 0. Default: f09 = 0, Stg_route_aim_point(rec).
- * Slot 3 of the route actor's mode table D_8010EA74 (indexed by f09; slot 2 Stg_route_turn_advance). */
+ * Slot 3 of the route actor's mode table Flutter_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_point_event(StgRec *obj) {
     u8 *sub = (u8 *)obj + 0xCC; /* PS1-layout */
     u8 st; /* matching form: u8 like the original's byte state; an s32 local changes 35 listing lines and shrinks the function from 1036 to 1032 bytes */
@@ -169,7 +169,7 @@ void Stg_route_point_event(StgRec *obj) {
 }
 
 /* If f44 != 0x140: f44 += f4C. If f56 != 0x800: f56 -= 10, then at least 0x800. Position_add_rotated_offset(pos, the three words at +0x1C, f56 + 0x800, f44, 0, 0); Stg_route_actor_hit_on_contact(rec). v = func_800302E4(pos, D_8010EAA0 + the byte at +0xEC * 8); the word at +0xDC = v. If v < 0x25D: v = func_800302E4(pos, D_8010EAA0 + the byte at +0xEC * 8 - 8); the words at +0xDC and +0xE0 = v; f09 = 3; the byte at +0xED = 0x3C; the halfword at +0xEA = 0x400; f44 = 0.
- * Slot 4 of the route actor's mode table D_8010EA74 (indexed by f09; slot 2 Stg_route_turn_advance). */
+ * Slot 4 of the route actor's mode table Flutter_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_curve_to_point(StgRec *r) {
     u8 *sub;
     s32 v;
@@ -232,7 +232,7 @@ void Stg_route_actor_check_links(StgRec *obj) {
     }
 }
 
-/* Copies pos, fix and rot to pos2, fix2 and rot2; calls D_8010EA88[f08](rec); RotMatrixYXZ(rot, the matrix at +0x8C); ScaleMatrix(that matrix, {0x200, 0x200, 0x200}); copies pos to the vector at +0xAC. If f00 mask 1 is set: func_80051B68(rec, 1, -1, 0x20000008). If f00 mask 2 is set: func_8002C8CC(rec, 0x104, 0x200, 1).
+/* Copies pos, fix and rot to pos2, fix2 and rot2; calls Flutter_facing_actor_handlers[f08](rec); RotMatrixYXZ(rot, the matrix at +0x8C); ScaleMatrix(that matrix, {0x200, 0x200, 0x200}); copies pos to the vector at +0xAC. If f00 mask 1 is set: func_80051B68(rec, 1, -1, 0x20000008). If f00 mask 2 is set: func_8002C8CC(rec, 0x104, 0x200, 1).
  * Kind 1 of the two-entry kind table Flutter_route_and_facing_actor_kinds (by f3): the per-frame wrapper of the standing actor whose state table holds Stg_facing_check. */
 void Stg_facing_actor_run(StgFx *fx) {
     s32 scale[3];
@@ -240,7 +240,7 @@ void Stg_facing_actor_run(StgFx *fx) {
     ((StgMove *)fx)->pos2 = ((StgMove *)fx)->pos;
     ((StgMove *)fx)->fix2 = ((StgMove *)fx)->fix;
     ((StgMove *)fx)->rot2 = ((StgMove *)fx)->rot;
-    PS1_FN(St1bStepFn, D_8010EA88[((StgRec *)fx)->f08])((StgRec *)fx);
+    PS1_FN(St1bStepFn, Flutter_facing_actor_handlers[((StgRec *)fx)->f08])((StgRec *)fx);
     RotMatrixYXZ((SVECTOR *)((u8 *)fx + 0x54) /* PS1-layout */, (MATRIX *)((u8 *)fx + 0x8C) /* PS1-layout */);
     scale[0] = 0x200;
     scale[1] = 0x200;
@@ -256,7 +256,7 @@ void Stg_facing_actor_run(StgFx *fx) {
 }
 
 /* The same function as st05's Stg_facing_actor_init (identical asm: tools/families.py).
- * Slot 0 of the facing actor's f08 table D_8010EA88 (slot 1 Stg_facing_check, slot 3 Stg_facing_actor_select_request; Stg_facing_actor_run dispatches it). */
+ * Slot 0 of the facing actor's f08 table Flutter_facing_actor_handlers (slot 1 Stg_facing_check, slot 3 Stg_facing_actor_select_request; Stg_facing_actor_run dispatches it). */
 void Stg_facing_actor_init(StgRec *obj) {
     /* the four clears at +0x44, +0x48, +0x64, +0x74 are word stores over the halfword/byte fields; narrower stores covering the same bytes grow the function 184 -> 200 bytes */
     *(StgPos *)((u8 *)obj + 0xAC) = obj->pos; /* PS1-layout */
@@ -429,18 +429,18 @@ void Stg_circle_around_start_point(ObjHdr *h) {
 }
 
 /* Dispatches the tile cube by its state byte f08.
- * Table D_8010EB24 starts with Stg_tile_cube_init.
+ * Table Flutter_tile_cube_handlers starts with Stg_tile_cube_init.
  * Each handler receives the same record. */
 void Stg_dispatch_tile_cube_state(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_8010EB24[obj->f08])(obj);
+    PS1_FN(StgFn, Flutter_tile_cube_handlers[obj->f08])(obj);
 }
 
 #define CUBE_W(o, n, v) (*PS1_P(u32, (o)->f44 + (n)) = (v))
 /* Sets mask 0x06 in f00, calls func_8002F9C4(record, record + 3), writes the five words m[0..4] (0x1000, 0, 0x1000, 0, 0x1000),
  * builds RotMatrixY(f0C << 10) into m, sets f40 = 0x808080 and adds 1 to f08. Then f44 = Model_table_entry(f14, 0x10000) (as a PS1
  * address) and, by the byte f03 (0..3), writes eight words at offsets 0x0..0x28 of that table (the one for f03 == 1 ends in -0x18).
- * Slot 0 of the tile cube's seven-entry handler table D_8010EB24 (slots 1-4 wait, flatten, wait, restore; 5-6 no-ops). */
+ * Slot 0 of the tile cube's seven-entry handler table Flutter_tile_cube_handlers (slots 1-4 wait, flatten, wait, restore; 5-6 no-ops). */
 void Stg_tile_cube_init(StgRec *obj) {
     St05Cube *o = (St05Cube *)obj;
 
@@ -500,7 +500,7 @@ void Stg_tile_cube_init(StgRec *obj) {
 }
 
 /* If Map_cell_tile(&f38) == Map_cell_tile(D_800B51C4) and Sce_flag_test(0x7B1) != 0: f0B = 0x18, f08++.
- * Slot 1 of the tile cube's handler table D_8010EB24: waits until the player stands on the cube's tile with event 0x7B1 set. */
+ * Slot 1 of the tile cube's handler table Flutter_tile_cube_handlers: waits until the player stands on the cube's tile with event 0x7B1 set. */
 void Stg_tile_cube_wait_event_set(StgRec *obj) {
     s32 a = Map_cell_tile((s16 *)&obj->f38);
     s32 b = Map_cell_tile(D_800B51C4);
@@ -512,7 +512,7 @@ void Stg_tile_cube_wait_event_set(StgRec *obj) {
 }
 
 /* Fades the colour bytes of four 0xC-byte vertex records back up by the table and spins the matrix; steps the counter down.
- * Slot 2 of the tile cube's handler table D_8010EB24: flattens the cube over 24 frames (Y scale f0B/24) while shifting its colours. */
+ * Slot 2 of the tile cube's handler table Flutter_tile_cube_handlers: flattens the cube over 24 frames (Y scale f0B/24) while shifting its colours. */
 void Stg_tile_cube_flatten(StgRec *obj) {
     s32 i;
     s32 k;
@@ -553,7 +553,7 @@ void Stg_tile_cube_flatten(StgRec *obj) {
 }
 
 /* If Map_cell_tile(&f38) == Map_cell_tile(D_800B51C4) and Sce_flag_test(0x7B1) == 0: f0B = 0, f08++.
- * Slot 3 of the tile cube's handler table D_8010EB24: waits until the player stands on the cube's tile with event 0x7B1 clear. */
+ * Slot 3 of the tile cube's handler table Flutter_tile_cube_handlers: waits until the player stands on the cube's tile with event 0x7B1 clear. */
 void Stg_tile_cube_wait_event_clear(StgRec *obj) {
     s32 tile;
 
@@ -565,7 +565,7 @@ void Stg_tile_cube_wait_event_clear(StgRec *obj) {
 }
 
 /* Fades the colour bytes of four 0xC-byte vertex records by the table and spins the matrix; marks done after 0x18 steps.
- * Slot 4 of the tile cube's handler table D_8010EB24: raises the cube back over 24 frames (the reverse of Stg_tile_cube_flatten), then slot 1 again. */
+ * Slot 4 of the tile cube's handler table Flutter_tile_cube_handlers: raises the cube back over 24 frames (the reverse of Stg_tile_cube_flatten), then slot 1 again. */
 void Stg_tile_cube_restore(StgRec *obj) {
     s32 i;
     s32 k;
@@ -606,11 +606,11 @@ void Stg_tile_cube_restore(StgRec *obj) {
 }
 
 /* The tile cube state table selects this empty callback.
- * D_8010EB24 word 5. */
+ * Flutter_tile_cube_handlers word 5. */
 void Stg_idle_tile_cube_5(StgRec *unused) {}
 
 /* The tile cube state table selects this empty callback.
- * D_8010EB24 word 6. */
+ * Flutter_tile_cube_handlers word 6. */
 void Stg_idle_tile_cube_6(StgRec *unused) {}
 
 /* Calls (the table at the address in D_80113CD0[f03])[f08](rec). */
@@ -787,13 +787,13 @@ ret_test:
     return Stage_choice_get_for_stage(6, 0x120) == 3;
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_80113E48 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St1b_five_tile_animation_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St1b_dispatch_five_tile_animation(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80113E48[obj->f08])(obj);
+    PS1_FN(StgFn, St1b_five_tile_animation_handlers[obj->f08])(obj);
 }
 
-/* Mode 0 of the five-tile animation (f08 table D_80113E48): resolves HED nodes 0x130000 (f1C) and 0x130200 (f20)
+/* Mode 0 of the five-tile animation (f08 table St1b_five_tile_animation_handlers): resolves HED nodes 0x130000 (f1C) and 0x130200 (f20)
  * with func_8003AC24, releasing the record (func_800319F4) when either is missing; else clears the five frame
  * indices +0x0C..+0x10, seeds the tick counters +0x11..+0x15 from each strip's first entry and steps to mode 1. */
 void Stg_five_tile_anim_init(StgRec *rec) {
@@ -817,7 +817,7 @@ void Stg_five_tile_anim_init(StgRec *rec) {
     rec->f08 = rec->f08 + 1;
 }
 
-/* Mode 1 of the five-tile animation (f08 table D_80113E48): for each strip i of five, counts its ticks (+0x11 + i) down and
+/* Mode 1 of the five-tile animation (f08 table St1b_five_tile_animation_handlers): for each strip i of five, counts its ticks (+0x11 + i) down and
  * at 0 takes the next (frame, ticks) entry (+0x0C + i; 0xFF loops). It then rewrites the four U bytes of the strip's UV row
  * in pair 2 of node f1C or f20 as the base U + frame * 64 (Stage_node_pair_read, Table_copy_row8, Table_set_row8). */
 void Stg_five_tile_anim_step(StgRec *rec) {
