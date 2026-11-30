@@ -6650,20 +6650,20 @@ void Moji_draw_C0_write_price(MojiSlot *slot) {
     slot->draw++;
 }
 
-extern s32 D_8008CBA4[]; /* per Moji_call_index: the PS1 address of a text */
+extern s32 Moji_call_texts[]; /* per Moji_call_index: the PS1 address of a text */
 
-/* Moji command 0xC1 is the parse-side twin of Moji_draw_C1_call: pushes the parse position + 1 on the slot's second stack (index hC0) and jumps the parse position to the entry of D_8008CBA4 that
+/* Moji command 0xC1 is the parse-side twin of Moji_draw_C1_call: pushes the parse position + 1 on the slot's second stack (index hC0) and jumps the parse position to the entry of Moji_call_texts that
  * Moji_call_index selects. Returns 1. */
 s32 Moji_cmd_C1_call(MojiSlot *slot) {
     slot->stack2[slot->hC0++] = slot->w6C + 1;
-    slot->w6C = D_8008CBA4[Moji_call_index];
+    slot->w6C = Moji_call_texts[Moji_call_index];
     return 1;
 }
 
-/* Pushes the draw position + 1 on the slot's stack (index hBE) and jumps the draw position to the entry of the table D_8008CBA4 that Moji_call_index selects. */
+/* Pushes the draw position + 1 on the slot's stack (index hBE) and jumps the draw position to the entry of the table Moji_call_texts that Moji_call_index selects. */
 void Moji_draw_C1_call(MojiSlot *slot) {
     slot->stack[slot->hBE++] = slot->draw + 1;
-    slot->draw = D_8008CBA4[Moji_call_index];
+    slot->draw = Moji_call_texts[Moji_call_index];
 }
 
 /* Parser opcode 0xC2 selects one of two message indices according to
@@ -6767,32 +6767,32 @@ s32 Moji_cmd_call_selected(MojiSlot *slot) {
     /* PS1-layout: the unchecked depth addresses words from +0x4C, including beyond stack2. */
     *PS1_P(s32, PS1_A(slot) + 0x4C + (u32)depth * 4) = (s32)((u32)slot->w6C + 1);
     func_8001DA8C(Moji_call_index | 0x500);
-    slot->w6C = D_8008CBA4[Moji_call_index];
+    slot->w6C = Moji_call_texts[Moji_call_index];
     return 1;
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_cmd_call_selected);
 #endif
 
-/* Pushes the draw position + 1 on the slot's stack (index hBE) and jumps the draw position to the entry of the table D_8008CBA4 that Moji_call_index selects. */
+/* Pushes the draw position + 1 on the slot's stack (index hBE) and jumps the draw position to the entry of the table Moji_call_texts that Moji_call_index selects. */
 void Moji_draw_C7_call(MojiSlot *slot) {
     slot->stack[slot->hBE++] = slot->draw + 1;
-    slot->draw = D_8008CBA4[Moji_call_index];
+    slot->draw = Moji_call_texts[Moji_call_index];
 }
 
-/* A MojiCmdFn, the call by index: [cmd, n]. Pushes the parse position + 2 on the slot's second stack (index hC0) and jumps the parse position to the entry n of the table D_8008CBA4.
+/* A MojiCmdFn, the call by index: [cmd, n]. Pushes the parse position + 2 on the slot's second stack (index hC0) and jumps the parse position to the entry n of the table Moji_call_texts.
  * Returns 1. */
 s32 Moji_cmd_D0_call(MojiSlot *slot) {
     slot->stack2[slot->hC0++] = slot->w6C + 2;
-    slot->w6C = D_8008CBA4[PS1_P(u8, slot->w6C)[1]];
+    slot->w6C = Moji_call_texts[PS1_P(u8, slot->w6C)[1]];
     return 1;
 }
 
 /* A MojiDrawFn, the draw-side twin of Moji_cmd_D0_call: pushes the draw position + 2 on the slot's stack (index hBE) and jumps the draw position to the entry n of the table
- * D_8008CBA4, n being the byte after the command. */
+ * Moji_call_texts, n being the byte after the command. */
 void Moji_draw_D0_call(MojiSlot *slot) {
     slot->stack[slot->hBE++] = slot->draw + 2;
-    slot->draw = D_8008CBA4[PS1_P(u8, slot->draw)[1]];
+    slot->draw = Moji_call_texts[PS1_P(u8, slot->draw)[1]];
 }
 
 extern s32 D_80098AF4;
@@ -8665,7 +8665,7 @@ void Moji_start_row_message(s32 text_row, u32 mode, u32 value, s32 window) {
     }
 }
 
-/* Sets the byte Moji_call_index, the index into D_8008CBA4 of the text that the call opcodes (Moji_cmd_C1_call, Moji_draw_C1_call,
+/* Sets the byte Moji_call_index, the index into Moji_call_texts of the text that the call opcodes (Moji_cmd_C1_call, Moji_draw_C1_call,
  * Moji_draw_C7_call, Moji_cmd_call_selected) jump to. Start_down_menu_step and the st05 / st08 stage scripts set it before a message. */
 void Moji_set_call_index(s32 value) {
     Moji_call_index = value;
@@ -8957,12 +8957,12 @@ void Hud_life_gauge_mode1_nop(u8 *rec) {
 void Hud_life_gauge_mode2_nop(u8 *rec) {
 }
 
-extern u32 D_8008D7C0[]; /* handler table, indexed by the record's state byte (+4) (C1 code addresses) */
+extern u32 Hud_weapon_charge_handlers[]; /* handler table, indexed by the record's state byte (+4) (C1 code addresses) */
 
 /* Updates weapon charge from the HUD frame handler.
- * Byte +4 selects the update for HUD record 1 from D_8008D7C0. */
+ * Byte +4 selects the update for HUD record 1 from Hud_weapon_charge_handlers. */
 void Hud_weapon_charge_dispatch(u8 *gauge_record) {
-    PS1_FN(RecFn, D_8008D7C0[gauge_record[4]])(gauge_record); /* PS1-layout: HUD mode at +4. */
+    PS1_FN(RecFn, Hud_weapon_charge_handlers[gauge_record[4]])(gauge_record); /* PS1-layout: HUD mode at +4. */
 }
 
 extern s8 D_800B5321[]; /* Player_work + 0x171, the symbol the original reaches it by (lui-addressed, so []) */
@@ -9001,14 +9001,14 @@ void Weapon_refill_normal_row_one(u8 *gauge_record) {
 }
 
 typedef void HudRowFn(u8 *row);
-extern u32 D_8008D7C4[]; /* per kind (byte +4 of a HUD record): PS1 code address of its update routine; the table holds one entry (kind 0: Hud_row_update_nop), the data after it is another table */
+extern u32 Hud_row_handlers[]; /* per kind (byte +4 of a HUD record): PS1 code address of its update routine; the table holds one entry (kind 0: Hud_row_update_nop), the data after it is another table */
 
-/* The update of a HUD record (called by Hud_step for the records 2..4 with bit 0 of the first byte set): hands the record to the routine that its byte +4 names in D_8008D7C4 (only kind 0 exists). */
+/* The update of a HUD record (called by Hud_step for the records 2..4 with bit 0 of the first byte set): hands the record to the routine that its byte +4 names in Hud_row_handlers (only kind 0 exists). */
 void Hud_row_update(u8 *rec) {
-    PS1_FN(HudRowFn, D_8008D7C4[rec[4]])(rec); /* PS1-layout: the kind byte +4 */
+    PS1_FN(HudRowFn, Hud_row_handlers[rec[4]])(rec); /* PS1-layout: the kind byte +4 */
 }
 
-/* Does nothing (the entry of D_8008D7C4, called through HudRowFn with the record, which it ignores). */
+/* Does nothing (the entry of Hud_row_handlers, called through HudRowFn with the record, which it ignores). */
 void Hud_row_update_nop(u8 *unused_row) {
     (void)unused_row;
 }

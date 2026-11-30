@@ -390,13 +390,13 @@ void Effect_scale_spray_step(u8 *effect) {
     }
 }
 
-extern u32 D_8008A724[]; /* per record byte, PS1 code address of its handler */
+extern u32 Effect_radial_handlers[]; /* per record byte, PS1 code address of its handler */
 
 /* Dispatches effect kind 0x89 by the phase byte at +8.
- * The three entries in D_8008A724 initialize, draw and release the
+ * The three entries in Effect_radial_handlers initialize, draw and release the
  * eight-arm radial effect. */
 void Effect_radial_dispatch(u8 *effect) {
-    PS1_FN(ObjFn, D_8008A724[effect[8]])(effect); /* PS1-layout: the byte 8 of the record */
+    PS1_FN(ObjFn, Effect_radial_handlers[effect[8]])(effect); /* PS1-layout: the byte 8 of the record */
 }
 
 /* Eight yaw angles (12-bit) and the slot number of each, at byte 0x28 of the record. */
@@ -544,13 +544,13 @@ zero:
     return 0;
 }
 
-extern u32 D_8008A76C[]; /* per record byte, PS1 code address of its handler */
+extern u32 Effect_8A_handlers[]; /* per record byte, PS1 code address of its handler */
 
 /* Runs the current phase of effect kind 0x8A.
  * Effect_step_main_pool selects this dispatcher from D_80089858 by kind.
  * Byte 8 then selects initialization, row timing or release. */
 void Effect_8A_dispatch(u8 *effect) {
-    PS1_FN(ObjFn, D_8008A76C[effect[8]])(effect); /* PS1-layout: the byte 8 of the record */
+    PS1_FN(ObjFn, Effect_8A_handlers[effect[8]])(effect); /* PS1-layout: the byte 8 of the record */
 }
 
 extern u16 D_8008A730[], D_8008A732[], D_8008A748[], D_8008A74A[]; /* halfword pairs of 6-byte rows, indexed by the record's byte +0xD */
