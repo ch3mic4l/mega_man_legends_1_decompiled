@@ -643,7 +643,7 @@ void St05_defer_record_10C_free_0E74(StgRec *arg0);
 void Stg_idle_track_actor_3(StgRec *arg0);
 void Stg_throwable_set_break_fx(StgRec *arg0, StgFx *arg1);
 void Stg_fill_position_effect_19(StgRec *arg0, StgFx *arg1);
-extern u32 D_80132190[];
+extern u32 Stg_floater_mode_handlers[];
 void Stg_floater_clear_flag_02(StgRec *arg0);
 extern u32 D_801321B4[];
 void Stg_dispatch_subtype(ObjHdr *arg0);
