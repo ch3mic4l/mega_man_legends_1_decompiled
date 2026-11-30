@@ -2,7 +2,7 @@
 
 BASE `c59edd791bbe966377b9156226fe651086a669f7`. Figures are differing lines / score / built:expected bytes, including relocation and jump-table comparisons. Each measured form was compiled with the unit’s normal PS1 flags and linked by replacing only that unit object in the normal main linker script. Other FUNCTIONAL wrappers used INCLUDE_ASM. The private ELF supplied relocation addresses to `tools/diff.py`’s comparison engine. A zero also required equal size and a whole-main binary comparison. No generated assembly or game bytes are retained.
 
-168 linked measurements across 56 functions: 165 new forms plus three explicitly labelled historical controls; 163 new forms remain after rejecting two bad private diagnostics. 8 source/context/link failures are recorded but are not measured attempts. Patches use zero context to fit the repository’s 512 KiB artifact cap. Each is against BASE unless its heading names an earlier measured form; figures always compare with the original expected code. The scratch-only include path is retained literally; recreate the private header shown below before reproducing those proposals.
+168 linked measurements across 56 functions: 164 new forms plus four explicitly labelled historical controls; 162 new forms remain after rejecting two bad private diagnostics. 8 source/context/link failures are recorded but are not measured attempts. Patches use zero context to fit the repository’s 512 KiB artifact cap. Each is against BASE unless its heading names an earlier measured form; figures always compare with the original expected code. The scratch-only include path is retained literally; recreate the private header shown below before reproducing those proposals.
 
 ## Private snapshot header (proposal only)
 
@@ -1005,7 +1005,9 @@ Individual link: 20 / 813 / 416:416. Physical linked words different: 20.
 
 ### post-clear-table-mask
 
-New combination of table initialization after clearing the input high bit and a named loop-invariant address mask used for both model and dispatch addresses. Target prologue 0x481C and s5/s6 ownership at 0x4880; no fixed addresses.
+Historical fnlmain6 walk01-mask-first control: the exact authored table-after-highbit-clear and invariant-mask edits repeat that earlier form (18 / 1129 / 416:416); not a new lever.
+
+Historical control only: fnlmain6 walk01-mask-first (exact authored edit-text repeat; historical control). Excluded from new hand-form counts; the initial lever description above was superseded by this audit.
 
 Individual link: 18 / 1129 / 416:416. Physical linked words different: 18.
 
