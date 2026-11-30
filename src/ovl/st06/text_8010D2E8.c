@@ -505,9 +505,9 @@ void St06_step_mode_actor_with_shadow(ObjHdr *h) {
     }
 }
 
-/* Runs the state handler of a stage record: calls the function that the table Stg_city_hall_contribution_dialogue_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St06_city_hall_contribution_dialogue_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St06_dispatch_city_hall_contribution_dialogue(StgRec *obj) {
-    PS1_FN(StgFn, Stg_city_hall_contribution_dialogue_handlers[obj->f08])(obj);
+    PS1_FN(StgFn, St06_city_hall_contribution_dialogue_handlers[obj->f08])(obj);
 }
 
 /* When D_800B5334 equals the record's address: clears D_800B5334, clears mask 0x02 of the player's f00, ORs 0x80 into its byte +0xBD,
