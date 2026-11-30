@@ -88,6 +88,7 @@ finding, `reportlint: [RULE] REPORT:LINE: what and the fix`, then a summary; exi
                         commit date; a strong order claim it cannot tie to two commits is printed as unchecked.
   [F1] final-tip farm   With a brief that requires a farm check: a passing, non-dirty farm run of the tip (or of a commit with
                         the tip's tree), retained or quoted on the `Tested:` line; a lane-tip delegation does not satisfy it.
+                        An explicit waiver in the brief drops that farm item; a report alone cannot waive a code-range check.
                         Unchecked notes print as `reportlint: unchecked [RULE] ...` after the findings; they are never a pass
                         and never counted (retro 2026-11-25 #3).
 
@@ -1749,6 +1750,23 @@ F1_NO_FARM_RE = re.compile(
     r"|\bfarm(?:\s+(?:run|test|check))?\s*[:=-]?\s*(?:is\s+)?(?:not\s+(?:needed|required|run|applicable)|none|n/a|skipped)\b",
     re.I,
 )
+def brief_waives_farm(brief):
+    """Only the brief can explicitly drop a farm obligation; a waiver of one suite keeps the other required."""
+    text = re.sub(r"[`*]", "", brief or "")
+    text = re.sub(r"\s+", " ", text)
+    if re.search(r"\bNO FARM ITEM\b[^.]*\bdrop that check\b", text, re.I):
+        return True
+    required = {m.group(0) for kind, cmd in checksummary.brief_required(brief) if kind == "farm"
+                for m in re.finditer(r"make pc-(?:san-)?test-farm\b", cmd)}
+    waived = set()
+    for command in required:
+        name = re.escape(command)
+        if (re.search(r"\b(?:skip|drop|waive|omit)\s+(?:the\s+)?" + name + r"\s+(?:item|check|suite)\b", text, re.I)
+                or re.search(name + r"\s+(?:check|item|suite)\s+is\s+not\s+(?:needed|required)\b", text, re.I)):
+            waived.add(command)
+    return bool(required) and required <= waived
+
+
 STEP0_MASTER_MERGE_RE = re.compile(r"^Merge branch 'master'(?: into \S+)?$")
 
 
@@ -1820,6 +1838,8 @@ def farm_evidence(lines, runs, brief, tree, head, tested, rbase=None, rtip=None,
     `include/`, `tools/pc/` or the build configs (`configure*.py`, build-read `config/*.yaml`) and the report says no farm
     run is needed, F1 gives no finding (m7-retrotool5 r1)."""
     if brief is None or not head or not any(k == "farm" for k, _c in checksummary.brief_required(brief)):
+        return []
+    if brief_waives_farm(brief):
         return []
     if tree and rbase and rtip:
         raw = subprocess.run(["git", "diff", "-z", "--no-renames", "--name-only", rbase, rtip], cwd=tree, capture_output=True)

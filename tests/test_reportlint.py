@@ -2788,3 +2788,19 @@ def test_retrotool11_production_experiment_rejects_unrelated_evidence(tree):
     rule = ("1. **Experiment evidence:** a production-path experiment row must quote its command and result.\n")
     tooling_row = ("Do 1: experiment evidence regression", "Check row-specific output", "Regression fixture", "PASS")
     assert o_found(tree, o_report(tree, [tooling_row]), brief.replace(item, rule), {"O6", "O12"}) == ([], [])
+
+
+@pytest.mark.parametrize("waiver", [
+    "NO FARM ITEM in this round (orchestrator: no code change): drop that check.",
+    "**No farm suite** (the orchestrator tests the lane tip): skip the `make pc-san-test-farm` item in Checks below.",
+    "The `make pc-san-test-farm` check is not needed in this round: skip it and say so.",
+])
+def test_lintcarry1_f1_explicit_brief_waiver(tree, waiver):
+    assert new_rules(tree, "- farm: omitted\n", FARM_BRIEF.replace("pc-test-farm", "pc-san-test-farm") + "\n" + waiver)[0] == []
+    # The same statement in a report is not authorization to waive a code range.
+    assert [r for r, _ in new_rules(tree, waiver + "\n", FARM_BRIEF)[0]] == ["F1"]
+
+
+def test_lintcarry1_f1_waiver_is_specific_to_the_farm_item(tree):
+    brief = FARM_BRIEF + "\nSkip the `make pc-san-test-farm` item."
+    assert [r for r, _ in new_rules(tree, "- farm: omitted\n", brief)[0]] == ["F1"]
