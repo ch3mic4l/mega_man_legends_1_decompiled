@@ -147,7 +147,9 @@ def test_staged_naming_file_oversized_refused(tmp_path):
 # The README banner (user 2026-11-28): binary content is allowed for that exact path only, never by extension.
 @pytest.mark.parametrize("path,rejected", [
     ("docs/images/banner.jpg", False),
+    ("docs/images/banner-full.png", False),
     ("docs/images/other.jpg", True),
+    ("docs/images/other.png", True),
     ("banner.jpg", True),
 ])
 def test_binary_allowed_only_for_the_banner_path(tmp_path, path, rejected):
