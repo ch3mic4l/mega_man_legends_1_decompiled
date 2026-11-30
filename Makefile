@@ -254,7 +254,9 @@ mergetests-range:
 	@test -n "$(BASE)" || { echo "usage: make mergetests-range BASE=<rev> [MT_ARGS=--dry-run]"; exit 2; }
 	nice $(PYTHON) tools/orch/mergetests.py --base $(BASE) $(if $(MT_TIMES),--times $(MT_TIMES)) $(MT_ARGS) < /dev/null
 
+# python3 supports hand-run make hygiene before make setup has created the venv.
 hygiene:
+	@if [ -x $(PYTHON) ]; then $(PYTHON) tools/devicelint.py --split-includes; else echo "make hygiene: no $(PYTHON), split-includes skipped"; fi
 	@if [ -x $(PYTHON) ]; then $(PYTHON) tools/check_hygiene.py --all; else python3 tools/check_hygiene.py --all; fi
 	@if [ -x $(PYTHON) ]; then $(PYTHON) tools/claimslint.py; else python3 tools/claimslint.py; fi
 	@if [ -x $(PYTHON) ]; then $(PYTHON) tools/fakematch.py --check; else echo "make hygiene: no $(PYTHON), tools/fakematch.py --check skipped"; fi

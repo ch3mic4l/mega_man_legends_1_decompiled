@@ -94,6 +94,28 @@ def case(id, kind, valid, src, shows=None, gap=None, extra=None, pp=None, header
 # --- the body cases ---------------------------------------------------------------------------------------------------------------
 G = "    rec->f40 = T_GET_WORD(rec->f44, rec->f46);\n"      # a legitimate split call, beside the form under test
 BODY = [
+    case("cast/typed-matrix-member", "body", True, "    g(&rec->f40);\n" + G),
+    case("cast/raw-matrix-argument", "body", False,
+         "    g((MATRIX *)((u8 *)rec + 0x18));\n" + G, "pointer cast over a byte offset",
+         extra={"PREPEND": "typedef struct { s16 m[3][3]; } MATRIX;\n"}),
+    case("cast/raw-matrix-local-passed", "body", False,
+         "    MATRIX *mat = (MATRIX *)((u8 *)rec + 0x18);\n    mat->m[0][0] = 0;\n    g(mat);\n" + G,
+         "pointer cast over a byte offset", extra={"PREPEND": "typedef struct { s16 m[3][3]; } MATRIX;\n"}),
+    case("cast/byte-pointer-local-matrix", "body", False,
+         "    u8 *b = (u8 *)rec;\n    g((MATRIX *)(b + 0x18));\n" + G,
+         "pointer cast over a byte offset", extra={"PREPEND": "typedef struct { s16 m[3][3]; } MATRIX;\n"}),
+    case("cast/byte-pointer-local-subtract", "body", False,
+         "    char *b = (char *)rec;\n    g((MATRIX *)(b - 0x18));\n" + G,
+         "pointer cast over a byte offset", extra={"PREPEND": "typedef struct { s16 m[3][3]; } MATRIX;\n"}),
+    case("cast/byte-pointer-parameter", "body", False,
+         "    g((MATRIX *)(b + 0x18));\n" + G, "pointer cast over a byte offset",
+         extra={"PREPEND": "typedef struct { s16 m[3][3]; } MATRIX;\n", "PARAMS": "StgRec *rec, const u8 *b"}),
+    case("cast/typed-pointer-offset", "body", True,
+         "    MATRIX *b = 0;\n    g((MATRIX *)(b + 1));\n" + G,
+         extra={"PREPEND": "typedef struct { s16 m[3][3]; } MATRIX;\n"}),
+    case("cast/commuted-matrix", "body", False,
+         "    g((MATRIX *)(0x18 + (u8 *)rec));\n" + G,
+         "pointer cast over a byte offset", extra={"PREPEND": "typedef struct { s16 m[3][3]; } MATRIX;\n"}),
     # hand casts (r2 review 2, the acceptance case of retro proposal 2)
     case("cast/macro-form", "body", True, G),
     case("cast/address", "body", False, "    rec->f40 = *(s32 *)&rec->f44 + T_GET_WORD(rec->f44, rec->f46);\n",
@@ -501,7 +523,7 @@ def _files(c, request_id):
     for p, t in REGISTRY_EXTRA.get(request_id, {}).items():
         files[p] = t
     if c["kind"] in ("body", "registry"):
-        files[c["path"]] = (PROLOGUE + c["extra"].get("PREPEND", "") + MARK + f"void {c['func']}(StgRec *rec) {{\n" + c["src"] + "}\n"
+        files[c["path"]] = (PROLOGUE + c["extra"].get("PREPEND", "") + MARK + f"void {c['func']}({c['extra'].get('PARAMS', 'StgRec *rec')}) {{\n" + c["src"] + "}\n"
                             + c["extra"].get("APPEND", ""))
     else:
         files[c["path"]] = PROLOGUE.replace('#include "split.h"', '#include "plwork.h"') + c["src"]

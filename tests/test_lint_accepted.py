@@ -282,7 +282,7 @@ def test_a_history_entry_with_no_reviewer_file_is_a_load_error(tmp_path):
 
 def test_the_real_list_parses_and_names_only_the_ruled_findings():
     entries = lint_accepted.parse(LIST.read_text())
-    assert len(entries) == 28
+    assert len(entries) == 29
     assert sorted(e["function"] for e in entries if e["tool"] == "devicelint") == ["Stg_anim_palette16_step"] + ["Stg_chase_player_timed"] * 3
     palette = next(e for e in entries if e["id"] == "d5-st00-palette16-frame-r1")
     assert palette["file"] == "src/ovl/st00/text_80118B1C.c" and palette["rule"] == "D5 unused-local"
@@ -336,7 +336,18 @@ def test_the_real_list_parses_and_names_only_the_ruled_findings():
         assert lint_accepted.cited(e["text"]) <= {c[:12] for c in commits}, e["id"]
         assert e["ruling"] == ("user 2026-11-27 (mainq1 Q1 (a)): spelling-only change for the scalar D_80098934 D1 amendment;"
                                " no general rule"), e["id"]
-    assert len(hist) + len(pitch) + len(fam) + len(disp) == len([e for e in entries if e["tool"] == "fakematch"])
+    # Effect_scale_step_fade: braces-only change after its promotion, codegen unchanged (orchestrator 2026-11-30 04:1x, m7-fnlmain8 review P2 #2)
+    esf = [e for e in entries if e["tool"] == "fakematch" and e["function"] == "Effect_scale_step_fade"]
+    assert [e["id"] for e in esf] == ["fm-main-esf-braces"]
+    for e in esf:
+        commits = e["commits"].split()
+        assert e["rule"] == "fakematch history" and e["file"] == "src/main/game_80047318.c", e["id"]
+        assert commits[0].startswith("7ad838c10a4c") and "690f4fa5b91df125d690da29e3a58ce3a5dae222" in commits, e["id"]
+        assert all(len(c) == 40 for c in commits), e["id"]
+        assert lint_accepted.cited(e["text"]) <= {c[:12] for c in commits}, e["id"]
+        assert e["review"] == "/home/chris/MML1/.team/m7-fnlmain8-r1-review.md", e["id"]
+        assert e["ruling"].startswith("orchestrator 2026-11-30 04:1x (") and "m7-fnlmain8 review P2 #2" in e["ruling"], e["id"]
+    assert len(hist) + len(pitch) + len(fam) + len(disp) + len(esf) == len([e for e in entries if e["tool"] == "fakematch"])
     # the timed-pair key re-keyed after the [sym] callee rename fa44f5d8f0 (identifier only; orchestrator 2026-11-25 12:40, m7-stgapply72fix r1)
     timed = [e for e in fam if e["function"] == "St17_timed_paired_script_actor_update"]
     assert sorted(e["id"] for e in timed) == ["fm-st17-timedpair-body", "fm-st17-timedpair-rename"]
@@ -438,3 +449,73 @@ def test_harden2_row5_every_history_entry_accepts_its_untouched_finding(tmp_path
         got = history_at(clone, path, func, LANE3_TIP)
         ids = [v for v in got.values() if v]
         assert sorted(ids) == [f"fm-{unit}-watch-revert-body", f"fm-{unit}-watch-revert-rename"], (unit, got)
+
+
+def test_whole_tree_split_cast_baseline_rejects_new_body(tmp_path):
+    """Synthetic inherited cast is visible but skipped; a new cast/body never inherits its waiver."""
+    inc = tmp_path / 'include'
+    inc.mkdir()
+    (inc / 'split.h').write_text('''/* ps1-split macros: T_SET */
+#ifdef VERSION_PC
+#define T_SET(x) ((x) = 1)
+#else
+#define T_SET(x) (*(unsigned int *)&(x) = 1)
+#endif
+''')
+    src = tmp_path / 'src/ovl/st05/text.c'
+    src.parent.mkdir(parents=True)
+    text = '''#include "split.h"
+typedef unsigned char u8;
+typedef struct { int v; } MATRIX;
+void g(void *);
+/* FAKEMATCH(ps1-split): synthetic split baseline control */
+void f(void *rec) {
+    int value;
+    T_SET(value);
+    g((MATRIX *)((u8 *)rec + 0x18));
+}
+'''
+    src.write_text(text)
+    registry = tmp_path / 'src/pc/functest/main.c'
+    registry.parent.mkdir(parents=True)
+    registry.write_text('} tests[] = {\n {"st05_f", t},\n')
+    git(tmp_path, 'init', '-q')
+    git(tmp_path, 'add', '.')
+    git(tmp_path, 'commit', '-qm', 'synthetic inherited cast')
+    base = git(tmp_path, 'rev-parse', 'HEAD')
+    old = lint_accepted._entry('fakematch', 'fakematch history', 'src/ovl/st05/text.c', 'f',
+                               'synthetic retained history', base, text, commits=[base])
+    directory = tmp_path / 'config/lint_baseline'
+    directory.mkdir(parents=True)
+    history = lint_accepted.baseline_files([old])['fakematch.ovl.st05.yaml']
+    (directory / 'fakematch.ovl.st05.yaml').write_text(history)
+    command = [sys.executable, str(ROOT / 'tools/lint_accepted.py'), '--baseline', base,
+               '--tool', 'fakematch', '--split-casts']
+    r = subprocess.run([*command, '--write'], cwd=tmp_path, capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert (directory / 'fakematch.ovl.st05.yaml').read_text() == history
+    assert (directory / 'fakematch.ovl.st05.split.yaml').is_file()
+    r = subprocess.run([*command, '--check'], cwd=tmp_path, capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
+
+    def check(*args):
+        return subprocess.run([sys.executable, str(FAKEMATCH), '--check', *args, 'src'], cwd=tmp_path,
+                              capture_output=True, text=True)
+
+    r = check()
+    assert r.returncode == 0 and 'BASELINE (bl-fakematch-' in r.stdout, r.stdout + r.stderr
+    assert '1 baseline finding(s) skipped' in r.stderr
+    # Same shape in a changed body and an additional site are both findings, even before committing.
+    src.write_text(text.replace('0x18', '0x20'))
+    r = check()
+    assert r.returncode == 1 and 'BASELINE (' not in r.stdout, r.stdout + r.stderr
+    src.write_text(text.replace('    g(', '    g((MATRIX *)((u8 *)rec + 0x20));\n    g('))
+    r = check()
+    assert r.returncode == 1 and 'BASELINE (' not in r.stdout, r.stdout + r.stderr
+    git(tmp_path, 'commit', '-qam', 'new cast')
+    src.write_text(text)
+    git(tmp_path, 'commit', '-qam', 'restore does not erase history')
+    r = check()
+    assert r.returncode == 1 and 'BASELINE (' not in r.stdout, r.stdout + r.stderr
+    r = check('--range', base)
+    assert r.returncode == 1 and 'BASELINE (' not in r.stdout, r.stdout + r.stderr
