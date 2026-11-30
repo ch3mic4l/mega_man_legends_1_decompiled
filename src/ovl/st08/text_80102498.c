@@ -2325,10 +2325,10 @@ void Stg_run_scene_object_until_phase_B_a(ObjHdr *h) {
 }
 
 typedef void StgFnRecU32(StgRec *, u32);
-extern u32 D_80113AD8[];
+extern u32 Stg_actor_slot_handlers[];
 
 /* Copies the eight bytes at +0x14 to +0x2C, the words f1C, f20 and f24 to +0x34, +0x38 and
- * +0x3C, f28 to f40 and the eight bytes at +0x54 to +0x5C. Calls D_80113AD8[f03](rec, f28), then
+ * +0x3C, f28 to f40 and the eight bytes at +0x54 to +0x5C. Calls Stg_actor_slot_handlers[f03](rec, f28), then
  * when mask 0x02 of f00 is set func_8002C8CC(rec, 0xC, 0x200, 0).
  * Entry of the kind table D_80112068: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
 void Stg_actor_slot_run(ObjHdr *h) {
@@ -2343,7 +2343,7 @@ void Stg_actor_slot_run(ObjHdr *h) {
     w28 = rec->f28;
     rec->f40 = w28;
     *(StgBytes8 *)((u8 *)rec + 0x5C) = *(StgBytes8 *)((u8 *)rec + 0x54);
-    PS1_FN(StgFnRecU32, D_80113AD8[rec->f03])(rec, w28);
+    PS1_FN(StgFnRecU32, Stg_actor_slot_handlers[rec->f03])(rec, w28);
     if (rec->f00 & 2) {
         func_8002C8CC((u8 *)rec, 0xC, 0x200, 0);
     }
@@ -2546,7 +2546,7 @@ s32 Stg_talk_npc_wait_select(StgRec *);
  * waits for mask 0x08000000 of D_80098A58 to clear, then Camera_move_end_scene_restore() and
  * f08++. Case 4 when func_8003A13C() is 0: clears mask 0x40 of the player's fBD, sets mask 0x02
  * of its f00 and f08 = 1.
- * Slot 1 of the two-entry actor handler table D_80113AD8. */
+ * Slot 1 of the two-entry actor handler table Stg_actor_slot_handlers. */
 void Stg_talk_npc_step(StgRec *r, u32 unused) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 turn;
@@ -2749,20 +2749,20 @@ void Stg_step_tilt_and_vertical_speed(StgRec *r) {
     Actor_pose_build_yxz((u8 *)r);
 }
 
-extern u32 D_80113AE0[];
+extern u32 Stg_npc_rise_away_handlers[];
 /* Per-frame entry of the rise-away NPC: copies pos, fix and rot to pos2, fix2 and rot2, then runs state f08 of its
- * table D_80113AE0 (slot 0 Stg_npc_rise_away_init, slot 1 Stg_npc_rise_away_step). */
+ * table Stg_npc_rise_away_handlers (slot 0 Stg_npc_rise_away_init, slot 1 Stg_npc_rise_away_step). */
 void Stg_npc_rise_away_run(StgRec *rec) {
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
-    PS1_FN(StgFn, D_80113AE0[rec->f08])(rec);
+    PS1_FN(StgFn, Stg_npc_rise_away_handlers[rec->f08])(rec);
 }
 
 /* Calls Stg_talk_npc_setup, func_800322A8(rec, 3, rand() & 3), Stg_set_slot01_flags(rec, 1) and
  * Stg_set_slot2_flag(rec, 0). Then f46 = -0x10, f74 = 1, pos.y -= 0x50, f20 = pos.y << 16, f08++ and
  * func_8001A050(0x109, &pos).
- * Slot 0 of the rise-away actor's two-entry state table D_80113AE0 (slot 1 Stg_npc_rise_away_step): starts it 0x50 up and rising, with the take-off sound 0x109. */
+ * Slot 0 of the rise-away actor's two-entry state table Stg_npc_rise_away_handlers (slot 1 Stg_npc_rise_away_step): starts it 0x50 up and rising, with the take-off sound 0x109. */
 void Stg_npc_rise_away_init(StgRec *rec) {
     u16 lowered_y;
     u8 next_step; /* codegen: a byte copy of f08 + 1 (addiu, then sb); an s32 or u32 local changes 8 lines */
@@ -2784,7 +2784,7 @@ void Stg_npc_rise_away_init(StgRec *rec) {
 /* Per frame: calls func_80031824(rec) when pos.y, compared as unsigned, is below
  * func_80048E6C(rec) - 0x7D0 (it does not return). Then f46 -= 0x10; when Stg_npc_move_or_free(rec,
  * &probe) returns 0 in its low byte, calls func_80032488(rec).
- * Slot 1 of the rise-away actor's two-entry state table D_80113AE0 (slot 0 Stg_npc_rise_away_init): speeds the rise up by 0x10 a frame and frees the record 0x7D0 above the ground. */
+ * Slot 1 of the rise-away actor's two-entry state table Stg_npc_rise_away_handlers (slot 0 Stg_npc_rise_away_init): speeds the rise up by 0x10 a frame and frees the record 0x7D0 above the ground. */
 void Stg_npc_rise_away_step(StgRec *rec) {
     u32 probe;
     u32 floor_y;
