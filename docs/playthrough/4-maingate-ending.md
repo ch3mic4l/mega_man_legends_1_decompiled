@@ -185,10 +185,10 @@ operand that holds a converted signed value): pointer arithmetic outside `[]` an
 
 **Stage 27 in chapter 11.** The win's `MainGate_finish_finale_scene` sends the player to stage 27, area 1, at (0, 0, 0) and raises the pending
 chapter (`Game_advance_pending_chapter`). Chapter 11's area-1 controller (`Flutter_step_area_1_story`) starts scene `48` while flag `4D` is clear; its script
-(`func_80101CB0`, the handlers at `D_8010DD68`) puts the player at (-3648, -1, -135). The script's first step
+(`func_80101CB0`, the handlers at `Flutter_post_maingate_script`) puts the player at (-3648, -1, -135). The script's first step
 (`func_80101724`, `f10` 0) clears bit 1 of the byte at actor slot 5 (`D_800C4C6C[5]`, the Scene_work word `f38`), which no actor
-of the scene fills (the seven spawn records of `D_8010DCF0` take slots 0-4 and 6): the PS1 writes low RAM, and the PC, which
-followed NULL, crashed at pass 21889 until the `PS1_P_LOW` fix. After the scene the controller spawns `D_8010D940` (9 records: slot 0,
+of the scene fills (the seven spawn records of `Flutter_post_maingate_spawn_records` take slots 0-4 and 6): the PS1 writes low RAM, and the PC, which
+followed NULL, crashed at pass 21889 until the `PS1_P_LOW` fix. After the scene the controller spawns `Flutter_story_area_1_spawns` (9 records: slot 0,
 kind 6, at (-3339, 614), which by the pictures is Roll, three more people, and kinds 0x62, 0x4E and 0x0A) and waits for flag `4E` with bit 0x08000000 of `D_80098A58` clear (scene
 `49`). Talking to slot 0 (CIRCLE, facing it about 160 units away) asks a question; its first choice gives `4E`, its second
 leaves the game in stage 27 (the walker's default, sel 1, did; three other talks set nothing). Scene `49`'s script
@@ -245,7 +245,7 @@ slot, through `func_8001EAE8` / `Scene_spawn_list` / `Scene_spawn_list_entry` / 
 
 | Site | 0 in play? | Verdict | Evidence |
 | --- | --- | --- | --- |
-| Scene slot follows (`<StgRec*>->f24..f60` in scene handlers: 41 of the 42 `f34` report sites, 985 slot follows in 46 scripts with `--all`) | Has a matching spawn: 927 follows whose slot the scene's own starter or handlers spawn; the other 58 (9 scripts: st06 `D_801238A4`/`D_801239C0`, st07 `D_80106CF4`, st0a `D_80115470`/`D_801158BC`, st0d `D_8010CEEC`, st17 `D_80121F08`/`D_80122628`) read slots an earlier phase of the same overlay spawns; no follow reads a slot its overlay never spawns. `func_8001EAE8` returns 0 when its pool is full and `D_800C4C6C[a]` is written only after a successful allocation (`game_8001DDE4.c:433`, 497). m7-lowram2: on routes R1-R4 (below) no scene spawn's allocation fails: the only failed allocations of the pools `Scene_alloc_actor_for_slot` uses are st05 `St05_init_near_object_with_companion`'s companion (new row) and st09 `func_80117E6C`'s spawn list (new row), neither a scene spawn | **Safe (measured: R1-R4, st02-st06, st09, st0f, st07 in part; every allocation logged at its call, none from a scene spawn fails)**; the overlays the routes do not play stay open (sized below) | the scratch pass (it finds st1b `D_8010DD68`'s slot 5, the stop fixed in segroute9, so it sees the class); the allocation logs of R1-R4 |
+| Scene slot follows (`<StgRec*>->f24..f60` in scene handlers: 41 of the 42 `f34` report sites, 985 slot follows in 46 scripts with `--all`) | Has a matching spawn: 927 follows whose slot the scene's own starter or handlers spawn; the other 58 (9 scripts: st06 `D_801238A4`/`D_801239C0`, st07 `D_80106CF4`, st0a `D_80115470`/`D_801158BC`, st0d `D_8010CEEC`, st17 `D_80121F08`/`D_80122628`) read slots an earlier phase of the same overlay spawns; no follow reads a slot its overlay never spawns. `func_8001EAE8` returns 0 when its pool is full and `D_800C4C6C[a]` is written only after a successful allocation (`game_8001DDE4.c:433`, 497). m7-lowram2: on routes R1-R4 (below) no scene spawn's allocation fails: the only failed allocations of the pools `Scene_alloc_actor_for_slot` uses are st05 `St05_init_near_object_with_companion`'s companion (new row) and st09 `func_80117E6C`'s spawn list (new row), neither a scene spawn | **Safe (measured: R1-R4, st02-st06, st09, st0f, st07 in part; every allocation logged at its call, none from a scene spawn fails)**; the overlays the routes do not play stay open (sized below) | the scratch pass (it finds st1b `Flutter_post_maingate_script`'s slot 5, the stop fixed in segroute9, so it sees the class); the allocation logs of R1-R4 |
 | st06 `func_80105D20` case 15 (`func_80031824(PS1_P(u8, rec->f34))`) | The follows of `f34`/`f38`/`f30` (`text_80105D20.c:265-267`) come before the respawns from `D_80123F4C` (lines 268-269); slots 4 and 5 are spawned earlier at lines 178 and 294. m7-lowram2: on R2's City Hall and Mayor legs (st06 from pass 72325 to 81558, its first and last allocations) the handler is never entered (a gdb log of its entry in any state), and no st06 allocation fails (peaks: 16-slot pool 12 of 16, child pool 3 of 32, 0x50-byte pool 3 of 32, `func_800316BC` 0 of 16). m7-cardframe4: the handler is Scene_work's mode 19 (`D_80089024[19]` = 0x80105D20, run by `Scene_step_transition` while that mode is set; its flag 0x393 is cleared when the transition ends); no C caller starts mode 19 by a constant, so its scene comes from data. On lane6's 1.0 routes re-recorded after the cpu freeze (pcplay14, lane6 `b26544bfb`: `config/pc_play_flutter2.press`, which holds the cityhall and mayor routes as its prefix, New Game to pass 87950, `--cd-timing cpu`, on swfix `4391e9103`; it reaches the documented end, stage 3 at (6274, -1, 20746) hp 30), st06 runs from about pass 69100 to 79150 (50-pass state samples; its allocations 69250-78655: City Hall, the Mayor, out through stage 15 and back) and the handler is never entered (the same gdb entry log); the st06 peaks are the same as R2's (12 of 16, 3 of 32, 3 of 32, 0 of 16; no pool full) | **Not reached on the 1.0 route (measured: R2, and lane6's pcplay14 cityhall/mayor/flutter2 routes)**; mode 19's scene is not identified, so it stays open off the route (sized below) | the handler's control flow; R2's and the pcplay14 route's entry and allocation logs |
 | st05 scene scripts `D_8012E740`/`D_8012E790` (slots 0/1) | Starter `func_80101330` copies `D_80138088`/`D_8013808C`, written by the actors' inits (`text_8011A194.c:2622`, `text_80116F7C.c:832`) after their own allocations. m7-lowram2: on R2 the starter runs once (pass 84259) with both words nonzero (`D_80138088` = `0x800C3580`, a record of the 4-record pool; `D_8013808C` = a record of the 16-slot pool); no st05 allocation fails on R2 | **Safe (measured: R2, the starter's one run)** | a watch of both words at the starter's entry |
 | st03/st05 `StgTail348.u38.link` (44 sites: st03 `Stg_roamer_step`, `Stg_roamer_launch_child`, `Stg_roamer_hop_forward`, `Stg_roamer_hop_back`, `Stg_roamer_jump_off_ledge`; st05 `Stg_roamer_step`, `Stg_roamer_launch_child`, `Stg_roamer_hop_forward`, `Stg_roamer_hop_back`, `Stg_roamer_jump_off_ledge`) | Only when the 32-slot child pool of `func_80031518` (`D_8009CF88`, mask `D_800987CC`) is full at the record's init: the link is then 0, and the later follows test `f0C`, not the link (`st03 text_801048E0.c:536-537`). m7-lowram2, the in-use count read at **every** `func_80031518` call (not sampled): st03 peaks at 4 of 32 (R2, 23 calls) and 1 (R1, 16 calls); st05 at 7 (R2, 8 calls) and 14 (R3 on Redux 529 calls, on the PC 458; R4 on Redux 635; the uptown attack's fight); never full. (segroute12's Main Gate watch: 6 of 32 in stage 26) | **Safe (measured: R1-R4, the pool never above 14 of 32)**; no fix | the allocation logs |
@@ -407,9 +407,9 @@ the wall (479, -850) starts the intro (`func_80127AE4` waits on `D_800C1C84` mas
 **Live chapter 10.** `Game_advance_pending_chapter` adds 1 to the pending chapter (`Game_work` + 0x53). On the Main Gate path three callers raise it:
 1. st1a `MainGate_step_area_00_raise_pending_chapter` (the first handler of `D_8012E854`, one of the tables `func_8010098C` picks by chapter and area): in chapter 8 it waits for flag 0x56 (the terminal's text, segroute14)
    and raises 8 to 9 once. `_front.press` shows it live: pending 9 by pass 9000, with the chapter byte (+0x52) still 8.
-2. st1d `func_80112D3C` (`D_8011558C[1]`, dispatched by `fx->f3`; st1d is stage 29): per entry point (0..2) it waits for that
+2. st1d `func_80112D3C` (`Subcity_street_controller_kinds[1]`, dispatched by `fx->f3`; st1d is stage 29): per entry point (0..2) it waits for that
    entry's flag 0x66/0x67/0x68 (set by `func_801118E0`, a stage object of that entry), for bit 0x08000000 of `D_80098A58` to clear, then
-   counts the key flags 0x537..0x539 (`D_801155AC`), calls `func_80053A08(4, count + 3)`, and when all three are set sets
+   counts the key flags 0x537..0x539 (`Subcity_key_count_flags`), calls `func_80053A08(4, count + 3)`, and when all three are set sets
    flag 0x2B and raises the pending chapter: **9 to 10**. This is the step segroute9's P-S7.1 left open.
 3. st1a `MainGate_finish_finale_scene` (`D_80130514[2]`), the arena win: 10 to 11, the chapter st1b's scene `48` and st1e's ending want.
 No text command and no literal call sets 0x537..0x539 (a byte search of every `extract/us/arc` chunk for `9A 37 05`..`9A 39 05`, and
@@ -496,8 +496,8 @@ enemy pools are empty. It then sets 0x66/0x67/0x68 and 0x616..0x618. While enemi
 
 **How a chest gives its key.** CIRCLE facing the chest from the foot of its steps. The chest calls `func_8005C150(2, 0, item, 0)`,
 which keeps the item in `Moji_call_index`. Its text's command `func_80057A24` then sets flag `0x500 | item`, and the chest sets its own
-flag, 0x400 + f0C. In a key room, `func_80112D3C` (fx table `D_8011558C[1]`) waits for `D_801155A0[entry]`. For entries 3..5 that
-read runs past the table's three words into `D_801155AC`, so each room waits on its own key flag. The function then counts
+flag, 0x400 + f0C. In a key room, `func_80112D3C` (fx table `Subcity_street_controller_kinds[1]`) waits for `Subcity_street_message_flags[entry]`. For entries 3..5 that
+read runs past the table's three words into `Subcity_key_count_flags`, so each room waits on its own key flag. The function then counts
 0x537..0x539 and starts message count + 3. With all three set, it sets 0x2B and calls `Game_advance_pending_chapter`.
 
 gdb (break `func_8001DA8C` / `Game_advance_pending_chapter`) on the key-3 route shows the sequence:
@@ -709,7 +709,7 @@ about 700 passes and lost 43 HP for it, and died at pass 7820 after a second fig
 
 **The roof records (0x0E) are not cleared.** St1d area 0's spawn list (`D_80113E10`, kind 0x20) puts the three 0x0E records on
 roofs: (-4610, -897, -2903), (2560, -401, 2560) and (4096, -577, -813), each inside a building's tile block. Their handler is
-`Stg_actor_with_children_frame` (pool table `D_801140A4[0x0E]` -> `D_80114088`), with the state rows `D_80114C7C`. The set-up `func_80107AF0` gives
+`Stg_actor_with_children_frame` (pool table `D_801140A4[0x0E]` -> `Subcity_pool_20_kind_0E_subhandlers`), with the state rows `Subcity_actor_with_children_handlers`. The set-up `func_80107AF0` gives
 each one child records, among them the 0x02 record at +0x374 (life 480; segroute20's census counted three; `--jev-foe-sel 0x02`
 never sees them run). In state 1 / sub 0 (`Stg_actor_with_children_turn_in_place`) a roof record only turns in place at its ground height. Damage reaches it
 only through its hit word f33C, read by `func_801083E4` while bit 2 of f328 is set. Tried from the ground at the nearest open tile:
@@ -978,7 +978,7 @@ press acting one pass apart) and was not investigated. Dumps: `build/pc/segroute
 
 **The east door (the brief's item 1).** A local probe (`jev_link.c` state line, reverted) listed the pool `D_800BF118`'s door
 objects in street 3: an outer pair (f03 0) at (5120, -640) and (5120, -384) and an inner pair (f03 2) at (5390, -640) and
-(5390, -384). Their table is st1d `D_80115000`:
+(5390, -384). Their table is st1d `Subcity_key_door_handlers`:
 - **Lock.** An outer object starts in state 1 (`func_801118E0`) with f0E 0xA when flag 0x68 is clear. It counts f0E down to 0, then
   waits until both enemy pools are empty (`D_800987E8`, `D_80098B20`). No key, switch or timer is involved.
 - **Unlock.** Then the outer object goes to state 3 (effect 0x105, flag 0x68; `Stg_tile_restore_tick` puts the door tile back),
