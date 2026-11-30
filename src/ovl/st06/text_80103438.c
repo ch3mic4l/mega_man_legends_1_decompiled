@@ -148,7 +148,7 @@ void St06_setup_scene_with_cd_loads(StgRec *r) {
         break;
     case 3:
         if (Cd_is_reading() != 0) {
-            func_8001F1DC();
+            Scene_reset_script_counters();
             D_800BC7F0 = PS1_A(D_80123A80);
             next = r->f04 + 1; /* read before the fA4 store, as the original does; the plain increment after the stores loads f04 later (3 lines differ) */
             h->fA4 = PS1_A(D_80123E80);

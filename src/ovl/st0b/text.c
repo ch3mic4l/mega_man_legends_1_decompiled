@@ -233,7 +233,7 @@ s32 Scene_check_skip_request(void);
 void func_8001E6C0(s32, s32, s32);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
-void func_8001F1DC(void);
+void Scene_reset_script_counters(void);
 s32 func_80042238(u8 *);
 void Pool_defer_class40_free(u8 *arg0);
 void St0b_load_lake_stage_request_placed(s32, s32);
@@ -295,7 +295,7 @@ void Stg_step_lake_entry_cd(StgRec *rec) {
         break;
     case 4:
         if (Cd_is_reading() != 0) {
-            func_8001F1DC();
+            Scene_reset_script_counters();
             D_800BC7F0 = PS1_A(&D_801199B0);
             ((StgHdlRec *)rec)->fA4 = PS1_A(&D_80119CAC); /* PS1-layout */
             rec->f05 = 0;

@@ -175,9 +175,9 @@ typedef struct {
 PS1_LAYOUT(ObjSlot, 12);
 typedef void SlotFn(ObjSlot *);
 extern ObjSlot D_80137E18[8];
-extern u32 D_8012F458[];
+extern u32 St05_scene_0C_0E_state_handlers[];
 void Sce_flag_clear(u32 n);
-/* The title screen's per-frame step: the handler of the controller's state D_8012F458[c->state], then the code of every live slot of D_80137E18 (called with the
+/* The title screen's per-frame step: the handler of the controller's state St05_scene_0C_0E_state_handlers[c->state], then the code of every live slot of D_80137E18 (called with the
  * slot), then Sce_flag_clear on the four flags 0x619..0x61C. */
 void St05_run_scene_0E_with_slots(TitleCtl *c);
 extern u8 D_800A395C;
@@ -185,7 +185,7 @@ extern s8 D_800C1B11;
 extern u32 D_80130224[], D_801302AC[];
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
-void func_8001F1DC(void);
+void Scene_reset_script_counters(void);
 void Sound_queue_command(u16, s32, s32);
 void func_8001F158(void);
 s32 Scene_check_skip_request(void);
@@ -202,7 +202,7 @@ void Stg_step_camera_and_scene_scripts(TitleCtl *arg0);
 s32 Pool_class_of_id(u32 arg0);
 extern u32 D_8012F454;
 extern u32 D_80138038[];
-extern u32 D_80130638[];
+extern u32 St05_scene_slot_handlers[];
 void func_80106514(void);
 void func_8010651C(void);
 void Stg_run_row_handler_c(StgHdlRec *arg0);
@@ -221,7 +221,7 @@ extern StgEnt8 D_801309BC[];
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
 void Stg_bind_window_node_to_tile(void);
-extern u32 D_80130970[], D_80130930[];
+extern u32 St05_area_scene_handlers[], D_80130930[];
 extern TitleCtl D_800989F8;
 /* Run the handler the current entry D_800C1B61 selects on the title controller: from the stage's own table while the scene
  * flag 0x1FF is clear (a stage byte of 0xB sets the flag instead), then from the table the stage byte D_800C1B62 selects
@@ -262,18 +262,18 @@ s32 St05_reset_title_scenario_set_flag_1FF(TitleCtl *c);
  * A full pool skips the object. */
 u8 *Pool_take_classE0_object(void);
 void Stg_roamer_clear_flag_02(StgRec *arg0);
-extern u32 D_80130AAC[];
+extern u32 St05_hopper_handlers[];
 void Stg_run_state_clear_f35C(ObjHdr *h);
 void Stg_actor_shadow_release(StgRec *h);
-extern u32 D_80130AF0[];
+extern u32 St05_scene_cue_actor_handlers[];
 void St05_scene_cue_actor_run(ObjHdr *arg0);
 extern u8 D_800C4C4F;
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
 void St05_step_actor_cue_scene_3_then_free(StgRec *arg0);
-extern u32 D_80130AFC[];
+extern u32 St05_offset_actor_handlers[];
 void St05_dispatch_offset_actor(ObjHdr *arg0);
-extern u32 D_80130B08[];
+extern u32 St05_offset_actor_mode_handlers[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
 void St05_offset_actor_frame_update(StgRec *arg0);
@@ -288,10 +288,10 @@ void Chase_init(u8 *, u8, u32);
 void St05_init_variant_actor(StgRec *arg0);
 void St05_defer_record_3C0_free_C644(StgRec *h);
 void St05_steer_with_ground_limit(StgRec *arg0);
-extern u32 D_801310E8[];
+extern u32 St05_near_actor_handlers[];
 void Stg_near_actor_run(ObjHdr *arg0);
 void Stg_near_actor_release(StgRec *arg0);
-extern u32 D_80131118[];
+extern u32 St05_idle_state_handlers[];
 void Stg_idle_run(StgRec *arg0);
 extern u8 D_80131128[][16];
 s32 func_8010FCC8(s32);
@@ -300,7 +300,7 @@ s32 Stg_near_action_anim(s32);
 void Stg_idle_wait(StgRec *arg0);
 void Stg_idle_action_end(StgRec *arg0);
 void Stg_idle_anim_wait(StgRec *arg0);
-extern u32 D_80131168[];
+extern u32 St05_near_mode1_state_handlers[];
 void Stg_near_mode1_run(StgRec *arg0);
 void Stg_near_mode1_begin(StgRec *arg0);
 extern u8 D_801311D4[][16];
@@ -319,7 +319,7 @@ void Stg_near_mode1_action_wait(StgRec *arg0);
 void Stg_near_mode1_turn_home(StgRec *arg0);
 void Stg_near_mode1_blocked_wait(StgRec *arg0);
 void Stg_near_mode1_anim_wait(StgRec *arg0);
-extern u32 D_80131204[];
+extern u32 St05_near_mode2_state_handlers[];
 void Stg_near_mode2_run(StgRec *arg0);
 void Stg_near_mode2_begin(StgRec *arg0);
 extern u8 D_80131230[][16];
@@ -328,14 +328,14 @@ void Stg_near_mode2_pick(StgRec *arg0);
 void Stg_near_mode2_wait(StgRec *arg0);
 void Stg_near_mode2_turn_around(StgRec *arg0);
 void Stg_near_mode2_blocked_wait(StgRec *arg0);
-extern u32 D_80131260[];
+extern u32 St05_wander_state_handlers[];
 void Stg_wander_run(StgRec *arg0);
 void Stg_wander_init(StgRec *arg0);
 void Stg_wander_wait(StgRec *arg0);
 void Stg_wander_circle(StgRec *arg0);
 void Stg_wander_turn(StgRec *arg0);
 void Stg_wander_turn_away(StgRec *arg0);
-extern u32 D_801312CC[];
+extern u32 St05_near_mode4_step_handlers[];
 void Stg_near_mode4_run(StgRec *arg0);
 void func_80063BC8(s32, s32, s32, s32);
 void Stg_near_mode4_face_begin(StgRec *arg0);
@@ -344,17 +344,17 @@ void Stg_near_mode4_face_track(StgRec *arg0);
 void Stg_near_mode4_face_anim_wait(StgRec *arg0);
 u8 Stg_near_face_skip_turn_back(StgRec *);
 void Stg_near_mode4_face_end(StgRec *arg0);
-extern u32 D_801312DC[];
+extern u32 St05_near_mode5_step_handlers[];
 void Stg_near_mode5_run(StgRec *arg0);
 void Stg_near_mode5_face_begin(StgRec *arg0);
 void Stg_near_mode5_face_track(StgRec *arg0);
 void Stg_near_mode5_face_end(StgRec *arg0);
-extern u32 D_801312E8[];
+extern u32 St05_near_mode6_step_handlers[];
 void Stg_near_mode6_run(StgRec *arg0);
 void Stg_near_mode6_begin(StgRec *arg0);
 void Stg_near_mode6_behind_wait(StgRec *arg0);
 void Stg_near_mode6_behind_end(StgRec *arg0);
-extern u32 D_80131300[];
+extern u32 St05_near_mode7_step_handlers[];
 void Stg_near_mode7_run(StgRec *arg0);
 u32 func_8003A13C(void);
 void Stg_near_mode7_request_post(StgRec *arg0);
@@ -364,7 +364,7 @@ void Stg_near_mode7_play_wait(StgRec *arg0);
 extern u8 D_800B51B9;
 extern u8 D_800B51BA;
 void Stg_near_mode7_face_end(StgRec *arg0);
-extern u32 D_80131314[];
+extern u32 St05_near_mode8_step_handlers[];
 void Stg_near_mode8_run(StgRec *arg0);
 void Stg_near_mode8_face_begin(StgRec *arg0);
 void Stg_near_mode8_face_track(StgRec *arg0);
@@ -372,9 +372,9 @@ void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
 extern u8 D_8013106C[];
-extern u32 D_80131320[];
+extern u32 St05_mode_object_handlers[];
 void St05_dispatch_mode_object(ObjHdr *arg0);
-extern u32 D_8013132C[];
+extern u32 St05_mode_object_mode_handlers[];
 void func_80031824(u8 *);
 void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 void Actor_pose_build_yaw(u8 *);
@@ -383,7 +383,7 @@ void St05_update_mode_object(StgRec *arg0);
 void St05_defer_record_3C0_free_00BC(StgRec *arg0);
 void Stg_advance_from_state_0_clear_fAC(StgRec *arg0);
 void St05_step_raid_actor_animation_13(StgRec *arg0);
-extern u32 D_80131344[];
+extern u32 St05_objcall_counter_object_handlers[];
 s32 func_80048E6C(u8 *);
 typedef struct {
     u16 f00;
@@ -400,15 +400,15 @@ void St05_step_scene_actor_vertical_coast(StgRec *arg0, StgRec *arg1, StgCnt *ar
 void St05_init_mode_actor_anim_9(StgRec *arg0);
 void func_80110A00(StgRec *arg0);
 void St05_defer_class40_free_0B78(StgRec *arg0);
-extern u32 D_80131364[];
+extern u32 St05_actor_slot_handlers[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_actor_slot_run(ObjHdr *h);
 void Stg_set_slot2_flag(u8 *arg0, u8 arg1);
 void Stg_set_slot01_flags(u8 *arg0, u8 arg1);
-extern u32 D_8013136C[];
+extern u32 St05_npc_rise_away_handlers[];
 void Stg_npc_rise_away_run(StgRec *arg0);
 void St05_free_actor_and_companion(StgRec *arg0);
-extern u32 D_801313F8[];
+extern u32 St05_paired_actor_mode_handlers[];
 void Stg_step_paired_actor_state_a(StgRec *arg0);
 void Stg_step_paired_actor_state_b(StgRec *arg0);
 void St05_step_paired_actor_wait_60_frames(StgRec *arg0);
@@ -420,14 +420,14 @@ extern u16 D_8013179C[];
 void St05_step_actor_brake_forward(StgRec *arg0);
 void St05_step_actor_brake_reverse(StgRec *arg0);
 void St05_step_actor_halt_then_wait_companion(StgRec *r);
-extern u32 D_801317DC[];
+extern u32 St05_leash_obj_handlers[];
 typedef void StgFnW(StgRec *, u32);
 void Stg_leash_obj_wander(StgRec *arg0);
 void Stg_leash_obj_release(StgRec *arg0);
 void Stg_leash_obj_pick_wander(StgRec *arg0);
-extern u32 D_801317FC[];
+extern u32 St05_support_choice_actor_handlers[];
 void St05_dispatch_support_choice_actor(ObjHdr *arg0);
-extern u32 D_80131808[];
+extern u32 St05_support_choice_actor_mode_handlers[];
 void St05_update_support_choice_actor(StgRec *arg0);
 void St05_defer_record_3C0_free_6CD0(StgRec *arg0);
 void Stg_advance_from_state_0_clear_fAC_b(StgRec *arg0);
@@ -435,9 +435,9 @@ extern u32 D_80131820[];
 extern s32 D_80131824[3];
 void St05_init_talk_npc_on_ground(StgRec *arg0);
 s32 St05_select_talk_message(void);
-extern u32 D_80131830[];
+extern u32 St05_offset_actor_b_handlers[];
 void St05_dispatch_offset_actor_b(ObjHdr *arg0);
-extern u32 D_8013183C[];
+extern u32 St05_offset_actor_b_mode_handlers[];
 void St05_offset_actor_frame_update_b(StgRec *arg0);
 void St05_defer_record_3C0_free_75C8(StgRec *arg0);
 void Stg_advance_from_state_0_clear_fAC_c(StgRec *arg0);
@@ -448,18 +448,18 @@ extern u8 D_800C4C48[];
 extern u8 D_800C4C49;
 extern s32 D_80131894[];
 void St05_finish_paprika_scene(StgRec *arg0);
-extern u32 D_801318D8[];
+extern u32 St05_paprika_scene_mode_handlers[];
 void St05_run_paprika_scene(StgRec *arg0);
 void St05_step_actor_turn_and_advance_z(StgRec *arg0);
 void St05_step_paprika_turning_trail(StgRec *arg0);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void St05_play_paprika_animation_11(StgRec *arg0);
-extern u32 D_801318F4[];
+extern u32 St05_phase_object_handlers[];
 s32 func_8004B414(u8 *);
 typedef void St05ObjFn(u8 *, u8 *);
 /* The per-step driver of a stage object (PS1-layout: the record's offsets in the code, its sub-block at +0x328). Saves the animation index +0xAC
  * to +0xAD, copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour +0x15E to 0x4210 and the random word +0x32A, and runs
- * the kind handler D_801318F4[+8] on the record and the sub-block. Then it steps the animation: with sub-block flag 0x200 or index 1 it
+ * the kind handler St05_phase_object_handlers[+8] on the record and the sub-block. Then it steps the animation: with sub-block flag 0x200 or index 1 it
  * restarts it (func_800322A8 when the index changed, else func_80032488); otherwise it continues it (Actor_anim_select_no_yaw_pose or Actor_anim_step_pose), puts the
  * halfword +0x54 (or +0x58 when that is zero) into the scratchpad halfwords 0x128/0x12C and runs Actor_pose_build_yaw. It stores the collision flags
  * func_8004B414 returns in the sub-block (+0x18), sets +0x1C when the height func_80048E6C finds equals +0x16 and none of 0x1000 is set, and
@@ -531,13 +531,13 @@ typedef struct {
 STATIC_ASSERT(sizeof(St05Start) == 8, st05start_size);
 STATIC_ASSERT(sizeof(St05Sub) == 0x28, st05sub_size);
 extern St05Start D_80131910[];
-/* Kind handler 0 of the stage object's step driver St05_step_phase_object_frame (D_801318F4[0]), the set-up run: o is the object record, s its sub-block at +0x328. It sets the
+/* Kind handler 0 of the stage object's step driver St05_step_phase_object_frame (St05_phase_object_handlers[0]), the set-up run: o is the object record, s its sub-block at +0x328. It sets the
  * sub-block's counters, calls Chase_init on +0x28 and the bank wrapper func_8002F9C4, and fills the record's position (+0x14, from the start entry
  * D_80131910[+0xC], 8 bytes each), its 16.16 copies (+0x1C..+0x24), the colour and the height-derived +0x6E/+0xB0/+0xB2 (the record at +0x2's byte +8, times 16).
  * FUNCTIONAL: 41 lines differ from the target (the loads of the start entry are scheduled earlier; permuter 10 minutes, best 1695 on its own context). Equivalence
  * test: src/pc/functest/st05_St05_init_kind0_stage_object.c. */
 void St05_init_kind0_stage_object(u8 *rec, u8 *sub);
-extern u32 D_80131900[];
+extern u32 St05_phase_object_mode_handlers[];
 /* The records St05_apply_hit_damage works on (PS1-layout, offsets in the comments): the object (position +0x14, the hit points +0x6E, their previous value +0xB2, the colour +0x15E) and its
  * sub-block (flag halfword +0, the damage word +0x20: the low 24 bits are the amount, 0x18000000 the kinds that hurt). */
 typedef struct {
@@ -561,7 +561,7 @@ void St05_step_turn_angle_ramp(u8 *, u16 *);
 typedef void St05PhaseFn(u8 *, u16 *);
 /* A stage object's per-frame handler (PS1-layout: rec byte +9 is the phase, +0xAC the animation index, +0xA7 a signed counter; s the flag halfword of the sub-block, bit 1 = set
  * up the object, 2 = restart, 4 = key 1, 0x200 = hold, 0x400 = key 2, 1 = phase change). Runs the helpers, steps the animation index (0 -> 1 or 2 on the keys, 1 -> 0, 1 or 2 when
- * +0xA7 is -1, 2 -> 3 then), runs the phase handler D_80131900[+9], and on the phase-change bit moves the phase on (0 and 2: 3 on hold else 1; 1: 3 on hold else 2; 3: the
+ * +0xA7 is -1, 2 -> 3 then), runs the phase handler St05_phase_object_mode_handlers[+9], and on the phase-change bit moves the phase on (0 and 2: 3 on hold else 1; 1: 3 on hold else 2; 3: the
  * counter +8 = 2 and phase 0; else only +0xA = 0) and clears the bit. */
 void St05_step_phase_object_modes(u8 *rec, u8 *sub);
 s32 func_8001A050(s32, StgPos *);
@@ -610,11 +610,11 @@ s32 St05_turn_by_direction_test(StgRec *, s32, s32);
 void Stg_step_downtown_burst_fire(StgRec *arg0);
 void St05_step_ground_wave(StgRec *);
 void St05_step_ground_wave_states(StgRec *arg0);
-extern u32 D_80131A5C[];
+extern u32 St05_kind9_scene_actor_handlers[];
 void St05_update_kind9_scene_actor(ObjHdr *h);
 void St05_start_animation_2_once(StgRec *arg0);
 void func_8011F5A0(StgRec *arg0);
-extern u32 D_80131B1C[];
+extern u32 St05_animation_block_actor_mode_handlers[];
 void St05_update_animation_block_actor(StgRec *arg0);
 void St05_defer_class40_free_EBFC(StgRec *arg0);
 void St05_step_halfword_table_pair(StgRec *, StgTabRec *);
@@ -639,13 +639,13 @@ extern u32 D_80131CDC[];
 void Stg_sprite_drop_run(ObjHdr *arg0);
 void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
 void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
-extern u32 D_80132124[];
+extern u32 St05_track_actor_handlers[];
 void Stg_dispatch_track_actor_state(ObjHdr *arg0);
 void St05_defer_record_10C_free_0E74(StgRec *arg0);
 void Stg_idle_track_actor_3(StgRec *arg0);
 void Stg_throwable_set_break_fx(StgRec *arg0, StgFx *arg1);
 void Stg_fill_position_effect_19(StgRec *arg0, StgFx *arg1);
-extern u32 D_80132190[];
+extern u32 St05_floater_mode_handlers[];
 void Stg_floater_clear_flag_02(StgRec *arg0);
 extern u32 D_801321B4[];
 void Stg_dispatch_subtype(ObjHdr *arg0);
@@ -654,23 +654,23 @@ void St05_defer_record_10C_free_4474(StgRec *arg0);
 s32 Stg_hoverer_chase_step_nonzero(u8 *arg0);
 s32 Stg_hoverer_chase_step_zero(u8 *arg0);
 s32 Math_heading_xz(s32, s32, s32, s32);
-extern u32 D_80132288[];
+extern u32 St05_hoverer_mode_handlers[];
 void Stg_hoverer_step(StgRec *arg0);
 void St05_defer_record_10C_free_4C8C(StgRec *arg0);
 void St05_build_scaled_rotation_matrix(u8 *arg0, s16 arg1);
 void St05_init_actor_at_floor(StgRec *arg0);
 void St05_step_slot_actor_tumble(StgRec *arg0);
-extern u32 D_801322A0[];
+extern u32 St05_slot_actor_launch_mode_handlers[];
 void St05_dispatch_slot_actor_launch_phase(StgRec *arg0);
 void St05_defer_record_10C_free_5390(StgRec *arg0);
-extern u32 D_801322A8[];
+extern u32 St05_slot_actor_handlers[];
 void St05_dispatch_slot_actor_state(StgRec *arg0);
 void Stg_advance_record_state(StgRec *arg0);
-extern u32 D_801322B8[];
+extern u32 St05_player_following_actor_handlers[];
 void St05_dispatch_player_following_actor(StgRec *arg0);
 extern u32 D_801322C4[];
 void St05_dispatch_f0C_handler_a(ObjHdr *h);
-extern u32 D_801323AC[];
+extern u32 St05_hit_spin_actor_handlers[];
 typedef void StgFnA(StgRec *, u32);
 extern u16 D_8013231C[];
 extern u16 D_8013231E[];
@@ -695,13 +695,13 @@ void St05_wait_burst_effect_free(StgRec *arg0);
 void func_80042314(u8 *arg0);
 void St05_finish_hit_spin_and_reset_player(StgRec *arg0);
 void Hit_queue_target(u8 *rec);
-extern u32 D_80132400[];
+extern u32 St05_aimed_shot_handlers[];
 void Stg_dispatch_and_queue_contact(ObjHdr *h);
-extern u32 D_80132408[];
+extern u32 St05_block_pair_handlers[];
 void Stg_dispatch_block_pair_cycle(ObjHdr *arg0);
 void Stg_idle_block_pair_2(StgRec *arg0);
 void Stg_idle_block_pair_3(StgRec *arg0);
-extern u32 D_80137618[];
+extern u32 St05_tile_cube_handlers[];
 void Stg_dispatch_tile_cube_state(ObjHdr *h);
 /* The record Stg_tile_cube_init sets up (PS1-layout, offsets in the comments): +0x18 is a MATRIX whose rotation part is five words, +0x44 the PS1 address of a
  * 12-byte table entry (Model_table_entry on the model at +0x14) that receives eight colour words picked by the byte at +3. */
@@ -729,10 +729,10 @@ void Stg_tile_cube_init(StgRec *arg0);
 void Stg_tile_cube_wait_event_set(StgRec *arg0);
 void Stg_idle_tile_cube_5(StgRec *arg0);
 void Stg_idle_tile_cube_6(StgRec *arg0);
-extern u32 D_80137644[];
+extern u32 St05_hit_kind_7_model_handlers[];
 void St05_dispatch_hit_kind_7_model(ObjHdr *arg0);
 void St05_step_queue_hit_kind_7(StgRec *arg0);
-extern u32 D_8013764C[];
+extern u32 St05_scaled_model_handlers[];
 void St05_dispatch_scaled_model_on_signal(ObjHdr *arg0);
 extern u8 D_80137FA0[];
 extern u16 D_80137FB0;
@@ -752,8 +752,8 @@ typedef struct {
     u32 f48;      /* 0x48 */
 } St05Fx;
 PS1_LAYOUT(St05Fx, 0x4C);
-extern u32 D_80137658[];
-/* Runs the kind handler D_80137658[+8] after func_80051B68(rec, 7, 0, 0), then starts the effect func_800341BC at the record's +0x38 position lowered by
+extern u32 St05_event_object_handlers[];
+/* Runs the kind handler St05_event_object_handlers[+8] after func_80051B68(rec, 7, 0, 0), then starts the effect func_800341BC at the record's +0x38 position lowered by
  * 0x50 (a local copy), owner id +1, handle word +0x48, which it clears afterwards. */
 void Stg_step_and_queue_near_entry(ObjHdr *h);
 typedef struct {
@@ -793,22 +793,22 @@ s32 Stg_selected_react(StgRec *);
 /* A stage object's hit test: when Stg_player_in_reach reports the player (D_800B51B0) in reach, Stg_selected_react may advance the state (+8); then the word at +0x48 with bit 29 set
  * sets the mode +9 = 3 and +0xA = 0 and advances +8, and with bit 31 set (a negative word) the mode +9 = 3, +0xA = 0x1E, bit 3 of +0xC and advances +8. */
 void Stg_event_object_wait_trigger(StgRec *arg0);
-extern u32 D_80137664[];
+extern u32 St05_event_object_mode_handlers[];
 void Stg_event_object_run(StgRec *arg0);
 void Stg_flag_681_set(u8 arg0, u8 arg1);
-extern u32 D_80137690[];
+extern u32 St05_award_a_handlers[];
 void Stg_award_a_run(ObjHdr *arg0);
 extern u8 D_801376B4[];
 /* Sets up the record like Stg_event_object_init (bits 1 and 2 of the first byte, the bank wrapper on +3, the identity matrix turned about Y by +0xF, the colour 0x808080, the table at
  * +0x10, the counter +8 up by one), but first, when +3 is zero, moves the halfword +0x3E into the word +0x44 and clears it. */
 void Stg_award_a_init(StgRec *arg0);
 #undef ORB
-extern u32 D_8013769C[];
-/* The twin of Stg_step_and_queue_near_entry for the stage object whose kind is the byte +3: runs the handler D_8013769C[+3], then, unless the kind is 2, func_80051B68(rec, 7, 0, 0) and starts the effect
+extern u32 St05_award_a_subtype_handlers[];
+/* The twin of Stg_step_and_queue_near_entry for the stage object whose kind is the byte +3: runs the handler St05_award_a_subtype_handlers[+3], then, unless the kind is 2, func_80051B68(rec, 7, 0, 0) and starts the effect
  * func_800341BC at the record's +0x38 position lowered by 0x2D (a local copy), owner id +1, handle word +0x48, which it clears afterwards. */
 void Stg_award_a_update(StgRec *arg0);
 void Stg_award_a_end(StgRec *arg0);
-extern u32 D_801376A8[];
+extern u32 St05_award_a_mode_handlers[];
 void Stg_award_a_state_run(StgRec *arg0);
 s32 Stg_award_a_ready(StgRec *);
 void Stg_award_a_part_spawn(StgRec *);
@@ -816,13 +816,13 @@ void Stg_award_a_part_spawn(StgRec *);
  * set picks mode 2 when Stg_award_a_ready says so, else Stg_award_a_part_spawn and the effect 0x13D at the position (+0x38); a negative word sets mode 0 and advances +8. */
 void Stg_award_a_wait(StgRec *arg0);
 void Stg_award_b_end(StgRec *arg0);
-extern u32 D_80137744[];
+extern u32 St05_route_group_handlers[];
 void Stg_stage_slots_run(ObjHdr *arg0);
 void Stg_idle_route_group_3(StgRec *arg0);
 extern u32 D_80137754[];
 void Stg_run_state_clear_f48(ObjHdr *h);
 void St05_step_actor_flag_670_wait(StgRec *arg0);
-extern u32 D_801378A0[];
+extern u32 St05_tossed_interaction_object_handlers[];
 void St05_dispatch_tossed_interaction_object(ObjHdr *arg0);
 void St05_wait_object_interaction_target(StgRec *arg0);
 /* Switch on f09 (+9), pl = D_800B51B0 as PL_WORK. Case 0, when func_80042238(pl) is nonzero, pl

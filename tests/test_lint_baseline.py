@@ -503,3 +503,177 @@ def test_an_extentlint_hit_counts_after_an_edit_and_its_restore(repo):
     head = commit(repo, named, "[sym] st05: name it")
     r = py(repo, "extentlint.py", "--range", base, head)
     assert r.returncode == 1 and "BASELINE" not in r.stdout, r.stdout + r.stderr
+
+
+# --- GB-Q1 (user 2026-11-30, option (a)): a give-back that exactly undoes an earlier proved rename of the same walk ----------------
+
+CALLEE_SYMS = "Stg_step_helper = 0x8002F9C4;\n"
+NAMED_CALLEE = SRC.replace("func_8002F9C4", "Stg_step_helper")
+
+
+def callee_rename(repo):
+    """A [sym] rename of the callee (its symbol row moves with it): proved rename-only on its own."""
+    return commit(repo, {UNIT: NAMED_CALLEE, SYMS: CALLEE_SYMS}, "[sym] st05: name the callee")
+
+
+def callee_give_back(repo, src=SRC):
+    """The rename's revert: the callee's default spelling back, a give-back step_map refuses on its own."""
+    return commit(repo, {UNIT: src, SYMS: "func_8002F9C4 = 0x8002F9C4;\n"}, "[sym] st05: revert the callee name to a proposal")
+
+
+def a_comment(repo):
+    """A comment inside the body, on a line of its own code (no line moves): no token step, but devicelint --range lints the
+    function again."""
+    return commit(repo, {UNIT: (repo / UNIT).read_text().replace("    a->f56 = g[0];", "    a->f56 = g[0]; /* why */")},
+                  "a comment")
+
+
+def test_a_net_zero_rename_give_back_pair_is_proved(repo):
+    repo, base = repo
+    write_baseline(repo, base, "devicelint")
+    callee_rename(repo)
+    callee_give_back(repo)
+    head = a_comment(repo)
+    r = devicelint(repo, base, head)
+    assert r.returncode == 0 and "BASELINE (bl-devicelint-ovl.st05-func_80101000-1)" in r.stdout, r.stdout + r.stderr
+    assert "devicelint --range: 0 finding(s), 1 baseline finding(s) skipped" in r.stderr
+
+
+def test_a_lone_give_back_counts(repo):
+    """m7-lintbase1fix #1 stays: a give-back with no earlier proved rename it undoes in the walk is refused."""
+    repo, _ = repo
+    base = commit(repo, {UNIT: NAMED_CALLEE, SYMS: CALLEE_SYMS}, "base with the callee named")
+    write_baseline(repo, base, "devicelint")
+    assert len(lint_accepted.Baseline(root=str(repo)).entries()) == 1
+    callee_give_back(repo)
+    head = a_comment(repo)
+    r = devicelint(repo, base, head)
+    assert r.returncode == 1 and "BASELINE" not in r.stdout, r.stdout + r.stderr
+
+
+@pytest.mark.parametrize("undo", ["another target", "extra token"])
+def test_a_partial_undo_counts(repo, undo):
+    """A give-back to another default spelling, or one with a token changed besides, is no exact undo."""
+    repo, base = repo
+    write_baseline(repo, base, "devicelint")
+    callee_rename(repo)
+    if undo == "another target":
+        commit(repo, {UNIT: NAMED_CALLEE.replace("Stg_step_helper", "func_8002FA00"), SYMS: "func_8002FA00 = 0x8002F9C4;\n"},
+               "[sym] st05: give the callee another default name")
+    else:
+        callee_give_back(repo, SRC.replace("a->f03 == 2", "a->f03 == 3"))
+    head = a_comment(repo)
+    r = devicelint(repo, base, head)
+    assert r.returncode == 1 and "BASELINE" not in r.stdout, r.stdout + r.stderr
+
+
+def test_a_rename_give_back_re_rename_is_proved(repo):
+    """The st05 Title_init_object_tables shape (namepass11, its give-back 8be856746e, the re-apply c48005908c)."""
+    repo, base = repo
+    write_baseline(repo, base, "devicelint")
+    callee_rename(repo)
+    callee_give_back(repo)
+    head = callee_rename(repo)
+    r = devicelint(repo, base, head)
+    assert r.returncode == 0 and "BASELINE (bl-devicelint-ovl.st05-func_80101000-1)" in r.stdout, r.stdout + r.stderr
+    assert ": func_80101000: [D7 early-address]" in r.stdout
+    assert "devicelint --range: 0 finding(s), 1 baseline finding(s) skipped" in r.stderr
+
+
+def test_a_give_back_does_not_undo_an_unproved_edit(repo):
+    """Failing control for the pairing: an edit then its restore stays two unproved steps (the restore pairs only with a proved
+    rename)."""
+    repo, base = repo
+    write_baseline(repo, base, "devicelint")
+    commit(repo, {UNIT: SRC.replace("a->f03 == 2", "a->f03 == 3")}, "edit")
+    commit(repo, {UNIT: SRC}, "restore")
+    head = a_comment(repo)
+    r = devicelint(repo, base, head)
+    assert r.returncode == 1 and "BASELINE" not in r.stdout, r.stdout + r.stderr
+
+
+# --- t657 (namepass11fix6): a staged `git merge --no-ff --no-commit` (the merge gate, tools/orch/mergetip.sh) gets the committed
+# merge's verdict: HEAD is the target, the branch's commits are reachable only from MERGE_HEAD ------------------------------------
+
+GIT_ID = ("-c", "user.name=t", "-c", "user.email=t@t")
+OTHER_FUNC = "\n\nvoid func_80101100(StgRec *a) {\n    a->f03 = 1;\n}\n"
+
+
+def tree_check(repo, monkeypatch):
+    """The whole-tree check's baseline step on the working tree (`fakematch.py --check` with no range: `devicelint.report` with no
+    head): (counted findings, skipped) of the function's D7 findings."""
+    import devicelint
+    monkeypatch.chdir(repo)
+    text = (repo / UNIT).read_text()
+    hits = [h for h in devicelint.lint_source(None, text, str(repo / "include")) if h[2] == "D7"]
+    assert hits, text
+    b = lint_accepted.Baseline(root=str(repo))
+    counted = [h for h in hits if not devicelint.report(UNIT, h, text, lint_accepted.Accepted(root=str(repo)), b, None)]
+    return len(counted), b.skipped
+
+
+def staged_merge(repo, lane_edit=None, target_edit=None):
+    """The baseline on the target branch, the callee's proved [sym] rename (plus `lane_edit`) on a lane branch, the target moved on
+    (`target_edit` of UNIT, else another file), then the lane merged into the target with `--no-ff --no-commit`."""
+    repo, base = repo
+    write_baseline(repo, base, "devicelint")
+    commit(repo, {}, "record the baseline")
+    target = run(repo, "git", "rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
+    run(repo, "git", "checkout", "-q", "-b", "lane")
+    callee_rename(repo)
+    if lane_edit:
+        commit(repo, {UNIT: lane_edit((repo / UNIT).read_text())}, "an edit on the lane")
+    run(repo, "git", "checkout", "-q", target)
+    commit(repo, {UNIT: target_edit(SRC)} if target_edit else {"other.txt": "target\n"}, "the target moves on")
+    run(repo, "git", *GIT_ID, "merge", "--no-ff", "--no-commit", "lane")
+    assert run(repo, "git", "rev-parse", "-q", "--verify", "MERGE_HEAD").returncode == 0
+    return repo, base
+
+
+@pytest.mark.parametrize("target_edit", [None, lambda s: s + OTHER_FUNC], ids=["target-other-file", "target-other-function"])
+def test_a_staged_merge_of_a_proved_callee_rename_skips_the_finding(repo, monkeypatch, target_edit):
+    """t657: the lane's [sym] callee rename is proved from MERGE_HEAD (the working tree's definition is MERGE_HEAD's exactly, not
+    HEAD's); the committed merge gives the same verdict."""
+    repo, base = staged_merge(repo, target_edit=target_edit)
+    assert "Stg_step_helper" in (repo / UNIT).read_text() and (target_edit is None) == ("func_80101100" not in (repo / UNIT).read_text())
+    assert tree_check(repo, monkeypatch) == (0, 1)
+    run(repo, "git", *GIT_ID, "commit", "-q", "--no-edit")
+    r = devicelint(repo, base, "HEAD")
+    assert r.returncode == 0 and "BASELINE (bl-devicelint-ovl.st05-func_80101000-1)" in r.stdout, r.stdout + r.stderr
+
+
+def test_a_staged_merge_with_a_lane_body_edit_counts(repo, monkeypatch):
+    """Control: the lane renames the callee and edits a body token: MERGE_HEAD's walk holds an unproved step, the finding counts
+    (and counts in the committed merge too)."""
+    repo, base = staged_merge(repo, lane_edit=lambda s: s.replace("a->f03 == 2", "a->f03 == 3"))
+    assert tree_check(repo, monkeypatch) == (1, 0)
+    run(repo, "git", *GIT_ID, "commit", "-q", "--no-edit")
+    r = devicelint(repo, base, "HEAD")
+    assert r.returncode == 1 and "BASELINE" not in r.stdout, r.stdout + r.stderr
+
+
+def test_a_working_tree_edit_on_a_staged_merge_counts(repo, monkeypatch):
+    """Control: an edit of the staged merge's working tree: the definition is neither HEAD's nor MERGE_HEAD's, no proof."""
+    repo, _ = staged_merge(repo)
+    (repo / UNIT).write_text((repo / UNIT).read_text().replace("a->f03 == 2", "a->f03 == 3"))
+    assert tree_check(repo, monkeypatch) == (1, 0)
+
+
+def test_a_staged_merge_of_a_body_both_sides_changed_counts(repo, monkeypatch):
+    """Control: the target edits the body too (apart from the lane's rename lines): the merged definition is neither parent's."""
+    repo, _ = staged_merge(repo, target_edit=lambda s: s.replace("(u8 *)a + 0x348", "(u8 *)a + 0x34C"))
+    text = (repo / UNIT).read_text()
+    assert "Stg_step_helper" in text and "0x34C" in text and "<<<<" not in text
+    assert tree_check(repo, monkeypatch) == (1, 0)
+    run(repo, "git", "merge", "--abort")
+
+
+def test_a_working_tree_outside_a_merge_still_needs_heads_definition(repo, monkeypatch):
+    """Control: no merge in progress: a working tree holding a later commit's definition (the lane's rename, checkout at the
+    baseline commit) is not followed from any other commit."""
+    repo, base = repo
+    write_baseline(repo, base, "devicelint")
+    commit(repo, {}, "record the baseline")
+    (repo / UNIT).write_text(NAMED_CALLEE)
+    (repo / SYMS).write_text(CALLEE_SYMS)
+    assert tree_check(repo, monkeypatch) == (1, 0)

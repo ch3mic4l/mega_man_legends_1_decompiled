@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, the constants and the expected stores of the truth table (written from the asm's description, no bytes read from the disc or the EXE). */
 /* Equivalence test of the FUNCTIONAL `Stg_landing_sequence_step` of the st05 overlay (src/ovl/st05/text_8011A194.c; the C symbol of the PC build is st05__Stg_landing_sequence_step; m7-card-t9zl): entry 3 of the mode table
- * D_80131988, the state machine of a stage object by its byte f09. The expectation comes from the original asm (Stg_landing_sequence_step.s of the matching build's split), read instruction by instruction: the
+ * St05_attack_actor_shadow_handlers, the state machine of a stage object by its byte f09. The expectation comes from the original asm (Stg_landing_sequence_step.s of the matching build's split), read instruction by instruction: the
  * state f09 (unsigned byte) is looked up in a table of eight (8 or more: nothing happens); s1 = the record + 0x440 (the flag halfword at +0, the halfword counter at +4); the states:
  *
  *   0       nothing

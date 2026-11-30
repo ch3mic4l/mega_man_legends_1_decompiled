@@ -7,7 +7,7 @@
  *       fx = func_80031618() (the pool allocator: a double here); when fx != NULL: fx[0] = 5, fx[2] = 0x80, fx[3] = 0x40, fx[0xD] = g[0x52] & 3, and the halfwords
  *       fx+0x38 / 0x3A / 0x3C = (halfword h + s * 8 + 0x180 / 0x182 / 0x184) + (halfword g+0x38 / 0x3A / 0x3C, the copied bytes);
  *     always, last, on every path of state 0: g[0x4C] = (u16)g[0x4C] - 1 (a halfword store);
- *   - state 1: func_8005D6E8(h) (the effect-set starter: a double), then Fade_start_task(0xE) (a double), then h[0x0A] += 1 (after the calls);
+ *   - state 1: Hud_row_remove_object(h) (the HUD-row removal: a double), then Fade_start_task(0xE) (a double), then h[0x0A] += 1 (after the calls);
  *   - state 2: when the signed halfword D_80098A72 == 0: h[0x00] &= 0xFD, then h[0x0A] += 1;
  *   - state 3: Fade_start_task(6), then h[0x0A] += 1 (after the call);
  *   - state 4: when D_80098A72 == 0: h[0x08] = 2.
@@ -237,7 +237,7 @@ static int run_case(const char *what, const In *in, unsigned seen[NFLAW + 2]) {
     ft_hook_debris = NULL;
     ft_gen_hook = NULL;
 
-    /* the hooks logged the record at oo = 0 relative to obj_host: the model logs at its own offset, so compare the logs with the arg of an effect-set starter made relative */
+    /* the hooks logged the record at oo = 0 relative to obj_host: the model logs at its own offset, so compare the logs with the arg of the HUD-row removal made relative */
     for (i = 0; i < (u32)want.n; i++)
         if (want.ev[i].kind == K_5D6E8)
             want.ev[i].arg = oo;
@@ -272,7 +272,7 @@ static int run_case(const char *what, const In *in, unsigned seen[NFLAW + 2]) {
 
 /* literal rows, written by hand from the description above. In state 0 the table entry picked is (g52 & 7), its index byte is `s`, its bytes e+2..e+9 are `bytes`, and the three
  * halfwords at h + s * 8 + 0x180 are `sv`; the expected values are worked out by hand (halfwords are little-endian pairs of the copied bytes). `nev` and `ev` are the expected calls:
- * 'a' the allocator, 'e' the effect-set starter, 'E' Fade_start_task(0xE), '6' Fade_start_task(6). */
+ * 'a' the allocator, 'e' the HUD-row removal (Hud_row_remove_object), 'E' Fade_start_task(0xE), '6' Fade_start_task(6). */
 typedef struct {
     u8 st, b00, b08, g52, slot, fxslot, fxnull;
     u16 g4C, d98;
@@ -299,7 +299,7 @@ static const Lit lits[] = {
     {0, 0x11, 0x22, 0xFF, 1, 2, 0, 0x8000, 0, 0, {0xF1, 0xF2, 0xF3, 0xF4, 0xF5, 0xF6, 0xF7, 0xF8}, {0x0000, 0x0001, 0x8000}, 0, 0x11, 0x22, 0x7FFF, 1, 3, {0xF2F1, 0xF4F4, 0x76F5}, "a"},
     /* state 0, count 0x0100: nonzero, so no state step; the pick runs; the count borrows across the byte: 0x00FF; entry 4, index 1 */
     {0, 0x11, 0x22, 0x04, 0, 0, 0, 0x0100, 0, 1, {0xAA, 0xBB, 0xCC, 0xDD, 0xEE, 0xFF, 0x11, 0x22}, {0x1234, 0x5678, 0x9ABC}, 0, 0x11, 0x22, 0x00FF, 1, 0, {0xCDDE, 0x3444, 0x9AAA}, "a"},
-    /* state 1: the effect-set starter, Fade_start_task(0xE), then the state byte 2 */
+    /* state 1: the HUD-row removal, Fade_start_task(0xE), then the state byte 2 */
     {1, 0x11, 0x22, 0, 0, 0, 0, 0x1234, 0, 0, {0, 0, 0, 0, 0, 0, 0, 0}, {0, 0, 0}, 2, 0x11, 0x22, 0x1234, 0, 0, {0, 0, 0}, "eE"},
     /* state 2, D_80098A72 == 0: f00 clears bit 0x02, the state byte 3 */
     {2, 0xFF, 0x22, 0, 0, 0, 0, 0x1234, 0, 0, {0, 0, 0, 0, 0, 0, 0, 0}, {0, 0, 0}, 3, 0xFD, 0x22, 0x1234, 0, 0, {0, 0, 0}, ""},

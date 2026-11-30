@@ -43,13 +43,13 @@ typedef struct {
 } Vec3i;
 
 typedef void TransFn(u8 *rec);
-extern u32 D_8008A778[]; /* per transition kind (byte +4 of the record): PS1 code address of its handler */
+extern u32 Scene_door_phase_handlers[]; /* per door phase (byte +4 of the record): PS1 code address of its handler (Scene_door_phase0..2) */
 
 /* Dispatches the current phase of the door transition. The scene
  * transition loop passes D_800C4C48, and its phase byte selects the
- * handler in D_8008A778. */
+ * handler in Scene_door_phase_handlers. */
 void Scene_door_dispatch(u8 *scene) {
-    PS1_FN(TransFn, D_8008A778[scene[4]])(scene);  /* PS1-layout: the phase byte +4 */
+    PS1_FN(TransFn, Scene_door_phase_handlers[scene[4]])(scene);  /* PS1-layout: the phase byte +4 */
 }
 
 /* The request record at D_800C3558 (0x1A bytes; the spawn record of game_800155A4.c reads the same bytes). */
@@ -231,11 +231,11 @@ void Scene_door_phase2(u8 *scene) {
     scene[0] = 0; /* PS1-layout */
 }
 
-extern u8 D_8008AA04[]; /* per stage number: the frame count that step 3 of the fade waits for */
+extern u8 Scene_door_fade_wait_frames[]; /* per stage number: the frame count that step 3 of the fade waits for */
 extern u16 D_800C0F96[]; /* a row of Game_work: set from the player's halfword +0x124 while the fade runs, cleared when it is over */
 
 /* Step 3 / 11 of Scene_door_phase1 (the record's byte +0xA is its own step; the word +0x10 is a frame counter that another routine counts up): clears D_800C0F96, then
- * step 0 reads the number of frames to wait from D_8008AA04 by the stage number into byte +0xB, sets 0x20 in the player's byte +0xBD and goes to step 1; step 1 copies
+ * step 0 reads the number of frames to wait from Scene_door_fade_wait_frames by the stage number into byte +0xB, sets 0x20 in the player's byte +0xBD and goes to step 1; step 1 copies
  * the player's halfword +0x124 to D_800C0F96 and finishes once the counter is 0x25 or more; steps 2 and 3 are the same with the wait taken from byte +0xB (step 2 sets
  * the +0xBD bit and goes on to 3, step 3 finishes once byte +0xB is below the counter). Finishing moves the record to the next step of Scene_door_phase1 and its step
  * +0xA on, clears D_800C0F96 again, and replaces the +0xBD bit 0x20 by 0x40. */
@@ -247,7 +247,7 @@ void Scene_door_wait_fade(u8 *rec) {
     D_800C0F96[0] = 0;
     switch (rec[0xA]) {  /* PS1-layout: the record's step +0xA */
     case 0:
-        rec[0xB] = D_8008AA04[Game_stage[0]];  /* PS1-layout */
+        rec[0xB] = Scene_door_fade_wait_frames[Game_stage[0]];  /* PS1-layout */
         ((PL_WORK *)D_800B51B0)->fBD |= 0x20;
         rec[0xA] = rec[0xA] + 1;  /* PS1-layout */
         /* fallthrough */
@@ -5281,11 +5281,11 @@ s32 Moji_cmd_93_sub(MojiSlot *slot) {
     return 0;
 }
 
-extern u32 D_8008AB08[]; /* the step-by-n draw handlers (Moji_draw_skip3 ...), indexed by the sub-opcode kept at +0x7C */
+extern u32 Moji_sub_93_draw_handlers[]; /* the step-by-n draw handlers (Moji_draw_skip3 ...), indexed by the sub-opcode kept at +0x7C */
 
-/* A MojiDrawFn: calls the handler D_8008AB08 holds for the sub-opcode Moji_cmd_93_sub kept in +0x7C. */
+/* A MojiDrawFn: calls the handler Moji_sub_93_draw_handlers holds for the sub-opcode Moji_cmd_93_sub kept in +0x7C. */
 void Moji_draw_93_sub(MojiSlot *slot) {
-    PS1_FN(MojiDrawFn, D_8008AB08[slot->endIdx])(slot);
+    PS1_FN(MojiDrawFn, Moji_sub_93_draw_handlers[slot->endIdx])(slot);
 }
 
 /* A MojiCmdFn: sets flag bits 0x08000000 and steps the parse position by 1. */
@@ -6348,7 +6348,7 @@ none_left:
 extern u8 Sce_flag[];
 extern u16 D_80097F64[]; /* per list (D_80098850): the scene flag of the list's first "seen" bit; its "known" bits start 0x80 flags below */
 extern u8 D_80097F68[];  /* per list: the number of entries */
-extern u16 D_8008FD3C[]; /* per index: a price */
+extern u16 Moji_price_table[]; /* per index: a price */
 
 /* A MojiCmdFn (opcodes 0xB8, 0xBE): lists the entries of list D_80098850 into D_800BE2F8 (count D_800989A8) by their scene-flag
  * "seen"/"known" bits (both set when flag 0x2EE is set, else seen and not known), plus list 1's extra entries; then steps the parse
@@ -6374,16 +6374,16 @@ s32 Moji_cmd_B8_answer_list_build(MojiSlot *slot) {
     known = PS1_A(Sce_flag) + ((s32)(first - 0x80) >> 3);
     h = (s16)D_800B5260[0];
     if (h >= 0xA0) {
-        D_8008FD3C[0x23] = D_8008FD3C[0x84];
+        Moji_price_table[0x23] = Moji_price_table[0x84];
     } else {
         /* PS1-layout: a gauge maximum far below 0xA0 indexes below the table (h = -32768: entry -1925) */
-        D_8008FD3C[0x23] = *PS1_P(u16, PS1_A(D_8008FD3C) + (u32)(0x85 - (0xA0 - h) / 16) * 2);
+        Moji_price_table[0x23] = *PS1_P(u16, PS1_A(Moji_price_table) + (u32)(0x85 - (0xA0 - h) / 16) * 2);
     }
     c = D_800C1B8D[0];
     if (c >= 0x12) {
-        D_8008FD3C[0x25] = D_8008FD3C[0x93];
+        Moji_price_table[0x25] = Moji_price_table[0x93];
     } else {
-        D_8008FD3C[0x25] = D_8008FD3C[0x82 + c];
+        Moji_price_table[0x25] = Moji_price_table[0x82 + c];
     }
     for (i = 0; i < D_80097F68[D_80098850]; i++) {
         if (Sce_flag_test(0x2EE) == 0) {
@@ -6530,14 +6530,14 @@ s32 Moji_cmd_BB_request_text_if_var(MojiSlot *slot) {
     return 1;
 }
 
-extern u8 D_80098930, D_80098B6C; /* in the $gp window */
+extern u8 Moji_price_item, D_80098B6C; /* in the $gp window */
 
 /* Parser opcode 0xBC selects a shop price from the current list entry
  * and the script operand. If scene flag 0x2EE is clear, tries to pay
  * the price. Records success for the script and consumes two bytes. */
 s32 Moji_cmd_BC_try_pay_list_price(MojiSlot *slot) {
-    D_80098930 = D_800BE2F8[D_8009899C + slot->b71] + PS1_P(u8, slot->w6C)[1];
-    if (Sce_flag_test(0x2EE) == 0 && Game_zenny_cannot_pay(-D_8008FD3C[D_80098930]) != 0) {
+    Moji_price_item = D_800BE2F8[D_8009899C + slot->b71] + PS1_P(u8, slot->w6C)[1];
+    if (Sce_flag_test(0x2EE) == 0 && Game_zenny_cannot_pay(-Moji_price_table[Moji_price_item]) != 0) {
         D_80098B6C = 1;
     } else {
         D_80098B6C = 0;
@@ -6546,32 +6546,32 @@ s32 Moji_cmd_BC_try_pay_list_price(MojiSlot *slot) {
     return 1;
 }
 
-/* Moji command 0xBD applies the shop price for the item D_80098930: with the flag 0x2EE the price is paid back a quarter (Zenny added) and sound and Buster_levels_rebuild follow; otherwise the price is taken and the item takes
+/* Moji command 0xBD applies the shop price for the item Moji_price_item: with the flag 0x2EE the price is paid back a quarter (Zenny added) and sound and Buster_levels_rebuild follow; otherwise the price is taken and the item takes
  * effect: 0x23 raises the life gauge maximum by 0x10 and charges it, 0x24 sets the counts D_800C1B8C/8D to 3, 0x25 raises both by one; then sound 0x500 | item. Steps the parse position. Returns 1. */
 s32 Moji_cmd_BD_apply_shop_price(MojiSlot *slot) {
     s32 life_max;
     s32 new_count;
 
     if (Sce_flag_test(0x2EE) != 0) {
-        Game_zenny_add(D_8008FD3C[D_80098930] >> 2, 0, 0);
-        Sce_flag_clear(D_80098930 | 0x500);
+        Game_zenny_add(Moji_price_table[Moji_price_item] >> 2, 0, 0);
+        Sce_flag_clear(Moji_price_item | 0x500);
         Buster_levels_rebuild();
     } else {
-        Game_zenny_add(-D_8008FD3C[D_80098930], 0, 0);
-        if (D_80098930 == 0x23) {
+        Game_zenny_add(-Moji_price_table[Moji_price_item], 0, 0);
+        if (Moji_price_item == 0x23) {
             life_max = PS1_RAM_REF(u16, D_800B5260[0]) + 0x10;
             (PS1_P(PL_WORK, PS1_A(D_800B51B0)))->fB0 = life_max; /* codegen: the store through the record is an absolute address as in the original; PS1_RAM_REF(u16, D_800B5260[0]) here keeps the array's address in a register (5 differing lines) */
             PS1_RAM_REF(s16, D_800B521E[0]) = life_max;
             Player_life_charge(1);
-        } else if (D_80098930 == 0x24) {
+        } else if (Moji_price_item == 0x24) {
             D_800C1B8C[0] = 3;
             D_800C1B8D[0] = 3;
-        } else if (D_80098930 == 0x25) {
+        } else if (Moji_price_item == 0x25) {
             new_count = D_800C1B8D[0] + 1;
             D_800C1B8D[0] = new_count;
             D_800C1B8C[0] = new_count;
         }
-        func_8001DA8C(D_80098930 | 0x500);
+        func_8001DA8C(Moji_price_item | 0x500);
     }
     slot->w6C++;
     return 1;
@@ -6634,39 +6634,39 @@ void Moji_draw_skip_element(MojiSlot *slot) {
     slot->draw = PS1_A(next);
 }
 
-extern u16 D_8008FD7C[]; /* the second price table (D_80098850 set) */
+extern u16 Moji_price_table_2[]; /* the second price table (D_80098850 set) */
 
-/* Draw opcode 0xC0 writes the price of the answer D_800BE2F8[D_8009899C + the signed index b73 - 1] into the number field at the draw position + 1, from the table D_8008FD3C (D_8008FD7C when D_80098850 is
+/* Draw opcode 0xC0 writes the price of the answer D_800BE2F8[D_8009899C + the signed index b73 - 1] into the number field at the draw position + 1, from the table Moji_price_table (Moji_price_table_2 when D_80098850 is
  * set); with the flag 0x2EE the price is a quarter. Steps the draw position. The index may reach D_800BE2F7, the byte before the answer list, hence the signed byte. */
 void Moji_draw_C0_write_price(MojiSlot *slot) {
     if (Sce_flag_test(0x2EE) != 0) {
         if (D_80098850 == 0) {
-            Moji_write_number(0, D_8008FD3C[D_800BE2F8[D_8009899C + (s8)slot->b73 - 1]] >> 2, slot->draw + 1);
+            Moji_write_number(0, Moji_price_table[D_800BE2F8[D_8009899C + (s8)slot->b73 - 1]] >> 2, slot->draw + 1);
         } else {
-            Moji_write_number(0, D_8008FD7C[D_800BE2F8[D_8009899C + (s8)slot->b73 - 1]] >> 2, slot->draw + 1);
+            Moji_write_number(0, Moji_price_table_2[D_800BE2F8[D_8009899C + (s8)slot->b73 - 1]] >> 2, slot->draw + 1);
         }
     } else if (D_80098850 == 0) {
-        Moji_write_number(0, D_8008FD3C[D_800BE2F8[D_8009899C + (s8)slot->b73 - 1]], slot->draw + 1);
+        Moji_write_number(0, Moji_price_table[D_800BE2F8[D_8009899C + (s8)slot->b73 - 1]], slot->draw + 1);
     } else {
-        Moji_write_number(0, D_8008FD7C[D_800BE2F8[D_8009899C + (s8)slot->b73 - 1]], slot->draw + 1);
+        Moji_write_number(0, Moji_price_table_2[D_800BE2F8[D_8009899C + (s8)slot->b73 - 1]], slot->draw + 1);
     }
     slot->draw++;
 }
 
-extern s32 D_8008CBA4[]; /* per Moji_call_index: the PS1 address of a text */
+extern s32 Moji_call_texts[]; /* per Moji_call_index: the PS1 address of a text */
 
-/* Moji command 0xC1 is the parse-side twin of Moji_draw_C1_call: pushes the parse position + 1 on the slot's second stack (index hC0) and jumps the parse position to the entry of D_8008CBA4 that
+/* Moji command 0xC1 is the parse-side twin of Moji_draw_C1_call: pushes the parse position + 1 on the slot's second stack (index hC0) and jumps the parse position to the entry of Moji_call_texts that
  * Moji_call_index selects. Returns 1. */
 s32 Moji_cmd_C1_call(MojiSlot *slot) {
     slot->stack2[slot->hC0++] = slot->w6C + 1;
-    slot->w6C = D_8008CBA4[Moji_call_index];
+    slot->w6C = Moji_call_texts[Moji_call_index];
     return 1;
 }
 
-/* Pushes the draw position + 1 on the slot's stack (index hBE) and jumps the draw position to the entry of the table D_8008CBA4 that Moji_call_index selects. */
+/* Pushes the draw position + 1 on the slot's stack (index hBE) and jumps the draw position to the entry of the table Moji_call_texts that Moji_call_index selects. */
 void Moji_draw_C1_call(MojiSlot *slot) {
     slot->stack[slot->hBE++] = slot->draw + 1;
-    slot->draw = D_8008CBA4[Moji_call_index];
+    slot->draw = Moji_call_texts[Moji_call_index];
 }
 
 /* Parser opcode 0xC2 selects one of two message indices according to
@@ -6770,32 +6770,32 @@ s32 Moji_cmd_call_selected(MojiSlot *slot) {
     /* PS1-layout: the unchecked depth addresses words from +0x4C, including beyond stack2. */
     *PS1_P(s32, PS1_A(slot) + 0x4C + (u32)depth * 4) = (s32)((u32)slot->w6C + 1);
     func_8001DA8C(Moji_call_index | 0x500);
-    slot->w6C = D_8008CBA4[Moji_call_index];
+    slot->w6C = Moji_call_texts[Moji_call_index];
     return 1;
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_cmd_call_selected);
 #endif
 
-/* Pushes the draw position + 1 on the slot's stack (index hBE) and jumps the draw position to the entry of the table D_8008CBA4 that Moji_call_index selects. */
+/* Pushes the draw position + 1 on the slot's stack (index hBE) and jumps the draw position to the entry of the table Moji_call_texts that Moji_call_index selects. */
 void Moji_draw_C7_call(MojiSlot *slot) {
     slot->stack[slot->hBE++] = slot->draw + 1;
-    slot->draw = D_8008CBA4[Moji_call_index];
+    slot->draw = Moji_call_texts[Moji_call_index];
 }
 
-/* A MojiCmdFn, the call by index: [cmd, n]. Pushes the parse position + 2 on the slot's second stack (index hC0) and jumps the parse position to the entry n of the table D_8008CBA4.
+/* A MojiCmdFn, the call by index: [cmd, n]. Pushes the parse position + 2 on the slot's second stack (index hC0) and jumps the parse position to the entry n of the table Moji_call_texts.
  * Returns 1. */
 s32 Moji_cmd_D0_call(MojiSlot *slot) {
     slot->stack2[slot->hC0++] = slot->w6C + 2;
-    slot->w6C = D_8008CBA4[PS1_P(u8, slot->w6C)[1]];
+    slot->w6C = Moji_call_texts[PS1_P(u8, slot->w6C)[1]];
     return 1;
 }
 
 /* A MojiDrawFn, the draw-side twin of Moji_cmd_D0_call: pushes the draw position + 2 on the slot's stack (index hBE) and jumps the draw position to the entry n of the table
- * D_8008CBA4, n being the byte after the command. */
+ * Moji_call_texts, n being the byte after the command. */
 void Moji_draw_D0_call(MojiSlot *slot) {
     slot->stack[slot->hBE++] = slot->draw + 2;
-    slot->draw = D_8008CBA4[PS1_P(u8, slot->draw)[1]];
+    slot->draw = Moji_call_texts[PS1_P(u8, slot->draw)[1]];
 }
 
 extern s32 D_80098AF4;
@@ -6868,21 +6868,21 @@ s32 Moji_cmd_CA_flag_count_jump(MojiSlot *slot) {
     return 1;
 }
 
-extern u32 D_8008CE10[]; /* per answer: the PS1 address of a text */
+extern u32 Moji_answer_call_texts[]; /* per answer: the PS1 address of a text */
 
-/* A MojiCmdFn, the call by the cursor menu's answer: [cmd, n]. Like Moji_cmd_D0_call it pushes the parse position + 2 on the slot's second stack (index hC0), but the entry of the table D_8008CE10 it
+/* A MojiCmdFn, the call by the cursor menu's answer: [cmd, n]. Like Moji_cmd_D0_call it pushes the parse position + 2 on the slot's second stack (index hC0), but the entry of the table Moji_answer_call_texts it
  * jumps to is the one the answer D_800BE2F8[n] (a number of the list of the cursor menu) picks. Returns 1. */
 s32 Moji_cmd_C9_call_by_answer(MojiSlot *slot) {
     slot->stack2[slot->hC0++] = slot->w6C + 2;
-    slot->w6C = D_8008CE10[D_800BE2F8[PS1_P(u8, slot->w6C)[1]]];
+    slot->w6C = Moji_answer_call_texts[D_800BE2F8[PS1_P(u8, slot->w6C)[1]]];
     return 1;
 }
 
-/* A MojiDrawFn, the draw-side twin of Moji_cmd_C9_call_by_answer: pushes the draw position + 2 on the slot's stack (index hBE) and jumps the draw position to the entry of the table D_8008CE10
+/* A MojiDrawFn, the draw-side twin of Moji_cmd_C9_call_by_answer: pushes the draw position + 2 on the slot's stack (index hBE) and jumps the draw position to the entry of the table Moji_answer_call_texts
  * that the answer D_800BE2F8[n] picks, n being the byte after the command. */
 void Moji_draw_C9_call_by_answer(MojiSlot *slot) {
     slot->stack[slot->hBE++] = slot->draw + 2;
-    slot->draw = D_8008CE10[D_800BE2F8[PS1_P(u8, slot->draw)[1]]];
+    slot->draw = Moji_answer_call_texts[D_800BE2F8[PS1_P(u8, slot->draw)[1]]];
 }
 
 /* A MojiCmdFn (opcode 0xCB, index 0x47 of the command table, the entry after Moji_cmd_CA_flag_count_jump; a one-byte command): turns the choice number in the low byte of the window flags
@@ -7315,33 +7315,33 @@ s32 Moji_cmd_D8_layer(MojiSlot *slot) {
     return 1;
 }
 
-extern u32 D_8008BAA4[]; /* per flag number: the PS1 address of a text */
-extern u32 D_8008CE58[]; /* [0]: the text taken when the flag is not set (unsized: the original reaches it with lui/lw, not $gp) */
+extern u32 Moji_flag_set_call_texts[]; /* per flag number: the PS1 address of a text */
+extern u32 Moji_flag_clear_call_text[]; /* [0]: the text taken when the flag is not set (unsized: the original reaches it with lui/lw, not $gp) */
 
 /* A MojiCmdFn of opcode 0xDA (index 0xDA of the command table D_8008A91C): [cmd, flag low, flag high, ...]. Pushes the parse position + 3 on the slot's second stack (index hC0) and jumps: when the scene flag the two bytes name is set (Sce_flag_test) to the
- * entry of the table D_8008BAA4 that the flag number picks, else to the text D_8008CE58. Returns 1. Runs from the message engine; the draw-side twin is Moji_draw_DA_call_if_flag. The flag number is read from the two bytes twice, as the original does. */
+ * entry of the table Moji_flag_set_call_texts that the flag number picks, else to the text Moji_flag_clear_call_text. Returns 1. Runs from the message engine; the draw-side twin is Moji_draw_DA_call_if_flag. The flag number is read from the two bytes twice, as the original does. */
 s32 Moji_cmd_DA_call_if_flag(MojiSlot *slot) {
     slot->stack2[slot->hC0++] = slot->w6C + 3;
     /* `& 0xFFFF` kept: without it 1 differing line (formlint) */
     if (Sce_flag_test(Moji_read_u16(PS1_P(u8, slot->w6C + 1)) & 0xFFFF) != 0) {
         /* `& 0xFFFF` kept: without it 4 differing lines (160 -> 156 B) (formlint) */
-        slot->w6C = D_8008BAA4[Moji_read_u16(PS1_P(u8, slot->w6C + 1)) & 0xFFFF];
+        slot->w6C = Moji_flag_set_call_texts[Moji_read_u16(PS1_P(u8, slot->w6C + 1)) & 0xFFFF];
     } else {
-        slot->w6C = D_8008CE58[0];
+        slot->w6C = Moji_flag_clear_call_text[0];
     }
     return 1;
 }
 
 /* A MojiDrawFn of opcode 0xDA (the slot 0x8008AE2C of the draw table D_8008AAC4: (0x8008AE2C - 0x8008AAC4) / 4), the draw twin of Moji_cmd_DA_call_if_flag: pushes the draw position + 3 on the slot's stack (index hBE) and jumps: when the scene flag the two
- * bytes name is set (Sce_flag_test) to the entry of the table D_8008BAA4 that the flag number picks, else to the text D_8008CE58. */
+ * bytes name is set (Sce_flag_test) to the entry of the table Moji_flag_set_call_texts that the flag number picks, else to the text Moji_flag_clear_call_text. */
 void Moji_draw_DA_call_if_flag(MojiSlot *slot) {
     slot->stack[slot->hBE++] = slot->draw + 3;
     /* `& 0xFFFF` kept: without it 1 differing line (formlint) */
     if (Sce_flag_test(Moji_read_u16(PS1_P(u8, slot->draw + 1)) & 0xFFFF) != 0) {
         /* `& 0xFFFF` kept: without it 4 differing lines (156 -> 152 B) (formlint) */
-        slot->draw = D_8008BAA4[Moji_read_u16(PS1_P(u8, slot->draw + 1)) & 0xFFFF];
+        slot->draw = Moji_flag_set_call_texts[Moji_read_u16(PS1_P(u8, slot->draw + 1)) & 0xFFFF];
     } else {
-        slot->draw = D_8008CE58[0];
+        slot->draw = Moji_flag_clear_call_text[0];
     }
 }
 
@@ -7564,21 +7564,21 @@ s32 Moji_cmd_DC_list_choice_answer(MojiSlot *slot) {
 }
 
 extern s8 D_800BE2F7[]; /* the answer list D_800BE2F8 - 1: the index below is signed and may reach it */
-extern u32 D_8008CCA4[]; /* per answer: the PS1 address of a text */
+extern u32 Moji_list_answer_call_texts[]; /* per answer: the PS1 address of a text */
 
-/* A MojiCmdFn of opcode 0xE0 (command table slot 0x8008AC9C), a call picked by an answer of the list: pushes the parse position + 1 on the slot's second stack (index hC0) and jumps to the text of the table D_8008CCA4 that the list entry
+/* A MojiCmdFn of opcode 0xE0 (command table slot 0x8008AC9C), a call picked by an answer of the list: pushes the parse position + 1 on the slot's second stack (index hC0) and jumps to the text of the table Moji_list_answer_call_texts that the list entry
  * D_8009899C + (the signed byte b72) picks (the byte before D_800BE2F8 is addressable through the signed index). Returns 1. */
 s32 Moji_cmd_E0_call_by_list_answer(MojiSlot *slot) {
     slot->stack2[slot->hC0++] = slot->w6C + 1;
-    slot->w6C = D_8008CCA4[D_800BE2F7[D_8009899C + (s8)slot->b72]];
+    slot->w6C = Moji_list_answer_call_texts[D_800BE2F7[D_8009899C + (s8)slot->b72]];
     return 1;
 }
 
 /* A MojiDrawFn of opcode 0xE0 (draw table slot 0x8008AE44), the draw-side twin of Moji_cmd_E0_call_by_list_answer (START-CROSS path): pushes the draw position + 1 on the slot's stack (index hBE) and jumps the draw position to the text of the
- * table D_8008CCA4 that the list entry D_8009899C + (the signed byte b73) picks. */
+ * table Moji_list_answer_call_texts that the list entry D_8009899C + (the signed byte b73) picks. */
 void Moji_draw_E0_call_by_list_answer(MojiSlot *slot) {
     slot->stack[slot->hBE++] = slot->draw + 1;
-    slot->draw = D_8008CCA4[D_800BE2F7[D_8009899C + (s8)slot->b73]];
+    slot->draw = Moji_list_answer_call_texts[D_800BE2F7[D_8009899C + (s8)slot->b73]];
 }
 
 extern u32 D_8008CBA0[]; /* per list entry: the PS1 address of a text */
@@ -7800,7 +7800,7 @@ s32 Moji_cmd_E6_build_stock_choices(u8 *menu) {
     return 1;
 }
 
-extern u32 D_8008CE5C[]; /* per answer: the PS1 address of a text (the second list; the first is D_8008CE10) */
+extern u32 Moji_stock_choice_texts[]; /* per answer: the PS1 address of a text (the second list; the first is Moji_answer_call_texts) */
 extern s32 D_8008AF00[], D_800C1B38[];
 extern u8 D_800C1B7B[];
 
@@ -7819,7 +7819,7 @@ s32 Moji_cmd_E7_call_stock_choice(MojiSlot *slot) {
         Moji_write_number(0, (&PS1_RAM_REF(u8, D_800C1B7B[0]))[-(s32)stock_index] * stock_target - *(s32 *)(&PS1_RAM_REF(u8, D_800C1B7B[0]) - 0x1F - (s32)stock_index * 4), parse_pos + 7); /* PS1-layout: the words and bytes run downwards (signed index: stock_index is unsigned, and -stock_index would be a huge offset on the 64-bit host) */
     }
     slot->stack2[slot->hC0++] = slot->w6C + 2;
-    slot->w6C = D_8008CE5C[D_800BE2F8[choice_index]];
+    slot->w6C = Moji_stock_choice_texts[D_800BE2F8[choice_index]];
     return 1;
 }
 
@@ -7829,7 +7829,7 @@ void Moji_draw_E7_call_stock_choice(MojiSlot *slot) {
     s32 answer = PS1_P(u8, slot->draw)[1];
 
     slot->stack[slot->hBE++] = slot->draw + 2; /* codegen: slot->draw is reread after the hBE update; caching it in a local (u32 draw = slot->draw before the answer read, used for both) changes the code and shrinks the function from 80 to 76 B */
-    slot->draw = D_8008CE5C[D_800BE2F8[answer]];
+    slot->draw = Moji_stock_choice_texts[D_800BE2F8[answer]];
 }
 
 #ifdef NON_MATCHING
@@ -8668,7 +8668,7 @@ void Moji_start_row_message(s32 text_row, u32 mode, u32 value, s32 window) {
     }
 }
 
-/* Sets the byte Moji_call_index, the index into D_8008CBA4 of the text that the call opcodes (Moji_cmd_C1_call, Moji_draw_C1_call,
+/* Sets the byte Moji_call_index, the index into Moji_call_texts of the text that the call opcodes (Moji_cmd_C1_call, Moji_draw_C1_call,
  * Moji_draw_C7_call, Moji_cmd_call_selected) jump to. Start_down_menu_step and the st05 / st08 stage scripts set it before a message. */
 void Moji_set_call_index(s32 value) {
     Moji_call_index = value;
@@ -8916,13 +8916,13 @@ void Hud_step(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Hud_step);
 #endif
 
-extern u32 D_8008D7B4[]; /* handler table, indexed by the record's state byte (+4) (C1 code addresses) */
+extern u32 Hud_life_gauge_handlers[]; /* handler table, indexed by the record's state byte (+4) (C1 code addresses) */
 typedef void RecFn(u8 *);
 
 /* Dispatches the life gauge's update by the record's mode byte at +4.
  * The HUD frame update calls this when record 0's update bit is set. */
 void Hud_life_gauge_dispatch(u8 *gauge_record) {
-    PS1_FN(RecFn, D_8008D7B4[gauge_record[4]])(gauge_record); /* PS1-layout: gauge mode at +4 */
+    PS1_FN(RecFn, Hud_life_gauge_handlers[gauge_record[4]])(gauge_record); /* PS1-layout: gauge mode at +4 */
 }
 
 /* Idle timer of the actor record rec (menu cursor): while its flag byte +0xF is clear and its kind (+0xD) is 1 or 2, counts the frames (u16 at
@@ -8952,20 +8952,20 @@ void Hud_life_gauge_check_idle(u8 *rec) {
     }
 }
 
-/* Mode 1 of the life gauge's handler table D_8008D7B4 (Hud_life_gauge_dispatch): does nothing. */
+/* Mode 1 of the life gauge's handler table Hud_life_gauge_handlers (Hud_life_gauge_dispatch): does nothing. */
 void Hud_life_gauge_mode1_nop(u8 *rec) {
 }
 
-/* Mode 2 of the life gauge's handler table D_8008D7B4 (Hud_life_gauge_dispatch): does nothing. */
+/* Mode 2 of the life gauge's handler table Hud_life_gauge_handlers (Hud_life_gauge_dispatch): does nothing. */
 void Hud_life_gauge_mode2_nop(u8 *rec) {
 }
 
-extern u32 D_8008D7C0[]; /* handler table, indexed by the record's state byte (+4) (C1 code addresses) */
+extern u32 Hud_weapon_charge_handlers[]; /* handler table, indexed by the record's state byte (+4) (C1 code addresses) */
 
 /* Updates weapon charge from the HUD frame handler.
- * Byte +4 selects the update for HUD record 1 from D_8008D7C0. */
+ * Byte +4 selects the update for HUD record 1 from Hud_weapon_charge_handlers. */
 void Hud_weapon_charge_dispatch(u8 *gauge_record) {
-    PS1_FN(RecFn, D_8008D7C0[gauge_record[4]])(gauge_record); /* PS1-layout: HUD mode at +4. */
+    PS1_FN(RecFn, Hud_weapon_charge_handlers[gauge_record[4]])(gauge_record); /* PS1-layout: HUD mode at +4. */
 }
 
 extern s8 D_800B5321[]; /* Player_work + 0x171, the symbol the original reaches it by (lui-addressed, so []) */
@@ -9004,14 +9004,14 @@ void Weapon_refill_normal_row_one(u8 *gauge_record) {
 }
 
 typedef void HudRowFn(u8 *row);
-extern u32 D_8008D7C4[]; /* per kind (byte +4 of a HUD record): PS1 code address of its update routine; the table holds one entry (kind 0: Hud_row_update_nop), the data after it is another table */
+extern u32 Hud_row_handlers[]; /* per kind (byte +4 of a HUD record): PS1 code address of its update routine; the table holds one entry (kind 0: Hud_row_update_nop), the data after it is another table */
 
-/* The update of a HUD record (called by Hud_step for the records 2..4 with bit 0 of the first byte set): hands the record to the routine that its byte +4 names in D_8008D7C4 (only kind 0 exists). */
+/* The update of a HUD record (called by Hud_step for the records 2..4 with bit 0 of the first byte set): hands the record to the routine that its byte +4 names in Hud_row_handlers (only kind 0 exists). */
 void Hud_row_update(u8 *rec) {
-    PS1_FN(HudRowFn, D_8008D7C4[rec[4]])(rec); /* PS1-layout: the kind byte +4 */
+    PS1_FN(HudRowFn, Hud_row_handlers[rec[4]])(rec); /* PS1-layout: the kind byte +4 */
 }
 
-/* Does nothing (the entry of D_8008D7C4, called through HudRowFn with the record, which it ignores). */
+/* Does nothing (the entry of Hud_row_handlers, called through HudRowFn with the record, which it ignores). */
 void Hud_row_update_nop(u8 *unused_row) {
     (void)unused_row;
 }
@@ -9450,14 +9450,14 @@ found:
     D_800BBD78[0].row[i + 2].obj = PS1_A(obj);
 }
 
-/* Hud_row_remove_object (proposed). Finds the first active HUD row for the supplied object in slots 2..4.
+/* Finds the first active HUD row for the supplied object in slots 2..4.
  * Decrements its count and clears its 32-byte payload, keeping the object word. */
 /* The asm keeps the row offset (initially 0x48) and the count of examined rows
  * in separate registers; stop after three rows. The found label preserves its
  * out-of-loop clear. The seven registered ps1-split word clears (2026-11-19) and one
  * PS1_SET_HALF_PAIR (2026-11-08) preserve PS1 word widths and write declared fields on PC. */
 /* FAKEMATCH(ps1-split, edited body): seven registered ps1-split word clears (2026-11-19) and one PS1_SET_HALF_PAIR (2026-11-08); hand-written access-width casts refused 2026-11-19. */
-void func_8005D6E8(void *object) {
+void Hud_row_remove_object(void *object) {
     s32 row_index;
     u32 scanned;
     for (row_index = 2, scanned = 0; scanned < 3; row_index++, scanned++) {
@@ -10289,14 +10289,14 @@ s32 Start_step_menu_screen(void) {
     return PS1_FN(StateStepFn, D_8008DBB0[*(s8 *)D_800A38F0])(D_800A38F0); /* PS1-layout: the first byte of the word */
 }
 
-extern u32 D_8008CB94[]; /* PS1 address of the text the START screen shows (read whole) */
+extern u32 Start_menu_text[]; /* PS1 address of the text the START screen shows (read whole) */
 
 /* Open the START menu from entry 0 of D_8008DBB0. Close old
  * message windows, open the menu text in slot 0 and start the opening
  * effect. Draw the status strip and select menu state 1. */
 s32 Start_open_menu_screen(u32 *state_word) {
     Moji_work_stop_all();
-    func_8005382C(0, D_8008CB94[0], -1);
+    func_8005382C(0, Start_menu_text[0], -1);
     Screen_fx_start(0, 0x20006);
     Start_status_strip_draw();
     *state_word = 1;

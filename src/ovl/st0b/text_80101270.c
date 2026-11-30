@@ -108,7 +108,7 @@ extern u8 D_8011A248[];
 s32 Cd_is_reading(void);
 s32 Scene_check_skip_request(void);
 void func_8001E6C0(s32, s32, s32);
-void func_8001F1DC(void);
+void Scene_reset_script_counters(void);
 void Fade_start_task(u32);
 void Cd_enqueue_4_id(u32);
 void St0b_load_lake_stage_request(s8 arg0);
@@ -121,7 +121,7 @@ s32 func_80042238(u8 *);
  * of its f00 and sets mask 0x10 of fBD. Case 2 increments the player f09. Case 3 waits for
  * Cd_is_busy() to be 0, calls Scene_spawn_record on three entries of D_80119D14 (+0, +0x14, +0x28) and
  * Cd_enqueue_4_id(0x2000000C). Case 4 waits for Cd_is_reading() to be nonzero, calls
- * Fade_start_task(2) and func_8001F1DC() and re-points D_800BC7F0 and fA4 at D_80119E2C and
+ * Fade_start_task(2) and Scene_reset_script_counters() and re-points D_800BC7F0 and fA4 at D_80119E2C and
  * D_8011A248. Cases 0 to 4 end by incrementing f05. Case 5 waits for D_80098A72 to be 0, then
  * clears f05, f06 and f07, masks state with 1 and increments f04. After the switch it sets mask
  * 0x01 of state when Scene_check_skip_request() is nonzero and calls Camera_step_scene_script and Scene_step_script_record. */
@@ -166,7 +166,7 @@ void St0b_step_lake_scene_intro(StgRec *r) {
     case 4:
         if (Cd_is_reading() != 0) {
             Fade_start_task(2);
-            func_8001F1DC();
+            Scene_reset_script_counters();
             D_800BC7F0 = PS1_A(D_80119E2C);
             ((StgHdlRec *)r)->fA4 = PS1_A(D_8011A248); /* PS1-layout */
             r->f05++;

@@ -73,7 +73,7 @@ s32 Cd_is_reading(void);
 s32 Scene_check_skip_request(void);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
-void func_8001F1DC(void);
+void Scene_reset_script_counters(void);
 extern u32 D_800BC7F0;
 extern u8 D_80115044[];
 extern u8 D_80115470[];
@@ -3122,7 +3122,7 @@ void St0a_woods_boss_step_pick_side_anim(StgRec *r) {
     }
 }
 
-void func_8005D6E8(StgRec *);
+void Hud_row_remove_object(void *);
 extern s16 D_80116290[];
 extern s16 D_80116292[];
 
@@ -3148,7 +3148,7 @@ PS1_LAYOUT(StgRecD440, 0xF8);
  * D_80116290[f0B * 4], D_80116292[f0B * 4], 0)) is given to an effect record asked from func_80031618 (when it gets one: kind 5, f2 0x80, f3 0x41, f0C 1, f0D 0, f38 = pos68); in any case f6 counts to 8, then f0B
  * counts up to 4, then fAC = 8, state 2 and mask 0x0802 of r->f0 cleared. State 2: sound 0x151 and Camera_set_shake_from_distance(0x10, 0x400, 0x2000, pos) when fA6 is not 0;
  * when fA7 is negative, fAC = 9 and state 3. State 3: while mask 0x08000000 of D_80098A58 is clear: f09 = 9, func_8001DA8C(0x604), Contact_clear_carry_links(rec), r->f0 = 0x200,
- * func_8005D6E8(rec); else when fA7 is negative, fAC = 8 and back to state 2. Every frame: f15E = 0x7FFF when r->fF6 >= 8 else 0x4210; fF6 = (fF6 + 1) & 0xF. */
+ * Hud_row_remove_object(rec); else when fA7 is negative, fAC = 8 and back to state 2. Every frame: f15E = 0x7FFF when r->fF6 >= 8 else 0x4210; fF6 = (fF6 + 1) & 0xF. */
 void Stg_woods_boss_step_defeat(StgRec *record) {
     StgRecD440 *boss = (StgRecD440 *)((u8 *)record + 0x440); /* PS1-layout */
     StgFx *effect;
@@ -3210,7 +3210,7 @@ void Stg_woods_boss_step_defeat(StgRec *record) {
             func_8001DA8C(0x604);
             Contact_clear_carry_links(PS1_A(record));
             boss->f0 = 0x200;
-            func_8005D6E8(record);
+            Hud_row_remove_object(record);
         } else if (record->fA7 < 0) {
             record->fAC = 8;
             record->state--;

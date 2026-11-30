@@ -4,7 +4,7 @@
  * matching build's split, 0xE8 bytes), read instruction by instruction:
  *
  *   halfword +0x15E = 0x4210; the 8 bytes +0x54..+0x5B to +0x5C (lwl/lwr pairs, both words loaded before they are stored); the 16 bytes +0x1C..+0x2B to
- *   +0x34 (four lw, then four sw); the 8 bytes +0x14..+0x1B to +0x2C; then the handler D_80131868[byte +8] (lbu) is called with the record (jalr); then
+ *   +0x34 (four lw, then four sw); the 8 bytes +0x14..+0x1B to +0x2C; then the handler St05_downtown_contact_actor_handlers[byte +8] (lbu) is called with the record (jalr); then
  *   byte +0 (loaded after the call) & 2: func_8002C8CC(rec, 0x30, 0x100, 0); in every case func_80051B68(rec, 3, -1, 0).
  *
  * The handler is a stand-in through a private R4 table (decoys at every other entry); func_8002C8CC and func_80051B68 are recording doubles (wraps.h: the
@@ -28,7 +28,7 @@
 
 void st05__St05_step_downtown_contact_actor(void *header);
 
-#define TBL 0x00131868u                   /* D_80131868: the per-kind handlers, indexed by byte +8 */
+#define TBL 0x00131868u                   /* St05_downtown_contact_actor_handlers: the per-kind handlers, indexed by byte +8 */
 #define REC_A 0x001C0000u                 /* the records (the last one ends below 0x1D0160) */
 #define RSZ 0x160u                        /* the bytes of the record the snapshots hold */
 #define HADDR (PS1_KSEG0_BASE + 0x11000u) /* the stand-in handler's PS1 address in the private R4 table */
