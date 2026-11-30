@@ -340,3 +340,4 @@ Naming pass round 2 (queue task mml-m7-namepass6-r1, branch farmhits); rows in `
 ## m7-namepass12 r1
 - `Stg_actor_slot_run` uses `Stg_actor_slot_handlers`. The f03 selector dispatches the actor. Named slots include [0] Stg_interactive_object_state, [1] Stg_interactive_object_run.
 - `Stg_interactive_object_run` uses `Stg_interactive_object_handlers`. The f08 selector dispatches the actor. Named slots include [0] Stg_interactive_object_talk, [1] Stg_interactive_object_countdown, [2] St0e_defer_record_3C0_free_1D00, [3] Stg_interactive_object_spawn_three.
+- `Stg_eighth_scale_actor_frame_update` uses `Stg_eighth_scale_actor_frame_handlers`. The f08 selector dispatches the actor. Named slots include [0] Stg_eighth_scale_actor_init, [1] Stg_floater_mode_step, [2] St0e_defer_record_10C_free_5B40.

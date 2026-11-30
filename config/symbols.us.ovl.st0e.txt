@@ -283,3 +283,4 @@ Stg_hit_switch_idle_unpressed = 0x8010B6C8; // type:func
 St0e_test_prompt_zone_always = 0x8010ED60; // type:func
 Stg_actor_slot_handlers = 0x80110294;
 Stg_interactive_object_handlers = 0x8011029C;
+Stg_eighth_scale_actor_frame_handlers = 0x801103CC;
