@@ -13,10 +13,10 @@ static const unsigned char k_glyph_1[GLYPH_H] = {0x04, 0x0C, 0x04, 0x04, 0x04, 0
 static const unsigned char *const k_text[ICON_TEXT_LEN] = {k_glyph_m, k_glyph_m, k_glyph_l, k_glyph_1};
 
 void pc_app_identity_init(void) {
-    SDL_SetAppMetadata(PC_APP_NAME, NULL, PC_APP_NAME);
+    SDL_SetAppMetadata(PC_APP_NAME, NULL, PC_APP_ID);
 }
 
-SDL_Surface *pc_app_icon_create(void) {
+SDL_Surface *pc_app_icon_create_size(int size) {
     /* Letters sit one font column apart; the lit columns are centred at the largest whole scale that
      * leaves a one-column margin each side. */
     int first = ICON_TEXT_LEN * (GLYPH_W + 1), last = -1, scale, left, top;
@@ -34,10 +34,11 @@ SDL_Surface *pc_app_icon_create(void) {
             }
         }
     }
-    scale = ICON_SIZE / (last - first + 3);
-    left = (ICON_SIZE - (last - first + 1) * scale) / 2 - first * scale;
-    top = (ICON_SIZE - GLYPH_H * scale) / 2;
-    icon = SDL_CreateSurface(ICON_SIZE, ICON_SIZE, SDL_PIXELFORMAT_RGBA32);
+    scale = size / (last - first + 3);
+    if (scale < 1) return NULL;
+    left = (size - (last - first + 1) * scale) / 2 - first * scale;
+    top = (size - GLYPH_H * scale) / 2;
+    icon = SDL_CreateSurface(size, size, SDL_PIXELFORMAT_RGBA32);
     if (icon == NULL) return NULL;
     format = SDL_GetPixelFormatDetails(icon->format);
     white = SDL_MapRGBA(format, NULL, 0xFF, 0xFF, 0xFF, 0xFF);
@@ -60,6 +61,10 @@ SDL_Surface *pc_app_icon_create(void) {
         }
     }
     return icon;
+}
+
+SDL_Surface *pc_app_icon_create(void) {
+    return pc_app_icon_create_size(ICON_SIZE);
 }
 
 void pc_app_icon_set(SDL_Window *window) {

@@ -395,7 +395,7 @@ public:
         ImGui::SetNextWindowPos(viewport->WorkPos);
         ImGui::SetNextWindowSize(viewport->WorkSize);
         ImGui::Begin("Launcher", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoSavedSettings);
-        draw_heading(viewport->WorkSize.y);
+        draw_heading();
         ImGui::Spacing();
         ImGui::Separator();
         ImGui::Spacing();
@@ -423,6 +423,11 @@ public:
         case Page::Cards: draw_cards(script); break;
         case Page::Advanced: draw_advanced(script); break;
         }
+#ifdef PC_LAUNCHER_TEST
+        // the most any page has overflowed its area so far, in pixels (0: every page fits without scrolling)
+        overflow = std::max(overflow, static_cast<int>(ImGui::GetScrollMaxY() + 0.5f));
+        SDL_SetEnvironmentVariable(SDL_GetEnvironment(), "MML_LAUNCHER_TEST_OVERFLOW", std::to_string(overflow).c_str(), true);
+#endif
         ImGui::EndChild();
 
         ImGui::Separator();
@@ -671,26 +676,37 @@ private:
         ImGui::PopID();
     }
 
-    // The banner at the content width, aspect kept, at most 22% of the window height (114 px of the
-    // default 520), centred; the text heading without it.
-    void draw_heading(float window_height)
+    // The banner across the whole window width, flush with its top and side edges (outside the window
+    // padding), aspect kept and never cropped: 800 px wide is 267 px tall (1600x533). It follows the
+    // width on resize and never shrinks below it; a short window scrolls the page area instead. The
+    // text heading without it.
+    void draw_heading()
     {
+        [[maybe_unused]] ImVec2 drawn(0, 0);
         if (banner) {
-            const float available = ImGui::GetContentRegionAvail().x;
-            ImVec2 size(available, available * banner_size.y / banner_size.x);
-            if (size.y > window_height * 0.22f)
-                size = ImVec2(window_height * 0.22f * banner_size.x / banner_size.y, window_height * 0.22f);
-            ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (available - size.x) / 2);
+            const ImVec2 origin = ImGui::GetWindowPos();
+            const float width = ImGui::GetWindowWidth();
+            const ImVec2 size(width, width * banner_size.y / banner_size.x);
+            // The window clips half its padding; the banner goes to the edges.
+            ImGui::PushClipRect(origin, ImVec2(origin.x + size.x, origin.y + size.y), false);
+            ImGui::SetCursorScreenPos(origin);
             ImGui::Image(ImTextureRef(static_cast<ImTextureID>(reinterpret_cast<intptr_t>(banner))), size);
+            drawn = ImGui::GetItemRectSize();
+            ImGui::PopClipRect();
+            ImGui::Dummy(ImVec2(0, ImGui::GetStyle().WindowPadding.y - ImGui::GetStyle().ItemSpacing.y));
         } else {
             ImGui::PushFont(nullptr, 22.0f);
             ImGui::TextUnformatted(PC_APP_NAME);
             ImGui::PopFont();
         }
 #ifdef PC_LAUNCHER_TEST
-        const std::string heading = banner ? "banner " + std::to_string(static_cast<int>(banner_size.x)) + "x" +
-                                                 std::to_string(static_cast<int>(banner_size.y))
-                                           : "text";
+        // "banner WxH drawn DWxDH window WW" (the image's size, the drawn size, the window width) or "text"
+        const std::string heading =
+            banner ? "banner " + std::to_string(static_cast<int>(banner_size.x)) + "x" +
+                         std::to_string(static_cast<int>(banner_size.y)) + " drawn " +
+                         std::to_string(static_cast<int>(drawn.x)) + "x" + std::to_string(static_cast<int>(drawn.y)) +
+                         " window " + std::to_string(static_cast<int>(ImGui::GetWindowWidth()))
+                   : "text";
         SDL_SetEnvironmentVariable(SDL_GetEnvironment(), "MML_LAUNCHER_TEST_HEADING", heading.c_str(), true);
 #endif
     }
@@ -800,6 +816,9 @@ private:
     std::shared_ptr<Dialog> dialog;
     SDL_Texture *banner = nullptr;
     ImVec2 banner_size;
+#ifdef PC_LAUNCHER_TEST
+    int overflow = 0;
+#endif
 };
 
 struct Session {
@@ -998,7 +1017,9 @@ int pc_launcher_run(PcUserConfig *config, const char *config_path, char *err, si
         return fail("SDL_Init", SDL_GetError());
     if (!script.attach_gamepad())
         return fail("Attach launcher test gamepad", SDL_GetError());
-    session.window = SDL_CreateWindow(PC_APP_NAME, 800, 520, SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_RESIZABLE);
+    // 800x660: the tallest page needs 634 px under the 267 px banner at scale 1 (pc-launcher-test checks
+    // no page scrolls); with a 32 px top bar and a title bar it fits a 1366x768 screen's usable height.
+    session.window = SDL_CreateWindow(PC_APP_NAME, 800, 660, SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_RESIZABLE);
     if (!session.window)
         return fail("Create launcher window", SDL_GetError());
     pc_app_icon_set(session.window);
