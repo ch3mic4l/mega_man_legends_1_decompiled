@@ -2862,14 +2862,14 @@ StgFx *Stg_spawn_effect_0D(s16 *position) {
     return NULL;
 }
 
-extern u32 Stg_anim_handlers[];
+extern u32 St07_anim_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table Stg_anim_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St07_anim_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 /* The animation-record dispatcher (the stage's Stg_anim_run copy): runs the handler by f08.
- * Dispatches Stg_anim_handlers by f08 on a main object-loop callback. */
+ * Dispatches St07_anim_handlers by f08 on a main object-loop callback. */
 void Stg_anim_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, Stg_anim_handlers[obj->f08])(obj);
+    PS1_FN(StgFn, St07_anim_handlers[obj->f08])(obj);
 }
 
 extern u32 D_80106DF4[];
