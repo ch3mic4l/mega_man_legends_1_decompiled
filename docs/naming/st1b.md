@@ -271,3 +271,11 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st1b 0x80100F34` | `Flutter_step_area_08_idle` (was `func_80100F34`) | func | Behaviour: The linked area table selects this empty callback at D_8010D12C word 8, D_8010D150 word 8, D_8010D174 word 8, D_8010D198 word 8 (zero-based word offsets). |
 | `st1b 0x8010B890` | `Stg_step_tile_cube_state_05_idle` (was `func_8010B890`) | func | Behaviour: The linked tile cube state table selects this empty callback at D_8010EB24 word 5 (zero-based word offsets). |
 | `st1b 0x8010B898` | `Stg_step_tile_cube_state_06_idle` (was `func_8010B898`) | func | Behaviour: The linked tile cube state table selects this empty callback at D_8010EB24 word 6 (zero-based word offsets). |
+
+### m7-namepass7 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1b 0x8010B890` | `Stg_idle_tile_cube_5` (was `Stg_step_tile_cube_state_05_idle`) | func | Behaviour. D_8010EB24[5] returns immediately. Its table shares [0] Stg_tile_cube_init, [2] Stg_tile_cube_flatten with st10 D_801148E8. Same eight-byte body as round 1 st10 `Stg_idle_tile_cube_5`. |
+| `st1b 0x8010B898` | `Stg_idle_tile_cube_6` (was `Stg_step_tile_cube_state_06_idle`) | func | Behaviour. D_8010EB24[6] returns immediately. Its table shares [0] Stg_tile_cube_init, [2] Stg_tile_cube_flatten with st10 D_801148E8. Same eight-byte body as round 1 st10 `Stg_idle_tile_cube_6`. |
+| `st1b 0x8010021C` | `Flutter_idle_scene_row_00` (was `func_8010021C`) | func | Behaviour. The row at D_8010C560 + 4 has header 0xFFFF0000, this callback at +4, then a 0xFF/null end row. st04 D_8010BFD8 and st07 D_80105E1C have the same header and terminator. St04_step_player_message_scene and Title_step_intro_load install those rows and call their +4 handlers. The st1b trigger is unknown. |

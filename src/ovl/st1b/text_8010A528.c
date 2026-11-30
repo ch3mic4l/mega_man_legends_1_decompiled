@@ -607,11 +607,11 @@ void Stg_tile_cube_restore(StgRec *obj) {
 
 /* The tile cube state table selects this empty callback.
  * D_8010EB24 word 5. */
-void Stg_step_tile_cube_state_05_idle(StgRec *unused) {}
+void Stg_idle_tile_cube_5(StgRec *unused) {}
 
 /* The tile cube state table selects this empty callback.
  * D_8010EB24 word 6. */
-void Stg_step_tile_cube_state_06_idle(StgRec *unused) {}
+void Stg_idle_tile_cube_6(StgRec *unused) {}
 
 /* Calls (the table at the address in D_80113CD0[f03])[f08](rec). */
 void Stg_variant_state_dispatch(ObjHdr *h) {

@@ -161,7 +161,7 @@ void St00_step_intro_cue_13_slot0_mode_B(TitleCtl *c);
  * controller keeps at 0x64 and points the callback record at D_8011B2E8. */
 void St00_init_title_scene_records(TitleCtl *c);
 void St00_step_cue_callback_with_scroll_sway(TitleCtl *c);
-void func_801010C4(TitleCtl *c);
+void St00_step_scene_01(TitleCtl *c);
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(P8, 8);
 extern u32 D_8011BE9C[];
@@ -1924,8 +1924,8 @@ void St00_defer_classE0_free_4148(StgRec *obj) {
     Pool_defer_classE0_free((u8 *)obj);
 }
 
-/* Entry 0 of D_8011CAF0 leaves the record unchanged.
- * The next table entry selects Stg_shootable_object_die. */
+/* State 0 of D_8011CAF0 (indexed by byte +9), the live state: leaves the record unchanged.
+ * Stg_shootable_object_take_hit sets byte +9 to 1 (Stg_shootable_object_die) when its hit points run out. */
 void St00_idle_shootable_object_mode(StgRec *actor) {
 }
 
