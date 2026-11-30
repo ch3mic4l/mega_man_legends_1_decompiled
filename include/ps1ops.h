@@ -216,7 +216,7 @@ static inline void ps1_set_half_byte_byte_word_(u16 *h0, u8 *b2, u8 *b3, u32 wor
  * R1 user 2026-11-19; Q1 2026-11-27). PC writes the two array elements; pointer and value evaluated once.
  *
  * PS1_SET_CAMERA_PROBE(probe, py, pz, x, y, z): FM8-R R2 (user 2026-11-30). PC probe is one eight-byte
- * SVECTOR; stores vx/vy/vz and preserves its padding. PS1 names three scalar halfwords for gp-relative stores.
+ * SVECTOR at probe[0]; stores vx/vy/vz and preserves its padding. PS1 names three scalar halfwords for gp-relative stores.
  * Each input value is evaluated once; the unused PC py/pz names need no declarations.
  *
  * ps1-split macros: PS1_SET_CAMERA_PROBE, PS1_GET_HALF_PAIR_WORD, PS1_GET_BYTE_QUAD_WORD, PS1_GET_HALF_BYTE_BYTE_WORD, PS1_OR_HALF_PAIR_WORD, PS1_GET_WORD_HI_S16, PS1_GET_WORD_HI_U16,
@@ -224,7 +224,7 @@ static inline void ps1_set_half_byte_byte_word_(u16 *h0, u8 *b2, u8 *b3, u32 wor
  * PS1_GET_BYTES_S16, PS1_COPY_BYTES8_WORDS, PS1_SET_BYTES_HALF, PS1_COPY_BYTES8, PS1_GET_BYTES_HALF, PS1_SET_WORD_SCALAR, PS1_COPY_BYTES8_VIEW, PS1_SET_BYTE_QUAD_WORD, PS1_GET_S8_SCALAR, PS1_GET_BYTE_BYTE_HALF_WORD, PS1_SET_BYTE_BYTE_HALF_WORD, PS1_RESIDUE (include/ps1ptr.h) (user 2026-11-19, R1/R2) */
 typedef struct { u8 b[8]; } Ps1Bytes8_;
 #ifdef VERSION_PC
-#define PS1_SET_CAMERA_PROBE(probe, py, pz, x, y, z) do { (void)sizeof(char[1 - 2 * (sizeof(probe) != 8)]); (probe).vx = (x); (probe).vy = (y); (probe).vz = (z); } while (0)
+#define PS1_SET_CAMERA_PROBE(probe, py, pz, x, y, z) do { (void)sizeof(char[1 - 2 * (sizeof((probe)[0]) != 8)]); (probe)[0].vx = (x); (probe)[0].vy = (y); (probe)[0].vz = (z); } while (0)
 #define PS1_GET_HALF_PAIR_WORD(lo, hi) ((u32)*PS1_HALF_FIELD_(lo) | (u32)*PS1_HALF_FIELD_(hi) << 16)
 #define PS1_GET_BYTE_QUAD_WORD(b0, b1, b2, b3) \
     ((u32)*PS1_BYTE_FIELD_(b0) | (u32)*PS1_BYTE_FIELD_(b1) << 8 | (u32)*PS1_BYTE_FIELD_(b2) << 16 | (u32)*PS1_BYTE_FIELD_(b3) << 24)

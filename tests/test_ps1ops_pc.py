@@ -330,14 +330,14 @@ def test_camera_probe_one_object_and_scalar_ps1_stores(tmp_path):
 #include "ps1ops.h"
 #include "psyq/libgte.h"
 int main(void) {
-    struct { u16 before; SVECTOR probe; u16 after; } a;
+    struct { u16 before; SVECTOR probe[1]; u16 after; } a;
     int x = -32768, y = 32767, z = -1;
     memset(&a, 0xAA, sizeof a);
     PS1_SET_CAMERA_PROBE(a.probe, absent_y, absent_z, x++, y--, z++);
     assert(sizeof a.probe == 8);
-    assert(a.probe.vx == -32768 && a.probe.vy == 32767 && a.probe.vz == -1);
+    assert(a.probe[0].vx == -32768 && a.probe[0].vy == 32767 && a.probe[0].vz == -1);
     assert(x == -32767 && y == 32766 && z == 0);
-    assert((u16)a.probe.pad == 0xAAAA && a.before == 0xAAAA && a.after == 0xAAAA);
+    assert((u16)a.probe[0].pad == 0xAAAA && a.before == 0xAAAA && a.after == 0xAAAA);
     return 0;
 }
 '''

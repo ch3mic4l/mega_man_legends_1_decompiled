@@ -625,7 +625,7 @@ extern s8 D_800B55FD[];
 extern u8 D_80097D5C[];
 extern s32 D_80097D60[]; /* three words: the vector func_80049C54 takes the cell list for */
 #ifdef VERSION_PC
-extern SVECTOR D_80098660; /* one complete eight-byte probe input; no native pointer fields */
+extern SVECTOR D_80098660[]; /* one complete eight-byte probe input; no native pointer fields */
 #else
 extern s16 D_80098660, D_80098662, D_80098664;
 #endif
