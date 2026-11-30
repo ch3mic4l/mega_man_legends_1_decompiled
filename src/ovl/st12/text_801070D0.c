@@ -149,7 +149,7 @@ void Stg_route_aim_point(StgRec *);
 extern u8 D_80109428[];
 s32 func_800302E4(u8 *, u8 *);
 /* The same function as st03's Stg_route_point_event (identical asm: tools/families.py).
- * Slot 3 of the route actor's mode table D_8010940C (indexed by f09; slot 2 Stg_route_turn_advance). */
+ * Slot 3 of the route actor's mode table Stg_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_point_event(StgRec *obj) {
     u8 *sub = (u8 *)obj + 0xCC; /* PS1-layout */
     u8 st; /* matching form: u8 like the original's byte state; an s32 local changes 35 listing lines and shrinks the function from 1036 to 1032 bytes */
@@ -298,7 +298,7 @@ void Stg_route_point_event(StgRec *obj) {
 void Stg_route_actor_hit_on_contact(StgMove *arg0);
 extern u8 D_80109438[];
 /* When f44 is not 0x140: f44 += f4C (unsigned halfword). When f56 is not 0x800: f56 -= 10, clamped to at least 0x800. Then Position_add_rotated_offset(&pos, rec + 0x1C, f56 + 0x800, f44, 0, 0) and Stg_route_actor_hit_on_contact(rec); the word at 0xDC = func_800302E4(&pos, D_80109438 + byte 0xEC * 8). When that is below 0x25D: the words at 0xDC and 0xE0 = func_800302E4(&pos, D_80109438 + byte 0xEC * 8 - 8); f09 = 3; byte 0xED = 0x3C; the halfword at 0xEA = 0x400; f44 = 0.
- * Slot 4 of the route actor's mode table D_8010940C (indexed by f09; slot 2 Stg_route_turn_advance). */
+ * Slot 4 of the route actor's mode table Stg_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_curve_to_point(StgRec *r) {
     u8 *sub;
     s32 v;

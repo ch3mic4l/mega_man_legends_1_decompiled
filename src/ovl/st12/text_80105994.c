@@ -736,7 +736,7 @@ void Stg_route_actor_init(StgRec *obj) {
 }
 
 void Stg_route_actor_check_links(StgRec *arg0);
-extern u32 D_8010940C[];
+extern u32 Stg_route_actor_mode_handlers[];
 extern u8 D_801094A0[];
 /* The same function as st05's Stg_route_actor_step (identical asm: tools/families.py).
  * Slot 1 of the route actor's f08 table Stg_route_actor_handlers: runs the f09 route mode and requests its messages from the player's state. */
@@ -748,7 +748,7 @@ void Stg_route_actor_step(StgRec *obj) {
         return;
     }
     Stg_route_actor_check_links(obj);
-    PS1_FN(StgFn, D_8010940C[obj->f09])(obj);
+    PS1_FN(StgFn, Stg_route_actor_mode_handlers[obj->f09])(obj);
     if (*(u8 *)&obj->fF0 == 0 && *(s16 *)((u8 *)pl + 0x6E) < pl->fB0 / 2 && !(D_80098A58 & 0x08000000)) { /* PS1-layout: the halfword at +0x6E */
         func_80053A08(0, 0x15);
         *(u8 *)&obj->fF0 = 1;
@@ -830,7 +830,7 @@ extern u8 D_80109430[];
 /* Sets f56 to Bearing_between_svec(pos at +0x14, D_80109430 + 8 * k) & 0xFFF, where k is the byte at
  * +0xEC; sets f09 to 1; stores func_800302E4(D_80109430 + 8 * k - 8, D_80109430 + 8 * k) into both
  * words at +0xDC and +0xE0.
- * Slot 0 of the route actor's mode table D_8010940C (indexed by f09; slot 2 Stg_route_turn_advance). */
+ * Slot 0 of the route actor's mode table Stg_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_aim_point(StgRec *obj) {
     s32 point_offset;
     s32 distance;
@@ -853,7 +853,7 @@ s32 func_8001A050(s32 id, StgPos *pos);
  * D_80109430 + 8 * k) & 0xFFF into the halfword +0xE4, stores |f56 - a| & 0xFFF into the halfword
  * +0xE6 (replaced by 0x1000 minus it when it is >= 0x800), and stores half of the halfword +0xE6
  * into +0xE8.
- * Slot 1 of the route actor's mode table D_8010940C (indexed by f09; slot 2 Stg_route_turn_advance). */
+ * Slot 1 of the route actor's mode table Stg_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_walk_to_point(StgRec *obj) {
     s32 heading;
     /* NEEDED (formlint plain variants): local speed: s16 -> s32: 12 differing lines.
