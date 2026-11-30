@@ -1212,13 +1212,13 @@ void Stg_gunner_defeat_bursts(StgRec *r) {
             Stage_pickup_drop_first(r, r->f180);
             r->f08 = 2;
         } else {
-            point_index = D_80114DF0[animation_marker * 2];
+            point_index = Subcity_gunner_burst_point_indices[animation_marker * 2];
             fx = (StgFx *)func_80031618();
             if (fx != NULL) {
                 fx->kind = 5;
                 fx->f2 = 0x80;
                 fx->f3 = 0x40;
-                fx->f0D = D_80114DF1[r->f1DD * 2];
+                fx->f0D = Subcity_gunner_burst_effect_parameters[r->f1DD * 2];
                 fx->f38.x = r->f180[point_index].vx;
                 fx->f38.y = r->f180[point_index].vy;
                 fx->f38.z = r->f180[point_index].vz;
