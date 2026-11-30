@@ -153,7 +153,7 @@ void St10_dispatch_watcher(ObjHdr *arg0);
 void St10_defer_record_3C0_free_5068(StgRec *arg0);
 void Stg_set_slot2_flag(u8 *arg0, u8 arg1);
 void Stg_set_slot01_flags(u8 *arg0, u8 arg1);
-extern u32 D_80114684[];
+extern u32 Stg_npc_rise_away_handlers[];
 void Stg_npc_rise_away_run(ObjHdr *arg0);
 void St10_defer_record_3C0_free_65FC(u8 *arg0);
 void St10_defer_record_3C0_free_7B88(u8 *arg0);

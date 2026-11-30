@@ -262,3 +262,4 @@ Stg_idle_tile_cube_6 = 0x8010BD80; // type:func
 St10_idle_yass_scene_cue = 0x80100E60; // type:func
 St10_idle_yass_area_entry = 0x80100838; // type:func
 St10_idle_yass_area_entry_b = 0x8010093C; // type:func
+Stg_npc_rise_away_handlers = 0x80114684;
