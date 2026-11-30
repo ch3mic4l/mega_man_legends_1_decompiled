@@ -6,6 +6,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
+| decomp | m7-retrotool13fix2 r1 (mml-m7-retrotool13fix2-r1): `tools/reportaudit.py`, `tests/test_reportlint.py`, `docs/claims.md` (own row) | active: repair unchanged appendix audit scope; tooling/tests only |
 | decomp | m7-retrotool13fix1 r1 (mml-m7-retrotool13fix1-r1): `tools/reportaudit.py`, `tools/reportlint.py`, `tests/test_reportlint.py`, `docs/claims.md` (own row) | released; all three review repairs; tooling and synthetic tests; farm check explicitly waived by brief |
 | decomp | m7-hygpy1 r2 (mml-m7-hygpy1-r2): `docs/claims.md` (own row), `Makefile` (hygiene Python recipes), `docs/commands.md` (make hygiene row) | released; venv recipes with bootstrap fallbacks; no farm run required (tooling only) |
 | lane3 | m7-dataclash1 r1 (mml-m7-dataclash1-r1): `docs/claims.md` (own row), `tools/dataclash.py` (new), `tools/pc/gen_syms.py` (symbol reader performance), `tools/pc/configure_pc.py` (shared ELF list only), `Makefile` (check step), `tests/test_dataclash.py` (new), `tests/test_configure_pc.py` (shared ELF list), `docs/commands.md` (check and dataclash rows), `docs/naming.md` (Overlay and LOGO copies), `docs/lane-rules.md` (renaming check rule) | released; guard and synthetic controls complete; farm test: lane tip (orchestrator) |
