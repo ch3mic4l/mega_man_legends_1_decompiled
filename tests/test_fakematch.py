@@ -1245,8 +1245,12 @@ def test_split_body_findings(tmp_path, body, shows):
     assert r.returncode == 1 and shows in r.stdout, r.stdout + r.stderr
 
 
-def test_split_rotation_output_uses_the_typed_matrix(tmp_path):
-    body = ("    RotMatrixYXZ(&gate->rot, (MATRIX *)((u8 *)rec + 0x18));\n"
+@pytest.mark.parametrize("output", [
+    "    RotMatrixYXZ(&gate->rot, (MATRIX *)((u8 *)rec + 0x18));\n",
+    "    MATRIX *mat = (MATRIX *)((u8 *)rec + 0x18);\n    mat->m[0][0] = 0x1000;\n    RotMatrixYXZ(&gate->rot, mat);\n",
+])
+def test_split_rotation_output_uses_the_typed_matrix(tmp_path, output):
+    body = (output +
             "    rec->f40 = T_GET_WORD(rec->f44, rec->f46);\n")
     _, src = _split_repo(tmp_path, body.replace("(MATRIX *)((u8 *)rec + 0x18)", "&rec->view.m"))
     _commit(tmp_path, "typed matrix")

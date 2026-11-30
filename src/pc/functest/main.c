@@ -852,7 +852,7 @@ static const struct {
     {"st14_Stg_actor_hit_hop_launch", functest_st14_Stg_actor_hit_hop_launch},
     {"st14_St14_spawn_crossing_fx", functest_st14_St14_spawn_crossing_fx},
     {"st13_func_8010D9F8", functest_st13_func_8010D9F8},
-    {"st14_func_8010D9F8", functest_st14_func_8010D9F8},
+    {"st14_St14_stop_at_crossing_fx_tail", functest_st14_St14_stop_at_crossing_fx_tail},
     {"st14_Stg_fx_sparks_update", functest_st14_Stg_fx_sparks_update},
     {"st14_Stg_vram_strip_scroll", functest_st14_Stg_vram_strip_scroll},
     {"st09_Stg_turn_toward_player", functest_st09_Stg_turn_toward_player},

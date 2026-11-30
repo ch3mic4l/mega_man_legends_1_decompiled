@@ -35,24 +35,24 @@ void func_80031988(u8 *arg0);
 void St17_finish_entry_setup_idle(void);
 extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
-extern u32 D_8011AEA4[];
+extern u32 St17_area_handler_rows[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
 void St17_step_air_battle_area_00_idle(StgRec *arg0);
 void St17_step_air_battle_area_01_idle(StgRec *arg0);
 void St17_step_air_battle_area_02_idle(StgRec *arg0);
-extern u32 D_8011AEE4[];
+extern u32 St17_axis_motion_phases[];
 void St17_dispatch_axis_motion_phase(ObjHdr *arg0);
 void Stg_set_f89_low6(StgRec89 *arg0, s32 arg1);
-extern u32 D_8011AF14[];
+extern u32 St17_spark_group_kinds[];
 void Stg_spark_class_run(ObjHdr *arg0);
-extern u32 D_8011B028[];
+extern u32 St17_timed_model_animation_phases[];
 void St17_dispatch_timed_model_animation_phase(ObjHdr *arg0);
 void Stg_particle_start(StgRec *arg0);
 void St17_defer_record_48_free_532C(StgRec *arg0);
-extern u32 D_8011B0AC[];
+extern u32 St17_particle_states[];
 void Stg_particle_emitter_run(ObjHdr *h);
-extern u32 D_8011B4FC[];
+extern u32 St17_effect_row_kinds[];
 void St17_effect_rows_run(ObjHdr *arg0);
 extern u32 D_8011B5A4[];
 void Stg_start_first_script_cursor(void *arg0, StgInitA *arg1, s32 arg2);
@@ -78,11 +78,11 @@ extern u32 D_8011BA68[];
 void Stg_start_first_script_cursor_f(void *arg0, StgInitA *arg1, s32 arg2);
 extern u32 D_8011BA90[];
 void Stg_start_second_script_cursor_f(void *arg0, StgInitB *arg1, s32 arg2);
-extern u32 D_8011BCD4[];
+extern u32 St17_group_orbit_actor_states[];
 void St17_dispatch_group_orbit_actor(ObjHdr *arg0);
-extern u32 D_8011BD08[];
+extern u32 St17_orbit_approach_states[];
 void Stg_dispatch_state(StgRec *arg0);
-extern u32 D_8011BD1C[];
+extern u32 St17_orbit_vertical_states[];
 void Stg_dispatch_state_b(StgRec *arg0);
 void St17_step_cursor_effect_group_and_anim(StgRec *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
@@ -187,13 +187,13 @@ void St17_init_stage_actor_and_link(ObjHdr *h) {
     }
 }
 
-extern u32 D_8011BE00[];
+extern u32 St17_group_12_variants[];
 
-/* Calls D_8011BE00[f03] with obj and the address obj + 0x3C0. */
+/* Calls St17_group_12_variants[f03] with obj and the address obj + 0x3C0. */
 void St17_group_12_dispatch_f03_variant(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
 
-    PS1_FN(StgFn2, D_8011BE00[obj->f03])(obj, (s32 *)((u8 *)obj + 0x3C0) /* PS1-layout */);
+    PS1_FN(StgFn2, St17_group_12_variants[obj->f03])(obj, (s32 *)((u8 *)obj + 0x3C0) /* PS1-layout */);
 }
 
 void Table_lookup_entry_alt(u8 *, u8 *);
@@ -248,7 +248,7 @@ typedef struct {
 PS1_LAYOUT(StgBrightness12, 0x1E0);
 
 void St17_set_point_brightness(StgRec *, u8 *, s32, s32);
-extern u32 D_8011BE08[];
+extern u32 St17_point_actor_states[];
 
 /* The head of the record behind the sub_words argument, as these handlers use it (PS1-layout, partial): flags at 0x14, the random halfword refreshed every frame at 0x16, the step counter at 0x18. */
 typedef struct {
@@ -260,7 +260,7 @@ typedef struct {
 PS1_LAYOUT(StgSubWords, 0x1A);
 
 /* Copies pos, fix and rot to pos2, fix2 and rot2 and fAD = fAC, stores rand() in the halfword at
- * sub_words + 0x16, calls St17_set_point_brightness(obj, sub_words, 0xC, 0x4210) and D_8011BE08[f08](obj, sub_words). Then
+ * sub_words + 0x16, calls St17_set_point_brightness(obj, sub_words, 0xC, 0x4210) and St17_point_actor_states[f08](obj, sub_words). Then
  * calls func_800322A8(obj, fAC, 0) when fAC differs from fAD, else func_80032488(obj), and
  * finally increments the halfword at sub_words + 0x142. */
 void St17_step_point_actor_state_and_clip(StgRec *obj, s32 *sub_words) {
@@ -270,7 +270,7 @@ void St17_step_point_actor_state_and_clip(StgRec *obj, s32 *sub_words) {
     obj->fAD = *(u8 *)&obj->fAC;
     ((StgSubWords *)sub_words)->f16 = rand();
     St17_set_point_brightness(obj, (u8 *)sub_words, 0xC, 0x4210);
-    PS1_FN(StgFn2, D_8011BE08[obj->f08])(obj, (s32 *)sub_words);
+    PS1_FN(StgFn2, St17_point_actor_states[obj->f08])(obj, (s32 *)sub_words);
     if (*(u8 *)&obj->fAC != obj->fAD) {
         func_800322A8((u8 *)obj, *(u8 *)&obj->fAC, 0);
     } else {
@@ -435,7 +435,7 @@ void Stg_update_attachment_spawns(StgRec *, StgPoints *);
 void St17_refresh_actor_point_positions_and_links(StgRec *, StgPoints *);
 void St17_step_pending_point_messages(StgRec *, StgPoints *);
 typedef void StgFnTail(StgRec *, StgSubTail *);
-extern u32 D_8011BE14[11];
+extern u32 St17_point_motion_phases[11];
 
 /* Steps point timers, attachment spawns and the current motion phase.
  * Applies phase transitions from the point flags, processes pending messages
@@ -448,7 +448,7 @@ void St17_step_point_motion_phases(StgRec *actor, s32 *point_storage) {
         St17_step_point_timers((ObjHdr *)actor, point_storage);
     }
     Stg_update_attachment_spawns(actor, points);
-    PS1_FN(StgFnTail, D_8011BE14[actor->f09])(actor, (StgSubTail *)point_storage);
+    PS1_FN(StgFnTail, St17_point_motion_phases[actor->f09])(actor, (StgSubTail *)point_storage);
     if (points->f14 & 1) {
         /* actor->f09 is read again here (after the call): caching it in a local changes 44 lines (564 -> 568 bytes) */
         switch (actor->f09) {
@@ -1869,11 +1869,11 @@ void St17_init_and_step_model_negative_z(ObjHdr *h) {
     func_80032488(h);
 }
 
-extern u32 D_8011BED8[];
+extern u32 St17_scene_descender_states[];
 void St17_transform_18_model_points(StgRec *arg0, u8 *arg1);
 
 /* Per-frame step of a stage object (an outer ObjCall handler; the kind of object is not shown by the code): saves the previous
- * position, fixed-point position and rotation (pos2, fix2, rot2), runs the state handler D_8011BED8[f08] (with the block at
+ * position, fixed-point position and rotation (pos2, fix2, rot2), runs the state handler St17_scene_descender_states[f08] (with the block at
  * +0x400), then calls St17_transform_18_model_points for the object and that block. */
 void St17_step_state_and_transform_points(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
@@ -1883,11 +1883,11 @@ void St17_step_state_and_transform_points(ObjHdr *h) {
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     blk = (u8 *)obj + 0x400; /* PS1-layout */
-    PS1_FN(StgFn2, D_8011BED8[obj->f08])(obj, (s32 *)blk);
+    PS1_FN(StgFn2, St17_scene_descender_states[obj->f08])(obj, (s32 *)blk);
     St17_transform_18_model_points(obj, blk);
 }
 
-/* State 0 of D_8011BED8 (states 1 and 2 wait for scene step 1, then descend until step 4): sets mask 0x02 of f00, scale 0xC00
+/* State 0 of St17_scene_descender_states (states 1 and 2 wait for scene step 1, then descend until step 4): sets mask 0x02 of f00, scale 0xC00
  * and colour 0x4210, clears f78/f0C/f44/f48, allocates two kind effects into block[0] and block[1] (St17_alloc_kind_effect),
  * calls func_800322A8 and advances f08. */
 void St17_init_scene_descender(StgRec *obj, s32 *block) {
@@ -1985,14 +1985,14 @@ void St17_transform_18_model_points(StgRec *obj, u8 *record_bytes) {
     } while (i < 0x12);
 }
 
-extern u32 D_8011BF78[];
+extern u32 St17_entry_actor_phases[];
 
-/* Object handler of the entry actor (slot 3 of D_8011A81C): runs its phase D_8011BF78[f09] (St17_init_actor_at_entry_position,
+/* Object handler of the entry actor (slot 3 of D_8011A81C): runs its phase St17_entry_actor_phases[f09] (St17_init_actor_at_entry_position,
  * St17_step_entry_actor_*), saves pos, fix and rot into pos2, fix2 and rot2, then calls Actor_anim_step_pose and Actor_pose_build_yxz.
- * Same family (184 B) as St17_step_flyby_actor, which runs the flyby phase table D_8011AEF0. */
+ * Same family (184 B) as St17_step_flyby_actor, which runs the flyby phase table St17_flyby_actor_phases. */
 void St17_step_entry_actor(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
-    PS1_FN(StgFn, D_8011BF78[obj->f09])(obj);
+    PS1_FN(StgFn, St17_entry_actor_phases[obj->f09])(obj);
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
@@ -2104,14 +2104,14 @@ void St17_place_above_origin_and_step_negative_z(StgRec *obj) {
     *(u16 *)&((StgMove *)obj)->pos.z = *(u16 *)&((StgMove *)obj)->pos.z - 0x30;
 }
 
-extern u32 D_8011C0E0[];
+extern u32 St17_homing_shot_states[];
 
 /* Dispatches the homing shot by its state byte f08.
- * Table D_8011C0E0 starts with Stg_homing_shot_init.
+ * Table St17_homing_shot_states starts with Stg_homing_shot_init.
  * Each handler receives the same record. */
 void Stg_dispatch_homing_shot_state(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_8011C0E0[obj->f08])(obj);
+    PS1_FN(StgFn, St17_homing_shot_states[obj->f08])(obj);
 }
 
 extern u8 D_8011BF9C[];
@@ -2123,7 +2123,7 @@ void Stg_homing_shot_add_near_entry(StgRec *);
 extern u8 D_8011BFA8[];
 extern u32 D_8011C0C0[];
 /* The same function as st06's Stg_homing_shot_init (identical asm: tools/families.py).
- * Slot 0 of the homing projectile's state table (by f08) D_8011C0E0. */
+ * Slot 0 of the homing projectile's state table (by f08) St17_homing_shot_states. */
 /* FAKEMATCH(frame-pad): the unused pad[8] gives the original's 104 B frame (sp+56..87 unused); its frame siblings are in other overlays (refused 2026-11-04, 2026-11-07: same-file sibling only) */
 void Stg_homing_shot_init(StgRec *obj) {
     SVECTOR sv;
@@ -2190,10 +2190,10 @@ extern u8 D_8011BF98[];
 extern u8 D_8011BFAE[];
 extern u8 D_8011BFB0[];
 extern u32 D_8011C0C8[];
-extern u32 D_8011C0D0[];
+extern u32 St17_homing_effect_spawners[];
 
 /* The same body as st19 Stg_homing_shot_step (a homing projectile's per-frame step; see there).
- * Slot 1 of the homing projectile's state table (by f08) D_8011C0E0, after Stg_homing_shot_init. */
+ * Slot 1 of the homing projectile's state table (by f08) St17_homing_shot_states, after Stg_homing_shot_init. */
 void Stg_homing_shot_step(StgRec *proj) {
     SVECTOR heading;
     SVECTOR dir;
@@ -2213,7 +2213,7 @@ void Stg_homing_shot_step(StgRec *proj) {
             goto done;
         }
         if (proj->fC4 & *(u32 *)(D_8011BFB0 + proj->f03 * 0x2C)) {
-            PS1_FN(StgFn, D_8011C0D0[D_8011BFA8[proj->f03 * 0x2C]])(proj);
+            PS1_FN(StgFn, St17_homing_effect_spawners[D_8011BFA8[proj->f03 * 0x2C]])(proj);
             func_800318D8((u8 *)proj);
         }
     }
@@ -2264,7 +2264,7 @@ void Stg_homing_shot_step(StgRec *proj) {
         proj->fB0 = hz;
     } else {
 done:
-        PS1_FN(StgFn, D_8011C0D0[D_8011BFA8[proj->f03 * 0x2C]])(proj);
+        PS1_FN(StgFn, St17_homing_effect_spawners[D_8011BFA8[proj->f03 * 0x2C]])(proj);
         func_800318D8((u8 *)proj);
         return;
     }
@@ -2274,7 +2274,7 @@ done:
 }
 
 /* The homing shot state table selects this empty callback.
- * D_8011C0E0 word 2. */
+ * St17_homing_shot_states word 2. */
 void Stg_idle_homing_shot_2(StgRec *unused_0) {}
 
 /* Calls func_8001A050(0x144, &pos). */
@@ -2394,8 +2394,8 @@ void Stg_homing_shot_draw_quads(u8 *rec) {
     }
 }
 
-extern u32 D_8011C104[];
-/* Saves pos, fix, rot into pos2, fix2, rot2, then calls the handler D_8011C104[f08] with the
+extern u32 St17_sprite_drop_states[];
+/* Saves pos, fix, rot into pos2, fix2, rot2, then calls the handler St17_sprite_drop_states[f08] with the
  * record.
  * The same function as st0c's Stg_sprite_drop_run (identical asm: tools/families.py): copies pos, fix and rot to pos2, fix2 and rot2, then runs state f08 of its table. */
 void Stg_sprite_drop_run(ObjHdr *h) {
@@ -2403,7 +2403,7 @@ void Stg_sprite_drop_run(ObjHdr *h) {
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    PS1_FN(StgFn, D_8011C104[obj->f08])(obj);
+    PS1_FN(StgFn, St17_sprite_drop_states[obj->f08])(obj);
 }
 
 extern u8 D_8011C0EC[12];
@@ -2414,7 +2414,7 @@ extern u8 D_8011C0F9[11];
  * texture bytes: 0x40 / 0x80, or the first pair of D_8011C0EC (flag 8 clear) / D_8011C0F8 with flag 1 of f0F set; +0x98 the size, +0x9A cleared), the kind byte f0E and the lifetime f0B from the flag bits
  * of f0F (1, 2, 0x10, 0x20), starts the effect func_800341BC on +0xBC and sets the state f08 to 2 when Contact_probe_actor returns nonzero, else to the next one.
  * The same function as st05's Stg_sprite_drop_init (identical asm: tools/families.py).
- * Slot 0 of the sprite drop's state table (by f08) D_8011C104. */
+ * Slot 0 of the sprite drop's state table (by f08) St17_sprite_drop_states. */
 void Stg_sprite_drop_init(StgRec *obj) {
     u32 flags;
 
@@ -2483,7 +2483,7 @@ extern u8 D_8011C0F9[]; /* element 1 of D_8011C0F8 */
  * from the D_8011C0EC / D_8011C0F8 tables with Shadow_queue_at_ground). It moves while f0B is nonzero and pos.y is
  * negative, else ends (func_800318D8). Unless +0xBC has mask 0x02000000 it calls func_800341BC and
  * Contact_probe_actor, then Stage_idx_damage_hit_mask when f0F lacks mask 0x04.
- * Slot 1 of the sprite drop's state table (by f08) D_8011C104. */
+ * Slot 1 of the sprite drop's state table (by f08) St17_sprite_drop_states. */
 void Stg_sprite_drop_step(StgRec *r) {
     s32 idx;
     s32 hit;
@@ -2546,7 +2546,7 @@ void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
 /* Allocates a record with func_80031618; when it is non-NULL calls Stg_sprite_drop_set_end_fx_kind7(rec, fx) if the
  * mask 0x01 of f0F is set, else Stg_sprite_drop_set_end_fx_kind3(rec, fx). Sets f00 = 0 in every case, then calls
  * func_800318D8 on the record.
- * Slot 2 of the sprite drop's state table (by f08) D_8011C104. */
+ * Slot 2 of the sprite drop's state table (by f08) St17_sprite_drop_states. */
 void Stg_sprite_drop_end(StgRec *obj) {
     StgFx *fx;
 
@@ -2584,19 +2584,19 @@ void Stg_sprite_drop_set_end_fx_kind3(StgRec *obj, StgFx *fx) {
     fx->f20 = obj->pos.z;
 }
 
-extern u32 D_8011C128[];
+extern u32 St17_homing_orb_states[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011C128 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St17_homing_orb_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St17_dispatch_homing_orb(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_8011C128[obj->f08])(obj);
+    PS1_FN(StgFn, St17_homing_orb_states[obj->f08])(obj);
 }
 
 /* Sets f08 = 1, f0B = 0x18, the bytes at +0x96 and +0x97 to 0x60 and 0x20, the halfword at +0x98 to
  * 8, ORs f00 with 2, f88 = 0x3D48002E and f8C = 0x2E40E040. Clears f09, state, f0C, f0E, f0F, fCC
  * and f9C; sets pos to the halfwords at +0x1E, +0x22, +0x26 and copies it to the halfwords at
  * +0x90, +0x92, +0x94; sets fix2 = fix and pos2 = pos; calls func_8001A050(0xF0, &pos).
- * Slot 0 of the homing orb's four-entry f08 table D_8011C128 (slots 1-3 grow, fly, fade). */
+ * Slot 0 of the homing orb's four-entry f08 table St17_homing_orb_states (slots 1-3 grow, fly, fade). */
 void Stg_homing_orb_init(StgRec *obj) {
     s32 x;
     s32 y;
@@ -2636,7 +2636,7 @@ void Stg_ring_rows_emit_expand(StgRec *, u16, u8);
 /* Increments fCC and copies pos x, y, z to the halfwords at +0x90, +0x92, +0x94. When f0B is 0:
  * sets f0C = 1, does f08++, stores the StgPos from Stg_unit_dir_to_player(rec) at +0xA4, calls
  * func_8001A050(0xF1, &pos) and returns; otherwise calls Stg_ring_rows_emit_expand(rec, pos.z, f0B).
- * Slot 1 of the homing orb's f08 table D_8011C128: expands its rings while f0B counts, then aims (func_8011092C) and moves to the flight slot. */
+ * Slot 1 of the homing orb's f08 table St17_homing_orb_states: expands its rings while f0B counts, then aims (func_8011092C) and moves to the flight slot. */
 void Stg_homing_orb_grow(StgRec *obj) {
     StgPos out;
     /* NEEDED (formlint plain variants): local pos_z: u16 -> u32: 7 differing lines, size 172 -> 176
@@ -2682,7 +2682,7 @@ PS1_LAYOUT(StgTrail, 0x104);
  * the trail down one entry with pos in the first and copies pos to +0x90..+0x94. After that (also
  * when f0B reached 0), when the mask 0x01 of f00 is set it calls func_800341BC on &pos (0xC0, 0,
  * 0xA000, f01, +0x9C, D_8011C110[f0D] | 0x49000000, 0, 0x80); finally f9C = 0.
- * Slot 2 of the homing orb's f08 table D_8011C128: steers toward its target with a six-slot trail until it hits (damage) or runs out. */
+ * Slot 2 of the homing orb's f08 table St17_homing_orb_states: steers toward its target with a six-slot trail until it hits (damage) or runs out. */
 void Stg_homing_orb_fly(StgRec *r) {
     SVECTOR dir;
     StgPos from;
@@ -2754,7 +2754,7 @@ void Stg_ring_rows_emit_fade(u8 *);
  * (red and blue) and 0x38 (green) per step; then the colour is reset and bit 1 of the flags cleared. The byte at 0x0B then picks func_800318D8
  * (0) or the next handler.
  * The same function as st0a's Stg_homing_orb_fade (identical asm: tools/families.py).
- * Slot 3 of the homing orb's f08 table D_8011C128: fades its colour word over four steps, then frees the record or steps on by f0B. */
+ * Slot 3 of the homing orb's f08 table St17_homing_orb_states: fades its colour word over four steps, then frees the record or steps on by f0B. */
 void Stg_homing_orb_fade(StgRec *obj) {
     u8 c; /* NEEDED: a byte (as a word 176 B against 180, 4 lines differ) */
     s32 g;
@@ -2945,13 +2945,13 @@ void Stg_ring_rows_emit_fade(u8 *obj) {
 }
 
 
-extern u32 D_8011C1F8[];
+extern u32 St17_drift_actor_states[];
 
-/* Calls the handler D_8011C1F8[f08] with the record and the address of the record plus 0xD0. */
+/* Calls the handler St17_drift_actor_states[f08] with the record and the address of the record plus 0xD0. */
 void St17_run_kind_07_drift_state(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
 
-    PS1_FN(StgFn2, D_8011C1F8[obj->f08])(obj, (s32 *)((u8 *)obj + 0xD0) /* PS1-layout */);
+    PS1_FN(StgFn2, St17_drift_actor_states[obj->f08])(obj, (s32 *)((u8 *)obj + 0xD0) /* PS1-layout */);
 }
 
 INCLUDE_RODATA("asm/us/ovl/st17/nonmatchings/text_8010C36C", D_801003B0);
@@ -3374,12 +3374,12 @@ void St17_check_kind_07_drift_contact(StgRec *obj, u8 *sub_bytes) {
 }
 
 void Hit_queue_target(u8 *rec);
-extern u32 D_8011C248[];
+extern u32 St17_aimed_shot_states[];
 
 /* Per-frame step of a stage record: runs its state handler by f08, then Hit_queue_target queues it (flag byte mask 3) and clears +0x7C.
- * Calls the handler D_8011C248[f08] with the record, then Hit_queue_target on it. */
+ * Calls the handler St17_aimed_shot_states[f08] with the record, then Hit_queue_target on it. */
 void Stg_dispatch_and_queue_contact(ObjHdr *h) {
-    PS1_FN(StgFn, D_8011C248[((StgRec *)h)->f08])((StgRec *)h);
+    PS1_FN(StgFn, St17_aimed_shot_states[((StgRec *)h)->f08])((StgRec *)h);
     Hit_queue_target((u8 *)h);
 }
 
@@ -3603,12 +3603,12 @@ void Stg_shot_fx_spawn(StgRec *rec, s32 mode) {
     }
 }
 
-extern u32 D_8011C250[];
+extern u32 St17_spark_emission_kinds[];
 
-/* Calls the handler D_8011C250[f3] with the record. */
+/* Calls the handler St17_spark_emission_kinds[f3] with the record. */
 void Stg_dispatch_subtype(ObjHdr *h) {
     StgFx *fx = (StgFx *)h;
-    PS1_FN(StgFxFn, D_8011C250[fx->f3])(fx);
+    PS1_FN(StgFxFn, St17_spark_emission_kinds[fx->f3])(fx);
 }
 
 extern u8 D_8011C264[12]; /* 6 pairs of bytes; D_8011C265 is the second byte of the first pair */
@@ -3836,20 +3836,20 @@ void St17_emit_sparks_negative_z(StgFx *emitter) {
     }
 }
 
-extern u32 D_8011C288[];
+extern u32 St17_flash_and_sphere_kinds[];
 
-/* Calls the handler D_8011C288[f3] with the record. */
+/* Calls the handler St17_flash_and_sphere_kinds[f3] with the record. */
 void Stg_dispatch_subtype_b(ObjHdr *h) {
     StgFx *fx = (StgFx *)h;
-    PS1_FN(StgFxFn, D_8011C288[fx->f3])(fx);
+    PS1_FN(StgFxFn, St17_flash_and_sphere_kinds[fx->f3])(fx);
 }
 
-extern u32 D_8011C290[];
+extern u32 St17_screen_flash_states[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011C290 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St17_screen_flash_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St17_dispatch_screen_flash(StgFx *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_8011C290[obj->f08])(obj);
+    PS1_FN(StgFn, St17_screen_flash_states[obj->f08])(obj);
 }
 
 /* Twelve interleaved frame pairs. The second linker label starts at byte 1. */
@@ -3983,12 +3983,12 @@ void St17_screen_flash_countdown_free(StgRec *obj) {
     }
 }
 
-extern u32 D_8011C2B0[];
+extern u32 St17_timed_sphere_states[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011C2B0 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St17_timed_sphere_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St17_dispatch_timed_sphere_effect(StgFx *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_8011C2B0[obj->f08])(obj);
+    PS1_FN(StgFn, St17_timed_sphere_states[obj->f08])(obj);
 }
 
 /* Seeds packet fields and the initial timer for the twelve-quad
@@ -4233,25 +4233,25 @@ void St17_draw_screen_flash(u8 shade) {
     addPrim(&db->ot, dm);
 }
 
-extern u32 D_8011C588[];
+extern u32 St17_anim_handlers[];
 
 /* The animation record's per-frame step: its state table holds Stg_anim_start (0) and Stg_anim_update (1).
- * Runs the state handler of a stage record: calls the function that the table D_8011C588 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St17_anim_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void Stg_anim_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_8011C588[obj->f08])(obj);
+    PS1_FN(StgFn, St17_anim_handlers[obj->f08])(obj);
 }
 
-extern u32 D_8011C478[]; /* the animation script addresses */
+extern u32 St17_anim_scripts[]; /* the animation script addresses */
 extern u8 D_800AD168[]; /* main's image-word table */
 s32 Stg_anim_advance(StgAnim *a);
 
-/* Sets script and entry to D_8011C478[script_id] (byte +3), entry_ticks to the byte at +2 of that
+/* Sets script and entry to St17_anim_scripts[script_id] (byte +3), entry_ticks to the byte at +2 of that
  * entry, ticks_shown to 0 and cur_image to the address D_800AD168 + 2 * (byte +0 + (byte +1 << 8))
  * of the script's first entry. Calls func_800319F4(h) when Stg_anim_advance returns nonzero; always
  * sets f08 = 1. */
 void Stg_anim_start(StgRec *h) {
-    ((StgAnim *)h)->script = ((StgAnim *)h)->entry = D_8011C478[((StgAnim *)h)->script_id];
+    ((StgAnim *)h)->script = ((StgAnim *)h)->entry = St17_anim_scripts[((StgAnim *)h)->script_id];
     ((StgAnim *)h)->entry_ticks = PS1_P(StgAnimCmd, ((StgAnim *)h)->entry)->dur;
     ((StgAnim *)h)->ticks_shown = 0;
     ((StgAnim *)h)->cur_image = PS1_A(D_800AD168) + (PS1_P(StgAnimCmd, ((StgAnim *)h)->script)->lo + ((u32)PS1_P(StgAnimCmd, ((StgAnim *)h)->script)->hi << 8)) * 2;
@@ -4276,8 +4276,8 @@ void Stg_anim_update(StgRec *obj) {
 }
 
 extern u16 D_8011C4E4[];
-extern u16 D_8011C4E6[];
-extern u16 D_8011C4E8[];
+extern u16 St17_anim_palette_counts[];
+extern u16 St17_anim_palette_fades[];
 
 /* Per-frame step of an animation slot (called by Stg_anim_update): the script number (byte +3) selects a row of three halfwords in D_8011C4E4: the index of the first
  * halfword of the slot's area in main's image-word table D_800AD168, the number of halfwords, and a blend flag. With the flag set every halfword of the image at the address
@@ -4289,8 +4289,8 @@ void Stg_anim_palette_step(StgAnim *a) {
      * ra saved at sp+40 and nothing else live in it, so the original frame is 0x10 bytes larger than the live locals need (kept for the match) */
     s32 pad[4];
     s32 base = D_8011C4E4[a->script_id * 3];
-    s32 fade = D_8011C4E8[a->script_id * 3];
-    s32 n = D_8011C4E6[a->script_id * 3];
+    s32 fade = St17_anim_palette_fades[a->script_id * 3];
+    s32 n = St17_anim_palette_counts[a->script_id * 3];
     if (fade != 0) {
         s32 i;
         for (i = 0; i < n; i++) {
@@ -4556,26 +4556,26 @@ void Stg_texture_sequence_pair7(StgRec *obj) {
 void func_80114D30(void) {}
 
 void Stg_texture_spawn_set(StgRec *arg0);
-extern u32 D_8011C60C[];
+extern u32 St17_texture_handlers[];
 
 /* Per-frame step of the stage's texture animator (kind 6). With f0F == 0 (the parent) it runs Stg_texture_spawn_set, which spawns up to
  * five animator records (f0F = 1, subtype f03 = 0..4, f1C = a HED node; a NULL Pool_take_classC0_object() is skipped)
  * and then frees itself; otherwise it calls the
- * subtype's handler D_8011C60C[f03], which rewrites the UV bytes of one pair of that node's sublist 0 (texture animation). */
+ * subtype's handler St17_texture_handlers[f03], which rewrites the UV bytes of one pair of that node's sublist 0 (texture animation). */
 void Stg_texture_update(ObjHdr *h) {
     if (*(s8 *)((u8 *)h + 0x0F) /* PS1-layout */ == 0) {
         Stg_texture_spawn_set((StgRec *)h);
         return;
     }
-    PS1_FN(StgFn, D_8011C60C[((StgRec *)h)->f03])((StgRec *)h);
+    PS1_FN(StgFn, St17_texture_handlers[((StgRec *)h)->f03])((StgRec *)h);
 }
 
-extern u32 D_8011C620[];
+extern u32 St17_entry_variant_states[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011C620 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St17_entry_variant_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St17_dispatch_entry_variant(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_8011C620[obj->f08])(obj);
+    PS1_FN(StgFn, St17_entry_variant_states[obj->f08])(obj);
 }
 
 extern s32 D_800989FC;
@@ -4615,12 +4615,12 @@ void St17_select_entry_variant_and_dispatch(StgRec *obj) {
     PS1_FN(StgFn, D_8011C630[obj->f03])(obj);
 }
 
-extern u32 D_8011C63C[];
+extern u32 St17_air_battle_subtypes[];
 
-/* Calls the handler D_8011C63C[f3] with the record. */
+/* Calls the handler St17_air_battle_subtypes[f3] with the record. */
 void Stg_dispatch_subtype_c(StgRec *h) {
     StgFx *fx = (StgFx *)h;
-    PS1_FN(StgFxFn, D_8011C63C[fx->f3])(fx);
+    PS1_FN(StgFxFn, St17_air_battle_subtypes[fx->f3])(fx);
 }
 
 void Sound_key_off_voice(s16 arg0);

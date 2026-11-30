@@ -19,13 +19,13 @@
 #include "ovl/stgwatch.h"
 #include "stage_id.h"
 extern u32 D_80114F30[];
-extern u8 D_8011A6D8[];
-extern u8 D_8011A6D9;
+extern u8 Subcity_watch_spawn_pairs[];
+extern u8 Subcity_watch_first_spawn_id;
 void Stg_watch_update(StgRec *arg0);
 
 /* The Stg_watch_init family (same asm, tools/families.py --extent; m7-extfam1 r1): also st13. */
 /* The stage object's set-up (the stage's spawner): class 1, the two bytes at 0x1C/0x1D -1, the word at +0x14 from the table D_80114F30 (by stage, then entry point) and the word at +0x18 zero;
- * the spawn-list pair D_8011A6D8 is ended (-1, 0xFF); for the stages 0, 9, 14, 19, 20, 26 and 29 a scenario flag is cleared first (0x630, 0x610, 0x610, 0x620, 0x609, 0x605, 0x604); then f08 = 1 and
+ * the spawn-list pair Subcity_watch_spawn_pairs is ended (-1, 0xFF); for the stages 0, 9, 14, 19, 20, 26 and 29 a scenario flag is cleared first (0x630, 0x610, 0x610, 0x620, 0x609, 0x605, 0x604); then f08 = 1 and
  * the first step Stg_watch_update runs. */
 void Stg_watch_init(StgRec *obj) {
     u32 start;
@@ -36,8 +36,8 @@ void Stg_watch_init(StgRec *obj) {
     start = PS1_P(u32, D_80114F30[Game_stage[0]])[D_800C1B61[0]];
     STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0, 0);
     STG_SET_HALF_PAIR_WORD(obj->pos.x, obj->pos.y, start);
-    *(s8 *)D_8011A6D8 = -1;
-    D_8011A6D9 = 0xFF;
+    *(s8 *)Subcity_watch_spawn_pairs = -1;
+    Subcity_watch_first_spawn_id = 0xFF;
     switch (Game_stage[0]) {
     case STAGE_OPENING_RUIN:
         Sce_flag_clear(0x630);
@@ -72,12 +72,12 @@ extern u32 D_80098B20[]; /* declared again below */
 extern u32 D_8011A6C8, D_8011A6CC, D_8011A6D0, D_8011A6D4;
 void func_8001DA8C(u32);
 
-/* The same function as st00's Stg_watch_update and st13's Stg_watch_update (identical asm under masking of the relocations; include/ovl/stgwatch.h). Walks the record's watch list (the word +0x14, entries StgWatch up to the one whose first halfword is -1) with the pairs of bytes D_8011A6D8
- * (a slot number of the entry's targets, a code; the list ends at a code of 0xFF, the first code is D_8011A6D9, which is 0xFF for an empty list):
+/* The same function as st00's Stg_watch_update and st13's Stg_watch_update (identical asm under masking of the relocations; include/ovl/stgwatch.h). Walks the record's watch list (the word +0x14, entries StgWatch up to the one whose first halfword is -1) with the pairs of bytes Subcity_watch_spawn_pairs
+ * (a slot number of the entry's targets, a code; the list ends at a code of 0xFF, the first code is Subcity_watch_first_spawn_id, which is 0xFF for an empty list):
  *   - an entry whose key is the record's signed byte +0x1C: for each pair whose code names one of the four pad classes and whose bit changed
  *     (STG_EDGE), the flag number at +0x14 of the entry's target record `slot` is set (func_8001DA8C);
  *   - another entry, when the player's cell is inside its box ((x >> 9) - x0 below w, same for z): the record's word +0x18 = the entry's address and
- *     its byte +8 = 2 and, unless byte +0x1C is -1 or D_8011A6D9 is 0xFF, for each pair of a class: the object func_80036294(code) is
+ *     its byte +8 = 2 and, unless byte +0x1C is -1 or Subcity_watch_first_spawn_id is 0xFF, for each pair of a class: the object func_80036294(code) is
  *     set to state 2 and its handler called, or, when the bit changed, the flag set as above. The handler is picked from the scratchpad tables
  *     0x58 / 0x5C (by the object's bytes +2 and +4), 0x60 and 0x6C (by +2) for the classes 0x20, 0x40, 0x60 and 0xE0.
  * At the end the four pad words are copied to their copies. */
@@ -95,7 +95,7 @@ void Stg_watch_update(StgRec *rec) {
                 u32 dz = (D_800B51C8[0] >> 9) - ent->z;
 
                 if (dx < ent->w && dz < ent->h) {
-                    if ((s8)((u8 *)watch_fields)[8] != -1 && (slot = D_8011A6D8, D_8011A6D9 != 0xFF)) { /* PS1-layout */
+                    if ((s8)((u8 *)watch_fields)[8] != -1 && (slot = Subcity_watch_spawn_pairs, Subcity_watch_first_spawn_id != 0xFF)) { /* PS1-layout */
                         code = slot + 1;
                         do {
                             ObjHdr *object;
@@ -150,7 +150,7 @@ void Stg_watch_update(StgRec *rec) {
                     watch_fields[1] = entry_addr;
                     rec->f08 = 2;
                 }
-            } else if (slot = D_8011A6D8, D_8011A6D9 != 0xFF) {
+            } else if (slot = Subcity_watch_spawn_pairs, Subcity_watch_first_spawn_id != 0xFF) {
                 code = slot + 1;
                 do {
                     u32 cur, prev;
@@ -253,16 +253,16 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801108AC", Stg_watch_update);
  * (Sce_flag_test(e->flag) == 0), the class e->cls 0x20, 0x40, 0x60 or 0xE0 takes an object from
  * Pool_take_class20_actor, Pool_take_class40_actor, func_80031518 or Pool_take_classE0_object; when that is nonzero it is
  * filled from the entry (id, b2, b3, w8, the position, and b4, b5 for 0x20 and 0x40) and the
- * pair (entry index i, the object's byte 1) is appended to D_8011A6D8. Other classes are
+ * pair (entry index i, the object's byte 1) is appended to Subcity_watch_spawn_pairs. Other classes are
  * skipped; i counts every entry. After the loop the pair list is ended with -1, 0xFF, the record
  * bytes at +0x1C and +0x1D are set from hdr->h2 and hdr->h0, and f08 = 1.
- * Slot 2 of the watch record's state table D_80114F24 (indexed by f08; slot 1 Stg_watch_update). */
+ * Slot 2 of the watch record's state table St1d_watch_handlers (indexed by f08; slot 1 Stg_watch_update). */
 void Stg_watch_spawn_list(StgRec *rec) {
     /* PS1-layout: the word +0x18 and the bytes 0x1C and 0x1D of the record */
     s32 i = 0;
     StgSpawnHdr *hdr = PS1_P(StgSpawnHdr, *(u32 *)((u8 *)rec + 0x18)); /* PS1-layout: a word inside pos */
     StgSpawnEnt *e = PS1_P(StgSpawnEnt, hdr->list);
-    u8 *pair = D_8011A6D8;
+    u8 *pair = Subcity_watch_spawn_pairs;
     u8 *w = (u8 *)rec + 0x14;
 
     if (e->id != -1) {
@@ -369,13 +369,13 @@ void Subcity_step_spawn_rows_or_facing_tint(ObjHdr *object) {
     }
 }
 
-extern StgSpawnMap D_80114FD0[];
-extern StgSpawnTurn D_80114FF0[]; /* unsized: the code indexes it by the kind byte's low nibble without a bound (game data uses 0..3) */
+extern StgSpawnMap Subcity_spawn_maps[];
+extern StgSpawnTurn Subcity_spawn_turn_offsets[]; /* unsized: the code indexes it by the kind byte's low nibble without a bound (game data uses 0..3) */
 extern u8 D_800C1B8E[];
 
-/* Run by Subcity_step_spawn_rows_or_facing_tint (script 0xFF). When D_80114FD0 has an entry for Game_stage[0] / [1], walks the scratchpad tile window and,
+/* Run by Subcity_step_spawn_rows_or_facing_tint (script 0xFF). When Subcity_spawn_maps has an entry for Game_stage[0] / [1], walks the scratchpad tile window and,
  * for each tile whose node key a row of that entry's spawn list matches, makes two class-0x34 objects (Pool_take_classE0_object) at the tile's IDX position
- * plus the row's offsets and the turn's offsets (D_80114FF0), turned f0C quarters about Y. D_800C1B8E counts the matched rows (the count goes into f0D).
+ * plus the row's offsets and the turn's offsets (Subcity_spawn_turn_offsets), turned f0C quarters about Y. D_800C1B8E counts the matched rows (the count goes into f0D).
  * The same loop as st0e and st1a Stg_spawn_pass (include/ovl/stgspawnpass.h). */
 void Stg_spawn_pass(void) {
     s32 row;
@@ -385,11 +385,11 @@ void Stg_spawn_pass(void) {
     s32 map;
     s32 x0, x1, y0, y1, x, y, which, count, tile_index;
     u32 node_key;
-    StgSpawnRow *rows = PS1_P(StgSpawnRow, D_80114FD0[0].rows);
+    StgSpawnRow *rows = PS1_P(StgSpawnRow, Subcity_spawn_maps[0].rows);
 
-    for (map = 0; D_80114FD0[map].stage != 0xFF; map++) {
-        if (Game_stage[0] == D_80114FD0[map].stage && Game_stage[1] == D_80114FD0[map].entry) {
-            rows = PS1_P(StgSpawnRow, D_80114FD0[map].rows);
+    for (map = 0; Subcity_spawn_maps[map].stage != 0xFF; map++) {
+        if (Game_stage[0] == Subcity_spawn_maps[map].stage && Game_stage[1] == Subcity_spawn_maps[map].entry) {
+            rows = PS1_P(StgSpawnRow, Subcity_spawn_maps[map].rows);
             found = 1;
             break;
         }
@@ -418,8 +418,8 @@ void Stg_spawn_pass(void) {
                                     obj->f0C = rows[row].kind[which] & 0xF;
                                     obj->f0D = count;
                                     tile_pos = IDX_TILES[tile_index].tile.pos;
-                                    obj->f38.x = IDX_TILES[tile_index].rec.a + rows[row].dx + D_80114FF0[obj->f0C].dx;
-                                    obj->f38.z = D_80114FF0[obj->f0C].dz + (IDX_TILES[tile_index].rec.c + rows[row].dz);
+                                    obj->f38.x = IDX_TILES[tile_index].rec.a + rows[row].dx + Subcity_spawn_turn_offsets[obj->f0C].dx;
+                                    obj->f38.z = Subcity_spawn_turn_offsets[obj->f0C].dz + (IDX_TILES[tile_index].rec.c + rows[row].dz);
                                     obj->f38.y = IDX_TILES[tile_index].rec.b + rows[row].dy;
                                     STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
                                     obj->f1C = 0;
@@ -456,7 +456,7 @@ void Subcity_step_spawn_nodes_or_facing_tint(ObjHdr *object) {
         Stg_spawn_pass_nodes();
         Pool_defer_classE0_free((u8 *)object);
     } else {
-        PS1_FN(StgFn, D_80115000[((StgRec *)object)->f08])((StgRec *)object);
+        PS1_FN(StgFn, Subcity_key_door_handlers[((StgRec *)object)->f08])((StgRec *)object);
         turn = ((StgRec *)object)->f0C;
         if (turn == 0) {
             if ((u32)((u16)D_800B5206[0] - 0x3AC) < 0x8A9) { /* the plain form without the (u16) differs in 1 line (formlint) */
@@ -620,7 +620,7 @@ void Subcity_restore_key_door_node(StgRec *door) {
     door->f08 = 2;
 }
 
-/* f09 == 0: D_800C356C = 1, D_800C356E = 0x1D; with temp = D_800C1B61[0] * 10 the halfwords D_800C3560[0], D_800C3562[0], D_800C3564[0] and D_800C356A[0] are loaded from D_80115258, D_8011525A, D_8011525C and D_8011525E at offset temp, D_800C3571[0] = 0xFF, D_800C356D[0] = 0, D_800C3570[0] = 2, D_800C356F = D_80115260[temp], f09 += 1 and it returns. Otherwise, when D_800C356C is 2: D_800C356C = 3, func_80042314(D_800B51B0) and f08 = 2. */
+/* f09 == 0: D_800C356C = 1, D_800C356E = 0x1D; with temp = D_800C1B61[0] * 10 the halfwords D_800C3560[0], D_800C3562[0], D_800C3564[0] and D_800C356A[0] are loaded from Subcity_reentry_x, Subcity_reentry_y, Subcity_reentry_z and Subcity_reentry_angle at offset temp, D_800C3571[0] = 0xFF, D_800C356D[0] = 0, D_800C3570[0] = 2, D_800C356F = Subcity_reentry_entry[temp], f09 += 1 and it returns. Otherwise, when D_800C356C is 2: D_800C356C = 3, func_80042314(D_800B51B0) and f08 = 2. */
 /* PS1-layout: the signed selector advances each field address in ten-byte steps. */
 /* FAKEMATCH(ps1-split, edited body): PS1_GET_BYTES_HALF reads the four aligned halfwords from byte data (R1, 2026-11-19). */
 void Subcity_request_area_reentry(StgRec *rec) {
@@ -630,11 +630,11 @@ void Subcity_request_area_reentry(StgRec *rec) {
         D_800C356C = 1;
         D_800C356E = 0x1D;
         row_offset = D_800C1B61[0] * 0xA;
-        D_800C3560[0] = PS1_GET_BYTES_HALF(PS1_P(u8, PS1_A(D_80115258) + (u32)row_offset));
-        D_800C3562[0] = PS1_GET_BYTES_HALF(PS1_P(u8, PS1_A(D_8011525A) + (u32)row_offset));
-        D_800C3564[0] = PS1_GET_BYTES_HALF(PS1_P(u8, PS1_A(D_8011525C) + (u32)row_offset));
-        D_800C356A[0] = PS1_GET_BYTES_HALF(PS1_P(u8, PS1_A(D_8011525E) + (u32)row_offset));
-        D_800C356F = *PS1_P(u8, PS1_A(D_80115260) + (u32)row_offset);
+        D_800C3560[0] = PS1_GET_BYTES_HALF(PS1_P(u8, PS1_A(Subcity_reentry_x) + (u32)row_offset));
+        D_800C3562[0] = PS1_GET_BYTES_HALF(PS1_P(u8, PS1_A(Subcity_reentry_y) + (u32)row_offset));
+        D_800C3564[0] = PS1_GET_BYTES_HALF(PS1_P(u8, PS1_A(Subcity_reentry_z) + (u32)row_offset));
+        D_800C356A[0] = PS1_GET_BYTES_HALF(PS1_P(u8, PS1_A(Subcity_reentry_angle) + (u32)row_offset));
+        D_800C356F = *PS1_P(u8, PS1_A(Subcity_reentry_entry) + (u32)row_offset);
         D_800C3571[0] = 0xFF;
         D_800C356D[0] = 0;
         D_800C3570[0] = 2;
@@ -660,17 +660,17 @@ void Stg_set_mode_1(StgRec *rec) {
 }
 
 #ifdef NON_MATCHING
-extern StgSpawnMap D_80115220[];
-extern u32 D_8011A758;
+extern StgSpawnMap Subcity_node_spawn_maps[];
+extern u32 Subcity_spawn_node_key;
 
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st1d_Stg_spawn_pass_nodes.c); not matched (docs/hard/hard-m7-cgen1h.md): this form (two written-out
  * groups, numeric STAGE_IDX tile reads, s8 done flags) is 32 differing lines, 1252 B against 1248, all but one only relocation names: group 1's `li` of match is not in the
  * branch delay slot. The word store over f44/f46 (tile index, 0) needs the computed-pair macro (2026-11-10, not written yet), so it cannot be MATCHING before that.
- * The spawn pass of the stage-object step Subcity_step_spawn_nodes_or_facing_tint (a variant of Stg_spawn_pass's tile walk): when the table D_80115220 has an entry for the stage and entry point
- * (Game_stage[0], [1]), it walks the tiles of the scratchpad window and, for each tile index > 0, publishes the tile's node key in D_8011A758 and looks at two groups of the
- * entry's rows (row 0 and row 1 of the list, 0x10 bytes each): a group that has not made an object yet and whose head word or key word equals D_8011A758 makes two objects
+ * The spawn pass of the stage-object step Subcity_step_spawn_nodes_or_facing_tint (a variant of Stg_spawn_pass's tile walk): when the table Subcity_node_spawn_maps has an entry for the stage and entry point
+ * (Game_stage[0], [1]), it walks the tiles of the scratchpad window and, for each tile index > 0, publishes the tile's node key in Subcity_spawn_node_key and looks at two groups of the
+ * entry's rows (row 0 and row 1 of the list, 0x10 bytes each): a group that has not made an object yet and whose head word or key word equals Subcity_spawn_node_key makes two objects
  * (class 0x35, state 5) from its row and the row two places on (rows g, g + 2; f03 0 then 2). When the head word is the one that matched, the object's row first retargets
- * the tile: D_8011A758 = the row's head word and the tile's node = func_8003AC24(the row's key). Group 1 compares with D_8011A758 as group 0 left it. Each object has
+ * the tile: Subcity_spawn_node_key = the row's head word and the tile's node = func_8003AC24(the row's key). Group 1 compares with Subcity_spawn_node_key as group 0 left it. Each object has
  * its turn f0C and f0D from the row's two kind bytes, a position from the tile plus the row's dx, dz (the y is the tile's), the matrix turned about Y by the turn, the tile index in f44, the tile's
  * node in f2C and func_8003AC24(head) in f30. A group is done once one of its allocations succeeded. */
 void Stg_spawn_pass_nodes(void) {
@@ -687,9 +687,9 @@ void Stg_spawn_pass_nodes(void) {
     u8 match;
     s8 done0 = 0, done1 = 0;
 
-    for (mi = 0; D_80115220[mi].stage != 0xFF; mi++) {
-        if (Game_stage[0] == D_80115220[mi].stage && Game_stage[1] == D_80115220[mi].entry) {
-            list = PS1_P(StgSpawnRow, D_80115220[mi].rows);
+    for (mi = 0; Subcity_node_spawn_maps[mi].stage != 0xFF; mi++) {
+        if (Game_stage[0] == Subcity_node_spawn_maps[mi].stage && Game_stage[1] == Subcity_node_spawn_maps[mi].entry) {
+            list = PS1_P(StgSpawnRow, Subcity_node_spawn_maps[mi].rows);
             found = 1;
             break;
         }
@@ -704,15 +704,15 @@ void Stg_spawn_pass_nodes(void) {
             for (x = x0; x < x1; x++) {
                 cell = (PS1_P(s16, TILEWIN_MAP) + (x - x0))[(y - y0) * TILEWIN_WIDTH];
                 if (cell > 0) {
-                    D_8011A758 = *PS1_P(u32, (*PS1_P(u32, STAGE_IDX + 8 + cell * 12)));
-                    if (done0 == 0 && (list[0].head == D_8011A758 || list[0].key == D_8011A758)) {
+                    Subcity_spawn_node_key = *PS1_P(u32, (*PS1_P(u32, STAGE_IDX + 8 + cell * 12)));
+                    if (done0 == 0 && (list[0].head == Subcity_spawn_node_key || list[0].key == Subcity_spawn_node_key)) {
                         i = 0;
-                        match = list[0].head == D_8011A758;
+                        match = list[0].head == Subcity_spawn_node_key;
                         off = cell * 12;
                         for (; i < 4; i += 2) {
                             row = &list[i];
                             if (match) {
-                                D_8011A758 = row->head;
+                                Subcity_spawn_node_key = row->head;
                                 (*PS1_P(u32, STAGE_IDX + 8 + (off))) = func_8003AC24(row->key);
                             }
                             o = (StgRec *)Pool_take_classE0_object();
@@ -742,14 +742,14 @@ void Stg_spawn_pass_nodes(void) {
                             }
                         }
                     }
-                    if (done1 == 0 && (list[1].head == D_8011A758 || list[1].key == D_8011A758)) {
+                    if (done1 == 0 && (list[1].head == Subcity_spawn_node_key || list[1].key == Subcity_spawn_node_key)) {
                         i = 1;
-                        match = list[1].head == D_8011A758;
+                        match = list[1].head == Subcity_spawn_node_key;
                         off = cell * 12;
                         for (; i < 4; i += 2) {
                             row = &list[i];
                             if (match) {
-                                D_8011A758 = row->head;
+                                Subcity_spawn_node_key = row->head;
                                 (*PS1_P(u32, STAGE_IDX + 8 + (off))) = func_8003AC24(row->key);
                             }
                             o = (StgRec *)Pool_take_classE0_object();
@@ -788,10 +788,10 @@ void Stg_spawn_pass_nodes(void) {
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801108AC", Stg_spawn_pass_nodes);
 #endif
 
-/* Runs the state handler of a stage record: calls the function that the table D_801152A0 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St1d_sprite_fx_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St1d_dispatch_sprite_fx(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_801152A0[obj->f08])(obj);
+    PS1_FN(StgFn, St1d_sprite_fx_handlers[obj->f08])(obj);
 }
 
 INCLUDE_RODATA("asm/us/ovl/st1d/nonmatchings/text_801108AC", D_801001D8);
@@ -799,7 +799,7 @@ INCLUDE_RODATA("asm/us/ovl/st1d/nonmatchings/text_801108AC", D_801001D8);
 INCLUDE_RODATA("asm/us/ovl/st1d/nonmatchings/text_801108AC", D_801001DC);
 
 /* Init of an effect record: kind |= 2, then a switch on f3. Every case sets f14, f22 and f23, and returns. 0: f14 = 0x3D48000E, f22 = 0x40, f23 = 0x20, f24 = 0x30, f08 = 1, f18 = 0x2E808080, f0B = 3. 1: f24 = 1, f14 = 0x3D48000E, f08 = 2, f09 = 1, f22 = 0x40, f23 = 0x20, the halfword over f0A and f0B = 0, then by the signed byte f0C (f18, f26) = 0: (0x2E000080, 8), 1: (0x2E008000, 0x800), 2: (0x2E008080, 0x808). 2: f14 = 0x3D48000E, f22 = 0x40, f23 = 0x20, f18 = 0x2E000080, f08 = 3, f26 = 0x10, the halfword over f0A and f0B = 0, f24 = 0x28, f09 = f3. 3: f14 = 0x3D48002E, f22 = 0xE0, f23 = 0x60, f08 = 4, f09 = 0xC, the halfword over f0A and f0B = 0, f18 = 0x2E808080, f26 = 0; copies three bytes of each of D_801001D8 and D_801001DC into the rows tab[0..7] and tab[8..15], f24 = tab[f0C] and f0C = tab[f0C + 8] (f0C a signed byte, read twice), kind |= 0x20. 4: f14 = 0x3D08000E, f22 = 0xE0, f23 = 0x20, f08 = 3, f18 = 0x2E000080, f09 = 0, the halfword over f0A and f0B = 0, f26 = 0, f24 = 0x28, kind |= 0x20.
- * Slot 0 of the sprite effect's state table (by f08) D_801152A0. */
+ * Slot 0 of the sprite effect's state table (by f08) St1d_sprite_fx_handlers. */
 void Stg_sprite_fx_init(StgRec *rec) {
     StgFx *fx = (StgFx *)rec; /* called through a StgRec handler table; the effect-record view */
     s8 tab[16]; /* two 8-byte rows */
@@ -894,7 +894,7 @@ void Stg_sprite_fx_init(StgRec *rec) {
 }
 
 /* Decrements f0B; at 0 calls func_80031988(rec) and returns. Otherwise adds 0xFFDFDFE0 to the word at +0x18 and 8 to the halfword at +0x24.
- * Slot 1 of the sprite effect's state table (by f08) D_801152A0. */
+ * Slot 1 of the sprite effect's state table (by f08) St1d_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_grow(StgRec *rec) {
     rec->f0B--;
     if (rec->f0B == 0) {
@@ -906,7 +906,7 @@ void Stg_sprite_fx_fade_grow(StgRec *rec) {
 }
 
 /* Switch on f09 (signed). 2 and above return. 0: f09 = 1 and, by the signed byte f0C, (f18, f26) = 0: (0x2E000080, 8), 1: (0x2E008000, 0x800), 2: (0x2E008080, 0x808); then continues as 1. 1: with temp = the halfword f24, at or above 0x20 it sets f09 = 2, f24 = 0 and returns; otherwise f24 = temp + 6 and f18 += f26.
- * Slot 2 of the sprite effect's state table (by f08) D_801152A0. */
+ * Slot 2 of the sprite effect's state table (by f08) St1d_sprite_fx_handlers. */
 void Stg_sprite_fx_brighten(StgRec *h) {
     StgFx *fx = (StgFx *)h;
     s16 temp; /* matching: temp stays an s16 (an s32 local removes the original extra move and the eight-byte frame, changes twelve listing lines and shrinks the function from 228 to 216 bytes) */
@@ -947,7 +947,7 @@ void Stg_sprite_fx_brighten(StgRec *h) {
 }
 
 /* When f24 is 0 or below, calls func_80031988(rec) and returns. Otherwise f24 -= 8 and f18 -= f26.
- * Slot 3 of the sprite effect's state table (by f08) D_801152A0. */
+ * Slot 3 of the sprite effect's state table (by f08) St1d_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_shrink(StgRec *h) {
     if (((StgFx *)h)->f24 <= 0) {
         func_80031988((u8 *)h);
@@ -958,7 +958,7 @@ void Stg_sprite_fx_fade_shrink(StgRec *h) {
 }
 
 /* When f09 is 0, calls func_80031988(rec) and returns. Otherwise adds 0xFFF5F5F6 to the word at +0x18 and f0C to the halfword at +0x24, and decrements f09.
- * Slot 4 of the sprite effect's state table (by f08) D_801152A0. */
+ * Slot 4 of the sprite effect's state table (by f08) St1d_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_spread(StgRec *rec) {
     if (rec->f09 == 0) {
         func_80031988((u8 *)rec);
@@ -970,21 +970,21 @@ void Stg_sprite_fx_fade_spread(StgRec *rec) {
 }
 
 /* The animation record's per-frame step: its state table holds Stg_anim_start (0) and Stg_anim_update (1).
- * Runs the state handler of a stage record: calls the function that the table D_8011557C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table Subcity_anim_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void Stg_anim_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_8011557C[obj->f08])(obj);
+    PS1_FN(StgFn, Subcity_anim_handlers[obj->f08])(obj);
 }
 
-extern u32 D_8011546C[];
+extern u32 Subcity_anim_scripts[];
 
-/* Starts the animation script of the object (the script table D_8011546C, indexed by the script number script_id): the script address goes to both the first entry (script) and the current entry (entry),
+/* Starts the animation script of the object (the script table Subcity_anim_scripts, indexed by the script number script_id): the script address goes to both the first entry (script) and the current entry (entry),
  * the tick counter starts at 0 for the entry's duration, the current frame's image words are addressed from the entry's frame index (the first step of Stg_anim_advance, which then runs once; a non-zero result
  * hands the object to func_800319F4), and the state f08 becomes 1. (It takes the StgRec * of the dispatch type StgFn and works on its StgAnim view.) */
 void Stg_anim_start(StgRec *obj) {
     /* The statement order is needed for the match: store the duration entry_ticks, read the script's first entry, then clear ticks_shown; clearing ticks_shown before the duration store gives 4 differing lines and 160 B instead of 156. */
     StgAnimCmd *cur, *first; /* the entry (for its duration) and the script's first entry (for its frame index): the same record read twice */
-    ((StgAnim *)obj)->script = ((StgAnim *)obj)->entry = D_8011546C[((StgAnim *)obj)->script_id];
+    ((StgAnim *)obj)->script = ((StgAnim *)obj)->entry = Subcity_anim_scripts[((StgAnim *)obj)->script_id];
     cur = PS1_P(StgAnimCmd, ((StgAnim *)obj)->entry);
     ((StgAnim *)obj)->entry_ticks = cur->dur;
     first = PS1_P(StgAnimCmd, ((StgAnim *)obj)->script);
@@ -1008,11 +1008,11 @@ void Stg_anim_update(StgRec *rec) {
     Stg_anim_palette_step((StgAnim *)rec);
 }
 
-extern u16 D_801154D8[];
-extern u16 D_801154DA[];
-extern u16 D_801154DC[];
+extern u16 Subcity_anim_palette_bases[];
+extern u16 Subcity_anim_palette_counts[];
+extern u16 Subcity_anim_palette_fades[];
 
-/* Per-frame step of an animation slot (the same as st08 Stg_anim_palette_step, st17 and the other copies): the script number (byte +3) selects a row of three halfwords in D_801154D8: the index of the first
+/* Per-frame step of an animation slot (the same as st08 Stg_anim_palette_step, st17 and the other copies): the script number (byte +3) selects a row of three halfwords in Subcity_anim_palette_bases: the index of the first
  * halfword of the slot's area in main's image-word table D_800AD168, the number of halfwords, and a blend flag. With the flag set every halfword of the image at the address
  * in +0x14 is blended toward the one at the address in +0x18: each 5-bit channel moves by ticks_shown of entry_ticks, and the result is stored with bit 15 set. With the flag clear
  * the halfwords at the address in +0x14 are copied into the area in blocks of 32 bytes (func_800176DC), only when the tick ticks_shown is 0. */
@@ -1021,9 +1021,9 @@ void Stg_anim_palette_step(StgAnim *a) {
     /* unused frame slot shared with the sibling Stg_anim_palette_step functions (st00 text_80118B1C.c and the others): the same 48 B frame,
      * ra saved at sp+40 and nothing else live in it, so the original frame is 0x10 bytes larger than the live locals need (kept for the match) */
     s32 pad[4];
-    s32 base = D_801154D8[a->script_id * 3];
-    s32 fade = D_801154DC[a->script_id * 3];
-    s32 n = D_801154DA[a->script_id * 3];
+    s32 base = Subcity_anim_palette_bases[a->script_id * 3];
+    s32 fade = Subcity_anim_palette_fades[a->script_id * 3];
+    s32 n = Subcity_anim_palette_counts[a->script_id * 3];
     if (fade != 0) {
         s32 i;
         for (i = 0; i < n; i++) {
@@ -1077,16 +1077,16 @@ s32 Stg_anim_advance(StgAnim *a) {
     return 0;
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_80115584 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table Subcity_street_controller_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St1d_dispatch_subtype(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80115584[obj->f08])(obj);
+    PS1_FN(StgFn, Subcity_street_controller_states[obj->f08])(obj);
 }
 
-/* Calls D_8011558C[f3](rec). */
+/* Calls Subcity_street_controller_kinds[f3](rec). */
 void Stg_dispatch_subtype(StgRec *h) {
     StgFx *fx = (StgFx *)h;
-    PS1_FN(StgFxFn, D_8011558C[fx->f3])(fx);
+    PS1_FN(StgFxFn, Subcity_street_controller_kinds[fx->f3])(fx);
 }
 
 /* Hands the record `rec` back to the 0x24-byte actor pool at D_800A2D08: one call of func_800319F4, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */

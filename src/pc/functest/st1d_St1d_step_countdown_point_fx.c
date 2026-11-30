@@ -1,9 +1,9 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
 /* Equivalence test of the FUNCTIONAL `St1d_step_countdown_point_fx` of the st1d overlay (src/ovl/st1d/text_8010A570.c; the C symbol of the PC build is st1d__St1d_step_countdown_point_fx): the countdown byte of a stage
- * record, and on every fourth count a pick from the 8-entry table D_80114D70 (10-byte entries: a byte, a pad byte, eight bytes of position) and an effect record.
+ * record, and on every fourth count a pick from the 8-entry table Subcity_timed_effect_point_offsets (10-byte entries: a byte, a pad byte, eight bytes of position) and an effect record.
  * The asm (St1d_step_countdown_point_fx.s of the matching build's split, 340 bytes), in order; a0 = the record `o`, o+N = the byte offset N:
  *   - v = signed byte o[0x350]; when v == 0: o[0x08] = 2. Else, when (v & 3) == 0:
- *       e = D_80114D70 + (o[0x34E] & 7) * 10; s = e[0]; the eight bytes e+2..e+9 are copied to o+0x340..0x347 (two lwl/lwr pairs: unaligned);
+ *       e = Subcity_timed_effect_point_offsets + (o[0x34E] & 7) * 10; s = e[0]; the eight bytes e+2..e+9 are copied to o+0x340..0x347 (two lwl/lwr pairs: unaligned);
  *       fx = func_80031618() (the pool allocator: a double here); when fx != NULL: fx[0] = 5, fx[2] = 0x80, fx[3] = 0x40, fx[0xD] = o[0x34E] & 3, and the halfwords
  *       fx+0x38 / 0x3A / 0x3C = (halfword o + s * 8 + 0x180 / 0x182 / 0x184) + (halfword o+0x340 / 0x342 / 0x344, the copied bytes);
  *   - always, last: o[0x350] = o[0x350] - 1 (a byte).
@@ -33,7 +33,7 @@ void st1d__St1d_step_countdown_point_fx(u8 *obj);
 #define OBJ_STRIDE 0x400u
 #define FX0 0x001F8000u /* the first effect record */
 #define FX_STRIDE 0x60u
-#define TAB 0x00114D70u /* D_80114D70 */
+#define TAB 0x00114D70u /* Subcity_timed_effect_point_offsets */
 #define NFLAW 16
 
 static u8 pat_ram[PS1_RAM_SIZE], keep_ram[PS1_RAM_SIZE], img[PS1_RAM_SIZE], alt[PS1_RAM_SIZE];

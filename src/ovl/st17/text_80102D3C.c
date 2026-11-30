@@ -22,16 +22,16 @@ void func_80031988(u8 *arg0);
 void St17_finish_entry_setup_idle(void);
 extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
-extern u32 D_8011AEA4[];
+extern u32 St17_area_handler_rows[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
 void St17_step_air_battle_area_00_idle(StgRec *arg0);
 void St17_step_air_battle_area_01_idle(StgRec *arg0);
 void St17_step_air_battle_area_02_idle(StgRec *arg0);
-extern u32 D_8011AEE4[];
+extern u32 St17_axis_motion_phases[];
 void St17_dispatch_axis_motion_phase(ObjHdr *arg0);
 void Stg_set_f89_low6(StgRec89 *arg0, s32 arg1);
-extern u32 D_8011AF14[];
+extern u32 St17_spark_group_kinds[];
 void Stg_spark_class_run(ObjHdr *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
@@ -121,12 +121,12 @@ void St17_step_table_roll_actor(ObjHdr *header) {
     Actor_pose_build_yxz((u8 *)actor);
 }
 
-extern u32 D_8011B028[];
+extern u32 St17_timed_model_animation_phases[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011B028 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St17_timed_model_animation_phases holds at the record's byte f09 (offset 0x09), with the record as its argument. */
 void St17_dispatch_timed_model_animation_phase(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_8011B028[obj->f09])(obj);
+    PS1_FN(StgFn, St17_timed_model_animation_phases[obj->f09])(obj);
 }
 
 /* f158 = 0x02000200, the word at f15C = 0x42100200, f00 |= 2, func_8002F9C4(rec, 0), func_800322A8(rec, 1, 0), f09 += 1. */
@@ -156,7 +156,7 @@ void St17_step_timed_model_animation(StgRec *actor) {
     func_80032488(actor);
 }
 
-extern u32 D_8011B030[];
+extern u32 St17_model_actor_states[];
 extern u16 D_8011B060[36];
 
 /* The sub-record at 0x308 of the stage record. The chase helper uses
@@ -206,7 +206,7 @@ void St17_step_model_actor_and_register_near(ObjHdr *header) {
     actor->f15E = 0x4210;
     actor->f30E = rand();
     work = (Stg17Sub308 *)((u8 *)actor + 0x308); /* PS1-layout */
-    PS1_FN(StgFn2, D_8011B030[actor->f08])(actor, (s32 *)work);
+    PS1_FN(StgFn2, St17_model_actor_states[actor->f08])(actor, (s32 *)work);
     if ((u8)actor->fAC == 0) {
         s32 lateral_step = actor->f44;
 
@@ -317,7 +317,7 @@ void St17_init_model_actor_work(StgRec *actor, s32 *state_words) {
 }
 
 void St17_apply_hit_damage_and_flash(StgRec *, u8 *);
-extern u32 D_8011B03C[];
+extern u32 St17_model_actor_phases[];
 
 /* Selects the actor's clip from the work flags, then runs its current
  * motion phase. Consumes flag 1 to advance the actor's phase. */
@@ -360,7 +360,7 @@ void St17_step_model_actor_flags_and_phase(StgRec *actor, s32 *work_words) {
         }
         break;
     }
-    PS1_FN(StgFn2, D_8011B03C[actor->f09])(actor, (s32 *)work);
+    PS1_FN(StgFn2, St17_model_actor_phases[actor->f09])(actor, (s32 *)work);
     if (work->f04 & 1) {
         /* f09 is read again by the switch: a cached local changes 31 lines (formlint) */
         switch (actor->f09) {
@@ -396,13 +396,13 @@ void St17_set_link_bit_and_release(StgRec *obj, s32 *link_words) {
 
 s32 func_8003648C(void *arg0, u8 *arg1);
 void St17_spawn_air_battle_part_effect_pair(void *, void *);
-extern u32 D_8011B044[];
+extern u32 St17_air_battle_part_states[];
 
-/* Steps the air-battle part through D_8011B044. While work +0x4 has mask
+/* Steps the air-battle part through St17_air_battle_part_states. While work +0x4 has mask
  * 0x08 set, runs the paired spawn helper every fourth tick. */
 void St17_step_air_battle_part(StgRec *part, s32 *work_words) {
     func_8003648C(((Stg17Sub308 *)work_words)->chase, (u8 *)part);
-    PS1_FN(StgFn2, D_8011B044[part->state])(part, work_words);
+    PS1_FN(StgFn2, St17_air_battle_part_states[part->state])(part, work_words);
     if ((u8)part->fAC == 1) {
         ((Stg17Sub308 *)work_words)->f04 &= 0xFFF7;
     }

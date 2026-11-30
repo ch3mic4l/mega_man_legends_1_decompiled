@@ -28,7 +28,7 @@ void func_800322A8(u8 *, s32, s32);
 void func_8002F9C4(u8 *, u8 *);
 void func_80031824(u8 *arg0);
 extern s8 D_800B5320;
-extern u32 D_80103DC8[], D_80103F3C[], D_80103F58[], D_8010403C[], D_801040C8[], D_801040E4[];
+extern u32 Ending_pool_20_handler_rows[], Ending_pool_40_handler_rows[], Ending_pool_60_handlers[], Ending_stage_effect_kind_handlers[], Ending_pool_C0_handlers[], Ending_pool_E0_handlers[];
 void Stg_install_object_tables(void);
 extern u32 D_800989FC;
 void Stg_clear_entry_word(void);
@@ -57,9 +57,9 @@ void func_8001E6C0(s32, s32, s32);
 u8 *Scene_spawn_record(u8 *);
 void Scene_start_script(u8 *, u8 *);
 u8 *Pool_take_classC0_object(void);
-extern u8 D_8010444C[];
-extern u8 D_8010487C[];
-extern u8 D_8010496C[];
+extern u8 Ending_scene_script_stop_word[];
+extern u8 Ending_scene_spawn_records[];
+extern u8 Ending_scene_script[];
 void Stg_start_scene_script(TitleCtl *);
 void Stg_run_row_handler(StgHdlRec *arg0);
 void Ending_init_forward_actor(StgRec *arg0);
@@ -77,21 +77,21 @@ void Stg_start_animation_1_a(StgRec *arg0);
 void Stg_start_animation_2(StgRec *arg0);
 void Stg_start_animation_3(StgRec *arg0);
 void Ending_step_actor_z_rotation(StgRec *actor);
-extern u32 D_80104A38[];
+extern u32 Ending_model_actor_mode_handlers[];
 void St1e_defer_record_3C0_free_1EA4(StgRec *h);
 void Actor_pose_build_yxz(u8 *);
-extern u32 D_80104A4C[];
+extern u32 Ending_actor_pose_handlers[];
 void Ending_step_actor_pose(ObjHdr *h);
 void Stg_apply_slot5_vertex_pair_10(StgRec *arg0);
 void Stg_apply_slot5_vertex_pair_12(StgRec *arg0);
 void Stg_scene_start_animation_16(StgRec *arg0);
 void Stg_trigger_slot5_vertex_scripts(StgRec *);
-extern u32 D_80104E1C[];
+extern u32 Ending_scheduled_animation_handlers[];
 void Stg_step_scheduled_animation(StgRec *arg0);
 void Stg_apply_slot6_vertex_pair_10(StgRec *arg0);
 void Stg_apply_slot6_vertex_pair_12(StgRec *arg0);
 /* Starts animation 1, then switches to 2 at frame byte 0 and to 3 at byte
- * 0x22, entering it at 0x23. D_801052D4 selects this sequence at index 0. */
+ * 0x22, entering it at 0x23. Ending_chain_animation_handlers selects this sequence at index 0. */
 void Ending_chain_actor_anim_01(StgRec *rec) {
     switch (rec->state) {
     case 0:
@@ -126,7 +126,7 @@ void Stg_start_animation_1_b(StgRec *r) {
 
 void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 /* Starts animation 4, then selects the pose from animation 3 at byte
- * 0x23 when the frame byte reaches 0x2C. D_801052D4 selects it at index 2. */
+ * 0x23 when the frame byte reaches 0x2C. Ending_chain_animation_handlers selects it at index 2. */
 void Ending_step_actor_anim_04(StgRec *rec) {
     switch (rec->state) {
     case 0:
@@ -172,12 +172,12 @@ void Stg_start_animation_7(StgRec *r) {
 }
 
 void Stg_trigger_slot6_vertex_scripts(StgRec *);
-extern u32 D_801052D4[];
+extern u32 Ending_chain_animation_handlers[];
 
 /* The Stg_step_scheduled_animation family (same asm, tools/families.py --extent; m7-extfam3 r1): also st18. The second copy in st1e (the suffix rule, docs/naming.md). */
-/* Calls D_801052D4[f09](rec). If f0D == 0: func_80030150(fix, pos) and func_80032488(rec). Then Stg_trigger_slot6_vertex_scripts(rec). */
+/* Calls Ending_chain_animation_handlers[f09](rec). If f0D == 0: func_80030150(fix, pos) and func_80032488(rec). Then Stg_trigger_slot6_vertex_scripts(rec). */
 void Stg_step_scheduled_animation_b(StgRec *rec) {
-    PS1_FN(StgFn, D_801052D4[rec->f09])(rec);
+    PS1_FN(StgFn, Ending_chain_animation_handlers[rec->f09])(rec);
     if (rec->f0D == 0) {
         func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
         func_80032488(rec);
@@ -186,7 +186,7 @@ void Stg_step_scheduled_animation_b(StgRec *rec) {
 }
 
 void Stg_init_vertex_schedules_b(StgRec *arg0);
-/* Frame update of the track actor, the only entry of its f03 table (D_80103DC4[0]): the first frame (f08 0) runs the init
+/* Frame update of the track actor, the only entry of its f03 table (Ending_pool_40_kind_06_subhandlers[0]): the first frame (f08 0) runs the init
  * Stg_init_vertex_schedules_b, then every frame the step Stg_step_scheduled_animation_b (f09 phase, fix to pos, Stg_trigger_slot6_vertex_scripts); in any phase but 0 and 5 it
  * queues the shadow func_8002C8CC(rec, 0x32, 0x2AB, 0). Same family as st1b Stg_track_actor_frame_update. */
 void Stg_track_actor_frame_update(ObjHdr *h) {
@@ -202,9 +202,9 @@ void Stg_track_actor_frame_update(ObjHdr *h) {
     }
 }
 
-extern u16 D_801052EC[];
+extern u16 Ending_shadow_positions[];
 
-/* Sets the shadow colour and copies the XYZ position from D_801052EC using the
+/* Sets the shadow colour and copies the XYZ position from Ending_shadow_positions using the
  * stage entry key. Advances the object state after setup. */
 void Ending_init_shadow_position(StgRec *obj) {
     u16 *position;
@@ -212,7 +212,7 @@ void Ending_init_shadow_position(StgRec *obj) {
     obj->f00 |= 6;
     func_8002F9C4((u8 *)obj, &obj->f03);
     obj->f40 = 0x808080;
-    position = &D_801052EC[obj->f03 * 3];
+    position = &Ending_shadow_positions[obj->f03 * 3];
     obj->f38.x = position[0];
     obj->f38.y = position[1];
     obj->f38.z = position[2];
@@ -246,15 +246,15 @@ void Ending_queue_fixed_shadow(ObjHdr *hdr) {
     Shadow_queue_at_ground(&((StgRec *)hdr)->f38, 0x32, 0x2AB, 0);
 }
 
-extern u32 D_801058DC[];
+extern u32 St1e_sprite_scroll_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_801058DC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St1e_sprite_scroll_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St1e_dispatch_sprite_scroll(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_801058DC[obj->f08])(obj);
+    PS1_FN(StgFn, St1e_sprite_scroll_handlers[obj->f08])(obj);
 }
 
-/* State 0 of D_801058DC starts the sprite scroll: clears its control bytes and
+/* State 0 of St1e_sprite_scroll_handlers starts the sprite scroll: clears its control bytes and
  * the frame/row/line counters at +0x28..+0x2F, then selects state 1. No calls.
  * Stg_scroll_sprite_list consumes those counters on subsequent object updates. */
 void Stg_init_sprite_scroll(StgRec *rec) {
@@ -301,7 +301,7 @@ STATIC_ASSERT(STG_OFF(St1eScroll, row) == 4, st1escroll_row);
 STATIC_ASSERT(STG_OFF(St1eScroll, h) == 6, st1escroll_h);
 #endif
 
-/* State 1 of D_801058DC draws three
+/* State 1 of St1e_sprite_scroll_handlers draws three
  * sprites per row of Stg_scroll_sprite_data, advances a line every 18 frames and ends at row 0xA5.
  * PC guards the asm's dead list[row - 1][3] read at row zero; the unguarded C is UB.
  * The existing st1e_Stg_scroll_sprite_list fixture covers this scrolling body and its sprite stores. */
@@ -351,7 +351,7 @@ INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text_80102AFC", Stg_scroll_sprite_list
 void func_80031988(u8 *arg0);
 extern u8 D_800C4C4D;
 
-/* State 2 of D_801058DC completes the sprite scroll: increments the scene byte
+/* State 2 of St1e_sprite_scroll_handlers completes the sprite scroll: increments the scene byte
  * D_800C4C4D and requests release of this record through func_80031988.
  * The preceding scroll handler selects this state after row 0xA4. */
 void Stg_finish_sprite_scroll(StgRec *rec) {
@@ -442,27 +442,27 @@ void Stg_draw_scroll_sprite(u8 mode, u8 sprite_index, s16 y) {
     }
 }
 
-extern u32 D_80105BB0[];
+extern u32 Ending_anim_handlers[];
 
 /* The animation-record dispatcher (the stage's Stg_anim_run copy): runs the handler by f08.
- * Runs the state handler of a stage record: calls the function that the table D_80105BB0 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table Ending_anim_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void Stg_anim_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80105BB0[obj->f08])(obj);
+    PS1_FN(StgFn, Ending_anim_handlers[obj->f08])(obj);
 }
 
 s32 Stg_anim_advance(StgAnim *a);
 void func_800319F4(u8 *);
-extern u32 D_80105AA0[];
+extern u32 Ending_anim_scripts[];
 extern u8 D_800AD168[]; /* main's image-word table */
 
 /* Slot 0 of the animation-record table (Stg_anim_run): loads the script and enters state 1.
- * State 0 of D_80105BB0 loads the script and first image
- * selected by script_id from D_80105AA0, resets shown ticks and enters state 1.
+ * State 0 of Ending_anim_handlers loads the script and first image
+ * selected by script_id from Ending_anim_scripts, resets shown ticks and enters state 1.
  * Calls Stg_anim_advance for control handling and releases a completed record. */
 void Stg_anim_start(StgRec *obj) {
     StgAnimCmd *cur, *first;
-    ((StgAnim *)obj)->script = ((StgAnim *)obj)->entry = D_80105AA0[((StgAnim *)obj)->script_id];
+    ((StgAnim *)obj)->script = ((StgAnim *)obj)->entry = Ending_anim_scripts[((StgAnim *)obj)->script_id];
     cur = PS1_P(StgAnimCmd, ((StgAnim *)obj)->entry);
     ((StgAnim *)obj)->entry_ticks = cur->dur;
     first = PS1_P(StgAnimCmd, ((StgAnim *)obj)->script);
@@ -475,7 +475,7 @@ void Stg_anim_start(StgRec *obj) {
 }
 void Stg_anim_palette_step(StgAnim *);
 /* Slot 1 of the animation-record table (Stg_anim_run): steps the commands and the palette.
- * State 1 of D_80105BB0 counts shown ticks, advances an
+ * State 1 of Ending_anim_handlers counts shown ticks, advances an
  * expired entry through Stg_anim_advance and requests release when it reports completion.
  * Always runs the palette update Stg_anim_palette_step. */
 void Stg_anim_update(StgRec *rec) {
@@ -488,11 +488,11 @@ void Stg_anim_update(StgRec *rec) {
     Stg_anim_palette_step((StgAnim *)rec);
 }
 
-extern u16 D_80105B0C[];
-extern u16 D_80105B10[];
-extern u16 D_80105B0E[];
+extern u16 Ending_anim_palette_bases[];
+extern u16 Ending_anim_palette_fades[];
+extern u16 Ending_anim_palette_counts[];
 /* The palette step of the animation record (called by Stg_anim_update).
- * The script's row in D_80105B0C/0E/10 selects
+ * The script's row in Ending_anim_palette_bases/0E/10 selects
  * palette base, colour count and fade mode. Updates D_800AD168 by blending previous/current
  * RGB15 colours by the tick fraction, or copying the previous colours once at tick zero.
  * Called by Stg_anim_update. */
@@ -502,9 +502,9 @@ void Stg_anim_palette_step(StgAnim *anim) {
      * the same 48 B frame in the built objects, ra saved at sp+40 and nothing else live in it (no register saves, no spills), so the original frame
      * is 0x10 bytes larger than the live locals need (kept for the match) */
     s32 pad[4];
-    s32 palette_base = D_80105B0C[anim->script_id * 3];
-    s32 fade = D_80105B10[anim->script_id * 3];
-    s32 colour_count = D_80105B0E[anim->script_id * 3];
+    s32 palette_base = Ending_anim_palette_bases[anim->script_id * 3];
+    s32 fade = Ending_anim_palette_fades[anim->script_id * 3];
+    s32 colour_count = Ending_anim_palette_counts[anim->script_id * 3];
     if (fade != 0) {
         s32 i;
         for (i = 0; i < colour_count; i++) {
@@ -558,10 +558,10 @@ s32 Stg_anim_advance(StgAnim *a) {
 }
 
 extern s8 Game_stage;
-extern u32 D_80105BB8[];
+extern u32 Ending_texture_node_keys[];
 /* The texture animator's one-time spawn, run by Stg_texture_update while the parent's f0F is 0: takes up to five class-0xC0
  * records (a NULL take is skipped) and sets kind 1, f2 = 6, subtype f3 = 0..4, f0F = 1 and the HED node
- * f1C = func_8003AC24(D_80105BB8[i + base]) (base 0 in STAGE_OPENING_FLIGHT, else 5), copying mask 0x20 of f06; then
+ * f1C = func_8003AC24(Ending_texture_node_keys[i + base]) (base 0 in STAGE_OPENING_FLIGHT, else 5), copying mask 0x20 of f06; then
  * releases the parent (func_800319F4, the deferred class-0xC0 free). Same family in st02, st17 and st1e. */
 void Stg_texture_spawn_set(StgRec *r) {
     StgFxNode *fx;
@@ -579,7 +579,7 @@ void Stg_texture_spawn_set(StgRec *r) {
             fx->f0D = 0;
             fx->f0C = 0;
             fx->f0F = 1;
-            key = D_80105BB8[i + base];
+            key = Ending_texture_node_keys[i + base];
             fx->f1C = func_8003AC24(key);
             if (r->f06 & 0x20) {
                 fx->f06 |= 0x20;
@@ -593,7 +593,7 @@ s32 *Stage_node_pair_read(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 u8 *Table_copy_row8(u8 *arg0, u32 arg1, s32 arg2);
 void Table_set_row8(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 /* The Stg_texture_cycle_pair4 family (pair 4, the U bytes cycled over four cells by mask 0x18 of f0C; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st02, st17.
- * D_80105C34 slot 0 updates four even bytes
+ * Ending_texture_kind_handlers slot 0 updates four even bytes
  * in table row 0 of node sublist 0, pair 4; mask 0x18 of f0C selects their base.
  * Uses the pair/row helpers Stage_node_pair_read, Table_copy_row8 and Table_set_row8. */
 void Stg_texture_cycle_pair4(StgRec *r) {
@@ -614,12 +614,12 @@ void Stg_texture_cycle_pair4(StgRec *r) {
     Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)hdr[2]), 0, (s32 *)uv);
 }
 
-extern u8 D_80105BE0[][2];
-extern u8 D_80105BE1[][2];
+extern u8 Ending_texture_frame_cells[][2];
+extern u8 Ending_texture_pair4_durations[][2];
 
 /* The Stg_texture_sequence_pair4 family (pair 4, a 14-frame U sequence on the copied row; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st02, st17.
- * D_80105C34 slot 1 uses the fourteen-frame
- * D_80105BE0/BE1 cell/tick sequence to update four even bytes of table row 0,
+ * Ending_texture_kind_handlers slot 1 uses the fourteen-frame
+ * Ending_texture_frame_cells/BE1 cell/tick sequence to update four even bytes of table row 0,
  * node sublist 0, pair 4, through Stage_node_pair_read/Table_copy_row8/Table_set_row8. */
 void Stg_texture_sequence_pair4(StgRec *rec) {
     u8 uv[8];
@@ -629,14 +629,14 @@ void Stg_texture_sequence_pair4(StgRec *rec) {
     Stage_node_pair_read(hdr, rec->f1C, 0, 4);
     Table_copy_row8(uv, hdr[2], 0);
     rec->f0C++;
-    if ((s8)rec->f0C == D_80105BE1[rec->f0D][0]) {
+    if ((s8)rec->f0C == Ending_texture_pair4_durations[rec->f0D][0]) {
         rec->f0D++;
         rec->f0C = 0;
         if (rec->f0D == 0xE) {
             rec->f0D = 0;
         }
     }
-    cell_base = D_80105BE0[rec->f0D][0] * 0x30;
+    cell_base = Ending_texture_frame_cells[rec->f0D][0] * 0x30;
     uv[0] = cell_base + 1;
     uv[2] = cell_base + 0x2E;
     uv[4] = cell_base + 1;
@@ -644,11 +644,11 @@ void Stg_texture_sequence_pair4(StgRec *rec) {
     Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)hdr[2]), 0, (s32 *)uv);
 }
 
-extern u8 D_80105BFD[][2];
+extern u8 Ending_texture_pair5_durations[][2];
 
 /* The Stg_texture_sequence_pair5 family (pair 5, a 5-frame sequence; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st02, st17.
- * D_80105C34 slot 2 uses D_80105BFD
- * durations and D_80105BE0 cells for a five-frame update of four even bytes in row 0,
+ * Ending_texture_kind_handlers slot 2 uses Ending_texture_pair5_durations
+ * durations and Ending_texture_frame_cells cells for a five-frame update of four even bytes in row 0,
  * node sublist 0, pair 5, through Stage_node_pair_read/Table_copy_row8/Table_set_row8. */
 void Stg_texture_sequence_pair5(StgRec *rec) {
     u8 uv[8];
@@ -658,14 +658,14 @@ void Stg_texture_sequence_pair5(StgRec *rec) {
     Stage_node_pair_read(hdr, rec->f1C, 0, 5);
     Table_copy_row8(uv, hdr[2], 0);
     rec->f0C++;
-    if (rec->f0C == D_80105BFD[rec->f0D][0]) {
+    if (rec->f0C == Ending_texture_pair5_durations[rec->f0D][0]) {
         rec->f0D++;
         rec->f0C = 0;
         if (rec->f0D == 5) {
             rec->f0D = 0;
         }
     }
-    cell_base = D_80105BE0[rec->f0D][0] * 0x30;
+    cell_base = Ending_texture_frame_cells[rec->f0D][0] * 0x30;
     uv[0] = cell_base + 0x2E;
     uv[2] = cell_base + 0x2E;
     uv[4] = cell_base + 1;
@@ -673,10 +673,10 @@ void Stg_texture_sequence_pair5(StgRec *rec) {
     Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)hdr[2]), 0, (s32 *)uv);
 }
 
-extern u8 D_80105C09[];
+extern u8 Ending_texture_pair6_durations[];
 /* The Stg_texture_sequence_pair6 family (pair 6, a 9-frame sequence; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st02, st17.
- * D_80105C34 slot 3 uses D_80105C09
- * durations and D_80105BE0 cells for a nine-frame update of four even bytes in row 0,
+ * Ending_texture_kind_handlers slot 3 uses Ending_texture_pair6_durations
+ * durations and Ending_texture_frame_cells cells for a nine-frame update of four even bytes in row 0,
  * node sublist 0, pair 6, through Stage_node_pair_read/Table_copy_row8/Table_set_row8. */
 void Stg_texture_sequence_pair6(StgRec *r) {
     u8 uv[8];
@@ -688,14 +688,14 @@ void Stg_texture_sequence_pair6(StgRec *r) {
     Table_copy_row8(uv, hdr[2], 0);
     count = r->f0C + 1;
     r->f0C = count;
-    if ((s8)count == D_80105C09[r->f0D * 2]) {
+    if ((s8)count == Ending_texture_pair6_durations[r->f0D * 2]) {
         r->f0D = r->f0D + 1;
         r->f0C = 0;
         if (r->f0D == 9) {
             r->f0D = 0;
         }
     }
-    cell_base = D_80105BE0[r->f0D][0] * 0x30;
+    cell_base = Ending_texture_frame_cells[r->f0D][0] * 0x30;
     uv[0] = cell_base;
     uv[2] = cell_base + 0x2F;
     uv[4] = cell_base;
@@ -703,11 +703,11 @@ void Stg_texture_sequence_pair6(StgRec *r) {
     Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)hdr[2]), 0, (s32 *)uv);
 }
 
-extern u8 D_80105C1D[];
-extern u8 D_80105C1C[];
+extern u8 Ending_texture_pair7_durations[];
+extern u8 Ending_texture_pair7_cells[];
 /* The Stg_texture_sequence_pair7 family (pair 7, a 12-frame sequence that changes rows 0 and 1; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st02, st17.
- * D_80105C34 slot 4 steps twelve frames
- * from D_80105C1C/1D on a six-column sheet, updating coordinate bytes in rows 0 and 1,
+ * Ending_texture_kind_handlers slot 4 steps twelve frames
+ * from Ending_texture_pair7_cells/1D on a six-column sheet, updating coordinate bytes in rows 0 and 1,
  * node sublist 0, pair 7, through Stage_node_pair_read/Table_copy_row8/Table_set_row8. */
 void Stg_texture_sequence_pair7(StgRec *r) {
     s32 hdr[4];
@@ -718,15 +718,15 @@ void Stg_texture_sequence_pair7(StgRec *r) {
 
     count = (u8)r->f0C + 1;
     r->f0C = count;
-    if ((s8)count == D_80105C1D[r->f0D * 2]) {
+    if ((s8)count == Ending_texture_pair7_durations[r->f0D * 2]) {
         r->f0D = r->f0D + 1;
         r->f0C = 0;
         if (r->f0D == 0xC) {
             r->f0D = 0;
         }
     }
-    cell_u = (D_80105C1C[r->f0D * 2] % 6) * 0x28;
-    cell_v = (D_80105C1C[r->f0D * 2] / 6) * 0x28;
+    cell_u = (Ending_texture_pair7_cells[r->f0D * 2] % 6) * 0x28;
+    cell_v = (Ending_texture_pair7_cells[r->f0D * 2] / 6) * 0x28;
     Stage_node_pair_read(hdr, r->f1C, 0, 7);
     Table_copy_row8(uv, hdr[2], 0);
     uv[0] = cell_u + 0x23;
@@ -754,16 +754,16 @@ void Stg_texture_sequence_pair7(StgRec *r) {
 void func_80103D34(void) {}
 
 void Stg_texture_spawn_set(StgRec *arg0);
-extern u32 D_80105C34[];
+extern u32 Ending_texture_kind_handlers[];
 
 /* Per-frame step of the stage's texture animator (kind 6). With f0F == 0 (the parent) it runs Stg_texture_spawn_set, which spawns up to
  * five animator records (f0F = 1, subtype f03 = 0..4, f1C = a HED node; a NULL Pool_take_classC0_object() is skipped)
  * and then frees itself; otherwise it calls the
- * subtype's handler D_80105C34[f03], which rewrites the UV bytes of one pair of that node's sublist 0 (texture animation). */
+ * subtype's handler Ending_texture_kind_handlers[f03], which rewrites the UV bytes of one pair of that node's sublist 0 (texture animation). */
 void Stg_texture_update(ObjHdr *h) {
     if ((s8)((StgRec *)h)->f0F == 0) {
         Stg_texture_spawn_set((StgRec *)h);
         return;
     }
-    PS1_FN(StgFn, D_80105C34[((StgRec *)h)->f03])((StgRec *)h);
+    PS1_FN(StgFn, Ending_texture_kind_handlers[((StgRec *)h)->f03])((StgRec *)h);
 }
