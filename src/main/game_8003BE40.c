@@ -1852,12 +1852,9 @@ void Actor_fall_start(u8 *rec) {
     Actor_anim_request(rec, 0x12, 0, 1);
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/Actor_action_aim_target.c (pc_functest); the boot-rung RAM compare (M7) is pending. One line off a match
- * after the 45-minute box and a 20-minute permuter run: the target fills the delay slot of the call to Actor_manual_aim_requested with `move a0,s0` (its `li a1,2` went into the slot of the branch
- * before it), this C with `li a1,2`; everything else, the frame included, is the asm's. A step of the play path's player record (PS1-layout; byte +0xA the phase, +0x174 the
- * lock-on/target bits 0xC0): the first call sets the phase to 1 and clears the three position halfwords (+0x44..+0x48) and +0x108, +0x10A, +0x10E. With a target record
- * (the PS1 address D_80097D08, 0 for none), bit 1 of D_80098B18 and Actor_manual_aim_requested(rec, 2) == 0, it aims at the target: the bearing of the record's position (+0x14) to the target's
+/* A step of the play path's player record (PS1-layout; byte +0xA the phase, +0x174 the lock-on/target bits 0xC0): the first call sets the phase to 1 and clears the three position
+ * halfwords (+0x44..+0x48) and +0x108, +0x10A, +0x10E. With a target record (the PS1 address D_80097D08, 0 for none), bit 1 of D_80098B18 and Actor_manual_aim_requested(rec) == 0, it aims
+ * at the target: the bearing of the record's position (+0x14) to the target's
  * (Math_bearing_between_positions, & 0xFFF) goes to +0x10A, the turn needed against the heading +0x56 (wrapped into -0x800..0x800) goes to Actor_turn_heading with the lock-on test (flag 1 when no
  * lock-on bit, else 0 unless Actor_test_held_weapon_request says the button is held), and the pitch +0x108 follows the elevation (Math_pitch_between_positions - 0xC00) with an acceleration +0x10E that grows by 4 up
  * to 0x40 (or -4 down to -0x40) while the pitch is below (above) the elevation and drops to 0 on a reversal; the pitch stays within +-0x1C0, then Camera_set_aim_pitch(pitch, 0x15E). Without
@@ -1869,7 +1866,7 @@ extern u32 D_80098B18[];
 void Actor_action_aim_target(u8 *rec) {
     u32 tgt;
     s32 aim, cur;
-    s16 cur2, step;
+    s16 cur2, step; /* s16 NEEDED: as s32, cur2 gives 29 and step 32 differing lines, 712 -> 708 B (formlint) */
 
     if (rec[0xA] == 0) {
         rec[0xA] = 1;
@@ -1881,7 +1878,7 @@ void Actor_action_aim_target(u8 *rec) {
         *(s16 *)(rec + 0x10E) = 0;
     }
     tgt = D_80097D08[0];
-    if (tgt == 0 || !(D_80098B18[0] & 2) || Actor_manual_aim_requested(rec, 2) != 0) {
+    if (tgt == 0 || !(D_80098B18[0] & 2) || Actor_manual_aim_requested(rec) != 0) {
         Actor_aim_pitch_from_input(rec, 2, 0x40);
         Camera_set_aim_pitch(*(s16 *)(rec + 0x108), 0x15E); /* PS1-layout: actor aim pitch */
         *(s16 *)(rec + 0x10E) = 0;
@@ -1950,9 +1947,6 @@ void Actor_action_aim_target(u8 *rec) {
         Camera_set_aim_pitch(*(s16 *)(rec + 0x108), 0x15E); /* PS1-layout: actor aim pitch */
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", Actor_action_aim_target);
-#endif
 
 /* The heading +0x56 turns towards the bearing +0x10A: a turn `turn` (the heading minus the bearing, -0x800..0x800) of less than 0x80 either way snaps to it (+0xB4 = 0), else the
  * heading moves by 0x80 against the sign of `turn` (+0xB4 = -0x80 or 0x80, added to +0x56). With `flag` the animation call Actor_anim_request(rec, 0, ...) (snapped: 0, else 0xD). */
@@ -1983,10 +1977,11 @@ void Actor_turn_heading(u8 *rec, s32 turn, s32 flag) {
 extern u8 D_800C1B93[]; /* inside Game_work (+0x83): a flag byte (outside the gp window) */
 extern s8 D_800C1B66[]; /* inside Game_work (+0x56): a signed flag byte */
 
-/* A nonzero return selects manual aim even with a target available.
+/* A nonzero return selects manual aim even with a target available. One parameter: the body never reads a1 (it loads +0x11C into a1 first) and its one caller passes
+ * only the record (Actor_action_aim_target's call slot holds `move a0,s0`, no a1 load).
  * Game_work +0x56 forces manual aim. In mode 0, the +0x13E button
  * requests it. In mode 1, it stays active unless +0x140 is held. */
-s32 Actor_manual_aim_requested(u8 *actor, s32 unused) {
+s32 Actor_manual_aim_requested(u8 *actor) {
     u32 held_buttons = *(u16 *)(actor + 0x11C); /* PS1-layout */
     s32 lock_mode;
 

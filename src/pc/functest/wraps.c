@@ -1651,9 +1651,9 @@ FtEecHook *ft_hook_Actor_action_aim_target;
     }
 
 /* Actor_manual_aim_requested and Actor_turn_heading are C in Actor_action_aim_target's own unit (FUNCTEST_DOUBLES): the strong definition below is what the caller reaches, the production body is `__real_Actor_manual_aim_requested` */
-s32 __real_Actor_manual_aim_requested(u8 *rec, s32 a);
-s32 Actor_manual_aim_requested(u8 *rec, s32 a) {
-    return ft_hook_Actor_action_aim_target != NULL ? (s32)ft_hook_Actor_action_aim_target(FTE_3F224, FTG_ARG(rec), FTG_ARG(a), 0, 0) : __real_Actor_manual_aim_requested(rec, a);
+s32 __real_Actor_manual_aim_requested(u8 *rec);
+s32 Actor_manual_aim_requested(u8 *rec) {
+    return ft_hook_Actor_action_aim_target != NULL ? (s32)ft_hook_Actor_action_aim_target(FTE_3F224, FTG_ARG(rec), 0, 0, 0) : __real_Actor_manual_aim_requested(rec);
 }
 void __real_Actor_turn_heading(u8 *rec, s32 a, s32 b);
 void Actor_turn_heading(u8 *rec, s32 a, s32 b) {
