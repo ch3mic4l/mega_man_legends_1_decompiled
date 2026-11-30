@@ -577,7 +577,7 @@ s32 Flutter_check_uptown_return_scene(StgRec *trigger) {
             func_8001DA8C(0x7E8U);
         } else if (Sce_flag_test(0x22DU) == 0) {
             if ((Sce_flag_test(0x22CU) != 0) && (Sce_flag_test(0x22EU) == 0)) {
-                Scene_spawn_preserving_slot(D_8010D974);
+                Scene_spawn_preserving_slot(Flutter_timed_spawn_records);
             }
         } else if ((Sce_flag_test(0x22CU) != 0) && (Sce_flag_test(0x22EU) == 0)) {
             Scene_start_transition(0x54);
@@ -612,8 +612,8 @@ s32 Stg_flag_1FF_set_with_flags_7E2_7E8_slot_2(StgRec *obj) {
     return 0;
 }
 
-extern u8 D_8010D988[];
-extern u8 D_8010DA8C[];
+extern u8 Flutter_entry_7_flag_239_spawn[];
+extern u8 Flutter_entry_7_flag_249_spawn[];
 
 /* Queues entry 7 actor rows when the story flags advance. Sets
  * the area-handler flag and reports completion if already latched. */
@@ -624,12 +624,12 @@ s32 Flutter_check_entry_7_story(StgRec *entry) {
             Stg_advance_flags_23A_23B_by_timer_and_spawn();
         }
         if ((Sce_flag_test(0x2AU) != 0) && (Sce_flag_test(0x249U) == 0)) {
-            Scene_spawn_preserving_slot(D_8010DA8C);
+            Scene_spawn_preserving_slot(Flutter_entry_7_flag_249_spawn);
             func_8001DA8C(0x249U);
             entry->f04 = 0xFFU;
         } else if ((Sce_flag_test(0x238U) != 0) && (Sce_flag_test(0x239U) == 0)) {
             func_8001DA8C(0x239U);
-            Scene_spawn_preserving_slot(D_8010D988);
+            Scene_spawn_preserving_slot(Flutter_entry_7_flag_239_spawn);
         }
         break;
     case 0xFF:
@@ -661,7 +661,7 @@ s32 Stg_flag_1FF_set(StgRec *obj) {
 
 /* Scene-flag timer step (the st03 copy's twin). Scene flags 0x23B and 0x23A form a two-bit state; when the timer halfword
  * D_800C1B72 reaches 0xB, 0x15 or 0x1F (states 0, 1, 2) the state advances by one and the timer restarts. Then the first cnt
- * records (0x14 bytes each, from D_8010D974, base 2, or 10 when D_800C1B61[0] is 8) of that state go to Scene_spawn_preserving_slot. */
+ * records (0x14 bytes each, from Flutter_timed_spawn_records, base 2, or 10 when D_800C1B61[0] is 8) of that state go to Scene_spawn_preserving_slot. */
 void Stg_advance_flags_23A_23B_by_timer_and_spawn(void) {
     s32 hi;
     s32 sel;
@@ -702,16 +702,16 @@ void Stg_advance_flags_23A_23B_by_timer_and_spawn(void) {
     }
     }
     if (D_800C1B61[0] == 8) {
-        cnt = D_8010DB0C + (sel & 0xFF);
+        cnt = Flutter_entry_8_timed_spawn_counts + (sel & 0xFF);
         base = 0xA;
     } else {
-        cnt = D_8010DB08 + (sel & 0xFF);
+        cnt = Flutter_timed_spawn_counts + (sel & 0xFF);
         base = 2;
     }
     i = 0;
     if (*cnt != 0) {
         do {
-            Scene_spawn_preserving_slot(D_8010D974 + (((base & 0xFF) + (i & 0xFF)) * 0x14));
+            Scene_spawn_preserving_slot(Flutter_timed_spawn_records + (((base & 0xFF) + (i & 0xFF)) * 0x14));
             i++;
         } while ((i & 0xFF) < *cnt);
     }
@@ -1008,15 +1008,15 @@ void Flutter_cue_0E_place_scene_48_actors(StgRec *scene) {
 }
 
 /* Case 3 of the scene controller (its argument, unused here): starts the scene script and spawns its 7 scene records. func_8001E6C0(0, 0, 0);
- * Scene_start_script(D_8010DD68, D_8010DB10); then Scene_spawn_record(D_8010DCF0 + i * 0x14) for i = 0 to 6. */
+ * Scene_start_script(Flutter_post_maingate_script, Flutter_post_maingate_script_stop_word); then Scene_spawn_record(Flutter_post_maingate_spawn_records + i * 0x14) for i = 0 to 6. */
 void Stg_start_scene_script_and_spawn_7(StgRec *scene) {
     u8 *table_entry;
     s32 entry_index;
 
     func_8001E6C0(0, 0, 0);
     entry_index = 0;
-    Scene_start_script(D_8010DD68, D_8010DB10);
-    table_entry = D_8010DCF0;
+    Scene_start_script(Flutter_post_maingate_script, Flutter_post_maingate_script_stop_word);
+    table_entry = Flutter_post_maingate_spawn_records;
     do {
         Scene_spawn_record(table_entry);
         entry_index += 1;
@@ -1271,8 +1271,8 @@ void Flutter_begin_ending_departure(StgRec *unused) {
     Scene_release_spawned_actors();
     func_8001E6C0(0, 0, 0);
     entry_index = 0;
-    Scene_start_script(D_8010DF28, D_8010DDC8);
-    table_entry = D_8010DEB0;
+    Scene_start_script(Flutter_ending_departure_script, Flutter_ending_departure_stop_word);
+    table_entry = Flutter_ending_departure_spawn_records;
     do {
         Scene_spawn_record(table_entry);
         entry_index += 1;
