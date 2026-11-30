@@ -260,6 +260,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-fnlstage10 r1 (mml-m7-fnlstage10-r1): `docs/hard/hard-m7-fnlstage10-variants.md` | released: 66-row census, 184 measured forms and four linked matches; see docs/hard/hard-m7-fnlstage10.md and the task report for the st08 history finding and farm result |
 | lane4 | m7-fnlstage10 r1 (mml-m7-fnlstage10-r1): `docs/hard/hard-m7-fnlstage10.md` | released: 66-row census, 184 measured forms and four linked matches; see docs/hard/hard-m7-fnlstage10.md and the task report for the st08 history finding and farm result |
 | decomp | m7-fmsummary1 r1 (mml-m7-fmsummary1-r1): `docs/claims.md` (own row), `tools/lint_accepted.py`, `tools/reportlint.py`, `tests/test_reportlint.py`, `tests/test_checksummary.py` | released; shared suffix parser and synthetic regression tests; farm test: lane tip (orchestrator) |
+| lane4 | m7-ftcover3 r1 (mml-m7-ftcover3-r1): `docs/claims.md` (own row), `src/pc/functest/{st04_St04_step_player_message_scene.c,st13_Stg_actor_variant_step.c,ftcover3_model.h,functest.h,main.c,wraps.c,wraps.h}`, `tools/pc/configure_pc.py`, `docs/pc-functests.md` (sup_ld8 exemption) | LIVE: assembly-derived equivalence fixtures; live queue checked with servbot ls; farm sanitizer on final tip |
 
 ## Coordination point: `game_80037534.c`
 
