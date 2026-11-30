@@ -289,7 +289,7 @@ void St08_add_thrown_object_near_entry(StgRec *arg0);
 extern u32 D_801140F4[];
 typedef void StgObjFn(StgRec *, u8 *);
 void St08_run_trial_thrown_object(ObjHdr *h);
-extern u32 D_801140FC[];
+extern u32 Stg_tile_cube_handlers[];
 void Stg_dispatch_tile_cube_state(ObjHdr *arg0);
 void Stg_idle_tile_cube_5(StgRec *arg0);
 void Stg_idle_tile_cube_6(StgRec *arg0);
