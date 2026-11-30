@@ -656,7 +656,7 @@ s32 Camera_yaw_distance(s32 yaw, s32 cam_yaw);
  * toward the player's by at most 0x60 a frame and then calls Camera_replace_queued_command; 6 does nothing. Then the camera is aimed with Camera_build_orbit_matrix:
  * blended by the fade bytes +2 / +3 (0x100 - +3 steps, +2 of them) with the second goal set (+0x30, +0x34, +0x38, +0x78..+0x80), the angle
  * taking the short way round, or plain with the shake word +7 taken off the height and counted down by 10. */
-/* FAKEMATCH(ps1-split, frame-pad, edited body): registered probe object and vector residue (user 2026-11-30 FM8-R R2); 16-byte unused local retains the PS1 frame. */
+/* FAKEMATCH(ps1-split, frame-pad, carry-temp, edited body): registered probe object and vector residue (user 2026-11-30 FM8-R R2); 16-byte unused local retains the PS1 frame. */
 void Camera_scene_step(void) {
     /* reused across the states (the asm's registers): the blend weights `fade` / `other` (case 0, and the aim's fade with the far
      * yaw), the speed `speed`, case 4's goal yaw `goal`, distance `gap` and step `step`; the aim's weights `total` / `fade` / `rest`, the
@@ -666,6 +666,8 @@ void Camera_scene_step(void) {
     s32 frame_gap[4]; /* never used: the asm's frame is 0x40, 16 B of locals above the vector that no instruction touches (a frame-pad device) */
     CameraWork *cam = &D_800A3958;
 
+    /* PC canonical value for the merged register temp; each goto turn overwrites it. PS1 emits no store (H-Q1). */
+    PS1_RESIDUE(step);
     Camera_run_queued_command();
     if (D_800A3958.f04 != 1) {
         Camera_build_eye();

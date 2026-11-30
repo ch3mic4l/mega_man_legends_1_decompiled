@@ -24,13 +24,13 @@ proposals R1, R2). 20 rows were read or are covered by a ruling and were not att
 | `func_80031F84` / game_80031618 | 5 / 25, 308/308 | The quadrant argument is a full s32; the target narrows it through a register-only u16 latch before the bearing compare (five operand lines). | Narrow latch `u16 sectors = quadrants;` (census: 40 calls pass a3 = 0 or 1): linked MATCH 308/308 ([f31f84a](hard-m7-fnlmain8-variants.md#func_80031f84)). | Promoted FAKEMATCH(narrow-latch, edited body), commit 576ab5c8a0; functest kept. | A — promote (done in this pass: FAKEMATCH(narrow-latch)) |
 | `Model_draw_jointed_unflagged` / game_8002D004 | 6 / 125, 1248/1252 | The fog-table read is ASPSX's `lui at / ori at / addu at` expansion of a numeric address (no relocation): an older assembler, with `ori v0,zero,0x30` for a small `li` (the Q2 signature, shared only with Model_draw_jointed_pools_unflagged). | Literal address `((u8 *)0x800C0DC0)[(z / 128) & 0x1F]` (scratch only; C5 forbids it in src): 6/130 1248/1252 (GAS folds the low half) ([mdju1](hard-m7-fnlmain8-variants.md#model_draw_jointed_unflagged-remeasured)). | No match; covered by Q2 (user 2026-11-27: no assembler setting or file split). | C — logged dead end; retain FUNCTIONAL (Q2) |
 | `Stack_switch_scratchpad` / game_800155A4 | 6 / 600, 8/32 | Hand-written stack switch (M29). | Not attempted: excluded by M29. | Not attempted. | excluded (M29); retain FUNCTIONAL |
-| `Table_lookup_entry` / game_8002D004 | 7 / 35, 444/444 | Whole-link MATCH at BASE; the FUNCTIONAL body carries `table += 4` across a call (admitted addr-across-call) and the trap store `*(s32 *)MEMMAP_PTR(ENTRY_NOT_FOUND_TRAP) = 0`. | Not attempted (no source change needed; the question is the trap store's ruling). | Ruling proposal R3. | D — await ruling; no promotion (R3) |
+| `Table_lookup_entry` / game_8002D004 | 7 / 35, 444/444 | Whole-link MATCH at BASE; the FUNCTIONAL body carries `table += 4` across a call (admitted addr-across-call) and the trap store `*(s32 *)MEMMAP_PTR(ENTRY_NOT_FOUND_TRAP) = 0`. | Not attempted (no source change needed; the question is the trap store's ruling). | Ruling proposal R3. | A — FM8-R R3: promoted FAKEMATCH(addr-across-call), c63708d124; linked MATCH 444/444 B |
 | `Stage_effect_pickup_test` / game_80043F34 | 7 / 35, 296/296 | Whole-link MATCH form crosses from Pickup_reach into the next object (P5 overlap, fnlmain7). | Not attempted: P5. | Not attempted. | C — logged dead end; retain FUNCTIONAL |
 | `Memory_clear_mask_bits` / game_80017618 | 7 / 65, 52/52 | The asm keeps -1 in v0 and the loop values in t0/t1/a3 with v1 unused; cc1's leaf allocation takes v0/v1/a3. Assembly-module evidence (R4). | `b & ~(*src & b)` without a constant local 7/625 44/52; indexed loop 11/1240 52/52 ([mcm1-2](hard-m7-fnlmain8-variants.md#memory_clear_mask_bits)). | No match. | excluded (FM8-R R4); FUNCTIONAL for good |
 | `func_80031D5C` / game_80031618 | 8 / 105, 112/112 | The result `step` coalesces with the incoming limit register a2; the asm keeps it in v1 from `move v1,a2`. | Separate delta local 14/185 108/112; else-if backward arm 22/1100 104/112; single exit by goto 19/845 116/112; forward test against (s16)step 8/105 (unchanged) ([d5c1-4](hard-m7-fnlmain8-variants.md#func_80031d5c)). | No match. | C — logged dead end; retain FUNCTIONAL |
 | `Camera_scene_reset` / game_80037534 | 8 / 245, 588/588 | After the 16-word clear loop the target sets `li v1,0x200` first and stores D_80098698 = 0 before the two 0x200 words; cc1 materialises 0x200 late and moves those stores ahead of the zero. | All 24 orders of the four tail stores ([M7]): 8/240 to 23/895 (BASE order 8/245); parked rate (admitted parked-const) after the loop 8/245, before it 14/265, at the top 36/774 592/588; chained 0x200 stores after the zero 8/240 (28 measured, [csr-*](hard-m7-fnlmain8-variants.md#camera_scene_reset-remeasured)). | No match. | C — logged dead end; retain FUNCTIONAL |
 | `Boot_start_title_task` / game | 9 / 345, 52/64 | A compiler-setting difference (D1; fnlmain7 D). | Not attempted: setting. | Not attempted. | D — await ruling; no promotion |
-| `Camera_scene_step` / game_80037534 | 12 / 171, 2620/2616 | One real line: cc1 stores zero to vec[3] (`sw zero,0x1c(sp)`), which the target never writes; D_80098678[3] is read later, so P10 does not apply. | PS1_RESIDUE(vec[3]): linked MATCH 2616/2616 (private, never committed); plus PS1_GET_HALF_PAIR_WORD for the pair read: MATCH; extern SVECTOR D_80098660 or s16 [4] for the probe input: 50/450 2624/2616 (maspsx stores sym+2/+4 through lui/at) (4 measured, [css-*](hard-m7-fnlmain8-variants.md#camera_scene_step-remeasured)). | Private MATCH only with the probe-input device (ruling proposal R2). | D — await ruling; no promotion (R2) |
+| `Camera_scene_step` / game_80037534 | 12 / 171, 2620/2616 | One real line: cc1 stores zero to vec[3] (`sw zero,0x1c(sp)`), which the target never writes; D_80098678[3] is read later, so P10 does not apply. | PS1_RESIDUE(vec[3]): linked MATCH 2616/2616 (private, never committed); plus PS1_GET_HALF_PAIR_WORD for the pair read: MATCH; extern SVECTOR D_80098660 or s16 [4] for the probe input: 50/450 2624/2616 (maspsx stores sym+2/+4 through lui/at) (4 measured, [css-*](hard-m7-fnlmain8-variants.md#camera_scene_step-remeasured)). | Private MATCH only with the probe-input device (ruling proposal R2). | A — FM8-R R2: promoted FAKEMATCH(ps1-split, frame-pad, carry-temp), bd93bde4f0; registered PS1_SET_CAMERA_PROBE, linked MATCH 2616/2616 B |
 | `Model_draw_jointed_pools_unflagged` / game_8002D004 | 12 / 698, 136/144 | Same older-aspsx object as Model_draw_jointed_unflagged (`ori s1,zero,4` / `0x10` as li). | Not attempted: Q2 ruling covers it. | Not attempted (ruled). | C — logged dead end; retain FUNCTIONAL (Q2) |
 | `Player_start_hit_effect` / game_8003545C | 17 / 1000, 432/452 | cc1 cross-jumps the two identical arm tails (sh +0x18, slot base) so one arm jumps into the other; the target keeps both tails and joins at the +0x4FA load. | slot_base's assignment moved within each arm (24 placements): all 17/1000 432/452 (combine sinks the one-use value to its use) ([phe-*](hard-m7-fnlmain8-variants.md#player_start_hit_effect-remeasured)). | No match. | C — logged dead end; retain FUNCTIONAL |
 | `Memory_copy_blocks16` / game_80017618 | 18 / 930, 80/56 | game_80017618 assembly module (0x80017618-0x8001785C; ruling proposal R4). | Not attempted: hand-written assembly (R4 evidence). | Not attempted. | excluded (FM8-R R4); FUNCTIONAL for good |
@@ -107,7 +107,7 @@ User 2026-11-30 FM8-R: all three private-match rows stay FUNCTIONAL; asm-label a
   MATCH that was never committed. Cd_supervise (336 B) improves to 25/125 but does not match; func_8002EE90 does not move.
 - PC risk: low in behaviour (the same object). However, the PC build needs every alias name to resolve to the same native or ps1ram
   definition, and the form is an overlapping view of the kind that P5 and fnltriage2 D2 refuse.
-- Recommendation: keep it refused, retain FUNCTIONAL. If the user wants these rows, the narrower option is a registered macro in
+- Original proposal (historical): keep it refused, retain FUNCTIONAL. If the user wants these rows, the narrower option is a registered macro in
   `include/ps1ops.h` (an absolute-access view of a named symbol, PS1 arm only, PC arm the plain access). It would not be a hand
   declaration.
 
@@ -119,7 +119,7 @@ User 2026-11-30 FM8-R: one eight-byte object on PC, scalar gp stores on PS1; pro
 - An honest 8-byte object (`extern SVECTOR D_80098660` or `s16 [4]`) gives 50/450, 2624/2616, because maspsx turns the `sym+2` /
   `sym+4` stores into lui/at instead of `$gp`.
 - PC risk: the probe reads 8 bytes from a 2-byte scalar on the PC unless the macro supplies the object.
-- Recommendation: a registered macro that names the three-halfword input as one object on the PC and keeps the scalar stores on
+- Original proposal (historical): a registered macro that names the three-halfword input as one object on the PC and keeps the scalar stores on
   the PS1. Otherwise keep FUNCTIONAL. A maspsx fix for the `sym+N` small-data store would let the honest SVECTOR form be measured
   again.
 
@@ -129,7 +129,7 @@ User 2026-11-30 FM8-R: M27 excludes a named fault address holding no game variab
   The other device, `table += 4` across a call, is admitted (addr-across-call).
 - Question: does [M27] (no game variable through a memmap constant) apply to an address that holds no game variable?
 - PC risk: the PC arm must trap or log instead of writing.
-- Recommendation: rule that M27 does not apply to a named fault address in `include/memmap.h`, then promote FAKEMATCH(addr-across-call).
+- Original proposal (historical): rule that M27 does not apply to a named fault address in `include/memmap.h`, then promote FAKEMATCH(addr-across-call).
 
 **R4: RULED hand-written assembly: the game_80017618 assembly module (0x80017618-0x8001785C).**
 User 2026-11-30 FM8-R: the nine rows below stay FUNCTIONAL for good, outside every promotion pool.
@@ -142,7 +142,7 @@ User 2026-11-30 FM8-R: the nine rows below stay FUNCTIONAL for good, outside eve
   - Memory_clear_mask_bits leaves v1 unused with t0/t1/a3.
   - The Memory_range_* loops fill the backward-branch slot in a way cc1's slot filler never does (5 + 2 shapes measured this pass).
 - This is the same module as the Stack_* entries already excluded by M29.
-- Recommendation: rule the whole block hand-written assembly (FUNCTIONAL for good, like M29), with no further C retries.
+- Original proposal (historical): rule the whole block hand-written assembly (FUNCTIONAL for good, like M29), with no further C retries.
 
 Older-aspsx evidence for Q2 (no new ruling): only Model_draw_jointed_unflagged (`ori v0,zero,0x30`) and
 Model_draw_jointed_pools_unflagged (`ori s1,zero,4` / `0x10`) carry a small `li` assembled as `ori` among main's remaining
