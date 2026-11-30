@@ -52,3 +52,22 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `st1c 0x8010343C` | `St1c_defer_record_3C0_free_343C` (was `func_8010343C`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_80031824`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/game_80031618.c`. |
+
+### m7-namepass10 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1c 0x80103650` | `Museum_pool_20_handler_rows` (was `D_80103650`) | data | `Stg_install_object_tables`, `src/ovl/st1c/text.c:38`, installs the pool dispatch table in scratchpad slot 0x58; main indexes it in src/main/game_800155A4.c:1091. |
+| `st1c 0x80103790` | `Museum_pool_40_handler_rows` (was `D_80103790`) | data | `Stg_install_object_tables`, `src/ovl/st1c/text.c:39`, installs the pool dispatch table in scratchpad slot 0x5C; main indexes it in src/main/game_800155A4.c:1105. |
+| `st1c 0x801037A4` | `Museum_pool_60_handlers` (was `D_801037A4`) | data | `Stg_install_object_tables`, `src/ovl/st1c/text.c:40`, installs the pool dispatch table in scratchpad slot 0x60; main indexes it in src/main/game_800155A4.c:1140. |
+| `st1c 0x801037A8` | `Museum_stage_effect_kind_handlers` (was `D_801037A8`) | data | `Stg_install_object_tables`, `src/ovl/st1c/text.c:41`, installs the pool dispatch table in scratchpad slot 0x64; main indexes it in src/main/game_800155A4.c:1162. |
+| `st1c 0x801037E0` | `Museum_pool_C0_handlers` (was `D_801037E0`) | data | `Stg_install_object_tables`, `src/ovl/st1c/text.c:42`, installs the pool dispatch table in scratchpad slot 0x68; main indexes it in src/main/game_800155A4.c:1193. |
+| `st1c 0x801037E4` | `Museum_pool_E0_handlers` (was `D_801037E4`) | data | `Stg_install_object_tables`, `src/ovl/st1c/text.c:43`, installs the pool dispatch table in scratchpad slot 0x6C; main indexes it in src/main/game_800155A4.c:1207. |
+| `st1c 0x801038C0` | `Museum_entry_spawn_lists` (was `D_801038C0`) | data | `Stg_entry_setup`, `src/ovl/st1c/text.c:79`, passes the selected spawn list to func_8002EA50 (src/main/game_8002D004.c:947). |
+| `st1c 0x80103998` | `Museum_environment_blocks` (was `D_80103998`) | data | `Stg_entry_setup`, `src/ovl/st1c/text.c:81`, selects an eight-byte environment block and a forty-byte entry record for Scene_apply_environment. |
+| `st1c 0x80103A18` | `Museum_entry_environment_block_indices` (was `D_80103A18`) | data | `Stg_entry_setup`, `src/ovl/st1c/text.c:81`, selects an eight-byte environment block and a forty-byte entry record for Scene_apply_environment. |
+| `st1c 0x80103948` | `Museum_entry_environment_records` (was `D_80103948`) | data | `Stg_entry_setup`, `src/ovl/st1c/text.c:81`, selects an eight-byte environment block and a forty-byte entry record for Scene_apply_environment. |
+| `st1c 0x80103C84` | `Museum_area_handler_rows` (was `D_80103C84`) | data | `Stg_area_row_handler_run`, `src/ovl/st1c/text.c:101`, selects a handler row by scene, then an entry by area. |
+| `st1c 0x80104228` | `Museum_near_actor_handlers` (was `D_80104228`) | data | `Stg_near_actor_run`, `src/ovl/st1c/text.c:181`, calls the indexed handler; linked slots [0] Stg_near_actor_init, [1] Stg_near_actor_step. |
+| `st1c 0x80103CCC` | `Museum_near_actor_draw_parameters` (was `D_80103CCC`) | data | `Stg_near_actor_step`, `src/ovl/st1c/text.c:283`, uses near actor draw parameters: shape = D_80103CCC[actor->f02];. |
+| `st1c 0x80104234` | `Museum_near_actor_mode_handlers` (was `D_80104234`) | data | `Stg_near_actor_step`, `src/ovl/st1c/text.c:293`, calls the indexed handler; linked slots [0] Stg_idle_run, [1] Stg_near_mode1_run. |
