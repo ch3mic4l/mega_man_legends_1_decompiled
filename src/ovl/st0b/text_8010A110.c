@@ -5896,11 +5896,11 @@ void Stg_slot_emitter_run_variant(ObjHdr *h) {
     }
 }
 
-extern u32 D_8011BE54[];
+extern u32 Stg_spiral_emitter_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011BE54 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table Stg_spiral_emitter_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St0b_dispatch_spiral_emitter(StgRec *obj) {
-    PS1_FN(StgFn, D_8011BE54[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_spiral_emitter_handlers[obj->f08])(obj);
 }
 
 /* f08 = 1; f09, state, f0B and f0F = 0; zeroes the 32 bytes from +0x28 (sixteen byte pairs). */
@@ -6044,16 +6044,16 @@ void Stg_draw_slot_pair_spiral(StgRec *rec, s32 angle, s8 slot) {
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", Stg_draw_slot_pair_spiral);
 #endif
 
-extern u32 D_8011BE60[];
+extern u32 Stg_spread_emitter_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011BE60 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table Stg_spread_emitter_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St0b_dispatch_spread_emitter(StgRec *obj) {
-    PS1_FN(StgFn, D_8011BE60[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_spread_emitter_handlers[obj->f08])(obj);
 }
 
 void Stg_draw_slot_pair_spread(StgRec *, s32, s8);
 
-/* State 1 of the slot emitter (D_8011BE60[1]): the spread form of the spiral step. Looks up the
+/* State 1 of the slot emitter (Stg_spread_emitter_handlers[1]): the spread form of the spiral step. Looks up the
  * owner = func_80036294(f0C); with mask 0x01 of its first byte clear (owner gone): f08++ and return.
  * Otherwise f0F (signed) += 1 while < 0x40; copies the x/y/z halfwords of the owner's pos to
  * +0x1C/+0x1E/+0x20, then x += (rsin(a) * 0x1F4) >> 12, z += (rcos(a) * 0x1F4) >> 12 with a =
@@ -6152,11 +6152,11 @@ void Stg_draw_slot_pair_spread(StgRec *rec, s32 angle, s8 steps) {
     packet[4] = PS1_GET_HALF_PAIR_WORD(p.z, p.w);
 }
 
-extern u32 D_8011BE6C[];
+extern u32 Stg_single_emitter_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011BE6C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table Stg_single_emitter_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St0b_dispatch_single_emitter(StgRec *obj) {
-    PS1_FN(StgFn, D_8011BE6C[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_single_emitter_handlers[obj->f08])(obj);
 }
 
 void Stg_draw_slot_single(StgRec *, s32, s8);
@@ -6243,11 +6243,11 @@ void Stg_draw_slot_single(StgRec *rec, s32 angle, s8 dist) {
     packet[4] = pz;
 }
 
-extern u32 D_8011BE94[];
+extern u32 St0b_phased_sprite_fx_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011BE94 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St0b_phased_sprite_fx_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St0b_dispatch_phased_sprite_fx(ObjHdr *hdr) {
-    PS1_FN(StgFn, D_8011BE94[((StgRec *)hdr)->f08])(((StgRec *)hdr));
+    PS1_FN(StgFn, St0b_phased_sprite_fx_handlers[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
 extern u8 D_8011BE78[];
