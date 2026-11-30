@@ -943,6 +943,7 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
            f"-Wl,--gc-sections -o $out $in -Wl,--start-group $libs -Wl,--end-group $chdr "
            f"$$({sdl_pc}) -lm", description="LINK $out")
     n.rule("copy_notice", command="cp $in $out", description="NOTICE $out")
+    n.rule("desktop_entry", command="$in $dir $exec", description="DESKTOP $dir")
     # a committed file's bytes as a generated C array under build/ (the launcher banner, docs/images/banner.jpg)
     n.rule("embed", command=f"{PYTHON} tools/pc/embed_file.py $in $out $symbol", description="EMBED $out")
     n.newline()
@@ -1141,6 +1142,18 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
         progs.append(edge(f"{b}/pc_launcher_demo", "launcher_link", [demo, launcher_test, banner_object, *config_objects],
                           implicit=[*demo_libs, *sdl_stamp], order_only=notice,
                           variables={"libs": " ".join(demo_libs)}))
+        if pcgame and not sanitize:
+            # the desktop entry and icons for `make install-desktop` (tools/pc/install_desktop.py), named after PC_APP_ID
+            # (src/pc/sdl/app_identity.h): written under build/ only, never installed by the build
+            entry_tool = edge(f"{b}/pc_desktop_entry", "launcher_link",
+                              [launcher_object(f"{launcher}/desktop_entry", f"{launcher}/desktop_entry", OWN_WARN)],
+                              implicit=[libpcsdl, *sdl_stamp], variables={"libs": libpcsdl})
+            desktop_id = re.search(r'#define PC_APP_ID "([^"]+)"', (Path(root) / "src/pc/sdl/app_identity.h").read_text()).group(1)
+            desktop_outs = [f"{b}/desktop/applications/{desktop_id}.desktop",
+                            *(f"{b}/desktop/icons/hicolor/{px}x{px}/apps/{desktop_id}.png" for px in (48, 128, 256))]
+            n.build(desktop_outs, "desktop_entry", entry_tool,
+                    variables={"dir": f"{b}/desktop", "exec": shlex.quote(str((Path(repo_root or root) / b / PCGAME_NAME).resolve()))})
+            outputs.extend(desktop_outs)
     if pcgame:
         game_libs = [*([libpcsdl] if libpcsdl else []), libpcrt, libgame, *([libpcovl] if libpcovl else []), libpcstubs]
         driver = "gcc"
