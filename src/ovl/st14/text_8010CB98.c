@@ -71,9 +71,9 @@ extern u32 D_80115544[];
 void Stg_player_contact_state_run(StgFx *h);
 void St14_idle_player_contact_phase_2(StgRec *arg0);
 void Stg_player_contact_release(StgFx *h);
-void func_80103604(StgFx *arg0);
+void St14_idle_entry_and_switch_subtype_5(StgFx *arg0);
 void St14_defer_classE0_free_37E8(u8 *arg0);
-void func_80103808(StgRec *arg0);
+void St14_idle_hit_switch_phase_0(StgRec *arg0);
 void Stg_obj_child_release(u8 *arg0);
 void Stg_obj_squash_init(StgRec *arg0);
 extern u32 D_801159E0[];
@@ -596,7 +596,7 @@ void St14_spawn_effect_5_and_play_sound_193(StgRec *rec) {
 /* fx = func_80031618(); when it is not NULL: kind = 5, f2 = 0x17, f3 = 0, f0C = arg, f38.x = 0 when
  * bit 1 of arg is set (else -0x400), f38.y = pos.y - 0x80, f38.z = pos.z. Always, after that:
  * func_8001A050(0x195 when bit 0 of arg is set, else 0x192, &pos). The asm body runs on into
- * func_8010D9F8 (its first word stores f38.z), so on the PS1 side both symbols stay asm. */
+ * St14_stop_at_crossing_fx_tail (its first word stores f38.z), so on the PS1 side both symbols stay asm. */
 #ifdef NON_MATCHING
 void St14_spawn_crossing_fx(StgRec *rec, s32 arg) {
     StgFx *fx;
@@ -623,14 +623,14 @@ INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", St14_spawn_crossing_fx
 
 #ifdef NON_MATCHING
 /* Not a function: the PS1 symbol is the tail of St14_spawn_crossing_fx (whose C above covers it), code that runs on that
- * function's s0/s1 and pops its frame. Its only callers are the 16 calls func_8010D9F8(0, k, 1, &p) in St14_call_stale_tail_at_square_offsets
+ * function's s0/s1 and pops its frame. Its only callers are the 16 calls St14_stop_at_crossing_fx_tail(0, k, 1, &p) in St14_call_stale_tail_at_square_offsets
  * (text_801011D4.c), a stale copy of st0e code meant for st0e's spark ring at the same address. 1.0 is the unchanged game, so the
  * PC build stops here with the missing-function report (pc_hooks.h, pc_hook_stale_tail). */
-void func_8010D9F8(s32 zero, s32 kind, s32 count, void *pos) {
+void St14_stop_at_crossing_fx_tail(s32 zero, s32 kind, s32 count, void *pos) {
     PC_HOOK(stale_tail, "st14:func_8010D9F8");
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010D9F8);
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", St14_stop_at_crossing_fx_tail);
 #endif
 
 s32 Actor_probe_target_direction(u8 *, u8 *, s16 *, s32 *);

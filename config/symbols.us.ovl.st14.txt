@@ -313,3 +313,6 @@ St14_idle_scene_25_cue_01 = 0x80100C94; // type:func
 St14_idle_scene_1B_cue_01 = 0x801010A0; // type:func
 St14_idle_entry_and_switch_subtype_3 = 0x801032E0; // type:func
 St14_idle_player_contact_phase_2 = 0x801035DC; // type:func
+St14_idle_entry_and_switch_subtype_5 = 0x80103604; // type:func
+St14_idle_hit_switch_phase_0 = 0x80103808; // type:func
+St14_stop_at_crossing_fx_tail = 0x8010D9F8; // type:func

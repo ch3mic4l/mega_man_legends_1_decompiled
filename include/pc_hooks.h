@@ -71,7 +71,7 @@ int pc_hook_st06_ray_hit(void *rec);
  * BIOS handler. The PC side stops the program through ps1_fatal with the code's two parts in the message, never silently. */
 void pc_hook_break_trap(int hi, int lo) __attribute__((noreturn));
 
-/* func_8010D9F8 of the stage-13 and stage-14 overlays (src/ovl/st13/text_80104F90.c, src/ovl/st14/text_8010CB98.c): the PS1 symbol is the tail of the function
+/* func_8010D9F8 of st13 and St14_stop_at_crossing_fx_tail of st14 (src/ovl/st13/text_80104F90.c, src/ovl/st14/text_8010CB98.c): the PS1 symbol is the tail of the function
  * before it (st13 Stg_chase_player_timed, st14 St14_spawn_crossing_fx), code that runs on that function's s0/s1 and frame, and the 16 calls in each of func_80106A9C (st13) and
  * func_80102F6C (st14) are stale copies of st0e's calls to its spark ring. The PC build has no such tail, so entering the symbol stops with the missing-function report (`sym` is "<unit>:func_8010D9F8";
  * src/pc/runtime/missing.c, pc_missing_stop). */

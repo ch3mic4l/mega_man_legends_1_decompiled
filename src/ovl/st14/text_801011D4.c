@@ -1064,9 +1064,9 @@ void Stg_burst_object_wait_hold(StgRec *rec) {
     func_80051B68((u8 *)rec, 5, -1, 0);
 }
 
-void func_8010D9F8(s32, s32, s32, void *);
+void St14_stop_at_crossing_fx_tail(s32, s32, s32, void *);
 void Contact_clear_carry_links(s32 arg0);
-/* After the f0D delay, 16 calls of overlay-local func_8010D9F8(0, kind, 1, &p) (a stale instruction tail: the PC
+/* After the f0D delay, 16 calls of overlay-local St14_stop_at_crossing_fx_tail(0, kind, 1, &p) (a stale instruction tail: the PC
  * build stops there) on a square around a point 0x301 above the object, Contact_clear_carry_links, scene flag 0x60C when f05
  * is set; then f08 = 2 and sound 0x114. Same body as st0e Stg_spawn_burst_square_and_finish and st13 St13_call_stale_tail_at_square_offsets. */
 void St14_call_stale_tail_at_square_offsets(StgRec *rec) {
@@ -1081,53 +1081,53 @@ void St14_call_stale_tail_at_square_offsets(StgRec *rec) {
     p.y -= 0x301;
     p.x -= 0x3E;
     p.z -= 0x3E;
-    func_8010D9F8(0, 4, 1, &p);
+    St14_stop_at_crossing_fx_tail(0, 4, 1, &p);
     p.x -= 0x3E;
     p.z -= 0x3E;
-    func_8010D9F8(0, 5, 1, &p);
+    St14_stop_at_crossing_fx_tail(0, 5, 1, &p);
     p.x -= 0x3E;
-    func_8010D9F8(0, 6, 1, &p);
+    St14_stop_at_crossing_fx_tail(0, 6, 1, &p);
     p.x -= 0x3E;
-    func_8010D9F8(0, 6, 1, &p);
+    St14_stop_at_crossing_fx_tail(0, 6, 1, &p);
 
     p.x = rec->f38.x;
     p.z = rec->f38.z;
     p.x += 0x3E;
     p.z += 0x3E;
-    func_8010D9F8(0, 6, 1, &p);
+    St14_stop_at_crossing_fx_tail(0, 6, 1, &p);
     p.x += 0x3E;
     p.z += 0x3E;
-    func_8010D9F8(0, 5, 1, &p);
+    St14_stop_at_crossing_fx_tail(0, 5, 1, &p);
     p.x += 0x3E;
-    func_8010D9F8(0, 4, 1, &p);
+    St14_stop_at_crossing_fx_tail(0, 4, 1, &p);
     p.x += 0x3E;
-    func_8010D9F8(0, 6, 1, &p);
+    St14_stop_at_crossing_fx_tail(0, 6, 1, &p);
 
     p.x = rec->f38.x;
     p.z = rec->f38.z;
     p.x -= 0x3E;
     p.z += 0x3E;
-    func_8010D9F8(0, 5, 1, &p);
+    St14_stop_at_crossing_fx_tail(0, 5, 1, &p);
     p.x -= 0x3E;
     p.z += 0x3E;
-    func_8010D9F8(0, 6, 1, &p);
+    St14_stop_at_crossing_fx_tail(0, 6, 1, &p);
     p.x -= 0x3E;
-    func_8010D9F8(0, 6, 1, &p);
+    St14_stop_at_crossing_fx_tail(0, 6, 1, &p);
     p.x -= 0x3E;
-    func_8010D9F8(0, 4, 1, &p);
+    St14_stop_at_crossing_fx_tail(0, 4, 1, &p);
 
     p.x = rec->f38.x;
     p.z = rec->f38.z;
     p.x += 0x3E;
     p.z -= 0x3E;
-    func_8010D9F8(0, 6, 1, &p);
+    St14_stop_at_crossing_fx_tail(0, 6, 1, &p);
     p.x += 0x3E;
     p.z -= 0x3E;
-    func_8010D9F8(0, 4, 1, &p);
+    St14_stop_at_crossing_fx_tail(0, 4, 1, &p);
     p.x += 0x3E;
-    func_8010D9F8(0, 5, 1, &p);
+    St14_stop_at_crossing_fx_tail(0, 5, 1, &p);
     p.x += 0x3E;
-    func_8010D9F8(0, 4, 1, &p);
+    St14_stop_at_crossing_fx_tail(0, 4, 1, &p);
 
     Contact_clear_carry_links((s32)PS1_A(rec));
     if (rec->f05 != 0) {
@@ -1261,9 +1261,8 @@ void Stg_player_contact_release(StgFx *h) {
     Pool_defer_classE0_free(effect_bytes);
 }
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80103604(StgFx *unused) {}
+/* D_801154E0[f03], slot 5, between the player-contact and hit-switch dispatchers. This slot returns without changing the record. */
+void St14_idle_entry_and_switch_subtype_5(StgFx *unused) {}
 
 typedef void StgU8Fn(u8 *);
 extern u32 D_80115550[];
@@ -1333,9 +1332,8 @@ void St14_defer_classE0_free_37E8(u8 *rec) {
     Pool_defer_classE0_free(rec);
 }
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80103808(StgRec *unused) {}
+/* D_8011555C[f09], slot 0, immediately before Stg_hit_switch_press. This slot returns without changing the record. */
+void St14_idle_hit_switch_phase_0(StgRec *unused) {}
 
 /* Set the scene flag selected by f05, playing sound 0x11E if it was clear.
  * Collapse the vertical scale and start the f09/f0B transition. */
