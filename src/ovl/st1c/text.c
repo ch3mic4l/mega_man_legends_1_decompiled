@@ -629,8 +629,8 @@ void Stg_near_mode2_begin(StgRec *r) {
     r->state = state;
 }
 
-extern u8 D_80104370[][16];
-extern u8 D_80104360[];
+extern u8 Museum_near_mode2_delays[][16];
+extern u8 Museum_near_mode2_action_choices[];
 /* State 1 of near-actor mode 2 (the table of Stg_near_mode2_run): picks the next step of the walk.
  * Chooses a random row, advances the actor state and selects its animation/speed.
  * The row supplies a second random value for the tail countdown; mask 0x08
@@ -640,8 +640,8 @@ void Stg_near_mode2_pick(StgRec *rec) {
     /* Two distinct tail fields: f16 selects the state step; f8 receives the delay.
      * The typed pointer therefore has two honest uses across calls (D7 ruling). */
     StgSubTail *tail;
-    u8 *delay_row = D_80104370[0];
-    s32 choice = D_80104360[rand() & 0xF];
+    u8 *delay_row = Museum_near_mode2_delays[0];
+    s32 choice = Museum_near_mode2_action_choices[rand() & 0xF];
 
     tail = (StgSubTail *)((u8 *)rec + 0x348); /* PS1-layout */
     switch (choice) {
@@ -658,16 +658,16 @@ void Stg_near_mode2_pick(StgRec *rec) {
             rec->f44 = Stg_near_move_speed(rec, 1);
             rec->fAC = Stg_near_walk_anim(rec->f02);
         }
-        delay_row = D_80104370[0];
+        delay_row = Museum_near_mode2_delays[0];
         break;
     case 1:
         rec->fAC = func_80102CB0(rec->f02);
-        delay_row = D_80104370[1];
+        delay_row = Museum_near_mode2_delays[1];
         rec->state += 3;
         break;
     case 2:
         rec->fAC = Stg_near_walk_anim(rec->f02);
-        delay_row = D_80104370[2];
+        delay_row = Museum_near_mode2_delays[2];
         rec->f364 = (rec->f56 + 0x800) & 0xFFF;
         rec->state += 4;
         break;
@@ -838,11 +838,11 @@ typedef struct {
     u16 f1E;        /* 0x1E (StgRec f366) */
 } StgSubBox;
 PS1_LAYOUT(StgSubBox, 0x20);
-extern u8 D_801043CC[];
-extern u8 D_801043EC[];
-extern u8 D_801043BC[];
-extern u8 D_801043DC[];
-extern u8 D_801043FC[];
+extern u8 Museum_wander_kind_2A_action_choices[];
+extern u8 Museum_wander_kind_2A_fast_walk_choices[];
+extern u8 Museum_wander_action_choices[];
+extern u8 Museum_wander_fast_walk_choices[];
+extern u8 Museum_wander_delays[];
 /* State 1 of the wander mode (Stg_wander_run): draws an action from a random row (one row for kind 0x2A, one for the others): 0 walk
  * (state 2; animation 2 and Stg_near_move_speed sel 2 when f0D has mask 0x08 or a second random row says so), 1 stand (state 3), 2 walk in a circle
  * (state 4; only while the actor is inside its home box, f354 +- half of f35C / f35E, else no action this time), 3 turn to a random
@@ -859,13 +859,13 @@ void Stg_wander_pick(StgRec *r) {
     u8 s;   /* u8: the row byte is kept narrow (andi 0xFF at the 0xFF test); widening it changes 33 lines (552 -> 548 B) */
 
     if (r->f02 == 0x2A) {
-        row = D_801043CC;
-        away = D_801043EC;
-        wait = D_801043FC; /* set in each arm: cc1 cross-jumps the two loads to the join, before rand() (one assignment after the if is scheduled after the call) */
+        row = Museum_wander_kind_2A_action_choices;
+        away = Museum_wander_kind_2A_fast_walk_choices;
+        wait = Museum_wander_delays; /* set in each arm: cc1 cross-jumps the two loads to the join, before rand() (one assignment after the if is scheduled after the call) */
     } else {
-        row = D_801043BC;
-        away = D_801043DC;
-        wait = D_801043FC;
+        row = Museum_wander_action_choices;
+        away = Museum_wander_fast_walk_choices;
+        wait = Museum_wander_delays;
     }
     s = row[rand() & 0xF];
     switch (s) {
@@ -1174,12 +1174,12 @@ void Stg_near_mode4_face_end(StgRec *obj) {
     }
 }
 
-extern u32 D_8010441C[];
+extern u32 Museum_near_mode5_step_handlers[];
 
 /* Mode 5 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): its state table starts with a turn to face the player.
- * Runs the state handler of a stage record: calls the function that the table D_8010441C holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table Museum_near_mode5_step_handlers holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
 void Stg_near_mode5_run(StgRec *obj) {
-    PS1_FN(StgFn, D_8010441C[obj->sub.cnt])(obj);
+    PS1_FN(StgFn, Museum_near_mode5_step_handlers[obj->sub.cnt])(obj);
 }
 
 /*
@@ -1255,12 +1255,12 @@ void Stg_near_mode5_face_end(StgRec *obj) {
     }
 }
 
-extern u32 D_80104428[];
+extern u32 Museum_near_mode6_step_handlers[];
 
 /* Mode 6 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): the mode Stg_near_selected_mode_set picks for kind 0x34 when the player selects the actor.
- * Runs the state handler of a stage record: calls the function that the table D_80104428 holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table Museum_near_mode6_step_handlers holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
 void Stg_near_mode6_run(StgRec *obj) {
-    PS1_FN(StgFn, D_80104428[obj->sub.cnt])(obj);
+    PS1_FN(StgFn, Museum_near_mode6_step_handlers[obj->sub.cnt])(obj);
 }
 
 /* State 0 of near-actor mode 6 (kind 0x34 when selected): a player in front gets the face-the-player states 1..3 (message f0C), else states 4..5 (f0C + 1).
@@ -1329,12 +1329,12 @@ void Stg_near_mode6_behind_end(StgRec *r) {
     }
 }
 
-extern u32 D_80104440[];
+extern u32 Museum_near_mode7_step_handlers[];
 
 /* Mode 7 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): the mode Stg_near_selected_mode_set picks for kind 0x11 when the player selects the actor.
- * Runs the state handler of a stage record: calls the function that the table D_80104440 holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table Museum_near_mode7_step_handlers holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
 void Stg_near_mode7_run(StgRec *obj) {
-    PS1_FN(StgFn, D_80104440[obj->sub.cnt])(obj);
+    PS1_FN(StgFn, Museum_near_mode7_step_handlers[obj->sub.cnt])(obj);
 }
 
 extern u8 D_800B51B9;

@@ -78,3 +78,13 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st1c 0x801042D4` | `Museum_near_mode1_action_choices` (was `D_801042D4`) | data | `Stg_near_mode1_pick`, `src/ovl/st1c/text.c:420`, uses near mode1 action choices: u8 *idx = D_801042D4 + ((u8)r->f0D & 0x30);. |
 | `st1c 0x80104334` | `Museum_near_mode1_turn_delays` (was `D_80104334`) | data | `Stg_near_mode1_pick`, `src/ovl/st1c/text.c:443`, uses near mode1 turn delays: row = D_80104334;. |
 | `st1c 0x80104344` | `Museum_near_mode2_state_handlers` (was `D_80104344`) | data | `Stg_near_mode2_run`, `src/ovl/st1c/text.c:611`, calls the indexed handler; linked slots [0] Stg_near_mode2_begin, [1] Stg_near_mode2_pick. |
+| `st1c 0x80104370` | `Museum_near_mode2_delays` (was `D_80104370`) | data | `Stg_near_mode2_pick`, `src/ovl/st1c/text.c:643`, uses near mode2 delays: u8 *delay_row = D_80104370[0];. |
+| `st1c 0x80104360` | `Museum_near_mode2_action_choices` (was `D_80104360`) | data | `Stg_near_mode2_pick`, `src/ovl/st1c/text.c:644`, uses near mode2 action choices: s32 choice = D_80104360[rand() & 0xF];. |
+| `st1c 0x801043CC` | `Museum_wander_kind_2A_action_choices` (was `D_801043CC`) | data | `Stg_wander_pick`, `src/ovl/st1c/text.c:862`, uses wander kind 2A action choices: row = D_801043CC;. |
+| `st1c 0x801043EC` | `Museum_wander_kind_2A_fast_walk_choices` (was `D_801043EC`) | data | `Stg_wander_pick`, `src/ovl/st1c/text.c:863`, uses wander kind 2A fast walk choices: away = D_801043EC;. |
+| `st1c 0x801043FC` | `Museum_wander_delays` (was `D_801043FC`) | data | `Stg_wander_pick`, `src/ovl/st1c/text.c:864`, uses wander delays: wait = D_801043FC; . |
+| `st1c 0x801043BC` | `Museum_wander_action_choices` (was `D_801043BC`) | data | `Stg_wander_pick`, `src/ovl/st1c/text.c:866`, uses wander action choices: row = D_801043BC;. |
+| `st1c 0x801043DC` | `Museum_wander_fast_walk_choices` (was `D_801043DC`) | data | `Stg_wander_pick`, `src/ovl/st1c/text.c:867`, uses wander fast walk choices: away = D_801043DC;. |
+| `st1c 0x8010441C` | `Museum_near_mode5_step_handlers` (was `D_8010441C`) | data | `Stg_near_mode5_run`, `src/ovl/st1c/text.c:1182`, calls the indexed handler; linked slots [0] Stg_near_mode5_face_begin, [1] Stg_near_mode5_face_track. |
+| `st1c 0x80104428` | `Museum_near_mode6_step_handlers` (was `D_80104428`) | data | `Stg_near_mode6_run`, `src/ovl/st1c/text.c:1263`, calls the indexed handler; linked slots [0] Stg_near_mode6_begin, [1] Stg_near_mode4_face_track. |
+| `st1c 0x80104440` | `Museum_near_mode7_step_handlers` (was `D_80104440`) | data | `Stg_near_mode7_run`, `src/ovl/st1c/text.c:1337`, calls the indexed handler; linked slots [0] Stg_near_mode7_camera_begin, [1] Stg_near_mode7_request_post. |
