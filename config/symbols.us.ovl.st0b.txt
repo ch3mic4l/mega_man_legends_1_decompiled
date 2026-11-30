@@ -444,3 +444,4 @@ Stg_near_mode8_step_handlers = 0x8011B39C;
 Stg_throwable_handlers = 0x8011B758;
 Stg_anim_handlers = 0x8011C164;
 Stg_homing_orb_handlers = 0x8011B658;
+Stg_slot0_follower_handlers = 0x8011B76C;

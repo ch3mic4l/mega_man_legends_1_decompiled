@@ -3876,11 +3876,11 @@ void Stg_fill_position_effect_19(StgRec *rec, StgFx *effect) {
     effect->f38 = rec->pos;
 }
 
-extern u32 D_8011B76C[];
+extern u32 Stg_slot0_follower_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011B76C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table Stg_slot0_follower_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St0b_dispatch_slot0_follower(ObjHdr *hdr) {
-    PS1_FN(StgFn, D_8011B76C[((StgRec *)hdr)->f08])(((StgRec *)hdr));
+    PS1_FN(StgFn, Stg_slot0_follower_handlers[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
 extern VECTOR D_8011B778[1];

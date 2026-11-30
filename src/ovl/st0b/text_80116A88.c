@@ -329,7 +329,7 @@ extern u32 Stg_homing_orb_handlers[];
 void St0b_dispatch_homing_orb(ObjHdr *arg0);
 void Stg_throwable_set_break_fx(StgRec *arg0, StgFx *arg1);
 void Stg_fill_position_effect_19(StgRec *arg0, StgFx *arg1);
-extern u32 D_8011B76C[];
+extern u32 Stg_slot0_follower_handlers[];
 void St0b_dispatch_slot0_follower(ObjHdr *arg0);
 extern u32 D_8011BB84[];
 void Stg_variant_dispatch(ObjHdr *h);
