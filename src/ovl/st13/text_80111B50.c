@@ -66,7 +66,7 @@ extern u32 Stg_spark_emitter_handlers[];
 void St13_dispatch_spark_emitter(ObjHdr *arg0);
 void Stg_throwable_set_break_fx(StgRec *arg0, StgFx *arg1);
 void Stg_fill_position_effect_19(StgRec *arg0, StgFx *arg1);
-extern u32 D_80117590[];
+extern u32 Stg_enemy_shot_handlers[];
 void St13_dispatch_enemy_shot(ObjHdr *arg0);
 void Stg_enemy_shot_release(StgRec *arg0);
 extern u32 D_801175AC[];
