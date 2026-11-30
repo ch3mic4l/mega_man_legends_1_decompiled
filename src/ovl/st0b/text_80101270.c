@@ -303,17 +303,16 @@ extern s16 D_8011A2C8[4];
 /* Switch on f10: at 0 clears f06 and D_800BC7D4 and sets the record at f24 to f09 = 2, state 0, f0D 0; at 0xB4 counts f06
  * up; at 0xFA clears f06 and D_800BC7D4. While f06 is set, D_800BC7D4 gets a halfword from the table D_8011A2C8, indexed by the
  * low two bits of the scratchpad halfword at +2, shifted left 16. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FAKEMATCH(F1, edited body): isolate the enable reset before loading the child address. */
 void St0b_step_cued_jitter(StgHdlRec *h) {
     StgRec *rec = (StgRec *)h;
     StgRec *e;
 
     switch (rec->f10) {
     case 0:
-        rec->f06 = 0;
+        do { rec->f06 = 0; } while (0);
         D_800BC7D4 = 0;
-        e = PS1_P(StgRec, *(u32 *)((u8 *)rec + 0x24)); /* PS1-layout: the plain rec->f24 lets the scheduler hoist this load above the two stores (14 lines differ, 196 B not 200 B) */
+        e = PS1_P(StgRec, rec->f24);
         e->f09 = 2;
         e->state = 0;
         e->f0D = 0;
@@ -330,9 +329,6 @@ void St0b_step_cued_jitter(StgHdlRec *h) {
         D_800BC7D4 = (u32)(s32)D_8011A2C8[*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 3] << 16;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", St0b_step_cued_jitter);
-#endif
 
 /* When f10 is 0, sets f09 to 2, state to 0 and f0D to 0 in the record whose address f28 holds. */
 void St0b_cue_set_actor_mode_2(StgHdlRec *h) {
