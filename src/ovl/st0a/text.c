@@ -1076,13 +1076,13 @@ s32 Stg_draw_woods_scene_fade(s32 mode) {
 
 typedef void StgU8Fn(u8 *);
 
-extern u32 D_801158F4[];
+extern u32 St0a_hopper_handlers[];
 
-/* Calls the function that the table D_801158F4 holds at f08 with the record, then clears the word at +0x35C. */
+/* Calls the function that the table St0a_hopper_handlers holds at f08 with the record, then clears the word at +0x35C. */
 void Stg_run_state_clear_f35C(ObjHdr *obj) {
     StgRec *r = (StgRec *)obj;
 
-    PS1_FN(StgU8Fn, D_801158F4[r->f08])((u8 *)r);
+    PS1_FN(StgU8Fn, St0a_hopper_handlers[r->f08])((u8 *)r);
     STG_SET_HALF_PAIR(r->f35C, r->f35E, 0, 0);
 }
 
@@ -1092,11 +1092,11 @@ extern u32 D_80098844; /* one word: the per-kind table's address (scalar, user r
 extern u8 D_80115914[]; /* data whose address goes to +0x78 */
 void func_800322A8(u8 *, s32, s32);
 void Stg_actor_shadow_step(u8 *obj);
-/* Step 0 of the thrown object (mode table D_801158F4 on f08, run by Stg_run_state_clear_f35C): sets mask 0x02 of f00, scale 0x200 and
+/* Step 0 of the thrown object (mode table St0a_hopper_handlers on f08, run by Stg_run_state_clear_f35C): sets mask 0x02 of f00, scale 0x200 and
  * colour 0x4210, clears the motion words and sub-record +0x348 (flags 0x10E), countdown f37E = 0x12C, f6E/fB0/fB2 from the type
  * entry's byte 0x18; f03 (0..2) picks f09 and animation 0 (1 also clears flag mask 0x100); then Stg_actor_shadow_step. Same function as
  * st05 Stg_hopper_init; name kept until the family is named.
- * Slot 0 of the hopping actor's three-entry state table D_801158F4 (slot 1 its shadow step, which runs the five-entry mode table). */
+ * Slot 0 of the hopping actor's three-entry state table St0a_hopper_handlers (slot 1 its shadow step, which runs the five-entry mode table). */
 void Stg_hopper_init(u8 *h) {
     StgRec *obj = (StgRec *)h;
     StgTail348 *sub;
@@ -1593,12 +1593,12 @@ s32 Stg_actor_shadow_take_hit(StgRec *rec) {
 }
 
 extern u8 D_800C4C48[]; /* main's scene record */
-extern u32 D_80115938[];
+extern u32 St0a_woods_scene_actor_subtype_handlers[];
 typedef void StgFnScene(StgRec *, u8 *, s16 *);
 
 /* An outer handler (ObjCall): the record is viewed in place from the ObjHdr parameter. */
 /* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): saves the previous position, fixed-point
- * position and rotation, copies fAC to fAD, runs the state handler D_80115938[f03] with the scene record D_800C4C48 and the
+ * position and rotation, copies fAC to fAD, runs the state handler St0a_woods_scene_actor_subtype_handlers[f03] with the scene record D_800C4C48 and the
  * tail at +0x348, then restarts the animation when fAC changed (func_800322A8) or steps it (func_80032488). */
 void St0a_step_woods_scene_actor(ObjHdr *h) {
     u8 anim; /* a u8 local: as a u32 or an s32, 1 differing line (formlint) */
@@ -1607,7 +1607,7 @@ void St0a_step_woods_scene_actor(ObjHdr *h) {
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
     ((StgRec *)h)->fAD = ((StgRec *)h)->fAC;
-    PS1_FN(StgFnScene, D_80115938[((StgRec *)h)->f03])((StgRec *)h, D_800C4C48, (s16 *)((u8 *)h + 0x348) /* PS1-layout */);
+    PS1_FN(StgFnScene, St0a_woods_scene_actor_subtype_handlers[((StgRec *)h)->f03])((StgRec *)h, D_800C4C48, (s16 *)((u8 *)h + 0x348) /* PS1-layout */);
     anim = ((StgRec *)h)->fAC;
     if (anim != ((StgRec *)h)->fAD) {
         func_800322A8((u8 *)h, anim, 0);
@@ -1673,7 +1673,7 @@ void St0a_set_woods_actor_anim_9_move_on_scene_5(StgRec *r, u8 *owner_bytes, s16
 
 extern u32 D_80115948[];
 
-/* The state handlers of D_80115948 and D_80115960 take the record, a byte block (the handlers' owner_bytes[7]) and a halfword counter
+/* The state handlers of D_80115948 and St0a_woods_partner_mode_handlers take the record, a byte block (the handlers' owner_bytes[7]) and a halfword counter
  * array (the handlers' *counters and counters[1]), which their dispatchers pass on. */
 typedef void StgFn3(StgRec *, u8 *, s16 *);
 

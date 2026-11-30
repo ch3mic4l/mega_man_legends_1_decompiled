@@ -282,18 +282,18 @@ void St06_step_scene_actors_script(StgHdlRec *h) {
     }
 }
 
-/* Calls D_80124958[f08] with stg, then clears the word at +0x35C. */
+/* Calls St06_hopper_handlers[f08] with stg, then clears the word at +0x35C. */
 void Stg_run_state_clear_f35C(ObjHdr *h) {
     StgRec *stg = (StgRec *)h;
-    PS1_FN(StgFn, D_80124958[stg->f08])(stg);
+    PS1_FN(StgFn, St06_hopper_handlers[stg->f08])(stg);
     STG_SET_HALF_PAIR(stg->f35C, stg->f35E, 0, 0);
 }
 
-/* Mode 0 of D_80124958 (Stg_run_state_clear_f35C runs it): sets up the object st05's throw spawns. Flag bit 1, scale 0x200 and colour 0x4210, the
+/* Mode 0 of St06_hopper_handlers (Stg_run_state_clear_f35C runs it): sets up the object st05's throw spawns. Flag bit 1, scale 0x200 and colour 0x4210, the
  * motion and +0x348 group pairs cleared, group flags 0x10E, Chase_init on +0x36C, f37E = 0x12C, f6E/fB0/fB2 from byte 0x18 of the
  * type's D_80098844 entry, f78 = D_80124978. f03 (0..2) picks f09 and starts animation 0; then Stg_actor_shadow_step. Same asm as st05
  * func_8010A860.
- * Slot 0 of the hopping actor's three-entry state table D_80124958 (slot 1 its shadow step, which runs the five-entry mode table). */
+ * Slot 0 of the hopping actor's three-entry state table St06_hopper_handlers (slot 1 its shadow step, which runs the five-entry mode table). */
 void Stg_hopper_init(StgRec *obj) {
     StgTail348 *sub;
 
@@ -697,7 +697,7 @@ void Stg_hopper_bounce_drop(StgRec *rec) {
 }
 
 /* The steering actor's live and saved motion in kind 0's 0x3C0-byte slots.
- * Scratchpad +0x58 selects D_80121BD8[0][1], then D_80124958[1] and St06_shadow_handlers[4]. */
+ * Scratchpad +0x58 selects D_80121BD8[0][1], then St06_hopper_handlers[1] and St06_shadow_handlers[4]. */
 typedef struct {
     STG_REC_HEAD_PREFIX
     u8 f0F;
@@ -839,10 +839,10 @@ s32 Stg_actor_shadow_take_hit(StgRec *rec) {
 }
 
 /* The per-frame step of the record whose state table starts Stg_near_actor_init: runs the handler by f08.
- * Runs the state handler of a stage record: calls the function that the table D_80124EF8 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St06_near_actor_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void Stg_near_actor_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80124EF8[obj->f08])(obj);
+    PS1_FN(StgFn, St06_near_actor_handlers[obj->f08])(obj);
 }
 
 /* Set-up of a "near actor", a stage object that is stepped, drawn and tested for collision only while the player is near (every stage overlay with such
@@ -908,12 +908,12 @@ void Stg_near_actor_init(StgRec *actor) {
 }
 
 extern s32 D_8012499C[];
-extern u32 D_80124F04[];
+extern u32 St06_near_actor_mode_handlers[];
 
 /* An actor's per-frame step while the player is near (state 1 of the state table; Stg_near_actor_init runs it once at the end of its set-up): only when the player
  * is inside the box of half-width f368 around the actor (Stg_player_in_front_box with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
  * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls func_80051B68 when the sub-record's flag 2 is set, runs the
- * mode handler D_80124F04[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (func_800322A8) when fAC
+ * mode handler St06_near_actor_mode_handlers[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (func_800322A8) when fAC
  * changed or else steps the current one (func_80032488), draws with the three words of the row D_8012499C[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
  * queues the collision test (func_80051B68) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. The same function in every stage
  * overlay that has near actors (identical asm: tools/families.py); the two calls with the two kinds stay two calls, a single call with a ternary or a variable
@@ -934,7 +934,7 @@ void Stg_near_actor_step(StgRec *actor) {
         if (actor->sub.flags & 2) {
             Stg_near_selected_mode_set(actor);
         }
-        PS1_FN(StgFn, D_80124F04[actor->f09])(actor);
+        PS1_FN(StgFn, St06_near_actor_mode_handlers[actor->f09])(actor);
         if (!((u8)actor->f0D & 0x20)) {
             ground_y = func_80048E6C((u8 *)actor);
             actor->pos.y = ground_y;
@@ -963,9 +963,9 @@ void Stg_near_actor_release(StgRec *rec) {
 }
 
 /* Mode 0 of a near actor (the mode table of Stg_near_actor_step): stands, waits and plays its kind's idle action.
- * Runs the state handler of a stage record: calls the function that the table D_80124F28 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St06_idle_state_handlers holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 void Stg_idle_run(StgRec *obj) {
-    PS1_FN(StgFn, D_80124F28[obj->state])(obj);
+    PS1_FN(StgFn, St06_idle_state_handlers[obj->state])(obj);
 }
 
 /* State 0 of the idle mode: the stand animation and a random wait f350 from the row f0E & 3, then state 1.
@@ -1020,9 +1020,9 @@ void Stg_idle_anim_wait(StgRec *r) {
 }
 
 /* Mode 1 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): one of the modes f0D & 7 can start an actor in (a walk along its path with turns and waits).
- * Runs the state handler of a stage record: calls the function that the table D_80124F78 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St06_near_mode1_state_handlers holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 void Stg_near_mode1_run(StgRec *obj) {
-    PS1_FN(StgFn, D_80124F78[obj->state])(obj);
+    PS1_FN(StgFn, St06_near_mode1_state_handlers[obj->state])(obj);
 }
 
 /* State 0 of near-actor mode 1 (the table of Stg_near_mode1_run): sets up the walk leg.
@@ -1226,9 +1226,9 @@ void Stg_near_mode1_anim_wait(StgRec *r) {
 }
 
 /* Mode 2 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): one of the modes f0D & 7 can start an actor in (a walk to and fro; the meaning of its tail flags is not read).
- * Runs the state handler of a stage record: calls the function that the table D_80125014 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St06_near_mode2_state_handlers holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 void Stg_near_mode2_run(StgRec *obj) {
-    PS1_FN(StgFn, D_80125014[obj->state])(obj);
+    PS1_FN(StgFn, St06_near_mode2_state_handlers[obj->state])(obj);
 }
 
 /* State 0 of near-actor mode 2 (the table of Stg_near_mode2_run): sets up the to-and-fro walk.
@@ -1421,9 +1421,9 @@ void Stg_near_mode2_blocked_wait(StgRec *r) {
 }
 
 /* Mode 3 of a near actor (the mode table of Stg_near_actor_step): wanders around its home position inside a box.
- * Runs the state handler of a stage record: calls the function that the table D_80125070 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St06_wander_state_handlers holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 void Stg_wander_run(StgRec *obj) {
-    PS1_FN(StgFn, D_80125070[obj->state])(obj);
+    PS1_FN(StgFn, St06_wander_state_handlers[obj->state])(obj);
 }
 
 /* State 0 of the wander mode: the walk speed and the home box size (f35C = f0E * 16, f35E = f0F * 16), then state 1 (Stg_wander_pick).
@@ -1640,9 +1640,9 @@ void Stg_wander_turn_away(StgRec *r) {
 }
 
 /* Mode 4 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): its state table starts with a turn to face the player.
- * Runs the state handler of a stage record: calls the function that the table D_801250DC holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St06_near_mode4_step_handlers holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
 void Stg_near_mode4_run(StgRec *obj) {
-    PS1_FN(StgFn, D_801250DC[obj->sub.cnt])(obj);
+    PS1_FN(StgFn, St06_near_mode4_step_handlers[obj->sub.cnt])(obj);
 }
 
 /*
@@ -1771,9 +1771,9 @@ void Stg_near_mode4_face_end(StgRec *obj) {
 }
 
 /* Mode 5 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): its state table starts with a turn to face the player.
- * Runs the state handler of a stage record: calls the function that the table D_801250EC holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St06_near_mode5_step_handlers holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
 void Stg_near_mode5_run(StgRec *obj) {
-    PS1_FN(StgFn, D_801250EC[obj->sub.cnt])(obj);
+    PS1_FN(StgFn, St06_near_mode5_step_handlers[obj->sub.cnt])(obj);
 }
 
 /*
@@ -1850,9 +1850,9 @@ void Stg_near_mode5_face_end(StgRec *obj) {
 }
 
 /* Mode 6 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): the mode Stg_near_selected_mode_set picks for kind 0x34 when the player selects the actor.
- * Runs the state handler of a stage record: calls the function that the table D_801250F8 holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St06_near_mode6_step_handlers holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
 void Stg_near_mode6_run(StgRec *obj) {
-    PS1_FN(StgFn, D_801250F8[obj->sub.cnt])(obj);
+    PS1_FN(StgFn, St06_near_mode6_step_handlers[obj->sub.cnt])(obj);
 }
 
 /* State 0 of near-actor mode 6 (kind 0x34 when selected): a player in front gets the face-the-player states 1..3 (message f0C), else states 4..5 (f0C + 1).
@@ -1922,9 +1922,9 @@ void Stg_near_mode6_behind_end(StgRec *r) {
 }
 
 /* Mode 7 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): the mode Stg_near_selected_mode_set picks for kind 0x11 when the player selects the actor.
- * Runs the state handler of a stage record: calls the function that the table D_80125110 holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St06_near_mode7_step_handlers holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
 void Stg_near_mode7_run(StgRec *obj) {
-    PS1_FN(StgFn, D_80125110[obj->sub.cnt])(obj);
+    PS1_FN(StgFn, St06_near_mode7_step_handlers[obj->sub.cnt])(obj);
 }
 
 /* State 0 of near-actor mode 7 (kind 0x11 when selected): player byte +9 = 0x10 and flag 2 off, the scene camera on the actor, the turn to face the player.
@@ -2021,9 +2021,9 @@ void Stg_near_mode7_face_end(StgRec *r) {
 }
 
 /* Mode 8 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): the mode Stg_near_selected_mode_set picks for kind 0x49 when the player selects the actor.
- * Runs the state handler of a stage record: calls the function that the table D_80125124 holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St06_near_mode8_step_handlers holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
 void Stg_near_mode8_run(StgRec *obj) {
-    PS1_FN(StgFn, D_80125124[obj->sub.cnt])(obj);
+    PS1_FN(StgFn, St06_near_mode8_step_handlers[obj->sub.cnt])(obj);
 }
 
 /* State 0 of near-actor mode 8 (kind 0x49 when selected): animation 8, saves heading and animation, starts the turn to face the player (request f0C).
@@ -2418,7 +2418,7 @@ void Stg_step_actor_motion_snapshot(StgFx *h) {
 }
 
 /* Copies pos to pos2 (8 bytes), fix x, y and z to fix2 and the word f28 to fix2.w, and rot to rot2
- * (8 bytes). Calls the handler D_80125168[f03] with (r, f28), then, when the mask 0x02 of f00 is
+ * (8 bytes). Calls the handler St06_actor_slot_handlers[f03] with (r, f28), then, when the mask 0x02 of f00 is
  * set, func_8002C8CC(r, 0xC, 0x200, 0).
  * Entry of the kind table D_80121AF8: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
 void Stg_actor_slot_run(ObjHdr *h) {
@@ -2434,7 +2434,7 @@ void Stg_actor_slot_run(ObjHdr *h) {
     t = r->f28;
     m->fix2.w = t;
     *(Bytes8 *)&m->rot2 = *(Bytes8 *)&m->rot; /* PS1-layout */
-    PS1_FN(StgFn3, D_80125168[r->f03])(r, t);
+    PS1_FN(StgFn3, St06_actor_slot_handlers[r->f03])(r, t);
     if (r->f00 & 2) {
         func_8002C8CC((u8 *)r, 0xC, 0x200, 0);
     }

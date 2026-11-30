@@ -141,14 +141,14 @@ void St0a_cue_free_scene_actors_spawn_three(StgRec *arg0);
 void St0a_step_scene_player_mode_30_cue(StgRec *arg0);
 void St0a_cue_message_28_then_player_mode_81(StgRec *arg0);
 typedef void StgU8Fn(u8 *);
-extern u32 D_801158F4[];
+extern u32 St0a_hopper_handlers[];
 void Stg_run_state_clear_f35C(ObjHdr *arg0);
 void Stg_actor_shadow_release(u8 *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void St0a_set_woods_actor_anim_9_move_on_scene_5(StgRec *arg0, u8 *arg1, s16 *arg2);
 extern u32 D_80115948[];
-/* The state handlers of D_80115948 and D_80115960 take the record, a byte block (the handlers' owner_bytes[7]) and a halfword counter
+/* The state handlers of D_80115948 and St0a_woods_partner_mode_handlers take the record, a byte block (the handlers' owner_bytes[7]) and a halfword counter
  * array (the handlers' *counters and counters[1]), which their dispatchers pass on. */
 typedef void StgFn3(StgRec *, u8 *, s16 *);
 void St0a_step_woods_scene_actor_mode(StgRec *arg0, u8 *arg1, s16 *arg2);
@@ -161,16 +161,16 @@ typedef struct {
 STATIC_ASSERT(sizeof(StgRecF110) == 0x111, stgrecf110_size);
 void St0a_step_woods_actor_timed_pause(StgRec *arg0, u8 *arg1, s16 *arg2);
 void St0a_step_woods_actor_backstep_handoff(StgRec *arg0, u8 *arg1, s16 *arg2);
-extern u32 D_80115960[];
+extern u32 St0a_woods_partner_mode_handlers[];
 void St0a_step_woods_partner_mode(StgRec *arg0, u8 *arg1, s16 *arg2);
 extern u32 D_80115970[];
 void St0a_servbot_obj_call(ObjHdr *arg0);
 void St0a_defer_record_3C0_free_43B8(u8 *arg0);
 void Stg_advance_from_state_0_clear_fAC(StgRec *arg0);
-extern u32 D_80115EF0[];
+extern u32 St0a_near_actor_handlers[];
 void Stg_near_actor_run(ObjHdr *arg0);
 void Stg_near_actor_release(StgRec *arg0);
-extern u32 D_80115F20[];
+extern u32 St0a_idle_state_handlers[];
 void Stg_idle_run(StgRec *arg0);
 extern u8 D_80115F30[][16];
 s32 Stg_near_stand_anim(s32);
@@ -179,7 +179,7 @@ s32 Stg_near_action_anim(s32);
 void Stg_idle_wait(StgRec *arg0);
 void Stg_idle_action_end(StgRec *arg0);
 void Stg_idle_anim_wait(StgRec *arg0);
-extern u32 D_80115F70[];
+extern u32 St0a_near_mode1_state_handlers[];
 void Stg_near_mode1_run(StgRec *arg0);
 void Stg_near_mode1_begin(StgRec *arg0);
 extern u8 D_80115FDC[][16];
@@ -214,7 +214,7 @@ void Stg_wander_wait(StgRec *arg0);
 void Stg_wander_circle(StgRec *arg0);
 void Stg_wander_turn(StgRec *arg0);
 void Stg_wander_turn_away(StgRec *arg0);
-extern u32 D_801160D4[];
+extern u32 St0a_near_mode4_step_handlers[];
 void Stg_near_mode4_run(StgRec *arg0);
 void func_80063BC8(s32, s32, s32, s32);
 void Stg_near_mode4_face_begin(StgRec *arg0);
@@ -223,12 +223,12 @@ void Stg_near_mode4_face_track(StgRec *arg0);
 void Stg_near_mode4_face_anim_wait(StgRec *arg0);
 u8 Stg_near_face_skip_turn_back(StgRec *);
 void Stg_near_mode4_face_end(StgRec *arg0);
-extern u32 D_801160E4[];
+extern u32 St0a_near_mode5_step_handlers[];
 void Stg_near_mode5_run(StgRec *arg0);
 void Stg_near_mode5_face_begin(StgRec *arg0);
 void Stg_near_mode5_face_track(StgRec *arg0);
 void Stg_near_mode5_face_end(StgRec *arg0);
-extern u32 D_801160F0[];
+extern u32 St0a_near_mode6_step_handlers[];
 void Stg_near_mode6_run(StgRec *arg0);
 void Stg_near_mode6_begin(StgRec *arg0);
 void Stg_near_mode6_behind_wait(StgRec *arg0);
@@ -242,7 +242,7 @@ void Stg_near_mode7_face_track(StgRec *arg0);
 void Stg_near_mode7_play_wait(StgRec *arg0);
 extern u8 D_800B51BA;
 void Stg_near_mode7_face_end(StgRec *arg0);
-extern u32 D_8011611C[];
+extern u32 St0a_near_mode8_step_handlers[];
 void Stg_near_mode8_run(StgRec *arg0);
 void Stg_near_mode8_face_begin(StgRec *arg0);
 void Stg_near_mode8_face_track(StgRec *arg0);
@@ -259,7 +259,7 @@ extern s32 D_800C4C58;
 void Stg_step_woods_rising_actor(ObjHdr *h);
 void Stg_set_slot2_flag(u8 *arg0, u8 arg1);
 void Stg_set_slot01_flags(u8 *arg0, u8 arg1);
-extern u32 D_80116130[];
+extern u32 St0a_npc_rise_away_handlers[];
 void Stg_npc_rise_away_run(StgRec *arg0);
 void Stg_set_f89_low6(StgRec89 *arg0, s32 arg1);
 extern u32 D_80116144[];
@@ -291,7 +291,7 @@ extern u32 D_801163EC[];
 void Stg_sprite_drop_run(ObjHdr *arg0);
 void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
 void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
-extern u32 D_80116410[];
+extern u32 St0a_homing_orb_handlers[];
 void St0a_dispatch_homing_orb(ObjHdr *arg0);
 void Shadow_queue_at_ground(void *, s32, s32, s32);
 void St0a_register_woods_homing_object_near(StgRec *);
@@ -303,17 +303,17 @@ typedef struct {
 void St0a_spawn_kind_5_fx_at_actor(StgRec *arg0);
 void Stg_throwable_set_break_fx(StgRec *arg0, StgFx *arg1);
 void Stg_fill_position_effect_19(StgRec *arg0, StgFx *arg1);
-extern u32 D_80116544[];
+extern u32 St0a_enemy_shot_handlers[];
 void St0a_dispatch_enemy_shot(ObjHdr *arg0);
 void Stg_enemy_shot_release(StgRec *arg0);
 void Hit_queue_target(u8 *rec);
-extern u32 D_8011656C[];
+extern u32 St0a_aimed_shot_handlers[];
 void Stg_dispatch_and_queue_contact(ObjHdr *h);
 void Stg_particle_start(StgRec *arg0);
 void St0a_defer_record_48_free_3A48(StgRec *arg0);
 extern u32 D_80116574[];
 void Stg_particle_emitter_run(ObjHdr *h);
-extern u32 D_80116580[];
+extern u32 St0a_sprite_fx_handlers[];
 void St0a_dispatch_sprite_fx(ObjHdr *arg0);
 /* Sets up a stage 9 effect record by the kind in its byte +3 (`h` is the record, an StgFx; the caller is not traced; it calls nothing). Every kind first sets bit 1 of the flag
  * byte; kinds above 4 do no more. It stores the three words of the picture (+0x14, +0x18 and the halfwords +0x24 / +0x26), the size bytes +0x22 / +0x23 and the state bytes
@@ -326,7 +326,7 @@ typedef struct {
 extern Bytes3 D_801002B8;
 extern Bytes3 D_801002BC;
 /* The same function as st09's Stg_sprite_fx_init (identical asm: tools/families.py).
- * Slot 0 of the sprite effect's state table (by f08) D_80116580. */
+ * Slot 0 of the sprite effect's state table (by f08) St0a_sprite_fx_handlers. */
 void Stg_sprite_fx_init(StgRec *h) {
     StgFx *obj = (StgFx *)h;
     Bytes3 sizes;
@@ -408,7 +408,7 @@ void Stg_sprite_fx_init(StgRec *h) {
 }
 
 /* Effect update. f0B counts down; at 0 the record is released with func_80031988. Otherwise the word at +0x18 += 0xFFDFDFE0 and the halfword at +0x24 += 8.
- * Slot 1 of the sprite effect's state table (by f08) D_80116580. */
+ * Slot 1 of the sprite effect's state table (by f08) St0a_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_grow(StgRec *r) {
     r->f0B--;
     if (r->f0B == 0) {
@@ -420,7 +420,7 @@ void Stg_sprite_fx_fade_grow(StgRec *r) {
 }
 
 /* Effect update. State f09 = 0: f09 = 1 and, by the signed byte at f0C (0, 1 or 2), the word at +0x18 = 0x2E000080, 0x2E008000 or 0x2E008080 with the halfword at +0x26 = 8, 0x800 or 0x808; then (also in state 1) when the halfword f24 is 0x20 or more: f09 = 2, f24 = 0; else f24 += 6 and the word at +0x18 += the halfword at +0x26. States 2 and above do nothing.
- * Slot 2 of the sprite effect's state table (by f08) D_80116580. */
+ * Slot 2 of the sprite effect's state table (by f08) St0a_sprite_fx_handlers. */
 void Stg_sprite_fx_brighten(StgRec *h) {
     StgFx *effect = (StgFx *)h;
     s16 count; /* matching: count stays an s16 (an s32 local removes the eight-byte frame, changes twelve listing lines and shrinks the function by twelve bytes) */
@@ -461,7 +461,7 @@ void Stg_sprite_fx_brighten(StgRec *h) {
 }
 
 /* Effect update. When f24 is 0 or below the record is released with func_80031988; otherwise f24 -= 8 and the word at +0x18 -= the halfword at +0x26.
- * Slot 3 of the sprite effect's state table (by f08) D_80116580. */
+ * Slot 3 of the sprite effect's state table (by f08) St0a_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_shrink(StgRec *h) {
     if (((StgFx *)h)->f24 <= 0) {
         func_80031988((u8 *)h);
@@ -472,7 +472,7 @@ void Stg_sprite_fx_fade_shrink(StgRec *h) {
 }
 
 /* Effect update. When f09 is 0 the record is released with func_80031988; otherwise the word at +0x18 += 0xFFF5F5F6, the halfword at +0x24 += f0C and f09 counts down.
- * Slot 4 of the sprite effect's state table (by f08) D_80116580. */
+ * Slot 4 of the sprite effect's state table (by f08) St0a_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_spread(StgRec *r) {
     if (r->f09 == 0) {
         func_80031988((u8 *)r);

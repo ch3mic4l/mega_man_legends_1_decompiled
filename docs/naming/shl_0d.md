@@ -18,3 +18,9 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `shl_0d 0x800D9010` | `Shl_probe_beam_path` | func | behaviour: first path hit index plus one; optional effect 0x8A at start. |
 | `shl_0d 0x800D91FC` | `Shl_test_beam_contact` | func | behaviour: any full-segment contact word has flags outside address mask. |
 | `shl_0d D_800D9268` | `Shl_beam_widths` | data | proposed; width at +0xC0 feeds contact endpoints; initializer extent finding defers it. |
+
+### m7-namepass12 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `shl_0d 0x800D92A8` | `Shl0d_beam_probe_vector` (was `D_800D92A8`) | data | `Shl_probe_beam_path` at `src/ovl/shl_0d/text.c:304`. Each segment probe passes this vector with its two endpoint positions. |

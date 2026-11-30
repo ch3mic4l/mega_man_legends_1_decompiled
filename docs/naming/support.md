@@ -52,3 +52,9 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 |---|---|---|---|
 | `support 0x801D86BC` | `Support_model_a_idle` (was `func_801D86BC`) | func | Behaviour: Support_model_a_handlers selects this empty callback in slot 2, after the init and animate entries. |
 | `support 0x801D881C` | `Support_model_b_idle` (was `func_801D881C`) | func | Behaviour: Support_model_b_handlers selects this empty callback in slot 2, after the init and animate entries. |
+
+### m7-namepass12 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `support 0x801DC138` | `Support_player_start_by_stage` (was `D_801DC138`) | data | `Support_open_step` at `src/ovl/support/text.c:82`. The signed stage byte indexes the entry passed to Support_set_player_start. Support_roll_car_leave uses the same lookup at line 1964. |

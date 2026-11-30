@@ -2338,7 +2338,7 @@ void Stg_actor_airborne_move(StgRec *r) {
 }
 
 /* Slot 7 of the chase actor table D_8011E0B4 returns without updating the record. */
-void St09_idle_chase_actor_7(StgRec *r) {}
+void Stg_idle_chase_actor_7(StgRec *r) {}
 
 /* f37C = 0x100, fAC = 0, f09 = 0, state = 0. */
 void Stg_actor_enter_idle(StgRec *r) {

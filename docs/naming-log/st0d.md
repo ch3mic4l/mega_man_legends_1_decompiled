@@ -284,3 +284,46 @@ Naming pass round 2 (queue task mml-m7-namepass6-r1, branch farmhits); rows in `
 - `st0d:func_801011C4` -> `St0d_step_boat_shop_entry_cue_03_idle`: D_8010CEEC word 7; empty.
 - `st0d:func_80101BE0` -> `St0d_step_boat_shop_first_visit_cue_00_idle`: D_8010D258 word 1, the f0B == 0 (flag 0x12 first set) table; empty.
 - `st0d:func_801053C4` -> `St0d_step_kind_25_idle`: kind table entry 0x25 (the table's other handlers: Stg_variant_dispatch at 0x12, Stg_circle_around_start_point at 0x14); empty.
+
+## m7-namepass12 r1
+- `Stg_near_actor_run` uses `St0d_near_actor_handlers`. The f08 selector dispatches the actor. Named slots include [0] Stg_near_actor_init, [1] Stg_near_actor_step, [2] Stg_near_actor_release.
+- `Stg_idle_run` uses `St0d_idle_state_handlers`. The state selector dispatches the actor. Named slots include [0] Stg_idle_wait_start, [1] Stg_idle_wait, [2] Stg_idle_action_end, [3] Stg_idle_anim_wait.
+- `Stg_near_mode1_run` uses `St0d_near_mode1_state_handlers`. The state selector dispatches the actor. Named slots include [0] Stg_near_mode1_begin, [1] Stg_near_mode1_pick, [2] Stg_near_mode1_walk, [3] Stg_near_mode1_wait.
+- `Stg_near_mode2_run` uses `St0d_near_mode2_state_handlers`. The state selector dispatches the actor. Named slots include [0] Stg_near_mode2_begin, [1] Stg_near_mode2_pick, [2] Stg_near_mode2_walk, [3] Stg_turn_step.
+- `Stg_wander_run` uses `St0d_wander_state_handlers`. The state selector dispatches the actor. Named slots include [0] Stg_wander_init, [1] Stg_wander_pick, [2] Stg_wander_walk, [3] Stg_wander_wait.
+- `Stg_near_mode4_run` uses `St0d_near_mode4_step_handlers`. The sub.cnt selector dispatches the actor. Named slots include [0] Stg_near_mode4_face_begin, [1] Stg_near_mode4_face_track, [2] Stg_near_mode4_face_anim_wait, [3] Stg_near_mode4_face_end.
+- `Stg_near_mode5_run` uses `St0d_near_mode5_step_handlers`. The sub.cnt selector dispatches the actor. Named slots include [0] Stg_near_mode5_face_begin, [1] Stg_near_mode5_face_track, [2] Stg_near_mode5_face_end.
+- `Stg_near_mode6_run` uses `St0d_near_mode6_step_handlers`. The sub.cnt selector dispatches the actor. Named slots include [0] Stg_near_mode6_begin, [1] Stg_near_mode4_face_track, [2] Stg_near_mode4_face_anim_wait, [3] Stg_near_mode4_face_end.
+- `Stg_near_mode7_run` uses `St0d_near_mode7_step_handlers`. The sub.cnt selector dispatches the actor. Named slots include [0] Stg_near_mode7_camera_begin, [1] Stg_near_mode7_request_post, [2] Stg_near_mode7_face_track, [3] Stg_near_mode7_play_wait.
+- `Stg_near_mode8_run` uses `St0d_near_mode8_step_handlers`. The sub.cnt selector dispatches the actor. Named slots include [0] Stg_near_mode8_face_begin, [1] Stg_near_mode8_face_track, [2] Stg_near_mode8_face_end.
+- `Stg_anim_run` uses `St0d_anim_handlers`. The f08 selector dispatches the actor. Named slots include [0] Stg_anim_start, [1] Stg_anim_update.
+- `Stg_award_a_run` uses `St0d_award_a_handlers`. The f08 selector dispatches the actor. Named slots include [0] Stg_award_a_init, [1] Stg_award_a_update, [2] Stg_award_a_end.
+- `Stg_award_a_update` uses `St0d_award_a_subtype_handlers`. The f03 selector dispatches the actor. Named slots include [0] Stg_award_a_state_run, [1] Stg_award_a_part_pose, [2] Stg_award_a_part_move.
+- `Stg_award_a_state_run` uses `St0d_award_a_mode_handlers`. The f09 selector dispatches the actor. Named slots include [0] Stg_award_a_wait, [1] Stg_award_a_give, [2] Stg_award_a_turn.
+- `Stg_award_b_update` uses `St0d_award_b_handlers`. The f08 selector dispatches the actor. Named slots include [0] Stg_award_b_init, [1] Stg_award_b_wait, [2] Stg_award_b_give, [3] Stg_award_b_end.
+- `St0d_animation_preview_handlers`: `St0d_dispatch_animation_preview` at `src/ovl/st0d/text_80104C9C.c:2851`. The f08 selector dispatches to [0] St0d_animation_preview_init, [1] St0d_animation_preview_step.
+- `St0d_spiral_emitter_handlers`: `St0d_dispatch_spiral_emitter` at `src/ovl/st0d/text_80104C9C.c:3573`. The f08 selector dispatches to [0] Stg_slot_emitter_init, [1] Stg_slot_emitter_spiral_step, [2] St0d_defer_record_48_free_B27C.
+- `St0d_spread_emitter_handlers`: `St0d_dispatch_spread_emitter` at `src/ovl/st0d/text_80104C9C.c:3732`. The f08 selector dispatches to [0] Stg_slot_emitter_init, [1] Stg_slot_emitter_spread_step, [2] St0d_defer_record_48_free_B27C.
+- `St0d_single_emitter_handlers`: `St0d_dispatch_single_slot_emitter` at `src/ovl/st0d/text_80104C9C.c:3846`. The f08 selector dispatches to [0] Stg_slot_emitter_init, [1] Stg_slot_emitter_single_step, [2] St0d_defer_record_48_free_B27C.
+
+## m7-namepass12fix1 r1
+
+Unit-prefix 18 family data names for the shared PC symbol set. Function names and body forms are preserved.
+- `0x8010E7A4`: `St0d_anim_handlers` mirrors `Stg_anim_handlers` (family).
+- `0x8011244C`: `St0d_award_a_handlers` mirrors `Stg_award_a_handlers` (family).
+- `0x80112464`: `St0d_award_a_mode_handlers` mirrors `Stg_award_a_mode_handlers` (family).
+- `0x80112458`: `St0d_award_a_subtype_handlers` mirrors `Stg_award_a_subtype_handlers` (family).
+- `0x8011248C`: `St0d_award_b_handlers` mirrors `Stg_award_b_handlers` (family).
+- `0x8010E214`: `St0d_idle_state_handlers` mirrors `Stg_idle_state_handlers` (family).
+- `0x8010E1E4`: `St0d_near_actor_handlers` mirrors `Stg_near_actor_handlers` (family).
+- `0x8010E264`: `St0d_near_mode1_state_handlers` mirrors `Stg_near_mode1_state_handlers` (family).
+- `0x8010E300`: `St0d_near_mode2_state_handlers` mirrors `Stg_near_mode2_state_handlers` (family).
+- `0x8010E3C8`: `St0d_near_mode4_step_handlers` mirrors `Stg_near_mode4_step_handlers` (family).
+- `0x8010E3D8`: `St0d_near_mode5_step_handlers` mirrors `Stg_near_mode5_step_handlers` (family).
+- `0x8010E3E4`: `St0d_near_mode6_step_handlers` mirrors `Stg_near_mode6_step_handlers` (family).
+- `0x8010E3FC`: `St0d_near_mode7_step_handlers` mirrors `Stg_near_mode7_step_handlers` (family).
+- `0x8010E410`: `St0d_near_mode8_step_handlers` mirrors `Stg_near_mode8_step_handlers` (family).
+- `0x801124E4`: `St0d_single_emitter_handlers` mirrors `Stg_single_emitter_handlers` (family).
+- `0x801124CC`: `St0d_spiral_emitter_handlers` mirrors `Stg_spiral_emitter_handlers` (family).
+- `0x801124D8`: `St0d_spread_emitter_handlers` mirrors `Stg_spread_emitter_handlers` (family).
+- `0x8010E35C`: `St0d_wander_state_handlers` mirrors `Stg_wander_state_handlers` (family).
