@@ -30,7 +30,7 @@
 #include "stgmodel.h"
 #include "gamehelpers.h"
 #include "stage_id.h"
-extern u32 D_8011D21C[], D_8011CA48[], St00_attachment_transform_mode_handlers[], St00_vertical_jitter_state_handlers[], St00_vertical_jitter_mode_handlers[], St00_matrix_motion_mode_handlers[], St00_z_motion_mode_handlers[], D_8011CA8C[], D_8011CAA0[], D_8011CAB8[], D_8011CAC0[], D_8011CF48[], D_8011C48C[];
+extern u32 D_8011D21C[], D_8011CA48[], St00_attachment_transform_mode_handlers[], St00_vertical_jitter_state_handlers[], St00_vertical_jitter_mode_handlers[], St00_matrix_motion_mode_handlers[], St00_z_motion_mode_handlers[], St00_fall_land_mode_handlers[], D_8011CAA0[], St00_texture_scroll_mode_handlers[], St00_attachment_subtype_handlers[], D_8011CF48[], D_8011C48C[];
 extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresses */
 void Stg_dispatch_subtype(StgRec *);
 void St00_spawn_effect_random_x(StgRec *);
@@ -1542,7 +1542,7 @@ void St00_dispatch_z_motion_phase(StgRec *obj) {
     PS1_FN(StgFn, St00_z_motion_mode_handlers[obj->f09])(obj);
 }
 
-/* Entry 0 of D_8011CA8C leaves the record unchanged.
+/* Entry 0 of St00_fall_land_mode_handlers leaves the record unchanged.
  * The next table entry selects Stg_dispatch_state_o. */
 void St00_idle_landing_phase(StgRec *actor) {
 }
@@ -1611,9 +1611,9 @@ void Stg_dispatch_state_o(StgRec *obj) {
     PS1_FN(StgFn, D_8011CA78[obj->state])(obj);
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011CA8C holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St00_fall_land_mode_handlers holds at the record's byte f09 (offset 0x09), with the record as its argument. */
 void St00_dispatch_fall_land_phase(StgRec *obj) {
-    PS1_FN(StgFn, D_8011CA8C[obj->f09])(obj);
+    PS1_FN(StgFn, St00_fall_land_mode_handlers[obj->f09])(obj);
 }
 
 /* When f0C != 0: the words at 0x18..0x34 = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; f40 = 0x808080, f0C = 0, f00 |= 6. */
@@ -1635,7 +1635,7 @@ void St00_reset_display_matrix(StgRec *rec) {
     }
 }
 
-/* Entry 0 of D_8011CAB8 leaves the record unchanged.
+/* Entry 0 of St00_texture_scroll_mode_handlers leaves the record unchanged.
  * The next table entry selects Stg_dispatch_state_p. */
 void St00_idle_texture_scroll_phase(StgRec *actor) {
 }
@@ -1720,9 +1720,9 @@ void Stg_dispatch_state_p(StgRec *obj) {
     PS1_FN(StgFn, D_8011CAA0[obj->state])(obj);
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011CAB8 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St00_texture_scroll_mode_handlers holds at the record's byte f09 (offset 0x09), with the record as its argument. */
 void St00_dispatch_texture_scroll_phase(StgRec *obj) {
-    PS1_FN(StgFn, D_8011CAB8[obj->f09])(obj);
+    PS1_FN(StgFn, St00_texture_scroll_mode_handlers[obj->f09])(obj);
 }
 
 /* A state of the same family: puts the record at the position of another scene object. Copies f38.x, f38.y and f38.z
@@ -1833,31 +1833,31 @@ void St00_spawn_effect_random_x(StgRec *rec) {
     }
 }
 
-/* Entry 6 of D_8011CAC0 leaves the record unchanged.
+/* Entry 6 of St00_attachment_subtype_handlers leaves the record unchanged.
  * The next table entry selects St00_copy_f38_from_indexed_record. */
 void St00_idle_attachment_subtype_6(StgRec *actor) {
 }
 
-/* Runs the handler of a stage record: calls the function that the table D_8011CAC0 holds at the record's byte f03 (offset 0x03), with the record as its argument. */
+/* Runs the handler of a stage record: calls the function that the table St00_attachment_subtype_handlers holds at the record's byte f03 (offset 0x03), with the record as its argument. */
 void Stg_dispatch_subtype(StgRec *rec) {
-    PS1_FN(StgFn, D_8011CAC0[rec->f03])(rec);
+    PS1_FN(StgFn, St00_attachment_subtype_handlers[rec->f03])(rec);
 }
 
-extern u32 D_8011CAE4[];
+extern u32 Stg_shootable_object_handlers[];
 
 /* The per-frame handler of an effect record that has hit points and a colour (called through the object call slot D_8011A6CC with the record): runs the handler
- * D_8011CAE4[byte +8] on it (row 0 is Stg_shootable_object_init, the set-up, which moves the byte to 1: Stg_shootable_object_frame_update, the per-frame step; row 2 is St00_defer_classE0_free_4148) and then clears
+ * Stg_shootable_object_handlers[byte +8] on it (row 0 is Stg_shootable_object_init, the set-up, which moves the byte to 1: Stg_shootable_object_frame_update, the per-frame step; row 2 is St00_defer_classE0_free_4148) and then clears
  * the hit word +0x30, so each frame's damage starts from nothing. */
 void Stg_shootable_object_update(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
 
-    PS1_FN(StgFn, D_8011CAE4[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_shootable_object_handlers[obj->f08])(obj);
     obj->f30 = 0;
 }
 
 void Stg_shootable_object_frame_update(StgRec *);
 
-/* The set-up of that record (row 0 of D_8011CAE4): the 3x3 matrix at +0x18 gets 0x1000 on its diagonal and zeros elsewhere, the hit word +0x30 and the word +0x34
+/* The set-up of that record (row 0 of Stg_shootable_object_handlers): the 3x3 matrix at +0x18 gets 0x1000 on its diagonal and zeros elsewhere, the hit word +0x30 and the word +0x34
  * are cleared, record flag bits 1 and 2 are set, func_8002F9C4 runs on the record, the colour +0x40 is grey 0x808080, the flag halfword +0x2C is 0xE (bit 1: takes
  * damage, bit 2: glow effect, bit 3: colour held grey), the rows move to 1 (+8) and 0 (+9), and the hit points +0x44 are 0x22 when the high nibble of the byte +3 is
  * not 0, else 0xA0. The halfword +0x46 takes the record's +0x3E. Ends with one run of the per-frame step. */
@@ -1891,10 +1891,10 @@ void Stg_shootable_object_init(StgRec *obj) {
 
 s32 Stg_shootable_object_take_hit(StgRec *);
 void func_80051B68(u8 *, s32, s32, u32);
-extern u32 D_8011CAF0[], D_8011CAF8[], D_8011CB00[];
+extern u32 Stg_shootable_object_mode_handlers[], D_8011CAF8[], D_8011CB00[];
 
-/* The per-frame step of that record (row 1 of D_8011CAE4): flag bit 3 of +0x2C resets the colour to grey; a random halfword goes to +0x2E; flag bit 1 takes the
- * damage (Stg_shootable_object_take_hit); the state handler D_8011CAF0[byte +9] runs; and while the record is live (record flag bit 0), any state but 1 calls func_80051B68 with 5 and
+/* The per-frame step of that record (row 1 of Stg_shootable_object_handlers): flag bit 3 of +0x2C resets the colour to grey; a random halfword goes to +0x2E; flag bit 1 takes the
+ * damage (Stg_shootable_object_take_hit); the state handler Stg_shootable_object_mode_handlers[byte +9] runs; and while the record is live (record flag bit 0), any state but 1 calls func_80051B68 with 5 and
  * -1, and flag bit 2 of +0x2C starts the glow effect func_800341BC on the point lifted by 0x80, the high nibble of +3 picking its two table words D_8011CB00 and
  * D_8011CAF8. */
 void Stg_shootable_object_frame_update(StgRec *obj) {
@@ -1905,7 +1905,7 @@ void Stg_shootable_object_frame_update(StgRec *obj) {
     if (*(u16 *)&obj->f2C & 2) {
         Stg_shootable_object_take_hit(obj);
     }
-    PS1_FN(StgFn, D_8011CAF0[obj->f09])(obj); /* NEEDED: obj->f09 is read again after this call; the value cached in a local is 19 differing lines */
+    PS1_FN(StgFn, Stg_shootable_object_mode_handlers[obj->f09])(obj); /* NEEDED: obj->f09 is read again after this call; the value cached in a local is 19 differing lines */
     if (obj->f00 & 1) {
         if (obj->f09 != 1) {
             func_80051B68((u8 *)obj, 5, -1, 0);
@@ -1919,12 +1919,12 @@ void Stg_shootable_object_frame_update(StgRec *obj) {
     }
 }
 
-/* Row 2 of D_8011CAE4: calls Pool_defer_classE0_free on the record (the call the dying state also makes at its end). */
+/* Row 2 of Stg_shootable_object_handlers: calls Pool_defer_classE0_free on the record (the call the dying state also makes at its end). */
 void St00_defer_classE0_free_4148(StgRec *obj) {
     Pool_defer_classE0_free((u8 *)obj);
 }
 
-/* State 0 of D_8011CAF0 (indexed by byte +9), the live state: leaves the record unchanged.
+/* State 0 of Stg_shootable_object_mode_handlers (indexed by byte +9), the live state: leaves the record unchanged.
  * Stg_shootable_object_take_hit sets byte +9 to 1 (Stg_shootable_object_die) when its hit points run out. */
 void St00_idle_shootable_object_mode(StgRec *actor) {
 }
@@ -1932,7 +1932,7 @@ void St00_idle_shootable_object_mode(StgRec *actor) {
 void Contact_clear_carry_links(s32);
 extern VECTOR D_8011CB08[1];
 
-/* State 1 of D_8011CAF0, the dying state (byte +0xA is its phase, byte +0xC a counter): phase 0 sets the colour grey, clears flag bit 3 of +0x2C, calls Contact_clear_carry_links on
+/* State 1 of Stg_shootable_object_mode_handlers, the dying state (byte +0xA is its phase, byte +0xC a counter): phase 0 sets the colour grey, clears flag bit 3 of +0x2C, calls Contact_clear_carry_links on
  * the record and spawns a kind-5 effect (0x80, 0x42) at the record's point lifted by 0x80; phase 1 counts +0xC down from 1 and, at 0, moves on with the colour
  * 0x2E808080; phase 2 counts it up to 5 while the colour fades and the matrix scale D_8011CB08 grows by 0x14 times +0xC. At 5 it calls Pool_defer_classE0_free on the record
  * and Stage_pickup_drop_row on its point (the argument 2 when the low nibble of +3 is 1, else the random bit of +0x2E); with the low nibble 1 or 2 it also sets the scene
