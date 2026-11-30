@@ -135,7 +135,7 @@ void Stg_near_selected_mode_set(StgRec *arg0);
 extern u8 D_801090C4[];
 void Stg_set_slot2_flag(u8 *arg0, u8 arg1);
 void Stg_set_slot01_flags(u8 *arg0, u8 arg1);
-extern u32 D_80109380[];
+extern u32 Stg_npc_rise_away_handlers[];
 void Stg_npc_rise_away_run(StgRec *arg0);
 void Stg_leash_obj_wander(StgRec *arg0);
 void Stg_leash_obj_release(StgRec *arg0);
