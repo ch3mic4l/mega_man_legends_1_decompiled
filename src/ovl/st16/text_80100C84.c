@@ -13,7 +13,7 @@ extern s32 D_800989FC;
 void Stg_clear_entry_word(void);
 extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
-extern u32 D_801036BC[];
+extern u32 Stg_area_handler_rows[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
 void Scene_start_transition(s32 arg0);
@@ -134,5 +134,5 @@ void Stg_step_second_flight_scene_transition(StgStepHdl *step) {
 }
 
 /* The flight height phase table selects this empty callback.
- * D_80103B04 word 0. */
+ * St16_flight_height_phases word 0. */
 void St16_step_flight_height_phase_00_idle(StgRec *unused) {}
