@@ -8924,13 +8924,13 @@ s32 Stg_award_b_ready(StgRec *obj) {
     return 0;
 }
 
-extern u32 D_80137744[];
+extern u32 Stg_route_group_handlers[];
 
 /* The per-frame step of the record whose state table starts Stg_stage_slots_create: runs the handler by f08.
- * Runs the state handler of a stage record: calls the function that the table D_80137744 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table Stg_route_group_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void Stg_stage_slots_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80137744[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_route_group_handlers[obj->f08])(obj);
 }
 
 extern StgCountEnt D_801376EC[];
@@ -9032,7 +9032,7 @@ void Stg_group_release_members(StgRec *obj) {
     Pool_defer_classE0_free((u8 *)obj);
 }
 
-/* Slot 3 of the route group table D_80137744 returns without updating the record. */
+/* Slot 3 of the route group table Stg_route_group_handlers returns without updating the record. */
 void Stg_idle_route_group_3(StgRec *obj) {}
 
 extern u8 D_80138008[];

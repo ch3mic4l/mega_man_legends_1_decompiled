@@ -814,7 +814,7 @@ void Stg_award_a_part_spawn(StgRec *);
  * set picks mode 2 when Stg_award_a_ready says so, else Stg_award_a_part_spawn and the effect 0x13D at the position (+0x38); a negative word sets mode 0 and advances +8. */
 void Stg_award_a_wait(StgRec *arg0);
 void Stg_award_b_end(StgRec *arg0);
-extern u32 D_80137744[];
+extern u32 Stg_route_group_handlers[];
 void Stg_stage_slots_run(ObjHdr *arg0);
 void Stg_idle_route_group_3(StgRec *arg0);
 extern u32 D_80137754[];
@@ -1018,12 +1018,12 @@ s32 St05_finish_scene_from_flags(void) {
     return 1;
 }
 
-extern u32 D_801378A0[];
+extern u32 St05_tossed_interaction_object_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_801378A0 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St05_tossed_interaction_object_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St05_dispatch_tossed_interaction_object(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_801378A0[obj->f08])(obj);
+    PS1_FN(StgFn, St05_tossed_interaction_object_handlers[obj->f08])(obj);
 }
 
 void St05_scale_model_matrix_0x200(StgRec *arg0);
@@ -1044,7 +1044,7 @@ STATIC_ASSERT(STG_OFF(St05TurnedModelRec, matrix) == 0x18, st05_turned_matrix);
 STATIC_ASSERT(STG_OFF(St05TurnedModelRec, colour) == 0x40, st05_turned_colour);
 STATIC_ASSERT(STG_OFF(St05TurnedModelRec, f48) == 0x48, st05_turned_tail);
 
-/* Init step of the stage object St05_dispatch_tossed_interaction_object runs (sub-state 0 of its mode table D_801378A0): marks the record live and registered (bits 1 and 2 of the flag byte), looks its
+/* Init step of the stage object St05_dispatch_tossed_interaction_object runs (sub-state 0 of its mode table St05_tossed_interaction_object_handlers): marks the record live and registered (bits 1 and 2 of the flag byte), looks its
  * entry up with func_8002F9C4 (the address of byte +3 as the key), resets the matrix at +0x18 to the identity turned about Y by the signed byte f0F in 1/4 turns (f0F << 10)
  * and scaled by 0x200 on each axis (St05_scale_model_matrix_0x200), sets the colour word f40 to grey 0x808080 and the handler table f10 to D_801378B0, clears the halfwords f48..f4E and the
  * two state bytes, and moves the record to mode 1. */
@@ -1079,7 +1079,7 @@ void St05_init_turned_model_object(StgRec *obj) {
 
 s32 Map_ground_height(s16 *p);
 
-/* D_801378A0[1] tosses and tumbles the object: it rises, then falls
+/* St05_tossed_interaction_object_handlers[1] tosses and tumbles the object: it rises, then falls
  * (negative Y is up). On reaching the queried floor minus 0x14, it lands,
  * flattens the matrix and advances the mode; St05_scale_model_matrix_0x200 scales it.
  * Fixed-point height/speed words span f48/f4A and f4C/f4E (PS1-layout). */
@@ -1130,7 +1130,7 @@ void St05_step_object_toss_tumble_and_land(StgRec *obj) {
 }
 
 
-/* Mode 2 of D_801378A0: waits until the player's interaction target D_800B5334 is this record, then goes on to the next mode.
+/* Mode 2 of St05_tossed_interaction_object_handlers: waits until the player's interaction target D_800B5334 is this record, then goes on to the next mode.
  * When D_800B5334 equals the record's own address: sets f09 = 0 and adds 1 to f08. In either
  * case, then calls func_800341BC on the position at +0x38 and the word at +0x48 with fixed
  * arguments, and sets the word at +0x48 to 0. */

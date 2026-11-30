@@ -816,13 +816,13 @@ void Stg_award_a_part_spawn(StgRec *);
  * set picks mode 2 when Stg_award_a_ready says so, else Stg_award_a_part_spawn and the effect 0x13D at the position (+0x38); a negative word sets mode 0 and advances +8. */
 void Stg_award_a_wait(StgRec *arg0);
 void Stg_award_b_end(StgRec *arg0);
-extern u32 D_80137744[];
+extern u32 Stg_route_group_handlers[];
 void Stg_stage_slots_run(ObjHdr *arg0);
 void Stg_idle_route_group_3(StgRec *arg0);
 extern u32 D_80137754[];
 void Stg_run_state_clear_f48(ObjHdr *h);
 void St05_step_actor_flag_670_wait(StgRec *arg0);
-extern u32 D_801378A0[];
+extern u32 St05_tossed_interaction_object_handlers[];
 void St05_dispatch_tossed_interaction_object(ObjHdr *arg0);
 void St05_wait_object_interaction_target(StgRec *arg0);
 void St05_scale_model_matrix_0x200(StgRec *arg0);
@@ -1247,12 +1247,12 @@ void Stg_dispatch_state(StgRec *obj) {
 }
 
 void Moji_set_timer_value(s32);
-extern u32 D_80137A98[];
+extern u32 St05_timed_trial_mode_handlers[];
 
-/* St05_update_timed_trial, entry 1 of D_80137AA4: runs the trial's step D_80137A98[f09] (St05_step_timed_trial_setup,
+/* St05_update_timed_trial, entry 1 of St05_timed_trial_object_handlers: runs the trial's step St05_timed_trial_mode_handlers[f09] (St05_step_timed_trial_setup,
  * St05_step_timed_trial, ...) and shows the word at f48 as the timer value (Moji_set_timer_value). */
 void St05_update_timed_trial(StgRec *obj) {
-    PS1_FN(StgFn, D_80137A98[obj->f09])(obj);
+    PS1_FN(StgFn, St05_timed_trial_mode_handlers[obj->f09])(obj);
     Moji_set_timer_value(*(s32 *)&obj->f48); /* PS1-layout */
 }
 
@@ -1302,13 +1302,13 @@ typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
 
-extern u32 D_80137AA4[];
+extern u32 St05_timed_trial_object_handlers[];
 
 /* St05_update_timed_trial_object, slot 50 of the object call table D_8012DC30: the timed trial's per-frame step. It runs
- * the mode handler D_80137AA4[f08] (St05_update_timed_trial is entry 1) and keeps the player's pos2 at +0x14. */
+ * the mode handler St05_timed_trial_object_handlers[f08] (St05_update_timed_trial is entry 1) and keeps the player's pos2 at +0x14. */
 void St05_update_timed_trial_object(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
-    PS1_FN(StgFn, D_80137AA4[obj->f08])(obj);
+    PS1_FN(StgFn, St05_timed_trial_object_handlers[obj->f08])(obj);
     /* PS1-layout: record views use the explicit byte offsets below. */
     *(Bytes8 *)((u8 *)obj + 0x14) = *(Bytes8 *)D_800B51DC;
 }
@@ -1554,13 +1554,13 @@ void Stg_puff_particle_burst(StgRec *obj) {
     func_80031988((u8 *)obj);
 }
 
-extern u32 D_80137D98[];
+extern u32 Stg_anim_handlers[];
 
 /* The animation record's per-frame step: its state table holds Stg_anim_start (0) and Stg_anim_update (1).
- * Runs the state handler of a stage record: calls the function that the table D_80137D98 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table Stg_anim_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void Stg_anim_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80137D98[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_anim_handlers[obj->f08])(obj);
 }
 
 extern u32 D_80137C88[];
@@ -1568,7 +1568,7 @@ extern u8 D_800AD168[]; /* main's image-word table */
 s32 Stg_anim_advance(StgAnim *a);
 void func_800319F4(u8 *);
 
-/* State 0 of the animation slot (entry 0 of D_80137D98, which Stg_anim_run dispatches on f08): starts the script D_80137C88[script_id] (it is both the first and the current entry),
+/* State 0 of the animation slot (entry 0 of Stg_anim_handlers, which Stg_anim_run dispatches on f08): starts the script D_80137C88[script_id] (it is both the first and the current entry),
  * shows the first entry's frame for its ticks, steps once with Stg_anim_advance (the slot is released when the script is already over) and switches to state 1 (Stg_anim_update).
  * MATCHING; the order below is the one cc1 reloads script in (a read of script placed before the cur_image store was folded into the register). */
 void Stg_anim_start(StgRec *obj) {

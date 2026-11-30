@@ -816,13 +816,13 @@ void Stg_award_a_part_spawn(StgRec *);
  * set picks mode 2 when Stg_award_a_ready says so, else Stg_award_a_part_spawn and the effect 0x13D at the position (+0x38); a negative word sets mode 0 and advances +8. */
 void Stg_award_a_wait(StgRec *arg0);
 void Stg_award_b_end(StgRec *arg0);
-extern u32 D_80137744[];
+extern u32 Stg_route_group_handlers[];
 void Stg_stage_slots_run(ObjHdr *arg0);
 void Stg_idle_route_group_3(StgRec *arg0);
 extern u32 D_80137754[];
 void Stg_run_state_clear_f48(ObjHdr *h);
 void St05_step_actor_flag_670_wait(StgRec *arg0);
-extern u32 D_801378A0[];
+extern u32 St05_tossed_interaction_object_handlers[];
 void St05_dispatch_tossed_interaction_object(ObjHdr *arg0);
 void St05_wait_object_interaction_target(StgRec *arg0);
 /* Switch on f09 (+9), pl = D_800B51B0 as PL_WORK. Case 0, when func_80042238(pl) is nonzero, pl
