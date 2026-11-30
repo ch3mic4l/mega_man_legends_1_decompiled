@@ -1635,7 +1635,7 @@ INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", Stg_route_check_entry)
 /* FAKEMATCH(volatile, edited body): reload the stored Z centre when applying the turn. */
 void Stg_track_place_record(StgRec *rec) {
     const volatile StgRec *coords = rec;
-    s8 sign = 1;
+    s8 sign = 1; /* NEEDED: s32 changes 19 lines (360/396 B). */
     u32 cosv; /* unsigned steps preserve the MIPS low-word coordinate updates */
     u32 sinv;
     u32 direction;
@@ -1651,7 +1651,7 @@ void Stg_track_place_record(StgRec *rec) {
     sinv *= 8192;
     direction = rec->fD8;
     if (direction == 0) {
-        rec->f24 = coords->f24 - sinv;
+        rec->f24 = coords->f24 - sinv; /* NEEDED: caching the Z reads changes 36 lines (392/396 B). */
         rec->f1C += sign * cosv;
     } else if (direction == 1) {
         rec->f1C -= sinv;
@@ -1664,7 +1664,7 @@ void Stg_track_place_record(StgRec *rec) {
         rec->f24 = coords->f24 + sign * cosv;
     }
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
-    rec->f56 = (sub->dir << 10) + sign * (u16)sub->f12;
+    rec->f56 = (sub->dir << 10) + sign * sub->f12;
 }
 
 /* Route-walker state block at +0xCC (per-kind record cast, form 2; fields match StgRec +0xCC..+0xEC). */
