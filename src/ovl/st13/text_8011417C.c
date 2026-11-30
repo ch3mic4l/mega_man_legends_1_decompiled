@@ -385,12 +385,12 @@ ret_test:
     return Stage_choice_get_for_stage(6, 0x120) == 3;
 }
 
-extern u32 D_80118C34[];
+extern u32 Stg_five_tile_animation_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80118C34 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table Stg_five_tile_animation_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St13_dispatch_five_tile_animation(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80118C34[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_five_tile_animation_handlers[obj->f08])(obj);
 }
 
 s32 func_8003AC24(s32 arg0);
@@ -400,7 +400,7 @@ extern u8 D_80118B61[];
 extern u8 D_80118B9B[];
 extern u8 D_80118BD5[];
 
-/* Mode 0 of the five-tile animation (f08 table D_80118C34): resolves HED nodes 0x130000 (f1C) and 0x130200 (f20)
+/* Mode 0 of the five-tile animation (f08 table Stg_five_tile_animation_handlers): resolves HED nodes 0x130000 (f1C) and 0x130200 (f20)
  * with func_8003AC24, releasing the record (func_800319F4) when either is missing; else clears the five frame
  * indices +0x0C..+0x10, seeds the tick counters +0x11..+0x15 from each strip's first entry and steps to mode 1. */
 void Stg_five_tile_anim_init(StgRec *rec) {
@@ -440,7 +440,7 @@ extern u8 D_80118C10[][4];
 extern u8 D_80118C24[];
 extern u8 D_80118C2C[];
 
-/* Mode 1 of the five-tile animation (f08 table D_80118C34): for each strip i of five, counts its ticks (+0x11 + i) down and
+/* Mode 1 of the five-tile animation (f08 table Stg_five_tile_animation_handlers): for each strip i of five, counts its ticks (+0x11 + i) down and
  * at 0 takes the next (frame, ticks) entry (+0x0C + i; 0xFF loops). It then rewrites the four U bytes of the strip's UV row
  * in pair 2 of node f1C or f20 as the base U + frame * 64 (Stage_node_pair_read, Table_copy_row8, Table_set_row8). */
 void Stg_five_tile_anim_step(StgRec *rec) {
