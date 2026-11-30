@@ -1113,13 +1113,13 @@ void Stg_spawn_queue_run_slot(s8 slot) {
     }
 }
 
-extern u32 D_8010C73C[];
+extern u32 Stg_near_actor_handlers[];
 
 /* The per-frame step of the record whose state table starts Stg_near_actor_init: runs the handler by f08.
- * Runs the state handler of a stage record: calls the function that the table D_8010C73C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table Stg_near_actor_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void Stg_near_actor_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_8010C73C[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_near_actor_handlers[obj->f08])(obj);
 }
 
 /* The block at 0x348 of the record as this initialiser keeps its address in a register (PS1-layout: offsets from 0x348 in the comments; StgRec's sub, f350, f352,
@@ -1204,7 +1204,7 @@ void Stg_near_actor_init(StgRec *actor) {
 }
 
 extern u32 D_8010C1E0[][3];
-extern u32 D_8010C748[];
+extern u32 Stg_near_actor_mode_handlers[];
 void Stg_near_selected_mode_set(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
@@ -1212,10 +1212,10 @@ void func_80032488(void *rec);
 void func_80051B68(u8 *, s32, s32, u32);
 s32 func_80048E6C(u8 *);
 
-/* An actor's per-frame step while the player is near (state 1 of the table D_8010C73C; Stg_near_actor_init runs it once at the end of its set-up): only when the player
+/* An actor's per-frame step while the player is near (state 1 of the table Stg_near_actor_handlers; Stg_near_actor_init runs it once at the end of its set-up): only when the player
  * is inside the box of half-width f368 around the actor (Stg_player_in_front_box with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
  * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls Stg_near_selected_mode_set when the sub-record's flag 2 is set, runs the
- * mode handler D_8010C748[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (func_800322A8) when fAC
+ * mode handler Stg_near_actor_mode_handlers[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (func_800322A8) when fAC
  * changed or else steps the current one (func_80032488), draws with the three words of the row D_8010C1E0[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
  * queues the collision test (func_80051B68) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. Two calls with the two kinds, not a
  * conditional kind: the single call with a ternary or a variable for the kind is 5 differing lines, 440 B vs 444 B. */
@@ -1235,7 +1235,7 @@ void Stg_near_actor_step(StgRec *actor) {
         if (sub->flags & 2) {
             Stg_near_selected_mode_set(actor);
         }
-        PS1_FN(StgFn, D_8010C748[actor->f09])(actor);
+        PS1_FN(StgFn, Stg_near_actor_mode_handlers[actor->f09])(actor);
         if (!(actor->f0D & 0x20)) {
             ground_y = func_80048E6C((u8 *)actor);
             *(s16 *)((u8 *)actor + 0x16) = ground_y; /* PS1-layout */
@@ -1264,12 +1264,12 @@ void Stg_near_actor_release(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-extern u32 D_8010C76C[];
+extern u32 Stg_idle_state_handlers[];
 
 /* Mode 0 of a near actor (the mode table of Stg_near_actor_step): stands, waits and plays its kind's idle action.
- * Runs the state handler of a stage record: calls the function that the table D_8010C76C holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table Stg_idle_state_handlers holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 void Stg_idle_run(StgRec *obj) {
-    PS1_FN(StgFn, D_8010C76C[obj->state])(obj);
+    PS1_FN(StgFn, Stg_idle_state_handlers[obj->state])(obj);
 }
 
 extern u8 D_8010C77C[][16];
@@ -1327,12 +1327,12 @@ void Stg_idle_anim_wait(StgRec *obj) {
     }
 }
 
-extern u32 D_8010C7BC[];
+extern u32 Stg_near_mode1_state_handlers[];
 
 /* Mode 1 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): one of the modes f0D & 7 can start an actor in (a walk along its path with turns and waits).
- * Runs the state handler of a stage record: calls the function that the table D_8010C7BC holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table Stg_near_mode1_state_handlers holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 void Stg_near_mode1_run(StgRec *obj) {
-    PS1_FN(StgFn, D_8010C7BC[obj->state])(obj);
+    PS1_FN(StgFn, Stg_near_mode1_state_handlers[obj->state])(obj);
 }
 
 
@@ -1546,12 +1546,12 @@ void Stg_near_mode1_anim_wait(StgRec *obj) {
     }
 }
 
-extern u32 D_8010C858[];
+extern u32 Stg_near_mode2_state_handlers[];
 
 /* Mode 2 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): one of the modes f0D & 7 can start an actor in (a walk to and fro; the meaning of its tail flags is not read).
- * Runs the state handler of a stage record: calls the function that the table D_8010C858 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table Stg_near_mode2_state_handlers holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 void Stg_near_mode2_run(StgRec *obj) {
-    PS1_FN(StgFn, D_8010C858[obj->state])(obj);
+    PS1_FN(StgFn, Stg_near_mode2_state_handlers[obj->state])(obj);
 }
 
 /* State 0 of near-actor mode 2 (the table of Stg_near_mode2_run): sets up the to-and-fro walk.
