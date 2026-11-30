@@ -15,6 +15,7 @@ static int probe, random_value;
 static void effects(int k) {
     u8 *r=ram+REC;
     if(k==FTG_30150) { wh(ram+PL+0x438,0x1234);wh(ram+PL+0x43a,0xabcd);wh(ram+PL+0x43c,0x5678); }
+    /* PS1-layout: asm offsets in synthetic stage [0,0x600), player [0,0x460). */
     if(script==1 && k==FTG_42314) r[6]=0;
     if(script==2 && k==FTG_1F1DC) r[6]=4;
     if(script==3 && k==FTG_53A08) { r[6]=0; }
@@ -33,11 +34,13 @@ static const char *const names[]={"ftcover3_st04_handler"};
 static const Ps1FnTable table={ent,names,1,NULL,0};
 static void model(void) {
     u8 *r=ram+REC,*p=ram+PL;
+    /* PS1-layout: asm offsets in synthetic stage [0,0x600), player [0,0x460). */
     switch(r[6]) {
     case 0:
         E(FTG_42238,PL,0,0);
         if(branch(0, !!(!probe))) break;
         E(FTG_1F1DC,0,0,0);E(FTG_E6C0,0,0,0);
+        /* PS1-layout: asm offsets in synthetic stage [0,0x600), player [0,0x460). */
         ww(ram+0xbc7f0,PS1_KSEG0_BASE+0x10bfe8);ww(r+0xa4,PS1_KSEG0_BASE+0x10bfd8);
         p[8]=3;p[9]=1;ww(p+0x428,0xffe00000);ww(p+0x42c,0xffff0000);ww(p+0x430,0x1300000);
         p[0xbd]|=16;E(FTG_30150,PL+0x428,PL+0x438,0);
@@ -51,6 +54,7 @@ static void model(void) {
         if(branch(3, !!((s8)p[0xa7]<0))) { E(FTG_RAND,0,0,0);ww(r+12,((u32)random_value&31)+16);r[6]--; }
         if(branch(4, !!((s32)rd(ram+0x98a58)>=0))) { ram[0xa395c]=1;r[0]=0;E(FTG_42314,PL,0,0); }break;
     }
+    /* PS1-layout: asm offsets in synthetic stage [0,0x600), player [0,0x460). */
     if(branch(5, !!(branch(6, !!(r[6])) && branch(7, !!(ram[rd(r+0xa4)&0x1fffff]!=255))))) E(H,REC,0,0);
 }
 void functest_st04_St04_step_player_message_scene(void) {
@@ -62,6 +66,7 @@ void functest_st04_St04_step_player_message_scene(void) {
     for(a=0;a<5;a++)for(b=0;b<2;b++)for(c=0;c<5;c++)for(d=0;d<4;d++)for(e=0;e<4;e++)for(f=0;f<2;f++)for(g=0;g<5;g++) {
         u8 *r=initial+REC;
         probe=b?-7:0;random_value=(int)(n*0x10001u+31u);script=g;
+        /* PS1-layout: asm offsets in synthetic stage [0,0x600), player [0,0x460). */
         r[6]=states[a];r[0]=0xe7;ww(r+12,timers[c]);ww(r+0xa4,PS1_KSEG0_BASE+0x120000);
         initial[PL+0xa7]=(u8[]){128,255,0,127}[d];ww(initial+0x98a58,globals[e]);
         initial[0x10bfd8]=initial[0x120000]=f?255:0;
