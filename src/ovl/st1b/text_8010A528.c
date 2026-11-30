@@ -835,17 +835,17 @@ void Stg_five_tile_anim_step(StgRec *rec) {
         strip_bytes[0x11] = strip_bytes[0x11] - 1;
         if (strip_bytes[0x11] == 0) {
             strip_bytes[0xC] = strip_bytes[0xC] + 1; /* PS1-layout */
-            if (D_80113D00[strip][strip_bytes[0xC]].frame == 0xFF) { /* PS1-layout */
+            if (Flutter_tile_strip_frames[strip][strip_bytes[0xC]].frame == 0xFF) { /* PS1-layout */
                 strip_bytes[0xC] = 0; /* PS1-layout */
             }
-            strip_bytes[0x11] = D_80113D00[strip][strip_bytes[0xC]].time; /* PS1-layout */
-            Stage_node_pair_read(pair_info, *(s32 *)((u8 *)rec + D_80113E40[strip] * 4 + 0x1C) /* PS1-layout */, 0, 2);
-            Table_copy_row8(uvs, pair_info[2], D_80113E38[strip]);
-            uvs[0] = D_80113E24[strip][0] + ((u32)D_80113D00[strip][strip_bytes[0xC]].frame << 6); /* PS1-layout */
-            uvs[2] = D_80113E24[strip][1] + ((u32)D_80113D00[strip][strip_bytes[0xC]].frame << 6); /* PS1-layout */
-            uvs[4] = D_80113E24[strip][2] + ((u32)D_80113D00[strip][strip_bytes[0xC]].frame << 6); /* PS1-layout */
-            uvs[6] = D_80113E24[strip][3] + ((u32)D_80113D00[strip][strip_bytes[0xC]].frame << 6); /* PS1-layout */
-            Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)pair_info[2]), D_80113E38[strip], (s32 *)uvs);
+            strip_bytes[0x11] = Flutter_tile_strip_frames[strip][strip_bytes[0xC]].time; /* PS1-layout */
+            Stage_node_pair_read(pair_info, *(s32 *)((u8 *)rec + Flutter_tile_strip_node_indices[strip] * 4 + 0x1C) /* PS1-layout */, 0, 2);
+            Table_copy_row8(uvs, pair_info[2], Flutter_tile_strip_rows[strip]);
+            uvs[0] = Flutter_tile_strip_u_bases[strip][0] + ((u32)Flutter_tile_strip_frames[strip][strip_bytes[0xC]].frame << 6); /* PS1-layout */
+            uvs[2] = Flutter_tile_strip_u_bases[strip][1] + ((u32)Flutter_tile_strip_frames[strip][strip_bytes[0xC]].frame << 6); /* PS1-layout */
+            uvs[4] = Flutter_tile_strip_u_bases[strip][2] + ((u32)Flutter_tile_strip_frames[strip][strip_bytes[0xC]].frame << 6); /* PS1-layout */
+            uvs[6] = Flutter_tile_strip_u_bases[strip][3] + ((u32)Flutter_tile_strip_frames[strip][strip_bytes[0xC]].frame << 6); /* PS1-layout */
+            Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)pair_info[2]), Flutter_tile_strip_rows[strip], (s32 *)uvs);
         }
         strip_count++;
     } while (strip_count < 5);
@@ -937,7 +937,7 @@ void Stg_life_refill_run(StgRec *rec) {
 }
 
 #include "stgreq_ids.h"
-extern u32 D_80113E5C[];
+extern u32 Flutter_stage16_exit_flags[];
 extern s16 D_80098A72;
 extern u8 D_80098788;
 extern u8 D_800B526D[];
@@ -950,7 +950,7 @@ extern s8 D_800C356D;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
 
-/* Switch on f08. 0: if Sce_flag_test(D_80113E5C[f03]) != 0: D_800B526D[0] |= 0x40, f08++. 1: if D_80098A58 mask 0x08000000 is clear: Fade_start_task(0xA); Sound_request_mix_fade(0x10); f08++. 2: if D_80098A72 == 0 and D_80098788 == 0: D_800C356C = 2; D_800C356E = 0x16; D_800C3560, D_800C3562, D_800C3564, D_800C356A and D_800C356D = 0; D_800C3570 and D_800C3571 = 0xFF; D_800C356F = 2 if f03 == 0 else 0; func_800319F4(rec). */
+/* Switch on f08. 0: if Sce_flag_test(Flutter_stage16_exit_flags[f03]) != 0: D_800B526D[0] |= 0x40, f08++. 1: if D_80098A58 mask 0x08000000 is clear: Fade_start_task(0xA); Sound_request_mix_fade(0x10); f08++. 2: if D_80098A72 == 0 and D_80098788 == 0: D_800C356C = 2; D_800C356E = 0x16; D_800C3560, D_800C3562, D_800C3564, D_800C356A and D_800C356D = 0; D_800C3570 and D_800C3571 = 0xFF; D_800C356F = 2 if f03 == 0 else 0; func_800319F4(rec). */
 /* A stage exit (named m7-stgapply43 r1; the owning actor is still unidentified): once the scene flag is set it sets bit 0x40 of the
  * player's fBD, calls Fade_start_task(0xA) and Sound_request_mix_fade(0x10), and when D_80098A72 and D_80098788 are 0 it requests stage 0x16,
  * entry 2 when f03 is 0 else entry 0 (D_800C356E stage, D_800C356F entry), then calls func_800319F4(rec). */
@@ -959,7 +959,7 @@ void Stg_step_exit_to_stage16_on_scene_flag(ObjHdr *header) {
 
     switch (rec->f08) {
     case 0:
-        if (Sce_flag_test(D_80113E5C[rec->f03]) != 0) {
+        if (Sce_flag_test(Flutter_stage16_exit_flags[rec->f03]) != 0) {
             D_800B526D[0] |= 0x40;
             rec->f08++;
         }

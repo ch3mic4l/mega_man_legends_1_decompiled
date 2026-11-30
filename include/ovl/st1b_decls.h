@@ -531,9 +531,9 @@ typedef struct {
     u8 frame;
     u8 time;
 } AnimStep;
-extern AnimStep D_80113D00[][29];
-extern u8 D_80113E40[];
-extern u8 D_80113E38[];
-extern u8 D_80113E24[][4];
+extern AnimStep Flutter_tile_strip_frames[][29];
+extern u8 Flutter_tile_strip_node_indices[];
+extern u8 Flutter_tile_strip_rows[];
+extern u8 Flutter_tile_strip_u_bases[][4];
 
 #endif

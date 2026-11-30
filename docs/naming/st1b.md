@@ -420,3 +420,8 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st1b 0x80113D75` | `Flutter_tile_strip_2_ticks` (was `D_80113D75`) | data | `Stg_five_tile_anim_init`, `src/ovl/st1b/text_8010A528.c:814`, seeds the strip countdown from the duration byte in its first frame record. |
 | `st1b 0x80113DAF` | `Flutter_tile_strip_3_ticks` (was `D_80113DAF`) | data | `Stg_five_tile_anim_init`, `src/ovl/st1b/text_8010A528.c:815`, seeds the strip countdown from the duration byte in its first frame record. |
 | `st1b 0x80113DE9` | `Flutter_tile_strip_4_ticks` (was `D_80113DE9`) | data | `Stg_five_tile_anim_init`, `src/ovl/st1b/text_8010A528.c:816`, seeds the strip countdown from the duration byte in its first frame record. |
+| `st1b 0x80113D00` | `Flutter_tile_strip_frames` (was `D_80113D00`) | data | `Stg_five_tile_anim_step`, `src/ovl/st1b/text_8010A528.c:838`, selects the frame by strip and animation index. |
+| `st1b 0x80113E40` | `Flutter_tile_strip_node_indices` (was `D_80113E40`) | data | `Stg_five_tile_anim_step`, `src/ovl/st1b/text_8010A528.c:842`, selects the node passed to Stage_node_pair_read. |
+| `st1b 0x80113E38` | `Flutter_tile_strip_rows` (was `D_80113E38`) | data | `Stg_five_tile_anim_step`, `src/ovl/st1b/text_8010A528.c:843`, selects the same UV row for reading and writing. |
+| `st1b 0x80113E24` | `Flutter_tile_strip_u_bases` (was `D_80113E24`) | data | `Stg_five_tile_anim_step`, `src/ovl/st1b/text_8010A528.c:844`, adds the selected frame offset to each vertex U byte. |
+| `st1b 0x80113E5C` | `Flutter_stage16_exit_flags` (was `D_80113E5C`) | data | `Stg_step_exit_to_stage16_on_scene_flag`, `src/ovl/st1b/text_8010A528.c:962`, tests the entry flag before requesting the stage 0x16 transition. |
