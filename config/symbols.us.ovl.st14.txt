@@ -308,4 +308,4 @@ St14_dispatch_enemy_shot = 0x80110934; // type:func
 St14_dispatch_expanding_fading_effect = 0x80111FB8; // type:func
 St14_dispatch_vram_strip_scroll = 0x80112810; // type:func
 St14_dispatch_lake_message = 0x80112C00; // type:func
-Stg_step_near_actor_mode_07_idle = 0x8010C504; // type:func
+Stg_idle_chase_actor_7 = 0x8010C504; // type:func

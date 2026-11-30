@@ -490,3 +490,7 @@ from the two findings introduced by that incomplete transition. No history was r
 - `st1d:func_80111D4C` -> `St1d_defer_classE0_free_1D4C`: sole direct callee `Pool_defer_classE0_free` establishes the pool release; identifier-only rename and complete consumers.
 - `st1d:func_80113AAC` -> `St1d_defer_record_3C0_free_3AAC`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
 - `st1d:func_80112B90` -> `St1d_defer_record_24_free_2B90`: New individual name, sole direct callee `func_800319F4`; no constant arguments. Verified behaviour in src/main/game_80031618.c; identifier-only rename and complete consumers.
+
+## m7-namepass2 r1
+
+3 MATCHING definitions (24 linked bytes). See the [per-address evidence](../naming/st1d.md#m7-namepass2-r1).

@@ -831,7 +831,7 @@ void Stg_actor_hit_hop_launch(StgRec *);
 void Stg_actor_hit_hop_land(StgRec *arg0);
 void Stg_actor_hop_wall_stop(StgRec *arg0);
 void Stg_actor_airborne_move(StgRec *arg0);
-void Stg_step_near_actor_mode_07_idle(StgRec *);
+void Stg_idle_chase_actor_7(StgRec *);
 void Stg_actor_start_walk(StgRec *arg0);
 void Stg_actor_start_turn_around(StgRec *arg0);
 void Stg_actor_start_back_off(StgRec *arg0);

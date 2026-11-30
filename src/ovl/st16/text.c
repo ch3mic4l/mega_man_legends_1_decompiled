@@ -9,7 +9,7 @@
 #include "psyq/libc.h"
 #include "ovl/stgrect.h"
 
-void StgFx_step_idle_source(StgRec *);
+void StgFx_idle_growing_fade_source(StgRec *);
 void StgFx_child_step_growing_fade(StgRec *);
 
 void StgFx_step_growing_fade(StgFx *);
