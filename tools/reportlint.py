@@ -88,7 +88,7 @@ finding, `reportlint: [RULE] REPORT:LINE: what and the fix`, then a summary; exi
                         commit date; a strong order claim it cannot tie to two commits is printed as unchecked.
   [F1] final-tip farm   With a brief that requires a farm check: a passing, non-dirty farm run of the tip (or of a commit with
                         the tip's tree), retained or quoted on the `Tested:` line; a lane-tip delegation does not satisfy it.
-                        An explicit waiver in the brief drops that farm item; a report alone cannot waive a code-range check.
+                        An explicit waiver in the brief drops that farm item; a report alone cannot waive it, whatever the range changes.
                         Unchecked notes print as `reportlint: unchecked [RULE] ...` after the findings; they are never a pass
                         and never counted (retro 2026-11-25 #3).
 
