@@ -1077,16 +1077,16 @@ s32 Stg_anim_advance(StgAnim *a) {
     return 0;
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_80115584 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table Subcity_street_controller_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St1d_dispatch_subtype(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80115584[obj->f08])(obj);
+    PS1_FN(StgFn, Subcity_street_controller_states[obj->f08])(obj);
 }
 
-/* Calls D_8011558C[f3](rec). */
+/* Calls Subcity_street_controller_kinds[f3](rec). */
 void Stg_dispatch_subtype(StgRec *h) {
     StgFx *fx = (StgFx *)h;
-    PS1_FN(StgFxFn, D_8011558C[fx->f3])(fx);
+    PS1_FN(StgFxFn, Subcity_street_controller_kinds[fx->f3])(fx);
 }
 
 /* Hands the record `rec` back to the 0x24-byte actor pool at D_800A2D08: one call of func_800319F4, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
