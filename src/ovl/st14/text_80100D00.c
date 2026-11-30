@@ -38,7 +38,7 @@ void Sound_request_mix_fade(u8);
 s32 Cd_is_reading(void);
 void func_8001E6C0(s32, s32, s32);
 u8 *Scene_spawn_record(u8 *rec);
-void func_8001F1DC(void);
+void Scene_reset_script_counters(void);
 s32 func_80042238(u8 *);
 extern u8 D_80098788;
 extern s16 D_80098A72[];
@@ -100,7 +100,7 @@ void St14_step_scene_data_1B_load(StgRec *controller) {
         break;
     case 4:
         if (D_80098A72[0] == 0) {
-            func_8001F1DC();
+            Scene_reset_script_counters();
             D_800BC7F0 = PS1_A(D_801152B4);
             ((StgHdlRec *)controller)->fA4 = PS1_A(D_801153F4);
             controller->f05 = 0;

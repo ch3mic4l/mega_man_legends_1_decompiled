@@ -80,7 +80,7 @@ void Card_clear_screen_work(void);
 void Title_run_task(void);
 void Thread_request_reopen(void (*)(void));
 void Cd_enqueue_2(s32, s32, s32);
-extern u32 D_80082114[];
+extern u32 Game_main_state_handlers[];
 void Pool_flush_pending_frees(void);
 void Game_update_play_time(void);
 void Game_check_soft_reset(void);
@@ -110,7 +110,7 @@ void Game_run_main_task(void) {
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 2;
     PS1_SET_BYTE_QUAD(state->state, state->sub, state->cleared2, state->cleared3, 0, 0, 0, 0);
     while (1) {
-        PS1_FN(StateCall, D_80082114[state->state])(state);
+        PS1_FN(StateCall, Game_main_state_handlers[state->state])(state);
         Pool_flush_pending_frees();
         Game_update_play_time();
         Game_check_soft_reset();
@@ -244,7 +244,7 @@ void Screen_fx_stop(s32 arg0);
 void func_8002EE90(s32 a, s32 b);
 void Game_advance_stage_change_after_fade(u8 *task);
 
-/* Main state 3 (D_80082114[3]), the play state, on the state record (the Game_work record: state byte +0, step byte +1, the map and spawn bytes at
+/* Main state 3 (Game_main_state_handlers[3]), the play state, on the state record (the Game_work record: state byte +0, step byte +1, the map and spawn bytes at
  * +0x50..+0x53, the request byte +0x81, the pause lock +0x83): runs the shared per-frame calls, then by step: 0 waits for the fade, starts the spawn's first sound and
  * snapshots the camera block D_800A39F0 into D_800A3A00; 1 and 4 wait for the fade; 2 is play itself: while a spawn is pending (D_800C3558
  * byte +0x14) it moves the camera by the spawn's offset from the player (-1) or steps on, otherwise it reads the pad (D_800C0C2A) for the menu
@@ -472,7 +472,7 @@ extern u16 Game_stage;
 extern s32 D_80098810;
 extern s32 D_80098864; /* the scene number (game.c); a scalar in this -G0 file */
 
-/* Runs the START menu (main state 4, D_80082114[4]). Opens the menu, delegates each frame to Start_step_menu_screen, then returns to play.
+/* Runs the START menu (main state 4, Game_main_state_handlers[4]). Opens the menu, delegates each frame to Start_step_menu_screen, then returns to play.
  * A five-step handler on the state record, step in the signed byte +1. 0 waits for the
  * scratchpad byte 0 (the display buffer in use) to be non-zero, sets D_80098810 and the scene word D_80098864 to 1, runs Moji_work_stop_all and Screen_fx_clear_slots, keys off the voices 0x10, 0x16 and 0x17 (Sound_key_off_voice),
  * starts the fade 0 and steps on; 1 clears D_80098810, runs Start_init_menu_state, queues Cd_enqueue_2(0, 1, 0) and steps on; 2 adds Start_step_menu_screen's answer to the step; 3 sets D_80098810 to 1,
@@ -670,7 +670,7 @@ void Game_save_state(GameRec *rec) {
     Game_step_frame();
 }
 
-/* Runs the local stage map (main state 7, D_80082114[7]), entered with SELECT when the stage map is enabled.
+/* Runs the local stage map (main state 7, Game_main_state_handlers[7]), entered with SELECT when the stage map is enabled.
  * A two-step handler on the state record, step in the signed byte +1, the sibling of Start_menu_state.
  * 0 runs Map_view_reset, sets bit 0x40 of the player's flag byte +0xBD, runs Moji_work_stop_all and Screen_fx_clear_slots, starts the fade 0, keys off the voices 0x10, 0x16 and 0x17 (Sound_key_off_voice) and steps on; 1 runs Map_view_update and, when
  * the pad word D_800C0C2A has bit 0 or bit 12, runs Player_resume_sounds on the player, clears bit 0x40 of the flag byte, restarts the fade (Moji_work_stop_all, Screen_fx_stop(-1)) and returns to state 3,
@@ -704,7 +704,7 @@ void Map_view_state(GameRec *rec) {
     }
 }
 
-/* Main-loop state 8 (D_80082114[8]): the island map entered with SELECT in play when the map flag Map_overlay_flags is 0 (Game_play_state; state 7 shows the local map
+/* Main-loop state 8 (Game_main_state_handlers[8]): the island map entered with SELECT in play when the map flag Map_overlay_flags is 0 (Game_play_state; state 7 shows the local map
  * otherwise). Steps by rec->sub: 0 freezes the player (PL_WORK fBD bit 0x40), clears the effects and queues the screen's CD file (0x21, or 0x23 when the
  * byte b52 is 9 or more); 1 waits for the CD and resets the menu state (Island_map_reset); 2 runs the menu until it is left (Island_map_step returns nonzero),
  * then unfreezes the player; 3 queues CD file 0x15; 4 waits for it and goes back to state 3, step 1 (play). Reached by the --state-at poke of docs/hard.md (state 8). */

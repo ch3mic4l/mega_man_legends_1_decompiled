@@ -105,14 +105,14 @@ void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_face_near_obj_step(StgRec *);
-extern u32 D_80116864[];
+extern u32 St03_roamer_frame_handlers[];
 extern u16 Game_stage;
 void Stg_roamer_frame(StgRec *rec);
 void Stg_roamer_clear_flag_02(StgRec *rec);
-extern u32 D_80116E28[];
+extern u32 St03_near_actor_handlers[];
 void Stg_near_actor_run(ObjHdr *h);
 void Stg_near_actor_release(StgRec *rec);
-extern u32 D_80116E58[];
+extern u32 St03_idle_state_handlers[];
 void Stg_idle_run(StgRec *obj);
 extern u8 D_80116E68[][16];
 s32 Stg_near_stand_anim(s32);
@@ -121,7 +121,7 @@ s32 Stg_near_action_anim(s32);
 void Stg_idle_wait(StgRec *rec);
 void Stg_idle_action_end(StgRec *rec);
 void Stg_idle_anim_wait(StgRec *rec);
-extern u32 D_80116EA8[];
+extern u32 St03_near_mode1_state_handlers[];
 void Stg_near_mode1_run(StgRec *obj);
 void Stg_near_mode1_begin(StgRec *rec);
 extern u8 D_80116F14[][16];
@@ -140,7 +140,7 @@ void Stg_near_mode1_action_wait(StgRec *rec);
 void Stg_near_mode1_turn_home(StgRec *rec);
 void Stg_near_mode1_blocked_wait(StgRec *rec);
 void Stg_near_mode1_anim_wait(StgRec *rec);
-extern u32 D_80116F44[];
+extern u32 St03_near_mode2_state_handlers[];
 void Stg_near_mode2_run(StgRec *obj);
 void Stg_near_mode2_begin(StgRec *rec);
 extern u8 D_80116F70[][16];
@@ -149,14 +149,14 @@ void Stg_near_mode2_pick(StgRec *rec);
 void Stg_near_mode2_wait(StgRec *hdr);
 void Stg_near_mode2_turn_around(StgRec *rec);
 void Stg_near_mode2_blocked_wait(StgRec *rec);
-extern u32 D_80116FA0[];
+extern u32 St03_wander_state_handlers[];
 void Stg_wander_run(StgRec *obj);
 void Stg_wander_init(StgRec *rec);
 void Stg_wander_wait(StgRec *hdr);
 void Stg_wander_circle(StgRec *rec);
 void Stg_wander_turn(StgRec *rec);
 void Stg_wander_turn_away(StgRec *rec);
-extern u32 D_8011700C[];
+extern u32 St03_near_mode4_step_handlers[];
 void Stg_near_mode4_run(StgRec *obj);
 void func_80063BC8(s32, s32, s32, s32);
 void Stg_near_mode4_face_begin(StgRec *obj);
@@ -166,17 +166,17 @@ void Stg_near_mode4_face_track(StgRec *obj);
 void Stg_near_mode4_face_anim_wait(StgRec *rec);
 u8 Stg_near_face_skip_turn_back(StgRec *);
 void Stg_near_mode4_face_end(StgRec *obj);
-extern u32 D_8011701C[];
+extern u32 St03_near_mode5_step_handlers[];
 void Stg_near_mode5_run(StgRec *obj);
 void Stg_near_mode5_face_begin(StgRec *obj);
 void Stg_near_mode5_face_track(StgRec *obj);
 void Stg_near_mode5_face_end(StgRec *obj);
-extern u32 D_80117028[];
+extern u32 St03_near_mode6_step_handlers[];
 void Stg_near_mode6_run(StgRec *obj);
 void Stg_near_mode6_begin(StgRec *rec);
 void Stg_near_mode6_behind_wait(StgRec *rec);
 void Stg_near_mode6_behind_end(StgRec *rec);
-extern u32 D_80117040[];
+extern u32 St03_near_mode7_step_handlers[];
 void Stg_near_mode7_run(StgRec *obj);
 u32 func_8003A13C(void);
 void Stg_near_mode7_request_post(StgRec *rec);
@@ -185,7 +185,7 @@ void Stg_near_mode7_face_track(StgRec *rec);
 void Stg_near_mode7_play_wait(StgRec *rec);
 extern u8 D_800B51BA;
 void Stg_near_mode7_face_end(StgRec *rec);
-extern u32 D_80117054[];
+extern u32 St03_near_mode8_step_handlers[];
 void Stg_near_mode8_run(StgRec *obj);
 void Stg_near_mode8_face_begin(StgRec *rec);
 void Stg_near_mode8_face_track(StgRec *rec);
@@ -193,7 +193,7 @@ void Stg_near_mode8_face_end(StgRec *rec);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *rec);
 extern u8 D_80116DAC[];
-extern u32 D_80117060[];
+extern u32 St03_forest_script_actor_handlers[];
 void St03_dispatch_forest_script_actor(ObjHdr *h);
 typedef struct {
     u8 b[8];
@@ -209,7 +209,7 @@ void func_8002F9C4(u8 *, u8 *);
 void St03_forest_script_actor_run(StgRec *rec);
 
 /* Saves the actor's starting pose, then sets its script and animation by kind.
- * Ends by running the actor update, which dispatches through D_8011706C. */
+ * Ends by running the actor update, which dispatches through St03_forest_script_actor_mode_handlers. */
 void Stg_init_forest_script_actor(StgRec *rec) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, 0);
@@ -265,13 +265,13 @@ void Stg_init_forest_script_actor(StgRec *rec) {
     St03_forest_script_actor_run(rec);
 }
 
-extern u32 D_8011706C[];
+extern u32 St03_forest_script_actor_mode_handlers[];
 void func_80051B68(u8 *, s32, s32, u32);
 
 /* Per-frame update of an st03 record: saves pos/fix/rot as pos2/fix2/rot2, seeds sub.f2/sub.cnt with rand() and runs the
- * f09 handler of D_8011706C; sub.flags mask 0x01 resets f09, state and f0B and is dropped. Then restarts the animation when fAC
+ * f09 handler of St03_forest_script_actor_mode_handlers; sub.flags mask 0x01 resets f09, state and f0B and is dropped. Then restarts the animation when fAC
  * changed (else func_80032488), calls func_8002C8CC when f00 mask 0x02 is set, and ends with func_80051B68(rec, 1, -1, 0).
- * Mode 1 of D_80117060 (mode 0 Stg_init_forest_script_actor, which also calls it once at its end): the forest script actor's per-frame run. */
+ * Mode 1 of St03_forest_script_actor_handlers (mode 0 Stg_init_forest_script_actor, which also calls it once at its end): the forest script actor's per-frame run. */
 void St03_forest_script_actor_run(StgRec *rec) {
     u8 anim; /* NEEDED: u8 (fAC is a byte); a u32 or s32 local is 2 differing lines (formlint) */
 
@@ -281,7 +281,7 @@ void St03_forest_script_actor_run(StgRec *rec) {
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     rec->f15E = 0x4210;
     STG_SET_BYTE_PAIR_HALF(rec->sub.f2, rec->sub.cnt, rand());
-    PS1_FN(StgFn, D_8011706C[rec->f09])(rec);
+    PS1_FN(StgFn, St03_forest_script_actor_mode_handlers[rec->f09])(rec);
     if (rec->sub.flags & 1) {
         rec->f09 = 0;
         STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);

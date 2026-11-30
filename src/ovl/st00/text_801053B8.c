@@ -28,7 +28,7 @@
 #include "stgreq_ids.h"
 #include "bearing.h"
 #include "gamehelpers.h"
-extern u32 D_8011D21C[], D_8011CA48[], D_8011CA10[], D_8011CA20[], D_8011CA28[], D_8011CA58[], D_8011CA70[], D_8011CA8C[], D_8011CAA0[], D_8011CAB8[], D_8011CAC0[], D_8011CF48[], D_8011C48C[];
+extern u32 St00_anim_handlers[], D_8011CA48[], St00_attachment_transform_mode_handlers[], St00_vertical_jitter_state_handlers[], St00_vertical_jitter_mode_handlers[], St00_matrix_motion_mode_handlers[], St00_z_motion_mode_handlers[], St00_fall_land_mode_handlers[], D_8011CAA0[], St00_texture_scroll_mode_handlers[], St00_attachment_subtype_handlers[], St00_anim_script_switch_handlers[], D_8011C48C[];
 extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresses */
 void Stg_dispatch_subtype(StgRec *);
 void St00_spawn_effect_random_x(StgRec *);
@@ -36,7 +36,7 @@ void St00_init_object_unit_scale(StgRec *);
 extern u16 D_8011CDA8[];
 extern u32 D_8011CDC0[], D_8011CDC4[];
 extern u8 D_8011CDCC[], D_8011CDCD[], D_8011CDCE[], D_8011CDCF[];
-extern u32 D_8011CA08[], D_8011CD60[], D_8011CD68[], D_8011CD94[], D_8011CD9C[], D_8011C2E0[], D_8011C2A8[], D_8011C4DC[], D_8011C47C[];
+extern u32 St00_spin_matrix_state_handlers[], St00_pulse_fx_child_handlers[], St00_pulse_fx_source_handlers[], St00_jittered_sprite_child_handlers[], St00_jittered_sprite_source_handlers[], D_8011C2E0[], D_8011C2A8[], St00_published_scene_actor_mode_handlers[], D_8011C47C[];
 extern volatile u32 D_80122468; /* a stored address (u32 slot) */
 extern u16 D_8012246C;
 extern volatile u32 D_80122460; /* stored address (u32 slot) */
@@ -165,8 +165,8 @@ void St00_step_cue_callback_with_scroll_sway(TitleCtl *c);
 void St00_step_scene_01(TitleCtl *c);
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(P8, 8);
-extern u32 D_8011BE9C[];
-/* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of Stg_kind_actor_step with the state handler row D_8011BE9C): remembers
+extern u32 St00_actor_frame_handlers[];
+/* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of Stg_kind_actor_step with the state handler row St00_actor_frame_handlers): remembers
  * the animation (byte +0xAC into +0xAD), copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour word 0x4210 and a random halfword at
  * +0x32A, runs the handler, restarts the animation (func_800322A8) if it changed it or else steps it (func_80032488), runs func_8002C8CC with 0x30 and
  * 0x200 with record flag bit 2 and, with record flag bit 1 and group flag 4, copies the 8 bytes at +0x180 to +0x334 and starts the effect func_800341BC
@@ -182,11 +182,11 @@ void Chase_init(u8 *, u8, u32);
  * descriptor byte +8 * 16 * ((+0xF & 0x7F) + 1), the state handler row D_8011BED4. With flag bit 6 of +3: state row 1, 8, y += 0x20 and animation 0xC; else on the
  * ground (func_80048E6C into y), animation 0. */
 void Stg_actor_setup(StgRec *rec);
-extern u32 D_8011BEA8[];
+extern u32 St00_actor_mode_handlers[];
 s32 func_8003648C(void *, u8 *);
 void Stage_pickup_drop_row(void *, void *, s32);
 s32 Stg_turn_pick_weighted(StgRec *);
-/* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of Stg_kind_actor_update with the state handler row D_8011BEA8): group flag 4
+/* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of Stg_kind_actor_update with the state handler row St00_actor_mode_handlers): group flag 4
  * of +0x10 follows func_8003648C on the group's +0x24 unless record flag bit 5 of +3; group flag bit 1 runs Stg_actor_take_hit; the handler runs; group flag bit 0 (state
  * done) picks the next state (1: from +0xE; 6: 5 below +0x6E < 0x33, else 9 with group flag 0x10, else Stg_turn_pick_weighted; any other: 9 or Stg_turn_pick_weighted), clears +0xA, flag
  * bit 6 of +3 and the group flag. Counts the group halfwords +0x34, +0x36, +0xA down; with group flag 0x40 counts +0x38 down and on underflow starts an effect record
@@ -235,12 +235,12 @@ extern StgPos D_8011BF08;
  * flag +0x22 bit 0 is clear) into +0x44, the animation becomes 7 or 8 by which side the angle lies and +0x56 the angle (or its opposite), +0xA and +0x332 clear.
  * Without group flag 8 the counter is only tested for the sound (0xA0, or 0xA2 unless the animation is 5). Then +0x15E = 0x7FFF and record flag bit 6 of +3 clears. */
 s32 Stg_actor_take_hit(StgRec *rec);
-extern u32 D_8011BF2C[];
-/* The same wrapper as St00_matrix_actor_frame_update for the actor slots whose record has no matrix (state handler row D_8011BF2C): after the handler, func_8002C8CC
+extern u32 St00_kind_actor_handlers[];
+/* The same wrapper as St00_matrix_actor_frame_update for the actor slots whose record has no matrix (state handler row St00_kind_actor_handlers): after the handler, func_8002C8CC
  * runs only with flag bit 2 of the record, and the effect func_800341BC (0x30, no last argument) only with record flag bit 1 and group flag 4. */
 void Stg_kind_actor_step(ObjHdr *h);
 void Stg_kind_actor_init(StgRec *actor);
-extern u32 D_8011BF38[];
+extern u32 St00_kind_actor_mode_handlers[];
 void Stage_pickup_drop_first(void *, void *);
 void Stg_kind_actor_update(StgRec *rec);
 void Stg_kind_actor_release(StgRec *rec);
@@ -349,7 +349,7 @@ void Stg_kind_actor_back_off_advance(StgRec *rec) {
 
 s32 func_8004B414(u8 *);
 
-/* State 4 of the kind actor's f09 table (st00 D_8011BF38; the update calls it each frame). Falls: moves by f44/f46 with the
+/* State 4 of the kind actor's f09 table (st00 St00_kind_actor_mode_handlers; the update calls it each frame). Falls: moves by f44/f46 with the
  * gravity f4E (a launch from group flag 0x40 or a default drop) until func_8004B414 reports the ground (mask 0x1000); the first
  * landing bounces once (animation 5), a later one sets group flags 9. Phase 0xFF first waits for the scene flag at +0x37C. */
 void Stg_kind_actor_fall(StgRec *rec) {
@@ -418,7 +418,7 @@ void Stg_kind_actor_fall(StgRec *rec) {
     }
 }
 
-/* State 5 of the kind actor's f09 table (st00 D_8011BF38; the update calls it each frame). Leaps at the player: crouches
+/* State 5 of the kind actor's f09 table (st00 St00_kind_actor_mode_handlers; the update calls it each frame). Leaps at the player: crouches
  * (animation 7, 9 frames) while backing off, jumps (animation 9, func_8002FEA4 0x640/-0x5A0, sound 0xBA), flies forward on a
  * parabola until it lands (mask 0x1000), then slides for 0xA frames and sets group flag 1. A wall hit in the air sends it to f09 =
  * 4 turned round. */
@@ -698,11 +698,11 @@ void Stg_step_bobbing_object(StgRec *rec) {
     func_80032488(rec);
 }
 
-extern u32 D_8011C000[];
+extern u32 St00_matrix_actor_frame_handlers[];
 
 /* An actor slot's per-frame wrapper (PS1-layout: the matrix at +0x208, the group at +0x348 and its record at +0x37C): remembers the animation
  * (byte +0xAC into +0xAD), copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour word 0x4210 and a random halfword at
- * +0x34A, runs the state handler D_8011C000[byte +8], then restarts the animation (func_800322A8) if the handler changed it or else steps it
+ * +0x34A, runs the state handler St00_matrix_actor_frame_handlers[byte +8], then restarts the animation (func_800322A8) if the handler changed it or else steps it
  * (func_80032488), scales the matrix when the group's flag 0x20 is set, runs func_8002C8CC with 0x30 and 0x200 and, with flag 8, copies the
  * 8 bytes at +0x180 to +0x354 and starts the effect func_800341BC on them. Clears the word +0x35C. */
 void St00_matrix_actor_frame_update(ObjHdr *h) {
@@ -715,7 +715,7 @@ void St00_matrix_actor_frame_update(ObjHdr *h) {
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     rec->f15E = 0x4210;
     *(u16 *)((u8 *)rec + 0x34A) = rand(); /* PS1-layout */
-    PS1_FN(StgFn, D_8011C000[rec->f08])(rec);
+    PS1_FN(StgFn, St00_matrix_actor_frame_handlers[rec->f08])(rec);
     s = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
     if (rec->fAD != *(u8 *)&rec->fAC) {
         func_800322A8((u8 *)rec, *(u8 *)&rec->fAC, 0);
@@ -774,11 +774,11 @@ void St00_matrix_actor_setup(StgRec *rec) {
     rec->fFF = -1;
 }
 
-extern u32 D_8011C00C[];
+extern u32 St00_matrix_actor_mode_handlers[];
 s32 func_8003648C(void *, u8 *);
 
 /* With the group flags at +0x348: mask 0x10 is set when mask 0x40 is set and func_8003648C(record + 0x36C, record) is not 0, else cleared; with mask 0x02
- * set it calls St00_apply_hit_damage(record). Then it calls the handler D_8011C00C[f09], and decrements the halfword at +0xA of the group when that is
+ * set it calls St00_apply_hit_damage(record). Then it calls the handler St00_matrix_actor_mode_handlers[f09], and decrements the halfword at +0xA of the group when that is
  * not 0. With group flag mask 0x01: f09 0 -> f09 = 1 and the halfword at +0xA of the record cleared; f09 1 -> f02 = 3, f03 = 0x40, the word at +8
  * and the halfword at +0xA of the record cleared; any other f09 -> the halfword at +0xA cleared; then mask 0x01 of the group flags is cleared. */
 void St00_step_actor_contact_dispatch(StgRec *rec) {
@@ -792,7 +792,7 @@ void St00_step_actor_contact_dispatch(StgRec *rec) {
     if (s->flags & 2) {
         St00_apply_hit_damage(rec);
     }
-    PS1_FN(StgFn, D_8011C00C[rec->f09])(rec);
+    PS1_FN(StgFn, St00_matrix_actor_mode_handlers[rec->f09])(rec);
     if (*(s16 *)((u8 *)s + 0xA) != 0) {
         *(s16 *)((u8 *)s + 0xA) -= 1; /* PS1-layout */
     }
@@ -894,9 +894,9 @@ s32 St00_apply_hit_damage(StgRec *rec) {
     return 1;
 }
 
-extern u32 D_8011C020[];
+extern u32 St00_actor_slot_handlers[];
 
-/* The wrapper of the actor slots whose handler is picked by the record's byte +3 (the row D_8011C020): saves the position, the 16.16 position and the angles of the
+/* The wrapper of the actor slots whose handler is picked by the record's byte +3 (the row St00_actor_slot_handlers): saves the position, the 16.16 position and the angles of the
  * last frame (pos2 = pos, fix2 = fix, rot2 = rot), runs the handler, and with flag 2 of byte +0 set runs func_8002C8CC with 0xC and 0x200.
  * Entry of the kind table D_8011A4A4: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
 void Stg_actor_slot_run(ObjHdr *hdr) {
@@ -905,7 +905,7 @@ void Stg_actor_slot_run(ObjHdr *hdr) {
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    PS1_FN(StgFn, D_8011C020[obj->f03])(obj);
+    PS1_FN(StgFn, St00_actor_slot_handlers[obj->f03])(obj);
     if (obj->f00 & 2) {
         func_8002C8CC((u8 *)obj, 0xC, 0x200, 0);
     }

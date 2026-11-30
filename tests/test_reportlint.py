@@ -3134,3 +3134,38 @@ def test_lintcarry1_f1_one_waived_suite_keeps_the_other_required(tree):
 def test_lintcarry1_f1_negated_waiver_is_not_permission(tree, instruction):
     brief = FARM_BRIEF + "\n" + instruction + " the `make pc-test-farm` item."
     assert [r for r, _ in new_rules(tree, "- farm: omitted\n", brief)[0]] == ["F1"]
+
+
+@pytest.mark.parametrize("skipped", [None, 0, 71])
+@pytest.mark.parametrize("count", [0, 2])
+def test_fmsummary_e4_reads_optional_baseline_suffix(ntree, skipped, count):
+    from lint_accepted import skipped_note
+
+    base = git(ntree, "rev-parse", "HEAD")
+    tip = sym_rename(ntree)
+    suffix = "" if skipped is None else skipped_note(skipped)
+    summary = f"fakematch --check: {count} finding(s){suffix}"
+    assert rp.FM_SUMMARY_RE.fullmatch(summary).groups() == (str(count),)
+    assert rp.fakematch_count(summary) == count
+    (ntree / ".team/fm.txt").write_text(summary + "\n")
+    checks = good(base, tip, fm=f"- fakematch: {count} findings (output `.team/fm.txt`)\n{summary}\n")
+    assert e_rules(ntree, tip, checks) == []
+    found = e_rules(ntree, tip, checks.replace(f"{count} findings", f"{count + 1} findings"))
+    assert [r for r, _ in found] == ["E4"], found
+
+
+@pytest.mark.parametrize("kind,noun", [("fakematch", "finding"), ("devicelint", "finding"), ("extentlint", "hit")])
+@pytest.mark.parametrize("skipped", [None, 0, 71])
+def test_fmsummary_retained_counts_ignore_baseline_suffix(tree, kind, noun, skipped):
+    from lint_accepted import skipped_note
+
+    head = git(tree, "rev-parse", "HEAD")
+    suffix = "" if skipped is None else skipped_note(skipped)
+    mode = "--check" if kind == "fakematch" else "--range"
+    summary = f"{kind} {mode}: 2 {noun}(s){suffix}"
+    name = f"m7-x-r1-{kind}.txt"
+    rec(tree, name, kind, summary, exit=1, rev=head)
+    cite = f"(output `.team/{name}`; exit 1)"
+    assert k_rules(tree, head, f"- {kind}: `{summary}` {cite}\n") == []
+    found = k_rules(tree, head, f"- {kind}: 3 {noun}(s) {cite}\n")
+    assert [r for r, _ in found] == ["K3"], found

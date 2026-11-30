@@ -157,6 +157,7 @@ from typing import NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import checksummary  # noqa: E402
+from lint_accepted import SKIPPED_NOTE_RE  # noqa: E402
 import evidence  # noqa: E402
 import namepreflight  # noqa: E402
 import recipelint  # noqa: E402
@@ -654,7 +655,7 @@ NP_EVID_TABLE = "| file (rename) | claim row | lane / task | verdict | citations
 NP_EVID_END_RE = re.compile(r"^namepreflight: (?:OK evidence \((\d+) rename\(s\)|LIVE \d+ claim row\(s\))")
 ATTACH_RE = re.compile(r"(?<![\w/.-])((?:~|/)?[\w./~-]*\.team/[\w./-]+\.(?:txt|md|log|out))")
 NAMING_LINTS = ("formlint", "devicelint", "extentlint", "claimslint")
-FM_SUMMARY_RE = re.compile(r"^fakematch --check: (\d+) finding\(s\)\s*$")
+FM_SUMMARY_RE = re.compile(r"^fakematch --check: (\d+) finding\(s\)(?:" + SKIPPED_NOTE_RE + r")?\s*$")
 FM_TOOL_RE = re.compile(r"fakematch(?:\.py\b| --check\b|`?:)")   # a line about the tool's run, not a `FAKEMATCH(D7)` marker
 FM_STATED_RE = re.compile(r"(\d[\d,]*)\s+(?:FAKEMATCH\s+)?findings?\b|(\d[\d,]*)\s+finding\(s\)")
 # m7-harden7fix r1 (harden7 review P2 #3): the footer's claim counts, `(... file(s); 2 historical, 1 own-lane)` or `no claim rows`

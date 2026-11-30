@@ -329,3 +329,21 @@ def test_retrotool4_run_a_failed_closed_output_exits_nonzero(tree):
     cmd = [sys.executable, "-c", f"print({MEMCAP_LINES[2][0]!r}); print('mergetests: 3 test files passed (1 s)')"]
     code, out = run(["run", "--task", "mml-m7-x-r1", "--check", "mergetests", "--tree", str(tree), "--", *cmd])
     assert code == 1 and out[0].startswith("- make mergetests-range: `mergetests: 3 test files passed") and "FAILED CLOSED" in out[0]
+
+
+@pytest.mark.parametrize("kind,mode,noun", [("fakematch", "check", "finding"),
+                                           ("devicelint", "range", "finding"),
+                                           ("extentlint", "range", "hit")])
+@pytest.mark.parametrize("skipped", [None, 0, 71])
+@pytest.mark.parametrize("count", [0, 2])
+def test_baseline_suffix_retains_only_actual_count(tree, kind, mode, noun, skipped, count):
+    from lint_accepted import skipped_note
+
+    suffix = "" if skipped is None else skipped_note(skipped)
+    summary = f"{kind} --{mode}: {count} {noun}(s){suffix}"
+    path = tree / f".team/m7-x-r1-{kind}.txt"
+    path.write_text(summary + "\n")
+    output = cs.parse_output(path, path.read_text(), tree)
+    assert output["kind"] == kind
+    assert output["count"] == count
+    assert output["line"] == summary

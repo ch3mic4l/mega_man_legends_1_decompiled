@@ -312,7 +312,7 @@ void Camera_build_eye(void) {
     s32 eye_z_fixed, target_z_offset;
     u8 *obj = D_800BC730;
 
-    /* The original leaves this fourth stack word uninitialised, so eye[3] reaches D_800A39A0 / D_80098678[3] with whatever the stack held;
+    /* The original leaves this fourth stack word uninitialised, so eye[3] reaches D_800A39A0 / Camera_orbit_vector[3] with whatever the stack held;
      * zero here is a deliberate value, and the boot RAM compare may see that word differ. */
     eye[3] = 0;
 
@@ -718,7 +718,7 @@ void func_8001F158(void) {
  * and the selector bytes that the stage triggers read. The script cursor
  * and total frame count continue from their current values. Stage transitions
  * call this before switching their selector data. */
-void func_8001F1DC(void) {
+void Scene_reset_script_counters(void) {
     D_800C4C58 = 0;
     Scene_script_first_selector_frames = 0;
     D_800C4C64 = 0;

@@ -253,7 +253,7 @@ typedef struct {
 } ActRec;
 PS1_LAYOUT(ActRec, 0x175);
 typedef void ActFn(ActRec *r);
-extern u32 D_80089F94[]; /* per mode: PS1 code address of the handler; unsized, so not gp-relative */
+extern u32 Actor_mode_handlers[]; /* per mode: PS1 code address of the handler; unsized, so not gp-relative */
 void Actor_anim_step_primary(u8 *actor, u8 unused);
 void Actor_anim_step_secondary(void *, s32, s32);
 s32 Actor_has_weapon_action(s8 *rec);
@@ -264,7 +264,7 @@ s32 Actor_has_weapon_action(s8 *rec);
 void Actor_mode_step(void *rec) {
     ActRec *actor = rec;
 
-    PS1_FN(ActFn, D_80089F94[actor->mode])(actor);
+    PS1_FN(ActFn, Actor_mode_handlers[actor->mode])(actor);
     if (Actor_has_weapon_action((s8 *)actor) == 0) {
         actor->f104 = actor->fAC;
         actor->f100 = actor->fA4;
