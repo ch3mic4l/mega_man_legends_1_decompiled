@@ -286,7 +286,7 @@ void St08_add_struck_object_near_entry(StgRec *arg0);
 extern u32 D_801140C0[];
 void Stg_run_scene_object_until_phase_B_b(ObjHdr *h);
 void St08_add_thrown_object_near_entry(StgRec *arg0);
-extern u32 D_801140F4[];
+extern u32 St08_trial_thrown_object_handlers[];
 typedef void StgObjFn(StgRec *, u8 *);
 void St08_run_trial_thrown_object(ObjHdr *h);
 extern u32 Stg_tile_cube_handlers[];
@@ -978,12 +978,12 @@ s32 Stg_anim_advance(StgAnim *a) {
     return 0;
 }
 
-extern u32 D_8011847C[];
+extern u32 Stg_five_tile_animation_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011847C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table Stg_five_tile_animation_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St08_dispatch_five_tile_animation(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_8011847C[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_five_tile_animation_handlers[obj->f08])(obj);
 }
 
 s32 func_8003AC24(s32);
@@ -1058,12 +1058,12 @@ void Stg_step_uptown_texture_frames(StgRec *r) {
     }
 }
 
-extern u32 D_80118508[];
+extern u32 Stg_two_tile_animation_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80118508 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table Stg_two_tile_animation_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St08_dispatch_two_tile_animation(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80118508[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_two_tile_animation_handlers[obj->f08])(obj);
 }
 
 extern u8 D_80118485;

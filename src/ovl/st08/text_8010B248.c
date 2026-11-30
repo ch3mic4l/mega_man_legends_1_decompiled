@@ -890,7 +890,7 @@ extern u8 D_801140D0[];
 /* Sets the starting orientation and fixed-point position.
  * Selects the configuration row, registers the variant's model
  * and finishes the thrown object's motion setup. */
-void St08_init_trial_thrown_object(StgRec *thrown, u8 *unused_arg) { /* unused_arg is unused: the handler table D_801140F4 calls it with a second argument */
+void St08_init_trial_thrown_object(StgRec *thrown, u8 *unused_arg) { /* unused_arg is unused: the handler table St08_trial_thrown_object_handlers calls it with a second argument */
     StgMove *motion = (StgMove *)thrown;
 
     STG_SET_HALF_PAIR(thrown->f64, thrown->f66, 0, 0);
@@ -919,7 +919,7 @@ void St08_init_trial_thrown_object(StgRec *thrown, u8 *unused_arg) { /* unused_a
     thrown->f08 += 1;
 }
 
-/* Steps a thrown trial object in D_801140F4[1]. Animates and steers toward the player or the saved point at +0xC4.
+/* Steps a thrown trial object in St08_trial_thrown_object_handlers[1]. Animates and steers toward the player or the saved point at +0xC4.
  * A split cue either spawns a second object or updates the near object and frees the throw. Otherwise the throw
  * keeps moving under gravity and bounces on collision. */
 void Stg_step_trial_thrown_object(StgRec *thrown, u8 *near_obj) {
@@ -995,14 +995,14 @@ void Stg_step_trial_thrown_object(StgRec *thrown, u8 *near_obj) {
     func_8002C8CC((u8 *)thrown, 0x64 - thrown->f0D * 20, 0x200, 0);
 }
 
-extern u32 D_801140F4[];
+extern u32 St08_trial_thrown_object_handlers[];
 
-/* A handler of the table D_801140F4: the record and the object of its near-object id (func_80036294). */
+/* A handler of the table St08_trial_thrown_object_handlers: the record and the object of its near-object id (func_80036294). */
 typedef void StgObjFn(StgRec *, u8 *);
 
 /* ObjCallR handler (objhdr.h): no result. */
 void St08_run_trial_thrown_object(ObjHdr *h) {
-    PS1_FN(StgObjFn, D_801140F4[((StgRec *)h)->f08])((StgRec *)h, func_80036294(((StgRec *)h)->f0F));
+    PS1_FN(StgObjFn, St08_trial_thrown_object_handlers[((StgRec *)h)->f08])((StgRec *)h, func_80036294(((StgRec *)h)->f0F));
 }
 
 extern u32 Stg_tile_cube_handlers[];
