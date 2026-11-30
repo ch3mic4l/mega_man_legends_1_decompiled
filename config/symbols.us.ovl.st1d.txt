@@ -322,3 +322,4 @@ Subcity_gunner_burst_point_indices = 0x80114DF0;
 Subcity_gunner_burst_effect_parameters = 0x80114DF1;
 Subcity_burst_heading_offsets = 0x80114E00;
 Subcity_watch_first_spawn_id = 0x8011A6D9;
+Subcity_watch_spawn_pairs = 0x8011A6D8;
