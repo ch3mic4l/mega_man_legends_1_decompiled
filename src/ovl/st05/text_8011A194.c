@@ -7371,13 +7371,13 @@ void Stg_shot_fx_spawn(StgRec *rec, s32 mode) {
     }
 }
 
-extern u32 D_80132408[];
+extern u32 Stg_block_pair_handlers[];
 
-/* Dispatch by f08 through D_80132408.
+/* Dispatch by f08 through Stg_block_pair_handlers.
  * The first two handlers initialize and advance the block pair cycle. */
 void Stg_dispatch_block_pair_cycle(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80132408[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_block_pair_handlers[obj->f08])(obj);
 }
 
 extern u32 D_80137F98;
@@ -7439,20 +7439,20 @@ void Stg_block_pair_cycle_step(StgRec *obj) {
     } while (i < 2);
 }
 
-/* Slot 2 of the block pair table D_80132408 returns without updating the record. */
+/* Slot 2 of the block pair table Stg_block_pair_handlers returns without updating the record. */
 void Stg_idle_block_pair_2(StgRec *obj) {}
 
-/* Slot 3 of the block pair table D_80132408 returns without updating the record. */
+/* Slot 3 of the block pair table Stg_block_pair_handlers returns without updating the record. */
 void Stg_idle_block_pair_3(StgRec *obj) {}
 
-extern u32 D_80137618[];
+extern u32 Stg_tile_cube_handlers[];
 
 /* Dispatch the tile cube by f08. The state table waits on the event flag
  * and switches between the flattened and restored tile shapes. */
 void Stg_dispatch_tile_cube_state(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
 
-    PS1_FN(StgFn, D_80137618[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_tile_cube_handlers[obj->f08])(obj);
 }
 
 /* The record Stg_tile_cube_init sets up (PS1-layout, offsets in the comments): +0x18 is a MATRIX whose rotation part is five words, +0x44 the PS1 address of a
@@ -7480,7 +7480,7 @@ u8 *Model_table_entry(u32, u32);
 
 /* Sets up the record: bit 1 and 2 of its first byte, the bank wrapper on +3, an identity matrix turned about Y by the byte at +0xC, the colour 0x808080 at +0x40, and
  * (after the counter at +8 goes up by one) the table entry of the model at +0x14, whose words are filled with the colour pattern of kind +3 (0..3).
- * Slot 0 of the tile cube's seven-entry handler table D_80137618 (slots 1-4 wait, flatten, wait, restore; 5-6 no-ops). */
+ * Slot 0 of the tile cube's seven-entry handler table Stg_tile_cube_handlers (slots 1-4 wait, flatten, wait, restore; 5-6 no-ops). */
 void Stg_tile_cube_init(StgRec *obj) {
     St05Cube *o = (St05Cube *)obj;
 
@@ -7540,7 +7540,7 @@ void Stg_tile_cube_init(StgRec *obj) {
 }
 
 /* When the stage object's sector (Map_cell_tile of its position +0x38) is the player's (D_800B51C4) and scenario flag 0x7B1 is set: sets +0x0B to 0x18 and advances +0x08.
- * Slot 1 of the tile cube's handler table D_80137618: waits until the player stands on the cube's tile with event 0x7B1 set. */
+ * Slot 1 of the tile cube's handler table Stg_tile_cube_handlers: waits until the player stands on the cube's tile with event 0x7B1 set. */
 void Stg_tile_cube_wait_event_set(StgRec *obj) {
     s32 a = Map_cell_tile((s16 *)&obj->f38);
     s32 b = Map_cell_tile(D_800B51C4);
@@ -7558,7 +7558,7 @@ extern u8 D_80137637[13];
 
 /* Counts the byte at +0xB down to 0 (then the byte at +8 is advanced): the matrix at +0x18 is scaled on one axis by the count and turned about Y by the byte at +0xC, and the four
  * 12-byte table entries behind +0x44 have the colour bytes of the table at D_80137634 added.
- * Slot 2 of the tile cube's handler table D_80137618: flattens the cube over 24 frames (Y scale f0B/24) while shifting its colours. */
+ * Slot 2 of the tile cube's handler table Stg_tile_cube_handlers: flattens the cube over 24 frames (Y scale f0B/24) while shifting its colours. */
 void Stg_tile_cube_flatten(StgRec *obj) {
     s32 i;
     s32 k; /* the byte offset into the tables, kept as its own counter beside i (stride 4 against 0xC) */
@@ -7589,7 +7589,7 @@ void Stg_tile_cube_flatten(StgRec *obj) {
 }
 
 /* Compares Map_cell_tile of the halfwords at +0x38 with Map_cell_tile(D_800B51C4); when they are equal and Sce_flag_test(0x7B1) is 0, clears f0B and adds 1 to f08.
- * Slot 3 of the tile cube's handler table D_80137618: waits until the player stands on the cube's tile with event 0x7B1 clear. */
+ * Slot 3 of the tile cube's handler table Stg_tile_cube_handlers: waits until the player stands on the cube's tile with event 0x7B1 clear. */
 void Stg_tile_cube_wait_event_clear(StgRec *obj) {
     s32 tile;
 
@@ -7602,7 +7602,7 @@ void Stg_tile_cube_wait_event_clear(StgRec *obj) {
 
 /* Counts the byte at +0xB up to 0x18 (then the byte at +8 is set to 1): the matrix at +0x18 is scaled on one axis by the count and turned about Y by the byte at +0xC, and the four
  * 12-byte table entries behind +0x44 have the colour bytes of the table at D_80137634 taken off.
- * Slot 4 of the tile cube's handler table D_80137618: raises the cube back over 24 frames (the reverse of Stg_tile_cube_flatten), then slot 1 again. */
+ * Slot 4 of the tile cube's handler table Stg_tile_cube_handlers: raises the cube back over 24 frames (the reverse of Stg_tile_cube_flatten), then slot 1 again. */
 void Stg_tile_cube_restore(StgRec *obj) {
     s32 i;
     s32 k; /* the byte offset into the tables, kept as its own counter beside i (stride 4 against 0xC) */
@@ -7631,21 +7631,21 @@ void Stg_tile_cube_restore(StgRec *obj) {
     obj->f08 = 1;
 }
 
-/* Slot 5 of the tile cube table D_80137618 returns without updating the record. */
+/* Slot 5 of the tile cube table Stg_tile_cube_handlers returns without updating the record. */
 void Stg_idle_tile_cube_5(StgRec *obj) {}
 
-/* Slot 6 of the tile cube table D_80137618 returns without updating the record. */
+/* Slot 6 of the tile cube table Stg_tile_cube_handlers returns without updating the record. */
 void Stg_idle_tile_cube_6(StgRec *obj) {}
 
-extern u32 D_80137644[];
+extern u32 St05_hit_kind_7_model_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80137644 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St05_hit_kind_7_model_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St05_dispatch_hit_kind_7_model(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80137644[obj->f08])(obj);
+    PS1_FN(StgFn, St05_hit_kind_7_model_handlers[obj->f08])(obj);
 }
 
-/* Mode 0 of D_80137644: sets the model up at one eighth scale (0x200 of 0x1000) and goes on to mode 1; St05_init_scaled_model_on_signal
+/* Mode 0 of St05_hit_kind_7_model_handlers: sets the model up at one eighth scale (0x200 of 0x1000) and goes on to mode 1; St05_init_scaled_model_on_signal
  * without the wait. Sets the matrix at +0x18 to identity (the words 0x18, 0x20, 0x28 = 0x1000, the rest 0), sets the mask 6 in f00, scales it by 0x200 on each axis, calls
  * func_8002F9C4(rec, NULL), sets the colour word f40 to 0x808080 and adds 1 to f08. */
 void St05_init_scaled_model(StgRec *obj) {
@@ -7676,13 +7676,13 @@ void St05_step_queue_hit_kind_7(StgRec *obj) {
     func_80051B68((u8 *)obj, 7, 0, 0);
 }
 
-extern u32 D_8013764C[];
+extern u32 St05_scaled_model_handlers[];
 
-/* Dispatch by f08 through D_8013764C.
+/* Dispatch by f08 through St05_scaled_model_handlers.
  * The handlers initialize the model, wait for its signal and defer releasing it. */
 void St05_dispatch_scaled_model_on_signal(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_8013764C[obj->f08])(obj);
+    PS1_FN(StgFn, St05_scaled_model_handlers[obj->f08])(obj);
 }
 
 extern u8 D_80137FA0[];
@@ -7690,7 +7690,7 @@ extern u16 D_80137FB0;
 extern s32 D_80137FA4;
 extern s32 D_80137FA8;
 
-/* Mode 0 of D_8013764C: waits for the signal byte f0F, then sets the model up at quarter scale (0x400) and goes on to mode 1.
+/* Mode 0 of St05_scaled_model_handlers: waits for the signal byte f0F, then sets the model up at quarter scale (0x400) and goes on to mode 1.
  * Waits for f0F (signed) to be not 0. Then sets the matrix at +0x18 to identity, sets the mask 6 in f00, stores 0x400 in D_80137FA0, D_80137FA4 and D_80137FA8
  * and scales the matrix by them, calls func_8002F9C4(rec, NULL), clears D_80137FB0, sets the colour word f40 to 0x808080, f0E to 0x10, f0F and f09 to 0, and adds 1 to f08. */
 void St05_init_scaled_model_on_signal(StgRec *obj) {
@@ -7794,16 +7794,16 @@ typedef struct {
     u32 f48;      /* 0x48 */
 } St05Fx;
 PS1_LAYOUT(St05Fx, 0x4C);
-extern u32 D_80137658[];
+extern u32 Stg_event_object_handlers[];
 
-/* Runs the kind handler D_80137658[+8] after func_80051B68(rec, 7, 0, 0), then starts the effect func_800341BC at the record's +0x38 position lowered by
+/* Runs the kind handler Stg_event_object_handlers[+8] after func_80051B68(rec, 7, 0, 0), then starts the effect func_800341BC at the record's +0x38 position lowered by
  * 0x50 (a local copy), owner id +1, handle word +0x48, which it clears afterwards. */
 void Stg_step_and_queue_near_entry(ObjHdr *h) {
     St05Fx *rec = (St05Fx *)h;
     StgPos p;
 
     func_80051B68((u8 *)rec, 7, 0, 0);
-    PS1_FN(StgFn, D_80137658[rec->f08])((StgRec *)rec);
+    PS1_FN(StgFn, Stg_event_object_handlers[rec->f08])((StgRec *)rec);
     p = rec->f38;
     p.y -= 0x50;
     func_800341BC((u8 *)&p, 0x64, 0, 0x8000, rec->f01, (u8 *)h + 0x48 /* PS1-layout: the handle word, a record member of the enclosing object */, 0x4000000, 0, 0x80);

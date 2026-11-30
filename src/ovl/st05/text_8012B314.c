@@ -697,11 +697,11 @@ void St05_finish_hit_spin_and_reset_player(StgRec *arg0);
 void Hit_queue_target(u8 *rec);
 extern u32 Stg_aimed_shot_handlers[];
 void Stg_dispatch_and_queue_contact(ObjHdr *h);
-extern u32 D_80132408[];
+extern u32 Stg_block_pair_handlers[];
 void Stg_dispatch_block_pair_cycle(ObjHdr *arg0);
 void Stg_idle_block_pair_2(StgRec *arg0);
 void Stg_idle_block_pair_3(StgRec *arg0);
-extern u32 D_80137618[];
+extern u32 Stg_tile_cube_handlers[];
 void Stg_dispatch_tile_cube_state(ObjHdr *h);
 /* The record Stg_tile_cube_init sets up (PS1-layout, offsets in the comments): +0x18 is a MATRIX whose rotation part is five words, +0x44 the PS1 address of a
  * 12-byte table entry (Model_table_entry on the model at +0x14) that receives eight colour words picked by the byte at +3. */
@@ -729,10 +729,10 @@ void Stg_tile_cube_init(StgRec *arg0);
 void Stg_tile_cube_wait_event_set(StgRec *arg0);
 void Stg_idle_tile_cube_5(StgRec *arg0);
 void Stg_idle_tile_cube_6(StgRec *arg0);
-extern u32 D_80137644[];
+extern u32 St05_hit_kind_7_model_handlers[];
 void St05_dispatch_hit_kind_7_model(ObjHdr *arg0);
 void St05_step_queue_hit_kind_7(StgRec *arg0);
-extern u32 D_8013764C[];
+extern u32 St05_scaled_model_handlers[];
 void St05_dispatch_scaled_model_on_signal(ObjHdr *arg0);
 extern u8 D_80137FA0[];
 extern u16 D_80137FB0;
@@ -752,8 +752,8 @@ typedef struct {
     u32 f48;      /* 0x48 */
 } St05Fx;
 PS1_LAYOUT(St05Fx, 0x4C);
-extern u32 D_80137658[];
-/* Runs the kind handler D_80137658[+8] after func_80051B68(rec, 7, 0, 0), then starts the effect func_800341BC at the record's +0x38 position lowered by
+extern u32 Stg_event_object_handlers[];
+/* Runs the kind handler Stg_event_object_handlers[+8] after func_80051B68(rec, 7, 0, 0), then starts the effect func_800341BC at the record's +0x38 position lowered by
  * 0x50 (a local copy), owner id +1, handle word +0x48, which it clears afterwards. */
 void Stg_step_and_queue_near_entry(ObjHdr *h);
 typedef struct {
