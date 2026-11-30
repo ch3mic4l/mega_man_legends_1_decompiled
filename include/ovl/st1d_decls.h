@@ -198,8 +198,8 @@ extern u8 D_80114C58[];
 extern u8 D_80114C64[];
 extern StgPos D_80114C74;
 extern u32 Subcity_actor_with_children_modes[];
-extern u32 D_80114D14[];
-extern u32 D_80114D3C[];
+extern u32 Subcity_close_range_states[];
+extern u32 Subcity_actor_reaction_handlers[];
 extern u32 D_80114D50[];
 extern u32 D_80114D68[];
 extern u32 D_80114DC0[];
@@ -385,9 +385,9 @@ extern u8 D_80113FC0[];
 extern u8 D_80114C94[];
 extern u8 D_80114C4C[];
 extern u8 D_80114C4D[]; /* the asm reaches the second byte of the table through its own symbol */
-extern u32 D_80114D30[];
+extern u32 Subcity_actor_hop_handlers[];
 extern u32 D_8008CE74;
 extern u8 D_80114C70[];
-extern u32 D_80114D00[];
+extern u32 Subcity_approach_states[];
 
 #endif

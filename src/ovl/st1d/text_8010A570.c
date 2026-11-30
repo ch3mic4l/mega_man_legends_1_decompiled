@@ -126,7 +126,7 @@ void Stg_actor_defeat_release(StgRec *rec) {
     rec->f00 &= 0xFD;
 }
 
-/* Calls D_80114D3C[state](rec). When f387 == 0, rebuilds f15E from the 5-bit fields of the bytes
+/* Calls Subcity_actor_reaction_handlers[state](rec). When f387 == 0, rebuilds f15E from the 5-bit fields of the bytes
  * at +0x64..+0x66 and subtracts 4 from the first two (both zeroed and mask 0x8000 set in f15E when
  * the first goes negative); while f15E (as s16) has mask 0x8000 the third byte is decremented,
  * floored at 0. Otherwise f387 -= 1 and f15E = 0x4210. */
@@ -135,7 +135,7 @@ void Stg_actor_reaction_step(StgRec *rec) {
     s8 v; /* kept s8: s32 gives 10 differing lines (256 -> 252 B) */
     s32 r, g, b;
 
-    PS1_FN(StgFn, D_80114D3C[rec->state])(rec);
+    PS1_FN(StgFn, Subcity_actor_reaction_handlers[rec->state])(rec);
     v = *(s8 *)&rec->f387;
     if (v == 0) {
         r = c[0] & 0x1F; /* PS1-layout */
@@ -1907,7 +1907,7 @@ masked:
     r->f56 = (u16) r->f56 & 0xFFF;
 }
 
-/* Slot 2 of the second foe's patrol table D_80114E78: the alt twin of Stg_actor_patrol_resume_walk (slot 2 of D_80114CE4),
+/* Slot 2 of the second foe's patrol table D_80114E78: the alt twin of Stg_actor_patrol_resume_walk (slot 2 of Subcity_actor_patrol_handlers),
  * with walk speed f44 = 0x80 instead of 0x50. Counts the byte f385 down; at 0 sets f44 = 0x80, reloads f385 = 0x78,
  * state = 0, fAC = 1, clears mask 0x01 of fCA and starts animation 1 (func_800322A8(rec, 1, 0)). */
 void Stg_actor_patrol_resume_walk_alt(StgRec *rec) {

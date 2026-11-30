@@ -1491,9 +1491,9 @@ void Stg_actor_variant_wait_player_near(StgRec *rec) {
     }
 }
 
-extern u32 D_80114CE4[];
+extern u32 Subcity_actor_patrol_handlers[];
 
-/* Colour-fade step of a stage object: runs the state handler D_80114CE4[state]; while f03 is 2 it packs the three 5-bit colour
+/* Colour-fade step of a stage object: runs the state handler Subcity_actor_patrol_handlers[state]; while f03 is 2 it packs the three 5-bit colour
  * channels kept in the bytes at +0x64..+0x66 into the colour halfword f15E (red | green << 5 | blue << 10), lowers the first
  * two channels by 4 each frame and, once the first drops below zero, zeroes both and sets bit 0x8000 of f15E; with that bit
  * set the third channel counts down by one to zero. The object's kind is not shown by the code. */
@@ -1502,7 +1502,7 @@ void Stg_actor_patrol_step(StgRec *obj) {
     s32 level;
     s32 red, green, blue;
 
-    PS1_FN(StgFn, D_80114CE4[obj->state])(obj);
+    PS1_FN(StgFn, Subcity_actor_patrol_handlers[obj->state])(obj);
     if (obj->f03 == 2) {
         /* PS1-layout: c[0], c[1] and c[2] are the bytes at +0x64, +0x65 and +0x66 */
         red = chan[0] & 0x1F; /* PS1-layout */
@@ -1619,7 +1619,7 @@ void Stg_actor_patrol_resume_walk(StgRec *rec) {
     }
 }
 
-/* State 3 of the foe's patrol table (slot 3 of D_80114CE4).
+/* State 3 of the foe's patrol table (slot 3 of Subcity_actor_patrol_handlers).
  * state = 1, f385 = 0xA. If f1DA has mask 1: f0E = 0, fAC = 0xD; else f0E = 1, fAC = 0xE. Then func_800322A8(rec, fAC, 0). */
 void Stg_actor_patrol_look_start(StgRec *rec) {
     rec->state = 1;
@@ -1634,7 +1634,7 @@ void Stg_actor_patrol_look_start(StgRec *rec) {
     func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
 }
 
-/* Slot 4 of the patrol actor's state table D_80114CE4 (after Stg_actor_patrol_look_start, which sets f385 = 0xA):
+/* Slot 4 of the patrol actor's state table Subcity_actor_patrol_handlers (after Stg_actor_patrol_look_start, which sets f385 = 0xA):
  * If f385 is 0, sets state = 1; otherwise decrements f385. */
 void Stg_actor_patrol_wait_timer(StgRec *rec) {
     if (rec->f385 == 0) {
@@ -1697,7 +1697,7 @@ void Stg_chase_player_timed_b(StgRec *rec) {
     func_8002FEA4((u8 *)rec, (s32)rec->f44, 0, 0);
 }
 
-/* An object-loop step: runs the record's per-state handler D_80114D00[state], then, for a record with f03 == 2, steps its tint: while the countdown f387 is
+/* An object-loop step: runs the record's per-state handler Subcity_approach_states[state], then, for a record with f03 == 2, steps its tint: while the countdown f387 is
  * zero it packs the three 5-bit channels in the bytes +0x64, +0x65, +0x66 into the halfword f15E with the top bit set, raises the +0x66 channel by one and,
  * once that reaches 0x10, clears the top bit, pins it at 0x10 and raises the other two by four (until the +0x64 one is 0x10); while f387 is non-zero it
  * counts it down and resets the tint to the bare top bit with the three channels cleared. What f15E colours is not read.
@@ -1708,7 +1708,7 @@ void Stg_state_tint_step_alt(StgRec *obj) {
     s32 tint;
     u8 n; /* u32 or s32: 17 differing lines */
 
-    PS1_FN(StgFn, D_80114D00[obj->state])(obj);
+    PS1_FN(StgFn, Subcity_approach_states[obj->state])(obj);
     /* PS1-layout: ramp is the three colour bytes at +0x64, +0x65, +0x66 of the record */
     ramp = (u8 *)obj + 0x64;
     if (obj->f03 == 2) {
@@ -1746,7 +1746,7 @@ void Stg_state_tint_step_alt(StgRec *obj) {
     }
 }
 
-/* State 0 of the foe's approach table (slot 0 of D_80114D00).
+/* State 0 of the foe's approach table (slot 0 of Subcity_approach_states).
  * fAC = 0 with func_800322A8(rec, 0, 0), f385 = 0xA, f1DE = 0x5A, state = 1, f387 = 1. */
 void Stg_actor_approach_start(StgRec *rec) {
     rec->fAC = 0;
@@ -1897,13 +1897,13 @@ void Stg_actor_update_fade(StgRec *rec) {
     }
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_80114D14 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table Subcity_close_range_states holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 /* Calls this record's state-indexed table entry with the record. */
 void Stg_dispatch_state(StgRec *obj) {
-    PS1_FN(StgFn, D_80114D14[obj->state])(obj);
+    PS1_FN(StgFn, Subcity_close_range_states[obj->state])(obj);
 }
 
-/* State 0 of the foe's close-range mode (slot 0 of D_80114D14).
+/* State 0 of the foe's close-range mode (slot 0 of Subcity_close_range_states).
  * Steps f56 towards the player: f56 = (f56 + func_80031BEC(pos, the player pos, f56, f382)) & 0xFFF. When that step is 0 (as a halfword): fAC = 3, sets mask 2 of fCA, calls func_800322A8(rec, fAC, 0), reads descriptor byte [0xB] of D_80098844[f02], sets state = 1 and stores the byte in the halfword at +0xC8. */
 void Stg_actor_close_face_player(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -1950,7 +1950,7 @@ void Stg_actor_close_ramp_down(StgRec *rec) {
     }
 }
 
-/* State 4 of the foe's close-range mode (slot 4 of D_80114D14).
+/* State 4 of the foe's close-range mode (slot 4 of Subcity_close_range_states).
  * When fA7 is -1: the byte at +0x386 = 0x3C; if f03 is not 2 then f09 = 0 and state = 6, else f09 = 8 and state = 0. If the byte at +0xCA has mask 0x80 the byte at +0xCB = 0 (and the mask is set again in +0xCA). Then the halfword at +0x382 = 0x10, fAC = 1 and func_800322A8(rec, 1, 0). */
 void Stg_actor_close_end(StgRec *rec) {
     u8 *grp = (u8 *)rec + 0x348; /* PS1-layout */
@@ -2075,7 +2075,7 @@ void Stg_actor_hop_step(StgRec *rec) {
     s32 next_blue;
 
     blk = (u8 *)rec + 0xC4; /* PS1-layout: the block at 0xC4 (word, then flags at +6) */
-    PS1_FN(StgFn, D_80114D30[rec->state])(rec);
+    PS1_FN(StgFn, Subcity_actor_hop_handlers[rec->state])(rec);
     if (rec->f03 == 2) {
         blue = *(s8 *)((u8 *)rec + 0x66); /* PS1-layout: byte 0x66 (the low byte of f66) */
         if (blue == 0) {
