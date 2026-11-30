@@ -597,3 +597,6 @@ Stg_npc_rise_away_handlers = 0x80125170;
 Stg_leash_obj_handlers = 0x80125580;
 Stg_facing_actor_handlers = 0x8012B874;
 Stg_tile_cube_handlers = 0x801258E8;
+Stg_route_group_handlers = 0x80125A5C;
+Stg_track_actor_handlers = 0x8012B674;
+Stg_track_actor_mode_handlers = 0x8012B684;

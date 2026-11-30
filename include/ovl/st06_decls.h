@@ -301,7 +301,7 @@ extern u8 D_80125906[];
 extern u8 D_80125907[];
 extern u32 D_80125914[];
 extern StgSpawn7 D_80125924[7];
-extern u32 D_80125A5C[];
+extern u32 Stg_route_group_handlers[];
 extern u32 D_80125A6C[];
 extern u32 D_80125A74[];
 extern s16 D_80125A80[];
@@ -315,8 +315,8 @@ extern u8 D_8012B0F8[];
 extern u8 D_8012B0F9[];
 extern u32 D_8012B20C[];
 extern u32 D_8012B22C[];
-extern u32 D_8012B674[];
-extern u32 D_8012B684[];
+extern u32 Stg_track_actor_handlers[];
+extern u32 Stg_track_actor_mode_handlers[];
 /* Two tables of 4-byte rows (halfword pairs, f0F rows each; PS1-layout: D_8012B692 and D_8012B6AA are the second column of D_8012B690 and
  * D_8012B6A8, named apart because the original code addresses them as separate symbols: the index f0F * 2 walks the rows of the real table). */
 extern u16 D_8012B690[];

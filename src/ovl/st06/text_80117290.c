@@ -1373,10 +1373,10 @@ s32 Stg_select_city_hall_linked_slots(StgRec *controller) {
 }
 
 /* The per-frame step of the record whose state table starts Stg_stage_slots_create: runs the handler by f08.
- * Runs the state handler of a stage record: calls the function that the table D_80125A5C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table Stg_route_group_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void Stg_stage_slots_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80125A5C[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_route_group_handlers[obj->f08])(obj);
 }
 
 /* Creates record-pool slots for the stage and entry-point selection.
@@ -1468,7 +1468,7 @@ void Stg_group_release_members(StgRec *r) {
 }
 
 /* The route group state table selects this empty callback.
- * D_80125A5C word 3. */
+ * Stg_route_group_handlers word 3. */
 void Stg_step_route_group_state_03_idle(StgRec *unused) {}
 
 /* For i below D_80125A04[f03].count: when (i & 3) is 0, w = the word at +0x14 + (i >> 2) * 4 and D_8012BB08[i] = w, else D_8012BB08[i] = w >> ((i & 3) * 8). Unpacks the four bytes of each word into consecutive entries. */
@@ -2306,11 +2306,11 @@ void Stg_homing_shot_draw_quads(u8 *rec) {
 }
 
 /* Dispatches the track actor by its state byte f08.
- * Table D_8012B674 starts with Stg_track_actor_init.
+ * Table Stg_track_actor_handlers starts with Stg_track_actor_init.
  * Each handler receives the same record. */
 void Stg_dispatch_track_actor_state(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_8012B674[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_track_actor_handlers[obj->f08])(obj);
 }
 
 extern u32 D_8012B5F0[];
@@ -2396,7 +2396,7 @@ void Stg_track_actor_step(StgRec *rec) {
     *(Bytes8 *)((u8 *)rec + 0x5C) = *(Bytes8 *)((u8 *)rec + 0x54); /* PS1-layout */
     rec->f58 = 0;
     rec->f54 = 0;
-    PS1_FN(StgFnPA, D_8012B684[rec->f09])(rec, saved_f28);
+    PS1_FN(StgFnPA, Stg_track_actor_mode_handlers[rec->f09])(rec, saved_f28);
     ((StgMove *)rec)->pos.y = Map_ground_height((s16 *)((u8 *)rec + 0x14)); /* PS1-layout */
     Stg_track_actor_tilt_to_ground(rec, 0x100);
     mtx = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
@@ -2416,7 +2416,7 @@ void St06_defer_record_10C_free_C5B8(StgRec *rec) {
 }
 
 /* The track actor state table selects this empty callback.
- * D_8012B674 word 3. */
+ * Stg_track_actor_handlers word 3. */
 void Stg_step_track_actor_state_03_idle(StgRec *unused) {}
 
 /* Track actor step 0: takes the next cell of its track (Stg_cell_select_next) and goes to step 1 (Stg_track_actor_move). */
