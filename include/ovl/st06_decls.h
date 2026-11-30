@@ -287,7 +287,7 @@ extern u8 D_801254A4[];
 extern u32 D_8012551C[];
 extern u32 D_80125554[];
 extern u32 D_80125568[];
-extern u32 D_80125580[];
+extern u32 Stg_leash_obj_handlers[];
 extern u32 D_801255A0[];
 extern s32 D_801257A4[];
 extern s32 D_80125810[];
