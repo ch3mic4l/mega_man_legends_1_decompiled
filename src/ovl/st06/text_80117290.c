@@ -808,10 +808,10 @@ s32 St06_apply_hit_damage_mode_4(StgRec *r) {
     return 1;
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_801258DC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St06_model_byte_cycle_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St06_dispatch_model_byte_cycle(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_801258DC[obj->f08])(obj);
+    PS1_FN(StgFn, St06_model_byte_cycle_handlers[obj->f08])(obj);
 }
 
 /* The word over pos.z and pos.w = 0x1000, f1C = 0, f20 = 0x1000, f24 = 0, f28 = 0x1000, f2C/f30/f34 = 0, f00 |= 2, func_8002F9C4(r, 0), f40 = 0x02808080, f0C = f0D = 0, f08 += 1. */
@@ -1044,10 +1044,10 @@ void Stg_step_tile_cube_state_05_idle(StgRec *unused) {}
  * Stg_tile_cube_handlers word 6. */
 void Stg_step_tile_cube_state_06_idle(StgRec *unused) {}
 
-/* Runs the state handler of a stage record: calls the function that the table D_80125914 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St06_city_hall_linked_slots_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St06_dispatch_city_hall_linked_slots(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80125914[obj->f08])(obj);
+    PS1_FN(StgFn, St06_city_hall_linked_slots_handlers[obj->f08])(obj);
 }
 
 /* Switch on f09. Case 0: f09 += 1; for i = 0..6, o = Pool_take_class20_actor(); when non-NULL, e = D_80125924[i], D_8012BAAC[i] = the address of o, o f00/f02/f04/f03 = e f0..f3, the word at +8 = 0, the word at +0xC = e f4 with f0C |= 0x10, pos from e f8/fA/fC, f1C/f20/f24 = those << 16, f54 = 0, f56 = e fE, f58 = 0, and the word at +0x328 = 0 (for i == 5: D_8012BAAC[1]). Case 1: when *D_800C4C48 is nonzero, f09 += 1 and the state halfword = 0. Case 2: when *D_800C4C48 is 0, f09 = 0, the state halfword = 0 and f08 += 1. */
@@ -1146,7 +1146,7 @@ void Stg_linked_slot_create(StgRec *, s32, s32);
 
 s32 Stg_select_city_hall_linked_slots(StgRec *r);
 
-/* Runs City Hall's seven linked slots after the D_80125914 setup state. Selects slots,
+/* Runs City Hall's seven linked slots after the St06_city_hall_linked_slots_handlers setup state. Selects slots,
  * starts free slots or transfers their links on record flags, and clears or frees spent slots.
  * Once the used-slot mask at D_8012BAA0 empties, advances the dispatcher to its next state. */
 void Stg_step_city_hall_linked_slots(StgRec *rec) {

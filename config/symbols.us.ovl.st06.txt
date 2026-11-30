@@ -625,3 +625,7 @@ St06_bouncing_actor_handlers = 0x80125538;
 St06_scene_flight_actor_handlers = 0x8012587C;
 St06_scene_path_actor_mode_handlers = 0x8012525C;
 St06_moving_talk_npc_handlers = 0x80125418;
+St06_facing_talk_npc_handlers = 0x80125424;
+St06_child_scale_matrix_handlers = 0x8012B910;
+St06_model_byte_cycle_handlers = 0x801258DC;
+St06_city_hall_linked_slots_handlers = 0x80125914;

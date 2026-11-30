@@ -142,9 +142,9 @@ void St06_dispatch_moving_talk_npc(StgRec *obj) {
     PS1_FN(StgFn, St06_moving_talk_npc_handlers[obj->f08])(obj);
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_80125424 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St06_facing_talk_npc_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St06_dispatch_facing_talk_npc(StgRec *obj) {
-    PS1_FN(StgFn, D_80125424[obj->f08])(obj);
+    PS1_FN(StgFn, St06_facing_talk_npc_handlers[obj->f08])(obj);
 }
 
 /* Initialises the record: ORs 2 into f00, func_8002F9C4(record, NULL), f10 = &D_80125440, f158 = 0x01D701D7, the word at +0x15C =
