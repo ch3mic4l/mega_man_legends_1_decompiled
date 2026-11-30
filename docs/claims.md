@@ -251,8 +251,8 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane3 | m7-fnlmain10 r1 (mml-m7-fnlmain10-r1): `src/pc/functest/Actor_aim_turn_step.c` | released: verify restored aim-turn fixture memory and observers |
 | lane3 | m7-fnlmain10 r1 (mml-m7-fnlmain10-r1): `docs/hard/hard-m7-fnlmain10-variants.md` | released: retain measured C patches and linked figures |
 | lane3 | m7-fnlmain10 r1 (mml-m7-fnlmain10-r1): `docs/hard/hard-m7-fnlmain10.md` | released: record the 64-row census and merge dispositions |
-| lane3 | m7-fnlmain10 r1 (mml-m7-fnlmain10-r1): `src/main/game_8005ECE0.c` | LIVE: document final formlint measurements on menu assignments |
-| lane3 | m7-fnlmain10 r1 (mml-m7-fnlmain10-r1): `docs/hard/hard-m7-fnlmain10.md` | LIVE: record the two P19 and P2 width conflicts for merge |
+| lane3 | m7-fnlmain10 r1 (mml-m7-fnlmain10-r1): `src/main/game_8005ECE0.c` | released: document final formlint measurements on menu assignments |
+| lane3 | m7-fnlmain10 r1 (mml-m7-fnlmain10-r1): `docs/hard/hard-m7-fnlmain10.md` | released: record the two P19 and P2 width conflicts for merge |
 
 ## Coordination point: `game_80037534.c`
 
