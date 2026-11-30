@@ -35,7 +35,7 @@ void func_80031988(u8 *arg0);
 void St17_finish_entry_setup_idle(void);
 extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
-extern u32 Stg_area_handler_rows[];
+extern u32 St17_area_handler_rows[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
 void St17_step_air_battle_area_00_idle(StgRec *arg0);
@@ -4233,25 +4233,25 @@ void St17_draw_screen_flash(u8 shade) {
     addPrim(&db->ot, dm);
 }
 
-extern u32 Stg_anim_handlers[];
+extern u32 St17_anim_handlers[];
 
 /* The animation record's per-frame step: its state table holds Stg_anim_start (0) and Stg_anim_update (1).
- * Runs the state handler of a stage record: calls the function that the table Stg_anim_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St17_anim_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void Stg_anim_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, Stg_anim_handlers[obj->f08])(obj);
+    PS1_FN(StgFn, St17_anim_handlers[obj->f08])(obj);
 }
 
-extern u32 Stg_anim_scripts[]; /* the animation script addresses */
+extern u32 St17_anim_scripts[]; /* the animation script addresses */
 extern u8 D_800AD168[]; /* main's image-word table */
 s32 Stg_anim_advance(StgAnim *a);
 
-/* Sets script and entry to Stg_anim_scripts[script_id] (byte +3), entry_ticks to the byte at +2 of that
+/* Sets script and entry to St17_anim_scripts[script_id] (byte +3), entry_ticks to the byte at +2 of that
  * entry, ticks_shown to 0 and cur_image to the address D_800AD168 + 2 * (byte +0 + (byte +1 << 8))
  * of the script's first entry. Calls func_800319F4(h) when Stg_anim_advance returns nonzero; always
  * sets f08 = 1. */
 void Stg_anim_start(StgRec *h) {
-    ((StgAnim *)h)->script = ((StgAnim *)h)->entry = Stg_anim_scripts[((StgAnim *)h)->script_id];
+    ((StgAnim *)h)->script = ((StgAnim *)h)->entry = St17_anim_scripts[((StgAnim *)h)->script_id];
     ((StgAnim *)h)->entry_ticks = PS1_P(StgAnimCmd, ((StgAnim *)h)->entry)->dur;
     ((StgAnim *)h)->ticks_shown = 0;
     ((StgAnim *)h)->cur_image = PS1_A(D_800AD168) + (PS1_P(StgAnimCmd, ((StgAnim *)h)->script)->lo + ((u32)PS1_P(StgAnimCmd, ((StgAnim *)h)->script)->hi << 8)) * 2;
@@ -4276,8 +4276,8 @@ void Stg_anim_update(StgRec *obj) {
 }
 
 extern u16 D_8011C4E4[];
-extern u16 Stg_anim_palette_counts[];
-extern u16 Stg_anim_palette_fades[];
+extern u16 St17_anim_palette_counts[];
+extern u16 St17_anim_palette_fades[];
 
 /* Per-frame step of an animation slot (called by Stg_anim_update): the script number (byte +3) selects a row of three halfwords in D_8011C4E4: the index of the first
  * halfword of the slot's area in main's image-word table D_800AD168, the number of halfwords, and a blend flag. With the flag set every halfword of the image at the address
@@ -4289,8 +4289,8 @@ void Stg_anim_palette_step(StgAnim *a) {
      * ra saved at sp+40 and nothing else live in it, so the original frame is 0x10 bytes larger than the live locals need (kept for the match) */
     s32 pad[4];
     s32 base = D_8011C4E4[a->script_id * 3];
-    s32 fade = Stg_anim_palette_fades[a->script_id * 3];
-    s32 n = Stg_anim_palette_counts[a->script_id * 3];
+    s32 fade = St17_anim_palette_fades[a->script_id * 3];
+    s32 n = St17_anim_palette_counts[a->script_id * 3];
     if (fade != 0) {
         s32 i;
         for (i = 0; i < n; i++) {
@@ -4556,18 +4556,18 @@ void Stg_texture_sequence_pair7(StgRec *obj) {
 void func_80114D30(void) {}
 
 void Stg_texture_spawn_set(StgRec *arg0);
-extern u32 Stg_texture_handlers[];
+extern u32 St17_texture_handlers[];
 
 /* Per-frame step of the stage's texture animator (kind 6). With f0F == 0 (the parent) it runs Stg_texture_spawn_set, which spawns up to
  * five animator records (f0F = 1, subtype f03 = 0..4, f1C = a HED node; a NULL Pool_take_classC0_object() is skipped)
  * and then frees itself; otherwise it calls the
- * subtype's handler Stg_texture_handlers[f03], which rewrites the UV bytes of one pair of that node's sublist 0 (texture animation). */
+ * subtype's handler St17_texture_handlers[f03], which rewrites the UV bytes of one pair of that node's sublist 0 (texture animation). */
 void Stg_texture_update(ObjHdr *h) {
     if (*(s8 *)((u8 *)h + 0x0F) /* PS1-layout */ == 0) {
         Stg_texture_spawn_set((StgRec *)h);
         return;
     }
-    PS1_FN(StgFn, Stg_texture_handlers[((StgRec *)h)->f03])((StgRec *)h);
+    PS1_FN(StgFn, St17_texture_handlers[((StgRec *)h)->f03])((StgRec *)h);
 }
 
 extern u32 St17_entry_variant_states[];

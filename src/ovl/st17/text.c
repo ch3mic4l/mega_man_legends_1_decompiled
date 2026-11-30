@@ -32,28 +32,28 @@ void func_800319F4(u8 *arg0);
 void func_80031988(u8 *arg0);
 
 extern u8 D_800B5320;
-extern u8 Stg_pool_20_handler_rows[];
-extern u8 Stg_pool_40_handler_rows[];
-extern u8 Stg_pool_60_handlers[];
-extern u8 Stg_effect_kind_handlers[];
-extern u8 Stg_pool_C0_handlers[];
-extern u8 Stg_pool_E0_handlers[];
+extern u8 St17_pool_20_handler_rows[];
+extern u8 St17_pool_40_handler_rows[];
+extern u8 St17_pool_60_handlers[];
+extern u8 St17_effect_kind_handlers[];
+extern u8 St17_pool_C0_handlers[];
+extern u8 St17_pool_E0_handlers[];
 
 /* Install six stage table addresses in scratchpad 0x58..0x6C and clear D_800B5320.
  * The tables retain their address names because their contents are not identified. */
 void St17_install_scratchpad_tables(void) {
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(&Stg_pool_20_handler_rows);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(&Stg_pool_40_handler_rows);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(&Stg_pool_60_handlers);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(&Stg_effect_kind_handlers);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(&Stg_pool_C0_handlers);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(&Stg_pool_E0_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(&St17_pool_20_handler_rows);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(&St17_pool_40_handler_rows);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(&St17_pool_60_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(&St17_effect_kind_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(&St17_pool_C0_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(&St17_pool_E0_handlers);
     D_800B5320 = 0;
 }
 
 void St17_finish_entry_setup_idle(void);
-extern u32 Stg_entry_backdrop_lists[], D_8011AD1C[], D_8011AD44[], Stg_entry_environment_indices[];
-extern u8 Stg_entry_environment_records[], Stg_environment_blocks[];
+extern u32 St17_entry_backdrop_lists[], D_8011AD1C[], D_8011AD44[], St17_entry_environment_indices[];
+extern u8 St17_entry_environment_records[], St17_environment_blocks[];
 extern s8 D_800B55FE[];
 extern s8 D_800C1B61[];
 extern s8 D_800C356D[];
@@ -72,7 +72,7 @@ void Stg_entry_setup(void) {
     s32 entry;
     u32 *extra;
 
-    Backdrop_load_layers(PS1_P(u32, Stg_entry_backdrop_lists[D_800C1B61[0]]));
+    Backdrop_load_layers(PS1_P(u32, St17_entry_backdrop_lists[D_800C1B61[0]]));
     off = D_800C1B61[0] * 8;
     w = STAGE_RECT_W(off);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;
@@ -92,7 +92,7 @@ void Stg_entry_setup(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
     func_8002EA50(PS1_P(u8, D_8011AD1C[D_800C1B61[0]]), D_800C356D[0]);
     entry = D_800C1B61[0];
-    Scene_apply_environment((u8 *)&Stg_environment_blocks[Stg_entry_environment_indices[entry] * 8], &Stg_entry_environment_records[entry * 40]);
+    Scene_apply_environment((u8 *)&St17_environment_blocks[St17_entry_environment_indices[entry] * 8], &St17_entry_environment_records[entry * 40]);
     Map_overlay_select_stage_row(0);
     St17_finish_entry_setup_idle();
 }
@@ -101,13 +101,13 @@ void Stg_entry_setup(void) {
 void St17_finish_entry_setup_idle(void) {}
 
 extern s8 D_800C1B62[];
-extern u32 Stg_area_handler_rows[];
+extern u32 St17_area_handler_rows[];
 extern u8 D_800989F8[];
-/* Dispatch the stage controller through Stg_area_handler_rows using the two entry bytes,
+/* Dispatch the stage controller through St17_area_handler_rows using the two entry bytes,
  * passing D_800989F8 as the controller record. The table roles are not identified.
  * The same function as st0e's Stg_area_row_handler_run (identical asm: tools/families.py). */
 void Stg_area_row_handler_run(void) {
-    PS1_FN(StgFn, PS1_P(u32, Stg_area_handler_rows[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
+    PS1_FN(StgFn, PS1_P(u32, St17_area_handler_rows[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
 /* The air battle area table selects this empty callback.
@@ -238,7 +238,7 @@ typedef void St17Hdl(StgRec *, u8 *);
  * stores a random halfword in f32E (the first halfword after the 0x328 group's header), runs the mode handler St17_row_table_actor_states[f08] on the
  * object and its 0x328 group, starts the animation (func_800322A8, from fAC and f0C) when the byte fAC differs from fAD, else steps it
  * (func_80032488), queues the collision test (func_80051B68, kind 1) and remembers fAC in fAD. fAC is read as an unsigned byte, as the
- * original does. D_8011A778[1]: sub 1 of the type-0x0A table (entry 0x0A of Stg_pool_20_handler_rows). */
+ * original does. D_8011A778[1]: sub 1 of the type-0x0A table (entry 0x0A of St17_pool_20_handler_rows). */
 void St17_step_type_0A_sub_1_actor(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     u16 *grp; /* the 0x328 group: its first halfword f328 is the handler's second argument, grp[3] is f32E */

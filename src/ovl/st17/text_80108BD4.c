@@ -24,7 +24,7 @@ void func_80031988(u8 *arg0);
 void St17_finish_entry_setup_idle(void);
 extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
-extern u32 Stg_area_handler_rows[];
+extern u32 St17_area_handler_rows[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
 void St17_step_air_battle_area_00_idle(StgRec *arg0);
