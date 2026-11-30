@@ -108,7 +108,8 @@
 #define STAGE_STG 0x80194000
 
 /* An address outside the PS1's memory (a store there faults): Table_lookup_entry writes zero to it when its entry lookup finds nothing, a
- * deliberate crash. The native port's ps1_to_host aborts on it, which is the same loud stop. */
+ * deliberate crash. The native port's ps1_to_host aborts on it, which is the same loud stop.
+ * User 2026-11-30 FM8-R R3: no game variable lives here, so M27 does not apply. */
 #define ENTRY_NOT_FOUND_TRAP 0x87654321
 
 /* The block (inclusive last byte) of main RAM the stage main step clears with Memory_range_zero when it loads a new sound bank
