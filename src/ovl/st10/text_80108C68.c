@@ -262,7 +262,7 @@ void Stg_walker_step(StgRec *obj) {
         }
         break;
     case 10:
-        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&sub->target, obj->f56, obj->f64);
+        turn = Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&sub->target, obj->f56, obj->f64);
         obj->f56 = (obj->f56 + turn) & 0xFFF;
         if ((s16)turn == 0) {
             obj->f09 = obj->f09 + 1;

@@ -679,7 +679,7 @@ void Stg_actor_chase_player(StgRec *rec) {
     s16 heading_delta;
     s16 delta_magnitude;
 
-    new_heading = ((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&player->pos, rec->f56, 0x20)) & 0xFFF;
+    new_heading = ((u16)rec->f56 + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&player->pos, rec->f56, 0x20)) & 0xFFF;
     rec->f56 = new_heading;
     in_window = Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), (s32)new_heading, 0x400, (VECTOR *)&player->fix, (s32)D_800B5206[0], 0x800);
     if (rec->f06 & 0x80) {
@@ -732,14 +732,14 @@ void Stg_actor_chase_player(StgRec *rec) {
     }
 }
 
-/* f56 = (f56 + func_80031BEC(&pos, D_800B51C4, f56, 0x40)) & 0xFFF. When the word at +0x4F0 is nonzero and f06 has
+/* f56 = (f56 + Bearing_step_yaw(&pos, D_800B51C4, f56, 0x40)) & 0xFFF. When the word at +0x4F0 is nonzero and f06 has
  * mask 0x80: Stg_actor_start_spark_attack if rand() & 1 (then return), else Stg_actor_return_to_chase and func_8002FEA4 (then return).
  * Otherwise func_80032488, func_8002FEA4, and when fA4 is 5 or 0x13, func_8001A050(0x1B7, &pos). */
 void Stg_actor_walk_toward_player(StgRec *rec) {
     s32 hit;
     u32 kind;
 
-    rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)((u8 *)rec + 0x14), (SVECTOR *)D_800B51C4, rec->f56, 0x40)) & 0xFFF; /* PS1-layout */
+    rec->f56 = (rec->f56 + Bearing_step_yaw((SVECTOR *)((u8 *)rec + 0x14), (SVECTOR *)D_800B51C4, rec->f56, 0x40)) & 0xFFF; /* PS1-layout */
     if ((*(u32 *)((u8 *)rec + 0x4F0) != 0) && (rec->f06 & 0x80)) { /* PS1-layout */
         if (rand() & 1) {
             Stg_actor_start_spark_attack(rec);
@@ -804,11 +804,11 @@ void Stg_actor_spark_attack_run(StgRec *rec) {
     }
 }
 
-/* f56 = (f56 + func_80031BEC(&pos, D_800B51C4, f56, 0x80)) & 0xFFF. When fA7 is nonzero: func_800322A8(rec, 5,
+/* f56 = (f56 + Bearing_step_yaw(&pos, D_800B51C4, f56, 0x80)) & 0xFFF. When fA7 is nonzero: func_800322A8(rec, 5,
  * 0), state += 1 and return. Otherwise f44 = -0x600 when fA4 == 3, -0x400 when fA4 == 9, 0 when fA4 == 0xB; then
  * func_80032488 and func_8002FEA4(rec, f44, f46, f48). */
 void Stg_actor_spark_attack_backstep(StgRec *rec) {
-    rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x80)) & 0xFFF;
+    rec->f56 = (rec->f56 + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x80)) & 0xFFF;
     if (rec->fA7 != 0) {
         func_800322A8((u8 *)rec, 5, 0);
         rec->state++;
@@ -2238,12 +2238,12 @@ void Stg_dispatch_zero_or_other_state_e(StgRec *rec) {
     }
 }
 
-/* r = func_80031BEC(&pos, D_800B51C4, f56, 0x80). When (r << 16) is nonzero, f56 = (f56 + r) & 0xFFF; otherwise
+/* r = Bearing_step_yaw(&pos, D_800B51C4, f56, 0x80). When (r << 16) is nonzero, f56 = (f56 + r) & 0xFFF; otherwise
  * state += 1. */
 void Stg_leaper_turn_to_player(StgRec *rec) {
     s32 turn;
 
-    turn = func_80031BEC((SVECTOR *) &rec->pos, (SVECTOR *) D_800B51C4, rec->f56, 0x80);
+    turn = Bearing_step_yaw((SVECTOR *) &rec->pos, (SVECTOR *) D_800B51C4, rec->f56, 0x80);
     if (((u32)turn << 0x10) != 0) {
         rec->f56 = ((u16) rec->f56 + turn) & 0xFFF;
         return;

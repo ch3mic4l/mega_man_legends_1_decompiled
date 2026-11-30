@@ -1,7 +1,7 @@
 /* DATA-OK: synthetic fixtures. Family 446 (612 B, MATCHING, three copies: st09 Stg_ground_obj_mode6_set_walk_frames, st13 Stg_ground_obj_mode6_set_walk_frames,
  * st1a Stg_ground_obj_mode6_set_walk_frames; the st09 and st1a bodies changed in m7-stgunblock4 r1's formlint repair). The model is written
  * from the st09 asm with the record's asm offsets (PS1-layout), never from the C:
- *   lbu +0x03 != 0: v = func_80031BEC(rec+0x14, rec+0x398, lh +0x56, 0x100); sh (lhu +0x56 + v) & 0xFFF at +0x56.
+ *   lbu +0x03 != 0: v = Bearing_step_yaw(rec+0x14, rec+0x398, lh +0x56, 0x100); sh (lhu +0x56 + v) & 0xFFF at +0x56.
  *   lb +0xA7 >= 0: return. lbu +0x03 == 0: sh (lhu +0x34A & 0x1F) + 0x1E at +0x34C, then the tail.
  *   Else for rsin, then rcos, of lh +0x56 + 0x800: t = v * 6; t < 0: a second call, d = -((v * 6) >> 12); else a
  *   second call, d = (v * 3) >>> 11 (srl); (s16)d != 0: |lh +0x14 - lh +0x398| (rsin) or |lh +0x18 - lh +0x39C|
@@ -36,7 +36,7 @@ static void w16(u8 *p, u32 v) { u16 h = (u16)v; memcpy(p, &h, 2); }
 static u32 r16(const u8 *p) { u16 h; memcpy(&h, p, 2); return h; }
 static s32 s16at(const u8 *p) { return (s16)r16(p); }
 
-/* func_80031BEC: logged once with its arguments and the record; returns a turn step and rewrites +0x14 so the later
+/* Bearing_step_yaw: logged once with its arguments and the record; returns a turn step and rewrites +0x14 so the later
  * distance must reload it. */
 static s32 wf_turn(SVECTOR *a, SVECTOR *b, s16 base, s32 lim) {
     u8 *r = wf_ram + WF_REC;
@@ -127,10 +127,10 @@ static void run(void (*fn)(StgRec *)) {
 }
 
 void functest_st09_Stg_ground_obj_mode6_set_walk_frames(void) {
-    FtTurn *old_turn = ft_hook_func_80031BEC;
-    ft_hook_func_80031BEC = wf_turn;
+    FtTurn *old_turn = ft_hook_Bearing_step_yaw;
+    ft_hook_Bearing_step_yaw = wf_turn;
     run(st09__Stg_ground_obj_mode6_set_walk_frames);
     run(st13__Stg_ground_obj_mode6_set_walk_frames);
     run(st1a__Stg_ground_obj_mode6_set_walk_frames);
-    ft_hook_func_80031BEC = old_turn;
+    ft_hook_Bearing_step_yaw = old_turn;
 }

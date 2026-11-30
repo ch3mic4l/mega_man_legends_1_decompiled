@@ -1204,7 +1204,7 @@ void Stg_foe_step_hop_attack(StgRec *foe) {
         }
         break;
     case 2:
-        foe->f56 = (foe->f56 + func_80031BEC((SVECTOR *)&foe->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, foe->f56, 0x100)) & 0xFFF;
+        foe->f56 = (foe->f56 + Bearing_step_yaw((SVECTOR *)&foe->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, foe->f56, 0x100)) & 0xFFF;
         height_delta = foe->pos.y - (hop->f50 + func_80048E6C((u8 *)foe));
         foe->f4E = height_delta;
         func_8002FEA4((u8 *)foe, 0, D_800BBD38[hop->f04] * height_delta >> 12, 0);
@@ -1222,7 +1222,7 @@ void Stg_foe_step_hop_attack(StgRec *foe) {
         }
         break;
     case 3:
-        foe->f56 = (foe->f56 + func_80031BEC((SVECTOR *)&foe->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, foe->f56, 8)) & 0xFFF;
+        foe->f56 = (foe->f56 + Bearing_step_yaw((SVECTOR *)&foe->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, foe->f56, 8)) & 0xFFF;
         height_delta = ((PL_WORK *)D_800B51B0)->f3AA + hop->f50 - foe->pos.y; /* the Player_work cast is inline at each use, as in Stg_foe_step_spinning_rings (a PL_WORK *pl local grows the frame by 8 bytes) */
         foe->f4E = height_delta;
         func_8002FEA4((u8 *)foe, foe->f4C, (D_800BBCF8[hop->f04] * 0x400 >> 16) + height_delta, 0); /* matching form: a plain >> 6 of the table entry compiles to lhu, sll 16, sra 22; the original loads it with lh, sra 6 */
@@ -1298,7 +1298,7 @@ typedef struct {
 } StgTail440B;
 PS1_LAYOUT(StgTail440B, 0x52);
 
-/* State switch with the sub-record at +0x440. 0 sets fAC = 0xD, f66 = func_80031BEC(...) toward
+/* State switch with the sub-record at +0x440. 0 sets fAC = 0xD, f66 = Bearing_step_yaw(...) toward
  * the player, f64 and f66 = +-0x40 by its sign, and sub-record f490, f444, f448 and f493, then
  * func_8001A050(0x1DC). 1 spins f56 by f66, bobs, writes 16 halfword colours at +0x186 (stride
  * 8) from f04 & 0x1F, counts f04 down and on f04 < 0 goes to state 2 with f04 = 0xF. 2 counts
@@ -1320,7 +1320,7 @@ void Stg_foe_step_fade_reappear(StgRec *foe) {
     case 0:
         foe->state++;
         foe->fAC = 0xD;
-        foe->f66 = func_80031BEC((SVECTOR *)&foe->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, foe->f56, 0x800);
+        foe->f66 = Bearing_step_yaw((SVECTOR *)&foe->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, foe->f56, 0x800);
         value = 0x40;
         if (foe->f66 < 0) {
             value = -0x40;
@@ -1466,7 +1466,7 @@ void Stg_foe_step_spinning_rings(StgRec *record) {
         }
         break;
     case 1:
-        record->f56 = (record->f56 + func_80031BEC((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56, 0x80)) & 0xFFF;
+        record->f56 = (record->f56 + Bearing_step_yaw((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56, 0x80)) & 0xFFF;
         height_delta = ((PL_WORK *)D_800B51B0)->f3AA + work->f50 - record->pos.y;
         record->f4E = height_delta;
         func_8002FEA4((u8 *)record, 0, (D_800BBCF8[work->f04] * 0x400 >> 16) + height_delta, 0); /* matching form: a plain >> 6 of the table entry compiles to lhu, sll 16, sra 22; the original loads it with lh, sra 6 */
@@ -1578,7 +1578,7 @@ void Stg_foe_step_spin_and_fade(StgRec *record) {
         if (work->f04 < 0) {
             record->fAC = 0xD;
             record->state += 1;
-            record->f66 = func_80031BEC((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56, 0x800);
+            record->f66 = Bearing_step_yaw((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56, 0x800);
             step_value = 0x40;
             if (record->f66 < 0) {
                 step_value = -0x40;
@@ -1647,7 +1647,7 @@ void Stg_foe_step_spin_and_fade(StgRec *record) {
             work->f50 = -0x100;
             record->f56 = Bearing_between_svec((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos) & 0xFFF;
             record->f0F |= 4;
-            record->f66 = func_80031BEC((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56, 0x800);
+            record->f66 = Bearing_step_yaw((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56, 0x800);
             step_value = 0x80;
             if (record->f66 < 0) {
                 step_value = -0x80;
@@ -1761,7 +1761,7 @@ void Stg_foe_step_drop_to_ground(StgRec *obj) {
             Position_add_rotated_offset((s16 *)&tail->f38, (s32 *)&tail->f40, Bearing_between_svec((SVECTOR *)&tail->f38, (SVECTOR *)D_800B51C4) & 0xFFF, (Math_horizontal_distance((s16 *)&tail->f38, D_800B51C4) - 0x100) * 0x10, 0, 0);
         }
         obj_pos = &obj->pos;
-        obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)obj_pos, (SVECTOR *)&tail->f38, obj->f56, 0x800)) & 0xFFF;
+        obj->f56 = (obj->f56 + Bearing_step_yaw((SVECTOR *)obj_pos, (SVECTOR *)&tail->f38, obj->f56, 0x800)) & 0xFFF;
         obj->f4C = Math_horizontal_distance((s16 *)obj_pos, (s16 *)&tail->f38) / (tail->f04 + 2);
         func_8001A050(0x1D5, obj_pos);
         break;
@@ -1890,7 +1890,7 @@ void Stg_foe_step_sequential_rings(StgRec *record) {
         if (record->f66 < 0x80) {
             record->f66 += 0x10;
         }
-        record->f56 = (record->f56 + func_80031BEC((SVECTOR *)((u8 *)record + 0x1A8), (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56, record->f66)) & 0xFFF; /* PS1-layout */
+        record->f56 = (record->f56 + Bearing_step_yaw((SVECTOR *)((u8 *)record + 0x1A8), (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56, record->f66)) & 0xFFF; /* PS1-layout */
         if (work->f06 == 0) {
             Stg_draw_radial_bands(record, 0);
             work->f72 += 1;
@@ -1909,7 +1909,7 @@ void Stg_foe_step_sequential_rings(StgRec *record) {
         if (record->f66 < 0x80) {
             record->f66 += 0x10;
         }
-        record->f56 = (record->f56 + func_80031BEC((SVECTOR *)((u8 *)record + 0x1A8), (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56, record->f66)) & 0xFFF; /* PS1-layout */
+        record->f56 = (record->f56 + Bearing_step_yaw((SVECTOR *)((u8 *)record + 0x1A8), (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56, record->f66)) & 0xFFF; /* PS1-layout */
         if ((s8)work->f72 < 0) {
             Stg_draw_radial_bands(record, 0);
             work->f72 -= 4;
@@ -1942,7 +1942,7 @@ void Stg_foe_step_sequential_rings(StgRec *record) {
         if (record->f66 < 0x80) {
             record->f66 += 0x10;
         }
-        record->f56 = (record->f56 + func_80031BEC((SVECTOR *)((u8 *)record + 0x1D0), (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56, record->f66)) & 0xFFF; /* PS1-layout */
+        record->f56 = (record->f56 + Bearing_step_yaw((SVECTOR *)((u8 *)record + 0x1D0), (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56, record->f66)) & 0xFFF; /* PS1-layout */
         Stg_draw_radial_bands(record, 1);
         work->f73 += 1;
         if (work->f04 == 0) {
@@ -1958,7 +1958,7 @@ void Stg_foe_step_sequential_rings(StgRec *record) {
         if (record->f66 < 0x80) {
             record->f66 += 0x10;
         }
-        record->f56 = (record->f56 + func_80031BEC((SVECTOR *)((u8 *)record + 0x1D0), (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56, record->f66)) & 0xFFF; /* PS1-layout */
+        record->f56 = (record->f56 + Bearing_step_yaw((SVECTOR *)((u8 *)record + 0x1D0), (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56, record->f66)) & 0xFFF; /* PS1-layout */
         if ((s8)work->f73 < 0) {
             Stg_draw_radial_bands(record, 1);
             work->f73 -= 4;

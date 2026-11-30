@@ -7,14 +7,14 @@
  *   halfword +0xE0 += (s16)+0x46 >> 4; if (s16)+0xE2 < (s16)+0xE0: +0xE0 = +0xE2 and +0x46 = 0.
  *   word +0x20 = ((s16)+0xDE + (s16)+0xE0) << 16, then += rsin((s16)+0xDC) * 0x190.
  *   halfword +0x56 = (+0x56 + 0x14) & 0xFFF.
- *   halfword +0x66 = (+0x66 + func_80031BEC(rec + 0x14, D_800B51B0 + 0x14, (s16)+0x66, 0x20)) & 0xFFF.
+ *   halfword +0x66 = (+0x66 + Bearing_step_yaw(rec + 0x14, D_800B51B0 + 0x14, (s16)+0x66, 0x20)) & 0xFFF.
  *   halfword +0x44 += 5; if (s16)+0x44 > 0xA0: +0x44 = 0xA0.
  *   Position_add_rotated_offset(rec + 0x14, rec + 0x1C, (s16)+0x66, (s16)+0x44, 0, 0).
  *   hit = func_8004B414(rec). hit != 0: Map_reflect_collision_heading(rec + 0x66, hit) (a real function, mirrored in the model); return.
  *   else h = (u16)func_80048E6C(rec); h == +0xDE: return. d = (s16)(h - +0xDE); |d| >= 0xB: +0xDE += 0xA (d > 0) or -= 0xA (d < 0), else +0xDE = h;
  *   word +0x20 recomputed as above; func_80030150(rec + 0x1C, rec + 0x14).
  *
- * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram, the callees as **recording doubles** (wraps.h: ft_hook_func_80031BEC, _8002FFC4, _8004B414, _80048E6C by their
+ * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram, the callees as **recording doubles** (wraps.h: ft_hook_Bearing_step_yaw, _8002FFC4, _8004B414, _80048E6C by their
  * own hooks, func_80030150 and the overlay's callee through ft_gen_hook); one log record per call (callee, arguments with pointers as RAM offsets, a snapshot of the record at the call). The C's
  * call log and the whole of ps1ram afterwards equal the model's. rsin is the real one on both sides. (2) By construction (independent of the model): the call sequence, the counters, the
  * angle fields, the invariant word +0x20 = (+0xDE + +0xE0) << 16 + rsin(+0xDC) * 0x190 on every path. Model-only controls (each must differ from the asm model on at least three cases):
@@ -277,13 +277,13 @@ static int run_case(const char *what, const char *fn, StepFn *step, int kind, u3
     clog.n = 0;
     curlog = &clog;
     cb_kind = kind;
-    ft_hook_func_80031BEC = h_turn;
+    ft_hook_Bearing_step_yaw = h_turn;
     ft_hook_Position_add_rotated_offset = h_move;
     ft_hook_func_8004B414 = h_probe;
     ft_hook_func_80048E6C = h_ang;
     ft_gen_hook = h_gen;
     step((StgRec *)(ps1ram + REC));
-    ft_hook_func_80031BEC = NULL;
+    ft_hook_Bearing_step_yaw = NULL;
     ft_hook_Position_add_rotated_offset = NULL;
     ft_hook_func_8004B414 = NULL;
     ft_hook_func_80048E6C = NULL;
@@ -378,7 +378,7 @@ void functest_st03_Stg_hoverer_chase_player(void) {
             fprintf(stderr, "st03 Stg_hoverer_chase_player: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
-    FT_CHECK(ft_hook_func_80031BEC == NULL && ft_hook_Position_add_rotated_offset == NULL && ft_gen_hook == NULL);
+    FT_CHECK(ft_hook_Bearing_step_yaw == NULL && ft_hook_Position_add_rotated_offset == NULL && ft_gen_hook == NULL);
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);
     memcpy(g_scratch, old_scr, PS1_SCRATCH_SIZE);
     free(old_ram);
@@ -402,7 +402,7 @@ static void run_copy(const char *fn, StepFn *step, int kind, u32 base, u32 mul) 
         snprintf(name, sizeof name, "case %u", i);
         FT_CHECK(run_case(name, fn, step, kind, base + i * mul, i, NULL));
     }
-    FT_CHECK(ft_hook_func_80031BEC == NULL && ft_hook_Position_add_rotated_offset == NULL && ft_gen_hook == NULL);
+    FT_CHECK(ft_hook_Bearing_step_yaw == NULL && ft_hook_Position_add_rotated_offset == NULL && ft_gen_hook == NULL);
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);
     memcpy(g_scratch, old_scr, PS1_SCRATCH_SIZE);
     free(old_ram);

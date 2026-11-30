@@ -3,7 +3,7 @@
  * steps to 1 and falls through. Steps 1, 3, 4 call Sce_flag_test(0x609) and, when it is nonzero, Sce_flag_clear(0x609); the state
  * byte is read again AFTER that call (lbu 0xA) and stored +1. Step 1 also sets fAC = 0x14 and the halfword +0x34C (sub +4) = 0x46,
  * step 3 fAC = 0x11 and f56 = 0x800, step 4 fAC = 1. Step 2 tests the signed byte fA7 < 0 (fAC = 0x15). Step 5 calls
- * func_80031BEC(rec + 0x14, D_8011709C, (s16)f56, 0x40), re-reads f56 after it, stores (f56 + r) & 0xFFF, and only when the low
+ * Bearing_step_yaw(rec + 0x14, D_8011709C, (s16)f56, 0x40), re-reads f56 after it, stores (f56 + r) & 0xFFF, and only when the low
  * halfword of r is zero (sll 16; bnez) calls func_8001DA8C(0x607) and, re-reading the state, sets fAC = 0x11 and state + 1.
  * The doubles log their arguments and change the state byte / f56, so the re-reads and the call order are observable. */
 #include "functest.h"
@@ -88,7 +88,7 @@ void functest_st03_Stg_forest_script_turn_on_cue(void) {
     unsigned st, fl, a7, t, f, flaw, kills[3] = {0}, cases = 0;
     FtGenHook *old_gen = ft_gen_hook;
     memcpy(saved, ps1ram, sizeof saved);
-    ft_hook_Sce_flag_test = flag_double; ft_hook_func_80031BEC = turn_double; ft_gen_hook = gen;
+    ft_hook_Sce_flag_test = flag_double; ft_hook_Bearing_step_yaw = turn_double; ft_gen_hook = gen;
     for (st = 0; st < 8; ++st) for (fl = 0; fl < 2; ++fl) for (a7 = 0; a7 < 4; ++a7)
     for (t = 0; t < 5; ++t) for (f = 0; f < 2; ++f) {
         unsigned i;
@@ -112,7 +112,7 @@ void functest_st03_Stg_forest_script_turn_on_cue(void) {
         ++cases;
     }
     FT_CHECK(cases == 640 && kills[1] > 0 && kills[2] > 0);
-    ft_hook_Sce_flag_test = NULL; ft_hook_func_80031BEC = NULL; ft_gen_hook = old_gen;
+    ft_hook_Sce_flag_test = NULL; ft_hook_Bearing_step_yaw = NULL; ft_gen_hook = old_gen;
     FT_CHECK(memcmp(ps1ram, saved, REC) == 0 && memcmp(ps1ram + REC + WIN, saved + REC + WIN, PS1_RAM_SIZE - REC - WIN) == 0);
     memcpy(ps1ram, saved, sizeof saved);
 }

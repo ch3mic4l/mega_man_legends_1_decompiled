@@ -106,9 +106,9 @@ static void fc_run(void (*model)(unsigned char *), void (*step)(void)) {
         memcpy(want, ps1ram, PS1_RAM_SIZE);
         fc_begin(want, want_scratch, &fc_expected); model(want);
         fc_begin(ps1ram, g_scratch, &fc_actual);
-        ft_gen_hook = fc_gen; ft_hook_func_80031BEC = fc_turn;
+        ft_gen_hook = fc_gen; ft_hook_Bearing_step_yaw = fc_turn;
         step();
-        ft_gen_hook = NULL; ft_hook_func_80031BEC = NULL;
+        ft_gen_hook = NULL; ft_hook_Bearing_step_yaw = NULL;
         FT_CHECK(memcmp(ps1ram, want, PS1_RAM_SIZE) == 0);
         FT_CHECK(memcmp(&fc_actual, &fc_expected, sizeof fc_actual) == 0);
         FT_CHECK(memcmp(g_scratch, want_scratch, sizeof want_scratch) == 0);

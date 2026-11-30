@@ -44,7 +44,7 @@ then restored with `git checkout`). Nothing from these attempts is committed.
   uses `s0` (cc1 propagates the call's `move a0,s0` into them; the target's argument move is scheduled before the loads yet its loads still
   name `s0`). The permuter (7 + 8 min) found nothing better than the start. Left as ASM.
 - **236 B x 6, st09 `func_8010C8BC` (with st0e `func_801040F4`, st13 `func_8010E30C`, st14 `func_8010AA10`, ...).** The colour fade: `f56` turn
-  (`func_80031BEC`), `fA7 == -1` clears `state`, `f15E` packed from the bytes 0x64/0x65/0x66, `b66 += 1`, `f15E |= ~0x7FFF`, and when
+  (`Bearing_step_yaw`), `fA7 == -1` clears `state`, `f15E` packed from the bytes 0x64/0x65/0x66, `b66 += 1`, `f15E |= ~0x7FFF`, and when
   `(s8)b66 >= 0x10` clamp it to 0x10 and step the other two by 4 (the byte views follow st09's `func_8010CAB4`). Best form: 30 differing lines,
   240 vs 236 B (score 1407; 1647 with a `u16` temp). The target loads byte 0x66 twice before the `f15E` store (once for the OR, once for the
   increment), ORs `-0x8000` from a register and loads byte 0x64 signed (`lb`) once; cc1 reads 0x66 once up front and again after the store, uses

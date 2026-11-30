@@ -34,7 +34,7 @@ void St06_step_talk_npc_message_13(StgRec *actor) {
         }
         break;
     case 2:
-        turn = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&pl->pos, actor->f56, actor->f64);
+        turn = Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)&pl->pos, actor->f56, actor->f64);
         actor->f56 = (actor->f56 + turn) & 0xFFF;
         if (((u32)turn << 0x10) == 0) {
             if (func_8003A13C() == 0) {
@@ -89,7 +89,7 @@ void St06_talk_npc_13_setup(StgRec *r) {
 extern s32 D_8012BA78[4];
 
 /* State 1 of St06_step_talk_npc_message_13: Stg_talk_npc_wait_select with fBD bit 0x80 (not 0x40); St06_talk_npc_14_wait_select is the same function. */
-/* Returns 1 when D_800B5334 equals this record's address, else 0. On a hit: f64 = |func_80031BEC(pos, Player_work pos, f56, 0x800)| >> 3,
+/* Returns 1 when D_800B5334 equals this record's address, else 0. On a hit: f64 = |Bearing_step_yaw(pos, Player_work pos, f56, 0x800)| >> 3,
  * Player_work f184 = 0, Player_work f00 &= 0xFD, Player_work fBD |= 0x80, D_8012BA78 = (f180[0].vx, f180[0].vy - 0x20, f180[0].vz),
  * Camera_move_start_scene_hold(D_8012BA78, 0x100, Bearing_between_svec(Player_work pos, pos) + 0x800, D_800A396C). */
 s32 St06_talk_npc_13_wait_select(StgRec *r) {
@@ -101,10 +101,10 @@ s32 St06_talk_npc_13_wait_select(StgRec *r) {
         SVECTOR *plpos = (SVECTOR *)&pl->pos;
 
         /* Matching form: the bearing call is repeated in each arm, as in the original; the sign test is not cached. */
-        if ((s16)func_80031BEC(pos, plpos, r->f56, 0x800) < 0) {
-            turn = (u32)-(s16)func_80031BEC(pos, plpos, r->f56, 0x800) >> 3;
+        if ((s16)Bearing_step_yaw(pos, plpos, r->f56, 0x800) < 0) {
+            turn = (u32)-(s16)Bearing_step_yaw(pos, plpos, r->f56, 0x800) >> 3;
         } else {
-            turn = (s16)func_80031BEC(pos, plpos, r->f56, 0x800) >> 3; /* matching: the (s16) casts of the turn (without them 6 differing lines, 304 -> 300 B) */
+            turn = (s16)Bearing_step_yaw(pos, plpos, r->f56, 0x800) >> 3; /* matching: the (s16) casts of the turn (without them 6 differing lines, 304 -> 300 B) */
         }
         r->f64 = turn;
         pl->f184 = 0;

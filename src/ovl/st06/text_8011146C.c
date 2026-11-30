@@ -502,7 +502,7 @@ void Stg_anim_8_on_window_flag(StgRec *r) {
     }
 }
 
-/* State 0: state = 1, fAC = 0, f64 = 0x20, then as state 1; states 2 and up return. State 1: t = func_80031BEC(pos, &D_801253AC,
+/* State 0: state = 1, fAC = 0, f64 = 0x20, then as state 1; states 2 and up return. State 1: t = Bearing_step_yaw(pos, &D_801253AC,
  * (f56 + f352) & 0xFFF, f64); f352 = (f352 + t) & 0xFFF; once the low halfword of t is 0: fAC = 0, state += 1, func_8001DA8C(0x609). */
 void St06_step_turn_to_point_flag_609(StgRec *r) {
     s32 t;
@@ -524,7 +524,7 @@ void St06_step_turn_to_point_flag_609(StgRec *r) {
         r->f64 = 0x20;
     }
     base = (s32)r->f56 + (s16)r->f352;
-    t = func_80031BEC((SVECTOR *)&r->pos, &D_801253AC, base & 0xFFF, r->f64);
+    t = Bearing_step_yaw((SVECTOR *)&r->pos, &D_801253AC, base & 0xFFF, r->f64);
     r->f352 = (r->f352 + t) & 0xFFF;
     if ((s32)((u32)t << 16) == 0) {
         r->fAC = 0;
@@ -562,7 +562,7 @@ void St06_step_actor_walk_to_flag_608(StgRec *actor) {
     if (actor->fA6 != 0) {
         Sound_queue_command(0xD7, 0, 0);
     }
-    actor->f56 = (actor->f56 + func_80031BEC((SVECTOR *)&((StgMove *)actor)->pos, (SVECTOR *)((u8 *)D_8012539C + actor->f0D * 8), actor->f56, actor->f64)) & 0xFFF;
+    actor->f56 = (actor->f56 + Bearing_step_yaw((SVECTOR *)&((StgMove *)actor)->pos, (SVECTOR *)((u8 *)D_8012539C + actor->f0D * 8), actor->f56, actor->f64)) & 0xFFF;
     func_8002FEA4((u8 *)actor, actor->f44, actor->f46, actor->f48);
     waypoint_offset = actor->f0D * 8;
     dx = ((StgMove *)actor)->pos.x - *(s16 *)((u8 *)D_8012539C + waypoint_offset);
@@ -641,7 +641,7 @@ void Stg_step_scene_dialog_actor(StgRec *actor, s32 param) {
         break;
     case 3:
         if (scene[9] == 1) { /* PS1-layout: scene byte +9 */
-            actor->f56 = ((u16)actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, actor->f64)) & 0xFFF;
+            actor->f56 = ((u16)actor->f56 + Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, actor->f64)) & 0xFFF;
         } else {
             actor->f08 = actor->f08 + 1;
         }
@@ -660,7 +660,7 @@ void Stg_step_scene_dialog_actor(StgRec *actor, s32 param) {
         }
         break;
     case 6:
-        turn = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, actor->f64);
+        turn = Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, actor->f64);
         actor->f56 = ((u16)actor->f56 + turn) & 0xFFF;
         if ((s16)turn == 0 && func_8003A13C() == 0) {
             func_80053A08(0, 0x30);
@@ -675,7 +675,7 @@ void Stg_step_scene_dialog_actor(StgRec *actor, s32 param) {
                 actor->f08 = 0xA;
                 break;
             }
-            turn = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, actor->f64);
+            turn = Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, actor->f64);
             actor->f56 = ((u16)actor->f56 + turn) & 0xFFF;
             if ((s16)turn == 0 && func_8003A13C() == 0) {
                 func_80053A08(0, 0x31);
@@ -703,7 +703,7 @@ void Stg_step_scene_dialog_actor(StgRec *actor, s32 param) {
 s32 Stg_talk_npc_wait_select_c(StgRec *);
 
 /* Per-frame handler, a switch on f08; ends with func_80051B68(record, 1, -1, 0). 0: St06_init_dialog_npc_on_floor(record), f08 += 1. 1: when
- * Stg_talk_npc_wait_select_c(record) is non-zero: f08 += 1. 2: turns f56 towards Player_work pos (func_80031BEC, & 0xFFF); once the result is 0
+ * Stg_talk_npc_wait_select_c(record) is non-zero: f08 += 1. 2: turns f56 towards Player_work pos (Bearing_step_yaw, & 0xFFF); once the result is 0
  * and func_8003A13C() is 0: func_80053A08(0, 0x49), func_800322A8(record, 8, 0), f09 = 0, f08 += 1. 3: when D_80098A58 has no mask
  * 0x08000000: Camera_move_end_scene_restore(), f08 += 1. 4: when func_8003A13C() is 0: Player_work fBD &= 0xBF, Player_work f00
  * |= 2, f08 = 1. */
@@ -722,7 +722,7 @@ void St06_step_talk_npc_message_49(StgRec *r, s32 param2) {
         }
         break;
     case 2:
-        n = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->f64);
+        n = Bearing_step_yaw((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->f64);
         r->f56 = ((u16)r->f56 + n) & 0xFFF;
         if ((s16)n == 0 && func_8003A13C() == 0) {
             func_80053A08(0, 0x49);
@@ -792,8 +792,8 @@ s32 Stg_talk_npc_wait_select_c(StgRec *r) {
         pos = (SVECTOR *)&r->pos;
         ppos = (SVECTOR *)&pl->pos;
         /* |angle| >> 3: the call is repeated in the condition and in each arm (no shared temporary) */
-        r->f64 = ((s16)func_80031BEC(pos, ppos, r->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC(pos, ppos, r->f56, 0x800) >> 3)
-                                                                     : ((s16)func_80031BEC(pos, ppos, r->f56, 0x800) >> 3);
+        r->f64 = ((s16)Bearing_step_yaw(pos, ppos, r->f56, 0x800) < 0) ? ((u32)-(s16)Bearing_step_yaw(pos, ppos, r->f56, 0x800) >> 3)
+                                                                     : ((s16)Bearing_step_yaw(pos, ppos, r->f56, 0x800) >> 3);
         pl->f184 = 0;
         pl->f00 &= 0xFD;
         pl->fBD |= 0x40;

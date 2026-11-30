@@ -269,7 +269,7 @@ void Stg_step_north_gate_camera(StgRec *actor) {
         *(s32 *)(camera + 0x44) = 0x01800000; /* PS1-layout */
         *(s32 *)(camera + 0x40) = 0; /* PS1-layout */
         *(s32 *)(camera + 0x48) = 0x02000000; /* PS1-layout */
-        heading_delta = func_80031BEC((SVECTOR *)&player->pos, (SVECTOR *)&actor->pos, player->rot.y, 0x800);
+        heading_delta = Bearing_step_yaw((SVECTOR *)&player->pos, (SVECTOR *)&actor->pos, player->rot.y, 0x800);
         player->f448 = 0x30;
         player->savedRot.y = (player->savedRot.y + heading_delta) & 0xFFF;
         actor->f08 = actor->f08 + 1;
@@ -302,7 +302,7 @@ void Stg_step_north_gate_camera(StgRec *actor) {
         }
         break;
     case 25:
-        heading_delta = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)((u8 *)actor + 0xC4), actor->f56, actor->f64); /* PS1-layout */
+        heading_delta = Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)((u8 *)actor + 0xC4), actor->f56, actor->f64); /* PS1-layout */
         actor->f56 = (actor->f56 + heading_delta) & 0xFFF;
         /* NEEDED (formlint): removing (s16) changes 36 lines, 912 -> 908 B. */
         if ((s16)heading_delta == 0) {
@@ -675,7 +675,7 @@ void Stg_step_waypoint_box_tour(StgRec *actor) {
         actor->f380 = D_8010CA7E[*waypoint_index * 4] + ((s16)D_8010CA82[*waypoint_index * 4] >> 1);
         *(s16 *)((u8 *)tour + 8) = 0; /* PS1-layout */
     case 1:
-        actor->f56 = (actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)((u8 *)tour + 0x34), actor->f56, 8)) & 0xFFF; /* PS1-layout */
+        actor->f56 = (actor->f56 + Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)((u8 *)tour + 0x34), actor->f56, 8)) & 0xFFF; /* PS1-layout */
         func_8002FEA4((u8 *)actor, actor->f44, 0, 0);
         collision = func_8004B414((u8 *)actor);
         ground_height = func_80048E6C((u8 *)actor);
@@ -876,11 +876,11 @@ void St04_step_face_player_message(StgRec *obj) {
     case 0:
         obj->state = 1;
         obj->fAC = 1;
-        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, 0x800);
+        turn = Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, 0x800);
         if (turn < 0) {
-            turn = -func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, 0x800);
+            turn = -Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, 0x800);
         } else {
-            turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, 0x800);
+            turn = Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, 0x800);
         }
         obj->f64 = (u32)turn >> 3;
         tail->f3E = 0;
@@ -902,7 +902,7 @@ void St04_step_face_player_message(StgRec *obj) {
         if (D_800A395A[0] != 0) {
             D_800A395A[0] = D_800A395A[0] - 1;
         }
-        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, obj->f64);
+        turn = Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, obj->f64);
         obj->f56 = (u16)obj->f56 + turn;
         obj->f56 &= 0xFFF;
         if ((s16)turn == 0) {
@@ -970,10 +970,10 @@ void Stg_step_face_tour_waypoint(StgRec *obj) {
         pos = (SVECTOR *)&obj->pos;
         target = (SVECTOR *)((u8 *)tail + 0x34); /* PS1-layout */
         /* |remaining_turn|: the call is repeated in each arm, as in the original (a shared call folds differently) */
-        if (func_80031BEC(pos, target, obj->f56, 0x800) < 0) {
-            remaining_turn = -func_80031BEC(pos, target, obj->f56, 0x800);
+        if (Bearing_step_yaw(pos, target, obj->f56, 0x800) < 0) {
+            remaining_turn = -Bearing_step_yaw(pos, target, obj->f56, 0x800);
         } else {
-            remaining_turn = func_80031BEC(pos, target, obj->f56, 0x800);
+            remaining_turn = Bearing_step_yaw(pos, target, obj->f56, 0x800);
         }
         obj->f64 = (u32)remaining_turn >> 3;
         tail->f4 = 8;
@@ -983,7 +983,7 @@ void Stg_step_face_tour_waypoint(StgRec *obj) {
         if (tail->f4 <= 0) {
             tail->flags |= 1;
         }
-        obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)((u8 *)tail + 0x34), obj->f56, obj->f64)) & 0xFFF; /* PS1-layout */
+        obj->f56 = (obj->f56 + Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)((u8 *)tail + 0x34), obj->f56, obj->f64)) & 0xFFF; /* PS1-layout */
         break;
     }
 }
@@ -1139,7 +1139,7 @@ void Stg_step_north_gate_tutorial_actor(StgRec *obj) {
         break;
     case 24:
         if (Sce_flag_test(0x20U) != 0) {
-            turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)((u8 *)obj + 0xC4), obj->f56, obj->f64); /* PS1-layout */
+            turn = Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)((u8 *)obj + 0xC4), obj->f56, obj->f64); /* PS1-layout */
             obj->f56 = (obj->f56 + turn) & 0xFFF;
             /* NEEDED (formlint): cast `(s16)` removed (expression): 31 differing lines, size 660 -> 656 B. */
             if ((s16)turn == 0) {
@@ -1345,7 +1345,7 @@ extern StgPos D_80111D80[1];
 extern u8 D_80111D88;
 
 /* Follows a waypoint route (one of two tables, by f0F mask 0x40): steers toward the current point's centre
- * (func_80031BEC), speeds up far from it and slows near it, steps to the next point inside its rectangle and sets the
+ * (Bearing_step_yaw), speeds up far from it and slows near it, steps to the next point inside its rectangle and sets the
  * done flag (mask 0x01 at +0xBC) and stops at the last one; every fourth frame up to 4 trail effects. Also in st03, st06. */
 void Stg_follow_waypoint_route(StgRec *r) {
     St04Blk *blk = (St04Blk *)((u8 *)r + 0xBC); /* PS1-layout */
@@ -1384,7 +1384,7 @@ void Stg_follow_waypoint_route(StgRec *r) {
         D_80111D78[0].vx = box->x;
         D_80111D78[0].vy = 0;
         D_80111D78[0].vz = box->z;
-        turn = func_80031BEC((SVECTOR *)&r->pos, D_80111D78, r->f56, 0x20);
+        turn = Bearing_step_yaw((SVECTOR *)&r->pos, D_80111D78, r->f56, 0x20);
         r->f48 = turn * 4;
         r->f58 = ((u32)turn << 0x13) >> 0x14;
         r->f56 = (r->f56 + turn) & 0xFFF;

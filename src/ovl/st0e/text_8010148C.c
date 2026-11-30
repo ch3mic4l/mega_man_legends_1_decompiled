@@ -810,7 +810,7 @@ void Stg_actor_variant_step(StgRec *rec) {
                     if (Bearing_in_opposed_windows_vec((VECTOR *)&((StgMove *)rec)->fix, rec->f56, 0x400, (VECTOR *)&pl->fix, pl->rot.y, 0x400) == 0 && rec->f09 != 8) {
                         rec->f09 = 6;
                         rec->state = 4;
-                        func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, rec->f382);
+                        Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, rec->f382);
                         rec->fAC = 0xD;
                         func_800322A8((u8 *)rec, 0xD, 0);
                     }
@@ -1142,7 +1142,7 @@ void Stg_actor_patrol_turn_back(StgRec *r) {
     r->f56 = (u16)r->f56 & 0xFFF;
 }
 
-/* Turns f56 toward the player position D_800B51C4 (func_80031BEC, with f382) and moves by f44 (func_8002FEA4). When f03 is 2, f09 is 0 and
+/* Turns f56 toward the player position D_800B51C4 (Bearing_step_yaw, with f382) and moves by f44 (func_8002FEA4). When f03 is 2, f09 is 0 and
  * the state is 6 (the word at +0x08 masked 0xFFFF00) it does so for up to 0xB4 calls, counting in fCB, then clears the counter and the
  * state, sets f09 to 1 and clears mask 0x80 of fCA. Called by Stg_actor_update_fade. Family F301: st09 Stg_chase_player_timed, st0e Stg_chase_player_timed,
  * st14 Stg_chase_player_timed, st1d Stg_chase_player_timed_b and func_8010E278. */
@@ -1153,7 +1153,7 @@ void Stg_chase_player_timed(StgRec *rec) {
 
     if (rec->f03 == 2 && (PS1_GET_BYTE_QUAD_WORD(rec->f08, rec->f09, rec->state, rec->f0B) & 0xFFFF00) == 0x60000) {
         if (rec->fCB < 0xB4U) {
-            rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, rec->f382)) & 0xFFF;
+            rec->f56 = (rec->f56 + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, rec->f382)) & 0xFFF;
             func_8002FEA4((u8 *)rec, (s32)rec->f44, 0, 0);
             rec->fCB++;
             return;
@@ -1164,7 +1164,7 @@ void Stg_chase_player_timed(StgRec *rec) {
         rec->fCA &= 0x7F;
         return;
     }
-    rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, tail->u38.h.f382)) & 0xFFF;
+    rec->f56 = (rec->f56 + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, tail->u38.h.f382)) & 0xFFF;
     func_8002FEA4((u8 *)rec, (s32)rec->f44, 0, 0);
 }
 
@@ -1228,7 +1228,7 @@ void Stg_actor_approach_start(StgRec *rec) {
     rec->f387 = 1;
 }
 
-/* f387 = 1. While f385 is non-zero it decrements and f56 = (f56 + func_80031BEC(&pos, &player pos, f56, 0x80)) & 0xFFF; returns.
+/* f387 = 1. While f385 is non-zero it decrements and f56 = (f56 + Bearing_step_yaw(&pos, &player pos, f56, 0x80)) & 0xFFF; returns.
  * At 0: fAC = 2; func_800322A8(rec, 2, 0); when f03 is 2: f387 = 7 and the bytes at 0x64, 0x65 and 0x66 = 0. Then f44 = 0x1E0; state = 2; f382 = 0x10. */
 void Stg_actor_approach_aim(StgRec *rec) {
     s8 t;
@@ -1237,7 +1237,7 @@ void Stg_actor_approach_aim(StgRec *rec) {
     t = rec->f385;
     if (t != 0) {
         rec->f385 = --t;
-        rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, rec->f56, 0x80)) & 0xFFF;
+        rec->f56 = (rec->f56 + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, rec->f56, 0x80)) & 0xFFF;
         return;
     }
     rec->fAC = 2;
@@ -1385,13 +1385,13 @@ void Stg_dispatch_state(StgRec *obj) {
 }
 
 /* State 0 of the foe's close-range mode (slot 0 of D_8011035C).
- * step = func_80031BEC(&pos, &player pos, f56, f382); f56 = (f56 + step) & 0xFFF. When the s16 step is 0: fAC = 3, fCA |= 2, func_800322A8(rec, 3, 0), state = 1, the s16 at 0xC8 = byte 0xB of the record D_80098844[f02] points to. */
+ * step = Bearing_step_yaw(&pos, &player pos, f56, f382); f56 = (f56 + step) & 0xFFF. When the s16 step is 0: fAC = 3, fCA |= 2, func_800322A8(rec, 3, 0), state = 1, the s16 at 0xC8 = byte 0xB of the record D_80098844[f02] points to. */
 void Stg_actor_close_face_player(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 step;
     s32 model;
 
-    step = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, rec->f382);
+    step = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, rec->f382);
     rec->f56 = (rec->f56 + step) & 0xFFF;
     if ((s16)step == 0) {
         rec->fAC = 3;
@@ -1482,12 +1482,12 @@ void Stg_actor_fade_step(StgRec *obj) {
 }
 
 /* Stg_actor_face_player_fade: turns the heading f56 toward the player
- * (func_80031BEC, limit f382), resets state to 0 once fA7 == -1, then
+ * (Bearing_step_yaw, limit f382), resets state to 0 once fA7 == -1, then
  * runs the Stg_actor_fade_step fade on the bytes +0x64..+0x66 into f15E.
  * The actor identity is unknown. */
 void Stg_actor_face_player_fade(StgRec *obj) {
     StgBytes64 *fade = (StgBytes64 *)((u8 *)obj + 0x64); /* PS1-layout */
-    s32 turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, obj->f382);
+    s32 turn = Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, obj->f382);
     u32 tint;
 
     obj->f56 = (obj->f56 + turn) & 0xFFF; /* f56 is read after the call */
@@ -1508,7 +1508,7 @@ void Stg_actor_face_player_fade(StgRec *obj) {
     }
 }
 
-/* f56 = (f56 + func_80031BEC(&pos, D_800B51C4, f56, f382)) & 0xFFF. When fA7 is -1: f09 = 1, state = 0.
+/* f56 = (f56 + Bearing_step_yaw(&pos, D_800B51C4, f56, f382)) & 0xFFF. When fA7 is -1: f09 = 1, state = 0.
  * When f03 is 2: f15E is built from the bytes at 0x64, 0x65 and 0x66 (each masked with 0x1F, shifted left by 0, 5 and 10); the first two drop by 4 each, and when the first goes negative both = 0 and f15E |= 0x8000;
  * when f15E has mask 0x8000 the byte at 0x66 decrements, stopping at 0. */
 void Stg_actor_face_player_fadeout(StgRec *r) {
@@ -1518,7 +1518,7 @@ void Stg_actor_face_player_fadeout(StgRec *r) {
     u32 v;
     s32 a, b, c;
 
-    r->f56 = (r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)D_800B51C4, r->f56, r->f382)) & 0xFFF;
+    r->f56 = (r->f56 + Bearing_step_yaw((SVECTOR *)&r->pos, (SVECTOR *)D_800B51C4, r->f56, r->f382)) & 0xFFF;
     if (r->fA7 == -1) {
         r->f09 = 1;
         r->state = 0;
@@ -1627,7 +1627,7 @@ void Stg_actor_hop_start(StgRec *rec) {
 
 /* State 1 of the hop mode, the airborne step (table slot 1, between Stg_actor_hop_start and Stg_actor_hop_end): moves by f44 and the
  * vertical speed f46 (func_8002FEA4), then adds the gravity f4E to f46. Once f46 is 0 or more (past the top of the arc;
- * negative Y is up), turns f56 toward the player (D_800B51C4) with nominal step 0x10 (func_80031BEC) when f1DC is 2, and clears
+ * negative Y is up), turns f56 toward the player (D_800B51C4) with nominal step 0x10 (Bearing_step_yaw) when f1DC is 2, and clears
  * bit 0x40 of fCA. Six copies: st09, st0e, st13, st14 and st1d's two foes (tools/families.py --extent). */
 void Stg_actor_hop_airborne(StgRec *rec) {
     s16 vertical_speed;
@@ -1638,7 +1638,7 @@ void Stg_actor_hop_airborne(StgRec *rec) {
     rec->f46 = vertical_speed;
     if (vertical_speed >= 0) {
         if (rec->f1DC == 2) {
-            rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x10)) & 0xFFF;
+            rec->f56 = (rec->f56 + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x10)) & 0xFFF;
         }
         rec->fCA &= 0xBF;
     }
@@ -1727,7 +1727,7 @@ void Stg_actor_knockback_step(StgRec *rec) {
             rec->f395 = 0x20;
         }
         if (rec->state == 4) {
-            rec->f56 = rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x80);
+            rec->f56 = rec->f56 + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x80);
             rec->f56 &= 0xFFF;
         }
         break;
@@ -2152,9 +2152,9 @@ void St0e_step_timed_substate(StgRec *rec) {
     St0e_start_child_move_substate_3(rec);
 }
 
-/* f56 = (f56 + func_80031BEC(&pos, D_800B51C4, f56, 0x60)) & 0xFFF; func_8002FEA4(rec, f44, f46, f48); St0e_clamp_actor_to_floor(rec); then St0e_step_child_until_contact(rec) when state is 0, else St0e_test_child_move_end(rec). */
+/* f56 = (f56 + Bearing_step_yaw(&pos, D_800B51C4, f56, 0x60)) & 0xFFF; func_8002FEA4(rec, f44, f46, f48); St0e_clamp_actor_to_floor(rec); then St0e_step_child_until_contact(rec) when state is 0, else St0e_test_child_move_end(rec). */
 void St0e_step_turn_to_player_and_move(StgRec *rec) {
-    rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x60)) & 0xFFF;
+    rec->f56 = (rec->f56 + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x60)) & 0xFFF;
     func_8002FEA4((u8 *) rec, rec->f44, rec->f46, rec->f48);
     St0e_clamp_actor_to_floor(rec);
     if (rec->state == 0) {
@@ -2872,11 +2872,11 @@ void Stg_dispatch_zero_or_other_state_b(StgRec *rec) {
     }
 }
 
-/* v = func_80031BEC(&pos, D_800B51C4, f56, 0x80). When the low halfword of v is non-zero: f56 = (f56 + v) & 0xFFF. Otherwise state += 1. */
+/* v = Bearing_step_yaw(&pos, D_800B51C4, f56, 0x80). When the low halfword of v is non-zero: f56 = (f56 + v) & 0xFFF. Otherwise state += 1. */
 void Stg_leaper_turn_to_player(StgRec *rec) {
     s32 turn_step;
 
-    turn_step = func_80031BEC((SVECTOR *) &rec->pos, (SVECTOR *) D_800B51C4, rec->f56, 0x80);
+    turn_step = Bearing_step_yaw((SVECTOR *) &rec->pos, (SVECTOR *) D_800B51C4, rec->f56, 0x80);
     if (((u32)turn_step << 0x10) != 0) {
         rec->f56 = ((u16) rec->f56 + turn_step) & 0xFFF;
         return;
@@ -3107,7 +3107,7 @@ void Stg_hoverer_idle(StgRec *r) {
 s32 Map_reflect_collision_heading(u16 *angle, s32 flags);
 /* Per-frame flight step of a stage record (r) with its sub-record at +0xCC: the vertical speed f46 steps toward the player's height (PL_WORK fix.y)
  * (clamped to 0xA0) and moves the sub-record's offset up to its cap; f20 = base + offset plus a sine bob. Both headings advance
- * and wrap to 12 bits (f56 spins, f66 turns toward the player via func_80031BEC); f44 speeds up to 0xA0 and Position_add_rotated_offset moves r.
+ * and wrap to 12 bits (f56 spins, f66 turns toward the player via Bearing_step_yaw); f44 speeds up to 0xA0 and Position_add_rotated_offset moves r.
  * With no hit (func_8004B414) the base follows the ground height (func_80048E6C), else Map_reflect_collision_heading reacts to the hit on f66. */
 /* The Stg_hoverer_chase_player family (same asm, tools/families.py --extent; m7-extfam1 r1): also st03, st05, st14, st1a, each in another file (refused as a frame sibling 2026-11-07). */
 /* FAKEMATCH(frame-pad): an unused s32 pad[4] gives the original 0x10 bytes at sp+0x20..0x2F (unused pad locals, refused 2026-11-03; no same-file frame sibling covers the gap, refused 2026-11-07) */
@@ -3151,7 +3151,7 @@ void Stg_hoverer_chase_player(StgRec *r) {
     here.vx = ((StgMove *)r)->fix.x >> 16;
     here.vy = ((StgMove *)r)->fix.y >> 16;
     here.vz = ((StgMove *)r)->fix.z >> 16;
-    r->f66 = (r->f66 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f66, 0x20)) & 0xFFF;
+    r->f66 = (r->f66 + Bearing_step_yaw((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f66, 0x20)) & 0xFFF;
     r->f44 += 5;
     if (r->f44 > 0xA0) {
         r->f44 = 0xA0;

@@ -505,14 +505,14 @@ The private link used the BASE C body.
 @@ -869 +868,0 @@
 -    PL_WORK *player = (PL_WORK *)D_800B51B0;
 @@ -879 +878 @@
--        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, 0x800);
-+        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, obj->f56, 0x800);
+-        turn = Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, 0x800);
++        turn = Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, obj->f56, 0x800);
 @@ -881 +880 @@
--            turn = -func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, 0x800);
-+            turn = -func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, obj->f56, 0x800);
+-            turn = -Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, 0x800);
++            turn = -Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, obj->f56, 0x800);
 @@ -883 +882 @@
--            turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, 0x800);
-+            turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, obj->f56, 0x800);
+-            turn = Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, 0x800);
++            turn = Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, obj->f56, 0x800);
 @@ -891 +890 @@
 -        player->f00 = player->f00 & 0xFD;
 +        ((PL_WORK *)D_800B51B0)->f00 = ((PL_WORK *)D_800B51B0)->f00 & 0xFD;
@@ -520,8 +520,8 @@ The private link used the BASE C body.
 -        D_800A398C = Bearing_between_svec((SVECTOR *)&player->pos, (SVECTOR *)&obj->pos) + 0x800;
 +        D_800A398C = Bearing_between_svec((SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, (SVECTOR *)&obj->pos) + 0x800;
 @@ -905 +904 @@
--        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, obj->f64);
-+        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, obj->f56, obj->f64);
+-        turn = Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, obj->f64);
++        turn = Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, obj->f56, obj->f64);
 @@ -934 +933 @@
 -            player->f00 |= 2;
 +            ((PL_WORK *)D_800B51B0)->f00 |= 2;

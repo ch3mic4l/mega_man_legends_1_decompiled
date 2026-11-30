@@ -232,7 +232,7 @@ void Stg_step_forest_dialog_partner(u8 *rec) {
     case 0:
         St03_init_forest_dialog_partner(obj);
         obj->f08 += 1;
-        obj->f56 = (u16)obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&PS1_P(StgRec, D_800C4C6C[0])->pos, obj->f56, 0x800);
+        obj->f56 = (u16)obj->f56 + Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&PS1_P(StgRec, D_800C4C6C[0])->pos, obj->f56, 0x800);
         break;
     case 1:
         if (D_800C4C51 != 3) {
@@ -247,7 +247,7 @@ void Stg_step_forest_dialog_partner(u8 *rec) {
         if (D_800C4C51 != 5) {
             break;
         }
-        obj->f56 = (u16)obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, 0x800);
+        obj->f56 = (u16)obj->f56 + Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, 0x800);
         obj->f08++; /* `++`, not `+= 1`: the latter loads f08 after f56 (3 lines) */
         break;
     case 4:

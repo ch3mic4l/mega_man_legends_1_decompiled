@@ -430,7 +430,7 @@ Parent: BASE. Stg_chase_player_timed 15/1500, 268/208 B.
 -void Stg_chase_player_timed(StgRec *rec) {
 -    if (rec->f03 == 2 && (*(u32 *)((u8 *)rec + 0x08) /* PS1-layout */ & 0xFFFF00) == 0x60000) {
 -        if (rec->fCB < 0xB4U) {
--            rec->f56 = (s16)(((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, rec->f382)) & 0xFFF);
+-            rec->f56 = (s16)(((u16)rec->f56 + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, rec->f382)) & 0xFFF);
 -            func_8002FEA4((u8 *)rec, (s32)rec->f44, 0, 0);
 -            rec->fCB++;
 +void Stg_chase_player_timed(StgRec *r) {
@@ -438,7 +438,7 @@ Parent: BASE. Stg_chase_player_timed 15/1500, 268/208 B.
 +
 +    if (r->f03 == 2 && (PS1_GET_BYTE_QUAD_WORD(r->f08, r->f09, r->state, r->f0B) & 0xFFFF00) == 0x60000) {
 +        if (r->fCB < 0xB4U) {
-+            r->f56 = (r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)D_800B51C4, r->f56, r->f382)) & 0xFFF;
++            r->f56 = (r->f56 + Bearing_step_yaw((SVECTOR *)&r->pos, (SVECTOR *)D_800B51C4, r->f56, r->f382)) & 0xFFF;
 +            func_8002FEA4((u8 *)r, (s32)r->f44, 0, 0);
 +            r->fCB++;
              return;
@@ -453,9 +453,9 @@ Parent: BASE. Stg_chase_player_timed 15/1500, 268/208 B.
 +        r->fCA &= 0x7F;
          return;
      }
--    rec->f56 = (s16)(((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, rec->f382)) & 0xFFF);
+-    rec->f56 = (s16)(((u16)rec->f56 + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, rec->f382)) & 0xFFF);
 -    func_8002FEA4((u8 *)rec, (s32)rec->f44, 0, 0);
-+    r->f56 = (r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)D_800B51C4, r->f56, tail->u38.h.f382)) & 0xFFF;
++    r->f56 = (r->f56 + Bearing_step_yaw((SVECTOR *)&r->pos, (SVECTOR *)D_800B51C4, r->f56, tail->u38.h.f382)) & 0xFFF;
 +    func_8002FEA4((u8 *)r, (s32)r->f44, 0, 0);
  }
 ~~~
@@ -482,7 +482,7 @@ Parent: u32-all-calls. Stg_woods_boss_step_circle 15/265, 1100/1092 B, Stg_woods
 -        r->fix70 = *(StgPos32 *)((u8 *)rec + 0x1C); /* PS1-layout */
 +        r->fix70 = ((StgMove *)rec)->fix; /* PS1-layout */
          Position_add_rotated_offset((s16 *)&r->pos68, (s32 *)&r->fix70, (rec->f56 + r->f42) & 0xFFF, 0x800, 0, 0);
-         turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&r->pos68, rec->f56, 0x20);
+         turn = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&r->pos68, rec->f56, 0x20);
 @@ -3037,14 +3033,5 @@
          r->f42 = ang & 0xFFF;
          rec->pos = r->pos68;
@@ -704,11 +704,11 @@ Parent: typed-carry. Stg_woods_boss_step_circle 0/0, 1092/1092 B, Stg_woods_boss
 -        r->pos68 = rec->pos;
 -        r->fix70 = ((StgMove *)rec)->fix; /* PS1-layout */
 -        Position_add_rotated_offset((s16 *)&r->pos68, (s32 *)&r->fix70, (rec->f56 + r->f42) & 0xFFF, 0x800, 0, 0);
--        turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&r->pos68, rec->f56, 0x20);
+-        turn = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&r->pos68, rec->f56, 0x20);
 +        r->pos68.point = rec->pos;
 +        r->fix70.point = ((StgMove *)rec)->fix; /* PS1-layout */
 +        Position_add_rotated_offset(r->pos68.values, r->fix70.values, (rec->f56 + r->f42) & 0xFFF, 0x800, 0, 0);
-+        turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&r->pos68.point, rec->f56, 0x20);
++        turn = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&r->pos68.point, rec->f56, 0x20);
          rec->f56 = ((u16)rec->f56 + turn) & 0xFFF;
          r->f42 = (u16)((r->f42 - turn) & 0xFFF);
 -        r->pos68 = D_80116248[0];
@@ -748,8 +748,8 @@ Parent: array-arguments. Stg_woods_boss_step_circle 0/0, 1092/1092 B, Stg_woods_
 @@ -3043,10 +3043,10 @@
          r->fix70.point = ((StgMove *)rec)->fix; /* PS1-layout */
          Position_add_rotated_offset(r->pos68.values, r->fix70.values, (rec->f56 + r->f42) & 0xFFF, 0x800, 0, 0);
--        turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&r->pos68.point, rec->f56, 0x20);
-+        turn = func_80031BEC(PS1_STGPOS_VECTOR_ARG(rec->pos), PS1_STGPOS_VECTOR_ARG(r->pos68.point), rec->f56, 0x20);
+-        turn = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&r->pos68.point, rec->f56, 0x20);
++        turn = Bearing_step_yaw(PS1_STGPOS_VECTOR_ARG(rec->pos), PS1_STGPOS_VECTOR_ARG(r->pos68.point), rec->f56, 0x20);
          rec->f56 = ((u16)rec->f56 + turn) & 0xFFF;
          r->f42 = (u16)((r->f42 - turn) & 0xFFF);
          r->pos68.point = D_80116248[0];
@@ -761,15 +761,15 @@ Parent: array-arguments. Stg_woods_boss_step_circle 0/0, 1092/1092 B, Stg_woods_
 @@ -3083,5 +3083,5 @@
                  height = &((PL_WORK *)D_800B51B0)->pos.y;
                  if (ABS(*height - rec->pos.y) < 0x200) {
--                    t = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x80);
-+                    t = func_80031BEC(PS1_STGPOS_VECTOR_ARG(rec->pos), (SVECTOR *)&pl->pos, rec->f56, 0x80);
+-                    t = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x80);
++                    t = Bearing_step_yaw(PS1_STGPOS_VECTOR_ARG(rec->pos), (SVECTOR *)&pl->pos, rec->f56, 0x80);
                      if ((ABS(t) < 0x80) && ((u32)rec->f80 <= 0x1FFFFF)) {
                          rec->f0D = 2;
 @@ -3092,5 +3092,5 @@
                      }
                  } else {
--                    t = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x600);
-+                    t = func_80031BEC(PS1_STGPOS_VECTOR_ARG(rec->pos), (SVECTOR *)&pl->pos, rec->f56, 0x600);
+-                    t = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x600);
++                    t = Bearing_step_yaw(PS1_STGPOS_VECTOR_ARG(rec->pos), (SVECTOR *)&pl->pos, rec->f56, 0x600);
                      if (ABS(t) < 0x600) {
                          rec->f0D = 1;
 ~~~
@@ -2095,8 +2095,8 @@ Parent: readonly-vector-arguments. Stg_woods_boss_step_circle 0/0, 1092/1092 B, 
 @@ -3043,10 +3043,10 @@
          r->fix70.point = ((StgMove *)rec)->fix; /* PS1-layout */
          Position_add_rotated_offset(r->pos68.values, r->fix70.values, (rec->f56 + r->f42) & 0xFFF, 0x800, 0, 0);
--        turn = func_80031BEC(PS1_STGPOS_VECTOR_ARG(rec->pos), PS1_STGPOS_VECTOR_ARG(r->pos68.point), rec->f56, 0x20);
-+        turn = func_80031BEC((SVECTOR *)&rec->pos, &r->pos68.vec, rec->f56, 0x20);
+-        turn = Bearing_step_yaw(PS1_STGPOS_VECTOR_ARG(rec->pos), PS1_STGPOS_VECTOR_ARG(r->pos68.point), rec->f56, 0x20);
++        turn = Bearing_step_yaw((SVECTOR *)&rec->pos, &r->pos68.vec, rec->f56, 0x20);
          rec->f56 = ((u16)rec->f56 + turn) & 0xFFF;
          r->f42 = (u16)((r->f42 - turn) & 0xFFF);
          r->pos68.point = D_80116248[0];
@@ -2108,15 +2108,15 @@ Parent: readonly-vector-arguments. Stg_woods_boss_step_circle 0/0, 1092/1092 B, 
 @@ -3083,5 +3083,5 @@
                  height = &((PL_WORK *)D_800B51B0)->pos.y;
                  if (ABS(*height - rec->pos.y) < 0x200) {
--                    t = func_80031BEC(PS1_STGPOS_VECTOR_ARG(rec->pos), (SVECTOR *)&pl->pos, rec->f56, 0x80);
-+                    t = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x80);
+-                    t = Bearing_step_yaw(PS1_STGPOS_VECTOR_ARG(rec->pos), (SVECTOR *)&pl->pos, rec->f56, 0x80);
++                    t = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x80);
                      if ((ABS(t) < 0x80) && ((u32)rec->f80 <= 0x1FFFFF)) {
                          rec->f0D = 2;
 @@ -3092,5 +3092,5 @@
                      }
                  } else {
--                    t = func_80031BEC(PS1_STGPOS_VECTOR_ARG(rec->pos), (SVECTOR *)&pl->pos, rec->f56, 0x600);
-+                    t = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x600);
+-                    t = Bearing_step_yaw(PS1_STGPOS_VECTOR_ARG(rec->pos), (SVECTOR *)&pl->pos, rec->f56, 0x600);
++                    t = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x600);
                      if (ABS(t) < 0x600) {
                          rec->f0D = 1;
 ~~~
@@ -2138,8 +2138,8 @@ Parent: in-place-working-vector. Stg_woods_boss_step_circle 38/581, 1104/1092 B,
 @@ -3043,10 +3045,10 @@
          r->fix70.point = ((StgMove *)rec)->fix; /* PS1-layout */
          Position_add_rotated_offset(r->pos68.values, r->fix70.values, (rec->f56 + r->f42) & 0xFFF, 0x800, 0, 0);
--        turn = func_80031BEC((SVECTOR *)&rec->pos, &r->pos68.vec, rec->f56, 0x20);
-+        turn = func_80031BEC(&circle->pos, &r->pos68.vec, rec->f56, 0x20);
+-        turn = Bearing_step_yaw((SVECTOR *)&rec->pos, &r->pos68.vec, rec->f56, 0x20);
++        turn = Bearing_step_yaw(&circle->pos, &r->pos68.vec, rec->f56, 0x20);
          rec->f56 = ((u16)rec->f56 + turn) & 0xFFF;
          r->f42 = (u16)((r->f42 - turn) & 0xFFF);
          r->pos68.point = D_80116248[0];
@@ -2151,15 +2151,15 @@ Parent: in-place-working-vector. Stg_woods_boss_step_circle 38/581, 1104/1092 B,
 @@ -3083,5 +3085,5 @@
                  height = &((PL_WORK *)D_800B51B0)->pos.y;
                  if (ABS(*height - rec->pos.y) < 0x200) {
--                    t = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x80);
-+                    t = func_80031BEC(&circle->pos, (SVECTOR *)&pl->pos, rec->f56, 0x80);
+-                    t = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x80);
++                    t = Bearing_step_yaw(&circle->pos, (SVECTOR *)&pl->pos, rec->f56, 0x80);
                      if ((ABS(t) < 0x80) && ((u32)rec->f80 <= 0x1FFFFF)) {
                          rec->f0D = 2;
 @@ -3092,5 +3094,5 @@
                      }
                  } else {
--                    t = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x600);
-+                    t = func_80031BEC(&circle->pos, (SVECTOR *)&pl->pos, rec->f56, 0x600);
+-                    t = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x600);
++                    t = Bearing_step_yaw(&circle->pos, (SVECTOR *)&pl->pos, rec->f56, 0x600);
                      if (ABS(t) < 0x600) {
                          rec->f0D = 1;
 ~~~
@@ -2732,9 +2732,9 @@ Parent: BASE. St0b_step_turret_sweep_fire 29/1225, 752/748 B.
 @@ -2752,5 +2752,6 @@
              if (((entry->angle + entry->turn + 0x190) & 0xFFF) < 0x320) {
                  entry->angle = (entry->angle + entry->turn) & 0xFFF;
--                aim = func_80031BEC(PS1_P(SVECTOR, PS1_A(rec->f180) + (8 - blk->index) * 8) /* PS1-layout */, (SVECTOR *)&pl->pos, (rec->f56 + entry->angle + 0x800) & 0xFFF, 0x800);
+-                aim = Bearing_step_yaw(PS1_P(SVECTOR, PS1_A(rec->f180) + (8 - blk->index) * 8) /* PS1-layout */, (SVECTOR *)&pl->pos, (rec->f56 + entry->angle + 0x800) & 0xFFF, 0x800);
 +                aim = (s16)rec->f56 + entry->angle;
-+                aim = func_80031BEC(PS1_P(SVECTOR, PS1_A(rec->f180) + (8 - blk->index) * 8) /* PS1-layout */, (SVECTOR *)&pl->pos, (aim + 0x800) & 0xFFF, 0x800);
++                aim = Bearing_step_yaw(PS1_P(SVECTOR, PS1_A(rec->f180) + (8 - blk->index) * 8) /* PS1-layout */, (SVECTOR *)&pl->pos, (aim + 0x800) & 0xFFF, 0x800);
                  if (entry->cooldown == 0 && (u16)((u32)aim + 0x9F) < 0x7F) {
                      shot = (StgMove *)func_80031518();
 ~~~
@@ -5182,7 +5182,7 @@ Parent: BASE. Stg_camera_scene_step 172/8231, 940/1064 B.
 -}
 +typedef struct { u32 message, on_release, condition, latch, camera; } St0dSceneArgs;
 +PS1_LAYOUT(St0dSceneArgs, 20);
- /* Returns how far rec should turn toward the player (func_80031BEC, capped at limit), measured on
+ /* Returns how far rec should turn toward the player (Bearing_step_yaw, capped at limit), measured on
   * copies of both positions. */
 @@ -1956,4 +1948,5 @@
      StgRec *rec = (StgRec *)object;
@@ -7667,8 +7667,8 @@ Parent: variant-matrix-members. Stg_actor_variant_step 0/0, 2324/2324 B.
 +                    if (Bearing_in_opposed_windows_vec(&((St13BearingPose *)rec)->fix, rec->f56, 0x400, &((St13BearingPose *)pl)->fix, pl->rot.y, 0x400) == 0 && rec->f09 != 8) {
                          rec->f09 = 6;
                          rec->state = 4;
--                        func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, rec->f382);
-+                        func_80031BEC(&((St13BearingPose *)rec)->pos, &((St13BearingPose *)pl)->pos, rec->f56, rec->f382);
+-                        Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, rec->f382);
++                        Bearing_step_yaw(&((St13BearingPose *)rec)->pos, &((St13BearingPose *)pl)->pos, rec->f56, rec->f382);
                          rec->fAC = 0xD;
                          func_800322A8((u8 *)rec, 0xD, 0);
 @@ -4464,5 +4464,5 @@
@@ -8013,8 +8013,8 @@ Parent: state-members-and-chase. Stg_actor_variant_step 0/0, 2324/2324 B.
 @@ -4455,5 +4455,5 @@
                          rec->f09 = 6;
                          rec->state = 4;
--                        func_80031BEC(&((St13BearingPose *)rec)->pos, &((St13BearingPose *)pl)->pos, rec->f56, rec->f382);
-+                        func_80031BEC(PS1_STGPOS_VECTOR_ARG(rec->pos), PS1_STGPOS_VECTOR_ARG(pl->pos), rec->f56, rec->f382);
+-                        Bearing_step_yaw(&((St13BearingPose *)rec)->pos, &((St13BearingPose *)pl)->pos, rec->f56, rec->f382);
++                        Bearing_step_yaw(PS1_STGPOS_VECTOR_ARG(rec->pos), PS1_STGPOS_VECTOR_ARG(pl->pos), rec->f56, rec->f382);
                          rec->fAC = 0xD;
                          func_800322A8((u8 *)rec, 0xD, 0);
 ~~~
@@ -8054,8 +8054,8 @@ Parent: registered-position-arguments. Stg_actor_variant_step 97/5722, 2492/2324
 +                    if (Bearing_in_opposed_windows_vec(&rec_fixed, rec->f56, 0x400, &pl_fixed, pl->rot.y, 0x400) == 0 && rec->f09 != 8) {
                          rec->f09 = 6;
                          rec->state = 4;
--                        func_80031BEC(PS1_STGPOS_VECTOR_ARG(rec->pos), PS1_STGPOS_VECTOR_ARG(pl->pos), rec->f56, rec->f382);
-+                        func_80031BEC(&((St13BearingPose *)rec)->pos, &((St13BearingPose *)pl)->pos, rec->f56, rec->f382);
+-                        Bearing_step_yaw(PS1_STGPOS_VECTOR_ARG(rec->pos), PS1_STGPOS_VECTOR_ARG(pl->pos), rec->f56, rec->f382);
++                        Bearing_step_yaw(&((St13BearingPose *)rec)->pos, &((St13BearingPose *)pl)->pos, rec->f56, rec->f382);
                          rec->fAC = 0xD;
                          func_800322A8((u8 *)rec, 0xD, 0);
 @@ -4468,5 +4477,13 @@
@@ -8092,8 +8092,8 @@ Parent: fixed-vector-values. Stg_actor_variant_step 97/5722, 2492/2324 B.
 @@ -4464,5 +4464,5 @@
                          rec->f09 = 6;
                          rec->state = 4;
--                        func_80031BEC(&((St13BearingPose *)rec)->pos, &((St13BearingPose *)pl)->pos, rec->f56, rec->f382);
-+                        func_80031BEC(PS1_STGPOS_VECTOR_ARG(rec->pos), PS1_STGPOS_VECTOR_ARG(pl->pos), rec->f56, rec->f382);
+-                        Bearing_step_yaw(&((St13BearingPose *)rec)->pos, &((St13BearingPose *)pl)->pos, rec->f56, rec->f382);
++                        Bearing_step_yaw(PS1_STGPOS_VECTOR_ARG(rec->pos), PS1_STGPOS_VECTOR_ARG(pl->pos), rec->f56, rec->f382);
                          rec->fAC = 0xD;
                          func_800322A8((u8 *)rec, 0xD, 0);
 ~~~
@@ -8420,22 +8420,22 @@ Parent: five-scene-words. Stg_camera_scene_step 127/6723, 972/1064 B.
      case 0:
          if (player->f184 == PS1_A(rec)) {
 -            s32 first = (s16)St0d_scene_turn(rec, player, 0x800);
-+            s32 first = (s16)func_80031BEC(PS1_STGPOS_VECTOR_ARG(rec->pos), PS1_STGPOS_VECTOR_ARG(player->pos), rec->f56, 0x800);
++            s32 first = (s16)Bearing_step_yaw(PS1_STGPOS_VECTOR_ARG(rec->pos), PS1_STGPOS_VECTOR_ARG(player->pos), rec->f56, 0x800);
              s32 target[4];
              SVECTOR from, to;
              if (first < 0) {
 -                rec->f64 = (0u - (u32)(s16)St0d_scene_turn(rec, player, 0x800)) >> 3;
-+                rec->f64 = (0u - (u32)(s16)func_80031BEC(PS1_STGPOS_VECTOR_ARG(rec->pos), PS1_STGPOS_VECTOR_ARG(player->pos), rec->f56, 0x800)) >> 3;
++                rec->f64 = (0u - (u32)(s16)Bearing_step_yaw(PS1_STGPOS_VECTOR_ARG(rec->pos), PS1_STGPOS_VECTOR_ARG(player->pos), rec->f56, 0x800)) >> 3;
              } else {
 -                rec->f64 = (s16)St0d_scene_turn(rec, player, 0x800) >> 3;
-+                rec->f64 = (s16)func_80031BEC(PS1_STGPOS_VECTOR_ARG(rec->pos), PS1_STGPOS_VECTOR_ARG(player->pos), rec->f56, 0x800) >> 3;
++                rec->f64 = (s16)Bearing_step_yaw(PS1_STGPOS_VECTOR_ARG(rec->pos), PS1_STGPOS_VECTOR_ARG(player->pos), rec->f56, 0x800) >> 3;
              }
              player->f184 = 0;
 @@ -1976,5 +1977,5 @@
          break;
      case 1:
 -        turn = St0d_scene_turn(rec, player, rec->f64);
-+        turn = func_80031BEC(PS1_STGPOS_VECTOR_ARG(rec->pos), PS1_STGPOS_VECTOR_ARG(player->pos), rec->f56, rec->f64);
++        turn = Bearing_step_yaw(PS1_STGPOS_VECTOR_ARG(rec->pos), PS1_STGPOS_VECTOR_ARG(player->pos), rec->f56, rec->f64);
          rec->f56 = ((u32)rec->f56 + (u32)turn) & 0xfff;
          if ((s16)turn == 0 && func_8003A13C() == 0) {
 ~~~
@@ -8450,15 +8450,15 @@ Parent: turn-arguments. Stg_camera_scene_step 155/7070, 904/1064 B.
 @@ -1954,11 +1954,10 @@
      case 0:
          if (player->f184 == PS1_A(rec)) {
--            s32 first = (s16)func_80031BEC(PS1_STGPOS_VECTOR_ARG(rec->pos), PS1_STGPOS_VECTOR_ARG(player->pos), rec->f56, 0x800);
+-            s32 first = (s16)Bearing_step_yaw(PS1_STGPOS_VECTOR_ARG(rec->pos), PS1_STGPOS_VECTOR_ARG(player->pos), rec->f56, 0x800);
 +            s32 first = (s16)St0d_scene_turn(rec, player, 0x800);
              s32 target[4];
 -            SVECTOR from, to;
              if (first < 0) {
--                rec->f64 = (0u - (u32)(s16)func_80031BEC(PS1_STGPOS_VECTOR_ARG(rec->pos), PS1_STGPOS_VECTOR_ARG(player->pos), rec->f56, 0x800)) >> 3;
+-                rec->f64 = (0u - (u32)(s16)Bearing_step_yaw(PS1_STGPOS_VECTOR_ARG(rec->pos), PS1_STGPOS_VECTOR_ARG(player->pos), rec->f56, 0x800)) >> 3;
 +                rec->f64 = (0u - (u32)(s16)St0d_scene_turn(rec, player, 0x800)) >> 3;
              } else {
--                rec->f64 = (s16)func_80031BEC(PS1_STGPOS_VECTOR_ARG(rec->pos), PS1_STGPOS_VECTOR_ARG(player->pos), rec->f56, 0x800) >> 3;
+-                rec->f64 = (s16)Bearing_step_yaw(PS1_STGPOS_VECTOR_ARG(rec->pos), PS1_STGPOS_VECTOR_ARG(player->pos), rec->f56, 0x800) >> 3;
 +                rec->f64 = (s16)St0d_scene_turn(rec, player, 0x800) >> 3;
              }
              player->f184 = 0;
@@ -8474,7 +8474,7 @@ Parent: turn-arguments. Stg_camera_scene_step 155/7070, 904/1064 B.
          }
          break;
      case 1:
--        turn = func_80031BEC(PS1_STGPOS_VECTOR_ARG(rec->pos), PS1_STGPOS_VECTOR_ARG(player->pos), rec->f56, rec->f64);
+-        turn = Bearing_step_yaw(PS1_STGPOS_VECTOR_ARG(rec->pos), PS1_STGPOS_VECTOR_ARG(player->pos), rec->f56, rec->f64);
 +        turn = St0d_scene_turn(rec, player, rec->f64);
          rec->f56 = ((u32)rec->f56 + (u32)turn) & 0xfff;
          if ((s16)turn == 0 && func_8003A13C() == 0) {
@@ -8491,21 +8491,21 @@ Parent: bearing-arguments. Stg_camera_scene_step 106/5671, 936/1064 B.
      case 0:
          if (player->f184 == PS1_A(rec)) {
 -            s32 first = (s16)St0d_scene_turn(rec, player, 0x800);
-+            s32 first = (s16)func_80031BEC(PS1_STGPOS_VECTOR_ARG(rec->pos), PS1_STGPOS_VECTOR_ARG(player->pos), rec->f56, 0x800);
++            s32 first = (s16)Bearing_step_yaw(PS1_STGPOS_VECTOR_ARG(rec->pos), PS1_STGPOS_VECTOR_ARG(player->pos), rec->f56, 0x800);
              s32 target[4];
              if (first < 0) {
 -                rec->f64 = (0u - (u32)(s16)St0d_scene_turn(rec, player, 0x800)) >> 3;
-+                rec->f64 = (0u - (u32)(s16)func_80031BEC(PS1_STGPOS_VECTOR_ARG(rec->pos), PS1_STGPOS_VECTOR_ARG(player->pos), rec->f56, 0x800)) >> 3;
++                rec->f64 = (0u - (u32)(s16)Bearing_step_yaw(PS1_STGPOS_VECTOR_ARG(rec->pos), PS1_STGPOS_VECTOR_ARG(player->pos), rec->f56, 0x800)) >> 3;
              } else {
 -                rec->f64 = (s16)St0d_scene_turn(rec, player, 0x800) >> 3;
-+                rec->f64 = (s16)func_80031BEC(PS1_STGPOS_VECTOR_ARG(rec->pos), PS1_STGPOS_VECTOR_ARG(player->pos), rec->f56, 0x800) >> 3;
++                rec->f64 = (s16)Bearing_step_yaw(PS1_STGPOS_VECTOR_ARG(rec->pos), PS1_STGPOS_VECTOR_ARG(player->pos), rec->f56, 0x800) >> 3;
              }
              player->f184 = 0;
 @@ -1974,5 +1974,5 @@
          break;
      case 1:
 -        turn = St0d_scene_turn(rec, player, rec->f64);
-+        turn = func_80031BEC(PS1_STGPOS_VECTOR_ARG(rec->pos), PS1_STGPOS_VECTOR_ARG(player->pos), rec->f56, rec->f64);
++        turn = Bearing_step_yaw(PS1_STGPOS_VECTOR_ARG(rec->pos), PS1_STGPOS_VECTOR_ARG(player->pos), rec->f56, rec->f64);
          rec->f56 = ((u32)rec->f56 + (u32)turn) & 0xfff;
          if ((s16)turn == 0 && func_8003A13C() == 0) {
 ~~~
@@ -8898,12 +8898,12 @@ Parent: live-condition-first. Stg_camera_scene_step 102/4669, 1072/1064 B.
      case 0:
 +        player = (PL_WORK *)D_800B51B0;
          if (player->f184 == PS1_A(rec)) {
-             s32 first = (s16)func_80031BEC(PS1_STGPOS_VECTOR_ARG(rec->pos), PS1_STGPOS_VECTOR_ARG(player->pos), rec->f56, 0x800);
+             s32 first = (s16)Bearing_step_yaw(PS1_STGPOS_VECTOR_ARG(rec->pos), PS1_STGPOS_VECTOR_ARG(player->pos), rec->f56, 0x800);
 @@ -1974,4 +1975,5 @@
          break;
      case 1:
 +        player = (PL_WORK *)D_800B51B0;
-         turn = func_80031BEC(PS1_STGPOS_VECTOR_ARG(rec->pos), PS1_STGPOS_VECTOR_ARG(player->pos), rec->f56, rec->f64);
+         turn = Bearing_step_yaw(PS1_STGPOS_VECTOR_ARG(rec->pos), PS1_STGPOS_VECTOR_ARG(player->pos), rec->f56, rec->f64);
          rec->f56 = ((u32)rec->f56 + (u32)turn) & 0xfff;
 @@ -2037,4 +2039,5 @@
          break;
@@ -9447,7 +9447,7 @@ Parent: whole-request. Stg_camera_scene_step 39/389, 1064/1064 B.
 -typedef struct { u32 message, on_release, condition, latch, camera; } St0dSceneArgs;
 -PS1_LAYOUT(St0dSceneArgs, 20);
 +
- /* Returns how far rec should turn toward the player (func_80031BEC, capped at limit), measured on
+ /* Returns how far rec should turn toward the player (Bearing_step_yaw, capped at limit), measured on
   * copies of both positions. */
 @@ -1946,8 +1947,7 @@
  /* Holds the player during a camera scene, waits for dialogue/fades, then
@@ -9495,13 +9495,13 @@ Parent: typed-actor-argument. Stg_camera_scene_step 35/671, 1068/1064 B.
 @@ -1929,12 +1929,4 @@
  typedef struct { u32 message, on_release, condition, latch, camera; } St0dSceneArgs;
  PS1_LAYOUT(St0dSceneArgs, 20);
--/* Returns how far rec should turn toward the player (func_80031BEC, capped at limit), measured on
+-/* Returns how far rec should turn toward the player (Bearing_step_yaw, capped at limit), measured on
 - * copies of both positions. */
 -static s32 St0d_scene_turn(StgRec *rec, PL_WORK *player, s32 limit) {
 -    SVECTOR from, to;
 -    memcpy(&from, &rec->pos, sizeof(from));
 -    memcpy(&to, &player->pos, sizeof(to));
--    return func_80031BEC(&from, &to, rec->f56, limit);
+-    return Bearing_step_yaw(&from, &to, rec->f56, limit);
 -}
  typedef struct {
      s16 x, y, z, angle;
@@ -9517,13 +9517,13 @@ Parent: typed-scene-argument. Stg_camera_scene_step 3/209, 1064/1064 B.
 @@ -1930,12 +1930,4 @@
 
 
--/* Returns how far rec should turn toward the player (func_80031BEC, capped at limit), measured on
+-/* Returns how far rec should turn toward the player (Bearing_step_yaw, capped at limit), measured on
 - * copies of both positions. */
 -static s32 St0d_scene_turn(StgRec *rec, PL_WORK *player, s32 limit) {
 -    SVECTOR from, to;
 -    memcpy(&from, &rec->pos, sizeof(from));
 -    memcpy(&to, &player->pos, sizeof(to));
--    return func_80031BEC(&from, &to, rec->f56, limit);
+-    return Bearing_step_yaw(&from, &to, rec->f56, limit);
 -}
  typedef struct {
      s16 x, y, z, angle;
@@ -9539,13 +9539,13 @@ Parent: both-state-arguments. Stg_camera_scene_step 0/0, 1064/1064 B.
 @@ -1930,12 +1930,4 @@
 
 
--/* Returns how far rec should turn toward the player (func_80031BEC, capped at limit), measured on
+-/* Returns how far rec should turn toward the player (Bearing_step_yaw, capped at limit), measured on
 - * copies of both positions. */
 -static s32 St0d_scene_turn(StgRec *rec, PL_WORK *player, s32 limit) {
 -    SVECTOR from, to;
 -    memcpy(&from, &rec->pos, sizeof(from));
 -    memcpy(&to, &player->pos, sizeof(to));
--    return func_80031BEC(&from, &to, rec->f56, limit);
+-    return Bearing_step_yaw(&from, &to, rec->f56, limit);
 -}
  typedef struct {
      s16 x, y, z, angle;

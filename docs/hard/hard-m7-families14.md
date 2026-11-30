@@ -16,13 +16,13 @@ No family above 1,600 B has ASM copies left. Of the 800-1,600 B families, the 95
 
 ### Left: the 1,328 B family (`st0c:func_8010695C`, 3 more copies), 6 differing lines
 
-A three-mode step of a stage object (mode = `f03 & 0xF`; modes 0, 1, 2 are an `if` chain). Each mode turns the object with `func_80031BEC(&pos, D_800B51C4, angle & 0xFFF, rate)` twice (the body and a second joint at `s->f44`, `s = arg0 + 0x2E8`), steps two byte countdowns (`+0x330`/`s->f48` and `s->f49`) that play a sound (`func_8001A050(0xDB / 0xDC)`) when they run out, and ends with `func_80107640(arg0)`. 204 differing lines at the first draft, 6 at the best hand draft.
+A three-mode step of a stage object (mode = `f03 & 0xF`; modes 0, 1, 2 are an `if` chain). Each mode turns the object with `Bearing_step_yaw(&pos, D_800B51C4, angle & 0xFFF, rate)` twice (the body and a second joint at `s->f44`, `s = arg0 + 0x2E8`), steps two byte countdowns (`+0x330`/`s->f48` and `s->f49`) that play a sound (`func_8001A050(0xDB / 0xDC)`) when they run out, and ends with `func_80107640(arg0)`. 204 differing lines at the first draft, 6 at the best hand draft.
 
 Found by hand, kept as the form to start from (the draft is not committed; these are the steps):
 
 - `StgBlk2E8.f44` is an `s16` (not `u16`/`s32`) and `+0x46` is a separate `s16` countdown field (the structure had padding there); `D_800B5276` / `D_800B5278` are `s16`.
 - the angle sums are `sum = arg0->f56; sum += <s16 field>;` with `s32 sum` (a single expression `arg0->f56 + f44` turns the `lh` into `lhu` and moves the sum to the wrong register);
-- a shared `s16 turnA` that is assigned the result of the first `func_80031BEC` (plus a plain copy into `s32 turnB`/`turnC`) gets the extra callee-saved register the target has;
+- a shared `s16 turnA` that is assigned the result of the first `Bearing_step_yaw` (plus a plain copy into `s32 turnB`/`turnC`) gets the extra callee-saved register the target has;
 - each countdown is `c = <byte>; k = c; if (c == 0) { call; store 24 } else { store k - 1 }` with `s16 k`: that gives the single `lb` and the `move v1,v0` in the delay slot;
 - an unused `s32 pad[14]` brings the frame to `0x68`. The missing 8 bytes of frame were first the missing `s5` register (the `s16` sharing above), but 0x38 bytes of frame remain that no sibling function shares: this is a frame filler, so even a 0-line result would need a ruling whether it is a device (`docs/lane-rules.md` allows a frame slot shared with sibling functions, not a lone one).
 

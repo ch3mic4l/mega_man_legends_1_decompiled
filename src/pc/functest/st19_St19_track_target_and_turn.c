@@ -54,7 +54,7 @@ void functest_st19_St19_track_target_and_turn(void) {
     u8 saved_owner[sizeof(StgRec)], saved_target[sizeof(StgRec)];
     FtObjectLookup *oldlookup = ft_hook_func_80036294;
     FtPosMove *oldoffset = ft_hook_Position_add_rotated_offset;
-    FtTurn *oldturn = ft_hook_func_80031BEC;
+    FtTurn *oldturn = ft_hook_Bearing_step_yaw;
     unsigned mask, t, state, i;
     owner = ps1ram + 0x180000;
     target = ps1ram + 0x184000;
@@ -62,7 +62,7 @@ void functest_st19_St19_track_target_and_turn(void) {
     memcpy(saved_target, target, sizeof saved_target);
     ft_hook_func_80036294 = lookup;
     ft_hook_Position_add_rotated_offset = offset;
-    ft_hook_func_80031BEC = turn;
+    ft_hook_Bearing_step_yaw = turn;
     for (mask = 0; mask < 256; mask++) for (t = 0; t < 9; t++) for (state = 4; state <= 6; state++) {
         for (i = 0; i < sizeof initial; i++) {
             initial[i] = (u8)(i * 13 + mask);
@@ -106,7 +106,7 @@ void functest_st19_St19_track_target_and_turn(void) {
     }
     ft_hook_func_80036294 = oldlookup;
     ft_hook_Position_add_rotated_offset = oldoffset;
-    ft_hook_func_80031BEC = oldturn;
+    ft_hook_Bearing_step_yaw = oldturn;
     memcpy(owner, saved_owner, sizeof saved_owner);
     memcpy(target, saved_target, sizeof saved_target);
 }

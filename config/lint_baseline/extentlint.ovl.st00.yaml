@@ -520,7 +520,7 @@
   rule: "LINT"
   file: "src/ovl/st00/text_80102C9C.c"
   function: "Stg_actor_hops_back"
-  text: "line +61: `*(s16 *)(grp + 0x44) = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56` offsets a byte view of a record (`grp + CONST`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
+  text: "line +61: `*(s16 *)(grp + 0x44) = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56` offsets a byte view of a record (`grp + CONST`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "e8eb2933f75021a74d1bdf63520ee842a2c8417be35dbb33f716abaf811158d0"
   base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
   ruling: "user 2026-11-26 Baseline them"

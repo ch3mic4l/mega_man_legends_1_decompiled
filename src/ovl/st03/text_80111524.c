@@ -903,7 +903,7 @@ void Stg_hoverer_chase_player(StgRec *r) {
     here.vx = ((StgMove *)r)->fix.x >> 16;
     here.vy = ((StgMove *)r)->fix.y >> 16;
     here.vz = ((StgMove *)r)->fix.z >> 16;
-    r->f66 = (r->f66 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f66, 0x20)) & 0xFFF;
+    r->f66 = (r->f66 + Bearing_step_yaw((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f66, 0x20)) & 0xFFF;
     r->f44 += 5;
     if (r->f44 > 0xA0) {
         r->f44 = 0xA0;

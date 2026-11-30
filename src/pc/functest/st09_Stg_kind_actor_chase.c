@@ -1,12 +1,12 @@
 /* DATA-OK: synthetic records only. m7-d16sweep6 r1: the state/f0B halfword clears (STG_SET_BYTE_PAIR) of three st09
  * kind-actor steps in text_801059D4.c, each on the path that clears and returns:
- * - St09_step_chase_player_hop_at_drop, state 1: Hud_life_gauge_blink_once; f56 += func_80031BEC(&pos, &player pos, f56, 0x20) (mod 0x1000);
+ * - St09_step_chase_player_hop_at_drop, state 1: Hud_life_gauge_blink_once; f56 += Bearing_step_yaw(&pos, &player pos, f56, 0x20) (mod 0x1000);
  *   func_8002FEA4(rec, 0x80, 0, 0); mask = func_8004B414(rec); pos.y = func_80048E6C(rec), the word +0x20 = pos.y << 16;
  *   the halfword +0x38C = 0; when pos.y - pos2.y >= 0x21: f09 = 6, state = f0B = 0, pos = pos2, fix = fix2, return.
  * - Stg_kind_actor_wander, state 1: sub f6--, at < 0 f6 = 0x19 and f44 = 0x30; f56 += f66; func_8002FEA4(rec, f44, 0, 0);
  *   f44 += f4C; hit = func_8004B414; pos.y = func_80048E6C, fix.y = pos.y << 16; on hit & 0xF00 f56 += 0x800 and
  *   pos/fix = pos2/fix2; when pos.y - pos2.y > 0x20: pos/fix = pos2/fix2, f09 = 4, state = f0B = 0, return.
- * - Stg_kind_actor_chase, state 1: sub f4--, at < 0 f44 = 0x100 and f4 = 0xC; f56 += func_80031BEC(.., 0x30);
+ * - Stg_kind_actor_chase, state 1: sub f4--, at < 0 f44 = 0x100 and f4 = 0xC; f56 += Bearing_step_yaw(.., 0x30);
  *   func_8002FEA4(rec, (u8)fA6, 0, 0); f44 += f4C; hit, pos.y and +0x20 as above; on hit & 0xF00 the turn round;
  *   when pos.y - pos2.y > 0x20: pos/fix = pos2/fix2, f09 = 4, state = f0B = 0, fAC = fAD, return (site 1); else on
  *   |pos.y - pos2.y| > 0x20 the turn round; when f80 <= 0x1E847 and Bearing_in_opposed_windows_vec(&fix, f56, 0x40, &player fix,
@@ -70,15 +70,15 @@ typedef struct {
     u8 rec[sizeof(StgRec)], gauge;
 } KSave;
 static void k_begin(KSave *s) {
-    s->turn = ft_hook_func_80031BEC; s->move = ft_hook_func_8002FEA4; s->b414 = ft_hook_func_8004B414;
+    s->turn = ft_hook_Bearing_step_yaw; s->move = ft_hook_func_8002FEA4; s->b414 = ft_hook_func_8004B414;
     s->e6c = ft_hook_func_80048E6C; s->cone = ft_hook_Bearing_in_opposed_windows_vec;
     memcpy(s->rec, ps1ram + K_REC, sizeof(StgRec));
     s->gauge = Hud_life_gauge_blink[0];
-    ft_hook_func_80031BEC = k_turn_hook; ft_hook_func_8002FEA4 = k_move_hook; ft_hook_func_8004B414 = k_b414_hook;
+    ft_hook_Bearing_step_yaw = k_turn_hook; ft_hook_func_8002FEA4 = k_move_hook; ft_hook_func_8004B414 = k_b414_hook;
     ft_hook_func_80048E6C = k_8e6c_hook; ft_hook_Bearing_in_opposed_windows_vec = k_cone_hook;
 }
 static void k_end(const KSave *s) {
-    ft_hook_func_80031BEC = s->turn; ft_hook_func_8002FEA4 = s->move; ft_hook_func_8004B414 = s->b414;
+    ft_hook_Bearing_step_yaw = s->turn; ft_hook_func_8002FEA4 = s->move; ft_hook_func_8004B414 = s->b414;
     ft_hook_func_80048E6C = s->e6c; ft_hook_Bearing_in_opposed_windows_vec = s->cone;
     memcpy(ps1ram + K_REC, s->rec, sizeof(StgRec));
     Hud_life_gauge_blink[0] = s->gauge;

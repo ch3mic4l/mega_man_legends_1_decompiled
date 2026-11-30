@@ -2,13 +2,13 @@
 /* Equivalence test of `Stg_timed_turn_to_player` of the st09 overlay (st09 0x801110E8, was `func_801110E8`; MATCHING now, FUNCTIONAL when this test was written) (src/ovl/st09/text_8010A13C.c; the C symbol of the PC build is st09__Stg_timed_turn_to_player): a two-state turn of an actor record towards the player.
  * The asm (st09 func_801110E8, the split's func_801110E8.s before its C matched, 304 bytes), in order, s0 = the record, s1 = the sub-record at +0x4E0:
  *   - state (byte +0xA): 0 runs the first block and falls into the second, 1 runs the second block, any other value returns at once;
- *   - first block: byte +0xA = 1, byte +0xAC = 3; r = func_80031BEC(rec + 0x14, D_800B51C4, lh +0x56, 0x800); halfword +0x4E4 = 0xC, halfword +0x4E8 = 0;
+ *   - first block: byte +0xA = 1, byte +0xAC = 3; r = Bearing_step_yaw(rec + 0x14, D_800B51C4, lh +0x56, 0x800); halfword +0x4E4 = 0xC, halfword +0x4E8 = 0;
  *     t = (s16)(r / 12) (the multiply by 0x2AAAAAAB, rounded towards zero); halfword +0x66 = |t| (negu on the sign-extended value);
  *   - second block: halfword +0x4E4 = (lhu +0x4E4) - 1; when the new value, taken as a signed halfword, is <= 0: halfword +0x4E0 |= 1;
- *     r = func_80031BEC(rec + 0x14, D_800B51C4, lh +0x56, lh +0x66); halfword +0x56 = (lhu +0x56 read AFTER the call, + r) & 0xFFF;
+ *     r = Bearing_step_yaw(rec + 0x14, D_800B51C4, lh +0x56, lh +0x66); halfword +0x56 = (lhu +0x56 read AFTER the call, + r) & 0xFFF;
  *     when byte +0xA4 has bit 0: func_8001A050(0xC8, rec + 0x14).
  *
- * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram, func_80031BEC and func_8001A050 as **recording doubles** (wraps.h: ft_hook_func_80031BEC, ft_hook_func_8001A050;
+ * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram, Bearing_step_yaw and func_8001A050 as **recording doubles** (wraps.h: ft_hook_Bearing_step_yaw, ft_hook_func_8001A050;
  * test doubles of pc_functest only): one log record per call (arguments as RAM offsets and values, a snapshot of the record at the call); the turn double returns the case's value (one per call) and may
  * overwrite +0x56 on every call (to show the halfword is read after the call). The C's call log and the whole of ps1ram must equal the model's. (2) By construction (independent of the model):
  * literal rows of the division, the absolute value, the counter and the flag. Model-only controls (each must differ from the asm model on at least three cases): the divisor 6, no absolute value,
@@ -172,10 +172,10 @@ static int run_case(const char *what, u32 seed, const In *in, unsigned seen[NFLA
 
     clog.n = 0;
     turn_calls = 0;
-    ft_hook_func_80031BEC = h_turn;
+    ft_hook_Bearing_step_yaw = h_turn;
     ft_hook_func_8001A050 = h_sound;
     st09__Stg_timed_turn_to_player((StgRec *)(ps1ram + REC));
-    ft_hook_func_80031BEC = NULL;
+    ft_hook_Bearing_step_yaw = NULL;
     ft_hook_func_8001A050 = NULL;
 
     if (clog.n != mlog.n || memcmp(clog.c, mlog.c, sizeof(Call) * (size_t)(mlog.n < MAXCALL ? mlog.n : MAXCALL)) != 0) {

@@ -3,16 +3,16 @@
  * text_8010148C.c, st13 0x8010E3F8 text_80104F90.c, st14 0x8010AAFC text_80108290.c, st1d 0x8010A12C text_80105FB0.c; the PC build's
  * symbols are stNN__Stg_actor_face_player_fadeout). It covers the colour pack (m7-stgname9 ea1dcc3516: unsigned shift operands) and
  * the countdown of the three bytes. The asm (268 bytes, the same in all five), in order, s0 = the record:
- *   - r = func_80031BEC(rec + 0x14, D_800B51C4, lh +0x56, lh +0x382); halfword +0x56 = (lhu +0x56 read AFTER the call, + r) & 0xFFF;
+ *   - r = Bearing_step_yaw(rec + 0x14, D_800B51C4, lh +0x56, lh +0x382); halfword +0x56 = (lhu +0x56 read AFTER the call, + r) & 0xFFF;
  *   - when the signed byte at +0xA7 is -1: byte +9 = 1, byte +0xA = 0;
  *   - only when the byte at +3 is 2: halfword 0x15E = (b0 & 0x1F) | ((b1 & 0x1F) << 5) | ((b2 & 0x1F) << 10) of the bytes +0x64..+0x66;
  *     byte +0x64 -= 4, byte +0x65 -= 4; when the signed byte at +0x64 is then negative: both bytes = 0 and 0x15E |= 0x8000;
  *     then when the signed halfword 0x15E has bit 15: byte +0x66 -= 1, and when it is then negative as a signed byte, it is 0.
  *
- * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram, func_80031BEC as a recording double
- * (ft_hook_func_80031BEC): one log record per call (arguments as RAM offsets and the two halfwords, a snapshot of the record), the
+ * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram, Bearing_step_yaw as a recording double
+ * (ft_hook_Bearing_step_yaw): one log record per call (arguments as RAM offsets and the two halfwords, a snapshot of the record), the
  * double returns the case's value and leaves the record alone. The C reads f56 for the sum in an order C leaves open (the PC build reads
- * it before the call, the asm after); the game's func_80031BEC (src/main/game_80031618.c) writes nothing, so both orders agree and the
+ * it before the call, the asm after); the game's Bearing_step_yaw (src/main/game_80031618.c) writes nothing, so both orders agree and the
  * double does not write +0x56. The C's call log and the whole of ps1ram must equal the model's, for every copy. (2) By construction: literal rows of the pack and the countdown. Model-only controls (each must differ from the asm model on at
  * least three cases): the shift 4 for b1, the shift 11 for b2, the mask 0x3F on b0, bit 15 never set, the +0x64 test unsigned, +0x65
  * not cleared, the +0x66 decrement unconditional, the +0x66 clamp unsigned, the step 3, the +3 test skipped, +0x56 not masked to 12
@@ -162,9 +162,9 @@ static int run_case(unsigned cp, const char *what, u32 seed, const In *in, unsig
     model(img, &mlog, 0);
 
     clog.n = 0;
-    ft_hook_func_80031BEC = h_turn;
+    ft_hook_Bearing_step_yaw = h_turn;
     copies[cp].fn((StgRec *)(ps1ram + REC));
-    ft_hook_func_80031BEC = NULL;
+    ft_hook_Bearing_step_yaw = NULL;
 
     if (clog.n != mlog.n || memcmp(clog.c, mlog.c, sizeof(Call) * (size_t)(mlog.n < MAXCALL ? mlog.n : MAXCALL)) != 0) {
         fprintf(stderr, "%s Stg_actor_face_player_fadeout (%s): the call log differs (%d calls, model %d)\n", copies[cp].name, what, clog.n, mlog.n);

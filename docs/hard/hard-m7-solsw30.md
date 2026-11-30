@@ -39,7 +39,7 @@ MATCH only with the f350 store re-spelled through `StgTail348`; asm stores f350 
 flags only; D7 unchanged; restored FUNCTIONAL. The r1 form (`e88d70f42`, naming `e140de43b`) moved
 the case 0 `record->f350 = 0` store into the overlapping `StgTail348` view (`tail->f8`) so that the
 held pointer seemed to serve two fields. The asm (`addiu $s1,$s0,0x348`; case 0 `sh $zero,0x350($s0)`)
-holds $s1 only for the flags RMW after the func_80031BEC call, which is the D7 device. The fix round
+holds $s1 only for the flags RMW after the Bearing_step_yaw call, which is the D7 device. The fix round
 (`f69ad9299`) restored the base body (`StgSub *sub = &record->sub;`, `record->f350 = 0;`) under
 `#ifdef NON_MATCHING` with `INCLUDE_ASM` for the PS1 build, keeping the naming pass (`record`,
 `turn_step`, short comment). Byte identity at 359cd9866 stays the equivalence proof. Out-of-pool

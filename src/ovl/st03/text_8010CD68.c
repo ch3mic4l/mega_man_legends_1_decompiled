@@ -481,7 +481,7 @@ INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010CD68", St03_step_idle);
 
 /* A two-state approach handler (the same turn as St03_step_fast_walk_to_near_object):
  * state 0 clears +0xAC, sets the turn limit +0x64 = 0x20 and steps to state 1; states 0 and 1 copy the position of the near-object +0x0C names (func_80036294) to +0x354 and turn
- * +0x56 toward it by func_80031BEC's angle; any other state does nothing. */
+ * +0x56 toward it by Bearing_step_yaw's angle; any other state does nothing. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the C is the asm from 0x8010D404 on, in order (tools/diff.py --nonmatching: 22 differing lines, 168 B against 192 B). The original keeps the address of the record's
  * tail +0x348 in `s1` across the calls, which no form of a pointer local reproduced (the compiler folds it into `s0 + 0x354`). The asm's first word (0x8010D400) is the `nop` that is the
@@ -506,7 +506,7 @@ void Stg_face_near_obj_step(StgRec *rec) {
     }
     target = (StgRec *)func_80036294(rec->f0C);
     rec->f354 = target->pos;
-    turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&rec->f354, rec->f56, rec->f64); /* +0x56 is read again after the call, as the asm does */
+    turn = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&rec->f354, rec->f56, rec->f64); /* +0x56 is read again after the call, as the asm does */
     rec->f56 = ((u16)rec->f56 + turn) & 0xFFF;
 }
 #else
@@ -530,7 +530,7 @@ void St03_step_face_player_and_wait_cue(StgRec *rec) {
         rec->f64 = 0x20;
     case 1:
         *(StgPos *)(sub + 0xC) = pl->pos; /* PS1-layout */
-        turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)(sub + 0xC), rec->f56, rec->f64); /* PS1-layout */
+        turn = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)(sub + 0xC), rec->f56, rec->f64); /* PS1-layout */
         rec->f56 = ((u16)rec->f56 + turn) & 0xFFF;
         if (((u32)turn << 0x10) != 0) {
             return;
@@ -575,7 +575,7 @@ void St03_step_fast_walk_to_near_object(StgRec *rec) {
         target = (StgRec *)func_80036294(rec->f0C);
         rec->f354 = target->pos;
     }
-    rec->f56 = ((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&rec->f354, rec->f56, rec->f64)) & 0xFFF;
+    rec->f56 = ((u16)rec->f56 + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&rec->f354, rec->f56, rec->f64)) & 0xFFF;
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
     if (rec->fA6 == 1) {
         Sound_queue_command(0x10D, 0, 0);
@@ -635,10 +635,10 @@ void Stg_step_landing_flutter_dialog(StgRec *obj) {
         obj->fAC = 0;
         obj->state++;
         /* matching: the heading of the first call is read through a raw view (PS1-layout, f56): through the named field cc1 hoists its load above the store to D_800B5334 */
-        if (func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, *(s16 *)((u8 *)obj + 0x56), 0x800) < 0) {
-            turn = -func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, 0x800);
+        if (Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, *(s16 *)((u8 *)obj + 0x56), 0x800) < 0) {
+            turn = -Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, 0x800);
         } else {
-            turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, 0x800);
+            turn = Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, 0x800);
         }
         obj->f64 = (u32)turn >> 3;
         obj->f44 = 0;
@@ -646,7 +646,7 @@ void Stg_step_landing_flutter_dialog(StgRec *obj) {
         obj->f48 = 0;
         break;
     case 1:
-        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, obj->f64);
+        turn = Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, obj->f64);
         obj->f56 = (obj->f56 + turn) & 0xFFF;
         if (D_80098A58 & 0x200000) {
             obj->fAC = 8;
@@ -654,7 +654,7 @@ void Stg_step_landing_flutter_dialog(StgRec *obj) {
         }
         break;
     case 2:
-        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, obj->f64);
+        turn = Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, obj->f64);
         obj->f56 = (obj->f56 + turn) & 0xFFF;
         if (obj->fA7 < 0) {
             obj->fAC = 0;
@@ -762,7 +762,7 @@ void Stg_advance_from_state_0_clear_fAC_c(StgRec *rec) {
 }
 
 /* State machine on state. 0: state++, fAC = 1, f44 = 0x3C, f64 = 0x20, f354 = (-0xBBB, -1, 0x53B), falls into 1.
- * 1: turns f56 toward the point at +0x354 (func_80031BEC with f56 and f64; f56 is advanced by the result, & 0xFFF), func_8002FEA4(rec, f44, 0, 0);
+ * 1: turns f56 toward the point at +0x354 (Bearing_step_yaw with f56 and f64; f56 is advanced by the result, & 0xFFF), func_8002FEA4(rec, f44, 0, 0);
  * Sound_queue_command(0x10C, 0, 0) when fA6 == 1; when the squared x/z distance from pos to that point is below 0x800: fAC, f44, f64 = 0, state++,
  * func_8001DA8C(0x606). 2: when mask 0x200000 of D_80098A58 is set: state++, fAC = 8. 3: when fA7 is negative: state--, fAC = 0. */
 void St03_walk_to_fixed_point_set_flag_606(StgRec *rec) {
@@ -786,7 +786,7 @@ void St03_walk_to_fixed_point_set_flag_606(StgRec *rec) {
         rec->f354.z = 0x53B;
         /* fallthrough */
     case 1:
-        rec->f56 = ((u16) rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)(sub + 0xC), rec->f56, rec->f64)) & 0xFFF; /* PS1-layout */
+        rec->f56 = ((u16) rec->f56 + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)(sub + 0xC), rec->f56, rec->f64)) & 0xFFF; /* PS1-layout */
         func_8002FEA4((u8 *)rec, (s32) rec->f44, 0, 0);
         if (rec->fA6 == 1) {
             Sound_queue_command(0x10C, 0, 0);

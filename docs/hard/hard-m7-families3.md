@@ -54,7 +54,7 @@ Figures as above (plain `tools/diff.py`, measured in place, restored afterwards;
   sign-extends the new result before the old. A pointer local for the probe made it worse (29 lines). Permuter (15 min) best 535, with a `do { } while (0)`.
   Left as ASM.
 - **304 B x 2, st00 `func_80108C18`** (st09 `func_801110E8`). The two-phase turn handler (`/ 12` of the angle to the player, absolute value into `f66`; then
-  the counter at 0x4E4 counts down, flag at 0x4E0, `f56` turn by `func_80031BEC`, sound 0xC8 on `fA4 & 1`). With `PL_WORK *pl` declared after the group pointer and
+  the counter at 0x4E4 counts down, flag at 0x4E0, `f56` turn by `Bearing_step_yaw`, sound 0xC8 on `fA4 & 1`). With `PL_WORK *pl` declared after the group pointer and
   `s32 turn = (s16)(... / 12)` the best form is 2 differing lines (score 20): the two halfword stores at 0x4E4 and 0x4E8 come out in the opposite order
   (the target stores 0x4E4 first). Storing 0x4E4 first sinks the 0x4E8 store into the `bgez` delay slot (300 vs 304 B, 3 lines); a `?:` for the absolute value,
   a `u16` store type and a constant local do not change that. Permuter (8 min): nothing better. Left as ASM.

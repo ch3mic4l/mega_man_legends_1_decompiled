@@ -142,7 +142,7 @@ void func_80032488(void *);
 s32 func_80048E6C(u8 *arg0);
 s32 func_8001A050(s32 id, StgPos *pos);
 
-/* The same body as st1b Stg_roaming_npc_step (an actor state handler: 0 setup, 1 turn and settle on the ground, 2 wait, 3 add func_80031BEC(player pos, own pos, f56, f64) to f56, 4 and 5 play
+/* The same body as st1b Stg_roaming_npc_step (an actor state handler: 0 setup, 1 turn and settle on the ground, 2 wait, 3 add Bearing_step_yaw(player pos, own pos, f56, f64) to f56, 4 and 5 play
  * animations 4 and 3, 6 hold 0x258 above the ground, 8 turn by func_80031D5C). `probe` is the value the probe helper fills in and its consumer reads; its meaning
  * is not read. The actor is unidentified; the name says what the handler does (slot 0 of the NPC handler table, the roaming NPC). */
 void Stg_roaming_npc_step(StgRec *actor) {
@@ -196,7 +196,7 @@ void Stg_roaming_npc_step(StgRec *actor) {
         actor->f09 = actor->f09 + 1;
         break;
     case 3:
-        turn = (s16)func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&actor->pos, actor->f56, actor->f64); /* (s16) kept: without it 40 differing lines, 1088 -> 1080 B */
+        turn = (s16)Bearing_step_yaw((SVECTOR *)&pl->pos, (SVECTOR *)&actor->pos, actor->f56, actor->f64); /* (s16) kept: without it 40 differing lines, 1088 -> 1080 B */
         probe = turn;
         actor->f56 = (actor->f56 + turn) & 0xFFF;
         if (Stg_npc_move_or_free(actor, &probe) & 0xFF) { /* & 0xFF kept: without it 38 differing lines, 1088 -> 1084 B */
@@ -286,7 +286,7 @@ void Stg_roaming_npc_step(StgRec *actor) {
 s32 Stg_talk_npc_wait_select(u8 *);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 
-/* Switch on f08, then always func_80051B68(obj, 1, -1, 0). 0: Stg_talk_npc_setup(obj), f08++. 1: when Stg_talk_npc_wait_select(obj) is non-zero: f08++. 2: temp = func_80031BEC(&pos, Player_work + 0x14, f56, f64); f56 = (f56 + temp) & 0xFFF; when the low halfword of temp is 0 and func_8003A13C() is 0: func_80053A08(0, 0x2A), func_800322A8(obj, 8, 0), f09 = 0, f08++. 3: when D_80098A58 mask 0x08000000 is clear: Camera_move_end_scene_restore(), f08++. 4: when func_8003A13C() is 0: Player_work fBD &= 0xBF, Player_work f00 |= 2, f08 = 1.
+/* Switch on f08, then always func_80051B68(obj, 1, -1, 0). 0: Stg_talk_npc_setup(obj), f08++. 1: when Stg_talk_npc_wait_select(obj) is non-zero: f08++. 2: temp = Bearing_step_yaw(&pos, Player_work + 0x14, f56, f64); f56 = (f56 + temp) & 0xFFF; when the low halfword of temp is 0 and func_8003A13C() is 0: func_80053A08(0, 0x2A), func_800322A8(obj, 8, 0), f09 = 0, f08++. 3: when D_80098A58 mask 0x08000000 is clear: Camera_move_end_scene_restore(), f08++. 4: when func_8003A13C() is 0: Player_work fBD &= 0xBF, Player_work f00 |= 2, f08 = 1.
  * Slot 1 of the two-entry actor handler table St12_actor_slot_handlers. */
 void Stg_talk_npc_step(StgRec *obj) {
     s32 turn;
@@ -304,7 +304,7 @@ void Stg_talk_npc_step(StgRec *obj) {
         }
         break;
     case 2:
-        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)((u8 *)pl + 0x14) /* PS1-layout */, obj->f56, obj->f64);
+        turn = Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)((u8 *)pl + 0x14) /* PS1-layout */, obj->f56, obj->f64);
         obj->f56 = ((u16)obj->f56 + turn) & 0xFFF;
         if (((u32)turn << 0x10) == 0) {
             if (func_8003A13C() == 0) {
@@ -426,8 +426,8 @@ s32 Stg_talk_npc_wait_select(u8 *h) {
         pos = (SVECTOR *)&obj->pos;
         ppos = (SVECTOR *)&pl->pos;
         /* |angle| >> 3: the call is repeated in the condition and in each arm (no shared temporary) */
-        obj->f64 = ((s16)func_80031BEC(pos, ppos, obj->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC(pos, ppos, obj->f56, 0x800) >> 3)
-                                                                     : ((s16)func_80031BEC(pos, ppos, obj->f56, 0x800) >> 3);
+        obj->f64 = ((s16)Bearing_step_yaw(pos, ppos, obj->f56, 0x800) < 0) ? ((u32)-(s16)Bearing_step_yaw(pos, ppos, obj->f56, 0x800) >> 3)
+                                                                     : ((s16)Bearing_step_yaw(pos, ppos, obj->f56, 0x800) >> 3);
         pl->f184 = 0;
         pl->f00 &= 0xFD;
         pl->fBD |= 0x40;
@@ -605,7 +605,7 @@ void Stg_leash_obj_wander(StgRec *obj) {
 
 s32 func_800302E4(u8 *, u8 *);
 void Stg_leash_obj_pick_wander(StgRec *arg0);
-/* d = func_800302E4(&pos, rec + 0x364) >> 7, stored in the word at 0x350. Switch on f09. 0: when d >= f0D (both compared unsigned, f0D sign-extended) and f0D is not 0, f09++; otherwise reset. 1: f56 = (f56 + func_80031BEC(&pos, rec + 0x364, f56, f64)) & 0xFFF; reset when the word at 0x350 is (unsigned) below 2. Reset: Stg_leash_obj_pick_wander(obj), f08 = 1, f09 = 0. Then Stg_leash_obj_hover(obj).
+/* d = func_800302E4(&pos, rec + 0x364) >> 7, stored in the word at 0x350. Switch on f09. 0: when d >= f0D (both compared unsigned, f0D sign-extended) and f0D is not 0, f09++; otherwise reset. 1: f56 = (f56 + Bearing_step_yaw(&pos, rec + 0x364, f56, f64)) & 0xFFF; reset when the word at 0x350 is (unsigned) below 2. Reset: Stg_leash_obj_pick_wander(obj), f08 = 1, f09 = 0. Then Stg_leash_obj_hover(obj).
  * Slot 3 of the leashed object's state table St12_leash_obj_handlers: once it is f0D or more from home (+0x364) it turns back until it is there, then wanders again. */
 void Stg_leash_obj_return_home(StgRec *obj) {
     s32 distance;
@@ -627,7 +627,7 @@ void Stg_leash_obj_return_home(StgRec *obj) {
         }
         goto reset_state;
     case 1:
-        obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)((u8 *)obj + 0x364), obj->f56, obj->f64)) & 0xFFF; /* PS1-layout */
+        obj->f56 = (obj->f56 + Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)((u8 *)obj + 0x364), obj->f56, obj->f64)) & 0xFFF; /* PS1-layout */
         if ((u32)*(s32 *)((u8 *)obj + 0x350) >= 2U) { /* PS1-layout */
             break;
         }

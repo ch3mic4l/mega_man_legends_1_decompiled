@@ -21,7 +21,7 @@ void Stg_npc_turn_back_after_hits(StgRec *arg0, s32 arg1);
 
 /* State handler of an actor that walks on the ground (state in f08): 0 sets the animation 1 and the two sub-animations; 1 turns by the rates at sub+0x18..0x1C, snaps
  * to the ground height (func_80048E6C) and counts f09 down, then state 2; 2 waits (f09 counts up; at 10 it draws a random delay and returns to 1);
- * 3 adds func_80031BEC(player pos, own pos, f56, f64) to f56; 4 plays animation 4 once the animation word fA4 is 0 or 8 (sound 0x109, f46 = -0x100), then 5;
+ * 3 adds Bearing_step_yaw(player pos, own pos, f56, f64) to f56; 4 plays animation 4 once the animation word fA4 is 0 or 8 (sound 0x109, f46 = -0x100), then 5;
  * 5 plays animation 3 once fA7 is negative, then 6; 6 holds 0x258 above the ground (f46 set to rise, sink or stay) while turning by the rates; 8 turns by
  * func_80031D5C(f66, f56, f64) and goes to 6 when that turn is 0. `probe` is what Stg_npc_move_or_free fills in and Stg_npc_set_turn_rate consumes; its meaning is
  * not read. The first word of the block at +0x348 is cleared at the end of the function, except on the early returns taken when Stg_npc_move_or_free returns nonzero. The actor is unidentified; the name says what the handler does (slot 0 of the NPC handler table, the roaming NPC). */
@@ -82,7 +82,7 @@ void Stg_roaming_npc_step(StgRec *actor, s32 *unused_sub) {
         /* NEEDED (formlint plain variants): cast (s16) removed: 40 differing lines, size 1088 ->
          * 1080 B.
          */
-        turn = (s16)func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&actor->pos, actor->f56, actor->f64);
+        turn = (s16)Bearing_step_yaw((SVECTOR *)&pl->pos, (SVECTOR *)&actor->pos, actor->f56, actor->f64);
         probe = turn;
         actor->f56 = (actor->f56 + turn) & 0xFFF;
         /* NEEDED (formlint plain variants): mask & 0xFF removed: 38 differing lines, size 1088 ->
@@ -187,7 +187,7 @@ void Stg_roaming_npc_step(StgRec *actor, s32 *unused_sub) {
 s32 Stg_talk_npc_wait_select(StgRec *);
 
 /* Switch on f08. 0: Stg_talk_npc_setup(rec), f08++. 1: if Stg_talk_npc_wait_select(rec) != 0: f08++.
- 2: turn = func_80031BEC(rec pos, player pos, f56, f64); f56 = (f56 + turn) & 0xFFF; if turn == 0 (as an s16) and func_8003A13C() == 0: func_80053A08(0, 0x2A), func_800322A8(rec, 8, 0), f09 = 0, f08++.
+ 2: turn = Bearing_step_yaw(rec pos, player pos, f56, f64); f56 = (f56 + turn) & 0xFFF; if turn == 0 (as an s16) and func_8003A13C() == 0: func_80053A08(0, 0x2A), func_800322A8(rec, 8, 0), f09 = 0, f08++.
  3: if D_80098A58 mask 0x08000000 is clear: Camera_move_end_scene_restore(), f08++.
  4: if func_8003A13C() == 0: player fBD &= 0xBF, player f00 |= 2, f08 = 1.
  After the switch: func_80051B68(rec, 1, -1, 0). unused_sub is not used.
@@ -207,7 +207,7 @@ void Stg_talk_npc_step(StgRec *obj, s32 *unused_sub) {
         }
         break;
     case 2:
-        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, obj->f64);
+        turn = Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, obj->f64);
         obj->f56 = ((u16)obj->f56 + turn) & 0xFFF;
         if (((u32)turn << 16) == 0) {
             if (func_8003A13C() == 0) {
@@ -324,8 +324,8 @@ s32 Stg_talk_npc_wait_select(StgRec *obj) {
         pos = (SVECTOR *)&obj->pos;
         ppos = (SVECTOR *)&pl->pos;
         /* |angle| >> 3: the call is repeated in the condition and in each arm (no shared temporary) */
-        obj->f64 = ((s16)func_80031BEC(pos, ppos, obj->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC(pos, ppos, obj->f56, 0x800) >> 3)
-                                                                     : ((s16)func_80031BEC(pos, ppos, obj->f56, 0x800) >> 3);
+        obj->f64 = ((s16)Bearing_step_yaw(pos, ppos, obj->f56, 0x800) < 0) ? ((u32)-(s16)Bearing_step_yaw(pos, ppos, obj->f56, 0x800) >> 3)
+                                                                     : ((s16)Bearing_step_yaw(pos, ppos, obj->f56, 0x800) >> 3);
         pl->f184 = 0;
         pl->f00 &= 0xFD;
         pl->fBD |= 0x40;
@@ -624,8 +624,8 @@ void Flutter_init_facing_dialogue_actor(u8 *record) {
     actor->f58 = 0;
     actor->f00 |= 2;
     /* the call is repeated in each arm and in the condition, as the original does (a single local does not compile to this) */
-    actor->f64 = ((s16)func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56, 0x800) >> 3)
-                                                              : ((s16)func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56, 0x800) >> 3);
+    actor->f64 = ((s16)Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56, 0x800) < 0) ? ((u32)-(s16)Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56, 0x800) >> 3)
+                                                              : ((s16)Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56, 0x800) >> 3);
     func_8002F9C4((u8 *)actor, 0);
     actor->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);

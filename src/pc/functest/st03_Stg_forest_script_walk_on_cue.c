@@ -1,7 +1,7 @@
 /* DATA-OK: synthetic fixture; offsets, constants and call order transcribed from the PS1 asm (st03 Stg_forest_script_walk_on_cue.s, 360 B).
  * The scripted walk on scene flag 0x609, by the state byte +0xA: 0 stores state + 1 and falls into 1; 1 calls Sce_flag_test(0x609)
  * and, when nonzero, Sce_flag_clear(0x609), re-reads the state after it and stores fAC = 2, state + 1 and the halfword +0x34C
- * (sub +4) = 0x5A; 2 calls func_80031BEC(rec + 0x14, D_801170A4, (s16)f56, 0x50), re-reads f56 and stores (f56 + r) & 0xFFF,
+ * (sub +4) = 0x5A; 2 calls Bearing_step_yaw(rec + 0x14, D_801170A4, (s16)f56, 0x50), re-reads f56 and stores (f56 + r) & 0xFFF,
  * calls func_8002FEA4(rec, 0x140, 0, 0) and func_8004B414(rec), then reads the s16 pos.x (+0x14) and pos.z (+0x18) and the s16
  * words D_801170A4 / D_801170A8: when dx*dx + dz*dz (32-bit, signed compare, slti) < 0x800 it calls func_8001DA8C(0x607) and
  * stores the re-read state + 1; then, when the signed byte fA6 is 1, Sound_queue_command(0x10B, 0, 0). Other states do nothing.
@@ -55,7 +55,7 @@ static long long gen(int kind, long long a, long long b, long long c) {
 }
 
 #define M8(o) win_model[(o)]
-/* The asm. flaw 1: an unsigned distance compare; flaw 2: f56 not re-read after func_80031BEC. */
+/* The asm. flaw 1: an unsigned distance compare; flaw 2: f56 not re-read after Bearing_step_yaw. */
 static void model(unsigned flaw) {
     u8 st = M8(0xA);
     s32 dx, dz;
@@ -98,7 +98,7 @@ void functest_st03_Stg_forest_script_walk_on_cue(void) {
     unsigned st, fl, g, a, t, flaw, kills[3] = {0}, cases = 0;
     FtGenHook *old_gen = ft_gen_hook;
     memcpy(saved, ps1ram, sizeof saved);
-    ft_hook_Sce_flag_test = flag_double; ft_hook_func_80031BEC = turn_double; ft_hook_func_8002FEA4 = move_double;
+    ft_hook_Sce_flag_test = flag_double; ft_hook_Bearing_step_yaw = turn_double; ft_hook_func_8002FEA4 = move_double;
     ft_gen_hook = gen;
     for (st = 0; st < 5; ++st) for (fl = 0; fl < 2; ++fl) for (g = 0; g < 5; ++g)
     for (a = 0; a < 4; ++a) for (t = 0; t < 3; ++t) {
@@ -126,7 +126,7 @@ void functest_st03_Stg_forest_script_walk_on_cue(void) {
         ++cases;
     }
     FT_CHECK(cases == 600 && kills[1] > 0 && kills[2] > 0);
-    ft_hook_Sce_flag_test = NULL; ft_hook_func_80031BEC = NULL; ft_hook_func_8002FEA4 = NULL; ft_gen_hook = old_gen;
+    ft_hook_Sce_flag_test = NULL; ft_hook_Bearing_step_yaw = NULL; ft_hook_func_8002FEA4 = NULL; ft_gen_hook = old_gen;
     memcpy(ps1ram + TGT, saved + TGT, 6);
     FT_CHECK(memcmp(ps1ram, saved, REC) == 0 && memcmp(ps1ram + REC + WIN, saved + REC + WIN, PS1_RAM_SIZE - REC - WIN) == 0);
     memcpy(ps1ram, saved, sizeof saved);

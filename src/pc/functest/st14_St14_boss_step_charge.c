@@ -61,13 +61,13 @@ void functest_st14_St14_boss_step_charge(void) {
     static const u16 speeds[]={0,1,0x7FFF,0x8000,0xFFFF}, timers[]={0,1,0xFF,0x7FFF,0xFFFF};
     static const s32 deltas[]={0,1,-1,0x12345678};
     u8 saved[SIZE],tables[0x1400],global[4];
-    FtGenHook *old=ft_gen_hook,*oldfx=ft_hook_debris; FtTurn *oldturn=ft_hook_func_80031BEC;
+    FtGenHook *old=ft_gen_hook,*oldfx=ft_hook_debris; FtTurn *oldturn=ft_hook_Bearing_step_yaw;
     FtMove *oldmove=ft_hook_func_8002FEA4; FtSound *oldsound=ft_hook_func_8001A050;
     unsigned g,k,row,bit,v,t,i,j;
     memcpy(saved,ps1ram+BASE,SIZE); memcpy(tables,ps1ram+PT,0x400); memcpy(tables+0x400,ps1ram+DB,0x1000); memcpy(global,ps1ram+0x9884C,4);
     for(i=0;i<256;i++) { u32 p=PS1_A(ps1ram+DB+i*16); memcpy(ps1ram+PT+i*4,&p,4); for(j=0;j<16;j++) ps1ram[DB+i*16+j]=(u8)(i*37+j*19); }
     { u32 p=PS1_A(ps1ram+PT); memcpy(ps1ram+0x9884C,&p,4); }
-    ft_gen_hook=hook; ft_hook_debris=hook; ft_hook_func_80031BEC=turn; ft_hook_func_8002FEA4=move; ft_hook_func_8001A050=sound;
+    ft_gen_hook=hook; ft_hook_debris=hook; ft_hook_Bearing_step_yaw=turn; ft_hook_func_8002FEA4=move; ft_hook_func_8001A050=sound;
     for(g=0;g<4;g++) for(k=0;k<256;k++) for(row=0;row<7;row++) for(bit=0;bit<2;bit++) for(v=0;v<5;v++) {
         unsigned seed=g+k+row+bit+v; t=seed%5;
         for(i=0;i<SIZE;i++) expected[i]=(u8)(i*43+seed*31+(i>>3));
@@ -77,6 +77,6 @@ void functest_st14_St14_boss_step_charge(void) {
         memcpy(ps1ram+BASE,expected,SIZE); count=seen=0; model(); st14__St14_boss_step_charge((StgRec *)(ps1ram + BASE));
         FT_CHECK(seen==count && memcmp(ps1ram+BASE,expected,SIZE)==0);
     }
-    ft_gen_hook=old; ft_hook_debris=oldfx; ft_hook_func_80031BEC=oldturn; ft_hook_func_8002FEA4=oldmove; ft_hook_func_8001A050=oldsound;
+    ft_gen_hook=old; ft_hook_debris=oldfx; ft_hook_Bearing_step_yaw=oldturn; ft_hook_func_8002FEA4=oldmove; ft_hook_func_8001A050=oldsound;
     memcpy(ps1ram+BASE,saved,SIZE); memcpy(ps1ram+PT,tables,0x400); memcpy(ps1ram+DB,tables+0x400,0x1000); memcpy(ps1ram+0x9884C,global,4);
 }

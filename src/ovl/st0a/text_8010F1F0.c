@@ -1266,12 +1266,12 @@ void Stg_step_woods_homing_object_turn(StgRec *obj) {
     SVECTOR *pos;
 
     pos = (SVECTOR *)&obj->pos;
-    obj->f56 += func_80031BEC(pos, (SVECTOR *)((u8 *)(PL_WORK *)D_800B51B0 + 0x3A8) /* PS1-layout */, obj->f56 & 0xFFF, 0x40);
+    obj->f56 += Bearing_step_yaw(pos, (SVECTOR *)((u8 *)(PL_WORK *)D_800B51B0 + 0x3A8) /* PS1-layout */, obj->f56 & 0xFFF, 0x40);
     obj->f0B--;
     if (obj->f0B == 0) {
         obj->f08++;
         obj->f0B = (rand() & 0x1F) + 0x64;
-        obj->f56 += func_80031BEC(pos, (SVECTOR *)((u8 *)(PL_WORK *)D_800B51B0 + 0x3A8) /* PS1-layout */, obj->f56 & 0xFFF, 0x800);
+        obj->f56 += Bearing_step_yaw(pos, (SVECTOR *)((u8 *)(PL_WORK *)D_800B51B0 + 0x3A8) /* PS1-layout */, obj->f56 & 0xFFF, 0x800);
     }
     obj->state++;
     if (obj->state >= 3) {
@@ -1288,7 +1288,7 @@ void Stg_step_woods_homing_object_turn(StgRec *obj) {
 void Stg_step_woods_homing_object(StgRec *obj) {
     s32 radius;
 
-    obj->f56 += func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)((u8 *)(PL_WORK *)D_800B51B0 + 0x3A8) /* PS1-layout */, obj->f56 & 0xFFF, 0x20);
+    obj->f56 += Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)((u8 *)(PL_WORK *)D_800B51B0 + 0x3A8) /* PS1-layout */, obj->f56 & 0xFFF, 0x20);
     obj->f44 = (u32)(-rsin(obj->f56) * 5) >> 2;
     obj->f46 = 0;
     obj->f48 = (u32)(-rcos(obj->f56) * 5) >> 2;

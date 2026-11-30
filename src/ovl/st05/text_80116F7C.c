@@ -437,7 +437,7 @@ void St05_init_talk_npc_on_ground(StgRec *rec);
 s32 St05_select_talk_message(void);
 
 /* Switch on f08. Case 0: St05_init_talk_npc_on_ground(rec), f08++. Case 1: f08++ when Stg_talk_npc_wait_select_b(rec) is
- * nonzero. Case 2: turns f56 toward the player (f56 = (f56 + func_80031BEC(&pos, &pl->pos, f56,
+ * nonzero. Case 2: turns f56 toward the player (f56 = (f56 + Bearing_step_yaw(&pos, &pl->pos, f56,
  * f64)) & 0xFFF); when the turn is 0 as an s16 and func_8003A13C() is 0: func_80063BC8(&pos, 3,
  * 0, St05_select_talk_message()), func_800322A8(rec, 8, 0), f09 = 0, f08++. Case 3: when D_800987B0[0] is
  * 0: Camera_move_end_scene_restore(); when D_800987B5 is 0x48 also Sce_flag_clear(0x546),
@@ -459,7 +459,7 @@ void St05_step_talk_npc_turn_and_talk(StgRec *obj) {
         }
         break;
     case 2:
-        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, obj->f64);
+        turn = Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, obj->f64);
         obj->f56 = (obj->f56 + turn) & 0xFFF;
         /* NEEDED (formlint): cast `(s16)` removed (expression): 12 differing lines, size 436 -> 432 B. */
         if ((s16)turn == 0) {
@@ -539,10 +539,10 @@ s32 Stg_talk_npc_wait_select_b(StgRec *obj) {
         /* |angle| >> 3: the call is repeated in the condition and in each arm (no shared temporary) */
         /* NEEDED (formlint): cast `(s16)` removed: 5 differing lines, size 304 -> 300 B. */
         /* NEEDED (formlint): cast `(s16)` removed: 9 differing lines, size 304 -> 296 B. */
-        obj->f64 = ((s16)func_80031BEC(actor_pos, player_pos, obj->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC(actor_pos, player_pos, obj->f56, 0x800) >> 3)
+        obj->f64 = ((s16)Bearing_step_yaw(actor_pos, player_pos, obj->f56, 0x800) < 0) ? ((u32)-(s16)Bearing_step_yaw(actor_pos, player_pos, obj->f56, 0x800) >> 3)
                                                                      /* NEEDED (formlint): cast `(s16)` removed: 11 differing lines,
                                                                       * size 304 -> 296 B. */
-                                                                     : ((s16)func_80031BEC(actor_pos, player_pos, obj->f56, 0x800) >> 3);
+                                                                     : ((s16)Bearing_step_yaw(actor_pos, player_pos, obj->f56, 0x800) >> 3);
         pl->f184 = 0;
         pl->f00 &= 0xFD;
         pl->fBD |= 0x40;
@@ -735,7 +735,7 @@ void St05_step_actor_turn_to_scene_mark(StgRec *actor) {
         actor->fAC = 0x10;
         actor->f64 = 0x1E;
     }
-    angle_delta = func_80031BEC((SVECTOR *)&actor->pos, D_80131858, actor->f56, actor->f64);
+    angle_delta = Bearing_step_yaw((SVECTOR *)&actor->pos, D_80131858, actor->f56, actor->f64);
     if ((s16)angle_delta != 0) {
         actor->f56 = (actor->f56 + angle_delta) & 0xFFF;
     } else {
@@ -774,7 +774,7 @@ void St05_step_delayed_waypoint_walk(StgRec *actor) {
             Sound_queue_command(0x111, 0, 0);
         }
         /* The assembly reloads f56 after the turn callback; sequence the call before that read. */
-        turn = func_80031BEC((SVECTOR *)&actor->pos, &PS1_RAM_REF(SVECTOR, D_80131860[0]), actor->f56, actor->f64);
+        turn = Bearing_step_yaw((SVECTOR *)&actor->pos, &PS1_RAM_REF(SVECTOR, D_80131860[0]), actor->f56, actor->f64);
         actor->f56 = (actor->f56 + turn) & 0xFFF;
         func_8002FEA4((u8 *)actor, actor->f44, actor->f46, actor->f48);
         dx = actor->pos.x - PS1_RAM_REF(SVECTOR, D_80131860[0]).vx;
@@ -1049,7 +1049,7 @@ extern s32 D_801380AC;
 u32 Stg_distance_3s16(StgPos *arg0, StgPos *arg1);
 
 /* Camera cut for Paprika: holds the camera on the midpoint of her first point (f180[0]) and the player, 0x60 higher (negative Y is up),
- * at the player's bearing - 0x500; sets fB4 from func_80031BEC and starts func_800322A8 (0x14). Within 0x80 of the player it sets
+ * at the player's bearing - 0x500; sets fB4 from Bearing_step_yaw and starts func_800322A8 (0x14). Within 0x80 of the player it sets
  * sub = 1 and the push step D_801380AC = -(rcos(b) * 0xA8) >> 10, D_80138098 = -(rsin(b) * 0xA8) >> 10, with b her bearing to the
  * player; otherwise sub = 0. Bumps f09. */
 void St05_step_paprika_camera_hold(StgRec *obj) {
@@ -1068,7 +1068,7 @@ void St05_step_paprika_camera_hold(StgRec *obj) {
     away_ang = Bearing_between_svec(pos, (SVECTOR *)&pl->pos);
     bearing -= 0x500;
     Camera_move_start_scene_hold(look_at, 0x180, bearing, D_800A396C);
-    *(s16 *)&obj->fB4 = func_80031BEC(pos, (SVECTOR *)&pl->pos, obj->f56, 0x80); /* PS1-layout */
+    *(s16 *)&obj->fB4 = Bearing_step_yaw(pos, (SVECTOR *)&pl->pos, obj->f56, 0x80); /* PS1-layout */
     func_800322A8((u8 *)obj, 0x14, 0);
     if (Stg_distance_3s16(&pl->pos, (StgPos *)pos) < 0x80) {
         *(u32 *)&obj->sub = 1; /* PS1-layout */
@@ -2128,7 +2128,7 @@ void Stg_obj_phase1_step(u8 *rec, u16 *s) {
                 if ((s16)s[2] < 0) {
                     s[0] &= 0xFF7F;
                     /* the (s16) cast is the original's shift pair on the result: without it 4 lines differ and the function is 424 B, not 428 */
-                    if ((s16)func_80031BEC((SVECTOR *)&((StgRec *)rec)->pos, (SVECTOR *)&pl->pos, ((StgRec *)rec)->f56, 0x800) > 0) {
+                    if ((s16)Bearing_step_yaw((SVECTOR *)&((StgRec *)rec)->pos, (SVECTOR *)&pl->pos, ((StgRec *)rec)->f56, 0x800) > 0) {
                         s[0] |= 0x41;
                     } else {
                         s[0] |= 0x21;

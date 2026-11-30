@@ -79,10 +79,10 @@ void functest_st0a_Stg_turning_actor_step(void) {
             tick(model+0x330,24,0xdb); exmove=exstep=1;
         }
         exsound=nsound; nsound=nturn=nmove=nprobe=nground=nstep=0; expected_turns=count;
-        ft_hook_func_80031BEC=turn; ft_hook_func_8001A050=sound; ft_hook_func_8002FEA4=move;
+        ft_hook_Bearing_step_yaw=turn; ft_hook_func_8001A050=sound; ft_hook_func_8002FEA4=move;
         ft_hook_func_8004B414=probe; ft_hook_func_80048E6C=ground; ft_hook_stage34_step=step;
         f[n]((StgRec *)r);
-        ft_hook_func_80031BEC=NULL; ft_hook_func_8001A050=NULL; ft_hook_func_8002FEA4=NULL;
+        ft_hook_Bearing_step_yaw=NULL; ft_hook_func_8001A050=NULL; ft_hook_func_8002FEA4=NULL;
         ft_hook_func_8004B414=NULL; ft_hook_func_80048E6C=NULL; ft_hook_stage34_step=NULL;
         FT_CHECK(nturn==count && nsound==exsound && nmove==exmove && nprobe==exprobe && nground==exground && nstep==exstep);
         FT_CHECK(memcmp(r,model,sizeof model)==0);

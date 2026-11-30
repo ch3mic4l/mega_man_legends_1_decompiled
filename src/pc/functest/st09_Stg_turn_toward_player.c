@@ -39,10 +39,10 @@ void functest_st09_Stg_turn_toward_player(void) {
                                   32767, 0x1234001f, 0x1234ffe0};
     u8 saved[sizeof(StgRec)], expected[sizeof(StgRec)];
     unsigned state, ri;
-    FtTurn *saved_hook = ft_hook_func_80031BEC;
+    FtTurn *saved_hook = ft_hook_Bearing_step_yaw;
     u8 *r = ps1ram + REC;
     memcpy(saved, r, sizeof saved);
-    ft_hook_func_80031BEC = turn;
+    ft_hook_Bearing_step_yaw = turn;
     for (state = 0; state < 256; state++) for (ri = 0; ri < sizeof returns / sizeof returns[0]; ri++)
     for (change = 0; change < 2; change++) {
         unsigned low = (u32)returns[ri] & 65535u;
@@ -73,6 +73,6 @@ void functest_st09_Stg_turn_toward_player(void) {
         FT_CHECK(calls == (state < 2));
         FT_CHECK(memcmp(r, expected, sizeof expected) == 0);
     }
-    ft_hook_func_80031BEC = saved_hook;
+    ft_hook_Bearing_step_yaw = saved_hook;
     memcpy(r, saved, sizeof saved);
 }

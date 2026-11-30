@@ -410,9 +410,9 @@ void Stg_city_hall_step_scene(StgRec *scene) {
     case 9:
         from_pos = (SVECTOR *)&lead_actor->pos;
         to_pos = (SVECTOR *)&PS1_P(StgRec, scene->f28)->pos;
-        func_80031BEC(from_pos, to_pos, lead_actor->f56, 0x40); /* the first turn step's result is not used (two calls in the original) */
+        Bearing_step_yaw(from_pos, to_pos, lead_actor->f56, 0x40); /* the first turn step's result is not used (two calls in the original) */
         if (lead_actor->f56 < 0x200) {
-            turn = func_80031BEC(from_pos, to_pos, lead_actor->f56, 0x40);
+            turn = Bearing_step_yaw(from_pos, to_pos, lead_actor->f56, 0x40);
             if (turn > 0) {
                 lead_actor->f56 += turn;
             }
@@ -435,7 +435,7 @@ void Stg_city_hall_step_scene(StgRec *scene) {
             camera->at[0] += 3223552.0;
             camera->at[1] += 0x20000;
         }
-        turn_to_player = func_80031BEC((SVECTOR *)&lead_actor->pos, (SVECTOR *)&player->pos, lead_actor->f56, 0x40);
+        turn_to_player = Bearing_step_yaw((SVECTOR *)&lead_actor->pos, (SVECTOR *)&player->pos, lead_actor->f56, 0x40);
         lead_actor->f56 += turn_to_player;
         if (scene->f10 == 0 && (s16)turn_to_player == 0) {
             func_80053A08(0, 0x6E);

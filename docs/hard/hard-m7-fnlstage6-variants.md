@@ -261,12 +261,12 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 +        turn->frames = 0x14;
 @@ change 6 near line 414 @@
 -        angle = rec->f56 + *(s16 *)(countdown + 0xA) ;
--        *(u16 *)(countdown + 0xA)  = (*(u16 *)(countdown + 0xA)  + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&player->pos, angle & 0xFFF, rec->f64)) & 0xFFF;
+-        *(u16 *)(countdown + 0xA)  = (*(u16 *)(countdown + 0xA)  + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&player->pos, angle & 0xFFF, rec->f64)) & 0xFFF;
 -        countdown++;
 -        countdown--;
 -        frames_left = *(u16 *)(countdown + 4)  - 1;
 +        angle = rec->f56 + turn->wander;
-+        turn->wander = (turn->wander + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&player->pos, angle & 0xFFF, rec->f64)) & 0xFFF;
++        turn->wander = (turn->wander + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&player->pos, angle & 0xFFF, rec->f64)) & 0xFFF;
 @@ change 7 near line 420 @@
 -        *(u16 *)(countdown + 4)  = frames_left;
 +        frames_left = turn->frames - 1;
@@ -285,12 +285,12 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 +        rec->f36C = 0x14;
 @@ change 12 near line 414 @@
 -        angle = rec->f56 + *(s16 *)(countdown + 0xA) ;
--        *(u16 *)(countdown + 0xA)  = (*(u16 *)(countdown + 0xA)  + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&player->pos, angle & 0xFFF, rec->f64)) & 0xFFF;
+-        *(u16 *)(countdown + 0xA)  = (*(u16 *)(countdown + 0xA)  + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&player->pos, angle & 0xFFF, rec->f64)) & 0xFFF;
 -        countdown++;
 -        countdown--;
 -        frames_left = *(u16 *)(countdown + 4)  - 1;
 +        angle = rec->f56 + turn->wander;
-+        turn->wander = (turn->wander + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&player->pos, angle & 0xFFF, rec->f64)) & 0xFFF;
++        turn->wander = (turn->wander + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&player->pos, angle & 0xFFF, rec->f64)) & 0xFFF;
 +        frames_left = rec->f36C - 1;
 @@ change 13 near line 420 @@
 -        *(u16 *)(countdown + 4)  = frames_left;
@@ -313,7 +313,7 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 -        break;
 -    case 3:
 -        angle = rec->f56 + *(s16 *)(countdown + 0xA) ;
--        *(u16 *)(countdown + 0xA)  = (*(u16 *)(countdown + 0xA)  + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&player->pos, angle & 0xFFF, rec->f64)) & 0xFFF;
+-        *(u16 *)(countdown + 0xA)  = (*(u16 *)(countdown + 0xA)  + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&player->pos, angle & 0xFFF, rec->f64)) & 0xFFF;
 -        countdown++;
 -        countdown--;
 -        frames_left = *(u16 *)(countdown + 4)  - 1;
@@ -331,7 +331,7 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 +        break;
 +    case 3:
 +        angle = rec->f56 + turn->wander;
-+        turn->wander = (turn->wander + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&player->pos, angle & 0xFFF, rec->f64)) & 0xFFF;
++        turn->wander = (turn->wander + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&player->pos, angle & 0xFFF, rec->f64)) & 0xFFF;
 +        frames_left = turn->frames - 1;
 +        turn->frames = frames_left;
 +        if (((u32)frames_left << 16) == 0) {
@@ -343,12 +343,12 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 +        frames_left = turn->frames - 1;
 @@ change 19 near line 414 @@
 -        angle = rec->f56 + *(s16 *)(countdown + 0xA) ;
--        *(u16 *)(countdown + 0xA)  = (*(u16 *)(countdown + 0xA)  + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&player->pos, angle & 0xFFF, rec->f64)) & 0xFFF;
+-        *(u16 *)(countdown + 0xA)  = (*(u16 *)(countdown + 0xA)  + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&player->pos, angle & 0xFFF, rec->f64)) & 0xFFF;
 -        countdown++;
 -        countdown--;
 -        frames_left = *(u16 *)(countdown + 4)  - 1;
 +        angle = rec->f56 + turn->wander;
-+        turn->wander = (turn->wander + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&player->pos, angle & 0xFFF, rec->f64)) & 0xFFF;
++        turn->wander = (turn->wander + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&player->pos, angle & 0xFFF, rec->f64)) & 0xFFF;
 +        frames_left = turn->frames - 1;
 @@ change 20 near line 420 @@
 -        *(u16 *)(countdown + 4)  = frames_left;
@@ -934,11 +934,11 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 -        r->f56 = Bearing_between_svec((SVECTOR *)&r->pos, (SVECTOR *)&to);
 +        r->f56 = Bearing_between_svec(PS1_STGPOS_VECTOR_ARG(r->pos), PS1_STGPOS_VECTOR_ARG(to));
 @@ change 7 near line 525 @@
--    t = func_80031BEC((SVECTOR *)&r->pos, &D_801253AC, base & 0xFFF, r->f64);
-+    t = func_80031BEC(PS1_STGPOS_VECTOR_ARG(r->pos), &D_801253AC, base & 0xFFF, r->f64);
+-    t = Bearing_step_yaw((SVECTOR *)&r->pos, &D_801253AC, base & 0xFFF, r->f64);
++    t = Bearing_step_yaw(PS1_STGPOS_VECTOR_ARG(r->pos), &D_801253AC, base & 0xFFF, r->f64);
 @@ change 8 near line 723 @@
--        n = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->f64);
-+        n = func_80031BEC(PS1_STGPOS_VECTOR_ARG(r->pos), (SVECTOR *)&pl->pos, r->f56, r->f64);
+-        n = Bearing_step_yaw((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->f64);
++        n = Bearing_step_yaw(PS1_STGPOS_VECTOR_ARG(r->pos), (SVECTOR *)&pl->pos, r->f56, r->f64);
 @@ change 9 near line 790 @@
 -        pos = (SVECTOR *)&r->pos;
 +        pos = PS1_STGPOS_VECTOR_ARG(r->pos);
@@ -3728,17 +3728,17 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 +        rec->state = state + 1;
 @@ change 5 near line 508 @@
 -    rec->f354 = target->pos;
--    turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&rec->f354, rec->f56, rec->f64);
+-    turn = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&rec->f354, rec->f56, rec->f64);
 +    tail->target = target->pos;
-+    turn = func_80031BEC(PS1_STGPOS_VECTOR_ARG(rec->pos), PS1_STGPOS_VECTOR_ARG(tail->target), rec->f56, rec->f64);
++    turn = Bearing_step_yaw(PS1_STGPOS_VECTOR_ARG(rec->pos), PS1_STGPOS_VECTOR_ARG(tail->target), rec->f56, rec->f64);
 @@ change 6 near line 492 @@
 +    ApproachTail *tail = (ApproachTail *)((u8 *)rec + 0x348);
 +    StgPos *dest = &tail->target;
 @@ change 7 near line 508 @@
 -    rec->f354 = target->pos;
--    turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&rec->f354, rec->f56, rec->f64);
+-    turn = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&rec->f354, rec->f56, rec->f64);
 +    *dest = target->pos;
-+    turn = func_80031BEC(PS1_STGPOS_VECTOR_ARG(rec->pos), PS1_STGPOS_VECTOR_ARG(*dest), rec->f56, rec->f64);
++    turn = Bearing_step_yaw(PS1_STGPOS_VECTOR_ARG(rec->pos), PS1_STGPOS_VECTOR_ARG(*dest), rec->f56, rec->f64);
 @@ change 8 near line 492 @@
 +    ApproachTail *tail = PS1_P(ApproachTail, PS1_A(rec) + 0x348);
 ```
@@ -8097,28 +8097,28 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 +    SVECTOR *from = (SVECTOR *)&obj->pos;
 +    SVECTOR *to = (SVECTOR *)&player->pos;
 @@ change 2 near line 879 @@
--        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, 0x800);
+-        turn = Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, 0x800);
 -        if (turn < 0) {
--            turn = -func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, 0x800);
+-            turn = -Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, 0x800);
 -        } else {
--            turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, 0x800);
+-            turn = Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, 0x800);
 +        {
-+            int negative = func_80031BEC(from, to, obj->f56, 0x800) < 0;
-+            turn = func_80031BEC(from, to, obj->f56, 0x800);
++            int negative = Bearing_step_yaw(from, to, obj->f56, 0x800) < 0;
++            turn = Bearing_step_yaw(from, to, obj->f56, 0x800);
 +            if (negative) turn = 0u - (u32)turn;
 @@ change 3 near line 898 @@
 -        D_800A398C = Bearing_between_svec((SVECTOR *)&player->pos, (SVECTOR *)&obj->pos) + 0x800;
 +        D_800A398C = Bearing_between_svec(to, from) + 0x800;
 @@ change 4 near line 905 @@
--        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, obj->f64);
-+        turn = func_80031BEC(from, to, obj->f56, obj->f64);
+-        turn = Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, obj->f64);
++        turn = Bearing_step_yaw(from, to, obj->f56, obj->f64);
 @@ change 5 near line 879 @@
--        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, 0x800);
+-        turn = Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, 0x800);
 -        if (turn < 0) {
--            turn = -func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, 0x800);
+-            turn = -Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, 0x800);
 -        } else {
 +        {
-+            int negative = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, 0x800) < 0;
++            int negative = Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, 0x800) < 0;
 @@ change 6 near line 884 @@
 +            if (negative) turn = 0u - (u32)turn;
 ```

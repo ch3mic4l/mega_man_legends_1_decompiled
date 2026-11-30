@@ -3,7 +3,7 @@
  * m7-mainname15fix r1: it drives every path of the state switch (the local `st`, retyped u8 -> u32 in a920b4c977).
  *   - state 0: state = 1, fAC = 3, f44 = 0x80, f4C = 0x20, the word +0x3E4 = 0, mask 0x200 of the halfword +0x380 set, then state 1;
  *   - state 1: the horizontal squared distance to the player (dx * dx + dz * dz) at most 0x7FFFFF: f44 -= 0x20 when f44 is not 0;
- *     else f44 += 0x10 when f44 < 0x100 (signed); f56 = (f56 + func_80031BEC(pos, player pos, f56, 0x40)) & 0xFFF;
+ *     else f44 += 0x10 when f44 < 0x100 (signed); f56 = (f56 + Bearing_step_yaw(pos, player pos, f56, 0x40)) & 0xFFF;
  *     func_8002FEA4(rec, f44, 0, 0); the word +0x3E4 at least 0x5AB (unsigned): the halfword +0x380 = (it | 1) & 0xFBFF;
  *   - any other state: nothing in the switch;
  *   - every state: the word +0x3E4 += 1.
@@ -46,7 +46,7 @@ void functest_st0b_St0b_step_timed_player_chase(void) {
     unsigned si, fi, ci, di;
     memcpy(rec_saved, ps1ram + REC, REC_LEN);
     memcpy(pl_saved, D_800B51B0, sizeof(pl_saved));
-    ft_hook_func_80031BEC = fake_turn;
+    ft_hook_Bearing_step_yaw = fake_turn;
     ft_hook_func_8002FEA4 = fake_move;
     for (si = 0; si < sizeof(states); si++) for (fi = 0; fi < 7; fi++) for (ci = 0; ci < 6; ci++) for (di = 0; di < 4; di++) {
         StgRec *rec = (StgRec *)(ps1ram + REC);
@@ -99,7 +99,7 @@ void functest_st0b_St0b_step_timed_player_chase(void) {
             FT_CHECK(g_move_rec == r && g_move_a == (s16)h16(exp + 0x44) && g_move_b == 0 && g_move_c == 0);
         }
     }
-    ft_hook_func_80031BEC = NULL;
+    ft_hook_Bearing_step_yaw = NULL;
     ft_hook_func_8002FEA4 = NULL;
     memcpy(ps1ram + REC, rec_saved, REC_LEN);
     memcpy(D_800B51B0, pl_saved, sizeof(pl_saved));

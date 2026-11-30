@@ -133,7 +133,7 @@ void functest_st14_Stg_actor_hops_forward(void) {
     static u8 saved[SIZE], tsave[4][0x140], tabsave[0x400], ptsave[0x400], dbsave[0x4000];
     u32 root = D_80098844; unsigned i, s, k;
     FtGenHook *old=ft_gen_hook; FtMove *oldmove=ft_hook_func_8002FEA4; FtProbeRec *oldprobe=ft_hook_func_8004B414;
-    FtSound *oldsound=ft_hook_func_8001A050; FtSoundWord *oldword=ft_hook_func_8001A050_word; FtTurn *oldturn=ft_hook_func_80031BEC;
+    FtSound *oldsound=ft_hook_func_8001A050; FtSoundWord *oldword=ft_hook_func_8001A050_word; FtTurn *oldturn=ft_hook_Bearing_step_yaw;
     memcpy(saved,ps1ram+BASE,SIZE); memcpy(tabsave,ps1ram+TAB,0x400); memcpy(ptsave,ps1ram+PT,0x400); memcpy(dbsave,ps1ram+DB,0x4000);
     for (i = 0; i < 4; i++) memcpy(tsave[i], tabs[i][1], 0x140);
     for (i = 0; i < 4; i++) for (k = 0; k < 0x140; k++) tabs[i][1][k] = (u8)(k * 29 + i * 101 + 3);
@@ -142,7 +142,7 @@ void functest_st14_Stg_actor_hops_forward(void) {
     for (k = 0; k < 0x4000; k++) ps1ram[DB + k] = (u8)(k * 7 + (k >> 6) * 13);
     D_80098844 = PS1_KSEG0_BASE | PT;
     ft_gen_hook=nogen; ft_hook_func_8002FEA4=move; ft_hook_func_8004B414=probe; ft_hook_func_8001A050=sound;
-    ft_hook_func_8001A050_word=NULL; ft_hook_func_80031BEC=turn;
+    ft_hook_func_8001A050_word=NULL; ft_hook_Bearing_step_yaw=turn;
     for (which = 0; which < 4; which++) {
         tab_a = tabs[which][0]; tab_b = tabs[which][1];
         for (s = 0; s < sizeof(states); s++) for (k = 0; k < 512; k++) {
@@ -162,7 +162,7 @@ void functest_st14_Stg_actor_hops_forward(void) {
         }
     }
     ft_gen_hook=old; ft_hook_func_8002FEA4=oldmove; ft_hook_func_8004B414=oldprobe; ft_hook_func_8001A050=oldsound;
-    ft_hook_func_8001A050_word=oldword; ft_hook_func_80031BEC=oldturn; D_80098844 = root;
+    ft_hook_func_8001A050_word=oldword; ft_hook_Bearing_step_yaw=oldturn; D_80098844 = root;
     for (i = 0; i < 4; i++) memcpy(tabs[i][1], tsave[i], 0x140);
     memcpy(ps1ram+BASE,saved,SIZE); memcpy(ps1ram+TAB,tabsave,0x400); memcpy(ps1ram+PT,ptsave,0x400); memcpy(ps1ram+DB,dbsave,0x4000);
 }

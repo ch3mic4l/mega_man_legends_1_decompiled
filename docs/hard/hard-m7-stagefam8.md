@@ -41,7 +41,7 @@ cut or permuter run was used.
 | family | name | members | form that matches | commits |
 |---|---|---|---|---|
 | 200 B | `Stg_actor_fade_step` (second st1d copy `_alt`) | st09 `8010C7F4`, st0e `8010402C`, st13 `8010E244`, st14 `8010A948`, st1d `80109F78`, `8010EB88` | the bytes at +0x64 through the existing `StgBytes64` view (a typed sub-record pointer with 2+ uses, the D7 ruling), signed channels with no casts, and the `0x8000` tint in a `u32` local; `fade->f0` is reread rather than cached (a local costs 33 lines, 200 to 208 B; commented for formlint) | FUNCTIONAL `5f113e80d`, MATCHING `0f271f18d` + `a5a5eb670`, `[sym]` `61e35e7eb` |
-| 236 B | `Stg_actor_face_player_fade` (second st1d copy `_alt`) | st09 `8010C8BC`, st0e `801040F4`, st13 `8010E30C`, st14 `8010AA10`, st1d `8010A040`, `8010EC50` | the heading turn (`func_80031BEC`), the `fA7 == -1` reset, then the 200 B fade form | FUNCTIONAL `824f364ca`, MATCHING `becb0cd55`, `[sym]` `4fe842e87` |
+| 236 B | `Stg_actor_face_player_fade` (second st1d copy `_alt`) | st09 `8010C8BC`, st0e `801040F4`, st13 `8010E30C`, st14 `8010AA10`, st1d `8010A040`, `8010EC50` | the heading turn (`Bearing_step_yaw`), the `fA7 == -1` reset, then the 200 B fade form | FUNCTIONAL `824f364ca`, MATCHING `becb0cd55`, `[sym]` `4fe842e87` |
 | 340 B | `Stg_actor_update_fade` | st09 `8010C4A4`, st0e `80103CDC`, st13 `8010DEF4`, st14 `8010A5F8`, st1d `80109C28` | the 200 B fade form, plus the `fA7` exit with the `f03 != 2` arm first; two formlint rereads (`f03`, `f0`) commented | FUNCTIONAL `23d0face2`, MATCHING `74a4ec670`, `[sym]` `263a9f1be` |
 
 Before this round the closest were: 200 B 15 lines (415), 236 B 12 lines (435), 340 B 15 lines

@@ -105,7 +105,7 @@ void Stg_walker_step(StgRec *obj) {
         }
         break;
     case 10:
-        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&sub->target, obj->f56, obj->f64);
+        turn = Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&sub->target, obj->f56, obj->f64);
         obj->f56 = (obj->f56 + turn) & 0xFFF;
         if ((s16)turn == 0) {
             obj->f09 = obj->f09 + 1;
@@ -822,10 +822,10 @@ void Flutter_begin_actor_talk_turn(StgRec *actor) {
     talk->step = (talk->step + 1);
     talk->saved_heading = actor->f56;
     talk->saved_animation = saved_animation;
-    if (func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56, 0x800) < 0) {
-        turn_magnitude = -func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56, 0x800);
+    if (Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56, 0x800) < 0) {
+        turn_magnitude = -Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56, 0x800);
     } else {
-        turn_magnitude = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56, 0x800);
+        turn_magnitude = Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56, 0x800);
     }
     turn_magnitude = (s32)((u32)turn_magnitude >> 3);
     talk->turn_rate = turn_magnitude;
@@ -836,7 +836,7 @@ void Flutter_begin_actor_talk_turn(StgRec *actor) {
  * flag that starts animation 9. A finished interaction selects step 3. */
 void Flutter_step_talk_actor_turn(StgRec *actor) {
     FlutterTalkWork *talk = (FlutterTalkWork *)actor->f4E0;
-    actor->f56 = (((u16)actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56,
+    actor->f56 = (((u16)actor->f56 + Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56,
                                                      talk->turn_rate)) & 0xFFF);
     if (D_80098A58 & 0x200000) {
         actor->fAC = 9;
@@ -853,7 +853,7 @@ void Flutter_step_talk_actor_turn(StgRec *actor) {
  * the wait step when the clip ends, or to step 3 when talk ends. */
 void Flutter_step_talk_actor_anim_09(StgRec *actor) {
     FlutterTalkWork *talk = (FlutterTalkWork *)actor->f4E0;
-    actor->f56 = (((u16)actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56, talk->turn_rate)) & 0xFFF);
+    actor->f56 = (((u16)actor->f56 + Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56, talk->turn_rate)) & 0xFFF);
     if (actor->fA7 < 0) {
         actor->fAC = 0;
         talk->step = (talk->step - 1);
