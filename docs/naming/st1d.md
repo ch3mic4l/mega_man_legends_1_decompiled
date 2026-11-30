@@ -316,3 +316,19 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st1d 0x80100674` | `Subcity_step_area_03_idle` (was `func_80100674`) | func | Behaviour: The linked area table selects this empty callback at D_801149F8 word 3 (zero-based word offsets). |
 | `st1d 0x8010067C` | `Subcity_step_area_04_idle` (was `func_8010067C`) | func | Behaviour: The linked area table selects this empty callback at D_801149F8 word 4 (zero-based word offsets). |
 | `st1d 0x80100684` | `Subcity_step_area_05_idle` (was `func_80100684`) | func | Behaviour: The linked area table selects this empty callback at D_801149F8 word 5 (zero-based word offsets). |
+
+### m7-namepass10 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1d 0x801142A4` | `Subcity_pool_60_handlers` (was `D_801142A4`) | data | `Stg_install_object_tables`, `src/ovl/st1d/text.c:24`, installs the pool dispatch table in scratchpad slot 0x60; main indexes it in src/main/game_800155A4.c:1140. |
+| `st1d 0x801142CC` | `Subcity_stage_effect_kind_handlers` (was `D_801142CC`) | data | `Stg_install_object_tables`, `src/ovl/st1d/text.c:25`, installs the pool dispatch table in scratchpad slot 0x64; main indexes it in src/main/game_800155A4.c:1162. |
+| `st1d 0x8011430C` | `Subcity_pool_C0_handlers` (was `D_8011430C`) | data | `Stg_install_object_tables`, `src/ovl/st1d/text.c:26`, installs the pool dispatch table in scratchpad slot 0x68; main indexes it in src/main/game_800155A4.c:1193. |
+| `st1d 0x80114474` | `Subcity_entry_backdrop_layers` (was `D_80114474`) | data | `Stg_entry_setup`, `src/ovl/st1d/text.c:54`, passes the current entry’s layer list to Backdrop_load_layers. |
+| `st1d 0x80114798` | `Subcity_entry_spawn_lists` (was `D_80114798`) | data | `Stg_entry_setup`, `src/ovl/st1d/text.c:72`, passes the selected spawn list to func_8002EA50 (src/main/game_8002D004.c:947). |
+| `st1d 0x80114960` | `Subcity_environment_blocks` (was `D_80114960`) | data | `Stg_entry_setup`, `src/ovl/st1d/text.c:74`, selects an eight-byte environment block and a forty-byte entry record for Scene_apply_environment. |
+| `st1d 0x801149E0` | `Subcity_entry_environment_block_indices` (was `D_801149E0`) | data | `Stg_entry_setup`, `src/ovl/st1d/text.c:74`, selects an eight-byte environment block and a forty-byte entry record for Scene_apply_environment. |
+| `st1d 0x80114870` | `Subcity_entry_environment_records` (was `D_80114870`) | data | `Stg_entry_setup`, `src/ovl/st1d/text.c:74`, selects an eight-byte environment block and a forty-byte entry record for Scene_apply_environment. |
+| `st1d 0x80114A28` | `Subcity_area_handler_rows` (was `D_80114A28`) | data | `Stg_area_row_handler_run`, `src/ovl/st1d/text.c:92`, selects a handler row by scene, then an entry by area. |
+| `st1d 0x80114A68` | `St1d_actor_and_child_handlers` (was `D_80114A68`) | data | `St1d_actor_and_child_run`, `src/ovl/st1d/text.c:174`, calls the indexed handler; linked slots [0] St1d_init_actor_and_child, [1] St1d_step_damage_dispatch. |
+| `st1d 0x80114A74` | `Subcity_damage_phase_handlers` (was `D_80114A74`) | data | `St1d_step_damage_dispatch`, `src/ovl/st1d/text.c:317`, calls the indexed handler; linked slots [0] Stg_path_step_population_gate, [1] Stg_dispatch_f0B_handler. |

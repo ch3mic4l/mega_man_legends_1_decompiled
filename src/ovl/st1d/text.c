@@ -15,22 +15,22 @@
 #include "psyq/libgpu.h"
 #include "ovl/st1d_decls.h"
 
-/* Stores the addresses of D_801140A4, D_80114244, D_801142A4, D_801142CC, D_8011430C,
+/* Stores the addresses of D_801140A4, D_80114244, Subcity_pool_60_handlers, Subcity_stage_effect_kind_handlers, Subcity_pool_C0_handlers,
  * D_80114394 as words at scratchpad offsets 0x58, 0x5C, 0x60, 0x64, 0x68, 0x6C; D_800B5320 =
  * 0. */
 void Stg_install_object_tables(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(&D_801140A4);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(&D_80114244);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(&D_801142A4);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(&D_801142CC);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(&D_8011430C);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(&Subcity_pool_60_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(&Subcity_stage_effect_kind_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(&Subcity_pool_C0_handlers);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(&D_80114394);
     D_800B5320 = 0;
 }
 
 void Stg_clear_entry_word(void);
-extern u32 D_80114474[], D_80114798[], D_80114858[], D_801149E0[];
-extern u8 D_80114870[], D_80114960[];
+extern u32 Subcity_entry_backdrop_layers[], Subcity_entry_spawn_lists[], D_80114858[], Subcity_entry_environment_block_indices[];
+extern u8 Subcity_entry_environment_records[], Subcity_environment_blocks[];
 extern s8 D_800B55FE[];
 extern s8 D_800C1B61[];
 extern s8 D_800C356D[];
@@ -51,7 +51,7 @@ void Stg_entry_setup(void) {
     s32 entry;
     u32 *extra;
 
-    Backdrop_load_layers(PS1_P(u32, D_80114474[D_800C1B61[0]]));
+    Backdrop_load_layers(PS1_P(u32, Subcity_entry_backdrop_layers[D_800C1B61[0]]));
     off = D_800C1B61[0] * 8;
     w = STAGE_RECT_W(off);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;
@@ -69,9 +69,9 @@ void Stg_entry_setup(void) {
     extra = &D_80114858[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
-    func_8002EA50(PS1_P(u8, D_80114798[D_800C1B61[0]]), D_800C356D[0]);
+    func_8002EA50(PS1_P(u8, Subcity_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
     entry = D_800C1B61[0];
-    Scene_apply_environment((u8 *)&D_80114960[D_801149E0[entry] * 8], &D_80114870[entry * 40]);
+    Scene_apply_environment((u8 *)&Subcity_environment_blocks[Subcity_entry_environment_block_indices[entry] * 8], &Subcity_entry_environment_records[entry * 40]);
     Map_overlay_select_stage_row(0);
     Stg_clear_entry_word();
 }
@@ -86,10 +86,10 @@ void Stg_clear_entry_word(void) {
 }
 
 /* Calls StgFn D_800989F8 handed to the function whose address is word (s8)D_800C1B61 of the
- * table at D_80114A28[D_800C1B62[0]].
+ * table at Subcity_area_handler_rows[D_800C1B62[0]].
  * Stg_area_handler_run without its scene-flag-0x1FF first table: the row is always D_800C1B62[0]. */
 void Stg_area_row_handler_run(void) {
-    PS1_FN(StgFn, PS1_P(u32, D_80114A28[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
+    PS1_FN(StgFn, PS1_P(u32, Subcity_area_handler_rows[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
 /* PS1-layout: the byte at +4 is a state (0: wait for flag 0x66 and step to 1, 1: wait for flag 0x616 and end at 0xFF) */
@@ -171,7 +171,7 @@ void St1d_actor_and_child_run(ObjHdr *h) {
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     rec->f15E = 0x4210;
     *(s16 *)&((u8 *)rec)[0x432] = rand(); /* PS1-layout: the unnamed bytes at 0x432 (pad3B4) */
-    PS1_FN(StgFn, D_80114A68[rec->f08])(rec);
+    PS1_FN(StgFn, St1d_actor_and_child_handlers[rec->f08])(rec);
 }
 
 void Hud_row_take(u8 *, s32, s32, s32, s32);
@@ -243,7 +243,7 @@ void St1d_init_actor_and_child(StgRec *actor) {
 }
 
 #ifdef NON_MATCHING
-extern u32 D_80114A74[];
+extern u32 Subcity_damage_phase_handlers[];
 
 /* Applies damage and dispatches the state handler, then updates the linked object and effects. */
 void St1d_step_damage_dispatch(StgRec *rec) {
@@ -314,7 +314,7 @@ void St1d_step_damage_dispatch(StgRec *rec) {
     if ((fx->f5B != 2) && (rec->f0C & 0x40)) {
         fx->f5B = 1;
     }
-    PS1_FN(StgFn, D_80114A74[fx->f5B])(rec);
+    PS1_FN(StgFn, Subcity_damage_phase_handlers[fx->f5B])(rec);
     if (fx->f5B != 2) {
         linked = func_80036294(fx->f59);
         memcpy(copy, (u8 *)rec + 0x54, 8); /* PS1-layout */
@@ -1366,7 +1366,7 @@ extern St1dFxRow D_80114B50[8];
 
 /* State 0 counts the +0x42C timer down and every 4th frame spawns fx kind 5 at point f180[D_80114B50[+0x432 & 7].idx] plus the row
  * offset. Then func_8005D6E8, a screen-fade request Fade_start_task(0xE), a wait for the fade timer D_80098A72 and mask 0x02 of f00
- * cleared, fade request 6, a second wait and f08 = 2. Entry 2 of D_80114A74. */
+ * cleared, fade request 6, a second wait and f08 = 2. Entry 2 of Subcity_damage_phase_handlers. */
 #ifdef NON_MATCHING
 void St1d_step_burst_then_fade(StgRec *rec) {
     St1dFxGrp *sub = (St1dFxGrp *)((u8 *)rec + 0x3E0); /* PS1-layout */
