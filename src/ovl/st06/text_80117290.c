@@ -3236,7 +3236,7 @@ void Stg_fill_position_effect_19(StgRec *r, StgFx *fx_rec) {
     fx_rec->f38 = r->pos;
 }
 
-/* pos2 = pos, fix2 = fix, rot2 = rot; fBE = rand(); the handler D_8012B6D4[f08](r). RotMatrixYXZ of the vector at +0x54 into the matrix at +0x8C, ScaleMatrix(matrix, (0x200, 0x200, 0x200)), func_80051B68(r, 1, -1, 0x01000008). */
+/* pos2 = pos, fix2 = fix, rot2 = rot; fBE = rand(); the handler Stg_waypoint_actor_handlers[f08](r). RotMatrixYXZ of the vector at +0x54 into the matrix at +0x8C, ScaleMatrix(matrix, (0x200, 0x200, 0x200)), func_80051B68(r, 1, -1, 0x01000008). */
 void Stg_waypoint_actor_run(ObjHdr *obj) {
     StgRec *stg = (StgRec *)obj;
     VECTOR scale;
@@ -3247,7 +3247,7 @@ void Stg_waypoint_actor_run(ObjHdr *obj) {
     ((StgMove *)stg)->rot2 = ((StgMove *)stg)->rot;
     mtx = (MATRIX *)((u8 *)stg + 0x8C); /* PS1-layout */
     stg->fBE = rand();
-    PS1_FN(StgFn, D_8012B6D4[stg->f08])(stg);
+    PS1_FN(StgFn, Stg_waypoint_actor_handlers[stg->f08])(stg);
     RotMatrixYXZ((SVECTOR *)((u8 *)stg + 0x54), mtx); /* PS1-layout */
     scale.vx = 0x200;
     scale.vy = 0x200;
@@ -3294,12 +3294,12 @@ void Stg_waypoint_actor_init(StgRec *rec) {
     rec->fB4 = 0x808080;
 }
 
-/* f00 |= 2 when Sce_flag_test(4) is set. Calls the handler D_8012B6E0[f09](r); +0xAC = the 8 bytes at +0x14. When the halfword at +0xBC has mask 1: f09 = 0, the halfword over state and f0B = 0, and mask 1 of that halfword is cleared. */
+/* f00 |= 2 when Sce_flag_test(4) is set. Calls the handler Stg_route_phase_mode_handlers[f09](r); +0xAC = the 8 bytes at +0x14. When the halfword at +0xBC has mask 1: f09 = 0, the halfword over state and f0B = 0, and mask 1 of that halfword is cleared. */
 void Stg_run_route_phase(StgRec *r) {
     if (Sce_flag_test(4U) != 0) {
         r->f00 |= 2;
     }
-    PS1_FN(StgFn, D_8012B6E0[r->f09])(r);
+    PS1_FN(StgFn, Stg_route_phase_mode_handlers[r->f09])(r);
     *(Bytes8 *)((u8 *)r + 0xAC) = *(Bytes8 *)((u8 *)r + 0x14); /* PS1-layout */
     if (*(u16 *)&r->fBC & 1) {
         r->f09 = 0;
@@ -3805,7 +3805,7 @@ void Stg_dispatch_subtype_d(ObjHdr *h) {
     PS1_FN(StgFn, D_8012B848[fx_rec->f3])((StgRec *)fx_rec); /* the same record seen as an effect (its kind byte) */
 }
 
-/* +0x2C = the 8 bytes at +0x14, fix2 = fix, f40 = f28, +0x5C = the 8 bytes at +0x54; calls the handler D_8012B850[f08](r); RotMatrixYXZ of the vector at +0x54 into the matrix at +0x8C, ScaleMatrix(matrix, (0x200, 0x200, 0x200)); +0xAC = the 8 bytes at +0x14. When f00 has mask 1: func_80051B68(r, 1, -1, 0x01000008). When f00 has mask 2: func_8002C8CC(r, 0x104, 0x200, 1).
+/* +0x2C = the 8 bytes at +0x14, fix2 = fix, f40 = f28, +0x5C = the 8 bytes at +0x54; calls the handler Stg_route_actor_handlers[f08](r); RotMatrixYXZ of the vector at +0x54 into the matrix at +0x8C, ScaleMatrix(matrix, (0x200, 0x200, 0x200)); +0xAC = the 8 bytes at +0x14. When f00 has mask 1: func_80051B68(r, 1, -1, 0x01000008). When f00 has mask 2: func_8002C8CC(r, 0x104, 0x200, 1).
  * Kind 0 of the two-entry kind table D_8012B848 (by f3): the route actor's per-frame wrapper (its f08 table starts with Stg_route_actor_init). */
 void Stg_route_actor_run(StgRec *r) {
     VECTOR scale;
@@ -3825,7 +3825,7 @@ void Stg_route_actor_run(StgRec *r) {
     ((StgMove *)r)->fix2.z = fz;
     r->f40 = saved_f28;
     *(Bytes8 *)((u8 *)r + 0x5C) = *(Bytes8 *)((u8 *)r + 0x54); /* PS1-layout */
-    PS1_FN(StgFn, D_8012B850[r->f08])(r);
+    PS1_FN(StgFn, Stg_route_actor_handlers[r->f08])(r);
     mtx = (MATRIX *)((u8 *)r + 0x8C); /* PS1-layout */
     RotMatrixYXZ((SVECTOR *)((u8 *)r + 0x54), mtx); /* PS1-layout */
     scale.vx = 0x200;
@@ -3844,7 +3844,7 @@ void Stg_route_actor_run(StgRec *r) {
 /* Init: +0xAC = pos; f54/f56/f58, +0x44, +0x48, +0x64, f70, +0x74 = 0; f4C = 2; func_8002F9C4(r, NULL);
    +0xEC = 1, +0xEA = 0x140; RotMatrixYXZ from the SVECTOR at +0x54 into the MATRIX at +0x8C, ScaleMatrix by (0x200,0x200,0x200);
    f6E = 0x400, f78 = D_8012B8F8, f10 = D_8012B904, f08 = 1, f09 = 0, fB4 = 0x808080, +0xEE = 0xF, +0xEF..+0xF2 = 0; then Stg_route_actor_step.
- * Slot 0 of the route actor's four-entry f08 table D_8012B850; its f09 mode table runs Stg_route_aim_point and the other route modes. */
+ * Slot 0 of the route actor's four-entry f08 table Stg_route_actor_handlers; its f09 mode table runs Stg_route_aim_point and the other route modes. */
 void Stg_route_actor_init(StgRec *r) {
     s32 scale_words[3];
 
@@ -3884,7 +3884,7 @@ void Stg_route_actor_init(StgRec *r) {
    when the s16 at PL_WORK +0x6E < fB0 / 2 and D_80098A58 lacks mask 0x08000000; calls func_80053A08(0, D_8012B8F4[+0xCC.f26]) when
    PL_WORK f71 < 0, +0xCC.f25 == 0 and D_80098A58 lacks mask 0x08000000 (f25 = 1, f26 steps up to 2). f25 is cleared once f71 >= 0. When PL_WORK f184 == r, it is
    cleared; unless D_80098A58 has mask 0x08000000: fBD |= 0x40, func_80042238(pl), func_80053A08(0, 0x13), f08 = 3, f09 = 0.
- * Slot 1 of the route actor's f08 table D_8012B850: runs the f09 route mode and requests its messages from the player's state. */
+ * Slot 1 of the route actor's f08 table Stg_route_actor_handlers: runs the f09 route mode and requests its messages from the player's state. */
 void Stg_route_actor_step(StgRec *r) {
     StgSubCC *sub = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
