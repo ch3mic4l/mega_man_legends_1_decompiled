@@ -233,3 +233,7 @@ Stg_award_a_handlers = 0x8011244C;
 Stg_award_a_subtype_handlers = 0x80112458;
 Stg_award_a_mode_handlers = 0x80112464;
 Stg_award_b_handlers = 0x8011248C;
+St0d_animation_preview_handlers = 0x8010E4D4;
+Stg_spiral_emitter_handlers = 0x801124CC;
+Stg_spread_emitter_handlers = 0x801124D8;
+Stg_single_emitter_handlers = 0x801124E4;

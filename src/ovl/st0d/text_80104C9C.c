@@ -2844,11 +2844,11 @@ void St0d_animation_preview_step(StgRec *preview) {
     func_80032488(preview);
 }
 
-extern u32 D_8010E4D4[];
+extern u32 St0d_animation_preview_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8010E4D4 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St0d_animation_preview_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St0d_dispatch_animation_preview(ObjHdr *hdr) {
-    PS1_FN(StgFn, D_8010E4D4[((StgRec *)hdr)->f08])(((StgRec *)hdr));
+    PS1_FN(StgFn, St0d_animation_preview_handlers[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
 extern u32 Stg_anim_handlers[];
@@ -3566,11 +3566,11 @@ void Stg_slot_emitter_run_variant(ObjHdr *h) {
     }
 }
 
-extern u32 D_801124CC[];
+extern u32 Stg_spiral_emitter_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_801124CC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table Stg_spiral_emitter_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St0d_dispatch_spiral_emitter(StgRec *obj) {
-    PS1_FN(StgFn, D_801124CC[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_spiral_emitter_handlers[obj->f08])(obj);
 }
 
 /* f08 = 1, f09 = 0, state = 0, f0B = 0, f0F = 0, then clears the sixteen 2-byte entries from
@@ -3725,11 +3725,11 @@ void Stg_draw_slot_pair_spiral(void *record, s32 angle, s8 step_arg) {
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", Stg_draw_slot_pair_spiral);
 #endif
 
-extern u32 D_801124D8[];
+extern u32 Stg_spread_emitter_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_801124D8 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table Stg_spread_emitter_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St0d_dispatch_spread_emitter(StgRec *obj) {
-    PS1_FN(StgFn, D_801124D8[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_spread_emitter_handlers[obj->f08])(obj);
 }
 
 /* A 2-byte entry of the table at 0x28 of the record (PS1-layout, 6 entries): a flag byte and a step counter. */
@@ -3739,7 +3739,7 @@ typedef struct {
 } Stg115570Slot;
 PS1_LAYOUT(Stg115570Slot, 2);
 void Stg_draw_slot_pair_spread(StgRec *, s32, s8);
-/* State 1 of the slot emitter (D_801124D8[1]), the st0b copy's code: owner = func_80036294(f0C); when
+/* State 1 of the slot emitter (Stg_spread_emitter_handlers[1]), the st0b copy's code: owner = func_80036294(f0C); when
  * mask 0x01 of the owner's first byte is clear (owner gone), f08++ and return.
  * Otherwise f0F++ while (s8)f0F < 0x40; the halfwords at +0x1C, +0x1E, +0x20 take the owner's pos.x,
  * pos.y, pos.z, then +0x1C and +0x20 gain rsin / rcos(rot.y & 0xFFF) * 0x1F4 >> 12 and +0x1E
@@ -3838,12 +3838,12 @@ void Stg_draw_slot_pair_spread(StgRec *rec, s32 angle, s8 steps) {
     packet[4] = PS1_GET_HALF_PAIR_WORD(p.z, p.w);
 }
 
-extern u32 D_801124E4[];
+extern u32 Stg_single_emitter_handlers[];
 
-/* Dispatch by f08 through D_801124E4.
+/* Dispatch by f08 through Stg_single_emitter_handlers.
  * The handlers initialize the emitter, run the single-slot step and defer release. */
 void St0d_dispatch_single_slot_emitter(StgRec *obj) {
-    PS1_FN(StgFn, D_801124E4[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_single_emitter_handlers[obj->f08])(obj);
 }
 
 void Stg_draw_slot_single(StgRec *, s32, s8);

@@ -301,3 +301,7 @@ Naming pass round 2 (queue task mml-m7-namepass6-r1, branch farmhits); rows in `
 - `Stg_award_a_update` uses `Stg_award_a_subtype_handlers`. The f03 selector dispatches the actor. Named slots include [0] Stg_award_a_state_run, [1] Stg_award_a_part_pose, [2] Stg_award_a_part_move.
 - `Stg_award_a_state_run` uses `Stg_award_a_mode_handlers`. The f09 selector dispatches the actor. Named slots include [0] Stg_award_a_wait, [1] Stg_award_a_give, [2] Stg_award_a_turn.
 - `Stg_award_b_update` uses `Stg_award_b_handlers`. The f08 selector dispatches the actor. Named slots include [0] Stg_award_b_init, [1] Stg_award_b_wait, [2] Stg_award_b_give, [3] Stg_award_b_end.
+- `St0d_animation_preview_handlers`: `St0d_dispatch_animation_preview` at `src/ovl/st0d/text_80104C9C.c:2851`. The f08 selector dispatches to [0] St0d_animation_preview_init, [1] St0d_animation_preview_step.
+- `Stg_spiral_emitter_handlers`: `St0d_dispatch_spiral_emitter` at `src/ovl/st0d/text_80104C9C.c:3573`. The f08 selector dispatches to [0] Stg_slot_emitter_init, [1] Stg_slot_emitter_spiral_step, [2] St0d_defer_record_48_free_B27C.
+- `Stg_spread_emitter_handlers`: `St0d_dispatch_spread_emitter` at `src/ovl/st0d/text_80104C9C.c:3732`. The f08 selector dispatches to [0] Stg_slot_emitter_init, [1] Stg_slot_emitter_spread_step, [2] St0d_defer_record_48_free_B27C.
+- `Stg_single_emitter_handlers`: `St0d_dispatch_single_slot_emitter` at `src/ovl/st0d/text_80104C9C.c:3846`. The f08 selector dispatches to [0] Stg_slot_emitter_init, [1] Stg_slot_emitter_single_step, [2] St0d_defer_record_48_free_B27C.
