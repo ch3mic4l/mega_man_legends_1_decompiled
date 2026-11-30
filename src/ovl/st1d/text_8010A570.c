@@ -1285,8 +1285,8 @@ void Stg_gunner_fire_shot(StgRec *rec, s32 mode) {
             mode = rcos(rec->f56 + 0x800);
             sinv = rsin(rec->f56 + 0x800);
         } else {
-            mode = rcos(rec->f56 + D_80114E00[e[6]] /* PS1-layout */);
-            sinv = rsin(rec->f56 + D_80114E00[e[6]] /* PS1-layout */);
+            mode = rcos(rec->f56 + Subcity_burst_heading_offsets[e[6]] /* PS1-layout */);
+            sinv = rsin(rec->f56 + Subcity_burst_heading_offsets[e[6]] /* PS1-layout */);
         }
         if (o->fF == 0x10) {
             o->pos.x = rec->f180[0].vx;

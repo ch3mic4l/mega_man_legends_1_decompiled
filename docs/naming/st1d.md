@@ -392,3 +392,5 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st1d 0x8011A6B8` | `Subcity_link_step_saved_fixed_position` (was `D_8011A6B8`) | data | `Stg_actor_with_children_frame`, `src/ovl/st1d/text_80105FB0.c:811`, saves and restores the fixed-point position while updating the two linked objects. |
 | `st1d 0x80114DF0` | `Subcity_gunner_burst_point_indices` (was `D_80114DF0`) | data | `Stg_gunner_defeat_bursts`, `src/ovl/st1d/text_8010A570.c:1215`, selects the burst point using the animation marker. |
 | `st1d 0x80114DF1` | `Subcity_gunner_burst_effect_parameters` (was `D_80114DF1`) | data | `Stg_gunner_defeat_bursts`, `src/ovl/st1d/text_8010A570.c:1221`, writes the paired byte to the spawned burst effect. |
+| `st1d 0x80114E00` | `Subcity_burst_heading_offsets` (was `D_80114E00`) | data | `Stg_gunner_fire_shot`, `src/ovl/st1d/text_8010A570.c:1288`, adds the indexed offset to the heading before its sine and cosine lookups. |
+| `st1d 0x8011A6D9` | `Subcity_watch_first_spawn_id` (was `D_8011A6D9`) | data | `Stg_watch_init`, `src/ovl/st1d/text_801108AC.c:40`, sets the first object code to 0xFF to terminate an empty list. |

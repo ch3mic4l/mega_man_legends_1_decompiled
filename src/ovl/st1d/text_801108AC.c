@@ -20,7 +20,7 @@
 #include "stage_id.h"
 extern u32 D_80114F30[];
 extern u8 D_8011A6D8[];
-extern u8 D_8011A6D9;
+extern u8 Subcity_watch_first_spawn_id;
 void Stg_watch_update(StgRec *arg0);
 
 /* The Stg_watch_init family (same asm, tools/families.py --extent; m7-extfam1 r1): also st13. */
@@ -37,7 +37,7 @@ void Stg_watch_init(StgRec *obj) {
     STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0, 0);
     STG_SET_HALF_PAIR_WORD(obj->pos.x, obj->pos.y, start);
     *(s8 *)D_8011A6D8 = -1;
-    D_8011A6D9 = 0xFF;
+    Subcity_watch_first_spawn_id = 0xFF;
     switch (Game_stage[0]) {
     case STAGE_OPENING_RUIN:
         Sce_flag_clear(0x630);
@@ -73,11 +73,11 @@ extern u32 D_8011A6C8, D_8011A6CC, D_8011A6D0, D_8011A6D4;
 void func_8001DA8C(u32);
 
 /* The same function as st00's Stg_watch_update and st13's Stg_watch_update (identical asm under masking of the relocations; include/ovl/stgwatch.h). Walks the record's watch list (the word +0x14, entries StgWatch up to the one whose first halfword is -1) with the pairs of bytes D_8011A6D8
- * (a slot number of the entry's targets, a code; the list ends at a code of 0xFF, the first code is D_8011A6D9, which is 0xFF for an empty list):
+ * (a slot number of the entry's targets, a code; the list ends at a code of 0xFF, the first code is Subcity_watch_first_spawn_id, which is 0xFF for an empty list):
  *   - an entry whose key is the record's signed byte +0x1C: for each pair whose code names one of the four pad classes and whose bit changed
  *     (STG_EDGE), the flag number at +0x14 of the entry's target record `slot` is set (func_8001DA8C);
  *   - another entry, when the player's cell is inside its box ((x >> 9) - x0 below w, same for z): the record's word +0x18 = the entry's address and
- *     its byte +8 = 2 and, unless byte +0x1C is -1 or D_8011A6D9 is 0xFF, for each pair of a class: the object func_80036294(code) is
+ *     its byte +8 = 2 and, unless byte +0x1C is -1 or Subcity_watch_first_spawn_id is 0xFF, for each pair of a class: the object func_80036294(code) is
  *     set to state 2 and its handler called, or, when the bit changed, the flag set as above. The handler is picked from the scratchpad tables
  *     0x58 / 0x5C (by the object's bytes +2 and +4), 0x60 and 0x6C (by +2) for the classes 0x20, 0x40, 0x60 and 0xE0.
  * At the end the four pad words are copied to their copies. */
@@ -95,7 +95,7 @@ void Stg_watch_update(StgRec *rec) {
                 u32 dz = (D_800B51C8[0] >> 9) - ent->z;
 
                 if (dx < ent->w && dz < ent->h) {
-                    if ((s8)((u8 *)watch_fields)[8] != -1 && (slot = D_8011A6D8, D_8011A6D9 != 0xFF)) { /* PS1-layout */
+                    if ((s8)((u8 *)watch_fields)[8] != -1 && (slot = D_8011A6D8, Subcity_watch_first_spawn_id != 0xFF)) { /* PS1-layout */
                         code = slot + 1;
                         do {
                             ObjHdr *object;
@@ -150,7 +150,7 @@ void Stg_watch_update(StgRec *rec) {
                     watch_fields[1] = entry_addr;
                     rec->f08 = 2;
                 }
-            } else if (slot = D_8011A6D8, D_8011A6D9 != 0xFF) {
+            } else if (slot = D_8011A6D8, Subcity_watch_first_spawn_id != 0xFF) {
                 code = slot + 1;
                 do {
                     u32 cur, prev;

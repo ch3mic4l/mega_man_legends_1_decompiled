@@ -66,7 +66,7 @@ void functest_st1d_Stg_gunner_fire_shot(void) {
         rec->f80 = 0x40000;
         rec->f180[0].vx = 0x111; rec->f180[0].vy = -0x222; rec->f180[0].vz = 0x333;
         rec->f180[1].vx = -0x444; rec->f180[1].vy = 0x555; rec->f180[1].vz = -0x666;
-        ps1ram[REC + 0x1DE] = 0; /* PS1-layout: e[6], the D_80114E00 index of the "other mode" arm */
+        ps1ram[REC + 0x1DE] = 0; /* PS1-layout: e[6], the Subcity_burst_heading_offsets index of the "other mode" arm */
         g_shot = none ? NULL : shot;
         g_sounds = g_aims = 0; g_sound_pos = NULL; g_aim_rec = NULL;
         st1d__Stg_gunner_fire_shot(rec, mode);
