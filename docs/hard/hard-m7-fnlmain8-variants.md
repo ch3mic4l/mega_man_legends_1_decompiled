@@ -6,13 +6,19 @@ the declarations and types it needs) and that form's own linked figure: differin
 C in the build). Diffs contain project C only (never asm or game bytes).
 
 Part 1 was generated in m7-fnlmain8 from the saved candidate bodies; each diff compares a candidate to the function's FUNCTIONAL
-body at BASE `b95e794ae9caf7d258d5f3038a950725b4f07ba8` and its hunk line numbers count from the function's first line.
+body at BASE `b95e794ae9caf7d258d5f3038a950725b4f07ba8` and its hunk line numbers count from the function's first line. A form built
+with declaration, type or include edits above the function names its block in [the prerequisite edits](#prerequisite-edits-for-part-1)
+(m7-fnlmain8fix2). m7-fnlmain8fix2 applied every Part 1 form (its prerequisite block first) to the source, compiled it and measured
+it again: all 94 give the figure their section records.
 
 Part 2 (the sections titled "(remeasured)") was generated in m7-fnlmain8fix1 for the forms whose bodies were not saved. Each form
 was rebuilt from the log's description, applied to the source at the fix round's BASE `1dde869b13` (the function bodies measured
 there are those of `b95e794ae9`: the range changed only the four promoted functions), compiled, linked and measured one at a time,
 and the diff below is the exact edit measured (whole-file line numbers). Where a remeasured figure differs from the figure the first
-pass wrote, the log row now gives the remeasured one and says which unsaved first-pass form was not reproduced.
+pass wrote, the log row now gives the remeasured one and says which unsaved first-pass form was not reproduced. m7-fnlmain8fix2 applied every Part 2 diff to the files at `1dde869b13`, built
+and measured it again: all 249 sections give the figure they record (csr-order-0123 is the BASE body, an empty diff; esf-promoted-without-ps1ops-include's
+object gives its figure, and its link stops on the undefined `PS1_SET_HALF_PAIR_WORD`, as a form without that include must). No Part 2 form needs an edit
+outside its own diff.
 
 # Part 1: saved candidate bodies (m7-fnlmain8)
 
@@ -21,6 +27,8 @@ pass wrote, the log row now gives the remeasured one and says which unsaved firs
 ### atp-E1-swap
 
 Linked figure: 23/1100, 244/244 B.
+
+Prerequisite: `atp-pre-2d-slot` ([prerequisite edits](#prerequisite-edits-for-part-1)), applied before the hunks below.
 
 ```diff
 --- BASE/src/main/game_800358F0.c
@@ -54,6 +62,8 @@ Linked figure: 23/1100, 244/244 B.
 
 Linked figure: 18/390, 256/244 B (typed pool alias: R1 device, evidence only).
 
+Prerequisite: `atp-pre-slot-alias` ([prerequisite edits](#prerequisite-edits-for-part-1)), applied before the hunks below.
+
 ```diff
 --- BASE/src/main/game_800358F0.c
 +++ atp-E2-slotalias/src/main/game_800358F0.c
@@ -85,6 +95,8 @@ Linked figure: 18/390, 256/244 B (typed pool alias: R1 device, evidence only).
 ### atp-E3-wordalias
 
 Linked figure: 13/65 (relocation lines only), 244/244 B; real link MATCH (R1 alias views, private, never committed).
+
+Prerequisite: `atp-pre-word-alias` ([prerequisite edits](#prerequisite-edits-for-part-1)), applied before the hunks below.
 
 ```diff
 --- BASE/src/main/game_800358F0.c
@@ -118,6 +130,8 @@ Linked figure: 13/65 (relocation lines only), 244/244 B; real link MATCH (R1 ali
 
 Linked figure: 39/1480, 256/244 B (raw byte index, P181: evidence only).
 
+Prerequisite: `atp-pre-2d` ([prerequisite edits](#prerequisite-edits-for-part-1)), applied before the hunks below.
+
 ```diff
 --- BASE/src/main/game_800358F0.c
 +++ atp-m-raw-2d/src/main/game_800358F0.c
@@ -149,6 +163,8 @@ Linked figure: 39/1480, 256/244 B (raw byte index, P181: evidence only).
 ### atp-m-view-2d
 
 Linked figure: 27/1320, 244/244 B.
+
+Prerequisite: `atp-pre-2d-slot` ([prerequisite edits](#prerequisite-edits-for-part-1)), applied before the hunks below.
 
 ```diff
 --- BASE/src/main/game_800358F0.c
@@ -182,6 +198,8 @@ Linked figure: 27/1320, 244/244 B.
 
 Linked figure: 37/1485, 240/244 B.
 
+Prerequisite: `atp-pre-flat` ([prerequisite edits](#prerequisite-edits-for-part-1)), applied before the hunks below.
+
 ```diff
 --- BASE/src/main/game_800358F0.c
 +++ atp-z-ptr-flat/src/main/game_800358F0.c
@@ -204,6 +222,8 @@ Linked figure: 37/1485, 240/244 B.
 ### atp-z-raw-2d
 
 Linked figure: 39/1480, 256/244 B (raw byte index, P181: evidence only).
+
+Prerequisite: `atp-pre-2d` ([prerequisite edits](#prerequisite-edits-for-part-1)), applied before the hunks below.
 
 ```diff
 --- BASE/src/main/game_800358F0.c
@@ -236,6 +256,8 @@ Linked figure: 39/1480, 256/244 B (raw byte index, P181: evidence only).
 ### atp-z-view-2d
 
 Linked figure: 27/1320, 244/244 B.
+
+Prerequisite: `atp-pre-2d-slot` ([prerequisite edits](#prerequisite-edits-for-part-1)), applied before the hunks below.
 
 ```diff
 --- BASE/src/main/game_800358F0.c
@@ -720,6 +742,8 @@ Linked figure: 57/2405, 1064/1064 B.
 
 Linked figure: 14/70 nonmatching view (i lines only), 1064/1064 B; real link MATCH with ps1ops.h included (promoted).
 
+Prerequisite: `esf-pre-include` ([prerequisite edits](#prerequisite-edits-for-part-1)), applied before the hunks below.
+
 ```diff
 --- BASE/src/main/game_80047318.c
 +++ esf-tail-chain/src/main/game_80047318.c
@@ -807,6 +831,8 @@ Linked figure: 14/70 nonmatching view (i lines only), 1064/1064 B; real link MAT
 
 Linked figure: 14/70, 1064/1064 B (with ps1ops.h).
 
+Prerequisite: `esf-pre-include` ([prerequisite edits](#prerequisite-edits-for-part-1)), applied before the hunks below.
+
 ```diff
 --- BASE/src/main/game_80047318.c
 +++ esf-tail-rot/src/main/game_80047318.c
@@ -890,6 +916,8 @@ Linked figure: 14/70, 1064/1064 B (with ps1ops.h).
 ### esf-tail-seq
 
 Linked figure: 111/1155, 1072/1064 B (with ps1ops.h).
+
+Prerequisite: `esf-pre-include` ([prerequisite edits](#prerequisite-edits-for-part-1)), applied before the hunks below.
 
 ```diff
 --- BASE/src/main/game_80047318.c
@@ -975,6 +1003,8 @@ Linked figure: 111/1155, 1072/1064 B (with ps1ops.h).
 ### esf-tail-seqrev
 
 Linked figure: 111/1160, 1072/1064 B (with ps1ops.h).
+
+Prerequisite: `esf-pre-include` ([prerequisite edits](#prerequisite-edits-for-part-1)), applied before the hunks below.
 
 ```diff
 --- BASE/src/main/game_80047318.c
@@ -1238,6 +1268,8 @@ Linked figure: 4/275, 28/20 B.
 
 Linked figure: 107/5975, 580/680 B (pending words declared as incomplete arrays above the function).
 
+Prerequisite: `pra-pre-arrays` ([prerequisite edits](#prerequisite-edits-for-part-1)), applied before the hunks below.
+
 ```diff
 --- BASE/src/main/game_8002D004.c
 +++ pra-arrays/src/main/game_8002D004.c
@@ -1284,6 +1316,8 @@ Linked figure: 107/5975, 580/680 B (pending words declared as incomplete arrays 
 ### pra-tag+arrays+glob
 
 Linked figure: 115/3969, 624/680 B (arrays declared above the function).
+
+Prerequisite: `pra-pre-arrays` ([prerequisite edits](#prerequisite-edits-for-part-1)), applied before the hunks below.
 
 ```diff
 --- BASE/src/main/game_8002D004.c
@@ -1373,6 +1407,8 @@ Linked figure: 115/3969, 624/680 B (arrays declared above the function).
 
 Linked figure: 115/3969, 624/680 B (arrays declared above the function).
 
+Prerequisite: `pra-pre-arrays` ([prerequisite edits](#prerequisite-edits-for-part-1)), applied before the hunks below.
+
 ```diff
 --- BASE/src/main/game_8002D004.c
 +++ pra-tag+arrays/src/main/game_8002D004.c
@@ -1460,6 +1496,8 @@ Linked figure: 115/3969, 624/680 B (arrays declared above the function).
 ### pra-tag-s32+arrays
 
 Linked figure: 115/3969, 624/680 B (arrays declared above the function).
+
+Prerequisite: `pra-pre-arrays` ([prerequisite edits](#prerequisite-edits-for-part-1)), applied before the hunks below.
 
 ```diff
 --- BASE/src/main/game_8002D004.c
@@ -1941,6 +1979,8 @@ Linked figure: 64/2760, 252/236 B.
 
 Linked figure: 23/625, 1032/1028 B (with the [][16] declaration).
 
+Prerequisite: `sps-pre-rows-2d` ([prerequisite edits](#prerequisite-edits-for-part-1)), applied before the hunks below.
+
 ```diff
 --- BASE/src/main/game_80043F34.c
 +++ sps-2d-bt+sep/src/main/game_80043F34.c
@@ -1980,6 +2020,8 @@ Linked figure: 23/625, 1032/1028 B (with the [][16] declaration).
 
 Linked figure: 31/955, 1028/1028 B (with `extern u8 Stage_pickup_spray_type_rows[][16];`).
 
+Prerequisite: `sps-pre-rows-2d` ([prerequisite edits](#prerequisite-edits-for-part-1)), applied before the hunks below.
+
 ```diff
 --- BASE/src/main/game_80043F34.c
 +++ sps-2d-bt/src/main/game_80043F34.c
@@ -2000,6 +2042,8 @@ Linked figure: 31/955, 1028/1028 B (with `extern u8 Stage_pickup_spray_type_rows
 ### sps-2d-inloop
 
 Linked figure: 22/400, 1024/1028 B (with the [][16] declaration; only the count copy into s7 left).
+
+Prerequisite: `sps-pre-rows-2d` ([prerequisite edits](#prerequisite-edits-for-part-1)), applied before the hunks below.
 
 ```diff
 --- BASE/src/main/game_80043F34.c
@@ -2027,6 +2071,8 @@ Linked figure: 22/400, 1024/1028 B (with the [][16] declaration; only the count 
 ### sps-2d-top+sep
 
 Linked figure: 31/1020, 1028/1028 B (with the [][16] declaration).
+
+Prerequisite: `sps-pre-rows-2d` ([prerequisite edits](#prerequisite-edits-for-part-1)), applied before the hunks below.
 
 ```diff
 --- BASE/src/main/game_80043F34.c
@@ -2064,6 +2110,8 @@ Linked figure: 31/1020, 1028/1028 B (with the [][16] declaration).
 ### sps-2d-top
 
 Linked figure: 32/1320, 1024/1028 B (with the [][16] declaration).
+
+Prerequisite: `sps-pre-rows-2d` ([prerequisite edits](#prerequisite-edits-for-part-1)), applied before the hunks below.
 
 ```diff
 --- BASE/src/main/game_80043F34.c
@@ -2288,6 +2336,8 @@ Linked figure: 32/1320, 1024/1028 B.
 
 Linked figure: 34/634, 1028/1028 B.
 
+Prerequisite: `sps-pre-rows-2d` ([prerequisite edits](#prerequisite-edits-for-part-1)), applied before the hunks below.
+
 ```diff
 --- BASE/src/main/game_80043F34.c
 +++ sps-il-clampvar-a/src/main/game_80043F34.c
@@ -2323,6 +2373,8 @@ Linked figure: 34/634, 1028/1028 B.
 ### sps-il-nocount-a
 
 Linked figure: 22/400, 1024/1028 B.
+
+Prerequisite: `sps-pre-rows-2d` ([prerequisite edits](#prerequisite-edits-for-part-1)), applied before the hunks below.
 
 ```diff
 --- BASE/src/main/game_80043F34.c
@@ -2361,6 +2413,8 @@ Linked figure: 22/400, 1024/1028 B.
 
 Linked figure: 22/400, 1024/1028 B.
 
+Prerequisite: `sps-pre-rows-2d` ([prerequisite edits](#prerequisite-edits-for-part-1)), applied before the hunks below.
+
 ```diff
 --- BASE/src/main/game_80043F34.c
 +++ sps-il-s32-count_a/src/main/game_80043F34.c
@@ -2392,6 +2446,8 @@ Linked figure: 22/400, 1024/1028 B.
 ### sps-il-sep-a
 
 Linked figure: 19/95, 1028/1028 B: every remaining line a relocation or address shift (MATCH in the real link).
+
+Prerequisite: `sps-pre-rows-2d` ([prerequisite edits](#prerequisite-edits-for-part-1)), applied before the hunks below.
 
 ```diff
 --- BASE/src/main/game_80043F34.c
@@ -2428,6 +2484,8 @@ Linked figure: 19/95, 1028/1028 B: every remaining line a relocation or address 
 ### sps-il-sep-both
 
 Linked figure: 19/95, 1028/1028 B: committed form (95387a62ac), diff.py MATCH, make check green.
+
+Prerequisite: `sps-pre-rows-2d` ([prerequisite edits](#prerequisite-edits-for-part-1)), applied before the hunks below.
 
 ```diff
 --- BASE/src/main/game_80043F34.c
@@ -2474,6 +2532,8 @@ Linked figure: 19/95, 1028/1028 B: committed form (95387a62ac), diff.py MATCH, m
 
 Linked figure: 25/820, 1028/1028 B.
 
+Prerequisite: `sps-pre-rows-2d` ([prerequisite edits](#prerequisite-edits-for-part-1)), applied before the hunks below.
+
 ```diff
 --- BASE/src/main/game_80043F34.c
 +++ sps-il-tern-a/src/main/game_80043F34.c
@@ -2507,6 +2567,8 @@ Linked figure: 25/820, 1028/1028 B.
 ### sps-il-u8-count_a
 
 Linked figure: 22/400, 1024/1028 B.
+
+Prerequisite: `sps-pre-rows-2d` ([prerequisite edits](#prerequisite-edits-for-part-1)), applied before the hunks below.
 
 ```diff
 --- BASE/src/main/game_80043F34.c
@@ -3690,10 +3752,216 @@ Linked figure: 64/2760, 256/240 B.
              prim_ptr[1] = 0x64808080;
 ```
 
-The Actor_test_pool_room variants also change the declarations above the function (a sized `u8 D_8009856C[16]`, `u8 D_800899E0[][16]`,
-a `RoomSlot` type and, for atp-E2/atp-E3 only, the private alias views `extern RoomSlot D_800BFB20_slots[] __asm__("D_800BFB20")` and
-`extern u32 D_8009856C_w0 __asm__("D_8009856C"); extern u32 D_80098570, D_80098574, D_80098578;`), and the unit then includes
-`ps1ops.h`. The Effect_scale_step_fade tail variants also need `#include "ps1ops.h"` in game_80047318.c.
+## Prerequisite edits for Part 1
+
+The exact declaration, type and include edits that the Part 1 forms named below were built with. Each block is a whole-file
+diff against the file at BASE `b95e794ae9` (whole-file line numbers); a form that names a block was measured with that block applied
+first and its own hunks second (its hunk line numbers still count from the function's first line). The `RoomSlot` type,
+the sized and two-dimensional arrays and the alias views existed only in the first pass's deleted scratch; m7-fnlmain8fix2
+rebuilt them from the log and checked them by measurement: with its block, every form below gives exactly the figure its
+section records. The include of `esf-pre-include` is the one commit 266b0a1cdf added; the declaration of `sps-pre-rows-2d`
+is the one commit 95387a62ac committed.
+
+**`atp-pre-2d`** (src/main/game_800358F0.c; used by atp-m-raw-2d, atp-z-raw-2d):
+
+```diff
+--- BASE/src/main/game_800358F0.c
++++ atp-pre-2d/src/main/game_800358F0.c
+@@ -2,6 +2,7 @@
+ #include "gamehelpers.h"
+ #include "memmap.h"
+ #include "ps1ptr.h"
++#include "ps1ops.h"
+ #include "gte.h"
+ #include "psyq/libgte.h"
+ #include "psyq/libetc.h"
+@@ -753,7 +754,8 @@
+ }
+
+ #ifdef NON_MATCHING
+-extern u8 D_800BFB20[], D_8009856C[], D_800899E0[]; /* [] for the NON_MATCHING link (outside the gp window) */
++extern u8 D_800BFB20[], D_8009856C[16];
++extern u8 D_800899E0[][16];
+ extern s8 D_800B5320[], D_800B56D8[], D_800B56A7[]; /* [] for the NON_MATCHING link (outside the gp window) */
+
+ /* FUNCTIONAL: equivalence checked by the native test src/pc/functest/Actor_test_pool_room.c (pc_functest). Not matched: the nearest build (14 differing lines of 61, 240 against 244
+```
+
+**`atp-pre-2d-slot`** (src/main/game_800358F0.c; used by atp-E1-swap, atp-m-view-2d, atp-z-view-2d):
+
+```diff
+--- BASE/src/main/game_800358F0.c
++++ atp-pre-2d-slot/src/main/game_800358F0.c
+@@ -2,6 +2,7 @@
+ #include "gamehelpers.h"
+ #include "memmap.h"
+ #include "ps1ptr.h"
++#include "ps1ops.h"
+ #include "gte.h"
+ #include "psyq/libgte.h"
+ #include "psyq/libetc.h"
+@@ -753,7 +754,8 @@
+ }
+
+ #ifdef NON_MATCHING
+-extern u8 D_800BFB20[], D_8009856C[], D_800899E0[]; /* [] for the NON_MATCHING link (outside the gp window) */
++extern u8 D_800BFB20[], D_8009856C[16];
++extern u8 D_800899E0[][16];
+ extern s8 D_800B5320[], D_800B56D8[], D_800B56A7[]; /* [] for the NON_MATCHING link (outside the gp window) */
+
+ /* FUNCTIONAL: equivalence checked by the native test src/pc/functest/Actor_test_pool_room.c (pc_functest). Not matched: the nearest build (14 differing lines of 61, 240 against 244
+@@ -762,6 +764,8 @@
+  * Is there room for another actor of the current mode D_800B5320: counts the live slots (flag byte +0, bit 0) of the 16 slots of 0x10C bytes at D_800BFB20 per class (byte
+  * +2 minus 0x80; a class below 0x10, a negative one included, increments that byte of D_8009856C, which is zeroed first), picks limit_row = the signed byte D_800B56D8 for mode 6 else the
+  * signed byte D_800B56A7[mode * 8], at most 3, and answers whether the count of the mode is below the byte D_800899E0[limit_row * 16 + mode]. */
++typedef struct { u8 flags; u8 pad1; u8 kind; u8 rest[0x109]; } RoomSlot; /* one 0x10C-byte pool slot */
++PS1_LAYOUT(RoomSlot, 0x10C);
+ s32 Actor_test_pool_room(void) {
+     s32 i;
+     s32 id;
+```
+
+**`atp-pre-slot-alias`** (src/main/game_800358F0.c; used by atp-E2-slotalias):
+
+```diff
+--- BASE/src/main/game_800358F0.c
++++ atp-pre-slot-alias/src/main/game_800358F0.c
+@@ -2,6 +2,7 @@
+ #include "gamehelpers.h"
+ #include "memmap.h"
+ #include "ps1ptr.h"
++#include "ps1ops.h"
+ #include "gte.h"
+ #include "psyq/libgte.h"
+ #include "psyq/libetc.h"
+@@ -753,7 +754,8 @@
+ }
+
+ #ifdef NON_MATCHING
+-extern u8 D_800BFB20[], D_8009856C[], D_800899E0[]; /* [] for the NON_MATCHING link (outside the gp window) */
++extern u8 D_800BFB20[], D_8009856C[16];
++extern u8 D_800899E0[][16];
+ extern s8 D_800B5320[], D_800B56D8[], D_800B56A7[]; /* [] for the NON_MATCHING link (outside the gp window) */
+
+ /* FUNCTIONAL: equivalence checked by the native test src/pc/functest/Actor_test_pool_room.c (pc_functest). Not matched: the nearest build (14 differing lines of 61, 240 against 244
+@@ -762,6 +764,9 @@
+  * Is there room for another actor of the current mode D_800B5320: counts the live slots (flag byte +0, bit 0) of the 16 slots of 0x10C bytes at D_800BFB20 per class (byte
+  * +2 minus 0x80; a class below 0x10, a negative one included, increments that byte of D_8009856C, which is zeroed first), picks limit_row = the signed byte D_800B56D8 for mode 6 else the
+  * signed byte D_800B56A7[mode * 8], at most 3, and answers whether the count of the mode is below the byte D_800899E0[limit_row * 16 + mode]. */
++typedef struct { u8 flags; u8 pad1; u8 kind; u8 rest[0x109]; } RoomSlot; /* one 0x10C-byte pool slot */
++PS1_LAYOUT(RoomSlot, 0x10C);
++extern RoomSlot D_800BFB20_slots[] __asm__("D_800BFB20");
+ s32 Actor_test_pool_room(void) {
+     s32 i;
+     s32 id;
+```
+
+**`atp-pre-word-alias`** (src/main/game_800358F0.c; used by atp-E3-wordalias):
+
+```diff
+--- BASE/src/main/game_800358F0.c
++++ atp-pre-word-alias/src/main/game_800358F0.c
+@@ -2,6 +2,7 @@
+ #include "gamehelpers.h"
+ #include "memmap.h"
+ #include "ps1ptr.h"
++#include "ps1ops.h"
+ #include "gte.h"
+ #include "psyq/libgte.h"
+ #include "psyq/libetc.h"
+@@ -753,7 +754,8 @@
+ }
+
+ #ifdef NON_MATCHING
+-extern u8 D_800BFB20[], D_8009856C[], D_800899E0[]; /* [] for the NON_MATCHING link (outside the gp window) */
++extern u8 D_800BFB20[], D_8009856C[16];
++extern u8 D_800899E0[][16];
+ extern s8 D_800B5320[], D_800B56D8[], D_800B56A7[]; /* [] for the NON_MATCHING link (outside the gp window) */
+
+ /* FUNCTIONAL: equivalence checked by the native test src/pc/functest/Actor_test_pool_room.c (pc_functest). Not matched: the nearest build (14 differing lines of 61, 240 against 244
+@@ -762,6 +764,11 @@
+  * Is there room for another actor of the current mode D_800B5320: counts the live slots (flag byte +0, bit 0) of the 16 slots of 0x10C bytes at D_800BFB20 per class (byte
+  * +2 minus 0x80; a class below 0x10, a negative one included, increments that byte of D_8009856C, which is zeroed first), picks limit_row = the signed byte D_800B56D8 for mode 6 else the
+  * signed byte D_800B56A7[mode * 8], at most 3, and answers whether the count of the mode is below the byte D_800899E0[limit_row * 16 + mode]. */
++typedef struct { u8 flags; u8 pad1; u8 kind; u8 rest[0x109]; } RoomSlot; /* one 0x10C-byte pool slot */
++PS1_LAYOUT(RoomSlot, 0x10C);
++extern RoomSlot D_800BFB20_slots[] __asm__("D_800BFB20");
++extern u32 D_8009856C_w0 __asm__("D_8009856C");
++extern u32 D_80098570, D_80098574, D_80098578;
+ s32 Actor_test_pool_room(void) {
+     s32 i;
+     s32 id;
+```
+
+**`atp-pre-flat`** (src/main/game_800358F0.c; used by atp-z-ptr-flat):
+
+```diff
+--- BASE/src/main/game_800358F0.c
++++ atp-pre-flat/src/main/game_800358F0.c
+@@ -2,6 +2,7 @@
+ #include "gamehelpers.h"
+ #include "memmap.h"
+ #include "ps1ptr.h"
++#include "ps1ops.h"
+ #include "gte.h"
+ #include "psyq/libgte.h"
+ #include "psyq/libetc.h"
+@@ -753,7 +754,7 @@
+ }
+
+ #ifdef NON_MATCHING
+-extern u8 D_800BFB20[], D_8009856C[], D_800899E0[]; /* [] for the NON_MATCHING link (outside the gp window) */
++extern u8 D_800BFB20[], D_8009856C[16], D_800899E0[];
+ extern s8 D_800B5320[], D_800B56D8[], D_800B56A7[]; /* [] for the NON_MATCHING link (outside the gp window) */
+
+ /* FUNCTIONAL: equivalence checked by the native test src/pc/functest/Actor_test_pool_room.c (pc_functest). Not matched: the nearest build (14 differing lines of 61, 240 against 244
+```
+
+**`esf-pre-include`** (src/main/game_80047318.c; used by esf-tail-chain, esf-tail-rot, esf-tail-seq, esf-tail-seqrev):
+
+```diff
+--- BASE/src/main/game_80047318.c
++++ esf-pre-include/src/main/game_80047318.c
+@@ -2,6 +2,7 @@
+ #include "nearobj.h"
+ #include "psyq/libgte.h"
+ #include "ps1ptr.h"
++#include "ps1ops.h"
+ #include "plwork.h"
+ #include "psyq/libc.h"
+```
+
+**`pra-pre-arrays`** (src/main/game_8002D004.c; used by pra-arrays, pra-tag+arrays+glob, pra-tag+arrays, pra-tag-s32+arrays):
+
+```diff
+--- BASE/src/main/game_8002D004.c
++++ pra-pre-arrays/src/main/game_8002D004.c
+@@ -804,7 +804,7 @@
+ /* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/Pool_reset_actor_pools.c (pc_functest); the boot-rung RAM compare (M7) is pending. Remains FUNCTIONAL after the mainretry5 inline pool reset retry. Empties the actor pools (the player pool only when with_players is nonzero) and numbers their slots:
+  * each slot's byte at +1 holds the pool's kind in the high bits and its index in the low ones. Their allocation counters and pending bits
+  * are cleared too. */
+-extern u32 D_80098A60, D_8009880C, D_80098B64, D_80098808, D_800988CC, D_80098818, D_80098A4C, D_8009883C;
++extern u32 D_80098A60[], D_8009880C[], D_80098B64[], D_80098808[], D_800988CC[], D_80098818[], D_80098A4C[], D_8009883C[];
+ extern s32 D_800988C8[];
+
+ /* Each row is one complete pool slot; byte +1 is its kind/index. */
+```
+
+**`sps-pre-rows-2d`** (src/main/game_80043F34.c; used by sps-2d-bt+sep, sps-2d-bt, sps-2d-inloop, sps-2d-top+sep, sps-2d-top, sps-il-clampvar-a, sps-il-nocount-a, sps-il-s32-count_a, sps-il-sep-a, sps-il-sep-both, sps-il-tern-a, sps-il-u8-count_a):
+
+```diff
+--- BASE/src/main/game_80043F34.c
++++ sps-pre-rows-2d/src/main/game_80043F34.c
+@@ -1582,7 +1582,7 @@
+ #endif
+
+
+-extern u8 Stage_pickup_spray_type_rows[];  /* rows of 16 bytes: effect types (0..4 are real, more means none) picked by rand() & 0xF */
++extern u8 Stage_pickup_spray_type_rows[][16]; /* rows of 16 bytes: effect types (0..4 are real, more means none) picked by rand() & 0xF */
+ extern u16 D_80097EFA[]; /* angle step per count (4096 / count) */
+ extern s16 D_80097F1C[]; /* per type: the horizontal speed */
+ extern u16 D_80097F24[]; /* per type: the vertical speed */
+```
 
 # Part 2: remeasured forms (m7-fnlmain8fix1)
 
@@ -3885,6 +4153,8 @@ The 24 orders of the four tail stores (digits: 0 = D_80098698, 1 = D_80097D2C, 2
 ### csr-order-0123
 
 Linked figure: 8/245, 588/588 B.
+
+This order is the BASE body's own, so the diff is empty (no edit); m7-fnlmain8fix2 measured the unchanged body again: 8/245, 588/588 B.
 
 ```diff
 

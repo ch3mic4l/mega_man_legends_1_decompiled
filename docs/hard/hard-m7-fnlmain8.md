@@ -3,7 +3,7 @@
 BASE `b95e794ae9caf7d258d5f3038a950725b4f07ba8` (the master merge on `farmhits`). Scope: the 68 FUNCTIONAL rows of every `src/main` unit except
 `game_800485E4.c` and `game_800203A8.c` (m7-fnlmain9). Figures are `tools/diff.py FUNC --nonmatching` linked figures:
 differing lines / score, built / expected bytes. Rows are in increasing order of BASE lines and score. A row counts as an attempt only
-when a variant was compiled and measured. The C diff and own figure of every measured form are in [the appendix](hard-m7-fnlmain8-variants.md): part 1 the saved bodies, part 2 the forms rebuilt and remeasured in m7-fnlmain8fix1. A first-pass figure whose unsaved form was not reproduced is named in its row as carried (figure only).
+when a variant was compiled and measured. The C diff and own figure of every measured form are in [the appendix](hard-m7-fnlmain8-variants.md): part 1 the saved bodies (with [the declaration, type and include edits](hard-m7-fnlmain8-variants.md#prerequisite-edits-for-part-1) 28 of them were built with, rebuilt and checked by measurement in m7-fnlmain8fix2), part 2 the forms rebuilt and remeasured in m7-fnlmain8fix1. A first-pass figure whose unsaved form was not reproduced is named in its row as carried (figure only).
 The Disposition column gives the fnltriage2 text to apply at merge.
 
 Outcome: 4 promotions (func_80031F84 FAKEMATCH(narrow-latch), Actor_action_aim_target MATCHING, Stage_pickup_spray MATCHING,
