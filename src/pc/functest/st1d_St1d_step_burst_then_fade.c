@@ -3,7 +3,7 @@
  * record `h` (a table-called state function). g = h + 0x3E0 is a sub-record; the asm (St1d_step_burst_then_fade.s of the matching build's split, 520 bytes), in order:
  *   - the switch is on the unsigned byte h[0x0A]; a state above 4 does nothing at all (no tail either);
  *   - state 0: v = signed halfword g[0x4C] (= h[0x42C]); when v == 0: h[0x0A] += 1. Else, when (v & 3) == 0:
- *       e = D_80114B50 + (g[0x52] & 7) * 10; s = e[0]; the eight bytes e+2..e+9 are copied to g+0x38..0x3F (= h+0x418..0x41F: two lwl/lwr pairs, unaligned);
+ *       e = Subcity_linked_actor_effect_point_offsets + (g[0x52] & 7) * 10; s = e[0]; the eight bytes e+2..e+9 are copied to g+0x38..0x3F (= h+0x418..0x41F: two lwl/lwr pairs, unaligned);
  *       fx = func_80031618() (the pool allocator: a double here); when fx != NULL: fx[0] = 5, fx[2] = 0x80, fx[3] = 0x40, fx[0xD] = g[0x52] & 3, and the halfwords
  *       fx+0x38 / 0x3A / 0x3C = (halfword h + s * 8 + 0x180 / 0x182 / 0x184) + (halfword g+0x38 / 0x3A / 0x3C, the copied bytes);
  *     always, last, on every path of state 0: g[0x4C] = (u16)g[0x4C] - 1 (a halfword store);
@@ -39,7 +39,7 @@ void st1d__St1d_step_burst_then_fade(u8 *h);
 #define OBJ_STRIDE 0x500u
 #define FX0 0x001F8000u /* the first effect record */
 #define FX_STRIDE 0x60u
-#define TAB 0x00114B50u /* D_80114B50 */
+#define TAB 0x00114B50u /* Subcity_linked_actor_effect_point_offsets */
 #define D98A72 0x00098A72u
 #define NFLAW 29
 

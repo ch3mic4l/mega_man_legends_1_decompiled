@@ -749,7 +749,7 @@ STATIC_ASSERT(STG_OFF(StgLeashRec, home) == 0x364, stgleashrec_off_home);
 #endif
 
 /* The child-link kind (st0e kind 7 of D_80110604; st13 and st14 copies): its update (st0e Stg_switch_gate_frame_update) runs the states
- * D_8011068C (st13 D_801177A8, st14 D_80115568). State 0, Stg_obj_init_child, creates a child object and stores its address at
+ * D_8011068C (st13 D_801177A8, st14 St14_switch_gate_states). State 0, Stg_obj_init_child, creates a child object and stores its address at
  * 0x48 as one word; state 1 (st0e Stg_scene_flag_wait_and_shrink) reads that word back and sets the child's f08. */
 typedef struct StgChildLinkRec {
     STG_REC_HEAD_PREFIX
@@ -775,7 +775,7 @@ typedef struct StgTurnGateRec {
     STG_REC_010_B
     StgTurnGate2C gate; /* 0x2C */
 } StgTurnGateRec;
-/* Separate view for the P-Q2 (b) matrix/gate overlap. The orchestrator chose a sibling
+/* Unused retry view for the P-Q2 (b) matrix/gate overlap. P123 remains FUNCTIONAL pending a padding-store ruling. The orchestrator chose a sibling
  * because PS1 cc1 rejects anonymous members and [P2] freezes the wait-player bodies.
  * The entry initialization also writes the last rotation word, including MATRIX padding. */
 typedef struct StgTurnGateMatrixRec {

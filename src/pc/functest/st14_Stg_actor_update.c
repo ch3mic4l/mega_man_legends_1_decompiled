@@ -12,7 +12,7 @@
 #include <stdint.h>
 #include <string.h>
 void st14__Stg_actor_update(StgRec *);
-extern u32 D_80115BEC[];
+extern u32 St14_chase_actor_modes[];
 #define BASE 0x140000u
 #define SIZE (sizeof(StgRec) + 32)
 #define HANDLER (PS1_KSEG0_BASE + 0x70000u)
@@ -59,9 +59,9 @@ void functest_st14_Stg_actor_update(void) {
     static const u16 halves[]={0,0x7FFF,0x8000,0xFFFF};
     static const u32 words[]={0,0x7FFFFFFF,(1u<<31),0xFFFFFFFF};
     u8 saved[SIZE]; u32 table_saved[256]; unsigned m,idx,hit,i,av,axis; u16 color=0x4210;
-    memcpy(saved,ps1ram+BASE,SIZE); memcpy(table_saved,D_80115BEC,sizeof(table_saved));
-    for(i=0;i<256;i++) D_80115BEC[i]=HANDLER;
-    D_80115BEC[1]=HANDLER+0x40; D_80115BEC[255]=HANDLER+0x80;
+    memcpy(saved,ps1ram+BASE,SIZE); memcpy(table_saved,St14_chase_actor_modes,sizeof(table_saved));
+    for(i=0;i<256;i++) St14_chase_actor_modes[i]=HANDLER;
+    St14_chase_actor_modes[1]=HANDLER+0x40; St14_chase_actor_modes[255]=HANDLER+0x80;
     pc_r4_install(&table); ft_gen_hook=record_call; ft_hook_st14_B840=record_call; ft_st1a_wrap=1;
     for(m=0;m<4;m++) for(idx=0;idx<3;idx++) for(hit=0;hit<4;hit++) for(av=0;av<4;av++)
     for(index_change=0;index_change<2;index_change++) for(mode_change=0;mode_change<2;mode_change++) for(anim_change=0;anim_change<2;anim_change++) for(draw=0;draw<2;draw++) {
@@ -82,5 +82,5 @@ void functest_st14_Stg_actor_update(void) {
         FT_CHECK(calls==(stopped?1u:draw?7u:6u)); snapshot();
     }
     ft_gen_hook=NULL; ft_hook_st14_B840=NULL; ft_st1a_wrap=0; pc_r4_install(NULL);
-    memcpy(ps1ram+BASE,saved,SIZE); memcpy(D_80115BEC,table_saved,sizeof(table_saved));
+    memcpy(ps1ram+BASE,saved,SIZE); memcpy(St14_chase_actor_modes,table_saved,sizeof(table_saved));
 }

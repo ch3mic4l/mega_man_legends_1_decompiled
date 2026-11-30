@@ -23,16 +23,16 @@ void func_80031988(u8 *arg0);
 void St17_finish_entry_setup_idle(void);
 extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
-extern u32 D_8011AEA4[];
+extern u32 St17_area_handler_rows[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
 void St17_step_air_battle_area_00_idle(StgRec *arg0);
 void St17_step_air_battle_area_01_idle(StgRec *arg0);
 void St17_step_air_battle_area_02_idle(StgRec *arg0);
-extern u32 D_8011AEE4[];
+extern u32 St17_axis_motion_phases[];
 void St17_dispatch_axis_motion_phase(ObjHdr *arg0);
 void Stg_set_f89_low6(StgRec89 *arg0, s32 arg1);
-extern u32 D_8011AF14[];
+extern u32 St17_spark_group_kinds[];
 void Stg_spark_class_run(ObjHdr *arg0);
 void Stg_spark_entry_step_and_draw(u8 *arg0, s32 arg1, s32 arg2);
 /* Update six groups from the low three masks of object bytes +0x0C and +0x0D.
@@ -163,10 +163,10 @@ void Stg_spark_groups_step_six_always(StgRec *unused_0, s32 *sub_words) { /* the
 
 typedef void StgTextFnA(u8 *, u8 *);
 typedef void StgTextFnB(u8 *, s32);
-extern u32 D_8011AF24[];
-extern u32 D_8011AF38[];
+extern u32 St17_spark_motion_handlers[];
+extern u32 St17_spark_packet_writers[];
 
-/* Calls D_8011AF24[groups_bytes byte 0](groups_bytes, entry), entry = groups_bytes + 0x14 + (group_index & 0xFF) * 0x80 + (entry_index & 0xFF) * 0x10. If groups_bytes byte 1 has the mask (1 << (group_index & 0xFF)) set, also calls D_8011AF38[groups_bytes byte +0xB](entry, word at groups_bytes + 0x10). */
+/* Calls St17_spark_motion_handlers[groups_bytes byte 0](groups_bytes, entry), entry = groups_bytes + 0x14 + (group_index & 0xFF) * 0x80 + (entry_index & 0xFF) * 0x10. If groups_bytes byte 1 has the mask (1 << (group_index & 0xFF)) set, also calls St17_spark_packet_writers[groups_bytes byte +0xB](entry, word at groups_bytes + 0x10). */
 void Stg_spark_entry_step_and_draw(u8 *groups_bytes, s32 group_index, s32 entry_index) {
     s32 group;
     u8 *entry;
@@ -175,10 +175,10 @@ void Stg_spark_entry_step_and_draw(u8 *groups_bytes, s32 group_index, s32 entry_
      */
     group = group_index & 0xFF;
     entry = groups_bytes + (((u32)group << 7) + 0x14) + ((entry_index & 0xFF) << 4); /* PS1-layout */
-    PS1_FN(StgTextFnA, D_8011AF24[*(s8 *)groups_bytes])(groups_bytes, entry);
+    PS1_FN(StgTextFnA, St17_spark_motion_handlers[*(s8 *)groups_bytes])(groups_bytes, entry);
     if ((groups_bytes[1] >> group) & 1) { /* PS1-layout: fields of the enclosing record */
         /* PS1-layout: views of the enclosing records at 0x10 / 0xB */
-        PS1_FN(StgTextFnB, D_8011AF38[*(s8 *)(groups_bytes + 0xB)])(entry, *(s32 *)(groups_bytes + 0x10)); /* PS1-layout */ /* PS1-layout: fields of the enclosing record */
+        PS1_FN(StgTextFnB, St17_spark_packet_writers[*(s8 *)(groups_bytes + 0xB)])(entry, *(s32 *)(groups_bytes + 0x10)); /* PS1-layout */ /* PS1-layout: fields of the enclosing record */
     }
 }
 

@@ -19,10 +19,10 @@
 #include "stage_id.h"
 
 void Cd_enqueue_7_id(u32 id);
-extern u8 D_8010EA90[];
+extern u8 Flutter_route_segment_origins[];
 
-/* Switch on the byte at +0xEC. 2: by state. 0: if D_80098A58 mask 0x08000000 is clear: func_80053A08(0, 0x17), f44 = 0, state++. 1: if the byte at +0xEE has mask 1 clear and D_80098A58 mask 0x08000000 is clear: state = 2, Cd_enqueue_7_id(0x140006). 2: func_80053A08(0, 0x16), state++. 3: if D_80098A58 mask 0x08000000 is clear: f09 = 0, func_8001A050(0x17C, pos), f44 = 0, Stg_route_aim_point(rec), state = 0. 5, 7, 10: test mask 2, 4, 8 of the byte at +0xEE. If it is clear: state++. Else: if the byte at +0xEF == 0: func_8001A050(0x17D, pos), the byte at +0xEF = 1; f44 = 0 whether or not that ran. Then if state != 0: f09 = 0; if f44 == 0: func_8001A050(0x17C, pos); then, f44 or not, the byte at +0xEF = 0; Stg_route_aim_point(rec); state = 0 (case 10 then calls Cd_enqueue_7_id(0x140009)). 12: state 0: if the byte at +0xEF == 0: func_8001A050(0x17D, pos), the byte at +0xEF = 1; if D_80098A58 mask 0x08000000 is clear: state++, func_80053A08(0, 0x18), d = func_800302E4(D_8010EA90 + the byte at +0xEC * 8, D_8010EA90 + 0x10 + the byte at +0xEC * 8), the words at +0xDC and +0xE0 = d, f44 = 0. State 1: if D_80098A58 mask 0x08000000 is clear: f09 = 4, func_8001A050(0x17B, pos), state++. Any other state: if the byte at +0xED != 0 it is decremented; else f09 = 1, f4C = 0xF, func_8001A050(0x17E, pos), state = 0. 13: if f44 > 0: func_8002FEA4(rec, f44, 0, 0), f44 -= f4C; else f03 = 1, f44, f08, f09, state = 0, D_800C1B89[0] = 0xC, D_800C1B8A[0] = 0. Default: f09 = 0, Stg_route_aim_point(rec).
- * Slot 3 of the route actor's mode table D_8010EA74 (indexed by f09; slot 2 Stg_route_turn_advance). */
+/* Switch on the byte at +0xEC. 2: by state. 0: if D_80098A58 mask 0x08000000 is clear: func_80053A08(0, 0x17), f44 = 0, state++. 1: if the byte at +0xEE has mask 1 clear and D_80098A58 mask 0x08000000 is clear: state = 2, Cd_enqueue_7_id(0x140006). 2: func_80053A08(0, 0x16), state++. 3: if D_80098A58 mask 0x08000000 is clear: f09 = 0, func_8001A050(0x17C, pos), f44 = 0, Stg_route_aim_point(rec), state = 0. 5, 7, 10: test mask 2, 4, 8 of the byte at +0xEE. If it is clear: state++. Else: if the byte at +0xEF == 0: func_8001A050(0x17D, pos), the byte at +0xEF = 1; f44 = 0 whether or not that ran. Then if state != 0: f09 = 0; if f44 == 0: func_8001A050(0x17C, pos); then, f44 or not, the byte at +0xEF = 0; Stg_route_aim_point(rec); state = 0 (case 10 then calls Cd_enqueue_7_id(0x140009)). 12: state 0: if the byte at +0xEF == 0: func_8001A050(0x17D, pos), the byte at +0xEF = 1; if D_80098A58 mask 0x08000000 is clear: state++, func_80053A08(0, 0x18), d = func_800302E4(Flutter_route_segment_origins + the byte at +0xEC * 8, Flutter_route_segment_origins + 0x10 + the byte at +0xEC * 8), the words at +0xDC and +0xE0 = d, f44 = 0. State 1: if D_80098A58 mask 0x08000000 is clear: f09 = 4, func_8001A050(0x17B, pos), state++. Any other state: if the byte at +0xED != 0 it is decremented; else f09 = 1, f4C = 0xF, func_8001A050(0x17E, pos), state = 0. 13: if f44 > 0: func_8002FEA4(rec, f44, 0, 0), f44 -= f4C; else f03 = 1, f44, f08, f09, state = 0, D_800C1B89[0] = 0xC, D_800C1B8A[0] = 0. Default: f09 = 0, Stg_route_aim_point(rec).
+ * Slot 3 of the route actor's mode table Flutter_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_point_event(StgRec *obj) {
     u8 *sub = (u8 *)obj + 0xCC; /* PS1-layout */
     u8 st; /* matching form: u8 like the original's byte state; an s32 local changes 35 listing lines and shrinks the function from 1036 to 1032 bytes */
@@ -125,7 +125,7 @@ void Stg_route_point_event(StgRec *obj) {
                 s32 dist;
                 obj->state = obj->state + 1;
                 func_80053A08(0, 0x18);
-                dist = func_800302E4(D_8010EA90 + sub[0x20] /* PS1-layout */ * 8, D_8010EA90 + 0x10 + sub[0x20] * 8); /* PS1-layout */
+                dist = func_800302E4(Flutter_route_segment_origins + sub[0x20] /* PS1-layout */ * 8, Flutter_route_segment_origins + 0x10 + sub[0x20] * 8); /* PS1-layout */
                 *(s32 *)(sub + 0x10) = dist; /* PS1-layout */
                 *(s32 *)(sub + 0x14) = dist; /* PS1-layout */
                 obj->f44 = 0;
@@ -168,8 +168,8 @@ void Stg_route_point_event(StgRec *obj) {
     }
 }
 
-/* If f44 != 0x140: f44 += f4C. If f56 != 0x800: f56 -= 10, then at least 0x800. Position_add_rotated_offset(pos, the three words at +0x1C, f56 + 0x800, f44, 0, 0); Stg_route_actor_hit_on_contact(rec). v = func_800302E4(pos, D_8010EAA0 + the byte at +0xEC * 8); the word at +0xDC = v. If v < 0x25D: v = func_800302E4(pos, D_8010EAA0 + the byte at +0xEC * 8 - 8); the words at +0xDC and +0xE0 = v; f09 = 3; the byte at +0xED = 0x3C; the halfword at +0xEA = 0x400; f44 = 0.
- * Slot 4 of the route actor's mode table D_8010EA74 (indexed by f09; slot 2 Stg_route_turn_advance). */
+/* If f44 != 0x140: f44 += f4C. If f56 != 0x800: f56 -= 10, then at least 0x800. Position_add_rotated_offset(pos, the three words at +0x1C, f56 + 0x800, f44, 0, 0); Stg_route_actor_hit_on_contact(rec). v = func_800302E4(pos, Flutter_route_segment_targets + the byte at +0xEC * 8); the word at +0xDC = v. If v < 0x25D: v = func_800302E4(pos, Flutter_route_segment_targets + the byte at +0xEC * 8 - 8); the words at +0xDC and +0xE0 = v; f09 = 3; the byte at +0xED = 0x3C; the halfword at +0xEA = 0x400; f44 = 0.
+ * Slot 4 of the route actor's mode table Flutter_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_curve_to_point(StgRec *r) {
     u8 *sub;
     s32 v;
@@ -186,10 +186,10 @@ void Stg_route_curve_to_point(StgRec *r) {
     }
     Position_add_rotated_offset((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f56 + 0x800, r->f44, 0, 0);
     Stg_route_actor_hit_on_contact((StgMove *)r);
-    v = func_800302E4((u8 *)&r->pos, D_8010EAA0 + sub[0x20] * 8); /* PS1-layout */
+    v = func_800302E4((u8 *)&r->pos, Flutter_route_segment_targets + sub[0x20] * 8); /* PS1-layout */
     *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
     if (v < 0x25D) {
-        v = func_800302E4((u8 *)&r->pos, D_8010EAA0 + sub[0x20] * 8 - 8); /* PS1-layout */
+        v = func_800302E4((u8 *)&r->pos, Flutter_route_segment_targets + sub[0x20] * 8 - 8); /* PS1-layout */
         *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
         *(s32 *)(sub + 0x14) /* PS1-layout */ = v;
         r->f09 = 3;
@@ -232,15 +232,15 @@ void Stg_route_actor_check_links(StgRec *obj) {
     }
 }
 
-/* Copies pos, fix and rot to pos2, fix2 and rot2; calls D_8010EA88[f08](rec); RotMatrixYXZ(rot, the matrix at +0x8C); ScaleMatrix(that matrix, {0x200, 0x200, 0x200}); copies pos to the vector at +0xAC. If f00 mask 1 is set: func_80051B68(rec, 1, -1, 0x20000008). If f00 mask 2 is set: func_8002C8CC(rec, 0x104, 0x200, 1).
- * Kind 1 of the two-entry kind table D_8010EA5C (by f3): the per-frame wrapper of the standing actor whose state table holds Stg_facing_check. */
+/* Copies pos, fix and rot to pos2, fix2 and rot2; calls Flutter_facing_actor_handlers[f08](rec); RotMatrixYXZ(rot, the matrix at +0x8C); ScaleMatrix(that matrix, {0x200, 0x200, 0x200}); copies pos to the vector at +0xAC. If f00 mask 1 is set: func_80051B68(rec, 1, -1, 0x20000008). If f00 mask 2 is set: func_8002C8CC(rec, 0x104, 0x200, 1).
+ * Kind 1 of the two-entry kind table Flutter_route_and_facing_actor_kinds (by f3): the per-frame wrapper of the standing actor whose state table holds Stg_facing_check. */
 void Stg_facing_actor_run(StgFx *fx) {
     s32 scale[3];
 
     ((StgMove *)fx)->pos2 = ((StgMove *)fx)->pos;
     ((StgMove *)fx)->fix2 = ((StgMove *)fx)->fix;
     ((StgMove *)fx)->rot2 = ((StgMove *)fx)->rot;
-    PS1_FN(St1bStepFn, D_8010EA88[((StgRec *)fx)->f08])((StgRec *)fx);
+    PS1_FN(St1bStepFn, Flutter_facing_actor_handlers[((StgRec *)fx)->f08])((StgRec *)fx);
     RotMatrixYXZ((SVECTOR *)((u8 *)fx + 0x54) /* PS1-layout */, (MATRIX *)((u8 *)fx + 0x8C) /* PS1-layout */);
     scale[0] = 0x200;
     scale[1] = 0x200;
@@ -256,7 +256,7 @@ void Stg_facing_actor_run(StgFx *fx) {
 }
 
 /* The same function as st05's Stg_facing_actor_init (identical asm: tools/families.py).
- * Slot 0 of the facing actor's f08 table D_8010EA88 (slot 1 Stg_facing_check, slot 3 Stg_facing_actor_select_request; Stg_facing_actor_run dispatches it). */
+ * Slot 0 of the facing actor's f08 table Flutter_facing_actor_handlers (slot 1 Stg_facing_check, slot 3 Stg_facing_actor_select_request; Stg_facing_actor_run dispatches it). */
 void Stg_facing_actor_init(StgRec *obj) {
     /* the four clears at +0x44, +0x48, +0x64, +0x74 are word stores over the halfword/byte fields; narrower stores covering the same bytes grow the function 184 -> 200 bytes */
     *(StgPos *)((u8 *)obj + 0xAC) = obj->pos; /* PS1-layout */
@@ -323,7 +323,7 @@ void Stg_facing_check(StgRec *obj) {
 }
 
 /* Switch on state. 0: the words at +0x44 and +0x48 = 0, state++, then as case 1. 1: if the word at +0x184 of the player work (D_800B51B0) == the rec address: func_80063BC8(rec pos, 0, 0, f0C), state++. 2: if D_800987B0[0] == 0: state = 1.
- * Slot 3 of the facing actor's f08 table (the second entry of D_8010EA90; Stg_facing_actor_init picks it when f0D is nonzero): posts the player request without the heading test of Stg_facing_check. */
+ * Slot 3 of the facing actor's f08 table (the second entry of Flutter_route_segment_origins; Stg_facing_actor_init picks it when f0D is nonzero): posts the player request without the heading test of Stg_facing_check. */
 void Stg_facing_actor_select_request(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u32 record = obj->state;
@@ -429,18 +429,18 @@ void Stg_circle_around_start_point(ObjHdr *h) {
 }
 
 /* Dispatches the tile cube by its state byte f08.
- * Table D_8010EB24 starts with Stg_tile_cube_init.
+ * Table Flutter_tile_cube_handlers starts with Stg_tile_cube_init.
  * Each handler receives the same record. */
 void Stg_dispatch_tile_cube_state(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_8010EB24[obj->f08])(obj);
+    PS1_FN(StgFn, Flutter_tile_cube_handlers[obj->f08])(obj);
 }
 
 #define CUBE_W(o, n, v) (*PS1_P(u32, (o)->f44 + (n)) = (v))
 /* Sets mask 0x06 in f00, calls func_8002F9C4(record, record + 3), writes the five words m[0..4] (0x1000, 0, 0x1000, 0, 0x1000),
  * builds RotMatrixY(f0C << 10) into m, sets f40 = 0x808080 and adds 1 to f08. Then f44 = Model_table_entry(f14, 0x10000) (as a PS1
  * address) and, by the byte f03 (0..3), writes eight words at offsets 0x0..0x28 of that table (the one for f03 == 1 ends in -0x18).
- * Slot 0 of the tile cube's seven-entry handler table D_8010EB24 (slots 1-4 wait, flatten, wait, restore; 5-6 no-ops). */
+ * Slot 0 of the tile cube's seven-entry handler table Flutter_tile_cube_handlers (slots 1-4 wait, flatten, wait, restore; 5-6 no-ops). */
 void Stg_tile_cube_init(StgRec *obj) {
     St05Cube *o = (St05Cube *)obj;
 
@@ -500,7 +500,7 @@ void Stg_tile_cube_init(StgRec *obj) {
 }
 
 /* If Map_cell_tile(&f38) == Map_cell_tile(D_800B51C4) and Sce_flag_test(0x7B1) != 0: f0B = 0x18, f08++.
- * Slot 1 of the tile cube's handler table D_8010EB24: waits until the player stands on the cube's tile with event 0x7B1 set. */
+ * Slot 1 of the tile cube's handler table Flutter_tile_cube_handlers: waits until the player stands on the cube's tile with event 0x7B1 set. */
 void Stg_tile_cube_wait_event_set(StgRec *obj) {
     s32 a = Map_cell_tile((s16 *)&obj->f38);
     s32 b = Map_cell_tile(D_800B51C4);
@@ -512,7 +512,7 @@ void Stg_tile_cube_wait_event_set(StgRec *obj) {
 }
 
 /* Fades the colour bytes of four 0xC-byte vertex records back up by the table and spins the matrix; steps the counter down.
- * Slot 2 of the tile cube's handler table D_8010EB24: flattens the cube over 24 frames (Y scale f0B/24) while shifting its colours. */
+ * Slot 2 of the tile cube's handler table Flutter_tile_cube_handlers: flattens the cube over 24 frames (Y scale f0B/24) while shifting its colours. */
 void Stg_tile_cube_flatten(StgRec *obj) {
     s32 i;
     s32 k;
@@ -539,12 +539,12 @@ void Stg_tile_cube_flatten(StgRec *obj) {
         do {
             /* PS1-layout: q is a 0xC-byte vertex record; its colour bytes sit at 1, 3, 5 and 7 */
             q = PS1_P(u8, ((St1bFade *)obj)->f44) + off;
-            q[1] = q[1] + D_8010EB40[k];
+            q[1] = q[1] + Flutter_tile_vertex_0_v_offsets[k];
             i++;
-            q[3] = q[3] + D_8010EB41[k];
+            q[3] = q[3] + Flutter_tile_vertex_1_v_offsets[k];
             off += 0xC;
-            q[5] = q[5] + D_8010EB42[k];
-            q[7] = q[7] + D_8010EB43[k];
+            q[5] = q[5] + Flutter_tile_vertex_2_v_offsets[k];
+            q[7] = q[7] + Flutter_tile_vertex_3_v_offsets[k];
             k += 4;
         } while (i < 4);
         return;
@@ -553,7 +553,7 @@ void Stg_tile_cube_flatten(StgRec *obj) {
 }
 
 /* If Map_cell_tile(&f38) == Map_cell_tile(D_800B51C4) and Sce_flag_test(0x7B1) == 0: f0B = 0, f08++.
- * Slot 3 of the tile cube's handler table D_8010EB24: waits until the player stands on the cube's tile with event 0x7B1 clear. */
+ * Slot 3 of the tile cube's handler table Flutter_tile_cube_handlers: waits until the player stands on the cube's tile with event 0x7B1 clear. */
 void Stg_tile_cube_wait_event_clear(StgRec *obj) {
     s32 tile;
 
@@ -565,7 +565,7 @@ void Stg_tile_cube_wait_event_clear(StgRec *obj) {
 }
 
 /* Fades the colour bytes of four 0xC-byte vertex records by the table and spins the matrix; marks done after 0x18 steps.
- * Slot 4 of the tile cube's handler table D_8010EB24: raises the cube back over 24 frames (the reverse of Stg_tile_cube_flatten), then slot 1 again. */
+ * Slot 4 of the tile cube's handler table Flutter_tile_cube_handlers: raises the cube back over 24 frames (the reverse of Stg_tile_cube_flatten), then slot 1 again. */
 void Stg_tile_cube_restore(StgRec *obj) {
     s32 i;
     s32 k;
@@ -592,12 +592,12 @@ void Stg_tile_cube_restore(StgRec *obj) {
         do {
             /* PS1-layout: q is a 0xC-byte vertex record; its colour bytes sit at 1, 3, 5 and 7 */
             q = PS1_P(u8, ((St1bFade *)obj)->f44) + off;
-            q[1] = q[1] - D_8010EB40[k];
+            q[1] = q[1] - Flutter_tile_vertex_0_v_offsets[k];
             i++;
-            q[3] = q[3] - D_8010EB41[k];
+            q[3] = q[3] - Flutter_tile_vertex_1_v_offsets[k];
             off += 0xC;
-            q[5] = q[5] - D_8010EB42[k];
-            q[7] = q[7] - D_8010EB43[k];
+            q[5] = q[5] - Flutter_tile_vertex_2_v_offsets[k];
+            q[7] = q[7] - Flutter_tile_vertex_3_v_offsets[k];
             k += 4;
         } while (i < 4);
         return;
@@ -606,28 +606,28 @@ void Stg_tile_cube_restore(StgRec *obj) {
 }
 
 /* The tile cube state table selects this empty callback.
- * D_8010EB24 word 5. */
+ * Flutter_tile_cube_handlers word 5. */
 void Stg_idle_tile_cube_5(StgRec *unused) {}
 
 /* The tile cube state table selects this empty callback.
- * D_8010EB24 word 6. */
+ * Flutter_tile_cube_handlers word 6. */
 void Stg_idle_tile_cube_6(StgRec *unused) {}
 
-/* Calls (the table at the address in D_80113CD0[f03])[f08](rec). */
+/* Calls (the table at the address in Flutter_tile_variant_state_rows[f03])[f08](rec). */
 void Stg_variant_state_dispatch(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     u32 *handlers;
 
-    handlers = PS1_P(u32, D_80113CD0[obj->f03]);
+    handlers = PS1_P(u32, Flutter_tile_variant_state_rows[obj->f03]);
     PS1_FN(StgFn, handlers[obj->f08])(obj);
 }
 
-/* f20 = func_8003AC24(D_80113BF0[f03]). If f20 == 0: func_800319F4(rec), return. f0C = 0 if f03 == 0, 3 if f03 == 2, else 1. f0D = 0; f0E = the byte at the address in D_80113CAC[f0C]; f08++. */
+/* f20 = func_8003AC24(Flutter_tile_script_node_keys[f03]). If f20 == 0: func_800319F4(rec), return. f0C = 0 if f03 == 0, 3 if f03 == 2, else 1. f0D = 0; f0E = the byte at the address in Flutter_tile_scripts[f0C]; f08++. */
 void Stg_tile_script_init(StgRec *obj) {
     s32 result;
     u8 *p;
 
-    result = func_8003AC24(D_80113BF0[obj->f03]);
+    result = func_8003AC24(Flutter_tile_script_node_keys[obj->f03]);
     obj->f20 = result;
     if (result == 0) {
         func_800319F4((u8 *)obj);
@@ -641,7 +641,7 @@ void Stg_tile_script_init(StgRec *obj) {
         obj->f0C = 1;
     }
     obj->f0D = 0;
-    p = PS1_P(u8, D_80113CAC[obj->f0C]);
+    p = PS1_P(u8, Flutter_tile_scripts[obj->f0C]);
     obj->f0E = *p;
     obj->f08 = obj->f08 + 1;
 }
@@ -660,7 +660,7 @@ void func_80042314(u8 *);
 void Stg_tile_script_step(StgRec *arg0);
 void Stg_tile_event_post_request(void);
 
-/* pl = the player work (D_800B51B0). Switch on f09. 0: if func_80042238(pl) != 0: pl kind = 3, pl f09 = 0, pl f448 = 0x30, the word at +0x0C of pl = 0, f09++. 1 and 4: Stg_tile_script_step(obj); if f0D == 4: f09++. 2: Stg_tile_event_post_request(), f09++. 3: if D_80098A58 mask 0x08000000 is clear: f0C = 2, f0D = 0, f0E = the byte at the address in D_80113CAC[2], f09++. 5: func_80042314(pl); pl f00 |= 2; Sce_flag_clear(0x60D); f0C = 1, f0D = 0, f0E = the byte at the address in D_80113CAC[1]; f08 = 1. */
+/* pl = the player work (D_800B51B0). Switch on f09. 0: if func_80042238(pl) != 0: pl kind = 3, pl f09 = 0, pl f448 = 0x30, the word at +0x0C of pl = 0, f09++. 1 and 4: Stg_tile_script_step(obj); if f0D == 4: f09++. 2: Stg_tile_event_post_request(), f09++. 3: if D_80098A58 mask 0x08000000 is clear: f0C = 2, f0D = 0, f0E = the byte at the address in Flutter_tile_scripts[2], f09++. 5: func_80042314(pl); pl f00 |= 2; Sce_flag_clear(0x60D); f0C = 1, f0D = 0, f0E = the byte at the address in Flutter_tile_scripts[1]; f08 = 1. */
 void Stg_tile_script_event_run(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -682,7 +682,7 @@ void Stg_tile_script_event_run(StgRec *obj) {
         if (!(D_80098A58 & 0x08000000)) {
             obj->f0C = 2;
             obj->f0D = 0;
-            obj->f0E = *PS1_P(u8, D_80113CAC[obj->f0C]);
+            obj->f0E = *PS1_P(u8, Flutter_tile_scripts[obj->f0C]);
             obj->f09 += 1;
         }
         return;
@@ -699,7 +699,7 @@ void Stg_tile_script_event_run(StgRec *obj) {
         Sce_flag_clear(0x60DU);
         obj->f0C = 1;
         obj->f0D = 0;
-        obj->f0E = *PS1_P(u8, D_80113CAC[obj->f0C]);
+        obj->f0E = *PS1_P(u8, Flutter_tile_scripts[obj->f0C]);
         obj->f08 = 1;
         return;
     default:
@@ -707,39 +707,39 @@ void Stg_tile_script_event_run(StgRec *obj) {
     }
 }
 
-/* One tick of a tile script (byte pairs at D_80113CAC[f0C], pair f0D; f0E ticks left, reloaded from the script's first byte):
- * a pair whose first byte is 0 stops it, 0xFF loops it to the start. Copies the current tile's 8-byte UV row of D_80113BFC
- * into row 0 of pair D_80113CFC[f03] of node f20 (Stage_node_pair_read, Table_copy_row8, Table_set_row8). Mode 1 of D_80113CBC; also steps 1 and 4 of Stg_tile_script_event_run. */
+/* One tick of a tile script (byte pairs at Flutter_tile_scripts[f0C], pair f0D; f0E ticks left, reloaded from the script's first byte):
+ * a pair whose first byte is 0 stops it, 0xFF loops it to the start. Copies the current tile's 8-byte UV row of Flutter_tile_script_uv_rows
+ * into row 0 of pair Flutter_tile_script_pair_indices[f03] of node f20 (Stage_node_pair_read, Table_copy_row8, Table_set_row8). Mode 1 of D_80113CBC; also steps 1 and 4 of Stg_tile_script_event_run. */
 void Stg_tile_script_step(StgRec *rec) {
     u8 uvs[8];
     s32 pair_info[4];
     u8 *entry;
 
-    entry = PS1_P(u8, D_80113CAC[rec->f0C]) + rec->f0D * 2;
+    entry = PS1_P(u8, Flutter_tile_scripts[rec->f0C]) + rec->f0D * 2;
     if (*entry != 0) {
-        Stage_node_pair_read(pair_info, rec->f20, 0, D_80113CFC[rec->f03]);
+        Stage_node_pair_read(pair_info, rec->f20, 0, Flutter_tile_script_pair_indices[rec->f03]);
         rec->f0E = rec->f0E - 1;
         if ((s8)rec->f0E == 0) { /* narrow test: the plain u8 compare masks with andi, the original shifts left 24 */
             entry += 2;
             rec->f0D = (u8)rec->f0D + 1;
             if (*entry == 0xFF) {
                 rec->f0D = 0;
-                entry = PS1_P(u8, D_80113CAC[rec->f0C]);
+                entry = PS1_P(u8, Flutter_tile_scripts[rec->f0C]);
             } else if (*entry == 0) {
                 return;
             }
-            rec->f0E = *PS1_P(u8, D_80113CAC[rec->f0C]);
+            rec->f0E = *PS1_P(u8, Flutter_tile_scripts[rec->f0C]);
         }
         Table_copy_row8(uvs, pair_info[2], 0);
-        /* PS1-layout: entry walks the script's byte pairs (a go/stop/loop byte, then the tile index entry[1]) by 2; entry[1] (read as s8) is the row of D_80113BFC copied into uvs[0..7] */
-        uvs[0] = D_80113BFC[(s8)entry[1]][0];
-        uvs[1] = D_80113BFC[(s8)entry[1]][1];
-        uvs[2] = D_80113BFC[(s8)entry[1]][2];
-        uvs[3] = D_80113BFC[(s8)entry[1]][3];
-        uvs[4] = D_80113BFC[(s8)entry[1]][4];
-        uvs[5] = D_80113BFC[(s8)entry[1]][5];
-        uvs[6] = D_80113BFC[(s8)entry[1]][6];
-        uvs[7] = D_80113BFC[(s8)entry[1]][7];
+        /* PS1-layout: entry walks the script's byte pairs (a go/stop/loop byte, then the tile index entry[1]) by 2; entry[1] (read as s8) is the row of Flutter_tile_script_uv_rows copied into uvs[0..7] */
+        uvs[0] = Flutter_tile_script_uv_rows[(s8)entry[1]][0];
+        uvs[1] = Flutter_tile_script_uv_rows[(s8)entry[1]][1];
+        uvs[2] = Flutter_tile_script_uv_rows[(s8)entry[1]][2];
+        uvs[3] = Flutter_tile_script_uv_rows[(s8)entry[1]][3];
+        uvs[4] = Flutter_tile_script_uv_rows[(s8)entry[1]][4];
+        uvs[5] = Flutter_tile_script_uv_rows[(s8)entry[1]][5];
+        uvs[6] = Flutter_tile_script_uv_rows[(s8)entry[1]][6];
+        uvs[7] = Flutter_tile_script_uv_rows[(s8)entry[1]][7];
         Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)pair_info[2]), 0, (s32 *)uvs);
     }
 }
@@ -787,13 +787,13 @@ ret_test:
     return Stage_choice_get_for_stage(6, 0x120) == 3;
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_80113E48 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St1b_five_tile_animation_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St1b_dispatch_five_tile_animation(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80113E48[obj->f08])(obj);
+    PS1_FN(StgFn, St1b_five_tile_animation_handlers[obj->f08])(obj);
 }
 
-/* Mode 0 of the five-tile animation (f08 table D_80113E48): resolves HED nodes 0x130000 (f1C) and 0x130200 (f20)
+/* Mode 0 of the five-tile animation (f08 table St1b_five_tile_animation_handlers): resolves HED nodes 0x130000 (f1C) and 0x130200 (f20)
  * with func_8003AC24, releasing the record (func_800319F4) when either is missing; else clears the five frame
  * indices +0x0C..+0x10, seeds the tick counters +0x11..+0x15 from each strip's first entry and steps to mode 1. */
 void Stg_five_tile_anim_init(StgRec *rec) {
@@ -809,15 +809,15 @@ void Stg_five_tile_anim_init(StgRec *rec) {
     rec->f0F = 0;
     rec->f0E = 0;
     rec->f0C = 0;
-    record_bytes[0x11] = D_80113D01; /* PS1-layout */
-    record_bytes[0x12] = D_80113D3B[*(u8 *)&rec->f0D * 2]; /* PS1-layout */
-    record_bytes[0x13] = D_80113D75[rec->f0E * 2]; /* PS1-layout */
-    record_bytes[0x14] = D_80113DAF[rec->f0F * 2]; /* PS1-layout */
-    record_bytes[0x15] = D_80113DE9[record_bytes[0x10] * 2]; /* PS1-layout */
+    record_bytes[0x11] = Flutter_tile_strip_0_ticks; /* PS1-layout */
+    record_bytes[0x12] = Flutter_tile_strip_1_ticks[*(u8 *)&rec->f0D * 2]; /* PS1-layout */
+    record_bytes[0x13] = Flutter_tile_strip_2_ticks[rec->f0E * 2]; /* PS1-layout */
+    record_bytes[0x14] = Flutter_tile_strip_3_ticks[rec->f0F * 2]; /* PS1-layout */
+    record_bytes[0x15] = Flutter_tile_strip_4_ticks[record_bytes[0x10] * 2]; /* PS1-layout */
     rec->f08 = rec->f08 + 1;
 }
 
-/* Mode 1 of the five-tile animation (f08 table D_80113E48): for each strip i of five, counts its ticks (+0x11 + i) down and
+/* Mode 1 of the five-tile animation (f08 table St1b_five_tile_animation_handlers): for each strip i of five, counts its ticks (+0x11 + i) down and
  * at 0 takes the next (frame, ticks) entry (+0x0C + i; 0xFF loops). It then rewrites the four U bytes of the strip's UV row
  * in pair 2 of node f1C or f20 as the base U + frame * 64 (Stage_node_pair_read, Table_copy_row8, Table_set_row8). */
 void Stg_five_tile_anim_step(StgRec *rec) {
@@ -835,26 +835,26 @@ void Stg_five_tile_anim_step(StgRec *rec) {
         strip_bytes[0x11] = strip_bytes[0x11] - 1;
         if (strip_bytes[0x11] == 0) {
             strip_bytes[0xC] = strip_bytes[0xC] + 1; /* PS1-layout */
-            if (D_80113D00[strip][strip_bytes[0xC]].frame == 0xFF) { /* PS1-layout */
+            if (Flutter_tile_strip_frames[strip][strip_bytes[0xC]].frame == 0xFF) { /* PS1-layout */
                 strip_bytes[0xC] = 0; /* PS1-layout */
             }
-            strip_bytes[0x11] = D_80113D00[strip][strip_bytes[0xC]].time; /* PS1-layout */
-            Stage_node_pair_read(pair_info, *(s32 *)((u8 *)rec + D_80113E40[strip] * 4 + 0x1C) /* PS1-layout */, 0, 2);
-            Table_copy_row8(uvs, pair_info[2], D_80113E38[strip]);
-            uvs[0] = D_80113E24[strip][0] + ((u32)D_80113D00[strip][strip_bytes[0xC]].frame << 6); /* PS1-layout */
-            uvs[2] = D_80113E24[strip][1] + ((u32)D_80113D00[strip][strip_bytes[0xC]].frame << 6); /* PS1-layout */
-            uvs[4] = D_80113E24[strip][2] + ((u32)D_80113D00[strip][strip_bytes[0xC]].frame << 6); /* PS1-layout */
-            uvs[6] = D_80113E24[strip][3] + ((u32)D_80113D00[strip][strip_bytes[0xC]].frame << 6); /* PS1-layout */
-            Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)pair_info[2]), D_80113E38[strip], (s32 *)uvs);
+            strip_bytes[0x11] = Flutter_tile_strip_frames[strip][strip_bytes[0xC]].time; /* PS1-layout */
+            Stage_node_pair_read(pair_info, *(s32 *)((u8 *)rec + Flutter_tile_strip_node_indices[strip] * 4 + 0x1C) /* PS1-layout */, 0, 2);
+            Table_copy_row8(uvs, pair_info[2], Flutter_tile_strip_rows[strip]);
+            uvs[0] = Flutter_tile_strip_u_bases[strip][0] + ((u32)Flutter_tile_strip_frames[strip][strip_bytes[0xC]].frame << 6); /* PS1-layout */
+            uvs[2] = Flutter_tile_strip_u_bases[strip][1] + ((u32)Flutter_tile_strip_frames[strip][strip_bytes[0xC]].frame << 6); /* PS1-layout */
+            uvs[4] = Flutter_tile_strip_u_bases[strip][2] + ((u32)Flutter_tile_strip_frames[strip][strip_bytes[0xC]].frame << 6); /* PS1-layout */
+            uvs[6] = Flutter_tile_strip_u_bases[strip][3] + ((u32)Flutter_tile_strip_frames[strip][strip_bytes[0xC]].frame << 6); /* PS1-layout */
+            Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)pair_info[2]), Flutter_tile_strip_rows[strip], (s32 *)uvs);
         }
         strip_count++;
     } while (strip_count < 5);
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_80113E50 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St1b_life_refill_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St1b_dispatch_life_refill(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80113E50[obj->f08])(obj);
+    PS1_FN(StgFn, St1b_life_refill_handlers[obj->f08])(obj);
 }
 
 /* f08 = 1. */
@@ -863,7 +863,7 @@ void Stg_set_mode_1(StgRec *obj) {
     obj->f08 = 1;
 }
 
-/* Mode 1 of the life-refill event (f08 table D_80113E50): waits for scene flag 0x60C, then mode 2 from step 0. */
+/* Mode 1 of the life-refill event (f08 table St1b_life_refill_handlers): waits for scene flag 0x60C, then mode 2 from step 0. */
 void Stg_life_refill_wait_flag(StgRec *rec) {
     if (Sce_flag_test(0x60CU) != 0) {
         rec->f08 = 2;
@@ -876,7 +876,7 @@ s32 func_8005382C(s32, u32, s32);
 extern u32 D_8008CE04;
 extern u32 D_8008CE3C;
 
-/* Mode 2 of the life-refill event (f08 table D_80113E50): takes the player into a scripted state (kind 3), plays its animations
+/* Mode 2 of the life-refill event (f08 table St1b_life_refill_handlers): takes the player into a scripted state (kind 3), plays its animations
  * 0x30, 0x36 and 0x35 around two messages (func_8005382C, sound 0x13F) and refills its life to the maximum fB0
  * (Player_change_life); when the text ends hands the player back, returns to mode 1 and clears scene flag 0x60C. */
 void Stg_life_refill_run(StgRec *rec) {
@@ -937,7 +937,7 @@ void Stg_life_refill_run(StgRec *rec) {
 }
 
 #include "stgreq_ids.h"
-extern u32 D_80113E5C[];
+extern u32 Flutter_stage16_exit_flags[];
 extern s16 D_80098A72;
 extern u8 D_80098788;
 extern u8 D_800B526D[];
@@ -950,7 +950,7 @@ extern s8 D_800C356D;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
 
-/* Switch on f08. 0: if Sce_flag_test(D_80113E5C[f03]) != 0: D_800B526D[0] |= 0x40, f08++. 1: if D_80098A58 mask 0x08000000 is clear: Fade_start_task(0xA); Sound_request_mix_fade(0x10); f08++. 2: if D_80098A72 == 0 and D_80098788 == 0: D_800C356C = 2; D_800C356E = 0x16; D_800C3560, D_800C3562, D_800C3564, D_800C356A and D_800C356D = 0; D_800C3570 and D_800C3571 = 0xFF; D_800C356F = 2 if f03 == 0 else 0; func_800319F4(rec). */
+/* Switch on f08. 0: if Sce_flag_test(Flutter_stage16_exit_flags[f03]) != 0: D_800B526D[0] |= 0x40, f08++. 1: if D_80098A58 mask 0x08000000 is clear: Fade_start_task(0xA); Sound_request_mix_fade(0x10); f08++. 2: if D_80098A72 == 0 and D_80098788 == 0: D_800C356C = 2; D_800C356E = 0x16; D_800C3560, D_800C3562, D_800C3564, D_800C356A and D_800C356D = 0; D_800C3570 and D_800C3571 = 0xFF; D_800C356F = 2 if f03 == 0 else 0; func_800319F4(rec). */
 /* A stage exit (named m7-stgapply43 r1; the owning actor is still unidentified): once the scene flag is set it sets bit 0x40 of the
  * player's fBD, calls Fade_start_task(0xA) and Sound_request_mix_fade(0x10), and when D_80098A72 and D_80098788 are 0 it requests stage 0x16,
  * entry 2 when f03 is 0 else entry 0 (D_800C356E stage, D_800C356F entry), then calls func_800319F4(rec). */
@@ -959,7 +959,7 @@ void Stg_step_exit_to_stage16_on_scene_flag(ObjHdr *header) {
 
     switch (rec->f08) {
     case 0:
-        if (Sce_flag_test(D_80113E5C[rec->f03]) != 0) {
+        if (Sce_flag_test(Flutter_stage16_exit_flags[rec->f03]) != 0) {
             D_800B526D[0] |= 0x40;
             rec->f08++;
         }

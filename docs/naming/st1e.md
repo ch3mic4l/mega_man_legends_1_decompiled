@@ -148,3 +148,80 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `st1e 0x80101B54` | `Ending_step_actor_movement_mode_00_idle` (was `func_80101B54`) | func | Behaviour: The linked actor movement mode table selects this empty callback at D_80104A24 word 0 (zero-based word offsets). |
+
+### m7-namepass10 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1e 0x80103DC8` | `Ending_pool_20_handler_rows` (was `D_80103DC8`) | data | `Stg_install_object_tables`, `src/ovl/st1e/text.c:46`, installs the pool dispatch table in scratchpad slot 0x58; main indexes it in src/main/game_800155A4.c:1091. |
+| `st1e 0x80103F3C` | `Ending_pool_40_handler_rows` (was `D_80103F3C`) | data | `Stg_install_object_tables`, `src/ovl/st1e/text.c:47`, installs the pool dispatch table in scratchpad slot 0x5C; main indexes it in src/main/game_800155A4.c:1105. |
+| `st1e 0x80103F58` | `Ending_pool_60_handlers` (was `D_80103F58`) | data | `Stg_install_object_tables`, `src/ovl/st1e/text.c:48`, installs the pool dispatch table in scratchpad slot 0x60; main indexes it in src/main/game_800155A4.c:1140. |
+| `st1e 0x8010403C` | `Ending_stage_effect_kind_handlers` (was `D_8010403C`) | data | `Stg_install_object_tables`, `src/ovl/st1e/text.c:49`, installs the pool dispatch table in scratchpad slot 0x64; main indexes it in src/main/game_800155A4.c:1162. |
+| `st1e 0x801040C8` | `Ending_pool_C0_handlers` (was `D_801040C8`) | data | `Stg_install_object_tables`, `src/ovl/st1e/text.c:50`, installs the pool dispatch table in scratchpad slot 0x68; main indexes it in src/main/game_800155A4.c:1193. |
+| `st1e 0x801040E4` | `Ending_pool_E0_handlers` (was `D_801040E4`) | data | `Stg_install_object_tables`, `src/ovl/st1e/text.c:51`, installs the pool dispatch table in scratchpad slot 0x6C; main indexes it in src/main/game_800155A4.c:1207. |
+| `st1e 0x80104190` | `Ending_entry_backdrop_layers` (was `D_80104190`) | data | `Stg_entry_setup`, `src/ovl/st1e/text.c:77`, passes the current entry’s layer list to Backdrop_load_layers. |
+| `st1e 0x80104238` | `Ending_entry_spawn_lists` (was `D_80104238`) | data | `Stg_entry_setup`, `src/ovl/st1e/text.c:95`, passes the selected spawn list to func_8002EA50 (src/main/game_8002D004.c:947). |
+| `st1e 0x801043B8` | `Ending_entry_environment_block_indices` (was `D_801043B8`) | data | `Stg_entry_setup`, `src/ovl/st1e/text.c:97`, selects an eight-byte environment block and a forty-byte entry record for Scene_apply_environment. |
+| `st1e 0x80104288` | `Ending_entry_environment_records` (was `D_80104288`) | data | `Stg_entry_setup`, `src/ovl/st1e/text.c:97`, selects an eight-byte environment block and a forty-byte entry record for Scene_apply_environment. |
+| `st1e 0x80104A38` | `Ending_model_actor_mode_handlers` (was `D_80104A38`) | data | `Ending_refresh_model_and_step_actor`, `src/ovl/st1e/text.c:1190`, calls the indexed handler; linked slots [0] Ending_start_actor_anim_02_at_3B, [1] Stg_start_animation_1_a. |
+| `st1e 0x80104A4C` | `Ending_actor_pose_handlers` (was `D_80104A4C`) | data | `Ending_step_actor_pose`, `src/ovl/st1e/text.c:1204`, calls the indexed handler; linked slots [0] Ending_init_entry_mode_actor, [1] Ending_refresh_model_and_step_actor. |
+| `st1e 0x80104E1C` | `Ending_scheduled_animation_handlers` (was `D_80104E1C`) | data | `Stg_step_scheduled_animation`, `src/ovl/st1e/text.c:1474`, calls the indexed handler; linked slots [0] Ending_step_actor_anim_10, [1] Ending_step_actor_anim_11. |
+| `st1e 0x801052D4` | `Ending_chain_animation_handlers` (was `D_801052D4`) | data | `Stg_step_scheduled_animation_b`, `src/ovl/st1e/text_80102AFC.c:180`, calls the indexed handler; linked slots [0] Ending_chain_actor_anim_01, [1] Stg_start_animation_1_b. |
+| `st1e 0x801052EC` | `Ending_shadow_positions` (was `D_801052EC`) | data | `Ending_init_shadow_position`, `src/ovl/st1e/text_80102AFC.c:215`, copies the XYZ triple selected by f03 into the fixed shadow position. |
+| `st1e 0x801058DC` | `St1e_sprite_scroll_handlers` (was `D_801058DC`) | data | `St1e_dispatch_sprite_scroll`, `src/ovl/st1e/text_80102AFC.c:254`, calls the indexed handler; linked slots [0] Stg_init_sprite_scroll, [1] Stg_scroll_sprite_list. |
+| `st1e 0x80105BB0` | `Ending_anim_handlers` (was `D_80105BB0`) | data | `Stg_anim_run`, `src/ovl/st1e/text_80102AFC.c:451`, calls the indexed handler; linked slots [0] Stg_anim_start, [1] Stg_anim_update. |
+| `st1e 0x80105AA0` | `Ending_anim_scripts` (was `D_80105AA0`) | data | `Stg_anim_start`, `src/ovl/st1e/text_80102AFC.c:465`, selects anim scripts by script ID (same record indexing as st02). |
+| `st1e 0x80105B0C` | `Ending_anim_palette_bases` (was `D_80105B0C`) | data | `Stg_anim_palette_step`, `src/ovl/st1e/text_80102AFC.c:505`, selects anim palette bases by script ID (same record indexing as st02). |
+| `st1e 0x80105B10` | `Ending_anim_palette_fades` (was `D_80105B10`) | data | `Stg_anim_palette_step`, `src/ovl/st1e/text_80102AFC.c:506`, selects anim palette fades by script ID (same record indexing as st02). |
+| `st1e 0x80105B0E` | `Ending_anim_palette_counts` (was `D_80105B0E`) | data | `Stg_anim_palette_step`, `src/ovl/st1e/text_80102AFC.c:507`, selects anim palette counts by script ID (same record indexing as st02). |
+| `st1e 0x80105C34` | `Ending_texture_kind_handlers` (was `D_80105C34`) | data | `Stg_texture_update`, `src/ovl/st1e/text_80102AFC.c:768`, calls the indexed handler; linked slots [0] Stg_texture_cycle_pair4, [1] Stg_texture_sequence_pair4. |
+| `st1e 0x80103D98` | `Ending_pool_20_kind_09_subhandlers` (was `D_80103D98`) | data | `Stg_install_object_tables`, `src/ovl/st1e/text.c:46`, installs the pool 20 table; row at kind 09, subkind 0, points to Ending_step_kind_09_effect; Actor_step_pool_20 performs both lookups. |
+| `st1e 0x80103D9C` | `Ending_pool_20_kind_0A_subhandlers` (was `D_80103D9C`) | data | `Stg_install_object_tables`, `src/ovl/st1e/text.c:46`, installs the pool 20 table; row at kind 0A, subkind 0, points to Stg_init_and_run_object; Actor_step_pool_20 performs both lookups. |
+| `st1e 0x80103DA0` | `Ending_pool_20_kind_13_subhandlers` (was `D_80103DA0`) | data | `Stg_install_object_tables`, `src/ovl/st1e/text.c:46`, installs the pool 20 table; row at kind 13, subkind 0, points to Ending_step_kind_13_effect; Actor_step_pool_20 performs both lookups. |
+| `st1e 0x80103DA4` | `Ending_pool_20_kind_17_subhandlers` (was `D_80103DA4`) | data | `Stg_install_object_tables`, `src/ovl/st1e/text.c:46`, installs the pool 20 table; row at kind 17, subkind 0, points to Ending_step_kind_17_effect; Actor_step_pool_20 performs both lookups. |
+| `st1e 0x80103DA8` | `Ending_pool_20_kind_26_subhandlers` (was `D_80103DA8`) | data | `Stg_install_object_tables`, `src/ovl/st1e/text.c:46`, installs the pool 20 table; row at kind 26, subkind 0, points to Ending_step_kind_26_effect; Actor_step_pool_20 performs both lookups. |
+| `st1e 0x80103DAC` | `Ending_pool_20_kind_27_subhandlers` (was `D_80103DAC`) | data | `Stg_install_object_tables`, `src/ovl/st1e/text.c:46`, installs the pool 20 table; row at kind 27, subkind 0, points to Ending_step_actor_pose; Actor_step_pool_20 performs both lookups. |
+| `st1e 0x80103DB0` | `Ending_pool_20_kind_2D_subhandlers` (was `D_80103DB0`) | data | `Stg_install_object_tables`, `src/ovl/st1e/text.c:46`, installs the pool 20 table; row at kind 2D, subkind 0, points to Ending_step_kind_2D_effect; Actor_step_pool_20 performs both lookups. |
+| `st1e 0x80103DB4` | `Ending_pool_20_kind_34_subhandlers` (was `D_80103DB4`) | data | `Stg_install_object_tables`, `src/ovl/st1e/text.c:46`, installs the pool 20 table; row at kind 34, subkind 0, points to Ending_step_kind_34_effect; Actor_step_pool_20 performs both lookups. |
+| `st1e 0x80103DB8` | `Ending_pool_20_kind_38_subhandlers` (was `D_80103DB8`) | data | `Stg_install_object_tables`, `src/ovl/st1e/text.c:46`, installs the pool 20 table; row at kind 38, subkind 0, points to Ending_step_kind_38_effect; Actor_step_pool_20 performs both lookups. |
+| `st1e 0x80103DBC` | `Ending_pool_20_kind_5C_subhandlers` (was `D_80103DBC`) | data | `Stg_install_object_tables`, `src/ovl/st1e/text.c:46`, installs the pool 20 table; row at kind 5C, subkind 0, points to Ending_step_kind_5C_effect; Actor_step_pool_20 performs both lookups. |
+| `st1e 0x80103DC0` | `Ending_pool_40_kind_05_subhandlers` (was `D_80103DC0`) | data | `Stg_install_object_tables`, `src/ovl/st1e/text.c:47`, installs the pool 40 table; row at kind 05, subkind 0, points to St1e_step_vertex_schedule_actor; Actor_step_pool_40 performs both lookups. |
+| `st1e 0x80103DC4` | `Ending_pool_40_kind_06_subhandlers` (was `D_80103DC4`) | data | `Stg_install_object_tables`, `src/ovl/st1e/text.c:47`, installs the pool 40 table; row at kind 06, subkind 0, points to Stg_track_actor_frame_update; Actor_step_pool_40 performs both lookups. |
+| `st1e 0x8010496C` | `Ending_scene_script` (was `D_8010496C`) | data | `Stg_start_scene_script`, `src/ovl/st1e/text.c:742`, passes the first record to Scene_start_script. |
+| `st1e 0x8010444C` | `Ending_scene_script_stop_word` (was `D_8010444C`) | data | `Stg_start_scene_script`, `src/ovl/st1e/text.c:742`, passes the stop word to Scene_start_script. |
+| `st1e 0x8010487C` | `Ending_scene_spawn_records` (was `D_8010487C`) | data | `Stg_start_scene_script`, `src/ovl/st1e/text.c:743`, passes successive twenty-byte entries to Scene_spawn_record. |
+| `st1e 0x801098F8` | `Ending_slot5_pair_10_cue_cursor` (was `D_801098F8`) | data | `Stg_trigger_slot5_vertex_scripts`, `src/ovl/st1e/text.c:1307`, advances to the next six-byte cue after both scene keys match. |
+| `st1e 0x80104CA8` | `Ending_slot5_pair_12_scripts` (was `D_80104CA8`) | data | `Stg_trigger_slot5_vertex_scripts`, `src/ovl/st1e/text.c:1311`, the cue index selects the vertex script installed into the matching pair cursor. |
+| `st1e 0x801098FC` | `Ending_slot5_pair_12_cue_cursor` (was `D_801098FC`) | data | `Stg_trigger_slot5_vertex_scripts`, `src/ovl/st1e/text.c:1313`, advances to the next six-byte cue after both scene keys match. |
+| `st1e 0x80104CFC` | `Ending_slot5_pair_10_cues` (was `D_80104CFC`) | data | `Stg_init_vertex_schedules_a`, `src/ovl/st1e/text.c:1331`, initializes the cue cursor for this vertex pair. |
+| `st1e 0x80104D8C` | `Ending_slot5_pair_12_cues` (was `D_80104D8C`) | data | `Stg_init_vertex_schedules_a`, `src/ovl/st1e/text.c:1332`, initializes the cue cursor for this vertex pair. |
+| `st1e 0x80105098` | `Ending_slot6_pair_10_scripts` (was `D_80105098`) | data | `Stg_trigger_slot6_vertex_scripts`, `src/ovl/st1e/text.c:1567`, the cue index selects the vertex script installed into the matching pair cursor. |
+| `st1e 0x80109910` | `Ending_slot6_pair_10_cue_cursor` (was `D_80109910`) | data | `Stg_trigger_slot6_vertex_scripts`, `src/ovl/st1e/text.c:1569`, advances to the next six-byte cue after both scene keys match. |
+| `st1e 0x801050EC` | `Ending_slot6_pair_12_scripts` (was `D_801050EC`) | data | `Stg_trigger_slot6_vertex_scripts`, `src/ovl/st1e/text.c:1573`, the cue index selects the vertex script installed into the matching pair cursor. |
+| `st1e 0x80109914` | `Ending_slot6_pair_12_cue_cursor` (was `D_80109914`) | data | `Stg_trigger_slot6_vertex_scripts`, `src/ovl/st1e/text.c:1575`, advances to the next six-byte cue after both scene keys match. |
+| `st1e 0x80105164` | `Ending_slot6_pair_10_cues` (was `D_80105164`) | data | `Stg_init_vertex_schedules_b`, `src/ovl/st1e/text.c:1593`, initializes the cue cursor for this vertex pair. |
+| `st1e 0x801051E8` | `Ending_slot6_pair_12_cues` (was `D_801051E8`) | data | `Stg_init_vertex_schedules_b`, `src/ovl/st1e/text.c:1594`, initializes the cue cursor for this vertex pair. |
+| `st1e 0x80105BB8` | `Ending_texture_node_keys` (was `D_80105BB8`) | data | `Stg_texture_spawn_set`, `src/ovl/st1e/text_80102AFC.c:582`, resolves a HED node for each spawned texture animator; opening flight uses the first five keys. |
+| `st1e 0x80105BE1` | `Ending_texture_pair4_durations` (was `D_80105BE1`) | data | `Stg_texture_sequence_pair4`, `src/ovl/st1e/text_80102AFC.c:632`, compares elapsed ticks against the selected frame duration. |
+| `st1e 0x80105BE0` | `Ending_texture_frame_cells` (was `D_80105BE0`) | data | `Stg_texture_sequence_pair4`, `src/ovl/st1e/text_80102AFC.c:639`, uses the selected frame cell to compute the texture coordinate offset. |
+| `st1e 0x80105BFD` | `Ending_texture_pair5_durations` (was `D_80105BFD`) | data | `Stg_texture_sequence_pair5`, `src/ovl/st1e/text_80102AFC.c:661`, compares elapsed ticks against the selected frame duration. |
+| `st1e 0x80105C09` | `Ending_texture_pair6_durations` (was `D_80105C09`) | data | `Stg_texture_sequence_pair6`, `src/ovl/st1e/text_80102AFC.c:691`, compares elapsed ticks against the selected frame duration. |
+| `st1e 0x80105C1D` | `Ending_texture_pair7_durations` (was `D_80105C1D`) | data | `Stg_texture_sequence_pair7`, `src/ovl/st1e/text_80102AFC.c:721`, compares elapsed ticks against the selected frame duration. |
+| `st1e 0x80105C1C` | `Ending_texture_pair7_cells` (was `D_80105C1C`) | data | `Stg_texture_sequence_pair7`, `src/ovl/st1e/text_80102AFC.c:728`, computes the column and row of the selected cell on the six-column sheet. |
+
+#### Proposals held in m7-namepass10 r1
+
+| Address | Proposed data name | Reader and reason held |
+|---|---|---|
+| D_801043A0 | Ending_environment_blocks | Stg_entry_setup at src/ovl/st1e/text.c:97. same address spelling in st1c (cross-overlay proposal). |
+| D_8010440C | Ending_area_handler_rows | Stg_area_row_handler_run at src/ovl/st1e/text.c:117. same address spelling in st1c (cross-overlay proposal). |
+| D_80104A24 | Ending_actor_movement_modes | Stg_actor_run_step_and_animate at src/ovl/st1e/text.c:1116. same address spelling in st0f (cross-overlay proposal). |
+| D_801098E8 | Ending_slot5_pair_10_script_cursor | Stg_step_slot5_vertex_scripts at src/ovl/st1e/text.c:1241. unscoped consumer config/lint_baseline/extentlint.ovl.st1e.yaml. |
+| D_801098EC | Ending_slot5_pair_10_elapsed_ticks | Stg_step_slot5_vertex_scripts at src/ovl/st1e/text.c:1249. unscoped consumer config/lint_baseline/extentlint.ovl.st1e.yaml. |
+| D_801098F0 | Ending_slot5_pair_12_script_cursor | Stg_step_slot5_vertex_scripts at src/ovl/st1e/text.c:1259. unscoped consumer config/lint_baseline/extentlint.ovl.st1e.yaml. |
+| D_801098F4 | Ending_slot5_pair_12_elapsed_ticks | Stg_step_slot5_vertex_scripts at src/ovl/st1e/text.c:1267. unscoped consumer config/lint_baseline/extentlint.ovl.st1e.yaml. |
+| D_80104C54 | Ending_slot5_pair_10_scripts | Stg_trigger_slot5_vertex_scripts at src/ovl/st1e/text.c:1305. same address spelling in st0f (cross-overlay proposal). |
+| D_80109900 | Ending_slot6_pair_10_script_cursor | Stg_step_slot6_vertex_scripts at src/ovl/st1e/text.c:1520. unscoped consumer config/lint_baseline/extentlint.ovl.st1e.yaml. |
+| D_80109904 | Ending_slot6_pair_10_elapsed_ticks | Stg_step_slot6_vertex_scripts at src/ovl/st1e/text.c:1528. same address spelling in st11 (cross-overlay proposal). |
+| D_80109908 | Ending_slot6_pair_12_script_cursor | Stg_step_slot6_vertex_scripts at src/ovl/st1e/text.c:1538. unscoped consumer config/lint_baseline/extentlint.ovl.st1e.yaml. |
+| D_8010990C | Ending_slot6_pair_12_elapsed_ticks | Stg_step_slot6_vertex_scripts at src/ovl/st1e/text.c:1546. unscoped consumer config/lint_baseline/extentlint.ovl.st1e.yaml. |

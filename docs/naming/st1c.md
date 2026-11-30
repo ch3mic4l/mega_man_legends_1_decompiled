@@ -52,3 +52,58 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `st1c 0x8010343C` | `St1c_defer_record_3C0_free_343C` (was `func_8010343C`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_80031824`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/game_80031618.c`. |
+
+### m7-namepass10 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1c 0x80103650` | `Museum_pool_20_handler_rows` (was `D_80103650`) | data | `Stg_install_object_tables`, `src/ovl/st1c/text.c:38`, installs the pool dispatch table in scratchpad slot 0x58; main indexes it in src/main/game_800155A4.c:1091. |
+| `st1c 0x80103790` | `Museum_pool_40_handler_rows` (was `D_80103790`) | data | `Stg_install_object_tables`, `src/ovl/st1c/text.c:39`, installs the pool dispatch table in scratchpad slot 0x5C; main indexes it in src/main/game_800155A4.c:1105. |
+| `st1c 0x801037A4` | `Museum_pool_60_handlers` (was `D_801037A4`) | data | `Stg_install_object_tables`, `src/ovl/st1c/text.c:40`, installs the pool dispatch table in scratchpad slot 0x60; main indexes it in src/main/game_800155A4.c:1140. |
+| `st1c 0x801037A8` | `Museum_stage_effect_kind_handlers` (was `D_801037A8`) | data | `Stg_install_object_tables`, `src/ovl/st1c/text.c:41`, installs the pool dispatch table in scratchpad slot 0x64; main indexes it in src/main/game_800155A4.c:1162. |
+| `st1c 0x801037E0` | `Museum_pool_C0_handlers` (was `D_801037E0`) | data | `Stg_install_object_tables`, `src/ovl/st1c/text.c:42`, installs the pool dispatch table in scratchpad slot 0x68; main indexes it in src/main/game_800155A4.c:1193. |
+| `st1c 0x801037E4` | `Museum_pool_E0_handlers` (was `D_801037E4`) | data | `Stg_install_object_tables`, `src/ovl/st1c/text.c:43`, installs the pool dispatch table in scratchpad slot 0x6C; main indexes it in src/main/game_800155A4.c:1207. |
+| `st1c 0x801038C0` | `Museum_entry_spawn_lists` (was `D_801038C0`) | data | `Stg_entry_setup`, `src/ovl/st1c/text.c:79`, passes the selected spawn list to func_8002EA50 (src/main/game_8002D004.c:947). |
+| `st1c 0x80103998` | `Museum_environment_blocks` (was `D_80103998`) | data | `Stg_entry_setup`, `src/ovl/st1c/text.c:81`, selects an eight-byte environment block and a forty-byte entry record for Scene_apply_environment. |
+| `st1c 0x80103A18` | `Museum_entry_environment_block_indices` (was `D_80103A18`) | data | `Stg_entry_setup`, `src/ovl/st1c/text.c:81`, selects an eight-byte environment block and a forty-byte entry record for Scene_apply_environment. |
+| `st1c 0x80103948` | `Museum_entry_environment_records` (was `D_80103948`) | data | `Stg_entry_setup`, `src/ovl/st1c/text.c:81`, selects an eight-byte environment block and a forty-byte entry record for Scene_apply_environment. |
+| `st1c 0x80103C84` | `Museum_area_handler_rows` (was `D_80103C84`) | data | `Stg_area_row_handler_run`, `src/ovl/st1c/text.c:101`, selects a handler row by scene, then an entry by area. |
+| `st1c 0x80104228` | `Museum_near_actor_handlers` (was `D_80104228`) | data | `Stg_near_actor_run`, `src/ovl/st1c/text.c:181`, calls the indexed handler; linked slots [0] Stg_near_actor_init, [1] Stg_near_actor_step. |
+| `st1c 0x80103CCC` | `Museum_near_actor_draw_parameters` (was `D_80103CCC`) | data | `Stg_near_actor_step`, `src/ovl/st1c/text.c:283`, uses near actor draw parameters: shape = D_80103CCC[actor->f02];. |
+| `st1c 0x80104234` | `Museum_near_actor_mode_handlers` (was `D_80104234`) | data | `Stg_near_actor_step`, `src/ovl/st1c/text.c:293`, calls the indexed handler; linked slots [0] Stg_idle_run, [1] Stg_near_mode1_run. |
+| `st1c 0x80104258` | `Museum_idle_state_handlers` (was `D_80104258`) | data | `Stg_idle_run`, `src/ovl/st1c/text.c:327`, calls the indexed handler; linked slots [0] Stg_idle_wait_start, [1] Stg_idle_wait. |
+| `st1c 0x80104268` | `Museum_idle_wait_delays` (was `D_80104268`) | data | `Stg_idle_wait_start`, `src/ovl/st1c/text.c:336`, uses idle wait delays: u8 *row = D_80104268[r->f0E & 3];. |
+| `st1c 0x801042A8` | `Museum_near_mode1_state_handlers` (was `D_801042A8`) | data | `Stg_near_mode1_run`, `src/ovl/st1c/text.c:390`, calls the indexed handler; linked slots [0] Stg_near_mode1_begin, [1] Stg_near_mode1_pick. |
+| `st1c 0x80104314` | `Museum_near_mode1_delays` (was `D_80104314`) | data | `Stg_near_mode1_pick`, `src/ovl/st1c/text.c:419`, uses near mode1 delays: u8 *row = D_80104314[0];. |
+| `st1c 0x801042D4` | `Museum_near_mode1_action_choices` (was `D_801042D4`) | data | `Stg_near_mode1_pick`, `src/ovl/st1c/text.c:420`, uses near mode1 action choices: u8 *idx = D_801042D4 + ((u8)r->f0D & 0x30);. |
+| `st1c 0x80104334` | `Museum_near_mode1_turn_delays` (was `D_80104334`) | data | `Stg_near_mode1_pick`, `src/ovl/st1c/text.c:443`, uses near mode1 turn delays: row = D_80104334;. |
+| `st1c 0x80104344` | `Museum_near_mode2_state_handlers` (was `D_80104344`) | data | `Stg_near_mode2_run`, `src/ovl/st1c/text.c:611`, calls the indexed handler; linked slots [0] Stg_near_mode2_begin, [1] Stg_near_mode2_pick. |
+| `st1c 0x80104370` | `Museum_near_mode2_delays` (was `D_80104370`) | data | `Stg_near_mode2_pick`, `src/ovl/st1c/text.c:643`, uses near mode2 delays: u8 *delay_row = D_80104370[0];. |
+| `st1c 0x80104360` | `Museum_near_mode2_action_choices` (was `D_80104360`) | data | `Stg_near_mode2_pick`, `src/ovl/st1c/text.c:644`, uses near mode2 action choices: s32 choice = D_80104360[rand() & 0xF];. |
+| `st1c 0x801043CC` | `Museum_wander_kind_2A_action_choices` (was `D_801043CC`) | data | `Stg_wander_pick`, `src/ovl/st1c/text.c:862`, uses wander kind 2A action choices: row = D_801043CC;. |
+| `st1c 0x801043EC` | `Museum_wander_kind_2A_fast_walk_choices` (was `D_801043EC`) | data | `Stg_wander_pick`, `src/ovl/st1c/text.c:863`, uses wander kind 2A fast walk choices: away = D_801043EC;. |
+| `st1c 0x801043FC` | `Museum_wander_delays` (was `D_801043FC`) | data | `Stg_wander_pick`, `src/ovl/st1c/text.c:864`, uses wander delays: wait = D_801043FC; . |
+| `st1c 0x801043BC` | `Museum_wander_action_choices` (was `D_801043BC`) | data | `Stg_wander_pick`, `src/ovl/st1c/text.c:866`, uses wander action choices: row = D_801043BC;. |
+| `st1c 0x801043DC` | `Museum_wander_fast_walk_choices` (was `D_801043DC`) | data | `Stg_wander_pick`, `src/ovl/st1c/text.c:867`, uses wander fast walk choices: away = D_801043DC;. |
+| `st1c 0x8010441C` | `Museum_near_mode5_step_handlers` (was `D_8010441C`) | data | `Stg_near_mode5_run`, `src/ovl/st1c/text.c:1182`, calls the indexed handler; linked slots [0] Stg_near_mode5_face_begin, [1] Stg_near_mode5_face_track. |
+| `st1c 0x80104428` | `Museum_near_mode6_step_handlers` (was `D_80104428`) | data | `Stg_near_mode6_run`, `src/ovl/st1c/text.c:1263`, calls the indexed handler; linked slots [0] Stg_near_mode6_begin, [1] Stg_near_mode4_face_track. |
+| `st1c 0x80104440` | `Museum_near_mode7_step_handlers` (was `D_80104440`) | data | `Stg_near_mode7_run`, `src/ovl/st1c/text.c:1337`, calls the indexed handler; linked slots [0] Stg_near_mode7_camera_begin, [1] Stg_near_mode7_request_post. |
+| `st1c 0x80104454` | `Museum_near_mode8_step_handlers` (was `D_80104454`) | data | `Stg_near_mode8_run`, `src/ovl/st1c/text.c:1449`, calls the indexed handler; linked slots [0] Stg_near_mode8_face_begin, [1] Stg_near_mode8_face_track. |
+| `st1c 0x801041AC` | `Museum_near_walk_speeds` (was `D_801041AC`) | data | `Stg_near_move_speed`, `src/ovl/st1c/text.c:1577`, uses near walk speeds: return D_801041AC[r->f02];. |
+| `st1c 0x8010446C` | `Museum_receptionist_mode_handlers` (was `D_8010446C`) | data | `Museum_step_receptionist_run`, `src/ovl/st1c/text.c:1836`, calls the indexed handler; linked slots [0] Museum_wait_receptionist_talk, [1] Museum_step_receptionist_intro. |
+| `st1c 0x80104478` | `Museum_receptionist_handlers` (was `D_80104478`) | data | `Stg_actor_run_state_queue_shadow`, `src/ovl/st1c/text.c:1850`, calls the indexed handler; linked slots [0] Museum_init_receptionist, [1] Museum_step_receptionist_run. |
+| `st1c 0x80104484` | `Museum_relic_display_x` (was `D_80104484`) | data | `Museum_step_relic_display`, `src/ovl/st1c/text.c:1881`, uses relic display x: display->f38.x = D_80104484[display->f0C * 4];. |
+| `st1c 0x80104486` | `Museum_relic_display_y` (was `D_80104486`) | data | `Museum_step_relic_display`, `src/ovl/st1c/text.c:1882`, uses relic display y: display->f38.y = D_80104486[display->f0C * 4];. |
+| `st1c 0x80104488` | `Museum_relic_display_z` (was `D_80104488`) | data | `Museum_step_relic_display`, `src/ovl/st1c/text.c:1883`, uses relic display z: display->f38.z = D_80104488[display->f0C * 4];. |
+| `st1c 0x8010448A` | `Museum_relic_display_yaw` (was `D_8010448A`) | data | `Museum_step_relic_display`, `src/ovl/st1c/text.c:1890`, uses relic display yaw: rot.vy = D_8010448A[display->f0C * 4];. |
+| `st1c 0x80103644` | `Museum_pool_20_kind_4A_subhandlers` (was `D_80103644`) | data | `Stg_install_object_tables`, `src/ovl/st1c/text.c:38`, installs the pool 20 table; row at kind 4A, subkind 0, points to Stg_near_actor_run; Actor_step_pool_20 performs both lookups. |
+| `st1c 0x801044C4` | `Museum_relic_display_keys` (was `D_801044C4`) | data | `Museum_step_relic_display`, `src/ovl/st1c/text.c:1877`, passes the selected relic byte as the key for the stage object table lookup at src/main/game_8002D004.c:1393. |
+
+#### Proposals held in m7-namepass10 r1
+
+| Address | Proposed data name | Reader and reason held |
+|---|---|---|
+| D_80103C3C | Museum_entry_gallery_spawn_lists | Museum_setup_entry_gallery at src/ovl/st1c/text.c:115. same address spelling in st16 (cross-overlay proposal). |
+| D_80103C5C | Museum_upper_gallery_spawn_lists | Museum_setup_upper_gallery at src/ovl/st1c/text.c:134. same address spelling in st16 (cross-overlay proposal). |
+| D_801043A0 | Museum_wander_state_handlers | Stg_wander_run at src/ovl/st1c/text.c:813. same address spelling in st1e (cross-overlay proposal). |
+| D_8010440C | Museum_near_mode4_step_handlers | Stg_near_mode4_run at src/ovl/st1c/text.c:1044. same address spelling in st1e (cross-overlay proposal). |

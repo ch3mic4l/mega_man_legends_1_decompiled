@@ -236,31 +236,31 @@ void Flutter_end_scene_dialogue(StgRec *scene) {
     scene->f00 = 0;
 }
 
-extern u32 D_8010C574[];
+extern u32 Flutter_scene_dialogue_handlers[];
 
-/* Runs the handler of a stage record: calls the function that the table D_8010C574 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
+/* Runs the handler of a stage record: calls the function that the table Flutter_scene_dialogue_handlers holds at the record's byte f04 (offset 0x04), with the record as its argument. */
 /* Calls this record's f04-indexed table entry with the record. */
 void Stg_dispatch_f04(StgRec *obj) {
-    PS1_FN(StgFn, D_8010C574[obj->f04])(obj);
+    PS1_FN(StgFn, Flutter_scene_dialogue_handlers[obj->f04])(obj);
 }
 
-/* Stores the addresses of D_8010C608, D_8010C79C, D_8010C7B8, D_8010C80C, D_8010C810 and D_8010C884 to the scratchpad words at +0x58, +0x5C, +0x60, +0x64, +0x68 and +0x6C; D_800B5320 = 0. */
+/* Stores the addresses of Flutter_pool_20_handler_rows, Flutter_pool_40_handler_rows, D_8010C7B8, Flutter_stage_effect_kind_handlers, Flutter_pool_C0_handlers and D_8010C884 to the scratchpad words at +0x58, +0x5C, +0x60, +0x64, +0x68 and +0x6C; D_800B5320 = 0. */
 void Stg_install_object_tables(void) {
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_8010C608);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_8010C79C);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(Flutter_pool_20_handler_rows);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(Flutter_pool_40_handler_rows);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(D_8010C7B8);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(D_8010C80C);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(D_8010C810);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(Flutter_stage_effect_kind_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(Flutter_pool_C0_handlers);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(D_8010C884);
     D_800B5320 = 0;
 }
 
-extern u32 D_8010C8C4[];
-extern u32 D_8010CB18[];
+extern u32 Flutter_entry_backdrop_layers[];
+extern u32 Flutter_entry_spawn_lists[];
 extern u32 D_8010CD7C[];
-extern u8 D_8010CDA0[];
-extern u8 D_8010CF08[];
-extern u32 D_8010D108[];
+extern u8 Flutter_entry_environment_records[];
+extern u8 Flutter_environment_blocks[];
+extern u32 Flutter_entry_environment_block_indices[];
 extern s8 D_800B55FE[];
 extern s8 D_800B55FF[];
 
@@ -275,7 +275,7 @@ void Stg_entry_setup(void) {
     s32 entry, rec;
     PL_WORK *pl;
 
-    Backdrop_load_layers(PS1_P(u32, D_8010C8C4[D_800C1B61[0]]));
+    Backdrop_load_layers(PS1_P(u32, Flutter_entry_backdrop_layers[D_800C1B61[0]]));
     entry = D_800C1B61[0];
     rect_off = entry * 8;
     w = STAGE_RECT_W(rect_off);
@@ -313,31 +313,31 @@ void Stg_entry_setup(void) {
         D_800B55FF[0] = 0;
     }
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_8010CD7C[D_800C1B61[0]];
-    func_8002EA50(PS1_P(u8, D_8010CB18[D_800C1B61[0]]), D_800C356D);
+    func_8002EA50(PS1_P(u8, Flutter_entry_spawn_lists[D_800C1B61[0]]), D_800C356D);
     rec = D_800C1B61[0];
-    Scene_apply_environment(&D_8010CF08[D_8010D108[rec] * 8], &D_8010CDA0[rec * 40]);
+    Scene_apply_environment(&Flutter_environment_blocks[Flutter_entry_environment_block_indices[rec] * 8], &Flutter_entry_environment_records[rec * 40]);
     Map_overlay_select_stage_row(0);
     Stg_entry_finish_tracking_and_flags();
 }
 
-/* Scene_clear_spawned_actor_tracking(); Scene_apply_area_lock_rows(D_8010DAA0, &D_8010DAA8[D_800C1B62[0]]); D_800989FC = 0. */
+/* Scene_clear_spawned_actor_tracking(); Scene_apply_area_lock_rows(Flutter_area_lock_ids, &Flutter_area_lock_flag_rows[D_800C1B62[0]]); D_800989FC = 0. */
 void Stg_entry_finish_tracking_and_flags(void) {
     Scene_clear_spawned_actor_tracking();
-    Scene_apply_area_lock_rows((u8 *)D_8010DAA0, (u8 *)&D_8010DAA8[D_800C1B62[0]]);
+    Scene_apply_area_lock_rows((u8 *)Flutter_area_lock_ids, (u8 *)&Flutter_area_lock_flag_rows[D_800C1B62[0]]);
     D_800989FC = 0;
 }
 
-/* If Sce_flag_test(0x1FF) == 0: if D_800C1B62[0] != 0xB: calls D_8010D950[D_800C1B61[0]](D_800989F8); else func_8001DA8C(0x1FF). Then, if Sce_flag_test(0x1FF) != 0: calls (the table at the address in D_8010D204[D_800C1B62[0]])[D_800C1B61[0]](D_800989F8). */
+/* If Sce_flag_test(0x1FF) == 0: if D_800C1B62[0] != 0xB: calls Flutter_area_scene_handlers[D_800C1B61[0]](D_800989F8); else func_8001DA8C(0x1FF). Then, if Sce_flag_test(0x1FF) != 0: calls (the table at the address in Flutter_area_handler_rows[D_800C1B62[0]])[D_800C1B61[0]](D_800989F8). */
 void Stg_run_area_scene_handler(void) {
     if (Sce_flag_test(0x1FFU) == 0) {
         if (D_800C1B62[0] != 0xB) {
-            PS1_FN(StgFnR, D_8010D950[D_800C1B61[0]])((StgRec *)D_800989F8);
+            PS1_FN(StgFnR, Flutter_area_scene_handlers[D_800C1B61[0]])((StgRec *)D_800989F8);
         } else {
             func_8001DA8C(0x1FFU);
         }
     }
     if (Sce_flag_test(0x1FFU) != 0) {
-        PS1_FN(StgFn, PS1_P(u32, D_8010D204[D_800C1B62[0]])[D_800C1B61[0]])((StgRec *)D_800989F8);
+        PS1_FN(StgFn, PS1_P(u32, Flutter_area_handler_rows[D_800C1B62[0]])[D_800C1B61[0]])((StgRec *)D_800989F8);
     }
 }
 
@@ -361,7 +361,7 @@ void Flutter_step_area_1_story(StgRec *entry) {
             Scene_start_transition(0x48);
             return;
         }
-        Scene_spawn_list(D_8010D940);
+        Scene_spawn_list(Flutter_story_area_1_spawns);
         if (Sce_flag_test(0x70U) == 0) {
             func_8001DA8C(0x70U);
             Fade_start_task(2);
@@ -382,7 +382,7 @@ void Flutter_step_area_1_story(StgRec *entry) {
  * releases the actors tracked in scene slots 0 through 2. */
 void Flutter_setup_story_area_2(StgRec *entry) {
     if (entry->f04 == 0) {
-        Scene_spawn_list(D_8010D948);
+        Scene_spawn_list(Flutter_story_area_2_spawns);
         if (Sce_flag_test(0x6F) == 0) {
             Scene_release_spawned_actor(0);
             Scene_release_spawned_actor(1);
@@ -440,10 +440,10 @@ void St1b_spawn_list_set_FF_D12C_1(StgRec *obj) {
     }
 }
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D900 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list Flutter_scene_07_area_02_spawns with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void St1b_spawn_list_set_FF_D12C_2(StgRec *obj) {
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_8010D900);
+        Scene_spawn_list(Flutter_scene_07_area_02_spawns);
         obj->f04 = 0xFF;
     }
 }
@@ -460,16 +460,16 @@ void Flutter_setup_area_6_scene(StgRec *entry) {
             Scene_start_transition(0x56);
             func_8001DA8C(0x33);
         } else {
-            Scene_spawn_list(D_8010D920);
+            Scene_spawn_list(Flutter_scene_07_area_05_spawns);
         }
         entry->f04 = 0xFF;
     }
 }
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D928 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list Flutter_scene_07_area_07_spawns with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void St1b_spawn_list_set_FF_D12C_7(StgRec *obj) {
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_8010D928);
+        Scene_spawn_list(Flutter_scene_07_area_07_spawns);
         obj->f04 = 0xFF;
     }
 }
@@ -478,34 +478,34 @@ void St1b_spawn_list_set_FF_D12C_7(StgRec *obj) {
  * D_8010D12C word 8, D_8010D150 word 8, D_8010D174 word 8, D_8010D198 word 8. */
 void Flutter_step_area_08_idle(StgRec *unused) {}
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D8C8 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list Flutter_scene_07_area_08_spawns with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void St1b_spawn_list_set_FF_D150_0(StgRec *obj) {
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_8010D8C8);
+        Scene_spawn_list(Flutter_scene_07_area_08_spawns);
         obj->f04 = 0xFF;
     }
 }
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D8E8 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list Flutter_scene_08_area_01_spawns with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void St1b_spawn_list_set_FF_D150_1(StgRec *obj) {
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_8010D8E8);
+        Scene_spawn_list(Flutter_scene_08_area_01_spawns);
         obj->f04 = 0xFF;
     }
 }
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D908 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list Flutter_scene_08_area_02_spawns with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void St1b_spawn_list_set_FF_D150_2(StgRec *obj) {
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_8010D908);
+        Scene_spawn_list(Flutter_scene_08_area_02_spawns);
         obj->f04 = 0xFF;
     }
 }
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D8D0 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list Flutter_scene_09_area_00_spawns with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void St1b_spawn_list_set_FF_D174_0(StgRec *obj) {
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_8010D8D0);
+        Scene_spawn_list(Flutter_scene_09_area_00_spawns);
         obj->f04 = 0xFF;
     }
 }
@@ -518,10 +518,10 @@ void St1b_spawn_list_set_FF_D174_1(StgRec *obj) {
     }
 }
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D910 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list Flutter_scene_09_area_02_spawns with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void St1b_spawn_list_set_FF_D174_2(StgRec *obj) {
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_8010D910);
+        Scene_spawn_list(Flutter_scene_09_area_02_spawns);
         obj->f04 = 0xFF;
     }
 }
@@ -534,34 +534,34 @@ void Stg_area_step_mark_done(StgRec *obj) {
     }
 }
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D928 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list Flutter_scene_07_area_07_spawns with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void St1b_spawn_list_set_FF_D174_7(StgRec *obj) {
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_8010D928);
+        Scene_spawn_list(Flutter_scene_07_area_07_spawns);
         obj->f04 = 0xFF;
     }
 }
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D8D8 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list Flutter_scene_0A_area_00_spawns with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void St1b_spawn_list_set_FF_D198_0(StgRec *obj) {
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_8010D8D8);
+        Scene_spawn_list(Flutter_scene_0A_area_00_spawns);
         obj->f04 = 0xFF;
     }
 }
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D8F8 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list Flutter_scene_0A_area_01_spawns with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void St1b_spawn_list_set_FF_D198_1(StgRec *obj) {
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_8010D8F8);
+        Scene_spawn_list(Flutter_scene_0A_area_01_spawns);
         obj->f04 = 0xFF;
     }
 }
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D918 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list Flutter_scene_0A_area_02_spawns with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void St1b_spawn_list_set_FF_D198_2(StgRec *obj) {
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_8010D918);
+        Scene_spawn_list(Flutter_scene_0A_area_02_spawns);
         obj->f04 = 0xFF;
     }
 }
@@ -577,7 +577,7 @@ s32 Flutter_check_uptown_return_scene(StgRec *trigger) {
             func_8001DA8C(0x7E8U);
         } else if (Sce_flag_test(0x22DU) == 0) {
             if ((Sce_flag_test(0x22CU) != 0) && (Sce_flag_test(0x22EU) == 0)) {
-                Scene_spawn_preserving_slot(D_8010D974);
+                Scene_spawn_preserving_slot(Flutter_timed_spawn_records);
             }
         } else if ((Sce_flag_test(0x22CU) != 0) && (Sce_flag_test(0x22EU) == 0)) {
             Scene_start_transition(0x54);
@@ -612,8 +612,8 @@ s32 Stg_flag_1FF_set_with_flags_7E2_7E8_slot_2(StgRec *obj) {
     return 0;
 }
 
-extern u8 D_8010D988[];
-extern u8 D_8010DA8C[];
+extern u8 Flutter_entry_7_flag_239_spawn[];
+extern u8 Flutter_entry_7_flag_249_spawn[];
 
 /* Queues entry 7 actor rows when the story flags advance. Sets
  * the area-handler flag and reports completion if already latched. */
@@ -624,12 +624,12 @@ s32 Flutter_check_entry_7_story(StgRec *entry) {
             Stg_advance_flags_23A_23B_by_timer_and_spawn();
         }
         if ((Sce_flag_test(0x2AU) != 0) && (Sce_flag_test(0x249U) == 0)) {
-            Scene_spawn_preserving_slot(D_8010DA8C);
+            Scene_spawn_preserving_slot(Flutter_entry_7_flag_249_spawn);
             func_8001DA8C(0x249U);
             entry->f04 = 0xFFU;
         } else if ((Sce_flag_test(0x238U) != 0) && (Sce_flag_test(0x239U) == 0)) {
             func_8001DA8C(0x239U);
-            Scene_spawn_preserving_slot(D_8010D988);
+            Scene_spawn_preserving_slot(Flutter_entry_7_flag_239_spawn);
         }
         break;
     case 0xFF:
@@ -661,7 +661,7 @@ s32 Stg_flag_1FF_set(StgRec *obj) {
 
 /* Scene-flag timer step (the st03 copy's twin). Scene flags 0x23B and 0x23A form a two-bit state; when the timer halfword
  * D_800C1B72 reaches 0xB, 0x15 or 0x1F (states 0, 1, 2) the state advances by one and the timer restarts. Then the first cnt
- * records (0x14 bytes each, from D_8010D974, base 2, or 10 when D_800C1B61[0] is 8) of that state go to Scene_spawn_preserving_slot. */
+ * records (0x14 bytes each, from Flutter_timed_spawn_records, base 2, or 10 when D_800C1B61[0] is 8) of that state go to Scene_spawn_preserving_slot. */
 void Stg_advance_flags_23A_23B_by_timer_and_spawn(void) {
     s32 hi;
     s32 sel;
@@ -702,16 +702,16 @@ void Stg_advance_flags_23A_23B_by_timer_and_spawn(void) {
     }
     }
     if (D_800C1B61[0] == 8) {
-        cnt = D_8010DB0C + (sel & 0xFF);
+        cnt = Flutter_entry_8_timed_spawn_counts + (sel & 0xFF);
         base = 0xA;
     } else {
-        cnt = D_8010DB08 + (sel & 0xFF);
+        cnt = Flutter_timed_spawn_counts + (sel & 0xFF);
         base = 2;
     }
     i = 0;
     if (*cnt != 0) {
         do {
-            Scene_spawn_preserving_slot(D_8010D974 + (((base & 0xFF) + (i & 0xFF)) * 0x14));
+            Scene_spawn_preserving_slot(Flutter_timed_spawn_records + (((base & 0xFF) + (i & 0xFF)) * 0x14));
             i++;
         } while ((i & 0xFF) < *cnt);
     }
@@ -1008,15 +1008,15 @@ void Flutter_cue_0E_place_scene_48_actors(StgRec *scene) {
 }
 
 /* Case 3 of the scene controller (its argument, unused here): starts the scene script and spawns its 7 scene records. func_8001E6C0(0, 0, 0);
- * Scene_start_script(D_8010DD68, D_8010DB10); then Scene_spawn_record(D_8010DCF0 + i * 0x14) for i = 0 to 6. */
+ * Scene_start_script(Flutter_post_maingate_script, Flutter_post_maingate_script_stop_word); then Scene_spawn_record(Flutter_post_maingate_spawn_records + i * 0x14) for i = 0 to 6. */
 void Stg_start_scene_script_and_spawn_7(StgRec *scene) {
     u8 *table_entry;
     s32 entry_index;
 
     func_8001E6C0(0, 0, 0);
     entry_index = 0;
-    Scene_start_script(D_8010DD68, D_8010DB10);
-    table_entry = D_8010DCF0;
+    Scene_start_script(Flutter_post_maingate_script, Flutter_post_maingate_script_stop_word);
+    table_entry = Flutter_post_maingate_spawn_records;
     do {
         Scene_spawn_record(table_entry);
         entry_index += 1;
@@ -1271,8 +1271,8 @@ void Flutter_begin_ending_departure(StgRec *unused) {
     Scene_release_spawned_actors();
     func_8001E6C0(0, 0, 0);
     entry_index = 0;
-    Scene_start_script(D_8010DF28, D_8010DDC8);
-    table_entry = D_8010DEB0;
+    Scene_start_script(Flutter_ending_departure_script, Flutter_ending_departure_stop_word);
+    table_entry = Flutter_ending_departure_spawn_records;
     do {
         Scene_spawn_record(table_entry);
         entry_index += 1;

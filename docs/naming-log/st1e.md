@@ -15,3 +15,9 @@ Fix round of m7-stgapply22 r1 (review m7-stgapply22-r1).
 ## m7-namepass2 r1
 
 1 MATCHING definition (8 linked bytes). See the [per-address evidence](../naming/st1e.md#m7-namepass2-r1).
+
+## m7-namepass10 r1
+
+55 overlay data names. [Addresses, readers and linked slots](../naming/st1e.md#m7-namepass10-r1). func_80103D34 is empty and the linked st1e image has no aligned pointer to it.
+
+Field proposal for the st15/st18 vertex-schedule family and its st1b/st1e copies: SceneEnt.f0 and f2 are the two trigger keys and f4 is the script index. Stg_trigger_slot5_vertex_scripts and Stg_trigger_slot6_vertex_scripts compare the keys and index the vertex-script tables. The naming rules call for PC suite coverage of field changes; the orchestrator owns that suite.

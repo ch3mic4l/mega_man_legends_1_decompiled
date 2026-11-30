@@ -377,11 +377,11 @@ s32 St06_apply_hit_damage_mode_3(StgRec *r) {
 }
 
 /* Dispatches the offset waypoint actor by its state byte f08.
- * Table D_80125368 starts with St06_init_offset_waypoint_actor.
+ * Table St06_offset_waypoint_actor_handlers starts with St06_init_offset_waypoint_actor.
  * Each handler receives the same record. */
 void St06_dispatch_offset_waypoint_actor(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80125368[obj->f08])(obj);
+    PS1_FN(StgFn, St06_offset_waypoint_actor_handlers[obj->f08])(obj);
 }
 
 /* Starts the actor with a forward offset in its current frame.
@@ -1017,10 +1017,10 @@ void Stg_talker_turn_back_release_53DC(StgRec *r) {
     func_80032488(r);
 }
 
-extern u32 D_80125404[];
+extern u32 St06_talk_npc_13_subtype_handlers[];
 
 /* A per-frame handler of the record: saves the position, the fixed-point position and the rotation (pos2, fix2, rot2), runs the step the state byte f03 picks from
- * D_80125404 (St06_talk_npc_13_init_mode, St06_step_talk_npc_message_13), then starts the animation the byte fAC names when it changed from fAD, else steps it, and, when f00 has bit 2,
+ * St06_talk_npc_13_subtype_handlers (St06_talk_npc_13_init_mode, St06_step_talk_npc_message_13), then starts the animation the byte fAC names when it changed from fAD, else steps it, and, when f00 has bit 2,
  * calls func_8002C8CC with the radius 0x50 (and 0x200). Class handler (D_80121B48 last entry), the npc-13 twin of St06_step_talk_npc_14. */
 void St06_step_talk_npc_13(ObjHdr *h) {
     StgRec *stg = (StgRec *)h;
@@ -1029,7 +1029,7 @@ void St06_step_talk_npc_13(ObjHdr *h) {
     ((StgMove *)stg)->pos2 = ((StgMove *)stg)->pos;
     ((StgMove *)stg)->fix2 = ((StgMove *)stg)->fix;
     ((StgMove *)stg)->rot2 = ((StgMove *)stg)->rot;
-    PS1_FN(StgFn, D_80125404[stg->f03])(stg);
+    PS1_FN(StgFn, St06_talk_npc_13_subtype_handlers[stg->f03])(stg);
     anim = stg->fAC;
     if (stg->fAD != anim) {
         func_800322A8((u8 *)stg, anim, 0);
@@ -1042,7 +1042,7 @@ void St06_step_talk_npc_13(ObjHdr *h) {
     stg->fAD = stg->fAC;
 }
 
-/* Slot 0 of the two-entry handler table D_80125404 (slot 1 is St06_step_talk_npc_message_13); St06_talk_npc_14_init_mode is the same function. */
+/* Slot 0 of the two-entry handler table St06_talk_npc_13_subtype_handlers (slot 1 is St06_step_talk_npc_message_13); St06_talk_npc_14_init_mode is the same function. */
 /* When f08 is 0: St06_talk_npc_13_setup(record), f08 += 1. */
 void St06_talk_npc_13_init_mode(StgRec *r) {
     if (r->f08 == 0) {

@@ -2486,7 +2486,7 @@ void St07_dispatch_scheduled_actor_alt(ObjHdr *hdr) {
     PS1_FN(StgFn, D_80106BFC[obj->f08])(obj);
 }
 
-/* Mode 0 (f09 == 0) of the transform mode table D_80106C08 that Stg_step_scaled_transform runs after its first call;
+/* Mode 0 (f09 == 0) of the transform mode table St07_scaled_transform_mode_handlers that Stg_step_scaled_transform runs after its first call;
  * mode 1 is Stg_step_swaying_transform and mode 2 St07_step_spinning_transform. Changes nothing, so the angles stay as
  * the first call set them and the matrix is rebuilt unchanged each frame. */
 void St07_step_static_transform(StgRec *r) {}
@@ -2536,7 +2536,7 @@ void Stg_step_swaying_transform(StgRec *r) {
     }
 }
 
-/* Entry 2 of the st07 transform step table D_80106C08 (beside Stg_step_swaying_transform): each frame it turns the record
+/* Entry 2 of the st07 transform step table St07_scaled_transform_mode_handlers (beside Stg_step_swaying_transform): each frame it turns the record
  * by adding 0x18 and 0x14 to its two angle halfwords at +0x0C and +0x0E, from which Stg_step_scaled_transform builds the
  * rotation, so the sprite keeps spinning. Each angle lies over two byte fields (the computed-pair store of the pair read,
  * user 2026-11-24). */
@@ -2545,10 +2545,10 @@ void St07_step_spinning_transform(StgRec *r) {
     STG_SET_BYTE_PAIR_HALF(r->f0E, r->f0F, STG_GET_BYTE_PAIR_HALF(r->f0E, r->f0F) + 0x14);
 }
 
-extern u32 D_80106C08[];
+extern u32 St07_scaled_transform_mode_handlers[];
 
 /* Object step: the first call (f08 == 0) sets bits 1 and 2 of the flag byte, takes its stage-bank entry (key 0), colour 0x808080, the angle
- * halfwords +0xC/+0xE/+0x10 = 0, 0xC00, 0 and f44/f46 = 0; later calls run the handler D_80106C08[f09]. Then the MATRIX at +0x18 becomes the
+ * halfwords +0xC/+0xE/+0x10 = 0, 0xC00, 0 and f44/f46 = 0; later calls run the handler St07_scaled_transform_mode_handlers[f09]. Then the MATRIX at +0x18 becomes the
  * identity scaled by 0x100 (mode 2) or 0x200, times the rotation of the angles (+0xC, +0xE, f44). */
 /* Initializes the model on the first call, then dispatches the current
  * mode. Rebuilds the rotation matrix at +0x18 using the uniform scale. */
@@ -2571,7 +2571,7 @@ void Stg_step_scaled_transform(ObjHdr *header) {
         actor->f46 = 0;
         actor->f08++;
     } else {
-        PS1_FN(StgFn, D_80106C08[actor->f09])(actor);
+        PS1_FN(StgFn, St07_scaled_transform_mode_handlers[actor->f09])(actor);
     }
     /* the MATRIX at +0x18 set to the identity, word by word (see the stack matrix below) */
     STG_SET_HALF_PAIR(actor->pos.z, actor->pos.w, 0x1000, 0);
@@ -2862,14 +2862,14 @@ StgFx *Stg_spawn_effect_0D(s16 *position) {
     return NULL;
 }
 
-extern u32 D_80106F04[];
+extern u32 St07_anim_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80106F04 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St07_anim_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 /* The animation-record dispatcher (the stage's Stg_anim_run copy): runs the handler by f08.
- * Dispatches D_80106F04 by f08 on a main object-loop callback. */
+ * Dispatches St07_anim_handlers by f08 on a main object-loop callback. */
 void Stg_anim_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80106F04[obj->f08])(obj);
+    PS1_FN(StgFn, St07_anim_handlers[obj->f08])(obj);
 }
 
 extern u32 D_80106DF4[];

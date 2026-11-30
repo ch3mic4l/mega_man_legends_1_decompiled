@@ -100,7 +100,7 @@ void Stg_dispatch_state_b(StgRec *arg0);
 void Stg_actor_hit_hop_launch(StgRec *);
 void Stg_actor_hit_hop_land(StgRec *);
 void Stg_dispatch_zero_or_other_state(StgRec *arg0);
-void St09_idle_chase_actor_7(StgRec *arg0);
+void Stg_idle_chase_actor_7(StgRec *arg0);
 void St09_defer_record_3C0_free_E460(StgRec *arg0);
 s32 Stg_enemy_hit_step(StgRec *);
 extern u32 D_8011E110[];
@@ -122,10 +122,10 @@ extern s8 Game_stage[];
 void Stg_two_child_actor_step_hud(StgRec *arg0);
 void Stg_throwable_set_break_fx(StgRec *arg0, StgFx *arg1);
 void Stg_fill_position_effect_19(StgRec *arg0, StgFx *arg1);
-extern u32 D_8011E2BC[];
+extern u32 St09_enemy_shot_handlers[];
 void St09_dispatch_enemy_shot(ObjHdr *h);
 void Stg_enemy_shot_release(StgRec *arg0);
-extern u32 D_8011E2D8[];
+extern u32 St09_child_actor_handlers[];
 void Stg_child_actor_run(ObjHdr *h);
 void St09_defer_record_10C_free_49F0(StgRec *h);
 void St09_idle_jumping_child_0(StgRec *arg0);
@@ -510,12 +510,12 @@ void Stg_step_pacing_object(StgRec *obj) {
     motion->f0C = (motion->f0C + ((obj->f03 & 0x7F) * 0x10)) & 0xFFF;
 }
 
-extern u32 D_8011E314[];
+extern u32 St09_leaper_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011E314 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St09_leaper_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St09_dispatch_leaper(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_8011E314[obj->f08])(obj);
+    PS1_FN(StgFn, St09_leaper_handlers[obj->f08])(obj);
 }
 
 void Chase_init(u8 *, u8, u32);
@@ -1035,12 +1035,12 @@ void St09_defer_record_10C_free_6BB8(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
-extern u32 D_8011E398[];
+extern u32 St09_sprite_fx_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011E398 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St09_sprite_fx_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St09_dispatch_sprite_fx(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_8011E398[obj->f08])(obj);
+    PS1_FN(StgFn, St09_sprite_fx_handlers[obj->f08])(obj);
 }
 
 INCLUDE_RODATA("asm/us/ovl/st09/nonmatchings/text_80115014", D_8010029C);

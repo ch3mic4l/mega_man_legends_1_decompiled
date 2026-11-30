@@ -21,22 +21,22 @@ void func_80031988(u8 *arg0);
 void St17_finish_entry_setup_idle(void);
 extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
-extern u32 D_8011AEA4[];
+extern u32 St17_area_handler_rows[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
 void St17_step_air_battle_area_00_idle(StgRec *arg0);
 void St17_step_air_battle_area_01_idle(StgRec *arg0);
 void St17_step_air_battle_area_02_idle(StgRec *arg0);
-extern u32 D_8011AEE4[];
+extern u32 St17_axis_motion_phases[];
 void St17_dispatch_axis_motion_phase(ObjHdr *arg0);
 void Stg_set_f89_low6(StgRec89 *arg0, s32 arg1);
-extern u32 D_8011AF14[];
+extern u32 St17_spark_group_kinds[];
 void Stg_spark_class_run(ObjHdr *arg0);
-extern u32 D_8011B028[];
+extern u32 St17_timed_model_animation_phases[];
 void St17_dispatch_timed_model_animation_phase(ObjHdr *arg0);
 void Stg_particle_start(StgRec *arg0);
 void St17_defer_record_48_free_532C(StgRec *arg0);
-extern u32 D_8011B0AC[];
+extern u32 St17_particle_states[];
 void Stg_particle_emitter_run(ObjHdr *h);
 u8 *Pool_take_class40_actor(void);
 void Pool_defer_class40_free(u8 *arg0);
@@ -160,12 +160,12 @@ void func_80105CF8(StgRec *rec, s32 value) {
     *(s16 *)((u8 *)rec + 0x94) = value & 0x3FF; /* PS1-layout */
 }
 
-extern u32 D_8011B4FC[];
-/* Calls the function whose address is D_8011B4FC[f03] with the record and a pointer to the sub-
+extern u32 St17_effect_row_kinds[];
+/* Calls the function whose address is St17_effect_row_kinds[f03] with the record and a pointer to the sub-
  * record at +0x88. */
 void St17_effect_rows_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
-    PS1_FN(StgFn2, D_8011B4FC[obj->f03])(obj, (s32 *)((u8 *)obj + 0x88) /* PS1-layout: the sub-record that starts at f88 */);
+    PS1_FN(StgFn2, St17_effect_row_kinds[obj->f03])(obj, (s32 *)((u8 *)obj + 0x88) /* PS1-layout: the sub-record that starts at f88 */);
 }
 
 void St17_step_and_draw_effect_entry(StgRec *arg0, s32 arg1, s32 arg2);
@@ -321,14 +321,14 @@ void St17_step_kind_3_effect_rows(StgRec *unused_0, s32 *sub_words) {
     *(u16 *)((u8 *)rec + 0x12) /* PS1-layout */ = *(u16 *)((u8 *)rec + 0x12) /* PS1-layout */ + 1;
 }
 
-extern u32 D_8011B50C[];
-extern u32 D_8011B524[];
+extern u32 St17_glow_spark_motion_handlers[];
+extern u32 St17_glow_spark_packet_writers[];
 
 typedef void StgFnSub(void *, s32);
 
 /* With i = group_index & 0xFF, the entry is at groups + i * 0x80 + 0x18 + (entry_index & 0xFF) * 0x10. Calls the
- * function at D_8011B50C[signed byte at +0 of groups] with (groups, entry); then, when (halfword at
- * +0xC of groups >> i) & 1 is nonzero, calls the function at D_8011B524[signed byte at +0xE] with
+ * function at St17_glow_spark_motion_handlers[signed byte at +0 of groups] with (groups, entry); then, when (halfword at
+ * +0xC of groups >> i) & 1 is nonzero, calls the function at St17_glow_spark_packet_writers[signed byte at +0xE] with
  * (entry, word at +0x14). */
 void St17_step_and_draw_effect_entry(StgRec *groups, s32 group_index, s32 entry_index) {
     s32 i;
@@ -338,9 +338,9 @@ void St17_step_and_draw_effect_entry(StgRec *groups, s32 group_index, s32 entry_
      */
     i = group_index & 0xFF;
     sub = (u8 *)groups + (((u32)i << 7) + 0x18) + ((entry_index & 0xFF) << 4); /* PS1-layout */
-    PS1_FN(StgFn2, D_8011B50C[*(s8 *)groups])(groups, (s32 *)sub);
+    PS1_FN(StgFn2, St17_glow_spark_motion_handlers[*(s8 *)groups])(groups, (s32 *)sub);
     if ((*(u16 *)((u8 *)groups + 0xC) /* PS1-layout */ >> i) & 1) {
-        PS1_FN(StgFnSub, D_8011B524[*(s8 *)((u8 *)groups + 0xE) /* PS1-layout */])(sub, *(s32 *)((u8 *)groups + 0x14) /* PS1-layout */);
+        PS1_FN(StgFnSub, St17_glow_spark_packet_writers[*(s8 *)((u8 *)groups + 0xE) /* PS1-layout */])(sub, *(s32 *)((u8 *)groups + 0x14) /* PS1-layout */);
     }
 }
 
@@ -603,7 +603,7 @@ void Stg_spark_write_aged_sprite_packet_B524_slot1(void *h, s32 color) {
     packet[8] = 8;
 }
 
-/* Slot 2 of the packet writer table D_8011B524: the Stg_spark_write_aged_sprite_packet_B524_slot1 sprite packet (colour aged by f05, id from D_8011B534),
+/* Slot 2 of the packet writer table St17_glow_spark_packet_writers: the Stg_spark_write_aged_sprite_packet_B524_slot1 sprite packet (colour aged by f05, id from D_8011B534),
  * only while the phase byte f04 < 2 (unsigned). The Stg_spark_write_aged_sprite_packet_early shape, with word 5's constant
  * 0x4E0000 (the ungated writers' value) instead of that family's 0x2E0000. */
 void St17_spark_write_aged_sprite_packet_early(void *h, s32 color) {

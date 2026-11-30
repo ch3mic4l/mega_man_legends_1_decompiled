@@ -44,6 +44,8 @@ your released row stays there until the orchestrator's sweep (`tools/claimslint.
 `docs/claims-archive.md` (append-only, the rows that are over; never edit it by hand).
 
 
+- A renaming task runs `make check`, including the overlay data-name guard (`tools/dataclash.py`).
+
 **Before the report.**
 - [C6] Run `git diff --check BASE HEAD`, `make check`, `make pc-check`, `make hygiene` and the brief's `Checks:`; each result goes in
   the report. A promotion task runs that sheet's longer list [P19] instead.

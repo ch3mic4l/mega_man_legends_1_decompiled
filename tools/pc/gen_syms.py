@@ -44,12 +44,14 @@ stderr: how many symbols were written, dropped as C-defined, and skipped (by rea
 import argparse
 import io
 import re
+import struct
 import sys
 from collections import Counter
 from pathlib import Path
 
 from elftools.common.exceptions import ELFError
 from elftools.elf.elffile import ELFFile
+from elftools.elf.enums import ENUM_ST_INFO_BIND, ENUM_ST_INFO_TYPE, ENUM_ST_SHNDX
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -90,8 +92,32 @@ def symbols(elf):
     tab = elf.get_section_by_name(".symtab")
     if tab is None:
         return []
-    return [(s.name, s["st_value"], s["st_info"]["bind"], s["st_info"]["type"], s["st_shndx"])
-            for s in tab.iter_symbols()]
+    # Parsing a Construct Container per symbol takes ~14 s for all PS1 ELFs.
+    # Decode the fixed ELF records directly; keep pyelftools' enum vocabulary
+    # and support both ELF classes and byte orders (PC objects use ELF64).
+    record = struct.Struct(("<" if elf.little_endian else ">") +
+                           ("IIIBBH" if elf.elfclass == 32 else "IBBHQQ"))
+    raw = tab.data()
+    strings = elf.get_section(tab["sh_link"]).data()
+    stride = tab["sh_entsize"]
+    if stride < record.size or len(raw) % stride:
+        raise GenError("malformed ELF symbol table size")
+    binds = {v: k for k, v in ENUM_ST_INFO_BIND.items() if isinstance(v, int)}
+    types = {v: k for k, v in ENUM_ST_INFO_TYPE.items() if isinstance(v, int)}
+    indices = {v: k for k, v in ENUM_ST_SHNDX.items() if isinstance(v, int)}
+    out = []
+    for offset in range(0, len(raw), stride):
+        fields = record.unpack_from(raw, offset)
+        if elf.elfclass == 32:
+            name, value, _size, info, _other, shndx = fields
+        else:
+            name, info, _other, shndx, value, _size = fields
+        end = strings.find(b"\0", name)
+        if name >= len(strings) or end < 0:
+            raise GenError("malformed ELF symbol name")
+        out.append((strings[name:end].decode("utf-8", errors="replace"), value,
+                    binds.get(info >> 4, info >> 4), types.get(info & 15, info & 15), indices.get(shndx, shndx)))
+    return out
 
 
 def place(addr):

@@ -21,7 +21,7 @@ extern s32 D_800989FC;
 void Stg_clear_entry_word(void);
 extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
-extern u32 D_801036BC[];
+extern u32 St16_area_handler_rows[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
 void Scene_start_transition(s32 arg0);
@@ -104,14 +104,14 @@ void St16_step_flight_actor_height_ramps(StgRec *record) {
 }
 
 /* The flight height phase table selects this empty callback.
- * D_80103B04 word 2. */
+ * St16_flight_height_phases word 2. */
 void St16_step_flight_height_phase_02_idle(StgRec *unused) {}
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
 
-extern u32 D_80103B04[];
+extern u32 St16_flight_height_phases[];
 
 /* Initializes the actor scale and waits for state 2. During state 2, copies the stored height bytes into Y and runs the flight phase at f09. */
 void Stg_step_height_and_flight_phase(ObjHdr *header) {
@@ -130,7 +130,7 @@ void Stg_step_height_and_flight_phase(ObjHdr *header) {
         break;
     case 2:
         ((StgRec *)header)->pos.y = STG_GET_BYTE_PAIR_HALF(((StgRec *)header)->f0E, ((StgRec *)header)->f0F);
-        PS1_FN(StgFn, D_80103B04[((StgRec *)header)->f09])((StgRec *)header);
+        PS1_FN(StgFn, St16_flight_height_phases[((StgRec *)header)->f09])((StgRec *)header);
         break;
     default:
         break;
@@ -152,7 +152,7 @@ void St16_start_animation_1_then_unpack_pose(StgRec *r) {
     Actor_pose_build_yaw((u8 *)r);
 }
 
-/* Slot 2 of the step table D_80103BAC (after the two St16_start_animation_1_then_unpack_pose steps).
+/* Slot 2 of the step table St16_vertex_a_phases (after the two St16_start_animation_1_then_unpack_pose steps).
  * On its first call (state 0) starts clip 1 (func_800322A8(rec, 1, 0)) and advances state; every call
  * then ticks the animation (func_80032488). Copies: st19 Stg_step_animation_1 / _b. */
 void Stg_step_animation_1(StgRec *rec) {
@@ -163,11 +163,11 @@ void Stg_step_animation_1(StgRec *rec) {
     func_80032488(rec);
 }
 
-extern u32 D_80103BAC[];
+extern u32 St16_vertex_a_phases[];
 
-/* Calls the handler at the record f09 index of the local phase table D_80103BAC. */
+/* Calls the handler at the record f09 index of the local phase table St16_vertex_a_phases. */
 void Stg_dispatch_vertex_A_phase(StgRec *r) {
-    PS1_FN(StgFn, D_80103BAC[r->f09])(r);
+    PS1_FN(StgFn, St16_vertex_a_phases[r->f09])(r);
 }
 extern u8 D_800C4C52;
 
@@ -366,25 +366,25 @@ typedef void U8Fn(u8 *);
 void func_80030150(s32 *fix, s16 *pos);
 void Actor_anim_step_pose(void *rec);
 void Actor_pose_build_yxz(u8 *arg0);
-extern u32 D_80103BB8[];
+extern u32 St16_animated_actor_a_states[];
 
-/* Per-frame step of an animated stage actor (outer ObjCall handler `D_80103238[49]`): runs its state handler D_80103BB8[f08], rounds the
+/* Per-frame step of an animated stage actor (outer ObjCall handler `D_80103238[49]`): runs its state handler St16_animated_actor_a_states[f08], rounds the
  * fixed-point position into pos (func_80030150), steps the animation (Actor_anim_step_pose) and builds the pose (Actor_pose_build_yxz).
  * Same family as st02 Stg_animated_actor_frame_update and Stg_animated_actor_frame_update_b (relocation-masked match). */
 void Stg_animated_actor_frame_update_a(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
-    PS1_FN(U8Fn, D_80103BB8[r->f08])((u8 *)r);
+    PS1_FN(U8Fn, St16_animated_actor_a_states[r->f08])((u8 *)r);
     func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
     Actor_anim_step_pose(r);
     Actor_pose_build_yxz((u8 *)r);
 }
 
 /* The flight spawn mode table selects this empty callback.
- * D_80103BC4 word 0. */
+ * St16_flight_actor_phases word 0. */
 void St16_step_flight_spawn_mode_00_idle(StgRec *unused) {}
 
 /* The flight spawn mode table selects this empty callback.
- * D_80103BC4 word 1. */
+ * St16_flight_actor_phases word 1. */
 void St16_step_flight_spawn_mode_01_idle(StgRec *unused) {}
 
 StgFx *StgFx_spawn_attached(s32 arg0, s16 arg1, s16 arg2, s16 arg3, u8 arg4);
@@ -486,7 +486,7 @@ void Stg_step_flight_actor_rise(StgRec *actor) {
     }
 }
 
-extern u32 D_80103BC4[];
+extern u32 St16_flight_actor_phases[];
 
 /* Starts clip 0 and sets yaw to 0x800 on entry. Runs the flight phase callback and advances the animation each frame. */
 void Stg_step_reverse_facing_flight_actor(ObjHdr *header) {
@@ -505,7 +505,7 @@ void Stg_step_reverse_facing_flight_actor(ObjHdr *header) {
         ((StgRec *)header)->f56 = 0x800;
         ((StgRec *)header)->f08++;
     }
-    PS1_FN(StgFn, D_80103BC4[((StgRec *)header)->f09])((StgRec *)header);
+    PS1_FN(StgFn, St16_flight_actor_phases[((StgRec *)header)->f09])((StgRec *)header);
     func_80032488(header);
 }
 
@@ -733,14 +733,14 @@ void St16_defer_record_3C0_free_223C(u8 *rec) {
     func_80031824(rec);
 }
 
-extern u32 D_80103C64[];
+extern u32 St16_animated_actor_b_states[];
 
-/* Per-frame step of an animated stage actor (outer ObjCall handler `D_80103238[50]`): runs its state handler D_80103C64[f08], rounds the
+/* Per-frame step of an animated stage actor (outer ObjCall handler `D_80103238[50]`): runs its state handler St16_animated_actor_b_states[f08], rounds the
  * fixed-point position into pos (func_80030150), steps the animation (Actor_anim_step_pose) and builds the pose (Actor_pose_build_yxz).
  * Same family as st02 Stg_animated_actor_frame_update and Stg_animated_actor_frame_update_a (relocation-masked match). */
 void Stg_animated_actor_frame_update_b(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
-    PS1_FN(U8Fn, D_80103C64[r->f08])((u8 *)r);
+    PS1_FN(U8Fn, St16_animated_actor_b_states[r->f08])((u8 *)r);
     func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
     Actor_anim_step_pose(r);
     Actor_pose_build_yxz((u8 *)r);
@@ -1131,16 +1131,16 @@ void StgFx_idle_source_or_child_update(StgRec *r) {
     StgFx_child_step_growing_fade(r);
 }
 
-extern u32 D_80103CB0[];
+extern u32 St16_fx6_handlers[];
 
-/* When f08 == 2: func_80031988(rec) and return. Otherwise calls the function at D_80103CB0[f03]
+/* When f08 == 2: func_80031988(rec) and return. Otherwise calls the function at St16_fx6_handlers[f03]
  * with rec. */
 void Stg_fx6_dispatch(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 2) {
         func_80031988((u8 *)h);
         return;
     }
-    PS1_FN(StgFn, D_80103CB0[((StgRec *)h)->f03])((StgRec *)h);
+    PS1_FN(StgFn, St16_fx6_handlers[((StgRec *)h)->f03])((StgRec *)h);
 }
 
 /* Asks func_80031618 for a record; when non-NULL sets kind 1, f2 6, f3 = variant, f0D 0, f28 = parent_addr,
@@ -1167,27 +1167,27 @@ StgFx *StgFx_spawn_attached(s32 parent_addr, s16 offset_x, s16 offset_y, s16 off
     return NULL;
 }
 
-extern u32 D_80103F88[];
+extern u32 St16_anim_handlers[];
 
 /* The animation record's per-frame step: its state table holds Stg_anim_start (0) and Stg_anim_update (1).
- * Runs the state handler of a stage record: calls the function that the table D_80103F88 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St16_anim_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void Stg_anim_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80103F88[obj->f08])(obj);
+    PS1_FN(StgFn, St16_anim_handlers[obj->f08])(obj);
 }
 
 s32 Stg_anim_advance(StgAnim *a);
 void func_800319F4(u8 *);
-extern u32 D_80103E78[];
+extern u32 St16_anim_scripts[];
 extern u8 D_800AD168[]; /* main's image-word table */
 
-/* Starts the animation script of the object (the script table D_80103E78, indexed by the script number script_id): the script address goes to both the first entry (script) and the current entry (entry),
+/* Starts the animation script of the object (the script table St16_anim_scripts, indexed by the script number script_id): the script address goes to both the first entry (script) and the current entry (entry),
  * the tick counter starts at 0 for the entry's duration, the current frame's image words are addressed from the entry's frame index (the first step of Stg_anim_advance, which then runs once; a non-zero result
  * hands the object to func_800319F4), and the state f08 becomes 1. (It takes the StgRec * of the dispatch type StgFn and works on its StgAnim view.) */
 void Stg_anim_start(StgRec *obj) {
     /* The statement order is needed for the match: store the duration entry_ticks, read the script's first entry, then clear ticks_shown; clearing ticks_shown before the duration store gives 4 differing lines and 160 B instead of 156. */
     StgAnimCmd *cur, *first; /* the entry (for its duration) and the script's first entry (for its frame index): the same record read twice */
-    ((StgAnim *)obj)->script = ((StgAnim *)obj)->entry = D_80103E78[((StgAnim *)obj)->script_id];
+    ((StgAnim *)obj)->script = ((StgAnim *)obj)->entry = St16_anim_scripts[((StgAnim *)obj)->script_id];
     cur = PS1_P(StgAnimCmd, ((StgAnim *)obj)->entry);
     ((StgAnim *)obj)->entry_ticks = cur->dur;
     first = PS1_P(StgAnimCmd, ((StgAnim *)obj)->script);
@@ -1217,19 +1217,19 @@ void Stg_anim_update(StgRec *r) {
 }
 
 extern u16 D_80103EE4[];
-extern u16 D_80103EE6[];
-extern u16 D_80103EE8[];
+extern u16 St16_anim_palette_counts[];
+extern u16 St16_anim_palette_fades[];
 
-/* Index k = f03 * 3 into the halfword tables D_80103EE4 (base), D_80103EE6 (count) and D_80103EE8.
- * When D_80103EE8[k] != 0 and count != 0: for each of count halfword colours, blends the 5-bit
+/* Index k = f03 * 3 into the halfword tables D_80103EE4 (base), St16_anim_palette_counts (count) and St16_anim_palette_fades.
+ * When St16_anim_palette_fades[k] != 0 and count != 0: for each of count halfword colours, blends the 5-bit
  * channels (masks 0x1F, 0x3E0, 0x7C00) from prev_image to cur_image by f0D / f0C and stores the
- * result with 0x8000 set into D_800AD168 halfword base + i. When D_80103EE8[k] == 0: when f0D ==
+ * result with 0x8000 set into D_800AD168 halfword base + i. When St16_anim_palette_fades[k] == 0: when f0D ==
  * 0, func_800176DC(prev_image, D_800AD168 halfwords + base, count / 16). */
 /* FAKEMATCH(frame-pad): the unused frame local gives the original's 48 B frame (ra at sp+40, nothing else live in it); its frame siblings are in other overlays (refused 2026-11-04, 2026-11-07: same-file sibling only) */
 void Stg_anim_palette_step(StgRec *rec) {
     s32 k = rec->f03 * 3;
     s32 base = D_80103EE4[k];
-    s32 count = D_80103EE6[k];
+    s32 count = St16_anim_palette_counts[k];
     /* unused frame slot shared with the sibling functions st00:Stg_anim_palette_step, st08:Stg_anim_palette_step, st0b:Stg_anim_palette_step (in other stage overlays): the same 48 B frame, registers saved at sp+40, unused local area sp+16..39, sp+44..47 */
     s32 pad[6]; /* matching form: unused frame filler, the original frame is larger */
     s32 i;
@@ -1237,7 +1237,7 @@ void Stg_anim_palette_step(StgRec *rec) {
     s32 r, g, b;
     s32 dur;
 
-    if (D_80103EE8[k] != 0) {
+    if (St16_anim_palette_fades[k] != 0) {
         if (count != 0) {
             i = 0;
             do {

@@ -45,7 +45,7 @@ extern s32 D_8011729C;
 void St13_start_entry_script_and_clear_scene_flags(TitleCtl *);
 s32 Stg_flag_1FF_set(TitleCtl *);
 void Sce_flag_clear(u32 arg0);
-extern u32 D_80117500[];
+extern u32 St13_actor_chaser_handlers[];
 void St13_dispatch_actor_chaser(ObjHdr *arg0);
 void Stg_actor_idle_until_hit(StgRec *);
 void Stg_actor_anim_then_return_to_chase(StgRec *);
@@ -61,14 +61,14 @@ extern u32 D_80117534[];
 void Stg_dispatch_state(StgRec *arg0);
 void Stg_actor_return_to_chase(u8 *arg0);
 void St13_defer_class40_free_1D1C(StgRec *arg0);
-extern u32 D_80117540[];
+extern u32 St13_spark_emitter_handlers[];
 void St13_dispatch_spark_emitter(ObjHdr *arg0);
 void Stg_throwable_set_break_fx(StgRec *arg0, StgFx *arg1);
 void Stg_fill_position_effect_19(StgRec *arg0, StgFx *arg1);
-extern u32 D_80117590[];
+extern u32 St13_enemy_shot_handlers[];
 void St13_dispatch_enemy_shot(ObjHdr *arg0);
 void Stg_enemy_shot_release(StgRec *arg0);
-extern u32 D_801175AC[];
+extern u32 St13_leaper_handlers[];
 void St13_dispatch_leaper(ObjHdr *arg0);
 void Stg_leaper_tilt_forward(StgRec *);
 void Stg_leaper_walk_step(StgRec *);
@@ -80,21 +80,21 @@ void Stg_leaper_leap_air(StgRec *);
 void Stg_leaper_leap_rebound_fall(StgRec *);
 void Stg_dispatch_zero_or_other_state_f(StgRec *arg0);
 void St13_defer_record_10C_free_45F8(StgRec *arg0);
-extern u32 D_80117630[];
+extern u32 St13_sprite_fx_handlers[];
 void St13_dispatch_sprite_fx(ObjHdr *arg0);
 void Stg_sprite_fx_fade_shrink(StgRec *arg0);
 extern u32 D_80117660[];
 void Stg_dispatch_subtype(ObjHdr *arg0);
-extern u32 D_80117664[];
+extern u32 St13_wandering_spark_handlers[];
 void St13_dispatch_wandering_spark(StgFx *arg0);
-extern u32 D_80117670[];
+extern u32 St13_watch_handlers[];
 void St13_dispatch_watch(ObjHdr *arg0);
 extern u32 D_80117720[];
 void Stg_dispatch_subtype_b(ObjHdr *arg0);
-extern u32 D_80117740[];
+extern u32 St13_entry_object_handlers[];
 void St13_dispatch_entry_object(StgFx *arg0);
 void St13_defer_classE0_free_5EF4(StgRec *arg0);
-extern u32 D_80117764[];
+extern u32 St13_burst_object_handlers[];
 void St13_dispatch_burst_object(StgFx *arg0);
 extern u32 D_80117770[];
 void Stg_dispatch_held_burst_phase(StgRec *arg0);
@@ -112,10 +112,10 @@ void Stg_obj_child_release(u8 *arg0);
 extern u32 D_80117838[];
 void St13_dispatch_player_area_trigger_states(ObjHdr *arg0);
 void Stg_obj_squash_init(StgRec *arg0);
-extern u32 D_80118208[];
+extern u32 St13_near_actor_handlers[];
 void Stg_near_actor_run(ObjHdr *arg0);
 void Stg_near_actor_release(StgRec *arg0);
-extern u32 D_80118238[];
+extern u32 St13_idle_state_handlers[];
 void Stg_idle_run(StgRec *arg0);
 extern u8 D_80118248[][16];
 s32 func_8010B7DC(s32);
@@ -124,7 +124,7 @@ s32 Stg_near_action_anim(s32);
 void Stg_idle_wait(StgRec *arg0);
 void Stg_idle_action_end(StgRec *arg0);
 void Stg_idle_anim_wait(StgRec *arg0);
-extern u32 D_80118288[];
+extern u32 St13_near_mode1_state_handlers[];
 void Stg_near_mode1_run(StgRec *arg0);
 void Stg_near_mode1_begin(StgRec *arg0);
 extern u8 D_801182F4[][16];
@@ -143,7 +143,7 @@ void Stg_near_mode1_action_wait(StgRec *arg0);
 void Stg_near_mode1_turn_home(StgRec *arg0);
 void Stg_near_mode1_blocked_wait(StgRec *arg0);
 void Stg_near_mode1_anim_wait(StgRec *arg0);
-extern u32 D_80118324[];
+extern u32 St13_near_mode2_state_handlers[];
 void Stg_near_mode2_run(StgRec *arg0);
 void Stg_near_mode2_begin(StgRec *arg0);
 extern u8 D_80118350[][16];
@@ -152,14 +152,14 @@ void Stg_near_mode2_pick(StgRec *arg0);
 void Stg_near_mode2_wait(StgRec *arg0);
 void Stg_near_mode2_turn_around(StgRec *arg0);
 void Stg_near_mode2_blocked_wait(StgRec *arg0);
-extern u32 D_80118380[];
+extern u32 St13_wander_state_handlers[];
 void Stg_wander_run(StgRec *arg0);
 void Stg_wander_init(StgRec *arg0);
 void Stg_wander_wait(StgRec *arg0);
 void Stg_wander_circle(StgRec *arg0);
 void Stg_wander_turn(StgRec *arg0);
 void Stg_wander_turn_away(StgRec *arg0);
-extern u32 D_801183EC[];
+extern u32 St13_near_mode4_step_handlers[];
 void Stg_near_mode4_run(StgRec *arg0);
 void func_80063BC8(s32, s32, s32, s32);
 void Stg_near_mode4_face_begin(StgRec *arg0);
@@ -169,17 +169,17 @@ void Stg_near_mode4_face_track(StgRec *arg0);
 void Stg_near_mode4_face_anim_wait(StgRec *arg0);
 u8 Stg_near_face_skip_turn_back(StgRec *);
 void Stg_near_mode4_face_end(StgRec *arg0);
-extern u32 D_801183FC[];
+extern u32 St13_near_mode5_step_handlers[];
 void Stg_near_mode5_run(StgRec *arg0);
 void Stg_near_mode5_face_begin(StgRec *arg0);
 void Stg_near_mode5_face_track(StgRec *arg0);
 void Stg_near_mode5_face_end(StgRec *arg0);
-extern u32 D_80118408[];
+extern u32 St13_near_mode6_step_handlers[];
 void Stg_near_mode6_run(StgRec *arg0);
 void Stg_near_mode6_begin(StgRec *arg0);
 void Stg_near_mode6_behind_wait(StgRec *arg0);
 void Stg_near_mode6_behind_end(StgRec *arg0);
-extern u32 D_80118420[];
+extern u32 St13_near_mode7_step_handlers[];
 void Stg_near_mode7_run(StgRec *arg0);
 u32 func_8003A13C(void);
 void Stg_near_mode7_request_post(StgRec *arg0);
@@ -189,7 +189,7 @@ void Stg_near_mode7_play_wait(StgRec *arg0);
 extern u8 D_800B51B9;
 extern u8 D_800B51BA;
 void Stg_near_mode7_face_end(StgRec *arg0);
-extern u32 D_80118434[];
+extern u32 St13_near_mode8_step_handlers[];
 void Stg_near_mode8_run(StgRec *arg0);
 void Stg_near_mode8_face_begin(StgRec *arg0);
 void Stg_near_mode8_face_track(StgRec *arg0);
@@ -227,7 +227,7 @@ extern u32 D_80118D3C;
 void Stg_script_cursor2_select(s32 arg0);
 void func_801138B8(void);
 void Stg_run_row_handler(StgHdlRec *arg0);
-extern u32 D_801189D4[];
+extern u32 St13_anim_handlers[];
 void Stg_anim_run(ObjHdr *arg0);
 s32 Stg_anim_advance(StgAnim *a);
 void Stg_anim_palette_step(StgAnim *);
@@ -385,12 +385,12 @@ ret_test:
     return Stage_choice_get_for_stage(6, 0x120) == 3;
 }
 
-extern u32 D_80118C34[];
+extern u32 St13_five_tile_animation_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80118C34 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St13_five_tile_animation_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St13_dispatch_five_tile_animation(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80118C34[obj->f08])(obj);
+    PS1_FN(StgFn, St13_five_tile_animation_handlers[obj->f08])(obj);
 }
 
 s32 func_8003AC24(s32 arg0);
@@ -400,7 +400,7 @@ extern u8 D_80118B61[];
 extern u8 D_80118B9B[];
 extern u8 D_80118BD5[];
 
-/* Mode 0 of the five-tile animation (f08 table D_80118C34): resolves HED nodes 0x130000 (f1C) and 0x130200 (f20)
+/* Mode 0 of the five-tile animation (f08 table St13_five_tile_animation_handlers): resolves HED nodes 0x130000 (f1C) and 0x130200 (f20)
  * with func_8003AC24, releasing the record (func_800319F4) when either is missing; else clears the five frame
  * indices +0x0C..+0x10, seeds the tick counters +0x11..+0x15 from each strip's first entry and steps to mode 1. */
 void Stg_five_tile_anim_init(StgRec *rec) {
@@ -440,7 +440,7 @@ extern u8 D_80118C10[][4];
 extern u8 D_80118C24[];
 extern u8 D_80118C2C[];
 
-/* Mode 1 of the five-tile animation (f08 table D_80118C34): for each strip i of five, counts its ticks (+0x11 + i) down and
+/* Mode 1 of the five-tile animation (f08 table St13_five_tile_animation_handlers): for each strip i of five, counts its ticks (+0x11 + i) down and
  * at 0 takes the next (frame, ticks) entry (+0x0C + i; 0xFF loops). It then rewrites the four U bytes of the strip's UV row
  * in pair 2 of node f1C or f20 as the base U + frame * 64 (Stage_node_pair_read, Table_copy_row8, Table_set_row8). */
 void Stg_five_tile_anim_step(StgRec *rec) {
@@ -474,12 +474,12 @@ void Stg_five_tile_anim_step(StgRec *rec) {
     } while (strip_count < 5);
 }
 
-extern u32 D_80118C3C[];
+extern u32 St13_life_refill_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80118C3C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St13_life_refill_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St13_dispatch_life_refill(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80118C3C[obj->f08])(obj);
+    PS1_FN(StgFn, St13_life_refill_handlers[obj->f08])(obj);
 }
 
 /* Sets f08 = 1. */
@@ -488,7 +488,7 @@ void Stg_set_mode_1(StgRec *rec) {
     rec->f08 = 1;
 }
 
-/* Mode 1 of the life-refill event (f08 table D_80118C3C): waits for scene flag 0x60C, then mode 2 from step 0. */
+/* Mode 1 of the life-refill event (f08 table St13_life_refill_handlers): waits for scene flag 0x60C, then mode 2 from step 0. */
 void Stg_life_refill_wait_flag(StgRec *rec) {
     if (Sce_flag_test(0x60CU) != 0) {
         rec->f08 = 2;
@@ -502,7 +502,7 @@ s32 func_8005382C(s32 slot, u32 text, s32 entry);
 extern s32 D_8008CE04;
 extern s32 D_8008CE3C;
 
-/* Mode 2 of the life-refill event (f08 table D_80118C3C): takes the player into a scripted state (kind 3), plays its animations
+/* Mode 2 of the life-refill event (f08 table St13_life_refill_handlers): takes the player into a scripted state (kind 3), plays its animations
  * 0x30, 0x36 and 0x35 around two messages (func_8005382C, sound 0x13F) and refills its life to the maximum fB0
  * (Player_change_life); when the text ends hands the player back, returns to mode 1 and clears scene flag 0x60C. */
 void Stg_life_refill_run(StgRec *rec) {
@@ -560,12 +560,12 @@ void Stg_life_refill_run(StgRec *rec) {
     }
 }
 
-extern u32 D_80118C48[];
+extern u32 St13_boss_trio_controller_handlers[];
 
-/* Calls the handler whose address is D_80118C48[f08] with the record. */
+/* Calls the handler whose address is St13_boss_trio_controller_handlers[f08] with the record. */
 void St13_dispatch_boss_trio_controller(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
-    PS1_FN(StgFn, D_80118C48[rec->f08])(rec);
+    PS1_FN(StgFn, St13_boss_trio_controller_handlers[rec->f08])(rec);
 }
 u8 *Pool_take_class40_actor(void);
 /* a table of three (x, z) halfword pairs */

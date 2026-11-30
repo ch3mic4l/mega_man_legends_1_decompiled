@@ -1488,21 +1488,21 @@ void MainGate_step_kind_16_sub_1_actor(ObjHdr *header) {
     }
 }
 
-/* Copies pos, fix and rot to pos2, fix2 and rot2, then calls the handler D_80133078[f08] with
+/* Copies pos, fix and rot to pos2, fix2 and rot2, then calls the handler St1a_sprite_drop_states[f08] with
  * the record. */
 void Stg_sprite_drop_run(ObjHdr *h) {
     StgRec *record = (StgRec *)h;
     ((StgMove *)record)->pos2 = ((StgMove *)record)->pos;
     ((StgMove *)record)->fix2 = ((StgMove *)record)->fix;
     ((StgMove *)record)->rot2 = ((StgMove *)record)->rot;
-    PS1_FN(StgFn, D_80133078[record->f08])(record);
+    PS1_FN(StgFn, St1a_sprite_drop_states[record->f08])(record);
 }
 
 /* Sets up the effect record that st05's func_801204C4 steps from its table st05's D_80131CDC (state 0): bits 0x22 of f00, a sprite packet (+0x88 header, +0x8C colour, +0x90..+0x94 the position, +0x96 / +0x97 the
  * texture bytes: 0x40 / 0x80, or the first pair of D_80133060 (flag 8 clear) / D_8013306C with flag 1 of f0F set; +0x98 the size, +0x9A cleared), the kind byte f0E and the lifetime f0B from the flag bits
  * of f0F (1, 2, 0x10, 0x20), starts the effect func_800341BC on +0xBC and sets the state f08 to 2 when Contact_probe_actor returns nonzero, else to the next one.
  * The same function as st05's Stg_sprite_drop_init (identical asm: tools/families.py).
- * Slot 0 of the sprite drop's state table (by f08) D_80133078. */
+ * Slot 0 of the sprite drop's state table (by f08) St1a_sprite_drop_states. */
 void Stg_sprite_drop_init(StgRec *record) {
     u32 flags;
 
@@ -1571,7 +1571,7 @@ void Stg_sprite_drop_init(StgRec *record) {
  * that word, advances f08 and returns; otherwise it calls func_800341BC, clears the word, calls
  * Contact_probe_actor (nonzero advances f08) and, with mask 0x04 of f0F clear, calls Stage_idx_damage_hit_mask(r,
  * 0x28).
- * Slot 1 of the sprite drop's state table (by f08) D_80133078. */
+ * Slot 1 of the sprite drop's state table (by f08) St1a_sprite_drop_states. */
 void Stg_sprite_drop_step(StgRec *record) {
     s32 idx;
     s32 r;
@@ -1634,7 +1634,7 @@ void Stg_sprite_drop_step(StgRec *record) {
 /* Allocates a func_80031618 effect. When non-NULL, fills it with Stg_sprite_drop_set_end_fx_kind7(rec, fx) if mask
  * 0x01 of f0F is set, else Stg_sprite_drop_set_end_fx_kind3(rec, fx). In every case it then clears f00 and calls
  * func_800318D8(rec).
- * Slot 2 of the sprite drop's state table (by f08) D_80133078. */
+ * Slot 2 of the sprite drop's state table (by f08) St1a_sprite_drop_states. */
 void Stg_sprite_drop_end(StgRec *record) {
     StgFx *fx;
 
@@ -1672,10 +1672,10 @@ void Stg_sprite_drop_set_end_fx_kind3(StgRec *record, StgFx *effect) {
     effect->f20 = record->pos.z;
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_80133084 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St1a_spark_emitter_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St1a_dispatch_spark_emitter(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80133084[obj->f08])(obj);
+    PS1_FN(StgFn, St1a_spark_emitter_states[obj->f08])(obj);
 }
 
 /* Sets f08 to 1, f09, state, f0B, f0C and f0D to 0 and f0E to 0x18. Sets pos to the high
@@ -1748,10 +1748,10 @@ void Stg_spark_emitter_release_when_idle(StgRec *record) {
     }
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_80133090 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St1a_enemy_shot_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St1a_dispatch_enemy_shot(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80133090[obj->f08])(obj);
+    PS1_FN(StgFn, St1a_enemy_shot_states[obj->f08])(obj);
 }
 
 /* Initializes the record: sets f88, f8C, f10 and f78, sets mask 0x22 of f00, sets pos to the
@@ -1762,7 +1762,7 @@ void St1a_dispatch_enemy_shot(ObjHdr *hdr) {
  * 1 sets f08 to 2, f0B to 0x3C and f56 from f64; case 2 sets f08 to 3, f0B to 0x3C, f44 from f0C
  * and f56 from f64. Ends with Contact_probe_actor (nonzero calls func_800318D8), f9C = 0 and
  * func_8001A050(0x1AF, &pos).
- * Slot 0 of the enemy shot's state table (by f08) D_80133090. */
+ * Slot 0 of the enemy shot's state table (by f08) St1a_enemy_shot_states. */
 void Stg_enemy_shot_init(StgRec *rec) {
     u32 x, y, z;
     s32 mode;
@@ -1870,7 +1870,7 @@ extern u8 D_801330A5[];
  * Contact_probe_actor is nonzero or mask 0x02000000 of f9C is set, it sets f08 to 4 and the bytes at
  * 0x96 and 0x97 to 0 and 0x40; else when mask 0x01 of f00 is set it calls func_800341BC. It
  * always clears f9C.
- * Slot 1 of the enemy shot's state table (by f08) D_80133090. */
+ * Slot 1 of the enemy shot's state table (by f08) St1a_enemy_shot_states. */
 void Stg_enemy_shot_fly_aimed(StgRec *record) {
     StgFx *fx;
     s8 cnt; /* narrow, as the original (lb, then sll 24 for the test): an s32 changes 14 lines and shrinks the function from 604 to 592 bytes */
@@ -1933,7 +1933,7 @@ void Stg_enemy_shot_fly_aimed(StgRec *record) {
 /* Saves position and fixed position, counts down f0B and updates movement,
  * texture fields and periodic effects. Collision selects f08 = 4; the expiry
  * path calls func_800318D8. The object identity is unknown.
- * Slot 2 of the enemy shot's state table (by f08) D_80133090. */
+ * Slot 2 of the enemy shot's state table (by f08) St1a_enemy_shot_states. */
 void Stg_enemy_shot_fly_kind1(StgRec *rec) {
     StgFx *effect;
     u32 current_state;
@@ -1989,7 +1989,7 @@ void Stg_enemy_shot_fly_kind1(StgRec *rec) {
 /* Saves position and fixed position, counts down f0B and updates movement,
  * texture fields and periodic effects. Collision selects f08 = 4; the expiry
  * path calls func_800318D8. The object identity is unknown.
- * Slot 3 of the enemy shot's state table (by f08) D_80133090. */
+ * Slot 3 of the enemy shot's state table (by f08) St1a_enemy_shot_states. */
 void Stg_enemy_shot_fly_kind2(StgRec *rec) {
     StgFx *effect;
     u32 current_state;
@@ -2042,7 +2042,7 @@ void Stg_enemy_shot_fly_kind2(StgRec *rec) {
 }
 
 /* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later.
- * Slot 4 of the enemy shot's state table (by f08) D_80133090. */
+ * Slot 4 of the enemy shot's state table (by f08) St1a_enemy_shot_states. */
 void Stg_enemy_shot_release(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
@@ -2243,7 +2243,7 @@ void Stg_hoverer_spin_then_release(StgRec *r) {
 
 /* When fE8 is nonzero: mask 0x20000000 sets f0C to 1, f09 to 2 and f66 to Math_heading_xz(0, 0,
  * the halfwords at fF0 and fF4); mask 0x02000000 sets f09 to 2; mask 0x08000000 together with a
- * nonzero low 24 bits sets f09 to 2. Then calls the handler D_801330B8[f09] and
+ * nonzero low 24 bits sets f09 to 2. Then calls the handler St1a_hoverer_modes[f09] and
  * func_800341BC(&pos, 0x20, 0, 0x8000, f01, the word at offset 0xE8, 0x04080000, 0x800000, 0),
  * and clears that word at 0xE8. */
 void Stg_hoverer_step(StgRec *record) {
@@ -2266,7 +2266,7 @@ void Stg_hoverer_step(StgRec *record) {
             record->f09 = 2;
         }
     }
-    PS1_FN(StgFn, D_801330B8[record->f09])(record);
+    PS1_FN(StgFn, St1a_hoverer_modes[record->f09])(record);
     func_800341BC((u8 *)record + 0x14 /* PS1-layout: the address of pos (+0x14) passed to func_800341BC as a byte pointer */, 0x20, 0, 0x8000, record->f01, (u8 *)sub + 0x1C /* PS1-layout: the address of +0x1C of the sub-record at +0xCC (fE8) passed to func_800341BC as a byte pointer */, 0x04080000, 0x800000, 0);
     sub->f1C = 0;
 }
@@ -2277,7 +2277,7 @@ void St1a_defer_record_10C_free_0E50(StgRec *rec) {
 }
 
 /* Copies the 8 bytes at 0x14 to 0x2C, f1C to f28 to f34 to f40 and the 8 bytes at 0x54 to 0x5C,
- * calls the handler D_801330C4[f08], copies the 8 bytes at 0x14 to 0xAC, then builds the matrix
+ * calls the handler St1a_hoverer_states[f08], copies the 8 bytes at 0x14 to 0xAC, then builds the matrix
  * at 0x8C: diagonal entries 0x1000, scaled by the vector at 0xF8 (all three words set from the
  * halfword at 0xE6) and multiplied by a RotMatrix of the rotation at 0x54. When mask 0x02 of f00
  * is set it calls Shadow_queue_at_ground(the copy at 0xAC, 0x30, 0x200, f56). */
@@ -2301,7 +2301,7 @@ void Stg_hoverer_run(ObjHdr *h) {
     *(s32 *)((u8 *)record + 0x3C) = fixed_z; /* PS1-layout */
     record->f40 = fixed_w;
     *(Bytes8 *)((u8 *)record + 0x5C) = *(Bytes8 *)((u8 *)record + 0x54); /* PS1-layout */
-    PS1_FN(StgFn, D_801330C4[record->f08])(record);
+    PS1_FN(StgFn, St1a_hoverer_states[record->f08])(record);
     *(Bytes8 *)((u8 *)record + 0xAC) = *(Bytes8 *)((u8 *)record + 0x14); /* PS1-layout */
     matrix = (MATRIX *)((u8 *)record + 0x8C); /* PS1-layout */
     scale = *(s16 *)((u8 *)record + 0xE6); /* PS1-layout */
@@ -2332,10 +2332,10 @@ void Stg_hoverer_run(ObjHdr *h) {
     }
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_801330DC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St1a_owner_aimed_mover_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St1a_dispatch_owner_aimed_mover(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_801330DC[obj->f08])(obj);
+    PS1_FN(StgFn, St1a_owner_aimed_mover_states[obj->f08])(obj);
 }
 
 /* Sets f08 to 1, clears f09, state, f0B and f0F, sets mask 0x46 of f00, calls
@@ -2559,10 +2559,10 @@ s32 MainGate_any_cc_slot_tag_length_set(StgRec *record) {
     return 0;
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_8013310C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St1a_velocity_trail_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St1a_dispatch_velocity_trail(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_8013310C[obj->f08])(obj);
+    PS1_FN(StgFn, St1a_velocity_trail_states[obj->f08])(obj);
 }
 
 #ifdef NON_MATCHING
@@ -2781,10 +2781,10 @@ void MainGate_step_velocity_trail_until_probe(StgRec *rec) {
     }
 }
 
-/* Calls D_80133134[f08](rec). */
+/* Calls St1a_carried_shot_effect_states[f08](rec). */
 void St1a_dispatch_carried_shot_effect(ObjHdr *h) {
     StgRec *record = (StgRec *)h;
-    PS1_FN(StgFn, D_80133134[record->f08])(record);
+    PS1_FN(StgFn, St1a_carried_shot_effect_states[record->f08])(record);
 }
 
 /* The 8-byte record Fog_get_far_color_and_near (src/main/game_800358F0.c) fills: four halfwords, the same type as its definition. */
@@ -3292,13 +3292,13 @@ void Stg_colour_fade_step_alt(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", Stg_colour_fade_step_alt);
 #endif
 
-extern u32 D_80133170[];
+extern u32 St1a_owner_driven_part_states[];
 
-/* Calls D_80133170[f08](rec), then clears fD0. */
+/* Calls St1a_owner_driven_part_states[f08](rec), then clears fD0. */
 void Stg_child_actor_run(ObjHdr *h) {
     StgRec *record = (StgRec *)h;
 
-    PS1_FN(StgFn, D_80133170[record->f08])(record);
+    PS1_FN(StgFn, St1a_owner_driven_part_states[record->f08])(record);
     record->fD0 = 0;
 }
 
@@ -3333,7 +3333,7 @@ void Stg_init_owner_driven_part(StgRec *obj) {
     Stg_step_owner_driven_part(p);
 }
 
-extern u32 D_8013317C[];
+extern u32 St1a_owner_driven_part_phases[];
 
 /* The block at 0xBC of the record (flags, a counter at +0xA) up to the angle at +0x48; the owner record's address sits at +0x34 (0xF0). */
 typedef struct {
@@ -3352,7 +3352,7 @@ PS1_LAYOUT(StgBlockBC, 0x4C);
  * the table at +0x180 into the part's position (with flag 0x10 all three coordinates and the colour: a 5-5-5 halfword widened to 8 bits per channel, tagged 0x2E in
  * the top byte when the owner's f0F bit 1 and the colour's top bit are set; without it only x and z). Owner flags then pick the state f09: f0F bit 4 gives 1 (and drops the
  * part by 0x400 with a turn angle from the owner's entry 6), f0F bit 0x40 gives 2, and f0E bit 1 (parts below 7) or bit 0 (parts from 8 up) gives 3; each resets the state
- * counter. It runs the state handler D_8013317C[f09], with flag 0x40 copies two 16-byte entries of the owner's row (f0D << 5) + 0x240 to +0x8C and +0x9C, mirrors the position to
+ * counter. It runs the state handler St1a_owner_driven_part_phases[f09], with flag 0x40 copies two 16-byte entries of the owner's row (f0D << 5) + 0x240 to +0x8C and +0x9C, mirrors the position to
  * +0xAC, returns to state 0 when flag bit 0 is set and counts the block counter down. The object is unidentified. */
 /* The owner of the parts Stg_step_owner_driven_part steps: its +0x180 table has one 8-byte vector per part, and this owner kind has more parts
  * than StgRec's f180[11] declares (part 11 in Main Gate area 2, m7-sanstory1). The view reads those entries with no out-of-bounds
@@ -3429,7 +3429,7 @@ void Stg_step_owner_driven_part(StgRec *part) {
         ((StgStateHw *)part)->state_f0B = 0;
         part_state->flags = part_state->flags & 0xFFAF;
     }
-    PS1_FN(StgFn, D_8013317C[part->f09])(part);
+    PS1_FN(StgFn, St1a_owner_driven_part_phases[part->f09])(part);
     if (part_state->flags & 0x40) {
         owner_row = PS1_P(u8, ((u32)(s32)part->f0D << 5) + part_state->owner) + 0x240; /* PS1-layout */
         *(StgPos32 *)((u8 *)part + 0x8C) = *(StgPos32 *)owner_row; /* PS1-layout */
@@ -3453,7 +3453,7 @@ void St1a_defer_record_10C_free_367C(StgRec *rec) {
 }
 
 /* The foe part table selects this empty callback.
- * D_8013317C word 0. */
+ * St1a_owner_driven_part_phases word 0. */
 void MainGate_step_foe_part_idle(StgRec *unused) {}
 
 /* State handler of a part of the multi-part stage object (the owner's address in the block at +0xBC, see Stg_step_owner_driven_part). State 0 waits for the owner's

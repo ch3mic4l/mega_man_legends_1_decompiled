@@ -29,12 +29,12 @@ extern u8 D_800D9258[8];
 extern u8 D_800D9260[8];
 extern s32 D_800D9268[8];
 extern s32 D_800D9288[8];
-extern u8 D_800D92A8[12];
+extern u8 Shl0d_beam_probe_vector[12];
 
 /* Init: Nearobj_mask_clear(f0D), then f08 = 1 and f09, state, f0B, f0C, f0D, f0E, f0F = 0, f00 |= 6, f06 |= 0x20. With
  * variant = byte 2 of the player's row 0xD: byte +0xBD = 8, +0xBE = D_800D9260[variant], +0xBF = D_800D9258[variant],
  * fC0 = D_800D9268[variant], fC4 = Weapon_get_slot_hit_value(D_800B51B0, 0xD), word +0xC8 = D_800D9288[variant]. Then Shl_update_beam_transform(rec),
- * fB4 = 0x02808080, func_8002F9C4(rec, 0), clears the 16 words from +0xCC, f78 = D_800D92A8, Shl_append_beam_segments(rec) and
+ * fB4 = 0x02808080, func_8002F9C4(rec, 0), clears the 16 words from +0xCC, f78 = Shl0d_beam_probe_vector, Shl_append_beam_segments(rec) and
  * func_8001A050(0x136, &pos). */
 /* State 0: seeds the beam from the variant in the player's slot-0xD row (widths,
  * lengths, contact value), builds its transform and contact segments, registers the
@@ -73,7 +73,7 @@ void Shl_initialize_segmented_beam(StgRec *rec) {
     for (i = 0; i < 16; i++) {
         *(s32 *)((u8 *)rec + 0xCC + i * 4) = 0; /* PS1-layout */
     }
-    rec->f78 = PS1_A(D_800D92A8);
+    rec->f78 = PS1_A(Shl0d_beam_probe_vector);
     Shl_append_beam_segments(rec);
     func_8001A050(0x136, &rec->pos);
 }
@@ -270,7 +270,7 @@ s32 func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 arg3);
 u8 *func_80031618(void);
 
 /* Steps along the shot's path: for each of the beam_bytes[1] segments the point at step j (fix + step * j, the 16.16 upper halves) is probed from the point at
- * step segment = j - 1 (func_80049C54, the vector D_800D92A8, every class); on a hit a kind-1 effect record (func_80031618) of type 0x8A is placed at the
+ * step segment = j - 1 (func_80049C54, the vector Shl0d_beam_probe_vector, every class); on a hit a kind-1 effect record (func_80031618) of type 0x8A is placed at the
  * segment's start unless the scratchpad word's bits 0-1 are set, and the segment number segment + 1 is returned; 0 when nothing is hit. */
 s32 Shl_probe_beam_path(StgRec *rec) {
     u8 *beam_bytes;
@@ -301,7 +301,7 @@ s32 Shl_probe_beam_path(StgRec *rec) {
         start_pos.x = (((StgMove *)rec)->fix.x + step_x * segment) >> 16;
         start_pos.y = (((StgMove *)rec)->fix.y + step_y * segment) >> 16;
         start_pos.z = (((StgMove *)rec)->fix.z + step_z * segment) >> 16;
-        if (func_80049C54((u8 *)&end_pos, (u8 *)&start_pos, (s32 *)D_800D92A8, 0xFFFF) != 0) {
+        if (func_80049C54((u8 *)&end_pos, (u8 *)&start_pos, (s32 *)Shl0d_beam_probe_vector, 0xFFFF) != 0) {
             if (!(*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3)) {
                 fx = (StgFx *)func_80031618();
                 if (fx != NULL) {
