@@ -155,6 +155,7 @@ check: disc
 	else echo "$$out"; rc=1; fi; \
 	$(PYTHON) tools/absrefs.py --version $(VERSION) --check --summary || rc=1; \
 	$(PYTHON) tools/pc/functest_names.py || rc=1; \
+	$(PYTHON) tools/dataclash.py --version $(VERSION) || rc=1; \
 	exit $$rc
 
 # SHIFT_CHECK_ARGS: extra options for `tools/shift.py check`, for tests only (e.g. --ack FILE, a copy of the acknowledged list)
