@@ -578,7 +578,7 @@ void Flutter_step_scene_actor_cue(StgRec *actor) {
         func_80032488(actor);
     }
     if (actor->f0C != 0) {
-        u8 *cue_table = D_8010E724;
+        u8 *cue_table = Flutter_animated_scene_cues;
 
         /* Caching actor->f0F: formlint 14 differing lines, size 200 -> 204 B. */
         actor->f0F = (actor->f0F + 1) & 0x1F;
@@ -586,7 +586,7 @@ void Flutter_step_scene_actor_cue(StgRec *actor) {
         actor->fFC = *(cue_table + ((u32)(s32)(s8)actor->f0E << 5) + actor->f0F);
         return;
     }
-    actor->fFC = D_8010E764[(s8)actor->f0E];
+    actor->fFC = Flutter_static_scene_cues[(s8)actor->f0E];
 }
 
 /* An object-loop handler (slot 0x58 of an ObjCall table): main calls it through ObjCall; the slot is viewed as a StgRec. */

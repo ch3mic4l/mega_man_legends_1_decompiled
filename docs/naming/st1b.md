@@ -425,3 +425,8 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st1b 0x80113E38` | `Flutter_tile_strip_rows` (was `D_80113E38`) | data | `Stg_five_tile_anim_step`, `src/ovl/st1b/text_8010A528.c:843`, selects the same UV row for reading and writing. |
 | `st1b 0x80113E24` | `Flutter_tile_strip_u_bases` (was `D_80113E24`) | data | `Stg_five_tile_anim_step`, `src/ovl/st1b/text_8010A528.c:844`, adds the selected frame offset to each vertex U byte. |
 | `st1b 0x80113E5C` | `Flutter_stage16_exit_flags` (was `D_80113E5C`) | data | `Stg_step_exit_to_stage16_on_scene_flag`, `src/ovl/st1b/text_8010A528.c:962`, tests the entry flag before requesting the stage 0x16 transition. |
+| `st1b 0x8010E724` | `Flutter_animated_scene_cues` (was `D_8010E724`) | data | `Flutter_step_scene_actor_cue`, `src/ovl/st1b/text_801054DC.c:581`, indexes a 32-frame cue row by cue selector and frame. |
+| `st1b 0x8010E764` | `Flutter_static_scene_cues` (was `D_8010E764`) | data | `Flutter_step_scene_actor_cue`, `src/ovl/st1b/text_801054DC.c:589`, selects the static cue value when cue animation is disabled. |
+| `st1b 0x8010E7D0` | `Flutter_ground_height_jitter` (was `D_8010E7D0`) | data | `Stg_leash_obj_hover`, `src/ovl/st1b/text_80106F04.c:242`, loads one of eight offsets for the ground-height adjustment. |
+| `st1b 0x8010EA90` | `Flutter_route_segment_origins` (was `D_8010EA90`) | data | `Stg_route_point_event`, `src/ovl/st1b/text_8010A528.c:128`, measures the distance from this selected point to the point two entries ahead. |
+| `st1b 0x8010EAA0` | `Flutter_route_segment_targets` (was `D_8010EAA0`) | data | `Stg_route_curve_to_point`, `src/ovl/st1b/text_8010A528.c:189`, measures distance from the actor position to the selected target point. |
