@@ -1038,11 +1038,11 @@ void Stg_tile_cube_restore(StgRec *r) {
 
 /* The tile cube state table selects this empty callback.
  * Stg_tile_cube_handlers word 5. */
-void Stg_step_tile_cube_state_05_idle(StgRec *unused) {}
+void Stg_idle_tile_cube_5(StgRec *unused) {}
 
 /* The tile cube state table selects this empty callback.
  * Stg_tile_cube_handlers word 6. */
-void Stg_step_tile_cube_state_06_idle(StgRec *unused) {}
+void Stg_idle_tile_cube_6(StgRec *unused) {}
 
 /* Runs the state handler of a stage record: calls the function that the table St06_city_hall_linked_slots_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St06_dispatch_city_hall_linked_slots(ObjHdr *hdr) {
@@ -2193,7 +2193,7 @@ done:
 
 /* The homing shot state table selects this empty callback.
  * D_8012B22C word 2. */
-void Stg_step_homing_shot_state_02_idle(StgRec *unused) {}
+void Stg_idle_homing_shot_2(StgRec *unused) {}
 
 /* func_8001A050(0x144, pos). */
 void Stg_play_sound_144_at_pos(StgRec *r) {
@@ -2208,7 +2208,7 @@ void Stg_homing_shot_launch_sound_141(StgRec *r) {
 
 /* The homing shot sound mode table selects this empty callback.
  * D_8012B214 word 0. */
-void Stg_step_homing_shot_sound_mode_00_idle(StgRec *unused) {}
+void Stg_idle_homing_shot_sound_0(StgRec *unused) {}
 
 /* When f0C is nonzero: func_8001A050(0x142, pos) if it is 1, then f0C -= 1. */
 void Stg_homing_shot_delayed_sound_142(StgRec *r) {
