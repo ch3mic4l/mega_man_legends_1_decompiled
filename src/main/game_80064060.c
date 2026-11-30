@@ -604,7 +604,7 @@ s32 Card_write_sector_zero(s32 slot) {
 /* The save-data packer: builds the 0x1F00-byte save image in Cd_sector_ring (PS1-layout offsets throughout): the header frame (Save_header_build), the stage
  * and the eight display glyphs, then the fields of Game_work and Player_work and the six blocks. */
 extern u8 D_8008FA64[];  /* the title of the save */
-extern u8 D_80097FD4[];  /* the glyphs of the display digits */
+extern u8 Play_time_glyphs[];  /* the glyphs of the display digits */
 extern u8 Game_stage[];
 extern u8 D_800B5EB0[];  /* one byte of the save image's source area */
 extern u8 D_800C1B10[]; /* Game_work (Game_reset_start_work views it as a ResetWork) */
@@ -634,7 +634,7 @@ void Save_image_build(void) {
     Save_header_build(image, D_8008FA64);
     D_800B5EB0[0] = Game_stage[0];
     for (glyph = 0; glyph < 8; glyph++) {
-        (image + glyph)[0x101] = D_80097FD4[glyph];
+        (image + glyph)[0x101] = Play_time_glyphs[glyph];
     }
     Stage_idx_save_choices();
     SV(u32, 0x128) = GW(u32, 0x10);
@@ -1600,7 +1600,7 @@ extern u8 Moji_digit_glyphs[];  /* glyph per digit */
 
 extern u32 D_800C1B1C[]; /* the frame counter (30 per second) */
 extern u8 Play_time_digit_hours_tens[], Play_time_digit_hours_ones[], Play_time_digit_minutes_tens[], Play_time_digit_minutes_ones[], Play_time_digit_seconds_tens[], Play_time_digit_seconds_ones[]; /* the six digits */
-extern u8 D_80097FD4[], D_80097FD5[], D_80097FD7[], D_80097FD8[], D_80097FDA[], D_80097FDB[];   /* their glyphs */
+extern u8 Play_time_glyphs[], Play_time_glyph_hours_ones[], Play_time_glyph_minutes_tens[], Play_time_glyph_minutes_ones[], Play_time_glyph_seconds_tens[], Play_time_glyph_seconds_ones[];   /* their glyphs */
 
 /* Format the 30 Hz play-time counter as six digits with hours wrapping at 100.
  * Game_step_frame refreshes the digits and their glyphs each frame. Save_image_build
@@ -1610,23 +1610,23 @@ void Game_format_play_time(void) {
     seconds = D_800C1B1C[0] / 30;
     minutes = seconds / 60;
     digit = seconds % 10;
-    D_80097FDB[0] = Moji_digit_glyphs[digit];
+    Play_time_glyph_seconds_ones[0] = Moji_digit_glyphs[digit];
     Play_time_digit_seconds_ones[0] = digit;
     digit = (seconds % 60) / 10;
-    D_80097FDA[0] = Moji_digit_glyphs[digit];
+    Play_time_glyph_seconds_tens[0] = Moji_digit_glyphs[digit];
     Play_time_digit_seconds_tens[0] = digit;
     hours = minutes / 60;
     digit = minutes % 10;
-    D_80097FD8[0] = Moji_digit_glyphs[digit];
+    Play_time_glyph_minutes_ones[0] = Moji_digit_glyphs[digit];
     Play_time_digit_minutes_ones[0] = digit;
     digit = (minutes % 60) / 10;
-    D_80097FD7[0] = Moji_digit_glyphs[digit];
+    Play_time_glyph_minutes_tens[0] = Moji_digit_glyphs[digit];
     Play_time_digit_minutes_tens[0] = digit;
     digit = hours % 10;
-    D_80097FD5[0] = Moji_digit_glyphs[digit];
+    Play_time_glyph_hours_ones[0] = Moji_digit_glyphs[digit];
     Play_time_digit_hours_ones[0] = digit;
     digit = (hours % 100) / 10;
-    D_80097FD4[0] = Moji_digit_glyphs[digit];
+    Play_time_glyphs[0] = Moji_digit_glyphs[digit];
     Play_time_digit_hours_tens[0] = digit;
 }
 
