@@ -1257,20 +1257,17 @@ void St06_wait_music_10_then_set_flag_628(StgRec *r) {
     }
 }
 
-/* Reciprocal object address at record +0x328 (PS1-layout). */
 /* Creates a type-0x20 slot and links it to owner when the pool has space.
  * Records the slot in D_8012BAAC and its live mask D_8012BAA0, copying the
  * owner position and facing. Called by Stg_step_city_hall_linked_slots for indices 3..6;
  * the remaining record fields have no established names. */
-/* FAKEMATCH(narrow-latch, carry-temp, edited body): the word arguments are copied before allocation.
- * Stg_step_city_hall_linked_slots supplies indices 3..6 and kind 0 or 1 (P-Q1, 2026-11-29).
- * The live-mask load precedes the child peer store and its OR follows that store. */
+/* FAKEMATCH(narrow-latch, carry-temp, edited body): copy the bounded arguments before allocation and retain the mask across the peer store. */
 void Stg_linked_slot_create(StgRec *owner, s32 slot_index, s32 slot_kind)
 {
     StgRec *slot;
-    s16 index;
-    u8 kind;
-    u16 mask;
+    s16 index; /* NEEDED: widening to s32 changes 38 lines (256/276 B). */
+    u8 kind; /* NEEDED: either word type changes 4 lines (276 B). The caller passes 0 or 1. */
+    u32 mask;
 
     index = slot_index;
     kind = slot_kind;
