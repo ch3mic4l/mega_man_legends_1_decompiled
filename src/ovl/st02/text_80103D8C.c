@@ -972,7 +972,7 @@ void StgFx_sprite_pair_source_or_fading_child_update(StgRec *rec) {
 void StgFx_idle_growing_fade_source(StgRec *rec) {}
 
 /* Runs an empty callback for source records and the expanding-child update for children.
- * Slot 3 of Stg_fx6_handlers, which Stg_fx6_dispatch indexes by subtype f03. */
+ * Slot 3 of St02_fx6_handlers, which Stg_fx6_dispatch indexes by subtype f03. */
 void StgFx_idle_source_or_child_update(StgRec *rec) {
     if (rec->f0D == 0) {
         StgFx_idle_growing_fade_source(rec);
@@ -981,15 +981,15 @@ void StgFx_idle_source_or_child_update(StgRec *rec) {
     StgFx_child_step_growing_fade(rec);
 }
 
-extern u32 Stg_fx6_handlers[];
+extern u32 St02_fx6_handlers[];
 
-/* Releases kind-6 records in state 2; otherwise dispatches Stg_fx6_handlers by subtype f03. */
+/* Releases kind-6 records in state 2; otherwise dispatches St02_fx6_handlers by subtype f03. */
 void Stg_fx6_dispatch(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 2) {
         func_80031988((u8 *)(StgRec *)h);
         return;
     }
-    PS1_FN(StgFn, Stg_fx6_handlers[((StgRec *)h)->f03])((StgRec *)h);
+    PS1_FN(StgFn, St02_fx6_handlers[((StgRec *)h)->f03])((StgRec *)h);
 }
 
 /* Allocates a kind-6 source with parent address, local offset and subtype; returns NULL
@@ -1364,14 +1364,14 @@ void St02_spawn_kind_0D_at_offset(StgRec *rec, s32 offset_x, s32 offset_y, s32 o
     }
 }
 
-extern u32 Stg_anim_handlers[];
+extern u32 St02_anim_handlers[];
 
 /* The animation record's per-frame step: its state table holds Stg_anim_start (0) and Stg_anim_update (1).
- * Dispatches a palette-animation record through Stg_anim_handlers by state f08.
+ * Dispatches a palette-animation record through St02_anim_handlers by state f08.
  * The identical generic dispatcher family covers unrelated table owners; the address name is retained. */
 void Stg_anim_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, Stg_anim_handlers[obj->f08])(obj);
+    PS1_FN(StgFn, St02_anim_handlers[obj->f08])(obj);
 }
 
 extern u32 Stg_anim_scripts[];
