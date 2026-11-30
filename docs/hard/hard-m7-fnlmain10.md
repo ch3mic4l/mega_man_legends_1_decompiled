@@ -81,6 +81,8 @@ Sorted by differing lines, then score. The first figure is the fresh BASE nonmat
 
 ## Carried
 
+Two promoted bodies need a merge decision. Final formlint found that widening `Actor_aim_turn_step.held` and `Start_down_menu_step.pad` from u16 to u32 preserves each normal link. P19 requests these plain forms. P2 freezes body tokens after FAKEMATCH promotion, and neither change belongs to a permitted post-promotion class. The functions have exact linked bodies and fixtures; the two PLAIN MATCHES findings stay open. Apply the two widths before promotion if the orchestrator reconstructs the integration commits, or obtain an explicit history ruling. The three separately required menu measurement comments were added in `3a2403490f`.
+
 The following rows received a fresh BASE comparison only.
 
 - `Player_step_request` — not attempted (time box). All 206 production C call expressions inspected supply zero as the third argument. The earlier 190 direct linked calls likewise set zero, but neither survey bounds indirect calls or other request-state writers. P5 applies.
