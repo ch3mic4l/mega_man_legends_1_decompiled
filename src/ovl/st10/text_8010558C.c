@@ -311,7 +311,7 @@ s32 Stg_talk_npc_wait_select(u8 *);
  * Case 2: turn = func_80031BEC(&pos, &pl->pos, f56, f64); f56 = (f56 + turn) & 0xFFF. When (s16)turn is 0 and func_8003A13C() is 0: func_80053A08(0, 0x2A), func_800322A8(obj, 8, 0), f09 = 0, f08++.
  * Case 3: when D_80098A58 has no mask 0x08000000: Camera_move_end_scene_restore(), f08++.
  * Case 4: when func_8003A13C() is 0: pl->fBD &= 0xBF, pl->f00 |= 2, f08 = 1.
- * Slot 1 of the two-entry actor handler table D_8011467C. */
+ * Slot 1 of the two-entry actor handler table Stg_actor_slot_handlers. */
 void Stg_talk_npc_step(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 turn;

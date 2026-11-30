@@ -2830,9 +2830,9 @@ s32 Stg_watcher_clear_player_selection(StgRec *record) {
     return 1;
 }
 
-extern u32 D_8011467C[];
+extern u32 Stg_actor_slot_handlers[];
 
-/* pos2/fix2/rot2 = pos/fix/rot, calls D_8011467C[f03](obj), and when f00 has mask 0x02 calls
+/* pos2/fix2/rot2 = pos/fix/rot, calls Stg_actor_slot_handlers[f03](obj), and when f00 has mask 0x02 calls
  * func_8002C8CC(obj, 0xC, 0x200, 0).
  * Entry of the kind table D_8010F024: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
 void Stg_actor_slot_run(ObjHdr *h) {
@@ -2842,7 +2842,7 @@ void Stg_actor_slot_run(ObjHdr *h) {
     m->pos2 = m->pos;
     m->fix2 = m->fix;
     m->rot2 = m->rot;
-    PS1_FN(StgFn, D_8011467C[obj->f03])(obj);
+    PS1_FN(StgFn, Stg_actor_slot_handlers[obj->f03])(obj);
     if (obj->f00 & 2) {
         func_8002C8CC((u8 *)obj, 0xC, 0x200, 0);
     }
