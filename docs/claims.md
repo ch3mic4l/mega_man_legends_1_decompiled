@@ -246,6 +246,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-fnlstage10 r1 (mml-m7-fnlstage10-r1): `src/pc/functest/st06_Stg_linked_slot_create.c` | LIVE |
 | lane4 | m7-fnlstage10 r1 (mml-m7-fnlstage10-r1): `src/ovl/st0b/text_80101270.c` | LIVE |
 | lane4 | m7-fnlstage10 r1 (mml-m7-fnlstage10-r1): `src/ovl/st08/text_801077AC.c` | LIVE |
+| lane4 | m7-fnlstage10 r1 (mml-m7-fnlstage10-r1): `src/ovl/st0b/text_80116A88.c` | LIVE |
 
 ## Coordination point: `game_80037534.c`
 
