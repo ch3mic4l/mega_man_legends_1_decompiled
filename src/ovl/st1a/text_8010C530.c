@@ -3066,7 +3066,7 @@ void MainGate_spawn_kind_5_effect_at_offset(StgRec *rec) {
     }
 }
 
-/* The kind-0x5A handler dispatched through Stg_pool_20_handler_rows initializes both fixed-point positions. */
+/* The kind-0x5A handler dispatched through St1a_pool_20_handler_rows initializes both fixed-point positions. */
 typedef struct {
     STG_REC_HEAD_PREFIX
     u8 f0F;

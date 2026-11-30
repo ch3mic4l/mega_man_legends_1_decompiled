@@ -21,25 +21,25 @@
 #include "ovl/stgspawnpass.h"
 #include "ovl/st1a_decls.h"
 
-/* Stores the addresses of Stg_pool_20_handler_rows, Stg_pool_40_handler_rows, Stg_pool_60_handlers, Stg_effect_kind_handlers, Stg_pool_C0_handlers and
- * Stg_pool_E0_handlers into the scratchpad words at +0x58, +0x5C, +0x60, +0x64, +0x68 and +0x6C, then
+/* Stores the addresses of St1a_pool_20_handler_rows, St1a_pool_40_handler_rows, St1a_pool_60_handlers, St1a_effect_kind_handlers, St1a_pool_C0_handlers and
+ * St1a_pool_E0_handlers into the scratchpad words at +0x58, +0x5C, +0x60, +0x64, +0x68 and +0x6C, then
  * sets D_800B5320 = 0. */
 void Stg_install_object_tables(void) {
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(Stg_pool_20_handler_rows);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(Stg_pool_40_handler_rows);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(Stg_pool_60_handlers);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(Stg_effect_kind_handlers);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(Stg_pool_C0_handlers);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(Stg_pool_E0_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(St1a_pool_20_handler_rows);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(St1a_pool_40_handler_rows);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(St1a_pool_60_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(St1a_effect_kind_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(St1a_pool_C0_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(St1a_pool_E0_handlers);
     D_800B5320 = 0;
 }
 
-extern u32 Stg_entry_backdrop_lists[];
-extern u32 Stg_entry_spawn_lists[];
+extern u32 St1a_entry_backdrop_lists[];
+extern u32 St1a_entry_spawn_lists[];
 extern u32 D_8012E4CC[];
-extern u8 Stg_entry_environment_records[];
-extern u8 Stg_environment_blocks[];
-extern u32 Stg_entry_environment_indices[];
+extern u8 St1a_entry_environment_records[];
+extern u8 St1a_environment_blocks[];
+extern u32 St1a_entry_environment_indices[];
 extern u32 D_8012CF28[];
 
 /* The stage's set-up of the entry D_800C1B61 selects (the controller calls it once per entry, then its next step; the same skeleton as the
@@ -55,7 +55,7 @@ void Stg_entry_setup(void) {
     s32 entry, rec;
     PL_WORK *pl;
 
-    Backdrop_load_layers(PS1_P(u32, Stg_entry_backdrop_lists[D_800C1B61[0]]));
+    Backdrop_load_layers(PS1_P(u32, St1a_entry_backdrop_lists[D_800C1B61[0]]));
     entry = D_800C1B61[0];
     rect_off = entry * 8;
     w = STAGE_RECT_W(rect_off);
@@ -89,9 +89,9 @@ void Stg_entry_setup(void) {
         break;
     }
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_8012E4CC[D_800C1B61[0]];
-    func_8002EA50(PS1_P(u8, Stg_entry_spawn_lists[D_800C1B61[0]]), D_800C356D);
+    func_8002EA50(PS1_P(u8, St1a_entry_spawn_lists[D_800C1B61[0]]), D_800C356D);
     rec = D_800C1B61[0];
-    Scene_apply_environment(&Stg_environment_blocks[Stg_entry_environment_indices[rec] * 8], &Stg_entry_environment_records[rec * 40]);
+    Scene_apply_environment(&St1a_environment_blocks[St1a_entry_environment_indices[rec] * 8], &St1a_entry_environment_records[rec * 40]);
     Map_overlay_select_stage_row(D_8012CF28[D_800C1B61[0]]);
     Stg_clear_entry_word();
 }
@@ -103,10 +103,10 @@ void Stg_clear_entry_word(void) {
 }
 
 /* The Stg_area_row_handler_run family (same asm, tools/families.py --extent; m7-extfam1 r1): also st07, st09, st0b, st0d, st0e, st14, st15, st16, st17, st18, st19, st1c, st1d. */
-/* Calls the function at PS1_P(u32, Stg_area_handler_rows[(s8)D_800C1B62])[(s8)D_800C1B61] with D_800989F8
+/* Calls the function at PS1_P(u32, St1a_area_handler_rows[(s8)D_800C1B62])[(s8)D_800C1B61] with D_800989F8
  * as its argument. */
 void Stg_area_row_handler_run(void) {
-    PS1_FN(StgFn, PS1_P(u32, Stg_area_handler_rows[*(s8 *)&D_800C1B62])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
+    PS1_FN(StgFn, PS1_P(u32, St1a_area_handler_rows[*(s8 *)&D_800C1B62])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
 /* In chapter 8, waits for the terminal's flag 0x56 before raising

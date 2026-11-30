@@ -110,7 +110,7 @@ void MainGate_move_and_reattach_foe_part(StgRec *part) {
     }
 }
 
-/* Kind 0x35 of the class-0x60 pool, dispatched by Stg_pool_60_handlers[0x35].
+/* Kind 0x35 of the class-0x60 pool, dispatched by St1a_pool_60_handlers[0x35].
  * Each slot is 0x10C bytes. Its matrix ends at 0xAC, before the render position. */
 typedef struct {
     STG_REC_HEAD_PREFIX

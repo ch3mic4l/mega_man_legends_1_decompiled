@@ -1900,12 +1900,12 @@ StgFx *MainGate_spawn_spinning_particle(s16 pos_x, s16 pos_y, s8 texture_index, 
     return particle;
 }
 
-/* Runs the state handler of a stage record: calls the function that the table Stg_anim_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St1a_anim_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St1a_dispatch_animation(ObjHdr *hdr) {
-    PS1_FN(StgFn, Stg_anim_handlers[((StgRec *)hdr)->f08])(((StgRec *)hdr));
+    PS1_FN(StgFn, St1a_anim_handlers[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
-/* The words at +0x1C and +0x20 = Stg_anim_scripts[f03]; f0C = the byte at offset 2 of that entry; f0D =
+/* The words at +0x1C and +0x20 = St1a_anim_scripts[f03]; f0C = the byte at offset 2 of that entry; f0D =
  * 0; the word at +0x18 = the address D_800AD168 + (byte 0 + (byte 1 << 8)) * 2, with the bytes
  * taken from the entry at +0x1C. When Stg_anim_advance(rec) returns nonzero: func_800319F4(rec).
  * Finally f08 = 1 (always). */
@@ -1916,7 +1916,7 @@ void Stg_anim_start(StgRec *record) {
     s32 image_low;
     u32 script;
 
-    entry_address = Stg_anim_scripts[record->f03];
+    entry_address = St1a_anim_scripts[record->f03];
     record->f20 = entry_address;
     record->f1C = entry_address;
     duration = PS1_P(u8, record->f20)[2];

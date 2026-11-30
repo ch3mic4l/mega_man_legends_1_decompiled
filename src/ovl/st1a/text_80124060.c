@@ -355,7 +355,7 @@ void Stg_watch_spawn_list(StgRec *record) {
     record->f08 = 1;
 }
 
-/* Step of the kind-0x26 quad actor (Stg_pool_E0_handlers[0x26]): runs its f08 state from St1a_kind_26_quad_actor_states (0 is
+/* Step of the kind-0x26 quad actor (St1a_pool_E0_handlers[0x26]): runs its f08 state from St1a_kind_26_quad_actor_states (0 is
  * MainGate_init_quad_actor_transform) with the scene work and the halfwords at +0x48, then
  * MainGate_apply_actor_scale_and_rotation. Same family as MainGate_step_kind_31_vertical_effect. */
 void MainGate_step_kind_26_quad_actor(ObjHdr *h) {
