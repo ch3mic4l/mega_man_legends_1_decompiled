@@ -9,3 +9,7 @@ Part of `docs/naming-log.md` (split by tools/namingsplit.py, m7-namesplit1): the
 ## m7-stgfam5plus5 r1: st1c
 
 - `st1c:func_8010343C` -> `St1c_defer_record_3C0_free_343C`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+
+## m7-namepass2 r1
+
+- st1c `func_80102CB0` (the standing-animation helper) kept its address name: renaming it would bring the existing form finding in its caller `Stg_turn_step` into range (carried from the m7-namepass7 r1 review, item 1).

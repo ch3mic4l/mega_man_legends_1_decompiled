@@ -1309,6 +1309,7 @@ Individual census/table proposals, applied after exact-section ruling-23 and BAS
 ## m7-namepass2 r1
 
 49 MATCHING definitions (400 linked bytes). See the [per-address evidence](../naming/st1a.md#m7-namepass2-r1).
+Prior stage-family proposal addresses were checked against the merged symbol configuration.
 
 ## m7-namepass7 r1
 
