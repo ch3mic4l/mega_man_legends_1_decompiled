@@ -523,8 +523,13 @@ class Baseline:
         return None
 
 
+SKIPPED_NOTE_FORMAT = ", {count} baseline finding(s) skipped"
+# Non-capturing count: summary readers keep the actual finding count in group 1.
+SKIPPED_NOTE_RE = re.escape(SKIPPED_NOTE_FORMAT).replace(re.escape("{count}"), r"\d+")
+
+
 def skipped_note(n):
-    return f", {n} baseline finding(s) skipped"
+    return SKIPPED_NOTE_FORMAT.format(count=n)
 
 
 # --- the generator (`--baseline REV`) ----------------------------------------------------------------------------------------------
