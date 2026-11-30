@@ -1,0 +1,17 @@
+# The lint baseline (user 2026-11-26 "Baseline them"; m7-lintbase1; tools/lint_accepted.py, "the baseline"): every finding fakematch
+# reported on master at a96f0269f4303190398b1f50cf7abb1627134e12 that no hand entry of config/lint_accepted.yaml takes, one entry each, for the functions of
+# ovl st05. A range check skips such a finding only on a body that is the one hashed here or a proven rename of it (a commit
+# that also builds byte-identical); a changed body or text counts again. Generated: do not edit by hand;
+# `.venv/bin/python tools/lint_accepted.py --baseline a96f0269f4303190398b1f50cf7abb1627134e12 --tool fakematch --split-casts --write` rewrites it, `--check` compares it.
+
+- id: "bl-fakematch-ovl.st05-split-Stg_init_actor_companion-1"
+  kind: "baseline"
+  tool: "fakematch"
+  rule: "ps1-split"
+  file: "src/ovl/st05/text_80111F80.c"
+  function: "Stg_init_actor_companion"
+  text: "FAKEMATCH(ps1-split) pointer cast over a byte offset (C7 / P-Q2); use the typed member: `( St05Rec308 * ) ( ( u8 * ) obj + 0x308 )`"
+  body_sha256: "a6fd3a69d0859d988f1e35319cc276634d0afec63e7564e496e956cc81c79b76"
+  base: "a96f0269f4303190398b1f50cf7abb1627134e12"
+  ruling: "user 2026-11-26 Baseline them"
+  commits: "-"

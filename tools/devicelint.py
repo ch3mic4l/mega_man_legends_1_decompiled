@@ -2636,6 +2636,16 @@ BYTE_OFFSET_VIEW = re.compile(
     _PTR_CAST + r"\s*\(\s*\(\s*(?:const\s+|volatile\s+)*(?:[us]8|(?:(?:unsigned|signed)\s+)?char)"
     r"\s*\*\s*\)\s*[A-Za-z_]\w*(?:\s*(?:->|\.)\s*[A-Za-z_]\w*)*\s*[+-]"
 )
+
+def byte_offset_hits(fn):
+    """C7 / P-Q2 casts; member-only sub-record views retain their M12/M32 checks."""
+    for match in BYTE_OFFSET_VIEW.finditer(fn.src.lit, fn.lo, fn.hi):
+        end = _unary_operand_end(fn.src.lit, match.start()) or match.end()
+        expr = fn.src.lit[match.start():end]
+        if not member_only_view(fn, match.start(), expr):
+            yield (fn.src.line(match.start()), " ".join(fakematch.pp_tokens(expr)),
+                   "pointer cast over a byte offset (C7 / P-Q2); use the typed member")
+
 SPLIT_CASTS = [
     # the operand may be an address (`&x`), an expression (`(p + K)`) or a named pointer local (`u8 *p = &rec->f74; *(u32 *)p`, r2 review 2)
     (re.compile(r"(?<![\w)\]])\*\s*" + _PTR_CAST + r"\s*(?:[&(]|[A-Za-z_]\w*)"),
@@ -3249,14 +3259,7 @@ def split_hits(fn, macros, with_ub=True, inits=frozenset()):
     body = fn.src.lit[fn.lo:fn.hi]
     out = [(line, site, f"holds the UB-class form {cls} ({msg}) outside a split macro")
            for line, cls, site, msg in (ub_sites(fn) if with_ub else ())]
-    # C7 / P-Q2: a call argument reconstructed from a byte offset must name the typed member.
-    # Keep member-only sub-record views under the existing M12/M32 rules.
-    for match in BYTE_OFFSET_VIEW.finditer(fn.src.lit, fn.lo, fn.hi):
-        end = _unary_operand_end(fn.src.lit, match.start()) or match.end()
-        expr = fn.src.lit[match.start():end]
-        if not member_only_view(fn, match.start(), expr):
-            out.append((fn.src.line(match.start()), " ".join(fakematch.pp_tokens(expr)),
-                        "pointer cast over a byte offset (C7 / P-Q2); use the typed member"))
+    out.extend(byte_offset_hits(fn))
     for rx, what in SPLIT_CASTS:
         for m in rx.finditer(body):
             out.append((fn.src.line(fn.lo + m.start()), re.sub(r"\s+", " ", m.group(0)),
