@@ -1380,7 +1380,7 @@ void St02_idle_sliding_actor_2(StgRec *rec) {}
 
 extern u32 Stg_scene_actor_round_pos_state_handlers[];
 
-/* Scene actor mode step (entry 2 of the st02 mode table D_80107504): runs the state handler
+/* Scene actor mode step (entry 2 of the st02 mode table St02_mode_and_pose_actor_mode_handlers): runs the state handler
  * Stg_scene_actor_round_pos_state_handlers[state] on rec, then rounds pos from the 16.16 fix words (func_80030150).
  * Same code as st00's Stg_scene_actor_run_states_round_pos and _b. */
 void Stg_scene_actor_run_states_round_pos(StgRec *rec) {
@@ -1576,17 +1576,17 @@ void St02_scene_step_actor_bob(StgRec *rec) {
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C */
 }
 
-extern u32 D_80107504[];
+extern u32 St02_mode_and_pose_actor_mode_handlers[];
 
-/* Calls the handler D_80107504[f09] with the record, then Actor_anim_step_pose(rec) and Actor_pose_build_yxz(rec). */
+/* Calls the handler St02_mode_and_pose_actor_mode_handlers[f09] with the record, then Actor_anim_step_pose(rec) and Actor_pose_build_yxz(rec). */
 void St02_scene_step_actor_by_mode_and_pose(StgRec *rec) {
-    PS1_FN(StgFn, D_80107504[rec->f09])(rec);
+    PS1_FN(StgFn, St02_mode_and_pose_actor_mode_handlers[rec->f09])(rec);
     Actor_anim_step_pose(rec);
     Actor_pose_build_yxz((u8 *)rec);
 }
 
 /* Object entry D_80106740[4]: the first frame (f08 0) runs the init St02_init_scaled_object_anim_0, later frames the moving-actor
- * step St02_scene_step_actor_by_mode_and_pose (f09 phase through D_80107504). Same family as St02_scene_update_actor_b and _c (the
+ * step St02_scene_step_actor_by_mode_and_pose (f09 phase through St02_mode_and_pose_actor_mode_handlers). Same family as St02_scene_update_actor_b and _c (the
  * m7-solsw87 log proposal `Stg_scene_update_actor`, with the per-copy suffix one unit needs). */
 void St02_scene_update_actor_a(ObjHdr *obj) {
     if (((StgRec *)obj)->f08 == 0) {
@@ -1613,7 +1613,7 @@ void St02_init_actor_rotation_and_scale(StgRec *rec) {
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 
-/* State 1 of D_80107520 (Stg_animated_actor_frame_update), also run by St02_init_actor_rotation_and_scale: when the key
+/* State 1 of Stg_animated_actor_frame_handlers (Stg_animated_actor_frame_update), also run by St02_init_actor_rotation_and_scale: when the key
  * byte f0C differs from the last one seen (f0D), looks its entry up again (func_8002F9C4(rec, &f0C)) and restarts
  * animation 0 (func_800322A8(rec, 0, 0)); then f0D = f0C. */
 /* PS1-layout: key bytes at +0x0C. */
@@ -1631,14 +1631,14 @@ void St02_defer_record_3C0_free_2970(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-extern u32 D_80107520[];
+extern u32 Stg_animated_actor_frame_handlers[];
 
-/* Per-frame step of an animated stage actor (outer ObjCall handler `D_80106754[4]`): runs its state handler D_80107520[f08], rounds the
+/* Per-frame step of an animated stage actor (outer ObjCall handler `D_80106754[4]`): runs its state handler Stg_animated_actor_frame_handlers[f08], rounds the
  * fixed-point position into pos (func_80030150), steps the animation (Actor_anim_step_pose) and builds the pose (Actor_pose_build_yxz).
  * Same family as st16 Stg_animated_actor_frame_update_a and _b (relocation-masked match). */
 void Stg_animated_actor_frame_update(ObjHdr *obj) {
     StgRec *rec = (StgRec *)obj;
-    PS1_FN(StgFn, D_80107520[rec->f08])(rec);
+    PS1_FN(StgFn, Stg_animated_actor_frame_handlers[rec->f08])(rec);
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
     Actor_anim_step_pose(rec);
     Actor_pose_build_yxz((u8 *)rec);
@@ -2286,12 +2286,12 @@ void Stg_dispatch_state_e(StgRec *rec) {
     PS1_FN(StgFn, D_801079AC[rec->state])(rec);
 }
 
-extern u32 D_801079BC[];
+extern u32 St02_animation_phase_mode_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_801079BC holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St02_animation_phase_mode_handlers holds at the record's byte f09 (offset 0x09), with the record as its argument. */
 /* Proposed: Stg_scene_dispatch_sequence_actor_cd. */
 void St02_dispatch_animation_phase(StgRec *rec) {
-    PS1_FN(StgFn, D_801079BC[rec->f09])(rec);
+    PS1_FN(StgFn, St02_animation_phase_mode_handlers[rec->f09])(rec);
 }
 
 void func_80032488(void *rec);
