@@ -843,8 +843,7 @@ void Start_buster_bars_draw(void) {
  * 3 and 1; 6 waits for the CD and clears the state word. Always returns 0. Tested by src/pc/functest/Start_down_menu_step.c. */
 extern u8 D_80098B2D;
 
-/* FAKEMATCH(D12, narrow-latch, edited body): identical effect-call arms preserve pl in s1 (F2, 2026-11-18). The register-only u16 position
- * copies the zero-extended choice byte, range 0..255 (P-Q1, 2026-11-29). */
+/* FAKEMATCH(D12, narrow-latch, edited body): identical effect calls keep pl in s1 (F2, 2026-11-18); the register-only u16 position copies a u8, range 0..255 (P-Q1, 2026-11-29). */
 s32 Start_down_menu_step(u32 *state_word) {
     u32 list_pos;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
