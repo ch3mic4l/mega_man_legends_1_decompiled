@@ -335,3 +335,4 @@ St09_idle_shootable_object_0 = 0x80118DB8; // type:func
 Stg_idle_block_pair_2 = 0x801171FC; // type:func
 Stg_idle_block_pair_3 = 0x80117204; // type:func
 Stg_kind_actor_handlers = 0x8011DF88;
+Stg_kind_actor_mode_handlers = 0x8011DF94;

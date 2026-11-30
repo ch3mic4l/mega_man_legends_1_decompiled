@@ -1509,12 +1509,12 @@ void Stg_kind_actor_init(u8 *obj) {
     actor->f15E = 0x4210;
 }
 
-extern u32 D_8011DF94[];
+extern u32 Stg_kind_actor_mode_handlers[];
 s32 Stg_slot_hit_reaction(StgRec *);
 s32 Stg_react_pick_weighted(StgRec *arg0);
 
 /* Mode slot 1 of the kind actor (st09 Stg_kind_actor_handlers; slot 0 Stg_kind_actor_init): the per-frame update. Group flag 0x20 sets or clears
- * flag 0x10 from func_8003648C on +0x36C, flag 2 runs Stg_slot_hit_reaction, then the f09 state D_8011DF94[f09] runs; when it is done
+ * flag 0x10 from func_8003648C on +0x36C, flag 2 runs Stg_slot_hit_reaction, then the f09 state Stg_kind_actor_mode_handlers[f09] runs; when it is done
  * (flag 1) states 4 and 5 go back to 3, state 3 goes to 2 with flag 0x10, and any other to Stg_react_pick_weighted. With flag 0x80 the
  * countdown at +0x37E ends it: an effect (kind 5), the record freed, sound 0xA1. */
 void Stg_kind_actor_update(u8 *hdr) {
@@ -1532,7 +1532,7 @@ void Stg_kind_actor_update(u8 *hdr) {
     if (tail->flags & 2) {
         Stg_slot_hit_reaction(rec);
     }
-    PS1_FN(StgFn, D_8011DF94[rec->f09])(rec);
+    PS1_FN(StgFn, Stg_kind_actor_mode_handlers[rec->f09])(rec);
     if (tail->flags & 1) {
         switch (rec->f09) {
         case 4: /* cases 4 and 5 keep separate identical bodies: sharing the labels changes 18 lines and the size */
@@ -1579,7 +1579,7 @@ void St09_defer_record_3C0_free_8C70(u8 *rec) {
     func_80031824(rec);
 }
 
-/* State 0 of the kind actor's f09 table (st09 D_8011DF94; the update calls it each frame). Waits: sets animation 0, the group
+/* State 0 of the kind actor's f09 table (st09 Stg_kind_actor_mode_handlers; the update calls it each frame). Waits: sets animation 0, the group
  * counter +0x4 = 0x3C and f350 = 0, clears group flag 0x20, then counts +0x4 down and sets group flag 1 (state done; the update
  * picks the next state) once it is below 0. */
 void Stg_kind_actor_wait(StgRec *rec) {
@@ -1603,7 +1603,7 @@ void Stg_kind_actor_wait(StgRec *rec) {
     }
 }
 
-/* State 1 of the kind actor's f09 table (st09 D_8011DF94; the update calls it each frame). Wanders: walks forward at f44 (speeding
+/* State 1 of the kind actor's f09 table (st09 Stg_kind_actor_mode_handlers; the update calls it each frame). Wanders: walks forward at f44 (speeding
  * up by f4C, reset every 0x19 frames), turns by the fixed step f66 and follows the ground height (func_80048E6C). A wall hit or a
  * rise of 0x21 or more turns it round; a drop of 0x21 or more sends it to f09 = 4 (the fall). Sets group flag 1 after 0x32 frames. */
 void Stg_kind_actor_wander(StgRec *rec) {
@@ -1670,7 +1670,7 @@ void Stg_kind_actor_wander(StgRec *rec) {
     }
 }
 
-/* State 2 of the kind actor's f09 table (st09 D_8011DF94; the update calls it each frame). Chases the player: like
+/* State 2 of the kind actor's f09 table (st09 Stg_kind_actor_mode_handlers; the update calls it each frame). Chases the player: like
  * Stg_kind_actor_wander, but turns toward the player (func_80031BEC, limit 0x30) instead of by a fixed step; a drop sends it to
  * f09 = 4. Within distance 0x1E847 and facing the player (Bearing_in_opposed_windows_vec) it goes to f09 = 5 (the leap). */
 void Stg_kind_actor_chase(StgRec *rec) {
@@ -1826,7 +1826,7 @@ void Stg_kind_actor_back_off_advance(StgRec *r) {
     }
 }
 
-/* State 4 of the kind actor's f09 table (st09 D_8011DF94; the update calls it each frame). Falls: moves by f44/f46 with the
+/* State 4 of the kind actor's f09 table (st09 Stg_kind_actor_mode_handlers; the update calls it each frame). Falls: moves by f44/f46 with the
  * gravity f4E (a launch from group flag 0x40 or a default drop) until func_8004B414 reports the ground (mask 0x1000); the first
  * landing bounces once (animation 5), a later one sets group flags 9. Phase 0xFF first waits for the scene flag at +0x37C. */
 void Stg_kind_actor_fall(StgRec *rec) {
@@ -1896,7 +1896,7 @@ void Stg_kind_actor_fall(StgRec *rec) {
     }
 }
 
-/* State 5 of the kind actor's f09 table (st09 D_8011DF94; the update calls it each frame). Leaps at the player: crouches
+/* State 5 of the kind actor's f09 table (st09 Stg_kind_actor_mode_handlers; the update calls it each frame). Leaps at the player: crouches
  * (animation 7, 9 frames) while backing off, jumps (animation 9, func_8002FEA4 0x640/-0x5A0, sound 0xBA), flies forward on a
  * parabola until it lands (mask 0x1000), then slides for 0xA frames and sets group flag 1. A wall hit in the air sends it to f09 =
  * 4 turned round. */
