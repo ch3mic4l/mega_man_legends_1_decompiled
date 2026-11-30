@@ -1103,17 +1103,17 @@ void Stg_spark_emitter_release_when_idle(StgRec *rec) {
 }
 
 void Hit_queue_target(u8 *);
-extern u32 D_8011757C[];
+extern u32 Stg_throwable_handlers[];
 
-/* Calls D_8011757C[f08](rec) through a PS1_FN table. When mask 0x01 of f03 is clear: f0F += 1, and f0F = 0 once
+/* Calls Stg_throwable_handlers[f08](rec) through a PS1_FN table. When mask 0x01 of f03 is clear: f0F += 1, and f0F = 0 once
  * (s8)f0F is 6. Copies the halfwords at +0x90/+0x92/+0x94 into a local vector; when mask 0x01 of f03 is clear,
  * calls func_800341BC(vec, 0x20, 0, 0x4000 if state != 0 else 0x8000, f01, rec+0x9C, 0x08000000, 0, 0x80) and
  * Hit_queue_target(rec). Always calls func_8002C8CC(rec, 0x3C, 0x200, 0).
- * The throwable object's per-frame wrapper: runs its five-entry handler row D_8011757C (slot 0 Stg_throwable_launch). */
+ * The throwable object's per-frame wrapper: runs its five-entry handler row Stg_throwable_handlers (slot 0 Stg_throwable_launch). */
 void Stg_throwable_run(ObjHdr *h) {
     u16 sp[4]; /* 8 bytes read by func_800341BC; the 4th halfword is never written */
 
-    PS1_FN(StgFn, D_8011757C[((StgRec *)h)->f08])((StgRec *)h);
+    PS1_FN(StgFn, Stg_throwable_handlers[((StgRec *)h)->f08])((StgRec *)h);
     if (!(((StgRec *)h)->f03 & 1)) {
         ((StgRec *)h)->f0F = ((StgRec *)h)->f0F + 1;
     }
@@ -1287,7 +1287,7 @@ hit:
  * halfwords at +0x90/+0x92/+0x94. The bytes at +0x96/+0x97 come from D_80117564/D_80117566 when mask 0x80 of f03
  * is set, else from D_8011754C/D_8011754E, indexed by (s8)f0F * 2; the halfword at +0x98 = 0x20. fx =
  * func_80031618(); when non-NULL calls Stg_throwable_set_break_fx(rec, fx). Then f00 = 0 and func_800318D8(rec).
- * Slot 2 of the throwable's handler row D_8011757C: ends the object with its break effect and frees the record. */
+ * Slot 2 of the throwable's handler row Stg_throwable_handlers: ends the object with its break effect and frees the record. */
 void Stg_throwable_break(StgRec *rec) {
     s32 x, y, z;
     StgFx *fx;
@@ -1327,7 +1327,7 @@ void Stg_throwable_break(StgRec *rec) {
  * Reads player yaw and shape tables; updates motion, colour and position copies.
  * Calls movement and collision helpers, then allocates a hit effect and releases
  * the record on a hit or timeout. The actor's game identity is unknown.
- * Slot 3 of the throwable's handler row D_8011757C (st00's Stg_step_launched_object_blink_out). */
+ * Slot 3 of the throwable's handler row Stg_throwable_handlers (st00's Stg_step_launched_object_blink_out). */
 /* FAKEMATCH(frame-pad, edited body): unused local sizes the original frame (2026-11-07). */
 void Stg_step_launched_object_blink_out(StgRec *rec) {
     s32 shared_frame_slot[4]; /* unused: the original's frame has these 16 bytes */
@@ -1414,7 +1414,7 @@ void Stg_step_launched_object_blink_out(StgRec *rec) {
  * halfwords at +0x90/+0x92/+0x94 = pos.x, pos.y - 0x10, pos.z; fix2 = fix, pos2 = pos. The bytes at +0x96/+0x97
  * come from the D_8011754C or D_80117564 tables as in Stg_throwable_break (by mask 0x80 of f03), the halfword at +0x98 =
  * 0x20, and f00 |= 2.
- * Slot 4 of the throwable's handler row D_8011757C: holds the object still, refreshing its sprite fields at its position. */
+ * Slot 4 of the throwable's handler row Stg_throwable_handlers: holds the object still, refreshing its sprite fields at its position. */
 void Stg_throwable_draw_still(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
     /* unused frame slot shared with the sibling functions Stg_throwable_launch, Stg_throwable_break, Stg_state_tint_step (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
