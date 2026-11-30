@@ -2619,17 +2619,17 @@ u8 Stg_player_in_front_box(StgRec *obj, s32 ahead, s32 margin) {
     return 0;
 }
 
-extern u32 D_8011465C[];
+extern u32 Stg_watcher_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011465C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table Stg_watcher_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St10_dispatch_watcher(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_8011465C[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_watcher_handlers[obj->f08])(obj);
 }
 
 extern u8 D_80114670[];
 void Stg_watcher_frame_update(StgRec *arg0);
-/* Set-up of the watcher kind (slot 0 of its kind table D_8011465C): mask 0x02 of f00, the model (func_8002F9C4), scale and colour
+/* Set-up of the watcher kind (slot 0 of its kind table Stg_watcher_handlers): mask 0x02 of f00, the model (func_8002F9C4), scale and colour
  * 0x4210, sub-record flags 2 and the home point at +0x354 set 0x100 ahead along f56 (Position_add_rotated_offset); f10 = D_80114670, mode 1, the
  * work fields cleared; then animation 0 and the first frame (Stg_watcher_frame_update, slot 1). Same family as st04's Stg_watcher_init
  * (relocation-masked match). */
@@ -2670,7 +2670,7 @@ void Stg_watcher_init(StgRec *obj) {
 s32 Stg_watcher_clear_player_selection(StgRec *arg0);
 extern u32 Stg_watcher_mode_handlers[];
 
-/* Slot 1 of the watcher's kind table D_8011465C (after Stg_watcher_init), every frame: snapshots pos/fix/rot, sets colour 0x4210
+/* Slot 1 of the watcher's kind table Stg_watcher_handlers (after Stg_watcher_init), every frame: snapshots pos/fix/rot, sets colour 0x4210
  * and a rand() seed over sub.f2/sub.cnt, calls Stg_watcher_clear_player_selection on sub mask 0x0002, then the state handler Stg_watcher_mode_handlers[f09] (0
  * Stg_watch_turn_to_home_facing, 1 Stg_watch_player_fidget); sub mask 0x0001 resets f09 (when below 2), state and f0B. Then the animation restart
  * or step, func_8002C8CC on f00 mask 0x02, func_80051B68 on f00 mask 0x01. Same family as st04's copy (relocation-masked match). */
