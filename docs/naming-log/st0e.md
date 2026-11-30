@@ -338,22 +338,39 @@ Naming pass round 2 (queue task mml-m7-namepass6-r1, branch farmhits); rows in `
 - `st0e:func_8010ED60` -> `St0e_test_prompt_zone_always`: prompt zone condition for zones 0-4; returns 1.
 
 ## m7-namepass12 r1
-- `Stg_actor_slot_run` uses `Stg_actor_slot_handlers`. The f03 selector dispatches the actor. Named slots include [0] Stg_interactive_object_state, [1] Stg_interactive_object_run.
-- `Stg_interactive_object_run` uses `Stg_interactive_object_handlers`. The f08 selector dispatches the actor. Named slots include [0] Stg_interactive_object_talk, [1] Stg_interactive_object_countdown, [2] St0e_defer_record_3C0_free_1D00, [3] Stg_interactive_object_spawn_three.
-- `Stg_eighth_scale_actor_frame_update` uses `Stg_eighth_scale_actor_frame_handlers`. The f08 selector dispatches the actor. Named slots include [0] Stg_eighth_scale_actor_init, [1] Stg_floater_mode_step, [2] St0e_defer_record_10C_free_5B40.
-- `Stg_floater_mode_step` uses `Stg_floater_mode_handlers`. The f09 selector dispatches the actor. Named slots include [0] Stg_floater_rise_and_bob, [1] Stg_floater_clear_flag_02, [2] Stg_move_hit_step, [3] Stg_floater_hop_to_floor.
-- `Stg_hoverer_step` uses `Stg_hoverer_mode_handlers`. The f09 selector dispatches the actor. Named slots include [0] Stg_hoverer_idle, [1] Stg_hoverer_chase_player, [2] Stg_hoverer_spin_then_release.
-- `Stg_hoverer_run` uses `Stg_hoverer_handlers`. The f08 selector dispatches the actor. Named slots include [0] Stg_hoverer_init, [1] Stg_hoverer_step, [2] St0e_defer_record_10C_free_764C.
-- `Stg_spinning_object_handlers`: `St0e_dispatch_spinning_object` at `src/ovl/st0e/text_80109094.c:359`. The f08 selector dispatches to [0] Stg_spin_object_init, [1] Stg_spin_object_turn_step, [2] Stg_spin_object_release.
-- `Stg_entry_object_handlers`: `St0e_dispatch_entry_object` at `src/ovl/st0e/text_80109094.c:459`. The f08 selector dispatches to [0] Stg_init_entry_object, [1] Stg_entry_object_step, [2] St0e_defer_classE0_free_A284.
-- `Stg_burst_object_handlers`: `St0e_dispatch_burst_object` at `src/ovl/st0e/text_80109094.c:920`. The f08 selector dispatches to [0] Stg_burst_object_init, [1] Stg_dispatch_held_burst_phase, [2] St0e_defer_classE0_free_AD84.
+- `Stg_actor_slot_run` uses `St0e_actor_slot_handlers`. The f03 selector dispatches the actor. Named slots include [0] Stg_interactive_object_state, [1] Stg_interactive_object_run.
+- `Stg_interactive_object_run` uses `St0e_interactive_object_handlers`. The f08 selector dispatches the actor. Named slots include [0] Stg_interactive_object_talk, [1] Stg_interactive_object_countdown, [2] St0e_defer_record_3C0_free_1D00, [3] Stg_interactive_object_spawn_three.
+- `Stg_eighth_scale_actor_frame_update` uses `St0e_eighth_scale_actor_frame_handlers`. The f08 selector dispatches the actor. Named slots include [0] Stg_eighth_scale_actor_init, [1] Stg_floater_mode_step, [2] St0e_defer_record_10C_free_5B40.
+- `Stg_floater_mode_step` uses `St0e_floater_mode_handlers`. The f09 selector dispatches the actor. Named slots include [0] Stg_floater_rise_and_bob, [1] Stg_floater_clear_flag_02, [2] Stg_move_hit_step, [3] Stg_floater_hop_to_floor.
+- `Stg_hoverer_step` uses `St0e_hoverer_mode_handlers`. The f09 selector dispatches the actor. Named slots include [0] Stg_hoverer_idle, [1] Stg_hoverer_chase_player, [2] Stg_hoverer_spin_then_release.
+- `Stg_hoverer_run` uses `St0e_hoverer_handlers`. The f08 selector dispatches the actor. Named slots include [0] Stg_hoverer_init, [1] Stg_hoverer_step, [2] St0e_defer_record_10C_free_764C.
+- `St0e_spinning_object_handlers`: `St0e_dispatch_spinning_object` at `src/ovl/st0e/text_80109094.c:359`. The f08 selector dispatches to [0] Stg_spin_object_init, [1] Stg_spin_object_turn_step, [2] Stg_spin_object_release.
+- `St0e_entry_object_handlers`: `St0e_dispatch_entry_object` at `src/ovl/st0e/text_80109094.c:459`. The f08 selector dispatches to [0] Stg_init_entry_object, [1] Stg_entry_object_step, [2] St0e_defer_classE0_free_A284.
+- `St0e_burst_object_handlers`: `St0e_dispatch_burst_object` at `src/ovl/st0e/text_80109094.c:920`. The f08 selector dispatches to [0] Stg_burst_object_init, [1] Stg_dispatch_held_burst_phase, [2] St0e_defer_classE0_free_AD84.
 - `St0e_eighth_scale_actor_handlers`: `St0e_dispatch_eighth_scale_actor` at `src/ovl/st0e/text_80109094.c:1454`. The f08 selector dispatches to [0] St0e_init_eighth_scale_actor, [1] St0e_step_eighth_scale_actor, [2] St0e_defer_classE0_free_BE04.
 - `St0e_eighth_scale_actor_mode_handlers`: `St0e_step_eighth_scale_actor` at `src/ovl/st0e/text_80109094.c:1503`. The f09 selector dispatches to [0] Stg_step_cardon_flagged_colour_pulse, [1] St0e_reset_when_flag_clear.
-- `Stg_sparks_handlers`: `St0e_dispatch_sparks` at `src/ovl/st0e/text_80109094.c:2574`. The f08 selector dispatches to [0] Stg_fx_sparks_init, [1] Stg_fx_sparks_update, [2] St0e_defer_record_48_free_E2B4.
-- `Stg_vram_strip_scroll_handlers`: `St0e_dispatch_vram_strip_scroll` at `src/ovl/st0e/text_80109094.c:2691`. The f08 selector dispatches to [0] Stg_vram_strip_scroll_init, [1] Stg_vram_strip_scroll.
+- `St0e_sparks_handlers`: `St0e_dispatch_sparks` at `src/ovl/st0e/text_80109094.c:2574`. The f08 selector dispatches to [0] Stg_fx_sparks_init, [1] Stg_fx_sparks_update, [2] St0e_defer_record_48_free_E2B4.
+- `St0e_vram_strip_scroll_handlers`: `St0e_dispatch_vram_strip_scroll` at `src/ovl/st0e/text_80109094.c:2691`. The f08 selector dispatches to [0] Stg_vram_strip_scroll_init, [1] Stg_vram_strip_scroll.
 - `St0e_zone_prompt_handlers`: `St0e_dispatch_zone_prompt` at `src/ovl/st0e/text_80109094.c:2754`. The f08 selector dispatches to [0] St0e_init_prompt_zone_trigger, [1] St0e_dispatch_zone_prompt_phase, [2] St0e_defer_record_24_free_E880.
-- `Stg_leaper_handlers`: `St0e_dispatch_leaper` at `src/ovl/st0e/text_8010148C.c:2526`. The f08 selector dispatches to [0] Stg_leaper_init, [1] Stg_leaper_frame_update, [2] St0e_defer_record_10C_free_6E34.
+- `St0e_leaper_handlers`: `St0e_dispatch_leaper` at `src/ovl/st0e/text_8010148C.c:2526`. The f08 selector dispatches to [0] Stg_leaper_init, [1] Stg_leaper_frame_update, [2] St0e_defer_record_10C_free_6E34.
 - `St0e_tilting_object_handlers`: `St0e_step_and_build_rotation` at `src/ovl/st0e/text_8010148C.c:3657`. The f08 selector dispatches to [0] St0e_init_tilting_object, [1] St0e_dispatch_mode_saving_rotation, [2] St0e_defer_classE0_free_857C.
 - `St0e_tilting_object_mode_handlers`: `St0e_dispatch_mode_saving_rotation` at `src/ovl/st0e/text_8010148C.c:3688`. The f09 selector dispatches to [0] St0e_wait_player_ahead_and_set_tile, [1] St0e_step_tilt_z_to_C00, [2] St0e_idle_tile_tilt_2.
 - `St0e_cardon_burst_actor_handlers`: `St0e_dispatch_cardon_burst_actor` at `src/ovl/st0e/text_8010148C.c:3749`. The f08 selector dispatches to [0] St0e_init_cardon_burst_actor, [1] Stg_step_cardon_burst_actor, [2] St0e_defer_record_10C_free_8C94.
-- `Stg_watch_handlers`: `St0e_dispatch_watch` at `src/ovl/st0e/text_8010148C.c:4036`. The f08 selector dispatches to [0] Stg_watch_init, [1] Stg_watch_update, [2] Stg_watch_spawn_list.
+- `St0e_watch_handlers`: `St0e_dispatch_watch` at `src/ovl/st0e/text_8010148C.c:4036`. The f08 selector dispatches to [0] Stg_watch_init, [1] Stg_watch_update, [2] Stg_watch_spawn_list.
+
+## m7-namepass12fix1 r1
+
+Unit-prefix 13 family data names for the shared PC symbol set. Function names and body forms are preserved.
+- `0x80110294`: `St0e_actor_slot_handlers` mirrors `Stg_actor_slot_handlers` (family).
+- `0x80110648`: `St0e_burst_object_handlers` mirrors `Stg_burst_object_handlers` (family).
+- `0x801103CC`: `St0e_eighth_scale_actor_frame_handlers` mirrors `Stg_eighth_scale_actor_frame_handlers` (family).
+- `0x80110624`: `St0e_entry_object_handlers` mirrors `Stg_entry_object_handlers` (family).
+- `0x801103D8`: `St0e_floater_mode_handlers` mirrors `Stg_floater_mode_handlers` (family).
+- `0x80110498`: `St0e_hoverer_handlers` mirrors `Stg_hoverer_handlers` (family).
+- `0x8011048C`: `St0e_hoverer_mode_handlers` mirrors `Stg_hoverer_mode_handlers` (family).
+- `0x8011029C`: `St0e_interactive_object_handlers` mirrors `Stg_interactive_object_handlers` (family).
+- `0x801103FC`: `St0e_leaper_handlers` mirrors `Stg_leaper_handlers` (family).
+- `0x80110C10`: `St0e_sparks_handlers` mirrors `Stg_sparks_handlers` (family).
+- `0x801105D4`: `St0e_spinning_object_handlers` mirrors `Stg_spinning_object_handlers` (family).
+- `0x80110C58`: `St0e_vram_strip_scroll_handlers` mirrors `Stg_vram_strip_scroll_handlers` (family).
+- `0x80110538`: `St0e_watch_handlers` mirrors `Stg_watch_handlers` (family).
