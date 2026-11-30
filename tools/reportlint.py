@@ -3087,6 +3087,12 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
     out += lane_ref_snapshots(lines, runs, in_fence)
     if tree and rbase and rtip:
         g_line = field[1] if field else next((i for i, x in enumerate(lines, 1) if re.search(r"review range", x, re.I)), 1)
+        import reportaudit
+        audit_lines = [diagnostic_cut(x) if not in_fence(i) else "" for i, x in enumerate(lines, 1)]
+        try:
+            out += reportaudit.per_commit(tree, rbase, rtip, audit_lines, brief)
+        except (ValueError, subprocess.TimeoutExpired) as error:
+            out.append(("H1", g_line, f"commit evidence could not be checked: {error}"))
         found, unchecked = range_merges(tree, rbase, rtip, g_line, brief, infos)
         out += found + rename_outs(tree, rbase, rtip, g_line)
         notes += unchecked

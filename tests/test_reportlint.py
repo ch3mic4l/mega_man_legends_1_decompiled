@@ -16,6 +16,40 @@ sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "pc"))
 import namepreflight  # noqa: E402
 import reportlint as rp  # noqa: E402
+import reportaudit as ra  # noqa: E402
+
+
+def audit_commit(tree, path, text, subject):
+    p = tree / path
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(text)
+    git(tree, "add", path)
+    git(tree, "commit", "-qm", subject)
+    return git(tree, "rev-parse", "HEAD")
+
+
+def test_audit_per_commit_rejects_combined_tree(tree):
+    base = git(tree, "rev-parse", "HEAD")
+    first = audit_commit(tree, "src/main/a.c", "int One(void) { return 1; }\n", "[sym] one")
+    tip = audit_commit(tree, "config/a.txt", "two\n", "[sym] two")
+    lines = [f"make check at {tip}: exit 0, byte-identical",
+             f"make check at {first}: not checked alone; combined tree byte-identical"]
+    found = ra.per_commit(tree, base, tip, lines, "Checks: `make check` per commit")
+    assert len(found) == 1 and first in found[0][2] and found[0][0] == "H1"
+
+
+def test_audit_per_commit_accepts_exact_shas_and_docs_only(tree):
+    base = git(tree, "rev-parse", "HEAD")
+    first = audit_commit(tree, "include/a.h", "int One(void);\n", "[sym] one")
+    tip = audit_commit(tree, "docs/a.md", "prose\n", "[docs] evidence")
+    assert not ra.per_commit(tree, base, tip, [f"make check {first[:10]}: exit 0"],
+                             "Checks: `make check` per commit")
+
+
+def test_audit_per_commit_does_not_accept_failed_exit(tree):
+    base = git(tree, "rev-parse", "HEAD")
+    tip = audit_commit(tree, "Makefile", "all:\n", "[tools] build")
+    assert ra.per_commit(tree, base, tip, [f"make check {tip}: exit 2"], "make check per commit")
 
 BRIEF = """# Task m7-x
 **Time box:** 4 h. Keep going.
