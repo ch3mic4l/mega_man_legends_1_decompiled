@@ -397,15 +397,15 @@ void St05_step_scene_actor_vertical_coast(StgRec *arg0, StgRec *arg1, StgCnt *ar
 void St05_init_mode_actor_anim_9(StgRec *arg0);
 void func_80110A00(StgRec *arg0);
 void St05_defer_class40_free_0B78(StgRec *arg0);
-extern u32 D_80131364[];
+extern u32 Stg_actor_slot_handlers[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_actor_slot_run(ObjHdr *h);
 void Stg_set_slot2_flag(u8 *arg0, u8 arg1);
 void Stg_set_slot01_flags(u8 *arg0, u8 arg1);
-extern u32 D_8013136C[];
+extern u32 Stg_npc_rise_away_handlers[];
 void Stg_npc_rise_away_run(StgRec *arg0);
 void St05_free_actor_and_companion(StgRec *arg0);
-extern u32 D_801313F8[];
+extern u32 Stg_paired_actor_mode_handlers[];
 #ifdef NON_MATCHING
 extern u32 D_80138078, D_80138080, D_80138020;
 extern u32 D_80138028[], D_801380A0[], D_801380B8[];
@@ -483,7 +483,7 @@ void Stg_update_paired_actor(StgRec *obj) {
     if (func_8003648C(ctrl->query, (u8 *)obj)) ctrl->flags |= 0x10;
     else ctrl->flags &= ~0x10;
     if (ctrl->flags & 2) St05_paired_actor_take_hit(obj);
-    PS1_FN(StgFn, D_801313F8[obj->f09])(obj);
+    PS1_FN(StgFn, Stg_paired_actor_mode_handlers[obj->f09])(obj);
     if (ctrl->flags & 1) {
         switch (obj->f09) {
         case 1: obj->f09 = D_801317C8[obj->f03]; break;
@@ -511,7 +511,7 @@ void Stg_update_paired_actor(StgRec *obj) {
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", Stg_update_paired_actor);
 #endif
 
-/* Sub-record at +0x308 (flags halfword first). Mask 0x10 of f308 is set when func_8003648C(rec + 0x32C, rec) != 0, else cleared. When f308 & 2: St05_paired_actor_take_hit(rec). Calls D_801313F8[f09]. When f308 & 1: f09 = 0, state halfword = 0,
+/* Sub-record at +0x308 (flags halfword first). Mask 0x10 of f308 is set when func_8003648C(rec + 0x32C, rec) != 0, else cleared. When f308 & 2: St05_paired_actor_take_hit(rec). Calls Stg_paired_actor_mode_handlers[f09]. When f308 & 1: f09 = 0, state halfword = 0,
  * that bit cleared. Then the halfword at +0x312 counts down to 0 and so does the one at +0x35A. */
 void Stg_step_paired_actor_state_a(StgRec *rec) {
     s16 block_timer;
@@ -530,7 +530,7 @@ void Stg_step_paired_actor_state_a(StgRec *rec) {
     if (*(u16 *)state_block & 2) { /* PS1-layout */
         St05_paired_actor_take_hit(rec);
     }
-    PS1_FN(StgFn, D_801313F8[rec->f09])(rec);
+    PS1_FN(StgFn, Stg_paired_actor_mode_handlers[rec->f09])(rec);
     if (*(u16 *)state_block & 1) { /* PS1-layout */
         rec->f09 = 0;
         STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
@@ -547,7 +547,7 @@ void Stg_step_paired_actor_state_a(StgRec *rec) {
 }
 
 
-/* As Stg_step_paired_actor_state_a (sub-record at +0x308, D_801313F8[f09]) but calls St05_paired_actor_take_counted_hit(rec) when f308 & 2. */
+/* As Stg_step_paired_actor_state_a (sub-record at +0x308, Stg_paired_actor_mode_handlers[f09]) but calls St05_paired_actor_take_counted_hit(rec) when f308 & 2. */
 void Stg_step_paired_actor_state_b(StgRec *rec) {
     s16 block_timer;
     s16 record_timer; /* NEEDED (formlint): as s32, 11 differing lines, size 252 -> 248 B */
@@ -565,7 +565,7 @@ void Stg_step_paired_actor_state_b(StgRec *rec) {
     if (*(u16 *)state_block & 2) { /* PS1-layout */
         St05_paired_actor_take_counted_hit(rec);
     }
-    PS1_FN(StgFn, D_801313F8[rec->f09])(rec);
+    PS1_FN(StgFn, Stg_paired_actor_mode_handlers[rec->f09])(rec);
     if (*(u16 *)state_block & 1) { /* PS1-layout */
         rec->f09 = 0;
         STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
@@ -627,7 +627,7 @@ void St05_step_paired_actor_wait_60_frames(StgRec *obj) {
 
 extern u32 D_80131424[];
 
-/* Slot 1 of the f09 table D_801313F8 (run by Stg_update_paired_actor): state = f03, then runs the route step D_80131424[f03]
+/* Slot 1 of the f09 table Stg_paired_actor_mode_handlers (run by Stg_update_paired_actor): state = f03, then runs the route step D_80131424[f03]
  * (St05_step_route_walk_and_swap, St05_step_route_walk, St05_step_route_walk_with_range_gate).
  * Copy: St05_set_state_and_dispatch_f03_b (slot 2, table D_80131430). */
 void St05_set_state_and_dispatch_f03(StgRec *obj) {
@@ -640,7 +640,7 @@ void St05_set_state_and_dispatch_f03(StgRec *obj) {
 
 extern u32 D_80131430[];
 
-/* Slot 2 of the f09 table D_801313F8: state = f03, then runs the route step D_80131430[f03]
+/* Slot 2 of the f09 table Stg_paired_actor_mode_handlers: state = f03, then runs the route step D_80131430[f03]
  * (St05_step_route_walk_and_retreat_0, an empty slot 1, St05_step_route_walk_and_retreat_2).
  * The same code as St05_set_state_and_dispatch_f03 with its own table. */
 void St05_set_state_and_dispatch_f03_b(StgRec *obj) {
@@ -783,7 +783,7 @@ chase:
     }
 }
 
-/* Mode 5 of D_801313F8 (the modes of St05_step_chase_approach / St05_step_chase_retreat): a timed wait between moves.
+/* Mode 5 of Stg_paired_actor_mode_handlers (the modes of St05_step_chase_approach / St05_step_chase_retreat): a timed wait between moves.
  * State step: on entry (state 0) it arms the timer and the half angle from the per-kind table; then counts the timer down
  * and, when it runs out, sets flag bit 0 and moves to mode 4. */
 void St05_step_chase_timed_wait(StgRec *obj) {
@@ -1545,7 +1545,7 @@ s16 St05_select_adjacent_route_exit(StgRec *actor) {
     return direction;
 }
 
-/* The hit reaction of the paired actors (the objects whose state table is D_801313F8: called by Stg_update_paired_actor and Stg_step_paired_actor_state_a while bit 1 of the
+/* The hit reaction of the paired actors (the objects whose state table is Stg_paired_actor_mode_handlers: called by Stg_update_paired_actor and Stg_step_paired_actor_state_a while bit 1 of the
  * sub-record +0x308's flags is set). The word at +0x31C is the hit it took: the low
  * 24 bits are the damage, bits 27 to 29 say the hit was one that hurts (else only the sound 0xA3 plays). A hurting hit sets bit 0 of the byte +0xF of the companion object (+0x33C);
  * the object's life +0x6E (the old value kept in +0xB2) is reduced by the damage, and when it is used up and the companion's byte +0xE has not bit 7 the object is done for: sound
@@ -1586,7 +1586,7 @@ extern u32 D_80138020;
 extern u8 D_801317CC[];
 extern s32 D_801317D0[];
 void Hud_row_take(u8 *, s32, s32, s32, s32);
-/* The paired actors' hit reaction with a damage counter at +0x35C (the sibling of St05_paired_actor_take_hit, called by Stg_step_paired_actor_state_b, which runs the same state table D_801313F8, while bit 1 of the sub-record's
+/* The paired actors' hit reaction with a damage counter at +0x35C (the sibling of St05_paired_actor_take_hit, called by Stg_step_paired_actor_state_b, which runs the same state table Stg_paired_actor_mode_handlers, while bit 1 of the sub-record's
  * flags is set). The word at +0x31C is the hit it took: the low 24 bits are the damage, bits 27 to 29 say the hit hurts (else only the sound 0xA3 plays). A hurting hit sets bit 0 of the byte +0xF of
  * the companion object (+0x33C) and takes the damage off the counter +0x35C; while the counter is above 0, or the companion's byte +0xE has bit 7, the sound is 0xA0. When it is used up the sound is
  * 0xA2, scene flag 0x605 is set and, if flag 0x610 was not set, the request (4, 5) of func_80053A08 is made, flag 0x610 is set and the globals D_80138078, D_80138080 and D_80138020 are set

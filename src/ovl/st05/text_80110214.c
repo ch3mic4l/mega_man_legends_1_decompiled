@@ -731,10 +731,10 @@ void St05_defer_class40_free_0B78(StgRec *rec) {
     Pool_defer_class40_free((u8 *)rec);
 }
 
-extern u32 D_80131364[];
+extern u32 Stg_actor_slot_handlers[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 
-/* Saves pos2, fix2 and rot2; calls D_80131364[f03](rec, f28); if f00 & 2, func_8002C8CC(rec, 0xC, 0x200, 0).
+/* Saves pos2, fix2 and rot2; calls Stg_actor_slot_handlers[f03](rec, f28); if f00 & 2, func_8002C8CC(rec, 0xC, 0x200, 0).
  * Entry of the kind table D_8012D944: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
 void Stg_actor_slot_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
@@ -747,7 +747,7 @@ void Stg_actor_slot_run(ObjHdr *h) {
     context_address = obj->f28;
     ((StgMove *)obj)->fix2.w = context_address;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    PS1_FN(StgFn2, D_80131364[obj->f03])(obj, PS1_P(s32, context_address));
+    PS1_FN(StgFn2, Stg_actor_slot_handlers[obj->f03])(obj, PS1_P(s32, context_address));
     if (obj->f00 & 2) {
         func_8002C8CC((u8 *)obj, 0xC, 0x200, 0);
     }

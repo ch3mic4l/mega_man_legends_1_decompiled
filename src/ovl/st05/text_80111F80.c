@@ -402,17 +402,17 @@ void St05_step_scene_actor_vertical_coast(StgRec *arg0, StgRec *arg1, StgCnt *ar
 void St05_init_mode_actor_anim_9(StgRec *arg0);
 void func_80110A00(StgRec *arg0);
 void St05_defer_class40_free_0B78(StgRec *arg0);
-extern u32 D_80131364[];
+extern u32 Stg_actor_slot_handlers[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_actor_slot_run(ObjHdr *h);
 void Stg_set_slot2_flag(u8 *arg0, u8 arg1);
 void Stg_set_slot01_flags(u8 *arg0, u8 arg1);
-extern u32 D_8013136C[];
+extern u32 Stg_npc_rise_away_handlers[];
 void Stg_npc_rise_away_run(StgRec *arg0);
 extern u32 D_80131398[];
 extern u32 D_80138078;
 extern u32 D_80138080;
-/* Entry 1 of the mode table D_80131380 (the same step as St05_step_attack_mode_reset, with a hand-over of the sub-state at the end): the flags bit 8 of the sub-record at +0x328 is set when Chase_step_toward_player_with_yaw
+/* Entry 1 of the mode table Stg_actor_and_companion_handlers (the same step as St05_step_attack_mode_reset, with a hand-over of the sub-state at the end): the flags bit 8 of the sub-record at +0x328 is set when Chase_step_toward_player_with_yaw
  * (the block at +0x34C, the object, the heading +0x56) says so and cleared otherwise, and the sub-state routine D_80131398[f09] runs. When it left bit 0 of the flags set, the next sub-state is
  * chosen from the one just done: sub-states 0, 6 and 8 (7 first sets D_80138078 = 0 and D_80138080 = 0xF0) go to 6 when bit 0 of the byte +0xE, bit 8 of the flags or bit 0 of the byte +0xF is
  * set (that bit 0 of +0xF is then cleared), else back to 0; 1 and 3 go to 3 under the same condition (bit 0 of +0xF cleared), else to 1; any other sub-state keeps its number. The halfword
@@ -468,7 +468,7 @@ void St05_step_chase_mode(StgRec *obj) {
 }
 
 /* The attack mode of the chasing object: it runs the sub-state (throw, shoot, tracking fire, ...) and goes back to sub-state 1
- * when one is done. Entry 5 of the mode table D_80131380 (the mode of the objects whose table entry has bit 2 in its byte +0xF): the step of the sub-record at +0x328 by sub-state. It sets bit 8 of the
+ * when one is done. Entry 5 of the mode table Stg_actor_and_companion_handlers (the mode of the objects whose table entry has bit 2 in its byte +0xF): the step of the sub-record at +0x328 by sub-state. It sets bit 8 of the
  * sub-record's flags when Chase_step_toward_player_with_yaw (the block at +0x34C, the object, the heading +0x56) says so and clears it otherwise, runs the sub-state routine D_80131398[f09], and when the
  * routine left bit 0 of the flags set it goes back to sub-state 1 (halfword +0xA cleared, bit 0 cleared). The two counters at sub-record +0xA and +0x38 count down to 0. */
 void St05_step_attack_mode_reset(StgRec *obj) {
@@ -493,7 +493,7 @@ void St05_step_attack_mode_reset(StgRec *obj) {
     }
 }
 
-/* St05_free_actor_and_companion, mode 2 of the stage object's mode table D_80131380: gives the object's pool slot back and then the slot of the object linked at +0x36C. The link is 0 when the allocation
+/* St05_free_actor_and_companion, mode 2 of the stage object's mode table Stg_actor_and_companion_handlers: gives the object's pool slot back and then the slot of the object linked at +0x36C. The link is 0 when the allocation
  * of that companion failed (the pool was full); the original then still runs func_80031824 on address 0 (PS1_P_LOW, as the companion update in Stg_update_actor_and_companion does). */
 void St05_free_actor_and_companion(StgRec *obj) {
     func_80031824((u8 *)obj);
@@ -1082,11 +1082,11 @@ typedef struct {
     u32 f54;        /* 0x54 */
 } St05Rec308;
 PS1_LAYOUT(St05Rec308, 0x58);
-extern u32 D_801313DC[];
+extern u32 St05_paired_actor_frame_handlers[];
 s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
 
 /* Entry 0 of the dispatch table D_8012D960: the per-frame step of a stage object with a sub-record at +0x308 (the twin of Stg_roamer_frame for the +0x348 kind). It runs
- * the object's mode routine D_801313DC[f08] (also once ahead of the first frame, when the mode is 0), copies the position pairs (+0x14 -> +0x2C, +0x1C.. -> +0x34..,
+ * the object's mode routine St05_paired_actor_frame_handlers[f08] (also once ahead of the first frame, when the mode is 0), copies the position pairs (+0x14 -> +0x2C, +0x1C.. -> +0x34..,
  * +0x54 -> +0x5C) as the "previous frame" values, sets f15E to 0x4210 and f30A to a random number, then animates (Actor_anim_select_no_yaw_pose when the animation byte
  * fAC changed, else Actor_anim_step_pose), turns the angle at +0x4E of the sub-record by a quarter of the turn rate f44 (negated when bit 8 of the sub-record's flags is set),
  * and publishes that angle (and its double) in the scratchpad words 0x138 / 0x148 for the draw. Bit 1 of f00 starts an effect (func_8002C8CC); bit 0 with bit 3 of
@@ -1097,7 +1097,7 @@ void St05_step_paired_actor_frame(ObjHdr *h) {
     St05Rec308 *sub;
 
     if (obj->f08 == 0) {
-        PS1_FN(StgFn, D_801313DC[0])(obj);
+        PS1_FN(StgFn, St05_paired_actor_frame_handlers[0])(obj);
     }
     obj->fAD = obj->fAC;
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
@@ -1105,7 +1105,7 @@ void St05_step_paired_actor_frame(ObjHdr *h) {
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     obj->f15E = 0x4210;
     obj->f30A = rand();
-    PS1_FN(StgFn, D_801313DC[obj->f08])(obj);
+    PS1_FN(StgFn, St05_paired_actor_frame_handlers[obj->f08])(obj);
     sub = (St05Rec308 *)((u8 *)obj + 0x308); /* PS1-layout */
     if (obj->fAD != *(u8 *)&obj->fAC) {
         Actor_anim_select_no_yaw_pose((u8 *)obj, *(u8 *)&obj->fAC, *(s8 *)&obj->f350); /* PS1-layout */
