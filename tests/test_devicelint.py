@@ -2421,3 +2421,19 @@ def test_a_printed_finding_ends_with_its_fix_hint():
 def test_the_rules_table_shows_the_fix_hint():
     rc, out, _ = run("--rules")
     assert rc == 0 and out.count("    clear:   ") == len(devicelint.RULES)
+
+
+@pytest.mark.parametrize("braced", [False, True])
+def test_lintcarry1_d17_braceless_case_if_else(braced):
+    then, otherwise = "w = 1;", "w = 2;"
+    if braced:
+        then, otherwise = "{ " + then + " }", "{ " + otherwise + " }"
+    body = ("s16 w; switch (a->f00) { case 1: "
+            "if (a->f04 && a->f00) " + then + " else " + otherwise + "\n" + SPLIT_READ + " break; }")
+    assert d17(body) == []
+
+
+def test_lintcarry1_d17_conditional_assignment_in_braceless_arm_stays_unset():
+    body = ("s16 w; switch (a->f00) { case 1: "
+            "if (a->f04 && a->f00) a->f04 && (w = 1); else w = 2;\n" + SPLIT_READ + " break; }")
+    assert any("`w`" in h[3] for h in d17(body))

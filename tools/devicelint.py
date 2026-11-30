@@ -2849,6 +2849,9 @@ class _Flow:
             elif name in seen or not all(self.proven(s, g, seen | {name}) for g, n in self.gotos if n == name):
                 return False                        # a goto that may run without the set lands between it and the use
         start = max(self.body.rfind(c, 0, s) for c in ";{}")
+        # A control header is a separate full expression, including for an unbraced arm.
+        # Its &&/||/? cannot make the arm's assignment conditional within that arm.
+        start = max([start] + [a - 1 for a, b in self.regions if a <= s < b])
         return not re.search(r"&&|\|\||\?", self.body[start + 1:s])
 
     def proven_any(self, sets, r):
