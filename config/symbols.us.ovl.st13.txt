@@ -395,3 +395,4 @@ Stg_near_mode7_step_handlers = 0x80118420;
 Stg_near_mode8_step_handlers = 0x80118434;
 Stg_actor_slot_handlers = 0x80118440;
 Stg_interactive_object_handlers = 0x80118448;
+Stg_walker_handlers = 0x80118590;

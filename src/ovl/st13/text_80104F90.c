@@ -6477,15 +6477,15 @@ s8 Stg_ground_obj_take_push_hit(StgRec *rec) {
     return result;
 }
 
-extern u32 D_80118590[];
+extern u32 Stg_walker_handlers[];
 
-/* Per-frame step of a stage object of this overlay (mode table D_80118590): copies the position, fixed-point position and rotation to their
- * "previous" slots, remembers the animation number (fAC into fAD), runs the mode handler D_80118590[mode] (byte +8), then ticks the animation
+/* Per-frame step of a stage object of this overlay (mode table Stg_walker_handlers): copies the position, fixed-point position and rotation to their
+ * "previous" slots, remembers the animation number (fAC into fAD), runs the mode handler Stg_walker_handlers[mode] (byte +8), then ticks the animation
  * (func_80032488) once the byte +0xB is nonzero (the first frame only sets it to 1). With bit 1 of the flag byte set it queues a record for
  * the draw pass (func_8002C8CC, 0x30, 0x200); except in mode 7 it queues a hit test (func_80051B68); in mode 1 it copies the position to +0x35C and lowers
  * the second halfword of that copy (+0x35E) by 0x1E. The word at +0x354 is cleared last. `ext` is the group at +0x348. The object is not known, so the function
  * keeps its address name.
- * The walker's per-frame wrapper (the one entry of its kind table): runs its eight-entry state table D_80118590 (slot 0 Stg_walker_init, slot 1 Stg_walker_step, slot 4 Stg_intro_step). */
+ * The walker's per-frame wrapper (the one entry of its kind table): runs its eight-entry state table Stg_walker_handlers (slot 0 Stg_walker_init, slot 1 Stg_walker_step, slot 4 Stg_intro_step). */
 void Stg_walker_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h; /* table handler type */
     u8 *ext;
@@ -6494,7 +6494,7 @@ void Stg_walker_run(ObjHdr *h) {
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     obj->fAD = obj->fAC;
-    PS1_FN(StgFn, D_80118590[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_walker_handlers[obj->f08])(obj);
     ext = (u8 *)obj + 0x348; /* PS1-layout */
     if (obj->f0B != 0) {
         func_80032488(obj);
@@ -6525,7 +6525,7 @@ extern u16 D_801185C8[];
  * 0x7FFFFFFF. Then by f03: 1 gives func_800322A8(r, 3, 0) and f08 = 3; 2 gives func_800322A8(r, 2,
  * 0), f08 = 7 and mask 0x02 cleared in f00; any other value gives func_800322A8(r, 1, 0) and f08 =
  * 1.
- * Slot 0 of the walking object's two-entry handler table D_80118590. */
+ * Slot 0 of the walking object's two-entry handler table Stg_walker_handlers. */
 void Stg_walker_init(StgRec *rec) {
     u32 col;
     s32 y;
