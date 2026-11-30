@@ -1017,8 +1017,7 @@ extern u8 D_8011C190[], D_8011C1E4[], D_8011C1F0[];
  * (3: z below the row's, 5 or kind 1: z above, other: none), halfwords +2 (x) and +4 (z). The player's x and z are D_800B51C4/C8. */
 typedef struct { u8 kind, direction; s16 x, z; } StgTriggerRow;
 STATIC_ASSERT(sizeof(StgTriggerRow)==6, stgtriggerrow_size);
-#ifdef NON_MATCHING
-/* Keep the plain-index repair FUNCTIONAL before its fresh, measured promotion. */
+/* FAKEMATCH(F1): isolate the player load in each reversed comparison (ruling 2026-11-18). */
 s32 Stg_lake_trigger_row_reached(StgRec *rec, s32 table_index) {
     const StgTriggerRow *row;
     s32 ready = 0;
@@ -1067,9 +1066,6 @@ found:
 done:
     return ready;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", Stg_lake_trigger_row_reached);
-#endif
 
 u8 *Pool_take_class20_actor(void);
 extern u8 D_8011C314[];
