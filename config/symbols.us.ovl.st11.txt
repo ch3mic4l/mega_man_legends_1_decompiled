@@ -177,3 +177,4 @@ Stg_near_mode6_step_handlers = 0x8010A3BC;
 Stg_near_mode7_step_handlers = 0x8010A3D4;
 Stg_near_mode8_step_handlers = 0x8010A3E8;
 Stg_actor_slot_handlers = 0x8010A3F4;
+Stg_vram_strip_scroll_handlers = 0x8010E26C;

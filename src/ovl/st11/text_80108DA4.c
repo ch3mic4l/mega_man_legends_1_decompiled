@@ -252,15 +252,15 @@ void Stg_hold_marker_cycle_sprite_u(StgFx *fx) {
     fx->f22 = t & 0x60;
 }
 
-extern u32 D_8010E26C[];
+extern u32 Stg_vram_strip_scroll_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8010E26C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table Stg_vram_strip_scroll_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St11_dispatch_vram_strip_scroll(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_8010E26C[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_vram_strip_scroll_handlers[obj->f08])(obj);
 }
 
-/* Slot 0 of the VRAM strip scroller's state table D_8010E26C (slot 1 Stg_vram_strip_scroll): f09 = 0; state = 0; f0B = 0; f08++. */
+/* Slot 0 of the VRAM strip scroller's state table Stg_vram_strip_scroll_handlers (slot 1 Stg_vram_strip_scroll): f09 = 0; state = 0; f0B = 0; f08++. */
 void Stg_vram_strip_scroll_init(StgRec *obj) {
     obj->f09 = 0;
     obj->state = 0;
@@ -281,7 +281,7 @@ extern St11ScrollRow D_8010E230[];
 extern u32 D_80098934[];
 
 /* Texture scroll step: copy of st09 Stg_vram_strip_scroll (see there); functest st14_Stg_vram_strip_scroll runs all four.
- * Slot 1 of the scroll record's two-entry table D_8010E26C: scrolls two VRAM texture strips by its phase while the row's scene flag is set. */
+ * Slot 1 of the scroll record's two-entry table Stg_vram_strip_scroll_handlers: scrolls two VRAM texture strips by its phase while the row's scene flag is set. */
 void Stg_vram_strip_scroll(StgRec *rec) {
     s32 row_index = rec->f03;
     s32 phase = rec->state;
