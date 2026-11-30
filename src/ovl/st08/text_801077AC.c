@@ -778,11 +778,11 @@ void Stg_actor_run_state_queue_shadow(ObjHdr *h) {
     }
 }
 
-extern u32 D_80113B48[];
+extern u32 Stg_walker_handlers[];
 
 /* An outer handler (ObjCall): the record is viewed in place from the ObjHdr parameter. */
 /* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): saves the previous position, fixed-point
- * position and rotation, copies fAC to fAD, runs the state handler D_80113B48[f08]; the first frame only sets f0B to 1, later
+ * position and rotation, copies fAC to fAD, runs the state handler Stg_walker_handlers[f08]; the first frame only sets f0B to 1, later
  * frames call func_80032488; calls func_8002C8CC with 0x30 when mask 2 of f00 is set and func_80051B68 (2, -1, 0) unless f08 is 7.
  * In state 1 it copies the position into the tail at +0x348 (+0x14) and lowers its y by 0x1E; the tail word +0xC is cleared
  * every frame.
@@ -795,7 +795,7 @@ void Stg_walker_run(ObjHdr *obj) {
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     ((StgRec *)obj)->fAD = ((StgRec *)obj)->fAC;
-    PS1_FN(StgFn, D_80113B48[((StgRec *)obj)->f08])((StgRec *)obj);
+    PS1_FN(StgFn, Stg_walker_handlers[((StgRec *)obj)->f08])((StgRec *)obj);
     frame_count = ((StgRec *)obj)->f0B;
     sub = (StgSubTail *)((u8 *)obj + 0x348); /* PS1-layout */
     if (frame_count != 0) {
@@ -825,7 +825,7 @@ extern u8 D_80113B68[];
  * position copy at +0x36C and clears the motion halfwords and state bytes; then by the kind byte +3 (0 or any other value, 1, 2) it starts the animation 1, 3 or 2 and
  * sets the state f08 to 1, 3 or 7 (kind 2 also drops flag 2). The table meanings are not decoded.
  * The same function as st12's Stg_walker_init (identical asm: tools/families.py).
- * Slot 0 of the walking object's two-entry handler table D_80113B48. */
+ * Slot 0 of the walking object's two-entry handler table Stg_walker_handlers. */
 void Stg_walker_init(StgRec *rec) {
     s32 size;
 
@@ -899,7 +899,7 @@ s32 func_8004B414(u8 *);
  * f0D * 4, else it steers by the heading step f66 and, only when f46 is 0, at countdown 0 draws a short new one (1..32) and goes to 2, else counts the countdown down; 2 stops
  * the animation and goes to 3 once it has ended (fA7 < 0) and in every case falls into 3, which counts the countdown down and returns to 0 at 0; 10 turns toward sub->target and goes to 11 when the turn is done; 11 and 15
  * keep walking while the countdown runs; 20 turns toward the heading sub->heading and goes to 1.
- * Slot 1 of the walking object's two-entry handler table D_80113B48. */
+ * Slot 1 of the walking object's two-entry handler table Stg_walker_handlers. */
 void Stg_walker_step(StgRec *obj) {
     StgSteerSub *sub = (StgSteerSub *)((u8 *)obj + 0x348); /* PS1-layout */
     s32 turn;
@@ -1365,13 +1365,13 @@ s32 Stg_walker_check_player_behind(StgRec *r) {
     return 1;
 }
 
-extern u32 D_80113FC4[];
+extern u32 Stg_track_actor_handlers[];
 
-/* Dispatch by f08 through D_80113FC4.
+/* Dispatch by f08 through Stg_track_actor_handlers.
  * The handlers initialize the track actor, advance it along its route and defer release. */
 void Stg_dispatch_track_actor_state(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80113FC4[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_track_actor_handlers[obj->f08])(obj);
 }
 
 #define ST06_ENT(r) PS1_P(u8, (r)->f0D * 8 + (r)->fD0) /* PS1-layout: 8-byte table entries */
@@ -1478,7 +1478,7 @@ void St08_defer_record_10C_free_9B1C(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
-/* Slot 3 of the track actor table D_80113FC4 returns without updating the record. */
+/* Slot 3 of the track actor table Stg_track_actor_handlers returns without updating the record. */
 void Stg_idle_track_actor_3(StgRec *r) {}
 
 void Stg_cell_select_next(StgRec *);
