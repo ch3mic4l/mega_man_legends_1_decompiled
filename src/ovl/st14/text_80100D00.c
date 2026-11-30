@@ -14,24 +14,24 @@ void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
 void func_80031988(u8 *arg0);
 void Pool_defer_classE0_free(u8 *arg0);
-extern u8 D_801144F4[];
-extern u8 D_80114634[];
-extern u8 D_80114694[];
+extern u8 Stg_pool_20_handler_rows[];
+extern u8 Stg_pool_40_handler_rows[];
+extern u8 Stg_pool_60_handlers[];
 extern u8 D_80114754[];
-extern u8 D_801147D4[];
-extern u8 D_8011485C[];
+extern u8 Stg_pool_C0_handlers[];
+extern u8 Stg_pool_E0_handlers[];
 void Stg_install_kind_handlers(void);
 extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
-extern u32 D_80114FB8[];
+extern u32 Stg_area_handler_rows[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
 void Stg_area_start_transition_0_on_flag_7B0_1(StgRec *arg0);
 void Stg_area_start_transition_0_on_flag_7B0_2(StgRec *arg0);
-extern u32 D_80115088[];
+extern u32 St14_scene_25_phases[];
 void Stg_dispatch_f04(StgRec *arg0);
 void St14_idle_scene_25_cue_01(StgHdlRec *h);
-extern u32 D_80115244[];
+extern u32 St14_scene_1B_phases[];
 void Stg_dispatch_f04_b(StgRec *arg0);
 void Cd_enqueue_4_id(u32 id);
 void Sound_request_mix_fade(u8);
@@ -54,7 +54,7 @@ void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 void func_8002EE90(s32 a, s32 b);
 
-/* Phase 0 (D_80115244) waits for the player and selects the first scene
+/* Phase 0 (St14_scene_1B_phases) waits for the player and selects the first scene
  * record, then queues CD data 0x2000001B. When the load and its wait finish
  * it selects the second callback record and advances to the next phase.
  * The next phase at 80100EF0 dispatches through the callback at +0xA4. */
@@ -240,10 +240,10 @@ void St14_spawn_scene_hud_actor(void) {
     }
 }
 
-extern u32 D_80115414[];
+extern u32 St14_watch_states[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80115414 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St14_watch_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St14_dispatch_watch(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80115414[obj->f08])(obj);
+    PS1_FN(StgFn, St14_watch_states[obj->f08])(obj);
 }

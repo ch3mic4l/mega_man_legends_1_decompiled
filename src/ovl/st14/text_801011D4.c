@@ -33,28 +33,28 @@ void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
 void func_80031988(u8 *arg0);
 void Pool_defer_classE0_free(u8 *arg0);
-extern u8 D_801144F4[];
-extern u8 D_80114634[];
-extern u8 D_80114694[];
+extern u8 Stg_pool_20_handler_rows[];
+extern u8 Stg_pool_40_handler_rows[];
+extern u8 Stg_pool_60_handlers[];
 extern u8 D_80114754[];
-extern u8 D_801147D4[];
-extern u8 D_8011485C[];
+extern u8 Stg_pool_C0_handlers[];
+extern u8 Stg_pool_E0_handlers[];
 void Stg_install_kind_handlers(void);
 extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
-extern u32 D_80114FB8[];
+extern u32 Stg_area_handler_rows[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
 void Stg_area_start_transition_0_on_flag_7B0_1(StgRec *arg0);
 void Stg_area_start_transition_0_on_flag_7B0_2(StgRec *arg0);
-extern u32 D_80115088[];
+extern u32 St14_scene_25_phases[];
 void Stg_dispatch_f04(StgRec *arg0);
 void St14_idle_scene_25_cue_01(StgHdlRec *h);
-extern u32 D_80115244[];
+extern u32 St14_scene_1B_phases[];
 void Stg_dispatch_f04_b(StgRec *arg0);
 void St14_idle_scene_1B_cue_01(StgHdlRec *h);
 void St14_cue_02_step_linked_actor_phases_3_4(StgHdlRec *h);
-extern u32 D_80115414[];
+extern u32 St14_watch_states[];
 void St14_dispatch_watch(ObjHdr *arg0);
 extern u32 D_80115420[];
 extern u8 D_80116260[];
@@ -407,12 +407,12 @@ void Stg_watch_spawn_list(StgRec *rec) {
     rec->f08 = 1;
 }
 
-extern u32 D_801154B0[];
+extern u32 St14_spinning_object_states[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_801154B0 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St14_spinning_object_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St14_dispatch_spinning_object(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_801154B0[obj->f08])(obj);
+    PS1_FN(StgFn, St14_spinning_object_states[obj->f08])(obj);
 }
 
 extern u32 D_801162E0[];
@@ -505,20 +505,20 @@ void Stg_spin_object_release(StgRec *rec) {
     } while (i < 7);
 }
 
-extern u32 D_801154E0[];
+extern u32 St14_entry_and_switch_subtypes[];
 
-/* Calls D_801154E0[f3](rec). */
+/* Calls St14_entry_and_switch_subtypes[f3](rec). */
 void Stg_dispatch_subtype(ObjHdr *h) {
     StgFx *fx = (StgFx *)h;
-    PS1_FN(StgFxFn, D_801154E0[fx->f3])(fx);
+    PS1_FN(StgFxFn, St14_entry_and_switch_subtypes[fx->f3])(fx);
 }
 
-extern u32 D_80115500[];
+extern u32 St14_entry_object_states[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80115500 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St14_entry_object_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St14_dispatch_entry_object(StgFx *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80115500[obj->f08])(obj);
+    PS1_FN(StgFn, St14_entry_object_states[obj->f08])(obj);
 }
 
 s32 func_80042238(u8 *);
@@ -688,11 +688,11 @@ INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", Stg_init_entry_object)
 #endif
 
 void func_80051B68(u8 *, s32, s32, u32);
-extern u32 D_8011550C[];
+extern u32 St14_entry_object_phases[];
 
-/* Calls D_8011550C[f09](rec), then func_80051B68(rec, 5, -1, 0). */
+/* Calls St14_entry_object_phases[f09](rec), then func_80051B68(rec, 5, -1, 0). */
 void Stg_entry_object_step(StgRec *rec) {
-    PS1_FN(StgFn, D_8011550C[rec->f09])(rec);
+    PS1_FN(StgFn, St14_entry_object_phases[rec->f09])(rec);
     func_80051B68((u8 *)rec, 5, -1, 0);
 }
 
@@ -703,7 +703,7 @@ void St14_defer_classE0_free_23C4(StgRec *rec) {
 
 extern u32 D_80098A58;
 s32 func_80053A08(s32, s32);
-/* Phase 0 of the entry object, a lift (D_8011550C[0], run by Stg_entry_object_step; phases 1 and 2 are
+/* Phase 0 of the entry object, a lift (St14_entry_object_phases[0], run by Stg_entry_object_step; phases 1 and 2 are
  * Stg_lift_slide_to_limit and Stg_lift_carry_player). Checks the bound player's heading against the gate heading.
  * Scene flags and the player's readiness govern the gate's use animation
  * and sounds. Some uses also save the player's position and change mode.
@@ -1001,12 +1001,12 @@ void Stg_entry_object_wait_text_start_carry(StgRec *rec) {
     }
 }
 
-extern u32 D_80115524[];
+extern u32 St14_burst_object_states[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80115524 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St14_burst_object_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St14_dispatch_burst_object(StgFx *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80115524[obj->f08])(obj);
+    PS1_FN(StgFn, St14_burst_object_states[obj->f08])(obj);
 }
 
 void Stg_dispatch_held_burst_phase(StgRec *arg0);
@@ -1036,11 +1036,11 @@ void Stg_burst_object_init(StgRec *r) {
     Stg_dispatch_held_burst_phase(r);
 }
 
-extern u32 D_80115530[];
+extern u32 St14_held_burst_phases[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80115530 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St14_held_burst_phases holds at the record's byte f09 (offset 0x09), with the record as its argument. */
 void Stg_dispatch_held_burst_phase(StgRec *obj) {
-    PS1_FN(StgFn, D_80115530[obj->f09])(obj);
+    PS1_FN(StgFn, St14_held_burst_phases[obj->f09])(obj);
 }
 
 /* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
@@ -1137,26 +1137,26 @@ void St14_call_stale_tail_at_square_offsets(StgRec *rec) {
     func_8001A050(0x114, &rec->f38);
 }
 
-extern u32 D_80115524[];
+extern u32 St14_burst_object_states[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80115524 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St14_burst_object_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St14_dispatch_burst_object_b(StgFx *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80115524[obj->f08])(obj);
+    PS1_FN(StgFn, St14_burst_object_states[obj->f08])(obj);
 }
 
-/* D_801154E0[f03], slot 3, between the burst and player-contact dispatchers. This slot returns without changing the record. */
+/* St14_entry_and_switch_subtypes[f03], slot 3, between the burst and player-contact dispatchers. This slot returns without changing the record. */
 void St14_idle_entry_and_switch_subtype_3(StgFx *unused) {}
 
-extern u32 D_80115538[];
+extern u32 St14_player_contact_states[];
 
-/* Per-frame step of an effect record (StgFx): runs the state handler D_80115538[f08], then builds the matrix at +0x18 from the
+/* Per-frame step of an effect record (StgFx): runs the state handler St14_player_contact_states[f08], then builds the matrix at +0x18 from the
  * rotation at +0x30 and scales it by 0x1000 (unit scale). */
 void Stg_player_contact_frame_update(StgFx *fx) {
     VECTOR scale;
     MATRIX *mat;
 
-    PS1_FN(StgFxFn, D_80115538[fx->f08])(fx);
+    PS1_FN(StgFxFn, St14_player_contact_states[fx->f08])(fx);
     mat = (MATRIX *)((u8 *)fx + 0x18) /* PS1-layout */;
     RotMatrixYXZ((SVECTOR *)((u8 *)fx + 0x30) /* PS1-layout */, mat);
     scale.vx = 0x1000;
@@ -1196,13 +1196,13 @@ void Stg_init_and_set_tile_node(StgFx *h) {
     }
 }
 
-extern u32 D_80115544[];
+extern u32 St14_player_contact_phases[];
 
 /* Slot 1 of the contact object's state table (run by f08): runs the sub-state by f09, starting with Stg_player_contact (0), which sets f09 to 1 on a hit.
- * Runs the state handler of a stage record: calls the function that the table D_80115544 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St14_player_contact_phases holds at the record's byte f09 (offset 0x09), with the record as its argument. */
 void Stg_player_contact_state_run(StgFx *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80115544[obj->f09])(obj);
+    PS1_FN(StgFn, St14_player_contact_phases[obj->f09])(obj);
 }
 
 s32 func_800302E4(u8 *, u8 *);
@@ -1237,7 +1237,7 @@ void Stg_player_contact(StgRec *obj) {
     }
 }
 
-/* f09 state 1 of the contact object's sub-state table (D_80115544[1]), after Stg_player_contact sets f09 = 1 on a hit:
+/* f09 state 1 of the contact object's sub-state table (St14_player_contact_phases[1]), after Stg_player_contact sets f09 = 1 on a hit:
  * each tick turns the Z angle f34 (the SVECTOR at f30 that the frame update turns into its matrix) by -0x50, kept
  * in 0..0xFFF; once it is 0xC00 or less (a quarter turn from 0) clamps it to 0xC00 and f09 = 2, the empty state. */
 void Stg_player_contact_tip_over(StgRec *rec) {
@@ -1251,7 +1251,7 @@ void Stg_player_contact_tip_over(StgRec *rec) {
     }
 }
 
-/* D_80115544[f09], slot 2, following Stg_player_contact_tip_over. This slot returns without changing the record. */
+/* St14_player_contact_phases[f09], slot 2, following Stg_player_contact_tip_over. This slot returns without changing the record. */
 void St14_idle_player_contact_phase_2(StgRec *unused) {}
 
 /* State 2 of the player-contact object's table (slot 1 Stg_player_contact_state_run): the release.
@@ -1261,20 +1261,20 @@ void Stg_player_contact_release(StgFx *h) {
     Pool_defer_classE0_free(effect_bytes);
 }
 
-/* D_801154E0[f03], slot 5, between the player-contact and hit-switch dispatchers. This slot returns without changing the record. */
+/* St14_entry_and_switch_subtypes[f03], slot 5, between the player-contact and hit-switch dispatchers. This slot returns without changing the record. */
 void St14_idle_entry_and_switch_subtype_5(StgFx *unused) {}
 
 typedef void StgU8Fn(u8 *);
-extern u32 D_80115550[];
+extern u32 St14_hit_switch_states[];
 
-/* Calls D_80115550[f08](rec). Then RotMatrixYXZ with a zero rotation vector on the matrix at +0x18, and ScaleMatrix with the vector (0x1000, f2C, 0x1000). */
+/* Calls St14_hit_switch_states[f08](rec). Then RotMatrixYXZ with a zero rotation vector on the matrix at +0x18, and ScaleMatrix with the vector (0x1000, f2C, 0x1000). */
 void Stg_hit_switch_frame_update(StgFx *h) {
     StgRec *rec = (StgRec *)h; /* PS1-layout */
     SVECTOR rot;
     VECTOR scale;
     MATRIX *m;
 
-    PS1_FN(StgU8Fn, D_80115550[rec->f08])((u8 *)rec);
+    PS1_FN(StgU8Fn, St14_hit_switch_states[rec->f08])((u8 *)rec);
     m = (MATRIX *)((u8 *)rec + 0x18) /* PS1-layout */;
     rot.vx = 0;
     rot.vy = 0;
@@ -1306,11 +1306,11 @@ void Stg_hit_switch_init(u8 *record_bytes) {
     r->f2C = 0x1000;
 }
 
-extern u32 D_8011555C[];
+extern u32 St14_hit_switch_phases[];
 
-/* Reached through D_80115550 as a u8 * handler: the record is viewed in place; a StgRec * local copy of the parameter gives 3 differing lines. */
+/* Reached through St14_hit_switch_states as a u8 * handler: the record is viewed in place; a StgRec * local copy of the parameter gives 3 differing lines. */
 /* Step of a stage object (kind not shown; r is the record): when the word at +0x48 is non-zero it sets f09 to 1, then fires
- * func_800341BC (0x3C) from the position f38 lowered by 0x28 in y and 0x80 in z, runs the state handler D_8011555C[f09] and
+ * func_800341BC (0x3C) from the position f38 lowered by 0x28 in y and 0x80 in z, runs the state handler St14_hit_switch_phases[f09] and
  * clears the word at +0x48. */
 void Stg_hit_switch_step(u8 *obj) {
     StgPos spot;
@@ -1323,7 +1323,7 @@ void Stg_hit_switch_step(u8 *obj) {
     spot.y -= 0x28;
     spot.z -= 0x80;
     func_800341BC((u8 *)&spot, 0x3C, 0, 0xC000, ((StgRec *)obj)->f01, (u8 *)flag_word, 0x04000000, 0, 0x80);
-    PS1_FN(StgFn, D_8011555C[((StgRec *)obj)->f09])((StgRec *)obj);
+    PS1_FN(StgFn, St14_hit_switch_phases[((StgRec *)obj)->f09])((StgRec *)obj);
     *flag_word = 0;
 }
 
@@ -1332,12 +1332,12 @@ void St14_defer_classE0_free_37E8(u8 *rec) {
     Pool_defer_classE0_free(rec);
 }
 
-/* D_8011555C[f09], slot 0, immediately before Stg_hit_switch_press. This slot returns without changing the record. */
+/* St14_hit_switch_phases[f09], slot 0, immediately before Stg_hit_switch_press. This slot returns without changing the record. */
 void St14_idle_hit_switch_phase_0(StgRec *unused) {}
 
 /* Set the scene flag selected by f05, playing sound 0x11E if it was clear.
  * Collapse the vertical scale and start the f09/f0B transition. */
-/* The hit switch's press state: f09 slot 1 of D_8011555C; f09 = 2 hands over to Stg_hit_switch_hold_release at once,
+/* The hit switch's press state: f09 slot 1 of St14_hit_switch_phases; f09 = 2 hands over to Stg_hit_switch_hold_release at once,
  * which counts f0B down on the later dispatches (m7-stgapply53 r1; same code as the st0e and st13 copies). */
 /* Equivalence test (kept): src/pc/functest/st14_Stg_hit_switch_press.c (the three flags, the sound only on a clear flag, the call order, the final stores). */
 /* FAKEMATCH(D7): the &rec->f2C pointer formed at entry is held across up to three calls (Sce_flag_test, func_8001A050, func_8001DA8C) to its one store (D7, refused 2026-11-02; R2 scope: exactly one call, 2026-11-11 11:25) */
@@ -1387,15 +1387,15 @@ void Stg_hit_switch_hold_release(StgRec *r) {
     }
 }
 
-extern u32 D_80115568[];
+extern u32 St14_switch_gate_states[];
 
-/* Calls D_80115568[f08](h); then rebuilds the matrix at +0x18 with RotMatrixYXZ from the rotation (0, 0x400, 0) and ScaleMatrix with (0x1000, f2C, 0x1000). */
+/* Calls St14_switch_gate_states[f08](h); then rebuilds the matrix at +0x18 with RotMatrixYXZ from the rotation (0, 0x400, 0) and ScaleMatrix with (0x1000, f2C, 0x1000). */
 void Stg_switch_gate_frame_update(StgFx *h) {
     SVECTOR rot;
     VECTOR scale;
     MATRIX *m;
 
-    PS1_FN(StgU8Fn, D_80115568[h->f08])((u8 *)h);
+    PS1_FN(StgU8Fn, St14_switch_gate_states[h->f08])((u8 *)h);
     m = (MATRIX *)((u8 *)h + 0x18) /* PS1-layout */;
     rot.vx = 0;
     rot.vy = 0x400;
@@ -1817,10 +1817,10 @@ void Stg_row_spawn_walk_all(StgRec *rec, u32 table) {
 }
 
 void Stg_spawn_pass(void);
-extern u32 D_801159C8[];
+extern u32 St14_squash_object_states[];
 
 /*
- * Per-frame step of a stage object (st14) with a state table D_801159C8 (indexed by the byte at +0x08). When the byte at +0x03
+ * Per-frame step of a stage object (st14) with a state table St14_squash_object_states (indexed by the byte at +0x08). When the byte at +0x03
  * is 0xFF it calls Stg_spawn_pass and Pool_defer_classE0_free(obj) and returns. Otherwise it runs the state handler and, unless scene flag
  * 0x7B0 is set, sets the colour word at +0x40: it projects three points (the player's D_800B51C4, an edge point at (-0x200, 0, 0)
  * turned by the angle at +0x0C and moved by the position at +0x38, and that position itself), tests where the player's projection
@@ -1844,7 +1844,7 @@ void Stg_obj_squash_run(ObjHdr *h) {
         Pool_defer_classE0_free((u8 *)obj);
         return;
     }
-    PS1_FN(StgFn, D_801159C8[obj->f08])(obj);
+    PS1_FN(StgFn, St14_squash_object_states[obj->f08])(obj);
     if (Sce_flag_test(0x7B0) == 0) {
         edge.vx = -0x200;
         edge.vy = 0;
@@ -1915,7 +1915,7 @@ void Stg_obj_squash_run(ObjHdr *h) {
     obj->f40 = 0x808080;
 }
 
-/* Slot 0 of the squash object's state table D_801159C8: f00 |= 2; f08++. */
+/* Slot 0 of the squash object's state table St14_squash_object_states: f00 |= 2; f08++. */
 void Stg_obj_squash_init(StgRec *rec) {
     rec->f00 |= 2;
     rec->f08++;
@@ -2106,12 +2106,12 @@ void Stg_spawn_pass(void) {
     }
 }
 
-extern u32 D_801159E0[];
+extern u32 St14_sprite_fx_states[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_801159E0 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St14_sprite_fx_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St14_dispatch_sprite_fx(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_801159E0[obj->f08])(obj);
+    PS1_FN(StgFn, St14_sprite_fx_states[obj->f08])(obj);
 }
 
 INCLUDE_RODATA("asm/us/ovl/st14/nonmatchings/text_801011D4", D_801000A4);
@@ -2132,7 +2132,7 @@ extern Bytes3 D_801000A8;
 /* Initializes effect packet fields and state according to f3, with f0C
  * selecting colour or table entries in some cases. Sets mask 0x02 in kind,
  * and mask 0x20 for modes 3 and 4; the effect identity is unknown.
- * Slot 0 of the sprite effect's state table (by f08) D_801159E0. */
+ * Slot 0 of the sprite effect's state table (by f08) St14_sprite_fx_states. */
 void Stg_sprite_fx_init(StgRec *h) {
     StgFx *obj = (StgFx *)h;
     Bytes3 size_table;
@@ -2214,7 +2214,7 @@ void Stg_sprite_fx_init(StgRec *h) {
 }
 
 /* f0B--; when it reaches 0: func_80031988(rec), return. Otherwise the word at +0x18 -= 0x202020 and the halfword at +0x24 += 8.
- * Slot 1 of the sprite effect's state table (by f08) D_801159E0. */
+ * Slot 1 of the sprite effect's state table (by f08) St14_sprite_fx_states. */
 void Stg_sprite_fx_fade_grow(StgRec *rec) {
     rec->f0B--;
     if (rec->f0B == 0) {
@@ -2226,7 +2226,7 @@ void Stg_sprite_fx_fade_grow(StgRec *rec) {
 }
 
 /* State f09. 0: f09 = 1 and by the signed byte f0C, 0: f18 = 0x2E000080, f26 = 8; 1: f18 = 0x2E008000, f26 = 0x800; 2: f18 = 0x2E008080, f26 = 0x808 (then falls into the step). 1: if f24 >= 0x20, f09 = 2 and f24 = 0; else f24 += 6 and f18 += f26. 2 and above: nothing.
- * Slot 2 of the sprite effect's state table (by f08) D_801159E0. */
+ * Slot 2 of the sprite effect's state table (by f08) St14_sprite_fx_states. */
 void Stg_sprite_fx_brighten(StgRec *h) {
     StgFx *fx = (StgFx *)h;
     s16 temp; /* matching: temp stays an s16 (an s32 local removes the original extra move and the eight-byte frame, changes twelve listing lines and shrinks the function from 228 to 216 bytes) */
@@ -2267,7 +2267,7 @@ void Stg_sprite_fx_brighten(StgRec *h) {
 }
 
 /* If f24 <= 0: func_80031988(rec), return. Otherwise f24 -= 8 and f18 -= f26.
- * Slot 3 of the sprite effect's state table (by f08) D_801159E0. */
+ * Slot 3 of the sprite effect's state table (by f08) St14_sprite_fx_states. */
 void Stg_sprite_fx_fade_shrink(StgRec *h) {
     if (((StgFx *)h)->f24 <= 0) {
         func_80031988((u8 *)h);
@@ -2278,7 +2278,7 @@ void Stg_sprite_fx_fade_shrink(StgRec *h) {
 }
 
 /* If f09 == 0: func_80031988(rec), return. Otherwise the word at +0x18 -= 0x0A0A0A, the halfword at +0x24 += f0C, f09--.
- * Slot 4 of the sprite effect's state table (by f08) D_801159E0. */
+ * Slot 4 of the sprite effect's state table (by f08) St14_sprite_fx_states. */
 void Stg_sprite_fx_fade_spread(StgRec *rec) {
     if (rec->f09 == 0) {
         func_80031988((u8 *)rec);
@@ -2289,11 +2289,11 @@ void Stg_sprite_fx_fade_spread(StgRec *rec) {
     rec->f09--;
 }
 
-extern u32 D_80115A58[];
+extern u32 St14_growing_fading_effect_states[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80115A58 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St14_growing_fading_effect_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St14_dispatch_growing_fading_effect(ObjHdr *hdr) {
-    PS1_FN(StgFn, D_80115A58[((StgRec *)hdr)->f08])(((StgRec *)hdr));
+    PS1_FN(StgFn, St14_growing_fading_effect_states[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
 extern u16 D_801159F4[];
@@ -2421,11 +2421,11 @@ void St14_defer_record_48_free_583C(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
 
-extern u32 D_80115A74[];
+extern u32 St14_spark_states[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80115A74 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St14_spark_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St14_dispatch_sparks(ObjHdr *hdr) {
-    PS1_FN(StgFn, D_80115A74[((StgRec *)hdr)->f08])(((StgRec *)hdr));
+    PS1_FN(StgFn, St14_spark_states[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
 /* The table at D_80115A64 has 8-byte rows indexed by the record's byte at 3: a base byte at 0, then halfwords at 2 and 4. */
@@ -2451,7 +2451,7 @@ typedef struct {
 } Stg5898Ent;
 PS1_LAYOUT(Stg5898Ent, 8);
 
-/* Slot 0 of the spark effect's state table (D_80115A74[0]; slot 1 Stg_fx_sparks_update): f08 = 1, clears f09, state,
+/* Slot 0 of the spark effect's state table (St14_spark_states[0]; slot 1 Stg_fx_sparks_update): f08 = 1, clears f09, state,
  * f0B and f0D..f0F, then seeds the four 8-byte sparks at +0x28 from rand(): byte 0 0..0x1F, byte 1 0..0xF, byte 2
  * (the lifetime) 1..0x40, byte 3 the f03 row's byte + 0..0x1F, byte 4 the row's halfword 2 (its low byte), halfword 6
  * the row's halfword 4 + 0..0x3F; the rows: D_80115A64. The same function as the st0e and st1a copies (identical asm). */
@@ -2558,10 +2558,10 @@ void Stg_fx_spark_line(StgSparkPt end, StgSparkPt start, u8 bright) {
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
 void func_800322A8(u8 *, s32, s32);
-extern u32 D_80115A80[];
+extern u32 St14_wandering_actor_states[];
 
 /* The per-frame step (ObjCall) of the hopping +0x328 actor: copies fAC to fAD and pos, fix and rot to their previous copies,
- * sets the colour f15E = 0x4210 and a random f32A (rand()), runs the outer handler st14 D_80115A80[f08] (init, modes, ...), then restarts
+ * sets the colour f15E = 0x4210 and a random f32A (rand()), runs the outer handler st14 St14_wandering_actor_states[f08] (init, modes, ...), then restarts
  * the animation (func_800322A8) when fAC changed, else steps it (func_80032488). With f00 mask 2 it draws (func_8002C8CC, 0x30,
  * 0x200); with f00 mask 1 and group flag 4 it copies the 8 bytes at +0x180 to +0x334 and calls func_800341BC (0x50) from there.
  * The hit word +0x33C is cleared every frame. */
@@ -2575,7 +2575,7 @@ void Stg_actor_frame_update(ObjHdr *h) {
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     rec->f15E = 0x4210;
     rec->f32A = rand();
-    PS1_FN(StgU8Fn, D_80115A80[rec->f08])((u8 *)rec);
+    PS1_FN(StgU8Fn, St14_wandering_actor_states[rec->f08])((u8 *)rec);
     grp = (u8 *)rec + 0x328; /* PS1-layout */
     if (rec->fAD != *(u8 *)&rec->fAC) {
         func_800322A8((u8 *)rec, *(u8 *)&rec->fAC, 0);
@@ -2600,7 +2600,7 @@ s32 func_80048E6C(u8 *);
  * (f6E, fB0, fB2) from the descriptor table D_80098844. With f03 mask 0x40 it starts 0x20 lower (pos.y += 0x20, negative Y is up) with f09 = 8,
  * animation 0xC; else on the ground (func_80048E6C) with f09 = 0, animation 0. Slot 0 of the outer handler table. */
 void Stg_actor_setup(u8 *h) {
-    StgRec *rec = (StgRec *)h; /* PS1-layout: D_80115A80 calls its handlers with a u8 * */
+    StgRec *rec = (StgRec *)h; /* PS1-layout: St14_wandering_actor_states calls its handlers with a u8 * */
     StgGrp328 *group;
     s32 life;
     s32 height;
@@ -2664,10 +2664,10 @@ void Stg_actor_setup(u8 *h) {
 s32 Stg_turn_pick_weighted(StgRec *);
 s32 Stg_actor_take_hit(StgRec *);
 u8 *func_80031618(void);
-extern u32 D_80115A8C[];
+extern u32 St14_wandering_actor_modes[];
 
 /* The mode wrapper of the hopping +0x328 actor (outer handler f08 = 1): group flag 0x10 = func_8003648C finds the +0x34C record in
- * contact (never with f03 mask 0x20); group flag 2 runs Stg_actor_take_hit; then the mode st14 D_80115A8C[f09]. When the mode sets group
+ * contact (never with f03 mask 0x20); group flag 2 runs Stg_actor_take_hit; then the mode st14 St14_wandering_actor_modes[f09]. When the mode sets group
  * flag 1 ("done"): mode 1 returns to f0E; mode 6 goes to 5 (Stg_bounce_update) when f6E < 0x33; else mode 9 with flag 0x10, or
  * Stg_turn_pick_weighted. Counts +0x35C, +0x35E and +0x332 down to 0; with group flag 0x40 counts +0x360 and, below 0, starts an
  * effect (func_80031618, kind 5, at pos), calls func_80031824 and Stage_pickup_drop_row (with +0x32E) and plays sound 0xA1 (the death
@@ -2685,7 +2685,7 @@ void Stg_actor_mode_update(u8 *h) {
     if (*(u16 *)grp & 2) {
         Stg_actor_take_hit(rec);
     }
-    PS1_FN(StgFn, D_80115A8C[rec->f09])(rec); /* f09 is reread here, not cached in a local: a local changes 24 lines */
+    PS1_FN(StgFn, St14_wandering_actor_modes[rec->f09])(rec); /* f09 is reread here, not cached in a local: a local changes 24 lines */
     if (*(u16 *)grp & 1) {
         switch (rec->f09) {
         case 1:
@@ -2795,7 +2795,7 @@ block_16:
     }
 }
 
-/* Mode 1 of the hopping +0x328 actor (entry 1 of its f09 table st14 D_80115A8C): turns to face the player. State 0 sets the turn limit
+/* Mode 1 of the hopping +0x328 actor (entry 1 of its f09 table st14 St14_wandering_actor_modes): turns to face the player. State 0 sets the turn limit
  * f66 = |func_80031BEC(pos, player, f56, 0x800)| >> 3 (an eighth of the angle to the player) and the counter +0x32C = 8; each
  * frame then turns f56 toward the player by at most f66 (the step kept at +0x36C) and counts down, setting group flag 1
  * ("mode done") once the counter is below 0. Wander walk and the approach send here after a wall or a height step. */

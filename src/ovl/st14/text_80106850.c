@@ -20,44 +20,44 @@ void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
 void func_80031988(u8 *arg0);
 void Pool_defer_classE0_free(u8 *arg0);
-extern u8 D_801144F4[];
-extern u8 D_80114634[];
-extern u8 D_80114694[];
+extern u8 Stg_pool_20_handler_rows[];
+extern u8 Stg_pool_40_handler_rows[];
+extern u8 Stg_pool_60_handlers[];
 extern u8 D_80114754[];
-extern u8 D_801147D4[];
-extern u8 D_8011485C[];
+extern u8 Stg_pool_C0_handlers[];
+extern u8 Stg_pool_E0_handlers[];
 void Stg_install_kind_handlers(void);
 extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
-extern u32 D_80114FB8[];
+extern u32 Stg_area_handler_rows[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
 void Stg_area_start_transition_0_on_flag_7B0_1(StgRec *arg0);
 void Stg_area_start_transition_0_on_flag_7B0_2(StgRec *arg0);
-extern u32 D_80115088[];
+extern u32 St14_scene_25_phases[];
 void Stg_dispatch_f04(StgRec *arg0);
 void St14_idle_scene_25_cue_01(StgHdlRec *h);
-extern u32 D_80115244[];
+extern u32 St14_scene_1B_phases[];
 void Stg_dispatch_f04_b(StgRec *arg0);
 void St14_idle_scene_1B_cue_01(StgHdlRec *h);
 void St14_cue_02_step_linked_actor_phases_3_4(StgHdlRec *h);
-extern u32 D_80115414[];
+extern u32 St14_watch_states[];
 void St14_dispatch_watch(ObjHdr *arg0);
-extern u32 D_801154B0[];
+extern u32 St14_spinning_object_states[];
 void St14_dispatch_spinning_object(ObjHdr *arg0);
-extern u32 D_801154E0[];
+extern u32 St14_entry_and_switch_subtypes[];
 void Stg_dispatch_subtype(ObjHdr *arg0);
-extern u32 D_80115500[];
+extern u32 St14_entry_object_states[];
 void St14_dispatch_entry_object(StgFx *arg0);
 void St14_defer_classE0_free_23C4(StgRec *arg0);
-extern u32 D_80115524[];
+extern u32 St14_burst_object_states[];
 void St14_dispatch_burst_object(StgFx *arg0);
-extern u32 D_80115530[];
+extern u32 St14_held_burst_phases[];
 void Stg_dispatch_held_burst_phase(StgRec *arg0);
 void St14_defer_classE0_free_2EC4(StgRec *arg0);
 void St14_dispatch_burst_object_b(StgFx *arg0);
 void St14_idle_entry_and_switch_subtype_3(StgFx *arg0);
-extern u32 D_80115544[];
+extern u32 St14_player_contact_phases[];
 void Stg_player_contact_state_run(StgFx *h);
 void St14_idle_player_contact_phase_2(StgRec *arg0);
 void Stg_player_contact_release(StgFx *h);
@@ -66,18 +66,18 @@ void St14_defer_classE0_free_37E8(u8 *arg0);
 void St14_idle_hit_switch_phase_0(StgRec *arg0);
 void Stg_obj_child_release(u8 *arg0);
 void Stg_obj_squash_init(StgRec *arg0);
-extern u32 D_801159E0[];
+extern u32 St14_sprite_fx_states[];
 void St14_dispatch_sprite_fx(ObjHdr *arg0);
 void Stg_sprite_fx_fade_shrink(StgRec *arg0);
-extern u32 D_80115A58[];
+extern u32 St14_growing_fading_effect_states[];
 void St14_dispatch_growing_fading_effect(ObjHdr *arg0);
 void St14_defer_record_48_free_583C(StgRec *arg0);
-extern u32 D_80115A74[];
+extern u32 St14_spark_states[];
 void St14_dispatch_sparks(ObjHdr *arg0);
 void St14_defer_record_48_free_5D08(StgRec *arg0);
 void St14_defer_record_3C0_free_6418(u8 *arg0);
 extern u32 D_80098844;
-/* Entry 3 of the +0x328 actor's f09 table (st14 D_80115A8C; Stg_bounce_update is entry 5): winds up (sound 0xB4, 0x2D frames or
+/* Entry 3 of the +0x328 actor's f09 table (st14 St14_wandering_actor_modes; Stg_bounce_update is entry 5): winds up (sound 0xB4, 0x2D frames or
  * f0D), then charges, turning toward the player (func_80031BEC) and moving 0x300 per frame on the ground. A hit (+0x33C mask
  * 0x02000000) sends it to f09 6, a ledge to f09 8; when the charge runs out it recovers for 0xA frames and sets group flag 1. */
 void Stg_actor_charge_at_player(StgRec *rec) {
@@ -174,7 +174,7 @@ void Stg_actor_charge_at_player(StgRec *rec) {
 
 void Stg_actor_spawn_shot(StgRec *arg0);
 
-/* Entry 4 of the +0x328 actor's f09 table (st14 D_80115A8C): steps back (sound 0xB1, func_8002FEA4 -0x70) on the ground, pauses,
+/* Entry 4 of the +0x328 actor's f09 table (st14 St14_wandering_actor_modes): steps back (sound 0xB1, func_8002FEA4 -0x70) on the ground, pauses,
  * fires a shot (Stg_actor_spawn_shot, the class 0x60 pool) while recoiling, then steps forward (0xE0) and sets group flag 1 with the
  * halfword +0x35C from the kind's descriptor row (byte 0xC). */
 void Stg_actor_back_off_and_fire(StgRec *rec) {
@@ -349,7 +349,7 @@ void Stg_bounce_update(StgRec *rec) {
     }
 }
 
-/* Mode 6 of the hopping +0x328 actor (entry 6 of its f09 table st14 D_80115A8C): a straight drop. The group counter +0x32C runs
+/* Mode 6 of the hopping +0x328 actor (entry 6 of its f09 table st14 St14_wandering_actor_modes): a straight drop. The group counter +0x32C runs
  * from 0xA down; while it is >= 0 the vertical speed f46 = 0xA - counter (1 up to 0xA), then it stays. Each frame moves the
  * record by (0, f46 << 7, 0) (func_8002FEA4; f46 > 0 is down, negative Y is up). Once the counter is negative and
  * func_8004B414 reports the floor (mask 0x1000) it sets group flag 1, the wrapper's "mode done". The charge and the take-hit handler pick it. */
@@ -384,7 +384,7 @@ void Stg_actor_drop_to_floor(StgRec *rec) {
 
 extern u8 D_80115AC4[];
 
-/* Mode 7 of the hopping +0x328 actor (entry 7 of its f09 table st14 D_80115A8C): five hops backward over the byte table D_80115AC4. Each
+/* Mode 7 of the hopping +0x328 actor (entry 7 of its f09 table st14 St14_wandering_actor_modes): five hops backward over the byte table D_80115AC4. Each
  * frame moves by (f44 * 16, f46 * 16, 0) along the heading (func_8002FEA4) with f44 = -0x10 and f46 = (D_80115AC4[f0B + 1] - counter) * 8,
  * negative (up, negative Y is up) early in the hop and positive late. On the floor (func_8004B414 mask 0x1000, sound 0xDE) f0B steps
  * by 2 to the next hop; a wall (mask 0xF00) zeroes f44. After the fifth (f0B >= 0xA): group flag 1 when f6E <= 0, else 0x12 frames
@@ -462,7 +462,7 @@ void Stg_actor_hops_back(StgRec *rec) {
 extern u8 D_80115ADC[];
 extern u8 D_80115AD0[];
 s32 func_8004B414(u8 *);
-/* Mode 8 of the hopping +0x328 actor (entry 8 of its f09 table st14 D_80115A8C): five hops forward, as Stg_actor_hops_back but with
+/* Mode 8 of the hopping +0x328 actor (entry 8 of its f09 table st14 St14_wandering_actor_modes): five hops forward, as Stg_actor_hops_back but with
  * f44 = 0x10 over the byte table D_80115AD0, or f44 = 8 over D_80115ADC (plus f32A = 7 and f330 from byte 0xB of the kind row) when f03 has
  * mask 0x40 (an init start 0x20 lower, pos.y += 0x20; also set by a charge on a height step). Each hop's f46 = (steps[f0B + 1] - counter) * 8 runs from up to down (negative Y
  * is up); the floor (func_8004B414 mask 0x1000, sound 0xDE) takes the next hop, a wall (mask 0xF00) zeroes f44. After the fifth:
@@ -552,7 +552,7 @@ s32 Bearing_between_svec(SVECTOR *, SVECTOR *);
 extern s16 D_800B5206[];
 s32 func_8004B414(u8 *);
 s32 func_80048E6C(u8 *);
-/* Mode 9 of the hopping +0x328 actor (entry 9 of its f09 table st14 D_80115A8C): walks at the player and picks the attack. Every frame
+/* Mode 9 of the hopping +0x328 actor (entry 9 of its f09 table st14 St14_wandering_actor_modes): walks at the player and picks the attack. Every frame
  * f36E = the player-to-actor bearing less the player's yaw (Bearing_between_svec, D_800B5206). Mode 3 (Stg_actor_charge_at_player) when
  * f80 > 0x480000 with group flag 0x10. Else turns toward the player (limit 0x20) and walks 0x34 on the ground (sound 0xB0 when
  * fA6 == 1); a height step over 0x20 (position restored) or a wall (func_8004B414 mask 0xF00) gives mode 1 with f0E = 4. Then
@@ -629,7 +629,7 @@ restart:
 }
 
 extern u32 D_80098844;
-/* Mode 0xA of the hopping +0x328 actor (entry 10 of its f09 table st14 D_80115A8C): a timed walk at the player, picked by
+/* Mode 0xA of the hopping +0x328 actor (entry 10 of its f09 table st14 St14_wandering_actor_modes): a timed walk at the player, picked by
  * Stg_actor_approach_pick_attack when the halfword +0x35E is 0 and f80 <= 0x11FFF. State 0 sets the counter +0x32C = 0x2D and
  * f330 from byte 0xA of the kind row (D_80098844). Each frame: sound 0xB5 when fA6 == 1, counter - 1 (when it is <= 0: +0x35E = 0x2D
  * and group flag 1, the wrapper's "mode done"), a turn toward the player (func_80031BEC, limit 0x20) and a walk of 0x34 on the
@@ -832,9 +832,9 @@ call_a0:
 }
 
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-extern u32 D_80115AF4[];
+extern u32 St14_interactive_actor_kinds[];
 
-/* pos2 = pos; words 0x34, 0x38, 0x3C, 0x40 = words 0x1C, 0x20, 0x24, 0x28; rot2 = rot; calls D_80115AF4[f03](h, word 0x28); when f00 has mask 0x02: func_8002C8CC(h, 0xC, 0x200, 0).
+/* pos2 = pos; words 0x34, 0x38, 0x3C, 0x40 = words 0x1C, 0x20, 0x24, 0x28; rot2 = rot; calls St14_interactive_actor_kinds[f03](h, word 0x28); when f00 has mask 0x02: func_8002C8CC(h, 0xC, 0x200, 0).
  * Entry of the kind table D_801144BC: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
 void Stg_actor_slot_run(ObjHdr *h) {
     u32 saved_word28;
@@ -846,7 +846,7 @@ void Stg_actor_slot_run(ObjHdr *h) {
     saved_word28 = *(u32 *)((u8 *)h + 0x28) /* PS1-layout */;
     *(u32 *)((u8 *)h + 0x40) /* PS1-layout */ = saved_word28;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
-    PS1_FN(StgFn2, D_80115AF4[((StgRec *)h)->f03])((StgRec *)h, PS1_P(s32, saved_word28));
+    PS1_FN(StgFn2, St14_interactive_actor_kinds[((StgRec *)h)->f03])((StgRec *)h, PS1_P(s32, saved_word28));
     if (((StgRec *)h)->f00 & 2) {
         func_8002C8CC((u8 *)h, 0xC, 0x200, 0);
     }
