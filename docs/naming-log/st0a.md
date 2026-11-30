@@ -186,3 +186,4 @@ Resolved the competing single-copy proposal rows using their bodies and dispatch
 - `Stg_actor_slot_run` uses `Stg_actor_slot_handlers`. The f03 selector dispatches the actor. Named slots include [0] Stg_roaming_npc_step, [1] Stg_talk_npc_step.
 - `Stg_run_state_clear_f35C` uses `Stg_hopper_handlers`. The f08 selector dispatches the actor. Named slots include [0] Stg_hopper_init, [1] Stg_actor_shadow_step, [2] Stg_actor_shadow_release.
 - `Stg_timed_scene_actor_subtype_handlers`: `St0a_update_timed_scene_actor` at `src/ovl/st0a/text_80108794.c:3635`. The f03 selector dispatches to [0] Stg_step_timed_scene_actor, [1] Stg_step_scene_actor_reply.
+- `Stg_homing_orb_handlers`: `St0a_dispatch_homing_orb` at `src/ovl/st0a/text_8010F1F0.c:836`. The f08 selector dispatches to [0] Stg_homing_orb_init, [1] Stg_homing_orb_grow, [2] Stg_homing_orb_fly, [3] Stg_homing_orb_fade.

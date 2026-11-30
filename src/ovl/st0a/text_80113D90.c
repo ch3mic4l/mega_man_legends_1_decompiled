@@ -291,7 +291,7 @@ extern u32 D_801163EC[];
 void Stg_sprite_drop_run(ObjHdr *arg0);
 void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
 void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
-extern u32 D_80116410[];
+extern u32 Stg_homing_orb_handlers[];
 void St0a_dispatch_homing_orb(ObjHdr *arg0);
 void Shadow_queue_at_ground(void *, s32, s32, s32);
 void St0a_register_woods_homing_object_near(StgRec *);

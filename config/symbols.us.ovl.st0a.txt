@@ -315,3 +315,4 @@ Stg_near_mode8_step_handlers = 0x8011611C;
 Stg_actor_slot_handlers = 0x80116128;
 Stg_hopper_handlers = 0x801158F4;
 Stg_timed_scene_actor_subtype_handlers = 0x801162B0;
+Stg_homing_orb_handlers = 0x80116410;
