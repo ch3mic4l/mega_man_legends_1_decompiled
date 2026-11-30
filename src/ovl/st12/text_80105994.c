@@ -658,10 +658,10 @@ void Stg_dispatch_subtype(ObjHdr *h) {
     PS1_FN(StgFxFn, D_801093F4[obj->f3])(obj);
 }
 
-extern u32 D_801093FC[];
+extern u32 Stg_route_actor_handlers[];
 void func_80051B68(u8 *, s32, s32, u32);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-/* Per-frame step of a stage effect (kind unknown): saves the previous position, rotation and fixed-point position, runs the mode handler D_801093FC[f08], rebuilds the
+/* Per-frame step of a stage effect (kind unknown): saves the previous position, rotation and fixed-point position, runs the mode handler Stg_route_actor_handlers[f08], rebuilds the
  * matrix at +0x8C from the angles at +0x54 scaled to 0x200 in all three axes, copies the position to +0xAC, and queues the hit test (bit 0 of the flags) and the draw (bit 1).
  * The same function as st05's Stg_route_actor_run (identical asm: tools/families.py).
  * Kind 0 of the two-entry kind table D_801093F4 (by f3): the route actor's per-frame wrapper (its f08 table starts with Stg_route_actor_init). */
@@ -672,7 +672,7 @@ void Stg_route_actor_run(StgFx *h) {
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
-    PS1_FN(StgFn, D_801093FC[((StgRec *)h)->f08])((StgRec *)h);
+    PS1_FN(StgFn, Stg_route_actor_handlers[((StgRec *)h)->f08])((StgRec *)h);
     orient = (MATRIX *)((u8 *)h + 0x8C); /* PS1-layout */
     RotMatrixYXZ((SVECTOR *)((u8 *)h + 0x54), orient); /* PS1-layout */
     scale_xyz[0] = 0x200;
@@ -698,7 +698,7 @@ void Stg_route_actor_step(StgRec *);
  * +0x54 and scales it by (0x200, 0x200, 0x200). Sets f6E to 0x400, f78 to the address of
  * D_801094A4, f10 to the address of D_801094B0, f08 to 1, f09 to 0, fB4 to 0x808080, the byte +0xEE
  * to 0xF and the bytes +0xEF to +0xF2 to 0, then calls Stg_route_actor_step(obj).
- * Slot 0 of the route actor's four-entry f08 table D_801093FC; its f09 mode table runs Stg_route_aim_point and the other route modes. */
+ * Slot 0 of the route actor's four-entry f08 table Stg_route_actor_handlers; its f09 mode table runs Stg_route_aim_point and the other route modes. */
 void Stg_route_actor_init(StgRec *obj) {
     s32 scale[3];
 
@@ -739,7 +739,7 @@ void Stg_route_actor_check_links(StgRec *arg0);
 extern u32 D_8010940C[];
 extern u8 D_801094A0[];
 /* The same function as st05's Stg_route_actor_step (identical asm: tools/families.py).
- * Slot 1 of the route actor's f08 table D_801093FC: runs the f09 route mode and requests its messages from the player's state. */
+ * Slot 1 of the route actor's f08 table Stg_route_actor_handlers: runs the f09 route mode and requests its messages from the player's state. */
 void Stg_route_actor_step(StgRec *obj) {
     StgSubCC *sub = (StgSubCC *)((u8 *)obj + 0xCC); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
