@@ -386,3 +386,6 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st1d 0x80114AB0` | `Subcity_path_row_x` (was `D_80114AB0`) | data | `Stg_path_step_by_position`, `src/ovl/st1d/text.c:489`, compares the current position component to the corresponding halfword in the ten-byte path row. |
 | `st1d 0x8011A698` | `Subcity_child_step_saved_position` (was `D_8011A698`) | data | `Stg_obj_links_update`, `src/ovl/st1d/text.c:1495`, saves and restores the integer position while placing the two children. |
 | `st1d 0x8011A6A0` | `Subcity_child_step_saved_fixed_position` (was `D_8011A6A0`) | data | `Stg_obj_links_update`, `src/ovl/st1d/text.c:1496`, saves and restores the fixed-point position while placing the two children. |
+| `st1d 0x80114BFC` | `Subcity_branch_heading_offsets` (was `D_80114BFC`) | data | `Stg_branch_pick_weighted`, `src/ovl/st1d/text_801033E4.c:1072`, adds the chosen offset to the actor heading. |
+| `st1d 0x80114C70` | `Subcity_turn_choice_weights` (was `D_80114C70`) | data | `Stg_turn_pick_weighted`, `src/ovl/st1d/text_80105FB0.c:623`, accumulates weights to select a turn. |
+| `st1d 0x8011A6B0` | `Subcity_link_step_saved_position` (was `D_8011A6B0`) | data | `Stg_actor_with_children_frame`, `src/ovl/st1d/text_80105FB0.c:810`, saves and restores the integer position while updating the two linked objects. |

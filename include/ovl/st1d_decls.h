@@ -191,7 +191,7 @@ extern u32 D_80114BA0[];
 extern u32 Subcity_linked_actor_modes[];
 extern u8 D_80114BEC[]; /* the overlay table whose address f78 holds */
 extern s16 D_80114BF8[];
-extern u8 D_80114BFC[];
+extern u8 Subcity_branch_heading_offsets[];
 extern u32 Subcity_wandering_actor_modes[];
 extern u8 D_80114C40[];
 extern u8 D_80114C58[];
@@ -387,7 +387,7 @@ extern u8 D_80114C4C[];
 extern u8 D_80114C4D[]; /* the asm reaches the second byte of the table through its own symbol */
 extern u32 Subcity_actor_hop_handlers[];
 extern u32 D_8008CE74;
-extern u8 D_80114C70[];
+extern u8 Subcity_turn_choice_weights[];
 extern u32 Subcity_approach_states[];
 
 #endif
