@@ -16,7 +16,7 @@
 #include "playerpos.h"
 #include "plwork.h"
 #include "ovl/st06_decls.h"
-/* State step of the record (D_8012587C handler 1): bobs the height on the sine table, then moves it by the speed at +0x46 and settles at -0x4B0, each
+/* State step of the record (St06_scene_flight_actor_handlers handler 1): bobs the height on the sine table, then moves it by the speed at +0x46 and settles at -0x4B0, each
  * phase advancing when the scene timer (scene +0x10) reaches its value in the scene phase (scene +0x09); counters is the counter block at +0x440. */
 /* Bob the actor in place until the scene starts its ascent.
  * Use the scene phase and frame to schedule the forward motion.

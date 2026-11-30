@@ -1311,7 +1311,7 @@ void Stg_step_model_row_halfword_script_pair_2A_40(void *owner_rec, void *tab_pt
     t->f08 = t->f06;
 }
 
-/* Copies pos/fix/rot to pos2/fix2/rot2 and fAC to fAD, then calls the handler D_8012587C[f08](r, D_800C4C48, r + 0x440). When fAC changed, func_800322A8(r, fAC, 0), else func_80032488(r). When pos.y >= -0x7FF, func_8002C8CC(r, 0x100, 0x200, 0). */
+/* Copies pos/fix/rot to pos2/fix2/rot2 and fAC to fAD, then calls the handler St06_scene_flight_actor_handlers[f08](r, D_800C4C48, r + 0x440). When fAC changed, func_800322A8(r, fAC, 0), else func_80032488(r). When pos.y >= -0x7FF, func_8002C8CC(r, 0x100, 0x200, 0). */
 void St06_update_scene_flight_actor(ObjHdr *h) {
     StgRec *stg_rec = (StgRec *)h;
     u8 anim_id; /* u8: u32 or s32 differ in 1 line */
@@ -1320,7 +1320,7 @@ void St06_update_scene_flight_actor(ObjHdr *h) {
     ((StgMove *)stg_rec)->fix2 = ((StgMove *)stg_rec)->fix;
     ((StgMove *)stg_rec)->rot2 = ((StgMove *)stg_rec)->rot;
     stg_rec->fAD = stg_rec->fAC; /* fAC reread: a cached local differs in 48 lines, 264 -> 268 B */
-    PS1_FN(StgFnScene, D_8012587C[stg_rec->f08])(stg_rec, D_800C4C48, (u8 *)stg_rec + 0x440); /* PS1-layout: dispatcher arg at +0x440 */
+    PS1_FN(StgFnScene, St06_scene_flight_actor_handlers[stg_rec->f08])(stg_rec, D_800C4C48, (u8 *)stg_rec + 0x440); /* PS1-layout: dispatcher arg at +0x440 */
     anim_id = stg_rec->fAC;
     if (anim_id != stg_rec->fAD) {
         func_800322A8((u8 *)stg_rec, (s32)anim_id, 0);
@@ -1334,7 +1334,7 @@ void St06_update_scene_flight_actor(ObjHdr *h) {
 
 void Table_lookup_entry_alt(u8 *, u8 *);
 
-/* Init step of the f08 dispatch (called through D_8012587C[f08]; tab_bytes is the StgTabRec at +0x440): f00 |= 2, Table_lookup_entry_alt(r, 0), f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210, f78 = fAC = f09 = 0, fAD = 0xFF, tab_bytes->f00 = 0. pos.y += func_80048E6C(r), tab_bytes->f02 = pos.y, f20 = pos.y << 16, f08 += 1. */
+/* Init step of the f08 dispatch (called through St06_scene_flight_actor_handlers[f08]; tab_bytes is the StgTabRec at +0x440): f00 |= 2, Table_lookup_entry_alt(r, 0), f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210, f78 = fAC = f09 = 0, fAD = 0xFF, tab_bytes->f00 = 0. pos.y += func_80048E6C(r), tab_bytes->f02 = pos.y, f20 = pos.y << 16, f08 += 1. */
 void St06_init_scene_actor_flight(StgRec *r, u8 *spare, u8 *tab_bytes) {
     s16 y; /* narrow: widening it to s32 changes 1 line (formlint) */
 

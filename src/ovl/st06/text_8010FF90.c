@@ -495,7 +495,7 @@ void St06_init_scene_path_actor(StgRec *actor) {
 }
 
 /* Mode 1 of the scene path actor (D_8012524C[1], after St06_init_scene_path_actor). When mask 2 of f32C is set calls St06_apply_hit_damage_mode_3(record);
- * calls the handler D_8012525C[f09] (slot 2 Stg_path_mover_step). Unless mask 0x200 of f32C
+ * calls the handler St06_scene_path_actor_mode_handlers[f09] (slot 2 Stg_path_mover_step). Unless mask 0x200 of f32C
  * is set or f09 is 3: calls St06_step_actor_height_toward_player(record) when mask 0x80 of f32C is set and the word at +0x360 is below 0x800, else
  * St06_step_actor_height_in_band(record). When mask 1 of f04 of the group at +0x328 is set: St06_select_mode_from_event_flags(record), f0B = 0, clears that mask.
  * Always sets the group's f18 = 0. */
@@ -507,7 +507,7 @@ void St06_step_scene_path_actor(StgRec *r) {
     if (r->f32C & 2) {
         St06_apply_hit_damage_mode_3(r);
     }
-    PS1_FN(StgFn, D_8012525C[r->f09])(r); /* formlint: reread `r->f09` x2 cached in a new local of the field's own type would give 21 differing lines */
+    PS1_FN(StgFn, St06_scene_path_actor_mode_handlers[r->f09])(r); /* formlint: reread `r->f09` x2 cached in a new local of the field's own type would give 21 differing lines */
     flags = r->f32C;
     if (!(flags & 0x200) && (r->f09 != 3)) {
         if ((flags & 0x80) && (*(u32 *)((u8 *)r + 0x360) < 0x800U)) { /* PS1-layout: a word over f360 and f362 */

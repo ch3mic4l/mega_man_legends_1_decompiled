@@ -622,3 +622,6 @@ St06_talk_npc_14_subtype_handlers = 0x801251F0;
 Stg_city_hall_contribution_dialogue_handlers = 0x801251CC;
 Stg_contact_approach_handlers = 0x8012551C;
 St06_bouncing_actor_handlers = 0x80125538;
+St06_scene_flight_actor_handlers = 0x8012587C;
+St06_scene_path_actor_mode_handlers = 0x8012525C;
+St06_moving_talk_npc_handlers = 0x80125418;
