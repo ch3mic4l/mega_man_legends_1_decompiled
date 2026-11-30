@@ -244,6 +244,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane3 | m7-retrorule2 r1 (mml-m7-retrorule2-r1): `docs/claims.md` (own row), `docs/team.md` (Wake close paragraph), `tools/flowreport.py`, `tests/test_flowreport.py`, `tools/orch/README.md` (Flow report) | released: wake follow-up rule, six-hour model disposition suffix and synthetic regressions; farm test: lane tip (orchestrator) |
 | swfix | m7-fnlstage11 r1 (mml-m7-fnlstage11-r1): `docs/claims.md` (own rows), `docs/hard/hard-m7-fnlstage11.md` | LIVE: stage retry log |
 | swfix | m7-fnlstage11 r1 (mml-m7-fnlstage11-r1): `docs/hard/hard-m7-fnlstage11-variants.md` | LIVE: measured C appendix |
+| swfix | m7-fnlstage11 r1 (mml-m7-fnlstage11-r1): `src/ovl/st19/text.c` (P146 only) | LIVE: point-effect promotion |
 
 ## Coordination point: `game_80037534.c`
 
