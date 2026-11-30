@@ -596,3 +596,4 @@ St06_step_scene_actor_setup_cue_idle = 0x80107F1C; // type:func
 Stg_npc_rise_away_handlers = 0x80125170;
 Stg_leash_obj_handlers = 0x80125580;
 Stg_facing_actor_handlers = 0x8012B874;
+Stg_tile_cube_handlers = 0x801258E8;

@@ -294,7 +294,7 @@ extern s32 D_80125810[];
 extern u32 D_8012587C[];
 extern StgPos D_801258B8;
 extern u32 D_801258DC[];
-extern u32 D_801258E8[];
+extern u32 Stg_tile_cube_handlers[];
 extern u8 D_80125904[];
 extern u8 D_80125905[];
 extern u8 D_80125906[];
