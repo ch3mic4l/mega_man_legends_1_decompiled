@@ -489,3 +489,4 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `st0e 0x80110294` | `Stg_actor_slot_handlers` (was `D_80110294`) | data | `Stg_actor_slot_run` at `src/ovl/st0e/text.c:673`. The f03 selector dispatches the actor. Named slots include [0] Stg_interactive_object_state, [1] Stg_interactive_object_run. |
+| `st0e 0x8011029C` | `Stg_interactive_object_handlers` (was `D_8011029C`) | data | `Stg_interactive_object_run` at `src/ovl/st0e/text_8010148C.c:198`. The f08 selector dispatches the actor. Named slots include [0] Stg_interactive_object_talk, [1] Stg_interactive_object_countdown, [2] St0e_defer_record_3C0_free_1D00, [3] Stg_interactive_object_spawn_three. |

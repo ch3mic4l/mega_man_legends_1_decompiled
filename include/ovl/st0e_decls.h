@@ -94,7 +94,7 @@ extern u32 D_80110150[];
 extern s32 D_8011024C[];
 extern s32 D_80110270[];
 extern u32 Stg_actor_slot_handlers[];
-extern u32 D_8011029C[];
+extern u32 Stg_interactive_object_handlers[];
 extern u8 D_801102B0[];
 extern u8 D_801102BC[];
 extern u8 D_801102C8[];
