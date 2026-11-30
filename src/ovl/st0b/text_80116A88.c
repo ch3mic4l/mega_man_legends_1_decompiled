@@ -1017,7 +1017,8 @@ extern u8 D_8011C190[], D_8011C1E4[], D_8011C1F0[];
  * (3: z below the row's, 5 or kind 1: z above, other: none), halfwords +2 (x) and +4 (z). The player's x and z are D_800B51C4/C8. */
 typedef struct { u8 kind, direction; s16 x, z; } StgTriggerRow;
 STATIC_ASSERT(sizeof(StgTriggerRow)==6, stgtriggerrow_size);
-/* FAKEMATCH(F1, edited body): isolate the player load in each reversed comparison. */
+#ifdef NON_MATCHING
+/* Keep the plain-index repair FUNCTIONAL before its fresh, measured promotion. */
 s32 Stg_lake_trigger_row_reached(StgRec *rec, s32 table_index) {
     const StgTriggerRow *row;
     s32 ready = 0;
@@ -1029,9 +1030,9 @@ s32 Stg_lake_trigger_row_reached(StgRec *rec, s32 table_index) {
 
     /* NEEDED (formlint): caching the row index costs 19 differing lines (316 to 304 bytes). */
     switch (table_index) {
-    case 0: row = PS1_P(StgTriggerRow, PS1_A(D_8011C190) + (u32)rec->f0C * sizeof(StgTriggerRow)); break;
-    case 1: row = PS1_P(StgTriggerRow, PS1_A(D_8011C1E4) + (u32)rec->f0C * sizeof(StgTriggerRow)); break;
-    default: row = PS1_P(StgTriggerRow, PS1_A(D_8011C1F0) + (u32)rec->f0C * sizeof(StgTriggerRow)); break;
+    case 0: row = (StgTriggerRow *)D_8011C190 + rec->f0C; break;
+    case 1: row = (StgTriggerRow *)D_8011C1E4 + rec->f0C; break;
+    default: row = (StgTriggerRow *)D_8011C1F0 + rec->f0C; break;
     }
     kind = row->kind;
     if (kind == 0xFF) return 0;
@@ -1066,6 +1067,9 @@ found:
 done:
     return ready;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", Stg_lake_trigger_row_reached);
+#endif
 
 u8 *Pool_take_class20_actor(void);
 extern u8 D_8011C314[];
