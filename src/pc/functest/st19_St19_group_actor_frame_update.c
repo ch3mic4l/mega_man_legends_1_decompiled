@@ -13,7 +13,7 @@
 #include <string.h>
 void st19__St19_group_actor_frame_update(ObjHdr *);
 /* The dispatch table ends at D_80119D70: exactly two entries. */
-extern u32 D_80119D68[2];
+extern u32 St19_group_actor_phases[2];
 #define BASE 0x140000u
 #define SIZE 0x620u
 #define HANDLER (PS1_KSEG0_BASE + 0x12340u)
@@ -51,8 +51,8 @@ static long long hook(int k,long long a,long long b,long long c) {
 void functest_st19_St19_group_actor_frame_update(void) {
     static const u8 modes[]={0,1,0x80,0xFF};
     u8 saved[SIZE];u32 oldtable[2];unsigned i,m;
-    memcpy(saved,ps1ram+BASE,SIZE);memcpy(oldtable,D_80119D68,sizeof oldtable);
-    for(i=0;i<2;i++)D_80119D68[i]=HANDLER+4*i;
+    memcpy(saved,ps1ram+BASE,SIZE);memcpy(oldtable,St19_group_actor_phases,sizeof oldtable);
+    for(i=0;i<2;i++)St19_group_actor_phases[i]=HANDLER+4*i;
     pc_r4_install(&table);ft_gen_hook=hook;ft_hook_solsw105=hook;
     for(selected=0;selected<2;selected++)for(m=0;m<4;m++){
         mode=modes[m];for(i=0;i<SIZE;i++)expected[i]=(u8)(i*37+m+selected);
@@ -61,5 +61,5 @@ void functest_st19_St19_group_actor_frame_update(void) {
         st19__St19_group_actor_frame_update((ObjHdr *)(ps1ram+BASE+16));
         FT_CHECK(calls==(mode==0?3u:4u));observe();
     }
-    ft_gen_hook=NULL;ft_hook_solsw105=NULL;pc_r4_install(NULL);memcpy(D_80119D68,oldtable,sizeof oldtable);memcpy(ps1ram+BASE,saved,SIZE);
+    ft_gen_hook=NULL;ft_hook_solsw105=NULL;pc_r4_install(NULL);memcpy(St19_group_actor_phases,oldtable,sizeof oldtable);memcpy(ps1ram+BASE,saved,SIZE);
 }
