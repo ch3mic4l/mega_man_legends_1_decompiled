@@ -2387,12 +2387,12 @@ void Stg_near_mode7_face_end(StgRec *obj) {
     obj->f56 = (obj->f56 + (s16)delta) & 0xFFF;
 }
 
-extern u32 D_8010C968[];
+extern u32 Stg_near_mode8_step_handlers[];
 
 /* Mode 8 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): the mode Stg_near_selected_mode_set picks for kind 0x49 when the player selects the actor.
- * Runs the state handler of a stage record: calls the function that the table D_8010C968 holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table Stg_near_mode8_step_handlers holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
 void Stg_near_mode8_run(StgRec *obj) {
-    PS1_FN(StgFn, D_8010C968[obj->sub.cnt])(obj);
+    PS1_FN(StgFn, Stg_near_mode8_step_handlers[obj->sub.cnt])(obj);
 }
 
 /* State 0 of near-actor mode 8 (kind 0x49 when selected): animation 8, saves heading and animation, starts the turn to face the player (request f0C).
@@ -2561,12 +2561,12 @@ u8 Stg_player_in_front_box(StgRec *obj, s32 ahead, s32 margin) {
     return 0;
 }
 
-extern u32 D_8010C974[];
+extern u32 St04_scene_mark_walker_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8010C974 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St04_scene_mark_walker_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St04_dispatch_scene_mark_walker(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_8010C974[obj->f08])(obj);
+    PS1_FN(StgFn, St04_scene_mark_walker_handlers[obj->f08])(obj);
 }
 
 void St04_step_scene_mark_walker(StgRec *arg0);
@@ -2584,7 +2584,7 @@ typedef struct {
 } St04Sub368;
 PS1_LAYOUT(St04Sub368, 0x14);
 
-/* Init (D_8010C974[0]) of the scene-mark walker: an actor that walks to a position stored in its +0x368 sub-record
+/* Init (St04_scene_mark_walker_handlers[0]) of the scene-mark walker: an actor that walks to a position stored in its +0x368 sub-record
  * (mode table D_8010C980, whose one entry is St04_step_walk_to_scene_mark) and is freed once it arrives. Twin of st05
  * func_8010FE4C. Sets mask 0x02 of f00, func_8002F9C4 (key f03 when nonzero),
  * the scale words and colour 0x4210, sub-record +0x368 cleared with its position at (-0xDFC, 0, 0xB90), the motion words cleared,
@@ -2628,7 +2628,7 @@ void St04_init_scene_mark_walker(StgRec *obj) {
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 extern u32 D_8010C980[];
 
-/* Per-frame step (D_8010C974[1]) of the scene-mark walker St04_init_scene_mark_walker sets up: it runs the walk mode
+/* Per-frame step (St04_scene_mark_walker_handlers[1]) of the scene-mark walker St04_init_scene_mark_walker sets up: it runs the walk mode
  * and releases the actor once the mode sets the arrival bit 0x0001 of f368. In detail: sets fAD = fAC, copies pos, fix and rot into pos2, fix2 and rot2, sets f15E = 0x4210 and f36A =
  * rand(), then calls D_8010C980[f09](obj). When mask 0x0001 of f368 is set, calls func_80031824(obj), zeroes the
  * halfword over state and f0B and clears that mask. Then func_800322A8(obj, fAC, 0) if fAC differs from fAD, else
@@ -2876,18 +2876,18 @@ s32 St04_select_talk_message(void) {
     return code;
 }
 
-extern u32 D_8010C9AC[];
+extern u32 St04_watcher_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8010C9AC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St04_watcher_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St04_dispatch_watcher(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_8010C9AC[obj->f08])(obj);
+    PS1_FN(StgFn, St04_watcher_handlers[obj->f08])(obj);
 }
 
 void Stg_watcher_frame_update(StgRec *);
 extern u8 D_8010C9C0[];
 
-/* Set-up of the watcher kind (slot 0 of its kind table D_8010C9AC): mask 0x02 of f00, the model (func_8002F9C4), scale and colour
+/* Set-up of the watcher kind (slot 0 of its kind table St04_watcher_handlers): mask 0x02 of f00, the model (func_8002F9C4), scale and colour
  * 0x4210, sub-record flags 2 and the home point at +0x354 set 0x100 ahead along f56 (Position_add_rotated_offset); f10 = D_8010C9C0, mode 1, the
  * work fields cleared; then animation 0 and the first frame (Stg_watcher_frame_update, slot 1). Same family as st10's Stg_watcher_init
  * (relocation-masked match). */
@@ -2925,11 +2925,11 @@ void Stg_watcher_init(StgRec *obj) {
     Stg_watcher_frame_update(obj);
 }
 
-extern u32 D_8010C9B8[];
+extern u32 Stg_watcher_mode_handlers[];
 s32 Stg_watcher_clear_player_selection(s32 arg0);
 
-/* Slot 1 of the watcher's kind table D_8010C9AC (after Stg_watcher_init), every frame: snapshots pos/fix/rot, sets colour 0x4210
- * and a rand() seed over sub.f2/sub.cnt, calls Stg_watcher_clear_player_selection on sub mask 0x0002, then the state handler D_8010C9B8[f09] (0
+/* Slot 1 of the watcher's kind table St04_watcher_handlers (after Stg_watcher_init), every frame: snapshots pos/fix/rot, sets colour 0x4210
+ * and a rand() seed over sub.f2/sub.cnt, calls Stg_watcher_clear_player_selection on sub mask 0x0002, then the state handler Stg_watcher_mode_handlers[f09] (0
  * Stg_watch_turn_to_home_facing, 1 Stg_watch_player_fidget); sub mask 0x0001 resets f09 (when below 2), state and f0B. Then the animation restart
  * or step, func_8002C8CC on f00 mask 0x02, func_80051B68 on f00 mask 0x01. Same family as st10's copy (relocation-masked match). */
 void Stg_watcher_frame_update(StgRec *obj) {
@@ -2951,7 +2951,7 @@ void Stg_watcher_frame_update(StgRec *obj) {
     }
     /* NEEDED (formlint): reread `obj->f09` x2 cached in a new local of the field's own type: 20 differing lines,
      * size 420 -> 416 B. */
-    PS1_FN(StgFn, D_8010C9B8[obj->f09])(obj); /* f09 is read again below after the call: caching it in a local changes 20 lines and shrinks the function from 420 to 416 B */
+    PS1_FN(StgFn, Stg_watcher_mode_handlers[obj->f09])(obj); /* f09 is read again below after the call: caching it in a local changes 20 lines and shrinks the function from 420 to 416 B */
     if (sub->flags & 1) {
         mode = obj->f09;
         if (mode < 2) {
@@ -3020,7 +3020,7 @@ void Stg_watch_turn_to_home_facing(StgRec *obj) {
 
 extern u8 D_800C4C48[]; /* main's scene record */
 
-/* Mode 1 of an object that watches the player (slot 1 of D_8010C9B8): state 0 sets the turn step f64 to |angle to the player| / 8
+/* Mode 1 of an object that watches the player (slot 1 of Stg_watcher_mode_handlers): state 0 sets the turn step f64 to |angle to the player| / 8
  * and the sub-record timer +0x34C to 8 + (its halfword +0x34A & 0x3F); state 1 turns toward the player (func_80031BEC) on animation 0 until the
  * timer runs out, then state 2 keeps turning on animation 8 until it ends (fA7 < 0) and goes back with a new timer.
  * In states 1 and 2 a zero first byte of Scene_work sets sub-record flag 0x01. */

@@ -196,7 +196,7 @@ void Stg_near_mode7_play_wait(StgRec *arg0);
 extern u8 D_800B51B9;
 extern u8 D_800B51BA;
 void Stg_near_mode7_face_end(StgRec *arg0);
-extern u32 D_8010C968[];
+extern u32 Stg_near_mode8_step_handlers[];
 void Stg_near_mode8_run(StgRec *arg0);
 void Stg_near_mode8_face_begin(StgRec *arg0);
 void Stg_near_mode8_face_track(StgRec *arg0);
@@ -204,7 +204,7 @@ void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
 extern u8 D_8010C6C0[];
-extern u32 D_8010C974[];
+extern u32 St04_scene_mark_walker_handlers[];
 void St04_dispatch_scene_mark_walker(ObjHdr *h);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
@@ -214,7 +214,7 @@ void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_8010C980[];
 void St04_step_scene_mark_walker(StgRec *arg0);
 void St04_defer_record_3C0_free_4E08(StgRec *arg0);
-extern u32 D_8010C9AC[];
+extern u32 St04_watcher_handlers[];
 void St04_dispatch_watcher(ObjHdr *h);
 void St04_defer_record_3C0_free_5794(StgRec *arg0);
 void St04_init_north_gate_camera_actor(StgRec *arg0);
@@ -382,12 +382,12 @@ void St04_init_north_gate_camera_actor(StgRec *obj) {
     obj->f09 = 0;
 }
 
-extern u32 D_8010CA34[];
+extern u32 St04_kind_13_handlers[];
 void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 void Actor_pose_build_yaw(u8 *);
 s32 func_800341BC(u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
 
-/* Per-frame step of the kind 0x13 stage object (class entry D_8010A558[2]; the mode handlers are the table D_8010CA34, indexed by f08,
+/* Per-frame step of the kind 0x13 stage object (class entry D_8010A558[2]; the mode handlers are the table St04_kind_13_handlers, indexed by f08,
  * from St04_init_kind_13): copies fAC to fAD (the previous animation number), saves
  * the position, fixed-point position and rotation (pos2, fix2, rot2), sets the colour halfword f15E to 0x4210 and stores a random halfword (rand) at +0x34A. After the mode handler
  * it restarts the animation when fAC changed (Actor_anim_select_no_yaw_pose; the plain tick Actor_anim_step_pose otherwise), copies the halfword at +0x3E of the group at +0x348 (record +0x386) to the scratchpad
@@ -405,7 +405,7 @@ void St04_step_kind_13(ObjHdr *obj) {
     mv->rot2 = mv->rot;
     rec->f15E = 0x4210;
     *(u16 *)(grp + 2) = rand(); /* PS1-layout: sub.f2 and sub.cnt (record +0x34A, 0x34B) */
-    PS1_FN(StgFn, D_8010CA34[rec->f08])(rec);
+    PS1_FN(StgFn, St04_kind_13_handlers[rec->f08])(rec);
     if ((u8)rec->fAD != (u8)rec->fAC) {
         Actor_anim_select_no_yaw_pose((u8 *)rec, (u8)rec->fAC, 0);
     } else {
