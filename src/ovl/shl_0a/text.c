@@ -87,11 +87,11 @@ void Shl_initialize_ballistic_shell(StgHdlRec *handler) {
 }
 
 void Shl_spawn_shell_burst(StgRec *shell);
-extern u8 D_800D8F40[16]; /* 8 byte pairs, indexed by (f0B & 7) * 2 */
+extern u8 Shl0a_shell_frame_uv[16]; /* 8 byte pairs, indexed by (f0B & 7) * 2 */
 
 /* The ballistic shell's record (PS1-layout): the generic head, then the shell's own copies of the last frame's position at +0x2C
  * and of its 16.16 position words at +0x34 (f1C, f20, f24, f28), and the display position at +0x90 whose two bytes take the
- * frame's pair from D_800D8F40. A kind type (docs/record-kinds.md, form 2): Shl_update_ballistic_shell casts at each access. */
+ * frame's pair from Shl0a_shell_frame_uv. A kind type (docs/record-kinds.md, form 2): Shl_update_ballistic_shell casts at each access. */
 typedef struct {
     STG_REC_HEAD_PREFIX
     u8 f0F;
@@ -114,7 +114,7 @@ STATIC_ASSERT(STG_OFF(Shl0aShellRec, display_pos) == 0x90, shl0a_shell_off_90);
 /* Per-frame step of the shell: a hit (Contact_probe_and_damage with flag 0x40) or a run-out timer (f7C) ends it (the burst of Shl_spawn_shell_burst, the sound 0x130 at its
  * position, release by Pool_defer_child_effect_free); else the previous fixed-point position and the position are saved at +0x34 and +0x2C, the vertical speed f46 gains
  * f4E, the 16.16 position advances by the speed (f44, f46, f48) << 8, its high halfwords become the position (and its copy at +0x90), and the frame
- * counter f0B picks the byte pair at +0x96/+0x97 from D_800D8F40 before the near-object registration of Shl_update_shell_contact. */
+ * counter f0B picks the byte pair at +0x96/+0x97 from Shl0a_shell_frame_uv before the near-object registration of Shl_update_shell_contact. */
 /* FAKEMATCH(frame-pad, D12, ps1-split, edited body): v, dir and out are unused frame locals for the original's 0x20 bytes at sp+16..47 (D5, refused 2026-11-01 / 11-07: its frame sibling shl_06 func_800D8A6C is in another overlay, refused 2026-11-04); the hit arms are two identical if/else arms (F2/D12, refused 2026-11-02, FAKEMATCH by the 2026-11-18 ruling); the high halfwords of the 16.16 words are read through PS1_GET_WORD_HI_U16 (cast-read, R1, user 2026-11-19); the shell's own fields through the Shl0aShellRec kind type (form 2). Functest shl_0a_Shl_update_ballistic_shell stays registered. */
 void Shl_update_ballistic_shell(StgHdlRec *header) {
     StgRec *shell = (StgRec *)header;
@@ -164,8 +164,8 @@ void Shl_update_ballistic_shell(StgHdlRec *header) {
     ((Shl0aShellRec *)shell)->display_pos.y = y;
     shell->f0B++;
     idx = (shell->f0B & 7) * 2;
-    ((Shl0aShellRec *)shell)->display_pos.u = D_800D8F40[idx];
-    ((Shl0aShellRec *)shell)->display_pos.v = D_800D8F40[idx + 1];
+    ((Shl0aShellRec *)shell)->display_pos.u = Shl0a_shell_frame_uv[idx];
+    ((Shl0aShellRec *)shell)->display_pos.v = Shl0a_shell_frame_uv[idx + 1];
     Shl_update_shell_contact(shell);
 }
 
