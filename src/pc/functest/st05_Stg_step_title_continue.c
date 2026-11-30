@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the symbols, flag numbers, state numbers and masks derived by hand from the asm. */
 /* Equivalence test of `Stg_step_title_continue` of the st05 overlay (src/ovl/st05/text.c, MATCHING since m7-swfix15; the C symbol of the PC build is st05__Stg_step_title_continue): a state
- * handler of the title controller's table (D_8012F458), a switch on the byte at +6 of the controller with a jump table (jtbl_801000CC, the object's .rodata since m7-ovljtbl).
+ * handler of the title controller's table (St05_scene_0C_0E_state_handlers), a switch on the byte at +6 of the controller with a jump table (jtbl_801000CC, the object's .rodata since m7-ovljtbl).
  *
  * Every callee is a **recording double** (wraps.h: the generic hook `ft_gen_hook`, the flag query's own hook `ft_hook_Sce_flag_test`, the callback through a private R4 table;
  * test doubles of pc_functest only, never in pc_game). A double logs one record at entry: the callee, its arguments (a pointer as the RAM offset it points to), a snapshot of the

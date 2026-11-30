@@ -167,9 +167,9 @@ typedef struct {
 PS1_LAYOUT(ObjSlot, 12);
 typedef void SlotFn(ObjSlot *);
 extern ObjSlot D_80137E18[8];
-extern u32 D_8012F458[];
+extern u32 St05_scene_0C_0E_state_handlers[];
 void Sce_flag_clear(u32 n);
-/* The title screen's per-frame step: the handler of the controller's state D_8012F458[c->state], then the code of every live slot of D_80137E18 (called with the
+/* The title screen's per-frame step: the handler of the controller's state St05_scene_0C_0E_state_handlers[c->state], then the code of every live slot of D_80137E18 (called with the
  * slot), then Sce_flag_clear on the four flags 0x619..0x61C. */
 void St05_run_scene_0E_with_slots(TitleCtl *c);
 extern u8 D_800A395C;
@@ -194,7 +194,7 @@ void Stg_step_camera_and_scene_scripts(TitleCtl *arg0);
 s32 Pool_class_of_id(u32 arg0);
 extern u32 D_8012F454;
 extern u32 D_80138038[];
-extern u32 D_80130638[];
+extern u32 St05_scene_slot_handlers[];
 extern u8 D_800C356E;
 extern u8 D_800C356F;
 extern s16 D_80098A72;
@@ -561,10 +561,10 @@ void St05_apply_chapter_lock_rows(void) {
     D_800989FC = 0;
 }
 
-extern u32 D_80130970[], D_80130930[];
+extern u32 Stg_area_scene_handlers[], D_80130930[];
 extern TitleCtl D_800989F8;
 
-/* The handlers of D_80130970 return a flag (1 = moved on, 0 = reset) that the dispatcher drops, so the table is called through a value-returning type. */
+/* The handlers of Stg_area_scene_handlers return a flag (1 = moved on, 0 = reset) that the dispatcher drops, so the table is called through a value-returning type. */
 typedef s32 TitleFnR(TitleCtl *);
 
 /* Run the handler the current entry D_800C1B61 selects on the title controller: from the stage's own table while the scene
@@ -573,7 +573,7 @@ typedef s32 TitleFnR(TitleCtl *);
 void Stg_run_area_scene_handler(void) {
     if (Sce_flag_test(0x1FF) == 0) {
         if (D_800C1B62[0] != 0xB) {
-            PS1_FN(TitleFnR, D_80130970[D_800C1B61[0]])(&D_800989F8);
+            PS1_FN(TitleFnR, Stg_area_scene_handlers[D_800C1B61[0]])(&D_800989F8);
         } else {
             func_8001DA8C(0x1FF);
         }
@@ -1058,7 +1058,7 @@ void Sce_flag_select_in_group(u32);
 extern u8 D_8013776C[], D_80137780[], D_801377D0[], D_8013232C[], D_8013098C[];
 extern s8 D_800C1B88;
 
-/* The D_80130970[0] controller checks story flags to load records and start scenes 0x16 or 0x17.
+/* The Stg_area_scene_handlers[0] controller checks story flags to load records and start scenes 0x16 or 0x17.
  * It waits for the cue or exit flag in scene 0x17, then clears the scene locks.
  * Returning 0 resets the controller and sets flag 0x1FF. */
 s32 Stg_step_downtown_title_scenarios(TitleCtl *title) {
@@ -1197,13 +1197,13 @@ void Stg_bind_window_node_to_tile(void) {
 
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(P8, 8);
-extern u32 D_80130A44[];
+extern u32 Stg_roamer_frame_handlers[];
 void Stg_near_actor_run(ObjHdr *arg0);
 void func_800322A8(u8 *, s32, s32);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 
 /* Per-frame wrapper of a stage object with the sub-record at +0x348 (the twin of st00's Stg_actor_frame_update): in stage 5 only Stg_near_actor_run runs. Otherwise the previous position, fixed position and
- * heading are saved to the +0x2C/+0x34/+0x5C copies, the colour halfword is set to 0x4210 and a random halfword is stored at +0x34A; the mode handler D_80130A44[f08] runs, then the animation is
+ * heading are saved to the +0x2C/+0x34/+0x5C copies, the colour halfword is set to 0x4210 and a random halfword is stored at +0x34A; the mode handler Stg_roamer_frame_handlers[f08] runs, then the animation is
  * advanced (func_80032488), or restarted with func_800322A8 if the animation number was changed by the handler. If bit 1 of f00 is set and bit 0x20 of the sub-record flags is clear a sound/effect
  * is started (func_8002C8CC), and if bit 0 of f00 and bit 2 of the flags are set a shadow primitive is queued with func_800341BC; the word at +0x14 of the sub-record is cleared in the end. */
 void Stg_roamer_frame(ObjHdr *h) {
@@ -1220,7 +1220,7 @@ void Stg_roamer_frame(ObjHdr *h) {
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     obj->f15E = 0x4210;
     STG_SET_BYTE_PAIR_HALF(obj->sub.f2, obj->sub.cnt, rand());
-    PS1_FN(StgFn, D_80130A44[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_roamer_frame_handlers[obj->f08])(obj);
     sub = (u8 *)obj + 0x348; /* PS1-layout */
     if (obj->fAD != *(u8 *)&obj->fAC) {
         func_800322A8((u8 *)obj, *(u8 *)&obj->fAC, 0);
@@ -1242,7 +1242,7 @@ extern u32 D_80098844;
 void func_8002F9C4(u8 *, u8 *);
 void Chase_init(u8 *, u8, u32);
 
-/* Mode slot 0 (init) of the roaming actor (st05 D_80130A44): sets f00 mask 0x02, its facing from f0C (not for kind f03 & 0xF0 ==
+/* Mode slot 0 (init) of the roaming actor (st05 Stg_roamer_frame_handlers): sets f00 mask 0x02, its facing from f0C (not for kind f03 & 0xF0 ==
  * 0x50), group flags 0xE, the life f6E/fB0/fB2 from descriptor byte 8 and the ground height; the kind picks the first f09 state
  * and animation. With f0C set it links a child from func_80031518 at sub.u38.link, 0x64 above it. Colour 0x4210 last. */
 void Stg_roamer_init(StgRec *obj) {
@@ -1340,12 +1340,12 @@ void Stg_roamer_init(StgRec *obj) {
 
 INCLUDE_RODATA("asm/us/ovl/st05/nonmatchings/text_801060D4", D_801002E0);
 
-extern u32 D_80130A50[];
+extern u32 Stg_roamer_mode_handlers[];
 s32 Stg_roamer_check_hit(StgRec *arg0);
 s32 Stg_drift_pick_weighted(StgRec *arg0);
 
-/* Mode slot 1 (per-frame step) of the roaming actor (st05 D_80130A44): with group flag 0x04 runs Stg_roamer_check_hit (the pick filter),
- * then its f09 behaviour (D_80130A50[f09]). When group flag 0x01 says the behaviour ended, picks the next f09 from the current one
+/* Mode slot 1 (per-frame step) of the roaming actor (st05 Stg_roamer_frame_handlers): with group flag 0x04 runs Stg_roamer_check_hit (the pick filter),
+ * then its f09 behaviour (Stg_roamer_mode_handlers[f09]). When group flag 0x01 says the behaviour ended, picks the next f09 from the current one
  * (Stg_drift_pick_weighted on 1, func_80031824 frees it on 8) and clears the phase. Keeps a linked child 0x64 above it; counts
  * sub.fA down. */
 void Stg_roamer_step(StgRec *obj) {
@@ -1356,7 +1356,7 @@ void Stg_roamer_step(StgRec *obj) {
         Stg_roamer_check_hit(obj);
     }
     /* NEEDED (formlint): reread `obj->f09` x2 cached in a new local of the field's own type: 34 differing lines, size 620 -> 616 B. */
-    PS1_FN(StgFn, D_80130A50[obj->f09])(obj);
+    PS1_FN(StgFn, Stg_roamer_mode_handlers[obj->f09])(obj);
     if (obj->sub.flags & 1) {
         switch (obj->f09) {
         case 8:
@@ -1424,7 +1424,7 @@ void Stg_roamer_step(StgRec *obj) {
     }
 }
 
-/* Mode slot 2 (release) of the roaming actor (st05 D_80130A44): with f0C set, clears f08 of the child linked at sub.u38.link, then
+/* Mode slot 2 (release) of the roaming actor (st05 Stg_roamer_frame_handlers): with f0C set, clears f08 of the child linked at sub.u38.link, then
  * returns the record to the object pool (func_80031824). */
 void Stg_roamer_release(StgRec *obj) {
     if (*(s8 *)((u8 *)obj + 0xC) != 0) { /* PS1-layout */
@@ -1434,7 +1434,7 @@ void Stg_roamer_release(StgRec *obj) {
 }
 
 void Stage_pickup_drop_first(void *, void *);
-/* Roaming actor behaviour f09 8 (st05 D_80130A50 entry 8): the defeat. Spawns up to six kind-3 effects at the f180 points, then
+/* Roaming actor behaviour f09 8 (st05 Stg_roamer_mode_handlers entry 8): the defeat. Spawns up to six kind-3 effects at the f180 points, then
  * bounces (moved by f4C/f4E, both halved at each landing, hit mask 0x1000) until the third landing, blinks (f00 mask 0x02 toggled) for
  * sub.f4 frames and sets group flag 0x01; Stg_roamer_step then frees the record. */
 void Stg_roamer_defeat(StgRec *obj) {
@@ -1532,7 +1532,7 @@ void Stg_roamer_defeat(StgRec *obj) {
     }
 }
 
-/* Roaming actor behaviour f09 0 (st05 D_80130A50 entry 0): stands still. Phase 0 sets the timer sub.f4 = 0x78 frames and animation
+/* Roaming actor behaviour f09 0 (st05 Stg_roamer_mode_handlers entry 0): stands still. Phase 0 sets the timer sub.f4 = 0x78 frames and animation
  * fAC 0; phase 1 counts it down and, once negative, sets group flag 0x01 so Stg_roamer_step picks the next behaviour. */
 void Stg_roamer_idle(StgRec *obj) {
     StgSub *sub;
@@ -1713,7 +1713,7 @@ void Stg_actor_chase_player(StgRec *obj) {
     }
 }
 
-/* Roaming actor behaviour f09 3 (st05 D_80130A50 entry 3): walks toward the player (speed f44 0xC, turn f66 0x18). Near and facing
+/* Roaming actor behaviour f09 3 (st05 Stg_roamer_mode_handlers entry 3): walks toward the player (speed f44 0xC, turn f66 0x18). Near and facing
  * them it starts f09 7 (Stg_roamer_leap_attack) or, with a child (f0C), f09 6 (Stg_roamer_launch_child); a drop of 0x11 or more ahead
  * gives f09 0xC (Stg_roamer_jump_off_ledge), a wall (hit mask 0x0F00) turns it round, and 1 frame in 512 at random gives f09 0xA
  * (Stg_roamer_hop_forward). */
@@ -1784,7 +1784,7 @@ void Stg_roamer_approach_player(StgRec *obj) {
     }
 }
 
-/* Roaming actor behaviour f09 4 (st05 D_80130A50 entry 4): turns on the spot. Phase 0 sets animation fAC 1 and clears f350; phase
+/* Roaming actor behaviour f09 4 (st05 Stg_roamer_mode_handlers entry 4): turns on the spot. Phase 0 sets animation fAC 1 and clears f350; phase
  * 1 adds the turn speed f66 to the heading f56 (12 bits) each frame until the timer sub.f4 goes negative, then sets group flag
  * 0x01 (behaviour done). */
 void Stg_roamer_spin(StgRec *obj) {
@@ -1843,7 +1843,7 @@ void Stg_turn_relative_to_player(StgRec *record) {
     record->f56 = (record->f56 + turn_step) & 0xFFF;
 }
 
-/* Roaming actor behaviour f09 6 (st05 D_80130A50 entry 6): lets go of the child it carries. Phase 0: animation fAC 0x30 for 0xF
+/* Roaming actor behaviour f09 6 (st05 Stg_roamer_mode_handlers entry 6): lets go of the child it carries. Phase 0: animation fAC 0x30 for 0xF
  * frames. Then the child at sub.u38.link gets f08 0, the parent's heading f56 as its f64 and the speeds +0x9C = 0x20, +0xA0 =
  * 0x10; the parent clears f0C (no child any more), waits 8 frames and sets group flag 0x01. */
 void Stg_roamer_launch_child(StgRec *record) {
@@ -1881,7 +1881,7 @@ void Stg_roamer_launch_child(StgRec *record) {
     }
 }
 
-/* Roaming actor behaviour f09 7 (st05 D_80130A50 entry 7): the leap attack. A crouch (animation 0x15, 15 frames), then a leap forward
+/* Roaming actor behaviour f09 7 (st05 Stg_roamer_mode_handlers entry 7): the leap attack. A crouch (animation 0x15, 15 frames), then a leap forward
  * (speed f44 0xF, the vertical speed f46 = 8 - timer) carrying the attack value sub.f8 (byte 0xA of the kind record D_80098844[f02]);
  * the landing (hit mask 0x1000) clears it and, after the recovery (animation 0x23), sets group flag 0x01. */
 void Stg_roamer_leap_attack(StgRec *obj) {
@@ -1962,7 +1962,7 @@ void Stg_roamer_leap_attack(StgRec *obj) {
     }
 }
 
-/* Roaming actor behaviour f09 9 (st05 D_80130A50 entry 9), which Stg_roamer_check_hit picks for a hit below the knock-back threshold:
+/* Roaming actor behaviour f09 9 (st05 Stg_roamer_mode_handlers entry 9), which Stg_roamer_check_hit picks for a hit below the knock-back threshold:
  * the flinch. Animation 0x20 for 10 frames, then 8 for 10 more (f110 7, then 6), then group flags 0x01 and 0x08. */
 void Stg_roamer_flinch(StgRec *obj) {
     StgSub *sub;
@@ -2000,7 +2000,7 @@ void Stg_roamer_flinch(StgRec *obj) {
     }
 }
 
-/* Roaming actor behaviour f09 0xA (st05 D_80130A50 entry 10): a hop forward along the heading (speed f44 0xD, vertical speed f46 from
+/* Roaming actor behaviour f09 0xA (st05 Stg_roamer_mode_handlers entry 10): a hop forward along the heading (speed f44 0xD, vertical speed f46 from
  * -0x18) after a 4-frame hold, ending at the landing (hit mask 0x1000; animation 0x23) with group flags 0x01 and 0x08.
  * Stg_roamer_check_hit picks it, turned away from the hit, as the knock-back from behind; Stg_roamer_approach_player picks it at
  * random. */
@@ -2078,7 +2078,7 @@ void Stg_roamer_hop_forward(StgRec *obj) {
     }
 }
 
-/* Roaming actor behaviour f09 0xB (st05 D_80130A50 entry 11): a hop backward (speed f44 -0xB, vertical speed f46 from -0x18),
+/* Roaming actor behaviour f09 0xB (st05 Stg_roamer_mode_handlers entry 11): a hop backward (speed f44 -0xB, vertical speed f46 from -0x18),
  * releasing a carried child (f0C) first, ending at the landing (hit mask 0x1000; animations 0x25 to 0x28) with group flags 0x01 and
  * 0x08. Stg_roamer_check_hit picks it, facing the hit, as the knock-back from the front. */
 void Stg_roamer_hop_back(StgRec *obj) {
@@ -2180,7 +2180,7 @@ void Stg_roamer_hop_back(StgRec *obj) {
     }
 }
 
-/* Roaming actor behaviour f09 0xC (st05 D_80130A50 entry 12), which Stg_roamer_approach_player picks at a drop ahead: jumps forward
+/* Roaming actor behaviour f09 0xC (st05 Stg_roamer_mode_handlers entry 12), which Stg_roamer_approach_player picks at a drop ahead: jumps forward
  * off the ledge (offset (8, -14), slid in over 14 frames) and moves until it lands (hit mask 0x1000; 0x0F00 stops the forward part),
  * releasing a carried child, then sets group flag 0x01. */
 void Stg_roamer_jump_off_ledge(StgRec *obj) {
@@ -2280,7 +2280,7 @@ void Stg_roamer_jump_off_ledge(StgRec *obj) {
     }
 }
 
-/* Roaming actor behaviour f09 0xD (st05 D_80130A50 entry 13): rests on the spot through three timed animations (0xC for 14 frames, 0xD
+/* Roaming actor behaviour f09 0xD (st05 Stg_roamer_mode_handlers entry 13): rests on the spot through three timed animations (0xC for 14 frames, 0xD
  * for 8 to 39 at random, 0xE for 7), then sets group flag 0x01; group flag 0x10 cuts it short with f0D = 0. Stg_roamer_step repeats it
  * f0D times. */
 void Stg_roamer_rest(StgRec *obj) {
@@ -2317,12 +2317,12 @@ void Stg_roamer_rest(StgRec *obj) {
     }
 }
 
-/* Roamer state 15 (D_80130A50 slot 15): clears mask 0x02 of f00 and does nothing else; the state byte is left as it is. */
+/* Roamer state 15 (Stg_roamer_mode_handlers slot 15): clears mask 0x02 of f00 and does nothing else; the state byte is left as it is. */
 void Stg_roamer_clear_flag_02(StgRec *obj) {
     obj->f00 &= 0xFD;
 }
 
-/* Roaming actor behaviour f09 0x10 (st05 D_80130A50 entry 16), driven from outside through its phase: phase 1 shows it (f00 mask 0x02)
+/* Roaming actor behaviour f09 0x10 (st05 Stg_roamer_mode_handlers entry 16), driven from outside through its phase: phase 1 shows it (f00 mask 0x02)
  * and rises 4 a frame for 8 frames (animation 0x11), stopping in phase 3; phase 4 drops it 8 a frame for 8 frames and hides it again
  * in phase 6. Phases 0 and 3 wait. */
 void Stg_roamer_rise_and_drop(StgRec *obj) {
@@ -2365,7 +2365,7 @@ void Stg_roamer_rise_and_drop(StgRec *obj) {
     }
 }
 
-/* Roaming actor behaviour f09 0x11 (st05 D_80130A50 entry 17): takes a child from the pool (func_80031518; none: f09 0xF) and lifts
+/* Roaming actor behaviour f09 0x11 (st05 Stg_roamer_mode_handlers entry 17): takes a child from the pool (func_80031518; none: f09 0xF) and lifts
  * it, rising 4 a frame for 15 frames while turning toward the player with the child 0x64 above, then throws it along the heading
  * (child f08 0, f9C 0x18, fA0 8) and drops back 8 a frame; ends in f09 0xF with f0D = 1. */
 void Stg_roamer_throw_child(StgRec *obj) {
@@ -2448,7 +2448,7 @@ void Math_aim_at_target(u8 *, u8 *, s32, s32);
 extern u32 D_80138094;
 extern u32 D_801380A0[];
 
-/* Roaming actor behaviour f09 0x12 (st05 D_80130A50 entry 18): as Stg_roamer_throw_child with the companion record D_80138094 in place
+/* Roaming actor behaviour f09 0x12 (st05 Stg_roamer_mode_handlers entry 18): as Stg_roamer_throw_child with the companion record D_80138094 in place
  * of a pool child. It lifts it 0x50 above while turning toward the record D_801380A0[f0E], aims it there (Math_aim_at_target, speed 0x18)
  * and drops back; ends in f09 0xF with f0D = 1. */
 void Stg_roamer_throw_companion(StgRec *record) {

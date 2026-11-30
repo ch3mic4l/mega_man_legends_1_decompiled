@@ -1867,7 +1867,7 @@ void func_801037CC(u8 *record_bytes) {
 
 void Sce_flag_clear(u32 n);
 
-/* D_8012F458[2], the attack item scene. Waits for the player to be ready, then
+/* St05_scene_0C_0E_state_handlers[2], the attack item scene. Waits for the player to be ready, then
  * saves the player pose and requests message 0x28. Once that message clears, it
  * returns player control, retires the scene slot and sets flags 0x620 and 0x52D. */
 void Stg_step_attack_item_scene(TitleCtl *scene) {
@@ -1919,14 +1919,14 @@ typedef struct {
 PS1_LAYOUT(ObjSlot, 12);
 typedef void SlotFn(ObjSlot *);
 extern ObjSlot D_80137E18[8];
-extern u32 D_8012F458[];
+extern u32 St05_scene_0C_0E_state_handlers[];
 
-/* Scene 0x0E of main's scene table D_80089024 (the title screen's per-frame step): the handler of the controller's state D_8012F458[c->state], then the code of every live slot of D_80137E18 (called with the
+/* Scene 0x0E of main's scene table D_80089024 (the title screen's per-frame step): the handler of the controller's state St05_scene_0C_0E_state_handlers[c->state], then the code of every live slot of D_80137E18 (called with the
  * slot), then Sce_flag_clear on the four flags 0x619..0x61C. */
 void St05_run_scene_0E_with_slots(TitleCtl *c) {
     ObjSlot *s;
 
-    PS1_FN(TitleFn, D_8012F458[c->state])(c);
+    PS1_FN(TitleFn, St05_scene_0C_0E_state_handlers[c->state])(c);
     for (s = D_80137E18; s < D_80137E18 + 8; s++) {
         if (s->flags & 1) {
             PS1_FN(SlotFn, s->fn)(s);
@@ -1953,7 +1953,7 @@ void Stg_scene_slot_start(s32, s32);
 void Stg_scene_slot_stop(s32);
 void Stg_scene_slots_reset(void);
 
-/* A state handler of the title controller's table (D_8012F458). Matching: the player record's address is a local (`player`, held in s1 for
+/* A state handler of the title controller's table (St05_scene_0C_0E_state_handlers). Matching: the player record's address is a local (`player`, held in s1 for
  * the whole function; with D_800B51B0 written at each use, the FUNCTIONAL form: 62 differing lines, 888 vs 856 B); the switch's table
  * jtbl_801000CC is this object's .rodata since m7-ovljtbl. Equivalence test (kept): src/pc/functest/st05_Stg_step_title_continue.c. The Continue
  * path runs 0 (the player's record is in), 1..2 (the CD and the flag 0x60F), 3 (the callback record answers 9), 4 (a 30-frame wait),
@@ -2404,7 +2404,7 @@ void Stg_step_raid_deploy_actor_3(StgHdlRec *handler) {
     }
 }
 
-/* A handler of the table D_80130638 (index 4: the title controller's state 0 gives the slots 0..3 the handlers 4..7 through Stg_scene_slot_start), so a per-frame step of a stage object slot; it is the
+/* A handler of the table St05_scene_slot_handlers (index 4: the title controller's state 0 gives the slots 0..3 the handlers 4..7 through Stg_scene_slot_start), so a per-frame step of a stage object slot; it is the
  * stop behind the SUPPORT screen's "Leave". A scripted scene of the player in sixteen steps (rec->state, with the halfword countdown rec->timer): steps 0 and 1 place him (kind 3, f09 1, the saved
  * position 0x1602, -1, 0xF9C1 as 16.16 words that func_80030150 converts to the saved pos, fBD |= 0x10, direction 0x800, pose f448 0x30); step 2 waits for the scene flag 0x60A, clears it and holds the pose 0xC for 12
  * frames; step 3 counts them down (calling the player's per-frame step Player_move_saved_position with 0x50 on every call, also on the last one), and when they run out sets the pose 0x30 and starts the text 8; step 4 sets the pose 0x32 whenever mask 0x200000 of D_80098A58 is set
@@ -2854,12 +2854,12 @@ void Stg_step_raid_dialogue_actor_3(StgHdlRec *handler) {
     }
 }
 
-/* Scene 0x0C of main's scene table D_80089024, the same code as St05_run_scene_0E_with_slots. Per-frame function: calls the handler D_8012F458[c->state] with c, then calls the function of every slot of the 8 slots at
+/* Scene 0x0C of main's scene table D_80089024, the same code as St05_run_scene_0E_with_slots. Per-frame function: calls the handler St05_scene_0C_0E_state_handlers[c->state] with c, then calls the function of every slot of the 8 slots at
    D_80137E18 whose flags mask 0x01 is set, then Sce_flag_clear on 0x619, 0x61A, 0x61B and 0x61C. */
 void St05_run_scene_0C_with_slots(TitleCtl *c) {
     ObjSlot *s;
 
-    PS1_FN(TitleFn, D_8012F458[c->state])(c);
+    PS1_FN(TitleFn, St05_scene_0C_0E_state_handlers[c->state])(c);
     for (s = D_80137E18; s < D_80137E18 + 8; s++) {
         if (s->flags & 1) {
             PS1_FN(SlotFn, s->fn)(s);
@@ -3340,9 +3340,9 @@ void Stg_run_queued_obj_slot_b(s8 slot) {
     }
 }
 
-extern u32 D_80130638[];
+extern u32 St05_scene_slot_handlers[];
 
-/* Slot slot_index (low byte) of the 8-entry array D_80137E18: flags = 1, pad bytes 1 and 2 cleared (pad byte 0 kept), fn = D_80130638[handler_index
+/* Slot slot_index (low byte) of the 8-entry array D_80137E18: flags = 1, pad bytes 1 and 2 cleared (pad byte 0 kept), fn = St05_scene_slot_handlers[handler_index
    (low byte)]. */
 void Stg_scene_slot_start(s32 slot_index, s32 handler_index) {
     /* NEEDED (formlint): mask `& 0xFF` removed (expression): 4 differing lines, size 72 -> 68 B. */
@@ -3352,7 +3352,7 @@ void Stg_scene_slot_start(s32 slot_index, s32 handler_index) {
     slot->pad1[1] = 0;
     slot->pad1[2] = 0;
     /* NEEDED (formlint): mask `& 0xFF` removed (expression): 3 differing lines, size 72 -> 68 B. */
-    slot->fn = D_80130638[handler_index & 0xFF];
+    slot->fn = St05_scene_slot_handlers[handler_index & 0xFF];
 }
 
 /* Clears the flags of slot slot_index (low byte) of D_80137E18. */
