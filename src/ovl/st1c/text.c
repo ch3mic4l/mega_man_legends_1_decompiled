@@ -1857,7 +1857,7 @@ extern u16 Museum_relic_display_x[];
 extern u16 Museum_relic_display_y[];
 extern u16 Museum_relic_display_z[];
 extern u16 Museum_relic_display_yaw[];
-extern u8 D_801044C4[];
+extern u8 Museum_relic_display_keys[];
 extern u8 D_801044CC[];
 
 /* Positions and orients the displayed relic for its donation index.
@@ -1874,7 +1874,7 @@ void Museum_step_relic_display(ObjHdr *hdr) {
     switch (display->f08) {
     case 0:
         display->f00 |= 6;
-        display->f03 = D_801044C4[display->f0C];
+        display->f03 = Museum_relic_display_keys[display->f0C];
         func_8002F9C4((u8 *)display, (u8 *)display + 3); /* PS1-layout */
         relic_index = display->f0C;
         display->f40 = ((relic_index == 5) ? 0x02800000 : 0x800000) | 0x8080;
