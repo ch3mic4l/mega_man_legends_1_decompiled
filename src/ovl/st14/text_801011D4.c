@@ -49,10 +49,10 @@ void Stg_area_start_transition_0_on_flag_7B0_1(StgRec *arg0);
 void Stg_area_start_transition_0_on_flag_7B0_2(StgRec *arg0);
 extern u32 D_80115088[];
 void Stg_dispatch_f04(StgRec *arg0);
-void func_80100C94(StgHdlRec *h);
+void St14_idle_scene_25_cue_01(StgHdlRec *h);
 extern u32 D_80115244[];
 void Stg_dispatch_f04_b(StgRec *arg0);
-void func_801010A0(StgHdlRec *h);
+void St14_idle_scene_1B_cue_01(StgHdlRec *h);
 void St14_cue_02_step_linked_actor_phases_3_4(StgHdlRec *h);
 extern u32 D_80115414[];
 void St14_dispatch_watch(ObjHdr *arg0);
@@ -1145,9 +1145,8 @@ void St14_dispatch_burst_object_b(StgFx *hdr) {
     PS1_FN(StgFn, D_80115524[obj->f08])(obj);
 }
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_801032E0(StgFx *unused) {}
+/* D_801154E0[f03], slot 3, between the burst and player-contact dispatchers. This slot returns without changing the record. */
+void St14_idle_entry_and_switch_subtype_3(StgFx *unused) {}
 
 extern u32 D_80115538[];
 
@@ -1252,9 +1251,8 @@ void Stg_player_contact_tip_over(StgRec *rec) {
     }
 }
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_801035DC(StgRec *unused) {}
+/* D_80115544[f09], slot 2, following Stg_player_contact_tip_over. This slot returns without changing the record. */
+void St14_idle_player_contact_phase_2(StgRec *unused) {}
 
 /* State 2 of the player-contact object's table (slot 1 Stg_player_contact_state_run): the release.
  * Pool_defer_classE0_free(rec). */

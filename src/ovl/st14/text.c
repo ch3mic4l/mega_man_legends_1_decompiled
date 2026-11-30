@@ -424,9 +424,8 @@ void Stg_cue_linked_actor_phases_1_to_3(StgHdlRec *h) {
     }
 }
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_80100C94(StgHdlRec *h) {}
+/* D_80115224 row 1 (word 3); St14_start_scene_25 installs the row table. This slot returns without changing the record. */
+void St14_idle_scene_25_cue_01(StgHdlRec *unused) {}
 
 /* When f10 is 0x1E: on the record at f24: f09 = 4, state = 0. */
 void Stg_cue_linked_actor_phase_4(StgHdlRec *h) {

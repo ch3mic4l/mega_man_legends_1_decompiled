@@ -30,7 +30,7 @@ void Stg_area_start_transition_0_on_flag_7B0_1(StgRec *arg0);
 void Stg_area_start_transition_0_on_flag_7B0_2(StgRec *arg0);
 extern u32 D_80115088[];
 void Stg_dispatch_f04(StgRec *arg0);
-void func_80100C94(StgHdlRec *h);
+void St14_idle_scene_25_cue_01(StgHdlRec *h);
 extern u32 D_80115244[];
 void Stg_dispatch_f04_b(StgRec *arg0);
 void Cd_enqueue_4_id(u32 id);
@@ -184,9 +184,8 @@ void St14_cue_00_step_linked_actor_phases(StgHdlRec *handler) {
     }
 }
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_801010A0(StgHdlRec *h) {}
+/* D_801153F4 row 1 (word 3), between the named cue 00 and 02 callbacks. This slot returns without changing the record. */
+void St14_idle_scene_1B_cue_01(StgHdlRec *unused) {}
 
 /* Switch on f10, acting on the object at f24. 0: sets its f09 to 3 and f0E to 0. 0x64: sets its
  * f09 to 4 and f0D to 0. Other values do nothing. */
