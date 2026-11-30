@@ -285,3 +285,5 @@ Stg_actor_slot_handlers = 0x80110294;
 Stg_interactive_object_handlers = 0x8011029C;
 Stg_eighth_scale_actor_frame_handlers = 0x801103CC;
 Stg_floater_mode_handlers = 0x801103D8;
+Stg_hoverer_mode_handlers = 0x8011048C;
+Stg_hoverer_handlers = 0x80110498;

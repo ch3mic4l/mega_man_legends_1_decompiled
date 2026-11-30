@@ -3211,7 +3211,7 @@ void Stg_hoverer_spin_then_release(StgRec *r) {
 
 /* When fE8 is non-zero: mask 0x20000000 sets f0C = 1, f09 = 2 and f66 = Math_heading_xz(0, 0, the halfword at fF0, the halfword at fF4); mask 0x02000000 sets f09 = 2;
  * mask 0x08000000 together with any of 0x00FFFFFF sets f09 = 2.
- * Calls D_8011048C[f09](rec); func_800341BC(&pos, 0x20, 0, 0x8000, f01, rec + 0xE8, 0x04080000, 0x800000, 0); fE8 = 0. */
+ * Calls Stg_hoverer_mode_handlers[f09](rec); func_800341BC(&pos, 0x20, 0, 0x8000, f01, rec + 0xE8, 0x04080000, 0x800000, 0); fE8 = 0. */
 void Stg_hoverer_step(StgRec *rec, s32 unused) {
     u32 flags = rec->fE8;
     StgSubCC *s = (StgSubCC *)((u8 *)rec + 0xCC); /* PS1-layout: the sub-record at +0xCC, viewed as StgSubCC */
@@ -3230,7 +3230,7 @@ void Stg_hoverer_step(StgRec *rec, s32 unused) {
             rec->f09 = 2;
         }
     }
-    PS1_FN(StgFn, D_8011048C[rec->f09])(rec);
+    PS1_FN(StgFn, Stg_hoverer_mode_handlers[rec->f09])(rec);
     func_800341BC((u8 *)rec + 0x14 /* PS1-layout: the address of pos (+0x14) passed to func_800341BC as a byte pointer */, 0x20, 0, 0x8000, rec->f01, (u8 *)s + 0x1C, 0x04080000, 0x800000, 0); /* PS1-layout: the address of +0x1C of the sub-record at +0xCC (fE8) passed to func_800341BC as a byte pointer */
     s->f1C = 0;
 }
@@ -3261,7 +3261,7 @@ void Stg_hoverer_run(ObjHdr *h) {
     ((StgMove *)rec)->fix2.z = v24;
     rec->f40 = v28;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
-    PS1_FN(StgFnV1, D_80110498[rec->f08])(rec, v28);
+    PS1_FN(StgFnV1, Stg_hoverer_handlers[rec->f08])(rec, v28);
     *(Bytes8 *)((u8 *)rec + 0xAC) = *(Bytes8 *)&rec->pos; /* PS1-layout: an 8-byte copy over fAC, fAD, fAE, fB0 and fB2 */
     mtx = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout: a MATRIX over ... (f8C .. fA8) */
     scale = *(s16 *)((u8 *)rec + 0xE6); /* PS1-layout: a halfword inside fE4 */
