@@ -63,10 +63,10 @@ void Stg_step_camera_and_scene_scripts(StgHdlRec *arg0);
 void St10_idle_yass_scene_cue(StgHdlRec *arg0);
 void Stg_run_row_handler(StgHdlRec *arg0);
 void Stg_actor_shadow_release(u8 *arg0);
-extern u32 D_80114424[];
+extern u32 Stg_near_actor_handlers[];
 void Stg_near_actor_run(ObjHdr *arg0);
 void Stg_near_actor_release(StgRec *arg0);
-extern u32 D_80114454[];
+extern u32 Stg_idle_state_handlers[];
 void Stg_idle_run(StgRec *arg0);
 extern u8 D_80114464[][16];
 s32 Stg_near_stand_anim(s32);
@@ -706,12 +706,12 @@ void Stg_award_a_end(StgRec *obj) {
     }
 }
 
-extern u32 D_80114964[];
+extern u32 Stg_award_a_mode_handlers[];
 
 /* Kind 0 of award object A (slot 0 of the kind table Stg_award_a_update runs by +3): runs the state by f09 (Stg_award_a_wait, _give, _turn).
- * Runs the state handler of a stage record: calls the function that the table D_80114964 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table Stg_award_a_mode_handlers holds at the record's byte f09 (offset 0x09), with the record as its argument. */
 void Stg_award_a_state_run(StgRec *obj) {
-    PS1_FN(StgFn, D_80114964[obj->f09])(obj);
+    PS1_FN(StgFn, Stg_award_a_mode_handlers[obj->f09])(obj);
 }
 
 #define W48(r) (*(s32 *)((u8 *)(r) + 0x48))
@@ -1026,15 +1026,15 @@ void Stg_award_a_burst_spawn(StgRec *obj) {
     } while ((u32) (i & 0xFF) < 3U);
 }
 
-extern u32 D_8011498C[];
+extern u32 Stg_award_b_handlers[];
 
-/* func_80051B68(obj, 7, 0, 0); calls D_8011498C[f08](obj); p = f38 with y - 0x2D; func_800341BC(&p, 0x32, 0, 0x8000, f01, obj + 0x48, 0x04000000, 0, 0x80); the word at 0x48 = 0. */
+/* func_80051B68(obj, 7, 0, 0); calls Stg_award_b_handlers[f08](obj); p = f38 with y - 0x2D; func_800341BC(&p, 0x32, 0, 0x8000, f01, obj + 0x48, 0x04000000, 0, 0x80); the word at 0x48 = 0. */
 void Stg_award_b_update(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     StgPos p;
 
     func_80051B68((u8 *)obj, 7, 0, 0);
-    PS1_FN(StgFn, D_8011498C[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_award_b_handlers[obj->f08])(obj);
     p = obj->f38;
     p.y -= 0x2D;
     func_800341BC((u8 *)&p, 0x32, 0, 0x8000, obj->f01, (u8 *)obj + 0x48, 0x04000000, 0, 0x80); /* PS1-layout */
