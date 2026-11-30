@@ -169,3 +169,6 @@ Resolved the competing single-copy proposal rows using their bodies and dispatch
 | `st0a 0x801006DC` | `St0a_idle_area_row_3` (was `func_801006DC`) | Behaviour: Stg_area_row_handler_run selects row 3 in D_80114B08. Its first entry in D_80114AE8 leaves the area record untouched. |
 | `st0a 0x801006E4` | `St0a_idle_area_row_4` (was `func_801006E4`) | Behaviour: Stg_area_row_handler_run selects row 4 in D_80114B08. Its first entry in D_80114AEC leaves the area record untouched. |
 | `st0a 0x801006EC` | `St0a_idle_area_row_5` (was `func_801006EC`) | Behaviour: Stg_area_row_handler_run selects row 5 in D_80114B08. Its first entry in D_80114AF0 leaves the area record untouched. |
+
+## m7-namepass12 r1
+- `Stg_npc_rise_away_run` uses `Stg_npc_rise_away_handlers`. The f08 selector dispatches the actor. Named slots include [0] Stg_npc_rise_away_init, [1] Stg_npc_rise_away_step.

@@ -607,18 +607,18 @@ void Stg_step_tilt_and_vertical_speed(StgRec *r) {
     Actor_pose_build_yxz((u8 *)r);
 }
 
-extern u32 D_80116130[];
+extern u32 Stg_npc_rise_away_handlers[];
 /* Per-frame entry of the rise-away NPC: copies pos, fix and rot to pos2, fix2 and rot2, then runs state f08 of its
- * table D_80116130 (slot 0 Stg_npc_rise_away_init, slot 1 Stg_npc_rise_away_step). */
+ * table Stg_npc_rise_away_handlers (slot 0 Stg_npc_rise_away_init, slot 1 Stg_npc_rise_away_step). */
 void Stg_npc_rise_away_run(StgRec *rec) {
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
-    PS1_FN(StgFn, D_80116130[rec->f08])(rec);
+    PS1_FN(StgFn, Stg_npc_rise_away_handlers[rec->f08])(rec);
 }
 
 /* Stg_talk_npc_setup (record); func_800322A8 (record, 3, rand () & 3); Stg_set_slot01_flags (record, 1); Stg_set_slot2_flag (record, 0); f46 = -0x10, f74 = 1; pos.y -= 0x50 and f20 = pos.y << 16; f08 advances; func_8001A050 (0x109, pos).
- * Slot 0 of the rise-away actor's two-entry state table D_80116130 (slot 1 Stg_npc_rise_away_step): starts it 0x50 up and rising, with the take-off sound 0x109 of the roaming NPC's mode 4. */
+ * Slot 0 of the rise-away actor's two-entry state table Stg_npc_rise_away_handlers (slot 1 Stg_npc_rise_away_step): starts it 0x50 up and rising, with the take-off sound 0x109 of the roaming NPC's mode 4. */
 void Stg_npc_rise_away_init(StgRec *r) {
     u16 new_y;
     u8 next; /* codegen: a byte copy of f08 + 1 (addiu, then sb); an s32 or u32 local changes 8 lines */
@@ -639,7 +639,7 @@ void Stg_npc_rise_away_init(StgRec *r) {
 
 s32 func_80048E6C(u8 *arg0);
 /* When pos.y (unsigned) is below func_80048E6C (record) - 0x7D0, func_80031824 (record). f46 -= 0x10. When Stg_npc_move_or_free (record, &lim_copy) returns 0 (low byte): func_80032488 (record).
- * Slot 1 of the rise-away actor's two-entry state table D_80116130 (slot 0 Stg_npc_rise_away_init): speeds the rise up by 0x10 a frame and frees the record 0x7D0 above the ground. */
+ * Slot 1 of the rise-away actor's two-entry state table Stg_npc_rise_away_handlers (slot 0 Stg_npc_rise_away_init): speeds the rise up by 0x10 a frame and frees the record 0x7D0 above the ground. */
 void Stg_npc_rise_away_step(StgRec *r) {
     u32 lim_copy;
     u32 lim;

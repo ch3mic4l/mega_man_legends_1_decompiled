@@ -388,3 +388,9 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st0a 0x801006DC` | `St0a_idle_area_row_3` (was `func_801006DC`) | func | Behaviour: Stg_area_row_handler_run selects row 3 in D_80114B08. Its first entry in D_80114AE8 leaves the area record untouched. |
 | `st0a 0x801006E4` | `St0a_idle_area_row_4` (was `func_801006E4`) | func | Behaviour: Stg_area_row_handler_run selects row 4 in D_80114B08. Its first entry in D_80114AEC leaves the area record untouched. |
 | `st0a 0x801006EC` | `St0a_idle_area_row_5` (was `func_801006EC`) | func | Behaviour: Stg_area_row_handler_run selects row 5 in D_80114B08. Its first entry in D_80114AF0 leaves the area record untouched. |
+
+### m7-namepass12 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0a 0x80116130` | `Stg_npc_rise_away_handlers` (was `D_80116130`) | data | `Stg_npc_rise_away_run` at `src/ovl/st0a/text_801077D4.c:617`. The f08 selector dispatches the actor. Named slots include [0] Stg_npc_rise_away_init, [1] Stg_npc_rise_away_step. |

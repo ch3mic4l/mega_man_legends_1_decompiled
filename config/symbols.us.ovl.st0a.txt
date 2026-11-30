@@ -300,3 +300,4 @@ St0a_idle_area_row_2 = 0x801006D4; // type:func
 St0a_idle_area_row_3 = 0x801006DC; // type:func
 St0a_idle_area_row_4 = 0x801006E4; // type:func
 St0a_idle_area_row_5 = 0x801006EC; // type:func
+Stg_npc_rise_away_handlers = 0x80116130;
