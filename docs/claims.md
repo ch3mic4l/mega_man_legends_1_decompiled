@@ -244,6 +244,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane3 | m7-retrorule2 r1 (mml-m7-retrorule2-r1): `docs/claims.md` (own row), `docs/team.md` (Wake close paragraph), `tools/flowreport.py`, `tests/test_flowreport.py`, `tools/orch/README.md` (Flow report) | released: wake follow-up rule, six-hour model disposition suffix and synthetic regressions; farm test: lane tip (orchestrator) |
 | lane3 | m7-fnlmain10 r1 (mml-m7-fnlmain10-r1): `docs/claims.md` (own row), `src/main/game_8002D004.c` (Table_copy_row8 only) | LIVE: linked row-copy retry |
 | lane3 | m7-fnlmain10 r1 (mml-m7-fnlmain10-r1): `src/pc/functest/Table_copy_row8.c` | LIVE: fixture comment and shared RAM restore |
+| lane3 | m7-fnlmain10 r1 (mml-m7-fnlmain10-r1): `config/splat.us.main.yaml` (four trailing bytes of the START-DOWN table only) | LIVE: place the proven alignment word in its own input |
 
 ## Coordination point: `game_80037534.c`
 
