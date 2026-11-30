@@ -91,7 +91,7 @@ void Stg_step_scheduled_animation(StgRec *arg0);
 void Stg_apply_slot6_vertex_pair_10(StgRec *arg0);
 void Stg_apply_slot6_vertex_pair_12(StgRec *arg0);
 /* Starts animation 1, then switches to 2 at frame byte 0 and to 3 at byte
- * 0x22, entering it at 0x23. D_801052D4 selects this sequence at index 0. */
+ * 0x22, entering it at 0x23. Ending_chain_animation_handlers selects this sequence at index 0. */
 void Ending_chain_actor_anim_01(StgRec *rec) {
     switch (rec->state) {
     case 0:
@@ -126,7 +126,7 @@ void Stg_start_animation_1_b(StgRec *r) {
 
 void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 /* Starts animation 4, then selects the pose from animation 3 at byte
- * 0x23 when the frame byte reaches 0x2C. D_801052D4 selects it at index 2. */
+ * 0x23 when the frame byte reaches 0x2C. Ending_chain_animation_handlers selects it at index 2. */
 void Ending_step_actor_anim_04(StgRec *rec) {
     switch (rec->state) {
     case 0:
@@ -172,12 +172,12 @@ void Stg_start_animation_7(StgRec *r) {
 }
 
 void Stg_trigger_slot6_vertex_scripts(StgRec *);
-extern u32 D_801052D4[];
+extern u32 Ending_chain_animation_handlers[];
 
 /* The Stg_step_scheduled_animation family (same asm, tools/families.py --extent; m7-extfam3 r1): also st18. The second copy in st1e (the suffix rule, docs/naming.md). */
-/* Calls D_801052D4[f09](rec). If f0D == 0: func_80030150(fix, pos) and func_80032488(rec). Then Stg_trigger_slot6_vertex_scripts(rec). */
+/* Calls Ending_chain_animation_handlers[f09](rec). If f0D == 0: func_80030150(fix, pos) and func_80032488(rec). Then Stg_trigger_slot6_vertex_scripts(rec). */
 void Stg_step_scheduled_animation_b(StgRec *rec) {
-    PS1_FN(StgFn, D_801052D4[rec->f09])(rec);
+    PS1_FN(StgFn, Ending_chain_animation_handlers[rec->f09])(rec);
     if (rec->f0D == 0) {
         func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
         func_80032488(rec);
@@ -202,9 +202,9 @@ void Stg_track_actor_frame_update(ObjHdr *h) {
     }
 }
 
-extern u16 D_801052EC[];
+extern u16 Ending_shadow_positions[];
 
-/* Sets the shadow colour and copies the XYZ position from D_801052EC using the
+/* Sets the shadow colour and copies the XYZ position from Ending_shadow_positions using the
  * stage entry key. Advances the object state after setup. */
 void Ending_init_shadow_position(StgRec *obj) {
     u16 *position;
@@ -212,7 +212,7 @@ void Ending_init_shadow_position(StgRec *obj) {
     obj->f00 |= 6;
     func_8002F9C4((u8 *)obj, &obj->f03);
     obj->f40 = 0x808080;
-    position = &D_801052EC[obj->f03 * 3];
+    position = &Ending_shadow_positions[obj->f03 * 3];
     obj->f38.x = position[0];
     obj->f38.y = position[1];
     obj->f38.z = position[2];
@@ -246,15 +246,15 @@ void Ending_queue_fixed_shadow(ObjHdr *hdr) {
     Shadow_queue_at_ground(&((StgRec *)hdr)->f38, 0x32, 0x2AB, 0);
 }
 
-extern u32 D_801058DC[];
+extern u32 St1e_sprite_scroll_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_801058DC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St1e_sprite_scroll_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St1e_dispatch_sprite_scroll(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_801058DC[obj->f08])(obj);
+    PS1_FN(StgFn, St1e_sprite_scroll_handlers[obj->f08])(obj);
 }
 
-/* State 0 of D_801058DC starts the sprite scroll: clears its control bytes and
+/* State 0 of St1e_sprite_scroll_handlers starts the sprite scroll: clears its control bytes and
  * the frame/row/line counters at +0x28..+0x2F, then selects state 1. No calls.
  * Stg_scroll_sprite_list consumes those counters on subsequent object updates. */
 void Stg_init_sprite_scroll(StgRec *rec) {
@@ -301,7 +301,7 @@ STATIC_ASSERT(STG_OFF(St1eScroll, row) == 4, st1escroll_row);
 STATIC_ASSERT(STG_OFF(St1eScroll, h) == 6, st1escroll_h);
 #endif
 
-/* State 1 of D_801058DC draws three
+/* State 1 of St1e_sprite_scroll_handlers draws three
  * sprites per row of Stg_scroll_sprite_data, advances a line every 18 frames and ends at row 0xA5.
  * PC guards the asm's dead list[row - 1][3] read at row zero; the unguarded C is UB.
  * The existing st1e_Stg_scroll_sprite_list fixture covers this scrolling body and its sprite stores. */
@@ -351,7 +351,7 @@ INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text_80102AFC", Stg_scroll_sprite_list
 void func_80031988(u8 *arg0);
 extern u8 D_800C4C4D;
 
-/* State 2 of D_801058DC completes the sprite scroll: increments the scene byte
+/* State 2 of St1e_sprite_scroll_handlers completes the sprite scroll: increments the scene byte
  * D_800C4C4D and requests release of this record through func_80031988.
  * The preceding scroll handler selects this state after row 0xA4. */
 void Stg_finish_sprite_scroll(StgRec *rec) {
@@ -442,27 +442,27 @@ void Stg_draw_scroll_sprite(u8 mode, u8 sprite_index, s16 y) {
     }
 }
 
-extern u32 D_80105BB0[];
+extern u32 Ending_anim_handlers[];
 
 /* The animation-record dispatcher (the stage's Stg_anim_run copy): runs the handler by f08.
- * Runs the state handler of a stage record: calls the function that the table D_80105BB0 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table Ending_anim_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void Stg_anim_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80105BB0[obj->f08])(obj);
+    PS1_FN(StgFn, Ending_anim_handlers[obj->f08])(obj);
 }
 
 s32 Stg_anim_advance(StgAnim *a);
 void func_800319F4(u8 *);
-extern u32 D_80105AA0[];
+extern u32 Ending_anim_scripts[];
 extern u8 D_800AD168[]; /* main's image-word table */
 
 /* Slot 0 of the animation-record table (Stg_anim_run): loads the script and enters state 1.
- * State 0 of D_80105BB0 loads the script and first image
- * selected by script_id from D_80105AA0, resets shown ticks and enters state 1.
+ * State 0 of Ending_anim_handlers loads the script and first image
+ * selected by script_id from Ending_anim_scripts, resets shown ticks and enters state 1.
  * Calls Stg_anim_advance for control handling and releases a completed record. */
 void Stg_anim_start(StgRec *obj) {
     StgAnimCmd *cur, *first;
-    ((StgAnim *)obj)->script = ((StgAnim *)obj)->entry = D_80105AA0[((StgAnim *)obj)->script_id];
+    ((StgAnim *)obj)->script = ((StgAnim *)obj)->entry = Ending_anim_scripts[((StgAnim *)obj)->script_id];
     cur = PS1_P(StgAnimCmd, ((StgAnim *)obj)->entry);
     ((StgAnim *)obj)->entry_ticks = cur->dur;
     first = PS1_P(StgAnimCmd, ((StgAnim *)obj)->script);
@@ -475,7 +475,7 @@ void Stg_anim_start(StgRec *obj) {
 }
 void Stg_anim_palette_step(StgAnim *);
 /* Slot 1 of the animation-record table (Stg_anim_run): steps the commands and the palette.
- * State 1 of D_80105BB0 counts shown ticks, advances an
+ * State 1 of Ending_anim_handlers counts shown ticks, advances an
  * expired entry through Stg_anim_advance and requests release when it reports completion.
  * Always runs the palette update Stg_anim_palette_step. */
 void Stg_anim_update(StgRec *rec) {
