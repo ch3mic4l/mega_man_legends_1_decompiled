@@ -539,12 +539,12 @@ void Stg_tile_cube_flatten(StgRec *obj) {
         do {
             /* PS1-layout: q is a 0xC-byte vertex record; its colour bytes sit at 1, 3, 5 and 7 */
             q = PS1_P(u8, ((St1bFade *)obj)->f44) + off;
-            q[1] = q[1] + D_8010EB40[k];
+            q[1] = q[1] + Flutter_tile_vertex_0_v_offsets[k];
             i++;
-            q[3] = q[3] + D_8010EB41[k];
+            q[3] = q[3] + Flutter_tile_vertex_1_v_offsets[k];
             off += 0xC;
-            q[5] = q[5] + D_8010EB42[k];
-            q[7] = q[7] + D_8010EB43[k];
+            q[5] = q[5] + Flutter_tile_vertex_2_v_offsets[k];
+            q[7] = q[7] + Flutter_tile_vertex_3_v_offsets[k];
             k += 4;
         } while (i < 4);
         return;
@@ -592,12 +592,12 @@ void Stg_tile_cube_restore(StgRec *obj) {
         do {
             /* PS1-layout: q is a 0xC-byte vertex record; its colour bytes sit at 1, 3, 5 and 7 */
             q = PS1_P(u8, ((St1bFade *)obj)->f44) + off;
-            q[1] = q[1] - D_8010EB40[k];
+            q[1] = q[1] - Flutter_tile_vertex_0_v_offsets[k];
             i++;
-            q[3] = q[3] - D_8010EB41[k];
+            q[3] = q[3] - Flutter_tile_vertex_1_v_offsets[k];
             off += 0xC;
-            q[5] = q[5] - D_8010EB42[k];
-            q[7] = q[7] - D_8010EB43[k];
+            q[5] = q[5] - Flutter_tile_vertex_2_v_offsets[k];
+            q[7] = q[7] - Flutter_tile_vertex_3_v_offsets[k];
             k += 4;
         } while (i < 4);
         return;
@@ -613,21 +613,21 @@ void Stg_idle_tile_cube_5(StgRec *unused) {}
  * Flutter_tile_cube_handlers word 6. */
 void Stg_idle_tile_cube_6(StgRec *unused) {}
 
-/* Calls (the table at the address in D_80113CD0[f03])[f08](rec). */
+/* Calls (the table at the address in Flutter_tile_variant_state_rows[f03])[f08](rec). */
 void Stg_variant_state_dispatch(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     u32 *handlers;
 
-    handlers = PS1_P(u32, D_80113CD0[obj->f03]);
+    handlers = PS1_P(u32, Flutter_tile_variant_state_rows[obj->f03]);
     PS1_FN(StgFn, handlers[obj->f08])(obj);
 }
 
-/* f20 = func_8003AC24(D_80113BF0[f03]). If f20 == 0: func_800319F4(rec), return. f0C = 0 if f03 == 0, 3 if f03 == 2, else 1. f0D = 0; f0E = the byte at the address in D_80113CAC[f0C]; f08++. */
+/* f20 = func_8003AC24(Flutter_tile_script_node_keys[f03]). If f20 == 0: func_800319F4(rec), return. f0C = 0 if f03 == 0, 3 if f03 == 2, else 1. f0D = 0; f0E = the byte at the address in D_80113CAC[f0C]; f08++. */
 void Stg_tile_script_init(StgRec *obj) {
     s32 result;
     u8 *p;
 
-    result = func_8003AC24(D_80113BF0[obj->f03]);
+    result = func_8003AC24(Flutter_tile_script_node_keys[obj->f03]);
     obj->f20 = result;
     if (result == 0) {
         func_800319F4((u8 *)obj);
@@ -809,11 +809,11 @@ void Stg_five_tile_anim_init(StgRec *rec) {
     rec->f0F = 0;
     rec->f0E = 0;
     rec->f0C = 0;
-    record_bytes[0x11] = D_80113D01; /* PS1-layout */
-    record_bytes[0x12] = D_80113D3B[*(u8 *)&rec->f0D * 2]; /* PS1-layout */
-    record_bytes[0x13] = D_80113D75[rec->f0E * 2]; /* PS1-layout */
-    record_bytes[0x14] = D_80113DAF[rec->f0F * 2]; /* PS1-layout */
-    record_bytes[0x15] = D_80113DE9[record_bytes[0x10] * 2]; /* PS1-layout */
+    record_bytes[0x11] = Flutter_tile_strip_0_ticks; /* PS1-layout */
+    record_bytes[0x12] = Flutter_tile_strip_1_ticks[*(u8 *)&rec->f0D * 2]; /* PS1-layout */
+    record_bytes[0x13] = Flutter_tile_strip_2_ticks[rec->f0E * 2]; /* PS1-layout */
+    record_bytes[0x14] = Flutter_tile_strip_3_ticks[rec->f0F * 2]; /* PS1-layout */
+    record_bytes[0x15] = Flutter_tile_strip_4_ticks[record_bytes[0x10] * 2]; /* PS1-layout */
     rec->f08 = rec->f08 + 1;
 }
 
