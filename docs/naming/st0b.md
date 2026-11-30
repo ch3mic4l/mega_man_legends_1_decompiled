@@ -598,3 +598,13 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st0b 0x801184B8` | `Stg_idle_turn_z_offset_xminus_0` (was `func_801184B8`) | func | Behaviour: Slot 0 of the turn z offset xminus table D_8011C41C returns without updating the record. |
 | `st0b 0x80118504` | `Stg_idle_turn_z_offset_xminus_2` (was `func_80118504`) | func | Behaviour: Slot 2 of the turn z offset xminus table D_8011C41C returns without updating the record. |
 | `st0b 0x80118578` | `Stg_idle_turn_z_mode_0` (was `func_80118578`) | func | Behaviour: Stg_turn_z_unless_mode_0 calls this empty hook when the mode byte is zero. |
+
+### m7-namepass12 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0b 0x8011B170` | `Stg_near_actor_handlers` (was `D_8011B170`) | data | `Stg_near_actor_run` at `src/ovl/st0b/text_80101270.c:3363`. The f08 selector dispatches the actor. Named slots include [0] Stg_near_actor_init, [1] Stg_near_actor_step, [2] Stg_near_actor_release. |
+| `st0b 0x8011B17C` | `Stg_near_actor_mode_handlers` (was `D_8011B17C`) | data | `Stg_near_actor_step` at `src/ovl/st0b/text_80101270.c:3466`. The f09 selector dispatches the actor. Named slots include [0] Stg_idle_run, [1] Stg_near_mode1_run, [2] Stg_near_mode2_run, [3] Stg_wander_run. |
+| `st0b 0x8011B1A0` | `Stg_idle_state_handlers` (was `D_8011B1A0`) | data | `Stg_idle_run` at `src/ovl/st0b/text_80101270.c:3500`. The state selector dispatches the actor. Named slots include [0] Stg_idle_wait_start, [1] Stg_idle_wait, [2] Stg_idle_action_end, [3] Stg_idle_anim_wait. |
+| `st0b 0x8011B1F0` | `Stg_near_mode1_state_handlers` (was `D_8011B1F0`) | data | `Stg_near_mode1_run` at `src/ovl/st0b/text_80101270.c:3563`. The state selector dispatches the actor. Named slots include [0] Stg_near_mode1_begin, [1] Stg_near_mode1_pick, [2] Stg_near_mode1_walk, [3] Stg_near_mode1_wait. |
+| `st0b 0x8011B28C` | `Stg_near_mode2_state_handlers` (was `D_8011B28C`) | data | `Stg_near_mode2_run` at `src/ovl/st0b/text_80101270.c:3783`. The state selector dispatches the actor. Named slots include [0] Stg_near_mode2_begin, [1] Stg_near_mode2_pick, [2] Stg_near_mode2_walk, [3] Stg_turn_step. |
