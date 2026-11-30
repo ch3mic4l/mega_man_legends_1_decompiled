@@ -283,7 +283,7 @@ void Stg_city_hall_step_contribution_dialogue(StgRec *actor) {
     actor->f0D = 0;
 }
 
-/* The last entry of the contribution talker's table D_801251CC (after St06_select_city_hall_contribution_dialogue and
+/* The last entry of the contribution talker's table Stg_city_hall_contribution_dialogue_handlers (after St06_select_city_hall_contribution_dialogue and
  * Stg_city_hall_step_contribution_dialogue): ends the dialogue and gives control back.
  * Turns f56 (+0x56) by func_80031D5C(f5E, f56, f64) (mask 0xFFF). When the turn is 0 and func_8003A13C() is 0:
  * func_800322A8(record, 0, 0), f0B = 0, clears mask 0x80 of D_800B526D, ORs 2 into the player's f00, Sce_flag_clear with 0x23D
@@ -356,10 +356,10 @@ s32 Stg_city_hall_flag_contribution_options(void) {
     return has_option;
 }
 
-extern u32 D_801251F0[];
+extern u32 St06_talk_npc_14_subtype_handlers[];
 
 /* The per-frame handler of talk NPC 14: saves the position, the fixed-point position and the rotation (pos2, fix2, rot2), runs the
- * step the state byte f03 picks from D_801251F0 (St06_talk_npc_14_init_mode, St06_step_talk_npc_message_14), then starts the
+ * step the state byte f03 picks from St06_talk_npc_14_subtype_handlers (St06_talk_npc_14_init_mode, St06_step_talk_npc_message_14), then starts the
  * animation the byte fAC names when it changed from fAD, else steps it, and, when f00 has bit 2, calls func_8002C8CC with the
  * radius 0x30 (and 0x200). */
 void St06_step_talk_npc_14(ObjHdr *h) {
@@ -369,7 +369,7 @@ void St06_step_talk_npc_14(ObjHdr *h) {
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
-    PS1_FN(StgFn, D_801251F0[rec->f03])(rec);
+    PS1_FN(StgFn, St06_talk_npc_14_subtype_handlers[rec->f03])(rec);
     anim = rec->fAC;
     if (rec->fAD != anim) {
         func_800322A8((u8 *)rec, anim, 0);
@@ -382,7 +382,7 @@ void St06_step_talk_npc_14(ObjHdr *h) {
     rec->fAD = rec->fAC;
 }
 
-/* Slot 0 of the two-entry handler table D_801251F0 (slot 1 is St06_step_talk_npc_message_14); St06_talk_npc_13_init_mode is the same function. */
+/* Slot 0 of the two-entry handler table St06_talk_npc_14_subtype_handlers (slot 1 is St06_step_talk_npc_message_14); St06_talk_npc_13_init_mode is the same function. */
 /* At mode f08 (+0x08) == 0: St06_talk_npc_14_setup(record) and next mode. */
 void St06_talk_npc_14_init_mode(StgRec *r) {
     if (r->f08 == 0) {

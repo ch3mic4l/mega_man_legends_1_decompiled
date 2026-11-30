@@ -260,7 +260,7 @@ extern u32 D_80125184[];
 extern s32 D_8012518C;
 extern u32 D_80125198[];
 extern u32 D_801251A4[];
-extern u32 D_801251CC[];
+extern u32 Stg_city_hall_contribution_dialogue_handlers[];
 extern u8 D_801251F8[];
 extern u32 D_80125218[];
 extern u32 D_80125234[];
