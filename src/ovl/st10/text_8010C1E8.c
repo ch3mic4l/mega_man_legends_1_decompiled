@@ -179,7 +179,7 @@ extern u32 Stg_tile_cube_handlers[];
 void Stg_dispatch_tile_cube_state(ObjHdr *arg0);
 void Stg_idle_tile_cube_5(StgRec *arg0);
 void Stg_idle_tile_cube_6(StgRec *arg0);
-extern u32 D_80114920[];
+extern u32 Stg_event_object_mode_handlers[];
 void Stg_event_object_run(StgRec *arg0);
 void Stg_flag_681_set(u8 arg0, u8 arg1);
 extern s32 D_8008CACC[];
@@ -348,7 +348,7 @@ extern s16 D_8011493C[4][2];
  * 40: when func_8003A13C() is 0: when f0C has no mask 8: pl->f09 = 0x10, pl byte 0xA = 2, pl->f184 = 0, pl->fBD &= 0xBF; then, whether or not f0C had mask 8: state++.
  * 41: f08 = 1, f09 = 0, state = 0; when f0C has mask 4: Pool_defer_classE0_free(o).
  * After the switch, when pl->f09 is 0xB or 0xC: Moji_work_stop_all(), pl->f184 = 0, pl->fBD &= 0xBF, f08 = 1, f09 = 0, state = 0; when f0C has mask 4: Pool_defer_classE0_free(o).
- * Slot 3 of the event object's four-entry handler table D_80114920. */
+ * Slot 3 of the event object's four-entry handler table Stg_event_object_mode_handlers. */
 void Stg_chance_event_step(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *p;
@@ -609,13 +609,13 @@ void Stg_flag_681_set(u8 index, u8 offset) {
     }
 }
 
-extern u32 D_8011494C[];
+extern u32 Stg_award_a_handlers[];
 
 /* The per-frame step of the record whose state table starts Stg_award_a_init: runs the handler by f08.
- * Runs the state handler of a stage record: calls the function that the table D_8011494C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table Stg_award_a_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void Stg_award_a_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_8011494C[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_award_a_handlers[obj->f08])(obj);
 }
 
 /* The record func_80127D08 and func_80128B0C set up (PS1-layout, offsets in the comments): +0x18 is a MATRIX (rotation part 0x18..0x2C, translation 0x2C..0x34 zeroed here). */
@@ -675,13 +675,13 @@ void Stg_award_a_init(StgRec *rec) {
 }
 
 void func_80051B68(u8 *, s32, s32, u32);
-extern u32 D_80114958[];
+extern u32 Stg_award_a_subtype_handlers[];
 
-/* Calls D_80114958[f03](obj). When f03 is not 2: func_80051B68(obj, 7, 0, 0); p = f38 with y - 0x2D; func_800341BC(&p, 0x28, 0, 0x8000, f01, obj + 0x48, 0x04000000, 0, 0x80); the word at 0x48 = 0. */
+/* Calls Stg_award_a_subtype_handlers[f03](obj). When f03 is not 2: func_80051B68(obj, 7, 0, 0); p = f38 with y - 0x2D; func_800341BC(&p, 0x28, 0, 0x8000, f01, obj + 0x48, 0x04000000, 0, 0x80); the word at 0x48 = 0. */
 void Stg_award_a_update(StgRec *obj) {
     StgPos p;
 
-    PS1_FN(StgFn, D_80114958[obj->f03])(obj);
+    PS1_FN(StgFn, Stg_award_a_subtype_handlers[obj->f03])(obj);
     /* f03 is read again after the handler, which may change it (one cached read: 22 differing lines, 208 -> 212 B) */
     if (obj->f03 != 2) {
         func_80051B68((u8 *)obj, 7, 0, 0);

@@ -1717,15 +1717,15 @@ void Stg_idle_tile_cube_5(StgRec *unused) {}
 /* Slot 6 of the tile cube table Stg_tile_cube_handlers returns without updating the record. */
 void Stg_idle_tile_cube_6(StgRec *unused) {}
 
-extern u32 D_80114914[];
+extern u32 Stg_event_object_handlers[];
 
-/* func_80051B68(obj, 7, 0, 0); calls D_80114914[f08](obj); p = f38 with y - 0x50; func_800341BC(&p, 0x64, 0, 0x8000, f01, obj + 0x48, 0x04000000, 0, 0x80); then the word at 0x48 = 0. */
+/* func_80051B68(obj, 7, 0, 0); calls Stg_event_object_handlers[f08](obj); p = f38 with y - 0x50; func_800341BC(&p, 0x64, 0, 0x8000, f01, obj + 0x48, 0x04000000, 0, 0x80); then the word at 0x48 = 0. */
 void Stg_step_and_queue_near_entry(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     StgPos p;
 
     func_80051B68((u8 *)obj, 7, 0, 0);
-    PS1_FN(StgFn, D_80114914[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_event_object_handlers[obj->f08])(obj);
     p = obj->f38;
     p.y -= 0x50;
     func_800341BC((u8 *)&p, 0x64, 0, 0x8000, obj->f01, (u8 *)obj + 0x48, 0x04000000, 0, 0x80); /* PS1-layout */
@@ -1829,13 +1829,13 @@ void Stg_event_object_wait_trigger(StgRec *obj) {
     }
 }
 
-extern u32 D_80114920[];
+extern u32 Stg_event_object_mode_handlers[];
 
 /* Slot 2 of the event object's state table, after Stg_event_object_init and Stg_event_object_wait_trigger: runs the
- * event kind's handler from D_80114920 by the record's f09 (0 and 1 Stg_message_event_step, 2 Stg_paid_heal_event_step,
+ * event kind's handler from Stg_event_object_mode_handlers by the record's f09 (0 and 1 Stg_message_event_step, 2 Stg_paid_heal_event_step,
  * 3 Stg_chance_event_step), with the record as its argument. */
 void Stg_event_object_run(StgRec *obj) {
-    PS1_FN(StgFn, D_80114920[obj->f09])(obj);
+    PS1_FN(StgFn, Stg_event_object_mode_handlers[obj->f09])(obj);
 }
 
 extern s32 D_8008CACC[];

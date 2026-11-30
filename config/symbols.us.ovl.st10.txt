@@ -267,3 +267,7 @@ Stg_leash_obj_handlers = 0x801146E8;
 Stg_walker_handlers = 0x80114708;
 Stg_aimed_shot_handlers = 0x801148E0;
 Stg_tile_cube_handlers = 0x801148E8;
+Stg_event_object_handlers = 0x80114914;
+Stg_event_object_mode_handlers = 0x80114920;
+Stg_award_a_handlers = 0x8011494C;
+Stg_award_a_subtype_handlers = 0x80114958;
