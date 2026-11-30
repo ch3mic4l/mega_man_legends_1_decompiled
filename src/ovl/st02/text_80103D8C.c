@@ -13,7 +13,7 @@
 #include "ovl/stganim.h"
 #include "actorhelpers.h"
 #include "stage_id.h"
-void StgFx_idle_source_update(StgRec *);
+void StgFx_idle_growing_fade_source(StgRec *);
 void StgFx_child_step_growing_fade(StgRec *);
 void StgFx_step_growing_fade(StgRec *);
 void StgFx_step_radial_fall(StgRec *);
@@ -967,14 +967,15 @@ void StgFx_sprite_pair_source_or_fading_child_update(StgRec *rec) {
     StgFx_child_step_growing_fade(rec);
 }
 
-/* StgFx_idle_source_or_child_update calls this empty source handler when the subtype byte is zero. */
-void StgFx_idle_source_update(StgRec *rec) {}
+/* Source step for the growing-fade effect: StgFx_idle_source_or_child_update calls this empty handler when f0D is zero
+ * and runs StgFx_child_step_growing_fade otherwise (the same role as st00's StgFx_idle_growing_fade_source). */
+void StgFx_idle_growing_fade_source(StgRec *rec) {}
 
 /* Runs an empty callback for source records and the expanding-child update for children.
  * Slot 3 of Stg_fx6_handlers, which Stg_fx6_dispatch indexes by subtype f03. */
 void StgFx_idle_source_or_child_update(StgRec *rec) {
     if (rec->f0D == 0) {
-        StgFx_idle_source_update(rec);
+        StgFx_idle_growing_fade_source(rec);
         return;
     }
     StgFx_child_step_growing_fade(rec);

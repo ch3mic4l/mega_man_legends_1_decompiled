@@ -280,7 +280,7 @@ done:
     pl->fBD = (t & 0xDF) | 0x40;
 }
 
-/* Scene_door_phase0 installs Scene_door_handler_rows when the player is ready.
+/* Scene_door_phase0 installs Scene_door_handler_rows once func_80042238 on the player record returns nonzero.
  * The first cue runs this empty callback and the next row ends the table. */
 void Scene_idle_door_cue(void) {
 }

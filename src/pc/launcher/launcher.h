@@ -18,6 +18,16 @@ typedef enum {
     PC_LAUNCHER_BYPASS,
 } PcLauncherRequest;
 
+/* The text of a Controls binding button: the saved name of row's keyboard (gamepad != 0: gamepad) binding,
+ * else the name of the input bound to it by default (pc_pad_sdl_default_name), else "None". */
+const char *pc_launcher_binding_label(const PcUserConfig *config, int row, int gamepad);
+/* The banner above the launcher pages: docs/images/banner.jpg, embedded at build time (tools/pc/embed_file.py). */
+extern const unsigned char pc_launcher_banner_jpg[];
+extern const size_t pc_launcher_banner_jpg_size;
+/* Decodes a PNG, or a JPEG through SDL's bundled stb_image (SDL_ConvertPixels from SDL_PIXELFORMAT_MJPG), held in
+ * memory, to a new RGBA32 surface (SDL_DestroySurface it). NULL with SDL_GetError for another format, a damaged
+ * image or one over 8192 pixels on a side. */
+struct SDL_Surface *pc_launcher_image_decode(const void *data, size_t size);
 int pc_launcher_should_open(PcLauncherRequest request, int has_disc_argument, int skip, int shift);
 int pc_launcher_shift_held(void);
 

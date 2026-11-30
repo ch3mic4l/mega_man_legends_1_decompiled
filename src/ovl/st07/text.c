@@ -538,10 +538,10 @@ void Title_load_record_group_5(StgHdlRec *h) {
     }
 }
 
-/* A title controller handler (the last entry, 0x80106118, of the D_801060D4 record, after Title_load_record_group_5's): does nothing. */
-/* Empty table handler; its distinct semantic role is not established. Keep func_: the table does not
- * identify its scene role. */
-void func_80100CCC(StgHdlRec *c) {
+/* The last row of the intro title script D_801060D4 (cue header 0x005A0204: script 4, row 2), after
+ * Title_load_record_group_5's row; the next header is the 0xFF end. Title_step_intro_load installs the script and
+ * Title_wait_intro_confirm runs the current row each frame; this row changes nothing. */
+void Title_step_intro_script_final_idle(StgHdlRec *c) {
 }
 
 extern s16 D_800C3560, D_800C3562, D_800C3564, D_800C356A;
@@ -2486,10 +2486,10 @@ void St07_dispatch_scheduled_actor_alt(ObjHdr *hdr) {
     PS1_FN(StgFn, D_80106BFC[obj->f08])(obj);
 }
 
-/* Empty: the body does nothing. */
-/* Empty table handler; its distinct semantic role is not established. Keep func_: the table does not
- * identify its scene role. */
-void func_801043F0(StgRec *r) {}
+/* Mode 0 (f09 == 0) of the transform mode table D_80106C08 that Stg_step_scaled_transform runs after its first call;
+ * mode 1 is Stg_step_swaying_transform and mode 2 St07_step_spinning_transform. Changes nothing, so the angles stay as
+ * the first call set them and the matrix is rebuilt unchanged each frame. */
+void St07_step_static_transform(StgRec *r) {}
 
 /* State machine on state. State 0: f44 = 0, halfword at +0xC = 0, halfword at +0xE = 0xC00, then falls into state 1. State 1: f44 += 0x40 until f44 >= 0xC0, then f0B = 5, state 2. State 2: f0B counts down to 0, then state 3. State 3: f44 -= 0x40 until f44 < -0xBF, then state = 0, f0B = 5. State 4: f0B counts down to 0, then state = 1. Every call: f38.x += 5, f38.y += 1; when f38.x >= 0x181, f09 = 0. */
 /* Oscillates f44 through its state machine while advancing f38.x/y, and resets f09 once f38.x reaches

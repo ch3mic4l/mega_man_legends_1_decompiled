@@ -51,7 +51,7 @@ extern u8 D_80116304[];
 extern u8 D_8011638C[];
 void Stg_install_kind_handlers(void);
 void Stg_area_start_transition_0_on_flag_7B0(TitleCtl *);
-void func_80100800(TitleCtl *);
+void St13_idle_area_0A_and_0D(TitleCtl *);
 void Scene_spawn_list(void *);
 extern u8 D_80117294[];
 void St13_spawn_list_set_FF_72A4_11(TitleCtl *);
@@ -68,7 +68,7 @@ void Stg_dispatch_zero_or_other_state(StgRec *arg0);
 void Stg_actor_chase_lead_in(StgRec *);
 void Stg_actor_chase_player(StgRec *);
 void Stg_dispatch_zero_or_other_state_b(StgRec *arg0);
-void func_8010160C(StgRec *);
+void Stg_step_actor_chaser_mode_03_idle(StgRec *);
 void Stg_actor_charge_until_anim_end(StgRec *);
 void Stg_actor_turn_until_anim_end(StgRec *);
 void Stg_dispatch_zero_or_other_state_c(StgRec *arg0);
@@ -1108,8 +1108,9 @@ void St13_dispatch_burst_object_b(StgFx *hdr) {
     PS1_FN(StgFn, D_80117764[obj->f08])(obj);
 }
 
-/* Does nothing (empty body). */
-void func_80106E10(StgFx *fx) {}
+/* Subtype 3 of D_80117720, the table Stg_dispatch_subtype_b calls by an object's subtype byte f3 (the same eight
+ * slots as st0e's D_80110604): an empty step, so a subtype-3 object does nothing. */
+void Stg_step_subtype_3_idle(StgFx *fx) {}
 
 typedef void StgFnU8(u8 *);
 
@@ -1216,8 +1217,9 @@ void Stg_player_contact_tip_over(StgRec *rec) {
     }
 }
 
-/* Does nothing (empty body). */
-void func_8010710C(StgRec *rec) {}
+/* f09 state 2 of the contact object's sub-state table D_80117784, after Stg_player_contact_tip_over: empty, so the
+ * tipped object stays as it is (as in st0e). */
+void Stg_player_contact_idle_after_tip_over(StgRec *rec) {}
 
 /* State 2 of the player-contact object's table (slot 1 Stg_player_contact_state_run): the release.
  * Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
@@ -1225,8 +1227,9 @@ void Stg_player_contact_release(StgRec *rec) {
     Pool_defer_classE0_free((u8 *)rec);
 }
 
-/* Does nothing (empty body). */
-void func_80107134(StgFx *fx) {}
+/* Subtype 5 of D_80117720 (Stg_dispatch_subtype_b, by f3), between Stg_player_contact_frame_update and
+ * Stg_hit_switch_frame_update: an empty step, as in st0e. */
+void Stg_step_subtype_5_idle(StgFx *fx) {}
 
 extern u32 D_80117790[];
 
@@ -1295,8 +1298,9 @@ void St13_defer_classE0_free_7318(StgRec *rec) {
     Pool_defer_classE0_free((u8 *)rec);
 }
 
-/* Does nothing (empty body). */
-void func_80107338(StgRec *rec) {}
+/* f09 state 0 of the hit switch's sub-state table D_8011779C: the switch before a hit. Empty; Stg_hit_switch_step sets
+ * f09 = 1 (Stg_hit_switch_press) when the hit word is nonzero (as in st0e). */
+void Stg_hit_switch_idle_unpressed(StgRec *rec) {}
 
 /* For f05 of 0, 1 or 2 takes scene flag 0x605, 0x606 or 0x604: if it is clear, plays sound 0x11E at f38; then sets it. Then sets f2C to
  * 0x10, f09 to 2 and f0B to 0x80. */

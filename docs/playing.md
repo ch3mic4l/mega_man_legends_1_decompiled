@@ -14,7 +14,10 @@ Run the built program with no arguments, using its absolute path if you are outs
 
 The launcher opens on a normal desktop start. Choose your disc and select **Start** to save
 your settings and open the game. Close the game window or press Escape to quit. F11 toggles
-desktop fullscreen.
+desktop fullscreen. The taskbar and window switcher list the launcher and the game as
+**Mega Man Legends**, with a blue `MML1` icon (the executable is still `pc_game`). GNOME's dock
+and app grid (and other desktops on Wayland) take the name and icon from a desktop entry instead;
+see "Dock name and icon" below.
 
 At the title, press Return (Start), then use the arrow keys to choose New Game and Z (Cross)
 to confirm the menus. Wait through the opening scene, or use Start to skip it. The first ruin
@@ -45,13 +48,20 @@ repository disc fallback, and the existing card paths. Use `--play` when adding 
 
 ## Launcher
 
+The launcher opens at 800x660. The banner spans the full window width at its own proportions
+(267 px tall at the default width) and follows the window when you resize it; on a short window
+the page area scrolls.
+
 - **Disc** opens the system file picker, or the built-in browser when the system picker is
   unavailable. Choose your own US CHD or CUE, or choose a previously used image from the recent
   list. Start becomes available when the executable fingerprint matches.
 - **Display** sets the monitor, pixel filter, aspect or scaling mode, window scale and fullscreen.
 - **Audio** sets the device latency, volume and mute. Latency 0 uses the backend default.
 - **Controls** captures the next keyboard key or controller input for a selected binding.
-  Reset restores the default for one binding. Reset all restores the whole layout.
+  Each button shows its input; a binding left at its default shows the default input (for
+  example `Up`, `Return` or `a`; Start's second default key, Keypad Enter, is not shown), and
+  `None` when there is no default. Reset restores the default for one binding. Reset all
+  restores the whole layout.
 - **Memory cards** sets card 1's path and optionally enables card 2 with its own path.
   Relative paths are resolved beside the config file.
 - **Advanced** selects an SDL renderer and can skip the launcher on later starts.
@@ -66,6 +76,22 @@ modifier state. Shift may go undetected if the game has no focused window, which
 expected on Wayland. Use `--launcher` in that case. An explicit `--chd` or `--cue`
 starts directly by default. `--no-launcher` starts directly using the configured
 disc if needed. Headless runs go directly to the game.
+
+### Dock name and icon
+
+GNOME's dock, the app grid and other Wayland desktops name a window after an installed desktop
+entry that matches its app id (`org.mml1.MegaManLegends`); without one they show a generic gear
+icon. Install the entry and its icon into your own `~/.local/share` once (no `sudo`):
+
+```sh
+make install-desktop
+build/pc/pc_game --launcher
+```
+
+After that, start the game from the app grid (**Mega Man Legends**) or with
+`build/pc/pc_game --launcher`. The entry starts `pc_game` from this checkout, so run it again if
+you move the checkout. GNOME may need the app restarted, and on some setups a log-out, to pick up
+a new icon. `make uninstall-desktop` removes both.
 
 ## Config and saves
 

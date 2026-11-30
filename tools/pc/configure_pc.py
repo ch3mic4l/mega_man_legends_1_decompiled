@@ -943,6 +943,9 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
            f"-Wl,--gc-sections -o $out $in -Wl,--start-group $libs -Wl,--end-group $chdr "
            f"$$({sdl_pc}) -lm", description="LINK $out")
     n.rule("copy_notice", command="cp $in $out", description="NOTICE $out")
+    n.rule("desktop_entry", command="$in $dir $exec", description="DESKTOP $dir")
+    # a committed file's bytes as a generated C array under build/ (the launcher banner, docs/images/banner.jpg)
+    n.rule("embed", command=f"{PYTHON} tools/pc/embed_file.py $in $out $symbol", description="EMBED $out")
     n.newline()
 
     outputs = []
@@ -1124,20 +1127,38 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
         imgui_objects = [launcher_object(rel, rel, []) for rel in upstream]
         libimgui = edge(f"{b}/libimgui.a", "ar", imgui_objects)
         launcher_object_file = launcher_object(f"{launcher}/launcher", f"{launcher}/launcher", OWN_WARN)
+        # the banner drawn above the launcher pages: the committed README art, embedded at build time (no copy in src/)
+        banner_c = edge(f"{b}/gen/launcher_banner.c", "embed", "docs/images/banner.jpg",
+                        implicit=["tools/pc/embed_file.py"], variables={"symbol": "pc_launcher_banner_jpg"})
+        banner_object = edge(f"{b}/obj/gen/launcher_banner.o", "cc", banner_c,
+                             variables={"cflags": " ".join(["-m64", "-std=gnu17", "-O2", "-fno-pie", "-fdata-sections",
+                                                            *OWN_WARN])})
         launcher_test = launcher_object(f"{launcher}/launcher", f"{launcher}/launcher_test",
                                         [*OWN_WARN, "-DPC_LAUNCHER_TEST"])
         demo = launcher_object(f"{launcher}/demo", f"{launcher}/demo", OWN_WARN)
         demo_libs = [libimgui, libpcsdl, libpcrt]
         notice = edge(f"{b}/LICENSE.imgui.txt", "copy_notice", f"{imgui}/LICENSE.txt")
         config_objects = [f"{b}/obj/src/pc/game/{name}.o" for name in ("user_config", "user_paths")]
-        progs.append(edge(f"{b}/pc_launcher_demo", "launcher_link", [demo, launcher_test, *config_objects],
+        progs.append(edge(f"{b}/pc_launcher_demo", "launcher_link", [demo, launcher_test, banner_object, *config_objects],
                           implicit=[*demo_libs, *sdl_stamp], order_only=notice,
                           variables={"libs": " ".join(demo_libs)}))
+        if pcgame and not sanitize:
+            # the desktop entry and icons for `make install-desktop` (tools/pc/install_desktop.py), named after PC_APP_ID
+            # (src/pc/sdl/app_identity.h): written under build/ only, never installed by the build
+            entry_tool = edge(f"{b}/pc_desktop_entry", "launcher_link",
+                              [launcher_object(f"{launcher}/desktop_entry", f"{launcher}/desktop_entry", OWN_WARN)],
+                              implicit=[libpcsdl, *sdl_stamp], variables={"libs": libpcsdl})
+            desktop_id = re.search(r'#define PC_APP_ID "([^"]+)"', (Path(root) / "src/pc/sdl/app_identity.h").read_text()).group(1)
+            desktop_outs = [f"{b}/desktop/applications/{desktop_id}.desktop",
+                            *(f"{b}/desktop/icons/hicolor/{px}x{px}/apps/{desktop_id}.png" for px in (48, 128, 256))]
+            n.build(desktop_outs, "desktop_entry", entry_tool,
+                    variables={"dir": f"{b}/desktop", "exec": shlex.quote(str((Path(repo_root or root) / b / PCGAME_NAME).resolve()))})
+            outputs.extend(desktop_outs)
     if pcgame:
         game_libs = [*([libpcsdl] if libpcsdl else []), libpcrt, libgame, *([libpcovl] if libpcovl else []), libpcstubs]
         driver = "gcc"
         if with_launcher:
-            pcg_objs.append(launcher_object_file)
+            pcg_objs.extend([launcher_object_file, banner_object])
             game_libs.append(libimgui)
             driver = "g++ -static-libstdc++ -static-libgcc"
         progs.append(edge(f"{b}/{PCGAME_NAME}", "linkpcgame", pcg_objs, implicit=[*game_libs, syms, ARENA_LD, *sdl_stamp],

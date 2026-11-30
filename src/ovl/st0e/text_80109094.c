@@ -1047,8 +1047,10 @@ void St0e_dispatch_burst_object_b(StgFx *hdr) {
     PS1_FN(StgFn, D_80110648[obj->f08])(obj);
 }
 
-/* Empty handler; the argument is unused. */
-void func_8010B1A0(StgFx *unused) {}
+/* Subtype 3 of D_80110604, the table Stg_dispatch_subtype calls by an object's subtype byte f3 (0-2 the entry and
+ * burst dispatchers, 4 Stg_player_contact_frame_update, 6-7 the hit switch and switch gate): an empty step, so a
+ * subtype-3 object does nothing. The same slot and body as st13's copy. */
+void Stg_step_subtype_3_idle(StgFx *unused) {}
 
 /* Calls D_8011065C[f08](rec) as a StgFn, then RotMatrixYXZ(SVECTOR at +0x30, MATRIX at +0x18) and ScaleMatrix with
  * a vector of three 0x1000. */
@@ -1146,8 +1148,10 @@ void Stg_player_contact_tip_over(StgRec *rec) {
     }
 }
 
-/* Empty handler; the argument is unused. */
-void func_8010B49C(StgRec *unused) {}
+/* f09 state 2 of the contact object's sub-state table D_80110668 (Stg_player_contact_state_run calls it by f09):
+ * Stg_player_contact_tip_over moves to it once the Z angle reaches 0xC00. Empty, so the tipped object stays as it is.
+ * The same slot and body as st13's copy. */
+void Stg_player_contact_idle_after_tip_over(StgRec *unused) {}
 
 /* State 2 of the player-contact object's table (slot 1 Stg_player_contact_state_run): the release.
  * Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
@@ -1155,8 +1159,9 @@ void Stg_player_contact_release(StgRec *rec) {
     Pool_defer_classE0_free((u8 *)rec);
 }
 
-/* Empty handler; the argument is unused. */
-void func_8010B4C4(StgFx *unused) {}
+/* Subtype 5 of D_80110604 (Stg_dispatch_subtype, by f3), between Stg_player_contact_frame_update and
+ * Stg_hit_switch_frame_update: an empty step. The same slot and body as st13's copy. */
+void Stg_step_subtype_5_idle(StgFx *unused) {}
 
 extern u32 D_80110674[];
 typedef void StgFnU8(u8 *);
@@ -1227,8 +1232,10 @@ void St0e_defer_classE0_free_B6A8(u8 *rec) {
     Pool_defer_classE0_free(rec);
 }
 
-/* Empty handler; the argument is unused. */
-void func_8010B6C8(StgRec *unused) {}
+/* f09 state 0 of the hit switch's sub-state table D_80110680, which Stg_hit_switch_step runs each frame: the
+ * switch before a hit. Empty; Stg_hit_switch_step itself sets f09 = 1 (Stg_hit_switch_press) when the hit word is
+ * nonzero. The same slot and body as st13's copy. */
+void Stg_hit_switch_idle_unpressed(StgRec *unused) {}
 
 /* Set the scene flag selected by f05, playing sound 0x11E if it was clear.
  * Collapse the vertical scale and start the f09/f0B transition. */
@@ -2925,8 +2932,10 @@ s32 St0e_trigger_unless_flags_604_to_606(StgRec *rec) {
     return 1;
 }
 
-/* Returns 1. */
-s32 func_8010ED60(StgRec *rec) {
+/* The condition of Cardon prompt zones 0-4: St0e_select_prompt_zone calls D_80110C78[zone] and skips the zone on 0;
+ * zone 5 uses St0e_trigger_unless_flags_604_to_606. Returns 1, so these five zones always pass this test (the
+ * completed-zone mask and the scene flag of D_80110CA8 still apply). */
+s32 St0e_test_prompt_zone_always(StgRec *rec) {
     return 1;
 }
 
