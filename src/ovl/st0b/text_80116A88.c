@@ -1012,38 +1012,53 @@ void St0b_spawn_kind_C_actor(StgRec *caller) {
 
 extern u8 D_8011C190[], D_8011C1E4[], D_8011C1F0[];
 
-#ifdef NON_MATCHING
 /* Whether the player has reached the trigger row of record `rec` (row f0C of 6 bytes in D_8011C190 for mode 0, D_8011C1E4 for mode 1,
  * D_8011C1F0 otherwise). Row: [0] kind (0xFF: no row, returns 0; 1: only the z test; else the x test first), [1] second test
- * (3: z below the row's, 5 or kind 1: z above, other: none), halfwords +2 (x) and +4 (z). The player's x and z are D_800B51C4/C8.
- * FUNCTIONAL, functest st0b_Stg_lake_trigger_row_reached: 6 lines off: two comparison load orders remain. */
+ * (3: z below the row's, 5 or kind 1: z above, other: none), halfwords +2 (x) and +4 (z). The player's x and z are D_800B51C4/C8. */
 typedef struct { u8 kind, direction; s16 x, z; } StgTriggerRow;
 STATIC_ASSERT(sizeof(StgTriggerRow)==6, stgtriggerrow_size);
+/* FAKEMATCH(F1, edited body): isolate the player load in each reversed comparison. */
 s32 Stg_lake_trigger_row_reached(StgRec *rec, s32 table_index) {
-    StgTriggerRow *row;
+    const StgTriggerRow *row;
     s32 ready = 0;
     s32 hit;
     s16 *playerX;
+    s32 current;
+    s32 edge;
+    u32 kind;
 
+    /* NEEDED (formlint): caching the row index costs 19 differing lines (316 to 304 bytes). */
     switch (table_index) {
-    case 0: row = (StgTriggerRow *)D_8011C190 + rec->f0C; break;
-    case 1: row = (StgTriggerRow *)D_8011C1E4 + rec->f0C; break;
-    default: row = (StgTriggerRow *)D_8011C1F0 + rec->f0C; break;
+    case 0: row = PS1_P(StgTriggerRow, PS1_A(D_8011C190) + (u32)rec->f0C * sizeof(StgTriggerRow)); break;
+    case 1: row = PS1_P(StgTriggerRow, PS1_A(D_8011C1E4) + (u32)rec->f0C * sizeof(StgTriggerRow)); break;
+    default: row = PS1_P(StgTriggerRow, PS1_A(D_8011C1F0) + (u32)rec->f0C * sizeof(StgTriggerRow)); break;
     }
-    if (row->kind == 0xFF) return 0;
+    kind = row->kind;
+    if (kind == 0xFF) return 0;
     playerX = D_800B51C4;
-    if (row->kind == 1) {
+    if (kind == 1) {
+        /* NEEDED (formlint): caching the direction costs 13 differing lines (316 to 312 bytes). */
         if (row->direction != 3) goto above;
     below:
+        /* NEEDED (formlint): caching Z costs 20 differing lines (316 to 328 bytes). */
         hit = D_800B51C8[0] > row->z;
         goto test_z;
     }
-    hit = row->kind == 0 ? *playerX > row->x : row->x > *playerX;
+    if (kind == 0) {
+        /* NEEDED (formlint): caching X costs 16 differing lines (316 to 328 bytes). */
+        hit = *playerX > row->x;
+    } else {
+        do { current = *playerX; } while (0);
+        edge = row->x;
+        hit = current < edge;
+    }
     if (!hit) goto done;
     if (row->direction == 3) goto below;
     if (row->direction != 5) goto found;
 above:
-    hit = row->z > D_800B51C8[0];
+    do { current = D_800B51C8[0]; } while (0);
+    edge = row->z;
+    hit = current < edge;
 test_z:
     if (!hit) goto done;
 found:
@@ -1051,9 +1066,6 @@ found:
 done:
     return ready;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", Stg_lake_trigger_row_reached);
-#endif
 
 u8 *Pool_take_class20_actor(void);
 extern u8 D_8011C314[];
