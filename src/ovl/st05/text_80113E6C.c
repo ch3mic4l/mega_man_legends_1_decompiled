@@ -1660,18 +1660,18 @@ void St05_swap_route_descriptors(StgRec *r) {
     r->sub.f4 = next_countdown;
 }
 
-extern u32 D_801317DC[];
+extern u32 Stg_leash_obj_handlers[];
 typedef void StgFnW(StgRec *, u32);
 
 /* Per-frame wrapper of the stage object D_8012D99C names (the st03 Stg_leash_obj_run body): keeps last frame's position, fix and turn (pos2, fix2,
- * rot2), runs the state handler D_801317DC[f08], the shadow (func_8002C8CC, size 0xC) while flag bit 1 is set, and from the second frame on func_80032488.
+ * rot2), runs the state handler Stg_leash_obj_handlers[f08], the shadow (func_8002C8CC, size 0xC) while flag bit 1 is set, and from the second frame on func_80032488.
  * The leashed object's per-frame wrapper (entry of D_8012D99C): runs its state table at f08 (slot 0 Stg_leash_obj_init). */
 void Stg_leash_obj_run(ObjHdr *h) {
     /* the record is viewed through a cast at each use (a StgRec * local copy of h: 12 differing lines, 240 -> 252 B) */
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
-    PS1_FN(StgFn, D_801317DC[((StgRec *)h)->f08])((StgRec *)h);
+    PS1_FN(StgFn, Stg_leash_obj_handlers[((StgRec *)h)->f08])((StgRec *)h);
     if (((StgRec *)h)->f00 & 2) {
         func_8002C8CC((u8 *)h, 0xC, 0x200, 0);
     }
@@ -1714,7 +1714,7 @@ void Stg_leash_obj_init(StgRec *rec) {
 }
 
 /* f56 = (f56 + f66) & 0xFFF; the halfword at +0x34C counts down and at 0 sets f08 = 3, f09 = 0. Then Stg_leash_obj_hover(rec).
- * Slot 1 of the leashed object's state table D_801317DC: turns by f66 for the sub.f4 countdown, then slot 3 (Stg_leash_obj_return_home). */
+ * Slot 1 of the leashed object's state table Stg_leash_obj_handlers: turns by f66 for the sub.f4 countdown, then slot 3 (Stg_leash_obj_return_home). */
 void Stg_leash_obj_wander(StgRec *obj) {
     obj->f56 = ((u16)obj->f56 + (u16)obj->f66) & 0xFFF;
     if (--obj->sub.f4 == 0) {
@@ -1728,7 +1728,7 @@ s32 func_800302E4(u8 *, u8 *);
 void Stg_leash_obj_pick_wander(StgRec *arg0);
 /* dist = func_800302E4(&pos, the position at +0x364) >> 7, stored at +0x350. Switch on f09. 0: when dist >= f0D and f0D != 0: f09 = 1; else reset. 1: f56 += func_80031BEC(pos, the +0x364 position, f56, f64)
  * (& 0xFFF); stays unless dist < 2, then reset. Reset = Stg_leash_obj_pick_wander(rec), f08 = 1, f09 = 0. Ends with Stg_leash_obj_hover(rec).
- * Slot 3 of the leashed object's state table D_801317DC: once it is f0D or more from home (+0x364) it turns back until it is there, then wanders again. */
+ * Slot 3 of the leashed object's state table Stg_leash_obj_handlers: once it is f0D or more from home (+0x364) it turns back until it is there, then wanders again. */
 void Stg_leash_obj_return_home(StgRec *obj) {
     s32 distance_steps;
     s32 distance_limit;
@@ -1805,12 +1805,12 @@ void Stg_leash_obj_pick_wander(StgRec *obj) {
     obj->f66 = (rand() & 0xF) - 8;
 }
 
-extern u32 D_801317FC[];
+extern u32 St05_support_choice_actor_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_801317FC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St05_support_choice_actor_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St05_dispatch_support_choice_actor(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_801317FC[obj->f08])(obj);
+    PS1_FN(StgFn, St05_support_choice_actor_handlers[obj->f08])(obj);
 }
 
 extern StgPos32 D_80137F58[];
@@ -1872,15 +1872,15 @@ void Stg_init_support_choice_actor(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", Stg_init_support_choice_actor);
 #endif
 
-extern u32 D_80131808[];
+extern u32 St05_support_choice_actor_mode_handlers[];
 
 void func_80051B68(u8 *, s32, s32, u32);
 
-/* St05_update_support_choice_actor, the per-frame step of the support-choice actor (D_801317FC[1], after its init
- * Stg_init_support_choice_actor, which also runs it once): saves the motion, runs the mode handler D_80131808[f09], resets the
+/* St05_update_support_choice_actor, the per-frame step of the support-choice actor (St05_support_choice_actor_handlers[1], after its init
+ * Stg_init_support_choice_actor, which also runs it once): saves the motion, runs the mode handler St05_support_choice_actor_mode_handlers[f09], resets the
  * mode when the handler asks, then runs the animation and the calls func_8003346C,
  * func_8002C8CC (with mask 0x02 of f00) and func_80051B68. */
-/* fAD = fAC; copies pos to +0x2C, f1C to f34, f20 to +0x38, f24 to +0x3C, f28 to f40 and the position at +0x54 to +0x5C; f15E = 0x4210; the halfword at +0x34A = rand(). Calls D_80131808[f09](rec). When mask 0x01 of the
+/* fAD = fAC; copies pos to +0x2C, f1C to f34, f20 to +0x38, f24 to +0x3C, f28 to f40 and the position at +0x54 to +0x5C; f15E = 0x4210; the halfword at +0x34A = rand(). Calls St05_support_choice_actor_mode_handlers[f09](rec). When mask 0x01 of the
  * halfword at +0x348 is set: f09 = 0, the state halfword = 0 and that mask cleared. Actor_anim_select_no_yaw_pose(rec, fAC, 0) when fAC != fAD, else Actor_anim_step_pose(rec). Scratchpad 0x132 halfword = f352, Actor_pose_build_yaw(rec), func_8002C8CC(rec, 0x30,
  * 0x200, 0) when f00 & 2, then func_80051B68(rec, 3, -1, 0). */
 void St05_update_support_choice_actor(StgRec *rec) {
@@ -1895,7 +1895,7 @@ void St05_update_support_choice_actor(StgRec *rec) {
     *(StgPos *)((u8 *)rec + 0x5C) = *(StgPos *)((u8 *)rec + 0x54); /* PS1-layout */
     rec->f15E = 0x4210;
     STG_SET_BYTE_PAIR_HALF(rec->sub.f2, rec->sub.cnt, rand());
-    PS1_FN(StgFn, D_80131808[rec->f09])(rec);
+    PS1_FN(StgFn, St05_support_choice_actor_mode_handlers[rec->f09])(rec);
     if (*(u16 *)((u8 *)rec + 0x348) & 1) { /* PS1-layout: the flags halfword of the +0x348 group */
         rec->f09 = 0;
         STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
@@ -1954,11 +1954,11 @@ void Stg_anim_8_on_window_flag_b(StgRec *r) {
     }
 }
 
-/* A step handler of the stage object that the Item Development / Leave choices start (the state machine of Stg_init_support_choice_actor's object, one of the handlers D_80131808 picks by +9): step 0 (state byte +0xA = 0) moves to step 1,
+/* A step handler of the stage object that the Item Development / Leave choices start (the state machine of Stg_init_support_choice_actor's object, one of the handlers St05_support_choice_actor_mode_handlers picks by +9): step 0 (state byte +0xA = 0) moves to step 1,
  * clears the animation byte +0xAC and copies the halfword at +0xC into the turn limit +0x64; steps 0 and 1 then turn the wander angle (the halfword at +0x352, the sub-record's +0xA) toward the player: func_80031BEC
  * turns from the object's position (+0x14) to the player's (Player_work +0x14), starting from the heading +0x56 plus the wander angle, limited to +0x64, and the result is added to the wander angle (mod 0x1000).
  * Then, while bit 2 of +0xF is set, +0xAC becomes 8 when bit 0x200000 of D_80098A58 (the text state) is set, otherwise 0 when the signed byte +0xA7 is negative. No result. Entry 2 of
- * D_80131808; the name follows the object's init (Stg_init_support_choice_actor) and what the step does, not what the object looks like (not seen on screen). */
+ * St05_support_choice_actor_mode_handlers; the name follows the object's init (Stg_init_support_choice_actor) and what the step does, not what the object looks like (not seen on screen). */
 void St05_step_support_choice_actor_face_player(StgRec *obj) {
     u8 *sub = (u8 *)obj + 0x348; /* PS1-layout: the sub-record; its halfword at +0xA is the wander angle */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;

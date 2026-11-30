@@ -418,14 +418,14 @@ extern u16 D_8013179C[];
 void St05_step_actor_brake_forward(StgRec *arg0);
 void St05_step_actor_brake_reverse(StgRec *arg0);
 void St05_step_actor_halt_then_wait_companion(StgRec *r);
-extern u32 D_801317DC[];
+extern u32 Stg_leash_obj_handlers[];
 typedef void StgFnW(StgRec *, u32);
 void Stg_leash_obj_wander(StgRec *arg0);
 void Stg_leash_obj_release(StgRec *arg0);
 void Stg_leash_obj_pick_wander(StgRec *arg0);
-extern u32 D_801317FC[];
+extern u32 St05_support_choice_actor_handlers[];
 void St05_dispatch_support_choice_actor(ObjHdr *arg0);
-extern u32 D_80131808[];
+extern u32 St05_support_choice_actor_mode_handlers[];
 void St05_update_support_choice_actor(StgRec *arg0);
 void St05_defer_record_3C0_free_6CD0(StgRec *arg0);
 void Stg_advance_from_state_0_clear_fAC_b(StgRec *arg0);
@@ -573,12 +573,12 @@ s32 St05_select_talk_message(void) {
     return selection;
 }
 
-extern u32 D_80131830[];
+extern u32 St05_offset_actor_b_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80131830 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St05_offset_actor_b_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St05_dispatch_offset_actor_b(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80131830[obj->f08])(obj);
+    PS1_FN(StgFn, St05_offset_actor_b_handlers[obj->f08])(obj);
 }
 
 extern u8 D_8013184C[];
@@ -589,7 +589,7 @@ void St05_offset_actor_frame_update_b(StgRec *arg0);
  * Position_add_rotated_offset on it with a local copy of fix, f56, 0x100, 0, 0; f6E, fB0, fB2 = 0x80; f78 =
  * the address of D_8013184C; f10, f54, f58 and the words at +0x44 and +0x48 = 0; f08 = 1, f09 =
  * 0, the halfword at +0xA = 0; func_800322A8(rec, 0, 0), then St05_offset_actor_frame_update_b(rec). */
-/* The st05 kind whose state table is D_80131830 (init St05_init_offset_actor_b, then St05_offset_actor_frame_update_b and St05_defer_record_3C0_free_75C8; dispatcher
+/* The st05 kind whose state table is St05_offset_actor_b_handlers (init St05_init_offset_actor_b, then St05_offset_actor_frame_update_b and St05_defer_record_3C0_free_75C8; dispatcher
  * St05_dispatch_offset_actor_b): the generic record up to 0x373, then a position at 0x374 that the init copies from pos as one 8-byte record and
  * hands to Position_add_rotated_offset as the position it moves. Nothing else of the kind reads or writes 0x374..0x37B (the three handlers' asm). */
 typedef struct St05HomeRec {
@@ -638,10 +638,10 @@ void St05_init_offset_actor_b(StgRec *obj) {
     St05_offset_actor_frame_update_b(obj);
 }
 
-extern u32 D_8013183C[];
+extern u32 St05_offset_actor_b_mode_handlers[];
 
 /* Per frame: fAD = fAC; pos2, fix2, rot2 = pos, fix, rot; f15E = 0x4210; f36A = rand(); calls
- * D_8013183C[f09](rec). When f368 has mask 0x0001 set: f09 = 0, the halfword at state (+0xA) =
+ * St05_offset_actor_b_mode_handlers[f09](rec). When f368 has mask 0x0001 set: f09 = 0, the halfword at state (+0xA) =
  * 0, mask 0x0001 of f368 cleared. Then func_800322A8(rec, fAC, 0) when fAD differs from fAC,
  * otherwise func_80032488(rec); when f00 has mask 0x02 set: func_8002C8CC(rec, 0x30, 0x200, 0). */
 void St05_offset_actor_frame_update_b(StgRec *obj) {
@@ -653,7 +653,7 @@ void St05_offset_actor_frame_update_b(StgRec *obj) {
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     obj->f15E = 0x4210;
     STG_SET_BYTE_PAIR_HALF(obj->f36A, obj->f36B, rand());
-    PS1_FN(StgFn, D_8013183C[obj->f09])(obj);
+    PS1_FN(StgFn, St05_offset_actor_b_mode_handlers[obj->f09])(obj);
     if (obj->f368 & 1) {
         obj->f09 = 0;
         STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
