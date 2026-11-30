@@ -153,7 +153,7 @@ extern u32 Subcity_actor_slot_handlers[];
 /* Per-frame step of a stage object (an outer ObjCall handler; the kind of object is not shown by the code): saves the previous
  * position, fixed-point position and rotation (pos2, fix2, rot2), runs the state handler Subcity_actor_slot_handlers[f03] and calls
  * func_8002C8CC with 0xC and 0x200 when f00 bit 1 is set.
- * Entry of the kind table D_8011408C: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
+ * Entry of the kind table Subcity_pool_20_kind_35_subhandlers: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
 void Stg_actor_slot_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
 

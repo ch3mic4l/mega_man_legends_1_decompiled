@@ -432,10 +432,10 @@ void Stg_dispatch_f0B_handler(StgRec *rec) {
     PS1_FN(StgFn, D_80114A80[rec->f0B])(rec);
 }
 
-extern u8 D_80114AB8[];
+extern u8 Subcity_path_row_kinds[];
 
 /* PS1-layout: per-frame step of the same kind of stage object as Stg_path_step_by_angle, walking the table rows by position (+0x14/+0x18 against the row's halfwords
- * at D_80114AB0 and D_80114AB2) instead of by angle. It moves the object by func_8002FEA4 (offset +0x44 times 16), restarts animation 0 when the frame counter at
+ * at Subcity_path_row_x and Subcity_path_row_z) instead of by angle. It moves the object by func_8002FEA4 (offset +0x44 times 16), restarts animation 0 when the frame counter at
  * +0x42C reaches 0x140 (counting from 0x100 to 0x140 otherwise), and, by the direction halfword at +0x64, takes the row's kind (byte 0, mode 0 or 1): once the
  * position has reached the row's, Stg_path_load_row_and_target loads the next row and the row index (+0x438), the byte at +9, the angle at +0x428 and the animation (1 or 4)
  * are set, while the flag at +0x52 of the group may instead flip the direction or move the row index to a fixed row. */
@@ -463,9 +463,9 @@ void Stg_path_step_by_position(StgRec *record) {
         *(s16 *)&bytes[0x42C] = anim_frame + 1; /* PS1-layout */
     }
     if (*(s16 *)&bytes[0x64] == 0) { /* PS1-layout */
-        row_kind = D_80114AB8[path->f58 * 10];
+        row_kind = Subcity_path_row_kinds[path->f58 * 10];
         if (row_kind == 2) {
-            if (*(s16 *)&bytes[0x18] < *(s16 *)&D_80114AB2[path->f58 * 10]) { /* PS1-layout */
+            if (*(s16 *)&bytes[0x18] < *(s16 *)&Subcity_path_row_z[path->f58 * 10]) { /* PS1-layout */
                 return;
             }
             if (path->f432 & 1) {
@@ -486,7 +486,7 @@ void Stg_path_step_by_position(StgRec *record) {
                 func_800322A8(animated_actor, 1, 0);
             }
         } else if (row_kind == 0) {
-            if (*(s16 *)&bytes[0x14] < *(s16 *)&D_80114AB0[path->f58 * 10]) { /* PS1-layout */
+            if (*(s16 *)&bytes[0x14] < *(s16 *)&Subcity_path_row_x[path->f58 * 10]) { /* PS1-layout */
                 return;
             }
             Stg_path_load_row_and_target(bytes);
@@ -496,7 +496,7 @@ void Stg_path_step_by_position(StgRec *record) {
             animated_actor[0xAC] = 1; /* PS1-layout */
             func_800322A8(animated_actor, 1, 0);
         } else if (row_kind == 3) {
-            if (*(s16 *)&bytes[0x18] > *(s16 *)&D_80114AB2[path->f58 * 10]) { /* PS1-layout */
+            if (*(s16 *)&bytes[0x18] > *(s16 *)&Subcity_path_row_z[path->f58 * 10]) { /* PS1-layout */
                 return;
             }
             Stg_path_load_row_and_target(bytes);
@@ -505,7 +505,7 @@ void Stg_path_step_by_position(StgRec *record) {
             path->f428 = 0x400;
             animated_actor[0xAC] = 1; /* PS1-layout */
             func_800322A8(animated_actor, 1, 0);
-        } else if (row_kind == 1 && *(s16 *)&bytes[0x14] <= *(s16 *)&D_80114AB0[path->f58 * 10]) { /* PS1-layout */
+        } else if (row_kind == 1 && *(s16 *)&bytes[0x14] <= *(s16 *)&Subcity_path_row_x[path->f58 * 10]) { /* PS1-layout */
             if (path->f432 & 1) {
                 path->f58 = 0xD;
                 return;
@@ -518,9 +518,9 @@ void Stg_path_step_by_position(StgRec *record) {
             func_800322A8(animated_actor, 1, 0);
         } else {
             /* the table byte is read again: the tests above join here from several paths */
-            row_kind = D_80114AB8[path->f58 * 10];
+            row_kind = Subcity_path_row_kinds[path->f58 * 10];
             if (row_kind == 7) {
-                if (*(s16 *)&bytes[0x14] > *(s16 *)&D_80114AB0[path->f58 * 10]) { /* PS1-layout */
+                if (*(s16 *)&bytes[0x14] > *(s16 *)&Subcity_path_row_x[path->f58 * 10]) { /* PS1-layout */
                     return;
                 }
                 Stg_path_load_row_and_target(bytes);
@@ -530,7 +530,7 @@ void Stg_path_step_by_position(StgRec *record) {
                 animated_actor[0xAC] = 1; /* PS1-layout */
                 func_800322A8(animated_actor, 1, 0);
             } else if (row_kind == 4) {
-                if (*(s16 *)&bytes[0x18] < *(s16 *)&D_80114AB2[path->f58 * 10]) { /* PS1-layout */
+                if (*(s16 *)&bytes[0x18] < *(s16 *)&Subcity_path_row_z[path->f58 * 10]) { /* PS1-layout */
                     return;
                 }
                 Stg_path_load_row_and_target(bytes);
@@ -540,7 +540,7 @@ void Stg_path_step_by_position(StgRec *record) {
                 animated_actor[0xAC] = 1; /* PS1-layout */
                 func_800322A8(animated_actor, 1, 0);
             } else if (row_kind == 6) {
-                if (*(s16 *)&bytes[0x14] < *(s16 *)&D_80114AB0[path->f58 * 10]) { /* PS1-layout */
+                if (*(s16 *)&bytes[0x14] < *(s16 *)&Subcity_path_row_x[path->f58 * 10]) { /* PS1-layout */
                     return;
                 }
                 if (path->f432 & 1) {
@@ -555,7 +555,7 @@ void Stg_path_step_by_position(StgRec *record) {
                     return;
                 }
             } else if (row_kind == 5) {
-                if (*(s16 *)&bytes[0x18] > *(s16 *)&D_80114AB2[path->f58 * 10]) { /* PS1-layout */
+                if (*(s16 *)&bytes[0x18] > *(s16 *)&Subcity_path_row_z[path->f58 * 10]) { /* PS1-layout */
                     return;
                 }
                 if (path->f432 & 1) {
@@ -579,9 +579,9 @@ void Stg_path_step_by_position(StgRec *record) {
         }
     } else {
         path->f426 = -0xF;
-        row_kind = D_80114AB8[path->f58 * 10];
+        row_kind = Subcity_path_row_kinds[path->f58 * 10];
         if (row_kind == 1) {
-            if (*(s16 *)&bytes[0x18] > *(s16 *)&D_80114AB2[path->f58 * 10]) { /* PS1-layout */
+            if (*(s16 *)&bytes[0x18] > *(s16 *)&Subcity_path_row_z[path->f58 * 10]) { /* PS1-layout */
                 return;
             }
             if (path->f432 & 1) {
@@ -602,7 +602,7 @@ void Stg_path_step_by_position(StgRec *record) {
                 func_800322A8(animated_actor, 4, 0);
             }
         } else if (row_kind == 3) {
-            if (*(s16 *)&bytes[0x14] < *(s16 *)&D_80114AB0[path->f58 * 10]) { /* PS1-layout */
+            if (*(s16 *)&bytes[0x14] < *(s16 *)&Subcity_path_row_x[path->f58 * 10]) { /* PS1-layout */
                 return;
             }
             Stg_path_load_row_and_target(bytes);
@@ -612,7 +612,7 @@ void Stg_path_step_by_position(StgRec *record) {
             animated_actor[0xAC] = 4; /* PS1-layout */
             func_800322A8(animated_actor, 4, 0);
         } else if (row_kind == 0) {
-            if (*(s16 *)&bytes[0x18] < *(s16 *)&D_80114AB2[path->f58 * 10]) { /* PS1-layout */
+            if (*(s16 *)&bytes[0x18] < *(s16 *)&Subcity_path_row_z[path->f58 * 10]) { /* PS1-layout */
                 return;
             }
             Stg_path_load_row_and_target(bytes);
@@ -622,7 +622,7 @@ void Stg_path_step_by_position(StgRec *record) {
             animated_actor[0xAC] = 4; /* PS1-layout */
             func_800322A8(animated_actor, 4, 0);
         } else if (row_kind == 2) {
-            if (*(s16 *)&bytes[0x14] > *(s16 *)&D_80114AB0[path->f58 * 10]) { /* PS1-layout */
+            if (*(s16 *)&bytes[0x14] > *(s16 *)&Subcity_path_row_x[path->f58 * 10]) { /* PS1-layout */
                 return;
             }
             if (path->f432 & 1) {
@@ -637,7 +637,7 @@ void Stg_path_step_by_position(StgRec *record) {
                 return;
             }
         } else if (row_kind == 4) {
-            if (*(s16 *)&bytes[0x14] > *(s16 *)&D_80114AB0[path->f58 * 10]) { /* PS1-layout */
+            if (*(s16 *)&bytes[0x14] > *(s16 *)&Subcity_path_row_x[path->f58 * 10]) { /* PS1-layout */
                 return;
             }
             Stg_path_load_row_and_target(bytes);
@@ -647,7 +647,7 @@ void Stg_path_step_by_position(StgRec *record) {
             animated_actor[0xAC] = 4; /* PS1-layout */
             func_800322A8(animated_actor, 4, 0);
         } else if (row_kind == 7) {
-            if (*(s16 *)&bytes[0x18] > *(s16 *)&D_80114AB2[path->f58 * 10]) { /* PS1-layout */
+            if (*(s16 *)&bytes[0x18] > *(s16 *)&Subcity_path_row_z[path->f58 * 10]) { /* PS1-layout */
                 return;
             }
             Stg_path_load_row_and_target(bytes);
@@ -657,7 +657,7 @@ void Stg_path_step_by_position(StgRec *record) {
             animated_actor[0xAC] = 4; /* PS1-layout */
             func_800322A8(animated_actor, 4, 0);
         } else if (row_kind == 5) {
-            if (*(s16 *)&bytes[0x14] < *(s16 *)&D_80114AB0[path->f58 * 10]) { /* PS1-layout */
+            if (*(s16 *)&bytes[0x14] < *(s16 *)&Subcity_path_row_x[path->f58 * 10]) { /* PS1-layout */
                 return;
             }
             if (path->f432 & 1) {
@@ -672,7 +672,7 @@ void Stg_path_step_by_position(StgRec *record) {
                 return;
             }
         } else if (row_kind == 6) {
-            if (*(s16 *)&bytes[0x18] < *(s16 *)&D_80114AB2[path->f58 * 10]) { /* PS1-layout */
+            if (*(s16 *)&bytes[0x18] < *(s16 *)&Subcity_path_row_z[path->f58 * 10]) { /* PS1-layout */
                 return;
             }
             if (path->f432 & 1) {
@@ -695,7 +695,7 @@ void Stg_path_step_by_position(StgRec *record) {
         }
     }
 }
-/* PS1-layout: per-frame step of a stage object that steps through the rows of a table (rows of 10 bytes at D_80114AB8, the row index is the byte at +0x438) while the
+/* PS1-layout: per-frame step of a stage object that steps through the rows of a table (rows of 10 bytes at Subcity_path_row_kinds, the row index is the byte at +0x438) while the
  * angle at +0x428 turns by the rate at +0x426 (always +-4, by the direction halfword at +0x64). The frame counter at +0x42C starts the animation change of the
  * object found by func_80036294 at frames 0x40 and 0x100. The row's kind (byte 0) decides, for the angle reached, whether the object moves on to the next
  * row (Stg_path_load_row_position, then the row index, the heading at +0x56 and the byte at +9 change) or goes on turning (St1d_path_step_arc). */
@@ -736,7 +736,7 @@ void Stg_path_step_by_angle(StgRec *record) {
         func_800322A8(animated_actor, animated_actor[0xAC], 0); /* PS1-layout */
     }
     if (*(s16 *)&bytes[0x64] == 0) { /* PS1-layout */
-        row_kind = D_80114AB8[path->f58 * 10];
+        row_kind = Subcity_path_row_kinds[path->f58 * 10];
         if (row_kind == 2) {
             if (path->f428 >= 0xC00) {
                 St1d_path_step_arc(bytes);
@@ -811,7 +811,7 @@ void Stg_path_step_by_angle(StgRec *record) {
             bytes[9] = bytes[9] - 1; /* PS1-layout */
         }
     } else {
-        row_kind = D_80114AB8[path->f58 * 10];
+        row_kind = Subcity_path_row_kinds[path->f58 * 10];
         if (row_kind == 1) {
             if (path->f428 >= 0x800) {
                 St1d_path_step_arc(bytes);
@@ -1428,8 +1428,8 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", St1d_step_burst_then_fade);
 /* PS1-layout: a table of 10-byte rows indexed by the byte at +0x438; the halfwords at +0x14, +0x18, +0x420 and +0x424 are set from
  * the rows, and the words at +0x1C and +0x20 from the halfwords at +0x14 and +0x16 (shifted up by 16). */
 void Stg_path_load_row_and_target(u8 *rec) {
-    *(u16 *)&rec[0x14] = *(u16 *)&D_80114AB0[rec[0x438] * 10]; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
-    *(u16 *)&rec[0x18] = *(u16 *)&D_80114AB2[rec[0x438] * 10]; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
+    *(u16 *)&rec[0x14] = *(u16 *)&Subcity_path_row_x[rec[0x438] * 10]; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
+    *(u16 *)&rec[0x18] = *(u16 *)&Subcity_path_row_z[rec[0x438] * 10]; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
     *(u32 *)&rec[0x20] = (u32)*(s16 *)&rec[0x16] << 0x10; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
     *(u32 *)&rec[0x1C] = (u32)*(s16 *)&rec[0x14] << 0x10; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
     *(s16 *)&rec[0x420] = *(u16 *)&rec[0x14] + *(u16 *)&D_80114AB4[rec[0x438] * 10]; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
@@ -1454,17 +1454,17 @@ void St1d_path_step_arc(u8 *record_bytes) {
     *(u32 *)&record_bytes[0x24] = (u32)*(s16 *)&record_bytes[0x18] << 0x10; /* PS1-layout: raw access through the byte parameter */
 }
 
-/* With k = byte +0x438: halfword +0x14 = halfword at D_80114AB0 + k * 10, halfword +0x18 =
- * halfword at D_80114AB2 + k * 10, word +0x1C = (s16)(+0x14) << 16, word +0x24 = (s16)(+0x18)
+/* With k = byte +0x438: halfword +0x14 = halfword at Subcity_path_row_x + k * 10, halfword +0x18 =
+ * halfword at Subcity_path_row_z + k * 10, word +0x1C = (s16)(+0x14) << 16, word +0x24 = (s16)(+0x18)
  * << 16. */
 void Stg_path_load_row_position(u8 *rec) {
-    *(u16 *)&rec[0x14] = *(u16 *)&D_80114AB0[rec[0x438] * 10]; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
-    *(u16 *)&rec[0x18] = *(u16 *)&D_80114AB2[rec[0x438] * 10]; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
+    *(u16 *)&rec[0x14] = *(u16 *)&Subcity_path_row_x[rec[0x438] * 10]; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
+    *(u16 *)&rec[0x18] = *(u16 *)&Subcity_path_row_z[rec[0x438] * 10]; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
     *(u32 *)&rec[0x1C] = (u32)*(s16 *)&rec[0x14] << 0x10; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
     *(u32 *)&rec[0x24] = (u32)*(s16 *)&rec[0x18] << 0x10; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
 }
 
-/* The linked-object actor's per-frame entry (the one-word kind table st1d D_80114080): saves the motion block, runs its mode
+/* The linked-object actor's per-frame entry (the one-word kind table st1d Subcity_pool_20_kind_02_subhandlers): saves the motion block, runs its mode
  * handler (D_80114BA0[f08]: Stg_obj_init_links, Stg_obj_links_step_head_track, ...), steps or restarts its animation
  * (Actor_anim_step_pose / Actor_anim_select_no_yaw_pose) and draws it (Actor_pose_build_yaw). Then moves each of its two linked records to the point
  * D_80114BF8[i] turned by its heading, and queues func_800341BC above f180[0] when f00 mask 0x02 and group flag 0x04 are set. */
@@ -1492,8 +1492,8 @@ void Stg_obj_links_update(ObjHdr *h) {
         func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
     }
     for (sub->f4C = 0; sub->f4C < 2; sub->f4C++) { /* the index lives in the record, as the asm tests memory each time */
-        D_8011A698 = ((StgMove *)obj)->pos;
-        D_8011A6A0 = ((StgMove *)obj)->fix;
+        Subcity_child_step_saved_position = ((StgMove *)obj)->pos;
+        Subcity_child_step_saved_fixed_position = ((StgMove *)obj)->fix;
         obj->f64 = obj->f56;
         ((StgMove *)obj)->pos = *(StgPos *)&obj->f180[2];
         ((StgMove *)obj)->fix.x = (u32)(s32)((StgMove *)obj)->pos.x << 16;
@@ -1508,8 +1508,8 @@ void Stg_obj_links_update(ObjHdr *h) {
         *(u16 *)(child + 0x1E) = ((StgMove *)obj)->pos.y; /* PS1-layout */
         child = PS1_P(u8, sub->f44[sub->f4C]);
         *(u16 *)(child + 0x20) = ((StgMove *)obj)->pos.z; /* PS1-layout */
-        ((StgMove *)obj)->pos = D_8011A698;
-        ((StgMove *)obj)->fix = D_8011A6A0;
+        ((StgMove *)obj)->pos = Subcity_child_step_saved_position;
+        ((StgMove *)obj)->fix = Subcity_child_step_saved_fixed_position;
         obj->f56 = obj->f64;
     }
     if ((obj->f00 & 2) && (sub->flags & 4)) {

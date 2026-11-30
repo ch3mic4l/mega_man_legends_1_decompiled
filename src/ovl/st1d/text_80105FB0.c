@@ -765,7 +765,7 @@ void Stg_obj_links_update(ObjHdr *h);
 
 void Memory_copy_words(s32 *src, s32 *dst, s32 count);
 
-/* The per-frame kind entry of the actor with children (kind table word st1d D_80114088): saves the motion block, runs its mode
+/* The per-frame kind entry of the actor with children (kind table word st1d Subcity_pool_20_kind_0E_subhandlers): saves the motion block, runs its mode
  * handler (Subcity_actor_with_children_handlers[f08]; slot 0 Stg_init_actor_with_children), steps its animation and draws it (Actor_pose_build_yaw, func_8002C8CC).
  * With f00 mask 0x02 it queues func_800341BC on +0x188, runs Stg_obj_links_update on the linked record at +0x374 and moves the two
  * children at +0x378 and +0x37C to the points st1d D_80114CA0 turned by its heading. */
