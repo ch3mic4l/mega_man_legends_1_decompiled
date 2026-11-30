@@ -187,7 +187,7 @@ typedef struct {
     s16 speed, accel;
 } ScaleMotion;
 PS1_LAYOUT(ScaleMotion, 4);
-typedef struct {
+typedef struct ScaleFadeRecord {
     u8 pad0[3], mode;
     u8 pad4[4], state, pad9, fade, angle;
     u8 padC[0xC];
@@ -198,11 +198,8 @@ typedef struct {
     ScaleMotion motion;
 } ScaleFadeRecord;
 PS1_LAYOUT(ScaleFadeRecord, 0x48);
-/* FAKEMATCH(ps1-split, edited body): the matrix reset is the original's word stores over halfword pairs through
- * PS1_SET_HALF_PAIR_WORD, the last over m[2][2] and the MATRIX padding at +0x12 through PS1_SET_MATRIX_PAD_WORD (R1, user
- * 2026-11-19; precedent St17_transform_18_model_points); functest Effect_scale_step_fade */
-void Effect_scale_step_fade(u8 *rec) {
-    ScaleFadeRecord *fx = (ScaleFadeRecord *)rec;
+/* FAKEMATCH(ps1-split, edited body): the matrix reset is word stores over halfword pairs through PS1_SET_HALF_PAIR_WORD, the last over m[2][2] and the MATRIX padding at +0x12 through PS1_SET_MATRIX_PAD_WORD (R1, user 2026-11-19; as St17_transform_18_model_points); functest Effect_scale_step_fade */
+void Effect_scale_step_fade(ScaleFadeRecord *fx) {
     ScaleMotion *motion = &fx->motion;
     s32 mode = fx->mode & 0xF;
     s32 grey;
