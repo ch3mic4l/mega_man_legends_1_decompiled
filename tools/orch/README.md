@@ -81,6 +81,8 @@ and the file is never rewritten, a version 1 file is upgraded by the first writi
 | `retro_log` | (version 2) `id`, `time`, `retro_date` (the retro the row is about), `kind` (`applied`, `declined`, `reverted`, `alert`, `note`), `proposal` (a number; empty exactly for `alert` and `note`), `tier` (`A`, `B` or empty), `metric` (a key of `metrics`, or empty), `task` (an id, or empty), `text`. What `retro-log.md` held; written by `tools/orch/retro_log.py` |
 | `retro_classes` | (version 2) `day`, `docs`, `lint`, `rule`, `code`, `process`: the `CLASSES:` line of the retro report of that date; written by `retro_queue.py` (insert or replace by date) |
 
+Starved-coder alerts append the newest `retro_log` `alert` disposition naming the pane's resolved model, a configured model alias, or its short name (for example Astra or Opus), case-insensitively. `thresholds.starved_disposition_hours` defaults to 6; only rows within that window and no later than the report time qualify. The suffix is `disposition HH:MM: TEXT`, or `no disposition logged since HH:MM` when none matches. This read-only lookup does not change the starvation threshold or repeat interval (retro 2026-11-30 #1).
+
 One transaction per run: the figures are computed, the report is rendered, then the run, its metrics and the alert changes are staged, `flow-report.md` is written
 atomically, and the transaction commits; only then are the new alert lines printed and `--notify-agent` is called. A failure before the commit (the database, the report
 write, a crash) rolls the transaction back: nothing of the run is in the database, the exit is 2 and the next run reports the same alerts again. A crash after the
