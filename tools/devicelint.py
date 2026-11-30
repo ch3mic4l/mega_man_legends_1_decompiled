@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """devicelint.py --range BASE [HEAD] : the scheduling devices in the C of every function that the commits BASE..HEAD make MATCHING or change while MATCHING.
    devicelint.py --tree DIR...     : the same over every MATCHING function of every .c file under the directories (the master census).
+   devicelint.py --all             : alias for --tree src/main src/ovl src/logo.
+   devicelint.py --split-includes [DIR...] : reject unexpanded ps1ops.h macro names in either preprocessed build view.
    devicelint.py --rules           : the rule table (id, name, what it flags, the ruling, the allowed reason).
    devicelint.py --classify [--class C] [--files PATH...] [--tsv] [--summary] : the D16 census by class, with the macro call that replaces each
      class A, C-wide / C-prim (constant) and E store (`by hand: why` where none can be written).
@@ -2630,10 +2632,36 @@ _PTR_CAST = (r"\(\s*" + _CHARLIKE + r"(?:const\s+|volatile\s+)*(?:(?:unsigned|si
 _SCALAR_CAST = (r"\(\s*(?:const\s+|volatile\s+)*(?:(?:unsigned|signed)\s+)?(?:u16|s16|u32|s32|u64|s64|int|short|long|unsigned|signed|"
                 r"float|double)(?:\s+(?:int|long))?(?:\s+(?:const|volatile))?\s*\*+\s*\)")
 # P-Q2: check newly promoted or changed split bodies for a view reconstructed from a byte offset.
+_BYTE_TYPE = r"(?:[us]8|(?:(?:unsigned|signed)\s+)?char)"
+_BYTE_CAST = r"\(\s*(?:const\s+|volatile\s+)*" + _BYTE_TYPE + r"\s*\*\s*\)"
 BYTE_OFFSET_VIEW = re.compile(
-    _PTR_CAST + r"\s*\(\s*\(\s*(?:const\s+|volatile\s+)*(?:[us]8|(?:(?:unsigned|signed)\s+)?char)"
-    r"\s*\*\s*\)\s*[A-Za-z_]\w*(?:\s*(?:->|\.)\s*[A-Za-z_]\w*)*\s*[+-]"
+    _PTR_CAST + r"\s*\(\s*(?:" + _BYTE_CAST
+    + r"\s*[A-Za-z_]\w*(?:\s*(?:->|\.)\s*[A-Za-z_]\w*)*\s*[+-]"
+    + r"|(?:0[xX][0-9a-fA-F]+|[0-9]+)[uUlL]*\s*\+\s*" + _BYTE_CAST + r")"
 )
+
+
+def byte_offset_views(fn):
+    """Explicit byte casts, and offsets from byte-pointer locals or parameters of this function."""
+    yield from BYTE_OFFSET_VIEW.finditer(fn.src.lit, fn.lo, fn.hi)
+    names = {lc.name for lc in fn.locals if lc.is_ptr and re.fullmatch(_BYTE_TYPE, lc.type)}
+    signature = fn.src.lit[fn.hs:fn.lo]
+    names.update(re.findall(r"\b" + _BYTE_TYPE + r"\s*(?:const\s+|volatile\s+)*\*\s*"
+                            r"(?:const\s+|volatile\s+)*([A-Za-z_]\w*)", signature))
+    if names:
+        rx = re.compile(_PTR_CAST + r"\s*\(\s*(?:" + "|".join(map(re.escape, sorted(names))) + r")\s*[+-]")
+        yield from rx.finditer(fn.src.lit, fn.lo, fn.hi)
+
+
+def byte_offset_hits(fn):
+    """C7 / P-Q2 casts; member-only sub-record views retain their M12/M32 checks."""
+    for match in byte_offset_views(fn):
+        end = _unary_operand_end(fn.src.lit, match.start()) or match.end()
+        expr = fn.src.lit[match.start():end]
+        if not member_only_view(fn, match.start(), expr):
+            yield (fn.src.line(match.start()), " ".join(fakematch.pp_tokens(expr)),
+                   "pointer cast over a byte offset (C7 / P-Q2); use the typed member")
+
 SPLIT_CASTS = [
     # the operand may be an address (`&x`), an expression (`(p + K)`) or a named pointer local (`u8 *p = &rec->f74; *(u32 *)p`, r2 review 2)
     (re.compile(r"(?<![\w)\]])\*\s*" + _PTR_CAST + r"\s*(?:[&(]|[A-Za-z_]\w*)"),
@@ -2849,6 +2877,9 @@ class _Flow:
             elif name in seen or not all(self.proven(s, g, seen | {name}) for g, n in self.gotos if n == name):
                 return False                        # a goto that may run without the set lands between it and the use
         start = max(self.body.rfind(c, 0, s) for c in ";{}")
+        # A control header is a separate full expression, including for an unbraced arm.
+        # Its &&/||/? cannot make the arm's assignment conditional within that arm.
+        start = max([start] + [a - 1 for a, b in self.regions if a <= s < b])
         return not re.search(r"&&|\|\||\?", self.body[start + 1:s])
 
     def proven_any(self, sets, r):
@@ -3244,6 +3275,7 @@ def split_hits(fn, macros, with_ub=True, inits=frozenset()):
     body = fn.src.lit[fn.lo:fn.hi]
     out = [(line, site, f"holds the UB-class form {cls} ({msg}) outside a split macro")
            for line, cls, site, msg in (ub_sites(fn) if with_ub else ())]
+    out.extend(byte_offset_hits(fn))
     for rx, what in SPLIT_CASTS:
         for m in rx.finditer(body):
             out.append((fn.src.line(fn.lo + m.start()), re.sub(r"\s+", " ", m.group(0)),
@@ -3570,13 +3602,6 @@ def lint_source(old, new, include_dir=None, only=None):
             if not classes:
                 hits.append((ln, name, "D17", "FAKEMATCH marker names no device class"))
             if fakematch.SPLIT in classes:
-                for match in BYTE_OFFSET_VIEW.finditer(src.lit, fn.lo, fn.hi):
-                    end = _unary_operand_end(src.lit, match.start()) or match.end()
-                    expr = src.lit[match.start():end]
-                    if member_only_view(fn, match.start(), expr):
-                        continue
-                    site = " ".join(fakematch.pp_tokens(expr))
-                    hits.append((src.line(match.start()), name, "D17", f"pointer cast over a byte offset: `{site}`; use the typed member"))
                 # ps1-split (user 2026-11-19, R1/R2): every access-width form and unset local goes through a named split macro.
                 for line, site, msg in split_hits(fn, fakematch.split_macros(include_dir or DEFAULT_INCLUDE), with_ub=False,
                                                   inits=fakematch.split_initializers(include_dir or DEFAULT_INCLUDE)):
@@ -4249,7 +4274,54 @@ def show_rules():
     return 0
 
 
+def split_includes(dirs):
+    """Fail on ps1ops.h function-like macro names left unexpanded in either build view.
+
+    Preprocessing follows transitive headers, active branches, aliases and #undef at each use;
+    this also checks FUNCTIONAL C in the PC view, without changing compiler flags or game code.
+    """
+    inc = os.path.abspath("include")
+    header = os.path.join(inc, "ps1ops.h")
+    try:
+        names = set(re.findall(r"^\s*#\s*define\s+(PS1_\w+)\(", read_text(header), re.M))
+    except OSError as e:
+        print(f"split-includes: {e}", file=sys.stderr)
+        return 2
+    if not names:
+        print("split-includes: no function-like macros in include/ps1ops.h", file=sys.stderr)
+        return 2
+    rx = re.compile(r"\b(?:" + "|".join(sorted(map(re.escape, names))) + r")\b")
+    hits, count = set(), 0
+    for directory in dirs:
+        for path in sorted(glob.glob(os.path.join(directory, "**", "*.c"), recursive=True)):
+            count += 1
+            for mode in ("ps1", "pc"):
+                result = subprocess.run([*fakematch._cpp_cmd(inc, mode), "-E", path],
+                                        capture_output=True, text=True, stdin=subprocess.DEVNULL)
+                if result.returncode:
+                    print(f"split-includes: {path}: {mode} preprocessing failed: {result.stderr.strip()}", file=sys.stderr)
+                    return 2
+                literal_free = scan(result.stdout)[1].splitlines()
+                origin, line = path, 1
+                for raw, text in zip(result.stdout.splitlines(), literal_free):
+                    marker = re.match(r'#\s+(\d+)\s+"([^"\n]+)"', raw)
+                    if marker:
+                        line, origin = int(marker[1]), marker[2]
+                        continue
+                    for match in rx.finditer(text):
+                        hits.add((origin, line, match[0], mode))
+                    line += 1
+    for path, line, name, mode in sorted(hits):
+        print(f"{path}:{line}: {name} remains unexpanded ({mode}); include ps1ops.h directly or through a header")
+    print(f"split-includes: {len(hits)} finding(s) in {count} unit(s)", file=sys.stderr)
+    return 1 if hits else 0
+
+
 def main(argv):
+    if argv and argv[0] == "--split-includes":
+        return split_includes(argv[1:] or ["src/main", "src/ovl", "src/logo"])
+    if argv == ["--all"]:
+        return lint_tree(["src/main", "src/ovl", "src/logo"])
     if argv and argv[0] == "--range":
         return lint_range(argv[1:])
     if argv and argv[0] == "--tree" and len(argv) > 1:

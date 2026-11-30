@@ -190,6 +190,7 @@ def history_key(path, func, rev="HEAD"):
 #     first line;
 #   - fakematch history: the walk's causal commits at HEAD are the entry's exactly, plus only commits of those proved steps (the exact
 #     history key; m7-lintbase1fix #2).
+# Whole-tree fakematch split-cast checks use the same proof against checkout HEAD; an uncommitted body edit also counts again.
 # A changed body token, a changed text or an unproven step makes the finding count again, as for the hand entries. The PS1 bytes are
 # the commit's own `make check` (byte-identical before every commit), not this list's. Generated: `lint_accepted.py --baseline REV`.
 
@@ -314,9 +315,13 @@ def validate_baseline(entries, where):
             raise LoadError(f"{where}: entry {name}: body_sha256 is not 64 lower-case hex digits")
         if not re.fullmatch(r"[0-9a-f]{40}", e["base"]):
             raise LoadError(f"{where}: entry {name}: base is not a full 40-digit sha")
-        if tool == "fakematch" and not all(re.fullmatch(r"[0-9a-f]{40}", c) for c in e["commits"].split(" ")):
-            raise LoadError(f"{where}: entry {name}: commits is not a list of full 40-digit shas, one space apart")
-        if scope_name(e["file"]) != os.path.basename(where).split(".", 1)[1].rsplit(".", 1)[0]:
+        if tool == "fakematch":
+            if e["rule"] == "ps1-split":
+                if e["commits"] != "-":
+                    raise LoadError(f"{where}: entry {name}: ps1-split commits must be `-` (an exact-body finding)")
+            elif not all(re.fullmatch(r"[0-9a-f]{40}", c) for c in e["commits"].split(" ")):
+                raise LoadError(f"{where}: entry {name}: commits is not a list of full 40-digit shas, one space apart")
+        if scope_name(e["file"]) != os.path.basename(where).split(".", 1)[1].rsplit(".", 1)[0].removesuffix(".split"):
             raise LoadError(f"{where}: entry {name}: file {e['file']} is not of this file's scope")
         if not os.path.basename(where).startswith(tool + "."):
             raise LoadError(f"{where}: entry {name}: a {tool} entry in another tool's file")
@@ -509,7 +514,7 @@ class Baseline:
                 want = renamed_text(want, m)
             if want != norm_text(text, start):
                 continue
-            if tool == "fakematch":
+            if tool == "fakematch" and rule == "fakematch history":
                 walk, was = set(commits or ()), set(e["commits"].split())
                 if not was <= walk or not walk - was <= proved:
                     continue
@@ -596,14 +601,24 @@ def gen_extentlint(root, rev, tmp, accepted, skipped):
     return out
 
 
-def gen_fakematch(root, rev, tmp, accepted, skipped):
+def gen_fakematch(root, rev, tmp, accepted, skipped, split_only=False):
     import fakematch
+    import devicelint
     out = []
     for hit in (_git(root, "grep", "-l", "FAKEMATCH(", rev, "--", *fakematch.SOURCE_DIRS) or "").split():
         p = os.path.normpath(hit.split(":", 1)[1])
         if not p.endswith(".c"):
             continue
         text = fakematch.git_show(rev, p) or ""
+        split = {f for f, classes in fakematch.marked(text).items() if fakematch.SPLIT in classes}
+        src = devicelint.Src(text)
+        cbl = src.comment_lines()
+        for func in sorted(split & src.funcs.keys()):
+            for line, site, msg in devicelint.byte_offset_hits(devicelint.Fn(src, func, cbl)):
+                message = f"FAKEMATCH({fakematch.SPLIT}) {msg}: `{site}`"
+                out.append(_entry("fakematch", "ps1-split", p, func, message, rev, text))
+        if split_only:
+            continue
         for func in sorted(fakematch.marked(text)):
             trace = {}
             for msg in fakematch.body_findings(p, func, text, rev, notices=[], base=rev, trace=trace):
@@ -666,23 +681,26 @@ def baseline_files(entries):
     """{file name: text} of the baseline files for `entries` (one tool): one file per scope, entries sorted, ids numbered."""
     by = {}
     for e in entries:
-        by.setdefault(scope_name(e["file"]), []).append(e)
+        by.setdefault((scope_name(e["file"]), e["rule"] == "ps1-split"), []).append(e)
     out = {}
-    for scope, es in sorted(by.items()):
+    for (scope, split), es in sorted(by.items()):
         es.sort(key=lambda e: (e["file"], e["function"], e["rule"], e["text"]))
         tool, lines, seen = es[0]["tool"], [], {}
-        lines.append(BASELINE_HEADER.format(tool=tool, base=es[0]["base"], scope=scope.replace(".", " ")))
+        header = BASELINE_HEADER.format(tool=tool, base=es[0]["base"], scope=scope.replace(".", " "))
+        if split:
+            header = header.replace("--tool fakematch --write", "--tool fakematch --split-casts --write")
+        lines.append(header)
         for e in es:
-            key = f"bl-{tool}-{scope}-{e['function']}"
+            key = f"bl-{tool}-{scope}{'-split' if split else ''}-{e['function']}"
             seen[key] = seen.get(key, 0) + 1
             e = {"id": f"{key}-{seen[key]}", **e}
             for i, k in enumerate(BASELINE_FIELDS + (("commits",) if tool == "fakematch" else ())):
                 lines.append(("- " if i == 0 else "  ") + f"{k}: {json.dumps(e[k])}")
-        out[f"{tool}.{scope}.yaml"] = "\n".join(lines) + "\n"
+        out[f"{tool}.{scope}{'.split' if split else ''}.yaml"] = "\n".join(lines) + "\n"
     return out
 
 
-def generate(root, rev, tools, jobs=4):
+def generate(root, rev, tools, jobs=4, split_only=False):
     """({file name: text} for the tools, [findings left out with the reason], {tool: count})."""
     import shutil
     import tempfile
@@ -694,7 +712,10 @@ def generate(root, rev, tools, jobs=4):
         tmp = tempfile.mkdtemp(prefix=f"lintbase-{tool}-")
         try:
             gen = GENERATORS[tool]
-            entries = gen(root, sha, tmp, accepted, skipped, jobs) if tool == "formlint" else gen(root, sha, tmp, accepted, skipped)
+            if split_only:
+                entries = gen_fakematch(root, sha, tmp, accepted, skipped, split_only=True)
+            else:
+                entries = gen(root, sha, tmp, accepted, skipped, jobs) if tool == "formlint" else gen(root, sha, tmp, accepted, skipped)
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
         counts[tool] = len(entries)
@@ -733,22 +754,25 @@ def main(argv):
     if argv[:1] == ["--baseline"] and len(argv) >= 2:
         return baseline_main(argv[1:])
     print("usage: lint_accepted.py --body-hash FILE FUNC | --history-key FILE FUNC [REV] | --check\n"
-          "       lint_accepted.py --baseline REV [--tool TOOL]... [-j N] [--write | --check]", file=sys.stderr)
+          "       lint_accepted.py --baseline REV [--tool TOOL]... [--split-casts] [-j N] [--write | --check]", file=sys.stderr)
     return 2
 
 
 def baseline_main(argv):
-    """`--baseline REV [--tool TOOL]... [-j N] [--write | --check]`: the baseline of REV for the tools (default devicelint, extentlint,
-    fakematch; formlint only when named: it compiles every MATCHING function in this checkout's build, which must be REV's). No
-    option: print the counts. `--write`: rewrite the tools' files under config/lint_baseline/ (and remove their stale ones);
+    """`--baseline REV [--tool TOOL]... [--split-casts] [-j N] [--write | --check]`: the baseline of REV for the tools (default devicelint, extentlint,
+    fakematch; formlint only when named: it compiles every MATCHING function in this checkout's build, which must be REV's).
+    `--split-casts` with `--tool fakematch` generates only split-cast findings, in separate `.split.yaml` files; existing history
+    baseline files are preserved. Without `--write` or `--check`, print the counts. `--write`: rewrite the tools' files under config/lint_baseline/ (and remove their stale ones);
     `--check`: exit 1 when the files differ from what REV gives."""
     import sys
     rev, rest = argv[0], argv[1:]
-    tools, mode, jobs = [], None, 4
+    tools, mode, jobs, split_only = [], None, 4, False
     while rest:
         a = rest.pop(0)
         if a == "--tool" and rest and rest[0] in BASELINE_TOOLS:
             tools.append(rest.pop(0))
+        elif a == "--split-casts":
+            split_only = True
         elif a == "-j" and rest and rest[0].isdigit():
             jobs = int(rest.pop(0))
         elif a in ("--write", "--check") and mode is None:
@@ -757,15 +781,19 @@ def baseline_main(argv):
             print(f"lint_accepted --baseline: bad argument {a!r} (tools: {', '.join(BASELINE_TOOLS)})", file=sys.stderr)
             return 2
     tools = tools or [t for t in BASELINE_TOOLS if t != "formlint"]
+    if split_only and tools != ["fakematch"]:
+        print("lint_accepted --baseline: --split-casts requires --tool fakematch alone", file=sys.stderr)
+        return 2
     try:
-        files, left, counts = generate(".", rev, tools, jobs)
+        files, left, counts = generate(".", rev, tools, jobs, split_only=split_only)
     except LoadError as e:
         print(f"lint_accepted --baseline: {e}", file=sys.stderr)
         return 2
     for line in left:
         print(f"not baselined: {line}")
     have = {fn for fn in (os.listdir(BASELINE_DIR) if os.path.isdir(BASELINE_DIR) else ())
-            if fn.endswith(".yaml") and fn.split(".", 1)[0] in tools}
+            if fn.endswith(".yaml") and fn.split(".", 1)[0] in tools
+            and (not split_only or fn.endswith(".split.yaml"))}
     summary = ", ".join(f"{t} {counts[t]}" for t in tools)
     if mode == "--write":
         os.makedirs(BASELINE_DIR, exist_ok=True)

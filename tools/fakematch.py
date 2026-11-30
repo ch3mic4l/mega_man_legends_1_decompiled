@@ -2449,6 +2449,15 @@ def main(argv=None):
             for line, site, msg in sites:
                 if "UB-class form" in msg:
                     continue            # the excluded-form walk below names these
+                if msg.startswith("pointer cast over a byte offset"):
+                    message = f"FAKEMATCH({SPLIT}) {msg}: `{site}`"
+                    bid = baseline.match("fakematch", "ps1-split", p, func, message, text, args.head if args.range else None)
+                    if bid:
+                        print(f"BASELINE ({bid}): {p}:{line}: {func}: {message}")
+                    else:
+                        print(f"{p}:{line}: {func}: {message}")
+                        total += 1
+                    continue
                 if not msg.startswith("uses unregistered alias"):
                     print(f"{p}:{line}: {func}: FAKEMATCH({SPLIT}) {msg}: `{site}`")
                     total += 1
@@ -2500,7 +2509,7 @@ def main(argv=None):
             total += 1
     if tmp is not None:
         tmp.cleanup()
-    print(f"fakematch --check: {total} finding(s){lint_accepted.skipped_note(baseline.skipped) if args.range else ''}", file=sys.stderr)
+    print(f"fakematch --check: {total} finding(s){lint_accepted.skipped_note(baseline.skipped)}", file=sys.stderr)
     return 1 if total else 0
 
 

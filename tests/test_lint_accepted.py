@@ -449,3 +449,73 @@ def test_harden2_row5_every_history_entry_accepts_its_untouched_finding(tmp_path
         got = history_at(clone, path, func, LANE3_TIP)
         ids = [v for v in got.values() if v]
         assert sorted(ids) == [f"fm-{unit}-watch-revert-body", f"fm-{unit}-watch-revert-rename"], (unit, got)
+
+
+def test_whole_tree_split_cast_baseline_rejects_new_body(tmp_path):
+    """Synthetic inherited cast is visible but skipped; a new cast/body never inherits its waiver."""
+    inc = tmp_path / 'include'
+    inc.mkdir()
+    (inc / 'split.h').write_text('''/* ps1-split macros: T_SET */
+#ifdef VERSION_PC
+#define T_SET(x) ((x) = 1)
+#else
+#define T_SET(x) (*(unsigned int *)&(x) = 1)
+#endif
+''')
+    src = tmp_path / 'src/ovl/st05/text.c'
+    src.parent.mkdir(parents=True)
+    text = '''#include "split.h"
+typedef unsigned char u8;
+typedef struct { int v; } MATRIX;
+void g(void *);
+/* FAKEMATCH(ps1-split): synthetic split baseline control */
+void f(void *rec) {
+    int value;
+    T_SET(value);
+    g((MATRIX *)((u8 *)rec + 0x18));
+}
+'''
+    src.write_text(text)
+    registry = tmp_path / 'src/pc/functest/main.c'
+    registry.parent.mkdir(parents=True)
+    registry.write_text('} tests[] = {\n {"st05_f", t},\n')
+    git(tmp_path, 'init', '-q')
+    git(tmp_path, 'add', '.')
+    git(tmp_path, 'commit', '-qm', 'synthetic inherited cast')
+    base = git(tmp_path, 'rev-parse', 'HEAD')
+    old = lint_accepted._entry('fakematch', 'fakematch history', 'src/ovl/st05/text.c', 'f',
+                               'synthetic retained history', base, text, commits=[base])
+    directory = tmp_path / 'config/lint_baseline'
+    directory.mkdir(parents=True)
+    history = lint_accepted.baseline_files([old])['fakematch.ovl.st05.yaml']
+    (directory / 'fakematch.ovl.st05.yaml').write_text(history)
+    command = [sys.executable, str(ROOT / 'tools/lint_accepted.py'), '--baseline', base,
+               '--tool', 'fakematch', '--split-casts']
+    r = subprocess.run([*command, '--write'], cwd=tmp_path, capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert (directory / 'fakematch.ovl.st05.yaml').read_text() == history
+    assert (directory / 'fakematch.ovl.st05.split.yaml').is_file()
+    r = subprocess.run([*command, '--check'], cwd=tmp_path, capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
+
+    def check(*args):
+        return subprocess.run([sys.executable, str(FAKEMATCH), '--check', *args, 'src'], cwd=tmp_path,
+                              capture_output=True, text=True)
+
+    r = check()
+    assert r.returncode == 0 and 'BASELINE (bl-fakematch-' in r.stdout, r.stdout + r.stderr
+    assert '1 baseline finding(s) skipped' in r.stderr
+    # Same shape in a changed body and an additional site are both findings, even before committing.
+    src.write_text(text.replace('0x18', '0x20'))
+    r = check()
+    assert r.returncode == 1 and 'BASELINE (' not in r.stdout, r.stdout + r.stderr
+    src.write_text(text.replace('    g(', '    g((MATRIX *)((u8 *)rec + 0x20));\n    g('))
+    r = check()
+    assert r.returncode == 1 and 'BASELINE (' not in r.stdout, r.stdout + r.stderr
+    git(tmp_path, 'commit', '-qam', 'new cast')
+    src.write_text(text)
+    git(tmp_path, 'commit', '-qam', 'restore does not erase history')
+    r = check()
+    assert r.returncode == 1 and 'BASELINE (' not in r.stdout, r.stdout + r.stderr
+    r = check('--range', base)
+    assert r.returncode == 1 and 'BASELINE (' not in r.stdout, r.stdout + r.stderr
