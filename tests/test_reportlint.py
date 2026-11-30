@@ -52,6 +52,31 @@ def test_audit_per_commit_does_not_accept_failed_exit(tree):
     assert ra.per_commit(tree, base, tip, [f"make check {tip}: exit 2"], "make check per commit")
 
 
+@pytest.mark.parametrize("offset", [2, 1])
+def test_audit_apply_diff_unbalanced_function_uses_exact_context(offset):
+    source = "int Broken(void) {\n    return 1;\n"
+    patch = f"@@ -{offset} +{offset} @@\n-    return 1;\n+    return 2;\n"
+    assert ra.apply_diff(source, patch, "Broken") == source.replace("return 1", "return 2")
+    with pytest.raises(ValueError, match="missing or ambiguous"):
+        ra.apply_diff(source, patch.replace("return 1", "return 9"), "Broken")
+
+
+@pytest.mark.parametrize("audit, rule", [("per_commit", "H1"), ("pre_rename", "H2"),
+                                       ("item_rows", "O12"), ("variants", "H4")])
+def test_audit_unexpected_exception_fails_closed(tree, monkeypatch, audit, rule):
+    base = git(tree, "rev-parse", "HEAD")
+    tip = audit_commit(tree, "docs/a.md", "prose\n", "[docs] tip")
+
+    def broken(*args, **kwargs):
+        raise RuntimeError("synthetic audit failure")
+
+    monkeypatch.setattr(ra, audit, broken)
+    text = f"Review range: {base}..{tip}\nTested: {tip}\nSTATUS: DONE\n"
+    found = rp.lint_text(text, None, tree, revision=tip)
+    assert any(tag == rule and "could not be checked: synthetic audit failure" in message
+               for tag, _, message in found)
+
+
 @pytest.mark.parametrize("command", ["fakematch", "namepreflight"])
 def test_audit_pre_rename_rejects_final_tree_and_substitutes(tree, command):
     base = git(tree, "rev-parse", "HEAD")

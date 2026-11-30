@@ -175,7 +175,12 @@ def apply_diff(text, patch, function=None):
         if function:
             import decompile
             import formlint
-            span = formlint.find_definition(decompile.scan_source("\n".join(source))[1], function)
+            try:
+                span = formlint.find_definition(decompile.scan_source("\n".join(source))[1], function)
+            except formlint.LintError:
+                # Historical/patched source may not have balanced functions.
+                # Whole-file offsets and unique exact context still apply.
+                span = None
             if span:
                 choices.append("\n".join(source)[:span[0]].count("\n") + expected)
         at = next((n for n in choices if n >= 0 and source[n:n + len(old)] == old), None)

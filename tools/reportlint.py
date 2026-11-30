@@ -3109,14 +3109,14 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
         ):
             try:
                 out += check()
-            except (ValueError, OSError, subprocess.TimeoutExpired) as error:
+            except Exception as error:
                 out.append((rule, 1, f"evidence could not be checked: {error}"))
         try:
             audit_changed = reportaudit.git(tree, "diff", "--name-only", audit_base, audit_tip).splitlines()
             found, unchecked = reportaudit.variants(tree, audit_base, audit_tip, text, audit_changed)
             out += found
             notes += unchecked
-        except (ValueError, OSError, subprocess.TimeoutExpired) as error:
+        except Exception as error:
             out.append(("H4", 1, f"variant evidence could not be checked: {error}"))
     out += o_farm_rows(lines, brief, o_rows_, runs, named_tip)
     if brief is not None:
