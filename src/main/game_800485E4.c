@@ -6865,21 +6865,21 @@ s32 Moji_cmd_CA_flag_count_jump(MojiSlot *slot) {
     return 1;
 }
 
-extern u32 D_8008CE10[]; /* per answer: the PS1 address of a text */
+extern u32 Moji_answer_call_texts[]; /* per answer: the PS1 address of a text */
 
-/* A MojiCmdFn, the call by the cursor menu's answer: [cmd, n]. Like Moji_cmd_D0_call it pushes the parse position + 2 on the slot's second stack (index hC0), but the entry of the table D_8008CE10 it
+/* A MojiCmdFn, the call by the cursor menu's answer: [cmd, n]. Like Moji_cmd_D0_call it pushes the parse position + 2 on the slot's second stack (index hC0), but the entry of the table Moji_answer_call_texts it
  * jumps to is the one the answer D_800BE2F8[n] (a number of the list of the cursor menu) picks. Returns 1. */
 s32 Moji_cmd_C9_call_by_answer(MojiSlot *slot) {
     slot->stack2[slot->hC0++] = slot->w6C + 2;
-    slot->w6C = D_8008CE10[D_800BE2F8[PS1_P(u8, slot->w6C)[1]]];
+    slot->w6C = Moji_answer_call_texts[D_800BE2F8[PS1_P(u8, slot->w6C)[1]]];
     return 1;
 }
 
-/* A MojiDrawFn, the draw-side twin of Moji_cmd_C9_call_by_answer: pushes the draw position + 2 on the slot's stack (index hBE) and jumps the draw position to the entry of the table D_8008CE10
+/* A MojiDrawFn, the draw-side twin of Moji_cmd_C9_call_by_answer: pushes the draw position + 2 on the slot's stack (index hBE) and jumps the draw position to the entry of the table Moji_answer_call_texts
  * that the answer D_800BE2F8[n] picks, n being the byte after the command. */
 void Moji_draw_C9_call_by_answer(MojiSlot *slot) {
     slot->stack[slot->hBE++] = slot->draw + 2;
-    slot->draw = D_8008CE10[D_800BE2F8[PS1_P(u8, slot->draw)[1]]];
+    slot->draw = Moji_answer_call_texts[D_800BE2F8[PS1_P(u8, slot->draw)[1]]];
 }
 
 /* A MojiCmdFn (opcode 0xCB, index 0x47 of the command table, the entry after Moji_cmd_CA_flag_count_jump; a one-byte command): turns the choice number in the low byte of the window flags
@@ -7312,33 +7312,33 @@ s32 Moji_cmd_D8_layer(MojiSlot *slot) {
     return 1;
 }
 
-extern u32 D_8008BAA4[]; /* per flag number: the PS1 address of a text */
-extern u32 D_8008CE58[]; /* [0]: the text taken when the flag is not set (unsized: the original reaches it with lui/lw, not $gp) */
+extern u32 Moji_flag_set_call_texts[]; /* per flag number: the PS1 address of a text */
+extern u32 Moji_flag_clear_call_text[]; /* [0]: the text taken when the flag is not set (unsized: the original reaches it with lui/lw, not $gp) */
 
 /* A MojiCmdFn of opcode 0xDA (index 0xDA of the command table D_8008A91C): [cmd, flag low, flag high, ...]. Pushes the parse position + 3 on the slot's second stack (index hC0) and jumps: when the scene flag the two bytes name is set (Sce_flag_test) to the
- * entry of the table D_8008BAA4 that the flag number picks, else to the text D_8008CE58. Returns 1. Runs from the message engine; the draw-side twin is Moji_draw_DA_call_if_flag. The flag number is read from the two bytes twice, as the original does. */
+ * entry of the table Moji_flag_set_call_texts that the flag number picks, else to the text Moji_flag_clear_call_text. Returns 1. Runs from the message engine; the draw-side twin is Moji_draw_DA_call_if_flag. The flag number is read from the two bytes twice, as the original does. */
 s32 Moji_cmd_DA_call_if_flag(MojiSlot *slot) {
     slot->stack2[slot->hC0++] = slot->w6C + 3;
     /* `& 0xFFFF` kept: without it 1 differing line (formlint) */
     if (Sce_flag_test(Moji_read_u16(PS1_P(u8, slot->w6C + 1)) & 0xFFFF) != 0) {
         /* `& 0xFFFF` kept: without it 4 differing lines (160 -> 156 B) (formlint) */
-        slot->w6C = D_8008BAA4[Moji_read_u16(PS1_P(u8, slot->w6C + 1)) & 0xFFFF];
+        slot->w6C = Moji_flag_set_call_texts[Moji_read_u16(PS1_P(u8, slot->w6C + 1)) & 0xFFFF];
     } else {
-        slot->w6C = D_8008CE58[0];
+        slot->w6C = Moji_flag_clear_call_text[0];
     }
     return 1;
 }
 
 /* A MojiDrawFn of opcode 0xDA (the slot 0x8008AE2C of the draw table D_8008AAC4: (0x8008AE2C - 0x8008AAC4) / 4), the draw twin of Moji_cmd_DA_call_if_flag: pushes the draw position + 3 on the slot's stack (index hBE) and jumps: when the scene flag the two
- * bytes name is set (Sce_flag_test) to the entry of the table D_8008BAA4 that the flag number picks, else to the text D_8008CE58. */
+ * bytes name is set (Sce_flag_test) to the entry of the table Moji_flag_set_call_texts that the flag number picks, else to the text Moji_flag_clear_call_text. */
 void Moji_draw_DA_call_if_flag(MojiSlot *slot) {
     slot->stack[slot->hBE++] = slot->draw + 3;
     /* `& 0xFFFF` kept: without it 1 differing line (formlint) */
     if (Sce_flag_test(Moji_read_u16(PS1_P(u8, slot->draw + 1)) & 0xFFFF) != 0) {
         /* `& 0xFFFF` kept: without it 4 differing lines (156 -> 152 B) (formlint) */
-        slot->draw = D_8008BAA4[Moji_read_u16(PS1_P(u8, slot->draw + 1)) & 0xFFFF];
+        slot->draw = Moji_flag_set_call_texts[Moji_read_u16(PS1_P(u8, slot->draw + 1)) & 0xFFFF];
     } else {
-        slot->draw = D_8008CE58[0];
+        slot->draw = Moji_flag_clear_call_text[0];
     }
 }
 
@@ -7561,21 +7561,21 @@ s32 Moji_cmd_DC_list_choice_answer(MojiSlot *slot) {
 }
 
 extern s8 D_800BE2F7[]; /* the answer list D_800BE2F8 - 1: the index below is signed and may reach it */
-extern u32 D_8008CCA4[]; /* per answer: the PS1 address of a text */
+extern u32 Moji_list_answer_call_texts[]; /* per answer: the PS1 address of a text */
 
-/* A MojiCmdFn of opcode 0xE0 (command table slot 0x8008AC9C), a call picked by an answer of the list: pushes the parse position + 1 on the slot's second stack (index hC0) and jumps to the text of the table D_8008CCA4 that the list entry
+/* A MojiCmdFn of opcode 0xE0 (command table slot 0x8008AC9C), a call picked by an answer of the list: pushes the parse position + 1 on the slot's second stack (index hC0) and jumps to the text of the table Moji_list_answer_call_texts that the list entry
  * D_8009899C + (the signed byte b72) picks (the byte before D_800BE2F8 is addressable through the signed index). Returns 1. */
 s32 Moji_cmd_E0_call_by_list_answer(MojiSlot *slot) {
     slot->stack2[slot->hC0++] = slot->w6C + 1;
-    slot->w6C = D_8008CCA4[D_800BE2F7[D_8009899C + (s8)slot->b72]];
+    slot->w6C = Moji_list_answer_call_texts[D_800BE2F7[D_8009899C + (s8)slot->b72]];
     return 1;
 }
 
 /* A MojiDrawFn of opcode 0xE0 (draw table slot 0x8008AE44), the draw-side twin of Moji_cmd_E0_call_by_list_answer (START-CROSS path): pushes the draw position + 1 on the slot's stack (index hBE) and jumps the draw position to the text of the
- * table D_8008CCA4 that the list entry D_8009899C + (the signed byte b73) picks. */
+ * table Moji_list_answer_call_texts that the list entry D_8009899C + (the signed byte b73) picks. */
 void Moji_draw_E0_call_by_list_answer(MojiSlot *slot) {
     slot->stack[slot->hBE++] = slot->draw + 1;
-    slot->draw = D_8008CCA4[D_800BE2F7[D_8009899C + (s8)slot->b73]];
+    slot->draw = Moji_list_answer_call_texts[D_800BE2F7[D_8009899C + (s8)slot->b73]];
 }
 
 extern u32 D_8008CBA0[]; /* per list entry: the PS1 address of a text */
@@ -7797,7 +7797,7 @@ s32 Moji_cmd_E6_build_stock_choices(u8 *menu) {
     return 1;
 }
 
-extern u32 D_8008CE5C[]; /* per answer: the PS1 address of a text (the second list; the first is D_8008CE10) */
+extern u32 Moji_stock_choice_texts[]; /* per answer: the PS1 address of a text (the second list; the first is Moji_answer_call_texts) */
 extern s32 D_8008AF00[], D_800C1B38[];
 extern u8 D_800C1B7B[];
 
@@ -7816,7 +7816,7 @@ s32 Moji_cmd_E7_call_stock_choice(MojiSlot *slot) {
         Moji_write_number(0, (&PS1_RAM_REF(u8, D_800C1B7B[0]))[-(s32)stock_index] * stock_target - *(s32 *)(&PS1_RAM_REF(u8, D_800C1B7B[0]) - 0x1F - (s32)stock_index * 4), parse_pos + 7); /* PS1-layout: the words and bytes run downwards (signed index: stock_index is unsigned, and -stock_index would be a huge offset on the 64-bit host) */
     }
     slot->stack2[slot->hC0++] = slot->w6C + 2;
-    slot->w6C = D_8008CE5C[D_800BE2F8[choice_index]];
+    slot->w6C = Moji_stock_choice_texts[D_800BE2F8[choice_index]];
     return 1;
 }
 
@@ -7826,7 +7826,7 @@ void Moji_draw_E7_call_stock_choice(MojiSlot *slot) {
     s32 answer = PS1_P(u8, slot->draw)[1];
 
     slot->stack[slot->hBE++] = slot->draw + 2; /* codegen: slot->draw is reread after the hBE update; caching it in a local (u32 draw = slot->draw before the answer read, used for both) changes the code and shrinks the function from 80 to 76 B */
-    slot->draw = D_8008CE5C[D_800BE2F8[answer]];
+    slot->draw = Moji_stock_choice_texts[D_800BE2F8[answer]];
 }
 
 #ifdef NON_MATCHING
