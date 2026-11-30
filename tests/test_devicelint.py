@@ -2467,3 +2467,8 @@ def test_lintcarry1_all_alias(monkeypatch):
     monkeypatch.setattr(devicelint, "lint_tree", lambda paths: seen.extend(paths) or 0)
     assert devicelint.main(["--all"]) == 0
     assert seen == ["src/main", "src/ovl", "src/logo"]
+
+
+def test_d17_camera_probe_is_registered_split_macro():
+    assert "PS1_SET_CAMERA_PROBE" in devicelint.fakematch.split_macros(devicelint.DEFAULT_INCLUDE)
+    assert rules(marked("ps1-split, edited body", "    PS1_SET_CAMERA_PROBE(probe, py, pz, a->f04, 2, 3);")) == []

@@ -1011,3 +1011,10 @@ def test_reread_word_split_macros_were_a_false_positive(monkeypatch):
         "reread `r->b0` x2 cached in a new local of the field's own type", "reread `r->b1` x2 cached in a new local of the field's own type",
         "reread `r->b2` x2 cached in a new local of the field's own type", "reread `r->h2` x2 cached in a new local of the field's own type"]
     assert descs(formlint.rereads(macro_src(SPLIT_QUAD))) == ["reread `r->b0` x3 cached in a new local of the field's own type"]
+
+
+def test_camera_probe_marks_only_destinations_as_stored_lvalues():
+    src = macro_src("PS1_SET_CAMERA_PROBE(r->f64, r->f66, r->v, r->f04, a, 0);")
+    args = formlint.lvalue_arguments(src)
+    assert [(src.lit[a:b], stored) for a, b, stored in args] == [
+        ("r->f64", True), ("r->f66", True), ("r->v", True)]

@@ -215,11 +215,16 @@ static inline void ps1_set_half_byte_byte_word_(u16 *h0, u8 *b2, u8 *b3, u32 wor
  * PS1_SET_BYTES_HALF(p, value): original halfword store into two consecutive bytes of a declared byte array (partial-field-store,
  * R1 user 2026-11-19; Q1 2026-11-27). PC writes the two array elements; pointer and value evaluated once.
  *
- * ps1-split macros: PS1_GET_HALF_PAIR_WORD, PS1_GET_BYTE_QUAD_WORD, PS1_GET_HALF_BYTE_BYTE_WORD, PS1_OR_HALF_PAIR_WORD, PS1_GET_WORD_HI_S16, PS1_GET_WORD_HI_U16,
+ * PS1_SET_CAMERA_PROBE(probe, py, pz, x, y, z): FM8-R R2 (user 2026-11-30). PC probe is one eight-byte
+ * SVECTOR; stores vx/vy/vz and preserves its padding. PS1 names three scalar halfwords for gp-relative stores.
+ * Each input value is evaluated once; the unused PC py/pz names need no declarations.
+ *
+ * ps1-split macros: PS1_SET_CAMERA_PROBE, PS1_GET_HALF_PAIR_WORD, PS1_GET_BYTE_QUAD_WORD, PS1_GET_HALF_BYTE_BYTE_WORD, PS1_OR_HALF_PAIR_WORD, PS1_GET_WORD_HI_S16, PS1_GET_WORD_HI_U16,
  * PS1_AND_WORD_LO_U16, PS1_OR_WORD_VIA, PS1_SET_HALF_VIA, PS1_SET_MATRIX_PAD_WORD, PS1_SET_MATRIX_ROT_WORDS, PS1_SET_WORD_HALF, PS1_SET_WORD_BYTE,
  * PS1_GET_BYTES_S16, PS1_COPY_BYTES8_WORDS, PS1_SET_BYTES_HALF, PS1_COPY_BYTES8, PS1_GET_BYTES_HALF, PS1_SET_WORD_SCALAR, PS1_COPY_BYTES8_VIEW, PS1_SET_BYTE_QUAD_WORD, PS1_GET_S8_SCALAR, PS1_GET_BYTE_BYTE_HALF_WORD, PS1_SET_BYTE_BYTE_HALF_WORD, PS1_RESIDUE (include/ps1ptr.h) (user 2026-11-19, R1/R2) */
 typedef struct { u8 b[8]; } Ps1Bytes8_;
 #ifdef VERSION_PC
+#define PS1_SET_CAMERA_PROBE(probe, py, pz, x, y, z) do { (void)sizeof(char[1 - 2 * (sizeof(probe) != 8)]); (probe).vx = (x); (probe).vy = (y); (probe).vz = (z); } while (0)
 #define PS1_GET_HALF_PAIR_WORD(lo, hi) ((u32)*PS1_HALF_FIELD_(lo) | (u32)*PS1_HALF_FIELD_(hi) << 16)
 #define PS1_GET_BYTE_QUAD_WORD(b0, b1, b2, b3) \
     ((u32)*PS1_BYTE_FIELD_(b0) | (u32)*PS1_BYTE_FIELD_(b1) << 8 | (u32)*PS1_BYTE_FIELD_(b2) << 16 | (u32)*PS1_BYTE_FIELD_(b3) << 24)
@@ -275,6 +280,7 @@ static inline u32 ps1_word_put_(u32 w, u32 shift, u32 mask, u32 v) { return (w &
 #define PS1_SET_MATRIX_ROT_WORDS(mat, w0, w1, w2, w3, w4) \
     ps1_set_matrix_rot_words_(&(mat), (u32)(w0), (u32)(w1), (u32)(w2), (u32)(w3), (u32)(w4))
 #else
+#define PS1_SET_CAMERA_PROBE(probe, py, pz, x, y, z) (*PS1_P(s16, PS1_A(&(probe))) = (x), *PS1_P(s16, PS1_A(&(py))) = (y), *PS1_P(s16, PS1_A(&(pz))) = (z))
 #define PS1_GET_HALF_PAIR_WORD(lo, hi) (*(u32 *)&(lo))
 #define PS1_GET_BYTE_QUAD_WORD(b0, b1, b2, b3) (*(u32 *)&(b0))
 #define PS1_GET_HALF_BYTE_BYTE_WORD(h0, b2, b3) (*(u32 *)&(h0))

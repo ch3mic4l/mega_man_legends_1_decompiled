@@ -1,6 +1,7 @@
 #include "common.h"
 #include "psyq/libc.h"
 #include "ps1ptr.h"
+#include "ps1ops.h"
 #include "psyq/libgpu.h"
 #include "psyq/libgte.h"
 #include "memmap.h"
@@ -617,22 +618,17 @@ void Camera_scene_reset(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", Camera_scene_reset);
 #endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by its functest (src/pc/functest/Camera_scene_step.c); the body compiles in the PS1
- * build (the linked diff below), but make nonmatching-check stops at the link on another unit, so it gives no verdict for it.
- * Has a jump table (the switch on the camera's state byte). m7-bigcodegen1 (docs/hard/hard-m7-bigcodegen1.md; the linked diff, 160 lines at the
- * start): the block as typed CameraWork fields (the asm's scheduler keeps the follow stores apart from the scalar D_80098668, which only a
- * struct access gives), Camera_yaw_distance's second argument, +0x10 stored in each arm of the follow, the tail's results and the case 4 /
- * short-way temps as block locals (local-alloc ties them as the asm does), the short way as Camera_yaw_distance's near/far pair, the speed as
- * an ABS form: 26 lines; m7-bigcodegen2: an unused 16 B local after the vector gives the asm's frame (0x40), 20 lines. Left: only the fourth
- * vector word, which the asm never writes (0 here, see below; 4 B, the other 19 lines are the addresses after it). With it left out (measure
- * only) the body is byte-identical: a candidate for the fake-match tier (frame-pad plus ps1-split) once the ps1-split class (user 2026-11-19, R2) is on master. */
+/* Native equivalence fixture retained: src/pc/functest/Camera_scene_step.c. */
 extern s16 D_800B5264[], D_800B5206[];
 extern u16 D_800C0D92[];
 extern s8 D_800B55FD[];
 extern u8 D_80097D5C[];
 extern s32 D_80097D60[]; /* three words: the vector func_80049C54 takes the cell list for */
-extern s16 D_80098660, D_80098662, D_80098664; /* PS1 small-data names kept for gp-relative stores; access through PS1_P/PS1_A hides their overlapping host extents. */
+#ifdef VERSION_PC
+extern SVECTOR D_80098660; /* one complete eight-byte probe input; no native pointer fields */
+#else
+extern s16 D_80098660, D_80098662, D_80098664;
+#endif
 void Camera_build_eye(void);
 void Camera_run_queued_command(void);
 void Camera_step_behind_player(void);
@@ -660,6 +656,7 @@ s32 Camera_yaw_distance(s32 yaw, s32 cam_yaw);
  * toward the player's by at most 0x60 a frame and then calls Camera_replace_queued_command; 6 does nothing. Then the camera is aimed with Camera_build_orbit_matrix:
  * blended by the fade bytes +2 / +3 (0x100 - +3 steps, +2 of them) with the second goal set (+0x30, +0x34, +0x38, +0x78..+0x80), the angle
  * taking the short way round, or plain with the shake word +7 taken off the height and counted down by 10. */
+/* FAKEMATCH(ps1-split, frame-pad, edited body): registered probe object and vector residue (user 2026-11-30 FM8-R R2); 16-byte unused local retains the PS1 frame. */
 void Camera_scene_step(void) {
     /* reused across the states (the asm's registers): the blend weights `fade` / `other` (case 0, and the aim's fade with the far
      * yaw), the speed `speed`, case 4's goal yaw `goal`, distance `gap` and step `step`; the aim's weights `total` / `fade` / `rest`, the
@@ -685,7 +682,7 @@ void Camera_scene_step(void) {
     case 0:
         if (cam->ticks >= 0) {
             if (Scene_work.f00 == 0) {
-                if (*(s32 *)D_800B51C4 != *(s32 *)D_800B51DC || D_800B51C8[0] != D_800B51E0[0]) {
+                if (PS1_GET_HALF_PAIR_WORD(D_800B51C4[0], D_800B51C6[0]) != PS1_GET_HALF_PAIR_WORD(D_800B51DC[0], D_800B51DC[1]) || D_800B51C8[0] != D_800B51E0[0]) {
                     cam->target.w[0] = D_800B51C4[0];
                     cam->target.w[1] = D_800B51C6[0] - cam->height;
                     cam->target.w[2] = D_800B51C8[0];
@@ -698,12 +695,15 @@ void Camera_scene_step(void) {
                 }
                 fade = cam->ticks;
                 other = 0x40 - fade;
+                /* Reread distance/f44: caching misses by 80/68 lines (formlint); preserves the asm loads and allocation. */
                 cam->followDistance = (cam->f24 * fade + cam->distance * other) >> 6;
                 cam->cameraDistance = (cam->f2C * fade + cam->f44 * other) >> 6;
                 cam->home.w[1] = (cam->position.w[1] * fade + cam->target.w[1] * other) >> 6;
+                /* Reread state: caching misses by 9 lines (formlint). */
                 if (cam->state == 3) {
                     cam->heading = D_800B5206[0] + 0x800;
                 } else {
+                    /* Reread goal: caching misses by 13 lines (formlint). */
                     cam->heading = (cam->yaw * fade + cam->goal * other) >> 6;
                 }
                 cam->home.w[0] = (cam->position.w[0] * fade + cam->target.w[0] * (0x40 - fade)) >> 6;
@@ -757,9 +757,7 @@ void Camera_scene_step(void) {
                     cam->heading = Camera_yaw_limit(D_800B5206[0] + 0x800, D_80097D28, 0x200);
                 }
                 if (D_800B55FD[0] == 1) {
-                    *PS1_P(s16, PS1_A(&D_80098660)) = cam->f98;
-                    *PS1_P(s16, PS1_A(&D_80098662)) = cam->f9C;
-                    *PS1_P(s16, PS1_A(&D_80098664)) = cam->fA0;
+                    PS1_SET_CAMERA_PROBE(D_80098660, D_80098662, D_80098664, cam->f98, cam->f9C, cam->fA0);
                     if (func_80049C54(PS1_P(u8, PS1_A(&D_80098660)), PS1_P(u8, PS1_A(&D_80098660)), D_80097D60, 0xFFFF) == 0) {
                         D_80097D48 = 0x3C;
                         D_80097D2C += 0xA;
@@ -792,6 +790,7 @@ void Camera_scene_step(void) {
         if (D_800C0D92[0] & 0x400) {
             cam->follow_state = 3;
         }
+        /* Reread fE0: caching misses by 84 lines, 2616 -> 2624 B (formlint); keep the asm target loads. */
         if (cam->fE0 != 0) {
             CAM_FOLLOW_TARGET();
             cam->heading = CAM_TARGET()->rot.y + 0x800;
@@ -849,6 +848,7 @@ void Camera_scene_step(void) {
     if (fade != 0) {
         s32 near, far;
         gap = cam->heading;
+        /* Reread f34: caching misses by 39 lines (formlint); the short-way allocation follows the asm. */
         other = cam->f34;
         near = other - gap;
         if (gap < other) {
@@ -876,7 +876,7 @@ void Camera_scene_step(void) {
         vec[0] = px;
         vec[1] = py;
         vec[2] = pz;
-        vec[3] = 0; /* the PS1 leaves it unwritten; 0 here so the native build reads no stray stack (the camera consumer reads Camera_orbit_vector[3]) */
+        PS1_RESIDUE(vec[3]); /* PS1 leaves it unwritten; PC supplies zero. */
         Camera_build_orbit_matrix(vec, dist, yaw, tilt);
         }
         return;
@@ -895,9 +895,7 @@ void Camera_scene_step(void) {
 #undef CAM_FOLLOW_PLAYER
 #undef CAM_TARGET
 #undef CAM_FOLLOW_TARGET
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", Camera_scene_step);
-#endif
+
 
 extern s32 D_800A3968[], D_800A39A4[], D_800A39A8[];
 extern u8 D_800A3960[];
