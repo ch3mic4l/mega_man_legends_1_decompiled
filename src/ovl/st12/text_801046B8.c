@@ -538,10 +538,10 @@ void Stg_npc_rise_away_step(StgRec *r) {
 }
 
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-extern u32 D_80109394[];
+extern u32 Stg_leash_obj_handlers[];
 
 /* The per-frame step of a stage object of this overlay with a one-step delay (`obj` is its record; run through the object table, caller not traced): it keeps the
- * previous motion block (pos2 = pos, fix2 = fix, rot2 = rot), runs the state handler D_80109394[byte +8] on it, calls func_8002C8CC (0xC, 0x200) when
+ * previous motion block (pos2 = pos, fix2 = fix, rot2 = rot), runs the state handler Stg_leash_obj_handlers[byte +8] on it, calls func_8002C8CC (0xC, 0x200) when
  * the record's flag 2 is set, and then steps the animation (func_80032488) only from the second step on: the first step sets the byte +0xB to 1 instead.
  * Matching form: the casts of the ObjHdr at each use (an `StgRec *rec = (StgRec *)obj` local: 12 differing lines, 252 vs 240 B).
  * The leashed object's per-frame wrapper (entry of D_80107E2C): runs its state table at f08 (slot 0 Stg_leash_obj_init). */
@@ -549,7 +549,7 @@ void Stg_leash_obj_run(ObjHdr *obj) {
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    PS1_FN(StgFn, D_80109394[((StgRec *)obj)->f08])((StgRec *)obj);
+    PS1_FN(StgFn, Stg_leash_obj_handlers[((StgRec *)obj)->f08])((StgRec *)obj);
     if (((StgRec *)obj)->f00 & 2) {
         func_8002C8CC((u8 *)obj, 0xC, 0x200, 0);
     }
@@ -593,7 +593,7 @@ void Stg_leash_obj_init(StgRec *rec) {
 }
 
 /* f56 = (f56 + f66) & 0xFFF; --sub.f4, and when that reaches 0: f08 = 3, f09 = 0. Then Stg_leash_obj_hover(obj).
- * Slot 1 of the leashed object's state table D_80109394: turns by f66 for the sub.f4 countdown, then slot 3 (Stg_leash_obj_return_home). */
+ * Slot 1 of the leashed object's state table Stg_leash_obj_handlers: turns by f66 for the sub.f4 countdown, then slot 3 (Stg_leash_obj_return_home). */
 void Stg_leash_obj_wander(StgRec *obj) {
     obj->f56 = ((u16)obj->f56 + (u16)obj->f66) & 0xFFF;
     if (--obj->sub.f4 == 0) {
@@ -606,7 +606,7 @@ void Stg_leash_obj_wander(StgRec *obj) {
 s32 func_800302E4(u8 *, u8 *);
 void Stg_leash_obj_pick_wander(StgRec *arg0);
 /* d = func_800302E4(&pos, rec + 0x364) >> 7, stored in the word at 0x350. Switch on f09. 0: when d >= f0D (both compared unsigned, f0D sign-extended) and f0D is not 0, f09++; otherwise reset. 1: f56 = (f56 + func_80031BEC(&pos, rec + 0x364, f56, f64)) & 0xFFF; reset when the word at 0x350 is (unsigned) below 2. Reset: Stg_leash_obj_pick_wander(obj), f08 = 1, f09 = 0. Then Stg_leash_obj_hover(obj).
- * Slot 3 of the leashed object's state table D_80109394: once it is f0D or more from home (+0x364) it turns back until it is there, then wanders again. */
+ * Slot 3 of the leashed object's state table Stg_leash_obj_handlers: once it is f0D or more from home (+0x364) it turns back until it is there, then wanders again. */
 void Stg_leash_obj_return_home(StgRec *obj) {
     s32 distance;
     s32 threshold;
