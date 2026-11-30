@@ -660,7 +660,6 @@ St05_idle_intro_cue_5 = 0x80103734; // type:func
 St05_idle_intro_cue_6 = 0x8010373C; // type:func
 St05_idle_shared_title_cue = 0x801016E8; // type:func
 St05_idle_area_entry_0868_4 = 0x8010729C; // type:func
-Title_init_object_tables = 0x80101330; // type:func
 St05_scene_0C_0E_state_handlers = 0x8012F458;
 St05_scene_slot_handlers = 0x80130638;
 Stg_area_scene_handlers = 0x80130970;

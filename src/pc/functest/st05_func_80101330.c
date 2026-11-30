@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of symbols, record offsets and synthetic values. */
-/* Equivalence test of the FUNCTIONAL / FAKEMATCH `Title_init_object_tables` (was `func_80101330`; the test keeps its registry name) of the st05 overlay (src/ovl/st05/text.c; the C symbol of the PC build is st05__Title_init_object_tables;
+/* Equivalence test of the FUNCTIONAL / FAKEMATCH `func_80101330` of the st05 overlay (src/ovl/st05/text.c; the C symbol of the PC build is st05__func_80101330;
  * m7-demfunc1): the title object's set-up. The expectation comes from the original asm (func_80101330.s of the matching build's split, 0xB0 bytes), read
  * instruction by instruction:
  *
@@ -25,7 +25,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void st05__Title_init_object_tables(StgRec *obj);
+void st05__func_80101330(StgRec *obj);
 
 #define FLAGS 0x000BE378u   /* Sce_flag */
 #define G_7F0 0x000BC7F0u   /* D_800BC7F0: the text table pointer */
@@ -157,7 +157,7 @@ static int run_case(u32 rec) {
     cur_img = ps1ram;
     cur_rec = rec;
     ft_gen_hook = gen;
-    st05__Title_init_object_tables((StgRec *)(ps1ram + rec));
+    st05__func_80101330((StgRec *)(ps1ram + rec));
     ft_gen_hook = NULL;
     memcpy(expect, base, PS1_RAM_SIZE);
     mlog.n = 0;
@@ -169,10 +169,10 @@ static void report(const char *what) {
     u32 k;
 
     if (clog.n != mlog.n)
-        fprintf(stderr, "st05 Title_init_object_tables(%s): %d calls, the model %d\n", what, clog.n, mlog.n);
+        fprintf(stderr, "st05 func_80101330(%s): %d calls, the model %d\n", what, clog.n, mlog.n);
     for (k = 0; k < PS1_RAM_SIZE; k++)
         if (ps1ram[k] != expect[k]) {
-            fprintf(stderr, "st05 Title_init_object_tables(%s): RAM byte 0x%X: got 0x%02X want 0x%02X\n", what, (unsigned)k, ps1ram[k], expect[k]);
+            fprintf(stderr, "st05 func_80101330(%s): RAM byte 0x%X: got 0x%02X want 0x%02X\n", what, (unsigned)k, ps1ram[k], expect[k]);
             return;
         }
 }
@@ -213,7 +213,7 @@ void functest_st05_func_80101330(void) {
         cur_img = ps1ram;
         cur_rec = rec;
         ft_gen_hook = gen;
-        st05__Title_init_object_tables((StgRec *)(ps1ram + rec));
+        st05__func_80101330((StgRec *)(ps1ram + rec));
         ft_gen_hook = NULL;
         memcpy(expect, base, PS1_RAM_SIZE);
         wr32(expect + G_7F0, on ? T_4DC : T_60C);
@@ -265,7 +265,7 @@ void functest_st05_func_80101330(void) {
             g_wrong = 0;
         }
         if (rejected == 0)
-            fprintf(stderr, "st05 Title_init_object_tables: the wrong model %u is not rejected\n", w);
+            fprintf(stderr, "st05 func_80101330: the wrong model %u is not rejected\n", w);
         FT_CHECK(rejected > 0);
     }
 
