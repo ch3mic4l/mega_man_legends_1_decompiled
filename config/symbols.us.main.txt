@@ -1341,3 +1341,7 @@ Camera_orbit_yaw = 0x8009868C;
 Camera_orbit_pitch = 0x80098690;
 Debug_menu_headgear_row_flags = 0x8008DCF4;
 Debug_menu_headgear_row_texts = 0x8008DCF8;
+Debug_menu_pad_layout_row_flags = 0x8008DD14;
+Debug_menu_pad_layout_row_texts = 0x8008DD18;
+Debug_menu_size_choice_row_flags = 0x8008DD34;
+Debug_menu_size_choice_row_texts = 0x8008DD38;

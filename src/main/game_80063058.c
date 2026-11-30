@@ -171,10 +171,10 @@ s32 Dbg_menu_step_headgear(DbgMenuRec *menu) {
 }
 
 
-extern u32 D_8008DD14[][4]; /* extent: two rows, as Debug_menu_normal_weapon_row_flags */
-extern u8 D_8008DD18[][16]; /* extent: two rows, as Debug_menu_normal_weapon_row_texts */
+extern u32 Debug_menu_pad_layout_row_flags[][4]; /* extent: two rows, as Debug_menu_normal_weapon_row_flags */
+extern u8 Debug_menu_pad_layout_row_texts[][16]; /* extent: two rows, as Debug_menu_normal_weapon_row_texts */
 
-/* Handles the two layout choices in D_8008DD18 from slot 3 of Debug_menu_panel_handlers.
+/* Handles the two layout choices in Debug_menu_pad_layout_row_texts from slot 3 of Debug_menu_panel_handlers.
  * Draws and moves the cursor. On apply, reloads the controller masks and records
  * the selected layout in Game_work. Returns 0. */
 s32 Dbg_menu_step_pad_layout(DbgMenuRec *rec) {
@@ -185,10 +185,10 @@ s32 Dbg_menu_step_pad_layout(DbgMenuRec *rec) {
     switch (cursor->state) {
     case 0:
         for (row = 0; row < 2; row++) {
-            D_8008DD14[row][0] &= 0xFFFBFFFF;
+            Debug_menu_pad_layout_row_flags[row][0] &= 0xFFFBFFFF;
         }
         cursor->prev = D_800C1B64[0];
-        D_8008DD14[(u16)cursor->prev][0] |= 0x40000;
+        Debug_menu_pad_layout_row_flags[(u16)cursor->prev][0] |= 0x40000;
     case 2:
         selection = rec->sel;
         if (selection >= 2) {
@@ -199,7 +199,7 @@ s32 Dbg_menu_step_pad_layout(DbgMenuRec *rec) {
         cursor->state = 1;
     case 1:
         for (row = 1; row >= 0; row--) {
-            D_8008DD18[row][0] = 0x20;
+            Debug_menu_pad_layout_row_texts[row][0] = 0x20;
         }
         if (rec->hold == 3) {
             switch (rec->buttons) {
@@ -216,17 +216,17 @@ s32 Dbg_menu_step_pad_layout(DbgMenuRec *rec) {
                 }
                 break;
             case 0x2000:
-                D_8008DD14[(u16)cursor->prev][0] &= 0xFFFBFFFF;
-                D_8008DD14[(s8)cursor->cur][0] |= 0x40000;
+                Debug_menu_pad_layout_row_flags[(u16)cursor->prev][0] &= 0xFFFBFFFF;
+                Debug_menu_pad_layout_row_flags[(s8)cursor->cur][0] |= 0x40000;
                 cursor->prev = (s8)cursor->cur; /* the (s8) narrowing; without it 15 differing lines, 724 -> 716 B */
                 break;
             }
             rec->sel = cursor->cur;
-            D_8008DD18[(s8)cursor->cur][0] = 0x3E;
+            Debug_menu_pad_layout_row_texts[(s8)cursor->cur][0] = 0x3E;
         }
         for (row = 0; row < 2; row++) {
             D_800987D4 = 0;
-            Debug_text_append(D_8008DD14[row][0], D_8008DD18[row]);
+            Debug_text_append(Debug_menu_pad_layout_row_flags[row][0], Debug_menu_pad_layout_row_texts[row]);
         }
         return 0;
     case 3:
@@ -241,8 +241,8 @@ s32 Dbg_menu_step_pad_layout(DbgMenuRec *rec) {
 }
 
 
-extern u32 D_8008DD34[][4];
-extern u8 D_8008DD38[][16];
+extern u32 Debug_menu_size_choice_row_flags[][4]; /* extent: two rows (SMALL, BIG), as Debug_menu_normal_weapon_row_flags */
+extern u8 Debug_menu_size_choice_row_texts[][16]; /* extent: two rows, as Debug_menu_normal_weapon_row_texts */
 extern u8 D_800B531B; /* read signed (lb) */
 
 /* Slot 4 of the debug menu dispatches the SMALL and BIG rows.
@@ -258,10 +258,10 @@ s32 Dbg_menu_step_size_choice(DbgMenuRec *rec) {
     switch (cursor->state) {
     case 0:
         for (row = 0; row < 2; row++) {
-            D_8008DD34[row][0] &= 0xFFFBFFFF;
+            Debug_menu_size_choice_row_flags[row][0] &= 0xFFFBFFFF;
         }
         cursor->prev = (s8)player->f16B; /* NEEDED: the (s8) narrowing: without it 31 differing lines, 720 -> 708 B */
-        D_8008DD34[cursor->prev][0] |= 0x40000;
+        Debug_menu_size_choice_row_flags[cursor->prev][0] |= 0x40000;
     case 2:
         selected_row = rec->sel;
         if (selected_row >= 2) {
@@ -272,7 +272,7 @@ s32 Dbg_menu_step_size_choice(DbgMenuRec *rec) {
         cursor->state = 1;
     case 1:
         for (row = 1; row >= 0; row--) {
-            D_8008DD38[row][0] = 0x20;
+            Debug_menu_size_choice_row_texts[row][0] = 0x20;
         }
         if (rec->hold == 4) {
             switch (rec->buttons) {
@@ -289,17 +289,17 @@ s32 Dbg_menu_step_size_choice(DbgMenuRec *rec) {
                 }
                 break;
             case 0x2000:
-                D_8008DD34[cursor->prev][0] &= 0xFFFBFFFF;
-                D_8008DD34[(s8)cursor->cur][0] |= 0x40000;
+                Debug_menu_size_choice_row_flags[cursor->prev][0] &= 0xFFFBFFFF;
+                Debug_menu_size_choice_row_flags[(s8)cursor->cur][0] |= 0x40000;
                 cursor->prev = (s8)cursor->cur; /* the (s8) narrowing; without it 15 differing lines, 720 -> 712 B */
                 break;
             }
             rec->sel = cursor->cur;
-            D_8008DD38[(s8)cursor->cur][0] = 0x3E;
+            Debug_menu_size_choice_row_texts[(s8)cursor->cur][0] = 0x3E;
         }
         for (row = 0; row < 2; row++) {
             D_800987D4 = 0;
-            Debug_text_append(D_8008DD34[row][0], D_8008DD38[row]);
+            Debug_text_append(Debug_menu_size_choice_row_flags[row][0], Debug_menu_size_choice_row_texts[row]);
         }
         return 0;
     case 3:
