@@ -122,7 +122,7 @@ void Stg_near_mode7_play_wait(StgRec *arg0);
 extern u8 D_800B51B9;
 extern u8 D_800B51BA;
 void Stg_near_mode7_face_end(StgRec *arg0);
-extern u32 D_8010936C[];
+extern u32 Stg_near_mode8_step_handlers[];
 void Stg_near_mode8_run(StgRec *arg0);
 void Stg_near_mode8_face_begin(StgRec *arg0);
 void Stg_near_mode8_face_track(StgRec *arg0);
@@ -287,7 +287,7 @@ s32 Stg_talk_npc_wait_select(u8 *);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 
 /* Switch on f08, then always func_80051B68(obj, 1, -1, 0). 0: Stg_talk_npc_setup(obj), f08++. 1: when Stg_talk_npc_wait_select(obj) is non-zero: f08++. 2: temp = func_80031BEC(&pos, Player_work + 0x14, f56, f64); f56 = (f56 + temp) & 0xFFF; when the low halfword of temp is 0 and func_8003A13C() is 0: func_80053A08(0, 0x2A), func_800322A8(obj, 8, 0), f09 = 0, f08++. 3: when D_80098A58 mask 0x08000000 is clear: Camera_move_end_scene_restore(), f08++. 4: when func_8003A13C() is 0: Player_work fBD &= 0xBF, Player_work f00 |= 2, f08 = 1.
- * Slot 1 of the two-entry actor handler table D_80109378. */
+ * Slot 1 of the two-entry actor handler table Stg_actor_slot_handlers. */
 void Stg_talk_npc_step(StgRec *obj) {
     s32 turn;
     PL_WORK *pl;

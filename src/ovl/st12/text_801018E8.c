@@ -1440,12 +1440,12 @@ void Stg_near_mode7_face_end(StgRec *obj) {
     obj->f56 = (obj->f56 + (s16)delta) & 0xFFF;
 }
 
-extern u32 D_8010936C[];
+extern u32 Stg_near_mode8_step_handlers[];
 
 /* Mode 8 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): the mode Stg_near_selected_mode_set picks for kind 0x49 when the player selects the actor.
- * Runs the state handler of a stage record: calls the function that the table D_8010936C holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table Stg_near_mode8_step_handlers holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
 void Stg_near_mode8_run(StgRec *obj) {
-    PS1_FN(StgFn, D_8010936C[obj->sub.cnt])(obj);
+    PS1_FN(StgFn, Stg_near_mode8_step_handlers[obj->sub.cnt])(obj);
 }
 
 /* State 0 of near-actor mode 8 (kind 0x49 when selected): animation 8, saves heading and animation, starts the turn to face the player (request f0C).
@@ -1614,10 +1614,10 @@ u8 Stg_player_in_front_box(StgRec *obj, s32 ahead, s32 margin) {
     return 0;
 }
 
-extern u32 D_80109378[];
+extern u32 Stg_actor_slot_handlers[];
 
 /* The per-frame step of a stage object of this overlay (`obj` is its record; run through the object table by the stage's object loop, caller not traced):
- * it keeps the previous motion block (pos2 = pos, fix2 = fix, rot2 = rot), runs the state handler D_80109378[byte +3] on it and, when the record's flag 2
+ * it keeps the previous motion block (pos2 = pos, fix2 = fix, rot2 = rot), runs the state handler Stg_actor_slot_handlers[byte +3] on it and, when the record's flag 2
  * is set, calls func_8002C8CC with 0xC and 0x200.
  * Entry of the kind table D_80107E20: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
 void Stg_actor_slot_run(ObjHdr *obj) {
@@ -1626,7 +1626,7 @@ void Stg_actor_slot_run(ObjHdr *obj) {
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
-    PS1_FN(StgFn, D_80109378[rec->f03])(rec);
+    PS1_FN(StgFn, Stg_actor_slot_handlers[rec->f03])(rec);
     if (rec->f00 & 2) {
         func_8002C8CC((u8 *)rec, 0xC, 0x200, 0);
     }
