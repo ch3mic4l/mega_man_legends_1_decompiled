@@ -470,8 +470,8 @@ s32 Card_free_blocks(s32 slot) {
 s32 Card_ready_check(s32 slot);
 
 /* The save header frame: "SC", 0x11, 1, the 64-byte title at +4, 28 zero bytes, the 32-byte palette at +0x60 and the icon frame at +0x80. */
-extern u8 D_8008F9BC[]; /* 0x80 bytes: the icon */
-extern u8 D_8008FA3C[]; /* 0x20 bytes: the palette */
+extern u8 Save_header_icon[]; /* 0x80 bytes: the icon */
+extern u8 Save_header_palette[]; /* 0x20 bytes: the palette */
 
 void Save_header_build(u8 *buf, u8 *title) {
     u8 *p;
@@ -491,19 +491,19 @@ void Save_header_build(u8 *buf, u8 *title) {
     for (i = 0x1B; i >= 0; i--) {
         *p++ = 0;
     }
-    p = D_8008F9BC;
+    p = Save_header_icon;
     q = buf + 0x80;
     for (i = 0; i < 0x80; i++) {
         *q++ = *p++;
     }
-    p = D_8008FA3C;
+    p = Save_header_palette;
     q = buf + 0x60;
     for (i = 0; i < 0x20; i++) {
         *q++ = *p++;
     }
 }
 
-extern u32 D_8008FA5C[]; /* per slot: the PS1 address of "bu00:" / "bu10:" */
+extern u32 Card_device_prefixes[]; /* per slot: the PS1 address of "bu00:" / "bu10:" */
 
 /* Save `n` bytes from `buf` as file `name` on slot 0/1: ready (nonzero is returned), free blocks, open for write, a missing file is created
  * with (n + 0x1FFF) >> 13 blocks (-1: 2 if fewer blocks are free, else -1), closed and opened again; write (-1 skips the close); 0. */
@@ -518,7 +518,7 @@ s32 Card_file_write(s32 slot, const char *name, void *buf, s32 n) {
     }
     blocks = (u32)(n + 0x1FFF) >> 13;
     left = Card_free_blocks(slot);
-    strcpy(path, PS1_P(char, D_8008FA5C[slot]));
+    strcpy(path, PS1_P(char, Card_device_prefixes[slot]));
     strcat(path, name);
     fd = open(path, 2);
     if (fd == -1) {
@@ -557,7 +557,7 @@ s32 Card_file_read(s32 slot, const char *name, void *buf, s32 n) {
     }
     blocks = (u32)(n + 0x1FFF) >> 13;
     left = Card_free_blocks(slot);
-    strcpy(path, PS1_P(char, D_8008FA5C[slot]));
+    strcpy(path, PS1_P(char, Card_device_prefixes[slot]));
     strcat(path, name);
     fd = open(path, 1);
     if (fd == -1) {
@@ -578,7 +578,7 @@ s32 Card_format(s32 slot) {
     if (Card_ready_check(slot) == 1) {
         return -1;
     }
-    format(PS1_P(char, D_8008FA5C[slot]));
+    format(PS1_P(char, Card_device_prefixes[slot]));
     return Card_ready_check(slot) == 1 ? -1 : 0;
 }
 
@@ -603,7 +603,7 @@ s32 Card_write_sector_zero(s32 slot) {
 
 /* The save-data packer: builds the 0x1F00-byte save image in Cd_sector_ring (PS1-layout offsets throughout): the header frame (Save_header_build), the stage
  * and the eight display glyphs, then the fields of Game_work and Player_work and the six blocks. */
-extern u8 D_8008FA64[];  /* the title of the save */
+extern u8 Save_header_title[];  /* the title of the save */
 extern u8 Play_time_glyphs[];  /* the glyphs of the display digits */
 extern u8 Game_stage[];
 extern u8 D_800B5EB0[];  /* one byte of the save image's source area */
@@ -631,7 +631,7 @@ void Save_image_build(void) {
     s8 glyph; /* sll/sra by 24 at 0x800650E8 sign-extends the increment before the comparison with 8. */
 
     Save_encode_title_glyphs();
-    Save_header_build(image, D_8008FA64);
+    Save_header_build(image, Save_header_title);
     D_800B5EB0[0] = Game_stage[0];
     for (glyph = 0; glyph < 8; glyph++) {
         (image + glyph)[0x101] = Play_time_glyphs[glyph];
@@ -988,11 +988,11 @@ extern u16 D_80098918[], D_8009891A[];
 /* Data the screens read (all PS1-layout; [] keeps absolute addressing). Texts are PS1 addresses of message data, passed on to func_8005382C. */
 extern u32 D_8008CAD8[], D_8008CADC[], D_8008CAEC[], D_8008CAF0[], D_8008CAF4[], D_8008CAF8[], D_8008CB00[], D_8008CB04[], D_8008CB08[];
 extern u32 D_8008CB10[], D_8008CB14[], D_8008CB18[], D_8008CB1C[], D_8008CB38[], D_8008CB40[], D_8008CB44[], D_8008CB48[], D_8008CB5C[];
-extern u8 D_800BAF38[];  /* the five save slot records, 0x180 bytes each */
-extern u32 D_8008D168[]; /* per slot: PS1 address of its 13-byte buffer */
-extern u32 D_8008D184[]; /* per slot: PS1 address of its 8-byte buffer */
-extern u32 D_800980AC[]; /* per slot: PS1 address of the file name */
-extern u8 D_8008CE94[][13]; /* 13-byte rows, indexed by the slot's byte at +0x100 */
+extern u8 Save_slot_records[];  /* the five save slot records, 0x180 bytes each */
+extern u32 Save_slot_label_buffers[]; /* per slot: PS1 address of its 13-byte buffer */
+extern u32 Save_slot_time_buffers[]; /* per slot: PS1 address of its 8-byte buffer */
+extern u32 Save_file_names[]; /* per slot: PS1 address of the file name */
+extern u8 Save_location_labels[][13]; /* 13-byte rows, indexed by the slot's byte at +0x100 */
 extern u8 D_80097FAC[];  /* the 13-byte rows of a card with another game's files, a card to be formatted and a bad one */
 extern u8 D_80097FC0[];
 extern u8 D_80097FFC[];  /* the 8 default bytes */
@@ -1148,8 +1148,8 @@ s32 Card_load_slots(ScreenWork *w) {
         n_bad = 0;
         n_missing = 0;
         for (i = 0; i < 5; i++) {
-            rec = D_800BAF38 + i * 0x180;
-            res = Card_file_read(D_80098A48, PS1_P(char, D_800980AC[i]), rec, 0x180) + 1;
+            rec = Save_slot_records + i * 0x180;
+            res = Card_file_read(D_80098A48, PS1_P(char, Save_file_names[i]), rec, 0x180) + 1;
             switch (res) {
             case 0:
                 rec[0x109] = 1;
@@ -1157,10 +1157,10 @@ s32 Card_load_slots(ScreenWork *w) {
                 break;
             case 1:
                 for (j = 0; j < 13; j++) {
-                    PS1_P(u8, D_8008D168[i])[j] = D_8008CE94[rec[0x100]][j];
+                    PS1_P(u8, Save_slot_label_buffers[i])[j] = Save_location_labels[rec[0x100]][j];
                 }
                 for (j = 0; j < 8; j++) {
-                    PS1_P(u8, D_8008D184[i])[j] = (rec + j)[0x101];
+                    PS1_P(u8, Save_slot_time_buffers[i])[j] = (rec + j)[0x101];
                 }
                 rec[0x109] = 0;
                 break;
@@ -1176,20 +1176,20 @@ s32 Card_load_slots(ScreenWork *w) {
                     return 0;
                 }
                 for (j = 0; j < 13; j++) {
-                    PS1_P(u8, D_8008D168[i])[j] = D_80097FAC[j];
+                    PS1_P(u8, Save_slot_label_buffers[i])[j] = D_80097FAC[j];
                 }
                 for (j = 0; j < 8; j++) {
-                    PS1_P(u8, D_8008D184[i])[j] = (rec + j)[0x101] = D_80097FFC[j];
+                    PS1_P(u8, Save_slot_time_buffers[i])[j] = (rec + j)[0x101] = D_80097FFC[j];
                 }
                 rec[0x109] = 2;
                 rec[0x100] = 0;
                 break;
             default:
                 for (j = 0; j < 13; j++) {
-                    PS1_P(u8, D_8008D168[i])[j] = D_80097FC0[j];
+                    PS1_P(u8, Save_slot_label_buffers[i])[j] = D_80097FC0[j];
                 }
                 for (j = 0; j < 8; j++) {
-                    PS1_P(u8, D_8008D184[i])[j] = (rec + j)[0x101] = D_80097FFC[j];
+                    PS1_P(u8, Save_slot_time_buffers[i])[j] = (rec + j)[0x101] = D_80097FFC[j];
                 }
                 w->flag7 = 1;
                 rec[0x109] = 3;
@@ -1364,7 +1364,7 @@ s32 Save_image_check(void);
 
 /* Sub-state 5, the save slots are shown and one is picked (state 1: save, 2: load): step 0 starts the texts (the state's, the slot's, then D_8008CB20's)
  * and the wait (0x1E); step 1 waits for a choice in D_80098A58 (bit 29 or 30 with the choice in the low byte: 5 is back, to sub-state 0 with the sound
- * 0x83): the record of the choice (D_800BAF38 + 0x180 * choice) must have +0x109 0 (state 2) or under 3 (state 1), else the sound 0x83; with the
+ * 0x83): the record of the choice (Save_slot_records + 0x180 * choice) must have +0x109 0 (state 2) or under 3 (state 1), else the sound 0x83; with the
  * choice the record's 13- and 8-byte buffers go to the selected slot's pair, the byte before the 13-byte one comes from D_8008D029, the texts follow,
  * step 2, the sound 0x82; without one the wait counts down and at 0 the card is polled (Card_probe, 0 = no card: sub-state 2); step 2 waits for bit 30
  * (a nonzero choice leaves for sub-state 5; 0 shows the next text with the timer 0xF and step 3 (state 1) or step 10), else polls as step 1 does;
@@ -1402,15 +1402,15 @@ s32 Card_slot_save_load(ScreenWork *w) {
                 Sound_queue_command(0x83, 1, 0);
                 break;
             }
-            rec = D_800BAF38 + (sel & 0xFF) * 0x180;
+            rec = Save_slot_records + (sel & 0xFF) * 0x180;
             if ((w->state == 2 && rec[0x109] == 0) || (w->state == 1 && rec[0x109] < 3)) {
                 for (j = 0; j < 13; j++) {
-                    PS1_P(u8, D_8008D168[5])[j] = D_8008CE94[rec[0x100]][j];
+                    PS1_P(u8, Save_slot_label_buffers[5])[j] = Save_location_labels[rec[0x100]][j];
                 }
                 for (j = 0; j < 8; j++) {
-                    PS1_P(u8, D_8008D184[5])[j] = (rec + j)[0x101];
+                    PS1_P(u8, Save_slot_time_buffers[5])[j] = (rec + j)[0x101];
                 }
-                PS1_P(u8, D_8008D168[5])[-2] = D_8008D029[D_80098A04];
+                PS1_P(u8, Save_slot_label_buffers[5])[-2] = D_8008D029[D_80098A04];
                 func_8005382C(2, D_8008CB24[0], -1);
                 if (w->state == 1) {
                     func_8005382C(3, D_8008CB28[0], -1);
@@ -1468,14 +1468,14 @@ s32 Card_slot_save_load(ScreenWork *w) {
             Save_image_build();
             Save_image_seal();
             rec = Cd_sector_ring.bytes;
-            result = Card_file_write(D_80098A48, PS1_P(char, D_800980AC[D_80098A04]), rec, 0x1F00);
+            result = Card_file_write(D_80098A48, PS1_P(char, Save_file_names[D_80098A04]), rec, 0x1F00);
             switch (result) {
             case 0:
                 for (j = 0; j < 13; j++) {
-                    PS1_P(u8, D_8008D168[5])[j] = D_8008CE94[rec[0x100]][j];
+                    PS1_P(u8, Save_slot_label_buffers[5])[j] = Save_location_labels[rec[0x100]][j];
                 }
                 for (j = 0; j < 8; j++) {
-                    PS1_P(u8, D_8008D184[5])[j] = (rec + j)[0x101];
+                    PS1_P(u8, Save_slot_time_buffers[5])[j] = (rec + j)[0x101];
                 }
                 w->step++;
                 func_8005382C(3, D_8008CB30[0], -1);
@@ -1509,7 +1509,7 @@ s32 Card_slot_save_load(ScreenWork *w) {
     case 10:
         w->timer--;
         if (w->timer == 0) {
-            result = Card_file_read(D_80098A48, PS1_P(char, D_800980AC[D_80098A04]), Cd_sector_ring.bytes, 0x1F00);
+            result = Card_file_read(D_80098A48, PS1_P(char, Save_file_names[D_80098A04]), Cd_sector_ring.bytes, 0x1F00);
             if (result == 0) {
                 result = Save_image_check();
             }
@@ -1582,17 +1582,17 @@ void Save_slots_init(void) {
     u8 *slot_record;
 
     for (slot = 0; slot < 5; slot++) {
-        slot_record = D_800BAF38 + slot * 0x180;
-        Save_header_build(slot_record, D_8008FA64);
+        slot_record = Save_slot_records + slot * 0x180;
+        Save_header_build(slot_record, Save_header_title);
         slot_record[0x109] = 0;
         slot_record[0x100] = 0;
         for (byte_index = 0; byte_index < 13; byte_index++) {
-            PS1_P(u8, D_8008D168[slot])[byte_index] = D_8008CE94[slot_record[0x100]][byte_index];
+            PS1_P(u8, Save_slot_label_buffers[slot])[byte_index] = Save_location_labels[slot_record[0x100]][byte_index];
         }
         for (byte_index = 0; byte_index < 8; byte_index++) {
-            PS1_P(u8, D_8008D184[slot])[byte_index] = (slot_record + byte_index)[0x101] = D_80097FFC[byte_index];
+            PS1_P(u8, Save_slot_time_buffers[slot])[byte_index] = (slot_record + byte_index)[0x101] = D_80097FFC[byte_index];
         }
-        PS1_P(u8, D_8008D168[slot])[-2] = D_8008D029[slot];
+        PS1_P(u8, Save_slot_label_buffers[slot])[-2] = D_8008D029[slot];
     }
 }
 
