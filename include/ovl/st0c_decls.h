@@ -145,7 +145,7 @@ extern u32 Stg_near_mode5_step_handlers[];
 extern u32 Stg_near_mode6_step_handlers[];
 extern u32 Stg_near_mode7_step_handlers[];
 extern u32 Stg_near_mode8_step_handlers[];
-extern u32 D_8010D64C[];
+extern u32 Stg_actor_slot_handlers[];
 extern u32 Stg_npc_rise_away_handlers[];
 extern u32 D_8010D674[];
 extern u32 D_8010D69C[];

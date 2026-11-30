@@ -235,3 +235,4 @@ Stg_near_mode5_step_handlers = 0x8010D608;
 Stg_near_mode6_step_handlers = 0x8010D614;
 Stg_near_mode7_step_handlers = 0x8010D62C;
 Stg_near_mode8_step_handlers = 0x8010D640;
+Stg_actor_slot_handlers = 0x8010D64C;
