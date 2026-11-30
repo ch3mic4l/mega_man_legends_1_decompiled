@@ -216,13 +216,13 @@ void func_80032488(void *rec);
 void St03_trigger_north_forest_scene(StgRec *actor);
 s32 func_8001A050(s32, StgPos *);
 void Stg_step_forest_actor_footsteps(StgRec *actor);
-extern u32 D_801170B8[];
+extern u32 St03_north_forest_scene_actor_handlers[];
 void St03_dispatch_north_forest_scene_actor(ObjHdr *h);
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
 typedef void StgFnV1(StgRec *, s32);
-extern u32 D_801170C4[];
+extern u32 Stg_actor_slot_handlers[];
 void Stg_actor_slot_run(ObjHdr *h);
 void Stg_talk_npc_setup(u8 *);
 void Stg_set_slot01_flags(u8 *rec, u8 on);
@@ -380,7 +380,7 @@ s32 Stg_talk_npc_wait_select(u8 *);
  * by the result, & 0xFFF); when the low halfword of that result is 0 and func_8003A13C() == 0: func_80053A08(0, 0x2A), func_800322A8(rec, 8, 0), f09 = 0, f08++.
  * 3: when mask 0x08000000 of D_80098A58 is clear: Camera_move_end_scene_restore(), f08++. 4: when func_8003A13C() == 0: clears mask 0x40 of the player's fBD,
  * sets mask 0x02 of the player's f00 and goes back to f08 = 1.
- * Slot 1 of the two-entry actor handler table D_801170C4. */
+ * Slot 1 of the two-entry actor handler table Stg_actor_slot_handlers. */
 void Stg_talk_npc_step(StgRec *rec, s32 unused) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 turn;
@@ -585,19 +585,19 @@ void Stg_step_tilt_and_vertical_speed(StgRec *rec) {
     Actor_pose_build_yxz((u8 *)rec);
 }
 
-extern u32 D_801170CC[];
+extern u32 Stg_npc_rise_away_handlers[];
 /* Per-frame entry of the rise-away NPC: copies pos, fix and rot to pos2, fix2 and rot2, then runs state f08 of its
- * table D_801170CC (slot 0 Stg_npc_rise_away_init, slot 1 Stg_npc_rise_away_step). */
+ * table Stg_npc_rise_away_handlers (slot 0 Stg_npc_rise_away_init, slot 1 Stg_npc_rise_away_step). */
 void Stg_npc_rise_away_run(StgRec *rec) {
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
-    PS1_FN(StgFn, D_801170CC[rec->f08])(rec);
+    PS1_FN(StgFn, Stg_npc_rise_away_handlers[rec->f08])(rec);
 }
 
 /* Set-up: Stg_talk_npc_setup(rec); func_800322A8(rec, 3, rand() & 3); Stg_set_slot01_flags(rec, 1); Stg_set_slot2_flag(rec, 0); f08++; f46 = -0x10; f74 = 1;
  * pos.y -= 0x50 with f20 = pos.y << 16; func_8001A050(0x109, &pos).
- * Slot 0 of the rise-away actor's two-entry state table D_801170CC (slot 1 Stg_npc_rise_away_step): starts it 0x50 up and rising, with the take-off sound 0x109. */
+ * Slot 0 of the rise-away actor's two-entry state table Stg_npc_rise_away_handlers (slot 1 Stg_npc_rise_away_step): starts it 0x50 up and rising, with the take-off sound 0x109. */
 void Stg_npc_rise_away_init(StgRec *rec) {
     u16 new_y;
     u8 next_step; /* codegen: a byte copy of f08 + 1 (addiu, then sb); an s32 or u32 local changes 8 lines */
@@ -618,7 +618,7 @@ void Stg_npc_rise_away_init(StgRec *rec) {
 
 /* Frees the record (func_80031824) when pos.y is below func_80048E6C(rec) - 0x7D0. f46 -= 0x10; then Stg_npc_move_or_free(rec, &sp10), and when that returns 0
  * func_80032488(rec).
- * Slot 1 of the rise-away actor's two-entry state table D_801170CC (slot 0 Stg_npc_rise_away_init): speeds the rise up by 0x10 a frame and frees the record 0x7D0 above the ground. */
+ * Slot 1 of the rise-away actor's two-entry state table Stg_npc_rise_away_handlers (slot 0 Stg_npc_rise_away_init): speeds the rise up by 0x10 a frame and frees the record 0x7D0 above the ground. */
 void Stg_npc_rise_away_step(StgRec *rec) {
     u32 lim_word;
     u32 lim;
@@ -634,12 +634,12 @@ void Stg_npc_rise_away_step(StgRec *rec) {
     }
 }
 
-extern u32 D_801170E0[];
+extern u32 St03_slow_walk_actor_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_801170E0 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St03_slow_walk_actor_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St03_dispatch_slow_walk_actor(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_801170E0[obj->f08])(obj);
+    PS1_FN(StgFn, St03_slow_walk_actor_handlers[obj->f08])(obj);
 }
 
 typedef struct {
@@ -689,11 +689,11 @@ void St03_init_slow_walk_actor(StgRec *rec) {
     St03_slow_walk_actor_frame_update(rec);
 }
 
-extern u32 D_801170EC[];
+extern u32 St03_slow_walk_actor_mode_handlers[];
 void func_80051B68(u8 *, s32, s32, u32);
 
-/* Slot 1 of the slow-walk actor's kind table D_801170E0 (after its init St03_init_slow_walk_actor), every frame: snapshots pos/fix/rot, sets
- * colour 0x4210 and a rand() seed over sub.f2/sub.cnt, runs the f09 handler of D_801170EC (1 St03_step_slow_walk_to_near_object);
+/* Slot 1 of the slow-walk actor's kind table St03_slow_walk_actor_handlers (after its init St03_init_slow_walk_actor), every frame: snapshots pos/fix/rot, sets
+ * colour 0x4210 and a rand() seed over sub.f2/sub.cnt, runs the f09 handler of St03_slow_walk_actor_mode_handlers (1 St03_step_slow_walk_to_near_object);
  * sub mask 0x01 resets f09, state and f0B. Then the animation restart or step, func_8002C8CC on f00 mask 0x02 and
  * func_80051B68(rec, 3, -1, 0). Same family as St03_fixed_point_walk_actor_frame_update (relocation-masked match). */
 void St03_slow_walk_actor_frame_update(StgRec *rec) {
@@ -705,7 +705,7 @@ void St03_slow_walk_actor_frame_update(StgRec *rec) {
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     rec->f15E = 0x4210;
     STG_SET_BYTE_PAIR_HALF(rec->sub.f2, rec->sub.cnt, rand());
-    PS1_FN(StgFn, D_801170EC[rec->f09])(rec);
+    PS1_FN(StgFn, St03_slow_walk_actor_mode_handlers[rec->f09])(rec);
     if (rec->sub.flags & 1) {
         rec->f09 = 0;
         STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);

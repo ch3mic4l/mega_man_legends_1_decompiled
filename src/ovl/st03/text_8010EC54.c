@@ -224,21 +224,21 @@ void func_80032488(void *rec);
 void St03_trigger_north_forest_scene(StgRec *actor);
 s32 func_8001A050(s32, StgPos *);
 void Stg_step_forest_actor_footsteps(StgRec *actor);
-extern u32 D_801170B8[];
+extern u32 St03_north_forest_scene_actor_handlers[];
 void St03_dispatch_north_forest_scene_actor(ObjHdr *h);
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
 typedef void StgFnV1(StgRec *, s32);
-extern u32 D_801170C4[];
+extern u32 Stg_actor_slot_handlers[];
 void Stg_actor_slot_run(ObjHdr *h);
 void Stg_set_slot2_flag(u8 *rec, u8 on);
 void Stg_set_slot01_flags(u8 *rec, u8 on);
-extern u32 D_801170CC[];
+extern u32 Stg_npc_rise_away_handlers[];
 void Stg_npc_rise_away_run(StgRec *rec);
-extern u32 D_801170E0[];
+extern u32 St03_slow_walk_actor_handlers[];
 void St03_dispatch_slow_walk_actor(ObjHdr *h);
-extern u32 D_801170EC[];
+extern u32 St03_slow_walk_actor_mode_handlers[];
 void St03_slow_walk_actor_frame_update(StgRec *rec);
 void St03_defer_record_3C0_free_C934(StgRec *rec);
 void Stg_advance_from_state_0_clear_fAC_b(StgRec *rec);

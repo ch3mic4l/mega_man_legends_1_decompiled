@@ -392,12 +392,12 @@ void Stg_step_forest_actor_footsteps(StgRec *actor) {
     func_8002C8CC((u8 *)actor, 0x30, 0x200, 0);
 }
 
-extern u32 D_801170B8[];
+extern u32 St03_north_forest_scene_actor_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_801170B8 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St03_north_forest_scene_actor_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St03_dispatch_north_forest_scene_actor(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_801170B8[obj->f08])(obj);
+    PS1_FN(StgFn, St03_north_forest_scene_actor_handlers[obj->f08])(obj);
 }
 
 typedef struct {
@@ -406,10 +406,10 @@ typedef struct {
 
 typedef void StgFnV1(StgRec *, s32);
 
-extern u32 D_801170C4[];
+extern u32 Stg_actor_slot_handlers[];
 
 /* Per-frame update: copies 8 bytes from +0x14 to +0x2C, fix to fix2 (all four words) and 8 bytes from +0x54 to +0x5C, calls the handler that the table
- * D_801170C4 holds at f03 (second argument fix.w), and with f00 mask 0x02 set func_8002C8CC(rec, 0xC, 0x200, 0).
+ * Stg_actor_slot_handlers holds at f03 (second argument fix.w), and with f00 mask 0x02 set func_8002C8CC(rec, 0xC, 0x200, 0).
  * Entry of the kind table D_80114314: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
 void Stg_actor_slot_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
@@ -423,7 +423,7 @@ void Stg_actor_slot_run(ObjHdr *h) {
     fix_w = m->fix.w;
     m->fix2.w = fix_w;
     *(Bytes8 *)((u8 *)rec + 0x5C) /* PS1-layout */ = *(Bytes8 *)((u8 *)rec + 0x54) /* PS1-layout */;
-    PS1_FN(StgFnV1, D_801170C4[rec->f03])(rec, fix_w);
+    PS1_FN(StgFnV1, Stg_actor_slot_handlers[rec->f03])(rec, fix_w);
     if (rec->f00 & 2) {
         func_8002C8CC((u8 *)rec, 0xC, 0x200, 0);
     }
