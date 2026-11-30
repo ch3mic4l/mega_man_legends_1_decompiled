@@ -288,7 +288,7 @@ s32 func_800302E4(u8 *, u8 *);
  * In other states the +0xED byte counts down; at 0: f09 = 1, f4C = 0xF, func_8001A050(0x17E, pos), state = 0.
  * Case 13: while f44 is positive func_8002FEA4(rec, f44, 0, 0) and f44 -= f4C; else f03 = 1, f44 = 0, f08 = 0, f09 = 0, state = 0, D_800C1B89 = 0xC, D_800C1B8A = 0.
  * Other values: f09 = 0, Stg_route_aim_point(rec).
- * Slot 3 of the route actor's mode table D_80117364 (indexed by f09; slot 2 Stg_route_turn_advance). */
+ * Slot 3 of the route actor's mode table Stg_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_point_event(StgRec *obj) {
     u8 *sub = (u8 *)obj + 0xCC; /* PS1-layout */
     u8 st; /* matching form: u8 like the original's byte state; an s32 local changes 35 listing lines and shrinks the function from 1036 to 1032 bytes */
@@ -439,7 +439,7 @@ extern u8 D_80117390[];
 /* When f44 differs from 0x140 it grows by f4C; f56 shrinks by 10 down to 0x800. Position_add_rotated_offset(pos, the fixed-point words at +0x1C, f56 + 0x800, f44, 0, 0), Stg_route_actor_hit_on_contact(rec).
  * The word at +0xDC = func_800302E4(pos, D_80117390 + byte(+0xEC) * 8); when it is below 0x25D: the distance from pos to the previous 8-byte entry is stored at +0xDC and +0xE0,
  * f09 = 3, the byte at +0xED = 0x3C, the halfword at +0xEA = 0x400, f44 = 0.
- * Slot 4 of the route actor's mode table D_80117364 (indexed by f09; slot 2 Stg_route_turn_advance). */
+ * Slot 4 of the route actor's mode table Stg_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_curve_to_point(StgRec *r) {
     u8 *sub;
     s32 v;
@@ -504,9 +504,9 @@ void Stg_route_actor_check_links(StgRec *rec) {
     }
 }
 
-extern u32 D_80117378[];
+extern u32 Stg_facing_actor_handlers[];
 
-/* Per-frame update: copies the 8 bytes at +0x14 to +0x2C, fix to fix2, f28 to f40 and the 8 bytes at +0x54 to +0x5C, calls the handler D_80117378[f08] with the record,
+/* Per-frame update: copies the 8 bytes at +0x14 to +0x2C, fix to fix2, f28 to f40 and the 8 bytes at +0x54 to +0x5C, calls the handler Stg_facing_actor_handlers[f08] with the record,
  * then RotMatrixYXZ of the rotation at +0x54 into the matrix at +0x8C scaled by 0x200 on each axis, copies the 8 bytes at +0x14 to +0xAC; when mask 0x01 of f00 is set calls
  * func_80051B68(rec, 1, -1, 0x20000008), when mask 0x02 is set func_8002C8CC(rec, 0x104, 0x200, 1).
  * Kind 1 of the two-entry kind table D_8011734C (by f3): the per-frame wrapper of the standing actor whose state table holds Stg_facing_check. */
@@ -528,7 +528,7 @@ void Stg_facing_actor_run(StgFx *rec) {
     ((StgMove *)rec)->fix2.z = fz;
     ((StgRec *)rec)->f40 = f28v;
     *(Bytes8 *)((u8 *)rec + 0x5C) = *(Bytes8 *)((u8 *)rec + 0x54); /* PS1-layout */
-    PS1_FN(StgFn, D_80117378[((StgRec *)rec)->f08])((StgRec *)rec);
+    PS1_FN(StgFn, Stg_facing_actor_handlers[((StgRec *)rec)->f08])((StgRec *)rec);
     mat = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
     RotMatrixYXZ((SVECTOR *)((u8 *)rec + 0x54), mat); /* PS1-layout */
     scale.vx = 0x200;
@@ -549,7 +549,7 @@ extern u8 D_80117408[];
 
 /* Set-up: copies pos to +0xAC, clears f54, f58, the words at +0x44, +0x48, +0x64, +0x74 and f70, f00 |= 6, func_8002F9C4(rec, NULL), f78 = PS1_A(D_801173FC),
  * f10 = PS1_A(D_80117408), f08 = 3 when f0D is non-zero, else 1, state = 0, fB4 = 0x808080.
- * Slot 0 of the facing actor's f08 table D_80117378 (slot 1 Stg_facing_check, slot 3 Stg_facing_actor_select_request; Stg_facing_actor_run dispatches it). */
+ * Slot 0 of the facing actor's f08 table Stg_facing_actor_handlers (slot 1 Stg_facing_check, slot 3 Stg_facing_actor_select_request; Stg_facing_actor_run dispatches it). */
 void Stg_facing_actor_init(StgRec *r) {
     *(StgPos *)((u8 *)r + 0xAC) = r->pos; /* PS1-layout */
     r->f54 = 0;
@@ -654,10 +654,10 @@ void St03_defer_record_10C_free_1F78(StgRec *rec) {
 typedef struct {
     s32 a, b, c, d;
 } Quad4;
-extern u32 D_80117414[];
+extern u32 St03_eighth_scale_actor_handlers[];
 
 /* The eighth-scale actor's per-frame class handler (entry 21 of D_801144E8; the twin of St03_forest_actor_run): copies its position (+0x14) to +0x2C, the 16 bytes
- * at +0x1C to +0x34 and the angles at +0x54 to +0x5C, draws a random halfword into +0xBE, runs the mode D_80117414[f08] (0 St03_eighth_scale_actor_init_then_step,
+ * at +0x1C to +0x34 and the angles at +0x54 to +0x5C, draws a random halfword into +0xBE, runs the mode St03_eighth_scale_actor_handlers[f08] (0 St03_eighth_scale_actor_init_then_step,
  * then func_80112190, St03_defer_record_10C_free_2220), builds the matrix at +0x8C from the angles with a scale of 0x200 and, with mask 0x01 of
  * f00 set, queues a collision test of kind 1 against the object with the offset index -1 (func_80051B68; the PC build gives it the value 0, PC_HOOK(hit_queue)). */
 void St03_eighth_scale_actor_run(ObjHdr *obj) {
@@ -668,7 +668,7 @@ void St03_eighth_scale_actor_run(ObjHdr *obj) {
     *(Quad4 *)(r + 0x34) = *(Quad4 *)(r + 0x1C); /* PS1-layout */
     *(Bytes8 *)(r + 0x5C) = *(Bytes8 *)(r + 0x54); /* PS1-layout */
     *(s16 *)(r + 0xBE) = rand(); /* PS1-layout */
-    PS1_FN(StgFn, D_80117414[((StgRec *)obj)->f08])((StgRec *)obj);
+    PS1_FN(StgFn, St03_eighth_scale_actor_handlers[((StgRec *)obj)->f08])((StgRec *)obj);
     RotMatrixYXZ((SVECTOR *)(r + 0x54) /* PS1-layout */, (MATRIX *)(r + 0x8C)); /* PS1-layout */
     scale[0] = 0x200;
     scale[1] = 0x200;
@@ -722,7 +722,7 @@ void St03_eighth_scale_actor_init_then_step(StgRec *obj) {
 
 extern u32 D_80117420[];
 
-/* Entry 1 of the floater's state table D_80117414 (same asm as the st05 and st0e copies). Calls the mode handler D_80117420[f09]
+/* Entry 1 of the floater's state table St03_eighth_scale_actor_handlers (same asm as the st05 and st0e copies). Calls the mode handler D_80117420[f09]
  * with the record, copies the 8 bytes at +0x14 to +0xAC; when mask 0x01 of the halfword at fBC is set, f09 = 0, the state halfword = 0
  * and that bit is cleared. */
 void Stg_floater_mode_step(StgRec *rec) {
@@ -964,10 +964,10 @@ void Stg_hoverer_spin_then_release(StgRec *r) {
 }
 
 s32 Math_heading_xz(s32, s32, s32, s32);
-extern u32 D_80117448[];
+extern u32 Stg_hoverer_mode_handlers[];
 
 /* When fE8 is non-zero: with mask 0x20000000, f0C = 1, f09 = 2, f66 = Math_heading_xz(0, 0, fF0, fF4); with mask 0x02000000, f09 = 2; with mask 0x08000000 and any of the
- * low 24 bits, f09 = 2. Then calls the handler D_80117448[f09], func_800341BC(pos, 0x20, 0, 0x8000, f01, rec + 0xE8, 0x04080000, 0x800000, 0) and clears the word at +0xE8. */
+ * low 24 bits, f09 = 2. Then calls the handler Stg_hoverer_mode_handlers[f09], func_800341BC(pos, 0x20, 0, 0x8000, f01, rec + 0xE8, 0x04080000, 0x800000, 0) and clears the word at +0xE8. */
 void Stg_hoverer_step(StgRec *rec) {
     u8 *sub;
     u32 flags;
@@ -988,7 +988,7 @@ void Stg_hoverer_step(StgRec *rec) {
             rec->f09 = 2;
         }
     }
-    PS1_FN(StgFn, D_80117448[rec->f09])(rec);
+    PS1_FN(StgFn, Stg_hoverer_mode_handlers[rec->f09])(rec);
     func_800341BC((u8 *)&rec->pos, 0x20, 0, 0x8000, rec->f01, sub + 0x1C, 0x04080000, 0x800000, 0); /* PS1-layout */
     *(u32 *)(sub + 0x1C) = 0; /* PS1-layout */
 }
@@ -998,9 +998,9 @@ void St03_defer_record_10C_free_2AF8(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
-extern u32 D_80117454[];
+extern u32 Stg_hoverer_handlers[];
 
-/* Per-frame update: pos, fix and rot are copied to pos2, fix2, rot2, the handler D_80117454[f08] is called, pos is copied to +0xAC. With scale = the halfword at +0xE6,
+/* Per-frame update: pos, fix and rot are copied to pos2, fix2, rot2, the handler Stg_hoverer_handlers[f08] is called, pos is copied to +0xAC. With scale = the halfword at +0xE6,
  * the matrix at +0x8C is set to the words 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0 and the VECTOR at +0xF8 to (scale, scale, scale); ScaleMatrix(+0x8C, +0xF8). A second
  * matrix of the same words is rotated with RotMatrix(rot) and multiplied into the first with MulMatrix. When mask 0x02 of f00 is set: Shadow_queue_at_ground(rec + 0xAC, 0x30, 0x200, f56). */
 void Stg_hoverer_run(ObjHdr *obj) {
@@ -1013,7 +1013,7 @@ void Stg_hoverer_run(ObjHdr *obj) {
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
-    PS1_FN(StgFn, D_80117454[rec->f08])(rec);
+    PS1_FN(StgFn, Stg_hoverer_handlers[rec->f08])(rec);
     *(StgPos *)((u8 *)rec + 0xAC) = ((StgMove *)rec)->pos; /* PS1-layout */
     scale = *(s16 *)((u8 *)rec + 0xE6); /* PS1-layout */
     w[0x8C / 4] = 0x1000;

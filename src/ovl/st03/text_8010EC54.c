@@ -1391,10 +1391,10 @@ void Stg_route_actor_init(u8 *h) {
 }
 
 void Stg_route_actor_check_links(StgRec *rec);
-extern u32 D_80117364[];
+extern u32 Stg_route_actor_mode_handlers[];
 extern u8 D_801173F8[];
 
-/* Only when f0C is 0: calls Stg_route_actor_check_links(rec) and the handler D_80117364[f09]. With pl = the player record: when the byte at +0xF0 is 0, pl->life is below pl->fB0 / 2 and
+/* Only when f0C is 0: calls Stg_route_actor_check_links(rec) and the handler Stg_route_actor_mode_handlers[f09]. With pl = the player record: when the byte at +0xF0 is 0, pl->life is below pl->fB0 / 2 and
  * D_80098A58 has no 0x08000000, calls func_80053A08(0, 0x15) and sets that byte to 1. The byte at +0xF1 is cleared once pl->f71 is non-negative; while pl->f71 is negative,
  * that byte is 0 and the flag is clear, func_80053A08(0, D_801173F8[byte +0xF2]) is called, the +0xF1 byte becomes 1 and the +0xF2 byte increments up to 2.
  * When pl->f184 equals this record's PS1 address it is cleared and, if the flag is clear, pl->fBD |= 0x40, func_80042238(pl), func_80053A08(0, 0x13), f08 = 3, f09 = 0.
@@ -1407,7 +1407,7 @@ void Stg_route_actor_step(u8 *h) {
 
     if (rec->f0C == 0) {
         Stg_route_actor_check_links(rec);
-        PS1_FN(StgFn, D_80117364[rec->f09])(rec);
+        PS1_FN(StgFn, Stg_route_actor_mode_handlers[rec->f09])(rec);
         if (*(u8 *)((u8 *)rec + 0xF0) == 0 /* PS1-layout */ && pl->life < pl->fB0 / 2 && !(D_80098A58 & 0x08000000)) {
             func_80053A08(0, 0x15);
             *(u8 *)((u8 *)rec + 0xF0) = 1; /* PS1-layout */
@@ -1494,7 +1494,7 @@ s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b);
 extern u8 D_80117388[];
 /* With i = the byte at +0xEC: f56 = Bearing_between_svec(pos, D_80117388 + i * 8) & 0xFFF, f09 = 1, and the words at +0xDC and +0xE0 = func_800302E4(D_80117388 + i * 8 - 8,
  * D_80117388 + i * 8).
- * Slot 0 of the route actor's mode table D_80117364 (indexed by f09; slot 2 Stg_route_turn_advance). */
+ * Slot 0 of the route actor's mode table Stg_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_aim_point(StgRec *rec) {
     s32 off;
     s32 d;
@@ -1512,7 +1512,7 @@ void Stg_route_actor_hit_on_contact(StgMove *mv);
  * func_800302E4(pos, D_80117388 + i * 8) at +0xDC (i = the byte at +0xEC). When the old value is below the new one, i++: when i is then 0xD, f09 = 3, f4C = 0x200 and func_8001A050(0x180, pos);
  * otherwise (i not 0xD) f09 = 2, the halfword at +0xE4 = Bearing_between_svec(pos, D_80117388 + i * 8) & 0xFFF, the halfword at +0xE6 = |f56 - that| & 0xFFF (0x1000 minus it from 0x800 up)
  * and the halfword at +0xE8 = half of the one at +0xE6.
- * Slot 1 of the route actor's mode table D_80117364 (indexed by f09; slot 2 Stg_route_turn_advance). */
+ * Slot 1 of the route actor's mode table Stg_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_walk_to_point(StgRec *rec) {
     s32 ang;
     /* NEEDED (formlint): local `f44v`: s16 -> s32: 12 differing lines. */
