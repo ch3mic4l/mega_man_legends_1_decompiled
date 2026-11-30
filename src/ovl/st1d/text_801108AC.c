@@ -620,7 +620,7 @@ void Subcity_restore_key_door_node(StgRec *door) {
     door->f08 = 2;
 }
 
-/* f09 == 0: D_800C356C = 1, D_800C356E = 0x1D; with temp = D_800C1B61[0] * 10 the halfwords D_800C3560[0], D_800C3562[0], D_800C3564[0] and D_800C356A[0] are loaded from D_80115258, D_8011525A, D_8011525C and D_8011525E at offset temp, D_800C3571[0] = 0xFF, D_800C356D[0] = 0, D_800C3570[0] = 2, D_800C356F = D_80115260[temp], f09 += 1 and it returns. Otherwise, when D_800C356C is 2: D_800C356C = 3, func_80042314(D_800B51B0) and f08 = 2. */
+/* f09 == 0: D_800C356C = 1, D_800C356E = 0x1D; with temp = D_800C1B61[0] * 10 the halfwords D_800C3560[0], D_800C3562[0], D_800C3564[0] and D_800C356A[0] are loaded from Subcity_reentry_x, Subcity_reentry_y, Subcity_reentry_z and Subcity_reentry_angle at offset temp, D_800C3571[0] = 0xFF, D_800C356D[0] = 0, D_800C3570[0] = 2, D_800C356F = Subcity_reentry_entry[temp], f09 += 1 and it returns. Otherwise, when D_800C356C is 2: D_800C356C = 3, func_80042314(D_800B51B0) and f08 = 2. */
 /* PS1-layout: the signed selector advances each field address in ten-byte steps. */
 /* FAKEMATCH(ps1-split, edited body): PS1_GET_BYTES_HALF reads the four aligned halfwords from byte data (R1, 2026-11-19). */
 void Subcity_request_area_reentry(StgRec *rec) {
@@ -630,11 +630,11 @@ void Subcity_request_area_reentry(StgRec *rec) {
         D_800C356C = 1;
         D_800C356E = 0x1D;
         row_offset = D_800C1B61[0] * 0xA;
-        D_800C3560[0] = PS1_GET_BYTES_HALF(PS1_P(u8, PS1_A(D_80115258) + (u32)row_offset));
-        D_800C3562[0] = PS1_GET_BYTES_HALF(PS1_P(u8, PS1_A(D_8011525A) + (u32)row_offset));
-        D_800C3564[0] = PS1_GET_BYTES_HALF(PS1_P(u8, PS1_A(D_8011525C) + (u32)row_offset));
-        D_800C356A[0] = PS1_GET_BYTES_HALF(PS1_P(u8, PS1_A(D_8011525E) + (u32)row_offset));
-        D_800C356F = *PS1_P(u8, PS1_A(D_80115260) + (u32)row_offset);
+        D_800C3560[0] = PS1_GET_BYTES_HALF(PS1_P(u8, PS1_A(Subcity_reentry_x) + (u32)row_offset));
+        D_800C3562[0] = PS1_GET_BYTES_HALF(PS1_P(u8, PS1_A(Subcity_reentry_y) + (u32)row_offset));
+        D_800C3564[0] = PS1_GET_BYTES_HALF(PS1_P(u8, PS1_A(Subcity_reentry_z) + (u32)row_offset));
+        D_800C356A[0] = PS1_GET_BYTES_HALF(PS1_P(u8, PS1_A(Subcity_reentry_angle) + (u32)row_offset));
+        D_800C356F = *PS1_P(u8, PS1_A(Subcity_reentry_entry) + (u32)row_offset);
         D_800C3571[0] = 0xFF;
         D_800C356D[0] = 0;
         D_800C3570[0] = 2;
@@ -660,17 +660,17 @@ void Stg_set_mode_1(StgRec *rec) {
 }
 
 #ifdef NON_MATCHING
-extern StgSpawnMap D_80115220[];
-extern u32 D_8011A758;
+extern StgSpawnMap Subcity_node_spawn_maps[];
+extern u32 Subcity_spawn_node_key;
 
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st1d_Stg_spawn_pass_nodes.c); not matched (docs/hard/hard-m7-cgen1h.md): this form (two written-out
  * groups, numeric STAGE_IDX tile reads, s8 done flags) is 32 differing lines, 1252 B against 1248, all but one only relocation names: group 1's `li` of match is not in the
  * branch delay slot. The word store over f44/f46 (tile index, 0) needs the computed-pair macro (2026-11-10, not written yet), so it cannot be MATCHING before that.
- * The spawn pass of the stage-object step Subcity_step_spawn_nodes_or_facing_tint (a variant of Stg_spawn_pass's tile walk): when the table D_80115220 has an entry for the stage and entry point
- * (Game_stage[0], [1]), it walks the tiles of the scratchpad window and, for each tile index > 0, publishes the tile's node key in D_8011A758 and looks at two groups of the
- * entry's rows (row 0 and row 1 of the list, 0x10 bytes each): a group that has not made an object yet and whose head word or key word equals D_8011A758 makes two objects
+ * The spawn pass of the stage-object step Subcity_step_spawn_nodes_or_facing_tint (a variant of Stg_spawn_pass's tile walk): when the table Subcity_node_spawn_maps has an entry for the stage and entry point
+ * (Game_stage[0], [1]), it walks the tiles of the scratchpad window and, for each tile index > 0, publishes the tile's node key in Subcity_spawn_node_key and looks at two groups of the
+ * entry's rows (row 0 and row 1 of the list, 0x10 bytes each): a group that has not made an object yet and whose head word or key word equals Subcity_spawn_node_key makes two objects
  * (class 0x35, state 5) from its row and the row two places on (rows g, g + 2; f03 0 then 2). When the head word is the one that matched, the object's row first retargets
- * the tile: D_8011A758 = the row's head word and the tile's node = func_8003AC24(the row's key). Group 1 compares with D_8011A758 as group 0 left it. Each object has
+ * the tile: Subcity_spawn_node_key = the row's head word and the tile's node = func_8003AC24(the row's key). Group 1 compares with Subcity_spawn_node_key as group 0 left it. Each object has
  * its turn f0C and f0D from the row's two kind bytes, a position from the tile plus the row's dx, dz (the y is the tile's), the matrix turned about Y by the turn, the tile index in f44, the tile's
  * node in f2C and func_8003AC24(head) in f30. A group is done once one of its allocations succeeded. */
 void Stg_spawn_pass_nodes(void) {
@@ -687,9 +687,9 @@ void Stg_spawn_pass_nodes(void) {
     u8 match;
     s8 done0 = 0, done1 = 0;
 
-    for (mi = 0; D_80115220[mi].stage != 0xFF; mi++) {
-        if (Game_stage[0] == D_80115220[mi].stage && Game_stage[1] == D_80115220[mi].entry) {
-            list = PS1_P(StgSpawnRow, D_80115220[mi].rows);
+    for (mi = 0; Subcity_node_spawn_maps[mi].stage != 0xFF; mi++) {
+        if (Game_stage[0] == Subcity_node_spawn_maps[mi].stage && Game_stage[1] == Subcity_node_spawn_maps[mi].entry) {
+            list = PS1_P(StgSpawnRow, Subcity_node_spawn_maps[mi].rows);
             found = 1;
             break;
         }
@@ -704,15 +704,15 @@ void Stg_spawn_pass_nodes(void) {
             for (x = x0; x < x1; x++) {
                 cell = (PS1_P(s16, TILEWIN_MAP) + (x - x0))[(y - y0) * TILEWIN_WIDTH];
                 if (cell > 0) {
-                    D_8011A758 = *PS1_P(u32, (*PS1_P(u32, STAGE_IDX + 8 + cell * 12)));
-                    if (done0 == 0 && (list[0].head == D_8011A758 || list[0].key == D_8011A758)) {
+                    Subcity_spawn_node_key = *PS1_P(u32, (*PS1_P(u32, STAGE_IDX + 8 + cell * 12)));
+                    if (done0 == 0 && (list[0].head == Subcity_spawn_node_key || list[0].key == Subcity_spawn_node_key)) {
                         i = 0;
-                        match = list[0].head == D_8011A758;
+                        match = list[0].head == Subcity_spawn_node_key;
                         off = cell * 12;
                         for (; i < 4; i += 2) {
                             row = &list[i];
                             if (match) {
-                                D_8011A758 = row->head;
+                                Subcity_spawn_node_key = row->head;
                                 (*PS1_P(u32, STAGE_IDX + 8 + (off))) = func_8003AC24(row->key);
                             }
                             o = (StgRec *)Pool_take_classE0_object();
@@ -742,14 +742,14 @@ void Stg_spawn_pass_nodes(void) {
                             }
                         }
                     }
-                    if (done1 == 0 && (list[1].head == D_8011A758 || list[1].key == D_8011A758)) {
+                    if (done1 == 0 && (list[1].head == Subcity_spawn_node_key || list[1].key == Subcity_spawn_node_key)) {
                         i = 1;
-                        match = list[1].head == D_8011A758;
+                        match = list[1].head == Subcity_spawn_node_key;
                         off = cell * 12;
                         for (; i < 4; i += 2) {
                             row = &list[i];
                             if (match) {
-                                D_8011A758 = row->head;
+                                Subcity_spawn_node_key = row->head;
                                 (*PS1_P(u32, STAGE_IDX + 8 + (off))) = func_8003AC24(row->key);
                             }
                             o = (StgRec *)Pool_take_classE0_object();

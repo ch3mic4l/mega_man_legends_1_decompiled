@@ -22,7 +22,7 @@ void Subcity_step_street_messages(StgFx *ctl) {
             ((StgRec *)ctl)->f09 = 1U;
             return;
         }
-        if (Sce_flag_test(D_801155A0[D_800C1B61[0]]) == 0) {
+        if (Sce_flag_test(Subcity_street_message_flags[D_800C1B61[0]]) == 0) {
             ((StgRec *)ctl)->f09 = 3U;
             return;
         }
@@ -43,7 +43,7 @@ void Subcity_step_street_messages(StgFx *ctl) {
         ((StgRec *)ctl)->f09 = (((StgRec *)ctl)->f09 + 1);
         return;
     case 3:
-        if (Sce_flag_test(D_801155A0[D_800C1B61[0]]) != 0) {
+        if (Sce_flag_test(Subcity_street_message_flags[D_800C1B61[0]]) != 0) {
             ((StgRec *)ctl)->f09 = (((StgRec *)ctl)->f09 + 1);
             return;
         }
@@ -65,9 +65,9 @@ void Subcity_step_street_messages(StgFx *ctl) {
 }
 
 /* Step handler (a state machine on the byte f09 of the record, f08 = 1 ends it) of a stage object that waits on scene flags
- * and the pad/button word D_80098A58, with the table D_801155A0 picking a flag by the byte D_800C1B61[0]. State 0: while that
+ * and the pad/button word D_80098A58, with the table Subcity_street_message_flags picking a flag by the byte D_800C1B61[0]. State 0: while that
  * flag (Sce_flag_test) is clear go to state 1, else finish. State 1: wait for the flag to be set. State 2: wait until bit
- * 0x08000000 of D_80098A58 clears. State 3: count how many of the three flags in D_801155AC are set, call func_80053A08 with
+ * 0x08000000 of D_80098A58 clears. State 3: count how many of the three flags in Subcity_key_count_flags are set, call func_80053A08 with
  * 4 and that count + 3, and when all three are set set scene flag 0x2B (func_8001DA8C) and call Game_advance_pending_chapter; then state 4:
  * wait until bit 0x800000 of D_80098A58 clears and finish. What the flags and the object stand for has not been read, so the
  * function keeps its func_ name. */
@@ -77,14 +77,14 @@ void Subcity_step_key_count(StgFx *fx) {
 
     switch (((StgRec *)fx)->f09) {
     case 0:
-        if (Sce_flag_test(D_801155A0[D_800C1B61[0]]) == 0) {
+        if (Sce_flag_test(Subcity_street_message_flags[D_800C1B61[0]]) == 0) {
             ((StgRec *)fx)->f09 = ((StgRec *)fx)->f09 + 1;
             return;
         }
         ((StgRec *)fx)->f08 = 1;
         return;
     case 1:
-        if (Sce_flag_test(D_801155A0[D_800C1B61[0]]) != 0) {
+        if (Sce_flag_test(Subcity_street_message_flags[D_800C1B61[0]]) != 0) {
             ((StgRec *)fx)->f09 = ((StgRec *)fx)->f09 + 1;
             return;
         }
@@ -99,7 +99,7 @@ void Subcity_step_key_count(StgFx *fx) {
         i = 0;
         found = 0;
         for (; i < 3; i++) {
-            if (Sce_flag_test(D_801155AC[i]) != 0) {
+            if (Sce_flag_test(Subcity_key_count_flags[i]) != 0) {
                 found++;
             }
         }
@@ -123,7 +123,7 @@ void Subcity_step_key_count(StgFx *fx) {
  * Finishes after the fade request word clears. */
 void Subcity_step_street_sequence_fade(StgFx *ctl) {
     if (((StgRec *)ctl)->f09 == 0) {
-        if (Sce_flag_test(D_801155B8[*(s8 *)&D_800C1B61]) != 0) {
+        if (Sce_flag_test(Subcity_fade_trigger_flags[*(s8 *)&D_800C1B61]) != 0) {
             Sound_request_mix_fade(0x10);
             ((StgRec *)ctl)->f09 = (((StgRec *)ctl)->f09 + 1);
         }
