@@ -3417,18 +3417,18 @@ void Stg_ring_rows_emit_fade(u8 *obj) {
 
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Hit_queue_target(u8 *);
-extern u32 D_8011B758[];
+extern u32 Stg_throwable_handlers[];
 
-/* Calls D_8011B758[f08](rec). When f03 mask 0x01 is clear, f0F++; when (s8)f0F == 6, f0F = 0.
+/* Calls Stg_throwable_handlers[f08](rec). When f03 mask 0x01 is clear, f0F++; when (s8)f0F == 6, f0F = 0.
  * With f03 mask 0x01 clear: func_800341BC(the halfwords at +0x90, +0x92, +0x94, 0x20, 0, 0x4000
  * if state != 0 else 0x8000, f01, rec + 0x9C, 0x08000000, 0, 0x80), then Hit_queue_target(rec).
  * Always ends with func_8002C8CC(rec, 0x3C, 0x200, 0).
- * The throwable object's per-frame wrapper: runs its five-entry handler row D_8011B758 (slot 0 Stg_throwable_launch). */
+ * The throwable object's per-frame wrapper: runs its five-entry handler row Stg_throwable_handlers (slot 0 Stg_throwable_launch). */
 void Stg_throwable_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u16 pos[4];
 
-    PS1_FN(StgFn, D_8011B758[rec->f08])(rec);
+    PS1_FN(StgFn, Stg_throwable_handlers[rec->f08])(rec);
     if (!(rec->f03 & 1)) {
         /* NEEDED (formlint): reread `rec->f0F` x2 cached in a new local of the field's own type: 10 differing
          * lines, size 296 -> 292 B. */
@@ -3518,7 +3518,7 @@ void Stg_throwable_set_break_fx(StgRec *, StgFx *);
 /* Launches the object along the player's heading or releases it in
  * response to contact flags. While active, saves the position, steps
  * clamped velocity and updates the effect position until a hit or timeout.
- * Slot 1 of the throwable's handler row D_8011B758: its flight after a launch: integrates the velocity until a bounce or the f0C timeout moves it to slot 3; a 0x20000000 hit kicks it again, other hits end it. */
+ * Slot 1 of the throwable's handler row Stg_throwable_handlers: its flight after a launch: integrates the velocity until a bounce or the f0C timeout moves it to slot 3; a 0x20000000 hit kicks it again, other hits end it. */
 /* FAKEMATCH(frame-pad, D7, edited body): unused local sizes the original frame (2026-11-07), and the player yaw address is held across rsin for rcos (2026-10-26). */
 void Stg_throwable_fly(StgRec *rec) {
     s32 pad[6]; /* unused: the original frame is 0x18 bytes larger than the locals need */
@@ -3595,7 +3595,7 @@ spawn_fx_and_free:
  * halfwords at +0x1E, +0x22, +0x26; bytes +0x96, +0x97 from D_8011B740/D_8011B742 (f03 mask 0x80
  * set) or D_8011B728/D_8011B72A at (s8)f0F * 2; halfword +0x98 = 0x20. Then func_80031618()
  * record (if non-NULL: Stg_throwable_set_break_fx(rec, it)), f00 = 0, func_800318D8(rec).
- * Slot 2 of the throwable's handler row D_8011B758: ends the object with its break effect and frees the record. */
+ * Slot 2 of the throwable's handler row Stg_throwable_handlers: ends the object with its break effect and frees the record. */
 void Stg_throwable_break(StgRec *rec) {
     /* unused frame slot shared with the sibling functions Stg_throwable_launch, Stg_throwable_draw_still, Stg_bob_accelerate_step (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 16 bytes larger */
@@ -3637,7 +3637,7 @@ extern s16 D_800B5206[];
  * Steps clamped velocity and flashes the colour while active. On a hit
  * or expiry, starts the effect and releases the record.
  * Same body as st00's Stg_step_launched_object_blink_out (tools/families.py).
- * Slot 3 of the throwable's handler row D_8011B758 (st00's Stg_step_launched_object_blink_out). */
+ * Slot 3 of the throwable's handler row Stg_throwable_handlers (st00's Stg_step_launched_object_blink_out). */
 /* FAKEMATCH(frame-pad, edited body): unused local sizes the original frame (2026-11-07). */
 void Stg_step_launched_object_blink_out(StgRec *rec) {
     s32 frame_pad[4]; /* unused: the original's frame has these 16 bytes */
@@ -3722,7 +3722,7 @@ void Stg_step_launched_object_blink_out(StgRec *rec) {
  * halfwords at +0x90, +0x92, +0x94 = pos.x, pos.y - 0x10, pos.z; fix2 = fix, pos2 = pos; bytes
  * +0x96, +0x97 from D_8011B740/D_8011B742 (f03 mask 0x80 set) or D_8011B728/D_8011B72A at
  * (s8)f0F * 2; halfword +0x98 = 0x20; f00 |= 2.
- * Slot 4 of the throwable's handler row D_8011B758: holds the object still, refreshing its sprite fields at its position. */
+ * Slot 4 of the throwable's handler row Stg_throwable_handlers: holds the object still, refreshing its sprite fields at its position. */
 void Stg_throwable_draw_still(StgRec *rec) {
     /* unused frame slot shared with the sibling functions Stg_throwable_launch, Stg_throwable_break, Stg_bob_accelerate_step (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger than the locals need */
