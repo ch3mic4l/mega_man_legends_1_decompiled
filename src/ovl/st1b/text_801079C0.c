@@ -25,7 +25,7 @@
  * f0D * 4, else it steers by the heading step f66 and counts the countdown down, at 0 it draws a short new one (1..32) and goes to 2; 2 waits for the animation to
  * end (fA7 < 0), stops it and goes to 3, which counts the countdown down to 0 and returns to 0; 10 turns toward sub->target and goes to 11 when the turn is done; 11 and 15
  * keep walking while the countdown runs; 20 turns toward the heading sub->heading and goes to 1.
- * Slot 1 of the walking object's two-entry handler table D_8010E7E0. */
+ * Slot 1 of the walking object's two-entry handler table Flutter_walker_handlers. */
 void Stg_walker_step(StgRec *obj) {
     StgSteerSub *sub = (StgSteerSub *)((u8 *)obj + 0x348); /* PS1-layout */
     s32 turn;
@@ -651,9 +651,9 @@ void Stg_start_animation_13(StgRec *obj) {
 }
 
 /* The Stg_step_scheduled_animation family (same asm, tools/families.py --extent; m7-extfam3 r1): also st18. The first of the two st1b copies (the suffix rule, docs/naming.md). */
-/* Calls D_8010E8E0[f09](rec). If f0D == 0: func_80030150(rec +0x1C, rec pos), func_80032488(rec). Then Stg_trigger_slot5_vertex_scripts(rec). */
+/* Calls Flutter_scheduled_animation_handlers[f09](rec). If f0D == 0: func_80030150(rec +0x1C, rec pos), func_80032488(rec). Then Stg_trigger_slot5_vertex_scripts(rec). */
 void Stg_step_scheduled_animation(StgRec *obj) {
-    PS1_FN(StgFn, D_8010E8E0[obj->f09])(obj);
+    PS1_FN(StgFn, Flutter_scheduled_animation_handlers[obj->f09])(obj);
     if (obj->f0D == 0) {
         func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values); /* PS1-layout: three words from 0x1C */
         func_80032488(obj);
@@ -674,7 +674,7 @@ void St1b_step_vertex_cue_actor(ObjHdr *h) {
  * coordinates between the two model-record pairs. */
 void Flutter_update_talk_actor(ObjHdr *header) {
     StgRec *actor = (StgRec *)header;
-    PS1_FN(StgFn, D_8010E8FC[actor->f08])(actor);
+    PS1_FN(StgFn, Flutter_talk_actor_handlers[actor->f08])(actor);
     Model_rows_copy_with_delta(actor->f88, 0x110010, Math_pack_divmod_scaled(0, 0x33, 0x37, 5));
     Model_rows_copy_with_delta(actor->f88, 0x130012, Math_pack_divmod_scaled(0, 0x33, 0x37, 5));
 }
