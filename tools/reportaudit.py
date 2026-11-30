@@ -14,7 +14,13 @@ SHA = re.compile(r"(?<![\w])[0-9a-f]{7,40}(?![\w])")
 RESULT = re.compile(r"\b(?:exit\s*[:=]?\s*0|rc\s*=\s*0|byte[- ]identical|\d+\s+findings?|clean|PASS|OK)\b", re.I)
 NEGATIVE = re.compile(r"\b(?:never|not run|skipped|unchecked|missing|not checked|checked together|combined tree)\b", re.I)
 CHECK_INPUTS = ("src/", "include/", "config/")
-BUILD_INPUTS = {"Makefile", "configure.py", "tools/mergedeps.py"}
+BUILD_INPUTS = {
+    "Makefile", "configure.py", "tools/mergedeps.py", "tools/split_asm.py",
+    "tools/psxexe.py", "tools/extern_absolute.py", "tools/ovl_symbols.py",
+    "tools/build_arc.py", "tools/mmlarc.py", "tools/extract_ovl.py",
+    "tools/ld_rebase.py", "tools/shift.py", "tools/absrefs.py", "tools/gprobe.py",
+    "tools/expected.py", "tools/maspsx", "tools/splat",
+}
 
 
 def git(tree, *args):
@@ -47,7 +53,7 @@ def legacy_bounds(tree, text, tip):
 
 def covered(path):
     return (path.startswith(CHECK_INPUTS) or path in BUILD_INPUTS
-            or path.startswith(("tools/maspsx-patches/", "tools/asm/", "tools/disc/")))
+            or path.startswith(("tools/maspsx/", "tools/maspsx-patches/", "tools/asm/", "tools/disc/")))
 
 
 def evidence_revisions(tree, lines, command):
@@ -65,7 +71,17 @@ def evidence_revisions(tree, lines, command):
                 continue
             if command == "make check" and re.search(r"\b(?:exit\s*[:=]?\s*|rc\s*=\s*)[1-9]\d*|\bFAIL(?:ED)?\b", clause, re.I):
                 continue
-            for token in SHA.findall(clause):
+            if command == "make check" and not re.search(r"\b(?:exit\s*[:=]?\s*0|rc\s*=\s*0|byte[- ]identical)\b", clause, re.I):
+                continue
+            # Range starts are not the revision a command ran on. Prefer the
+            # explicit --head or `at SHA` binding; otherwise require one SHA.
+            bound = re.search(r"--head\s+`?([0-9a-f]{7,40})\b", clause)
+            if not bound:
+                bound = re.search(r"\bat\s+`?([0-9a-f]{7,40})\b", clause)
+            tokens = [bound[1]] if bound else list(dict.fromkeys(SHA.findall(clause)))
+            if not bound and (len(tokens) != 1 or re.search(r"--(?:range|head)\b|[0-9a-f]{7,40}\.\.", clause)):
+                continue
+            for token in tokens:
                 rev = checksummary.resolve(tree, token)
                 if rev:
                     found.add(rev)
@@ -75,8 +91,8 @@ def evidence_revisions(tree, lines, command):
 def per_commit(tree, base, tip, lines, brief, runs=()):
     """[H1] Require each covered commit's own tree, not a later combined tree."""
     text = "\n".join(lines)
-    asks = re.compile(r"(?:make check`?[^\n.]{0,90}(?:per[- ]commit|each commit)|"
-                      r"(?:per[- ]commit|each commit)[^\n.]{0,90}make check)", re.I)
+    asks = re.compile(r"(?:make check`?[^\n.]{0,90}(?:per[- ]commit|(?:each|every) commit)|"
+                      r"(?:per[- ]commit|(?:each|every) commit)[^\n.]{0,90}make check)", re.I)
     if not asks.search((brief or "") + "\n" + text):
         return []
     checked = evidence_revisions(tree, lines, "make check")

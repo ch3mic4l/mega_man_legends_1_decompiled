@@ -199,6 +199,33 @@ def test_audit_context_reads_committed_headers_and_ignores_inactive_includes(tre
     code, errors = ra.Context(tree, base).compile("src/main/a.c", {})
     assert code == 0, errors
 
+
+def test_audit_pre_rename_range_start_is_not_run_revision(tree):
+    base = git(tree, "rev-parse", "HEAD")
+    tip = audit_commit(tree, "src/main/a.c", "int New_name;\n", "[sym] rename")
+    brief = "Pre-rename checks: fakematch"
+    for line in [f"fakematch --range {base} --head {tip}: 0 findings",
+                 f"fakematch --range {base} HEAD: 0 findings",
+                 f"fakematch range {base}..{tip} at {tip}: 0 findings"]:
+        assert ra.pre_rename(tree, base, tip, [line], brief)
+    assert not ra.pre_rename(tree, base, tip, [f"fakematch --range {base} --head {base}: 0 findings"], brief)
+
+
+def test_audit_per_commit_requires_exit_or_bytes_and_binds_range_tip(tree):
+    base = git(tree, "rev-parse", "HEAD")
+    first = audit_commit(tree, "src/main/a.c", "int First;\n", "[sym] first")
+    tip = audit_commit(tree, "src/main/b.c", "int Second;\n", "[sym] second")
+    found = ra.per_commit(tree, base, tip, [f"make check {first}: clean", f"make check range {first}..{tip} at {tip}: exit 0"],
+                          "make check per commit")
+    assert len(found) == 1 and first in found[0][2]
+
+
+@pytest.mark.parametrize("path", ["tools/maspsx", "tools/split_asm.py", "tools/extern_absolute.py", "tools/build_arc.py"])
+def test_audit_per_commit_includes_assembler_build_inputs(tree, path):
+    base = git(tree, "rev-parse", "HEAD")
+    tip = audit_commit(tree, path, "synthetic\n", "[tools] build input")
+    assert ra.per_commit(tree, base, tip, [], "make check before every commit")
+
 BRIEF = """# Task m7-x
 **Time box:** 4 h. Keep going.
 Checks: `make check`, `make pc-check`, `git diff --check`, `.venv/bin/python tools/routelint.py --range BASE HEAD` (no finding left), `tools/branchclash.py` (CONFLICT -> revert).
