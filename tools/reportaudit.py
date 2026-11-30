@@ -279,8 +279,8 @@ def variant_source(context, candidate, shared, unit_hint=None):
 def variants(tree, base, tip, report, changed):
     """[H3] counts/forms, [H4] reconstruct/type-check, [H5] range whitespace.
 
-    Trigger on changed appendices/hard logs or appendix citations in retry
-    Evidence cells. Incidental citations do not migrate legacy formats.
+    Trigger only on changed appendices or appendix citations in retry Evidence
+    cells. A changed hard log's link alone does not migrate legacy formats.
     Count grammar: explicit N measured/forms/variants/placements/reuse
     mappings. Other prose arithmetic is reported as unchecked, never inferred.
     """
@@ -298,8 +298,8 @@ def variants(tree, base, tip, report, changed):
         text = git(tree, "show", f"{tip}:{path}")
         for name in re.findall(r"[\w.-]+-variants\.md", text):
             appendix = str(PurePosixPath(path).parent / name)
-            paths.add(appendix)
-            logs[appendix] = (path, text)
+            if appendix in paths:
+                logs[appendix] = (path, text)
     out, notes = [], []
     contexts = {}
     for path in sorted(paths):

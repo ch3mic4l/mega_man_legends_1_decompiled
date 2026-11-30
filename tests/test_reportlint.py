@@ -179,13 +179,27 @@ def test_audit_variants_ignores_unchanged_legacy_citation(tree, citation):
     assert not rp.lint_text(text, None, tree, revision=tip)
 
 
-@pytest.mark.parametrize("changed", ["docs/hard/hard-m7-case.md", "docs/hard/hard-m7-case-variants.md"])
+@pytest.mark.parametrize("changed", [
+    ["docs/hard/hard-m7-case.md"],
+    ["docs/hard/hard-m7-case-variants.md"],
+    ["docs/hard/hard-m7-case.md", "docs/hard/hard-m7-case-variants.md"],
+])
 def test_audit_variants_keeps_changed_log_and_appendix_in_scope(tree, changed):
-    base, tip = variant_fixture(tree)
+    _, base = variant_fixture(tree)
     log = "docs/hard/hard-m7-case.md"
-    tip = audit_commit(tree, log, (tree / log).read_text() + "See hard-m7-case-variants.md\n", "[docs] appendix link")
-    found, _ = ra.variants(tree, base, tip, "", [changed])
-    assert any(rule == "H4" and "RoomSlot" in message for rule, _, message in found)
+    appendix = "docs/hard/hard-m7-case-variants.md"
+    for path in changed:
+        addition = "See hard-m7-case-variants.md\n" if path == log else "\nUpdated appendix.\n"
+        audit_commit(tree, path, (tree / path).read_text() + addition, "[docs] update evidence")
+    tip = git(tree, "rev-parse", "HEAD")
+    assert set(git(tree, "diff", "--name-only", base, tip).splitlines()) == set(changed)
+    found, _ = ra.variants(tree, base, tip, "", changed)
+    if appendix in changed:
+        assert any(rule == "H4" and "RoomSlot" in message for rule, _, message in found)
+    else:
+        assert not any(rule in {"H3", "H4"} for rule, _, _ in found)
+        text = f"Review range: {base}..{tip}\nTested: {tip}\nSTATUS: DONE\n"
+        assert not any(rule in {"H3", "H4"} for rule, _, _ in rp.lint_text(text, None, tree, revision=tip))
 
 
 @pytest.mark.parametrize("cell, heading, expected", [
