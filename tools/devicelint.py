@@ -2632,14 +2632,30 @@ _PTR_CAST = (r"\(\s*" + _CHARLIKE + r"(?:const\s+|volatile\s+)*(?:(?:unsigned|si
 _SCALAR_CAST = (r"\(\s*(?:const\s+|volatile\s+)*(?:(?:unsigned|signed)\s+)?(?:u16|s16|u32|s32|u64|s64|int|short|long|unsigned|signed|"
                 r"float|double)(?:\s+(?:int|long))?(?:\s+(?:const|volatile))?\s*\*+\s*\)")
 # P-Q2: check newly promoted or changed split bodies for a view reconstructed from a byte offset.
+_BYTE_TYPE = r"(?:[us]8|(?:(?:unsigned|signed)\s+)?char)"
+_BYTE_CAST = r"\(\s*(?:const\s+|volatile\s+)*" + _BYTE_TYPE + r"\s*\*\s*\)"
 BYTE_OFFSET_VIEW = re.compile(
-    _PTR_CAST + r"\s*\(\s*\(\s*(?:const\s+|volatile\s+)*(?:[us]8|(?:(?:unsigned|signed)\s+)?char)"
-    r"\s*\*\s*\)\s*[A-Za-z_]\w*(?:\s*(?:->|\.)\s*[A-Za-z_]\w*)*\s*[+-]"
+    _PTR_CAST + r"\s*\(\s*(?:" + _BYTE_CAST
+    + r"\s*[A-Za-z_]\w*(?:\s*(?:->|\.)\s*[A-Za-z_]\w*)*\s*[+-]"
+    + r"|(?:0[xX][0-9a-fA-F]+|[0-9]+)[uUlL]*\s*\+\s*" + _BYTE_CAST + r")"
 )
+
+
+def byte_offset_views(fn):
+    """Explicit byte casts, and offsets from byte-pointer locals or parameters of this function."""
+    yield from BYTE_OFFSET_VIEW.finditer(fn.src.lit, fn.lo, fn.hi)
+    names = {lc.name for lc in fn.locals if lc.is_ptr and re.fullmatch(_BYTE_TYPE, lc.type)}
+    signature = fn.src.lit[fn.hs:fn.lo]
+    names.update(re.findall(r"\b" + _BYTE_TYPE + r"\s*(?:const\s+|volatile\s+)*\*\s*"
+                            r"(?:const\s+|volatile\s+)*([A-Za-z_]\w*)", signature))
+    if names:
+        rx = re.compile(_PTR_CAST + r"\s*\(\s*(?:" + "|".join(map(re.escape, sorted(names))) + r")\s*[+-]")
+        yield from rx.finditer(fn.src.lit, fn.lo, fn.hi)
+
 
 def byte_offset_hits(fn):
     """C7 / P-Q2 casts; member-only sub-record views retain their M12/M32 checks."""
-    for match in BYTE_OFFSET_VIEW.finditer(fn.src.lit, fn.lo, fn.hi):
+    for match in byte_offset_views(fn):
         end = _unary_operand_end(fn.src.lit, match.start()) or match.end()
         expr = fn.src.lit[match.start():end]
         if not member_only_view(fn, match.start(), expr):
