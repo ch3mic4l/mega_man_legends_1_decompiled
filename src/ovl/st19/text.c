@@ -3674,84 +3674,54 @@ void St19_step_move_reverse_heading(StgRec *r) {
 /* Idle step of a record with fA7 == -1: plays sound 0x1B5 once (byte 0x36A), then counts f35E down
  * and every 4th tick drops a spark effect at one of eight offsets of the table at D_80117B84; at 0 it
  * plays 0x52/0xA4 and bumps f09 if Player_disable_hits_if_alive() is set, else re-arms f35E = 0x78. */
+#ifdef NON_MATCHING
 typedef struct {
-    u8 before_offset[0x24];
-    StgPos offset;
-    u8 before_countdown[0x76 - 0x2C];
-    s16 countdown;
-    u8 selector;
-    u8 before_sound[9];
-    u8 sound_played;
-} St19PointFxWork;
-PS1_LAYOUT(St19PointFxWork, 0x84);
-typedef struct {
-    STG_REC_HEAD_PREFIX
-    u8 f0F;
-    STG_REC_010
-    STG_REC_0C4_GENERIC
-    STG_REC_0CC
-    STG_REC_180_GENERIC
-    u8 reserved2C8[0x20];
-    St19PointFxWork effect;
-} St19PointEffectRecord;
-PS1_LAYOUT(St19PointEffectRecord, 0x36C);
-
-typedef struct {
-    u8 slot, pad;
-    StgPos offset;
-} St19PointFxRow;
-PS1_LAYOUT(St19PointFxRow, 10);
-STATIC_ASSERT(STG_OFF(St19PointFxRow, offset) == 2, st19_point_fx_row_offset);
-STATIC_ASSERT(STG_OFF(St19PointEffectRecord, effect) == 0x2E8, st19_point_fx_work);
-STATIC_ASSERT(STG_OFF(St19PointEffectRecord, effect.offset) == 0x30C, st19_point_fx_offset);
-STATIC_ASSERT(STG_OFF(St19PointEffectRecord, effect.countdown) == 0x35E, st19_point_fx_countdown);
-STATIC_ASSERT(STG_OFF(St19PointEffectRecord, effect.selector) == 0x360, st19_point_fx_selector);
-STATIC_ASSERT(STG_OFF(St19PointEffectRecord, effect.sound_played) == 0x36A, st19_point_fx_sound);
-extern St19PointFxRow D_80117B84[8];
-
+    u8 b[8];
+} Bytes8; /* unaligned-capable 8-byte copy unit */
+extern u8 D_80117B84[];
+extern u8 D_80117B86[];
 s32 Player_disable_hits_if_alive(void);
 
 /* Runs only when fA7 is -1: plays sound 0x1B5 once (f36A), then while the f35E countdown runs spawns kind 5 effects
  * (func_80031618) at f180 points picked and offset by the 10-byte rows of D_80117B84. When it ends, Player_disable_hits_if_alive decides: either
  * func_8001DA8C(0x52), sound 0xA4 and f09 advances, or the countdown restarts. */
-/* FAKEMATCH(narrow-latch, edited body): widening the register-only row index (0..7) costs 13 linked lines, 428/440 bytes. */
 void St19_step_point_fx_then_flag(StgRec *r) {
     StgFx *fx;
-    St19PointFxWork *work = &((St19PointEffectRecord *)r)->effect;
-    u32 slot;
-    u8 position_row;
+    u8 slot;
 
     if (r->fA7 == -1) {
-        if (work->sound_played == 0) {
+        if (*(u8 *)&r->f36A == 0) {
             func_8001A050(0x1B5, &r->pos);
-            work->sound_played = 1;
+            *(u8 *)&r->f36A = 1;
         }
-        if (work->countdown != 0) {
-            if ((work->countdown & 3) == 0) {
-                slot = D_80117B84[work->selector & 7].slot;
-                position_row = work->selector & 7;
-                work->offset = D_80117B84[position_row].offset;
+        if (r->f35E != 0) {
+            if ((r->f35E & 3) == 0) {
+                slot = D_80117B84[(*(u8 *)&r->f360 & 7) * 10];
+                *(Bytes8 *)((u8 *)r + 0x30C) /* PS1-layout */ = *(Bytes8 *)&D_80117B86[(*(u8 *)&r->f360 & 7) * 10];
                 fx = (StgFx *)func_80031618();
                 if (fx != NULL) {
                     fx->kind = 5;
                     fx->f2 = 0x80;
                     fx->f3 = 0x40;
-                    fx->f0D = work->selector & 3;
-                    fx->f38.x = r->f180[slot].vx + work->offset.x;
-                    fx->f38.y = r->f180[slot].vy + work->offset.y;
-                    fx->f38.z = r->f180[slot].vz + work->offset.z;
+                    fx->f0D = r->f360 & 3;
+                    fx->f38.x = r->f180[slot].vx + r->f30C;
+                    fx->f38.y = r->f180[slot].vy + r->f30E;
+                    fx->f38.z = r->f180[slot].vz + r->f310;
                 }
             }
-            work->countdown--;
+            r->f35E--;
         } else if (Player_disable_hits_if_alive() != 0) {
             func_8001DA8C(0x52);
             func_8001A050(0xA4, &r->pos);
             r->f09++;
         } else {
-            work->countdown = 0x78;
+            r->f35E = 0x78;
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", St19_step_point_fx_then_flag);
+#endif
 
 /* The eight point actor state table selects this empty callback.
  * St19_eight_point_pose_phases word 4. */
