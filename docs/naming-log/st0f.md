@@ -34,13 +34,27 @@ Part of `docs/naming-log.md` (split by tools/namingsplit.py, m7-namesplit1): the
 | `st0f 0x80100838` | `St0f_idle_area_entry_4D74_1` (was `func_80100838`) | Behaviour: Slot 1 of the area list table D_80104D74 returns without spawning a list. |
 
 ## m7-namepass12 r1
-- `Stg_near_actor_run` uses `Stg_near_actor_handlers`. The f08 selector dispatches the actor. Named slots include [0] Stg_near_actor_init, [1] Stg_near_actor_step, [2] Stg_near_actor_release.
-- `Stg_near_actor_step` uses `Stg_near_actor_mode_handlers`. The f09 selector dispatches the actor. Named slots include [0] Stg_idle_run, [1] Stg_near_mode1_run, [2] Stg_near_mode2_run, [3] Stg_wander_run.
-- `Stg_idle_run` uses `Stg_idle_state_handlers`. The state selector dispatches the actor. Named slots include [0] Stg_idle_wait_start, [1] Stg_idle_wait, [2] Stg_idle_action_end, [3] Stg_idle_anim_wait.
-- `Stg_near_mode1_run` uses `Stg_near_mode1_state_handlers`. The state selector dispatches the actor. Named slots include [0] Stg_near_mode1_begin, [1] Stg_near_mode1_pick, [2] Stg_near_mode1_walk, [3] Stg_near_mode1_wait.
-- `Stg_near_mode2_run` uses `Stg_near_mode2_state_handlers`. The state selector dispatches the actor. Named slots include [0] Stg_near_mode2_begin, [1] Stg_near_mode2_pick, [2] Stg_near_mode2_walk, [3] Stg_turn_step.
-- `Stg_wander_run` uses `Stg_wander_state_handlers`. The state selector dispatches the actor. Named slots include [0] Stg_wander_init, [1] Stg_wander_pick, [2] Stg_wander_walk, [3] Stg_wander_wait.
-- `Stg_near_mode4_run` uses `Stg_near_mode4_step_handlers`. The sub.cnt selector dispatches the actor. Named slots include [0] Stg_near_mode4_face_begin, [1] Stg_near_mode4_face_track, [2] Stg_near_mode4_face_anim_wait, [3] Stg_near_mode4_face_end.
-- `Stg_near_mode5_run` uses `Stg_near_mode5_step_handlers`. The sub.cnt selector dispatches the actor. Named slots include [0] Stg_near_mode5_face_begin, [1] Stg_near_mode5_face_track, [2] Stg_near_mode5_face_end.
-- `Stg_near_mode6_run` uses `Stg_near_mode6_step_handlers`. The sub.cnt selector dispatches the actor. Named slots include [0] Stg_near_mode6_begin, [1] Stg_near_mode4_face_track, [2] Stg_near_mode4_face_anim_wait, [3] Stg_near_mode4_face_end.
-- `Stg_near_mode8_run` uses `Stg_near_mode8_step_handlers`. The sub.cnt selector dispatches the actor. Named slots include [0] Stg_near_mode8_face_begin, [1] Stg_near_mode8_face_track, [2] Stg_near_mode8_face_end.
+- `Stg_near_actor_run` uses `St0f_near_actor_handlers`. The f08 selector dispatches the actor. Named slots include [0] Stg_near_actor_init, [1] Stg_near_actor_step, [2] Stg_near_actor_release.
+- `Stg_near_actor_step` uses `St0f_near_actor_mode_handlers`. The f09 selector dispatches the actor. Named slots include [0] Stg_idle_run, [1] Stg_near_mode1_run, [2] Stg_near_mode2_run, [3] Stg_wander_run.
+- `Stg_idle_run` uses `St0f_idle_state_handlers`. The state selector dispatches the actor. Named slots include [0] Stg_idle_wait_start, [1] Stg_idle_wait, [2] Stg_idle_action_end, [3] Stg_idle_anim_wait.
+- `Stg_near_mode1_run` uses `St0f_near_mode1_state_handlers`. The state selector dispatches the actor. Named slots include [0] Stg_near_mode1_begin, [1] Stg_near_mode1_pick, [2] Stg_near_mode1_walk, [3] Stg_near_mode1_wait.
+- `Stg_near_mode2_run` uses `St0f_near_mode2_state_handlers`. The state selector dispatches the actor. Named slots include [0] Stg_near_mode2_begin, [1] Stg_near_mode2_pick, [2] Stg_near_mode2_walk, [3] Stg_turn_step.
+- `Stg_wander_run` uses `St0f_wander_state_handlers`. The state selector dispatches the actor. Named slots include [0] Stg_wander_init, [1] Stg_wander_pick, [2] Stg_wander_walk, [3] Stg_wander_wait.
+- `Stg_near_mode4_run` uses `St0f_near_mode4_step_handlers`. The sub.cnt selector dispatches the actor. Named slots include [0] Stg_near_mode4_face_begin, [1] Stg_near_mode4_face_track, [2] Stg_near_mode4_face_anim_wait, [3] Stg_near_mode4_face_end.
+- `Stg_near_mode5_run` uses `St0f_near_mode5_step_handlers`. The sub.cnt selector dispatches the actor. Named slots include [0] Stg_near_mode5_face_begin, [1] Stg_near_mode5_face_track, [2] Stg_near_mode5_face_end.
+- `Stg_near_mode6_run` uses `St0f_near_mode6_step_handlers`. The sub.cnt selector dispatches the actor. Named slots include [0] Stg_near_mode6_begin, [1] Stg_near_mode4_face_track, [2] Stg_near_mode4_face_anim_wait, [3] Stg_near_mode4_face_end.
+- `Stg_near_mode8_run` uses `St0f_near_mode8_step_handlers`. The sub.cnt selector dispatches the actor. Named slots include [0] Stg_near_mode8_face_begin, [1] Stg_near_mode8_face_track, [2] Stg_near_mode8_face_end.
+
+## m7-namepass12fix1 r1
+
+Unit-prefix 10 family data names for the shared PC symbol set. Function names and body forms are preserved.
+- `0x80105EEC`: `St0f_idle_state_handlers` mirrors `Stg_idle_state_handlers` (family).
+- `0x80105EBC`: `St0f_near_actor_handlers` mirrors `Stg_near_actor_handlers` (family).
+- `0x80105EC8`: `St0f_near_actor_mode_handlers` mirrors `Stg_near_actor_mode_handlers` (family).
+- `0x80105F3C`: `St0f_near_mode1_state_handlers` mirrors `Stg_near_mode1_state_handlers` (family).
+- `0x80105FD8`: `St0f_near_mode2_state_handlers` mirrors `Stg_near_mode2_state_handlers` (family).
+- `0x801060A0`: `St0f_near_mode4_step_handlers` mirrors `Stg_near_mode4_step_handlers` (family).
+- `0x801060B0`: `St0f_near_mode5_step_handlers` mirrors `Stg_near_mode5_step_handlers` (family).
+- `0x801060BC`: `St0f_near_mode6_step_handlers` mirrors `Stg_near_mode6_step_handlers` (family).
+- `0x801060E8`: `St0f_near_mode8_step_handlers` mirrors `Stg_near_mode8_step_handlers` (family).
+- `0x80106034`: `St0f_wander_state_handlers` mirrors `Stg_wander_state_handlers` (family).
