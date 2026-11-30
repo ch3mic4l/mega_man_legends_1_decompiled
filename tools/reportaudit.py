@@ -220,6 +220,8 @@ class Context:
         text = overrides[path] if path in overrides else self.read(path)
         def include(match):
             name = match[1]
+            if name.startswith("/"):
+                raise ValueError(f"absolute include {name} is outside the BASE context")
             choices = [posixpath.normpath(str(PurePosixPath(path).parent / name)), posixpath.normpath("include/" + name)]
             for target in choices:
                 try:
@@ -317,7 +319,10 @@ def variants(tree, base, tip, report, changed):
             if identity in seen:
                 out.append(("H3", 1, f"{path}:{candidate['line']}: duplicate form `{candidate['id']}` in `{candidate['group']}`"))
             seen.add(identity)
-            if not re.search(r"(?:\b\d+\s*/\s*\d+|\bMATCH\b|\b\d+ differing lines)\b", body):
+            # Ratios or MATCH tokens inside C/diff fences are source, not the
+            # candidate's measurement. Only its surrounding prose can bind it.
+            prose = re.sub(r"(?ms)^```[^\n]*\n.*?^```\s*$", "", body)
+            if not re.search(r"(?:\b\d+\s*/\s*\d+|\bMATCH\b|\b\d+ differing lines)\b", prose):
                 out.append(("H3", 1, f"{path}:{candidate['line']}: `{candidate['id']}` has no individual measured figure"))
             try:
                 # A section may explicitly select a later reconstruction BASE.
@@ -362,6 +367,10 @@ def variants(tree, base, tip, report, changed):
                 else:
                     out.append(("H3", 1, f"{log_path}:{number}: `{function}` cites missing appendix section #{anchor[1]}"))
             reduction = re.search(rf"(?im)^Variant count:\s*`?{re.escape(function)}`?\s*=\s*(\d+)\s+\(reduced from \d+;[^\n]+\)", report)
+            if reduction:
+                original = int(re.search(r"reduced from (\d+)", reduction[0])[1])
+                if int(reduction[1]) > original or measured and original != int(measured[1]):
+                    out.append(("H3", 1, f"{log_path}:{number}: `{function}` reduction does not agree with the log's original measured count"))
             want = int(reduction[1]) if reduction else int(measured[1]) if measured else int(subset[1]) if subset else None
             exact = bool(reduction or measured)
             if (want is not None and (got != want if exact else got < want)) or (want is None and not got):

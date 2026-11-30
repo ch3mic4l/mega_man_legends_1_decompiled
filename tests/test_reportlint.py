@@ -235,6 +235,22 @@ def test_audit_item_rows_does_not_treat_control_macro_calls_as_definitions(tree)
     assert any("main:Named" in message for _, _, message in found)
     assert not any("could not" in message or "FL_BIT" in message for _, _, message in found)
 
+
+def test_audit_variants_ratio_inside_source_is_not_a_measurement(tree):
+    base, tip = variant_fixture(tree, prerequisite=True, figure=False)
+    path = "docs/hard/hard-m7-case-variants.md"
+    text = (tree / path).read_text().replace("((RoomSlot *)Pool)[0].flags", "((RoomSlot *)Pool)[0].flags + 4 / 2")
+    tip = audit_commit(tree, path, text, "[docs] ratio is C")
+    found, _ = ra.variants(tree, base, tip, "", [path])
+    assert any(rule == "H3" and "measured figure" in message for rule, _, message in found)
+
+
+def test_audit_variants_reduced_count_must_name_the_actual_original(tree):
+    base, tip = variant_fixture(tree, prerequisite=True, count=9)
+    found, _ = ra.variants(tree, base, tip, "Variant count: Actor_test = 1 (reduced from 2; second carried)",
+                           ["docs/hard/hard-m7-case-variants.md"])
+    assert any(rule == "H3" and "original measured count" in message for rule, _, message in found)
+
 BRIEF = """# Task m7-x
 **Time box:** 4 h. Keep going.
 Checks: `make check`, `make pc-check`, `git diff --check`, `.venv/bin/python tools/routelint.py --range BASE HEAD` (no finding left), `tools/branchclash.py` (CONFLICT -> revert).
