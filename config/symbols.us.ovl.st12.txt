@@ -177,3 +177,4 @@ Stg_near_mode6_step_handlers = 0x80109340;
 Stg_near_mode7_step_handlers = 0x80109358;
 Stg_near_mode8_step_handlers = 0x8010936C;
 Stg_actor_slot_handlers = 0x80109378;
+Stg_tile_cube_handlers = 0x80108B68;

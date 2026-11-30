@@ -39,7 +39,7 @@ void St12_idle_linked_group_cue_3(StgHdlRec *arg0);
 void St12_idle_linked_group_cue_4(StgHdlRec *arg0);
 void Stg_run_row_handler(StgHdlRec *arg0);
 void St12_defer_record_48_free_1298(u8 *arg0);
-extern u32 D_80108B68[];
+extern u32 Stg_tile_cube_handlers[];
 void Stg_dispatch_tile_cube_state(ObjHdr *arg0);
 void Stg_idle_tile_cube_5(StgRec *arg0);
 void Stg_idle_tile_cube_6(StgRec *arg0);
