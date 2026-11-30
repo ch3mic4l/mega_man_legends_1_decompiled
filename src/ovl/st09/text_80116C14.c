@@ -150,7 +150,7 @@ void Stg_leaper_leap_air(StgRec *);
 void Stg_leaper_leap_rebound_fall(StgRec *);
 void Stg_dispatch_zero_or_other_state_d(StgRec *arg0);
 void St09_defer_record_10C_free_6BB8(StgRec *arg0);
-extern u32 D_8011E398[];
+extern u32 Stg_sprite_fx_handlers[];
 void St09_dispatch_sprite_fx(ObjHdr *arg0);
 /* Sets up a stage 9 effect record by the kind in its byte +3 (`h` is the record, an StgFx; the caller is not traced; it calls nothing). Every kind first sets bit 1 of the flag
  * byte; kinds above 4 do no more. It stores the three words of the picture (+0x14, +0x18 and the halfwords +0x24 / +0x26), the size bytes +0x22 / +0x23 and the state bytes
@@ -164,7 +164,7 @@ extern Bytes3 D_8010029C;
 extern Bytes3 D_801002A0;
 
 /* ORs mask 2 into kind, then sets fields by f3. Cases 0-4 set f14, f22, f23, f24, f08, f18 (f26 where noted; in case 1 f18 and f26 only for the (s8)f0C values listed); the halfword at +0xA is cleared in cases 1-4. Any other f3 only gets the OR into kind. 0: f14 = 0x3D48000E, f22 = 0x40, f23 = 0x20, f24 = 0x30, f08 = 1, f18 = 0x2E808080, f0B = 3. 1: f24 = 1, f14 = 0x3D48000E, f08 = 2, f09 = 1, f22 = 0x40, f23 = 0x20, and by (s8)f0C: 0 -> f18 = 0x2E000080, f26 = 8; 1 -> 0x2E008000, 0x800; 2 -> 0x2E008080, 0x808. 2: f14 = 0x3D48000E, f22 = 0x40, f23 = 0x20, f08 = 3, f18 = 0x2E000080, f26 = 0x10, f24 = 0x28, f09 = f3. 3: f14 = 0x3D48002E, f22 = 0xE0, f23 = 0x60, f08 = 4, f09 = 0xC, f18 = 0x2E808080, f26 = 0, f24 = byte (s8)f0C of D_8010029C, f0C = byte (s8)f0C of D_801002A0, mask 0x20 ORed into kind. 4: f14 = 0x3D08000E, f22 = 0xE0, f23 = 0x20, f08 = 3, f18 = 0x2E000080, f09 = 0, f26 = 0, f24 = 0x28, mask 0x20 ORed into kind.
- * Slot 0 of the sprite effect's state table (by f08) D_8011E398. */
+ * Slot 0 of the sprite effect's state table (by f08) Stg_sprite_fx_handlers. */
 void Stg_sprite_fx_init(StgRec *h) {
     StgFx *obj = (StgFx *)h;
     Bytes3 f24_vals;
@@ -246,7 +246,7 @@ void Stg_sprite_fx_init(StgRec *h) {
 }
 
 /* f0B--; when it reaches 0 the record is freed with func_80031988. Otherwise the word at +0x18 -= 0x202020 (added as 0xFFDFDFE0) and the halfword at +0x24 += 8.
- * Slot 1 of the sprite effect's state table (by f08) D_8011E398. */
+ * Slot 1 of the sprite effect's state table (by f08) Stg_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_grow(StgRec *r) {
     r->f0B--;
     if (r->f0B == 0) {
@@ -258,7 +258,7 @@ void Stg_sprite_fx_fade_grow(StgRec *r) {
 }
 
 /* f09 0: f09 = 1 and (s8)f0C selects f18 and f26 (0 -> 0x2E000080, 8; 1 -> 0x2E008000, 0x800; 2 -> 0x2E008080, 0x808); then the step below. f09 1: the step. f09 2 or more: nothing. Step: with t = (s16)f24, when t >= 0x20, f09 = 2 and f24 = 0; otherwise f24 = t + 6 and f18 += f26.
- * Slot 2 of the sprite effect's state table (by f08) D_8011E398. */
+ * Slot 2 of the sprite effect's state table (by f08) Stg_sprite_fx_handlers. */
 void Stg_sprite_fx_brighten(StgRec *h) {
     StgFx *obj = (StgFx *)h;
     s16 t; /* matching: t stays an s16 (an s32 local removes the eight-byte frame, changes twelve listing lines and shrinks the function by twelve bytes) */
@@ -299,7 +299,7 @@ void Stg_sprite_fx_brighten(StgRec *h) {
 }
 
 /* When f24 is 0 or less, the record is freed with func_80031988. Otherwise f24 -= 8 and f18 -= f26.
- * Slot 3 of the sprite effect's state table (by f08) D_8011E398. */
+ * Slot 3 of the sprite effect's state table (by f08) Stg_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_shrink(StgRec *h) {
     if (((StgFx *)h)->f24 <= 0) {
         func_80031988((u8 *)h);
@@ -310,7 +310,7 @@ void Stg_sprite_fx_fade_shrink(StgRec *h) {
 }
 
 /* When f09 is 0, the record is freed with func_80031988. Otherwise the word at +0x18 -= 0xA0A0A (added as 0xFFF5F5F6), the halfword at +0x24 += f0C and f09--.
- * Slot 4 of the sprite effect's state table (by f08) D_8011E398. */
+ * Slot 4 of the sprite effect's state table (by f08) Stg_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_spread(StgRec *r) {
     if (r->f09 == 0) {
         func_80031988((u8 *)r);

@@ -156,7 +156,7 @@ void Stg_leaper_leap_air(StgRec *);
 void Stg_leaper_leap_rebound_fall(StgRec *);
 void Stg_dispatch_zero_or_other_state_d(StgRec *arg0);
 void St09_defer_record_10C_free_6BB8(StgRec *arg0);
-extern u32 D_8011E398[];
+extern u32 Stg_sprite_fx_handlers[];
 void St09_dispatch_sprite_fx(ObjHdr *arg0);
 void Stg_sprite_fx_fade_shrink(StgRec *arg0);
 extern u32 Stg_block_pair_handlers[];

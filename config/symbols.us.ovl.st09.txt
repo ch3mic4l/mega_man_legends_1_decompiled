@@ -345,3 +345,4 @@ Stg_actor_frame_handlers = 0x8011DE3C;
 Stg_actor_mode_handlers = 0x8011DE48;
 Stg_block_pair_handlers = 0x8011E3AC;
 Stg_leaper_handlers = 0x8011E314;
+Stg_sprite_fx_handlers = 0x8011E398;

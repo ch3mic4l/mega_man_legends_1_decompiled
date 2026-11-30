@@ -1035,12 +1035,12 @@ void St09_defer_record_10C_free_6BB8(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
-extern u32 D_8011E398[];
+extern u32 Stg_sprite_fx_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011E398 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table Stg_sprite_fx_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St09_dispatch_sprite_fx(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_8011E398[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_sprite_fx_handlers[obj->f08])(obj);
 }
 
 INCLUDE_RODATA("asm/us/ovl/st09/nonmatchings/text_80115014", D_8010029C);
