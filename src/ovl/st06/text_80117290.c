@@ -1261,7 +1261,9 @@ void St06_wait_music_10_then_set_flag_628(StgRec *r) {
  * Records the slot in D_8012BAAC and its live mask D_8012BAA0, copying the
  * owner position and facing. Called by Stg_step_city_hall_linked_slots for indices 3..6;
  * the remaining record fields have no established names. */
-/* FAKEMATCH(narrow-latch, carry-temp, edited body): copy the bounded arguments before allocation and retain the mask across the peer store. */
+#ifdef NON_MATCHING
+/* The slot-table address round trip is a refused scheduling device (P13);
+ * retain this measured body for PC and the existing equivalence fixture. */
 void Stg_linked_slot_create(StgRec *owner, s32 slot_index, s32 slot_kind)
 {
     StgRec *slot;
@@ -1297,6 +1299,9 @@ void Stg_linked_slot_create(StgRec *owner, s32 slot_index, s32 slot_kind)
         slot->f54 = 0;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", Stg_linked_slot_create);
+#endif
 
 /* Builds the linked-slot selection in controller f0F from the occupied slots' flags and f80 values.
  * Updates the shared slot state through Hud_life_gauge_blink_hold or Hud_life_gauge_blink_clear and returns whether D_8012BAA4 has reached 0x12. */
