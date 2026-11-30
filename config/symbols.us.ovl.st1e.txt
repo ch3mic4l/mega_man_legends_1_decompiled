@@ -120,3 +120,7 @@ Ending_shadow_positions = 0x801052EC;
 St1e_sprite_scroll_handlers = 0x801058DC;
 Ending_anim_handlers = 0x80105BB0;
 Ending_anim_scripts = 0x80105AA0;
+Ending_anim_palette_bases = 0x80105B0C;
+Ending_anim_palette_fades = 0x80105B10;
+Ending_anim_palette_counts = 0x80105B0E;
+Ending_texture_kind_handlers = 0x80105C34;
