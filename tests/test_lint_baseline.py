@@ -213,6 +213,49 @@ def test_a_working_tree_matches_only_an_unchanged_body(repo):
     assert b.match("formlint", "PLAIN MATCHES", UNIT, "func_80101000", "`g` read twice at line 11: apply it", text, None) is None
 
 
+def assert_baseline_base_reachable(repo, base):
+    """A staged merge holds the incoming census history in MERGE_HEAD until committed."""
+    heads = ["HEAD"]
+    merge = run(repo, "git", "rev-parse", "-q", "--verify", "MERGE_HEAD", ok=(0, 1))
+    if merge.returncode == 0:
+        heads.append("MERGE_HEAD")
+    assert any(run(repo, "git", "merge-base", "--is-ancestor", base, head, ok=(0, 1)).returncode == 0
+               for head in heads), f"baseline base {base} is not in {' or '.join(heads)} history"
+
+
+def test_baseline_base_on_incoming_staged_merge(repo, monkeypatch):
+    repo, original = repo
+    run(repo, "git", "checkout", "-q", "-b", "incoming")
+    census = commit(repo, {"incoming.txt": "incoming\n"}, "incoming census base")
+    write_baseline(repo, census, "devicelint")
+    commit(repo, {}, "record census")
+    run(repo, "git", "checkout", "-q", "-b", "target", original)
+    commit(repo, {"target.txt": "target\n"}, "target diverges")
+    # An existing commit outside both histories, rather than a missing object.
+    tree = run(repo, "git", "rev-parse", "HEAD^{tree}").stdout.strip()
+    unrelated = run(repo, "git", "-c", "user.name=t", "-c", "user.email=t@t", "commit-tree", tree,
+                    "-m", "unrelated root").stdout.strip()
+    assert_baseline_base_reachable(repo, original)
+    with pytest.raises(AssertionError, match="not in HEAD history"):
+        assert_baseline_base_reachable(repo, census)
+    with pytest.raises(AssertionError, match="not in HEAD history"):
+        assert_baseline_base_reachable(repo, unrelated)
+    run(repo, "git", "-c", "user.name=t", "-c", "user.email=t@t", "merge", "--no-ff", "--no-commit", "incoming")
+    try:
+        assert run(repo, "git", "merge-base", "--is-ancestor", census, "HEAD", ok=(1,)).returncode == 1
+        monkeypatch.setattr(sys.modules[__name__], "ROOT", repo)
+        test_the_real_baseline_loads()
+        baseline = repo / "config/lint_baseline/devicelint.ovl.st05.yaml"
+        baseline.write_text(baseline.read_text().replace(census, unrelated))
+        with pytest.raises(AssertionError, match="not in HEAD or MERGE_HEAD history"):
+            test_the_real_baseline_loads()
+    finally:
+        run(repo, "git", "restore", "config/lint_baseline")
+        run(repo, "git", "merge", "--abort")
+    with pytest.raises(AssertionError, match="not in HEAD history"):
+        assert_baseline_base_reachable(repo, census)
+
+
 def test_the_real_baseline_loads():
     if not (ROOT / "config/lint_baseline").is_dir():
         pytest.skip("no baseline files")
@@ -227,7 +270,7 @@ def test_the_real_baseline_loads():
         census = (promotion, split_cast)
         assert entry["base"] == bases.setdefault(census, entry["base"]), entry["id"]
     for base in bases.values():
-        run(ROOT, "git", "merge-base", "--is-ancestor", base, "HEAD")
+        assert_baseline_base_reachable(ROOT, base)
     for p in (ROOT / "config/lint_baseline").iterdir():
         assert p.stat().st_size < 512 * 1024, p
 
