@@ -5,7 +5,7 @@
  *   - the step byte S = Support_step (unsigned). S == 1: if the byte D_80098788 is 0 the step byte is cleared, the byte Support_state_block gets +1, and Sound_queue_command(0x2B, 1, 0) is
  *     called; if it is not 0 nothing at all happens. Any other S (0, and also 2 and more): S+1 is stored in Support_step, then the words D_801EE000 = 0x112003,
  *     D_801DC224 = 0x180, D_801DC22C = 0x80, D_801DC214 = 0x40, D_801DC218 = -0x96, D_801DC228 = 0, D_801DC21C = 0, D_801EE008 = 0, D_801EE004 = 0x30000, D_801EE808 = 0,
- *     D_801EE800 = 0x52003, D_801EE804 = 0x30000 in that order, then Support_set_player_start(the signed byte D_801DC138[the signed byte at Game_stage]) and then Sound_key_off_voices_15_to_23();
+ *     D_801EE800 = 0x52003, D_801EE804 = 0x30000 in that order, then Support_set_player_start(the signed byte Support_player_start_by_stage[the signed byte at Game_stage]) and then Sound_key_off_voices_15_to_23();
  *   - Support_set_player_start(a): g = the halfword at Game_stage; a = 9 when g is 0xB13; a = 9 when g is 0x61B; o = a * 8 (32-bit); with v1..v4 the halfwords at D_801DC0E8 + o,
  *     D_801DC0EA + o, D_801DC0EC + o, D_801DC0EE + o: D_800B51DC, D_800B51C4 = v1 (halfwords), D_800B51E4, D_800B51CC = v1 << 16 (words); D_800B51DE, D_800B51C6 = v2, D_800B51E8,
  *     D_800B51D0 = v2 << 16; D_800B520C, D_800B5204 = 0 (halfwords); D_800B51E0, D_800B51C8 = v3, D_800B51EC, D_800B51D4 = v3 << 16; D_800B5210, D_800B5208 = 0 (halfwords);
@@ -33,7 +33,7 @@ void support__Support_open_step(void);
 
 #define OFF_STEP 0x001DC209u  /* Support_step: u8 */
 #define OFF_INDEX 0x001DC208u /* Support_state_block: u8 */
-#define OFF_TABLE 0x001DC138u /* D_801DC138: s8[] */
+#define OFF_TABLE 0x001DC138u /* Support_player_start_by_stage: s8[] */
 #define OFF_MUSIC 0x00098788u /* D_80098788: u8 */
 #define OFF_STAGE 0x000C1B60u /* Game_stage: s8 (the halfword for the callee) */
 #define OFF_C0E8 0x001DC0E8u  /* D_801DC0E8, EA, EC, EE: the callee's halfword tables, stride 8 */
