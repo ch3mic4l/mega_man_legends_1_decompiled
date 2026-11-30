@@ -361,7 +361,7 @@ void Stg_near_mode7_play_wait(StgRec *arg0);
 extern u8 D_800B51B9;
 extern u8 D_800B51BA;
 void Stg_near_mode7_face_end(StgRec *arg0);
-extern u32 D_80131314[];
+extern u32 Stg_near_mode8_step_handlers[];
 void Stg_near_mode8_run(StgRec *arg0);
 void Stg_near_mode8_face_begin(StgRec *arg0);
 void Stg_near_mode8_face_track(StgRec *arg0);
@@ -369,9 +369,9 @@ void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
 extern u8 D_8013106C[];
-extern u32 D_80131320[];
+extern u32 St05_mode_object_handlers[];
 void St05_dispatch_mode_object(ObjHdr *arg0);
-extern u32 D_8013132C[];
+extern u32 St05_mode_object_mode_handlers[];
 void func_80031824(u8 *);
 void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 void Actor_pose_build_yaw(u8 *);
@@ -468,12 +468,12 @@ typedef struct {
 } StgCnt;
 PS1_LAYOUT(StgCnt, 0x10);
 
-extern u32 D_80131344[];
+extern u32 St05_objcall_counter_object_handlers[];
 typedef void StgFnS(StgRec *, StgRec *, StgCnt *);
 
 extern u8 D_800C4C48[];
 
-/* Per-frame step of a stage object with a mode handler table (D_80131344, indexed by the byte at +0x08), the sibling of St05_update_objcall_mode_object: copies the position (+0x14), the fixed-point
+/* Per-frame step of a stage object with a mode handler table (St05_objcall_counter_object_handlers, indexed by the byte at +0x08), the sibling of St05_update_objcall_mode_object: copies the position (+0x14), the fixed-point
  * position (+0x1C) and the heading (+0x54) to their previous-frame copies, calls the mode's handler with the scene record (D_800C4C48) and the group at +0x348, and queues a shadow
  * (func_8002C8CC, 0x100, 0x200). Called through the object call table by Actor_step_pool_20. */
 void St05_update_objcall_counter_object(ObjHdr *h) {
@@ -482,7 +482,7 @@ void St05_update_objcall_counter_object(ObjHdr *h) {
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    PS1_FN(StgFnS, D_80131344[obj->f08])(obj, (StgRec *)D_800C4C48, (StgCnt *)((u8 *)obj + 0x348)); /* PS1-layout: the group at +0x348 seen as a counter record */
+    PS1_FN(StgFnS, St05_objcall_counter_object_handlers[obj->f08])(obj, (StgRec *)D_800C4C48, (StgCnt *)((u8 *)obj + 0x348)); /* PS1-layout: the group at +0x348 seen as a counter record */
     func_8002C8CC((u8 *)obj, 0x100, 0x200, 0);
 }
 
@@ -490,7 +490,7 @@ void func_8002F9C4(u8 *, u8 *);
 s32 func_80048E6C(u8 *);
 void func_800322A8(u8 *, s32, s32);
 
-/* Step 0 of the D_80131344 table (St05_update_objcall_counter_object runs it with the counter record at +0x348): marks the record live, scale 0x200
+/* Step 0 of the St05_objcall_counter_object_handlers table (St05_update_objcall_counter_object runs it with the counter record at +0x348): marks the record live, scale 0x200
  * and colour 0x4210, f78 = 0, adds func_80048E6C's result less 0x4C0 to pos.y and sets the 16.16 f20 from it,
  * sets the counter's accumulator to 0x88000 and its step to 0, starts animation 0 and steps f08. `owner` is not read. */
 void St05_init_scene_actor_vertical_motion(StgRec *obj, StgRec *owner, StgCnt *motion) {
@@ -603,7 +603,7 @@ void St05_step_scene_actor_counter_fall(StgRec *obj, StgRec *scene, StgCnt *grou
 
 void func_80032488(void *rec);
 
-/* Mode 4 of D_80131344, run by St05_update_objcall_counter_object with the +0x348 counter group as `motion`: moves the
+/* Mode 4 of St05_objcall_counter_object_handlers, run by St05_update_objcall_counter_object with the +0x348 counter group as `motion`: moves the
  * object vertically by the counter's speed each frame and adds 0x8000 to the speed every 5 frames (the sign of the
  * speed is not traced, so the name says neither up nor down), then steps the animation.
  * The halfword at +0x16 -= the halfword at motion +6; f20 -= motion f04; motion f00++ and at 5: motion f00 = 0, f04 += 0x8000. Then func_80032488. */
@@ -624,9 +624,9 @@ void St05_step_vertical_accelerate(StgRec *obj, StgRec *owner, StgCnt *motion) {
     func_80032488(obj);
 }
 
-extern u32 D_80131358[];
+extern u32 St05_objcall_mode_object_handlers[];
 
-/* Per-frame step of a stage object that has a mode handler table (D_80131358, indexed by the byte at +0x08; St05_init_mode_actor_anim_9 is the first entry): remembers the
+/* Per-frame step of a stage object that has a mode handler table (St05_objcall_mode_object_handlers, indexed by the byte at +0x08; St05_init_mode_actor_anim_9 is the first entry): remembers the
  * animation number (+0xAC into +0xAD), copies the position (+0x14), the fixed-point position (+0x1C) and the heading (+0x54) to their previous-frame
  * copies, sets the colour halfword (+0x15E) to 0x4210 and the halfword at +0x34A to a random number, and calls the mode's handler. Then the
  * animation is restarted (func_800322A8, with 0 for the sub-frame) if the handler changed the number, stepped (func_80032488) if the flag 1 of
@@ -641,7 +641,7 @@ void St05_update_objcall_mode_object(ObjHdr *h) {
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     obj->f15E = 0x4210;
     *(u16 *)&obj->sub.f2 = rand(); /* PS1-layout */
-    PS1_FN(StgFn, D_80131358[obj->f08])(obj);
+    PS1_FN(StgFn, St05_objcall_mode_object_handlers[obj->f08])(obj);
     if (obj->fAD != (u8)obj->fAC) {
         func_800322A8((u8 *)obj, (u8)obj->fAC, 0);
     } else if (obj->sub.flags & 1) {

@@ -1920,12 +1920,12 @@ void Stg_near_mode7_face_end(StgRec *obj) {
     obj->f56 = (obj->f56 + (s16)delta) & 0xFFF;
 }
 
-extern u32 D_80131314[];
+extern u32 Stg_near_mode8_step_handlers[];
 
 /* Mode 8 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): the mode Stg_near_selected_mode_set picks for kind 0x49 when the player selects the actor.
- * Runs the state handler of a stage record: calls the function that the table D_80131314 holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table Stg_near_mode8_step_handlers holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
 void Stg_near_mode8_run(StgRec *obj) {
-    PS1_FN(StgFn, D_80131314[obj->sub.cnt])(obj);
+    PS1_FN(StgFn, Stg_near_mode8_step_handlers[obj->sub.cnt])(obj);
 }
 
 /* State 0 of near-actor mode 8 (kind 0x49 when selected): animation 8, saves heading and animation, starts the turn to face the player (request f0C).
@@ -2093,12 +2093,12 @@ u8 Stg_player_in_front_box(StgRec *obj, s32 ahead, s32 margin) {
     return 0;
 }
 
-extern u32 D_80131320[];
+extern u32 St05_mode_object_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80131320 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St05_mode_object_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St05_dispatch_mode_object(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80131320[obj->f08])(obj);
+    PS1_FN(StgFn, St05_mode_object_handlers[obj->f08])(obj);
 }
 
 /* The sub-record at +0x368 of the object St05_init_mode_object starts (PS1-layout; the same layout as its twin Stg_init_support_choice_actor's at +0x348): a flag
@@ -2114,7 +2114,7 @@ typedef struct {
 } St05Sub368;
 PS1_LAYOUT(St05Sub368, 0x14);
 
-/* Step 0 of a stage object (table D_80131320, dispatched by St05_dispatch_mode_object on f08): sets mask 0x02 of f00, looks its entry up
+/* Step 0 of a stage object (table St05_mode_object_handlers, dispatched by St05_dispatch_mode_object on f08): sets mask 0x02 of f00, looks its entry up
  * (func_8002F9C4, key f03 when nonzero), sets scale 0x200 and colour 0x4210, clears sub-record +0x368 (its position set to
  * (-0xDFC, 0, 0x190)) and the motion words, sets f08 = 1, f09 = 0, starts animation 2 and runs St05_update_mode_object. Object kind unknown.
  * codegen: the dead copy of fix into a local is the original's (without it 29 lines, 268 -> 236 B). */
@@ -2154,19 +2154,19 @@ void St05_init_mode_object(StgRec *obj) {
     St05_update_mode_object(obj);
 }
 
-extern u32 D_8013132C[];
+extern u32 St05_mode_object_mode_handlers[];
 
 void func_80031824(u8 *);
 void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 void Actor_pose_build_yaw(u8 *);
 
-/* St05_update_mode_object, the per-frame step of this stage object (entry 1 of D_80131320, run by St05_dispatch_mode_object after the
- * init St05_init_mode_object, which also runs it once): saves the motion, runs the mode handler D_8013132C[f09], releases the record
+/* St05_update_mode_object, the per-frame step of this stage object (entry 1 of St05_mode_object_handlers, run by St05_dispatch_mode_object after the
+ * init St05_init_mode_object, which also runs it once): saves the motion, runs the mode handler St05_mode_object_mode_handlers[f09], releases the record
  * when the handler asks, then runs the animation and the calls func_8003346C,
  * func_8002C8CC (with mask 0x02 of f00) and func_80051B68. */
 /* fAD = (u8)fAC; copies pos, fix and rot into pos2, fix2 and rot2 (as St05_offset_actor_frame_update); f15E = 0x4210; the
  * f36A/f36B halfword = rand(); calls
- * D_8013132C[f09](rec). When mask 0x0001 of f368 is set: func_80031824(rec), the halfword at +0x0A (state and f0B)
+ * St05_mode_object_mode_handlers[f09](rec). When mask 0x0001 of f368 is set: func_80031824(rec), the halfword at +0x0A (state and f0B)
  * = 0, clears that mask. Then Actor_anim_select_no_yaw_pose(rec, fAC, 0) when fAD != fAC, else Actor_anim_step_pose(rec). Then scratchpad
  * halfword 0x132 = the halfword at +0x372, Actor_pose_build_yaw(rec), func_8002C8CC(rec, 0x30, 0x200, 0) when mask 0x02
  * of f00 is set, and func_80051B68(rec, 1, -1, 0). */
@@ -2181,7 +2181,7 @@ void St05_update_mode_object(StgRec *obj) {
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     obj->f15E = 0x4210;
     STG_SET_BYTE_PAIR_HALF(obj->f36A, obj->f36B, rand());
-    PS1_FN(StgFn, D_8013132C[obj->f09])(obj);
+    PS1_FN(StgFn, St05_mode_object_mode_handlers[obj->f09])(obj);
     if (obj->f368 & 1) {
         func_80031824((u8 *)obj);
         ((StgStateHw *)obj)->state_f0B = 0;
@@ -2215,7 +2215,7 @@ void Stg_advance_from_state_0_clear_fAC(StgRec *obj) {
     }
 }
 
-/* Mode 1 of D_8013132C (beside St05_step_raid_actor_animation_11 / _12): plays animation 0x13 once, then hands over
+/* Mode 1 of St05_mode_object_mode_handlers (beside St05_step_raid_actor_animation_11 / _12): plays animation 0x13 once, then hands over
  * to mode 4 when the animation-end byte fA7 goes negative.
  * Switch on state. Case 0: state += 1, fAC = 0x13. Case 1: when fA7 < 0: f09 = 4 and the halfword at +0x0A (state
  * and f0B) = 0. Other states: nothing. */
