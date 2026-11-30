@@ -71,3 +71,10 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st1c 0x80104228` | `Museum_near_actor_handlers` (was `D_80104228`) | data | `Stg_near_actor_run`, `src/ovl/st1c/text.c:181`, calls the indexed handler; linked slots [0] Stg_near_actor_init, [1] Stg_near_actor_step. |
 | `st1c 0x80103CCC` | `Museum_near_actor_draw_parameters` (was `D_80103CCC`) | data | `Stg_near_actor_step`, `src/ovl/st1c/text.c:283`, uses near actor draw parameters: shape = D_80103CCC[actor->f02];. |
 | `st1c 0x80104234` | `Museum_near_actor_mode_handlers` (was `D_80104234`) | data | `Stg_near_actor_step`, `src/ovl/st1c/text.c:293`, calls the indexed handler; linked slots [0] Stg_idle_run, [1] Stg_near_mode1_run. |
+| `st1c 0x80104258` | `Museum_idle_state_handlers` (was `D_80104258`) | data | `Stg_idle_run`, `src/ovl/st1c/text.c:327`, calls the indexed handler; linked slots [0] Stg_idle_wait_start, [1] Stg_idle_wait. |
+| `st1c 0x80104268` | `Museum_idle_wait_delays` (was `D_80104268`) | data | `Stg_idle_wait_start`, `src/ovl/st1c/text.c:336`, uses idle wait delays: u8 *row = D_80104268[r->f0E & 3];. |
+| `st1c 0x801042A8` | `Museum_near_mode1_state_handlers` (was `D_801042A8`) | data | `Stg_near_mode1_run`, `src/ovl/st1c/text.c:390`, calls the indexed handler; linked slots [0] Stg_near_mode1_begin, [1] Stg_near_mode1_pick. |
+| `st1c 0x80104314` | `Museum_near_mode1_delays` (was `D_80104314`) | data | `Stg_near_mode1_pick`, `src/ovl/st1c/text.c:419`, uses near mode1 delays: u8 *row = D_80104314[0];. |
+| `st1c 0x801042D4` | `Museum_near_mode1_action_choices` (was `D_801042D4`) | data | `Stg_near_mode1_pick`, `src/ovl/st1c/text.c:420`, uses near mode1 action choices: u8 *idx = D_801042D4 + ((u8)r->f0D & 0x30);. |
+| `st1c 0x80104334` | `Museum_near_mode1_turn_delays` (was `D_80104334`) | data | `Stg_near_mode1_pick`, `src/ovl/st1c/text.c:443`, uses near mode1 turn delays: row = D_80104334;. |
+| `st1c 0x80104344` | `Museum_near_mode2_state_handlers` (was `D_80104344`) | data | `Stg_near_mode2_run`, `src/ovl/st1c/text.c:611`, calls the indexed handler; linked slots [0] Stg_near_mode2_begin, [1] Stg_near_mode2_pick. |
