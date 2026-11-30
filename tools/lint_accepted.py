@@ -185,7 +185,9 @@ def history_key(path, func, rev="HEAD"):
 #     fakematch's whole proof, `fakematch.body_change` (m7-lintbase1fix #1): the shared-header member rename proof over the PS1 and
 #     PC preprocessed units, or a `[sym]` commit's default-name renames with their scoped symbol rows, never one touching a member,
 #     tag or typedef name (`sym_shared_names`), with no refused own, callee or global rename. An edit, then a restore, is two
-#     unproved steps: the finding counts again even though the body at HEAD is BASE's;
+#     unproved steps: the finding counts again even though the body at HEAD is BASE's. One exception (GB-Q1, user 2026-11-30): a
+#     give-back that exactly undoes the newest still-kept proved rename of the same walk (a net-zero pair: tokens and name before
+#     the rename = after the give-back) is proved with it, and the pair drops out; a lone give-back or a partial undo counts;
 #   - the finding's text is the entry's with each step's map applied, oldest first, and line numbers counted from the definition's
 #     first line;
 #   - fakematch history: the walk's causal commits at HEAD are the entry's exactly, plus only commits of those proved steps (the exact
@@ -445,7 +447,8 @@ class Baseline:
         units), or a `[sym]` commit's default-name renames with their scoped symbol rows, a map that touches a member, tag or typedef
         name refused (`sym_shared_names`), and no refused own, callee or global rename. A PC macro swap is no rename; a give-back to a
         default spelling other than the function's own is not accepted here (it is a rename only as the second half of a pair the
-        history walk would have to see: promotion_finding), so it counts again. Returns {old: new}; a pad collapse's key is `x[0]`."""
+        history walk would have to see: promotion_finding); `proof` accepts it only as the exact undo of the newest kept proved
+        rename (GB-Q1, user 2026-11-30), else it counts again. Returns {old: new}; a pad collapse's key is `x[0]`."""
         import fakematch
         c, q, subject, old, name, old_def, new_def, old_text, new_text = step
         key = (path, c, q, old, name)
@@ -489,13 +492,21 @@ class Baseline:
         tip = steps[0][6] if steps else at_base
         if tip != list(new[0]):
             return None             # the text checked is not the walk's (a working-tree edit, or another decoding)
-        maps = []
+        kept = []                   # (step, map) of the proved steps not undone by a later give-back, oldest first
         for step in reversed(steps):
             m = self.step_map(path, e["base"], step)
             if m is None:
-                return None
-            maps.append(m)
-        return maps, new[1], {s[0] for s in steps}
+                # GB-Q1 (user 2026-11-30, option (a)): a give-back that step_map refuses is still proved when it exactly undoes the
+                # newest proved rename still kept: its old definition and name are that rename's new ones, and its new definition
+                # and name are that rename's old ones (a net-zero pair). Both steps then drop out, their maps compose to nothing. A
+                # lone give-back, a partial undo (another target, other tokens) or an undone unproved edit still counts again
+                # (m7-lintbase1fix #1).
+                if not (kept and kept[-1][1] and undoes(step, kept[-1][0])):
+                    return None
+                kept.pop()
+                continue
+            kept.append((step, m))
+        return [m for _, m in kept], new[1], {s[0] for s in steps}
 
     def match(self, tool, rule, path, func, text, head_text, head_rev, commits=None):
         """The id of the baseline entry that takes this finding (`text` as the tool prints it, with its absolute line numbers), or
@@ -521,6 +532,13 @@ class Baseline:
             self.skipped += 1
             return e["id"]
         return None
+
+
+def undoes(later, earlier):
+    """True when `walk` step `later` exactly undoes step `earlier` (GB-Q1, user 2026-11-30): the definition tokens and the function
+    name before `earlier` are the ones after `later`, and the ones after `earlier` are the ones before `later`."""
+    return (list(later[5]) == list(earlier[6]) and list(later[6]) == list(earlier[5])
+            and later[3] == earlier[4] and later[4] == earlier[3])
 
 
 def skipped_note(n):

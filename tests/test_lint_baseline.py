@@ -503,3 +503,90 @@ def test_an_extentlint_hit_counts_after_an_edit_and_its_restore(repo):
     head = commit(repo, named, "[sym] st05: name it")
     r = py(repo, "extentlint.py", "--range", base, head)
     assert r.returncode == 1 and "BASELINE" not in r.stdout, r.stdout + r.stderr
+
+
+# --- GB-Q1 (user 2026-11-30, option (a)): a give-back that exactly undoes an earlier proved rename of the same walk ----------------
+
+CALLEE_SYMS = "Stg_step_helper = 0x8002F9C4;\n"
+NAMED_CALLEE = SRC.replace("func_8002F9C4", "Stg_step_helper")
+
+
+def callee_rename(repo):
+    """A [sym] rename of the callee (its symbol row moves with it): proved rename-only on its own."""
+    return commit(repo, {UNIT: NAMED_CALLEE, SYMS: CALLEE_SYMS}, "[sym] st05: name the callee")
+
+
+def callee_give_back(repo, src=SRC):
+    """The rename's revert: the callee's default spelling back, a give-back step_map refuses on its own."""
+    return commit(repo, {UNIT: src, SYMS: "func_8002F9C4 = 0x8002F9C4;\n"}, "[sym] st05: revert the callee name to a proposal")
+
+
+def a_comment(repo):
+    """A comment inside the body, on a line of its own code (no line moves): no token step, but devicelint --range lints the
+    function again."""
+    return commit(repo, {UNIT: (repo / UNIT).read_text().replace("    a->f56 = g[0];", "    a->f56 = g[0]; /* why */")},
+                  "a comment")
+
+
+def test_a_net_zero_rename_give_back_pair_is_proved(repo):
+    repo, base = repo
+    write_baseline(repo, base, "devicelint")
+    callee_rename(repo)
+    callee_give_back(repo)
+    head = a_comment(repo)
+    r = devicelint(repo, base, head)
+    assert r.returncode == 0 and "BASELINE (bl-devicelint-ovl.st05-func_80101000-1)" in r.stdout, r.stdout + r.stderr
+    assert "devicelint --range: 0 finding(s), 1 baseline finding(s) skipped" in r.stderr
+
+
+def test_a_lone_give_back_counts(repo):
+    """m7-lintbase1fix #1 stays: a give-back with no earlier proved rename it undoes in the walk is refused."""
+    repo, _ = repo
+    base = commit(repo, {UNIT: NAMED_CALLEE, SYMS: CALLEE_SYMS}, "base with the callee named")
+    write_baseline(repo, base, "devicelint")
+    assert len(lint_accepted.Baseline(root=str(repo)).entries()) == 1
+    callee_give_back(repo)
+    head = a_comment(repo)
+    r = devicelint(repo, base, head)
+    assert r.returncode == 1 and "BASELINE" not in r.stdout, r.stdout + r.stderr
+
+
+@pytest.mark.parametrize("undo", ["another target", "extra token"])
+def test_a_partial_undo_counts(repo, undo):
+    """A give-back to another default spelling, or one with a token changed besides, is no exact undo."""
+    repo, base = repo
+    write_baseline(repo, base, "devicelint")
+    callee_rename(repo)
+    if undo == "another target":
+        commit(repo, {UNIT: NAMED_CALLEE.replace("Stg_step_helper", "func_8002FA00"), SYMS: "func_8002FA00 = 0x8002F9C4;\n"},
+               "[sym] st05: give the callee another default name")
+    else:
+        callee_give_back(repo, SRC.replace("a->f03 == 2", "a->f03 == 3"))
+    head = a_comment(repo)
+    r = devicelint(repo, base, head)
+    assert r.returncode == 1 and "BASELINE" not in r.stdout, r.stdout + r.stderr
+
+
+def test_a_rename_give_back_re_rename_is_proved(repo):
+    """The st05 Title_init_object_tables shape (namepass11, its give-back 8be856746e, the re-apply c48005908c)."""
+    repo, base = repo
+    write_baseline(repo, base, "devicelint")
+    callee_rename(repo)
+    callee_give_back(repo)
+    head = callee_rename(repo)
+    r = devicelint(repo, base, head)
+    assert r.returncode == 0 and "BASELINE (bl-devicelint-ovl.st05-func_80101000-1)" in r.stdout, r.stdout + r.stderr
+    assert ": func_80101000: [D7 early-address]" in r.stdout
+    assert "devicelint --range: 0 finding(s), 1 baseline finding(s) skipped" in r.stderr
+
+
+def test_a_give_back_does_not_undo_an_unproved_edit(repo):
+    """Failing control for the pairing: an edit then its restore stays two unproved steps (the restore pairs only with a proved
+    rename)."""
+    repo, base = repo
+    write_baseline(repo, base, "devicelint")
+    commit(repo, {UNIT: SRC.replace("a->f03 == 2", "a->f03 == 3")}, "edit")
+    commit(repo, {UNIT: SRC}, "restore")
+    head = a_comment(repo)
+    r = devicelint(repo, base, head)
+    assert r.returncode == 1 and "BASELINE" not in r.stdout, r.stdout + r.stderr
