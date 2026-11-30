@@ -340,3 +340,4 @@ Subcity_child_side_offsets = 0x80114BF8;
 Subcity_back_hop_vertical_steps = 0x80114C4D;
 Subcity_forward_hop_steps = 0x80114C58;
 Subcity_linked_child_forward_offsets = 0x80114CA0;
+Subcity_timed_effect_point_offsets = 0x80114D70;

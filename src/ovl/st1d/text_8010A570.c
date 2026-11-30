@@ -581,7 +581,7 @@ typedef struct {
     StgPos pos; /* 0x02 */
 } StgOfsEnt;
 
-extern StgOfsEnt D_80114D70[8];
+extern StgOfsEnt Subcity_timed_effect_point_offsets[8];
 
 /* While the countdown at +0x350 runs, periodically spawns an effect
  * at a table-selected actor point plus its stored offset. Zero countdown
@@ -596,7 +596,7 @@ void St1d_step_countdown_point_fx(StgRec *rec) {
     if ((s8)record_bytes[0x350] /* PS1-layout */ == 0) {
         rec->f08 = 2;
     } else if (((s8)record_bytes[0x350] /* PS1-layout */ & 3) == 0) {
-        entry = &D_80114D70[record_bytes[0x34E] /* PS1-layout */ & 7];
+        entry = &Subcity_timed_effect_point_offsets[record_bytes[0x34E] /* PS1-layout */ & 7];
         slot = entry->idx;
         *(Bytes8U *)(record_bytes + 0x340) = *(Bytes8U *)&entry->pos; /* PS1-layout: an unaligned 8-byte copy from the table entry's +2 to +0x340 */
         fx = func_80031618();
