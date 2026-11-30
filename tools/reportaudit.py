@@ -5,6 +5,8 @@ modify a lane. Findings use reportlint's (rule, report line, message) protocol.
 """
 import re
 import subprocess
+import posixpath
+from pathlib import PurePosixPath
 
 import checksummary
 
@@ -27,6 +29,22 @@ def commits(tree, base, tip):
         tree, "log", "--first-parent", "--no-merges", "--format=%H%x00%s", f"{base}..{tip}").splitlines()]
 
 
+def legacy_bounds(tree, text, tip):
+    """Older reports spell BASE separately; Tested fixes the tip. Never guess.
+
+    Used only by these evidence checks, not to excuse an invalid Review range.
+    """
+    tokens = re.findall(r"(?im)^BASE\s*(?:=\s*)?`?([0-9a-f]{7,40})\b", text)
+    bases = {checksummary.resolve(tree, token) for token in tokens}
+    bases.discard(None)
+    if len(bases) != 1 or not tip:
+        return None
+    base = bases.pop()
+    if subprocess.run(["git", "merge-base", "--is-ancestor", base, tip], cwd=tree, capture_output=True).returncode:
+        return None
+    return base, tip
+
+
 def covered(path):
     return (path.startswith(CHECK_INPUTS) or path in BUILD_INPUTS
             or path.startswith(("tools/maspsx-patches/", "tools/asm/", "tools/disc/")))
@@ -40,12 +58,17 @@ def evidence_revisions(tree, lines, command):
     """
     found = set()
     for line in lines:
-        if command not in line or not RESULT.search(line) or NEGATIVE.search(line):
+        if command not in line:
             continue
-        for token in SHA.findall(line):
-            rev = checksummary.resolve(tree, token)
-            if rev:
-                found.add(rev)
+        for clause in re.split(r"(?<=[.;])\s+", line):
+            if not RESULT.search(clause) or NEGATIVE.search(clause):
+                continue
+            if command == "make check" and re.search(r"\b(?:exit\s*[:=]?\s*|rc\s*=\s*)[1-9]\d*|\bFAIL(?:ED)?\b", clause, re.I):
+                continue
+            for token in SHA.findall(clause):
+                rev = checksummary.resolve(tree, token)
+                if rev:
+                    found.add(rev)
     return found
 
 
@@ -58,7 +81,7 @@ def per_commit(tree, base, tip, lines, brief, runs=()):
         return []
     checked = evidence_revisions(tree, lines, "make check")
     for run in runs:
-        if (run.get("check") == "make check" and run.get("exit") == 0
+        if (run.get("kind") == "make check" and run.get("exit") == 0
                 and str(run.get("dirty")) == "0" and run.get("rev")):
             checked.add(run["rev"])
     out = []
@@ -70,6 +93,273 @@ def per_commit(tree, base, tip, lines, brief, runs=()):
     return out
 
 
+def sections(text):
+    """Candidate ### sections and explicitly named shared prerequisite blocks.
+
+    Headings inside diff fences are source, not Markdown structure.
+    """
+    out, shared, group, current, fence = [], {}, "", None, False
+    for number, line in enumerate(text.splitlines(), 1):
+        if line.startswith("```"):
+            fence = not fence
+        if not fence:
+            heading = re.match(r"^(#{1,3})\s+(.*)$", line)
+            prereq = re.match(r"^\*\*`([^`]+)`\*\*", line)
+            if heading or prereq:
+                current = None
+            if heading and len(heading[1]) == 2:
+                group = heading[2]
+            if heading and len(heading[1]) == 3:
+                current = {"group": group, "id": heading[2], "line": number, "body": []}
+                (shared if re.search(r"prerequisite", group, re.I) else {}).update({heading[2]: current})
+                if not re.search(r"prerequisite", group, re.I):
+                    out.append(current)
+            if prereq:
+                current = {"id": prereq[1], "line": number, "body": []}
+                shared[prereq[1]] = current
+        if current:
+            current["body"].append(line)
+    return out, shared
+
+
+def diff_blocks(body):
+    return re.findall(r"(?ms)^```diff[^\n]*\n(.*?)^```\s*$", "\n".join(body))
+
+
+def apply_diff(text, patch, function=None):
+    """Apply complete unified hunks, accepting whole-file or function-relative offsets.
+
+    Exact old context must match, and a relocated hunk must have a unique match.
+    This refuses partial/representative hunks rather than guessing missing C.
+    """
+    source = text.splitlines()
+    lines = patch.splitlines()
+    hunks = [(i, re.match(r"@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@", x))
+             for i, x in enumerate(lines) if x.startswith("@@")]
+    if not hunks:
+        if patch.strip():
+            raise ValueError("diff block has no complete unified hunk")
+        return text
+    offset = 0
+    for index, (start, match) in enumerate(hunks):
+        if not match:
+            raise ValueError("malformed hunk header")
+        end = hunks[index + 1][0] if index + 1 < len(hunks) else len(lines)
+        payload = lines[start + 1:end]
+        # Markdown sometimes strips the sole context prefix on blank lines.
+        payload = [" " if not x else x for x in payload if not x.startswith("\\ No newline")]
+        if any(x[0] not in " +-" for x in payload):
+            raise ValueError("non-diff text in hunk")
+        old = [x[1:] for x in payload if x[0] in " -"]
+        new = [x[1:] for x in payload if x[0] in " +"]
+        if len(old) != int(match[2] or 1) or len(new) != int(match[4] or 1):
+            raise ValueError("hunk line counts do not match retained source")
+        expected = int(match[1]) - (1 if old else 0) + offset
+        choices = [expected]
+        if function:
+            import decompile
+            import formlint
+            span = formlint.find_definition(decompile.scan_source("\n".join(source))[1], function)
+            if span:
+                choices.append("\n".join(source)[:span[0]].count("\n") + expected)
+        at = next((n for n in choices if n >= 0 and source[n:n + len(old)] == old), None)
+        if at is None:
+            matches = [n for n in range(len(source) + 1) if source[n:n + len(old)] == old]
+            if len(matches) != 1:
+                raise ValueError("hunk old context is missing or ambiguous in BASE/prerequisites")
+            at = matches[0]
+        source[at:at + len(old)] = new
+        offset += len(new) - len(old)
+    return "\n".join(source) + "\n"
+
+
+def patch_files(patch):
+    """Split a multi-file diff, refusing paths outside project-authored C/headers."""
+    parts = re.split(r"(?m)^--- ", patch)
+    for part in parts[1:]:
+        first = part.splitlines()[0]
+        match = re.search(r"(?:^|/)((?:src|include)/[\w/.-]+\.[ch])(?:\s|$)", first)
+        if not match or ".." in PurePosixPath(match[1]).parts:
+            raise ValueError(f"unsupported source path in --- {first}")
+        yield match[1], "--- " + part
+
+
+class Context:
+    """Read BASE includes with git, compile in memory. No checkout or temp files.
+
+    GNU C syntax/type validation of the 32-bit NON_MATCHING/M2CTX US view,
+    not the PS1 compiler, linker, measured score, or native PC build.
+    """
+    def __init__(self, tree, base):
+        self.tree, self.base, self.cache = tree, base, {}
+
+    def read(self, path):
+        if path not in self.cache:
+            self.cache[path] = git(self.tree, "show", f"{self.base}:{path}")
+        return self.cache[path]
+
+    def expanded(self, path, overrides, stack=()):
+        if path in stack:
+            return ""  # guarded recursive includes
+        text = overrides[path] if path in overrides else self.read(path)
+        def include(match):
+            name = match[1]
+            choices = [posixpath.normpath(str(PurePosixPath(path).parent / name)), posixpath.normpath("include/" + name)]
+            for target in choices:
+                try:
+                    content = self.expanded(target, overrides, (*stack, path))
+                    return f'\n#line 1 "{target}"\n{content}\n#line 1 "{path}"\n'
+                except ValueError:
+                    continue
+            # Missing inactive includes (VERSION_PC's stddef.h) are harmless;
+            # the preprocessor rejects an active missing include under -nostdinc.
+            return match[0]
+        return re.sub(r'^\s*#\s*include\s*[<"]([^">]+)[">][^\n]*', include, text, flags=re.M)
+
+    def compile(self, path, overrides):
+        source = self.expanded(path, overrides)
+        run = subprocess.run(["gcc", "-m32", "-std=gnu89", "-fsyntax-only", "-fno-builtin", "-w",
+                              "-Werror=implicit-function-declaration", "-undef", "-nostdinc",
+                              "-DVERSION_US", "-DNON_MATCHING", "-DM2CTX", "-x", "c", "-"],
+                             cwd=self.tree, input=source, text=True, capture_output=True, timeout=45)
+        return run.returncode, run.stderr
+
+
+def variant_source(context, candidate, shared, unit_hint=None):
+    overrides = {}
+    body = "\n".join(candidate["body"])
+    prerequisites = []
+    for passage in re.findall(r"(?im)^Prerequisites?:\s*(.*)$", body):
+        prerequisites += re.findall(r"`([^`]+)`", passage)
+    blocks = []
+    for key in prerequisites:
+        if key not in shared:
+            raise ValueError(f"missing prerequisite block `{key}`")
+        blocks += diff_blocks(shared[key]["body"])
+    blocks += diff_blocks(candidate["body"])
+    if not blocks:
+        raise ValueError("no retained diff block")
+    for block in blocks:
+        for path, patch in patch_files(block):
+            original = overrides[path] if path in overrides else context.read(path)
+            function = re.match(r"\w+", candidate["group"])
+            overrides[path] = apply_diff(original, patch, function[0] if function else None)
+    units = [path for path in overrides if path.startswith("src/") and path.endswith(".c")]
+    if not units and all(not block.strip() for block in blocks) and unit_hint:
+        units = [unit_hint]  # explicitly retained empty diff of the BASE form
+    if not units:
+        raise ValueError("no source unit in candidate diff")
+    return overrides, units
+
+
+def variants(tree, base, tip, report, changed):
+    """[H3] counts/forms, [H4] reconstruct/type-check, [H5] range whitespace.
+
+    Trigger on changed appendices or appendices cited by the report or its hard
+    log. Count grammar: explicit N measured/forms/variants/placements/reuse
+    mappings. Other prose arithmetic is reported as unchecked, never inferred.
+    """
+    paths = set(p for p in changed if re.fullmatch(r"docs/hard/[^/]+-variants\.md", p))
+    paths.update(re.findall(r"docs/hard/[\w.-]+-variants\.md", report))
+    logs = {}
+    cited_logs = set(re.findall(r"docs/hard/[\w.-]+\.md", report))
+    for path in set(p for p in set(changed) | cited_logs if p.startswith("docs/hard/") and p.endswith(".md") and not p.endswith("-variants.md")):
+        text = git(tree, "show", f"{tip}:{path}")
+        for name in re.findall(r"[\w.-]+-variants\.md", text):
+            appendix = str(PurePosixPath(path).parent / name)
+            paths.add(appendix)
+            logs[appendix] = (path, text)
+    out, notes = [], []
+    contexts = {}
+    for path in sorted(paths):
+        text = git(tree, "show", f"{tip}:{path}")
+        candidates, shared = sections(text)
+        if not candidates:
+            out.append(("H3", 1, f"{path}: no individual candidate sections; retain a ### section per measured form"))
+        default_base = re.search(r"\bBASE\s+`?([0-9a-f]{7,40})", text)
+        source_base = default_base[1] if default_base else base
+        documented_bases = list(dict.fromkeys([source_base, *re.findall(r"\bBASE\s+`?([0-9a-f]{7,40})", text)]))
+        hints = {}
+        for candidate in candidates:
+            for block in diff_blocks(candidate["body"]):
+                for unit, _ in patch_files(block):
+                    if unit.startswith("src/") and unit.endswith(".c"):
+                        hints.setdefault(candidate["group"], set()).add(unit)
+        log_path, log = logs.get(path, (path.replace("-variants.md", ".md"), None))
+        if log is None:
+            try:
+                log = git(tree, "show", f"{tip}:{log_path}")
+            except ValueError:
+                log = ""
+        counts = {}
+        seen = set()
+        for candidate in candidates:
+            group = candidate["group"].split()[0]
+            counts[group] = counts.get(group, 0) + 1
+            body = "\n".join(candidate["body"])
+            identity = (candidate["group"], candidate["id"])
+            if identity in seen:
+                out.append(("H3", 1, f"{path}:{candidate['line']}: duplicate form `{candidate['id']}` in `{candidate['group']}`"))
+            seen.add(identity)
+            if not re.search(r"(?:\b\d+\s*/\s*\d+|\bMATCH\b|\b\d+ differing lines)\b", body):
+                out.append(("H3", 1, f"{path}:{candidate['line']}: `{candidate['id']}` has no individual measured figure"))
+            try:
+                # A section may explicitly select a later reconstruction BASE.
+                explicit = re.search(r"(?im)^Compile BASE:\s*`?([0-9a-f]{7,40})", body)
+                errors_by_base = []
+                for compile_base in [explicit[1]] if explicit else documented_bases:
+                    ctx = contexts.setdefault(compile_base, Context(tree, compile_base))
+                    try:
+                        units_hint = hints.get(candidate["group"], set())
+                        unit_hint = next(iter(units_hint)) if len(units_hint) == 1 else None
+                        overrides, units = variant_source(ctx, candidate, shared, unit_hint)
+                        for unit in units:
+                            status, diagnostic = ctx.compile(unit, overrides)
+                            if status:
+                                errors = [line for line in diagnostic.splitlines() if "error:" in line]
+                                raise ValueError("32-bit GNU syntax/type check: " + "; ".join(errors[:3] or diagnostic.splitlines()[:1]))
+                        break
+                    except ValueError as error:
+                        errors_by_base.append(f"BASE {compile_base[:10]}: {error}")
+                else:
+                    raise ValueError("; ".join(errors_by_base))
+            except (ValueError, OSError, subprocess.TimeoutExpired) as error:
+                out.append(("H4", 1, f"{path}:{candidate['line']}: `{candidate['id']}` cannot be reconstructed: {error}"))
+        for number, line in enumerate(log.splitlines(), 1):
+            if not line.startswith("|"):
+                continue
+            cells = re.split(r"(?<!\\)\|", line)[1:-1]
+            if len(cells) < 4 or not (name := re.search(r"`(\w+)`", cells[0])):
+                continue
+            function, attempt = name[1], cells[3]
+            if re.match(r"\s*(?:Not attempted|Read only)", attempt, re.I):
+                continue
+            measured = re.search(r"\b(\d+)\s+measured\b", attempt, re.I)
+            subset = re.search(r"\b(\d+)\s+(?:forms|variants|placements|(?:\w+/)*\w+ reuse mappings)\b", attempt, re.I)
+            got = counts.get(function, 0)
+            # A link to a subgroup (e.g. remeasured) scopes its count exactly.
+            anchor = re.search(r"-variants\.md#([\w-]+)", attempt)
+            if anchor:
+                scoped = [c for c in candidates if re.sub(r"[^\w -]", "", c["group"]).lower().replace(" ", "-") == anchor[1]]
+                if scoped:
+                    got = len(scoped)
+                else:
+                    out.append(("H3", 1, f"{log_path}:{number}: `{function}` cites missing appendix section #{anchor[1]}"))
+            reduction = re.search(rf"(?im)^Variant count:\s*`?{re.escape(function)}`?\s*=\s*(\d+)\s+\(reduced from \d+;[^\n]+\)", report)
+            want = int(reduction[1]) if reduction else int(measured[1]) if measured else int(subset[1]) if subset else None
+            exact = bool(reduction or measured)
+            if (want is not None and (got != want if exact else got < want)) or (want is None and not got):
+                out.append(("H3", 1, f"{log_path}:{number}: `{function}` counts {want if want is not None else 'measured'} forms; "
+                            f"{path} retains {got} sections; retain every form or explicitly reduce its count and carry the missing evidence"))
+            elif want is None:
+                notes.append(("H3", 1, f"{log_path}:{number}: `{function}` has no explicit measured-form count; prose arithmetic is unchecked"))
+        run = subprocess.run(["git", "diff", "--check", base, tip, "--", path, log_path],
+                             cwd=tree, capture_output=True, text=True, timeout=60)
+        if run.returncode:
+            out.append(("H5", 1, f"range whitespace {base[:10]}..{tip[:10]}: {run.stdout.strip() or run.stderr.strip()}"))
+    return out, notes
+
+
 def pre_rename(tree, base, tip, lines, brief):
     """[H2] A required pre-rename check must name an ancestor of each [sym]."""
     match = re.search(r"(?:check before you rename|pre[- ]rename checks?).*?(?=\n\s*\n|\n- \*\*|\Z)", brief or "", re.I | re.S)
@@ -77,7 +367,7 @@ def pre_rename(tree, base, tip, lines, brief):
         return []
     block = match[0]
     commands = [name for name in ("fakematch", "namepreflight") if name in block
-                and not re.search(rf"{name}[^)]*where it fits", block)]
+                and not re.search(rf"{name}[^\n;()]{{0,30}}where it fits", block)]
     out = []
     for command in commands:
         refs = evidence_revisions(tree, lines, command)
@@ -140,8 +430,11 @@ def item_rows(tree, base, tip, brief, rows):
         _, pool, _, _ = retrypool.parse_pool(brief)
     except ValueError as error:
         return [("O12", 1, str(error))]
-    patch = git(tree, "diff", "--unified=0", base, tip, "--", "config/symbols*.txt")
-    pool |= set(re.findall(r"(?m)^\+\s*(\w+)\s*=\s*0x[0-9a-fA-F]+\s*;", patch))
+    specific = re.sub(r"(?m)^\*\*Obligation table[^\n]*", "", brief or "")
+    if re.search(r"(?im)^#{1,4}\s+(?:retry )?pool\b|(?:each|per) pool row", specific):
+        patch = git(tree, "diff", "--unified=0", base, tip, "--", "config/symbols*.txt")
+        pool |= {name for name, tail in re.findall(r"(?m)^\+\s*(\w+)\s*=\s*0x[0-9a-fA-F]+\s*;([^\n]*)", patch)
+                 if not re.match(r"(?:func|D|jtbl)_[0-9A-Fa-f]+$", name) and not re.search(r"\btype:func\b", tail)}
     expected = pool | edited_functions(tree, base, tip)
     out = []
     identities = {}

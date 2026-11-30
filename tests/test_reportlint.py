@@ -110,6 +110,95 @@ def test_audit_item_rows_requires_pending_pool_and_row_identity(tree):
     found = ra.item_rows(tree, base, tip, brief, rows)
     assert len(found) == 1 and "main:Second" in found[0][2]
 
+
+def variant_fixture(tree, *, prerequisite=False, count=1, figure=True, whitespace=False):
+    source = "typedef unsigned char u8;\nextern u8 Pool[];\nint Actor_test(void) {\n    return Pool[0];\n}\n"
+    base = audit_commit(tree, "src/main/a.c", source, "[tools] synthetic base")
+    diff = "--- BASE/src/main/a.c\n+++ form/src/main/a.c\n@@ -4 +4 @@\n-    return Pool[0];\n+    return ((RoomSlot *)Pool)[0].flags;\n"
+    appendix = f"BASE `{base}`\n\n## Actor_test\n\n### typed-slot\n\n"
+    if figure:
+        appendix += "Linked figure: 2/100, 20/24 B.\n\n"
+    if prerequisite:
+        appendix += "Prerequisite: `room-slot`\n\n"
+    appendix += f"```diff\n{diff}```\n"
+    if prerequisite:
+        appendix += "\n## Prerequisite edits\n\n**`room-slot`**\n\n```diff\n--- BASE/src/main/a.c\n+++ room-slot/src/main/a.c\n@@ -1 +1,2 @@\n typedef unsigned char u8;\n+typedef struct { u8 flags; u8 kind; } RoomSlot;\n```\n"
+    if whitespace:
+        appendix += "Trailing spaces here.  \n"
+    audit_commit(tree, "docs/hard/hard-m7-case-variants.md", appendix, "[docs] forms")
+    tip = audit_commit(tree, "docs/hard/hard-m7-case.md",
+                       f"| Function | BASE | Cause | Variants |\n|---|---|---|---|\n| `Actor_test` | 0/0 | synthetic | {count} measured |\n", "[docs] log")
+    return base, tip
+
+
+def test_audit_variants_rejects_rooms_slot_without_definition(tree):
+    base, tip = variant_fixture(tree)
+    found, _ = ra.variants(tree, base, tip, "", ["docs/hard/hard-m7-case-variants.md"])
+    assert any(rule == "H4" and "RoomSlot" in message for rule, _, message in found)
+
+
+def test_audit_variants_accepts_shared_prerequisite(tree):
+    base, tip = variant_fixture(tree, prerequisite=True)
+    assert ra.variants(tree, base, tip, "", ["docs/hard/hard-m7-case-variants.md"]) == ([], [])
+
+
+def test_audit_variants_rejects_missing_forms_figures_and_committed_whitespace(tree):
+    base, tip = variant_fixture(tree, prerequisite=True, count=2, figure=False, whitespace=True)
+    found, _ = ra.variants(tree, base, tip, "", ["docs/hard/hard-m7-case-variants.md"])
+    assert {rule for rule, _, _ in found} == {"H3", "H5"}
+    assert not git(tree, "diff", "--check")  # plain working-tree check misses it
+
+
+def test_audit_variants_accepts_explicit_reduced_count(tree):
+    base, tip = variant_fixture(tree, prerequisite=True, count=2)
+    found, _ = ra.variants(tree, base, tip, "Variant count: Actor_test = 1 (reduced from 2; form second carried: source lost)",
+                           ["docs/hard/hard-m7-case-variants.md"])
+    assert not found
+
+
+@pytest.mark.parametrize("replacement", ["((RoomSlot *)Pool)[0].missing", "Unretained_global"])
+def test_audit_variants_rejects_unresolved_field_or_global(tree, replacement):
+    base, tip = variant_fixture(tree, prerequisite=True)
+    p = tree / "docs/hard/hard-m7-case-variants.md"
+    text = p.read_text().replace("((RoomSlot *)Pool)[0].flags", replacement)
+    tip = audit_commit(tree, str(p.relative_to(tree)), text, "[docs] broken prerequisite use")
+    found, _ = ra.variants(tree, base, tip, "", [str(p.relative_to(tree))])
+    assert any(rule == "H4" and ("missing" in message or "Unretained_global" in message) for rule, _, message in found)
+
+
+def test_audit_per_commit_keeps_isolated_clause_before_combined_statement(tree):
+    base = git(tree, "rev-parse", "HEAD")
+    first = audit_commit(tree, "src/main/a.c", "int One;\n", "[sym] one")
+    tip = audit_commit(tree, "src/main/b.c", "int Two;\n", "[sym] two")
+    lines = [f"Per-commit make check: {first} checked alone (byte-identical). {tip} checked together on the combined tree (byte-identical)."]
+    found = ra.per_commit(tree, base, tip, lines, "make check per commit")
+    assert len(found) == 1 and tip in found[0][2]
+
+
+def test_audit_pre_rename_optional_namepreflight_does_not_waive_fakematch(tree):
+    base = git(tree, "rev-parse", "HEAD")
+    tip = audit_commit(tree, "src/main/a.c", "int Name;\n", "[sym] rename")
+    brief = "Check before you rename: tools/fakematch.py before the rename commit (tools/namepreflight.py where it fits)."
+    found = ra.pre_rename(tree, base, tip, [], brief)
+    assert len(found) == 1 and "fakematch" in found[0][2]
+
+
+def test_audit_legacy_base_and_tested_activates_individual_obligations(tree):
+    base = git(tree, "rev-parse", "HEAD")
+    tip = audit_commit(tree, "src/main/a.c", "int Named(void) { return 0; }\n", "[sym] rename")
+    text = f"BASE = `{base}`\n## Obligation table\n| Obligation | Evidence | Result |\n|---|---|---|\n| Edited bodies | shared | PASS |\nTested: {tip} (make check)\nSTATUS: DONE\n"
+    assert ra.legacy_bounds(tree, text, tip) == (base, tip)
+    found = rp.lint_text(text, "one row per edited function", tree, revision=tip)
+    assert any(rule == "O12" and "main:Named" in message for rule, _, message in found)
+
+
+def test_audit_context_reads_committed_headers_and_ignores_inactive_includes(tree):
+    audit_commit(tree, "include/layout.h", "typedef struct { int flags; } RoomSlot;\n", "[tools] header")
+    base = audit_commit(tree, "src/main/a.c", '#include "layout.h"\n#ifdef VERSION_PC\n#include <nonexistent.h>\n#endif\nRoomSlot slot;\nint Read(void) { return slot.flags; }\n', "[tools] source")
+    (tree / "include/layout.h").write_text("not valid C\n")
+    code, errors = ra.Context(tree, base).compile("src/main/a.c", {})
+    assert code == 0, errors
+
 BRIEF = """# Task m7-x
 **Time box:** 4 h. Keep going.
 Checks: `make check`, `make pc-check`, `git diff --check`, `.venv/bin/python tools/routelint.py --range BASE HEAD` (no finding left), `tools/branchclash.py` (CONFLICT -> revert).

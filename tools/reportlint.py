@@ -161,6 +161,7 @@ import evidence  # noqa: E402
 import namepreflight  # noqa: E402
 import recipelint  # noqa: E402
 import retrypool  # noqa: E402
+import reportaudit  # noqa: E402
 import tablesum  # noqa: E402
 from routelint import report_range  # noqa: E402
 
@@ -3087,13 +3088,6 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
     out += lane_ref_snapshots(lines, runs, in_fence)
     if tree and rbase and rtip:
         g_line = field[1] if field else next((i for i, x in enumerate(lines, 1) if re.search(r"review range", x, re.I)), 1)
-        import reportaudit
-        audit_lines = [diagnostic_cut(x) if not in_fence(i) else "" for i, x in enumerate(lines, 1)]
-        try:
-            out += reportaudit.per_commit(tree, rbase, rtip, audit_lines, brief)
-            out += reportaudit.pre_rename(tree, rbase, rtip, audit_lines, brief)
-        except (ValueError, subprocess.TimeoutExpired) as error:
-            out.append(("H1", g_line, f"commit evidence could not be checked: {error}"))
         found, unchecked = range_merges(tree, rbase, rtip, g_line, brief, infos)
         out += found + rename_outs(tree, rbase, rtip, g_line)
         notes += unchecked
@@ -3103,11 +3097,27 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
     # m7-retrotool9 r1 (retro 2026-11-27 #2): [O1]-[O9] the obligation table against the brief and the tree
     o_rows_, o_carried_ = obligation_rows(lines)
     named_tip = rtip or full or (tested[-1][1] if tested else None)
-    if tree and rbase and rtip:
+    audit_bounds = (rbase, rtip) if rbase and rtip else (
+        reportaudit.legacy_bounds(tree, text, named_tip) if tree and range_field(lines)[0] != "invalid" else None)
+    if tree and audit_bounds:
+        audit_base, audit_tip = audit_bounds
+        audit_lines = [diagnostic_cut(x) if not in_fence(i) else "" for i, x in enumerate(lines, 1)]
+        for rule, check in (
+            ("H1", lambda: reportaudit.per_commit(tree, audit_base, audit_tip, audit_lines, brief, runs.of("make check"))),
+            ("H2", lambda: reportaudit.pre_rename(tree, audit_base, audit_tip, audit_lines, brief)),
+            ("O12", lambda: reportaudit.item_rows(tree, audit_base, audit_tip, brief, o_rows_)),
+        ):
+            try:
+                out += check()
+            except (ValueError, OSError, subprocess.TimeoutExpired) as error:
+                out.append((rule, 1, f"evidence could not be checked: {error}"))
         try:
-            out += reportaudit.item_rows(tree, rbase, rtip, brief, o_rows_)
-        except (ValueError, subprocess.TimeoutExpired) as error:
-            out.append(("O12", 1, f"individual obligations could not be checked: {error}"))
+            audit_changed = reportaudit.git(tree, "diff", "--name-only", audit_base, audit_tip).splitlines()
+            found, unchecked = reportaudit.variants(tree, audit_base, audit_tip, text, audit_changed)
+            out += found
+            notes += unchecked
+        except (ValueError, OSError, subprocess.TimeoutExpired) as error:
+            out.append(("H4", 1, f"variant evidence could not be checked: {error}"))
     out += o_farm_rows(lines, brief, o_rows_, runs, named_tip)
     if brief is not None:
         out += o_rows(lines, brief)
