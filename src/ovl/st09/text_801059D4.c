@@ -1404,9 +1404,9 @@ void Stg_step_husband_scene_approach(StgRec *r) {
     }
 }
 
-extern u32 D_8011DF88[];
+extern u32 Stg_kind_actor_handlers[];
 typedef void StgU8Fn(u8 *);
-/* The per-frame wrapper of an actor slot whose group sits at +0x348 (the twin of st00 Stg_kind_actor_step with the state handler row D_8011DF88): remembers the
+/* The per-frame wrapper of an actor slot whose group sits at +0x348 (the twin of st00 Stg_kind_actor_step with the state handler row Stg_kind_actor_handlers): remembers the
  * animation (byte +0xAC into +0xAD), copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour word 0x4210 and a random halfword at +0x34A,
  * runs the handler, restarts the animation (func_800322A8) if it changed it or else steps it (func_80032488), runs func_8002C8CC with 0x30 and 0x200 with
  * record flag bit 2 and, with record flag bit 1 and group flag 4, copies the 8 bytes at +0x180 to +0x354 and starts the effect func_800341BC on them.
@@ -1421,7 +1421,7 @@ void Stg_kind_actor_step(ObjHdr *h) {
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     rec->f15E = 0x4210;
     STG_SET_BYTE_PAIR_HALF(rec->sub.f2, rec->sub.cnt, rand());
-    PS1_FN(StgU8Fn, D_8011DF88[rec->f08])((u8 *)rec);
+    PS1_FN(StgU8Fn, Stg_kind_actor_handlers[rec->f08])((u8 *)rec);
     s = (Stg09Tail *)((u8 *)rec + 0x348); /* PS1-layout */
     if (rec->fAD != *(u8 *)&rec->fAC) {
         func_800322A8((u8 *)rec, *(u8 *)&rec->fAC, 0);
@@ -1442,12 +1442,12 @@ void Chase_init(u8 *, u8, u32);
 s32 Sce_flag_test(u32);
 extern u8 D_8011DFAC[];
 
-/* Init state of a stage actor, run from the state table D_8011DF88. Reads its kind descriptor
+/* Init state of a stage actor, run from the state table Stg_kind_actor_handlers. Reads its kind descriptor
  * (D_80098844[f02]: byte 0xF effect, byte 8 hit points) and moves pos.w to +0x37C as a scene flag.
  * Writes motion, effect (+0x35C, +0x36C), hit points f6E/fB0/fB2, f78, f15E; calls func_8002F9C4,
  * Chase_init, func_80048E6C, func_800322A8. Kind 1 with its flag clear hides (f00 mask 0x02 cleared). */
 void Stg_kind_actor_init(u8 *obj) {
-    StgRec *actor = (StgRec *)obj; /* the state table D_8011DF88 calls it with a byte pointer */
+    StgRec *actor = (StgRec *)obj; /* the state table Stg_kind_actor_handlers calls it with a byte pointer */
     s32 hit_points;
     Stg09Obj *effect;
 
@@ -1513,7 +1513,7 @@ extern u32 D_8011DF94[];
 s32 Stg_slot_hit_reaction(StgRec *);
 s32 Stg_react_pick_weighted(StgRec *arg0);
 
-/* Mode slot 1 of the kind actor (st09 D_8011DF88; slot 0 Stg_kind_actor_init): the per-frame update. Group flag 0x20 sets or clears
+/* Mode slot 1 of the kind actor (st09 Stg_kind_actor_handlers; slot 0 Stg_kind_actor_init): the per-frame update. Group flag 0x20 sets or clears
  * flag 0x10 from func_8003648C on +0x36C, flag 2 runs Stg_slot_hit_reaction, then the f09 state D_8011DF94[f09] runs; when it is done
  * (flag 1) states 4 and 5 go back to 3, state 3 goes to 2 with flag 0x10, and any other to Stg_react_pick_weighted. With flag 0x80 the
  * countdown at +0x37E ends it: an effect (kind 5), the record freed, sound 0xA1. */
