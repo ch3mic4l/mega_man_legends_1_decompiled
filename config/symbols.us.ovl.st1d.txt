@@ -317,3 +317,4 @@ Subcity_child_step_saved_fixed_position = 0x8011A6A0;
 Subcity_branch_heading_offsets = 0x80114BFC;
 Subcity_turn_choice_weights = 0x80114C70;
 Subcity_link_step_saved_position = 0x8011A6B0;
+Subcity_link_step_saved_fixed_position = 0x8011A6B8;

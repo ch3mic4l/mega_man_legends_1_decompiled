@@ -760,7 +760,7 @@ call_a0:
 extern u32 Subcity_actor_with_children_handlers[];
 extern s16 D_80114CA0[];
 extern StgPos Subcity_link_step_saved_position;
-extern StgPos32 D_8011A6B8;
+extern StgPos32 Subcity_link_step_saved_fixed_position;
 void Stg_obj_links_update(ObjHdr *h);
 
 void Memory_copy_words(s32 *src, s32 *dst, s32 count);
@@ -808,7 +808,7 @@ void Stg_actor_with_children_frame(ObjHdr *h) {
                 i = 0;
                 do {
                     Subcity_link_step_saved_position = ((StgMove *)rec)->pos;
-                    D_8011A6B8 = ((StgMove *)rec)->fix;
+                    Subcity_link_step_saved_fixed_position = ((StgMove *)rec)->fix;
                     ang = rec->f56;
                     rec->f56 = (*(u16 *)(grp + 0x46) + ang) & 0xFFF; /* PS1-layout */
                     func_8002FEA4((u8 *)rec, D_80114CA0[i], -0x8A0, 0);
@@ -817,7 +817,7 @@ void Stg_actor_with_children_frame(ObjHdr *h) {
                     *(u16 *)(PS1_P(u8, *(u32 *)(grp + 0x50 + i * 4)) + 0x20) = rec->pos.z; /* PS1-layout */
                     i++;
                     ((StgMove *)rec)->pos = Subcity_link_step_saved_position;
-                    ((StgMove *)rec)->fix = D_8011A6B8;
+                    ((StgMove *)rec)->fix = Subcity_link_step_saved_fixed_position;
                     rec->f56 = ang;
                 } while (i < 2);
             }
