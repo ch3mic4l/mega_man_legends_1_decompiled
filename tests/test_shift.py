@@ -1831,7 +1831,7 @@ def test_check_reads_the_committed_list_without_ack(tmp_path, capsys):
 # the Makefile targets (make -n: nothing runs)
 
 def make_n(*args):
-    return subprocess.run(["make", "-n", *args], cwd=ROOT, capture_output=True, text=True)
+    return subprocess.run(["make", "--no-print-directory", "-n", *args], cwd=ROOT, capture_output=True, text=True)
 
 
 def test_make_shift_defaults_to_a_seed_in_its_own_tree():
@@ -1875,7 +1875,7 @@ def run_shift_check(**cmds):
     'ran <step>' and succeeds. Returns the completed process; the steps that ran are the 'ran ...' lines of its stdout."""
     names = {"check": "SHIFT_CHECK_CMD", "disc": "SHIFT_DISC_CMD", "smoke": "SHIFT_SMOKE_CMD"}
     args = [f"{names[k]}={cmds.get(k, f'echo ran {k}')}" for k in names]
-    return subprocess.run(["make", "-o", "shift", "shift-check", "SEED=4", *args], cwd=ROOT, capture_output=True, text=True)
+    return subprocess.run(["make", "--no-print-directory", "-o", "shift", "shift-check", "SEED=4", *args], cwd=ROOT, capture_output=True, text=True)
 
 
 def ran(r):
@@ -3112,7 +3112,7 @@ def test_make_nonmatching_refuses_a_section_mode_and_seed_with_pads():
 def run_nonmatching_check(**cmds):
     names = {"check": "NONMATCHING_CHECK_CMD", "disc": "NONMATCHING_DISC_CMD", "smoke": "NONMATCHING_SMOKE_CMD"}
     args = [f"{names[k]}={cmds.get(k, f'echo ran {k}')}" for k in names]
-    return subprocess.run(["make", "-o", "nonmatching", "nonmatching-check", *args], cwd=ROOT, capture_output=True, text=True)
+    return subprocess.run(["make", "--no-print-directory", "-o", "nonmatching", "nonmatching-check", *args], cwd=ROOT, capture_output=True, text=True)
 
 
 def test_make_nonmatching_check_runs_the_three_steps_of_shift_check_in_order():
@@ -3142,3 +3142,20 @@ def test_make_nonmatching_check_has_the_exit_conventions_and_summary_line_of_shi
 def test_make_default_targets_do_not_mention_the_non_matching_tree():
     for target in ("all", "check", "disc"):
         assert "nonmatching" not in make_n(target).stdout
+
+
+@pytest.mark.parametrize("helper,target,summary", [
+    ("make_n", "shift", None),
+    ("run_shift_check", None, "make shift-check: seed 4 (object mode): PASS (count assertion, disc, smoke)"),
+    ("run_nonmatching_check", None, "make nonmatching-check: non-matching: PASS (count assertion, disc, smoke)"),
+])
+def test_make_helpers_suppress_directory_chatter_under_nested_make(monkeypatch, helper, target, summary):
+    monkeypatch.setenv("MAKELEVEL", "1")
+    monkeypatch.delenv("MAKEFLAGS", raising=False)
+    result = globals()[helper](*([target] if target else []))
+    assert result.returncode == 0
+    assert "Entering directory" not in result.stdout
+    assert "Leaving directory" not in result.stdout
+    if summary:
+        assert ran(result) == ["ran check", "ran disc", "ran smoke"]
+        assert result.stdout.splitlines()[-1] == summary
