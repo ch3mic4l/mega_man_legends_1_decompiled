@@ -413,3 +413,23 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st1d 0x80114C58` | `Subcity_forward_hop_steps` (was `D_80114C58`) | data | `Stg_actor_hops_forward`, `src/ovl/st1d/text_80105FB0.c:439`, installs the step table for the forward hop at speed 0x10. |
 | `st1d 0x80114CA0` | `Subcity_linked_child_forward_offsets` (was `D_80114CA0`) | data | `Stg_actor_with_children_frame`, `src/ovl/st1d/text_80105FB0.c:814`, passes the indexed forward distance to func_8002FEA4 in the rotated frame (src/main/game_8002D004.c:1560). |
 | `st1d 0x80114D70` | `Subcity_timed_effect_point_offsets` (was `D_80114D70`) | data | `St1d_step_countdown_point_fx`, `src/ovl/st1d/text_8010A570.c:599`, selects the actor point and copies its stored position offset. |
+
+#### Proposals held in m7-namepass10 r1
+
+| Address | Proposed data name | Reader and reason held |
+|---|---|---|
+| D_80114ED0 | Subcity_alt_reaction_states | Stg_actor_reaction_step_alt at src/ovl/st1d/text_8010F180.c:140. same address spelling in st0a (cross-overlay proposal). |
+| D_80114F08 | St1d_enemy_shot_handlers | St1d_dispatch_enemy_shot at src/ovl/st1d/text_8010F180.c:466. same address spelling in st03 (cross-overlay proposal). |
+| D_801140A4 | Subcity_pool_20_handler_rows | Stg_install_object_tables at src/ovl/st1d/text.c:22. same address spelling in st08 (cross-overlay proposal). |
+| D_80114244 | Subcity_pool_40_handler_rows | Stg_install_object_tables at src/ovl/st1d/text.c:23. same address spelling in st08 (cross-overlay proposal). |
+| D_80114394 | Subcity_pool_E0_handlers | Stg_install_object_tables at src/ovl/st1d/text.c:27. same address spelling in st08 (cross-overlay proposal). |
+| D_80114A94 | Subcity_path_link_wait_states | Stg_path_step_population_gate at src/ovl/st1d/text.c:416. same address spelling in st10 (cross-overlay proposal). |
+| D_80114A80 | Subcity_path_animation_handlers | Stg_dispatch_f0B_handler at src/ovl/st1d/text.c:432. same address spelling in st10 (cross-overlay proposal). |
+| D_80114BA0 | Subcity_linked_actor_states | Stg_obj_links_update at src/ovl/st1d/text.c:1482. same address spelling in st03 (cross-overlay proposal). |
+| D_80114F30 | Subcity_watch_script_rows | Stg_watch_init at src/ovl/st1d/text_801108AC.c:36. same address spelling in st03 (cross-overlay proposal). |
+| D_80113FC0 | Subcity_child_spawn_rows | Stg_init_actor_with_children at src/ovl/st1d/text_80105FB0.c:889. fake preflight: src/ovl/st1d/text_80105FB0.c:918: Stg_init_actor_with_children: [D17 fakematch-marker] FAKEMATCH(ps1-split) uses unregistered alias STG_SET_HALF_PAIR for PS1_SET_HALF_PAIR: `STG_SET_HALF_PAIR` -- to clear: name an allowed class in the marker (`tools/devicelint.py --rules` D17; docs/lane-rules-promotion.md, "FAKEMATCH"); a UB class keeps the function FUNCTIONAL; a ps1-split body calls only its split macros. |
+| D_8011A6CC | Subcity_watch_previous_pool_20_mask | Stg_watch_update at src/ovl/st1d/text_801108AC.c:106. same address spelling in st00 (cross-overlay proposal). |
+| D_8011A6C8 | Subcity_watch_previous_pool_40_mask | Stg_watch_update at src/ovl/st1d/text_801108AC.c:115. extent preflight: LINT src/ovl/st1d/text_801108AC.c: line 115: `if (STG_EDGE(D_80098B20[0], Subcity_watch_previous_pool_40_mask, code[0]) != 0) {` offsets a byte view of a record (`code[CONST]`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer. |
+| D_8011A6D0 | Subcity_watch_previous_pool_60_mask | Stg_watch_update at src/ovl/st1d/text_801108AC.c:124. extent preflight: LINT src/ovl/st1d/text_801108AC.c: line 124: `if (STG_EDGE(D_800987CC, Subcity_watch_previous_pool_60_mask, code[0]) != 0) {` offsets a byte view of a record (`code[CONST]`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer. |
+| D_8011A6D4 | Subcity_watch_previous_pool_E0_mask | Stg_watch_update at src/ovl/st1d/text_801108AC.c:133. extent preflight: LINT src/ovl/st1d/text_801108AC.c: line 133: `if (STG_EDGE(D_800989CC, Subcity_watch_previous_pool_E0_mask, code[0]) != 0) {` offsets a byte view of a record (`code[CONST]`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer. |
+| D_80114C64 | Subcity_short_forward_hop_steps | Stg_actor_hops_forward at src/ovl/st1d/text_80105FB0.c:432. same address spelling in st14 (cross-overlay proposal). |

@@ -433,3 +433,20 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st1b 0x80113CAC` | `Flutter_tile_scripts` (was `D_80113CAC`) | data | `Stg_tile_script_step`, `src/ovl/st1b/text_8010A528.c:718`, selects a script of duration and tile index byte pairs. |
 | `st1b 0x80113CFC` | `Flutter_tile_script_pair_indices` (was `D_80113CFC`) | data | `Stg_tile_script_step`, `src/ovl/st1b/text_8010A528.c:720`, selects the node pair for the replacement UV row. |
 | `st1b 0x80113BFC` | `Flutter_tile_script_uv_rows` (was `D_80113BFC`) | data | `Stg_tile_script_step`, `src/ovl/st1b/text_8010A528.c:735`, copies the UV bytes indexed by the current tile into the node pair. |
+
+#### Proposals held in m7-namepass10 r1
+
+| Address | Proposed data name | Reader and reason held |
+|---|---|---|
+| D_8010C7B8 | Flutter_pool_60_handlers | Stg_install_object_tables at src/ovl/st1b/text.c:251. same address spelling in st0c, st0d (cross-overlay proposal). |
+| D_8010C884 | Flutter_pool_E0_handlers | Stg_install_object_tables at src/ovl/st1b/text.c:254. same address spelling in st04 (cross-overlay proposal). |
+| D_8010E4B4 | Flutter_near_actor_handlers | Stg_near_actor_run at src/ovl/st1b/text_801022D4.c:118. same address spelling in st0d (cross-overlay proposal). |
+| D_8010E4C0 | Flutter_near_actor_mode_handlers | Stg_near_actor_step at src/ovl/st1b/text_801022D4.c:208. same address spelling in st0d (cross-overlay proposal). |
+| D_8010E700 | Flutter_actor_slot_handlers | Stg_actor_slot_run at src/ovl/st1b/text_801022D4.c:1667. same address spelling in st0d (cross-overlay proposal). |
+| D_80113EA4 | Flutter_slot5_pair_10_cue_cursor | Stg_trigger_slot5_vertex_scripts at src/ovl/st1b/text_801079C0.c:583. same address spelling in st10 (cross-overlay proposal). |
+| D_80113EB0 | Flutter_slot6_pair_10_elapsed_ticks | Stg_step_slot6_vertex_scripts at src/ovl/st1b/text_801079C0.c:931. same address spelling in st10 (cross-overlay proposal). |
+| D_80113EB4 | Flutter_slot6_pair_12_script_cursor | Stg_step_slot6_vertex_scripts at src/ovl/st1b/text_801079C0.c:941. same address spelling in st10 (cross-overlay proposal). |
+| D_80113E84 | Flutter_walker_talk_camera_target | Stg_walker_wait_select at src/ovl/st1b/text_801079C0.c:421. same address spelling in st10 (cross-overlay proposal). |
+| D_8010D8C0 | Flutter_scene_07_area_00_spawns | St1b_spawn_list_set_FF_D12C_0 at src/ovl/st1b/text.c:430. same address spelling in st0c (cross-overlay proposal). |
+| D_8010D8E0 | Flutter_scene_07_area_01_spawns | St1b_spawn_list_set_FF_D12C_1 at src/ovl/st1b/text.c:438. same address spelling in st0c (cross-overlay proposal). |
+| D_8010D8F0 | Flutter_scene_09_area_01_spawns | St1b_spawn_list_set_FF_D174_1 at src/ovl/st1b/text.c:516. same address spelling in st0c (cross-overlay proposal). |

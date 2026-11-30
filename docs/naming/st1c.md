@@ -98,3 +98,12 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st1c 0x8010448A` | `Museum_relic_display_yaw` (was `D_8010448A`) | data | `Museum_step_relic_display`, `src/ovl/st1c/text.c:1890`, uses relic display yaw: rot.vy = D_8010448A[display->f0C * 4];. |
 | `st1c 0x80103644` | `Museum_pool_20_kind_4A_subhandlers` (was `D_80103644`) | data | `Stg_install_object_tables`, `src/ovl/st1c/text.c:38`, installs the pool 20 table; row at kind 4A, subkind 0, points to Stg_near_actor_run; Actor_step_pool_20 performs both lookups. |
 | `st1c 0x801044C4` | `Museum_relic_display_keys` (was `D_801044C4`) | data | `Museum_step_relic_display`, `src/ovl/st1c/text.c:1877`, passes the selected relic byte as the key for the stage object table lookup at src/main/game_8002D004.c:1393. |
+
+#### Proposals held in m7-namepass10 r1
+
+| Address | Proposed data name | Reader and reason held |
+|---|---|---|
+| D_80103C3C | Museum_entry_gallery_spawn_lists | Museum_setup_entry_gallery at src/ovl/st1c/text.c:115. same address spelling in st16 (cross-overlay proposal). |
+| D_80103C5C | Museum_upper_gallery_spawn_lists | Museum_setup_upper_gallery at src/ovl/st1c/text.c:134. same address spelling in st16 (cross-overlay proposal). |
+| D_801043A0 | Museum_wander_state_handlers | Stg_wander_run at src/ovl/st1c/text.c:813. same address spelling in st1e (cross-overlay proposal). |
+| D_8010440C | Museum_near_mode4_step_handlers | Stg_near_mode4_run at src/ovl/st1c/text.c:1044. same address spelling in st1e (cross-overlay proposal). |

@@ -208,3 +208,20 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st1e 0x80105C09` | `Ending_texture_pair6_durations` (was `D_80105C09`) | data | `Stg_texture_sequence_pair6`, `src/ovl/st1e/text_80102AFC.c:691`, compares elapsed ticks against the selected frame duration. |
 | `st1e 0x80105C1D` | `Ending_texture_pair7_durations` (was `D_80105C1D`) | data | `Stg_texture_sequence_pair7`, `src/ovl/st1e/text_80102AFC.c:721`, compares elapsed ticks against the selected frame duration. |
 | `st1e 0x80105C1C` | `Ending_texture_pair7_cells` (was `D_80105C1C`) | data | `Stg_texture_sequence_pair7`, `src/ovl/st1e/text_80102AFC.c:728`, computes the column and row of the selected cell on the six-column sheet. |
+
+#### Proposals held in m7-namepass10 r1
+
+| Address | Proposed data name | Reader and reason held |
+|---|---|---|
+| D_801043A0 | Ending_environment_blocks | Stg_entry_setup at src/ovl/st1e/text.c:97. same address spelling in st1c (cross-overlay proposal). |
+| D_8010440C | Ending_area_handler_rows | Stg_area_row_handler_run at src/ovl/st1e/text.c:117. same address spelling in st1c (cross-overlay proposal). |
+| D_80104A24 | Ending_actor_movement_modes | Stg_actor_run_step_and_animate at src/ovl/st1e/text.c:1116. same address spelling in st0f (cross-overlay proposal). |
+| D_801098E8 | Ending_slot5_pair_10_script_cursor | Stg_step_slot5_vertex_scripts at src/ovl/st1e/text.c:1241. unscoped consumer config/lint_baseline/extentlint.ovl.st1e.yaml. |
+| D_801098EC | Ending_slot5_pair_10_elapsed_ticks | Stg_step_slot5_vertex_scripts at src/ovl/st1e/text.c:1249. unscoped consumer config/lint_baseline/extentlint.ovl.st1e.yaml. |
+| D_801098F0 | Ending_slot5_pair_12_script_cursor | Stg_step_slot5_vertex_scripts at src/ovl/st1e/text.c:1259. unscoped consumer config/lint_baseline/extentlint.ovl.st1e.yaml. |
+| D_801098F4 | Ending_slot5_pair_12_elapsed_ticks | Stg_step_slot5_vertex_scripts at src/ovl/st1e/text.c:1267. unscoped consumer config/lint_baseline/extentlint.ovl.st1e.yaml. |
+| D_80104C54 | Ending_slot5_pair_10_scripts | Stg_trigger_slot5_vertex_scripts at src/ovl/st1e/text.c:1305. same address spelling in st0f (cross-overlay proposal). |
+| D_80109900 | Ending_slot6_pair_10_script_cursor | Stg_step_slot6_vertex_scripts at src/ovl/st1e/text.c:1520. unscoped consumer config/lint_baseline/extentlint.ovl.st1e.yaml. |
+| D_80109904 | Ending_slot6_pair_10_elapsed_ticks | Stg_step_slot6_vertex_scripts at src/ovl/st1e/text.c:1528. same address spelling in st11 (cross-overlay proposal). |
+| D_80109908 | Ending_slot6_pair_12_script_cursor | Stg_step_slot6_vertex_scripts at src/ovl/st1e/text.c:1538. unscoped consumer config/lint_baseline/extentlint.ovl.st1e.yaml. |
+| D_8010990C | Ending_slot6_pair_12_elapsed_ticks | Stg_step_slot6_vertex_scripts at src/ovl/st1e/text.c:1546. unscoped consumer config/lint_baseline/extentlint.ovl.st1e.yaml. |
