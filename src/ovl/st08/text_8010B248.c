@@ -1863,12 +1863,12 @@ void Stg_award_a_end(StgRec *r) {
     }
 }
 
-extern u32 D_80114178[];
+extern u32 Stg_award_a_mode_handlers[];
 
 /* Kind 0 of award object A (slot 0 of the kind table Stg_award_a_update runs by +3): runs the state by f09 (Stg_award_a_wait, _give, _turn).
- * Runs the state handler of a stage record: calls the function that the table D_80114178 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table Stg_award_a_mode_handlers holds at the record's byte f09 (offset 0x09), with the record as its argument. */
 void Stg_award_a_state_run(StgRec *obj) {
-    PS1_FN(StgFn, D_80114178[obj->f09])(obj);
+    PS1_FN(StgFn, Stg_award_a_mode_handlers[obj->f09])(obj);
 }
 
 #define W48(r) (*(s32 *)((u8 *)(r) + 0x48))
@@ -2171,16 +2171,16 @@ void Stg_award_a_burst_spawn(StgRec *r) {
     } while ((u32) (k & 0xFF) < 3U);
 }
 
-extern u32 D_801141A0[];
+extern u32 Stg_award_b_handlers[];
 
-/* func_80051B68(rec, 7, 0, 0); calls the handler D_801141A0[f08](rec). Copies 8 bytes from +0x38 to a local, lowers its halfword at byte 2 by 0x2D, calls func_800341BC(&local, 0x32, 0, 0x8000, f01, rec + 0x48, 0x04000000, 0, 0x80) and clears the word at +0x48. */
+/* func_80051B68(rec, 7, 0, 0); calls the handler Stg_award_b_handlers[f08](rec). Copies 8 bytes from +0x38 to a local, lowers its halfword at byte 2 by 0x2D, calls func_800341BC(&local, 0x32, 0, 0x8000, f01, rec + 0x48, 0x04000000, 0, 0x80) and clears the word at +0x48. */
 void Stg_award_b_update(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
 
     u8 buf[8];
 
     func_80051B68((u8 *)rec, 7, 0, 0U);
-    PS1_FN(StgFn, D_801141A0[rec->f08])(rec);
+    PS1_FN(StgFn, Stg_award_b_handlers[rec->f08])(rec);
     *(StgBytes8 *)buf = *(StgBytes8 *)((u8 *)rec + 0x38);
     *(u16 *)&buf[2] -= 0x2D;
     func_800341BC(buf, 0x32, 0, 0x8000, rec->f01, (u8 *)rec + 0x48, 0x04000000, 0, 0x80);
@@ -2315,13 +2315,13 @@ s32 Stg_award_b_ready(StgRec *r) {
     return 0;
 }
 
-extern u32 D_80114214[];
+extern u32 Stg_route_group_handlers[];
 
 /* The per-frame step of the record whose state table starts Stg_stage_slots_create: runs the handler by f08.
- * Runs the state handler of a stage record: calls the function that the table D_80114214 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table Stg_route_group_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void Stg_stage_slots_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80114214[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_route_group_handlers[obj->f08])(obj);
 }
 
 extern StgCountEnt D_801141BC[];
@@ -2420,7 +2420,7 @@ void Stg_group_release_members(StgRec *r) {
     Pool_defer_classE0_free((u8 *)r);
 }
 
-/* Slot 3 of the route group table D_80114214 returns without updating the record. */
+/* Slot 3 of the route group table Stg_route_group_handlers returns without updating the record. */
 void Stg_idle_route_group_3(StgRec *r) {}
 
 

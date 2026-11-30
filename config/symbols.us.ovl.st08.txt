@@ -316,3 +316,7 @@ Stg_event_object_handlers = 0x80114128;
 Stg_event_object_mode_handlers = 0x80114134;
 Stg_award_a_handlers = 0x80114160;
 Stg_award_a_subtype_handlers = 0x8011416C;
+Stg_award_a_mode_handlers = 0x80114178;
+Stg_award_b_handlers = 0x801141A0;
+Stg_route_group_handlers = 0x80114214;
+Stg_anim_handlers = 0x8011833C;

@@ -304,12 +304,12 @@ extern u32 Stg_award_a_subtype_handlers[];
 void Stg_award_a_update(StgRec *arg0);
 void Pool_defer_classE0_free(u8 *);
 void Stg_award_a_end(StgRec *arg0);
-extern u32 D_80114178[];
+extern u32 Stg_award_a_mode_handlers[];
 void Stg_award_a_state_run(StgRec *arg0);
-extern u32 D_801141A0[];
+extern u32 Stg_award_b_handlers[];
 void Stg_award_b_update(ObjHdr *h);
 void Stg_award_b_end(StgRec *arg0);
-extern u32 D_80114214[];
+extern u32 Stg_route_group_handlers[];
 void Stg_stage_slots_run(ObjHdr *arg0);
 extern StgCountEnt D_801141BC[];
 extern u32 D_80118548[];
@@ -861,13 +861,13 @@ void Stg_puff_particle_burst(StgRec *r) {
     func_80031988((u8 *)r);
 }
 
-extern u32 D_8011833C[];
+extern u32 Stg_anim_handlers[];
 
 /* The animation record's per-frame step: its state table holds Stg_anim_start (0) and Stg_anim_update (1).
- * Runs the state handler of a stage record: calls the function that the table D_8011833C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table Stg_anim_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void Stg_anim_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_8011833C[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_anim_handlers[obj->f08])(obj);
 }
 
 extern u8 D_800AD168[]; /* main's image-word table */
