@@ -2082,12 +2082,12 @@ void Stg_near_mode7_face_end(StgRec *obj) {
     obj->f56 = (obj->f56 + (s16)delta) & 0xFFF;
 }
 
-extern u32 D_8010A3E8[];
+extern u32 Stg_near_mode8_step_handlers[];
 
 /* Mode 8 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): the mode Stg_near_selected_mode_set picks for kind 0x49 when the player selects the actor.
- * Runs the state handler of a stage record: calls the function that the table D_8010A3E8 holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table Stg_near_mode8_step_handlers holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
 void Stg_near_mode8_run(StgRec *obj) {
-    PS1_FN(StgFn, D_8010A3E8[obj->sub.cnt])(obj);
+    PS1_FN(StgFn, Stg_near_mode8_step_handlers[obj->sub.cnt])(obj);
 }
 
 /* State 0 of near-actor mode 8 (kind 0x49 when selected): animation 8, saves heading and animation, starts the turn to face the player (request f0C).
@@ -2258,11 +2258,11 @@ u8 Stg_player_in_front_box(StgRec *obj, s32 ahead, s32 margin) {
     return 0;
 }
 
-extern u32 D_8010A3F4[];
+extern u32 Stg_actor_slot_handlers[];
 typedef void StgFnV1(StgRec *, s32);
 
 /* Copies pos, the four fix words and rot into the pos2, fix2 and rot2 copies, then calls the
- * function that D_8010A3F4 holds at index f03 with the record and fix.w. When mask 0x02 of f00 is
+ * function that Stg_actor_slot_handlers holds at index f03 with the record and fix.w. When mask 0x02 of f00 is
  * set, it then calls func_8002C8CC(record, 0xC, 0x200, 0).
  * Entry of the kind table D_8010944C: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
 void Stg_actor_slot_run(ObjHdr *h) {
@@ -2277,7 +2277,7 @@ void Stg_actor_slot_run(ObjHdr *h) {
     fixed_w = m->fix.w;
     m->fix2.w = fixed_w;
     m->rot2 = m->rot;
-    PS1_FN(StgFnV1, D_8010A3F4[obj->f03])(obj, fixed_w);
+    PS1_FN(StgFnV1, Stg_actor_slot_handlers[obj->f03])(obj, fixed_w);
     if (obj->f00 & 2) {
         func_8002C8CC((u8 *)obj, 0xC, 0x200, 0);
     }
