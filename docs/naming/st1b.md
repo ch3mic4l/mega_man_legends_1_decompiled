@@ -430,3 +430,6 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st1b 0x8010E7D0` | `Flutter_ground_height_jitter` (was `D_8010E7D0`) | data | `Stg_leash_obj_hover`, `src/ovl/st1b/text_80106F04.c:242`, loads one of eight offsets for the ground-height adjustment. |
 | `st1b 0x8010EA90` | `Flutter_route_segment_origins` (was `D_8010EA90`) | data | `Stg_route_point_event`, `src/ovl/st1b/text_8010A528.c:128`, measures the distance from this selected point to the point two entries ahead. |
 | `st1b 0x8010EAA0` | `Flutter_route_segment_targets` (was `D_8010EAA0`) | data | `Stg_route_curve_to_point`, `src/ovl/st1b/text_8010A528.c:189`, measures distance from the actor position to the selected target point. |
+| `st1b 0x80113CAC` | `Flutter_tile_scripts` (was `D_80113CAC`) | data | `Stg_tile_script_step`, `src/ovl/st1b/text_8010A528.c:718`, selects a script of duration and tile index byte pairs. |
+| `st1b 0x80113CFC` | `Flutter_tile_script_pair_indices` (was `D_80113CFC`) | data | `Stg_tile_script_step`, `src/ovl/st1b/text_8010A528.c:720`, selects the node pair for the replacement UV row. |
+| `st1b 0x80113BFC` | `Flutter_tile_script_uv_rows` (was `D_80113BFC`) | data | `Stg_tile_script_step`, `src/ovl/st1b/text_8010A528.c:735`, copies the UV bytes indexed by the current tile into the node pair. |

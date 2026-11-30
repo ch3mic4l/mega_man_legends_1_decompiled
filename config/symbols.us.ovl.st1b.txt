@@ -440,3 +440,6 @@ Flutter_static_scene_cues = 0x8010E764;
 Flutter_ground_height_jitter = 0x8010E7D0;
 Flutter_route_segment_origins = 0x8010EA90;
 Flutter_route_segment_targets = 0x8010EAA0;
+Flutter_tile_scripts = 0x80113CAC;
+Flutter_tile_script_pair_indices = 0x80113CFC;
+Flutter_tile_script_uv_rows = 0x80113BFC;

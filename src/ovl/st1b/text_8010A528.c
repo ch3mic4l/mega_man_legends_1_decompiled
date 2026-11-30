@@ -622,7 +622,7 @@ void Stg_variant_state_dispatch(ObjHdr *h) {
     PS1_FN(StgFn, handlers[obj->f08])(obj);
 }
 
-/* f20 = func_8003AC24(Flutter_tile_script_node_keys[f03]). If f20 == 0: func_800319F4(rec), return. f0C = 0 if f03 == 0, 3 if f03 == 2, else 1. f0D = 0; f0E = the byte at the address in D_80113CAC[f0C]; f08++. */
+/* f20 = func_8003AC24(Flutter_tile_script_node_keys[f03]). If f20 == 0: func_800319F4(rec), return. f0C = 0 if f03 == 0, 3 if f03 == 2, else 1. f0D = 0; f0E = the byte at the address in Flutter_tile_scripts[f0C]; f08++. */
 void Stg_tile_script_init(StgRec *obj) {
     s32 result;
     u8 *p;
@@ -641,7 +641,7 @@ void Stg_tile_script_init(StgRec *obj) {
         obj->f0C = 1;
     }
     obj->f0D = 0;
-    p = PS1_P(u8, D_80113CAC[obj->f0C]);
+    p = PS1_P(u8, Flutter_tile_scripts[obj->f0C]);
     obj->f0E = *p;
     obj->f08 = obj->f08 + 1;
 }
@@ -660,7 +660,7 @@ void func_80042314(u8 *);
 void Stg_tile_script_step(StgRec *arg0);
 void Stg_tile_event_post_request(void);
 
-/* pl = the player work (D_800B51B0). Switch on f09. 0: if func_80042238(pl) != 0: pl kind = 3, pl f09 = 0, pl f448 = 0x30, the word at +0x0C of pl = 0, f09++. 1 and 4: Stg_tile_script_step(obj); if f0D == 4: f09++. 2: Stg_tile_event_post_request(), f09++. 3: if D_80098A58 mask 0x08000000 is clear: f0C = 2, f0D = 0, f0E = the byte at the address in D_80113CAC[2], f09++. 5: func_80042314(pl); pl f00 |= 2; Sce_flag_clear(0x60D); f0C = 1, f0D = 0, f0E = the byte at the address in D_80113CAC[1]; f08 = 1. */
+/* pl = the player work (D_800B51B0). Switch on f09. 0: if func_80042238(pl) != 0: pl kind = 3, pl f09 = 0, pl f448 = 0x30, the word at +0x0C of pl = 0, f09++. 1 and 4: Stg_tile_script_step(obj); if f0D == 4: f09++. 2: Stg_tile_event_post_request(), f09++. 3: if D_80098A58 mask 0x08000000 is clear: f0C = 2, f0D = 0, f0E = the byte at the address in Flutter_tile_scripts[2], f09++. 5: func_80042314(pl); pl f00 |= 2; Sce_flag_clear(0x60D); f0C = 1, f0D = 0, f0E = the byte at the address in Flutter_tile_scripts[1]; f08 = 1. */
 void Stg_tile_script_event_run(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -682,7 +682,7 @@ void Stg_tile_script_event_run(StgRec *obj) {
         if (!(D_80098A58 & 0x08000000)) {
             obj->f0C = 2;
             obj->f0D = 0;
-            obj->f0E = *PS1_P(u8, D_80113CAC[obj->f0C]);
+            obj->f0E = *PS1_P(u8, Flutter_tile_scripts[obj->f0C]);
             obj->f09 += 1;
         }
         return;
@@ -699,7 +699,7 @@ void Stg_tile_script_event_run(StgRec *obj) {
         Sce_flag_clear(0x60DU);
         obj->f0C = 1;
         obj->f0D = 0;
-        obj->f0E = *PS1_P(u8, D_80113CAC[obj->f0C]);
+        obj->f0E = *PS1_P(u8, Flutter_tile_scripts[obj->f0C]);
         obj->f08 = 1;
         return;
     default:
@@ -707,39 +707,39 @@ void Stg_tile_script_event_run(StgRec *obj) {
     }
 }
 
-/* One tick of a tile script (byte pairs at D_80113CAC[f0C], pair f0D; f0E ticks left, reloaded from the script's first byte):
- * a pair whose first byte is 0 stops it, 0xFF loops it to the start. Copies the current tile's 8-byte UV row of D_80113BFC
- * into row 0 of pair D_80113CFC[f03] of node f20 (Stage_node_pair_read, Table_copy_row8, Table_set_row8). Mode 1 of D_80113CBC; also steps 1 and 4 of Stg_tile_script_event_run. */
+/* One tick of a tile script (byte pairs at Flutter_tile_scripts[f0C], pair f0D; f0E ticks left, reloaded from the script's first byte):
+ * a pair whose first byte is 0 stops it, 0xFF loops it to the start. Copies the current tile's 8-byte UV row of Flutter_tile_script_uv_rows
+ * into row 0 of pair Flutter_tile_script_pair_indices[f03] of node f20 (Stage_node_pair_read, Table_copy_row8, Table_set_row8). Mode 1 of D_80113CBC; also steps 1 and 4 of Stg_tile_script_event_run. */
 void Stg_tile_script_step(StgRec *rec) {
     u8 uvs[8];
     s32 pair_info[4];
     u8 *entry;
 
-    entry = PS1_P(u8, D_80113CAC[rec->f0C]) + rec->f0D * 2;
+    entry = PS1_P(u8, Flutter_tile_scripts[rec->f0C]) + rec->f0D * 2;
     if (*entry != 0) {
-        Stage_node_pair_read(pair_info, rec->f20, 0, D_80113CFC[rec->f03]);
+        Stage_node_pair_read(pair_info, rec->f20, 0, Flutter_tile_script_pair_indices[rec->f03]);
         rec->f0E = rec->f0E - 1;
         if ((s8)rec->f0E == 0) { /* narrow test: the plain u8 compare masks with andi, the original shifts left 24 */
             entry += 2;
             rec->f0D = (u8)rec->f0D + 1;
             if (*entry == 0xFF) {
                 rec->f0D = 0;
-                entry = PS1_P(u8, D_80113CAC[rec->f0C]);
+                entry = PS1_P(u8, Flutter_tile_scripts[rec->f0C]);
             } else if (*entry == 0) {
                 return;
             }
-            rec->f0E = *PS1_P(u8, D_80113CAC[rec->f0C]);
+            rec->f0E = *PS1_P(u8, Flutter_tile_scripts[rec->f0C]);
         }
         Table_copy_row8(uvs, pair_info[2], 0);
-        /* PS1-layout: entry walks the script's byte pairs (a go/stop/loop byte, then the tile index entry[1]) by 2; entry[1] (read as s8) is the row of D_80113BFC copied into uvs[0..7] */
-        uvs[0] = D_80113BFC[(s8)entry[1]][0];
-        uvs[1] = D_80113BFC[(s8)entry[1]][1];
-        uvs[2] = D_80113BFC[(s8)entry[1]][2];
-        uvs[3] = D_80113BFC[(s8)entry[1]][3];
-        uvs[4] = D_80113BFC[(s8)entry[1]][4];
-        uvs[5] = D_80113BFC[(s8)entry[1]][5];
-        uvs[6] = D_80113BFC[(s8)entry[1]][6];
-        uvs[7] = D_80113BFC[(s8)entry[1]][7];
+        /* PS1-layout: entry walks the script's byte pairs (a go/stop/loop byte, then the tile index entry[1]) by 2; entry[1] (read as s8) is the row of Flutter_tile_script_uv_rows copied into uvs[0..7] */
+        uvs[0] = Flutter_tile_script_uv_rows[(s8)entry[1]][0];
+        uvs[1] = Flutter_tile_script_uv_rows[(s8)entry[1]][1];
+        uvs[2] = Flutter_tile_script_uv_rows[(s8)entry[1]][2];
+        uvs[3] = Flutter_tile_script_uv_rows[(s8)entry[1]][3];
+        uvs[4] = Flutter_tile_script_uv_rows[(s8)entry[1]][4];
+        uvs[5] = Flutter_tile_script_uv_rows[(s8)entry[1]][5];
+        uvs[6] = Flutter_tile_script_uv_rows[(s8)entry[1]][6];
+        uvs[7] = Flutter_tile_script_uv_rows[(s8)entry[1]][7];
         Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)pair_info[2]), 0, (s32 *)uvs);
     }
 }
