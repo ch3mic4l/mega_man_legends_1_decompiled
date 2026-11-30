@@ -3497,7 +3497,7 @@ void Game_advance_pending_chapter(void) {
 
 typedef void RecFn(u8 *rec);
 extern s8 D_800C356C[];   /* nonzero: skip the stage hook below */
-extern u32 D_80088FA8[]; /* per stage: PS1 code address of a routine run while the record D_800C4C48 is idle */
+extern u32 Scene_idle_stage_hooks[]; /* per stage: PS1 code address of a routine run while the record D_800C4C48 is idle */
 extern u32 D_80089024[]; /* per record mode (byte +1 of D_800C4C48): PS1 code address of its handler */
 
 /* Game_play_state calls this before advancing play. An idle scene may
@@ -3508,7 +3508,7 @@ void Scene_step_transition(void) {
 
     if (scene[0] == 0) {
         if (D_800C356C[0] == 0) {
-            PS1_FN(ModeFn, D_80088FA8[Game_stage])();
+            PS1_FN(ModeFn, Scene_idle_stage_hooks[Game_stage])();
         }
         if (scene[0] == 0) {
             return;

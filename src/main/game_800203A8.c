@@ -186,7 +186,7 @@ void Debug_draw_text(void) {
 /* Format a value for the debug text writer. Collect digits and an optional
  * sign or prefix in reverse order, then write them with the requested padding.
  * The encoded base and prefix come from the internal formatter's conversion flags. */
-extern u8 D_80097C64[]; /* the digit characters */
+extern u8 Debug_digit_chars[]; /* the digit characters */
 
 s32 Debug_text_format_number(u32 flags, u32 value, u32 destination, s32 width) {
     u8 reverse_digits[32];
@@ -204,7 +204,7 @@ s32 Debug_text_format_number(u32 flags, u32 value, u32 destination, s32 width) {
     digit_count = 0;
     base = (flags & 0xF) + 1;
     do {
-        reverse_digits[digit_count++] = D_80097C64[value % base];
+        reverse_digits[digit_count++] = Debug_digit_chars[value % base];
         value = value / base;
     } while (value != 0);
     if (flags & 0xFF0) {

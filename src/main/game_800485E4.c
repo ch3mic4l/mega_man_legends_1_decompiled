@@ -231,11 +231,11 @@ void Scene_door_phase2(u8 *scene) {
     scene[0] = 0; /* PS1-layout */
 }
 
-extern u8 D_8008AA04[]; /* per stage number: the frame count that step 3 of the fade waits for */
+extern u8 Scene_door_fade_wait_frames[]; /* per stage number: the frame count that step 3 of the fade waits for */
 extern u16 D_800C0F96[]; /* a row of Game_work: set from the player's halfword +0x124 while the fade runs, cleared when it is over */
 
 /* Step 3 / 11 of Scene_door_phase1 (the record's byte +0xA is its own step; the word +0x10 is a frame counter that another routine counts up): clears D_800C0F96, then
- * step 0 reads the number of frames to wait from D_8008AA04 by the stage number into byte +0xB, sets 0x20 in the player's byte +0xBD and goes to step 1; step 1 copies
+ * step 0 reads the number of frames to wait from Scene_door_fade_wait_frames by the stage number into byte +0xB, sets 0x20 in the player's byte +0xBD and goes to step 1; step 1 copies
  * the player's halfword +0x124 to D_800C0F96 and finishes once the counter is 0x25 or more; steps 2 and 3 are the same with the wait taken from byte +0xB (step 2 sets
  * the +0xBD bit and goes on to 3, step 3 finishes once byte +0xB is below the counter). Finishing moves the record to the next step of Scene_door_phase1 and its step
  * +0xA on, clears D_800C0F96 again, and replaces the +0xBD bit 0x20 by 0x40. */
@@ -247,7 +247,7 @@ void Scene_door_wait_fade(u8 *rec) {
     D_800C0F96[0] = 0;
     switch (rec[0xA]) {  /* PS1-layout: the record's step +0xA */
     case 0:
-        rec[0xB] = D_8008AA04[Game_stage[0]];  /* PS1-layout */
+        rec[0xB] = Scene_door_fade_wait_frames[Game_stage[0]];  /* PS1-layout */
         ((PL_WORK *)D_800B51B0)->fBD |= 0x20;
         rec[0xA] = rec[0xA] + 1;  /* PS1-layout */
         /* fallthrough */
@@ -10286,14 +10286,14 @@ s32 Start_step_menu_screen(void) {
     return PS1_FN(StateStepFn, D_8008DBB0[*(s8 *)D_800A38F0])(D_800A38F0); /* PS1-layout: the first byte of the word */
 }
 
-extern u32 D_8008CB94[]; /* PS1 address of the text the START screen shows (read whole) */
+extern u32 Start_menu_text[]; /* PS1 address of the text the START screen shows (read whole) */
 
 /* Open the START menu from entry 0 of D_8008DBB0. Close old
  * message windows, open the menu text in slot 0 and start the opening
  * effect. Draw the status strip and select menu state 1. */
 s32 Start_open_menu_screen(u32 *state_word) {
     Moji_work_stop_all();
-    func_8005382C(0, D_8008CB94[0], -1);
+    func_8005382C(0, Start_menu_text[0], -1);
     Screen_fx_start(0, 0x20006);
     Start_status_strip_draw();
     *state_word = 1;
