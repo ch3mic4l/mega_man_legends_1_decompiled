@@ -48,6 +48,9 @@
 #define PC_CPU_LIGHT_PRIM_DECICYCLES 5150u       /* ... a primitive it lights: OuterProduct0, VectorNormal, NormalColorCol (515 cycles; fits 511 and 520) */
 #define PC_CPU_MASK_ZERO_DECICYCLES 126u         /* Stage_image_set_stp_bits: a zero halfword (12.6 cycles) */
 #define PC_CPU_MASK_SET_DECICYCLES 325u          /* ... a nonzero one, stored back (32.5 cycles; Clozer 4,026 / 4,166 in 187,922 cycles, Apple Market 2,440 / 5,752 in 219,422) */
+#define PC_CPU_POST_THREAD_DECICYCLES 130100u  /* trial T1 (m7-cdcharge1), with the set-up switch only: Redux's Sound_frame_step-to-loop-top work after
+                                                  * the threads, 13,241 cycles (median of 151 train passes 5600-5750; minimum 13,225), less the 231
+                                                  * the PC charges there already (DrawSync(0)) */
 
 void pc_cpu_time_enable(int on);   /* also clears the carried fraction */
 int pc_cpu_time_enabled(void);
