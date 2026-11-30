@@ -601,8 +601,10 @@ void Stg_finish_boat_shop_repair(StgRec *scene) {
     }
 }
 
-/* The first callback in D_8010CEEC leaves the stage record untouched. */
-void func_80101110(StgRec *rec) {}
+/* Row 0 of script 0 (cue header 0x00AA0000) in the Boat Shop entry scene table D_8010CEEC, which
+ * St0d_step_scene_callback_until_input installs and runs each frame: the scene's opening hold, changing
+ * nothing; St0d_cue_place_pair_and_set_entry is the next row. */
+void St0d_step_boat_shop_entry_cue_00_idle(StgRec *rec) {}
 
 
 /* When f10 is 0 - the f24 record gets pos (0xAE, -0x18A, -0x105), the 16.16 copy at +0x1C
@@ -632,11 +634,13 @@ void St0d_cue_place_pair_and_set_entry(StgRec *rec) {
     }
 }
 
-/* This D_8010CEEC callback takes the stage record and does no work. */
-void func_801011BC(StgRec *rec) {}
+/* Row 2 of script 0 (cue header 0x003C0200) in the Boat Shop entry scene table D_8010CEEC, after
+ * St0d_cue_place_pair_and_set_entry: a hold that changes nothing. */
+void St0d_step_boat_shop_entry_cue_02_idle(StgRec *rec) {}
 
-/* This D_8010CEEC callback takes the stage record and does no work. */
-void func_801011C4(StgRec *rec) {}
+/* Row 3 of script 0 (cue header 0x01680300) in D_8010CEEC, before St0d_cue_place_boat_shop_actor: a second hold,
+ * a separate function with the same empty body. */
+void St0d_step_boat_shop_entry_cue_03_idle(StgRec *rec) {}
 
 extern u8 D_8010C874;
 extern u8 D_8010C89C;
@@ -1015,8 +1019,10 @@ void St0d_step_boat_shop_lake_departure(StgRec *rec) {
     }
 }
 
-/* The first callback in D_8010D258 leaves the stage record untouched. */
-void func_80101BE0(StgRec *rec) {}
+/* Row 0 of script 0 (cue header 0x00960000) in D_8010D258, the cue table Stg_step_boat_shop_opening installs when
+ * f0B is 0 (scene flag 0x12 was clear and it set it: the first visit); a hold that changes nothing before
+ * St0d_cue_free_actors_and_load_3. */
+void St0d_step_boat_shop_first_visit_cue_00_idle(StgRec *rec) {}
 
 extern s32 D_8010CF74;
 

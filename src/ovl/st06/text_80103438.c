@@ -653,8 +653,8 @@ void St06_start_scene_place_player_and_spawn_4_a(StgHdlRec *h) {
     }
 }
 
-/* The message scene a cue table selects this empty callback.
- * D_801242C4 word 19, D_80124374 word 23. */
+/* Both message scene cue tables select this empty callback: cue 1 of scene 2 in D_801242C4 (message scene a, word 19)
+ * and cue 1 of scene 0xC in D_80124374 (message scene b, word 23). */
 void St06_step_shared_message_scene_cue_idle(StgHdlRec *unused) {}
 
 /* Cue 2 of scene 2 in D_801242C4 and of scene 0xC in D_80124374; the same function as St06_step_linked_actors_state_2_cue_b (identical asm). */

@@ -29,9 +29,10 @@ FORBIDDEN_EXTS = {
 ASM_EXTS = {".s"}
 ASM_ALLOWED_PREFIXES = ("tools/", "tests/")
 BINARY_ALLOWED_EXTS = set()  # nothing yet; add deliberately, never for game-derived files
-# Exact paths whose binary content is allowed (user 2026-11-28: the README banner, original fan art, not game data).
-# Path by path, never by extension: a blanket .jpg/.png allowance would let extracted textures through.
-BINARY_ALLOWED_PATHS = {"docs/images/banner.jpg"}
+# Exact paths whose binary content is allowed (user 2026-11-28: the README banner, original fan art, not game data;
+# user 2026-11-30: its full-size PNG master). Path by path, never by extension: a blanket .jpg/.png allowance would let
+# extracted textures through.
+BINARY_ALLOWED_PATHS = {"docs/images/banner.jpg", "docs/images/banner-full.png"}
 MAX_BYTES = 512 * 1024
 # Hand-written logs that only ever grow; still text-checked below, just allowed past MAX_BYTES.
 # docs/naming.md and docs/naming-log.md are split per unit since m7-namesplit1 (docs/naming/, docs/naming-log/): no exception, so a
@@ -39,7 +40,8 @@ MAX_BYTES = 512 * 1024
 # docs/claims.md keeps its 2 MiB while lane tips still hold the pre-archive table (m7-claimsarch1 moved its rows to the archive,
 # append-only, which grows); drop it once every open lane has merged the move
 MAX_BYTES_BY_PATH = {"docs/claims.md": 2 * 1024 * 1024, "docs/claims-archive.md": 4 * 1024 * 1024,
-                     "docs/pc-playthrough.md": 2 * 1024 * 1024}
+                     "docs/pc-playthrough.md": 2 * 1024 * 1024,
+                     "docs/images/banner-full.png": 3 * 1024 * 1024}  # the banner's PNG master (user 2026-11-30): 2.3 MiB
 # Historical blobs only (--pre-push, commits before the tip): the single naming files' allowance before m7-namesplit1
 # (329b255a2f removed `"docs/naming-log.md": 4 * 1024 * 1024, "docs/naming.md": 4 * 1024 * 1024`)
 HISTORICAL_MAX_BYTES_BY_PATH = {**MAX_BYTES_BY_PATH, "docs/naming.md": 4 * 1024 * 1024,

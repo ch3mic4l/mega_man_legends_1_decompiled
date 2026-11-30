@@ -95,7 +95,9 @@ bool test_identity()
 {
     const char *name = SDL_GetAppMetadataProperty(SDL_PROP_APP_METADATA_NAME_STRING);
     const char *id = SDL_GetAppMetadataProperty(SDL_PROP_APP_METADATA_IDENTIFIER_STRING);
-    if (name && id && !std::strcmp(name, "Mega Man Legends") && !std::strcmp(id, "Mega Man Legends"))
+    // The reverse-DNS id the desktop entry is named after (pc_desktop_entry), not the display name.
+    if (name && id && !std::strcmp(name, "Mega Man Legends") && !std::strcmp(id, "org.mml1.MegaManLegends") &&
+        !std::strcmp(id, PC_APP_ID))
         return true;
     std::fprintf(stderr, "pc-launcher-demo: app name \"%s\", id \"%s\"\n", name ? name : "", id ? id : "");
     return false;
@@ -134,6 +136,18 @@ bool test_banner_decode(const fs::path &png)
         return true;
     std::fprintf(stderr, "pc-launcher-demo: banner decode synthetic=%d embedded=%d rejected=%d: %s\n", synthetic, embedded,
                  rejected, SDL_GetError());
+    return false;
+}
+
+// A drawn banner spans the window width at the image's aspect ("banner WxH drawn DWxDH window WW").
+bool test_banner_width(const std::string &heading)
+{
+    int w = 0, h = 0, dw = 0, dh = 0, window = 0;
+    if (heading == "text" ||
+        (std::sscanf(heading.c_str(), "banner %dx%d drawn %dx%d window %d", &w, &h, &dw, &dh, &window) == 5 && w > 0 &&
+         dw == window && std::abs(dh - window * h / w) <= 1))
+        return true;
+    std::fprintf(stderr, "pc-launcher-demo: banner heading \"%s\" does not span the window width\n", heading.c_str());
     return false;
 }
 
@@ -180,6 +194,7 @@ int run_smoke(const fs::path &directory)
             !set_environment("MML_LAUNCHER_TEST_SAW_BAD", "") ||
             !set_environment("MML_LAUNCHER_TEST_DIALOG_RELEASED", "") ||
             !set_environment("MML_LAUNCHER_TEST_HEADING", "") ||
+            !set_environment("MML_LAUNCHER_TEST_OVERFLOW", "") ||
             !set_environment("MML_LAUNCHER_TEST_BANNER", !std::strcmp(test.banner, "png") ? banner_png.c_str()
                                                          : !std::strcmp(test.banner, "corrupt") ? banner_bad.c_str() : ""))
             return 1;
@@ -198,6 +213,14 @@ int run_smoke(const fs::path &directory)
         const std::string heading = SDL_getenv("MML_LAUNCHER_TEST_HEADING");
         if (heading.rfind(test.heading, 0) != 0) {
             std::fprintf(stderr, "pc-launcher-demo: %s banner=%s drew heading \"%s\"\n", test.script, test.banner, heading.c_str());
+            return 1;
+        }
+        if (!test_banner_width(heading))
+            return 1;
+        // The default 800x660 window shows every page under the full-width banner without scrolling.
+        const char *overflow = SDL_getenv("MML_LAUNCHER_TEST_OVERFLOW");
+        if (mode == "all-pages" && (!overflow || std::strcmp(overflow, "0"))) {
+            std::fprintf(stderr, "pc-launcher-demo: a page overflows the default window by %s px\n", overflow ? overflow : "?");
             return 1;
         }
         if (!test_identity())
