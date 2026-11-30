@@ -312,3 +312,7 @@ St08_idle_eighth_scale_actor_1 = 0x8010A8E8; // type:func
 St08_idle_fade_cue = 0x80102320; // type:func
 Stg_facing_actor_handlers = 0x80114024;
 Stg_tile_cube_handlers = 0x801140FC;
+Stg_event_object_handlers = 0x80114128;
+Stg_event_object_mode_handlers = 0x80114134;
+Stg_award_a_handlers = 0x80114160;
+Stg_award_a_subtype_handlers = 0x8011416C;

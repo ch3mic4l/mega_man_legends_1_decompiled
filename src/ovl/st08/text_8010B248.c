@@ -1232,16 +1232,16 @@ void Stg_idle_tile_cube_5(StgRec *r) {}
 /* Slot 6 of the tile cube table Stg_tile_cube_handlers returns without updating the record. */
 void Stg_idle_tile_cube_6(StgRec *r) {}
 
-extern u32 D_80114128[];
+extern u32 Stg_event_object_handlers[];
 
-/* Calls func_80051B68(rec, 7, 0, 0) and the handler D_80114128[f08](rec); copies 8 bytes from +0x38 to a local, lowers its halfword at byte 2 by 0x50, calls func_800341BC(&local, 0x64, 0, 0x8000, f01, rec + 0x48, 0x04000000, 0, 0x80) and clears the word at +0x48. */
+/* Calls func_80051B68(rec, 7, 0, 0) and the handler Stg_event_object_handlers[f08](rec); copies 8 bytes from +0x38 to a local, lowers its halfword at byte 2 by 0x50, calls func_800341BC(&local, 0x64, 0, 0x8000, f01, rec + 0x48, 0x04000000, 0, 0x80) and clears the word at +0x48. */
 void Stg_step_and_queue_near_entry(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
 
     u8 buf[8];
 
     func_80051B68((u8 *)rec, 7, 0, 0U);
-    PS1_FN(StgFn, D_80114128[rec->f08])(rec);
+    PS1_FN(StgFn, Stg_event_object_handlers[rec->f08])(rec);
     *(StgBytes8 *)buf = *(StgBytes8 *)((u8 *)rec + 0x38);
     *(u16 *)&buf[2] -= 0x50;
     func_800341BC(buf, 0x64, 0, 0x8000, rec->f01, (u8 *)rec + 0x48, 0x04000000, 0, 0x80);
@@ -1344,13 +1344,13 @@ void Stg_event_object_wait_trigger(StgRec *r) {
     }
 }
 
-extern u32 D_80114134[];
+extern u32 Stg_event_object_mode_handlers[];
 
 /* Slot 2 of the event object's state table, after Stg_event_object_init and Stg_event_object_wait_trigger: runs the
- * event kind's handler from D_80114134 by the record's f09 (0 and 1 Stg_message_event_step, 2 Stg_paid_heal_event_step,
+ * event kind's handler from Stg_event_object_mode_handlers by the record's f09 (0 and 1 Stg_message_event_step, 2 Stg_paid_heal_event_step,
  * 3 Stg_chance_event_step), with the record as its argument. */
 void Stg_event_object_run(StgRec *obj) {
-    PS1_FN(StgFn, D_80114134[obj->f09])(obj);
+    PS1_FN(StgFn, Stg_event_object_mode_handlers[obj->f09])(obj);
 }
 
 extern s32 D_8008CACC[];
@@ -1533,7 +1533,7 @@ void Stg_flags_220_advance(void);
  * Scene_add_fade_step(1); otherwise rand() & 1 picks an effect burst (sound 0xA4) or a message scene (sounds 0x13E/0x13F,
  * func_8005382C) ending in Scene_add_fade_step(0). It then releases the player; f0C mask 0x04 frees the record (Pool_defer_classE0_free).
  * Player f09 0xB or 0xC aborts it (Moji_work_stop_all).
- * Slot 3 of the event object's four-entry handler table D_80114134. */
+ * Slot 3 of the event object's four-entry handler table Stg_event_object_mode_handlers. */
 void Stg_chance_event_step(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *p;
@@ -1792,13 +1792,13 @@ void Stg_flag_681_set(u8 group, u8 idx) {
     }
 }
 
-extern u32 D_80114160[];
+extern u32 Stg_award_a_handlers[];
 
 /* The per-frame step of the record whose state table starts Stg_award_a_init: runs the handler by f08.
- * Runs the state handler of a stage record: calls the function that the table D_80114160 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table Stg_award_a_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void Stg_award_a_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80114160[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_award_a_handlers[obj->f08])(obj);
 }
 
 #define ORB ((St05Orb *)rec)
@@ -1832,13 +1832,13 @@ void Stg_award_a_init(StgRec *rec) {
     ORB->f08 = ORB->f08 + 1;
 }
 
-extern u32 D_8011416C[];
+extern u32 Stg_award_a_subtype_handlers[];
 
-/* Calls the handler D_8011416C[f03](rec). When f03 is not 2: func_80051B68(rec, 7, 0, 0); copies 8 bytes from +0x38 to a local, lowers its halfword at byte 2 by 0x2D, calls func_800341BC(&local, 0x28, 0, 0x8000, f01, rec + 0x48, 0x04000000, 0, 0x80) and clears the word at +0x48. */
+/* Calls the handler Stg_award_a_subtype_handlers[f03](rec). When f03 is not 2: func_80051B68(rec, 7, 0, 0); copies 8 bytes from +0x38 to a local, lowers its halfword at byte 2 by 0x2D, calls func_800341BC(&local, 0x28, 0, 0x8000, f01, rec + 0x48, 0x04000000, 0, 0x80) and clears the word at +0x48. */
 void Stg_award_a_update(StgRec *rec) {
     StgPos query_pos;
 
-    PS1_FN(StgFn, D_8011416C[rec->f03])(rec);
+    PS1_FN(StgFn, Stg_award_a_subtype_handlers[rec->f03])(rec);
     if (rec->f03 != 2) { /* f03 read again: the handler may change it (one cached read: 22 differing lines, 208 -> 212 B) */
         func_80051B68((u8 *)rec, 7, 0, 0U);
         /* PS1-layout: +0x48 */
