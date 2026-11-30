@@ -126,9 +126,6 @@ void pc_hook_cpu_threads(void) {
     pc_cpu_time_charge(PC_CPU_THREADS_PASS_DECICYCLES);
     pc_cpu_time_charge_n(rtpt - rtpt_seen, PC_CPU_RTPT_DECICYCLES);
     rtpt_seen = rtpt;
-    if (pc_cpu_setup_charge_enabled()) {
-        pc_cpu_time_charge(PC_CPU_POST_THREAD_DECICYCLES);   /* trial T1 (m7-cdcharge1): opt-in only */
-    }
 }
 
 /* libpcrt.a is linked by programs without the game; the hook is called only from game code, which defines Sound_queue_command (src/main/game_80017618.c), so the reference is weak:
