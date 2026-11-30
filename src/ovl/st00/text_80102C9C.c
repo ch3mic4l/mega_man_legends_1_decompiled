@@ -28,7 +28,7 @@
 #include "plwork.h"
 #include "stgreq_ids.h"
 #include "bearing.h"
-extern u32 D_8011D21C[], D_8011CA48[], D_8011CA10[], D_8011CA20[], D_8011CA28[], D_8011CA58[], D_8011CA70[], D_8011CA8C[], D_8011CAA0[], D_8011CAB8[], D_8011CAC0[], D_8011CF48[], D_8011C48C[];
+extern u32 St00_anim_handlers[], D_8011CA48[], St00_attachment_transform_mode_handlers[], St00_vertical_jitter_state_handlers[], St00_vertical_jitter_mode_handlers[], St00_matrix_motion_mode_handlers[], St00_z_motion_mode_handlers[], St00_fall_land_mode_handlers[], D_8011CAA0[], St00_texture_scroll_mode_handlers[], St00_attachment_subtype_handlers[], St00_anim_script_switch_handlers[], D_8011C48C[];
 extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresses */
 void Stg_dispatch_subtype(StgRec *);
 void St00_spawn_effect_random_x(StgRec *);
@@ -36,7 +36,7 @@ void St00_init_object_unit_scale(StgRec *);
 extern u16 D_8011CDA8[];
 extern u32 D_8011CDC0[], D_8011CDC4[];
 extern u8 D_8011CDCC[], D_8011CDCD[], D_8011CDCE[], D_8011CDCF[];
-extern u32 D_8011CA08[], D_8011CD60[], D_8011CD68[], D_8011CD94[], D_8011CD9C[], D_8011C2E0[], D_8011C2A8[], D_8011C4DC[], D_8011C47C[];
+extern u32 St00_spin_matrix_state_handlers[], St00_pulse_fx_child_handlers[], St00_pulse_fx_source_handlers[], St00_jittered_sprite_child_handlers[], St00_jittered_sprite_source_handlers[], D_8011C2E0[], D_8011C2A8[], St00_published_scene_actor_mode_handlers[], D_8011C47C[];
 extern volatile u32 D_80122468; /* a stored address (u32 slot) */
 extern u16 D_8012246C;
 extern volatile u32 D_80122460; /* stored address (u32 slot) */
@@ -164,8 +164,8 @@ void St00_step_cue_callback_with_scroll_sway(TitleCtl *c);
 void St00_step_scene_01(TitleCtl *c);
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(P8, 8);
-extern u32 D_8011BE9C[];
-/* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of Stg_kind_actor_step with the state handler row D_8011BE9C): remembers
+extern u32 St00_actor_frame_handlers[];
+/* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of Stg_kind_actor_step with the state handler row St00_actor_frame_handlers): remembers
  * the animation (byte +0xAC into +0xAD), copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour word 0x4210 and a random halfword at
  * +0x32A, runs the handler, restarts the animation (func_800322A8) if it changed it or else steps it (func_80032488), runs func_8002C8CC with 0x30 and
  * 0x200 with record flag bit 2 and, with record flag bit 1 and group flag 4, copies the 8 bytes at +0x180 to +0x334 and starts the effect func_800341BC
@@ -181,12 +181,12 @@ void Chase_init(u8 *, u8, u32);
  * descriptor byte +8 * 16 * ((+0xF & 0x7F) + 1), the state handler row D_8011BED4. With flag bit 6 of +3: state row 1, 8, y += 0x20 and animation 0xC; else on the
  * ground (func_80048E6C into y), animation 0. */
 void Stg_actor_setup(StgRec *rec);
-extern u32 D_8011BEA8[];
+extern u32 St00_actor_mode_handlers[];
 s32 func_8003648C(void *, u8 *);
 void Stage_pickup_drop_row(void *, void *, s32);
 s32 Stg_turn_pick_weighted(StgRec *);
 s32 Stg_actor_take_hit(StgRec *);
-/* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of Stg_kind_actor_update with the state handler row D_8011BEA8): group flag 4
+/* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of Stg_kind_actor_update with the state handler row St00_actor_mode_handlers): group flag 4
  * of +0x10 follows func_8003648C on the group's +0x24 unless record flag bit 5 of +3; group flag bit 1 runs Stg_actor_take_hit; the handler runs; group flag bit 0 (state
  * done) picks the next state (1: from +0xE; 6: 5 below +0x6E < 0x33, else 9 with group flag 0x10, else Stg_turn_pick_weighted; any other: 9 or Stg_turn_pick_weighted), clears +0xA, flag
  * bit 6 of +3 and the group flag. Counts the group halfwords +0x34, +0x36, +0xA down; with group flag 0x40 counts +0x38 down and on underflow starts an effect record
@@ -197,7 +197,7 @@ void St00_defer_record_3C0_free_2864(StgRec *h);
  * the group's +0x4 = 8 and +0x8 = 0 and falls into phase 1, which counts +0x4 down (below 0: flag 1) and turns +0x56 by the turn (limit +0x66), kept in the group's +0x44. */
 void Stg_actor_turn_to_player(StgRec *rec);
 /* The Stg_actor_charge_at_player family (same asm, tools/families.py --extent; m7-extfam1 r1): also st09, st14, st1a, st1d. */
-/* The state handler of an actor slot whose group sits at +0x328 (PS1-layout; the sibling of Stg_actor_back_off_and_fire with the state handler row D_8011BEA8): the group word +0x33C bit 25 clears
+/* The state handler of an actor slot whose group sits at +0x328 (PS1-layout; the sibling of Stg_actor_back_off_and_fire with the state handler row St00_actor_mode_handlers): the group word +0x33C bit 25 clears
  * +8 of the group. Phase 0 sets +0xAC = 2, +0x64 = 0, the counter (group +4) to 5 and group +8 to the byte +0xA of the descriptor (D_80098844 by the byte +2, then the halfword +6
  * of the group) and falls into phase 1: the counter counts down; at or above 0 the handler ends, below it the state is 2 and the counter 5 and phase 2 counts it down (above 0: ends),
  * then state 3, the sound 0xB4 at the position and the counter = the signed byte +0xD (group flag 0x20 cleared) or 0x2D. Phase 3 (counter below 4: state 4 and +0x64 = 0x100) falls into phase 4:
@@ -478,7 +478,7 @@ void Stg_bounce_update(StgRec *rec) {
     }
 }
 
-/* Mode 6 of the hopping +0x328 actor (entry 6 of its f09 table st00 D_8011BEA8): a straight drop. The group counter +0x32C runs
+/* Mode 6 of the hopping +0x328 actor (entry 6 of its f09 table st00 St00_actor_mode_handlers): a straight drop. The group counter +0x32C runs
  * from 0xA down; while it is >= 0 the vertical speed f46 = 0xA - counter (1 up to 0xA), then it stays. Each frame moves the
  * record by (0, f46 << 7, 0) (func_8002FEA4; f46 > 0 is down, negative Y is up). Once the counter is negative and
  * func_8004B414 reports the floor (mask 0x1000) it sets group flag 1, the wrapper's "mode done". The charge and the take-hit handler pick it.
@@ -513,7 +513,7 @@ void Stg_actor_drop_to_floor(StgRec *rec) {
 extern u8 D_8011BEE0[];
 extern u8 D_8011BEE1[]; /* the asm reaches the second byte of the table through its own symbol */
 
-/* Mode 7 of the hopping +0x328 actor (entry 7 of its f09 table st00 D_8011BEA8): five hops backward over the byte table D_8011BEE0. Each
+/* Mode 7 of the hopping +0x328 actor (entry 7 of its f09 table st00 St00_actor_mode_handlers): five hops backward over the byte table D_8011BEE0. Each
  * frame moves by (f44 * 16, f46 * 16, 0) along the heading (func_8002FEA4) with f44 = -0x10 and f46 = (D_8011BEE0[f0B + 1] - counter) * 8,
  * negative (up, negative Y is up) early in the hop and positive late. On the floor (func_8004B414 mask 0x1000, sound 0xDE) f0B steps
  * by 2 to the next hop; a wall (mask 0xF00) zeroes f44. After the fifth (f0B >= 0xA): group flag 1 when f6E <= 0, else 0x12 frames
@@ -590,7 +590,7 @@ extern u8 D_8011BEEC[];
 extern u8 D_8011BEF8[];
 s32 func_8004B414(u8 *);
 
-/* Mode 8 of the hopping +0x328 actor (entry 8 of its f09 table st00 D_8011BEA8): five hops forward, as Stg_actor_hops_back but with
+/* Mode 8 of the hopping +0x328 actor (entry 8 of its f09 table st00 St00_actor_mode_handlers): five hops forward, as Stg_actor_hops_back but with
  * f44 = 0x10 over the byte table D_8011BEEC, or f44 = 8 over D_8011BEF8 (plus f32A = 7 and f330 from byte 0xB of the kind row) when f03 has
  * mask 0x40 (an init start 0x20 lower, pos.y += 0x20; also set by a charge on a height step). Each hop's f46 = (steps[f0B + 1] - counter) * 8 runs from up to down (negative Y
  * is up); the floor (func_8004B414 mask 0x1000, sound 0xDE) takes the next hop, a wall (mask 0xF00) zeroes f44. After the fifth:
@@ -683,7 +683,7 @@ void Stg_actor_hops_forward(StgRec *rec) {
 extern s16 D_800B5206[];
 s32 Bearing_between_svec(SVECTOR *, SVECTOR *);
 
-/* Mode 9 of the hopping +0x328 actor (entry 9 of its f09 table st00 D_8011BEA8): walks at the player and picks the attack. Every frame
+/* Mode 9 of the hopping +0x328 actor (entry 9 of its f09 table st00 St00_actor_mode_handlers): walks at the player and picks the attack. Every frame
  * f36E = the player-to-actor bearing less the player's yaw (Bearing_between_svec, D_800B5206). Mode 3 (Stg_actor_charge_at_player) when
  * f80 > 0x480000 with group flag 0x10. Else turns toward the player (limit 0x20) and walks 0x34 on the ground (sound 0xB0 when
  * fA6 == 1); a height step over 0x20 (position restored) or a wall (func_8004B414 mask 0xF00) gives mode 1 with f0E = 4. Then
@@ -759,7 +759,7 @@ restart:
     }
 }
 
-/* Mode 0xA of the hopping +0x328 actor (entry 10 of its f09 table st00 D_8011BEA8): a timed walk at the player, picked by
+/* Mode 0xA of the hopping +0x328 actor (entry 10 of its f09 table st00 St00_actor_mode_handlers): a timed walk at the player, picked by
  * Stg_actor_approach_pick_attack when the halfword +0x35E is 0 and f80 <= 0x11FFF. State 0 sets the counter +0x32C = 0x2D and
  * f330 from byte 0xA of the kind row (D_80098844). Each frame: sound 0xB5 when fA6 == 1, counter - 1 (when it is <= 0: +0x35E = 0x2D
  * and group flag 1, the wrapper's "mode done"), a turn toward the player (func_80031BEC, limit 0x20) and a walk of 0x34 on the
@@ -987,7 +987,7 @@ void St00_init_scaled_actor_anim_0(StgRec *obj) {
     obj->f08++;
 }
 
-/* Entry 0 of D_8011BF24 leaves the record unchanged.
+/* Entry 0 of St00_actor_animation_mode_handlers leaves the record unchanged.
  * The next table entry selects St00_step_states_and_carry_contact. */
 void St00_idle_actor_animation_mode(StgRec *actor) {
 
@@ -1052,17 +1052,17 @@ void St00_step_turn_and_move(StgRec *rec) {
     func_8002FEA4((u8 *)rec, 0x900, -0xFA, 0);
 }
 
-/* State 4 of the state table D_8011BF10: rounds the 16.16 position (+0x1C) into the halfword position (+0x14) with func_80030150.
+/* State 4 of the state table St00_carry_contact_state_handlers: rounds the 16.16 position (+0x1C) into the halfword position (+0x14) with func_80030150.
  * St00_round_pos_from_fix_b and _c are the same function. */
 void St00_round_pos_from_fix_a(StgRec *rec) {
     /* the callee reads three words from +0x1C and writes three halfwords from +0x14 */
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
 }
 
-extern u32 D_8011BF10[], D_800C4C6C[]; /* D_800C4C6C: main's table of actor addresses */
+extern u32 St00_carry_contact_state_handlers[], D_800C4C6C[]; /* D_800C4C6C: main's table of actor addresses */
 void Contact_carry_actor_pose(u8 *, u8 *);
 /* Per-frame wrapper of an st00 actor record (installed through the object table; the caller is not visible in C): copies the fixed-point position
- * and the rotation of the record to their previous-frame copies (fix2, rot2), runs the state handler D_8011BF10[state], then calls Contact_carry_actor_pose with the
+ * and the rotation of the record to their previous-frame copies (fix2, rot2), runs the state handler St00_carry_contact_state_handlers[state], then calls Contact_carry_actor_pose with the
  * first entry of main's actor address table D_800C4C6C and the record. Argument: the actor record. No return value. */
 void St00_step_states_and_carry_contact(StgRec *obj) {
     StgMove *m = (StgMove *)obj;
@@ -1073,23 +1073,23 @@ void St00_step_states_and_carry_contact(StgRec *obj) {
     /* codegen: m->rot and m->rot2 are re-read for each word; a cached local pointer costs 36 bytes and a different load order */
     ((u32 *)&m->rot2)[0] = ((u32 *)&m->rot)[0]; /* PS1-layout: the 8-byte block as two aligned words (a StgPos copy would be lwl/lwr) */
     ((u32 *)&m->rot2)[1] = ((u32 *)&m->rot)[1];
-    PS1_FN(StgFn, D_8011BF10[obj->state])(obj);
+    PS1_FN(StgFn, St00_carry_contact_state_handlers[obj->state])(obj);
     Contact_carry_actor_pose(PS1_P(u8, D_800C4C6C[0]), (u8 *)obj);
 }
 
-extern u32 D_8011BF24[];
-/* Object step: runs the phase handler D_8011BF24[f09] on obj, rounds the fixed-point coordinates into the position halfwords
+extern u32 St00_actor_animation_mode_handlers[];
+/* Object step: runs the phase handler St00_actor_animation_mode_handlers[f09] on obj, rounds the fixed-point coordinates into the position halfwords
  * (func_80030150), then steps the animation (func_80032488) unconditionally; the same code as st07 Stg_step_actor_animation
  * and Stg_step_actor_animation_b (named in m7-stgapply57 r1, the m7-solsw89 r1 proposal). */
 void Stg_step_actor_animation(StgRec *rec) {
-    PS1_FN(StgFn, D_8011BF24[rec->f09])(rec);
+    PS1_FN(StgFn, St00_actor_animation_mode_handlers[rec->f09])(rec);
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
     func_80032488(rec);
 }
 
-extern u32 D_8011BF2C[];
+extern u32 St00_kind_actor_handlers[];
 
-/* The same wrapper as St00_matrix_actor_frame_update for the actor slots whose record has no matrix (state handler row D_8011BF2C): after the handler, func_8002C8CC
+/* The same wrapper as St00_matrix_actor_frame_update for the actor slots whose record has no matrix (state handler row St00_kind_actor_handlers): after the handler, func_8002C8CC
  * runs only with flag bit 2 of the record, and the effect func_800341BC (0x30, no last argument) only with record flag bit 1 and group flag 4. */
 void Stg_kind_actor_step(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
@@ -1101,7 +1101,7 @@ void Stg_kind_actor_step(ObjHdr *h) {
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     rec->f15E = 0x4210;
     STG_SET_BYTE_PAIR_HALF(rec->sub.f2, rec->sub.cnt, rand());
-    PS1_FN(StgFn, D_8011BF2C[rec->f08])(rec);
+    PS1_FN(StgFn, St00_kind_actor_handlers[rec->f08])(rec);
     s = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
     if (rec->fAD != *(u8 *)&rec->fAC) {
         func_800322A8((u8 *)rec, *(u8 *)&rec->fAC, 0);
@@ -1191,12 +1191,12 @@ void Stg_kind_actor_init(StgRec *actor) {
     actor->f15E = 0x4210;
 }
 
-extern u32 D_8011BF38[];
+extern u32 St00_kind_actor_mode_handlers[];
 s32 func_8003648C(void *, u8 *);
 void Stage_pickup_drop_first(void *, void *);
 
-/* Mode slot 1 of the kind actor (st00 D_8011BF2C; slot 0 Stg_kind_actor_init): the per-frame update. Group flag 0x20 sets or clears
- * flag 0x10 from func_8003648C on +0x36C, flag 2 runs Stg_slot_hit_reaction, then the f09 state D_8011BF38[f09] runs; when it is done
+/* Mode slot 1 of the kind actor (st00 St00_kind_actor_handlers; slot 0 Stg_kind_actor_init): the per-frame update. Group flag 0x20 sets or clears
+ * flag 0x10 from func_8003648C on +0x36C, flag 2 runs Stg_slot_hit_reaction, then the f09 state St00_kind_actor_mode_handlers[f09] runs; when it is done
  * (flag 1) states 4 and 5 go back to 3, state 3 goes to 2 with flag 0x10, and any other to Stg_react_pick_weighted. With flag 0x80 the
  * countdown at +0x37E ends it: an effect (kind 5), the record freed, sound 0xA1. */
 void Stg_kind_actor_update(StgRec *rec) {
@@ -1213,7 +1213,7 @@ void Stg_kind_actor_update(StgRec *rec) {
     if (tail->flags & 2) {
         Stg_slot_hit_reaction(rec);
     }
-    PS1_FN(StgFn, D_8011BF38[rec->f09])(rec); /* reread, not cached in a local: a local is 33 differing lines (formlint) */
+    PS1_FN(StgFn, St00_kind_actor_mode_handlers[rec->f09])(rec); /* reread, not cached in a local: a local is 33 differing lines (formlint) */
     if (tail->flags & 1) {
         switch (rec->f09) {
         case 4:
@@ -1261,7 +1261,7 @@ void Stg_kind_actor_release(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-/* State 0 of the kind actor's f09 table (st00 D_8011BF38; the update calls it each frame). Waits: sets animation 0, the group
+/* State 0 of the kind actor's f09 table (st00 St00_kind_actor_mode_handlers; the update calls it each frame). Waits: sets animation 0, the group
  * counter +0x4 = 0x3C and f350 = 0, clears group flag 0x20, then counts +0x4 down and sets group flag 1 (state done; the update
  * picks the next state) once it is below 0. */
 void Stg_kind_actor_wait(StgRec *rec) {
@@ -1284,7 +1284,7 @@ void Stg_kind_actor_wait(StgRec *rec) {
     }
 }
 
-/* State 1 of the kind actor's f09 table (st00 D_8011BF38; the update calls it each frame). Wanders: walks forward at f44 (speeding
+/* State 1 of the kind actor's f09 table (st00 St00_kind_actor_mode_handlers; the update calls it each frame). Wanders: walks forward at f44 (speeding
  * up by f4C, reset every 0x19 frames), turns by the fixed step f66 and follows the ground height (func_80048E6C). A wall hit or a
  * rise of 0x21 or more turns it round; a drop of 0x21 or more sends it to f09 = 4 (the fall). Sets group flag 1 after 0x32 frames. */
 void Stg_kind_actor_wander(StgRec *rec) {
@@ -1345,7 +1345,7 @@ void Stg_kind_actor_wander(StgRec *rec) {
     }
 }
 
-/* State 2 of the kind actor's f09 table (st00 D_8011BF38; the update calls it each frame). Chases the player: like
+/* State 2 of the kind actor's f09 table (st00 St00_kind_actor_mode_handlers; the update calls it each frame). Chases the player: like
  * Stg_kind_actor_wander, but turns toward the player (func_80031BEC, limit 0x30) instead of by a fixed step; a drop sends it to
  * f09 = 4. Within distance 0x1E847 and facing the player (Bearing_in_opposed_windows_vec) it goes to f09 = 5 (the leap). */
 void Stg_kind_actor_chase(StgRec *rec) {

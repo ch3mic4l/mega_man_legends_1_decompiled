@@ -186,7 +186,7 @@ void Debug_draw_text(void) {
 /* Format a value for the debug text writer. Collect digits and an optional
  * sign or prefix in reverse order, then write them with the requested padding.
  * The encoded base and prefix come from the internal formatter's conversion flags. */
-extern u8 D_80097C64[]; /* the digit characters */
+extern u8 Debug_digit_chars[]; /* the digit characters */
 
 s32 Debug_text_format_number(u32 flags, u32 value, u32 destination, s32 width) {
     u8 reverse_digits[32];
@@ -204,7 +204,7 @@ s32 Debug_text_format_number(u32 flags, u32 value, u32 destination, s32 width) {
     digit_count = 0;
     base = (flags & 0xF) + 1;
     do {
-        reverse_digits[digit_count++] = D_80097C64[value % base];
+        reverse_digits[digit_count++] = Debug_digit_chars[value % base];
         value = value / base;
     } while (value != 0);
     if (flags & 0xFF0) {
@@ -2022,7 +2022,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Model_split_quad);
 #endif
 
 #ifdef NON_MATCHING
-extern u32 D_80089890[];
+extern u32 Model_draw_mode_handlers[];
 typedef void ModelFn(u8 *data, s32 depth);
 /* The original has two byte-for-byte copies of the model walk, this one and Map_walk_models_mode23.
  * FUNCTIONAL: 22 differing lines, 416 / 416 B; group/mask registers and packed-word register differ.
@@ -2036,7 +2036,7 @@ void Map_walk_models_mode01(void *block, s32 mode) {
     u32 *bits = block;
     Record *rec = PS1_P(Record, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)));
     Record *end = rec + 2048;
-    u32 *fns = &D_80089890[mode * 4];
+    u32 *fns = &Model_draw_mode_handlers[mode * 4];
 
     bits[0] &= 0x7FFFFFFF;
     do {
@@ -2955,7 +2955,7 @@ void Map_walk_models_mode23(void *block, s32 mode) {
     u32 *bits = block;
     Record *rec = PS1_P(Record, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)));
     Record *end = rec + 2048;
-    u32 *fns = &D_80089890[mode * 4];
+    u32 *fns = &Model_draw_mode_handlers[mode * 4];
 
     bits[0] &= 0x7FFFFFFF;
     do {

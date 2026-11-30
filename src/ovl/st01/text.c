@@ -20,7 +20,7 @@
  * is pending. */
 
 extern u32 D_80100C88[], D_80100CC8[], D_80100CCC[], D_80100CD0[], D_80100CD4[], D_80100D58[];
-extern u32 D_80100D5C[], D_80100D88[], D_80100DA4[], D_80100EF8[], D_80100F08[], D_80100F8C[], D_80101094[];
+extern u32 D_80100D5C[], D_80100D88[], D_80100DA4[], D_80100EF8[], D_80100F08[], D_80100F8C[], St01_title_picture_handlers[];
 extern u32 D_80100DA8[], D_80100E20[]; /* 40-byte and 8-byte records, passed on by address */
 extern u32 D_80100F1C[], D_80100F30[], D_80100F7C[];
 extern s8 D_800C1B61[], D_800C356D[], D_800C1B92[];
@@ -320,7 +320,7 @@ void Stg_title_sprite_update(ObjHdr *h) {
 
 /* An object-loop handler (D_80100CD4[32], slot 0x68): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void St01_dispatch_title_picture(ObjHdr *h) {
-    PS1_FN(StgFn, D_80101094[((StgRec *)h)->f08])((StgRec *)h);
+    PS1_FN(StgFn, St01_title_picture_handlers[((StgRec *)h)->f08])((StgRec *)h);
 }
 
 /* Starts the title picture scroll at strip depth -0xBE, clears its counters and advances to the draw step. */

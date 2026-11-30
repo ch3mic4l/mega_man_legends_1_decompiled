@@ -518,7 +518,7 @@ void St0d_step_boat_repair_scene_start(StgRec *rec) {
 
 s32 Cd_is_reading(void);
 s32 Scene_check_skip_request(void);
-void func_8001F1DC(void);
+void Scene_reset_script_counters(void);
 void St0d_set_boat_shop_entry_request(s32, s32);
 extern u8 D_80098788;
 extern s16 D_80098A72;
@@ -537,7 +537,7 @@ void St0d_step_scene_callback_until_input(StgRec *ctl) {
     case 0:
         Camera_step_scene_script();
         if (Cd_is_reading() != 0) {
-            func_8001F1DC();
+            Scene_reset_script_counters();
             D_800BC7F0 = PS1_A(D_8010C90C);
             ((StgHdlRec *)ctl)->fA4 = PS1_A(D_8010CEEC);
             ctl->f05 = ctl->f05 + 1;
@@ -935,7 +935,7 @@ void Stg_step_boat_shop_opening(StgRec *rec) {
         Camera_step_scene_script();
         Scene_step_script_record();
         if (Cd_is_reading() != 0) {
-            func_8001F1DC();
+            Scene_reset_script_counters();
             if (rec->f0B == 0) {
                 D_800BC7F0 = PS1_A(D_8010D05C);
                 ((StgHdlRec *)rec)->fA4 = PS1_A(D_8010D258);

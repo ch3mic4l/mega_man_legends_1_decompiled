@@ -3,7 +3,7 @@
  * lhu s & 2: St05_apply_hit_damage(rec, s). St05_tick_timer_and_test_walk_bounds(rec, s). lhu s (reloaded) & 0x200 clear: St05_step_turn_angle_ramp, St05_turn_tilt_or_sway,
  * St05_ease_height_to_selected_level (rec, s). lbu +0xAC (after the calls): 0: lhu s & 4 -> sb 1 +0xAC; lhu s & 0x400 -> sb 2 +0xAC. 1: lb +0xA7 == -1:
  * (lhu s & 4 ? sb 1 +0xAC, sb 0xFF +0xAD : sb 0 +0xAC); then lhu s & 0x400 -> sb 2 +0xAC. 2: lb +0xA7 == -1 -> sb 3 +0xAC.
- * Then jalr D_80131900[lbu +9](rec, s). a0 = lhu s, ONE load: a0 & 1: lbu +9 (reloaded): 0 and 2: sb (a0 & 0x200 ? 3 : 1) +9;
+ * Then jalr St05_phase_object_mode_handlers[lbu +9](rec, s). a0 = lhu s, ONE load: a0 & 1: lbu +9 (reloaded): 0 and 2: sb (a0 & 0x200 ? 3 : 1) +9;
  * 1: sb (a0 & 0x200 ? 3 : 2) +9; 3: sb 2 +8, sb 0 +9; every value: sh 0 +0xA, then lhu s & 0xFFFE, sh.
  * The five helpers are same-file doubles (FUNCTEST_OVL_DOUBLES, ft_hook_st05_phase_obj); the phase table's four entries are this test's
  * recorders. Each call rewrites the flags, +0xAC, +0xA7, +9 and other bytes (a different change per call), so every reload shows. */
@@ -19,7 +19,7 @@ void st05__St05_step_phase_object_modes(u8 *rec, u8 *sub);
 #define REC 0x140000u
 #define SUB 0x200u          /* the sub-block's offset in the window */
 #define WIN 0x300
-#define O_TAB 0x00131900u   /* D_80131900: the phase table, four entries */
+#define O_TAB 0x00131900u   /* St05_phase_object_mode_handlers: the phase table, four entries */
 #define K_PHASE 100         /* + the table entry */
 #define NCALL 8
 static u8 *active, expected[WIN];

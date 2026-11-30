@@ -401,12 +401,12 @@ void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_face_near_obj_step(StgRec *);
-extern u32 D_80116864[];
+extern u32 St03_roamer_frame_handlers[];
 extern u16 Game_stage;
 
 /* Per frame: when Game_stage is 5, calls Stg_face_near_obj_step(rec) and returns. Otherwise copies fAC to
  * fAD, saves pos, fix and rot into pos2, fix2 and rot2, sets f15E = 0x4210, stores rand() in the
- * halfword sub.f2 and calls D_80116864[f08](rec). Then calls func_800322A8(rec, fAC, 0) if fAD
+ * halfword sub.f2 and calls St03_roamer_frame_handlers[f08](rec). Then calls func_800322A8(rec, fAC, 0) if fAD
  * differs from fAC, else func_80032488(rec). Calls func_8002C8CC(rec, 0x30, 0x200, 0) when f00
  * mask 0x02 is set and tail flags mask 0x20 is clear. When f00 mask 0x01 and tail flags mask
  * 0x02 are set, copies pos to the tail position at +0x354, lowers its y by 0x28 and calls
@@ -426,7 +426,7 @@ void Stg_roamer_frame(StgRec *rec) {
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     rec->f15E = 0x4210;
     STG_SET_BYTE_PAIR_HALF(rec->sub.f2, rec->sub.cnt, rand());
-    PS1_FN(StgFn, D_80116864[rec->f08])(rec);
+    PS1_FN(StgFn, St03_roamer_frame_handlers[rec->f08])(rec);
     cur = rec->fAC;
     sub = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout: the StgSub and the tail (+0xC position, +0x14 flags/link) from the record base */
     if (rec->fAD != cur) {
@@ -450,7 +450,7 @@ void Stg_roamer_frame(StgRec *rec) {
 void func_8002F9C4(u8 *, u8 *);
 void Chase_init(u8 *, u8, u32);
 extern u32 D_80098844;
-/* Mode slot 0 (init) of the roaming actor (st03 D_80116864): sets f00 mask 0x02, its facing from f0C (not for kind f03 & 0xF0 ==
+/* Mode slot 0 (init) of the roaming actor (st03 St03_roamer_frame_handlers): sets f00 mask 0x02, its facing from f0C (not for kind f03 & 0xF0 ==
  * 0x50), group flags 0xE, the life f6E/fB0/fB2 from descriptor byte 8 and the ground height; the kind picks the first f09 state
  * and animation. With f0C set it links a child from func_80031518 at sub.u38.link, 0x64 above it. Colour 0x4210 last. */
 void Stg_roamer_init(StgRec *obj) {
@@ -549,8 +549,8 @@ void Stg_roamer_init(StgRec *obj) {
 s32 Stg_drift_pick_weighted(StgRec *);
 s32 Stg_roamer_check_hit(StgRec *);
 
-/* Mode slot 1 (per-frame step) of the roaming actor (st03 D_80116864): with group flag 0x04 runs Stg_roamer_check_hit (the pick filter),
- * then its f09 behaviour (D_80116870[f09]). When group flag 0x01 says the behaviour ended, picks the next f09 from the current one
+/* Mode slot 1 (per-frame step) of the roaming actor (st03 St03_roamer_frame_handlers): with group flag 0x04 runs Stg_roamer_check_hit (the pick filter),
+ * then its f09 behaviour (St03_roamer_mode_handlers[f09]). When group flag 0x01 says the behaviour ended, picks the next f09 from the current one
  * (Stg_drift_pick_weighted on 1, func_80031824 frees it on 8) and clears the phase. Keeps a linked child 0x64 above it; counts
  * sub.fA down. */
 void Stg_roamer_step(StgRec *rec) {
@@ -560,7 +560,7 @@ void Stg_roamer_step(StgRec *rec) {
     if (rec->sub.flags & 4) {
         Stg_roamer_check_hit(rec);
     }
-    PS1_FN(StgFn, D_80116864[3 + rec->f09])(rec); /* the handler table starts at D_80116870, entry 3 of D_80116864 */
+    PS1_FN(StgFn, St03_roamer_frame_handlers[3 + rec->f09])(rec); /* the handler table starts at St03_roamer_mode_handlers, entry 3 of St03_roamer_frame_handlers */
     if (rec->sub.flags & 1) {
         switch (rec->f09) {
         case 8:
@@ -631,7 +631,7 @@ clear_state:
     }
 }
 
-/* Mode slot 2 (release) of the roaming actor (st03 D_80116864): with f0C set, clears f08 of the child linked at sub.u38.link, then
+/* Mode slot 2 (release) of the roaming actor (st03 St03_roamer_frame_handlers): with f0C set, clears f08 of the child linked at sub.u38.link, then
  * returns the record to the object pool (func_80031824). */
 void Stg_roamer_release(StgRec *rec) {
     if (*(s8 *)((u8 *)rec + 0xC) != 0) { /* PS1-layout */
@@ -642,7 +642,7 @@ void Stg_roamer_release(StgRec *rec) {
 
 void Stage_pickup_drop_first(void *, void *);
 
-/* Roaming actor behaviour f09 8 (st03 D_80116870 entry 8): the defeat. Spawns up to six kind-3 effects at the f180 points, then
+/* Roaming actor behaviour f09 8 (st03 St03_roamer_mode_handlers entry 8): the defeat. Spawns up to six kind-3 effects at the f180 points, then
  * bounces (moved by f4C/f4E, both halved at each landing, hit mask 0x1000) until the third landing, blinks (f00 mask 0x02 toggled) for
  * sub.f4 frames and sets group flag 0x01; Stg_roamer_step then frees the record. */
 void Stg_roamer_defeat(StgRec *rec) {
@@ -734,7 +734,7 @@ void Stg_roamer_defeat(StgRec *rec) {
     }
 }
 
-/* Roaming actor behaviour f09 0 (st03 D_80116870 entry 0): stands still. Phase 0 sets the timer sub.f4 = 0x78 frames and animation
+/* Roaming actor behaviour f09 0 (st03 St03_roamer_mode_handlers entry 0): stands still. Phase 0 sets the timer sub.f4 = 0x78 frames and animation
  * fAC 0; phase 1 counts it down and, once negative, sets group flag 0x01 so Stg_roamer_step picks the next behaviour. */
 void Stg_roamer_idle(StgRec *rec) {
     StgSub *sub;
@@ -920,7 +920,7 @@ void Stg_actor_chase_player(StgRec *rec) {
     }
 }
 
-/* Roaming actor behaviour f09 3 (st03 D_80116870 entry 3): walks toward the player (speed f44 0xC, turn f66 0x18). Near and facing
+/* Roaming actor behaviour f09 3 (st03 St03_roamer_mode_handlers entry 3): walks toward the player (speed f44 0xC, turn f66 0x18). Near and facing
  * them it starts f09 7 (Stg_roamer_leap_attack) or, with a child (f0C), f09 6 (Stg_roamer_launch_child); a drop of 0x11 or more ahead
  * gives f09 0xC (Stg_roamer_jump_off_ledge), a wall (hit mask 0x0F00) turns it round, and 1 frame in 512 at random gives f09 0xA
  * (Stg_roamer_hop_forward). */
@@ -990,7 +990,7 @@ void Stg_roamer_approach_player(StgRec *rec) {
     }
 }
 
-/* Roaming actor behaviour f09 4 (st03 D_80116870 entry 4): turns on the spot. Phase 0 sets animation fAC 1 and clears f350; phase
+/* Roaming actor behaviour f09 4 (st03 St03_roamer_mode_handlers entry 4): turns on the spot. Phase 0 sets animation fAC 1 and clears f350; phase
  * 1 adds the turn speed f66 to the heading f56 (12 bits) each frame until the timer sub.f4 goes negative, then sets group flag
  * 0x01 (behaviour done). */
 void Stg_roamer_spin(StgRec *rec) {
@@ -1049,7 +1049,7 @@ void Stg_turn_relative_to_player(StgRec *rec) {
     rec->f56 = (rec->f56 + turn) & 0xFFF;
 }
 
-/* Roaming actor behaviour f09 6 (st03 D_80116870 entry 6): lets go of the child it carries. Phase 0: animation fAC 0x30 for 0xF
+/* Roaming actor behaviour f09 6 (st03 St03_roamer_mode_handlers entry 6): lets go of the child it carries. Phase 0: animation fAC 0x30 for 0xF
  * frames. Then the child at sub.u38.link gets f08 0, the parent's heading f56 as its f64 and the speeds +0x9C = 0x20, +0xA0 =
  * 0x10; the parent clears f0C (no child any more), waits 8 frames and sets group flag 0x01. */
 void Stg_roamer_launch_child(StgRec *rec) {
@@ -1086,7 +1086,7 @@ void Stg_roamer_launch_child(StgRec *rec) {
 }
 
 
-/* Roaming actor behaviour f09 7 (st03 D_80116870 entry 7): the leap attack. A crouch (animation 0x15, 15 frames), then a leap forward
+/* Roaming actor behaviour f09 7 (st03 St03_roamer_mode_handlers entry 7): the leap attack. A crouch (animation 0x15, 15 frames), then a leap forward
  * (speed f44 0xF, the vertical speed f46 = 8 - timer) carrying the attack value sub.f8 (byte 0xA of the kind record D_80098844[f02]);
  * the landing (hit mask 0x1000) clears it and, after the recovery (animation 0x23), sets group flag 0x01. */
 void Stg_roamer_leap_attack(StgRec *rec) {
@@ -1174,7 +1174,7 @@ void Stg_roamer_leap_attack(StgRec *rec) {
     }
 }
 
-/* Roaming actor behaviour f09 9 (st03 D_80116870 entry 9), which Stg_roamer_check_hit picks for a hit below the knock-back threshold:
+/* Roaming actor behaviour f09 9 (st03 St03_roamer_mode_handlers entry 9), which Stg_roamer_check_hit picks for a hit below the knock-back threshold:
  * the flinch. Animation 0x20 for 10 frames, then 8 for 10 more (f110 7, then 6), then group flags 0x01 and 0x08. */
 void Stg_roamer_flinch(StgRec *rec) {
     StgSub *sub;
@@ -1212,7 +1212,7 @@ void Stg_roamer_flinch(StgRec *rec) {
 
 void func_8002FEA4(u8 *, s32, s32, s32);
 
-/* Roaming actor behaviour f09 0xA (st03 D_80116870 entry 10): a hop forward along the heading (speed f44 0xD, vertical speed f46 from
+/* Roaming actor behaviour f09 0xA (st03 St03_roamer_mode_handlers entry 10): a hop forward along the heading (speed f44 0xD, vertical speed f46 from
  * -0x18) after a 4-frame hold, ending at the landing (hit mask 0x1000; animation 0x23) with group flags 0x01 and 0x08.
  * Stg_roamer_check_hit picks it, turned away from the hit, as the knock-back from behind; Stg_roamer_approach_player picks it at
  * random. */
@@ -1290,7 +1290,7 @@ void Stg_roamer_hop_forward(StgRec *obj) {
     }
 }
 
-/* Roaming actor behaviour f09 0xB (st03 D_80116870 entry 11): a hop backward (speed f44 -0xB, vertical speed f46 from -0x18),
+/* Roaming actor behaviour f09 0xB (st03 St03_roamer_mode_handlers entry 11): a hop backward (speed f44 -0xB, vertical speed f46 from -0x18),
  * releasing a carried child (f0C) first, ending at the landing (hit mask 0x1000; animations 0x25 to 0x28) with group flags 0x01 and
  * 0x08. Stg_roamer_check_hit picks it, facing the hit, as the knock-back from the front. */
 void Stg_roamer_hop_back(StgRec *rec) {
@@ -1374,7 +1374,7 @@ void Stg_roamer_hop_back(StgRec *rec) {
     }
 }
 
-/* Roaming actor behaviour f09 0xC (st03 D_80116870 entry 12), which Stg_roamer_approach_player picks at a drop ahead: jumps forward
+/* Roaming actor behaviour f09 0xC (st03 St03_roamer_mode_handlers entry 12), which Stg_roamer_approach_player picks at a drop ahead: jumps forward
  * off the ledge (offset (8, -14), slid in over 14 frames) and moves until it lands (hit mask 0x1000; 0x0F00 stops the forward part),
  * releasing a carried child, then sets group flag 0x01. */
 void Stg_roamer_jump_off_ledge(StgRec *obj) {
@@ -1471,7 +1471,7 @@ void Stg_roamer_jump_off_ledge(StgRec *obj) {
     }
 }
 
-/* Roaming actor behaviour f09 0xD (st03 D_80116870 entry 13): rests on the spot through three timed animations (0xC for 14 frames, 0xD
+/* Roaming actor behaviour f09 0xD (st03 St03_roamer_mode_handlers entry 13): rests on the spot through three timed animations (0xC for 14 frames, 0xD
  * for 8 to 39 at random, 0xE for 7), then sets group flag 0x01; group flag 0x10 cuts it short with f0D = 0. Stg_roamer_step repeats it
  * f0D times. */
 void Stg_roamer_rest(StgRec *rec) {
@@ -1508,12 +1508,12 @@ void Stg_roamer_rest(StgRec *rec) {
     }
 }
 
-/* Roamer state 15 (D_80116870 slot 15): clears mask 0x02 of f00 and does nothing else; the state byte is left as it is. */
+/* Roamer state 15 (St03_roamer_mode_handlers slot 15): clears mask 0x02 of f00 and does nothing else; the state byte is left as it is. */
 void Stg_roamer_clear_flag_02(StgRec *rec) {
     rec->f00 &= 0xFD;
 }
 
-/* Roaming actor behaviour f09 0x10 (st03 D_80116870 entry 16), driven from outside through its phase: phase 1 shows it (f00 mask 0x02)
+/* Roaming actor behaviour f09 0x10 (st03 St03_roamer_mode_handlers entry 16), driven from outside through its phase: phase 1 shows it (f00 mask 0x02)
  * and rises 4 a frame for 8 frames (animation 0x11), stopping in phase 3; phase 4 drops it 8 a frame for 8 frames and hides it again
  * in phase 6. Phases 0 and 3 wait. */
 void Stg_roamer_rise_and_drop(StgRec *rec) {
@@ -1557,7 +1557,7 @@ void Stg_roamer_rise_and_drop(StgRec *rec) {
     }
 }
 
-/* Roaming actor behaviour f09 0x11 (st03 D_80116870 entry 17): takes a child from the pool (func_80031518; none: f09 0xF) and lifts
+/* Roaming actor behaviour f09 0x11 (st03 St03_roamer_mode_handlers entry 17): takes a child from the pool (func_80031518; none: f09 0xF) and lifts
  * it, rising 4 a frame for 15 frames while turning toward the player with the child 0x64 above, then throws it along the heading
  * (child f08 0, f9C 0x18, fA0 8) and drops back 8 a frame; ends in f09 0xF with f0D = 1. */
 void Stg_roamer_throw_child(StgRec *obj) {
@@ -1639,7 +1639,7 @@ void Stg_roamer_throw_child(StgRec *obj) {
 extern u32 D_80138094;
 extern u32 D_801380A0[];
 void Math_aim_at_target(u8 *, u8 *, s32, s32);
-/* Roaming actor behaviour f09 0x12 (st03 D_80116870 entry 18): as Stg_roamer_throw_child with the companion record D_80138094 in place
+/* Roaming actor behaviour f09 0x12 (st03 St03_roamer_mode_handlers entry 18): as Stg_roamer_throw_child with the companion record D_80138094 in place
  * of a pool child. It lifts it 0x50 above while turning toward the record D_801380A0[f0E], aims it there (Math_aim_at_target, speed 0x18)
  * and drops back; ends in f09 0xF with f0D = 1. */
 void Stg_roamer_throw_companion(StgRec *rec) {
@@ -1836,13 +1836,13 @@ s32 Stg_roamer_check_hit(StgRec *rec) {
     return 1;
 }
 
-extern u32 D_80116E28[];
+extern u32 St03_near_actor_handlers[];
 
 /* The per-frame step of the record whose state table starts Stg_near_actor_init: runs the handler by f08.
- * Runs the state handler of a stage record: calls the function that the table D_80116E28 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St03_near_actor_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void Stg_near_actor_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80116E28[obj->f08])(obj);
+    PS1_FN(StgFn, St03_near_actor_handlers[obj->f08])(obj);
 }
 
 extern u8 D_80116E1C[];
@@ -1924,7 +1924,7 @@ void Stg_near_actor_init(StgRec *actor) {
 }
 
 extern u32 D_801168CC[];
-extern u32 D_80116E34[];
+extern u32 St03_near_actor_mode_handlers[];
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_selected_mode_set(StgRec *);
 s32 func_80048E6C(u8 *);
@@ -1936,7 +1936,7 @@ void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 /* An actor's per-frame step while the player is near (state 1 of the state table; Stg_near_actor_init runs it once at the end of its set-up): only when the player
  * is inside the box of half-width f368 around the actor (Stg_player_in_front_box with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
  * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls Stg_near_selected_mode_set when the sub-record's flag 2 is set, runs the
- * mode handler D_80116E34[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (func_800322A8) when fAC
+ * mode handler St03_near_actor_mode_handlers[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (func_800322A8) when fAC
  * changed or else steps the current one (func_80032488), draws with the three words of the row D_801168CC[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
  * queues the collision test (func_80051B68) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. The same function in every stage
  * overlay that has near actors (identical asm: tools/families.py); the two calls with the two kinds stay two calls, a single call with a ternary or a variable
@@ -1958,7 +1958,7 @@ void Stg_near_actor_step(StgRec *actor) {
         if (sub->flags & 2) {
             Stg_near_selected_mode_set(actor);
         }
-        PS1_FN(StgFn, D_80116E34[actor->f09])(actor);
+        PS1_FN(StgFn, St03_near_actor_mode_handlers[actor->f09])(actor);
         if (!(actor->f0D & 0x20)) {
             actor->pos.y = func_80048E6C((u8 *)actor);
             actor->f20 = (u32)actor->pos.y << 16;
@@ -1985,12 +1985,12 @@ void Stg_near_actor_release(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-extern u32 D_80116E58[];
+extern u32 St03_idle_state_handlers[];
 
 /* Mode 0 of a near actor (the mode table of Stg_near_actor_step): stands, waits and plays its kind's idle action.
- * Runs the state handler of a stage record: calls the function that the table D_80116E58 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St03_idle_state_handlers holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 void Stg_idle_run(StgRec *obj) {
-    PS1_FN(StgFn, D_80116E58[obj->state])(obj);
+    PS1_FN(StgFn, St03_idle_state_handlers[obj->state])(obj);
 }
 
 extern u8 D_80116E68[][16];
@@ -2047,12 +2047,12 @@ void Stg_idle_anim_wait(StgRec *rec) {
     }
 }
 
-extern u32 D_80116EA8[];
+extern u32 St03_near_mode1_state_handlers[];
 
 /* Mode 1 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): one of the modes f0D & 7 can start an actor in (a walk along its path with turns and waits).
- * Runs the state handler of a stage record: calls the function that the table D_80116EA8 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St03_near_mode1_state_handlers holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 void Stg_near_mode1_run(StgRec *obj) {
-    PS1_FN(StgFn, D_80116EA8[obj->state])(obj);
+    PS1_FN(StgFn, St03_near_mode1_state_handlers[obj->state])(obj);
 }
 
 
@@ -2267,12 +2267,12 @@ void Stg_near_mode1_anim_wait(StgRec *rec) {
     }
 }
 
-extern u32 D_80116F44[];
+extern u32 St03_near_mode2_state_handlers[];
 
 /* Mode 2 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): one of the modes f0D & 7 can start an actor in (a walk to and fro; the meaning of its tail flags is not read).
- * Runs the state handler of a stage record: calls the function that the table D_80116F44 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St03_near_mode2_state_handlers holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 void Stg_near_mode2_run(StgRec *obj) {
-    PS1_FN(StgFn, D_80116F44[obj->state])(obj);
+    PS1_FN(StgFn, St03_near_mode2_state_handlers[obj->state])(obj);
 }
 
 /* State 0 of near-actor mode 2 (the table of Stg_near_mode2_run): sets up the to-and-fro walk.
@@ -2478,12 +2478,12 @@ void Stg_near_mode2_blocked_wait(StgRec *rec) {
     }
 }
 
-extern u32 D_80116FA0[];
+extern u32 St03_wander_state_handlers[];
 
 /* Mode 3 of a near actor (the mode table of Stg_near_actor_step): wanders around its home position inside a box.
- * Runs the state handler of a stage record: calls the function that the table D_80116FA0 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St03_wander_state_handlers holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 void Stg_wander_run(StgRec *obj) {
-    PS1_FN(StgFn, D_80116FA0[obj->state])(obj);
+    PS1_FN(StgFn, St03_wander_state_handlers[obj->state])(obj);
 }
 
 /* State 0 of the wander mode: the walk speed and the home box size (f35C = f0E * 16, f35E = f0F * 16), then state 1 (Stg_wander_pick).
@@ -2706,12 +2706,12 @@ void Stg_wander_turn_away(StgRec *rec) {
     rec->state = 5;
 }
 
-extern u32 D_8011700C[];
+extern u32 St03_near_mode4_step_handlers[];
 
 /* Mode 4 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): its state table starts with a turn to face the player.
- * Runs the state handler of a stage record: calls the function that the table D_8011700C holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St03_near_mode4_step_handlers holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
 void Stg_near_mode4_run(StgRec *obj) {
-    PS1_FN(StgFn, D_8011700C[obj->sub.cnt])(obj);
+    PS1_FN(StgFn, St03_near_mode4_step_handlers[obj->sub.cnt])(obj);
 }
 
 void func_80063BC8(s32, s32, s32, s32);
@@ -2844,12 +2844,12 @@ void Stg_near_mode4_face_end(StgRec *obj) {
     }
 }
 
-extern u32 D_8011701C[];
+extern u32 St03_near_mode5_step_handlers[];
 
 /* Mode 5 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): its state table starts with a turn to face the player.
- * Runs the state handler of a stage record: calls the function that the table D_8011701C holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St03_near_mode5_step_handlers holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
 void Stg_near_mode5_run(StgRec *obj) {
-    PS1_FN(StgFn, D_8011701C[obj->sub.cnt])(obj);
+    PS1_FN(StgFn, St03_near_mode5_step_handlers[obj->sub.cnt])(obj);
 }
 
 /*
@@ -2925,12 +2925,12 @@ void Stg_near_mode5_face_end(StgRec *obj) {
     }
 }
 
-extern u32 D_80117028[];
+extern u32 St03_near_mode6_step_handlers[];
 
 /* Mode 6 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): the mode Stg_near_selected_mode_set picks for kind 0x34 when the player selects the actor.
- * Runs the state handler of a stage record: calls the function that the table D_80117028 holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St03_near_mode6_step_handlers holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
 void Stg_near_mode6_run(StgRec *obj) {
-    PS1_FN(StgFn, D_80117028[obj->sub.cnt])(obj);
+    PS1_FN(StgFn, St03_near_mode6_step_handlers[obj->sub.cnt])(obj);
 }
 
 /* State 0 of near-actor mode 6 (kind 0x34 when selected): a player in front gets the face-the-player states 1..3 (message f0C), else states 4..5 (f0C + 1).
@@ -3002,12 +3002,12 @@ void Stg_near_mode6_behind_end(StgRec *rec) {
     }
 }
 
-extern u32 D_80117040[];
+extern u32 St03_near_mode7_step_handlers[];
 
 /* Mode 7 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): the mode Stg_near_selected_mode_set picks for kind 0x11 when the player selects the actor.
- * Runs the state handler of a stage record: calls the function that the table D_80117040 holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St03_near_mode7_step_handlers holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
 void Stg_near_mode7_run(StgRec *obj) {
-    PS1_FN(StgFn, D_80117040[obj->sub.cnt])(obj);
+    PS1_FN(StgFn, St03_near_mode7_step_handlers[obj->sub.cnt])(obj);
 }
 
 extern u8 D_800B51BA;
@@ -3113,12 +3113,12 @@ void Stg_near_mode7_face_end(StgRec *rec) {
     rec->f56 = (rec->f56 + (s16)delta) & 0xFFF;
 }
 
-extern u32 D_80117054[];
+extern u32 St03_near_mode8_step_handlers[];
 
 /* Mode 8 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): the mode Stg_near_selected_mode_set picks for kind 0x49 when the player selects the actor.
- * Runs the state handler of a stage record: calls the function that the table D_80117054 holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St03_near_mode8_step_handlers holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
 void Stg_near_mode8_run(StgRec *obj) {
-    PS1_FN(StgFn, D_80117054[obj->sub.cnt])(obj);
+    PS1_FN(StgFn, St03_near_mode8_step_handlers[obj->sub.cnt])(obj);
 }
 
 /* State 0 of near-actor mode 8 (kind 0x49 when selected): animation 8, saves heading and animation, starts the turn to face the player (request f0C).
@@ -3277,12 +3277,12 @@ u8 Stg_player_in_front_box(StgRec *rec, s32 dist, s32 range) {
     return 0;
 }
 
-extern u32 D_80117060[];
+extern u32 St03_forest_script_actor_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80117060 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St03_forest_script_actor_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St03_dispatch_forest_script_actor(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80117060[obj->f08])(obj);
+    PS1_FN(StgFn, St03_forest_script_actor_handlers[obj->f08])(obj);
 }
 
 INCLUDE_RODATA("asm/us/ovl/st03/nonmatchings/text_801048E0", D_80100244);

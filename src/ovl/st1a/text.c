@@ -1747,7 +1747,7 @@ void MainGate_setup_arena_intro(StgRec *record) {
         func_8002EE90(0x17E, 0x80);
         func_8001E6C0(0, 0, 0);
         MainGate_set_stage1A_entry_request(2);
-        func_8001F1DC();
+        Scene_reset_script_counters();
         D_800BC7F0 = PS1_A(D_8012F894);
         controller->cb = PS1_A(D_8012FE48);
         controller->f0C = 0;

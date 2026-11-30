@@ -18,7 +18,7 @@
 #include <sys/wait.h>
 #include <unistd.h>
 void st00__St00_run_entry_op_list(StgRec *);
-extern u32 D_8011CC9C[], D_8011CB24[];
+extern u32 D_8011CC9C[], St00_entry_op_handlers[];
 #define REC 0x140010u
 #define ROW 0x142010u
 #define WIN (sizeof(StgRec)+32)
@@ -50,7 +50,7 @@ static int body(void) {
     u8 *entry=malloc(RAM), *want=malloc(RAM); unsigned v,n,k,slot;
     if(!entry||!want) return 2;
     memcpy(entry,ps1ram,RAM); pc_r4_install(&table);
-    D_8011CB24[0]=ENTRY_H0;D_8011CB24[1]=ENTRY_H1;D_8011CB24[2]=ENTRY_H2;
+    St00_entry_op_handlers[0]=ENTRY_H0;St00_entry_op_handlers[1]=ENTRY_H1;St00_entry_op_handlers[2]=ENTRY_H2;
     for(k=0;k<WIN;k++) expected[k]=(u8)(k*37+19);
     memset(rows,0xA5,sizeof(rows)); rows[0]=255; memcpy(ps1ram+ROW,rows,sizeof(rows));
     D_800C1B61[0]=0;D_8011CC9C[0]=PS1_KSEG0_BASE+ROW;
