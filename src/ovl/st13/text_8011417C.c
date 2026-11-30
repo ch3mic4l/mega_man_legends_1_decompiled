@@ -91,7 +91,7 @@ extern u32 D_80117670[];
 void St13_dispatch_watch(ObjHdr *arg0);
 extern u32 D_80117720[];
 void Stg_dispatch_subtype_b(ObjHdr *arg0);
-extern u32 D_80117740[];
+extern u32 Stg_entry_object_handlers[];
 void St13_dispatch_entry_object(StgFx *arg0);
 void St13_defer_classE0_free_5EF4(StgRec *arg0);
 extern u32 D_80117764[];
@@ -474,12 +474,12 @@ void Stg_five_tile_anim_step(StgRec *rec) {
     } while (strip_count < 5);
 }
 
-extern u32 D_80118C3C[];
+extern u32 Stg_life_refill_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80118C3C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table Stg_life_refill_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St13_dispatch_life_refill(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80118C3C[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_life_refill_handlers[obj->f08])(obj);
 }
 
 /* Sets f08 = 1. */
@@ -488,7 +488,7 @@ void Stg_set_mode_1(StgRec *rec) {
     rec->f08 = 1;
 }
 
-/* Mode 1 of the life-refill event (f08 table D_80118C3C): waits for scene flag 0x60C, then mode 2 from step 0. */
+/* Mode 1 of the life-refill event (f08 table Stg_life_refill_handlers): waits for scene flag 0x60C, then mode 2 from step 0. */
 void Stg_life_refill_wait_flag(StgRec *rec) {
     if (Sce_flag_test(0x60CU) != 0) {
         rec->f08 = 2;
@@ -502,7 +502,7 @@ s32 func_8005382C(s32 slot, u32 text, s32 entry);
 extern s32 D_8008CE04;
 extern s32 D_8008CE3C;
 
-/* Mode 2 of the life-refill event (f08 table D_80118C3C): takes the player into a scripted state (kind 3), plays its animations
+/* Mode 2 of the life-refill event (f08 table Stg_life_refill_handlers): takes the player into a scripted state (kind 3), plays its animations
  * 0x30, 0x36 and 0x35 around two messages (func_8005382C, sound 0x13F) and refills its life to the maximum fB0
  * (Player_change_life); when the text ends hands the player back, returns to mode 1 and clears scene flag 0x60C. */
 void Stg_life_refill_run(StgRec *rec) {
@@ -560,12 +560,12 @@ void Stg_life_refill_run(StgRec *rec) {
     }
 }
 
-extern u32 D_80118C48[];
+extern u32 St13_boss_trio_controller_handlers[];
 
-/* Calls the handler whose address is D_80118C48[f08] with the record. */
+/* Calls the handler whose address is St13_boss_trio_controller_handlers[f08] with the record. */
 void St13_dispatch_boss_trio_controller(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
-    PS1_FN(StgFn, D_80118C48[rec->f08])(rec);
+    PS1_FN(StgFn, St13_boss_trio_controller_handlers[rec->f08])(rec);
 }
 u8 *Pool_take_class40_actor(void);
 /* a table of three (x, z) halfword pairs */

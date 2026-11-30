@@ -398,3 +398,6 @@ Stg_interactive_object_handlers = 0x80118448;
 Stg_walker_handlers = 0x80118590;
 Stg_throwable_handlers = 0x8011757C;
 Stg_five_tile_animation_handlers = 0x80118C34;
+Stg_life_refill_handlers = 0x80118C3C;
+St13_boss_trio_controller_handlers = 0x80118C48;
+Stg_entry_object_handlers = 0x80117740;

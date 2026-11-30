@@ -92,7 +92,7 @@ extern u32 D_80117670[];
 void St13_dispatch_watch(ObjHdr *arg0);
 extern u32 D_80117720[];
 void Stg_dispatch_subtype_b(ObjHdr *arg0);
-extern u32 D_80117740[];
+extern u32 Stg_entry_object_handlers[];
 void St13_dispatch_entry_object(StgFx *arg0);
 void St13_defer_classE0_free_5EF4(StgRec *arg0);
 extern u32 D_80117764[];

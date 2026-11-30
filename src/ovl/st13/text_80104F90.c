@@ -470,12 +470,12 @@ void Stg_dispatch_subtype_b(ObjHdr *h) {
     PS1_FN(StgFxFn, D_80117720[fx->f3])(fx);
 }
 
-extern u32 D_80117740[];
+extern u32 Stg_entry_object_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80117740 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table Stg_entry_object_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St13_dispatch_entry_object(StgFx *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80117740[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_entry_object_handlers[obj->f08])(obj);
 }
 
 s32 func_80042238(u8 *);
