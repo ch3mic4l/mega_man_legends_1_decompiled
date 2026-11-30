@@ -5,7 +5,7 @@
 #include "ps1ptr.h"
 #include "ovl/stgrec.h"
 
-/* The two record views the st0a state handlers (Stg_timed_scene_actor_subtype_handlers) take beside StgRec. */
+/* The two record views the st0a state handlers (St0a_timed_scene_actor_subtype_handlers) take beside StgRec. */
 typedef struct {
     u8 pad0[7];
     u8 f7;          /* 0x07 */
