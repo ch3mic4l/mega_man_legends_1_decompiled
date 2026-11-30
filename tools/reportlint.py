@@ -1744,7 +1744,7 @@ def brief_waives_farm(brief):
     """Only the brief can explicitly drop a farm obligation; a waiver of one suite keeps the other required."""
     text = re.sub(r"[`*]", "", brief or "")
     text = re.sub(r"\s+", " ", text)
-    if re.search(r"\bNO FARM ITEM\b[^.]*\bdrop that check\b", text, re.I):
+    if re.search(r"\bNO FARM ITEM\b[^.]*?(?<!not )(?<!never )(?<!don't )(?<!mustn't )(?<!cannot )(?<!can't )\bdrop that check\b", text, re.I):
         return True
     required = {m.group(0) for kind, cmd in checksummary.brief_required(brief) if kind == "farm"
                 for m in re.finditer(r"make pc-(?:san-)?test-farm\b", cmd)}

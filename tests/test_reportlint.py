@@ -2813,7 +2813,9 @@ def test_lintcarry1_f1_one_waived_suite_keeps_the_other_required(tree):
     assert [r for r, _ in new_rules(tree, "- farm: omitted\n", brief)[0]] == ["F1"]
 
 
-@pytest.mark.parametrize("instruction", ["Do not skip", "Never drop", "Don't waive"])
+@pytest.mark.parametrize("instruction", ["Do not skip", "Never drop", "Don't waive",
+    "This is not a NO FARM ITEM round: do not drop that check. Do not skip",
+    "NO FARM ITEM: never drop that check. Do not skip"])
 def test_lintcarry1_f1_negated_waiver_is_not_permission(tree, instruction):
     brief = FARM_BRIEF + "\n" + instruction + " the `make pc-test-farm` item."
     assert [r for r, _ in new_rules(tree, "- farm: omitted\n", brief)[0]] == ["F1"]
