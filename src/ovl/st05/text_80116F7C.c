@@ -788,7 +788,7 @@ void St05_step_delayed_waypoint_walk(StgRec *actor) {
     }
 }
 
-extern u32 D_80131868[]; /* per-kind init handlers (PS1_FN StgFn), indexed by f08 */
+extern u32 St05_downtown_contact_actor_handlers[]; /* per-kind init handlers (PS1_FN StgFn), indexed by f08 */
 
 /* Save the actor pose and run its mode callback. Queue a shadow
  * when enabled and submit a kind-3 contact check. */
@@ -802,7 +802,7 @@ void St05_step_downtown_contact_actor(ObjHdr *header) {
     ((StgMove *)header)->rot2 = ((StgMove *)header)->rot;
     ((StgMove *)header)->fix2 = ((StgMove *)header)->fix;
     ((StgMove *)header)->pos2 = ((StgMove *)header)->pos;
-    PS1_FN(StgFn, D_80131868[actor->f08])(actor);
+    PS1_FN(StgFn, St05_downtown_contact_actor_handlers[actor->f08])(actor);
     if (actor->f00 & 2) {
         func_8002C8CC((u8 *)header, 0x30, 0x100, 0);
     }
@@ -1218,12 +1218,12 @@ void St05_finish_paprika_scene(StgRec *obj) {
 }
 
 void func_80032488(void *rec);
-extern u32 D_801318D8[];
+extern u32 St05_paprika_scene_mode_handlers[];
 
 /* Updates Paprika's animation and runs the current scene callback. */
 void St05_run_paprika_scene(StgRec *obj) {
     func_80032488(obj);
-    PS1_FN(StgFn, D_801318D8[obj->f09])(obj);
+    PS1_FN(StgFn, St05_paprika_scene_mode_handlers[obj->f09])(obj);
 }
 
 /* On the first step, place the actor at the fixed position and
@@ -1247,7 +1247,7 @@ void St05_step_actor_at_fixed_pose(StgRec *actor) {
     func_80032488(actor);
 }
 
-/* Mode 6 of D_80131868 (St05_step_downtown_contact_actor's sub-state table): animation 0x14, turns f56 by -0x80 a frame
+/* Mode 6 of St05_downtown_contact_actor_handlers (St05_step_downtown_contact_actor's sub-state table): animation 0x14, turns f56 by -0x80 a frame
  * down to 0, then moves along z (f24 += -0x719 << 8 each frame).
  * Switch on f09. Case 0: func_800322A8(rec, 0x14, 0), the halfword at +0xB4 = -0x80, f09++. Case
  * 1: func_80032488(rec); the halfword f56 += the halfword at +0xB4; when the new f56 is <= 0 as
@@ -1441,7 +1441,7 @@ u32 Stg_distance_3s16(StgPos *pos, StgPos *other_pos) {
     return SquareRoot0((dx * dx) + (dy * dy) + (dz * dz));
 }
 
-extern u32 D_801318F4[];
+extern u32 St05_phase_object_handlers[];
 
 
 
@@ -1451,7 +1451,7 @@ typedef void St05ObjFn(u8 *, u8 *);
 
 /* The per-step driver of a stage object (PS1-layout: the record's offsets in the code, its sub-block at +0x328). Saves the animation index +0xAC
  * to +0xAD, copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour +0x15E to 0x4210 and the random word +0x32A, and runs
- * the kind handler D_801318F4[+8] on the record and the sub-block. Then it steps the animation: with sub-block flag 0x200 or index 1 it
+ * the kind handler St05_phase_object_handlers[+8] on the record and the sub-block. Then it steps the animation: with sub-block flag 0x200 or index 1 it
  * restarts it (func_800322A8 when the index changed, else func_80032488); otherwise it continues it (Actor_anim_select_no_yaw_pose or Actor_anim_step_pose), puts the
  * halfword +0x54 (or +0x58 when that is zero) into the scratchpad halfwords 0x128/0x12C and runs Actor_pose_build_yaw. It stores the collision flags
  * func_8004B414 returns in the sub-block (+0x18), sets +0x1C when the height func_80048E6C finds equals +0x16 and none of 0x1000 is set, and
@@ -1473,7 +1473,7 @@ void St05_step_phase_object_frame(ObjHdr *obj) {
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     *(u16 *)(rec + 0x15E) = 0x4210;
     *(u16 *)(rec + 0x32A) = rand();
-    PS1_FN(St05ObjFn, D_801318F4[rec[8]])(rec, sub); /* PS1-layout */
+    PS1_FN(St05ObjFn, St05_phase_object_handlers[rec[8]])(rec, sub); /* PS1-layout */
     if ((*(u16 *)sub & 0x200) || rec[0xAC] == 1) { /* PS1-layout */
         if (rec[0xAD] != rec[0xAC]) {           /* PS1-layout */
             func_800322A8(rec, rec[0xAC], 0);   /* PS1-layout */
@@ -1578,7 +1578,7 @@ STATIC_ASSERT(sizeof(St05Start) == 8, st05start_size);
 STATIC_ASSERT(sizeof(St05Sub) == 0x28, st05sub_size);
 extern St05Start D_80131910[];
 
-/* Kind handler 0 of the stage object's step driver St05_step_phase_object_frame (D_801318F4[0]), the set-up run: o is the object record, s its sub-block at +0x328. It sets the
+/* Kind handler 0 of the stage object's step driver St05_step_phase_object_frame (St05_phase_object_handlers[0]), the set-up run: o is the object record, s its sub-block at +0x328. It sets the
  * sub-block's counters, calls Chase_init on +0x28 and the bank wrapper func_8002F9C4, and fills the record's position (+0x14, from the start entry
  * D_80131910[+0xC], 8 bytes each), its 16.16 copies (+0x1C..+0x24), the colour and the height-derived +0x6E/+0xB0/+0xB2 (the record at +0x2's byte +8, times 16).
  * Matching: the sub-block's four zero words are stored before its two 8s (after them: 6 differing lines, the registers of the call's first two arguments
@@ -1634,7 +1634,7 @@ void St05_init_kind0_stage_object(u8 *rec, u8 *sub) {
     object->fB2 = health;
 }
 
-extern u32 D_80131900[];
+extern u32 St05_phase_object_mode_handlers[];
 /* The records St05_apply_hit_damage works on (PS1-layout, offsets in the comments): the object (position +0x14, the hit points +0x6E, their previous value +0xB2, the colour +0x15E) and its
  * sub-block (flag halfword +0, the damage word +0x20: the low 24 bits are the amount, 0x18000000 the kinds that hurt). */
 typedef struct {
@@ -1664,7 +1664,7 @@ typedef void St05PhaseFn(u8 *, u16 *);
 
 /* Updates the phase object's movement, hit state and animation each frame.
  * PS1-layout: phase at +9, phase timer at +0xA, animation at +0xAC and +0xAD, end marker at +0xA7.
- * Runs D_80131900 at the current phase and consumes mask 0x01 of the sub-block's flags.
+ * Runs St05_phase_object_mode_handlers at the current phase and consumes mask 0x01 of the sub-block's flags.
  * Mask 0x200 holds movement and sends phases 0 through 2 straight to phase 3. */
 void St05_step_phase_object_modes(u8 *rec, u8 *state_data) {
     u16 *phase_flags = (u16 *)state_data;
@@ -1707,7 +1707,7 @@ void St05_step_phase_object_modes(u8 *rec, u8 *state_data) {
         }
         break;
     }
-    PS1_FN(St05PhaseFn, D_80131900[rec[9]])(rec, phase_flags); /* PS1-layout: phase byte at +9 */
+    PS1_FN(St05PhaseFn, St05_phase_object_mode_handlers[rec[9]])(rec, phase_flags); /* PS1-layout: phase byte at +9 */
     flags_after_handler = *phase_flags;
     if (flags_after_handler & 1) {
         switch (rec[9]) {
@@ -2092,7 +2092,7 @@ s32 Stg_actor_faces_player(StgRec *rec) {
 
 extern s16 D_800BBCF8[];
 
-/* Entry 0 of the phase table D_80131900 (run by St05_step_phase_object_modes): the object bobs up and down until flag 0x610 is set, then
+/* Entry 0 of the phase table St05_phase_object_mode_handlers (run by St05_step_phase_object_modes): the object bobs up and down until flag 0x610 is set, then
  * settles at -0x400 and asks for phase 1. A stage object's phase-0 handler (PS1-layout: s the flag halfword of the sub-block, +4 a halfword step counter): while the flag 0x610 is clear the height pos.y (+0x16) follows the
  * sine table D_800BBCF8 (a 2-byte stride, the counter's low six bits) times 3 / 0x200 below -0x400 and the counter runs up; when it is set the height is -0x400, the counter 0 and
  * the sub-block's bit 0 is set. +0x20 = height << 16. */
@@ -2110,7 +2110,7 @@ void Stg_obj_phase0_step(u8 *rec, u16 *s) {
 
 void Chase_reset(u8 *);
 
-/* A stage object's phase-1 handler (entry 1 of the phase table D_80131900, run by St05_step_phase_object_modes; PS1-layout: s the flag halfword of the sub-block, +2 a seed, +4 a halfword step counter, +0x28 a work block).
+/* A stage object's phase-1 handler (entry 1 of the phase table St05_phase_object_mode_handlers, run by St05_step_phase_object_modes; PS1-layout: s the flag halfword of the sub-block, +2 a seed, +4 a halfword step counter, +0x28 a work block).
  * rec +0xA counts calls: the first one sets the counter to seed % 40 + 0x5A. */
 void Stg_obj_phase1_step(u8 *rec, u16 *s) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -2153,7 +2153,7 @@ void Stg_obj_phase1_step(u8 *rec, u16 *s) {
     }
 }
 
-/* A stage object's phase-2 handler (entry 2 of the phase table D_80131900, run by St05_step_phase_object_modes; PS1-layout: s the flag halfword of the sub-block, +2 a seed, +4 a halfword countdown, +6 a halfword, +0x28 a work block).
+/* A stage object's phase-2 handler (entry 2 of the phase table St05_phase_object_mode_handlers, run by St05_step_phase_object_modes; PS1-layout: s the flag halfword of the sub-block, +2 a seed, +4 a halfword countdown, +6 a halfword, +0x28 a work block).
  * The first call sets the countdown to (seed & 0x1F) + 0x40. With flag bit 3 the object ends the phase (flags: bits 5 and 6 cleared, bit 0 set) when it faces the player or the
  * countdown is 0; without it, when the countdown is 0 it sets +6 = 0x20 and the flags bits 5 and 6 cleared, bits 0, 3 and 4 set. The countdown goes down once a call. */
 void Stg_obj_phase2_step(u8 *rec, u16 *s) {

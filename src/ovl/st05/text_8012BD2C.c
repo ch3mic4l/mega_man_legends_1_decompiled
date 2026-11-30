@@ -447,18 +447,18 @@ extern u8 D_800C4C48[];
 extern u8 D_800C4C49;
 extern s32 D_80131894[];
 void St05_finish_paprika_scene(StgRec *arg0);
-extern u32 D_801318D8[];
+extern u32 St05_paprika_scene_mode_handlers[];
 void St05_run_paprika_scene(StgRec *arg0);
 void St05_step_actor_turn_and_advance_z(StgRec *arg0);
 void St05_step_paprika_turning_trail(StgRec *arg0);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void St05_play_paprika_animation_11(StgRec *arg0);
-extern u32 D_801318F4[];
+extern u32 St05_phase_object_handlers[];
 s32 func_8004B414(u8 *);
 typedef void St05ObjFn(u8 *, u8 *);
 /* The per-step driver of a stage object (PS1-layout: the record's offsets in the code, its sub-block at +0x328). Saves the animation index +0xAC
  * to +0xAD, copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour +0x15E to 0x4210 and the random word +0x32A, and runs
- * the kind handler D_801318F4[+8] on the record and the sub-block. Then it steps the animation: with sub-block flag 0x200 or index 1 it
+ * the kind handler St05_phase_object_handlers[+8] on the record and the sub-block. Then it steps the animation: with sub-block flag 0x200 or index 1 it
  * restarts it (func_800322A8 when the index changed, else func_80032488); otherwise it continues it (Actor_anim_select_no_yaw_pose or Actor_anim_step_pose), puts the
  * halfword +0x54 (or +0x58 when that is zero) into the scratchpad halfwords 0x128/0x12C and runs Actor_pose_build_yaw. It stores the collision flags
  * func_8004B414 returns in the sub-block (+0x18), sets +0x1C when the height func_80048E6C finds equals +0x16 and none of 0x1000 is set, and
@@ -531,13 +531,13 @@ typedef struct {
 STATIC_ASSERT(sizeof(St05Start) == 8, st05start_size);
 STATIC_ASSERT(sizeof(St05Sub) == 0x28, st05sub_size);
 extern St05Start D_80131910[];
-/* Kind handler 0 of the stage object's step driver St05_step_phase_object_frame (D_801318F4[0]), the set-up run: o is the object record, s its sub-block at +0x328. It sets the
+/* Kind handler 0 of the stage object's step driver St05_step_phase_object_frame (St05_phase_object_handlers[0]), the set-up run: o is the object record, s its sub-block at +0x328. It sets the
  * sub-block's counters, calls Chase_init on +0x28 and the bank wrapper func_8002F9C4, and fills the record's position (+0x14, from the start entry
  * D_80131910[+0xC], 8 bytes each), its 16.16 copies (+0x1C..+0x24), the colour and the height-derived +0x6E/+0xB0/+0xB2 (the record at +0x2's byte +8, times 16).
  * FUNCTIONAL: 41 lines differ from the target (the loads of the start entry are scheduled earlier; permuter 10 minutes, best 1695 on its own context). Equivalence
  * test: src/pc/functest/st05_St05_init_kind0_stage_object.c. */
 void St05_init_kind0_stage_object(u8 *rec, u8 *sub);
-extern u32 D_80131900[];
+extern u32 St05_phase_object_mode_handlers[];
 /* The records St05_apply_hit_damage works on (PS1-layout, offsets in the comments): the object (position +0x14, the hit points +0x6E, their previous value +0xB2, the colour +0x15E) and its
  * sub-block (flag halfword +0, the damage word +0x20: the low 24 bits are the amount, 0x18000000 the kinds that hurt). */
 typedef struct {
@@ -561,7 +561,7 @@ void St05_step_turn_angle_ramp(u8 *, u16 *);
 typedef void St05PhaseFn(u8 *, u16 *);
 /* A stage object's per-frame handler (PS1-layout: rec byte +9 is the phase, +0xAC the animation index, +0xA7 a signed counter; s the flag halfword of the sub-block, bit 1 = set
  * up the object, 2 = restart, 4 = key 1, 0x200 = hold, 0x400 = key 2, 1 = phase change). Runs the helpers, steps the animation index (0 -> 1 or 2 on the keys, 1 -> 0, 1 or 2 when
- * +0xA7 is -1, 2 -> 3 then), runs the phase handler D_80131900[+9], and on the phase-change bit moves the phase on (0 and 2: 3 on hold else 1; 1: 3 on hold else 2; 3: the
+ * +0xA7 is -1, 2 -> 3 then), runs the phase handler St05_phase_object_mode_handlers[+9], and on the phase-change bit moves the phase on (0 and 2: 3 on hold else 1; 1: 3 on hold else 2; 3: the
  * counter +8 = 2 and phase 0; else only +0xA = 0) and clears the bit. */
 void St05_step_phase_object_modes(u8 *rec, u8 *sub);
 s32 func_8001A050(s32, StgPos *);
