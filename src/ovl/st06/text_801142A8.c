@@ -227,10 +227,10 @@ void St06_step_actor_scene_trigger(StgRec *actor) {
     actor->f0F = 0;
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_8012551C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table Stg_contact_approach_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St06_dispatch_contact_approach(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_8012551C[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_contact_approach_handlers[obj->f08])(obj);
 }
 
 extern u8 D_800B5558[];
@@ -326,7 +326,7 @@ void Stg_step_contact_approach(StgRec *rec) {
     rec->f2C8.f14 = rec->f0B * 2;
 }
 
-/* Mode 4 of D_8012551C (after Stg_step_contact_approach, which sets the count; mode 5 is Stg_step_saved_path_return). When fA7 is
+/* Mode 4 of Stg_contact_approach_handlers (after Stg_step_contact_approach, which sets the count; mode 5 is Stg_step_saved_path_return). When fA7 is
  * negative (an animation end) it decrements state; at 0 it calls func_8001A050(0x140, &pos), copies pos to pos2, f08 += 1 (to mode 5),
  * Actor_anim_select_no_yaw_pose(r, 2, 0) (animation 2), Actor_pose_build_yxz(r), f0B *= 2 and returns. Otherwise (or while state is nonzero) it calls
  * Actor_anim_step_pose(r), Actor_pose_build_yxz(r) and St06_queue_joint_4_near_entry(r). */
@@ -400,7 +400,7 @@ PS1_LAYOUT(Stg06EffectWords, 8);
 
 /* Appends one near-object entry (func_800341BC, main's near-object table) at joint 4 (f180[4]) with the two words at +0x2D0 and the
  * flags 0x64000010, then clears the first of those words (f2C8.f08, whose top byte St06_test_hit_or_collision tests). Called
- * by Stg_step_contact_approach and St06_wait_anim_then_start_path_return (modes 3 and 4 of D_8012551C). */
+ * by Stg_step_contact_approach and St06_wait_anim_then_start_path_return (modes 3 and 4 of Stg_contact_approach_handlers). */
 void St06_queue_joint_4_near_entry(StgRec *owner) {
     func_800341BC((u8 *)&owner->f180[4], 0x20, 0, 0xA000, owner->f01,
                  (u8 *)((Stg06EffectWords *)((u8 *)owner + 0x2D0))->words /* PS1-layout */, 0x64000010, 0, 0);
@@ -431,7 +431,7 @@ void St06_clear_approach_marker_bit(StgRec *r, s32 bit_idx) {
     r->f2C8.f10 &= ~(1 << bit_idx);
 }
 
-extern u32 D_80125538[];
+extern u32 St06_bouncing_actor_handlers[];
 
 /* An outer handler (ObjCall): the record is viewed in place; a StgRec * local copied from the parameter schedules the a0 save differently (5 differing lines). */
 /* Queue the actor shadow when enabled, then run its current mode.
@@ -441,7 +441,7 @@ void St06_step_bouncing_actor(ObjHdr *actor) {
     if (((StgRec *)actor)->f00 & 2) {
         func_8002C8CC((u8 *)actor, 0x30, 0x100, 0);
     }
-    PS1_FN(StgFn, D_80125538[((StgRec *)actor)->f08])((StgRec *)actor);
+    PS1_FN(StgFn, St06_bouncing_actor_handlers[((StgRec *)actor)->f08])((StgRec *)actor);
     ((StgRec *)actor)->f0E++;
     if ((s8)((StgRec *)actor)->f0E >= 3) {
         ((StgRec *)actor)->f0E = 0;

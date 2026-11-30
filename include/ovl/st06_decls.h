@@ -284,7 +284,7 @@ extern u8 D_80125470[];
 extern u32 D_8012547C[];
 extern u32 D_80125480[];
 extern u8 D_801254A4[];
-extern u32 D_8012551C[];
+extern u32 Stg_contact_approach_handlers[];
 extern u32 D_80125554[];
 extern u32 D_80125568[];
 extern u32 Stg_leash_obj_handlers[];
