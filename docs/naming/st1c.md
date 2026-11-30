@@ -96,3 +96,4 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st1c 0x80104486` | `Museum_relic_display_y` (was `D_80104486`) | data | `Museum_step_relic_display`, `src/ovl/st1c/text.c:1882`, uses relic display y: display->f38.y = D_80104486[display->f0C * 4];. |
 | `st1c 0x80104488` | `Museum_relic_display_z` (was `D_80104488`) | data | `Museum_step_relic_display`, `src/ovl/st1c/text.c:1883`, uses relic display z: display->f38.z = D_80104488[display->f0C * 4];. |
 | `st1c 0x8010448A` | `Museum_relic_display_yaw` (was `D_8010448A`) | data | `Museum_step_relic_display`, `src/ovl/st1c/text.c:1890`, uses relic display yaw: rot.vy = D_8010448A[display->f0C * 4];. |
+| `st1c 0x80103644` | `Museum_pool_20_kind_4A_subhandlers` (was `D_80103644`) | data | `Stg_install_object_tables`, `src/ovl/st1c/text.c:38`, installs the pool 20 table; row at kind 4A, subkind 0, points to Stg_near_actor_run; Actor_step_pool_20 performs both lookups. |

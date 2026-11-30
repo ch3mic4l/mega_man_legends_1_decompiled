@@ -121,3 +121,4 @@ Museum_relic_display_x = 0x80104484;
 Museum_relic_display_y = 0x80104486;
 Museum_relic_display_z = 0x80104488;
 Museum_relic_display_yaw = 0x8010448A;
+Museum_pool_20_kind_4A_subhandlers = 0x80103644;
