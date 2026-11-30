@@ -242,6 +242,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | farmhits | m7-fnlmain8fix3 r1 (mml-m7-fnlmain8fix3-r1): `docs/claims.md` (own row), `tests/test_lint_accepted.py` (the real-list test only); no source edit | released: fix round of the t650 merge failure: real-list test 28 -> 29 entries, pins fm-main-esf-braces; no source edit; farm test: lane tip (orchestrator) |
 | decomp | m7-retrotool13 r1 (mml-m7-retrotool13-r1): `docs/claims.md` (own row), `tools/reportlint.py`, `tools/reportaudit.py`, `tests/test_reportlint.py`, `docs/naming.md` (naming evidence rule only), `docs/commands.md` (reportlint/reportaudit rows only) | released: commit-bound checks, ancestor rename checks, individual obligation rows and reconstructed variants lint; final range whitespace repaired; no game C; farm test: lane tip (orchestrator) |
 | lane3 | m7-retrorule2 r1 (mml-m7-retrorule2-r1): `docs/claims.md` (own row), `docs/team.md` (Wake close paragraph), `tools/flowreport.py`, `tests/test_flowreport.py`, `tools/orch/README.md` (Flow report) | released: wake follow-up rule, six-hour model disposition suffix and synthetic regressions; farm test: lane tip (orchestrator) |
+| lane4 | m7-fnlstage10 r1 (mml-m7-fnlstage10-r1): `src/ovl/st06/text_80117290.c` | LIVE |
 
 ## Coordination point: `game_80037534.c`
 
