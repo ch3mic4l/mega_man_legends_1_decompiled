@@ -2569,9 +2569,9 @@ void Stg_fx_spawn_arc_burst(s32 kind, s32 idx, s32 count, s16 *pos, s32 start, s
     }
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_80110C10 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table Stg_sparks_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St0e_dispatch_sparks(ObjHdr *hdr) {
-    PS1_FN(StgFn, D_80110C10[((StgRec *)hdr)->f08])(((StgRec *)hdr));
+    PS1_FN(StgFn, Stg_sparks_handlers[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
 /* One of the four 8-byte entries at 0x28 of the record (PS1-layout). */
@@ -2585,7 +2585,7 @@ typedef struct {
     s16 f6;
 } Stg5898Ent;
 PS1_LAYOUT(Stg5898Ent, 8);
-/* Slot 0 of the spark effect's state table (D_80110C10[0]; slot 1 Stg_fx_sparks_update): f08 = 1, clears f09, state,
+/* Slot 0 of the spark effect's state table (Stg_sparks_handlers[0]; slot 1 Stg_fx_sparks_update): f08 = 1, clears f09, state,
  * f0B and f0D..f0F, then seeds the four 8-byte sparks at +0x28 from rand(): byte 0 0..0x1F, byte 1 0..0xF, byte 2
  * (the lifetime) 1..0x40, byte 3 the f03 row's byte + 0..0x1F, byte 4 the row's halfword 2 (its low byte), halfword 6
  * the row's halfword 4 + 0..0x3F; the rows: D_80110C00. The same function as the st14 and st1a copies (identical asm). */
@@ -2686,12 +2686,12 @@ void Stg_fx_spark_line(StgSparkPt end, StgSparkPt start, u8 bright) {
     line->tpage = 0xE1000020;
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_80110C58 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table Stg_vram_strip_scroll_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St0e_dispatch_vram_strip_scroll(ObjHdr *hdr) {
-    PS1_FN(StgFn, D_80110C58[((StgRec *)hdr)->f08])(((StgRec *)hdr));
+    PS1_FN(StgFn, Stg_vram_strip_scroll_handlers[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
-/* Slot 0 of the VRAM strip scroller's state table D_80110C58 (slot 1 Stg_vram_strip_scroll): f09 = 0, state = 0, f0B = 0, f08++. */
+/* Slot 0 of the VRAM strip scroller's state table Stg_vram_strip_scroll_handlers (slot 1 Stg_vram_strip_scroll): f09 = 0, state = 0, f0B = 0, f08++. */
 void Stg_vram_strip_scroll_init(StgRec *rec) {
     rec->f09 = 0;
     rec->state = 0;
@@ -2712,7 +2712,7 @@ extern St0eScrollRow D_80110C1C[];
 extern u32 D_80098934[];
 
 /* Texture scroll step: copy of st09 Stg_vram_strip_scroll (see there); functest st14_Stg_vram_strip_scroll runs all four.
- * Slot 1 of the scroll record's two-entry table D_80110C58: scrolls two VRAM texture strips by its phase while the row's scene flag is set. */
+ * Slot 1 of the scroll record's two-entry table Stg_vram_strip_scroll_handlers: scrolls two VRAM texture strips by its phase while the row's scene flag is set. */
 void Stg_vram_strip_scroll(StgRec *rec) {
     s32 row_index = rec->f03;
     s32 phase = rec->state;

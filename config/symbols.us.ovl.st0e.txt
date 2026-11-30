@@ -292,3 +292,5 @@ Stg_entry_object_handlers = 0x80110624;
 Stg_burst_object_handlers = 0x80110648;
 St0e_eighth_scale_actor_handlers = 0x801106B0;
 St0e_eighth_scale_actor_mode_handlers = 0x801106BC;
+Stg_sparks_handlers = 0x80110C10;
+Stg_vram_strip_scroll_handlers = 0x80110C58;
