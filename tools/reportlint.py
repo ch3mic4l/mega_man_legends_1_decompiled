@@ -1751,7 +1751,7 @@ def brief_waives_farm(brief):
     waived = set()
     for command in required:
         name = re.escape(command)
-        if (re.search(r"\b(?:skip|drop|waive|omit)\s+(?:the\s+)?" + name + r"\s+(?:item|check|suite)\b", text, re.I)
+        if (re.search(r"(?<!not )(?<!never )(?<!don't )(?<!mustn't )(?<!cannot )(?<!can't )\b(?:skip|drop|waive|omit)\s+(?:the\s+)?" + name + r"\s+(?:item|check|suite)\b", text, re.I)
                 or re.search(name + r"\s+(?:check|item|suite)\s+is\s+not\s+(?:needed|required)\b", text, re.I)):
             waived.add(command)
     return bool(required) and required <= waived
