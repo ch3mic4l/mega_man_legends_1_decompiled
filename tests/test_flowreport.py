@@ -2159,11 +2159,54 @@ def test_starvation_disposition_resolves_model_and_configured_alias(label):
 
 
 @pytest.mark.parametrize("rows", [[], [(NOW - H, "Astra dry")], [(NOW - 6 * H - 1, "Opus old")],
-                                  [(NOW + 1, "Opus future")], [(NOW - H, "myopus dry")], [(NOW - H, "Opuslike dry")]])
+                                  [(NOW + 1, "Opus future")], [(NOW - H, "myopus dry")], [(NOW - H, "Opuslike dry")],
+                                  [(NOW - H, "opus.5 dry")]])
 def test_starvation_disposition_absent_stale_other_model_or_partial_word(rows):
     _, alerts = run(data(coders=CODERS[:1], dispositions=rows))
     text = next(t for k, _, t in alerts if k == "coder_starved_minutes")
     assert text.endswith(f"no disposition logged since {time.strftime('%H:%M', time.localtime(NOW - 6 * H))}")
+
+
+@pytest.mark.parametrize("model,text", [("claude-opus-5-5", "Opus dry."),
+                                        ("claude-opus-5-5", "waits for Opus."),
+                                        ("gpt-6.2-astra", "No ready work for Astra.")])
+def test_starvation_disposition_model_at_sentence_end(model, text):
+    coder = dict(CODERS[0], model=model)
+    assert fr.starvation_disposition(coder, [(NOW - M, text)], NOW, 6).endswith(": " + text)
+
+
+@pytest.mark.parametrize("pane,shown", [("mml-coder4", True), ("MML-CODER4.", True),
+                                      ("mml-coder40", False), ("mml-coder3", False),
+                                      ("other-mml-coder4", False)])
+def test_starvation_disposition_matches_own_pane_only(pane, shown):
+    coder = dict(CODERS[0], pane="mml-coder4")
+    text = f"coder_starved_minutes {pane}: expected, backlog dry"
+    result = fr.starvation_disposition(coder, [(NOW - M, text)], NOW, 6)
+    assert result.startswith("disposition ") == shown
+    if shown:
+        assert result.endswith(": " + text)
+
+
+@pytest.mark.parametrize("length", [159, 160, 161, 300])
+def test_starvation_disposition_caps_normalized_text(length):
+    coder = dict(CODERS[0], pane="mml-coder4")
+    # Match the pane after the retained prefix, so truncation cannot prevent selection.
+    text = "x" * (length - len(" mml-coder4")) + " mml-coder4"
+    raw = " \n" + text.replace(" ", "\t\n") + "  "
+    result = fr.starvation_disposition(coder, [(NOW - M, raw)], NOW, 6)
+    prefix = f"disposition {time.strftime('%H:%M', time.localtime(NOW - M))}: "
+    assert result == prefix + text[:160] + ("…" if length > 160 else "")
+
+
+def test_starvation_disposition_text_does_not_change_alert_identity_or_repeat():
+    key = ("coder_starved_minutes", "mml-coder4")
+    coder = dict(CODERS[0], pane=key[1])
+    for text in ["waits for Opus.", "mml-coder4 dry", "Opus " + "x" * 300]:
+        suffix = fr.starvation_disposition(coder, [(NOW - M, text)], NOW, 6)
+        alerts = [(*key, suffix)]
+        assert fr.new_alerts(alerts, {}, NOW, 6) == (alerts, {key: "new"})
+        assert fr.new_alerts(alerts, {key: NOW}, NOW + M, 6) == ([], {key: "hold"})
+        assert fr.new_alerts(alerts, {key: NOW}, NOW + 121 * M, 6) == (alerts, {key: "repeat"})
 
 
 def test_starvation_disposition_window_alias_pane_and_equal_time_order():

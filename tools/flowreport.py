@@ -1207,21 +1207,26 @@ def recent_dispositions(db_path, now, hours):
 
 
 def starvation_disposition(coder, rows, now, hours):
-    """Newest disposition naming the resolved model, any configured alias, or its short model word."""
+    """Newest disposition naming the pane, resolved model, alias, or short model word."""
     models = (coder.get("label_config") or {}).get("models", {})
     model = coder["model"]
     model = models.get(model, {}).get("alias_of", model)
     names = {model, coder["model"]}
+    if coder.get("pane"):
+        names.add(coder["pane"])
     names.update(name for name, spec in models.items() if spec.get("alias_of", name) == model)
     words = re.findall(r"[a-zA-Z]+", model)
     if words:
         names.add(words[-1])  # gpt-6.2-astra -> Astra; claude-opus-5-5 -> Opus
-    pattern = re.compile(r"(?<![\w.-])(?:" + "|".join(re.escape(n) for n in sorted(names)) + r")(?![\w.-])", re.I)
+    pattern = re.compile(r"(?<![\w.-])(?:" + "|".join(re.escape(n) for n in sorted(names)) + r")(?![\w-]|\.\w)", re.I)
     since = now - hours * 3600
     matches = [(at, text) for at, text in rows if since <= at <= now and pattern.search(text)]
     if matches:
         at, text = max(enumerate(matches), key=lambda item: (item[1][0], item[0]))[1]
-        return f"disposition {time.strftime('%H:%M', time.localtime(at))}: {' '.join(text.split())}"
+        text = ' '.join(text.split())
+        if len(text) > 160:
+            text = text[:160] + "…"
+        return f"disposition {time.strftime('%H:%M', time.localtime(at))}: {text}"
     return f"no disposition logged since {time.strftime('%H:%M', time.localtime(since))}"
 
 
