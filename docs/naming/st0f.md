@@ -66,3 +66,13 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st0f 0x80100630` | `St0f_idle_area_entry_4D54_1` (was `func_80100630`) | func | Behaviour: Slot 1 of the area list table D_80104D54 returns without spawning a list. |
 | `st0f 0x80100734` | `St0f_idle_area_entry_4D64_1` (was `func_80100734`) | func | Behaviour: Slot 1 of the area list table D_80104D64 returns without spawning a list. |
 | `st0f 0x80100838` | `St0f_idle_area_entry_4D74_1` (was `func_80100838`) | func | Behaviour: Slot 1 of the area list table D_80104D74 returns without spawning a list. |
+
+### m7-namepass12 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0f 0x80105EBC` | `Stg_near_actor_handlers` (was `D_80105EBC`) | data | `Stg_near_actor_run` at `src/ovl/st0f/text.c:597`. The f08 selector dispatches the actor. Named slots include [0] Stg_near_actor_init, [1] Stg_near_actor_step, [2] Stg_near_actor_release. |
+| `st0f 0x80105EC8` | `Stg_near_actor_mode_handlers` (was `D_80105EC8`) | data | `Stg_near_actor_step` at `src/ovl/st0f/text.c:711`. The f09 selector dispatches the actor. Named slots include [0] Stg_idle_run, [1] Stg_near_mode1_run, [2] Stg_near_mode2_run, [3] Stg_wander_run. |
+| `st0f 0x80105EEC` | `Stg_idle_state_handlers` (was `D_80105EEC`) | data | `Stg_idle_run` at `src/ovl/st0f/text.c:744`. The state selector dispatches the actor. Named slots include [0] Stg_idle_wait_start, [1] Stg_idle_wait, [2] Stg_idle_action_end, [3] Stg_idle_anim_wait. |
+| `st0f 0x80105F3C` | `Stg_near_mode1_state_handlers` (was `D_80105F3C`) | data | `Stg_near_mode1_run` at `src/ovl/st0f/text.c:808`. The state selector dispatches the actor. Named slots include [0] Stg_near_mode1_begin, [1] Stg_near_mode1_pick, [2] Stg_near_mode1_walk, [3] Stg_near_mode1_wait. |
+| `st0f 0x80105FD8` | `Stg_near_mode2_state_handlers` (was `D_80105FD8`) | data | `Stg_near_mode2_run` at `src/ovl/st0f/text.c:1030`. The state selector dispatches the actor. Named slots include [0] Stg_near_mode2_begin, [1] Stg_near_mode2_pick, [2] Stg_near_mode2_walk, [3] Stg_turn_step. |
