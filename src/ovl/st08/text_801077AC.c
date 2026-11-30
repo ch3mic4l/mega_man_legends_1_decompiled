@@ -2039,10 +2039,10 @@ void Stg_route_actor_init(StgRec *r) {
 }
 
 void Stg_route_actor_check_links(StgRec *arg0);
-extern u32 D_80114010[];
+extern u32 Stg_route_actor_mode_handlers[];
 extern u8 D_801140A4[];
 
-/* Per-frame, only while f0C is 0: Stg_route_actor_check_links(rec), then the handler D_80114010[f09](rec). Byte fF0 == 0, player life below half of player fB0 and mask 0x08000000 of D_80098A58 clear -> func_80053A08(0, 0x15) and fF0 = 1. The flag byte at +0xF1 is cleared when player f71 is not negative; when f71 is negative and the flag is 0 (and the D_80098A58 mask is clear) it calls func_80053A08(0, D_801140A4[byte +0xF2]), sets the flag and advances +0xF2 unless it is 2. When player f184 is this record it is cleared and, if the D_80098A58 mask is clear: ORs mask 0x40 into player fBD, func_80042238(player), func_80053A08(0, 0x13), f08 = 3, f09 = 0.
+/* Per-frame, only while f0C is 0: Stg_route_actor_check_links(rec), then the handler Stg_route_actor_mode_handlers[f09](rec). Byte fF0 == 0, player life below half of player fB0 and mask 0x08000000 of D_80098A58 clear -> func_80053A08(0, 0x15) and fF0 = 1. The flag byte at +0xF1 is cleared when player f71 is not negative; when f71 is negative and the flag is 0 (and the D_80098A58 mask is clear) it calls func_80053A08(0, D_801140A4[byte +0xF2]), sets the flag and advances +0xF2 unless it is 2. When player f184 is this record it is cleared and, if the D_80098A58 mask is clear: ORs mask 0x40 into player fBD, func_80042238(player), func_80053A08(0, 0x13), f08 = 3, f09 = 0.
  * Slot 1 of the route actor's f08 table Stg_route_actor_handlers: runs the f09 route mode and requests its messages from the player's state. */
 void Stg_route_actor_step(StgRec *r) {
     PL_WORK *pl; /* assigned after the declarations: with the initialiser cc1 builds the address before the first load and adds a nop (460 bytes against 456) */
@@ -2052,7 +2052,7 @@ void Stg_route_actor_step(StgRec *r) {
     pl = (PL_WORK *)D_800B51B0;
     if (r->f0C == 0) {
         Stg_route_actor_check_links(r);
-        PS1_FN(StgFn, D_80114010[r->f09])(r);
+        PS1_FN(StgFn, Stg_route_actor_mode_handlers[r->f09])(r);
         /* fF0 is used as a byte here */
         if (*(u8 *)&r->fF0 == 0 && pl->life < pl->fB0 / 2 && !(D_80098A58 & 0x08000000)) {
             func_80053A08(0, 0x15);
@@ -2126,7 +2126,7 @@ void Stg_route_actor_request_stage_change(StgRec *r) {
 s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b);
 extern u8 D_80114034[];
 /* Points f56 at waypoint D_80114034[+0xEC] (8-byte entries): Bearing_between_svec(&pos, that entry) & 0xFFF. Sets f09 = 1 and stores the func_800302E4 distance between the previous entry and this one in the words at +0xDC and +0xE0.
- * Slot 0 of the route actor's mode table D_80114010 (indexed by f09; slot 2 Stg_route_turn_advance). */
+ * Slot 0 of the route actor's mode table Stg_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_aim_point(StgRec *r) {
     s32 ofs;
     s32 dist;
@@ -2143,7 +2143,7 @@ void Stg_route_aim_point(StgRec *r) {
 void Stg_route_actor_hit_on_contact(StgMove *arg0);
 s32 func_8001A050(s32 id, StgPos *pos);
 /* Per-frame: f44 steps by f4C until it equals the halfword at +0xEA; func_8002FEA4(rec, f44, 0, 0), Stg_route_actor_hit_on_contact(rec). +0xE0 takes the old +0xDC and +0xDC the new func_800302E4 distance from pos to waypoint D_80114034[byte +0xEC] (8-byte entries). When the distance has grown (+0xE0 < +0xDC) the waypoint index advances: at 0xD it sets f09 = 3, f4C = 0x200, calls func_8001A050(0x180, &pos) and returns; otherwise f09 = 2, +0xE4 = bearing to the new waypoint (& 0xFFF), +0xE6 = |f56 - +0xE4| & 0xFFF folded to 0x1000 - x when it is 0x800 or more, and +0xE8 = +0xE6 / 2.
- * Slot 1 of the route actor's mode table D_80114010 (indexed by f09; slot 2 Stg_route_turn_advance). */
+ * Slot 1 of the route actor's mode table Stg_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_walk_to_point(StgRec *r) {
     s32 new_bearing;
     /* NEEDED (formlint): local `move`: s16 -> s32: 12 differing lines. */

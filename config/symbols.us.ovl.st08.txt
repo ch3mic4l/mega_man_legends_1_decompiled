@@ -337,3 +337,4 @@ Stg_walker_handlers = 0x80113B48;
 Stg_track_actor_handlers = 0x80113FC4;
 Stg_track_actor_mode_handlers = 0x80113FD4;
 Stg_route_actor_handlers = 0x80114000;
+Stg_route_actor_mode_handlers = 0x80114010;
