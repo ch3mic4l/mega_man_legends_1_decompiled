@@ -6527,14 +6527,14 @@ s32 Moji_cmd_BB_request_text_if_var(MojiSlot *slot) {
     return 1;
 }
 
-extern u8 D_80098930, D_80098B6C; /* in the $gp window */
+extern u8 Moji_price_item, D_80098B6C; /* in the $gp window */
 
 /* Parser opcode 0xBC selects a shop price from the current list entry
  * and the script operand. If scene flag 0x2EE is clear, tries to pay
  * the price. Records success for the script and consumes two bytes. */
 s32 Moji_cmd_BC_try_pay_list_price(MojiSlot *slot) {
-    D_80098930 = D_800BE2F8[D_8009899C + slot->b71] + PS1_P(u8, slot->w6C)[1];
-    if (Sce_flag_test(0x2EE) == 0 && Game_zenny_cannot_pay(-Moji_price_table[D_80098930]) != 0) {
+    Moji_price_item = D_800BE2F8[D_8009899C + slot->b71] + PS1_P(u8, slot->w6C)[1];
+    if (Sce_flag_test(0x2EE) == 0 && Game_zenny_cannot_pay(-Moji_price_table[Moji_price_item]) != 0) {
         D_80098B6C = 1;
     } else {
         D_80098B6C = 0;
@@ -6543,32 +6543,32 @@ s32 Moji_cmd_BC_try_pay_list_price(MojiSlot *slot) {
     return 1;
 }
 
-/* Moji command 0xBD applies the shop price for the item D_80098930: with the flag 0x2EE the price is paid back a quarter (Zenny added) and sound and Buster_levels_rebuild follow; otherwise the price is taken and the item takes
+/* Moji command 0xBD applies the shop price for the item Moji_price_item: with the flag 0x2EE the price is paid back a quarter (Zenny added) and sound and Buster_levels_rebuild follow; otherwise the price is taken and the item takes
  * effect: 0x23 raises the life gauge maximum by 0x10 and charges it, 0x24 sets the counts D_800C1B8C/8D to 3, 0x25 raises both by one; then sound 0x500 | item. Steps the parse position. Returns 1. */
 s32 Moji_cmd_BD_apply_shop_price(MojiSlot *slot) {
     s32 life_max;
     s32 new_count;
 
     if (Sce_flag_test(0x2EE) != 0) {
-        Game_zenny_add(Moji_price_table[D_80098930] >> 2, 0, 0);
-        Sce_flag_clear(D_80098930 | 0x500);
+        Game_zenny_add(Moji_price_table[Moji_price_item] >> 2, 0, 0);
+        Sce_flag_clear(Moji_price_item | 0x500);
         Buster_levels_rebuild();
     } else {
-        Game_zenny_add(-Moji_price_table[D_80098930], 0, 0);
-        if (D_80098930 == 0x23) {
+        Game_zenny_add(-Moji_price_table[Moji_price_item], 0, 0);
+        if (Moji_price_item == 0x23) {
             life_max = PS1_RAM_REF(u16, D_800B5260[0]) + 0x10;
             (PS1_P(PL_WORK, PS1_A(D_800B51B0)))->fB0 = life_max; /* codegen: the store through the record is an absolute address as in the original; PS1_RAM_REF(u16, D_800B5260[0]) here keeps the array's address in a register (5 differing lines) */
             PS1_RAM_REF(s16, D_800B521E[0]) = life_max;
             Player_life_charge(1);
-        } else if (D_80098930 == 0x24) {
+        } else if (Moji_price_item == 0x24) {
             D_800C1B8C[0] = 3;
             D_800C1B8D[0] = 3;
-        } else if (D_80098930 == 0x25) {
+        } else if (Moji_price_item == 0x25) {
             new_count = D_800C1B8D[0] + 1;
             D_800C1B8D[0] = new_count;
             D_800C1B8C[0] = new_count;
         }
-        func_8001DA8C(D_80098930 | 0x500);
+        func_8001DA8C(Moji_price_item | 0x500);
     }
     slot->w6C++;
     return 1;

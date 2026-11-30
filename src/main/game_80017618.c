@@ -401,8 +401,8 @@ extern s16 D_80098A72[];
 
 extern u8 D_80098A69;
 extern u16 D_80098A74;
-extern s16 D_80097A44[]; /* the fade time for each group of eight requests */
-extern u16 D_80097A48[]; /* the rate for each of the four requests of a group */
+extern s16 Fade_request_times[]; /* the fade time for each group of eight requests */
+extern u16 Fade_request_rates[]; /* the rate for each of the four requests of a group */
 extern TILE D_80098A28[];
 extern DR_MODE D_80098A10[];
 void Thread_open_slot(s32 idx, void (*fn)(void));
@@ -422,13 +422,13 @@ void Fade_start_task(u32 request) {
     switch (request) {
     case 0: case 1: case 2: case 3: case 8: case 9: case 10: case 11:
         D_80098A68.kind = 0;
-        D_80098A72[0] = D_80097A44[(s32)request >> 3];
-        D_80098A74 = D_80097A48[request & 3];
+        D_80098A72[0] = Fade_request_times[(s32)request >> 3];
+        D_80098A74 = Fade_request_rates[request & 3];
         break;
     case 5: case 6: case 7: case 13: case 14: case 15:
         D_80098A68.kind = 1;
-        D_80098A72[0] = D_80097A44[(s32)request >> 3];
-        D_80098A74 = D_80097A48[request & 3];
+        D_80098A72[0] = Fade_request_times[(s32)request >> 3];
+        D_80098A74 = Fade_request_rates[request & 3];
         break;
     case 16: case 17: case 18:
         D_80098A68.kind = 2;

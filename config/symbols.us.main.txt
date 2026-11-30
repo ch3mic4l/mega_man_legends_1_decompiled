@@ -1345,3 +1345,6 @@ Debug_menu_pad_layout_row_flags = 0x8008DD14;
 Debug_menu_pad_layout_row_texts = 0x8008DD18;
 Debug_menu_size_choice_row_flags = 0x8008DD34;
 Debug_menu_size_choice_row_texts = 0x8008DD38;
+Fade_request_times = 0x80097A44;
+Fade_request_rates = 0x80097A48;
+Moji_price_item = 0x80098930;
