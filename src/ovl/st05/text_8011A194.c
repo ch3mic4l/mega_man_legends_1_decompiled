@@ -1046,12 +1046,12 @@ start_animation:
     sub->blend = 0xF;
 }
 
-extern u32 D_80131998[];
+extern u32 St05_landing_actor_mode_handlers[];
 void Hud_life_gauge_blink_once(void);
 
-/* Mode 1 of the landing actor (St05_attack_actor_shadow_handlers[1], after St05_init_landing_actor), its state machine (D_80131998 indexed by the byte +9, f09): with the word at +0x520
+/* Mode 1 of the landing actor (St05_attack_actor_shadow_handlers[1], after St05_init_landing_actor), its state machine (St05_landing_actor_mode_handlers indexed by the byte +9, f09): with the word at +0x520
  * at most 0x1800 it calls Hud_life_gauge_blink_once (no arguments); with bit 1 of the flag halfword f440 set it calls Stg_actor_apply_hit_damage; then the
- * handler D_80131998[byte +9] runs. If bit 0 of f440 is set it calls Stg_route_choose_move_state, clears the halfword at +0xA (state and the byte after it) and the bit. The halfword at +0x44A counts
+ * handler St05_landing_actor_mode_handlers[byte +9] runs. If bit 0 of f440 is set it calls Stg_route_choose_move_state, clears the halfword at +0xA (state and the byte after it) and the bit. The halfword at +0x44A counts
  * down to zero, a hit test is queued (func_80051B68), and the nine words at +0x450, +0x460 .. +0x4D0 (every 0x10) are cleared. */
 void St05_step_landing_actor_states(StgRec *obj) {
     s32 left;
@@ -1063,7 +1063,7 @@ void St05_step_landing_actor_states(StgRec *obj) {
     if (obj->f440 & 2) {
         Stg_actor_apply_hit_damage(obj);
     }
-    PS1_FN(StgFn, D_80131998[obj->f09])(obj);
+    PS1_FN(StgFn, St05_landing_actor_mode_handlers[obj->f09])(obj);
     if (obj->f440 & 1) {
         Stg_route_choose_move_state(obj);
         STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
@@ -1200,7 +1200,7 @@ void Stg_landing_sequence_step(StgRec *obj) {
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_landing_sequence_step);
 #endif
 
-/* Entry 0 of D_80131998 (the handler table of St05_step_landing_actor_states, selected by the byte f09 = 0): waits out the halfword counter at +0x444, decrementing it; at zero the state f09 becomes 1. */
+/* Entry 0 of St05_landing_actor_mode_handlers (the handler table of St05_step_landing_actor_states, selected by the byte f09 = 0): waits out the halfword counter at +0x444, decrementing it; at zero the state f09 becomes 1. */
 void St05_step_landing_actor_wait(StgRec *obj) {
     s16 count = *(s16 *)((u8 *)obj + 0x444) /* PS1-layout */;
 
@@ -1256,7 +1256,7 @@ step:
     }
 }
 
-/* Slot 2 of the downtown attack table D_80131998 returns without updating the record. */
+/* Slot 2 of the downtown attack table St05_landing_actor_mode_handlers returns without updating the record. */
 void St05_idle_downtown_attack_2(StgRec *obj) {}
 
 #ifdef NON_MATCHING
@@ -1356,7 +1356,7 @@ void St05_step_dash_to_point_face_player(StgRec *obj) {
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", St05_step_dash_to_point_face_player);
 #endif
 
-/* Slot 4 of the downtown attack table D_80131998 returns without updating the record. */
+/* Slot 4 of the downtown attack table St05_landing_actor_mode_handlers returns without updating the record. */
 void St05_idle_downtown_attack_4(StgRec *obj) {}
 
 void Camera_set_shake_from_distance(s32 power, u32 near, u32 far, s16 *pos);
@@ -1839,7 +1839,7 @@ void Stg_step_spinning_attack(StgRec *actor) {
     }
 }
 
-/* Entry 10 (0xA) of D_80131998: the object's reaction when the damage it has taken adds up to its type's limit (Stg_actor_apply_hit_damage sets f09 = 0xA). State 0 starts it: animation 0x20, the turn
+/* Entry 10 (0xA) of St05_landing_actor_mode_handlers: the object's reaction when the damage it has taken adds up to its type's limit (Stg_actor_apply_hit_damage sets f09 = 0xA). State 0 starts it: animation 0x20, the turn
  * f44 = 0, the counter at +0x444 = 0x1C frames and flag 4 of f440 cleared (the flag Stg_actor_apply_hit_damage needs to add up damage: no new sum during the reaction). Every frame (state 1, also the first) the counter runs down and at 0 or less flags 1 and 4 are set (flag 1
  * makes St05_step_landing_actor_states call Stg_route_choose_move_state and pick the next state, St05_step_actor_response_transition), the object moves by f44 * 8 (func_8002FEA4), takes the ground height func_80048E6C finds as pos.y (and the word f20),
  * and when that height is more than 0x20 away from the halfword at +0x2E (the y of the position copy at +0x2C..+0x33, with the words +0x34..+0x40 behind it) it goes back to that saved position and
@@ -2560,14 +2560,14 @@ s32 Stg_actor_apply_hit_damage(StgRec *obj) {
 }
 
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-extern u32 D_80131A5C[];
+extern u32 St05_kind9_scene_actor_handlers[];
 
 /* Slot 5 of the object call table D_8012D9A4: the per-frame update of the kind-9 scene actor (St05_init_kind9_scene_actor and
- * St05_step_kind9_animation are its first modes). Runs the state handler that the table D_80131A5C holds at the byte f08 with the record. Then, when the mask 2 of f00 is set and
+ * St05_step_kind9_animation are its first modes). Runs the state handler that the table St05_kind9_scene_actor_handlers holds at the byte f08 with the record. Then, when the mask 2 of f00 is set and
  * the word at +0x524 is not 0, calls func_8002C8CC(rec, 0x20, 0x200, 0). */
 void St05_update_kind9_scene_actor(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
-    PS1_FN(StgFn, D_80131A5C[obj->f08])(obj);
+    PS1_FN(StgFn, St05_kind9_scene_actor_handlers[obj->f08])(obj);
     /* PS1-layout: record views use the explicit byte offsets below. */
     if ((obj->f00 & 2) && (*(s32 *)((u8 *)obj + 0x524) != 0)) {
         func_8002C8CC((u8 *)obj, 0x20, 0x200, 0);
@@ -2588,7 +2588,7 @@ extern u8 D_80131B04[];
 extern s16 D_8013807C;
 extern u32 D_80138088;
 
-/* Scratchpad +0x5C dispatches kind 9 in 0x5A4-byte slots. D_80131A5C
+/* Scratchpad +0x5C dispatches kind 9 in 0x5A4-byte slots. St05_kind9_scene_actor_handlers
  * uses +0x520 as a pool-slot address and +0x524 to enable the draw queue. */
 typedef struct {
     STG_REC_HEAD
@@ -2874,7 +2874,7 @@ void Stg_step_downtown_spark_trail(StgRec *obj) {
 
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 
-/* St05_start_animation_2_once, entry 4 of D_80131A5C: the first call starts the animation 2 (func_800322A8) and
+/* St05_start_animation_2_once, entry 4 of St05_kind9_scene_actor_handlers: the first call starts the animation 2 (func_800322A8) and
  * sets f0F to 1, so later calls do nothing until f0F is cleared again. */
 void St05_start_animation_2_once(StgRec *obj) {
     if (*(s8 *)&obj->f0F == 0) {
@@ -2965,7 +2965,7 @@ typedef struct {
 } StgAnimBlk;
 PS1_LAYOUT(StgAnimBlk, 0x16);
 
-extern u32 D_80131B10[];
+extern u32 Stg_animation_block_handlers[];
 extern u32 D_80137F80;
 extern u32 D_80137F88;
 
@@ -3001,7 +3001,7 @@ void Stg_step_animation_block(ObjHdr *header) {
     animation->f12 = animation->f10;
     D_80137F88 = D_80137F80;
     D_80137F8C = D_80137F84;
-    PS1_FN(StgFn, D_80131B10[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_animation_block_handlers[obj->f08])(obj);
     previous_animation = obj->fAD;
     current_animation = *(u8 *)&obj->fAC;
     if (previous_animation != current_animation) {
@@ -3048,12 +3048,12 @@ void Stg_init_animation_block(StgRec *rec) {
 }
 
 void St05_step_animation_block_cue(StgRec *arg0);
-extern u32 D_80131B1C[];
+extern u32 St05_animation_block_actor_mode_handlers[];
 
-/* St05_update_animation_block_actor, entry 1 of D_80131B10 (after Stg_init_animation_block): the per-frame step of an
- * animation-block actor. Calls the handler that the table D_80131B1C holds at the byte f09 with the record, then St05_step_animation_block_cue(rec). */
+/* St05_update_animation_block_actor, entry 1 of Stg_animation_block_handlers (after Stg_init_animation_block): the per-frame step of an
+ * animation-block actor. Calls the handler that the table St05_animation_block_actor_mode_handlers holds at the byte f09 with the record, then St05_step_animation_block_cue(rec). */
 void St05_update_animation_block_actor(StgRec *obj) {
-    PS1_FN(StgFn, D_80131B1C[obj->f09])(obj);
+    PS1_FN(StgFn, St05_animation_block_actor_mode_handlers[obj->f09])(obj);
     St05_step_animation_block_cue(obj);
 }
 
@@ -4091,13 +4091,13 @@ void Stg_sprite_drop_set_end_fx_kind3(StgRec *obj, StgFx *fx) {
     fx->f20 = obj->pos.z;
 }
 
-extern u32 D_80132124[];
+extern u32 Stg_track_actor_handlers[];
 
-/* Dispatch by f08 through D_80132124.
+/* Dispatch by f08 through Stg_track_actor_handlers.
  * The handlers initialize the track actor, advance it along its route and defer release. */
 void Stg_dispatch_track_actor_state(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80132124[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_track_actor_handlers[obj->f08])(obj);
 }
 
 #define ST06_ENT(r) PS1_P(u8, (r)->f0D * 8 + (r)->fD0) /* PS1-layout: 8-byte table entries */
@@ -4199,7 +4199,7 @@ void St05_defer_record_10C_free_0E74(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
-/* Slot 3 of the track actor table D_80132124 returns without updating the record. */
+/* Slot 3 of the track actor table Stg_track_actor_handlers returns without updating the record. */
 void Stg_idle_track_actor_3(StgRec *obj) {}
 
 void Stg_cell_select_next(StgRec *);

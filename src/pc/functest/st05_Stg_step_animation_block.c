@@ -2,7 +2,7 @@
 /* Equivalence test of `Stg_step_animation_block` of the st05 overlay (src/ovl/st05/text_8011A194.c, MATCHING since m7-swfix14; the C symbol of the PC build is st05__Stg_step_animation_block; m7-card-t9zl): the per-step handler of
  * the object that Stg_init_animation_block sets up (entry 6 of the ObjCall table D_8012D9A4). It saves the animation index +0xAC to +0xAD, copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the
  * colour +0x15E (0x4210, or while the byte +9 is 0 by the low bit of the scratchpad halfword 2: 0x3126 set, 0x3547 clear), keeps the previous flags (+0x502 = +0x500) and a random halfword (+0x514) in
- * the block at +0x500, the previous indices (+0x50E = +0x50C, +0x512 = +0x510), copies D_80137F80 / D_80137F84 to D_80137F88 / D_80137F8C, calls the state handler D_80131B10[+8] (an overlay data
+ * the block at +0x500, the previous indices (+0x50E = +0x50C, +0x512 = +0x510), copies D_80137F80 / D_80137F84 to D_80137F88 / D_80137F8C, calls the state handler Stg_animation_block_handlers[+8] (an overlay data
  * table of code addresses) with the record only (the three real handlers are defined with the record as their one parameter; the asm also leaves the two words in $a1 / $a2), restarts or steps the animation, and starts the effects 0x10000F / 0x120011 of the record's +0x88 when an index changed.
  *
  * Every callee is a **recording double** (wraps.h: the generic hook `ft_gen_hook` for rand, func_800322A8 and func_80032488, `ft_hook_anim` for Model_rows_copy_with_delta and Math_pack_divmod_scaled, the handler through a
@@ -33,7 +33,7 @@
 
 void st05__Stg_step_animation_block(ObjHdr *h); /* main calls it through ObjCall */
 
-#define TAB 0x00131B10u /* D_80131B10: the state handler table (3 entries) */
+#define TAB 0x00131B10u /* Stg_animation_block_handlers: the state handler table (3 entries) */
 #define W80 0x00137F80u /* D_80137F80, D_80137F84, D_80137F88, D_80137F8C */
 #define SZ_R 0x520u
 #define SCR_N 0x10u
