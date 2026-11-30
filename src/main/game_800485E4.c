@@ -7833,7 +7833,7 @@ void Moji_draw_E7_call_stock_choice(MojiSlot *slot) {
 }
 
 #ifdef NON_MATCHING
-extern u8 D_8008D028[]; /* the digit characters '0'..'9' of the number entry ([]: lui addressing) */
+extern u8 Moji_digit_glyphs[]; /* the digit characters '0'..'9' of the number entry ([]: lui addressing) */
 extern u8 D_800986E8;   /* the blinking colour of the current digit (0x60..0x90) */
 extern u8 D_800986EC;   /* its step (+2 or -2) */
 extern s32 D_800987E0;  /* the number entered (the st06 shop reads it) */
@@ -7861,7 +7861,7 @@ s32 Moji_cmd_E9_number_entry(MojiSlot *slot) {
         D_800986E8 = 0x60;
         D_800986EC = 2;
         for (i = 0; i < (s8)slot->b72; i++)
-            DIGIT_CELL(i)[2] = D_8008D028[0];
+            DIGIT_CELL(i)[2] = Moji_digit_glyphs[0];
     }
     cur = slot->b71;
     slot->flags |= 0x10000000;
@@ -7883,7 +7883,7 @@ s32 Moji_cmd_E9_number_entry(MojiSlot *slot) {
     } else if (slot->pad.h.hBA & 0x20) {
         slot->b71 = cur + 1;
         if ((s8)slot->b71 < (s8)slot->b72 - 1) {
-            for (i = 0; i < 10 && DIGIT_CELL((s8)slot->b71)[2] != D_8008D028[i]; i++)
+            for (i = 0; i < 10 && DIGIT_CELL((s8)slot->b71)[2] != Moji_digit_glyphs[i]; i++)
                 ;
             slot->h86 = i;
             Sound_queue_command(0x83, 1, 0);
@@ -7894,7 +7894,7 @@ s32 Moji_cmd_E9_number_entry(MojiSlot *slot) {
         if (cur != 0)
             slot->b71 = cur - 1;
         Sound_queue_command(0x83, 1, 0);
-        for (i = 0; i < 10 && DIGIT_CELL((s8)slot->b71)[2] != D_8008D028[i]; i++)
+        for (i = 0; i < 10 && DIGIT_CELL((s8)slot->b71)[2] != Moji_digit_glyphs[i]; i++)
             ;
         slot->h86 = i;
     } else if (slot->pad.h.hBA & 0x10) {
@@ -7931,7 +7931,7 @@ s32 Moji_cmd_E9_number_entry(MojiSlot *slot) {
 
         for (i = 0; i < (s8)slot->b72; i++)
             DIGIT_CELL(i)[1] = 0x50;
-        DIGIT_CELL((s8)slot->b71)[2] = D_8008D028[slot->h86];
+        DIGIT_CELL((s8)slot->b71)[2] = Moji_digit_glyphs[slot->h86];
         DIGIT_CELL((s8)slot->b71)[1] = D_800986E8;
         step = D_800986EC;
         D_800986E8 += step;
@@ -7939,14 +7939,14 @@ s32 Moji_cmd_E9_number_entry(MojiSlot *slot) {
             D_800986EC = -step;
         D_800987E0 = 0;
         for (i = 0; i < (s8)slot->b72 - 1; i++)
-            D_800987E0 = (u32)D_800987E0 * 10 + (DIGIT_CELL(i)[2] - D_8008D028[0]);
+            D_800987E0 = (u32)D_800987E0 * 10 + (DIGIT_CELL(i)[2] - Moji_digit_glyphs[0]);
         lim = Game_zenny_cannot_pay(-D_80098AF4) != 0 ? D_800C1B2C[0] : D_80098AF4;
         if ((u32)lim < (u32)D_800987E0) {
             Moji_write_number(2, lim, PS1_A(D_800BE2F8));
             for (i = 0; i < (s8)slot->b72 - 1; i++)
                 DIGIT_CELL(i)[2] = D_800BE2F8[1 + i];
             D_800987E0 = lim;
-            slot->h86 = DIGIT_CELL((s8)slot->b71)[2] - D_8008D028[0];
+            slot->h86 = DIGIT_CELL((s8)slot->b71)[2] - Moji_digit_glyphs[0];
         }
     } else {
         Moji_write_number(2, D_800987E0, PS1_A(D_800BE2F8));
@@ -8585,7 +8585,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_build_window_prims);
 
 extern u32 D_8008AF24[]; /* the six decimal places, 100000 down to 1 */
 extern u8 D_8008AF3C[];  /* the blank glyph of a leading zero, by mode */
-extern u8 D_8008D028[];  /* glyph per digit */
+extern u8 Moji_digit_glyphs[];  /* glyph per digit */
 extern s32 D_800986F0;   /* set once a non-zero digit has been written (the leading-zero state) */
 
 /* Writes `value` as six decimal glyph codes at the text address `dst` (dst..dst+5, the place values 100000 down to 1 of D_8008AF24), then one more glyph, the code of the digit 0, at
@@ -8604,7 +8604,7 @@ void Moji_write_number(s32 mode, u32 value, s32 dst) {
     do {
         digit = value / *place;
         if (D_800986F0 == written || digit != 0) {
-            *p = D_8008D028[digit];
+            *p = Moji_digit_glyphs[digit];
             D_800986F0 = written;
         } else {
             *p = D_8008AF3C[mode];
@@ -8614,7 +8614,7 @@ void Moji_write_number(s32 mode, u32 value, s32 dst) {
         p++;
     } while (place < D_8008AF24 + 6);
     D_800986F0 = 0;
-    PS1_P(u8, dst)[6] = D_8008D028[0];
+    PS1_P(u8, dst)[6] = Moji_digit_glyphs[0];
 }
 
 /* Converts a 30 Hz frame count to five timer glyphs, written in this order: out[6] the frame within
@@ -8625,24 +8625,24 @@ void Timer_write_glyphs(u32 frames, u8 *out) {
 
     /* PS1-layout: the glyph positions are +6, +5, +3, +2, +0 of a text buffer. */
     idx = (frames % 3) * 3;
-    out[6] = D_8008D028[idx];
+    out[6] = Moji_digit_glyphs[idx];
     idx = (frames % 30) / 3;
-    out[5] = D_8008D028[idx];
+    out[5] = Moji_digit_glyphs[idx];
     idx = (frames / 30) % 10;
-    out[3] = D_8008D028[idx];
+    out[3] = Moji_digit_glyphs[idx];
     idx = ((frames / 30) % 60) / 10;
-    out[2] = D_8008D028[idx];
+    out[2] = Moji_digit_glyphs[idx];
     idx = ((frames / 30) / 60) % 10;
-    out[0] = D_8008D028[idx];
+    out[0] = Moji_digit_glyphs[idx];
 }
 
 /* Writes tens and units glyphs for a value below 100.
  * Moji_draw_CD_write_number_glyphs supplies the two-byte text field.
  * Glyph 0x4F replaces a leading zero in that field. */
 void Moji_write_two_digits(u32 value, u8 *glyphs) {
-    glyphs[0] = D_8008D028[value / 10]; /* PS1-layout: the two-byte output */
-    glyphs[1] = D_8008D028[value % 10]; /* PS1-layout */
-    if (glyphs[0] == D_8008D028[0]) { /* PS1-layout */
+    glyphs[0] = Moji_digit_glyphs[value / 10]; /* PS1-layout: the two-byte output */
+    glyphs[1] = Moji_digit_glyphs[value % 10]; /* PS1-layout */
+    if (glyphs[0] == Moji_digit_glyphs[0]) { /* PS1-layout */
         glyphs[0] = 0x4F; /* PS1-layout */
     }
 }

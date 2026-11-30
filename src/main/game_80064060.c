@@ -1596,10 +1596,10 @@ void Save_slots_init(void) {
     }
 }
 
-extern u8 D_8008D028[];  /* glyph per digit */
+extern u8 Moji_digit_glyphs[];  /* glyph per digit */
 
 extern u32 D_800C1B1C[]; /* the frame counter (30 per second) */
-extern u8 D_80098800[], D_80098801[], D_80098802[], D_80098803[], D_80098804[], D_80098805[]; /* the six digits */
+extern u8 Play_time_digit_hours_tens[], Play_time_digit_hours_ones[], Play_time_digit_minutes_tens[], Play_time_digit_minutes_ones[], Play_time_digit_seconds_tens[], Play_time_digit_seconds_ones[]; /* the six digits */
 extern u8 D_80097FD4[], D_80097FD5[], D_80097FD7[], D_80097FD8[], D_80097FDA[], D_80097FDB[];   /* their glyphs */
 
 /* Format the 30 Hz play-time counter as six digits with hours wrapping at 100.
@@ -1610,24 +1610,24 @@ void Game_format_play_time(void) {
     seconds = D_800C1B1C[0] / 30;
     minutes = seconds / 60;
     digit = seconds % 10;
-    D_80097FDB[0] = D_8008D028[digit];
-    D_80098805[0] = digit;
+    D_80097FDB[0] = Moji_digit_glyphs[digit];
+    Play_time_digit_seconds_ones[0] = digit;
     digit = (seconds % 60) / 10;
-    D_80097FDA[0] = D_8008D028[digit];
-    D_80098804[0] = digit;
+    D_80097FDA[0] = Moji_digit_glyphs[digit];
+    Play_time_digit_seconds_tens[0] = digit;
     hours = minutes / 60;
     digit = minutes % 10;
-    D_80097FD8[0] = D_8008D028[digit];
-    D_80098803[0] = digit;
+    D_80097FD8[0] = Moji_digit_glyphs[digit];
+    Play_time_digit_minutes_ones[0] = digit;
     digit = (minutes % 60) / 10;
-    D_80097FD7[0] = D_8008D028[digit];
-    D_80098802[0] = digit;
+    D_80097FD7[0] = Moji_digit_glyphs[digit];
+    Play_time_digit_minutes_tens[0] = digit;
     digit = hours % 10;
-    D_80097FD5[0] = D_8008D028[digit];
-    D_80098801[0] = digit;
+    D_80097FD5[0] = Moji_digit_glyphs[digit];
+    Play_time_digit_hours_ones[0] = digit;
     digit = (hours % 100) / 10;
-    D_80097FD4[0] = D_8008D028[digit];
-    D_80098800[0] = digit;
+    D_80097FD4[0] = Moji_digit_glyphs[digit];
+    Play_time_digit_hours_tens[0] = digit;
 }
 
 extern u8 Moji_clear_time_hours_tens[], Moji_clear_time_hours_ones[];
@@ -1642,21 +1642,21 @@ void Moji_format_clear_time(void) {
     seconds = (u32)D_800C1B24[0] / 30;
     minutes = seconds / 60;
     digit = seconds % 10;
-    Moji_clear_time_seconds_ones[0] = D_8008D028[digit];
+    Moji_clear_time_seconds_ones[0] = Moji_digit_glyphs[digit];
     digit = (seconds % 60) / 10;
-    Moji_clear_time_seconds_tens[0] = D_8008D028[digit];
+    Moji_clear_time_seconds_tens[0] = Moji_digit_glyphs[digit];
     hours = minutes / 60;
     digit = minutes % 10;
-    Moji_clear_time_minutes_ones[0] = D_8008D028[digit];
+    Moji_clear_time_minutes_ones[0] = Moji_digit_glyphs[digit];
     digit = (minutes % 60) / 10;
-    Moji_clear_time_minutes_tens[0] = D_8008D028[digit];
+    Moji_clear_time_minutes_tens[0] = Moji_digit_glyphs[digit];
     digit = hours % 10;
-    Moji_clear_time_hours_ones[0] = D_8008D028[digit];
+    Moji_clear_time_hours_ones[0] = Moji_digit_glyphs[digit];
     digit = (hours % 100) / 10;
-    Moji_clear_time_hours_tens[0] = D_8008D028[digit];
+    Moji_clear_time_hours_tens[0] = Moji_digit_glyphs[digit];
 }
 
-extern u8 D_80098800[], D_80098801[], D_80098802[], D_80098803[], D_80098804[], D_80098805[]; /* the six digits */
+extern u8 Play_time_digit_hours_tens[], Play_time_digit_hours_ones[], Play_time_digit_minutes_tens[], Play_time_digit_minutes_ones[], Play_time_digit_seconds_tens[], Play_time_digit_seconds_ones[]; /* the six digits */
 extern u16 D_80098124[], D_80098126[]; /* two names of one halfword table (the second is its entry 1) */
 extern u16 D_8008FA84[], D_8008FA88[], D_8008FA8A[], D_8008FA8E[], D_8008FA90[], D_8008FA94[], D_8008FA96[]; /* seven halfword results; incomplete arrays keep absolute addressing */
 
@@ -1669,12 +1669,12 @@ void Save_encode_title_glyphs(void) {
     u8 pad[8]; /* unused: the original's frame is 8 bytes larger */
 
     D_8008FA84[0] = D_80098126[D_80098A04];
-    D_8008FA96[0] = D_80098124[D_80098805[0]];
-    D_8008FA94[0] = D_80098124[D_80098804[0]];
-    D_8008FA90[0] = D_80098124[D_80098803[0]];
-    D_8008FA8E[0] = D_80098124[D_80098802[0]];
-    D_8008FA8A[0] = D_80098124[D_80098801[0]];
-    D_8008FA88[0] = D_80098124[D_80098800[0]];
+    D_8008FA96[0] = D_80098124[Play_time_digit_seconds_ones[0]];
+    D_8008FA94[0] = D_80098124[Play_time_digit_seconds_tens[0]];
+    D_8008FA90[0] = D_80098124[Play_time_digit_minutes_ones[0]];
+    D_8008FA8E[0] = D_80098124[Play_time_digit_minutes_tens[0]];
+    D_8008FA8A[0] = D_80098124[Play_time_digit_hours_ones[0]];
+    D_8008FA88[0] = D_80098124[Play_time_digit_hours_tens[0]];
 }
 
 /* Sce_flag_init sets these four defaults after clearing the flags on a
