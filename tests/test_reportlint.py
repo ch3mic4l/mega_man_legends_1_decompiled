@@ -167,6 +167,46 @@ def test_audit_variants_accepts_shared_prerequisite(tree):
     assert ra.variants(tree, base, tip, "", ["docs/hard/hard-m7-case-variants.md"]) == ([], [])
 
 
+@pytest.mark.parametrize("citation", ["hard-m7-case.md", "hard-m7-case-variants.md"])
+def test_audit_variants_ignores_unchanged_legacy_citation(tree, citation):
+    appendix = "docs/hard/hard-m7-case-variants.md"
+    audit_commit(tree, appendix, "Legacy appendix without candidate sections.\n", "[docs] legacy")
+    base = audit_commit(tree, "docs/hard/hard-m7-case.md", f"See {appendix}\n", "[docs] legacy log")
+    tip = audit_commit(tree, "docs/a.md", "Unrelated update.\n", "[docs] tip")
+    report = f"See docs/hard/{citation}"
+    assert ra.variants(tree, base, tip, report, ["docs/a.md"]) == ([], [])
+    text = f"Review range: {base}..{tip}\n{report}\nTested: {tip}\nSTATUS: DONE\n"
+    assert not rp.lint_text(text, None, tree, revision=tip)
+
+
+@pytest.mark.parametrize("changed", ["docs/hard/hard-m7-case.md", "docs/hard/hard-m7-case-variants.md"])
+def test_audit_variants_keeps_changed_log_and_appendix_in_scope(tree, changed):
+    base, tip = variant_fixture(tree)
+    log = "docs/hard/hard-m7-case.md"
+    tip = audit_commit(tree, log, (tree / log).read_text() + "See hard-m7-case-variants.md\n", "[docs] appendix link")
+    found, _ = ra.variants(tree, base, tip, "", [changed])
+    assert any(rule == "H4" and "RoomSlot" in message for rule, _, message in found)
+
+
+@pytest.mark.parametrize("cell, heading, expected", [
+    ("Evidence", "Retry dispositions", True),
+    ("Exclusion", "Retry dispositions", False),
+    ("Evidence", "Other section", False),
+])
+def test_audit_variants_selects_unchanged_appendix_only_in_retry_evidence(tree, cell, heading, expected):
+    _, base = variant_fixture(tree)
+    tip = audit_commit(tree, "docs/a.md", "prose\n", "[docs] tip")
+    appendix = "docs/hard/hard-m7-case-variants.md"
+    evidence = appendix if cell == "Evidence" else ""
+    exclusion = appendix if cell == "Exclusion" else ""
+    report = (f"## {heading}\n\n| Function | Disposition | Exclusion | Evidence |\n"
+              f"|---|---|---|---|\n| main:Actor_test | FUNCTIONAL | {exclusion} | {evidence} |\n")
+    found, _ = ra.variants(tree, base, tip, report, ["docs/a.md"])
+    assert bool(found) == expected
+    if expected:
+        assert any(rule == "H4" and "RoomSlot" in message for rule, _, message in found)
+
+
 def test_audit_variants_rejects_missing_forms_figures_and_committed_whitespace(tree):
     base, tip = variant_fixture(tree, prerequisite=True, count=2, figure=False, whitespace=True)
     found, _ = ra.variants(tree, base, tip, "", ["docs/hard/hard-m7-case-variants.md"])

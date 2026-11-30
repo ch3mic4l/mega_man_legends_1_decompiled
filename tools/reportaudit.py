@@ -9,6 +9,7 @@ import posixpath
 from pathlib import PurePosixPath
 
 import checksummary
+import retrypool
 
 SHA = re.compile(r"(?<![\w])[0-9a-f]{7,40}(?![\w])")
 RESULT = re.compile(r"\b(?:exit\s*[:=]?\s*0|rc\s*=\s*0|byte[- ]identical|\d+\s+findings?|clean|PASS|OK)\b", re.I)
@@ -278,15 +279,22 @@ def variant_source(context, candidate, shared, unit_hint=None):
 def variants(tree, base, tip, report, changed):
     """[H3] counts/forms, [H4] reconstruct/type-check, [H5] range whitespace.
 
-    Trigger on changed appendices or appendices cited by the report or its hard
-    log. Count grammar: explicit N measured/forms/variants/placements/reuse
+    Trigger on changed appendices/hard logs or appendix citations in retry
+    Evidence cells. Incidental citations do not migrate legacy formats.
+    Count grammar: explicit N measured/forms/variants/placements/reuse
     mappings. Other prose arithmetic is reported as unchecked, never inferred.
     """
     paths = set(p for p in changed if re.fullmatch(r"docs/hard/[^/]+-variants\.md", p))
-    paths.update(re.findall(r"docs/hard/[\w.-]+-variants\.md", report))
+    _, rows = retrypool.section(report.splitlines(), "Retry dispositions")
+    evidence_index = None
+    for _, row in rows:
+        cells = retrypool.cells(row)
+        if "evidence" in [cell.lower() for cell in cells]:
+            evidence_index = [cell.lower() for cell in cells].index("evidence")
+        elif evidence_index is not None and len(cells) > evidence_index:
+            paths.update(re.findall(r"docs/hard/[\w.-]+-variants\.md", cells[evidence_index]))
     logs = {}
-    cited_logs = set(re.findall(r"docs/hard/[\w.-]+\.md", report))
-    for path in set(p for p in set(changed) | cited_logs if p.startswith("docs/hard/") and p.endswith(".md") and not p.endswith("-variants.md")):
+    for path in set(p for p in changed if p.startswith("docs/hard/") and p.endswith(".md") and not p.endswith("-variants.md")):
         text = git(tree, "show", f"{tip}:{path}")
         for name in re.findall(r"[\w.-]+-variants\.md", text):
             appendix = str(PurePosixPath(path).parent / name)
