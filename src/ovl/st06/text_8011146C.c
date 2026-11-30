@@ -377,11 +377,11 @@ s32 St06_apply_hit_damage_mode_3(StgRec *r) {
 }
 
 /* Dispatches the offset waypoint actor by its state byte f08.
- * Table D_80125368 starts with St06_init_offset_waypoint_actor.
+ * Table St06_offset_waypoint_actor_handlers starts with St06_init_offset_waypoint_actor.
  * Each handler receives the same record. */
 void St06_dispatch_offset_waypoint_actor(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80125368[obj->f08])(obj);
+    PS1_FN(StgFn, St06_offset_waypoint_actor_handlers[obj->f08])(obj);
 }
 
 /* Starts the actor with a forward offset in its current frame.

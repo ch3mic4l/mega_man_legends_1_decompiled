@@ -629,3 +629,7 @@ St06_facing_talk_npc_handlers = 0x80125424;
 St06_child_scale_matrix_handlers = 0x8012B910;
 St06_model_byte_cycle_handlers = 0x801258DC;
 St06_city_hall_linked_slots_handlers = 0x80125914;
+St06_texture_u_scroll_handlers = 0x80125A6C;
+St06_raid_progress_cues_handlers = 0x80125A74;
+Stg_slot0_follower_handlers = 0x8012B82C;
+St06_offset_waypoint_actor_handlers = 0x80125368;

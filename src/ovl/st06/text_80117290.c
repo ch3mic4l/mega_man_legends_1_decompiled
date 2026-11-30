@@ -1781,10 +1781,10 @@ void Stg_route_member_check_stop(StgRec *r) {
     }
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_80125A6C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St06_texture_u_scroll_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St06_dispatch_texture_u_scroll(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80125A6C[obj->f08])(obj);
+    PS1_FN(StgFn, St06_texture_u_scroll_handlers[obj->f08])(obj);
 }
 
 extern s32 D_8012BB18;
@@ -1850,10 +1850,10 @@ void St06_step_texture_u_scroll(StgRec *rec) {
     }
 }
 
-/* Calls D_80125A74[f08](r): f08 selects the handler. */
+/* Calls St06_raid_progress_cues_handlers[f08](r): f08 selects the handler. */
 void St06_dispatch_raid_progress_cues(ObjHdr *h) {
     StgRec *stg = (StgRec *)h;
-    PS1_FN(StgFn, D_80125A74[stg->f08])(stg);
+    PS1_FN(StgFn, St06_raid_progress_cues_handlers[stg->f08])(stg);
 }
 
 /* When Sce_flag_test(0x640) is 0: a record from Pool_take_classE0_object() gets [0] = 1, [2] = 0x13, [3] = [4] = 0, the word at +0xC = 0, and f1C = its address; a record from func_80031518() gets [0] = 1, [2] = 0xF, [3] = 0, the word at +0xC = 0. For i = 0..5 a record from func_80031618() (when non-NULL) is stored at D_8012BB20[i] and gets kind = 1, f2 = 0xC, f3 = 0, f0C = f0D = 0, f0E = i, f0F = 0, f09 = 6 - i * 2, f0A = 0. For i = 0..6, D_8012BB3C[i] = Stage_idx_record_hp(Map_cell_tile(the position at D_80125A80 + i * 8 bytes)). Then f09 = 0, f08 += 1. When the flag is nonzero: f08 = 2. */
@@ -3738,10 +3738,10 @@ void St06_update_bobbing_actor_matrix(StgRec *actor) {
     RotMatrixZ(actor->f58, matrix);
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_8012B82C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table Stg_slot0_follower_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St06_dispatch_slot0_follower(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_8012B82C[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_slot0_follower_handlers[obj->f08])(obj);
 }
 
 extern u32 D_800C4C6C[];
