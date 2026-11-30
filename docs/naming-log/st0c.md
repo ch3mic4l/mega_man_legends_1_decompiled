@@ -97,3 +97,6 @@ The `Stg_throwable_run` purpose lines now name the `PS1_FN` table each copy call
 - `Stg_facing_actor_run` uses `Stg_facing_actor_handlers`. The f08 selector dispatches the actor. Named slots include [0] Stg_facing_actor_init, [1] Stg_facing_check.
 - `Stg_npc_rise_away_run` uses `Stg_npc_rise_away_handlers`. The f08 selector dispatches the actor. Named slots include [0] Stg_npc_rise_away_init, [1] Stg_npc_rise_away_step.
 - `Stg_leash_obj_run` uses `Stg_leash_obj_handlers`. The f08 selector dispatches the actor. Named slots include [0] Stg_leash_obj_init, [1] Stg_leash_obj_wander, [2] Stg_leash_obj_release, [3] Stg_leash_obj_return_home.
+- `Stg_route_actor_run` uses `Stg_route_actor_handlers`. The f08 selector dispatches the actor. Named slots include [0] Stg_route_actor_init, [1] Stg_route_actor_step, [2] St0c_defer_record_10C_free_9648, [3] Stg_route_actor_request_stage_change.
+- `Stg_near_actor_run` uses `Stg_near_actor_handlers`. The f08 selector dispatches the actor. Named slots include [0] Stg_near_actor_init, [1] Stg_near_actor_step, [2] Stg_near_actor_release.
+- `Stg_near_actor_step` uses `Stg_near_actor_mode_handlers`. The f09 selector dispatches the actor. Named slots include [0] Stg_idle_run, [1] Stg_near_mode1_run, [2] Stg_near_mode2_run, [3] Stg_wander_run.

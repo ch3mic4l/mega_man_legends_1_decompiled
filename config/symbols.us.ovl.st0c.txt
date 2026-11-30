@@ -223,3 +223,6 @@ St0c_idle_area_entry_C7B8_1 = 0x80100FF8; // type:func
 Stg_facing_actor_handlers = 0x8010D728;
 Stg_npc_rise_away_handlers = 0x8010D654;
 Stg_leash_obj_handlers = 0x8010D6B8;
+Stg_route_actor_handlers = 0x8010D704;
+Stg_near_actor_handlers = 0x8010D414;
+Stg_near_actor_mode_handlers = 0x8010D420;
