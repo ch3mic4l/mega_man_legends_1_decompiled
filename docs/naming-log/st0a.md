@@ -173,3 +173,4 @@ Resolved the competing single-copy proposal rows using their bodies and dispatch
 ## m7-namepass12 r1
 - `Stg_npc_rise_away_run` uses `Stg_npc_rise_away_handlers`. The f08 selector dispatches the actor. Named slots include [0] Stg_npc_rise_away_init, [1] Stg_npc_rise_away_step.
 - `Stg_leash_obj_run` uses `Stg_leash_obj_handlers`. The f08 selector dispatches the actor. Named slots include [0] Stg_leash_obj_init, [1] Stg_leash_obj_wander, [2] Stg_leash_obj_release, [3] Stg_leash_obj_return_home.
+- `Stg_throwable_run` uses `Stg_throwable_handlers`. The f08 selector dispatches the actor. Named slots include [0] Stg_throwable_launch, [1] Stg_throwable_fly, [2] Stg_throwable_break, [3] Stg_step_launched_object_blink_out.

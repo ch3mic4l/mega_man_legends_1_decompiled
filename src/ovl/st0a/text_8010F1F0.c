@@ -1408,16 +1408,16 @@ void St0a_spawn_kind_5_fx_at_actor(StgRec *r) {
     }
 }
 
-extern u32 D_80116530[];
-/* An object handler (row of D_8011A5D4): runs the state handler (the row D_80116530 by byte +8), steps the animation frame +0xF (0..5) unless flag 1 of byte +3 is set and, with the flag
+extern u32 Stg_throwable_handlers[];
+/* An object handler (row of D_8011A5D4): runs the state handler (the row Stg_throwable_handlers by byte +8), steps the animation frame +0xF (0..5) unless flag 1 of byte +3 is set and, with the flag
  * clear, starts the effect func_800341BC at the three halfwords +0x90 (0x4000 when the state +0xA is set, else 0x8000) and calls Hit_queue_target, then func_8002C8CC.
  * The same function as st00's Stg_throwable_run (identical asm: tools/families.py).
- * The throwable object's per-frame wrapper: runs its five-entry handler row D_80116530 (slot 0 Stg_throwable_launch). */
+ * The throwable object's per-frame wrapper: runs its five-entry handler row Stg_throwable_handlers (slot 0 Stg_throwable_launch). */
 void Stg_throwable_run(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
     u16 at[4]; /* the fourth halfword stands for the original's unwritten stack padding: func_800341BC reads eight bytes */
 
-    PS1_FN(StgFn, D_80116530[r->f08])(r);
+    PS1_FN(StgFn, Stg_throwable_handlers[r->f08])(r);
     /* NEEDED: caching `r->f03` in a local gives 9 differing lines, size 296 -> 276 B (formlint). */
     if (!(r->f03 & 1)) {
         r->f0F++;
@@ -1510,7 +1510,7 @@ void Stg_throwable_fly(StgRec *obj);
  * On release, spawns its effect and frees the record. Otherwise saves
  * the position, integrates velocity and updates the effect position.
  * Same body as st00's Stg_throwable_fly (tools/families.py).
- * Slot 1 of the throwable's handler row D_80116530: its flight after a launch: integrates the velocity until a bounce or the f0C timeout moves it to slot 3; a 0x20000000 hit kicks it again, other hits end it. */
+ * Slot 1 of the throwable's handler row Stg_throwable_handlers: its flight after a launch: integrates the velocity until a bounce or the f0C timeout moves it to slot 3; a 0x20000000 hit kicks it again, other hits end it. */
 /* FAKEMATCH(frame-pad, edited body): unused local sizes the original frame (2026-11-07). */
 void Stg_throwable_fly(StgRec *r) {
     s32 pad[6]; /* unused: the original's frame has these 24 bytes */
@@ -1584,7 +1584,7 @@ hit:
  * (s8)f0F * 2. A record from func_80031618, when it returns one, goes to Stg_throwable_set_break_fx; then f00 = 0 and
  * func_800318D8(r). */
 #define FX(o) ((StgFxView *)((u8 *)(o) + 0x8C)) /* PS1-layout
- * Slot 2 of the throwable's handler row D_80116530: ends the object with its break effect and frees the record. */
+ * Slot 2 of the throwable's handler row Stg_throwable_handlers: ends the object with its break effect and frees the record. */
 void Stg_throwable_break(StgRec *r) {
     s32 tx;
     s32 ty;
@@ -1626,7 +1626,7 @@ void Stg_throwable_break(StgRec *r) {
  * Steps clamped velocity and flashes the colour while active. On a hit
  * or expiry, starts the effect and releases the record.
  * Same body as st00's Stg_step_launched_object_blink_out (tools/families.py).
- * Slot 3 of the throwable's handler row D_80116530 (st00's Stg_step_launched_object_blink_out). */
+ * Slot 3 of the throwable's handler row Stg_throwable_handlers (st00's Stg_step_launched_object_blink_out). */
 /* FAKEMATCH(frame-pad, edited body): unused local sizes the original frame (2026-11-07). */
 void Stg_step_launched_object_blink_out(StgRec *r) {
     s32 pad[4]; /* unused: the original's frame has these 16 bytes */
@@ -1714,7 +1714,7 @@ typedef struct {
 PS1_LAYOUT(Words16, 0x10);
 
 /* Init. f88 = 0x3D48000E, f8C = 0x2C808080, f7C = 0, the byte at +0x76 = 0; func_80030150 (+0x1C, pos); the view at +0x8C gets f90, f92 and f94 = pos x, y - 0x10 and z; the 16 bytes at +0x1C are copied to +0x34 and pos to +0x2C; f96 and f97 come from D_80116518 and D_8011651A (mask 0x80 set in f03) else from D_80116500 and D_80116502, indexed by (s8) f0F * 2; f98 = 0x20; mask 2 set in f00.
- * Slot 4 of the throwable's handler row D_80116530: holds the object still, refreshing its sprite fields at its position. */
+ * Slot 4 of the throwable's handler row Stg_throwable_handlers: holds the object still, refreshing its sprite fields at its position. */
 void Stg_throwable_draw_still(StgRec *r) {
     /* unused frame slot shared with the sibling functions Stg_step_woods_partner_descent, Stg_throwable_launch, Stg_throwable_break (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger */

@@ -395,3 +395,4 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 |---|---|---|---|
 | `st0a 0x80116130` | `Stg_npc_rise_away_handlers` (was `D_80116130`) | data | `Stg_npc_rise_away_run` at `src/ovl/st0a/text_801077D4.c:617`. The f08 selector dispatches the actor. Named slots include [0] Stg_npc_rise_away_init, [1] Stg_npc_rise_away_step. |
 | `st0a 0x801161D8` | `Stg_leash_obj_handlers` (was `D_801161D8`) | data | `Stg_leash_obj_run` at `src/ovl/st0a/text_80108794.c:1813`. The f08 selector dispatches the actor. Named slots include [0] Stg_leash_obj_init, [1] Stg_leash_obj_wander, [2] Stg_leash_obj_release, [3] Stg_leash_obj_return_home. |
+| `st0a 0x80116530` | `Stg_throwable_handlers` (was `D_80116530`) | data | `Stg_throwable_run` at `src/ovl/st0a/text_8010F1F0.c:1420`. The f08 selector dispatches the actor. Named slots include [0] Stg_throwable_launch, [1] Stg_throwable_fly, [2] Stg_throwable_break, [3] Stg_step_launched_object_blink_out. |

@@ -302,3 +302,4 @@ St0a_idle_area_row_4 = 0x801006E4; // type:func
 St0a_idle_area_row_5 = 0x801006EC; // type:func
 Stg_npc_rise_away_handlers = 0x80116130;
 Stg_leash_obj_handlers = 0x801161D8;
+Stg_throwable_handlers = 0x80116530;
