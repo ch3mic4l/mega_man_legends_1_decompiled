@@ -6345,7 +6345,7 @@ none_left:
 extern u8 Sce_flag[];
 extern u16 D_80097F64[]; /* per list (D_80098850): the scene flag of the list's first "seen" bit; its "known" bits start 0x80 flags below */
 extern u8 D_80097F68[];  /* per list: the number of entries */
-extern u16 D_8008FD3C[]; /* per index: a price */
+extern u16 Moji_price_table[]; /* per index: a price */
 
 /* A MojiCmdFn (opcodes 0xB8, 0xBE): lists the entries of list D_80098850 into D_800BE2F8 (count D_800989A8) by their scene-flag
  * "seen"/"known" bits (both set when flag 0x2EE is set, else seen and not known), plus list 1's extra entries; then steps the parse
@@ -6371,16 +6371,16 @@ s32 Moji_cmd_B8_answer_list_build(MojiSlot *slot) {
     known = PS1_A(Sce_flag) + ((s32)(first - 0x80) >> 3);
     h = (s16)D_800B5260[0];
     if (h >= 0xA0) {
-        D_8008FD3C[0x23] = D_8008FD3C[0x84];
+        Moji_price_table[0x23] = Moji_price_table[0x84];
     } else {
         /* PS1-layout: a gauge maximum far below 0xA0 indexes below the table (h = -32768: entry -1925) */
-        D_8008FD3C[0x23] = *PS1_P(u16, PS1_A(D_8008FD3C) + (u32)(0x85 - (0xA0 - h) / 16) * 2);
+        Moji_price_table[0x23] = *PS1_P(u16, PS1_A(Moji_price_table) + (u32)(0x85 - (0xA0 - h) / 16) * 2);
     }
     c = D_800C1B8D[0];
     if (c >= 0x12) {
-        D_8008FD3C[0x25] = D_8008FD3C[0x93];
+        Moji_price_table[0x25] = Moji_price_table[0x93];
     } else {
-        D_8008FD3C[0x25] = D_8008FD3C[0x82 + c];
+        Moji_price_table[0x25] = Moji_price_table[0x82 + c];
     }
     for (i = 0; i < D_80097F68[D_80098850]; i++) {
         if (Sce_flag_test(0x2EE) == 0) {
@@ -6534,7 +6534,7 @@ extern u8 D_80098930, D_80098B6C; /* in the $gp window */
  * the price. Records success for the script and consumes two bytes. */
 s32 Moji_cmd_BC_try_pay_list_price(MojiSlot *slot) {
     D_80098930 = D_800BE2F8[D_8009899C + slot->b71] + PS1_P(u8, slot->w6C)[1];
-    if (Sce_flag_test(0x2EE) == 0 && Game_zenny_cannot_pay(-D_8008FD3C[D_80098930]) != 0) {
+    if (Sce_flag_test(0x2EE) == 0 && Game_zenny_cannot_pay(-Moji_price_table[D_80098930]) != 0) {
         D_80098B6C = 1;
     } else {
         D_80098B6C = 0;
@@ -6550,11 +6550,11 @@ s32 Moji_cmd_BD_apply_shop_price(MojiSlot *slot) {
     s32 new_count;
 
     if (Sce_flag_test(0x2EE) != 0) {
-        Game_zenny_add(D_8008FD3C[D_80098930] >> 2, 0, 0);
+        Game_zenny_add(Moji_price_table[D_80098930] >> 2, 0, 0);
         Sce_flag_clear(D_80098930 | 0x500);
         Buster_levels_rebuild();
     } else {
-        Game_zenny_add(-D_8008FD3C[D_80098930], 0, 0);
+        Game_zenny_add(-Moji_price_table[D_80098930], 0, 0);
         if (D_80098930 == 0x23) {
             life_max = PS1_RAM_REF(u16, D_800B5260[0]) + 0x10;
             (PS1_P(PL_WORK, PS1_A(D_800B51B0)))->fB0 = life_max; /* codegen: the store through the record is an absolute address as in the original; PS1_RAM_REF(u16, D_800B5260[0]) here keeps the array's address in a register (5 differing lines) */
@@ -6631,21 +6631,21 @@ void Moji_draw_skip_element(MojiSlot *slot) {
     slot->draw = PS1_A(next);
 }
 
-extern u16 D_8008FD7C[]; /* the second price table (D_80098850 set) */
+extern u16 Moji_price_table_2[]; /* the second price table (D_80098850 set) */
 
-/* Draw opcode 0xC0 writes the price of the answer D_800BE2F8[D_8009899C + the signed index b73 - 1] into the number field at the draw position + 1, from the table D_8008FD3C (D_8008FD7C when D_80098850 is
+/* Draw opcode 0xC0 writes the price of the answer D_800BE2F8[D_8009899C + the signed index b73 - 1] into the number field at the draw position + 1, from the table Moji_price_table (Moji_price_table_2 when D_80098850 is
  * set); with the flag 0x2EE the price is a quarter. Steps the draw position. The index may reach D_800BE2F7, the byte before the answer list, hence the signed byte. */
 void Moji_draw_C0_write_price(MojiSlot *slot) {
     if (Sce_flag_test(0x2EE) != 0) {
         if (D_80098850 == 0) {
-            Moji_write_number(0, D_8008FD3C[D_800BE2F8[D_8009899C + (s8)slot->b73 - 1]] >> 2, slot->draw + 1);
+            Moji_write_number(0, Moji_price_table[D_800BE2F8[D_8009899C + (s8)slot->b73 - 1]] >> 2, slot->draw + 1);
         } else {
-            Moji_write_number(0, D_8008FD7C[D_800BE2F8[D_8009899C + (s8)slot->b73 - 1]] >> 2, slot->draw + 1);
+            Moji_write_number(0, Moji_price_table_2[D_800BE2F8[D_8009899C + (s8)slot->b73 - 1]] >> 2, slot->draw + 1);
         }
     } else if (D_80098850 == 0) {
-        Moji_write_number(0, D_8008FD3C[D_800BE2F8[D_8009899C + (s8)slot->b73 - 1]], slot->draw + 1);
+        Moji_write_number(0, Moji_price_table[D_800BE2F8[D_8009899C + (s8)slot->b73 - 1]], slot->draw + 1);
     } else {
-        Moji_write_number(0, D_8008FD7C[D_800BE2F8[D_8009899C + (s8)slot->b73 - 1]], slot->draw + 1);
+        Moji_write_number(0, Moji_price_table_2[D_800BE2F8[D_8009899C + (s8)slot->b73 - 1]], slot->draw + 1);
     }
     slot->draw++;
 }

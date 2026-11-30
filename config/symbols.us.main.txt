@@ -1322,3 +1322,7 @@ Moji_list_answer_call_texts = 0x8008CCA4;
 Moji_stock_choice_texts = 0x8008CE5C;
 Moji_flag_clear_call_text = 0x8008CE58;
 Moji_flag_set_call_texts = 0x8008BAA4;
+Moji_price_table = 0x8008FD3C;
+Moji_price_table_2 = 0x8008FD7C;
+Sound_listener_actor = 0x80098A50;
+Cd_read_end_sector = 0x800989B0;
