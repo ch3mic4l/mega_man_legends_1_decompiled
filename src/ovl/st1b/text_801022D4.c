@@ -184,7 +184,7 @@ void Stg_near_actor_init(StgRec *actor) {
  * is inside the box of half-width f368 around the actor (Stg_player_in_front_box with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
  * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls Stg_near_selected_mode_set when the sub-record's flag 2 is set, runs the
  * mode handler D_8010E4C0[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (func_800322A8) when fAC
- * changed or else steps the current one (func_80032488), draws with the three words of the row D_8010DF58[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
+ * changed or else steps the current one (func_80032488), draws with the three words of the row Flutter_near_actor_draw_parameters[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
  * queues the collision test (func_80051B68) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. The same function in every stage
  * overlay that has near actors (identical asm: tools/families.py); the two calls with the two kinds stay two calls, a single call with a ternary or a variable
  * for the kind changes 5 lines and the size (440 B vs 444 B). */
@@ -193,7 +193,7 @@ void Stg_near_actor_step(StgRec *actor) {
     StgSub *sub;
     u32 *shape;
 
-    shape = D_8010DF58 + actor->f02 * 3;
+    shape = Flutter_near_actor_draw_parameters + actor->f02 * 3;
     sub = &actor->sub;
     if (Stg_player_in_front_box(actor, 0, actor->f368)) {
         move = (StgMove *)actor;
@@ -1635,7 +1635,7 @@ void Stg_actor_run_step_and_animate_a(StgRec *obj) {
     }
 }
 
-/* An object-loop handler (D_8010C608[10][0], slot 0x58): main calls it through ObjCall; the slot is viewed as a StgRec. */
+/* An object-loop handler (Flutter_pool_20_handler_rows[10][0], slot 0x58): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void Stg_init_and_run_object(ObjHdr *header) {
     if (((StgRec *)header)->f08 == 0) {
         Flutter_init_actor_model_anim_0_a((StgRec *)header);

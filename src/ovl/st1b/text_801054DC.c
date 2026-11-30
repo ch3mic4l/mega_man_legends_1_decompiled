@@ -481,7 +481,7 @@ void Stg_actor_run_step_and_animate_b(StgRec *obj) {
     }
 }
 
-/* An object-loop handler (D_8010C608[17][0], slot 0x58): main calls it through ObjCall; the slot is viewed as a StgRec. */
+/* An object-loop handler (Flutter_pool_20_handler_rows[17][0], slot 0x58): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void Stg_init_and_run_object_b(ObjHdr *header) {
     if (((StgRec *)header)->f08 == 0) {
         Flutter_init_actor_model_anim_0_b((StgRec *)header);

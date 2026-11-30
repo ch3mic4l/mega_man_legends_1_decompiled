@@ -236,31 +236,31 @@ void Flutter_end_scene_dialogue(StgRec *scene) {
     scene->f00 = 0;
 }
 
-extern u32 D_8010C574[];
+extern u32 Flutter_scene_dialogue_handlers[];
 
-/* Runs the handler of a stage record: calls the function that the table D_8010C574 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
+/* Runs the handler of a stage record: calls the function that the table Flutter_scene_dialogue_handlers holds at the record's byte f04 (offset 0x04), with the record as its argument. */
 /* Calls this record's f04-indexed table entry with the record. */
 void Stg_dispatch_f04(StgRec *obj) {
-    PS1_FN(StgFn, D_8010C574[obj->f04])(obj);
+    PS1_FN(StgFn, Flutter_scene_dialogue_handlers[obj->f04])(obj);
 }
 
-/* Stores the addresses of D_8010C608, D_8010C79C, D_8010C7B8, D_8010C80C, D_8010C810 and D_8010C884 to the scratchpad words at +0x58, +0x5C, +0x60, +0x64, +0x68 and +0x6C; D_800B5320 = 0. */
+/* Stores the addresses of Flutter_pool_20_handler_rows, Flutter_pool_40_handler_rows, D_8010C7B8, Flutter_stage_effect_kind_handlers, Flutter_pool_C0_handlers and D_8010C884 to the scratchpad words at +0x58, +0x5C, +0x60, +0x64, +0x68 and +0x6C; D_800B5320 = 0. */
 void Stg_install_object_tables(void) {
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_8010C608);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_8010C79C);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(Flutter_pool_20_handler_rows);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(Flutter_pool_40_handler_rows);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(D_8010C7B8);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(D_8010C80C);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(D_8010C810);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(Flutter_stage_effect_kind_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(Flutter_pool_C0_handlers);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(D_8010C884);
     D_800B5320 = 0;
 }
 
-extern u32 D_8010C8C4[];
-extern u32 D_8010CB18[];
+extern u32 Flutter_entry_backdrop_layers[];
+extern u32 Flutter_entry_spawn_lists[];
 extern u32 D_8010CD7C[];
-extern u8 D_8010CDA0[];
-extern u8 D_8010CF08[];
-extern u32 D_8010D108[];
+extern u8 Flutter_entry_environment_records[];
+extern u8 Flutter_environment_blocks[];
+extern u32 Flutter_entry_environment_block_indices[];
 extern s8 D_800B55FE[];
 extern s8 D_800B55FF[];
 
@@ -275,7 +275,7 @@ void Stg_entry_setup(void) {
     s32 entry, rec;
     PL_WORK *pl;
 
-    Backdrop_load_layers(PS1_P(u32, D_8010C8C4[D_800C1B61[0]]));
+    Backdrop_load_layers(PS1_P(u32, Flutter_entry_backdrop_layers[D_800C1B61[0]]));
     entry = D_800C1B61[0];
     rect_off = entry * 8;
     w = STAGE_RECT_W(rect_off);
@@ -313,9 +313,9 @@ void Stg_entry_setup(void) {
         D_800B55FF[0] = 0;
     }
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_8010CD7C[D_800C1B61[0]];
-    func_8002EA50(PS1_P(u8, D_8010CB18[D_800C1B61[0]]), D_800C356D);
+    func_8002EA50(PS1_P(u8, Flutter_entry_spawn_lists[D_800C1B61[0]]), D_800C356D);
     rec = D_800C1B61[0];
-    Scene_apply_environment(&D_8010CF08[D_8010D108[rec] * 8], &D_8010CDA0[rec * 40]);
+    Scene_apply_environment(&Flutter_environment_blocks[Flutter_entry_environment_block_indices[rec] * 8], &Flutter_entry_environment_records[rec * 40]);
     Map_overlay_select_stage_row(0);
     Stg_entry_finish_tracking_and_flags();
 }
@@ -327,17 +327,17 @@ void Stg_entry_finish_tracking_and_flags(void) {
     D_800989FC = 0;
 }
 
-/* If Sce_flag_test(0x1FF) == 0: if D_800C1B62[0] != 0xB: calls D_8010D950[D_800C1B61[0]](D_800989F8); else func_8001DA8C(0x1FF). Then, if Sce_flag_test(0x1FF) != 0: calls (the table at the address in D_8010D204[D_800C1B62[0]])[D_800C1B61[0]](D_800989F8). */
+/* If Sce_flag_test(0x1FF) == 0: if D_800C1B62[0] != 0xB: calls Flutter_area_scene_handlers[D_800C1B61[0]](D_800989F8); else func_8001DA8C(0x1FF). Then, if Sce_flag_test(0x1FF) != 0: calls (the table at the address in Flutter_area_handler_rows[D_800C1B62[0]])[D_800C1B61[0]](D_800989F8). */
 void Stg_run_area_scene_handler(void) {
     if (Sce_flag_test(0x1FFU) == 0) {
         if (D_800C1B62[0] != 0xB) {
-            PS1_FN(StgFnR, D_8010D950[D_800C1B61[0]])((StgRec *)D_800989F8);
+            PS1_FN(StgFnR, Flutter_area_scene_handlers[D_800C1B61[0]])((StgRec *)D_800989F8);
         } else {
             func_8001DA8C(0x1FFU);
         }
     }
     if (Sce_flag_test(0x1FFU) != 0) {
-        PS1_FN(StgFn, PS1_P(u32, D_8010D204[D_800C1B62[0]])[D_800C1B61[0]])((StgRec *)D_800989F8);
+        PS1_FN(StgFn, PS1_P(u32, Flutter_area_handler_rows[D_800C1B62[0]])[D_800C1B61[0]])((StgRec *)D_800989F8);
     }
 }
 

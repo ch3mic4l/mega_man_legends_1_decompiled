@@ -279,3 +279,21 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st1b 0x8010B890` | `Stg_idle_tile_cube_5` (was `Stg_step_tile_cube_state_05_idle`) | func | Behaviour. D_8010EB24[5] returns immediately. Its table shares [0] Stg_tile_cube_init, [2] Stg_tile_cube_flatten with st10 D_801148E8. Same eight-byte body as round 1 st10 `Stg_idle_tile_cube_5`. |
 | `st1b 0x8010B898` | `Stg_idle_tile_cube_6` (was `Stg_step_tile_cube_state_06_idle`) | func | Behaviour. D_8010EB24[6] returns immediately. Its table shares [0] Stg_tile_cube_init, [2] Stg_tile_cube_flatten with st10 D_801148E8. Same eight-byte body as round 1 st10 `Stg_idle_tile_cube_6`. |
 | `st1b 0x8010021C` | `Flutter_idle_scene_row_00` (was `func_8010021C`) | func | Behaviour. The row at D_8010C560 + 4 has header 0xFFFF0000, this callback at +4, then a 0xFF/null end row. st04 D_8010BFD8 and st07 D_80105E1C have the same header and terminator. St04_step_player_message_scene and Title_step_intro_load install those rows and call their +4 handlers. The st1b trigger is unknown. |
+
+### m7-namepass10 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1b 0x8010C574` | `Flutter_scene_dialogue_handlers` (was `D_8010C574`) | data | `Stg_dispatch_f04`, `src/ovl/st1b/text.c:244`, calls the indexed handler; linked slots [0] Flutter_begin_scene_dialogue, [1] Flutter_step_scene_dialogue. |
+| `st1b 0x8010C608` | `Flutter_pool_20_handler_rows` (was `D_8010C608`) | data | `Stg_install_object_tables`, `src/ovl/st1b/text.c:249`, installs the pool dispatch table in scratchpad slot 0x58; main indexes it in src/main/game_800155A4.c:1091. |
+| `st1b 0x8010C79C` | `Flutter_pool_40_handler_rows` (was `D_8010C79C`) | data | `Stg_install_object_tables`, `src/ovl/st1b/text.c:250`, installs the pool dispatch table in scratchpad slot 0x5C; main indexes it in src/main/game_800155A4.c:1105. |
+| `st1b 0x8010C80C` | `Flutter_stage_effect_kind_handlers` (was `D_8010C80C`) | data | `Stg_install_object_tables`, `src/ovl/st1b/text.c:252`, installs the pool dispatch table in scratchpad slot 0x64; main indexes it in src/main/game_800155A4.c:1162. |
+| `st1b 0x8010C810` | `Flutter_pool_C0_handlers` (was `D_8010C810`) | data | `Stg_install_object_tables`, `src/ovl/st1b/text.c:253`, installs the pool dispatch table in scratchpad slot 0x68; main indexes it in src/main/game_800155A4.c:1193. |
+| `st1b 0x8010C8C4` | `Flutter_entry_backdrop_layers` (was `D_8010C8C4`) | data | `Stg_entry_setup`, `src/ovl/st1b/text.c:278`, passes the current entry’s layer list to Backdrop_load_layers. |
+| `st1b 0x8010CB18` | `Flutter_entry_spawn_lists` (was `D_8010CB18`) | data | `Stg_entry_setup`, `src/ovl/st1b/text.c:316`, passes the selected spawn list to func_8002EA50 (src/main/game_8002D004.c:947). |
+| `st1b 0x8010CF08` | `Flutter_environment_blocks` (was `D_8010CF08`) | data | `Stg_entry_setup`, `src/ovl/st1b/text.c:318`, selects an eight-byte environment block and a forty-byte entry record for Scene_apply_environment. |
+| `st1b 0x8010D108` | `Flutter_entry_environment_block_indices` (was `D_8010D108`) | data | `Stg_entry_setup`, `src/ovl/st1b/text.c:318`, selects an eight-byte environment block and a forty-byte entry record for Scene_apply_environment. |
+| `st1b 0x8010CDA0` | `Flutter_entry_environment_records` (was `D_8010CDA0`) | data | `Stg_entry_setup`, `src/ovl/st1b/text.c:318`, selects an eight-byte environment block and a forty-byte entry record for Scene_apply_environment. |
+| `st1b 0x8010D950` | `Flutter_area_scene_handlers` (was `D_8010D950`) | data | `Stg_run_area_scene_handler`, `src/ovl/st1b/text.c:334`, calls the indexed handler; linked slots [0] Flutter_check_uptown_return_scene, [1] Stg_flag_1FF_set_with_flags_7E2_7E8_slot_1. |
+| `st1b 0x8010D204` | `Flutter_area_handler_rows` (was `D_8010D204`) | data | `Stg_run_area_scene_handler`, `src/ovl/st1b/text.c:340`, selects a row with the scene byte and calls its area handler. |
+| `st1b 0x8010DF58` | `Flutter_near_actor_draw_parameters` (was `D_8010DF58`) | data | `Stg_near_actor_step`, `src/ovl/st1b/text_801022D4.c:196`, uses near actor draw parameters: shape = D_8010DF58 + actor->f02 * 3;. |
