@@ -130,7 +130,7 @@ void Stg_near_selected_mode_set(StgRec *arg0);
 extern u8 D_8010A140[];
 void Stg_set_slot2_flag(u8 *arg0, u8 arg1);
 void Stg_set_slot01_flags(u8 *arg0, u8 arg1);
-extern u32 D_8010A3FC[];
+extern u32 Stg_npc_rise_away_handlers[];
 void Stg_npc_rise_away_run(StgRec *arg0);
 void St11_defer_record_3C0_free_5214(StgRec *arg0);
 void St11_defer_record_3C0_free_67A0(u8 *arg0);

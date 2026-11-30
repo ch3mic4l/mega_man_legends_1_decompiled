@@ -162,3 +162,5 @@ Stg_dispatch_tile_cube_state = 0x80108394; // type:func
 Stg_near_stand_anim = 0x80103EBC; // type:func
 Stg_idle_tile_cube_5 = 0x801089AC; // type:func
 Stg_idle_tile_cube_6 = 0x801089B4; // type:func
+Stg_npc_rise_away_handlers = 0x8010A3FC;
+Stg_aimed_shot_handlers = 0x8010A490;

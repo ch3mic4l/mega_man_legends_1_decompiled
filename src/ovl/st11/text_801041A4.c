@@ -480,19 +480,19 @@ void Stg_step_tilt_and_vertical_speed(StgRec *obj) {
     Actor_pose_build_yxz((u8 *)obj);
 }
 
-extern u32 D_8010A3FC[];
+extern u32 Stg_npc_rise_away_handlers[];
 /* Per-frame entry of the rise-away NPC: copies pos, fix and rot to pos2, fix2 and rot2, then runs state f08 of its
- * table D_8010A3FC (slot 0 Stg_npc_rise_away_init, slot 1 Stg_npc_rise_away_step). */
+ * table Stg_npc_rise_away_handlers (slot 0 Stg_npc_rise_away_init, slot 1 Stg_npc_rise_away_step). */
 void Stg_npc_rise_away_run(StgRec *obj) {
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    PS1_FN(StgFn, D_8010A3FC[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_npc_rise_away_handlers[obj->f08])(obj);
 }
 
 s32 func_8001A050(s32 arg0, StgPos *arg1);
 /* Stg_talk_npc_setup(obj); func_800322A8(&f00, 3, rand() & 3); Stg_set_slot01_flags(&f00, 1); Stg_set_slot2_flag(&f00, 0); f46 = -0x10; f74 = 1; new_y = pos.y - 0x50 (u16) is stored in pos.y and f20 = (u32)new_y << 16; f08++; func_8001A050(0x109, &pos).
- * Slot 0 of the rise-away actor's two-entry state table D_8010A3FC (slot 1 Stg_npc_rise_away_step): starts it 0x50 up and rising, with the take-off sound 0x109 of the roaming NPC's mode 4. */
+ * Slot 0 of the rise-away actor's two-entry state table Stg_npc_rise_away_handlers (slot 1 Stg_npc_rise_away_step): starts it 0x50 up and rising, with the take-off sound 0x109 of the roaming NPC's mode 4. */
 void Stg_npc_rise_away_init(StgRec *obj) {
     u16 new_y;
     u8 next_state; /* u8: a u32 or s32 local changes 8 lines (tools/formlint.py) */
@@ -514,7 +514,7 @@ void Stg_npc_rise_away_init(StgRec *obj) {
 s32 func_80048E6C(u8 *arg0);
 void func_80032488(void *);
 /* lim = (s16)func_80048E6C(r) - 0x7D0; when pos.y < lim (unsigned): func_80031824(r). f46 -= 0x10. When Stg_npc_move_or_free(r, &result) returns 0: func_80032488(r).
- * Slot 1 of the rise-away actor's two-entry state table D_8010A3FC (slot 0 Stg_npc_rise_away_init): speeds the rise up by 0x10 a frame and frees the record 0x7D0 above the ground. */
+ * Slot 1 of the rise-away actor's two-entry state table Stg_npc_rise_away_handlers (slot 0 Stg_npc_rise_away_init): speeds the rise up by 0x10 a frame and frees the record 0x7D0 above the ground. */
 void Stg_npc_rise_away_step(StgRec *r) {
     u32 result;
     u32 height_limit;
@@ -1894,14 +1894,14 @@ void Stg_sprite_drop_set_end_fx_kind3(StgRec *obj, StgFx *fx) {
 }
 
 void Hit_queue_target(u8 *rec);
-extern u32 D_8010A490[];
+extern u32 Stg_aimed_shot_handlers[];
 
 /* Per-frame step of a stage record: runs its state handler by f08, then Hit_queue_target queues it (flag byte mask 3) and clears +0x7C.
- * Calls D_8010A490[f08](rec), then Hit_queue_target(rec). */
+ * Calls Stg_aimed_shot_handlers[f08](rec), then Hit_queue_target(rec). */
 void Stg_dispatch_and_queue_contact(ObjHdr *obj) {
     StgRec *r = (StgRec *)obj;
 
-    PS1_FN(StgFn, D_8010A490[r->f08])(r);
+    PS1_FN(StgFn, Stg_aimed_shot_handlers[r->f08])(r);
     Hit_queue_target((u8 *)r);
 }
 
