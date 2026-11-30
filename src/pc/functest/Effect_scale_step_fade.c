@@ -15,7 +15,8 @@
 #include <string.h>
 #include <stdio.h>
 
-void Effect_scale_step_fade(u8 *rec);
+struct ScaleFadeRecord; /* defined in src/main/game_80047318.c; the test passes its PS1 RAM address */
+void Effect_scale_step_fade(struct ScaleFadeRecord *fx);
 #define REC 0x190000u
 static u8 initial[PS1_RAM_SIZE], expected[PS1_RAM_SIZE], flawed[PS1_RAM_SIZE];
 static u32 random_state = 0x477A0u;
@@ -124,7 +125,7 @@ static void run_case(u32 mode, u32 size, u32 speed, u32 accel, u32 timer, u32 an
     }
     memcpy(ps1ram, initial, sizeof(initial)); memcpy(scratch, g_scratch, sizeof(scratch));
     pc_gte_get_regs(gte_before);
-    memset(&got, 0, sizeof(got)); Effect_scale_step_fade(ps1ram + REC);
+    memset(&got, 0, sizeof(got)); Effect_scale_step_fade((struct ScaleFadeRecord *)(ps1ram + REC));
     FT_CHECK(memcmp(ps1ram, expected, sizeof(expected)) == 0);
     FT_CHECK(memcmp(&got, &want, sizeof(want)) == 0);
     FT_CHECK(memcmp(scratch, g_scratch, sizeof(scratch)) == 0);

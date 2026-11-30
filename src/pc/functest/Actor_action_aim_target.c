@@ -3,7 +3,7 @@
  * target record. The asm is Actor_action_aim_target.s of the matching build's split; a0 is the record `rec`:
  *
  *   - rec[0xA] == 0: rec[0xA] = 1 and the halfwords +0x44, +0x46, +0x48, +0x108, +0x10A, +0x10E are cleared (stores in that order);
- *   - s2 = the word D_80097D08 (the PS1 address of the target record, 0 for none). With s2 != 0 and bit 1 of D_80098B18 and Actor_manual_aim_requested(rec, 2) == 0 the AIM path runs, else the TAIL;
+ *   - s2 = the word D_80097D08 (the PS1 address of the target record, 0 for none). With s2 != 0 and bit 1 of D_80098B18 and Actor_manual_aim_requested(rec) == 0 the AIM path runs, else the TAIL;
  *   - AIM: v = Math_bearing_between_positions(rec + 0x14, s2 + 0x14) & 0xFFF -> halfword +0x10A; s1 = (s16)+0x56 - v (the halfword is read AFTER the call), then s1 > 0x800: s1 -= 0x1000, and s1 < -0x800:
  *     s1 += 0x1000 (tested on the new value); the lock-on byte (+0x174, signed byte, & 0xC0): zero -> Actor_turn_heading(rec, s1, 1); else Actor_test_held_weapon_request(rec) == 0 -> Actor_turn_heading(rec, s1, 0);
  *     then s1 = Math_pitch_between_positions(rec + 0x14, s2 + 0x14) - 0xC00 and v1 = (s16)+0x108 (read after the call). s1 == v1: +0x10E = 0. s1 - v1 > 0: a = (s16)+0x10E; a < 0 -> +0x10E = 0, else
@@ -197,7 +197,7 @@ static void model(Stat *st) {
         st->t0++;
     else if ((rd32(W_FLAGS) & 2) == 0)
         st->tflag++;
-    else if (call(FTE_3F224, rec, 2, 0, 0) != 0)
+    else if (call(FTE_3F224, rec, 0, 0, 0) != 0)
         st->tcall++;
     else
         aim = 1;
@@ -413,61 +413,61 @@ static const Row rows[] = {
     {"Actor_manual_aim_requested = 1",
      {P1(0xA, 1), PR4(W_TGT, TGT_ADDR), PR4(W_FLAGS, 2), P1(0x174, 0), P2(0x108, 0x10), P2(0x10E, 2)},
      1, 0, 0,
-     {{FTE_3F224, {RECP, 2, 0, 0}}, {FTE_41EF4, {RECP, 2, 0x40, 0}}, {FTE_39630, {0x10, 0x15E, 0, 0}}, {FTE_42094, {RECP, 4, 0x48, 1}}},
+     {{FTE_3F224, {RECP, 0, 0, 0}}, {FTE_41EF4, {RECP, 2, 0x40, 0}}, {FTE_39630, {0x10, 0x15E, 0, 0}}, {FTE_42094, {RECP, 4, 0x48, 1}}},
      {P2(0x10E, 0)}},
     /* 6: aim, pitch below the elevation: bearing 0xABC (masked), turn 0x200 - 0xABC wrapped to 0x744, +0x10E 0x3C -> 0x40, the step reaches the elevation 0x50 */
     {"aim, up",
      {P1(0xA, 1), PR4(W_TGT, TGT_ADDR), PR4(W_FLAGS, 6), P1(0x174, 0), P2(0x56, 0x200), P2(0x108, 0x10), P2(0x10E, 0x3C)},
      0, 0x1234ABC, 0xC50,
-     {{FTE_3F224, {RECP, 2, 0, 0}}, {FTE_31268, {FROM, TO, 0, 0}}, {FTE_3F188, {RECP, 0x744, 1, 0}}, {FTE_3129C, {FROM, TO, 0, 0}}, {FTE_39630, {0x50, 0x15E, 0, 0}}},
+     {{FTE_3F224, {RECP, 0, 0, 0}}, {FTE_31268, {FROM, TO, 0, 0}}, {FTE_3F188, {RECP, 0x744, 1, 0}}, {FTE_3129C, {FROM, TO, 0, 0}}, {FTE_39630, {0x50, 0x15E, 0, 0}}},
      {P2(0x10A, 0xABC), P2(0x10E, 0x40), P2(0x108, 0x50)}},
     /* 7: aim, pitch above the elevation, lock-on 0x40 and the button held (Actor_test_held_weapon_request = 1: no Actor_turn_heading), the turn 0xE00 wrapped to -0x200, +0x10E -0x3E -> -0x40 */
     {"aim, down, held",
      {P1(0xA, 1), PR4(W_TGT, TGT_ADDR), PR4(W_FLAGS, 2), P1(0x174, 0x40), P2(0x11C, 1), P2(0x13C, 1), P2(0x13A, 0), P1(0x170, 0), PR1(TAB1, 0), P2(0x56, 0xF00), P2(0x108, 0x10), P2(0x10E, -0x3E)},
      0, 0x100, 0xBD0,
-     {{FTE_3F224, {RECP, 2, 0, 0}}, {FTE_31268, {FROM, TO, 0, 0}}, {FTE_3129C, {FROM, TO, 0, 0}}, {FTE_39630, {-0x30, 0x15E, 0, 0}}},
+     {{FTE_3F224, {RECP, 0, 0, 0}}, {FTE_31268, {FROM, TO, 0, 0}}, {FTE_3129C, {FROM, TO, 0, 0}}, {FTE_39630, {-0x30, 0x15E, 0, 0}}},
      {P2(0x10A, 0x100), P2(0x10E, -0x40), P2(0x108, -0x30)}},
     /* 8: aim, pitch at the elevation: +0x10E = 0 */
     {"aim, level",
      {P1(0xA, 1), PR4(W_TGT, TGT_ADDR), PR4(W_FLAGS, 2), P1(0x174, 0), P2(0x56, 0), P2(0x108, 0x20), P2(0x10E, 0x33)},
      0, 0, 0xC20,
-     {{FTE_3F224, {RECP, 2, 0, 0}}, {FTE_31268, {FROM, TO, 0, 0}}, {FTE_3F188, {RECP, 0, 1, 0}}, {FTE_3129C, {FROM, TO, 0, 0}}, {FTE_39630, {0x20, 0x15E, 0, 0}}},
+     {{FTE_3F224, {RECP, 0, 0, 0}}, {FTE_31268, {FROM, TO, 0, 0}}, {FTE_3F188, {RECP, 0, 1, 0}}, {FTE_3129C, {FROM, TO, 0, 0}}, {FTE_39630, {0x20, 0x15E, 0, 0}}},
      {P2(0x10A, 0), P2(0x10E, 0)}},
     /* 9: the upper clamp of the pitch: 0x1B0 + 0x24 = 0x1D4 -> 0x1C0 */
     {"aim, up, clamp",
      {P1(0xA, 1), PR4(W_TGT, TGT_ADDR), PR4(W_FLAGS, 2), P1(0x174, 0), P2(0x56, 0), P2(0x108, 0x1B0), P2(0x10E, 0x20)},
      0, 0, 0xF00,
-     {{FTE_3F224, {RECP, 2, 0, 0}}, {FTE_31268, {FROM, TO, 0, 0}}, {FTE_3F188, {RECP, 0, 1, 0}}, {FTE_3129C, {FROM, TO, 0, 0}}, {FTE_39630, {0x1C0, 0x15E, 0, 0}}},
+     {{FTE_3F224, {RECP, 0, 0, 0}}, {FTE_31268, {FROM, TO, 0, 0}}, {FTE_3F188, {RECP, 0, 1, 0}}, {FTE_3129C, {FROM, TO, 0, 0}}, {FTE_39630, {0x1C0, 0x15E, 0, 0}}},
      {P2(0x10A, 0), P2(0x10E, 0x24), P2(0x108, 0x1C0)}},
     /* 10: the lower clamp: -0x1B0 - 0x24 = -0x1D4 -> -0x1C0 */
     {"aim, down, clamp",
      {P1(0xA, 1), PR4(W_TGT, TGT_ADDR), PR4(W_FLAGS, 2), P1(0x174, 0), P2(0x56, 0), P2(0x108, -0x1B0), P2(0x10E, -0x20)},
      0, 0, 0x900,
-     {{FTE_3F224, {RECP, 2, 0, 0}}, {FTE_31268, {FROM, TO, 0, 0}}, {FTE_3F188, {RECP, 0, 1, 0}}, {FTE_3129C, {FROM, TO, 0, 0}}, {FTE_39630, {-0x1C0, 0x15E, 0, 0}}},
+     {{FTE_3F224, {RECP, 0, 0, 0}}, {FTE_31268, {FROM, TO, 0, 0}}, {FTE_3F188, {RECP, 0, 1, 0}}, {FTE_3129C, {FROM, TO, 0, 0}}, {FTE_39630, {-0x1C0, 0x15E, 0, 0}}},
      {P2(0x10A, 0), P2(0x10E, -0x24), P2(0x108, -0x1C0)}},
     /* 11: rising with a falling +0x10E: the acceleration restarts at 0 (the pitch stays) */
     {"aim, up, reversal",
      {P1(0xA, 1), PR4(W_TGT, TGT_ADDR), PR4(W_FLAGS, 2), P1(0x174, 0), P2(0x56, 0), P2(0x108, 0), P2(0x10E, -8)},
      0, 0, 0xC05,
-     {{FTE_3F224, {RECP, 2, 0, 0}}, {FTE_31268, {FROM, TO, 0, 0}}, {FTE_3F188, {RECP, 0, 1, 0}}, {FTE_3129C, {FROM, TO, 0, 0}}, {FTE_39630, {0, 0x15E, 0, 0}}},
+     {{FTE_3F224, {RECP, 0, 0, 0}}, {FTE_31268, {FROM, TO, 0, 0}}, {FTE_3F188, {RECP, 0, 1, 0}}, {FTE_3129C, {FROM, TO, 0, 0}}, {FTE_39630, {0, 0x15E, 0, 0}}},
      {P2(0x10A, 0), P2(0x10E, 0)}},
     /* 12: falling with a rising +0x10E */
     {"aim, down, reversal",
      {P1(0xA, 1), PR4(W_TGT, TGT_ADDR), PR4(W_FLAGS, 2), P1(0x174, 0), P2(0x56, 0), P2(0x108, 0), P2(0x10E, 8)},
      0, 0, 0xBFB,
-     {{FTE_3F224, {RECP, 2, 0, 0}}, {FTE_31268, {FROM, TO, 0, 0}}, {FTE_3F188, {RECP, 0, 1, 0}}, {FTE_3129C, {FROM, TO, 0, 0}}, {FTE_39630, {0, 0x15E, 0, 0}}},
+     {{FTE_3F224, {RECP, 0, 0, 0}}, {FTE_31268, {FROM, TO, 0, 0}}, {FTE_3F188, {RECP, 0, 1, 0}}, {FTE_3129C, {FROM, TO, 0, 0}}, {FTE_39630, {0, 0x15E, 0, 0}}},
      {P2(0x10A, 0), P2(0x10E, 0)}},
     /* 13: the turn 0x7FFF is wrapped once (to 0x6FFF), not twice */
     {"aim, turn 0x7FFF",
      {P1(0xA, 1), PR4(W_TGT, TGT_ADDR), PR4(W_FLAGS, 2), P1(0x174, 0), P2(0x56, 0x7FFF), P2(0x108, 0x20), P2(0x10E, 0x33)},
      0, 0, 0xC20,
-     {{FTE_3F224, {RECP, 2, 0, 0}}, {FTE_31268, {FROM, TO, 0, 0}}, {FTE_3F188, {RECP, 0x6FFF, 1, 0}}, {FTE_3129C, {FROM, TO, 0, 0}}, {FTE_39630, {0x20, 0x15E, 0, 0}}},
+     {{FTE_3F224, {RECP, 0, 0, 0}}, {FTE_31268, {FROM, TO, 0, 0}}, {FTE_3F188, {RECP, 0x6FFF, 1, 0}}, {FTE_3129C, {FROM, TO, 0, 0}}, {FTE_39630, {0x20, 0x15E, 0, 0}}},
      {P2(0x10A, 0), P2(0x10E, 0)}},
     /* 14: the turn -0x7FFF is wrapped once the other way (to -0x6FFF) */
     {"aim, turn -0x7FFF",
      {P1(0xA, 1), PR4(W_TGT, TGT_ADDR), PR4(W_FLAGS, 2), P1(0x174, 0), P2(0x56, -0x7FFF), P2(0x108, 0x20), P2(0x10E, 0x33)},
      0, 0, 0xC20,
-     {{FTE_3F224, {RECP, 2, 0, 0}}, {FTE_31268, {FROM, TO, 0, 0}}, {FTE_3F188, {RECP, -0x6FFF, 1, 0}}, {FTE_3129C, {FROM, TO, 0, 0}}, {FTE_39630, {0x20, 0x15E, 0, 0}}},
+     {{FTE_3F224, {RECP, 0, 0, 0}}, {FTE_31268, {FROM, TO, 0, 0}}, {FTE_3F188, {RECP, -0x6FFF, 1, 0}}, {FTE_3129C, {FROM, TO, 0, 0}}, {FTE_39630, {0x20, 0x15E, 0, 0}}},
      {P2(0x10A, 0), P2(0x10E, 0)}},
 };
 

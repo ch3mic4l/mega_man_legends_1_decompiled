@@ -384,26 +384,27 @@ s32 Bearing_in_opposed_windows_svec(SVECTOR *from, s32 first_center, s32 first_h
     return 0;
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by pc_functest (func_80031F84); not matched: 12 differing lines, all one register swap (the asm keeps angle in s2 and flag in s1, cc1
- * the reverse). The call written in each arm (duplicated if/else arms, 2026-11-02 ruling) puts the prologue in the asm's order. With `u16 flag` it matches (plain build, 2026-11-03), but
- * the shared prototype is `s32 flag` in 20 declarations: open question in docs/hard/hard-m7-retry10d.md. */
 /* Returns a bearing rotated by its sector and encodes the sector in bits 16–17. The reference angle centers the sectors.
  * A zero low halfword in quadrants selects two sectors. Other values select four. The low bit of to->pad selects the supplied position pair,
  * with the fallback bearing taken from to to Bearing_default_target. Stage 5 actor turn code calls both modes. Proposed name: Bearing_turn_quadrant. */
 extern u8 Bearing_default_target[]; /* not $gp in the asm: size over 32 or unsized */
 
+/* `sectors` is a register-only u16 copy of quadrants (asm `andi v0,s1,0xffff`, no halfword load or store of it): all 40 direct calls in main
+ * and the overlays pass 0 or 1 and no data word holds the function's address, so the value fits (P-Q1). The functest covers 0, 1, 0x7FFF,
+ * 0xFFFF, 0x10000 and negative words. The plain `(quadrants & 0xFFFF) == 0` swaps s1 and s2 (5 differing lines). */
+/* FAKEMATCH(narrow-latch, edited body): register-only u16 copy of an s32 whose callers pass 0 or 1 (narrow copy refused 2026-11-01; P-Q1, user 2026-11-29 09:4x) */
 s32 func_80031F84(SVECTOR *from, SVECTOR *to, s16 angle, s32 quadrants) {
     s32 result = 0;
     s32 target_bearing;
+    u16 sectors = quadrants; /* only the low halfword selects the mode (the old (quadrants & 0xFFFF) == 0 test) */
 
     if (to->pad & 1) {
         target_bearing = Bearing_between_svec(from, to);
     } else {
         target_bearing = Bearing_between_svec(to, (SVECTOR *)Bearing_default_target);
     }
-    if ((quadrants & 0xFFFF) == 0) {
-        s32 bearing = (s16)target_bearing;
+    if (sectors == 0) {
+        s32 bearing = (s16)target_bearing; /* (s16) NEEDED: without it 8 differing lines, 304 B (formlint) */
 
         if (((bearing - angle + 0x400) & 0xFFF) < 0x800) {
             result = (bearing + 0x800) & 0xFFF;
@@ -411,7 +412,7 @@ s32 func_80031F84(SVECTOR *from, SVECTOR *to, s16 angle, s32 quadrants) {
             result = (target_bearing & 0xFFF) | 0x10000;
         }
     } else {
-        s32 bearing = (s16)target_bearing;
+        s32 bearing = (s16)target_bearing; /* (s16) NEEDED: without it 16 differing lines, 304 B (formlint) */
         s32 angle_delta = bearing - angle;
 
         if (((angle_delta + 0x200) & 0xFFF) < 0x400) {
@@ -426,6 +427,3 @@ s32 func_80031F84(SVECTOR *from, SVECTOR *to, s16 angle, s32 quadrants) {
     }
     return result;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80031618", func_80031F84);
-#endif

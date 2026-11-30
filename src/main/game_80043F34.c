@@ -1582,7 +1582,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", Stage_effect_pickup_test);
 #endif
 
 
-extern u8 Stage_pickup_spray_type_rows[];  /* rows of 16 bytes: effect types (0..4 are real, more means none) picked by rand() & 0xF */
+extern u8 Stage_pickup_spray_type_rows[][16]; /* rows of 16 bytes: effect types (0..4 are real, more means none) picked by rand() & 0xF */
 extern u16 D_80097EFA[]; /* angle step per count (4096 / count) */
 extern s16 D_80097F1C[]; /* per type: the horizontal speed */
 extern u16 D_80097F24[]; /* per type: the vertical speed */
@@ -1590,11 +1590,6 @@ extern u32 D_8009A6C0[]; /* 0x14-byte entries (five words) per type (the first s
 extern u32 D_8009A710[]; /* the entry of the second spray */
 void func_80031988(u8 *rec);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the pc_functest test of this function (src/pc/functest/Stage_pickup_spray.c). Not matched (docs/hard/hard-m7-retry41m.md): 32
- * differing lines (diff.py --nonmatching) at 1,024 B against 1,028, score 1,320 (m7-retry41mfix; 54 before): the first spray's three +0x3E copies as one
- * chained assignment (the asm loads +0x3E once) and the second spray's colour stored after +0x34; left: count_a's extra move into s7 and the loop-entry test
- * placed before the type-row pointer (the asm tests first). The type-row pointers are computed just before each loop as in the asm. The records are the pick-up drops (m7-callmap1). */
 /* Scatters two bursts of pickup drops around pos. The first word of the caller's selected row packs two byte pairs (count, type row), one pair for each burst.
  * Each count caps at 16. The first burst starts at a random angle, and the second starts a half turn past the first burst's end angle.
  * Each step can allocate a kind 0x87 record, using class byte 0 for the first burst and 1 for the second. A pick above type 4 returns the slot to the pool.
@@ -1604,23 +1599,21 @@ void Stage_pickup_spray(void *pos, u32 spec) {
     u32 step;
     u32 angle;
     u32 drop_index;
-    u32 count_a = spec & 0xFF;
-    u32 row_a = (spec >> 8) & 0xFF;
-    u32 count_b = (spec >> 16) & 0xFF;
+    u32 count_a = spec & 0xFF; /* & 0xFF NEEDED: without it 25 differing lines, 1028 -> 1024 B (formlint) */
+    u32 row_a = (spec >> 8) & 0xFF; /* & 0xFF NEEDED: without it 21 differing lines, 1028 -> 1024 B (formlint) */
+    u32 count_b = (spec >> 16) & 0xFF; /* & 0xFF NEEDED: without it 33 differing lines, 1028 -> 1024 B (formlint) */
     u32 row_b = spec >> 24;
-    const u8 *types_a;
-    const u8 *types_b;
     u8 *rec;
     u32 type_roll;
     u32 type;
 
-    count = count_a;
-    if (count > 0x10) {
+    if (count_a > 0x10) {
         count = 0x10;
+    } else {
+        count = count_a;
     }
     step = D_80097EFA[count];
     angle = rand() & 0xFFF;
-    types_a = Stage_pickup_spray_type_rows + row_a * 16; /* PS1-layout: the type rows of Stage_pickup_spray_type_rows are 16 bytes apart */
     for (drop_index = 0; drop_index < count; drop_index++, angle += step) {
         rec = func_80031618();
         if (rec == NULL) {
@@ -1634,7 +1627,7 @@ void Stage_pickup_spray(void *pos, u32 spec) {
         memcpy(rec + 0x38, pos, 8); /* PS1-layout */
         *(u16 *)(rec + 0x3A) -= 0x14;
         type_roll = rand();
-        type = types_a[type_roll & 0xF];
+        type = Stage_pickup_spray_type_rows[row_a][type_roll & 0xF];
         if (type >= 5) {
             func_80031988(rec);
             continue;
@@ -1660,13 +1653,13 @@ void Stage_pickup_spray(void *pos, u32 spec) {
         *(u16 *)(rec + 0x1A) = 0;
         *(u16 *)(rec + 0x18) = *(u16 *)(rec + 0x20) = *(u16 *)(rec + 0x28) = *(u16 *)(rec + 0x3E); /* PS1-layout: one +0x3E load stored to +0x28, +0x20, +0x18 */
     }
-    count = count_b;
-    if (count > 0x10) {
+    if (count_b > 0x10) {
         count = 0x10;
+    } else {
+        count = count_b;
     }
     step = D_80097EFA[count];
     angle = (angle + 0x800) & 0xFFF;
-    types_b = Stage_pickup_spray_type_rows + row_b * 16; /* PS1-layout */
     for (drop_index = 0; drop_index < count; drop_index++, angle += step) {
         rec = func_80031618();
         if (rec == NULL) {
@@ -1680,7 +1673,7 @@ void Stage_pickup_spray(void *pos, u32 spec) {
         rec[9] = 0;
         memcpy(rec + 0x38, pos, 8); /* PS1-layout */
         type_roll = rand();
-        type = types_b[type_roll & 0xF];
+        type = Stage_pickup_spray_type_rows[row_b][type_roll & 0xF];
         if (type >= 5) {
             func_80031988(rec);
             continue;
@@ -1699,9 +1692,6 @@ void Stage_pickup_spray(void *pos, u32 spec) {
         *(u32 *)(rec + 0x40) = 0x02202020;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", Stage_pickup_spray);
-#endif
 
 extern u32 StgFx_spray_phase_words[]; /* four tables of 32 words, 0x80 bytes apart */
 extern u32 D_8008A578[]; /* six words */
