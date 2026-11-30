@@ -2146,6 +2146,66 @@ def done_on(pane, finished, model="opus", id="d"):
     return dict(coder_task(id, model=model, state="done", started=finished - H, finished=finished), pane=pane)
 
 
+@pytest.mark.parametrize("label", ["gpt-6.2-astra", "ASTRA", "StArLiGhT"])
+def test_starvation_disposition_resolves_model_and_configured_alias(label):
+    cfg = fr.label_config({"models": {"gpt-6.2-astra": {"agent": "codex"},
+                                      "starlight": {"model": "gpt-6.2-astra"}}})
+    coder = dict(CODERS[1], model="gpt-6.2-astra", label_config=cfg)
+    rows = [(NOW - 2 * H, "Astra older disposition"), (NOW - H, f"{label} dry; namepass15 waits on GB-Q1"),
+            (NOW - M, "Opus dry; different dependency")]
+    _, alerts = run(data(coders=[coder], dispositions=rows))
+    text = next(t for k, _, t in alerts if k == "coder_starved_minutes")
+    assert text.endswith(f"disposition {time.strftime('%H:%M', time.localtime(NOW - H))}: {label} dry; namepass15 waits on GB-Q1")
+
+
+@pytest.mark.parametrize("rows", [[], [(NOW - H, "Astra dry")], [(NOW - 6 * H - 1, "Opus old")],
+                                  [(NOW + 1, "Opus future")], [(NOW - H, "myopus dry")], [(NOW - H, "Opuslike dry")]])
+def test_starvation_disposition_absent_stale_other_model_or_partial_word(rows):
+    _, alerts = run(data(coders=CODERS[:1], dispositions=rows))
+    text = next(t for k, _, t in alerts if k == "coder_starved_minutes")
+    assert text.endswith(f"no disposition logged since {time.strftime('%H:%M', time.localtime(NOW - 6 * H))}")
+
+
+def test_starvation_disposition_window_alias_pane_and_equal_time_order():
+    cfg = fr.label_config({"models": {"claude-opus-5-5": {"agent": "claude"}, "night": {"model": "claude-opus-5-5"}}})
+    coder = dict(CODERS[0], model="night", label_config=cfg)
+    rows = [(NOW - H, "Opus dry"), (NOW - H, "claude-opus-5-5 dry; GB-Q2")]
+    assert fr.starvation_disposition(coder, rows, NOW, 1).endswith("claude-opus-5-5 dry; GB-Q2")
+    assert "no disposition logged" in fr.starvation_disposition(coder, rows, NOW, .5)
+
+
+def test_recent_dispositions_reads_only_alert_rows_without_writing(tmp_path):
+    db = tmp_path / "flow.db"
+    assert fr.recent_dispositions(db, NOW, 6) == [] and not db.exists()
+    store = fr.flowstore.FlowStore.open_rw(db)
+    with store.transaction():
+        store.ensure_schema()
+        store.add_retro_row(NOW - H, "2026-11-30", "alert", None, "", "", "", "Astra dry")
+        store.add_retro_row(NOW - M, "2026-11-30", "note", None, "", "", "", "Astra note")
+        store.add_retro_row(NOW - 7 * H, "2026-11-30", "alert", None, "", "", "", "Astra old")
+        store.add_retro_row(NOW + M, "2026-11-30", "alert", None, "", "", "", "Astra future")
+    store.close()
+    before = db.read_bytes()
+    assert fr.recent_dispositions(db, NOW, 6) == [(NOW - H, "Astra dry")]
+    assert db.read_bytes() == before
+
+
+def test_starvation_disposition_dry_run_reads_database_and_preserves_it(env, capsys):
+    db = env["orch"] / "flow.db"
+    store = fr.flowstore.FlowStore.open_rw(db)
+    with store.transaction():
+        store.ensure_schema()
+        store.add_retro_row(NOW - M, "2026-11-30", "alert", None, "", "", "", "Opus dry; waits on GB-Q1")
+    store.close()
+    env["state"]["data"] = data(coders=CODERS[:1])
+    before = db.read_bytes()
+    assert fr.main(env["argv"] + ["--dry-run"]) == 1
+    out = capsys.readouterr().out
+    assert f"disposition {time.strftime('%H:%M', time.localtime(NOW - M))}: Opus dry; waits on GB-Q1" in out
+    assert "dry run, nothing written or sent" in out
+    assert db.read_bytes() == before and not env["calls"]
+
+
 @pytest.mark.parametrize("minutes,alerts", [(9, False), (10, False), (11, True)])
 def test_starved_fires_for_a_free_coder_with_nothing_queued_for_its_model(minutes, alerts):
     tasks = [done_on("mml-coder2", NOW - minutes * M), done_on("mml-coder3", NOW - M, model="sol", id="s")]
@@ -2154,7 +2214,8 @@ def test_starved_fires_for_a_free_coder_with_nothing_queued_for_its_model(minute
     assert [(c["pane"], c["idle"]) for c in f["starved_coders"]] == [("mml-coder2", minutes * M), ("mml-coder3", M)]
     if alerts:
         text = next(t for k, _, t in a if k == "coder_starved_minutes")
-        assert text == f"opus coder free for {minutes}m and no ready opus task is queued for it (limit 10m): queue from .team/orch/backlog.md"
+        assert text == (f"opus coder free for {minutes}m and no ready opus task is queued for it (limit 10m): queue from .team/orch/backlog.md; "
+                        f"no disposition logged since {time.strftime('%H:%M', time.localtime(NOW - 6 * H))}")
     assert "- starved coder mml-coder2 (opus): no ready task of its model, free for" in fr.render_md(f, a, NOW)
 
 

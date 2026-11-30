@@ -60,6 +60,7 @@ DEFAULTS = {
     "lane_changes_in_a_row": 3,
     "coder_idle_minutes": 20,
     "coder_starved_minutes": 10,         # m7-flowalert1: a free coder pane with no ready task of its model (the empty queue)
+    "starved_disposition_hours": 6,      # newest matching retro alert to append; does not change alert/repeat timing
     "coder_type_queue_below": 1,         # m7-flowalert1: every enabled coder of a model is on a task and fewer tasks than this are queued for it
     "orch_context_tokens": 120000,       # m7-flowalert1: the orchestrator session's last request (input + cache read + cache write)
     "lane_parked_minutes": 120,
@@ -1192,6 +1193,38 @@ def _gate_result(last):
     return "running"
 
 
+def recent_dispositions(db_path, now, hours):
+    """Read alert rows through the retro log's API, without creating/upgrading a database."""
+    store = flowstore.FlowStore.open_ro(db_path)
+    if store is None:
+        return []
+    try:
+        if store.version < 2:
+            return []
+        return [(r[0], r[7]) for r in store.retro_rows(since=now - hours * 3600, kind="alert") if r[0] <= now]
+    finally:
+        store.close()
+
+
+def starvation_disposition(coder, rows, now, hours):
+    """Newest disposition naming the resolved model, any configured alias, or its short model word."""
+    models = (coder.get("label_config") or {}).get("models", {})
+    model = coder["model"]
+    model = models.get(model, {}).get("alias_of", model)
+    names = {model, coder["model"]}
+    names.update(name for name, spec in models.items() if spec.get("alias_of", name) == model)
+    words = re.findall(r"[a-zA-Z]+", model)
+    if words:
+        names.add(words[-1])  # gpt-6.2-astra -> Astra; claude-opus-5-5 -> Opus
+    pattern = re.compile(r"(?<![\w.-])(?:" + "|".join(re.escape(n) for n in sorted(names)) + r")(?![\w.-])", re.I)
+    since = now - hours * 3600
+    matches = [(at, text) for at, text in rows if since <= at <= now and pattern.search(text)]
+    if matches:
+        at, text = max(enumerate(matches), key=lambda item: (item[1][0], item[0]))[1]
+        return f"disposition {time.strftime('%H:%M', time.localtime(at))}: {' '.join(text.split())}"
+    return f"no disposition logged since {time.strftime('%H:%M', time.localtime(since))}"
+
+
 def compute(d, now, th, window_hours=24, previous_panes=None):
     """Figures and alert lines from the plain data `d`. Returns (figures dict, [(key, subject, text)])."""
     win0 = now - window_hours * 3600
@@ -1379,8 +1412,11 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
     for c in starved or []:
         if c["idle"] is None or c["idle"] / 60 > th["coder_starved_minutes"]:
             how = "with no Servbot task on record" if c["idle"] is None else f"for {fmt_age(c['idle'])}"
+            coder = next(p for p in d["coders"] if p["pane"] == c["pane"])
+            disposition = starvation_disposition(coder, d.get("dispositions", []), now,
+                                                  th.get("starved_disposition_hours", DEFAULTS["starved_disposition_hours"]))
             alert(AlertKey.CODER_STARVED_MINUTES, c["pane"], f"{c['model']} coder free {how} and no ready {c['model']} task is queued for it "
-                  f"(limit {th['coder_starved_minutes']}m): queue from .team/orch/backlog.md")
+                  f"(limit {th['coder_starved_minutes']}m): queue from .team/orch/backlog.md; {disposition}")
     # ---- 4d. early warning (m7-flowalert1): every enabled coder of a model on a task, too little queued behind them -----------------
     last_tasks = None if d.get("coders") is None or blockers_unread else type_last_tasks(d["coders"], tasks, by_id, d.get("runnable"))
     for model, x in (last_tasks or {}).items():
@@ -1965,6 +2001,7 @@ def _main(argv):
                                             "orch_agent": args.notify_agent}, now,
                                            {"branches": branches, **th}))
         previous_panes = previous_idle_panes(db_path, now) if data.get("idle_panes") else None
+        data["dispositions"] = recent_dispositions(db_path, now, th["starved_disposition_hours"])
         figures, alerts = compute(data, now, th, args.window_hours, previous_panes)
         return write_run(args, orch, db_path, out_md, figures, alerts, now, realert, history_days, per_key)
     except (CollectError, StoreError) as e:
