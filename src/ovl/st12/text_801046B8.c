@@ -701,13 +701,13 @@ typedef struct {
     StgPos pos;     /* 0x14 */
 } StgTail690;
 STATIC_ASSERT(sizeof(StgTail690) == 0x1C, stgtail690_size);
-extern u32 D_801093B4[];
+extern u32 Stg_walker_handlers[];
 
 /* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): saves the previous position, fixed-point
- * position and rotation, copies fAC to fAD, runs the state handler D_801093B4[f08]; the first frame only sets f0B to 1, later
+ * position and rotation, copies fAC to fAD, runs the state handler Stg_walker_handlers[f08]; the first frame only sets f0B to 1, later
  * frames call func_80032488; calls func_8002C8CC with 0x30 when f00 bit 1 is set and func_80051B68 (2, -1, 0) unless f08 is 7.
  * In state 1 it copies the position into the tail at +0x348 and lowers its y by 0x1E; the tail word fC is cleared every frame.
- * The walker's per-frame wrapper (the one entry of its kind table): runs its eight-entry state table D_801093B4 (slot 0 Stg_walker_init, slot 1 Stg_walker_step, slot 4 Stg_intro_step). */
+ * The walker's per-frame wrapper (the one entry of its kind table): runs its eight-entry state table Stg_walker_handlers (slot 0 Stg_walker_init, slot 1 Stg_walker_step, slot 4 Stg_intro_step). */
 void Stg_walker_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     StgTail690 *tail;
@@ -716,7 +716,7 @@ void Stg_walker_run(ObjHdr *h) {
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     obj->fAD = obj->fAC;
-    PS1_FN(StgFn, D_801093B4[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_walker_handlers[obj->f08])(obj);
     tail = (StgTail690 *)((u8 *)obj + 0x348); /* PS1-layout */
     if (obj->f0B != 0) {
         func_80032488(obj);
@@ -745,7 +745,7 @@ extern u8 D_801093D4[];
  * D_801093EC indexed by the signed byte +0xE, the table addresses D_801093D4 (f10) and D_801093E0 (f78), the height from the ground (func_80048E6C), the
  * position copy at +0x36C and clears the motion and state bytes; then by the kind byte +3 (0 or any other value, 1, 2) it starts the animation 1, 3 or 2 and
  * sets the state f08 to 1, 3 or 7 (kind 2 also drops flag 2). The table meanings are not decoded.
- * Slot 0 of the walking object's two-entry handler table D_801093B4. */
+ * Slot 0 of the walking object's two-entry handler table Stg_walker_handlers. */
 void Stg_walker_init(StgRec *rec) {
     s32 size;
 

@@ -163,3 +163,5 @@ Stg_idle_tile_cube_6 = 0x801018D8; // type:func
 St12_idle_model_axes_0 = 0x801018E0; // type:func
 Stg_npc_rise_away_handlers = 0x80109380;
 Stg_leash_obj_handlers = 0x80109394;
+Stg_walker_handlers = 0x801093B4;
+Stg_facing_actor_handlers = 0x80109420;
