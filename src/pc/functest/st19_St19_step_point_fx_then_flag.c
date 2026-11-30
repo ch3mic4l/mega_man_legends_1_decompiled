@@ -237,6 +237,7 @@ void functest_st19_St19_step_point_fx_then_flag(void) {
     static const u32 fa7s[] = {0xFF, 0xFF, 0xFF, 0x01, 0x7F, 0x00, 0xFE, 0x80};
     u8 *saved = malloc(PS1_RAM_SIZE), *exp = malloc(PS1_RAM_SIZE), *alt = malloc(PS1_RAM_SIZE);
     u32 s = 0x10720Cu;
+    unsigned selected_rows = 0;
     int diff[NFLAW + 1] = {0};
     int c, f;
 
@@ -251,7 +252,7 @@ void functest_st19_St19_step_point_fx_then_flag(void) {
     ft_gen_hook = gen;
     ft_hook_func_8001A050 = h_snd;
 
-    for (c = 0; c < 600; c++) {
+    for (c = 0; c < 608; c++) {
         Log lg, ml, cl;
         int k;
 
@@ -308,6 +309,15 @@ void functest_st19_St19_step_point_fx_then_flag(void) {
             wr32(ps1ram + POOLW, w0);
             wr32(ps1ram + POOLW + 4, w1);
         }
+        if (c >= 600) {
+            ps1ram[REC + 0xA7] = 0xFF;
+            wr16(ps1ram + REC + 0x35E, 4);
+            ps1ram[REC + 0x360] = (u8)(0xF8 + c - 600);
+        }
+        if (ps1ram[REC + 0xA7] == 0xFF && rds(ps1ram + REC + 0x35E) != 0 &&
+            (rds(ps1ram + REC + 0x35E) & 3) == 0) {
+            selected_rows |= 1u << (ps1ram[REC + 0x360] & 7);
+        }
         memcpy(exp, ps1ram, PS1_RAM_SIZE);
 
         model(exp, 0, &lg);
@@ -330,6 +340,7 @@ void functest_st19_St19_step_point_fx_then_flag(void) {
     for (f = 1; f <= NFLAW; f++) {
         FT_CHECK(diff[f] >= 3);
     }
+    FT_CHECK(selected_rows == 0xFFu);
     ft_gen_hook = NULL;
     ft_hook_func_8001A050 = NULL;
     memcpy(ps1ram, saved, PS1_RAM_SIZE);
