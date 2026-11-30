@@ -797,15 +797,15 @@ s32 Stg_take_hit_mark_children(StgRec *r) {
 }
 
 void Hit_queue_target(u8 *);
-extern u32 D_8011E2A8[];
+extern u32 Stg_throwable_handlers[];
 
-/* Per-frame wrapper: calls the handler D_8011E2A8[f08] with the record; when f03 mask 1 is clear, f0F + 1, and in every case f0F = 0 when it is 6; copies the halfwords at +0x90/+0x92/+0x94 into an 8-byte source and, with f03 mask 1 clear, calls func_800341BC (mode 0x4000 when state != 0, otherwise 0x8000, 0x20, f01, the +0x9C area) and Hit_queue_target; ends with func_8002C8CC(0x3C, 0x200, 0).
- * The throwable object's per-frame wrapper: runs its five-entry handler row D_8011E2A8 (slot 0 Stg_throwable_launch). */
+/* Per-frame wrapper: calls the handler Stg_throwable_handlers[f08] with the record; when f03 mask 1 is clear, f0F + 1, and in every case f0F = 0 when it is 6; copies the halfwords at +0x90/+0x92/+0x94 into an 8-byte source and, with f03 mask 1 clear, calls func_800341BC (mode 0x4000 when state != 0, otherwise 0x8000, 0x20, f01, the +0x9C area) and Hit_queue_target; ends with func_8002C8CC(0x3C, 0x200, 0).
+ * The throwable object's per-frame wrapper: runs its five-entry handler row Stg_throwable_handlers (slot 0 Stg_throwable_launch). */
 void Stg_throwable_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u16 src[4]; /* the 8-byte position source func_800341BC reads: x, y, z and one unwritten halfword */
 
-    PS1_FN(StgFn, D_8011E2A8[rec->f08])(rec);
+    PS1_FN(StgFn, Stg_throwable_handlers[rec->f08])(rec);
     if (!(rec->f03 & 1)) {
         rec->f0F++;
     }
@@ -967,7 +967,7 @@ hit:
 }
 
 /* Removal step: copies the halfwords at +0x1E/+0x22/+0x26 into pos and the +0x90/+0x92/+0x94 halfwords, f88 = 0x3D48000E, f8C = 0x2C808080, bytes +0x96/+0x97 looked up by f0F (D_8011E278 pair, or D_8011E290 pair when f03 mask 0x80 is set), halfword +0x98 = 0x20, asks func_80031618 for an effect record (Stg_throwable_set_break_fx only when it gets one), then in any case f00 = 0 and frees the record with func_800318D8.
- * Slot 2 of the throwable's handler row D_8011E2A8: ends the object with its break effect and frees the record. */
+ * Slot 2 of the throwable's handler row Stg_throwable_handlers: ends the object with its break effect and frees the record. */
 void Stg_throwable_break(StgRec *r) {
     /* unused frame slot shared with the sibling functions Stg_state_tint_step, Stg_ground_obj_mode2_run, Stg_throwable_launch (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 unused_frame_words[4]; /* unused: the original's frame has these 16 bytes */
@@ -1114,7 +1114,7 @@ hit:
 }
 
 /* Setup step: f88 = 0x3D48000E, f8C = 0x2C808080, f7C = 0, byte +0x76 = 0, func_80030150 on the fix/pos pair, the position stored to +0x90/+0x92/+0x94 (y - 0x10), pos and fix copied to pos2/fix2, bytes +0x96/+0x97 looked up by f0F (D_8011E278 pair, or the D_8011E290 pair when f03 mask 0x80 is set), halfword +0x98 = 0x20, f00 |= 2.
- * Slot 4 of the throwable's handler row D_8011E2A8: holds the object still, refreshing its sprite fields at its position. */
+ * Slot 4 of the throwable's handler row Stg_throwable_handlers: holds the object still, refreshing its sprite fields at its position. */
 void Stg_throwable_draw_still(StgRec *r) {
     /* unused frame slot shared with the sibling functions Stg_state_tint_step, Stg_ground_obj_mode2_run, Stg_throwable_launch (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 unused_frame_words[4]; /* unused: the original's frame has these 16 bytes */
@@ -1528,11 +1528,11 @@ void Stg_enemy_shot_release(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
-extern u32 D_8011E2D8[];
+extern u32 Stg_child_actor_handlers[];
 
 /* ObjCallR handler (objhdr.h): no result. */
 void Stg_child_actor_run(ObjHdr *h) {
-    PS1_FN(StgFn, D_8011E2D8[((StgRec *)h)->f08])((StgRec *)h);
+    PS1_FN(StgFn, Stg_child_actor_handlers[((StgRec *)h)->f08])((StgRec *)h);
     *(u32 *)((u8 *)(StgRec *)h + 0xD0) = 0; /* PS1-layout */
 }
 

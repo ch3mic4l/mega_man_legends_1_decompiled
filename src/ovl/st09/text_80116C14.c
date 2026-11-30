@@ -123,7 +123,7 @@ void Stg_fill_position_effect_19(StgRec *arg0, StgFx *arg1);
 extern u32 D_8011E2BC[];
 void St09_dispatch_enemy_shot(ObjHdr *h);
 void Stg_enemy_shot_release(StgRec *arg0);
-extern u32 D_8011E2D8[];
+extern u32 Stg_child_actor_handlers[];
 void Stg_child_actor_run(ObjHdr *h);
 void St09_defer_record_10C_free_49F0(StgRec *h);
 void St09_idle_jumping_child_0(StgRec *arg0);
