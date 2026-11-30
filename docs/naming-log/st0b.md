@@ -612,3 +612,4 @@ Applied m7-stgapply29 r1 proposal `st0b:func_80103D5C` -> `St0b_step_mode_and_pa
 - `Stg_anim_run` uses `Stg_anim_handlers`. The f08 selector dispatches the actor. Named slots include [0] Stg_anim_start, [1] Stg_anim_update.
 - `Stg_homing_orb_handlers`: `St0b_dispatch_homing_orb` at `src/ovl/st0b/text_8010A110.c:3081`. The f08 selector dispatches to [0] Stg_homing_orb_init, [1] Stg_homing_orb_grow, [2] Stg_homing_orb_fly, [3] Stg_homing_orb_fade.
 - `Stg_slot0_follower_handlers`: `St0b_dispatch_slot0_follower` at `src/ovl/st0b/text_8010A110.c:3883`. The f08 selector dispatches to [0] Stg_follow_slot0_init, [1] Stg_follow_slot0_step, [2] Stg_follow_slot0_jitter_step.
+- `Stg_sprite_fx_handlers`: `St0b_dispatch_sprite_fx` at `src/ovl/st0b/text_8010A110.c:5221`. The f08 selector dispatches to [0] Stg_sprite_fx_init, [1] Stg_sprite_fx_fade_grow, [2] Stg_sprite_fx_brighten, [3] Stg_sprite_fx_fade_shrink.

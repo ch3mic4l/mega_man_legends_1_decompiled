@@ -357,7 +357,7 @@ void St0b_defer_record_48_free_3A40(StgRec *h);
 extern u32 D_8011BC9C[];
 extern u32 D_8011BCAC[];
 void Stg_puff_fx_step(ObjHdr *h);
-extern u32 D_8011BCBC[];
+extern u32 Stg_sprite_fx_handlers[];
 void St0b_dispatch_sprite_fx(ObjHdr *arg0);
 void Stg_sprite_fx_fade_shrink(StgRec *arg0);
 extern u32 D_8011BD50[];

@@ -5214,11 +5214,11 @@ void Stg_puff_particle_burst(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
 
-extern u32 D_8011BCBC[];
+extern u32 Stg_sprite_fx_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011BCBC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table Stg_sprite_fx_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St0b_dispatch_sprite_fx(ObjHdr *hdr) {
-    PS1_FN(StgFn, D_8011BCBC[((StgRec *)hdr)->f08])(((StgRec *)hdr));
+    PS1_FN(StgFn, Stg_sprite_fx_handlers[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
 INCLUDE_RODATA("asm/us/ovl/st0b/nonmatchings/text_8010A110", D_801002AC);
@@ -5232,12 +5232,12 @@ typedef struct {
 } StgTri;
 
 /* The set-up of an effect record (StgFx), variant fx->f3 (0..4): it fills the colour word f18 (0x2E = a textured, semi-transparent quad command), the
- * size/texture bytes f22/f23, the step f24 and the handler index f08 that the dispatcher St0b_dispatch_sprite_fx uses on the following frames (D_8011BCBC). Variant
+ * size/texture bytes f22/f23, the step f24 and the handler index f08 that the dispatcher St0b_dispatch_sprite_fx uses on the following frames (Stg_sprite_fx_handlers). Variant
  * 1 picks the colour by fx->f0C (0..2); variant 3 reads two 3-byte tables (D_801002AC, D_801002B0) with fx->f0C and stores the results in f24 and f0C.
  * What the effect is is not known.
- * Slot 0 of the sprite effect's state table (by f08) D_8011BCBC. */
+ * Slot 0 of the sprite effect's state table (by f08) Stg_sprite_fx_handlers. */
 void Stg_sprite_fx_init(StgRec *rec) {
-    StgFx *fx = (StgFx *)rec;       /* the dispatcher's table (D_8011BCBC) calls it with a StgRec *; the record is an effect */
+    StgFx *fx = (StgFx *)rec;       /* the dispatcher's table (Stg_sprite_fx_handlers) calls it with a StgRec *; the record is an effect */
     StgTri lut_a;
     StgTri lut_b;
 
@@ -5319,7 +5319,7 @@ void Stg_sprite_fx_init(StgRec *rec) {
 
 /* f0B--; when it reaches 0: func_80031988(rec), return. Otherwise the word at +0x18 +=
  * 0xFFDFDFE0 and the halfword at +0x24 += 8.
- * Slot 1 of the sprite effect's state table (by f08) D_8011BCBC. */
+ * Slot 1 of the sprite effect's state table (by f08) Stg_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_grow(StgRec *rec) {
     rec->f0B--;
     if (rec->f0B == 0) {
@@ -5334,7 +5334,7 @@ void Stg_sprite_fx_fade_grow(StgRec *rec) {
  * and by (s8)f0C: 0 gives f18 = 0x2E000080, f26 = 8; 1 gives f18 = 0x2E008000, f26 = 0x800; 2
  * gives f18 = 0x2E008080, f26 = 0x808; other values leave both. Then (f09 0 or 1): when f24 >=
  * 0x20, f09 = 2 and f24 = 0; otherwise f24 += 6 and f18 += f26.
- * Slot 2 of the sprite effect's state table (by f08) D_8011BCBC. */
+ * Slot 2 of the sprite effect's state table (by f08) Stg_sprite_fx_handlers. */
 void Stg_sprite_fx_brighten(StgRec *h) {
     StgFx *effect = (StgFx *)h;
     s16 temp; /* matching: temp stays an s16 (an s32 local removes the eight-byte frame, changes twelve listing lines and shrinks the function by twelve bytes) */
@@ -5375,7 +5375,7 @@ void Stg_sprite_fx_brighten(StgRec *h) {
 }
 
 /* When f24 <= 0 (s16): func_80031988(rec). Otherwise f24 -= 8 and f18 -= f26.
- * Slot 3 of the sprite effect's state table (by f08) D_8011BCBC. */
+ * Slot 3 of the sprite effect's state table (by f08) Stg_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_shrink(StgRec *h) {
     if (((StgFx *)h)->f24 <= 0) {
         func_80031988((u8 *)h);
@@ -5387,7 +5387,7 @@ void Stg_sprite_fx_fade_shrink(StgRec *h) {
 
 /* When f09 == 0: func_80031988(rec), return. Otherwise the word at +0x18 += 0xFFF5F5F6, the
  * halfword at +0x24 += f0C, f09--.
- * Slot 4 of the sprite effect's state table (by f08) D_8011BCBC. */
+ * Slot 4 of the sprite effect's state table (by f08) Stg_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_spread(StgRec *rec) {
     if (rec->f09 == 0) {
         func_80031988((u8 *)rec);
