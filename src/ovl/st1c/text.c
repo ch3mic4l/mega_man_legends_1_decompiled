@@ -1441,12 +1441,12 @@ void Stg_near_mode7_face_end(StgRec *r) {
     r->f56 = (r->f56 + (s16)delta) & 0xFFF;
 }
 
-extern u32 D_80104454[];
+extern u32 Museum_near_mode8_step_handlers[];
 
 /* Mode 8 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): the mode Stg_near_selected_mode_set picks for kind 0x49 when the player selects the actor.
- * Runs the state handler of a stage record: calls the function that the table D_80104454 holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table Museum_near_mode8_step_handlers holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
 void Stg_near_mode8_run(StgRec *obj) {
-    PS1_FN(StgFn, D_80104454[obj->sub.cnt])(obj);
+    PS1_FN(StgFn, Museum_near_mode8_step_handlers[obj->sub.cnt])(obj);
 }
 
 /* State 0 of near-actor mode 8 (kind 0x49 when selected): animation 8, saves heading and animation, starts the turn to face the player (request f0C).
@@ -1558,11 +1558,11 @@ s32 Stg_near_walk_anim(u8 value) {
     return 1;
 }
 
-extern u8 D_801041AC[];
+extern u8 Museum_near_walk_speeds[];
 
 /* The move speed of a near actor (stored in f44): sel 1 the kind's walk speed from its byte table, else a run speed by kind (0x40, 0x140 or 0x180).
  * When the low byte of sel is not 1, return 0x40 for f02 0x2A, 0x140 for 5, else 0x180. When it
- * is 1, return D_801041AC[f02]. */
+ * is 1, return Museum_near_walk_speeds[f02]. */
 s16 Stg_near_move_speed(StgRec *r, s32 sel) {
     if ((u8)sel != 1) {
         /* NEEDED (formlint): reread `r->f02` x3 cached in a new local of the field's own type: 5 differing lines. */
@@ -1574,7 +1574,7 @@ s16 Stg_near_move_speed(StgRec *r, s32 sel) {
         }
         return 0x180;
     }
-    return D_801041AC[r->f02];
+    return Museum_near_walk_speeds[r->f02];
 }
 
 /* Whether the player is within a box in front of the object: the centre is the object's x and z (+0x14, +0x18) displaced by about `ahead` position units along its heading f56
@@ -1632,7 +1632,7 @@ typedef struct {
 } St1cMotion;
 PS1_LAYOUT(St1cMotion, 0x50);
 
-/* D_80104478 selects the initializer, the update and the release to the
+/* Museum_receptionist_handlers selects the initializer, the update and the release to the
  * 0x3C0-byte actor pool. The motion fields end at the initializer's +0x64 clear. */
 typedef struct {
     STG_REC_HEAD_PREFIX
@@ -1828,12 +1828,12 @@ void Museum_step_relic_donation(StgRec *receptionist) {
     }
 }
 
-extern u32 D_8010446C[];
+extern u32 Museum_receptionist_mode_handlers[];
 
-/* Slot 1 of D_80104478 (after Museum_init_receptionist): runs the receptionist's step by f09 (talk wait, intro, relic donation).
- * Runs the state handler of a stage record: calls the function that the table D_8010446C holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+/* Slot 1 of Museum_receptionist_handlers (after Museum_init_receptionist): runs the receptionist's step by f09 (talk wait, intro, relic donation).
+ * Runs the state handler of a stage record: calls the function that the table Museum_receptionist_mode_handlers holds at the record's byte f09 (offset 0x09), with the record as its argument. */
 void Museum_step_receptionist_run(StgRec *obj) {
-    PS1_FN(StgFn, D_8010446C[obj->f09])(obj);
+    PS1_FN(StgFn, Museum_receptionist_mode_handlers[obj->f09])(obj);
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
@@ -1841,22 +1841,22 @@ void St1c_defer_record_3C0_free_343C(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-extern u32 D_80104478[];
+extern u32 Museum_receptionist_handlers[];
 
-/* Call D_80104478[f08] with the record, then call func_8002C8CC(r, 0x3C, 0x200, 0) when mask
+/* Call Museum_receptionist_handlers[f08] with the record, then call func_8002C8CC(r, 0x3C, 0x200, 0) when mask
  * 0x02 of f00 is set. */
 void Stg_actor_run_state_queue_shadow(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
-    PS1_FN(StgFn, D_80104478[r->f08])(r);
+    PS1_FN(StgFn, Museum_receptionist_handlers[r->f08])(r);
     if (r->f00 & 2) {
         func_8002C8CC((u8 *)r, 0x3C, 0x200, 0);
     }
 }
 
-extern u16 D_80104484[];
-extern u16 D_80104486[];
-extern u16 D_80104488[];
-extern u16 D_8010448A[];
+extern u16 Museum_relic_display_x[];
+extern u16 Museum_relic_display_y[];
+extern u16 Museum_relic_display_z[];
+extern u16 Museum_relic_display_yaw[];
 extern u8 D_801044C4[];
 extern u8 D_801044CC[];
 
@@ -1878,16 +1878,16 @@ void Museum_step_relic_display(ObjHdr *hdr) {
         func_8002F9C4((u8 *)display, (u8 *)display + 3); /* PS1-layout */
         relic_index = display->f0C;
         display->f40 = ((relic_index == 5) ? 0x02800000 : 0x800000) | 0x8080;
-        display->f38.x = D_80104484[display->f0C * 4];
-        display->f38.y = D_80104486[display->f0C * 4];
-        display->f38.z = D_80104488[display->f0C * 4];
+        display->f38.x = Museum_relic_display_x[display->f0C * 4];
+        display->f38.y = Museum_relic_display_y[display->f0C * 4];
+        display->f38.z = Museum_relic_display_z[display->f0C * 4];
         display->f10 = PS1_A(D_801044CC);
         display->f08++;
         /* fallthrough */
     case 1:
         rot.vx = 0;
         mtx = (MATRIX *)((u8 *)display + 0x18); /* PS1-layout */
-        rot.vy = D_8010448A[display->f0C * 4];
+        rot.vy = Museum_relic_display_yaw[display->f0C * 4];
         rot.vz = 0;
         RotMatrixYXZ(&rot, mtx);
         scale.vx = 0x200;
