@@ -1309,7 +1309,15 @@ Individual census/table proposals, applied after exact-section ruling-23 and BAS
 ## m7-namepass2 r1
 
 49 MATCHING definitions (400 linked bytes). See the [per-address evidence](../naming/st1a.md#m7-namepass2-r1).
+Prior stage-family proposal addresses were checked against the merged symbol configuration.
 
 ## m7-namepass7 r1
 
 - `Stg_step_near_actor_mode_07_idle` → `Stg_idle_chase_actor_7` at 0x8010E5D8. D_80131E5C[7] returns immediately. Its table shares [3] Stg_actor_chase_until_dash_range, [5] Stg_actor_back_off_facing_player with st09 D_8011E0B4.
+
+## m7-namepass9 r1
+
+- 101 st1a overlay globals named from their readers (round 3, data): the six scratchpad tables, the Stg_entry_setup and area data (the st14..st17 roles), the eleven near-actor family tables (the st03..st05 roles, namepass11), St1a_anim_scripts/St1a_anim_handlers (the st02..st17 role), and 76 st1a handler tables whose slots are named handlers (`St1a_<role>_states` for an f08 index, `_phases`/`_modes` for f09, `_subtypes`/`_kinds`/`_variants` for an f3/f03 index; the chase, wandering, squash and watch tables follow the namepass8 st14 spellings). Rows: [st1a](../naming/st1a.md#m7-namepass9-r1). No codegen change.
+- `include/ovl/st1a_decls.h` takes the new names by hand (tools/rename.py lists it for review only). Not changed: the comment of `StgFnRec3` in `include/ovl/stgrec.h` still names `D_80132200` (now St1a_scripted_text_actor_states) by address; that header is under a live namepass8 claim, so it is a proposal for its owner.
+- Not named: the script-pointer and sequence-pair lists (D_8012F74C, D_8012F794, D_8012FF0C, D_8012FF50, D_801314EC, D_8013154C, D_801320F0, D_80132100, D_80132164, D_801321B8, D_8013231C, D_8013258C .. D_80132D64 and the track lists D_80132B2C/D_80132BAC), the two-level D_80132370, D_8012CF28 (rows passed to Map_overlay_select_stage_row), D_8012E4CC, D_8012D62C, D_80131634 and D_801393A0: no reader names their entries.
+- Each family data name of this task carries the unit prefix (`St1a_X`, where other overlays use or would use `Stg_X`): the PC build links all overlay data into one symbol set (tools/pc/gen_syms.py refuses a name at two addresses), so an overlay data name must be unique. The `Stg_` family data names of the parallel namepass8 (st14..st17) and namepass11 (st03..st05) tasks collide the same way (for the orchestrator).

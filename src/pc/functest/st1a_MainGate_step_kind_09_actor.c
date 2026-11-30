@@ -11,7 +11,7 @@
 #include <stdint.h>
 #include <string.h>
 void st1a__MainGate_step_kind_09_actor(ObjHdr *);
-extern u32 D_801326D8[];
+extern u32 St1a_kind_09_actor_states[];
 extern u8 D_800C4C48[];
 #define BASE 0x140000u
 #define SIZE 0x580u
@@ -52,7 +52,7 @@ void functest_st1a_MainGate_step_kind_09_actor(void) {
     unsigned ai,ti,seed,i;
     memcpy(saved,ps1ram,sizeof(saved)); pc_r4_install(&table); ft_gen_hook=hook;
     /* Both original ELF data symbols have exactly two entries (8 bytes). */
-    D_801326D8[0]=CODE; D_801326D8[1]=CODE+4;
+    St1a_kind_09_actor_states[0]=CODE; St1a_kind_09_actor_states[1]=CODE+4;
     for(row=0;row<2;row++) for(mode=0;mode<4;mode++) for(ai=0;ai<4;ai++) for(ti=0;ti<4;ti++) for(seed=0;seed<3;seed++) {
         long long r=(intptr_t)(ps1ram+BASE),sub=(intptr_t)(ps1ram+BASE+0x4E0);
         for(i=0;i<SIZE;i++) expected[i]=(u8)(i*37u+(i>>3)+seed*53u);

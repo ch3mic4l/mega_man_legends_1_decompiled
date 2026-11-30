@@ -13,3 +13,6 @@ Part of `docs/naming-log.md` (split by tools/namingsplit.py, m7-namesplit1): the
 ## m7-namepass10 r1
 
 41 overlay data names. [Addresses, readers and linked slots](../naming/st1c.md#m7-namepass10-r1). func_80102CB0 selects the standing animation. Its caller Stg_turn_step still has a removable & 0xFF at src/ovl/st1c/text.c:752 (one PLAIN MATCHES in six variants).
+## m7-namepass2 r1
+
+- st1c `func_80102CB0` (the standing-animation helper) kept its address name: renaming it would bring the existing form finding in its caller `Stg_turn_step` into range (carried from the m7-namepass7 r1 review, item 1).

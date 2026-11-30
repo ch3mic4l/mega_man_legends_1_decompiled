@@ -814,11 +814,11 @@ void Stg_step_model_row_script_pair_3F(StgRec *rec, void *cur) {
     ((StgInitB *)cur)->f10 = ((StgInitB *)cur)->fF;
 }
 
-extern u32 D_801326D8[];
+extern u32 St1a_kind_09_actor_states[];
 void Stg_step_model_row_script_pair_rows_10_12(u8 *rec, void *cur);
 
 /* Per-tick handler: copies pos, fix and rot to pos2, fix2 and rot2 and fAC to fAD, then calls the
- * handler at D_801326D8[f08] with (rec, D_800C4C48, f4E0). Afterwards: Stg_step_model_row_script_pair_rows_10_12(rec, f4E0),
+ * handler at St1a_kind_09_actor_states[f08] with (rec, D_800C4C48, f4E0). Afterwards: Stg_step_model_row_script_pair_rows_10_12(rec, f4E0),
  * then func_800322A8(rec, fAC, f4E0's f02) if fAC != fAD, else func_80032488; and
  * func_8002C8CC(rec, 0x30, 0x200, 0) when byte +0x12 of f4E0 is nonzero.
  */
@@ -834,7 +834,7 @@ void MainGate_step_kind_09_actor(ObjHdr *header) {
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     rec->fAD = rec->fAC;
     cursor = (StgMsgCur *)rec->f4E0;
-    PS1_FN(StgFnArgs, D_801326D8[rec->f08])(rec, D_800C4C48, cursor);
+    PS1_FN(StgFnArgs, St1a_kind_09_actor_states[rec->f08])(rec, D_800C4C48, cursor);
     Stg_step_model_row_script_pair_rows_10_12((u8 *)rec, cursor);
     anim = rec->fAC;
     if (anim != rec->fAD) {
@@ -847,7 +847,7 @@ void MainGate_step_kind_09_actor(ObjHdr *header) {
     }
 }
 
-/* State 0 (D_801326D8[0]) of the kind-09 actor that MainGate_step_kind_09_actor runs: f00 mask 0x02,
+/* State 0 (St1a_kind_09_actor_states[0]) of the kind-09 actor that MainGate_step_kind_09_actor runs: f00 mask 0x02,
  * func_8002F9C4, scale 0x200, colour 0x4210, animation 1 (fAC, fAD = 0xFF), f78 = 0; clears the cursor's
  * f00, f02 and f12, starts its two scripts at index 0 (Stg_start_first_script_cursor_d, Stg_start_second_script_cursor_d), clears f09, state
  * and f0B and advances f08. MainGate_init_kind_0B_actor is the same code for kind 0B. */
@@ -882,7 +882,7 @@ typedef struct {
 } StgMsgIn;
 PS1_LAYOUT(StgMsgIn, 0x14);
 
-/* Step 1 of the kind 09 actor (D_801326D8, run by MainGate_step_kind_09_actor): steps f09 (0 to 21) on the
+/* Step 1 of the kind 09 actor (St1a_kind_09_actor_states, run by MainGate_step_kind_09_actor): steps f09 (0 to 21) on the
  * scene's f09/f10 cues, restarting the cursor scripts (Stg_start_first_script_cursor_d / Stg_start_second_script_cursor_d) and setting fAC; cases
  * 7 to 9 slide pos.x by 0xA, case 13 calls func_8002FEA4(rec, 0xA4, 0, 0) when its test fails. */
 void MainGate_step_kind_09_actor_scene_cues(StgRec *record, void *scene_data, void *cursor_data) {
@@ -1228,7 +1228,7 @@ void Stg_step_model_row_script_pair_rows_10_12(u8 *rec, void *cur) {
 }
 
 /* Per-tick handler: copies pos, fix and rot to pos2, fix2 and rot2 and fAC to fAD, then calls the
- * handler at D_80132870[f08] with (rec, D_800C4C48, f4E0). Afterwards: Stg_step_model_row_script_pair_2A_40(rec, f4E0),
+ * handler at St1a_kind_0B_actor_states[f08] with (rec, D_800C4C48, f4E0). Afterwards: Stg_step_model_row_script_pair_2A_40(rec, f4E0),
  * then func_800322A8(rec, fAC, f4E0's f02) if fAC != fAD, else func_80032488; and
  * func_8002C8CC(rec, 0x40, 0x200, 0) when byte +0x12 of f4E0 is nonzero.
  */
@@ -1244,7 +1244,7 @@ void MainGate_step_kind_0B_actor(ObjHdr *header) {
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     rec->fAD = rec->fAC;
     cursor = (StgMsgCur *)rec->f4E0;
-    PS1_FN(StgFnArgs, D_80132870[rec->f08])(rec, D_800C4C48, cursor);
+    PS1_FN(StgFnArgs, St1a_kind_0B_actor_states[rec->f08])(rec, D_800C4C48, cursor);
     Stg_step_model_row_script_pair_2A_40(rec, cursor);
     anim = rec->fAC;
     if (anim != rec->fAD) {
@@ -1257,7 +1257,7 @@ void MainGate_step_kind_0B_actor(ObjHdr *header) {
     }
 }
 
-/* State 0 (D_80132870[0]) of the kind-0B actor (MainGate_step_kind_0B_actor): MainGate_init_kind_09_actor's
+/* State 0 (St1a_kind_0B_actor_states[0]) of the kind-0B actor (MainGate_step_kind_0B_actor): MainGate_init_kind_09_actor's
  * code, with the kind-0B script starters Stg_start_first_script_cursor_e and Stg_start_second_script_cursor_e. */
 void MainGate_init_kind_0B_actor(StgRec *record, void *unused, void *cursor_data) {
     StgMsgCur *cursor = (StgMsgCur *)cursor_data;
@@ -1281,7 +1281,7 @@ void MainGate_init_kind_0B_actor(StgRec *record, void *unused, void *cursor_data
     record->f08 = record->f08 + 1;
 }
 
-/* Step 1 of the kind 0B actor (D_80132870, run by MainGate_step_kind_0B_actor): steps f09 (0 to 22) on the
+/* Step 1 of the kind 0B actor (St1a_kind_0B_actor_states, run by MainGate_step_kind_0B_actor): steps f09 (0 to 22) on the
  * scene's cues (or fA4 / fA7), restarting the cursor scripts (Stg_start_first_script_cursor_e / Stg_start_second_script_cursor_e) and setting fAC;
  * case 10 moves pos.x/z by an Offset_rotate_y offset, cases 11 and 12 slide pos.x by 0xA. */
 void MainGate_step_kind_0B_actor_scene_cues(StgRec *record, void *scene_data, void *cursor_data) {
@@ -1655,10 +1655,10 @@ void Stg_step_model_row_script_pair_2A_40(StgRec *rec, void *cur) {
     sc->f10 = sc->fF;
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_80132AD4 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St1a_actor_chaser_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St1a_dispatch_actor_chaser(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80132AD4[obj->f08])(obj);
+    PS1_FN(StgFn, St1a_actor_chaser_states[obj->f08])(obj);
 }
 
 /* Init step: f15C = 0x200, f15E = 0x4210, f44, f46, f48, f4C, f4E, f50, f54 and f58 cleared, f00
@@ -1760,11 +1760,11 @@ STATIC_ASSERT(STG_OFF(St1aActorRec, work) == 0x4E0, st1a_actor_off_work);
 STATIC_ASSERT(STG_OFF(Stg1aActorTail, ground_flags) == 0x14, st1a_actor_off_ground_flags);
 #endif
 
-/* The chaser's frame update: f08 slot 1 of D_80132AD4 (slot 0 Stg_actor_chaser_init). Saves pos/fix/rot to the *2 copies,
- * calls Stg_take_hit_knock_back, stores 1 (f0C == 0) or func_8003648C(sub-record at +0x4E0) in the word at +0x4F0, then runs the state handler D_80132AEC[f09];
+/* The chaser's frame update: f08 slot 1 of St1a_actor_chaser_states (slot 0 Stg_actor_chaser_init). Saves pos/fix/rot to the *2 copies,
+ * calls Stg_take_hit_knock_back, stores 1 (f0C == 0) or func_8003648C(sub-record at +0x4E0) in the word at +0x4F0, then runs the state handler St1a_actor_chaser_phases[f09];
  * unless f08 == 2 it also calls Stg_actor_chaser_check_wall_and_ground and Stg_actor_queue_hit_test, and func_8002C8CC(0x118, 0x200) when f00 & 2.
  * Kind 0x11 is initialized with f09 = 0. Its handlers and the pre-dispatch hit check keep f09 in 0..6,
- * within the seven entries of D_80132AEC. The same function as st13 Stg_actor_chaser_frame_update (identical asm, F789). */
+ * within the seven entries of St1a_actor_chaser_phases. The same function as st13 Stg_actor_chaser_frame_update (identical asm, F789). */
 /* FAKEMATCH(D7, edited body): the typed pursuit work address is held across Stg_take_hit_knock_back. The original forms it after that call (D7, refused 2026-11-02, R2 scope 2026-11-11). */
 void Stg_actor_chaser_frame_update(StgRec *rec) {
     St1aActorMotion *m = &((St1aActorMotionRec *)rec)->motion;
@@ -1783,7 +1783,7 @@ void Stg_actor_chaser_frame_update(StgRec *rec) {
     } else {
         sub->f10 = func_8003648C(sub->pursuit, (u8 *)rec);
     }
-    PS1_FN(StgFn, D_80132AEC[rec->f09])(rec);
+    PS1_FN(StgFn, St1a_actor_chaser_phases[rec->f09])(rec);
     if (rec->f08 != 2) {
         Stg_actor_chaser_check_wall_and_ground(rec);
         Stg_actor_queue_hit_test(rec);
@@ -2063,7 +2063,7 @@ void Stg_actor_walk_toward_player(StgRec *rec) {
 }
 
 /* The chaser mode table selects this empty callback.
- * D_80132AEC word 3. */
+ * St1a_actor_chaser_phases word 3. */
 void Stg_step_actor_chaser_mode_03_idle(StgRec *unused) {}
 
 void Stg_actor_spark_attack_backstep(StgRec *arg0);
@@ -2180,10 +2180,10 @@ void Stg_actor_turn_until_anim_end(StgRec *r) {
     func_80032488(r);
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_80132B08 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St1a_fall_and_recover_states holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 /* Calls this record's state-indexed table entry with the record. */
 void Stg_dispatch_state_b(StgRec *obj) {
-    PS1_FN(StgFn, D_80132B08[obj->state])(obj);
+    PS1_FN(StgFn, St1a_fall_and_recover_states[obj->state])(obj);
 }
 
 /* When (s8)f74 == 0: func_8001A050(0x1BC, pos). If f6E == 0, func_80031618()'s record, when not
@@ -2219,7 +2219,7 @@ void Stg_fall_arc_then_check_life(StgRec *r) {
     func_80032488((u8 *)r);
 }
 
-/* Sub-state 1 of the chaser's knocked-down phase (D_80132B08[1]; 0 Stg_fall_arc_then_check_life, 2 Stg_actor_get_up_turn_then_chase).
+/* Sub-state 1 of the chaser's knocked-down phase (St1a_fall_and_recover_states[1]; 0 Stg_fall_arc_then_check_life, 2 Stg_actor_get_up_turn_then_chase).
  * If fA7 is nonzero, calls func_800322A8(rec, 0xD, 0) and adds 1 to the byte at +0x0A; otherwise calls func_80032488(rec). */
 void Stg_actor_wait_anim_end_start_clip_0D(StgRec *rec) {
     if (rec->fA7 != 0) {
@@ -2230,7 +2230,7 @@ void Stg_actor_wait_anim_end_start_clip_0D(StgRec *rec) {
     func_80032488(rec);
 }
 
-/* Sub-state 2 of the chaser's knocked-down phase (D_80132B08[2]), after Stg_actor_wait_anim_end_start_clip_0D: when the
+/* Sub-state 2 of the chaser's knocked-down phase (St1a_fall_and_recover_states[2]), after Stg_actor_wait_anim_end_start_clip_0D: when the
  * get-up clip ends (fA7 set) turns the heading f56 a quarter turn (-0x400) and goes back to the chase
  * (Stg_actor_return_to_chase); until then it only ticks the animation (func_80032488). */
 void Stg_actor_get_up_turn_then_chase(StgRec *rec) {

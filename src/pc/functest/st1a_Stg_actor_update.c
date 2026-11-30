@@ -14,7 +14,7 @@
 #include <stdint.h>
 #include <string.h>
 void st1a__Stg_actor_update(StgRec *);
-extern u32 D_80131E5C[];
+extern u32 St1a_chase_actor_modes[];
 #define REC 0x140000u
 #define HANDLER 50000
 #define CODE (PS1_KSEG0_BASE | 0x12340u)
@@ -62,7 +62,7 @@ static void h6(StgRec *r) { handler(r,6); }
 static void h7(StgRec *r) { handler(r,7); }
 static void h8(StgRec *r) { handler(r,8); }
 
-/* D_80131E5C has nine entries: its original ELF symbol is 0x24 bytes. */
+/* St1a_chase_actor_modes has nine entries: its original ELF symbol is 0x24 bytes. */
 static const Ps1FnEntry entries[]={{CODE+0,(void (*)(void))h0},{CODE+4,(void (*)(void))h1},{CODE+8,(void (*)(void))h2},{CODE+12,(void (*)(void))h3},{CODE+16,(void (*)(void))h4},{CODE+20,(void (*)(void))h5},{CODE+24,(void (*)(void))h6},{CODE+28,(void (*)(void))h7},{CODE+32,(void (*)(void))h8}};
 static const char *const names[]={"h0","h1","h2","h3","h4","h5","h6","h7","h8"};
 static const Ps1FnTable table={entries,names,9,NULL,0};
@@ -72,7 +72,7 @@ void functest_st1a_Stg_actor_update(void) {
     static const u8 byte_copies[]={0,1,0x80,0xFF};
     static const u16 half_copies[]={0,1,0x7FFF,0x8000,0xFFFF};
     static const u32 word_copies[]={0,1,0x7FFFFFFF,1u<<31,~0u};
-    unsigned m,n,old,new_anim,d,idx,i; unsigned taboff=(u8 *)D_80131E5C-ps1ram;
+    unsigned m,n,old,new_anim,d,idx,i; unsigned taboff=(u8 *)St1a_chase_actor_modes-ps1ram;
     memcpy(saved,ps1ram,sizeof(saved)); ft_st1a_motion_wrap=1; ft_gen_hook=call; ft_st1a_wrap=1; pc_r4_install(&table);
     for(m=0;m<3;m++) for(n=0;n<3;n++) for(old=0;old<4;old++) for(new_anim=0;new_anim<4;new_anim++) for(d=0;d<sizeof(flags)/sizeof(flags[0]);d++) for(idx=0;idx<9;idx++) {
         u16 tint=0x4210;
