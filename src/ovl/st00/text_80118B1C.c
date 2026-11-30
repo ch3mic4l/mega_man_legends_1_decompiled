@@ -542,7 +542,7 @@ void St00_copy_f38_from_indexed_record(StgRec *rec);
  * The first rand() result is not used. */
 void St00_idle_attachment_subtype_6(StgRec *rec);
 void St00_defer_classE0_free_4148(StgRec *obj);
-extern u32 D_8011CB18[];
+extern u32 St00_entry_op_object_handlers[];
 void St00_dispatch_entry_op_state(ObjHdr *hdr);
 typedef struct { s8 tag; u8 pad1[7]; u32 f8; u8 padC[4]; } StgRow;
 PS1_LAYOUT(StgRow, 0x10);
@@ -559,7 +559,7 @@ typedef struct {
     u8 pad9[7];
 } StgBoxEnt;
 PS1_LAYOUT(StgBoxEnt, 0x10);
-extern u32 D_8011CC9C[], D_8011CB24[];
+extern u32 D_8011CC9C[], St00_entry_op_handlers[];
 typedef void StgOpFn(StgRec *, u8 *);
 void St00_run_entry_op_list(StgRec *rec);
 void St00_defer_classE0_free_45D4(StgRec *h);
@@ -584,7 +584,7 @@ void St00_step_scene_flag_619_prompt(StgRec *rec, u8 *entry);
 void St00_step_scene_flag_61A_prompt(StgRec *rec, u8 *ent);
 void St00_step_scene_flag_61B_prompt(StgRec *rec, u8 *ent);
 void St00_step_scene_flag_61C_prompt(StgRec *rec, u8 *ent);
-extern u32 D_8011CCE4[];
+extern u32 St00_flag_607_object_handlers[];
 void St00_dispatch_flag_607_object_state(ObjHdr *hdr);
 void St00_init_object_unless_flag_607(StgRec *rec);
 void St00_wait_flag_607_swap_idx_node(StgRec *obj);

@@ -2020,13 +2020,13 @@ s32 Stg_shootable_object_take_hit(StgRec *obj) {
     return 1;
 }
 
-extern u32 D_8011CB18[];
+extern u32 St00_entry_op_object_handlers[];
 
 /* Dispatches the entry-op record by its state byte at +0x08.
- * D_8011CB18 starts by clearing list state, then runs the area-specific op list. */
+ * St00_entry_op_object_handlers starts by clearing list state, then runs the area-specific op list. */
 void St00_dispatch_entry_op_state(ObjHdr *hdr) {
     StgRec *rec = (StgRec *)hdr;
-    PS1_FN(StgFn, D_8011CB18[rec->f08])(rec);
+    PS1_FN(StgFn, St00_entry_op_object_handlers[rec->f08])(rec);
 }
 
 /* A 16-byte row of the lists the table D_8011CC9C addresses: a tag byte (-1 ends the list) and a word at +8 (PS1-layout). */
@@ -2035,7 +2035,7 @@ PS1_LAYOUT(StgRow, 0x10);
 
 extern u32 D_8011CC9C[];
 
-/* State 0 of the entry-op object (D_8011CB18[0]; state 1 is St00_run_entry_op_list, which runs the list D_8011CC9C[D_800C1B61[0]]): sets f08 = 1
+/* State 0 of the entry-op object (St00_entry_op_object_handlers[0]; state 1 is St00_run_entry_op_list, which runs the list D_8011CC9C[D_800C1B61[0]]): sets f08 = 1
  * with f09, state and f0B cleared, then walks the pointer table D_8011CC9C (ends at -1): every non-null entry points to a list of
  * 0x10-byte entries ending in tag -1, and each entry's word at +8 (f8, its state byte included) is cleared, so every entry's event can run again. */
 void St00_init_entry_op_lists(StgRec *rec) {
@@ -2068,12 +2068,12 @@ typedef struct {
 } StgBoxEnt;
 PS1_LAYOUT(StgBoxEnt, 0x10);
 
-extern u32 D_8011CC9C[], D_8011CB24[];
+extern u32 D_8011CC9C[], St00_entry_op_handlers[];
 typedef void StgOpFn(StgRec *, u8 *);
 
 /* Sets f38.x and f38.y to the halfwords D_800B51C4[0] and D_800B51C8[0] shifted right by 9
  * (arithmetic). Then walks the 0x10-byte entries from the address D_8011CC9C[D_800C1B61[0]]
- * until one whose first byte (signed) is -1, calling D_8011CB24[(s8)first byte](rec, entry)
+ * until one whose first byte (signed) is -1, calling St00_entry_op_handlers[(s8)first byte](rec, entry)
  * for each. */
 void St00_run_entry_op_list(StgRec *rec) {
     u8 *next_entry = PS1_P(u8, D_8011CC9C[D_800C1B61[0]]);
@@ -2088,7 +2088,7 @@ void St00_run_entry_op_list(StgRec *rec) {
         do {
             entry = next_entry;
             next_entry += 0x10;
-            PS1_FN(StgOpFn, D_8011CB24[(s8)opcode])(rec, entry);
+            PS1_FN(StgOpFn, St00_entry_op_handlers[(s8)opcode])(rec, entry);
             opcode = *next_entry;
             entry = next_entry;
         } while (*(s8 *)next_entry != -1);
@@ -2666,13 +2666,13 @@ s32 St00_test_record_in_entry_box(StgRec *rec, u8 *entry) {
     return 0;
 }
 
-extern u32 D_8011CCE4[];
+extern u32 St00_flag_607_object_handlers[];
 
-/* Dispatches D_8011CCE4 by the record's state byte at +0x08.
+/* Dispatches St00_flag_607_object_handlers by the record's state byte at +0x08.
  * The initial handler releases the record if flag 0x607 is set. */
 void St00_dispatch_flag_607_object_state(ObjHdr *hdr) {
     StgRec *rec = (StgRec *)hdr;
-    PS1_FN(StgFn, D_8011CCE4[rec->f08])(rec);
+    PS1_FN(StgFn, St00_flag_607_object_handlers[rec->f08])(rec);
 }
 
 /* When flag 0x607 is set, calls Pool_defer_classE0_free(arg0) and returns. Otherwise sets mask 0x06 of
@@ -2816,7 +2816,7 @@ void Stg_advance_record_state(StgRec *h) {
     record_bytes[8]++;
 }
 
-/* Entry 8 of D_8011CCE4 leaves the record unchanged.
+/* Entry 8 of St00_flag_607_object_handlers leaves the record unchanged.
  * The next table entry selects St00_defer_classE0_free_5E50. */
 void St00_idle_flag_607_object_state(StgRec *actor) {
 }
@@ -2826,14 +2826,14 @@ void St00_defer_classE0_free_5E50(StgRec *rec) {
     Pool_defer_classE0_free((u8 *)rec);
 }
 
-extern u32 D_8011CD2C[]; /* per state byte +8: the PS1 code address of the state's handler */
+extern u32 St00_flagged_ruin_object_handlers[]; /* per state byte +8: the PS1 code address of the state's handler */
 
-/* Dispatches D_8011CD2C by the record's state byte at +0x08.
+/* Dispatches St00_flagged_ruin_object_handlers by the record's state byte at +0x08.
  * Its initial handler branches on variant and the ruin flags 0x608 and 0x609. */
 void St00_dispatch_flagged_ruin_object_state(ObjHdr *hdr) {
     StgRec *rec = (StgRec *)hdr;
 
-    PS1_FN(StgFn, D_8011CD2C[rec->f08])(rec);
+    PS1_FN(StgFn, St00_flagged_ruin_object_handlers[rec->f08])(rec);
 }
 
 typedef struct { u8 b[8]; } Eight; /* PS1-layout, 8 bytes at byte alignment: the copy is two lwl/lwr pairs */
@@ -2848,7 +2848,7 @@ extern u8 D_8012256C[], D_8012256E[], D_80122570[], D_80122572[]; /* 16 entries 
 extern u16 D_801225EC[];
 extern StgCell D_80122620[];
 
-/* The init of an actor slot of this overlay (state 0 of D_8011CD2C; the key is the byte at +3): flags |= 6. A key >= 0x80 is released (Pool_defer_classE0_free) when both scene
+/* The init of an actor slot of this overlay (state 0 of St00_flagged_ruin_object_handlers; the key is the byte at +3): flags |= 6. A key >= 0x80 is released (Pool_defer_classE0_free) when both scene
  * events 0x608 and 0x609 are set, a smaller one when event 0x608 (0x609 if key & 0x1F) is set. The rest is the set-up of the record: the entry lookup, the matrix,
  * the two small tables, and for keys >= 0x80 state 5 with the IDX tile of the point. */
 #define W(n) (((s32 *)obj)[n])
@@ -3244,11 +3244,11 @@ void St00_defer_record_48_free_6B5C(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
 
-extern u32 D_8011CD54[];
+extern u32 St00_particle_handlers[];
 
-/* State dispatcher of a stage object: calls the handler D_8011CD54[f08] with the object. */
+/* State dispatcher of a stage object: calls the handler St00_particle_handlers[f08] with the object. */
 void St00_dispatch_particle(StgRec *obj) {
-    PS1_FN(StgFn, D_8011CD54[obj->f08])(obj);
+    PS1_FN(StgFn, St00_particle_handlers[obj->f08])(obj);
 }
 
 /* The same function as st02's Stg_particle_emitter_step (identical asm: tools/families.py). */
