@@ -246,6 +246,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane3 | m7-fnlmain10 r1 (mml-m7-fnlmain10-r1): `src/pc/functest/Table_copy_row8.c` | LIVE: fixture comment and shared RAM restore |
 | lane3 | m7-fnlmain10 r1 (mml-m7-fnlmain10-r1): `config/splat.us.main.yaml` (four trailing bytes of the START-DOWN table only) | LIVE: place the proven alignment word in its own input |
 | lane3 | m7-fnlmain10 r1 (mml-m7-fnlmain10-r1): `src/main/game_8005ECE0.c` | LIVE: promote Start_down_menu_step |
+| lane3 | m7-fnlmain10 r1 (mml-m7-fnlmain10-r1): `src/pc/functest/Start_down_menu_step.c` | LIVE: verify full RAM and scratchpad restoration |
 
 ## Coordination point: `game_80037534.c`
 
