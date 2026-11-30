@@ -242,15 +242,15 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | farmhits | m7-fnlmain8fix3 r1 (mml-m7-fnlmain8fix3-r1): `docs/claims.md` (own row), `tests/test_lint_accepted.py` (the real-list test only); no source edit | released: fix round of the t650 merge failure: real-list test 28 -> 29 entries, pins fm-main-esf-braces; no source edit; farm test: lane tip (orchestrator) |
 | decomp | m7-retrotool13 r1 (mml-m7-retrotool13-r1): `docs/claims.md` (own row), `tools/reportlint.py`, `tools/reportaudit.py`, `tests/test_reportlint.py`, `docs/naming.md` (naming evidence rule only), `docs/commands.md` (reportlint/reportaudit rows only) | released: commit-bound checks, ancestor rename checks, individual obligation rows and reconstructed variants lint; final range whitespace repaired; no game C; farm test: lane tip (orchestrator) |
 | lane3 | m7-retrorule2 r1 (mml-m7-retrorule2-r1): `docs/claims.md` (own row), `docs/team.md` (Wake close paragraph), `tools/flowreport.py`, `tests/test_flowreport.py`, `tools/orch/README.md` (Flow report) | released: wake follow-up rule, six-hour model disposition suffix and synthetic regressions; farm test: lane tip (orchestrator) |
-| lane3 | m7-fnlmain10 r1 (mml-m7-fnlmain10-r1): `docs/claims.md` (own row), `src/main/game_8002D004.c` (Table_copy_row8 only) | LIVE: linked row-copy retry |
-| lane3 | m7-fnlmain10 r1 (mml-m7-fnlmain10-r1): `src/pc/functest/Table_copy_row8.c` | LIVE: fixture comment and shared RAM restore |
-| lane3 | m7-fnlmain10 r1 (mml-m7-fnlmain10-r1): `config/splat.us.main.yaml` (four trailing bytes of the START-DOWN table only) | LIVE: place the proven alignment word in its own input |
-| lane3 | m7-fnlmain10 r1 (mml-m7-fnlmain10-r1): `src/main/game_8005ECE0.c` | LIVE: promote Start_down_menu_step |
-| lane3 | m7-fnlmain10 r1 (mml-m7-fnlmain10-r1): `src/pc/functest/Start_down_menu_step.c` | LIVE: verify full RAM and scratchpad restoration |
-| lane3 | m7-fnlmain10 r1 (mml-m7-fnlmain10-r1): `src/main/game_8003BE40.c` | LIVE: promote Actor_aim_turn_step after exact private linked comparison |
-| lane3 | m7-fnlmain10 r1 (mml-m7-fnlmain10-r1): `src/pc/functest/Actor_aim_turn_step.c` | LIVE: verify restored aim-turn fixture memory and observers |
-| lane3 | m7-fnlmain10 r1 (mml-m7-fnlmain10-r1): `docs/hard/hard-m7-fnlmain10-variants.md` | LIVE: retain measured C patches and linked figures |
-| lane3 | m7-fnlmain10 r1 (mml-m7-fnlmain10-r1): `docs/hard/hard-m7-fnlmain10.md` | LIVE: record the 64-row census and merge dispositions |
+| lane3 | m7-fnlmain10 r1 (mml-m7-fnlmain10-r1): `docs/claims.md` (own row), `src/main/game_8002D004.c` (Table_copy_row8 only) | released: linked row-copy retry |
+| lane3 | m7-fnlmain10 r1 (mml-m7-fnlmain10-r1): `src/pc/functest/Table_copy_row8.c` | released: fixture comment and shared RAM restore |
+| lane3 | m7-fnlmain10 r1 (mml-m7-fnlmain10-r1): `config/splat.us.main.yaml` (four trailing bytes of the START-DOWN table only) | released: place the proven alignment word in its own input |
+| lane3 | m7-fnlmain10 r1 (mml-m7-fnlmain10-r1): `src/main/game_8005ECE0.c` | released: promote Start_down_menu_step |
+| lane3 | m7-fnlmain10 r1 (mml-m7-fnlmain10-r1): `src/pc/functest/Start_down_menu_step.c` | released: verify full RAM and scratchpad restoration |
+| lane3 | m7-fnlmain10 r1 (mml-m7-fnlmain10-r1): `src/main/game_8003BE40.c` | released: promote Actor_aim_turn_step after exact private linked comparison |
+| lane3 | m7-fnlmain10 r1 (mml-m7-fnlmain10-r1): `src/pc/functest/Actor_aim_turn_step.c` | released: verify restored aim-turn fixture memory and observers |
+| lane3 | m7-fnlmain10 r1 (mml-m7-fnlmain10-r1): `docs/hard/hard-m7-fnlmain10-variants.md` | released: retain measured C patches and linked figures |
+| lane3 | m7-fnlmain10 r1 (mml-m7-fnlmain10-r1): `docs/hard/hard-m7-fnlmain10.md` | released: record the 64-row census and merge dispositions |
 
 ## Coordination point: `game_80037534.c`
 
