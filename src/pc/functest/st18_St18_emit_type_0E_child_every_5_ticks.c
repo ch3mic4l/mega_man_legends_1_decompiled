@@ -2,8 +2,8 @@
 /* Focused test of the st18 emitter's two states (src/ovl/st18/text.c, MATCHING; the C symbols of the PC build are st18__St18_begin_type_0E_emission and
  * st18__St18_emit_type_0E_child_every_5_ticks), the form changes of m7-stgsingle22 r1 (b8d0877006, e206c03cda: the u32 zero test of the byte countdown; review
  * m7-stgsingle22 r1 P3 #3):
- *   - St18_begin_type_0E_emission (D_80102178[0]): f0D (+0x0D) = 5, f08 (+0x08) += 1 (a byte, so 0xFF wraps to 0);
- *   - St18_emit_type_0E_child_every_5_ticks (D_80102178[1]): f0D -= 1 as a byte; while it is nonzero nothing else happens (0 wraps to 0xFF, still counting). When it
+ *   - St18_begin_type_0E_emission (St18_type_0E_object_states[0]): f0D (+0x0D) = 5, f08 (+0x08) += 1 (a byte, so 0xFF wraps to 0);
+ *   - St18_emit_type_0E_child_every_5_ticks (St18_type_0E_object_states[1]): f0D -= 1 as a byte; while it is nonzero nothing else happens (0 wraps to 0xFF, still counting). When it
  *     reaches 0: func_80031618() allocates; a child gets f00 = 1, f02 = 0x0E, f0C = 1, f28 = the emitter's address, f03 = the emitter's f03
  *     (the variant), mask 0x20 in f06, the halfword +0x3E = rand() & 0xFFF, f40 = (s16 at the emitter's +0x28) << 16 and f30 = (the
  *     emitter's +0x1E halfword) << 16: the asm loads it signed (`lh` at 0x80100670) and then shifts it (`sll 16`), so only its low 16 bits
