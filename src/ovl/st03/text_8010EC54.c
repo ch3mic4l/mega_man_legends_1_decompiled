@@ -776,11 +776,11 @@ void St03_defer_record_48_free_FB18(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
 
-extern u32 D_801171D8[];
+extern u32 St03_particle_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_801171D8 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St03_particle_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St03_dispatch_particle(StgRec *obj) {
-    PS1_FN(StgFn, D_801171D8[obj->f08])(obj);
+    PS1_FN(StgFn, St03_particle_handlers[obj->f08])(obj);
 }
 
 /* Counts to 8, then spawns a child effect object (func_80031618's pool) at the parent's position plus a small random offset, runs St03_dispatch_particle on it
@@ -867,11 +867,11 @@ u8 *Stg_particle_emitter_spawn_warmed(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 fla
 typedef struct {
     s32 a, b, c, d;
 } Quad4;
-extern u32 D_801171E4[];
+extern u32 St03_forest_actor_handlers[];
 
 /* The forest actor's per-frame class handler (entry 12 of D_801144E8; the twin of St03_eighth_scale_actor_run): copies its position (+0x14) to +0x2C, the 16 bytes at
  * +0x1C to +0x34 and the angles at +0x54 to +0x5C (the previous-frame copies), sets the colour 0x808080 and a random halfword at +0xBE, runs the mode
- * D_801171E4[f08] (0 St03_forest_actor_init, then func_8011006C, St03_defer_record_10C_free_0128), builds the matrix at +0x8C from the angles with a scale of 0x200,
+ * St03_forest_actor_handlers[f08] (0 St03_forest_actor_init, then func_8011006C, St03_defer_record_10C_free_0128), builds the matrix at +0x8C from the angles with a scale of 0x200,
  * calls func_8002C8CC(obj, 0x80, 0x200, 0) when bit 1 of the flag byte is set, and queues the hit test func_80051B68(obj, 1, -1, 0x1000008). */
 void St03_forest_actor_run(ObjHdr *obj) {
     s32 scale[3];
@@ -881,7 +881,7 @@ void St03_forest_actor_run(ObjHdr *obj) {
     *(Bytes8 *)((u8 *)obj + 0x5C) = *(Bytes8 *)((u8 *)obj + 0x54); /* PS1-layout */
     ((StgRec *)obj)->fB4 = 0x808080;
     ((StgRec *)obj)->fBE = rand();
-    PS1_FN(StgFn, D_801171E4[((StgRec *)obj)->f08])((StgRec *)obj);
+    PS1_FN(StgFn, St03_forest_actor_handlers[((StgRec *)obj)->f08])((StgRec *)obj);
     RotMatrix((SVECTOR *)((u8 *)obj + 0x54) /* PS1-layout */, (MATRIX *)((u8 *)obj + 0x8C)); /* PS1-layout */
     scale[0] = 0x200;
     scale[1] = 0x200;
@@ -895,7 +895,7 @@ void St03_forest_actor_run(ObjHdr *obj) {
 
 void func_8011006C(StgRec *obj);
 
-/* Mode 0 of D_801171E4, the forest actor's set-up (the twin of Stg_route_actor_init): the flag byte gets bits 1 and 2, the position (+0x14) is copied to +0xAC, the angles, speeds and the
+/* Mode 0 of St03_forest_actor_handlers, the forest actor's set-up (the twin of Stg_route_actor_init): the flag byte gets bits 1 and 2, the position (+0x14) is copied to +0xAC, the angles, speeds and the
  * words at +0x44, +0x48 and +0x78 are cleared, func_8002F9C4 is given a zero byte, the step and phase bytes (f08, f09) are set from the kind byte f03 (0: 1 and 0; 1 and 2:
  * 1 and 1), the colour is 0x808080, the matrix at +0x8C is built from the angles with a scale of 0x200, and the object runs func_8011006C once. */
 void St03_forest_actor_init(StgRec *obj) {
@@ -1073,10 +1073,10 @@ void St03_step_timed_actor_fall(StgRec *rec) {
     }
 }
 
-extern u32 D_80117254[];
+extern u32 Stg_waypoint_actor_handlers[];
 
 /* An object-loop handler (D_801144E8): main calls it through ObjCall; the slot is viewed as a StgRec.
- * Saves pos2, fix2 and rot2, sets fBE = rand(), runs the mode handler D_80117254[f08], rebuilds the
+ * Saves pos2, fix2 and rot2, sets fBE = rand(), runs the mode handler Stg_waypoint_actor_handlers[f08], rebuilds the
  * matrix at +0x8C from the rotation at +0x54 scaled by 0x200 and calls the collision helper func_80051B68. */
 void Stg_waypoint_actor_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
@@ -1088,7 +1088,7 @@ void Stg_waypoint_actor_run(ObjHdr *h) {
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     mat = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
     rec->fBE = rand();
-    PS1_FN(StgFn, D_80117254[rec->f08])(rec);
+    PS1_FN(StgFn, Stg_waypoint_actor_handlers[rec->f08])(rec);
     RotMatrixYXZ((SVECTOR *)((u8 *)rec + 0x54), mat); /* PS1-layout */
     scale.vx = 0x200;
     scale.vy = 0x200;
@@ -1140,15 +1140,15 @@ void Stg_waypoint_actor_init(StgRec *rec) {
     rec->fB4 = 0x808080;
 }
 
-extern u32 D_80117260[];
+extern u32 Stg_route_phase_mode_handlers[];
 
-/* When Sce_flag_test(4) is non-zero, sets mask 0x02 of f00. Calls the handler D_80117260[f09], copies pos to +0xAC, and when mask 0x01 of the halfword at fBC is set clears f09,
+/* When Sce_flag_test(4) is non-zero, sets mask 0x02 of f00. Calls the handler Stg_route_phase_mode_handlers[f09], copies pos to +0xAC, and when mask 0x01 of the halfword at fBC is set clears f09,
  * the state/f0B halfword and that bit. */
 void Stg_run_route_phase(StgRec *rec) {
     if (Sce_flag_test(4) != 0) {
         rec->f00 |= 2;
     }
-    PS1_FN(StgFn, D_80117260[rec->f09])(rec);
+    PS1_FN(StgFn, Stg_route_phase_mode_handlers[rec->f09])(rec);
     *(StgPos *)((u8 *)rec + 0xAC) = ((StgMove *)rec)->pos; /* PS1-layout */
     if (*(u16 *)&rec->fBC & 1) {
         rec->f09 = 0;
@@ -1157,8 +1157,8 @@ void Stg_run_route_phase(StgRec *rec) {
     }
 }
 
-/* D_80117254 handler: passes the record to func_800318D8. */
-void St03_defer_record_10C_free_0768(StgRec *rec) { /* D_80117254 entry: called through StgFn */
+/* Stg_waypoint_actor_handlers handler: passes the record to func_800318D8. */
+void St03_defer_record_10C_free_0768(StgRec *rec) { /* Stg_waypoint_actor_handlers entry: called through StgFn */
     func_800318D8((u8 *)rec);
 }
 
@@ -1319,7 +1319,7 @@ void Stg_dispatch_subtype(ObjHdr *h) {
     PS1_FN(StgFxFn, D_8011734C[fx->f3])(fx);
 }
 
-extern u32 D_80117354[];
+extern u32 Stg_route_actor_handlers[];
 typedef void StgFnU8(u8 *);
 
 /* An effect handler (D_8011734C entry 2): the slot is viewed as a StgRec.
@@ -1331,7 +1331,7 @@ void Stg_route_actor_run(StgFx *fx) {
     ((StgMove *)fx)->pos2 = ((StgMove *)fx)->pos;
     ((StgMove *)fx)->fix2 = ((StgMove *)fx)->fix;
     ((StgMove *)fx)->rot2 = ((StgMove *)fx)->rot;
-    PS1_FN(StgFnU8, D_80117354[((StgRec *)fx)->f08])((u8 *)fx);
+    PS1_FN(StgFnU8, Stg_route_actor_handlers[((StgRec *)fx)->f08])((u8 *)fx);
     mat = (MATRIX *)((u8 *)fx + 0x8C); /* PS1-layout */
     RotMatrixYXZ((SVECTOR *)((u8 *)fx + 0x54), mat); /* PS1-layout */
     scale.vx = 0x200;
@@ -1353,7 +1353,7 @@ void Stg_route_actor_step(u8 *);
 /* Set-up: pos is copied to +0xAC, f54 = f56 = f58 = 0, the words at +0x44, +0x48, +0x64, +0x74 and f70 are cleared, f4C = 2, func_8002F9C4(rec, NULL), the byte at +0xEC = 1,
  * the halfword at +0xEA = 0x140, RotMatrixYXZ of the rotation at +0x54 into the matrix at +0x8C scaled by 0x200 on each axis, f6E = 0x400, f78 = PS1_A(D_801173FC),
  * f10 = PS1_A(D_80117408), f08 = 1, f09 = 0, fB4 = 0x808080, the byte at +0xEE = 0xF, the bytes +0xEF..+0xF2 = 0; then calls Stg_route_actor_step(rec).
- * Slot 0 of the route actor's four-entry f08 table D_80117354; its f09 mode table runs Stg_route_aim_point and the other route modes. */
+ * Slot 0 of the route actor's four-entry f08 table Stg_route_actor_handlers; its f09 mode table runs Stg_route_aim_point and the other route modes. */
 void Stg_route_actor_init(u8 *h) {
     StgRec *rec = (StgRec *)h;
     s32 scale[3];
@@ -1398,7 +1398,7 @@ extern u8 D_801173F8[];
  * D_80098A58 has no 0x08000000, calls func_80053A08(0, 0x15) and sets that byte to 1. The byte at +0xF1 is cleared once pl->f71 is non-negative; while pl->f71 is negative,
  * that byte is 0 and the flag is clear, func_80053A08(0, D_801173F8[byte +0xF2]) is called, the +0xF1 byte becomes 1 and the +0xF2 byte increments up to 2.
  * When pl->f184 equals this record's PS1 address it is cleared and, if the flag is clear, pl->fBD |= 0x40, func_80042238(pl), func_80053A08(0, 0x13), f08 = 3, f09 = 0.
- * Slot 1 of the route actor's f08 table D_80117354: runs the f09 route mode and requests its messages from the player's state. */
+ * Slot 1 of the route actor's f08 table Stg_route_actor_handlers: runs the f09 route mode and requests its messages from the player's state. */
 void Stg_route_actor_step(u8 *h) {
     StgRec *rec = (StgRec *)h;
     u8 *sub = (u8 *)rec + 0xCC; /* PS1-layout */
@@ -1455,7 +1455,7 @@ extern u8 D_800C3571;
 extern s8 D_800C356C;
 extern s8 D_800C356D[];
 extern u8 D_800C3570;
-/* Slot 3 of the route actor's state table D_80117354 (Stg_route_actor_step sets f08 = 3 when the player's f184 is this record). While mask
+/* Slot 3 of the route actor's state table Stg_route_actor_handlers (Stg_route_actor_step sets f08 = 3 when the player's f184 is this record). While mask
  * 0x08000000 of D_80098A58 is clear: f09 0 starts Fade_start_task(0xA); f09 1 fills the request record at D_800C3558 (D_800C356C = 1,
  * stage index D_800C356E = 3, entry D_800C356F = 1, the position words); then, when D_800C356C == 2 and D_80098A72 == 0, it bumps
  * D_800C356C and calls func_80042314 on the player.
