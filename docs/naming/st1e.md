@@ -148,3 +148,21 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `st1e 0x80101B54` | `Ending_step_actor_movement_mode_00_idle` (was `func_80101B54`) | func | Behaviour: The linked actor movement mode table selects this empty callback at D_80104A24 word 0 (zero-based word offsets). |
+
+### m7-namepass10 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1e 0x80103DC8` | `Ending_pool_20_handler_rows` (was `D_80103DC8`) | data | `Stg_install_object_tables`, `src/ovl/st1e/text.c:46`, installs the pool dispatch table in scratchpad slot 0x58; main indexes it in src/main/game_800155A4.c:1091. |
+| `st1e 0x80103F3C` | `Ending_pool_40_handler_rows` (was `D_80103F3C`) | data | `Stg_install_object_tables`, `src/ovl/st1e/text.c:47`, installs the pool dispatch table in scratchpad slot 0x5C; main indexes it in src/main/game_800155A4.c:1105. |
+| `st1e 0x80103F58` | `Ending_pool_60_handlers` (was `D_80103F58`) | data | `Stg_install_object_tables`, `src/ovl/st1e/text.c:48`, installs the pool dispatch table in scratchpad slot 0x60; main indexes it in src/main/game_800155A4.c:1140. |
+| `st1e 0x8010403C` | `Ending_stage_effect_kind_handlers` (was `D_8010403C`) | data | `Stg_install_object_tables`, `src/ovl/st1e/text.c:49`, installs the pool dispatch table in scratchpad slot 0x64; main indexes it in src/main/game_800155A4.c:1162. |
+| `st1e 0x801040C8` | `Ending_pool_C0_handlers` (was `D_801040C8`) | data | `Stg_install_object_tables`, `src/ovl/st1e/text.c:50`, installs the pool dispatch table in scratchpad slot 0x68; main indexes it in src/main/game_800155A4.c:1193. |
+| `st1e 0x801040E4` | `Ending_pool_E0_handlers` (was `D_801040E4`) | data | `Stg_install_object_tables`, `src/ovl/st1e/text.c:51`, installs the pool dispatch table in scratchpad slot 0x6C; main indexes it in src/main/game_800155A4.c:1207. |
+| `st1e 0x80104190` | `Ending_entry_backdrop_layers` (was `D_80104190`) | data | `Stg_entry_setup`, `src/ovl/st1e/text.c:77`, passes the current entry’s layer list to Backdrop_load_layers. |
+| `st1e 0x80104238` | `Ending_entry_spawn_lists` (was `D_80104238`) | data | `Stg_entry_setup`, `src/ovl/st1e/text.c:95`, passes the selected spawn list to func_8002EA50 (src/main/game_8002D004.c:947). |
+| `st1e 0x801043B8` | `Ending_entry_environment_block_indices` (was `D_801043B8`) | data | `Stg_entry_setup`, `src/ovl/st1e/text.c:97`, selects an eight-byte environment block and a forty-byte entry record for Scene_apply_environment. |
+| `st1e 0x80104288` | `Ending_entry_environment_records` (was `D_80104288`) | data | `Stg_entry_setup`, `src/ovl/st1e/text.c:97`, selects an eight-byte environment block and a forty-byte entry record for Scene_apply_environment. |
+| `st1e 0x80104A38` | `Ending_model_actor_mode_handlers` (was `D_80104A38`) | data | `Ending_refresh_model_and_step_actor`, `src/ovl/st1e/text.c:1190`, calls the indexed handler; linked slots [0] Ending_start_actor_anim_02_at_3B, [1] Stg_start_animation_1_a. |
+| `st1e 0x80104A4C` | `Ending_actor_pose_handlers` (was `D_80104A4C`) | data | `Ending_step_actor_pose`, `src/ovl/st1e/text.c:1204`, calls the indexed handler; linked slots [0] Ending_init_entry_mode_actor, [1] Ending_refresh_model_and_step_actor. |
+| `st1e 0x80104E1C` | `Ending_scheduled_animation_handlers` (was `D_80104E1C`) | data | `Stg_step_scheduled_animation`, `src/ovl/st1e/text.c:1474`, calls the indexed handler; linked slots [0] Ending_step_actor_anim_10, [1] Ending_step_actor_anim_11. |
