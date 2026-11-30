@@ -586,36 +586,48 @@ extern StgOfsEnt Subcity_timed_effect_point_offsets[8];
 /* While the countdown at +0x350 runs, periodically spawns an effect
  * at a table-selected actor point plus its stored offset. Zero countdown
  * selects f08 = 2; the actor identity is unknown. */
-#ifdef NON_MATCHING
+typedef struct {
+    u8 pad00[0x38];
+    StgPos offset;
+    u8 pad40[6];
+    u8 selector;
+    u8 pad47;
+    s8 countdown;
+} St1dPointWork;
+PS1_LAYOUT(St1dPointWork, 0x4A);
+STATIC_ASSERT(STG_OFF(St1dPointWork, selector) == 0x46, st1d_point_selector);
+STATIC_ASSERT(STG_OFF(St1dPointWork, countdown) == 0x48, st1d_point_countdown);
+
+/* FAKEMATCH(ps1-split, narrow-latch, edited body): registered unaligned eight-byte copy and a bounded register-only selector copy (P-Q1, 2026-11-29). Fixture st1d_St1d_step_countdown_point_fx retained. */
 void St1d_step_countdown_point_fx(StgRec *rec) {
-    u8 *record_bytes = (u8 *)rec;
-    StgOfsEnt *entry;
+    St1dPointWork *work = (St1dPointWork *)((u8 *)rec + 0x308); /* PS1-layout: owned work area, offset vector and two control bytes. */
+    /* P-Q1 (2026-11-29): register-only copy fits 0..7; widening merges the two table strides. */
+    u8 position_row;
     u8 *fx;
     u32 slot, point_index;
 
-    if ((s8)record_bytes[0x350] /* PS1-layout */ == 0) {
-        rec->f08 = 2;
-    } else if (((s8)record_bytes[0x350] /* PS1-layout */ & 3) == 0) {
-        entry = &Subcity_timed_effect_point_offsets[record_bytes[0x34E] /* PS1-layout */ & 7];
-        slot = entry->idx;
-        *(Bytes8U *)(record_bytes + 0x340) = *(Bytes8U *)&entry->pos; /* PS1-layout: an unaligned 8-byte copy from the table entry's +2 to +0x340 */
-        fx = func_80031618();
-        if (fx != NULL) {
-            fx[0] = 5; /* PS1-layout */
-            fx[2] = 0x80; /* PS1-layout */
-            fx[3] = 0x40; /* PS1-layout */
-            fx[0xD] = record_bytes[0x34E] /* PS1-layout */ & 3; /* PS1-layout */
-            point_index = slot;
-            ((StgFx *)fx)->f38.x = rec->f180[point_index].vx + *(u16 *)&record_bytes[0x340]; /* PS1-layout */
-            ((StgFx *)fx)->f38.y = rec->f180[point_index].vy + *(u16 *)&record_bytes[0x342]; /* PS1-layout */
-            ((StgFx *)fx)->f38.z = rec->f180[point_index].vz + *(u16 *)&record_bytes[0x344]; /* PS1-layout */
+    if (work->countdown != 0) {
+        if ((work->countdown & 3) == 0) {
+            slot = Subcity_timed_effect_point_offsets[work->selector & 7].idx;
+            position_row = work->selector & 7;
+            PS1_COPY_BYTES8(work->offset, Subcity_timed_effect_point_offsets[position_row].pos); /* PS1-layout: an unaligned 8-byte copy from the table entry's +2 to +0x340 */
+            fx = func_80031618();
+            if (fx != NULL) {
+                fx[0] = 5; /* PS1-layout */
+                fx[2] = 0x80; /* PS1-layout */
+                fx[3] = 0x40; /* PS1-layout */
+                fx[0xD] = work->selector & 3; /* PS1-layout */
+                point_index = slot;
+                ((StgFx *)fx)->f38.x = rec->f180[point_index].vx + (u16)work->offset.x; /* PS1-layout */
+                ((StgFx *)fx)->f38.y = rec->f180[point_index].vy + (u16)work->offset.y; /* PS1-layout */
+                ((StgFx *)fx)->f38.z = rec->f180[point_index].vz + (u16)work->offset.z; /* PS1-layout */
+            }
         }
+    } else {
+        rec->f08 = 2;
     }
-    record_bytes[0x350] = record_bytes[0x350] /* PS1-layout */ - 1; /* PS1-layout */
+    work->countdown = work->countdown - 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", St1d_step_countdown_point_fx);
-#endif
 
 /* PS1-layout: the 8 bytes at +0x14 go to +0x2C and the 8 at +0x54 to +0x5C (unaligned), the words at +0x1C..+0x28 to +0x34..+0x40,
  * the halfword at +0x15E is 0x4210, the one at +0x3B2 a random value, the handler at Subcity_gunner_handlers[byte +8] runs on the record, and
