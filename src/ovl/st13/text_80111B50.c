@@ -113,10 +113,10 @@ void Stg_obj_child_release(u8 *arg0);
 extern u32 D_80117838[];
 void St13_dispatch_player_area_trigger_states(ObjHdr *arg0);
 void Stg_obj_squash_init(StgRec *arg0);
-extern u32 D_80118208[];
+extern u32 Stg_near_actor_handlers[];
 void Stg_near_actor_run(ObjHdr *arg0);
 void Stg_near_actor_release(StgRec *arg0);
-extern u32 D_80118238[];
+extern u32 Stg_idle_state_handlers[];
 void Stg_idle_run(StgRec *arg0);
 extern u8 D_80118248[][16];
 s32 func_8010B7DC(s32);
@@ -125,7 +125,7 @@ s32 Stg_near_action_anim(s32);
 void Stg_idle_wait(StgRec *arg0);
 void Stg_idle_action_end(StgRec *arg0);
 void Stg_idle_anim_wait(StgRec *arg0);
-extern u32 D_80118288[];
+extern u32 Stg_near_mode1_state_handlers[];
 void Stg_near_mode1_run(StgRec *arg0);
 void Stg_near_mode1_begin(StgRec *arg0);
 extern u8 D_801182F4[][16];
@@ -1381,13 +1381,13 @@ void St13_step_scene_38_exit(StgGateRec *gate) {
     }
 }
 
-extern u32 D_801189D4[];
+extern u32 Stg_anim_handlers[];
 
 /* The animation-record dispatcher (the stage's Stg_anim_run copy): runs the handler by f08.
- * Runs the state handler of a stage record: calls the function that the table D_801189D4 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table Stg_anim_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void Stg_anim_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_801189D4[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_anim_handlers[obj->f08])(obj);
 }
 
 extern u32 D_801188C4[];

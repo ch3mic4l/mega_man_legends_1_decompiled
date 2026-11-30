@@ -115,10 +115,10 @@ void Stg_obj_child_release(u8 *arg0);
 extern u32 D_80117838[];
 void St13_dispatch_player_area_trigger_states(ObjHdr *arg0);
 void Stg_obj_squash_init(StgRec *arg0);
-extern u32 D_80118208[];
+extern u32 Stg_near_actor_handlers[];
 void Stg_near_actor_run(ObjHdr *arg0);
 void Stg_near_actor_release(StgRec *arg0);
-extern u32 D_80118238[];
+extern u32 Stg_idle_state_handlers[];
 void Stg_idle_run(StgRec *arg0);
 extern u8 D_80118248[][16];
 s32 func_8010B7DC(s32);
@@ -127,7 +127,7 @@ s32 Stg_near_action_anim(s32);
 void Stg_idle_wait(StgRec *arg0);
 void Stg_idle_action_end(StgRec *arg0);
 void Stg_idle_anim_wait(StgRec *arg0);
-extern u32 D_80118288[];
+extern u32 Stg_near_mode1_state_handlers[];
 void Stg_near_mode1_run(StgRec *arg0);
 void Stg_near_mode1_begin(StgRec *arg0);
 extern u8 D_801182F4[][16];
@@ -718,10 +718,10 @@ void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 void Actor_anim_step_pose(void *);
 void Actor_pose_build_yaw(u8 *);
 s32 func_800341BC(u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
-extern u32 D_801185D0[];
+extern u32 Stg_actor4e0_frame_handlers[];
 
 /* Per-frame step of the +0x4E0 actor (the one-slot ObjCall table D_80116070): saves fAC into fAD, snapshots pos/fix/rot, sets
- * colour 0x4210 and a rand() halfword at +0x4E2, runs the state handler D_801185D0[f08] (0 Stg_actor4e0_init, 1
+ * colour 0x4210 and a rand() halfword at +0x4E2, runs the state handler Stg_actor4e0_frame_handlers[f08] (0 Stg_actor4e0_init, 1
  * Stg_actor4e0_step), restarts or steps the animation, then the common tail (Actor_pose_build_yaw, func_8002C8CC); with f00 mask 0x01 and
  * group flag 8 it queues a near object from +0x180, and it clears the word +0x4F4. Same family as st00's copy (relocation-masked
  * match). The +0x4E0 area is the typed StgNear4E0 (D7 typed sub-record ruling, 2026-10-26). */
@@ -736,7 +736,7 @@ void Stg_actor4e0_frame_update(ObjHdr *h) {
     mv->rot2 = mv->rot;
     obj->f15E = 0x4210;
     ((StgNear4E0 *)((u8 *)obj + 0x4E0))->f02 = rand(); /* PS1-layout */
-    PS1_FN(StgFn, D_801185D0[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_actor4e0_frame_handlers[obj->f08])(obj);
     near = (StgNear4E0 *)((u8 *)obj + 0x4E0); /* PS1-layout */
     if (obj->fAD != (u8)obj->fAC) {
         Actor_anim_select_no_yaw_pose((u8 *)obj, (u8)obj->fAC, 0);
