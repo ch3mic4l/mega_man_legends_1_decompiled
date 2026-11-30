@@ -318,3 +318,5 @@ Stg_timed_scene_actor_subtype_handlers = 0x801162B0;
 Stg_homing_orb_handlers = 0x80116410;
 Stg_enemy_shot_handlers = 0x80116544;
 Stg_sprite_fx_handlers = 0x80116580;
+Stg_woods_partner_mode_handlers = 0x80115960;
+St0a_woods_scene_actor_subtype_handlers = 0x80115938;

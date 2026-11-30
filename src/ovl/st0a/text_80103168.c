@@ -147,7 +147,7 @@ void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void St0a_set_woods_actor_anim_9_move_on_scene_5(StgRec *arg0, u8 *arg1, s16 *arg2);
 extern u32 D_80115948[];
-/* The state handlers of D_80115948 and D_80115960 take the record, a byte block (the handlers' owner_bytes[7]) and a halfword counter
+/* The state handlers of D_80115948 and Stg_woods_partner_mode_handlers take the record, a byte block (the handlers' owner_bytes[7]) and a halfword counter
  * array (the handlers' *counters and counters[1]), which their dispatchers pass on. */
 typedef void StgFn3(StgRec *, u8 *, s16 *);
 void St0a_step_woods_scene_actor_mode(StgRec *arg0, u8 *arg1, s16 *arg2);
@@ -421,13 +421,13 @@ void Stg_step_woods_actor_retreat(StgRec *actor, u8 *unused, s16 *counters) {
     }
 }
 
-extern u32 D_80115960[];
+extern u32 Stg_woods_partner_mode_handlers[];
 
-/* Entry D_80115938[3]: runs the woods partner's f08 mode from D_80115960 (the climb, turn-away and descent steps) with
+/* Entry St0a_woods_scene_actor_subtype_handlers[3]: runs the woods partner's f08 mode from Stg_woods_partner_mode_handlers (the climb, turn-away and descent steps) with
  * the owner bytes and counters, then queues its shadow (func_8002C8CC(rec, 0x28, 0x200, 0)) when counters[1] is nonzero.
  * Same family as St0a_step_woods_scene_actor_mode (entry 2). */
 void St0a_step_woods_partner_mode(StgRec *r, u8 *owner_bytes, s16 *counters) {
-    PS1_FN(StgFn3, D_80115960[r->f08])(r, owner_bytes, counters);
+    PS1_FN(StgFn3, Stg_woods_partner_mode_handlers[r->f08])(r, owner_bytes, counters);
     if (counters[1] != 0) {
         func_8002C8CC((u8 *)r, 0x28, 0x200, 0);
     }

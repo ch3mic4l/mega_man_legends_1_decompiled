@@ -1593,12 +1593,12 @@ s32 Stg_actor_shadow_take_hit(StgRec *rec) {
 }
 
 extern u8 D_800C4C48[]; /* main's scene record */
-extern u32 D_80115938[];
+extern u32 St0a_woods_scene_actor_subtype_handlers[];
 typedef void StgFnScene(StgRec *, u8 *, s16 *);
 
 /* An outer handler (ObjCall): the record is viewed in place from the ObjHdr parameter. */
 /* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): saves the previous position, fixed-point
- * position and rotation, copies fAC to fAD, runs the state handler D_80115938[f03] with the scene record D_800C4C48 and the
+ * position and rotation, copies fAC to fAD, runs the state handler St0a_woods_scene_actor_subtype_handlers[f03] with the scene record D_800C4C48 and the
  * tail at +0x348, then restarts the animation when fAC changed (func_800322A8) or steps it (func_80032488). */
 void St0a_step_woods_scene_actor(ObjHdr *h) {
     u8 anim; /* a u8 local: as a u32 or an s32, 1 differing line (formlint) */
@@ -1607,7 +1607,7 @@ void St0a_step_woods_scene_actor(ObjHdr *h) {
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
     ((StgRec *)h)->fAD = ((StgRec *)h)->fAC;
-    PS1_FN(StgFnScene, D_80115938[((StgRec *)h)->f03])((StgRec *)h, D_800C4C48, (s16 *)((u8 *)h + 0x348) /* PS1-layout */);
+    PS1_FN(StgFnScene, St0a_woods_scene_actor_subtype_handlers[((StgRec *)h)->f03])((StgRec *)h, D_800C4C48, (s16 *)((u8 *)h + 0x348) /* PS1-layout */);
     anim = ((StgRec *)h)->fAC;
     if (anim != ((StgRec *)h)->fAD) {
         func_800322A8((u8 *)h, anim, 0);
@@ -1673,7 +1673,7 @@ void St0a_set_woods_actor_anim_9_move_on_scene_5(StgRec *r, u8 *owner_bytes, s16
 
 extern u32 D_80115948[];
 
-/* The state handlers of D_80115948 and D_80115960 take the record, a byte block (the handlers' owner_bytes[7]) and a halfword counter
+/* The state handlers of D_80115948 and Stg_woods_partner_mode_handlers take the record, a byte block (the handlers' owner_bytes[7]) and a halfword counter
  * array (the handlers' *counters and counters[1]), which their dispatchers pass on. */
 typedef void StgFn3(StgRec *, u8 *, s16 *);
 
