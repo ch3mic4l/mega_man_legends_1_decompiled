@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """devicelint.py --range BASE [HEAD] : the scheduling devices in the C of every function that the commits BASE..HEAD make MATCHING or change while MATCHING.
    devicelint.py --tree DIR...     : the same over every MATCHING function of every .c file under the directories (the master census).
+   devicelint.py --all             : alias for --tree src/main src/ovl src/logo.
+   devicelint.py --split-includes [DIR...] : reject unexpanded ps1ops.h macro names in either preprocessed build view.
    devicelint.py --rules           : the rule table (id, name, what it flags, the ruling, the allowed reason).
    devicelint.py --classify [--class C] [--files PATH...] [--tsv] [--summary] : the D16 census by class, with the macro call that replaces each
      class A, C-wide / C-prim (constant) and E store (`by hand: why` where none can be written).
@@ -4253,7 +4255,52 @@ def show_rules():
     return 0
 
 
+def split_includes(dirs):
+    """Fail on ps1ops.h function-like macro names left unexpanded in either build view.
+
+    Preprocessing follows transitive headers, active branches, aliases and #undef at each use;
+    this also checks FUNCTIONAL C in the PC view, without changing compiler flags or game code.
+    """
+    inc = os.path.abspath("include")
+    header = os.path.join(inc, "ps1ops.h")
+    try:
+        names = set(re.findall(r"^\s*#\s*define\s+(PS1_\w+)\(", read_text(header), re.M))
+    except OSError as e:
+        print(f"split-includes: {e}", file=sys.stderr)
+        return 2
+    if not names:
+        print("split-includes: no function-like macros in include/ps1ops.h", file=sys.stderr)
+        return 2
+    rx = re.compile(r"\b(?:" + "|".join(sorted(map(re.escape, names))) + r")\b")
+    hits, count = set(), 0
+    for directory in dirs:
+        for path in sorted(glob.glob(os.path.join(directory, "**", "*.c"), recursive=True)):
+            count += 1
+            for mode in ("ps1", "pc"):
+                result = subprocess.run([*fakematch._cpp_cmd(inc, mode), "-E", path],
+                                        capture_output=True, text=True, stdin=subprocess.DEVNULL)
+                if result.returncode:
+                    print(f"split-includes: {path}: {mode} preprocessing failed: {result.stderr.strip()}", file=sys.stderr)
+                    return 2
+                literal_free = scan(result.stdout)[1].splitlines()
+                origin, line = path, 1
+                for raw, text in zip(result.stdout.splitlines(), literal_free):
+                    marker = re.match(r'#\s+(\d+)\s+"([^"\n]+)"', raw)
+                    if marker:
+                        line, origin = int(marker[1]), marker[2]
+                        continue
+                    for match in rx.finditer(text):
+                        hits.add((origin, line, match[0], mode))
+                    line += 1
+    for path, line, name, mode in sorted(hits):
+        print(f"{path}:{line}: {name} remains unexpanded ({mode}); include ps1ops.h directly or through a header")
+    print(f"split-includes: {len(hits)} finding(s) in {count} unit(s)", file=sys.stderr)
+    return 1 if hits else 0
+
+
 def main(argv):
+    if argv and argv[0] == "--split-includes":
+        return split_includes(argv[1:] or ["src/main", "src/ovl", "src/logo"])
     if argv == ["--all"]:
         return lint_tree(["src/main", "src/ovl", "src/logo"])
     if argv and argv[0] == "--range":

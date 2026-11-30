@@ -2437,3 +2437,33 @@ def test_lintcarry1_d17_conditional_assignment_in_braceless_arm_stays_unset():
     body = ("s16 w; switch (a->f00) { case 1: "
             "if (a->f04 && a->f00) a->f04 && (w = 1); else w = 2;\n" + SPLIT_READ + " break; }")
     assert any("`w`" in h[3] for h in d17(body))
+
+
+@pytest.mark.parametrize("source,bridge,ok", [
+    ('int f(void) { return PS1_TEST_SPLIT(1); }', '', False),
+    ('#include "ps1ops.h"\nint f(void) { return PS1_TEST_SPLIT(1); }', '', True),
+    ('#include "bridge.h"\nint f(void) { return PS1_TEST_SPLIT(1); }', '#include "ps1ops.h"\n', True),
+    ('#include "ps1ops.h"\n#undef PS1_TEST_SPLIT\nint f(void) { return PS1_TEST_SPLIT(1); }', '', False),
+    ('#ifdef VERSION_PC\n#include "ps1ops.h"\n#endif\nint f(void) { return PS1_TEST_SPLIT(1); }', '', False),
+    ('/* PS1_TEST_SPLIT(1) */\nconst char *s = "PS1_TEST_SPLIT(1)";\n#if 0\nint f(void) { return PS1_TEST_SPLIT(1); }\n#endif', '', True),
+    ('#include "bridge.h"\nint f(void) { return WRAPPED(1); }', '#define WRAPPED(x) PS1_TEST_SPLIT(x)\n', False),
+    ('#ifdef NON_MATCHING\nint f(void) { return PS1_TEST_SPLIT(1); }\n#endif', '', False),
+])
+def test_lintcarry1_split_include_guard(tmp_path, source, bridge, ok):
+    inc = tmp_path / "include"
+    inc.mkdir()
+    (inc / "ps1ops.h").write_text('#ifdef VERSION_PC\n#define PS1_TEST_SPLIT(x) ((x) + 0)\n#else\n#define PS1_TEST_SPLIT(x) (x)\n#endif\n')
+    (inc / "bridge.h").write_text(bridge)
+    src = tmp_path / "src/main"
+    src.mkdir(parents=True)
+    (src / "test.c").write_text(source + "\n")
+    code, out, err = run("--split-includes", cwd=tmp_path)
+    assert code == (0 if ok else 1), out + err
+    assert ("PS1_TEST_SPLIT remains unexpanded" in out) is (not ok), out + err
+
+
+def test_lintcarry1_all_alias(monkeypatch):
+    seen = []
+    monkeypatch.setattr(devicelint, "lint_tree", lambda paths: seen.extend(paths) or 0)
+    assert devicelint.main(["--all"]) == 0
+    assert seen == ["src/main", "src/ovl", "src/logo"]
