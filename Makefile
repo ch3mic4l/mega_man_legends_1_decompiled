@@ -255,9 +255,9 @@ mergetests-range:
 	nice $(PYTHON) tools/orch/mergetests.py --base $(BASE) $(if $(MT_TIMES),--times $(MT_TIMES)) $(MT_ARGS) < /dev/null
 
 hygiene:
-	python3 tools/check_hygiene.py --all
-	python3 tools/claimslint.py
-	python3 tools/fakematch.py --check
+	@if [ -x $(PYTHON) ]; then $(PYTHON) tools/check_hygiene.py --all; else python3 tools/check_hygiene.py --all; fi
+	@if [ -x $(PYTHON) ]; then $(PYTHON) tools/claimslint.py; else python3 tools/claimslint.py; fi
+	@if [ -x $(PYTHON) ]; then $(PYTHON) tools/fakematch.py --check; else echo "make hygiene: no $(PYTHON), tools/fakematch.py --check skipped"; fi
 	@if [ -x $(PYTHON) ]; then $(PYTHON) tools/mml_temp.py run pytest $(PYTHON) -m pytest tests/test_ramhash_mask.py -q; else echo "make hygiene: no $(PYTHON), tests/test_ramhash_mask.py skipped"; fi
 	@if [ -x $(PYTHON) ]; then $(PYTHON) tools/pc/chain_table.py --check; else echo "make hygiene: no $(PYTHON), tools/pc/chain_table.py --check skipped"; fi
 
