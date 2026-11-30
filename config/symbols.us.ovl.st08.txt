@@ -332,3 +332,4 @@ Stg_near_mode7_step_handlers = 0x80113A8C;
 Stg_near_mode8_step_handlers = 0x80113AA0;
 Stg_actor_slot_handlers = 0x80113AD8;
 Stg_npc_rise_away_handlers = 0x80113AE0;
+Stg_leash_obj_handlers = 0x80113AFC;
