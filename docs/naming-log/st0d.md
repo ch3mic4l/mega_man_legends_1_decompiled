@@ -296,3 +296,8 @@ Naming pass round 2 (queue task mml-m7-namepass6-r1, branch farmhits); rows in `
 - `Stg_near_mode6_run` uses `Stg_near_mode6_step_handlers`. The sub.cnt selector dispatches the actor. Named slots include [0] Stg_near_mode6_begin, [1] Stg_near_mode4_face_track, [2] Stg_near_mode4_face_anim_wait, [3] Stg_near_mode4_face_end.
 - `Stg_near_mode7_run` uses `Stg_near_mode7_step_handlers`. The sub.cnt selector dispatches the actor. Named slots include [0] Stg_near_mode7_camera_begin, [1] Stg_near_mode7_request_post, [2] Stg_near_mode7_face_track, [3] Stg_near_mode7_play_wait.
 - `Stg_near_mode8_run` uses `Stg_near_mode8_step_handlers`. The sub.cnt selector dispatches the actor. Named slots include [0] Stg_near_mode8_face_begin, [1] Stg_near_mode8_face_track, [2] Stg_near_mode8_face_end.
+- `Stg_anim_run` uses `Stg_anim_handlers`. The f08 selector dispatches the actor. Named slots include [0] Stg_anim_start, [1] Stg_anim_update.
+- `Stg_award_a_run` uses `Stg_award_a_handlers`. The f08 selector dispatches the actor. Named slots include [0] Stg_award_a_init, [1] Stg_award_a_update, [2] Stg_award_a_end.
+- `Stg_award_a_update` uses `Stg_award_a_subtype_handlers`. The f03 selector dispatches the actor. Named slots include [0] Stg_award_a_state_run, [1] Stg_award_a_part_pose, [2] Stg_award_a_part_move.
+- `Stg_award_a_state_run` uses `Stg_award_a_mode_handlers`. The f09 selector dispatches the actor. Named slots include [0] Stg_award_a_wait, [1] Stg_award_a_give, [2] Stg_award_a_turn.
+- `Stg_award_b_update` uses `Stg_award_b_handlers`. The f08 selector dispatches the actor. Named slots include [0] Stg_award_b_init, [1] Stg_award_b_wait, [2] Stg_award_b_give, [3] Stg_award_b_end.
