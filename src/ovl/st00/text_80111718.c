@@ -1208,7 +1208,7 @@ void St00_step_slot0_offset_attachment(StgRec *rec) {
     RotMatrix(&angles, &rotation);
     MulMatrix0((MATRIX *)(actor + 0x2A0), &rotation, &combined); /* PS1-layout: actor matrix at +0x2A0 */
     /* MulMatrix0 leaves combined's translation alone, so the three words copied to 0x2C..0x34 below are stack contents on the PS1. Nothing uses
-     * them: the model draw functions (D_800898D0: Model_draw_placed and the three behind Stg_model_draw_colour_attributes/B2C8/BD48) take the block at +0x14 and use
+     * them: the model draw functions (Model_slot_draw_handlers: Model_draw_placed and the three behind Stg_model_draw_colour_attributes/B2C8/BD48) take the block at +0x14 and use
      * only its +0 head, the rotation at +4..0x15, +0x24 position, +0x2A, +0x2C colour and +0x30 (Model_draw_placed's asm loads 0x18..0x23 of the
      * block only to copy them into stack words it never reads again; measured in Redux, docs/pc-port.md "matrix_trans_zero: measured"), the
      * handlers beside this one that build the same matrix write 0 there (St00_step_spin_matrix_about_y) or leave the old words (St00_set_matrix_at_slot0_actor_midpoint), and no

@@ -564,7 +564,7 @@ void Fade_task(void) {
     }
 }
 
-extern u32 D_800821BC[]; /* code addresses of the stage-load steps */
+extern u32 Load_screen_step_handlers[]; /* code addresses of the stage-load steps */
 extern u8 D_800821E0[];  /* step numbers, four per phase D_80098A69, indexed by D_80098A6A */
 
 /* MATCHING (m7-swfix19; was FUNCTIONAL, 2 lines off): the step table is held in a local and its phase row formed first, (steps + phase * 4)[step];
@@ -572,12 +572,12 @@ extern u8 D_800821E0[];  /* step numbers, four per phase D_80098A69, indexed by 
  * entry). */
 
 /* The stage-load task (never returns): runs the step routine the tables name for the phase (D_80098A69) and step (D_80098A6A), then yields a frame.
- * Name source: behaviour (the loading task that runs the Load_screen_* steps of D_800821BC; m7-swfix19). */
+ * Name source: behaviour (the loading task that runs the Load_screen_* steps of Load_screen_step_handlers; m7-swfix19). */
 void Load_screen_task(void) {
     u8 *steps = D_800821E0;
 
     for (;;) {
-        PS1_FN(ModeFn, D_800821BC[(steps + (s8)D_80098A69 * 4)[D_80098A6A]])();
+        PS1_FN(ModeFn, Load_screen_step_handlers[(steps + (s8)D_80098A69 * 4)[D_80098A6A]])();
         Thread_yield_with_value(1);
     }
 }
@@ -592,7 +592,7 @@ void Load_screen_quads_init(void);
  * and its jump table now sits in the file's .rodata where the original has it (`make check` byte-identical), so the recorded blocker
  * (docs/rodata.md) no longer holds. */
 
-/* Entry 0 of the loading task's step table D_800821BC, the same code as entry 7, Load_screen_begin_step (hence the name).
+/* Entry 0 of the loading task's step table Load_screen_step_handlers, the same code as entry 7, Load_screen_begin_step (hence the name).
  * Stage-load step 0 of the phase: once the frame's buffer byte (scratchpad 0) is nonzero it zeroes the two display buffers' drawing offsets
  * and flags, calls Moji_work_stop_all, sets the three flags D_80098810 / D_80098824 / D_80098864, builds the loading-screen primitives with
  * Load_screen_quads_init and goes to sub-step 1; sub-step 1 returns to 0 and advances the step D_80098A6A. */
@@ -625,7 +625,7 @@ void Load_screen_begin_step0(void) {
     }
 }
 
-/* Loading-screen step (entry 7 of the step table D_800821BC, which the loading task Load_screen_task runs once per frame): waits until the frame's buffer byte (scratchpad 0) is
+/* Loading-screen step (entry 7 of the step table Load_screen_step_handlers, which the loading task Load_screen_task runs once per frame): waits until the frame's buffer byte (scratchpad 0) is
  * non-zero, then clears the drawing offsets and clip flags of the two display records, calls Moji_work_stop_all (closes the message windows), sets the three busy flags D_80098810,
  * D_80098824 and D_80098864, builds the loading screen's primitives (Load_screen_quads_init) and goes to sub-state 1; sub-state 1 returns to 0 and advances the step byte D_80098A6A.
  * No arguments, no result. The same code as entry 0, Load_screen_begin_step0 (named for it when it matched, m7-swfix18; the compiler makes a jump table for that copy only). The names of the
@@ -666,7 +666,7 @@ void Load_screen_begin_step(void) {
 /* Stage-load step: waits for the buffer byte (scratchpad 0) to be 0 and the flags D_80098824 / D_80098864 to clear, then, with the byte
  * nonzero and D_80098824 clear, sets the two display buffers' drawing offsets (0x100) and flags, clears D_80098810 and goes to sub-step 1;
  * sub-step 1 clears D_80098810 and D_80098A72 and calls Thread_exit (ends the fade task).
- * Name source: behaviour, and its slot: entry 1 of the step table D_800821BC, a near twin of entry 8 (Load_screen_end_step, proposed
+ * Name source: behaviour, and its slot: entry 1 of the step table Load_screen_step_handlers, a near twin of entry 8 (Load_screen_end_step, proposed
  * Load_screen_end_step) that also clears D_80098864 (m7-swfix19; the suffix as Load_screen_begin_step0's). */
 void Load_screen_end_step1(void) {
     switch (D_80098A6B) {
@@ -703,7 +703,7 @@ void Load_screen_end_step1(void) {
     }
 }
 
-/* Loading-screen step (entry 8 of the step table D_800821BC), the last one: it waits until the frame's buffer byte (scratchpad 0) is non-zero, resets the drawing offsets and
+/* Loading-screen step (entry 8 of the step table Load_screen_step_handlers), the last one: it waits until the frame's buffer byte (scratchpad 0) is non-zero, resets the drawing offsets and
  * clip flags of the two display records (D_800C0C4A... and D_800C0CDA..., 0x100 wide, flags 1) and the busy flags, then (sub-state 1) clears the busy flag D_80098810 and the
  * fade's busy flag D_80098A72 and ends the loading task through Thread_exit (the thread's end; it does not return to this step). No arguments, no result. Runs once per
  * frame while the loading task is in this step. The meaning of the flag D_80098824 is not traced (a flag the earlier steps set and this one waits to see clear).
@@ -906,7 +906,7 @@ void Load_screen_expand_ring(void) {
  * differing lines (score 2,410), register choice and, in sub-state 1, the counter's load, which cc1 schedules above the last link's
  * ordering-table store (the asm keeps it after; docs/hard/hard-m7-lane6.md). */
 
-/* Stage-load step (a ModeFn; entry 4 of D_800821BC, step 1 of phase 2 in D_800821E0): a ring of 32 quads around the screen centre (0xA0,
+/* Stage-load step (a ModeFn; entry 4 of Load_screen_step_handlers, step 1 of phase 2 in D_800821E0): a ring of 32 quads around the screen centre (0xA0,
  * 0x78), black at the inner edge and white at the outer, linked into the third ordering-table entry of the current buffer. Sub-state 0
  * (D_80098A6B) fills the cos/sin table, sets up both buffers' quads (POLY_G4, semi-transparent code 0x3A, inner colours 0, outer 0xFFFFFF)
  * and draw-mode packets, sets the counter (a byte of D_80098A6C) to 0x3C and goes on. Sub-state 1 puts the inner edge at four times the
@@ -1007,7 +1007,7 @@ void Load_screen_close_ring(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Load_screen_close_ring);
 #endif
 
-/* Loading task step 5 (D_800821BC). Sets up two Gouraud bands and a draw mode per display buffer,
+/* Loading task step 5 (Load_screen_step_handlers). Sets up two Gouraud bands and a draw mode per display buffer,
  * then moves the bands inward three rows per frame and links the active packets to the draw buffer.
  * When the 60-frame counter expires, enables the fade overlay and advances the loading task.
  * Name source: the step table and the two bands' screen coordinates. */
@@ -1396,7 +1396,7 @@ void Music_set_stage1D_sequence(s32 use_request) {
 
 typedef void StageHook(s32);
 extern s8 Game_stage;
-extern u32 D_800823A0[]; /* per stage: PS1 code address of a hook, 0 = none */
+extern u32 Stage_music_hooks[]; /* per stage: PS1 code address of a hook, 0 = none */
 extern u32 D_80098958;
 extern u32 D_80082320[]; /* per stage: PS1 address of a u16 table indexed by the entry point (0xFFFF = none), 0 = no table */
 
@@ -1405,7 +1405,7 @@ extern u32 D_80082320[]; /* per stage: PS1 address of a u16 table indexed by the
  * requests a music change. PS1_P_LOW preserves the original low-RAM read
  * when the current stage has no sequence table. */
 void Music_request_area_sequence_change(void) {
-    u32 stage_hook = D_800823A0[D_800C356E];
+    u32 stage_hook = Stage_music_hooks[D_800C356E];
     u32 sequence_table;
     s32 change_needed;
     u32 requested_sequence;
@@ -1435,7 +1435,7 @@ void Music_request_area_sequence_change(void) {
  * hook with 0. Starts the entry point's sequence if the stage table supplies
  * one, otherwise steps the existing sequences. Clears the change request. */
 void Music_start_area_sequence(void) {
-    u32 stage_hook = D_800823A0[Game_stage];
+    u32 stage_hook = Stage_music_hooks[Game_stage];
     u32 sequence_table;
     s32 sequence_id;
     s32 has_sequence;
@@ -1578,7 +1578,7 @@ void Sound_select_reverb_preset(s32 preset_index) {
  * music update, then let the stage's optional hook prepare its list
  * with mode 0. The title and main game tasks both use this path. */
 void Music_request_area_sequence(void) {
-    u32 hook = D_800823A0[Game_stage];
+    u32 hook = Stage_music_hooks[Game_stage];
 
     D_80098958 |= 0x800;
     if (hook != 0) {
@@ -3498,7 +3498,7 @@ void Game_advance_pending_chapter(void) {
 typedef void RecFn(u8 *rec);
 extern s8 D_800C356C[];   /* nonzero: skip the stage hook below */
 extern u32 Scene_idle_stage_hooks[]; /* per stage: PS1 code address of a routine run while the record D_800C4C48 is idle */
-extern u32 D_80089024[]; /* per record mode (byte +1 of D_800C4C48): PS1 code address of its handler */
+extern u32 Scene_mode_handlers[]; /* per record mode (byte +1 of D_800C4C48): PS1 code address of its handler */
 
 /* Game_play_state calls this before advancing play. An idle scene may
  * start a transition through its stage hook. Active scenes dispatch by
@@ -3515,7 +3515,7 @@ void Scene_step_transition(void) {
         }
     }
     if (scene[1] != 0xFF) {
-        PS1_FN(RecFn, D_80089024[scene[1]])(scene);
+        PS1_FN(RecFn, Scene_mode_handlers[scene[1]])(scene);
     }
     if (scene[0] == 0) {
         func_8001DA8C(scene[1] + 0x380);

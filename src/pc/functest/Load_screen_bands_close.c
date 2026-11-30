@@ -31,7 +31,7 @@
 #include <stdio.h>
 #include <string.h>
 
-_Static_assert(FT_SAME_TYPE(Load_screen_bands_close, ModeFn), "Load_screen_bands_close is a step of the table D_800821BC (ModeFn)");
+_Static_assert(FT_SAME_TYPE(Load_screen_bands_close, ModeFn), "Load_screen_bands_close is a step of the table Load_screen_step_handlers (ModeFn)");
 
 
 #define OFF_KIND 0x00098A68u  /* D_80098A68: u8 (the first byte of the fade control) */

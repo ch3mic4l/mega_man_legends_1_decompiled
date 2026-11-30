@@ -4219,7 +4219,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Model_draw_jointed_block);
 #endif
 
 typedef void SlotFn(u8 *pos, s32 flags);
-extern u32 D_800898D0[];      /* handler addresses, selected by bits 2..4 of the slot's flag byte */
+extern u32 Model_slot_draw_handlers[];      /* handler addresses, selected by bits 2..4 of the slot's flag byte */
 extern u8 D_800BFB20[], D_8009CF88[]; /* two pools of 0x10C-byte slots (16 and 32), as bytes */
 
 /* MATCHING (m7-swfix20; was FUNCTIONAL, 37 differing lines): the slot address computed from the index at each pass, as Actor_draw_pool_48 has
@@ -4236,7 +4236,7 @@ void Actor_draw_pools_10C(void) {
         s32 flag = (s8)slot[0]; /* codegen: the flag byte read signed (lb), as the original; unsigned: 1 differing line */
 
         if (flag & slot[6] & 2) {
-            PS1_FN(SlotFn, D_800898D0[(flag & 0x1C) >> 2])(slot + 0x88, flag);
+            PS1_FN(SlotFn, Model_slot_draw_handlers[(flag & 0x1C) >> 2])(slot + 0x88, flag);
         }
     }
     for (slot_index = 0; slot_index < 0x20; slot_index++) {
@@ -4244,7 +4244,7 @@ void Actor_draw_pools_10C(void) {
         s32 flag = (s8)slot[0]; /* codegen: read signed (lb), as above */
 
         if (flag & slot[6] & 2) {
-            PS1_FN(SlotFn, D_800898D0[(flag & 0x1C) >> 2])(slot + 0x88, flag);
+            PS1_FN(SlotFn, Model_slot_draw_handlers[(flag & 0x1C) >> 2])(slot + 0x88, flag);
         }
     }
 }
@@ -4259,7 +4259,7 @@ typedef struct {
 } PoolSlot;
 extern u8 D_800A3B40[];       /* the pool, as bytes */
 
-/* Draws visible slots from the 64-slot actor pool using D_800898D0.
+/* Draws visible slots from the 64-slot actor pool using Model_slot_draw_handlers.
  * MATCHING: walking a slot pointer instead of keeping the index gave
  * 23 differing lines. The index form keeps the original induction variable. */
 void Actor_draw_pool_48(void) {
@@ -4270,14 +4270,14 @@ void Actor_draw_pool_48(void) {
         s32 flags = slot->flag;
 
         if (flags & slot->mask & 2) {
-            PS1_FN(SlotFn, D_800898D0[(flags & 0x1C) >> 2])(slot->pos, flags);
+            PS1_FN(SlotFn, Model_slot_draw_handlers[(flags & 0x1C) >> 2])(slot->pos, flags);
         }
     }
 }
 
 extern u8 D_800BF118[]; /* 32 slots of 0x50 bytes, declared above as bytes */
 
-/* Draws visible slots from the 32-slot actor pool using D_800898D0.
+/* Draws visible slots from the 32-slot actor pool using Model_slot_draw_handlers.
  * Uses the same position and flag fields as Actor_draw_pool_48. */
 void Actor_draw_pool_50(void) {
     u32 slot_index;
@@ -4287,7 +4287,7 @@ void Actor_draw_pool_50(void) {
         s32 flags = slot->flag;
 
         if (flags & slot->mask & 2) {
-            PS1_FN(SlotFn, D_800898D0[(flags & 0x1C) >> 2])(slot->pos, flags);
+            PS1_FN(SlotFn, Model_slot_draw_handlers[(flags & 0x1C) >> 2])(slot->pos, flags);
         }
     }
 }

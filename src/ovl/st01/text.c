@@ -189,7 +189,7 @@ void Stg_run_row_handler(TitleCtl *c) {
     }
 }
 
-/* Scene mode 0x47's handler: slot 0x47 of main's scene-mode table D_80089024, called each frame by Scene_step_transition with
+/* Scene mode 0x47's handler: slot 0x47 of main's scene-mode table Scene_mode_handlers, called each frame by Scene_step_transition with
  * the scene record D_800C4C48 (st01 is the only overlay with a function at this address; no other reference). Game_init_state
  * sets its done flag 0x3C7 on every start; which screen it plays is not identified.
  * The controller's state machine, states 0..10 (6..9 do nothing). States 0..3 wait for the player's record and the CD, 4 sets the
