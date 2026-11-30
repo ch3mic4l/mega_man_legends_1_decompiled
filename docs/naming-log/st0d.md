@@ -275,3 +275,12 @@ Stg_step_model_row_script_pair_7E from m7-stgpair6 r1: 328 B per copy; advances 
 |---|---|---|
 | `0x80107C94` | `Stg_near_stand_anim` | Behaviour (m7-namepass1 r1). Near-actor stand and idle handlers store the result in fAC. Returns animation index 1 for low-byte kind 0x11 and 0 otherwise. All 13 in-scope copies have the same 16 linked bytes. |
 | `0x8010B97C` | `St0d_dispatch_single_slot_emitter` | Behaviour (m7-namepass1 r1). The linked `D_801124E4` table selects the handler by `f08`. The handlers initialize the emitter, run the single-slot step and defer release. |
+
+## m7-namepass6 r1
+
+Naming pass round 2 (queue task mml-m7-namepass6-r1, branch farmhits); rows in `docs/naming/st0d.md` under `### m7-namepass6 r1`.
+- `st0d:func_80101110` -> `St0d_step_boat_shop_entry_cue_00_idle`: D_8010CEEC word 1; empty; identifier-only rename and comment.
+- `st0d:func_801011BC` -> `St0d_step_boat_shop_entry_cue_02_idle`: D_8010CEEC word 5; empty.
+- `st0d:func_801011C4` -> `St0d_step_boat_shop_entry_cue_03_idle`: D_8010CEEC word 7; empty.
+- `st0d:func_80101BE0` -> `St0d_step_boat_shop_first_visit_cue_00_idle`: D_8010D258 word 1, the f0B == 0 (flag 0x12 first set) table; empty.
+- `st0d:func_801053C4` -> `St0d_step_kind_25_idle`: kind table entry 0x25 (the table's other handlers: Stg_variant_dispatch at 0x12, Stg_circle_around_start_point at 0x14); empty.

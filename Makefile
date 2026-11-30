@@ -70,6 +70,7 @@ help:
 	@echo "               needs make, make tools and make extract first; not part of make, make check or ci_local.sh"
 	@echo "make pc-frame     pc_game --dump-at moments compared with Redux's display area at the same game moment (tools/pc/redux_frame.py, needs make redux)"
 	@echo "make pc-launcher-demo  build the SDL3/ImGui launcher demo; make pc-launcher-test runs its headless smoke test"
+	@echo "make install-desktop   install the launcher's desktop entry and icon in ~/.local/share (make uninstall-desktop removes them)"
 	@echo "make pc-ramhash  pc_game --ramhash build/pc/ramhash/pc.json compared with build/pc/ramhash/redux.json (tools/pc/redux_ramhash.py, needs make redux)"
 	@echo "               over the checkpoints both reached (tools/pc/ramhash_run.py); not part of make, make check or ci_local.sh"
 	@echo "make pc-test-farm  make pc-test with pc_functest's functions in jobs on the compute farm (tools/pc/functest_farm.py); make pc-san-test-farm the same for"
@@ -297,6 +298,15 @@ export PC_JOBS
 pc:
 	$(PYTHON) tools/pc/configure_pc.py
 	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS)
+
+# The desktop entry and icons (GNOME's dock name and icon for the launcher) into the user's own
+# ~/.local/share (XDG_DATA_HOME): the user runs it once; the build itself installs nothing.
+.PHONY: install-desktop uninstall-desktop
+install-desktop: pc
+	$(PYTHON) tools/pc/install_desktop.py
+
+uninstall-desktop:
+	$(PYTHON) tools/pc/install_desktop.py --uninstall
 
 .PHONY: pc-launcher-demo pc-launcher-test
 pc-launcher-demo:

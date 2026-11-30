@@ -229,8 +229,10 @@ void Stg_area_start_transition_0_on_flag_7B0(TitleCtl *h) {
     }
 }
 
-/* Does nothing (empty body). */
-void func_80100800(TitleCtl *h) {}
+/* Entries 0xA and 0xD of the area table D_801172A4, which Stg_area_handler_run calls by the area D_800C1B61[0] once
+ * scene flag 0x1FF is set (D_80117314 picks the table by D_800C1B62[0]; the other rows use Scene_idle_handler).
+ * Empty: those two areas have no per-frame area code. */
+void St13_idle_area_0A_and_0D(TitleCtl *h) {}
 
 void Scene_spawn_list(void *);
 extern u8 D_80117294[];
@@ -759,8 +761,10 @@ void Stg_actor_walk_toward_player(StgRec *rec) {
     }
 }
 
-/* Does nothing (empty body). */
-void func_8010160C(StgRec *unused) {}
+/* Mode 3 of the chaser's f09 table D_80117518, which Stg_actor_chaser_frame_update runs each frame (mode 2
+ * Stg_actor_walk_toward_player, mode 4 Stg_actor_spark_attack_run): an empty mode, so the chaser does nothing in it.
+ * The same slot and body as st1a's Stg_step_actor_chaser_mode_03_idle. */
+void Stg_step_actor_chaser_mode_03_idle(StgRec *unused) {}
 
 u8 *func_80031518(void);
 void Stg_actor_spark_attack_backstep(StgRec *);
