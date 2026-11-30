@@ -2263,12 +2263,12 @@ void Stg_near_mode5_face_end(StgRec *obj) {
     }
 }
 
-extern u32 D_80114624[];
+extern u32 Stg_near_mode6_step_handlers[];
 
 /* Mode 6 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): the mode Stg_near_selected_mode_set picks for kind 0x34 when the player selects the actor.
- * Runs the state handler of a stage record: calls the function that the table D_80114624 holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table Stg_near_mode6_step_handlers holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
 void Stg_near_mode6_run(StgRec *obj) {
-    PS1_FN(StgFn, D_80114624[obj->sub.cnt])(obj);
+    PS1_FN(StgFn, Stg_near_mode6_step_handlers[obj->sub.cnt])(obj);
 }
 
 /* State 0 of near-actor mode 6 (kind 0x34 when selected): a player in front gets the face-the-player states 1..3 (message f0C), else states 4..5 (f0C + 1).
@@ -2339,12 +2339,12 @@ void Stg_near_mode6_behind_end(StgRec *obj) {
     }
 }
 
-extern u32 D_8011463C[];
+extern u32 Stg_near_mode7_step_handlers[];
 
 /* Mode 7 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): the mode Stg_near_selected_mode_set picks for kind 0x11 when the player selects the actor.
- * Runs the state handler of a stage record: calls the function that the table D_8011463C holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table Stg_near_mode7_step_handlers holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
 void Stg_near_mode7_run(StgRec *obj) {
-    PS1_FN(StgFn, D_8011463C[obj->sub.cnt])(obj);
+    PS1_FN(StgFn, Stg_near_mode7_step_handlers[obj->sub.cnt])(obj);
 }
 
 extern u8 D_800B51BA;
@@ -2446,12 +2446,12 @@ void Stg_near_mode7_face_end(StgRec *obj) {
     obj->f56 = (obj->f56 + (s16)delta) & 0xFFF;
 }
 
-extern u32 D_80114650[];
+extern u32 Stg_near_mode8_step_handlers[];
 
 /* Mode 8 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): the mode Stg_near_selected_mode_set picks for kind 0x49 when the player selects the actor.
- * Runs the state handler of a stage record: calls the function that the table D_80114650 holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table Stg_near_mode8_step_handlers holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
 void Stg_near_mode8_run(StgRec *obj) {
-    PS1_FN(StgFn, D_80114650[obj->sub.cnt])(obj);
+    PS1_FN(StgFn, Stg_near_mode8_step_handlers[obj->sub.cnt])(obj);
 }
 
 /* State 0 of near-actor mode 8 (kind 0x49 when selected): animation 8, saves heading and animation, starts the turn to face the player (request f0C).
@@ -2668,10 +2668,10 @@ void Stg_watcher_init(StgRec *obj) {
 }
 
 s32 Stg_watcher_clear_player_selection(StgRec *arg0);
-extern u32 D_80114668[];
+extern u32 Stg_watcher_mode_handlers[];
 
 /* Slot 1 of the watcher's kind table D_8011465C (after Stg_watcher_init), every frame: snapshots pos/fix/rot, sets colour 0x4210
- * and a rand() seed over sub.f2/sub.cnt, calls Stg_watcher_clear_player_selection on sub mask 0x0002, then the state handler D_80114668[f09] (0
+ * and a rand() seed over sub.f2/sub.cnt, calls Stg_watcher_clear_player_selection on sub mask 0x0002, then the state handler Stg_watcher_mode_handlers[f09] (0
  * Stg_watch_turn_to_home_facing, 1 Stg_watch_player_fidget); sub mask 0x0001 resets f09 (when below 2), state and f0B. Then the animation restart
  * or step, func_8002C8CC on f00 mask 0x02, func_80051B68 on f00 mask 0x01. Same family as st04's copy (relocation-masked match). */
 void Stg_watcher_frame_update(StgRec *obj) {
@@ -2688,7 +2688,7 @@ void Stg_watcher_frame_update(StgRec *obj) {
     if (obj->sub.flags & 2) {
         Stg_watcher_clear_player_selection(obj);
     }
-    PS1_FN(StgFn, D_80114668[obj->f09])(obj);
+    PS1_FN(StgFn, Stg_watcher_mode_handlers[obj->f09])(obj);
     if (obj->sub.flags & 1) {
         mode = obj->f09;
         /* nested tests on an s32 copy: the two-sided range test as one && folds to an unsigned compare */
@@ -2757,7 +2757,7 @@ void Stg_watch_turn_to_home_facing(StgRec *obj) {
 }
 
 extern u8 D_800C4C48[]; /* main's scene record */
-/* Mode 1 of an object that watches the player (slot 1 of D_80114668): state 0 sets the turn step f64 to |angle to the player| / 8
+/* Mode 1 of an object that watches the player (slot 1 of Stg_watcher_mode_handlers): state 0 sets the turn step f64 to |angle to the player| / 8
  * and the sub-record timer +0x34C to 8 + (its halfword +0x34A & 0x3F); state 1 turns toward the player (func_80031BEC) on animation 0 until the
  * timer runs out, then state 2 keeps turning on animation 8 until it ends (fA7 < 0) and goes back with a new timer.
  * In states 1 and 2 a zero first byte of Scene_work sets sub-record flag 0x01. */
