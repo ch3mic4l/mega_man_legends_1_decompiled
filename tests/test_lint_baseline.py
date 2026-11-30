@@ -218,11 +218,14 @@ def test_the_real_baseline_loads():
         pytest.skip("no baseline files")
     entries = lint_accepted.Baseline(root=str(ROOT)).entries()
     assert entries and all(e["ruling"] == lint_accepted.BASELINE_RULING for e in entries)
-    # Each census records a single revision in the history of this checkout.
+    # Original, promotion/alias and split-cast censuses were taken separately.
+    # Each still records a single revision in the history of this checkout.
     bases = {}
     for entry in entries:
         promotion = entry["id"].startswith(("bl-devicelint-promotion-", "bl-devicelint-split-alias-"))
-        assert entry["base"] == bases.setdefault(promotion, entry["base"]), entry["id"]
+        split_cast = entry["tool"] == "fakematch" and entry["rule"] == "ps1-split"
+        census = (promotion, split_cast)
+        assert entry["base"] == bases.setdefault(census, entry["base"]), entry["id"]
     for base in bases.values():
         run(ROOT, "git", "merge-base", "--is-ancestor", base, "HEAD")
     for p in (ROOT / "config/lint_baseline").iterdir():
