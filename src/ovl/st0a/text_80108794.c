@@ -1799,9 +1799,9 @@ void Stg_retarget_angle_toward(StgRec *r, s16 target, s16 current) {
     }
 }
 
-extern u32 D_801161D8[];
+extern u32 Stg_leash_obj_handlers[];
 
-/* Per-frame entry of a record: copies pos, fix and rot to pos2, fix2 and rot2 and calls the handler D_801161D8[f08]. With mask 0x02 of f00 set it calls
+/* Per-frame entry of a record: copies pos, fix and rot to pos2, fix2 and rot2 and calls the handler Stg_leash_obj_handlers[f08]. With mask 0x02 of f00 set it calls
  * func_8002C8CC(rec, 0xC, 0x200, 0). Then, when f0B is not 0, it calls func_80032488 and returns; when it is 0 it sets f0B to 1.
  * The leashed object's per-frame wrapper (entry of D_80114698): runs its state table at f08 (slot 0 Stg_leash_obj_init). */
 void Stg_leash_obj_run(ObjHdr *h) {
@@ -1810,7 +1810,7 @@ void Stg_leash_obj_run(ObjHdr *h) {
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
-    PS1_FN(StgFn, D_801161D8[((StgRec *)h)->f08])((StgRec *)h);
+    PS1_FN(StgFn, Stg_leash_obj_handlers[((StgRec *)h)->f08])((StgRec *)h);
     if (((StgRec *)h)->f00 & 2) {
         func_8002C8CC((u8 *)h, 0xC, 0x200, 0);
     }
@@ -1855,7 +1855,7 @@ void Stg_leash_obj_init(StgRec *rec) {
 }
 
 /* State handler: f56 is advanced by f66 (mod 0x1000); sub.f4 counts down and at 0 f08 becomes 3 and f09 0. Stg_leash_obj_hover runs last.
- * Slot 1 of the leashed object's state table D_801161D8: turns by f66 for the sub.f4 countdown, then slot 3 (Stg_leash_obj_return_home). */
+ * Slot 1 of the leashed object's state table Stg_leash_obj_handlers: turns by f66 for the sub.f4 countdown, then slot 3 (Stg_leash_obj_return_home). */
 void Stg_leash_obj_wander(StgRec *r) {
     r->f56 = ((u16)r->f56 + (u16)r->f66) & 0xFFF;
     if (--r->sub.f4 == 0) {
@@ -1870,7 +1870,7 @@ void Stg_leash_obj_pick_wander(StgRec *arg0);
 /* State handler: the distance func_800302E4 gives from pos to the point at 0x364, shifted right by 7, is stored at 0x350. With f09 = 0, f09 becomes 1
  * when that distance is at least f0D (compared as unsigned) and f0D is not 0; otherwise (and in f09 = 1 once the distance is below 2) Stg_leash_obj_pick_wander is called, f08 = 1 and
  * f09 = 0. In f09 = 1 f56 is turned towards the point at 0x364 (func_80031BEC, step f64) first. Stg_leash_obj_hover runs last.
- * Slot 3 of the leashed object's state table D_801161D8: once it is f0D or more from home (+0x364) it turns back until it is there, then wanders again. */
+ * Slot 3 of the leashed object's state table Stg_leash_obj_handlers: once it is f0D or more from home (+0x364) it turns back until it is there, then wanders again. */
 void Stg_leash_obj_return_home(StgRec *r) {
     s32 dist;
     s32 lim;
