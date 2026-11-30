@@ -255,7 +255,7 @@ extern u32 D_80125130[];
 extern u32 D_8012513C[];
 extern u32 D_80125164[];
 extern u32 D_80125168[];
-extern u32 D_80125170[];
+extern u32 Stg_npc_rise_away_handlers[];
 extern u32 D_80125184[];
 extern s32 D_8012518C;
 extern u32 D_80125198[];
