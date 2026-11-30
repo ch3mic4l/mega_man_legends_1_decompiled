@@ -218,10 +218,11 @@ void Effect_scale_step_fade(ScaleFadeRecord *fx) {
             }
             motion->accel = 0;
             motion->speed = -10;
-            if (fx->scale >= 0x100)
+            if (fx->scale >= 0x100) {
                 grey = 0x80;
-            else
+            } else {
                 grey = fx->scale - 100;
+            }
         } else {
             grey = 0x80;
         }
@@ -235,10 +236,11 @@ void Effect_scale_step_fade(ScaleFadeRecord *fx) {
             fx->scale = 0;
             fx->state++;
         }
-        if (motion->speed <= 0 && fx->scale < 0x100)
+        if (motion->speed <= 0 && fx->scale < 0x100) {
             grey = fx->scale >> 1;
-        else
+        } else {
             grey = 0x80;
+        }
         colour = (u32)grey;
         fx->colour = 0x02000000 | colour | (colour << 8) | (colour << 16);
         break;
@@ -268,10 +270,11 @@ void Effect_scale_step_fade(ScaleFadeRecord *fx) {
             }
             motion->accel = 0;
             motion->speed = -20;
-            if (fx->scale > 0x400)
+            if (fx->scale > 0x400) {
                 grey = 0x80;
-            else
+            } else {
                 grey = fx->scale >> 3;
+            }
         } else {
             grey = 0x80;
         }
