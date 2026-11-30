@@ -231,3 +231,7 @@ Stg_near_mode1_state_handlers = 0x8010D494;
 Stg_near_mode2_state_handlers = 0x8010D530;
 Stg_wander_state_handlers = 0x8010D58C;
 Stg_near_mode4_step_handlers = 0x8010D5F8;
+Stg_near_mode5_step_handlers = 0x8010D608;
+Stg_near_mode6_step_handlers = 0x8010D614;
+Stg_near_mode7_step_handlers = 0x8010D62C;
+Stg_near_mode8_step_handlers = 0x8010D640;
