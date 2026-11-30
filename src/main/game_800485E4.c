@@ -1417,8 +1417,7 @@ extern s32 D_80098AC4[]; /* the probe's height: the +4 word of the vector D_8009
 #define SPAD16S(off) (*(s16 *)MEMMAP_PTR(SCRATCHPAD(off)))
 #define SPAD8(off) (*(u8 *)MEMMAP_PTR(SCRATCHPAD(off)))
 
-/* FAKEMATCH(D7, edited body): branch-local scratch point pointers read one field twice;
- * M13 (2026-11-02) counts that as one use. Retain the assembly-model functest. */
+/* FAKEMATCH(D7, carry-temp, edited body): one-field scratch pointers and restore values held across unrelated clears (M13/M15, 2026-11-02); functest retained. */
 s32 func_8004B414(u8 *rec) {
     u32 vec = *(u32 *)(rec + 0x78); /* PS1-layout */
     u32 flag;
