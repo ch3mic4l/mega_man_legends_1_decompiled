@@ -313,7 +313,7 @@ void Stg_particle_start(StgRec *arg0);
 void St0a_defer_record_48_free_3A48(StgRec *arg0);
 extern u32 D_80116574[];
 void Stg_particle_emitter_run(ObjHdr *h);
-extern u32 D_80116580[];
+extern u32 Stg_sprite_fx_handlers[];
 void St0a_dispatch_sprite_fx(ObjHdr *arg0);
 void Stg_sprite_fx_fade_shrink(StgRec *arg0);
 extern u32 D_80116594[];

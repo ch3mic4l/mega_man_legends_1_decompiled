@@ -313,7 +313,7 @@ void Stg_particle_start(StgRec *arg0);
 void St0a_defer_record_48_free_3A48(StgRec *arg0);
 extern u32 D_80116574[];
 void Stg_particle_emitter_run(ObjHdr *h);
-extern u32 D_80116580[];
+extern u32 Stg_sprite_fx_handlers[];
 void St0a_dispatch_sprite_fx(ObjHdr *arg0);
 /* Sets up a stage 9 effect record by the kind in its byte +3 (`h` is the record, an StgFx; the caller is not traced; it calls nothing). Every kind first sets bit 1 of the flag
  * byte; kinds above 4 do no more. It stores the three words of the picture (+0x14, +0x18 and the halfwords +0x24 / +0x26), the size bytes +0x22 / +0x23 and the state bytes
@@ -326,7 +326,7 @@ typedef struct {
 extern Bytes3 D_801002B8;
 extern Bytes3 D_801002BC;
 /* The same function as st09's Stg_sprite_fx_init (identical asm: tools/families.py).
- * Slot 0 of the sprite effect's state table (by f08) D_80116580. */
+ * Slot 0 of the sprite effect's state table (by f08) Stg_sprite_fx_handlers. */
 void Stg_sprite_fx_init(StgRec *h) {
     StgFx *obj = (StgFx *)h;
     Bytes3 sizes;
@@ -408,7 +408,7 @@ void Stg_sprite_fx_init(StgRec *h) {
 }
 
 /* Effect update. f0B counts down; at 0 the record is released with func_80031988. Otherwise the word at +0x18 += 0xFFDFDFE0 and the halfword at +0x24 += 8.
- * Slot 1 of the sprite effect's state table (by f08) D_80116580. */
+ * Slot 1 of the sprite effect's state table (by f08) Stg_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_grow(StgRec *r) {
     r->f0B--;
     if (r->f0B == 0) {
@@ -420,7 +420,7 @@ void Stg_sprite_fx_fade_grow(StgRec *r) {
 }
 
 /* Effect update. State f09 = 0: f09 = 1 and, by the signed byte at f0C (0, 1 or 2), the word at +0x18 = 0x2E000080, 0x2E008000 or 0x2E008080 with the halfword at +0x26 = 8, 0x800 or 0x808; then (also in state 1) when the halfword f24 is 0x20 or more: f09 = 2, f24 = 0; else f24 += 6 and the word at +0x18 += the halfword at +0x26. States 2 and above do nothing.
- * Slot 2 of the sprite effect's state table (by f08) D_80116580. */
+ * Slot 2 of the sprite effect's state table (by f08) Stg_sprite_fx_handlers. */
 void Stg_sprite_fx_brighten(StgRec *h) {
     StgFx *effect = (StgFx *)h;
     s16 count; /* matching: count stays an s16 (an s32 local removes the eight-byte frame, changes twelve listing lines and shrinks the function by twelve bytes) */
@@ -461,7 +461,7 @@ void Stg_sprite_fx_brighten(StgRec *h) {
 }
 
 /* Effect update. When f24 is 0 or below the record is released with func_80031988; otherwise f24 -= 8 and the word at +0x18 -= the halfword at +0x26.
- * Slot 3 of the sprite effect's state table (by f08) D_80116580. */
+ * Slot 3 of the sprite effect's state table (by f08) Stg_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_shrink(StgRec *h) {
     if (((StgFx *)h)->f24 <= 0) {
         func_80031988((u8 *)h);
@@ -472,7 +472,7 @@ void Stg_sprite_fx_fade_shrink(StgRec *h) {
 }
 
 /* Effect update. When f09 is 0 the record is released with func_80031988; otherwise the word at +0x18 += 0xFFF5F5F6, the halfword at +0x24 += f0C and f09 counts down.
- * Slot 4 of the sprite effect's state table (by f08) D_80116580. */
+ * Slot 4 of the sprite effect's state table (by f08) Stg_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_spread(StgRec *r) {
     if (r->f09 == 0) {
         func_80031988((u8 *)r);
