@@ -6,7 +6,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
-| swfix | m7-fnlstage11fix1 r1 (mml-m7-fnlstage11fix1-r1): `src/ovl/st19/text.c` (P146 only), `src/pc/functest/st19_St19_step_point_fx_then_flag.c`, `docs/hard/hard-m7-fnlstage11.md`, `docs/claims.md` (own row) | LIVE: restore P146 FUNCTIONAL and resolve review documentation |
+| swfix | m7-fnlstage11fix1 r1 (mml-m7-fnlstage11fix1-r1): `src/ovl/st19/text.c` (P146 only), `src/pc/functest/st19_St19_step_point_fx_then_flag.c`, `docs/hard/hard-m7-fnlstage11.md`, `docs/claims.md` (own row) | released: P146 restored FUNCTIONAL; review documentation repaired; own fix-tip sanitizer farm required |
 | decomp | m7-retrotool13fix2 r1 (mml-m7-retrotool13fix2-r1): `tools/reportaudit.py`, `tests/test_reportlint.py`, `docs/claims.md` (own row) | released: unchanged appendix audit scope repaired with synthetic regressions; no farm item per brief |
 | decomp | m7-retrotool13fix1 r1 (mml-m7-retrotool13fix1-r1): `tools/reportaudit.py`, `tools/reportlint.py`, `tests/test_reportlint.py`, `docs/claims.md` (own row) | released; all three review repairs; tooling and synthetic tests; farm check explicitly waived by brief |
 | decomp | m7-hygpy1 r2 (mml-m7-hygpy1-r2): `docs/claims.md` (own row), `Makefile` (hygiene Python recipes), `docs/commands.md` (make hygiene row) | released; venv recipes with bootstrap fallbacks; no farm run required (tooling only) |
