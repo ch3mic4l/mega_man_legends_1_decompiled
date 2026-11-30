@@ -915,7 +915,7 @@ void Stg_dispatch_f04(StgRec *obj) {
 }
 
 void func_8001E6C0(s32 arg0, s32 arg1, s32 arg2);
-void func_8001F1DC(void);
+void Scene_reset_script_counters(void);
 extern u32 D_800BC7F0;
 extern u8 D_8010BFCC[];
 extern u8 D_8010BFD4[];
@@ -926,7 +926,7 @@ void St04_step_scene_script_table(StgRec *obj) {
     u8 *entry;
 
     if (obj->f06 == 0) {
-        func_8001F1DC();
+        Scene_reset_script_counters();
         func_8001E6C0(0, 0, 0);
         D_800BC7F0 = PS1_A(D_8010BFD4);
         ((StgHdlRec *)obj)->fA4 = PS1_A(D_8010BFCC);
@@ -946,7 +946,7 @@ extern u32 D_80098A58;
 extern u8 D_800B51B9;
 void func_80042314(u8 *);
 
-/* Switch on f06. Case 0, when func_80042238(pl) != 0: calls func_8001F1DC and func_8001E6C0(0, 0, 0), sets
+/* Switch on f06. Case 0, when func_80042238(pl) != 0: calls Scene_reset_script_counters and func_8001E6C0(0, 0, 0), sets
  * D_800BC7F0 and fA4 to table addresses, sets pl kind 3, f09 1, savedFix x/y/z to constants, ORs mask 0x10 into
  * pl->fBD, calls func_80030150(&savedFix, &savedPos), zeroes savedRot, sets pl->f448 = 0x30, the word at +0xC to
  * 0xA, f06++ and calls func_80053A08(1, 0). Case 1: decrements the word at +0xC; when it is below 0 sets pl->f448
@@ -964,7 +964,7 @@ void St04_step_player_message_scene(StgRec *rec) {
     switch (rec->f06) {
     case 0:
         if (func_80042238((u8 *)pl) != 0) {
-            func_8001F1DC();
+            Scene_reset_script_counters();
             func_8001E6C0(0, 0, 0);
             D_800BC7F0 = PS1_A(D_8010BFE8);
             ((StgHdlRec *)rec)->fA4 = PS1_A(D_8010BFD8);

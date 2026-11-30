@@ -926,7 +926,7 @@ extern u8 D_800A395C;
 extern s8 D_800C1B11;
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
-void func_8001F1DC(void);
+void Scene_reset_script_counters(void);
 void func_8001E6C0(s32, s32, s32);
 void Sound_queue_command(u16, s32, s32);
 void func_8001F158(void);
@@ -953,7 +953,7 @@ void Stg_step_forest_arrival_scene(StgRec *record) {
         if (func_80042238((u8 *)player) == 0) {
             break;
         }
-        func_8001F1DC();
+        Scene_reset_script_counters();
         func_8001E6C0(0, 0, 0);
         D_800BC7F0 = PS1_A(D_80115FC4);
         controller->cb = PS1_A(D_80115FB4);
@@ -987,7 +987,7 @@ void Stg_step_forest_arrival_scene(StgRec *record) {
         }
         ((u8 *)controller)[7] = 1; /* PS1-layout: TitleCtl byte 7 */
         controller->f06++;
-        func_8001F1DC();
+        Scene_reset_script_counters();
         func_8001E6C0(0, 0, 0);
         D_800BC7F0 = PS1_A(D_80116034);
         controller->cb = PS1_A(D_8011600C);
@@ -1151,7 +1151,7 @@ void Stg_step_police_car_scene(StgRec *record) {
             break;
         }
         Sound_queue_command(0x10E, 0, 0);
-        func_8001F1DC();
+        Scene_reset_script_counters();
         func_8001E6C0(0, 0, 0);
         D_800BC7F0 = PS1_A(D_80116164);
         controller->cb = PS1_A(D_8011614C);
@@ -1275,7 +1275,7 @@ void Stg_step_city_gate_unlock_scene(StgRec *record) {
         Camera_start_player();
         player->fBD &= 0xBF;
         controller->f06++;
-        func_8001F1DC();
+        Scene_reset_script_counters();
         func_8001E6C0(0, 0, 0);
         D_800BC7F0 = PS1_A(D_801161F8);
         controller->cb = PS1_A(D_801161D0);
@@ -1519,7 +1519,7 @@ void Stg_step_citizens_card_scene(StgRec *record) {
             break;
         }
         Camera_start_player();
-        func_8001F1DC();
+        Scene_reset_script_counters();
         func_8001E6C0(0, 0, 0);
         D_800BC7F0 = PS1_A(D_8011644C);
         controller->cb = PS1_A(D_8011642C);
@@ -1759,7 +1759,7 @@ void Stg_step_officer_scene(StgRec *record) {
             break;
         }
         Stg_spawn_list_by_index(0xB);
-        func_8001F1DC();
+        Scene_reset_script_counters();
         func_8001E6C0(0, 0, 0);
         if (Sce_flag_test(0x16) != 0) {
             D_800BC7F0 = PS1_A(D_8011639C);

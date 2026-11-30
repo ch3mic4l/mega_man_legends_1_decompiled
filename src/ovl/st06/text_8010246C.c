@@ -24,7 +24,7 @@
  * D_800C0F96[0] = 0, fBD |= 0x10, the saved fix from the saved position << 16, calls
  * Scene_spawn_record(&D_801231E0), f05 += 1. Case 2: player f09 += 1, f05 += 1. Case 3: D_800AD146 =
  * 0x6E, player fBD |= 0x20, Cd_enqueue_4_id(0xB000A), f05 += 1. Case 4: when Cd_is_reading() is
- * nonzero: func_8001F1DC(), D_800BC7F0 and fA4 to D_80123250 and D_80123468, f05 = 0, f04 += 1. */
+ * nonzero: Scene_reset_script_counters(), D_800BC7F0 and fA4 to D_80123250 and D_80123468, f05 = 0, f04 += 1. */
 void St06_setup_city_hall_intro(StgRec *r) {
     PL_WORK *pl;
 
@@ -70,7 +70,7 @@ void St06_setup_city_hall_intro(StgRec *r) {
         break;
     case 4:
         if (Cd_is_reading() != 0) {
-            func_8001F1DC();
+            Scene_reset_script_counters();
             D_800BC7F0 = PS1_A(&D_80123250);
             ((StgHdlRec *)r)->fA4 = PS1_A(&D_80123468);
             r->f05 = 0;

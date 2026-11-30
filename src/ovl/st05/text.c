@@ -1398,7 +1398,7 @@ extern u8 D_8012F3B8[];
 
 void Stg_step_intro_player_walk(StgRec *scene);
 void Stg_step_intro_actor_motion(StgRec *record);
-void func_8001F1DC(void);
+void Scene_reset_script_counters(void);
 void Hud_rows_clear(void);
 
 /* Coordinates the intro player walk and actor motion. The late phase
@@ -1434,7 +1434,7 @@ void Stg_step_intro_scene_phase(StgRec *scene) {
         break;
     case 3:
         if (Cd_is_reading() != 0) {
-            func_8001F1DC();
+            Scene_reset_script_counters();
             D_800BC7F0 = PS1_A(D_8012F154);
             *(u32 *)((u8 *)scene + 0xA4) = PS1_A(D_8012F3B8); /* PS1-layout: fA4..fA7 as one word */
             player->kind = 3;
@@ -1875,7 +1875,7 @@ void Stg_step_attack_item_scene(TitleCtl *scene) {
     switch (scene->f06) {
     case 0:
         if (func_80042238((u8 *)player) != 0) {
-            func_8001F1DC();
+            Scene_reset_script_counters();
             scene->f06 += 1;
         case 1:
             player->kind = 3;
@@ -1967,7 +1967,7 @@ void Stg_step_title_continue(TitleCtl *controller) {
     switch (controller->f06) {
     case 0:
         if (func_80042238((u8 *)player) != 0) {
-            func_8001F1DC();
+            Scene_reset_script_counters();
             func_8001E6C0(0, 0, 0);
             D_800BC7F0 = PS1_A(D_801302AC);
             controller->cb = PS1_A(D_80130224);
@@ -2891,7 +2891,7 @@ void Stg_step_title_controller_scene(TitleCtl *controller) {
             break;
         }
         Sound_request_mix_fade(0x10);
-        func_8001F1DC();
+        Scene_reset_script_counters();
         func_8001E6C0(0, 0, 0);
         D_800BC7F0 = PS1_A(D_80130194);
         controller->cb = PS1_A(D_80130184);

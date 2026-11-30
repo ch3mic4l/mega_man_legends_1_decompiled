@@ -333,7 +333,7 @@ void Stg_dispatch_f04(StgRec *obj) {
     PS1_FN(StgFn, D_80110138[obj->f04])(obj);
 }
 
-void func_8001F1DC(void);
+void Scene_reset_script_counters(void);
 void func_8001E6C0(s32, s32, s32);
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
@@ -360,7 +360,7 @@ void St10_step_message_scene_player_cues(StgRec *rec) {
         if (func_80042238((u8 *)pl) != 0) {
             u32 table_address;
 
-            func_8001F1DC();
+            Scene_reset_script_counters();
             func_8001E6C0(0, 0, 0);
             D_800BC7F0 = PS1_A(D_8011014C);
             table_address = PS1_A(D_8011013C);

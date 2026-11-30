@@ -159,7 +159,7 @@ void func_8001E6C0(s32, s32, s32);
 u8 *Scene_spawn_record(u8 *rec);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
-void func_8001F1DC(void);
+void Scene_reset_script_counters(void);
 s32 Cd_is_reading(void);
 void Cd_enqueue_4_id(u32);
 
@@ -209,7 +209,7 @@ void Title_step_intro_load(TitleCtl *c) {
             Fade_start_task(2);
         }
         if (c->f0B == 0x1E) {
-            func_8001F1DC();
+            Scene_reset_script_counters();
             D_800BC7F0 = PS1_A(D_80105E2C);
             c->cb = PS1_A(D_801060D4);
             c->state = 1;

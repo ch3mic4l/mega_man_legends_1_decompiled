@@ -718,7 +718,7 @@ void func_8001F158(void) {
  * and the selector bytes that the stage triggers read. The script cursor
  * and total frame count continue from their current values. Stage transitions
  * call this before switching their selector data. */
-void func_8001F1DC(void) {
+void Scene_reset_script_counters(void) {
     D_800C4C58 = 0;
     Scene_script_first_selector_frames = 0;
     D_800C4C64 = 0;
