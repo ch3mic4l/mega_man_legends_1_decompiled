@@ -347,3 +347,6 @@ Stg_block_pair_handlers = 0x8011E3AC;
 Stg_leaper_handlers = 0x8011E314;
 Stg_sprite_fx_handlers = 0x8011E398;
 Stg_enemy_shot_handlers = 0x8011E2BC;
+Stg_vram_strip_scroll_handlers = 0x8011E41C;
+Stg_watch_handlers = 0x8011E424;
+St09_ground_offset_actor_handlers = 0x8011DEB0;

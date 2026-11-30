@@ -464,14 +464,14 @@ void St09_step_three_tile_offsets(StgRec *rec) {
     }
 }
 
-extern u32 D_8011E41C[];
+extern u32 Stg_vram_strip_scroll_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011E41C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table Stg_vram_strip_scroll_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St09_dispatch_vram_strip_scroll(ObjHdr *hdr) {
-    PS1_FN(StgFn, D_8011E41C[((StgRec *)hdr)->f08])(((StgRec *)hdr));
+    PS1_FN(StgFn, Stg_vram_strip_scroll_handlers[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
-/* Slot 0 of the VRAM strip scroller's state table D_8011E41C (slot 1 Stg_vram_strip_scroll): f09 = 0, state = 0, f0B = 0, f08++. */
+/* Slot 0 of the VRAM strip scroller's state table Stg_vram_strip_scroll_handlers (slot 1 Stg_vram_strip_scroll): f09 = 0, state = 0, f0B = 0, f08++. */
 void Stg_vram_strip_scroll_init(StgRec *r) {
     r->f09 = 0;
     r->state = 0;
@@ -499,7 +499,7 @@ extern u32 D_80098934[];
 /* Texture scroll step: with the row's scene flag set, emits DR_MOVE pairs
  * that rotate a 16x64 and an 8x32 VRAM strip by the phase (f0C 2 or 1 skips one strip), then steps the phase
  * (state) by the row's step, up or down by f0B, wrapping at 64. Copies in st0e, st11 and st14.
- * Slot 1 of the scroll record's two-entry table D_8011E41C: scrolls two VRAM texture strips by its phase while the row's scene flag is set. */
+ * Slot 1 of the scroll record's two-entry table Stg_vram_strip_scroll_handlers: scrolls two VRAM texture strips by its phase while the row's scene flag is set. */
 void Stg_vram_strip_scroll(StgRec *rec) {
     s32 row_index = rec->f03;
     s32 phase = rec->state;
@@ -536,9 +536,9 @@ void Stg_vram_strip_scroll(StgRec *rec) {
     else rec->state = (rec->state - D_8011E3E0[row_index].step) & 0x3f;
 }
 
-extern u32 D_8011E424[];
+extern u32 Stg_watch_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011E424 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table Stg_watch_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St09_dispatch_watch(ObjHdr *hdr) {
-    PS1_FN(StgFn, D_8011E424[((StgRec *)hdr)->f08])(((StgRec *)hdr));
+    PS1_FN(StgFn, Stg_watch_handlers[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
