@@ -2001,7 +2001,7 @@ void Stg_chase_player_timed(StgRec *rec) {
     func_8002FEA4((u8 *)rec, (s32)rec->f44, 0, 0);
 }
 
-extern u32 D_80114E94[];
+extern u32 Subcity_alt_approach_states[];
 
 /* Run the state handler, then advance the tint when f03 is 2.
  * A nonzero hold counter clears the channels; otherwise ramp the blue channel,
@@ -2012,7 +2012,7 @@ void Stg_state_tint_step(StgRec *obj) {
     s32 tint;
     u8 n; /* u32 or s32: 17 differing lines */
 
-    PS1_FN(StgFn, D_80114E94[obj->state])(obj);
+    PS1_FN(StgFn, Subcity_alt_approach_states[obj->state])(obj);
     /* PS1-layout: ramp is the three colour bytes at +0x64, +0x65, +0x66 of the record */
     ramp = (u8 *)obj + 0x64;
     if (obj->f03 == 2) {
@@ -2052,7 +2052,7 @@ void Stg_state_tint_step(StgRec *obj) {
     }
 }
 
-/* State 0 of the second foe's approach table (slot 0 of D_80114E94).
+/* State 0 of the second foe's approach table (slot 0 of Subcity_alt_approach_states).
  * Sets fAC = 0 and calls func_800322A8(rec, 0, 0), then f385 = 0xA, f1DE = 0x5A, state = 1 and
  * f387 = 1. */
 void Stg_actor_approach_start_alt(StgRec *rec) {
@@ -2232,14 +2232,14 @@ void Stg_actor_update_fade_alt(StgRec *obj) {
     }
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_80114EA8 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table Subcity_alt_close_range_states holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 /* Calls this record's state-indexed table entry with the record. */
 void Stg_dispatch_state_c(StgRec *obj) {
-    PS1_FN(StgFn, D_80114EA8[obj->state])(obj);
+    PS1_FN(StgFn, Subcity_alt_close_range_states[obj->state])(obj);
 }
 
 extern u32 D_80098844;
-/* State 0 of the second foe's close-range mode (slot 0 of D_80114EA8).
+/* State 0 of the second foe's close-range mode (slot 0 of Subcity_alt_close_range_states).
  * Turns f56 toward the player pos with func_80031BEC (limit f382), masked 0xFFF. When the low
  * halfword of the step is 0, sets fAC = 3, mask 0x02 of fCA, calls func_800322A8(rec, fAC, 0),
  * state = 1 and the halfword at +0xC8 = byte [0xB] of the D_80098844[f02] record. */
@@ -2288,7 +2288,7 @@ void Stg_actor_close_ramp_down_b(StgRec *rec) {
     }
 }
 
-/* State 4 of the second foe's close-range mode (slot 4 of D_80114EA8).
+/* State 4 of the second foe's close-range mode (slot 4 of Subcity_alt_close_range_states).
  * When fA7 == -1, sets the byte at +0x386 = 0x3C. For f03 != 2 sets f09 = 0 and state = 6, else
  * f09 = 8 and state = 0. If mask 0x80 of fCA is set, the byte at +0xCB = 0 and fCA keeps mask
  * 0x80. Then the halfword at +0x382 = 0x10, fAC = 1 and func_800322A8(rec, 1, 0). */
@@ -2408,7 +2408,7 @@ void Stg_actor_face_player_fadeout_alt(StgRec *r) {
     }
 }
 
-/* Per-frame step of a stage object of this overlay (an entry of the object table, handler table D_80114EC4 indexed by the state byte +0xA): runs the state
+/* Per-frame step of a stage object of this overlay (an entry of the object table, handler table Subcity_alt_hop_states indexed by the state byte +0xA): runs the state
  * handler, then for a record of type 2 (byte +3) fades its colour halfword f15E: three bytes at +0x64..+0x66 hold the 5-bit red, green and blue levels, the colour is
  * built from them and red and green drop by 4 per frame; when red goes negative both are cleared and bit 15 of the colour is set, which counts blue down by one per frame.
  * With blue at zero the colour is the bare bit 15 and the three bytes are cleared. Then the animation is ticked (func_80032488), the word at +0xC4 receives the
@@ -2424,7 +2424,7 @@ void Stg_actor_hop_step_alt(StgRec *obj) {
     s32 ground_y;
 
     hit = (u8 *)obj + 0xC4; /* PS1-layout */
-    PS1_FN(StgFn, D_80114EC4[obj->state])(obj);
+    PS1_FN(StgFn, Subcity_alt_hop_states[obj->state])(obj);
     if (obj->f03 == 2) {
         red = (u8 *)&obj->f64;
         green = red + 1; /* PS1-layout */
