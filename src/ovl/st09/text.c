@@ -1745,11 +1745,11 @@ s32 Stg_obj_links_check_hit(StgRec *r) {
     return 1;
 }
 
-extern u32 D_8011DE3C[];
+extern u32 Stg_actor_frame_handlers[];
 typedef void StgU8Fn(u8 *);
 
 /* The per-frame step (ObjCall) of the hopping +0x328 actor: copies fAC to fAD and pos, fix and rot to their previous copies,
- * sets the colour f15E = 0x4210 and a random f32A (rand()), runs the outer handler st09 D_8011DE3C[f08] (init, modes, ...), then restarts
+ * sets the colour f15E = 0x4210 and a random f32A (rand()), runs the outer handler st09 Stg_actor_frame_handlers[f08] (init, modes, ...), then restarts
  * the animation (func_800322A8) when fAC changed, else steps it (func_80032488). With f00 mask 2 it draws (func_8002C8CC, 0x30,
  * 0x200); with f00 mask 1 and group flag 4 it copies the 8 bytes at +0x180 to +0x334 and calls func_800341BC (0x50) from there.
  * The hit word +0x33C is cleared every frame. */
@@ -1763,7 +1763,7 @@ void Stg_actor_frame_update(ObjHdr *h) {
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     rec->f15E = 0x4210;
     rec->f32A = rand();
-    PS1_FN(StgU8Fn, D_8011DE3C[rec->f08])((u8 *)rec);
+    PS1_FN(StgU8Fn, Stg_actor_frame_handlers[rec->f08])((u8 *)rec);
     grp = (Stg02Timer *)((u8 *)rec + 0x328); /* PS1-layout */
     if (rec->fAD != *(u8 *)&rec->fAC) {
         func_800322A8((u8 *)rec, *(u8 *)&rec->fAC, 0);
