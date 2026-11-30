@@ -979,8 +979,8 @@ void Card_clear_screen_work(void) {
 
 typedef s32 ScreenFn(ScreenWork *w);
 
-extern u32 D_8008FD10[]; /* per state: PS1 code address of the handler */
-extern u32 D_8008FD20[]; /* per sub-state: PS1 code address of the handler */
+extern u32 Card_screen_state_handlers[]; /* per state: PS1 code address of the handler */
+extern u32 Card_screen_substate_handlers[]; /* per sub-state: PS1 code address of the handler */
 extern u16 D_800C0C26[], D_800C0C2A[];
 extern s16 D_80098912[];
 extern u16 D_80098918[], D_8009891A[];
@@ -1009,7 +1009,7 @@ s32 func_800665FC(s32 mode) {
     PS1_RAM_REF(s16, D_80098912[0]) = mode;
     PS1_RAM_REF(u16, D_8009891A[0]) = edge;
     PS1_RAM_REF(u16, D_80098918[0]) = pad;
-    return PS1_FN(ScreenFn, D_8008FD10[state])((ScreenWork *)&PS1_RAM_REF(s16, D_80098910));
+    return PS1_FN(ScreenFn, Card_screen_state_handlers[state])((ScreenWork *)&PS1_RAM_REF(s16, D_80098910));
 }
 
 void Save_slots_init(void);
@@ -1040,13 +1040,13 @@ s32 Card_open_screen(ScreenWork *screen) {
 
 /* State 1 advances the save screen by dispatching its current sub-state. Returns 0. */
 s32 Card_step_save_screen(ScreenWork *screen) {
-    PS1_FN(ScreenFn, D_8008FD20[screen->sub])(screen);
+    PS1_FN(ScreenFn, Card_screen_substate_handlers[screen->sub])(screen);
     return 0;
 }
 
 /* State 2 advances the load screen by dispatching its current sub-state. Returns 0. */
 s32 Card_step_load_screen(ScreenWork *screen) {
-    PS1_FN(ScreenFn, D_8008FD20[screen->sub])(screen);
+    PS1_FN(ScreenFn, Card_screen_substate_handlers[screen->sub])(screen);
     return 0;
 }
 

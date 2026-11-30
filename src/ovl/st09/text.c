@@ -198,7 +198,7 @@ void Cd_enqueue_2(s32 file, s32 routine, s32 extra);
 void Sound_key_off_voices_15_to_23(void);
 s32 Scene_check_skip_request(void);
 void func_8001E6C0(s32 arg0, s32 arg1, s32 arg2);
-void func_8001F1DC(void);
+void Scene_reset_script_counters(void);
 void Stg_run_queued_obj_handlers(void);
 void Player_clear_request(void);
 void Moji_work_stop_all(void);
@@ -245,7 +245,7 @@ void Stg_step_junk_shop_husband_scene(StgRec *h) {
     switch (cut->f06) {
     case 0:
         if (func_80042238((u8 *)pl) != 0) {
-            func_8001F1DC();
+            Scene_reset_script_counters();
             func_8001E6C0(0, 0, 0);
             D_800BC7F0 = PS1_A(D_8011DD8C);
             cut->fA4 = PS1_A(D_8011DD7C);

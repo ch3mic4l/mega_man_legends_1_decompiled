@@ -401,8 +401,8 @@ extern s16 D_80098A72[];
 
 extern u8 D_80098A69;
 extern u16 D_80098A74;
-extern s16 D_80097A44[]; /* the fade time for each group of eight requests */
-extern u16 D_80097A48[]; /* the rate for each of the four requests of a group */
+extern s16 Fade_request_times[]; /* the fade time for each group of eight requests */
+extern u16 Fade_request_rates[]; /* the rate for each of the four requests of a group */
 extern TILE D_80098A28[];
 extern DR_MODE D_80098A10[];
 void Thread_open_slot(s32 idx, void (*fn)(void));
@@ -422,13 +422,13 @@ void Fade_start_task(u32 request) {
     switch (request) {
     case 0: case 1: case 2: case 3: case 8: case 9: case 10: case 11:
         D_80098A68.kind = 0;
-        D_80098A72[0] = D_80097A44[(s32)request >> 3];
-        D_80098A74 = D_80097A48[request & 3];
+        D_80098A72[0] = Fade_request_times[(s32)request >> 3];
+        D_80098A74 = Fade_request_rates[request & 3];
         break;
     case 5: case 6: case 7: case 13: case 14: case 15:
         D_80098A68.kind = 1;
-        D_80098A72[0] = D_80097A44[(s32)request >> 3];
-        D_80098A74 = D_80097A48[request & 3];
+        D_80098A72[0] = Fade_request_times[(s32)request >> 3];
+        D_80098A74 = Fade_request_rates[request & 3];
         break;
     case 16: case 17: case 18:
         D_80098A68.kind = 2;
@@ -1508,7 +1508,7 @@ extern s16 D_800AD150;
 extern u8 D_800AD158[], D_800AD159[], D_800AD15A[];
 extern u32 D_800AD160[];
 extern u8 D_80098840; /* gp-relative */
-extern u32 D_80098A50;            /* the address of the player's actor record */
+extern u32 Sound_listener_actor;            /* the address of the player's actor record */
 extern s8 D_80098AFA[]; /* as declared below */
 
 /* The two-word record SpuSetEnv gets. */
@@ -1555,7 +1555,7 @@ void Sound_init(void) {
         D_80098AFA[i] = -1;
         ((u8 *)&D_80098AD0)[i] = 0xFF; /* PS1-layout */
     }
-    D_80098A50 = PS1_A(D_800B51B0);
+    Sound_listener_actor = PS1_A(D_800B51B0);
     env.mask = 1;
     env.value = 0;
     SpuSetEnv(&env);
@@ -1708,12 +1708,12 @@ extern s8 D_800C1B68[];
 s32 Math_heading_xz(s32 x0, s32 z0, s32 x1, s32 z1);
 
 extern s16 D_800AD148[], D_800AD150;
-extern u32 D_80098A50;
+extern u32 Sound_listener_actor;
 
 /* Works out a sound source's left and right volumes from its level `vol` (the 7-bit level, scaled by 129 into 0x7F81..): `src` the 12-byte
  * source record (byte 0: kind; words +4 and +8: the pan and the attenuation for kind 0, the position (halfwords +4, +8) for kind 1). Kind 0 pans by
  * the word at +4 (positive: left reduced, else right reduced) and attenuates both by the word at +8; kind 1 (only when `dist` is nonzero) pans by
- * the cosine of the source's bearing from the player (D_80098A50's actor) and attenuates both by (5000 - dist) / 5000; kind 1 with `dist` 0
+ * the cosine of the source's bearing from the player (Sound_listener_actor's actor) and attenuates both by (5000 - dist) / 5000; kind 1 with `dist` 0
  * leaves both at the full level and stops. In mono (D_800C1B68) both take the larger. Every other path ends by scaling both by the two master levels
  * D_800AD148 and D_800AD150 (7-bit, / 127). */
 void Sound_calc_volume(u8 *src, u16 vol, s16 *left, s16 *right, s16 dist) {
@@ -1751,11 +1751,11 @@ void Sound_calc_volume(u8 *src, u16 vol, s16 *left, s16 *right, s16 dist) {
             *left = level;
             return;
         }
-        act = PS1_P(u8, D_80098A50);
+        act = PS1_P(u8, Sound_listener_actor);
         ang = Math_heading_xz(*(s16 *)(act + 0x14) /* PS1-layout */, *(s16 *)(act + 0x18) /* PS1-layout */,
                               *(s16 *)(src + 4) /* PS1-layout */, *(s16 *)(src + 8) /* PS1-layout */);
         /* NEEDED: the mask as its own statement (one expression: 48 differing lines, score 299) */
-        k = *(s16 *)(PS1_P(u8, D_80098A50) + 0x56) - ang;
+        k = *(s16 *)(PS1_P(u8, Sound_listener_actor) + 0x56) - ang;
         k &= 0xFFF;
         c = (ccos(k) << 7) >> 12;
         if (c < 0) {
@@ -1868,7 +1868,7 @@ void Sound_voice_start(u16 vab, u8 *cmd, u8 *tone, u8 *request) {
 
 s32 SpuGetKeyStatus(s32 voice_bit);
 s32 SquareRoot0(s32 x);
-extern u32 D_80098A50; /* the address of Player_work */
+extern u32 Sound_listener_actor; /* the address of Player_work */
 
 /* Decides whether the voice of command record `cmd` (byte 3 low 5 bits) may start for the sound source sreq: a voice that is already keyed on
  * is only taken over by a command of at least its priority (low nibble of byte 2 against Sound_voice_priority). A positional source
@@ -1888,7 +1888,7 @@ s32 Sound_voice_can_start(u8 *cmd, u8 *sreq) {
     if (sreq[0] != 1) { /* PS1-layout */
         return 1;
     }
-    pl = PS1_P(PL_WORK, D_80098A50);
+    pl = PS1_P(PL_WORK, Sound_listener_actor);
     ax = *(s16 *)(sreq + 4); /* PS1-layout */
     dx = pl->pos.x;
     dx = dx - ax;
@@ -2233,7 +2233,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Sound_stop_used_slots);
 
 /* One 16-byte record of the CD request queue; a zero kind ends the list. */
 typedef struct CdRequest {
-    s32 kind; /* +0: index into the state-handler table D_80087680 */
+    s32 kind; /* +0: index into the state-handler table Cd_request_state_handlers */
     s32 file; /* +4: file table index (kinds 1, 4, 6) */
     s32 arg8; /* +8: kind 1 destination buffer, 2 index into D_80087670, 4 start offset (low 24 bits) and 5-bit filter (top byte, +0xB), 7 sector number */
     s32 argC; /* +C: kind 4 end offset (low 24 bits; bit 30, 0x40 in byte +0xF, is the flag Cd_enqueue_4_id ORs in), 2 extra word */
@@ -2260,7 +2260,7 @@ extern u32 Cd_request_tail;
 #define CD_CUR() PS1_P(CdRequest, Cd_cur_request)
 #define CD_TAIL() PS1_P(CdRequest, Cd_request_tail)
 extern s32 D_80098828;
-extern u32 D_800989B0; /* the sector the current ranged read ends at */
+extern u32 Cd_read_end_sector; /* the sector the current ranged read ends at */
 extern s32 D_80098968;
 extern s32 D_800989C8;
 extern s32 Cd_state;
@@ -2307,7 +2307,7 @@ void Cd_loader_init(void) {
     D_800988D0 = 0;
 }
 
-/* The empty state handler of D_80087680, the slot of request kinds 0, 3 and 5 (Cd_supervise runs it): does nothing. */
+/* The empty state handler of Cd_request_state_handlers, the slot of request kinds 0, 3 and 5 (Cd_supervise runs it): does nothing. */
 void Cd_state_nop(void) {
 }
 
@@ -2501,7 +2501,7 @@ c2:
         filter[0] = 1;
         filter[1] = ((u32)req->arg8 >> 24) & 0x1F; /* the 5-bit filter: byte +0xB */
         /* the offsets are the low 24 bits of +8 and +C: masked, so never negative */
-        D_800989B0 = Cd_file_table[req->file].lba + (req->argC & 0xFFFFFF);
+        Cd_read_end_sector = Cd_file_table[req->file].lba + (req->argC & 0xFFFFFF);
         CdIntToPos(Cd_file_table[req->file].lba + (req->arg8 & 0xFFFFFF), pos);
         Cd_control_b_retry(0xD, filter, D_80098A98);
         Cd_control_b_retry(2, pos, D_80098A98);
@@ -2938,7 +2938,7 @@ c3:
 
 /* The chunk being streamed: the id Cd_enqueue_4_id queued last and the range (arg8/argC) of the request that was current then.
  * Written only together, by Cd_enqueue_4_id; Cd_supervise reads id and end (bit 30, the re-queue flag); start is
- * never read back. 12 bytes from 0x800989B8, between D_800989B0's two words and D_800989C8. */
+ * never read back. 12 bytes from 0x800989B8, between Cd_read_end_sector's two words and D_800989C8. */
 typedef struct CdChunkRange {
     u32 id;
     u32 start;
@@ -2954,7 +2954,7 @@ extern CdChunkRange D_800989B8;
 /* m7-mainfix1: 31 differing lines, 340/336 B; independent assembly model
  * and mutant checks in src/pc/functest/Cd_supervise.c. */
 extern u8 D_80098A9D[]; /* the position bytes of the last result */
-extern u32 D_80087680[]; /* per request kind: code address of its state handler */
+extern u32 Cd_request_state_handlers[]; /* per request kind: code address of its state handler */
 extern u32 D_800989D8;
 void Cd_enqueue_4_id(u32 id);
 
@@ -2976,7 +2976,7 @@ void Cd_supervise(void) {
         if (D_80098A98[0] & 0x20) {
             Cd_control_b_retry(0x11, NULL, D_80098A98);
             D_800989D8 = CdPosToInt(D_80098A9D);
-            if (D_800989D8 >= D_800989B0) {
+            if (D_800989D8 >= Cd_read_end_sector) {
                 if (D_800989B8.end & 0x40000000) {
                     Cd_enqueue_4_id(D_800989B8.id);
                 } else {
@@ -2985,7 +2985,7 @@ void Cd_supervise(void) {
             }
         }
     }
-    PS1_FN(CdStateFn, D_80087680[CD_CUR()->kind])(); /* the table holds code addresses (C1) */
+    PS1_FN(CdStateFn, Cd_request_state_handlers[CD_CUR()->kind])(); /* the table holds code addresses (C1) */
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Cd_supervise);
@@ -3497,7 +3497,7 @@ void Game_advance_pending_chapter(void) {
 
 typedef void RecFn(u8 *rec);
 extern s8 D_800C356C[];   /* nonzero: skip the stage hook below */
-extern u32 D_80088FA8[]; /* per stage: PS1 code address of a routine run while the record D_800C4C48 is idle */
+extern u32 Scene_idle_stage_hooks[]; /* per stage: PS1 code address of a routine run while the record D_800C4C48 is idle */
 extern u32 D_80089024[]; /* per record mode (byte +1 of D_800C4C48): PS1 code address of its handler */
 
 /* Game_play_state calls this before advancing play. An idle scene may
@@ -3508,7 +3508,7 @@ void Scene_step_transition(void) {
 
     if (scene[0] == 0) {
         if (D_800C356C[0] == 0) {
-            PS1_FN(ModeFn, D_80088FA8[Game_stage])();
+            PS1_FN(ModeFn, Scene_idle_stage_hooks[Game_stage])();
         }
         if (scene[0] == 0) {
             return;

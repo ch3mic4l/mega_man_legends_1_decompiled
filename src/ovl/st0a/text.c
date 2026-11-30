@@ -320,12 +320,12 @@ void St0a_step_scene_place_player_cd_0A(StgRec *scene) {
 
 s32 Cd_is_reading(void);
 s32 Scene_check_skip_request(void);
-void func_8001F1DC(void);
+void Scene_reset_script_counters(void);
 extern u8 D_80115044[];
 extern u8 D_80115470[];
 
 /* First sets mask 0x01 of state when Scene_check_skip_request() is nonzero. Then, on f05: state 0 calls Camera_step_scene_script() and, when
- * Cd_is_reading() is nonzero, func_8001F1DC(), D_800BC7F0 = the address of D_80115044, fA4 = the address of D_80115470, clears
+ * Cd_is_reading() is nonzero, Scene_reset_script_counters(), D_800BC7F0 = the address of D_80115044, fA4 = the address of D_80115470, clears
  * mask 0x80 of state and f05 += 1. State 1: when f08 is 0xFF, f05 = 0 and f04 += 1; otherwise it calls the function at index 1
  * of the table at fA4 and, when state has mask 0x01 set and mask 0x80 clear, f05 = 0 and f04 += 1; then Camera_step_scene_script().
  * Scene_step_script_record() runs after the switch. */
@@ -339,7 +339,7 @@ void St0a_step_skippable_scene_after_cd_0A(StgRec *r) {
     case 0:
         Camera_step_scene_script();
         if (Cd_is_reading() != 0) {
-            func_8001F1DC();
+            Scene_reset_script_counters();
             D_800BC7F0 = PS1_A(D_80115044);
             ((StgHdlRec *)r)->fA4 = PS1_A(D_80115470);
             r->state &= 0x7F;
@@ -657,7 +657,7 @@ void Hud_rows_clear(void);
 extern u8 D_801155B4[];
 extern u8 D_801158BC[];
 
-/* Steps on f05. Case 0 calls Camera_step_scene_script and, once Cd_is_reading() is non-zero, Hud_rows_clear and func_8001F1DC, sets D_800BC7F0 and fA4 to the
+/* Steps on f05. Case 0 calls Camera_step_scene_script and, once Cd_is_reading() is non-zero, Hud_rows_clear and Scene_reset_script_counters, sets D_800BC7F0 and fA4 to the
  * addresses of D_801155B4 and D_801158BC and advances f05. Case 1 with f08 not 0xFF calls the function at word 1 of the table at fA4 with the record,
  * and when Scene_check_skip_request() is non-zero and state mask 0x80 is clear sets state mask 1, clears f05 and adds 1 to f04; with f08 0xFF it clears f05 and
  * adds 1 to f04 at once; it then calls Camera_step_scene_script. Every call ends with Scene_step_script_record. */
@@ -667,7 +667,7 @@ void St0a_step_skippable_scene_after_cd_09(StgRec *r) {
         Camera_step_scene_script();
         if (Cd_is_reading() != 0) {
             Hud_rows_clear();
-            func_8001F1DC();
+            Scene_reset_script_counters();
             D_800BC7F0 = PS1_A(D_801155B4);
             ((StgHdlRec *)r)->fA4 = PS1_A(D_801158BC);
             r->f05++;

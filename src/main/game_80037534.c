@@ -280,8 +280,8 @@ s32 Stage_idx_record_hp(s32 rec) {
     return -1;
 }
 
-extern u16 D_80097D24; /* number of pending entries in D_8009A376 */
-extern u16 D_8009A378[]; /* the pending entries, one per halfword from index 0 (the stack top is D_8009A376[D_80097D24]); [] outside the gp window */
+extern u16 Stage_break_cell_count; /* number of pending entries in D_8009A376 */
+extern u16 Stage_break_cell_stack[]; /* the pending entries, one per halfword from index 0 (the stack top is D_8009A376[Stage_break_cell_count]); [] outside the gp window */
 
 /* Push the damaged record's packed x/z cell onto the break stack.
  * Stage_idx_damage uses this path when the node needs a cell walk. */
@@ -291,9 +291,9 @@ void Stage_idx_push_break_cell(u16 rec) {
 
     if (rec < 0x800) {
         position = (s16 *)((u8 *)MEMMAP_PTR(STAGE_IDX) + rec * 12); /* PS1-layout */
-        top = D_80097D24;
-        D_8009A378[top] = (((position[0] + 0x8000) >> 9) - *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40))) + ((u32)(((position[2] + 0x8000) >> 9) - *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41))) << 8);
-        D_80097D24++;
+        top = Stage_break_cell_count;
+        Stage_break_cell_stack[top] = (((position[0] + 0x8000) >> 9) - *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40))) + ((u32)(((position[2] + 0x8000) >> 9) - *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41))) << 8);
+        Stage_break_cell_count++;
     }
 }
 
@@ -325,14 +325,14 @@ void Stage_idx_break_cell_step(u16 cell) {
             if (nx < TILE_W && nz < TILE_H) {
                 c = *(TILE_MAP + nx + nz * TILE_W);
                 if ((u32)(c - 1) < 0x7FF && c == rec) {
-                    D_8009A378[D_80097D24] = nx + (nz << 8);
-                    D_80097D24++;
+                    Stage_break_cell_stack[Stage_break_cell_count] = nx + (nz << 8);
+                    Stage_break_cell_count++;
                 }
             }
         }
         Stage_idx_break_record(rec);
     } else {
-        D_80097D24--;
+        Stage_break_cell_count--;
         for (i = 0; i < 4; i++) {
             nx = x + D_80089EFC[i];
             nz = z + D_80089F00[i];
@@ -341,8 +341,8 @@ void Stage_idx_break_cell_step(u16 cell) {
                 if ((u32)(c - 1) < 0x7FF && c != rec
                     && (PS1_P(StgNode, PS1_P(IdxRecord, STAGE_IDX)[c].node)->key >> 16) == (PS1_P(StgNode, PS1_P(IdxRecord, STAGE_IDX)[rec].node)->key >> 16)
                     && (PS1_P(IdxRecord, STAGE_IDX)[c].d & 0xFFF) != 0) {
-                    D_8009A378[D_80097D24] = nx + (nz << 8);
-                    D_80097D24++;
+                    Stage_break_cell_stack[Stage_break_cell_count] = nx + (nz << 8);
+                    Stage_break_cell_count++;
                 }
             }
         }
@@ -355,16 +355,16 @@ void Stage_idx_break_cell_step(u16 cell);
 /* Process the top break cell until the stack empties. The worker enqueues
  * neighboring cells and clears each linked IDX record as it breaks. */
 void Stage_idx_drain_break_cells(void) {
-    while (D_80097D24 != 0) {
-        Stage_idx_break_cell_step(D_8009A376[D_80097D24]);
+    while (Stage_break_cell_count != 0) {
+        Stage_idx_break_cell_step(D_8009A376[Stage_break_cell_count]);
     }
 }
 
 extern SVECTOR D_800A3A10[]; /* the camera angles, passed to RotMatrixYXZ */
 extern s32 D_800A39F0[], D_800A3A00[]; /* two 16-byte blocks; the first receives the negated offset after the copy to the second */
 
-extern s32 D_80098678[4]; /* the camera target block (16 bytes, .sbss) */
-extern s32 D_80098688, D_8009868C, D_80098690;
+extern s32 Camera_orbit_vector[4]; /* the vector (16 bytes, .sbss) the last Camera_build_orbit_matrix call was given */
+extern s32 Camera_orbit_distance, Camera_orbit_yaw, Camera_orbit_pitch;
 #ifdef NON_MATCHING
 /* FUNCTIONAL: 106 differing lines, 908 / 880 B. Independent whole-RAM fixture: src/pc/functest/Camera_build_orbit_matrix.c; see docs/hard/hard-m7-mainretry4.md. */
 void RotMatrixYXZ(SVECTOR *r, MATRIX *m);
@@ -385,11 +385,11 @@ void Camera_build_orbit_matrix(s32 *vec, s32 cam_dist, s32 yaw, s32 pitch) {
     s32 *sp = MEMMAP_PTR(SCRATCHPAD(0x30));
     s16 *neg = MEMMAP_PTR(SCRATCHPAD(0x28));
 
-    *(VECTOR *)D_80098678 = *(VECTOR *)vec;
+    *(VECTOR *)Camera_orbit_vector = *(VECTOR *)vec;
     D_800A3A10[0].vx = (0u - (u32)pitch) & 0xFFF;
-    D_80098688 = cam_dist;
-    D_8009868C = yaw;
-    D_80098690 = pitch;
+    Camera_orbit_distance = cam_dist;
+    Camera_orbit_yaw = yaw;
+    Camera_orbit_pitch = pitch;
     D_800A3A10[0].vy = yaw & 0xFFF;
     D_800A3A10[0].vz = 0;
     RotMatrixYXZ(&D_800A3A10[0], rot);
@@ -587,10 +587,10 @@ void Camera_scene_reset(void) {
     D_80098674 = 0;
     D_80098680 = 0;
     D_8009867C = 0;
-    D_80098678[0] = 0;
-    D_80098690 = 0;
-    D_8009868C = 0;
-    D_80098688 = 0;
+    Camera_orbit_vector[0] = 0;
+    Camera_orbit_pitch = 0;
+    Camera_orbit_yaw = 0;
+    Camera_orbit_distance = 0;
     D_80098694 = 0;
     D_80097D28 = 0;
     for (i = 0; i < 16; i++) {
@@ -665,7 +665,7 @@ void Camera_scene_step(void) {
      * yaw), the speed `speed`, case 4's goal yaw `goal`, distance `gap` and step `step`; the aim's weights `total` / `fade` / `rest`, the
      * yaw `gap` and the far yaw `wrap` */
     s32 ang, goal, other, step, gap, wrap, total, fade, rest, speed;
-    s32 vec[4]; /* a VECTOR: Camera_build_orbit_matrix copies four words; the original leaves the fourth unwritten (stack garbage reaches D_80098678[3]) */
+    s32 vec[4]; /* a VECTOR: Camera_build_orbit_matrix copies four words; the original leaves the fourth unwritten (stack garbage reaches Camera_orbit_vector[3]) */
     s32 frame_gap[4]; /* never used: the asm's frame is 0x40, 16 B of locals above the vector that no instruction touches (a frame-pad device) */
     CameraWork *cam = &D_800A3958;
 
@@ -876,7 +876,7 @@ void Camera_scene_step(void) {
         vec[0] = px;
         vec[1] = py;
         vec[2] = pz;
-        vec[3] = 0; /* the PS1 leaves it unwritten; 0 here so the native build reads no stray stack (the camera consumer reads D_80098678[3]) */
+        vec[3] = 0; /* the PS1 leaves it unwritten; 0 here so the native build reads no stray stack (the camera consumer reads Camera_orbit_vector[3]) */
         Camera_build_orbit_matrix(vec, dist, yaw, tilt);
         }
         return;
@@ -1542,19 +1542,19 @@ void Camera_reset_behind_player(void) {
     s32 current, goal;
     camera->mode = 2;
     camera->ticks = 0x40;
-    memcpy(&camera->position, D_80098678, sizeof(camera->position));
+    memcpy(&camera->position, Camera_orbit_vector, sizeof(camera->position));
     /* Set the camera defaults before copying its tuning values. */
     D_80097D2C = 0x200;
     camera->height = 0x96;
     camera->distance = 0x200;
     camera->f44 = 0x30;
     camera->transition = -4;
-    camera->f24 = D_80098688;
-    current = D_8009868C & 0xFFF;
+    camera->f24 = Camera_orbit_distance;
+    current = Camera_orbit_yaw & 0xFFF;
     camera->target.w[0] = D_800B51C4[0];
     D_800B55FD[0] = 0;
     camera->yaw = current;
-    camera->f2C = D_80098690;
+    camera->f2C = Camera_orbit_pitch;
     camera->target.w[1] = D_800B51C6[0] - 0x96;
     camera->target.w[2] = D_800B51C8[0];
     goal = (D_800B5206[0] + 0x800) & 0xFFF;

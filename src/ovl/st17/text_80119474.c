@@ -758,7 +758,7 @@ void St17_prepare_scene_2A_stream(StgRec *obj) {
 }
 
 s32 Scene_check_skip_request(void);
-void func_8001F1DC(void);
+void Scene_reset_script_counters(void);
 extern u32 D_800BC7F0;
 extern u8 D_801227D4[];
 extern u32 D_80122A34[];
@@ -771,7 +771,7 @@ void St17_step_scene_2A_script(StgRec *obj) {
     case 0:
         Camera_step_scene_script();
         if (Cd_is_reading() != 0) {
-            func_8001F1DC();
+            Scene_reset_script_counters();
             D_800BC7F0 = PS1_A(D_801227D4);
             ((StgHdlRec *)obj)->fA4 = PS1_A(D_80122A34); /* PS1-layout: the word at 0xA4 overlaps StgRec's fA4 byte */
             obj->f05 = obj->f05 + 1;

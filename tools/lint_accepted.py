@@ -185,12 +185,15 @@ def history_key(path, func, rev="HEAD"):
 #     fakematch's whole proof, `fakematch.body_change` (m7-lintbase1fix #1): the shared-header member rename proof over the PS1 and
 #     PC preprocessed units, or a `[sym]` commit's default-name renames with their scoped symbol rows, never one touching a member,
 #     tag or typedef name (`sym_shared_names`), with no refused own, callee or global rename. An edit, then a restore, is two
-#     unproved steps: the finding counts again even though the body at HEAD is BASE's;
+#     unproved steps: the finding counts again even though the body at HEAD is BASE's. One exception (GB-Q1, user 2026-11-30): a
+#     give-back that exactly undoes the newest still-kept proved rename of the same walk (a net-zero pair: tokens and name before
+#     the rename = after the give-back) is proved with it, and the pair drops out; a lone give-back or a partial undo counts;
 #   - the finding's text is the entry's with each step's map applied, oldest first, and line numbers counted from the definition's
 #     first line;
 #   - fakematch history: the walk's causal commits at HEAD are the entry's exactly, plus only commits of those proved steps (the exact
 #     history key; m7-lintbase1fix #2).
-# Whole-tree fakematch split-cast checks use the same proof against checkout HEAD; an uncommitted body edit also counts again.
+# Whole-tree fakematch split-cast checks use the same proof against checkout HEAD (in a staged `--no-commit` merge, against MERGE_HEAD
+# when the definition is MERGE_HEAD's exactly and not HEAD's: t657); an uncommitted body edit also counts again.
 # A changed body token, a changed text or an unproven step makes the finding count again, as for the hand entries. The PS1 bytes are
 # the commit's own `make check` (byte-identical before every commit), not this list's. Generated: `lint_accepted.py --baseline REV`.
 
@@ -392,6 +395,25 @@ class Baseline:
             self._rev[rev] = out.strip() if out else None
         return self._rev[rev]
 
+    def working_rev(self, path, func, tokens, codec="utf-8"):
+        """The commit a working tree's definition of `func` (`tokens`) is followed back from: the checkout HEAD; during a staged merge
+        (MERGE_HEAD set: the merge gate's `git merge --no-ff --no-commit`, tools/orch/mergetip.sh) MERGE_HEAD when the definition is
+        not HEAD's but is MERGE_HEAD's exactly, so the staged merge gets the committed merge's verdict (whose history walk follows the
+        parent holding that definition; t657). A definition that is neither parent's (a body both sides changed, a working-tree edit)
+        keeps HEAD, where `proof` refuses it: no proof from a tree that is neither parent's."""
+        head = self.resolve("HEAD")
+        if head is None:
+            return None
+        at = definition(self.show(head, path, codec) or "", func)
+        if at is not None and list(at[0]) == list(tokens):
+            return head
+        merge = self.resolve("MERGE_HEAD")
+        if merge is not None:
+            at = definition(self.show(merge, path, codec) or "", func)
+            if at is not None and list(at[0]) == list(tokens):
+                return merge
+        return head
+
     def walk(self, path, func, head, base):
         """(name, definition tokens, steps) of `func` in `path` followed back from `head` along fakematch's history walk (git's
         simplified history of the file, the function found in each parent by name or by its place: `fakematch.predecessor`) to the
@@ -445,7 +467,8 @@ class Baseline:
         units), or a `[sym]` commit's default-name renames with their scoped symbol rows, a map that touches a member, tag or typedef
         name refused (`sym_shared_names`), and no refused own, callee or global rename. A PC macro swap is no rename; a give-back to a
         default spelling other than the function's own is not accepted here (it is a rename only as the second half of a pair the
-        history walk would have to see: promotion_finding), so it counts again. Returns {old: new}; a pad collapse's key is `x[0]`."""
+        history walk would have to see: promotion_finding); `proof` accepts it only as the exact undo of the newest kept proved
+        rename (GB-Q1, user 2026-11-30), else it counts again. Returns {old: new}; a pad collapse's key is `x[0]`."""
         import fakematch
         c, q, subject, old, name, old_def, new_def, old_text, new_text = step
         key = (path, c, q, old, name)
@@ -471,13 +494,14 @@ class Baseline:
     def proof(self, e, path, func, head_text, head_rev):
         """([M of each step, oldest first], first line at HEAD, {the steps' commits}) when `func`'s definition in `head_text` is the
         entry's BASE body reached through steps each proved rename-only (`step_map`), else None. With no `head_rev` (a working tree)
-        the definition must be the checkout HEAD's, followed from there."""
+        the definition must be the checkout HEAD's, followed from there; during a staged merge (`git merge --no-commit`, MERGE_HEAD
+        set) a definition that is not HEAD's must be MERGE_HEAD's exactly, followed from MERGE_HEAD (`working_rev`)."""
         import fakematch
         base_text = self.show(e["base"], e["file"], CODEC.get(e["tool"], "utf-8"))
         old, new = definition(base_text, e["function"]), definition(head_text, func)
         if old is None or new is None or fakematch.compared_sha256(old[0]) != e["body_sha256"]:
             return None
-        head = self.resolve(head_rev or "HEAD")
+        head = self.resolve(head_rev) if head_rev else self.working_rev(path, func, new[0], CODEC.get(e["tool"], "utf-8"))
         if head is None:
             return None
         walk = self.walk(path, func, head, e["base"])
@@ -489,19 +513,27 @@ class Baseline:
         tip = steps[0][6] if steps else at_base
         if tip != list(new[0]):
             return None             # the text checked is not the walk's (a working-tree edit, or another decoding)
-        maps = []
+        kept = []                   # (step, map) of the proved steps not undone by a later give-back, oldest first
         for step in reversed(steps):
             m = self.step_map(path, e["base"], step)
             if m is None:
-                return None
-            maps.append(m)
-        return maps, new[1], {s[0] for s in steps}
+                # GB-Q1 (user 2026-11-30, option (a)): a give-back that step_map refuses is still proved when it exactly undoes the
+                # newest proved rename still kept: its old definition and name are that rename's new ones, and its new definition
+                # and name are that rename's old ones (a net-zero pair). Both steps then drop out, their maps compose to nothing. A
+                # lone give-back, a partial undo (another target, other tokens) or an undone unproved edit still counts again
+                # (m7-lintbase1fix #1).
+                if not (kept and kept[-1][1] and undoes(step, kept[-1][0])):
+                    return None
+                kept.pop()
+                continue
+            kept.append((step, m))
+        return [m for _, m in kept], new[1], {s[0] for s in steps}
 
     def match(self, tool, rule, path, func, text, head_text, head_rev, commits=None):
         """The id of the baseline entry that takes this finding (`text` as the tool prints it, with its absolute line numbers), or
-        None. `head_text` is `path` at `head_rev` (None: the working tree, which must hold the checkout HEAD's definition). For
-        fakematch history, `commits` are the walk's causal commits at HEAD: they must be the entry's exactly, plus only commits of
-        steps `proof` proved rename-only (the exact history key; m7-lintbase1fix #2)."""
+        None. `head_text` is `path` at `head_rev` (None: the working tree, which must hold the checkout HEAD's definition, or in a
+        staged merge MERGE_HEAD's: `working_rev`). For fakematch history, `commits` are the walk's causal commits at HEAD: they must
+        be the entry's exactly, plus only commits of steps `proof` proved rename-only (the exact history key; m7-lintbase1fix #2)."""
         path = os.path.normpath(path)
         cands = [e for e in self.entries() if e["tool"] == tool and e["rule"] == rule and os.path.normpath(e["file"]) == path]
         for e in cands:
@@ -526,6 +558,13 @@ class Baseline:
 SKIPPED_NOTE_FORMAT = ", {count} baseline finding(s) skipped"
 # Non-capturing count: summary readers keep the actual finding count in group 1.
 SKIPPED_NOTE_RE = re.escape(SKIPPED_NOTE_FORMAT).replace(re.escape("{count}"), r"\d+")
+
+
+def undoes(later, earlier):
+    """True when `walk` step `later` exactly undoes step `earlier` (GB-Q1, user 2026-11-30): the definition tokens and the function
+    name before `earlier` are the ones after `later`, and the ones after `earlier` are the ones before `later`."""
+    return (list(later[5]) == list(earlier[6]) and list(later[6]) == list(earlier[5])
+            and later[3] == earlier[4] and later[4] == earlier[3])
 
 
 def skipped_note(n):

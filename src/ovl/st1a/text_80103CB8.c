@@ -559,7 +559,7 @@ void MainGate_step_title_input(StgRec *record) {
     case 0:
         Camera_step_scene_script();
         if (Cd_is_reading() != 0) {
-            func_8001F1DC();
+            Scene_reset_script_counters();
             D_800BC7F0 = PS1_A(D_80130010);
             D_80139710 &= ~0x80;
             ctl->cb = PS1_A(D_80130498);

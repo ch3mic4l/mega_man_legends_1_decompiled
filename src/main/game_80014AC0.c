@@ -217,7 +217,7 @@ void Sound_queue_command(u16 arg0, s32 arg1, s32 arg2);
 void Motion_script_run(u8 *rec, u8 *sub);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 
-/* Updates an active stage object in slot 1 of D_80082104. Takes a snapshot, advances Motion_script_run
+/* Updates an active stage object in slot 1 of Motion_object_state_handlers. Takes a snapshot, advances Motion_script_run
  * when the countdown expires, and applies velocity and motion deltas. Services sound requests and
  * refreshes animation when the motion state or facing changes. sub is the object's motion state. */
 void Motion_step_object(u8 *rec, u8 *sub) {
@@ -307,13 +307,13 @@ void Motion_release_object(u8 *obj, u8 *motion) {
 }
 
 typedef void ActFn(u8 *rec, u8 *sub);
-extern u32 D_80082104[]; /* motion-state handler addresses (PS1-layout: code addresses are u32) */
+extern u32 Motion_object_state_handlers[]; /* motion-state handler addresses (PS1-layout: code addresses are u32) */
 
 /* ObjCall entry in Title_scene_motion_handlers. Selects the motion handler by state byte +8
  * and passes it the object and its motion state at +0x348. */
 void Motion_dispatch_object(ObjHdr *obj) {
     /* PS1-layout: dispatch state byte +8 and motion state at +0x348 */
-    PS1_FN(ActFn, D_80082104[((u8 *)obj)[8]])((u8 *)obj, (u8 *)obj + 0x348);
+    PS1_FN(ActFn, Motion_object_state_handlers[((u8 *)obj)[8]])((u8 *)obj, (u8 *)obj + 0x348);
 }
 
 extern s16 D_80098A72[]; /* the fade-in countdown the title states wait on */

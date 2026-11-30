@@ -197,7 +197,7 @@ void functest_st02_Stg_scene_pair_start(void) {
 
     memcpy(keep_ram, ps1ram, PS1_RAM_SIZE);
     memcpy(keep_scr, g_scratch, PS1_SCRATCH_SIZE);
-    /* the live ram stays; only the object and record area is random. The spawned records dispatch through the handler table D_80107AB8 (PS1_FN):
+    /* the live ram stays; only the object and record area is random. The spawned records dispatch through the handler table St02_particle_handlers (PS1_FN):
      * the table is written into ram and a private R4 table maps its three addresses to the overlay's own handlers, which run in both runs. */
     memcpy(base_ram, ps1ram, PS1_RAM_SIZE);
     wr32(base_ram, 0x00107AB8u, 0x80104210u);
