@@ -159,10 +159,12 @@ void St00_step_intro_cue_13_slot0_mode_B(TitleCtl *c);
  * controller keeps at 0x64 and points the callback record at D_8011B2E8. */
 void St00_init_title_scene_records(TitleCtl *c);
 void St00_step_cue_callback_with_scroll_sway(TitleCtl *c);
-/* Scene controller for CD request 3, with states 0..7.
+/* Scene mode 1's handler: slot 1 of main's scene-mode table D_80089024, which Scene_step_transition calls each frame with the
+ * scene record D_800C4C48. docs/emulator.md's flag watch shows it running there: state 7 clears 0x604 (ra 801012E0) and then
+ * the scene's done flag 0x381 (0x380 + mode) is set, logged at the tutorial's end. A controller for CD request 3, states 0..7.
  * State 7 hands the game over: it sets the work bytes of main's D_800C3560 block, clears scene flag 0x604 and queues a CD request. In
  * states 6 and 7 the full-screen tile Stg_draw_color_overlay is drawn while D_80122428 is set. */
-void func_801010C4(TitleCtl *ctl) {
+void St00_step_scene_01(TitleCtl *ctl) {
     switch (ctl->state) {
     case 0:
         if (D_80098A72 == 0) {
