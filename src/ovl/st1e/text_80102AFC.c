@@ -558,10 +558,10 @@ s32 Stg_anim_advance(StgAnim *a) {
 }
 
 extern s8 Game_stage;
-extern u32 D_80105BB8[];
+extern u32 Ending_texture_node_keys[];
 /* The texture animator's one-time spawn, run by Stg_texture_update while the parent's f0F is 0: takes up to five class-0xC0
  * records (a NULL take is skipped) and sets kind 1, f2 = 6, subtype f3 = 0..4, f0F = 1 and the HED node
- * f1C = func_8003AC24(D_80105BB8[i + base]) (base 0 in STAGE_OPENING_FLIGHT, else 5), copying mask 0x20 of f06; then
+ * f1C = func_8003AC24(Ending_texture_node_keys[i + base]) (base 0 in STAGE_OPENING_FLIGHT, else 5), copying mask 0x20 of f06; then
  * releases the parent (func_800319F4, the deferred class-0xC0 free). Same family in st02, st17 and st1e. */
 void Stg_texture_spawn_set(StgRec *r) {
     StgFxNode *fx;
@@ -579,7 +579,7 @@ void Stg_texture_spawn_set(StgRec *r) {
             fx->f0D = 0;
             fx->f0C = 0;
             fx->f0F = 1;
-            key = D_80105BB8[i + base];
+            key = Ending_texture_node_keys[i + base];
             fx->f1C = func_8003AC24(key);
             if (r->f06 & 0x20) {
                 fx->f06 |= 0x20;
@@ -614,12 +614,12 @@ void Stg_texture_cycle_pair4(StgRec *r) {
     Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)hdr[2]), 0, (s32 *)uv);
 }
 
-extern u8 D_80105BE0[][2];
-extern u8 D_80105BE1[][2];
+extern u8 Ending_texture_frame_cells[][2];
+extern u8 Ending_texture_pair4_durations[][2];
 
 /* The Stg_texture_sequence_pair4 family (pair 4, a 14-frame U sequence on the copied row; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st02, st17.
  * Ending_texture_kind_handlers slot 1 uses the fourteen-frame
- * D_80105BE0/BE1 cell/tick sequence to update four even bytes of table row 0,
+ * Ending_texture_frame_cells/BE1 cell/tick sequence to update four even bytes of table row 0,
  * node sublist 0, pair 4, through Stage_node_pair_read/Table_copy_row8/Table_set_row8. */
 void Stg_texture_sequence_pair4(StgRec *rec) {
     u8 uv[8];
@@ -629,14 +629,14 @@ void Stg_texture_sequence_pair4(StgRec *rec) {
     Stage_node_pair_read(hdr, rec->f1C, 0, 4);
     Table_copy_row8(uv, hdr[2], 0);
     rec->f0C++;
-    if ((s8)rec->f0C == D_80105BE1[rec->f0D][0]) {
+    if ((s8)rec->f0C == Ending_texture_pair4_durations[rec->f0D][0]) {
         rec->f0D++;
         rec->f0C = 0;
         if (rec->f0D == 0xE) {
             rec->f0D = 0;
         }
     }
-    cell_base = D_80105BE0[rec->f0D][0] * 0x30;
+    cell_base = Ending_texture_frame_cells[rec->f0D][0] * 0x30;
     uv[0] = cell_base + 1;
     uv[2] = cell_base + 0x2E;
     uv[4] = cell_base + 1;
@@ -644,11 +644,11 @@ void Stg_texture_sequence_pair4(StgRec *rec) {
     Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)hdr[2]), 0, (s32 *)uv);
 }
 
-extern u8 D_80105BFD[][2];
+extern u8 Ending_texture_pair5_durations[][2];
 
 /* The Stg_texture_sequence_pair5 family (pair 5, a 5-frame sequence; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st02, st17.
- * Ending_texture_kind_handlers slot 2 uses D_80105BFD
- * durations and D_80105BE0 cells for a five-frame update of four even bytes in row 0,
+ * Ending_texture_kind_handlers slot 2 uses Ending_texture_pair5_durations
+ * durations and Ending_texture_frame_cells cells for a five-frame update of four even bytes in row 0,
  * node sublist 0, pair 5, through Stage_node_pair_read/Table_copy_row8/Table_set_row8. */
 void Stg_texture_sequence_pair5(StgRec *rec) {
     u8 uv[8];
@@ -658,14 +658,14 @@ void Stg_texture_sequence_pair5(StgRec *rec) {
     Stage_node_pair_read(hdr, rec->f1C, 0, 5);
     Table_copy_row8(uv, hdr[2], 0);
     rec->f0C++;
-    if (rec->f0C == D_80105BFD[rec->f0D][0]) {
+    if (rec->f0C == Ending_texture_pair5_durations[rec->f0D][0]) {
         rec->f0D++;
         rec->f0C = 0;
         if (rec->f0D == 5) {
             rec->f0D = 0;
         }
     }
-    cell_base = D_80105BE0[rec->f0D][0] * 0x30;
+    cell_base = Ending_texture_frame_cells[rec->f0D][0] * 0x30;
     uv[0] = cell_base + 0x2E;
     uv[2] = cell_base + 0x2E;
     uv[4] = cell_base + 1;
@@ -673,10 +673,10 @@ void Stg_texture_sequence_pair5(StgRec *rec) {
     Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)hdr[2]), 0, (s32 *)uv);
 }
 
-extern u8 D_80105C09[];
+extern u8 Ending_texture_pair6_durations[];
 /* The Stg_texture_sequence_pair6 family (pair 6, a 9-frame sequence; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st02, st17.
- * Ending_texture_kind_handlers slot 3 uses D_80105C09
- * durations and D_80105BE0 cells for a nine-frame update of four even bytes in row 0,
+ * Ending_texture_kind_handlers slot 3 uses Ending_texture_pair6_durations
+ * durations and Ending_texture_frame_cells cells for a nine-frame update of four even bytes in row 0,
  * node sublist 0, pair 6, through Stage_node_pair_read/Table_copy_row8/Table_set_row8. */
 void Stg_texture_sequence_pair6(StgRec *r) {
     u8 uv[8];
@@ -688,14 +688,14 @@ void Stg_texture_sequence_pair6(StgRec *r) {
     Table_copy_row8(uv, hdr[2], 0);
     count = r->f0C + 1;
     r->f0C = count;
-    if ((s8)count == D_80105C09[r->f0D * 2]) {
+    if ((s8)count == Ending_texture_pair6_durations[r->f0D * 2]) {
         r->f0D = r->f0D + 1;
         r->f0C = 0;
         if (r->f0D == 9) {
             r->f0D = 0;
         }
     }
-    cell_base = D_80105BE0[r->f0D][0] * 0x30;
+    cell_base = Ending_texture_frame_cells[r->f0D][0] * 0x30;
     uv[0] = cell_base;
     uv[2] = cell_base + 0x2F;
     uv[4] = cell_base;
@@ -703,11 +703,11 @@ void Stg_texture_sequence_pair6(StgRec *r) {
     Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)hdr[2]), 0, (s32 *)uv);
 }
 
-extern u8 D_80105C1D[];
-extern u8 D_80105C1C[];
+extern u8 Ending_texture_pair7_durations[];
+extern u8 Ending_texture_pair7_cells[];
 /* The Stg_texture_sequence_pair7 family (pair 7, a 12-frame sequence that changes rows 0 and 1; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st02, st17.
  * Ending_texture_kind_handlers slot 4 steps twelve frames
- * from D_80105C1C/1D on a six-column sheet, updating coordinate bytes in rows 0 and 1,
+ * from Ending_texture_pair7_cells/1D on a six-column sheet, updating coordinate bytes in rows 0 and 1,
  * node sublist 0, pair 7, through Stage_node_pair_read/Table_copy_row8/Table_set_row8. */
 void Stg_texture_sequence_pair7(StgRec *r) {
     s32 hdr[4];
@@ -718,15 +718,15 @@ void Stg_texture_sequence_pair7(StgRec *r) {
 
     count = (u8)r->f0C + 1;
     r->f0C = count;
-    if ((s8)count == D_80105C1D[r->f0D * 2]) {
+    if ((s8)count == Ending_texture_pair7_durations[r->f0D * 2]) {
         r->f0D = r->f0D + 1;
         r->f0C = 0;
         if (r->f0D == 0xC) {
             r->f0D = 0;
         }
     }
-    cell_u = (D_80105C1C[r->f0D * 2] % 6) * 0x28;
-    cell_v = (D_80105C1C[r->f0D * 2] / 6) * 0x28;
+    cell_u = (Ending_texture_pair7_cells[r->f0D * 2] % 6) * 0x28;
+    cell_v = (Ending_texture_pair7_cells[r->f0D * 2] / 6) * 0x28;
     Stage_node_pair_read(hdr, r->f1C, 0, 7);
     Table_copy_row8(uv, hdr[2], 0);
     uv[0] = cell_u + 0x23;
