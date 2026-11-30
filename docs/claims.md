@@ -245,6 +245,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | swfix | m7-fnlstage11 r1 (mml-m7-fnlstage11-r1): `docs/claims.md` (own rows), `docs/hard/hard-m7-fnlstage11.md` | LIVE: stage retry log |
 | swfix | m7-fnlstage11 r1 (mml-m7-fnlstage11-r1): `docs/hard/hard-m7-fnlstage11-variants.md` | LIVE: measured C appendix |
 | swfix | m7-fnlstage11 r1 (mml-m7-fnlstage11-r1): `src/ovl/st19/text.c` (P146 only) | LIVE: point-effect promotion |
+| swfix | m7-fnlstage11 r1 (mml-m7-fnlstage11-r1): `src/pc/functest/st19_St19_step_point_fx_then_flag.c` | LIVE: retained P146 fixture tier comment |
 
 ## Coordination point: `game_80037534.c`
 
