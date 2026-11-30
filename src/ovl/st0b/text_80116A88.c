@@ -374,7 +374,7 @@ extern u32 D_8011BE6C[];
 void St0b_dispatch_single_emitter(StgRec *arg0);
 extern u32 D_8011BE94[];
 void St0b_dispatch_phased_sprite_fx(ObjHdr *arg0);
-extern u32 D_8011C164[];
+extern u32 Stg_anim_handlers[];
 void Stg_anim_run(ObjHdr *arg0);
 s32 Stg_anim_advance(StgAnim *a);
 void Stg_anim_palette_step(StgAnim *);
