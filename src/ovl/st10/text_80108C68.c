@@ -182,7 +182,7 @@ s32 func_8004B414(u8 *);
  * f0D * 4, else it steers by the heading step f66 and counts the countdown down, at 0 it draws a short new one (1..32) and goes to 2; 2 waits for the animation to
  * end (fA7 < 0), stops it and goes to 3, which counts the countdown down to 0 and returns to 0; 10 turns toward sub->target and goes to 11 when the turn is done; 11 and 15
  * keep walking while the countdown runs; 20 turns toward the heading sub->heading and goes to 1.
- * Slot 1 of the walking object's two-entry handler table D_80114708. */
+ * Slot 1 of the walking object's two-entry handler table Stg_walker_handlers. */
 void Stg_walker_step(StgRec *obj) {
     StgSteerSub *sub = (StgSteerSub *)((u8 *)obj + 0x348); /* PS1-layout */
     s32 turn;
@@ -1280,16 +1280,16 @@ void Stg_emit_yass_timed_effect(StgRec *actor) {
     }
 }
 
-extern u32 D_801148E0[];
+extern u32 Stg_aimed_shot_handlers[];
 
 void Hit_queue_target(u8 *rec);
 
 /* Per-frame step of a stage record: runs its state handler by f08, then Hit_queue_target queues it (flag byte mask 3) and clears +0x7C.
- * Calls D_801148E0[f08](r), then Hit_queue_target(r). */
+ * Calls Stg_aimed_shot_handlers[f08](r), then Hit_queue_target(r). */
 void Stg_dispatch_and_queue_contact(ObjHdr *obj) {
     StgRec *r = (StgRec *)obj;
 
-    PS1_FN(StgFn, D_801148E0[r->f08])(r);
+    PS1_FN(StgFn, Stg_aimed_shot_handlers[r->f08])(r);
     Hit_queue_target((u8 *)r);
 }
 

@@ -264,3 +264,5 @@ St10_idle_yass_area_entry = 0x80100838; // type:func
 St10_idle_yass_area_entry_b = 0x8010093C; // type:func
 Stg_npc_rise_away_handlers = 0x80114684;
 Stg_leash_obj_handlers = 0x801146E8;
+Stg_walker_handlers = 0x80114708;
+Stg_aimed_shot_handlers = 0x801148E0;

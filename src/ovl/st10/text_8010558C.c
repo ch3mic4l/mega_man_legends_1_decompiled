@@ -1901,10 +1901,10 @@ void Stg_leash_obj_pick_wander(StgRec *obj) {
     obj->f66 = (rand() & 0xF) - 8;
 }
 
-extern u32 D_80114708[];
+extern u32 Stg_walker_handlers[];
 
-/* Copies pos, fix, rot into pos2, fix2, rot2; fAD = fAC; calls D_80114708[f08](obj). Then f0B nonzero gives func_80032488(obj), otherwise f0B++. When f00 has mask 2: func_8002C8CC(obj, 0x30, 0x200, 0). When f08 is not 7: func_80051B68(obj, 2, -1, 0). When f08 is 1: the position at 0x35C = pos and the halfword at 0x35E -= 0x1E. Last, always, the word at 0x354 = 0.
- * The walker's per-frame wrapper (the one entry of its kind table): runs its eight-entry state table D_80114708 (slot 0 Stg_walker_init, slot 1 Stg_walker_step, slot 4 Stg_intro_step). */
+/* Copies pos, fix, rot into pos2, fix2, rot2; fAD = fAC; calls Stg_walker_handlers[f08](obj). Then f0B nonzero gives func_80032488(obj), otherwise f0B++. When f00 has mask 2: func_8002C8CC(obj, 0x30, 0x200, 0). When f08 is not 7: func_80051B68(obj, 2, -1, 0). When f08 is 1: the position at 0x35C = pos and the halfword at 0x35E -= 0x1E. Last, always, the word at 0x354 = 0.
+ * The walker's per-frame wrapper (the one entry of its kind table): runs its eight-entry state table Stg_walker_handlers (slot 0 Stg_walker_init, slot 1 Stg_walker_step, slot 4 Stg_intro_step). */
 void Stg_walker_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     StgSubTail *sub;
@@ -1913,7 +1913,7 @@ void Stg_walker_run(ObjHdr *h) {
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     obj->fAD = obj->fAC;
-    PS1_FN(StgFn, D_80114708[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_walker_handlers[obj->f08])(obj);
     sub = (StgSubTail *)((u8 *)obj + 0x348); /* PS1-layout */
     if (obj->f0B != 0) {
         func_80032488(obj);
@@ -1948,7 +1948,7 @@ extern u8 D_80114734[];
 extern u16 D_80114740[];
 /* Resets a stage object of kind f03 (0/other, 1, 2): clears motion and state, sets the shade D_80114740[f0E], puts it on the floor,
  * sets the handler rows D_80114728 / D_80114734, then starts animation 1/3/2 and state 1/3/7 by kind.
- * Slot 0 of the walking object's two-entry handler table D_80114708. */
+ * Slot 0 of the walking object's two-entry handler table Stg_walker_handlers. */
 void Stg_walker_init(StgRec *obj) {
     St10Init348 *sub;
     s32 floor_y;
