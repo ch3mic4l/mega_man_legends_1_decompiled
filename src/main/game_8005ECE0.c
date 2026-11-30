@@ -884,14 +884,14 @@ s32 Start_down_menu_step(u32 *state_word) {
     case 2:
         flags = D_80098A58;
         if (flags & 0x40000000) {
-            u32 ans = flags & 0xFF;
+            u32 ans = flags & 0xFF; /* Answer byte. Without the mask: 29 differing lines, 1256 -> 1252 B. */
             switch (ans) {
             case 0:
                 Sound_queue_command(0x82, 1, 0);
                 ST(1)++;
                 break;
             case 1: {
-                s32 slot = (s8)pl->f172;
+                s32 slot = (s8)pl->f172; /* Signed slot. Without the cast: 1 differing line. */
 
                 if (slot == 0) {
                     func_8005382C(0, START_TEXT, 0x61);
@@ -926,7 +926,7 @@ s32 Start_down_menu_step(u32 *state_word) {
     case 3:
         {
             s32 choice = D_80098B2D;
-            u16 pos = choice;
+            u16 pos = choice; /* Register copy of the unsigned choice byte. As u32 or s32: 27 differing lines, 1256 -> 1252 B. */
 
             ST(4) = choice;
             ST(5) = pos;
