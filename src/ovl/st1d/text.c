@@ -1352,7 +1352,7 @@ typedef struct {
 } St1dFxGrp;
 PS1_LAYOUT(St1dFxGrp, 0x54);
 
-void func_8005D6E8(StgRec *);
+void Hud_row_remove_object(StgRec *);
 extern s16 D_80098A72;
 
 /* PS1-layout: 10-byte rows of Subcity_linked_actor_effect_point_offsets (8 of them, picked by the low three bits of the flag at +0x432): a vector index, a byte and the 8-byte position the effect starts at. */
@@ -1365,7 +1365,7 @@ PS1_LAYOUT(St1dFxRow, 0x0A);
 extern St1dFxRow Subcity_linked_actor_effect_point_offsets[8];
 
 /* State 0 counts the +0x42C timer down and every 4th frame spawns fx kind 5 at point f180[Subcity_linked_actor_effect_point_offsets[+0x432 & 7].idx] plus the row
- * offset. Then func_8005D6E8, a screen-fade request Fade_start_task(0xE), a wait for the fade timer D_80098A72 and mask 0x02 of f00
+ * offset. Then Hud_row_remove_object, a screen-fade request Fade_start_task(0xE), a wait for the fade timer D_80098A72 and mask 0x02 of f00
  * cleared, fade request 6, a second wait and f08 = 2. Entry 2 of Subcity_damage_phase_handlers. */
 #ifdef NON_MATCHING
 void St1d_step_burst_then_fade(StgRec *rec) {
@@ -1400,7 +1400,7 @@ void St1d_step_burst_then_fade(StgRec *rec) {
         sub->f4C = (u16)sub->f4C - 1;
         break;
     case 1:
-        func_8005D6E8(rec);
+        Hud_row_remove_object(rec);
         Fade_start_task(0xE);
         rec->state = rec->state + 1;
         break;

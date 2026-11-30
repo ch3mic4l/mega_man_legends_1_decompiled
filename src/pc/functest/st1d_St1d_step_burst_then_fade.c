@@ -7,7 +7,7 @@
  *       fx = func_80031618() (the pool allocator: a double here); when fx != NULL: fx[0] = 5, fx[2] = 0x80, fx[3] = 0x40, fx[0xD] = g[0x52] & 3, and the halfwords
  *       fx+0x38 / 0x3A / 0x3C = (halfword h + s * 8 + 0x180 / 0x182 / 0x184) + (halfword g+0x38 / 0x3A / 0x3C, the copied bytes);
  *     always, last, on every path of state 0: g[0x4C] = (u16)g[0x4C] - 1 (a halfword store);
- *   - state 1: func_8005D6E8(h) (the effect-set starter: a double), then Fade_start_task(0xE) (a double), then h[0x0A] += 1 (after the calls);
+ *   - state 1: Hud_row_remove_object(h) (the effect-set starter: a double), then Fade_start_task(0xE) (a double), then h[0x0A] += 1 (after the calls);
  *   - state 2: when the signed halfword D_80098A72 == 0: h[0x00] &= 0xFD, then h[0x0A] += 1;
  *   - state 3: Fade_start_task(6), then h[0x0A] += 1 (after the call);
  *   - state 4: when D_80098A72 == 0: h[0x08] = 2.

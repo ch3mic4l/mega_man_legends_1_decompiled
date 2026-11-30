@@ -3652,10 +3652,10 @@ void St19_eight_point_state_01_wait_fA6_bit_0(StgRec *r) {
     }
 }
 
-void func_8005D6E8(u8 *);
+void Hud_row_remove_object(u8 *);
 
 /* When fA7 is not -1: f44 = 0x6C if mask 0x02 of fA6, then Position_add_rotated_offset(&+0x14, &+0x1C, (f56 +
- * 0x800) & 0xFFF, f44, 0, 0) and return; otherwise (fA7 == -1) f09 += 1, func_8005D6E8(rec) and
+ * 0x800) & 0xFFF, f44, 0, 0) and return; otherwise (fA7 == -1) f09 += 1, Hud_row_remove_object(rec) and
  * f35E = 0x78. */
 void St19_step_move_reverse_heading(StgRec *r) {
     if (r->fA7 != -1) {
@@ -3667,7 +3667,7 @@ void St19_step_move_reverse_heading(StgRec *r) {
         return;
     }
     r->f09 = r->f09 + 1;
-    func_8005D6E8((u8 *)r);
+    Hud_row_remove_object((u8 *)r);
     r->f35E = 0x78;
 }
 

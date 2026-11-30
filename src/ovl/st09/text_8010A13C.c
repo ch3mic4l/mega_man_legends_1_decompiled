@@ -3350,7 +3350,7 @@ void Stg_two_child_actor_init(StgRec *obj) {
     obj->f15E = 0x4210;
 }
 
-void func_8005D6E8(u8 *);
+void Hud_row_remove_object(u8 *);
 s32 Stg_take_hit_mark_children(StgRec *);
 
 void func_8001DA8C(u32 n);
@@ -3372,7 +3372,7 @@ PS1_LAYOUT(StgFlagTab, 0x40);
 
 /* Mode 1 step of the two-child actor (the HUD-row mode its init picks when f03 is nonzero): the same contact, hit and
  * f09 handler calls as Stg_two_child_actor_step; on the done flag a dead actor goes to f09 0 (in the opening ruin once:
- * scene flag 0x606 and func_8005D6E8), a live one follows its own f09 order. Also in st00. */
+ * scene flag 0x606 and Hud_row_remove_object), a live one follows its own f09 order. Also in st00. */
 void Stg_two_child_actor_step_hud(StgRec *r) {
     StgFlagTab *flags_tab = (StgFlagTab *)((u8 *)r + 0x4E0); /* PS1-layout */
     s32 flags;
@@ -3394,7 +3394,7 @@ void Stg_two_child_actor_step_hud(StgRec *r) {
                 if (!(flags & 0x40)) {
                     flags_tab->f00 = flags | 0x40;
                     func_8001DA8C(0x606);
-                    func_8005D6E8((u8 *)r);
+                    Hud_row_remove_object((u8 *)r);
                 }
             }
         } else {

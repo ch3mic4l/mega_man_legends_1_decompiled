@@ -9447,14 +9447,14 @@ found:
     D_800BBD78[0].row[i + 2].obj = PS1_A(obj);
 }
 
-/* Hud_row_remove_object (proposed). Finds the first active HUD row for the supplied object in slots 2..4.
+/* Finds the first active HUD row for the supplied object in slots 2..4.
  * Decrements its count and clears its 32-byte payload, keeping the object word. */
 /* The asm keeps the row offset (initially 0x48) and the count of examined rows
  * in separate registers; stop after three rows. The found label preserves its
  * out-of-loop clear. The seven registered ps1-split word clears (2026-11-19) and one
  * PS1_SET_HALF_PAIR (2026-11-08) preserve PS1 word widths and write declared fields on PC. */
 /* FAKEMATCH(ps1-split, edited body): seven registered ps1-split word clears (2026-11-19) and one PS1_SET_HALF_PAIR (2026-11-08); hand-written access-width casts refused 2026-11-19. */
-void func_8005D6E8(void *object) {
+void Hud_row_remove_object(void *object) {
     s32 row_index;
     u32 scanned;
     for (row_index = 2, scanned = 0; scanned < 3; row_index++, scanned++) {

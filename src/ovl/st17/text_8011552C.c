@@ -116,7 +116,7 @@ void Cd_enqueue_2(s32, s32, s32);
 void Sound_queue_command(u16 arg0, s32 arg1, s32 arg2);
 void func_8001DA8C(u32);
 void func_80053AA4(s32);
-void func_8005D6E8(void *);
+void Hud_row_remove_object(void *);
 void Hud_row5_clear(void);
 s32 func_80042238(u8 *);
 void Fade_start_task(u32);
@@ -284,7 +284,7 @@ void St17_step_air_battle_606(StgFx *header) {
             Cd_enqueue_2(0, 1, 0);
         }
         Hud_row5_clear();
-        func_8005D6E8(PS1_P(void, D_80122B50));
+        Hud_row_remove_object(PS1_P(void, D_80122B50));
         player->f76 = 0;
         player->f00 &= 0xFE;
         func_8001DA8C(0x606);
@@ -349,7 +349,7 @@ void St17_step_air_battle_607(StgFx *header) {
             Cd_enqueue_2(0, 1, 0);
         }
         Hud_row5_clear();
-        func_8005D6E8(PS1_P(void, D_80122B50));
+        Hud_row_remove_object(PS1_P(void, D_80122B50));
         player->f76 = 0;
         player->f00 &= 0xFE;
         func_8001DA8C(0x607);

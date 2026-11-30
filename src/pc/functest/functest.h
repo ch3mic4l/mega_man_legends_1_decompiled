@@ -44,7 +44,7 @@ void functest_Cpu_break_1_6(void);
 void functest_Actor_get_id_class(void);
 void functest_Actor_get_id_class_b(void);
 void functest_Moji_cmd_call_selected(void);
-void functest_func_8005D6E8(void);
+void functest_Hud_row_remove_object(void);
 void functest_Start_pair_digits_draw(void);
 void functest_Camera_reset_behind_player(void);
 void functest_Moji_format_clear_time(void);

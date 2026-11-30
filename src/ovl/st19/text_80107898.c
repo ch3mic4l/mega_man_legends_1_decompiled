@@ -211,7 +211,7 @@ void St19_back_to_choose_direction_when_fA7_minus_1(StgRec *arg0);
 s32 func_8001A050(s32, StgPos *);
 void St19_start_clip_06_with_sound_1B4(StgRec *arg0);
 void St19_eight_point_state_01_wait_fA6_bit_0(StgRec *arg0);
-void func_8005D6E8(u8 *);
+void Hud_row_remove_object(u8 *);
 void St19_step_move_reverse_heading(StgRec *arg0);
 void St19_step_eight_point_actor_state_04_idle(StgRec *arg0);
 extern u32 St19_kind_41_scene_actor_phases[];

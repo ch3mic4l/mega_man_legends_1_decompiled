@@ -361,7 +361,7 @@ static const struct {
     {"Actor_get_id_class", functest_Actor_get_id_class},
     {"Actor_get_id_class_b", functest_Actor_get_id_class_b},
     {"Moji_cmd_call_selected", functest_Moji_cmd_call_selected},
-    {"func_8005D6E8", functest_func_8005D6E8},
+    {"Hud_row_remove_object", functest_Hud_row_remove_object},
     {"Start_pair_digits_draw", functest_Start_pair_digits_draw},
     {"Camera_reset_behind_player", functest_Camera_reset_behind_player},
     {"Moji_format_clear_time", functest_Moji_format_clear_time},
