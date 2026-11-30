@@ -30,7 +30,7 @@
 #include "distbyte.h"
 #include "bearing.h"
 #include "stage_id.h"
-extern u32 Stg_anim_handlers[], D_8011CA48[], St00_attachment_transform_mode_handlers[], St00_vertical_jitter_state_handlers[], St00_vertical_jitter_mode_handlers[], St00_matrix_motion_mode_handlers[], St00_z_motion_mode_handlers[], St00_fall_land_mode_handlers[], D_8011CAA0[], St00_texture_scroll_mode_handlers[], St00_attachment_subtype_handlers[], St00_anim_script_switch_handlers[], D_8011C48C[];
+extern u32 St00_anim_handlers[], D_8011CA48[], St00_attachment_transform_mode_handlers[], St00_vertical_jitter_state_handlers[], St00_vertical_jitter_mode_handlers[], St00_matrix_motion_mode_handlers[], St00_z_motion_mode_handlers[], St00_fall_land_mode_handlers[], D_8011CAA0[], St00_texture_scroll_mode_handlers[], St00_attachment_subtype_handlers[], St00_anim_script_switch_handlers[], D_8011C48C[];
 extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresses */
 void Stg_dispatch_subtype(StgRec *);
 void St00_spawn_effect_random_x(StgRec *);
@@ -38,7 +38,7 @@ void St00_init_object_unit_scale(StgRec *);
 extern u16 D_8011CDA8[];
 extern u32 D_8011CDC0[], D_8011CDC4[];
 extern u8 D_8011CDCC[], D_8011CDCD[], D_8011CDCE[], D_8011CDCF[];
-extern u32 St00_spin_matrix_state_handlers[], St00_pulse_fx_child_handlers[], St00_pulse_fx_source_handlers[], Stg_jittered_sprite_child_handlers[], Stg_jittered_sprite_source_handlers[], D_8011C2E0[], D_8011C2A8[], St00_published_scene_actor_mode_handlers[], D_8011C47C[];
+extern u32 St00_spin_matrix_state_handlers[], St00_pulse_fx_child_handlers[], St00_pulse_fx_source_handlers[], St00_jittered_sprite_child_handlers[], St00_jittered_sprite_source_handlers[], D_8011C2E0[], D_8011C2A8[], St00_published_scene_actor_mode_handlers[], D_8011C47C[];
 extern volatile u32 D_80122468; /* a stored address (u32 slot) */
 extern u16 D_8012246C;
 extern volatile u32 D_80122460; /* stored address (u32 slot) */
@@ -167,8 +167,8 @@ void St00_step_cue_callback_with_scroll_sway(TitleCtl *c);
 void St00_step_scene_01(TitleCtl *c);
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(P8, 8);
-extern u32 Stg_actor_frame_handlers[];
-/* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of Stg_kind_actor_step with the state handler row Stg_actor_frame_handlers): remembers
+extern u32 St00_actor_frame_handlers[];
+/* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of Stg_kind_actor_step with the state handler row St00_actor_frame_handlers): remembers
  * the animation (byte +0xAC into +0xAD), copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour word 0x4210 and a random halfword at
  * +0x32A, runs the handler, restarts the animation (func_800322A8) if it changed it or else steps it (func_80032488), runs func_8002C8CC with 0x30 and
  * 0x200 with record flag bit 2 and, with record flag bit 1 and group flag 4, copies the 8 bytes at +0x180 to +0x334 and starts the effect func_800341BC
@@ -184,11 +184,11 @@ void Chase_init(u8 *, u8, u32);
  * descriptor byte +8 * 16 * ((+0xF & 0x7F) + 1), the state handler row D_8011BED4. With flag bit 6 of +3: state row 1, 8, y += 0x20 and animation 0xC; else on the
  * ground (func_80048E6C into y), animation 0. */
 void Stg_actor_setup(StgRec *rec);
-extern u32 Stg_actor_mode_handlers[];
+extern u32 St00_actor_mode_handlers[];
 s32 func_8003648C(void *, u8 *);
 void Stage_pickup_drop_row(void *, void *, s32);
 s32 Stg_turn_pick_weighted(StgRec *);
-/* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of Stg_kind_actor_update with the state handler row Stg_actor_mode_handlers): group flag 4
+/* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of Stg_kind_actor_update with the state handler row St00_actor_mode_handlers): group flag 4
  * of +0x10 follows func_8003648C on the group's +0x24 unless record flag bit 5 of +3; group flag bit 1 runs Stg_actor_take_hit; the handler runs; group flag bit 0 (state
  * done) picks the next state (1: from +0xE; 6: 5 below +0x6E < 0x33, else 9 with group flag 0x10, else Stg_turn_pick_weighted; any other: 9 or Stg_turn_pick_weighted), clears +0xA, flag
  * bit 6 of +3 and the group flag. Counts the group halfwords +0x34, +0x36, +0xA down; with group flag 0x40 counts +0x38 down and on underflow starts an effect record
@@ -237,12 +237,12 @@ extern StgPos D_8011BF08;
  * flag +0x22 bit 0 is clear) into +0x44, the animation becomes 7 or 8 by which side the angle lies and +0x56 the angle (or its opposite), +0xA and +0x332 clear.
  * Without group flag 8 the counter is only tested for the sound (0xA0, or 0xA2 unless the animation is 5). Then +0x15E = 0x7FFF and record flag bit 6 of +3 clears. */
 s32 Stg_actor_take_hit(StgRec *rec);
-extern u32 Stg_kind_actor_handlers[];
-/* The same wrapper as St00_matrix_actor_frame_update for the actor slots whose record has no matrix (state handler row Stg_kind_actor_handlers): after the handler, func_8002C8CC
+extern u32 St00_kind_actor_handlers[];
+/* The same wrapper as St00_matrix_actor_frame_update for the actor slots whose record has no matrix (state handler row St00_kind_actor_handlers): after the handler, func_8002C8CC
  * runs only with flag bit 2 of the record, and the effect func_800341BC (0x30, no last argument) only with record flag bit 1 and group flag 4. */
 void Stg_kind_actor_step(ObjHdr *h);
 void Stg_kind_actor_init(StgRec *actor);
-extern u32 Stg_kind_actor_mode_handlers[];
+extern u32 St00_kind_actor_mode_handlers[];
 void Stage_pickup_drop_first(void *, void *);
 void Stg_kind_actor_update(StgRec *rec);
 void Stg_kind_actor_release(StgRec *rec);
@@ -410,12 +410,12 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", Stg_interactive_object
 #endif
 
 typedef void StgU8Fn(u8 *);
-extern u32 Stg_interactive_object_handlers[];
+extern u32 St00_interactive_object_handlers[];
 /* The same function as st09's Stg_interactive_object_run (identical asm: tools/families.py). */
 /* Updates f308 from the probe when active and dispatches the actor through
- * Stg_interactive_object_handlers. Advances animation if fAC matches the saved selection, then
+ * St00_interactive_object_handlers. Advances animation if fAC matches the saved selection, then
  * clears the status word at 0x320.
- * Slot 1 of the interactive object's two-entry table Stg_actor_slot_handlers (slot 0 Stg_interactive_object_state): its per-frame run through the five-entry f08 table. */
+ * Slot 1 of the interactive object's two-entry table St00_actor_slot_handlers (slot 0 Stg_interactive_object_state): its per-frame run through the five-entry f08 table. */
 void Stg_interactive_object_run(StgRec *rec) {
     u8 *sub;
     s32 flags;
@@ -432,7 +432,7 @@ void Stg_interactive_object_run(StgRec *rec) {
         }
         rec->f308 = flags;
     }
-    PS1_FN(StgU8Fn, Stg_interactive_object_handlers[rec->f08])((u8 *)rec);
+    PS1_FN(StgU8Fn, St00_interactive_object_handlers[rec->f08])((u8 *)rec);
     if (rec->f08 == 0) {
         func_80051B68((u8 *)rec, 1, -1, 0x01000000);
     } else {
@@ -450,7 +450,7 @@ extern u32 D_8008CE74;
  * record and Stg_interactive_object_facing_test answers nonzero in its low byte (else clears f184); 3 starts text slot 4, animation 1 and sound 0x103, then 4 clears
  * f184 and sets the countdown to 1; 5 counts it down and at 0 sets f08 = 1, f09 = 0, the countdown 0x2D and f30C/f30E = 2/0x48C. Family
  * F164: st00 Stg_interactive_object_talk, st09 Stg_interactive_object_talk, st0e Stg_interactive_object_talk, st13 Stg_interactive_object_talk, st14 Stg_interactive_object_talk, st1a Stg_interactive_object_talk, st1d Stg_interactive_object_talk.
- * Slot 0 of the interactive object's f08 table Stg_interactive_object_handlers: waits to be the player's selection, then shows text slot 4. */
+ * Slot 0 of the interactive object's f08 table St00_interactive_object_handlers: waits to be the player's selection, then shows text slot 4. */
 void Stg_interactive_object_talk(u8 *obj) {
     StgRec *rec = (StgRec *)obj; /* the table passes the record as u8 * */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -501,7 +501,7 @@ void Stg_interactive_object_take_damage(StgRec *);
 /* The same function as st09's Stg_interactive_object_countdown (identical asm: tools/families.py). */
 /* Ticks the linked countdown and advances the actor state when it expires.
  * Calls Stg_interactive_object_take_damage to process damage.
- * Slot 1 of the interactive object's f08 table Stg_interactive_object_handlers: ticks its countdown and steps on when it runs out; damage through Stg_interactive_object_take_damage. */
+ * Slot 1 of the interactive object's f08 table St00_interactive_object_handlers: ticks its countdown and steps on when it runs out; damage through Stg_interactive_object_take_damage. */
 void Stg_interactive_object_countdown(u8 *obj) {
     StgRec *rec = (StgRec *)obj; /* PS1-layout: the table is called with u8 * */
     /* u8 kept: widening `step` to s32/u32 gives 5 differing lines (112 -> 104 B) (formlint) */
@@ -528,7 +528,7 @@ s32 Stg_interactive_object_spawn_ahead(StgRec *);
 /* The same function as st09's Stg_interactive_object_spawn_three (identical asm: tools/families.py). */
 /* Waits for mask 0x01 of f308 before running the timed animation sequence.
  * Calls Stg_interactive_object_take_damage to process damage.
- * Slot 3 of the interactive object's five-entry f08 table Stg_interactive_object_handlers (slot 0 Stg_interactive_object_talk, slot 1 Stg_interactive_object_countdown): once group flag 1 of +0x308 is set it tries a spawn (Stg_interactive_object_spawn_ahead) on each update until one succeeds (a failed allocation is retried on a later update); each success starts a four-update countdown in state before the next attempt, and after the third spawn's countdown it goes back to slot 1 with state 0x1E. */
+ * Slot 3 of the interactive object's five-entry f08 table St00_interactive_object_handlers (slot 0 Stg_interactive_object_talk, slot 1 Stg_interactive_object_countdown): once group flag 1 of +0x308 is set it tries a spawn (Stg_interactive_object_spawn_ahead) on each update until one succeeds (a failed allocation is retried on a later update); each success starts a four-update countdown in state before the next attempt, and after the third spawn's countdown it goes back to slot 1 with state 0x1E. */
 void Stg_interactive_object_spawn_three(u8 *h) {
     StgRec *rec = (StgRec *)h; /* the table passes the record as u8 * */
     u16 *pad;
@@ -569,7 +569,7 @@ void Stg_interactive_object_spawn_three(u8 *h) {
 /* The same function as st09's Stg_interactive_object_destroy (identical asm: tools/families.py). */
 /* Tries to allocate and initialize a kind 5 effect using the position at 0x310.
  * On success calls Stage_pickup_drop_first and releases the actor through func_80031824.
- * Slot 4 of the interactive object's f08 table Stg_interactive_object_handlers; Stg_interactive_object_take_damage selects it when f6E <= 0 after a hit. */
+ * Slot 4 of the interactive object's f08 table St00_interactive_object_handlers; Stg_interactive_object_take_damage selects it when f6E <= 0 after a hit. */
 void Stg_interactive_object_destroy(u8 *h) {
     StgRec *rec = (StgRec *)h; /* the table passes the record as u8 * */
     StgFx *fx = (StgFx *)func_80031618();
@@ -726,11 +726,11 @@ typedef struct {
     u32 f18;        /* 0x18 */
 } StgTabLink;
 PS1_LAYOUT(StgTabLink, 0x1C);
-extern u32 Stg_two_child_actor_handlers[];
+extern u32 St00_two_child_actor_handlers[];
 void Actor_anim_unpack_pose(u8 *arg0);
 void Actor_pose_build_yaw(u8 *arg0);
 /* Per-frame update of the two-child actor (kind table D_8011A4A8): copies pos, fix and rot to their second copies, sets f15E
- * to 0x4210, seeds the tail halfword +0x4E2 with rand() and runs the mode Stg_two_child_actor_handlers[f08]; then animates (func_800322A8 on an fAC
+ * to 0x4210, seeds the tail halfword +0x4E2 with rand() and runs the mode St00_two_child_actor_handlers[f08]; then animates (func_800322A8 on an fAC
  * change or func_80032488 with tail mask 0x10, else Actor_anim_unpack_pose and Actor_pose_build_yaw), calls func_8002C8CC on f00 mask 0x02,
  * func_800341BC at +0x4EC on f00 mask 0x01 with tail mask 0x08, and clears the link word +0x4F4. */
 void Stg_two_child_actor_update(ObjHdr *h) {
@@ -746,7 +746,7 @@ void Stg_two_child_actor_update(ObjHdr *h) {
     rec->f15E = 0x4210;
     tail = (StgTabLink *)((u8 *)rec + 0x4E0); /* PS1-layout: the sub-record and the words after it (0x4EC position, 0x4F4 flags/link) */
     tail->f02 = rand();
-    PS1_FN(StgFn, Stg_two_child_actor_handlers[rec->f08])(rec);
+    PS1_FN(StgFn, St00_two_child_actor_handlers[rec->f08])(rec);
     if (tail->f00 & 0x10) {
         anim = rec->fAC;
         if (rec->fAD != anim) {
@@ -866,7 +866,7 @@ void Stg_two_child_actor_init(StgRec *obj) {
 }
 
 s32 Stg_take_hit_mark_children(StgRec *);
-extern u32 Stg_two_child_actor_mode_handlers[];
+extern u32 St00_two_child_actor_mode_handlers[];
 void func_8005D6E8(u8 *);
 /* Mode 1 step of the two-child actor (the HUD-row mode its init picks when f03 is nonzero): the same contact, hit and
  * f09 handler calls as Stg_two_child_actor_step; on the done flag a dead actor goes to f09 0 (in the opening ruin once:
@@ -883,7 +883,7 @@ void Stg_two_child_actor_step_hud(StgRec *rec) {
     if (fl[0] & 2) {
         Stg_take_hit_mark_children(rec);
     }
-    PS1_FN(StgFn, Stg_two_child_actor_mode_handlers[rec->f09])(rec);
+    PS1_FN(StgFn, St00_two_child_actor_mode_handlers[rec->f09])(rec);
     if (fl[0] & 1) {
         if (rec->f6E <= 0) {
             rec->f09 = 0;
@@ -953,7 +953,7 @@ void Stg_two_child_actor_step(StgRec *rec) {
     if (t->f00 & 2) {
         Stg_take_hit_mark_children(rec);
     }
-    PS1_FN(StgFn, Stg_two_child_actor_mode_handlers[rec->f09])(rec); /* f09 is reread here, not cached in a local: a local changes 36 lines */
+    PS1_FN(StgFn, St00_two_child_actor_mode_handlers[rec->f09])(rec); /* f09 is reread here, not cached in a local: a local changes 36 lines */
     if (t->f00 & 1) {
         switch (rec->f09) {
         case 3:
@@ -2257,12 +2257,12 @@ s32 Stg_take_hit_mark_children(StgRec *rec) {
     return 1;
 }
 
-extern u32 Stg_actor4e0_frame_handlers[];
+extern u32 St00_actor4e0_frame_handlers[];
 void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 
 /* Per-frame step of the +0x4E0 actor (the one-slot ObjCall table D_8011A4AC; the twin of Stg_actor_frame_update, whose group is
  * at +0x328): saves fAC into fAD, snapshots pos/fix/rot, sets colour 0x4210 and a rand() halfword at +0x4E2, runs the state
- * handler Stg_actor4e0_frame_handlers[f08] (0 Stg_actor4e0_init, 1 Stg_actor4e0_step), restarts or steps the animation, then the common tail; with
+ * handler St00_actor4e0_frame_handlers[f08] (0 Stg_actor4e0_init, 1 Stg_actor4e0_step), restarts or steps the animation, then the common tail; with
  * f00 mask 0x01 and group flag 8 it queues a near object from +0x180, and it clears the word +0x4F4. Same family as st13's copy
  * (relocation-masked match). The group is the typed StgNear4E0 sub-record (D7 ruling 2026-10-26). */
 void Stg_actor4e0_frame_update(ObjHdr *hdr) {
@@ -2275,7 +2275,7 @@ void Stg_actor4e0_frame_update(ObjHdr *hdr) {
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     obj->f15E = 0x4210;
     ((StgNear4E0 *)((u8 *)obj + 0x4E0))->f02 = rand(); /* PS1-layout */
-    PS1_FN(StgFn, Stg_actor4e0_frame_handlers[obj->f08])(obj);
+    PS1_FN(StgFn, St00_actor4e0_frame_handlers[obj->f08])(obj);
     grp = (StgNear4E0 *)((u8 *)obj + 0x4E0); /* PS1-layout */
     if (obj->fAD != *(u8 *)&obj->fAC) {
         Actor_anim_select_no_yaw_pose((u8 *)obj, *(u8 *)&obj->fAC, 0);

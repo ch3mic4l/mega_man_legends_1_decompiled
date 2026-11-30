@@ -25,7 +25,7 @@
 #include "actorhelpers.h"
 #include "plwork.h"
 #include "stgreq_ids.h"
-extern u32 Stg_anim_handlers[], D_8011CA48[], St00_attachment_transform_mode_handlers[], St00_vertical_jitter_state_handlers[], St00_vertical_jitter_mode_handlers[], St00_matrix_motion_mode_handlers[], St00_z_motion_mode_handlers[], St00_fall_land_mode_handlers[], D_8011CAA0[], St00_texture_scroll_mode_handlers[], St00_attachment_subtype_handlers[], St00_anim_script_switch_handlers[], D_8011C48C[];
+extern u32 St00_anim_handlers[], D_8011CA48[], St00_attachment_transform_mode_handlers[], St00_vertical_jitter_state_handlers[], St00_vertical_jitter_mode_handlers[], St00_matrix_motion_mode_handlers[], St00_z_motion_mode_handlers[], St00_fall_land_mode_handlers[], D_8011CAA0[], St00_texture_scroll_mode_handlers[], St00_attachment_subtype_handlers[], St00_anim_script_switch_handlers[], D_8011C48C[];
 extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresses */
 void Stg_dispatch_subtype(StgRec *);
 void St00_spawn_effect_random_x(StgRec *);
@@ -33,7 +33,7 @@ void St00_init_object_unit_scale(StgRec *);
 extern u16 D_8011CDA8[];
 extern u32 D_8011CDC0[], D_8011CDC4[];
 extern u8 D_8011CDCC[], D_8011CDCD[], D_8011CDCE[], D_8011CDCF[];
-extern u32 St00_spin_matrix_state_handlers[], St00_pulse_fx_child_handlers[], St00_pulse_fx_source_handlers[], Stg_jittered_sprite_child_handlers[], Stg_jittered_sprite_source_handlers[], D_8011C2E0[], D_8011C2A8[], St00_published_scene_actor_mode_handlers[], D_8011C47C[];
+extern u32 St00_spin_matrix_state_handlers[], St00_pulse_fx_child_handlers[], St00_pulse_fx_source_handlers[], St00_jittered_sprite_child_handlers[], St00_jittered_sprite_source_handlers[], D_8011C2E0[], D_8011C2A8[], St00_published_scene_actor_mode_handlers[], D_8011C47C[];
 extern volatile u32 D_80122468; /* a stored address (u32 slot) */
 extern u16 D_8012246C;
 extern volatile u32 D_80122460; /* stored address (u32 slot) */
@@ -160,8 +160,8 @@ void St00_step_cue_callback_with_scroll_sway(TitleCtl *c);
 void St00_step_scene_01(TitleCtl *c);
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(P8, 8);
-extern u32 Stg_actor_frame_handlers[];
-/* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of Stg_kind_actor_step with the state handler row Stg_actor_frame_handlers): remembers
+extern u32 St00_actor_frame_handlers[];
+/* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of Stg_kind_actor_step with the state handler row St00_actor_frame_handlers): remembers
  * the animation (byte +0xAC into +0xAD), copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour word 0x4210 and a random halfword at
  * +0x32A, runs the handler, restarts the animation (func_800322A8) if it changed it or else steps it (func_80032488), runs func_8002C8CC with 0x30 and
  * 0x200 with record flag bit 2 and, with record flag bit 1 and group flag 4, copies the 8 bytes at +0x180 to +0x334 and starts the effect func_800341BC
@@ -177,11 +177,11 @@ void Chase_init(u8 *, u8, u32);
  * descriptor byte +8 * 16 * ((+0xF & 0x7F) + 1), the state handler row D_8011BED4. With flag bit 6 of +3: state row 1, 8, y += 0x20 and animation 0xC; else on the
  * ground (func_80048E6C into y), animation 0. */
 void Stg_actor_setup(StgRec *rec);
-extern u32 Stg_actor_mode_handlers[];
+extern u32 St00_actor_mode_handlers[];
 s32 func_8003648C(void *, u8 *);
 void Stage_pickup_drop_row(void *, void *, s32);
 s32 Stg_turn_pick_weighted(StgRec *);
-/* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of Stg_kind_actor_update with the state handler row Stg_actor_mode_handlers): group flag 4
+/* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of Stg_kind_actor_update with the state handler row St00_actor_mode_handlers): group flag 4
  * of +0x10 follows func_8003648C on the group's +0x24 unless record flag bit 5 of +3; group flag bit 1 runs Stg_actor_take_hit; the handler runs; group flag bit 0 (state
  * done) picks the next state (1: from +0xE; 6: 5 below +0x6E < 0x33, else 9 with group flag 0x10, else Stg_turn_pick_weighted; any other: 9 or Stg_turn_pick_weighted), clears +0xA, flag
  * bit 6 of +3 and the group flag. Counts the group halfwords +0x34, +0x36, +0xA down; with group flag 0x40 counts +0x38 down and on underflow starts an effect record
@@ -230,12 +230,12 @@ extern StgPos D_8011BF08;
  * flag +0x22 bit 0 is clear) into +0x44, the animation becomes 7 or 8 by which side the angle lies and +0x56 the angle (or its opposite), +0xA and +0x332 clear.
  * Without group flag 8 the counter is only tested for the sound (0xA0, or 0xA2 unless the animation is 5). Then +0x15E = 0x7FFF and record flag bit 6 of +3 clears. */
 s32 Stg_actor_take_hit(StgRec *rec);
-extern u32 Stg_kind_actor_handlers[];
-/* The same wrapper as St00_matrix_actor_frame_update for the actor slots whose record has no matrix (state handler row Stg_kind_actor_handlers): after the handler, func_8002C8CC
+extern u32 St00_kind_actor_handlers[];
+/* The same wrapper as St00_matrix_actor_frame_update for the actor slots whose record has no matrix (state handler row St00_kind_actor_handlers): after the handler, func_8002C8CC
  * runs only with flag bit 2 of the record, and the effect func_800341BC (0x30, no last argument) only with record flag bit 1 and group flag 4. */
 void Stg_kind_actor_step(ObjHdr *h);
 void Stg_kind_actor_init(StgRec *actor);
-extern u32 Stg_kind_actor_mode_handlers[];
+extern u32 St00_kind_actor_mode_handlers[];
 void Stage_pickup_drop_first(void *, void *);
 void Stg_kind_actor_update(StgRec *rec);
 void Stg_kind_actor_release(StgRec *rec);
@@ -339,9 +339,9 @@ void St00_step_scene_actor_and_publish_position(ObjHdr *h);
 void Stg_start_animation_0_a(StgRec *rec);
 void Stg_start_animation_13(StgRec *rec);
 void Stg_start_animation_0_b(StgRec *rec);
-extern u32 Stg_throwable_handlers[];
+extern u32 St00_throwable_handlers[];
 void Hit_queue_target(u8 *);
-/* An object handler (row of D_8011A5D4): runs the state handler (the row Stg_throwable_handlers by byte +8), steps the animation frame +0xF (0..5) unless flag 1 of byte +3 is set and, with the flag
+/* An object handler (row of D_8011A5D4): runs the state handler (the row St00_throwable_handlers by byte +8), steps the animation frame +0xF (0..5) unless flag 1 of byte +3 is set and, with the flag
  * clear, starts the effect func_800341BC at the three halfwords +0x90 (0x4000 when the state +0xA is set, else 0x8000) and calls Hit_queue_target, then func_8002C8CC. */
 void Stg_throwable_run(ObjHdr *h);
 extern u16 D_8011C81C[], D_8011C81E[], D_8011C834[], D_8011C836[];
@@ -370,7 +370,7 @@ void Stg_fill_position_effect_19(StgRec *, StgFx *);
  * fixed-point position +0x1C/+0x20/+0x24 moves by them << 8. The three halfword self-stores of the position (+0x14..+0x18) are in the original's code. */
 void Stg_integrate_clamped_velocity(StgRec *rec);
 void St00_defer_record_10C_free_0834(StgRec *rec);
-extern u32 Stg_watch_handlers[];
+extern u32 St00_watch_handlers[];
 void St00_dispatch_watch(ObjHdr *hdr);
 void Stg_watch_init(StgRec *obj);
 void Stg_watch_update(StgRec *rec);
@@ -637,7 +637,7 @@ extern Bytes3 D_8010030C;
 /* The same function as st09's Stg_sprite_fx_init (identical asm: tools/families.py). */
 /* Sets mask 0x02 of kind and initializes the sprite and state from f3.
  * Some variants use f0C to select colour or table entries.
- * Slot 0 of the sprite effect's state table (by f08) Stg_sprite_fx_handlers. */
+ * Slot 0 of the sprite effect's state table (by f08) St00_sprite_fx_handlers. */
 void Stg_sprite_fx_init(StgRec *h) {
     StgFx *obj = (StgFx *)h;
     Bytes3 tab_f24;
@@ -721,7 +721,7 @@ void Stg_sprite_fx_init(StgRec *h) {
 /* The same function as st09's Stg_sprite_fx_fade_grow (identical asm: tools/families.py). */
 /* Ticks the effect countdown and adjusts colour and f24 while active.
  * Releases the effect through func_80031988 when the countdown expires.
- * Slot 1 of the sprite effect's state table (by f08) Stg_sprite_fx_handlers. */
+ * Slot 1 of the sprite effect's state table (by f08) St00_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_grow(StgRec *rec) {
     rec->f0B--;
     if (rec->f0B == 0) {
@@ -735,7 +735,7 @@ void Stg_sprite_fx_fade_grow(StgRec *rec) {
 /* The same function as st09's Stg_sprite_fx_brighten (identical asm: tools/families.py). */
 /* Initializes the effect colour and colour step from f0C. Updates
  * colour as f24 grows, then clears f24 and advances f09 at the limit.
- * Slot 2 of the sprite effect's state table (by f08) Stg_sprite_fx_handlers. */
+ * Slot 2 of the sprite effect's state table (by f08) St00_sprite_fx_handlers. */
 void Stg_sprite_fx_brighten(StgRec *rec) {
     StgFx *fx = (StgFx *)rec;
     s16 old_f24; /* matching: old_f24 stays an s16 (an s32 local removes the eight-byte frame, changes twelve listing lines and shrinks the function by twelve bytes) */
@@ -776,8 +776,8 @@ void Stg_sprite_fx_brighten(StgRec *rec) {
 }
 
 /* When f24 is <= 0 it calls func_80031988(slot); otherwise f24 -= 8 and f18 -= f26.
- * Slot 3 of the sprite effect's state table (by f08) Stg_sprite_fx_handlers. */
-void Stg_sprite_fx_fade_shrink(StgRec *rec) { /* a Stg_sprite_fx_handlers handler, called through StgFn; the slot is an effect (StgFx) */
+ * Slot 3 of the sprite effect's state table (by f08) St00_sprite_fx_handlers. */
+void Stg_sprite_fx_fade_shrink(StgRec *rec) { /* a St00_sprite_fx_handlers handler, called through StgFn; the slot is an effect (StgFx) */
     if (((StgFx *)rec)->f24 <= 0) {
         func_80031988((u8 *)rec);
         return;
@@ -789,7 +789,7 @@ void Stg_sprite_fx_fade_shrink(StgRec *rec) { /* a Stg_sprite_fx_handlers handle
 /* The same function as st09's Stg_sprite_fx_fade_spread (identical asm: tools/families.py). */
 /* Adjusts the effect's colour and f24 and ticks f09. Releases the
  * effect through func_80031988 when f09 has reached zero.
- * Slot 4 of the sprite effect's state table (by f08) Stg_sprite_fx_handlers. */
+ * Slot 4 of the sprite effect's state table (by f08) St00_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_spread(StgRec *rec) {
     if (rec->f09 == 0) {
         func_80031988((u8 *)rec);
@@ -1050,10 +1050,10 @@ s32 Stg_anim_advance_b(StgAnim *a) {
     return 0;
 }
 
-/* Runs the handler Stg_anim_handlers[f08] on the slot viewed as a StgAnim. */
+/* Runs the handler St00_anim_handlers[f08] on the slot viewed as a StgAnim. */
 void St00_dispatch_animation(ObjHdr *h) {
     StgAnim *a = (StgAnim *)h;
-    PS1_FN(StgAnimFn, Stg_anim_handlers[a->f08])(a);
+    PS1_FN(StgAnimFn, St00_anim_handlers[a->f08])(a);
 }
 
 /* The sibling of Stg_anim_start_b on the D_8011D10C scripts: set up the first frame, then Stg_anim_advance, and func_800319F4 on a nonzero result. */

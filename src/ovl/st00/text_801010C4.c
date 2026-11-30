@@ -25,7 +25,7 @@
 #include "actorhelpers.h"
 #include "plwork.h"
 #include "stgreq_ids.h"
-extern u32 Stg_anim_handlers[], D_8011CA48[], St00_attachment_transform_mode_handlers[], St00_vertical_jitter_state_handlers[], St00_vertical_jitter_mode_handlers[], St00_matrix_motion_mode_handlers[], St00_z_motion_mode_handlers[], St00_fall_land_mode_handlers[], D_8011CAA0[], St00_texture_scroll_mode_handlers[], St00_attachment_subtype_handlers[], St00_anim_script_switch_handlers[], D_8011C48C[];
+extern u32 St00_anim_handlers[], D_8011CA48[], St00_attachment_transform_mode_handlers[], St00_vertical_jitter_state_handlers[], St00_vertical_jitter_mode_handlers[], St00_matrix_motion_mode_handlers[], St00_z_motion_mode_handlers[], St00_fall_land_mode_handlers[], D_8011CAA0[], St00_texture_scroll_mode_handlers[], St00_attachment_subtype_handlers[], St00_anim_script_switch_handlers[], D_8011C48C[];
 extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresses */
 void Stg_dispatch_subtype(StgRec *);
 void St00_spawn_effect_random_x(StgRec *);
@@ -33,7 +33,7 @@ void St00_init_object_unit_scale(StgRec *);
 extern u16 D_8011CDA8[];
 extern u32 D_8011CDC0[], D_8011CDC4[];
 extern u8 D_8011CDCC[], D_8011CDCD[], D_8011CDCE[], D_8011CDCF[];
-extern u32 St00_spin_matrix_state_handlers[], St00_pulse_fx_child_handlers[], St00_pulse_fx_source_handlers[], Stg_jittered_sprite_child_handlers[], Stg_jittered_sprite_source_handlers[], D_8011C2E0[], D_8011C2A8[], St00_published_scene_actor_mode_handlers[], D_8011C47C[];
+extern u32 St00_spin_matrix_state_handlers[], St00_pulse_fx_child_handlers[], St00_pulse_fx_source_handlers[], St00_jittered_sprite_child_handlers[], St00_jittered_sprite_source_handlers[], D_8011C2E0[], D_8011C2A8[], St00_published_scene_actor_mode_handlers[], D_8011C47C[];
 extern volatile u32 D_80122468; /* a stored address (u32 slot) */
 extern u16 D_8012246C;
 extern volatile u32 D_80122460; /* stored address (u32 slot) */
@@ -920,10 +920,10 @@ void St00_step_cd_scene_1_then_request_stage00_entry4(TitleCtl *ctl) {
 
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(P8, 8);
-extern u32 Stg_actor_frame_handlers[];
+extern u32 St00_actor_frame_handlers[];
 
 /* The per-frame step (ObjCall) of the hopping +0x328 actor: copies fAC to fAD and pos, fix and rot to their previous copies,
- * sets the colour f15E = 0x4210 and a random f32A (rand()), runs the outer handler st00 Stg_actor_frame_handlers[f08] (init, modes, ...), then restarts
+ * sets the colour f15E = 0x4210 and a random f32A (rand()), runs the outer handler st00 St00_actor_frame_handlers[f08] (init, modes, ...), then restarts
  * the animation (func_800322A8) when fAC changed, else steps it (func_80032488). With f00 mask 2 it draws (func_8002C8CC, 0x30,
  * 0x200); with f00 mask 1 and group flag 4 it copies the 8 bytes at +0x180 to +0x334 and calls func_800341BC (0x50) from there.
  * The hit word +0x33C is cleared every frame. */
@@ -937,7 +937,7 @@ void Stg_actor_frame_update(ObjHdr *h) {
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     rec->f15E = 0x4210;
     *(u16 *)((u8 *)rec + 0x32A) = rand(); /* PS1-layout */
-    PS1_FN(StgFn, Stg_actor_frame_handlers[rec->f08])(rec);
+    PS1_FN(StgFn, St00_actor_frame_handlers[rec->f08])(rec);
     grp = (u8 *)rec + 0x328; /* PS1-layout */
     if (rec->fAD != *(u8 *)&rec->fAC) {
         func_800322A8((u8 *)rec, *(u8 *)&rec->fAC, 0);
@@ -1026,14 +1026,14 @@ void Stg_actor_setup(StgRec *rec) {
     rec->f15E = 0x4210;
 }
 
-extern u32 Stg_actor_mode_handlers[];
+extern u32 St00_actor_mode_handlers[];
 s32 func_8003648C(void *, u8 *);
 void Stage_pickup_drop_row(void *, void *, s32);
 s32 Stg_turn_pick_weighted(StgRec *);
 s32 Stg_actor_take_hit(StgRec *);
 
 /* The Stg_actor_mode_update family (same asm, tools/families.py --extent; m7-extfam1 r1): also st09, st14, st1a, st1d. */
-/* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of Stg_kind_actor_update with the state handler row Stg_actor_mode_handlers): group flag 4
+/* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of Stg_kind_actor_update with the state handler row St00_actor_mode_handlers): group flag 4
  * of +0x10 follows func_8003648C on the group's +0x24 unless record flag bit 5 of +3; group flag bit 1 runs Stg_actor_take_hit; the handler runs; group flag bit 0 (state
  * done) picks the next state (1: from +0xE; 6: 5 below +0x6E < 0x33, else 9 with group flag 0x10, else Stg_turn_pick_weighted; any other: 9 or Stg_turn_pick_weighted), clears +0xA, flag
  * bit 6 of +3 and the group flag. Counts the group halfwords +0x34, +0x36, +0xA down; with group flag 0x40 counts +0x38 down and on underflow starts an effect record
@@ -1050,7 +1050,7 @@ void Stg_actor_mode_update(StgRec *rec) {
     if (*(u16 *)s & 2) {
         Stg_actor_take_hit(rec);
     }
-    PS1_FN(StgFn, Stg_actor_mode_handlers[rec->f09])(rec); /* f09 reread below, not cached: the handler may change it; a local is 22 differing lines (formlint) */
+    PS1_FN(StgFn, St00_actor_mode_handlers[rec->f09])(rec); /* f09 reread below, not cached: the handler may change it; a local is 22 differing lines (formlint) */
     if (*(u16 *)s & 1) {
         switch (rec->f09) {
         case 1:
@@ -1157,7 +1157,7 @@ set:
 }
 
 
-/* Mode 1 of the hopping +0x328 actor (entry 1 of its f09 table st00 Stg_actor_mode_handlers): turns to face the player. State 0 sets the turn limit
+/* Mode 1 of the hopping +0x328 actor (entry 1 of its f09 table st00 St00_actor_mode_handlers): turns to face the player. State 0 sets the turn limit
  * f66 = |func_80031BEC(pos, player, f56, 0x800)| >> 3 (an eighth of the angle to the player) and the counter +0x32C = 8; each
  * frame then turns f56 toward the player by at most f66 (the step kept at +0x36C) and counts down, setting group flag 1
  * ("mode done") once the counter is below 0. Wander walk and the approach send here after a wall or a height step. */
