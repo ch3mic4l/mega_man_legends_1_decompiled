@@ -793,22 +793,22 @@ s32 Stg_selected_react(StgRec *);
 /* A stage object's hit test: when Stg_player_in_reach reports the player (D_800B51B0) in reach, Stg_selected_react may advance the state (+8); then the word at +0x48 with bit 29 set
  * sets the mode +9 = 3 and +0xA = 0 and advances +8, and with bit 31 set (a negative word) the mode +9 = 3, +0xA = 0x1E, bit 3 of +0xC and advances +8. */
 void Stg_event_object_wait_trigger(StgRec *arg0);
-extern u32 D_80137664[];
+extern u32 Stg_event_object_mode_handlers[];
 void Stg_event_object_run(StgRec *arg0);
 void Stg_flag_681_set(u8 arg0, u8 arg1);
-extern u32 D_80137690[];
+extern u32 Stg_award_a_handlers[];
 void Stg_award_a_run(ObjHdr *arg0);
 extern u8 D_801376B4[];
 /* Sets up the record like Stg_event_object_init (bits 1 and 2 of the first byte, the bank wrapper on +3, the identity matrix turned about Y by +0xF, the colour 0x808080, the table at
  * +0x10, the counter +8 up by one), but first, when +3 is zero, moves the halfword +0x3E into the word +0x44 and clears it. */
 void Stg_award_a_init(StgRec *arg0);
 #undef ORB
-extern u32 D_8013769C[];
-/* The twin of Stg_step_and_queue_near_entry for the stage object whose kind is the byte +3: runs the handler D_8013769C[+3], then, unless the kind is 2, func_80051B68(rec, 7, 0, 0) and starts the effect
+extern u32 Stg_award_a_subtype_handlers[];
+/* The twin of Stg_step_and_queue_near_entry for the stage object whose kind is the byte +3: runs the handler Stg_award_a_subtype_handlers[+3], then, unless the kind is 2, func_80051B68(rec, 7, 0, 0) and starts the effect
  * func_800341BC at the record's +0x38 position lowered by 0x2D (a local copy), owner id +1, handle word +0x48, which it clears afterwards. */
 void Stg_award_a_update(StgRec *arg0);
 void Stg_award_a_end(StgRec *arg0);
-extern u32 D_801376A8[];
+extern u32 Stg_award_a_mode_handlers[];
 void Stg_award_a_state_run(StgRec *arg0);
 s32 Stg_award_a_ready(StgRec *);
 void Stg_award_a_part_spawn(StgRec *);

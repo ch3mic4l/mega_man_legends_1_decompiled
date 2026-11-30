@@ -7914,13 +7914,13 @@ void Stg_event_object_wait_trigger(StgRec *obj) {
     }
 }
 
-extern u32 D_80137664[];
+extern u32 Stg_event_object_mode_handlers[];
 
 /* Slot 2 of the event object's state table, after Stg_event_object_init and Stg_event_object_wait_trigger: runs the
- * event kind's handler from D_80137664 by the record's f09 (0 and 1 Stg_message_event_step, 2 Stg_paid_heal_event_step,
+ * event kind's handler from Stg_event_object_mode_handlers by the record's f09 (0 and 1 Stg_message_event_step, 2 Stg_paid_heal_event_step,
  * 3 Stg_chance_event_step), with the record as its argument. */
 void Stg_event_object_run(StgRec *obj) {
-    PS1_FN(StgFn, D_80137664[obj->f09])(obj);
+    PS1_FN(StgFn, Stg_event_object_mode_handlers[obj->f09])(obj);
 }
 
 extern s32 D_8008CACC[];
@@ -8099,7 +8099,7 @@ extern s16 D_80137680[4][2];
 extern u32 D_8008CE0C;
 void Stg_flags_220_advance(void);
 /* The same function as st10's Stg_chance_event_step (identical asm: tools/families.py).
- * Slot 3 of the event object's four-entry handler table D_80137664. */
+ * Slot 3 of the event object's four-entry handler table Stg_event_object_mode_handlers. */
 void Stg_chance_event_step(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *p;
@@ -8364,13 +8364,13 @@ void Stg_flag_681_set(u8 group, u8 index) {
     }
 }
 
-extern u32 D_80137690[];
+extern u32 Stg_award_a_handlers[];
 
 /* The per-frame step of the record whose state table starts Stg_award_a_init: runs the handler by f08.
- * Runs the state handler of a stage record: calls the function that the table D_80137690 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table Stg_award_a_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void Stg_award_a_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80137690[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_award_a_handlers[obj->f08])(obj);
 }
 
 extern u8 D_801376B4[];
@@ -8406,16 +8406,16 @@ void Stg_award_a_init(StgRec *obj) {
 }
 #undef ORB
 
-extern u32 D_8013769C[];
+extern u32 Stg_award_a_subtype_handlers[];
 
-/* The twin of Stg_step_and_queue_near_entry for the stage object whose kind is the byte +3: runs the handler D_8013769C[+3], then, unless the kind is 2, func_80051B68(rec, 7, 0, 0) and starts the effect
+/* The twin of Stg_step_and_queue_near_entry for the stage object whose kind is the byte +3: runs the handler Stg_award_a_subtype_handlers[+3], then, unless the kind is 2, func_80051B68(rec, 7, 0, 0) and starts the effect
  * func_800341BC at the record's +0x38 position lowered by 0x2D (a local copy), owner id +1, handle word +0x48, which it clears afterwards. */
 void Stg_award_a_update(StgRec *obj) {
     StgPos p;
 
     /* NEEDED (formlint): reread `obj->f03` x2 cached in a new local of the field's own type: 22 differing lines,
      * size 208 -> 212 B. */
-    PS1_FN(StgFn, D_8013769C[obj->f03])(obj);
+    PS1_FN(StgFn, Stg_award_a_subtype_handlers[obj->f03])(obj);
     if (obj->f03 != 2) {
         func_80051B68((u8 *)obj, 7, 0, 0);
         p = obj->f38;
@@ -8441,12 +8441,12 @@ void Stg_award_a_end(StgRec *obj) {
     }
 }
 
-extern u32 D_801376A8[];
+extern u32 Stg_award_a_mode_handlers[];
 
 /* Kind 0 of award object A (slot 0 of the kind table Stg_award_a_update runs by +3): runs the state by f09 (Stg_award_a_wait, _give, _turn).
- * Runs the state handler of a stage record: calls the function that the table D_801376A8 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table Stg_award_a_mode_handlers holds at the record's byte f09 (offset 0x09), with the record as its argument. */
 void Stg_award_a_state_run(StgRec *obj) {
-    PS1_FN(StgFn, D_801376A8[obj->f09])(obj);
+    PS1_FN(StgFn, Stg_award_a_mode_handlers[obj->f09])(obj);
 }
 
 s32 Stg_award_a_ready(StgRec *arg0);
@@ -8777,15 +8777,15 @@ void Stg_award_a_burst_spawn(StgRec *obj) {
     } while ((u32) (i & 0xFF) < 3U);
 }
 
-extern u32 D_801376D0[];
+extern u32 Stg_award_b_handlers[];
 
-/* Same shape as Stg_step_and_queue_near_entry: the kind handler D_801376D0[+8], then the effect func_800341BC at the +0x38 position lowered by 0x2D (a local copy). */
+/* Same shape as Stg_step_and_queue_near_entry: the kind handler Stg_award_b_handlers[+8], then the effect func_800341BC at the +0x38 position lowered by 0x2D (a local copy). */
 void Stg_award_b_update(ObjHdr *h) {
     St05Fx *rec = (St05Fx *)h;
     StgPos p;
 
     func_80051B68((u8 *)rec, 7, 0, 0);
-    PS1_FN(StgFn, D_801376D0[rec->f08])((StgRec *)rec);
+    PS1_FN(StgFn, Stg_award_b_handlers[rec->f08])((StgRec *)rec);
     p = rec->f38;
     p.y -= 0x2D;
     func_800341BC((u8 *)&p, 0x32, 0, 0x8000, rec->f01, (u8 *)h + 0x48 /* PS1-layout: the handle word, a record member of the enclosing object */, 0x4000000, 0, 0x80);
