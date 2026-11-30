@@ -1,0 +1,6 @@
+# Charged route overlay (m7-cdcharge1). Read only by `tools/pc/release_check.py --stage-setup-charge`, which runs every entry with
+# `pc_game --stage-setup-charge` (the opt-in stage set-up CPU charge, src/pc/runtime/cpu_time.h, m7-cdphase1) and replaces each
+# manifest entry of the same id below by this one. The default release check never reads this file.
+# Entries: none yet (the routes re-rooted under the charge follow in their own commit).
+version: 1
+milestones: []

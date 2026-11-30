@@ -2861,3 +2861,68 @@ def test_museum_earned_rejects_wrong_or_missing_checkpoint_facts(entry_id):
             assert f'{key}=' in rc.wrong_fact([check], good, wrong + '\n' + future)
             assert rc.wrong_fact([check], good, wrong + '\n' + trace) is None
             assert f'{key}=' in rc.wrong_fact([{'pass': p, 'facts': {key: flags[key]}}], good, future)
+
+
+# m7-cdcharge1: the opt-in stage set-up charge. config/release_charged.yaml replaces only with --stage-setup-charge, by id, in place,
+# idempotently; an id the manifest lacks, or a repeated one, is a setup error; the replaced default routes stay counted by the census.
+def charged_overlay(tmp_path, entries):
+    (tmp_path / 'config/release_charged.yaml').write_text(yaml.safe_dump(dict(version=1, milestones=entries)))
+
+
+def test_charged_overlay_replaces_only_when_asked(tmp_path):
+    second = {**entry(), 'id': 'second', 'presses': ['pass:3 START']}
+    p = manifest(tmp_path, [entry(), second])
+    charged = {**second, 'presses': ['pass:4 START'], 'evidence': 'charged route'}
+    charged_overlay(tmp_path, [charged])
+    doc, _ = rc.load(p, tmp_path)
+    assert doc['_charged'] is None and doc['milestones'][1]['evidence'] == 'documented route'
+    doc, _ = rc.load(p, tmp_path, charged=True)
+    assert doc['_charged'] == ['second'] and [e['id'] for e in doc['milestones']] == ['first', 'second']
+    assert doc['milestones'][1]['evidence'] == 'charged route' and doc['milestones'][1]['_presses'][0]['spec'] == 'pass:4'
+    copy = tmp_path / 'config/farm-copy.yaml'
+    copy.write_text(rf.farm_config_text(doc))
+    again, _ = rc.load(copy, tmp_path, charged=True)
+    assert [{k: v for k, v in e.items() if not k.startswith('_')} for e in again['milestones']] == \
+        [{k: v for k, v in e.items() if not k.startswith('_')} for e in doc['milestones']]
+
+
+@pytest.mark.parametrize('bad', [[{**entry(), 'id': 'unknown'}], [entry(), entry()]])
+def test_charged_overlay_rejects_unknown_or_repeated_ids(tmp_path, bad):
+    p = manifest(tmp_path)
+    charged_overlay(tmp_path, bad)
+    with pytest.raises(ValueError, match='release_charged.yaml'):
+        rc.load(p, tmp_path, charged=True)
+
+
+def test_charged_overlay_keeps_replaced_routes_in_the_census(tmp_path):
+    e = {**entry(), 'press_file': 'config/pc_play_base.press'}
+    del e['presses']
+    p = manifest(tmp_path, [e])
+    (tmp_path / 'config/pc_play_base.press').write_text('pass:2 START,1\n')
+    (tmp_path / 'config/release_inputs/charged').mkdir(parents=True)
+    (tmp_path / 'config/release_inputs/charged/base.press').write_text('pass:3 START,1\n')
+    charged_overlay(tmp_path, [{**e, 'press_file': 'config/release_inputs/charged/base.press'}])
+    assert tmp_path / rc.CONFIG == p   # the census runs for the canonical manifest only
+    doc, warnings = rc.load(p, tmp_path, charged=True)
+    assert warnings == [] and doc['milestones'][0]['_presses'][0]['spec'] == 'pass:3'
+
+
+def test_stage_setup_charge_reaches_every_replay_and_the_farm_job(tmp_path):
+    a = args(ROOT / 'build/pc/pc_game')
+    e = entry()
+    e['_presses'] = []
+    assert '--stage-setup-charge' not in rc.command(e, a, tmp_path, {})
+    assert '--stage-setup-charge' not in rf.script(a, '--chd')
+    a.stage_setup_charge = True
+    assert '--stage-setup-charge' in rc.command(e, a, tmp_path, {})
+    text = rf.script(a, '--chd')
+    assert '--stage-setup-charge' in text and subprocess.run(['bash', '-n'], input=text, text=True).returncode == 0
+
+
+def test_stage_setup_charge_needs_a_game_that_has_it(monkeypatch):
+    monkeypatch.setattr(rc.subprocess, 'run', lambda *a, **k: Namespace(stdout='', stderr='--cd-timing off|cpu'))
+    rc.check_timing_option(Path('pc_game'))
+    with pytest.raises(ValueError, match='lacks --stage-setup-charge'):
+        rc.check_timing_option(Path('pc_game'), charged=True)
+    monkeypatch.setattr(rc.subprocess, 'run', lambda *a, **k: Namespace(stdout='', stderr='--cd-timing off|cpu] [--stage-setup-charge]'))
+    rc.check_timing_option(Path('pc_game'), charged=True)

@@ -30,6 +30,9 @@ import savesum_check
 import story_card
 
 CONFIG = 'config/release_milestones.yaml'
+# m7-cdcharge1: with --stage-setup-charge, the entries this file holds replace the manifest's entries of the same id (the routes
+# re-rooted under the opt-in stage set-up charge, pc_game --stage-setup-charge); never read without the option.
+CHARGED = 'config/release_charged.yaml'
 # press files no entry replays, kept as history with a reason each (m7-relcover2): no warning for them
 RETAINED = 'config/release_retained.yaml'
 # The manifest's scripts are played by pc_game only, whose --press-file takes a 1-pass hold (m7-pcplay7's hand-placed `UP,3` is in the
@@ -43,14 +46,35 @@ MUSEUM_TRACE = re.compile(r'^pc_game: museum flags pass=(\d+) ' +
                           ' '.join(f'{key}=([01])' for key in MUSEUM_FLAGS) + '$', re.M)
 
 
-def load(path=ROOT / CONFIG, root=ROOT):
+def apply_charged(doc, root=ROOT):
+    """m7-cdcharge1: replace each manifest entry that CHARGED re-roots by its charged entry (same id, same place in the order).
+    Idempotent (the farm copy is the merged manifest and is merged again there). Returns the replaced ids."""
+    over = yaml.safe_load((Path(root) / CHARGED).read_text())
+    if not isinstance(over, dict) or over.get('version') != 1 or not isinstance(over.get('milestones'), list):
+        raise ValueError(f'{CHARGED}: expected version: 1 and a milestones list')
+    index = {e.get('id'): i for i, e in enumerate(doc['milestones']) if isinstance(e, dict)}
+    done = []
+    for e in over['milestones']:
+        if not isinstance(e, dict) or e.get('id') not in index or e['id'] in done:
+            raise ValueError(f'{CHARGED}: entry {e.get("id") if isinstance(e, dict) else e!r} is not a manifest id, or repeats')
+        base = doc['milestones'][index[e['id']]]
+        for route in base.get('press_files', [base['press_file']] if base.get('press_file') else []):
+            doc.setdefault('_base_routes', set()).add(route['file'] if isinstance(route, dict) else route)
+        doc['milestones'][index[e['id']]] = e
+        done.append(e['id'])
+    return done
+
+
+def load(path=ROOT / CONFIG, root=ROOT, charged=False):
     doc = yaml.safe_load(Path(path).read_text())
     if not isinstance(doc, dict) or doc.get('version') != 1 or not doc.get('milestones'):
         raise ValueError('expected version: 1 and nonempty milestones')
+    doc['_charged'] = apply_charged(doc, root) if charged else None
     entries = doc['milestones']
     if not isinstance(entries, list):
         raise ValueError('milestones must be a list')
-    seen, routes = set(), set()
+    # the census counts a route the charged overlay replaced as played: it is the default release check's (m7-cdcharge1)
+    seen, routes = set(), set(doc.get('_base_routes', ()))
     for e in entries:
         name = e['id']
         if not re.fullmatch(r'[a-z][a-z0-9_-]{0,63}', name) or name in seen:
@@ -74,7 +98,8 @@ def load(path=ROOT / CONFIG, root=ROOT):
             for route in route_files:
                 # {file, skip}: a route file without its first `skip` presses (a chained card's own Continue replaces them)
                 route, skip = (route['file'], route['skip']) if isinstance(route, dict) else (route, 0)
-                if not re.fullmatch(r'config/(?:release_inputs/)?[a-zA-Z0-9_-]+\.press', route):
+                # release_inputs/charged/: config/release_charged.yaml's routes (m7-cdcharge1)
+                if not re.fullmatch(r'config/(?:release_inputs/(?:charged/)?)?[a-zA-Z0-9_-]+\.press', route):
                     raise ValueError(f'{name}: invalid route path')
                 presses = pressscript.parse_script((root / route).read_text(), min_hold=MIN_HOLD)
                 if type(skip) is not int or not 0 <= skip < len(presses):
@@ -246,6 +271,8 @@ def command(e, a, work, cards, root=ROOT):
     cmd = ['nice', '-n', '19', str(a.program), *gr.disc_args(a.cue, [], root, a.chd), '--frames', str(e['frames']),
            '--no-audio', '--no-card2', '--press-file', str(script), '--trace-state']
     cmd += ['--cd-timing', e.get('cd_timing', a.cd_timing)]
+    if getattr(a, 'stage_setup_charge', False):
+        cmd += ['--stage-setup-charge']
     passes = sorted({c['pass'] for c in e.get('checks', [])})
     if passes:
         # Existing Jev observer: sparse arithmetic sampling covers every requested loop top.
@@ -351,7 +378,8 @@ def run_one(e, a, work, cards, guard):
     except (OSError, ValueError, gr.SetupError) as exc:
         why = str(exc)
     return {'id': e['id'], 'pass': not why, 'detail': why or 'all facts', 'seconds': round(time.monotonic() - start, 3),
-            'cd_timing': e.get('cd_timing', a.cd_timing), 'log': str(log.relative_to(ROOT)),
+            'cd_timing': e.get('cd_timing', a.cd_timing), 'stage_setup_charge': bool(getattr(a, 'stage_setup_charge', False)),
+            'log': str(log.relative_to(ROOT)),
             'stage_trace': traced, 'stage_visits': visits, **ident}
 
 
@@ -420,8 +448,10 @@ def run_local(doc, a):
     wall = time.monotonic() - started
     rows = [results[e['id']] for e in doc['milestones']]
     passed = sum(r['pass'] for r in rows)
-    summary = f'release-check: {"PASS" if passed == len(rows) else "FAIL"} ({passed}/{len(rows)} milestones; {wall:.3f}s wall; default cd-timing={a.cd_timing})'
-    report = {'results': rows, 'seconds': round(wall, 3), 'summary': summary, 'revision': revision(), 'dirty': dirty(), 'cd_timing': a.cd_timing}
+    summary = f'release-check: {"PASS" if passed == len(rows) else "FAIL"} ({passed}/{len(rows)} milestones; {wall:.3f}s wall; default cd-timing={a.cd_timing}'
+    summary += f'; stage set-up charge on, {len(doc["_charged"])} charged entries)' if getattr(a, 'stage_setup_charge', False) else ')'
+    report = {'results': rows, 'seconds': round(wall, 3), 'summary': summary, 'revision': revision(), 'dirty': dirty(), 'cd_timing': a.cd_timing,
+              'stage_setup_charge': bool(getattr(a, 'stage_setup_charge', False)), 'charged_entries': doc.get('_charged') or []}
     (work / 'results.json').write_text(json.dumps(report, indent=2) + '\n')
     print(summary, flush=True)
     if report['dirty']:
@@ -431,10 +461,12 @@ def run_local(doc, a):
     return 0 if passed == len(rows) else 1
 
 
-def check_timing_option(program):
+def check_timing_option(program, charged=False):
     usage = subprocess.run([str(program), '--help'], capture_output=True, text=True, timeout=10)
     if '--cd-timing off|cpu' not in usage.stdout + usage.stderr:
         raise ValueError('pc_game lacks --cd-timing off|cpu; rebuild with m7-cdlag3 or later')
+    if charged and '--stage-setup-charge' not in usage.stdout + usage.stderr:
+        raise ValueError('pc_game lacks --stage-setup-charge; rebuild with m7-cdcharge1 or later')
 
 
 def build():
@@ -451,6 +483,8 @@ def main(argv=None):
     ap.add_argument('--jobs', type=int, default=8, help='parallel replays, 1..8')
     ap.add_argument('--timeout', type=float, default=1800, help='wall seconds per replay')
     ap.add_argument('--cd-timing', choices=('off', 'cpu'), default='cpu', help='mode for entries without cd_timing (default cpu, the game default)')
+    ap.add_argument('--stage-setup-charge', action='store_true',
+                    help=f'opt-in (m7-cdcharge1): pc_game --stage-setup-charge for every entry, and {CHARGED} replaces the entries it re-roots')
     ap.add_argument('--no-build', action='store_true')
     ap.add_argument('--exe', type=Path, default=story_card.MAIN_EXE,
                     help="the main executable an entry's card equipment reads its tables from (default the extracted ROCK_NEO.EXE)")
@@ -472,7 +506,11 @@ def main(argv=None):
     if a.callmap and not a.farm:
         ap.error('--callmap needs --farm (locally: build/pc-callmap/pc_game with PC_CALLMAP_DIR set, then tools/pc/callmap.py merge)')
     try:
-        doc, warnings = load(a.config, ROOT)
+        # --farm --stage-setup-charge: the farm copy is the unmerged manifest, which the farm side merges (its census then sees the
+        # default routes); the merged one is loaded here first so a bad overlay fails before the upload (m7-cdcharge1)
+        if a.farm and a.stage_setup_charge:
+            load(a.config, ROOT, charged=True)
+        doc, warnings = load(a.config, ROOT, charged=a.stage_setup_charge and not a.farm)
         for warning in warnings:
             print(f'release-check: WARN {warning}', flush=True)
         if doc['_retained']:
@@ -484,7 +522,7 @@ def main(argv=None):
             build()
         if not a.program.is_file():
             raise ValueError('pc_game missing; run without --no-build')
-        check_timing_option(a.program)
+        check_timing_option(a.program, a.stage_setup_charge)
         return run_local(doc, a)
     except gr.smoke.Terminated:
         print('release-check: cancelled; replay process groups stopped', file=sys.stderr)
