@@ -60,7 +60,7 @@ extern s32 D_8011729C;
 void St13_start_entry_script_and_clear_scene_flags(TitleCtl *);
 s32 Stg_flag_1FF_set(TitleCtl *);
 void Sce_flag_clear(u32 arg0);
-extern u32 D_80117500[];
+extern u32 Stg_actor_chaser_handlers[];
 void St13_dispatch_actor_chaser(ObjHdr *arg0);
 void Stg_actor_idle_until_hit(StgRec *);
 void Stg_actor_anim_then_return_to_chase(StgRec *);
@@ -76,7 +76,7 @@ extern u32 D_80117534[];
 void Stg_dispatch_state(StgRec *arg0);
 void Stg_actor_return_to_chase(u8 *arg0);
 void St13_defer_class40_free_1D1C(StgRec *arg0);
-extern u32 D_80117540[];
+extern u32 Stg_spark_emitter_handlers[];
 void St13_dispatch_spark_emitter(ObjHdr *arg0);
 void Stg_throwable_set_break_fx(StgRec *arg0, StgFx *arg1);
 void Stg_fill_position_effect_19(StgRec *arg0, StgFx *arg1);
@@ -960,12 +960,12 @@ void Stg_entry_object_wait_text_start_carry(StgRec *rec) {
     }
 }
 
-extern u32 D_80117764[];
+extern u32 Stg_burst_object_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80117764 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table Stg_burst_object_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St13_dispatch_burst_object(StgFx *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80117764[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_burst_object_handlers[obj->f08])(obj);
 }
 
 /* Sets the words at +0x18..+0x34 to 0x1000/0 (identity scale), the halfwords at
@@ -1100,12 +1100,12 @@ void St13_call_stale_tail_at_square_offsets(StgRec *rec) {
     func_8001A050(0x114, &rec->f38);
 }
 
-extern u32 D_80117764[];
+extern u32 Stg_burst_object_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80117764 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table Stg_burst_object_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St13_dispatch_burst_object_b(StgFx *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80117764[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_burst_object_handlers[obj->f08])(obj);
 }
 
 /* Subtype 3 of D_80117720, the table Stg_dispatch_subtype_b calls by an object's subtype byte f3 (the same eight

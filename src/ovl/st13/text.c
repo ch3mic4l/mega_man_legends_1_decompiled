@@ -372,12 +372,12 @@ void St13_step_flag_23A_23B_phase_and_spawn_records(void) {
     }
 }
 
-extern u32 D_80117500[];
+extern u32 Stg_actor_chaser_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80117500 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table Stg_actor_chaser_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St13_dispatch_actor_chaser(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80117500[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_actor_chaser_handlers[obj->f08])(obj);
 }
 
 /* Init: halfwords at +0x158 and +0x15A = 0x200, f15C = 0x200, f15E = 0x4210; zeroes f54, f58, f48, f46, f44, f50,
@@ -428,7 +428,7 @@ s32 func_8003648C(void *, u8 *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 extern u32 D_80117518[];
 
-/* The chaser's frame update: f08 slot 1 of D_80117500 (slot 0 Stg_actor_chaser_init). Saves pos/fix/rot to the *2 copies,
+/* The chaser's frame update: f08 slot 1 of Stg_actor_chaser_handlers (slot 0 Stg_actor_chaser_init). Saves pos/fix/rot to the *2 copies,
  * calls Stg_take_hit_knock_back, stores 1 (f0C == 0) or func_8003648C(the StgTabRec sub-record at +0x4E0) in its word f10 (+0x4F0), then runs the state handler D_80117518[f09];
  * unless f08 == 2 it also calls Stg_actor_chaser_check_wall_and_ground and Stg_actor_queue_hit_test, and func_8002C8CC(0x118, 0x200) when f00 & 2.
  * The same function as st1a Stg_actor_chaser_frame_update (identical asm, F789). */
@@ -1025,12 +1025,12 @@ void St13_defer_class40_free_1D1C(StgRec *rec) {
     Pool_defer_class40_free((u8 *)rec);
 }
 
-extern u32 D_80117540[];
+extern u32 Stg_spark_emitter_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80117540 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table Stg_spark_emitter_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St13_dispatch_spark_emitter(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80117540[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_spark_emitter_handlers[obj->f08])(obj);
 }
 
 /* Sets f08 to 1 and f09, state, f0B, f0C, f0D to 0, f0E to 0x18; copies the halfwords at +0x1E, +0x22, +0x26 into

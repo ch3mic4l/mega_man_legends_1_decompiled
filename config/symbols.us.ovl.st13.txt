@@ -401,3 +401,6 @@ Stg_five_tile_animation_handlers = 0x80118C34;
 Stg_life_refill_handlers = 0x80118C3C;
 St13_boss_trio_controller_handlers = 0x80118C48;
 Stg_entry_object_handlers = 0x80117740;
+Stg_burst_object_handlers = 0x80117764;
+Stg_actor_chaser_handlers = 0x80117500;
+Stg_spark_emitter_handlers = 0x80117540;
