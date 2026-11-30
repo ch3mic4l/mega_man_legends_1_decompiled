@@ -45,7 +45,7 @@ STATIC_ASSERT(STG_OFF(St0eMotionBlock, timer) == 0x30, motion_timer_offset);
  * hygiene check's 1024-literal limit as more of its functions became C. */
 
 /* The Stg_interactive_object_state family (same asm, tools/families.py --extent; m7-extfam4 r1): also st00, st09, st13, st14, st1a and st1d.
- * st0e's copy, with its own callees and the state table D_80110294.
+ * st0e's copy, with its own callees and the state table Stg_actor_slot_handlers.
  * The state handler of an interactive stage object.
  * State byte +8: 0 runs the set-up Stg_interactive_object_setup and goes on; 1 starts animation 0 when Stg_interactive_object_available answers nonzero, else animation 2 (speed 0x10) and sets group
  * flag 2; 2 waits until the player is bound to the record (PL_WORK f184) and lets Stg_interactive_object_facing_test end the wait (nonzero: next state; zero: the player is released);
@@ -56,7 +56,7 @@ STATIC_ASSERT(STG_OFF(St0eMotionBlock, timer) == 0x30, motion_timer_offset);
  * group flag 2; 6 and 9 step the animation, moving on when the signed byte +0xA7 goes negative; 10 releases the player (func_8002EE90(0x3FE, 2), func_80042314,
  * f184 = 0, his flag 2) and clears group flag 2, back to state 1. Every call ends with func_80051B68 and the effect func_800341BC (0x28) with the group's word at
  * +0x320, cleared afterwards. Ported from st00's MATCHING C (the same locals: the group pointer first, the next state in a byte local, the kind an s8). */
-void Stg_interactive_object_state(StgRec *obj, s32 unused) /* the state table D_80110294 passes a second argument */ {
+void Stg_interactive_object_state(StgRec *obj, s32 unused) /* the state table Stg_actor_slot_handlers passes a second argument */ {
     u8 *grp = (u8 *)obj + 0x308; /* PS1-layout: the group, flags at +0 and the effect word at +0x18 */
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     u8 nextState; /* a byte (or s16): as an s32, 11 differing lines */
@@ -178,7 +178,7 @@ void Stg_interactive_object_state(StgRec *obj, s32 unused) /* the state table D_
 /* Per-frame handler: fAD = fAC; f15E = 0x4210. When f08 is non-zero, the u16 at 0x308 gets mask 1 set or cleared by func_8003648C(rec + 0x328, rec).
  * Calls D_8011029C[f08](rec). Then when f08 is 0: func_80051B68(rec, 1, -1, 0x01000000); otherwise func_800341BC(rec + 0x310, the s16 at 0x31E, 0, 0x8000, f01, rec + 0x320, the word at 0x30C, 0, 0).
  * When fAD still equals fAC: func_80032488(rec). Finally the word at 0x320 = 0.
- * Slot 1 of the interactive object's two-entry table D_80110294 (its slot 0 is this overlay's own handler, not st00's Stg_interactive_object_state): its per-frame run through the five-entry f08 table. */
+ * Slot 1 of the interactive object's two-entry table Stg_actor_slot_handlers (its slot 0 is this overlay's own handler, not st00's Stg_interactive_object_state): its per-frame run through the five-entry f08 table. */
 void Stg_interactive_object_run(StgRec *rec, s32 unused) {
     u8 *blk;
     u32 bits;

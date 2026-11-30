@@ -336,3 +336,6 @@ Naming pass round 2 (queue task mml-m7-namepass6-r1, branch farmhits); rows in `
 - `st0e:func_8010B49C` -> `Stg_player_contact_idle_after_tip_over`: contact sub-state 2 after the tip-over; empty; family with st13 0x8010710C.
 - `st0e:func_8010B6C8` -> `Stg_hit_switch_idle_unpressed`: hit switch sub-state 0 before a hit; empty; family with st13 0x80107338.
 - `st0e:func_8010ED60` -> `St0e_test_prompt_zone_always`: prompt zone condition for zones 0-4; returns 1.
+
+## m7-namepass12 r1
+- `Stg_actor_slot_run` uses `Stg_actor_slot_handlers`. The f03 selector dispatches the actor. Named slots include [0] Stg_interactive_object_state, [1] Stg_interactive_object_run.

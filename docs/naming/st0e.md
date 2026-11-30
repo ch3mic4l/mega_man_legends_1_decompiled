@@ -483,3 +483,9 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st0e 0x8010B49C` | `Stg_player_contact_idle_after_tip_over` (was `func_8010B49C`) | func | Behaviour (m7-namepass6 r1): f09 slot 2 of D_80110668, which Stg_player_contact_state_run calls by f09; slot 0 Stg_player_contact, slot 1 Stg_player_contact_tip_over, which sets f09 = 2 once the Z angle reaches 0xC00. Empty body. Family (identical 8 B asm, same slots and neighbours): st13 0x8010710C (D_80117784[2]) in the same commit; st14 0x801035DC (D_80115544[2]) off-unit. |
 | `st0e 0x8010B6C8` | `Stg_hit_switch_idle_unpressed` (was `func_8010B6C8`) | func | Behaviour (m7-namepass6 r1): f09 slot 0 of D_80110680, which Stg_hit_switch_step calls each frame after setting f09 = 1 on a nonzero hit word; slot 1 Stg_hit_switch_press, slot 2 Stg_hit_switch_hold_release. Empty body. Family: st13 0x80107338 (D_8011779C[0]) in the same commit; st14 0x80103808 (D_8011555C[0]) off-unit. |
 | `st0e 0x8010ED60` | `St0e_test_prompt_zone_always` (was `func_8010ED60`) | func | Behaviour (m7-namepass6 r1): words 0-4 of D_80110C78, the per-zone condition table that St0e_select_prompt_zone calls by the zone index f0C (a 0 result skips the zone); word 5 is St0e_trigger_unless_flags_604_to_606. Returns 1. |
+
+### m7-namepass12 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0e 0x80110294` | `Stg_actor_slot_handlers` (was `D_80110294`) | data | `Stg_actor_slot_run` at `src/ovl/st0e/text.c:673`. The f03 selector dispatches the actor. Named slots include [0] Stg_interactive_object_state, [1] Stg_interactive_object_run. |
