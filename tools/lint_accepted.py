@@ -192,7 +192,8 @@ def history_key(path, func, rev="HEAD"):
 #     first line;
 #   - fakematch history: the walk's causal commits at HEAD are the entry's exactly, plus only commits of those proved steps (the exact
 #     history key; m7-lintbase1fix #2).
-# Whole-tree fakematch split-cast checks use the same proof against checkout HEAD; an uncommitted body edit also counts again.
+# Whole-tree fakematch split-cast checks use the same proof against checkout HEAD (in a staged `--no-commit` merge, against MERGE_HEAD
+# when the definition is MERGE_HEAD's exactly and not HEAD's: t657); an uncommitted body edit also counts again.
 # A changed body token, a changed text or an unproven step makes the finding count again, as for the hand entries. The PS1 bytes are
 # the commit's own `make check` (byte-identical before every commit), not this list's. Generated: `lint_accepted.py --baseline REV`.
 
@@ -394,6 +395,25 @@ class Baseline:
             self._rev[rev] = out.strip() if out else None
         return self._rev[rev]
 
+    def working_rev(self, path, func, tokens, codec="utf-8"):
+        """The commit a working tree's definition of `func` (`tokens`) is followed back from: the checkout HEAD; during a staged merge
+        (MERGE_HEAD set: the merge gate's `git merge --no-ff --no-commit`, tools/orch/mergetip.sh) MERGE_HEAD when the definition is
+        not HEAD's but is MERGE_HEAD's exactly, so the staged merge gets the committed merge's verdict (whose history walk follows the
+        parent holding that definition; t657). A definition that is neither parent's (a body both sides changed, a working-tree edit)
+        keeps HEAD, where `proof` refuses it: no proof from a tree that is neither parent's."""
+        head = self.resolve("HEAD")
+        if head is None:
+            return None
+        at = definition(self.show(head, path, codec) or "", func)
+        if at is not None and list(at[0]) == list(tokens):
+            return head
+        merge = self.resolve("MERGE_HEAD")
+        if merge is not None:
+            at = definition(self.show(merge, path, codec) or "", func)
+            if at is not None and list(at[0]) == list(tokens):
+                return merge
+        return head
+
     def walk(self, path, func, head, base):
         """(name, definition tokens, steps) of `func` in `path` followed back from `head` along fakematch's history walk (git's
         simplified history of the file, the function found in each parent by name or by its place: `fakematch.predecessor`) to the
@@ -474,13 +494,14 @@ class Baseline:
     def proof(self, e, path, func, head_text, head_rev):
         """([M of each step, oldest first], first line at HEAD, {the steps' commits}) when `func`'s definition in `head_text` is the
         entry's BASE body reached through steps each proved rename-only (`step_map`), else None. With no `head_rev` (a working tree)
-        the definition must be the checkout HEAD's, followed from there."""
+        the definition must be the checkout HEAD's, followed from there; during a staged merge (`git merge --no-commit`, MERGE_HEAD
+        set) a definition that is not HEAD's must be MERGE_HEAD's exactly, followed from MERGE_HEAD (`working_rev`)."""
         import fakematch
         base_text = self.show(e["base"], e["file"], CODEC.get(e["tool"], "utf-8"))
         old, new = definition(base_text, e["function"]), definition(head_text, func)
         if old is None or new is None or fakematch.compared_sha256(old[0]) != e["body_sha256"]:
             return None
-        head = self.resolve(head_rev or "HEAD")
+        head = self.resolve(head_rev) if head_rev else self.working_rev(path, func, new[0], CODEC.get(e["tool"], "utf-8"))
         if head is None:
             return None
         walk = self.walk(path, func, head, e["base"])
@@ -510,9 +531,9 @@ class Baseline:
 
     def match(self, tool, rule, path, func, text, head_text, head_rev, commits=None):
         """The id of the baseline entry that takes this finding (`text` as the tool prints it, with its absolute line numbers), or
-        None. `head_text` is `path` at `head_rev` (None: the working tree, which must hold the checkout HEAD's definition). For
-        fakematch history, `commits` are the walk's causal commits at HEAD: they must be the entry's exactly, plus only commits of
-        steps `proof` proved rename-only (the exact history key; m7-lintbase1fix #2)."""
+        None. `head_text` is `path` at `head_rev` (None: the working tree, which must hold the checkout HEAD's definition, or in a
+        staged merge MERGE_HEAD's: `working_rev`). For fakematch history, `commits` are the walk's causal commits at HEAD: they must
+        be the entry's exactly, plus only commits of steps `proof` proved rename-only (the exact history key; m7-lintbase1fix #2)."""
         path = os.path.normpath(path)
         cands = [e for e in self.entries() if e["tool"] == tool and e["rule"] == rule and os.path.normpath(e["file"]) == path]
         for e in cands:
