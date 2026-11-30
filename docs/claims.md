@@ -243,6 +243,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | decomp | m7-retrotool13 r1 (mml-m7-retrotool13-r1): `docs/claims.md` (own row), `tools/reportlint.py`, `tools/reportaudit.py`, `tests/test_reportlint.py`, `docs/naming.md` (naming evidence rule only), `docs/commands.md` (reportlint/reportaudit rows only) | released: commit-bound checks, ancestor rename checks, individual obligation rows and reconstructed variants lint; final range whitespace repaired; no game C; farm test: lane tip (orchestrator) |
 | lane3 | m7-retrorule2 r1 (mml-m7-retrorule2-r1): `docs/claims.md` (own row), `docs/team.md` (Wake close paragraph), `tools/flowreport.py`, `tests/test_flowreport.py`, `tools/orch/README.md` (Flow report) | released: wake follow-up rule, six-hour model disposition suffix and synthetic regressions; farm test: lane tip (orchestrator) |
 | decomp | m7-fmsummary1 r1 (mml-m7-fmsummary1-r1): `docs/claims.md` (own row), `tools/lint_accepted.py`, `tools/reportlint.py`, `tests/test_reportlint.py`, `tests/test_checksummary.py` | released; shared suffix parser and synthetic regression tests; farm test: lane tip (orchestrator) |
+| decomp | m7-fnlmain11 r1 (mml-m7-fnlmain11-r1): `docs/claims.md` (own row), `docs/hard/hard-m7-fnlmain11.md` | LIVE: main FUNCTIONAL pass 11 evidence |
 
 ## Coordination point: `game_80037534.c`
 
