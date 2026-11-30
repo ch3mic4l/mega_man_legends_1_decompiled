@@ -6426,12 +6426,12 @@ void St05_defer_record_10C_free_5390(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
-extern u32 D_801322A8[];
+extern u32 St05_slot_actor_handlers[];
 
-/* Dispatch by f08 through D_801322A8.
+/* Dispatch by f08 through St05_slot_actor_handlers.
  * The handlers place the slot actor at the floor, adjust brightness or volume, run the launch phase and defer release. */
 void St05_dispatch_slot_actor_state(StgRec *obj) {
-    PS1_FN(StgFn, D_801322A8[obj->f08])(obj);
+    PS1_FN(StgFn, St05_slot_actor_handlers[obj->f08])(obj);
 }
 
 /* f08 += 1: steps the record's state byte at +0x08 on. The Stg_advance_record_state family: eleven
@@ -6474,7 +6474,7 @@ void St05_init_actor_at_player_position(StgRec *actor) {
     actor->f08 += 1;
 }
 
-/* Mode 2 of D_801322B8 (after St05_init_actor_at_player_position): the actor follows the player's pose every frame.
+/* Mode 2 of St05_player_following_actor_handlers (after St05_init_actor_at_player_position): the actor follows the player's pose every frame.
  * Copies the player's rotation and position to the record, calls St05_build_scaled_rotation_matrix(rec, 0x100), sets both fixed-point positions from pos shifted
  * left by 16, copies pos to +0xAC and calls func_8002C8CC(rec, 0x30, 0x200, 0). */
 void St05_step_actor_follow_player_pose(StgRec *rec) {
@@ -6492,11 +6492,11 @@ void St05_step_actor_follow_player_pose(StgRec *rec) {
     func_8002C8CC(record_bytes, 0x30, 0x200, 0);
 }
 
-extern u32 D_801322B8[];
+extern u32 St05_player_following_actor_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_801322B8 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St05_player_following_actor_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St05_dispatch_player_following_actor(StgRec *obj) {
-    PS1_FN(StgFn, D_801322B8[obj->f08])(obj);
+    PS1_FN(StgFn, St05_player_following_actor_handlers[obj->f08])(obj);
 }
 
 extern u32 D_801322C4[];
@@ -6506,11 +6506,11 @@ void St05_dispatch_f0C_handler_a(ObjHdr *h) {
     PS1_FN(StgFn, D_801322C4[((StgRec *)h)->f0C])((StgRec *)h);
 }
 
-extern u32 D_801323AC[];
+extern u32 St05_hit_spin_actor_handlers[];
 typedef void StgFnA(StgRec *, u32);
 
 /* Slot 34 of the object call table D_8012DB2C: the per-frame update of the hit-spin actor (Stg_hit_spin_step is mode 1 of its table).
- * Copies the fixed-point position to fix2, f28 to f40, and saves pos2 and rot2, runs the handler D_801323AC[f08] and clears
+ * Copies the fixed-point position to fix2, f28 to f40, and saves pos2 and rot2, runs the handler St05_hit_spin_actor_handlers[f08] and clears
  * the word +0xBC. */
 void St05_update_hit_spin_actor(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
@@ -6521,7 +6521,7 @@ void St05_update_hit_spin_actor(ObjHdr *h) {
     obj->f40 = obj->f28;
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    PS1_FN(StgFn, D_801323AC[obj->f08])(obj);
+    PS1_FN(StgFn, St05_hit_spin_actor_handlers[obj->f08])(obj);
     *(u32 *)((u8 *)obj + 0xBC) = 0; /* PS1-layout: fBC and fBE */
 }
 
@@ -6529,7 +6529,7 @@ extern u16 D_8013231C[];
 extern u16 D_8013231E[];
 extern u16 D_80132320[];
 
-/* St05_init_placed_model_actor, entry 0 of D_801323AC: places a model object at its table position (entry f03 of D_8013231C)
+/* St05_init_placed_model_actor, entry 0 of St05_hit_spin_actor_handlers: places a model object at its table position (entry f03 of D_8013231C)
  * on the ground, builds its scaled model matrix and hands it to the next mode (f08 = 1). */
 /* Set-up of a stage record from the table entry f03 (8 bytes an entry) of the halfwords D_8013231C, D_8013231E and D_80132320: they give pos.x,
  * pos.y and pos.z; f1C, f20 and f24 are those shifted left by 16 (the y word from the table's y), then pos.y is replaced by Map_ground_height. It sets
@@ -6588,7 +6588,7 @@ void Scene_add_fade_step(s32);
  * matrix and emits a collision effect after drawing. The actor identity and
  * the wider meanings of its mode and sound tables remain unknown. */
 #ifdef NON_MATCHING
-extern u32 D_801323C0[];
+extern u32 Stg_hit_spin_mode_handlers[];
 extern u8 D_801323A0[], D_801323A8[];
 extern u16 D_80132390[];
 void Stg_dispatch_f0B_handler(StgRec *);
@@ -6618,7 +6618,7 @@ void Stg_hit_spin_step(StgRec *obj) {
     s8 count;
     u16 heading;
 
-    PS1_FN(St05HitStep, D_801323C0[obj->f09])(obj);
+    PS1_FN(St05HitStep, Stg_hit_spin_mode_handlers[obj->f09])(obj);
     coord = (St05Coord *)((u8 *)obj + 0x88); /* PS1-layout: coordinate block */
     player = (PL_WORK *)D_800B51B0;
     if (obj->f0B != 0 && obj->f03 == 0) {
@@ -6704,7 +6704,7 @@ void St05_clear_carry_links_and_free(StgRec *obj) {
     func_800318D8((u8 *)obj);
 }
 
-/* Slot 2 of the placed hit spin actor table D_801323AC returns without updating the record. */
+/* Slot 2 of the placed hit spin actor table St05_hit_spin_actor_handlers returns without updating the record. */
 void St05_idle_placed_hit_spin_actor_2(StgRec *obj) {}
 
 /* Calls func_80051B68(rec, 1, -1, 0), calls rsin and rcos on f56 and drops the results, then registers a copy of the position with y lowered
@@ -7143,11 +7143,11 @@ void St05_spawn_timed_offset_effect(StgRec *obj, s32 variant) {
     }
 }
 
-extern u32 D_80132400[];
+extern u32 Stg_aimed_shot_handlers[];
 
 /* Per-frame step of a stage record: runs its state handler by f08, then Hit_queue_target queues it (flag byte mask 3) and clears +0x7C. */
 void Stg_dispatch_and_queue_contact(ObjHdr *h) {
-    PS1_FN(StgFn, D_80132400[((StgRec *)h)->f08])((StgRec *)h);
+    PS1_FN(StgFn, Stg_aimed_shot_handlers[((StgRec *)h)->f08])((StgRec *)h);
     Hit_queue_target((u8 *)(StgRec *)h);
 }
 
