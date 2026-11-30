@@ -407,3 +407,5 @@ Stg_spark_emitter_handlers = 0x80117540;
 Stg_enemy_shot_handlers = 0x80117590;
 Stg_leaper_handlers = 0x801175AC;
 Stg_sprite_fx_handlers = 0x80117630;
+Stg_wandering_spark_handlers = 0x80117664;
+Stg_watch_handlers = 0x80117670;

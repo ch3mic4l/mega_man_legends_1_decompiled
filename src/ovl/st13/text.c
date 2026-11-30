@@ -2587,11 +2587,11 @@ void Stg_dispatch_subtype(ObjHdr *h) {
     PS1_FN(StgFxFn, D_80117660[((StgFx *)h)->f3])(((StgFx *)h));
 }
 
-extern u32 D_80117664[];
+extern u32 Stg_wandering_spark_handlers[];
 
-/* Calls D_80117664[f08](h) through a PS1_FN(StgFn) table. */
+/* Calls Stg_wandering_spark_handlers[f08](h) through a PS1_FN(StgFn) table. */
 void St13_dispatch_wandering_spark(StgFx *h) {
-    PS1_FN(StgFn, D_80117664[((StgRec *)h)->f08])(((StgRec *)h));
+    PS1_FN(StgFn, Stg_wandering_spark_handlers[((StgRec *)h)->f08])(((StgRec *)h));
 }
 
 /* PS1-layout: the effect record (the StgFx slot, 0x48 bytes) as the spark initialiser fills it in. */
@@ -2771,9 +2771,9 @@ void Stg_spark_release_from_emitter(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
 
-extern u32 D_80117670[];
+extern u32 Stg_watch_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80117670 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table Stg_watch_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St13_dispatch_watch(ObjHdr *hdr) {
-    PS1_FN(StgFn, D_80117670[((StgRec *)hdr)->f08])(((StgRec *)hdr));
+    PS1_FN(StgFn, Stg_watch_handlers[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }

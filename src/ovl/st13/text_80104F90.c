@@ -100,9 +100,9 @@ void St13_dispatch_sprite_fx(ObjHdr *arg0);
 void Stg_sprite_fx_fade_shrink(StgRec *arg0);
 extern u32 D_80117660[];
 void Stg_dispatch_subtype(ObjHdr *arg0);
-extern u32 D_80117664[];
+extern u32 Stg_wandering_spark_handlers[];
 void St13_dispatch_wandering_spark(StgFx *arg0);
-extern u32 D_80117670[];
+extern u32 Stg_watch_handlers[];
 void St13_dispatch_watch(ObjHdr *arg0);
 void Stg_watch_update(StgRec *);
 extern s8 D_800C1B61[];
@@ -115,7 +115,7 @@ extern u8 D_80118C9D;
  * D_8011767C[Game_stage[0]] indexed by D_800C1B61[0], the word at +0x18 = 0, the pair D_80118C9C =
  * -1 and D_80118C9D = 0xFF. Then by Game_stage[0] (0, 9, 14, 19, 20, 26, 29) calls Sce_flag_clear
  * with a different code each, sets f08 = 1 and calls Stg_watch_update(record).
- * Slot 0 of the watch record's state table D_80117670 (indexed by f08; slot 1 Stg_watch_update). */
+ * Slot 0 of the watch record's state table Stg_watch_handlers (indexed by f08; slot 1 Stg_watch_update). */
 void Stg_watch_init(StgRec *rec) {
     u32 first;
 
@@ -371,7 +371,7 @@ u8 *Pool_take_classE0_object(void);
  * Pool_take_class20_actor/80031498/80031518/80031734 and, if it returns non-NULL, fills the new object from
  * the entry and appends (code, index) to the D_80118C9C pair list. After the loop writes the pair
  * terminator (-1, 0xFF), bytes +0x1C and +0x1D from the header's h2 and h0, and f08 = 1.
- * Slot 2 of the watch record's state table D_80117670 (indexed by f08; slot 1 Stg_watch_update). */
+ * Slot 2 of the watch record's state table Stg_watch_handlers (indexed by f08; slot 1 Stg_watch_update). */
 void Stg_watch_spawn_list(StgRec *rec) {
     /* PS1-layout: the word +0x18 and the bytes 0x1C and 0x1D of the record */
     s32 i = 0;
