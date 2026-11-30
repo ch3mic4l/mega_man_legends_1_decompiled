@@ -40,16 +40,16 @@ void St12_idle_linked_group_cue_3(StgHdlRec *arg0);
 void St12_idle_linked_group_cue_4(StgHdlRec *arg0);
 void Stg_run_row_handler(StgHdlRec *arg0);
 void St12_defer_record_48_free_1298(u8 *arg0);
-extern u32 Stg_tile_cube_handlers[];
+extern u32 St12_tile_cube_handlers[];
 void Stg_dispatch_tile_cube_state(ObjHdr *arg0);
 void Stg_idle_tile_cube_5(StgRec *arg0);
 void Stg_idle_tile_cube_6(StgRec *arg0);
 void St12_idle_model_axes_0(StgRec *arg0);
 void St12_idle_model_axes_2(StgRec *arg0);
-extern u32 Stg_near_actor_handlers[];
+extern u32 St12_near_actor_handlers[];
 void Stg_near_actor_run(ObjHdr *arg0);
 void Stg_near_actor_release(StgRec *arg0);
-extern u32 Stg_idle_state_handlers[];
+extern u32 St12_idle_state_handlers[];
 void Stg_idle_run(StgRec *arg0);
 extern u8 D_80109180[][16];
 s32 Stg_near_stand_anim(s32);
@@ -58,7 +58,7 @@ s32 Stg_near_action_anim(s32);
 void Stg_idle_wait(StgRec *arg0);
 void Stg_idle_action_end(StgRec *arg0);
 void Stg_idle_anim_wait(StgRec *arg0);
-extern u32 Stg_near_mode1_state_handlers[];
+extern u32 St12_near_mode1_state_handlers[];
 void Stg_near_mode1_run(StgRec *arg0);
 void Stg_near_mode1_begin(StgRec *arg0);
 extern u8 D_8010922C[][16];
@@ -77,7 +77,7 @@ void Stg_near_mode1_action_wait(StgRec *arg0);
 void Stg_near_mode1_turn_home(StgRec *arg0);
 void Stg_near_mode1_blocked_wait(StgRec *arg0);
 void Stg_near_mode1_anim_wait(StgRec *arg0);
-extern u32 Stg_near_mode2_state_handlers[];
+extern u32 St12_near_mode2_state_handlers[];
 void Stg_near_mode2_run(StgRec *arg0);
 void Stg_near_mode2_begin(StgRec *arg0);
 extern u8 D_80109288[][16];
@@ -86,14 +86,14 @@ void Stg_near_mode2_pick(StgRec *arg0);
 void Stg_near_mode2_wait(StgRec *arg0);
 void Stg_near_mode2_turn_around(StgRec *arg0);
 void Stg_near_mode2_blocked_wait(StgRec *arg0);
-extern u32 Stg_wander_state_handlers[];
+extern u32 St12_wander_state_handlers[];
 void Stg_wander_run(StgRec *arg0);
 void Stg_wander_init(StgRec *arg0);
 void Stg_wander_wait(StgRec *arg0);
 void Stg_wander_circle(StgRec *arg0);
 void Stg_wander_turn(StgRec *arg0);
 void Stg_wander_turn_away(StgRec *arg0);
-extern u32 Stg_near_mode4_step_handlers[];
+extern u32 St12_near_mode4_step_handlers[];
 void Stg_near_mode4_run(StgRec *arg0);
 void func_80063BC8(s32, s32, s32, s32);
 void Stg_near_mode4_face_begin(StgRec *arg0);
@@ -103,17 +103,17 @@ void Stg_near_mode4_face_track(StgRec *arg0);
 void Stg_near_mode4_face_anim_wait(StgRec *arg0);
 u8 Stg_near_face_skip_turn_back(StgRec *);
 void Stg_near_mode4_face_end(StgRec *arg0);
-extern u32 Stg_near_mode5_step_handlers[];
+extern u32 St12_near_mode5_step_handlers[];
 void Stg_near_mode5_run(StgRec *arg0);
 void Stg_near_mode5_face_begin(StgRec *arg0);
 void Stg_near_mode5_face_track(StgRec *arg0);
 void Stg_near_mode5_face_end(StgRec *arg0);
-extern u32 Stg_near_mode6_step_handlers[];
+extern u32 St12_near_mode6_step_handlers[];
 void Stg_near_mode6_run(StgRec *arg0);
 void Stg_near_mode6_begin(StgRec *arg0);
 void Stg_near_mode6_behind_wait(StgRec *arg0);
 void Stg_near_mode6_behind_end(StgRec *arg0);
-extern u32 Stg_near_mode7_step_handlers[];
+extern u32 St12_near_mode7_step_handlers[];
 void Stg_near_mode7_run(StgRec *arg0);
 u32 func_8003A13C(void);
 void Stg_near_mode7_request_post(StgRec *arg0);
@@ -123,7 +123,7 @@ void Stg_near_mode7_play_wait(StgRec *arg0);
 extern u8 D_800B51B9;
 extern u8 D_800B51BA;
 void Stg_near_mode7_face_end(StgRec *arg0);
-extern u32 Stg_near_mode8_step_handlers[];
+extern u32 St12_near_mode8_step_handlers[];
 void Stg_near_mode8_run(StgRec *arg0);
 void Stg_near_mode8_face_begin(StgRec *arg0);
 void Stg_near_mode8_face_track(StgRec *arg0);
@@ -133,7 +133,7 @@ void Stg_near_selected_mode_set(StgRec *arg0);
 extern u8 D_801090C4[];
 void Stg_set_slot2_flag(u8 *arg0, u8 arg1);
 void Stg_set_slot01_flags(u8 *arg0, u8 arg1);
-extern u32 Stg_npc_rise_away_handlers[];
+extern u32 St12_npc_rise_away_handlers[];
 void Stg_npc_rise_away_run(StgRec *arg0);
 void Stg_leash_obj_wander(StgRec *arg0);
 void Stg_leash_obj_release(StgRec *arg0);
@@ -149,7 +149,7 @@ void Stg_route_aim_point(StgRec *);
 extern u8 D_80109428[];
 s32 func_800302E4(u8 *, u8 *);
 /* The same function as st03's Stg_route_point_event (identical asm: tools/families.py).
- * Slot 3 of the route actor's mode table Stg_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
+ * Slot 3 of the route actor's mode table St12_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_point_event(StgRec *obj) {
     u8 *sub = (u8 *)obj + 0xCC; /* PS1-layout */
     u8 st; /* matching form: u8 like the original's byte state; an s32 local changes 35 listing lines and shrinks the function from 1036 to 1032 bytes */
@@ -298,7 +298,7 @@ void Stg_route_point_event(StgRec *obj) {
 void Stg_route_actor_hit_on_contact(StgMove *arg0);
 extern u8 D_80109438[];
 /* When f44 is not 0x140: f44 += f4C (unsigned halfword). When f56 is not 0x800: f56 -= 10, clamped to at least 0x800. Then Position_add_rotated_offset(&pos, rec + 0x1C, f56 + 0x800, f44, 0, 0) and Stg_route_actor_hit_on_contact(rec); the word at 0xDC = func_800302E4(&pos, D_80109438 + byte 0xEC * 8). When that is below 0x25D: the words at 0xDC and 0xE0 = func_800302E4(&pos, D_80109438 + byte 0xEC * 8 - 8); f09 = 3; byte 0xED = 0x3C; the halfword at 0xEA = 0x400; f44 = 0.
- * Slot 4 of the route actor's mode table Stg_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
+ * Slot 4 of the route actor's mode table St12_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_curve_to_point(StgRec *r) {
     u8 *sub;
     s32 v;
@@ -366,7 +366,7 @@ void Stg_route_actor_check_links(StgRec *obj) {
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
-extern u32 Stg_facing_actor_handlers[];
+extern u32 St12_facing_actor_handlers[];
 void func_80051B68(u8 *, s32, s32, u32);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 /* The same function as st03's Stg_facing_actor_run (identical asm: tools/families.py).
@@ -389,7 +389,7 @@ void Stg_facing_actor_run(StgFx *obj) {
     ((StgMove *)obj)->fix2.z = fz;
     ((StgRec *)obj)->f40 = saved_f28;
     *(Bytes8 *)((u8 *)obj + 0x5C) = *(Bytes8 *)((u8 *)obj + 0x54); /* PS1-layout */
-    PS1_FN(StgFn, Stg_facing_actor_handlers[((StgRec *)obj)->f08])((StgRec *)obj);
+    PS1_FN(StgFn, St12_facing_actor_handlers[((StgRec *)obj)->f08])((StgRec *)obj);
     matrix = (MATRIX *)((u8 *)obj + 0x8C); /* PS1-layout */
     RotMatrixYXZ((SVECTOR *)((u8 *)obj + 0x54), matrix); /* PS1-layout */
     scale.vx = 0x200;
@@ -409,7 +409,7 @@ void func_8002F9C4(u8 *, u8 *);
 extern u8 D_801094A4[];
 extern u8 D_801094B0[];
 /* The same function as st05's Stg_facing_actor_init (identical asm: tools/families.py).
- * Slot 0 of the facing actor's f08 table Stg_facing_actor_handlers (slot 1 Stg_facing_check, slot 3 Stg_facing_actor_select_request; Stg_facing_actor_run dispatches it). */
+ * Slot 0 of the facing actor's f08 table St12_facing_actor_handlers (slot 1 Stg_facing_check, slot 3 Stg_facing_actor_select_request; Stg_facing_actor_run dispatches it). */
 void Stg_facing_actor_init(StgRec *obj) {
     /* the four clears at +0x44, +0x48, +0x64, +0x74 are word stores over the halfword/byte fields; narrower stores covering the same bytes grow the function 184 -> 200 bytes */
     *(StgPos *)((u8 *)obj + 0xAC) = obj->pos; /* PS1-layout */
