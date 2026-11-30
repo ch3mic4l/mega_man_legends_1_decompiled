@@ -338,3 +338,5 @@ Stg_kind_actor_handlers = 0x8011DF88;
 Stg_kind_actor_mode_handlers = 0x8011DF94;
 Stg_throwable_handlers = 0x8011E2A8;
 Stg_child_actor_handlers = 0x8011E2D8;
+Stg_child_actor_mode_handlers = 0x8011E2E4;
+Stg_tile_trigger_handlers = 0x8011E4C0;

@@ -1574,7 +1574,7 @@ void Stg_child_actor_init(StgRec *r) {
 
 
 s32 Stg_child_take_hit(StgRec *arg0);
-extern u32 D_8011E2E4[];
+extern u32 Stg_child_actor_mode_handlers[];
 extern StgPos D_8011E988[1];
 extern s16 D_8011E98A[1];
 extern s16 D_8011E98C[1];
@@ -1599,7 +1599,7 @@ typedef struct {
 PS1_LAYOUT(StgTail144E8, 0x38);
 
 /* Per-frame step of the record: copies the position to pos2/fix2/rot2, picks the colour (white once when flag 0x20 of f0E is set) and a random value,
- * follows the parent's vector and matrix when flag 0x10 of the tail halfword is set, runs the state handler D_8011E2E4[f09], then rebuilds the matrix
+ * follows the parent's vector and matrix when flag 0x10 of the tail halfword is set, runs the state handler Stg_child_actor_mode_handlers[f09], then rebuilds the matrix
  * at 0x8C from rot (when the flag is clear), lets func_8002FEA4 move the record (0x40) and registers the near-object (record bit 0 and flag 8).
  * The same function as st00's Stg_child_actor_step (identical asm: tools/families.py). */
 void Stg_child_actor_step(StgRec *obj) {
@@ -1627,7 +1627,7 @@ void Stg_child_actor_step(StgRec *obj) {
     if (tail->f00 & 2) {
         Stg_child_take_hit(obj);
     }
-    PS1_FN(StgFn, D_8011E2E4[obj->f09])(obj);
+    PS1_FN(StgFn, Stg_child_actor_mode_handlers[obj->f09])(obj);
     if (tail->f00 & 1) {
         obj->f09 = 0;
         STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
@@ -1672,7 +1672,7 @@ void St09_defer_record_10C_free_49F0(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
-/* Slot 0 of the jumping child table D_8011E2E4 returns without updating the record. */
+/* Slot 0 of the jumping child table Stg_child_actor_mode_handlers returns without updating the record. */
 void St09_idle_jumping_child_0(StgRec *r) {}
 
 /* The part of the record from 0xBC on that Stg_child_rise_and_detach works on (PS1-layout: offsets from 0xBC, with the StgRec offsets): the flag halfword, the

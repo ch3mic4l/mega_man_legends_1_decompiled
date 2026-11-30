@@ -518,9 +518,9 @@ void Stg_watch_spawn_list(StgRec *r) {
     r->f08 = 1;
 }
 
-extern u32 D_8011E4C0[];
+extern u32 Stg_tile_trigger_handlers[];
 
-/* Per-frame update of the floor trigger (kind table st09 D_8011CEF0; its state table D_8011E4C0 holds Stg_tile_trigger_wait): runs
+/* Per-frame update of the floor trigger (kind table st09 D_8011CEF0; its state table Stg_tile_trigger_handlers holds Stg_tile_trigger_wait): runs
  * the state, clears f00 mask 0x02 for kind 0xA (handing the word +0x30 to the stage entry table as the node of entry +0x44) and,
  * with scene flag 0x606, for kind 0x17. Unless scene flag 0x7B0 is set it tints the trigger 0x2404040 when the player's screen
  * point lies past its edge line, else 0x808080 (word +0x40). */
@@ -540,7 +540,7 @@ void Stg_tile_trigger_update(ObjHdr *h) {
     /* PS1-layout: the words at 0x30 (the entry's new node) and 0x44 (the entry index) of the record */
     u32 *w = (u32 *)obj;
 
-    PS1_FN(StgFn, D_8011E4C0[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_tile_trigger_handlers[obj->f08])(obj);
     if (obj->f0D == 0xA) {
         obj->f00 &= 0xFD;
         ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[w[17]].node = w[12];
@@ -623,7 +623,7 @@ void Stg_tile_trigger_update(ObjHdr *h) {
 void func_8002F9C4(u8 *, u8 *);
 s32 Map_cell_tile(s16 *);
 s32 func_8003AC24(s32);
-/* State 0 of the floor trigger's state table (st09 D_8011E4C0; run by Stg_tile_trigger_update): sets f00 mask 0x06, builds its
+/* State 0 of the floor trigger's state table (st09 Stg_tile_trigger_handlers; run by Stg_tile_trigger_update): sets f00 mask 0x06, builds its
  * Y-turned matrix at +0x18 (f0C << 10), takes the map tile under it (Map_cell_tile, word +0x44), saves that tile's stage-entry
  * node (+0x2C) and the alternate node func_8003AC24 gives (+0x30), then goes to Stg_tile_trigger_wait. */
 void Stg_tile_trigger_init(StgRec *r) {
@@ -774,7 +774,7 @@ void Stg_tile_trigger_start_close(StgRec *r) {
     }
 }
 
-/* State 4 of the floor trigger's state table (st09 D_8011E4C0): grows its X scale back from 0 to 0x1000 over 0x10 frames (the
+/* State 4 of the floor trigger's state table (st09 Stg_tile_trigger_handlers): grows its X scale back from 0 to 0x1000 over 0x10 frames (the
  * halfword +0x18 = (0x10 - f0B) << 8, Y-turned by f0C << 10), the reverse of state 2's shrink; at the end goes to f08 5, plays
  * sound 0x186 and clears scene flag 0x7B2
  * (Sce_flag_clear). docs/emulator.md calls the object a door. */
