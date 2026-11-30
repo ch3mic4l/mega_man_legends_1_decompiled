@@ -245,6 +245,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | decomp | m7-fmsummary1 r1 (mml-m7-fmsummary1-r1): `docs/claims.md` (own row), `tools/lint_accepted.py`, `tools/reportlint.py`, `tests/test_reportlint.py`, `tests/test_checksummary.py` | released; shared suffix parser and synthetic regression tests; farm test: lane tip (orchestrator) |
 | decomp | m7-fnlmain11 r1 (mml-m7-fnlmain11-r1): `docs/claims.md` (own row), `docs/hard/hard-m7-fnlmain11.md` | LIVE: main FUNCTIONAL pass 11 evidence |
 | decomp | m7-fnlmain11 r1 (mml-m7-fnlmain11-r1): `docs/claims.md` (own row), `src/main/game_800485E4.c` (only Map_wall_resolve_diagonal trial and its normal-link validation) | LIVE: one targeted farm seed |
+| decomp | m7-fnlmain11 r1 (mml-m7-fnlmain11-r1): `docs/claims.md` (own row), `docs/hard/hard-m7-fnlmain11-variants.md` | LIVE: main FUNCTIONAL pass 11 evidence |
 
 ## Coordination point: `game_80037534.c`
 
