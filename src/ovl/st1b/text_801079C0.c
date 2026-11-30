@@ -723,7 +723,7 @@ void Flutter_step_talk_actor(StgRec *obj) {
     if (PS1_GET_BYTES_HALF(tab) & 2) {
         Flutter_begin_target_actor_talk((s32)PS1_A(obj));
     }
-    PS1_FN(StgFn, D_8010E908[obj->f09])(obj);
+    PS1_FN(StgFn, Flutter_talk_actor_mode_handlers[obj->f09])(obj);
     animation = obj->fAC;
     if (obj->fAD != animation) {
         func_800322A8((u8 *)obj, (s32)animation, 0);
@@ -743,14 +743,14 @@ void St1b_defer_class40_free_9028(StgRec *rec) {
     Pool_defer_class40_free((u8 *)rec);
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_8010E910 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table Flutter_idle_timer_handlers holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 /* Calls this record's state-indexed table entry with the record. */
 void Stg_dispatch_state(StgRec *obj) {
-    PS1_FN(StgFn, D_8010E910[obj->state])(obj);
+    PS1_FN(StgFn, Flutter_idle_timer_handlers[obj->state])(obj);
 }
 
-/* Talk work at actor offset 0x4E0. D_8010E92C dispatches through
- * the byte at 0x4E3, and D_8010E910 uses the idle timer at 0x4E8. */
+/* Talk work at actor offset 0x4E0. Flutter_talk_actor_state_handlers dispatches through
+ * the byte at 0x4E3, and Flutter_idle_timer_handlers uses the idle timer at 0x4E8. */
 typedef struct {
     u16 flags;
     u8 saved_animation;
@@ -804,7 +804,7 @@ void Stg_idle_anim_wait_b(StgRec *obj) {
 
 /* Runs the current interaction step from the talk state byte. */
 void Flutter_run_talk_actor_state(StgRec *actor) {
-    PS1_FN(StgFn, D_8010E92C[actor->f4E0[3]])(actor);
+    PS1_FN(StgFn, Flutter_talk_actor_state_handlers[actor->f4E0[3]])(actor);
 }
 
 /* Saves the current heading and animation, calculates the turn rate

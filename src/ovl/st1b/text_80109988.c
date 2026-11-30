@@ -67,9 +67,9 @@ void Stg_start_animation_6(StgRec *obj) {
 }
 
 /* The Stg_step_scheduled_animation family (same asm, tools/families.py --extent; m7-extfam3 r1): also st18. The second copy in st1b (the suffix rule, docs/naming.md). */
-/* Calls D_8010EA40[f09](rec). If f0D == 0: func_80030150(rec+0x1C, rec+0x14), func_80032488(rec). Then Stg_trigger_slot6_vertex_scripts(rec). */
+/* Calls Flutter_walk_animation_mode_handlers[f09](rec). If f0D == 0: func_80030150(rec+0x1C, rec+0x14), func_80032488(rec). Then Stg_trigger_slot6_vertex_scripts(rec). */
 void Stg_step_scheduled_animation_b(StgRec *obj) {
-    PS1_FN(StgFn, D_8010EA40[obj->f09])(obj);
+    PS1_FN(StgFn, Flutter_walk_animation_mode_handlers[obj->f09])(obj);
     if (obj->f0D == 0) {
         func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
         func_80032488(obj);
@@ -95,14 +95,14 @@ void Stg_track_actor_frame_update(ObjHdr *h) {
     }
 }
 
-/* Calls D_8010EA5C[f3](rec). */
+/* Calls Flutter_route_and_facing_actor_kinds[f3](rec). */
 void Stg_dispatch_subtype(ObjHdr *h) {
     StgFx *obj = (StgFx *)h;
-    PS1_FN(StgFxFn, D_8010EA5C[obj->f3])(obj);
+    PS1_FN(StgFxFn, Flutter_route_and_facing_actor_kinds[obj->f3])(obj);
 }
 
 /* Copies pos, fix and rot to pos2, fix2 and rot2; calls D_8010EA64[f08](rec). RotMatrixYXZ(the angles at +0x54, the matrix at +0x8C); ScaleMatrix(that matrix, (0x200, 0x200, 0x200)); pos is copied to +0xAC. If f00 mask 0x01 is set: func_80051B68(rec, 1, -1, 0x01000008). If f00 mask 0x02 is set: func_8002C8CC(rec, 0x104, 0x200, 1).
- * Kind 0 of the two-entry kind table D_8010EA5C (by f3): the route actor's per-frame wrapper (its f08 table starts with Stg_route_actor_init). */
+ * Kind 0 of the two-entry kind table Flutter_route_and_facing_actor_kinds (by f3): the route actor's per-frame wrapper (its f08 table starts with Stg_route_actor_init). */
 void Stg_route_actor_run(StgFx *fx) {
     s32 scale[3];
 
