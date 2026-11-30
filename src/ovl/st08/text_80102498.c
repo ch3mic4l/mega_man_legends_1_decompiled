@@ -508,12 +508,12 @@ void Stg_near_actor_release(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-extern u32 D_801138A4[];
+extern u32 Stg_idle_state_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_801138A4 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table Stg_idle_state_handlers holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 /* Calls this record's state-indexed table entry with the record. */
 void Stg_dispatch_state(StgRec *obj) {
-    PS1_FN(StgFn, D_801138A4[obj->state])(obj);
+    PS1_FN(StgFn, Stg_idle_state_handlers[obj->state])(obj);
 }
 
 extern u8 D_801138B4[][16];
@@ -564,7 +564,7 @@ void Stg_idle_action_end(StgRec *r) {
 }
 
 /* When fA7 is negative, sets state = 0.
- * State 3 of the idle mode (st08's table D_801138A4): the copy of Stg_idle_anim_wait. */
+ * State 3 of the idle mode (st08's table Stg_idle_state_handlers): the copy of Stg_idle_anim_wait. */
 void Stg_idle_anim_wait(StgRec *r) {
     if (r->fA7 < 0) {
         r->state = 0;

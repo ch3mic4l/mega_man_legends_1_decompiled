@@ -127,7 +127,7 @@ void Stg_dispatch_f04_b(StgRec *arg0);
 extern u32 Stg_near_actor_handlers[];
 void Stg_near_actor_run(ObjHdr *arg0);
 void Stg_near_actor_release(StgRec *arg0);
-extern u32 D_801138A4[];
+extern u32 Stg_idle_state_handlers[];
 void Stg_dispatch_state(StgRec *arg0);
 extern u8 D_801138B4[][16];
 s32 Stg_near_stand_anim(s32);

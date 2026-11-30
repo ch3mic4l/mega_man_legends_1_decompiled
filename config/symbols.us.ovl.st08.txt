@@ -341,3 +341,5 @@ Stg_route_actor_mode_handlers = 0x80114010;
 St08_trial_thrown_object_handlers = 0x801140F4;
 Stg_five_tile_animation_handlers = 0x8011847C;
 Stg_two_tile_animation_handlers = 0x80118508;
+Stg_idle_state_handlers = 0x801138A4;
+St08_eighth_scale_actor_handlers = 0x80113FE0;

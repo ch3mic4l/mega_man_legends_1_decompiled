@@ -131,7 +131,7 @@ void Stg_dispatch_f04_b(StgRec *arg0);
 extern u32 Stg_near_actor_handlers[];
 void Stg_near_actor_run(ObjHdr *arg0);
 void Stg_near_actor_release(StgRec *arg0);
-extern u32 D_801138A4[];
+extern u32 Stg_idle_state_handlers[];
 void Stg_dispatch_state(StgRec *arg0);
 extern u8 D_801138B4[][16];
 s32 Stg_near_stand_anim(s32);
@@ -1874,11 +1874,11 @@ void Stg_cell_select_next(StgRec *rec) {
 }
 
 
-extern u32 D_80113FE0[];
+extern u32 St08_eighth_scale_actor_handlers[];
 
 /* An outer handler (ObjCall): the record is viewed in place from the ObjHdr parameter. */
 /* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): the same save of the previous position, fixed-
- * point position and rotation and the copy of f28 to f40 as Stg_leash_obj_run, state handler D_80113FE0[f08] (also given f28);
+ * point position and rotation and the copy of f28 to f40 as Stg_leash_obj_run, state handler St08_eighth_scale_actor_handlers[f08] (also given f28);
  * then builds the object's matrix at +0x8C from the rotation at +0x54 (RotMatrixYXZ), scales it by 0x200 on all axes and calls
  * func_80051B68 with 1, -1 and 0x01000008. */
 void St08_step_eighth_scale_actor(ObjHdr *obj) {
@@ -1900,7 +1900,7 @@ void St08_step_eighth_scale_actor(ObjHdr *obj) {
     ((StgMove *)obj)->fix2.z = fz;
     ((StgRec *)obj)->f40 = f28_word;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    PS1_FN(StgFnPA, D_80113FE0[((StgRec *)obj)->f08])((StgRec *)obj, f28_word);
+    PS1_FN(StgFnPA, St08_eighth_scale_actor_handlers[((StgRec *)obj)->f08])((StgRec *)obj, f28_word);
     mat = (MATRIX *)((u8 *)obj + 0x8C); /* PS1-layout */
     RotMatrixYXZ((SVECTOR *)((u8 *)obj + 0x54), mat); /* PS1-layout */
     scale.vx = 0x200;
@@ -1949,7 +1949,7 @@ void St08_init_eighth_scale_actor(StgRec *r, u32 unused) {
     r->f08 = r->f08 + 1;
 }
 
-/* Slot 1 of the eighth scale actor table D_80113FE0 returns without updating the record. */
+/* Slot 1 of the eighth scale actor table St08_eighth_scale_actor_handlers returns without updating the record. */
 void St08_idle_eighth_scale_actor_1(StgRec *record, u32 unused) {}
 
 /* One-call wrapper: func_800318D8(rec). */
