@@ -18,7 +18,7 @@
 
 s32 Stg_talk_npc_wait_select_b(StgRec *);
 
-/* The talk object's step, the only f08 state (D_8010E7B0[0]); same family as st03 Stg_talk_object_step. On f09: the set-up,
+/* The talk object's step, the only f08 state (Flutter_talk_object_states[0]); same family as st03 Stg_talk_object_step. On f09: the set-up,
  * the wait for the player's pick (Stg_talk_npc_wait_select_b), message f0C posted once the camera is idle (func_80063BC8), the camera
  * restored, then the player released (flag 0x1FF cleared, or back to 0). Every pass func_80051B68(rec, 1, -1, 0) queues a hit
  * test when f00 bit 0 or 1 is set. */
@@ -90,7 +90,7 @@ void Stg_actor_init_on_floor(StgRec *obj) {
     obj->state = 0;
 }
 
-/* The Stg_talk_npc_wait_select family (same asm, tools/families.py --extent; m7-extfam3 r1): also st03, st04, st05, st06, st08, st0a, st0c, st10, st11, st12 and st1b's own Stg_talk_npc_wait_select. The second copy in st1b (the suffix rule, docs/naming.md), with its own camera target D_80113E74. */
+/* The Stg_talk_npc_wait_select family (same asm, tools/families.py --extent; m7-extfam3 r1): also st03, st04, st05, st06, st08, st0a, st0c, st10, st11, st12 and st1b's own Stg_talk_npc_wait_select. The second copy in st1b (the suffix rule, docs/naming.md), with its own camera target Flutter_second_talk_camera_target. */
 /* The same function as st04's Stg_talk_npc_wait_select (identical asm: tools/families.py). */
 s32 Stg_talk_npc_wait_select_b(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -106,10 +106,10 @@ s32 Stg_talk_npc_wait_select_b(StgRec *obj) {
         pl->f184 = 0;
         pl->f00 &= 0xFD;
         pl->fBD |= 0x40;
-        D_80113E74[0] = obj->f180[0].vx;
-        D_80113E74[1] = obj->f180[0].vy - 0x20;
-        D_80113E74[2] = obj->f180[0].vz;
-        Camera_move_start_scene_hold(D_80113E74, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos) + 0x800, D_800A396C);
+        Flutter_second_talk_camera_target[0] = obj->f180[0].vx;
+        Flutter_second_talk_camera_target[1] = obj->f180[0].vy - 0x20;
+        Flutter_second_talk_camera_target[2] = obj->f180[0].vz;
+        Camera_move_start_scene_hold(Flutter_second_talk_camera_target, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;

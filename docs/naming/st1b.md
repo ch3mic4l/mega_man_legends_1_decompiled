@@ -383,3 +383,6 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st1b 0x8010DF28` | `Flutter_ending_departure_script` (was `D_8010DF28`) | data | `Flutter_begin_ending_departure`, `src/ovl/st1b/text.c:1274`, passes the first record to Scene_start_script. |
 | `st1b 0x8010DDC8` | `Flutter_ending_departure_stop_word` (was `D_8010DDC8`) | data | `Flutter_begin_ending_departure`, `src/ovl/st1b/text.c:1274`, passes the stop word to Scene_start_script. |
 | `st1b 0x8010DEB0` | `Flutter_ending_departure_spawn_records` (was `D_8010DEB0`) | data | `Flutter_begin_ending_departure`, `src/ovl/st1b/text.c:1275`, passes successive twenty-byte entries to Scene_spawn_record. |
+| `st1b 0x80113E64` | `Flutter_talk_camera_target` (was `D_80113E64`) | data | `Stg_talk_npc_wait_select`, `src/ovl/st1b/text_801054DC.c:332`, passes the actor-derived position to Camera_move_start_scene_hold. |
+| `st1b 0x8010E7B0` | `Flutter_talk_object_states` (was `D_8010E7B0`) | data | `Stg_state_dispatch_frame_update`, `src/ovl/st1b/text_80106810.c:207`, calls the state slot whose linked target is Stg_talk_object_step. |
+| `st1b 0x80113E74` | `Flutter_second_talk_camera_target` (was `D_80113E74`) | data | `Stg_talk_npc_wait_select_b`, `src/ovl/st1b/text_80106F04.c:109`, passes the second talk actor’s position to Camera_move_start_scene_hold. |

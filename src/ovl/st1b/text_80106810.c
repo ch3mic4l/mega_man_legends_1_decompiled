@@ -199,12 +199,12 @@ void St1b_step_animated_actor_model(ObjHdr *h) {
     func_8002C8CC((u8 *)((StgRec *)h), 0x32, 0x2AB, 0);
 }
 
-/* Copies pos, fix and rot to pos2, fix2 and rot2; calls D_8010E7B0[f08](rec). If f00 mask 0x02 is set: func_8002C8CC(rec, 0x30, 0x200, 0). If state != 0: func_80032488(rec); else state++. */
+/* Copies pos, fix and rot to pos2, fix2 and rot2; calls Flutter_talk_object_states[f08](rec). If f00 mask 0x02 is set: func_8002C8CC(rec, 0x30, 0x200, 0). If state != 0: func_80032488(rec); else state++. */
 void Stg_state_dispatch_frame_update(ObjHdr *h) {
     ((StgMove *)((StgRec *)h))->pos2 = ((StgMove *)((StgRec *)h))->pos;
     ((StgMove *)((StgRec *)h))->fix2 = ((StgMove *)((StgRec *)h))->fix;
     ((StgMove *)((StgRec *)h))->rot2 = ((StgMove *)((StgRec *)h))->rot;
-    PS1_FN(StgFn, D_8010E7B0[((StgRec *)h)->f08])(((StgRec *)h));
+    PS1_FN(StgFn, Flutter_talk_object_states[((StgRec *)h)->f08])(((StgRec *)h));
     if (((StgRec *)h)->f00 & 2) {
         func_8002C8CC((u8 *)((StgRec *)h), 0x30, 0x200, 0);
     }

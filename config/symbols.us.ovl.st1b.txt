@@ -393,3 +393,6 @@ Flutter_post_maingate_spawn_records = 0x8010DCF0;
 Flutter_ending_departure_script = 0x8010DF28;
 Flutter_ending_departure_stop_word = 0x8010DDC8;
 Flutter_ending_departure_spawn_records = 0x8010DEB0;
+Flutter_talk_camera_target = 0x80113E64;
+Flutter_talk_object_states = 0x8010E7B0;
+Flutter_second_talk_camera_target = 0x80113E74;
