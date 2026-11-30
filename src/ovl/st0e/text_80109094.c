@@ -353,10 +353,10 @@ void Stg_watch_spawn_list(StgRec *rec) {
     rec->f08 = 1;
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_801105D4 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table Stg_spinning_object_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St0e_dispatch_spinning_object(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_801105D4[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_spinning_object_handlers[obj->f08])(obj);
 }
 
 /* f00 |= 6, func_8002F9C4(rec, rec + 3), f40 = 0x02808080, the word at +0x4C = 0. When f03 == 0: 7 times
@@ -453,10 +453,10 @@ void Stg_dispatch_subtype(ObjHdr *h) {
     PS1_FN(StgFxFn, D_80110604[fx->f3])(fx);
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_80110624 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table Stg_entry_object_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St0e_dispatch_entry_object(StgFx *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80110624[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_entry_object_handlers[obj->f08])(obj);
 }
 
 extern s16 D_800C1CA4[];
@@ -914,10 +914,10 @@ void Stg_entry_object_wait_text_start_carry(StgRec *rec) {
     }
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_80110648 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table Stg_burst_object_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St0e_dispatch_burst_object(StgFx *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80110648[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_burst_object_handlers[obj->f08])(obj);
 }
 
 /* Init: matrix at +0x18 with diagonal 0x1000 and the rest of f1C..f34 cleared, halfwords at +0x30, +0x32, +0x34 =
@@ -1041,10 +1041,10 @@ void Stg_spawn_burst_square_and_finish(StgRec *rec) {
     func_8001A050(0x114, &rec->f38);
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_80110648 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table Stg_burst_object_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St0e_dispatch_burst_object_b(StgFx *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80110648[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_burst_object_handlers[obj->f08])(obj);
 }
 
 /* Subtype 3 of D_80110604, the table Stg_dispatch_subtype calls by an object's subtype byte f3 (0-2 the entry and
@@ -1448,10 +1448,10 @@ void Stg_dispatch_subtype_b(ObjHdr *h) {
     PS1_FN(StgFxFn, D_801106A0[fx->f3])(fx);
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_801106B0 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St0e_eighth_scale_actor_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St0e_dispatch_eighth_scale_actor(StgFx *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_801106B0[obj->f08])(obj);
+    PS1_FN(StgFn, St0e_eighth_scale_actor_handlers[obj->f08])(obj);
 }
 
 void St0e_step_eighth_scale_actor(StgRec *arg0);
@@ -1494,13 +1494,13 @@ void St0e_init_eighth_scale_actor(StgRec *rec) {
     St0e_step_eighth_scale_actor(rec);
 }
 
-/* Calls D_801106BC[f09](rec) as a StgFn, RotMatrixYXZ(SVECTOR at +0x2C, MATRIX at +0x18), then ScaleMatrix with a
+/* Calls St0e_eighth_scale_actor_mode_handlers[f09](rec) as a StgFn, RotMatrixYXZ(SVECTOR at +0x2C, MATRIX at +0x18), then ScaleMatrix with a
  * vector of three 0x200. */
 void St0e_step_eighth_scale_actor(StgRec *rec) {
     s32 scale[3];
     u8 *m;
 
-    PS1_FN(StgFn, D_801106BC[rec->f09])(rec);
+    PS1_FN(StgFn, St0e_eighth_scale_actor_mode_handlers[rec->f09])(rec);
     m = (u8 *)rec + 0x18; /* PS1-layout: the sub-record at +0x18 */
     RotMatrixYXZ((SVECTOR *)((u8 *)rec + 0x2C), (MATRIX *)m); /* PS1-layout: an SVECTOR over f2C and f30 */
     scale[0] = 0x200;
