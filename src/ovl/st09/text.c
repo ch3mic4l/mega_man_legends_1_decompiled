@@ -1851,7 +1851,7 @@ void Stg_actor_setup(u8 *h) {
 s32 func_8003648C(void *, u8 *);
 s32 Stg_turn_pick_weighted(StgRec *arg0);
 s32 Stg_actor_take_hit(StgRec *arg0);
-extern u32 D_8011DE48[];
+extern u32 Stg_actor_mode_handlers[];
 
 /* The group at 0x328 as the wrapper Stg_actor_mode_update sees it (PS1-layout, offsets from 0x328): the flags at the start, a halfword at +0x6, three countdown halfwords
  * at +0xA, +0x34 and +0x36, a fourth at +0x38 and the address of the effect record at +0x40. */
@@ -1871,7 +1871,7 @@ typedef struct {
 PS1_LAYOUT(Stg09Grp328BB, 0x44);
 
 /* The mode wrapper of the hopping +0x328 actor (outer handler f08 = 1): group flag 0x10 = func_8003648C finds the +0x34C record in
- * contact (never with f03 mask 0x20); group flag 2 runs Stg_actor_take_hit; then the mode st09 D_8011DE48[f09]. When the mode sets group
+ * contact (never with f03 mask 0x20); group flag 2 runs Stg_actor_take_hit; then the mode st09 Stg_actor_mode_handlers[f09]. When the mode sets group
  * flag 1 ("done"): mode 1 returns to f0E; mode 6 goes to 5 (Stg_bounce_update) when f6E < 0x33; else mode 9 with flag 0x10, or
  * Stg_turn_pick_weighted. Counts +0x35C, +0x35E and +0x332 down to 0; with group flag 0x40 counts +0x360 and, below 0, starts an
  * effect (func_80031618, kind 5, at pos), calls func_80031824 and Stage_pickup_drop_row (with +0x32E) and plays sound 0xA1 (the death
@@ -1891,7 +1891,7 @@ void Stg_actor_mode_update(u8 *h) {
         Stg_actor_take_hit(rec);
     }
     /* NEEDED: rec->f09 is re-read for the switch; cached in a local it is 22 differing lines (formlint) */
-    PS1_FN(StgFn, D_8011DE48[rec->f09])(rec);
+    PS1_FN(StgFn, Stg_actor_mode_handlers[rec->f09])(rec);
     if (grp->flags & 1) {
         switch (rec->f09) {
         case 1:
@@ -2000,7 +2000,7 @@ block_16:
     }
 }
 
-/* Mode 1 of the hopping +0x328 actor (entry 1 of its f09 table st09 D_8011DE48): turns to face the player. State 0 sets the turn limit
+/* Mode 1 of the hopping +0x328 actor (entry 1 of its f09 table st09 Stg_actor_mode_handlers): turns to face the player. State 0 sets the turn limit
  * f66 = |func_80031BEC(pos, player, f56, 0x800)| >> 3 (an eighth of the angle to the player) and the counter +0x32C = 8; each
  * frame then turns f56 toward the player by at most f66 (the step kept at +0x36C) and counts down, setting group flag 1
  * ("mode done") once the counter is below 0. Wander walk and the approach send here after a wall or a height step. */

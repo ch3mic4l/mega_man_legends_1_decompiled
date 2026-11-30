@@ -342,3 +342,4 @@ Stg_child_actor_mode_handlers = 0x8011E2E4;
 Stg_tile_trigger_handlers = 0x8011E4C0;
 Stg_shootable_object_handlers = 0x8011E4D8;
 Stg_actor_frame_handlers = 0x8011DE3C;
+Stg_actor_mode_handlers = 0x8011DE48;
