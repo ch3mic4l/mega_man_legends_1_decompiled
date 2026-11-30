@@ -437,3 +437,7 @@ Stg_near_actor_mode_handlers = 0x8011B17C;
 Stg_idle_state_handlers = 0x8011B1A0;
 Stg_near_mode1_state_handlers = 0x8011B1F0;
 Stg_near_mode2_state_handlers = 0x8011B28C;
+Stg_near_mode4_step_handlers = 0x8011B354;
+Stg_near_mode5_step_handlers = 0x8011B364;
+Stg_near_mode6_step_handlers = 0x8011B370;
+Stg_near_mode8_step_handlers = 0x8011B39C;
