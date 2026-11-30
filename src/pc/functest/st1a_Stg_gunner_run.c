@@ -3,7 +3,7 @@
  * st1d asm with the record's asm offsets (PS1-layout), never from the C:
  *   the 8 bytes +0x14..+0x1B to +0x2C..+0x33 (unaligned); the words +0x1C..+0x28 to +0x34..+0x40; the 8 bytes
  *   +0x54..+0x5B to +0x5C..+0x63; sh 0x4210 at +0x15E; sh rand() at +0x3B2; jalr the word at table + lbu +0x08 * 4 with
- *   the record (the table is st1a D_80131F14, st1d D_80114DC0); sw 0 at +0x350.
+ *   the record (the table is st1a St1a_gunner_states, st1d D_80114DC0); sw 0 at +0x350.
  * rand is the recording double FTG_RAND (values wider than 16 bits); every table entry is a recording handler that
  * snapshots the record as it finds it (the stores before the call show there), then dirties +0x08 and +0x350..+0x353
  * (the clear after the call must still land). The handler's code address comes from a private R4 table (as in
@@ -23,7 +23,7 @@ void st1d__Stg_gunner_run(ObjHdr *);
 
 #define GR_REC 0x150000u
 #define GR_LEN 0x400u
-#define GR_TAB_1A 0x00131F14u /* st1a D_80131F14 */
+#define GR_TAB_1A 0x00131F14u /* st1a St1a_gunner_states */
 #define GR_TAB_1D 0x00114DC0u /* st1d D_80114DC0 */
 
 static u8 *gr_ram, *gr_seen;

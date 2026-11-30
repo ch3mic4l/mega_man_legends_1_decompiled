@@ -202,7 +202,7 @@ void MainGate_step_kind_37_variant_3_copy_link_angle(StgFx *h) {
 }
 
 /* The kind 37 variant table selects this empty callback.
- * D_80133690 word 4, D_80133690 word 5. */
+ * St1a_kind_37_step_subtypes word 4, St1a_kind_37_step_subtypes word 5. */
 void MainGate_step_kind_37_variant_4_5_idle(StgFx *unused) {}
 
 /* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
@@ -249,7 +249,7 @@ void MainGate_set_effect_variant_matrix(void *record) {
     }
 }
 
-/* The common part of the kind-0x37 inits 0, 1, 4 and 5 (D_80133678; 2 and 3 set up inline): f00 |= 6, registers
+/* The common part of the kind-0x37 inits 0, 1, 4 and 5 (St1a_kind_37_init_subtypes; 2 and 3 set up inline): f00 |= 6, registers
  * the record in the stage bank (func_8002F9C4), colour f40 = 0x808080, f0E = 0x20, then f08 = 1 with f09, state and
  * f0B cleared. Same family as MainGate_init_kind_36_common. */
 void MainGate_init_kind_37_common(StgRec *record) {
@@ -345,7 +345,7 @@ void MainGate_step_kind_3B_vertical_actor(ObjHdr *obj) {
     s8 step;
 
     scale = D_8010069C;
-    PS1_FN(StgFn, D_801336B8[rec->f08])(rec);
+    PS1_FN(StgFn, St1a_kind_3B_vertical_actor_states[rec->f08])(rec);
     step = rec->f0C;
     if (step == -1) {
         if ((rec->f0E & 3) == 0) {
@@ -384,9 +384,9 @@ void MainGate_init_kind_3B_vertical_actor(StgRec *actor) {
     actor->f08++;
 }
 
-/* Calls D_801336C0[f09](rec, D_800C4C48). */
+/* Calls St1a_kind_3B_vertical_phases[f09](rec, D_800C4C48). */
 void MainGate_run_kind_3B_vertical_phase(StgRec *record) {
-    PS1_FN(StgFn2, D_801336C0[record->f09])(record, (s32 *)D_800C4C48);
+    PS1_FN(StgFn2, St1a_kind_3B_vertical_phases[record->f09])(record, (s32 *)D_800C4C48);
 }
 
 /* Runs the opening motion phase of kind 0x3B. Starts a negative step at
@@ -433,10 +433,10 @@ void MainGate_step_cue_0F_vertical_motion(StgRec *actor, s32 *scene) {
     }
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_80138CC8 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St1a_sprite_fx_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St1a_dispatch_sprite_fx(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80138CC8[obj->f08])(obj);
+    PS1_FN(StgFn, St1a_sprite_fx_states[obj->f08])(obj);
 }
 
 INCLUDE_RODATA("asm/us/ovl/st1a/nonmatchings/text_80127AE4", D_8010069C);
@@ -452,7 +452,7 @@ INCLUDE_RODATA("asm/us/ovl/st1a/nonmatchings/text_80127AE4", D_8010069C);
  * first table entry, f0C = second table entry; kind |= 0x20. Case 4: f14 = 0x3D08000E, f22 = 0xE0,
  * f23 = 0x20, f08 = 3, f18 = 0x2E000080, f09 = 0, the halfword over f0A and f0B = 0, f26 = 0, f24
  * = 0x28, kind |= 0x20.
- * Slot 0 of the sprite effect's state table (by f08) D_80138CC8. */
+ * Slot 0 of the sprite effect's state table (by f08) St1a_sprite_fx_states. */
 void Stg_sprite_fx_init(StgRec *rec) {
     StgFx *h = (StgFx *)rec;
     s32 c;
@@ -542,7 +542,7 @@ void Stg_sprite_fx_init(StgRec *rec) {
 
 /* f0B--; when f0B == 0: func_80031988(rec) and return. Otherwise: the word at +0x18 += 0xFFDFDFE0
  * and the halfword at +0x24 += 8.
- * Slot 1 of the sprite effect's state table (by f08) D_80138CC8. */
+ * Slot 1 of the sprite effect's state table (by f08) St1a_sprite_fx_states. */
 void Stg_sprite_fx_fade_grow(StgRec *record) {
     record->f0B--;
     if (record->f0B == 0) {
@@ -557,7 +557,7 @@ void Stg_sprite_fx_fade_grow(StgRec *record) {
  * 0x2E008000 and 0x800, 2 gives 0x2E008080 and 0x808; then continues below. When 1: continues
  * below. Other values return. Below: when the s16 f24 >= 0x20: f09 = 2, f24 = 0, return; otherwise
  * f24 += 6 and f18 += f26.
- * Slot 2 of the sprite effect's state table (by f08) D_80138CC8. */
+ * Slot 2 of the sprite effect's state table (by f08) St1a_sprite_fx_states. */
 void Stg_sprite_fx_brighten(StgRec *h) {
     StgFx *fx = (StgFx *)h;
     s16 ramp_progress; /* matching: ramp_progress stays an s16 (an s32 local removes the original extra move and the eight-byte frame, changes twelve listing lines and shrinks the function from 228 to 216 bytes) */
@@ -598,7 +598,7 @@ void Stg_sprite_fx_brighten(StgRec *h) {
 }
 
 /* When the s16 f24 <= 0: func_80031988(rec) and return. Otherwise f24 -= 8 and f18 -= f26.
- * Slot 3 of the sprite effect's state table (by f08) D_80138CC8. */
+ * Slot 3 of the sprite effect's state table (by f08) St1a_sprite_fx_states. */
 void Stg_sprite_fx_fade_shrink(StgRec *h) {
     if (((StgFx *)h)->f24 <= 0) {
         func_80031988((u8 *)h);
@@ -610,7 +610,7 @@ void Stg_sprite_fx_fade_shrink(StgRec *h) {
 
 /* When f09 == 0: func_80031988(rec) and return. Otherwise: the word at +0x18 += 0xFFF5F5F6, the
  * halfword at +0x24 += f0C (a signed byte), f09--.
- * Slot 4 of the sprite effect's state table (by f08) D_80138CC8. */
+ * Slot 4 of the sprite effect's state table (by f08) St1a_sprite_fx_states. */
 void Stg_sprite_fx_fade_spread(StgRec *record) {
     if (record->f09 == 0) {
         func_80031988((u8 *)record);
@@ -621,14 +621,14 @@ void Stg_sprite_fx_fade_spread(StgRec *record) {
     record->f09--;
 }
 
-/* Calls D_80138CF8[f3](fx). */
+/* Calls St1a_wandering_spark_subtypes[f3](fx). */
 void Stg_dispatch_subtype_g(ObjHdr *h) {
-    PS1_FN(StgFxFn, D_80138CF8[((StgFx *)h)->f3])(((StgFx *)h));
+    PS1_FN(StgFxFn, St1a_wandering_spark_subtypes[((StgFx *)h)->f3])(((StgFx *)h));
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_80138CFC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St1a_wandering_spark_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St1a_dispatch_wandering_spark(StgFx *hdr) {
-    PS1_FN(StgFn, D_80138CFC[((StgRec *)hdr)->f08])(((StgRec *)hdr));
+    PS1_FN(StgFn, St1a_wandering_spark_states[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
 /* PS1-layout: the effect record (the StgFx slot, 0x48 bytes) as the spark initialiser fills it in. */
@@ -797,12 +797,12 @@ void Stg_spark_release_from_emitter(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_80138D18 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St1a_spark_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St1a_dispatch_sparks(ObjHdr *hdr) {
-    PS1_FN(StgFn, D_80138D18[((StgRec *)hdr)->f08])(((StgRec *)hdr));
+    PS1_FN(StgFn, St1a_spark_states[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
-/* Slot 0 of the spark effect's state table (D_80138D18[0]; slot 1 Stg_fx_sparks_update): f08 = 1, clears f09, state,
+/* Slot 0 of the spark effect's state table (St1a_spark_states[0]; slot 1 Stg_fx_sparks_update): f08 = 1, clears f09, state,
  * f0B and f0D..f0F, then seeds the four 8-byte sparks at +0x28 from rand(): byte 0 0..0x1F, byte 1 0..0xF, byte 2
  * (the lifetime) 1..0x40, byte 3 the f03 row's byte + 0..0x1F, byte 4 the row's halfword 2 (its low byte), halfword 6
  * the row's halfword 4 + 0..0x3F; the rows: D_80138D08 (halfwords D_80138D0A, D_80138D0C). The same function as
@@ -906,14 +906,14 @@ void Stg_fx_spark_line(StgSparkPt end, StgSparkPt start, u8 bright) {
 }
 
 
-/* Calls D_80138D74[f3](fx). */
+/* Calls St1a_sprite_effect_subtypes[f3](fx). */
 void Stg_dispatch_subtype_h(ObjHdr *h) {
-    PS1_FN(StgFxFn, D_80138D74[((StgFx *)h)->f3])(((StgFx *)h));
+    PS1_FN(StgFxFn, St1a_sprite_effect_subtypes[((StgFx *)h)->f3])(((StgFx *)h));
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_80138D88 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St1a_offset_sprite_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St1a_dispatch_offset_sprite(StgFx *hdr) {
-    PS1_FN(StgFn, D_80138D88[((StgRec *)hdr)->f08])(((StgRec *)hdr));
+    PS1_FN(StgFn, St1a_offset_sprite_states[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
 /* Initializes the sprite at the owner's f38 position plus the
@@ -958,12 +958,12 @@ void St1a_defer_record_48_free_95A0(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_80138D94 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St1a_timed_panel_effect_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St1a_dispatch_timed_panel_effect(StgFx *hdr) {
-    PS1_FN(StgFn, D_80138D94[((StgRec *)hdr)->f08])(((StgRec *)hdr));
+    PS1_FN(StgFn, St1a_timed_panel_effect_states[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
-/* Fields used by the timed panel states D_80138D94 in the 0x48-byte pool. */
+/* Fields used by the timed panel states St1a_timed_panel_effect_states in the 0x48-byte pool. */
 typedef struct {
     u8 pad00[8];
     u8 f08;
@@ -1066,9 +1066,9 @@ void St1a_draw_packet_row(void *record) {
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", St1a_draw_packet_row);
 #endif
 
-/* Runs the state handler of a stage record: calls the function that the table D_80138DA4 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St1a_owner_sprite_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St1a_dispatch_owner_sprite(StgFx *hdr) {
-    PS1_FN(StgFn, D_80138DA4[((StgRec *)hdr)->f08])(((StgRec *)hdr));
+    PS1_FN(StgFn, St1a_owner_sprite_states[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
 /* Sets up the first texture frame and places the sprite
@@ -1114,9 +1114,9 @@ void St1a_defer_record_48_free_9A04(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_80138DB0 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St1a_camera_offset_sprite_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St1a_dispatch_camera_offset_sprite(StgFx *hdr) {
-    PS1_FN(StgFn, D_80138DB0[((StgRec *)hdr)->f08])(((StgRec *)hdr));
+    PS1_FN(StgFn, St1a_camera_offset_sprite_states[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
 /* func_80036294((s8)f0C) is called and its result unused; f08 = 1; f09 and f0A = 0; f0B = 0x10;
@@ -1198,9 +1198,9 @@ void MainGate_place_camera_offset_sprite(void *record) {
     sprite->f18 = 0x2E000000 | (color << 16) | (color << 8) | color;
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_80138DBC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St1a_owner_orbit_sprite_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St1a_dispatch_owner_orbit_sprite(StgFx *hdr) {
-    PS1_FN(StgFn, D_80138DBC[((StgRec *)hdr)->f08])(((StgRec *)hdr));
+    PS1_FN(StgFn, St1a_owner_orbit_sprite_states[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
 /* func_80036294((s8)f0C) is called and its result unused; f08 = 1; f09 and f0A = 0; f0B = 0x10;
@@ -1296,9 +1296,9 @@ void Stg_place_owner_orbit_sprite(u8 *record) {
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", Stg_place_owner_orbit_sprite);
 #endif
 
-/* Calls D_80138EE8[f08](rec). */
+/* Calls St1a_indexed_near_effect_states[f08](rec). */
 void St1a_dispatch_indexed_near_effect(ObjHdr *h) {
-    PS1_FN(StgFn, D_80138EE8[((StgRec *)h)->f08])(((StgRec *)h));
+    PS1_FN(StgFn, St1a_indexed_near_effect_states[((StgRec *)h)->f08])(((StgRec *)h));
 }
 
 extern u8 D_80138E10[];
@@ -1335,7 +1335,7 @@ typedef struct {
 } StgFxA118;
 PS1_LAYOUT(StgFxA118, 0x48);
 
-/* Slot 0 (state 0) of the effect's state table D_80138EE8, before MainGate_step_indexed_near_effect (slot 1): initialises a
+/* Slot 0 (state 0) of the effect's state table St1a_indexed_near_effect_states, before MainGate_step_indexed_near_effect (slot 1): initialises a
    fresh effect record (colour 0x02808080, texture words from D_80138E10/E12 by f03 and f0D; f18/f20/f28 are set to 0x1000
    but their low halfwords are cleared, so they end 0), then calls func_8002F9C4 with a frame index (low nibble of f03 kept
    when 4..6, else 4 or 5; +2 when f0E is 0, so 6 becomes 8), advances f08 and plays sound 0xA1 if f0C is set. */
@@ -1391,17 +1391,17 @@ void MainGate_init_indexed_near_effect(StgRec *h) {
 }
 
 extern u8 D_80138EE0[8];
-extern u32 D_80138EF4[];
+extern u32 St1a_indexed_near_effect_phases[];
 extern u8 D_801397DC[];
 
-/* Per-frame step of an effect object (kind not shown): runs the state handler D_80138EF4[f09], reads the colour from the byte
+/* Per-frame step of an effect object (kind not shown): runs the state handler St1a_indexed_near_effect_phases[f09], reads the colour from the byte
  * table D_80138EE0 (row f0E, column f0D; plus 0x20 when D_800C1B6B is below 2) and fires func_800341BC from the position f38
  * (radius f38.w / 2, 0xA000, colour | 0x10000000). */
 void MainGate_step_indexed_near_effect(StgRec *effect) {
     u32 color;
     u8 *color_table;
 
-    PS1_FN(StgFn, D_80138EF4[effect->f09])(effect);
+    PS1_FN(StgFn, St1a_indexed_near_effect_phases[effect->f09])(effect);
     if (D_800C1B6B[0] >= 2) {
         color_table = D_80138EE0;
         color = (color_table + (s8)effect->f0E * 4)[effect->f0D]; /* f0E and f0D are read in both arms: cached in locals they give 7 and 11 differing lines (size 260 -> 252 and 264 B) */
@@ -1530,11 +1530,11 @@ void Stg_step_scaled_fade_effect(StgRec *effect) {
 }
 
 /* The scaled fade mode table selects this empty callback.
- * D_80138EF4 word 1. */
+ * St1a_indexed_near_effect_phases word 1. */
 void MainGate_step_scaled_fade_mode_01_idle(StgRec *unused) {}
 
 /* The scaled fade mode table selects this empty callback.
- * D_80138EF4 word 2. */
+ * St1a_indexed_near_effect_phases word 2. */
 void MainGate_step_scaled_fade_mode_02_idle(StgRec *unused) {}
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
@@ -1542,9 +1542,9 @@ void St1a_defer_record_48_free_A6D4(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_80138F3C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St1a_effect_texture_frame_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St1a_dispatch_effect_texture_frame(ObjHdr *hdr) {
-    PS1_FN(StgFn, D_80138F3C[((StgRec *)hdr)->f08])(((StgRec *)hdr));
+    PS1_FN(StgFn, St1a_effect_texture_frame_states[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
 /* Selects the first texture and frame delay by effect variant before
@@ -1900,12 +1900,12 @@ StgFx *MainGate_spawn_spinning_particle(s16 pos_x, s16 pos_y, s8 texture_index, 
     return particle;
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_801396BC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table Stg_anim_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St1a_dispatch_animation(ObjHdr *hdr) {
-    PS1_FN(StgFn, D_801396BC[((StgRec *)hdr)->f08])(((StgRec *)hdr));
+    PS1_FN(StgFn, Stg_anim_handlers[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
-/* The words at +0x1C and +0x20 = D_801395AC[f03]; f0C = the byte at offset 2 of that entry; f0D =
+/* The words at +0x1C and +0x20 = Stg_anim_scripts[f03]; f0C = the byte at offset 2 of that entry; f0D =
  * 0; the word at +0x18 = the address D_800AD168 + (byte 0 + (byte 1 << 8)) * 2, with the bytes
  * taken from the entry at +0x1C. When Stg_anim_advance(rec) returns nonzero: func_800319F4(rec).
  * Finally f08 = 1 (always). */
@@ -1916,7 +1916,7 @@ void Stg_anim_start(StgRec *record) {
     s32 image_low;
     u32 script;
 
-    entry_address = D_801395AC[record->f03];
+    entry_address = Stg_anim_scripts[record->f03];
     record->f20 = entry_address;
     record->f1C = entry_address;
     duration = PS1_P(u8, record->f20)[2];
@@ -2036,14 +2036,14 @@ s32 Stg_anim_advance(StgAnim *a) {
     return 0;
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_801396C4 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St1a_trigger_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St1a_dispatch_subtype_i(ObjHdr *hdr) {
-    PS1_FN(StgFn, D_801396C4[((StgRec *)hdr)->f08])(((StgRec *)hdr));
+    PS1_FN(StgFn, St1a_trigger_states[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
-/* Calls D_801396CC[f3](fx). */
+/* Calls St1a_trigger_subtypes[f3](fx). */
 void Stg_dispatch_subtype_i(StgRec *h) {
-    PS1_FN(StgFxFn, D_801396CC[((StgFx *)h)->f3])(((StgFx *)h));
+    PS1_FN(StgFxFn, St1a_trigger_subtypes[((StgFx *)h)->f3])(((StgFx *)h));
 }
 
 /* Hands the record `rec` back to the 0x24-byte actor pool at D_800A2D08: one call of func_800319F4, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */

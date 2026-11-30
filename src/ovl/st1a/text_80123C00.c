@@ -110,7 +110,7 @@ void MainGate_move_and_reattach_foe_part(StgRec *part) {
     }
 }
 
-/* Kind 0x35 of the class-0x60 pool, dispatched by D_8012D81C[0x35].
+/* Kind 0x35 of the class-0x60 pool, dispatched by Stg_pool_60_handlers[0x35].
  * Each slot is 0x10C bytes. Its matrix ends at 0xAC, before the render position. */
 typedef struct {
     STG_REC_HEAD_PREFIX
@@ -155,8 +155,8 @@ void MainGate_update_scaled_actor_pose(ObjHdr *actor) {
     ((MainGateScaledPose *)actor)->render_pos = ((MainGateScaledPose *)actor)->pos;
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_801331A8 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St1a_watch_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St1a_dispatch_watch(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_801331A8[obj->f08])(obj);
+    PS1_FN(StgFn, St1a_watch_states[obj->f08])(obj);
 }

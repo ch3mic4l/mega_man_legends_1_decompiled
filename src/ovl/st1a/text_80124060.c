@@ -264,7 +264,7 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", Stg_watch_update);
  * fields depends on the class) and the pair (entry index, the object's byte +1) is appended at
  * D_8013975C. After the loop: the next pair slot gets -1 and 0xFF, the byte at +0x1C =
  * (u8)hdr->h2, the byte at +0x1D = (u8)hdr->h0, f08 = 1.
- * Slot 2 of the watch record's state table D_801331A8 (indexed by f08; slot 1 Stg_watch_update). */
+ * Slot 2 of the watch record's state table St1a_watch_states (indexed by f08; slot 1 Stg_watch_update). */
 void Stg_watch_spawn_list(StgRec *record) {
     /* PS1-layout: the word +0x18 and the bytes 0x1C and 0x1D of the record */
     s32 i = 0;
@@ -355,7 +355,7 @@ void Stg_watch_spawn_list(StgRec *record) {
     record->f08 = 1;
 }
 
-/* Step of the kind-0x26 quad actor (D_8012DA0C[0x26]): runs its f08 state from D_80133234 (0 is
+/* Step of the kind-0x26 quad actor (Stg_pool_E0_handlers[0x26]): runs its f08 state from St1a_kind_26_quad_actor_states (0 is
  * MainGate_init_quad_actor_transform) with the scene work and the halfwords at +0x48, then
  * MainGate_apply_actor_scale_and_rotation. Same family as MainGate_step_kind_31_vertical_effect. */
 void MainGate_step_kind_26_quad_actor(ObjHdr *h) {
@@ -363,7 +363,7 @@ void MainGate_step_kind_26_quad_actor(ObjHdr *h) {
     void *sub;
 
     sub = (u8 *)record + 0x48; /* PS1-layout: the halfword group at f48, wider than that one field */
-    PS1_FN(StgFnArgs, D_80133234[record->f08])(record, D_800C4C48, sub);
+    PS1_FN(StgFnArgs, St1a_kind_26_quad_actor_states[record->f08])(record, D_800C4C48, sub);
     MainGate_apply_actor_scale_and_rotation(record, sub);
 }
 
@@ -392,10 +392,10 @@ void MainGate_init_quad_actor_transform(StgRec *actor, void *unused, void *sub_d
     actor->f08 = actor->f08 + 1;
 }
 
-/* Calls D_8013323C[f3](fx, partner_data, sub_data). */
+/* Calls St1a_quad_actor_subtypes[f3](fx, partner_data, sub_data). */
 void Stg_dispatch_subtype(StgRec *h, void *partner_data, void *sub_data) {
     StgFx *fx = (StgFx *)h;
-    PS1_FN(StgFxFnArgs, D_8013323C[fx->f3])(fx, partner_data, sub_data);
+    PS1_FN(StgFxFnArgs, St1a_quad_actor_subtypes[fx->f3])(fx, partner_data, sub_data);
 }
 
 /* Stage object step with a partner record and a sub-record (caller not visible in C): waits for the partner to reach f09 6 / f10 0x3C, ramps the sub-record's third halfword up by 0xA to 0x500, waits for f09 0xD / f10 0x14, ramps it back down to 0, then idles (state f09 0 to 4). */
@@ -855,10 +855,10 @@ void Stg_object_matrix_step(ObjHdr *header) {
 
 
 void Stg_spawn_pass(void);
-extern u32 D_801335A8[];
+extern u32 St1a_squash_object_states[];
 
 /*
- * Per-frame step of a stage object (the same code as st13's Stg_obj_squash_run, identical asm) with a state table D_801335A8 (indexed by the byte at +0x08). When the byte at +0x03
+ * Per-frame step of a stage object (the same code as st13's Stg_obj_squash_run, identical asm) with a state table St1a_squash_object_states (indexed by the byte at +0x08). When the byte at +0x03
  * is 0xFF it calls Stg_spawn_pass and Pool_defer_classE0_free(obj) and returns. Otherwise it runs the state handler and, unless scene flag
  * 0x7B0 is set, sets the colour word at +0x40: it projects three points (the player's D_800B51C4, an edge point at (-0x200, 0, 0)
  * turned by the angle at +0x0C and moved by the position at +0x38, and that position itself), tests where the player's projection
@@ -882,7 +882,7 @@ void Stg_obj_squash_run(ObjHdr *h) {
         Pool_defer_classE0_free((u8 *)obj);
         return;
     }
-    PS1_FN(StgFn, D_801335A8[obj->f08])(obj);
+    PS1_FN(StgFn, St1a_squash_object_states[obj->f08])(obj);
     if (Sce_flag_test(0x7B0) == 0) {
         edge.vx = -0x200;
         edge.vy = 0;
@@ -954,7 +954,7 @@ void Stg_obj_squash_run(ObjHdr *h) {
 }
 
 
-/* Slot 0 of the squash object's state table D_801335A8: f00 |= 2; f08++. */
+/* Slot 0 of the squash object's state table St1a_squash_object_states: f00 |= 2; f08++. */
 void Stg_obj_squash_init(StgRec *record) {
     record->f00 |= 2;
     record->f08++;
@@ -1162,7 +1162,7 @@ void MainGate_step_kind_31_vertical_effect(ObjHdr *header) {
     void *sub;
 
     sub = &record->f48;
-    PS1_FN(StgFnArgs, D_801335C0[record->f08])(record, D_800C4C48, sub);
+    PS1_FN(StgFnArgs, St1a_kind_31_vertical_effect_states[record->f08])(record, D_800C4C48, sub);
     MainGate_apply_effect_yaw(record, sub);
 }
 
@@ -1179,10 +1179,10 @@ void MainGate_init_kind_31_vertical_effect(StgRec *actor, void *unused_scene, vo
     actor->f08 = actor->f08 + 1;
 }
 
-/* Calls D_801335C8[f3](fx, scene_data, sub_data). */
+/* Calls St1a_kind_31_vertical_effect_subtypes[f3](fx, scene_data, sub_data). */
 void Stg_dispatch_subtype_b(StgRec *h, void *scene_data, void *sub_data) {
     StgFx *fx = (StgFx *)h;
-    PS1_FN(StgFxFnArgs, D_801335C8[fx->f3])(fx, scene_data, sub_data);
+    PS1_FN(StgFxFnArgs, St1a_kind_31_vertical_effect_subtypes[fx->f3])(fx, scene_data, sub_data);
 }
 
 /* Starts lowering on cue 0x19, frame 5.
@@ -1259,17 +1259,17 @@ void MainGate_apply_effect_yaw(void *h, void *unused) {
  * Applies the camera-facing shading test when requested. */
 void MainGate_step_kind_36_tile_pair(ObjHdr *header) {
     StgRec *record = (StgRec *)header;
-    PS1_FN(StgFn, D_801335D0[record->f08])(record);
+    PS1_FN(StgFn, St1a_kind_36_tile_pair_states[record->f08])(record);
     MainGate_set_companion_scale_and_yaw(record);
     if ((s8)record->f0F != 0) {
         MainGate_shade_tile_companion(record);
     }
 }
 
-/* Calls D_801335DC[f3](fx). */
+/* Calls St1a_kind_36_tile_pair_init_subtypes[f3](fx). */
 void Stg_dispatch_subtype_c(StgRec *h) {
     StgFx *fx = (StgFx *)h;
-    PS1_FN(StgFxFn, D_801335DC[fx->f3])(fx);
+    PS1_FN(StgFxFn, St1a_kind_36_tile_pair_init_subtypes[fx->f3])(fx);
 }
 
 /* The word at +0x44 = 0. When Sce_flag_test(0x5A) != 0: Stage_idx_swap_node(Map_cell_tile(D_8013361C),
@@ -1381,10 +1381,10 @@ void MainGate_init_kind_36_variants_6_7(StgFx *fx) {
     record->f0D = record->f03 != 6;
 }
 
-/* Calls D_801335FC[f3](fx). */
+/* Calls St1a_kind_36_tile_pair_step_subtypes[f3](fx). */
 void Stg_dispatch_subtype_d(StgRec *h) {
     StgFx *fx = (StgFx *)h;
-    PS1_FN(StgFxFn, D_801335FC[fx->f3])(fx);
+    PS1_FN(StgFxFn, St1a_kind_36_tile_pair_step_subtypes[fx->f3])(fx);
 }
 
 /* Waits for the key question, then checks scene flag 0x5A.
@@ -1721,7 +1721,7 @@ void MainGate_set_companion_scale_and_yaw(StgRec *record) {
     RotMatrixY((record->f0D != 0) << 11, mat);
 }
 
-/* The common part of every kind-0x36 init (all eight D_801335DC variants call it): f00 |= 6, registers the record in the stage bank
+/* The common part of every kind-0x36 init (all eight St1a_kind_36_tile_pair_init_subtypes variants call it): f00 |= 6, registers the record in the stage bank
  * (func_8002F9C4), colour f40 = 0x808080, f0E = 0x20, then f08 = 1 with f09, state and f0B cleared. Same family as
  * MainGate_init_kind_37_common. */
 void MainGate_init_kind_36_common(StgRec *record) {
@@ -1846,17 +1846,17 @@ void MainGate_shade_tile_companion(StgRec *record) {
 }
 
 /* Per-frame step of a stage record: runs its state handler by f08, then Hit_queue_target queues it (flag byte mask 3) and clears +0x7C.
- * Calls D_8013366C[f08](rec), then MainGate_set_effect_variant_matrix(rec). */
+ * Calls St1a_kind_37_contact_states[f08](rec), then MainGate_set_effect_variant_matrix(rec). */
 void Stg_dispatch_and_queue_contact(ObjHdr *h) {
     StgRec *record = (StgRec *)h;
-    PS1_FN(StgFn, D_8013366C[record->f08])(record);
+    PS1_FN(StgFn, St1a_kind_37_contact_states[record->f08])(record);
     MainGate_set_effect_variant_matrix(record);
 }
 
-/* Calls D_80133678[f3](fx). */
+/* Calls St1a_kind_37_init_subtypes[f3](fx). */
 void Stg_dispatch_subtype_e(StgRec *h) {
     StgFx *fx = (StgFx *)h;
-    PS1_FN(StgFxFn, D_80133678[fx->f3])(fx);
+    PS1_FN(StgFxFn, St1a_kind_37_init_subtypes[fx->f3])(fx);
 }
 
 /* The word at +0x44 = 0; MainGate_init_kind_37_common(rec); f0C = 0; f0D = 0; MainGate_spawn_kind_37_variant_1_partner(rec). */
@@ -1942,8 +1942,8 @@ void MainGate_init_kind_37_variants_4_5(StgFx *effect) {
     record->f0D = record->f03 != 4;
 }
 
-/* Calls D_80133690[f3](fx). */
+/* Calls St1a_kind_37_step_subtypes[f3](fx). */
 void Stg_dispatch_subtype_f(StgRec *h) {
     StgFx *fx = (StgFx *)h;
-    PS1_FN(StgFxFn, D_80133690[fx->f3])(fx);
+    PS1_FN(StgFxFn, St1a_kind_37_step_subtypes[fx->f3])(fx);
 }

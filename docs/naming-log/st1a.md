@@ -1314,3 +1314,9 @@ Prior stage-family proposal addresses were checked against the merged symbol con
 ## m7-namepass7 r1
 
 - `Stg_step_near_actor_mode_07_idle` → `Stg_idle_chase_actor_7` at 0x8010E5D8. D_80131E5C[7] returns immediately. Its table shares [3] Stg_actor_chase_until_dash_range, [5] Stg_actor_back_off_facing_player with st09 D_8011E0B4.
+
+## m7-namepass9 r1
+
+- 101 st1a overlay globals named from their readers (round 3, data): the six scratchpad tables, the Stg_entry_setup and area data (st14..st17 spellings), the eleven Stg_near_actor family tables (st03..st05 spellings, namepass11), Stg_anim_scripts/Stg_anim_handlers (the st02..st17 spelling), and 76 st1a handler tables whose slots are named handlers (`St1a_<role>_states` for an f08 index, `_phases`/`_modes` for f09, `_subtypes`/`_kinds`/`_variants` for an f3/f03 index; the chase, wandering, squash and watch tables follow the namepass8 st14 spellings). Rows: [st1a](../naming/st1a.md#m7-namepass9-r1). No codegen change.
+- `include/ovl/st1a_decls.h` takes the new names by hand (tools/rename.py lists it for review only). Not changed: the comment of `StgFnRec3` in `include/ovl/stgrec.h` still names `D_80132200` (now St1a_scripted_text_actor_states) by address; that header is under a live namepass8 claim, so it is a proposal for its owner.
+- Not named: the script-pointer and sequence-pair lists (D_8012F74C, D_8012F794, D_8012FF0C, D_8012FF50, D_801314EC, D_8013154C, D_801320F0, D_80132100, D_80132164, D_801321B8, D_8013231C, D_8013258C .. D_80132D64 and the track lists D_80132B2C/D_80132BAC), the two-level D_80132370, D_8012CF28 (rows passed to Map_overlay_select_stage_row), D_8012E4CC, D_8012D62C, D_80131634 and D_801393A0: no reader names their entries.
