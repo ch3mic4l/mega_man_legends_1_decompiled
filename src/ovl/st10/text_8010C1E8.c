@@ -63,10 +63,10 @@ void Stg_step_camera_and_scene_scripts(StgHdlRec *arg0);
 void St10_idle_yass_scene_cue(StgHdlRec *arg0);
 void Stg_run_row_handler(StgHdlRec *arg0);
 void Stg_actor_shadow_release(u8 *arg0);
-extern u32 Stg_near_actor_handlers[];
+extern u32 St10_near_actor_handlers[];
 void Stg_near_actor_run(ObjHdr *arg0);
 void Stg_near_actor_release(StgRec *arg0);
-extern u32 Stg_idle_state_handlers[];
+extern u32 St10_idle_state_handlers[];
 void Stg_idle_run(StgRec *arg0);
 extern u8 D_80114464[][16];
 s32 Stg_near_stand_anim(s32);
@@ -75,7 +75,7 @@ s32 Stg_near_action_anim(s32);
 void Stg_idle_wait(StgRec *arg0);
 void Stg_idle_action_end(StgRec *arg0);
 void Stg_idle_anim_wait(StgRec *arg0);
-extern u32 Stg_near_mode1_state_handlers[];
+extern u32 St10_near_mode1_state_handlers[];
 void Stg_near_mode1_run(StgRec *arg0);
 void Stg_near_mode1_begin(StgRec *arg0);
 extern u8 D_80114510[][16];
@@ -94,7 +94,7 @@ void Stg_near_mode1_action_wait(StgRec *arg0);
 void Stg_near_mode1_turn_home(StgRec *arg0);
 void Stg_near_mode1_blocked_wait(StgRec *arg0);
 void Stg_near_mode1_anim_wait(StgRec *arg0);
-extern u32 Stg_near_mode2_state_handlers[];
+extern u32 St10_near_mode2_state_handlers[];
 void Stg_near_mode2_run(StgRec *arg0);
 void Stg_near_mode2_begin(StgRec *arg0);
 extern u8 D_8011456C[][16];
@@ -103,14 +103,14 @@ void Stg_near_mode2_pick(StgRec *arg0);
 void Stg_near_mode2_wait(StgRec *arg0);
 void Stg_near_mode2_turn_around(StgRec *arg0);
 void Stg_near_mode2_blocked_wait(StgRec *arg0);
-extern u32 Stg_wander_state_handlers[];
+extern u32 St10_wander_state_handlers[];
 void Stg_wander_run(StgRec *arg0);
 void Stg_wander_init(StgRec *arg0);
 void Stg_wander_wait(StgRec *arg0);
 void Stg_wander_circle(StgRec *arg0);
 void Stg_wander_turn(StgRec *arg0);
 void Stg_wander_turn_away(StgRec *arg0);
-extern u32 Stg_near_mode4_step_handlers[];
+extern u32 St10_near_mode4_step_handlers[];
 void Stg_near_mode4_run(StgRec *arg0);
 void func_80063BC8(s32, s32, s32, s32);
 void Stg_near_mode4_face_begin(StgRec *arg0);
@@ -120,17 +120,17 @@ void Stg_near_mode4_face_track(StgRec *arg0);
 void Stg_near_mode4_face_anim_wait(StgRec *arg0);
 u8 Stg_near_face_skip_turn_back(StgRec *);
 void Stg_near_mode4_face_end(StgRec *arg0);
-extern u32 Stg_near_mode5_step_handlers[];
+extern u32 St10_near_mode5_step_handlers[];
 void Stg_near_mode5_run(StgRec *arg0);
 void Stg_near_mode5_face_begin(StgRec *arg0);
 void Stg_near_mode5_face_track(StgRec *arg0);
 void Stg_near_mode5_face_end(StgRec *arg0);
-extern u32 Stg_near_mode6_step_handlers[];
+extern u32 St10_near_mode6_step_handlers[];
 void Stg_near_mode6_run(StgRec *arg0);
 void Stg_near_mode6_begin(StgRec *arg0);
 void Stg_near_mode6_behind_wait(StgRec *arg0);
 void Stg_near_mode6_behind_end(StgRec *arg0);
-extern u32 Stg_near_mode7_step_handlers[];
+extern u32 St10_near_mode7_step_handlers[];
 void Stg_near_mode7_run(StgRec *arg0);
 u32 func_8003A13C(void);
 void Stg_near_mode7_request_post(StgRec *arg0);
@@ -140,7 +140,7 @@ void Stg_near_mode7_play_wait(StgRec *arg0);
 extern u8 D_800B51B9;
 extern u8 D_800B51BA;
 void Stg_near_mode7_face_end(StgRec *arg0);
-extern u32 Stg_near_mode8_step_handlers[];
+extern u32 St10_near_mode8_step_handlers[];
 void Stg_near_mode8_run(StgRec *arg0);
 void Stg_near_mode8_face_begin(StgRec *arg0);
 void Stg_near_mode8_face_track(StgRec *arg0);
@@ -148,12 +148,12 @@ void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
 extern u8 D_801143A8[];
-extern u32 Stg_watcher_handlers[];
+extern u32 St10_watcher_handlers[];
 void St10_dispatch_watcher(ObjHdr *arg0);
 void St10_defer_record_3C0_free_5068(StgRec *arg0);
 void Stg_set_slot2_flag(u8 *arg0, u8 arg1);
 void Stg_set_slot01_flags(u8 *arg0, u8 arg1);
-extern u32 Stg_npc_rise_away_handlers[];
+extern u32 St10_npc_rise_away_handlers[];
 void Stg_npc_rise_away_run(ObjHdr *arg0);
 void St10_defer_record_3C0_free_65FC(u8 *arg0);
 void St10_defer_record_3C0_free_7B88(u8 *arg0);
@@ -175,11 +175,11 @@ extern u32 D_801148C0[];
 void Stg_sprite_drop_run(ObjHdr *arg0);
 void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
 void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
-extern u32 Stg_tile_cube_handlers[];
+extern u32 St10_tile_cube_handlers[];
 void Stg_dispatch_tile_cube_state(ObjHdr *arg0);
 void Stg_idle_tile_cube_5(StgRec *arg0);
 void Stg_idle_tile_cube_6(StgRec *arg0);
-extern u32 Stg_event_object_mode_handlers[];
+extern u32 St10_event_object_mode_handlers[];
 void Stg_event_object_run(StgRec *arg0);
 void Stg_flag_681_set(u8 arg0, u8 arg1);
 extern s32 D_8008CACC[];
@@ -348,7 +348,7 @@ extern s16 D_8011493C[4][2];
  * 40: when func_8003A13C() is 0: when f0C has no mask 8: pl->f09 = 0x10, pl byte 0xA = 2, pl->f184 = 0, pl->fBD &= 0xBF; then, whether or not f0C had mask 8: state++.
  * 41: f08 = 1, f09 = 0, state = 0; when f0C has mask 4: Pool_defer_classE0_free(o).
  * After the switch, when pl->f09 is 0xB or 0xC: Moji_work_stop_all(), pl->f184 = 0, pl->fBD &= 0xBF, f08 = 1, f09 = 0, state = 0; when f0C has mask 4: Pool_defer_classE0_free(o).
- * Slot 3 of the event object's four-entry handler table Stg_event_object_mode_handlers. */
+ * Slot 3 of the event object's four-entry handler table St10_event_object_mode_handlers. */
 void Stg_chance_event_step(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *p;
@@ -609,13 +609,13 @@ void Stg_flag_681_set(u8 index, u8 offset) {
     }
 }
 
-extern u32 Stg_award_a_handlers[];
+extern u32 St10_award_a_handlers[];
 
 /* The per-frame step of the record whose state table starts Stg_award_a_init: runs the handler by f08.
- * Runs the state handler of a stage record: calls the function that the table Stg_award_a_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St10_award_a_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void Stg_award_a_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, Stg_award_a_handlers[obj->f08])(obj);
+    PS1_FN(StgFn, St10_award_a_handlers[obj->f08])(obj);
 }
 
 /* The record func_80127D08 and func_80128B0C set up (PS1-layout, offsets in the comments): +0x18 is a MATRIX (rotation part 0x18..0x2C, translation 0x2C..0x34 zeroed here). */
@@ -675,13 +675,13 @@ void Stg_award_a_init(StgRec *rec) {
 }
 
 void func_80051B68(u8 *, s32, s32, u32);
-extern u32 Stg_award_a_subtype_handlers[];
+extern u32 St10_award_a_subtype_handlers[];
 
-/* Calls Stg_award_a_subtype_handlers[f03](obj). When f03 is not 2: func_80051B68(obj, 7, 0, 0); p = f38 with y - 0x2D; func_800341BC(&p, 0x28, 0, 0x8000, f01, obj + 0x48, 0x04000000, 0, 0x80); the word at 0x48 = 0. */
+/* Calls St10_award_a_subtype_handlers[f03](obj). When f03 is not 2: func_80051B68(obj, 7, 0, 0); p = f38 with y - 0x2D; func_800341BC(&p, 0x28, 0, 0x8000, f01, obj + 0x48, 0x04000000, 0, 0x80); the word at 0x48 = 0. */
 void Stg_award_a_update(StgRec *obj) {
     StgPos p;
 
-    PS1_FN(StgFn, Stg_award_a_subtype_handlers[obj->f03])(obj);
+    PS1_FN(StgFn, St10_award_a_subtype_handlers[obj->f03])(obj);
     /* f03 is read again after the handler, which may change it (one cached read: 22 differing lines, 208 -> 212 B) */
     if (obj->f03 != 2) {
         func_80051B68((u8 *)obj, 7, 0, 0);
@@ -706,12 +706,12 @@ void Stg_award_a_end(StgRec *obj) {
     }
 }
 
-extern u32 Stg_award_a_mode_handlers[];
+extern u32 St10_award_a_mode_handlers[];
 
 /* Kind 0 of award object A (slot 0 of the kind table Stg_award_a_update runs by +3): runs the state by f09 (Stg_award_a_wait, _give, _turn).
- * Runs the state handler of a stage record: calls the function that the table Stg_award_a_mode_handlers holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St10_award_a_mode_handlers holds at the record's byte f09 (offset 0x09), with the record as its argument. */
 void Stg_award_a_state_run(StgRec *obj) {
-    PS1_FN(StgFn, Stg_award_a_mode_handlers[obj->f09])(obj);
+    PS1_FN(StgFn, St10_award_a_mode_handlers[obj->f09])(obj);
 }
 
 #define W48(r) (*(s32 *)((u8 *)(r) + 0x48))
@@ -1026,15 +1026,15 @@ void Stg_award_a_burst_spawn(StgRec *obj) {
     } while ((u32) (i & 0xFF) < 3U);
 }
 
-extern u32 Stg_award_b_handlers[];
+extern u32 St10_award_b_handlers[];
 
-/* func_80051B68(obj, 7, 0, 0); calls Stg_award_b_handlers[f08](obj); p = f38 with y - 0x2D; func_800341BC(&p, 0x32, 0, 0x8000, f01, obj + 0x48, 0x04000000, 0, 0x80); the word at 0x48 = 0. */
+/* func_80051B68(obj, 7, 0, 0); calls St10_award_b_handlers[f08](obj); p = f38 with y - 0x2D; func_800341BC(&p, 0x32, 0, 0x8000, f01, obj + 0x48, 0x04000000, 0, 0x80); the word at 0x48 = 0. */
 void Stg_award_b_update(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     StgPos p;
 
     func_80051B68((u8 *)obj, 7, 0, 0);
-    PS1_FN(StgFn, Stg_award_b_handlers[obj->f08])(obj);
+    PS1_FN(StgFn, St10_award_b_handlers[obj->f08])(obj);
     p = obj->f38;
     p.y -= 0x2D;
     func_800341BC((u8 *)&p, 0x32, 0, 0x8000, obj->f01, (u8 *)obj + 0x48, 0x04000000, 0, 0x80); /* PS1-layout */
