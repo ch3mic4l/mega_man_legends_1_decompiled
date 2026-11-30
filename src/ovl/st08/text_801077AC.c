@@ -1664,7 +1664,7 @@ void Stg_track_place_record(StgRec *rec) {
         rec->f24 = coords->f24 + sign * cosv;
     }
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
-    rec->f56 = (sub->dir << 10) + sign * sub->f12;
+    rec->f56 = (sub->dir << 10) + sign * (u16)sub->f12;
 }
 
 /* Route-walker state block at +0xCC (per-kind record cast, form 2; fields match StgRec +0xCC..+0xEC). */
