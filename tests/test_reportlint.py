@@ -78,6 +78,38 @@ def test_audit_pre_rename_rejects_sibling(tree):
     tip = audit_commit(tree, "src/main/a.c", "int Renamed(void) { return 0; }\n", "[sym] rename")
     assert ra.pre_rename(tree, base, tip, [f"fakematch at {sibling}: 0 findings"], "Pre-rename checks: fakematch")
 
+
+def audit_rows(text):
+    return rp.obligation_rows(("## Obligation table\n\n| Obligation | Evidence | Result |\n|---|---|---|\n" + text).splitlines())[0]
+
+
+def test_audit_item_rows_rejects_aggregate_pool_and_bodies(tree):
+    base = git(tree, "rev-parse", "HEAD")
+    audit_commit(tree, "config/symbols.us.main.txt", "One_table = 0x80012340;\nTwo_table = 0x80012350;\n", "[sym] data")
+    tip = audit_commit(tree, "src/main/a.c", "int First(void) { return 1; }\nint Second(void) { return 2; }\n", "[sym] bodies")
+    rows = audit_rows("| Pool rows (2 applied) | two rows | PASS |\n| Edited bodies | checks | PASS |")
+    found = ra.item_rows(tree, base, tip, "one obligation table row per edited function; each pool row", rows)
+    assert len(found) == 6
+    assert all(any(name in message for _, _, message in found)
+               for name in ["One_table", "Two_table", "main:First", "main:Second"])
+
+
+def test_audit_item_rows_accepts_per_item_with_shared_evidence(tree):
+    base = git(tree, "rev-parse", "HEAD")
+    audit_commit(tree, "src/main/a.c", "int First(void) { return 1; }\n", "[sym] bodies")
+    tip = audit_commit(tree, "config/symbols.us.main.txt", "One_table = 0x80012340;\n", "[sym] data")
+    rows = audit_rows("| main:First | shared check | PASS |\n| One_table | shared check | PASS |")
+    assert not ra.item_rows(tree, base, tip, "one obligation table row per edited function; each pool row", rows)
+
+
+def test_audit_item_rows_requires_pending_pool_and_row_identity(tree):
+    base = git(tree, "rev-parse", "HEAD")
+    tip = audit_commit(tree, "docs/a.md", "prose\n", "[docs] pool")
+    brief = "one row per pool row\n\n## Retry pool\n- main:First\n- main:Second\nAllowed exclusions: none\nRetry evidence: required\n"
+    rows = audit_rows("| main:First | main:Second shares the check | PASS |")
+    found = ra.item_rows(tree, base, tip, brief, rows)
+    assert len(found) == 1 and "main:Second" in found[0][2]
+
 BRIEF = """# Task m7-x
 **Time box:** 4 h. Keep going.
 Checks: `make check`, `make pc-check`, `git diff --check`, `.venv/bin/python tools/routelint.py --range BASE HEAD` (no finding left), `tools/branchclash.py` (CONFLICT -> revert).

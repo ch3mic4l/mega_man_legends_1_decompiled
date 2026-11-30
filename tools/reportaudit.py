@@ -90,3 +90,78 @@ def pre_rename(tree, base, tip, lines, brief):
             out.append(("H2", 1, f"rename commit {rev} lacks pre-rename `{command}` command/result at a strict ancestor; "
                         "cite its parent (or earlier ancestor) and actual result, not a final range run or substitute assessment"))
     return out
+
+def edited_functions(tree, base, tip):
+    """Changed definition text, excluding comments, including identifier-only edits.
+
+    Work from committed files, not a unit index of the current working tree.
+    Conditional definitions that cannot be separated are an explicit error.
+    """
+    import decompile
+    import formlint
+    found = set()
+    paths = git(tree, "diff", "--name-only", base, tip, "--", "src/", ":(exclude)src/pc/").splitlines()
+    for path in paths:
+        if not path.endswith(".c"):
+            continue
+        def bodies(rev):
+            try:
+                text = git(tree, "show", f"{rev}:{path}")
+            except ValueError:
+                return {}
+            code, lit, _ = decompile.scan_source(text)
+            result = {}
+            for name in set(re.findall(r"\b([A-Za-z_]\w*)\s*\(", lit)) - {"if", "for", "while", "switch"}:
+                try:
+                    span = formlint.find_definition(lit, name)
+                except formlint.LintError as error:
+                    raise ValueError(f"{path}: {error}") from error
+                if span:
+                    result[name] = re.sub(r"\s+", "", code[span[0]:span[2] + 1])
+            return result
+        old, new = bodies(base), bodies(tip)
+        unit = path.split("/")[2] if path.startswith("src/ovl/") else path.split("/")[1]
+        found.update(f"{unit}:{name}" for name, body in new.items() if old.get(name) != body)
+    return found
+
+
+def item_rows(tree, base, tip, brief, rows):
+    """[O12] One identifiable obligation per required pool item and edited body.
+
+    Config symbol additions identify applied data-pool entries. Explicit retry
+    pool IDs include pending/excluded entries. Evidence-cell mentions cannot
+    impersonate the identity of a row for a different obligation.
+    """
+    if not re.search(r"(?:one|a|each)\s+(?:obligation\s+)?(?:table\s+)?row\s+per\s+(?:pool|edited|function|obligation)|"
+                     r"each edited body", brief or "", re.I):
+        return []
+    import retrypool
+    try:
+        _, pool, _, _ = retrypool.parse_pool(brief)
+    except ValueError as error:
+        return [("O12", 1, str(error))]
+    patch = git(tree, "diff", "--unified=0", base, tip, "--", "config/symbols*.txt")
+    pool |= set(re.findall(r"(?m)^\+\s*(\w+)\s*=\s*0x[0-9a-fA-F]+\s*;", patch))
+    expected = pool | edited_functions(tree, base, tip)
+    out = []
+    identities = {}
+    for row in rows:
+        matches = set()
+        for item in expected:
+            name = item.split(":")[-1]
+            # A bare function is accepted only when unambiguous across units.
+            candidates = [x for x in expected if x.split(":")[-1] == name]
+            if re.search(rf"(?<![\w]){re.escape(item)}(?![\w])", row.requirement) or (
+                    len(candidates) == 1 and re.search(rf"\b{re.escape(name)}\b", row.requirement)):
+                matches.add(item)
+        identities[row.line] = matches
+        if len(matches) > 1 or re.search(r"\b(?:all \d+ (?:pool )?rows|pool rows \(\d+|every edited bod|edited bodies)\b",
+                                        row.requirement, re.I):
+            out.append(("O12", row.line, "aggregate obligation row: give each required pool item / edited function its own "
+                        "identity, evidence and result; shared evidence may be referenced repeatedly"))
+    singles = set().union(*(xs for xs in identities.values() if len(xs) == 1)) if identities else set()
+    for item in sorted(expected - singles):
+        out.append(("O12", 1, f"missing individual obligation row for `{item}`: name it in the obligation/required cell "
+                    "and give its evidence and result"))
+    return out
+

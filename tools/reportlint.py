@@ -3103,6 +3103,11 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
     # m7-retrotool9 r1 (retro 2026-11-27 #2): [O1]-[O9] the obligation table against the brief and the tree
     o_rows_, o_carried_ = obligation_rows(lines)
     named_tip = rtip or full or (tested[-1][1] if tested else None)
+    if tree and rbase and rtip:
+        try:
+            out += reportaudit.item_rows(tree, rbase, rtip, brief, o_rows_)
+        except (ValueError, subprocess.TimeoutExpired) as error:
+            out.append(("O12", 1, f"individual obligations could not be checked: {error}"))
     out += o_farm_rows(lines, brief, o_rows_, runs, named_tip)
     if brief is not None:
         out += o_rows(lines, brief)
