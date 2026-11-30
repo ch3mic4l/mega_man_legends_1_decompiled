@@ -175,7 +175,7 @@ extern u32 D_8010D7D0[];
 extern u32 D_8010D7D8[];
 extern u32 D_8010D7E0[];
 extern s32 D_8010D7E8[];
-extern u32 D_8010D808[];
+extern u32 Stg_sprite_fx_handlers[];
 extern u32 D_8010D81C[];
 extern u32 D_8010D82C[];
 extern u32 D_8010D83C[];

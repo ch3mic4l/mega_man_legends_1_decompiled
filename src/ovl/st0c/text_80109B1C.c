@@ -669,10 +669,10 @@ void St0c_defer_record_48_free_B008(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_8010D808 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table Stg_sprite_fx_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St0c_dispatch_sprite_fx(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_8010D808[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_sprite_fx_handlers[obj->f08])(obj);
 }
 
 INCLUDE_RODATA("asm/us/ovl/st0c/nonmatchings/text_80109B1C", D_801000E4);
@@ -684,7 +684,7 @@ INCLUDE_RODATA("asm/us/ovl/st0c/nonmatchings/text_80109B1C", D_801000E8);
  * rgb), the two size bytes f22/f23, the lifetime/height f24, the colour step f26 and the state f08 (and f09 and the byte pair f0A/f0B): sub-type 0 and 1 make the plain
  * shapes (1 picks one of three colours by f0C: red, green, yellow), 2 the third shape, 3 the larger one: it reads a lifetime and a new f0C from the two byte triples
  * D_801000E4/D_801000E8 indexed by f0C and sets bit 5 of the kind byte, 4 the last, also with bit 5. Any other sub-type only sets the kind bit.
- * Slot 0 of the sprite effect's state table (by f08) D_8010D808. */
+ * Slot 0 of the sprite effect's state table (by f08) Stg_sprite_fx_handlers. */
 void Stg_sprite_fx_init(StgRec *rec) {
     StgFx *fx = (StgFx *)rec; /* the table calls this handler with the record; this view is the effect layout it fills */
     Tri3 lifetimes; /* lifetime for each f0C 0..2 */
@@ -767,7 +767,7 @@ void Stg_sprite_fx_init(StgRec *rec) {
 
 /* Decrements the byte f0B; at 0 calls func_80031988(rec) and returns; otherwise adds 0xFFDFDFE0
  * to the word at +0x18 and 8 to the halfword at +0x24.
- * Slot 1 of the sprite effect's state table (by f08) D_8010D808. */
+ * Slot 1 of the sprite effect's state table (by f08) Stg_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_grow(StgRec *rec) {
     rec->f0B--;
     if (rec->f0B == 0) {
@@ -780,7 +780,7 @@ void Stg_sprite_fx_fade_grow(StgRec *rec) {
 
 /* When f09 is 0: f09 = 1 and, by the signed byte f0C, f18 and f26 are set (0: 0x2E000080 and 8; 1: 0x2E008000 and 0x800; 2: 0x2E008080 and 0x808).
  * Any f09 of 2 or more returns (f09 is a byte, never negative). When f09 is 0 (just set up) or 1: when f24 is 0x20 or more, f09 = 2 and f24 = 0; otherwise f24 += 6 and f18 += f26.
- * Slot 2 of the sprite effect's state table (by f08) D_8010D808. */
+ * Slot 2 of the sprite effect's state table (by f08) Stg_sprite_fx_handlers. */
 void Stg_sprite_fx_brighten(StgRec *h) {
     StgFx *fx = (StgFx *)h;
     s16 temp; /* matching: temp stays an s16 (an s32 local removes the eight-byte frame, changes twelve listing lines and shrinks the function by twelve bytes) */
@@ -821,7 +821,7 @@ void Stg_sprite_fx_brighten(StgRec *h) {
 }
 
 /* When f24 is 0 or negative, func_80031988(h). Otherwise f24 -= 8 and f18 -= f26.
- * Slot 3 of the sprite effect's state table (by f08) D_8010D808. */
+ * Slot 3 of the sprite effect's state table (by f08) Stg_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_shrink(StgRec *h) {
     if (((StgFx *)h)->f24 <= 0) {
         func_80031988((u8 *)h);
@@ -832,7 +832,7 @@ void Stg_sprite_fx_fade_shrink(StgRec *h) {
 }
 
 /* When f09 is 0, func_80031988(rec). Otherwise the word at 0x18 += 0xFFF5F5F6, the halfword at 0x24 += f0C, f09--.
- * Slot 4 of the sprite effect's state table (by f08) D_8010D808. */
+ * Slot 4 of the sprite effect's state table (by f08) Stg_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_spread(StgRec *rec) {
     if (rec->f09 == 0) {
         func_80031988((u8 *)rec);
