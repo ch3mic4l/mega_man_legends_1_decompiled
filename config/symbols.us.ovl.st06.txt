@@ -600,3 +600,4 @@ Stg_tile_cube_handlers = 0x801258E8;
 Stg_route_group_handlers = 0x80125A5C;
 Stg_track_actor_handlers = 0x8012B674;
 Stg_track_actor_mode_handlers = 0x8012B684;
+Stg_throwable_handlers = 0x8012B6C0;

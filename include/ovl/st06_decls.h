@@ -323,7 +323,7 @@ extern u16 D_8012B690[];
 extern u16 D_8012B692[];
 extern u16 D_8012B6A8[];
 extern u16 D_8012B6AA[];
-extern u32 D_8012B6C0[];
+extern u32 Stg_throwable_handlers[];
 extern u32 D_8012B6D4[];
 extern u32 D_8012B6E0[];
 extern u8 D_8012B6E8[];
