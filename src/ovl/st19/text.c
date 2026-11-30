@@ -3714,8 +3714,7 @@ s32 Player_disable_hits_if_alive(void);
 /* Runs only when fA7 is -1: plays sound 0x1B5 once (f36A), then while the f35E countdown runs spawns kind 5 effects
  * (func_80031618) at f180 points picked and offset by the 10-byte rows of D_80117B84. When it ends, Player_disable_hits_if_alive decides: either
  * func_8001DA8C(0x52), sound 0xA4 and f09 advances, or the countdown restarts. */
-/* FAKEMATCH(narrow-latch, edited body): the second row index is in 0..7.
- * Widening its register-only copy costs 13 linked lines (428/440 bytes). */
+/* FAKEMATCH(narrow-latch, edited body): widening the register-only row index (0..7) costs 13 linked lines, 428/440 bytes. */
 void St19_step_point_fx_then_flag(StgRec *r) {
     StgFx *fx;
     St19PointFxWork *work = &((St19PointEffectRecord *)r)->effect;
