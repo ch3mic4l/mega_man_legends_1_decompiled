@@ -382,16 +382,16 @@ void Stg_step_tilt_and_vertical_speed(StgRec *obj) {
     Actor_pose_build_yxz((u8 *)obj);
 }
 
-/* Copies pos, fix and rot to pos2, fix2 and rot2; calls D_8010E708[f08](rec). */
+/* Copies pos, fix and rot to pos2, fix2 and rot2; calls Flutter_npc_rise_away_handlers[f08](rec). */
 void Stg_npc_rise_away_run(StgRec *obj) {
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    PS1_FN(StgFn, D_8010E708[obj->f08])(obj);
+    PS1_FN(StgFn, Flutter_npc_rise_away_handlers[obj->f08])(obj);
 }
 
 /* Stg_talk_npc_setup(rec), func_800322A8(rec, 3, rand() & 3), Stg_set_slot01_flags(rec, 1), Stg_set_slot2_flag(rec, 0). f46 = -0x10, f74 = 1, pos.y -= 0x50, f20 = pos.y << 16, f08++. Then func_8001A050(0x109, rec pos).
- * Slot 0 of the rise-away actor's two-entry state table D_8010E708 (slot 1 Stg_npc_rise_away_step): starts it 0x50 up and rising, with the take-off sound 0x109 of the roaming NPC's mode 4. */
+ * Slot 0 of the rise-away actor's two-entry state table Flutter_npc_rise_away_handlers (slot 1 Stg_npc_rise_away_step): starts it 0x50 up and rising, with the take-off sound 0x109 of the roaming NPC's mode 4. */
 void Stg_npc_rise_away_init(StgRec *obj) {
     u16 pos_y;
     /* NEEDED (formlint plain variants): local next_step: u8 -> u32: 8 differing lines. local
@@ -414,7 +414,7 @@ void Stg_npc_rise_away_init(StgRec *obj) {
 }
 
 /* limit = (s16)func_80048E6C(rec) - 0x7D0; if pos.y < limit (unsigned): func_80031824(rec). f46 -= 0x10. If Stg_npc_move_or_free(rec, &limit) returns 0: func_80032488(rec).
- * Slot 1 of the rise-away actor's two-entry state table D_8010E708 (slot 0 Stg_npc_rise_away_init): speeds the rise up by 0x10 a frame and frees the record 0x7D0 above the ground. */
+ * Slot 1 of the rise-away actor's two-entry state table Flutter_npc_rise_away_handlers (slot 0 Stg_npc_rise_away_init): speeds the rise up by 0x10 a frame and frees the record 0x7D0 above the ground. */
 void Stg_npc_rise_away_step(StgRec *r) {
     u32 result;
     u32 height_limit;
@@ -472,9 +472,9 @@ void Flutter_step_linked_actor_anim_08(StgRec *obj) {
     }
 }
 
-/* Calls D_8010E71C[f09](rec). If f0D == 0: func_80030150(rec +0x1C, rec pos), func_80032488(rec). */
+/* Calls Flutter_linked_actor_animation_handlers[f09](rec). If f0D == 0: func_80030150(rec +0x1C, rec pos), func_80032488(rec). */
 void Stg_actor_run_step_and_animate_b(StgRec *obj) {
-    PS1_FN(StgFn, D_8010E71C[obj->f09])(obj);
+    PS1_FN(StgFn, Flutter_linked_actor_animation_handlers[obj->f09])(obj);
     if (obj->f0D == 0) {
         func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values); /* PS1-layout: three words from 0x1C */
         func_80032488(obj);
@@ -500,7 +500,7 @@ void Flutter_init_actor_model_a(StgRec *obj) {
     obj->f08 = obj->f08 + 1;
 }
 
-/* Handler D_8010E768[0]: while state is 0 starts animation 0x15 (func_800322A8(rec, 0x15, 0)) and steps state, so it
+/* Handler Flutter_scene_actor_cue_handlers[0]: while state is 0 starts animation 0x15 (func_800322A8(rec, 0x15, 0)) and steps state, so it
  * runs once. Same family as Stg_scene_start_animation_15_b and st02 Stg_scene_start_animation_15. */
 void Stg_scene_start_animation_15_a(StgRec *obj) {
     if (obj->state == 0) {
@@ -509,7 +509,7 @@ void Stg_scene_start_animation_15_a(StgRec *obj) {
     }
 }
 
-/* Starts animation 0x16 once: in state 0 calls func_800322A8(rec, 0x16, 0) and advances the state. Mode table: D_8010E768 slot 1. */
+/* Starts animation 0x16 once: in state 0 calls func_800322A8(rec, 0x16, 0) and advances the state. Mode table: Flutter_scene_actor_cue_handlers slot 1. */
 void Stg_scene_start_animation_16_a(StgRec *obj) {
     if (obj->state == 0) {
         func_800322A8((u8 *)obj, 0x16, 0);
@@ -552,7 +552,7 @@ void Stg_start_animation_1D(StgRec *obj) {
     }
 }
 
-/* Handler D_8010E768[6]: while state is 0 starts animation 0x1A (func_800322A8(rec, 0x1A, 0)) and steps state, so it
+/* Handler Flutter_scene_actor_cue_handlers[6]: while state is 0 starts animation 0x1A (func_800322A8(rec, 0x1A, 0)) and steps state, so it
  * runs once. Same family as Stg_start_animation_1A_b and st18 Stg_start_animation_1A. */
 void Stg_start_animation_1A_a(StgRec *obj) {
     if (obj->state == 0) {
@@ -572,7 +572,7 @@ void St1b_start_animation_1B(StgRec *obj) {
 /* Steps the scene actor's mode and chooses the next cue byte
  * from the animated or static cue table. */
 void Flutter_step_scene_actor_cue(StgRec *actor) {
-    PS1_FN(StgFn, D_8010E768[actor->f09])(actor);
+    PS1_FN(StgFn, Flutter_scene_actor_cue_handlers[actor->f09])(actor);
     if (actor->f0D == 0) {
         func_80030150(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values); /* PS1-layout: three words from 0x1C */
         func_80032488(actor);
@@ -604,7 +604,7 @@ void Flutter_update_facing_dialogue_actor(ObjHdr *header) {
     ((StgMove *)((StgRec *)header))->pos2 = ((StgMove *)((StgRec *)header))->pos;
     ((StgMove *)((StgRec *)header))->fix2 = ((StgMove *)((StgRec *)header))->fix;
     ((StgMove *)((StgRec *)header))->rot2 = ((StgMove *)((StgRec *)header))->rot;
-    PS1_FN(StgFnU8, D_8010E788[((StgRec *)header)->f08])((u8 *)((StgRec *)header));
+    PS1_FN(StgFnU8, Flutter_facing_dialogue_actor_handlers[((StgRec *)header)->f08])((u8 *)((StgRec *)header));
     if (((StgRec *)header)->f00 & 2) {
         func_8002C8CC((u8 *)((StgRec *)header), 0x30, 0x200, 0);
     }
