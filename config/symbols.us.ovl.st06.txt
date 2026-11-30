@@ -604,3 +604,4 @@ Stg_throwable_handlers = 0x8012B6C0;
 Stg_waypoint_actor_handlers = 0x8012B6D4;
 Stg_route_phase_mode_handlers = 0x8012B6E0;
 Stg_route_actor_handlers = 0x8012B850;
+Stg_route_actor_mode_handlers = 0x8012B860;

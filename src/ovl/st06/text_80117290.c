@@ -3880,7 +3880,7 @@ void Stg_route_actor_init(StgRec *r) {
     Stg_route_actor_step(r);
 }
 
-/* Per-frame, only while f0C == 0: Stg_route_actor_check_links, then the handler D_8012B860[f09]. Calls func_80053A08(0, 0x15) once (fF0 set to 1)
+/* Per-frame, only while f0C == 0: Stg_route_actor_check_links, then the handler Stg_route_actor_mode_handlers[f09]. Calls func_80053A08(0, 0x15) once (fF0 set to 1)
    when the s16 at PL_WORK +0x6E < fB0 / 2 and D_80098A58 lacks mask 0x08000000; calls func_80053A08(0, D_8012B8F4[+0xCC.f26]) when
    PL_WORK f71 < 0, +0xCC.f25 == 0 and D_80098A58 lacks mask 0x08000000 (f25 = 1, f26 steps up to 2). f25 is cleared once f71 >= 0. When PL_WORK f184 == r, it is
    cleared; unless D_80098A58 has mask 0x08000000: fBD |= 0x40, func_80042238(pl), func_80053A08(0, 0x13), f08 = 3, f09 = 0.
@@ -3892,7 +3892,7 @@ void Stg_route_actor_step(StgRec *r) {
 
     if (r->f0C == 0) {
         Stg_route_actor_check_links(r);
-        PS1_FN(StgFn, D_8012B860[r->f09])(r);
+        PS1_FN(StgFn, Stg_route_actor_mode_handlers[r->f09])(r);
         if ((u8)r->fF0 == 0 && *(s16 *)((u8 *)pl + 0x6E) /* PS1-layout */ < pl->fB0 / 2 && !(D_80098A58 & 0x08000000)) {
             func_80053A08(0, 0x15);
             *(u8 *)&r->fF0 = 1;
@@ -3964,7 +3964,7 @@ void Stg_route_actor_request_stage_change(StgRec *r) {
 }
 
 /* f56 = Bearing_between_svec(+0x14, D_8012B884 + byte[+0xEC] * 8) & 0xFFF; f09 = 1; +0xDC and +0xE0 = func_800302E4(D_8012B884 + n*8 - 8, D_8012B884 + n*8), n = byte[+0xEC].
- * Slot 0 of the route actor's mode table D_8012B860 (indexed by f09; slot 2 Stg_route_turn_advance). */
+ * Slot 0 of the route actor's mode table Stg_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_aim_point(StgRec *r) {
     s32 byte_off;
     s32 retval;
@@ -3981,7 +3981,7 @@ void Stg_route_aim_point(StgRec *r) {
    +0xDC = func_800302E4(+0x14, D_8012B884 + byte[+0xEC] * 8). When +0xE0 < +0xDC: byte[+0xEC]++. At 0xD: f09 = 3, f4C = 0x200,
    func_8001A050(0x180, +0x14). Else f09 = 2, +0xE4 = Bearing_between_svec(+0x14, D_8012B884 + n*8) & 0xFFF, +0xE6 = |f56 - +0xE4| & 0xFFF
    (0x1000 - it when >= 0x800), +0xE8 = +0xE6 / 2.
- * Slot 1 of the route actor's mode table D_8012B860 (indexed by f09; slot 2 Stg_route_turn_advance). */
+ * Slot 1 of the route actor's mode table Stg_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_walk_to_point(StgRec *r) {
     s32 ang12;
     /* NEEDED: Widening the current heading to s32 changes 12 lines (352 -> 352 B). */
