@@ -3682,10 +3682,10 @@ void St0e_init_tilting_object(StgRec *rec) {
     rec->f0E = 0x78;
 }
 
-/* rot2 = rot; calls D_801104F8[f09](rec). */
+/* rot2 = rot; calls St0e_tilting_object_mode_handlers[f09](rec). */
 void St0e_dispatch_mode_saving_rotation(StgRec *rec) {
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
-    PS1_FN(StgFn, D_801104F8[rec->f09])(rec);
+    PS1_FN(StgFn, St0e_tilting_object_mode_handlers[rec->f09])(rec);
 }
 
 /* When Actor_position_distance(&Player_work, rec) is below 0x384 and Bearing_in_opposed_windows_vec(the vector at 0x1C, f56 + 0x400, 0x100, &Player_work.fix, D_800B5206[0], 0x800) is non-zero: f09 = 1,
@@ -3721,7 +3721,7 @@ void St0e_step_tilt_z_to_C00(StgRec *rec) {
     }
 }
 
-/* Slot 2 of the tile tilt table D_801104F8 returns without updating the record. */
+/* Slot 2 of the tile tilt table St0e_tilting_object_mode_handlers returns without updating the record. */
 void St0e_idle_tile_tilt_2(StgRec *unused) {}
 
 /* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
@@ -3743,10 +3743,10 @@ void St0e_run_cardon_hit_reaction_markers(StgRec *rec) {
     St0e_dispatch_cardon_hit_reaction_markers(rec);
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_80110508 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St0e_cardon_burst_actor_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St0e_dispatch_cardon_burst_actor(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80110508[obj->f08])(obj);
+    PS1_FN(StgFn, St0e_cardon_burst_actor_handlers[obj->f08])(obj);
 }
 
 /* Init: f54, f58, f48, f46, f44, f50, f4E and f4C = 0; f00 |= 6; func_8002F9C4(arg0, 0); f78, f6E, f74, fE8 and fEC = 0; the low halfword of fF0 = 0; f08 = 1; f09 = 0; state = 0; f0B = 0. */
@@ -4030,8 +4030,8 @@ void St0e_defer_record_10C_free_9038(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_80110538 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table Stg_watch_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St0e_dispatch_watch(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80110538[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_watch_handlers[obj->f08])(obj);
 }

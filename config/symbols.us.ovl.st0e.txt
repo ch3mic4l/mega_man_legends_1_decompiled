@@ -297,3 +297,6 @@ Stg_vram_strip_scroll_handlers = 0x80110C58;
 St0e_zone_prompt_handlers = 0x80110C60;
 Stg_leaper_handlers = 0x801103FC;
 St0e_tilting_object_handlers = 0x801104EC;
+St0e_tilting_object_mode_handlers = 0x801104F8;
+St0e_cardon_burst_actor_handlers = 0x80110508;
+Stg_watch_handlers = 0x80110538;
