@@ -72,8 +72,8 @@ void func_8002F9C4(u8 *, u8 *);
 
 typedef struct {
     const char *name;
-    u32 map; /* the stage table (D_80117B44 / D_80115878 / D_8011E55C / D_80114FD0) */
-    u32 ofs; /* the offset table (D_80117C84 / D_801159B8 / D_8011E5AC / D_80114FF0) */
+    u32 map; /* the stage table (D_80117B44 / D_80115878 / D_8011E55C / Subcity_spawn_maps) */
+    u32 ofs; /* the offset table (D_80117C84 / D_801159B8 / D_8011E5AC / Subcity_spawn_turn_offsets) */
     u32 cls; /* the class byte the objects get (+2) */
     int st9; /* st09's encoding: f03 = the object index, f0C = the whole kind byte, the table at 4 * f03 + 8 * (s8)f0C */
 } Unit;

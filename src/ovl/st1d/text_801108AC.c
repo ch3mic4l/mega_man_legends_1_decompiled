@@ -369,13 +369,13 @@ void Subcity_step_spawn_rows_or_facing_tint(ObjHdr *object) {
     }
 }
 
-extern StgSpawnMap D_80114FD0[];
-extern StgSpawnTurn D_80114FF0[]; /* unsized: the code indexes it by the kind byte's low nibble without a bound (game data uses 0..3) */
+extern StgSpawnMap Subcity_spawn_maps[];
+extern StgSpawnTurn Subcity_spawn_turn_offsets[]; /* unsized: the code indexes it by the kind byte's low nibble without a bound (game data uses 0..3) */
 extern u8 D_800C1B8E[];
 
-/* Run by Subcity_step_spawn_rows_or_facing_tint (script 0xFF). When D_80114FD0 has an entry for Game_stage[0] / [1], walks the scratchpad tile window and,
+/* Run by Subcity_step_spawn_rows_or_facing_tint (script 0xFF). When Subcity_spawn_maps has an entry for Game_stage[0] / [1], walks the scratchpad tile window and,
  * for each tile whose node key a row of that entry's spawn list matches, makes two class-0x34 objects (Pool_take_classE0_object) at the tile's IDX position
- * plus the row's offsets and the turn's offsets (D_80114FF0), turned f0C quarters about Y. D_800C1B8E counts the matched rows (the count goes into f0D).
+ * plus the row's offsets and the turn's offsets (Subcity_spawn_turn_offsets), turned f0C quarters about Y. D_800C1B8E counts the matched rows (the count goes into f0D).
  * The same loop as st0e and st1a Stg_spawn_pass (include/ovl/stgspawnpass.h). */
 void Stg_spawn_pass(void) {
     s32 row;
@@ -385,11 +385,11 @@ void Stg_spawn_pass(void) {
     s32 map;
     s32 x0, x1, y0, y1, x, y, which, count, tile_index;
     u32 node_key;
-    StgSpawnRow *rows = PS1_P(StgSpawnRow, D_80114FD0[0].rows);
+    StgSpawnRow *rows = PS1_P(StgSpawnRow, Subcity_spawn_maps[0].rows);
 
-    for (map = 0; D_80114FD0[map].stage != 0xFF; map++) {
-        if (Game_stage[0] == D_80114FD0[map].stage && Game_stage[1] == D_80114FD0[map].entry) {
-            rows = PS1_P(StgSpawnRow, D_80114FD0[map].rows);
+    for (map = 0; Subcity_spawn_maps[map].stage != 0xFF; map++) {
+        if (Game_stage[0] == Subcity_spawn_maps[map].stage && Game_stage[1] == Subcity_spawn_maps[map].entry) {
+            rows = PS1_P(StgSpawnRow, Subcity_spawn_maps[map].rows);
             found = 1;
             break;
         }
@@ -418,8 +418,8 @@ void Stg_spawn_pass(void) {
                                     obj->f0C = rows[row].kind[which] & 0xF;
                                     obj->f0D = count;
                                     tile_pos = IDX_TILES[tile_index].tile.pos;
-                                    obj->f38.x = IDX_TILES[tile_index].rec.a + rows[row].dx + D_80114FF0[obj->f0C].dx;
-                                    obj->f38.z = D_80114FF0[obj->f0C].dz + (IDX_TILES[tile_index].rec.c + rows[row].dz);
+                                    obj->f38.x = IDX_TILES[tile_index].rec.a + rows[row].dx + Subcity_spawn_turn_offsets[obj->f0C].dx;
+                                    obj->f38.z = Subcity_spawn_turn_offsets[obj->f0C].dz + (IDX_TILES[tile_index].rec.c + rows[row].dz);
                                     obj->f38.y = IDX_TILES[tile_index].rec.b + rows[row].dy;
                                     STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
                                     obj->f1C = 0;

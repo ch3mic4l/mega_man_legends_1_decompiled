@@ -395,3 +395,5 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st1d 0x80114E00` | `Subcity_burst_heading_offsets` (was `D_80114E00`) | data | `Stg_gunner_fire_shot`, `src/ovl/st1d/text_8010A570.c:1288`, adds the indexed offset to the heading before its sine and cosine lookups. |
 | `st1d 0x8011A6D9` | `Subcity_watch_first_spawn_id` (was `D_8011A6D9`) | data | `Stg_watch_init`, `src/ovl/st1d/text_801108AC.c:40`, sets the first object code to 0xFF to terminate an empty list. |
 | `st1d 0x8011A6D8` | `Subcity_watch_spawn_pairs` (was `D_8011A6D8`) | data | `Stg_watch_update`, `src/ovl/st1d/text_801108AC.c:98`, stores and walks pairs of target index and spawned object ID. |
+| `st1d 0x80114FD0` | `Subcity_spawn_maps` (was `D_80114FD0`) | data | `Stg_spawn_pass`, `src/ovl/st1d/text_801108AC.c:388`, matches stage and entry before selecting the spawn rows. |
+| `st1d 0x80114FF0` | `Subcity_spawn_turn_offsets` (was `D_80114FF0`) | data | `Stg_spawn_pass`, `src/ovl/st1d/text_801108AC.c:421`, adds the quarter-turn-specific X and Z offsets to the spawned position. |
