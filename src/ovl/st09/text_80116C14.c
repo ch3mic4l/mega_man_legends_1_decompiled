@@ -135,7 +135,7 @@ extern s32 D_8011E9BC;
 extern s32 D_8011E9C0;
 void St09_update_pacing_object(StgRec *arg0);
 void St09_defer_record_10C_free_5BD0(StgRec *h);
-extern u32 D_8011E314[];
+extern u32 Stg_leaper_handlers[];
 void St09_dispatch_leaper(ObjHdr *h);
 void Stg_leaper_frame_update(StgRec *);
 extern u16 D_8011E388[];

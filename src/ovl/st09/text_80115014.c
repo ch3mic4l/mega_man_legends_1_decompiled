@@ -510,12 +510,12 @@ void Stg_step_pacing_object(StgRec *obj) {
     motion->f0C = (motion->f0C + ((obj->f03 & 0x7F) * 0x10)) & 0xFFF;
 }
 
-extern u32 D_8011E314[];
+extern u32 Stg_leaper_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011E314 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table Stg_leaper_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St09_dispatch_leaper(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_8011E314[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_leaper_handlers[obj->f08])(obj);
 }
 
 void Chase_init(u8 *, u8, u32);
