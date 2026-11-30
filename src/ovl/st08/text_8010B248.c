@@ -503,9 +503,9 @@ void Stg_route_actor_check_links(StgRec *rec) {
     }
 }
 
-extern u32 D_80114024[];
+extern u32 Stg_facing_actor_handlers[];
 
-/* Per-frame tail: copies 8 bytes from +0x14 to +0x2C, fix to fix2, f28 to f40 and 8 bytes from +0x54 to +0x5C; calls the handler D_80114024[f08](rec, f28); builds RotMatrixYXZ from the angles at +0x54 into the matrix at +0x8C scaled by 0x200 on each axis; copies 8 bytes from +0x14 to +0xAC. Mask 1 of f00 -> func_80051B68(rec, 1, -1, 0x20000008); mask 2 -> func_8002C8CC(rec, 0x104, 0x200, 1).
+/* Per-frame tail: copies 8 bytes from +0x14 to +0x2C, fix to fix2, f28 to f40 and 8 bytes from +0x54 to +0x5C; calls the handler Stg_facing_actor_handlers[f08](rec, f28); builds RotMatrixYXZ from the angles at +0x54 into the matrix at +0x8C scaled by 0x200 on each axis; copies 8 bytes from +0x14 to +0xAC. Mask 1 of f00 -> func_80051B68(rec, 1, -1, 0x20000008); mask 2 -> func_8002C8CC(rec, 0x104, 0x200, 1).
  * Kind 1 of the two-entry kind table D_80113FF8 (by f3): the per-frame wrapper of the standing actor whose state table holds Stg_facing_check. */
 void Stg_facing_actor_run(StgFx *obj) {
     VECTOR scale;
@@ -525,7 +525,7 @@ void Stg_facing_actor_run(StgFx *obj) {
     ((StgMove *)obj)->fix2.z = fz;
     ((StgRec *)obj)->f40 = v;
     *(Bytes8 *)((u8 *)obj + 0x5C) = *(Bytes8 *)((u8 *)obj + 0x54);
-    PS1_FN(StgFnPA, D_80114024[((StgRec *)obj)->f08])((StgRec *)obj, v);
+    PS1_FN(StgFnPA, Stg_facing_actor_handlers[((StgRec *)obj)->f08])((StgRec *)obj, v);
     m = (MATRIX *)((u8 *)obj + 0x8C);
     RotMatrixYXZ((SVECTOR *)((u8 *)obj + 0x54), m);
     scale.vx = 0x200;
@@ -546,7 +546,7 @@ extern u8 D_801140B4[];
 /* The same function as st05's Stg_facing_actor_init (identical asm: tools/families.py). */
 /* Set-up: keeps pos at +0xAC, clears the rotation and motion words, sets f00 mask 0x06, calls func_8002F9C4, points f78/f10 at
  * D_801140A8/D_801140B4 and starts at f08 3 when f0D is set, else 1.
- * Slot 0 of the facing actor's f08 table D_80114024 (slot 1 Stg_facing_check, slot 3 Stg_facing_actor_select_request). */
+ * Slot 0 of the facing actor's f08 table Stg_facing_actor_handlers (slot 1 Stg_facing_check, slot 3 Stg_facing_actor_select_request). */
 void Stg_facing_actor_init(StgRec *rec, u32 unused) {
     /* the four clears at +0x44, +0x48, +0x64, +0x74 are word stores over the halfword/byte fields; narrower stores covering the same bytes grow the function 184 -> 200 bytes */
     *(StgPos *)((u8 *)rec + 0xAC) = rec->pos; /* PS1-layout */

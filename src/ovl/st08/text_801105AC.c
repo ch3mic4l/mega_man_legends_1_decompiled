@@ -279,7 +279,7 @@ void St08_defer_record_10C_free_A8F0(StgRec *h, u32 arg1);
 extern u32 D_80113FF8[];
 void Stg_dispatch_subtype(ObjHdr *arg0);
 void St08_defer_record_10C_free_AD74(StgRec *arg0);
-extern u32 D_80114024[];
+extern u32 Stg_facing_actor_handlers[];
 void Stg_facing_actor_run(StgFx *arg0);
 void St08_defer_record_10C_free_BC9C(StgRec *arg0);
 void St08_add_struck_object_near_entry(StgRec *arg0);
