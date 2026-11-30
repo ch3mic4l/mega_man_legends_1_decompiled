@@ -782,8 +782,8 @@ void Boot_run_task(void) {
 }
 /* MATCHING (m7-swfix19; was FUNCTIONAL): the length byte is stored through the indexed element before `black_tile` takes its address (reduced by hand
  * from a 15-min farm permuter hit). The old note had the bias the wrong way round: it is our pointer form that cc1 biases by 0xE, not the original's. */
-extern DR_MODE D_80098A10[]; /* two draw-mode packets, then the two TILEs below (incomplete arrays keep absolute addressing) */
-extern TILE D_80098A28[];
+extern DR_MODE Fade_overlay_draw_modes[]; /* two draw-mode packets, then the two TILEs below (incomplete arrays keep absolute addressing) */
+extern TILE Fade_overlay_tiles[];
 extern s32 D_800C1B20[], D_800C1B24[];
 extern u16 D_800C1B28[];
 extern s16 D_800C1B2A[], D_800C1B80[], D_800C1B82[], D_800C1B84[], D_800C1B86[];
@@ -802,14 +802,14 @@ void Boot_init_task(TaskStateRec *rec) {
     for (buffer_index = 0; buffer_index < 2; buffer_index++) {
         TILE *black_tile;
 
-        setlen(&D_80098A28[buffer_index], 3); /* codegen: through black_tile (as the stores below): cc1 walks a pointer biased to black_tile->h, 28 differing lines, 360 vs 364 B */
-        black_tile = &D_80098A28[buffer_index];
+        setlen(&Fade_overlay_tiles[buffer_index], 3); /* codegen: through black_tile (as the stores below): cc1 walks a pointer biased to black_tile->h, 28 differing lines, 360 vs 364 B */
+        black_tile = &Fade_overlay_tiles[buffer_index];
         setcode(black_tile, 0x62);
         black_tile->w = 0x140;
         black_tile->x0 = 0;
         black_tile->y0 = 0;
         black_tile->h = 0xF0;
-        SetDrawMode(&D_80098A10[buffer_index], 0, 0, GetTPage(2, 2, 0, 0), 0);
+        SetDrawMode(&Fade_overlay_draw_modes[buffer_index], 0, 0, GetTPage(2, 2, 0, 0), 0);
     }
     Screen_fx_clear_slots();
     Moji_work_reset();
@@ -863,7 +863,7 @@ void Game_run_main_task(void);
 
 extern u32 Title_state_handlers[];     /* per state: PS1 code address of its handler */
 extern s32 D_80098AB4[];     /* incomplete arrays: the original addresses these two absolutely (lui), as scalars this -G32 file goes gp-relative */
-extern s16 D_80098A70[];
+extern s16 Fade_overlay_enable[];
 extern s16 D_80098A72[]; /* the fade-in countdown the title states wait on (also below) */
 /* beyond the gp window: scalars would be gp-relative and fail to link, so these stay incomplete arrays (linking only, not a layout claim) */
 extern u16 D_800C0C2A[];
@@ -880,8 +880,8 @@ typedef void TaskFn(u8 *r);
 /* Enter the title mode, reset the HUD and queue the title's CD requests.
  * Run one Title_state_handlers entry per frame and yield. A confirm press
  * in state 2 opens the menu, with its initial step selected by the fade.
- * MATCHING (m7-swfix20; was FUNCTIONAL): the C unchanged but for D_80098AB4 and D_80098A70 as incomplete arrays (8 differing lines as
- * scalars, the two gp-relative accesses; every main file declares D_80098A70 so since m7-swfix21) and TaskRec moved out
+ * MATCHING (m7-swfix20; was FUNCTIONAL): the C unchanged but for D_80098AB4 and Fade_overlay_enable as incomplete arrays (8 differing lines as
+ * scalars, the two gp-relative accesses; every main file declares Fade_overlay_enable so since m7-swfix21) and TaskRec moved out
  * of Boot_start_title_task's NON_MATCHING block. */
 void Title_run_task(void) {
     TaskRec *task = &D_80098AA8;
@@ -902,7 +902,7 @@ void Title_run_task(void) {
     for (;;) {
         if (task->b.state == 2 && (D_800C0C2A[0] & 0x4008)) {
             Sound_queue_command(0x82, 1, 0);
-            if (D_80098A72[0] > 0 || (D_80098A72[0] == 0 && D_80098A70[0] == 0)) {
+            if (D_80098A72[0] > 0 || (D_80098A72[0] == 0 && Fade_overlay_enable[0] == 0)) {
                 task->b.sub = 1;
             } else {
                 task->b.sub = 0;

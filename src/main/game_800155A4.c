@@ -74,7 +74,7 @@ void Sound_wait_for_fade_and_key_off(void);
 void Camera_scene_reset(void);
 extern GameRec D_800C1B10;
 extern u16 D_800C1B1A, D_800C0C26, D_80098910;
-extern s16 D_80098A70[];
+extern s16 Fade_overlay_enable[];
 void Player_clear_request(void);
 void Card_clear_screen_work(void);
 void Title_run_task(void);
@@ -777,7 +777,7 @@ void Game_over_state(GameRec *game) {
         goto wait;
     case 2:
         *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 2;
-        D_80098A70[0] = 0;
+        Fade_overlay_enable[0] = 0;
         Moji_work_stop_all();
         Player_clear_request();
         Screen_fx_clear_slots();
@@ -847,7 +847,7 @@ void Game_over_alt_state(GameRec *game) {
         goto wait;
     case 2:
         *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 2;
-        D_80098A70[0] = 0;
+        Fade_overlay_enable[0] = 0;
         Moji_work_stop_all();
         Player_clear_request();
         Screen_fx_clear_slots();
@@ -925,7 +925,7 @@ void Game_check_soft_reset(void) {
                 Sound_key_off_voices_15_to_23();
                 Sound_stop_used_slots();
                 Cd_enqueue_2(0, 1, 0);
-                D_80098A70[0] = 0;
+                Fade_overlay_enable[0] = 0;
                 Fade_start_task(8);
                 Sce_flag_clear(0x1FE);
                 D_80098AA8.state_sub = 1;

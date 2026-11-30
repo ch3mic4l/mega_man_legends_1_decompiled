@@ -340,8 +340,8 @@ void Fade_build_darkened_palettes(void) {
     }
 }
 
-extern s16 D_80098A70[]; /* nonzero: the fade overlay is drawn */
-extern u16 D_80098A76; /* its colour (one value for r, g and b) */
+extern s16 Fade_overlay_enable[]; /* nonzero: the fade overlay is drawn */
+extern u16 Fade_overlay_colour; /* its colour (one value for r, g and b) */
 extern u32 D_80098934[]; /* the address of the buffer being filled */
 
 #ifdef NON_MATCHING
@@ -349,8 +349,8 @@ extern u32 D_80098934[]; /* the address of the buffer being filled */
 /* Matching stopped at 21 differing lines in place, 18 by diff.py --nonmatching (m7-swfix24, docs/hard/hard-m7-swfix24.md; 61 before): the asm
  * has a 0x18-byte frame this leaf does not need and swaps the registers of the buffer index and the 0xFF000000 mask. The buffer byte is
  * re-read for each colour store, as the asm does (the byte stores may alias it), then read once for the two links. */
-extern TILE D_80098A28[]; /* the two full-screen TILEs, one per display buffer */
-extern DR_MODE D_80098A10[]; /* the two draw-mode packets before them */
+extern TILE Fade_overlay_tiles[]; /* the two full-screen TILEs, one per display buffer */
+extern DR_MODE Fade_overlay_draw_modes[]; /* the two draw-mode packets before them */
 
 typedef struct {
     u8 pad0[0x74];
@@ -360,17 +360,17 @@ PS1_LAYOUT(FadeDB, 0x78); /* the view's extent (up to the entry used), not the s
 
 /* Draw the fade overlay: set its colour and link the buffer's TILE and draw-mode packet into the buffer's table. */
 void Fade_draw_overlay(void) {
-    if (D_80098A70[0] != 0) {
+    if (Fade_overlay_enable[0] != 0) {
         FadeDB *db;
         u8 buf;
 
-        D_80098A28[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))].r0 = D_80098A76;
-        D_80098A28[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))].g0 = D_80098A76;
-        D_80098A28[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))].b0 = D_80098A76;
+        Fade_overlay_tiles[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))].r0 = Fade_overlay_colour;
+        Fade_overlay_tiles[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))].g0 = Fade_overlay_colour;
+        Fade_overlay_tiles[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))].b0 = Fade_overlay_colour;
         buf = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
         db = PS1_P(FadeDB, D_80098934[0]);
-        addPrim(&db->ot1, &D_80098A28[buf]);
-        addPrim(&db->ot1, &D_80098A10[buf]);
+        addPrim(&db->ot1, &Fade_overlay_tiles[buf]);
+        addPrim(&db->ot1, &Fade_overlay_draw_modes[buf]);
     }
 }
 #else
@@ -378,7 +378,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Fade_draw_overlay);
 #endif
 
 /* The head of the block at D_80098A68 (PS1-layout): the fade task's control record. The mode and the other fields are also reached by the
- * single-symbol names D_80098A69 .. D_80098A76 below; the record is the declared object so that an access through it has its extent. */
+ * single-symbol names D_80098A69 .. Fade_overlay_colour below; the record is the declared object so that an access through it has its extent. */
 typedef struct {
     s8 kind; /* +0, the routine the task runs (Fade_task_handlers) / the request's mode */
     s8 mode; /* +1, the phase */
@@ -403,8 +403,8 @@ extern u8 D_80098A69;
 extern u16 D_80098A74;
 extern s16 Fade_request_times[]; /* the fade time for each group of eight requests */
 extern u16 Fade_request_rates[]; /* the rate for each of the four requests of a group */
-extern TILE D_80098A28[];
-extern DR_MODE D_80098A10[];
+extern TILE Fade_overlay_tiles[];
+extern DR_MODE Fade_overlay_draw_modes[];
 void Thread_open_slot(s32 idx, void (*fn)(void));
 void Fade_dispatch_task(void);
 
@@ -488,14 +488,14 @@ void Fade_start_task(u32 request) {
         break;
     }
     for (buffer_index = 0; buffer_index < 2; buffer_index++) {
-        setlen(&D_80098A28[buffer_index], 3);
-        tile = &D_80098A28[buffer_index];
+        setlen(&Fade_overlay_tiles[buffer_index], 3);
+        tile = &Fade_overlay_tiles[buffer_index];
         setcode(tile, 0x62);
         tile->w = 0x140;
         tile->x0 = 0;
         tile->y0 = 0;
         tile->h = 0xF0;
-        SetDrawMode(&D_80098A10[buffer_index], 0, 0, GetTPage(2, 2 - (D_80098A68.kind & 1), 0, 0), NULL);
+        SetDrawMode(&Fade_overlay_draw_modes[buffer_index], 0, 0, GetTPage(2, 2 - (D_80098A68.kind & 1), 0, 0), NULL);
     }
     Thread_open_slot(2, Fade_dispatch_task);
 }
@@ -514,7 +514,7 @@ void Thread_yield_with_value(s16 arg0);
 /* MATCHING (m7-swfix19; was FUNCTIONAL): the C was already byte for byte the asm (`tools/diff.py Fade_task` with the #ifdef dropped:
  * MATCH). */
 
-/* The fade task (never returns): sets the fade colour D_80098A76 from the sign of the fade-in count, then yields every frame while it steps
+/* The fade task (never returns): sets the fade colour Fade_overlay_colour from the sign of the fade-in count, then yields every frame while it steps
  * the level hE by the rate hC: mode 0 down to 0, mode 1 up to 0xFF (each then loads the next rate from the scratchpad byte 1 and goes to mode 2),
  * mode 2 counts the rate down and, at 0, clears the busy flag h8 if hA is 1, clears hA and calls Thread_exit.
  * Name source: behaviour (the task that steps the fade level of its control record FadeCtl D_80098A68; m7-swfix19). */
@@ -762,11 +762,11 @@ typedef struct {
  * 0xFFFFFF / 0xFF000000 are hoisted before the four index pointers); this C is the honest form of docs/hard/hard-m7-maineleventh1.md's defined
  * candidate and docs/hard/hard-m7-solsw55.md's record reading: the points through their real base, the quads as [set][i]; the corner table has no symbol of its own (the asm addresses it as
  * D_80082197 - 3), so it is read as the bytes after D_8008214C's 18 points. */
-extern Pt16 D_80099190[]; /* the 18 points Load_screen_transform_points rotates and scales */
-extern POLY_FT4 D_80098E70[][10]; /* two sets of ten textured quads, one per display buffer */
+extern Pt16 Load_screen_points[]; /* the 18 points Load_screen_transform_points rotates and scales */
+extern POLY_FT4 Load_screen_quads[][10]; /* two sets of ten textured quads, one per display buffer */
 extern u32 D_80097A60[][2]; /* per picture, two colour words (r, g, b, code): the first every fourth step, the second otherwise */
 extern u32 D_80097A78[];    /* per picture, the texture-page bits */
-extern Pt16 D_8008214C[];  /* the 18 source points; the ten quads' corner indices (4 bytes each, into D_80099190) follow them */
+extern Pt16 D_8008214C[];  /* the 18 source points; the ten quads' corner indices (4 bytes each, into Load_screen_points) follow them */
 void Load_screen_transform_points(s16 cx, s16 cy, s16 angle, s16 scale);
 
 /* One step of the spinning picture: rotates and scales the 18 points about (0xA0, 0x78) by the step counter (no turn for picture 1),
@@ -784,7 +784,7 @@ void Load_screen_spin_step(void) {
     corner = (u8 (*)[4])&D_8008214C[18]; /* PS1-layout: the corner table right after the 18 points */
     step = D_80098A6C;
     D_80098810 = 0;
-    quad = D_80098E70[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))];
+    quad = Load_screen_quads[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))];
     pic = D_80098A6B;
     if ((step & 3) == 0) {
         col = D_80097A60[pic][0];
@@ -805,22 +805,22 @@ void Load_screen_spin_step(void) {
         quad->code = col >> 24;
         quad->tpage = (quad->tpage & 0x7F) | page;
         quad->clut = GetClut(0, 0x1F0);
-        quad->x0 = D_80099190[corner[i][0]].x;
-        quad->y0 = D_80099190[corner[i][0]].y;
-        quad->x1 = D_80099190[corner[i][1]].x;
-        quad->y1 = D_80099190[corner[i][1]].y;
-        quad->x2 = D_80099190[corner[i][2]].x;
-        quad->y2 = D_80099190[corner[i][2]].y;
-        quad->x3 = D_80099190[corner[i][3]].x;
-        quad->y3 = D_80099190[corner[i][3]].y;
+        quad->x0 = Load_screen_points[corner[i][0]].x;
+        quad->y0 = Load_screen_points[corner[i][0]].y;
+        quad->x1 = Load_screen_points[corner[i][1]].x;
+        quad->y1 = Load_screen_points[corner[i][1]].y;
+        quad->x2 = Load_screen_points[corner[i][2]].x;
+        quad->y2 = Load_screen_points[corner[i][2]].y;
+        quad->x3 = Load_screen_points[corner[i][3]].x;
+        quad->y3 = Load_screen_points[corner[i][3]].y;
         addPrim(&PS1_P(ShadeDB, D_80098934[0])->ot2, quad);
     }
     D_80098A6C++;
     if (D_80098A6C >= 0x40) {
-        D_80098A70[0] = 1;
+        Fade_overlay_enable[0] = 1;
         D_80098A68.kind = 0;
         D_80098A6B = 0;
-        D_80098A76 = 0xFF;
+        Fade_overlay_colour = 0xFF;
         D_80098A6A++;
     }
 }
@@ -829,7 +829,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Load_screen_spin_step);
 #endif
 
 extern POLY_G4 D_800991D8[][32]; /* per display buffer, the 32 quads of the ring */
-extern DR_MODE D_80098160[];     /* the two buffers' draw-mode packets, then the two TILEs (full-screen, grey 8) */
+extern DR_MODE Load_screen_draw_modes[];     /* the two buffers' draw-mode packets, then the two TILEs (full-screen, grey 8) */
 
 typedef struct {
     s16 cos, sin;
@@ -865,7 +865,7 @@ void Load_screen_expand_ring(void) {
                 ((u32 *)init_quad)[5] = 0;
                 ((u32 *)init_quad)[7] = 0;
             }
-            SetDrawMode(&D_80098160[scale], 1, 1, 0x140, NULL);
+            SetDrawMode(&Load_screen_draw_modes[scale], 1, 1, 0x140, NULL);
         }
         D_80098A6B = D_80098A6B + 1;
         break;
@@ -888,13 +888,13 @@ void Load_screen_expand_ring(void) {
             addPrim(&ot_head->ot2, quad);
         }
         ot_end = PS1_P(ShadeDB, D_80098934[0]);
-        addPrim(&ot_end->ot2, &D_80098160[buf_idx]);
+        addPrim(&ot_end->ot2, &Load_screen_draw_modes[buf_idx]);
         PS1_RAM_REF(s8, D_80098A6C) = PS1_RAM_REF(FadeCtl, D_80098A68).b4 + 1;
         if (PS1_RAM_REF(s8, D_80098A6C) >= 0x40) {
-            D_80098A70[0] = 1;
+            Fade_overlay_enable[0] = 1;
             PS1_RAM_REF(FadeCtl, D_80098A68).kind = 0;
             D_80098A6B = 0;
-            D_80098A76 = 0xFF;
+            Fade_overlay_colour = 0xFF;
             D_80098A6A = D_80098A6A + 1;
         }
         break;
@@ -912,7 +912,7 @@ void Load_screen_expand_ring(void) {
  * and draw-mode packets, sets the counter (a byte of D_80098A6C) to 0x3C and goes on. Sub-state 1 puts the inner edge at four times the
  * counter pixels and the outer at 210, links the quads and counts the counter down; at 0 it sets it to 5 and advances the sub-state.
  * Sub-state 2 counts it down again, inner radius four times the counter, outer sixteen times it plus 16; at 0 it also sets the fade overlay
- * (D_80098A70 = 1, D_80098A76 = 0xFF), clears the mode D_80098A68 and the sub-state and advances the step D_80098A6A. */
+ * (Fade_overlay_enable = 1, Fade_overlay_colour = 0xFF), clears the mode D_80098A68 and the sub-state and advances the step D_80098A6A. */
 void Load_screen_close_ring(void) {
     s32 i;
     s32 j;
@@ -940,7 +940,7 @@ void Load_screen_close_ring(void) {
                 ((u32 *)q)[5] = RING_WHITE;
                 ((u32 *)q)[7] = RING_WHITE;
             }
-            SetDrawMode(&D_80098160[k], 1, 1, 0x140, NULL);
+            SetDrawMode(&Load_screen_draw_modes[k], 1, 1, 0x140, NULL);
         }
         D_80098A6C = 0x3C;
         D_80098A6B++;
@@ -964,7 +964,7 @@ void Load_screen_close_ring(void) {
             addPrim(&db->ot2, q);
         }
         db = PS1_P(ShadeDB, D_80098934[0]);
-        addPrim(&db->ot2, &D_80098160[buf]);
+        addPrim(&db->ot2, &Load_screen_draw_modes[buf]);
         if (--D_80098A6C == 0) {
             D_80098A6C = 5;
             D_80098A6B++;
@@ -976,10 +976,10 @@ void Load_screen_close_ring(void) {
         left = (s8)left;
         k = left * 4;
         if (left == 0) {
-            D_80098A70[0] = 1;
+            Fade_overlay_enable[0] = 1;
             D_80098A68.kind = 0;
             D_80098A6B = 0;
-            D_80098A76 = 0xFF;
+            Fade_overlay_colour = 0xFF;
             D_80098A6A = (u8)D_80098A6A + 1;
         }
         outer = left * 16 + 0x10;
@@ -999,7 +999,7 @@ void Load_screen_close_ring(void) {
             addPrim(&db->ot2, q);
         }
         db = PS1_P(ShadeDB, D_80098934[0]);
-        addPrim(&db->ot2, &D_80098160[buf]);
+        addPrim(&db->ot2, &Load_screen_draw_modes[buf]);
         break;
     }
 }
@@ -1032,7 +1032,7 @@ void Load_screen_bands_close(void) {
                 PS1_SET_BYTE_QUAD(band->r2, band->g2, band->b2, band->pad1, 0x30, 0x30, 0x30, 0);
                 PS1_SET_BYTE_QUAD(band->r3, band->g3, band->b3, band->pad2, 0x30, 0x30, 0x30, 0);
             }
-            SetDrawMode(&D_80098160[buf_or_edge], 1, 1, 0x140, NULL);
+            SetDrawMode(&Load_screen_draw_modes[buf_or_edge], 1, 1, 0x140, NULL);
         }
         D_80098A6C = 0x3C;
         D_80098A6B = (u8)D_80098A6B + 1;
@@ -1062,13 +1062,13 @@ void Load_screen_bands_close(void) {
         active_band->x3 = 0x140;
         active_band->y3 = 0xF0;
         addPrim(&shade_db->ot2, active_band);
-        addPrim(&shade_db->ot2, &D_80098160[disp_buf]);
+        addPrim(&shade_db->ot2, &Load_screen_draw_modes[disp_buf]);
         D_80098A6C = *(u8 *)&D_80098A6C - 1;
         if (D_80098A6C == 0) {
-            D_80098A70[0] = 1;
+            Fade_overlay_enable[0] = 1;
             D_80098A68.kind = 0;
             D_80098A6B = 0;
-            D_80098A76 = 0xFF;
+            Fade_overlay_colour = 0xFF;
             D_80098A6A = (u8)D_80098A6A + 1;
         }
         break;
@@ -1090,7 +1090,7 @@ void Load_screen_step_grey_overlay(void) {
             words[1] = 0x62080808;
             words[2] = 0;
             words[3] = 0x00F00140;
-            SetDrawMode(&D_80098160[buffer_index], 1, 1, 0x140, NULL);
+            SetDrawMode(&Load_screen_draw_modes[buffer_index], 1, 1, 0x140, NULL);
         }
         PS1_RAM_REF(s8, D_80098A6C) = 0x3F;
         D_80098A6B = D_80098A6B + 1;
@@ -1100,14 +1100,14 @@ void Load_screen_step_grey_overlay(void) {
         ShadeDB *db = PS1_P(ShadeDB, D_80098934[0]);
 
         addPrim(&db->ot2, &D_80098178[buffer]);
-        addPrim(&db->ot2, &D_80098160[buffer]);
+        addPrim(&db->ot2, &Load_screen_draw_modes[buffer]);
         D_80098810 = 0;
         PS1_RAM_REF(s8, D_80098A6C) = PS1_RAM_REF(FadeCtl, D_80098A68).b4 - 1;
         if (PS1_RAM_REF(s8, D_80098A6C) == 0) {
-            D_80098A70[0] = 1;
+            Fade_overlay_enable[0] = 1;
             PS1_RAM_REF(FadeCtl, D_80098A68).kind = 0;
             D_80098A6B = 0;
-            D_80098A76 = 0xFF;
+            Fade_overlay_colour = 0xFF;
             D_80098A6A += 1;
         }
         break;
@@ -1115,9 +1115,9 @@ void Load_screen_step_grey_overlay(void) {
     }
 }
 
-extern POLY_FT4 D_80098E70[][10]; /* two sets of ten textured quads, their texture pages 0..4 twice */
+extern POLY_FT4 Load_screen_quads[][10]; /* two sets of ten textured quads, their texture pages 0..4 twice */
 
-/* Fills in the texture coordinates and pages of the two sets of ten quads at D_80098E70: quad i of a set shows the 0x40 x 0x78 strip i % 5
+/* Fills in the texture coordinates and pages of the two sets of ten quads at Load_screen_quads: quad i of a set shows the 0x40 x 0x78 strip i % 5
  * of a 5-strip picture (the last strip is 0x3F wide), the second five at v 0x77 down; the rest of each packet is left alone. codegen: the
  * quads are indexed as [set][i]; the asm's address steps of 0x190 and 0x28 are cc1's strength reduction of that index. */
 void Load_screen_quads_init(void) {
@@ -1130,7 +1130,7 @@ void Load_screen_quads_init(void) {
 
     for (set = 0; set < 2; set++) {
         for (i = 0; i < 10; i++) {
-            p = &D_80098E70[set][i];
+            p = &Load_screen_quads[set][i];
             v = 0;
             if (i < 5) {
                 strip = i;
@@ -1163,7 +1163,7 @@ void Load_screen_quads_init(void) {
     }
 }
 
-extern Pt16 D_8008214C[], D_80099190[]; /* the 18 source points and the rotated copies */
+extern Pt16 D_8008214C[], Load_screen_points[]; /* the 18 source points and the rotated copies */
 
 /* Rotates and scales the loading picture's 18 points about (cx, cy).
  * The spin step reads the transformed points to fill ten quads. */
@@ -1178,9 +1178,9 @@ void Load_screen_transform_points(s16 cx, s16 cy, s16 angle, s16 scale) {
         relative_x = D_8008214C[point_index].x - cx;
         relative_y = D_8008214C[point_index].y - cy;
         cosine = rcos(angle);
-        D_80099190[point_index].x = cx + ((scale * ((relative_x * cosine - relative_y * rsin(angle)) >> 8)) >> 16);
+        Load_screen_points[point_index].x = cx + ((scale * ((relative_x * cosine - relative_y * rsin(angle)) >> 8)) >> 16);
         sine = rsin(angle);
-        D_80099190[point_index].y = cy + ((scale * ((relative_x * sine + relative_y * rcos(angle)) >> 8)) >> 16);
+        Load_screen_points[point_index].y = cy + ((scale * ((relative_x * sine + relative_y * rcos(angle)) >> 8)) >> 16);
     }
 }
 
