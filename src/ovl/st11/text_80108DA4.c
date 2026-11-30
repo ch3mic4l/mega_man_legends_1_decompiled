@@ -43,10 +43,10 @@ void St11_spawn_list_9B9C_once(StgRec *arg0);
 void St11_spawn_list_9BA4_once(StgRec *arg0);
 void St11_spawn_list_9BAC_once(StgRec *arg0);
 void St11_defer_record_3C0_free_0A50(u8 *arg0);
-extern u32 Stg_near_actor_handlers[];
+extern u32 St11_near_actor_handlers[];
 void Stg_near_actor_run(ObjHdr *arg0);
 void Stg_near_actor_release(StgRec *arg0);
-extern u32 Stg_idle_state_handlers[];
+extern u32 St11_idle_state_handlers[];
 void Stg_idle_run(StgRec *arg0);
 extern u8 D_8010A1FC[][16];
 s32 Stg_near_stand_anim(s32);
@@ -55,7 +55,7 @@ s32 Stg_near_action_anim(s32);
 void Stg_idle_wait(StgRec *arg0);
 void Stg_idle_action_end(StgRec *arg0);
 void Stg_idle_anim_wait(StgRec *arg0);
-extern u32 Stg_near_mode1_state_handlers[];
+extern u32 St11_near_mode1_state_handlers[];
 void Stg_near_mode1_run(StgRec *arg0);
 void Stg_near_mode1_begin(StgRec *arg0);
 extern u8 D_8010A2A8[][16];
@@ -74,7 +74,7 @@ void Stg_near_mode1_action_wait(StgRec *arg0);
 void Stg_near_mode1_turn_home(StgRec *arg0);
 void Stg_near_mode1_blocked_wait(StgRec *arg0);
 void Stg_near_mode1_anim_wait(StgRec *arg0);
-extern u32 Stg_near_mode2_state_handlers[];
+extern u32 St11_near_mode2_state_handlers[];
 void Stg_near_mode2_run(StgRec *arg0);
 void Stg_near_mode2_begin(StgRec *arg0);
 extern u8 D_8010A304[][16];
@@ -83,14 +83,14 @@ void Stg_near_mode2_pick(StgRec *arg0);
 void Stg_near_mode2_wait(StgRec *arg0);
 void Stg_near_mode2_turn_around(StgRec *arg0);
 void Stg_near_mode2_blocked_wait(StgRec *arg0);
-extern u32 Stg_wander_state_handlers[];
+extern u32 St11_wander_state_handlers[];
 void Stg_wander_run(StgRec *arg0);
 void Stg_wander_init(StgRec *arg0);
 void Stg_wander_wait(StgRec *arg0);
 void Stg_wander_circle(StgRec *arg0);
 void Stg_wander_turn(StgRec *arg0);
 void Stg_wander_turn_away(StgRec *arg0);
-extern u32 Stg_near_mode4_step_handlers[];
+extern u32 St11_near_mode4_step_handlers[];
 void Stg_near_mode4_run(StgRec *arg0);
 void func_80063BC8(s32, s32, s32, s32);
 void Stg_near_mode4_face_begin(StgRec *arg0);
@@ -100,17 +100,17 @@ void Stg_near_mode4_face_track(StgRec *arg0);
 void Stg_near_mode4_face_anim_wait(StgRec *arg0);
 u8 Stg_near_face_skip_turn_back(StgRec *);
 void Stg_near_mode4_face_end(StgRec *arg0);
-extern u32 Stg_near_mode5_step_handlers[];
+extern u32 St11_near_mode5_step_handlers[];
 void Stg_near_mode5_run(StgRec *arg0);
 void Stg_near_mode5_face_begin(StgRec *arg0);
 void Stg_near_mode5_face_track(StgRec *arg0);
 void Stg_near_mode5_face_end(StgRec *arg0);
-extern u32 Stg_near_mode6_step_handlers[];
+extern u32 St11_near_mode6_step_handlers[];
 void Stg_near_mode6_run(StgRec *arg0);
 void Stg_near_mode6_begin(StgRec *arg0);
 void Stg_near_mode6_behind_wait(StgRec *arg0);
 void Stg_near_mode6_behind_end(StgRec *arg0);
-extern u32 Stg_near_mode7_step_handlers[];
+extern u32 St11_near_mode7_step_handlers[];
 void Stg_near_mode7_run(StgRec *arg0);
 u32 func_8003A13C(void);
 void Stg_near_mode7_request_post(StgRec *arg0);
@@ -120,7 +120,7 @@ void Stg_near_mode7_play_wait(StgRec *arg0);
 extern u8 D_800B51B9;
 extern u8 D_800B51BA;
 void Stg_near_mode7_face_end(StgRec *arg0);
-extern u32 Stg_near_mode8_step_handlers[];
+extern u32 St11_near_mode8_step_handlers[];
 void Stg_near_mode8_run(StgRec *arg0);
 void Stg_near_mode8_face_begin(StgRec *arg0);
 void Stg_near_mode8_face_track(StgRec *arg0);
@@ -130,7 +130,7 @@ void Stg_near_selected_mode_set(StgRec *arg0);
 extern u8 D_8010A140[];
 void Stg_set_slot2_flag(u8 *arg0, u8 arg1);
 void Stg_set_slot01_flags(u8 *arg0, u8 arg1);
-extern u32 Stg_npc_rise_away_handlers[];
+extern u32 St11_npc_rise_away_handlers[];
 void Stg_npc_rise_away_run(StgRec *arg0);
 void St11_defer_record_3C0_free_5214(StgRec *arg0);
 void St11_defer_record_3C0_free_67A0(u8 *arg0);
@@ -138,10 +138,10 @@ extern u32 D_8010A478[];
 void Stg_sprite_drop_run(ObjHdr *arg0);
 void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
 void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
-extern u32 Stg_sprite_fx_handlers[];
+extern u32 St11_sprite_fx_handlers[];
 void St11_dispatch_sprite_fx(ObjHdr *arg0);
 void Stg_sprite_fx_fade_shrink(StgRec *arg0);
-extern u32 Stg_tile_cube_handlers[];
+extern u32 St11_tile_cube_handlers[];
 void Stg_dispatch_tile_cube_state(ObjHdr *arg0);
 void Stg_idle_tile_cube_5(StgRec *arg0);
 void Stg_idle_tile_cube_6(StgRec *arg0);
@@ -252,15 +252,15 @@ void Stg_hold_marker_cycle_sprite_u(StgFx *fx) {
     fx->f22 = t & 0x60;
 }
 
-extern u32 Stg_vram_strip_scroll_handlers[];
+extern u32 St11_vram_strip_scroll_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table Stg_vram_strip_scroll_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St11_vram_strip_scroll_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St11_dispatch_vram_strip_scroll(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, Stg_vram_strip_scroll_handlers[obj->f08])(obj);
+    PS1_FN(StgFn, St11_vram_strip_scroll_handlers[obj->f08])(obj);
 }
 
-/* Slot 0 of the VRAM strip scroller's state table Stg_vram_strip_scroll_handlers (slot 1 Stg_vram_strip_scroll): f09 = 0; state = 0; f0B = 0; f08++. */
+/* Slot 0 of the VRAM strip scroller's state table St11_vram_strip_scroll_handlers (slot 1 Stg_vram_strip_scroll): f09 = 0; state = 0; f0B = 0; f08++. */
 void Stg_vram_strip_scroll_init(StgRec *obj) {
     obj->f09 = 0;
     obj->state = 0;
@@ -281,7 +281,7 @@ extern St11ScrollRow D_8010E230[];
 extern u32 D_80098934[];
 
 /* Texture scroll step: copy of st09 Stg_vram_strip_scroll (see there); functest st14_Stg_vram_strip_scroll runs all four.
- * Slot 1 of the scroll record's two-entry table Stg_vram_strip_scroll_handlers: scrolls two VRAM texture strips by its phase while the row's scene flag is set. */
+ * Slot 1 of the scroll record's two-entry table St11_vram_strip_scroll_handlers: scrolls two VRAM texture strips by its phase while the row's scene flag is set. */
 void Stg_vram_strip_scroll(StgRec *rec) {
     s32 row_index = rec->f03;
     s32 phase = rec->state;
