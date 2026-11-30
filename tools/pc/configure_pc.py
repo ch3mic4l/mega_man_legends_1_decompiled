@@ -846,6 +846,15 @@ def unique(flags):
     return out
 
 
+def data_elfs(root, elf="build/us/main.elf", game=None):
+    """Main and overlay ELFs consumed by gensyms, in order (LOGO is not PC-built)."""
+    if game is None:
+        game = pc_sources(root)[0]
+    _, overlays = split_overlays(game)
+    ovl_dir = Path(elf).parent / "ovl"
+    return [elf, *((ovl_dir / f"{oid}.elf").as_posix() for oid in sorted(overlays))]
+
+
 def repo_root_define(root):
     """The `-DPC_REPO_ROOT="<absolute root>"` flag as one shell word that survives ninja (`$` doubled) and the C string literal."""
     path = str(Path(root).resolve()).replace("\\", "\\\\").replace('"', '\\"')
@@ -981,11 +990,10 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     game_objs = objects(main_game, lambda rel: game_cflags(flags_of(rel), pc_flags) + (CALLMAP_FLAGS if callmap else []))
     # the overlays: the same flags, one linked object per overlay with its symbols prefixed (the 2,947 names the windows share cannot
     # clash), all in libpcovl.a; the closure's tables and stubs name them by the prefixed symbols
-    ovl_objs, ovl_elfs = [], []
-    for oid in sorted(overlay_game):
+    ovl_objs = []
+    _, *ovl_elfs = data_elfs(root, elf, game)
+    for oid, ovl_elf in zip(sorted(overlay_game), ovl_elfs):
         src_objs = objects(overlay_game[oid], lambda rel: game_cflags(flags_of(rel), pc_flags))
-        ovl_elf = f"{ovl_dir}/{oid}.elf"
-        ovl_elfs.append(ovl_elf)
         ovl_objs.append(edge(f"{b}/ovl/{oid}.o", "ovlink", src_objs, implicit=[ovl_elf, "tools/pc/ovl_link.py"],
                              variables={"id": oid, "elf": ovl_elf}))
     rt_flags = pc_flags + OWN_WARN + RUNTIME_INCLUDES + ["-Itools/libchdr/include"]

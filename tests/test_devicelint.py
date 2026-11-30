@@ -2150,6 +2150,14 @@ def test_d17_pair_store_valid_value_sets_its_destinations():
     assert [h for h in lint(marked("ps1-split, edited body", body)) if h[2] == "D17"] == []
 
 
+def test_d17_byte_offset_view_passed_after_member_access():
+    body = ("    MATRIX *mat = (MATRIX *)((u8 *)a + 0x18);\n"
+            "    mat->m[0][0] = 0x1000;\n    RotMatrixYXZ(&a->rot, mat);\n"
+            "    a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA);")
+    hits = lint(marked("ps1-split, edited body", body))
+    assert any(rule == "D17" and "pointer cast over a byte offset" in msg for _, _, rule, msg in hits)
+
+
 def test_d17_matrix_pad_word_sets_only_m22():
     # PS1_SET_MATRIX_PAD_WORD takes the whole MATRIX (review finding 3) and sets its m[2][2] (plus the padding no C names)
     body = ("    MATRIX m;\n\n    PS1_SET_HALF_PAIR_WORD(m.m[0][0], m.m[0][1], 0x1000);\n    PS1_SET_MATRIX_PAD_WORD(m, 0x1000);\n"

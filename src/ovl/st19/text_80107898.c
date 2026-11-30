@@ -42,16 +42,16 @@ void func_80031988(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
 extern s8 D_800B5320[];
-extern u8 D_80116514[];
-extern u8 D_801166A4[];
-extern u8 D_801166D4[];
-extern u8 D_8011671C[];
-extern u8 D_8011679C[];
-extern u8 D_801167A0[];
+extern u8 St19_pool_20_handler_rows[];
+extern u8 St19_pool_40_handler_rows[];
+extern u8 St19_pool_60_handlers[];
+extern u8 St19_effect_kind_handlers[];
+extern u8 St19_pool_C0_handlers[];
+extern u8 St19_pool_E0_handlers[];
 void Stg_install_object_tables(void);
 void Stg_entry_finish_tracking_and_flags(void);
 extern s8 D_800C1B61[];
-extern u32 D_80116C20[];
+extern u32 St19_area_handler_rows[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
 void Fade_start_task(u32 a);
@@ -85,10 +85,10 @@ extern u8 D_801171C8[];
 void St19_spawn_list_set_FF_6C00_2(StgRec *arg0);
 extern u8 D_801171A0[];
 void St19_spawn_list_set_FF_6C00_3(StgRec *arg0);
-extern u32 D_80117794[];
+extern u32 St19_near_actor_handlers[];
 void Stg_near_actor_run(ObjHdr *arg0);
 void Stg_near_actor_release(StgRec *arg0);
-extern u32 D_801177C4[];
+extern u32 St19_idle_state_handlers[];
 void Stg_idle_run(StgRec *arg0);
 extern u8 D_801177D4[][16];
 s32 Stg_near_stand_anim(s32);
@@ -97,7 +97,7 @@ s32 Stg_near_action_anim(s32);
 void Stg_idle_wait(StgRec *arg0);
 void Stg_idle_action_end(StgRec *arg0);
 void Stg_idle_anim_wait(StgRec *arg0);
-extern u32 D_80117814[];
+extern u32 St19_near_mode1_state_handlers[];
 void Stg_near_mode1_run(StgRec *arg0);
 void Stg_near_mode1_begin(StgRec *arg0);
 extern u8 D_80117880[][16];
@@ -116,7 +116,7 @@ void Stg_near_mode1_action_wait(StgRec *arg0);
 void Stg_near_mode1_turn_home(StgRec *arg0);
 void Stg_near_mode1_blocked_wait(StgRec *arg0);
 void Stg_near_mode1_anim_wait(StgRec *arg0);
-extern u32 D_801178B0[];
+extern u32 St19_near_mode2_state_handlers[];
 void Stg_near_mode2_run(StgRec *arg0);
 void Stg_near_mode2_begin(StgRec *arg0);
 extern u8 D_801178DC[][16];
@@ -125,14 +125,14 @@ void Stg_near_mode2_pick(StgRec *arg0);
 void Stg_near_mode2_wait(StgRec *arg0);
 void Stg_near_mode2_turn_around(StgRec *arg0);
 void Stg_near_mode2_blocked_wait(StgRec *arg0);
-extern u32 D_8011790C[];
+extern u32 St19_wander_state_handlers[];
 void Stg_wander_run(StgRec *arg0);
 void Stg_wander_init(StgRec *arg0);
 void Stg_wander_wait(StgRec *arg0);
 void Stg_wander_circle(StgRec *arg0);
 void Stg_wander_turn(StgRec *arg0);
 void Stg_wander_turn_away(StgRec *arg0);
-extern u32 D_80117978[];
+extern u32 St19_near_mode4_step_handlers[];
 void Stg_near_mode4_run(StgRec *arg0);
 void func_80063BC8(s32, s32, s32, s32);
 void Stg_near_mode4_face_begin(StgRec *arg0);
@@ -142,17 +142,17 @@ void Stg_near_mode4_face_track(StgRec *arg0);
 void Stg_near_mode4_face_anim_wait(StgRec *arg0);
 u8 Stg_near_face_skip_turn_back(StgRec *);
 void Stg_near_mode4_face_end(StgRec *arg0);
-extern u32 D_80117988[];
+extern u32 St19_near_mode5_step_handlers[];
 void Stg_near_mode5_run(StgRec *arg0);
 void Stg_near_mode5_face_begin(StgRec *arg0);
 void Stg_near_mode5_face_track(StgRec *arg0);
 void Stg_near_mode5_face_end(StgRec *arg0);
-extern u32 D_80117994[];
+extern u32 St19_near_mode6_step_handlers[];
 void Stg_near_mode6_run(StgRec *arg0);
 void Stg_near_mode6_begin(StgRec *arg0);
 void Stg_near_mode6_behind_wait(StgRec *arg0);
 void Stg_near_mode6_behind_end(StgRec *arg0);
-extern u32 D_801179AC[];
+extern u32 St19_near_mode7_step_handlers[];
 void Stg_near_mode7_run(StgRec *arg0);
 u32 func_8003A13C(void);
 void Stg_near_mode7_request_post(StgRec *arg0);
@@ -162,7 +162,7 @@ void Stg_near_mode7_play_wait(StgRec *arg0);
 extern u8 D_800B51B9;
 extern u8 D_800B51BA;
 void Stg_near_mode7_face_end(StgRec *arg0);
-extern u32 D_801179C0[];
+extern u32 St19_near_mode8_step_handlers[];
 void Stg_near_mode8_run(StgRec *arg0);
 void Stg_near_mode8_face_begin(StgRec *arg0);
 void Stg_near_mode8_face_track(StgRec *arg0);
@@ -194,7 +194,7 @@ void St19_step_actor_fall_and_impact(StgRec *arg0);
 void St19_step_paired_part_actor_state_04_idle(StgRec *);
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(P8, 8);
-extern u32 D_80117AB4[];
+extern u32 St19_kind_40_scene_actor_phases[];
 void Stg_actor_phase_update(ObjHdr *h);
 void Actor_pose_build_yxz(u8 *);
 void St19_pose_kind_40_actor_at_y_minus_82(StgRec *arg0);
@@ -214,12 +214,12 @@ void St19_eight_point_state_01_wait_fA6_bit_0(StgRec *arg0);
 void func_8005D6E8(u8 *);
 void St19_step_move_reverse_heading(StgRec *arg0);
 void St19_step_eight_point_actor_state_04_idle(StgRec *arg0);
-extern u32 D_80117BD4[];
+extern u32 St19_kind_41_scene_actor_phases[];
 void Stg_actor_phase_update_b(ObjHdr *h);
 void St19_pose_kind_41_actor_at_y_minus_50(StgRec *arg0);
 void St19_pose_kind_41_actor_at_y_0(StgRec *arg0);
 void St19_place_actor_clear_f0D_on_scene_word_2D(StgRec *arg0);
-extern u32 D_80117EBC[];
+extern u32 St19_proximity_actor_states[];
 void St19_dispatch_proximity_actor(ObjHdr *arg0);
 void St19_update_proximity_actor(StgRec *actor);
 s32 St19_pos_in_xz_box(StgPos, StgPos, s32, s32);
@@ -407,7 +407,7 @@ typedef struct {
 } StgTail107DD4;
 PS1_LAYOUT(StgTail107DD4, 0x48);
 
-extern u32 D_80117ECC[];
+extern u32 St19_proximity_actor_phases[];
 extern u8 D_8011F494;
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
@@ -426,7 +426,7 @@ void St19_update_proximity_actor(StgRec *actor) {
         ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
         ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
         actor->f15E = 0x4210;
-        PS1_FN(StgFn, D_80117ECC[actor->f09])(actor);
+        PS1_FN(StgFn, St19_proximity_actor_phases[actor->f09])(actor);
         Stg_select_proximity_actor_cues(actor);
         if (actor->fAD != (u8)actor->fAC) {
             func_800322A8((u8 *)actor, (u8)actor->fAC, 0);
@@ -835,14 +835,14 @@ u8 St19_restore_blocked_actor_axes(StgRec *r) {
     return hit; /* u8 return, as the caller's prototype: the low byte of hit */
 }
 
-extern u32 D_8011804C[];
+extern u32 St19_homing_shot_states[];
 
 /* Dispatches the homing shot by its state byte f08.
- * Table D_8011804C starts with Stg_homing_shot_init.
+ * Table St19_homing_shot_states starts with Stg_homing_shot_init.
  * Each handler receives the same record. */
 void Stg_dispatch_homing_shot_state(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
-    PS1_FN(StgFn, D_8011804C[r->f08])(r);
+    PS1_FN(StgFn, St19_homing_shot_states[r->f08])(r);
 }
 
 extern u8 D_80117EF8[];
@@ -851,7 +851,7 @@ extern u8 D_80117EFC[];
 extern u8 D_80117F08[];
 extern u8 D_80117F14[];
 extern u8 D_80117F18[];
-extern u32 D_8011802C[];
+extern u32 St19_homing_shot_launch_cues[];
 void func_8002F9C4(u8 *, u8 *);
 void Stg_homing_shot_add_near_entry(StgRec *arg0);
 
@@ -863,8 +863,8 @@ void Stg_homing_shot_add_near_entry(StgRec *arg0);
  * func_8002F9C4, copies pos to +0xAC and to the fixed-point words, copies fix and pos to fix2
  * and pos2, fills the trail slots at +0xD4..+0xEC (each from the one before), sets fB4 to
  * 0x808080, adds 1 to f08, loads f0B from a row byte, calls Stg_homing_shot_add_near_entry and then the handler
- * D_8011802C[D_80117F14 row byte](rec).
- * Slot 0 of the homing projectile's state table (by f08) D_8011804C. */
+ * St19_homing_shot_launch_cues[D_80117F14 row byte](rec).
+ * Slot 0 of the homing projectile's state table (by f08) St19_homing_shot_states. */
 /* FAKEMATCH(frame-pad): the unused pad[8] gives the original's 104 B frame (sp+56..87 unused); its frame siblings are in other overlays (refused 2026-11-04, 2026-11-07: same-file sibling only) */
 void Stg_homing_shot_init(StgRec *r) {
     SVECTOR sv;
@@ -921,7 +921,7 @@ void Stg_homing_shot_init(StgRec *r) {
     r->f08 = r->f08 + 1;
     r->f0B = D_80117F18[r->f03 * 0x2C];
     Stg_homing_shot_add_near_entry(r);
-    PS1_FN(StgFn, D_8011802C[D_80117F14[r->f03 * 0x2C]])(r);
+    PS1_FN(StgFn, St19_homing_shot_launch_cues[D_80117F14[r->f03 * 0x2C]])(r);
 }
 
 void Stg_homing_shot_draw_quads(u8 *);
@@ -931,17 +931,17 @@ extern u8 D_80117F00[];
 extern u8 D_80117F04[];
 extern u8 D_80117F1A[];
 extern u8 D_80117F1C[];
-extern u32 D_80118034[];
-extern u32 D_8011803C[];
+extern u32 St19_homing_shot_flight_cues[];
+extern u32 St19_homing_effect_spawners[];
 
 /* Per-frame step of a homing projectile (the 0x2C-byte table row is picked by f03): a hit test (Contact_probe_and_damage) with the row's argument; a hit other than 0x7FFF, or one
- * of 0x7FFF whose mask (row +0xC) overlaps fC4, ends it with the row's end handler (D_8011803C) and func_800318D8. Otherwise it shifts the four-entry position trail at
+ * of 0x7FFF whose mask (row +0xC) overlaps fC4, ends it with the row's end handler (St19_homing_effect_spawners) and func_800318D8. Otherwise it shifts the four-entry position trail at
  * +0xD4, counts f0B down and, while that lasts, steers: the vector to the target (the position whose address is at fB8; shifted down by 2 when a component is large) is
  * normalised (VectorNormalS) and the heading at +0xCC is turned toward it by Math_steer_direction with the row's two limits; the velocity f44..f48 is that heading times the speed f6E
  * (>> 4), the speed grows by the row's step up to its limit, the fixed position moves by the velocity (<< 8) and the halfword position is copied from it. Then the rotation and
- * the collision primitive are updated and the row's per-frame handler (D_80118034) runs. When f0B runs out it runs the end handler and frees the object. The projectile is
+ * the collision primitive are updated and the row's per-frame handler (St19_homing_shot_flight_cues) runs. When f0B runs out it runs the end handler and frees the object. The projectile is
  * unidentified; the name says what the step does.
- * Slot 1 of the homing projectile's state table (by f08) D_8011804C, after Stg_homing_shot_init. */
+ * Slot 1 of the homing projectile's state table (by f08) St19_homing_shot_states, after Stg_homing_shot_init. */
 void Stg_homing_shot_step(StgRec *proj) {
     SVECTOR heading;
     SVECTOR dir;
@@ -961,7 +961,7 @@ void Stg_homing_shot_step(StgRec *proj) {
             goto done;
         }
         if (proj->fC4 & *(u32 *)(D_80117F1C + proj->f03 * 0x2C)) {
-            PS1_FN(StgFn, D_8011803C[D_80117F14[proj->f03 * 0x2C]])(proj);
+            PS1_FN(StgFn, St19_homing_effect_spawners[D_80117F14[proj->f03 * 0x2C]])(proj);
             func_800318D8((u8 *)proj);
         }
     }
@@ -1012,17 +1012,17 @@ void Stg_homing_shot_step(StgRec *proj) {
         proj->fB0 = hz;
     } else {
 done:
-        PS1_FN(StgFn, D_8011803C[D_80117F14[proj->f03 * 0x2C]])(proj);
+        PS1_FN(StgFn, St19_homing_effect_spawners[D_80117F14[proj->f03 * 0x2C]])(proj);
         func_800318D8((u8 *)proj);
         return;
     }
     Stg_homing_shot_add_near_entry(proj);
     Stg_homing_shot_draw_quads((u8 *)proj);
-    PS1_FN(StgFn, D_80118034[D_80117F14[proj->f03 * 0x2C]])(proj);
+    PS1_FN(StgFn, St19_homing_shot_flight_cues[D_80117F14[proj->f03 * 0x2C]])(proj);
 }
 
 /* The homing shot state table selects this empty callback.
- * D_8011804C word 2. */
+ * St19_homing_shot_states word 2. */
 void Stg_idle_homing_shot_2(StgRec *unused) {}
 
 /* Plays sound 0x144 at the record's position (func_8001A050). */
@@ -1037,7 +1037,7 @@ void Stg_homing_shot_launch_sound_141(StgRec *r) {
 }
 
 /* The homing shot sound mode table selects this empty callback.
- * D_80118034 word 0. */
+ * St19_homing_shot_flight_cues word 0. */
 void Stg_idle_homing_shot_sound_0(StgRec *unused) {}
 
 /* When f0C is not 0, plays sound 0x142 at the position if f0C is 1, then decrements f0C. */
@@ -1143,8 +1143,8 @@ void Stg_homing_shot_draw_quads(u8 *rec) {
     }
 }
 
-extern u32 D_80118070[];
-/* Copies pos, fix and rot into pos2, fix2 and rot2, then calls the handler D_80118070[f08]
+extern u32 St19_sprite_drop_states[];
+/* Copies pos, fix and rot into pos2, fix2 and rot2, then calls the handler St19_sprite_drop_states[f08]
  * with the record.
  * The same function as st0c's Stg_sprite_drop_run (identical asm: tools/families.py): copies pos, fix and rot to pos2, fix2 and rot2, then runs state f08 of its table. */
 void Stg_sprite_drop_run(ObjHdr *h) {
@@ -1152,7 +1152,7 @@ void Stg_sprite_drop_run(ObjHdr *h) {
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
-    PS1_FN(StgFn, D_80118070[rec->f08])(rec);
+    PS1_FN(StgFn, St19_sprite_drop_states[rec->f08])(rec);
 }
 
 extern u8 D_80118058[12];
@@ -1163,7 +1163,7 @@ extern u8 D_80118065[11];
  * texture bytes: 0x40 / 0x80, or the first pair of D_80118058 (flag 8 clear) / D_80118064 with flag 1 of f0F set; +0x98 the size, +0x9A cleared), the kind byte f0E and the lifetime f0B from the flag bits
  * of f0F (1, 2, 0x10, 0x20), starts the effect func_800341BC on +0xBC and sets the state f08 to 2 when Contact_probe_actor returns nonzero, else to the next one.
  * The same function as st05's Stg_sprite_drop_init (identical asm: tools/families.py).
- * Slot 0 of the sprite drop's state table (by f08) D_80118070. */
+ * Slot 0 of the sprite drop's state table (by f08) St19_sprite_drop_states. */
 void Stg_sprite_drop_init(StgRec *r) {
     u32 flags;
 
@@ -1231,7 +1231,7 @@ extern u8 D_80118065[11]; /* the odd bytes of D_80118064 */
 /* A short-lived moving piece: animates (the +0x9A cycle, or texture bytes from D_80118058/D_80118064 and
  * Shadow_queue_at_ground), moves until it times out or lands (func_800318D8), enters the near-object table
  * (func_800341BC) and probes for hits (Contact_probe_actor); a hit advances its state.
- * Slot 1 of the sprite drop's state table (by f08) D_80118070. */
+ * Slot 1 of the sprite drop's state table (by f08) St19_sprite_drop_states. */
 void Stg_sprite_drop_step(StgRec *rec) {
     s32 res;
     s32 idx;
@@ -1297,7 +1297,7 @@ void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
 /* Takes a record from func_80031618. When one comes back, calls Stg_sprite_drop_set_end_fx_kind7 if f0F has mask 1
  * and Stg_sprite_drop_set_end_fx_kind3 otherwise, and clears f00 either way. When none comes back only f00 is
  * cleared. Ends with func_800318D8 on this record in every case.
- * Slot 2 of the sprite drop's state table (by f08) D_80118070. */
+ * Slot 2 of the sprite drop's state table (by f08) St19_sprite_drop_states. */
 void Stg_sprite_drop_end(StgRec *r) {
     StgFx *fx;
 
@@ -1337,19 +1337,19 @@ void Stg_sprite_drop_set_end_fx_kind3(StgRec *r, StgFx *fx) {
     fx->f20 = r->pos.z;
 }
 
-extern u32 D_80118094[];
+extern u32 St19_homing_orb_states[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80118094 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St19_homing_orb_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St19_dispatch_homing_orb(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80118094[obj->f08])(obj);
+    PS1_FN(StgFn, St19_homing_orb_states[obj->f08])(obj);
 }
 
 /* Initializes a record. Sets f08 = 1, f0B = 0x18, the bytes at +0x96/+0x97 to 0x60/0x20, the
  * halfword at +0x98 to 8, ORs 2 into f00 and sets f88/f8C to constants. The high halfwords of
  * the words at +0x1E/+0x22/+0x26 become pos and the copy at +0x90..+0x94. Clears f09, state,
  * f0C, f0E, f0F, fCC and f9C, copies fix and pos to fix2 and pos2 and plays sound 0xF0.
- * Slot 0 of the homing orb's four-entry f08 table D_80118094 (slots 1-3 grow, fly, fade). */
+ * Slot 0 of the homing orb's four-entry f08 table St19_homing_orb_states (slots 1-3 grow, fly, fade). */
 void Stg_homing_orb_init(StgRec *r) {
     s32 x;
     s32 y;
@@ -1389,7 +1389,7 @@ void Stg_ring_rows_emit_expand(StgRec *, u16, u8);
 /* Adds 1 to fCC and copies pos to the halfwords at +0x90..+0x94. When f0B is 0, sets f0C = 1,
  * adds 1 to f08, stores the direction Stg_unit_dir_to_player returns at +0xA4 and plays sound 0xF1.
  * Otherwise calls Stg_ring_rows_emit_expand(rec, pos.z, f0B).
- * Slot 1 of the homing orb's f08 table D_80118094: expands its rings while f0B counts, then aims (func_8011092C) and moves to the flight slot. */
+ * Slot 1 of the homing orb's f08 table St19_homing_orb_states: expands its rings while f0B counts, then aims (func_8011092C) and moves to the flight slot. */
 void Stg_homing_orb_grow(StgRec *r) {
     StgPos out;
     /* NEEDED (formlint plain variants): local posz: u16 -> u32: 7 differing lines, size 172 -> 176
@@ -1420,7 +1420,7 @@ extern u32 D_8011807C[3];
  * stationary seed of its trail or a timed homing flight that steers (Stg_unit_dir_to_player, Math_steer_direction), draws
  * its trail and enters the near-object table (func_800341BC).
  * The same function as st0a's Stg_homing_orb_fly (identical asm: tools/families.py).
- * Slot 2 of the homing orb's f08 table D_80118094: steers toward its target with a six-slot trail until it hits (damage) or runs out. */
+ * Slot 2 of the homing orb's f08 table St19_homing_orb_states: steers toward its target with a six-slot trail until it hits (damage) or runs out. */
 void Stg_homing_orb_fly(StgRec *rec) {
     SVECTOR vec;
     StgPos pt;
@@ -1487,7 +1487,7 @@ void Stg_ring_rows_emit_fade(u8 *);
  * (red and blue) and 0x38 (green) per step; then the colour is reset and bit 1 of the flags cleared. The byte at 0x0B then picks func_800318D8
  * (0) or the next handler.
  * The same function as st0a's Stg_homing_orb_fade (identical asm: tools/families.py).
- * Slot 3 of the homing orb's f08 table D_80118094: fades its colour word over four steps, then frees the record or steps on by f0B. */
+ * Slot 3 of the homing orb's f08 table St19_homing_orb_states: fades its colour word over four steps, then frees the record or steps on by f0B. */
 void Stg_homing_orb_fade(StgRec *r) {
     u8 c; /* NEEDED: a byte (as a word 176 B against 180, 4 lines differ) */
     s32 g;
@@ -1674,23 +1674,23 @@ void Stg_ring_rows_emit_fade(u8 *obj) {
     }
 }
 
-extern u32 D_80118164[];
+extern u32 St19_route_and_facing_actor_subtypes[];
 
-/* Calls the handler D_80118164[f3] with the record (f3 is the byte at +3 of the effect record). */
+/* Calls the handler St19_route_and_facing_actor_subtypes[f3] with the record (f3 is the byte at +3 of the effect record). */
 void Stg_dispatch_subtype(ObjHdr *h) {
     StgFx *fx = (StgFx *)h;
-    PS1_FN(StgFxFn, D_80118164[fx->f3])(fx);
+    PS1_FN(StgFxFn, St19_route_and_facing_actor_subtypes[fx->f3])(fx);
 }
 
-extern u32 D_8011816C[];
+extern u32 St19_route_actor_handlers[];
 /* The state handlers of this table are declared on a bare record pointer (St19_defer_record_10C_free_B320 takes u8 *). */
 typedef void StgRawFn(u8 *);
 
-/* Copies pos, fix and rot to pos2, fix2 and rot2 and calls the handler D_8011816C[f08]. Then
+/* Copies pos, fix and rot to pos2, fix2 and rot2 and calls the handler St19_route_actor_handlers[f08]. Then
  * builds the matrix at +0x8C from rot (RotMatrixYXZ, ScaleMatrix with 0x200 on each axis) and
  * copies pos to +0xAC. If f00 has mask 1 calls func_80051B68(rec, 1, -1, 0x01000008), and if it
  * has mask 2 calls func_8002C8CC(rec, 0x104, 0x200, 1).
- * Kind 0 of the two-entry kind table D_80118164 (by f3): the route actor's per-frame wrapper (its f08 table starts with Stg_route_actor_init). */
+ * Kind 0 of the two-entry kind table St19_route_and_facing_actor_subtypes (by f3): the route actor's per-frame wrapper (its f08 table starts with Stg_route_actor_init). */
 void Stg_route_actor_run(StgFx *h) {
     s32 scale[3];
     MATRIX *m;
@@ -1698,7 +1698,7 @@ void Stg_route_actor_run(StgFx *h) {
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
-    PS1_FN(StgRawFn, D_8011816C[((StgRec *)h)->f08])((u8 *)h);
+    PS1_FN(StgRawFn, St19_route_actor_handlers[((StgRec *)h)->f08])((u8 *)h);
     m = (MATRIX *)((u8 *)h + 0x8C); /* PS1-layout */
     RotMatrixYXZ((SVECTOR *)&((StgMove *)h)->rot, m);
     scale[0] = 0x200;
@@ -1723,7 +1723,7 @@ void Stg_route_actor_step(u8 *);
  * ScaleMatrix 0x200 on each axis), sets f6E = 0x400, f78 = D_80118214, f10 = D_80118220,
  * f08 = 1, f09 = 0, fB4 = 0x808080, the byte at +0xEE to 0xF and +0xEF..+0xF2 to 0, then
  * calls Stg_route_actor_step.
- * Slot 0 of the route actor's four-entry f08 table D_8011816C; its f09 mode table runs Stg_route_aim_point and the other route modes. */
+ * Slot 0 of the route actor's four-entry f08 table St19_route_actor_handlers; its f09 mode table runs Stg_route_aim_point and the other route modes. */
 void Stg_route_actor_init(u8 *h) {
     StgRec *r = (StgRec *)h;
     s32 scale[3];
@@ -1762,10 +1762,10 @@ void Stg_route_actor_init(u8 *h) {
 
 s32 func_80042238(u8 *);
 void Stg_route_actor_check_links(StgRec *);
-extern u32 D_8011817C[];
+extern u32 St19_route_actor_mode_handlers[];
 extern u8 D_80118210[];
 
-/* Per-frame step while f0C is 0. Calls Stg_route_actor_check_links and the handler D_8011817C[f09]. When fF0
+/* Per-frame step while f0C is 0. Calls Stg_route_actor_check_links and the handler St19_route_actor_mode_handlers[f09]. When fF0
  * is 0, the player's s16 at +0x6E is below half of the player's fB0 and D_80098A58 lacks mask
  * 0x08000000, plays func_80053A08(0, 0x15) and sets fF0 = 1. Next the sub-record flag f25 is
  * cleared if non-zero and the player's f71 is not negative. While the player's f71 is negative,
@@ -1773,7 +1773,7 @@ extern u8 D_80118210[];
  * f25 = 1 and adds 1 to f26 unless it is 2. When the player's f184 holds this record's address
  * it is cleared and, if D_80098A58 lacks mask 0x08000000, the player's fBD gets mask 0x40,
  * func_80042238 and func_80053A08(0, 0x13) run and f08 = 3, f09 = 0.
- * Slot 1 of the route actor's f08 table D_8011816C: runs the f09 route mode and requests its messages from the player's state. */
+ * Slot 1 of the route actor's f08 table St19_route_actor_handlers: runs the f09 route mode and requests its messages from the player's state. */
 void Stg_route_actor_step(u8 *h) {
     StgRec *r = (StgRec *)h;
     StgSubCC *sub = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout */
@@ -1782,7 +1782,7 @@ void Stg_route_actor_step(u8 *h) {
 
     if (r->f0C == 0) {
         Stg_route_actor_check_links(r);
-        PS1_FN(StgFn, D_8011817C[r->f09])(r);
+        PS1_FN(StgFn, St19_route_actor_mode_handlers[r->f09])(r);
         if ((u8)r->fF0 == 0 && *(s16 *)((u8 *)pl + 0x6E) /* PS1-layout */ < pl->fB0 / 2 && !(D_80098A58 & 0x08000000)) {
             func_80053A08(0, 0x15);
             *(u8 *)&r->fF0 = 1;
@@ -1869,7 +1869,7 @@ extern u8 D_801181A0[];
 /* Sets f56 to Bearing_between_svec of pos and the point D_801181A0[idx] (8 bytes each, idx the byte at
  * +0xEC), masked with 0xFFF, and the byte at +9 to 1. The words at +0xDC and +0xE0 both get
  * func_800302E4 of the points idx - 1 and idx.
- * Slot 0 of the route actor's mode table D_8011817C (indexed by f09; slot 2 Stg_route_turn_advance). */
+ * Slot 0 of the route actor's mode table St19_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_aim_point(StgRec *r) {
     s32 off;
     s32 val;
@@ -1891,7 +1891,7 @@ void Stg_route_actor_hit_on_contact(StgMove *arg0);
  * Bearing_between_svec angle to the next point (& 0xFFF), the halfword at +0xE6 to the absolute
  * difference from f56 (& 0xFFF, replaced by 0x1000 minus it when 0x800 or more) and the halfword
  * at +0xE8 to half of that.
- * Slot 1 of the route actor's mode table D_8011817C (indexed by f09; slot 2 Stg_route_turn_advance). */
+ * Slot 1 of the route actor's mode table St19_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_walk_to_point(StgRec *r) {
     s32 ang;
     /* NEEDED (formlint): local `spd`: s16 -> s32: 12 differing lines. */

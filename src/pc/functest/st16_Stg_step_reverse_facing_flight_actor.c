@@ -1,7 +1,7 @@
 /* DATA-OK: synthetic record bytes, no game data.
  * Test of st16 func_80101B88 (FUNCTIONAL, src/ovl/st16/text_80100F68.c), modelled on the asm. f08 == 0: word 0x02000200 at +0x158,
  * word 0x200 at +0x15C, halfwords f58/f54/f56 = 0, words f78/f10 = 0, halfword 0x4210 at +0x15E, f00 |= 2; F9C4(r, 0); 22A8(r, 0, 0);
- * f08 reloaded after 22A8, f56 = 0x800, f08 = reloaded + 1. Every call: the handler D_80103BC4[f09] (f09 read after 22A8) with r,
+ * f08 reloaded after 22A8, f56 = 0x800, f08 = reloaded + 1. Every call: the handler St16_flight_actor_phases[f09] (f09 read after 22A8) with r,
  * then func_80032488(r). The handler is a native stand-in in a private R4 table (the other table slots hold a decoy); the whole record
  * window is compared at every call and at the return. */
 #include "functest.h"
@@ -11,7 +11,7 @@
 #include <stdint.h>
 #include <string.h>
 void st16__Stg_step_reverse_facing_flight_actor(void *);
-extern u32 D_80103BC4[];
+extern u32 St16_flight_actor_phases[];
 #define REC 0x140000u
 #define WIN 0x200u
 #define NSLOT 16u
@@ -54,7 +54,7 @@ static const char *const r4_n[] = {"adapter_a", "adapter_b"};
 static const Ps1FnTable r4_t = {r4_e, r4_n, 2, NULL, 0};
 static void exercise(unsigned f08, unsigned f09, unsigned seed) {
     unsigned i, slot = init ? new09 : f09;
-    for (i = 0; i < NSLOT; i++) D_80103BC4[i] = i == slot ? HA : HB;
+    for (i = 0; i < NSLOT; i++) St16_flight_actor_phases[i] = i == slot ? HA : HB;
     for (i = 0; i < WIN; i++) expected[i] = (u8)(i * 53 + seed);
     expected[8] = (u8)f08;
     expected[9] = (u8)f09;
@@ -79,7 +79,7 @@ void functest_st16_Stg_step_reverse_facing_flight_actor(void) {
     FtGenHook *oldhook = ft_gen_hook;
     unsigned v, cases = 0;
     memcpy(saved, ps1ram + REC, WIN);
-    memcpy(savedt, D_80103BC4, sizeof savedt);
+    memcpy(savedt, St16_flight_actor_phases, sizeof savedt);
     ft_gen_hook = ev;
     pc_r4_install(&r4_t);
     for (v = 0; v < 256; v++) {
@@ -92,5 +92,5 @@ void functest_st16_Stg_step_reverse_facing_flight_actor(void) {
     pc_r4_install(NULL);
     ft_gen_hook = oldhook;
     memcpy(ps1ram + REC, saved, WIN);
-    memcpy(D_80103BC4, savedt, sizeof savedt);
+    memcpy(St16_flight_actor_phases, savedt, sizeof savedt);
 }

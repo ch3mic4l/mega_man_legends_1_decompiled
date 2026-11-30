@@ -10,7 +10,7 @@
 #include <stdint.h>
 #include <string.h>
 void st17__Stg_step_scene_model_scripts_and_animation(StgRec *);
-extern u32 D_8011B844[];
+extern u32 St17_scene_model_script_states[];
 extern u8 D_800C4C48[];
 #define H0 (PS1_KSEG0_BASE + 0x70010u)
 #define H1 (PS1_KSEG0_BASE + 0x70020u)
@@ -25,7 +25,7 @@ static void poke(unsigned off, u8 v) { expected[16 + off] = rec()[off] = v; }
 static void image(void) {
     FT_CHECK(memcmp(ps1ram + BASE, expected, SIZE) == 0);
     FT_CHECK(memcmp(scene, D_800C4C48, sizeof scene) == 0);
-    FT_CHECK(memcmp(targets, D_8011B844, sizeof targets) == 0);
+    FT_CHECK(memcmp(targets, St17_scene_model_script_states, sizeof targets) == 0);
 }
 static void handler(unsigned row, StgRec *r, void *sc, void *sub) {
     image(); FT_CHECK(calls++ == 0 && row == state && (u8 *)r == rec());
@@ -58,7 +58,7 @@ void functest_st17_Stg_step_scene_model_scripts_and_animation(void) {
     static const s16 params[] = {0, 1, -1, 32767, -32768};
     unsigned p, i;
     ft_gen_hook = hook; pc_r4_install(&table);
-    memcpy(D_8011B844, targets, sizeof targets);
+    memcpy(St17_scene_model_script_states, targets, sizeof targets);
     for (i = 0; i < sizeof scene; i++) scene[i] = (u8)(i * 13 + 7);
     memcpy(D_800C4C48, scene, sizeof scene);
     for (state = 0; state < 2; state++) for (mode = 0; mode < 4; mode++)

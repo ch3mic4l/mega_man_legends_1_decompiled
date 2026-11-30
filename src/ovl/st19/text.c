@@ -57,29 +57,29 @@ void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
 
 extern s8 D_800B5320[];
-extern u8 D_80116514[];
-extern u8 D_801166A4[];
-extern u8 D_801166D4[];
-extern u8 D_8011671C[];
-extern u8 D_8011679C[];
-extern u8 D_801167A0[];
+extern u8 St19_pool_20_handler_rows[];
+extern u8 St19_pool_40_handler_rows[];
+extern u8 St19_pool_60_handlers[];
+extern u8 St19_effect_kind_handlers[];
+extern u8 St19_pool_C0_handlers[];
+extern u8 St19_pool_E0_handlers[];
 
-/* Stores the addresses of D_80116514, D_801166A4, D_801166D4, D_8011671C, D_8011679C and
- * D_801167A0 into the scratchpad words at 0x58, 0x5C, 0x60, 0x64, 0x68 and 0x6C, then
+/* Stores the addresses of St19_pool_20_handler_rows, St19_pool_40_handler_rows, St19_pool_60_handlers, St19_effect_kind_handlers, St19_pool_C0_handlers and
+ * St19_pool_E0_handlers into the scratchpad words at 0x58, 0x5C, 0x60, 0x64, 0x68 and 0x6C, then
  * D_800B5320[0] = 0. */
 void Stg_install_object_tables(void) {
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(&D_80116514);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(&D_801166A4);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(&D_801166D4);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(&D_8011671C);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(&D_8011679C);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(&D_801167A0);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(&St19_pool_20_handler_rows);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(&St19_pool_40_handler_rows);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(&St19_pool_60_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(&St19_effect_kind_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(&St19_pool_C0_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(&St19_pool_E0_handlers);
     D_800B5320[0] = 0;
 }
 
 void Stg_entry_finish_tracking_and_flags(void);
-extern u32 D_80116820[], D_80116970[], D_80116A88[], D_80116B90[];
-extern u8 D_80116A98[], D_80116B38[];
+extern u32 St19_entry_backdrop_lists[], St19_entry_spawn_lists[], D_80116A88[], St19_entry_environment_indices[];
+extern u8 St19_entry_environment_records[], St19_environment_blocks[];
 extern s8 D_800B55FE[];
 extern s8 D_800C356D[];
 
@@ -97,7 +97,7 @@ void Stg_entry_setup(void) {
     PL_WORK *pl;
     rect_off = D_800C1B61[0] * 8;
     rect = (u8 *)MEMMAP_PTR(STAGE_RECT_TABLE) + rect_off;
-    Backdrop_load_layers(PS1_P(u32, D_80116820[D_800C1B61[0]]));
+    Backdrop_load_layers(PS1_P(u32, St19_entry_backdrop_lists[D_800C1B61[0]]));
     w = STAGE_RECT_W(rect_off);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;
     h = STAGE_RECT_H(rect_off);
@@ -125,9 +125,9 @@ void Stg_entry_setup(void) {
     }
     extra = &D_80116A88[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
-    func_8002EA50(PS1_P(u8, D_80116970[D_800C1B61[0]]), D_800C356D[0]);
+    func_8002EA50(PS1_P(u8, St19_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
     entry = D_800C1B61[0];
-    Scene_apply_environment((u8 *)&D_80116B38[D_80116B90[entry] * 8], &D_80116A98[entry * 40]);
+    Scene_apply_environment((u8 *)&St19_environment_blocks[St19_entry_environment_indices[entry] * 8], &St19_entry_environment_records[entry * 40]);
     Map_overlay_select_stage_row(0);
     Stg_entry_finish_tracking_and_flags();
 }
@@ -141,13 +141,13 @@ void Stg_entry_finish_tracking_and_flags(void) {
 }
 
 extern s8 D_800C1B61[];
-extern u32 D_80116C20[];
+extern u32 St19_area_handler_rows[];
 extern u8 D_800989F8[];
 /* Calls the handler at index (signed byte D_800C1B61) of the table whose address is
- * D_80116C20[D_800C1B62[0]], with D_800989F8 as the record.
+ * St19_area_handler_rows[D_800C1B62[0]], with D_800989F8 as the record.
  * The same function as st0e's Stg_area_row_handler_run (identical asm: tools/families.py). */
 void Stg_area_row_handler_run(void) {
-    PS1_FN(StgFn, PS1_P(u32, D_80116C20[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
+    PS1_FN(StgFn, PS1_P(u32, St19_area_handler_rows[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
 void Fade_start_task(u32 a);
@@ -370,13 +370,13 @@ void St19_spawn_list_set_FF_6C00_3(StgRec *obj) {
     }
 }
 
-extern u32 D_80117794[];
+extern u32 St19_near_actor_handlers[];
 
 /* The per-frame step of the record whose state table starts Stg_near_actor_init: runs the handler by f08.
- * Runs the state handler of a stage record: calls the function that the table D_80117794 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St19_near_actor_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void Stg_near_actor_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80117794[obj->f08])(obj);
+    PS1_FN(StgFn, St19_near_actor_handlers[obj->f08])(obj);
 }
 
 /* The block at 0x348 of the record as this initialiser keeps its address in a register (PS1-layout: offsets from 0x348 in the comments; StgRec's sub, f350, f352,
@@ -461,12 +461,12 @@ void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_selected_mode_set(StgRec *arg0);
 extern u32 D_80117238[];
-extern u32 D_801177A0[];
+extern u32 St19_near_actor_mode_handlers[];
 
 /* An actor's per-frame step while the player is near (state 1 of the state table; Stg_near_actor_init runs it once at the end of its set-up): only when the player
  * is inside the box of half-width f368 around the actor (Stg_player_in_front_box with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
  * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls Stg_near_selected_mode_set when the sub-record's flag 2 is set, runs the
- * mode handler D_801177A0[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (func_800322A8) when fAC
+ * mode handler St19_near_actor_mode_handlers[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (func_800322A8) when fAC
  * changed or else steps the current one (func_80032488), draws with the three words of the row D_80117238[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
  * queues the collision test (func_80051B68) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. The same function in every stage
  * overlay that has near actors (identical asm: tools/families.py); the two calls with the two kinds stay two calls, a single call with a ternary or a variable
@@ -485,7 +485,7 @@ void Stg_near_actor_step(StgRec *actor) {
         if (actor->sub.flags & 2) {
             Stg_near_selected_mode_set(actor);
         }
-        PS1_FN(StgFn, D_801177A0[actor->f09])(actor);
+        PS1_FN(StgFn, St19_near_actor_mode_handlers[actor->f09])(actor);
         if (!(actor->f0D & 0x20)) {
             actor->pos.y = func_80048E6C((u8 *)actor);
             actor->f20 = (u32)(s32)actor->pos.y << 0x10;
@@ -512,12 +512,12 @@ void Stg_near_actor_release(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-extern u32 D_801177C4[];
+extern u32 St19_idle_state_handlers[];
 
 /* Mode 0 of a near actor (the mode table of Stg_near_actor_step): stands, waits and plays its kind's idle action.
- * Runs the state handler of a stage record: calls the function that the table D_801177C4 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St19_idle_state_handlers holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 void Stg_idle_run(StgRec *obj) {
-    PS1_FN(StgFn, D_801177C4[obj->state])(obj);
+    PS1_FN(StgFn, St19_idle_state_handlers[obj->state])(obj);
 }
 
 extern u8 D_801177D4[][16];
@@ -575,12 +575,12 @@ void Stg_idle_anim_wait(StgRec *r) {
     }
 }
 
-extern u32 D_80117814[];
+extern u32 St19_near_mode1_state_handlers[];
 
 /* Mode 1 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): one of the modes f0D & 7 can start an actor in (a walk along its path with turns and waits).
- * Runs the state handler of a stage record: calls the function that the table D_80117814 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St19_near_mode1_state_handlers holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 void Stg_near_mode1_run(StgRec *obj) {
-    PS1_FN(StgFn, D_80117814[obj->state])(obj);
+    PS1_FN(StgFn, St19_near_mode1_state_handlers[obj->state])(obj);
 }
 
 
@@ -791,12 +791,12 @@ void Stg_near_mode1_anim_wait(StgRec *r) {
     }
 }
 
-extern u32 D_801178B0[];
+extern u32 St19_near_mode2_state_handlers[];
 
 /* Mode 2 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): one of the modes f0D & 7 can start an actor in (a walk to and fro; the meaning of its tail flags is not read).
- * Runs the state handler of a stage record: calls the function that the table D_801178B0 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St19_near_mode2_state_handlers holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 void Stg_near_mode2_run(StgRec *obj) {
-    PS1_FN(StgFn, D_801178B0[obj->state])(obj);
+    PS1_FN(StgFn, St19_near_mode2_state_handlers[obj->state])(obj);
 }
 
 /* State 0 of near-actor mode 2 (the table of Stg_near_mode2_run): sets up the to-and-fro walk.
@@ -1002,12 +1002,12 @@ void Stg_near_mode2_blocked_wait(StgRec *r) {
     }
 }
 
-extern u32 D_8011790C[];
+extern u32 St19_wander_state_handlers[];
 
 /* Mode 3 of a near actor (the mode table of Stg_near_actor_step): wanders around its home position inside a box.
- * Runs the state handler of a stage record: calls the function that the table D_8011790C holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St19_wander_state_handlers holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 void Stg_wander_run(StgRec *obj) {
-    PS1_FN(StgFn, D_8011790C[obj->state])(obj);
+    PS1_FN(StgFn, St19_wander_state_handlers[obj->state])(obj);
 }
 
 /* State 0 of the wander mode: the walk speed and the home box size (f35C = f0E * 16, f35E = f0F * 16), then state 1 (Stg_wander_pick).
@@ -1231,12 +1231,12 @@ void Stg_wander_turn_away(StgRec *r) {
     r->state = 5;
 }
 
-extern u32 D_80117978[];
+extern u32 St19_near_mode4_step_handlers[];
 
 /* Mode 4 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): its state table starts with a turn to face the player.
- * Runs the state handler of a stage record: calls the function that the table D_80117978 holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St19_near_mode4_step_handlers holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
 void Stg_near_mode4_run(StgRec *obj) {
-    PS1_FN(StgFn, D_80117978[obj->sub.cnt])(obj);
+    PS1_FN(StgFn, St19_near_mode4_step_handlers[obj->sub.cnt])(obj);
 }
 
 void func_80063BC8(s32, s32, s32, s32);
@@ -1369,12 +1369,12 @@ void Stg_near_mode4_face_end(StgRec *obj) {
     }
 }
 
-extern u32 D_80117988[];
+extern u32 St19_near_mode5_step_handlers[];
 
 /* Mode 5 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): its state table starts with a turn to face the player.
- * Runs the state handler of a stage record: calls the function that the table D_80117988 holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St19_near_mode5_step_handlers holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
 void Stg_near_mode5_run(StgRec *obj) {
-    PS1_FN(StgFn, D_80117988[obj->sub.cnt])(obj);
+    PS1_FN(StgFn, St19_near_mode5_step_handlers[obj->sub.cnt])(obj);
 }
 
 /*
@@ -1450,12 +1450,12 @@ void Stg_near_mode5_face_end(StgRec *obj) {
     }
 }
 
-extern u32 D_80117994[];
+extern u32 St19_near_mode6_step_handlers[];
 
 /* Mode 6 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): the mode Stg_near_selected_mode_set picks for kind 0x34 when the player selects the actor.
- * Runs the state handler of a stage record: calls the function that the table D_80117994 holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St19_near_mode6_step_handlers holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
 void Stg_near_mode6_run(StgRec *obj) {
-    PS1_FN(StgFn, D_80117994[obj->sub.cnt])(obj);
+    PS1_FN(StgFn, St19_near_mode6_step_handlers[obj->sub.cnt])(obj);
 }
 
 /* State 0 of near-actor mode 6 (kind 0x34 when selected): a player in front gets the face-the-player states 1..3 (message f0C), else states 4..5 (f0C + 1).
@@ -1526,12 +1526,12 @@ void Stg_near_mode6_behind_end(StgRec *r) {
     }
 }
 
-extern u32 D_801179AC[];
+extern u32 St19_near_mode7_step_handlers[];
 
 /* Mode 7 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): the mode Stg_near_selected_mode_set picks for kind 0x11 when the player selects the actor.
- * Runs the state handler of a stage record: calls the function that the table D_801179AC holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St19_near_mode7_step_handlers holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
 void Stg_near_mode7_run(StgRec *obj) {
-    PS1_FN(StgFn, D_801179AC[obj->sub.cnt])(obj);
+    PS1_FN(StgFn, St19_near_mode7_step_handlers[obj->sub.cnt])(obj);
 }
 
 extern u8 D_800B51B9;
@@ -1636,12 +1636,12 @@ void Stg_near_mode7_face_end(StgRec *r) {
     r->f56 = (r->f56 + (s16)delta) & 0xFFF;
 }
 
-extern u32 D_801179C0[];
+extern u32 St19_near_mode8_step_handlers[];
 
 /* Mode 8 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): the mode Stg_near_selected_mode_set picks for kind 0x49 when the player selects the actor.
- * Runs the state handler of a stage record: calls the function that the table D_801179C0 holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St19_near_mode8_step_handlers holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
 void Stg_near_mode8_run(StgRec *obj) {
-    PS1_FN(StgFn, D_801179C0[obj->sub.cnt])(obj);
+    PS1_FN(StgFn, St19_near_mode8_step_handlers[obj->sub.cnt])(obj);
 }
 
 /* State 0 of near-actor mode 8 (kind 0x49 when selected): animation 8, saves heading and animation, starts the turn to face the player (request f0C).
@@ -1800,14 +1800,14 @@ u8 Stg_player_in_front_box(StgRec *obj, s32 ahead, s32 margin) {
     return 0;
 }
 
-extern u32 D_801179D8[];
+extern u32 St19_attachment_flash_actor_states[];
 
-/* The handlers of D_801179D8 take the record as a byte pointer. */
+/* The handlers of St19_attachment_flash_actor_states take the record as a byte pointer. */
 typedef void StgRawFn(u8 *);
 
 /* pos2 = pos, fix2 = fix, rot2 = rot; f15E = 0; the halfword at +0x346 = rand(); sets the pad
  * halfword of f180[0..4] to 0x4210 when the byte f0E is 0, else 0x7FFF; calls the handler
- * D_801179D8[f08] with the record; f0E = 0. */
+ * St19_attachment_flash_actor_states[f08] with the record; f0E = 0. */
 void St19_step_actor_with_attachment_flash(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
     s8 i; /* narrow like the original's byte counter: an s32 index changes 29 listing lines; asm: `sll v0,v1,24; sra v0,v0,24` narrows the counter (v1/v0) that an addiu steps */
@@ -1827,7 +1827,7 @@ void St19_step_actor_with_attachment_flash(ObjHdr *h) {
             r->f180[i].pad = 0x7FFF;
         }
     }
-    PS1_FN(StgRawFn, D_801179D8[r->f08])((u8 *)r);
+    PS1_FN(StgRawFn, St19_attachment_flash_actor_states[r->f08])((u8 *)r);
     r->f0E = 0;
 }
 
@@ -1864,7 +1864,7 @@ PS1_LAYOUT(St19PartRec, 0x350);
 STATIC_ASSERT(STG_OFF(St19PartRec, part.e) == 0x2E8, part_entries);
 STATIC_ASSERT(STG_OFF(St19PartRec, part.f84) == 0x34C, part_byte34c);
 
-/* Initializes the part record dispatched by D_801179D8[0]: clears its state,
+/* Initializes the part record dispatched by St19_attachment_flash_actor_states[0]: clears its state,
  * initializes chase work and animation 0, and prepares five model points and
  * three contact entries. Descriptor bytes from D_80098844 set its flags and
  * dimensions; D_801179CC supplies its model data. Returns no value. */
@@ -1917,9 +1917,9 @@ void St19_init_part_record(u8 *record_bytes) {
 
 s32 func_8003648C(void *, u8 *);
 void St19_step_part_damage(StgRec *rec);
-extern u32 D_801179E8[];
-extern u32 D_801179F4[];
-extern u32 D_801179FC[];
+extern u32 St19_linked_part_aim_handlers[];
+extern u32 St19_linked_part_volley_steps[];
+extern u32 St19_linked_part_turn_phases[];
 
 /* The record's bytes 0x16 and 0x344..0x34F the handler reads and writes (PS1-layout; the fields are not understood yet). */
 typedef struct {
@@ -1951,8 +1951,8 @@ typedef struct {
 } St19Sub2C8;
 PS1_LAYOUT(St19Sub2C8, 0x38);
 
-/* Slot 1 of the part table D_801179D8 (after St19_init_part_record): runs part damage, the record at 0x300 and the state
- * handlers D_801179E8 / D_801179FC / D_801179F4, copies model point 0 of the linked actor (func_80036294(f0C)) into pos,
+/* Slot 1 of the part table St19_attachment_flash_actor_states (after St19_init_part_record): runs part damage, the record at 0x300 and the state
+ * handlers St19_linked_part_aim_handlers / St19_linked_part_turn_phases / St19_linked_part_volley_steps, copies model point 0 of the linked actor (func_80036294(f0C)) into pos,
  * then rebuilds the part's contacts (func_800341BC) at its own points f180[0..4]; the copies of points 1 and 3 at
  * 0x2D8 / 0x2E0 only while f32C / f32E are not negative. Finally clears the 3 contact entries at 0x2E8. */
 void St19_update_linked_part(u8 *part) {
@@ -1970,13 +1970,13 @@ void St19_update_linked_part(u8 *part) {
     func_8003648C(part + 0x300, part); /* PS1-layout: the record at 0x300 */
     sub = (St19Sub2C8 *)(part + 0x2C8); /* PS1-layout: st19's sub-record */
     if (((StgRec *)part)->f03 == 0) {
-        PS1_FN(StgRawFn, D_801179E8[*((u8 *)&((StgRec *)part)->sub.flags + 1)])(part);
+        PS1_FN(StgRawFn, St19_linked_part_aim_handlers[*((u8 *)&((StgRec *)part)->sub.flags + 1)])(part);
     }
     if (!(*((u8 *)&((StgRec *)part)->sub.f4 + 1) & 8)) {
-        PS1_FN(StgFn, D_801179FC[((StgRec *)part)->f09])((StgRec *)part);
+        PS1_FN(StgFn, St19_linked_part_turn_phases[((StgRec *)part)->f09])((StgRec *)part);
     }
     if (((StgRec *)part)->f03 == 0) {
-        PS1_FN(St19Rec344Fn, D_801179F4[((StgRec *)part)->sub.cnt])((St19Rec344 *)part);
+        PS1_FN(St19Rec344Fn, St19_linked_part_volley_steps[((StgRec *)part)->sub.cnt])((St19Rec344 *)part);
     }
     point = (StgPos *)(part + 0x2D0); /* PS1-layout: working position */
     linked = func_80036294(((StgRec *)part)->f0C);
@@ -2070,7 +2070,7 @@ PS1_LAYOUT(St19BodyWork, 0x88);
 /* FUNCTIONAL: aims a body part at the player, maintains its spawned child and releases it. */
 #ifdef NON_MATCHING
 void St19_step_aim_release_child(u8 *raw) {
-    StgRec *rec = (StgRec *)raw; /* D_801179E8 is dispatched through StgRawFn. */
+    StgRec *rec = (StgRec *)raw; /* St19_linked_part_aim_handlers is dispatched through StgRawFn. */
     St19BodyWork *work = (St19BodyWork *)((u8 *)rec + 0x2C8 /* PS1-layout */);
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *child;
@@ -2190,7 +2190,7 @@ void St19_unwind_two_angles_then_mode_2(u8 *p) {
     }
 }
 
-/* D_801179E8[2]: copies the target's (func_80036294(f0C)) position to the saved point at +0x324 and its fixed-point words to
+/* St19_linked_part_aim_handlers[2]: copies the target's (func_80036294(f0C)) position to the saved point at +0x324 and its fixed-point words to
  * +0x314, moves the point 0xC00 along the target's heading (Position_add_rotated_offset), then turns f56 toward it with a nominal
  * step of 0x20 (func_80031BEC; a residual below 0x40 is taken whole). A finished turn clears f349, f0D, state and
  * f34D bit 3 unless the target is in state f09 5. */
@@ -2459,9 +2459,9 @@ void St19_step_part_damage(StgRec *rec) {
     }
 }
 
-extern u32 D_80117A00[];
+extern u32 St19_paired_actor_part_phases[];
 
-/* Calls St19_step_part_damage and D_80117A00[f09]; copies f180[1] and f180[3] into positions at 0x2D8 and
+/* Calls St19_step_part_damage and St19_paired_actor_part_phases[f09]; copies f180[1] and f180[3] into positions at 0x2D8 and
  * 0x2E0, sets the fixed words at 0x314 from each << 16 and runs Position_add_rotated_offset (f56 & 0xFFF, 0,
  * -0xD40, -0x698 for the first, +0x698 for the second); then Actor_anim_step_pose, f330 and f332 to
  * scratchpad 0x138 and 0x148, Actor_pose_build_yaw. */
@@ -2472,7 +2472,7 @@ void St19_step_paired_actor_parts(u8 *h) {
     s32 *fix = (s32 *)((u8 *)r + 0x314); /* PS1-layout: the fixed-point words 0x314..0x31C */
 
     St19_step_part_damage(r);
-    PS1_FN(StgFn, D_80117A00[r->f09])(r);
+    PS1_FN(StgFn, St19_paired_actor_part_phases[r->f09])(r);
     *a = *(StgPos *)&r->f180[1];
     fix[0] = (u32)(s32)a->x << 16;
     fix[1] = (u32)(s32)a->y << 16;
@@ -2500,7 +2500,7 @@ typedef struct {
 } Stg19ReleaseState;
 PS1_LAYOUT(Stg19ReleaseState, 8);
 
-/* D_80117A00[0]: starts clip 1 (fAC, func_800322A8), advances f09 and plays sound 0x1B4 at the actor's position;
+/* St19_paired_actor_part_phases[0]: starts clip 1 (fAC, func_800322A8), advances f09 and plays sound 0x1B4 at the actor's position;
  * when bit 0 of the byte at +0x34D is set it also releases the linked record at +0x310 (func_800318D8). */
 void St19_start_clip_01_with_sound_1B4(StgRec *actor) {
     actor->fAC = 1;
@@ -2524,7 +2524,7 @@ void St19_reset_speed_y_on_fA6_mask_01(StgRec *r) {
 void Camera_set_shake_from_distance(s32, u32, u32, s16 *);
 s32 func_8004B414(u8 *);
 
-/* Fall step in D_80117A00[2]. Moves the actor vertically and adds acceleration.
+/* Fall step in St19_paired_actor_part_phases[2]. Moves the actor vertically and adds acceleration.
  * On vertical contact (mask 0x3000), plays the impact, starts clip 2, applies
  * the distance effect and advances the actor phase. */
 void St19_step_actor_fall_and_impact(StgRec *actor) {
@@ -2585,19 +2585,19 @@ void St19_emit_point_fx_until_flag_52(StgRec *r) {
 }
 
 /* The paired part actor state table selects this empty callback.
- * D_80117A00 word 4. */
+ * St19_paired_actor_part_phases word 4. */
 void St19_step_paired_part_actor_state_04_idle(StgRec *unused) {}
 
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(P8, 8);
-extern u32 D_80117AB4[];
+extern u32 St19_kind_40_scene_actor_phases[];
 
-/* Slot 1 of the class table D_801161D4. Runs the phase handler D_80117AB4[f09], then saves the pose:
+/* Slot 1 of the class table D_801161D4. Runs the phase handler St19_kind_40_scene_actor_phases[f09], then saves the pose:
  * the 8 bytes at +0x14 to +0x2C, the words at +0x1C..0x28 to +0x34..0x40 and the 8 bytes at +0x54 to
  * +0x5C (pos, fix, rot into pos2, fix2, rot2). When (s8)f0D is 0 it ticks the animation
  * (func_80032488), else Actor_anim_unpack_pose and Actor_pose_build_yaw. Same asm as st14 Stg_actor_phase_update. */
 void Stg_actor_phase_update(ObjHdr *h) {
-    PS1_FN(StgFn, D_80117AB4[((StgRec *)h)->f09])((StgRec *)h);
+    PS1_FN(StgFn, St19_kind_40_scene_actor_phases[((StgRec *)h)->f09])((StgRec *)h);
     *(P8 *)((u8 *)(StgRec *)h + 0x2C) = *(P8 *)((u8 *)(StgRec *)h + 0x14); /* PS1-layout */
     *(s32 *)((u8 *)(StgRec *)h + 0x34) = *(s32 *)((u8 *)(StgRec *)h + 0x1C); /* PS1-layout */
     *(s32 *)((u8 *)(StgRec *)h + 0x38) = *(s32 *)((u8 *)(StgRec *)h + 0x20); /* PS1-layout */
@@ -2655,7 +2655,7 @@ void St19_pose_kind_40_actor_at_y_46(StgRec *r) {
     }
 }
 
-/* Step 3 of the kind-0x40 scene actor's table D_80117AB4 (after its two pose steps, before
+/* Step 3 of the kind-0x40 scene actor's table St19_kind_40_scene_actor_phases (after its two pose steps, before
  * St19_place_kind_40_actor_and_clear_f0D_at_count_2D). On its first call (state 0) clears f0D and
  * advances state; later calls change nothing. No calls. */
 void St19_scene_actor_clear_f0D_once(StgRec *rec) {
@@ -2681,7 +2681,7 @@ void St19_place_kind_40_actor_and_clear_f0D_at_count_2D(StgRec *r) {
 
 /* When state is 0: func_800322A8(rec, 9, 0), f0D += 1, state += 1. Then, whatever the state, when
  * D_800C4C58 == 5: f0D = 0.
- * Slot 5 of D_80117AB4; same body as St19_start_anim_9_once_b (slot 5 of D_80117BD4). */
+ * Slot 5 of St19_kind_40_scene_actor_phases; same body as St19_start_anim_9_once_b (slot 5 of St19_kind_41_scene_actor_phases). */
 void St19_start_anim_9_once_a(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 9, 0);
@@ -2693,13 +2693,13 @@ void St19_start_anim_9_once_a(StgRec *r) {
     }
 }
 
-extern u32 D_80117B38[];
+extern u32 St19_eight_point_actor_states[];
 
-/* The handlers of D_80117B38 take the record as a byte pointer. */
+/* The handlers of St19_eight_point_actor_states take the record as a byte pointer. */
 typedef void StgRawFn80117B38(u8 *);
 
 /* Copies pos, fix and rot to pos2, fix2 and rot2, clears f15E, sets pad = 0x4210 in f180[0..7],
- * stores rand() in the halfword at +0x360, and calls D_80117B38[f08](rec). */
+ * stores rand() in the halfword at +0x360, and calls St19_eight_point_actor_states[f08](rec). */
 void St19_step_actor_with_eight_brightness_updates(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
     s8 i; /* narrow like the original's byte counter: an s32 index changes 15 listing lines; asm: `sll v0,v1,24; sra v0,v0,24` narrows the counter (v1/v0) that an addiu steps */
@@ -2713,7 +2713,7 @@ void St19_step_actor_with_eight_brightness_updates(ObjHdr *h) {
         r->f180[i].pad = 0x4210;
     }
     *(s16 *)(sub + 0x78) = rand(); /* PS1-layout */
-    PS1_FN(StgRawFn80117B38, D_80117B38[r->f08])((u8 *)r);
+    PS1_FN(StgRawFn80117B38, St19_eight_point_actor_states[r->f08])((u8 *)r);
 }
 
 void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
@@ -2730,7 +2730,7 @@ extern u8 D_80117ACC[];
  * sub fields at +0x2E8 and calls Hud_row_take(rec, 0, 0, 0x60, 0x2C786060). */
 /* Kind 0x41 in st19's scratchpad +0x58 dispatch table uses the 0x3C0-byte
  * pool. Its init and update (St19_init_eight_point_actor and St19_update_eight_point_actor) use this work
- * area at +0x2E8. D_80117B48 dispatches the two firing steps. */
+ * area at +0x2E8. St19_eight_point_muzzle_handlers dispatches the two firing steps. */
 typedef struct {
     u32 state_words[3];
     VECTOR motion;
@@ -2864,8 +2864,8 @@ void St19_init_eight_point_actor(u8 *h) {
 
 
 extern u8 D_800A395F;
-extern u32 D_80117B48[];
-extern u32 D_80117B50[];
+extern u32 St19_eight_point_muzzle_handlers[];
+extern u32 St19_eight_point_actor_phases[];
 void St19_apply_body_and_part_damage(StgRec *arg0);
 void St19_damage_probed_hit_8000(StgMove *arg0);
 
@@ -2890,7 +2890,7 @@ typedef struct {
 s32 func_8001A050(s32, StgPos *);
 
 /* Per frame: calls St19_apply_body_and_part_damage; when f08 is not 3: St19_damage_probed_hit_8000 when mask 0x04 of the byte at
- * +0x363, func_8003648C(rec + 0x334, rec), D_80117B50[f09], D_80117B48[byte 0x365] when (s8)f366
+ * +0x363, func_8003648C(rec + 0x334, rec), St19_eight_point_actor_phases[f09], St19_eight_point_muzzle_handlers[byte 0x365] when (s8)f366
  * != -1 and mask 0x04 of the byte at +0x363, Actor_anim_step_pose, scratchpad 0x14A/0x162 from the sub
  * halfwords, Actor_pose_build_yaw, then func_800341BC calls at f180[0..7] (y offsets, two rotated by
  * Position_add_rotated_offset; f180[4] and f180[7] only when sub f70 / f72 > 0), and a sound/effect step on mask
@@ -2910,9 +2910,9 @@ void St19_update_eight_point_actor(u8 *record) {
             St19_damage_probed_hit_8000((StgMove *)actor);
         }
         func_8003648C((u8 *)actor + 0x334, (u8 *)actor); /* PS1-layout: the record at 0x334 */
-        PS1_FN(StgFn, D_80117B50[actor->f09])(actor);
+        PS1_FN(StgFn, St19_eight_point_actor_phases[actor->f09])(actor);
         if (*(s8 *)&actor->f366 != -1 && (*((u8 *)actor + 0x363) & 4)) { /* PS1-layout: 0x363 */
-            PS1_FN(StgFn, D_80117B48[*((u8 *)actor + 0x365)])(actor); /* PS1-layout: the byte 0x365 */
+            PS1_FN(StgFn, St19_eight_point_muzzle_handlers[*((u8 *)actor + 0x365)])(actor); /* PS1-layout: the byte 0x365 */
         }
         Actor_anim_step_pose(actor);
         *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x14A)) = contact->f68;
@@ -3619,15 +3619,15 @@ void St19_damage_probed_hit_8000(StgMove *rec) {
     }
 }
 
-extern u32 D_80117B70[];
+extern u32 St19_eight_point_pose_phases[];
 
-/* Calls St19_apply_body_and_part_damage, D_80117B70[f09], Actor_anim_step_pose and Actor_pose_build_yaw, then clears f314 and the
+/* Calls St19_apply_body_and_part_damage, St19_eight_point_pose_phases[f09], Actor_anim_step_pose and Actor_pose_build_yaw, then clears f314 and the
  * words at +0x31C, +0x324 and +0x32C. */
 void St19_step_eight_point_actor_state_and_pose(u8 *h) {
     StgRec *r = (StgRec *)h;
 
     St19_apply_body_and_part_damage(r);
-    PS1_FN(StgFn, D_80117B70[r->f09])(r);
+    PS1_FN(StgFn, St19_eight_point_pose_phases[r->f09])(r);
     Actor_anim_step_pose(r);
     Actor_pose_build_yaw(h);
     r->f314 = 0;
@@ -3724,17 +3724,17 @@ INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", St19_step_point_fx_then_flag);
 #endif
 
 /* The eight point actor state table selects this empty callback.
- * D_80117B70 word 4. */
+ * St19_eight_point_pose_phases word 4. */
 void St19_step_eight_point_actor_state_04_idle(StgRec *unused) {}
 
-extern u32 D_80117BD4[];
+extern u32 St19_kind_41_scene_actor_phases[];
 
 /* Slot 1 of the class table D_801161DC: Stg_actor_phase_update (above) with the phase table
- * D_80117BD4. Runs D_80117BD4[f09], saves pos, fix and rot into pos2, fix2 and rot2 (the same byte
+ * St19_kind_41_scene_actor_phases. Runs St19_kind_41_scene_actor_phases[f09], saves pos, fix and rot into pos2, fix2 and rot2 (the same byte
  * copies), then when (s8)f0D is 0 ticks the animation (func_80032488), else Actor_anim_unpack_pose and
  * Actor_pose_build_yaw. */
 void Stg_actor_phase_update_b(ObjHdr *h) {
-    PS1_FN(StgFn, D_80117BD4[((StgRec *)h)->f09])((StgRec *)h);
+    PS1_FN(StgFn, St19_kind_41_scene_actor_phases[((StgRec *)h)->f09])((StgRec *)h);
     *(P8 *)((u8 *)(StgRec *)h + 0x2C) = *(P8 *)((u8 *)(StgRec *)h + 0x14); /* PS1-layout */
     *(s32 *)((u8 *)(StgRec *)h + 0x34) = *(s32 *)((u8 *)(StgRec *)h + 0x1C); /* PS1-layout */
     *(s32 *)((u8 *)(StgRec *)h + 0x38) = *(s32 *)((u8 *)(StgRec *)h + 0x20); /* PS1-layout */
@@ -3791,7 +3791,7 @@ void St19_pose_kind_41_actor_at_y_0(StgRec *r) {
     }
 }
 
-/* Step 3 of the kind-0x41 scene actor's table D_80117BD4 (after its two pose steps, before
+/* Step 3 of the kind-0x41 scene actor's table St19_kind_41_scene_actor_phases (after its two pose steps, before
  * St19_place_actor_clear_f0D_on_scene_word_2D). On its first call (state 0) clears f0D and
  * advances state; later calls change nothing. No calls. */
 void St19_scene_actor_clear_f0D_once_b(StgRec *rec) {
@@ -3817,7 +3817,7 @@ void St19_place_actor_clear_f0D_on_scene_word_2D(StgRec *r) {
 
 /* When state is 0: func_800322A8(rec, 9, 0), f0D += 1, state += 1. Then, whatever the state, when
  * D_800C4C58 == 5: f0D = 0.
- * Slot 5 of D_80117BD4; same body as St19_start_anim_9_once_a (slot 5 of D_80117AB4). */
+ * Slot 5 of St19_kind_41_scene_actor_phases; same body as St19_start_anim_9_once_a (slot 5 of St19_kind_40_scene_actor_phases). */
 void St19_start_anim_9_once_b(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 9, 0);
@@ -3829,14 +3829,14 @@ void St19_start_anim_9_once_b(StgRec *r) {
     }
 }
 
-extern u32 D_80117EBC[];
+extern u32 St19_proximity_actor_states[];
 
 /* Dispatches the proximity actor by its state byte f08.
- * Table D_80117EBC starts with St19_init_proximity_actor.
+ * Table St19_proximity_actor_states starts with St19_init_proximity_actor.
  * Each handler receives the same record. */
 void St19_dispatch_proximity_actor(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
-    PS1_FN(StgFn, D_80117EBC[r->f08])(r);
+    PS1_FN(StgFn, St19_proximity_actor_states[r->f08])(r);
 }
 
 void St19_update_proximity_actor(StgRec *);

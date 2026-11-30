@@ -25,24 +25,24 @@ void func_80031988(u8 *arg0);
 void St17_finish_entry_setup_idle(void);
 extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
-extern u32 D_8011AEA4[];
+extern u32 St17_area_handler_rows[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
 void St17_step_air_battle_area_00_idle(StgRec *arg0);
 void St17_step_air_battle_area_01_idle(StgRec *arg0);
 void St17_step_air_battle_area_02_idle(StgRec *arg0);
-extern u32 D_8011AEE4[];
+extern u32 St17_axis_motion_phases[];
 void St17_dispatch_axis_motion_phase(ObjHdr *arg0);
 void Stg_set_f89_low6(StgRec89 *arg0, s32 arg1);
-extern u32 D_8011AF14[];
+extern u32 St17_spark_group_kinds[];
 void Stg_spark_class_run(ObjHdr *arg0);
-extern u32 D_8011B028[];
+extern u32 St17_timed_model_animation_phases[];
 void St17_dispatch_timed_model_animation_phase(ObjHdr *arg0);
 void Stg_particle_start(StgRec *arg0);
 void St17_defer_record_48_free_532C(StgRec *arg0);
-extern u32 D_8011B0AC[];
+extern u32 St17_particle_states[];
 void Stg_particle_emitter_run(ObjHdr *h);
-extern u32 D_8011B4FC[];
+extern u32 St17_effect_row_kinds[];
 void St17_effect_rows_run(ObjHdr *arg0);
 extern u32 D_8011B5A4[];
 void Stg_start_first_script_cursor(void *arg0, StgInitA *arg1, s32 arg2);
@@ -676,12 +676,12 @@ void Stg_step_model_row_halfword_script_pair_2A_40(void *obj_bytes, void *cursor
     t->f08 = t->f06;
 }
 
-extern u32 D_8011BCD4[];
+extern u32 St17_group_orbit_actor_states[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011BCD4 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St17_group_orbit_actor_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St17_dispatch_group_orbit_actor(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_8011BCD4[obj->f08])(obj);
+    PS1_FN(StgFn, St17_group_orbit_actor_states[obj->f08])(obj);
 }
 
 void Hud_life_gauge_blink_hold(void);
@@ -773,7 +773,7 @@ void St17_init_group_orbit_actor(StgRec *obj) {
 
 void St17_apply_first_hit(StgRec *);
 void St17_orbit_actor_append_near_points(StgRec *);
-extern u32 D_8011BCE0[];
+extern u32 St17_orbit_actor_modes[];
 
 /* Saves the previous pose, applies pending damage and runs the active
  * orbit mode. Updates the animation and refreshes the actor’s near-object points. */
@@ -784,7 +784,7 @@ void St17_step_orbit_actor(StgRec *actor) {
     actor->f15E = 0x4210;
     actor->fAD = actor->fAC;
     St17_apply_first_hit(actor);
-    PS1_FN(StgFn, D_8011BCE0[actor->f09])(actor);
+    PS1_FN(StgFn, St17_orbit_actor_modes[actor->f09])(actor);
     /* NEEDED: no first cast: 14 lines, 284 vs 276 B; no call-argument cast:
      * 5 lines, 284 vs 276 B (the fAC view is signed, the asm reads it with lbu). */
     if ((u8)actor->fAC != actor->fAD) {
@@ -901,12 +901,12 @@ void St17_step_actor_orbit_with_effects(StgRec *actor) {
     }
 }
 
-extern u32 D_8011BD08[];
+extern u32 St17_orbit_approach_states[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011BD08 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St17_orbit_approach_states holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 /* Calls this record's state-indexed table entry with the record. */
 void Stg_dispatch_state(StgRec *obj) {
-    PS1_FN(StgFn, D_8011BD08[obj->state])(obj);
+    PS1_FN(StgFn, St17_orbit_approach_states[obj->state])(obj);
 }
 
 /* The sub-record at 0x4E0 as St17_step_orbit_to_sound_cue / St17_step_orbit_to_exit_pause walk it (PS1-layout: offsets in the comments): a countdown at 0x02, a word-sized field at 0x04, a position pair at 0x1A and the yaw at 0x22. */
@@ -1110,12 +1110,12 @@ void St17_step_orbit_exit_pause(StgRec *actor) {
     ((StgCursor *)((u8 *)actor + 0x4E0))->f02 = timer - 1; /* PS1-layout */
 }
 
-extern u32 D_8011BD1C[];
+extern u32 St17_orbit_vertical_states[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011BD1C holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St17_orbit_vertical_states holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 /* Calls this record's state-indexed table entry with the record. */
 void Stg_dispatch_state_b(StgRec *obj) {
-    PS1_FN(StgFn, D_8011BD1C[obj->state])(obj);
+    PS1_FN(StgFn, St17_orbit_vertical_states[obj->state])(obj);
 }
 
 /* Rise until fA7 signals a cue.
@@ -1224,7 +1224,7 @@ void Sound_request_mix_fade(u8 arg0);
 void Hud_life_gauge_blink_clear(void);
 extern u8 D_80098788;
 
-/* Mode 3 of the orbit actor (D_8011BCE0[3]; St17_cursor_effect_start enters it when its life runs out): runs
+/* Mode 3 of the orbit actor (St17_orbit_actor_modes[3]; St17_cursor_effect_start enters it when its life runs out): runs
  * St17_step_cursor_effect_group and counts down the +0x4E0 timer. Gated on D_80098788 == 0, state 0 calls Sound_request_mix_fade(0x10)
  * and Hud_life_gauge_blink_clear once, and at timer 0 it sets f0C = 1, f08 = 2 and returns f09 and state to 0. */
 /* FAKEMATCH(D7): the f4E0 sub-record view is taken before Sound_request_mix_fade and Hud_life_gauge_blink_clear and its one field f02 read and written after them (D7, refused 2026-10-26 / 11-02; R2 covers exactly one call) */
@@ -1587,11 +1587,11 @@ PS1_LAYOUT(St17SceneSparkActor, 0x48C);
 STATIC_ASSERT(STG_OFF(St17SceneSparkActor, spark) == 0x440, st17_scene_spark_work_off);
 
 void St17_copy_scene_actor_spark_points(StgRec *, St17SparkPointWork *);
-extern u32 D_8011BDBC[];
+extern u32 St17_scene_approach_actor_states[];
 typedef void StgFnScene3(StgRec *, StgRec *, u32 *);
 
 /* Kind 0x0F saves its transform and dispatches its scene state through
- * D_8011BDBC. Starts or advances animation before refreshing the linked
+ * St17_scene_approach_actor_states. Starts or advances animation before refreshing the linked
  * glow spark source points. */
 void St17_step_scene_actor(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
@@ -1600,7 +1600,7 @@ void St17_step_scene_actor(ObjHdr *h) {
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     obj->fAD = obj->fAC;
-    PS1_FN(StgFnScene3, D_8011BDBC[obj->f08])(
+    PS1_FN(StgFnScene3, St17_scene_approach_actor_states[obj->f08])(
         obj, (StgRec *)D_800C4C48, &((St17SceneSparkActor *)obj)->spark.effect_handle);
     if ((u8)obj->fAC != obj->fAD) {
         func_800322A8((u8 *)obj, (u8)obj->fAC, obj->f0D);
@@ -1611,7 +1611,7 @@ void St17_step_scene_actor(ObjHdr *h) {
 }
 s32 St17_alloc_kind_effect(StgRec *arg0, s32 arg1, void *arg2);
 
-/* State 0 of the st17 scene actor (D_8011BDBC[0]): sets f00 mask 0x02, scale, colour 0x4210 and f44 0x300, clears its motion
+/* State 0 of the st17 scene actor (St17_scene_approach_actor_states[0]): sets f00 mask 0x02, scale, colour 0x4210 and f44 0x300, clears its motion
  * words, makes its kind-2 glow effect object (St17_alloc_kind_effect, the handle in work[0]) and moves to the approach state. The
  * scene record argument is unused. */
 void St17_init_scene_actor(StgRec *obj, StgRec *unused_scene, u32 *work) {
