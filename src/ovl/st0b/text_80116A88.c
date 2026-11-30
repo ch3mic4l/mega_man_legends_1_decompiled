@@ -809,7 +809,7 @@ void Stg_lake_step_encounter_branch(StgRec *controller) {
 }
 
 void Hud_row_take(u8 *, s32, s32, s32, s32);
-void Hud_row_remove_object(u8 *);
+void Hud_row_remove_object(void *);
 void St0b_step_encounter_sound_cue(StgRec *);
 extern u32 D_80120368;
 

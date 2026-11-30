@@ -25,7 +25,7 @@
 void Actor_pose_build_yaw(u8 *);
 void Actor_anim_unpack_pose(u8 *);
 s32 Stage_choice_get(s32);
-void Hud_row_remove_object(StgRec *);
+void Hud_row_remove_object(void *);
 s32 St06_check_outside_area(StgRec *);
 s32 St06_apply_hit_damage_mode_4(StgRec *arg0);
 extern u32 D_80125890[];

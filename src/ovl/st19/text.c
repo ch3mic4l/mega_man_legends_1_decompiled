@@ -3652,7 +3652,7 @@ void St19_eight_point_state_01_wait_fA6_bit_0(StgRec *r) {
     }
 }
 
-void Hud_row_remove_object(u8 *);
+void Hud_row_remove_object(void *);
 
 /* When fA7 is not -1: f44 = 0x6C if mask 0x02 of fA6, then Position_add_rotated_offset(&+0x14, &+0x1C, (f56 +
  * 0x800) & 0xFFF, f44, 0, 0) and return; otherwise (fA7 == -1) f09 += 1, Hud_row_remove_object(rec) and

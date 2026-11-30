@@ -1352,7 +1352,7 @@ typedef struct {
 } St1dFxGrp;
 PS1_LAYOUT(St1dFxGrp, 0x54);
 
-void Hud_row_remove_object(StgRec *);
+void Hud_row_remove_object(void *);
 extern s16 D_80098A72;
 
 /* PS1-layout: 10-byte rows of Subcity_linked_actor_effect_point_offsets (8 of them, picked by the low three bits of the flag at +0x432): a vector index, a byte and the 8-byte position the effect starts at. */

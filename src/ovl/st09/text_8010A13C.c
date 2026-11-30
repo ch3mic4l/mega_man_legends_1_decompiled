@@ -3350,7 +3350,7 @@ void Stg_two_child_actor_init(StgRec *obj) {
     obj->f15E = 0x4210;
 }
 
-void Hud_row_remove_object(u8 *);
+void Hud_row_remove_object(void *);
 s32 Stg_take_hit_mark_children(StgRec *);
 
 void func_8001DA8C(u32 n);

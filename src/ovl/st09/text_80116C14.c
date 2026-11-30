@@ -112,7 +112,7 @@ void Actor_pose_build_yaw(u8 *arg0);
 void Actor_anim_unpack_pose(u8 *arg0);
 extern u32 D_8011E154[];
 void Stg_two_child_actor_update(ObjHdr *h);
-void Hud_row_remove_object(u8 *);
+void Hud_row_remove_object(void *);
 s32 Stg_take_hit_mark_children(StgRec *);
 void func_8001DA8C(u32 n);
 extern u32 D_8011E168[];

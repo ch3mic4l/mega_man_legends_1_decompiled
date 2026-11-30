@@ -3122,7 +3122,7 @@ void St0a_woods_boss_step_pick_side_anim(StgRec *r) {
     }
 }
 
-void Hud_row_remove_object(StgRec *);
+void Hud_row_remove_object(void *);
 extern s16 D_80116290[];
 extern s16 D_80116292[];
 

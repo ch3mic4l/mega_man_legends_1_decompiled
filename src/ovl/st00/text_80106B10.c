@@ -867,7 +867,7 @@ void Stg_two_child_actor_init(StgRec *obj) {
 
 s32 Stg_take_hit_mark_children(StgRec *);
 extern u32 St00_two_child_actor_mode_handlers[];
-void Hud_row_remove_object(u8 *);
+void Hud_row_remove_object(void *);
 /* Mode 1 step of the two-child actor (the HUD-row mode its init picks when f03 is nonzero): the same contact, hit and
  * f09 handler calls as Stg_two_child_actor_step; on the done flag a dead actor goes to f09 0 (in the opening ruin once:
  * scene flag 0x606 and Hud_row_remove_object), a live one follows its own f09 order. Also in st09. */
