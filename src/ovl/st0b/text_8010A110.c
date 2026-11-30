@@ -178,10 +178,10 @@ void St0b_free_multi_part_actor_and_child_70B0(void *arg0);
 void St0b_init_actor_anim_0_mode_1(StgRec *arg0, s32 *arg1);
 void St0b_step_drift_x_and_up(StgRec *arg0, s32 *arg1);
 void St0b_idle_drift_actor_3(StgRec *arg0, s32 *arg1);
-extern u32 Stg_near_actor_handlers[];
+extern u32 St0b_near_actor_handlers[];
 void Stg_near_actor_run(ObjHdr *arg0);
 void Stg_near_actor_release(StgRec *arg0);
-extern u32 Stg_idle_state_handlers[];
+extern u32 St0b_idle_state_handlers[];
 void Stg_idle_run(StgRec *arg0);
 extern u8 D_8011B1B0[][16];
 s32 Stg_near_stand_anim(s32);
@@ -190,7 +190,7 @@ s32 Stg_near_action_anim(s32);
 void Stg_idle_wait(StgRec *arg0);
 void Stg_idle_action_end(StgRec *arg0);
 void Stg_idle_anim_wait(StgRec *arg0);
-extern u32 Stg_near_mode1_state_handlers[];
+extern u32 St0b_near_mode1_state_handlers[];
 void Stg_near_mode1_run(StgRec *arg0);
 void Stg_near_mode1_begin(StgRec *arg0);
 extern u8 D_8011B25C[][16];
@@ -209,7 +209,7 @@ void Stg_near_mode1_action_wait(StgRec *arg0);
 void Stg_near_mode1_turn_home(StgRec *arg0);
 void Stg_near_mode1_blocked_wait(StgRec *arg0);
 void Stg_near_mode1_anim_wait(StgRec *arg0);
-extern u32 Stg_near_mode2_state_handlers[];
+extern u32 St0b_near_mode2_state_handlers[];
 void Stg_near_mode2_run(StgRec *arg0);
 void Stg_near_mode2_begin(StgRec *arg0);
 extern u8 D_8011B2B8[][16];
@@ -225,7 +225,7 @@ void Stg_wander_wait(StgRec *arg0);
 void Stg_wander_circle(StgRec *arg0);
 void Stg_wander_turn(StgRec *arg0);
 void Stg_wander_turn_away(StgRec *arg0);
-extern u32 Stg_near_mode4_step_handlers[];
+extern u32 St0b_near_mode4_step_handlers[];
 void Stg_near_mode4_run(StgRec *arg0);
 void func_80063BC8(s32, s32, s32, s32);
 void Stg_near_mode4_face_begin(StgRec *arg0);
@@ -235,12 +235,12 @@ void Stg_near_mode4_face_track(StgRec *arg0);
 void Stg_near_mode4_face_anim_wait(StgRec *arg0);
 u8 Stg_near_face_skip_turn_back(StgRec *);
 void Stg_near_mode4_face_end(StgRec *arg0);
-extern u32 Stg_near_mode5_step_handlers[];
+extern u32 St0b_near_mode5_step_handlers[];
 void Stg_near_mode5_run(StgRec *arg0);
 void Stg_near_mode5_face_begin(StgRec *arg0);
 void Stg_near_mode5_face_track(StgRec *arg0);
 void Stg_near_mode5_face_end(StgRec *arg0);
-extern u32 Stg_near_mode6_step_handlers[];
+extern u32 St0b_near_mode6_step_handlers[];
 void Stg_near_mode6_run(StgRec *arg0);
 void Stg_near_mode6_begin(StgRec *arg0);
 void Stg_near_mode6_behind_wait(StgRec *arg0);
@@ -255,7 +255,7 @@ void Stg_near_mode7_play_wait(StgRec *arg0);
 extern u8 D_800B51B9;
 extern u8 D_800B51BA;
 void Stg_near_mode7_face_end(StgRec *arg0);
-extern u32 Stg_near_mode8_step_handlers[];
+extern u32 St0b_near_mode8_step_handlers[];
 void Stg_near_mode8_run(StgRec *arg0);
 void Stg_near_mode8_face_begin(StgRec *arg0);
 void Stg_near_mode8_face_track(StgRec *arg0);
@@ -3074,18 +3074,18 @@ void Stg_sprite_drop_set_end_fx_kind3(StgRec *rec, StgFx *effect) {
     effect->f20 = rec->pos.z;
 }
 
-extern u32 Stg_homing_orb_handlers[];
+extern u32 St0b_homing_orb_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table Stg_homing_orb_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St0b_homing_orb_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St0b_dispatch_homing_orb(ObjHdr *hdr) {
-    PS1_FN(StgFn, Stg_homing_orb_handlers[((StgRec *)hdr)->f08])(((StgRec *)hdr));
+    PS1_FN(StgFn, St0b_homing_orb_handlers[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
 /* Init: f08 = 1, f0B = 0x18, bytes +0x96 = 0x60, +0x97 = 0x20, halfword +0x98 = 8, f00 |= 2, f88
  * = 0x3D48002E, f8C = 0x2E40E040; f09, state, f0C, f0E, f0F, fCC, f9C = 0. pos and the halfwords
  * at +0x90, +0x92, +0x94 = the halfwords at +0x1E, +0x22, +0x26; fix2 = fix, pos2 = pos;
  * func_8001A050(0xF0, &pos).
- * Slot 0 of the homing orb's four-entry f08 table Stg_homing_orb_handlers (slots 1-3 grow, fly, fade). */
+ * Slot 0 of the homing orb's four-entry f08 table St0b_homing_orb_handlers (slots 1-3 grow, fly, fade). */
 void Stg_homing_orb_init(StgRec *rec) {
     s32 x;
     s32 y;
@@ -3126,7 +3126,7 @@ void Stg_ring_rows_emit_expand(StgRec *, u16, u8);
 /* fCC++; the halfwords at +0x90, +0x92, +0x94 = pos x, y, z. When f0B is 0: f0C = 1, f08++,
  * Stg_unit_dir_to_player(&out, rec) with out copied to +0xA4, func_8001A050(0xF1, &pos), return.
  * Otherwise Stg_ring_rows_emit_expand(rec, pos.z, f0B).
- * Slot 1 of the homing orb's f08 table Stg_homing_orb_handlers: expands its rings while f0B counts, then aims (func_8011092C) and moves to the flight slot. */
+ * Slot 1 of the homing orb's f08 table St0b_homing_orb_handlers: expands its rings while f0B counts, then aims (func_8011092C) and moves to the flight slot. */
 void Stg_homing_orb_grow(StgRec *rec) {
     StgPos out;
     /* NEEDED (formlint plain variants): local pz: u16 -> u32: 7 differing lines, size 172 -> 176
@@ -3159,7 +3159,7 @@ void Stg_row_prims_emit(u8 *obj);
  * f9C ends the flight (the 0x18-frame burst and the next state); while f0C >= 0 it only shifts in the position history (six 8-byte entries from 0xD4) and returns;
  * after that the life counter f0B runs down and the shot steers toward the point Stg_unit_dir_to_player gives (Math_steer_direction turns the heading at +0xA4), moving
  * by 25/4 of the heading. The shot is drawn (func_800341BC) while f00 bit 0 is set.
- * Slot 2 of the homing orb's f08 table Stg_homing_orb_handlers: steers toward its target with a six-slot trail until it hits (damage) or runs out. */
+ * Slot 2 of the homing orb's f08 table St0b_homing_orb_handlers: steers toward its target with a six-slot trail until it hits (damage) or runs out. */
 void Stg_homing_orb_fly(StgRec *obj) {
     SVECTOR heading;
     StgPos target;
@@ -3230,7 +3230,7 @@ void Stg_ring_rows_emit_fade(u8 *);
  * (red and blue) and 0x38 (green) per step; then the colour is reset and bit 1 of the flags cleared. The byte at 0x0B then picks func_800318D8
  * (0) or the next handler.
  * The same function as st0a's Stg_homing_orb_fade (identical asm: tools/families.py).
- * Slot 3 of the homing orb's f08 table Stg_homing_orb_handlers: fades its colour word over four steps, then frees the record or steps on by f0B. */
+ * Slot 3 of the homing orb's f08 table St0b_homing_orb_handlers: fades its colour word over four steps, then frees the record or steps on by f0B. */
 void Stg_homing_orb_fade(StgRec *rec) {
     u8 c; /* NEEDED: a byte (as a word 176 B against 180, 4 lines differ) */
     s32 g;
@@ -3417,18 +3417,18 @@ void Stg_ring_rows_emit_fade(u8 *obj) {
 
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Hit_queue_target(u8 *);
-extern u32 Stg_throwable_handlers[];
+extern u32 St0b_throwable_handlers[];
 
-/* Calls Stg_throwable_handlers[f08](rec). When f03 mask 0x01 is clear, f0F++; when (s8)f0F == 6, f0F = 0.
+/* Calls St0b_throwable_handlers[f08](rec). When f03 mask 0x01 is clear, f0F++; when (s8)f0F == 6, f0F = 0.
  * With f03 mask 0x01 clear: func_800341BC(the halfwords at +0x90, +0x92, +0x94, 0x20, 0, 0x4000
  * if state != 0 else 0x8000, f01, rec + 0x9C, 0x08000000, 0, 0x80), then Hit_queue_target(rec).
  * Always ends with func_8002C8CC(rec, 0x3C, 0x200, 0).
- * The throwable object's per-frame wrapper: runs its five-entry handler row Stg_throwable_handlers (slot 0 Stg_throwable_launch). */
+ * The throwable object's per-frame wrapper: runs its five-entry handler row St0b_throwable_handlers (slot 0 Stg_throwable_launch). */
 void Stg_throwable_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u16 pos[4];
 
-    PS1_FN(StgFn, Stg_throwable_handlers[rec->f08])(rec);
+    PS1_FN(StgFn, St0b_throwable_handlers[rec->f08])(rec);
     if (!(rec->f03 & 1)) {
         /* NEEDED (formlint): reread `rec->f0F` x2 cached in a new local of the field's own type: 10 differing
          * lines, size 296 -> 292 B. */
@@ -3518,7 +3518,7 @@ void Stg_throwable_set_break_fx(StgRec *, StgFx *);
 /* Launches the object along the player's heading or releases it in
  * response to contact flags. While active, saves the position, steps
  * clamped velocity and updates the effect position until a hit or timeout.
- * Slot 1 of the throwable's handler row Stg_throwable_handlers: its flight after a launch: integrates the velocity until a bounce or the f0C timeout moves it to slot 3; a 0x20000000 hit kicks it again, other hits end it. */
+ * Slot 1 of the throwable's handler row St0b_throwable_handlers: its flight after a launch: integrates the velocity until a bounce or the f0C timeout moves it to slot 3; a 0x20000000 hit kicks it again, other hits end it. */
 /* FAKEMATCH(frame-pad, D7, edited body): unused local sizes the original frame (2026-11-07), and the player yaw address is held across rsin for rcos (2026-10-26). */
 void Stg_throwable_fly(StgRec *rec) {
     s32 pad[6]; /* unused: the original frame is 0x18 bytes larger than the locals need */
@@ -3595,7 +3595,7 @@ spawn_fx_and_free:
  * halfwords at +0x1E, +0x22, +0x26; bytes +0x96, +0x97 from D_8011B740/D_8011B742 (f03 mask 0x80
  * set) or D_8011B728/D_8011B72A at (s8)f0F * 2; halfword +0x98 = 0x20. Then func_80031618()
  * record (if non-NULL: Stg_throwable_set_break_fx(rec, it)), f00 = 0, func_800318D8(rec).
- * Slot 2 of the throwable's handler row Stg_throwable_handlers: ends the object with its break effect and frees the record. */
+ * Slot 2 of the throwable's handler row St0b_throwable_handlers: ends the object with its break effect and frees the record. */
 void Stg_throwable_break(StgRec *rec) {
     /* unused frame slot shared with the sibling functions Stg_throwable_launch, Stg_throwable_draw_still, Stg_bob_accelerate_step (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 16 bytes larger */
@@ -3637,7 +3637,7 @@ extern s16 D_800B5206[];
  * Steps clamped velocity and flashes the colour while active. On a hit
  * or expiry, starts the effect and releases the record.
  * Same body as st00's Stg_step_launched_object_blink_out (tools/families.py).
- * Slot 3 of the throwable's handler row Stg_throwable_handlers (st00's Stg_step_launched_object_blink_out). */
+ * Slot 3 of the throwable's handler row St0b_throwable_handlers (st00's Stg_step_launched_object_blink_out). */
 /* FAKEMATCH(frame-pad, edited body): unused local sizes the original frame (2026-11-07). */
 void Stg_step_launched_object_blink_out(StgRec *rec) {
     s32 frame_pad[4]; /* unused: the original's frame has these 16 bytes */
@@ -3722,7 +3722,7 @@ void Stg_step_launched_object_blink_out(StgRec *rec) {
  * halfwords at +0x90, +0x92, +0x94 = pos.x, pos.y - 0x10, pos.z; fix2 = fix, pos2 = pos; bytes
  * +0x96, +0x97 from D_8011B740/D_8011B742 (f03 mask 0x80 set) or D_8011B728/D_8011B72A at
  * (s8)f0F * 2; halfword +0x98 = 0x20; f00 |= 2.
- * Slot 4 of the throwable's handler row Stg_throwable_handlers: holds the object still, refreshing its sprite fields at its position. */
+ * Slot 4 of the throwable's handler row St0b_throwable_handlers: holds the object still, refreshing its sprite fields at its position. */
 void Stg_throwable_draw_still(StgRec *rec) {
     /* unused frame slot shared with the sibling functions Stg_throwable_launch, Stg_throwable_break, Stg_bob_accelerate_step (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger than the locals need */
@@ -3876,11 +3876,11 @@ void Stg_fill_position_effect_19(StgRec *rec, StgFx *effect) {
     effect->f38 = rec->pos;
 }
 
-extern u32 Stg_slot0_follower_handlers[];
+extern u32 St0b_slot0_follower_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table Stg_slot0_follower_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St0b_slot0_follower_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St0b_dispatch_slot0_follower(ObjHdr *hdr) {
-    PS1_FN(StgFn, Stg_slot0_follower_handlers[((StgRec *)hdr)->f08])(((StgRec *)hdr));
+    PS1_FN(StgFn, St0b_slot0_follower_handlers[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
 extern VECTOR D_8011B778[1];
@@ -5214,11 +5214,11 @@ void Stg_puff_particle_burst(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
 
-extern u32 Stg_sprite_fx_handlers[];
+extern u32 St0b_sprite_fx_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table Stg_sprite_fx_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St0b_sprite_fx_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St0b_dispatch_sprite_fx(ObjHdr *hdr) {
-    PS1_FN(StgFn, Stg_sprite_fx_handlers[((StgRec *)hdr)->f08])(((StgRec *)hdr));
+    PS1_FN(StgFn, St0b_sprite_fx_handlers[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
 INCLUDE_RODATA("asm/us/ovl/st0b/nonmatchings/text_8010A110", D_801002AC);
@@ -5232,12 +5232,12 @@ typedef struct {
 } StgTri;
 
 /* The set-up of an effect record (StgFx), variant fx->f3 (0..4): it fills the colour word f18 (0x2E = a textured, semi-transparent quad command), the
- * size/texture bytes f22/f23, the step f24 and the handler index f08 that the dispatcher St0b_dispatch_sprite_fx uses on the following frames (Stg_sprite_fx_handlers). Variant
+ * size/texture bytes f22/f23, the step f24 and the handler index f08 that the dispatcher St0b_dispatch_sprite_fx uses on the following frames (St0b_sprite_fx_handlers). Variant
  * 1 picks the colour by fx->f0C (0..2); variant 3 reads two 3-byte tables (D_801002AC, D_801002B0) with fx->f0C and stores the results in f24 and f0C.
  * What the effect is is not known.
- * Slot 0 of the sprite effect's state table (by f08) Stg_sprite_fx_handlers. */
+ * Slot 0 of the sprite effect's state table (by f08) St0b_sprite_fx_handlers. */
 void Stg_sprite_fx_init(StgRec *rec) {
-    StgFx *fx = (StgFx *)rec;       /* the dispatcher's table (Stg_sprite_fx_handlers) calls it with a StgRec *; the record is an effect */
+    StgFx *fx = (StgFx *)rec;       /* the dispatcher's table (St0b_sprite_fx_handlers) calls it with a StgRec *; the record is an effect */
     StgTri lut_a;
     StgTri lut_b;
 
@@ -5319,7 +5319,7 @@ void Stg_sprite_fx_init(StgRec *rec) {
 
 /* f0B--; when it reaches 0: func_80031988(rec), return. Otherwise the word at +0x18 +=
  * 0xFFDFDFE0 and the halfword at +0x24 += 8.
- * Slot 1 of the sprite effect's state table (by f08) Stg_sprite_fx_handlers. */
+ * Slot 1 of the sprite effect's state table (by f08) St0b_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_grow(StgRec *rec) {
     rec->f0B--;
     if (rec->f0B == 0) {
@@ -5334,7 +5334,7 @@ void Stg_sprite_fx_fade_grow(StgRec *rec) {
  * and by (s8)f0C: 0 gives f18 = 0x2E000080, f26 = 8; 1 gives f18 = 0x2E008000, f26 = 0x800; 2
  * gives f18 = 0x2E008080, f26 = 0x808; other values leave both. Then (f09 0 or 1): when f24 >=
  * 0x20, f09 = 2 and f24 = 0; otherwise f24 += 6 and f18 += f26.
- * Slot 2 of the sprite effect's state table (by f08) Stg_sprite_fx_handlers. */
+ * Slot 2 of the sprite effect's state table (by f08) St0b_sprite_fx_handlers. */
 void Stg_sprite_fx_brighten(StgRec *h) {
     StgFx *effect = (StgFx *)h;
     s16 temp; /* matching: temp stays an s16 (an s32 local removes the eight-byte frame, changes twelve listing lines and shrinks the function by twelve bytes) */
@@ -5375,7 +5375,7 @@ void Stg_sprite_fx_brighten(StgRec *h) {
 }
 
 /* When f24 <= 0 (s16): func_80031988(rec). Otherwise f24 -= 8 and f18 -= f26.
- * Slot 3 of the sprite effect's state table (by f08) Stg_sprite_fx_handlers. */
+ * Slot 3 of the sprite effect's state table (by f08) St0b_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_shrink(StgRec *h) {
     if (((StgFx *)h)->f24 <= 0) {
         func_80031988((u8 *)h);
@@ -5387,7 +5387,7 @@ void Stg_sprite_fx_fade_shrink(StgRec *h) {
 
 /* When f09 == 0: func_80031988(rec), return. Otherwise the word at +0x18 += 0xFFF5F5F6, the
  * halfword at +0x24 += f0C, f09--.
- * Slot 4 of the sprite effect's state table (by f08) Stg_sprite_fx_handlers. */
+ * Slot 4 of the sprite effect's state table (by f08) St0b_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_spread(StgRec *rec) {
     if (rec->f09 == 0) {
         func_80031988((u8 *)rec);
@@ -5896,11 +5896,11 @@ void Stg_slot_emitter_run_variant(ObjHdr *h) {
     }
 }
 
-extern u32 Stg_spiral_emitter_handlers[];
+extern u32 St0b_spiral_emitter_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table Stg_spiral_emitter_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St0b_spiral_emitter_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St0b_dispatch_spiral_emitter(StgRec *obj) {
-    PS1_FN(StgFn, Stg_spiral_emitter_handlers[obj->f08])(obj);
+    PS1_FN(StgFn, St0b_spiral_emitter_handlers[obj->f08])(obj);
 }
 
 /* f08 = 1; f09, state, f0B and f0F = 0; zeroes the 32 bytes from +0x28 (sixteen byte pairs). */
@@ -6044,16 +6044,16 @@ void Stg_draw_slot_pair_spiral(StgRec *rec, s32 angle, s8 slot) {
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", Stg_draw_slot_pair_spiral);
 #endif
 
-extern u32 Stg_spread_emitter_handlers[];
+extern u32 St0b_spread_emitter_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table Stg_spread_emitter_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St0b_spread_emitter_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St0b_dispatch_spread_emitter(StgRec *obj) {
-    PS1_FN(StgFn, Stg_spread_emitter_handlers[obj->f08])(obj);
+    PS1_FN(StgFn, St0b_spread_emitter_handlers[obj->f08])(obj);
 }
 
 void Stg_draw_slot_pair_spread(StgRec *, s32, s8);
 
-/* State 1 of the slot emitter (Stg_spread_emitter_handlers[1]): the spread form of the spiral step. Looks up the
+/* State 1 of the slot emitter (St0b_spread_emitter_handlers[1]): the spread form of the spiral step. Looks up the
  * owner = func_80036294(f0C); with mask 0x01 of its first byte clear (owner gone): f08++ and return.
  * Otherwise f0F (signed) += 1 while < 0x40; copies the x/y/z halfwords of the owner's pos to
  * +0x1C/+0x1E/+0x20, then x += (rsin(a) * 0x1F4) >> 12, z += (rcos(a) * 0x1F4) >> 12 with a =
@@ -6152,11 +6152,11 @@ void Stg_draw_slot_pair_spread(StgRec *rec, s32 angle, s8 steps) {
     packet[4] = PS1_GET_HALF_PAIR_WORD(p.z, p.w);
 }
 
-extern u32 Stg_single_emitter_handlers[];
+extern u32 St0b_single_emitter_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table Stg_single_emitter_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St0b_single_emitter_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St0b_dispatch_single_emitter(StgRec *obj) {
-    PS1_FN(StgFn, Stg_single_emitter_handlers[obj->f08])(obj);
+    PS1_FN(StgFn, St0b_single_emitter_handlers[obj->f08])(obj);
 }
 
 void Stg_draw_slot_single(StgRec *, s32, s8);
@@ -6296,12 +6296,12 @@ void St0b_age_phased_sprite_fx(StgRec *r) {
     }
 }
 
-extern u32 Stg_anim_handlers[];
+extern u32 St0b_anim_handlers[];
 
 /* The animation record's per-frame step: its state table holds Stg_anim_start (0) and Stg_anim_update (1).
- * Runs the state handler of a stage record: calls the function that the table Stg_anim_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St0b_anim_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void Stg_anim_run(ObjHdr *hdr) {
-    PS1_FN(StgFn, Stg_anim_handlers[((StgRec *)hdr)->f08])(((StgRec *)hdr));
+    PS1_FN(StgFn, St0b_anim_handlers[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
 extern u8 D_800AD168[]; /* main's image-word table */
@@ -6412,11 +6412,11 @@ s32 Stg_anim_advance(StgAnim *a) {
     return 0;
 }
 
-extern u32 Stg_lake_boat_encounter_handlers[];
+extern u32 St0b_lake_boat_encounter_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table Stg_lake_boat_encounter_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St0b_lake_boat_encounter_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St0b_dispatch_lake_boat_encounter(ObjHdr *hdr) {
-    PS1_FN(StgFn, Stg_lake_boat_encounter_handlers[((StgRec *)hdr)->f08])(((StgRec *)hdr));
+    PS1_FN(StgFn, St0b_lake_boat_encounter_handlers[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
 void Hud_row5_setup(s16, s16, u8);
@@ -6510,7 +6510,7 @@ void Stg_setup_lake_boat_encounter(StgRec *rec) {
 
 extern u32 D_8011C178[];
 
-/* Slot 1 of Stg_lake_boat_encounter_handlers (run by f08): runs the lake sequence's step by f09 (Stg_lake_step_spawn_waves, ..., Stg_lake_step_hud_encounter).
+/* Slot 1 of St0b_lake_boat_encounter_handlers (run by f08): runs the lake sequence's step by f09 (Stg_lake_step_spawn_waves, ..., Stg_lake_step_hud_encounter).
  * Runs the state handler of a stage record: calls the function that the table D_8011C178 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
 void Stg_lake_step_run(StgRec *obj) {
     PS1_FN(StgFn, D_8011C178[obj->f09])(obj);
