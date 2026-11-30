@@ -1858,12 +1858,12 @@ void Stg_enemy_shot_release(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
-extern u32 D_801175AC[];
+extern u32 Stg_leaper_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_801175AC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table Stg_leaper_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St13_dispatch_leaper(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_801175AC[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_leaper_handlers[obj->f08])(obj);
 }
 
 extern u8 D_801175B8[];

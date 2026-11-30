@@ -405,3 +405,4 @@ Stg_burst_object_handlers = 0x80117764;
 Stg_actor_chaser_handlers = 0x80117500;
 Stg_spark_emitter_handlers = 0x80117540;
 Stg_enemy_shot_handlers = 0x80117590;
+Stg_leaper_handlers = 0x801175AC;
