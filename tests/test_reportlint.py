@@ -280,7 +280,9 @@ def test_audit_per_commit_requires_exit_or_bytes_and_binds_range_tip(tree):
     base = git(tree, "rev-parse", "HEAD")
     first = audit_commit(tree, "src/main/a.c", "int First;\n", "[sym] first")
     tip = audit_commit(tree, "src/main/b.c", "int Second;\n", "[sym] second")
-    found = ra.per_commit(tree, base, tip, [f"make check {first}: clean", f"make check range {first}..{tip} at {tip}: exit 0"],
+    found = ra.per_commit(tree, base, tip, [f"make check {first}: clean", f"make check range {first}..{tip} at {tip}: exit 0",
+                                         f"make check: byte-identical at {first}..{tip}",
+                                         f"make check --head {first}..{tip}: exit 0"],
                           "make check per commit")
     assert len(found) == 1 and first in found[0][2]
 

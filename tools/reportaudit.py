@@ -76,9 +76,9 @@ def evidence_revisions(tree, lines, command):
                 continue
             # Range starts are not the revision a command ran on. Prefer the
             # explicit --head or `at SHA` binding; otherwise require one SHA.
-            bound = re.search(r"--head\s+`?([0-9a-f]{7,40})\b", clause)
+            bound = re.search(r"--head\s+`?([0-9a-f]{7,40})\b(?!\.\.)", clause)
             if not bound:
-                bound = re.search(r"\bat\s+`?([0-9a-f]{7,40})\b", clause)
+                bound = re.search(r"\bat\s+`?([0-9a-f]{7,40})\b(?!\.\.)", clause)
             tokens = [bound[1]] if bound else list(dict.fromkeys(SHA.findall(clause)))
             if not bound and (len(tokens) != 1 or re.search(r"--(?:range|head)\b|[0-9a-f]{7,40}\.\.", clause)):
                 continue
