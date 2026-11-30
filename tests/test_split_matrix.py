@@ -94,6 +94,13 @@ def case(id, kind, valid, src, shows=None, gap=None, extra=None, pp=None, header
 # --- the body cases ---------------------------------------------------------------------------------------------------------------
 G = "    rec->f40 = T_GET_WORD(rec->f44, rec->f46);\n"      # a legitimate split call, beside the form under test
 BODY = [
+    case("cast/typed-matrix-member", "body", True, "    g(&rec->f40);\n" + G),
+    case("cast/raw-matrix-argument", "body", False,
+         "    g((MATRIX *)((u8 *)rec + 0x18));\n" + G, "pointer cast over a byte offset",
+         extra={"PREPEND": "typedef struct { s16 m[3][3]; } MATRIX;\n"}),
+    case("cast/raw-matrix-local-passed", "body", False,
+         "    MATRIX *mat = (MATRIX *)((u8 *)rec + 0x18);\n    mat->m[0][0] = 0;\n    g(mat);\n" + G,
+         "pointer cast over a byte offset", extra={"PREPEND": "typedef struct { s16 m[3][3]; } MATRIX;\n"}),
     # hand casts (r2 review 2, the acceptance case of retro proposal 2)
     case("cast/macro-form", "body", True, G),
     case("cast/address", "body", False, "    rec->f40 = *(s32 *)&rec->f44 + T_GET_WORD(rec->f44, rec->f46);\n",

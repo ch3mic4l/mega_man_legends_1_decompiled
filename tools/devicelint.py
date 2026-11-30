@@ -3247,6 +3247,14 @@ def split_hits(fn, macros, with_ub=True, inits=frozenset()):
     body = fn.src.lit[fn.lo:fn.hi]
     out = [(line, site, f"holds the UB-class form {cls} ({msg}) outside a split macro")
            for line, cls, site, msg in (ub_sites(fn) if with_ub else ())]
+    # C7 / P-Q2: a call argument reconstructed from a byte offset must name the typed member.
+    # Keep member-only sub-record views under the existing M12/M32 rules.
+    for match in BYTE_OFFSET_VIEW.finditer(fn.src.lit, fn.lo, fn.hi):
+        end = _unary_operand_end(fn.src.lit, match.start()) or match.end()
+        expr = fn.src.lit[match.start():end]
+        if not member_only_view(fn, match.start(), expr):
+            out.append((fn.src.line(match.start()), " ".join(fakematch.pp_tokens(expr)),
+                        "pointer cast over a byte offset (C7 / P-Q2); use the typed member"))
     for rx, what in SPLIT_CASTS:
         for m in rx.finditer(body):
             out.append((fn.src.line(fn.lo + m.start()), re.sub(r"\s+", " ", m.group(0)),
@@ -3573,13 +3581,6 @@ def lint_source(old, new, include_dir=None, only=None):
             if not classes:
                 hits.append((ln, name, "D17", "FAKEMATCH marker names no device class"))
             if fakematch.SPLIT in classes:
-                for match in BYTE_OFFSET_VIEW.finditer(src.lit, fn.lo, fn.hi):
-                    end = _unary_operand_end(src.lit, match.start()) or match.end()
-                    expr = src.lit[match.start():end]
-                    if member_only_view(fn, match.start(), expr):
-                        continue
-                    site = " ".join(fakematch.pp_tokens(expr))
-                    hits.append((src.line(match.start()), name, "D17", f"pointer cast over a byte offset: `{site}`; use the typed member"))
                 # ps1-split (user 2026-11-19, R1/R2): every access-width form and unset local goes through a named split macro.
                 for line, site, msg in split_hits(fn, fakematch.split_macros(include_dir or DEFAULT_INCLUDE), with_ub=False,
                                                   inits=fakematch.split_initializers(include_dir or DEFAULT_INCLUDE)):
@@ -4253,6 +4254,8 @@ def show_rules():
 
 
 def main(argv):
+    if argv == ["--all"]:
+        return lint_tree(["src/main", "src/ovl", "src/logo"])
     if argv and argv[0] == "--range":
         return lint_range(argv[1:])
     if argv and argv[0] == "--tree" and len(argv) > 1:
