@@ -391,3 +391,6 @@ Stg_wander_state_handlers = 0x80118380;
 Stg_near_mode4_step_handlers = 0x801183EC;
 Stg_near_mode5_step_handlers = 0x801183FC;
 Stg_near_mode6_step_handlers = 0x80118408;
+Stg_near_mode7_step_handlers = 0x80118420;
+Stg_near_mode8_step_handlers = 0x80118434;
+Stg_actor_slot_handlers = 0x80118440;
