@@ -387,7 +387,7 @@ extern u8 D_8009F108[]; /* 16 slots of 0x3C0 bytes (pool_alloc.c) */
 
 /* Counts the used slots of the pool D_8009F108 (byte +0 nonzero) whose byte +2 is 0x37 (c37) or 3 (c3); sub = h + 0x3E0.
  * When the halfword sub + 0x4E is 0x3C: f0C |= mask 0x01, calls D_80114A94[state](h) and returns. Otherwise calls
- * D_80114AA8[f09](h), sets byte sub + 0x5C to 9 when f0D < 0, else to 8 when (s8)f0E < 0, and adds 1 to the halfword
+ * Subcity_path_motion_handlers[f09](h), sets byte sub + 0x5C to 9 when f0D < 0, else to 8 when (s8)f0E < 0, and adds 1 to the halfword
  * sub + 0x4E when c37 + c3 < byte sub + 0x5C. */
 /* Step the route until the 60-tick population gate opens. The counts cover
  * active pool types 0x37 and 3, with a cap selected from the current link bytes. */
@@ -416,7 +416,7 @@ void Stg_path_step_population_gate(StgRec *record) {
         PS1_FN(StgFn, D_80114A94[record->state])(record);
         return;
     }
-    PS1_FN(StgFn, D_80114AA8[record->f09])(record);
+    PS1_FN(StgFn, Subcity_path_motion_handlers[record->f09])(record);
     if (record->f0D < 0) {
         path[0x5C] = 9; /* PS1-layout */
     } else if ((s8)record->f0E < 0) {
@@ -1295,7 +1295,7 @@ void St1d_path_wait_link_fa7_then_anim_3(StgRec *rec) {
 }
 
 /* PS1-layout: the halfword at +0x430 counts frames up to 0x5A, then the byte at +0xAC is set to 4; before that the handler at
- * D_80114AA8[byte +9] runs on the record. */
+ * Subcity_path_motion_handlers[byte +9] runs on the record. */
 void St1d_path_step_90_frames_then_anim_4(StgRec *h) {
     if (h->st1dFx.f430 >= 0x5A) {
         h->fAC = 4;
@@ -1303,7 +1303,7 @@ void St1d_path_step_90_frames_then_anim_4(StgRec *h) {
         h->f0B = h->f0B + 1;
         return;
     }
-    PS1_FN(StgFn, D_80114AA8[h->f09])((StgRec *)(u8 *)h);
+    PS1_FN(StgFn, Subcity_path_motion_handlers[h->f09])((StgRec *)(u8 *)h);
     h->st1dFx.f430 = h->st1dFx.f430 + 1;
 }
 

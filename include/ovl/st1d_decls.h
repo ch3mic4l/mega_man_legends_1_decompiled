@@ -182,13 +182,13 @@ extern s32 D_80114394;
 extern u32 Subcity_area_handler_rows[];
 extern u32 St1d_actor_and_child_handlers[];
 extern u32 D_80114A80[];
-extern u32 D_80114AA8[];
+extern u32 Subcity_path_motion_handlers[];
 extern u8 D_80114AB0[];
 extern u8 D_80114AB2[];
 extern u8 D_80114AB4[];
 extern u8 D_80114AB6[];
 extern u32 D_80114BA0[];
-extern u32 D_80114BB4[];
+extern u32 Subcity_linked_actor_modes[];
 extern u8 D_80114BEC[]; /* the overlay table whose address f78 holds */
 extern s16 D_80114BF8[];
 extern u8 D_80114BFC[];
@@ -295,7 +295,7 @@ void Stg_dispatch_f0B_handler(StgRec *arg0);
 void Stg_link_wait_step(StgRec *rec);
 void St1d_path_start_anim_by_link_byte(StgRec *h);
 /* PS1-layout: the halfword at +0x430 counts frames up to 0x5A, then the byte at +0xAC is set to 4; before that the handler at
- * D_80114AA8[byte +9] runs on the record. */
+ * Subcity_path_motion_handlers[byte +9] runs on the record. */
 void St1d_path_step_90_frames_then_anim_4(StgRec *h);
 void St1d_path_wait_fa7_then_reset(StgRec *h);
 void St1d_path_wait_fa7_then_anim_2(StgRec *arg0);
