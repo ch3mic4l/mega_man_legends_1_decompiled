@@ -29,7 +29,7 @@ extern s8 D_800987D4;
 extern s8 D_800B5321;
 extern s8 D_800B5323;
 
-/* Handles the two normal-weapon rows in D_8008DCD8 from slot 0 of D_8008DBE0.
+/* Handles the two normal-weapon rows in D_8008DCD8 from slot 0 of Debug_menu_panel_handlers.
  * Draws and moves the cursor and applies the checked row to the active and saved weapon
  * selections, then syncs the sound requests. Returns 0. */
 s32 Dbg_menu_step_normal_weapon(DbgMenuRec *rec) {
@@ -100,7 +100,7 @@ extern u32 D_8008DCF4[][4]; /* extent: two rows, as D_8008DCD4 */
 extern u8 D_8008DCF8[][16]; /* extent: two rows, as D_8008DCD8 */
 extern s8 D_800B531A;
 
-/* Handles the two headgear rows in D_8008DCF8 from slot 2 of D_8008DBE0.
+/* Handles the two headgear rows in D_8008DCF8 from slot 2 of Debug_menu_panel_handlers.
  * Draws and moves the cursor, writes the checked row to Player_work and requests
  * the corresponding sound entry when the setting changes. Returns 0. */
 /* Both row colours are independent writes with no intervening read or call.
@@ -174,7 +174,7 @@ s32 Dbg_menu_step_headgear(DbgMenuRec *menu) {
 extern u32 D_8008DD14[][4]; /* extent: two rows, as D_8008DCD4 */
 extern u8 D_8008DD18[][16]; /* extent: two rows, as D_8008DCD8 */
 
-/* Handles the two layout choices in D_8008DD18 from slot 3 of D_8008DBE0.
+/* Handles the two layout choices in D_8008DD18 from slot 3 of Debug_menu_panel_handlers.
  * Draws and moves the cursor. On apply, reloads the controller masks and records
  * the selected layout in Game_work. Returns 0. */
 s32 Dbg_menu_step_pad_layout(DbgMenuRec *rec) {

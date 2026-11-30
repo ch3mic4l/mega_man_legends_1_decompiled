@@ -8913,13 +8913,13 @@ void Hud_step(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Hud_step);
 #endif
 
-extern u32 D_8008D7B4[]; /* handler table, indexed by the record's state byte (+4) (C1 code addresses) */
+extern u32 Hud_life_gauge_handlers[]; /* handler table, indexed by the record's state byte (+4) (C1 code addresses) */
 typedef void RecFn(u8 *);
 
 /* Dispatches the life gauge's update by the record's mode byte at +4.
  * The HUD frame update calls this when record 0's update bit is set. */
 void Hud_life_gauge_dispatch(u8 *gauge_record) {
-    PS1_FN(RecFn, D_8008D7B4[gauge_record[4]])(gauge_record); /* PS1-layout: gauge mode at +4 */
+    PS1_FN(RecFn, Hud_life_gauge_handlers[gauge_record[4]])(gauge_record); /* PS1-layout: gauge mode at +4 */
 }
 
 /* Idle timer of the actor record rec (menu cursor): while its flag byte +0xF is clear and its kind (+0xD) is 1 or 2, counts the frames (u16 at
@@ -8949,11 +8949,11 @@ void Hud_life_gauge_check_idle(u8 *rec) {
     }
 }
 
-/* Mode 1 of the life gauge's handler table D_8008D7B4 (Hud_life_gauge_dispatch): does nothing. */
+/* Mode 1 of the life gauge's handler table Hud_life_gauge_handlers (Hud_life_gauge_dispatch): does nothing. */
 void Hud_life_gauge_mode1_nop(u8 *rec) {
 }
 
-/* Mode 2 of the life gauge's handler table D_8008D7B4 (Hud_life_gauge_dispatch): does nothing. */
+/* Mode 2 of the life gauge's handler table Hud_life_gauge_handlers (Hud_life_gauge_dispatch): does nothing. */
 void Hud_life_gauge_mode2_nop(u8 *rec) {
 }
 
