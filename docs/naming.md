@@ -38,6 +38,7 @@ no name goes into the symbol files without one. A new row goes in its unit's par
   LOGO copies of SDK functions take `Logo_` plus the SDK name without its leading underscore(s) (user 2026-11-24 13:45, m7-maincopy1 r1 question 3): `_SsVmKeyOffNow` -> `Logo_SsVmKeyOffNow`, `SpuGetVoiceEnvelope` -> `Logo_SpuGetVoiceEnvelope`.
 
 ## The naming pass: every finished function (user decision 2026-10-12)
+A comment or naming row that claims dispatch or ownership ("the only handler", "calls the selected one", "owned by") cites the table slots or call-loop scope that supports it (retro 2026-11-30 #2).
 A function is **finished** when it is MATCHING, or FUNCTIONAL with its equivalence test. Each finished function gets, in its own
 `[sym]` commit after the conversion commit (one commit may cover the functions of one task in one unit):
 - **A comment for humans**, a block above the definition (above the `#ifdef NON_MATCHING` for a FUNCTIONAL one): what the function
