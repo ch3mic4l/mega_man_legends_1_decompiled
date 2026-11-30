@@ -9,13 +9,13 @@ typedef void ObjFn(u8 *rec);
 s32 Effect_radial_check_gate(u8 *rec);
 void Sound_queue_command(u16 id, s32 word_a, s32 word_b);
 
-extern u32 D_8008A708[]; /* per record byte, PS1 code address of its handler */
+extern u32 Effect_scale_phase_handlers[]; /* per record byte, PS1 code address of its handler */
 
 /* Dispatches effect kind 0x88 by the phase byte at +8.
- * Effect_step_main_pool selects this entry in D_80089858. D_8008A708 leads to
+ * Effect_step_main_pool selects this entry in D_80089858. Effect_scale_phase_handlers leads to
  * the scale-effect setup, timed update, draw and release handlers. */
 void Effect_88_dispatch(u8 *effect) {
-    PS1_FN(ObjFn, D_8008A708[effect[8]])(effect); /* PS1-layout: the byte 8 of the record */
+    PS1_FN(ObjFn, Effect_scale_phase_handlers[effect[8]])(effect); /* PS1-layout: the byte 8 of the record */
 }
 
 /* Initializes the effect record from its kind and mode bytes.
@@ -161,14 +161,14 @@ void Effect_scale_start(u8 *rec) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80047318", Effect_scale_start);
 #endif
 
-extern u32 D_8008A718[]; /* per record byte, PS1 code address of its handler */
+extern u32 Effect_scale_substate_handlers[]; /* per record byte, PS1 code address of its handler */
 extern u8 D_800986D8[];
 
 /* Runs the scale effect's substate from byte +9. Queues its positioned
  * shape at half the stored scale, selecting the flag and depth from the
  * effect's mode byte. */
 void Effect_scale_draw_step(u8 *effect) {
-    PS1_FN(ObjFn, D_8008A718[effect[9]])(effect); /* PS1-layout */
+    PS1_FN(ObjFn, Effect_scale_substate_handlers[effect[9]])(effect); /* PS1-layout */
     if (effect[3] & 0x40) { /* PS1-layout */
         func_800341BC(effect + 0x38 /* PS1-layout */, *(s16 *)(effect + 0x3E) /* PS1-layout */ / 2, 0, 0xA000, effect[1] /* PS1-layout */, D_800986D8, 0x10000008, 0, 0x80); /* PS1-layout */
     } else if (effect[3] == 6) { /* PS1-layout */
@@ -178,7 +178,7 @@ void Effect_scale_draw_step(u8 *effect) {
     }
 }
 
-/* Steps the effect record dispatched by Effect_scale_draw_step through D_8008A718.
+/* Steps the effect record dispatched by Effect_scale_draw_step through Effect_scale_substate_handlers.
  * Updates scale/velocity, grey colour and state bytes, rebuilds its matrix
  * and calls RotMatrixY. Effect kind unknown. */
 #ifdef NON_MATCHING
@@ -317,11 +317,11 @@ void Effect_scale_step_fade(u8 *rec) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80047318", Effect_scale_step_fade);
 #endif
 
-/* Entry 1 of D_8008A718, the scale effect's per-state handlers (index +9, called by Effect_scale_draw_step): an empty state. */
+/* Entry 1 of Effect_scale_substate_handlers, the scale effect's per-state handlers (index +9, called by Effect_scale_draw_step): an empty state. */
 void Effect_scale_noop_substate_1(void) {
 }
 
-/* Entry 2 of D_8008A718: an empty state like entry 1. */
+/* Entry 2 of Effect_scale_substate_handlers: an empty state like entry 1. */
 void Effect_scale_noop_substate_2(void) {
 }
 

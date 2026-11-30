@@ -62,7 +62,7 @@ void Weapon_kick_queue_contact(u8 *rec);
 void Weapon_kick_spawn_hit_effect(u8 *rec); /* queues an effect record (code 0x84) at the record's position (game_800426F8.c) */
 /* A per-frame step of an actor record (game_800155A4.c): the step byte +1 picks one of seven steps (src/pc/functest/Game_over_state.c). */
 struct GameRec;
-void Game_over_state(struct GameRec *game); /* main state 9, called through StateCall (D_80082114) */
+void Game_over_state(struct GameRec *game); /* main state 9, called through StateCall (Game_main_state_handlers) */
 /* The two black screen-curtain quads, closed by Game_over_state's step 1 (game_800155A4.c, scratchpad primitive cursor, no argument; src/pc/functest/Screen_curtain_draw.c). */
 void Screen_curtain_draw(void);
 /* The textured quad of the same step family (game_800155A4.c, no argument). */

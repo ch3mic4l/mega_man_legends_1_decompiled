@@ -2233,7 +2233,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Sound_stop_used_slots);
 
 /* One 16-byte record of the CD request queue; a zero kind ends the list. */
 typedef struct CdRequest {
-    s32 kind; /* +0: index into the state-handler table D_80087680 */
+    s32 kind; /* +0: index into the state-handler table Cd_request_state_handlers */
     s32 file; /* +4: file table index (kinds 1, 4, 6) */
     s32 arg8; /* +8: kind 1 destination buffer, 2 index into D_80087670, 4 start offset (low 24 bits) and 5-bit filter (top byte, +0xB), 7 sector number */
     s32 argC; /* +C: kind 4 end offset (low 24 bits; bit 30, 0x40 in byte +0xF, is the flag Cd_enqueue_4_id ORs in), 2 extra word */
@@ -2307,7 +2307,7 @@ void Cd_loader_init(void) {
     D_800988D0 = 0;
 }
 
-/* The empty state handler of D_80087680, the slot of request kinds 0, 3 and 5 (Cd_supervise runs it): does nothing. */
+/* The empty state handler of Cd_request_state_handlers, the slot of request kinds 0, 3 and 5 (Cd_supervise runs it): does nothing. */
 void Cd_state_nop(void) {
 }
 
@@ -2954,7 +2954,7 @@ extern CdChunkRange D_800989B8;
 /* m7-mainfix1: 31 differing lines, 340/336 B; independent assembly model
  * and mutant checks in src/pc/functest/Cd_supervise.c. */
 extern u8 D_80098A9D[]; /* the position bytes of the last result */
-extern u32 D_80087680[]; /* per request kind: code address of its state handler */
+extern u32 Cd_request_state_handlers[]; /* per request kind: code address of its state handler */
 extern u32 D_800989D8;
 void Cd_enqueue_4_id(u32 id);
 
@@ -2985,7 +2985,7 @@ void Cd_supervise(void) {
             }
         }
     }
-    PS1_FN(CdStateFn, D_80087680[CD_CUR()->kind])(); /* the table holds code addresses (C1) */
+    PS1_FN(CdStateFn, Cd_request_state_handlers[CD_CUR()->kind])(); /* the table holds code addresses (C1) */
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Cd_supervise);
