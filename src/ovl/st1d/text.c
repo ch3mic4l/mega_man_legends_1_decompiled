@@ -1355,16 +1355,16 @@ PS1_LAYOUT(St1dFxGrp, 0x54);
 void func_8005D6E8(StgRec *);
 extern s16 D_80098A72;
 
-/* PS1-layout: 10-byte rows of D_80114B50 (8 of them, picked by the low three bits of the flag at +0x432): a vector index, a byte and the 8-byte position the effect starts at. */
+/* PS1-layout: 10-byte rows of Subcity_linked_actor_effect_point_offsets (8 of them, picked by the low three bits of the flag at +0x432): a vector index, a byte and the 8-byte position the effect starts at. */
 typedef struct {
     u8 idx;     /* 0x00 */
     u8 pad1;
     StgPos pos; /* 0x02 */
 } St1dFxRow;
 PS1_LAYOUT(St1dFxRow, 0x0A);
-extern St1dFxRow D_80114B50[8];
+extern St1dFxRow Subcity_linked_actor_effect_point_offsets[8];
 
-/* State 0 counts the +0x42C timer down and every 4th frame spawns fx kind 5 at point f180[D_80114B50[+0x432 & 7].idx] plus the row
+/* State 0 counts the +0x42C timer down and every 4th frame spawns fx kind 5 at point f180[Subcity_linked_actor_effect_point_offsets[+0x432 & 7].idx] plus the row
  * offset. Then func_8005D6E8, a screen-fade request Fade_start_task(0xE), a wait for the fade timer D_80098A72 and mask 0x02 of f00
  * cleared, fade request 6, a second wait and f08 = 2. Entry 2 of Subcity_damage_phase_handlers. */
 #ifdef NON_MATCHING
@@ -1380,8 +1380,8 @@ void St1d_step_burst_then_fade(StgRec *rec) {
         if (sub->f4C != 0) {
             if ((sub->f4C & 3) == 0) {
                 row_index = sub->f52 & 7;
-                point_index = D_80114B50[row_index].idx;
-                sub->f38 = D_80114B50[row_index].pos;
+                point_index = Subcity_linked_actor_effect_point_offsets[row_index].idx;
+                sub->f38 = Subcity_linked_actor_effect_point_offsets[row_index].pos;
                 fx = (StgFx *)func_80031618();
                 if (fx != NULL) {
                     fx->kind = 5;
@@ -1467,7 +1467,7 @@ void Stg_path_load_row_position(u8 *rec) {
 /* The linked-object actor's per-frame entry (the one-word kind table st1d Subcity_pool_20_kind_02_subhandlers): saves the motion block, runs its mode
  * handler (D_80114BA0[f08]: Stg_obj_init_links, Stg_obj_links_step_head_track, ...), steps or restarts its animation
  * (Actor_anim_step_pose / Actor_anim_select_no_yaw_pose) and draws it (Actor_pose_build_yaw). Then moves each of its two linked records to the point
- * D_80114BF8[i] turned by its heading, and queues func_800341BC above f180[0] when f00 mask 0x02 and group flag 0x04 are set. */
+ * Subcity_child_side_offsets[i] turned by its heading, and queues func_800341BC above f180[0] when f00 mask 0x02 and group flag 0x04 are set. */
 void Stg_obj_links_update(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     St1dRec328 *sub;
@@ -1500,7 +1500,7 @@ void Stg_obj_links_update(ObjHdr *h) {
         ((StgMove *)obj)->fix.y = (u32)(s32)((StgMove *)obj)->pos.y << 16;
         ((StgMove *)obj)->fix.z = (u32)(s32)((StgMove *)obj)->pos.z << 16;
         obj->f56 = (sub->f3C + obj->f56) & 0xFFF;
-        func_8002FEA4((u8 *)obj, 0, -0x200, D_80114BF8[sub->f4C]);
+        func_8002FEA4((u8 *)obj, 0, -0x200, Subcity_child_side_offsets[sub->f4C]);
         /* the child is looked up again for each store: one shared pointer compiles to a different, shorter sequence */
         child = PS1_P(u8, sub->f44[sub->f4C]);
         *(u16 *)(child + 0x1C) = ((StgMove *)obj)->pos.x; /* PS1-layout */

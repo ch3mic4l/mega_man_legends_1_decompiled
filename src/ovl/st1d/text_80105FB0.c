@@ -368,7 +368,7 @@ void Stg_actor_hops_back(StgRec *rec) {
     case 2:
         count = *(u16 *)(grp + 4) - 1; /* PS1-layout */
         *(s16 *)(grp + 4) = count; /* PS1-layout */
-        step = D_80114C4D[rec->f0B] - count;
+        step = Subcity_back_hop_vertical_steps[rec->f0B] - count;
         rec->f46 = step * 8;
         func_8002FEA4((u8 *)rec, rec->f44 * 16, rec->f46 * 16, 0);
         hit = func_8004B414((u8 *)rec);
@@ -410,7 +410,7 @@ void Stg_actor_hops_back(StgRec *rec) {
 }
 
 /* Mode 8 of the hopping +0x328 actor (entry 8 of its f09 table st1d Subcity_wandering_actor_modes): five hops forward, as Stg_actor_hops_back but with
- * f44 = 0x10 over the byte table D_80114C58, or f44 = 8 over D_80114C64 (plus f32A = 7 and f330 from byte 0xB of the kind row) when f03 has
+ * f44 = 0x10 over the byte table Subcity_forward_hop_steps, or f44 = 8 over D_80114C64 (plus f32A = 7 and f330 from byte 0xB of the kind row) when f03 has
  * mask 0x40 (an init start 0x20 lower, pos.y += 0x20; also set by a charge on a height step). Each hop's f46 = (steps[f0B + 1] - counter) * 8 runs from up to down (negative Y
  * is up); the floor (func_8004B414 mask 0x1000, sound 0xDE) takes the next hop, a wall (mask 0xF00) zeroes f44. After the fifth:
  * group flag 1 when f6E <= 0, else 0x12 frames turning toward the player (func_80031BEC, limit 0x80), then group flags 9. */
@@ -436,8 +436,8 @@ void Stg_actor_hops_forward(StgRec *rec) {
             rec->f330 = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[(s16)rec->f32E * 16 + 0xB];
         } else {
             rec->f44 = 0x10;
-            grp->f3C = PS1_A(D_80114C58);
-            rec->f32C = D_80114C58[0];
+            grp->f3C = PS1_A(Subcity_forward_hop_steps);
+            rec->f32C = Subcity_forward_hop_steps[0];
         }
         if (rec->f6E <= 0) {
             grp->f00 &= 0xFFFB;
@@ -758,7 +758,7 @@ call_a0:
 }
 
 extern u32 Subcity_actor_with_children_handlers[];
-extern s16 D_80114CA0[];
+extern s16 Subcity_linked_child_forward_offsets[];
 extern StgPos Subcity_link_step_saved_position;
 extern StgPos32 Subcity_link_step_saved_fixed_position;
 void Stg_obj_links_update(ObjHdr *h);
@@ -768,11 +768,11 @@ void Memory_copy_words(s32 *src, s32 *dst, s32 count);
 /* The per-frame kind entry of the actor with children (kind table word st1d Subcity_pool_20_kind_0E_subhandlers): saves the motion block, runs its mode
  * handler (Subcity_actor_with_children_handlers[f08]; slot 0 Stg_init_actor_with_children), steps its animation and draws it (Actor_pose_build_yaw, func_8002C8CC).
  * With f00 mask 0x02 it queues func_800341BC on +0x188, runs Stg_obj_links_update on the linked record at +0x374 and moves the two
- * children at +0x378 and +0x37C to the points st1d D_80114CA0 turned by its heading. */
+ * children at +0x378 and +0x37C to the points st1d Subcity_linked_child_forward_offsets turned by its heading. */
 void Stg_actor_with_children_frame(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u8 *grp;
-    s16 i; /* the asm sign-extends the index (sll/sra 16) before it indexes D_80114CA0 and after the increment, before the `< 2` test */
+    s16 i; /* the asm sign-extends the index (sll/sra 16) before it indexes Subcity_linked_child_forward_offsets and after the increment, before the `< 2` test */
     u16 ang;
 
     rec->fAD = rec->fAC;
@@ -811,7 +811,7 @@ void Stg_actor_with_children_frame(ObjHdr *h) {
                     Subcity_link_step_saved_fixed_position = ((StgMove *)rec)->fix;
                     ang = rec->f56;
                     rec->f56 = (*(u16 *)(grp + 0x46) + ang) & 0xFFF; /* PS1-layout */
-                    func_8002FEA4((u8 *)rec, D_80114CA0[i], -0x8A0, 0);
+                    func_8002FEA4((u8 *)rec, Subcity_linked_child_forward_offsets[i], -0x8A0, 0);
                     *(u16 *)(PS1_P(u8, *(u32 *)(grp + 0x50 + i * 4)) + 0x1C) = rec->pos.x; /* PS1-layout */
                     *(u16 *)(PS1_P(u8, *(u32 *)(grp + 0x50 + i * 4)) + 0x1E) = rec->pos.y; /* PS1-layout */
                     *(u16 *)(PS1_P(u8, *(u32 *)(grp + 0x50 + i * 4)) + 0x20) = rec->pos.z; /* PS1-layout */
