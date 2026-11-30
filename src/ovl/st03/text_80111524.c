@@ -1043,13 +1043,13 @@ void Stg_hoverer_run(ObjHdr *obj) {
     }
 }
 
-extern u32 D_80117460[];
+extern u32 Stg_tile_cube_handlers[];
 
 /* Dispatch the tile cube by f08. The state table waits on the event flag
  * and switches between the flattened and restored tile shapes. */
 void Stg_dispatch_tile_cube_state(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80117460[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_tile_cube_handlers[obj->f08])(obj);
 }
 
 /* The record func_801272EC sets up (PS1-layout, offsets in the comments): +0x18 is a MATRIX whose rotation part is five words, +0x44 the PS1 address of a
@@ -1075,7 +1075,7 @@ u8 *Model_table_entry(u32, u32);
 /* Set-up: f00 |= 6, func_8002F9C4(rec, rec + 3), the matrix words are 0x1000, 0, 0x1000, 0, 0x1000, RotMatrixY(f0C << 10) on it, f40 = 0x808080, f08++,
  * f44 = PS1_A(Model_table_entry(f14, 0x10000)). Then a switch on f03 (0..3) stores eight constant words at offsets 0x0, 0x4, 0xC, 0x10, 0x18, 0x1C, 0x24, 0x28 of the
  * 12-byte table entry that f44 points to (not of the cube record itself): four constant sets, one per f03 value.
- * Slot 0 of the tile cube's seven-entry handler table D_80117460 (slots 1-4 wait, flatten, wait, restore; 5-6 no-ops). */
+ * Slot 0 of the tile cube's seven-entry handler table Stg_tile_cube_handlers (slots 1-4 wait, flatten, wait, restore; 5-6 no-ops). */
 void Stg_tile_cube_init(StgRec *rec) {
     St05Cube *o = (St05Cube *)rec;
 
@@ -1136,7 +1136,7 @@ void Stg_tile_cube_init(StgRec *rec) {
 
 s32 Map_cell_tile(s16 *);
 /* When Map_cell_tile(f38) equals Map_cell_tile(D_800B51C4) and Sce_flag_test(0x7B1) is non-zero: f0B = 0x18, f08++.
- * Slot 1 of the tile cube's handler table D_80117460: waits until the player stands on the cube's tile with event 0x7B1 set. */
+ * Slot 1 of the tile cube's handler table Stg_tile_cube_handlers: waits until the player stands on the cube's tile with event 0x7B1 set. */
 void Stg_tile_cube_wait_event_set(StgRec *rec) {
     s32 a = Map_cell_tile((s16 *)&rec->f38);
     s32 b = Map_cell_tile(D_800B51C4);
@@ -1151,7 +1151,7 @@ extern u8 D_8011747C[16];
 
 /* While f0B is non-zero: f0B--, the matrix at +0x18 is set to the identity words, the halfword at +0x20 = (f0B << 12) / 24, then RotMatrixY(f0C << 10) on it; for four
  * 12-byte entries of the table the word at +0x44 points to, bytes 1, 3, 5, 7 each get the next byte of D_8011747C (4 per entry) added. When f0B is 0: f08++.
- * Slot 2 of the tile cube's handler table D_80117460: flattens the cube over 24 frames (Y scale f0B/24) while shifting its colours. */
+ * Slot 2 of the tile cube's handler table Stg_tile_cube_handlers: flattens the cube over 24 frames (Y scale f0B/24) while shifting its colours. */
 void Stg_tile_cube_flatten(StgRec *rec) {
     s32 i;
     u8 *p;
@@ -1183,7 +1183,7 @@ void Stg_tile_cube_flatten(StgRec *rec) {
 }
 
 /* When Map_cell_tile(f38) equals Map_cell_tile(D_800B51C4) and Sce_flag_test(0x7B1) is zero: f0B = 0, f08++.
- * Slot 3 of the tile cube's handler table D_80117460: waits until the player stands on the cube's tile with event 0x7B1 clear. */
+ * Slot 3 of the tile cube's handler table Stg_tile_cube_handlers: waits until the player stands on the cube's tile with event 0x7B1 clear. */
 void Stg_tile_cube_wait_event_clear(StgRec *rec) {
     s32 tile;
 
@@ -1197,7 +1197,7 @@ void Stg_tile_cube_wait_event_clear(StgRec *rec) {
 /* While f0B is below 0x18: f0B++, the matrix at +0x18 is set to the identity words, the halfword at +0x20 = (f0B << 12) / 24, RotMatrixY(f0C << 10) on it; for four
  * 12-byte entries of the table the word at +0x44 points to, bytes 1, 3, 5, 7 each get the next byte of D_8011747C (4 per entry) subtracted (the reverse of
  * Stg_tile_cube_flatten). Otherwise f08 = 1.
- * Slot 4 of the tile cube's handler table D_80117460: raises the cube back over 24 frames (the reverse of Stg_tile_cube_flatten), then slot 1 again. */
+ * Slot 4 of the tile cube's handler table Stg_tile_cube_handlers: raises the cube back over 24 frames (the reverse of Stg_tile_cube_flatten), then slot 1 again. */
 void Stg_tile_cube_restore(StgRec *rec) {
     /* unused frame slot shared with the sibling functions Stg_tile_cube_flatten (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[4]; /* unused: the original's frame is 0x10 larger */
@@ -1233,22 +1233,22 @@ void Stg_tile_cube_restore(StgRec *rec) {
     }
 }
 
-/* Slot 5 of the tile cube table D_80117460 returns without updating the record. */
+/* Slot 5 of the tile cube table Stg_tile_cube_handlers returns without updating the record. */
 void Stg_idle_tile_cube_5(StgRec *rec) {}
 
-/* Slot 6 of the tile cube table D_80117460 returns without updating the record. */
+/* Slot 6 of the tile cube table Stg_tile_cube_handlers returns without updating the record. */
 void Stg_idle_tile_cube_6(StgRec *rec) {}
 
-extern u32 D_8011748C[];
+extern u32 St03_eighth_scale_pool_object_handlers[];
 
-/* Dispatch by f08 through D_8011748C.
+/* Dispatch by f08 through St03_eighth_scale_pool_object_handlers.
  * The first handler initializes an eighth-scale pool object. The second leaves the record idle. */
 void St03_dispatch_eighth_scale_pool_object_state(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_8011748C[obj->f08])(obj);
+    PS1_FN(StgFn, St03_eighth_scale_pool_object_handlers[obj->f08])(obj);
 }
 
-/* The first-state handler of the D_8011748C pool: mark the slot (f00 |= 6), register it with func_8002F9C4, set its matrix at 0x18 to the
+/* The first-state handler of the St03_eighth_scale_pool_object_handlers pool: mark the slot (f00 |= 6), register it with func_8002F9C4, set its matrix at 0x18 to the
  * identity word-wise (the original stores the eight words), scale it by 0x200 (half size) and turn it by f0C * 32 about Y, then the
  * colour word 0x808080 and cleared 0x48..0x4F; then state 1. */
 void St03_init_pool_object_eighth_scale(StgRec *rec) {
@@ -1278,16 +1278,16 @@ void St03_init_pool_object_eighth_scale(StgRec *rec) {
     rec->f08++;
 }
 
-/* Slot 1 of the eighth scale pool object table D_8011748C returns without updating the record. */
+/* Slot 1 of the eighth scale pool object table St03_eighth_scale_pool_object_handlers returns without updating the record. */
 void St03_idle_eighth_scale_pool_object_1(StgRec *rec) {}
 
-extern u32 D_8011C7FC[];
+extern u32 Stg_anim_handlers[];
 
 /* The animation record's per-frame step: its state table holds Stg_anim_start (0) and Stg_anim_update (1).
- * Runs the state handler of a stage record: calls the function that the table D_8011C7FC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table Stg_anim_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void Stg_anim_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_8011C7FC[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_anim_handlers[obj->f08])(obj);
 }
 
 extern u32 D_8011C6EC[];
@@ -1295,7 +1295,7 @@ extern u8 D_800AD168[]; /* main's image-word table */
 s32 Stg_anim_advance(StgAnim *a);
 void func_800319F4(u8 *);
 
-/* The first-state handler of the D_8011C7FC pool (the st00 Stg_anim_start_b pattern): point the slot at its script from D_8011C6EC,
+/* The first-state handler of the Stg_anim_handlers pool (the st00 Stg_anim_start_b pattern): point the slot at its script from D_8011C6EC,
  * set up the first frame, step it once with Stg_anim_advance, and func_800319F4 on a nonzero result; then state 1. */
 void Stg_anim_start(StgRec *rec) {
     StgAnim *a = (StgAnim *)rec;
@@ -1580,17 +1580,17 @@ ret_test:
     return Stage_choice_get_for_stage(6, 0x120) == 3;
 }
 
-extern u32 D_8011CA5C[];
+extern u32 St03_five_tile_animation_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011CA5C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St03_five_tile_animation_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St03_dispatch_five_tile_animation(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_8011CA5C[obj->f08])(obj);
+    PS1_FN(StgFn, St03_five_tile_animation_handlers[obj->f08])(obj);
 }
 
 extern u8 D_8011C915[], D_8011C94F[], D_8011C989[], D_8011C9C3[], D_8011C9FD[];
 
-/* Mode 0 of the five-tile animation (f08 table D_8011CA5C): resolves HED nodes 0x130000 (f1C) and 0x130200 (f20)
+/* Mode 0 of the five-tile animation (f08 table St03_five_tile_animation_handlers): resolves HED nodes 0x130000 (f1C) and 0x130200 (f20)
  * with func_8003AC24, releasing the record (func_800319F4) when either is missing; else clears the five frame
  * indices +0x0C..+0x10, seeds the tick counters +0x11..+0x15 from each strip's first entry and steps to mode 1. */
 void Stg_five_tile_anim_init(StgRec *rec) {
@@ -1631,7 +1631,7 @@ extern AnimStep D_8011C914[][29];
 extern u8 D_8011CA54[];
 extern u8 D_8011CA4C[];
 extern u8 D_8011CA38[][4];
-/* Mode 1 of the five-tile animation (f08 table D_8011CA5C): for each strip i of five, counts its ticks (+0x11 + i) down and
+/* Mode 1 of the five-tile animation (f08 table St03_five_tile_animation_handlers): for each strip i of five, counts its ticks (+0x11 + i) down and
  * at 0 takes the next (frame, ticks) entry (+0x0C + i; 0xFF loops). It then rewrites the four U bytes of the strip's UV row
  * in pair 2 of node f1C or f20 as the base U + frame * 64 (Stage_node_pair_read, Table_copy_row8, Table_set_row8). */
 void Stg_five_tile_anim_step(StgRec *rec) {
@@ -1665,12 +1665,12 @@ void Stg_five_tile_anim_step(StgRec *rec) {
     } while (strip_count < 5);
 }
 
-extern u32 D_8011CA64[];
+extern u32 St03_life_refill_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011CA64 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St03_life_refill_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St03_dispatch_life_refill(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_8011CA64[obj->f08])(obj);
+    PS1_FN(StgFn, St03_life_refill_handlers[obj->f08])(obj);
 }
 
 /* f08 = 1. */
@@ -1679,7 +1679,7 @@ void Stg_set_mode_1(StgRec *rec) {
     rec->f08 = 1;
 }
 
-/* Mode 1 of the life-refill event (f08 table D_8011CA64): waits for scene flag 0x60C, then mode 2 from step 0. */
+/* Mode 1 of the life-refill event (f08 table St03_life_refill_handlers): waits for scene flag 0x60C, then mode 2 from step 0. */
 void Stg_life_refill_wait_flag(StgRec *rec) {
     if (Sce_flag_test(0x60CU) != 0) {
         rec->f08 = 2;
@@ -1690,7 +1690,7 @@ void Stg_life_refill_wait_flag(StgRec *rec) {
 extern s32 D_8008CE04;
 extern s32 D_8008CE3C;
 
-/* Mode 2 of the life-refill event (f08 table D_8011CA64): takes the player into a scripted state (kind 3), plays its animations
+/* Mode 2 of the life-refill event (f08 table St03_life_refill_handlers): takes the player into a scripted state (kind 3), plays its animations
  * 0x30, 0x36 and 0x35 around two messages (func_8005382C, sound 0x13F) and refills its life to the maximum fB0
  * (Player_change_life); when the text ends hands the player back, returns to mode 1 and clears scene flag 0x60C. */
 void Stg_life_refill_run(StgRec *rec) {
