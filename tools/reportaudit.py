@@ -416,8 +416,18 @@ def edited_functions(tree, base, tip):
             except ValueError:
                 return {}
             code, lit, _ = decompile.scan_source(text)
+            lit = formlint.blank_directives(lit)[0]
             result = {}
-            for name in set(re.findall(r"\b([A-Za-z_]\w*)\s*\(", lit)) - {"if", "for", "while", "switch"}:
+            # Only declaration-shaped headers: a macro/call followed by a
+            # control block is not another definition of that macro's name.
+            headers, depth, previous = [], 0, 0
+            for m in re.finditer(r"\b([A-Za-z_]\w*)\s*\(", lit):
+                between = lit[previous:m.start()]
+                depth += between.count("{") - between.count("}")
+                previous = m.start()
+                if depth == 0:
+                    headers.append(m[1])
+            for name in set(headers) - {"if", "for", "while", "switch"}:
                 try:
                     span = formlint.find_definition(lit, name)
                 except formlint.LintError as error:

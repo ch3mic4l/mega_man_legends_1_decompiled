@@ -226,6 +226,15 @@ def test_audit_per_commit_includes_assembler_build_inputs(tree, path):
     tip = audit_commit(tree, path, "synthetic\n", "[tools] build input")
     assert ra.per_commit(tree, base, tip, [], "make check before every commit")
 
+
+def test_audit_item_rows_does_not_treat_control_macro_calls_as_definitions(tree):
+    base = git(tree, "rev-parse", "HEAD")
+    source = "#define FL_BIT(x) (1 << (x))\nint Named(int x) {\n    if (FL_BIT(x)) { x++; }\n    if (FL_BIT(x)) { x++; }\n    return x;\n}\n"
+    tip = audit_commit(tree, "src/main/a.c", source, "[sym] data reader")
+    found = ra.item_rows(tree, base, tip, "one obligation row per edited function", audit_rows("| Edited bodies | checks | PASS |"))
+    assert any("main:Named" in message for _, _, message in found)
+    assert not any("could not" in message or "FL_BIT" in message for _, _, message in found)
+
 BRIEF = """# Task m7-x
 **Time box:** 4 h. Keep going.
 Checks: `make check`, `make pc-check`, `git diff --check`, `.venv/bin/python tools/routelint.py --range BASE HEAD` (no finding left), `tools/branchclash.py` (CONFLICT -> revert).
