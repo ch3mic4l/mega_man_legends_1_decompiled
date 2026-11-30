@@ -235,12 +235,12 @@ extern u32 Stg_award_a_subtype_handlers[];
 void Stg_award_a_update(StgRec *arg0);
 void Pool_defer_classE0_free(u8 *);
 void Stg_award_a_end(StgRec *arg0);
-extern u32 D_80111C9C[];
+extern u32 Stg_award_a_mode_handlers[];
 void Stg_award_a_state_run(StgRec *arg0);
-extern u32 D_80111CC4[];
+extern u32 Stg_award_b_handlers[];
 void Stg_award_b_update(ObjHdr *h);
 void Stg_award_b_end(StgRec *arg0);
-extern u32 D_80111D14[];
+extern u32 St04_held_player_message_music_handlers[];
 void St04_dispatch_held_player_message_music(ObjHdr *arg0);
 void Stg_set_mode_1(StgRec *arg0);
 extern u8 D_800987B5;
@@ -340,12 +340,12 @@ void St04_step_held_player_message_music(StgRec *obj) {
     }
 }
 
-extern u32 D_80111D20[];
+extern u32 St04_child_scene_message_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80111D20 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St04_child_scene_message_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St04_dispatch_child_scene_messages(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80111D20[obj->f08])(obj);
+    PS1_FN(StgFn, St04_child_scene_message_handlers[obj->f08])(obj);
 }
 
 u8 *Scene_spawn_record(u8 *arg0);

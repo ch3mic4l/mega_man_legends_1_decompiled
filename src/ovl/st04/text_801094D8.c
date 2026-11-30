@@ -236,7 +236,7 @@ extern u32 Stg_award_a_subtype_handlers[];
 void Stg_award_a_update(StgRec *arg0);
 void Pool_defer_classE0_free(u8 *);
 void Stg_award_a_end(StgRec *arg0);
-extern u32 D_80111C9C[];
+extern u32 Stg_award_a_mode_handlers[];
 void Stg_award_a_state_run(StgRec *arg0);
 extern s16 D_80111CB4[8];
 
@@ -461,9 +461,9 @@ void Stg_award_a_burst_spawn(StgRec *obj) {
     } while ((u32) (spawn_index & 0xFF) < 3U);
 }
 
-extern u32 D_80111CC4[];
+extern u32 Stg_award_b_handlers[];
 
-/* func_80051B68(rec, 7, 0, 0); calls D_80111CC4[f08]; copies 8 bytes from +0x38 with y -= 0x2D; func_800341BC(tmp, 0x32, 0, 0x8000, f01, rec + 0x48, 0x04000000, 0, 0x80); clears the word at +0x48. */
+/* func_80051B68(rec, 7, 0, 0); calls Stg_award_b_handlers[f08]; copies 8 bytes from +0x38 with y -= 0x2D; func_800341BC(tmp, 0x32, 0, 0x8000, f01, rec + 0x48, 0x04000000, 0, 0x80); clears the word at +0x48. */
 void Stg_award_b_update(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     union {
@@ -472,7 +472,7 @@ void Stg_award_b_update(ObjHdr *h) {
     } tmp;
 
     func_80051B68((u8 *)obj, 7, 0, 0);
-    PS1_FN(StgFn, D_80111CC4[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_award_b_handlers[obj->f08])(obj);
     tmp.b = *(Bytes8 *)((u8 *)obj + 0x38); /* PS1-layout: the position at 0x38 and the 2 bytes after it */
     tmp.p.y -= 0x2D;
     /* PS1-layout: record views use the explicit byte offsets below. */
@@ -619,12 +619,12 @@ s32 Stg_award_b_ready(StgRec *obj) {
     return 0;
 }
 
-extern u32 D_80111D14[];
+extern u32 St04_held_player_message_music_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80111D14 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St04_held_player_message_music_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St04_dispatch_held_player_message_music(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80111D14[obj->f08])(obj);
+    PS1_FN(StgFn, St04_held_player_message_music_handlers[obj->f08])(obj);
 }
 
 /* f08 = 1. */
