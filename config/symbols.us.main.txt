@@ -1388,3 +1388,5 @@ Map_tile_queue_count = 0x8009886C;
 Map_tile_queue = 0x800BBE50;
 Math_cos_table = 0x800BAEB0;
 Frame_skip_draw_otag = 0x80098810;
+Scene_mode = 0x800C4C49;
+Scene_script_second_selector_frames = 0x800C4C64;
