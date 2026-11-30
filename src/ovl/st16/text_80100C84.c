@@ -13,7 +13,7 @@ extern s32 D_800989FC;
 void Stg_clear_entry_word(void);
 extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
-extern u32 Stg_area_handler_rows[];
+extern u32 St16_area_handler_rows[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
 void Scene_start_transition(s32 arg0);
