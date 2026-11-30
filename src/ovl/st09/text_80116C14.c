@@ -321,12 +321,12 @@ void Stg_sprite_fx_fade_spread(StgRec *r) {
     r->f09--;
 }
 
-extern u32 D_8011E3AC[];
+extern u32 Stg_block_pair_handlers[];
 
-/* Dispatch by f08 through D_8011E3AC.
+/* Dispatch by f08 through Stg_block_pair_handlers.
  * The first two handlers initialize and advance the block pair cycle. */
 void Stg_dispatch_block_pair_cycle(StgRec *obj) {
-    PS1_FN(StgFn, D_8011E3AC[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_block_pair_handlers[obj->f08])(obj);
 }
 
 void func_800319F4(u8 *arg0);
@@ -385,10 +385,10 @@ void Stg_block_pair_cycle_step(StgRec *r) {
     } while (i < 2);
 }
 
-/* Slot 2 of the block pair table D_8011E3AC returns without updating the record. */
+/* Slot 2 of the block pair table Stg_block_pair_handlers returns without updating the record. */
 void Stg_idle_block_pair_2(StgRec *r) {}
 
-/* Slot 3 of the block pair table D_8011E3AC returns without updating the record. */
+/* Slot 3 of the block pair table Stg_block_pair_handlers returns without updating the record. */
 void Stg_idle_block_pair_3(StgRec *r) {}
 
 extern u32 D_8011E3BC[];

@@ -159,7 +159,7 @@ void St09_defer_record_10C_free_6BB8(StgRec *arg0);
 extern u32 D_8011E398[];
 void St09_dispatch_sprite_fx(ObjHdr *arg0);
 void Stg_sprite_fx_fade_shrink(StgRec *arg0);
-extern u32 D_8011E3AC[];
+extern u32 Stg_block_pair_handlers[];
 void Stg_dispatch_block_pair_cycle(StgRec *arg0);
 void Stg_idle_block_pair_2(StgRec *arg0);
 void Stg_idle_block_pair_3(StgRec *arg0);
