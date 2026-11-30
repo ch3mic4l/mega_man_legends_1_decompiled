@@ -282,7 +282,7 @@ def test_a_history_entry_with_no_reviewer_file_is_a_load_error(tmp_path):
 
 def test_the_real_list_parses_and_names_only_the_ruled_findings():
     entries = lint_accepted.parse(LIST.read_text())
-    assert len(entries) == 28
+    assert len(entries) == 29
     assert sorted(e["function"] for e in entries if e["tool"] == "devicelint") == ["Stg_anim_palette16_step"] + ["Stg_chase_player_timed"] * 3
     palette = next(e for e in entries if e["id"] == "d5-st00-palette16-frame-r1")
     assert palette["file"] == "src/ovl/st00/text_80118B1C.c" and palette["rule"] == "D5 unused-local"
@@ -336,7 +336,18 @@ def test_the_real_list_parses_and_names_only_the_ruled_findings():
         assert lint_accepted.cited(e["text"]) <= {c[:12] for c in commits}, e["id"]
         assert e["ruling"] == ("user 2026-11-27 (mainq1 Q1 (a)): spelling-only change for the scalar D_80098934 D1 amendment;"
                                " no general rule"), e["id"]
-    assert len(hist) + len(pitch) + len(fam) + len(disp) == len([e for e in entries if e["tool"] == "fakematch"])
+    # Effect_scale_step_fade: braces-only change after its promotion, codegen unchanged (orchestrator 2026-11-30 04:1x, m7-fnlmain8 review P2 #2)
+    esf = [e for e in entries if e["tool"] == "fakematch" and e["function"] == "Effect_scale_step_fade"]
+    assert [e["id"] for e in esf] == ["fm-main-esf-braces"]
+    for e in esf:
+        commits = e["commits"].split()
+        assert e["rule"] == "fakematch history" and e["file"] == "src/main/game_80047318.c", e["id"]
+        assert commits[0].startswith("7ad838c10a4c") and "690f4fa5b91df125d690da29e3a58ce3a5dae222" in commits, e["id"]
+        assert all(len(c) == 40 for c in commits), e["id"]
+        assert lint_accepted.cited(e["text"]) <= {c[:12] for c in commits}, e["id"]
+        assert e["review"] == "/home/chris/MML1/.team/m7-fnlmain8-r1-review.md", e["id"]
+        assert e["ruling"].startswith("orchestrator 2026-11-30 04:1x (") and "m7-fnlmain8 review P2 #2" in e["ruling"], e["id"]
+    assert len(hist) + len(pitch) + len(fam) + len(disp) + len(esf) == len([e for e in entries if e["tool"] == "fakematch"])
     # the timed-pair key re-keyed after the [sym] callee rename fa44f5d8f0 (identifier only; orchestrator 2026-11-25 12:40, m7-stgapply72fix r1)
     timed = [e for e in fam if e["function"] == "St17_timed_paired_script_actor_update"]
     assert sorted(e["id"] for e in timed) == ["fm-st17-timedpair-body", "fm-st17-timedpair-rename"]
