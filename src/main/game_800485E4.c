@@ -43,13 +43,13 @@ typedef struct {
 } Vec3i;
 
 typedef void TransFn(u8 *rec);
-extern u32 D_8008A778[]; /* per transition kind (byte +4 of the record): PS1 code address of its handler */
+extern u32 Scene_door_phase_handlers[]; /* per door phase (byte +4 of the record): PS1 code address of its handler (Scene_door_phase0..2) */
 
 /* Dispatches the current phase of the door transition. The scene
  * transition loop passes D_800C4C48, and its phase byte selects the
- * handler in D_8008A778. */
+ * handler in Scene_door_phase_handlers. */
 void Scene_door_dispatch(u8 *scene) {
-    PS1_FN(TransFn, D_8008A778[scene[4]])(scene);  /* PS1-layout: the phase byte +4 */
+    PS1_FN(TransFn, Scene_door_phase_handlers[scene[4]])(scene);  /* PS1-layout: the phase byte +4 */
 }
 
 /* The request record at D_800C3558 (0x1A bytes; the spawn record of game_800155A4.c reads the same bytes). */
@@ -5278,11 +5278,11 @@ s32 Moji_cmd_93_sub(MojiSlot *slot) {
     return 0;
 }
 
-extern u32 D_8008AB08[]; /* the step-by-n draw handlers (Moji_draw_skip3 ...), indexed by the sub-opcode kept at +0x7C */
+extern u32 Moji_sub_93_draw_handlers[]; /* the step-by-n draw handlers (Moji_draw_skip3 ...), indexed by the sub-opcode kept at +0x7C */
 
-/* A MojiDrawFn: calls the handler D_8008AB08 holds for the sub-opcode Moji_cmd_93_sub kept in +0x7C. */
+/* A MojiDrawFn: calls the handler Moji_sub_93_draw_handlers holds for the sub-opcode Moji_cmd_93_sub kept in +0x7C. */
 void Moji_draw_93_sub(MojiSlot *slot) {
-    PS1_FN(MojiDrawFn, D_8008AB08[slot->endIdx])(slot);
+    PS1_FN(MojiDrawFn, Moji_sub_93_draw_handlers[slot->endIdx])(slot);
 }
 
 /* A MojiCmdFn: sets flag bits 0x08000000 and steps the parse position by 1. */
