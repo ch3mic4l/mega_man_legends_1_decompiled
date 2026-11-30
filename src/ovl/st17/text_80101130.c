@@ -25,13 +25,13 @@ void func_80031988(u8 *arg0);
 void St17_finish_entry_setup_idle(void);
 extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
-extern u32 D_8011AEA4[];
+extern u32 Stg_area_handler_rows[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
 void St17_step_air_battle_area_00_idle(StgRec *arg0);
 void St17_step_air_battle_area_01_idle(StgRec *arg0);
 void St17_step_air_battle_area_02_idle(StgRec *arg0);
-extern u32 D_8011AEE4[];
+extern u32 St17_axis_motion_phases[];
 void St17_dispatch_axis_motion_phase(ObjHdr *arg0);
 void func_8002FEA4(u8 *, s32, s32, s32);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
@@ -129,14 +129,14 @@ void St17_step_actor_negative_x(ObjHdr *header) {
     }
 }
 
-extern u32 D_8011AEF0[];
+extern u32 St17_flyby_actor_phases[];
 
 /* Runs the flyby movement phase, saves the transform and updates the actor model. */
 void St17_step_flyby_actor(ObjHdr *header) {
     StgRec *actor = (StgRec *)header;
     StgMove *motion = (StgMove *)actor;
 
-    PS1_FN(StgFn, D_8011AEF0[actor->f09])(actor);
+    PS1_FN(StgFn, St17_flyby_actor_phases[actor->f09])(actor);
     motion->pos2 = motion->pos;
     motion->fix2 = motion->fix;
     motion->rot2 = motion->rot;
@@ -446,11 +446,11 @@ void Stg_set_f89_low6(StgRec89 *obj, s32 value) {
     obj->f89 = value & 0x3F;
 }
 
-extern u32 D_8011AF14[];
-/* Calls D_8011AF14[f03](rec, rec + 0x88). */
+extern u32 St17_spark_group_kinds[];
+/* Calls St17_spark_group_kinds[f03](rec, rec + 0x88). */
 void Stg_spark_class_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
-    PS1_FN(StgFn2, D_8011AF14[obj->f03])(obj, (s32 *)((u8 *)obj + 0x88) /* PS1-layout: the row block past f88 */);
+    PS1_FN(StgFn2, St17_spark_group_kinds[obj->f03])(obj, (s32 *)((u8 *)obj + 0x88) /* PS1-layout: the row block past f88 */);
 }
 
 extern u16 D_800C1B6E;

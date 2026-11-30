@@ -25,18 +25,18 @@ void func_80031988(u8 *arg0);
 void St17_finish_entry_setup_idle(void);
 extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
-extern u32 D_8011AEA4[];
+extern u32 Stg_area_handler_rows[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
 void St17_step_air_battle_area_00_idle(StgRec *arg0);
 void St17_step_air_battle_area_01_idle(StgRec *arg0);
 void St17_step_air_battle_area_02_idle(StgRec *arg0);
-extern u32 D_8011AEE4[];
+extern u32 St17_axis_motion_phases[];
 void St17_dispatch_axis_motion_phase(ObjHdr *arg0);
 void Stg_set_f89_low6(StgRec89 *arg0, s32 arg1);
-extern u32 D_8011AF14[];
+extern u32 St17_spark_group_kinds[];
 void Stg_spark_class_run(ObjHdr *arg0);
-extern u32 D_8011B028[];
+extern u32 St17_timed_model_animation_phases[];
 void St17_dispatch_timed_model_animation_phase(ObjHdr *arg0);
 /* The object a swaying part watches (PS1-layout: the byte at 0x09 is its phase, the signed byte at 0x0E a request; only the fields seen). */
 typedef struct {
@@ -274,7 +274,7 @@ typedef struct {
 } StgSwingRec;
 PS1_LAYOUT(StgSwingRec, 0x20);
 
-/* Tick a part in D_8011B044 row 1: advance its radius, angle and axial Z.
+/* Tick a part in St17_air_battle_part_states row 1: advance its radius, angle and axial Z.
  * Derive X/Y with sine and cosine, apply timed resets and update visibility.
  * Play sound 0x150 at the distance threshold; negative Y is up. */
 void St17_step_part_spiral(StgRec *obj, s32 *sub_words) {
@@ -929,11 +929,11 @@ void St17_run_part_velocity_script_1(StgRec *obj, s32 *sub_words) {
     obj->f0B++;
 }
 
-extern u32 D_8011B0A8[];
+extern u32 St17_effect_parent_phases[];
 
 /* Runs the parent state handler, then steps the model animation once f0C is set. */
 void St17_step_type_1A_effect_parent(ObjHdr *header) {
-    PS1_FN(StgFn, D_8011B0A8[((StgRec *)header)->f09])((StgRec *)header);
+    PS1_FN(StgFn, St17_effect_parent_phases[((StgRec *)header)->f09])((StgRec *)header);
     if (((StgRec *)header)->f0C != 0) {
         func_80032488(header);
     }
@@ -1051,11 +1051,11 @@ void St17_defer_record_48_free_532C(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
 
-extern u32 D_8011B0AC[];
+extern u32 St17_particle_states[];
 
-/* Calls the handler D_8011B0AC[f08] with obj. */
+/* Calls the handler St17_particle_states[f08] with obj. */
 void St17_dispatch_particle(StgRec *obj) {
-    PS1_FN(StgFn, D_8011B0AC[obj->f08])(obj);
+    PS1_FN(StgFn, St17_particle_states[obj->f08])(obj);
 }
 
 /* Increments f0B; when it becomes 8, takes a record p from func_80031618() and, when non-NULL: p[0]
@@ -1104,7 +1104,7 @@ void Stg_particle_emitter_step(StgRec *obj) {
     }
 }
 
-/* An object-loop handler (D_8011AAD8[0], slot 0x64): main calls it through ObjCall; the slot is viewed as a StgRec. */
+/* An object-loop handler (Stg_effect_kind_handlers[0], slot 0x64): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void Stg_particle_emitter_run(ObjHdr *h) {
     if (((StgRec *)h)->f03 == 1) {
         St17_dispatch_particle((StgRec *)h);
