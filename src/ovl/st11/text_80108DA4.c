@@ -138,7 +138,7 @@ extern u32 D_8010A478[];
 void Stg_sprite_drop_run(ObjHdr *arg0);
 void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
 void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
-extern u32 D_8010E138[];
+extern u32 Stg_sprite_fx_handlers[];
 void St11_dispatch_sprite_fx(ObjHdr *arg0);
 void Stg_sprite_fx_fade_shrink(StgRec *arg0);
 extern u32 Stg_tile_cube_handlers[];
