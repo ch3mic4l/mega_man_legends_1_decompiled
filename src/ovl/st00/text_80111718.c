@@ -38,7 +38,7 @@ void St00_init_object_unit_scale(StgRec *);
 extern u16 D_8011CDA8[];
 extern u32 D_8011CDC0[], D_8011CDC4[];
 extern u8 D_8011CDCC[], D_8011CDCD[], D_8011CDCE[], D_8011CDCF[];
-extern u32 St00_spin_matrix_state_handlers[], D_8011CD60[], D_8011CD68[], D_8011CD94[], D_8011CD9C[], D_8011C2E0[], D_8011C2A8[], St00_published_scene_actor_mode_handlers[], D_8011C47C[];
+extern u32 St00_spin_matrix_state_handlers[], St00_pulse_fx_child_handlers[], St00_pulse_fx_source_handlers[], Stg_jittered_sprite_child_handlers[], Stg_jittered_sprite_source_handlers[], D_8011C2E0[], D_8011C2A8[], St00_published_scene_actor_mode_handlers[], D_8011C47C[];
 extern volatile u32 D_80122468; /* a stored address (u32 slot) */
 extern u16 D_8012246C;
 extern volatile u32 D_80122460; /* stored address (u32 slot) */
@@ -3336,12 +3336,12 @@ u8 *Stg_particle_emitter_spawn_warmed(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 fla
 }
 
 /* An effect pool slot's handler (D_8011A604[2], slot 0x64: main calls it through ObjCall): run the handler the byte at +3 selects from
- * D_8011CD68 (byte +0xD is 0) or the one the byte at +8 selects from D_8011CD60 (StgFxFn, on the slot viewed as a StgFx). */
+ * St00_pulse_fx_source_handlers (byte +0xD is 0) or the one the byte at +8 selects from St00_pulse_fx_child_handlers (StgFxFn, on the slot viewed as a StgFx). */
 void StgFx_dispatch_source_or_child_a(ObjHdr *h) {
     if ((s8)((StgFx *)h)->f0D == 0) {
-        PS1_FN(StgFxFn, D_8011CD68[((StgFx *)h)->f3])((StgFx *)h);
+        PS1_FN(StgFxFn, St00_pulse_fx_source_handlers[((StgFx *)h)->f3])((StgFx *)h);
     } else {
-        PS1_FN(StgFxFn, D_8011CD60[((StgFx *)h)->f08])((StgFx *)h);
+        PS1_FN(StgFxFn, St00_pulse_fx_child_handlers[((StgFx *)h)->f08])((StgFx *)h);
     }
 }
 
@@ -3418,7 +3418,7 @@ void St00_emit_fx_every_eighth_call_then_free(StgFx *emitter) {
     }
 }
 
-/* Entry 2 of D_8011CD68 leaves the record unchanged.
+/* Entry 2 of St00_pulse_fx_source_handlers leaves the record unchanged.
  * The dispatcher can keep selecting this entry until its index changes. */
 void St00_idle_periodic_emitter_kind_2(StgFx *effect) {}
 
@@ -3454,16 +3454,16 @@ void St00_step_pulse_effect_piece(StgFx *effect) {
 }
 
 /* Calls func_80031988 with the record. */
-void St00_defer_record_48_free_72DC(StgFx *a) { /* D_8011CD60[1], called through StgFxFn */
+void St00_defer_record_48_free_72DC(StgFx *a) { /* St00_pulse_fx_child_handlers[1], called through StgFxFn */
     func_80031988((u8 *)a);
 }
 
-/* The effect dispatcher of another table pair: the handler D_8011CD9C[kind byte +3] (byte +0xD is 0) or D_8011CD94[byte +8]. */
+/* The effect dispatcher of another table pair: the handler Stg_jittered_sprite_source_handlers[kind byte +3] (byte +0xD is 0) or Stg_jittered_sprite_child_handlers[byte +8]. */
 void StgFx_dispatch_source_or_child_b(ObjHdr *h) {
     if ((s8)((StgFx *)h)->f0D == 0) {
-        PS1_FN(StgFxFn, D_8011CD9C[((StgFx *)h)->f3])(((StgFx *)h));
+        PS1_FN(StgFxFn, Stg_jittered_sprite_source_handlers[((StgFx *)h)->f3])(((StgFx *)h));
     } else {
-        PS1_FN(StgFxFn, D_8011CD94[((StgFx *)h)->f08])(((StgFx *)h));
+        PS1_FN(StgFxFn, Stg_jittered_sprite_child_handlers[((StgFx *)h)->f08])(((StgFx *)h));
     }
 }
 
@@ -3510,11 +3510,11 @@ void Stg_emit_jittered_sprites(StgFx *emitter) {
     emitter->f09++;
 }
 
-/* Entry 1 of D_8011CD9C leaves the record unchanged.
+/* Entry 1 of Stg_jittered_sprite_source_handlers leaves the record unchanged.
  * The dispatcher can keep selecting this entry until its index changes. */
 void St00_idle_jittered_sprite_emitter_kind_1(StgFx *effect) {}
 
-/* Entry 2 of D_8011CD9C leaves the record unchanged.
+/* Entry 2 of Stg_jittered_sprite_source_handlers leaves the record unchanged.
  * The dispatcher can keep selecting this entry until its index changes. */
 void St00_idle_jittered_sprite_emitter_kind_2(StgFx *effect) {}
 
@@ -3633,16 +3633,16 @@ void Stg_spawn_effect_rows(StgFx *source) {
     }
 }
 
-extern u32 D_8011CDE0[], D_8011CDE8[];
+extern u32 Stg_colour_pulse_child_handlers[], D_8011CDE8[];
 typedef void StgBytesFn(u8 *);
 /* Per-frame dispatcher of a short-lived effect record (StgFx, pool of func_80031618): while byte f0D is 0 it calls the handler D_8011CDE8[f3] with the record,
- * otherwise the handler D_8011CDE0[f08] (byte-argument type). Caller unknown (object table). Argument: the effect record. No return value. */
+ * otherwise the handler Stg_colour_pulse_child_handlers[f08] (byte-argument type). Caller unknown (object table). Argument: the effect record. No return value. */
 void StgFx_dispatch_source_or_child_d(ObjHdr *h) {
     /* the object table calls it with the slot header: viewed as the effect record at each use */
     if (*(s8 *)&((StgFx *)h)->f0D == 0) { /* lb: f0D is u8 here */
         PS1_FN(StgFxFn, D_8011CDE8[((StgFx *)h)->f3])((StgFx *)h);
     } else {
-        PS1_FN(StgBytesFn, D_8011CDE0[((StgFx *)h)->f08])((u8 *)h);
+        PS1_FN(StgBytesFn, Stg_colour_pulse_child_handlers[((StgFx *)h)->f08])((u8 *)h);
     }
 }
 
