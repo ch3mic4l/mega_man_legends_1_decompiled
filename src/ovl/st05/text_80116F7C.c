@@ -795,7 +795,7 @@ extern u32 St05_downtown_contact_actor_handlers[]; /* per-kind init handlers (PS
 /* FAKEMATCH(frame-pad): the unused pad[2] gives the original's 32 B frame (sp+16..23 unused); the cited frame siblings are in other files (refused 2026-11-04, 2026-11-07: same-file sibling only) */
 void St05_step_downtown_contact_actor(ObjHdr *header) {
     StgRec *actor = (StgRec *)header; /* called through D_8012D988 as an ObjHdr handler */
-    /* unused frame slot shared with the sibling functions Title_step_glyph_cues, func_80101330, Stg_leash_obj_hover (in this unit): the same 32 B frame, registers saved at sp+24/28, unused local area sp+16..23 */
+    /* unused frame slot shared with the sibling functions Title_step_glyph_cues, Title_init_object_tables, Stg_leash_obj_hover (in this unit): the same 32 B frame, registers saved at sp+24/28, unused local area sp+16..23 */
     s32 pad[2]; /* unused: the original's frame is 8 bytes larger than the C needs (0x20, not 0x18) */
 
     actor->f15E = 0x4210;

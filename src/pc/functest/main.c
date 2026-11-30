@@ -1531,7 +1531,7 @@ static const struct {
     {"st1e_Stg_anim_palette_step", functest_st1e_Stg_anim_palette_step},
     {"st0b_Stg_turn_z_variant_update", functest_st0b_Stg_turn_z_variant_update},
     {"st0c_Stg_turn_z_variant_update", functest_st0c_Stg_turn_z_variant_update},
-    {"st05_func_80101330", functest_st05_func_80101330},
+    {"st05_Title_init_object_tables", functest_st05_Title_init_object_tables},
     {"st05_St05_step_downtown_contact_actor", functest_st05_St05_step_downtown_contact_actor},
     {"st1a_Stg_boss_step_release_linked_object", functest_st1a_Stg_boss_step_release_linked_object},
     {"st10_Stg_homing_shot_init", functest_st10_Stg_homing_shot_init},

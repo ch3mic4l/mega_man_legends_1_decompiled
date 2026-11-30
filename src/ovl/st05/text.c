@@ -358,9 +358,10 @@ extern u32 D_800BC7F0;
 void func_8001E6C0(s32, s32, s32);
 
 /* Sets a title object up: picks its text table (D_800BC7F0) and handler table (fA4) by scene flag 0x641, records the two objects
- * D_80138088/D_8013808C in f24/f28, clears f0B, f0C..f0F and sets the state to 1 (the original clears the state before it sets it). */
+ * D_80138088/D_8013808C in f24/f28, clears f0B, f0C..f0F and sets the state to 1 (the original clears the state before it sets it).
+ * Runs once, from step 0 of St05_finish_title_player_handoff. */
 /* FAKEMATCH(frame-pad): the unused pad[2] gives the original's 32 B frame (sp+16..23 unused); the frame-sibling citation (Title_step_glyph_cues here, the others in other files) was not accepted as establishing the gap (m7-stgsingle32; refused 2026-11-04, 2026-11-07: same-file sibling only) */
-void func_80101330(StgRec *obj) {
+void Title_init_object_tables(StgRec *obj) {
     /* unused frame slot shared with the sibling functions Title_step_glyph_cues, Stg_leash_obj_hover, func_801178EC (in this unit): the same 32 B frame, registers saved at sp+24/28, unused local area sp+16..23 */
     s32 pad[2]; /* unused: the original's frame is 8 bytes larger than the C needs */
 
@@ -398,7 +399,7 @@ void func_80030150(s32 *, s16 *);
 extern s16 D_800B5206[];
 extern s16 D_800AD146;
 extern u8 D_80098788;
-void func_80101330(StgRec *);
+void Title_init_object_tables(StgRec *);
 void Sound_request_mix_fade(u8);
 void func_80053AA4(s32);
 s32 Camera_move_end_scene_restore(void);
@@ -415,7 +416,7 @@ void St05_finish_title_player_handoff(StgRec *rec) {
     D_80137DA0 = PS1_A(D_800B51B0);
     switch (rec->f04) {
     case 0:
-        func_80101330(rec);
+        Title_init_object_tables(rec);
         rec->f04++;
         break;
     case 1:
