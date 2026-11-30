@@ -3091,6 +3091,7 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
         audit_lines = [diagnostic_cut(x) if not in_fence(i) else "" for i, x in enumerate(lines, 1)]
         try:
             out += reportaudit.per_commit(tree, rbase, rtip, audit_lines, brief)
+            out += reportaudit.pre_rename(tree, rbase, rtip, audit_lines, brief)
         except (ValueError, subprocess.TimeoutExpired) as error:
             out.append(("H1", g_line, f"commit evidence could not be checked: {error}"))
         found, unchecked = range_merges(tree, rbase, rtip, g_line, brief, infos)

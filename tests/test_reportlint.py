@@ -51,6 +51,33 @@ def test_audit_per_commit_does_not_accept_failed_exit(tree):
     tip = audit_commit(tree, "Makefile", "all:\n", "[tools] build")
     assert ra.per_commit(tree, base, tip, [f"make check {tip}: exit 2"], "make check per commit")
 
+
+@pytest.mark.parametrize("command", ["fakematch", "namepreflight"])
+def test_audit_pre_rename_rejects_final_tree_and_substitutes(tree, command):
+    base = git(tree, "rev-parse", "HEAD")
+    tip = audit_commit(tree, "src/main/a.c", "int Renamed(void) { return 0; }\n", "[sym] rename")
+    brief = f"Check before you rename: tools/{command}.py on the function range."
+    assert ra.pre_rename(tree, base, tip, [f"{command} at {tip}: 0 findings", "empty bodies; skipped checks"], brief)
+
+
+@pytest.mark.parametrize("command", ["fakematch", "namepreflight"])
+def test_audit_pre_rename_accepts_parent_and_earlier_ancestor(tree, command):
+    base = git(tree, "rev-parse", "HEAD")
+    first = audit_commit(tree, "src/main/a.c", "int Renamed(void) { return 0; }\n", "[sym] rename")
+    tip = audit_commit(tree, "src/main/b.c", "int Next(void) { return 0; }\n", "[sym] rename next")
+    brief = f"Pre-rename checks: tools/{command}.py before a rename."
+    assert not ra.pre_rename(tree, base, tip, [f"{command} at {base}: 0 findings"], brief)
+    assert ra.pre_rename(tree, base, tip, [f"{command} at {first}: 0 findings"], brief)
+
+
+def test_audit_pre_rename_rejects_sibling(tree):
+    base = git(tree, "rev-parse", "HEAD")
+    git(tree, "checkout", "-qb", "sibling")
+    sibling = audit_commit(tree, "other.txt", "other\n", "other")
+    git(tree, "checkout", "--detach", base)
+    tip = audit_commit(tree, "src/main/a.c", "int Renamed(void) { return 0; }\n", "[sym] rename")
+    assert ra.pre_rename(tree, base, tip, [f"fakematch at {sibling}: 0 findings"], "Pre-rename checks: fakematch")
+
 BRIEF = """# Task m7-x
 **Time box:** 4 h. Keep going.
 Checks: `make check`, `make pc-check`, `git diff --check`, `.venv/bin/python tools/routelint.py --range BASE HEAD` (no finding left), `tools/branchclash.py` (CONFLICT -> revert).

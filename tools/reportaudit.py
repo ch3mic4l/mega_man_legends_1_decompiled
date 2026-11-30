@@ -69,3 +69,24 @@ def per_commit(tree, base, tip, lines, brief, runs=()):
                         "validate that exact tree and cite its SHA and exit-0/byte-identical result; a later combined tree does not count"))
     return out
 
+
+def pre_rename(tree, base, tip, lines, brief):
+    """[H2] A required pre-rename check must name an ancestor of each [sym]."""
+    match = re.search(r"(?:check before you rename|pre[- ]rename checks?).*?(?=\n\s*\n|\n- \*\*|\Z)", brief or "", re.I | re.S)
+    if not match:
+        return []
+    block = match[0]
+    commands = [name for name in ("fakematch", "namepreflight") if name in block
+                and not re.search(rf"{name}[^)]*where it fits", block)]
+    out = []
+    for command in commands:
+        refs = evidence_revisions(tree, lines, command)
+        for rev, subject in commits(tree, base, tip):
+            if not subject.startswith("[sym]"):
+                continue
+            if any(ref != rev and subprocess.run(["git", "merge-base", "--is-ancestor", ref, rev],
+                                                  cwd=tree, capture_output=True).returncode == 0 for ref in refs):
+                continue
+            out.append(("H2", 1, f"rename commit {rev} lacks pre-rename `{command}` command/result at a strict ancestor; "
+                        "cite its parent (or earlier ancestor) and actual result, not a final range run or substitute assessment"))
+    return out
