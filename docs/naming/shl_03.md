@@ -14,3 +14,9 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `shl_03 D_800D8E24` | `Shl03_collision_extents` | data | Behaviour (m7-solsw92 r1): The initializer copies the selected byte to +0x98, and collision registration uses that value for both extents. |
 | `shl_03 D_800D8E2C` | `Shl03_impact_variants` | data | Behaviour (proposed; m7-solsw92 r1): The impact helper writes the player-selected byte from this table to effect f0D. The name is proposed because its substitution selects lint that requires a body edit. |
 | `shl_03 func_800D8CF4`, `shl_06 func_800D8CC0` | `Shl_spawn_trail_effect` | func | Behaviour (m7-solsw92 r1): This function allocates a kind-1, variant-0x83 trail effect at the source position. The 104-byte exact family contains only the shl_03 and shl_06 copies, and Shl03_update_shot is the only direct C caller. |
+
+### m7-namepass12 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `shl_03 0x800D8E2C` | `Shl03_impact_variants` (was `D_800D8E2C`) | data | `Shl03_spawn_impact` at `src/ovl/shl_03/text.c:191`. The selected player level indexes the variant written to the spawned impact effect. |

@@ -143,14 +143,14 @@ void St0a_cue_free_scene_actors_spawn_three(StgRec *arg0);
 void St0a_step_scene_player_mode_30_cue(StgRec *arg0);
 void St0a_cue_message_28_then_player_mode_81(StgRec *arg0);
 typedef void StgU8Fn(u8 *);
-extern u32 D_801158F4[];
+extern u32 St0a_hopper_handlers[];
 void Stg_run_state_clear_f35C(ObjHdr *arg0);
 void Stg_actor_shadow_release(u8 *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void St0a_set_woods_actor_anim_9_move_on_scene_5(StgRec *arg0, u8 *arg1, s16 *arg2);
 extern u32 D_80115948[];
-/* The state handlers of D_80115948 and D_80115960 take the record, a byte block (the handlers' owner_bytes[7]) and a halfword counter
+/* The state handlers of D_80115948 and St0a_woods_partner_mode_handlers take the record, a byte block (the handlers' owner_bytes[7]) and a halfword counter
  * array (the handlers' *counters and counters[1]), which their dispatchers pass on. */
 typedef void StgFn3(StgRec *, u8 *, s16 *);
 void St0a_step_woods_scene_actor_mode(StgRec *arg0, u8 *arg1, s16 *arg2);
@@ -163,16 +163,16 @@ typedef struct {
 STATIC_ASSERT(sizeof(StgRecF110) == 0x111, stgrecf110_size);
 void St0a_step_woods_actor_timed_pause(StgRec *arg0, u8 *arg1, s16 *arg2);
 void St0a_step_woods_actor_backstep_handoff(StgRec *arg0, u8 *arg1, s16 *arg2);
-extern u32 D_80115960[];
+extern u32 St0a_woods_partner_mode_handlers[];
 void St0a_step_woods_partner_mode(StgRec *arg0, u8 *arg1, s16 *arg2);
 extern u32 D_80115970[];
 void St0a_servbot_obj_call(ObjHdr *arg0);
 void St0a_defer_record_3C0_free_43B8(u8 *arg0);
 void Stg_advance_from_state_0_clear_fAC(StgRec *arg0);
-extern u32 D_80115EF0[];
+extern u32 St0a_near_actor_handlers[];
 void Stg_near_actor_run(ObjHdr *arg0);
 void Stg_near_actor_release(StgRec *arg0);
-extern u32 D_80115F20[];
+extern u32 St0a_idle_state_handlers[];
 void Stg_idle_run(StgRec *arg0);
 extern u8 D_80115F30[][16];
 s32 Stg_near_stand_anim(s32);
@@ -181,7 +181,7 @@ s32 Stg_near_action_anim(s32);
 void Stg_idle_wait(StgRec *arg0);
 void Stg_idle_action_end(StgRec *arg0);
 void Stg_idle_anim_wait(StgRec *arg0);
-extern u32 D_80115F70[];
+extern u32 St0a_near_mode1_state_handlers[];
 void Stg_near_mode1_run(StgRec *arg0);
 void Stg_near_mode1_begin(StgRec *arg0);
 extern u8 D_80115FDC[][16];
@@ -216,7 +216,7 @@ void Stg_wander_wait(StgRec *arg0);
 void Stg_wander_circle(StgRec *arg0);
 void Stg_wander_turn(StgRec *arg0);
 void Stg_wander_turn_away(StgRec *arg0);
-extern u32 D_801160D4[];
+extern u32 St0a_near_mode4_step_handlers[];
 void Stg_near_mode4_run(StgRec *arg0);
 void func_80063BC8(s32, s32, s32, s32);
 void Stg_near_mode4_face_begin(StgRec *arg0);
@@ -225,12 +225,12 @@ void Stg_near_mode4_face_track(StgRec *arg0);
 void Stg_near_mode4_face_anim_wait(StgRec *arg0);
 u8 Stg_near_face_skip_turn_back(StgRec *);
 void Stg_near_mode4_face_end(StgRec *arg0);
-extern u32 D_801160E4[];
+extern u32 St0a_near_mode5_step_handlers[];
 void Stg_near_mode5_run(StgRec *arg0);
 void Stg_near_mode5_face_begin(StgRec *arg0);
 void Stg_near_mode5_face_track(StgRec *arg0);
 void Stg_near_mode5_face_end(StgRec *arg0);
-extern u32 D_801160F0[];
+extern u32 St0a_near_mode6_step_handlers[];
 void Stg_near_mode6_run(StgRec *arg0);
 void Stg_near_mode6_begin(StgRec *arg0);
 void Stg_near_mode6_behind_wait(StgRec *arg0);
@@ -244,7 +244,7 @@ void Stg_near_mode7_face_track(StgRec *arg0);
 void Stg_near_mode7_play_wait(StgRec *arg0);
 extern u8 D_800B51BA;
 void Stg_near_mode7_face_end(StgRec *arg0);
-extern u32 D_8011611C[];
+extern u32 St0a_near_mode8_step_handlers[];
 void Stg_near_mode8_run(StgRec *arg0);
 void Stg_near_mode8_face_begin(StgRec *arg0);
 void Stg_near_mode8_face_track(StgRec *arg0);
@@ -412,7 +412,7 @@ void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 s32 Stg_talk_npc_wait_select(StgRec *);
 
 /* Per-frame update, state in f08. 0: Stg_talk_npc_setup (record), advance. 1: when Stg_talk_npc_wait_select (record) is nonzero, advance. 2: the signed delta from func_80031BEC (pos, player pos, f56, f64) is added to f56 (& 0xFFF); when the delta's low 16 bits are 0 and func_8003A13C () is 0: func_80053A08 (0, 0x2A), func_800322A8 (record, 8, 0), f09 = 0, advance. 3: when mask 0x08000000 of D_80098A58 is clear: Camera_move_end_scene_restore (), advance. 4: when func_8003A13C () is 0: mask 0x40 cleared in the player's fBD, mask 2 set in the player's f00, f08 = 1. Every frame ends with func_80051B68 (record, 1, -1, 0).
- * Slot 1 of the two-entry actor handler table D_80116128. */
+ * Slot 1 of the two-entry actor handler table St0a_actor_slot_handlers. */
 void Stg_talk_npc_step(StgRec *r) {
     PL_WORK *pl;
     s32 delta;
@@ -607,18 +607,18 @@ void Stg_step_tilt_and_vertical_speed(StgRec *r) {
     Actor_pose_build_yxz((u8 *)r);
 }
 
-extern u32 D_80116130[];
+extern u32 St0a_npc_rise_away_handlers[];
 /* Per-frame entry of the rise-away NPC: copies pos, fix and rot to pos2, fix2 and rot2, then runs state f08 of its
- * table D_80116130 (slot 0 Stg_npc_rise_away_init, slot 1 Stg_npc_rise_away_step). */
+ * table St0a_npc_rise_away_handlers (slot 0 Stg_npc_rise_away_init, slot 1 Stg_npc_rise_away_step). */
 void Stg_npc_rise_away_run(StgRec *rec) {
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
-    PS1_FN(StgFn, D_80116130[rec->f08])(rec);
+    PS1_FN(StgFn, St0a_npc_rise_away_handlers[rec->f08])(rec);
 }
 
 /* Stg_talk_npc_setup (record); func_800322A8 (record, 3, rand () & 3); Stg_set_slot01_flags (record, 1); Stg_set_slot2_flag (record, 0); f46 = -0x10, f74 = 1; pos.y -= 0x50 and f20 = pos.y << 16; f08 advances; func_8001A050 (0x109, pos).
- * Slot 0 of the rise-away actor's two-entry state table D_80116130 (slot 1 Stg_npc_rise_away_step): starts it 0x50 up and rising, with the take-off sound 0x109 of the roaming NPC's mode 4. */
+ * Slot 0 of the rise-away actor's two-entry state table St0a_npc_rise_away_handlers (slot 1 Stg_npc_rise_away_step): starts it 0x50 up and rising, with the take-off sound 0x109 of the roaming NPC's mode 4. */
 void Stg_npc_rise_away_init(StgRec *r) {
     u16 new_y;
     u8 next; /* codegen: a byte copy of f08 + 1 (addiu, then sb); an s32 or u32 local changes 8 lines */
@@ -639,7 +639,7 @@ void Stg_npc_rise_away_init(StgRec *r) {
 
 s32 func_80048E6C(u8 *arg0);
 /* When pos.y (unsigned) is below func_80048E6C (record) - 0x7D0, func_80031824 (record). f46 -= 0x10. When Stg_npc_move_or_free (record, &lim_copy) returns 0 (low byte): func_80032488 (record).
- * Slot 1 of the rise-away actor's two-entry state table D_80116130 (slot 0 Stg_npc_rise_away_init): speeds the rise up by 0x10 a frame and frees the record 0x7D0 above the ground. */
+ * Slot 1 of the rise-away actor's two-entry state table St0a_npc_rise_away_handlers (slot 0 Stg_npc_rise_away_init): speeds the rise up by 0x10 a frame and frees the record 0x7D0 above the ground. */
 void Stg_npc_rise_away_step(StgRec *r) {
     u32 lim_copy;
     u32 lim;

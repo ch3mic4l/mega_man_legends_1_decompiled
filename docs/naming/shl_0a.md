@@ -22,3 +22,9 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | --- | --- | --- | --- |
 | `shl_0a func_800D8804`, `shl_0b func_800D8804` | `Stg_dispatch_and_queue_contact` | func | Behaviour (m7-shlname1 r1, family name of m7-solsw92's proposal): runs the state handler selected by f08, then `func_80051BAC` queues the record and clears f7C; the same family as shl_02/03/06/08. The main and stage copies keep their address names (other lanes). |
 | `shl_0a D_800D8F50`, `shl_0b D_800D8F88`, `shl_0c D_800D90EC`, `shl_0d D_800D92B4` | `Shl0a_state_handlers`, `Shl0b_state_handlers`, `Shl0c_state_handlers`, `Shl0d_state_handlers` | data | Behaviour (m7-shlname1 r1): the overlay's dispatcher indexes this table by f08 and calls the entry, as `Shl02_state_handlers` ... `Shl08_state_handlers`. |
+
+### m7-namepass12 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `shl_0a 0x800D8F40` | `Shl0a_shell_frame_uv` (was `D_800D8F40`) | data | `Shl_update_ballistic_shell` at `src/ovl/shl_0a/text.c:167`. The low three frame-counter bits select a pair copied to display_pos.u and display_pos.v. |

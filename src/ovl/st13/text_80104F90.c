@@ -60,7 +60,7 @@ extern s32 D_8011729C;
 void St13_start_entry_script_and_clear_scene_flags(TitleCtl *);
 s32 Stg_flag_1FF_set(TitleCtl *);
 void Sce_flag_clear(u32 arg0);
-extern u32 D_80117500[];
+extern u32 St13_actor_chaser_handlers[];
 void St13_dispatch_actor_chaser(ObjHdr *arg0);
 void Stg_actor_idle_until_hit(StgRec *);
 void Stg_actor_anim_then_return_to_chase(StgRec *);
@@ -76,14 +76,14 @@ extern u32 D_80117534[];
 void Stg_dispatch_state(StgRec *arg0);
 void Stg_actor_return_to_chase(u8 *arg0);
 void St13_defer_class40_free_1D1C(StgRec *arg0);
-extern u32 D_80117540[];
+extern u32 St13_spark_emitter_handlers[];
 void St13_dispatch_spark_emitter(ObjHdr *arg0);
 void Stg_throwable_set_break_fx(StgRec *arg0, StgFx *arg1);
 void Stg_fill_position_effect_19(StgRec *arg0, StgFx *arg1);
-extern u32 D_80117590[];
+extern u32 St13_enemy_shot_handlers[];
 void St13_dispatch_enemy_shot(ObjHdr *arg0);
 void Stg_enemy_shot_release(StgRec *arg0);
-extern u32 D_801175AC[];
+extern u32 St13_leaper_handlers[];
 void St13_dispatch_leaper(ObjHdr *arg0);
 void Stg_leaper_tilt_forward(StgRec *);
 void Stg_leaper_walk_step(StgRec *);
@@ -95,14 +95,14 @@ void Stg_leaper_leap_air(StgRec *);
 void Stg_leaper_leap_rebound_fall(StgRec *);
 void Stg_dispatch_zero_or_other_state_f(StgRec *arg0);
 void St13_defer_record_10C_free_45F8(StgRec *arg0);
-extern u32 D_80117630[];
+extern u32 St13_sprite_fx_handlers[];
 void St13_dispatch_sprite_fx(ObjHdr *arg0);
 void Stg_sprite_fx_fade_shrink(StgRec *arg0);
 extern u32 D_80117660[];
 void Stg_dispatch_subtype(ObjHdr *arg0);
-extern u32 D_80117664[];
+extern u32 St13_wandering_spark_handlers[];
 void St13_dispatch_wandering_spark(StgFx *arg0);
-extern u32 D_80117670[];
+extern u32 St13_watch_handlers[];
 void St13_dispatch_watch(ObjHdr *arg0);
 void Stg_watch_update(StgRec *);
 extern s8 D_800C1B61[];
@@ -115,7 +115,7 @@ extern u8 D_80118C9D;
  * D_8011767C[Game_stage[0]] indexed by D_800C1B61[0], the word at +0x18 = 0, the pair D_80118C9C =
  * -1 and D_80118C9D = 0xFF. Then by Game_stage[0] (0, 9, 14, 19, 20, 26, 29) calls Sce_flag_clear
  * with a different code each, sets f08 = 1 and calls Stg_watch_update(record).
- * Slot 0 of the watch record's state table D_80117670 (indexed by f08; slot 1 Stg_watch_update). */
+ * Slot 0 of the watch record's state table St13_watch_handlers (indexed by f08; slot 1 Stg_watch_update). */
 void Stg_watch_init(StgRec *rec) {
     u32 first;
 
@@ -371,7 +371,7 @@ u8 *Pool_take_classE0_object(void);
  * Pool_take_class20_actor/80031498/80031518/80031734 and, if it returns non-NULL, fills the new object from
  * the entry and appends (code, index) to the D_80118C9C pair list. After the loop writes the pair
  * terminator (-1, 0xFF), bytes +0x1C and +0x1D from the header's h2 and h0, and f08 = 1.
- * Slot 2 of the watch record's state table D_80117670 (indexed by f08; slot 1 Stg_watch_update). */
+ * Slot 2 of the watch record's state table St13_watch_handlers (indexed by f08; slot 1 Stg_watch_update). */
 void Stg_watch_spawn_list(StgRec *rec) {
     /* PS1-layout: the word +0x18 and the bytes 0x1C and 0x1D of the record */
     s32 i = 0;
@@ -470,12 +470,12 @@ void Stg_dispatch_subtype_b(ObjHdr *h) {
     PS1_FN(StgFxFn, D_80117720[fx->f3])(fx);
 }
 
-extern u32 D_80117740[];
+extern u32 St13_entry_object_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80117740 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St13_entry_object_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St13_dispatch_entry_object(StgFx *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80117740[obj->f08])(obj);
+    PS1_FN(StgFn, St13_entry_object_handlers[obj->f08])(obj);
 }
 
 s32 func_80042238(u8 *);
@@ -960,12 +960,12 @@ void Stg_entry_object_wait_text_start_carry(StgRec *rec) {
     }
 }
 
-extern u32 D_80117764[];
+extern u32 St13_burst_object_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80117764 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St13_burst_object_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St13_dispatch_burst_object(StgFx *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80117764[obj->f08])(obj);
+    PS1_FN(StgFn, St13_burst_object_handlers[obj->f08])(obj);
 }
 
 /* Sets the words at +0x18..+0x34 to 0x1000/0 (identity scale), the halfwords at
@@ -1100,12 +1100,11 @@ void St13_call_stale_tail_at_square_offsets(StgRec *rec) {
     func_8001A050(0x114, &rec->f38);
 }
 
-extern u32 D_80117764[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80117764 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St13_burst_object_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St13_dispatch_burst_object_b(StgFx *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80117764[obj->f08])(obj);
+    PS1_FN(StgFn, St13_burst_object_handlers[obj->f08])(obj);
 }
 
 /* Subtype 3 of D_80117720, the table Stg_dispatch_subtype_b calls by an object's subtype byte f3 (the same eight
@@ -2286,13 +2285,13 @@ void Stg_spawn_pass(void) {
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", Stg_spawn_pass);
 #endif
 
-extern u32 D_80118208[];
+extern u32 St13_near_actor_handlers[];
 
 /* The per-frame step of the record whose state table starts Stg_near_actor_init: runs the handler by f08.
- * Runs the state handler of a stage record: calls the function that the table D_80118208 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St13_near_actor_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void Stg_near_actor_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80118208[obj->f08])(obj);
+    PS1_FN(StgFn, St13_near_actor_handlers[obj->f08])(obj);
 }
 
 /* The block at 0x348 of the record as this initialiser keeps its address in a register (PS1-layout: offsets from 0x348 in the comments; StgRec's sub, f350, f352,
@@ -2430,12 +2429,12 @@ void Stg_near_actor_release(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-extern u32 D_80118238[];
+extern u32 St13_idle_state_handlers[];
 
 /* Mode 0 of a near actor (the mode table of Stg_near_actor_step): stands, waits and plays its kind's idle action.
- * Runs the state handler of a stage record: calls the function that the table D_80118238 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St13_idle_state_handlers holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 void Stg_idle_run(StgRec *obj) {
-    PS1_FN(StgFn, D_80118238[obj->state])(obj);
+    PS1_FN(StgFn, St13_idle_state_handlers[obj->state])(obj);
 }
 
 extern u8 D_80118248[][16];
@@ -2493,12 +2492,12 @@ void Stg_idle_anim_wait(StgRec *rec) {
     }
 }
 
-extern u32 D_80118288[];
+extern u32 St13_near_mode1_state_handlers[];
 
 /* Mode 1 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): one of the modes f0D & 7 can start an actor in (a walk along its path with turns and waits).
- * Runs the state handler of a stage record: calls the function that the table D_80118288 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St13_near_mode1_state_handlers holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 void Stg_near_mode1_run(StgRec *obj) {
-    PS1_FN(StgFn, D_80118288[obj->state])(obj);
+    PS1_FN(StgFn, St13_near_mode1_state_handlers[obj->state])(obj);
 }
 
 
@@ -2709,12 +2708,12 @@ void Stg_near_mode1_anim_wait(StgRec *rec) {
     }
 }
 
-extern u32 D_80118324[];
+extern u32 St13_near_mode2_state_handlers[];
 
 /* Mode 2 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): one of the modes f0D & 7 can start an actor in (a walk to and fro; the meaning of its tail flags is not read).
- * Runs the state handler of a stage record: calls the function that the table D_80118324 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St13_near_mode2_state_handlers holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 void Stg_near_mode2_run(StgRec *obj) {
-    PS1_FN(StgFn, D_80118324[obj->state])(obj);
+    PS1_FN(StgFn, St13_near_mode2_state_handlers[obj->state])(obj);
 }
 
 /* State 0 of near-actor mode 2 (the table of Stg_near_mode2_run): sets up the to-and-fro walk.
@@ -2909,12 +2908,12 @@ void Stg_near_mode2_blocked_wait(StgRec *rec) {
     }
 }
 
-extern u32 D_80118380[];
+extern u32 St13_wander_state_handlers[];
 
 /* Mode 3 of a near actor (the mode table of Stg_near_actor_step): wanders around its home position inside a box.
- * Runs the state handler of a stage record: calls the function that the table D_80118380 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St13_wander_state_handlers holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 void Stg_wander_run(StgRec *obj) {
-    PS1_FN(StgFn, D_80118380[obj->state])(obj);
+    PS1_FN(StgFn, St13_wander_state_handlers[obj->state])(obj);
 }
 
 /* State 0 of the wander mode: the walk speed and the home box size (f35C = f0E * 16, f35E = f0F * 16), then state 1 (Stg_wander_pick).
@@ -3136,12 +3135,12 @@ void Stg_wander_turn_away(StgRec *rec) {
     rec->state = 5;
 }
 
-extern u32 D_801183EC[];
+extern u32 St13_near_mode4_step_handlers[];
 
 /* Mode 4 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): its state table starts with a turn to face the player.
- * Runs the state handler of a stage record: calls the function that the table D_801183EC holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St13_near_mode4_step_handlers holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
 void Stg_near_mode4_run(StgRec *obj) {
-    PS1_FN(StgFn, D_801183EC[obj->sub.cnt])(obj);
+    PS1_FN(StgFn, St13_near_mode4_step_handlers[obj->sub.cnt])(obj);
 }
 
 void func_80063BC8(s32, s32, s32, s32);
@@ -3275,12 +3274,12 @@ void Stg_near_mode4_face_end(StgRec *obj) {
     }
 }
 
-extern u32 D_801183FC[];
+extern u32 St13_near_mode5_step_handlers[];
 
 /* Mode 5 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): its state table starts with a turn to face the player.
- * Runs the state handler of a stage record: calls the function that the table D_801183FC holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St13_near_mode5_step_handlers holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
 void Stg_near_mode5_run(StgRec *obj) {
-    PS1_FN(StgFn, D_801183FC[obj->sub.cnt])(obj);
+    PS1_FN(StgFn, St13_near_mode5_step_handlers[obj->sub.cnt])(obj);
 }
 
 /*
@@ -3356,12 +3355,12 @@ void Stg_near_mode5_face_end(StgRec *obj) {
     }
 }
 
-extern u32 D_80118408[];
+extern u32 St13_near_mode6_step_handlers[];
 
 /* Mode 6 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): the mode Stg_near_selected_mode_set picks for kind 0x34 when the player selects the actor.
- * Runs the state handler of a stage record: calls the function that the table D_80118408 holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St13_near_mode6_step_handlers holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
 void Stg_near_mode6_run(StgRec *obj) {
-    PS1_FN(StgFn, D_80118408[obj->sub.cnt])(obj);
+    PS1_FN(StgFn, St13_near_mode6_step_handlers[obj->sub.cnt])(obj);
 }
 
 /* State 0 of near-actor mode 6 (kind 0x34 when selected): a player in front gets the face-the-player states 1..3 (message f0C), else states 4..5 (f0C + 1).
@@ -3433,12 +3432,12 @@ void Stg_near_mode6_behind_end(StgRec *rec) {
     }
 }
 
-extern u32 D_80118420[];
+extern u32 St13_near_mode7_step_handlers[];
 
 /* Mode 7 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): the mode Stg_near_selected_mode_set picks for kind 0x11 when the player selects the actor.
- * Runs the state handler of a stage record: calls the function that the table D_80118420 holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St13_near_mode7_step_handlers holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
 void Stg_near_mode7_run(StgRec *obj) {
-    PS1_FN(StgFn, D_80118420[obj->sub.cnt])(obj);
+    PS1_FN(StgFn, St13_near_mode7_step_handlers[obj->sub.cnt])(obj);
 }
 
 extern u8 D_800B51B9;
@@ -3543,12 +3542,12 @@ void Stg_near_mode7_face_end(StgRec *rec) {
     rec->f56 = (rec->f56 + (s16)delta) & 0xFFF;
 }
 
-extern u32 D_80118434[];
+extern u32 St13_near_mode8_step_handlers[];
 
 /* Mode 8 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): the mode Stg_near_selected_mode_set picks for kind 0x49 when the player selects the actor.
- * Runs the state handler of a stage record: calls the function that the table D_80118434 holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St13_near_mode8_step_handlers holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
 void Stg_near_mode8_run(StgRec *obj) {
-    PS1_FN(StgFn, D_80118434[obj->sub.cnt])(obj);
+    PS1_FN(StgFn, St13_near_mode8_step_handlers[obj->sub.cnt])(obj);
 }
 
 /* State 0 of near-actor mode 8 (kind 0x49 when selected): animation 8, saves heading and animation, starts the turn to face the player (request f0C).
@@ -3711,9 +3710,9 @@ u8 Stg_player_in_front_box(StgRec *obj, s32 ahead, s32 margin) {
     return 0;
 }
 
-extern u32 D_80118440[];
+extern u32 St13_actor_slot_handlers[];
 
-/* Copies pos, fix and rot to pos2, fix2 and rot2, calls the handler D_80118440[f03](r), then when
+/* Copies pos, fix and rot to pos2, fix2 and rot2, calls the handler St13_actor_slot_handlers[f03](r), then when
  * mask 0x02 of f00 is set calls func_8002C8CC(r, 0xC, 0x200, 0).
  * Entry of the kind table D_80116060: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
 void Stg_actor_slot_run(ObjHdr *h) {
@@ -3723,7 +3722,7 @@ void Stg_actor_slot_run(ObjHdr *h) {
     m->pos2 = m->pos;
     m->fix2 = m->fix;
     m->rot2 = m->rot;
-    PS1_FN(StgFn, D_80118440[rec->f03])(rec);
+    PS1_FN(StgFn, St13_actor_slot_handlers[rec->f03])(rec);
     if (rec->f00 & 2) {
         func_8002C8CC((u8 *)rec, 0xC, 0x200, 0);
     }
@@ -3915,15 +3914,15 @@ void Stg_interactive_object_state(StgRec *obj) {
 }
 
 s32 func_8003648C(void *, u8 *);
-extern u32 D_80118448[];
+extern u32 St13_interactive_object_handlers[];
 
-/* Per-frame step of a stage object of this overlay (an entry of the object table, run for the kinds that use the mode table D_80118448):
+/* Per-frame step of a stage object of this overlay (an entry of the object table, run for the kinds that use the mode table St13_interactive_object_handlers):
  * remembers the animation number (fAC into fAD), sets the colour halfword f15E to 0x4210, and for a nonzero mode asks func_8003648C
  * about the chase record at +0x328 and sets or clears bit 0 of the flag halfword at +0x308 from its answer. Then it runs the mode
- * handler D_80118448[mode] (mode = byte +8). Mode 0 queues a hit test of the object (func_80051B68); any other mode appends the near-object record at
+ * handler St13_interactive_object_handlers[mode] (mode = byte +8). Mode 0 queues a hit test of the object (func_80051B68); any other mode appends the near-object record at
  * +0x310 (func_800341BC, from the halfword +0x31E, the byte +1, the word at +0x30C and the address of the word at +0x320). If the animation number did
  * not change, the animation is ticked (func_80032488). The word at +0x320 is cleared last. `ext` is the group at +0x308.
- * Slot 1 of the interactive object's two-entry table D_80118440 (its slot 0 is this overlay's own handler, not st00's Stg_interactive_object_state): its per-frame run through the five-entry f08 table. */
+ * Slot 1 of the interactive object's two-entry table St13_actor_slot_handlers (its slot 0 is this overlay's own handler, not st00's Stg_interactive_object_state): its per-frame run through the five-entry f08 table. */
 void Stg_interactive_object_run(StgRec *obj) {
     u8 *ext;
 
@@ -3937,7 +3936,7 @@ void Stg_interactive_object_run(StgRec *obj) {
             obj->f308 = obj->f308 & 0xFFFE;
         }
     }
-    PS1_FN(StgFn, D_80118448[obj->f08])(obj);
+    PS1_FN(StgFn, St13_interactive_object_handlers[obj->f08])(obj);
     if (obj->f08 == 0) {
         func_80051B68((u8 *)obj, 1, -1, 0x01000000);
     } else {
@@ -3957,7 +3956,7 @@ extern u32 D_8008CE74;
  * state = 0x2D and the word at +0x30C to 0x048C0002. */
 /* Runs the record state step, including player checks, sound and control-field updates.
  * The object kind is unidentified, so its offset name stays.
- * Slot 0 of the interactive object's f08 table D_80118448: waits to be the player's selection, then shows text slot 4. */
+ * Slot 0 of the interactive object's f08 table St13_interactive_object_handlers: waits to be the player's selection, then shows text slot 4. */
 void Stg_interactive_object_talk(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgArea308 *group = (StgArea308 *)((u8 *)rec + 0x308); /* PS1-layout; D7 R1 (2026-11-11): addiu a0,s0,0x308 before the switch; case 5 has no intervening call. */
@@ -4007,7 +4006,7 @@ void Stg_interactive_object_talk(StgRec *rec) {
 void Stg_interactive_object_take_damage(StgRec *);
 /* Switch on f09: 0 sets f09 = 1 and falls into 1, which decrements the byte at +0x0A (state) and,
  * when it reaches 0, sets f08 = 3 and f09 = 0. Always ends with Stg_interactive_object_take_damage(r).
- * Slot 1 of the interactive object's f08 table D_80118448: ticks its countdown and steps on when it runs out; damage through Stg_interactive_object_take_damage. */
+ * Slot 1 of the interactive object's f08 table St13_interactive_object_handlers: ticks its countdown and steps on when it runs out; damage through Stg_interactive_object_take_damage. */
 void Stg_interactive_object_countdown(StgRec *rec) {
     u8 step = rec->f09;
     /* matching form: u8 `left` (as u32 or s32: 5 differing lines, 112 -> 108 B) */
@@ -4034,7 +4033,7 @@ s32 Stg_interactive_object_spawn_ahead(StgRec *);
  * state = 4 and f09++ when Stg_interactive_object_spawn_ahead(r) returns nonzero; 2, 4 and 6 decrement state and do
  * f09++ when it reaches 0; 7 sets f08 = 1, f09 = 0, state = 0x1E. Always ends with
  * Stg_interactive_object_take_damage(r).
- * Slot 3 of the interactive object's five-entry f08 table D_80118448 (slot 0 Stg_interactive_object_talk, slot 1 Stg_interactive_object_countdown): once group flag 1 of +0x308 is set it tries a spawn (Stg_interactive_object_spawn_ahead) on each update until one succeeds (a failed allocation is retried on a later update); each success starts a four-update countdown in state before the next attempt, and after the third spawn's countdown it goes back to slot 1 with state 0x1E. */
+ * Slot 3 of the interactive object's five-entry f08 table St13_interactive_object_handlers (slot 0 Stg_interactive_object_talk, slot 1 Stg_interactive_object_countdown): once group flag 1 of +0x308 is set it tries a spawn (Stg_interactive_object_spawn_ahead) on each update until one succeeds (a failed allocation is retried on a later update); each success starts a four-update countdown in state before the next attempt, and after the third spawn's countdown it goes back to slot 1 with state 0x1E. */
 void Stg_interactive_object_spawn_three(StgRec *rec) {
     u32 left;
     u16 *flags = (u16 *)((u8 *)rec + 0x308); /* PS1-layout */
@@ -4076,7 +4075,7 @@ void Stage_pickup_drop_first(void *, void *);
 
 /* When func_80031618() returns a record: kind = 5, f2 = 0x80, f3 = 0, f38 = the StgPos at +0x310
  * of r, then Stage_pickup_drop_first(r, &pos) and func_80031824(r).
- * Slot 4 of the interactive object's f08 table D_80118448; Stg_interactive_object_take_damage selects it when f6E <= 0 after a hit. */
+ * Slot 4 of the interactive object's f08 table St13_interactive_object_handlers; Stg_interactive_object_take_damage selects it when f6E <= 0 after a hit. */
 void Stg_interactive_object_destroy(StgRec *rec) {
     StgFx *fx = (StgFx *)func_80031618();
 
@@ -6477,15 +6476,15 @@ s8 Stg_ground_obj_take_push_hit(StgRec *rec) {
     return result;
 }
 
-extern u32 D_80118590[];
+extern u32 St13_walker_handlers[];
 
-/* Per-frame step of a stage object of this overlay (mode table D_80118590): copies the position, fixed-point position and rotation to their
- * "previous" slots, remembers the animation number (fAC into fAD), runs the mode handler D_80118590[mode] (byte +8), then ticks the animation
+/* Per-frame step of a stage object of this overlay (mode table St13_walker_handlers): copies the position, fixed-point position and rotation to their
+ * "previous" slots, remembers the animation number (fAC into fAD), runs the mode handler St13_walker_handlers[mode] (byte +8), then ticks the animation
  * (func_80032488) once the byte +0xB is nonzero (the first frame only sets it to 1). With bit 1 of the flag byte set it queues a record for
  * the draw pass (func_8002C8CC, 0x30, 0x200); except in mode 7 it queues a hit test (func_80051B68); in mode 1 it copies the position to +0x35C and lowers
  * the second halfword of that copy (+0x35E) by 0x1E. The word at +0x354 is cleared last. `ext` is the group at +0x348. The object is not known, so the function
  * keeps its address name.
- * The walker's per-frame wrapper (the one entry of its kind table): runs its eight-entry state table D_80118590 (slot 0 Stg_walker_init, slot 1 Stg_walker_step, slot 4 Stg_intro_step). */
+ * The walker's per-frame wrapper (the one entry of its kind table): runs its eight-entry state table St13_walker_handlers (slot 0 Stg_walker_init, slot 1 Stg_walker_step, slot 4 Stg_intro_step). */
 void Stg_walker_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h; /* table handler type */
     u8 *ext;
@@ -6494,7 +6493,7 @@ void Stg_walker_run(ObjHdr *h) {
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     obj->fAD = obj->fAC;
-    PS1_FN(StgFn, D_80118590[obj->f08])(obj);
+    PS1_FN(StgFn, St13_walker_handlers[obj->f08])(obj);
     ext = (u8 *)obj + 0x348; /* PS1-layout */
     if (obj->f0B != 0) {
         func_80032488(obj);
@@ -6525,7 +6524,7 @@ extern u16 D_801185C8[];
  * 0x7FFFFFFF. Then by f03: 1 gives func_800322A8(r, 3, 0) and f08 = 3; 2 gives func_800322A8(r, 2,
  * 0), f08 = 7 and mask 0x02 cleared in f00; any other value gives func_800322A8(r, 1, 0) and f08 =
  * 1.
- * Slot 0 of the walking object's two-entry handler table D_80118590. */
+ * Slot 0 of the walking object's two-entry handler table St13_walker_handlers. */
 void Stg_walker_init(StgRec *rec) {
     u32 col;
     s32 y;

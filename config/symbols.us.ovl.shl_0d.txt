@@ -8,3 +8,4 @@ Shl_initialize_segmented_beam = 0x800D8840; // type:func
 Shl_update_beam_transform = 0x800D8AB8; // type:func
 Shl_update_segmented_beam = 0x800D8988; // type:func
 Shl_append_beam_segments = 0x800D8D08; // type:func
+Shl0d_beam_probe_vector = 0x800D92A8;

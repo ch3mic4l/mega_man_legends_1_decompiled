@@ -48,10 +48,10 @@ void St11_spawn_list_9B9C_once(StgRec *arg0);
 void St11_spawn_list_9BA4_once(StgRec *arg0);
 void St11_spawn_list_9BAC_once(StgRec *arg0);
 void St11_defer_record_3C0_free_0A50(u8 *arg0);
-extern u32 D_8010A1BC[];
+extern u32 St11_near_actor_handlers[];
 void Stg_near_actor_run(ObjHdr *arg0);
 void Stg_near_actor_release(StgRec *arg0);
-extern u32 D_8010A1EC[];
+extern u32 St11_idle_state_handlers[];
 void Stg_idle_run(StgRec *arg0);
 extern u8 D_8010A1FC[][16];
 s32 Stg_near_stand_anim(s32);
@@ -60,7 +60,7 @@ s32 Stg_near_action_anim(s32);
 void Stg_idle_wait(StgRec *arg0);
 void Stg_idle_action_end(StgRec *arg0);
 void Stg_idle_anim_wait(StgRec *arg0);
-extern u32 D_8010A23C[];
+extern u32 St11_near_mode1_state_handlers[];
 void Stg_near_mode1_run(StgRec *arg0);
 void Stg_near_mode1_begin(StgRec *arg0);
 extern u8 D_8010A2A8[][16];
@@ -79,7 +79,7 @@ void Stg_near_mode1_action_wait(StgRec *arg0);
 void Stg_near_mode1_turn_home(StgRec *arg0);
 void Stg_near_mode1_blocked_wait(StgRec *arg0);
 void Stg_near_mode1_anim_wait(StgRec *arg0);
-extern u32 D_8010A2D8[];
+extern u32 St11_near_mode2_state_handlers[];
 void Stg_near_mode2_run(StgRec *arg0);
 void Stg_near_mode2_begin(StgRec *arg0);
 extern u8 D_8010A304[][16];
@@ -88,14 +88,14 @@ void Stg_near_mode2_pick(StgRec *arg0);
 void Stg_near_mode2_wait(StgRec *arg0);
 void Stg_near_mode2_turn_around(StgRec *arg0);
 void Stg_near_mode2_blocked_wait(StgRec *arg0);
-extern u32 D_8010A334[];
+extern u32 St11_wander_state_handlers[];
 void Stg_wander_run(StgRec *arg0);
 void Stg_wander_init(StgRec *arg0);
 void Stg_wander_wait(StgRec *arg0);
 void Stg_wander_circle(StgRec *arg0);
 void Stg_wander_turn(StgRec *arg0);
 void Stg_wander_turn_away(StgRec *arg0);
-extern u32 D_8010A3A0[];
+extern u32 St11_near_mode4_step_handlers[];
 void Stg_near_mode4_run(StgRec *arg0);
 void func_80063BC8(s32, s32, s32, s32);
 void Stg_near_mode4_face_begin(StgRec *arg0);
@@ -105,17 +105,17 @@ void Stg_near_mode4_face_track(StgRec *arg0);
 void Stg_near_mode4_face_anim_wait(StgRec *arg0);
 u8 Stg_near_face_skip_turn_back(StgRec *);
 void Stg_near_mode4_face_end(StgRec *arg0);
-extern u32 D_8010A3B0[];
+extern u32 St11_near_mode5_step_handlers[];
 void Stg_near_mode5_run(StgRec *arg0);
 void Stg_near_mode5_face_begin(StgRec *arg0);
 void Stg_near_mode5_face_track(StgRec *arg0);
 void Stg_near_mode5_face_end(StgRec *arg0);
-extern u32 D_8010A3BC[];
+extern u32 St11_near_mode6_step_handlers[];
 void Stg_near_mode6_run(StgRec *arg0);
 void Stg_near_mode6_begin(StgRec *arg0);
 void Stg_near_mode6_behind_wait(StgRec *arg0);
 void Stg_near_mode6_behind_end(StgRec *arg0);
-extern u32 D_8010A3D4[];
+extern u32 St11_near_mode7_step_handlers[];
 void Stg_near_mode7_run(StgRec *arg0);
 u32 func_8003A13C(void);
 void Stg_near_mode7_request_post(StgRec *arg0);
@@ -125,7 +125,7 @@ void Stg_near_mode7_play_wait(StgRec *arg0);
 extern u8 D_800B51B9;
 extern u8 D_800B51BA;
 void Stg_near_mode7_face_end(StgRec *arg0);
-extern u32 D_8010A3E8[];
+extern u32 St11_near_mode8_step_handlers[];
 void Stg_near_mode8_run(StgRec *arg0);
 void Stg_near_mode8_face_begin(StgRec *arg0);
 void Stg_near_mode8_face_track(StgRec *arg0);
@@ -283,7 +283,7 @@ void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 s32 Stg_talk_npc_wait_select(StgRec *r);
 
 /* Switch on f08. 0: Stg_talk_npc_setup(r); f08++. 1: when Stg_talk_npc_wait_select(r) is non-zero: f08++. 2: ret = func_80031BEC(&r->pos, &pl->pos, f56, f64); f56 = (f56 + ret) & 0xFFF; when the low 16 bits of ret are 0 and func_8003A13C() is 0: func_80053A08(0, 0x2A); func_800322A8(r, 8, 0); f09 = 0; f08++. 3: when D_80098A58 mask 0x08000000 is clear: Camera_move_end_scene_restore(); f08++. 4: when func_8003A13C() is 0: pl->fBD &= 0xBF; pl->f00 |= 2; f08 = 1. Then func_80051B68(r, 1, -1, 0).
- * Slot 1 of the two-entry actor handler table D_8010A3F4. */
+ * Slot 1 of the two-entry actor handler table St11_actor_slot_handlers. */
 void Stg_talk_npc_step(StgRec *r, s32 unused) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 turn;
@@ -480,19 +480,19 @@ void Stg_step_tilt_and_vertical_speed(StgRec *obj) {
     Actor_pose_build_yxz((u8 *)obj);
 }
 
-extern u32 D_8010A3FC[];
+extern u32 St11_npc_rise_away_handlers[];
 /* Per-frame entry of the rise-away NPC: copies pos, fix and rot to pos2, fix2 and rot2, then runs state f08 of its
- * table D_8010A3FC (slot 0 Stg_npc_rise_away_init, slot 1 Stg_npc_rise_away_step). */
+ * table St11_npc_rise_away_handlers (slot 0 Stg_npc_rise_away_init, slot 1 Stg_npc_rise_away_step). */
 void Stg_npc_rise_away_run(StgRec *obj) {
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    PS1_FN(StgFn, D_8010A3FC[obj->f08])(obj);
+    PS1_FN(StgFn, St11_npc_rise_away_handlers[obj->f08])(obj);
 }
 
 s32 func_8001A050(s32 arg0, StgPos *arg1);
 /* Stg_talk_npc_setup(obj); func_800322A8(&f00, 3, rand() & 3); Stg_set_slot01_flags(&f00, 1); Stg_set_slot2_flag(&f00, 0); f46 = -0x10; f74 = 1; new_y = pos.y - 0x50 (u16) is stored in pos.y and f20 = (u32)new_y << 16; f08++; func_8001A050(0x109, &pos).
- * Slot 0 of the rise-away actor's two-entry state table D_8010A3FC (slot 1 Stg_npc_rise_away_step): starts it 0x50 up and rising, with the take-off sound 0x109 of the roaming NPC's mode 4. */
+ * Slot 0 of the rise-away actor's two-entry state table St11_npc_rise_away_handlers (slot 1 Stg_npc_rise_away_step): starts it 0x50 up and rising, with the take-off sound 0x109 of the roaming NPC's mode 4. */
 void Stg_npc_rise_away_init(StgRec *obj) {
     u16 new_y;
     u8 next_state; /* u8: a u32 or s32 local changes 8 lines (tools/formlint.py) */
@@ -514,7 +514,7 @@ void Stg_npc_rise_away_init(StgRec *obj) {
 s32 func_80048E6C(u8 *arg0);
 void func_80032488(void *);
 /* lim = (s16)func_80048E6C(r) - 0x7D0; when pos.y < lim (unsigned): func_80031824(r). f46 -= 0x10. When Stg_npc_move_or_free(r, &result) returns 0: func_80032488(r).
- * Slot 1 of the rise-away actor's two-entry state table D_8010A3FC (slot 0 Stg_npc_rise_away_init): speeds the rise up by 0x10 a frame and frees the record 0x7D0 above the ground. */
+ * Slot 1 of the rise-away actor's two-entry state table St11_npc_rise_away_handlers (slot 0 Stg_npc_rise_away_init): speeds the rise up by 0x10 a frame and frees the record 0x7D0 above the ground. */
 void Stg_npc_rise_away_step(StgRec *r) {
     u32 result;
     u32 height_limit;
@@ -1894,14 +1894,14 @@ void Stg_sprite_drop_set_end_fx_kind3(StgRec *obj, StgFx *fx) {
 }
 
 void Hit_queue_target(u8 *rec);
-extern u32 D_8010A490[];
+extern u32 St11_aimed_shot_handlers[];
 
 /* Per-frame step of a stage record: runs its state handler by f08, then Hit_queue_target queues it (flag byte mask 3) and clears +0x7C.
- * Calls D_8010A490[f08](rec), then Hit_queue_target(rec). */
+ * Calls St11_aimed_shot_handlers[f08](rec), then Hit_queue_target(rec). */
 void Stg_dispatch_and_queue_contact(ObjHdr *obj) {
     StgRec *r = (StgRec *)obj;
 
-    PS1_FN(StgFn, D_8010A490[r->f08])(r);
+    PS1_FN(StgFn, St11_aimed_shot_handlers[r->f08])(r);
     Hit_queue_target((u8 *)r);
 }
 
@@ -2124,12 +2124,12 @@ void Stg_shot_fx_spawn(StgRec *rec, s32 mode) {
     }
 }
 
-extern u32 D_8010E138[];
+extern u32 St11_sprite_fx_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8010E138 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St11_sprite_fx_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St11_dispatch_sprite_fx(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_8010E138[obj->f08])(obj);
+    PS1_FN(StgFn, St11_sprite_fx_handlers[obj->f08])(obj);
 }
 
 INCLUDE_RODATA("asm/us/ovl/st11/nonmatchings/text_801041A4", D_8010006C);

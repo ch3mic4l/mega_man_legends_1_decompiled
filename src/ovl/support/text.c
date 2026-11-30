@@ -44,7 +44,7 @@ s32 Support_step_screen(void) {
 extern u8 Support_step; /* the step byte of the current screen handler (state block + 1, Support_state_block[1]) */
 extern u16 Game_stage;
 extern u8 D_80098788;
-extern s8 D_801DC138[];
+extern s8 Support_player_start_by_stage[];
 extern s32 D_801DC214, D_801DC218, D_801DC21C, D_801DC224, D_801DC228, D_801DC22C;
 extern s32 D_801EE000, D_801EE004, D_801EE008, D_801EE800, D_801EE804, D_801EE808;
 void Support_set_player_start(s32 entry);
@@ -56,7 +56,7 @@ void Sound_key_off_voices_15_to_23(void);
  * index byte Support_state_block selects it (assumed: entry 0 of the table Support_screen_handlers). The step byte Support_step is 1 only while the step waits. In every other value (0 on
  * entry, and 2 and more too) it counts the step up, writes the command words 0x112003 and 0x52003 with 0x30000 after each into two buffers (0x801EE000, 0x801EE800),
  * sets six words D_801DC214..D_801DC22C (0x40, -0x96, 0 and 0x180, 0, 0x80: the screen's view vector, assumed), sets up the player's start values for the stage
- * (Support_set_player_start, given the signed byte of the table D_801DC138 at the stage byte) and calls Sound_key_off_voices_15_to_23. In step 1 it waits for the music request word
+ * (Support_set_player_start, given the signed byte of the table Support_player_start_by_stage at the stage byte) and calls Sound_key_off_voices_15_to_23. In step 1 it waits for the music request word
  * D_80098788 to clear, then resets the step byte, moves the index byte on by one and requests the sound 0x2B. */
 /* Screen handler 0 (Support_screen_handlers[0]): sets the view words, the two model records' command words and the player's
  * start values (Support_set_player_start), then waits for the music request D_80098788 to clear, moves to handler 1 and plays sound 0x2B. */
@@ -79,7 +79,7 @@ void Support_open_step(void) {
         D_801EE808 = 0;
         D_801EE800 = 0x52003;
         D_801EE804 = 0x30000;
-        Support_set_player_start(D_801DC138[*(s8 *)&Game_stage]); /* PS1-layout: the stage byte of Game_stage */
+        Support_set_player_start(Support_player_start_by_stage[*(s8 *)&Game_stage]); /* PS1-layout: the stage byte of Game_stage */
         Sound_key_off_voices_15_to_23();
         break;
     case 1:
@@ -1852,7 +1852,7 @@ s32 Support_develop_items(void) {
 void Stage_idx_save_choices(void);
 
 /* The "Support Car" choice of Roll's menu (step 7 of Support_roll_talk_step): she asks where to go and the answer sets the next stage. A state machine on the sub-step byte Support_sub_step. Sub-step 0 sets the scene flags
- * 0x318..0x31A (func_8001DA8C), clears the one of the current stage (the signed byte of the table D_801DC138 at the stage byte, plus 0x318: assumed, so that the stage you are in is not offered) and starts the
+ * 0x318..0x31A (func_8001DA8C), clears the one of the current stage (the signed byte of the table Support_player_start_by_stage at the stage byte, plus 0x318: assumed, so that the stage you are in is not offered) and starts the
  * text at SUPPORT_TEXT (slot 0, entry 0x19: the list of destinations; its text command Moji_cmd_CA_flag_count_jump builds the list from the set flags 0x318..0x31F); sub-step 1 waits for the text state D_80098A58 (not negative),
  * sets the current stage's flag again, keeps the answer (its low byte) in Support_menu_selection and goes to sub-step 3 when it is 8 ("Never Mind"), else runs Stage_idx_save_choices and goes on; sub-step 2 maps the answer 0..7 to a
  * stage and an entry point (Game_stage's low byte and D_800C1B61: answer 0 gives stage 3, or 0x1B when scene flag 0x55 is set, entry 1; 1: stage 5; 2: stage 6; 3: stage 8; 4: stage 0xC; 5: stage 0x19 entry 3;
@@ -1867,14 +1867,14 @@ void Support_roll_car_menu(void) {
         func_8001DA8C(0x318);
         func_8001DA8C(0x319);
         func_8001DA8C(0x31A);
-        Sce_flag_clear(D_801DC138[*(s8 *)&Game_stage] + 0x318); /* PS1-layout: the stage byte of Game_stage */
+        Sce_flag_clear(Support_player_start_by_stage[*(s8 *)&Game_stage] + 0x318); /* PS1-layout: the stage byte of Game_stage */
         func_8005382C(0, SUPPORT_TEXT, 0x19);
         Support_model_b_anim_request = 8;
         *sub_step += 1;
         break;
     case 1:
         if (D_80098A58 >= 0) {
-            func_8001DA8C(D_801DC138[*(s8 *)&Game_stage] + 0x318); /* PS1-layout: the stage byte of Game_stage */
+            func_8001DA8C(Support_player_start_by_stage[*(s8 *)&Game_stage] + 0x318); /* PS1-layout: the stage byte of Game_stage */
             /* (u8) kept: without it 1 differing line (formlint) */
             Support_menu_selection = (u8) D_80098A58;
             if (Support_menu_selection == 8) {
@@ -1941,7 +1941,7 @@ extern u32 D_80098958;
 /* The hand-over from the SUPPORT screen to the stage the Support Car menu picked (Support_roll_car_menu sub-step 2, after it
  * wrote D_800C1B89 / D_800C1B8A). Step 0 calls Fade_start_task(0x17) and Sound_request_mix_fade(0x10); step 1 runs the stage start
  * (Sound_wait_for_fade_and_key_off, Music_request_area_sequence_change, Stage_main_step, ...), writes the stage and entry request bytes, sets the player start
- * (Support_set_player_start, table D_801DC138) and the screen result Support_screen_result = -1. Name: behaviour (leaves for the stage). */
+ * (Support_set_player_start, table Support_player_start_by_stage) and the screen result Support_screen_result = -1. Name: behaviour (leaves for the stage). */
 void Support_roll_car_leave(void) {
     u8 *step = &Support_sub_step_2;
 
@@ -1961,7 +1961,7 @@ void Support_roll_car_leave(void) {
         Music_request_area_sequence_change();
         Stage_main_step();
         Stage_enter_selected_area();
-        Support_set_player_start(D_801DC138[*(s8 *)&Game_stage]); /* PS1-layout */
+        Support_set_player_start(Support_player_start_by_stage[*(s8 *)&Game_stage]); /* PS1-layout */
         Support_screen_result = -1;
         break;
     }

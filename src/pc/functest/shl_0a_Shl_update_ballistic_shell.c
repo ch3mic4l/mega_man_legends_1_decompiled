@@ -12,7 +12,7 @@
 #include <stdint.h>
 #include <string.h>
 void shl_0a__Shl_update_ballistic_shell(StgHdlRec *);
-extern u8 D_800D8F40[16];
+extern u8 Shl0a_shell_frame_uv[16];
 #define REC 0x140000u
 #define SIZE (sizeof(StgRec) + 32)
 #define HIT 71200
@@ -83,9 +83,9 @@ void functest_shl_0a_Shl_update_ballistic_shell(void) {
     FtSoundWord *old_sound = ft_hook_func_8001A050_word;
     unsigned h, f, v, x, b, i;
     int old_wrap = ft_solsw109_wrap;
-    memcpy(saved, ps1ram + REC - 16, SIZE); memcpy(saved_pairs, D_800D8F40, 16);
+    memcpy(saved, ps1ram + REC - 16, SIZE); memcpy(saved_pairs, Shl0a_shell_frame_uv, 16);
     for (i = 0; i < 16; i++) pairs[i] = (u8)(i * 71 + 0x93);
-    memcpy(D_800D8F40, pairs, 16);
+    memcpy(Shl0a_shell_frame_uv, pairs, 16);
     ft_gen_hook = hook; ft_solsw109_wrap = 1; ft_hook_hit37694 = probe; ft_hook_pool = release; ft_hook_func_8001A050_word = sound;
     for (mutation = 0; mutation < 2; mutation++) for (h = 0; h < sizeof(hits) / sizeof(hits[0]); h++)
     for (f = 0; f < sizeof(halves) / sizeof(halves[0]); f++) for (v = 0; v < sizeof(halves) / sizeof(halves[0]); v++)
@@ -97,8 +97,8 @@ void functest_shl_0a_Shl_update_ballistic_shell(void) {
         memcpy(ps1ram + REC - 16, expected, SIZE); seen = count = 0; model();
         shl_0a__Shl_update_ballistic_shell((StgHdlRec *)(ps1ram + REC));
         FT_CHECK(seen == count && memcmp(ps1ram + REC - 16, expected, SIZE) == 0);
-        FT_CHECK(memcmp(D_800D8F40, pairs, 16) == 0);
+        FT_CHECK(memcmp(Shl0a_shell_frame_uv, pairs, 16) == 0);
     }
     ft_solsw109_wrap = old_wrap; ft_gen_hook = old_gen; ft_hook_hit37694 = old_hit; ft_hook_pool = old_pool; ft_hook_func_8001A050_word = old_sound;
-    memcpy(ps1ram + REC - 16, saved, SIZE); memcpy(D_800D8F40, saved_pairs, 16);
+    memcpy(ps1ram + REC - 16, saved, SIZE); memcpy(Shl0a_shell_frame_uv, saved_pairs, 16);
 }
