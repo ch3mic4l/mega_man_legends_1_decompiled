@@ -120,10 +120,10 @@ extern s8 Game_stage[];
 void Stg_two_child_actor_step_hud(StgRec *arg0);
 void Stg_throwable_set_break_fx(StgRec *arg0, StgFx *arg1);
 void Stg_fill_position_effect_19(StgRec *arg0, StgFx *arg1);
-extern u32 Stg_enemy_shot_handlers[];
+extern u32 St09_enemy_shot_handlers[];
 void St09_dispatch_enemy_shot(ObjHdr *h);
 void Stg_enemy_shot_release(StgRec *arg0);
-extern u32 Stg_child_actor_handlers[];
+extern u32 St09_child_actor_handlers[];
 void Stg_child_actor_run(ObjHdr *h);
 void St09_defer_record_10C_free_49F0(StgRec *h);
 void St09_idle_jumping_child_0(StgRec *arg0);
@@ -135,7 +135,7 @@ extern s32 D_8011E9BC;
 extern s32 D_8011E9C0;
 void St09_update_pacing_object(StgRec *arg0);
 void St09_defer_record_10C_free_5BD0(StgRec *h);
-extern u32 Stg_leaper_handlers[];
+extern u32 St09_leaper_handlers[];
 void St09_dispatch_leaper(ObjHdr *h);
 void Stg_leaper_frame_update(StgRec *);
 extern u16 D_8011E388[];
@@ -150,7 +150,7 @@ void Stg_leaper_leap_air(StgRec *);
 void Stg_leaper_leap_rebound_fall(StgRec *);
 void Stg_dispatch_zero_or_other_state_d(StgRec *arg0);
 void St09_defer_record_10C_free_6BB8(StgRec *arg0);
-extern u32 Stg_sprite_fx_handlers[];
+extern u32 St09_sprite_fx_handlers[];
 void St09_dispatch_sprite_fx(ObjHdr *arg0);
 /* Sets up a stage 9 effect record by the kind in its byte +3 (`h` is the record, an StgFx; the caller is not traced; it calls nothing). Every kind first sets bit 1 of the flag
  * byte; kinds above 4 do no more. It stores the three words of the picture (+0x14, +0x18 and the halfwords +0x24 / +0x26), the size bytes +0x22 / +0x23 and the state bytes
@@ -164,7 +164,7 @@ extern Bytes3 D_8010029C;
 extern Bytes3 D_801002A0;
 
 /* ORs mask 2 into kind, then sets fields by f3. Cases 0-4 set f14, f22, f23, f24, f08, f18 (f26 where noted; in case 1 f18 and f26 only for the (s8)f0C values listed); the halfword at +0xA is cleared in cases 1-4. Any other f3 only gets the OR into kind. 0: f14 = 0x3D48000E, f22 = 0x40, f23 = 0x20, f24 = 0x30, f08 = 1, f18 = 0x2E808080, f0B = 3. 1: f24 = 1, f14 = 0x3D48000E, f08 = 2, f09 = 1, f22 = 0x40, f23 = 0x20, and by (s8)f0C: 0 -> f18 = 0x2E000080, f26 = 8; 1 -> 0x2E008000, 0x800; 2 -> 0x2E008080, 0x808. 2: f14 = 0x3D48000E, f22 = 0x40, f23 = 0x20, f08 = 3, f18 = 0x2E000080, f26 = 0x10, f24 = 0x28, f09 = f3. 3: f14 = 0x3D48002E, f22 = 0xE0, f23 = 0x60, f08 = 4, f09 = 0xC, f18 = 0x2E808080, f26 = 0, f24 = byte (s8)f0C of D_8010029C, f0C = byte (s8)f0C of D_801002A0, mask 0x20 ORed into kind. 4: f14 = 0x3D08000E, f22 = 0xE0, f23 = 0x20, f08 = 3, f18 = 0x2E000080, f09 = 0, f26 = 0, f24 = 0x28, mask 0x20 ORed into kind.
- * Slot 0 of the sprite effect's state table (by f08) Stg_sprite_fx_handlers. */
+ * Slot 0 of the sprite effect's state table (by f08) St09_sprite_fx_handlers. */
 void Stg_sprite_fx_init(StgRec *h) {
     StgFx *obj = (StgFx *)h;
     Bytes3 f24_vals;
@@ -246,7 +246,7 @@ void Stg_sprite_fx_init(StgRec *h) {
 }
 
 /* f0B--; when it reaches 0 the record is freed with func_80031988. Otherwise the word at +0x18 -= 0x202020 (added as 0xFFDFDFE0) and the halfword at +0x24 += 8.
- * Slot 1 of the sprite effect's state table (by f08) Stg_sprite_fx_handlers. */
+ * Slot 1 of the sprite effect's state table (by f08) St09_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_grow(StgRec *r) {
     r->f0B--;
     if (r->f0B == 0) {
@@ -258,7 +258,7 @@ void Stg_sprite_fx_fade_grow(StgRec *r) {
 }
 
 /* f09 0: f09 = 1 and (s8)f0C selects f18 and f26 (0 -> 0x2E000080, 8; 1 -> 0x2E008000, 0x800; 2 -> 0x2E008080, 0x808); then the step below. f09 1: the step. f09 2 or more: nothing. Step: with t = (s16)f24, when t >= 0x20, f09 = 2 and f24 = 0; otherwise f24 = t + 6 and f18 += f26.
- * Slot 2 of the sprite effect's state table (by f08) Stg_sprite_fx_handlers. */
+ * Slot 2 of the sprite effect's state table (by f08) St09_sprite_fx_handlers. */
 void Stg_sprite_fx_brighten(StgRec *h) {
     StgFx *obj = (StgFx *)h;
     s16 t; /* matching: t stays an s16 (an s32 local removes the eight-byte frame, changes twelve listing lines and shrinks the function by twelve bytes) */
@@ -299,7 +299,7 @@ void Stg_sprite_fx_brighten(StgRec *h) {
 }
 
 /* When f24 is 0 or less, the record is freed with func_80031988. Otherwise f24 -= 8 and f18 -= f26.
- * Slot 3 of the sprite effect's state table (by f08) Stg_sprite_fx_handlers. */
+ * Slot 3 of the sprite effect's state table (by f08) St09_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_shrink(StgRec *h) {
     if (((StgFx *)h)->f24 <= 0) {
         func_80031988((u8 *)h);
@@ -310,7 +310,7 @@ void Stg_sprite_fx_fade_shrink(StgRec *h) {
 }
 
 /* When f09 is 0, the record is freed with func_80031988. Otherwise the word at +0x18 -= 0xA0A0A (added as 0xFFF5F5F6), the halfword at +0x24 += f0C and f09--.
- * Slot 4 of the sprite effect's state table (by f08) Stg_sprite_fx_handlers. */
+ * Slot 4 of the sprite effect's state table (by f08) St09_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_spread(StgRec *r) {
     if (r->f09 == 0) {
         func_80031988((u8 *)r);
@@ -321,12 +321,12 @@ void Stg_sprite_fx_fade_spread(StgRec *r) {
     r->f09--;
 }
 
-extern u32 Stg_block_pair_handlers[];
+extern u32 St09_block_pair_handlers[];
 
-/* Dispatch by f08 through Stg_block_pair_handlers.
+/* Dispatch by f08 through St09_block_pair_handlers.
  * The first two handlers initialize and advance the block pair cycle. */
 void Stg_dispatch_block_pair_cycle(StgRec *obj) {
-    PS1_FN(StgFn, Stg_block_pair_handlers[obj->f08])(obj);
+    PS1_FN(StgFn, St09_block_pair_handlers[obj->f08])(obj);
 }
 
 void func_800319F4(u8 *arg0);
@@ -385,10 +385,10 @@ void Stg_block_pair_cycle_step(StgRec *r) {
     } while (i < 2);
 }
 
-/* Slot 2 of the block pair table Stg_block_pair_handlers returns without updating the record. */
+/* Slot 2 of the block pair table St09_block_pair_handlers returns without updating the record. */
 void Stg_idle_block_pair_2(StgRec *r) {}
 
-/* Slot 3 of the block pair table Stg_block_pair_handlers returns without updating the record. */
+/* Slot 3 of the block pair table St09_block_pair_handlers returns without updating the record. */
 void Stg_idle_block_pair_3(StgRec *r) {}
 
 extern u32 D_8011E3BC[];
@@ -464,14 +464,14 @@ void St09_step_three_tile_offsets(StgRec *rec) {
     }
 }
 
-extern u32 Stg_vram_strip_scroll_handlers[];
+extern u32 St09_vram_strip_scroll_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table Stg_vram_strip_scroll_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St09_vram_strip_scroll_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St09_dispatch_vram_strip_scroll(ObjHdr *hdr) {
-    PS1_FN(StgFn, Stg_vram_strip_scroll_handlers[((StgRec *)hdr)->f08])(((StgRec *)hdr));
+    PS1_FN(StgFn, St09_vram_strip_scroll_handlers[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
-/* Slot 0 of the VRAM strip scroller's state table Stg_vram_strip_scroll_handlers (slot 1 Stg_vram_strip_scroll): f09 = 0, state = 0, f0B = 0, f08++. */
+/* Slot 0 of the VRAM strip scroller's state table St09_vram_strip_scroll_handlers (slot 1 Stg_vram_strip_scroll): f09 = 0, state = 0, f0B = 0, f08++. */
 void Stg_vram_strip_scroll_init(StgRec *r) {
     r->f09 = 0;
     r->state = 0;
@@ -499,7 +499,7 @@ extern u32 D_80098934[];
 /* Texture scroll step: with the row's scene flag set, emits DR_MOVE pairs
  * that rotate a 16x64 and an 8x32 VRAM strip by the phase (f0C 2 or 1 skips one strip), then steps the phase
  * (state) by the row's step, up or down by f0B, wrapping at 64. Copies in st0e, st11 and st14.
- * Slot 1 of the scroll record's two-entry table Stg_vram_strip_scroll_handlers: scrolls two VRAM texture strips by its phase while the row's scene flag is set. */
+ * Slot 1 of the scroll record's two-entry table St09_vram_strip_scroll_handlers: scrolls two VRAM texture strips by its phase while the row's scene flag is set. */
 void Stg_vram_strip_scroll(StgRec *rec) {
     s32 row_index = rec->f03;
     s32 phase = rec->state;
@@ -536,9 +536,9 @@ void Stg_vram_strip_scroll(StgRec *rec) {
     else rec->state = (rec->state - D_8011E3E0[row_index].step) & 0x3f;
 }
 
-extern u32 Stg_watch_handlers[];
+extern u32 St09_watch_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table Stg_watch_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St09_watch_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St09_dispatch_watch(ObjHdr *hdr) {
-    PS1_FN(StgFn, Stg_watch_handlers[((StgRec *)hdr)->f08])(((StgRec *)hdr));
+    PS1_FN(StgFn, St09_watch_handlers[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
