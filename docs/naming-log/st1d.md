@@ -513,3 +513,4 @@ One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Ro
 - `Subcity_sprite_drop_handlers` -> `St1d_sprite_drop_states` (role `sprite_drop_states`; identifier-only).
 - `Subcity_watch_spawn_pairs` -> `St1d_watch_spawn_pairs` (role `watch_spawn_pairs`; identifier-only).
 - `Subcity_interactive_actor_states` -> `St1d_interactive_object_handlers` (role `interactive_object_handlers`; identifier-only).
+- `Subcity_approach_states` -> `St1d_approach_states` (role `approach_states`; identifier-only).

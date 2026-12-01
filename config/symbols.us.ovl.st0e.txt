@@ -302,3 +302,4 @@ St0e_cardon_burst_actor_handlers = 0x80110508;
 St0e_watch_handlers = 0x80110538;
 St0e_area_handler_rows = 0x8010FF04;
 St0e_watch_spawn_pairs = 0x80110CD8;
+St0e_approach_states = 0x80110348;

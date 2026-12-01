@@ -1071,8 +1071,8 @@ void Stg_chase_player_timed(StgRec *r) {
     func_8002FEA4((u8 *)r, (s32)r->f44, 0, 0);
 }
 
-extern u32 D_8011E04C[];
-/* An object-loop step: runs the record's per-state handler D_8011E04C[state], then, for a record with f03 == 2, steps its tint: while the countdown f387 is
+extern u32 St09_approach_states[];
+/* An object-loop step: runs the record's per-state handler St09_approach_states[state], then, for a record with f03 == 2, steps its tint: while the countdown f387 is
  * zero it packs the three 5-bit channels in the bytes +0x64, +0x65, +0x66 into the halfword f15E with the top bit set, raises the +0x66 channel by one and,
  * once that reaches 0x10, clears the top bit, pins it at 0x10 and raises the other two by four (until the +0x64 one is 0x10); while f387 is non-zero it
  * counts it down and resets the tint to the bare top bit with the three channels cleared. What f15E colours is not read.
@@ -1084,7 +1084,7 @@ void Stg_state_tint_step(StgRec *obj) {
     s32 tint;
     u8 n; /* u32 or s32: 17 differing lines */
 
-    PS1_FN(StgFn, D_8011E04C[obj->state])(obj);
+    PS1_FN(StgFn, St09_approach_states[obj->state])(obj);
     /* PS1-layout: ramp is the three colour bytes at +0x64, +0x65, +0x66 of the record */
     ramp = (u8 *)obj + 0x64;
     if (obj->f03 == 2) {
@@ -1122,7 +1122,7 @@ void Stg_state_tint_step(StgRec *obj) {
     }
 }
 
-/* State 0 of the foe's approach table (slot 0 of D_8011E04C).
+/* State 0 of the foe's approach table (slot 0 of St09_approach_states).
  * fAC = 0, func_800322A8 (record, 0, 0), f385 = 0xA, f1DE = 0x5A, state = 1, f387 = 1. */
 void Stg_actor_approach_start(StgRec *r) {
     r->fAC = 0;

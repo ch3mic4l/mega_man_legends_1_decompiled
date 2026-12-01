@@ -329,6 +329,6 @@ typedef struct {
 } Stg5A64Row;
 PS1_LAYOUT(Stg5A64Row, 8);
 extern Stg5A64Row D_80110C00[];
-extern u32 D_80110348[];
+extern u32 St0e_approach_states[];
 
 #endif

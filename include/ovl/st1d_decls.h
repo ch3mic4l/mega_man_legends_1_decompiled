@@ -388,6 +388,6 @@ extern u8 Subcity_back_hop_vertical_steps[]; /* the asm reaches the second byte 
 extern u32 Subcity_actor_hop_handlers[];
 extern u32 D_8008CE74;
 extern u8 Subcity_turn_choice_weights[];
-extern u32 Subcity_approach_states[];
+extern u32 St1d_approach_states[];
 
 #endif
