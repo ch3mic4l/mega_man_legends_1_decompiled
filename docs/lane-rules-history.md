@@ -1077,6 +1077,18 @@ functest and byte-identical rebuild; an excluded body or refused marker stays FU
     "MATCHING in plain C" is met by this FAKEMATCH. The m7-mainq1 r1 review's [P2] class=rule (C22: the promotion landed without a
     ruling) is settled by this ruling; the promotion is kept, not demoted.
 
+### M41: User 2026-12-01 ~00:40, fablepass1 Q1/Q2 (orchestrator's recommendations)
+
+(added lines only; no old wording replaced)
+
+  - Q1: forward `goto`s to shared tails are an admitted MATCHING form when the structured condition makes cc1 merge branches the
+    original keeps apart (post-reload cross-jump); the tests keep the original's order and sense and a comment says why. [M9] named only
+    backward retry loops; forward `goto`s were already in MATCHING code (e.g. `src/main/game_800485E4.c` `goto done` / `goto inside` /
+    `goto found`). First case: main `Map_edge_move_nearer` (m7-fablepass1, `8eef2eeffa`).
+  - Q2: no build-defined mid-function symbol for one function. st13 `Stg_chase_player_timed` (F204) stays FUNCTIONAL; its tail
+    `func_8010D9F8` stays under [M39]. Same class as the open dual-entry rows (nearpass2 F140/F141, fnlstage3 P020); one later survey task
+    proposes a single dual-entry strategy for the user.
+
 ### N3: A rename resolves its exposed formlint findings
 
 (old: `docs/lane-rules-functions.md` lines 328-329)
