@@ -318,3 +318,9 @@ Source for every row: the walker `Stg_row_spawn_walk` (st13 `text_80104F90.c`, s
 | `StgRowRec +0x00`, `+0x02`, `+0x04` | `flag`, `kind`, `sub` (were `f00`, `f02`, `f04`) | field | the 0x50-byte record's `ObjHdr` bytes, written from the row. |
 | `StgRowRec +0x38`, `+0x3A`, `+0x3C` | `pos_x`, `pos_y`, `pos_z` (were `f38`, `f3A`, `f3C`) | field | the row's position, stored as it is. |
 | `StgSpawnFlags2C +0x0`, `+0x4`, `+0x8` | `flag_select_2`, `flag_select_1`, `flag_latch` (were `f0`, `f4`, `f8`) | field | the scene flag numbers the walker tests (`Sce_flag_test`): selector 2, selector 1, and the 0x35 latch. |
+
+### m7-namepass17 r1: StgSteerSub (include/ovl/stgsteer.h)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgSteerSub +0x1C` (record +0x364) | `decel` (was `f1C`) | field | the walkers' move state (st03 `text_8010EC54.c`, st08 `text_801077AC.c`, st10 `text_80108C68.c`, st12 `text_80105994.c`, st13 `text_80110A10.c`, st1b `text_801079C0.c`): st13 sets 0x18, then each frame `vel_x` loses it until `|vel_x| <= |decel|`, when both are cleared (the local is already called `decel`). `fC` (+0x354) is kept: a flag word, only bits 0x2000000 / 0x20000000 tested. |

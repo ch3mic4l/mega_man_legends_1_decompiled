@@ -252,7 +252,7 @@ void Stg_walker_slide_on_player_heading(StgRec *rec) {
     case 0:
         rec->f56 = D_800B5206[0];
         rec->vel_x = rec->vel_y = 0x200;
-        sub->f1C = 0x18;
+        sub->decel = 0x18;
         rec->f368 = 0;
         rec->f366 = 0;
         func_800322A8((u8 *)rec, 4, 0);
@@ -275,9 +275,9 @@ void Stg_walker_slide_on_player_heading(StgRec *rec) {
             Contact_reflect_speed((SVECTOR *)((u8 *)rec + 0x44) /* PS1-layout */, contact);
         }
         speed = rec->vel_x;
-        decel = sub->f1C;
+        decel = sub->decel;
         if ((speed >= 0 ? speed : -speed) <= (decel >= 0 ? decel : -decel)) {
-            sub->f1C = 0;
+            sub->decel = 0;
             rec->vel_x = 0;
         } else {
             rec->vel_x = speed >= 0 ? speed - decel : speed + decel;
