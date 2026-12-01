@@ -444,5 +444,4 @@ St1b_tile_scripts = 0x80113CAC;
 Flutter_tile_script_pair_indices = 0x80113CFC;
 Flutter_tile_script_uv_rows = 0x80113BFC;
 St1b_near_actor_handlers = 0x8010E4B4;
-St1b_actor_slot_handlers = 0x8010E700;
 St1b_near_actor_mode_handlers = 0x8010E4C0;
