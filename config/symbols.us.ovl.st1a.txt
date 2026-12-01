@@ -826,3 +826,4 @@ St1a_near_walk_speeds = 0x80131B14;
 St1a_idle_wait_delays = 0x80131BD0;
 St1a_watch_spawn_pairs = 0x8013975C;
 St1a_turn_choice_weights = 0x80131628;
+St1a_gunner_burst_point_indices = 0x80131F44;

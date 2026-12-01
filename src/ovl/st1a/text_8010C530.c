@@ -2653,7 +2653,7 @@ void Stg_gunner_defeat_bursts(StgRec *rec) {
             Stage_pickup_drop_first(rec, &rec->f180[0]);
             rec->f08 = 2;
         } else {
-            idx = D_80131F44[rec->f1DD * 2];
+            idx = St1a_gunner_burst_point_indices[rec->f1DD * 2];
             fx = (StgFx *)func_80031618();
             if (fx != 0) {
                 fx->kind = 5;
