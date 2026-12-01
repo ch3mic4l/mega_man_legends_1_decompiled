@@ -3169,3 +3169,154 @@ def test_fmsummary_retained_counts_ignore_baseline_suffix(tree, kind, noun, skip
     assert k_rules(tree, head, f"- {kind}: `{summary}` {cite}\n") == []
     found = k_rules(tree, head, f"- {kind}: 3 {noun}(s) {cite}\n")
     assert [r for r, _ in found] == ["K3"], found
+
+
+# --- m7-prelint1 r1: a later task of the same lane known by its report's range or its opening claim commit ---
+
+
+def _lane_commit(tree, subject, files):
+    for name, text in files.items():
+        path = tree / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+    git(tree, "add", "-A")
+    git(tree, "commit", "-q", "--allow-empty", "-m", subject)
+    return git(tree, "rev-parse", "HEAD")
+
+
+def _claims(*rows):
+    return "# Claims\n\n| lane | scope | state |\n| --- | --- | --- |\n" + "".join(r + "\n" for r in rows)
+
+
+OWN_ROW = "| lane4 | m7-x r1 (mml-m7-x-r1): `docs/claims.md` (own row), `a.txt` | released: done |"
+LATER_ROW = "| lane4 | m7-later r1 (mml-m7-later-r1): `b.txt` | LIVE |"
+
+
+def _fm8r1_shape(tree, later_report=True, later_claim=True, branch="lane4"):
+    """Own range BASE..TIP on BRANCH (its claim row names `a.txt`), a Step 0 master merge, then a later task's commits with no
+    task id in their subjects (`[claim]`, `[sym]`, `[claim]` release), as lane4 after m7-fm8r1 r1 (namepass16). Returns
+    (own report, base, tip, merge, head)."""
+    git(tree, "checkout", "-qb", branch)
+    base = git(tree, "rev-parse", "HEAD")
+    tip = _lane_commit(tree, "[docs] record the probe extent repair", {"docs/claims.md": _claims(OWN_ROW), "a.txt": "three\n"})
+    rec(tree, "m7-x-r1-make-check-tip.txt", "make check", "make check: all 251 files byte-identical", rev=tip, refs="")
+    p = tree / ".team/m7-x-r1-report.md"
+    p.write_text(f"Worktree: {tree}, branch {branch}, tip {tip}\n# m7-x r1 report\n## Summary\n- done\n"
+                 f"Review range: `{base}..{tip}`\n## Checks\n- make check: all 251 files byte-identical\n"
+                 f"Tested: {tip} (make check)\nSTATUS: DONE\n")
+    git(tree, "branch", "-f", "master", base)
+    git(tree, "checkout", "-q", "master")
+    _lane_commit(tree, "[docs] unrelated master commit", {"master_file.txt": "from master\n"})
+    git(tree, "checkout", "-q", branch)
+    git(tree, "merge", "--no-ff", "--no-edit", "-q", "master")
+    merge = git(tree, "rev-parse", "HEAD")
+    later_rows = (OWN_ROW, LATER_ROW) if later_claim else (OWN_ROW,)
+    _lane_commit(tree, f"[claim] {branch}: reserve field users", {"docs/claims.md": _claims(*later_rows)})
+    _lane_commit(tree, "[sym] support: name six view table columns", {"b.txt": "named\n"})
+    head = _lane_commit(tree, f"[claim] {branch}: release naming scope",
+                        {"docs/claims.md": _claims(*later_rows).replace("| LIVE |", "| released |")})
+    if later_report:
+        (tree / ".team/m7-later-r1-report.md").write_text(
+            f"Worktree: {tree}, branch {branch}, tip {head}\n# m7-later r1 report\nReview range: `{merge}..{head}`\n"
+            f"Tested: {head} (make check)\nSTATUS: DONE\n")
+    return p, base, tip, merge, head
+
+
+def _t_rules(p, tree, infos=None):
+    found = rp.lint_text(p.read_text(), "Checks: `make check`.\n", tree, report_path=p, infos=infos)
+    return sorted(r for r, _, _x in found if r in ("T1", "T2", "U1"))
+
+
+def test_prelint1_a_later_task_known_by_its_reports_range(tree):
+    """(a) fm8r1 shape: the later task's commits name no task id, its report's review range holds them -> no T1/T2/U1, a
+    [T1-info] naming it, and [U1] judges the retained make check at the report's own tip. Before m7-prelint1: T1, T2, U1."""
+    p, _base, tip, _merge, head = _fm8r1_shape(tree)
+    infos = []
+    assert _t_rules(p, tree, infos) == [], infos
+    assert infos == ["[T1-info] HEAD moved by later task(s): m7-later r1"]
+    assert rp.later_task_moves(tree, tip, head, "m7-x r1", p) == ["m7-later r1"]
+    assert rp.later_task_moves(tree, tip, head, "m7-x r1") == ["m7-later r1"]       # from <tree>/.team without the report path
+
+
+def test_prelint1_b_no_later_report_and_no_claim_row_keeps_the_findings(tree):
+    """(b) The same commits with the later task's report absent and no claim row of it: nothing ties them to another task."""
+    p, _base, tip, _merge, head = _fm8r1_shape(tree, later_report=False, later_claim=False)
+    assert _t_rules(p, tree) == ["T1", "T2", "U1"]
+    assert rp.later_task_moves(tree, tip, head, "m7-x r1", p) is None
+
+
+def test_prelint1_b2_claim_row_needs_a_report_or_a_brief(tree):
+    """(b) control: a later claim row alone, with neither a report nor a brief of that task in any `.team`, is not enough;
+    with its brief `m7-later-r1-task.md` there (a task under way, no report yet), its claim commit opens its scope."""
+    p, *_ = _fm8r1_shape(tree, later_report=False)
+    assert _t_rules(p, tree) == ["T1", "T2", "U1"]
+    (tree / ".team/m7-later-r1-task.md").write_text("# Task m7-later (attempt r1)\n")
+    infos = []
+    assert _t_rules(p, tree, infos) == [] and infos == ["[T1-info] HEAD moved by later task(s): m7-later r1"]
+
+
+@pytest.mark.parametrize("where", ["own-subject-inside-later-range", "own-claim-row-inside-later-range",
+                                   "own-path-in-gap", "unowned-after-later-range"])
+def test_prelint1_c_own_task_commit_after_tip_keeps_the_findings(tree, where):
+    """(c) A commit after TIP that is the own task's (its subject, its claim row, a path its claim row names before the
+    later task's scope) or that no task owns (after the later task's range) restores T1/T2/U1."""
+    git(tree, "checkout", "-qb", "lane4")
+    base = git(tree, "rev-parse", "HEAD")
+    tip = _lane_commit(tree, "[docs] own work", {"docs/claims.md": _claims(OWN_ROW), "a.txt": "three\n"})
+    rec(tree, "m7-x-r1-make-check-tip.txt", "make check", "make check: all 251 files byte-identical", rev=tip, refs="")
+    p = tree / ".team/m7-x-r1-report.md"
+    p.write_text(f"Worktree: {tree}, branch lane4, tip {tip}\n# m7-x r1 report\nReview range: `{base}..{tip}`\n"
+                 f"- make check: all 251 files byte-identical\nTested: {tip} (make check)\nSTATUS: DONE\n")
+    if where == "own-path-in-gap":
+        _lane_commit(tree, "[docs] stray tweak", {"a.txt": "four\n"})
+    later_base = git(tree, "rev-parse", "HEAD")
+    _lane_commit(tree, "[claim] lane4: reserve", {"docs/claims.md": _claims(OWN_ROW, LATER_ROW)})
+    if where == "own-subject-inside-later-range":
+        _lane_commit(tree, "[docs] m7-x r1: one more fix", {"c.txt": "x\n"})
+    if where == "own-claim-row-inside-later-range":
+        _lane_commit(tree, "[docs] reopen a row", {"docs/claims.md": _claims(OWN_ROW.replace("released: done", "LIVE"), LATER_ROW)})
+    later_tip = _lane_commit(tree, "[sym] name six globals", {"b.txt": "named\n"})
+    if where == "unowned-after-later-range":
+        _lane_commit(tree, "[docs] stray tweak", {"d.txt": "x\n"})
+    (tree / ".team/m7-later-r1-report.md").write_text(f"Worktree: {tree}, branch lane4, tip {later_tip}\n# m7-later r1\n"
+                                                      f"Review range: `{later_base}..{later_tip}`\nTested: {later_tip}\nSTATUS: DONE\n")
+    assert _t_rules(p, tree) == ["T1", "T2", "U1"], where
+    if where == "own-path-in-gap":           # control: the same gap commit on a path the own claim does not name is excused
+        git(tree, "reset", "-q", "--hard", tip)
+        _lane_commit(tree, "[docs] stray tweak", {"e.txt": "x\n"})
+        later_base = git(tree, "rev-parse", "HEAD")
+        _lane_commit(tree, "[claim] lane4: reserve", {"docs/claims.md": _claims(OWN_ROW, LATER_ROW)})
+        later_tip = _lane_commit(tree, "[sym] name six globals", {"b.txt": "named\n"})
+        (tree / ".team/m7-later-r1-report.md").write_text(f"Worktree: {tree}, branch lane4\nReview range: `{later_base}..{later_tip}`\n"
+                                                          f"Tested: {later_tip}\nSTATUS: DONE\n")
+        assert _t_rules(p, tree) == []
+
+
+def test_prelint1_d_draft_later_report_known_by_its_claim_commit(tree):
+    """(d) lane3 shape (fnlmain10fix1 then nearpass1): the later task's report is a draft (no STATUS line, no range); its scope
+    starts at the commit that adds its claim row with this lane in the lane cell -> no T1/T2/U1. Controls: the row's lane cell
+    names another lane, or a `BASE..HEAD` range in a finished report of another lane's task, gives no scope."""
+    git(tree, "checkout", "-qb", "lane3")
+    base = git(tree, "rev-parse", "HEAD")
+    tip = _lane_commit(tree, "[main] place held layout annotation", {"docs/claims.md": _claims(OWN_ROW.replace("lane4", "lane3")),
+                                                                    "a.txt": "three\n"})
+    rec(tree, "m7-x-r1-make-check-tip.txt", "make check", "make check: all 251 files byte-identical", rev=tip, refs="")
+    p = tree / ".team/m7-x-r1-report.md"
+    p.write_text(f"Worktree: {tree}, branch lane3, tip {tip}\n# m7-x r1 report\nReview range: `{base}..{tip}`\n"
+                 f"- make check: all 251 files byte-identical\nTested: {tip} (make check)\nSTATUS: DONE\n")
+    row = "| lane3 | m7-near r1 (mml-m7-near-r1): `docs/hard/hard-m7-near.md` | LIVE |"
+    own3 = OWN_ROW.replace("lane4", "lane3")
+    _lane_commit(tree, "[docs] claim nearpass linked retry pool", {"docs/claims.md": _claims(own3, row)})
+    _lane_commit(tree, "[docs] record nine retries", {"docs/hard/hard-m7-near.md": "nine\n"})
+    head = _lane_commit(tree, "[docs] trim appendix EOF and release claim",
+                        {"docs/claims.md": _claims(own3, row.replace("LIVE", "released"))})
+    draft = tree / ".team/m7-near-r1-report.md"
+    draft.write_text(f"Worktree: {tree}, branch lane3, tip {head}\n# m7-near r1 report (draft)\n- nine retries recorded\n")
+    infos = []
+    assert _t_rules(p, tree, infos) == [] and infos == ["[T1-info] HEAD moved by later task(s): m7-near r1"]
+    git(tree, "reset", "-q", "--hard", tip)
+    _lane_commit(tree, "[docs] claim nearpass linked retry pool", {"docs/claims.md": _claims(own3, row.replace("| lane3 |", "| lane5 |"))})
+    _lane_commit(tree, "[docs] record nine retries", {"docs/hard/hard-m7-near.md": "nine\n"})
+    assert _t_rules(p, tree) == ["T1", "T2", "U1"]
+    draft.write_text(f"Worktree: {tree}, branch lane3\nReview range: `{base}..HEAD`\nSTATUS: DONE\n")
+    assert _t_rules(p, tree) == ["T1", "T2", "U1"]
