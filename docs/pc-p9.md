@@ -1422,7 +1422,7 @@ three cards use `chain: copy`.
 
 **State against the committed cards** (`tools/statecmp.py`). The street3-out card (save 66022 vs 30790) and the key3room card
 (60222 vs 30140) differ only in the save pass, life, `rand_calls` and Zenny (318 -> 548, R3a). The clear card (52976 vs 29000) also
-differs in place: x/z/yaw (5188, -1787, 3894) instead of (-3144, 4431, 2433). It has no children, but R3 does not let a report
+differs in place: x/z/yaw (-3144, 4431, 2433) instead of the committed card's (5188, -1787, 3894). It has no children, but R3 does not let a report
 accept a place difference. It stays an open question: restore it by a walk, or accept it.
 
 **Charge-on PC/Redux comparison** (`redux_chain.py --stage-setup-charge`, revision `0b52740eec`, pc_game sha256 `25dbcf92…`,
