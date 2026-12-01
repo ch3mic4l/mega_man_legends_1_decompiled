@@ -88,3 +88,18 @@ Apply this diff to the FUNCTIONAL body at `12647b6583`. A normal main link with 
  }
  #else
 ```
+
+## Fix round 1 linked trials
+
+Base `12647b6583`. Each candidate replaced just the named FUNCTIONAL body in the ordinary main or overlay link. The before count uses `tools/diff.py FUNCTION --unit UNIT --nonmatching`. The best count is aligned differing lines, and sizes are candidate/target bytes. Minutes approximate elapsed row work. The two watch copies share one search, and other rows ran concurrently. All eight remain FUNCTIONAL.
+
+| ID | Function and unit | Before → best | Bytes | Minutes | Trial and remaining difference |
+| --- | --- | --- | --- | ---: | --- |
+| F048 | Model_draw_jointed_pools, main/game_800203A8 | 79 → 4 | 432/432 | 35 | The appendix at `9556fb9b2f` reproduces 104/108 words. Four timer-address and call-setup instructions differ at +0xBC through +0xC8. Farm `4k987q4k` ran 1,800 s on this form (41,149 iterations, score 400 → 325). The best output wraps the first loop and re-links at 7 differing lines. Both timer reads retain the extern under M27. |
+| F152 | Stg_hit_spin_step, st05/text_8011A194 | 75 → 23 | 964/980 | 31 | Signed phase and full-width sound and counter locals improved the original batch's 53. Farm `4kg6splv` ran 1,500 s (67,386 iterations, score 813 → 664). Moving the player assignment before the coordinate assignment re-linked at 26 lines and 968 B. The seed still differs in frame and effect handling. |
+| F147 | Stg_route_choose_move_state, st05/text_8011A194 | 73 → 15 | 928/928 | 34 | Dispatch order 1, 5, 3 before the higher cases, byte headings and a halfword turn before the final angle mask give 14 unequal instruction words. The route still differs around heading and bearing. Farm `4ptgo9uq` ran 600 s, reached iteration 18,850 and reduced the import score from 961 to 679. Its split angle mask and inlined gap re-linked at 52 lines and 924 B. |
+| F006 | Screen_curtain_draw, main/game_800155A4 | 74 → 51 | 308/324 | 23 | Separate packet pointers, repeated halfword gap samples, a signed edge, a late vertex and separate RGB byte stores. Reordered each packet's RGB writes independently. Packet setup and vertex stores still differ. |
+| F070 | Map_probe_ceiling, main/game_800485E4 | 106 → 80 | 820/764 | 21 | Preserved the full position snapshot before the first scratch write for overlapping input. Tested descending halfword traversal, do-while part iteration, type and depth locals, maximum-depth selection and coordinate setup. Partition and depth control flow still differ. |
+| F078 | Map_clip_diamond, main/game_800485E4 | 87 → 83 | 428/448 | 26 | Captured all four input halfwords before stores, used signed adjusted bounds, tested reload timing, midpoint and strict-bound branches, and preserved the low-word product. Adjustment and intersection arithmetic still differ. |
+| F191 | Stg_watch_update, st0e/text_80109094 | 82 → 73 | 1212/1216 | 23 shared | Both copies tested the same dispatch, slot cursor, history and falling-edge forms. The best preserves all four action handlers and selects the high bit of shifted unsigned `prev ^ cur` masked by shifted `prev` in the second dispatch. The dispatch and history update still differ. |
+| F206 | Stg_watch_update, st14/text_801011D4 | 82 → 73 | 1212/1216 | 23 shared | Recompiled and linked the same family edits against st14's own symbols and reference. Same differing-line count, byte sizes and remaining control-flow differences as st0e. |
