@@ -1290,18 +1290,18 @@ void Stg_anim_run(ObjHdr *hdr) {
     PS1_FN(StgFn, St03_anim_handlers[obj->f08])(obj);
 }
 
-extern u32 D_8011C6EC[];
+extern u32 St03_anim_scripts[];
 extern u8 D_800AD168[]; /* main's image-word table */
 s32 Stg_anim_advance(StgAnim *a);
 void func_800319F4(u8 *);
 
-/* The first-state handler of the St03_anim_handlers pool (the st00 Stg_anim_start_b pattern): point the slot at its script from D_8011C6EC,
+/* The first-state handler of the St03_anim_handlers pool (the st00 Stg_anim_start_b pattern): point the slot at its script from St03_anim_scripts,
  * set up the first frame, step it once with Stg_anim_advance, and func_800319F4 on a nonzero result; then state 1. */
 void Stg_anim_start(StgRec *rec) {
     StgAnim *a = (StgAnim *)rec;
     StgAnimCmd *c;
 
-    a->script = a->entry = D_8011C6EC[a->script_id];
+    a->script = a->entry = St03_anim_scripts[a->script_id];
     a->entry_ticks = PS1_P(StgAnimCmd, a->entry)->dur;
     a->ticks_shown = 0;
     c = PS1_P(StgAnimCmd, a->script);

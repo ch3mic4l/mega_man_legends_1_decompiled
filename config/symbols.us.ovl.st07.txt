@@ -144,3 +144,4 @@ Title_step_intro_script_final_idle = 0x80100CCC; // type:func
 St07_step_static_transform = 0x801043F0; // type:func
 St07_anim_handlers = 0x80106F04;
 St07_scaled_transform_mode_handlers = 0x80106C08;
+St07_anim_scripts = 0x80106DF4;

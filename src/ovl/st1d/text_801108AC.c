@@ -976,15 +976,15 @@ void Stg_anim_run(ObjHdr *hdr) {
     PS1_FN(StgFn, Subcity_anim_handlers[obj->f08])(obj);
 }
 
-extern u32 Subcity_anim_scripts[];
+extern u32 St1d_anim_scripts[];
 
-/* Starts the animation script of the object (the script table Subcity_anim_scripts, indexed by the script number script_id): the script address goes to both the first entry (script) and the current entry (entry),
+/* Starts the animation script of the object (the script table St1d_anim_scripts, indexed by the script number script_id): the script address goes to both the first entry (script) and the current entry (entry),
  * the tick counter starts at 0 for the entry's duration, the current frame's image words are addressed from the entry's frame index (the first step of Stg_anim_advance, which then runs once; a non-zero result
  * hands the object to func_800319F4), and the state f08 becomes 1. (It takes the StgRec * of the dispatch type StgFn and works on its StgAnim view.) */
 void Stg_anim_start(StgRec *obj) {
     /* The statement order is needed for the match: store the duration entry_ticks, read the script's first entry, then clear ticks_shown; clearing ticks_shown before the duration store gives 4 differing lines and 160 B instead of 156. */
     StgAnimCmd *cur, *first; /* the entry (for its duration) and the script's first entry (for its frame index): the same record read twice */
-    ((StgAnim *)obj)->script = ((StgAnim *)obj)->entry = Subcity_anim_scripts[((StgAnim *)obj)->script_id];
+    ((StgAnim *)obj)->script = ((StgAnim *)obj)->entry = St1d_anim_scripts[((StgAnim *)obj)->script_id];
     cur = PS1_P(StgAnimCmd, ((StgAnim *)obj)->entry);
     ((StgAnim *)obj)->entry_ticks = cur->dur;
     first = PS1_P(StgAnimCmd, ((StgAnim *)obj)->script);

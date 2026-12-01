@@ -1374,17 +1374,17 @@ void Stg_anim_run(ObjHdr *hdr) {
     PS1_FN(StgFn, St02_anim_handlers[obj->f08])(obj);
 }
 
-extern u32 Stg_anim_scripts[];
+extern u32 St02_anim_scripts[];
 extern u8 D_800AD168[]; /* main's image-word table */
 s32 Stg_anim_advance(StgAnim *animation);
 void func_800319F4(u8 *);
 
-/* Starts the script selected by script_id from Stg_anim_scripts, selects its image words
+/* Starts the script selected by script_id from St02_anim_scripts, selects its image words
  * in D_800AD168 and advances the first command. Releases an ended animation and sets state 1. */
 void Stg_anim_start(StgRec *rec) {
     StgAnimCmd *command;
 
-    ((StgAnim *)rec)->entry = Stg_anim_scripts[((StgAnim *)rec)->script_id];
+    ((StgAnim *)rec)->entry = St02_anim_scripts[((StgAnim *)rec)->script_id];
     ((StgAnim *)rec)->script = ((StgAnim *)rec)->entry;
     ((StgAnim *)rec)->entry_ticks = PS1_P(StgAnimCmd, ((StgAnim *)rec)->entry)->dur;
     ((StgAnim *)rec)->ticks_shown = 0;

@@ -381,3 +381,4 @@ St03_life_refill_handlers = 0x8011CA64;
 St03_ground_height_jitter = 0x80117188;
 St03_near_walk_speeds = 0x80116DAC;
 St03_idle_wait_delays = 0x80116E68;
+St03_anim_scripts = 0x8011C6EC;

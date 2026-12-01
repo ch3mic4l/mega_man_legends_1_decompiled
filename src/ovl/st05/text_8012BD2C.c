@@ -1563,12 +1563,12 @@ void Stg_anim_run(ObjHdr *hdr) {
     PS1_FN(StgFn, St05_anim_handlers[obj->f08])(obj);
 }
 
-extern u32 D_80137C88[];
+extern u32 St05_anim_scripts[];
 extern u8 D_800AD168[]; /* main's image-word table */
 s32 Stg_anim_advance(StgAnim *a);
 void func_800319F4(u8 *);
 
-/* State 0 of the animation slot (entry 0 of St05_anim_handlers, which Stg_anim_run dispatches on f08): starts the script D_80137C88[script_id] (it is both the first and the current entry),
+/* State 0 of the animation slot (entry 0 of St05_anim_handlers, which Stg_anim_run dispatches on f08): starts the script St05_anim_scripts[script_id] (it is both the first and the current entry),
  * shows the first entry's frame for its ticks, steps once with Stg_anim_advance (the slot is released when the script is already over) and switches to state 1 (Stg_anim_update).
  * MATCHING; the order below is the one cc1 reloads script in (a read of script placed before the cur_image store was folded into the register). */
 void Stg_anim_start(StgRec *obj) {
@@ -1577,7 +1577,7 @@ void Stg_anim_start(StgRec *obj) {
     u32 script;
     s32 ticks;
 
-    script = D_80137C88[obj->f03];
+    script = St05_anim_scripts[obj->f03];
     a->entry = script;
     a->script = script;
     ticks = PS1_P(StgAnimCmd, a->entry)->dur;

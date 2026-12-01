@@ -453,16 +453,16 @@ void Stg_anim_run(ObjHdr *hdr) {
 
 s32 Stg_anim_advance(StgAnim *a);
 void func_800319F4(u8 *);
-extern u32 Ending_anim_scripts[];
+extern u32 St1e_anim_scripts[];
 extern u8 D_800AD168[]; /* main's image-word table */
 
 /* Slot 0 of the animation-record table (Stg_anim_run): loads the script and enters state 1.
  * State 0 of Ending_anim_handlers loads the script and first image
- * selected by script_id from Ending_anim_scripts, resets shown ticks and enters state 1.
+ * selected by script_id from St1e_anim_scripts, resets shown ticks and enters state 1.
  * Calls Stg_anim_advance for control handling and releases a completed record. */
 void Stg_anim_start(StgRec *obj) {
     StgAnimCmd *cur, *first;
-    ((StgAnim *)obj)->script = ((StgAnim *)obj)->entry = Ending_anim_scripts[((StgAnim *)obj)->script_id];
+    ((StgAnim *)obj)->script = ((StgAnim *)obj)->entry = St1e_anim_scripts[((StgAnim *)obj)->script_id];
     cur = PS1_P(StgAnimCmd, ((StgAnim *)obj)->entry);
     ((StgAnim *)obj)->entry_ticks = cur->dur;
     first = PS1_P(StgAnimCmd, ((StgAnim *)obj)->script);

@@ -54,7 +54,7 @@ void func_8002F9C4(u8 *, u8 *);
 extern u32 D_8011CF28[], D_8011CF2C; /* the animation script addresses */
 extern u8 D_8011CA94[], D_8011CA95[]; /* byte pairs: the u/v base of the six rounds of St00_step_model_texture_frames */
 u8 *Model_table_entry(u32, u32);
-extern u32 D_8011D10C[]; /* the second animation script table (Stg_anim_start) */
+extern u32 St00_anim_scripts[]; /* the second animation script table (Stg_anim_start) */
 void func_800319F4(u8 *arg0);
 s32 Stg_anim_advance(StgAnim *);
 void Stg_anim_palette_step(StgAnim *);
@@ -1056,11 +1056,11 @@ void St00_dispatch_animation(ObjHdr *h) {
     PS1_FN(StgAnimFn, St00_anim_handlers[a->f08])(a);
 }
 
-/* The sibling of Stg_anim_start_b on the D_8011D10C scripts: set up the first frame, then Stg_anim_advance, and func_800319F4 on a nonzero result. */
+/* The sibling of Stg_anim_start_b on the St00_anim_scripts scripts: set up the first frame, then Stg_anim_advance, and func_800319F4 on a nonzero result. */
 void Stg_anim_start(StgAnim *a) {
     StgAnimCmd *c;
 
-    a->script = a->entry = D_8011D10C[a->script_id];
+    a->script = a->entry = St00_anim_scripts[a->script_id];
     a->entry_ticks = PS1_P(StgAnimCmd, a->entry)->dur;
     a->ticks_shown = 0;
     c = PS1_P(StgAnimCmd, a->script);
@@ -1072,7 +1072,7 @@ void Stg_anim_start(StgAnim *a) {
 }
 
 /* State 1 of the animation record (after Stg_anim_start): ticks, Stg_anim_advance at the end of an entry, the palette step.
- * The sibling of Stg_anim_update_b on the D_8011D10C scripts: advance the tick, step the script when it is used up, then Stg_anim_palette_step. */
+ * The sibling of Stg_anim_update_b on the St00_anim_scripts scripts: advance the tick, step the script when it is used up, then Stg_anim_palette_step. */
 void Stg_anim_update(StgAnim *a) {
     a->ticks_shown++;
     if (a->entry_ticks < a->ticks_shown && Stg_anim_advance(a) != 0) {
@@ -1081,7 +1081,7 @@ void Stg_anim_update(StgAnim *a) {
     Stg_anim_palette_step(a);
 }
 
-/* The sibling of Stg_anim_palette16_step on the D_8011D10C scripts: the table entry is {u16 palette slot, u16 colour count, u16 fade flag}; with the flag
+/* The sibling of Stg_anim_palette16_step on the St00_anim_scripts scripts: the table entry is {u16 palette slot, u16 colour count, u16 fade flag}; with the flag
  * it fades that many colours from the previous frame's palette to the current one by ticks_shown of entry_ticks, else it copies the previous
  * colours once (count / 16 words). */
 void Stg_anim_palette_step(StgAnim *a) {

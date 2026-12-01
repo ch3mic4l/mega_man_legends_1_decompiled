@@ -2859,18 +2859,18 @@ void Stg_anim_run(ObjHdr *hdr) {
     PS1_FN(StgFn, St0d_anim_handlers[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
-extern u32 D_8010E694[];
+extern u32 St0d_anim_scripts[];
 extern u8 D_800AD168[]; /* main's image-word table */
 s32 Stg_anim_advance(StgAnim *a);
 void func_800319F4(u8 *);
 
-/* entry = D_8010E694[script_id]; script = entry; entry_ticks = entry->dur; ticks_shown = 0;
+/* entry = St0d_anim_scripts[script_id]; script = entry; entry_ticks = entry->dur; ticks_shown = 0;
  * cur_image = the address of D_800AD168 + (lo + (hi << 8)) * 2 of the script's first command.
  * When Stg_anim_advance() != 0, func_800319F4(rec). Then f08 = 1. */
 void Stg_anim_start(StgRec *rec) {
     StgAnimCmd *c;
 
-    ((StgAnim *)rec)->entry = D_8010E694[((StgAnim *)rec)->script_id];
+    ((StgAnim *)rec)->entry = St0d_anim_scripts[((StgAnim *)rec)->script_id];
     ((StgAnim *)rec)->script = ((StgAnim *)rec)->entry;
     ((StgAnim *)rec)->entry_ticks = PS1_P(StgAnimCmd, ((StgAnim *)rec)->entry)->dur;
     ((StgAnim *)rec)->ticks_shown = 0;

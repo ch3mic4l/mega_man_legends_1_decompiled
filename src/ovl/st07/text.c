@@ -2872,19 +2872,19 @@ void Stg_anim_run(ObjHdr *hdr) {
     PS1_FN(StgFn, St07_anim_handlers[obj->f08])(obj);
 }
 
-extern u32 D_80106DF4[];
+extern u32 St07_anim_scripts[];
 extern u8 D_800AD168[]; /* main's image-word table */
 s32 Stg_anim_advance(StgAnim *a);
 void func_800319F4(u8 *);
 
-/* Starts a palette animation: entry = D_80106DF4[script_id]; script = entry; entry_ticks = the entry's dur; ticks_shown = 0; cur_image = D_800AD168 + (lo + (hi << 8)) * 2 of the first command; when Stg_anim_advance returns nonzero calls func_800319F4(r); f08 = 1. */
+/* Starts a palette animation: entry = St07_anim_scripts[script_id]; script = entry; entry_ticks = the entry's dur; ticks_shown = 0; cur_image = D_800AD168 + (lo + (hi << 8)) * 2 of the first command; when Stg_anim_advance returns nonzero calls func_800319F4(r); f08 = 1. */
 /* Slot 0 of the animation-record table (Stg_anim_run): loads the script and enters state 1.
  * Selects the palette script and initial image, steps its command and marks the
  * record initialized. */
 void Stg_anim_start(StgRec *r) {
     StgAnimCmd *c;
 
-    ((StgAnim *)r)->entry = D_80106DF4[((StgAnim *)r)->script_id];
+    ((StgAnim *)r)->entry = St07_anim_scripts[((StgAnim *)r)->script_id];
     ((StgAnim *)r)->script = ((StgAnim *)r)->entry;
     ((StgAnim *)r)->entry_ticks = PS1_P(StgAnimCmd, ((StgAnim *)r)->entry)->dur;
     ((StgAnim *)r)->ticks_shown = 0;

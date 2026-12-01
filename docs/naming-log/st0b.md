@@ -650,3 +650,4 @@ One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Ro
 - `D_8011B1B0` -> `St0b_idle_wait_delays` (role `idle_wait_delays`; identifier-only).
 - `D_8011B388` -> `St0b_near_mode7_step_handlers` (role `near_mode7_step_handlers`; identifier-only).
 - `D_8011B2E8` -> `St0b_wander_state_handlers` (role `wander_state_handlers`; identifier-only).
+- `D_8011C054` -> `St0b_anim_scripts` (role `anim_scripts`; identifier-only).
