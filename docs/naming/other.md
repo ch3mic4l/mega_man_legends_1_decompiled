@@ -298,3 +298,23 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `StgRec +0xAD` | `prev_anim_id` (was `fAD`) | field | main `Motion_step_object` copies +0xAC to +0xAD each frame and compares them; the stage handlers do the same (st0c `text_80105868.c`, st06 `text_80107B94.c`, st09 `text_8010A13C.c`) and store 0xFF to force a restart (st1a `text_80113460.c`, st17 `text_8010C36C.c`). |
 | `StgRec +0x158` | `scale_xy` (was `f158`) | field | main `Actor_joint_pose_build` scales the pose by the halfwords +0x158..+0x15C (`actor_anim.c`); `StgScale` views them as x, y, z; every stage stores x and y as one word (0x02000200, 0x1D701D7: st06 `text_80107B94.c`, st04 `text.c`). The z and colour halfwords keep `f15C`/`f15E` (held: devicelint D14 and formlint's `STG_SET_SCALEZ_COLOUR` table key on those spellings). |
 | `StgRec +0x160` | `root_matrix` (was `f160`) | field | main `Actor_joint_pose_build(rec, m)` stores `*m` at +0x160 and builds joint 0's matrix from it; st1d `text_8010A570.c` copies a joint matrix into it and hands `&root_matrix` to `Actor_joint_pose_build`; st06 `text_801142A8.c` turns a direction by it (`ApplyMatrix`). |
+
+### m7-namepass17 r1: the spawn-row walker's records (include/ovl/stgrowspawn.h)
+
+Source for every row: the walker `Stg_row_spawn_walk` (st13 `text_80104F90.c`, st0e `text_80109094.c`, st14 `text_801011D4.c`; same body, FUNCTIONAL, functest `st13_Stg_row_spawn_walk`) and `Stg_row_spawn_walk_all` in the same files. Bytes 0, 2 and 4 of a pool slot are main's `ObjHdr` `flag`, `kind` and `sub` (`include/objhdr.h`; `Actor_step_pool_20` dispatches on `kind` then `sub`).
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgSpawnRow14 +0x00` | `flag` (was `f00`) | field | copied to the new object's byte 0 (`ObjHdr.flag`); the walkers stop at the row whose byte is -1 (`while ((++row)->flag != -1)`). |
+| `StgSpawnRow14 +0x02` | `obj_kind` (was `f02`) | field | copied to the object's +0x02 (`ObjHdr.kind`); 0x35 in a 0x20 row and 0x2A in a 0x60 row select the scene-flag skips. `kind` (+0x01) is the pool class, so the object's kind is `obj_kind`. |
+| `StgSpawnRow14 +0x04` | `sub` (was `f04`) | field | copied to the object's +0x04 (`ObjHdr.sub`). |
+| `StgSpawnRow14 +0x07` | `heading` (was `f07`) | field | stored `<< 4` at the object's +0x56 (StgRec `f56`, the heading). |
+| `StgSpawnRow14 +0x08` | `flag_select` (was `f08`) | field | in a 0x2A row, 2 tests `flag_select_2`, 1 tests `flag_select_1`; also copied to the object's +0x0C. |
+| `StgSpawnRow14 +0x0C`, `+0x0E`, `+0x10` | `pos_x`, `pos_y`, `pos_z` (were `f0C`, `f0E`, `f10`) | field | copied to the object's position +0x14..+0x18 (and `<< 16` to +0x1C..+0x24), or to +0x38..+0x3C of a 0xE0 record. |
+| `StgRowObj +0x00`, `+0x02`, `+0x04` | `flag`, `kind`, `sub` (were `f00`, `f02`, `f04`) | field | the slot's `ObjHdr` bytes (pools 0x20 and 0x60), written from the row. |
+| `StgRowObj +0x14`, `+0x16`, `+0x18` | `pos_x`, `pos_y`, `pos_z` (were `f14`, `f16`, `f18`) | field | StgRec `pos`; written from the row. |
+| `StgRowObj +0x1C`, `+0x20`, `+0x24` | `fix_x`, `fix_y`, `fix_z` (were `f1C`, `f20`, `f24`) | field | the same position `<< 16` (16.16, main `Motion_step_object` adds the velocity to these). |
+| `StgRowObj +0x56` | `heading` (was `f56`) | field | the row's `heading << 4` (StgRec `f56`, kept there: see the StgRec rows). |
+| `StgRowRec +0x00`, `+0x02`, `+0x04` | `flag`, `kind`, `sub` (were `f00`, `f02`, `f04`) | field | the 0x50-byte record's `ObjHdr` bytes, written from the row. |
+| `StgRowRec +0x38`, `+0x3A`, `+0x3C` | `pos_x`, `pos_y`, `pos_z` (were `f38`, `f3A`, `f3C`) | field | the row's position, stored as it is. |
+| `StgSpawnFlags2C +0x0`, `+0x4`, `+0x8` | `flag_select_2`, `flag_select_1`, `flag_latch` (were `f0`, `f4`, `f8`) | field | the scene flag numbers the walker tests (`Sce_flag_test`): selector 2, selector 1, and the 0x35 latch. |
