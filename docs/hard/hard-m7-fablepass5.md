@@ -55,3 +55,15 @@ row. Partial gains are not committed: the FUNCTIONAL bodies of the stopped rows 
   class in its marker (devicelint D4: a constant local read in two statements is `parked-const` unless it can be `const`).
 - **Farm state on 2026-12-01 morning**: the shared nodes were draining and chris-box was full, so permuter jobs waited in the queue
   past the client's wait; a client stopped by `timeout` cancels its job. Rows F215 and F062 still want their permuter run.
+
+## Fix round (m7-fablepass5fix1, 2026-12-01)
+
+- **Claim audit (review P2 #1).** The pass released its claim row in `457c9a0ba1`, then went on editing without a claim: `a7529be6a0`
+  (F104 reverted), `e058375a52` (F233 marker), `fef8523f7c` (hard log, claim text), `0cd7cfcfdf` (F233 body), `afa6a4498d` (hard log).
+  That release was premature. The fix round holds its own LIVE row from `29171639b5`, before its first edit, through every fix and
+  check, and releases it in its last commit. No old commit or old row is rewritten.
+- **F233 `St1a_draw_packet_row` (review P2 #2).** The unsigned casts on the bottom texture corner (`(u32)texBottom << 8`, for
+  extentlint) went in with `0cd7cfcfdf`, after the promotion in `4571ebc728`: a post-promotion body edit that no rule allows. The
+  function went back to FUNCTIONAL with that body (`fe97d5df42`) and was promoted anew (`835b62c130`), marker
+  `FAKEMATCH(ps1-split, parked-const, edited body)`, functest kept, `tools/diff.py` MATCH. **For a later pass:** a body change a lint
+  asks for after a promotion is a demotion and a new promotion in two commits, never an edit in place.
