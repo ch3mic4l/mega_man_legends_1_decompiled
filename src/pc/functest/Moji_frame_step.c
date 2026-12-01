@@ -12,6 +12,14 @@
  * the word's load above them and its store below the first half-width load, so on the PS1 a slot over that word would see another order than the C's on the host. No such slot exists (the
  * slots are Moji_work's five records; D_80098A58 is a small-data word), so the earlier rows and control models of that overlap (F_GP_LATE, F_Q1..Q7_HW, F_HW0_LATE, F_HH0_EARLY, F_WC0_EARLY)
  * are gone with the FUNCTIONAL body that kept the asm's order by barriers.
+ * AUTHORIZED EXCLUSION: orchestrator ruling FP2-Q1 2026-12-01, precedent ptrfix r2 StgFx_init_sprite (docs/pc-functests.md: overlap rows go when no valid input tells the two orders apart);
+ * caller audit a4509421cf (m7-fablepass2fix1, a script over asm/us, src and the 46 built binaries): no jal, j or address-building pair names the function; two data words do, D_8008AAC0[2] and
+ * [4]; that table's only readers are Moji_cmd_84_wait_stop, Moji_cmd_93_sub and Moji_cmd_A8_wait_on_draw_handler (each passes its own slot on), which only the command table D_8008A91C names,
+ * which only Moji_run_windows reads, with the slot register set to Moji_work and stepped by 0xC4 five times (0x800BB6B8..0x800BBA8B; D_80098A58 is 0x22C60 bytes below).
+ * The difference stays real on that layout and is kept reproducible, out of the default run: PC_FUNCTEST_PROBE_MOJI_OVERLAP=1 runs `probe_row` (hB4/hB6 on the word, initial word 0, half-size 5,
+ * 3 by 2 cells), checks the model (the asm's order) against the row's literal image, corners [-5, -32, 36, -32, 0, 56, 36, 56], and prints the C's corners beside them: this host build
+ * (gcc, `make pc`, m7-fablepass2fix1) printed [-5, -5, 41, -5, -5, 29, 41, 29]; the fablepass2 review derived [-5, -37, 41, -37, -5, 61, 41, 61] from the source order. The host compiler
+ * may keep or reread the half-sizes there, so the C's result on that layout is printed, not checked; both differ from the asm's.
  *
  * Expectations: (1) the literal rows `rows`: the whole RAM and scratchpad after the call = the entry image plus exactly the row's stores (and the model, run on the same entry, produces the same), and the
  * far-store controls (RAM +0x1F0010, scratchpad +0x1F00) are rejected; one row has the text byte inside the slot at b7D, which the asm reads after its own store; (2) `model()` against the C on seeded
@@ -247,6 +255,52 @@ static int row_run(const Row *r, unsigned idx) {
     return ok;
 }
 
+/* ---- the probe row: only with PC_FUNCTEST_PROBE_MOJI_OVERLAP=1 (the header's authorized exclusion) ---- */
+#define SLOT_HB (OFF_GPFLAGS - 0xB4u) /* hB4 and hB6 are D_80098A58's halfwords */
+#define QB(i, v) {SLOT_HB + 0x88 + 2 * (i), 2, (v)}
+/* G = 0 is read before the half-size stores (5); the store of 0x200000 puts hB4 = 0 and hB6 = 32 back; hw0 = 5 was read before it: the asm leaves the half-width 0 and the half-height 32 */
+static const Row probe_row = {
+    "PROBE, the slot over D_80098A58: hB4, hB6 in it (half-size 5, 3 by 2 cells)", {SLOT_HB, ROW_TEXT, PS1(ROW_TEXT + 0x20), 0, 0xC0000001u, 3, 2, 0, 0, 0, 5, 1},
+    {{SLOT_HB + 0x7D, 1, 2}, {SLOT_HB, 4, 0xC6000001u}, {SLOT_HB + 0x6C, 4, PS1(ROW_TEXT + 0x23)}, {SLOT_HB + 0xB6, 2, 5}, {SLOT_HB + 0xB4, 2, 5}, {OFF_GPFLAGS, 4, 0x200000u},
+     QB(0, 0xFFFB), QB(1, 0xFFE0), QB(2, 36), QB(3, 0xFFE0), QB(4, 0), QB(5, 56), QB(6, 36), QB(7, 56)}};
+
+static void probe_corners(const char *who, const FmImg *im) {
+    unsigned k;
+
+    fprintf(stderr, "  %s corners [", who);
+    for (k = 0; k < 8; k++) {
+        s16 h;
+
+        memcpy(&h, im->ram + SLOT_HB + 0x88 + 2 * k, 2);
+        fprintf(stderr, "%s%d", k ? ", " : "", h);
+    }
+    fprintf(stderr, "]\n");
+}
+
+static void probe_overlap(void) {
+    const Row *r = &probe_row;
+    unsigned k;
+    int same;
+
+    setup(&r->c);
+    fm_save(&im_entry);
+    Moji_frame_step(PS1_P(MojiSlot, PS1(r->c.slot)));
+    fm_save(&im_c);
+    fm_load(&im_entry);
+    model(r->c.slot);
+    fm_save(&im_m);
+    fm_copy(&im_want, &im_entry);
+    for (k = 0; k < sizeof(r->ex) / sizeof(r->ex[0]); k++)
+        if (r->ex[k].size != 0)
+            put(&im_want, &r->ex[k]);
+    FT_CHECK(!fm_cmp(r->name, "the model", &im_want, &im_m)); /* the model keeps the asm's order */
+    same = fm_equal(&im_want, &im_c);
+    fprintf(stderr, "Moji_frame_step %s (a layout no caller makes, ruling FP2-Q1):\n", r->name);
+    probe_corners("asm", &im_want);
+    probe_corners("C  ", &im_c);
+    fprintf(stderr, "  the C's image %s the asm's\n", same ? "EQUALS" : "DIFFERS from");
+}
+
 /* ---- the random cases ---- */
 static u32 pick_state(void) {
     static const u32 v[] = {0, 0, 0, 2, 2, 2, 1, 3, 0xFF, 4, 0x80};
@@ -330,6 +384,8 @@ void functest_Moji_frame_step(void) {
         row_run(&rows[i], i);
     FT_CHECK(fx_fail == 0);
     FT_CHECK(n_far == 2 * nrows && n_far_ok == n_far);
+    if (getenv("PC_FUNCTEST_PROBE_MOJI_OVERLAP") != NULL)
+        probe_overlap();
     ch_seed(0x5B85Cu);
     for (i = 0; i < 3000; i++)
         run_case();
