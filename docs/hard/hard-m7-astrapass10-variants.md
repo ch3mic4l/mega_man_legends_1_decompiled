@@ -159,3 +159,256 @@ Both draws reuse dm for the consumed packet. The cursor advances by one typed DR
      if (scroll == 0) obj->f0D = 0x1F; else obj->f0D = obj->f0D - 1;
      }
 ```
+
+## F194, F208 and F232 • reproduced 65-line form
+
+The st0e patch gives 65 private-link differences in each overlay. In st14 the original unused array may stay for the historical 65-line result. In st1a apply the same edits to Ent8, using b0 and b1 for f0 and f1, b3 for f3 and h6 for f6. Leave each local overlay table and the argument type unchanged.
+
+```diff
+--- a/src/ovl/st0e/text_80109094.c
++++ b/src/ovl/st0e/text_80109094.c
+@@ -2622,25 +2622,30 @@
+     for (i = 0; i < 4; i++) {
+         if (ents[i].f2 == 0) {
+             s32 angle = (s16)((u32)ents[i].f1 << 8);
+-            s32 yaw = ents[i].f0 << 7;
+-            s32 radial, height, brightness;
++            s32 yaw = ents[i].f0;
++            s32 radial, height, radial2, height2;
++            s16 brightness;
+             SVECTOR p0, p1;
+             radial = (rsin(angle) * ents[i].f6) >> 12;
+             height = (rcos(angle) * ents[i].f6) >> 12;
++            yaw <<= 7;
+             p0.vx = owner->f38.x + ((rsin(yaw) * (s16)radial) >> 12);
+             p0.vz = owner->f38.z + ((rcos(yaw) * (s16)radial) >> 12);
+             p0.vy = owner->f38.y + height;
+-            radial = (rsin(angle) * (ents[i].f6 + ents[i].f3)) >> 12;
+-            height = (rcos(angle) * (ents[i].f6 + ents[i].f3)) >> 12;
+-            p1.vx = owner->f38.x + ((rsin(yaw) * (s16)radial) >> 12);
+-            p1.vz = owner->f38.z + ((rcos(yaw) * (s16)radial) >> 12);
+-            p1.vy = owner->f38.y + height;
++            radial2 = (rsin(angle) * (ents[i].f6 + ents[i].f3)) >> 12;
++            height2 = (rcos(angle) * (ents[i].f6 + ents[i].f3)) >> 12;
++            p1.vx = owner->f38.x + ((rsin(yaw) * (s16)radial2) >> 12);
++            p1.vz = owner->f38.z + ((rcos(yaw) * (s16)radial2) >> 12);
++            p1.vy = owner->f38.y + height2;
+             brightness = ents[i].f6 >= 24 ? 16 : ents[i].f6 - 8;
+             {
+                 /* The target passes the unwritten SVECTOR pads as the z words' upper halves; the
+                  * callee reads only each low half (StgSparkPt, include/ovl/stgsparkline.h). */
+-                StgSparkPt end = {(u16)p0.vx | ((u32)(u16)p0.vy << 16), p0.vz, 0};
+-                StgSparkPt start = {(u16)p1.vx | ((u32)(u16)p1.vy << 16), p1.vz, 0};
++                StgSparkPt end, start;
++                p0.pad = 0;
++                p1.pad = 0;
++                __builtin_memcpy(&end, &p0, sizeof(end));
++                __builtin_memcpy(&start, &p1, sizeof(start));
+                 Stg_fx_spark_line(end, start, brightness);
+             }
+             if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1) && ents[i].f4 != 2)
+```
+
+## Spark family • lower permuter score at 65 lines
+
+Copy the first four bytes of each vector into xy, assign z, and initialize the argument pad. No vector pad is read. This independent st0e farm seed scores 3428 in the private link.
+
+```diff
+--- a/src/ovl/st0e/text_80109094.c
++++ b/src/ovl/st0e/text_80109094.c
+@@ -2622,25 +2622,32 @@
+     for (i = 0; i < 4; i++) {
+         if (ents[i].f2 == 0) {
+             s32 angle = (s16)((u32)ents[i].f1 << 8);
+-            s32 yaw = ents[i].f0 << 7;
+-            s32 radial, height, brightness;
++            s32 yaw = ents[i].f0;
++            s32 radial, height, radial2, height2;
++            s16 brightness;
+             SVECTOR p0, p1;
+             radial = (rsin(angle) * ents[i].f6) >> 12;
+             height = (rcos(angle) * ents[i].f6) >> 12;
++            yaw <<= 7;
+             p0.vx = owner->f38.x + ((rsin(yaw) * (s16)radial) >> 12);
+             p0.vz = owner->f38.z + ((rcos(yaw) * (s16)radial) >> 12);
+             p0.vy = owner->f38.y + height;
+-            radial = (rsin(angle) * (ents[i].f6 + ents[i].f3)) >> 12;
+-            height = (rcos(angle) * (ents[i].f6 + ents[i].f3)) >> 12;
+-            p1.vx = owner->f38.x + ((rsin(yaw) * (s16)radial) >> 12);
+-            p1.vz = owner->f38.z + ((rcos(yaw) * (s16)radial) >> 12);
+-            p1.vy = owner->f38.y + height;
++            radial2 = (rsin(angle) * (ents[i].f6 + ents[i].f3)) >> 12;
++            height2 = (rcos(angle) * (ents[i].f6 + ents[i].f3)) >> 12;
++            p1.vx = owner->f38.x + ((rsin(yaw) * (s16)radial2) >> 12);
++            p1.vz = owner->f38.z + ((rcos(yaw) * (s16)radial2) >> 12);
++            p1.vy = owner->f38.y + height2;
+             brightness = ents[i].f6 >= 24 ? 16 : ents[i].f6 - 8;
+             {
+                 /* The target passes the unwritten SVECTOR pads as the z words' upper halves; the
+                  * callee reads only each low half (StgSparkPt, include/ovl/stgsparkline.h). */
+-                StgSparkPt end = {(u16)p0.vx | ((u32)(u16)p0.vy << 16), p0.vz, 0};
+-                StgSparkPt start = {(u16)p1.vx | ((u32)(u16)p1.vy << 16), p1.vz, 0};
++                StgSparkPt end, start;
++                __builtin_memcpy(&end.xy, &p0, sizeof(end.xy));
++                end.z = p0.vz;
++                end.pad = 0;
++                __builtin_memcpy(&start.xy, &p1, sizeof(start.xy));
++                start.z = p1.vz;
++                start.pad = 0;
+                 Stg_fx_spark_line(end, start, brightness);
+             }
+             if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1) && ents[i].f4 != 2)
+```
+
+## Spark family • st0e at 53 lines
+
+Build each xy word in its final argument as the coordinates become available. The low half holds x and the high half holds y. Each by-value argument has a defined pad. The private normal link measures 856 / 864 bytes and 53 differing lines.
+
+```diff
+--- a/src/ovl/st0e/text_80109094.c
++++ b/src/ovl/st0e/text_80109094.c
+@@ -2622,25 +2622,27 @@
+     for (i = 0; i < 4; i++) {
+         if (ents[i].f2 == 0) {
+             s32 angle = (s16)((u32)ents[i].f1 << 8);
+-            s32 yaw = ents[i].f0 << 7;
+-            s32 radial, height, brightness;
+-            SVECTOR p0, p1;
++            s32 yaw = ents[i].f0;
++            s32 radial, height, radial2, height2;
++            s16 brightness;
++            StgSparkPt end, start;
+             radial = (rsin(angle) * ents[i].f6) >> 12;
+             height = (rcos(angle) * ents[i].f6) >> 12;
+-            p0.vx = owner->f38.x + ((rsin(yaw) * (s16)radial) >> 12);
+-            p0.vz = owner->f38.z + ((rcos(yaw) * (s16)radial) >> 12);
+-            p0.vy = owner->f38.y + height;
+-            radial = (rsin(angle) * (ents[i].f6 + ents[i].f3)) >> 12;
+-            height = (rcos(angle) * (ents[i].f6 + ents[i].f3)) >> 12;
+-            p1.vx = owner->f38.x + ((rsin(yaw) * (s16)radial) >> 12);
+-            p1.vz = owner->f38.z + ((rcos(yaw) * (s16)radial) >> 12);
+-            p1.vy = owner->f38.y + height;
++            yaw <<= 7;
++            end.xy = (u16)(owner->f38.x + ((rsin(yaw) * (s16)radial) >> 12));
++            end.z = owner->f38.z + ((rcos(yaw) * (s16)radial) >> 12);
++            end.xy = end.xy | ((u32)(u16)(owner->f38.y + height) << 16);
++            radial2 = (rsin(angle) * (ents[i].f6 + ents[i].f3)) >> 12;
++            height2 = (rcos(angle) * (ents[i].f6 + ents[i].f3)) >> 12;
++            start.xy = (u16)(owner->f38.x + ((rsin(yaw) * (s16)radial2) >> 12));
++            start.z = owner->f38.z + ((rcos(yaw) * (s16)radial2) >> 12);
++            start.xy = start.xy | ((u32)(u16)(owner->f38.y + height2) << 16);
+             brightness = ents[i].f6 >= 24 ? 16 : ents[i].f6 - 8;
+             {
+                 /* The target passes the unwritten SVECTOR pads as the z words' upper halves; the
+                  * callee reads only each low half (StgSparkPt, include/ovl/stgsparkline.h). */
+-                StgSparkPt end = {(u16)p0.vx | ((u32)(u16)p0.vy << 16), p0.vz, 0};
+-                StgSparkPt start = {(u16)p1.vx | ((u32)(u16)p1.vy << 16), p1.vz, 0};
++                end.pad = 0;
++                start.pad = 0;
+                 Stg_fx_spark_line(end, start, brightness);
+             }
+             if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1) && ents[i].f4 != 2)
+```
+
+## Spark family • st14 at 53 lines
+
+Build each xy word in its final argument as the coordinates become available. The low half holds x and the high half holds y. Each by-value argument has a defined pad. The private normal link measures 856 / 864 bytes and 53 differing lines.
+
+```diff
+--- a/src/ovl/st14/text_801011D4.c
++++ b/src/ovl/st14/text_801011D4.c
+@@ -2487,28 +2487,27 @@
+     for (i = 0; i < 4; i++) {
+         if (ents[i].f2 == 0) {
+             s32 angle = (s16)((u32)ents[i].f1 << 8);
+-            s32 yaw = ents[i].f0 << 7;
+-            s32 radial, height, brightness;
+-            SVECTOR p0, p1;
+-            /* The asm leaves sp+0x28..0x37 unused, covered by same-file
+-             * Stg_door_open_on_flag_7B1_at_tile (11-07 rule); 8 bytes of locals give the 0x60 frame. */
+-            s32 unused[2];
++            s32 yaw = ents[i].f0;
++            s32 radial, height, radial2, height2;
++            s16 brightness;
++            StgSparkPt end, start;
+             radial = (rsin(angle) * ents[i].f6) >> 12;
+             height = (rcos(angle) * ents[i].f6) >> 12;
+-            p0.vx = owner->f38.x + ((rsin(yaw) * (s16)radial) >> 12);
+-            p0.vz = owner->f38.z + ((rcos(yaw) * (s16)radial) >> 12);
+-            p0.vy = owner->f38.y + height;
+-            radial = (rsin(angle) * (ents[i].f6 + ents[i].f3)) >> 12;
+-            height = (rcos(angle) * (ents[i].f6 + ents[i].f3)) >> 12;
+-            p1.vx = owner->f38.x + ((rsin(yaw) * (s16)radial) >> 12);
+-            p1.vz = owner->f38.z + ((rcos(yaw) * (s16)radial) >> 12);
+-            p1.vy = owner->f38.y + height;
++            yaw <<= 7;
++            end.xy = (u16)(owner->f38.x + ((rsin(yaw) * (s16)radial) >> 12));
++            end.z = owner->f38.z + ((rcos(yaw) * (s16)radial) >> 12);
++            end.xy = end.xy | ((u32)(u16)(owner->f38.y + height) << 16);
++            radial2 = (rsin(angle) * (ents[i].f6 + ents[i].f3)) >> 12;
++            height2 = (rcos(angle) * (ents[i].f6 + ents[i].f3)) >> 12;
++            start.xy = (u16)(owner->f38.x + ((rsin(yaw) * (s16)radial2) >> 12));
++            start.z = owner->f38.z + ((rcos(yaw) * (s16)radial2) >> 12);
++            start.xy = start.xy | ((u32)(u16)(owner->f38.y + height2) << 16);
+             brightness = ents[i].f6 >= 24 ? 16 : ents[i].f6 - 8;
+             {
+                 /* The target passes the unwritten SVECTOR pads as the z words' upper halves; the
+                  * callee reads only each low half (StgSparkPt, include/ovl/stgsparkline.h). */
+-                StgSparkPt end = {(u16)p0.vx | ((u32)(u16)p0.vy << 16), p0.vz, 0};
+-                StgSparkPt start = {(u16)p1.vx | ((u32)(u16)p1.vy << 16), p1.vz, 0};
++                end.pad = 0;
++                start.pad = 0;
+                 Stg_fx_spark_line(end, start, brightness);
+             }
+             if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1) && ents[i].f4 != 2)
+```
+
+## Spark family • st1a at 53 lines
+
+Build each xy word in its final argument as the coordinates become available. The low half holds x and the high half holds y. Each by-value argument has a defined pad. The private normal link measures 856 / 864 bytes and 53 differing lines.
+
+```diff
+--- a/src/ovl/st1a/text_80127AE4.c
++++ b/src/ovl/st1a/text_80127AE4.c
+@@ -840,25 +840,27 @@
+     for (i = 0; i < 4; i++) {
+         if (ents[i].b2 == 0) {
+             s32 angle = (s16)((u32)ents[i].b1 << 8);
+-            s32 yaw = ents[i].b0 << 7;
+-            s32 radial, height, brightness;
+-            SVECTOR p0, p1;
++            s32 yaw = ents[i].b0;
++            s32 radial, height, radial2, height2;
++            s16 brightness;
++            StgSparkPt end, start;
+             radial = (rsin(angle) * ents[i].h6) >> 12;
+             height = (rcos(angle) * ents[i].h6) >> 12;
+-            p0.vx = owner->f38.x + ((rsin(yaw) * (s16)radial) >> 12);
+-            p0.vz = owner->f38.z + ((rcos(yaw) * (s16)radial) >> 12);
+-            p0.vy = owner->f38.y + height;
+-            radial = (rsin(angle) * (ents[i].h6 + ents[i].b3)) >> 12;
+-            height = (rcos(angle) * (ents[i].h6 + ents[i].b3)) >> 12;
+-            p1.vx = owner->f38.x + ((rsin(yaw) * (s16)radial) >> 12);
+-            p1.vz = owner->f38.z + ((rcos(yaw) * (s16)radial) >> 12);
+-            p1.vy = owner->f38.y + height;
++            yaw <<= 7;
++            end.xy = (u16)(owner->f38.x + ((rsin(yaw) * (s16)radial) >> 12));
++            end.z = owner->f38.z + ((rcos(yaw) * (s16)radial) >> 12);
++            end.xy = end.xy | ((u32)(u16)(owner->f38.y + height) << 16);
++            radial2 = (rsin(angle) * (ents[i].h6 + ents[i].b3)) >> 12;
++            height2 = (rcos(angle) * (ents[i].h6 + ents[i].b3)) >> 12;
++            start.xy = (u16)(owner->f38.x + ((rsin(yaw) * (s16)radial2) >> 12));
++            start.z = owner->f38.z + ((rcos(yaw) * (s16)radial2) >> 12);
++            start.xy = start.xy | ((u32)(u16)(owner->f38.y + height2) << 16);
+             brightness = ents[i].h6 >= 24 ? 16 : ents[i].h6 - 8;
+             {
+                 /* The target passes the unwritten SVECTOR pads as the z words' upper halves; the
+                  * callee reads only each low half (StgSparkPt, include/ovl/stgsparkline.h). */
+-                StgSparkPt end = {(u16)p0.vx | ((u32)(u16)p0.vy << 16), p0.vz, 0};
+-                StgSparkPt start = {(u16)p1.vx | ((u32)(u16)p1.vy << 16), p1.vz, 0};
++                end.pad = 0;
++                start.pad = 0;
+                 Stg_fx_spark_line(end, start, brightness);
+             }
+             if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1) && ents[i].b4 != 2)
+```
