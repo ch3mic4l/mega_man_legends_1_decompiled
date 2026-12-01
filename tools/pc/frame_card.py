@@ -112,10 +112,11 @@ def cached_card(cache, name, key):
     return mcd, doc["sha256"]
 
 
-def release_chain(name, root, save_at=None):
-    """The validated generated saves in dependency order, starting from New Game."""
+def release_chain(name, root, save_at=None, charged=False):
+    """The validated generated saves in dependency order, starting from New Game. charged (m7-cdcharge3): the manifest with
+    config/release_charged.yaml's re-rooted entries in place of their ids (release_check --stage-setup-charge's)."""
     try:
-        doc, _ = release_check.load(root / release_check.CONFIG, root)
+        doc, _ = release_check.load(root / release_check.CONFIG, root, charged=charged)
     except (OSError, ValueError, KeyError, TypeError, yaml.YAMLError) as e:
         raise SetupError(f"release card {name}: {e}") from e
     entries = {e["id"]: e for e in doc["milestones"]}
@@ -171,19 +172,23 @@ def replay_release(entry, options, cards, guard, cache, carddir, key):
         raise SetupError(f"release card {name}: {e}") from e
 
 
-def ensure_release(source, program, cue, root, timeout, save_at=None):
+def ensure_release(source, program, cue, root, timeout, save_at=None, charged=False):
+    """charged (m7-cdcharge3): every card of the chain replayed with pc_game --stage-setup-charge from the charged overlay's
+    entries; the flag is part of the cache key only when on, so uncharged keys are unchanged."""
     if not program.is_file():
         raise SetupError(f"{program} not found: run `make pc-frame` first")
-    chain = release_chain(source, root, save_at)
+    chain = release_chain(source, root, save_at, charged)
     cache = rf.under_build(root / CACHE / "release", "the release card cache")
     carddir = rf.under_build(root / game_run.CARD_DIR, "the card generator directory")
-    options = SimpleNamespace(program=program, cue=cue, chd=None, cd_timing="cpu", timeout=timeout)
+    options = SimpleNamespace(program=program, cue=cue, chd=None, cd_timing="cpu", timeout=timeout, stage_setup_charge=charged)
     program_sha = sha256_file(program)
     cards, parent_sha = {}, None
     with smoke.terminate_guard() as guard:
         for entry in chain:
             name = entry["id"]
             inputs = {"version": KEY_VERSION, "program_sha256": program_sha, "parent_sha256": parent_sha, "entry": entry}
+            if charged:
+                inputs["stage_setup_charge"] = True
             key = hashlib.sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest()
             hit = cached_card(cache, key, key)
             made = hit is None

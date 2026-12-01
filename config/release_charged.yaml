@@ -6,6 +6,9 @@
 # m7-cdcharge2 added 9 at the end: card-lake-earned-mb-maingate-entry re-rooted (m7-cdphase6/7's charged train controller and
 # Main Gate leg spliced into one run, config/release_inputs/charged/cdcharge2-*.press) and its 8 descendants with their committed
 # presses and Zenny +230 (the train endpoint the user accepted on 2026-11-27). `tools/routelint.py --charged` lints this overlay.
+# m7-cdcharge3 added 13 at the end: the six street-3 train-family roots re-rooted as prefixes of the same charged train controller
+# (config/release_inputs/charged/cdcharge3-*.press; the shared file's entries stop at their own frames and press_count) and the
+# seven entries that start from them with their committed presses and Zenny +230.
 # These are not accepted routes: the charged default waits on the whole charged chain (docs/pc-p9.md, the cdphase sections).
 version: 1
 milestones:
@@ -3566,3 +3569,2870 @@ milestones:
       canteen: 0
       canteen_max: 3
     evidence: 'm7-cdcharge2: Zenny +230 (inherited). Was: m7-segroute103 PC replay (rw1): stage 27 area 1 (from 54180), chapter 11, life 56'
+- id: card-lake-earned-mb-street3-train
+  milestone: seg_lake_earned_mb_street3_train
+  start: card-lake-earned-mb-street3
+  cd_timing: cpu
+  frames: 31000
+  evidence: 'm7-cdcharge3: the committed route''s charged replay splits at pass 13237 (x/z/yaw; the Main Gate entry''s split, m7-cdcharge2) and the player
+    dies at 13785. Re-rooted as a prefix of one press run from card-lake-earned-mb-street3: m7-cdphase6/7''s charged train controller (engine360 prefix,
+    engine-window1/v023, post1/v001, key1/v000, exit2/v000; the train endpoint the user accepted on 2026-11-27: stage 8 at 66022, life 12, 548z), whose
+    presses equal the committed route''s to pass 13224. Both cars destroyed (the second at 30590), the engine at 960 of 2560 by the HUD row, life 12; not
+    cleared; no card. Not accepted: no Redux comparison of the controller. Was: docs/pc-playthrough.md (m7-pcplay61): street 3''s train fought by inputs
+    from the street-3 card''s Continue (buster, the Active Buster''s one load, no damage cut): both cars destroyed, the engine at 440 of 2560, life 36;
+    not cleared; no card; no forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); no new
+    forge'
+  press_file: config/release_inputs/charged/cdcharge3-street3-train-controller.press
+  input_sha256: 628ce43ba447bd067a7c4ab5ccdebd48a602145df9048b1cba79c75a82d63451
+  press_count: 4223
+  checks:
+  - pass: 6000
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 363
+      y: -1
+      z: 991
+      yaw: 2451
+      hp: 96
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 303
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 32
+    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 29 area 2 (363, 991), life 96, 303z, engine HUD row 2520 (-1 none); every fact
+      as committed (the presses equal the committed route''s to 13224). Was: m7-pcplay61 PC replay: street 3 after the card''s Continue, walking south behind
+      the train'
+  - pass: 9000
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 618
+      y: -1
+      z: -5164
+      yaw: 3350
+      hp: 96
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 303
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 16
+    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 29 area 2 (618, -5164), life 96, 303z, engine HUD row 1960 (-1 none); every
+      fact as committed (the presses equal the committed route''s to 13224). Was: m7-pcplay61 PC replay: the first stop windows, Active Buster energy 16'
+  - pass: 12000
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 708
+      y: -1
+      z: 4542
+      yaw: 1022
+      hp: 48
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 303
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 2
+    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 29 area 2 (708, 4542), life 48, 303z, engine HUD row 1240 (-1 none); every
+      fact as committed (the presses equal the committed route''s to 13224). Was: m7-pcplay61 PC replay: the rear car destroyed, life 48'
+  - pass: 14400
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: -8159
+      y: -1
+      z: 3551
+      yaw: 3451
+      hp: 56
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 303
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 0
+    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 29 area 2 (-8159, 3551), life 56, 303z, engine HUD row 1080 (-1 none)'
+  - pass: 17400
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: -1532
+      y: -1
+      z: -2015
+      yaw: 3936
+      hp: 56
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 303
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 0
+    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 29 area 2 (-1532, -2015), life 56, 303z, engine HUD row 1080 (-1 none)'
+  - pass: 19200
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: -2028
+      y: -163
+      z: 3711
+      yaw: 2696
+      hp: 56
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 303
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 0
+    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 29 area 2 (-2028, 3711), life 56, 303z, engine HUD row 1080 (-1 none)'
+  - pass: 21590
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 6922
+      y: -1
+      z: -3567
+      yaw: 3164
+      hp: 56
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 353
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 0
+    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 29 area 2 (6922, -3567), life 56, 353z, engine HUD row 1040 (-1 none)'
+  - pass: 24000
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 3128
+      y: -1
+      z: 2703
+      yaw: 792
+      hp: 16
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 388
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 0
+    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 29 area 2 (3128, 2703), life 16, 388z, engine HUD row 1000 (-1 none)'
+  - pass: 27000
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: -4876
+      y: -1
+      z: 4294
+      yaw: 1200
+      hp: 16
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 388
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 0
+    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 29 area 2 (-4876, 4294), life 16, 388z, engine HUD row 1000 (-1 none)'
+  - pass: 30600
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 5432
+      y: -1
+      z: 4689
+      yaw: 940
+      hp: 12
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 418
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 0
+    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 29 area 2 (5432, 4689), life 12, 418z, engine HUD row 960 (-1 none)'
+  - pass: 30990
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 6899
+      y: -1
+      z: 3214
+      yaw: 3088
+      hp: 12
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 418
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 0
+    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 29 area 2 (6899, 3214), life 12, 418z, engine HUD row 960 (-1 none)'
+- id: card-lake-earned-mb-street3-engine
+  milestone: seg_lake_earned_mb_street3_engine
+  start: card-lake-earned-mb-street3
+  cd_timing: cpu
+  frames: 48710
+  evidence: 'm7-cdcharge3: the committed route''s charged replay splits at pass 13237 (x/z/yaw; the Main Gate entry''s split, m7-cdcharge2) and the player
+    dies at 13785. Re-rooted as a prefix of one press run from card-lake-earned-mb-street3: m7-cdphase6/7''s charged train controller (engine360 prefix,
+    engine-window1/v023, post1/v001, key1/v000, exit2/v000; the train endpoint the user accepted on 2026-11-27: stage 8 at 66022, life 12, 548z), whose
+    presses equal the committed route''s to pass 13224. Both cars destroyed, then the engine alone: 960 -> 160 of 2560 (47840-48700, 20 hits by the HUD
+    row), life 12; not cleared; no card. Not accepted: no Redux comparison of the controller. Was: docs/pc-playthrough.md (m7-pcplay62): street 3''s train
+    by inputs from the street-3 card''s Continue (buster, the Active Buster''s one load, no damage cut): pcplay61''s line to 21000 (both cars destroyed),
+    then the engine alone: 640 -> 160 of 2560 (12 hits), life 36; not cleared; no card; no forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster
+    is history, no longer in this ancestry); no new forge'
+  press_file: config/release_inputs/charged/cdcharge3-street3-train-controller.press
+  input_sha256: 628ce43ba447bd067a7c4ab5ccdebd48a602145df9048b1cba79c75a82d63451
+  press_count: 7175
+  checks:
+  - pass: 6000
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 363
+      y: -1
+      z: 991
+      yaw: 2451
+      hp: 96
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 303
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 32
+    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 29 area 2 (363, 991), life 96, 303z, engine HUD row 2520 (-1 none); every fact
+      as committed (the presses equal the committed route''s to 13224). Was: m7-pcplay62 PC replay: street 3 after the card''s Continue, walking south behind
+      the train'
+  - pass: 9000
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 618
+      y: -1
+      z: -5164
+      yaw: 3350
+      hp: 96
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 303
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 16
+    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 29 area 2 (618, -5164), life 96, 303z, engine HUD row 1960 (-1 none); every
+      fact as committed (the presses equal the committed route''s to 13224). Was: m7-pcplay62 PC replay: the first stop windows, Active Buster energy 16'
+  - pass: 12000
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 708
+      y: -1
+      z: 4542
+      yaw: 1022
+      hp: 48
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 303
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 2
+    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 29 area 2 (708, 4542), life 48, 303z, engine HUD row 1240 (-1 none); every
+      fact as committed (the presses equal the committed route''s to 13224). Was: m7-pcplay62 PC replay: the rear car destroyed, life 48'
+  - pass: 14400
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: -8159
+      y: -1
+      z: 3551
+      yaw: 3451
+      hp: 56
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 303
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 0
+    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 29 area 2 (-8159, 3551), life 56, 303z, engine HUD row 1080 (-1 none)'
+  - pass: 17400
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: -1532
+      y: -1
+      z: -2015
+      yaw: 3936
+      hp: 56
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 303
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 0
+    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 29 area 2 (-1532, -2015), life 56, 303z, engine HUD row 1080 (-1 none)'
+  - pass: 19200
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: -2028
+      y: -163
+      z: 3711
+      yaw: 2696
+      hp: 56
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 303
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 0
+    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 29 area 2 (-2028, 3711), life 56, 303z, engine HUD row 1080 (-1 none)'
+  - pass: 21000
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 9658
+      y: -1
+      z: 1102
+      yaw: 316
+      hp: 56
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 353
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 0
+    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 29 area 2 (9658, 1102), life 56, 353z, engine HUD row 1040 (-1 none)'
+  - pass: 24000
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 3128
+      y: -1
+      z: 2703
+      yaw: 792
+      hp: 16
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 388
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 0
+    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 29 area 2 (3128, 2703), life 16, 388z, engine HUD row 1000 (-1 none)'
+  - pass: 30600
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 5432
+      y: -1
+      z: 4689
+      yaw: 940
+      hp: 12
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 418
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 0
+    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 29 area 2 (5432, 4689), life 12, 418z, engine HUD row 960 (-1 none)'
+  - pass: 36000
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 197
+      y: -1
+      z: 1405
+      yaw: 3132
+      hp: 12
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 428
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 0
+    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 29 area 2 (197, 1405), life 12, 428z, engine HUD row 960 (-1 none)'
+  - pass: 42000
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 8322
+      y: -344
+      z: -203
+      yaw: 2476
+      hp: 12
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 448
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 0
+    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 29 area 2 (8322, -203), life 12, 448z, engine HUD row 960 (-1 none)'
+  - pass: 47830
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 2842
+      y: -1
+      z: -5471
+      yaw: 3196
+      hp: 12
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 448
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 0
+    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 29 area 2 (2842, -5471), life 12, 448z, engine HUD row 960 (-1 none)'
+  - pass: 48700
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 10556
+      y: -1
+      z: -4610
+      yaw: 2131
+      hp: 12
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 448
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 0
+    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 29 area 2 (10556, -4610), life 12, 448z, engine HUD row 160 (-1 none)'
+- id: card-lake-earned-mb-street3-engine0
+  milestone: seg_lake_earned_mb_street3_engine0
+  start: card-lake-earned-mb-street3
+  cd_timing: cpu
+  frames: 48960
+  evidence: 'm7-cdcharge3: the committed route''s charged replay splits at pass 13237 (x/z/yaw; the Main Gate entry''s split, m7-cdcharge2) and the player
+    dies at 13785. Re-rooted as a prefix of one press run from card-lake-earned-mb-street3: m7-cdphase6/7''s charged train controller (engine360 prefix,
+    engine-window1/v023, post1/v001, key1/v000, exit2/v000; the train endpoint the user accepted on 2026-11-27: stage 8 at 66022, life 12, 548z), whose
+    presses equal the committed route''s to pass 13224. The same line to the engine at life 0 (HUD row 0 from 48945; not destroyed: -40 at 48965, one more
+    hit), life 12; not cleared; no card. Not accepted: no Redux comparison of the controller. Was: docs/pc-playthrough.md (m7-pcplay62): the same line to
+    24600, then the engine to life 0 (not destroyed: it moves on, one more hit needed), life 4; not cleared; no card; no forge inherited (the Woods 0x604
+    forge via card-lake-earned-machine-buster is history, no longer in this ancestry); no new forge'
+  press_file: config/release_inputs/charged/cdcharge3-street3-train-controller.press
+  input_sha256: 628ce43ba447bd067a7c4ab5ccdebd48a602145df9048b1cba79c75a82d63451
+  press_count: 7217
+  checks:
+  - pass: 6000
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 363
+      y: -1
+      z: 991
+      yaw: 2451
+      hp: 96
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 303
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 32
+    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 29 area 2 (363, 991), life 96, 303z, engine HUD row 2520 (-1 none); every fact
+      as committed (the presses equal the committed route''s to 13224). Was: m7-pcplay62 PC replay: street 3 after the card''s Continue, walking south behind
+      the train'
+  - pass: 9000
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 618
+      y: -1
+      z: -5164
+      yaw: 3350
+      hp: 96
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 303
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 16
+    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 29 area 2 (618, -5164), life 96, 303z, engine HUD row 1960 (-1 none); every
+      fact as committed (the presses equal the committed route''s to 13224). Was: m7-pcplay62 PC replay: the first stop windows, Active Buster energy 16'
+  - pass: 12000
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 708
+      y: -1
+      z: 4542
+      yaw: 1022
+      hp: 48
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 303
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 2
+    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 29 area 2 (708, 4542), life 48, 303z, engine HUD row 1240 (-1 none); every
+      fact as committed (the presses equal the committed route''s to 13224). Was: m7-pcplay62 PC replay: the rear car destroyed, life 48'
+  - pass: 14400
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: -8159
+      y: -1
+      z: 3551
+      yaw: 3451
+      hp: 56
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 303
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 0
+    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 29 area 2 (-8159, 3551), life 56, 303z, engine HUD row 1080 (-1 none)'
+  - pass: 17400
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: -1532
+      y: -1
+      z: -2015
+      yaw: 3936
+      hp: 56
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 303
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 0
+    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 29 area 2 (-1532, -2015), life 56, 303z, engine HUD row 1080 (-1 none)'
+  - pass: 19200
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: -2028
+      y: -163
+      z: 3711
+      yaw: 2696
+      hp: 56
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 303
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 0
+    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 29 area 2 (-2028, 3711), life 56, 303z, engine HUD row 1080 (-1 none)'
+  - pass: 21000
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 9658
+      y: -1
+      z: 1102
+      yaw: 316
+      hp: 56
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 353
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 0
+    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 29 area 2 (9658, 1102), life 56, 353z, engine HUD row 1040 (-1 none)'
+  - pass: 24000
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 3128
+      y: -1
+      z: 2703
+      yaw: 792
+      hp: 16
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 388
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 0
+    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 29 area 2 (3128, 2703), life 16, 388z, engine HUD row 1000 (-1 none)'
+  - pass: 30600
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 5432
+      y: -1
+      z: 4689
+      yaw: 940
+      hp: 12
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 418
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 0
+    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 29 area 2 (5432, 4689), life 12, 418z, engine HUD row 960 (-1 none)'
+  - pass: 42000
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 8322
+      y: -344
+      z: -203
+      yaw: 2476
+      hp: 12
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 448
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 0
+    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 29 area 2 (8322, -203), life 12, 448z, engine HUD row 960 (-1 none)'
+  - pass: 47830
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 2842
+      y: -1
+      z: -5471
+      yaw: 3196
+      hp: 12
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 448
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 0
+    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 29 area 2 (2842, -5471), life 12, 448z, engine HUD row 960 (-1 none)'
+  - pass: 48700
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 10556
+      y: -1
+      z: -4610
+      yaw: 2131
+      hp: 12
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 448
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 0
+    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 29 area 2 (10556, -4610), life 12, 448z, engine HUD row 160 (-1 none)'
+  - pass: 48950
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 10805
+      y: -1
+      z: -2090
+      yaw: 2029
+      hp: 12
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 448
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 0
+    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 29 area 2 (10805, -2090), life 12, 448z, engine HUD row 0 (-1 none)'
+- id: card-lake-earned-mb-street3-clear
+  milestone: seg_lake_earned_mb_street3_clear
+  start: card-lake-earned-mb-street3
+  cd_timing: cpu
+  frames: 52996
+  evidence: 'm7-cdcharge3: the committed route''s charged replay splits at pass 13237 (x/z/yaw; the Main Gate entry''s split, m7-cdcharge2) and the player
+    dies at 13785. Re-rooted as a prefix of one press run from card-lake-earned-mb-street3: m7-cdphase6/7''s charged train controller (engine360 prefix,
+    engine-window1/v023, post1/v001, key1/v000, exit2/v000; the train endpoint the user accepted on 2026-11-27: stage 8 at 66022, life 12, 548z), whose
+    presses equal the committed route''s to pass 13224. The engine destroyed (48965), the small records killed; flags 0x68/0x618 at 52796, life 12, 548z
+    (the accepted endpoint''s), buster; saved live at 52976 (the committed card''s 180 passes after the flags). Not accepted: no Redux comparison of the
+    controller. Was: docs/pc-playthrough.md (m7-pcplay63): street 3 cleared by inputs: pcplay62''s engine0 line to 24800, a one-press dodge of its 24918
+    hit, then the window walker destroys the engine and kills the last eight small records; flags 0x68/0x618 at 28820, life 36, 3,180z, buster (the Active
+    Buster spent); saved live at 29000; no forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry);
+    no new forge; no damage cut'
+  press_file: config/release_inputs/charged/cdcharge3-street3-train-controller.press
+  input_sha256: 628ce43ba447bd067a7c4ab5ccdebd48a602145df9048b1cba79c75a82d63451
+  press_count: 7855
+  card:
+    generate: true
+    at: 52976
+    files: 1
+    chain: copy
+  checks:
+  - pass: 6000
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 363
+      y: -1
+      z: 991
+      yaw: 2451
+      hp: 96
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 303
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 32
+      flag68: 0
+      flag618: 0
+    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 29 area 2 (363, 991), life 96, 303z, engine HUD row 2520 (-1 none); every fact
+      as committed (the presses equal the committed route''s to 13224). Was: m7-pcplay63 PC replay: pcplay62s line (the Continue and the walk), life 96'
+  - pass: 12000
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 708
+      y: -1
+      z: 4542
+      yaw: 1022
+      hp: 48
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 303
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 2
+      flag68: 0
+      flag618: 0
+    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 29 area 2 (708, 4542), life 48, 303z, engine HUD row 1240 (-1 none); every
+      fact as committed (the presses equal the committed route''s to 13224). Was: m7-pcplay63 PC replay: the cars fight, life 48'
+  - pass: 14400
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: -8159
+      y: -1
+      z: 3551
+      yaw: 3451
+      hp: 56
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 303
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 0
+      flag68: 0
+      flag618: 0
+    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 29 area 2 (-8159, 3551), life 56, 303z, engine HUD row 1080 (-1 none)'
+  - pass: 21000
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 9658
+      y: -1
+      z: 1102
+      yaw: 316
+      hp: 56
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 353
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 0
+      flag68: 0
+      flag618: 0
+    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 29 area 2 (9658, 1102), life 56, 353z, engine HUD row 1040 (-1 none)'
+  - pass: 30600
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 5432
+      y: -1
+      z: 4689
+      yaw: 940
+      hp: 12
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 418
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 0
+      flag68: 0
+      flag618: 0
+    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 29 area 2 (5432, 4689), life 12, 418z, engine HUD row 960 (-1 none)'
+  - pass: 48950
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 10805
+      y: -1
+      z: -2090
+      yaw: 2029
+      hp: 12
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 448
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 0
+      flag68: 0
+      flag618: 0
+    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 29 area 2 (10805, -2090), life 12, 448z, engine HUD row 0 (-1 none)'
+  - pass: 49100
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 10875
+      y: -1
+      z: -1246
+      yaw: 1221
+      hp: 12
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 448
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 0
+      flag68: 0
+      flag618: 0
+    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 29 area 2 (10875, -1246), life 12, 448z, engine HUD row -1 (-1 none)'
+  - pass: 50100
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 5740
+      y: -1
+      z: -1756
+      yaw: 745
+      hp: 12
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 548
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 0
+      flag68: 0
+      flag618: 0
+    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 29 area 2 (5740, -1756), life 12, 548z, engine HUD row -1 (-1 none)'
+  - pass: 52780
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: -3144
+      y: -1
+      z: 4431
+      yaw: 2433
+      hp: 12
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 548
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 0
+      flag68: 0
+      flag618: 0
+    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 29 area 2 (-3144, 4431), life 12, 548z, engine HUD row -1 (-1 none)'
+  - pass: 52796
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: -3144
+      y: -1
+      z: 4431
+      yaw: 2433
+      hp: 12
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 548
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 0
+      flag68: 1
+      flag618: 1
+    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 29 area 2 (-3144, 4431), life 12, 548z, engine HUD row -1 (-1 none)'
+  - pass: 52966
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: -3144
+      y: -1
+      z: 4431
+      yaw: 2433
+      hp: 12
+      gmode: 3
+      msg: 16
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 548
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 0
+      flag68: 1
+      flag618: 1
+    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 29 area 2 (-3144, 4431), life 12, 548z, engine HUD row -1 (-1 none)'
+- id: card-lake-earned-mb-key3room
+  milestone: seg_lake_earned_mb_key3room
+  start: card-lake-earned-mb-street3
+  cd_timing: cpu
+  frames: 60232
+  evidence: 'm7-cdcharge3: the committed route''s charged replay splits at pass 13237 (x/z/yaw; the Main Gate entry''s split, m7-cdcharge2) and the player
+    dies at 13785. Re-rooted as a prefix of one press run from card-lake-earned-mb-street3: m7-cdphase6/7''s charged train controller (engine360 prefix,
+    engine-window1/v023, post1/v001, key1/v000, exit2/v000; the train endpoint the user accepted on 2026-11-27: stage 8 at 66022, life 12, 548z), whose
+    presses equal the committed route''s to pass 13224. Key room 3 on the street-clear run: the third key (flag 0x539) at 59723 and pending chapter 10,
+    back on street 3 at the door (5343, -512) at 60088, then west to (3615, -512) by 60212: the committed walk''s presses at +30072 passes, cut after its
+    last UP as the committed route''s; life 12, 548z, buster; saved live at 60222 at (3615, -512). Not accepted: no Redux comparison of the controller.
+    Was: docs/pc-playthrough.md (m7-pcplay63): key room 3 by inputs on the street-clear run: the third key (flag 0x539) and pending chapter 10, back on
+    street 3 at the door (4895, -512) by 30100, then west to (3615, -512) by 30140, life 36, 3,180z, buster; saved live at 30150 at (3615, -512); no forge
+    inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); no new forge; no damage cut'
+  press_file: config/release_inputs/charged/cdcharge3-card-lake-earned-mb-key3room.press
+  input_sha256: 6ee183f82f2fc93bb250676fac57a540c7a677c1869274d82b15f378ab20c7f5
+  card:
+    generate: true
+    at: 60222
+    files: 1
+    chain: copy
+  checks:
+  - pass: 52966
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: -3144
+      y: -1
+      z: 4431
+      yaw: 2433
+      hp: 12
+      gmode: 3
+      msg: 16
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 548
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 0
+      flag68: 1
+      flag618: 1
+    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 29 area 2 (-3144, 4431), life 12, 548z, engine HUD row -1 (-1 none)'
+  - pass: 59400
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 2176
+      y: -1
+      z: 90
+      yaw: 2433
+      hp: 12
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 548
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 0
+      flag68: 1
+      flag618: 1
+    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 29 area 2 (2176, 90), life 12, 548z, engine HUD row -1 (-1 none)'
+  - pass: 59600
+    facts:
+      stage: 29
+      win: 48
+      area: 5
+      x: -819
+      y: -1
+      z: 0
+      yaw: 3072
+      hp: 12
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 548
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 0
+      flag68: 1
+      flag618: 1
+    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 29 area 5 (-819, 0), life 12, 548z, engine HUD row -1 (-1 none)'
+  - pass: 59730
+    facts:
+      stage: 29
+      win: 48
+      area: 5
+      x: 141
+      y: -97
+      z: 0
+      yaw: 3072
+      hp: 12
+      gmode: 3
+      msg: 1
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 548
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      flag68: 1
+      flag618: 1
+    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 29 area 5 (141, 0), life 12, 548z, engine HUD row -1 (-1 none)'
+  - pass: 59900
+    facts:
+      stage: 29
+      win: 48
+      area: 5
+      x: 141
+      y: -97
+      z: 0
+      yaw: 3072
+      hp: 12
+      gmode: 3
+      msg: 16
+      chapter: 9
+      pending_chapter: 10
+      zenny_raw: 548
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      flag68: 1
+      flag618: 1
+    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 29 area 5 (141, 0), life 12, 548z, engine HUD row -1 (-1 none)'
+  - pass: 60172
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 4895
+      y: -1
+      z: -512
+      yaw: 1024
+      hp: 12
+      gmode: 3
+      msg: 0
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 548
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      flag68: 1
+      flag618: 1
+    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 29 area 2 (4895, -512), life 12, 548z, engine HUD row -1 (-1 none)'
+  - pass: 60212
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 3615
+      y: -1
+      z: -512
+      yaw: 1024
+      hp: 12
+      gmode: 3
+      msg: 0
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 548
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      flag68: 1
+      flag618: 1
+    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 29 area 2 (3615, -512), life 12, 548z, engine HUD row -1 (-1 none)'
+- id: card-lake-earned-mb-street3-out
+  milestone: seg_lake_earned_mb_street3_out
+  start: card-lake-earned-mb-street3
+  cd_timing: cpu
+  frames: 66052
+  evidence: 'm7-cdcharge3: the committed route''s charged replay splits at pass 13237 (x/z/yaw; the Main Gate entry''s split, m7-cdcharge2) and the player
+    dies at 13785. Re-rooted as a prefix of one press run from card-lake-earned-mb-street3: m7-cdphase6/7''s charged train controller (engine360 prefix,
+    engine-window1/v023, post1/v001, key1/v000, exit2/v000; the train endpoint the user accepted on 2026-11-27: stage 8 at 66022, life 12, 548z), whose
+    presses equal the committed route''s to pass 13224. Out of sub-city 1 by the controller''s exit (exit2/v000): stage 8 area 0 at (6784, 768) by 64438,
+    life 12, 548z, buster; saved live at 66022, the accepted endpoint (the committed card''s 30790 + 35232, the Main Gate re-root''s offset). Not accepted:
+    no Redux comparison of the controller. Was: docs/pc-playthrough.md (m7-pcplay63): out of sub-city 1 by inputs on the key-room-3 run: north along x ~450
+    to street 3''s north door, CIRCLE, stage 8 area 0 at (6784, 768) by 30500, life 36, 3,180z, buster; saved live at 30790; no forge inherited (the Woods
+    0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); no new forge; no damage cut'
+  press_file: config/release_inputs/charged/cdcharge3-street3-train-controller.press
+  input_sha256: 628ce43ba447bd067a7c4ab5ccdebd48a602145df9048b1cba79c75a82d63451
+  card:
+    generate: true
+    at: 66022
+    files: 1
+    chain: copy
+  checks:
+  - pass: 60162
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 5215
+      y: -1
+      z: -512
+      yaw: 1024
+      hp: 12
+      gmode: 3
+      msg: 0
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 548
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      flag68: 1
+      flag618: 1
+    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 29 area 2 (5215, -512), life 12, 548z, engine HUD row -1 (-1 none)'
+  - pass: 62000
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 3553
+      y: -1
+      z: -512
+      yaw: 1024
+      hp: 12
+      gmode: 3
+      msg: 0
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 548
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      flag68: 1
+      flag618: 1
+    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 29 area 2 (3553, -512), life 12, 548z, engine HUD row -1 (-1 none)'
+  - pass: 64000
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 3553
+      y: -1
+      z: -512
+      yaw: 1024
+      hp: 12
+      gmode: 3
+      msg: 0
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 548
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      flag68: 1
+      flag618: 1
+    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 29 area 2 (3553, -512), life 12, 548z, engine HUD row -1 (-1 none)'
+  - pass: 64438
+    facts:
+      stage: 8
+      win: 48
+      area: 0
+      x: 6784
+      y: -1
+      z: 768
+      yaw: 3072
+      hp: 12
+      gmode: 1
+      msg: 0
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 548
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      flag68: 1
+      flag618: 1
+    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 8 area 0 (6784, 768), life 12, 548z, engine HUD row -1 (-1 none)'
+  - pass: 64600
+    facts:
+      stage: 8
+      win: 27
+      area: 0
+      x: 6784
+      y: -1
+      z: 768
+      yaw: 3072
+      hp: 12
+      gmode: 3
+      msg: 0
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 548
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      flag68: 1
+      flag618: 0
+    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 8 area 0 (6784, 768), life 12, 548z, engine HUD row -1 (-1 none)'
+  - pass: 66012
+    facts:
+      stage: 8
+      win: 27
+      area: 0
+      x: 6784
+      y: -1
+      z: 768
+      yaw: 3072
+      hp: 12
+      gmode: 3
+      msg: 0
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 548
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      flag68: 1
+      flag618: 0
+    evidence: 'm7-cdcharge3 charged PC replay of the train controller: stage 8 area 0 (6784, 768), life 12, 548z, engine HUD row -1 (-1 none)'
+- id: card-lake-earned-mb-junkshop
+  milestone: seg_lake_earned_mb_junkshop
+  start: card-lake-earned-mb-street3-out
+  cd_timing: cpu
+  frames: 10780
+  evidence: 'm7-cdcharge3: the committed presses unchanged, replayed under the opt-in stage set-up charge from the charged card-lake-earned-mb-street3-out,
+    whose Zenny is +230 (m7-cdphase7''s accepted train endpoint, user 2026-11-27); every fact as committed but Zenny +230 (a 0 unchanged). Was: docs/pc-playthrough.md
+    (m7-pcplay64): stage 8 to the Junk Shop by inputs on decomps m7-segroute74 presses (its Turbo Charger buy dropped): Continue refills life 36 -> 96;
+    one Life Gauge (1,000z, max 96 -> 112, refilled) and the Energy Canteen (650z, 3/3); out to the Market, 1,530z; saved live at 10750; no forge inherited
+    (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); no new forge; no damage cut'
+  press_file: config/pc_play_seg_lake_earned_mb_junkshop.press
+  input_sha256: c1ad0014e1cc223827d4b0f5538a531b816628084d068eb9b70b232d0691e9ac
+  card:
+    generate: true
+    at: 10750
+    files: 1
+    chain: copy
+  checks:
+  - pass: 5050
+    facts:
+      stage: 8
+      win: 27
+      area: 0
+      x: 6784
+      y: -1
+      z: 768
+      yaw: 3072
+      hp: 96
+      gmode: 1
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 548
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      canteen: 0
+      canteen_max: 0
+    evidence: 'm7-cdcharge3: Zenny +230 (inherited). Was: m7-pcplay64 PC replay: stage 8 after the Continue, life refilled to 96'
+  - pass: 9300
+    facts:
+      stage: 4
+      win: 23
+      area: 1
+      x: -32
+      y: -1
+      z: 304
+      yaw: 0
+      hp: 112
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 448
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      canteen: 0
+      canteen_max: 0
+    evidence: 'm7-cdcharge3: Zenny +230 (inherited). Was: m7-pcplay64 PC replay: the Life Gauge bought, max 112, life 112, 2,180z'
+  - pass: 9450
+    facts:
+      stage: 4
+      win: 23
+      area: 1
+      x: -32
+      y: -1
+      z: 304
+      yaw: 0
+      hp: 112
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 383
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      canteen: 3
+      canteen_max: 3
+    evidence: 'm7-cdcharge3: Zenny +230 (inherited). Was: m7-pcplay64 PC replay: the Energy Canteen bought, 3/3, 1,530z'
+  - pass: 10740
+    facts:
+      stage: 4
+      win: 23
+      area: 0
+      x: -3968
+      y: -1
+      z: 4216
+      yaw: 3072
+      hp: 112
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 383
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      canteen: 3
+      canteen_max: 3
+    evidence: 'm7-cdcharge3: Zenny +230 (inherited). Was: m7-pcplay64 PC replay: the Market (stage 4 area 0), the saved state'
+- id: card-lake-earned-mb-maingate-entry-blaster
+  milestone: seg_lake_earned_mb_maingate_entry_blaster
+  start: card-lake-earned-mb-street3-out
+  cd_timing: cpu
+  frames: 14180
+  evidence: 'm7-cdcharge3: the committed presses unchanged, replayed under the opt-in stage set-up charge from the charged card-lake-earned-mb-street3-out,
+    whose Zenny is +230 (m7-cdphase7''s accepted train endpoint, user 2026-11-27); every fact as committed but Zenny +230 (a 0 unchanged). Was: docs/pc-playthrough-segroute99.md
+    (m7-segroute99): m7-pcplay64 maingate-entry presses with the Junk Shop menu replaced: Sniper Unit and Turbo Charger sold (240z), Power Raiser Ω 0x505
+    bought (3,400z; 20z left), no Life Gauge or Energy Canteen; Ω equipped in the START menu at the entry (attack 5); no new forge'
+  press_file: config/pc_play_seg_lake_earned_mb_maingate_entry_blaster.press
+  input_sha256: 763a7c6032893be6942c9a1dace96a20c49b2f630914048fc07696b7b1f81984
+  card:
+    generate: true
+    at: 14150
+    files: 1
+    chain: copy
+  checks:
+  - pass: 10740
+    facts:
+      stage: 4
+      win: 23
+      area: 0
+      x: -3586
+      y: -1
+      z: 2977
+      yaw: 3072
+      hp: 96
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 232
+      buster_attack: 2
+      buster_energy: 0
+      buster_range: 0
+      part0: 0
+      part1: 11
+      part2: 0
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      canteen: 0
+      canteen_max: 0
+    evidence: 'm7-cdcharge3: Zenny +230 (inherited). Was: m7-segroute99 PC replay: out of the Junk Shop to the Market, 20z, life 96 of 96, no canteen, slot
+      0 empty after the sale'
+  - pass: 13530
+    facts:
+      stage: 26
+      win: 45
+      area: 9
+      x: -768
+      y: -1345
+      z: 20992
+      yaw: 0
+      hp: 96
+      gmode: 1
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 232
+      buster_attack: 2
+      buster_energy: 0
+      buster_range: 0
+      part0: 0
+      part1: 11
+      part2: 0
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      canteen: 0
+      canteen_max: 0
+    evidence: 'm7-cdcharge3: Zenny +230 (inherited). Was: m7-segroute99 PC replay: the Main Gate entry (area 9), as lane6s maingate-entry'
+  - pass: 14140
+    facts:
+      stage: 26
+      win: 45
+      area: 9
+      x: -768
+      y: -1345
+      z: 20960
+      yaw: 0
+      hp: 96
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 232
+      buster_attack: 5
+      buster_energy: 0
+      buster_range: 0
+      part0: 6
+      part1: 11
+      part2: 0
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 32
+      canteen: 0
+      canteen_max: 0
+    evidence: 'm7-cdcharge3: Zenny +230 (inherited). Was: m7-segroute99 PC replay: Power Raiser Ω equipped in slot 0 beside Power Raiser α: attack 5'
+- id: card-lake-earned-mb-maingate-door-blaster
+  milestone: seg_lake_earned_mb_maingate_door_blaster
+  start: card-lake-earned-mb-maingate-entry-blaster
+  cd_timing: cpu
+  frames: 29896
+  evidence: 'm7-cdcharge3: the committed presses unchanged, replayed under the opt-in stage set-up charge from the charged card-lake-earned-mb-maingate-entry-blaster,
+    whose Zenny is +230 (m7-cdphase7''s accepted train endpoint, user 2026-11-27); every fact as committed but Zenny +230 (a 0 unchanged). Was: docs/pc-playthrough-segroute99.md
+    (m7-segroute99): pcplay65 Main Gate presses to area 1, its guard HUNT and the segroute84 a2p6 area-2 route re-searched live for the Power Raiser Ω buster;
+    the Machine Buster door at 29861, life 96 of 96, 320z, attack 5, no canteen; no new forge'
+  press_file: config/pc_play_seg_lake_earned_mb_maingate_door_blaster.press
+  input_sha256: 5d1267b2e04e5b875eb071849ab0e2084a17ab0337100708e1a1f3880ba046c7
+  card:
+    generate: true
+    at: 29866
+    files: 1
+    chain: copy
+  checks:
+  - pass: 19300
+    facts:
+      stage: 26
+      win: 45
+      area: 1
+      x: 0
+      y: -1
+      z: 2048
+      yaw: 2048
+      hp: 96
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 232
+      buster_attack: 5
+      buster_energy: 0
+      buster_range: 0
+      part0: 6
+      part1: 11
+      part2: 0
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 32
+      canteen: 0
+      canteen_max: 0
+    evidence: 'm7-cdcharge3: Zenny +230 (inherited). Was: m7-segroute99 PC replay: area 1 after the key shutters, life 96'
+  - pass: 23110
+    facts:
+      stage: 26
+      win: 45
+      area: 2
+      x: 5888
+      y: -1
+      z: -4480
+      yaw: 2048
+      hp: 72
+      gmode: 2
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 257
+      buster_attack: 5
+      buster_energy: 0
+      buster_range: 0
+      part0: 6
+      part1: 11
+      part2: 0
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 32
+      canteen: 0
+      canteen_max: 0
+    evidence: 'm7-cdcharge3: Zenny +230 (inherited). Was: m7-segroute99 PC replay: area 2 after the guard (gone at 21042), life 72, 270z'
+  - pass: 29864
+    facts:
+      stage: 26
+      win: 45
+      area: 2
+      x: 477
+      y: -193
+      z: -817
+      yaw: 3052
+      hp: 96
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 262
+      buster_attack: 5
+      buster_energy: 0
+      buster_range: 0
+      part0: 6
+      part1: 11
+      part2: 0
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 32
+      canteen: 0
+      canteen_max: 0
+    evidence: 'm7-cdcharge3: Zenny +230 (inherited). Was: m7-segroute99 PC replay: the Machine Buster door intro object, life 96 of 96, 320z, attack 5'
+- id: card-lake-earned-mb-maingate-omega-gauge
+  milestone: seg_lake_earned_mb_maingate_omega_gauge
+  start: card-lake-earned-mb-maingate-entry-blaster
+  cd_timing: cpu
+  frames: 18980
+  evidence: 'm7-cdcharge3: the committed presses unchanged, replayed under the opt-in stage set-up charge from the charged card-lake-earned-mb-maingate-entry-blaster,
+    whose Zenny is +230 (m7-cdphase7''s accepted train endpoint, user 2026-11-27); every fact as committed but Zenny +230 (a 0 unchanged). Was: docs/pc-playthrough-segroute100.md
+    (m7-segroute100): the Main Gate area-9 and area-8 foes HUNTed live for their Zenny (2,270z), back to the Junk Shop for the Life Gauge (1,000z) and an
+    Energy Canteen (650z), and back to the Main Gate entry: life 112 of 112, canteen 3 of 3, 620z, attack 5'
+  press_file: config/pc_play_seg_lake_earned_mb_maingate_omega_gauge.press
+  input_sha256: 0787680d1e58c4152acefb7904216d7ea6420a7596018634374950bf4a5302f3
+  card:
+    generate: true
+    at: 18950
+    files: 1
+    chain: copy
+  checks:
+  - pass: 7900
+    facts:
+      stage: 26
+      win: 45
+      area: 8
+      x: 244
+      y: -1253
+      z: 12321
+      yaw: 1461
+      hp: 56
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 457
+      buster_attack: 5
+      buster_energy: 0
+      buster_range: 0
+      part0: 6
+      part1: 11
+      part2: 0
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 32
+      canteen: 0
+      canteen_max: 0
+    evidence: 'm7-cdcharge3: Zenny +230 (inherited). Was: m7-segroute100 PC replay: area 8 after its foe, 2,270z, life 56 of 96'
+  - pass: 15900
+    facts:
+      stage: 4
+      win: 23
+      area: 1
+      x: -64
+      y: -1
+      z: 416
+      yaw: 0
+      hp: 56
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 457
+      buster_attack: 5
+      buster_energy: 0
+      buster_range: 0
+      part0: 6
+      part1: 11
+      part2: 0
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      canteen: 0
+      canteen_max: 0
+    evidence: 'm7-cdcharge3: Zenny +230 (inherited). Was: m7-segroute100 PC replay: the Junk Shop, 2,270z, no canteen'
+  - pass: 16740
+    facts:
+      stage: 4
+      win: 23
+      area: 0
+      x: -3657
+      y: -1
+      z: 4044
+      yaw: 3072
+      hp: 112
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 292
+      buster_attack: 5
+      buster_energy: 0
+      buster_range: 0
+      part0: 6
+      part1: 11
+      part2: 0
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      canteen: 3
+      canteen_max: 3
+    evidence: 'm7-cdcharge3: Zenny +230 (inherited). Was: m7-segroute100 PC replay: out of the Junk Shop to the Market after the Life Gauge and the Energy
+      Canteen: life 112 of 112, canteen 3 of 3, 620z'
+  - pass: 18940
+    facts:
+      stage: 26
+      win: 45
+      area: 9
+      x: -768
+      y: -1345
+      z: 20992
+      yaw: 0
+      hp: 112
+      gmode: 1
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 292
+      buster_attack: 5
+      buster_energy: 0
+      buster_range: 0
+      part0: 6
+      part1: 11
+      part2: 0
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      canteen: 3
+      canteen_max: 3
+    evidence: 'm7-cdcharge3: Zenny +230 (inherited). Was: m7-segroute100 PC replay: the Main Gate entry (area 9), life 112 of 112, canteen 3 of 3'
+- id: card-lake-earned-mb-maingate-door-omega
+  milestone: seg_lake_earned_mb_maingate_door_omega
+  start: card-lake-earned-mb-maingate-omega-gauge
+  cd_timing: cpu
+  frames: 29896
+  evidence: 'm7-cdcharge3: the committed presses unchanged, replayed under the opt-in stage set-up charge from the charged card-lake-earned-mb-maingate-omega-gauge,
+    whose Zenny is +230 (m7-cdphase7''s accepted train endpoint, user 2026-11-27); every fact as committed but Zenny +230 (a 0 unchanged). Was: docs/pc-playthrough-segroute100.md
+    (m7-segroute100): segroute99s door presses unchanged from the omega-gauge card (its Continue loads the same entry): the Machine Buster door with life
+    112 of 112, canteen 3 of 3, 920z, attack 5'
+  press_file: config/pc_play_seg_lake_earned_mb_maingate_door_omega.press
+  input_sha256: 5d1267b2e04e5b875eb071849ab0e2084a17ab0337100708e1a1f3880ba046c7
+  card:
+    generate: true
+    at: 29866
+    files: 1
+    chain: copy
+  checks:
+  - pass: 19300
+    facts:
+      stage: 26
+      win: 45
+      area: 1
+      x: 0
+      y: -1
+      z: 2048
+      yaw: 2048
+      hp: 112
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 292
+      buster_attack: 5
+      buster_energy: 0
+      buster_range: 0
+      part0: 6
+      part1: 11
+      part2: 0
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 32
+      canteen: 3
+      canteen_max: 3
+    evidence: 'm7-cdcharge3: Zenny +230 (inherited). Was: m7-segroute100 PC replay: area 1 after the key shutters, life 112 of 112'
+  - pass: 23110
+    facts:
+      stage: 26
+      win: 45
+      area: 2
+      x: 5888
+      y: -1
+      z: -4480
+      yaw: 2048
+      hp: 88
+      gmode: 2
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 317
+      buster_attack: 5
+      buster_energy: 0
+      buster_range: 0
+      part0: 6
+      part1: 11
+      part2: 0
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 32
+      canteen: 3
+      canteen_max: 3
+    evidence: 'm7-cdcharge3: Zenny +230 (inherited). Was: m7-segroute100 PC replay: area 2 after the guard, life 88, 870z'
+  - pass: 29864
+    facts:
+      stage: 26
+      win: 45
+      area: 2
+      x: 477
+      y: -193
+      z: -817
+      yaw: 3052
+      hp: 112
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 322
+      buster_attack: 5
+      buster_energy: 0
+      buster_range: 0
+      part0: 6
+      part1: 11
+      part2: 0
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 32
+      canteen: 3
+      canteen_max: 3
+    evidence: 'm7-cdcharge3: Zenny +230 (inherited). Was: m7-segroute100 PC replay: the Machine Buster door intro object, life 112 of 112, canteen 3 of
+      3, 920z, attack 5'
+- id: seg_lake_earned_mb_maingate_omega_mb_won
+  milestone: seg_lake_earned_mb_maingate_omega_mb_won
+  start: card-lake-earned-mb-maingate-door-omega
+  cd_timing: cpu
+  frames: 49400
+  evidence: 'm7-cdcharge3: the committed presses unchanged, replayed under the opt-in stage set-up charge from the charged card-lake-earned-mb-maingate-door-omega,
+    whose Zenny is +230 (m7-cdphase7''s accepted train endpoint, user 2026-11-27); every fact as committed but Zenny +230 (a 0 unchanged). Was: docs/pc-playthrough-segroute102.md
+    (m7-segroute102): the Machine Buster won at attack 5 from the door-omega card by inputs: the door card''s Continue and decomp''s m7-segroute97 walk
+    into the arena without its Buster Parts menu presses (Omega kept), phase 1 won at life 64 (two hits, 112 -> 64 at 9772 and 64 -> 16 at 19336, then the
+    canteen 16 -> 64 at 19486), phase 2 won at life 56 (the record at 0 hit again until it leaves), the scenes to stage 27 area 1 and chapter 11; no card,
+    no override, no forge of its own'
+  press_file: config/pc_play_seg_lake_earned_mb_maingate_omega_mb_won.press
+  input_sha256: 330e44d166bb227e27bfdd94d4466b17346b024aa71522264b4349aac7b63556
+  checks:
+  - pass: 9666
+    facts:
+      stage: 26
+      win: 45
+      area: 15
+      x: 0
+      y: -1
+      z: 0
+      yaw: 2048
+      hp: 112
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 322
+      buster_attack: 5
+      buster_energy: 0
+      buster_range: 0
+      part0: 6
+      part1: 11
+      part2: 0
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 32
+      canteen: 3
+      canteen_max: 3
+    evidence: 'm7-cdcharge3: Zenny +230 (inherited). Was: m7-segroute102 PC replay: the arena (area 15) at the start of phase 1: Power Raiser Omega kept
+      (attack 5, part0 6), life 112 of 112, canteen 3 of 3'
+  - pass: 20192
+    facts:
+      stage: 26
+      win: 45
+      area: 15
+      x: 950
+      y: -1
+      z: -328
+      yaw: 1649
+      hp: 64
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 322
+      buster_attack: 5
+      buster_energy: 0
+      buster_range: 0
+      part0: 6
+      part1: 11
+      part2: 0
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 32
+      canteen: 0
+      canteen_max: 3
+    evidence: 'm7-cdcharge3: Zenny +230 (inherited). Was: m7-segroute102 PC replay: phase 1 won (the kind-19 boss at 0 at 20190): life 64, the canteen used
+      (19486)'
+  - pass: 22360
+    facts:
+      stage: 26
+      win: 45
+      area: 15
+      x: 0
+      y: -1
+      z: 0
+      yaw: 2048
+      hp: 64
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 322
+      buster_attack: 5
+      buster_energy: 0
+      buster_range: 0
+      part0: 6
+      part1: 11
+      part2: 0
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 32
+      canteen: 0
+      canteen_max: 3
+    evidence: 'm7-cdcharge3: Zenny +230 (inherited). Was: m7-segroute102 PC replay: phase 2 under way (the kind-22 record at 16384 from 22354): life 64'
+  - pass: 40440
+    facts:
+      stage: 26
+      win: 45
+      area: 15
+      x: -687
+      y: -1
+      z: 212
+      yaw: 3095
+      hp: 56
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 322
+      buster_attack: 5
+      buster_energy: 0
+      buster_range: 0
+      part0: 6
+      part1: 11
+      part2: 0
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 32
+      canteen: 0
+      canteen_max: 3
+    evidence: 'm7-cdcharge3: Zenny +230 (inherited). Was: m7-segroute102 PC replay: phase 2 won: the kind-22 record at 0 at 40300 and gone at 40436 after
+      R2+SQUARE; life 56'
+  - pass: 49200
+    facts:
+      stage: 27
+      win: 46
+      area: 1
+      x: -3648
+      y: -1
+      z: -135
+      yaw: 2048
+      hp: 56
+      gmode: 3
+      chapter: 11
+      pending_chapter: 11
+      zenny_raw: 322
+      buster_attack: 5
+      buster_energy: 0
+      buster_range: 0
+      part0: 6
+      part1: 11
+      part2: 0
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      canteen: 0
+      canteen_max: 3
+    evidence: 'm7-cdcharge3: Zenny +230 (inherited). Was: m7-segroute102 PC replay: stage 27 area 1, chapter 11, life 56 (from 49012)'
+- id: seg_lake_earned_mb_maingate_omega_through
+  milestone: seg_lake_earned_mb_maingate_omega_through
+  start: card-lake-earned-mb-maingate-door-omega
+  cd_timing: cpu
+  frames: 72200
+  evidence: 'm7-cdcharge3: the committed presses unchanged, replayed under the opt-in stage set-up charge from the charged card-lake-earned-mb-maingate-door-omega,
+    whose Zenny is +230 (m7-cdphase7''s accepted train endpoint, user 2026-11-27); every fact as committed but Zenny +230 (a 0 unchanged). Was: docs/playthrough/5-omega-route.md
+    (m7-segroute105): the Machine Buster won and chapter 11 to the title in one run from the door-omega card, with no card between: m7-segroute102''s presses,
+    the game''s own stage-27 load at 51330 (life 56 -> 112, no input), then m7-segroute104''s stage-27 presses moved by +46390 (Roll, the first choice,
+    stage 30 at 52900, stage 21 at 66970, the title at 72060). Retires the Machine Buster win''s card (life 56 of 112) and its Continue''s refill. No card,
+    no override.'
+  press_file: config/pc_play_seg_lake_earned_mb_maingate_omega_through.press
+  input_sha256: 9e9b346307bc081120264f6a4ec9a6cae2864fdb387aa3c1e6a9ea15f9d1b560
+  checks:
+  - pass: 9666
+    facts:
+      stage: 26
+      win: 45
+      area: 15
+      x: 0
+      y: -1
+      z: 0
+      yaw: 2048
+      hp: 112
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 322
+      buster_attack: 5
+      buster_energy: 0
+      buster_range: 0
+      part0: 6
+      part1: 11
+      part2: 0
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 32
+      canteen: 3
+      canteen_max: 3
+    evidence: 'm7-cdcharge3: Zenny +230 (inherited). Was: m7-segroute102 PC replay: the arena (area 15) at the start of phase 1: Power Raiser Omega kept
+      (attack 5, part0 6), life 112 of 112, canteen 3 of 3'
+  - pass: 20192
+    facts:
+      stage: 26
+      win: 45
+      area: 15
+      x: 950
+      y: -1
+      z: -328
+      yaw: 1649
+      hp: 64
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 322
+      buster_attack: 5
+      buster_energy: 0
+      buster_range: 0
+      part0: 6
+      part1: 11
+      part2: 0
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 32
+      canteen: 0
+      canteen_max: 3
+    evidence: 'm7-cdcharge3: Zenny +230 (inherited). Was: m7-segroute102 PC replay: phase 1 won (the kind-19 boss at 0 at 20190): life 64, the canteen used
+      (19486)'
+  - pass: 22360
+    facts:
+      stage: 26
+      win: 45
+      area: 15
+      x: 0
+      y: -1
+      z: 0
+      yaw: 2048
+      hp: 64
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 322
+      buster_attack: 5
+      buster_energy: 0
+      buster_range: 0
+      part0: 6
+      part1: 11
+      part2: 0
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 32
+      canteen: 0
+      canteen_max: 3
+    evidence: 'm7-cdcharge3: Zenny +230 (inherited). Was: m7-segroute102 PC replay: phase 2 under way (the kind-22 record at 16384 from 22354): life 64'
+  - pass: 40440
+    facts:
+      stage: 26
+      win: 45
+      area: 15
+      x: -687
+      y: -1
+      z: 212
+      yaw: 3095
+      hp: 56
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 322
+      buster_attack: 5
+      buster_energy: 0
+      buster_range: 0
+      part0: 6
+      part1: 11
+      part2: 0
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 32
+      canteen: 0
+      canteen_max: 3
+    evidence: 'm7-cdcharge3: Zenny +230 (inherited). Was: m7-segroute102 PC replay: phase 2 won: the kind-22 record at 0 at 40300 and gone at 40436 after
+      R2+SQUARE; life 56'
+  - pass: 49200
+    facts:
+      stage: 27
+      win: 46
+      area: 1
+      x: -3648
+      y: -1
+      z: -135
+      yaw: 2048
+      hp: 56
+      gmode: 3
+      chapter: 11
+      pending_chapter: 11
+      zenny_raw: 322
+      buster_attack: 5
+      buster_energy: 0
+      buster_range: 0
+      part0: 6
+      part1: 11
+      part2: 0
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      canteen: 0
+      canteen_max: 3
+    evidence: 'm7-cdcharge3: Zenny +230 (inherited). Was: m7-segroute102 PC replay: stage 27 area 1, chapter 11, life 56 (from 49012)'
+  - pass: 51320
+    facts:
+      area: 1
+      buster_attack: 5
+      buster_energy: 0
+      buster_range: 0
+      canteen: 0
+      canteen_max: 3
+      chapter: 11
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      gmode: 3
+      hp: 56
+      hp_max: 112
+      part0: 6
+      part1: 11
+      part2: 0
+      pending_chapter: 11
+      sp_energy: 0
+      stage: 27
+      win: 46
+      wsel: 8
+      x: -3648
+      y: -1
+      yaw: 2048
+      z: -135
+      zenny_raw: 322
+    evidence: 'm7-cdcharge3: Zenny +230 (inherited). Was: m7-segroute105 PC replay (build/pc/segroute105/try2/probe.log): stage 27 area 1 after the win,
+      chapter 11, life 56 of 112, just before the game loads stage 27 again'
+  - pass: 51340
+    facts:
+      area: 1
+      buster_attack: 5
+      buster_energy: 0
+      buster_range: 0
+      canteen: 0
+      canteen_max: 3
+      chapter: 11
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      gmode: 3
+      hp: 112
+      hp_max: 112
+      part0: 6
+      part1: 11
+      part2: 0
+      pending_chapter: 11
+      sp_energy: 0
+      stage: 27
+      win: 46
+      wsel: 8
+      x: -3648
+      y: -1
+      yaw: 2048
+      z: -135
+      zenny_raw: 322
+    evidence: 'm7-cdcharge3: Zenny +230 (inherited). Was: m7-segroute105 PC replay: the game''s stage-27 load at 51330 set life 56 -> 112 with no input;
+      place, chapter, 920z, attack 5, canteen 0 of 3 unchanged'
+  - pass: 51810
+    facts:
+      area: 1
+      buster_attack: 5
+      buster_energy: 0
+      buster_range: 0
+      canteen: 0
+      canteen_max: 3
+      chapter: 11
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      gmode: 3
+      hp: 112
+      hp_max: 112
+      part0: 6
+      part1: 11
+      part2: 0
+      pending_chapter: 11
+      sp_energy: 0
+      stage: 27
+      win: 46
+      wsel: 8
+      x: -3408
+      y: -1
+      yaw: 2116
+      z: 441
+      zenny_raw: 322
+    evidence: 'm7-cdcharge3: Zenny +230 (inherited). Was: m7-segroute105 PC replay: in front of Roll, life 112, just before the talk (message by 51820)'
+  - pass: 53030
+    facts:
+      area: 3
+      buster_attack: 5
+      buster_energy: 0
+      buster_range: 0
+      canteen: 0
+      canteen_max: 3
+      chapter: 11
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      gmode: 3
+      hp: 112
+      hp_max: 112
+      part0: 6
+      part1: 11
+      part2: 0
+      pending_chapter: 11
+      sp_energy: 0
+      stage: 30
+      win: 49
+      wsel: 8
+      x: 0
+      y: 0
+      yaw: 0
+      z: 0
+      zenny_raw: 322
+    evidence: 'm7-cdcharge3: Zenny +230 (inherited). Was: m7-segroute105 PC replay: stage 30 (the ending, from 52900) in play, chapter 11, life 112'
+  - pass: 67070
+    facts:
+      area: 1
+      buster_attack: 5
+      buster_energy: 0
+      buster_range: 0
+      canteen: 0
+      canteen_max: 3
+      chapter: 11
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      gmode: 3
+      hp: 112
+      hp_max: 112
+      part0: 6
+      part1: 11
+      part2: 0
+      pending_chapter: 11
+      sp_energy: 0
+      stage: 21
+      win: 40
+      wsel: 8
+      x: 0
+      y: 0
+      yaw: 0
+      z: 0
+      zenny_raw: 322
+    evidence: 'm7-cdcharge3: Zenny +230 (inherited). Was: m7-segroute105 PC replay: stage 21 (the epilogue, from 66970), chapter 11, life 112'
+  - pass: 72140
+    facts:
+      area: 0
+      buster_attack: 0
+      buster_energy: 0
+      buster_range: 0
+      canteen: 0
+      canteen_max: 0
+      chapter: 0
+      flag523: 0
+      flag537: 0
+      flag538: 0
+      flag539: 0
+      gmode: 3
+      hp: 80
+      hp_max: 80
+      part0: 0
+      part1: 0
+      part2: 0
+      pending_chapter: 0
+      sp_energy: 0
+      stage: 1
+      win: 20
+      wsel: 0
+      x: 0
+      y: 0
+      yaw: 0
+      z: 0
+      zenny_raw: 0
+    evidence: 'm7-segroute105 PC replay: the title (stage 1, from 72060; chapter 0, life 80 as the title sets it)'
