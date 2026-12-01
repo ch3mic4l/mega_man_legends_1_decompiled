@@ -29,7 +29,7 @@ extern u8 Logo_cd_errors;
 
 extern u8 Logo_cd_mode;
 extern u8 Logo_cd_result[8];
-extern s32 D_80059BB4;
+extern s32 Logo_cd_wait_frames;
 extern s32 Logo_movie_on;
 extern s32 *Logo_cmd_head;
 
@@ -311,7 +311,7 @@ void Logo_cd_init(void) {
     }
     Logo_cmd_head = (s32 *)Logo_cmd_queue;
     Logo_cmd_tail = (LogoCmd *)Logo_cmd_queue;
-    D_80059BB4 = 0;
+    Logo_cd_wait_frames = 0;
     Logo_movie_on = 0;
     D_80059C24 = 0;
     Logo_movie_state = 0;
@@ -363,7 +363,7 @@ void Logo_strip_release(void);
 
 /* The movie player, the handler of command code 5 (table Logo_cmd_handlers), run every frame from Logo_cd_step. Logo_movie_state is its state:
  * 0 stops any CD audio (Logo_cd_stop if the drive is not idle), clears the screen and fills the slice rectangle tables Logo_slice_rects (two sets of 20
- * 16x240 slices, the second 0x100 lines down); 1 waits for the drive and sets the CD mode 0xC8 (Logo_cd_set_mode); 2 waits out the mode-change delay D_80059BB4, then starts the read of the
+ * 16x240 slices, the second 0x100 lines down); 1 waits for the drive and sets the CD mode 0xC8 (Logo_cd_set_mode); 2 waits out the mode-change delay Logo_cd_wait_frames, then starts the read of the
  * movie (Logo_movie_read_start), the CD volume up (Logo_cd_set_volume) and hands the first strip to the MDEC (DecDCTvlc); 3 per frame: takes the next strip
  * (Logo_strip_get), moves to state 4 when the frame number reaches `last_frame` or a button of `skip_mask` was pressed or an error flag (Logo_cd_errors) or D_80059BA4 is set,
  * and decodes it twenty slices at a time (Logo_slice_done_cb is the MDEC output callback, Logo_frame_parity the buffer parity); 4 turns the callback off and
@@ -412,11 +412,11 @@ void Logo_movie_step(void) {
             Logo_cd_set_mode(0xC8);
             Logo_movie_state += 1;
     case 2:
-            if (D_80059BB4 != 0) {
-                D_80059BB4 -= 1;
+            if (Logo_cd_wait_frames != 0) {
+                Logo_cd_wait_frames -= 1;
                 return;
             }
-            D_80059BB4 = 0xFF;
+            Logo_cd_wait_frames = 0xFF;
             DecDCTReset(1);
             tries = 0;
             i = 0;

@@ -4,13 +4,13 @@
  *
  *   - the step byte S = Support_step (unsigned). S == 1: if the byte D_80098788 is 0 the step byte is cleared, the byte Support_state_block gets +1, and Sound_queue_command(0x2B, 1, 0) is
  *     called; if it is not 0 nothing at all happens. Any other S (0, and also 2 and more): S+1 is stored in Support_step, then the words D_801EE000 = 0x112003,
- *     D_801DC224 = 0x180, D_801DC22C = 0x80, D_801DC214 = 0x40, D_801DC218 = -0x96, D_801DC228 = 0, D_801DC21C = 0, D_801EE008 = 0, D_801EE004 = 0x30000, D_801EE808 = 0,
+ *     Support_view_distance = 0x180, Support_view_pitch = 0x80, Support_view_focus_x = 0x40, Support_view_focus_y = -0x96, Support_view_yaw = 0, Support_view_focus_z = 0, D_801EE008 = 0, D_801EE004 = 0x30000, D_801EE808 = 0,
  *     D_801EE800 = 0x52003, D_801EE804 = 0x30000 in that order, then Support_set_player_start(the signed byte Support_player_start_by_stage[the signed byte at Game_stage]) and then Sound_key_off_voices_15_to_23();
  *   - Support_set_player_start(a): g = the halfword at Game_stage; a = 9 when g is 0xB13; a = 9 when g is 0x61B; o = a * 8 (32-bit); with v1..v4 the halfwords at D_801DC0E8 + o,
  *     D_801DC0EA + o, D_801DC0EC + o, D_801DC0EE + o: D_800B51DC, D_800B51C4 = v1 (halfwords), D_800B51E4, D_800B51CC = v1 << 16 (words); D_800B51DE, D_800B51C6 = v2, D_800B51E8,
  *     D_800B51D0 = v2 << 16; D_800B520C, D_800B5204 = 0 (halfwords); D_800B51E0, D_800B51C8 = v3, D_800B51EC, D_800B51D4 = v3 << 16; D_800B5210, D_800B5208 = 0 (halfwords);
  *     D_800B5225, D_800B5224, D_800B5227, D_800B5226 = 0 (bytes); D_800B520E, D_800B5206 = v4 (halfwords). The v-reads come after the earlier stores of the function (the table
- *     at o reaches D_801DC214..: a case with a = 0x25 / 0x26 reads words the function has just written).
+ *     at o reaches Support_view_focus_x..: a case with a = 0x25 / 0x26 reads words the function has just written).
  *
  * Two independent expectations per case: (1) `construct()`, field by field from the description; (2) `asm_model()`, the asm's loads and stores in order on a shadow image.
  * Neither calls the C. The two recording doubles (Sound_queue_command and Sound_key_off_voices_15_to_23, wraps.c) record their calls; the A008 and B314 doubles also snapshot the windows at their call, so

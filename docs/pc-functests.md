@@ -574,3 +574,16 @@ smoke), none a per-function equivalence test. The list is the FUNCTIONAL functio
 unit's cpp flags, with and without `-DNON_MATCHING`) minus the names `build/pc/pc_functest --list` prints; the blocks alone are
 `grep -rn -A3 "^#ifdef NON_MATCHING" src/main src/ovl`. `make pc-san-test` runs `pc_functest` with the other programs (`tools/pc/san_test.py`: exit 0, its own
 PASS line, no sanitizer report); a call that leaves `ps1ram` aborts under the sanitizers as it does in the normal build.
+
+### Uncalled helper exemption: `support:sup_ld8`
+
+The m7-ftcover3-r1 brief item 2 permits a recorded exemption for an uncalled
+helper. `tools/pc/untested_functional.py` includes helpers without an original
+function symbol and labels this one “not called”; its `untested` class is a
+census observation, not a claim of a reachable FUNCTIONAL entry point.
+In `src/ovl/support/text.c`, the earlier `sup_ld8` uses belong to the macro
+(undefined before the later static inline definition); no call uses that
+static inline function. It has no assembly entry to model under P14/P15
+(`docs/lane-rules-promotion.md`). It remains visibly untested in the census,
+with this authorized exemption rather than a synthetic test of unused C.
+Revisit if a caller is introduced.

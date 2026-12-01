@@ -3429,3 +3429,12 @@ FtShadowGround *ft_hook_shadow_ground;
 
 /* P046 same-overlay effect: retain the production fallback outside its fixture. */
 FTG_DR(FTG_ST06_APPEND_NEAR_B, st06__St06_actor_append_near_object_b, (StgRec *a), (a), a, 0, 0)
+
+/* ftcover3: a strong double over the weakened no-inline production definition.
+ * Other fixtures use the real function unless this hook is installed. */
+FtSt13Ground *ft_hook_st13_ground_follow;
+void __real_st13__Stg_actor_ground_follow(StgRec *);
+void st13__Stg_actor_ground_follow(StgRec *r) {
+    if (ft_hook_st13_ground_follow) ft_hook_st13_ground_follow(r);
+    else __real_st13__Stg_actor_ground_follow(r);
+}

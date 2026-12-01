@@ -6,7 +6,7 @@ Logo_fade_hold = 0x80059C55; // size:0x1
 // The game's RAM objects past the image (0x8005A000; splat.us.logo.yaml `global_vram_end`), sized as the C
 // declares them, so splat prints `D_8005B570+0x34` for a reference into one rather than inventing a symbol
 // per accessed address (the expected objects then relocate against the same symbol as ours).
-D_8005A970 = 0x8005A970; // size:0x28 (LogoPoly[2])
+Logo_launch_sprites = 0x8005A970; // size:0x28 (LogoPoly[2])
 Logo_pad0 = 0x8005B570; // size:0x38 (pad buffer 0)
 Logo_bufs = 0x8005B5A8; // size:0x120 (LogoBuf[2])
 Logo_pad1 = 0x8005B6C8; // size:0x38 (pad buffer 1)
@@ -78,3 +78,10 @@ Logo_exec_path = 0x80059B24;
 Logo_cd_status = 0x80059BC8;
 Logo_SsVmKeyOffNow = 0x8001D2E4; // type:func
 Logo_SpuGetVoiceEnvelope = 0x8001D2C8; // type:func
+Logo_cd_wait_frames = 0x80059BB4;
+Logo_strip_wait_for_first_sector = 0x80059B90;
+Logo_fade_sprites = 0x80059C78;
+Logo_fade_draw_modes = 0x8005A8F8;
+Logo_fade_image_data = 0x8001DFA4;
+Logo_launch_image_data = 0x800461C4;
+Logo_launch_draw_modes = 0x80059B40;
