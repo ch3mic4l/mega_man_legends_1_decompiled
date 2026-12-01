@@ -241,7 +241,7 @@ extern u32 St19_sprite_drop_states[];
 void Stg_sprite_drop_run(ObjHdr *arg0);
 void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
 void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
-extern u32 St19_homing_orb_states[];
+extern u32 St19_homing_orb_handlers[];
 void St19_dispatch_homing_orb(ObjHdr *arg0);
 extern u32 St19_route_and_facing_actor_subtypes[];
 void Stg_dispatch_subtype(ObjHdr *arg0);

@@ -1337,19 +1337,19 @@ void Stg_sprite_drop_set_end_fx_kind3(StgRec *r, StgFx *fx) {
     fx->f20 = r->pos.z;
 }
 
-extern u32 St19_homing_orb_states[];
+extern u32 St19_homing_orb_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table St19_homing_orb_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St19_homing_orb_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St19_dispatch_homing_orb(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, St19_homing_orb_states[obj->f08])(obj);
+    PS1_FN(StgFn, St19_homing_orb_handlers[obj->f08])(obj);
 }
 
 /* Initializes a record. Sets f08 = 1, f0B = 0x18, the bytes at +0x96/+0x97 to 0x60/0x20, the
  * halfword at +0x98 to 8, ORs 2 into f00 and sets f88/f8C to constants. The high halfwords of
  * the words at +0x1E/+0x22/+0x26 become pos and the copy at +0x90..+0x94. Clears f09, state,
  * f0C, f0E, f0F, fCC and f9C, copies fix and pos to fix2 and pos2 and plays sound 0xF0.
- * Slot 0 of the homing orb's four-entry f08 table St19_homing_orb_states (slots 1-3 grow, fly, fade). */
+ * Slot 0 of the homing orb's four-entry f08 table St19_homing_orb_handlers (slots 1-3 grow, fly, fade). */
 void Stg_homing_orb_init(StgRec *r) {
     s32 x;
     s32 y;
@@ -1389,7 +1389,7 @@ void Stg_ring_rows_emit_expand(StgRec *, u16, u8);
 /* Adds 1 to fCC and copies pos to the halfwords at +0x90..+0x94. When f0B is 0, sets f0C = 1,
  * adds 1 to f08, stores the direction Stg_unit_dir_to_player returns at +0xA4 and plays sound 0xF1.
  * Otherwise calls Stg_ring_rows_emit_expand(rec, pos.z, f0B).
- * Slot 1 of the homing orb's f08 table St19_homing_orb_states: expands its rings while f0B counts, then aims (func_8011092C) and moves to the flight slot. */
+ * Slot 1 of the homing orb's f08 table St19_homing_orb_handlers: expands its rings while f0B counts, then aims (func_8011092C) and moves to the flight slot. */
 void Stg_homing_orb_grow(StgRec *r) {
     StgPos out;
     /* NEEDED (formlint plain variants): local posz: u16 -> u32: 7 differing lines, size 172 -> 176
@@ -1420,7 +1420,7 @@ extern u32 D_8011807C[3];
  * stationary seed of its trail or a timed homing flight that steers (Stg_unit_dir_to_player, Math_steer_direction), draws
  * its trail and enters the near-object table (func_800341BC).
  * The same function as st0a's Stg_homing_orb_fly (identical asm: tools/families.py).
- * Slot 2 of the homing orb's f08 table St19_homing_orb_states: steers toward its target with a six-slot trail until it hits (damage) or runs out. */
+ * Slot 2 of the homing orb's f08 table St19_homing_orb_handlers: steers toward its target with a six-slot trail until it hits (damage) or runs out. */
 void Stg_homing_orb_fly(StgRec *rec) {
     SVECTOR vec;
     StgPos pt;
@@ -1487,7 +1487,7 @@ void Stg_ring_rows_emit_fade(u8 *);
  * (red and blue) and 0x38 (green) per step; then the colour is reset and bit 1 of the flags cleared. The byte at 0x0B then picks func_800318D8
  * (0) or the next handler.
  * The same function as st0a's Stg_homing_orb_fade (identical asm: tools/families.py).
- * Slot 3 of the homing orb's f08 table St19_homing_orb_states: fades its colour word over four steps, then frees the record or steps on by f0B. */
+ * Slot 3 of the homing orb's f08 table St19_homing_orb_handlers: fades its colour word over four steps, then frees the record or steps on by f0B. */
 void Stg_homing_orb_fade(StgRec *r) {
     u8 c; /* NEEDED: a byte (as a word 176 B against 180, 4 lines differ) */
     s32 g;
