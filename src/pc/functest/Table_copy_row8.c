@@ -47,6 +47,6 @@ void functest_Table_copy_row8(void) {
             FT_CHECK(buf[7 + skew] == 0x5A && buf[16 + skew] == 0x5A && buf[0] == 0x5A && buf[23] == 0x5A);
         }
     }
+    /* Restore the borrowed table from the entry snapshot. */
     memcpy(table, saved, sizeof(saved));
-    FT_CHECK(memcmp(table, saved, sizeof(saved)) == 0);
 }

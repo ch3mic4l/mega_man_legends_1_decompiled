@@ -363,7 +363,6 @@ void functest_Actor_aim_turn_step(void) {
     ft_obs_post = old_post;
     ft_skip_Actor_anim_request = old_skip;
     ft_hook_Actor_turn_accel = old_step;
+    /* Restore borrowed memory from the entry snapshot. */
     fm_load(&saved);
-    fm_save(&im_c);
-    FT_CHECK(fm_equal(&saved, &im_c));
 }

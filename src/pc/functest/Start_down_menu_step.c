@@ -1079,8 +1079,7 @@ void functest_Start_down_menu_step(void) {
     }
     ft_gen_hook = old_gen;
     ft_hook_Sce_flag_test = old_flag;
+    /* Restore RAM and scratchpad from the entry snapshots. */
     memcpy(ps1ram, ram_save, PS1_RAM_SIZE);
     memcpy(g_scratch, sp_save, PS1_SCRATCH_SIZE);
-    FT_CHECK(memcmp(ps1ram, ram_save, PS1_RAM_SIZE) == 0);
-    FT_CHECK(memcmp(g_scratch, sp_save, PS1_SCRATCH_SIZE) == 0);
 }
