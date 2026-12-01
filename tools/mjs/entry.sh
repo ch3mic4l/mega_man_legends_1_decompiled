@@ -1,6 +1,13 @@
 #!/usr/bin/env bash
 # Baked into the hash-tagged image. MJS's wrapper calls this explicitly.
 set -euo pipefail
+# Rootless Podman maps container root to the host user. Run the build as a
+# distinct unprivileged container uid so read-only checks are effective there.
+if (( EUID == 0 )); then
+    case "${MJS_SCRATCH:-}" in /tmp/mjs-scratch.*) ;; *) echo 'entry: missing scheduler scratch' >&2; exit 2;; esac
+    chown -R 1000:1000 "$MJS_SCRATCH"
+    exec setpriv --reuid=1000 --regid=1000 --clear-groups -- "$0" "$@"
+fi
 [[ $# -ge 2 && $1 =~ ^[0-9a-f]{40}$ ]] || { echo 'entry: SHA CMD required' >&2; exit 2; }
 rev=$1; shift
 case "${MJS_CPUS:-}" in ''|*[!0-9]*) echo 'entry: invalid MJS_CPUS' >&2; exit 2;; esac
@@ -11,6 +18,7 @@ cpus=$((10#$MJS_CPUS)); ((cpus >= 1)) || exit 2
 scratch=${TMPDIR:?entry requires MJS T5 container-local TMPDIR}
 case "$scratch" in /mjs|/mjs/*) echo 'entry: TMPDIR must be container-local' >&2; exit 2;; esac
 export XDG_CACHE_HOME="$scratch/cache" MML_TMPDIR="$scratch"
+git config --global --add safe.directory /mjs/repos/mml.git
 git clone --no-hardlinks --no-checkout /mjs/repos/mml.git "$scratch/repo"
 cd "$scratch/repo"
 git checkout --detach "$rev"
@@ -19,6 +27,7 @@ submodules() {
     [[ -f "$dir/.gitmodules" ]] || return 0
     while read -r key path; do
         full="$prefix$path"
+        git config --global --add safe.directory "/mjs/repos/mml-submodules/$full.git"
         git -C "$dir" config "${key%.path}.url" "/mjs/repos/mml-submodules/$full.git"
         git -C "$dir" -c protocol.file.allow=always submodule update --init --checkout -- "$path"
         submodules "$dir/$path" "$full/"
@@ -35,7 +44,7 @@ export MML_SPLAT_JOBS="$cpus" MML_ARC_JOBS="$cpus"
 # configure refreshes extract caches against checkout mtimes; keep them local.
 # expected is also a generated output, populated locally only if CMD needs it.
 nice -n 19 make extract
-echo "mjs-entry: rev=$rev cpus=$cpus scratch=$scratch"
+echo "mjs-entry: rev=$rev cpus=$cpus uid=$EUID scratch=$scratch"
 start=$SECONDS
 rc=0
 nice -n 19 "$@" || rc=$?

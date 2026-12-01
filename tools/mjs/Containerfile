@@ -6,7 +6,7 @@ RUN apt-get update -qq && apt-get install -y --no-install-recommends \
     libssl-dev zlib1g-dev libbz2-dev libreadline-dev libsqlite3-dev libffi-dev liblzma-dev libncurses-dev \
     tk-dev libgdbm-dev uuid-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev \
     libxfixes-dev libxkbcommon-dev libwayland-dev wayland-protocols libdrm-dev libgbm-dev libasound2-dev \
-    libpulse-dev libudev-dev libdbus-1-dev libegl-dev libgl-dev coreutils && rm -rf /var/lib/apt/lists/*
+    libpulse-dev libudev-dev libdbus-1-dev libegl-dev libgl-dev coreutils util-linux && rm -rf /var/lib/apt/lists/*
 SHELL ["/bin/bash", "-euo", "pipefail", "-c"]
 RUN curl -fsSL https://github.com/Kitware/CMake/releases/download/v3.28.3/cmake-3.28.3-linux-x86_64.tar.gz -o /tmp/cmake.tar.gz \
     && echo '804d231460ab3c8b556a42d2660af4ac7a0e21c98a7f8ee3318a74b4a9a187a6  /tmp/cmake.tar.gz' | sha256sum -c - \

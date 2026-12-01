@@ -102,3 +102,11 @@ own cleanup trap so read-only files made by CMD cannot mask CMD's exit status. T
 examples set an explicit timeout. Phase 4 still needs policy for pruning
 private refs and job results, and MML/Servbot terminal-state adapters. No farm tools or MJS source are changed
 in phase 2.
+
+Rootless Podman normally exposes uid 0 inside the container, mapped to the host
+user. The entry transfers only scheduler-local scratch to uid/gid 1000, then
+uses setpriv to run the build as that unprivileged container user. Docker
+already supplies uid 1000. This makes read-only input/test checks effective on
+both hosts. Only the explicit offline mirrors are marked safe for Git when
+their mapped ownership differs from the job user. The MJS wrapper retains
+responsibility for writing scheduler results outside the build process.
