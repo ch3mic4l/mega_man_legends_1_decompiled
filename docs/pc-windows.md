@@ -152,4 +152,3 @@ Ready in `C:\MML1\mml-winwindow1` on the Windows PC (written by `win_window.py`,
    (dependency 17).
 7. **Clean exit**: Escape or the window's close button; the console window closes. `first_look.log` beside the `.bat` holds the
    game's messages and its exit code (`pc_game exit code 0`); send it along with anything that looked wrong.
-
