@@ -740,3 +740,4 @@ St05_ground_height_jitter = 0x801317EC;
 St05_near_walk_speeds = 0x8013106C;
 St05_idle_wait_delays = 0x80131128;
 St05_anim_scripts = 0x80137C88;
+St05_talk_camera_target = 0x80137E80;

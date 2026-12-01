@@ -89,3 +89,4 @@ One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Ro
 - `Flutter_wander_state_handlers` -> `St1b_wander_state_handlers` (role `wander_state_handlers`; identifier-only).
 - `D_8010E700` -> `St1b_actor_slot_handlers` (role `actor_slot_handlers`; identifier-only).
 - `D_8010E4C0` -> `St1b_near_actor_mode_handlers` (role `near_actor_mode_handlers`; identifier-only).
+- `Flutter_talk_camera_target` -> `St1b_talk_camera_target` (role `talk_camera_target`; identifier-only).

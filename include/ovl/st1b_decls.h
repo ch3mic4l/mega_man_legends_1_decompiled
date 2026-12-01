@@ -515,7 +515,7 @@ extern u8 Flutter_wander_kind_2A_fast_walk_choices[];
 extern u8 Flutter_wander_action_choices[];
 extern u8 Flutter_wander_fast_walk_choices[];
 extern u8 Flutter_wander_delays[];
-extern s32 Flutter_talk_camera_target[4];
+extern s32 St1b_talk_camera_target[4];
 extern s32 Flutter_second_talk_camera_target[4];
 extern s16 D_800C3560;
 extern s16 D_800C3562;

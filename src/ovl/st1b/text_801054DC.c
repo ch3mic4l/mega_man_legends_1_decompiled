@@ -329,10 +329,10 @@ s32 Stg_talk_npc_wait_select(StgRec *obj) {
         pl->f184 = 0;
         pl->f00 &= 0xFD;
         pl->fBD |= 0x40;
-        Flutter_talk_camera_target[0] = obj->f180[0].vx;
-        Flutter_talk_camera_target[1] = obj->f180[0].vy - 0x20;
-        Flutter_talk_camera_target[2] = obj->f180[0].vz;
-        Camera_move_start_scene_hold(Flutter_talk_camera_target, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos) + 0x800, D_800A396C);
+        St1b_talk_camera_target[0] = obj->f180[0].vx;
+        St1b_talk_camera_target[1] = obj->f180[0].vy - 0x20;
+        St1b_talk_camera_target[2] = obj->f180[0].vz;
+        Camera_move_start_scene_hold(St1b_talk_camera_target, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;

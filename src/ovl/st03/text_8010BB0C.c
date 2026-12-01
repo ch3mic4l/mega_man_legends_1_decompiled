@@ -505,11 +505,11 @@ void Stg_set_slot01_flags(u8 *rec, u8 on) {
 s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b);
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 extern s32 D_800A396C;
-extern s32 D_8011CAA8[4];
+extern s32 St03_talk_camera_target[4];
 
 /* The selection step of Stg_talk_npc_step (state 1): waits until D_800B5334 holds the record's own address, then sets the turn step +0x64 to an eighth of the (positive) angle
  * func_80031BEC measures from the record to the player at the limit 0x800, unbinds the player (+0x184 = 0, bit 2 of +0x00 cleared, bit 0x40 of +0xBD set), copies the record's
- * point +0x180 (y lowered by 0x20) to the camera target D_8011CAA8 and asks Camera_move_start_scene_hold for a 0x100-step camera move facing the record from the player (+0x800), and returns 1;
+ * point +0x180 (y lowered by 0x20) to the camera target St03_talk_camera_target and asks Camera_move_start_scene_hold for a 0x100-step camera move facing the record from the player (+0x800), and returns 1;
  * 0 while waiting.
  * State 1 of Stg_talk_npc_step: waits for the player to pick this record. */
 s32 Stg_talk_npc_wait_select(u8 *rec) {
@@ -530,10 +530,10 @@ s32 Stg_talk_npc_wait_select(u8 *rec) {
         pl->f184 = 0;
         pl->f00 &= 0xFD;
         pl->fBD |= 0x40;
-        D_8011CAA8[0] = obj->f180[0].vx;
-        D_8011CAA8[1] = obj->f180[0].vy - 0x20;
-        D_8011CAA8[2] = obj->f180[0].vz;
-        Camera_move_start_scene_hold(D_8011CAA8, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos) + 0x800, D_800A396C);
+        St03_talk_camera_target[0] = obj->f180[0].vx;
+        St03_talk_camera_target[1] = obj->f180[0].vy - 0x20;
+        St03_talk_camera_target[2] = obj->f180[0].vz;
+        Camera_move_start_scene_hold(St03_talk_camera_target, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;

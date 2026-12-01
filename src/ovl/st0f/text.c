@@ -2141,8 +2141,8 @@ void St0f_init_turn_sequence_actor(StgRec *r) {
     r->state = 0;
 }
 
-extern s32 D_801061A0[4];
-/* The Stg_talk_npc_wait_select family (same asm, tools/families.py --extent; m7-extfam3 r1): also st03, st04, st05, st06, st08, st0a, st0c, st10, st11, st12, st1b. The first of the two st0f copies (the suffix rule, docs/naming.md), with its own camera target D_801061A0. */
+extern s32 St0f_talk_camera_target[4];
+/* The Stg_talk_npc_wait_select family (same asm, tools/families.py --extent; m7-extfam3 r1): also st03, st04, st05, st06, st08, st0a, st0c, st10, st11, st12, st1b. The first of the two st0f copies (the suffix rule, docs/naming.md), with its own camera target St0f_talk_camera_target. */
 /* The same function as st04's Stg_talk_npc_wait_select (identical asm: tools/families.py). */
 s32 Stg_talk_npc_wait_select(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -2158,10 +2158,10 @@ s32 Stg_talk_npc_wait_select(StgRec *r) {
         pl->f184 = 0;
         pl->f00 &= 0xFD;
         pl->fBD |= 0x40;
-        D_801061A0[0] = r->f180[0].vx;
-        D_801061A0[1] = r->f180[0].vy - 0x20;
-        D_801061A0[2] = r->f180[0].vz;
-        Camera_move_start_scene_hold(D_801061A0, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&r->pos) + 0x800, D_800A396C);
+        St0f_talk_camera_target[0] = r->f180[0].vx;
+        St0f_talk_camera_target[1] = r->f180[0].vy - 0x20;
+        St0f_talk_camera_target[2] = r->f180[0].vz;
+        Camera_move_start_scene_hold(St0f_talk_camera_target, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&r->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;

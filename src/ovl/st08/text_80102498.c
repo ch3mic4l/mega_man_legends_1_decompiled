@@ -2670,7 +2670,7 @@ void Stg_set_slot01_flags(u8 *p, u8 on) {
     }
 }
 
-extern s32 D_80118518[4];
+extern s32 St08_talk_camera_target[4];
 /* The same function as st04's Stg_talk_npc_wait_select (identical asm: tools/families.py). */
 /* When this record is the player's target (D_800B5334), sets f64 from its turn toward the player, clears the player's f184 and
  * f00 mask 0x02, sets its fBD mask 0x40 and starts a scene-hold camera move (Camera_move_start_scene_hold) aimed just above
@@ -2690,10 +2690,10 @@ s32 Stg_talk_npc_wait_select(StgRec *r) {
         pl->f184 = 0;
         pl->f00 &= 0xFD;
         pl->fBD |= 0x40;
-        D_80118518[0] = r->f180[0].vx;
-        D_80118518[1] = r->f180[0].vy - 0x20;
-        D_80118518[2] = r->f180[0].vz;
-        Camera_move_start_scene_hold(D_80118518, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&r->pos) + 0x800, D_800A396C);
+        St08_talk_camera_target[0] = r->f180[0].vx;
+        St08_talk_camera_target[1] = r->f180[0].vy - 0x20;
+        St08_talk_camera_target[2] = r->f180[0].vz;
+        Camera_move_start_scene_hold(St08_talk_camera_target, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&r->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;

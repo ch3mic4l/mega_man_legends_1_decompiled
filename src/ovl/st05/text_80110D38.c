@@ -699,10 +699,10 @@ void Stg_set_slot01_flags(u8 *record_bytes, u8 enabled) {
 
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 extern s32 D_800A396C;
-extern s32 D_80137E80[4];
+extern s32 St05_talk_camera_target[4];
 
 /* When this object is the one the player selected (D_800B5334): sets f64 to an eighth of the bearing from the object to the player (func_80031BEC, measured from f56 within
- * 0x800), unbinds the player from it (f184 = 0, flag bit 1 cleared, fBD bit 0x40 set), copies the object's point f180[0] (lowered by 0x20) to D_80137E80 and starts a camera
+ * 0x800), unbinds the player from it (f184 = 0, flag bit 1 cleared, fBD bit 0x40 set), copies the object's point f180[0] (lowered by 0x20) to St05_talk_camera_target and starts a camera
  * move to it (Camera_move_start_scene_hold) facing the object from the player; returns 1, else 0. The st06 variant St06_talk_npc_14_wait_select sets fBD bit 0x80.
  * State 1 of Stg_talk_npc_step: waits for the player to pick this record. */
 s32 Stg_talk_npc_wait_select(StgRec *obj) {
@@ -727,10 +727,10 @@ s32 Stg_talk_npc_wait_select(StgRec *obj) {
         pl->f184 = 0;
         pl->f00 &= 0xFD;
         pl->fBD |= 0x40;
-        D_80137E80[0] = obj->f180[0].vx;
-        D_80137E80[1] = obj->f180[0].vy - 0x20;
-        D_80137E80[2] = obj->f180[0].vz;
-        Camera_move_start_scene_hold(D_80137E80, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos) + 0x800, D_800A396C);
+        St05_talk_camera_target[0] = obj->f180[0].vx;
+        St05_talk_camera_target[1] = obj->f180[0].vy - 0x20;
+        St05_talk_camera_target[2] = obj->f180[0].vz;
+        Camera_move_start_scene_hold(St05_talk_camera_target, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;

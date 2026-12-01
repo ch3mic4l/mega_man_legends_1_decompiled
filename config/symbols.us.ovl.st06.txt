@@ -637,3 +637,4 @@ St06_talk_npc_13_subtype_handlers = 0x80125404;
 St06_ground_height_jitter = 0x80125590;
 St06_near_walk_speeds = 0x80124E7C;
 St06_idle_wait_delays = 0x80124F38;
+St06_talk_camera_target = 0x8012BA10;

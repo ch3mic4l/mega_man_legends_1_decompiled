@@ -2801,11 +2801,11 @@ void St04_init_talk_npc(StgRec *obj) {
     obj->f09 = 0;
 }
 
-extern s32 D_80111D50[4];
+extern s32 St04_talk_camera_target[4];
 
 /* Returns 1 when D_800B5334 is the address of obj, else 0. In the 1 case it sets f64 = |(s16)func_80031BEC(&pos,
  * player pos, f56, 0x800)| >> 3, the player's f184 = 0, clears mask 0x02 of the player's f00 and sets mask 0x40 of
- * its fBD, fills D_80111D50 from f180[0] (vy - 0x20) and calls Camera_move_start_scene_hold(D_80111D50, 0x100,
+ * its fBD, fills St04_talk_camera_target from f180[0] (vy - 0x20) and calls Camera_move_start_scene_hold(St04_talk_camera_target, 0x100,
  * Bearing_between_svec(player pos, &pos) + 0x800, D_800A396C).
  * The same function as st03's Stg_talk_npc_wait_select (identical asm: tools/families.py). */
 s32 Stg_talk_npc_wait_select(StgRec *obj) {
@@ -2826,10 +2826,10 @@ s32 Stg_talk_npc_wait_select(StgRec *obj) {
         pl->f184 = 0;
         pl->f00 &= 0xFD;
         pl->fBD |= 0x40;
-        D_80111D50[0] = obj->f180[0].vx;
-        D_80111D50[1] = obj->f180[0].vy - 0x20;
-        D_80111D50[2] = obj->f180[0].vz;
-        Camera_move_start_scene_hold(D_80111D50, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos) + 0x800, D_800A396C);
+        St04_talk_camera_target[0] = obj->f180[0].vx;
+        St04_talk_camera_target[1] = obj->f180[0].vy - 0x20;
+        St04_talk_camera_target[2] = obj->f180[0].vz;
+        Camera_move_start_scene_hold(St04_talk_camera_target, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;

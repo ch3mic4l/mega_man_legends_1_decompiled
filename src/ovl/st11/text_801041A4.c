@@ -405,7 +405,7 @@ void Stg_set_slot01_flags(u8 *obj_bytes, u8 enabled) {
     }
 }
 
-extern s32 D_8010E274[4];
+extern s32 St11_talk_camera_target[4];
 s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b);
 extern s32 D_800A396C;
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
@@ -425,10 +425,10 @@ s32 Stg_talk_npc_wait_select(StgRec *obj) {
         pl->f184 = 0;
         pl->f00 &= 0xFD;
         pl->fBD |= 0x40;
-        D_8010E274[0] = obj->f180[0].vx;
-        D_8010E274[1] = obj->f180[0].vy - 0x20;
-        D_8010E274[2] = obj->f180[0].vz;
-        Camera_move_start_scene_hold(D_8010E274, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos) + 0x800, D_800A396C);
+        St11_talk_camera_target[0] = obj->f180[0].vx;
+        St11_talk_camera_target[1] = obj->f180[0].vy - 0x20;
+        St11_talk_camera_target[2] = obj->f180[0].vz;
+        Camera_move_start_scene_hold(St11_talk_camera_target, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;
