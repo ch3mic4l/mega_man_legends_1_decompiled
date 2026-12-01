@@ -2736,7 +2736,7 @@ void St0b_step_turret_sweep_fire(StgRec *rec) {
     switch (entry->state) {
     case 0:
         entry->state++;
-        entry->turn = (s8)D_8011ABC4[rec->f382 & 7];
+        entry->turn = (s8)D_8011ABC4[rec->f382 & 7]; /* the table bytes are signed turn steps (lbu, then sll/sra 24 in the asm); without the cast 8 lines off, 740 B */
         entry->cooldown = 0;
         entry->delay = (rand() & 0x1F) + 0x10;
         /* fall through */
@@ -2744,12 +2744,16 @@ void St0b_step_turret_sweep_fire(StgRec *rec) {
         if (entry->cooldown != 0)
             entry->cooldown--;
         if (entry->delay == 0) {
-            if (((entry->angle + entry->turn + 0x190) & 0xFFF) < 0x320) {
-                entry->angle = (entry->angle + entry->turn) & 0xFFF;
+            s16 turn = entry->turn;
+
+            if (((entry->angle + turn + 0x190) & 0xFFF) < 0x320) {
+                entry->angle = (entry->angle + turn) & 0xFFF;
                 aim = func_80031BEC(PS1_P(SVECTOR, PS1_A(rec->f180) + (8 - blk->index) * 8) /* PS1-layout */, (SVECTOR *)&pl->pos, (u32)(rec->f56 + entry->angle + 0x800) % 0x1000, 0x800); /* unsigned %: with `& 0xFFF` cc1 narrows the f56 load to lhu where the asm has lh (1 line off) */
                 if (entry->cooldown == 0 && (u16)((u32)aim + 0x9F) < 0x7F) {
                     shot = (StgMove *)func_80031518();
                     if (shot != NULL) {
+                        s16 player_y;
+
                         entry->cooldown = 0x14;
                         ((StgRec *)shot)->f00 = 3;
                         ((StgRec *)shot)->f02 = 6;
@@ -2761,7 +2765,8 @@ void St0b_step_turret_sweep_fire(StgRec *rec) {
                         ((StgRec *)shot)->f64 = (rec->f56 + entry->angle + 0x800) & 0xFFF;
                         Position_add_rotated_offset((s16 *)&shot->pos, (s32 *)&shot->fix, ((StgRec *)shot)->f64, D_8011ABCC[0] * 16, D_8011ABCC[1] * 16, D_8011ABCC[2] * 16);
                         ((StgRec *)shot)->f9C = Math_horizontal_distance((s16 *)&pl->pos, (s16 *)&rec->pos) / 24;
-                        ((StgRec *)shot)->fA0 = ((pl->pos.y - rec->pos.y) < 0 ? -(pl->pos.y - rec->pos.y) : (pl->pos.y - rec->pos.y)) / 20;
+                        player_y = pl->pos.y;
+                        ((StgRec *)shot)->fA0 = ((player_y - rec->pos.y) < 0 ? -(player_y - rec->pos.y) : (player_y - rec->pos.y)) / 20;
                         func_8001A050(0x145, &shot->pos);
                     }
                 }
