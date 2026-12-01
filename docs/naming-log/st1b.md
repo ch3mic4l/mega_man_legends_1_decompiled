@@ -84,3 +84,4 @@ One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Ro
 - `Flutter_near_mode4_step_handlers` -> `St1b_near_mode4_step_handlers` (role `near_mode4_step_handlers`; identifier-only).
 - `Flutter_near_mode5_step_handlers` -> `St1b_near_mode5_step_handlers` (role `near_mode5_step_handlers`; identifier-only).
 - `Flutter_near_mode6_step_handlers` -> `St1b_near_mode6_step_handlers` (role `near_mode6_step_handlers`; identifier-only).
+- `Flutter_near_mode7_step_handlers` -> `St1b_near_mode7_step_handlers` (role `near_mode7_step_handlers`; identifier-only).

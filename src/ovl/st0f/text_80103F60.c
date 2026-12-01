@@ -131,7 +131,7 @@ void Stg_near_mode6_run(StgRec *obj);
 void Stg_near_mode6_begin(StgRec *rec);
 void Stg_near_mode6_behind_wait(StgRec *r);
 void Stg_near_mode6_behind_end(StgRec *r);
-extern u32 D_801060D4[];
+extern u32 St0f_near_mode7_step_handlers[];
 void Stg_near_mode7_run(StgRec *obj);
 u32 func_8003A13C(void);
 void Stg_near_mode7_request_post(StgRec *r);

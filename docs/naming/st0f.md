@@ -89,3 +89,4 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 |---|---|---|---|
 | `st0f 0x80105E40` | `St0f_near_walk_speeds` (was `D_80105E40`) | data | Unit prefix (m7-namepass15 r1): family copy of `near_walk_speeds`; overlay data names carry `St<NN>_` (docs/naming.md, line 37). Old row: none. |
 | `st0f 0x80105EFC` | `St0f_idle_wait_delays` (was `D_80105EFC`) | data | Unit prefix (m7-namepass15 r1): family copy of `idle_wait_delays`; overlay data names carry `St<NN>_` (docs/naming.md, line 37). Old row: none. |
+| `st0f 0x801060D4` | `St0f_near_mode7_step_handlers` (was `D_801060D4`) | data | Family copy (m7-namepass15 r1): one stem per stage-shared role; kept stem `near_mode7_step_handlers` from `St03_near_mode7_step_handlers` (docs/naming/st03.md:636); stem choice: namepass11 st00..st05; evidence: slots. Old row: none (was an address name). |
