@@ -35,3 +35,5 @@ PL_WORK: name its existing MATRIX member and saved buster part order array. The 
 SUPPORT current view: name its focus XYZ, orbit distance, yaw and pitch from Support_draw_view and Scene_view_draw; the opening initializer and interpolation independently use those six roles. Keep the state-block view, four-word copy, raw offsets and existing comments apart from renamed identifier tokens. The six fixture files retain every model, assertion and test branch.
 
 SUPPORT start view: name the six saved focus/orbit values used as the starting endpoint by Support_interpolate_view. Keep the overlapping four-word Support_move_copy macro, every raw state-block access and the interpolation expression unchanged.
+
+SUPPORT target view: name the six focus/orbit target values loaded by Support_start_view_move and set directly by the talk/weapon handlers. The interpolation weights and signed arithmetic remain unchanged. D_801DC212 also drives signed list scrolling, so it keeps its placeholder rather than acquiring a camera-only name.

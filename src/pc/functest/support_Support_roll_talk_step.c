@@ -3,17 +3,17 @@
  * the jump table jtbl_801D8000 and the code after it):
  *
  *   - S >= 12: the default, S + 1 is stored in Support_step. Otherwise the table: 8 = the default, 0, 1 = 10, 2, 3, 4, 5, 6, 7, 9, 11 below.
- *   - 0: the four words at Support_view_focus_x go to Support_view_start_focus_x (word by word, ascending); D_801DC25C = 0x100; D_801DC212 (halfword) = 0x10; then the reads A = the halfword D_801EE814,
- *     B = the word Support_view_distance, C = Support_view_yaw, D = Support_view_pitch, S' = the byte Support_step; D_801DC24C = A; the halfword D_801EE816 -> E, the word Support_view_start_distance = B, the halfword D_801EE818 -> F;
- *     Support_view_start_yaw = C, Support_view_start_pitch = D, D_801DC260 = C, D_801DC264 = D, Support_step = S' + 1, D_801DC250 = E - 0x76, D_801DC254 = F (the halfwords sign-extended).
+ *   - 0: the four words at Support_view_focus_x go to Support_view_start_focus_x (word by word, ascending); Support_view_target_distance = 0x100; D_801DC212 (halfword) = 0x10; then the reads A = the halfword D_801EE814,
+ *     B = the word Support_view_distance, C = Support_view_yaw, D = Support_view_pitch, S' = the byte Support_step; Support_view_target_focus_x = A; the halfword D_801EE816 -> E, the word Support_view_start_distance = B, the halfword D_801EE818 -> F;
+ *     Support_view_start_yaw = C, Support_view_start_pitch = D, Support_view_target_yaw = C, Support_view_target_pitch = D, Support_step = S' + 1, Support_view_target_focus_y = E - 0x76, Support_view_target_focus_z = F (the halfwords sign-extended).
  *   - 1 and 10: the halfword D_801DC212 is loaded unsigned, 1 is subtracted, it is stored back (halfword); if the stored halfword is 0 the byte Support_step (read AFTER the store) counts up;
  *     then Support_interpolate_view is called.
  *   - 2: func_8005382C(0, 0x801E4000, 5); then Support_model_b_anim_request (halfword) = 8 and the byte Support_step (read AFTER the call) counts up.
  *   - 3: when the word D_80098A58 is not negative, Support_step = its low byte + 4.
  *   - 4: Support_roll_menu_talk(). 5: Support_roll_weapons_menu(). 6: Support_roll_item_menu().
  *   - 7: when the unsigned halfword Game_stage is 0xB13, Support_step += 2, else Support_roll_car_menu().
- *   - 9: the quad copy as in step 0; the reads B = Support_view_distance, C = Support_view_yaw, S' = Support_step, D = Support_view_pitch; D_801DC24C = 0x40, D_801DC250 = -0x96, D_801DC25C = 0x180, D_801DC264 = 0x80,
- *     D_801DC212 = 0x10, D_801DC254 = 0, D_801DC260 = 0, Support_view_start_distance = B, Support_view_start_yaw = C, Support_view_start_pitch = D, Support_step = S' + 1.
+ *   - 9: the quad copy as in step 0; the reads B = Support_view_distance, C = Support_view_yaw, S' = Support_step, D = Support_view_pitch; Support_view_target_focus_x = 0x40, Support_view_target_focus_y = -0x96, Support_view_target_distance = 0x180, Support_view_target_pitch = 0x80,
+ *     D_801DC212 = 0x10, Support_view_target_focus_z = 0, Support_view_target_yaw = 0, Support_view_start_distance = B, Support_view_start_yaw = C, Support_view_start_pitch = D, Support_step = S' + 1.
  *   - 11: the WORD Support_state_block = 1.
  *   - then, for every step: when the halfword Support_screen_result (read AFTER the callee) is not negative, Support_draw_frame().
  *
