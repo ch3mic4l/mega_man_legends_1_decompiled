@@ -141,7 +141,7 @@ One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Ro
 - `D_8010D398` -> `St0c_near_walk_speeds` (role `near_walk_speeds`; identifier-only).
 - `D_8010D454` -> `St0c_idle_wait_delays` (role `idle_wait_delays`; identifier-only).
 - `D_801129B0` -> `St0c_talk_camera_target` (role `talk_camera_target`; identifier-only).
-- `D_8010D6F0` -> `St0c_sprite_drop_states` (role `sprite_drop_states`; identifier-only).
+- `D_8010D6F0` (role `sprite_drop_states`) keeps its address name: the rename reaches `include/ovl/st0c_decls.h`, and the header change altered the baselined fakematch finding of the FAKEMATCH `Stg_actor_shadow_step` (the shared-header proof takes struct or union members only). Proposal `St0c_sprite_drop_states`, after a baseline refresh.
 - `D_8010D730` -> `St0c_route_segment_origins` (role `route_segment_origins`; identifier-only).
 - `D_8010D738` -> `St0c_route_points` (role `route_points`; identifier-only).
 - `D_8010D740` -> `St0c_route_segment_targets` (role `route_segment_targets`; identifier-only).

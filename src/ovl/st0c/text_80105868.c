@@ -1739,20 +1739,20 @@ void Stg_leash_obj_pick_wander(StgRec *rec) {
 }
 
 /* Per-frame entry of the dropping sprite object (entry 1 of the kind table D_8010C200): copies pos, fix and rot to pos2, fix2 and
- * rot2, then runs state f08 of St0c_sprite_drop_states (Stg_sprite_drop_init, Stg_sprite_drop_step, Stg_sprite_drop_end). */
+ * rot2, then runs state f08 of D_8010D6F0 (Stg_sprite_drop_init, Stg_sprite_drop_step, Stg_sprite_drop_end). */
 void Stg_sprite_drop_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
-    PS1_FN(StgFn, St0c_sprite_drop_states[rec->f08])(rec);
+    PS1_FN(StgFn, D_8010D6F0[rec->f08])(rec);
 }
 
 /* Sets up the effect record that st05's Stg_sprite_drop_run steps from its table st05's D_80131CDC (state 0): mask 0x22 of f00, a sprite packet (+0x88 header, +0x8C colour, +0x90..+0x94 the position, +0x96 / +0x97 the
  * texture bytes: 0x40 / 0x80, or the first pair of D_8010D6D8 (flag 8 clear) / D_8010D6E4 with flag 1 of f0F set; +0x98 the size, +0x9A cleared), the kind byte f0E and the lifetime f0B from the flag bits
  * of f0F (1, 2, 0x10, 0x20), starts the effect func_800341BC on +0xBC and sets the state f08 to 2 when Contact_probe_actor returns nonzero, else to the next one.
  * The same function as st05's Stg_sprite_drop_init (identical asm: tools/families.py).
- * Slot 0 of the sprite drop's state table (by f08) St0c_sprite_drop_states. */
+ * Slot 0 of the sprite drop's state table (by f08) D_8010D6F0. */
 void Stg_sprite_drop_init(StgRec *rec) {
     u32 flags;
 
@@ -1817,7 +1817,7 @@ void Stg_sprite_drop_init(StgRec *rec) {
  * Otherwise f00 = 0 and func_800318D8(rec).
  * When mask 0x02000000 of the word at 0xBC is set: that word = 0, f08++, return. Else func_800341BC(&pos, f98, 0, 0xA000, f01, the record at 0xBC, f0E | 0x08000000, 0, 0x80); the word at 0xBC = 0;
  * r = Contact_probe_actor(rec), f08++ when r != 0; when mask 4 of f0F is clear, Stage_idx_damage_hit_mask(r, 0x28).
- * Slot 1 of the sprite drop's state table (by f08) St0c_sprite_drop_states. */
+ * Slot 1 of the sprite drop's state table (by f08) D_8010D6F0. */
 void Stg_sprite_drop_step(StgRec *rec) {
     s32 r;
     s32 idx;
@@ -1876,7 +1876,7 @@ void Stg_sprite_drop_step(StgRec *rec) {
 }
 
 /* fx = func_80031618(); when it is non-NULL: Stg_sprite_drop_set_end_fx_kind7(rec, fx) if mask 1 of f0F is set, else Stg_sprite_drop_set_end_fx_kind3(rec, fx). f00 = 0 in every case; then func_800318D8(rec).
- * Slot 2 of the sprite drop's state table (by f08) St0c_sprite_drop_states. */
+ * Slot 2 of the sprite drop's state table (by f08) D_8010D6F0. */
 void Stg_sprite_drop_end(StgRec *rec) {
     StgFx *fx;
 
