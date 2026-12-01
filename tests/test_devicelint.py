@@ -670,7 +670,7 @@ def test_d11_ignores_functional_bodies():
 def test_d14_byte_offset_form_store_and_read():
     assert rules(fn("    *(u32 *)((u8 *)a + 0x15C) = 0;")) == ["D14"]
     assert rules(fn("    *(u32 *) ((u8 *)a + 0x15c) = 0; /* PS1-layout */")) == ["D14"]          # the comment does not allow it
-    assert rules(fn("    a->f10 = *(u32 *)((u8 *)a + 0x15C);")) == ["D14"]
+    assert rules(fn("    a->f10 = *(u32 *)((u8 *)a + 0x15C);")) == ["D14", "D22"]
     assert rules(fn("    *(s32 *)((u8 *)a->f40 + 0x15C) = 0;")) == ["D14"]
     h = lint(fn("    *(u32 *)((u8 *)a + 0x15C) = 0;"))[0]
     assert "store" in h[3] and "*(u32 *)((u8 *)a + 0x15C)" in h[3]
@@ -711,7 +711,8 @@ def test_d14_operand_is_bounded():
     # m7-cast15c1 r1 review P2-1: a later f15C read must not be attached to a word access at another offset
     assert rules(fn("    *(u32 *)&a->f160 = a->f15C;")) == []
     assert rules(fn("    *(u32 *)((u8 *)a + 0x160) = a->f15C;")) == []
-    assert rules(fn("    *(u32 *)&a->f160 = *(u16 *)((u8 *)a + 0x15C);")) == []
+    # Still no D14: the halfword read is now independently refused by M39/D22.
+    assert rules(fn("    *(u32 *)&a->f160 = *(u16 *)((u8 *)a + 0x15C);")) == ["D22"]
     assert rules(fn("    *(u32 *)((u8 *)a + 0x160 + 0x15C) = 0;")) == []                       # 0x2BC
     assert rules(fn("    *(u32 *)((u8 *)a + 0x15C * 2) = 0;")) == []                           # 0x2B8
     assert rules(fn("    *(u32 *)((u8 *)a + i + 0x15C) = 0;")) == []                           # a variable offset
