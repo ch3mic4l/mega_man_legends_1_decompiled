@@ -524,6 +524,9 @@ def main(argv=None):
                     "an unreachable farm or a farm wait over 30 min runs the functions here; the line says LOCAL)")
     ap.add_argument("--functest-jobs", type=int, default=FUNCTEST_JOBS, help="pc_functest children at once (default %(default)s, clamped by functest_par to 1..PC_JOBS)")
     args = ap.parse_args(argv)
+    if args.functest_farm:
+        import farm_gate
+        farm_gate.require()
     try:
         build = (ROOT / args.build_dir).resolve()
         if not build.is_relative_to((ROOT / "build").resolve()):

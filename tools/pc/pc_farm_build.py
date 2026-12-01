@@ -1344,6 +1344,7 @@ def local_build(root, reason):
 
 
 def main(argv=None, root=ROOT):
+    ff.farm_gate.require()
     ap = argparse.ArgumentParser(description="Build build/pc and build/pc-san as one farm job and fetch their programs.")
     ap.add_argument("--remote", default=ff.REMOTE, help="the farm's container (default $FARM_REMOTE or chris@chris)")
     ap.add_argument("--ssh", default=os.environ.get("FARM_SSH", "ssh -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=30"))

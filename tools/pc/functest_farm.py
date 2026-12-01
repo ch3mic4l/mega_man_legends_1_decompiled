@@ -87,6 +87,7 @@ import build_rev  # noqa: E402
 sys.path.insert(0, str(ROOT / "tools"))
 from mml_temp import scratch
 import local_window  # noqa: E402
+import farm_gate  # noqa: E402
 
 REMOTE = os.environ.get("FARM_REMOTE", "chris@chris")
 DATA_DIR = "/farm/data/chris/mml"
@@ -1482,6 +1483,7 @@ def with_reason(line, why):
 
 
 def main(argv=None):
+    farm_gate.require()
     a = parse(argv)
     sig_ = Signals()
     if a.gc is not None:

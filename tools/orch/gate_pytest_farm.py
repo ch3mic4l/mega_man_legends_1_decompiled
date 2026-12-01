@@ -475,6 +475,8 @@ def main(argv=None, root=ROOT):
     ap.add_argument("--runs-dir", default=ff.RUNS_DIR)
     ap.add_argument("--tag", default=None, help=argparse.SUPPRESS)
     a = ap.parse_args(argv)
+    if not a.plan_only:
+        ff.farm_gate.require()
     bad = [f for f in a.files if not re.fullmatch(r"tests/test_[A-Za-z0-9_]+\.py", f) or not (Path(root) / f).is_file()]
     if bad or not 1 <= a.cpus <= 16 or not ff.SIZE_RE.match(a.mem) or (a.shards is not None and not 1 <= a.shards <= MAX_SHARDS):
         print(f"gate_pytest_farm: error: bad arguments{': ' + ' '.join(bad[:5]) if bad else ''}", file=sys.stderr)

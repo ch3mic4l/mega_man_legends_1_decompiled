@@ -17,6 +17,13 @@ SHIFT_DEFAULT_SEED := 1
 NONMATCHING_DIR ?= build/$(VERSION)-nonmatching
 
 .DEFAULT_GOAL := all
+
+# Keep farm target names for MJS; refuse before any build starts.
+ifneq ($(strip $(filter %-farm,$(MAKECMDGOALS)) $(if $(filter release-check,$(MAKECMDGOALS)),$(filter --farm,$(RELEASE_ARGS)))),)
+ifneq ($(shell $(PYTHON) tools/farm_gate.py >/dev/null; echo $$?),0)
+$(error farm target refused (MML_FARM=1 is required))
+endif
+endif
 .PHONY: all configure disc check expected report progress progress-record clean help setup maspsx-patch tools extract verify hygiene mergetests-range redux smoke release-check pc-check pc pc-game pc-ramhash pc-frame pc-test pc-test-quick pc-test-farm pc-test-quick-farm pc-vram pc-gte pc-cd pc-xa pc-data pc-gtelib pc-libsnd pc-sndcensus pc-libcard pc-card-image pc-gtemat pc-san pc-san-test pc-san-test-farm shift shift-check nonmatching nonmatching-check
 
 help:
@@ -73,10 +80,7 @@ help:
 	@echo "make install-desktop   install the launcher's desktop entry and icon in ~/.local/share (make uninstall-desktop removes them)"
 	@echo "make pc-ramhash  pc_game --ramhash build/pc/ramhash/pc.json compared with build/pc/ramhash/redux.json (tools/pc/redux_ramhash.py, needs make redux)"
 	@echo "               over the checkpoints both reached (tools/pc/ramhash_run.py); not part of make, make check or ci_local.sh"
-	@echo "make pc-test-farm  make pc-test with pc_functest's functions in jobs on the compute farm (tools/pc/functest_farm.py); make pc-san-test-farm the same for"
-	@echo "               make pc-san-test; a full farm runs the functions here (nice 19, -j 8 at most; the line says LOCAL); a farm error (exit 2)"
-	@echo "               means: use make pc-test / tools/ci_remote.sh instead"
-	@echo "make pc-test-quick-farm  make pc-test-quick with the quick tier's functions on the farm (the line says FARM QUICK; LOCAL QUICK when the farm is full)"
+	@echo "make pc-test-farm / pc-san-test-farm / pc-test-quick-farm: RETIRED; use local targets until MJS (MML_FARM=1 opt-in)"
 	@echo "make pc-test-quick  make pc, the same runtime programs as pc-test, then only the changed and the fast functions of pc_functest (~1 min"
 	@echo "               instead of ~7; the last functest line names what was skipped); iterate with this, run make pc-test before a merge"
 	@echo "make pc-test   make pc, then run the self-test (address translation, arena, generated symbols, SDL3 headless), the GPU test"
