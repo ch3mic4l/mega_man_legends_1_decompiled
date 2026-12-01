@@ -93,7 +93,7 @@ void Stg_actor_close_wait_event(StgRec *arg0);
 void Stg_actor_close_ramp_up(StgRec *arg0);
 void Stg_actor_close_ramp_down(StgRec *arg0);
 s32 func_80048E6C(u8 *rec);
-extern u32 D_8011E07C[];
+extern u32 St09_actor_hop_handlers[];
 void Stg_actor_hop_step(StgRec *arg0);
 void Stg_actor_hop_start(StgRec *arg0);
 void Stg_actor_reaction_turn_hold_tint(u8 *arg0);

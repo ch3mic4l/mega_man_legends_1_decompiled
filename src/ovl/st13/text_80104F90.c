@@ -5221,9 +5221,9 @@ void Stg_actor_face_player_fadeout(StgRec *r) {
     }
 }
 
-extern u32 D_80118500[];
+extern u32 St13_actor_hop_handlers[];
 
-/* Calls D_80118500[state](r). When f03 == 2: with byte +0x66 == 0, the halfword f15E = -0x8000 and
+/* Calls St13_actor_hop_handlers[state](r). When f03 == 2: with byte +0x66 == 0, the halfword f15E = -0x8000 and
  * bytes +0x64..+0x66 = 0; otherwise f15E packs the low 5 bits of bytes +0x64, +0x65, +0x66 (shifts
  * 0, 5, 10), bytes +0x64 and +0x65 -= 4 (both 0 and f15E |= 0x8000 when (s8) byte +0x64 < 0), and
  * byte +0x66 -= 1 (clamped to 0) when mask 0x8000 of f15E is set. Then func_80032488(r), fC4 =
@@ -5239,7 +5239,7 @@ void Stg_actor_hop_step(StgRec *rec) {
     s8 b; /* NEEDED: `b` stays s8: as s32 it changes 23 differing lines, size 484 -> 480 B */
 
     c4 = p + 0xC4; /* PS1-layout */
-    PS1_FN(StgFn, D_80118500[rec->state])(rec);
+    PS1_FN(StgFn, St13_actor_hop_handlers[rec->state])(rec);
     if (rec->f03 == 2) {
         b = p[0x66]; /* read once: the original reuses this load for the test and the shift */ /* PS1-layout */
         if (b == 0) {

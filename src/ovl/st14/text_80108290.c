@@ -1502,9 +1502,9 @@ void Stg_actor_face_player_fadeout(StgRec *r) {
     }
 }
 
-extern u32 St14_hop_states[];
+extern u32 St14_actor_hop_handlers[];
 
-/* Calls St14_hop_states[state](rec). When f03 == 2: if byte +0x66 == 0, the halfword f15E = -0x8000
+/* Calls St14_actor_hop_handlers[state](rec). When f03 == 2: if byte +0x66 == 0, the halfword f15E = -0x8000
  * and bytes +0x66, +0x65, +0x64 = 0; otherwise f15E = the low 5 bits of bytes +0x64, +0x65,
  * +0x66 packed at shifts 0, 5 and 10, then bytes +0x64 and +0x65 -= 4 (both 0 and f15E |= 0x8000
  * when the signed byte +0x64 goes negative), and byte +0x66 -= 1 (floored at 0) when mask 0x8000
@@ -1521,7 +1521,7 @@ void Stg_actor_hop_step(StgRec *rec) {
     u8 b66_next;
 
     blk = (u8 *)rec + 0xC4; /* PS1-layout: the block at 0xC4 (word, then flags at +6) */
-    PS1_FN(StgFn, St14_hop_states[rec->state])(rec);
+    PS1_FN(StgFn, St14_actor_hop_handlers[rec->state])(rec);
     if (rec->f03 == 2) {
         b66 = *(s8 *)((u8 *)rec + 0x66); /* PS1-layout: byte 0x66 (the low byte of f66) */
         if (b66 == 0) {

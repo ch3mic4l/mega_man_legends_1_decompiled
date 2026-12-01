@@ -385,7 +385,7 @@ extern u8 D_80113FC0[];
 extern u8 D_80114C94[];
 extern u8 D_80114C4C[];
 extern u8 Subcity_back_hop_vertical_steps[]; /* the asm reaches the second byte of the table through its own symbol */
-extern u32 Subcity_actor_hop_handlers[];
+extern u32 St1d_actor_hop_handlers[];
 extern u32 D_8008CE74;
 extern u8 St1d_turn_choice_weights[];
 extern u32 St1d_approach_states[];

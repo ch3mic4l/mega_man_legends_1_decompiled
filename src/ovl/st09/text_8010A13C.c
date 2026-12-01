@@ -1449,9 +1449,9 @@ void Stg_actor_face_player_fadeout(StgRec *r) {
 
 s32 func_80048E6C(u8 *rec);
 s32 func_8004B414(u8 *rec);
-extern u32 D_8011E07C[];
+extern u32 St09_actor_hop_handlers[];
 
-/* Runs the handler D_8011E07C[state]. With f03 == 2 the bytes at +0x64..+0x66 do the same packing and countdown as Stg_actor_face_player_fadeout, except that the byte at +0x66 == 0 sets f15E = -0x8000 and clears the three bytes. Then func_80032488; the word at +0xC4 = func_8004B414; ylevel = func_80048E6C. When the byte at +0xCA has no mask 0x40: if ylevel minus the halfword at +0x2E is >= 0x10, f09 != 5 sets f09 = 5, state = 0, fAC = 6, func_800322A8 (record, 6, 0); else, when f09 == 5 and state != 2: state = 2, fAC = 7, func_800322A8 (record, 7, 0), f74 = 0; and in that else branch, whichever of those happened, pos.y = ylevel, f20 = ylevel << 0x10. */
+/* Runs the handler St09_actor_hop_handlers[state]. With f03 == 2 the bytes at +0x64..+0x66 do the same packing and countdown as Stg_actor_face_player_fadeout, except that the byte at +0x66 == 0 sets f15E = -0x8000 and clears the three bytes. Then func_80032488; the word at +0xC4 = func_8004B414; ylevel = func_80048E6C. When the byte at +0xCA has no mask 0x40: if ylevel minus the halfword at +0x2E is >= 0x10, f09 != 5 sets f09 = 5, state = 0, fAC = 6, func_800322A8 (record, 6, 0); else, when f09 == 5 and state != 2: state = 2, fAC = 7, func_800322A8 (record, 7, 0), f74 = 0; and in that else branch, whichever of those happened, pos.y = ylevel, f20 = ylevel << 0x10. */
 void Stg_actor_hop_step(StgRec *r) {
     s32 ylevel;
     u8 *blk;
@@ -1459,7 +1459,7 @@ void Stg_actor_hop_step(StgRec *r) {
     s32 dec;
 
     blk = (u8 *)r + 0xC4; /* PS1-layout: the block at 0xC4 (word, then flags at +6) */
-    PS1_FN(StgFn, D_8011E07C[r->state])(r);
+    PS1_FN(StgFn, St09_actor_hop_handlers[r->state])(r);
     if (r->f03 == 2) {
         b66 = *(s8 *)((u8 *)r + 0x66); /* PS1-layout: byte 0x66 (the low byte of f66) */
         if (b66 == 0) {

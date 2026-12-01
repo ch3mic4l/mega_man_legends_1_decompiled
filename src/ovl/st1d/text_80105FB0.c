@@ -2075,7 +2075,7 @@ void Stg_actor_hop_step(StgRec *rec) {
     s32 next_blue;
 
     blk = (u8 *)rec + 0xC4; /* PS1-layout: the block at 0xC4 (word, then flags at +6) */
-    PS1_FN(StgFn, Subcity_actor_hop_handlers[rec->state])(rec);
+    PS1_FN(StgFn, St1d_actor_hop_handlers[rec->state])(rec);
     if (rec->f03 == 2) {
         blue = *(s8 *)((u8 *)rec + 0x66); /* PS1-layout: byte 0x66 (the low byte of f66) */
         if (blue == 0) {

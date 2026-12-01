@@ -418,3 +418,4 @@ St13_approach_states = 0x801184D0;
 St13_variant_actor_states = 0x80118480;
 St13_actor_patrol_handlers = 0x801184B4;
 St13_close_range_states = 0x801184E4;
+St13_actor_hop_handlers = 0x80118500;
