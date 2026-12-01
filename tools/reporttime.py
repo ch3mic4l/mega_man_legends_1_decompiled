@@ -107,7 +107,7 @@ def check(report, brief, tree, base, tip, git):
                                 break
                     if reported is not None:
                         break
-            records = [stamp for stamp, patch in patches if any(x.startswith('+|') and ident in x and not re.search(r'superseded', x, re.I) and re.search(r'FUNCTIONAL|stop|\bmin\b|→|->', x, re.I) for x in patch.splitlines())]
+            records = [stamp for stamp, patch in patches if any(x.startswith('+|') and ident in x and not re.search(r'superseded|\bLIVE\b', x, re.I) and re.search(r'FUNCTIONAL|stop|\bmin\b|→|->', x, re.I) for x in patch.splitlines())]
             # The earliest committed record bounds work on that row. If no record exists,
             # the final commit still supplies a conservative upper bound, not invented effort.
             record = records[0] if records else end

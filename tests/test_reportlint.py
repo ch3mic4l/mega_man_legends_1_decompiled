@@ -3421,7 +3421,7 @@ def test_prelint1fix1_own_claimed_path_inside_later_scope(tree, scope, path, own
         assert rp.later_task_moves(tree, tip, head, "m7-x r1", p) == ["m7-later r1"]
 
 # Retro 12-01: submitted revision and explicit keep-going retry boxes.
-def timed_retry(tree, duration=13, record=3):
+def timed_retry(tree, duration=13, record=3, claim_detail="F048"):
     base = git(tree, 'rev-parse', 'HEAD')
     def commit(path, text, subject, minute):
         p = tree / path
@@ -3430,7 +3430,7 @@ def timed_retry(tree, duration=13, record=3):
         git(tree, 'add', path)
         date = f'2026-01-01T{minute//60:02}:{minute%60:02}:00Z'
         git(tree, 'commit', '-qm', subject, env={'GIT_AUTHOR_DATE': date, 'GIT_COMMITTER_DATE': date})
-    commit('docs/claims.md', '| lane | F048 | LIVE |\n', '[claims] claim F048', 2)
+    commit('docs/claims.md', f'| lane | {claim_detail} | LIVE |\n', '[claims] claim F048', 2)
     commit('docs/hard/retry.md', '| ID | Min | Result |\n|---|---|---|\n| F048 | 3 | stopped FUNCTIONAL |\n', '[docs] record retry', 2 + record)
     commit('docs/claims.md', '| lane | F048 | released |\n', '[claims] release retry', 2 + duration)
     return base, git(tree, 'rev-parse', 'HEAD')
@@ -3473,8 +3473,9 @@ def test_keepgoing_row_record_clock_caps_claimed_minutes(tree):
     assert not time_findings(tree, base, tip, retry_report(base, tip), 'time box about 3.5 h')
 
 
-def test_keepgoing_used_row_allowance(tree):
-    base, tip = timed_retry(tree, 90, 26)
+@pytest.mark.parametrize("claim_detail", ["F048", "F048 FUNCTIONAL retry"])
+def test_keepgoing_used_row_allowance(tree, claim_detail):
+    base, tip = timed_retry(tree, 90, 26, claim_detail)
     assert not time_findings(tree, base, tip, retry_report(base, tip, 25))
 
 
