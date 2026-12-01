@@ -148,6 +148,17 @@ when MinGW is installed. `tests/test_configure_win.py` checks the ninja file nee
   MinGW-w64 at `/farm/home/chris/tools/mingw-w64`, `--where nfs`. It fetches `build/win/*.exe`. `tools/ci_local.sh --steps
   ...,win-check` runs it, and so does `tools/servbot_farmtest.sh REV STEPS`. It is not in the default farmtest steps; the
   orchestrator decides that.
+- **Farm to the PC in one command** (m7-winspike1fix1): build on the farm, fetch, copy, run, compare:
+
+  ```
+  .venv/bin/python tools/pc/win/run_remote.py --farm --tests --game --dir 'C:\MML1\mml-<task>'
+  ```
+
+  `--farm` deletes `build/win/pc_*.exe`, runs `tools/pc/pc_farm_build.py --win-check --repo-root /MML1/mml-<task>` (the folder's
+  drive-less path, the programs' `PC_REPO_ROOT`), prints its `pc-farm-build: PASS (...)` line and then does the usual copy and runs.
+  It needs `make` (build/us, packed for the job) and, for `--game`, `make pc` (`build/pc/pc_game`, the Linux side of the ramhash
+  comparison); no local MinGW or `build/win/build.ninja`. A farm verdict other than PASS is a setup error (exit 2; nothing is copied).
+  `tests/test_run_remote.py` covers the path with the farm and ssh stubbed.
 
 
 Runs (2026-12-01, commit `79eca0d705`):

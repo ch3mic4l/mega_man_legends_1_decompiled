@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """Build the Windows programs, copy them to a Windows PC over ssh and run them there natively (docs/pc-windows.md).
 
-    .venv/bin/python tools/pc/win/run_remote.py [--no-build] [--tests] [--game] [--frames N] [--dir C:\\MML1\\mml]
+    .venv/bin/python tools/pc/win/run_remote.py [--no-build | --farm] [--tests] [--game] [--frames N] [--dir C:\\MML1\\mml]
 
 The PC is `user@host` from the environment variable MML_WIN_HOST, else `host:` (and optional `user:`, `dir:`) in
 config/local/win.local.yaml (gitignored): the address is never written into a tracked file. The PC needs Windows' OpenSSH server
 with key login (BatchMode: no password prompt). Steps:
 
-  1. (unless --no-build) `ninja -f build/win/build.ninja` (configure it first: tools/pc/win/configure_win.py);
+  1. (unless --no-build) `ninja -f build/win/build.ninja` (configure it first: tools/pc/win/configure_win.py); with --farm instead:
+     delete build/win/pc_*.exe, build the Windows programs on the farm with its MinGW-w64 (`tools/pc/pc_farm_build.py --win-check
+     --repo-root /MML1/mml-x` for --dir C:\\MML1\\mml-x: no local MinGW or build/win needed, only `make`'s build/us) and fetch them into
+     build/win (its `pc-farm-build: PASS (...)` line is printed; anything else is a setup error);
   2. make DIR\\bin and DIR\\build on the PC and copy build/win/*.exe to DIR\\bin;
   3. --tests (the default when neither is given): run pc_selftest, pc_threadtest, pc_gtetest, pc_datatest and pc_sputest from DIR and
      print each one's PASS/FAIL line;
@@ -34,6 +37,7 @@ DISC = ROOT / "disks" / "us" / "MEGAMAN_LEGENDS.chd"
 TESTS = ["pc_selftest", "pc_threadtest", "pc_gtetest", "pc_datatest", "pc_sputest"]
 DEFAULT_DIR = "C:\\MML1\\mml"
 DEFAULT_FRAMES = 3000
+FARM_BUILD = ROOT / "tools" / "pc" / "pc_farm_build.py"
 SSH_OPTS = ["-o", "BatchMode=yes", "-o", "ConnectTimeout=20"]
 RESULT = re.compile(r"^pc-\w+: (PASS|FAIL)")
 # OpenSSH's notices about the PC's older server (key exchange) are not program output
@@ -92,6 +96,26 @@ def fetch(dest, remote, local):
     return p.returncode == 0
 
 
+def repo_root(wdir):
+    """The programs' PC_REPO_ROOT for the folder `wdir` on the PC: C:\\MML1\\mml-x -> /MML1/mml-x (win_check.sh's MML_WIN_DIR rule)."""
+    return wdir[2:].replace("\\", "/") or "/"
+
+
+def farm_build(wdir):
+    """--farm: the Windows programs built on the farm for `wdir` and fetched into build/win (old pc_*.exe deleted first, so only the
+    fetched ones are copied). Dies (exit 2) unless pc_farm_build.py prints its PASS line."""
+    for old in BUILD.glob("pc_*.exe"):
+        old.unlink()
+    command = [sys.executable, str(FARM_BUILD), "--win-check", "--repo-root", repo_root(wdir)]
+    print(f"$ {' '.join(shlex.quote(a) for a in command)}", flush=True)
+    p = subprocess.run(command, cwd=ROOT, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, text=True, errors="replace")
+    verdict = [ln for ln in p.stdout.splitlines() if ln.startswith("pc-farm-build:")]
+    for ln in verdict:
+        print(f"  {ln}")
+    if p.returncode != 0 or not verdict or not verdict[-1].startswith("pc-farm-build: PASS"):
+        die(f"run_remote: the farm build failed (exit {p.returncode}): {verdict[-1] if verdict else p.stdout.strip()[-300:]}")
+
+
 def run_tests(dest, wdir):
     failed = 0
     for name in TESTS:
@@ -143,7 +167,10 @@ def run_game(dest, wdir, frames):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--no-build", action="store_true", help="copy build/win as it is")
+    build = ap.add_mutually_exclusive_group()
+    build.add_argument("--no-build", action="store_true", help="copy build/win as it is")
+    build.add_argument("--farm", action="store_true", help="build the programs on the farm (pc_farm_build.py --win-check) and fetch them, "
+                       "instead of the local ninja build")
     ap.add_argument("--tests", action="store_true", help="run the five test programs (the default)")
     ap.add_argument("--game", action="store_true", help="run pc_game.exe headless and compare its ramhash log with Linux's")
     ap.add_argument("--frames", type=int, default=DEFAULT_FRAMES, help=f"pc_game frames (default {DEFAULT_FRAMES})")
@@ -152,9 +179,12 @@ def main(argv=None):
     if not args.tests and not args.game:
         args.tests = True
     dest, wdir = target(args)
-    if not (BUILD / "build.ninja").is_file():
+    if args.farm:
+        BUILD.mkdir(parents=True, exist_ok=True)
+        farm_build(wdir)
+    elif not (BUILD / "build.ninja").is_file():
         die("run_remote: build/win/build.ninja is missing: run tools/pc/win/configure_win.py first (docs/pc-windows.md)")
-    if not args.no_build:
+    elif not args.no_build:
         p = subprocess.run(["nice", "ninja", "-f", str(BUILD / "build.ninja"), "-j16"], cwd=ROOT, stdin=subprocess.DEVNULL)
         if p.returncode != 0:
             sys.exit(2)
