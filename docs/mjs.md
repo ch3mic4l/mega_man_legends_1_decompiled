@@ -51,7 +51,8 @@ never tracked or put in an image. `--check` does not create anything.
 The helper pushes only a fresh `refs/mjs/<uuid>` into `/mjs/repos/mml.git` and
 matching pinned recursive submodule mirrors under `/mjs/repos/mml-submodules/`.
 No developer branches are pushed, and no remote internet access is needed by
-jobs. Mirrors accept explicit shallow boundaries for pinned nested submodules;
+jobs. The entry uses Git file transport and explicitly fetches the submitted SHA;
+it does not walk private incoming-object directories in shared mirrors. Mirrors accept explicit shallow boundaries for pinned nested submodules;
 the submitter does not need to unshallow them from the internet. Initialize the
 submitter's submodules before publishing. Private refs are
 retained so queued jobs can still clone; pruning these refs is future work.
