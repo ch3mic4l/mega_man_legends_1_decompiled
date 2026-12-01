@@ -81,9 +81,8 @@ there for big runs; delete it at the end and say so in the report.
   `pkill`/`killall` a bare tool name.
 - [C20] Farm first: never run `make pc-test-quick`, `make pc-test`, `make pc-san-test`, `tools/pc/functest_par.py` or
   `tools/ci_remote.sh` in the pane. Iterate with `build/pc/pc_functest --only NAME` (your range only); a wider check is
-  `make pc-test-farm 2>&1 | tail -n 3` in the background. `make pc-test-quick` locally once, only inside the local window
-  (`tools/local_window.py`: daily 23:00-24:00, Mon-Fri 00:00-06:00, Sat-Sun 00:00-07:00) and only when the farm gives no verdict or
-  waits over 2 h; say so in the report.
+  `make pc-test-farm 2>&1 | tail -n 3` in the background. The fallback may run at any hour (user 12-01; `tools/local_window.py`):
+  farm wait over 30 min or no verdict. `make pc-test-quick` locally once for that fallback; say so in the report.
 - [C21] Never target a farm host.
 
 **Rule conflicts stop that part** [C22]: when a rule cannot be met, leave that part uncommitted, do the rest, and ask it in the

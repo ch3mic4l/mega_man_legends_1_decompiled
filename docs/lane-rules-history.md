@@ -411,6 +411,8 @@ Put task scratch in `~/.cache/mml-tmp/<task>` (home disk), never bare `/tmp` and
   so in the report. `tools/local_window.py` checks the window (exit 0 inside, 1 outside); the `-farm` targets apply the rule themselves
   (`functest_farm.py --local-in-window`: a `pc-functest LOCAL:` line naming its reason).
 
+- 2026-12-01 (user): local fallback may run at any hour; farm first and no suites in the pane remain; queued-wait fallback drops to 30 min (orchestrator).
+
 ### C21: Never target a farm host
 
 (old: `docs/lane-rules.md` lines 241-241)
