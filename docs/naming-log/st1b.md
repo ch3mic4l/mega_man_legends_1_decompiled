@@ -97,3 +97,4 @@ One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Ro
 - `Flutter_route_segment_origins` -> `St1b_route_segment_origins` (role `route_segment_origins`; identifier-only).
 - `Flutter_route_points` -> `St1b_route_points` (role `route_points`; identifier-only).
 - `Flutter_route_segment_targets` -> `St1b_route_segment_targets` (role `route_segment_targets`; identifier-only).
+- `Flutter_facing_actor_handlers` -> `St1b_facing_actor_handlers` (role `facing_actor_handlers`; identifier-only).
