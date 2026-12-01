@@ -1385,4 +1385,64 @@ seven entries that start from them (`-junkshop`, `-maingate-entry-blaster`, `-ma
 to close the 13: re-root the six train-family entries on the cdphase7 controller the way the Main Gate entry was (their presses
 contain the same train fight), or a cost model that moves the train's first split (5743); neither per-pass constants (T1) nor
 per-path rates fitted across the controls (T2) did, and both broke routes that match. `tools/pc/redux_chain.py` has no charge
-pass-through yet, so no charge-on PC/Redux comparison of the chain exists.
+pass-through yet, so no charge-on PC/Redux comparison of the chain exists. (m7-cdcharge3 did the re-root and added the
+pass-through: [below](#train-family-re-root-and-the-charge-on-redux-pass-through-m7-cdcharge3-r1-2026-12-01).)
+
+### Train family re-root and the charge-on Redux pass-through, m7-cdcharge3 r1 (2026-12-01)
+
+**Plan from evidence.** Each of the six train-family roots (`card-lake-earned-mb-street3-train`, `-engine`, `-engine0`, `-clear`,
+`card-lake-earned-mb-key3room`, `-street3-out`) was replayed charged and uncharged on its committed presses from the charged
+street3 card (farm `farm-lvzja6z7` run D's capture). All six split charged at pass 13237 (x/z/yaw) and the player dies at 13785,
+as the Main Gate entry did (m7-cdcharge2). Their committed presses equal the cdphase6/7 charged train controller's up to pass
+13224. So the six were re-rooted as prefixes of one controller press run. That run was cut at the accepted endpoint's save pass
+66022 from `cdcharge2-card-lake-earned-mb-maingate-entry.press`, with its spliced Main Gate leg dropped. The new files are
+`config/release_inputs/charged/cdcharge3-street3-train-controller.press` (8695 presses, last `pass:64450`; the four street entries
+and `-street3-out` each set a `press_count` for their frames) and `cdcharge3-card-lake-earned-mb-key3room.press` (cut after its
+last UP at 60206). The seven entries that start from them keep their committed presses; their overlay copies differ only in Zenny
+(+230 where nonzero, R3a). The overlay now holds 66 entries.
+
+**Charged timeline of the controller** (per-pass PC trace from pass 5000 with `--jev-foe`; the cars are kind 0x48, the engine is
+the HUD foe row, 2560 maximum):
+
+| Pass | Event |
+|---:|---|
+| 13224 / 13237 / 13785 | last press equal to the committed route's / first charged-uncharged state split / the committed presses die charged |
+| 30590 | second car destroyed |
+| 47840-48700 | engine 960 -> 160 |
+| 48945 / 48965 | engine HUD row 0 / -40 (destroyed) |
+| 50020 | Zenny 548 |
+| 52796 | flags 0x68 and 0x618 (msg 16 from 52798 to 53005) |
+| 59723 / 59773 / 60088 | key flag 0x539 / pending chapter 10 / chapter 10 at the door (5343, -512) |
+| 60212 | x = 3615: the committed key-room walk at +30072 passes |
+| 64438 / 66022 | stage 8 / save (the accepted endpoint) |
+
+Per-entry ends: train 31000 (both cars destroyed, engine 960), engine 48710 (160), engine0 48960 (HUD row 0), clear 52996 (card at
+52976, 180 passes after the flags, as the committed card), key3room 60232 (card at 60222), street3-out 66052 (card at 66022). The
+three cards use `chain: copy`.
+
+**State against the committed cards** (`tools/statecmp.py`). The street3-out card (save 66022 vs 30790) and the key3room card
+(60222 vs 30140) differ only in the save pass, life, `rand_calls` and Zenny (318 -> 548, R3a). The clear card (52976 vs 29000) also
+differs in place: x/z/yaw (5188, -1787, 3894) instead of (-3144, 4431, 2433). It has no children, but R3 does not let a report
+accept a place difference. It stays an open question: restore it by a walk, or accept it.
+
+**Charge-on PC/Redux comparison** (`redux_chain.py --stage-setup-charge`, revision `0b52740eec`, pc_game sha256 `25dbcf92…`,
+Redux unlimited 1555 s, BIOS SCPH-7001 (US)). Leg `card-lake-earned-mb-maingate-entry` (the re-rooted entry: the train controller
+plus the spliced Main Gate leg) to endpoint pass 75721: 24 of 27 fields differ. First CD split at 6767 (PC 12+1688, Redux 13+1),
+stage split at 8161 (PC 29 at 12+3082, Redux 7 at 16+943), first press in another stage UP+LEFT+SQUARE at 8166, 952 presses moved or
+missing, press downs 9753 PC / 8874 Redux. Redux ends on the title (stage 0, life 80); the PC ends in stage 26 area 9 with life
+112. The uncharged comparison of the pre-re-root entry ([docs/pc-reduxchain.md](pc-reduxchain.md), 23 of 27 differ at 39592) has
+the same first CD split (6767, 12+1688 / 13+1) and the same stage split (8161, 12+3082 / 16+943). Both are in the shared presses before 13224.
+The charge therefore brings no new or earlier divergence on this leg. In both cases Redux leaves the PC's route in the train
+early, so the comparison does not validate the controller itself.
+
+**Release checks.** Interim charged (farm `farm-yqnqja_c`, job 4fowseys, revision `bcdbcc4750`, clean): 373/373, 66 charged entries.
+Against cdcharge2's 360 run (`farm-0yakhurq`, revision `0904a87f78`) the 13 failures pass, and nothing that passed fails. The
+final charged run on the task tip is in the m7-cdcharge3 report.
+
+**Default not flipped.** The charged release check is 373/373, and the charge-on Redux leg shows no divergence that the uncharged
+one lacks. The clear card's place (above) is still an open R3 question, so the default stays uncharged.
+`--stage-setup-charge` remains opt-in.
+
+Retained evidence (gitignored, `build/pc/cdcharge3/`): `d1.jev`/`.log` (per-pass charged controller), `cars.jev`, `eng.jev`, the
+charged/uncharged committed-press traces per root, the 13/13 local leg run `legs-0upd7bwj`, and the Redux comparison
+`redux/card-lake-earned-mb-maingate-entry-xji86jsm/comparison.json`.
