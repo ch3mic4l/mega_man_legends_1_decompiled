@@ -1258,3 +1258,68 @@ work signal for the measured simulation outside the projection pipeline and
 separate timing for the draw paths, validated over the lead-in and the R4
 controls. The six train milestones, accepted parent, maingate energy-0 and
 input check, fifteen descendants and charged farm gate remain open.
+
+### Opt-in charge, charged chain and a cost-model trial, m7-cdcharge1 r1 (2026-11-30)
+
+**The switch.** `pc_game --stage-setup-charge` turns the fitted set-up charge of cdphase1 back on at its six `PC_HOOK` sites,
+with the same rates (`src/pc/runtime/cpu_time.h`; `pc_cpu_setup_charge_enable`), only while the CPU-time model is on. It is off
+by default, so the default timing and every committed route are unchanged (R4). `tools/pc/release_check.py --stage-setup-charge`
+passes it to every replay, and to the farm job, and replaces each manifest entry that `config/release_charged.yaml` holds by that
+file's entry of the same id. That file now holds the 44 routes cdphase2/3/4 re-rooted under the charge: the 43 of
+`365cdc38e7`, reverted by `9c254550c4`, and cdphase4's Uptown repair. They are unchanged apart from their press paths
+(`config/release_inputs/charged/`). `pc_cdtest` checks the switch off, the model off and the two fitted totals (2,173 and 1,249 ticks).
+
+**The charged chain today** (farm, all 373 entries, `--stage-setup-charge`):
+
+| Run | Revision | Overlay | Result | Root failures |
+|---|---|---|---|---|
+| A: `farm-4ilga4sr` (job 3tmk9rnq) | `2e7cc188b4` | none | 189/373 | 9: `card-road-stage10` (pass 25684: stage=5, expected 6) and the eight Clozer routes from `seg_lake_takeoff_join_card`, each 2,921 presses short |
+| B: `farm-kewgntek` (job 3tnavvio) | `b5b390cff9` | 44 entries | 351/373 | 7: the six train-family entries (`card-lake-earned-mb-street3-train`, `-engine0`, `-engine`, `-clear` at pass 14400: x=0, expected 8727; `card-lake-earned-mb-key3room` at 28990 and `-street3-out` at 30090: stage=7, expected 29) and `card-lake-earned-mb-maingate-entry` (4378/5250 presses went down) |
+| C: `farm-uhav9266` (job 3tvuyrj8) | `29c9ef4f55` | 44 entries + trial T1 | 173/373 | 11, among them `card-attack` (pass 87279: area=0, expected 1), `route-attack` and `seg_lake_boatwin`, which pass in A |
+
+Run A reproduces cdphase1's 189 (372 entries then) with the same nine roots. Every one of them has a re-rooted entry in the overlay,
+so all nine are class (a), routes to re-root under the charge. With the overlay (run B) all nine and their dependents pass. That
+is cdphase4's 351/373 again, now on today's manifest. Of the 38 legs of the earned chain (`docs/pc-reduxchain.md`), 35 pass. The
+first failure is leg 36, `card-lake-earned-mb-maingate-entry`, which takes legs 37 and 38 with it. Classified:
+- **(a) a route to re-root, no kept repair: `card-lake-earned-mb-maingate-entry`.** From the charged `card-lake-earned-mb-street3`
+  card it reaches main state 9 (game over) at pass 13939 in stage 29, then restarts through stages 7 and 0, where the presses run
+  out. This is cdphase6's pass and path; the first displaced input is still not located.
+- **(b) the cost model: the six train-family entries** (cdphase8/9: the PC's loop-top vblank phase on the train is off by 30-36
+  ticks, so pad presses land a pass early). They are siblings of the chain, so the 38 chain legs do not depend on them, but the
+  whole-chain gate does. The accepted R3a controller is not in the overlay: it fails the Redux comparison at pass 5744.
+
+The 15 dependency failures are the descendants of these seven.
+
+**Trial T1, refused: a post-thread charge.** cdphase9's retained traces (`.team/m7-cdphase9-r1-evidence/`) give Redux's time from
+`Thread_slots_run`'s return to the next loop top on all 151 train passes 5600-5750: median 13,241 cycles (3.52 ticks), minimum
+13,225; 42 passes run longer, with an interrupt inside (maximum 21,251). The charged PC spends 231 cycles there (DrawSync(0)) on
+every pass. Today's charged PC replays cdphase9's train control byte for byte: the same 40,701 trace rows. T1 charged the other
+13,010 cycles after the threads, under the switch only. On the train control every loop top moved about 3.5 ticks toward Redux:
+the mean |PC - Redux| loop-top phase over passes 5601-5729, where both have count 1, went from 30.7 to 27.2 ticks. Nothing discrete
+moved. Loop-top vblank counts still match on 137 of 152 tops, and the PC still never reaches count 2 where Redux does (5730-5744).
+The first processed-pad split is still pass 5743 (PC 0x8610, Redux 0x0400); 13,250 and 11,500 cycles gave the same. On the whole
+charged chain T1 broke three legs that passed without it (run C above), so it was reverted (`5f0f90b385`).
+
+**Where the train's in-thread gap is** (measured, no trial). The PC's passes on the train are 30-36 ticks shorter than Redux's.
+The in-thread difference, Redux minus PC, has a median of 17.9 ticks (range -2.4 to 42.7) over the 151 passes; the post-thread
+segment adds 3.5 more. Redux's own section times (`redux-rtpt.csv`, medians over 151 passes) are:
+
+| Section | Ticks | RTPTs | Cycles per RTPT |
+|---|---:|---:|---:|
+| simulation, `Game_step_frame` to `Camera_scene_step` | 49.58 | 0 | - |
+| camera, collision and stage, to `Scene_draw_step` | 11.17 | 0 | - |
+| scene drawing | 86.58 | 429 | 759 |
+| actor drawing | 22.98 | 381 | 227 |
+| jointed pools | 24.58 | 168 | 551 |
+
+A flat 684 cycles per RTPT charges actor drawing about three times what Redux spends. The roughly 61 ticks of simulation and
+camera work run no RTPT, so the model covers them only through that average. Closing the gap on the train therefore needs
+separate rates per draw path and a native signal for the simulation. The fit needs the same section census on the R4 controls (tree, Clozer walk, P4), which no
+retained trace holds. A global constant breaks routes that match, as T1 shows.
+
+**Next.** The charged default still waits on the whole chain (R4, the user's gate). Two parts are open. First, re-root
+`card-lake-earned-mb-maingate-entry` under the charge (class (a)): locate its first split before pass 13939 against the same
+leg's uncharged run, then add the repaired entry to `config/release_charged.yaml` and replay its two descendants. Second, the
+train family (class (b)) needs a cost model with per-draw-path RTPT rates and a simulation signal, fitted on a Redux section
+census of the train and the R4 controls, then the charged chain run again. The run and trial outputs are under the ignored
+`build/pc/release-check/farm-{4ilga4sr,kewgntek,uhav9266}/` (B with captures).
