@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""Publish REV and pinned submodules offline, then submit to MJS (see docs/mjs.md)."""
+import hashlib
+from pathlib import Path
+import subprocess
+import sys
+import uuid
+
+ROOT = Path(__file__).resolve().parents[2]
+SHARE = Path('/mjs/repos')
+
+
+def git(*args, cwd=ROOT):
+    return subprocess.check_output(['git', *map(str, args)], cwd=cwd, text=True).strip()
+
+
+def image_tag():
+    digest = hashlib.sha256()
+    for name in ('tools/mjs/Containerfile', 'requirements.txt', 'tools/mjs/entry.sh'):
+        digest.update(name.encode() + b'\0' + (ROOT / name).read_bytes())
+    return 'localhost/mml-job:' + digest.hexdigest()[:16]
+
+
+def publish(source, target, sha, ref):
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if not target.exists():
+        subprocess.run(['git', 'init', '--bare', str(target)], check=True, stdout=subprocess.DEVNULL)
+    # Push only this submission's private ref, never a developer branch.
+    subprocess.run(['git', '-C', str(source), 'push', str(target), f'{sha}:{ref}'], check=True)
+
+
+def submodules(source, rev, prefix, ref):
+    for line in git('ls-tree', '-r', rev, cwd=source).splitlines():
+        metadata, path = line.split('\t', 1)
+        mode, kind, sha = metadata.split()
+        if mode != '160000':
+            continue
+        full = prefix / path
+        checkout = source / path
+        if not (checkout / '.git').exists():
+            raise ValueError(f'initialize pinned submodule first: {full}')
+        git('cat-file', '-e', sha + '^{commit}', cwd=checkout)
+        publish(checkout, SHARE / 'mml-submodules' / (str(full) + '.git'), sha, ref)
+        submodules(checkout, sha, full, ref)
+
+
+def main(argv):
+    if argv == ['--image-tag']:
+        print(image_tag())
+        return 0
+    if '--' not in argv or argv.index('--') < 1 or not argv[argv.index('--') + 1:]:
+        print('usage: run.py REV [mjs run options] -- CMD ... | --image-tag', file=sys.stderr)
+        return 2
+    split = argv.index('--')
+    rev, options, command = argv[0], argv[1:split], argv[split + 1:]
+    sha = git('rev-parse', '--verify', rev + '^{commit}')
+    ref = 'refs/mjs/' + uuid.uuid4().hex
+    # Keep the entry and dependency pins tied to this helper's image build inputs.
+    for name in ('requirements.txt',):
+        blob = subprocess.check_output(['git', 'show', f'{sha}:{name}'], cwd=ROOT)
+        if blob != (ROOT / name).read_bytes():
+            raise ValueError(f'{name} differs at REV; use the helper/image with matching dependency pins')
+    submodules(ROOT, sha, Path(), ref)
+    publish(ROOT, SHARE / 'mml.git', sha, ref)
+    # Explicit entry is needed because MJS starts its own shell wrapper.
+    args = ['mjs', 'run', '--image', image_tag(), *options, '--', '/opt/mml/entry.sh', sha, *command]
+    print('mjs-submit: rev=' + sha + ' ref=' + ref + ' image=' + image_tag(), flush=True)
+    return subprocess.run(args, cwd=ROOT).returncode
+
+
+if __name__ == '__main__':
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+        print(f'mjs-submit: {error}', file=sys.stderr)
+        sys.exit(2)
