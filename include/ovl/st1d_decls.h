@@ -202,7 +202,7 @@ extern u32 St1d_close_range_states[];
 extern u32 St1d_actor_reaction_handlers[];
 extern u32 Subcity_linked_part_handlers[];
 extern u32 Subcity_linked_part_clip_handlers[];
-extern u32 Subcity_gunner_handlers[];
+extern u32 St1d_gunner_handlers[];
 extern u32 St1d_gunner_mode_handlers[];
 extern u8 St1d_gunner_burst_point_indices[];
 extern u8 Subcity_gunner_burst_effect_parameters[];
@@ -335,7 +335,7 @@ void Subcity_start_actor_clip_5_unless_f0E_bit_2(StgRec *arg0);
 void Subcity_wait_actor_fa7_then_mode_0(StgRec *arg0);
 void St1d_step_countdown_point_fx(StgRec *o);
 /* PS1-layout: the 8 bytes at +0x14 go to +0x2C and the 8 at +0x54 to +0x5C (unaligned), the words at +0x1C..+0x28 to +0x34..+0x40,
- * the halfword at +0x15E is 0x4210, the one at +0x3B2 a random value, the handler at Subcity_gunner_handlers[byte +8] runs on the record, and
+ * the halfword at +0x15E is 0x4210, the one at +0x3B2 a random value, the handler at St1d_gunner_handlers[byte +8] runs on the record, and
  * the word at +0x350 is cleared. */
 void Stg_gunner_run(ObjHdr *h);
 void St1d_defer_record_3C0_free_BE74(StgRec *h);

@@ -630,7 +630,7 @@ void St1d_step_countdown_point_fx(StgRec *rec) {
 }
 
 /* PS1-layout: the 8 bytes at +0x14 go to +0x2C and the 8 at +0x54 to +0x5C (unaligned), the words at +0x1C..+0x28 to +0x34..+0x40,
- * the halfword at +0x15E is 0x4210, the one at +0x3B2 a random value, the handler at Subcity_gunner_handlers[byte +8] runs on the record, and
+ * the halfword at +0x15E is 0x4210, the one at +0x3B2 a random value, the handler at St1d_gunner_handlers[byte +8] runs on the record, and
  * the word at +0x350 is cleared. */
 void Stg_gunner_run(ObjHdr *h) {
     u8 *raw = (u8 *)h;
@@ -642,7 +642,7 @@ void Stg_gunner_run(ObjHdr *h) {
     *(Bytes8U *)&raw[0x5C] = *(Bytes8U *)&raw[0x54]; /* PS1-layout: an unaligned 8-byte copy from +0x54 to +0x5C (see the comment above the function) */
     ((StgRec *)raw)->f15E = 0x4210;
     ((StgRec *)raw)->f3B2 = rand();
-    PS1_FN(StgFn, Subcity_gunner_handlers[((StgRec *)raw)->f08])((StgRec *)raw);
+    PS1_FN(StgFn, St1d_gunner_handlers[((StgRec *)raw)->f08])((StgRec *)raw);
     *(u32 *)&raw[0x350] = 0; /* PS1-layout: a word over f350 and f352 */
 }
 
@@ -725,7 +725,7 @@ void Stg_init_actor_record(StgRec *actor) {
 }
 
 
-/* Slot 1 (the per-frame update) of the gunner's mode table (st1d Subcity_gunner_handlers; slot 0 Stg_init_actor_record). Takes the hit damage
+/* Slot 1 (the per-frame update) of the gunner's mode table (st1d St1d_gunner_handlers; slot 0 Stg_init_actor_record). Takes the hit damage
  * at +0x350 from f6E: at 0 or below it goes to Stg_gunner_defeat_bursts (f09 5); else a build-up past 0x10 x descriptor byte 9
  * sends it to Stg_gunner_recover_to_attack (f09 4, sound 0xA2), a lighter hit to Stg_gunner_face_player (f09 3, sound 0xA0). Then
  * runs its f09 state (St1d_gunner_mode_handlers), steps its animation and ground height, and calls func_8002C8CC (f00 mask 0x02) and the near-

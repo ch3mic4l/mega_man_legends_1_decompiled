@@ -529,3 +529,4 @@ One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Ro
 - `Subcity_gunner_burst_point_indices` -> `St1d_gunner_burst_point_indices` (role `gunner_burst_point_indices`; identifier-only).
 - `Subcity_burst_heading_offsets` -> `St1d_burst_heading_offsets` (role `burst_heading_offsets`; identifier-only).
 - `Subcity_gunner_mode_handlers` -> `St1d_gunner_mode_handlers` (role `gunner_mode_handlers`; identifier-only).
+- `Subcity_gunner_handlers` -> `St1d_gunner_handlers` (role `gunner_handlers`; identifier-only).

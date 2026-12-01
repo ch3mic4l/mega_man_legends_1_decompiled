@@ -2073,7 +2073,7 @@ void St1a_step_table_object(ObjHdr *hdr) {
 }
 
 /* Copies pos, fix and rot to pos2, fix2 and rot2, sets f15E = 0x4210 and f3B2 = rand(), calls
- * St1a_gunner_states[f08] with the record as a byte pointer, then clears the word at +0x350. */
+ * St1a_gunner_handlers[f08] with the record as a byte pointer, then clears the word at +0x350. */
 void Stg_gunner_run(ObjHdr *hdr) {
     StgRec *r = (StgRec *)hdr;
 
@@ -2082,7 +2082,7 @@ void Stg_gunner_run(ObjHdr *hdr) {
     ((StgMove *)r)->rot2 = ((StgMove *)r)->rot;
     r->f15E = 0x4210;
     r->f3B2 = rand();
-    PS1_FN(StgFnU8, St1a_gunner_states[r->f08])((u8 *)r);
+    PS1_FN(StgFnU8, St1a_gunner_handlers[r->f08])((u8 *)r);
     STG_SET_HALF_PAIR(r->f350, r->f352, 0, 0);
 }
 
@@ -2158,7 +2158,7 @@ void Stg_init_actor_record(u8 *p) {
 }
 
 
-/* Slot 1 (the per-frame update) of the gunner's mode table (st1a St1a_gunner_states; slot 0 Stg_init_actor_record). Takes the hit damage
+/* Slot 1 (the per-frame update) of the gunner's mode table (st1a St1a_gunner_handlers; slot 0 Stg_init_actor_record). Takes the hit damage
  * at +0x350 from f6E: at 0 or below it goes to Stg_gunner_defeat_bursts (f09 5); else a build-up past 0x10 x descriptor byte 9
  * sends it to Stg_gunner_recover_to_attack (f09 4, sound 0xA2), a lighter hit to Stg_gunner_face_player (f09 3, sound 0xA0). Then
  * runs its f09 state (St1a_gunner_mode_handlers), steps its animation and ground height, and calls func_8002C8CC (f00 mask 0x02) and the near-
