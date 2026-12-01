@@ -1578,7 +1578,6 @@ void Stg_launch_from_third_point(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_801041A4", Stg_launch_from_third_point);
 #endif
 
-#ifdef NON_MATCHING
 s16 Math_compute_launch_pitch(s16 *, s16 *, s16, s16, s16);
 void Stg_step_angle_away(StgRec *, s16, s16);
 void Stg_step_angle_toward(StgRec *, s16, s16);
@@ -1589,54 +1588,56 @@ void Stg_retarget_angle_toward(StgRec *, s16, s16);
  * retain the watched word for the next update. */
 void Stg_track_player_pitch(StgRec *r) {
     u8 *sub = (u8 *)r + 0x308; /* PS1-layout */
-    u16 target, current;
+    /* The two angle arguments of the step calls, in call order (the asm keeps each in one saved register through both branches):
+     * `first` is the target pitch (f368) in the unchanged branch and the old pitch in the changed one; `second` is the current
+     * pitch (f328) in the unchanged branch and the new target in the changed one. */
+    u16 first, second;
+    u32 old; /* the pitch before the new target is stored (a word in the asm: as u16 or s32 the saved registers come out in another order) */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (*(s32 *)((u8 *)r + 0x348) == r->f80) { /* PS1-layout */
         if ((s16)r->f368 != (s16)r->f328) {
-            target = r->f368 & 0xfff;
-            current = r->f328 & 0xfff;
-            if (target < 0x800) {
-                if (current >= 0x800 && current < 0xfff) {
-                    Stg_step_angle_away(r, target, current);
+            second = r->f328 & 0xfff;
+            /* the assignment inside the test: the asm tests the masked value before it copies it to the saved register */
+            if ((first = r->f368 & 0xfff) < 0x800) {
+                if (second >= 0x800 && second < 0xfff) {
+                    Stg_step_angle_away(r, first, second);
                 } else {
-                    Stg_step_angle_toward(r, target, current);
+                    Stg_step_angle_toward(r, first, second);
                 }
             }
-            if (target >= 0x800 && target < 0xfff) {
-                if (current < 0x800) {
-                    Stg_step_angle_away(r, target, current);
+            if (first >= 0x800 && first < 0xfff) {
+                if (second < 0x800) {
+                    Stg_step_angle_away(r, first, second);
                 } else {
-                    Stg_step_angle_toward(r, target, current);
+                    Stg_step_angle_toward(r, first, second);
                 }
             }
         }
     } else {
-        current = r->f328 & 0xfff;
+        old = r->f328 & 0xfff;
+        first = old;
         pl->fC4 = pl->pos;
-        target = Math_compute_launch_pitch(((StgRecVec3Arr *)r)->f198.values, ((PlWorkPosArr *)pl)->fC4.values, r->f366, 0, 0xac) & 0xfff;
-        r->f368 = target;
-        r->f328 = target;
-        if (current < 0x800) {
-            if (target >= 0x800 && target < 0xfff) {
-                Stg_retarget_angle_away(r, current, target);
+        /* one chained assignment (the asm copies the masked pitch twice before the two stores) */
+        second = r->f368 = Math_compute_launch_pitch(((StgRecVec3Arr *)r)->f198.values, ((PlWorkPosArr *)pl)->fC4.values, r->f366, 0, 0xac) & 0xfff;
+        r->f328 = second;
+        if (old < 0x800) {
+            if (second >= 0x800 && second < 0xfff) {
+                Stg_retarget_angle_away(r, old, second);
             } else {
-                Stg_retarget_angle_toward(r, current, target);
+                Stg_retarget_angle_toward(r, old, second);
             }
         }
-        if (current >= 0x800 && current < 0xfff) {
-            if (target < 0x800) {
-                Stg_retarget_angle_away(r, current, target);
+        if (first >= 0x800 && first < 0xfff) {
+            if (second < 0x800) {
+                Stg_retarget_angle_away(r, first, second);
             } else {
-                Stg_retarget_angle_toward(r, current, target);
+                Stg_retarget_angle_toward(r, first, second);
             }
         }
     }
     *(s32 *)(sub + 0x40) = r->f80; /* PS1-layout */
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_801041A4", Stg_track_player_pitch);
-#endif
 
 /* Move the stored angle away from the target by 0x20 when their distance exceeds 0x20. */
 void Stg_step_angle_away(StgRec *rec, s16 target, s16 current) {
