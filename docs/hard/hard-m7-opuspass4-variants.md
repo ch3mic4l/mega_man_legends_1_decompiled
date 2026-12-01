@@ -15,7 +15,7 @@ Measured normal-unit linked 8 differing lines; scratch seed `F126-final/f1-curso
 --- src/ovl/st00/text_8010A9C8.c (BASE body)
 +++ F126 near-match body
 @@ -1,35 +1,40 @@
- Stg_step_sprite_sequences(StgRec *obj) {
+ void Stg_step_sprite_sequences(StgRec *obj) {
 -    StgSeq *p;
 +    StgSeq *p, *id_entry;
 +    u16 *counter;
@@ -78,7 +78,7 @@ Measured normal-unit linked 8 differing lines; scratch seed `F127-final/f1-curso
 --- src/ovl/st00/text_8010A9C8.c (BASE body)
 +++ F127 near-match body
 @@ -1,35 +1,40 @@
- Stg_step_sprite_sequences_alt(StgRec *obj) {
+ void Stg_step_sprite_sequences_alt(StgRec *obj) {
 -    StgSeq *p;
 +    StgSeq *p, *id_entry;
 +    u16 *counter;
@@ -141,7 +141,7 @@ Measured normal-unit linked 12 differing lines; scratch seed `F125-register/dire
 --- src/ovl/st00/text_8010A9C8.c (BASE body)
 +++ F125 near-match body
 @@ -1,34 +1,38 @@
- Stg_step_sequences_ab(StgRec *a) {
+ void Stg_step_sequences_ab(StgRec *a) {
      StgSeq *p;
 +    u16 *counter;
 +    volatile u32 *cursor_word;
@@ -200,7 +200,7 @@ Measured normal-unit linked 12 differing lines; scratch seed `F136-register/dire
 --- src/ovl/st02/text.c (BASE body)
 +++ F136 near-match body
 @@ -1,34 +1,38 @@
- Stg_step_sequences_ab(StgRec *rec) {
+ void Stg_step_sequences_ab(StgRec *rec) {
      StgSeqEnt *entry;
 +    u16 *counter;
 +    volatile u32 *cursor_word;
@@ -259,7 +259,7 @@ Measured normal-unit linked 12 differing lines; scratch seed `F137-register/dire
 --- src/ovl/st02/text.c (BASE body)
 +++ F137 near-match body
 @@ -1,34 +1,39 @@
- Stg_step_sequences_cd(StgRec *rec) {
+ void Stg_step_sequences_cd(StgRec *rec) {
 +    typedef struct { u8 id; u8 pad; s16 ticks; } StgSeqEnt;
      StgSeqEnt *entry;
 +    u16 *counter;
@@ -319,7 +319,7 @@ Measured normal-unit linked 28 differing lines; scratch seed `F088-schedule/all-
 --- src/main/game_800485E4.c (BASE body)
 +++ F088 near-match body
 @@ -1,7 +1,7 @@
- Moji_cmd_CE_name_entry(MojiSlot *slot) {
+ s32 Moji_cmd_CE_name_entry(MojiSlot *slot) {
      u32 buttons;
      u16 i;
 -    s32 ret;
