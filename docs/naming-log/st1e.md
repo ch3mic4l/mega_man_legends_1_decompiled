@@ -32,3 +32,4 @@ One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Ro
 - `Ending_texture_pair7_cells` -> `St1e_texture_pair7_cells` (role `texture_pair7_cells`; identifier-only).
 - `Ending_anim_palette_fades` -> `St1e_anim_palette_fades` (role `anim_palette_fades`; identifier-only).
 - `Ending_anim_scripts` -> `St1e_anim_scripts` (role `anim_scripts`; identifier-only).
+- `Ending_anim_handlers` -> `St1e_anim_handlers` (role `anim_handlers`; identifier-only).

@@ -228,7 +228,7 @@ extern u8 Subcity_reentry_angle[];
 extern u8 Subcity_reentry_entry[];
 extern u32 Subcity_key_door_handlers[];
 extern u32 St1d_sprite_fx_handlers[];
-extern u32 Subcity_anim_handlers[];
+extern u32 St1d_anim_handlers[];
 extern u32 Subcity_street_controller_states[];
 extern u32 Subcity_street_controller_kinds[];
 extern s16 D_80115598[];
