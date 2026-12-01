@@ -333,7 +333,7 @@ extern u32 St06_slot0_follower_handlers[];
 extern u32 D_8012B848[];
 extern u32 St06_route_actor_handlers[];
 extern u32 St06_route_actor_mode_handlers[];
-extern u8 D_8012B884[];
+extern u8 St06_route_points[];
 extern u8 D_8012B88C[];
 extern u8 D_8012B8F4[];
 extern u8 D_8012B8F8[];

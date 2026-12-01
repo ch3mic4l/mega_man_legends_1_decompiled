@@ -488,3 +488,4 @@ St19_near_walk_speeds = 0x80117718;
 St19_idle_wait_delays = 0x801177D4;
 St19_tile_vertex_0_v_offsets = 0x80118248;
 St19_route_segment_origins = 0x80118198;
+St19_route_points = 0x801181A0;

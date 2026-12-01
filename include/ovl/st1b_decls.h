@@ -187,7 +187,7 @@ extern u32 Flutter_route_and_facing_actor_kinds[];
 extern u32 Flutter_route_actor_handlers[];
 extern u32 Flutter_route_actor_mode_handlers[];
 extern u32 Flutter_facing_actor_handlers[];
-extern u8 Flutter_route_points[];
+extern u8 St1b_route_points[];
 extern u8 Flutter_route_segment_targets[];
 extern u8 D_8010EB08[];
 extern u8 D_8010EB0C[];

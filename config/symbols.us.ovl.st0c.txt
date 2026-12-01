@@ -243,3 +243,4 @@ St0c_idle_wait_delays = 0x8010D454;
 St0c_talk_camera_target = 0x801129B0;
 St0c_sprite_drop_states = 0x8010D6F0;
 St0c_route_segment_origins = 0x8010D730;
+St0c_route_points = 0x8010D738;

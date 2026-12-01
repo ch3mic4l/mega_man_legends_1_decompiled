@@ -143,3 +143,4 @@ One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Ro
 - `D_801129B0` -> `St0c_talk_camera_target` (role `talk_camera_target`; identifier-only).
 - `D_8010D6F0` -> `St0c_sprite_drop_states` (role `sprite_drop_states`; identifier-only).
 - `D_8010D730` -> `St0c_route_segment_origins` (role `route_segment_origins`; identifier-only).
+- `D_8010D738` -> `St0c_route_points` (role `route_points`; identifier-only).

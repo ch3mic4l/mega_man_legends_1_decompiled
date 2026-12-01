@@ -1491,26 +1491,26 @@ void Stg_route_actor_request_stage_change(u8 *rec) { /* the table's type; the St
 }
 
 s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b);
-extern u8 D_80117388[];
-/* With i = the byte at +0xEC: f56 = Bearing_between_svec(pos, D_80117388 + i * 8) & 0xFFF, f09 = 1, and the words at +0xDC and +0xE0 = func_800302E4(D_80117388 + i * 8 - 8,
- * D_80117388 + i * 8).
+extern u8 St03_route_points[];
+/* With i = the byte at +0xEC: f56 = Bearing_between_svec(pos, St03_route_points + i * 8) & 0xFFF, f09 = 1, and the words at +0xDC and +0xE0 = func_800302E4(St03_route_points + i * 8 - 8,
+ * St03_route_points + i * 8).
  * Slot 0 of the route actor's mode table St03_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_aim_point(StgRec *rec) {
     s32 off;
     s32 d;
 
-    rec->f56 = Bearing_between_svec((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */, (SVECTOR *)(D_80117388 + *((u8 *)rec + 0xEC) * 8) /* PS1-layout */) & 0xFFF;
+    rec->f56 = Bearing_between_svec((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */, (SVECTOR *)(St03_route_points + *((u8 *)rec + 0xEC) * 8) /* PS1-layout */) & 0xFFF;
     *((u8 *)rec + 0x9) /* PS1-layout */ = 1;
     off = *((u8 *)rec + 0xEC) * 8; /* PS1-layout */
-    d = func_800302E4(D_80117388 + off - 8, D_80117388 + off);
+    d = func_800302E4(St03_route_points + off - 8, St03_route_points + off);
     *(s32 *)((u8 *)rec + 0xDC) /* PS1-layout */ = d;
     *(s32 *)((u8 *)rec + 0xE0) /* PS1-layout */ = d;
 }
 
 void Stg_route_actor_hit_on_contact(StgMove *mv);
 /* When f44 differs from the halfword at +0xEA it grows by f4C (once per call). Calls func_8002FEA4(rec, f44, 0, 0) and Stg_route_actor_hit_on_contact(rec), moves the word at +0xDC to +0xE0 and stores
- * func_800302E4(pos, D_80117388 + i * 8) at +0xDC (i = the byte at +0xEC). When the old value is below the new one, i++: when i is then 0xD, f09 = 3, f4C = 0x200 and func_8001A050(0x180, pos);
- * otherwise (i not 0xD) f09 = 2, the halfword at +0xE4 = Bearing_between_svec(pos, D_80117388 + i * 8) & 0xFFF, the halfword at +0xE6 = |f56 - that| & 0xFFF (0x1000 minus it from 0x800 up)
+ * func_800302E4(pos, St03_route_points + i * 8) at +0xDC (i = the byte at +0xEC). When the old value is below the new one, i++: when i is then 0xD, f09 = 3, f4C = 0x200 and func_8001A050(0x180, pos);
+ * otherwise (i not 0xD) f09 = 2, the halfword at +0xE4 = Bearing_between_svec(pos, St03_route_points + i * 8) & 0xFFF, the halfword at +0xE6 = |f56 - that| & 0xFFF (0x1000 minus it from 0x800 up)
  * and the halfword at +0xE8 = half of the one at +0xE6.
  * Slot 1 of the route actor's mode table St03_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_walk_to_point(StgRec *rec) {
@@ -1533,7 +1533,7 @@ void Stg_route_walk_to_point(StgRec *rec) {
     Stg_route_actor_hit_on_contact((StgMove *) rec);
     pos = (u8 *)rec + 0x14 /* PS1-layout */;
     *(s32 *)((u8 *)rec + 0xE0) /* PS1-layout */ = *(s32 *)((u8 *)rec + 0xDC) /* PS1-layout */;
-    d = func_800302E4(pos, D_80117388 + *((u8 *)rec + 0xEC) * 8 /* PS1-layout */);
+    d = func_800302E4(pos, St03_route_points + *((u8 *)rec + 0xEC) * 8 /* PS1-layout */);
     *(s32 *)((u8 *)rec + 0xDC) /* PS1-layout */ = d;
     if (*(s32 *)((u8 *)rec + 0xE0) /* PS1-layout */ < d) {
         i = *((u8 *)rec + 0xEC) /* PS1-layout */ + 1;
@@ -1545,7 +1545,7 @@ void Stg_route_walk_to_point(StgRec *rec) {
             return;
         }
         *((u8 *)rec + 0x9) /* PS1-layout */ = 2;
-        ang = Bearing_between_svec((SVECTOR *) pos, (SVECTOR *) (D_80117388 + *((u8 *)rec + 0xEC) * 8 /* PS1-layout */)) & 0xFFF;
+        ang = Bearing_between_svec((SVECTOR *) pos, (SVECTOR *) (St03_route_points + *((u8 *)rec + 0xEC) * 8 /* PS1-layout */)) & 0xFFF;
         *(s16 *)((u8 *)rec + 0xE4) /* PS1-layout */ = ang;
         diff = rec->f56 - ang;
         adiff = (diff < 0 ? -diff : diff) & 0xFFF;
@@ -1564,7 +1564,7 @@ typedef struct {
     s16 f1A;     /* 0x1A */
     s16 f1C;     /* 0x1C */
     u8 pad1E[0x2];
-    u8 point;    /* 0x20, index into D_80117388 (8 B each) */
+    u8 point;    /* 0x20, index into St03_route_points (8 B each) */
 } St03Route;
 PS1_LAYOUT(St03Route, 0x22);
 
@@ -1625,5 +1625,5 @@ void Stg_route_turn_advance(StgRec *rec) {
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
     Stg_route_actor_hit_on_contact((StgMove *)rec);
     route->heading = Bearing_between_svec(&((RouteActor *)rec)->position,
-                                          PS1_P(SVECTOR, PS1_A(D_80117388) + route->point * sizeof(SVECTOR))) & 0xFFF;
+                                          PS1_P(SVECTOR, PS1_A(St03_route_points) + route->point * sizeof(SVECTOR))) & 0xFFF;
 }

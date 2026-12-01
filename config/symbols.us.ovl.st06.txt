@@ -640,3 +640,4 @@ St06_idle_wait_delays = 0x80124F38;
 St06_talk_camera_target = 0x8012BA10;
 St06_tile_vertex_0_v_offsets = 0x80125904;
 St06_route_segment_origins = 0x8012B87C;
+St06_route_points = 0x8012B884;
