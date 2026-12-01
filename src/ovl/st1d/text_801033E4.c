@@ -806,7 +806,7 @@ void Stg_approach_player(StgRec *rec) {
             break;
         }
         rec->state = 4;
-        rec->f66 = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)(PS1_P(u8, grp->f58) + 0x14), rec->f56, 0x800) / 3; /* PS1-layout */
+        rec->f66 = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)(PS1_P(u8, grp->player) + 0x14), rec->f56, 0x800) / 3; /* PS1-layout */
         grp->f04 = 3;
         /* fallthrough */
     case 4:
@@ -815,7 +815,7 @@ void Stg_approach_player(StgRec *rec) {
             grp->flags |= 1;
         }
         turn_step = rec->f66;
-        rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)(PS1_P(u8, grp->f58) + 0x14), rec->f56, turn_step < 0 ? -turn_step : turn_step)) & 0xFFF; /* PS1-layout */
+        rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)(PS1_P(u8, grp->player) + 0x14), rec->f56, turn_step < 0 ? -turn_step : turn_step)) & 0xFFF; /* PS1-layout */
         break;
     }
 }
@@ -927,7 +927,7 @@ snap_back:
         if (func_8004B414((u8 *)rec) & 0x1000) {
             func_8001A050(0xB8, &rec->pos);
             if (g->flags & 0x200) {
-                PL_WORK *pl = PS1_P(PL_WORK, g->f58);
+                PL_WORK *pl = PS1_P(PL_WORK, g->player);
 
                 if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), (rec->f56 + g->f3C) & 0xFFF, 0x18, (VECTOR *)&pl->fix /* PS1-layout: the saved address is the player's record */, pl->rot.y, 0x300) != 0) {
                     g->flags &= 0xFDFF;
