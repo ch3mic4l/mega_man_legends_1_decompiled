@@ -7,6 +7,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane | scope | state |
 |---|---|---|
 | lane4 | m7-fnlstage10fix1 r1 (mml-m7-fnlstage10fix1-r1): `src/ovl/st06/text_80117290.c` Stg_linked_slot_create; `src/ovl/st08/text_801077AC.c` Stg_track_place_record; `src/ovl/st0b/text_80116A88.c` Stg_lake_trigger_row_reached; `docs/hard/hard-m7-fnlstage10.md`; `tools/fakematch.py`; `tests/test_fakematch.py` | released: six review findings repaired; own final-tip sanitizer farm required |
+| swfix | m7-fnlstage11fix1 r1 (mml-m7-fnlstage11fix1-r1): `src/ovl/st19/text.c` (P146 only), `src/pc/functest/st19_St19_step_point_fx_then_flag.c`, `docs/hard/hard-m7-fnlstage11.md`, `docs/claims.md` (own row) | released: P146 restored FUNCTIONAL; review documentation repaired; own fix-tip sanitizer farm required |
 | decomp | m7-retrotool13fix2 r1 (mml-m7-retrotool13fix2-r1): `tools/reportaudit.py`, `tests/test_reportlint.py`, `docs/claims.md` (own row) | released: unchanged appendix audit scope repaired with synthetic regressions; no farm item per brief |
 | decomp | m7-retrotool13fix1 r1 (mml-m7-retrotool13fix1-r1): `tools/reportaudit.py`, `tools/reportlint.py`, `tests/test_reportlint.py`, `docs/claims.md` (own row) | released; all three review repairs; tooling and synthetic tests; farm check explicitly waived by brief |
 | decomp | m7-hygpy1 r2 (mml-m7-hygpy1-r2): `docs/claims.md` (own row), `Makefile` (hygiene Python recipes), `docs/commands.md` (make hygiene row) | released; venv recipes with bootstrap fallbacks; no farm run required (tooling only) |
@@ -265,6 +266,11 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | decomp | m7-fnlmain11 r1 (mml-m7-fnlmain11-r1): `docs/claims.md` (own row), `src/main/game_800485E4.c` (only Map_wall_resolve_diagonal trial and its normal-link validation) | released: diagonal seed restored after the bounded farm search; farm test: lane tip (orchestrator) |
 | decomp | m7-fnlmain11 r1 (mml-m7-fnlmain11-r1): `docs/claims.md` (own row), `docs/hard/hard-m7-fnlmain11-variants.md` | released: 108 linked C trials and four unlinked inputs; farm test: lane tip (orchestrator) |
 | lane6 | m7-cdcharge1 r1 (mml-m7-cdcharge1-r1): `docs/claims.md` (own row), `include/pc_hooks.h`, `src/main/game_80017618.c`, `src/main/game_80037534.c` (PC_HOOK sites only), `src/pc/runtime/cpu_time.h`, `src/pc/runtime/cpu_time.c`, `src/pc/runtime/hooks.c`, `src/pc/cdtest/cdtest.c`, `src/pc/game/pc_main.c`, `tools/pc/release_check.py`, `tests/test_release_check.py`, `config/release_charged.yaml` (new), `config/release_inputs/charged/` (new), `docs/commands.md`, `docs/pc-p9.md`, `docs/pc-reduxchain.md`, `docs/playthrough/README.md`; opt-in stage set-up charge, charged route overlay, cost-model trials | released: opt-in switch and 44-route charged overlay committed (charged release check 351/373, 35/38 chain legs); maingate-entry re-root and train cost model carried; T1 refused; default unchanged; farm test: lane tip (orchestrator) |
+| swfix | m7-fnlstage11 r1 (mml-m7-fnlstage11-r1): `docs/claims.md` (own rows), `docs/hard/hard-m7-fnlstage11.md` | released |
+| swfix | m7-fnlstage11 r1 (mml-m7-fnlstage11-r1): `docs/hard/hard-m7-fnlstage11-variants.md` | released |
+| swfix | m7-fnlstage11 r1 (mml-m7-fnlstage11-r1): `src/ovl/st19/text.c` (P146 only) | released |
+| swfix | m7-fnlstage11 r1 (mml-m7-fnlstage11-r1): `src/pc/functest/st19_St19_step_point_fx_then_flag.c` | released |
+| swfix | m7-fnlcensus1 r1: `tools/formlint.py`, `tools/orch/README.md`, `docs/hard/hard-m7-fnlcensus1.md`; read-only FUNCTIONAL ruling census | released |
 
 ## Coordination point: `game_80037534.c`
 
