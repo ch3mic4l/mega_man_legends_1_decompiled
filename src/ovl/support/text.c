@@ -45,7 +45,7 @@ extern u8 Support_step; /* the step byte of the current screen handler (state bl
 extern u16 Game_stage;
 extern u8 D_80098788;
 extern s8 Support_player_start_by_stage[];
-extern s32 D_801DC214, D_801DC218, D_801DC21C, D_801DC224, D_801DC228, D_801DC22C;
+extern s32 Support_view_focus_x, Support_view_focus_y, Support_view_focus_z, Support_view_distance, Support_view_yaw, Support_view_pitch;
 extern s32 D_801EE000, D_801EE004, D_801EE008, D_801EE800, D_801EE804, D_801EE808;
 void Support_set_player_start(s32 entry);
 void Sound_key_off_voices_15_to_23(void);
@@ -55,7 +55,7 @@ void Sound_key_off_voices_15_to_23(void);
  * FUNCTIONAL form, a switch on Support_step with case 1 first: 51 lines, 292 vs 300 B). Equivalence test (kept): src/pc/functest/support_Support_open_step.c. One step of the SUPPORT screen's state block, run by the per-frame step while the
  * index byte Support_state_block selects it (assumed: entry 0 of the table Support_screen_handlers). The step byte Support_step is 1 only while the step waits. In every other value (0 on
  * entry, and 2 and more too) it counts the step up, writes the command words 0x112003 and 0x52003 with 0x30000 after each into two buffers (0x801EE000, 0x801EE800),
- * sets six words D_801DC214..D_801DC22C (0x40, -0x96, 0 and 0x180, 0, 0x80: the screen's view vector, assumed), sets up the player's start values for the stage
+ * sets six words Support_view_focus_x..Support_view_pitch (0x40, -0x96, 0 and 0x180, 0, 0x80: the screen's view vector, assumed), sets up the player's start values for the stage
  * (Support_set_player_start, given the signed byte of the table Support_player_start_by_stage at the stage byte) and calls Sound_key_off_voices_15_to_23. In step 1 it waits for the music request word
  * D_80098788 to clear, then resets the step byte, moves the index byte on by one and requests the sound 0x2B. */
 /* Screen handler 0 (Support_screen_handlers[0]): sets the view words, the two model records' command words and the player's
@@ -68,12 +68,12 @@ void Support_open_step(void) {
     default:
         (*step)++;
         D_801EE000 = 0x112003;
-        D_801DC224 = 0x180;
-        D_801DC22C = 0x80;
-        D_801DC214 = 0x40;
-        D_801DC218 = -0x96;
-        D_801DC228 = 0;
-        D_801DC21C = 0;
+        Support_view_distance = 0x180;
+        Support_view_pitch = 0x80;
+        Support_view_focus_x = 0x40;
+        Support_view_focus_y = -0x96;
+        Support_view_yaw = 0;
+        Support_view_focus_z = 0;
         D_801EE008 = 0;
         D_801EE004 = 0x30000;
         D_801EE808 = 0;
@@ -179,11 +179,11 @@ void Support_draw_frame(void) {
              D_800A4D40 + buffer_index * 0x1000);
 }
 
-/* Calls Scene_view_draw with the address of the state block + 0xC (the four words at D_801DC214) and
- * the words D_801DC224, D_801DC228 and D_801DC22C. */
+/* Calls Scene_view_draw with the address of the state block + 0xC (the four words at Support_view_focus_x) and
+ * the words Support_view_distance, Support_view_yaw and Support_view_pitch. */
 void Support_draw_view(void) {
-    Scene_view_draw((s32 *)(Support_state_block + 0xC), /* PS1-layout: the camera focus, the four words at D_801DC214, viewed from the state block that holds them */
-                  D_801DC224, D_801DC228, D_801DC22C);
+    Scene_view_draw((s32 *)(Support_state_block + 0xC), /* PS1-layout: the camera focus, the four words at Support_view_focus_x, viewed from the state block that holds them */
+                  Support_view_distance, Support_view_yaw, Support_view_pitch);
 }
 
 /* The last of the four routines of the SUPPORT draw (Support_draw_frame): hands each of the two command buffers (SUPPORT_CMD_A, SUPPORT_CMD_B) to main's Model_draw_jointed, which draws a
@@ -203,28 +203,28 @@ void Support_call_handler_a(void) {
 
 void func_8002F9C4(u8 *, u8 *);
 
-/* Handler 0 of Support_model_a_handlers (the table read in the split's data; Support_call_handler_a runs it with SUPPORT_CMD_A): sets up the record: two view rectangles' values (-0x30, -0x48, 0x22 in both the halfword and its 16-bit-shifted word copy), the three halfwords at 0x54..0x58 (0, -0x150, 0),
+/* Handler 0 of Support_model_a_handlers (the table read in the split's data; Support_call_handler_a runs it with SUPPORT_CMD_A): sets up the record: both positions (halfword XYZ at +0x14 and +0x2C) and their 16.16 copies (-0x30, -0x48, 0x22), the three halfwords at 0x54..0x58 (0, -0x150, 0),
  * the words 0x158 and 0x15C, calls func_8002F9C4 (with a null second argument) and func_800322A8 (arguments 1 and 0), then counts the step byte up. */
 void Support_model_a_init(void *ptr) {
     SupCmd *rec = ptr;
 
-    rec->f2C = -0x30;
-    rec->f14 = -0x30;
-    rec->f2E = -0x48;
-    rec->f16 = -0x48;
-    rec->f30 = 0x22;
-    rec->f18 = 0x22;
-    rec->f58 = 0;
-    rec->f54 = 0;
-    rec->f56 = -0x150;
-    rec->f1C = rec->f34 = (u32)(s32)rec->f14 << 16;
-    rec->f20 = rec->f38 = (u32)(s32)rec->f16 << 16;
-    rec->f24 = rec->f3C = (u32)(s32)rec->f18 << 16;
+    rec->secondary_pos_x = -0x30;
+    rec->pos_x = -0x30;
+    rec->secondary_pos_y = -0x48;
+    rec->pos_y = -0x48;
+    rec->secondary_pos_z = 0x22;
+    rec->pos_z = 0x22;
+    rec->rotation_z = 0;
+    rec->rotation_x = 0;
+    rec->rotation_y = -0x150;
+    rec->fixed_pos_x = rec->secondary_fixed_pos_x = (u32)(s32)rec->pos_x << 16;
+    rec->fixed_pos_y = rec->secondary_fixed_pos_y = (u32)(s32)rec->pos_y << 16;
+    rec->fixed_pos_z = rec->secondary_fixed_pos_z = (u32)(s32)rec->pos_z << 16;
     func_8002F9C4((u8 *)rec, 0);
     rec->f158 = 0x02000200;
     rec->f15C = 0x42100200;
     func_800322A8((u8 *)rec, 1, 0);
-    rec->f8 += 1;
+    rec->step += 1;
 }
 
 /* Handler 1 of Support_model_a_handlers: the first model's per-frame animation tick (main's func_80032488). */
@@ -246,7 +246,7 @@ void Support_call_handler_b(void) {
 /* Sets the move record m: pos.x and pos2.x to 0x40, pos.z and pos2.z to 0x60, pos.y and pos2.y to
  * 0, rot.x, rot.y and rot.z to 0, and the fix and fix2 words of each axis to the matching
  * pos.x/y/z << 16. Then calls func_8002F9C4(ptr, 0), stores 0x02000200 into f158 and 0x42100200
- * into the word at f15C, calls func_800322A8(ptr, 0, 0), adds 1 to the byte f08 and sets
+ * into the word at f15C, calls func_800322A8(ptr, 0, 0), adds 1 to the byte step and sets
  * Support_model_b_anim_request to 0. */
 /* Handler 0 of Support_model_b_handlers: initializes the second SUPPORT model record, dispatched by Support_call_handler_b.
  * SupCmd is the existing command-record layout also used by Support_model_a_init;
@@ -258,29 +258,29 @@ void Support_model_b_init(void *record) {
     s32 fix_x;
     s32 fix_z;
 
-    cmd->f14 = 0x40;
-    cmd->f2C = 0x40;
-    cmd->f16 = 0;
-    cmd->f30 = 0x60;
-    cmd->f18 = 0x60;
-    cmd->f2E = 0;
-    cmd->f56 = 0;
-    cmd->f58 = 0;
-    cmd->f54 = 0;
-    fix_x = (u32)(s32)cmd->f14 << 0x10;
-    cmd->f34 = fix_x;
-    cmd->f1C = fix_x;
-    fix_y = (u32)(s32)cmd->f16 << 0x10;
-    cmd->f38 = fix_y;
-    cmd->f20 = fix_y;
-    fix_z = (u32)(s32)cmd->f18 << 0x10;
-    cmd->f3C = fix_z;
-    cmd->f24 = fix_z;
+    cmd->pos_x = 0x40;
+    cmd->secondary_pos_x = 0x40;
+    cmd->pos_y = 0;
+    cmd->secondary_pos_z = 0x60;
+    cmd->pos_z = 0x60;
+    cmd->secondary_pos_y = 0;
+    cmd->rotation_y = 0;
+    cmd->rotation_z = 0;
+    cmd->rotation_x = 0;
+    fix_x = (u32)(s32)cmd->pos_x << 0x10;
+    cmd->secondary_fixed_pos_x = fix_x;
+    cmd->fixed_pos_x = fix_x;
+    fix_y = (u32)(s32)cmd->pos_y << 0x10;
+    cmd->secondary_fixed_pos_y = fix_y;
+    cmd->fixed_pos_y = fix_y;
+    fix_z = (u32)(s32)cmd->pos_z << 0x10;
+    cmd->secondary_fixed_pos_z = fix_z;
+    cmd->fixed_pos_z = fix_z;
     func_8002F9C4(record, 0);
     cmd->f158 = 0x02000200;
     cmd->f15C = 0x42100200;
     func_800322A8(record, 0, 0);
-    cmd->f8 = cmd->f8 + 1;
+    cmd->step = cmd->step + 1;
     Support_model_b_anim_request = 0;
 }
 
@@ -302,55 +302,55 @@ void Support_model_b_animate(void *rec) {
 void Support_model_b_idle(void *rec) {}
 
 extern s16 D_801DC212[]; /* an array on purpose: Support_roll_change_weapon_cursor reaches Support_weapon_list_dir (+0x88) from its address, and the compiler then keeps that address in a register */
-extern s32 D_801DC218;
-extern s32 D_801DC21C;
-extern s32 D_801DC230;
-extern s32 D_801DC234;
-extern s32 D_801DC238;
-extern s32 D_801DC240;
-extern s32 D_801DC244;
-extern s32 D_801DC248;
-extern s32 D_801DC24C;
-extern s32 D_801DC250;
-extern s32 D_801DC254;
-extern s32 D_801DC25C;
-extern s32 D_801DC260;
-extern s32 D_801DC264;
+extern s32 Support_view_focus_y;
+extern s32 Support_view_focus_z;
+extern s32 Support_view_start_focus_x;
+extern s32 Support_view_start_focus_y;
+extern s32 Support_view_start_focus_z;
+extern s32 Support_view_start_distance;
+extern s32 Support_view_start_yaw;
+extern s32 Support_view_start_pitch;
+extern s32 Support_view_target_focus_x;
+extern s32 Support_view_target_focus_y;
+extern s32 Support_view_target_focus_z;
+extern s32 Support_view_target_distance;
+extern s32 Support_view_target_yaw;
+extern s32 Support_view_target_pitch;
 extern s16 D_801EE814;
 extern s16 D_801EE816;
 extern s16 D_801EE818;
 
-/* The old live camera words (the four words at D_801DC214: the position and one more) are kept at D_801DC230 as the start of a move: word by word, ascending. (A macro: it is not a function of the
+/* The old live camera words (the four words at Support_view_focus_x: the position and one more) are kept at Support_view_start_focus_x as the start of a move: word by word, ascending. (A macro: it is not a function of the
  * original, and the words are reached through the state block's array, since D_801DC220 and D_801DC23C have no symbol of their own.) */
 typedef struct {
     s32 w[4];
 } Support_quad;
 PS1_LAYOUT(Support_quad, 0x10);
-#define Support_move_copy() (*(Support_quad *)(Support_state_block + 0x28) = *(Support_quad *)(Support_state_block + 0xC)) /* PS1-layout: D_801DC230 := D_801DC214 */
+#define Support_move_copy() (*(Support_quad *)(Support_state_block + 0x28) = *(Support_quad *)(Support_state_block + 0xC)) /* PS1-layout: Support_view_start_focus_x := Support_view_focus_x */
 
 /* The SUPPORT screen's third step (named Support_roll_talk_step since m7-swfix16: it is the "Talk to Roll" branch of the support car menu, seen on screen in the PC build with pc_game --support-at, docs/pc-card-t9.md T9r; step 2 starts Roll's talk): a state machine
- * on the step byte Support_step (twelve steps, 8 and every step from 12 up count the byte up). The screen interpolates a camera between two sets of six words (from D_801DC230.. / D_801DC240..
- * to the live D_801DC214.. / D_801DC224.., Support_interpolate_view, D_801DC212 counting 16 frames down). Step 0 and step 9 start a 16-frame move (the old live words copied to D_801DC230..,
+ * on the step byte Support_step (twelve steps, 8 and every step from 12 up count the byte up). The screen interpolates a camera between two sets of six words (from Support_view_start_focus_x.. / Support_view_start_distance..
+ * to the live Support_view_focus_x.. / Support_view_distance.., Support_interpolate_view, D_801DC212 counting 16 frames down). Step 0 and step 9 start a 16-frame move (the old live words copied to Support_view_start_focus_x..,
  * the targets set: step 0 from the command buffer's halfwords D_801EE814.. and the live words, step 9 to constants) and step 1, 10 run it (when the counter reaches 0 the step byte
  * counts up); step 2 starts the text at SUPPORT_TEXT (slot 0, entry 5) and the halfword Support_model_b_anim_request = 8; step 3 waits for the text state D_80098A58 (not negative) and takes 4 + it as the
  * next step; steps 4, 5, 6 call Support_roll_menu_talk, Support_roll_weapons_menu, Support_roll_item_menu; step 7 skips two steps when the stage word is 0xB13, else calls Support_roll_car_menu; step 11 puts the word 1 into the
  * state block's first word (the next screen handler). Then, whatever the step, Support_draw_frame (the draw) runs when the halfword Support_screen_result is not negative. No arguments, no result.
- * MATCHING (m7-swfix15): in steps 0 and 9 the step byte is counted up last with a post-increment (step 0 also writes the three copies before the D_801DC24C store, as
+ * MATCHING (m7-swfix15): in steps 0 and 9 the step byte is counted up last with a post-increment (step 0 also writes the three copies before the Support_view_target_focus_x store, as
  * Support_roll_change_weapon does); step 7 and the default count the byte up through a pointer to it (the target builds its address in a register there). */
 void Support_roll_talk_step(void) {
     switch (PS1_RAM_REF(u8, Support_step)) {
     case 0:
         Support_move_copy();
-        D_801DC25C = 0x100;
+        Support_view_target_distance = 0x100;
         D_801DC212[0] = 0x10;
-        D_801DC240 = D_801DC224;
-        D_801DC244 = D_801DC228;
-        D_801DC248 = D_801DC22C;
-        D_801DC24C = D_801EE814;
-        D_801DC260 = D_801DC228;
-        D_801DC264 = D_801DC22C;
-        D_801DC250 = D_801EE816 - 0x76;
-        D_801DC254 = D_801EE818;
+        Support_view_start_distance = Support_view_distance;
+        Support_view_start_yaw = Support_view_yaw;
+        Support_view_start_pitch = Support_view_pitch;
+        Support_view_target_focus_x = D_801EE814;
+        Support_view_target_yaw = Support_view_yaw;
+        Support_view_target_pitch = Support_view_pitch;
+        Support_view_target_focus_y = D_801EE816 - 0x76;
+        Support_view_target_focus_z = D_801EE818;
         PS1_RAM_REF(u8, Support_step)++;
         break;
     case 2:
@@ -388,16 +388,16 @@ void Support_roll_talk_step(void) {
         break;
     case 9:
         Support_move_copy();
-        D_801DC24C = 0x40;
-        D_801DC250 = -0x96;
-        D_801DC25C = 0x180;
-        D_801DC264 = 0x80;
+        Support_view_target_focus_x = 0x40;
+        Support_view_target_focus_y = -0x96;
+        Support_view_target_distance = 0x180;
+        Support_view_target_pitch = 0x80;
         D_801DC212[0] = 0x10;
-        D_801DC254 = 0;
-        D_801DC260 = 0;
-        D_801DC240 = D_801DC224;
-        D_801DC244 = D_801DC228;
-        D_801DC248 = D_801DC22C;
+        Support_view_target_focus_z = 0;
+        Support_view_target_yaw = 0;
+        Support_view_start_distance = Support_view_distance;
+        Support_view_start_yaw = Support_view_yaw;
+        Support_view_start_pitch = Support_view_pitch;
         PS1_RAM_REF(u8, Support_step)++;
         break;
     case 1:
@@ -417,44 +417,44 @@ void Support_roll_talk_step(void) {
     }
 }
 
-/* With t = the halfword D_801DC212[0] and u = 0x10 - t, sets each of the six words D_801DC214,
- * D_801DC218, D_801DC21C, D_801DC224, D_801DC228 and D_801DC22C to (A * t + B * u) >> 4, where A
- * is the matching word of D_801DC230, D_801DC234, D_801DC238, D_801DC240, D_801DC244, D_801DC248
- * and B the matching word of D_801DC24C, D_801DC250, D_801DC254, D_801DC25C, D_801DC260,
- * D_801DC264. */
+/* With t = the halfword D_801DC212[0] and u = 0x10 - t, sets each of the six words Support_view_focus_x,
+ * Support_view_focus_y, Support_view_focus_z, Support_view_distance, Support_view_yaw and Support_view_pitch to (A * t + B * u) >> 4, where A
+ * is the matching word of Support_view_start_focus_x, Support_view_start_focus_y, Support_view_start_focus_z, Support_view_start_distance, Support_view_start_yaw, Support_view_start_pitch
+ * and B the matching word of Support_view_target_focus_x, Support_view_target_focus_y, Support_view_target_focus_z, Support_view_target_distance, Support_view_target_yaw,
+ * Support_view_target_pitch. */
 /* The camera move's frame: blends the six live view words from the move's start (weight t, the counter) to its target. */
 void Support_interpolate_view(void) {
     s32 u;
 
     u = 0x10 - D_801DC212[0];
-    D_801DC214 = (s32) ((D_801DC230 * D_801DC212[0]) + (D_801DC24C * u)) >> 4;
-    D_801DC218 = (s32) ((D_801DC234 * D_801DC212[0]) + (D_801DC250 * u)) >> 4;
-    D_801DC21C = (s32) ((D_801DC238 * D_801DC212[0]) + (D_801DC254 * u)) >> 4;
-    D_801DC224 = (s32) ((D_801DC240 * D_801DC212[0]) + (D_801DC25C * u)) >> 4;
-    D_801DC228 = (s32) ((D_801DC244 * D_801DC212[0]) + (D_801DC260 * u)) >> 4;
-    D_801DC22C = (s32) ((D_801DC248 * D_801DC212[0]) + (D_801DC264 * u)) >> 4;
+    Support_view_focus_x = (s32) ((Support_view_start_focus_x * D_801DC212[0]) + (Support_view_target_focus_x * u)) >> 4;
+    Support_view_focus_y = (s32) ((Support_view_start_focus_y * D_801DC212[0]) + (Support_view_target_focus_y * u)) >> 4;
+    Support_view_focus_z = (s32) ((Support_view_start_focus_z * D_801DC212[0]) + (Support_view_target_focus_z * u)) >> 4;
+    Support_view_distance = (s32) ((Support_view_start_distance * D_801DC212[0]) + (Support_view_target_distance * u)) >> 4;
+    Support_view_yaw = (s32) ((Support_view_start_yaw * D_801DC212[0]) + (Support_view_target_yaw * u)) >> 4;
+    Support_view_pitch = (s32) ((Support_view_start_pitch * D_801DC212[0]) + (Support_view_target_pitch * u)) >> 4;
 }
 
-extern u8 D_801DC1B4[], D_801DC1B6[], D_801DC1B8[], D_801DC1BA[], D_801DC1BC[], D_801DC1BE[];
+extern u8 Support_view_row_focus_x[], Support_view_row_focus_y[], Support_view_row_focus_z[], Support_view_row_distance[], Support_view_row_yaw[], Support_view_row_pitch[];
 
-/* Starts a 16-frame camera move to the row `row` of the table of six halfwords at D_801DC1B4: the live words D_801DC214.. are copied to D_801DC230.. and D_801DC224.. to D_801DC240.., the row sets
- * D_801DC24C, D_801DC250, D_801DC254, D_801DC25C, D_801DC260 and D_801DC264, and the halfword D_801DC212 is set to 16. Matching form: the copy and the three D_801DC224.. reads all go through the state block Support_state_block
- * (the same object): with D_801DC224.. read as separate globals the compiler hoists those reads above the copy and the output differs by 20 lines. The table's six columns are six u8 symbols indexed with the row size 0xC. */
+/* Starts a 16-frame camera move to the row `row` of the table of six halfwords at Support_view_row_focus_x: the live words Support_view_focus_x.. are copied to Support_view_start_focus_x.. and Support_view_distance.. to Support_view_start_distance.., the row sets
+ * Support_view_target_focus_x, Support_view_target_focus_y, Support_view_target_focus_z, Support_view_target_distance, Support_view_target_yaw and Support_view_target_pitch, and the halfword D_801DC212 is set to 16. Matching form: the copy and the three Support_view_distance.. reads all go through the state block Support_state_block
+ * (the same object): with Support_view_distance.. read as separate globals the compiler hoists those reads above the copy and the output differs by 20 lines. The table's six columns are six u8 symbols indexed with the row size 0xC. */
 /* Starts a 16-frame camera move to row `row` of the view table (see below). */
 void Support_start_view_move(s32 row) {
-    Support_quad *src = (Support_quad *)(Support_state_block + 0xC); /* PS1-layout: the four words from D_801DC214 */
-    Support_quad *dst = (Support_quad *)(Support_state_block + 0x28); /* PS1-layout: D_801DC230 */
+    Support_quad *src = (Support_quad *)(Support_state_block + 0xC); /* PS1-layout: the four words from Support_view_focus_x */
+    Support_quad *dst = (Support_quad *)(Support_state_block + 0x28); /* PS1-layout: Support_view_start_focus_x */
 
     *dst = *src;
-    D_801DC240 = *(s32 *)(Support_state_block + 0x1C); /* PS1-layout: D_801DC224 */
-    D_801DC244 = *(s32 *)(Support_state_block + 0x20); /* PS1-layout: D_801DC228 */
-    D_801DC248 = *(s32 *)(Support_state_block + 0x24); /* PS1-layout: D_801DC22C */
-    D_801DC24C = *(s16 *)(D_801DC1B4 + row * 0xC);
-    D_801DC250 = *(s16 *)(D_801DC1B6 + row * 0xC);
-    D_801DC254 = *(s16 *)(D_801DC1B8 + row * 0xC);
-    D_801DC25C = *(s16 *)(D_801DC1BA + row * 0xC);
-    D_801DC260 = *(s16 *)(D_801DC1BC + row * 0xC);
-    D_801DC264 = *(s16 *)(D_801DC1BE + row * 0xC);
+    Support_view_start_distance = *(s32 *)(Support_state_block + 0x1C); /* PS1-layout: Support_view_distance */
+    Support_view_start_yaw = *(s32 *)(Support_state_block + 0x20); /* PS1-layout: Support_view_yaw */
+    Support_view_start_pitch = *(s32 *)(Support_state_block + 0x24); /* PS1-layout: Support_view_pitch */
+    Support_view_target_focus_x = *(s16 *)(Support_view_row_focus_x + row * 0xC);
+    Support_view_target_focus_y = *(s16 *)(Support_view_row_focus_y + row * 0xC);
+    Support_view_target_focus_z = *(s16 *)(Support_view_row_focus_z + row * 0xC);
+    Support_view_target_distance = *(s16 *)(Support_view_row_distance + row * 0xC);
+    Support_view_target_yaw = *(s16 *)(Support_view_row_yaw + row * 0xC);
+    Support_view_target_pitch = *(s16 *)(Support_view_row_pitch + row * 0xC);
     D_801DC212[0] = 0x10;
 }
 
@@ -521,7 +521,7 @@ extern s32 D_801DC270, D_801DC274, D_801DC278, D_801DC280, D_801DC284, D_801DC28
 
 /* The "Change Weapon" choice of Roll's "Special Weapons" menu (Support_roll_weapons_menu's sub-step 2, run every frame): a state
  * machine on the second sub-step byte Support_sub_step_2 (ten steps; any other value does nothing). The screen's camera is interpolated between two sets of six words as in Support_roll_talk_step (Support_interpolate_view,
- * D_801DC212 counting 16 frames down, the command buffer SUPPORT_CMD_B's halfword +0x56 moving 0x24 a frame): step 0 and step 7 start a move (the live words D_801DC214.. copied to D_801DC230.., the targets set:
+ * D_801DC212 counting 16 frames down, the command buffer SUPPORT_CMD_B's halfword +0x56 moving 0x24 a frame): step 0 and step 7 start a move (the live words Support_view_focus_x.. copied to Support_view_start_focus_x.., the targets set:
  * step 0 to D_801EE814 - 0x40 and the camera's own words with 0xE0, step 7 to D_801EE814 with 0x100), steps 1 and 8 run it (the byte counts up when the counter is 0; the +0x56 halfword moves by +0x24 in
  * step 1 and -0x24 in step 8); step 2 sets up a scroll (the halfwords D_801DC26C = -0xD0, D_801DC26E = 8, the words D_801DC270.. D_801DC288, three more halfwords cleared), calls Support_build_weapon_list
  * and starts the 16-frame count; step 3 advances the scroll (+0x100 on two words, +0xD on the halfword D_801DC26C) and, once that halfword is not negative, counts the byte up and starts the text
@@ -529,7 +529,7 @@ extern s32 D_801DC270, D_801DC274, D_801DC278, D_801DC280, D_801DC284, D_801DC28
  * Support_list_answer: 1 makes the byte 6, 2 makes it 7, anything else runs Support_roll_change_weapon_cursor; step 6 calls Support_weapon_list_frame and falls into step 5 (the byte counts up) when the text state D_80098A58 is not negative; step 9 puts
  * the word 0x503 into the state block's first word (index 3, step 5: back to the weapons menu). No arguments, no result. Named Support_roll_change_weapon since m7-swfix16 (the "Change Weapon" choice, from the menu text and the sub-step table of Support_roll_weapons_menu;
  * a run goes through steps 0..2 and stops at Support_build_weapon_list). MATCHING (m7-swfix15): in steps 0 and 7 the three copies come before the
- * D_801DC24C store and the step byte is counted up last, as a post-increment (the original's two tails then schedule alike and share their code); step 3 adds to D_801DC270 through a
+ * Support_view_target_focus_x store and the step byte is counted up last, as a post-increment (the original's two tails then schedule alike and share their code); step 3 adds to D_801DC270 through a
  * pointer (the target keeps its address in a register); step 4's choice is a switch whose case 0 joins the default (the target's compare tree tests "< 2"). */
 void Support_roll_change_weapon(void) {
     SupCmd *cmd_b = MEMMAP_PTR(SUPPORT_CMD_B);
@@ -537,16 +537,16 @@ void Support_roll_change_weapon(void) {
     switch (PS1_RAM_REF(u8, Support_sub_step_2)) {
     case 0:
         Support_move_copy();
-        D_801DC25C = 0xE0;
+        Support_view_target_distance = 0xE0;
         D_801DC212[0] = 0x10;
-        D_801DC240 = D_801DC224;
-        D_801DC244 = D_801DC228;
-        D_801DC248 = D_801DC22C;
-        D_801DC24C = D_801EE814 - 0x40;
-        D_801DC260 = D_801DC228;
-        D_801DC264 = D_801DC22C;
-        D_801DC250 = D_801EE816 - 0x76;
-        D_801DC254 = D_801EE818;
+        Support_view_start_distance = Support_view_distance;
+        Support_view_start_yaw = Support_view_yaw;
+        Support_view_start_pitch = Support_view_pitch;
+        Support_view_target_focus_x = D_801EE814 - 0x40;
+        Support_view_target_yaw = Support_view_yaw;
+        Support_view_target_pitch = Support_view_pitch;
+        Support_view_target_focus_y = D_801EE816 - 0x76;
+        Support_view_target_focus_z = D_801EE818;
         PS1_RAM_REF(u8, Support_sub_step_2)++;
         break;
     case 1:
@@ -555,7 +555,7 @@ void Support_roll_change_weapon(void) {
             PS1_RAM_REF(u8, Support_sub_step_2) += 1;
         }
         Support_interpolate_view();
-        cmd_b->f56 += 0x24;
+        cmd_b->rotation_y += 0x24;
         break;
     case 2:
         D_801DC26C = -0xD0;
@@ -617,16 +617,16 @@ void Support_roll_change_weapon(void) {
     } break;
     case 7:
         Support_move_copy();
-        D_801DC25C = 0x100;
+        Support_view_target_distance = 0x100;
         D_801DC212[0] = 0x10;
-        D_801DC240 = D_801DC224;
-        D_801DC244 = D_801DC228;
-        D_801DC248 = D_801DC22C;
-        D_801DC24C = D_801EE814;
-        D_801DC260 = D_801DC228;
-        D_801DC264 = D_801DC22C;
-        D_801DC250 = D_801EE816 - 0x76;
-        D_801DC254 = D_801EE818;
+        Support_view_start_distance = Support_view_distance;
+        Support_view_start_yaw = Support_view_yaw;
+        Support_view_start_pitch = Support_view_pitch;
+        Support_view_target_focus_x = D_801EE814;
+        Support_view_target_yaw = Support_view_yaw;
+        Support_view_target_pitch = Support_view_pitch;
+        Support_view_target_focus_y = D_801EE816 - 0x76;
+        Support_view_target_focus_z = D_801EE818;
         PS1_RAM_REF(u8, Support_sub_step_2)++;
         break;
     case 8:
@@ -635,7 +635,7 @@ void Support_roll_change_weapon(void) {
             PS1_RAM_REF(u8, Support_sub_step_2) += 1;
         }
         Support_interpolate_view();
-        cmd_b->f56 -= 0x24;
+        cmd_b->rotation_y -= 0x24;
         break;
     case 9:
         *(s32 *)Support_state_block = 0x503; /* PS1-layout: the index and the step bytes as one word */
@@ -1543,7 +1543,7 @@ extern s16 D_801DC2A4;
  * step 10 calls func_80053AA4(3) and starts the move back (as step 7 of Support_roll_change_weapon); step 11 runs it (-0x24 on the second command buffer's +0x56 halfword); step 12 puts the word 0x503 into the state
  * block's first word (back to the weapons menu). No arguments, no result. Named Support_roll_enhance_weapon since m7-swfix16 (the "Enhance Weapon" choice, from the menu text and the sub-step table of Support_roll_weapons_menu;
  * a run goes through steps 0..2 and stops at Support_build_weapon_list). MATCHING (m7-swfix15): steps 0 and 10 have Support_roll_change_weapon's order (the copies before the
- * D_801DC24C store, the post-increment last); step 3 adds to D_801DC270 through a pointer; step 4 reaches Support_list_answer through a pointer (the target holds its address in s0 across
+ * Support_view_target_focus_x store, the post-increment last); step 3 adds to D_801DC270 through a pointer; step 4 reaches Support_list_answer through a pointer (the target holds its address in s0 across
  * the text call) and both choices are switches with an empty case 0 (the target's compare trees test "< 2"); steps 7 and 8 come before 6 and 9 (the target's layout). */
 void Support_roll_enhance_weapon(void) {
     SupCmd *cmd_b = MEMMAP_PTR(SUPPORT_CMD_B);
@@ -1551,16 +1551,16 @@ void Support_roll_enhance_weapon(void) {
     switch (Support_sub_step_2) {
     case 0:
         Support_move_copy();
-        D_801DC25C = 0xE0;
+        Support_view_target_distance = 0xE0;
         D_801DC212[0] = 0x10;
-        D_801DC240 = D_801DC224;
-        D_801DC244 = D_801DC228;
-        D_801DC248 = D_801DC22C;
-        D_801DC24C = D_801EE814 - 0x40;
-        D_801DC260 = D_801DC228;
-        D_801DC264 = D_801DC22C;
-        D_801DC250 = D_801EE816 - 0x76;
-        D_801DC254 = D_801EE818;
+        Support_view_start_distance = Support_view_distance;
+        Support_view_start_yaw = Support_view_yaw;
+        Support_view_start_pitch = Support_view_pitch;
+        Support_view_target_focus_x = D_801EE814 - 0x40;
+        Support_view_target_yaw = Support_view_yaw;
+        Support_view_target_pitch = Support_view_pitch;
+        Support_view_target_focus_y = D_801EE816 - 0x76;
+        Support_view_target_focus_z = D_801EE818;
         Support_sub_step_2++;
         break;
     case 1:
@@ -1569,7 +1569,7 @@ void Support_roll_enhance_weapon(void) {
             Support_sub_step_2 += 1;
         }
         Support_interpolate_view();
-        cmd_b->f56 += 0x24;
+        cmd_b->rotation_y += 0x24;
         break;
     case 2:
         D_801DC26C = -0xD0;
@@ -1687,16 +1687,16 @@ void Support_roll_enhance_weapon(void) {
     case 10:
         func_80053AA4(3);
         Support_move_copy();
-        D_801DC25C = 0x100;
+        Support_view_target_distance = 0x100;
         D_801DC212[0] = 0x10;
-        D_801DC240 = D_801DC224;
-        D_801DC244 = D_801DC228;
-        D_801DC248 = D_801DC22C;
-        D_801DC24C = D_801EE814;
-        D_801DC260 = D_801DC228;
-        D_801DC264 = D_801DC22C;
-        D_801DC250 = D_801EE816 - 0x76;
-        D_801DC254 = D_801EE818;
+        Support_view_start_distance = Support_view_distance;
+        Support_view_start_yaw = Support_view_yaw;
+        Support_view_start_pitch = Support_view_pitch;
+        Support_view_target_focus_x = D_801EE814;
+        Support_view_target_yaw = Support_view_yaw;
+        Support_view_target_pitch = Support_view_pitch;
+        Support_view_target_focus_y = D_801EE816 - 0x76;
+        Support_view_target_focus_z = D_801EE818;
         Support_sub_step_2++;
         break;
     case 11:
@@ -1705,7 +1705,7 @@ void Support_roll_enhance_weapon(void) {
             Support_sub_step_2 += 1;
         }
         Support_interpolate_view();
-        cmd_b->f56 -= 0x24;
+        cmd_b->rotation_y -= 0x24;
         break;
     case 12:
         *(s32 *)&PS1_RAM_REF(u8, Support_state_block[0]) = 0x503; /* PS1-layout: the index and the step bytes as one word */
@@ -1971,7 +1971,7 @@ extern s16 D_801EE014;
 extern s16 D_801EE018;
 
 /* The SUPPORT screen's "Talk to Data" step (named Support_data_talk_step since m7-swfix16: it is the "Talk to Data" branch of the support car menu, seen on screen in the PC build with pc_game --support-at, docs/pc-card-t9.md T9s; the sibling of Support_roll_talk_step, which is Roll's): a state machine on the step byte Support_step (twelve steps).
- * Step 0 starts a 16-frame camera move (the old live words copied to D_801DC230.., the targets from the command buffer's halfwords D_801EE014/D_801EE018 and constants), step 9 the move back to
+ * Step 0 starts a 16-frame camera move (the old live words copied to Support_view_start_focus_x.., the targets from the command buffer's halfwords D_801EE014/D_801EE018 and constants), step 9 the move back to
  * constants, steps 1 and 10 run it (D_801DC212 counts down, at 0 the step byte counts up; Support_interpolate_view); step 2 starts the text at SUPPORT_TEXT (slot 0, entry 0x8F); step 3 waits for the text
  * state D_80098A58 (not negative) and goes to step 4 when its low byte is 1, to step 9 when it is 3, else back to step 2; step 4 is Support_data_save_step (the card screens: reached from Data's menu entry "Save"); step 11 puts the word 1
  * into the state block's first word (the next screen handler). Then, whatever the step, Support_draw_frame (the draw). No arguments, no result.
@@ -1980,16 +1980,16 @@ void Support_data_talk_step(void) {
     switch (PS1_RAM_REF(u8, Support_step)) {
     case 0:
         Support_move_copy();
-        D_801DC250 = -0x96;
-        D_801DC25C = 0x100;
-        D_801DC260 = -0x150;
-        D_801DC264 = -0x20;
+        Support_view_target_focus_y = -0x96;
+        Support_view_target_distance = 0x100;
+        Support_view_target_yaw = -0x150;
+        Support_view_target_pitch = -0x20;
         D_801DC212[0] = 0x10;
-        D_801DC240 = D_801DC224;
-        D_801DC244 = D_801DC228;
-        D_801DC248 = D_801DC22C;
-        D_801DC24C = D_801EE014;
-        D_801DC254 = D_801EE018;
+        Support_view_start_distance = Support_view_distance;
+        Support_view_start_yaw = Support_view_yaw;
+        Support_view_start_pitch = Support_view_pitch;
+        Support_view_target_focus_x = D_801EE014;
+        Support_view_target_focus_z = D_801EE018;
         PS1_RAM_REF(u8, Support_step)++;
         break;
     case 2:
@@ -2019,16 +2019,16 @@ void Support_data_talk_step(void) {
         break;
     case 9:
         Support_move_copy();
-        D_801DC24C = 0x40;
-        D_801DC250 = -0x96;
-        D_801DC25C = 0x180;
-        D_801DC264 = 0x80;
+        Support_view_target_focus_x = 0x40;
+        Support_view_target_focus_y = -0x96;
+        Support_view_target_distance = 0x180;
+        Support_view_target_pitch = 0x80;
         D_801DC212[0] = 0x10;
-        D_801DC254 = 0;
-        D_801DC260 = 0;
-        D_801DC240 = D_801DC224;
-        D_801DC244 = D_801DC228;
-        D_801DC248 = D_801DC22C;
+        Support_view_target_focus_z = 0;
+        Support_view_target_yaw = 0;
+        Support_view_start_distance = Support_view_distance;
+        Support_view_start_yaw = Support_view_yaw;
+        Support_view_start_pitch = Support_view_pitch;
         PS1_RAM_REF(u8, Support_step)++;
         break;
     case 1:

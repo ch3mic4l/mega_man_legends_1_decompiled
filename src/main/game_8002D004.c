@@ -1396,8 +1396,7 @@ void Table_lookup_entry_support(void *rec, void *key) {
     Table_lookup_entry(rec, ENTRY_TABLE_SUPPORT, key);
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: native test src/pc/functest/Table_lookup_entry.c. This C matches, but two of its forms wait for a ruling: `table += 4;` advanced before the call and used after it, and the store through MEMMAP_PTR(ENTRY_NOT_FOUND_TRAP). */
+/* Native equivalence test retained: src/pc/functest/Table_lookup_entry.c. */
 void Memory_copy_words(s32 *src, s32 *dst, s32 count);
 
 typedef struct {
@@ -1417,6 +1416,7 @@ PS1_LAYOUT(EntryRec, 16);
  * +4 (+0x10) to rec +0xF8 and set rec +0x88 (the entry's +4), +0x90 (its +0xC), +0x9C (the word the entry's +8 points to) and +0xA0 (that
  * address + 4); 0x10 and 0x60 set +0x88; 0x80 and 0xE0 set +0x14; any other class only counts as found. Returns 1 for a hit; no hit
  * stores 0 to the trap address (the PS1 faults there) and returns 0. */
+/* FAKEMATCH(addr-across-call): table += 4 survives Pool_class_of_id (M33, user 2026-11-10); fault address allowed by user 2026-11-30 FM8-R R3. */
 s32 Table_lookup_entry(u8 *rec, u32 table, u8 *key) {
     s32 n = *PS1_P(u32, table);
     EntryRec *e;
@@ -1457,9 +1457,7 @@ s32 Table_lookup_entry(u8 *rec, u32 table, u8 *key) {
     *(s32 *)MEMMAP_PTR(ENTRY_NOT_FOUND_TRAP) = 0;
     return 0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", Table_lookup_entry);
-#endif
+
 
 void Contact_clear_carry_links(s32 arg0);
 void func_80031824(u8 *rec);

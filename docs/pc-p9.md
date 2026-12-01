@@ -1323,3 +1323,66 @@ leg's uncharged run, then add the repaired entry to `config/release_charged.yaml
 train family (class (b)) needs a cost model with per-draw-path RTPT rates and a simulation signal, fitted on a Redux section
 census of the train and the R4 controls, then the charged chain run again. The run and trial outputs are under the ignored
 `build/pc/release-check/farm-{4ilga4sr,kewgntek,uhav9266}/` (B with captures).
+
+### Main Gate re-root and a per-draw-path trial, m7-cdcharge2 r1 (2026-11-30)
+
+**Main Gate entry: class (b), re-rooted.** Dense state logs (every pass from 3800) of `card-lake-earned-mb-maingate-entry`, charged
+and uncharged, from both the charged and the uncharged street3 card: the start card makes no difference, the charge does. The charge
+adds 10 vblanks at pass 5067 and 8 more at stage 29's set-up; passes and presses stay the same. The first state split (x, z, yaw)
+is pass 13237, the pass after one that is a vblank shorter charged. So the Main Gate entry fails by the same vblank-phase mechanism
+as the train (class (b), not (a)). Its press run contains the whole street3-out train fight: the street3-out presses are its first
+4,099 lines. The entry was re-rooted on the charged train controller that cdphase7 accepted (save at pass 66022, the user's
+2026-11-27 train endpoint), with the energy0-proof Main Gate leg spliced after it (`routesearch.py splice`, ready pass 5101, child CD
+count 12). The new entry (`config/release_inputs/charged/cdcharge2-card-lake-earned-mb-maingate-entry.press`) keeps every original
+check at pass +35232; Zenny is 230 higher, as on the accepted train endpoint. Its eight descendants (door, through, the three areas,
+the arena and the two fight phases, and the win) replay unchanged presses from it; their overlay entries differ only in Zenny
+(+230). `routelint.py --charged` now lints the overlay in place of the manifest entries it replaces.
+
+**Section census of the R4 controls** (Redux, `Game_step_frame`'s call sites, passes without a vblank inside the section; ticks are
+medians):
+
+| Control (passes) | Simulation | Camera | Scene | Actor | Jointed | Thread |
+|---|---:|---:|---:|---:|---:|---:|
+| tree (5000-6870) | 40.48 | 0.80 | 97.62 (514 RTPT) | 24.46 (377) | 11.16 (79) | 187.16 |
+| Clozer walk (5000-8300) | 41.06 | 1.21 | 59.23 (305) | 18.34 (354) | 0.83 (0) | 129.78 |
+| P4 (4400-6600) | 51.49 | 7.84 | 52.34 (250) | 20.65 (385) | 7.61 (50) | 120.84 |
+| train (5600-5750, cdphase9) | 49.58 | 11.17 | 86.58 (429) | 22.98 (381) | 24.58 (168) | - |
+
+Per-path rates differ between controls (scene 297-821 cycles per RTPT, actor 176-641), so no single set of rates fits all four
+well. A least-squares fit of the whole thread time on all four controls gives 60.70 ticks per pass plus 641.5 cycles per scene RTPT,
+147.5 per actor RTPT and 848.3 per jointed RTPT. Its median miss is 8.9 ticks on the tree (the landed flat 684 misses by 5.4), 9.5
+on the Clozer walk (7.6), 17.8 on P4 (19.1) and 10.6 on the train (18.8).
+
+**Trial T2, refused: per-draw-path rates.** `PC_HOOK` marks around `Game_step_frame`'s draw calls recorded the RTPT count per path,
+and under `--stage-setup-charge` only, `pc_hook_cpu_threads` charged the fitted terms in place of 684 cycles per RTPT. On the train
+control (cdphase9's, today's charged build reproduces its 40,701 trace rows exactly): mean loop-top phase |PC - Redux| over passes
+5601-5729 from 30.7 to 23.6 ticks, loop-top vblank counts equal on 138 of 152 tops (was 137; the PC reaches count 2 once, at 5736),
+processed pads 151/152 as before, and the first split unchanged at pass 5743 (PC 0x8610, Redux 0x0400). The local screen on the
+three legs T1 broke failed all three: `card-attack` and `route-attack` (pass 65608: stage 3, expected 5) and `seg_lake_boatwin`
+(3,559 of 4,239 presses went down); the same screen without T2 passes all three. So T2 was reverted without a farm run.
+
+**Provenance of the figures above (m7-cdcharge2fix1, 2026-11-30).** The farm figures below come from retained, clean runs
+(`results.json` names the revision). The figures above do not: the dense Main Gate state logs (passes 5067, 13237, 13939), the
+Redux census of the tree, Clozer walk and P4 controls, the least-squares fit and its misses, T2's train comparison and the local
+screen came from scratch scripts and logs that cdcharge2 deleted. They are kept here as that task's notes, not as evidence, and
+nothing depends on them: the re-root rests on the farm runs. What can still be checked: run B (`farm-kewgntek`, revision
+`b5b390cff97d0657a9fbbae4c5f052d86bc2eded`, clean) fails the old entry with "4378/5250 presses went down". The 30.7-tick "before"
+figure is not evidence either (m7-cdcharge2fix2): cdphase9's PC trace was made by cdphase8's retained probe binary, whose build
+revision and clean or dirty state were never recorded, so no PC baseline is attributed. Re-derived from `redux-rtpt.csv` (each section between its marks, passes with
+a vblank inside the section left out), the train census row reads simulation 49.49, camera 11.17, scene 73.66 (406.5 RTPT),
+actor 21.30 (385) and jointed 24.53 (168). Only camera matches the table, so its method is not known. T2 was a dirty build on
+`f3558b3f69` and was never committed. The three screen legs pass clean in runs D and E (below).
+
+**Charged chain after the re-root** (farm `farm-lvzja6z7`, job 40kt6u7k, revision `6ef0acea89`, `release_check.py --farm
+--stage-setup-charge`): 360/373 milestones, 53 charged entries; the 38 earned-chain legs all pass (were 35). Against run B of
+m7-cdcharge1 (`farm-kewgntek`, 351/373) nine entries newly pass (the Main Gate entry and its eight descendants) and none that
+passed fails. The 13 failures are the six train-family roots (`card-lake-earned-mb-street3-train`, `-engine`, `-engine0` and
+`-clear` at pass 14400: x=0, expected 8727; `-street3-out` at pass 30090 and `-key3room` at pass 28990: stage=7, expected 29) and
+seven entries that start from them (`-junkshop`, `-maingate-entry-blaster`, `-maingate-door-blaster`, `-maingate-omega-gauge`,
+`-maingate-door-omega`, `seg_lake_earned_mb_maingate_omega_mb_won`, `seg_lake_earned_mb_maingate_omega_through`).
+
+**Next.** The charged default is the user's call (R4): the chain is green charged, the whole release check is not. Two ways
+to close the 13: re-root the six train-family entries on the cdphase7 controller the way the Main Gate entry was (their presses
+contain the same train fight), or a cost model that moves the train's first split (5743); neither per-pass constants (T1) nor
+per-path rates fitted across the controls (T2) did, and both broke routes that match. `tools/pc/redux_chain.py` has no charge
+pass-through yet, so no charge-on PC/Redux comparison of the chain exists.

@@ -43,6 +43,18 @@ import sys
 import tempfile
 from pathlib import Path
 
+# User 2026-11-30 FM8-R R4: retain census rows, never compile promotion trials.
+HAND_ASM = frozenset({
+    'Stack_switch_high', 'Stack_restore_high', 'Memory_copy_blocks16', 'func_800176DC',
+    'Cd_flush_marked_image_pages', 'Memory_range_zero', 'Memory_range_clear',
+    'Memory_range_is_clear', 'Memory_clear_mask_bits',
+})
+
+
+def permanent_assembly(unit, name):
+    return unit == 'main' and name in HAND_ASM
+
+
 UNIT_RE = re.compile(r'\b(st[0-9a-f]{2}|shl_[0-9a-f]{2}|sup|main|logo)\b')
 CLASSES = [
     ('one-use-pointer(D7)', r'D7|one-use pointer|survives? (a|the|one|two|2) calls?|held across'),
@@ -409,7 +421,7 @@ def census(root, since='', skip=(), fam_path='', only=None, do_measure=False, jo
         subj = [r for r in rs if r[4]]
         newest = subj[0] if subj else (rs[0] if rs else None)
         recent = [r for r in subj if since and r[0] >= since]
-        if name in skip or (unit + ':' + name) in skip:
+        if permanent_assembly(unit, name) or name in skip or (unit + ':' + name) in skip:
             cls, src = 'never-touch', ''
         else:
             cls, src = 'unclassified', ''
@@ -437,14 +449,16 @@ def census(root, since='', skip=(), fam_path='', only=None, do_measure=False, jo
                          family=fam, matching_sibling=sib))
     if do_measure:
         with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as ex:
-            res = list(ex.map(lambda r: measure(root, r['file'], r['function']), rows))
+            res = list(ex.map(lambda r: ('excluded FM8-R R4', '') if permanent_assembly(r['unit'], r['function'])
+                              else measure(root, r['file'], r['function']), rows))
         for r, (meas, dev) in zip(rows, res):
             r['measured'], r['devices'] = meas, dev
     if do_inplace:
         failed = ''
         try:
             for r in rows:
-                r['inplace'] = measure_inplace(root, r['file'], r['function'], run)
+                r['inplace'] = ('excluded FM8-R R4' if permanent_assembly(r['unit'], r['function'])
+                                else measure_inplace(root, r['file'], r['function'], run))
         finally:
             rb = run(['nice', 'ninja', '-j16'], cwd=root, capture_output=True, text=True, timeout=1800)
             if rb.returncode != 0:

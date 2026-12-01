@@ -285,3 +285,27 @@ def test_a_doc_or_press_file_outside_the_tree_is_never_read(tree, capsys):
     entries = [{**ENTRIES[-1], "press_file": str(outside)}]
     found = rl.lint(entries, {"plain"}, tree)
     assert found[0][0] == "F1" and "resolves outside the tree" in found[0][3]
+
+
+def test_charged_overlay_entries_replace_by_id_and_are_chosen_by_range(tree, capsys):
+    """--charged (m7-cdcharge2): config/release_charged.yaml's entries stand in for the manifest's of the same id; a range picks an
+    overlay entry that changed, and its manifest findings name the overlay file."""
+    git(tree, "init", "-q")
+    git(tree, "add", "-A")
+    git(tree, "commit", "-qm", "base")
+    over = [{"id": "plain", "frames": 400, "press_file": "config/charged.press", "checks": [{"pass": 10, "facts": {}}]}]
+    (tree / "config/charged.press").write_text("# Inherited forges: none\npass:10 UP,6\npass:350 DOWN,6\n")
+    (tree / rl.CHARGED).write_text(yaml.safe_dump({"version": 1, "milestones": over}))
+    git(tree, "add", "-A")                                                                 # a range sees tracked files only
+    assert rl.main(["--range", "HEAD"], tree) == 0 and capsys.readouterr().out.endswith("0 findings in 0 entries\n")
+    assert rl.main(["--range", "HEAD", "--charged"], tree) == 1
+    out = capsys.readouterr().out
+    assert "[E1] config/charged.press:3: entry plain: its last check is at pass 10" in out and out.endswith("1 finding in 1 entry\n")
+    git(tree, "commit", "-qm", "overlay")
+    assert rl.main(["--range", "HEAD", "--charged"], tree) == 0 and capsys.readouterr().out.endswith("0 findings in 0 entries\n")
+    over[0]["checks"] = []
+    (tree / rl.CHARGED).write_text(yaml.safe_dump({"version": 1, "milestones": over}))   # only the overlay entry changes
+    assert rl.main(["--range", "HEAD", "--charged"], tree) == 1
+    assert f"[E1] {rl.CHARGED}:1: entry plain has press files and no check" in capsys.readouterr().out
+    (tree / rl.CHARGED).write_text(yaml.safe_dump({"version": 1, "milestones": over + [{"id": "nope"}]}))
+    assert rl.main(["--all", "--charged"], tree) == 2

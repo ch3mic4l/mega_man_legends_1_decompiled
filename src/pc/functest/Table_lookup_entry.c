@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `Table_lookup_entry` (src/main/game_8002D004.c): the entry lookup of an actor record in a table. Title rung of
+/* Equivalence test of the FAKEMATCH `Table_lookup_entry` (src/main/game_8002D004.c): the entry lookup of an actor record in a table. Title rung of
  * `build/pc/fncov/default.json`. Its callees Pool_class_of_id (the class of a type byte) and Memory_copy_words (a word copy) are C and run for real. The
  * expectation comes from the original asm, read instruction by instruction (Table_lookup_entry.s of the matching build's split):
  *
@@ -367,8 +367,11 @@ static void run_case(s32 nword, u32 nent, u32 rec1, u32 rec2, int keymode /* 0 n
 }
 
 void functest_Table_lookup_entry(void) {
+    static u8 saved_ram[PS1_RAM_SIZE], saved_scratch[PS1_SCRATCH_SIZE];
     u32 t, v, nent, variant, km, i, r1, r2;
 
+    memcpy(saved_ram, ps1ram, PS1_RAM_SIZE);
+    memcpy(saved_scratch, g_scratch, PS1_SCRATCH_SIZE);
     build_classes();
     memset(nhit, 0, sizeof(nhit));
     nmiss = nneg = 0;
@@ -412,4 +415,8 @@ void functest_Table_lookup_entry(void) {
     FT_CHECK(nmiss > 50);
     FT_CHECK(fatal_ok_calls == nmiss);
     FT_CHECK(nneg >= 2);
+    memcpy(ps1ram, saved_ram, PS1_RAM_SIZE);
+    memcpy(g_scratch, saved_scratch, PS1_SCRATCH_SIZE);
+    FT_CHECK(memcmp(ps1ram, saved_ram, PS1_RAM_SIZE) == 0);
+    FT_CHECK(memcmp(g_scratch, saved_scratch, PS1_SCRATCH_SIZE) == 0);
 }
