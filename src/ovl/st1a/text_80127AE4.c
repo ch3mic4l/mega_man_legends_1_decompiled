@@ -1059,8 +1059,8 @@ void St1a_draw_packet_row(void *record) {
         packet[1] = 0x2E202020;
         packet[3] = (0x3D48 << 16) | (texTop << 8) | texLeft;
         packet[5] = (0x2E << 16) | (texTop << 8) | texRight;
-        packet[7] = (texBottom << 8) | texLeft;
-        packet[9] = (texBottom << 8) | texRight;
+        packet[7] = ((u32)texBottom << 8) | texLeft;
+        packet[9] = ((u32)texBottom << 8) | texRight;
         packet[2] = PS1_GET_HALF_PAIR_WORD(point.x, point.y);
         packet[4] = PS1_GET_HALF_PAIR_WORD(point.z, point.w);
         packet[6] = 0x40;
