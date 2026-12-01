@@ -117,7 +117,7 @@ def run_game(dest, wdir, frames):
         scp(dest, [DISC], f"{wdir.replace(chr(92), '/')}/disks/")
     opts = f"--play --headless --no-card1 --no-card2 --no-audio --frames {frames}"
     command = (f"cd /d {wdir} && del /q build\\winrun.hash 2>nul & set SDL_VIDEO_DRIVER=dummy&& set SDL_AUDIO_DRIVER=dummy&& "
-               f"bin\\pc_game.exe {opts} --chd disks/MEGAMAN_LEGENDS.chd --ramhash build/winrun.hash")
+               f"bin\\pc_game.exe {opts} --data-root {wdir} --chd disks/MEGAMAN_LEGENDS.chd --ramhash build/winrun.hash")
     rc, lines = ssh(dest, command)
     print(f"$ ssh {dest} \"{command}\"  (exit {rc})")
     for ln in [ln for ln in lines if ln.startswith("pc_game:")][-3:]:
@@ -141,15 +141,79 @@ def run_game(dest, wdir, frames):
         return 0 if same else 1
 
 
+
+def run_paths(dest, wdir, frames):
+    """winpaths1: relocated portable/default and explicit roots, plus native filesystem controls."""
+    portable = wdir + "\\portable"
+    remote = portable.replace("\\", "/")
+    rc, lines = ssh(dest, f"if not exist {portable}\\disks\\us mkdir {portable}\\disks\\us & "
+                         f"if not exist {portable}\\build mkdir {portable}\\build & "
+                         f"copy /y {wdir}\\bin\\pc_game.exe {portable}\\pc_game.exe >nul")
+    if rc != 0:
+        print("run_remote: portable setup failed:", lines)
+        return 1
+    rc, lines = ssh(dest, f"if exist {portable}\\disks\\us\\MEGAMAN_LEGENDS.chd "
+                         f"for %F in ({portable}\\disks\\us\\MEGAMAN_LEGENDS.chd) do @echo %~zF")
+    if not lines or lines[-1].strip() != str(DISC.stat().st_size):
+        scp(dest, [DISC], remote + "/disks/us/")
+    failed = 0
+    env_clear = "set XDG_CONFIG_HOME=&& set XDG_DATA_HOME=&& "
+    for home in (wdir.replace("\\", "/") + "/home", ""):
+        command = f"cd /d {wdir} && {env_clear}set HOME={home}&& bin\\pc_winpathstest.exe"
+        rc, lines = ssh(dest, command)
+        print(f'$ ssh {dest} "{command}"  (exit {rc})')
+        for ln in lines:
+            print("  " + ln)
+        failed += int(rc != 0 or not any(ln.startswith("pc-winpaths: PASS") for ln in lines))
+    opts = f"--play --headless --no-card1 --no-card2 --no-audio --frames {frames}"
+    scratch = Path.home() / ".cache" / "mml-tmp" / "winpaths1"
+    scratch.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=scratch) as tmp:
+        mine = Path(tmp) / "linux.hash"
+        local = [str(ROOT / "build/pc/pc_game"), *shlex.split(opts), "--chd", str(DISC), "--ramhash", str(mine)]
+        # Linux confines output to ROOT/build: collect its bytes there and remove only our unique file.
+        import uuid
+        local_hash = ROOT / "build" / ("winpaths1-" + uuid.uuid4().hex + ".hash")
+        local[-1] = str(local_hash)
+        try:
+            lp = subprocess.run(local, cwd=ROOT, env=dict(os.environ, SDL_VIDEO_DRIVER="dummy", SDL_AUDIO_DRIVER="dummy"),
+                                stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=1800)
+            print(f"$ {' '.join(shlex.quote(a) for a in local)}  (exit {lp.returncode})")
+            if lp.returncode != 0 or not local_hash.is_file():
+                print(lp.stderr[-1500:])
+                return failed + 1
+            mine.write_bytes(local_hash.read_bytes())
+        finally:
+            local_hash.unlink(missing_ok=True)
+        # The first run has HOME unset and discovers the disc beside its relocated executable.
+        # The second leaves the executable in bin/ and supplies the portable directory explicitly.
+        for label, exe, root_option, home in (
+            ("portable", portable + "\\pc_game.exe", "", ""),
+            ("explicit", wdir + "\\bin\\pc_game.exe", f" --data-root {portable}", wdir.replace("\\", "/") + "/home"),
+        ):
+            command = (f"cd /d {wdir} && {env_clear}set HOME={home}&& set SDL_VIDEO_DRIVER=dummy&& "
+                       f"set SDL_AUDIO_DRIVER=dummy&& {exe} {opts}{root_option} --ramhash build/{label}.hash")
+            rc, lines = ssh(dest, command)
+            print(f'$ ssh {dest} "{command}"  (exit {rc})')
+            for ln in lines:
+                if ln.startswith("pc_game:"):
+                    print("  " + ln)
+            theirs = Path(tmp) / (label + ".hash")
+            same = rc == 0 and fetch(dest, remote + f"/build/{label}.hash", theirs) and mine.read_bytes() == theirs.read_bytes()
+            print(f"run_remote: {label} ramhash vs Linux: {'IDENTICAL' if same else 'FAIL'} (--frames {frames})")
+            failed += int(not same)
+    return failed
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--no-build", action="store_true", help="copy build/win as it is")
     ap.add_argument("--tests", action="store_true", help="run the five test programs (the default)")
+    ap.add_argument("--paths", action="store_true", help="native path controls and two relocated title runs compared with Linux")
     ap.add_argument("--game", action="store_true", help="run pc_game.exe headless and compare its ramhash log with Linux's")
     ap.add_argument("--frames", type=int, default=DEFAULT_FRAMES, help=f"pc_game frames (default {DEFAULT_FRAMES})")
     ap.add_argument("--dir", help=f"the working folder on the PC (default {DEFAULT_DIR}, or dir: in the local config)")
     args = ap.parse_args(argv)
-    if not args.tests and not args.game:
+    if not args.tests and not args.game and not args.paths:
         args.tests = True
     dest, wdir = target(args)
     if not (BUILD / "build.ninja").is_file():
@@ -167,6 +231,8 @@ def main(argv=None):
     failed = run_tests(dest, wdir) if args.tests else 0
     if args.game:
         failed += run_game(dest, wdir, args.frames)
+    if args.paths:
+        failed += run_paths(dest, wdir, args.frames)
     print(f"run_remote: {'all passed' if failed == 0 else f'{failed} failed'}")
     return 0 if failed == 0 else 1
 

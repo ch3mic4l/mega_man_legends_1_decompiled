@@ -36,6 +36,13 @@ static int path_for(const char *variable, const char *fallback, const char *suff
     } else {
         base = getenv("HOME");
         if (!absolute(base)) {
+#ifdef _WIN32
+            char roaming[PC_USER_PATH_MAX];
+            if ((base == NULL || base[0] == 0) && pc_win_appdata(roaming, sizeof(roaming)) == 0) {
+                n = snprintf(out, size, "%s/mml-pc%s", roaming, suffix);
+                return n < 0 || (size_t)n >= size ? -1 : 0;
+            }
+#endif
             return -1;
         }
         n = snprintf(out, size, "%s/%s/mml-pc%s", base, fallback, suffix);
@@ -71,9 +78,16 @@ int pc_user_ensure_parent(const char *file, char *err, size_t size) {
         struct stat st;
         int made;
 
-        if (path[i] != '/') {
+        if (path[i] != '/'
+#ifdef _WIN32
+            && path[i] != '\\'
+#endif
+        ) {
             continue;
         }
+#ifdef _WIN32
+        if (i == 2 && path[1] == ':') continue;
+#endif
         path[i] = 0;
 #ifdef _WIN32
         made = _mkdir(path);

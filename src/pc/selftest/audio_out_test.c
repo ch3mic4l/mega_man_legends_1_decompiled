@@ -395,18 +395,20 @@ static void test_path_rule(void) {
     CHECK(!resolves("x.wav"));
     CHECK(!resolves("/tmp/x.wav"));
     CHECK(!resolves(TEST_DIR "/"));
-#ifdef _WIN32   /* no symbolic links in the Windows build yet (src/pc/win/posix_compat.h; docs/pc-windows.md, M11) */
-    (void)abs_link;
-    (void)w;
-    printf("pc_selftest: the WAV path rule's symbolic-link case is skipped on Windows\n");
-#else
     snprintf(abs_link, sizeof(abs_link), "%s/%s/out", PC_REPO_ROOT, TEST_DIR);
     unlink(abs_link);
+#ifdef _WIN32
+    CHECK(pc_win_junction(PC_REPO_ROOT, abs_link) == 0);
+#else
     CHECK(symlink("/tmp", abs_link) == 0);
+#endif
     CHECK(!resolves(TEST_DIR "/out/x.wav"));
     w = pc_wav_open(PC_REPO_ROOT, TEST_DIR "/out/x.wav", NULL, 0);
     CHECK(w == NULL);
     pc_wav_close(w);
+#ifdef _WIN32
+    CHECK(pc_win_remove_junction(abs_link) == 0);
+#else
     unlink(abs_link);
 #endif
 }

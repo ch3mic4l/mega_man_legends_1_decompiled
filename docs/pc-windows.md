@@ -62,19 +62,19 @@ Not tried: a window, real audio output, a pad, memory cards (refused with a mess
 | 5 | `__start_`/`__stop_` section bounds (missing-function attribution) | placeholders; the attribution check compares nothing on Windows | a linker-script symbol pair or a registry table |
 | 6 | `execinfo.h` backtrace | a stub returning no frames | `CaptureStackBackTrace` + `SymFromAddr` |
 | 7 | `fork` (abort, guard-page, WAV signal-end test cases) | those cases are skipped on Windows with a printed line | a child-process mode: the test re-runs itself with `CreateProcess` and an argument naming the case |
-| 8 | symbolic links, `lstat`, `O_NOFOLLOW` (output path rules) | links are refused (EPERM), `lstat` is `stat`; the WAV path rule's symlink case is skipped | refuse reparse points (`GetFileAttributes` + `FILE_ATTRIBUTE_REPARSE_POINT`, `GetFinalPathNameByHandle`) |
+| 8 | symbolic links, `lstat`, `O_NOFOLLOW` (output path rules) | output paths refuse reparse components with `GetFileAttributesW`; checked opens use `FILE_FLAG_OPEN_REPARSE_POINT` and compare `GetFinalPathNameByHandleW`; the WAV junction case runs | implemented for output confinement (winpaths1); link creation by the POSIX shim remains unsupported |
 | 9 | files are binary | `O_NOFOLLOW`/`O_CLOEXEC` carry `_O_BINARY` (every runtime `open` names one), `binmode.o` for stdio | none |
-| 10 | `stat` reflects writes at once; `st_dev`/`st_ino` identify a file; `rename` replaces | `pc_win_stat`/`pc_win_fstat` read size and identity through a handle (volume serial, file index folded to 16 bits); `rename` is `MoveFileEx(REPLACE_EXISTING)` | compare the full 64-bit file index through a platform call instead of `st_ino` |
+| 10 | `stat` reflects writes at once; file identity; replacement rename | size via handle; output identity uses full volume serial + 64-bit index from `GetFileInformationByHandle`, including the RAM writer's temporary before publication; rename uses `MoveFileEx(REPLACE_EXISTING)` | implemented for output identity (winpaths1); CRT `st_ino` remains folded metadata, never the output identity |
 | 11 | C11 `fopen` mode `"x"` (player config) | `pc_win_fopen` maps it to `O_CREAT\|O_EXCL` | none |
-| 12 | `pwrite`, `getline`, `setenv`, `mkdir(path, mode)`, `fsync`, `fchmod`, `realpath`, `NAME_MAX`, `geteuid` | stand-ins in `src/pc/win/posix_compat.{h,c}` | `pwrite` as `WriteFile` with an OVERLAPPED offset (thread-safe) |
+| 12 | `pwrite`, `getline`, `setenv`, `mkdir(path, mode)`, `fsync`, `fchmod`, `realpath`, `NAME_MAX`, `geteuid` | `pwrite` reopens a separate asynchronous handle and uses `WriteFile` + `OVERLAPPED` offsets; `realpath` preserves the drive and refuses reparse components; other shims as before | offset and cursor controls run natively (winpaths1); modes/ownership retain the spike limitations |
 | 13 | `/proc/self/maps` (threadtest's leak check) | `pc_win_mapped_bytes`: a VirtualQuery walk | none |
 | 14 | glibc printf (`%zu`, `%p` with `0x`) | `-D__USE_MINGW_ANSI_STDIO=1`; `ps1_from_host` prints `%#llx` | `-Wno-format` hides format checks on Windows only: keep the Linux build's checks as the gate |
 | 15 | Psy-Q names clash with Win32 (`EnterCriticalSection`, `ExitCriticalSection`; `OpenEvent` in a TU that includes `windows.h`) | `-D` renames on Windows; no Psy-Q-facing TU includes `windows.h` | keep the rule; a lint for `windows.h` outside `src/pc/win` |
 | 16 | the medium code model's `.refptr` stubs break the overlay merge | `-mcmodel=small` | none |
 | 17 | memory card host (flock, signals) | `card_host_win.c` refuses card files (`--no-card1`) | port to `LockFileEx`; the atomic-replace rules of docs/pc-card.md map to `ReplaceFile` |
 | 18 | the Jev link (FIFOs, `poll`) | `jev_link_win.c` refuses `--jev-live` | named pipes, or leave Linux-only (a developer tool) |
-| 19 | player paths from `HOME`/XDG | works (Windows sets `HOME` for OpenSSH; the config went to `%USERPROFILE%/.config/mml-pc`) | `%APPDATA%\mml-pc` via `SHGetKnownFolderPath`, when `HOME` is unset |
-| 20 | `PC_REPO_ROOT` is a compile-time absolute Linux path | `--repo-root /mml` at configure time; `realpath` returns drive-less `/`-rooted paths on the current drive | find the data root at run time (beside the `.exe`, or the launcher's choice) |
+| 19 | player paths from `HOME`/XDG | absolute XDG then HOME as before; with HOME absent, `SHGetKnownFolderPath(FOLDERID_RoamingAppData)` supplies `mml-pc/config.ini` and the data directory | native HOME-set and HOME-cleared runs recorded below (winpaths1) |
+| 20 | `PC_REPO_ROOT` is a compile-time absolute Linux path | Windows game data root is the executable directory, overridden by `--data-root DIR`; bundled `disks/us` takes priority over the saved disc default; Linux keeps `PC_REPO_ROOT` | native relocated and explicit-root title hashes compared with Linux (winpaths1) |
 | 21 | the generators `gen_syms.py` and `closure.py` read ELF | the Windows build reuses the Linux build's outputs | read `nm` output so a Windows-only tree configures alone |
 | 22 | `pc_functest`: objcopy `--weaken-symbol`, `--add-symbol` aliases, `ld --wrap` | not built | COFF weak externals need a default definition: build each double as a separate object instead of weakening, or keep functest Linux-only (it tests C, not the platform) |
 | 23 | the ImGui launcher (`-DPC_GAME_LAUNCHER`) | `pc_game.exe` built without it (`--launcher`/`--no-launcher` unknown) | cross-build ImGui (C++, the same CMake route as SDL3) |
@@ -107,9 +107,56 @@ Not tried: a window, real audio output, a pad, memory cards (refused with a mess
 | 2 | Run `pc_game.exe` windowed on the PC: SDL video, WASAPI audio, a pad; the user's first look (dependency 24) | S (half a day + user check) |
 | 3 | The ImGui launcher in the Windows build (dependency 23) | S |
 | 4 | Memory cards on Windows: `card_host` with `LockFileEx`/`ReplaceFile` and the cardtest program (dependency 17) | M |
-| 5 | Data root and player paths: find the disc and the data beside the `.exe`, `%APPDATA%` for the config (dependencies 19, 20) | S |
-| 6 | Symlink/reparse-point refusal and full file identity for the output path rules (dependencies 8, 10) | S |
+| 5 | Data root and player paths (dependencies 19, 20): implemented by winpaths1; native portable and explicit roots, HOME and AppData checked below | S |
+| 6 | Output reparse refusal, full file identity, and offset writes (dependencies 8, 10, 12): implemented by winpaths1; WAV junction and synthetic native controls below | S |
 | 7 | Child-process test mode for the fork cases (dependency 7) and the remaining test programs (gputest, cardtest, xatest, ...) on Windows | M |
 | 8 | Release replay on Windows: `release_check` milestones through `run_remote.py`, comparing ramhash logs with Linux's | M |
 | 9 | `pc_functest` on Windows, or a recorded decision to keep it Linux-only (dependency 22) | M (or a ruling) |
 | 10 | Packaging: a zip with `pc_game.exe`, licences and a first-run notice; backtraces (dependency 6) | S |
+
+## Runtime paths and output checks (m7-winpaths1 r1)
+
+The Windows game finds `disks/us/MML.cue` or `disks/us/MEGAMAN_LEGENDS.chd` beside its executable. `--data-root DIR` overrides that
+root before input and output options are resolved; output files still belong under its existing `build/` directory. Explicit `--cue` or
+`--chd` keeps priority. Linux's compile-time root and HOME/XDG defaults are unchanged. Absolute XDG paths still take priority on Windows;
+with no HOME, config and player data use the roaming AppData `mml-pc` directory. The root and config name are printed at startup.
+
+Native verification on 2026-12-01 (task folder moved from the initial drive-root folder to `C:\MML1\mml-winpaths1`, per the user):
+
+```sh
+.venv/bin/python tools/pc/win/configure_win.py --repo-root /MML1/mml-winpaths1
+ninja -f build/win/build.ninja -j8
+.venv/bin/python tools/pc/win/run_remote.py --no-build --tests --paths --dir 'C:\MML1\mml-winpaths1'
+```
+
+`--paths` runs only synthetic filesystem controls and two headless title runs using the user's read-only disc copy. It copies the game to
+`C:\MML1\mml-winpaths1\portable\pc_game.exe`, puts the disc in that folder's `disks/us`, and runs from the parent working directory
+without `--chd`, `--cue` or `--data-root`. A second run uses the `bin/` executable with `--data-root C:\MML1\mml-winpaths1\portable`.
+The second folder differs from the configured `/MML1/mml-winpaths1` path; neither game run uses the configured root.
+Both use `--play --headless --no-card1 --no-card2 --no-audio --frames 3000 --ramhash build/NAME.hash` and compare the entire hash log
+with a Linux run using the same flags and explicit local CHD. The ramhash stop rule ends these title runs before the frame limit.
+
+```text
+pc-selftest: PASS (1099 checks; SDL 3.4.16, arena 2097408 bytes)
+pc-winpaths: PASS (568 checks; concurrent pwrite, cursor, identity, replacement, junction)
+```
+
+The WAV path-rule junction is exercised with `mklink /J`, requiring no admin permission. The runner clears both XDG variables:
+HOME set to `C:/MML1/mml-winpaths1/home` gives `.config/mml-pc/config.ini` and `.local/share/mml-pc` below it; HOME cleared gives
+`C:/Users/chris/AppData/Roaming/mml-pc/config.ini` and `C:/Users/chris/AppData/Roaming/mml-pc` on the test account.
+
+```text
+run_remote: portable ramhash vs Linux: IDENTICAL (--frames 3000)
+run_remote: explicit ramhash vs Linux: IDENTICAL (--frames 3000)
+run_remote: all passed
+```
+
+`pc_winpathstest.exe` checks the full volume/index pair against an independently queried handle, detects replacement by another file,
+refuses junction traversal for directories, existing outputs and temporary creation, and compares case aliases as the same output.
+Eight threads each issue 128 writes at their own offsets through one descriptor; every output byte and the unchanged shared cursor are
+checked. `pwrite` uses a separate `ReOpenFile` handle with `FILE_FLAG_OVERLAPPED`, since an OVERLAPPED passed to a synchronous handle
+would still move its cursor ([Microsoft ReOpenFile documentation](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-reopenfile)).
+
+Paths retain the existing narrow CRT interface: names must fit `PATH_MAX` and be representable in the process ANSI code page. UNC,
+device and alternate-stream output paths are refused. This is a fail-closed output policy, not a general Windows POSIX emulation;
+CRT mode bits and the remaining fork/locking/card limitations in the dependency table are unchanged.

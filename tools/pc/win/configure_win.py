@@ -66,7 +66,7 @@ def win_sources(root):
     src = dict(zip(names, cp.pc_sources(root)))
     win = sorted(p.relative_to(root).as_posix() for p in (root / WIN_DIR).glob("*.c"))
     replacing = set(WIN_REPLACED.values())
-    src["runtime"] = [r for r in src["runtime"] if r not in WIN_REPLACED] + [w for w in win if w not in replacing] + \
+    src["runtime"] = [r for r in src["runtime"] if r not in WIN_REPLACED] + [w for w in win if w not in replacing and not w.endswith("_test_win.c")] + \
         [w for r, w in WIN_REPLACED.items() if r in src["runtime"]]
     src["pcgame"] = [r if r not in WIN_REPLACED else WIN_REPLACED[r] for r in src["pcgame"]]
     return src
@@ -106,7 +106,7 @@ def generate(root, b, mingw, linux_build, flags_of, elf, out, repo_root=DEFAULT_
     binmode = f"$$({tc}gcc -print-file-name=binmode.o)"
     base = f"{tc}gcc {' '.join(LINK_FLAGS)} {binmode}"
     n.rule("link", command=f"{base} -Wl,--gc-sections -o $out $objs -Wl,--start-group $libs -Wl,--end-group $chdr $syms "
-                           f"-T {cp.ARENA_LD} $sdl -lm -mconsole", description="LINK $out")
+                           f"-T {cp.ARENA_LD} $sdl -lm -mconsole -lshell32 -lole32 -luuid", description="LINK $out")
     n.newline()
 
     def edge(o, rule, inputs, **kw):
@@ -159,6 +159,11 @@ def generate(root, b, mingw, linux_build, flags_of, elf, out, repo_root=DEFAULT_
         program(name, objects(src[key], lambda rel: rt_flags), [libpcrt], with_syms=False)
     pcg_objs = objects(src["pcgame"], lambda rel: rt_flags + [root_define, sdl_inc], order_only=sdl_stamp[1])
     program(cp.PCGAME_NAME, pcg_objs, [libpcsdl, libpcrt, libgame, libpcovl, libpcstubs], with_sdl=True)
+    # winpaths1: native filesystem controls (synthetic files only).
+    path_objs = objects(["src/pc/win/paths_test_win.c"], lambda rel: rt_flags) + [f"{b}/obj/src/pc/game/user_paths.o"]
+    n.rule("link_winpaths", command=f"{base} -Wl,--gc-sections -o $out $in -lshell32 -lole32 -luuid",
+           description="LINK $out")
+    progs.append(edge(f"{b}/pc_winpathstest.exe", "link_winpaths", [*path_objs, libpcrt]))
     n.build("all", "phony", progs)
     n.default("all")
     return progs
