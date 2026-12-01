@@ -3657,11 +3657,62 @@ def promotion_forms(old, new, include_dir, only=None):
     return out
 
 
-def lint_source(old, new, include_dir=None, only=None):
+def inherited_device_hits(old_src, fn, hits):
+    """D20-D22 sites already present in a matching-build predecessor.
+
+    Match complete statements and diagnostic content, with a consistent identifier
+    map only when the entire definition is a rename. Counters keep additional
+    copies of an inherited statement visible. New promotions have no predecessor.
+    """
+    if not any(h[2] in {"D20", "D21", "D22"} for h in hits):
+        return hits
+    pred = fakematch.predecessor(fn.name, fn.src.text, old_src.text)
+    if pred is None or pred[0] not in old_src.funcs:
+        return hits
+    before = Fn(old_src, pred[0], old_src.comment_lines())
+    renames = fakematch.rename_map(
+        fakematch.pick_definition(fakematch.definitions(old_src.text), before.name)[0],
+        fakematch.pick_definition(fakematch.definitions(fn.src.text), fn.name)[0],
+        renamable=lambda a, b: True) or {}
+    old_ids = {t for kind, t, _ in fakematch.tokens(old_src.text) if kind == "id"}
+    new_ids = {t for kind, t, _ in fakematch.tokens(fn.src.text) if kind == "id"}
+    # Switching to another existing object/member is not a rename. Require the
+    # old spelling to disappear and the new spelling to be new to the file.
+    if any(a in new_ids or b in old_ids for a, b in renames.items()):
+        renames = {}
+
+    def key(f, hit, mapping):
+        line, _, rid, msg = hit
+        # A diagnostic stores a line, not a column. Include all statements on
+        # that line conservatively, including the rest of a multiline statement.
+        site = " ".join(f.src.code[s:e] for s, e, text in f.stmts
+                        if f.src.line(s + len(text) - len(text.lstrip())) <= line <= f.src.line(e - 1))
+        if not site:
+            return None
+        replace = lambda text: tuple(mapping.get(t, t) for t in fakematch.pp_tokens(text))
+        return rid, replace(msg), replace(site)
+
+    prior = []
+    for rule in (rule_d20, rule_d21, rule_d22):
+        rule(before, prior)
+    counts = collections.Counter(key(before, h, renames) for h in prior)
+    out = []
+    for h in hits:
+        k = key(fn, h, {}) if h[2] in {"D20", "D21", "D22"} else None
+        if k is not None and counts[k]:
+            counts[k] -= 1
+        else:
+            out.append(h)
+    return out
+
+
+def lint_source(old, new, include_dir=None, only=None, *, range_mode=False):
     """[(line, func, rule id, message)] of the functions of `new` that are MATCHING and new or changed against `old` (None: every function counts as new)."""
     src = Src(new)
     src.include_dir = include_dir
     old_src = Src(old) if old else None
+    if old_src:
+        old_src.include_dir = include_dir
     cbl = src.comment_lines()
     out, checked = promotion_forms(old, new, include_dir or DEFAULT_INCLUDE, only), []
     by_func = {name: (ln, classes) for ln, name, classes, _ in fakematch.markers(new) if name}
@@ -3677,6 +3728,8 @@ def lint_source(old, new, include_dir=None, only=None):
         hits = []
         for rule in FUNC_RULES:
             rule(fn, hits)
+        if range_mode and old_src is not None:
+            hits = inherited_device_hits(old_src, fn, hits)
         if name in by_func:
             # FAKEMATCH (user 2026-11-16): the marker's classes accept their own devices; an excluded (UB) class or an
             # unknown one is a finding, and every other device stays flagged.
@@ -3793,7 +3846,7 @@ def lint_range(args):
                 old = git_out("show", f"{base}:{p}")
             except RuntimeError:
                 old = ""
-            for h in lint_source(old or None, new, os.path.join(tmp, "include")):
+            for h in lint_source(old or None, new, os.path.join(tmp, "include"), range_mode=True):
                 if not report(p, h, new, accepted, baseline, head_sha):
                     total += 1
         print(f"devicelint --range: {total} finding(s){lint_accepted.skipped_note(baseline.skipped)}", file=sys.stderr)

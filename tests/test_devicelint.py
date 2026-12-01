@@ -2571,3 +2571,50 @@ def test_retro_promotions_changes_and_inherited_controls(body, header, rid):
     assert rid not in rules(text, text)
     assert rid not in rules(functional)
     assert rid in rules(text.rsplit('}', 1)[0] + 'consume(1); }\n', text)
+
+
+@pytest.mark.parametrize('body,header,rid', [
+    ('s32 wide = read_value(); s16 latch; latch = wide; consume(wide); consume(latch);', 'void f(void)', 'D20'),
+    ('consume(PS1_P(u32, PS1_A(table) + index * sizeof(u32)));', 'void f(u32 index)', 'D21'),
+    ('consume(*(u32 *)((u8 *)table + off));', 'void f(u32 off)', 'D22'),
+])
+def test_range_inherited_devices_survive_renames_but_new_sites_fail(repo, body, header, rid):
+    text = 'extern u32 table[8];\n' + fn(body, header)
+    base = commit(repo, 'src/main/a.c', text, 'inherited matching body')
+    renamed = text.replace('table', 'renamed_table').replace('void f(', 'void renamed_f(')
+    tip = commit(repo, 'src/main/a.c', renamed, '[sym] rename inherited body')
+    code, out, err = run('--range', base, tip, cwd=repo)
+    assert code == 0, out + err
+    # Tree census continues to show the inherited site.
+    assert rid in rules(renamed)
+    commented = commit(repo, 'src/main/a.c', renamed.replace('consume(', '/* read */ consume('), 'comments')
+    code, out, err = run('--range', base, commented, cwd=repo)
+    assert code == 0, out + err
+    # An unrelated statement does not make the old flagged statement new.
+    unrelated = commit(repo, 'src/main/a.c', text.replace('\n}', '\n consume(1);\n}'), 'other edit')
+    code, out, err = run('--range', base, unrelated, cwd=repo)
+    assert code == 0, out + err
+    # Promotion of the same body, including a renamed function, is checked whole.
+    functional = commit(repo, 'src/main/a.c', '#ifdef NON_MATCHING\n' + text +
+                        '#else\nINCLUDE_ASM("x", f);\n#endif\n', 'functional')
+    promoted = commit(repo, 'src/main/a.c', renamed, 'promote')
+    code, out, err = run('--range', functional, promoted, cwd=repo)
+    assert code == 1 and '[' + rid + ' ' in out, out + err
+
+
+def test_range_changed_or_duplicated_byte_offset_read_fails(repo):
+    text = 'extern u32 table[8];\n' + fn('consume(*(u32 *)((u8 *)table + 4));', 'void f(void)')
+    base = commit(repo, 'src/main/a.c', text, 'inherited')
+    changed = commit(repo, 'src/main/a.c', text.replace('+ 4', '+ 8'), 'new offset')
+    assert run('--range', base, changed, cwd=repo)[0] == 1
+    duplicated = commit(repo, 'src/main/a.c', text.replace('\n}', '\n consume(*(u32 *)((u8 *)table + 4));\n}'), 'extra read')
+    code, out, err = run('--range', base, duplicated, cwd=repo)
+    assert code == 1 and out.count('[D22 ') == 1, out + err
+
+
+def test_range_switch_to_existing_typed_object_is_not_a_rename(repo):
+    text = 'extern u32 table[8], other[8];\n' + fn('consume(*(u32 *)((u8 *)table + 4));', 'void f(void)')
+    base = commit(repo, 'src/main/a.c', text, 'inherited')
+    tip = commit(repo, 'src/main/a.c', text.replace('(u8 *)table', '(u8 *)other'), 'different object')
+    code, out, err = run('--range', base, tip, cwd=repo)
+    assert code == 1 and '[D22 ' in out, out + err

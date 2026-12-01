@@ -2392,13 +2392,14 @@ def marker_body_edits(before, after):
 def marker_body_history(base, head):
     """Only commits in this range; inherited marker/body edits do not become new findings.
 
-    Include merge-parent edges too: a merge can introduce an edit of an existing
-    marked body. Identical findings across parents are printed once.
+    Follow the lane's first-parent history. A merge contributes only edits of
+    both marker and body relative to every parent, never an imported side event.
     """
-    for commit in git_lines("rev-list", "--reverse", f"{base}..{head}"):
+    for commit in git_lines("rev-list", "--first-parent", "--reverse", f"{base}..{head}"):
         parents = git_lines("rev-parse", f"{commit}^@")
-        seen = set()
+        edges = []
         for parent in parents:
+            changed = set()
             for path in git_lines("diff", "--name-only", "--diff-filter=M", parent, commit, "--", *SOURCE_DIRS):
                 if not path.endswith(".c"):
                     continue
@@ -2406,9 +2407,10 @@ def marker_body_history(base, head):
                 if "FAKEMATCH" not in before or "FAKEMATCH" not in after:
                     continue
                 for name in marker_body_edits(before, after):
-                    if (path, name) not in seen:
-                        seen.add((path, name))
-                        yield f"{path}: {name}: FAKEMATCH marker and body edited together after promotion in {commit[:12]}"
+                    changed.add((path, name))
+            edges.append(changed)
+        for path, name in sorted(set.intersection(*edges) if edges else set()):
+            yield f"{path}: {name}: FAKEMATCH marker and body edited together after promotion in {commit[:12]}"
 
 
 def main(argv=None):

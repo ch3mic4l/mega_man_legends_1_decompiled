@@ -2029,3 +2029,35 @@ def test_retro_marker_body_history_survives_restoration_and_is_range_scoped(tmp_
     _commit(tmp_path, 'unrelated')
     r = _check(tmp_path, '--range', base)
     assert r.returncode == 0 and 'marker and body edited together' not in r.stdout, r.stdout + r.stderr
+
+
+@pytest.mark.parametrize('resolution', [False, True])
+def test_marker_body_history_distinguishes_imported_events_from_merge_resolution(tmp_path, monkeypatch, resolution):
+    before = EDITED_MARK + FUNC_A
+    r = _promote(tmp_path, WRAP.format(body=FUNC_A, name='func_A'), before)
+    assert r.returncode == 0, r.stdout + r.stderr
+    base = git(tmp_path, 'rev-parse', 'HEAD').stdout.strip()
+    git(tmp_path, 'checkout', '-qb', 'side')
+    src = tmp_path / 'src/ovl/st05/text.c'
+    src.write_text(before.replace('pointer', 'side pointer').replace('u8 sel', 'u32 sel'))
+    _commit(tmp_path, 'side marker and body event')
+    side = git(tmp_path, 'rev-parse', 'HEAD').stdout.strip()
+    git(tmp_path, 'checkout', '-q', '-b', 'lane', base)
+    (tmp_path / 'note').write_text('lane edit')
+    _commit(tmp_path, 'lane edit')
+    lane = git(tmp_path, 'rev-parse', 'HEAD').stdout.strip()
+    git(tmp_path, 'merge', '--no-ff', '--no-commit', 'side')
+    if resolution:
+        src.write_text(before.replace('pointer', 'resolution pointer').replace('u8 sel', 's32 sel'))
+    _commit(tmp_path, 'merge side')
+    merge = git(tmp_path, 'rev-parse', 'HEAD').stdout.strip()
+    monkeypatch.chdir(tmp_path)
+    # Directly exercise the event detector; separate lineage checks can still
+    # reject an inherited body edit, but it is not an event of this lane.
+    findings = list(fakematch.marker_body_history(lane, merge))
+    if resolution:
+        assert len(findings) == 1 and merge[:12] in findings[0]
+    else:
+        assert findings == []
+    # The side branch's own range still owns its event.
+    assert len(list(fakematch.marker_body_history(base, side))) == 1

@@ -6,6 +6,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
+| lane4 | m7-retrotool15fix1 r1 (mml-m7-retrotool15fix1-r1): `tools/devicelint.py`, `tools/fakematch.py`, `tests/test_devicelint.py`, `tests/test_fakematch.py`, `docs/commands.md` (device and history rows), `docs/claims.md` (own row) | released: inherited device sites and merge history fixed with regressions; no game C change; farm check waived by brief |
 | lane4 | m7-retrotool15 r1 (mml-m7-retrotool15-r1): `docs/claims.md` (own row), `tools/devicelint.py`, `tools/fakematch.py`, `tests/test_devicelint.py`, `tests/test_fakematch.py`, `docs/commands.md` (device and history rows only) | released: device, history and regression checks complete; farm test: lane tip (orchestrator) |
 | lane4 | m7-opuspass4fix1 r1 (mml-m7-opuspass4fix1-r1): `docs/claims.md` (own row), `docs/hard/hard-m7-opuspass4.md`, `docs/hard/hard-m7-opuspass4-variants.md`, `src/ovl/st00/text_8010A9C8.c` (Stg_step_sprite_sequences, Stg_step_sprite_sequences_alt), `src/ovl/st02/text.c` (Stg_step_sequences_cd), `src/ovl/st03/text.c` (St03_step_area_2_scene_select) | released: missing-time retries and timing correction complete; no promotion; farm test: lane tip (orchestrator) |
 | lane4 | m7-opuspass4 r1 pre-review repair (mml-m7-opuspass4-r1): `docs/claims.md` (own row), `docs/hard/hard-m7-opuspass4-variants.md` | released: H3 sections and H4 source context restored; farm test: lane tip (orchestrator) |
