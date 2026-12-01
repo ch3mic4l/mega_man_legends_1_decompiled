@@ -176,21 +176,21 @@ void Stg_interactive_object_setup(StgRec *obj) {
     StgPos turned;
     s32 descriptor_value;
 
-    obj->f54 = 0;
-    obj->f58 = 0;
+    obj->rot_x = 0;
+    obj->rot_z = 0;
     obj->f64 = 0x40;
     obj->f00 |= 6;
     func_8002F9C4((u8 *)obj, 0);
-    obj->f158 = 0x02000200;
+    obj->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
     obj->pos.y = func_80048E6C((u8 *)obj);
     obj->f20 = (u32)(s32)obj->pos.y << 16;
     obj->f78 = PS1_A(D_801155EC);
     obj->f10 = PS1_A(D_801155E0);
-    obj->f44 = 0xA;
-    obj->f46 = 0;
-    obj->f48 = 0;
+    obj->vel_x = 0xA;
+    obj->vel_y = 0;
+    obj->vel_z = 0;
     obj->f74 = 0;
     obj->f308 = 0;
     *sum = obj->pos;
@@ -201,7 +201,7 @@ void Stg_interactive_object_setup(StgRec *obj) {
     STG_SET_HALF_PAIR(obj->f30C, obj->f30E, 0, 0x888);
     obj->f30A = 0;
     Chase_init((u8 *)obj + 0x328, 0, -0x60); /* PS1-layout: the group at +0x328 */
-    Stg_turn_offset_by_heading(&turned, obj->f56, box->f0, box->f2, obj->f31C);
+    Stg_turn_offset_by_heading(&turned, obj->rot_y, box->f0, box->f2, obj->f31C);
     *sum = turned;
     sum->x += obj->pos.x;
     sum->y += obj->pos.y;

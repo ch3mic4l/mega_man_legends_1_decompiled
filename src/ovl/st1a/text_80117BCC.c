@@ -63,7 +63,7 @@ void MainGate_step_kind_13_scene_02_anims_12_13(StgRec *record, StgRec *owner) {
         func_80032488(record);
         break;
     case 2:
-        record->f56 = 0;
+        record->rot_y = 0;
         func_800322A8((u8 *)record, 0x13, 0);
         record->f09++;
         break;
@@ -305,12 +305,12 @@ void MainGate_step_kind_13_sub_1_actor(ObjHdr *header) {
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    obj->fAD = obj->fAC;
+    obj->prev_anim_id = obj->anim_id;
     cursor_block = (StgAnimCursorBlock *)obj->f4E0;
     PS1_FN(StgFnArgs, St1a_scene_synced_actor_states[obj->f08])(obj, D_800C4C48, cursor_block);
     St1a_step_model_row_script_pair_rows_0D_0F(obj, cursor_block);
-    anim_id = obj->fAC;
-    if (anim_id != obj->fAD) {
+    anim_id = obj->anim_id;
+    if (anim_id != obj->prev_anim_id) {
         func_800322A8((u8 *)obj, (s32)anim_id, (s32)cursor_block->f02);
     } else {
         func_80032488(obj);
@@ -328,22 +328,22 @@ void MainGate_step_kind_13_sub_1_actor(ObjHdr *header) {
 void Stg_scene_synced_actor_init(StgRec *rec, void *scene, void *block) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
-    rec->f158 = 0x02000200;
+    rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     rec->f78 = 0;
-    rec->fAD = 0xFF;
+    rec->prev_anim_id = 0xFF;
     ((StgAnimCursorBlock *)block)->f00 = 0;
     ((StgAnimCursorBlock *)block)->f02 = 0;
     Stg_start_first_script_cursor_f(rec, block, 0);
     Stg_start_second_script_cursor_f(rec, block, 0);
     if (rec->f03 == 0) {
         rec->f15E = 0x421;
-        rec->fAC = 1;
+        rec->anim_id = 1;
         ((StgAnimCursorBlock *)block)->f12 = 0;
         rec->f08 = 1;
     } else {
         rec->f15E = 0x4210;
-        rec->fAC = 0;
+        rec->anim_id = 0;
         ((StgAnimCursorBlock *)block)->f12 = 1;
         rec->f08 = 2;
     }
@@ -369,13 +369,13 @@ void Stg_step_scene_synced_actor(StgRec *record, void *scene_data, void *sub_dat
 
     switch (record->f09) {
     case 0:
-        record->fAD = 0xFF;
+        record->prev_anim_id = 0xFF;
         if (scene->f09 == 6 && scene->f10 == 0x3C) {
             record->f09 += 1;
         }
         break;
     case 1:
-        record->fAD = 0xFF;
+        record->prev_anim_id = 0xFF;
         sub->f00 += 1;
         shade_step = ((s16)sub->f00 >> 3) + 1;
         shade = shade_step * 0x421;
@@ -386,7 +386,7 @@ void Stg_step_scene_synced_actor(StgRec *record, void *scene_data, void *sub_dat
         }
         break;
     case 2:
-        record->fAD = 0xFF;
+        record->prev_anim_id = 0xFF;
         if (scene->f09 == 8) {
             if (scene->f10 == 0x1E) {
                 Stg_start_first_script_cursor_f(record, (StgInitA *)sub, 8);
@@ -401,7 +401,7 @@ void Stg_step_scene_synced_actor(StgRec *record, void *scene_data, void *sub_dat
         break;
     case 3:
         if (scene->f09 == 0xB && scene->f10 == 0x1E) {
-            record->fAC = 2;
+            record->anim_id = 2;
             sub->f02 = 0;
             record->f09 += 1;
         }
@@ -414,14 +414,14 @@ void Stg_step_scene_synced_actor(StgRec *record, void *scene_data, void *sub_dat
             ((StgMove *)record)->fix.z = (u32)moved_z << 16;
         }
         if (record->fA7 == -1) {
-            record->fAC = 3;
+            record->anim_id = 3;
             sub->f02 = 0;
             record->f09 += 1;
         }
         break;
     case 5:
         if (scene->f09 == 0xD && scene->f10 == 1) {
-            record->fAC = 4;
+            record->anim_id = 4;
             sub->f02 = 0;
             record->f09 += 1;
         }
@@ -492,7 +492,7 @@ void Stg_step_scene_synced_actor(StgRec *record, void *scene_data, void *sub_dat
                 Stg_start_second_script_cursor_f(record, (StgInitB *)sub, 6);
                 break;
             case 0x12C:
-                record->fAC = 5;
+                record->anim_id = 5;
                 sub->f02 = 0;
                 record->f09 += 1;
                 break;
@@ -508,10 +508,10 @@ void Stg_step_scene_synced_actor(StgRec *record, void *scene_data, void *sub_dat
                 Stg_start_second_script_cursor_f(record, (StgInitB *)sub, 7);
             }
         } else if (scene->f09 == 0x12 && scene->f10 == 1) {
-            record->f56 = 0x100;
+            record->rot_y = 0x100;
             Stg_start_first_script_cursor_f(record, (StgInitA *)sub, 4);
             Stg_start_second_script_cursor_f(record, (StgInitB *)sub, 4);
-            record->fAC = 4;
+            record->anim_id = 4;
             sub->f02 = 0;
             record->f09 += 1;
         }
@@ -523,7 +523,7 @@ void Stg_step_scene_synced_actor(StgRec *record, void *scene_data, void *sub_dat
                 Stg_start_second_script_cursor_f(record, (StgInitB *)sub, 0xD);
                 break;
             case 0x78:
-                record->fAC = 6;
+                record->anim_id = 6;
                 sub->f02 = 0;
                 break;
             case 0xDC:
@@ -559,7 +559,7 @@ void Stg_step_scene_synced_actor(StgRec *record, void *scene_data, void *sub_dat
                 break;
             case 0x1A9:
                 Stg_start_first_script_cursor_f(record, (StgInitA *)sub, 7);
-                record->fAC = 7;
+                record->anim_id = 7;
                 sub->f02 = 0;
                 break;
             case 0x217:
@@ -571,8 +571,8 @@ void Stg_step_scene_synced_actor(StgRec *record, void *scene_data, void *sub_dat
                 break;
             }
         } else if (scene->f09 == 0x15 && scene->f10 == 1) {
-            record->f56 = 0x400;
-            record->fAC = 4;
+            record->rot_y = 0x400;
+            record->anim_id = 4;
             sub->f02 = 0;
             Stg_start_first_script_cursor_f(record, (StgInitA *)sub, 4);
             Stg_start_second_script_cursor_f(record, (StgInitB *)sub, 8);
@@ -595,8 +595,8 @@ void Stg_step_scene_synced_actor(StgRec *record, void *scene_data, void *sub_dat
                 break;
             }
         } else if (scene->f09 == 0x17 && scene->f10 == 1) {
-            record->f56 = 0;
-            record->fAC = 8;
+            record->rot_y = 0;
+            record->anim_id = 8;
             sub->f02 = 0;
             Stg_start_first_script_cursor_f(record, (StgInitA *)sub, 1);
             Stg_start_second_script_cursor_f(record, (StgInitB *)sub, 1);
@@ -604,20 +604,20 @@ void Stg_step_scene_synced_actor(StgRec *record, void *scene_data, void *sub_dat
         }
         break;
     case 12:
-        record->fAD = 0xFF;
+        record->prev_anim_id = 0xFF;
         if (scene->f09 == 0x18 && scene->f10 == 0xA) {
             record->f09 += 1;
         }
         break;
     case 13:
         if (scene->f09 == 0x19 && scene->f10 == 1) {
-            record->fAC = 9;
+            record->anim_id = 9;
             sub->f02 = 0;
             record->f09 += 1;
         }
         break;
     case 14:
-        record->fAD = 0xFF;
+        record->prev_anim_id = 0xFF;
         if (scene->f09 == 0x1E) {
             switch (scene->f10) {
             case 0x1E:
@@ -647,20 +647,20 @@ void Stg_step_scene_synced_actor(StgRec *record, void *scene_data, void *sub_dat
             Stg_start_second_script_cursor_f(record, (StgInitB *)sub, 1);
         }
         if (record->fA4 == 0x27) {
-            record->fAC = 9;
+            record->anim_id = 9;
             sub->f02 = 0x27;
             record->f09 += 1;
         }
         break;
     case 16:
-        record->fAD = 0xFF;
+        record->prev_anim_id = 0xFF;
         if (scene->f09 == 0x21 && scene->f10 == 1) {
             sub->f12 = 0;
             record->f09 += 1;
         }
         break;
     case 17:
-        record->fAD = 0xFF;
+        record->prev_anim_id = 0xFF;
         break;
     }
 }
@@ -851,15 +851,15 @@ void Stg_foe_init_combat_actor(StgRec *foe) {
 
     foe->f00 |= 2;
     func_8002F9C4((u8 *)foe, NULL);
-    foe->f158 = 0x02000200;
+    foe->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(foe, 0x200, 0);
     foe->f15E = 0; /* the original clears f15E again after the pair store (without it: ten listing lines differ, 4 bytes shorter) */
     Foe_set_tint(foe, 0x4210);
-    foe->f54 = 0;
-    foe->f58 = 0;
+    foe->rot_x = 0;
+    foe->rot_z = 0;
     STG_SET_HALF_PAIR(foe->f64, foe->f66, 0, 0);
-    STG_SET_HALF_PAIR(foe->f44, foe->f46, 0, 0);
-    STG_SET_HALF_PAIR(foe->f48, foe->f4A, 0, 0);
+    STG_SET_HALF_PAIR(foe->vel_x, foe->vel_y, 0, 0);
+    STG_SET_HALF_PAIR(foe->vel_z, foe->f4A, 0, 0);
     combat->f00 = 0x26;
     combat->f04 = 0;
     combat->f08 = 0;
@@ -961,7 +961,7 @@ void Stg_foe_step_combat_actor(StgRec *foe) {
     s32 entry;
     u8 anim; /* matching: u8, the type of fAC (u32 or s32 changes 2 lines) */
 
-    foe->fAD = foe->fAC;
+    foe->prev_anim_id = foe->anim_id;
     ((StgMove *)foe)->pos2 = ((StgMove *)foe)->pos;
     ((StgMove *)foe)->fix2 = ((StgMove *)foe)->fix;
     ((StgMove *)foe)->rot2 = ((StgMove *)foe)->rot;
@@ -1019,8 +1019,8 @@ void Stg_foe_step_combat_actor(StgRec *foe) {
         combat->f7A = -1;
     }
     if (combat->f00 & 0x20) {
-        anim = foe->fAC;
-        if (foe->fAD != anim) {
+        anim = foe->anim_id;
+        if (foe->prev_anim_id != anim) {
             func_800322A8((u8 *)foe, anim, 0);
         } else {
             func_80032488(foe);
@@ -1029,9 +1029,9 @@ void Stg_foe_step_combat_actor(StgRec *foe) {
         Actor_anim_unpack_pose((u8 *)foe);
         Actor_pose_build_yaw((u8 *)foe);
     }
-    foe->f44 = ((u16)((StgMove *)foe)->pos.x - (u16)((StgMove *)foe)->pos2.x) * 0x10;
-    foe->f46 = ((u16)((StgMove *)foe)->pos.y - (u16)((StgMove *)foe)->pos2.y) * 0x10;
-    foe->f48 = ((u16)((StgMove *)foe)->pos.z - (u16)((StgMove *)foe)->pos2.z) * 0x10;
+    foe->vel_x = ((u16)((StgMove *)foe)->pos.x - (u16)((StgMove *)foe)->pos2.x) * 0x10;
+    foe->vel_y = ((u16)((StgMove *)foe)->pos.y - (u16)((StgMove *)foe)->pos2.y) * 0x10;
+    foe->vel_z = ((u16)((StgMove *)foe)->pos.z - (u16)((StgMove *)foe)->pos2.z) * 0x10;
     if ((foe->f00 & 2) && foe->f180[0].pad == 0x4210) {
         func_8002C8CC((u8 *)foe, 0x80, 0x200, 0);
     }
@@ -1109,7 +1109,7 @@ void Stg_foe_step_idle_bob(StgRec *foe) {
     case 0:
         foe->state++;
         bob->f50 = -0x60;
-        foe->fAC = 0;
+        foe->anim_id = 0;
         bob->f04 = 0;
         bob->f00 |= 0x20;
         bob->f08 = PS1_P(u8, *PS1_P(u32, D_8009884C + foe->f02 * 4))[0xA]; /* PS1-layout: entry of the table, byte +0xA */
@@ -1134,7 +1134,7 @@ void Stg_foe_step_idle_bob(StgRec *foe) {
         /* fallthrough */
     case 1:
         height_delta = bob->f50 + func_80048E6C((u8 *)foe) - foe->pos.y;
-        foe->f4E = height_delta;
+        foe->accel_y = height_delta;
         func_8002FEA4((u8 *)foe, 0, (D_800BBCF8[bob->f04] * 0x100 >> 16) + height_delta, 0); /* matching form: a plain >> 8 of the table entry compiles to lhu, sll 16, sra 24; the original loads it with lh, sra 8 */
         if (bob->f04 == 0x3F) {
             bob->f00 |= 1;
@@ -1181,7 +1181,7 @@ void Stg_foe_step_hop_attack(StgRec *foe) {
 
     switch (foe->state) {
     case 0:
-        foe->fAC = 0xD;
+        foe->anim_id = 0xD;
         foe->state++;
         hop->f04 = 0;
         hop->f00 |= 0x20;
@@ -1196,7 +1196,7 @@ void Stg_foe_step_hop_attack(StgRec *foe) {
         break;
     case 1:
         if (foe->fA7 < 0) {
-            foe->fAC = 0xE;
+            foe->anim_id = 0xE;
             foe->state++;
             hop->f04 = 0x10;
             hop->f50 = -0x100;
@@ -1204,13 +1204,13 @@ void Stg_foe_step_hop_attack(StgRec *foe) {
         }
         break;
     case 2:
-        foe->f56 = (foe->f56 + func_80031BEC((SVECTOR *)&foe->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, foe->f56, 0x100)) & 0xFFF;
+        foe->rot_y = (foe->rot_y + func_80031BEC((SVECTOR *)&foe->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, foe->rot_y, 0x100)) & 0xFFF;
         height_delta = foe->pos.y - (hop->f50 + func_80048E6C((u8 *)foe));
-        foe->f4E = height_delta;
+        foe->accel_y = height_delta;
         func_8002FEA4((u8 *)foe, 0, D_800BBD38[hop->f04] * height_delta >> 12, 0);
         hop->f04 -= 1;
         if (hop->f04 < 0) {
-            foe->fAC = 0xF;
+            foe->anim_id = 0xF;
             foe->state++;
             hop->f54 = 0x78;
             hop->f50 = 0xC0;
@@ -1222,12 +1222,12 @@ void Stg_foe_step_hop_attack(StgRec *foe) {
         }
         break;
     case 3:
-        foe->f56 = (foe->f56 + func_80031BEC((SVECTOR *)&foe->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, foe->f56, 8)) & 0xFFF;
+        foe->rot_y = (foe->rot_y + func_80031BEC((SVECTOR *)&foe->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, foe->rot_y, 8)) & 0xFFF;
         height_delta = ((PL_WORK *)D_800B51B0)->f3AA + hop->f50 - foe->pos.y; /* the Player_work cast is inline at each use, as in Stg_foe_step_spinning_rings (a PL_WORK *pl local grows the frame by 8 bytes) */
-        foe->f4E = height_delta;
-        func_8002FEA4((u8 *)foe, foe->f4C, (D_800BBCF8[hop->f04] * 0x400 >> 16) + height_delta, 0); /* matching form: a plain >> 6 of the table entry compiles to lhu, sll 16, sra 22; the original loads it with lh, sra 6 */
-        if (foe->f4C < 0x600) {
-            foe->f4C += 0x60;
+        foe->accel_y = height_delta;
+        func_8002FEA4((u8 *)foe, foe->accel_x, (D_800BBCF8[hop->f04] * 0x400 >> 16) + height_delta, 0); /* matching form: a plain >> 6 of the table entry compiles to lhu, sll 16, sra 22; the original loads it with lh, sra 6 */
+        if (foe->accel_x < 0x600) {
+            foe->accel_x += 0x60;
         }
         hop->f04 = (hop->f04 + 2) & 0x3F;
         if (hop->f06 < 0x40) {
@@ -1239,7 +1239,7 @@ void Stg_foe_step_hop_attack(StgRec *foe) {
                 break;
             }
         }
-        foe->fAC = 0x10;
+        foe->anim_id = 0x10;
         foe->state++;
         hop->f04 = 0x10;
         hop->f50 = -0x180;
@@ -1249,7 +1249,7 @@ void Stg_foe_step_hop_attack(StgRec *foe) {
         break;
     case 4:
         height_delta = foe->pos.y - (hop->f50 + func_80048E6C((u8 *)foe));
-        foe->f4E = height_delta;
+        foe->accel_y = height_delta;
         func_8002FEA4((u8 *)foe, 0, D_800BBD38[hop->f04] * height_delta >> 12, 0);
         hop->f04 -= 1;
         if (hop->f04 < 0) {
@@ -1319,8 +1319,8 @@ void Stg_foe_step_fade_reappear(StgRec *foe) {
     switch (foe->state) {
     case 0:
         foe->state++;
-        foe->fAC = 0xD;
-        foe->f66 = func_80031BEC((SVECTOR *)&foe->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, foe->f56, 0x800);
+        foe->anim_id = 0xD;
+        foe->f66 = func_80031BEC((SVECTOR *)&foe->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, foe->rot_y, 0x800);
         value = 0x40;
         if (foe->f66 < 0) {
             value = -0x40;
@@ -1337,10 +1337,10 @@ void Stg_foe_step_fade_reappear(StgRec *foe) {
         func_8001A050(0x1DC, &foe->pos);
         break;
     case 1:
-        foe->f56 = (foe->f56 + foe->f66) & 0xFFF;
+        foe->rot_y = (foe->rot_y + foe->f66) & 0xFFF;
         foe->f66 = foe->f66 + foe->f64;
         height_delta = fade->f490 + func_80048E6C((u8 *)foe) - foe->pos.y;
-        foe->f4E = height_delta;
+        foe->accel_y = height_delta;
         func_8002FEA4((u8 *)foe, 0, (D_800BBCF8[fade->f444] * 0x100 >> 16) + height_delta, 0); /* matching form: a plain >> 8 of the table entry compiles to lhu, sll 16, sra 24; the original loads it with lh, sra 8 */
         for (part_index = 0; part_index < 0x10; part_index++) {
             value = tint->f04 & 0x1F; /* 0..0x1F: the products below cannot overflow; they stand for << 5 and << 10 (a shift of the narrow s16 does not compile to the original's li -0x8000 / or) */
@@ -1364,7 +1364,7 @@ void Stg_foe_step_fade_reappear(StgRec *foe) {
         fade->f490 = -0x60;
         fade->f480.y = (s32)0xFF3F0000;
         fade->f480.z = 0x04000000;
-        foe->fAC = 0;
+        foe->anim_id = 0;
         fade->f480.x = 0;
         foe->f00 |= 2;
         foe->state = next_state;
@@ -1372,12 +1372,12 @@ void Stg_foe_step_fade_reappear(StgRec *foe) {
         Position_add_rotated_offset((s16 *)&fade->f478, (s32 *)&fade->f480, Bearing_between_svec((SVECTOR *)&fade->f478, (SVECTOR *)&((StgMove *)foe)->pos2) & 0xFFF, 0x3000, 0, 0);
         ((StgMove *)foe)->pos = fade->f478;
         ((StgMove *)foe)->fix = fade->f480;
-        foe->f56 = Bearing_between_svec((SVECTOR *)&foe->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos) & 0xFFF;
+        foe->rot_y = Bearing_between_svec((SVECTOR *)&foe->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos) & 0xFFF;
         func_8001A050(0x20B, &foe->pos);
         /* fall through */
     case 3:
         height_delta = tint->f50 + func_80048E6C((u8 *)foe) - foe->pos.y;
-        foe->f4E = height_delta;
+        foe->accel_y = height_delta;
         func_8002FEA4((u8 *)foe, 0, (D_800BBCF8[tint->f04] * 0x100 >> 16) + height_delta, 0); /* matching form, as in case 1 */
         for (part_index = 0; part_index < 0x10; part_index++) {
             value = (0x10 - tint->f04) & 0x1F;
@@ -1448,7 +1448,7 @@ void Stg_foe_step_spinning_rings(StgRec *record) {
 
     switch (record->state) {
     case 0:
-        record->fAC = 6;
+        record->anim_id = 6;
         record->state += 1;
         work->f50 = 0x60;
         work->f04 = 0;
@@ -1466,13 +1466,13 @@ void Stg_foe_step_spinning_rings(StgRec *record) {
         }
         break;
     case 1:
-        record->f56 = (record->f56 + func_80031BEC((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56, 0x80)) & 0xFFF;
+        record->rot_y = (record->rot_y + func_80031BEC((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->rot_y, 0x80)) & 0xFFF;
         height_delta = ((PL_WORK *)D_800B51B0)->f3AA + work->f50 - record->pos.y;
-        record->f4E = height_delta;
+        record->accel_y = height_delta;
         func_8002FEA4((u8 *)record, 0, (D_800BBCF8[work->f04] * 0x400 >> 16) + height_delta, 0); /* matching form: a plain >> 6 of the table entry compiles to lhu, sll 16, sra 22; the original loads it with lh, sra 6 */
         work->f04 = (work->f04 + 2) & 0x3F;
         if (record->fA7 < 0) {
-            record->fAC = 7;
+            record->anim_id = 7;
             record->state += 1;
             work->f00 &= 0xFE7F;
             if (Stg_foe_take_kind_30_effect(record, 0) != 0) {
@@ -1498,7 +1498,7 @@ void Stg_foe_step_spinning_rings(StgRec *record) {
         work->f73 += 1;
         break;
     case 2:
-        record->f56 = (record->f56 + record->f66) & 0xFFF;
+        record->rot_y = (record->rot_y + record->f66) & 0xFFF;
         record->f66 = record->f66 + record->f64;
         if ((s8)work->f72 != 0) {
             Stg_draw_radial_bands(record, 0);
@@ -1523,7 +1523,7 @@ void Stg_foe_step_spinning_rings(StgRec *record) {
         /* NEEDED: Caching the two f0F reads changes 33 lines and shrinks 1056 to 1048 bytes. */
         if (record->f0F & 0x10) {
             record->f0F &= 0xEF;
-            record->fAC = 8;
+            record->anim_id = 8;
             record->state += 1;
             work->f04 = 0x10;
             work->f50 = -0x180;
@@ -1531,7 +1531,7 @@ void Stg_foe_step_spinning_rings(StgRec *record) {
         break;
     case 4:
         height_delta = record->pos.y - (work->f50 + func_80048E6C((u8 *)record));
-        record->f4E = height_delta;
+        record->accel_y = height_delta;
         func_8002FEA4((u8 *)record, 0, (D_800BBD38[work->f04] * height_delta) >> 12, 0);
         work->f04 -= 1;
         if (work->f04 < 0) {
@@ -1561,7 +1561,7 @@ void Stg_foe_step_spin_and_fade(StgRec *record) {
 
     switch (record->state) {
     case 0:
-        record->fAC = 0;
+        record->anim_id = 0;
         record->state += 1;
         work->f04 = 0x10;
         work->f50 = -0x180;
@@ -1572,13 +1572,13 @@ void Stg_foe_step_spin_and_fade(StgRec *record) {
         break;
     case 1:
         height_delta = record->pos.y - (work->f50 + func_80048E6C((u8 *)record));
-        record->f4E = height_delta;
+        record->accel_y = height_delta;
         func_8002FEA4((u8 *)record, 0, (D_800BBD38[work->f04] * height_delta) >> 12, 0);
         work->f04 -= 1;
         if (work->f04 < 0) {
-            record->fAC = 0xD;
+            record->anim_id = 0xD;
             record->state += 1;
-            record->f66 = func_80031BEC((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56, 0x800);
+            record->f66 = func_80031BEC((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->rot_y, 0x800);
             step_value = 0x40;
             if (record->f66 < 0) {
                 step_value = -0x40;
@@ -1593,10 +1593,10 @@ void Stg_foe_step_spin_and_fade(StgRec *record) {
         }
         break;
     case 2:
-        record->f56 = (record->f56 + record->f66) & 0xFFF;
+        record->rot_y = (record->rot_y + record->f66) & 0xFFF;
         record->f66 = record->f66 + record->f64;
         height_delta = work->f50 + func_80048E6C((u8 *)record) - record->pos.y;
-        record->f4E = height_delta;
+        record->accel_y = height_delta;
         func_8002FEA4((u8 *)record, 0, (D_800BBCF8[work->f04] * 0x100 >> 16) + height_delta, 0); /* matching form, as in the commented sibling: a plain >> 8 of the table entry grows the function from 1880 to 1888 bytes */
         for (color_index = 0; color_index < 0x10; color_index++) {
             step_value = work->f04 & 0x1F;
@@ -1640,14 +1640,14 @@ void Stg_foe_step_spin_and_fade(StgRec *record) {
         work->f04 -= 1;
         if (work->f04 < 0) {
             next_state = record->state + 1;
-            record->fAC = 0xB;
+            record->anim_id = 0xB;
             record->f00 |= 2;
             record->state = next_state;
             work->f04 = 0x10;
             work->f50 = -0x100;
-            record->f56 = Bearing_between_svec((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos) & 0xFFF;
+            record->rot_y = Bearing_between_svec((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos) & 0xFFF;
             record->f0F |= 4;
-            record->f66 = func_80031BEC((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56, 0x800);
+            record->f66 = func_80031BEC((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->rot_y, 0x800);
             step_value = 0x80;
             if (record->f66 < 0) {
                 step_value = -0x80;
@@ -1680,10 +1680,10 @@ void Stg_foe_step_spin_and_fade(StgRec *record) {
                     effect->f38.z = (u16)(effect->f38.z - 0x80 + (rand() & 0xFF));
                 }
             }
-            record->f56 = (record->f56 + record->f66) & 0xFFF;
+            record->rot_y = (record->rot_y + record->f66) & 0xFFF;
             record->f66 = record->f66 - record->f64;
             height_delta = work->f50 + func_80048E6C((u8 *)record) - record->pos.y;
-            record->f4E = height_delta;
+            record->accel_y = height_delta;
             func_8002FEA4((u8 *)record, 0, (D_800BBCF8[work->f04] * 0x100 >> 16) + height_delta, 0); /* matching form, as above */
             for (color_index = 0; color_index < 0x10; color_index++) {
                 step_value = (0x10 - work->f04) & 0x1F;
@@ -1701,7 +1701,7 @@ void Stg_foe_step_spin_and_fade(StgRec *record) {
     case 5:
         if (record->f0F & 0x10) {
             record->f0F &= 0xEF;
-            record->fAC = 0xC;
+            record->anim_id = 0xC;
             record->state += 1;
             if (work->f7A <= 0) {
                 work->f7A = 1;
@@ -1724,9 +1724,9 @@ s32 St1a_pos_in_octagon_inner(StgPos *);
  * Per-frame step of a stage-1A object that drops onto the ground near a target point (`obj`, the StgRec the table handler gets;
  * `tail` is the 0x7C-byte block at +0x440 that this stage's objects keep their private state in). Steps (`obj->state`):
  *   0  set up: pick the point to fall towards (the player's record at D_800B51C4 when St1a_pos_in_octagon_inner accepts it, else a point
- *      found with func_80030150/Position_add_rotated_offset), turn towards it, work out the per-frame step (obj->f4C), play sound 0x1D5;
- *   1  move: step by func_8002FEA4 with a growing speed (obj->f4E) while the 0x444 counter runs down; each time obj->fA7 is
- *      negative, advance obj->fAC up to 4; when the ground height (func_80048E6C) is less than the object's y, snap to it,
+ *      found with func_80030150/Position_add_rotated_offset), turn towards it, work out the per-frame step (obj->accel_x), play sound 0x1D5;
+ *   1  move: step by func_8002FEA4 with a growing speed (obj->accel_y) while the 0x444 counter runs down; each time obj->fA7 is
+ *      negative, advance obj->anim_id up to 4; when the ground height (func_80048E6C) is less than the object's y, snap to it,
  *      spawn an effect record there (func_80031618) and play sounds 0x1E0 and 0x1D6;
  *   2  landed: every fourth frame spawn an effect at a random offset around the object, until obj->fA7 goes negative;
  *   3  count the 0x444 counter down, then set bit 0 of tail->f00 (what the bit means is not known).
@@ -1744,7 +1744,7 @@ void Stg_foe_step_drop_to_ground(StgRec *obj) {
     switch (obj->state) {
     case 0:
         obj->state += 1;
-        obj->fAC = 1;
+        obj->anim_id = 1;
         tail->f50 = -0x60;
         tail->f04 = 0x1E;
         tail->f00 |= 0x20;
@@ -1761,21 +1761,21 @@ void Stg_foe_step_drop_to_ground(StgRec *obj) {
             Position_add_rotated_offset((s16 *)&tail->f38, (s32 *)&tail->f40, Bearing_between_svec((SVECTOR *)&tail->f38, (SVECTOR *)D_800B51C4) & 0xFFF, (Math_horizontal_distance((s16 *)&tail->f38, D_800B51C4) - 0x100) * 0x10, 0, 0);
         }
         obj_pos = &obj->pos;
-        obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)obj_pos, (SVECTOR *)&tail->f38, obj->f56, 0x800)) & 0xFFF;
-        obj->f4C = Math_horizontal_distance((s16 *)obj_pos, (s16 *)&tail->f38) / (tail->f04 + 2);
+        obj->rot_y = (obj->rot_y + func_80031BEC((SVECTOR *)obj_pos, (SVECTOR *)&tail->f38, obj->rot_y, 0x800)) & 0xFFF;
+        obj->accel_x = Math_horizontal_distance((s16 *)obj_pos, (s16 *)&tail->f38) / (tail->f04 + 2);
         func_8001A050(0x1D5, obj_pos);
         break;
     case 1:
         /* the countdown is unsigned: both reads are lhu, and the second comes after the f4E store (different base, so no merge) */
-        obj->f4E = (0x10 - (u16)tail->f04) * 4;
+        obj->accel_y = (0x10 - (u16)tail->f04) * 4;
         count = tail->f04 - 1;
         tail->f04 = count;
-        func_8002FEA4((u8 *)obj, obj->f4C * 0x10, obj->f4E * 0x10, 0);
+        func_8002FEA4((u8 *)obj, obj->accel_x * 0x10, obj->accel_y * 0x10, 0);
         if (obj->fA7 < 0) {
             /* fAC is a u8 step counter here (StgRec declares it s8): the byte is read and compared unsigned */
-            if (*(u8 *)&obj->fAC != 4) {
-                *(u8 *)&obj->fAC += 1;
-                if (*(u8 *)&obj->fAC == 4) {
+            if (*(u8 *)&obj->anim_id != 4) {
+                *(u8 *)&obj->anim_id += 1;
+                if (*(u8 *)&obj->anim_id == 4) {
                     tail->f08 = PS1_P(u8, *PS1_P(u32, D_8009884C + obj->f02 * 4))[0xC];
                     tail->f52 = 1;
                 }
@@ -1785,7 +1785,7 @@ void Stg_foe_step_drop_to_ground(StgRec *obj) {
         if (ground_y < obj->pos.y) {
             ((StgMove *)obj)->fix.y = (u32)(s32)ground_y << 16;
             obj->pos.y = ground_y;
-            obj->fAC = 5;
+            obj->anim_id = 5;
             obj->state += 1;
             tail->f04 = 0;
             tail->f08 = PS1_P(u8, *PS1_P(u32, D_8009884C + obj->f02 * 4))[0xA];
@@ -1852,7 +1852,7 @@ void Stg_foe_step_sequential_rings(StgRec *record) {
 
     switch (record->state) {
     case 0:
-        record->fAC = 0;
+        record->anim_id = 0;
         record->state += 1;
         work->f50 = -0x180;
         work->f04 = 0;
@@ -1870,13 +1870,13 @@ void Stg_foe_step_sequential_rings(StgRec *record) {
         break;
     case 1:
         height_delta = ((PL_WORK *)D_800B51B0)->f3AA + work->f50 - record->pos.y;
-        record->f4E = height_delta;
+        record->accel_y = height_delta;
         func_8002FEA4((u8 *)record, 0, (D_800BBCF8[work->f04] * 0x400 >> 16) + height_delta, 0); /* matching form: the direct >> 6 of the table entry grows the function from 1472 to 1476 bytes (see Stg_foe_step_spinning_rings) */
         work->f04 = (work->f04 + 2) & 0x3F;
         frames_left = work->f06 - 1;
         work->f06 = frames_left;
         if (frames_left < 0) {
-            record->fAC = 9;
+            record->anim_id = 9;
             record->state += 1;
             work->f04 = 0x15;
             work->f06 = 7;
@@ -1890,7 +1890,7 @@ void Stg_foe_step_sequential_rings(StgRec *record) {
         if (record->f66 < 0x80) {
             record->f66 += 0x10;
         }
-        record->f56 = (record->f56 + func_80031BEC((SVECTOR *)((u8 *)record + 0x1A8), (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56, record->f66)) & 0xFFF; /* PS1-layout */
+        record->rot_y = (record->rot_y + func_80031BEC((SVECTOR *)((u8 *)record + 0x1A8), (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->rot_y, record->f66)) & 0xFFF; /* PS1-layout */
         if (work->f06 == 0) {
             Stg_draw_radial_bands(record, 0);
             work->f72 += 1;
@@ -1909,7 +1909,7 @@ void Stg_foe_step_sequential_rings(StgRec *record) {
         if (record->f66 < 0x80) {
             record->f66 += 0x10;
         }
-        record->f56 = (record->f56 + func_80031BEC((SVECTOR *)((u8 *)record + 0x1A8), (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56, record->f66)) & 0xFFF; /* PS1-layout */
+        record->rot_y = (record->rot_y + func_80031BEC((SVECTOR *)((u8 *)record + 0x1A8), (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->rot_y, record->f66)) & 0xFFF; /* PS1-layout */
         if ((s8)work->f72 < 0) {
             Stg_draw_radial_bands(record, 0);
             work->f72 -= 4;
@@ -1942,11 +1942,11 @@ void Stg_foe_step_sequential_rings(StgRec *record) {
         if (record->f66 < 0x80) {
             record->f66 += 0x10;
         }
-        record->f56 = (record->f56 + func_80031BEC((SVECTOR *)((u8 *)record + 0x1D0), (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56, record->f66)) & 0xFFF; /* PS1-layout */
+        record->rot_y = (record->rot_y + func_80031BEC((SVECTOR *)((u8 *)record + 0x1D0), (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->rot_y, record->f66)) & 0xFFF; /* PS1-layout */
         Stg_draw_radial_bands(record, 1);
         work->f73 += 1;
         if (work->f04 == 0) {
-            record->fAC = 0xA;
+            record->anim_id = 0xA;
             record->state += 1;
             work->f04 = 6;
             work->f73 += work->f73 & 1;
@@ -1958,7 +1958,7 @@ void Stg_foe_step_sequential_rings(StgRec *record) {
         if (record->f66 < 0x80) {
             record->f66 += 0x10;
         }
-        record->f56 = (record->f56 + func_80031BEC((SVECTOR *)((u8 *)record + 0x1D0), (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56, record->f66)) & 0xFFF; /* PS1-layout */
+        record->rot_y = (record->rot_y + func_80031BEC((SVECTOR *)((u8 *)record + 0x1D0), (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->rot_y, record->f66)) & 0xFFF; /* PS1-layout */
         if ((s8)work->f73 < 0) {
             Stg_draw_radial_bands(record, 1);
             work->f73 -= 4;
@@ -1982,7 +1982,7 @@ void Stg_foe_step_sequential_rings(StgRec *record) {
             if (work->f00 & 0x100) {
                 PS1_P(u8, work->f6C)[0xE] = 1;
             }
-            record->fAC = 0;
+            record->anim_id = 0;
             record->f0E |= 4;
             work->f04 = 8;
         }
@@ -2048,7 +2048,7 @@ void St1a_bob_one_cycle_then_set_flag_58(StgRec *record) {
     case 0:
         record->state = record->state + 1;
         *(s16 *)((u8 *)record + 0x490) = -0x60; /* PS1-layout */
-        record->fAC = 0;
+        record->anim_id = 0;
         *(s16 *)((u8 *)record + 0x444) = 0; /* PS1-layout */
         record->f440 |= 0x20;
         *(s16 *)((u8 *)record + 0x448) = PS1_P(u8, *PS1_P(u32, D_8009884C + record->f02 * 4))[0xA]; /* PS1-layout: entry of the table, byte +0xA */
@@ -2075,7 +2075,7 @@ void St1a_bob_one_cycle_then_set_flag_58(StgRec *record) {
     case 1:
         ground = func_80048E6C((u8 *)record);
         height = (u32)actor->f50 + (u32)ground - (u32)(s32)((StgMove *)record)->pos.y;
-        record->f4E = height;
+        record->accel_y = height;
         func_8002FEA4((u8 *)record, 0, (D_800BBCF8[actor->f04] * 0x100 >> 16) + height, 0); /* the sine entry scaled by 0x100 / 0x10000, as in Stg_foe_step_idle_bob */
         if (actor->f04 == 0x3F) {
             if (actor->f00 & 0x80) {
@@ -2112,7 +2112,7 @@ s32 MainGate_spawn_kind_13_actor(void) {
         actor->f1C = 0;
         actor->f20 = 0xFF3F0000;
         actor->f24 = 0x08FC0000;
-        actor->f56 = 0;
+        actor->rot_y = 0;
         func_80030150(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values);
         actor->f06 |= 0x20;
         return 0;
@@ -2405,7 +2405,7 @@ void MainGate_kind_16_mode_0_init(StgRec *record) {
     func_8002F9C4((u8 *)record, NULL);
     Actor_reset_24_joint_scales((ActAnimColor *)record);
     Memory_range_zero(sub, &((St1aRecTail *)record)->row);
-    record->f158 = 0x02000200;
+    record->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(record, 0x200, 0x4210);
     ((St1aRecTail *)record)->flags = 0;
     if (D_800C1B6B[0] >= 2) {
@@ -2422,12 +2422,12 @@ void MainGate_kind_16_mode_0_init(StgRec *record) {
     ((StgMove *)record)->fix.z = 0x04000000;
     ((StgMove *)record)->fix2 = ((StgMove *)record)->fix;
     record->f08 = 1;
-    record->f54 = 0;
-    record->f58 = 0;
+    record->rot_x = 0;
+    record->rot_z = 0;
     STG_SET_HALF_PAIR(record->f64, record->f66, 0, 0);
-    STG_SET_HALF_PAIR(record->f44, record->f46, 0, 0);
-    STG_SET_HALF_PAIR(record->f48, record->f4A, 0, 0);
-    record->f56 = 0;
+    STG_SET_HALF_PAIR(record->vel_x, record->vel_y, 0, 0);
+    STG_SET_HALF_PAIR(record->vel_z, record->f4A, 0, 0);
+    record->rot_y = 0;
     record->f78 = 0;
     record->f10 = 0;
     record->f09 = 0;

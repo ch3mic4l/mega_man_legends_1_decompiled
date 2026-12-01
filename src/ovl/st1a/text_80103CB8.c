@@ -282,7 +282,7 @@ void MainGate_step_camera_entry(StgRec *scene) {
         *PS1_P(u8, scene->f28) &= lock_clear;
         /* f24 is read twice: one cached local is 26 differing lines, 528 B (formlint). */
         *PS1_P(u8, scene->f24) &= lock_clear;
-        PS1_P(StgRec, scene->f24)->f46 = 0;
+        PS1_P(StgRec, scene->f24)->vel_y = 0;
         MainGate_set_stage1A_entry_request_at(2, 0, -0xC1, 0x780, 0x800U);
         D_800B51B8 = 3;
         D_800B51B9 = 1;
@@ -428,7 +428,7 @@ void MainGate_title_cue_0A_set_actor_motion(StgRec *scene) {
         scene->f06 = 0;
         return;
     case 0x96:
-        actor->f44 = 0x50;
+        actor->vel_x = 0x50;
         actor->f0C = 1;
         actor->f0D = 0x15;
         return;

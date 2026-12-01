@@ -427,7 +427,7 @@ void Stg_spawn_pass(void) {
                                     obj->f24 = 0;
                                     obj->f28 = 0x1000;
                                     RotMatrixY((u32)(s32)obj->f0C << 10, (MATRIX *)((u8 *)obj + 0x18) /* PS1-layout */);
-                                    STG_SET_HALF_PAIR(obj->f44, obj->f46, tile_index, 0);
+                                    STG_SET_HALF_PAIR(obj->vel_x, obj->vel_y, tile_index, 0);
                                     obj->f2C = IDX_TILES[tile_index].rec.node;
                                     obj->f30 = func_8003AC24(rows[row].head);
                                 }
@@ -736,7 +736,7 @@ void Stg_spawn_pass_nodes(void) {
                                 o->f38.z = (*PS1_P(u16, STAGE_IDX + 4 + (off))) + row->dz;
                                 o->f38.y = (*PS1_P(u16, STAGE_IDX + 2 + (off)));
                                 RotMatrixY((u32)(s32)o->f0C << 10, (MATRIX *)((u8 *)o + 0x18) /* PS1-layout */);
-                                STG_SET_HALF_PAIR(o->f44, o->f46, cell, 0);
+                                STG_SET_HALF_PAIR(o->vel_x, o->vel_y, cell, 0);
                                 o->f2C = (*PS1_P(u32, STAGE_IDX + 8 + (off)));
                                 o->f30 = func_8003AC24(row->head);
                             }
@@ -773,7 +773,7 @@ void Stg_spawn_pass_nodes(void) {
                                 o->f38.z = (*PS1_P(u16, STAGE_IDX + 4 + (off))) + row->dz;
                                 o->f38.y = (*PS1_P(u16, STAGE_IDX + 2 + (off)));
                                 RotMatrixY((u32)(s32)o->f0C << 10, (MATRIX *)((u8 *)o + 0x18) /* PS1-layout */);
-                                STG_SET_HALF_PAIR(o->f44, o->f46, cell, 0);
+                                STG_SET_HALF_PAIR(o->vel_x, o->vel_y, cell, 0);
                                 o->f2C = (*PS1_P(u32, STAGE_IDX + 8 + (off)));
                                 o->f30 = func_8003AC24(row->head);
                             }

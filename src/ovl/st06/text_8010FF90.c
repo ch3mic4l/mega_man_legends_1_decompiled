@@ -34,20 +34,20 @@ void Stg_step_charge_attack(StgRec *actor) {
         actor->f0B = 1;
         switch (actor->state) {
         case 0:
-            actor->fAC = 7;
+            actor->anim_id = 7;
             actor->f330 = 0x44;
             return;
         case 1:
-            actor->fAC = 8;
+            actor->anim_id = 8;
             actor->f330 = 0xE;
             func_8001A050(0xED, &actor->pos);
             return;
         case 3:
-            actor->fAC = 9;
+            actor->anim_id = 9;
             actor->f330 = 0x1E;
             return;
         case 4:
-            actor->fAC = 0xA;
+            actor->anim_id = 0xA;
             actor->f330 = 0x14;
             return;
         }
@@ -56,12 +56,12 @@ void Stg_step_charge_attack(StgRec *actor) {
         switch (actor->state) {
         case 0:
             if (group->f08 == 0) {
-                actor->f44 = 0;
+                actor->vel_x = 0;
                 actor->f0B = 0;
                 actor->state = actor->state + 1;
                 return;
             }
-            actor->f44 = -0x90;
+            actor->vel_x = -0x90;
             func_8002FEA4((u8 *)actor, -0x90, 0, 0);
             if (Contact_probe_actor((u8 *)actor) != 0) {
                 ((StgMove *)actor)->pos = ((StgMove *)actor)->pos2;
@@ -77,11 +77,11 @@ void Stg_step_charge_attack(StgRec *actor) {
         case 2:
             if (group->f08 == 0) {
                 actor->f0B = 0;
-                actor->f44 = 0;
+                actor->vel_x = 0;
                 actor->state = actor->state + 2;
                 return;
             }
-            actor->f44 = 0x400;
+            actor->vel_x = 0x400;
             func_8002FEA4((u8 *)actor, 0x400, 0, 0);
             hit_target = Contact_probe_actor((u8 *)actor);
             if (hit_target != 0) {
@@ -90,15 +90,15 @@ void Stg_step_charge_attack(StgRec *actor) {
                     Stage_idx_damage_hit_mask(hit_target, 0xF);
                     if (show_hit_effect != 0) {
                         effect_pos = *(StgPos *)&actor->f180[0];
-                        effect_pos.x = effect_pos.x - (rsin(actor->f56) >> 5);
-                        effect_pos.z = effect_pos.z - (rcos(actor->f56) >> 5);
+                        effect_pos.x = effect_pos.x - (rsin(actor->rot_y) >> 5);
+                        effect_pos.z = effect_pos.z - (rcos(actor->rot_y) >> 5);
                         Stg_fx_spawn_kind5_at_point(&effect_pos);
                     }
                 }
                 ((StgMove *)actor)->pos = ((StgMove *)actor)->pos2;
                 ((StgMove *)actor)->fix = ((StgMove *)actor)->fix2;
                 sound_pos = (u8 *)&actor->pos;
-                actor->f44 = -0x80;
+                actor->vel_x = -0x80;
                 actor->f0B = 0;
                 actor->state = actor->state + 1;
                 Camera_set_shake_from_distance(0x10, 0x400, 0x2000, (s16 *)sound_pos);
@@ -111,14 +111,14 @@ void Stg_step_charge_attack(StgRec *actor) {
                 actor->f0B = 0;
                 actor->state = actor->state + 1;
             }
-            if (actor->f44 < 0) {
-                actor->f44 = actor->f44 + 0x10;
+            if (actor->vel_x < 0) {
+                actor->vel_x = actor->vel_x + 0x10;
             } else {
                 ((StgMove *)actor)->pos = ((StgMove *)actor)->pos2;
                 ((StgMove *)actor)->fix = ((StgMove *)actor)->fix2;
-                actor->f44 = 0;
+                actor->vel_x = 0;
             }
-            func_8002FEA4((u8 *)actor, actor->f44, 0, 0);
+            func_8002FEA4((u8 *)actor, actor->vel_x, 0, 0);
             return;
         case 4:
             if (group->f08 == 0) {
@@ -138,10 +138,10 @@ void St06_step_timed_turn_then_flag_linked(StgRec *r) {
 
     done = 0;
     sub = (u8 *)r + 0x328; /* PS1-layout */
-    r->fAC = 0;
+    r->anim_id = 0;
     if (r->f330 != 0) {
         r->f330 = r->f330 - 1;
-        r->f56 = (u16)r->f56 + (*(s8 *)((u8 *)r + 0x365) * 0x10); /* PS1-layout */
+        r->rot_y = (u16)r->rot_y + (*(s8 *)((u8 *)r + 0x365) * 0x10); /* PS1-layout */
     } else {
         done = 1;
     }
@@ -157,14 +157,14 @@ void St06_step_turn_toward_fixed_point(StgRec *r) {
 
     if (r->state == 0) {
         r->state = 1;
-        r->fAC = 1;
+        r->anim_id = 1;
         r->f366 = 0x200;
         *(s16 *)&r->f368 = -0x301; /* PS1-layout */
         STG_SET_BYTE_PAIR(r->f36A, r->f36B, 0, 0x14);
         return;
     }
-    delta = func_80031BEC((SVECTOR *)&((StgMove *)r)->pos, (SVECTOR *)((u8 *)r + 0x366), /* PS1-layout */ r->f56, 0x10);
-    r->f56 = (r->f56 + delta) & 0xFFF;
+    delta = func_80031BEC((SVECTOR *)&((StgMove *)r)->pos, (SVECTOR *)((u8 *)r + 0x366), /* PS1-layout */ r->rot_y, 0x10);
+    r->rot_y = (r->rot_y + delta) & 0xFFF;
     if (((u32)delta << 16) == 0) {
         r->f32C |= 1;
     }
@@ -183,12 +183,12 @@ void St06_copy_pose_from_linked_record(StgRec *r) {
     r->f1C = src->f1C;
     r->f20 = src->f20;
     r->f24 = src->f24;
-    r->f56 = src->f56;
-    f44 = src->f44; /* read early, stored last, as the original orders it */
-    r->f46 = 0;
-    r->fAC = 0;
+    r->rot_y = src->rot_y;
+    f44 = src->vel_x; /* read early, stored last, as the original orders it */
+    r->vel_y = 0;
+    r->anim_id = 0;
     r->f32C &= 0xFFF7;
-    r->f44 = f44;
+    r->vel_x = f44;
 }
 
 /* Holds the falling pose briefly, then accelerates toward the floor.
@@ -200,35 +200,35 @@ void St06_step_actor_landing(StgRec *rec) {
 
     switch (rec->f0B) {
     case 0:
-        rec->fAC = 2;
+        rec->anim_id = 2;
         rec->f330 = 5;
-        rec->f46 = 0;
+        rec->vel_y = 0;
         rec->f32C |= 8;
         rec->f0B++;
         return;
     case 1:
-        rec->fAC = 2;
+        rec->anim_id = 2;
         if (rec->f330 != 0) {
             rec->f330 = rec->f330 - 1;
         } else {
-            rec->f46 = rec->f46 + 0x30;
+            rec->vel_y = rec->vel_y + 0x30;
         }
-        func_8002FEA4((u8 *)rec, rec->f44, rec->f46, 0);
+        func_8002FEA4((u8 *)rec, rec->vel_x, rec->vel_y, 0);
         floor = func_80048E6C((u8 *)rec);
         if (floor < rec->pos.y) {
             pos = (u8 *)&rec->pos;
             rec->f20 = (u32)floor << 16;
             rec->pos.y = floor;
-            rec->fAC = 3;
-            rec->f46 = 0;
-            rec->f44 = 0;
+            rec->anim_id = 3;
+            rec->vel_y = 0;
+            rec->vel_x = 0;
             rec->f0B = rec->f0B + 1;
             Camera_set_shake_from_distance(0x10, 0x400, 0x2000, (s16 *)pos);
             func_8001A050(0xEF, (StgPos *)pos);
         }
         return;
     case 2:
-        rec->fAC = 3;
+        rec->anim_id = 3;
         if (rec->fA7 == -1) {
             if (rec->f0C & 0x10) {
                 rec->f08 = 3;
@@ -249,13 +249,13 @@ void St06_step_actor_landing(StgRec *rec) {
 void St06_step_fall_and_land_with_shake(StgRec *r) {
     s16 f46; /* narrow: the original sign-extends the sum (sll/sra 16) for the call; an s32 local changes 5 lines and shrinks the function from 144 to 136 B */
 
-    r->fAC = 0xC;
-    f46 = r->f46 + 0x30;
-    r->f46 = f46;
-    func_8002FEA4((u8 *)r, r->f44, f46, 0);
+    r->anim_id = 0xC;
+    f46 = r->vel_y + 0x30;
+    r->vel_y = f46;
+    func_8002FEA4((u8 *)r, r->vel_x, f46, 0);
     if (func_80048E6C((u8 *)r) < r->pos.y) {
-        r->f46 = 0;
-        r->f44 = 0;
+        r->vel_y = 0;
+        r->vel_x = 0;
         r->f08 = 2;
         r->f09 = 0;
         ((StgStateHw *)r)->state_f0B = 0; /* PS1-layout: state and f0B cleared by one halfword store */
@@ -425,7 +425,7 @@ void St06_step_actor_with_variant_dispatch(ObjHdr *header) {
     u32 prev;
     u8 cur; /* NEEDED (formlint): widening to u32 or s32 changes 1 line. */
 
-    ((StgRec *)h)->fAD = ((StgRec *)h)->fAC;
+    ((StgRec *)h)->prev_anim_id = ((StgRec *)h)->anim_id;
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
@@ -433,8 +433,8 @@ void St06_step_actor_with_variant_dispatch(ObjHdr *header) {
     ((StgRec *)h)->f32E = rand();
     PS1_SET_HALF_PAIR_WORD(((StgRec *)h)->f360, ((StgRec *)h)->f362, SquareRoot0(((StgRec *)h)->f80));
     PS1_FN(StgFn, D_8012524C[((StgRec *)h)->f08])((StgRec *)h);
-    prev = ((StgRec *)h)->fAD;
-    cur = ((StgRec *)h)->fAC;
+    prev = ((StgRec *)h)->prev_anim_id;
+    cur = ((StgRec *)h)->anim_id;
     {
         StgGrp328 *grp = &h->group;
         if (prev != cur) {
@@ -460,12 +460,12 @@ extern u8 D_80125278[];
 void St06_init_scene_path_actor(StgRec *actor) {
     s32 hit_points;
 
-    actor->f54 = 0;
-    actor->f58 = 0;
+    actor->rot_x = 0;
+    actor->rot_z = 0;
     STG_SET_HALF_PAIR(actor->f64, actor->f66, 0, 0);
     actor->f00 |= 2;
     func_8002F9C4((u8 *)actor, &actor->f03);
-    actor->f158 = 0x02000200;
+    actor->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
     actor->f32C = 0x5E;
     STG_SET_HALF_PAIR(actor->f330, actor->f332, 0, 0);
@@ -590,19 +590,19 @@ void St06_step_actor_timed_visibility(StgRec *r) {
     case 0:
         if (r->state == 0) {
             r->state++;
-            r->fAC = 0xA;
+            r->anim_id = 0xA;
         } else {
-            r->f44 = 0x100;
+            r->vel_x = 0x100;
             func_8002FEA4((u8 *)r, 0x100, 0, 0);
-            r->f56++;
+            r->rot_y++;
         }
         if ((s16)grp->f0A == 0x258) {
             r->f00 &= 0xFD;
         }
         break;
     case 1:
-        r->fAC = 0;
-        r->f44 = 0xC0;
+        r->anim_id = 0;
+        r->vel_x = 0xC0;
         func_8002FEA4((u8 *)r, 0xC0, 0, 0);
         if ((r->f332 == 0) || (r->f332 == 0x578)) {
             r->f00 &= 0xFD;
@@ -612,8 +612,8 @@ void St06_step_actor_timed_visibility(StgRec *r) {
         }
         break;
     case 2:
-        r->fAC = 0xA;
-        r->f44 = 0xC0;
+        r->anim_id = 0xA;
+        r->vel_x = 0xC0;
         func_8002FEA4((u8 *)r, 0xC0, 0, 0);
         if (r->f332 == 0x44C) {
             r->f00 &= 0xFD;
@@ -646,13 +646,13 @@ void St06_steer_by_player_side_and_spawn_kind_6(StgRec *r) {
     grp = (StgGrp328 *)((u8 *)r + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
     switch (r->f0B) {
     case 0:
-        if ((u8)r->fAC != 5) { /* lbu: the asm reads the byte unsigned */
-            r->fAC = 5;
+        if ((u8)r->anim_id != 5) { /* lbu: the asm reads the byte unsigned */
+            r->anim_id = 5;
             func_8001A050(0xE9, &r->pos);
             return;
         }
         if (r->fA7 == -1) {
-            r->fAC = 0xA;
+            r->anim_id = 0xA;
             r->f0B = 1;
         }
         return;
@@ -664,16 +664,16 @@ void St06_steer_by_player_side_and_spawn_kind_6(StgRec *r) {
         vals[2] = 4;
         hit = Actor_probe_target_direction((u8 *)r, D_800B51B0, vals, rotated_offset);
         if (hit & 1) {
-            yaw = r->f56 - 0x10;
+            yaw = r->rot_y - 0x10;
             yaw = yaw - ((s32)((u32)(u8)r->f0D << 24) >> 22); /* f0D read here and in the other arm: caching it in a local changes 19 lines and shrinks the function from 520 to 512 bytes */
-            r->f56 = yaw;
+            r->rot_y = yaw;
         } else if (!(hit & 2)) {
-            yaw = r->f56 + 0x10;
+            yaw = r->rot_y + 0x10;
             yaw = yaw + ((s32)((u32)(u8)r->f0D << 24) >> 22); /* f0D read again, as in the other arm (see there) */
-            r->f56 = yaw;
+            r->rot_y = yaw;
         }
-        r->f44 = 0x200;
-        r->f56 = r->f56 & 0xFFF;
+        r->vel_x = 0x200;
+        r->rot_y = r->rot_y & 0xFFF;
         func_8002FEA4((u8 *)r, 0x200, 0, 0);
         if (grp->f08 != 0) {
             grp->f08 = grp->f08 - 1;

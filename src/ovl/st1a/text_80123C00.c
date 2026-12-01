@@ -45,16 +45,16 @@ void MainGate_move_and_reattach_foe_part(StgRec *part) {
     switch (part->state) {
     case 0:
         part->fB4 = 0x808080;
-        part->f4C = 0x60;
+        part->accel_x = 0x60;
         part->state++;
         step->f4 = Math_horizontal_distance(PS1_P(StgMotionArr, step->f34)->pos.values,
                                 ((StgPosArr *)&((PL_WORK *)D_800B51B0)->pos)->values) /
-                   (part->f4C + 0x10);
+                   (part->accel_x + 0x10);
         func_8001A050(0x1DA, &part->pos);
         /* fallthrough */
     case 1:
         motion = (StgMotionArr *)part;
-        Position_add_rotated_offset(motion->pos.values, motion->fix.values, PS1_P(StgRec, step->f34)->f56, part->f4C * 0x10, 0, 0);
+        Position_add_rotated_offset(motion->pos.values, motion->fix.values, PS1_P(StgRec, step->f34)->rot_y, part->accel_x * 0x10, 0, 0);
         step->f4--;
         if ((s16)step->f4 < 0) {
             part->state++;
@@ -66,7 +66,7 @@ void MainGate_move_and_reattach_foe_part(StgRec *part) {
         return;
     case 2:
         motion = (StgMotionArr *)part;
-        Position_add_rotated_offset(motion->pos.values, motion->fix.values, PS1_P(StgRec, step->f34)->f56, part->f4C * 0x10, 0, 0);
+        Position_add_rotated_offset(motion->pos.values, motion->fix.values, PS1_P(StgRec, step->f34)->rot_y, part->accel_x * 0x10, 0, 0);
         part->fB4 += 0xFFEFEFF0;
         step->f4--;
         if ((s16)step->f4 < 0) {

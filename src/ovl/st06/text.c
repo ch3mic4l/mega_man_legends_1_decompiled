@@ -738,11 +738,11 @@ void Stg_city_hall_step_sprite_dialogue(TitleCtl *h) {
         u32 speaker = h->f0A;
 
         if (speaker == 1) {
-            PS1_P(StgRec, h->obj)->fAC = 8;
-            PS1_P(StgRec, h->obj)->fAD = 0xFF;
+            PS1_P(StgRec, h->obj)->anim_id = 8;
+            PS1_P(StgRec, h->obj)->prev_anim_id = 0xFF;
         } else if (speaker == 2) {
-            PS1_P(StgRec, h->f28)->fAC = 8;
-            PS1_P(StgRec, h->f28)->fAD = 0xFF;
+            PS1_P(StgRec, h->f28)->anim_id = 8;
+            PS1_P(StgRec, h->f28)->prev_anim_id = 0xFF;
         }
     }
     if ((Scene_check_skip_request() != 0) && !(h->f0B & 0x80)) {

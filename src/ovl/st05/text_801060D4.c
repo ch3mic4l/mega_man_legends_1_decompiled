@@ -1214,7 +1214,7 @@ void Stg_roamer_frame(ObjHdr *h) {
         Stg_near_actor_run((ObjHdr *)obj);
         return;
     }
-    obj->fAD = obj->fAC;
+    obj->prev_anim_id = obj->anim_id;
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
@@ -1222,8 +1222,8 @@ void Stg_roamer_frame(ObjHdr *h) {
     STG_SET_BYTE_PAIR_HALF(obj->sub.f2, obj->sub.cnt, rand());
     PS1_FN(StgFn, St05_roamer_frame_handlers[obj->f08])(obj);
     sub = (u8 *)obj + 0x348; /* PS1-layout */
-    if (obj->fAD != *(u8 *)&obj->fAC) {
-        func_800322A8((u8 *)obj, *(u8 *)&obj->fAC, 0);
+    if (obj->prev_anim_id != *(u8 *)&obj->anim_id) {
+        func_800322A8((u8 *)obj, *(u8 *)&obj->anim_id, 0);
     } else {
         func_80032488(obj);
     }
@@ -1252,14 +1252,14 @@ void Stg_roamer_init(StgRec *obj) {
     obj->f00 |= 2;
     sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     if ((obj->f03 & 0xF0) != 0x50) {
-        obj->f54 = 0;
-        obj->f58 = 0;
-        obj->f56 = ((u32)(s32)obj->f0C << 9) & 0xE00;
+        obj->rot_x = 0;
+        obj->rot_z = 0;
+        obj->rot_y = ((u32)(s32)obj->f0C << 9) & 0xE00;
     }
     STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
     obj->f0C = obj->f0C & 0xF0;
     func_8002F9C4((u8 *)obj, 0);
-    obj->f158 = 0x02000200;
+    obj->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     sub->flags = 0xE;
     STG_SET_HALF_PAIR(sub->f4, sub->f6, 0, 0);
@@ -1453,11 +1453,11 @@ void Stg_roamer_defeat(StgRec *obj) {
     case 0:
         obj->state = 1;
         obj->sub.f4 = 0x40;
-        obj->f4E = 0x40;
+        obj->accel_y = 0x40;
         obj->sub.f6 = 0;
         obj->f0C = 0;
-        obj->fAC = 0;
-        obj->f4C = 0x30;
+        obj->anim_id = 0;
+        obj->accel_x = 0x30;
         obj->sub.flags &= 0xFFFD;
         i = 0;
         do {
@@ -1486,7 +1486,7 @@ void Stg_roamer_defeat(StgRec *obj) {
             obj->state = 2;
         } else {
             /* NEEDED (formlint): cast `(u16)` removed (expression): 1 differing line. */
-            obj->f46 = ((u16)obj->f4C - (s32)timer) * 2;
+            obj->vel_y = ((u16)obj->accel_x - (s32)timer) * 2;
         }
         /* fall through */
     case 2:
@@ -1498,7 +1498,7 @@ void Stg_roamer_defeat(StgRec *obj) {
                 obj->f00 &= 0xFD;
             }
         }
-        func_8002FEA4((u8 *)obj, 0, obj->f46 * 0x10, 0);
+        func_8002FEA4((u8 *)obj, 0, obj->vel_y * 0x10, 0);
         pos_y = obj->pos.y - 0x34;
         *(u16 *)&obj->pos.y = pos_y;
         obj->f20 = (u32)pos_y << 16;
@@ -1510,11 +1510,11 @@ void Stg_roamer_defeat(StgRec *obj) {
             } else {
                 obj->state = 1;
                 obj->f00 |= 2;
-                obj->f4C = (s32)((u32)(u16)obj->f4C << 16) >> 17;
-                /* NEEDED (formlint): reread `obj->f4E` x2 cached in a new local of the field's own type: 7
+                obj->accel_x = (s32)((u32)(u16)obj->accel_x << 16) >> 17;
+                /* NEEDED (formlint): reread `obj->accel_y` x2 cached in a new local of the field's own type: 7
                  * differing lines. */
-                obj->f4E = (s32)((u32)(u16)obj->f4E << 16) >> 17; /* NEEDED: `obj->f4E` is read again at each of its 2 uses, as the original does: a local for it changes 7 differing lines */
-                sub->f4 = obj->f4E;
+                obj->accel_y = (s32)((u32)(u16)obj->accel_y << 16) >> 17; /* NEEDED: `obj->accel_y` is read again at each of its 2 uses, as the original does: a local for it changes 7 differing lines */
+                sub->f4 = obj->accel_y;
             }
         }
         pos_y = obj->pos.y + 0x34;
@@ -1546,7 +1546,7 @@ void Stg_roamer_idle(StgRec *obj) {
     case 0:
         sub->f4 = 0x78;
         obj->state = 1;
-        obj->fAC = 0;
+        obj->anim_id = 0;
         /* fallthrough */
     case 1:
         countdown = sub->f4 - 1;
@@ -1570,7 +1570,7 @@ void Stg_move_arc_timed(StgRec *obj) {
     switch (obj->state) {
     case 0:
         obj->state = 1;
-        obj->fAC = 1;
+        obj->anim_id = 1;
         sub->f4 = 0x5A;
         /* fallthrough */
     case 1:
@@ -1580,7 +1580,7 @@ void Stg_move_arc_timed(StgRec *obj) {
             sub->flags |= 1;
             return;
         }
-        obj->f56 = (obj->f56 + obj->f66) & 0xFFF;
+        obj->rot_y = (obj->rot_y + obj->f66) & 0xFFF;
         func_8002FEA4((u8 *)obj, 0x30, 0, 0);
         hit = func_8004B414((u8 *)obj);
         y = func_80048E6C((u8 *)obj);
@@ -1594,7 +1594,7 @@ void Stg_move_arc_timed(StgRec *obj) {
             return;
         }
         if (hit & 0xF00) {
-            obj->f56 = (obj->f56 + 0x800) & 0xFFF;
+            obj->rot_y = (obj->rot_y + 0x800) & 0xFFF;
         }
         return;
     }
@@ -1613,7 +1613,7 @@ void Stg_move_straight_timed(StgRec *obj) {
     switch (obj->state) {
     case 0:
         obj->state = 1;
-        obj->fAC = 0xA;
+        obj->anim_id = 0xA;
         sub->f4 = 0xF;
         /* fallthrough */
     case 1:
@@ -1636,7 +1636,7 @@ void Stg_move_straight_timed(StgRec *obj) {
             return;
         }
         if (hit & 0xF00) {
-            obj->f56 = (obj->f56 + 0x800) & 0xFFF;
+            obj->rot_y = (obj->rot_y + 0x800) & 0xFFF;
         }
         return;
     }
@@ -1660,14 +1660,14 @@ void Stg_actor_chase_player(StgRec *obj) {
     switch (obj->state) {
     case 0:
         obj->state = 1;
-        obj->f44 = 8;
+        obj->vel_x = 8;
         obj->f66 = 0x10;
         if (obj->f0C != 0) { /* a store in each arm */
             STG_SET_HALF_PAIR(obj->f37C, obj->f37E, 0, 0x8);
-            obj->fAC = 9;
+            obj->anim_id = 9;
         } else {
             STG_SET_HALF_PAIR(obj->f37C, obj->f37E, 0x8000, 0);
-            obj->fAC = 2;
+            obj->anim_id = 2;
         }
         /* fallthrough */
     case 1:
@@ -1675,14 +1675,14 @@ void Stg_actor_chase_player(StgRec *obj) {
             tail->flags |= 1;
             return;
         }
-        if (Bearing_in_windows_vec((VECTOR *)&player->fix, player->rot.y, 0x800, (VECTOR *)((u8 *)obj + 0x1C /* PS1-layout */), obj->f56, 0x400) != 0) {
+        if (Bearing_in_windows_vec((VECTOR *)&player->fix, player->rot.y, 0x800, (VECTOR *)((u8 *)obj + 0x1C /* PS1-layout */), obj->rot_y, 0x400) != 0) {
             obj->f66 = 0x80;
             obj->f09 = 5;
             STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
-            obj->fAC = obj->fAD;
+            obj->anim_id = obj->prev_anim_id;
             return;
         }
-        turn_step = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, obj->f66);
+        turn_step = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->rot_y, obj->f66);
         if ((turn_step < 0 ? -turn_step : turn_step) < 0x10 && (u32)obj->f80 < *(u32 *)((u8 *)tail + 0x34) /* PS1-layout */) {
             if (obj->f0C == 0) {
                 obj->f09 = 7;
@@ -1690,11 +1690,11 @@ void Stg_actor_chase_player(StgRec *obj) {
                 obj->f09 = 6;
             }
             STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
-            obj->fAC = obj->fAD;
+            obj->anim_id = obj->prev_anim_id;
             return;
         }
-        obj->f56 = (obj->f56 + turn_step) & 0xFFF;
-        func_8002FEA4((u8 *)obj, obj->f44 * 0x10, 0, 0);
+        obj->rot_y = (obj->rot_y + turn_step) & 0xFFF;
+        func_8002FEA4((u8 *)obj, obj->vel_x * 0x10, 0, 0);
         wall_hit = func_8004B414((u8 *)obj);
         ground_y = func_80048E6C((u8 *)obj);
         obj->pos.y = ground_y;
@@ -1707,7 +1707,7 @@ void Stg_actor_chase_player(StgRec *obj) {
             return;
         }
         if (wall_hit & 0xF00) {
-            obj->f56 = (obj->f56 + 0x800) & 0xFFF;
+            obj->rot_y = (obj->rot_y + 0x800) & 0xFFF;
         }
         return;
     }
@@ -1729,9 +1729,9 @@ void Stg_roamer_approach_player(StgRec *obj) {
     switch (obj->state) {
     case 0:
         obj->state = 1;
-        obj->f44 = 0xC;
+        obj->vel_x = 0xC;
         obj->f66 = 0x18;
-        obj->fAC = 9;
+        obj->anim_id = 9;
         if (obj->f0C != 0) { /* a store in each arm: a ?: or a shared temporary hoists the constant into another register */
             STG_SET_HALF_PAIR(obj->f37C, obj->f37E, 0, 0x8);
         } else {
@@ -1744,7 +1744,7 @@ void Stg_roamer_approach_player(StgRec *obj) {
             return;
         }
         /* NEEDED (formlint): cast `(s16)` removed: 7 differing lines, size 556 -> 548 B. */
-        turn = (s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, obj->f66);
+        turn = (s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->rot_y, obj->f66);
         if (turn < 0) {
             turn = -turn;
         }
@@ -1755,12 +1755,12 @@ void Stg_roamer_approach_player(StgRec *obj) {
             } else {
                 obj->f09 = 6;
             }
-            obj->fAC = obj->fAD;
+            obj->anim_id = obj->prev_anim_id;
             STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             return;
         }
-        obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos, obj->f56, obj->f66)) & 0xFFF;
-        func_8002FEA4((u8 *)obj, obj->f44 * 0x10, 0, 0);
+        obj->rot_y = (obj->rot_y + func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos, obj->rot_y, obj->f66)) & 0xFFF;
+        func_8002FEA4((u8 *)obj, obj->vel_x * 0x10, 0, 0);
         hit = func_8004B414((u8 *)obj);
         ground_y = func_80048E6C((u8 *)obj);
         obj->pos.y = ground_y;
@@ -1773,7 +1773,7 @@ void Stg_roamer_approach_player(StgRec *obj) {
             return;
         }
         if (hit & 0xF00) {
-            obj->f56 = (obj->f56 + 0x800) & 0xFFF;
+            obj->rot_y = (obj->rot_y + 0x800) & 0xFFF;
             return;
         }
         if (!(*(u16 *)&sub->f2 & 0x1FF)) {
@@ -1797,7 +1797,7 @@ void Stg_roamer_spin(StgRec *obj) {
     switch (obj->state) {
     case 0:
         obj->state = 1;
-        obj->fAC = 1;
+        obj->anim_id = 1;
         obj->f350 = 0;
         /* fallthrough */
     case 1:
@@ -1808,7 +1808,7 @@ void Stg_roamer_spin(StgRec *obj) {
             sub->flags |= 1;
             return;
         }
-        obj->f56 = ((u16)obj->f56 + (u16)obj->f66) & 0xFFF;
+        obj->rot_y = ((u16)obj->rot_y + (u16)obj->f66) & 0xFFF;
         return;
     }
 }
@@ -1822,7 +1822,7 @@ void Stg_turn_relative_to_player(StgRec *record) {
 
     switch (record->state) {
     case 0:
-        record->fAC = 1;
+        record->anim_id = 1;
         record->state = 1;
         record->f350 = 0;
         /* fallthrough */
@@ -1832,15 +1832,15 @@ void Stg_turn_relative_to_player(StgRec *record) {
         return;
     }
     if (record->f03 < 2 && record->f0C == 0) {
-        turn_step = func_80031BEC((SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, (SVECTOR *)&record->pos, record->f56, record->f66);
+        turn_step = func_80031BEC((SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, (SVECTOR *)&record->pos, record->rot_y, record->f66);
     } else {
-        turn_step = func_80031BEC((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56, record->f66);
+        turn_step = func_80031BEC((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->rot_y, record->f66);
     }
     if ((s16)turn_step == 0) { /* the asm tests the low halfword (sll 16; bnez). */
         sub->flags |= 1;
         return;
     }
-    record->f56 = (record->f56 + turn_step) & 0xFFF;
+    record->rot_y = (record->rot_y + turn_step) & 0xFFF;
 }
 
 /* Roaming actor behaviour f09 6 (st05 St05_roamer_mode_handlers entry 6): lets go of the child it carries. Phase 0: animation fAC 0x30 for 0xF
@@ -1853,7 +1853,7 @@ void Stg_roamer_launch_child(StgRec *record) {
     switch (record->state) {
     case 0:
         sub->f4 = 0xF;
-        record->fAC = 0x30;
+        record->anim_id = 0x30;
         record->state = 1;
         record->f350 = 0;
     case 1:
@@ -1864,7 +1864,7 @@ void Stg_roamer_launch_child(StgRec *record) {
         /* NEEDED (formlint): reread `sub->u38.link` x4 cached in a new local of the field's own type: 32 differing
          * lines, size 240 -> 224 B. */
         PS1_P(StgRec, sub->u38.link)->f08 = 0; /* PS1-layout */
-        PS1_P(StgRec, sub->u38.link)->f64 = record->f56; /* PS1-layout */
+        PS1_P(StgRec, sub->u38.link)->f64 = record->rot_y; /* PS1-layout */
         obj = PS1_P(StgRec, sub->u38.link); /* PS1-layout */
         *(u32 *)((u8 *)obj + 0x9C) = 0x20;              /* PS1-layout */
         obj = PS1_P(StgRec, sub->u38.link); /* PS1-layout */
@@ -1896,7 +1896,7 @@ void Stg_roamer_leap_attack(StgRec *obj) {
     switch (obj->state) {
     case 0:
         sub->f4 = 0xF;
-        obj->fAC = 0x15;
+        obj->anim_id = 0x15;
         obj->state = 1;
         /* fallthrough */
     case 1:
@@ -1905,31 +1905,31 @@ void Stg_roamer_leap_attack(StgRec *obj) {
             return;
         }
         obj->state = 2;
-        obj->fAC = 0x18;
-        obj->f44 = 0xF;
+        obj->anim_id = 0x18;
+        obj->vel_x = 0xF;
         sub->f4 = 0xF;
         ((StgSubTail *)sub)->f8 = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0xA]; /* PS1-layout: byte +0xA of the selected record */
         /* fallthrough */
     case 2:
         sub->f4 = sub->f4 - 1;
         if (*(u32 *)((u8 *)sub + 0x14) /* PS1-layout */ & 0x02000000) {
-            obj->f44 = 0;
+            obj->vel_x = 0;
         }
         /* NEEDED (formlint): cast `(u16)` removed (expression): 1 differing line. */
         rise = 8 - (u16)sub->f4;
-        obj->f46 = rise * 4;
-        func_8002FEA4((u8 *)obj, obj->f44 * 0x10, (s32)((u32)rise << 18) >> 12, 0);
+        obj->vel_y = rise * 4;
+        func_8002FEA4((u8 *)obj, obj->vel_x * 0x10, (s32)((u32)rise << 18) >> 12, 0);
         hit = func_8004B414((u8 *)obj);
         if (hit == 0) {
             return;
         }
         if (hit & 0xF00) {
-            obj->f44 = 0;
+            obj->vel_x = 0;
         }
         if (hit & 0x1000) {
             sub->f4 = 0xF;
             ((StgSubTail *)sub)->f8 = 0;
-            obj->fAC = 0x17;
+            obj->anim_id = 0x17;
             obj->state = 3;
         }
         return;
@@ -1938,11 +1938,11 @@ void Stg_roamer_leap_attack(StgRec *obj) {
         if (sub->f4 < 0) {
             obj->state = 4;
             sub->f4 = 0x12;
-            obj->fAC = 0x23;
-        } else if (obj->f44 != 0) {
-            obj->f44 = obj->f44 - 1;
+            obj->anim_id = 0x23;
+        } else if (obj->vel_x != 0) {
+            obj->vel_x = obj->vel_x - 1;
         }
-        func_8002FEA4((u8 *)obj, obj->f44 * 0x10, 0, 0);
+        func_8002FEA4((u8 *)obj, obj->vel_x * 0x10, 0, 0);
         func_8004B414((u8 *)obj);
         ground = func_80048E6C((u8 *)obj);
         obj->pos.y = ground;
@@ -1976,7 +1976,7 @@ void Stg_roamer_flinch(StgRec *obj) {
     case 0:
         sub->f4 = 0xA;
         obj->state = 1;
-        obj->fAC = 0x20;
+        obj->anim_id = 0x20;
         obj->f350 = 0;
         obj->f110 = 7;
         sub->flags &= 0xFFF7;
@@ -1986,7 +1986,7 @@ void Stg_roamer_flinch(StgRec *obj) {
         sub->f4 = initial_countdown;
         if (initial_countdown < 0) {
             sub->f4 = 0xA;
-            obj->fAC = 8;
+            obj->anim_id = 8;
             obj->f110 = 6;
         }
         /* fallthrough */
@@ -2014,17 +2014,17 @@ void Stg_roamer_hop_forward(StgRec *obj) {
     case 0:
         sub->f4 = 4;
         obj->state = 1;
-        obj->fAC = 0x21;
-        obj->f44 = 0xD;
-        obj->f46 = -0x18;
+        obj->anim_id = 0x21;
+        obj->vel_x = 0xD;
+        obj->vel_y = -0x18;
         sub->flags &= 0xFFF7;
         obj->f350 = 0;
         obj->f110 = 7;
-        obj->f56 &= 0xFFF;
+        obj->rot_y &= 0xFFF;
         if (obj->f0C != 0) {
             /* NEEDED: the linked object is reached through sub->u38.link at each store; a local holding the pointer is 13 lines off and 16 B shorter (620 -> 604 B). */
             PS1_P(StgRec, sub->u38.link)->f08 = 0;
-            PS1_P(StgRec, sub->u38.link)->f64 = obj->f56;
+            PS1_P(StgRec, sub->u38.link)->f64 = obj->rot_y;
             PS1_P(StgRec, sub->u38.link)->f9C = 0x20;
             PS1_P(StgRec, sub->u38.link)->fA0 = 0x10;
             obj->f0C = 0;
@@ -2034,28 +2034,28 @@ void Stg_roamer_hop_forward(StgRec *obj) {
         sub->f4--;
         if (sub->f4 >= 0) {
             if (sub->f4 < 2) {
-                func_8002FEA4((u8 *)obj, obj->f44, obj->f46, 0);
+                func_8002FEA4((u8 *)obj, obj->vel_x, obj->vel_y, 0);
                 func_8004B414((u8 *)obj);
             }
         } else {
             sub->f4 = 7;
             obj->state = 2;
-            obj->fAC = 0x22;
+            obj->anim_id = 0x22;
     case 2:
             countdown = (u16)sub->f4 - 1;
             velocity_step = 4 - countdown;
             sub->f4 = countdown;
-            obj->f46 = velocity_step * 8;
-            func_8002FEA4((u8 *)obj, obj->f44 * 0x10, (s32)((u32)velocity_step << 0x13) >> 0xC, 0);
+            obj->vel_y = velocity_step * 8;
+            func_8002FEA4((u8 *)obj, obj->vel_x * 0x10, (s32)((u32)velocity_step << 0x13) >> 0xC, 0);
             hit = func_8004B414((u8 *)obj);
             if (hit != 0) {
                 if (hit & 0xF00) {
-                    obj->f44 = 0;
+                    obj->vel_x = 0;
                 }
                 if ((hit & 0x1000) && sub->f4 <= 0) {
                     sub->f4 = 0x12;
                     obj->state = 3;
-                    obj->fAC = 0x23;
+                    obj->anim_id = 0x23;
                 }
             }
         }
@@ -2097,19 +2097,19 @@ void Stg_roamer_hop_back(StgRec *obj) {
         ((StgSubTail *)sub)->f8 = 0;
         sub->flags &= 0xFFF7;
         obj->state = 1;
-        obj->fAC = 0x25;
-        obj->f44 = -0xB;
-        obj->f46 = -0x18;
+        obj->anim_id = 0x25;
+        obj->vel_x = -0xB;
+        obj->vel_y = -0x18;
         obj->f110 = 7;
-        /* NEEDED (formlint): reread `obj->f56` x2 cached in a new local of the field's own type: 15 differing
+        /* NEEDED (formlint): reread `obj->rot_y` x2 cached in a new local of the field's own type: 15 differing
          * lines, size 664 -> 660 B. */
-        obj->f56 = (u16)obj->f56 & 0xFFF;
+        obj->rot_y = (u16)obj->rot_y & 0xFFF;
         if (obj->f0C != 0) {
             /* the linked object's address is read again at each store, as the original does (a local would be loaded once) */
             /* NEEDED (formlint): reread `s->u38.link` x4 cached in a new local of the field's own type: 19
              * differing lines, size 664 -> 652 B. */
             PS1_P(StgRec, sub->u38.link)->f08 = 0;
-            PS1_P(StgRec, sub->u38.link)->f64 = ((u16)obj->f56 + 0x800) & 0xFFF;
+            PS1_P(StgRec, sub->u38.link)->f64 = ((u16)obj->rot_y + 0x800) & 0xFFF;
             PS1_P(StgRec, sub->u38.link)->f9C = 0x20;
             PS1_P(StgRec, sub->u38.link)->fA0 = 0x10;
             obj->f0C = 0;
@@ -2122,33 +2122,33 @@ void Stg_roamer_hop_back(StgRec *obj) {
         if ((s16)timer >= 0) {
             /* NEEDED (formlint): cast `(s16)` removed (expression): 10 differing lines, size 664 -> 668 B. */
             if ((s16)timer < 2) {
-                func_8002FEA4((u8 *)obj, obj->f44, obj->f46, 0);
+                func_8002FEA4((u8 *)obj, obj->vel_x, obj->vel_y, 0);
                 func_8004B414((u8 *)obj);
             }
             break;
         }
         sub->f4 = 0xB;
         obj->state = 2;
-        obj->fAC = 0x26;
+        obj->anim_id = 0x26;
         /* fallthrough */
     case 2:
         /* NEEDED (formlint): cast `(u16)` removed (expression): 1 differing line. */
         air_timer = (u16)sub->f4 - 1;
         rise = 8 - air_timer;
         sub->f4 = air_timer;
-        obj->f46 = rise * 8;
-        func_8002FEA4((u8 *)obj, obj->f44 * 0x10, (s32)((u32)rise << 19) >> 12, 0);
+        obj->vel_y = rise * 8;
+        func_8002FEA4((u8 *)obj, obj->vel_x * 0x10, (s32)((u32)rise << 19) >> 12, 0);
         hit = func_8004B414((u8 *)obj);
         if (hit == 0) {
             break;
         }
         if (hit & 0xF00) {
-            obj->f44 = 0;
+            obj->vel_x = 0;
         }
         if ((hit & 0x1000) && sub->f4 <= 0) {
             sub->f4 = 0x26;
             obj->state = 3;
-            obj->fAC = 0x27;
+            obj->anim_id = 0x27;
         }
         break;
     case 3:
@@ -2158,7 +2158,7 @@ void Stg_roamer_hop_back(StgRec *obj) {
         }
         sub->f4 = 0x11;
         obj->state = 4;
-        obj->fAC = 0x28;
+        obj->anim_id = 0x28;
         /* fallthrough */
     case 4:
         sub->f4 = sub->f4 - 1;
@@ -2192,9 +2192,9 @@ void Stg_roamer_jump_off_ledge(StgRec *obj) {
         sub->f4 = 5;
         ((StgSubTail *)sub)->f8 = 0;
         obj->state = 1;
-        obj->fAC = 0x10;
-        obj->f44 = 8;
-        obj->f46 = -0xE;
+        obj->anim_id = 0x10;
+        obj->vel_x = 8;
+        obj->vel_y = -0xE;
         /* fallthrough */
     case 1:
         sub->f4 = sub->f4 - 1;
@@ -2203,7 +2203,7 @@ void Stg_roamer_jump_off_ledge(StgRec *obj) {
         }
         sub->f4 = 0xE;
         obj->state = 2;
-        obj->fAC = 0x11;
+        obj->anim_id = 0x11;
         /* fallthrough */
     case 2: {
         /* NEEDED (formlint): cast `(u16)` removed (expression): 1 differing line. */
@@ -2212,9 +2212,9 @@ void Stg_roamer_jump_off_ledge(StgRec *obj) {
         /* NEEDED (formlint): cast `(s16)` removed (expression): 8 differing lines, size 608 -> 604 B. */
         if ((s16)timer < 0) {
             obj->state = 3;
-            obj->f44 = 0;
+            obj->vel_x = 0;
         } else {
-            obj->f46 = (7 - timer) * 2;
+            obj->vel_y = (7 - timer) * 2;
         }
     }
         /* fallthrough */
@@ -2223,15 +2223,15 @@ void Stg_roamer_jump_off_ledge(StgRec *obj) {
             /* NEEDED (formlint): cast `(u16)` removed (expression): 1 differing line. */
             s32 timer = (u16)sub->f4 - 1;
             sub->f4 = timer;
-            obj->f46 = (7 - timer) * 2;
+            obj->vel_y = (7 - timer) * 2;
         }
-        func_8002FEA4((u8 *)obj, obj->f44 * 0x10, obj->f46 * 0x10, 0);
+        func_8002FEA4((u8 *)obj, obj->vel_x * 0x10, obj->vel_y * 0x10, 0);
         hit = func_8004B414((u8 *)obj);
         if (hit == 0) {
             return;
         }
         if (hit & 0xF00) {
-            obj->f44 = 0;
+            obj->vel_x = 0;
         }
         if (!(hit & 0x1000)) {
             return;
@@ -2239,7 +2239,7 @@ void Stg_roamer_jump_off_ledge(StgRec *obj) {
         if (!(*(u16 *)&sub->f2 & 0xF)) {
             sub->f4 = 0xE;
             obj->state = 4;
-            obj->fAC += 3;
+            obj->anim_id += 3;
             if (obj->f0C != 0) {
                 StgRec *link;
                 /* s->u38.link is read again for each store, as the original does: one pointer for all four stores changes 17 listing lines and the size */
@@ -2247,7 +2247,7 @@ void Stg_roamer_jump_off_ledge(StgRec *obj) {
                  * differing lines, size 608 -> 596 B. */
                 PS1_P(StgRec, sub->u38.link)->f08 = 0;
                 link = PS1_P(StgRec, sub->u38.link);
-                link->f64 = (obj->f56 + 0x800) & 0xFFF;
+                link->f64 = (obj->rot_y + 0x800) & 0xFFF;
                 link = PS1_P(StgRec, sub->u38.link);
                 link->f9C = 0x20;
                 link = PS1_P(StgRec, sub->u38.link);
@@ -2259,7 +2259,7 @@ void Stg_roamer_jump_off_ledge(StgRec *obj) {
         }
         sub->f4 = 7;
         obj->state = 5;
-        obj->fAC += 2;
+        obj->anim_id += 2;
         return;
     case 4:
         sub->f4 = sub->f4 - 1;
@@ -2269,7 +2269,7 @@ void Stg_roamer_jump_off_ledge(StgRec *obj) {
         obj->f110 = 6;
         sub->f4 = 0x26;
         obj->state = 5;
-        obj->fAC = 0x28;
+        obj->anim_id = 0x28;
         /* fallthrough */
     case 5:
         sub->f4 = sub->f4 - 1;
@@ -2291,18 +2291,18 @@ void Stg_roamer_rest(StgRec *obj) {
         sub->f4 = 0xE;
         obj->state = 1;
         obj->f350 = 0;
-        obj->fAC = 0xC;
+        obj->anim_id = 0xC;
         /* fallthrough */
     case 1:
         if (--sub->f4 < 0) {
             sub->f4 = (*(u16 *)((u8 *)sub + 2) & 0x1F) + 8; /* PS1-layout: halfword over sub.f2 and sub.cnt */
             obj->state = 2;
-            obj->fAC = 0xD;
+            obj->anim_id = 0xD;
         case 2:
             if (--sub->f4 < 0) {
                 sub->f4 = 7;
                 obj->state = 3;
-                obj->fAC = 0xE;
+                obj->anim_id = 0xE;
             case 3:
                 if (--sub->f4 < 0) {
                     sub->flags |= 1;
@@ -2334,7 +2334,7 @@ void Stg_roamer_rise_and_drop(StgRec *obj) {
         break;
     case 1:
         obj->state = 2;
-        obj->fAC = 0x11;
+        obj->anim_id = 0x11;
         obj->f00 |= 2;
         sub->f4 = 8;
         sub->f8 = 0;
@@ -2344,14 +2344,14 @@ void Stg_roamer_rise_and_drop(StgRec *obj) {
         sub->f4--;
         if (sub->f4 < 0) {
             obj->state = 3;
-            obj->fAC = 0xA;
+            obj->anim_id = 0xA;
         } else {
             obj->pos.y -= 4;
         }
         break;
     case 4:
         obj->state = 5;
-        obj->fAC = 0x11;
+        obj->anim_id = 0x11;
         sub->f4 = 8;
     case 5:
         sub->f4--;
@@ -2386,7 +2386,7 @@ void Stg_roamer_throw_child(StgRec *obj) {
         PS1_P(StgRec, sub->u38.link)->f08 = 4;
         PS1_P(StgRec, sub->u38.link)->f02 = 6;
         PS1_P(StgRec, sub->u38.link)->f03 = 0x80;
-        obj->fAC = 0x30;
+        obj->anim_id = 0x30;
         sub->f4 = 0xF;
         obj->state = 1;
         obj->f350 = 0;
@@ -2398,7 +2398,7 @@ void Stg_roamer_throw_child(StgRec *obj) {
         countdown = (u16)sub->f4 - 1;
         sub->f4 = countdown;
         if ((s16)countdown >= 0) {
-            obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x40)) & 0xFFF;
+            obj->rot_y = (obj->rot_y + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->rot_y, 0x40)) & 0xFFF;
             obj->pos.y -= 4;
             obj->f20 = (u32)(s32)obj->pos.y << 16;
             PS1_P(StgRec, sub->u38.link)->pos.x = obj->pos.x;
@@ -2410,7 +2410,7 @@ void Stg_roamer_throw_child(StgRec *obj) {
             return;
         }
         PS1_P(StgRec, sub->u38.link)->f08 = 0;
-        PS1_P(StgRec, sub->u38.link)->f64 = obj->f56;
+        PS1_P(StgRec, sub->u38.link)->f64 = obj->rot_y;
         PS1_P(StgRec, sub->u38.link)->f9C = 0x18;
         PS1_P(StgRec, sub->u38.link)->fA0 = 8;
         obj->f0C = 0;
@@ -2422,7 +2422,7 @@ void Stg_roamer_throw_child(StgRec *obj) {
         sub->f4 = countdown;
         if ((s16)countdown < 0) {
             obj->state = 3;
-            obj->fAC = 0x11;
+            obj->anim_id = 0x11;
             sub->f4 = 8;
             /* fall through */
     case 3:
@@ -2461,7 +2461,7 @@ void Stg_roamer_throw_companion(StgRec *record) {
     switch (record->state) {
     case 0:
         record->state = 1;
-        record->fAC = 0x30;
+        record->anim_id = 0x30;
         record->f10B = -1;
         record->f10F = -1;
         sub->f4 = 0xF;
@@ -2475,7 +2475,7 @@ void Stg_roamer_throw_companion(StgRec *record) {
         sub->f4--;
         if (sub->f4 >= 0) {
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-            record->f56 = (record->f56 + func_80031BEC((SVECTOR *)&record->pos, (SVECTOR *)&PS1_P(StgRec, D_801380A0[(s8)record->f0E])->pos, record->f56, 0x40)) & 0xFFF;
+            record->rot_y = (record->rot_y + func_80031BEC((SVECTOR *)&record->pos, (SVECTOR *)&PS1_P(StgRec, D_801380A0[(s8)record->f0E])->pos, record->rot_y, 0x40)) & 0xFFF;
             record->pos.y -= 4;
             record->f20 = (u32)(s32)record->pos.y << 0x10;
             obj->pos.x = record->pos.x;
@@ -2484,7 +2484,7 @@ void Stg_roamer_throw_companion(StgRec *record) {
             obj->f1C = (u32)(s32)obj->pos.x << 0x10;
             obj->f20 = (u32)(s32)obj->pos.y << 0x10;
             obj->f24 = (u32)(s32)obj->pos.z << 0x10;
-            obj->f56 = record->f56;
+            obj->rot_y = record->rot_y;
             return;
         }
         record->state = 2;
@@ -2509,7 +2509,7 @@ void Stg_roamer_throw_companion(StgRec *record) {
             return;
         }
         record->state = 3;
-        record->fAC = 0x11;
+        record->anim_id = 0x11;
         sub->f4 = 8;
         /* fallthrough */
     case 3:
@@ -2622,24 +2622,24 @@ s32 Stg_roamer_check_hit(StgRec *obj) {
                         bearing16 = bearing;
                         /* NEEDED (formlint): cast `(s16)` removed (expression): 7 differing lines, size 524 -> 520
                          * B. */
-                        if ((((obj->f56 - (s16)bearing) + 0x400) & 0xFFF) < 0x800) {
+                        if ((((obj->rot_y - (s16)bearing) + 0x400) & 0xFFF) < 0x800) {
                             obj->f09 = 0xB;
-                            obj->f56 = bearing16;
+                            obj->rot_y = bearing16;
                         } else {
                             obj->f09 = 0xA;
-                            obj->f56 = (bearing + 0x800) & 0xFFF;
+                            obj->rot_y = (bearing + 0x800) & 0xFFF;
                         }
                     } else {
                         bearing = Bearing_between_svec(&reference_pos, (SVECTOR *)(tail + 0x1C)); /* PS1-layout */
                         bearing16 = bearing;
                         /* NEEDED (formlint): cast `(s16)` removed (expression): 8 differing lines, size 524 -> 520
                          * B. */
-                        if (((((s16)bearing - obj->f56) + 0x400) & 0xFFF) < 0x800) {
+                        if (((((s16)bearing - obj->rot_y) + 0x400) & 0xFFF) < 0x800) {
                             obj->f09 = 0xA;
-                            obj->f56 = bearing16;
+                            obj->rot_y = bearing16;
                         } else {
                             obj->f09 = 0xB;
-                            obj->f56 = (bearing + 0x800) & 0xFFF;
+                            obj->rot_y = (bearing + 0x800) & 0xFFF;
                         }
                     }
                     ((StgSubTail *)tail)->fA = 0; /* PS1-layout */
@@ -2674,14 +2674,14 @@ void Stg_hopper_init(StgRec *obj) {
 
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, 0);
-    obj->f158 = 0x02000200;
+    obj->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
-    obj->f54 = 0;
-    obj->f58 = 0;
+    obj->rot_x = 0;
+    obj->rot_z = 0;
     STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
-    STG_SET_HALF_PAIR(obj->f44, obj->f46, 0, 0);
-    STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
+    STG_SET_HALF_PAIR(obj->vel_x, obj->vel_y, 0, 0);
+    STG_SET_HALF_PAIR(obj->vel_z, obj->f4A, 0, 0);
     sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     sub->flags = 0x10E;
     STG_SET_HALF_PAIR(sub->f4, sub->f6, 0, 0);
@@ -2730,7 +2730,7 @@ extern u32 St05_shadow_actor_mode_handlers[];
 /* FAKEMATCH(D12, edited body): duplicate shadow updates selected by f01 (F2, 2026-11-18 ruling). */
 void St05_actor_shadow_step(StgRec *actor) {
     StgEffectStepTail *tail = (StgEffectStepTail *)((u8 *)actor + 0x348); /* PS1-layout */
-    actor->fAD = actor->fAC;
+    actor->prev_anim_id = actor->anim_id;
     ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
     ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
     ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
@@ -2754,8 +2754,8 @@ void St05_actor_shadow_step(StgRec *actor) {
         tail->countdown--;
     if ((u16)tail->timer != 0)
         tail->timer = (u16)tail->timer - 1;
-    if (actor->fAD != (u8)actor->fAC)
-        func_800322A8((u8 *)actor, (u8)actor->fAC, 0);
+    if (actor->prev_anim_id != (u8)actor->anim_id)
+        func_800322A8((u8 *)actor, (u8)actor->anim_id, 0);
     else
         func_80032488(actor);
     if (actor->f00 & 2)
@@ -2790,7 +2790,7 @@ void Stg_hopper_wait_hit(StgRec *obj) {
     switch (state) {
     case 0:
         obj->state = state + 1;
-        obj->fAC = 0;
+        obj->anim_id = 0;
         /* fallthrough */
     case 1:
         if ((sub->flags & 0x10) || (*(u32 *)((u8 *)sub + 0x14) /* PS1-layout */ & 0xFFFFFF) != 0) {
@@ -2815,9 +2815,9 @@ void Stg_hopper_hop_short(StgRec *obj) {
     switch (obj->state) {
     case 0:
         obj->state = obj->state + 1;
-        obj->fAC = 0x21;
-        obj->f44 = 0xD;
-        obj->f46 = -0x18;
+        obj->anim_id = 0x21;
+        obj->vel_x = 0xD;
+        obj->vel_y = -0x18;
         obj->f110 = 7;
         sub->f4 = 4;
         sub->f8 = 0;
@@ -2827,28 +2827,28 @@ void Stg_hopper_hop_short(StgRec *obj) {
         sub->f4 = countdown;
         if ((s16)countdown >= 0) {
             if ((s16)countdown < 2) {
-                func_8002FEA4((u8 *)obj, obj->f44, obj->f46, 0);
+                func_8002FEA4((u8 *)obj, obj->vel_x, obj->vel_y, 0);
                 func_8004B414((u8 *)obj);
             }
             return;
         }
         sub->f4 = 7;
-        obj->fAC = 0x22;
+        obj->anim_id = 0x22;
         obj->state = obj->state + 1;
     case 2:
         next_countdown = *(u16 *)&sub->f4 - 1;
         rise = 4 - next_countdown;
         sub->f4 = next_countdown;
-        obj->f46 = rise * 8;
-        func_8002FEA4((u8 *)obj, obj->f44 * 0x10, (s32)((u32)rise << 19) >> 12, 0);
+        obj->vel_y = rise * 8;
+        func_8002FEA4((u8 *)obj, obj->vel_x * 0x10, (s32)((u32)rise << 19) >> 12, 0);
         hit = func_8004B414((u8 *)obj);
         if (hit != 0) {
             if (hit & 0xF00) {
-                obj->f44 = 0;
+                obj->vel_x = 0;
             }
             if ((hit & 0x1000) && sub->f4 <= 0) {
                 sub->f4 = 0x12;
-                obj->fAC = 0x23;
+                obj->anim_id = 0x23;
                 obj->state = obj->state + 1;
             }
         }

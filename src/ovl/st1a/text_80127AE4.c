@@ -1435,17 +1435,17 @@ void Stg_step_scaled_fade_effect(StgRec *effect) {
     switch (effect->f03 & 0xF) { /* f03 read again below: caching it in a local changes 27 lines (848 -> 836 B) */
     case 0:
     default:
-        effect->f44 += effect->f46;
-        effect->f38.w += effect->f44;
-        if (effect->f44 <= 0) {
+        effect->vel_x += effect->vel_y;
+        effect->f38.w += effect->vel_x;
+        if (effect->vel_x <= 0) {
             size_limit = D_80138E80[effect->f0D * 4]; /* f0D read per use: caching it changes 80 lines (848 -> 804 B) */
             if (effect->f38.w < size_limit) {
                 effect->f38.w = 0;
                 effect->f08++;
                 return;
             }
-            effect->f46 = 0;
-            effect->f44 = D_80138E82[effect->f0D * 4];
+            effect->vel_y = 0;
+            effect->vel_x = D_80138E82[effect->f0D * 4];
             if (effect->f38.w <= D_80138E84[effect->f0D * 4]) {
                 brightness = (s32)((u32)(effect->f38.w - size_limit) << 7) / effect->f38.w;
             } else {
@@ -1460,8 +1460,8 @@ void Stg_step_scaled_fade_effect(StgRec *effect) {
         effect->f40 = (brightness | 0x2000000 | (u32)brightness << 8) | ((u32)brightness << 16);
         break;
     case 1:
-        effect->f44 += effect->f46;
-        effect->f38.w += effect->f44;
+        effect->vel_x += effect->vel_y;
+        effect->f38.w += effect->vel_x;
         size = effect->f38.w;
         if (size <= 0) {
             effect->f38.w = 0;
@@ -1469,7 +1469,7 @@ void Stg_step_scaled_fade_effect(StgRec *effect) {
             return;
         }
         size_limit = D_80138EA0[effect->f0D * 4];
-        if (effect->f44 <= 0 && size_limit >= size) {
+        if (effect->vel_x <= 0 && size_limit >= size) {
             brightness = 0x60 - (s32)((u32)(size_limit - size) << 7) / size_limit;
         } else {
             brightness = 0x80;
@@ -1483,9 +1483,9 @@ void Stg_step_scaled_fade_effect(StgRec *effect) {
         effect->f40 = (brightness | 0x2000000 | (u32)brightness << 8) | ((u32)brightness << 16);
         break;
     case 2:
-        effect->f44 += effect->f46;
-        effect->f38.w += effect->f44;
-        if (effect->f44 <= 0) {
+        effect->vel_x += effect->vel_y;
+        effect->f38.w += effect->vel_x;
+        if (effect->vel_x <= 0) {
             effect->f38.w = 0;
             effect->f08++;
             return;

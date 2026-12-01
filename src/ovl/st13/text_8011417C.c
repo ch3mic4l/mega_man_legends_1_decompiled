@@ -607,9 +607,9 @@ void St13_spawn_boss_actor_trio(StgRec *stage) {
             actor->f1C = actor->pos.x * 65536;
             actor->f20 = actor->pos.y * 65536;
             actor->f24 = actor->pos.z * 65536;
-            actor->f54 = 0;
-            actor->f56 = 0;
-            actor->f58 = 0;
+            actor->rot_x = 0;
+            actor->rot_y = 0;
+            actor->rot_z = 0;
             (&PS1_RAM_REF(u32, D_80118D50[0]))[slot] = PS1_A(actor);
         }
     }

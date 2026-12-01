@@ -306,12 +306,12 @@ extern u8 D_8011716C[];
 void Stg_actor_init_on_floor(StgRec *rec) {
     s32 py;
 
-    rec->f54 = 0;
-    rec->f58 = 0;
+    rec->rot_x = 0;
+    rec->rot_z = 0;
     rec->f64 = 0x80;
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
-    rec->f158 = 0x02000200;
+    rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     rec->f15E = 0x4210;
     rec->f78 = 0;
@@ -343,11 +343,11 @@ s32 Stg_talk_npc_wait_select_b(StgRec *rec) {
         /* matching: the angle call is repeated in the test and in each arm (one call in a local merges the arms), and each result is narrowed
          * to s16 as the original does (the s32 form changes 5, 9 and 6 lines and shrinks the function from 304 to 300, 296 and 300 bytes);
          * the negative arm shifts the negated angle as unsigned (srl), the positive arm as signed (sra), as the sibling Stg_step_landing_flutter_dialog */
-        if ((s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x800) < 0) {
-            rec->f64 = (u32)-(s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x800) >> 3;
+        if ((s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->rot_y, 0x800) < 0) {
+            rec->f64 = (u32)-(s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->rot_y, 0x800) >> 3;
         } else {
             /* matching: the (s16) narrowing again (without it 6 lines change and the function shrinks from 304 to 300 bytes) */
-            rec->f64 = (s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x800) >> 3;
+            rec->f64 = (s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->rot_y, 0x800) >> 3;
         }
         pl->f184 = 0;
         pl->f00 &= ~2;
@@ -386,14 +386,14 @@ void Stg_leash_obj_run(ObjHdr *h) {
 void Stg_leash_obj_init(StgRec *rec) {
     s32 ground_y;
 
-    rec->f54 = 0;
-    rec->f56 = 0;
-    rec->f58 = 0;
+    rec->rot_x = 0;
+    rec->rot_y = 0;
+    rec->rot_z = 0;
     rec->f64 = 0x80;
     rec->f00 |= 2;
     rec->f66 = (rand() & 0xF) - 8;
     func_8002F9C4((u8 *)rec, NULL);
-    rec->f158 = 0x01800180;
+    rec->scale_xy = 0x01800180;
     STG_SET_SCALEZ_COLOUR(rec, 0x180, 0);
     rec->f15E = 0x4210;
     rec->f78 = 0;
@@ -404,9 +404,9 @@ void Stg_leash_obj_init(StgRec *rec) {
     rec->f6E = 0;
     rec->fB0 = 0;
     rec->fB2 = 0;
-    rec->f44 = 0x10;
-    rec->f46 = 0;
-    rec->f48 = 0;
+    rec->vel_x = 0x10;
+    rec->vel_y = 0;
+    rec->vel_z = 0;
     rec->sub.f4 = (rand() & 0x7F) | 1;
     func_800322A8((u8 *)rec, 0, 0);
     rec->f08 = 1;
@@ -416,7 +416,7 @@ void Stg_leash_obj_init(StgRec *rec) {
 /* f56 = (f56 + f66) & 0xFFF. Decrements sub.f4; when it reaches 0: f08 = 3 and f09 = 0. Then calls Stg_leash_obj_hover(rec).
  * Slot 1 of the leashed object's state table St03_leash_obj_handlers: turns by f66 for the sub.f4 countdown, then slot 3 (Stg_leash_obj_return_home). */
 void Stg_leash_obj_wander(StgRec *rec) {
-    rec->f56 = ((u16)rec->f56 + (u16)rec->f66) & 0xFFF;
+    rec->rot_y = ((u16)rec->rot_y + (u16)rec->f66) & 0xFFF;
     if (--rec->sub.f4 == 0) {
         rec->f08 = 3;
         rec->f09 = 0;
@@ -446,7 +446,7 @@ void Stg_leash_obj_return_home(StgRec *rec) {
         }
         goto reset_state;
     case 1:
-        rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)((u8 *)rec + 0x364), rec->f56, rec->f64)) & 0xFFF; /* PS1-layout */
+        rec->rot_y = (rec->rot_y + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)((u8 *)rec + 0x364), rec->rot_y, rec->f64)) & 0xFFF; /* PS1-layout */
         if ((u32)*(s32 *)((u8 *)rec + 0x350) >= 2U) { /* PS1-layout */
             break;
         }
@@ -480,7 +480,7 @@ void Stg_leash_obj_hover(StgRec *rec) {
     s32 jit;
     s32 lim;
 
-    func_8002FEA4((u8 *)rec, rec->f44, rec->f46, 0);
+    func_8002FEA4((u8 *)rec, rec->vel_x, rec->vel_y, 0);
     if (Map_test_point_outside(&rec->pos) != 0) {
         func_80031824((u8 *)rec);
         return;
@@ -492,13 +492,13 @@ void Stg_leash_obj_hover(StgRec *rec) {
     lim = 0x64; /* matching form: the two offsets (0x64, 0x190) share one variable; as literals the first arm adds its operands in the other order */
     if (y > g - lim) {
         rec->pos.y = ground + (jit - lim);
-        rec->f46 = -0x10;
+        rec->vel_y = -0x10;
         return;
     }
     lim = 0x190;
     if (y < g - lim) {
         rec->pos.y = ground + (jit - lim);
-        rec->f46 = 0x10;
+        rec->vel_y = 0x10;
         return;
     }
     rec->pos.y = y + jit;
@@ -508,7 +508,7 @@ void Stg_leash_obj_hover(StgRec *rec) {
  * Called by Stg_leash_obj_return_home: picks a random wander (count, rise step, turn step). */
 void Stg_leash_obj_pick_wander(StgRec *rec) {
     rec->sub.f4 = (rand() & 0x7F) | 1;
-    rec->f46 = (rand() & 0xF) + 8;
+    rec->vel_y = (rand() & 0xF) + 8;
     rec->f66 = (rand() & 0xF) - 8;
 }
 
@@ -525,7 +525,7 @@ void Stg_walker_run(ObjHdr *h) {
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
-    ((StgRec *)h)->fAD = ((StgRec *)h)->fAC;
+    ((StgRec *)h)->prev_anim_id = ((StgRec *)h)->anim_id;
     PS1_FN(StgFn, St03_walker_handlers[((StgRec *)h)->f08])((StgRec *)h);
     s = (StgTail348 *)((u8 *)h + 0x348); /* PS1-layout */
     if (((StgRec *)h)->f0B != 0) {
@@ -559,9 +559,9 @@ void Stg_walker_init(StgRec *rec) {
     u32 col;
     s32 y;
 
-    rec->f54 = 0;
-    rec->f56 = 0;
-    rec->f58 = 0;
+    rec->rot_x = 0;
+    rec->rot_y = 0;
+    rec->rot_z = 0;
     rec->f64 = 0x40;
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
@@ -579,9 +579,9 @@ void Stg_walker_init(StgRec *rec) {
     rec->f6E = 0;
     rec->fB0 = 0;
     rec->fB2 = 0;
-    rec->f44 = 0;
-    rec->f46 = 0;
-    rec->f48 = 0;
+    rec->vel_x = 0;
+    rec->vel_y = 0;
+    rec->vel_z = 0;
     rec->f74 = 0;
     rec->f0E = 0;
     rec->f0F = 0;

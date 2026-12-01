@@ -157,7 +157,7 @@ void Stg_interactive_object_run(StgRec *h) {
     u8 *record_bytes = (u8 *)h;
     u8 *subrecord_bytes;
 
-    ((StgRec *)record_bytes)->fAD = ((StgRec *)record_bytes)->fAC;
+    ((StgRec *)record_bytes)->prev_anim_id = ((StgRec *)record_bytes)->anim_id;
     subrecord_bytes = record_bytes + 0x308; /* PS1-layout: an untyped sub-record at +0x308 reached through a byte pointer (record_bytes is a u8 * parameter) */
     ((StgRec *)record_bytes)->f15E = 0x4210;
     if (((StgRec *)record_bytes)->f08 != 0) {
@@ -173,7 +173,7 @@ void Stg_interactive_object_run(StgRec *h) {
     } else {
         func_800341BC(&subrecord_bytes[8] /* PS1-layout: an untyped sub-record at +0x308 reached through a byte pointer (record_bytes is a u8 * parameter) */, *(s16 *)&subrecord_bytes[0x16] /* PS1-layout: an untyped sub-record at +0x308 reached through a byte pointer (record_bytes is a u8 * parameter) */, 0, 0x8000, ((StgRec *)record_bytes)->f01, &subrecord_bytes[0x18] /* PS1-layout: an untyped sub-record at +0x308 reached through a byte pointer (record_bytes is a u8 * parameter) */, *(s32 *)&subrecord_bytes[0x4] /* PS1-layout: an untyped sub-record at +0x308 reached through a byte pointer (record_bytes is a u8 * parameter) */, 0, 0);
     }
-    if (((StgRec *)record_bytes)->fAD == (u8)((StgRec *)record_bytes)->fAC) {
+    if (((StgRec *)record_bytes)->prev_anim_id == (u8)((StgRec *)record_bytes)->anim_id) {
         func_80032488(record_bytes);
     }
     *(u32 *)&subrecord_bytes[0x18] = 0; /* PS1-layout: an untyped sub-record at +0x308 reached through a byte pointer (record_bytes is a u8 * parameter) */
@@ -428,7 +428,7 @@ s32 Stg_interactive_object_spawn_ahead(StgRec *rec) {
         spawned_move->fix.x = (s32)((u32)spawned_move->pos.x << 0x10);
         spawned_move->fix.y = (s32)((u32)spawned_move->pos.y << 0x10);
         spawned_move->fix.z = (s32)((u32)spawned_move->pos.z << 0x10);
-        spawned->f64 = rec->f56;
+        spawned->f64 = rec->rot_y;
         spawned->f9C = 0x20;
         spawned->fA0 = 0x10;
         rec_move->pos = rec_move->pos2;

@@ -434,9 +434,9 @@ void Stg_roaming_npc_step(StgRec *obj, s32 *unused_context) {
         obj->f08 = 1;
         break;
     case 1:
-        obj->f54 = ((u16)obj->f54 + *(u16 *)(sub + 0x18)) & 0xFFF; /* PS1-layout */
-        obj->f56 = ((u16)obj->f56 + *(u16 *)(sub + 0x1A)) & 0xFFF; /* PS1-layout */
-        obj->f58 = ((u16)obj->f58 + *(u16 *)(sub + 0x1C)) & 0xFFF; /* PS1-layout */
+        obj->rot_x = ((u16)obj->rot_x + *(u16 *)(sub + 0x18)) & 0xFFF; /* PS1-layout */
+        obj->rot_y = ((u16)obj->rot_y + *(u16 *)(sub + 0x1A)) & 0xFFF; /* PS1-layout */
+        obj->rot_z = ((u16)obj->rot_z + *(u16 *)(sub + 0x1C)) & 0xFFF; /* PS1-layout */
         /* the & 0xFF on Stg_npc_move_or_free's result is kept in all five tests of this function: without it 44 lines change (1088 -> 1068 bytes) */
         /* NEEDED (formlint): mask `& 0xFF` removed: 40 differing lines, size 1088 -> 1084 B. */
         if (Stg_npc_move_or_free(obj, &query_value) & 0xFF) {
@@ -468,8 +468,8 @@ void Stg_roaming_npc_step(StgRec *obj, s32 *unused_context) {
     case 3:
         /* the (s16) is kept: without it 40 lines change (1088 -> 1080 bytes) */
         /* NEEDED (formlint): cast `(s16)` removed: 40 differing lines, size 1088 -> 1080 B. */
-        query_value = (s16)func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos, obj->f56, obj->f64);
-        obj->f56 = ((u16)obj->f56 + query_value) & 0xFFF;
+        query_value = (s16)func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos, obj->rot_y, obj->f64);
+        obj->rot_y = ((u16)obj->rot_y + query_value) & 0xFFF;
         /* NEEDED (formlint): mask `& 0xFF` removed: 38 differing lines, size 1088 -> 1084 B. */
         if (Stg_npc_move_or_free(obj, &query_value) & 0xFF) { /* 38 lines change without the & 0xFF (1088 -> 1084 bytes) */
             return;
@@ -489,7 +489,7 @@ void Stg_roaming_npc_step(StgRec *obj, s32 *unused_context) {
             func_800322A8((u8 *)obj, 4, 0);
             Stg_set_slot01_flags((u8 *)obj, 1);
             Stg_set_slot2_flag((u8 *)obj, 1);
-            obj->f46 = -0x100;
+            obj->vel_y = -0x100;
             obj->f74 = 1;
             obj->f08++;
         } else {
@@ -524,17 +524,17 @@ void Stg_roaming_npc_step(StgRec *obj, s32 *unused_context) {
         }
         break;
     case 6:
-        obj->f56 = ((u16)obj->f56 + *(u16 *)(sub + 0x1A)) & 0xFFF; /* PS1-layout */
+        obj->rot_y = ((u16)obj->rot_y + *(u16 *)(sub + 0x1A)) & 0xFFF; /* PS1-layout */
         /* the (s16) is kept: without it 33 lines change (1088 -> 1080 bytes) */
         /* NEEDED (formlint): cast `(s16)` removed: 33 differing lines, size 1088 -> 1080 B. */
         query_value = (s16)func_80048E6C((u8 *)obj) - 0x258;
         py = obj->pos.y;
         if (query_value < (u32)py) {
-            obj->f46 = -0x100;
+            obj->vel_y = -0x100;
         } else if ((u32)py < query_value) {
-            obj->f46 = 0x40;
+            obj->vel_y = 0x40;
         } else {
-            obj->f46 = 0;
+            obj->vel_y = 0;
         }
         /* NEEDED (formlint): mask `& 0xFF` removed: 30 differing lines, size 1088 -> 1084 B. */
         if (Stg_npc_move_or_free(obj, &query_value) & 0xFF) { /* 30 lines change without the & 0xFF (1088 -> 1084 bytes) */
@@ -547,8 +547,8 @@ void Stg_roaming_npc_step(StgRec *obj, s32 *unused_context) {
         obj->f09++;
         goto animate; /* the shared animation step: separate calls compile to a different delay-slot layout */
     case 8:
-        query_value = func_80031D5C(obj->f66, obj->f56, obj->f64);
-        obj->f56 = ((u16)obj->f56 + query_value) & 0xFFF;
+        query_value = func_80031D5C(obj->f66, obj->rot_y, obj->f64);
+        obj->rot_y = ((u16)obj->rot_y + query_value) & 0xFFF;
         if (query_value == 0) {
             obj->f08 = 6;
         }
@@ -583,8 +583,8 @@ void Stg_talk_npc_step(StgRec *obj, s32 *unused_context) {
         }
         break;
     case 2:
-        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, obj->f64);
-        obj->f56 = ((u16)obj->f56 + turn) & 0xFFF;
+        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->rot_y, obj->f64);
+        obj->rot_y = ((u16)obj->rot_y + turn) & 0xFFF;
         /* NEEDED (formlint): cast `(s16)` removed (expression): 9 differing lines, size 360 -> 356 B. */
         if ((s16)turn == 0) {
             if (func_8003A13C() == 0) {
@@ -716,12 +716,12 @@ s32 Stg_talk_npc_wait_select(StgRec *obj) {
         /* Matching form: the bearing call is repeated in each arm, as in the original; the sign test is not cached. The (s16) casts narrow the
          * result as the original does (sll/sra 16): without them 5, 9 and 6 lines change (304 -> 300/296 B). */
         /* NEEDED (formlint): cast `(s16)` removed: 5 differing lines, size 304 -> 300 B. */
-        if ((s16)func_80031BEC(pos, plpos, obj->f56, 0x800) < 0) {
+        if ((s16)func_80031BEC(pos, plpos, obj->rot_y, 0x800) < 0) {
             /* NEEDED (formlint): cast `(s16)` removed: 9 differing lines, size 304 -> 296 B. */
-            turn = (u32)-(s16)func_80031BEC(pos, plpos, obj->f56, 0x800) >> 3;
+            turn = (u32)-(s16)func_80031BEC(pos, plpos, obj->rot_y, 0x800) >> 3;
         } else {
             /* NEEDED (formlint): cast `(s16)` removed: 6 differing lines, size 304 -> 300 B. */
-            turn = (s16)func_80031BEC(pos, plpos, obj->f56, 0x800) >> 3; /* narrowed (see above) */
+            turn = (s16)func_80031BEC(pos, plpos, obj->rot_y, 0x800) >> 3; /* narrowed (see above) */
         }
         obj->f64 = turn;
         pl->f184 = 0;
@@ -747,7 +747,7 @@ void Stg_npc_turn_back_after_hits(StgRec *obj, s32 hit_flags) {
             obj->f0C = 0;
             rec = (rand() & 0x3F) + 0x7D0;
             obj->f08 = 8;
-            obj->f66 = (obj->f56 + rec) & 0xFFF;
+            obj->f66 = (obj->rot_y + rec) & 0xFFF;
         }
     }
 }
@@ -757,7 +757,7 @@ s32 func_8004B414(u8 *);
 /* func_8002FEA4(rec, f44, f46, 0); when Map_test_point_outside(pos) != 0, func_80031824 and returns 1; otherwise *out = func_8004B414(rec) and returns 0.
  * The mover of the roaming NPC and the rise-away actor: moves by (f44, f46), frees the record and returns 1 once it is outside the map, else returns 0 with the move's collision bits in *out. */
 s32 Stg_npc_move_or_free(StgRec *obj, u32 *out) {
-    func_8002FEA4((u8 *) obj, (s32) obj->f44, (s32) obj->f46, 0);
+    func_8002FEA4((u8 *) obj, (s32) obj->vel_x, (s32) obj->vel_y, 0);
     if (Map_test_point_outside(&obj->pos) != 0) {
         func_80031824((u8 *) obj);
         return 1;
@@ -771,14 +771,14 @@ void Actor_pose_build_yxz(u8 *);
 /* Raises the object's Y angle rot.y by 0x20 a frame up to 0x400 (a quarter turn) while f46 counts up by 4, then steps its animation and builds its matrix from the angles. */
 void Stg_step_tilt_and_vertical_speed(StgRec *obj) {
     /* NEEDED (formlint): local `count`: s16 -> s32: 4 differing lines. */
-    s16 count = obj->f46 + 4; /* narrow locals: s32 locals change 4 lines (count) and 3 lines (angle, 100 -> 92 B) */
+    s16 count = obj->vel_y + 4; /* narrow locals: s32 locals change 4 lines (count) and 3 lines (angle, 100 -> 92 B) */
     /* NEEDED (formlint): local `angle`: s16 -> s32: 3 differing lines, size 100 -> 92 B. */
-    s16 angle = obj->f54 + 0x20; /* narrow (see above) */
+    s16 angle = obj->rot_x + 0x20; /* narrow (see above) */
 
-    obj->f54 = angle;
-    obj->f46 = count;
+    obj->rot_x = angle;
+    obj->vel_y = count;
     if (angle > 0x400) {
-        obj->f54 = 0x400;
+        obj->rot_x = 0x400;
     }
     Actor_anim_step_pose(obj);
     Actor_pose_build_yxz((u8 *) obj);
@@ -805,7 +805,7 @@ void Stg_npc_rise_away_init(StgRec *obj) {
     Stg_set_slot01_flags((u8 *) obj, 1U);
     Stg_set_slot2_flag((u8 *) obj, 0U);
     next_step = obj->f08 + 1;
-    obj->f46 = -0x10;
+    obj->vel_y = -0x10;
     obj->f74 = 1;
     y = obj->pos.y - 0x50;
     obj->pos.y = y;
@@ -826,7 +826,7 @@ void Stg_npc_rise_away_step(StgRec *rec) {
     if ((u32) rec->pos.y < height_limit) {
         func_80031824((u8 *)rec);
     }
-    rec->f46 = (s16) (rec->f46 - 0x10);
+    rec->vel_y = (s16) (rec->vel_y - 0x10);
     /* NEEDED (formlint): mask `& 0xFF` removed: 1 differing line, size 120 -> 116 B. */
     if (!(Stg_npc_move_or_free(rec, &query_value) & 0xFF)) {
         func_80032488(rec);
@@ -854,7 +854,7 @@ void Stg_update_actor_and_companion(ObjHdr *header) {
     if (actor->f08 == 0) {
         PS1_FN(StgFn, St05_actor_and_companion_handlers[0])(actor);
     }
-    actor->fAD = actor->fAC;
+    actor->prev_anim_id = actor->anim_id;
     ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
     ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
     ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
@@ -872,11 +872,11 @@ void Stg_update_actor_and_companion(ObjHdr *header) {
         actor->f1C = (u32)actor->pos.x << 16;
         actor->f20 = (u32)actor->pos.y << 16;
         actor->f24 = (u32)actor->pos.z << 16;
-        actor->f56 = (actor->f56 + (PS1_P(StgRec, work->f34)->f56 - PS1_P(StgRec, work->f34)->f5E)) & 0xFFF;
+        actor->rot_y = (actor->rot_y + (PS1_P(StgRec, work->f34)->rot_y - PS1_P(StgRec, work->f34)->prev_rot_y)) & 0xFFF;
     }
     PS1_FN(StgFn, St05_actor_and_companion_handlers[actor->f08])(actor);
-    if (actor->fAD != *(u8 *)&actor->fAC) {
-        Actor_anim_select_no_yaw_pose((u8 *)actor, *(u8 *)&actor->fAC, 0);
+    if (actor->prev_anim_id != *(u8 *)&actor->anim_id) {
+        Actor_anim_select_no_yaw_pose((u8 *)actor, *(u8 *)&actor->anim_id, 0);
     } else {
         Actor_anim_step_pose(actor);
     }
@@ -930,17 +930,17 @@ void St05_init_near_object_with_companion(StgRec *obj) {
     } else {
         sub->flags = 0;
     }
-    obj->f54 = 0;
-    obj->f58 = 0;
+    obj->rot_x = 0;
+    obj->rot_z = 0;
     STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
-    STG_SET_HALF_PAIR(obj->f44, obj->f46, 0, 0);
-    STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
+    STG_SET_HALF_PAIR(obj->vel_x, obj->vel_y, 0, 0);
+    STG_SET_HALF_PAIR(obj->vel_z, obj->f4A, 0, 0);
     obj->f00 |= 2;
     obj->f03 = obj->f03 & 0x1F;
-    obj->f56 = ((u32)obj->f0C << 9) & 0xE00;
+    obj->rot_y = ((u32)obj->f0C << 9) & 0xE00;
     obj->f0C = obj->f0C & 0xF0;
     func_8002F9C4((u8 *)obj, &obj->f03);
-    obj->f158 = 0x02000200;
+    obj->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     sub->f4.w = 0;
     STG_SET_HALF_PAIR(sub->f8, sub->fA, 0, 0);

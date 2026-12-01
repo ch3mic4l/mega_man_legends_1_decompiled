@@ -421,7 +421,7 @@ void St05_step_chase_mode(StgRec *obj) {
     St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
     u32 state;
 
-    if (Chase_step_toward_player_with_yaw((u8 *)obj + 0x34C /* PS1-layout */, (u8 *)obj, obj->f56)) {
+    if (Chase_step_toward_player_with_yaw((u8 *)obj + 0x34C /* PS1-layout */, (u8 *)obj, obj->rot_y)) {
         sub->flags |= 0x100;
     } else {
         sub->flags &= 0xFEFF;
@@ -474,7 +474,7 @@ void St05_step_chase_mode(StgRec *obj) {
 void St05_step_attack_mode_reset(StgRec *obj) {
     St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
 
-    if (Chase_step_toward_player_with_yaw((u8 *)obj + 0x34C /* PS1-layout */, (u8 *)obj, obj->f56)) {
+    if (Chase_step_toward_player_with_yaw((u8 *)obj + 0x34C /* PS1-layout */, (u8 *)obj, obj->rot_y)) {
         sub->flags |= 0x100;
     } else {
         sub->flags &= 0xFEFF;
@@ -519,21 +519,21 @@ void St05_turn_to_point_ahead_of_linked_object(StgRec *obj) {
     switch (obj->state) {
     case 0:
         obj->state++;
-        obj->fAC = 0;
+        obj->anim_id = 0;
         obj->f330 = 0;
         obj->f32C = 0x20;
         /* matching form: the link word at +0x35C is loaded again at each of the three uses below, not kept in a local pointer; a target-pointer local loses MATCH (the original reloads it) */
         *(St05P8 *)D_80137F30 = *(St05P8 *)(PS1_P(u8, *(u32 *)((u8 *)obj + 0x35C)) + 0x14); /* PS1-layout: the link is a word (StgRec types its low half f35C) */
         *(St05P16 *)D_80137F38 = *(St05P16 *)(PS1_P(u8, *(u32 *)((u8 *)obj + 0x35C)) + 0x1C); /* PS1-layout */
         Position_add_rotated_offset(D_80137F30, D_80137F38, *(s16 *)(PS1_P(u8, *(u32 *)((u8 *)obj + 0x35C)) + 0x56), 0x100, 0, 0); /* PS1-layout */
-        obj->f66 = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_80137F30, obj->f56, 0x800) >> 5;
+        obj->f66 = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_80137F30, obj->rot_y, 0x800) >> 5;
         /* fallthrough */
     case 1:
         if ((s16)(sub->f4.h = sub->f4.h - 1) < 0) {
             obj->state++;
-            obj->f56 = PS1_P(StgRec, sub->f34)->f56;
+            obj->rot_y = PS1_P(StgRec, sub->f34)->rot_y;
         } else {
-            obj->f56 = (obj->f56 + obj->f66) & 0xFFF;
+            obj->rot_y = (obj->rot_y + obj->f66) & 0xFFF;
         }
         /* fallthrough */
     case 2:
@@ -557,12 +557,12 @@ void Stg_step_companion_throw(StgRec *obj) {
     switch (obj->state) {
     case 0:
         obj->state = 1;
-        obj->fAC = 0xA;
-        heading = PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x35C))->f56; /* PS1-layout */
+        obj->anim_id = 0xA;
+        heading = PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x35C))->rot_y; /* PS1-layout */
         obj->f32C = 0x3C;
         obj->f330 = 0;
         sub->flags |= 0x40;
-        obj->f56 = heading;
+        obj->rot_y = heading;
         Contact_clear_carry_links(PS1_A(obj));
         PS1_P_LOW(u8, *(u32 *)((u8 *)obj + 0x36C))[9] = 0xF; /* PS1-layout */
     case 1:
@@ -571,7 +571,7 @@ void Stg_step_companion_throw(StgRec *obj) {
             PS1_P_LOW(StgRec, sub->f44)->f08 = 0;
             PS1_P_LOW(StgRec, sub->f44)->f03 = 1;
             PS1_P_LOW(StgRec, sub->f44)->f04 = 1;
-            PS1_P_LOW(StgRec, sub->f44)->f56 = PS1_P(StgRec, sub->f34)->f56;
+            PS1_P_LOW(StgRec, sub->f44)->rot_y = PS1_P(StgRec, sub->f34)->rot_y;
             *(St05P8 *)&PS1_P_LOW(StgRec, sub->f44)->pos = *(St05P8 *)&obj->f180[1]; /* PS1-layout */
             PS1_P_LOW(StgRec, sub->f44)->f1C = (u32)PS1_P_LOW(StgRec, sub->f44)->pos.x << 16;
             PS1_P_LOW(StgRec, sub->f44)->f20 = (u32)PS1_P_LOW(StgRec, sub->f44)->pos.y << 16;
@@ -639,7 +639,7 @@ void Stg_turn_shoot_substate(StgRec *obj) {
         PS1_P(u8, D_801380A4)[0xF] |= 1;
         PS1_P(u8, D_801380A8)[0xF] |= 1;
     case 1:
-        if (func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)(PS1_P(u8, sub->f54) + 0x14), obj->f56, 0x800) < 0) {
+        if (func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)(PS1_P(u8, sub->f54) + 0x14), obj->rot_y, 0x800) < 0) {
             sub->f3A = 3;
             sub->f3C = PS1_A(&sub->f40[0]);
         } else {
@@ -649,8 +649,8 @@ void Stg_turn_shoot_substate(StgRec *obj) {
         obj->state = 2;
     case 2:
         /* f3A is 3 or 5 in the game, but the asm takes any halfword (the functest feeds -2..5): the vector is F180_AT, a byte displacement inside the record (see its definition) */
-        yaw = func_80031BEC(F180_AT(obj, sub->f3A), (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8 /* PS1-layout: the player's vector */), obj->f56, 0x20);
-        obj->f56 = (obj->f56 + yaw) & 0xFFF;
+        yaw = func_80031BEC(F180_AT(obj, sub->f3A), (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8 /* PS1-layout: the player's vector */), obj->rot_y, 0x20);
+        obj->rot_y = (obj->rot_y + yaw) & 0xFFF;
         pitch = Bearing_step_pitch(F180_AT(obj, sub->f3A), (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8 /* PS1-layout: the player's vector */), *PS1_P(s16, sub->f3C), 0x10);
         ang = PS1_P(u16, sub->f3C);
         *ang = (*ang + pitch) & 0xFFF;
@@ -678,7 +678,7 @@ void Stg_turn_shoot_substate(StgRec *obj) {
                 } else {
                     PS1_P(StgRec, sub->f50)->f03 = 0x41;
                 }
-                PS1_P(StgRec, sub->f50)->f64 = obj->f56;
+                PS1_P(StgRec, sub->f50)->f64 = obj->rot_y;
                 PS1_P(StgRec, sub->f50)->f66 = (*PS1_P(u16, sub->f3C) + 0x400) & 0xFFF;
                 *(St05P8 *)&PS1_P(StgRec, sub->f50)->pos = *(St05P8 *)F180_AT(obj, sub->f3A);
                 PS1_P(StgRec, sub->f50)->f1C = (u32)PS1_P(StgRec, sub->f50)->pos.x << 16;
@@ -732,7 +732,7 @@ void Stg_step_tracking_fire(StgRec *obj) {
         Chase_reset((u8 *)obj + 0x34C); /* PS1-layout */
         sub->f4.hs[1] = 0x5A;
     case 1:
-        if (func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)(PS1_P(u8, sub->f54) + 0x14), obj->f56, 0x800) < 0) {
+        if (func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)(PS1_P(u8, sub->f54) + 0x14), obj->rot_y, 0x800) < 0) {
             sub->f3A = 3;
             sub->f3C = PS1_A(&sub->f40[0]);
         } else {
@@ -742,8 +742,8 @@ void Stg_step_tracking_fire(StgRec *obj) {
         obj->state = 2;
     case 2:
         /* f3A is 3 or 5 in the game, but the asm takes any halfword (the functest feeds -2..5): the vector is F180_AT, a byte displacement inside the record (see its definition) */
-        yaw = func_80031BEC(F180_AT(obj, sub->f3A), (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8 /* PS1-layout: the player's vector */), obj->f56, 0x20);
-        obj->f56 = (obj->f56 + yaw) & 0xFFF;
+        yaw = func_80031BEC(F180_AT(obj, sub->f3A), (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8 /* PS1-layout: the player's vector */), obj->rot_y, 0x20);
+        obj->rot_y = (obj->rot_y + yaw) & 0xFFF;
         pitch = Bearing_step_pitch(F180_AT(obj, sub->f3A), (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8 /* PS1-layout: the player's vector */), *PS1_P(s16, sub->f3C), 0x10);
         pitch_field = PS1_P(u16, sub->f3C);
         *pitch_field = (*pitch_field + pitch) & 0xFFF;
@@ -772,7 +772,7 @@ void Stg_step_tracking_fire(StgRec *obj) {
                 } else {
                     PS1_P(StgRec, sub->f50)->f03 = 0x41;
                 }
-                PS1_P(StgRec, sub->f50)->f64 = obj->f56;
+                PS1_P(StgRec, sub->f50)->f64 = obj->rot_y;
                 PS1_P(StgRec, sub->f50)->f66 = (*PS1_P(u16, sub->f3C) + 0x400) & 0xFFF;
                 *(St05P8 *)&PS1_P(StgRec, sub->f50)->pos = *(St05P8 *)F180_AT(obj, sub->f3A);
                 PS1_P(StgRec, sub->f50)->f1C = (u32)PS1_P(StgRec, sub->f50)->pos.x << 16;
@@ -798,7 +798,7 @@ void Stg_step_tracking_fire(StgRec *obj) {
             if ((u32)obj->f80 > 0x200000) {
                 break;
             }
-            if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)obj + 0x1C /* PS1-layout */), PS1_P(StgRec, sub->f34)->f56, 0x600, (VECTOR *)(PS1_P(u8, sub->f54) + 0x1C /* PS1-layout */), PS1_P(StgRec, sub->f54)->f56, 0x800) != 0) {
+            if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)obj + 0x1C /* PS1-layout */), PS1_P(StgRec, sub->f34)->rot_y, 0x600, (VECTOR *)(PS1_P(u8, sub->f54) + 0x1C /* PS1-layout */), PS1_P(StgRec, sub->f54)->rot_y, 0x800) != 0) {
                 break;
             }
             obj->f0B = 1;
@@ -809,7 +809,7 @@ void Stg_step_tracking_fire(StgRec *obj) {
         case 1:
             obj->f0B = 2;
             obj->f0C = 8;
-            obj->fAC = 1;
+            obj->anim_id = 1;
             func_8001A050(0xDF, &obj->pos);
         case 2:
             obj->f0C--;
@@ -824,7 +824,7 @@ void Stg_step_tracking_fire(StgRec *obj) {
             if (PS1_P_LOW(StgRec, sub->f44)->f0D == 1) {
                 obj->f0B = 4;
                 obj->f0C = 8;
-                obj->fAC = 2;
+                obj->anim_id = 2;
             }
             break;
         case 4:
@@ -833,7 +833,7 @@ void Stg_step_tracking_fire(StgRec *obj) {
                 break;
             }
             obj->f0B = 0;
-            obj->fAC = 0;
+            obj->anim_id = 0;
             obj->f0E &= 0x7F;
             sub->f4.hs[1] = 0x5A;
             obj->f0E &= 0xF7;
@@ -857,12 +857,12 @@ void Stg_step_aimed_signal(StgRec *obj) {
     switch (obj->state) {
     case 0:
         obj->state = 1;
-        obj->fAC = 1;
+        obj->anim_id = 1;
         sub->f8 = 0;
     case 1:
         /* NEEDED (formlint): reread `obj->f0D` x2 cached in a new local of the field's own type: 30 differing lines, size 428 -> 436 B. */
-        yaw = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)(PS1_P(u8, D_801380A0[obj->f0D]) + 0x14), obj->f56, 0x20);
-        obj->f56 = (obj->f56 + yaw) & 0xFFF;
+        yaw = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)(PS1_P(u8, D_801380A0[obj->f0D]) + 0x14), obj->rot_y, 0x20);
+        obj->rot_y = (obj->rot_y + yaw) & 0xFFF;
         if ((s16)yaw < 0) {
             break;
         }
@@ -883,7 +883,7 @@ void Stg_step_aimed_signal(StgRec *obj) {
         if (*(s16 *)((u8 *)obj + 0xCA) == 0) { /* PS1-layout */
             obj->state = 4;
             obj->f0F |= 0x40;
-            obj->fAC = 2;
+            obj->anim_id = 2;
             sub->f4.h = 8;
             PS1_P(u8, D_80138094)[9] = 1;
             ((StgStateHw *)PS1_P(u8, D_80138094))->state_f0B = 0;
@@ -894,7 +894,7 @@ void Stg_step_aimed_signal(StgRec *obj) {
     case 4:
         sub->f4.h--;
         if (sub->f4.h < 0) {
-            obj->fAC = 0;
+            obj->anim_id = 0;
             obj->f0E &= 0xED;
             sub->flags |= 1;
         }
@@ -913,13 +913,13 @@ void Stg_step_aimed_companion_release(StgRec *obj) {
     switch (obj->state) {
     case 0:
         obj->state = 1;
-        obj->fAC = 1;
+        obj->anim_id = 1;
         sub->f8 = 0;
         sub->f4.h = 8;
         obj->f0E |= 0x80;
     case 1:
-        yaw = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)(PS1_P(u8, D_801380A0[obj->f0D]) + 0x14), obj->f56, 0x20); /* NEEDED: `obj->f0D` reread: one cached local changes 35 lines, 564 -> 556 B */
-        obj->f56 = (obj->f56 + yaw) & 0xFFF;
+        yaw = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)(PS1_P(u8, D_801380A0[obj->f0D]) + 0x14), obj->rot_y, 0x20); /* NEEDED: `obj->f0D` reread: one cached local changes 35 lines, 564 -> 556 B */
+        obj->rot_y = (obj->rot_y + yaw) & 0xFFF;
         if (sub->f4.h == 0) {
             if ((s16)yaw >= 0) {
                 if ((s16)yaw == 0) {
@@ -941,7 +941,7 @@ void Stg_step_aimed_companion_release(StgRec *obj) {
     case 2:
         if (PS1_P_LOW(StgRec, *(u32 *)((u8 *)obj + 0x36C))->f0D == 1) { /* PS1-layout: the link word at +0x36C */
             obj->state = 3;
-            obj->fAC = 2;
+            obj->anim_id = 2;
             sub->f4.h = 8;
             obj->f0E |= 0x10;
         }
@@ -949,7 +949,7 @@ void Stg_step_aimed_companion_release(StgRec *obj) {
     case 3:
         sub->f4.h--;
         if (sub->f4.h < 0) {
-            obj->fAC = 0;
+            obj->anim_id = 0;
             obj->f0E &= 0x7F;
             sub->flags |= 1;
             obj->f0E &= 0xED;
@@ -983,8 +983,8 @@ void St05_step_near_object_face_player(StgRec *obj) {
         func_8001A050(0xE2, &obj->pos);
         /* fall through */
     case 2:
-        yaw = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8 /* PS1-layout: the player's vector */), obj->f56, 0x80);
-        obj->f56 = (obj->f56 + yaw) & 0xFFF;
+        yaw = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8 /* PS1-layout: the player's vector */), obj->rot_y, 0x80);
+        obj->rot_y = (obj->rot_y + yaw) & 0xFFF;
         pitch_a = Bearing_step_pitch((SVECTOR *)&obj->f180[3], (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8 /* PS1-layout: the player's vector */), sub->f40[0], 0x80);
         sub->f40[0] = (sub->f40[0] + pitch_a) & 0xFFF;
         pitch_b = Bearing_step_pitch((SVECTOR *)&obj->f180[5], (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8 /* PS1-layout: the player's vector */), sub->f40[1], 0x80);
@@ -1021,7 +1021,7 @@ void St05_step_linked_signal_sounds(StgRec *obj) {
         }
         /* fall through */
     case 1:
-        obj->fAC = 1;
+        obj->anim_id = 1;
         obj->state++;
         sub->f4.h = 8;
         sub->f8 = 0;
@@ -1036,7 +1036,7 @@ void St05_step_linked_signal_sounds(StgRec *obj) {
         /* fall through */
     case 3:
         obj->state = 4;
-        obj->fAC = 2;
+        obj->anim_id = 2;
         sub->f4.h = 8;
         sub->f8 = 0;
         func_8001A050(0xE0, &obj->pos);
@@ -1044,7 +1044,7 @@ void St05_step_linked_signal_sounds(StgRec *obj) {
     case 4:
         sub->f4.h--;
         if (sub->f4.h < 0) {
-            obj->fAC = 0;
+            obj->anim_id = 0;
             obj->state = 0;
         }
         break;
@@ -1099,7 +1099,7 @@ void St05_step_paired_actor_frame(ObjHdr *h) {
     if (obj->f08 == 0) {
         PS1_FN(StgFn, St05_paired_actor_frame_handlers[0])(obj);
     }
-    obj->fAD = obj->fAC;
+    obj->prev_anim_id = obj->anim_id;
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
@@ -1107,16 +1107,16 @@ void St05_step_paired_actor_frame(ObjHdr *h) {
     obj->f30A = rand();
     PS1_FN(StgFn, St05_paired_actor_frame_handlers[obj->f08])(obj);
     sub = (St05Rec308 *)((u8 *)obj + 0x308); /* PS1-layout */
-    if (obj->fAD != *(u8 *)&obj->fAC) {
-        Actor_anim_select_no_yaw_pose((u8 *)obj, *(u8 *)&obj->fAC, *(s8 *)&obj->f350); /* PS1-layout */
+    if (obj->prev_anim_id != *(u8 *)&obj->anim_id) {
+        Actor_anim_select_no_yaw_pose((u8 *)obj, *(u8 *)&obj->anim_id, *(s8 *)&obj->f350); /* PS1-layout */
     } else {
         Actor_anim_step_pose(obj);
     }
     sub->f48 = 0;
     if (sub->flags & 0x100) {
-        sub->f4E = (sub->f4E + ((-obj->f44) >> 2)) & 0xFFF; /* NEEDED: `obj->f44` reread x2: one cached local changes 17 differing lines, size 576 -> 588 B */
+        sub->f4E = (sub->f4E + ((-obj->vel_x) >> 2)) & 0xFFF; /* NEEDED: `obj->vel_x` reread x2: one cached local changes 17 differing lines, size 576 -> 588 B */
     } else {
-        sub->f4E = (sub->f4E + (obj->f44 >> 2)) & 0xFFF;
+        sub->f4E = (sub->f4E + (obj->vel_x >> 2)) & 0xFFF;
     }
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x138)) = *(u16 *)((u8 *)sub + 0x4E);
     *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x148)) = *(u16 *)((u8 *)sub + 0x4E) * 2;
@@ -1191,15 +1191,15 @@ void Stg_init_actor_companion(StgRec *obj) {
         func_80031824((u8 *)obj);
         return;
     }
-    obj->f54 = 0;
-    obj->f58 = 0;
+    obj->rot_x = 0;
+    obj->rot_z = 0;
     STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
     obj->f00 |= 2;
     obj->f03 = obj->f03 & 0x1F;
-    obj->f56 = ((u32)(s32)obj->f0C << 9) & 0xE00;
+    obj->rot_y = ((u32)(s32)obj->f0C << 9) & 0xE00;
     if (!(sub->flags & 0x200)) {
-        obj->f44 = D_8013179C[obj->f03];
-        obj->f4C = D_801317A4[obj->f03];
+        obj->vel_x = D_8013179C[obj->f03];
+        obj->accel_x = D_801317A4[obj->f03];
         obj->f66 = D_801317AC[obj->f03];
     }
     obj->f0C = obj->f0C & 0xF0;
@@ -1218,7 +1218,7 @@ void Stg_init_actor_companion(StgRec *obj) {
     }
     obj->f15E = 0x4210;
     func_8002F9C4((u8 *)obj, &obj->f03);
-    obj->f158 = 0x02000200;
+    obj->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     STG_SET_HALF_PAIR(sub->f4, sub->f6, 0, 0);
     STG_SET_HALF_PAIR(sub->f8, sub->fA, 0, 0);

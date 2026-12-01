@@ -314,8 +314,8 @@ void Stg_step_forest_dialog_lead(u8 *rec) {
         }
         break;
     case 8:
-        turn_step = func_80031D5C(0x834, ((StgRec *)rec)->f56, ((StgRec *)rec)->f64);
-        ((StgRec *)rec)->f56 = ((u16)((StgRec *)rec)->f56 + turn_step) & 0xFFF;
+        turn_step = func_80031D5C(0x834, ((StgRec *)rec)->rot_y, ((StgRec *)rec)->f64);
+        ((StgRec *)rec)->rot_y = ((u16)((StgRec *)rec)->rot_y + turn_step) & 0xFFF;
         if (turn_step == 0) {
             ((StgRec *)rec)->f08++;
         }
@@ -350,7 +350,7 @@ void St03_init_forest_dialog_lead(StgRec *rec) {
     rec->f64 = 0x40;
     rec->f00 = rec->f00 | 2;
     func_8002F9C4((u8 *)rec, &rec->f03);
-    rec->f158 = 0x021A021A;
+    rec->scale_xy = 0x021A021A;
     STG_SET_SCALEZ_COLOUR(rec, 0x21A, 0);
     rec->f15E = 0x4210;
     rec->f78 = 0;
@@ -396,22 +396,22 @@ void St03_fast_walk_actor_frame_update(StgRec *rec);
 void St03_init_fast_walk_actor(StgRec *rec) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, 0);
-    rec->f158 = 0x02000200;
+    rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     rec->f15E = 0x4210;
     rec->sub.flags = 0;
     STG_SET_HALF_PAIR(rec->sub.f4, rec->sub.f6, 0, 0);
     D_8011CAC8[0] = *(Quad4 *)((u8 *)rec + 0x1C); /* PS1-layout */
     *(Bytes8 *)((u8 *)rec + 0x354) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
-    Position_add_rotated_offset((s16 *)((u8 *)rec + 0x354), &D_8011CAC8[0].a, rec->f56, 0x100, 0, 0); /* PS1-layout */
+    Position_add_rotated_offset((s16 *)((u8 *)rec + 0x354), &D_8011CAC8[0].a, rec->rot_y, 0x100, 0, 0); /* PS1-layout */
     rec->f6E = 0x80;
     rec->fB0 = 0x80;
     rec->fB2 = 0x80;
     rec->f78 = PS1_A(D_80117128);
-    rec->f54 = 0;
-    rec->f58 = 0;
-    STG_SET_HALF_PAIR(rec->f44, rec->f46, 0, 0);
-    STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
+    rec->rot_x = 0;
+    rec->rot_z = 0;
+    STG_SET_HALF_PAIR(rec->vel_x, rec->vel_y, 0, 0);
+    STG_SET_HALF_PAIR(rec->vel_z, rec->f4A, 0, 0);
     rec->f10 = PS1_A(D_80117134);
     if (rec->f03 == 0) {
         rec->f08 = 1;
@@ -432,7 +432,7 @@ extern u32 D_80117110[];
  * again only when it is 0, as in the original). Then restarts the animation when fAC
  * changed (else func_80032488), calls func_8002C8CC when f00 mask 0x02 is set, and ends with func_80051B68(rec, 3, -1, 0). */
 void St03_fast_walk_actor_frame_update(StgRec *rec) {
-    rec->fAD = rec->fAC;
+    rec->prev_anim_id = rec->anim_id;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
@@ -447,8 +447,8 @@ void St03_fast_walk_actor_frame_update(StgRec *rec) {
         STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
         rec->sub.flags = rec->sub.flags & 0xFFFE;
     }
-    if (rec->fAD != (u8)rec->fAC) {
-        func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
+    if (rec->prev_anim_id != (u8)rec->anim_id) {
+        func_800322A8((u8 *)rec, (u8)rec->anim_id, 0);
     } else {
         func_80032488(rec);
     }
@@ -472,7 +472,7 @@ void St03_defer_record_3C0_free_D3C4(StgRec *rec) {
 void St03_step_idle(StgRec *rec) {
     if (rec->state == 0) {
         rec->state++;
-        rec->fAC = 0;
+        rec->anim_id = 0;
     }
 }
 #else
@@ -496,7 +496,7 @@ void Stg_face_near_obj_step(StgRec *rec) {
     switch (state) {
     case 0:
         rec->state++;
-        rec->fAC = 0;
+        rec->anim_id = 0;
         rec->f64 = 0x20;
         /* fall through */
     case 1:
@@ -506,8 +506,8 @@ void Stg_face_near_obj_step(StgRec *rec) {
     }
     target = (StgRec *)func_80036294(rec->f0C);
     rec->f354 = target->pos;
-    turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&rec->f354, rec->f56, rec->f64); /* +0x56 is read again after the call, as the asm does */
-    rec->f56 = ((u16)rec->f56 + turn) & 0xFFF;
+    turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&rec->f354, rec->rot_y, rec->f64); /* +0x56 is read again after the call, as the asm does */
+    rec->rot_y = ((u16)rec->rot_y + turn) & 0xFFF;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010CD68", Stg_face_near_obj_step);
@@ -526,27 +526,27 @@ void St03_step_face_player_and_wait_cue(StgRec *rec) {
     switch (st & 0xFF) {
     case 0:
         rec->state = st + 1;
-        rec->fAC = 0;
+        rec->anim_id = 0;
         rec->f64 = 0x20;
     case 1:
         *(StgPos *)(sub + 0xC) = pl->pos; /* PS1-layout */
-        turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)(sub + 0xC), rec->f56, rec->f64); /* PS1-layout */
-        rec->f56 = ((u16)rec->f56 + turn) & 0xFFF;
+        turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)(sub + 0xC), rec->rot_y, rec->f64); /* PS1-layout */
+        rec->rot_y = ((u16)rec->rot_y + turn) & 0xFFF;
         if (((u32)turn << 0x10) != 0) {
             return;
         }
-        rec->fAC = 0;
+        rec->anim_id = 0;
         rec->state = rec->state + 1;
     case 2:
         if (D_80098A58 & 0x200000) {
-            rec->fAC = 8;
+            rec->anim_id = 8;
             rec->state = rec->state + 1;
         }
         break;
     case 3:
         if (rec->fA7 < 0) {
             rec->state = st - 1;
-            rec->fAC = 0;
+            rec->anim_id = 0;
         }
         break;
     }
@@ -569,22 +569,22 @@ void St03_step_fast_walk_to_near_object(StgRec *rec) {
             return;
         }
         rec->state++;
-        rec->fAC = 1;
-        rec->f44 = 0x30;
+        rec->anim_id = 1;
+        rec->vel_x = 0x30;
         rec->f64 = 0x20;
         target = (StgRec *)func_80036294(rec->f0C);
         rec->f354 = target->pos;
     }
-    rec->f56 = ((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&rec->f354, rec->f56, rec->f64)) & 0xFFF;
-    func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
+    rec->rot_y = ((u16)rec->rot_y + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&rec->f354, rec->rot_y, rec->f64)) & 0xFFF;
+    func_8002FEA4((u8 *)rec, rec->vel_x, 0, 0);
     if (rec->fA6 == 1) {
         Sound_queue_command(0x10D, 0, 0);
     }
     dx = rec->pos.x - rec->f354.x;
     dz = rec->pos.z - rec->f354.z;
     if (dx * dx + dz * dz < 0x800) {
-        rec->fAC = 0;
-        rec->f44 = 0;
+        rec->anim_id = 0;
+        rec->vel_x = 0;
         rec->f64 = 0;
         rec->state++;
         func_8001DA8C(0x606);
@@ -600,18 +600,18 @@ void Stg_anim_8_on_window_flag_c(StgRec *r) {
     switch (st) {
     case 0:
         r->state = st + 1;
-        r->fAC = 0;
+        r->anim_id = 0;
         /* fallthrough */
     case 1:
         if (D_80098A58 & 0x200000) {
-            r->fAC = 8;
+            r->anim_id = 8;
             r->state = r->state + 1;
         }
         return;
     case 2:
         if (r->fA7 < 0) {
             r->state = st - 1;
-            r->fAC = 0;
+            r->anim_id = 0;
         }
         break;
     }
@@ -632,32 +632,32 @@ void Stg_step_landing_flutter_dialog(StgRec *obj) {
         func_8001DA8C(0x604);
         D_800B5334 = 0;
         obj->f0B = 0x10;
-        obj->fAC = 0;
+        obj->anim_id = 0;
         obj->state++;
         /* matching: the heading of the first call is read through a raw view (PS1-layout, f56): through the named field cc1 hoists its load above the store to D_800B5334 */
         if (func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, *(s16 *)((u8 *)obj + 0x56), 0x800) < 0) {
-            turn = -func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, 0x800);
+            turn = -func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->rot_y, 0x800);
         } else {
-            turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, 0x800);
+            turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->rot_y, 0x800);
         }
         obj->f64 = (u32)turn >> 3;
-        obj->f44 = 0;
-        obj->f46 = 0;
-        obj->f48 = 0;
+        obj->vel_x = 0;
+        obj->vel_y = 0;
+        obj->vel_z = 0;
         break;
     case 1:
-        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, obj->f64);
-        obj->f56 = (obj->f56 + turn) & 0xFFF;
+        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->rot_y, obj->f64);
+        obj->rot_y = (obj->rot_y + turn) & 0xFFF;
         if (D_80098A58 & 0x200000) {
-            obj->fAC = 8;
+            obj->anim_id = 8;
             obj->state++;
         }
         break;
     case 2:
-        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, obj->f64);
-        obj->f56 = (obj->f56 + turn) & 0xFFF;
+        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->rot_y, obj->f64);
+        obj->rot_y = (obj->rot_y + turn) & 0xFFF;
         if (obj->fA7 < 0) {
-            obj->fAC = 0;
+            obj->anim_id = 0;
             obj->state--;
         }
         break;
@@ -688,24 +688,24 @@ void St03_init_fixed_point_walk_actor(StgRec *rec) {
     } else {
         func_8002F9C4((u8 *)rec, 0);
     }
-    rec->f158 = 0x01D701D7;
+    rec->scale_xy = 0x01D701D7;
     STG_SET_SCALEZ_COLOUR(rec, 0x1D7, 0);
     rec->f15E = 0x4210;
     sub->flags = 0;
     STG_SET_HALF_PAIR(sub->f4, sub->f6, 0, 0);
     D_8011CAD8[0] = *(Quad4 *)((u8 *)rec + 0x1C); /* PS1-layout */
     *(Bytes8 *)((u8 *)sub + 0xC) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
-    Position_add_rotated_offset((s16 *)((u8 *)sub + 0xC), &D_8011CAD8[0].a, rec->f56, 0x100, 0, 0); /* PS1-layout */
+    Position_add_rotated_offset((s16 *)((u8 *)sub + 0xC), &D_8011CAD8[0].a, rec->rot_y, 0x100, 0, 0); /* PS1-layout */
     rec->f6E = 0x80;
     rec->fB0 = 0x80;
     rec->fB2 = 0x80;
     rec->f78 = PS1_A(D_8011715C);
     rec->f08 = 1;
-    rec->f54 = 0;
-    rec->f58 = 0;
+    rec->rot_x = 0;
+    rec->rot_z = 0;
     /* Required for matching: the two speed word stores (four assignments to f44/f46/f48/f4A change five listing lines and grow the function from 324 to 332 bytes). */
-    STG_SET_HALF_PAIR(rec->f44, rec->f46, 0, 0);
-    STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
+    STG_SET_HALF_PAIR(rec->vel_x, rec->vel_y, 0, 0);
+    STG_SET_HALF_PAIR(rec->vel_z, rec->f4A, 0, 0);
     rec->f10 = 0;
     rec->f09 = 3;
     STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
@@ -723,7 +723,7 @@ void func_80051B68(u8 *, s32, s32, u32);
 void St03_fixed_point_walk_actor_frame_update(StgRec *rec) {
     u8 anim; /* NEEDED: u8 (fAC is a byte); a u32 or s32 local is 2 differing lines (formlint) */
 
-    rec->fAD = rec->fAC;
+    rec->prev_anim_id = rec->anim_id;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
@@ -735,8 +735,8 @@ void St03_fixed_point_walk_actor_frame_update(StgRec *rec) {
         STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
         rec->sub.flags = rec->sub.flags & 0xFFFE;
     }
-    anim = rec->fAC;
-    if (rec->fAD != anim) {
+    anim = rec->anim_id;
+    if (rec->prev_anim_id != anim) {
         func_800322A8((u8 *)rec, (s32) anim, 0);
     } else {
         func_80032488(rec);
@@ -757,7 +757,7 @@ void St03_defer_record_3C0_free_DC34(StgRec *rec) {
 void Stg_advance_from_state_0_clear_fAC_c(StgRec *rec) {
     if (rec->state == 0) {
         rec->state++;
-        rec->fAC = 0;
+        rec->anim_id = 0;
     }
 }
 
@@ -778,24 +778,24 @@ void St03_walk_to_fixed_point_set_flag_606(StgRec *rec) {
     switch (idx) {
     case 0:
         rec->state = st + 1;
-        rec->fAC = 1;
-        rec->f44 = 0x3C;
+        rec->anim_id = 1;
+        rec->vel_x = 0x3C;
         rec->f64 = 0x20;
         rec->f354.x = -0xBBB;
         rec->f354.y = -1;
         rec->f354.z = 0x53B;
         /* fallthrough */
     case 1:
-        rec->f56 = ((u16) rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)(sub + 0xC), rec->f56, rec->f64)) & 0xFFF; /* PS1-layout */
-        func_8002FEA4((u8 *)rec, (s32) rec->f44, 0, 0);
+        rec->rot_y = ((u16) rec->rot_y + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)(sub + 0xC), rec->rot_y, rec->f64)) & 0xFFF; /* PS1-layout */
+        func_8002FEA4((u8 *)rec, (s32) rec->vel_x, 0, 0);
         if (rec->fA6 == 1) {
             Sound_queue_command(0x10C, 0, 0);
         }
         dx = rec->pos.x - *(s16 *)(sub + 0xC); /* PS1-layout */
         dz = rec->pos.z - *(s16 *)(sub + 0x10); /* PS1-layout */
         if (((dx * dx) + (dz * dz)) < 0x800) {
-            rec->fAC = 0;
-            rec->f44 = 0;
+            rec->anim_id = 0;
+            rec->vel_x = 0;
             rec->f64 = 0;
             rec->state = rec->state + 1;
             func_8001DA8C(0x606U);
@@ -805,14 +805,14 @@ void St03_walk_to_fixed_point_set_flag_606(StgRec *rec) {
     case 2:
         if (D_80098A58 & 0x200000) {
             rec->state = st + 1;
-            rec->fAC = 8;
+            rec->anim_id = 8;
             return;
         }
         break;
     case 3:
         if (rec->fA7 < 0) {
             rec->state = st - 1;
-            rec->fAC = 0;
+            rec->anim_id = 0;
         }
         break;
     }

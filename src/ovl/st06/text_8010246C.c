@@ -379,7 +379,7 @@ void St06_finish_city_hall_scene(StgRec *scene) {
         actor->pos.x = 0x200;
         actor->pos.y = -0x4B0;
         actor->pos.z = 0x800;
-        actor->f56 = 0;
+        actor->rot_y = 0;
         actor->f1C = (s32)((u32)actor->pos.x << 0x10);
         actor->f20 = (s32)((u32)actor->pos.y << 0x10);
         actor->f24 = (s32)((u32)actor->pos.z << 0x10);

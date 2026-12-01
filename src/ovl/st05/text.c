@@ -286,10 +286,10 @@ void Title_step_display_actor_turn(TitleCtl *ctl) {
         ((StgMove *)PS1_P(StgRec, ctl->obj))->fix.z = (s32)((u32)((StgMove *)PS1_P(StgRec, ctl->obj))->pos.z << 0x10);
     }
     if (ctl->f10 < 0xA) {
-        PS1_P(StgRec, ctl->obj)->f56 += 0xB4;
+        PS1_P(StgRec, ctl->obj)->rot_y += 0xB4;
     }
     if (ctl->f10 == 0xA) {
-        PS1_P(StgRec, ctl->obj)->f56 = 0x708;
+        PS1_P(StgRec, ctl->obj)->rot_y = 0x708;
         PS1_P(StgRec, ctl->obj)->f08 = 3;
         PS1_P(StgRec, ctl->obj)->f0D = 0;
         PS1_P(StgRec, ctl->obj)->f0F = 0;
@@ -779,8 +779,8 @@ void Title_step_place_player_after_load(StgRec *record) {
             obj->f04 = 0;
             obj->f03 = 0;
             STG_SET_BYTE_QUAD(obj->f08, obj->f09, obj->state, obj->f0B, 0, 0, 0, 0); /* f08..f0B */
-            STG_SET_HALF_PAIR(obj->f44, obj->f46, 0, 0); /* f44, f46 */
-            STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0); /* f48, f4A */
+            STG_SET_HALF_PAIR(obj->vel_x, obj->vel_y, 0, 0); /* f44, f46 */
+            STG_SET_HALF_PAIR(obj->vel_z, obj->f4A, 0, 0); /* f48, f4A */
             obj->f1C = (u32)(s32)obj->pos.x << 16;
             obj->f20 = (u32)(s32)obj->pos.y << 16;
             obj->f24 = (u32)(s32)obj->pos.z << 16;
@@ -1160,8 +1160,8 @@ void Title_place_linked_scene_actor(TitleCtl *controller) {
         placed_actor->f09 = 1;
         placed_actor->f0F = 1;
         placed_actor->pos.z = 0x2108;
-        STG_SET_HALF_PAIR(placed_actor->f44, placed_actor->f46, 0, 0);
-        STG_SET_HALF_PAIR(placed_actor->f48, placed_actor->f4A, 0, 0);
+        STG_SET_HALF_PAIR(placed_actor->vel_x, placed_actor->vel_y, 0, 0);
+        STG_SET_HALF_PAIR(placed_actor->vel_z, placed_actor->f4A, 0, 0);
         placed_actor->f1C = (u32)(s32)placed_actor->pos.x << 16;
         placed_actor->f20 = (u32)(s32)placed_actor->pos.y << 16;
         placed_actor->f24 = (u32)(s32)placed_actor->pos.z << 16;
@@ -1457,12 +1457,12 @@ void Stg_step_intro_scene_phase(StgRec *scene) {
             actor->pos.x = -0x1C0;
             actor->pos.z = 0x1978;
             actor->pos.y = -1;
-            actor->f54 = 0;
-            actor->f56 = 0x140;
+            actor->rot_x = 0;
+            actor->rot_y = 0x140;
             actor->f1C = (s32)((u32)actor->pos.x << 0x10);
             actor->f20 = (u32)actor->pos.y << 0x10;
             actor->f24 = (u32)actor->pos.z << 0x10;
-            actor->f58 = 0;
+            actor->rot_z = 0;
             scene->f07 = 0;
             scene->f05 += 1;
         }
@@ -2187,7 +2187,7 @@ void Stg_step_raid_deploy_actor_1(StgHdlRec *handler) {
             actor_motion->fix = source_motion->fix;
             actor_motion->pos.y -= 0x18C;
             actor_motion->fix.y = (u32)(s32)actor_motion->pos.y << 0x10;
-            actor->f56 = Bearing_between_svec((SVECTOR *)&actor_motion->pos, (SVECTOR *)&player->pos);
+            actor->rot_y = Bearing_between_svec((SVECTOR *)&actor_motion->pos, (SVECTOR *)&player->pos);
             step_record->timer = 0x10;
             step_record->step++;
         }
@@ -2282,7 +2282,7 @@ void Stg_step_raid_deploy_actor_2(StgHdlRec *handler) {
             t = dst->pos.y - 0x18C;
             dst->pos.y = t;
             dst->f20 = (u32)t << 16;
-            dst->f56 = Bearing_between_svec((SVECTOR *)&dst->pos, (SVECTOR *)&pl->pos);
+            dst->rot_y = Bearing_between_svec((SVECTOR *)&dst->pos, (SVECTOR *)&pl->pos);
             step_record->timer = 0x10;
             step_record->step = step_record->step + 1;
         }
@@ -2357,7 +2357,7 @@ void Stg_step_raid_deploy_actor_3(StgHdlRec *handler) {
             actor_motion->fix = source_motion->fix;
             actor_motion->pos.y -= 0x18C;
             actor_motion->fix.y = (u32)(s32)actor_motion->pos.y << 0x10;
-            actor->f56 = Bearing_between_svec((SVECTOR *)&actor_motion->pos, (SVECTOR *)&player->pos);
+            actor->rot_y = Bearing_between_svec((SVECTOR *)&actor_motion->pos, (SVECTOR *)&player->pos);
             step_record->timer = 0x10;
             step_record->step++;
         }
@@ -2595,7 +2595,7 @@ void Stg_step_raid_dialogue_actor_1(StgHdlRec *handler) {
         break;
     case 2:
         if (Sce_flag_test(0x60B) != 0) {
-            actor->f56 = 0xE08;
+            actor->rot_y = 0xE08;
             Sce_flag_clear(0x60B);
             step_record->f02++;
         }

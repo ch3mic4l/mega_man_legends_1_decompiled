@@ -1253,7 +1253,7 @@ extern u32 St05_timed_trial_mode_handlers[];
  * St05_step_timed_trial, ...) and shows the word at f48 as the timer value (Moji_set_timer_value). */
 void St05_update_timed_trial(StgRec *obj) {
     PS1_FN(StgFn, St05_timed_trial_mode_handlers[obj->f09])(obj);
-    Moji_set_timer_value(*(s32 *)&obj->f48); /* PS1-layout */
+    Moji_set_timer_value(*(s32 *)&obj->vel_z); /* PS1-layout */
 }
 
 extern s8 D_800C1B88;

@@ -55,9 +55,9 @@ void Flutter_step_facing_dialogue(u8 *header) {
     case 2:
         actor_pos = (SVECTOR *)&obj->pos;
         player_pos = (SVECTOR *)&pl->pos;
-        obj_add = func_80031BEC(actor_pos, player_pos, obj->f56, obj->f64);
+        obj_add = func_80031BEC(actor_pos, player_pos, obj->rot_y, obj->f64);
         pl_add = func_80031BEC(player_pos, actor_pos, pl->rot.y, obj->f64);
-        obj->f56 = (obj->f56 + obj_add) & 0xFFF;
+        obj->rot_y = (obj->rot_y + obj_add) & 0xFFF;
         pl->savedRot.y = ((u16)pl->savedRot.y + pl_add) & 0xFFF;
         if (((s16)obj_add + (s16)pl_add) == 0 && func_8003A13C() == 0) {
             func_80053A08(0, 0x35);
@@ -100,7 +100,7 @@ void St1b_defer_record_3C0_free_6A34(u8 *rec) {
 void Flutter_init_actor_model_b(StgRec *obj) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, 0);
-    obj->f158 = 0x02000200;
+    obj->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
     obj->f08 = obj->f08 + 1;
 }

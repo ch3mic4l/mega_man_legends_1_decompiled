@@ -46,9 +46,9 @@ void Stg_roaming_npc_step(StgRec *actor, s32 *unused_sub) {
         actor->f08 = 1;
         break;
     case 1:
-        actor->f54 = (actor->f54 + *(u16 *)(sub + 0x18)) & 0xFFF; /* PS1-layout */
-        actor->f56 = (actor->f56 + *(u16 *)(sub + 0x1A)) & 0xFFF; /* PS1-layout */
-        actor->f58 = (actor->f58 + *(u16 *)(sub + 0x1C)) & 0xFFF; /* PS1-layout */
+        actor->rot_x = (actor->rot_x + *(u16 *)(sub + 0x18)) & 0xFFF; /* PS1-layout */
+        actor->rot_y = (actor->rot_y + *(u16 *)(sub + 0x1A)) & 0xFFF; /* PS1-layout */
+        actor->rot_z = (actor->rot_z + *(u16 *)(sub + 0x1C)) & 0xFFF; /* PS1-layout */
         /* NEEDED (formlint plain variants): mask & 0xFF removed: 40 differing lines, size 1088 ->
          * 1084 B.
          */
@@ -82,9 +82,9 @@ void Stg_roaming_npc_step(StgRec *actor, s32 *unused_sub) {
         /* NEEDED (formlint plain variants): cast (s16) removed: 40 differing lines, size 1088 ->
          * 1080 B.
          */
-        turn = (s16)func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&actor->pos, actor->f56, actor->f64);
+        turn = (s16)func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&actor->pos, actor->rot_y, actor->f64);
         probe = turn;
-        actor->f56 = (actor->f56 + turn) & 0xFFF;
+        actor->rot_y = (actor->rot_y + turn) & 0xFFF;
         /* NEEDED (formlint plain variants): mask & 0xFF removed: 38 differing lines, size 1088 ->
          * 1084 B.
          */
@@ -106,7 +106,7 @@ void Stg_roaming_npc_step(StgRec *actor, s32 *unused_sub) {
             func_800322A8((u8 *)actor, 4, 0);
             Stg_set_slot01_flags((u8 *)actor, 1U);
             Stg_set_slot2_flag((u8 *)actor, 1U);
-            actor->f46 = -0x100;
+            actor->vel_y = -0x100;
             actor->f74 = 1;
             actor->f08 = actor->f08 + 1;
         } else {
@@ -145,18 +145,18 @@ void Stg_roaming_npc_step(StgRec *actor, s32 *unused_sub) {
         }
         break;
     case 6:
-        actor->f56 = (actor->f56 + *(u16 *)(sub + 0x1A)) & 0xFFF; /* PS1-layout */
+        actor->rot_y = (actor->rot_y + *(u16 *)(sub + 0x1A)) & 0xFFF; /* PS1-layout */
         /* NEEDED (formlint plain variants): cast (s16) removed: 33 differing lines, size 1088 ->
          * 1080 B.
          */
         probe = (s16)func_80048E6C((u8 *)actor) - 0x258;
         pos_y = actor->pos.y;
         if (probe < (u32)pos_y) {
-            actor->f46 = -0x100;
+            actor->vel_y = -0x100;
         } else if ((u32)pos_y < probe) {
-            actor->f46 = 0x40;
+            actor->vel_y = 0x40;
         } else {
-            actor->f46 = 0;
+            actor->vel_y = 0;
         }
         /* NEEDED (formlint plain variants): mask & 0xFF removed: 30 differing lines, size 1088 ->
          * 1084 B.
@@ -171,9 +171,9 @@ void Stg_roaming_npc_step(StgRec *actor, s32 *unused_sub) {
         actor->f09 = actor->f09 + 1;
         goto animate;
     case 8:
-        turn_8 = func_80031D5C(actor->f66, actor->f56, actor->f64);
+        turn_8 = func_80031D5C(actor->f66, actor->rot_y, actor->f64);
         probe = turn_8;
-        actor->f56 = (actor->f56 + turn_8) & 0xFFF;
+        actor->rot_y = (actor->rot_y + turn_8) & 0xFFF;
         if (turn_8 == 0) {
             actor->f08 = 6;
         }
@@ -207,8 +207,8 @@ void Stg_talk_npc_step(StgRec *obj, s32 *unused_sub) {
         }
         break;
     case 2:
-        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, obj->f64);
-        obj->f56 = ((u16)obj->f56 + turn) & 0xFFF;
+        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->rot_y, obj->f64);
+        obj->rot_y = ((u16)obj->rot_y + turn) & 0xFFF;
         if (((u32)turn << 16) == 0) {
             if (func_8003A13C() == 0) {
                 func_80053A08(0, 0x2A);
@@ -324,8 +324,8 @@ s32 Stg_talk_npc_wait_select(StgRec *obj) {
         pos = (SVECTOR *)&obj->pos;
         ppos = (SVECTOR *)&pl->pos;
         /* |angle| >> 3: the call is repeated in the condition and in each arm (no shared temporary) */
-        obj->f64 = ((s16)func_80031BEC(pos, ppos, obj->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC(pos, ppos, obj->f56, 0x800) >> 3)
-                                                                     : ((s16)func_80031BEC(pos, ppos, obj->f56, 0x800) >> 3);
+        obj->f64 = ((s16)func_80031BEC(pos, ppos, obj->rot_y, 0x800) < 0) ? ((u32)-(s16)func_80031BEC(pos, ppos, obj->rot_y, 0x800) >> 3)
+                                                                     : ((s16)func_80031BEC(pos, ppos, obj->rot_y, 0x800) >> 3);
         pl->f184 = 0;
         pl->f00 &= 0xFD;
         pl->fBD |= 0x40;
@@ -349,7 +349,7 @@ void Stg_npc_turn_back_after_hits(StgRec *obj, s32 advance) {
             obj->f0C = 0;
             r = (rand() & 0x3F) + 0x7D0;
             obj->f08 = 8;
-            obj->f66 = (obj->f56 + r) & 0xFFF;
+            obj->f66 = (obj->rot_y + r) & 0xFFF;
         }
     }
 }
@@ -357,7 +357,7 @@ void Stg_npc_turn_back_after_hits(StgRec *obj, s32 advance) {
 /* func_8002FEA4(rec, f44, f46, 0). If Map_test_point_outside(rec pos) != 0: func_80031824(rec), returns 1. Otherwise *result = func_8004B414(rec), returns 0.
  * The mover of the roaming NPC and the rise-away actor: moves by (f44, f46), frees the record and returns 1 once it is outside the map, else returns 0 with the move's collision bits in *out. */
 s32 Stg_npc_move_or_free(StgRec *obj, u32 *result) {
-    func_8002FEA4((u8 *)obj, (s32) obj->f44, (s32) obj->f46, 0);
+    func_8002FEA4((u8 *)obj, (s32) obj->vel_x, (s32) obj->vel_y, 0);
     if (Map_test_point_outside(&obj->pos) != 0) {
         func_80031824((u8 *)obj);
         return 1;
@@ -370,13 +370,13 @@ void Actor_pose_build_yxz(u8 *);
 /* f46 += 4; f54 += 0x20, capped at 0x400. Then Actor_anim_step_pose(rec), Actor_pose_build_yxz(rec). */
 void Stg_step_tilt_and_vertical_speed(StgRec *obj) {
     /* both sums are read into locals first: the plain `f54 += 0x20` form reloads f54 and moves the f46 load after it */
-    s16 step = obj->f46 + 4;
-    s16 ang = obj->f54 + 0x20;
+    s16 step = obj->vel_y + 4;
+    s16 ang = obj->rot_x + 0x20;
 
-    obj->f54 = ang;
-    obj->f46 = step;
+    obj->rot_x = ang;
+    obj->vel_y = step;
     if (ang > 0x400) {
-        obj->f54 = 0x400;
+        obj->rot_x = 0x400;
     }
     Actor_anim_step_pose(obj);
     Actor_pose_build_yxz((u8 *)obj);
@@ -404,7 +404,7 @@ void Stg_npc_rise_away_init(StgRec *obj) {
     Stg_set_slot01_flags((u8 *)obj, 1U);
     Stg_set_slot2_flag((u8 *)obj, 0U);
     next_step = obj->f08 + 1;
-    obj->f46 = -0x10;
+    obj->vel_y = -0x10;
     obj->f74 = 1;
     pos_y = obj->pos.y - 0x50;
     obj->pos.y = pos_y;
@@ -426,7 +426,7 @@ void Stg_npc_rise_away_step(StgRec *r) {
     if ((u32) r->pos.y < height_limit) {
         func_80031824((u8 *)r);
     }
-    r->f46 = (s16) (r->f46 - 0x10);
+    r->vel_y = (s16) (r->vel_y - 0x10);
     /* NEEDED (formlint plain variants): mask & 0xFF removed: 1 differing lines, size 120 -> 116 B.
      */
     if (!(Stg_npc_move_or_free(r, &result) & 0xFF)) {
@@ -440,7 +440,7 @@ void Stg_npc_rise_away_step(StgRec *r) {
 void Flutter_init_actor_model_anim_0_b(StgRec *obj) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, 0);
-    obj->f158 = 0x02000200;
+    obj->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
     func_800322A8((u8 *)obj, 0, 0);
     obj->f08 = obj->f08 + 1;
@@ -495,7 +495,7 @@ void Stg_init_and_run_object_b(ObjHdr *header) {
 void Flutter_init_actor_model_a(StgRec *obj) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, 0);
-    obj->f158 = 0x02000200;
+    obj->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
     obj->f08 = obj->f08 + 1;
 }
@@ -620,14 +620,14 @@ void Flutter_update_facing_dialogue_actor(ObjHdr *header) {
 void Flutter_init_facing_dialogue_actor(u8 *record) {
     StgRec *actor = (StgRec *)record;
 
-    actor->f54 = 0;
-    actor->f58 = 0;
+    actor->rot_x = 0;
+    actor->rot_z = 0;
     actor->f00 |= 2;
     /* the call is repeated in each arm and in the condition, as the original does (a single local does not compile to this) */
-    actor->f64 = ((s16)func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56, 0x800) >> 3)
-                                                              : ((s16)func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56, 0x800) >> 3);
+    actor->f64 = ((s16)func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->rot_y, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->rot_y, 0x800) >> 3)
+                                                              : ((s16)func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->rot_y, 0x800) >> 3);
     func_8002F9C4((u8 *)actor, 0);
-    actor->f158 = 0x02000200;
+    actor->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
     actor->f15E = 0x4210;
     actor->f78 = 0;

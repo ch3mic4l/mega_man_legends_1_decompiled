@@ -391,12 +391,12 @@ void Stg_spawn_linked_records(StgRec *owner) {
         pool_rec->pos.x = 0;
         pool_rec->pos.y = -0x400;
         pool_rec->pos.z = 0;
-        pool_rec->f58 = 0;
-        pool_rec->f56 = 0;
-        pool_rec->f54 = 0;
-        pool_rec->f48 = 0;
-        pool_rec->f46 = 0;
-        pool_rec->f44 = 0;
+        pool_rec->rot_z = 0;
+        pool_rec->rot_y = 0;
+        pool_rec->rot_x = 0;
+        pool_rec->vel_z = 0;
+        pool_rec->vel_y = 0;
+        pool_rec->vel_x = 0;
         pool_rec->f1C = (u32)(s32)pool_rec->pos.x << 16;
         pool_rec->f24 = (u32)(s32)pool_rec->pos.z << 16;
         pool_rec->f20 = (u32)(s32)pool_rec->pos.y << 16;
@@ -406,8 +406,8 @@ void Stg_spawn_linked_records(StgRec *owner) {
         *(u32 *)((u8 *)pool_rec + 0x328) = PS1_A(owner); /* PS1-layout */
         if (pool_rec->f03 == 0) {
             D_800C1B6C = D_800C1B6E;
-            pool_rec->fAC = 0;
-            pool_rec->fAD = 0xFF;
+            pool_rec->anim_id = 0;
+            pool_rec->prev_anim_id = 0xFF;
             pool_rec->f0C = 0;
         } else {
             level = &D_800C1B6C;
@@ -415,8 +415,8 @@ void Stg_spawn_linked_records(StgRec *owner) {
             if ((s16)*level > (s16)D_800C1B6E) {
                 *level = D_800C1B6E;
             }
-            pool_rec->fAC = 1;
-            pool_rec->fAD = 0xFF;
+            pool_rec->anim_id = 1;
+            pool_rec->prev_anim_id = 0xFF;
             pool_rec->f0C = 0x2E;
         }
         D_80122B48 = PS1_A(pool_rec);
@@ -431,12 +431,12 @@ void Stg_spawn_linked_records(StgRec *owner) {
             cam->pos.y = -0xC00;
             cam->pos.z = 0x3070;
             cam->f03 = 0;
-            cam->f58 = 0;
-            cam->f56 = 0;
-            cam->f54 = 0;
-            cam->f48 = 0;
-            cam->f46 = 0;
-            cam->f44 = 0;
+            cam->rot_z = 0;
+            cam->rot_y = 0;
+            cam->rot_x = 0;
+            cam->vel_z = 0;
+            cam->vel_y = 0;
+            cam->vel_x = 0;
             cam->f1C = (u32)(s32)cam->pos.x << 16;
             cam->f20 = (u32)(s32)cam->pos.y << 16;
             cam->f24 = (u32)(s32)cam->pos.z << 16;
@@ -456,7 +456,7 @@ void Stg_spawn_linked_records(StgRec *owner) {
                 pod->f03 = 1;
                 pod->pos.x = 0;
                 pod->pos.z = 0x600;
-                pod->f56 = 0;
+                pod->rot_y = 0;
                 pod->fB0 = 0;
                 pod->f6E = 0;
                 Hud_row_take((u8 *)pod, 0, 0, 0x60, 0x2C004000);
@@ -466,17 +466,17 @@ void Stg_spawn_linked_records(StgRec *owner) {
                 pod->pos.z = 0x800;
                 pod->f03 = 0;
                 pod->pos.x = 0;
-                pod->f56 = 0x400;
+                pod->rot_y = 0x400;
                 pod->fB0 = 0;
                 pod->f6E = 0;
                 Hud_row_take((u8 *)pod, 0, 0, 0x50, 0x2C004080);
             }
             pod->f04 = 0;
-            pod->f58 = 0;
-            pod->f54 = 0;
-            pod->f48 = 0;
-            pod->f46 = 0;
-            pod->f44 = 0;
+            pod->rot_z = 0;
+            pod->rot_x = 0;
+            pod->vel_z = 0;
+            pod->vel_y = 0;
+            pod->vel_x = 0;
             pod->f1C = (u32)(s32)pod->pos.x << 16;
             pod->f20 = (u32)(s32)pod->pos.y << 16;
             pod->f24 = (u32)(s32)pod->pos.z << 16;
@@ -545,9 +545,9 @@ void St17_spawn_air_battle_formation(StgRec *battle) {
                 break;
             }
             target->pos.y = -0x880;
-            target->f58 = 0;
-            target->f56 = 0;
-            target->f54 = 0;
+            target->rot_z = 0;
+            target->rot_y = 0;
+            target->rot_x = 0;
             ((St17AirBattleTargetLink *)target)->battle = PS1_A(battle);
             target->f1C = (u32)(s32)target->pos.x << 16;
             target->f20 = (u32)(s32)target->pos.y << 16;
@@ -585,8 +585,8 @@ void St17_step_air_battle_lead_in(StgRec *scene) {
             Cd_enqueue_2(0, 1, 0);
         }
         Sound_key_off_voice(0x11);
-        PS1_P(StgRec, D_80122B48)->fAC = 1;
-        PS1_P(StgRec, D_80122B48)->fAD = 0xFF;
+        PS1_P(StgRec, D_80122B48)->anim_id = 1;
+        PS1_P(StgRec, D_80122B48)->prev_anim_id = 0xFF;
         PS1_P(StgRec, D_80122B48)->f0C = 0x2E;
         Fade_start_task(9);
         scene->f0E = 1;
@@ -626,8 +626,8 @@ void St17_step_air_battle_lead_in(StgRec *scene) {
             return;
         }
         if (cue_frame == 0xB4) {
-            PS1_P(StgRec, D_80122B48)->fAC = 1;
-            PS1_P(StgRec, D_80122B48)->fAD = 0xFF;
+            PS1_P(StgRec, D_80122B48)->anim_id = 1;
+            PS1_P(StgRec, D_80122B48)->prev_anim_id = 0xFF;
             PS1_P(StgRec, D_80122B48)->f0C = 0;
             return;
         }
@@ -1794,9 +1794,9 @@ void St17_place_player_and_links_for_timeline(StgRec *scene) {
         first_link->pos.z = 0;
         first_link->f1C = 0;
         first_link->f24 = 0;
-        first_link->f54 = 0;
-        first_link->f56 = 0;
-        first_link->f58 = 0;
+        first_link->rot_x = 0;
+        first_link->rot_y = 0;
+        first_link->rot_z = 0;
         first_link->f08 = 3;
         player->f09 = 1;
         player->savedPos.y = -0x5C1;
@@ -1820,9 +1820,9 @@ void St17_place_player_and_links_for_timeline(StgRec *scene) {
         second_link->f1C = 0xF0000000;
         second_link->f20 = 0xEC000000;
         second_link->f24 = 0x10000000;
-        second_link->f54 = 0;
-        second_link->f56 = 0;
-        second_link->f58 = 0;
+        second_link->rot_x = 0;
+        second_link->rot_y = 0;
+        second_link->rot_z = 0;
         second_link->f09 = 0;
         scene->f0B = 0;
         scene->f06 = 0;

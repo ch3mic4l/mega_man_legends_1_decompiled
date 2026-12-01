@@ -291,7 +291,7 @@ void St00_step_title_cue_01_reset_actors(TitleCtl *c) {
     if (c->f10 == 0) {
         D_80122428 = 0;
         ((StgMove *)PS1_P(StgRec, c->obj))->fix.x = 0; /* formlint: reread `c->obj` x4 cached in a new local of the field's own type would give 11 differing lines, 124 -> 104 B */
-        PS1_P(StgRec, c->obj)->f56 = 0x800;
+        PS1_P(StgRec, c->obj)->rot_y = 0x800;
         PS1_P(StgRec, c->obj)->f09 = 1;
         PS1_P(StgRec, c->obj)->state = 0;
         PS1_P(StgRec, c->obj2)->f09 = 0; /* formlint: reread `c->obj2` x4 cached in a new local of the field's own type would give 8 differing lines, 124 -> 100 B */
@@ -479,7 +479,7 @@ void St00_cue_scene_object_modes(TitleCtl *c) {
         o->state = 0;
         ((StgMove *)o)->fix.x = 0;
         ((StgMove *)o)->fix.y = 0;
-        o->f56 = 0;
+        o->rot_y = 0;
     }
     if (c->f10 == 1) {
         PS1_P(StgRec, c->f34)->f09 = 1; /* formlint: reread `c->f34` x2 cached in a new local of the field's own type would give 6 differing lines, 212 -> 204 B */

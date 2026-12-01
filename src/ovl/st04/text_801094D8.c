@@ -287,7 +287,7 @@ void Stg_award_a_turn(StgRec *obj) {
         if (!(D_80098A58 & 0x08000000)) {
             obj->f09 = 0;
             obj->state = 0;
-            STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
+            STG_SET_HALF_PAIR(obj->vel_z, obj->f4A, 0, 0);
         }
         break;
     }
@@ -313,7 +313,7 @@ void Stg_award_a_part_spawn(StgRec *parent) {
         child->f38.y = parent->f38.y - 0x50;
         child->f09 = 0;
         child->f0B = 0;
-        STG_SET_HALF_PAIR_WORD(child->f44, child->f46, PS1_A(parent));
+        STG_SET_HALF_PAIR_WORD(child->vel_x, child->vel_y, PS1_A(parent));
         func_8002F9C4((u8 *)child, &child->f03);
         parent->f03 = 1;
         func_8002F9C4((u8 *)parent, &parent->f03);
@@ -363,7 +363,7 @@ void Stg_award_a_part_move(StgRec *obj) {
 
     switch (obj->f09) {
     case 0:
-        STG_SET_HALF_PAIR(obj->f4C, obj->f4E, 0, 0x20);
+        STG_SET_HALF_PAIR(obj->accel_x, obj->accel_y, 0, 0x20);
         obj->f09 = 1;
         *(s32 *)((u8 *)obj + 0x48) = (s32)((u32)obj->f38.y << 0x10); /* PS1-layout: the 16.16 height at 0x48 */
         /* fallthrough */
@@ -385,8 +385,8 @@ void Stg_award_a_part_move(StgRec *obj) {
             holder->f03 = 0;
             holder->f08 = 1;
             holder->f09 = 0;
-            STG_SET_HALF_PAIR(holder->f48, holder->f4A, 0, 0);
-            STG_SET_HALF_PAIR(holder->f4C, holder->f4E, 0, 0);
+            STG_SET_HALF_PAIR(holder->vel_z, holder->f4A, 0, 0);
+            STG_SET_HALF_PAIR(holder->accel_x, holder->accel_y, 0, 0);
             func_8002F9C4((u8 *)holder, (u8 *)holder + 3); /* PS1-layout: the record and its byte at 3 */
             /* identity matrix written word by word, as the original does */
             STG_SET_HALF_PAIR(holder->pos.z, holder->pos.w, 0x1000, 0);
@@ -451,7 +451,7 @@ void Stg_award_a_burst_spawn(StgRec *obj) {
             child->f04 = 1;
             child->pos = obj->f38;
             /* NEEDED (formlint): mask `& 0xFF` removed (expression): 36 differing lines, size 200 -> 196 B. */
-            child->f56 = (spawn_index & 0xFF) * 0x600;
+            child->rot_y = (spawn_index & 0xFF) * 0x600;
             child->f1C = (s32)((u32)child->pos.x << 16);
             child->f20 = (s32)((u32)child->pos.y << 16);
             child->f24 = (s32)((u32)child->pos.z << 16);
@@ -478,7 +478,7 @@ void Stg_award_b_update(ObjHdr *h) {
     /* PS1-layout: record views use the explicit byte offsets below. */
     func_800341BC((u8 *)&tmp, 0x32, 0, 0x8000, *(u8 *)((u8 *)obj + 1), (u8 *)obj + 0x48, 0x04000000, 0, 0x80);
     /* PS1-layout: record views use the explicit byte offsets below. */
-    STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
+    STG_SET_HALF_PAIR(obj->vel_z, obj->f4A, 0, 0);
 }
 
 extern u8 D_80111CD4[];
@@ -506,8 +506,8 @@ void Stg_award_b_init(StgRec *obj) {
     RotMatrixY((u32)(s32)(s8)obj->f0F << 0xA, (MATRIX *)((u8 *)obj + 0x18) /* PS1-layout */);
     obj->f40 = 0x808080;
     obj->f10 = (s32)PS1_A(D_80111CD4);
-    STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
-    STG_SET_HALF_PAIR(obj->f4C, obj->f4E, 0, 0);
+    STG_SET_HALF_PAIR(obj->vel_z, obj->f4A, 0, 0);
+    STG_SET_HALF_PAIR(obj->accel_x, obj->accel_y, 0, 0);
     obj->f08++;
 }
 

@@ -36,7 +36,7 @@ void Flutter_step_actor_anim_7_to_8(StgRec *actor) {
         break;
     case 3:
         func_800322A8((u8 *)actor, 8, 0);
-        actor->f56 -= 0x400;
+        actor->rot_y -= 0x400;
         actor->state++;
         break;
     case 4:
@@ -130,15 +130,15 @@ void Stg_route_actor_init(StgRec *obj) {
     s32 scale[3];
 
     *(StgPos *)((u8 *)obj + 0xAC) = obj->pos; /* PS1-layout */
-    obj->f54 = 0;
-    obj->f56 = 0;
-    obj->f58 = 0;
-    STG_SET_HALF_PAIR(obj->f44, obj->f46, 0, 0);
-    STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
+    obj->rot_x = 0;
+    obj->rot_y = 0;
+    obj->rot_z = 0;
+    STG_SET_HALF_PAIR(obj->vel_x, obj->vel_y, 0, 0);
+    STG_SET_HALF_PAIR(obj->vel_z, obj->f4A, 0, 0);
     STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
     STG_SET_BYTE_QUAD(obj->f70, obj->f71, obj->f72, obj->f73, 0, 0, 0, 0);
     STG_SET_BYTE_QUAD(obj->f74, obj->f75, obj->f76, obj->f77, 0, 0, 0, 0);
-    obj->f4C = 2;
+    obj->accel_x = 2;
     func_8002F9C4((u8 *)obj, NULL);
     *(u8 *)((u8 *)obj + 0xEC) = 1; /* PS1-layout */
     *(s16 *)((u8 *)obj + 0xEA) = 0x140; /* PS1-layout */
@@ -251,7 +251,7 @@ void Stg_route_aim_point(StgRec *obj) {
     s32 point_offset;
     s32 distance;
 
-    obj->f56 = Bearing_between_svec((SVECTOR *)((u8 *)obj + 0x14) /* PS1-layout */, (SVECTOR *)(St1b_route_points + *((u8 *)obj + 0xEC) * 8) /* PS1-layout */) & 0xFFF;
+    obj->rot_y = Bearing_between_svec((SVECTOR *)((u8 *)obj + 0x14) /* PS1-layout */, (SVECTOR *)(St1b_route_points + *((u8 *)obj + 0xEC) * 8) /* PS1-layout */) & 0xFFF;
     *((u8 *)obj + 0x9) /* PS1-layout */ = 1;
     point_offset = *((u8 *)obj + 0xEC) /* PS1-layout */ * 8;
     distance = func_800302E4(St1b_route_points + point_offset - 8, St1b_route_points + point_offset);
@@ -277,11 +277,11 @@ void Stg_route_walk_to_point(StgRec *obj) {
      */
     u8 next_point;
 
-    speed = obj->f44;
+    speed = obj->vel_x;
     if (speed != *(s16 *)((u8 *)obj + 0xEA) /* PS1-layout */) {
-        obj->f44 = speed + (u16) obj->f4C;
+        obj->vel_x = speed + (u16) obj->accel_x;
     }
-    func_8002FEA4((u8 *)obj, (s32) obj->f44, 0, 0);
+    func_8002FEA4((u8 *)obj, (s32) obj->vel_x, 0, 0);
     Stg_route_actor_hit_on_contact((StgMove *) obj);
     pos_bytes = (u8 *)obj + 0x14 /* PS1-layout */;
     *(s32 *)((u8 *)obj + 0xE0) /* PS1-layout */ = *(s32 *)((u8 *)obj + 0xDC) /* PS1-layout */;
@@ -292,14 +292,14 @@ void Stg_route_walk_to_point(StgRec *obj) {
         *((u8 *)obj + 0xEC) /* PS1-layout */ = next_point;
         if (next_point == 0xD) {
             *((u8 *)obj + 0x9) /* PS1-layout */ = 3;
-            obj->f4C = 0x200;
+            obj->accel_x = 0x200;
             func_8001A050(0x180, (StgPos *) pos_bytes);
             return;
         }
         *((u8 *)obj + 0x9) /* PS1-layout */ = 2;
         heading = Bearing_between_svec((SVECTOR *) pos_bytes, (SVECTOR *) (St1b_route_points + *((u8 *)obj + 0xEC) * 8 /* PS1-layout */)) & 0xFFF;
         *(s16 *)((u8 *)obj + 0xE4) /* PS1-layout */ = heading;
-        turn = obj->f56 - heading;
+        turn = obj->rot_y - heading;
         wrapped_turn = (turn < 0 ? -turn : turn) & 0xFFF;
         *(s16 *)((u8 *)obj + 0xE6) /* PS1-layout */ = wrapped_turn;
         if (wrapped_turn >= 0x800) {
@@ -329,45 +329,45 @@ void Stg_route_turn_advance(StgRec *rec) {
     St1bRoute *route = (St1bRoute *)((u8 *)rec + 0xCC); /* PS1-layout */
     s32 diff;
 
-    diff = rec->f56 - route->heading;
+    diff = rec->rot_y - route->heading;
     if (abs(diff) >= 0x800) {
-        if (route->heading < rec->f56) {
-            rec->f56 = (rec->f56 + 0x14) & 0xFFF;
-            if (abs(rec->f56 - route->heading) < 0x800 && rec->f56 >= route->heading) {
-                rec->f56 = route->heading;
+        if (route->heading < rec->rot_y) {
+            rec->rot_y = (rec->rot_y + 0x14) & 0xFFF;
+            if (abs(rec->rot_y - route->heading) < 0x800 && rec->rot_y >= route->heading) {
+                rec->rot_y = route->heading;
                 rec->f09 = 3;
                 Stg_route_point_event(rec);
             }
         } else {
-            rec->f56 = (rec->f56 - 0x14) & 0xFFF;
-            if (abs(rec->f56 - route->heading) < 0x800 && rec->f56 <= route->heading) {
-                rec->f56 = route->heading;
+            rec->rot_y = (rec->rot_y - 0x14) & 0xFFF;
+            if (abs(rec->rot_y - route->heading) < 0x800 && rec->rot_y <= route->heading) {
+                rec->rot_y = route->heading;
                 rec->f09 = 3;
                 Stg_route_point_event(rec);
             }
         }
-    } else if (route->heading < rec->f56) {
-        rec->f56 = (rec->f56 - 0x14) & 0xFFF;
-        if (rec->f56 <= route->heading) {
-            rec->f56 = route->heading;
+    } else if (route->heading < rec->rot_y) {
+        rec->rot_y = (rec->rot_y - 0x14) & 0xFFF;
+        if (rec->rot_y <= route->heading) {
+            rec->rot_y = route->heading;
             rec->f09 = 3;
             Stg_route_point_event(rec);
         }
     } else {
-        rec->f56 = (rec->f56 + 0x14) & 0xFFF;
-        if (rec->f56 >= route->heading) {
-            rec->f56 = route->heading;
+        rec->rot_y = (rec->rot_y + 0x14) & 0xFFF;
+        if (rec->rot_y >= route->heading) {
+            rec->rot_y = route->heading;
             rec->f09 = 3;
             Stg_route_point_event(rec);
         }
     }
     /* NEEDED (formlint): caching the f4C speed step across the two branches changes 7 lines, 424 to 420 bytes. */
     if (route->f1A > route->f1C) {
-        rec->f44 = rec->f44 - rec->f4C;
+        rec->vel_x = rec->vel_x - rec->accel_x;
     } else {
-        rec->f44 = rec->f44 + rec->f4C;
+        rec->vel_x = rec->vel_x + rec->accel_x;
     }
-    func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
+    func_8002FEA4((u8 *)rec, rec->vel_x, 0, 0);
     Stg_route_actor_hit_on_contact((StgMove *)rec);
     route->heading = Bearing_between_svec((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */, (SVECTOR *)(St1b_route_points + route->point * 8)) & 0xFFF;
 }

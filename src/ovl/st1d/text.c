@@ -185,14 +185,14 @@ void St1d_init_actor_and_child(StgRec *actor) {
     u32 kinds; /* D_8009884C, the kind descriptor table, read once for both lookups */
     StgRec *child;
 
-    actor->f54 = 0;
-    actor->f58 = 0;
+    actor->rot_x = 0;
+    actor->rot_z = 0;
     actor->f00 |= 2;
     func_8002F9C4((u8 *)actor, NULL);
-    actor->f158 = 0x02000200;
+    actor->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(actor, 0x200, 0); /* f15E is set again below */
     actor->f08 = 1;
-    actor->fAC = 0;
+    actor->anim_id = 0;
     func_800322A8((u8 *)actor, 0, 0);
     actor->f15E = 0x4210;
     actor->f78 = 0;
@@ -209,7 +209,7 @@ void St1d_init_actor_and_child(StgRec *actor) {
     actor->st1dFx.f42E = 0x3C;
     actor->st1dFx.f5A = 0xFF;
     actor->st1dFx.f5C = 7;
-    actor->f44 = 0xC;
+    actor->vel_x = 0xC;
     actor->st1dFx.f42C = 0;
     actor->st1dFx.f5B = 0;
     actor->st1dFx.f422 = 0;
@@ -225,7 +225,7 @@ void St1d_init_actor_and_child(StgRec *actor) {
         child->f03 = 0;
         child->f04 = 0;
         child->f05 = 0;
-        child->f56 = actor->f56;
+        child->rot_y = actor->rot_y;
         child->f0C = actor->f01;
         child->f0D = 0;
         child->f0E = 0;
@@ -327,7 +327,7 @@ void St1d_step_damage_dispatch(StgRec *rec) {
         fx->fix[0] = (u32)(s32)fx->pos[0] << 16;
         fx->fix[1] = (u32)(s32)fx->pos[1] << 16;
         fx->fix[2] = (u32)(s32)fx->pos[2] << 16;
-        Position_add_rotated_offset(fx->pos, fx->fix, rec->f56 & 0xFFF, -0x320, 0, 0);
+        Position_add_rotated_offset(fx->pos, fx->fix, rec->rot_y & 0xFFF, -0x320, 0, 0);
         memcpy(&effect_flags, (u8 *)rec + 0x73, 1); /* PS1-layout */
         func_800341BC((u8 *)fx->pos, 0xC8, 0, 0x8000, rec->f01, (u8 *)&fx->eff18, effect_flags | 0x04080000, 0, 0x80);
         memcpy(anchor, rec->pad1E0, 6);
@@ -337,7 +337,7 @@ void St1d_step_damage_dispatch(StgRec *rec) {
         fx->fix[0] = (u32)(s32)fx->pos[0] << 16;
         fx->fix[1] = (u32)(s32)fx->pos[1] << 16;
         fx->fix[2] = (u32)(s32)fx->pos[2] << 16;
-        Position_add_rotated_offset(fx->pos, fx->fix, rec->f56 & 0xFFF, -0xB40, 0, 0x820);
+        Position_add_rotated_offset(fx->pos, fx->fix, rec->rot_y & 0xFFF, -0xB40, 0, 0x820);
         memcpy(&effect_flags, (u8 *)rec + 0x73, 1); /* PS1-layout */
         func_800341BC((u8 *)fx->pos, 0x46, 0, 0x8000, rec->f01, (u8 *)&fx->eff28, effect_flags | 0x04080000, 0, 0x80);
         memcpy(anchor, rec->pad1E0, 6);
@@ -347,7 +347,7 @@ void St1d_step_damage_dispatch(StgRec *rec) {
         fx->fix[0] = (u32)(s32)fx->pos[0] << 16;
         fx->fix[1] = (u32)(s32)fx->pos[1] << 16;
         fx->fix[2] = (u32)(s32)fx->pos[2] << 16;
-        Position_add_rotated_offset(fx->pos, fx->fix, rec->f56 & 0xFFF, -0xB40, 0, -0x820);
+        Position_add_rotated_offset(fx->pos, fx->fix, rec->rot_y & 0xFFF, -0xB40, 0, -0x820);
         memcpy(&effect_flags, (u8 *)rec + 0x73, 1); /* PS1-layout */
         func_800341BC((u8 *)fx->pos, 0x46, 0, 0x8000, rec->f01, (u8 *)&fx->eff30, effect_flags | 0x04080000, 0, 0x80);
         memcpy(anchor, rec->pad1E0, 6);
@@ -357,7 +357,7 @@ void St1d_step_damage_dispatch(StgRec *rec) {
         fx->fix[0] = (u32)(s32)fx->pos[0] << 16;
         fx->fix[1] = (u32)(s32)fx->pos[1] << 16;
         fx->fix[2] = (u32)(s32)fx->pos[2] << 16;
-        Position_add_rotated_offset(fx->pos, fx->fix, rec->f56 & 0xFFF, -0xB40, 0, 0);
+        Position_add_rotated_offset(fx->pos, fx->fix, rec->rot_y & 0xFFF, -0xB40, 0, 0);
         memcpy(&effect_flags, (u8 *)rec + 0x73, 1); /* PS1-layout */
         func_800341BC((u8 *)fx->pos, 0x46, 0, 0x8000, rec->f01, (u8 *)&fx->eff20, effect_flags | 0x04080000, 0, 0);
         if (!(rec->f0C & 1) && (rec->fA6 & 2)) {
@@ -897,11 +897,11 @@ void St1d_path_start_link_wait(StgRec *rec) {
     StgRec *other;
 
     if ((rec->f0D < 0) && ((s8)rec->f0E < 0)) {
-        rec->fAC = 5;
+        rec->anim_id = 5;
         fx->f5A = 0xFF;
-        func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
+        func_800322A8((u8 *)rec, (u8)rec->anim_id, 0);
     } else {
-        rec->fAC = 0;
+        rec->anim_id = 0;
         func_800322A8((u8 *)rec, 0, 0);
         if ((s8)rec->f0E > 0) {
             fx->f5A = rec->f0E;
@@ -936,7 +936,7 @@ void St1d_path_wait_link_fa7_then_advance(StgRec *rec) {
             rec->f0C = rec->f0C & 0xFD;
         }
         if (rec->fA7 == -1) {
-            rec->fAC = 6;
+            rec->anim_id = 6;
             rec->state = rec->state + 1;
             func_800322A8((u8 *)rec, 6, 0);
         }
@@ -1039,12 +1039,12 @@ void Stg_path_spawn_linked_actor(StgRec *record) {
                     link_id = path->f5A;
                     if (link_id != 0xFF) {
                         anchor = func_80036294(link_id);
-                        spawned_actor->f56 = (*(u16 *)(anchor + 0x56) + 0x800) & 0xFFF; /* PS1-layout: near-object entry */
+                        spawned_actor->rot_y = (*(u16 *)(anchor + 0x56) + 0x800) & 0xFFF; /* PS1-layout: near-object entry */
                         spawned_actor->pos.x = *(u16 *)(anchor + 0x1B8); /* PS1-layout: near-object entry */
                         spawned_actor->pos.y = *(u16 *)(anchor + 0x1BA) + 0xC0; /* PS1-layout: near-object entry */
                         spawned_actor->pos.z = *(u16 *)(anchor + 0x1BC); /* PS1-layout: near-object entry */
                     } else {
-                        spawned_actor->f56 = (*(u16 *)&record->f56 + 0x800) & 0xFFF;
+                        spawned_actor->rot_y = (*(u16 *)&record->rot_y + 0x800) & 0xFFF;
                         spawned_actor->pos.x = *(u16 *)((u8 *)record + 0x1E0); /* PS1-layout */
                         spawned_actor->pos.y = *(u16 *)((u8 *)record + 0x1E2) + 0xC0; /* PS1-layout */
                         spawned_actor->pos.z = *(u16 *)((u8 *)record + 0x1E4); /* PS1-layout */
@@ -1066,12 +1066,12 @@ void Stg_path_spawn_linked_actor(StgRec *record) {
                     link_id = path->f5A;
                     if (link_id != 0xFF) {
                         anchor = func_80036294(link_id);
-                        spawned_actor->f56 = (*(u16 *)(anchor + 0x56) + 0x800) & 0xFFF; /* PS1-layout: near-object entry */
+                        spawned_actor->rot_y = (*(u16 *)(anchor + 0x56) + 0x800) & 0xFFF; /* PS1-layout: near-object entry */
                         spawned_actor->pos.x = *(u16 *)(anchor + 0x1B8); /* PS1-layout: near-object entry */
                         spawned_actor->pos.y = *(u16 *)(anchor + 0x1BA) + 0x100; /* PS1-layout: near-object entry */
                         spawned_actor->pos.z = *(u16 *)(anchor + 0x1BC); /* PS1-layout: near-object entry */
                     } else {
-                        spawned_actor->f56 = (*(u16 *)&record->f56 + 0x800) & 0xFFF;
+                        spawned_actor->rot_y = (*(u16 *)&record->rot_y + 0x800) & 0xFFF;
                         spawned_actor->pos.x = *(u16 *)((u8 *)record + 0x1E0); /* PS1-layout */
                         spawned_actor->pos.y = *(u16 *)((u8 *)record + 0x1E2) + 0x100; /* PS1-layout */
                         spawned_actor->pos.z = *(u16 *)((u8 *)record + 0x1E4); /* PS1-layout */
@@ -1094,12 +1094,12 @@ void Stg_path_spawn_linked_actor(StgRec *record) {
                 link_id = path->f5A;
                 if (link_id != 0xFF) {
                     anchor = func_80036294(link_id);
-                    spawned_actor->f56 = (*(u16 *)(anchor + 0x56) + 0x800) & 0xFFF; /* PS1-layout: near-object entry */
+                    spawned_actor->rot_y = (*(u16 *)(anchor + 0x56) + 0x800) & 0xFFF; /* PS1-layout: near-object entry */
                     spawned_actor->pos.x = *(u16 *)(anchor + 0x1B8); /* PS1-layout: near-object entry */
                     spawned_actor->pos.y = *(u16 *)(anchor + 0x1BA) + 0xC0; /* PS1-layout: near-object entry */
                     spawned_actor->pos.z = *(u16 *)(anchor + 0x1BC); /* PS1-layout: near-object entry */
                 } else {
-                    spawned_actor->f56 = (*(u16 *)&record->f56 + 0x800) & 0xFFF;
+                    spawned_actor->rot_y = (*(u16 *)&record->rot_y + 0x800) & 0xFFF;
                     spawned_actor->pos.x = *(u16 *)((u8 *)record + 0x1E0); /* PS1-layout */
                     spawned_actor->pos.y = *(u16 *)((u8 *)record + 0x1E2) + 0xC0; /* PS1-layout */
                     spawned_actor->pos.z = *(u16 *)((u8 *)record + 0x1E4); /* PS1-layout */
@@ -1121,12 +1121,12 @@ void Stg_path_spawn_linked_actor(StgRec *record) {
                 link_id = path->f5A;
                 if (link_id != 0xFF) {
                     anchor = func_80036294(link_id);
-                    spawned_actor->f56 = (*(u16 *)(anchor + 0x56) + 0x800) & 0xFFF; /* PS1-layout: near-object entry */
+                    spawned_actor->rot_y = (*(u16 *)(anchor + 0x56) + 0x800) & 0xFFF; /* PS1-layout: near-object entry */
                     spawned_actor->pos.x = *(u16 *)(anchor + 0x1B8); /* PS1-layout: near-object entry */
                     spawned_actor->pos.y = *(u16 *)(anchor + 0x1BA) + 0x100; /* PS1-layout: near-object entry */
                     spawned_actor->pos.z = *(u16 *)(anchor + 0x1BC); /* PS1-layout: near-object entry */
                 } else {
-                    spawned_actor->f56 = (*(u16 *)&record->f56 + 0x800) & 0xFFF;
+                    spawned_actor->rot_y = (*(u16 *)&record->rot_y + 0x800) & 0xFFF;
                     spawned_actor->pos.x = *(u16 *)((u8 *)record + 0x1E0); /* PS1-layout */
                     spawned_actor->pos.y = *(u16 *)((u8 *)record + 0x1E2) + 0x100; /* PS1-layout */
                     spawned_actor->pos.z = *(u16 *)((u8 *)record + 0x1E4); /* PS1-layout */
@@ -1155,7 +1155,7 @@ void Stg_link_wait_step(StgRec *rec) {
     if (timer >= 0x3C) {
         target = rec->st1dFx.f5A;
         if (target == 0xFF) {
-            rec->fAC = 7;
+            rec->anim_id = 7;
             func_800322A8(rec_b, 7, 0);
             rec->f0C |= 2;
         } else if ((s8)rec->f0E == target || rec->f0D == target) {
@@ -1191,7 +1191,7 @@ void Stg_path_step_clear_link(StgRec *record) {
         if (record->fA7 == -1) {
             bytes[0xA] = 0; /* PS1-layout */
             *(s16 *)&bytes[0x42E] = 0; /* PS1-layout */
-            record->fAC = 1;
+            record->anim_id = 1;
             record->f0C = record->f0C & 0xFE;
             func_800322A8(bytes, 1, 0);
         }
@@ -1204,7 +1204,7 @@ void Stg_path_step_clear_link(StgRec *record) {
             linked_actor[0xE] = linked_actor[0xE] & 0xDF; /* PS1-layout */
             bytes[0xA] = 0; /* PS1-layout */
             *(s16 *)&bytes[0x42E] = 0; /* PS1-layout */
-            record->fAC = 1;
+            record->anim_id = 1;
             record->f0C = record->f0C & 0xFE;
             func_800322A8(bytes, 1, 0);
             if ((s8)record->f0E == bytes[0x43A]) { /* PS1-layout */
@@ -1231,12 +1231,12 @@ void St1d_path_start_anim_by_link_byte(StgRec *h) {
     u8 temp; /* kept u8: u32 or s32 gives 2 differing lines */
 
     if (raw[0x43A] == 0xFF) { /* PS1-layout: record +0x43A: the unnamed bytes at 0x43A (pad3B4) */
-        h->fAC = 7;
+        h->anim_id = 7;
         h->f0C |= 2;
         func_800322A8(raw, 7, 0);
         h->f0B = 3;
     } else {
-        h->fAC = 2;
+        h->anim_id = 2;
         func_800322A8(raw, 2, 0);
         temp = raw[0x43A]; /* PS1-layout: record +0x43A: the unnamed bytes at 0x43A (pad3B4) */
         if (((s8)h->f0E == temp) || ((s8)(u8)h->f0D == temp)) {
@@ -1265,12 +1265,12 @@ void St1d_path_wait_link_fa7_then_anim_3(StgRec *rec) {
                 func_8001A050(0x1C5, (StgPos *)(linked_record + 0x14)); /* PS1-layout */
             }
             if ((s8)linked_record[0xA7] == completion_marker) { /* PS1-layout */
-                rec->fAC = 3;
+                rec->anim_id = 3;
                 func_800322A8((u8 *)rec, 3, 0);
                 rec->st1dFx.f430 = 0;
                 /* The unsigned halfword loads (lhu) match. Removing either cast gives
                  * one differing instruction in the 400-byte function. */
-                rec->f44 = (u16)rec->f44 * 2;
+                rec->vel_x = (u16)rec->vel_x * 2;
                 rec->st1dFx.f426 = (u16)rec->st1dFx.f426 * 2;
                 linked_record[0xE] = linked_record[0xE] & 0xBF; /* PS1-layout */
                 rec->f0B++;
@@ -1281,12 +1281,12 @@ void St1d_path_wait_link_fa7_then_anim_3(StgRec *rec) {
                 }
             }
         } else {
-            rec->fAC = 3;
+            rec->anim_id = 3;
             func_800322A8((u8 *)rec, 3, 0);
             rec->st1dFx.f430 = 0;
             /* The unsigned halfword loads (lhu) match. Removing either cast gives
              * one differing instruction in the 400-byte function. */
-            rec->f44 = (u16)rec->f44 * 2;
+            rec->vel_x = (u16)rec->vel_x * 2;
             rec->st1dFx.f426 = (u16)rec->st1dFx.f426 * 2;
             rec->f0B++;
             rec->f0C |= 0x80;
@@ -1298,7 +1298,7 @@ void St1d_path_wait_link_fa7_then_anim_3(StgRec *rec) {
  * Subcity_path_motion_handlers[byte +9] runs on the record. */
 void St1d_path_step_90_frames_then_anim_4(StgRec *h) {
     if (h->st1dFx.f430 >= 0x5A) {
-        h->fAC = 4;
+        h->anim_id = 4;
         func_800322A8((u8 *)h, 4, 0);
         h->f0B = h->f0B + 1;
         return;
@@ -1317,9 +1317,9 @@ void St1d_path_wait_fa7_then_reset(StgRec *h) {
 
     /* PS1-layout: bytes at +0x0A, +0x0B, +0x0C, +0xAC, +0x42E, +0x43B and +0xA7 (signed), a halfword at +0x44 and +0x426 (halved, rounded toward zero) */
     if ((s8)record_bytes[0xA7] == -1) {
-        h->fAC = 1;
+        h->anim_id = 1;
         func_800322A8(record_bytes, 1, 0);
-        h->f44 = 0xC;
+        h->vel_x = 0xC;
         stored_value = (u16)h->st1dFx.f426; /* The unsigned halfword load matches; a signed load differs by 1 instruction. */
         h->state = 0;
         h->f0B = 0;
@@ -1334,7 +1334,7 @@ void St1d_path_wait_fa7_then_reset(StgRec *h) {
 /* When fA7 == -1: fAC = 2, func_800322A8(rec, 2, 0), f0B = 1. */
 void St1d_path_wait_fa7_then_anim_2(StgRec *rec) {
     if (rec->fA7 == -1) {
-        rec->fAC = 2;
+        rec->anim_id = 2;
         func_800322A8((u8 *)rec, 2, 0);
         rec->f0B = 1;
     }
@@ -1473,7 +1473,7 @@ void Stg_obj_links_update(ObjHdr *h) {
     St1dRec328 *sub;
     u8 *child;
 
-    obj->fAD = obj->fAC;
+    obj->prev_anim_id = obj->anim_id;
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
@@ -1481,8 +1481,8 @@ void Stg_obj_links_update(ObjHdr *h) {
     obj->f32A = rand();
     PS1_FN(StgFn, D_80114BA0[obj->f08])(obj);
     sub = (St1dRec328 *)((u8 *)obj + 0x328); /* PS1-layout */
-    if (obj->fAD != *(u8 *)&obj->fAC) {
-        Actor_anim_select_no_yaw_pose((u8 *)obj, *(u8 *)&obj->fAC, 0);
+    if (obj->prev_anim_id != *(u8 *)&obj->anim_id) {
+        Actor_anim_select_no_yaw_pose((u8 *)obj, *(u8 *)&obj->anim_id, 0);
     } else {
         Actor_anim_step_pose(obj);
     }
@@ -1494,12 +1494,12 @@ void Stg_obj_links_update(ObjHdr *h) {
     for (sub->f4C = 0; sub->f4C < 2; sub->f4C++) { /* the index lives in the record, as the asm tests memory each time */
         Subcity_child_step_saved_position = ((StgMove *)obj)->pos;
         Subcity_child_step_saved_fixed_position = ((StgMove *)obj)->fix;
-        obj->f64 = obj->f56;
+        obj->f64 = obj->rot_y;
         ((StgMove *)obj)->pos = *(StgPos *)&obj->f180[2];
         ((StgMove *)obj)->fix.x = (u32)(s32)((StgMove *)obj)->pos.x << 16;
         ((StgMove *)obj)->fix.y = (u32)(s32)((StgMove *)obj)->pos.y << 16;
         ((StgMove *)obj)->fix.z = (u32)(s32)((StgMove *)obj)->pos.z << 16;
-        obj->f56 = (sub->f3C + obj->f56) & 0xFFF;
+        obj->rot_y = (sub->f3C + obj->rot_y) & 0xFFF;
         func_8002FEA4((u8 *)obj, 0, -0x200, Subcity_child_side_offsets[sub->f4C]);
         /* the child is looked up again for each store: one shared pointer compiles to a different, shorter sequence */
         child = PS1_P(u8, sub->f44[sub->f4C]);
@@ -1510,7 +1510,7 @@ void Stg_obj_links_update(ObjHdr *h) {
         *(u16 *)(child + 0x20) = ((StgMove *)obj)->pos.z; /* PS1-layout */
         ((StgMove *)obj)->pos = Subcity_child_step_saved_position;
         ((StgMove *)obj)->fix = Subcity_child_step_saved_fixed_position;
-        obj->f56 = obj->f64;
+        obj->rot_y = obj->f64;
     }
     if ((obj->f00 & 2) && (sub->flags & 4)) {
         sub->pos = *(StgPos *)&obj->f180[0];
@@ -1535,14 +1535,14 @@ void Stg_obj_init_links(StgRec *obj) {
     u8 *link_a;
     St1dLinks *links = (St1dLinks *)((u8 *)obj + 0x368); /* PS1-layout */
 
-    obj->f54 = 0;
-    obj->f58 = 0;
+    obj->rot_x = 0;
+    obj->rot_z = 0;
     STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
-    STG_SET_HALF_PAIR(obj->f44, obj->f46, 0, 0);
-    STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
+    STG_SET_HALF_PAIR(obj->vel_x, obj->vel_y, 0, 0);
+    STG_SET_HALF_PAIR(obj->vel_z, obj->f4A, 0, 0);
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, 0);
-    obj->f158 = 0x02000200;
+    obj->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0); /* f15E is set again below */
     obj->f328 = 0x26;
     STG_SET_HALF_PAIR(obj->f32C, obj->f32E, 0, 0);

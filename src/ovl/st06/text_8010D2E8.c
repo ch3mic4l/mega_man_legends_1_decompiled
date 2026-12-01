@@ -50,8 +50,8 @@ void Stg_step_city_hall_conversation(StgRec *actor, s32 unused_arg) {
         }
         break;
     case 2:
-        turn_delta = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, actor->f64);
-        actor->f56 = (actor->f56 + turn_delta) & 0xFFF;
+        turn_delta = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->rot_y, actor->f64);
+        actor->rot_y = (actor->rot_y + turn_delta) & 0xFFF;
         if ((s16)turn_delta == 0 && func_8003A13C() == 0) {
             func_80053A08(0, 0x2A);
             goto settle;
@@ -87,8 +87,8 @@ void Stg_step_city_hall_conversation(StgRec *actor, s32 unused_arg) {
         }
         break;
     case 8:
-        turn_delta = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, actor->f64);
-        actor->f56 = (actor->f56 + turn_delta) & 0xFFF;
+        turn_delta = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->rot_y, actor->f64);
+        actor->rot_y = (actor->rot_y + turn_delta) & 0xFFF;
         if ((s16)turn_delta == 0 && func_8003A13C() == 0) {
             func_80053A08(0, 0x2D);
             goto settle;
@@ -110,8 +110,8 @@ void Stg_step_city_hall_conversation(StgRec *actor, s32 unused_arg) {
         }
         break;
     case 12:
-        turn_delta = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, actor->f64);
-        actor->f56 = (actor->f56 + turn_delta) & 0xFFF;
+        turn_delta = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->rot_y, actor->f64);
+        actor->rot_y = (actor->rot_y + turn_delta) & 0xFFF;
         if ((s16)turn_delta == 0 && func_8003A13C() == 0) {
             player->f00 &= 0xFD;
             func_80053A08(0, 0x2F);
@@ -125,8 +125,8 @@ void Stg_step_city_hall_conversation(StgRec *actor, s32 unused_arg) {
         }
         break;
     case 15:
-        turn_delta = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, actor->f64);
-        actor->f56 = (actor->f56 + turn_delta) & 0xFFF;
+        turn_delta = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->rot_y, actor->f64);
+        actor->rot_y = (actor->rot_y + turn_delta) & 0xFFF;
         if ((s16)turn_delta == 0 && func_8003A13C() == 0) {
             func_80053A08(0, 0x32);
             player->f00 &= 0xFD;
@@ -190,8 +190,8 @@ void St06_step_talk_npc_message_48(StgRec *r, s32 spare) {
         }
         break;
     case 2:
-        n = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->f64);
-        r->f56 = (r->f56 + n) & 0xFFF;
+        n = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->rot_y, r->f64);
+        r->rot_y = (r->rot_y + n) & 0xFFF;
         if ((s16)n == 0 && func_8003A13C() == 0) {
             func_80053A08(0, 0x48);
             func_800322A8((u8 *)r, 8, 0);
@@ -222,16 +222,16 @@ void St06_step_talk_npc_message_48(StgRec *r, s32 spare) {
 void St06_init_grounded_actor_facing_F38(StgRec *r) {
     s32 t;
 
-    r->f56 = -0xC8;
-    r->f54 = 0;
-    r->f58 = 0;
+    r->rot_y = -0xC8;
+    r->rot_x = 0;
+    r->rot_z = 0;
     r->f64 = 0x80;
-    r->f48 = 0;
-    r->f46 = 0;
-    r->f44 = 0;
+    r->vel_z = 0;
+    r->vel_y = 0;
+    r->vel_x = 0;
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, 0);
-    r->f158 = 0x02000200;
+    r->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     r->f15E = 0x4210;
     r->f78 = 0;
@@ -260,8 +260,8 @@ s32 Stg_talk_npc_wait_select_b(StgRec *r) {
         pos = (SVECTOR *)&r->pos;
         ppos = (SVECTOR *)&pl->pos;
         /* |angle| >> 3: the call is repeated in the condition and in each arm (no shared temporary) */
-        r->f64 = ((s16)func_80031BEC(pos, ppos, r->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC(pos, ppos, r->f56, 0x800) >> 3)
-                                                                     : ((s16)func_80031BEC(pos, ppos, r->f56, 0x800) >> 3);
+        r->f64 = ((s16)func_80031BEC(pos, ppos, r->rot_y, 0x800) < 0) ? ((u32)-(s16)func_80031BEC(pos, ppos, r->rot_y, 0x800) >> 3)
+                                                                     : ((s16)func_80031BEC(pos, ppos, r->rot_y, 0x800) >> 3);
         pl->f184 = 0;
         pl->f00 &= 0xFD;
         pl->fBD |= 0x40;
@@ -312,7 +312,7 @@ void St06_init_actor_pose_and_anim_f0E(StgRec *r) {
 
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, NULL);
-    r->f158 = 0x02000200;
+    r->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     m->rot.x = 0;
     m->rot.z = 0;
@@ -321,8 +321,8 @@ void St06_init_actor_pose_and_anim_f0E(StgRec *r) {
     m->fix.y = (s32)((u32)m->pos.y << 16);
     r->f78 = 0;
     r->f10 = 0;
-    r->f44 = 0;
-    r->f46 = 0;
+    r->vel_x = 0;
+    r->vel_y = 0;
     r->f15E = 0x4210;
     /* m->pos.z read again for pos2, not cached: a local changes 35 differing lines, 276 -> 272 B */
     m->fix.z = (s32)((u32)m->pos.z << 16);
@@ -335,9 +335,9 @@ void St06_init_actor_pose_and_anim_f0E(StgRec *r) {
     m->fix2.y = m->fix.y;
     m->fix2.z = m->fix.z;
     m->pos2.x = m->pos.x;
-    r->f48 = 0;
-    r->f4C = 0;
-    r->f4E = 0;
+    r->vel_z = 0;
+    r->accel_x = 0;
+    r->accel_y = 0;
     r->f50 = 0;
     r->f09 = 0;
     r->f64 = 0x80;
@@ -383,7 +383,7 @@ void Stg_talker_wait_select_5198(StgRec *r) {
 /* func_8002FEA4(record, f44, 0, 0); then func_80032488(record) while f0D (+0x0D) is 0, else func_800322A8(record, f0E, 0) and
  * f0D = 0. */
 void Stg_move_forward_and_animate_b(StgRec *r) {
-    func_8002FEA4((u8 *)r, r->f44, 0, 0);
+    func_8002FEA4((u8 *)r, r->vel_x, 0, 0);
     if (r->f0D == 0) {
         func_80032488(r);
         return;
@@ -402,13 +402,13 @@ void Stg_talker_init_keep_f09_51A4(StgRec *rec) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
     rec->f10 = PS1_A(D_801251C0);
-    rec->f158 = 0x02000200;
+    rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     m->rot.x = 0;
     m->rot.z = 0;
     rec->f78 = 0;
-    rec->f44 = 0;
-    rec->f46 = 0;
+    rec->vel_x = 0;
+    rec->vel_y = 0;
     /* m->pos.x and m->pos.y are read again for pos2, not cached: a local changes 60 / 38 differing lines, 280 -> 276 B */
     m->fix.x = (s32)((u32)m->pos.x << 16);
     m->fix.y = (s32)((u32)m->pos.y << 16);
@@ -424,9 +424,9 @@ void Stg_talker_init_keep_f09_51A4(StgRec *rec) {
     m->fix2.y = m->fix.y;
     m->fix2.z = m->fix.z;
     m->pos2.x = m->pos.x;
-    rec->f48 = 0;
-    rec->f4C = 0;
-    rec->f4E = 0;
+    rec->vel_z = 0;
+    rec->accel_x = 0;
+    rec->accel_y = 0;
     rec->f50 = 0;
     rec->f64 = 0x80;
     func_800322A8((u8 *)rec, (s8)rec->f0E, 0);
@@ -441,8 +441,8 @@ void Stg_talker_init_keep_f09_51A4(StgRec *rec) {
 void Stg_talker_turn_to_player_request_51A4(StgRec *rec) {
     s32 delta;
 
-    delta = func_80031D5C((s32)D_8012BA30, (s32)rec->f56, (s32)rec->f64);
-    rec->f56 = (rec->f56 + delta) & 0xFFF;
+    delta = func_80031D5C((s32)D_8012BA30, (s32)rec->rot_y, (s32)rec->f64);
+    rec->rot_y = (rec->rot_y + delta) & 0xFFF;
     if ((((u32)delta << 0x10) == 0) && (func_8003A13C() == 0)) {
         func_80063BC8((s32)PS1_A(&rec->pos), 3, 0, (s32)rec->f0C);
         func_800322A8((u8 *)rec, 8, 0);
@@ -472,8 +472,8 @@ void Stg_talker_turn_back_release_51A4(StgRec *r) {
     s32 delta;
     PL_WORK *pl;
 
-    delta = func_80031D5C(r->f5E, r->f56, r->f64);
-    r->f56 = ((u16)r->f56 + delta) & 0xFFF;
+    delta = func_80031D5C(r->prev_rot_y, r->rot_y, r->f64);
+    r->rot_y = ((u16)r->rot_y + delta) & 0xFFF;
     pl = (PL_WORK *)D_800B51B0;
     if ((((u32)delta << 0x10) == 0) && (func_8003A13C() == 0)) {
         func_800322A8((u8 *)r, 0, 0);
@@ -554,13 +554,13 @@ void Stg_talker_init_keep_f09_51CC(StgRec *rec) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
     rec->f10 = PS1_A(D_801251E4);
-    rec->f158 = 0x02000200;
+    rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     m->rot.x = 0;
     m->rot.z = 0;
     rec->f78 = 0;
-    rec->f44 = 0;
-    rec->f46 = 0;
+    rec->vel_x = 0;
+    rec->vel_y = 0;
     /* m->pos.x and m->pos.y are read again for pos2, not cached: a local changes 60 / 38 differing lines, 280 -> 276 B */
     m->fix.x = (s32)((u32)m->pos.x << 16);
     m->fix.y = (s32)((u32)m->pos.y << 16);
@@ -576,9 +576,9 @@ void Stg_talker_init_keep_f09_51CC(StgRec *rec) {
     m->fix2.y = m->fix.y;
     m->fix2.z = m->fix.z;
     m->pos2.x = m->pos.x;
-    rec->f48 = 0;
-    rec->f4C = 0;
-    rec->f4E = 0;
+    rec->vel_z = 0;
+    rec->accel_x = 0;
+    rec->accel_y = 0;
     rec->f50 = 0;
     rec->f64 = 0x80;
     func_800322A8((u8 *)rec, (s8)rec->f0E, 0);
@@ -594,8 +594,8 @@ s32 Stg_city_hall_flag_contribution_options(void);
 void St06_select_city_hall_contribution_dialogue(StgRec *actor) {
     s32 turn;
 
-    turn = func_80031D5C((s32)D_8012BA38, (s32)actor->f56, (s32)actor->f64);
-    actor->f56 = ((u16)actor->f56 + turn) & 0xFFF;
+    turn = func_80031D5C((s32)D_8012BA38, (s32)actor->rot_y, (s32)actor->f64);
+    actor->rot_y = ((u16)actor->rot_y + turn) & 0xFFF;
     if ((((u32)turn << 0x10) == 0) && (func_8003A13C() == 0)) {
         if (actor->f03 & 0x80) {
             /* the (s16) narrows the result like the original (sll 16); widening it changes 7 lines and shrinks the function from 376 to 372 bytes */

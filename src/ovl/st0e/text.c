@@ -449,14 +449,14 @@ void Stg_title_controller_init(StgRec *rec) {
     u32 i;
 
     rec->f00 |= 2;
-    rec->f54 = 0;
+    rec->rot_x = 0;
     if (rec->f03 == 0) {
-        rec->f56 = 0xC00;
+        rec->rot_y = 0xC00;
     } else {
-        rec->f56 = 0x800;
+        rec->rot_y = 0x800;
     }
-    rec->f158 = 0x02000200;
-    rec->f58 = 0;
+    rec->scale_xy = 0x02000200;
+    rec->rot_z = 0;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     rec->f15E = 0;
     for (i = 0; i < 0x18; i++) {
@@ -562,9 +562,9 @@ void Stg_title_controller_phase_5_sequences(StgRec *r) {
     tab = (StgRec *)((u8 *)r + 0x500); /* PS1-layout */
     if (r->state == 0) {
         if (r->f03 == 0) {
-            r->f56 = 0x100;
+            r->rot_y = 0x100;
         } else {
-            r->f56 = 0x400;
+            r->rot_y = 0x400;
         }
         func_800322A8((u8 *)r, 0x14, 0);
         r->f117 = 0;
@@ -687,12 +687,12 @@ void Stg_interactive_object_setup(StgRec *rec) {
     s32 height;
     s32 descriptor_value;
 
-    rec->f54 = 0;
-    rec->f58 = 0;
+    rec->rot_x = 0;
+    rec->rot_z = 0;
     rec->f64 = 0x40;
     rec->f00 |= 6;
     func_8002F9C4((u8 *)rec, 0);
-    rec->f158 = 0x02000200;
+    rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     rec->f15E = 0x4210;
     height = func_80048E6C((u8 *)rec);
@@ -700,9 +700,9 @@ void Stg_interactive_object_setup(StgRec *rec) {
     rec->f20 = (u32)height << 0x10;
     rec->f78 = (s32)PS1_A(D_801102BC);
     rec->f10 = (s32)PS1_A(D_801102B0);
-    rec->f44 = 0xA;
-    rec->f46 = 0;
-    rec->f48 = 0;
+    rec->vel_x = 0xA;
+    rec->vel_y = 0;
+    rec->vel_z = 0;
     rec->f74 = 0;
     rec->f308 = 0;
     *sum = rec->pos;
@@ -713,7 +713,7 @@ void Stg_interactive_object_setup(StgRec *rec) {
     STG_SET_HALF_PAIR(rec->f30C, rec->f30E, 0, 0x888);
     rec->f30A = 0;
     Chase_init((u8 *)rec + 0x328, 0, -0x60); /* PS1-layout: the address of f328 passed to Chase_init as a byte pointer */
-    Stg_turn_offset_by_heading(&turned, rec->f56, box->f0, box->f2, (s16)rec->f31C);
+    Stg_turn_offset_by_heading(&turned, rec->rot_y, box->f0, box->f2, (s16)rec->f31C);
     *sum = turned;
     sum->x += rec->pos.x;
     sum->y += rec->pos.y;

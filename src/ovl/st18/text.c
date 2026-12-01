@@ -474,7 +474,7 @@ void Stg_init_vertex_schedule_and_brightness(StgRec *r) {
     s32 i;
 
     func_8002F9C4((u8 *)r, NULL);
-    r->f158 = 0x02000200;
+    r->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     St18_vertex5_schedule_10 = PS1_A(St18_vertex5_schedule_10_entries);
     St18_vertex5_schedule_12 = PS1_A(St18_vertex5_schedule_12_entries);
@@ -627,7 +627,7 @@ void Stg_step_actor_positive_turn(StgRec *actor) {
     case 0:
         func_800322A8((u8 *)actor, 0x10, 0);
         actor->f0C = 0x14;
-        actor->f56 = 0x5DC;
+        actor->rot_y = 0x5DC;
         ((StgMove *)actor)->fix.x = 0xFEB60000;
         actor->f24 = 0xFE520000;
         actor->state += 1;
@@ -646,7 +646,7 @@ void Stg_step_actor_positive_turn(StgRec *actor) {
         if (((u32)ticks_left << 0x18) == 0) {
             actor->state += 1;
         }
-        actor->f56 = actor->f56 + 0x14;
+        actor->rot_y = actor->rot_y + 0x14;
         break;
     }
     func_8002FEA4((u8 *)actor, 0x50, 0, 0);
@@ -662,7 +662,7 @@ void Stg_step_actor_negative_turn(StgRec *actor) {
         func_800322A8((u8 *)actor, 2, 0);
         actor->f0C = 0x14;
         ((StgMove *)actor)->fix.x = 0xFE5C0000;
-        actor->f56 = 0;
+        actor->rot_y = 0;
         actor->f24 = 0xFF3D0000;
         actor->state += 1;
         break;
@@ -675,7 +675,7 @@ void Stg_step_actor_negative_turn(StgRec *actor) {
         }
         break;
     case 2:
-        actor->f56 = actor->f56 - 0x14;
+        actor->rot_y = actor->rot_y - 0x14;
         break;
     }
     func_8002FEA4((u8 *)actor, 0x50, 0, 0);
@@ -744,7 +744,7 @@ void Stg_step_slot5_actor_and_brightness(StgRec *rec) {
         }
         break;
     case 5:
-        if ((u8) rec->fAC == 0x15) {
+        if ((u8) rec->anim_id == 0x15) {
             frame_phase5 = *PS1_P(u8, rec->f98);
             if (frame_phase5 >= 0x1BU) {
                 ((St18StatePair *)linked_actor)->state.value = D_8010219E[frame_phase5];
@@ -995,7 +995,7 @@ void Stg_init_and_run_object_b(ObjHdr *header) {
  * and f20 = 0xFE700000, calls func_800322A8(rec, 0, 0) and adds 1 to f08. */
 void St18_init_object_and_set_y_neg_190(StgRec *r) {
     func_8002F9C4((u8 *)r, 0);
-    r->f158 = 0x02000200;
+    r->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
     r->f20 = 0xFE700000;
     func_800322A8((u8 *)r, 0, 0);

@@ -203,48 +203,48 @@ void Stg_sync_linked_roll_to_anim(StgRec *source) {
 
     target->f0C = 1;
     /* NEEDED: caching the f98 address changes 58 lines (380 -> 340 B); each arm reads the source frame. */
-    switch ((u8)source->fAC) { /* NEEDED: cast (u8) removed (expression); 1 differing line (formlint). */
+    switch ((u8)source->anim_id) { /* NEEDED: cast (u8) removed (expression); 1 differing line (formlint). */
     case 0:
         return;
     case 1:
         sample = D_801079E4[*PS1_P(u8, source->f98)]; /* NEEDED: reread source->f98 x6 cached in a new local of the field's own type; 58 differing lines, size 380 -> 340 B (formlint). */
-        target->f58 = -sample;
+        target->rot_z = -sample;
         return;
     case 2: /* the same body as case 1, kept as its own arm: merging the labels changes 56 listing lines */
         sample = D_801079E4[*PS1_P(u8, source->f98)];
-        target->f58 = -sample;
+        target->rot_z = -sample;
         return;
     case 3: /* as case 1 and 2, through the shared samples pointer */
         samples = &D_801079E4[*PS1_P(u8, source->f98)];
         sample = *samples;
-        target->f58 = -sample;
+        target->rot_z = -sample;
         return;
     case 4:
         sample = D_80107A26[*PS1_P(u8, source->f98)];
-        target->f58 = -sample;
+        target->rot_z = -sample;
         return;
     case 5:
-        target->f58 = 0x13E;
+        target->rot_z = 0x13E;
         return;
     case 6:
-        target->f58 = -0x3F;
+        target->rot_z = -0x3F;
         return;
     case 7:
         frame = *PS1_P(u8, source->f98);
         samples = D_80107A6C;
         if (frame < 0x1F) {
             sample = samples[frame];
-            target->f58 = -sample;
+            target->rot_z = -sample;
             return;
         }
         target->f0C = 0;
-        target->f58 -= 0x11C;
+        target->rot_z -= 0x11C;
         return;
     case 8:
-        target->f58 = -0x13E;
+        target->rot_z = -0x13E;
         return;
     case 9:
-        target->f58 = -0x13E;
+        target->rot_z = -0x13E;
         if (*PS1_P(u8, source->f98) >= 0x12) {
             target->f0C = 0;
         }
@@ -264,7 +264,7 @@ void St02_init_flight_motion_object(StgRec *rec) {
 #else
     PS1_FN(RegisterFn3, PS1_FN_ADDR(func_8002F9C4))((u8 *)rec, NULL, 0);
 #endif
-    rec->f158 = 0x02000200;
+    rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
     rec->f08 += 1;
 }
@@ -700,7 +700,7 @@ void StgFx_step_particle_emitter(StgFx *fx) {
     s16 child_radius; /* narrow: an s32 local changes 4 lines (the second rand's mask and add are scheduled later) */ /* NEEDED: local child_radius; s16 -> s32: 4 differing lines (formlint). */
 
     parent = PS1_P(StgRec, fx->f28);
-    yaw = parent->f56;
+    yaw = parent->rot_y;
     local_offset.vx = *(u16 *)((u8 *)fx + 0x2C); /* PS1-layout */
     local_offset.vy = *(u16 *)((u8 *)fx + 0x2E); /* PS1-layout */
     yaw_mtx[0] = 0x1000;
@@ -1353,7 +1353,7 @@ void St02_spawn_kind_0D_at_offset(StgRec *rec, s32 offset_x, s32 offset_y, s32 o
         yaw_matrix[5] = 0;
         yaw_matrix[6] = 0;
         yaw_matrix[7] = 0;
-        yaw = rec->f56; /* read into a local before the last matrix store: keeps the original order of the load and the store */
+        yaw = rec->rot_y; /* read into a local before the last matrix store: keeps the original order of the load and the store */
         yaw_matrix[0] = 0x1000;
         RotMatrixY(yaw, (MATRIX *)yaw_matrix);
         ApplyMatrixSV((MATRIX *)yaw_matrix, (SVECTOR *)&local_offset, (SVECTOR *)&fx->f38);

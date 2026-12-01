@@ -112,13 +112,13 @@ void St17_init_stage_actor_and_link(ObjHdr *h) {
     case 0:
         record->f00 |= 2;
         func_8002F9C4((u8 *)record, 0);
-        record->f158 = 0x02000200;
+        record->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(record, 0x200, 0); /* then f15E is stored on top: one final 0x42100200 word changes the code */
         record->f15E = 0x4210;
         record->f78 = 0;
-        record->f44 = 0;
-        record->f46 = 0;
-        record->f48 = 0;
+        record->vel_x = 0;
+        record->vel_y = 0;
+        record->vel_z = 0;
         record->f0C = 0;
         record->f0D = 0;
         func_800322A8((u8 *)record, 9, 0);
@@ -131,7 +131,7 @@ void St17_init_stage_actor_and_link(ObjHdr *h) {
         func_80032488(record);
         break;
     case 3:
-        record->f58 = 0x28;
+        record->rot_z = 0x28;
         Actor_anim_step_pose(record);
         Actor_pose_build_yxz((u8 *)record);
         record->f08 = record->f08 + 1;
@@ -141,15 +141,15 @@ void St17_init_stage_actor_and_link(ObjHdr *h) {
          * lines, size 820 -> 816 B.
          */
         if (scene->f10 & 8) {
-            record->f58 = record->f58 + 0xA;
+            record->rot_z = record->rot_z + 0xA;
         } else {
-            record->f58 = record->f58 - 0xA;
+            record->rot_z = record->rot_z - 0xA;
         }
         if (scene->f10 == 0x5A) {
-            record->f44 = -0x14;
-            record->f46 = 0x40;
-            record->f4E = 4;
-            record->f48 = -0x140;
+            record->vel_x = -0x14;
+            record->vel_y = 0x40;
+            record->accel_y = 4;
+            record->vel_z = -0x140;
             record->f50 = -4;
             record->f08 = record->f08 + 1;
         }
@@ -157,17 +157,17 @@ void St17_init_stage_actor_and_link(ObjHdr *h) {
         Actor_pose_build_yxz((u8 *)record);
         break;
     case 5:
-        /* NEEDED (formlint plain variants): reread record->f48 x2 cached in a new local of the
+        /* NEEDED (formlint plain variants): reread record->vel_z x2 cached in a new local of the
          * field's own type: 11 differing lines.
          */
-        record->f48 = record->f48 + record->f50;
-        record->f58 = record->f58 + (record->f48 >> 4);
-        record->pos.x = record->pos.x + record->f44;
-        /* NEEDED (formlint plain variants): reread record->f46 x2 cached in a new local of the
+        record->vel_z = record->vel_z + record->f50;
+        record->rot_z = record->rot_z + (record->vel_z >> 4);
+        record->pos.x = record->pos.x + record->vel_x;
+        /* NEEDED (formlint plain variants): reread record->vel_y x2 cached in a new local of the
          * field's own type: 20 differing lines.
          */
-        record->f46 = record->f46 + record->f4E;
-        record->pos.y = record->pos.y + (record->f46 >> 4);
+        record->vel_y = record->vel_y + record->accel_y;
+        record->pos.y = record->pos.y + (record->vel_y >> 4);
         record->pos.z = record->pos.z + 0xF;
         ((StgMove *)record)->fix.x = (s32)((u32)(s32)record->pos.x << 0x10);
         ((StgMove *)record)->fix.y = (s32)((u32)(s32)record->pos.y << 0x10);
@@ -206,35 +206,35 @@ void St17_step_actor_z_velocity_limit(StgRec *actor, s32 *unused_subrecord) {
     ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
     ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
     ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
-    actor->fAD = *(u8 *)&actor->fAC;
+    actor->prev_anim_id = *(u8 *)&actor->anim_id;
     if (actor->f08 == 0) {
         actor->f00 |= 0x42;
         Table_lookup_entry_alt((u8 *)actor, (u8 *)0);
-        actor->f158 = 0x0C000C00;
+        actor->scale_xy = 0x0C000C00;
         STG_SET_SCALEZ_COLOUR(actor, 0xC00, 0); /* then f15E is stored on top: one final 0x42100C00 word changes the code */
         actor->f15E = 0x4210;
         actor->f78 = 0;
-        actor->fAC = 0;
-        actor->fAD = 0xFF;
-        actor->f48 = 0;
+        actor->anim_id = 0;
+        actor->prev_anim_id = 0xFF;
+        actor->vel_z = 0;
         actor->f09 = 0;
         actor->f08 = actor->f08 + 1;
     }
     variant = actor->f0C;
     if (variant < 5) {
         if (((StgMove *)actor)->pos.z > variant * 0x540 + 0x1E00) {
-            actor->f48 = -((5 - variant) * 4);
-        } else if (actor->f48 < 0) {
-            actor->f48 = actor->f48 + 8;
-            if (actor->f48 > 0) {
-                actor->f48 = 0;
+            actor->vel_z = -((5 - variant) * 4);
+        } else if (actor->vel_z < 0) {
+            actor->vel_z = actor->vel_z + 8;
+            if (actor->vel_z > 0) {
+                actor->vel_z = 0;
             }
         }
     }
-    ((StgMove *)actor)->pos.z = ((StgMove *)actor)->pos.z + actor->f48;
+    ((StgMove *)actor)->pos.z = ((StgMove *)actor)->pos.z + actor->vel_z;
     ((StgMove *)actor)->fix.z = (s32)((u32)(s32)((StgMove *)actor)->pos.z << 0x10);
-    if (*(u8 *)&actor->fAC != actor->fAD) {
-        func_800322A8((u8 *)actor, *(u8 *)&actor->fAC, 0);
+    if (*(u8 *)&actor->anim_id != actor->prev_anim_id) {
+        func_800322A8((u8 *)actor, *(u8 *)&actor->anim_id, 0);
     } else {
         func_80032488(actor);
     }
@@ -267,12 +267,12 @@ void St17_step_point_actor_state_and_clip(StgRec *obj, s32 *sub_words) {
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    obj->fAD = *(u8 *)&obj->fAC;
+    obj->prev_anim_id = *(u8 *)&obj->anim_id;
     ((StgSubWords *)sub_words)->f16 = rand();
     St17_set_point_brightness(obj, (u8 *)sub_words, 0xC, 0x4210);
     PS1_FN(StgFn2, St17_point_actor_states[obj->f08])(obj, (s32 *)sub_words);
-    if (*(u8 *)&obj->fAC != obj->fAD) {
-        func_800322A8((u8 *)obj, *(u8 *)&obj->fAC, 0);
+    if (*(u8 *)&obj->anim_id != obj->prev_anim_id) {
+        func_800322A8((u8 *)obj, *(u8 *)&obj->anim_id, 0);
     } else {
         func_80032488(obj);
     }
@@ -352,7 +352,7 @@ void St17_init_point_life_and_attachments(StgRec *actor, s32 *point_storage) {
 
     actor->f00 |= 0x42;
     Table_lookup_entry_alt((u8 *)actor, (u8 *)0);
-    actor->f158 = 0x0C000C00;
+    actor->scale_xy = 0x0C000C00;
     STG_SET_SCALEZ_COLOUR(actor, 0xC00, 0);
     model_entry = PS1_P(St17PointLifeModel, PS1_P(u32, D_8009884C)[actor->f02]);
     slot = 0;
@@ -413,16 +413,16 @@ void St17_init_point_life_and_attachments(StgRec *actor, s32 *point_storage) {
     work->pts.f142 = 0;
     work->f144 = 0;
     Chase_init(work->sub, 0, 0);
-    actor->fAD = 0xFF;
+    actor->prev_anim_id = 0xFF;
     actor->f0C = 0;
-    actor->f48 = 0;
-    actor->f46 = 0;
-    actor->f44 = 0;
+    actor->vel_z = 0;
+    actor->vel_y = 0;
+    actor->vel_x = 0;
     actor->f50 = 0;
-    actor->f4E = 0;
-    actor->f4C = 0;
+    actor->accel_y = 0;
+    actor->accel_x = 0;
     actor->f78 = 0;
-    actor->fAC = 0;
+    actor->anim_id = 0;
     actor->f08 = 1;
     actor->f09 = 0;
     actor->state = 0;
@@ -537,8 +537,8 @@ void St17_step_timed_path_to_left_offset(StgRec *actor, s32 *motion_work) {
     switch (phase) {
     case 0:
         motion->f18 = 0;
-        actor->f4C = 0;
-        actor->f4E = 0;
+        actor->accel_x = 0;
+        actor->accel_y = 0;
         actor->f50 = 0;
         actor->f09 += 1;
         /* fallthrough */
@@ -547,19 +547,19 @@ void St17_step_timed_path_to_left_offset(StgRec *actor, s32 *motion_work) {
         if (tick < 0x1FC) {
             switch (tick) {
             case 0x0:
-                actor->f4C = -1;
-                actor->f4E = -1;
+                actor->accel_x = -1;
+                actor->accel_y = -1;
                 break;
             case 0x10:
-                actor->f4C = 0;
-                actor->f4E = 0;
+                actor->accel_x = 0;
+                actor->accel_y = 0;
                 actor->f0C = 1;
                 break;
             case 0x30:
-                actor->f4E = 1;
+                actor->accel_y = 1;
                 break;
             case 0x40:
-                actor->f4E = 0;
+                actor->accel_y = 0;
                 break;
             case 0x88:
                 actor->f50 = -1;
@@ -568,28 +568,28 @@ void St17_step_timed_path_to_left_offset(StgRec *actor, s32 *motion_work) {
             motion->f18 = (u16) motion->f18 + 1;
         } else {
             motion->f18 = 0;
-            actor->f4C = 0;
-            actor->f4E = 0;
+            actor->accel_x = 0;
+            actor->accel_y = 0;
             actor->f50 = 0;
             actor->f09 += 1;
         }
         break;
     }
-    /* NEEDED (formlint plain variants): reread actor->f44 x2 cached in a new local of the field's own
+    /* NEEDED (formlint plain variants): reread actor->vel_x x2 cached in a new local of the field's own
      * type: 8 differing lines, size 452 -> 448 B.
      */
-    actor->f44 = (u16) actor->f44 + (u16) actor->f4C;
-    /* NEEDED (formlint plain variants): reread actor->f46 x2 cached in a new local of the field's own
+    actor->vel_x = (u16) actor->vel_x + (u16) actor->accel_x;
+    /* NEEDED (formlint plain variants): reread actor->vel_y x2 cached in a new local of the field's own
      * type: 14 differing lines, size 452 -> 448 B.
      */
-    actor->f46 = (u16) actor->f46 + (u16) actor->f4E;
-    /* NEEDED (formlint plain variants): reread actor->f48 x2 cached in a new local of the field's own
+    actor->vel_y = (u16) actor->vel_y + (u16) actor->accel_y;
+    /* NEEDED (formlint plain variants): reread actor->vel_z x2 cached in a new local of the field's own
      * type: 15 differing lines, size 452 -> 448 B.
      */
-    actor->f48 = (u16) actor->f48 + (u16) actor->f50;
-    actor->pos.x = (u16) actor->pos.x + (u16) actor->f44;
-    actor->pos.y = (u16) actor->pos.y + (u16) actor->f46;
-    actor->pos.z = (u16) actor->pos.z + (u16) actor->f48;
+    actor->vel_z = (u16) actor->vel_z + (u16) actor->f50;
+    actor->pos.x = (u16) actor->pos.x + (u16) actor->vel_x;
+    actor->pos.y = (u16) actor->pos.y + (u16) actor->vel_y;
+    actor->pos.z = (u16) actor->pos.z + (u16) actor->vel_z;
     if ((u16) motion->f14 & 4) {
         actor->pos.x = -0x1000;
         actor->pos.y = -0x400;
@@ -626,8 +626,8 @@ void St17_step_timed_depth_and_height_path(StgRec *actor, StgSubTail *sub) {
     switch (actor->state) {
     case 0:
         motion->f18 = 0;
-        actor->f4C = 0;
-        actor->f4E = 0;
+        actor->accel_x = 0;
+        actor->accel_y = 0;
         actor->f50 = 0;
         actor->state += 1;
         break;
@@ -649,8 +649,8 @@ void St17_step_timed_depth_and_height_path(StgRec *actor, StgSubTail *sub) {
         } else {
             motion->f18 = 0;
             motion->f14 = motion->f14 | 4;
-            actor->f4C = 0;
-            actor->f4E = 0;
+            actor->accel_x = 0;
+            actor->accel_y = 0;
             actor->f50 = 0;
         }
         break;
@@ -665,13 +665,13 @@ void St17_step_timed_depth_and_height_path(StgRec *actor, StgSubTail *sub) {
                 actor->f50 = 0;
                 break;
             case 0x100:
-                actor->f4E = 1;
+                actor->accel_y = 1;
                 break;
             case 0x110:
-                actor->f4E = 0;
+                actor->accel_y = 0;
                 break;
             case 0x1E0:
-                actor->f4E = -1;
+                actor->accel_y = -1;
                 actor->f50 = -1;
                 break;
             }
@@ -679,28 +679,28 @@ void St17_step_timed_depth_and_height_path(StgRec *actor, StgSubTail *sub) {
         } else {
             motion->f18 = 0;
             motion->f14 = motion->f14 | 5;
-            actor->f4C = 0;
-            actor->f4E = 0;
+            actor->accel_x = 0;
+            actor->accel_y = 0;
             actor->f50 = 0;
             motion->f140 |= 1;
         }
         break;
     }
-    /* NEEDED (formlint plain variants): reread actor->f44 x2 cached in a new local of the field's own
+    /* NEEDED (formlint plain variants): reread actor->vel_x x2 cached in a new local of the field's own
      * type: 9 differing lines, size 640 -> 636 B.
      */
-    actor->f44 = actor->f44 + actor->f4C;
-    /* NEEDED (formlint plain variants): reread actor->f46 x2 cached in a new local of the field's own
+    actor->vel_x = actor->vel_x + actor->accel_x;
+    /* NEEDED (formlint plain variants): reread actor->vel_y x2 cached in a new local of the field's own
      * type: 15 differing lines, size 640 -> 636 B.
      */
-    actor->f46 = actor->f46 + actor->f4E;
-    /* NEEDED (formlint plain variants): reread actor->f48 x2 cached in a new local of the field's own
+    actor->vel_y = actor->vel_y + actor->accel_y;
+    /* NEEDED (formlint plain variants): reread actor->vel_z x2 cached in a new local of the field's own
      * type: 16 differing lines, size 640 -> 636 B.
      */
-    actor->f48 = actor->f48 + actor->f50;
-    actor->pos.x = actor->pos.x + actor->f44;
-    actor->pos.y = actor->pos.y + actor->f46;
-    actor->pos.z = actor->pos.z + actor->f48;
+    actor->vel_z = actor->vel_z + actor->f50;
+    actor->pos.x = actor->pos.x + actor->vel_x;
+    actor->pos.y = actor->pos.y + actor->vel_y;
+    actor->pos.z = actor->pos.z + actor->vel_z;
     if (motion->f14 & 4) {
         if (actor->state == 1) {
             actor->pos.y = -0x1A00;
@@ -727,8 +727,8 @@ void St17_step_mirrored_actor_path(StgRec *actor, StgSubTail *motion) {
 
     if (actor->state == 0) {
         motion->f18 = 0;
-        actor->f4C = 0;
-        actor->f4E = 0;
+        actor->accel_x = 0;
+        actor->accel_y = 0;
         actor->f50 = 0;
         actor->state += 1;
     }
@@ -736,8 +736,8 @@ void St17_step_mirrored_actor_path(StgRec *actor, StgSubTail *motion) {
     if (tick < 0x2F8) {
         switch (tick) {
         case 0x0:
-            actor->f4C = 0;
-            actor->f4E = -1;
+            actor->accel_x = 0;
+            actor->accel_y = -1;
             break;
         case 0x74:
             accel_x = -1;
@@ -747,58 +747,58 @@ void St17_step_mirrored_actor_path(StgRec *actor, StgSubTail *motion) {
             if (actor->f09 == 1) {
                 accel_x = 1;
             }
-            actor->f4C = accel_x;
+            actor->accel_x = accel_x;
             break;
         case 0x16C:
-            actor->f4E = 1;
+            actor->accel_y = 1;
             break;
         case 0x17C:
             motion->f14 = motion->f14 | 4;
             break;
         case 0x10:
         case 0x18C:
-            actor->f4E = 0;
+            actor->accel_y = 0;
             break;
         case 0x274:
             accel_x = 1;
             if (actor->f09 == 1) {
                 accel_x = -1;
             }
-            actor->f4C = accel_x;
+            actor->accel_x = accel_x;
             break;
         case 0x84:
         case 0x284:
-            actor->f4C = 0;
+            actor->accel_x = 0;
             break;
         case 0x2E8:
-            actor->f4E = -1;
+            actor->accel_y = -1;
             break;
         }
         motion->f18 = motion->f18 + 1;
     } else {
         motion->f18 = 0;
         motion->f14 = motion->f14 | 5;
-        actor->f4C = 0;
-        actor->f4E = 0;
+        actor->accel_x = 0;
+        actor->accel_y = 0;
     }
-    /* NEEDED (formlint plain variants): reread actor->f44 x2 cached in a new local of the field's own
+    /* NEEDED (formlint plain variants): reread actor->vel_x x2 cached in a new local of the field's own
      * type: 9 differing lines, size 616 -> 612 B.
      */
-    actor->f44 = actor->f44 + actor->f4C;
-    /* NEEDED (formlint plain variants): reread actor->f46 x2 cached in a new local of the field's own
+    actor->vel_x = actor->vel_x + actor->accel_x;
+    /* NEEDED (formlint plain variants): reread actor->vel_y x2 cached in a new local of the field's own
      * type: 15 differing lines, size 616 -> 612 B.
      */
-    actor->f46 = actor->f46 + actor->f4E;
-    /* NEEDED (formlint plain variants): reread actor->f48 x2 cached in a new local of the field's own
+    actor->vel_y = actor->vel_y + actor->accel_y;
+    /* NEEDED (formlint plain variants): reread actor->vel_z x2 cached in a new local of the field's own
      * type: 16 differing lines, size 616 -> 612 B.
      */
-    actor->f48 = actor->f48 + actor->f50;
-    actor->pos.x = actor->pos.x + actor->f44;
-    actor->pos.y = actor->pos.y + actor->f46;
+    actor->vel_z = actor->vel_z + actor->f50;
+    actor->pos.x = actor->pos.x + actor->vel_x;
+    actor->pos.y = actor->pos.y + actor->vel_y;
     /* NEEDED (formlint plain variants): reread actor->pos.z x2 cached in a new local of the field's
      * own type: 23 differing lines, size 616 -> 612 B.
      */
-    actor->pos.z = actor->pos.z + actor->f48;
+    actor->pos.z = actor->pos.z + actor->vel_z;
     if (motion->f14 & 4) {
         if (actor->state == 1) {
             actor->pos.x = 0;
@@ -827,8 +827,8 @@ void St17_step_paired_motion_path(StgRec *actor, StgSubTail *motion) {
 
     if (actor->state == 0) {
         motion->f18 = 0;
-        actor->f4C = 0;
-        actor->f4E = 0;
+        actor->accel_x = 0;
+        actor->accel_y = 0;
         actor->f50 = 0;
         actor->state += 1;
     }
@@ -838,21 +838,21 @@ void St17_step_paired_motion_path(StgRec *actor, StgSubTail *motion) {
     } else {
         St17_step_outer_path_acceleration(actor, motion);
     }
-    /* NEEDED (formlint plain variants): reread actor->f44 x2 cached in a new local of the field's own
+    /* NEEDED (formlint plain variants): reread actor->vel_x x2 cached in a new local of the field's own
      * type: 14 differing lines, size 440 -> 436 B.
      */
-    actor->f44 = (u16) actor->f44 + (u16) actor->f4C;
-    /* NEEDED (formlint plain variants): reread actor->f46 x2 cached in a new local of the field's own
+    actor->vel_x = (u16) actor->vel_x + (u16) actor->accel_x;
+    /* NEEDED (formlint plain variants): reread actor->vel_y x2 cached in a new local of the field's own
      * type: 20 differing lines, size 440 -> 436 B.
      */
-    actor->f46 = (u16) actor->f46 + (u16) actor->f4E;
-    /* NEEDED (formlint plain variants): reread actor->f48 x2 cached in a new local of the field's own
+    actor->vel_y = (u16) actor->vel_y + (u16) actor->accel_y;
+    /* NEEDED (formlint plain variants): reread actor->vel_z x2 cached in a new local of the field's own
      * type: 21 differing lines, size 440 -> 436 B.
      */
-    actor->f48 = (u16) actor->f48 + (u16) actor->f50;
-    actor->pos.x = (u16) actor->pos.x + (u16) actor->f44;
-    actor->pos.y = (u16) actor->pos.y + (u16) actor->f46;
-    actor->pos.z = (u16) actor->pos.z + (u16) actor->f48;
+    actor->vel_z = (u16) actor->vel_z + (u16) actor->f50;
+    actor->pos.x = (u16) actor->pos.x + (u16) actor->vel_x;
+    actor->pos.y = (u16) actor->pos.y + (u16) actor->vel_y;
+    actor->pos.z = (u16) actor->pos.z + (u16) actor->vel_z;
     if ((u16) motion->f14 & 4) {
         reset_path = actor->f09;
         switch (reset_path) {
@@ -1057,7 +1057,7 @@ void St17_step_bobbing_linked_effects(StgRec *actor, StgSubTail *sub) {
     case 0:
         owner->f18 = 0;
         owner->f1A = 0;
-        actor->f4E = 0;
+        actor->accel_y = 0;
         actor->f50 = 0;
         actor->state += 1;
         /* fallthrough */
@@ -1476,17 +1476,17 @@ void St17_step_path_2_4_acceleration(StgRec *obj, s32 *sub_words) {
             if (obj->f09 == 2) {
                 v = 1;
             }
-            obj->f4C = v;
+            obj->accel_x = v;
             break;
         case 0xBC:
-            obj->f4C = 0;
+            obj->accel_x = 0;
             break;
         case 0x120:
-            obj->f4E = -1;
+            obj->accel_y = -1;
             obj->f50 = -1;
             break;
         case 0x130:
-            obj->f4E = 0;
+            obj->accel_y = 0;
             /* fallthrough */
         case 0x10:
             obj->f50 = 0;
@@ -1496,8 +1496,8 @@ void St17_step_path_2_4_acceleration(StgRec *obj, s32 *sub_words) {
             if (obj->f09 == 2) {
                 v = -1;
             }
-            obj->f4C = v;
-            obj->f4E = 1;
+            obj->accel_x = v;
+            obj->accel_y = 1;
             break;
         }
         *(u16 *)((u8 *)sub_words + 0x18) = *(u16 *)((u8 *)sub_words + 0x18) + 1; /* PS1-layout */
@@ -1505,8 +1505,8 @@ void St17_step_path_2_4_acceleration(StgRec *obj, s32 *sub_words) {
     }
     *(s16 *)((u8 *)sub_words + 0x18) = 0; /* PS1-layout */
     *(u16 *)((u8 *)sub_words + 0x14) = *(u16 *)((u8 *)sub_words + 0x14) | 5; /* PS1-layout */
-    obj->f4C = 0;
-    obj->f4E = 0;
+    obj->accel_x = 0;
+    obj->accel_y = 0;
     obj->f50 = 0;
 }
 
@@ -1521,26 +1521,26 @@ void St17_step_outer_path_acceleration(StgRec *actor, StgSubTail *motion) {
             /* NEEDED (formlint plain variants): reread actor->f09 x2 cached in a new local of the
              * field's own type: 36 differing lines, size 308 -> 312 B.
              */
-            actor->f4C = actor->f09 == 6 ? 1 : -1;
-            actor->f4E = 1;
+            actor->accel_x = actor->f09 == 6 ? 1 : -1;
+            actor->accel_y = 1;
             break;
         case 0x10:
-            actor->f4C = 0;
-            actor->f4E = 0;
+            actor->accel_x = 0;
+            actor->accel_y = 0;
             break;
         case 0x8C:
-            actor->f4E = -1;
+            actor->accel_y = -1;
             actor->f50 = -1;
             break;
         case 0x9C:
-            actor->f4E = 0;
+            actor->accel_y = 0;
             actor->f50 = 0;
             break;
         case 0x100:
-            actor->f4C = actor->f09 == 6 ? -1 : 1;
+            actor->accel_x = actor->f09 == 6 ? -1 : 1;
             break;
         case 0x110:
-            actor->f4C = 0;
+            actor->accel_x = 0;
             break;
         case 0x1AC:
             actor->f50 = 1;
@@ -1551,8 +1551,8 @@ void St17_step_outer_path_acceleration(StgRec *actor, StgSubTail *motion) {
     }
     motion->f18 = 0;
     motion->f14 = (u16)motion->f14 | 5;
-    actor->f4C = 0;
-    actor->f4E = 0;
+    actor->accel_x = 0;
+    actor->accel_y = 0;
     actor->f50 = 0;
 }
 
@@ -1565,11 +1565,11 @@ void St17_step_linked_effect_approach(StgRec *actor, StgFxHold *owner) {
         switch (tick) {
         case 0x0:
             owner->f140 |= 0x20;
-            actor->f4E = 1;
+            actor->accel_y = 1;
             actor->f50 = 1;
             break;
         case 0x10:
-            actor->f4E = 0;
+            actor->accel_y = 0;
             actor->f50 = 0;
             break;
         case 0x30:
@@ -1579,27 +1579,27 @@ void St17_step_linked_effect_approach(StgRec *actor, StgFxHold *owner) {
             actor->f50 = -1;
             break;
         case 0xA0:
-            actor->f4E = -1;
+            actor->accel_y = -1;
             break;
         }
         owner->f18 = owner->f18 + 1;
     } else {
         owner->f18 = 0;
         owner->f14 |= 0x84;
-        actor->f4E = 0;
+        actor->accel_y = 0;
         actor->f50 = 0;
         actor->state = actor->state + 1;
     }
-    /* NEEDED (formlint plain variants): reread actor->f46 x2 cached in a new local of the field's own
+    /* NEEDED (formlint plain variants): reread actor->vel_y x2 cached in a new local of the field's own
      * type: 9 differing lines, size 360 -> 356 B.
      */
-    actor->f46 = actor->f46 + actor->f4E;
-    /* NEEDED (formlint plain variants): reread actor->f48 x2 cached in a new local of the field's own
+    actor->vel_y = actor->vel_y + actor->accel_y;
+    /* NEEDED (formlint plain variants): reread actor->vel_z x2 cached in a new local of the field's own
      * type: 15 differing lines, size 360 -> 356 B.
      */
-    actor->f48 = actor->f48 + actor->f50;
-    actor->pos.y = actor->pos.y + actor->f46;
-    actor->pos.z = actor->pos.z + actor->f48;
+    actor->vel_z = actor->vel_z + actor->f50;
+    actor->pos.y = actor->pos.y + actor->vel_y;
+    actor->pos.z = actor->pos.z + actor->vel_z;
     if (owner->f14 & 4) {
         actor->pos.x = 0;
         owner->f1C = -0x200;
@@ -1854,7 +1854,7 @@ void St17_init_and_step_model_negative_z(ObjHdr *h) {
     if (obj->f08 == 0) {
         obj->f00 |= 2;
         Table_lookup_entry_alt((u8 *)obj, (u8 *)0);
-        obj->f158 = 0x0C000C00;
+        obj->scale_xy = 0x0C000C00;
         STG_SET_SCALEZ_COLOUR(obj, 0xC00, 0);
         obj->f15E = 0x4210;
         obj->f78 = 0;
@@ -1893,13 +1893,13 @@ void St17_step_state_and_transform_points(ObjHdr *h) {
 void St17_init_scene_descender(StgRec *obj, s32 *block) {
     obj->f00 |= 2;
     Table_lookup_entry_alt((u8 *)obj, (u8 *)0);
-    obj->f158 = 0x0C000C00;
+    obj->scale_xy = 0x0C000C00;
     STG_SET_SCALEZ_COLOUR(obj, 0xC00, 0);
     obj->f15E = 0x4210;
     obj->f78 = 0;
     obj->f0C = 0;
-    obj->f44 = 0;
-    obj->f48 = 0;
+    obj->vel_x = 0;
+    obj->vel_z = 0;
     block[0] = St17_alloc_kind_effect(obj, 1, block + 2);
     block[1] = St17_alloc_kind_effect(obj, 1, block + 0x14);
     func_800322A8((u8 *)obj, 0, 0);
@@ -1924,7 +1924,7 @@ void St17_step_descend_until_scene_step_4(StgRec *obj, s32 *unused_1) {
 
     if (D_800C4C51 == 1 || D_800C4C51 == 3) {
         if (obj->f0C < 0x78) {
-            obj->f54 = obj->f54 + 1;
+            obj->rot_x = obj->rot_x + 1;
             obj->f0C = obj->f0C + 1;
         }
         pos_y = obj->pos.y + 8;
@@ -2019,8 +2019,8 @@ void St17_init_actor_at_entry_position(StgRec *actor) {
     position_index = 0;
     switch (D_800C4C50) {
     case 0:
-        actor->f56 = -0x30;
-        actor->f58 = 0x40;
+        actor->rot_y = -0x30;
+        actor->rot_z = 0x40;
         actor->f0C = 0;
         break;
     case 9:
@@ -2028,7 +2028,7 @@ void St17_init_actor_at_entry_position(StgRec *actor) {
         break;
     case 0xA:
         position_index = 2;
-        actor->f58 = 0x30;
+        actor->rot_z = 0x30;
         break;
     }
     actor->pos.x = positions.p[position_index].x;
@@ -2036,7 +2036,7 @@ void St17_init_actor_at_entry_position(StgRec *actor) {
     actor->pos.z = positions.p[position_index].z;
     actor->f09 = position_index + 1;
     Table_lookup_entry_alt((u8 *)actor, &actor->f03);
-    actor->f158 = 0x0C000C00;
+    actor->scale_xy = 0x0C000C00;
     STG_SET_SCALEZ_COLOUR(actor, 0xC00, 0); /* then f15E is stored on top: one final 0x42100C00 word changes ten lines */
     actor->f15E = 0x4210;
     func_800322A8((u8 *)actor, 0, 0);
@@ -2068,7 +2068,7 @@ void St17_step_entry_actor_x_by_f0C_mode(StgRec *h) {
 /* When D_800C4C58 < 0x30 (signed), adds 2 to f58 and 5 to pos.x; otherwise adds 0x18 to pos.x. */
 void St17_step_entry_actor_right_roll_until_30(StgRec *obj) {
     if (D_800C4C58 < 0x30) {
-        *(u16 *)&obj->f58 = *(u16 *)&obj->f58 + 2;
+        *(u16 *)&obj->rot_z = *(u16 *)&obj->rot_z + 2;
         *(u16 *)&((StgMove *)obj)->pos.x = *(u16 *)&((StgMove *)obj)->pos.x + 5;
         return;
     }
@@ -2084,7 +2084,7 @@ void St17_step_entry_actor_right_then_bob(StgRec *obj) {
         return;
     }
     if (D_800C4C58 < 0x8C) {
-        *(u16 *)&obj->f58 = *(u16 *)&obj->f58 - 2;
+        *(u16 *)&obj->rot_z = *(u16 *)&obj->rot_z - 2;
         *(u16 *)&((StgMove *)obj)->pos.x = *(u16 *)&((StgMove *)obj)->pos.x + 0xC;
         return;
     }
@@ -2095,7 +2095,7 @@ void St17_step_entry_actor_right_then_bob(StgRec *obj) {
  * subtracts 0x30 from pos.z. */
 void St17_place_above_origin_and_step_negative_z(StgRec *obj) {
     if (obj->state == 0) {
-        obj->f58 = 0;
+        obj->rot_z = 0;
         ((StgMove *)obj)->pos.x = 0;
         ((StgMove *)obj)->pos.y = -0xBB8;
         ((StgMove *)obj)->pos.z = 0;
@@ -2153,12 +2153,12 @@ void Stg_homing_shot_init(StgRec *obj) {
     tv = *(u16 *)(D_8011BF8E + obj->f03 * 0x2C);
     obj->f6E = tv;
     m = (s16)tv; /* kept as written: cast `(s16)` removed changes 13 lines (936 -> 932 B) */
-    obj->f44 = (sv.vx * m) >> 4; /* kept as written: reread `sv.vx` x2 cached in a local changes 21 lines (936 -> 932 B) */
-    obj->f46 = (sv.vy * m) >> 4; /* kept as written: reread `sv.vy` x2 cached in a local: 26 differing lines */
-    obj->f48 = (sv.vz * m) >> 4; /* kept as written: reread `sv.vz` x2 cached in a local: 29 differing lines */
+    obj->vel_x = (sv.vx * m) >> 4; /* kept as written: reread `sv.vx` x2 cached in a local changes 21 lines (936 -> 932 B) */
+    obj->vel_y = (sv.vy * m) >> 4; /* kept as written: reread `sv.vy` x2 cached in a local: 26 differing lines */
+    obj->vel_z = (sv.vz * m) >> 4; /* kept as written: reread `sv.vz` x2 cached in a local: 29 differing lines */
     m = *(s16 *)(D_8011BF90 + obj->f03 * 0x2C);
-    obj->f4C = (sv.vx * m) >> 4;
-    obj->f4E = (sv.vy * m) >> 4;
+    obj->accel_x = (sv.vx * m) >> 4;
+    obj->accel_y = (sv.vy * m) >> 4;
     obj->f50 = (sv.vz * m) >> 4;
     obj->f02 = D_8011BF8C[obj->f03 * 0x2C];
     func_8002F9C4((u8 *)obj, PS1_P(u8, PS1_A(D_8011BF9C) - 0xF + obj->f03 * 0x2C)); /* PS1-layout: D_8011BF9C - 0xF is D_8011BF8C + 1, byte +1 of the 0x2C-byte descriptor rows that start at D_8011BF8C */
@@ -2239,9 +2239,9 @@ void Stg_homing_shot_step(StgRec *proj) {
         Math_steer_direction(&heading, &dir, (SVECTOR *)((u8 *)proj + 0xCC), turn_a, turn_b); /* PS1-layout */
         *(SVECTOR *)((u8 *)proj + 0xCC) = heading; /* PS1-layout */
         speed = proj->f6E; /* f6E read again below: one cached local gives 18 differing lines, 1144 -> 1140 B (formlint) */
-        proj->f44 = (heading.vx * speed) >> 4;
-        proj->f46 = (heading.vy * speed) >> 4;
-        proj->f48 = (heading.vz * speed) >> 4;
+        proj->vel_x = (heading.vx * speed) >> 4;
+        proj->vel_y = (heading.vy * speed) >> 4;
+        proj->vel_z = (heading.vz * speed) >> 4;
         speed = proj->f6E + *(s16 *)(D_8011BF90 + proj->f03 * 0x2C);
         speed_max = *(u16 *)(D_8011BF92 + proj->f03 * 0x2C);
         if (speed >= speed_max) {
@@ -2250,9 +2250,9 @@ void Stg_homing_shot_step(StgRec *proj) {
             proj->f6E = speed;
         }
         Stg_homing_shot_face_velocity(proj);
-        proj->f1C += (u32)(s32)proj->f44 << 8;
-        proj->f20 += (u32)(s32)proj->f46 << 8;
-        proj->f24 += (u32)(s32)proj->f48 << 8;
+        proj->f1C += (u32)(s32)proj->vel_x << 8;
+        proj->f20 += (u32)(s32)proj->vel_y << 8;
+        proj->f24 += (u32)(s32)proj->vel_z << 8;
         hx = *(u16 *)((u8 *)proj + 0x1E); /* PS1-layout: the high halfword of the word at +0x1C */
         hy = *(u16 *)((u8 *)proj + 0x22); /* PS1-layout */
         hz = *(u16 *)((u8 *)proj + 0x26); /* PS1-layout */
@@ -2334,9 +2334,9 @@ void Stg_homing_shot_face_velocity(StgRec *obj) {
     s32 velocity_z;
     s32 velocity_x;
 
-    velocity_x = obj->f44;
-    velocity_z = obj->f48;
-    rotation.vx = ratan2(obj->f46, SquareRoot0((velocity_x * velocity_x) + (velocity_z * velocity_z)));
+    velocity_x = obj->vel_x;
+    velocity_z = obj->vel_z;
+    rotation.vx = ratan2(obj->vel_y, SquareRoot0((velocity_x * velocity_x) + (velocity_z * velocity_z)));
     matrix = (MATRIX *)((u8 *)obj + 0x8C); /* PS1-layout */
     rotation.vy = ratan2(velocity_x, velocity_z) + 0x800;
     rotation.vz = 0;
@@ -2510,12 +2510,12 @@ void Stg_sprite_drop_step(StgRec *r) {
         Shadow_queue_at_ground(&r->pos, 0x30, 0x200, 0);
     }
     if (r->f0B != 0 && r->pos.y < 0) {
-        r->f44 += r->f4C;
-        r->f46 += r->f4E;
-        r->f48 += r->f50;
-        r->f1C += (u32)(s32)r->f44 << 8;
-        r->f20 += (u32)(s32)r->f46 << 8;
-        r->f24 += (u32)(s32)r->f48 << 8;
+        r->vel_x += r->accel_x;
+        r->vel_y += r->accel_y;
+        r->vel_z += r->f50;
+        r->f1C += (u32)(s32)r->vel_x << 8;
+        r->f20 += (u32)(s32)r->vel_y << 8;
+        r->f24 += (u32)(s32)r->vel_z << 8;
         func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values); /* PS1-layout */
         *(u16 *)&r->f90 = r->pos.x;
         *((u16 *)&r->f90 + 1) = r->pos.y;
@@ -2724,12 +2724,12 @@ void Stg_homing_orb_fly(StgRec *r) {
         Stg_unit_dir_to_player(&from, r);
         Math_steer_direction(&dir, (SVECTOR *)&from, (SVECTOR *)((u8 *)r + 0xA4) /* PS1-layout */, 0x32, 0x0FFFB10B);
         *(SVECTOR *)((u8 *)r + 0xA4) = dir; /* PS1-layout */
-        r->f44 = (dir.vx * 0x19) >> 2;
-        r->f46 = (dir.vy * 0x19) >> 2;
-        r->f48 = (dir.vz * 0x19) >> 2;
-        r->f1C += (u32)(s32)r->f44 << 8;
-        r->f20 += (u32)(s32)r->f46 << 8;
-        r->f24 += (u32)(s32)r->f48 << 8;
+        r->vel_x = (dir.vx * 0x19) >> 2;
+        r->vel_y = (dir.vy * 0x19) >> 2;
+        r->vel_z = (dir.vz * 0x19) >> 2;
+        r->f1C += (u32)(s32)r->vel_x << 8;
+        r->f20 += (u32)(s32)r->vel_y << 8;
+        r->f24 += (u32)(s32)r->vel_z << 8;
         func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values); /* PS1-layout */
         Stg_row_prims_emit((u8 *)r);
         tr->hist[5] = tr->hist[4];
@@ -3002,13 +3002,13 @@ void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
     case 1:
         if (rec->f0C == 0) {
             slot->fA = rec->pos.x - ((r & 0xF) + 0x1900);
-            rec->f44 = -0x50 - (s32)((r >> 2) & 3);
+            rec->vel_x = -0x50 - (s32)((r >> 2) & 3);
         } else {
             slot->fA = rec->pos.x + ((r & 0xF) + 0x1900);
-            rec->f44 = ((r >> 2) & 3) + 0x50;
+            rec->vel_x = ((r >> 2) & 3) + 0x50;
         }
-        rec->f46 = 0;
-        rec->f48 = 0;
+        rec->vel_y = 0;
+        rec->vel_z = 0;
         rec->f88 = 0x3D08000E;
         rec->f8C = 0x2C808080;
         *((u8 *)rec + 0x96) /* PS1-layout */ = D_8011C210[0];
@@ -3018,26 +3018,26 @@ void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
         switch (rec->f0C) {
         case 0:
         case 7:
-            rec->f4C = -0x20 - (s32)(r & 0xF);
+            rec->accel_x = -0x20 - (s32)(r & 0xF);
             break;
         case 1:
         case 6:
-            rec->f4C = -0x10 - (s32)(r & 7);
+            rec->accel_x = -0x10 - (s32)(r & 7);
             break;
         case 2:
         case 5:
-            rec->f4C = (r & 7) + 0x10;
+            rec->accel_x = (r & 7) + 0x10;
             break;
         case 3:
         case 4:
-            rec->f4C = (r & 0xF) + 0x20;
+            rec->accel_x = (r & 0xF) + 0x20;
             break;
         }
         if (!(rec->f0C & 1)) {
-            rec->f4E = -0x20 - (s32)((r >> 3) & 0xF);
+            rec->accel_y = -0x20 - (s32)((r >> 3) & 0xF);
             rec->f50 = -0x10;
         } else {
-            rec->f4E = ((r >> 3) & 0xF) + 0x20;
+            rec->accel_y = ((r >> 3) & 0xF) + 0x20;
             rec->f50 = -0x10;
         }
         slot->fE = (r >> 6) & 0xF;
@@ -3145,9 +3145,9 @@ void St17_step_actor_linear_drift(StgRec *actor, StgDrift *drift_slot) {
     u32 pair_tick;
     s32 frame_offset;
 
-    position[0] = (position[0] + actor->f44);
-    position[1] = (position[1] + actor->f46);
-    position[2] = (position[2] + actor->f48);
+    position[0] = (position[0] + actor->vel_x);
+    position[1] = (position[1] + actor->vel_y);
+    position[2] = (position[2] + actor->vel_z);
     pair_tick = (u8)drift_slot->f1 >> 1;
     frame_offset = ((pair_tick - (pair_tick / 6) * 6) & 0xFF) * 2;
     ((StgEffectMotionRec *)actor)->shape_u = D_8011C210[frame_offset];
@@ -3186,21 +3186,21 @@ void St17_step_actor_random_drift(StgRec *obj, StgDrift *drift_slot) {
     case 2:
         if (drift_slot->f4 < 0x10) {
             if (obj->f0C == 0) {
-                obj->f44 = obj->f44 + 1;
+                obj->vel_x = obj->vel_x + 1;
             } else {
-                obj->f44 = obj->f44 - 1;
+                obj->vel_x = obj->vel_x - 1;
             }
-            /* NEEDED: caching `obj->f46` in a local gives 22 differing lines (formlint). */
-            obj->f46 = obj->f46 + 1;
+            /* NEEDED: caching `obj->vel_y` in a local gives 22 differing lines (formlint). */
+            obj->vel_y = obj->vel_y + 1;
             drift_slot->f4 = drift_slot->f4 + 1;
         } else {
             obj->f09 = state + 1;
         }
         break;
     }
-    ((StgMove *)obj)->pos.x = ((StgMove *)obj)->pos.x + obj->f44;
-    ((StgMove *)obj)->pos.y = ((StgMove *)obj)->pos.y + obj->f46;
-    ((StgMove *)obj)->pos.z = ((StgMove *)obj)->pos.z + obj->f48;
+    ((StgMove *)obj)->pos.x = ((StgMove *)obj)->pos.x + obj->vel_x;
+    ((StgMove *)obj)->pos.y = ((StgMove *)obj)->pos.y + obj->vel_y;
+    ((StgMove *)obj)->pos.z = ((StgMove *)obj)->pos.z + obj->vel_z;
     t = (u8)drift_slot->f1 >> 1;
     /* the remainder is written out and byte-masked: (t % 6) * 2 changes one line and the function size */
     frame_offset = ((t - (t / 6) * 6) & 0xFF) * 2;
@@ -3230,17 +3230,17 @@ void St17_step_target_drift(StgRec *actor, StgDrift *drift) {
     switch (actor->f09) {
     case 0:
         if (drift->f4 < 0x10) {
-            actor->f44 = (actor->f4C / 16) * (0x10 - drift->f4);
-            actor->f46 = (actor->f4E / 16) * (0x10 - drift->f4);
-            actor->f48 = (actor->f50 / 16) * (0x10 - drift->f4);
+            actor->vel_x = (actor->accel_x / 16) * (0x10 - drift->f4);
+            actor->vel_y = (actor->accel_y / 16) * (0x10 - drift->f4);
+            actor->vel_z = (actor->f50 / 16) * (0x10 - drift->f4);
             drift->f4 = drift->f4 + 1;
         } else {
             drift->f4 = 0;
-            actor->f44 = 0;
-            actor->f46 = 0;
-            actor->f48 = 0;
-            actor->f4C = 0;
-            actor->f4E = 0;
+            actor->vel_x = 0;
+            actor->vel_y = 0;
+            actor->vel_z = 0;
+            actor->accel_x = 0;
+            actor->accel_y = 0;
             actor->f50 = 0;
             actor->f09 = actor->f09 + 1;
         }
@@ -3249,26 +3249,26 @@ void St17_step_target_drift(StgRec *actor, StgDrift *drift) {
         if (drift->f4 < 0x40) {
             switch (drift->f4 >> 2) {
             case 6:
-                actor->f4E = -1;
+                actor->accel_y = -1;
                 break;
             case 2:
             case 10:
-                actor->f4E = 0;
+                actor->accel_y = 0;
                 break;
             case 0:
             case 14:
-                actor->f4E = 1;
+                actor->accel_y = 1;
                 break;
             }
             drift->f4 = drift->f4 + 1;
-            actor->f46 = actor->f46 + actor->f4E;
+            actor->vel_y = actor->vel_y + actor->accel_y;
         } else {
             drift->f4 = 0;
-            actor->f44 = 0;
-            actor->f46 = 0;
-            actor->f48 = 0;
-            actor->f4C = 0;
-            actor->f4E = 0;
+            actor->vel_x = 0;
+            actor->vel_y = 0;
+            actor->vel_z = 0;
+            actor->accel_x = 0;
+            actor->accel_y = 0;
             actor->f50 = 0;
             actor->f09 = actor->f09 + 1;
         }
@@ -3276,13 +3276,13 @@ void St17_step_target_drift(StgRec *actor, StgDrift *drift) {
     case 2:
         axis_offset = (s16)drift->dx; /* the u16 field read as s16 (lhu, sll, sra): an s16 field or no cast changes 20-30 lines; a local for the offset 37-42 */
         scaled_offset = axis_offset >> 6;
-        actor->f44 = (axis_offset > 0) ? scaled_offset + 4 : scaled_offset - 4;
+        actor->vel_x = (axis_offset > 0) ? scaled_offset + 4 : scaled_offset - 4;
         axis_offset = (s16)drift->dy; /* the u16 field read as s16 (lhu, sll, sra): an s16 field or no cast changes 20-30 lines; a local for the offset 37-42 */
         scaled_offset = axis_offset >> 6;
-        actor->f46 = (axis_offset > 0) ? scaled_offset + 4 : scaled_offset - 4;
+        actor->vel_y = (axis_offset > 0) ? scaled_offset + 4 : scaled_offset - 4;
         axis_offset = (s16)drift->dz; /* the u16 field read as s16 (lhu, sll, sra): an s16 field or no cast changes 20-30 lines; a local for the offset 37-42 */
         scaled_offset = axis_offset >> 6;
-        actor->f48 = (axis_offset > 0) ? scaled_offset + 4 : scaled_offset - 4;
+        actor->vel_z = (axis_offset > 0) ? scaled_offset + 4 : scaled_offset - 4;
         if (ABS((s16)drift->dx) < 0x400 || ABS((s16)drift->dy) < 0x400 || ABS((s16)drift->dz) < 0x400) {
             drift->f4 = 0;
             actor->f09 = actor->f09 + 1;
@@ -3292,23 +3292,23 @@ void St17_step_target_drift(StgRec *actor, StgDrift *drift) {
         if (drift->fE == 0) {
             axis_offset = (s16)drift->dx; /* as above: without the cast 20-24 lines */
             scaled_offset = axis_offset >> 4;
-            actor->f44 = (axis_offset > 0) ? scaled_offset + 0xC : scaled_offset - 0xC;
+            actor->vel_x = (axis_offset > 0) ? scaled_offset + 0xC : scaled_offset - 0xC;
             axis_offset = (s16)drift->dy; /* as above: without the cast 20-24 lines */
             scaled_offset = axis_offset >> 4;
-            actor->f46 = (axis_offset > 0) ? scaled_offset + 0xC : scaled_offset - 0xC;
+            actor->vel_y = (axis_offset > 0) ? scaled_offset + 0xC : scaled_offset - 0xC;
             axis_offset = (s16)drift->dz; /* as above: without the cast 20-24 lines */
             scaled_offset = axis_offset >> 4;
-            actor->f48 = (axis_offset > 0) ? scaled_offset + 0xC : scaled_offset - 0xC;
+            actor->vel_z = (axis_offset > 0) ? scaled_offset + 0xC : scaled_offset - 0xC;
         } else {
             axis_offset = (s16)drift->dx; /* as above: without the cast 20-24 lines */
             scaled_offset = axis_offset >> 5;
-            actor->f44 = (axis_offset > 0) ? scaled_offset + 8 : scaled_offset - 8;
+            actor->vel_x = (axis_offset > 0) ? scaled_offset + 8 : scaled_offset - 8;
             axis_offset = (s16)drift->dy; /* as above: without the cast 20-24 lines */
             scaled_offset = axis_offset >> 5;
-            actor->f46 = (axis_offset > 0) ? scaled_offset + 8 : scaled_offset - 8;
+            actor->vel_y = (axis_offset > 0) ? scaled_offset + 8 : scaled_offset - 8;
             axis_offset = (s16)drift->dz; /* as above: without the cast 20-24 lines */
             scaled_offset = axis_offset >> 5;
-            actor->f48 = (axis_offset > 0) ? scaled_offset + 8 : scaled_offset - 8;
+            actor->vel_z = (axis_offset > 0) ? scaled_offset + 8 : scaled_offset - 8;
         }
         if (drift->f4 < 0x100) {
             drift->f4 = drift->f4 + 1;
@@ -3323,9 +3323,9 @@ void St17_step_target_drift(StgRec *actor, StgDrift *drift) {
         break;
     }
     /* x, y, z in this order: the order x, z, y keeps a1 busy in the tail and moves drift to a3 (77 lines) */
-    ((StgMove *)actor)->pos.x += (actor->f44 + ((drift->f2 >> 2) & 3));
-    ((StgMove *)actor)->pos.y += (actor->f46 + ((drift->f2 >> 4) & 3));
-    ((StgMove *)actor)->pos.z += actor->f48;
+    ((StgMove *)actor)->pos.x += (actor->vel_x + ((drift->f2 >> 2) & 3));
+    ((StgMove *)actor)->pos.y += (actor->vel_y + ((drift->f2 >> 4) & 3));
+    ((StgMove *)actor)->pos.z += actor->vel_z;
     if (actor->f09 == 0) {
         *((u8 *)actor + 0x96) /* PS1-layout */ = D_8011C21C[0];
         *((u8 *)actor + 0x97) /* PS1-layout */ = D_8011C21D[0];
@@ -3448,22 +3448,22 @@ void Stg_shot_init(StgRec *r) {
     rot.vz = -0x1000;
     ApplyMatrix(mtx, &rot, &vec);
     if (!(r->f03 & 0x40) && D_800B56B7[0] >= 3) {
-        r->f44 = (u32)(vec.vx * 0xF) >> 1; /* each vec word read in both arms: a local changes 14 lines, 1032 -> 1012 B (formlint) */
-        r->f46 = (u32)(vec.vy * 0xF) >> 1; /* a local: 24 lines, 1004 B */
-        r->f48 = (u32)(vec.vz * 0xF) >> 1; /* a local: 22 lines, 1008 B */
+        r->vel_x = (u32)(vec.vx * 0xF) >> 1; /* each vec word read in both arms: a local changes 14 lines, 1032 -> 1012 B (formlint) */
+        r->vel_y = (u32)(vec.vy * 0xF) >> 1; /* a local: 24 lines, 1004 B */
+        r->vel_z = (u32)(vec.vz * 0xF) >> 1; /* a local: 22 lines, 1008 B */
     } else {
-        r->f44 = (u32)(vec.vx * 0x19) >> 2;
-        r->f46 = (u32)(vec.vy * 0x19) >> 2;
-        r->f48 = (u32)(vec.vz * 0x19) >> 2;
+        r->vel_x = (u32)(vec.vx * 0x19) >> 2;
+        r->vel_y = (u32)(vec.vy * 0x19) >> 2;
+        r->vel_z = (u32)(vec.vz * 0x19) >> 2;
     }
-    r->f4C = 0;
-    r->f4E = 0;
+    r->accel_x = 0;
+    r->accel_y = 0;
     r->f50 = 0;
     r->f7C = 0;
     if (r->f03 & 0x40) {
-        r->f1C += r->f44 * 0x1C0;
-        r->f20 += r->f46 * 0x1C0;
-        r->f24 += r->f48 * 0x1C0;
+        r->f1C += r->vel_x * 0x1C0;
+        r->f20 += r->vel_y * 0x1C0;
+        r->f24 += r->vel_z * 0x1C0;
     }
     x = *(u16 *)((u8 *)r + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
     y = *(u16 *)((u8 *)r + 0x22); /* PS1-layout */
@@ -3515,9 +3515,9 @@ void Stg_update_aimed_shot(StgRec *r) {
     r->f40 = r->f28;
     *(StgPos *)((u8 *)r + 0x2C) = r->pos; /* PS1-layout: the copy of the position at +0x2C */
     if (r->f0B-- != 0) {
-        r->f1C += (u32)(s32)r->f44 << 8;
-        r->f20 += (u32)(s32)r->f46 << 8;
-        r->f24 += (u32)(s32)r->f48 << 8;
+        r->f1C += (u32)(s32)r->vel_x << 8;
+        r->f20 += (u32)(s32)r->vel_y << 8;
+        r->f24 += (u32)(s32)r->vel_z << 8;
         x = *(u16 *)((u8 *)r + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
         y = *(u16 *)((u8 *)r + 0x22); /* PS1-layout */
         z = *(u16 *)((u8 *)r + 0x26); /* PS1-layout */
@@ -3580,9 +3580,9 @@ void Stg_shot_fx_spawn(StgRec *rec, s32 mode) {
         fx->f1C = *(u16 *)&rec->pos.x;
         fx->f1E = *(u16 *)&rec->pos.y;
         fx->f20 = *(u16 *)&rec->pos.z;
-        *(u16 *)((u8 *)fx + 0x30) = rec->f44; /* PS1-layout: halfwords at +0x30, +0x32, +0x34 */
-        *(u16 *)((u8 *)fx + 0x32) = rec->f46; /* PS1-layout */
-        *(u16 *)((u8 *)fx + 0x34) = rec->f48; /* PS1-layout */
+        *(u16 *)((u8 *)fx + 0x30) = rec->vel_x; /* PS1-layout: halfwords at +0x30, +0x32, +0x34 */
+        *(u16 *)((u8 *)fx + 0x32) = rec->vel_y; /* PS1-layout */
+        *(u16 *)((u8 *)fx + 0x34) = rec->vel_z; /* PS1-layout */
         /* matching form: the yaw and the byte +3 are stored in every arm of the chain. Tried and not matching: the default stores first and the kinds 0x41/0x42 overwriting
          * the yaw, then one `f03 >= 0x40 && f03 <= 0x42` test for the +0x10 (248 B against 256); a switch on f03 (280 B). */
         kind = rec->f03;

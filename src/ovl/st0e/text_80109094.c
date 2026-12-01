@@ -1361,7 +1361,7 @@ void Stg_obj_init_child(StgRec *obj) {
             child->f38.y = -0xDC;
             child->f38.z = 0x300;
         }
-        STG_SET_HALF_PAIR_WORD(obj->f48, obj->f4A, PS1_A(child));
+        STG_SET_HALF_PAIR_WORD(obj->vel_z, obj->f4A, PS1_A(child));
     }
     Stg_scene_flag_wait_and_shrink(obj);
 }
@@ -1985,7 +1985,7 @@ void Stg_row_spawn_walk_all(StgRec *rec, u32 table) {
                     actor->f03 = row->f03;
                     actor->f04 = row->f04;
                     actor->f05 = row->f05;
-                    actor->f56 = (u32)row->f07 << 4;
+                    actor->rot_y = (u32)row->f07 << 4;
                     actor->f0C = row->f08;
                     actor->f0D = row->f09;
                     actor->f0E = row->f0A;
@@ -2300,7 +2300,7 @@ void Stg_spawn_pass(void) {
                                     obj->f24 = 0;
                                     obj->f28 = 0x1000;
                                     RotMatrixY((u32)(s32)obj->f0C << 10, (MATRIX *)((u8 *)obj + 0x18) /* PS1-layout */);
-                                    STG_SET_HALF_PAIR(obj->f44, obj->f46, tile_index, 0);
+                                    STG_SET_HALF_PAIR(obj->vel_x, obj->vel_y, tile_index, 0);
                                     obj->f2C = IDX_TILES[tile_index].rec.node;
                                     obj->f30 = func_8003AC24(PS1_P(StgSpawnRow, rows)[row].head);
                                 }

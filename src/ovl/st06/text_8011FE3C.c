@@ -36,7 +36,7 @@ void Stg_route_point_event(StgRec *r) {
         if (st == 0) {
             if (!(D_80098A58 & 0x08000000)) {
                 func_80053A08(0, 0x17);
-                r->f44 = 0;
+                r->vel_x = 0;
                 r->state = r->state + 1;
             }
         } else if (st == 1) {
@@ -51,7 +51,7 @@ void Stg_route_point_event(StgRec *r) {
             if (!(D_80098A58 & 0x08000000)) {
                 r->f09 = 0;
                 func_8001A050(0x17C, &r->pos);
-                r->f44 = 0;
+                r->vel_x = 0;
                 Stg_route_aim_point(r);
                 r->state = 0;
             }
@@ -75,11 +75,11 @@ latch_wait:
             func_8001A050(0x17D, &r->pos);
             sub[0x23] = 1; /* PS1-layout */
         }
-        r->f44 = 0;
+        r->vel_x = 0;
 settle:
         if (r->state != 0) {
             r->f09 = 0;
-            if (r->f44 == 0) {
+            if (r->vel_x == 0) {
                 func_8001A050(0x17C, &r->pos);
             }
             sub[0x23] = 0; /* PS1-layout */
@@ -96,11 +96,11 @@ settle:
                 func_8001A050(0x17D, &r->pos);
                 sub[0x23] = 1; /* PS1-layout */
             }
-            r->f44 = 0;
+            r->vel_x = 0;
         }
         if (r->state != 0) {
             r->f09 = 0;
-            if (r->f44 == 0) {
+            if (r->vel_x == 0) {
                 func_8001A050(0x17C, &r->pos);
             }
             sub[0x23] = 0; /* PS1-layout */
@@ -123,7 +123,7 @@ settle:
                     *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
                     *(s32 *)(sub + 0x14) /* PS1-layout */ = v;
                 }
-                r->f44 = 0;
+                r->vel_x = 0;
             }
         } else if (r->state == 1) {
             if (!(D_80098A58 & 0x08000000)) {
@@ -136,19 +136,19 @@ settle:
                 *(s8 *)(sub + 0x21) /* PS1-layout */ = *(s8 *)(sub + 0x21) /* PS1-layout */ - 1;
             } else {
                 r->f09 = 1;
-                r->f4C = 0xF;
+                r->accel_x = 0xF;
                 func_8001A050(0x17E, &r->pos);
                 r->state = 0;
             }
         }
         break;
     case 13:
-        if (r->f44 > 0) {
-            func_8002FEA4((u8 *)r, r->f44, 0, 0);
-            r->f44 = (u16)r->f44 - (u16)r->f4C;
+        if (r->vel_x > 0) {
+            func_8002FEA4((u8 *)r, r->vel_x, 0, 0);
+            r->vel_x = (u16)r->vel_x - (u16)r->accel_x;
         } else {
             r->f03 = 1;
-            r->f44 = 0;
+            r->vel_x = 0;
             r->f08 = 0;
             r->f09 = 0;
             r->state = 0;
@@ -170,16 +170,16 @@ void Stg_route_curve_to_point(StgRec *r) {
     s32 v;
 
     sub = (u8 *)r + 0xCC /* PS1-layout */;
-    if (r->f44 != 0x140) {
-        r->f44 = r->f44 + (u16)r->f4C;
+    if (r->vel_x != 0x140) {
+        r->vel_x = r->vel_x + (u16)r->accel_x;
     }
-    if (r->f56 != 0x800) {
-        r->f56 = r->f56 - 10;
-        if (r->f56 < 0x800) {
-            r->f56 = 0x800;
+    if (r->rot_y != 0x800) {
+        r->rot_y = r->rot_y - 10;
+        if (r->rot_y < 0x800) {
+            r->rot_y = 0x800;
         }
     }
-    Position_add_rotated_offset((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f56 + 0x800, r->f44, 0, 0);
+    Position_add_rotated_offset((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->rot_y + 0x800, r->vel_x, 0, 0);
     Stg_route_actor_hit_on_contact((StgMove *)r);
     v = func_800302E4((u8 *)&r->pos, St06_route_segment_targets + sub[0x20] * 8); /* PS1-layout: record +0xEC: the byte at the start of fEC */
     *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
@@ -190,7 +190,7 @@ void Stg_route_curve_to_point(StgRec *r) {
         r->f09 = 3;
         sub[0x21] = 0x3C; /* PS1-layout: record +0xED: a byte inside fEC */
         *(s16 *)(sub + 0x1E) /* PS1-layout */ = 0x400;
-        r->f44 = 0;
+        r->vel_x = 0;
     }
 }
 
@@ -273,10 +273,10 @@ void Stg_facing_actor_run(StgRec *r) {
 void Stg_facing_actor_init(StgRec *rec) {
     /* the four clears at +0x44, +0x48, +0x64, +0x74 are word stores over the halfword/byte fields; narrower stores covering the same bytes grow the function 184 -> 200 bytes */
     *(StgPos *)((u8 *)rec + 0xAC) = rec->pos; /* PS1-layout */
-    rec->f54 = 0;
-    rec->f58 = 0;
-    STG_SET_HALF_PAIR(rec->f44, rec->f46, 0, 0);
-    STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
+    rec->rot_x = 0;
+    rec->rot_z = 0;
+    STG_SET_HALF_PAIR(rec->vel_x, rec->vel_y, 0, 0);
+    STG_SET_HALF_PAIR(rec->vel_z, rec->f4A, 0, 0);
     STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
     STG_SET_BYTE_QUAD(rec->f70, rec->f71, rec->f72, rec->f73, 0, 0, 0, 0);
     STG_SET_BYTE_QUAD(rec->f74, rec->f75, rec->f76, rec->f77, 0, 0, 0, 0);
@@ -345,8 +345,8 @@ void Stg_facing_actor_select_request(StgRec *rec) {
     switch (sw) {
     case 0:
         rec->state = st + 1;
-        STG_SET_HALF_PAIR(rec->f44, rec->f46, 0, 0);
-        STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
+        STG_SET_HALF_PAIR(rec->vel_x, rec->vel_y, 0, 0);
+        STG_SET_HALF_PAIR(rec->vel_z, rec->f4A, 0, 0);
         /* fallthrough */
     case 1:
         if (pl->f184 == PS1_A(rec)) {
@@ -451,8 +451,8 @@ void Stg_step_city_hall_kind29_path(ObjHdr *header) {
         obj->f0C = 0;
         obj->f0D = 0;
         STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
-        obj->f54 = 0;
-        obj->f58 = 0;
+        obj->rot_x = 0;
+        obj->rot_z = 0;
         STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0); /* stored twice as the original does */
         STG_SET_BYTE_QUAD(obj->f70, obj->f71, obj->f72, obj->f73, 0, 0, 0, 0);
         STG_SET_BYTE_QUAD(obj->f74, obj->f75, obj->f76, obj->f77, 0, 0, 0, 0);
@@ -467,7 +467,7 @@ void Stg_step_city_hall_kind29_path(ObjHdr *header) {
         return;
     case 1:
         if (obj->f0D == 0) {
-            s32 heading = obj->f56;
+            s32 heading = obj->rot_y;
             if (heading == 0x800) {
                 if (obj->pos.z >= D_8012B91C[obj->f0C * 2]) {
                     obj->f0D = 8;
@@ -486,10 +486,10 @@ void Stg_step_city_hall_kind29_path(ObjHdr *header) {
             }
         } else {
             s32 waypoint = obj->f0C - 1;
-            obj->f56 += D_8012B91E[waypoint * 2];
+            obj->rot_y += D_8012B91E[waypoint * 2];
             obj->f0D--;
         }
-        func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
+        func_8002FEA4((u8 *)obj, obj->vel_x, 0, 0);
         obj->pos.y = func_80048E6C((u8 *)obj);
         obj->f20 = (u32)obj->pos.y << 16;
         Stg_fx_matrix_build((StgFx *)obj, 0x200);
