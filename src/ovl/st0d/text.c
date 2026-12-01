@@ -466,7 +466,7 @@ void Stg_dispatch_f04(StgRec *obj) {
 
 void Cd_enqueue_4_id(u32);
 void Sound_request_mix_fade(u8);
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 s32 func_80042238(u8 *);
@@ -478,7 +478,7 @@ extern s8 D_800B51B8;
 extern u8 D_800B51B9;
 u8 *Scene_spawn_record(u8 *arg0);
 
-/* Switch on f05. Case 0 calls func_8001E6C0(0, 0, 0), sets D_800BC7F0 to the address of D_8010C8B0
+/* Switch on f05. Case 0 calls Camera_init_scene_motion(0, 0, 0), sets D_800BC7F0 to the address of D_8010C8B0
  * and fA4 to the address of D_8010C8FC, clears the word at +0x0C, calls Scene_spawn_record(D_8010C84C)
  * and Scene_spawn_record(D_8010C84C + 0x14), calls Sound_request_mix_fade(0x10), does f05 += 1 and falls into
  * case 1. Case 1, when func_80042238(D_800B51B0) is nonzero, sets D_800B51B8 to 3, D_800B51B9 to
@@ -491,7 +491,7 @@ void St0d_step_boat_repair_scene_start(StgRec *rec) {
     phase = rec->f05;
     switch (phase) {
     case 0:
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(D_8010C8B0);
         ((StgHdlRec *)rec)->fA4 = PS1_A(D_8010C8FC);
         STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
@@ -892,7 +892,7 @@ void Stg_step_boat_shop_opening(StgRec *rec) {
         pl->savedFix.y = (u32)(s32)pl->savedPos.y << 16;
         pl->savedFix.z = (u32)(s32)pl->savedPos.z << 16;
         pl->fC0 = rec->f24;
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
         if (rec->f0B == 0) {
             D_800BC7F0 = PS1_A(D_8010D000);
@@ -1166,7 +1166,7 @@ void St0d_animation_preview_setup(StgRec *ctl) {
                 preview[2] = 0x55;
             }
             St0d_set_preview_player_pose();
-            func_8001E6C0(0, 0, 0);
+            Camera_init_scene_motion(0, 0, 0);
             D_800BC740 = 0xFE610000;
             D_800BC744 = 0xFEE90000;
             D_800BC748 = 0xFF130000;

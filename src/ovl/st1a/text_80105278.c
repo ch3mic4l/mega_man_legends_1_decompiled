@@ -49,7 +49,7 @@ void MainGate_setup_finale_scene(StgRec *record) {
         break;
     case 3:
         if (Cd_is_reading() != 0) {
-            func_8001E6C0(0, 0, 0);
+            Camera_init_scene_motion(0, 0, 0);
             D_800BC7F0 = PS1_A(D_80130674);
             controller->cb = PS1_A(D_80131270);
             controller->f0C = 0;

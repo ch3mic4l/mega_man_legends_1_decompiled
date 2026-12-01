@@ -92,7 +92,7 @@ Four MATCHING, one closer FUNCTIONAL body; the round stopped at 16:30 PST before
 | 5 | st06 `func_80119B78` | stays 3/65 | link store moved first or the operands swapped: 2/60, the `sw` still 9 slots late; not kept (order-only gain) |
 | 6 | st08 `func_80101604` | 2/60 at HEAD | >200 and equality forms, pointer reads, an s16 local, else-if (25), OR order: all 2; only the f12E reload placement differs |
 | 7 | st08 `func_801082F0` | stays 3 | s8 view of both records MATCHES; honest only as a retype of `PL_WORK.f00` and `StgRec.f00` to s8 (question) |
-| 8 | st06 `func_801067CC` | 3/220 at HEAD | 10 loop forms (pointer, do/while, while, typed result, index forms): 3 to 10; the farm zeros need a non-void prototype for main's func_8001E6C0 or `do{}while(0)` |
+| 8 | st06 `func_801067CC` | 3/220 at HEAD | 10 loop forms (pointer, do/while, while, typed result, index forms): 3 to 10; the farm zeros need a non-void prototype for main's Camera_init_scene_motion or `do{}while(0)` |
 | 10 | st05 `func_8011CE1C` | stays (5 with device) | the target stores raw and reloads; the honest typed view is 24 lines, too far for the permuter |
 | 11 | st00 `func_80119580` | stays | without its pad[2] only the frame differs (0x18 vs 0x20); its palette-step siblings use a 48 B frame, not this slot |
 | 13 | st00 `func_801129D4` | 2/60 at HEAD | struct table (6), f08++ (10), typed f1C..f34, u32 view, s16 tables: all 2; only the f08 load placement |

@@ -120,7 +120,7 @@ extern s16 D_800B55F4;
 extern s8 D_80118514;
 s32 func_80042238(u8 *);
 void Stg_setup_painter_scene(StgRec *arg0);
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 void Camera_start_player(void);
 void Camera_move_start(s32 *, s32, s32, s32);
 void Moji_stop_slot(s32);
@@ -200,7 +200,7 @@ void Stg_step_painter_scene(StgRec *scene) {
             player->savedFix.x = (u32)(s32)player->savedPos.x << 0x10;
             player->savedFix.z = (u32)(s32)player->savedPos.z << 0x10;
             player->savedRot.y = Bearing_between_svec((SVECTOR *)&player->savedPos, (SVECTOR *)&lead_actor->pos);
-            func_8001E6C0(0, 0, 0);
+            Camera_init_scene_motion(0, 0, 0);
             *(s32 *)(scene_object + 0x10) = 0xFC9B0000; /* PS1-layout */
             *(s32 *)(scene_object + 0x14) = 0xFD2F0000; /* PS1-layout */
             *(s32 *)(scene_object + 0x18) = 0x073C0000; /* PS1-layout */

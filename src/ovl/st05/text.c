@@ -355,7 +355,7 @@ extern s32 D_8012E790[0x16];
 extern u32 D_80138088;
 extern u32 D_8013808C;
 extern u32 D_800BC7F0;
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 
 /* Sets a title object up: picks its text table (D_800BC7F0) and handler table (fA4) by scene flag 0x641, records the two objects
  * D_80138088/D_8013808C in f24/f28, clears f0B, f0C..f0F and sets the state to 1 (the original clears the state before it sets it).
@@ -365,7 +365,7 @@ void Title_init_object_tables(StgRec *obj) {
     /* unused frame slot shared with the sibling functions Title_step_glyph_cues, Stg_leash_obj_hover, func_801178EC (in this unit): the same 32 B frame, registers saved at sp+24/28, unused local area sp+16..23 */
     s32 pad[2]; /* unused: the original's frame is 8 bytes larger than the C needs */
 
-    func_8001E6C0(0, 0, 0);
+    Camera_init_scene_motion(0, 0, 0);
     if (Sce_flag_test(0x641) != 0) {
         D_800BC7F0 = PS1_A(D_8012E4DC);
         ((StgHdlRec *)obj)->fA4 = PS1_A(D_8012E740);
@@ -631,12 +631,12 @@ extern s32 D_8012E874[0x1D];
 extern s32 D_8012EE28[4];
 u8 *Scene_spawn_record(u8 *arg0);
 
-/* Init: f0B = D_800A395A and state = D_800A395B (both overwritten by the zeroing below), func_8001E6C0(0, 0, 0),
+/* Init: f0B = D_800A395A and state = D_800A395B (both overwritten by the zeroing below), Camera_init_scene_motion(0, 0, 0),
    sets D_800BC7F0 = D_8012E874, Scene_spawn_record(the second D_8012E7E8 record), fA4 = D_8012EE28, then zeroes f0B, state, f0C (word), D_80137DF8 and D_80137DBC. */
 void St05_init_title_scene_script(StgRec *rec) {
     rec->f0B = D_800A395A;
     rec->state = D_800A395B;
-    func_8001E6C0(0, 0, 0);
+    Camera_init_scene_motion(0, 0, 0);
     D_800BC7F0 = PS1_A(D_8012E874);
     Scene_spawn_record(D_8012E7E8 + 0x14);
     ((StgHdlRec *)rec)->fA4 = PS1_A(D_8012EE28);
@@ -662,7 +662,7 @@ extern s8 D_80137DD6;
 void Title_setup_after_disc_load(StgRec *loader) {
     TILE *tiles = PS1_P(TILE, PS1_A(D_80137DC0));
     STG_SET_HALF_PAIR(loader->pos.x, loader->pos.y, 0, 0); /* the position's first word */
-    func_8001E6C0(0, 0, 0);
+    Camera_init_scene_motion(0, 0, 0);
     D_800BC7F0 = PS1_A(D_8012E8E8);
     Scene_spawn_record(D_8012E7E8);
     Scene_spawn_record(D_8012E7E8 + 0x28);
@@ -1367,7 +1367,7 @@ void St05_step_scene_entry_player_setup(StgRec *ctl) {
         /* fallthrough */
     case 1:
         if (func_80042238((u8 *)player) != 0) {
-            func_8001E6C0(0, 0, 0);
+            Camera_init_scene_motion(0, 0, 0);
             D_800BC7F0 = PS1_A(D_8012EF50);
             *(u32 *)((u8 *)ctl + 0xA4) = PS1_A(D_8012F144); /* PS1-layout: fA4..fA7 as one word */
             STG_SET_BYTE_QUAD(ctl->f0C, ctl->f0D, ctl->f0E, ctl->f0F, 0, 0, 0, 0); /* f0C..f0F cleared as one word */
@@ -1941,7 +1941,7 @@ void St05_run_scene_0E_with_slots(TitleCtl *c) {
 extern u32 D_800BC7F0;
 extern s8 D_800C1B11;
 extern u32 D_80130224[], D_801302AC[];
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 void func_8001F158(void);
 void Player_clear_request(void);
 void Sound_key_off_voices_15_to_23(void);
@@ -1969,7 +1969,7 @@ void Stg_step_title_continue(TitleCtl *controller) {
     case 0:
         if (func_80042238((u8 *)player) != 0) {
             Scene_reset_script_counters();
-            func_8001E6C0(0, 0, 0);
+            Camera_init_scene_motion(0, 0, 0);
             D_800BC7F0 = PS1_A(D_801302AC);
             controller->cb = PS1_A(D_80130224);
             Stg_spawn_list_by_index(3);
@@ -2893,7 +2893,7 @@ void Stg_step_title_controller_scene(TitleCtl *controller) {
         }
         Sound_request_mix_fade(0x10);
         Scene_reset_script_counters();
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(D_80130194);
         controller->cb = PS1_A(D_80130184);
         controller->f06++;

@@ -1258,7 +1258,7 @@ void St13_cue_82_advance_script_cursors(StgHdlRec *header) {
     Stg_script_cursors_advance();
 }
 
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 extern u32 D_800BC7F0;
 extern u8 D_8011862C[];
 extern u8 D_801186F4[];
@@ -1266,7 +1266,7 @@ extern u8 D_801186F4[];
 /* Zeroes the camera eye offsets and installs the scene's data and cue tables.
  * The scene controller calls this before its script step begins. */
 void St13_install_scene_38_script(StgHdlRec *controller) {
-    func_8001E6C0(0, 0, 0);
+    Camera_init_scene_motion(0, 0, 0);
     D_800BC7F0 = PS1_A(D_8011862C);
     controller->fA4 = PS1_A(D_801186F4);
 }

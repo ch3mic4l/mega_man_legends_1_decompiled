@@ -73,7 +73,7 @@ extern s32 D_8012EE28[4];
 extern s8 D_80137DF8;
 extern s8 D_80137DBC;
 extern u32 D_800BC7F0;
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 u8 *Scene_spawn_record(u8 *arg0);
 void St05_init_title_scene_script(StgRec *arg0);
 void Stg_run_row_handler_b(StgHdlRec *arg0);
@@ -856,7 +856,7 @@ void St05_step_scene_670(StgRec *record) {
         }
         break;
     case 1:
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         *(s32 *)(obj + 0x10) = (u32)(s32)record->f38.x << 0x10; /* PS1-layout */
         *(s32 *)(obj + 0x14) = (u32)(s32)record->f38.y << 0x10; /* PS1-layout */
         *(s32 *)(obj + 0x18) = (u32)(s32)record->f38.z << 0x10; /* PS1-layout */

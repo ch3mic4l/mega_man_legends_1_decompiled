@@ -537,7 +537,7 @@ void Stg_city_hall_setup_sprite_dialogue(StgRec *controller) {
 
     switch (controller->f05) {
     case 0:
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = D_80122894;
         *(u32 *)((u8 *)controller + 0xA4) = PS1_A(D_80122744); /* PS1-layout */
         Scene_spawn_record(D_8012271C);
@@ -779,7 +779,7 @@ void St06_step_scene_and_object_slots(StgHdlRec *h) {
     }
 }
 
-/* Switch on f06 (pl = Player_work). Case 0: when func_80042238(pl) is nonzero: Scene_reset_script_counters(), func_8001E6C0(0, 0, 0), D_800BC7F0 = D_80123140, fA4 = D_80123130, func_80053A08(0, 0xA), Sce_flag_clear on 0x607, 0x608, 0x609 and 0x604, Stg_scene_slots_reset(), Stg_scene_slot_start(i, i) for i = 0..2, f06 += 1. Case 1: when D_80098A58 has no 0x08000000, func_8001DA8C(0x608), f06 += 1. Case 2: when Sce_flag_test(0x604) is set, Sce_flag_clear(0x604), Fade_start_task(0xA), f06 += 1. Case 3: when Fade_timer is 0: Stg_scene_slot_stop(i) for i = 0..2, St06_set_spawned_actors_state_2(), sets D_800C356C = 2, Stage_request_stage = 6, Stage_request_entry = 1, clears D_800C3560/62/64/6A/6D, sets D_800C3571 = 0xFF, D_800C3570 = 2, D_800A395C = 1, func_80042314(pl), f00 = 0. While f06 is nonzero: when the byte at the descriptor fA4 is not 0xFF, calls the handler word at descriptor +4 with h; then when f06 is 1 or 2 and Scene_check_skip_request() is nonzero: Moji_work_stop_all(), Player_clear_request(), Cd_enqueue_2(0, 1, 0), Sound_key_off_voices_15_to_23(), func_8001DA8C(0x604), f06 = 2. */
+/* Switch on f06 (pl = Player_work). Case 0: when func_80042238(pl) is nonzero: Scene_reset_script_counters(), Camera_init_scene_motion(0, 0, 0), D_800BC7F0 = D_80123140, fA4 = D_80123130, func_80053A08(0, 0xA), Sce_flag_clear on 0x607, 0x608, 0x609 and 0x604, Stg_scene_slots_reset(), Stg_scene_slot_start(i, i) for i = 0..2, f06 += 1. Case 1: when D_80098A58 has no 0x08000000, func_8001DA8C(0x608), f06 += 1. Case 2: when Sce_flag_test(0x604) is set, Sce_flag_clear(0x604), Fade_start_task(0xA), f06 += 1. Case 3: when Fade_timer is 0: Stg_scene_slot_stop(i) for i = 0..2, St06_set_spawned_actors_state_2(), sets D_800C356C = 2, Stage_request_stage = 6, Stage_request_entry = 1, clears D_800C3560/62/64/6A/6D, sets D_800C3571 = 0xFF, D_800C3570 = 2, D_800A395C = 1, func_80042314(pl), f00 = 0. While f06 is nonzero: when the byte at the descriptor fA4 is not 0xFF, calls the handler word at descriptor +4 with h; then when f06 is 1 or 2 and Scene_check_skip_request() is nonzero: Moji_work_stop_all(), Player_clear_request(), Cd_enqueue_2(0, 1, 0), Sound_key_off_voices_15_to_23(), func_8001DA8C(0x604), f06 = 2. */
 /* Open the scene and spawn three actors after the player is staged.
  * Handle dialogue or skip, then release the slots and restore player control. */
 void Stg_city_hall_step_three_actor_scene(StgHdlRec *controller) {
@@ -789,7 +789,7 @@ void Stg_city_hall_step_three_actor_scene(StgHdlRec *controller) {
     case 0:
         if (func_80042238((u8 *)player) != 0) {
             Scene_reset_script_counters();
-            func_8001E6C0(0, 0, 0);
+            Camera_init_scene_motion(0, 0, 0);
             D_800BC7F0 = PS1_A(D_80123140);
             controller->fA4 = PS1_A(D_80123130);
             func_80053A08(0, 0xA);

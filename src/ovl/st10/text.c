@@ -334,7 +334,7 @@ void Stg_dispatch_f04(StgRec *obj) {
 }
 
 void Scene_reset_script_counters(void);
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 extern u8 D_800B51B9;
@@ -361,7 +361,7 @@ void St10_step_message_scene_player_cues(StgRec *rec) {
             u32 table_address;
 
             Scene_reset_script_counters();
-            func_8001E6C0(0, 0, 0);
+            Camera_init_scene_motion(0, 0, 0);
             D_800BC7F0 = PS1_A(D_8011014C);
             table_address = PS1_A(D_8011013C);
             PS1_SET_BYTE_QUAD_WORD(rec->fA4, rec->fA5, rec->fA6, rec->fA7, table_address);
@@ -527,14 +527,14 @@ extern u8 D_80110174[];
 extern u8 D_801101A0[];
 extern u8 D_801101C8[];
 
-/* func_8001E6C0(0, 0, 0), D_800BC7F0 = the address of D_80110174, the word at +0xA4 = the address
+/* Camera_init_scene_motion(0, 0, 0), D_800BC7F0 = the address of D_80110174, the word at +0xA4 = the address
  * of D_801101C8; clears mask 0x20 of byte +6 of the records Scene_spawn_record returns for D_801101A0
  * and D_801101A0 + 0x14; player kind = 3, f09 = 0, D_800B51BC = 0. */
 void Stg_init_yass_scene_controller(void *obj) {
     u8 *base;
     u8 *linked_record;
 
-    func_8001E6C0(0, 0, 0);
+    Camera_init_scene_motion(0, 0, 0);
     base = D_801101A0;
     D_800BC7F0 = PS1_A(D_80110174);
     *(u32 *)((u8 *)obj + 0xA4) = PS1_A(D_801101C8); /* PS1-layout */

@@ -203,11 +203,11 @@ void Stg_cue_player_run_b(u8 *player) {
     func_80030150(((StgMotionArr *)player)->fix.values, ((StgMotionArr *)player)->pos.values);
 }
 
-/* Calls func_8001E6C0(0, 0, 0), sets D_800BC7F0 to the address of D_80124824 and fA4 to the address
+/* Calls Camera_init_scene_motion(0, 0, 0), sets D_800BC7F0 to the address of D_80124824 and fA4 to the address
  * of D_80124934, calls Scene_spawn_record on D_801248E4 + 0, + 0x14, + 0x28 and + 0x3C, then sets
  * D_800B51B8 to 3 and D_800B51B9 and D_800B51BC to 0. */
 void St06_setup_scene_actors(StgHdlRec *h) {
-    func_8001E6C0(0, 0, 0);
+    Camera_init_scene_motion(0, 0, 0);
     D_800BC7F0 = PS1_A(D_80124824);
     h->fA4 = PS1_A(D_80124934);
     Scene_spawn_record(D_801248E4);

@@ -680,7 +680,7 @@ _Static_assert(FT_SAME_TYPE(shl_0b__Shl_update_effect_contact, Shl_update_effect
 _Static_assert(FT_SAME_TYPE(shl_0b__Shl_spawn_ending_effect, Shl_spawn_ending_effect), "shl0b effect double type");
 FTG_V(FTG_42314, func_80042314, (u8 * p), (p), p, 0, 0)
 FTG_V(FTG_1F1DC, Scene_reset_script_counters, (void), (), 0, 0, 0)
-FTG_V(FTG_E6C0, func_8001E6C0, (s32 a, s32 b, s32 c), (a, b, c), a, b, c)
+FTG_V(FTG_E6C0, Camera_init_scene_motion, (s32 a, s32 b, s32 c), (a, b, c), a, b, c)
 /* Sound_queue_command (the sound request) is also observed by Actor_action_jump_land's test (ft_obs_pre, below): the observer first, then the generic hook, else the production function */
 FtObsPre *ft_obs_pre;
 FtObsPost *ft_obs_post;

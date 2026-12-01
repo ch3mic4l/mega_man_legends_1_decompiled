@@ -1375,7 +1375,7 @@ at life 33 of 80, so the forest card's Continue gave +47. m7-pcplay70 puts a det
   old presses after 45708 follow, shifted +8008. Same end place at 55518 (stage 5, (6177, -1, -1503), yaw 2136), life 80.
 - Stage 5: of 907 compared samples, 15 differ in x for a moment (2688 against 2704 near the old 45990); the end is the same.
 - The saved card differs from the old one only in life (+0x1CC, 33 → 80) and play time: the title text (+0x2F to +0x37),
-  +0x104 to +0x108, and +0x180/+0x181. +0x180 is `D_800C1B1C`, the play-time frame counter (`Save_image_build`,
+  +0x104 to +0x108, and +0x180/+0x181. +0x180 is `Game_play_frames`, the play-time frame counter (`Save_image_build`,
   `src/main/game_80064060.c`: `SV(u32, 0x180) = GW(u32, 0xC)`), which counts every frame up to 0xA4CB7F.
 - The child, `card-earned-forest-604-survey`, replays all 3,093 state lines identically (rand too) from either card and ends at
   life 80 in both; its card differs only in play time, so every later card inherits only play-time differences.

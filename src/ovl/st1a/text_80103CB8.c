@@ -521,7 +521,7 @@ void MainGate_begin_title_sequence(StgRec *record) {
         D_800B5320 = 0;
         player->f00 &= 0xFD;
         func_8002EE90(0x7E, 0x80);
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         MainGate_set_stage1A_entry_request_at(0xF, 0, 0, 0, 0U);
         D_800BC7F0 = PS1_A(D_8012FFB4);
         controller->cb = PS1_A(D_80130000);

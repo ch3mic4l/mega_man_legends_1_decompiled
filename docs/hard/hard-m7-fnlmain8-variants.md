@@ -7168,7 +7168,7 @@ Linked figure: 38/950, 436/436 B.
      SsSetTickMode(1);
 +    v7f = 0x7F;
 +    vf = 0xF;
-     D_80098938 = PS1_A(D_800BE4F8);
+     Sound_queue_tail = PS1_A(D_800BE4F8);
 @@ -1536,9 +1540,9 @@
      D_80098958 = 0;
 -    D_800AD144[0] = 0x7F;

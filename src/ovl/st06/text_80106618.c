@@ -94,7 +94,7 @@ extern u8 D_80124434[];
 extern u8 D_80124484[];
 extern u8 D_801245B0[];
 
-/* Step 0 of the st06 scene handler: func_8001E6C0(0, 0, 0), D_800BC7F0 = D_80124484, handler table fA4 = D_801245B0; spawns
+/* Step 0 of the st06 scene handler: Camera_init_scene_motion(0, 0, 0), D_800BC7F0 = D_80124484, handler table fA4 = D_801245B0; spawns
  * the actors of the two 0x14-byte records at D_80124434, clears flag 0x20 in byte 6 of each, then sets Player_work +8/+9/+0xC.
  * The loop is a goto (ruling 2026-11-01): that spelling gives the matching loop, while the C omits the asm's final record
  * step (a delay-slot increment, never read after the loop); for/while/do forms are 3 to 8 lines off. */
@@ -102,7 +102,7 @@ void St06_setup_scene_spawn_two_actors(StgHdlRec *h) {
     s32 pass;
     u8 *spawn_rec;
 
-    func_8001E6C0(0, 0, 0);
+    Camera_init_scene_motion(0, 0, 0);
     D_800BC7F0 = PS1_A(D_80124484);
     h->fA4 = PS1_A(D_801245B0);
     pass = 0;
@@ -324,7 +324,7 @@ void Stg_city_hall_step_scene(StgRec *scene) {
                 ((StgMove *)lead_actor)->fix.z = (u32)(s32)lead_actor->pos.z << 0x10;
                 scene->f24 = PS1_A(lead_actor);
             }
-            func_8001E6C0(0, 0, 0);
+            Camera_init_scene_motion(0, 0, 0);
             /* the camera is aimed at the new object even when none was made: the original then reads through the null result, i.e. low RAM,
              * which PS1_P_LOW maps on the PC (the allocation-success guard above stays) */
             camera->eye[0] = (u32)(s32)PS1_P_LOW(StgRec, PS1_A(lead_actor))->pos.x << 0x10;
@@ -561,7 +561,7 @@ void St06_cue_message_49_then_advance(StgHdlRec *h) {
 
 /* When Fade_timer is 0: Scene_spawn_record(D_80124634 + f06 * 0x14); loads D_800B55E8/EA/EC from the 0x10-byte entry f06 of
  * the tables at D_801245FC/D_80124600/D_80124604, D_800B55D8/DC/E0 from the same words shifted left 16, and D_800B55F2 from
- * the entry in D_80124608. Then f07 = 1, func_8001E6C0(0, 0, 0), D_800BC7F0 = D_801247D8[f06], Fade_start_task(1) and
+ * the entry in D_80124608. Then f07 = 1, Camera_init_scene_motion(0, 0, 0), D_800BC7F0 = D_801247D8[f06], Fade_start_task(1) and
  * func_8001F158(). */
 /* Load the scene entry selected by the controller.
  * Use its spawn coordinates, heading and camera before advancing the script. */
@@ -576,7 +576,7 @@ void Stg_city_hall_load_scene_entry(StgHdlRec *controller) {
         D_800B55E0 = (s32)((u32)*(s32 *)(D_80124604 + (((StgRec *)controller)->f06 << 4)) << 16); /* PS1-layout: same 0x10-byte entries */
         D_800B55F2 = *(s32 *)(D_80124608 + (((StgRec *)controller)->f06 << 4)); /* PS1-layout: same 0x10-byte entries */
         ((StgRec *)controller)->f07 = 1;
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = D_801247D8[((StgRec *)controller)->f06];
         Fade_start_task(1U);
         func_8001F158();
@@ -644,7 +644,7 @@ void St06_step_message_4B_cue(StgHdlRec *h) {
  * spawn position, heading and camera, re-arms the script at fA4 and sets cue 0x243 + selection. */
 /* When Fade_timer is 0: func_80031824 on the record whose pointer is word f06 of the table at +0x24; f06 = St06_find_set_flag_243_to_245();
  * Scene_spawn_record(D_80124634 + f06 * 0x14); loads D_800B55E8/EA/EC, D_800B55D8/DC/E0 and D_800B55F2 from entry f06 of the
- * tables at D_801245FC..D_80124608 as in func_801075A0; calls Scene_reset_script_counters(), func_8001E6C0(0, 0, 0), sets
+ * tables at D_801245FC..D_80124608 as in func_801075A0; calls Scene_reset_script_counters(), Camera_init_scene_motion(0, 0, 0), sets
  * D_800BC7F0 = D_801247D8[f06], Fade_start_task(1); f04 = 3, f08 = 1, f10 = 0, f09 = 0, fA4 (+0xA4) = &D_801247F4 and
  * Sce_flag_clear(f06 + 0x243). */
 void Stg_city_hall_start_selected_scene(StgHdlRec *h) {
@@ -663,7 +663,7 @@ void Stg_city_hall_start_selected_scene(StgHdlRec *h) {
         D_800B55E0 = (s32)((u32)*(s32 *)(D_80124604 + (((StgRec *)h)->f06 << 4)) << 16);
         D_800B55F2 = *(s32 *)(D_80124608 + (((StgRec *)h)->f06 << 4));
         Scene_reset_script_counters();
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = D_801247D8[((StgRec *)h)->f06];
         Fade_start_task(1U);
         ((StgRec *)h)->f04 = 3;

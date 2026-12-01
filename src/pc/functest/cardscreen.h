@@ -39,7 +39,7 @@ void Save_slots_init(void);
 #define A_FFC 0x00097FFCu
 #define A_029 0x0008D029u
 #define A_TITLE 0x0008FA64u
-#define A_SNDQ 0x00098938u /* D_80098938, the sound queue's write pointer */
+#define A_SNDQ 0x00098938u /* Sound_queue_tail, the sound queue's write pointer */
 #define SNDQ_AT 0x001FA000u
 #define SNDQ_END 0x000BE6D8u /* D_800BE6D8 */
 

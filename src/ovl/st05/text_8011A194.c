@@ -79,7 +79,7 @@ extern s32 D_8012EE28[4];
 extern s8 D_80137DF8;
 extern s8 D_80137DBC;
 extern u32 D_800BC7F0;
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 u8 *Scene_spawn_record(u8 *arg0);
 void St05_init_title_scene_script(StgRec *arg0);
 void Stg_run_row_handler_b(StgHdlRec *arg0);
@@ -7064,7 +7064,7 @@ extern s32 D_800BC778[];
 void St05_step_actor_camera_cut(StgRec *actor) {
     s32 yaw;
     if (actor->f0B >= 4U) {
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         D_800BC740[0] = (u32)(s32)actor->pos.x << 0x10;
         D_800BC744[0] = (u32)(s32)(actor->pos.y - 0x12C) << 0x10;
         D_800BC748[0] = (u32)(s32)actor->pos.z << 0x10;

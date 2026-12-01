@@ -10,7 +10,7 @@
  *   - flags & 0x4000 with cursor (signed) != count (signed) - 1 and no triangle bit 0x1000 of +0xBA: shade := 0x80, return 0;
  *   - no cross bit 0x4000: triangle with flags & 0x8000 chooses, else the start bit 8 chooses with the state byte D_800C1B10 (signed) = 4, else shade := 0x80, return 0;
  *     a choice: sound 0x83 and cursor := count - 1 when (triangle and flags & 0x8000) or (start and state 4), else sound 0x82 (the sound call is Sound_queue_command, production C:
- *     it writes the 0x14-byte record at the write end D_80098938 unless that is D_800BE6D8; modelled here from its source, which `make check` proves identical to its asm);
+ *     it writes the 0x14-byte record at the write end Sound_queue_tail unless that is D_800BE6D8; modelled here from its source, which `make check` proves identical to its asm);
  *   - D_80098A58 &= ~0xFF; script byte [0] = 0xEA with the cursor (signed) not 0 and not 5: cursors 1..4 call Buster_sort_parts_by_stat1 / Buster_sort_parts_by_stat2 / Buster_sort_parts_by_stat3 /
  *     Buster_sort_parts_by_stat4 (asm: stubs; C now, replaced by stand-ins in the child), any other cursor calls nothing; either way shade := 0x80, return 0;
  *   - else D_80098A58 |= 0x40000000 | (0xE8: Moji_list_items[cursor signed]; else cursor unsigned); *[+0x74] := 0xED; cnt := 5; flags := (flags | 0x400000) & 0xEEFF97FF;
@@ -45,7 +45,7 @@
 #define TBL_LEN 0x400u
 #define A_88F4 0x000988F4u /* D_800988F4 */
 #define A_899C 0x0009899Cu /* D_8009899C */
-#define A_8938 0x00098938u /* D_80098938: the write end of the sound queue */
+#define A_8938 0x00098938u /* Sound_queue_tail: the write end of the sound queue */
 #define A_GAME 0x000C1B10u /* D_800C1B10: the game state byte */
 #define A_BE2F8 0x000BE2F8u /* Moji_list_items: the byte table indexed by the signed cursor */
 #define A_CACC 0x0008CACCu /* D_8008CACC: the word table indexed by the next-script byte */
@@ -99,7 +99,7 @@ static void choice_add_windows(SfImg *m) {
     sf_add(m, W74, W74_LEN);
     sf_add(m, TBL, TBL_LEN);
     sf_add(m, 0x000988E0u, 0x20u);            /* D_800988F4 */
-    sf_add(m, 0x00098900u, 0x40u);            /* D_80098938 and what its record can reach when the variable points at itself */
+    sf_add(m, 0x00098900u, 0x40u);            /* Sound_queue_tail and what its record can reach when the variable points at itself */
     sf_add(m, 0x00098990u, 0x20u);            /* D_8009899C */
     sf_add(m, 0x00098A40u, 0x30u);            /* D_80098A58 */
     sf_add(m, A_GAME, 0x10u);                 /* D_800C1B10 */
@@ -1289,7 +1289,7 @@ static void choice_literal_rows(void) {
     e8(&R, r + O_B72, 0);
     e8(&R, r + O_SHADE, 0x80);
     choice_row_run(&R, "queue full");
-    /* the write end = &D_80098938: the first store (byte 0 := 0) turns the variable into 0x80098900; the write end is loaded again, so the record goes to 0x98900:
+    /* the write end = &Sound_queue_tail: the first store (byte 0 := 0) turns the variable into 0x80098900; the write end is loaded again, so the record goes to 0x98900:
      * halfword@2 = 0x82, word@4 = 1, word@8 = 0, the variable := 0x80098914 */
     choice_row_init(&R, 0, 0x01000000u, 0, 0x01, 0x03, 0x4000, SC_PLAIN, 5);
     r = R.r;

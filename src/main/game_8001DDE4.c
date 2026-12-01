@@ -359,7 +359,7 @@ void Camera_set_shake_offset(s32 arg0);
  * the low 12 bits of each angle as 16.16 values and clears the three rate
  * vectors and the motion flag. The free camera worker adds the supplied
  * 16.16 offsets to the eye. Stage handlers usually pass zero offsets. */
-void func_8001E6C0(s32 offset_x, s32 offset_y, s32 offset_z) {
+void Camera_init_scene_motion(s32 offset_x, s32 offset_y, s32 offset_z) {
     D_800BC7D0 = (u32)offset_x << 16;
     D_800A395C[0] = 3;
     D_800BC7D4 = (u32)offset_y << 16;

@@ -129,7 +129,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
     case 6:
         if (D_800C356C == 0) {
             Fade_start_task(2);
-            func_8001E6C0(0, 0, 0);
+            Camera_init_scene_motion(0, 0, 0);
             rec->f04 += 1;
             func_8001F158();
         }

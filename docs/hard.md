@@ -495,7 +495,7 @@ flag. None of these matches changes the lower bound `-G >= 32`, rules out 64, or
   array; the table bases are real data objects. Four destination address words stay gp-relative in the same function.
 - `func_8001A110`, `func_8001AE6C` (keep): both are in the approved `-G0` file `game_80017618.c`; strided sequence fields, command records and a
   code-address table in the first, a plain `u8 D_80098840` (no `[]` hack) in the second. Neither is a `-G32` workaround, and `func_8001AE6C` is
-  not an unsized-extern case at all. `D_80098938` (the sound queue's write end) was once an `extern u8 *` (8 host bytes over a 4-byte PS1 slot, which corrupted the queue on the PC: m7-a110); it is now a `u32` PS1 address read with `PS1_P` and written with `PS1_A`, and no longer a lint site.
+  not an unsized-extern case at all. `Sound_queue_tail` (the sound queue's write end) was once an `extern u8 *` (8 host bytes over a 4-byte PS1 slot, which corrupted the queue on the PC: m7-a110); it is now a `u32` PS1 address read with `PS1_P` and written with `PS1_A`, and no longer a lint site.
 - `Game_system_init` (keep, note): the pad/display objects, their interior aliases and the sine/cosine tables have aggregate/array evidence.
   The function mixes gp-relative `D_80098A8C` with absolute objects (the earlier d1trial recorded this), so a whole-function `-G0` cannot
   explain it. The models of `D_800D9B00`, `D_80098824`, `D_80098864` and `D_80098934` (sizes, extents) are **provisional**, not established.

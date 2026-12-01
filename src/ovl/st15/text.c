@@ -445,20 +445,20 @@ void St15_step_timed_epilogue_transitions(StgRec *record) {
     scene->f0C = scene->f0C + 1u;
 }
 
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 void Scene_start_script(u8 *, u8 *);
 u8 *Scene_spawn_record(u8 *);
 extern u8 D_801027B8[];
 extern u8 D_80102A00[];
 extern u8 D_80102A78[];
 
-/* Case 3 of the scene controller (its argument, unused here): starts the scene script and spawns its 7 scene records. func_8001E6C0(0, 0, 0),
+/* Case 3 of the scene controller (its argument, unused here): starts the scene script and spawns its 7 scene records. Camera_init_scene_motion(0, 0, 0),
  * Scene_start_script(D_80102A78, D_801027B8), then Scene_spawn_record on each of the 7 entries (0x14 bytes apart) from D_80102A00. */
 void Stg_start_scene_script_and_spawn_7(StgRec *scene) {
     u8 *rec;
     s32 i;
 
-    func_8001E6C0(0, 0, 0);
+    Camera_init_scene_motion(0, 0, 0);
     i = 0;
     Scene_start_script(D_80102A78, D_801027B8);
     rec = D_80102A00;

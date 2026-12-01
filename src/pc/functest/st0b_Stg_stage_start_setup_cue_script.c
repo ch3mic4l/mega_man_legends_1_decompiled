@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic records only. m7-d16sweep6 r1: st0b Stg_stage_start_setup_cue_script, a scene handler's set-up.
- * ASM: func_8001E6C0(0, 0, 0); func_8002EE90(0x56, 0x80); D_800BC7F0[0] = &D_80120214 when Game_stage[0] is 0xB (Lake
+ * ASM: Camera_init_scene_motion(0, 0, 0); func_8002EE90(0x56, 0x80); D_800BC7F0[0] = &D_80120214 when Game_stage[0] is 0xB (Lake
  * Jyun), else &D_80120114; the handler's word +0xA4 = &D_80120324; Scene_spawn_record on each of the ten 0x14-byte records
  * at D_801200D8, in order; then the player's +8 = 3, +9 = 1 and one zero word at +0xC (f0C..f0F: the D16 site,
  * STG_SET_BYTE_QUAD), the function's last store.

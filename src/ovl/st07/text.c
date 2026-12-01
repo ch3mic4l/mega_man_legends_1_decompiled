@@ -155,7 +155,7 @@ extern s16 D_800BBC26;
 extern u32 D_800BC7F0;
 extern u16 D_800C0C2A;
 extern s32 D_80108C0C;
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 u8 *Scene_spawn_record(u8 *rec);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
@@ -175,7 +175,7 @@ void Title_step_intro_load(TitleCtl *c) {
 
     switch (c->sub) {
     case 0:
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(D_80105DD0);
         c->cb = PS1_A(D_80105E1C);
         c->f0A = 0x80;
@@ -837,13 +837,13 @@ extern u8 D_80106164[];
 extern u8 D_8010622C[];
 extern u8 D_80106354[];
 
-/* func_8001E6C0(0, 0, 0); D_800BC7F0 = D_8010622C; c->cb = D_80106354; Scene_spawn_record on each of 10 entries of D_80106164 (0x14-byte stride). */
+/* Camera_init_scene_motion(0, 0, 0); D_800BC7F0 = D_8010622C; c->cb = D_80106354; Scene_spawn_record on each of 10 entries of D_80106164 (0x14-byte stride). */
 /* Loads ten D_80106164 records and installs camera script D_8010622C and callback D_80106354. */
 void Title_load_scene_records(TitleCtl *c) {
     s32 i;
     u8 *p;
 
-    func_8001E6C0(0, 0, 0);
+    Camera_init_scene_motion(0, 0, 0);
     i = 0;
     p = D_80106164;
     D_800BC7F0 = PS1_A(D_8010622C);
@@ -1229,13 +1229,13 @@ void Title_step_actor_mode_7_group(StgHdlRec *h) {
 extern u8 D_80106394[];
 extern u8 D_80106448[];
 extern u8 D_801065E4[];
-/* Same body as Title_load_scene_records with the tables D_80106394 (entries), D_80106448 (D_800BC7F0) and D_801065E4 (c->cb): func_8001E6C0(0, 0, 0), then Scene_spawn_record on 10 entries, 0x14-byte stride. */
+/* Same body as Title_load_scene_records with the tables D_80106394 (entries), D_80106448 (D_800BC7F0) and D_801065E4 (c->cb): Camera_init_scene_motion(0, 0, 0), then Scene_spawn_record on 10 entries, 0x14-byte stride. */
 /* Loads ten D_80106394 records and installs camera script D_80106448 and callback D_801065E4. */
 void Title_load_scene_records_alt(TitleCtl *c) {
     s32 i;
     u8 *p;
 
-    func_8001E6C0(0, 0, 0);
+    Camera_init_scene_motion(0, 0, 0);
     i = 0;
     p = D_80106394;
     D_800BC7F0 = PS1_A(D_80106448);

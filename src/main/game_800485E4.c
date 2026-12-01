@@ -102,7 +102,7 @@ extern s8 D_800C356C[]; /* the request record's bytes mode, b18 and b19, by name
 extern u8 D_800C3571[];
 extern u32 D_8008A9E4[]; /* per transfer kind (the top six bits of the request's ang): a word for D_800BC7F0 */
 void Scene_door_wait_fade(u8 *rec);
-void func_8001E6C0(s32 x, s32 y, s32 z);
+void Camera_init_scene_motion(s32 x, s32 y, s32 z);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 
@@ -117,7 +117,7 @@ void Scene_door_phase1(u8 *rec) {
 
     switch (rec[5]) {  /* PS1-layout: the step byte +5 */
     case 0:
-        func_8001E6C0(req->pos[0], req->pos[1], req->pos[2]);
+        Camera_init_scene_motion(req->pos[0], req->pos[1], req->pos[2]);
         pl->kind = 3;
         pl->f09 = 1;
         pl->savedPos.x = req->pos[0] + (rsin((s16)req->h10) * 64 >> 12);
@@ -162,7 +162,7 @@ void Scene_door_phase1(u8 *rec) {
     case 8:
         if (D_800C356C[0] == 0) {
             *(u32 *)(D_800BC730 + 0xC0) = D_8008A9E4[(s16)req->ang >> 10]; /* PS1-layout: D_800BC7F0 */
-            func_8001E6C0(req->dst[0], req->dst[1], req->dst[2]);
+            Camera_init_scene_motion(req->dst[0], req->dst[1], req->dst[2]);
             pl->kind = 3;
             pl->f09 = 1;
             pl->savedPos.x = req->dst[0] + (rsin((s16)req->ang) * 64 >> 12);
@@ -3844,16 +3844,16 @@ s32 Stage_trigger_request_scene(Stg_ent *trigger) {
     }
 }
 
-extern u32 D_80098894[], D_80098898[]; /* pointer variables (C1: u32); [] keeps lui addressing (outside the gp window) */
+extern u32 Hit_test_queue_tail[], Hit_target_queue_tail[]; /* pointer variables (C1: u32); [] keeps lui addressing (outside the gp window) */
 extern u8 D_800BC058[], D_800BC360[]; /* extents unknown */
 
-/* Points the two queue cursors at the start of their buffers: D_80098894 (the hit-test queue, see the next function) at D_800BC058 and
- * D_80098898 (the queue of targets) at D_800BC360.
+/* Points the two queue cursors at the start of their buffers: Hit_test_queue_tail (the hit-test queue, see the next function) at D_800BC058 and
+ * Hit_target_queue_tail (the queue of targets) at D_800BC360.
  * MATCHING (m7-swfix16; was FUNCTIONAL): the C was already byte for byte the asm with the []-declared pointer variables, the form the
  * matched Debug_menu_step uses for its unsized externs; it was kept FUNCTIONAL only for that declaration. */
 void Hit_queues_reset(void) {
-    D_80098894[0] = PS1_A(D_800BC058);
-    D_80098898[0] = PS1_A(D_800BC360);
+    Hit_test_queue_tail[0] = PS1_A(D_800BC058);
+    Hit_target_queue_tail[0] = PS1_A(D_800BC360);
 }
 
 /* A queued test of one object against the targets: the object's address, the kind 0..7, an argument and a value. */
@@ -3865,12 +3865,12 @@ typedef struct {
 } HitRec;
 PS1_LAYOUT(HitRec, 12);
 
-/* Queues a test of the object (when its flag byte has bit 0 or 1): appends the 12-byte record {object, kind, arg, val} at *D_80098894, which advances. */
+/* Queues a test of the object (when its flag byte has bit 0 or 1): appends the 12-byte record {object, kind, arg, val} at *Hit_test_queue_tail, which advances. */
 /* (pp is loaded before the test and reassigned, as in Hit_queue_target: that makes the final store reload the address, as the asm does.) */
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val) {
     u32 *pp;
 
-    pp = D_80098894;
+    pp = Hit_test_queue_tail;
     if ((rec[0] & 3) != 0U) {
         u32 w = pp[0];
         HitRec *q;
@@ -3881,24 +3881,24 @@ void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val) {
         q->kind = kind;
         q->arg = arg;
         q->val = val;
-        D_80098894[0] = w + 12;
+        Hit_test_queue_tail[0] = w + 12;
     }
 }
 
 /* Registers the object as a hit target for this frame (when its flag byte has bit 0 or 1): appends its address to the target queue at
- * *D_80098898, which advances, and clears its halfword +0x7C, where Contact_run_queue stores the first hit result.
+ * *Hit_target_queue_tail, which advances, and clears its halfword +0x7C, where Contact_run_queue stores the first hit result.
  * (cursor is loaded before the test and reassigned, as pp is in func_80051B68: the final store then reloads the address, as the asm does;
- * the direct form `*PS1_P(u32, D_80098898[0]) = ...` gives 5 differing lines.) */
+ * the direct form `*PS1_P(u32, Hit_target_queue_tail[0]) = ...` gives 5 differing lines.) */
 void Hit_queue_target(u8 *rec) {
     u32 *cursor;
 
-    cursor = D_80098898;
+    cursor = Hit_target_queue_tail;
     if ((rec[0] & 3) != 0U) {
         u32 tail = cursor[0];
 
         cursor = PS1_P(u32, tail);
         *cursor = PS1_A(rec);
-        D_80098898[0] = tail + 4;
+        Hit_target_queue_tail[0] = tail + 4;
     }
     *((u16 *)(rec + 0x7C)) = 0; /* PS1-layout: the target's hit result */
 }
@@ -3906,7 +3906,7 @@ void Hit_queue_target(u8 *rec) {
 extern u8 D_8009A784[]; /* a work block (PS1-layout); the helpers get its address minus 0x14 */
 s32 Contact_move_target(u32 obj, u32 target, s32 arg, s32 mode);
 
-/* Runs the queued tests (12-byte records D_800BC058..D_80098894) against every queued target (D_800BC360..D_80098898): skips self-hits,
+/* Runs the queued tests (12-byte records D_800BC058..Hit_test_queue_tail) against every queued target (D_800BC360..Hit_target_queue_tail): skips self-hits,
  * dispatches kinds 0..3 directly to Contact_move_target/Contact_test_object and kinds 4..7 via the copied coordinate work block D_8009A784,
  * stores the first nonzero hit in target+0x7C and retests up to 9 times before advancing; clears both queues at the end.
  * Equivalence test: src/pc/functest/Contact_run_queue.c. */
@@ -3929,12 +3929,12 @@ void Contact_run_queue(void) {
     s32 hit;
     u32 pos_x, pos_y, pos_z;
 
-    if (target_ptr != PS1_P(u32, D_80098898[0])) {
+    if (target_ptr != PS1_P(u32, Hit_target_queue_tail[0])) {
         work = (ContactQueueWork *)D_8009A784;
         do {
             hit = 0;
             hit_rec = (HitRec *)D_800BC058;
-            if (hit_rec != PS1_P(HitRec, D_80098894[0])) {
+            if (hit_rec != PS1_P(HitRec, Hit_test_queue_tail[0])) {
                 do {
                     hit = 0;
                     if (hit_rec->obj == *target_ptr) {
@@ -4027,7 +4027,7 @@ void Contact_run_queue(void) {
                         break;
                     }
                     hit_rec++;
-                } while (hit_rec != PS1_P(HitRec, D_80098894[0]));
+                } while (hit_rec != PS1_P(HitRec, Hit_test_queue_tail[0]));
             }
             if (hit != 0) {
                 *(s16 *)(PS1_P(u8, *target_ptr) + 0x7C) = hit;
@@ -4038,10 +4038,10 @@ void Contact_run_queue(void) {
             }
             retry_count = 0;
             target_ptr++;
-        } while (target_ptr != PS1_P(u32, D_80098898[0]));
+        } while (target_ptr != PS1_P(u32, Hit_target_queue_tail[0]));
     }
-    D_80098894[0] = PS1_A(D_800BC058);
-    D_80098898[0] = PS1_A(D_800BC360);
+    Hit_test_queue_tail[0] = PS1_A(D_800BC058);
+    Hit_target_queue_tail[0] = PS1_A(D_800BC360);
 }
 
 #ifdef NON_MATCHING
@@ -8500,7 +8500,7 @@ void Moji_sub_08_frame_unfold(MojiSlot *m) {
     }
 }
 
-extern u16 D_80098912[]; /* the card screens' mode word (func_800665FC's argument); [] for absolute addressing */
+extern u16 D_80098912[]; /* the card screens' mode word (Card_screen_step's argument); [] for absolute addressing */
 
 /* Draw slot 7 selects the background for the current card screen mode.
  * It calls Moji_draw_window_background with end index 0 for mode 1

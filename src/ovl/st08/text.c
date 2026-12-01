@@ -865,7 +865,7 @@ void St08_set_message_value_by_count(void) {
     }
 }
 
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 void Camera_reset_to_player(void);
 void func_80042314(u8 *arg0);
 s32 func_80042238(u8 *);
@@ -899,7 +899,7 @@ void Stg_update_score_scene(void *record) {
         if (func_80042238(D_800B51B0)) {
             Sound_request_mix_fade(0x10); Stg_spawn_score_scene_objects();
             D_800C1B93 = 2; Actor_pad_masks_load((CornerRec *)player, 0);
-            D_800B55FB = 1; func_8001E6C0(0, 0, 0);
+            D_800B55FB = 1; Camera_init_scene_motion(0, 0, 0);
             motion->f14 = (u32)-0x01000000; motion->f18 = 0x04900000;
             motion->f40 = 0x08000000; motion->f44 = 0x00700000;
             motion->f10 = 0; motion->f48 = 0x02000000;
@@ -1029,7 +1029,7 @@ extern u8 D_8011324C[];
 extern u8 D_801132EC[];
 void func_8001F158(void);
 
-/* State byte f05. 0: Scene_spawn_record(D_80113238) returns an object whose byte 6 has mask 0x20 cleared; func_8001E6C0(0, 0, 0), D_800BC7F0 = address of D_8011324C, fA4 = address of D_801132EC, f05 = 1 and falls into case 1. 1: when func_80042238(player) is non-zero: player kind = 3, player f09 = 0, mask 2 cleared from player f00, f05 = f06 = f07 = 0, f04++ and func_8001F158(). */
+/* State byte f05. 0: Scene_spawn_record(D_80113238) returns an object whose byte 6 has mask 0x20 cleared; Camera_init_scene_motion(0, 0, 0), D_800BC7F0 = address of D_8011324C, fA4 = address of D_801132EC, f05 = 1 and falls into case 1. 1: when func_80042238(player) is non-zero: player kind = 3, player f09 = 0, mask 2 cleared from player f00, f05 = f06 = f07 = 0, f04++ and func_8001F158(). */
 void St08_step_scene_actor_setup(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u8 *obj;
@@ -1038,7 +1038,7 @@ void St08_step_scene_actor_setup(StgRec *r) {
     case 0:
         obj = Scene_spawn_record(D_80113238);
         obj[6] &= 0xDF; /* PS1-layout */
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(D_8011324C);
         ((StgHdlRec *)r)->fA4 = PS1_A(D_801132EC);
         r->f05 = r->f05 + 1;

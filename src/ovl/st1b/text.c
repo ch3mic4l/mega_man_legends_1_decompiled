@@ -105,7 +105,7 @@ void Flutter_begin_scene_dialogue(StgRec *scene) {
         player->savedFix.x = (u32)px << 0x10;
         player->savedFix.y = (u32)py << 0x10;
         player->savedFix.z = (u32)pz << 0x10;
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         D_800BC740 = 0xFFEE0000;
         D_800BC744 = 0xFF690000;
         D_800BC748 = 0xFFCC0000;
@@ -1007,13 +1007,13 @@ void Flutter_cue_0E_place_scene_48_actors(StgRec *scene) {
     }
 }
 
-/* Case 3 of the scene controller (its argument, unused here): starts the scene script and spawns its 7 scene records. func_8001E6C0(0, 0, 0);
+/* Case 3 of the scene controller (its argument, unused here): starts the scene script and spawns its 7 scene records. Camera_init_scene_motion(0, 0, 0);
  * Scene_start_script(Flutter_post_maingate_script, Flutter_post_maingate_script_stop_word); then Scene_spawn_record(Flutter_post_maingate_spawn_records + i * 0x14) for i = 0 to 6. */
 void Stg_start_scene_script_and_spawn_7(StgRec *scene) {
     u8 *table_entry;
     s32 entry_index;
 
-    func_8001E6C0(0, 0, 0);
+    Camera_init_scene_motion(0, 0, 0);
     entry_index = 0;
     Scene_start_script(Flutter_post_maingate_script, Flutter_post_maingate_script_stop_word);
     table_entry = Flutter_post_maingate_spawn_records;
@@ -1269,7 +1269,7 @@ void Flutter_begin_ending_departure(StgRec *unused) {
     u16 *counter;
 
     Scene_release_spawned_actors();
-    func_8001E6C0(0, 0, 0);
+    Camera_init_scene_motion(0, 0, 0);
     entry_index = 0;
     Scene_start_script(Flutter_ending_departure_script, Flutter_ending_departure_stop_word);
     table_entry = Flutter_ending_departure_spawn_records;
@@ -1282,8 +1282,8 @@ void Flutter_begin_ending_departure(StgRec *unused) {
     if (*counter != 0xFFFF) {
         *counter += 1;
     }
-    D_800C1B24 = D_800C1B1C;
-    if (((u32) D_800C1B1C <= 0x4F19FU) || (D_800C1B6B == 2)) {
+    D_800C1B24 = Game_play_frames;
+    if (((u32) Game_play_frames <= 0x4F19FU) || (D_800C1B6B == 2)) {
         D_800C1B2A = 1;
     }
 }

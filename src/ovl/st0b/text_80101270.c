@@ -107,14 +107,14 @@ extern u8 D_8011A238[];
 extern u8 D_8011A248[];
 s32 Cd_is_reading(void);
 s32 Scene_check_skip_request(void);
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 void Scene_reset_script_counters(void);
 void Fade_start_task(u32);
 void Cd_enqueue_4_id(u32);
 void St0b_load_lake_stage_request(s8 arg0);
 s32 func_80042238(u8 *);
 
-/* Switch on f05, one step per call. Case 0 calls func_8002EE90(0x7E, 0x80) and func_8001E6C0(0, 0,
+/* Switch on f05, one step per call. Case 0 calls func_8002EE90(0x7E, 0x80) and Camera_init_scene_motion(0, 0,
  * 0), sets state to 0x80, clears the word at +0x0C, points D_800BC7F0 and fA4 at D_80119DDC and
  * D_8011A238, calls St0b_load_lake_stage_request(4) and Cd_enqueue_6(0x7F). Case 1 waits for
  * func_80042238(player) to be nonzero, then sets the player kind to 3, f09 to 0, clears mask 0x03
@@ -132,7 +132,7 @@ void St0b_step_lake_scene_intro(StgRec *r) {
     switch (r->f05) {
     case 0:
         func_8002EE90(0x7E, 0x80);
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         r->state = 0x80;
         STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
         D_800BC7F0 = PS1_A(D_80119DDC);
@@ -706,7 +706,7 @@ extern u8 D_8011A410[];
 /* Switch on f05. Case 0 waits for func_80042238(player) to be nonzero, then sets the player kind
  * to 3, f09 to 0, clears mask 0x02 of its f00, increments f05 and sets D_8012034C to 0x190. Case 1
  * calls func_8002EE90(0x56, 0x80), Scene_spawn_record(D_8011A2F8) (clearing mask 0x20 of byte 6 of the
- * result) and Cd_enqueue_4_id(0x20010008), then increments f05. Case 2 calls func_8001E6C0(0, 0,
+ * result) and Cd_enqueue_4_id(0x20010008), then increments f05. Case 2 calls Camera_init_scene_motion(0, 0,
  * 0), clears the word at +0x0C, points D_800BC7F0 and fA4 at D_8011A3C4 and D_8011A410, calls
  * Fade_start_task(2), Camera_step_scene_script and Scene_step_script_record, increments f05 and runs on into case 3. Case
  * 3 calls Camera_step_scene_script and Scene_step_script_record and, when Fade_timer is 0, points D_800BC7F0 and fA4 at
@@ -734,7 +734,7 @@ void St0b_step_entry_scene_table_switch(StgRec *r) {
         r->f05++;
         break;
     case 2:
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
         D_800BC7F0 = PS1_A(D_8011A3C4);
         ((StgHdlRec *)r)->fA4 = PS1_A(D_8011A410); /* PS1-layout */

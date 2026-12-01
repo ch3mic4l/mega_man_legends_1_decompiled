@@ -74,7 +74,7 @@ extern s32 D_8012EE28[4];
 extern s8 D_80137DF8;
 extern s8 D_80137DBC;
 extern u32 D_800BC7F0;
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 u8 *Scene_spawn_record(u8 *arg0);
 void St05_init_title_scene_script(StgRec *arg0);
 void Stg_run_row_handler_b(StgHdlRec *arg0);
@@ -238,7 +238,7 @@ void Stg_step_downtown_camera_scene(StgRec *scene) {
             ((PL_WORK *)D_800B51B0)->savedRot.z = 0;
             ((PL_WORK *)D_800B51B0)->f448 = 0;
             ((PL_WORK *)D_800B51B0)->fBD |= 0x10;
-            func_8001E6C0(0, 0, 0);
+            Camera_init_scene_motion(0, 0, 0);
             /* the camera yaw is stored before the angle is taken: the other way round one load serves both (7 differing lines) */
             *(s32 *)(camera + 0x40) = (u32)(((PL_WORK *)D_800B51B0)->rot.y + 0x800) << 16; /* PS1-layout */
             camera_yaw = (((PL_WORK *)D_800B51B0)->rot.y + 0x800) & 0xFFF;
@@ -396,7 +396,7 @@ void St05_start_scene_camera_script_after_fade(TitleCtl *scene) {
         ((PL_WORK *)D_800B51B0)->savedFix.z = 0x0B000000;
         ((PL_WORK *)D_800B51B0)->savedRot.y = 0x200;
         ((StgRec *)scene)->f07 = 1;
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(D_80130788);
         Fade_start_task(1);
         func_8001F158();

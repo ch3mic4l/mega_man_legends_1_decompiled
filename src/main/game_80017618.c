@@ -1458,8 +1458,8 @@ void Music_start_area_sequence(void) {
 extern s32 Sound_reverb_presets[]; /* 2 four-byte presets before D_80082200; [] keeps absolute addressing */
 extern u32 D_800AD15C[]; /* extent unknown; incomplete array preserves absolute addressing; aliases SndCtl.reverb, a PS1 address */
 extern u32 D_80098958;
-extern u32 D_80098938; /* the address of the write end: a u32 (a PS1 address), not a `u8 *`, so it keeps its 4 bytes on the PC */
-extern u8 D_800BE4F8[]; /* the 0x14-byte command records Sound_queue_command/func_8001A050 append; D_80098938 is the write end */
+extern u32 Sound_queue_tail; /* the address of the write end: a u32 (a PS1 address), not a `u8 *`, so it keeps its 4 bytes on the PC */
+extern u8 D_800BE4F8[]; /* the 0x14-byte command records Sound_queue_command/func_8001A050 append; Sound_queue_tail is the write end */
 
 /* One 8-byte sound-channel slot at D_800C1CC8: a halfword (-1 = free) and a byte (0xFF = none). */
 typedef struct {
@@ -1529,7 +1529,7 @@ void Sound_init(void) {
     SsInit();
     SsSetTableSize(D_800C1010, 4, 4);
     SsSetTickMode(1);
-    D_80098938 = PS1_A(D_800BE4F8);
+    Sound_queue_tail = PS1_A(D_800BE4F8);
     D_800AD148[0] = 0x40;
     D_800AD14A[0] = 0x64;
     D_80098840 = 4;
@@ -1589,21 +1589,21 @@ void Music_request_area_sequence(void) {
 
 extern u8 D_800BE6D8[];
 
-/* Appends a kind-0 command to the sound command queue (0x14-byte records from D_800BE4F8, tail D_80098938): command number `id` (+2) and the two words `word_a` (+4) and `word_b` (+8); dropped when the queue is full. Sound_frame_step runs the queue. */
+/* Appends a kind-0 command to the sound command queue (0x14-byte records from D_800BE4F8, tail Sound_queue_tail): command number `id` (+2) and the two words `word_a` (+4) and `word_b` (+8); dropped when the queue is full. Sound_frame_step runs the queue. */
 void Sound_queue_command(u16 id, s32 word_a, s32 word_b) {
-    u8 *queue_tail = PS1_P(u8, D_80098938);
+    u8 *queue_tail = PS1_P(u8, Sound_queue_tail);
     u8 *rec;
 
     if (queue_tail == D_800BE6D8) {
         return;
     }
     queue_tail[0] = 0;
-    rec = PS1_P(u8, D_80098938);
+    rec = PS1_P(u8, Sound_queue_tail);
     *(s16 *)(rec + 2) = id;
     *(s32 *)(rec + 4) = word_a;
     *(s32 *)(rec + 8) = word_b;
     rec += 0x14;
-    D_80098938 = PS1_A(rec);
+    Sound_queue_tail = PS1_A(rec);
 }
 
 /* Appends a kind-1 command to the sound command queue: command number `id` (+2, stored as a halfword by `sh`: the function never extends it, and callers hand it over as a full word, e.g. st19's St19_step_sound_script passes an `lhu` result unextended, hence `s32` and not `s16`) and the position `at` (two words, +4 and +8); dropped when the queue is full.
@@ -1611,18 +1611,18 @@ void Sound_queue_command(u16 id, s32 word_a, s32 word_b) {
  * the queue was full, the address after the new record otherwise) and nothing is known to read it, so no value is returned on purpose: the function ends without a
  * `return`, the same code as a void function (a bare `return;` is an error on the host compiler, `make pc-check`). */
 s32 func_8001A050(s32 id, StgPos *at) {
-    u8 *queue_tail = PS1_P(u8, D_80098938);
+    u8 *queue_tail = PS1_P(u8, Sound_queue_tail);
     u8 *rec;
     s32 *pos = (s32 *)at;
 
     if (queue_tail != D_800BE6D8) {
         queue_tail[0] = 1;
-        rec = PS1_P(u8, D_80098938);
+        rec = PS1_P(u8, Sound_queue_tail);
         *(s16 *)(rec + 2) = id;
         *(s32 *)(rec + 4) = pos[0];
         *(s32 *)(rec + 8) = pos[1];
         rec += 0x14;
-        D_80098938 = PS1_A(rec);
+        Sound_queue_tail = PS1_A(rec);
     }
 }
 
@@ -1664,13 +1664,13 @@ void Sound_frame_step(void) {
             D_80098AFD[slot_offset] = Sound_seq_slot_is_playing(slot);
         }
         command = D_800BE4F8;
-        if (PS1_P(u8, D_80098938) != D_800BE4F8) {
+        if (PS1_P(u8, Sound_queue_tail) != D_800BE4F8) {
             do {
                 PS1_FN(CmdFn, Sound_command_handlers[Sound_command_records[*(s16 *)(command + 2) * 4] >> 6])(command);
                 command += 0x14;
-            } while (command != PS1_P(u8, D_80098938));
+            } while (command != PS1_P(u8, Sound_queue_tail));
         }
-        D_80098938 = PS1_A(D_800BE4F8);
+        Sound_queue_tail = PS1_A(D_800BE4F8);
     }
 }
 

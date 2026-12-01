@@ -89,13 +89,13 @@ extern u8 D_80098788;
 extern u32 Actor_pool_20_cursor, Actor_pool_40_cursor, D_800988F8, D_800988F0, D_80098924, Effect_pool_cursor;
 extern u8 D_8009F108[], D_800C3580[], D_800BFB20[], Pool_classC0_records[], Pool_classE0_records[], D_8009CF88[], Pool_class80_records[];
 extern u32 D_80089820[], D_80089858[];
-extern u32 D_800C1B1C[];
+extern u32 Game_play_frames[];
 extern s16 D_800C3560, D_800C3562, D_800C3564, D_800C356A;
 extern s8 D_800C356C[];
 extern s8 D_800C356D[];
 extern u8 D_800C3570;
 void Thread_yield_with_value(s16 value);
-s32 func_800665FC(s32);
+s32 Card_screen_step(s32);
 void Game_step_frame(void);
 void Sound_key_off_voices_15_to_23(void);
 void Game_advance_step_after_fade(u8 *task);
@@ -660,7 +660,7 @@ void Game_request_flutter_takeoff(s32 support_result) {
 void Game_save_state(GameRec *rec) {
     switch (rec->sub) {
     case 0:
-        rec->sub += func_800665FC(1);
+        rec->sub += Card_screen_step(1);
         break;
     case 1:
         rec->state = 3;
@@ -896,11 +896,11 @@ wait:
  * The status screen converts this count at 30 frames per second.
  * Clamp it just below 100 hours. */
 void Game_update_play_time(void) {
-    u32 frames = D_800C1B1C[0] + 1;
+    u32 frames = Game_play_frames[0] + 1;
 
-    D_800C1B1C[0] = frames;
+    Game_play_frames[0] = frames;
     if (frames > 0xA4CB7F) {
-        D_800C1B1C[0] = 0xA4CB7F;
+        Game_play_frames[0] = 0xA4CB7F;
     }
 }
 

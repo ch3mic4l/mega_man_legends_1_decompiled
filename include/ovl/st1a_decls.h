@@ -555,7 +555,7 @@ s32 Sce_flag_test(u32 n);
 void Sce_flag_clear(u32 arg0);
 s32 Scene_check_skip_request(void);
 void Scene_spawn_list(void *);
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 s32 Math_heading_xz(s32, s32, s32, s32);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);

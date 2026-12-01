@@ -30,7 +30,7 @@ void Stg_dispatch_f04(StgRec *rec) {
 }
 
 void func_8001F158(void);
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 u8 *Pool_take_class20_actor(void);
 void Camera_reset_to_player(void);
 void Camera_reset_behind_player(void);
@@ -86,7 +86,7 @@ void Stg_step_subgate_entry_scene(StgRec *controller) {
 
     switch (controller->f05) {
     case 0:
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(D_8010BF2C);
         ((StgHdlRec *)controller)->fA4 = PS1_A(D_8010C078);
         STG_SET_BYTE_QUAD(controller->f0C, controller->f0D, controller->f0E, controller->f0F, 0, 0, 0, 0);
@@ -214,7 +214,7 @@ void Stg_step_subgate_entry_scene(StgRec *controller) {
         if (player->pos.z < 0x1C20) {
             D_800C0F96 = 0;
             PS1_P(StgRec, D_801129A0)->f00 |= 6;
-            func_8001E6C0(0, 0, 0);
+            Camera_init_scene_motion(0, 0, 0);
             D_800BC7F0 = PS1_A(D_8010BF78);
             ((StgHdlRec *)controller)->fA4 = PS1_A(D_8010C088);
             STG_SET_BYTE_QUAD(controller->f0C, controller->f0D, controller->f0E, controller->f0F, 0, 0, 0, 0);
@@ -801,7 +801,7 @@ extern u8 D_8010CC3C[];
 extern u8 D_8010CD3C[];
 extern u8 D_8010CE4C[];
 
-/* Step 3 of the stage-start scene: sets up its cue script. func_8001E6C0(0, 0, 0), func_8002EE90(0x56, 0x80), the
+/* Step 3 of the stage-start scene: sets up its cue script. Camera_init_scene_motion(0, 0, 0), func_8002EE90(0x56, 0x80), the
  * camera stop-word address D_800BC7F0 = D_8010CD3C at Lake Jyun (stage 0xB), else D_8010CC3C; the cue script D_8010CE4C goes
  * into fA4 (run by the step handler each frame); Scene_spawn_record on the ten 0x14-byte spawn records at D_8010CC00; then
  * the player's kind = 3, f09 = 1 and the word at +0x0C = 0. Copy: st0b (family 907). */
@@ -810,7 +810,7 @@ void Stg_stage_start_setup_cue_script(StgHdlRec *rec) {
     s32 i;
     u8 *p;
 
-    func_8001E6C0(0, 0, 0);
+    Camera_init_scene_motion(0, 0, 0);
     func_8002EE90(0x56, 0x80);
     if (*Game_stage == STAGE_LAKE_JYUN) {
         D_800BC7F0 = PS1_A(D_8010CD3C);

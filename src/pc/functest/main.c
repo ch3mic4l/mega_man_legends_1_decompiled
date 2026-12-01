@@ -101,7 +101,7 @@ void functest_Load_screen_expand_ring(void);
 void functest_Load_screen_step_grey_overlay(void);
 void functest_st00_Stg_child_actor_step(void);
 void functest_st09_St09_update_pacing_object(void);
-void functest_func_800665FC(void);
+void functest_Card_screen_step(void);
 void functest_st05_St05_init_turned_model_object(void);
 void functest_st03_Stg_step_forest_dialog_lead(void);
 void functest_st05_St05_step_paired_actor_wait_60_frames(void);
@@ -283,7 +283,7 @@ static const struct {
     {"Sound_command_start_sep", functest_Sound_command_start_sep},
     {"Load_screen_expand_ring", functest_Load_screen_expand_ring},
     {"Load_screen_step_grey_overlay", functest_Load_screen_step_grey_overlay},
-    {"func_800665FC", functest_func_800665FC},
+    {"Card_screen_step", functest_Card_screen_step},
     {"st00_St00_step_scene_flag_614_prompt", functest_st00_St00_step_scene_flag_614_prompt},
     {"st00_St00_step_scene_flag_61C_prompt", functest_st00_St00_step_scene_flag_61C_prompt},
     {"st00_Stg_child_actor_step", functest_st00_Stg_child_actor_step},

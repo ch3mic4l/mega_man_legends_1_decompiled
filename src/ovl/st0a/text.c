@@ -247,7 +247,7 @@ void Scene_step_script_record(void);
 void func_8002EE90(s32 a, s32 b);
 u8 *Scene_spawn_record(u8 *arg0);
 void Cd_enqueue_4_id(u32);
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 s32 func_80042238(u8 *);
 extern u32 D_800BC7F0;
 extern u8 D_800B526D;
@@ -256,7 +256,7 @@ extern u8 D_80114F5C[];
 extern u8 D_80114FE8[];
 extern u8 D_80115034[];
 
-/* Switch on the byte f05. State 0: func_8001E6C0(0, 0, 0), sets D_800BC7F0 and fA4 to the addresses of D_80114FE8 and
+/* Switch on the byte f05. State 0: Camera_init_scene_motion(0, 0, 0), sets D_800BC7F0 and fA4 to the addresses of D_80114FE8 and
  * D_80115034, clears the word at +0xC, func_8002EE90(0xA, 0x80), Scene_spawn_record on D_80114F5C and D_80114F5C + 0x14, f05 += 1, and
  * falls into state 1. State 1: when func_80042238(player) is nonzero, sets the player's kind to 3, f09 to 1, the saved position
  * to (-0xD00, -0x601, 0x2600), the saved rotation to 0, f448 to 0, mask 0x10 into fBD, the saved fixed-point position to the
@@ -269,7 +269,7 @@ void St0a_step_scene_place_player_cd_0A(StgRec *scene) {
 
     switch (scene->f05) {
     case 0:
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(D_80114FE8);
         ((StgHdlRec *)scene)->fA4 = PS1_A(D_80115034);
         STG_SET_BYTE_QUAD(scene->f0C, scene->f0D, scene->f0E, scene->f0F, 0, 0, 0, 0);
@@ -595,7 +595,7 @@ extern u8 D_801155A4[];
 extern s16 D_8011B5FC;
 extern s16 D_8011B600;
 
-/* Steps on f05. Case 0 calls func_8002EE90(0x5E, 0x80) and func_8001E6C0(0, 0, 0), sets D_800BC7F0 and fA4 to the addresses of D_80115558 and
+/* Steps on f05. Case 0 calls func_8002EE90(0x5E, 0x80) and Camera_init_scene_motion(0, 0, 0), sets D_800BC7F0 and fA4 to the addresses of D_80115558 and
  * D_801155A4, clears the word at +0xC, sets D_800AD146 = 0x7F, D_8011B5FC = -0x259, D_8011B600 = 8, state = 0x80 and f0B = 0, and falls into case 1.
  * Case 1 waits for func_80042238(player), then sets the player's kind 3, f09 1, saved position (-0x1280, -1, 0x1E80) with its fixed-point copy,
  * saved rotation (0, 0x400, 0), f448 0x30, fBD mask 0x10, clears f00 mask 0x02 and advances f05. Case 2 counts f0B up to 0x2D, then loads D_801154CC
@@ -606,7 +606,7 @@ void St0a_step_scene_place_player_cd_09(StgRec *scene) {
     switch (scene->f05) {
     case 0:
         func_8002EE90(0x5E, 0x80);
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(D_80115558);
         ((StgHdlRec *)scene)->fA4 = PS1_A(D_801155A4);
         STG_SET_BYTE_QUAD(scene->f0C, scene->f0D, scene->f0E, scene->f0F, 0, 0, 0, 0);

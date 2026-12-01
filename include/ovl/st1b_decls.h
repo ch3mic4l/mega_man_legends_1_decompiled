@@ -89,7 +89,7 @@ extern StgPos D_800B5274; /* the player record's fC4 (PL_WORK +0xC4), its own sy
 extern s8 D_800B5320;
 extern u32 D_800B5334;
 extern s8 D_800C1B10;
-extern u32 D_800C1B1C;
+extern u32 Game_play_frames;
 extern u32 D_800C1B24;
 extern u16 D_800C1B28[];
 extern s16 D_800C1B2A;
@@ -231,7 +231,7 @@ void Scene_spawn_list(void *);
 void Scene_release_spawned_actors(void);
 void Scene_release_spawned_actor(s32);
 void Scene_add_fade_step(s32);
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 u8 *Scene_spawn_record(u8 *rec);
 u8 *Scene_spawn_preserving_slot(u8 *);
 void Scene_start_script(u8 *, u8 *);

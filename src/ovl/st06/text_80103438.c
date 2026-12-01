@@ -114,7 +114,7 @@ extern u8 D_80123E70[];
 extern u8 D_80123E80[];
 extern u8 D_80123EF0[6]; /* byte, halfword at +2, halfword at +4 */
 
-/* Four-step sequence on f05: step 0 initialises (func_8001E6C0, Scene_spawn_record, the D_80123A30/D_80123E70 tables, D_80123EF0 copied
+/* Four-step sequence on f05: step 0 initialises (Camera_init_scene_motion, Scene_spawn_record, the D_80123A30/D_80123E70 tables, D_80123EF0 copied
  * to D_800BBA90/D_800BBAB0/D_800BBAB2); steps 1 and 2 queue CD requests (Cd_enqueue_6, then Cd_enqueue_4_id once Cd_is_busy and
  * Fade_timer are 0); step 3 waits for Cd_is_reading, switches to the D_80123A80/D_80123E80 tables and advances f04. Each call also
  * sets state mask 0x01 when Scene_check_skip_request is not 0 and calls Camera_step_scene_script and Scene_step_script_record. */
@@ -124,7 +124,7 @@ void St06_setup_scene_with_cd_loads(StgRec *r) {
 
     switch (r->f05) {
     case 0:
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         r->state = 0x80;
         STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
         D_800BC7F0 = PS1_A(D_80123A30);
@@ -1287,11 +1287,11 @@ void St06_advance_scene_script_record_5C14(void) {
 /* Empty: the body does nothing. */
 void func_80105C34(void) {}
 
-/* Calls func_8001E6C0(0, 0, 0). If Sce_flag_test(0x629) is set, D_800BC7F0 = &D_8012411C, the handler-table pointer fA4
+/* Calls Camera_init_scene_motion(0, 0, 0). If Sce_flag_test(0x629) is set, D_800BC7F0 = &D_8012411C, the handler-table pointer fA4
  * (+0xA4) = &D_80124374 and Sce_flag_select_in_group(0x2E1) is called; otherwise D_800BC7F0 = &D_80123F74 and fA4 = &D_801242C4.
  * Then clears f0B, the state byte (+0x0A) and the word at +0x0C, and calls func_8001DA8C(0x52C). */
 void St06_select_scene_script_by_flag_629(StgRec *r) {
-    func_8001E6C0(0, 0, 0);
+    Camera_init_scene_motion(0, 0, 0);
     if (Sce_flag_test(0x629U) != 0) {
         D_800BC7F0 = PS1_A(&D_8012411C);
         ((StgHdlRec *)r)->fA4 = PS1_A(&D_80124374);
