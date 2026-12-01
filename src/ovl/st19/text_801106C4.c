@@ -280,7 +280,7 @@ void St19_defer_record_48_free_ED08(StgRec *h);
 extern u32 St19_puff_emitters[];
 extern u32 St19_puff_particles[];
 void Stg_puff_fx_step(ObjHdr *h);
-extern u32 St19_sprite_fx_states[];
+extern u32 St19_sprite_fx_handlers[];
 void St19_dispatch_sprite_fx(ObjHdr *arg0);
 void Stg_sprite_fx_fade_shrink(StgRec *arg0);
 extern u32 St19_spark_and_key_model_subtypes[];

@@ -1330,3 +1330,4 @@ One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Ro
 - `D_80131B14` -> `St1a_near_walk_speeds` (role `near_walk_speeds`; identifier-only).
 - `D_80131BD0` -> `St1a_idle_wait_delays` (role `idle_wait_delays`; identifier-only).
 - `St1a_interactive_actor_kinds` -> `St1a_actor_slot_handlers` (role `actor_slot_handlers`; identifier-only).
+- `St1a_sprite_fx_states` -> `St1a_sprite_fx_handlers` (role `sprite_fx_handlers`; identifier-only).

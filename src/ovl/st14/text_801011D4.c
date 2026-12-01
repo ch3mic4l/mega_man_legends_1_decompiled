@@ -2105,12 +2105,12 @@ void Stg_spawn_pass(void) {
     }
 }
 
-extern u32 St14_sprite_fx_states[];
+extern u32 St14_sprite_fx_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table St14_sprite_fx_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St14_sprite_fx_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St14_dispatch_sprite_fx(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, St14_sprite_fx_states[obj->f08])(obj);
+    PS1_FN(StgFn, St14_sprite_fx_handlers[obj->f08])(obj);
 }
 
 INCLUDE_RODATA("asm/us/ovl/st14/nonmatchings/text_801011D4", D_801000A4);
@@ -2131,7 +2131,7 @@ extern Bytes3 D_801000A8;
 /* Initializes effect packet fields and state according to f3, with f0C
  * selecting colour or table entries in some cases. Sets mask 0x02 in kind,
  * and mask 0x20 for modes 3 and 4; the effect identity is unknown.
- * Slot 0 of the sprite effect's state table (by f08) St14_sprite_fx_states. */
+ * Slot 0 of the sprite effect's state table (by f08) St14_sprite_fx_handlers. */
 void Stg_sprite_fx_init(StgRec *h) {
     StgFx *obj = (StgFx *)h;
     Bytes3 size_table;
@@ -2213,7 +2213,7 @@ void Stg_sprite_fx_init(StgRec *h) {
 }
 
 /* f0B--; when it reaches 0: func_80031988(rec), return. Otherwise the word at +0x18 -= 0x202020 and the halfword at +0x24 += 8.
- * Slot 1 of the sprite effect's state table (by f08) St14_sprite_fx_states. */
+ * Slot 1 of the sprite effect's state table (by f08) St14_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_grow(StgRec *rec) {
     rec->f0B--;
     if (rec->f0B == 0) {
@@ -2225,7 +2225,7 @@ void Stg_sprite_fx_fade_grow(StgRec *rec) {
 }
 
 /* State f09. 0: f09 = 1 and by the signed byte f0C, 0: f18 = 0x2E000080, f26 = 8; 1: f18 = 0x2E008000, f26 = 0x800; 2: f18 = 0x2E008080, f26 = 0x808 (then falls into the step). 1: if f24 >= 0x20, f09 = 2 and f24 = 0; else f24 += 6 and f18 += f26. 2 and above: nothing.
- * Slot 2 of the sprite effect's state table (by f08) St14_sprite_fx_states. */
+ * Slot 2 of the sprite effect's state table (by f08) St14_sprite_fx_handlers. */
 void Stg_sprite_fx_brighten(StgRec *h) {
     StgFx *fx = (StgFx *)h;
     s16 temp; /* matching: temp stays an s16 (an s32 local removes the original extra move and the eight-byte frame, changes twelve listing lines and shrinks the function from 228 to 216 bytes) */
@@ -2266,7 +2266,7 @@ void Stg_sprite_fx_brighten(StgRec *h) {
 }
 
 /* If f24 <= 0: func_80031988(rec), return. Otherwise f24 -= 8 and f18 -= f26.
- * Slot 3 of the sprite effect's state table (by f08) St14_sprite_fx_states. */
+ * Slot 3 of the sprite effect's state table (by f08) St14_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_shrink(StgRec *h) {
     if (((StgFx *)h)->f24 <= 0) {
         func_80031988((u8 *)h);
@@ -2277,7 +2277,7 @@ void Stg_sprite_fx_fade_shrink(StgRec *h) {
 }
 
 /* If f09 == 0: func_80031988(rec), return. Otherwise the word at +0x18 -= 0x0A0A0A, the halfword at +0x24 += f0C, f09--.
- * Slot 4 of the sprite effect's state table (by f08) St14_sprite_fx_states. */
+ * Slot 4 of the sprite effect's state table (by f08) St14_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_spread(StgRec *rec) {
     if (rec->f09 == 0) {
         func_80031988((u8 *)rec);

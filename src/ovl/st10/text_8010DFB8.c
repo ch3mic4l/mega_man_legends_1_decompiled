@@ -547,12 +547,12 @@ void Stg_puff_particle_burst(StgRec *obj) {
     func_80031988((u8 *)obj);
 }
 
-extern u32 D_80114A80[];
+extern u32 St10_sprite_fx_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80114A80 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St10_sprite_fx_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St10_dispatch_sprite_fx(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80114A80[obj->f08])(obj);
+    PS1_FN(StgFn, St10_sprite_fx_handlers[obj->f08])(obj);
 }
 
 INCLUDE_RODATA("asm/us/ovl/st10/nonmatchings/text_8010DFB8", D_801002D0);

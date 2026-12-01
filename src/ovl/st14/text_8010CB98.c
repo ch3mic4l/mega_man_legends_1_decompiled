@@ -76,7 +76,7 @@ void St14_defer_classE0_free_37E8(u8 *arg0);
 void St14_idle_hit_switch_phase_0(StgRec *arg0);
 void Stg_obj_child_release(u8 *arg0);
 void Stg_obj_squash_init(StgRec *arg0);
-extern u32 St14_sprite_fx_states[];
+extern u32 St14_sprite_fx_handlers[];
 void St14_dispatch_sprite_fx(ObjHdr *arg0);
 void Stg_sprite_fx_fade_shrink(StgRec *arg0);
 extern u32 St14_growing_fading_effect_states[];
