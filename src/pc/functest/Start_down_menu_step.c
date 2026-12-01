@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets, message and effect ids, flag masks and the expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Start_down_menu_step` (src/main/game_8005ECE0.c): the START screen's "START-DOWN" step, a step routine of the table D_8008DBB0 (StateStepFn) over the
+/* Equivalence test of `Start_down_menu_step` (src/main/game_8005ECE0.c): the START screen's "START-DOWN" step, a step routine of the table D_8008DBB0 (StateStepFn) over the
  * state word D_800A38F0 (byte 1 the sub-step, byte 4 the choice, byte 5 the list position). The expectation comes from the original asm, read instruction by instruction (Start_down_menu_step.s of the
  * matching build's split, the jump table jtbl_8001134C). At entry the pad halfword D_800C0C2A is loaded (kept in a register for sub-step 3), then the signed byte +1 picks one of seven sub-steps
  * (an unsigned compare with 7: a negative byte and 7 and above leave at once). Always returns 0.
@@ -954,6 +954,8 @@ static void scratch_write_control(void) {
 
 void functest_Start_down_menu_step(void) {
     static u8 ram_save[PS1_RAM_SIZE], sp_save[PS1_SCRATCH_SIZE];
+    FtGenHook *old_gen = ft_gen_hook;
+    FtFlagQuery *old_flag = ft_hook_Sce_flag_test;
     Case c;
     unsigned i, w, flawed, nrows = (unsigned)(sizeof(rows) / sizeof(rows[0]));
 
@@ -1075,8 +1077,9 @@ void functest_Start_down_menu_step(void) {
     for (i = 0; i < N_NN - 1; i++) {
         FT_CHECK(c_seen[i] > (i < 7 ? 300u : 40u));
     }
-    ft_gen_hook = NULL;
-    ft_hook_Sce_flag_test = NULL;
+    ft_gen_hook = old_gen;
+    ft_hook_Sce_flag_test = old_flag;
+    /* Restore RAM and scratchpad from the entry snapshots. */
     memcpy(ps1ram, ram_save, PS1_RAM_SIZE);
     memcpy(g_scratch, sp_save, PS1_SCRATCH_SIZE);
 }
