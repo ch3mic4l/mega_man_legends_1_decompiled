@@ -522,3 +522,4 @@ One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Ro
 - `Subcity_close_range_states` -> `St1d_close_range_states` (role `close_range_states`; identifier-only).
 - `Subcity_actor_hop_handlers` -> `St1d_actor_hop_handlers` (role `actor_hop_handlers`; identifier-only).
 - `Subcity_actor_reaction_handlers` -> `St1d_actor_reaction_handlers` (role `actor_reaction_handlers`; identifier-only).
+- `Subcity_linked_actor_modes` -> `St1d_linked_actor_modes` (role `linked_actor_modes`; identifier-only).
