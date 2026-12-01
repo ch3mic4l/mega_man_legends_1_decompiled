@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Is this host inside its local window, when a function-test suite may run here (docs/commands.md; docs/lane-rules.md, "Farm first")?
+"""Is this host inside its local window, when a function-test suite may run here (docs/commands.md; docs/lane-rules.md, "Coder rules")?
 
   .venv/bin/python tools/local_window.py [--now ISO]
 
-The local window is always open (user 2026-12-01: local runs allowed any time). Farm first still applies: callers need a farm wait
-of 30 minutes or no verdict before falling back here. Keep the module and CLI for existing callers.
+The local window is always open (user 2026-12-01: local runs allowed any time). The compute farm is retired;
+run local suites until MJS. Keep the module and CLI for existing callers.
 
 Exit 0 inside, 1 outside (reserved for a future policy), 2 a bad --now. stdout: one short reason naming the ruling.
 `--now` (or $LOCAL_WINDOW_NOW when --now is absent) is the test hook: an ISO time such as

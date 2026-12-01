@@ -79,10 +79,8 @@ there for big runs; delete it at the end and say so in the report.
 - [C18] Wait on a long job with `run_in_background`; never `until ! pgrep -f NAME`.
 - [C19] Stop only your own processes: by a recorded pid, or a pattern with your worktree path after `pgrep -af` and a cwd check; never
   `pkill`/`killall` a bare tool name.
-- [C20] Farm first: never run `make pc-test-quick`, `make pc-test`, `make pc-san-test`, `tools/pc/functest_par.py` or
-  `tools/ci_remote.sh` in the pane. Iterate with `build/pc/pc_functest --only NAME` (your range only); a wider check is
-  `make pc-test-farm 2>&1 | tail -n 3` in the background. The fallback may run at any hour (user 12-01; `tools/local_window.py`):
-  farm wait over 30 min or no verdict. `make pc-test-quick` locally once for that fallback; say so in the report.
+- [C20] No farm (user 2026-12-01); suites on this machine until MJS, nice, at most -j16, local runs allowed at any hour.
+  Long ones as `servbot job launch --kind local`; never in the pane (a brief's Codex foreground exception still applies).
 - [C21] Never target a farm host.
 
 **Rule conflicts stop that part** [C22]: when a rule cannot be met, leave that part uncommitted, do the rest, and ask it in the

@@ -1195,3 +1195,5 @@ m7-cdphase8). The charged train reference is cdphase6's engine-window1/v023 ->
 post1/v001 -> key1/v000 -> exit2/v000 continuation, including its recorded saved-state
 differences. This specific acceptance waives no PC/Redux comparison, child replay,
 milestone fact or tolerance; R4 changes only with the complete passing charged chain.
+
+2026-12-01: user retired the compute farm; C20 now requires local suites (nice, at most -j16, any hour) until MJS; farm entry points require `MML_FARM=1`.
