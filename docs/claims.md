@@ -286,6 +286,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | swfix | m7-fnlstage11 r1 (mml-m7-fnlstage11-r1): `src/ovl/st19/text.c` (P146 only) | released |
 | swfix | m7-fnlstage11 r1 (mml-m7-fnlstage11-r1): `src/pc/functest/st19_St19_step_point_fx_then_flag.c` | released |
 | swfix | m7-fnlcensus1 r1: `tools/formlint.py`, `tools/orch/README.md`, `docs/hard/hard-m7-fnlcensus1.md`; read-only FUNCTIONAL ruling census | released |
+| decomp | m7-namepass15fix1 r1 (mml-m7-namepass15fix1-r1): `docs/claims.md` (own row); reverts of m7-namepass15 family renames whose slots differ and their consumers (identifier-only): `src/ovl/st09/**`, `src/ovl/st0e/**`, `src/ovl/st13/**`, `src/ovl/st14/**`, `src/ovl/st1b/**`, `src/ovl/st1d/**`, `include/ovl/st09_decls.h`, `include/ovl/st0e_decls.h`, `include/ovl/st13_decls.h`, `include/ovl/st14_decls.h`, `include/ovl/st1b_decls.h`, `include/ovl/st1d_decls.h`, `config/symbols.us.ovl.st09.txt`, `config/symbols.us.ovl.st0e.txt`, `config/symbols.us.ovl.st13.txt`, `config/symbols.us.ovl.st14.txt`, `config/symbols.us.ovl.st1b.txt`, `config/symbols.us.ovl.st1d.txt`, `docs/naming/st*.md`, `docs/naming-log/st*.md`, `src/pc/functest/**` (identifier-only); `docs/hard/hard-m7-tablesweep2.md` (line 102 restored to BASE); `config/lint_accepted.yaml` (one st0c Stg_actor_shadow_step history entry) | open |
 
 ## Coordination point: `game_80037534.c`
 
