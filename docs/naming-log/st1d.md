@@ -531,3 +531,13 @@ One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Ro
 - `Subcity_gunner_mode_handlers` -> `St1d_gunner_mode_handlers` (role `gunner_mode_handlers`; identifier-only).
 - `Subcity_gunner_handlers` -> `St1d_gunner_handlers` (role `gunner_handlers`; identifier-only).
 - `Subcity_anim_palette_bases` -> `St1d_anim_palette_bases` (role `anim_palette_bases`; identifier-only).
+
+## m7-namepass15fix1 r1
+
+Fix round of m7-namepass15 r1 (review P2 #1, #2 and the slot census it asked for). Each table copy's ordered slot handlers were read
+from the linked `build/us/ovl/st??.elf` files; a copy whose slots differ by name from the stem source leaves the family and gets its
+earlier spelling back (identifier-only, `make check` byte-identical per commit).
+- st1b `St1b_actor_slot_handlers` -> `D_8010E700` (slots `Stg_roaming_npc_step`, `Stg_talk_npc_step`; st00's are the interactive-object pair).
+- st1d `St1d_actor_patrol_handlers` -> `Subcity_actor_patrol_handlers` (slot 6 `Stg_chase_player_timed_b`; the others `Stg_chase_player_timed`).
+- Patrol stem re-counted over st09, st0e, st13, st14: the only earlier spelling is `St14_patrol_states`, so `St<NN>_actor_patrol_handlers` -> `St<NN>_patrol_states` in those four units (st14 back to its earlier name).
+- st0e `St0e_variant_actor_states` -> `D_801102F8`, st13 `St13_variant_actor_states` -> `D_80118480`, st1d `St1d_variant_actor_states` -> `Subcity_variant_actor_states` (slot 2 `Stg_actor_variant_release`; st09 and st14 have their own `St<NN>_defer_record_3C0_free_*` there). st09 keeps `St09_variant_actor_states` (same slots as st14).
