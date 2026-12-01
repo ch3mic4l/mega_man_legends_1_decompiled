@@ -57,6 +57,7 @@ from elftools.elf.enums import ENUM_ST_INFO_BIND, ENUM_ST_INFO_TYPE, ENUM_ST_SHN
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 import ovl_symbols  # noqa: E402
+from mml_temp import scratch  # noqa: E402
 import symfile  # noqa: E402
 
 # the PS1 address windows (include/memmap.h is the source of truth; the generator runs without a compiler)
@@ -222,17 +223,16 @@ def bss_bounds(elf_path):
 def run_listing(cmd, paths, cwd=None):
     """stdout of `cmd` + the paths (passed in an @file, so a thousand objects fit one command line); GenError when the tool fails."""
     import subprocess
-    import tempfile
     if not paths:
         return ""
-    with tempfile.NamedTemporaryFile("w", suffix=".rsp", delete=False) as rsp:
-        rsp.write("\n".join(f'"{p}"' for p in paths) + "\n")
-    try:
-        p = subprocess.run([*cmd, f"@{rsp.name}"], capture_output=True, text=True, cwd=cwd)
-    except OSError as e:
-        raise GenError(f"{cmd[0]}: {e.strerror}", 2) from None
-    finally:
-        Path(rsp.name).unlink()
+    # the @file lives in managed scratch (tools/mml_temp.py: ~/.cache/mml-tmp or MML_TMPDIR), removed on success and failure
+    with scratch("pc") as tmp:
+        rsp = tmp / "listing.rsp"
+        rsp.write_text("\n".join(f'"{p}"' for p in paths) + "\n")
+        try:
+            p = subprocess.run([*cmd, f"@{rsp}"], capture_output=True, text=True, cwd=cwd)
+        except OSError as e:
+            raise GenError(f"{cmd[0]}: {e.strerror}", 2) from None
     # nm exits 1 for an object without symbols ("no symbols" on stderr) but lists the others
     errs = [ln for ln in p.stderr.splitlines() if ln.strip() and not ln.rstrip().endswith("no symbols")]
     if p.returncode not in (0, 1) or errs:

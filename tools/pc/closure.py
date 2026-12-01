@@ -956,25 +956,9 @@ def generate(args):
         for name, data in rt_raw:
             rt_defs |= object_defs(data)
     else:
-        # binutils read files: the archives' members go to a scratch directory, one file each (member names repeat)
-        import tempfile
-        with tempfile.TemporaryDirectory(prefix="closure-") as tmp:
-            def extract(tag, items):
-                out = []
-                for i, (name, data) in enumerate(items):
-                    path = Path(tmp) / f"{tag}{i:05d}_{name}"
-                    path.write_bytes(data)
-                    out.append(path)
-                return out
-            for p in ovl_paths:
-                load(p, f"overlay object {p.stem}")
-            named = [(f"{name} ({seg})", p) for (name, _), seg, p in zip(raw, segs, extract("g", raw))]
-            named += [(f"{oid}.o", p) for oid, p in zip(ovl_ids, ovl_paths)]
-            objs = parse_objects_binutils(named, args.binutils)
-            members = [(name, seg, o) for (name, _), seg, o in zip(raw, segs, objs)]
-            members += [(f"{oid}.o", oid, o) for oid, o in zip(ovl_ids, objs[len(raw):])]
-            for o in parse_objects_binutils([(n, p) for (n, _), p in zip(rt_raw, extract("r", rt_raw))], args.binutils):
-                rt_defs |= set(o.defs)
+        for p in ovl_paths:
+            load(p, f"overlay object {p.stem}")
+        members, rt_defs = members_binutils(raw, segs, ovl_ids, ovl_paths, rt_raw, args.binutils)
     if args.rename:
         rename_back(members, rt_defs, args.rename)
     try:
@@ -1033,6 +1017,30 @@ def report(args):
         raise SetupError(f"malformed input: {e}") from None
     print(format_report(closure, fncov, log, names=args.names, limit=args.limit))
     return 0
+
+
+def members_binutils(raw, segs, ovl_ids, ovl_paths, rt_raw, tools):
+    """(members, rt_defs) as generate() builds them with the ELF reader, read through binutils (`--binutils TOOLS`). binutils read files: the
+    archives' members go to a scratch directory, one file each (member names repeat). The directory and the tools' @files are managed
+    scratch (tools/mml_temp.py: ~/.cache/mml-tmp or MML_TMPDIR, never the system temp dir), removed on success and failure."""
+    from mml_temp import scratch
+    with scratch("pc") as tmp:
+        def extract(tag, items):
+            out = []
+            for i, (name, data) in enumerate(items):
+                path = tmp / f"{tag}{i:05d}_{name}"
+                path.write_bytes(data)
+                out.append(path)
+            return out
+        named = [(f"{name} ({seg})", p) for (name, _), seg, p in zip(raw, segs, extract("g", raw))]
+        named += [(f"{oid}.o", p) for oid, p in zip(ovl_ids, ovl_paths)]
+        objs = parse_objects_binutils(named, tools)
+        members = [(name, seg, o) for (name, _), seg, o in zip(raw, segs, objs)]
+        members += [(f"{oid}.o", oid, o) for oid, o in zip(ovl_ids, objs[len(raw):])]
+        rt_defs = set()
+        for o in parse_objects_binutils([(n, p) for (n, _), p in zip(rt_raw, extract("r", rt_raw))], tools):
+            rt_defs |= set(o.defs)
+    return members, rt_defs
 
 
 def main(argv=None):
