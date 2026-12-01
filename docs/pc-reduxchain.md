@@ -403,10 +403,13 @@ report them).
 
 The switch exists since m7-cdcharge1: `pc_game --stage-setup-charge` (off by
 default) and `tools/pc/release_check.py --stage-setup-charge`, which also swaps in
-the 44 charged routes of `config/release_charged.yaml`. With it, the release
-check replays 35 of this chain's 38 legs to their checks (farm
-`farm-kewgntek`, 351/373). `card-lake-earned-mb-maingate-entry` and the two legs
-after it fail ([docs/pc-p9.md](pc-p9.md#opt-in-charge-charged-chain-and-a-cost-model-trial-m7-cdcharge1-r1-2026-11-30)).
+the 53 charged routes of `config/release_charged.yaml` (44 from m7-cdcharge1, 9
+from m7-cdcharge2). With it, the release check replays all 38 of this chain's
+legs to their checks (farm `farm-lvzja6z7`, 360/373; m7-cdcharge2 re-rooted
+`card-lake-earned-mb-maingate-entry` and its descendants on the charged train
+controller, [docs/pc-p9.md](pc-p9.md#main-gate-re-root-and-a-per-draw-path-trial-m7-cdcharge2-r1-2026-11-30)).
+The 13 failing milestones are the six train-family entries and seven entries
+that start from them, all siblings of the chain.
 `tools/pc/redux_chain.py` does not pass the switch yet, so no charge-on PC/Redux
 endpoint comparison of these legs has been made.
 
