@@ -76,12 +76,12 @@ void functest_st03_Stg_step_forest_dialog_lead(void){
     u8 *saved=malloc(PS1_RAM_SIZE);FtGenHook *old=ft_gen_hook;
     FtProbeRec *oh=ft_hook_func_80048E6C;
     FtMove *om=ft_hook_func_8002FEA4;FtSound *os=ft_hook_func_8001A050;
-    FtSoundWord *ow=ft_hook_func_8001A050_word;FtFree *of=ft_hook_func_80031824;
+    FtSoundWord *ow=ft_hook_func_8001A050_word;FtFree *of=ft_hook_Pool_defer_class20_free;
     u32 flags=D_80098A58;u8 oldgate=D_800C4C51;
     unsigned state,t,b,g,m,v,i;want=malloc(PS1_RAM_SIZE);FT_CHECK(saved && want);
     if(!saved || !want){free(saved);free(want);return;}memcpy(saved,ps1ram,PS1_RAM_SIZE);
     ft_gen_hook=observe;ft_hook_func_80048E6C=NULL;ft_hook_func_8002FEA4=move;ft_hook_func_8001A050=sound;
-    ft_hook_func_8001A050_word=NULL;ft_hook_func_80031824=release;
+    ft_hook_func_8001A050_word=NULL;ft_hook_Pool_defer_class20_free=release;
     for(state=0;state<256;state++)for(t=0;t<8;t++)for(b=0;b<2;b++)for(g=0;g<3;g++)for(m=0;m<2;m++){
         v=(t+b+g+m)&3;turn=turns[v];height=v==0?-1:v==1?0x8000:v==2?0x7fffffff:INT32_MIN;
         for(i=0;i<WIN;i++)ps1ram[REC+i]=(u8)(i*23+state*7+t);
@@ -92,7 +92,7 @@ void functest_st03_Stg_step_forest_dialog_lead(void){
         FT_CHECK(next==count && !memcmp(ps1ram,want,PS1_RAM_SIZE));
     }
     ft_gen_hook=old;ft_hook_func_80048E6C=oh;ft_hook_func_8002FEA4=om;ft_hook_func_8001A050=os;
-    ft_hook_func_8001A050_word=ow;ft_hook_func_80031824=of;
+    ft_hook_func_8001A050_word=ow;ft_hook_Pool_defer_class20_free=of;
     D_80098A58=flags;D_800C4C51=oldgate;memcpy(ps1ram,saved,PS1_RAM_SIZE);
     free(saved);free(want);
 }

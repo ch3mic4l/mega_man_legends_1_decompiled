@@ -78,7 +78,7 @@ typedef struct {
     u32 f14;        /* 0x14 */
     u32 f18;        /* 0x18 */
     u8 pad1C[0x18];
-    u32 f34;        /* 0x34, address of the near-object entry made by func_80036294 (PS1_P) */
+    u32 f34;        /* 0x34, address of the near-object entry made by Pool_record_of_id (PS1_P) */
     s16 f38;        /* 0x38: a counter that counts down */
     s16 f3A;        /* 0x3A: 3 or 5, the index of the vector at +0x180 (+0x198 / +0x1A8) that Stg_turn_shoot_substate turns toward the player */
     u32 f3C;        /* 0x3C, the address of f40 */

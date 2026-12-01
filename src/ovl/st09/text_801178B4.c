@@ -27,10 +27,10 @@ void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_actor_reaction_turn_quarter(StgRec *arg0);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
-void func_80031988(u8 *arg0);
+void Pool_defer_class80_free(u8 *arg0);
 void Pool_defer_classE0_free(u8 *arg0);
-void func_800318D8(u8 *arg0);
-void func_80031824(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 extern u8 D_8011CCBC[];
 extern u8 D_8011CDCC[];
 extern u8 D_8011CDD8[];
@@ -58,7 +58,7 @@ extern u8 D_8011DEA4[];
 s32 Stg_turn_pick_weighted(StgRec *arg0);
 void St09_defer_record_3C0_free_5D20(StgRec *arg0);
 void St09_hit_pause_4_frames(StgRec *arg0);
-u8 *func_80031618(void);
+u8 *Pool_take_class80_object(void);
 s32 func_8004B414(u8 *rec);
 void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
 void St09_step_actor_impact_lunge(StgRec *arg0);
@@ -229,7 +229,7 @@ extern u32 D_8011E9D0, D_8011E9D4, D_8011E9D8, D_8011E9DC;
  *   - an entry whose key is the record's signed byte +0x1C: for each pair whose code names one of the four pad classes and whose bit changed
  *     (STG_EDGE), the flag number at +0x14 of the entry's target record `slot` is set (func_8001DA8C);
  *   - another entry, when the player's cell is inside its box ((x >> 9) - x0 below w, same for z): the record's word +0x18 = the entry's address and
- *     its byte +8 = 2 and, unless byte +0x1C is -1 or D_8011E9E1 is 0xFF, for each pair of a class: the object func_80036294(code) is
+ *     its byte +8 = 2 and, unless byte +0x1C is -1 or D_8011E9E1 is 0xFF, for each pair of a class: the object Pool_record_of_id(code) is
  *     set to state 2 and its handler called, or, when the bit changed, the flag set as above. The handler is picked from the scratchpad tables
  *     0x58 / 0x5C (by the object's bytes +2 and +4), 0x60 and 0x6C (by +2) for the classes 0x20, 0x40, 0x60 and 0xE0.
  * At the end the four pad words are copied to their copies. */
@@ -254,7 +254,7 @@ void Stg_watch_update(StgRec *rec) {
 
                             switch (Pool_class_of_id(code[0])) {
                             case 0x20:
-                                object = (ObjHdr *)func_80036294(code[0]);
+                                object = (ObjHdr *)Pool_record_of_id(code[0]);
                                 if (STG_EDGE(D_800987E8, D_8011E9D4, code[0]) != 0) {
                                     goto notify;
                                 }
@@ -263,7 +263,7 @@ void Stg_watch_update(StgRec *rec) {
                                 code += 2;
                                 break;
                             case 0x40:
-                                object = (ObjHdr *)func_80036294(code[0]);
+                                object = (ObjHdr *)Pool_record_of_id(code[0]);
                                 if (STG_EDGE(D_80098B20[0], D_8011E9D0, code[0]) != 0) {
                                     goto notify;
                                 }
@@ -272,7 +272,7 @@ void Stg_watch_update(StgRec *rec) {
                                 code += 2;
                                 break;
                             case 0x60:
-                                object = (ObjHdr *)func_80036294(code[0]);
+                                object = (ObjHdr *)Pool_record_of_id(code[0]);
                                 if (STG_EDGE(D_800987CC, D_8011E9D8, code[0]) != 0) {
                                     goto notify;
                                 }
@@ -281,7 +281,7 @@ void Stg_watch_update(StgRec *rec) {
                                 code += 2;
                                 break;
                             case 0xE0:
-                                object = (ObjHdr *)func_80036294(code[0]);
+                                object = (ObjHdr *)Pool_record_of_id(code[0]);
                                 if (STG_EDGE(D_800989CC, D_8011E9DC, code[0]) != 0) {
                                 notify:
                                     code += 2;
@@ -425,9 +425,9 @@ PS1_LAYOUT(StgSpawnHdr, 12);
 #define OH(o, off) (*(u16 *)((o) + (off)))
 u8 *Pool_take_class20_actor(void);
 u8 *Pool_take_class40_actor(void);
-u8 *func_80031518(void);
+u8 *Pool_take_class60_actor(void);
 u8 *Pool_take_classE0_object(void);
-/* Walks the entry list of the header whose pointer is the word at +0x18 (header list field) until an entry has id -1. Entries whose Sce_flag_test(flag) is 0 ask for a record from Pool_take_class20_actor (cls 0x20), Pool_take_class40_actor (0x40), func_80031518 (0x60) or Pool_take_classE0_object (0xE0) and, when they get one, fill it in; other cls values are skipped. Afterwards the byte pair D_8011E9E0/D_8011E9E1 = -1/0xFF, bytes +0x1C and +0x1D = the header's h2 and h0, and f08 = 1. */
+/* Walks the entry list of the header whose pointer is the word at +0x18 (header list field) until an entry has id -1. Entries whose Sce_flag_test(flag) is 0 ask for a record from Pool_take_class20_actor (cls 0x20), Pool_take_class40_actor (0x40), Pool_take_class60_actor (0x60) or Pool_take_classE0_object (0xE0) and, when they get one, fill it in; other cls values are skipped. Afterwards the byte pair D_8011E9E0/D_8011E9E1 = -1/0xFF, bytes +0x1C and +0x1D = the header's h2 and h0, and f08 = 1. */
 void Stg_watch_spawn_list(StgRec *r) {
     /* PS1-layout: the word +0x18 and the bytes 0x1C and 0x1D of the record */
     s32 i = 0;
@@ -467,7 +467,7 @@ void Stg_watch_spawn_list(StgRec *r) {
                     break;
                 }
                 case 0x60: {
-                    u8 *o = func_80031518();
+                    u8 *o = Pool_take_class60_actor();
                     if (o != 0) {
                         u32 code;
                         s32 t;
@@ -907,7 +907,7 @@ void Stg_shootable_object_die(StgRec *rec) {
         rec->f40 = 0x808080;
         PS1_AND_WORD_LO_U16(rec->f2C, 0xFFF7);
         Contact_clear_carry_links(PS1_A(rec));
-        effect = (StgFx *)func_80031618();
+        effect = (StgFx *)Pool_take_class80_object();
         if (effect != NULL) {
             effect->kind = 5;
             effect->f2 = 0x80;
@@ -1560,8 +1560,8 @@ void Stg_spawn_pass(void) {
 
 
 u8 *Pool_take_classE0_object_at(s32 arg0);
-void func_800319F4(u8 *arg0);
-/* Looks for the first non-null Pool_take_classE0_object_at(i) for i from 0x1F down to 0; that record gets byte 0 = 1 and byte 2 = 0. Then calls func_800319F4 on the argument. */
+void Pool_defer_classC0_free(u8 *arg0);
+/* Looks for the first non-null Pool_take_classE0_object_at(i) for i from 0x1F down to 0; that record gets byte 0 = 1 and byte 2 = 0. Then calls Pool_defer_classC0_free on the argument. */
 void Stg_take_top_classE0_slot_and_free(ObjHdr *obj) {
     s32 i = 0x1F;
     u8 *p;
@@ -1574,5 +1574,5 @@ void Stg_take_top_classE0_slot_and_free(ObjHdr *obj) {
             break;
         }
     } while (--i >= 0);
-    func_800319F4((u8 *)obj);
+    Pool_defer_classC0_free((u8 *)obj);
 }

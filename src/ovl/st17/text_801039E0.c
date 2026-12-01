@@ -20,8 +20,8 @@ void St17_dispatch_particle(StgRec *);
 void Stg_particle_emitter_step(StgRec *arg0);
 void Stg_particle_fade_step(StgRec *);
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
-void func_800319F4(u8 *arg0);
-void func_80031988(u8 *arg0);
+void Pool_defer_classC0_free(u8 *arg0);
+void Pool_defer_class80_free(u8 *arg0);
 void St17_finish_entry_setup_idle(void);
 extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
@@ -719,7 +719,7 @@ void St17_queue_textured_quad_at_point(s16 *arg0);
 
 /* Rotates the offset (0x600, 0, 0) by the f56 of src (Offset_rotate_y) and rounds it with
  * func_80030150 into pos[]. Then twice, with the final Offset_rotate_y argument 0x440 and then
- * -0x440 (and 0xC80, 0xD00 before it), allocates a record with func_80031518(); when it is
+ * -0x440 (and 0xC80, 0xD00 before it), allocates a record with Pool_take_class60_actor(); when it is
  * non-NULL it gets f00 = 3, f02 = 1, f04 = 0, f0F = 0x34, the rotated offset copied to the four words at
  * +0x1C, src's f1C, f20 and f24 added to its f1C, f20 and f24, func_80030150 from those words into
  * its pos, f44 = (u16)pos[0] << 8, f46 = 0, f48 = (u16)pos[2] << 8, f4A, f50, f4E and f4C = 0, and
@@ -735,7 +735,7 @@ void St17_spawn_air_battle_part_effect_pair(void *src, void *sub) {
     made = 0;
     Offset_rotate_y(fix, ((StgRec *)src)->f56, 0x600, 0, 0);
     func_80030150(fix, pos);
-    o = (StgRec *)func_80031518();
+    o = (StgRec *)Pool_take_class60_actor();
     if (o != NULL) {
         o->f00 = 3;
         o->f02 = 1;
@@ -758,7 +758,7 @@ void St17_spawn_air_battle_part_effect_pair(void *src, void *sub) {
         St17_queue_textured_quad_at_point((s16 *)&o->pos);
     }
     /* the second spawn repeats the first with the opposite offset (-0x440), written out as the original has it */
-    o = (StgRec *)func_80031518();
+    o = (StgRec *)Pool_take_class60_actor();
     if (o != NULL) {
         o->f00 = 3;
         o->f02 = 1;
@@ -942,7 +942,7 @@ void St17_step_type_1A_effect_parent(ObjHdr *header) {
 extern s32 D_800C4C58;
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
-u8 *func_80031618(void);
+u8 *Pool_take_class80_object(void);
 
 /* Sets up the parent model and creates three pairs of type 0x1A effects.
  * Increments f0C when the scene reaches step 0xF to enable the parent's animation. */
@@ -961,7 +961,7 @@ void St17_step_type_1A_effect_group_setup(StgRec *actor) {
         actor->state++;
         for (pair = 0; pair < 3; pair++) {
             for (member = 0; member < 2; member++) {
-                effect = (StgFx *)func_80031618();
+                effect = (StgFx *)Pool_take_class80_object();
                 if (effect != NULL) {
                     effect->kind = 1;
                     effect->f2 = 0x1A;
@@ -1046,9 +1046,9 @@ void Stg_particle_start(StgRec *obj) {
     Stg_particle_fade_step(obj);
 }
 
-/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of Pool_defer_class80_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St17_defer_record_48_free_532C(StgRec *rec) {
-    func_80031988((u8 *)rec);
+    Pool_defer_class80_free((u8 *)rec);
 }
 
 extern u32 St17_particle_states[];
@@ -1058,7 +1058,7 @@ void St17_dispatch_particle(StgRec *obj) {
     PS1_FN(StgFn, St17_particle_states[obj->f08])(obj);
 }
 
-/* Increments f0B; when it becomes 8, takes a record p from func_80031618() and, when non-NULL: p[0]
+/* Increments f0B; when it becomes 8, takes a record p from Pool_take_class80_object() and, when non-NULL: p[0]
  * = 1, p[3] = 1, p[6] = f06, p[0xC] = 0, p[0xD] = (rand() & 7) * 2 + 0x40, halfword +0x1C = obj's
  * halfword +0x1C + (rand() & 0xF), halfword +0x1E copied from obj, halfword +0x20 = obj's
  * halfword +0x20 + (rand() & 0xF), word +0x14 = a constant, p[0x22] = (rand() & 3) * 0x20 + 0x20,
@@ -1071,7 +1071,7 @@ void Stg_particle_emitter_step(StgRec *obj) {
     s32 r;
 
     if (++obj->f0B == 8) {
-        p = func_80031618();
+        p = Pool_take_class80_object();
         if (p != NULL) {
             p[0] = 1;
             p[3] = 1;
@@ -1114,15 +1114,15 @@ void Stg_particle_emitter_run(ObjHdr *h) {
         Stg_particle_emitter_step((StgRec *)h);
         return;
     }
-    func_80031988((u8 *)h);
+    Pool_defer_class80_free((u8 *)h);
 }
 
-/* Takes a record p from func_80031618(); when non-NULL: p[0] = 1, p[2] = 0, p[3] = 0, p[0xC] = 0,
+/* Takes a record p from Pool_take_class80_object(); when non-NULL: p[0] = 1, p[2] = 0, p[3] = 0, p[0xC] = 0,
  * p[0xE] = a, p[0xF] = b, halfwords +0x1C, +0x1E and +0x20 = pos[0], pos[1] and pos[2], halfword
  * +0x26 = n, the mask 0x20 of p[6] set when flag is nonzero, else cleared, word +0x28 = w, then
  * Stg_particle_emitter_step(p) is called n times. Returns p (NULL when no record was available). */
 u8 *Stg_particle_emitter_spawn_warmed(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag) {
-    u8 *p = func_80031618();
+    u8 *p = Pool_take_class80_object();
     s32 i;
 
     if (p != NULL) {

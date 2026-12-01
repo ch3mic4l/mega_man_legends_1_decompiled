@@ -21,10 +21,10 @@ void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_actor_reaction_turn_quarter(StgRec *arg0);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
-void func_80031988(u8 *arg0);
+void Pool_defer_class80_free(u8 *arg0);
 void Pool_defer_classE0_free(u8 *arg0);
-void func_800318D8(u8 *arg0);
-void func_80031824(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 extern u8 D_8011CCBC[];
 extern u8 D_8011CDCC[];
 extern u8 D_8011CDD8[];
@@ -52,7 +52,7 @@ extern u8 D_8011DEA4[];
 s32 Stg_turn_pick_weighted(StgRec *arg0);
 void St09_defer_record_3C0_free_5D20(StgRec *arg0);
 void St09_hit_pause_4_frames(StgRec *arg0);
-u8 *func_80031618(void);
+u8 *Pool_take_class80_object(void);
 s32 func_8004B414(u8 *rec);
 void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
 void St09_step_actor_impact_lunge(StgRec *arg0);
@@ -245,12 +245,12 @@ void Stg_sprite_fx_init(StgRec *h) {
     }
 }
 
-/* f0B--; when it reaches 0 the record is freed with func_80031988. Otherwise the word at +0x18 -= 0x202020 (added as 0xFFDFDFE0) and the halfword at +0x24 += 8.
+/* f0B--; when it reaches 0 the record is freed with Pool_defer_class80_free. Otherwise the word at +0x18 -= 0x202020 (added as 0xFFDFDFE0) and the halfword at +0x24 += 8.
  * Slot 1 of the sprite effect's state table (by f08) St09_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_grow(StgRec *r) {
     r->f0B--;
     if (r->f0B == 0) {
-        func_80031988((u8 *)r);
+        Pool_defer_class80_free((u8 *)r);
         return;
     }
     *(s32 *)((u8 *)r + 0x18) += 0xFFDFDFE0; /* PS1-layout */
@@ -298,22 +298,22 @@ void Stg_sprite_fx_brighten(StgRec *h) {
     obj->f18 += obj->f26;
 }
 
-/* When f24 is 0 or less, the record is freed with func_80031988. Otherwise f24 -= 8 and f18 -= f26.
+/* When f24 is 0 or less, the record is freed with Pool_defer_class80_free. Otherwise f24 -= 8 and f18 -= f26.
  * Slot 3 of the sprite effect's state table (by f08) St09_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_shrink(StgRec *h) {
     if (((StgFx *)h)->f24 <= 0) {
-        func_80031988((u8 *)h);
+        Pool_defer_class80_free((u8 *)h);
         return;
     }
     ((StgFx *)h)->f24 -= 8;
     ((StgFx *)h)->f18 -= ((StgFx *)h)->f26;
 }
 
-/* When f09 is 0, the record is freed with func_80031988. Otherwise the word at +0x18 -= 0xA0A0A (added as 0xFFF5F5F6), the halfword at +0x24 += f0C and f09--.
+/* When f09 is 0, the record is freed with Pool_defer_class80_free. Otherwise the word at +0x18 -= 0xA0A0A (added as 0xFFF5F5F6), the halfword at +0x24 += f0C and f09--.
  * Slot 4 of the sprite effect's state table (by f08) St09_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_spread(StgRec *r) {
     if (r->f09 == 0) {
-        func_80031988((u8 *)r);
+        Pool_defer_class80_free((u8 *)r);
         return;
     }
     *(s32 *)((u8 *)r + 0x18) += 0xFFF5F5F6; /* PS1-layout */
@@ -329,17 +329,17 @@ void Stg_dispatch_block_pair_cycle(StgRec *obj) {
     PS1_FN(StgFn, St09_block_pair_handlers[obj->f08])(obj);
 }
 
-void func_800319F4(u8 *arg0);
+void Pool_defer_classC0_free(u8 *arg0);
 extern u32 D_8011E9C8;
 extern u32 D_8011E9CC;
-/* key = func_8003AC24(0x50000). When key is 0: func_800319F4(rec). Otherwise n = the node at key & PSX_TAG_ADDR_MASK; f08++; D_8011E9C8 = n->sub[0]; D_8011E9CC = n->sub[1]; f1C = word 9 (offset 0x24) of the block at the PS1 address n->sub[0]; f20 = word 9 of the block at n->sub[1]. */
+/* key = func_8003AC24(0x50000). When key is 0: Pool_defer_classC0_free(rec). Otherwise n = the node at key & PSX_TAG_ADDR_MASK; f08++; D_8011E9C8 = n->sub[0]; D_8011E9CC = n->sub[1]; f1C = word 9 (offset 0x24) of the block at the PS1 address n->sub[0]; f20 = word 9 of the block at n->sub[1]. */
 void Stg_block_pair_cycle_init(StgRec *r) {
     StgNode *n;
     s32 key = func_8003AC24(0x50000);
     u32 b;
 
     if (key == 0) {
-        func_800319F4((u8 *)r);
+        Pool_defer_classC0_free((u8 *)r);
     } else {
         key = key & PSX_TAG_ADDR_MASK;
         r->f08++;

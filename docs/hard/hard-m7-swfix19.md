@@ -32,15 +32,15 @@ amendment in `docs/compiler.md` already says the functions after the four alloca
 
 | Function | `-G32` (as now) | `-G0` |
 |---|---|---|
-| `func_80031618` | 28 lines | 28 lines |
+| `Pool_take_class80_object` | 28 lines | 28 lines |
 | `func_800316BC` | 27 lines, 116 vs 120 B | 26 lines, 124 vs 120 B |
 | `func_80031734` | 27 lines, 116 vs 120 B | 26 lines, 124 vs 120 B |
 | `func_800317AC` | 5 lines, 112 vs 120 B | **1 line** (score 5) |
-| `func_80031824` | 8 lines, 72 vs 88 B | **MATCH** |
+| `Pool_defer_class20_free` | 8 lines, 72 vs 88 B | **MATCH** |
 | `func_8003187C` | 8 lines, 76 vs 92 B | **MATCH** |
-| `func_800318D8` | 9 lines, 76 vs 88 B | 1 line, 92 vs 88 B |
+| `Pool_defer_class60_free` | 9 lines, 76 vs 88 B | 1 line, 92 vs 88 B |
 | `func_80031930` | 9 lines, 76 vs 88 B | 1 line, 92 vs 88 B |
-| `func_800319F4` | 8 lines, 72 vs 88 B | **MATCH** |
+| `Pool_defer_classC0_free` | 8 lines, 72 vs 88 B | **MATCH** |
 | `func_80031A4C` | 8 lines, 72 vs 88 B | **MATCH** |
 | `func_80031AA4` | 67 lines, 216 vs 328 B | 38 lines |
 | `func_80031D5C` | 9 lines | 9 lines |
@@ -98,7 +98,7 @@ test of `x`, that the source really had).
 - `func_80019210` (26 lines, score 155): the permuter had 37 minutes on it already (best 90; `docs/hard-ptrorder.md`).
 - `Load_screen_step_grey_overlay` (78 lines, 600 vs 476 B) and `func_80017C30` (109 lines): their jump-table notes may be stale, as `func_800180D4`'s
   (m7-swfix18) and `Load_screen_end_step1`'s (this task) were, but the C itself is far off.
-- `func_800317AC`, `func_80031824`, `func_8003187C`: the `-G` question above (at `-G32` the `[]` form shares the address in a register).
+- `func_800317AC`, `Pool_defer_class20_free`, `func_8003187C`: the `-G` question above (at `-G32` the `[]` form shares the address in a register).
 
 ### For the next round
 

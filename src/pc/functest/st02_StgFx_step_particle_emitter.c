@@ -4,7 +4,7 @@
  * position high halves plus the result in +0x1C/+0x1E/+0x20; while the word +0x34 is at most 0x8FFFFF (signed) add
  * 0x170A3 to it, 0x8000 to the word +0x38 and -0x147A to the word +0x3C (the two D16 sites: STG_SET_HALF_PAIR_WORD
  * over f38.x/y and f38.z/w); step +0x26 mod 4, +0x24 = word +0x34 >> 16, +0x22/+0x23 from the tables D_80107AC4 /
- * D_80107AC5 at +0x26 * 4; +0xE++; when it reaches 4 (signed), take a record from func_80031618 and, if one comes,
+ * D_80107AC5 at +0x26 * 4; +0xE++; when it reaches 4 (signed), take a record from Pool_take_class80_object and, if one comes,
  * fill it (kind 1, the constants, two rand() values, the yaw, and the words +0x34/+0x38 copied from the emitter's
  * +0x38/+0x3C: the third D16 site, STG_SET_HALF_PAIR_WORD over the new record's f38.x/y), then +0xE = 0.
  * The test hooks RotMatrixY, ApplyMatrixSV (a synthetic result), rand (FTG_RAND) and the allocator (ft_hook_debris),

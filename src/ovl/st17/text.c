@@ -27,9 +27,9 @@ void Stg_particle_fade_step(StgRec *);
 
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
 
-void func_800319F4(u8 *arg0);
+void Pool_defer_classC0_free(u8 *arg0);
 
-void func_80031988(u8 *arg0);
+void Pool_defer_class80_free(u8 *arg0);
 
 extern u8 D_800B5320;
 extern u8 St17_pool_20_handler_rows[];

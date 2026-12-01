@@ -1,7 +1,7 @@
 # m7-promo4 r1: FUNCTIONAL -> MATCHING / FAKEMATCH promotions, the census's nearest rows (lane4)
 
 BASE `d4c799029b` (the Step 0 master merge). Pool (the brief): item 1, m7-promo2 r1's 26 unworked rows (10-28 lines); item 2, m7-promo3
-r1's 51 `branch-changed` rows, re-tested per file; item 4, st0c `func_80101968`, main `func_800318D8`, main `func_80032488`. A file counts
+r1's 51 `branch-changed` rows, re-tested per file; item 4, st0c `func_80101968`, main `Pool_defer_class60_free`, main `func_80032488`. A file counts
 as changed by branch `<b>` only if `git diff master <b> -- FILE` is non-empty and `git log --no-merges master..<b> -- FILE` lists a commit
 (decomp, lane3, lane6, swfix). The file is the one holding the function's `INCLUDE_ASM` line.
 
@@ -49,7 +49,7 @@ Freed at BASE: four rows. Since then the two st05 files are branch-changed again
 | function | disposition | figure before -> after | note |
 |---|---|---|---|
 | st0c `func_80101968` | branch-changed | - | `src/ovl/st0c/text.c` (decomp). |
-| main `func_800318D8` | not-functional | - | Plain C on BASE (`src/main/game_80031618.c`; the file is also branch-changed by decomp). |
+| main `Pool_defer_class60_free` | not-functional | - | Plain C on BASE (`src/main/game_80031618.c`; the file is also branch-changed by decomp). |
 | main `func_80032488` | not-functional | - | Plain C on BASE (`src/main/actor_anim.c`). |
 
 ## Excluded

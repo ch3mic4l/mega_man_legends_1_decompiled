@@ -1,10 +1,10 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the symbols, record offsets and masks derived by hand from the asm. */
 /* Equivalence test of the FUNCTIONAL `st0d:Stg_row_table_alloc` (src/ovl/st0d/text_80104C9C.c; the C symbol of the PC build is st0d__Stg_row_table_alloc): a stage record with a row table.
- * The pool allocator Pool_take_class20_actor and the release func_80031824 are REAL (no doubles). The asm (428 bytes), in order:
+ * The pool allocator Pool_take_class20_actor and the release Pool_defer_class20_free are REAL (no doubles). The asm (428 bytes), in order:
  *   - slot = Pool_take_class20_actor(); NULL: return NULL (nothing else is touched);
  *   - slot byte +0 = 1, +2 = 0x12, +4 = 0, +3 = kind (the low byte of the argument), word +0xC = 0;
  *   - kind 0: byte +0x88 = 0, +0x8B = 3, +0x93 = 1, word +0x98 = 0x2E808080; kind 1: +0x88 = 1, +0x8B = 6, +0x93 = 1, +0x98 = 0x2E404040;
- *     kind 3: +0x88 = 4, +0x8B = 6, +0x93 = 2, +0x98 = 0x2E404040; any other kind (signed byte): func_80031824(slot), return NULL;
+ *     kind 3: +0x88 = 4, +0x8B = 6, +0x93 = 2, +0x98 = 0x2E404040; any other kind (signed byte): Pool_defer_class20_free(slot), return NULL;
  *   - T = slot + 0x88: T[1] = 0x3F, T[2] = actor byte +1, word T+0xC = 0;
  *   - for each row r below T[3]: T[4 + r] = 7, then 8 entries of 16 bytes at T + 0x14 + 0x80 r + 16 e: word = entry_val + 8 r, bytes +4 and +5 = 0, halfword +6 = 0.
  * Expectation: `expect()` applies the list above to an image of the touched RAM (the whole 16-slot pool, the in-use word, the pending word D_8009880C and the actor) by construction,
@@ -121,7 +121,7 @@ static int expect(Img *g, int mut, s8 kind, s32 entry_val) {
         st32(slot + 0x98, 0x2E404040u); /* PS1-layout */
         break;
     default: {
-        /* func_80031824: the pending word gets the slot's bit, masked by the in-use bits; the slot's byte +0 is cleared */
+        /* Pool_defer_class20_free: the pending word gets the slot's bit, masked by the in-use bits; the slot's byte +0 is cleared */
         u32 p = ld32(g->pend);
 
         if (mut != 13) {

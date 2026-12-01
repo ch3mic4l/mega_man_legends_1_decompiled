@@ -9,7 +9,7 @@ Widths read from `objdump` of every built overlay ELF (base register + 0x384..0x
 
 | Offset | Users | Shape given |
 |---|---|---|
-| 0x384 | bytes (lbu/sb, most kinds); halfword in st04 (u16 index) and st09/st14/st1a (s16 goal); one word in st09 `func_80105870`, st00 `func_8010648C` (constant stores), st09/st1d (word read passed to `func_80031988`) | `u8 pad384[1]` (name kept, see below) |
+| 0x384 | bytes (lbu/sb, most kinds); halfword in st04 (u16 index) and st09/st14/st1a (s16 goal); one word in st09 `func_80105870`, st00 `func_8010648C` (constant stores), st09/st1d (word read passed to `Pool_defer_class80_free`) | `u8 pad384[1]` (name kept, see below) |
 | 0x385 | signed byte (lb, sb) | `s8 f385` (unchanged) |
 | 0x386 | signed byte countdown (lb, sb); halfword in st04 and st09/st14/st1a | `s8 pad386[1]` (was `u8`; name kept) |
 | 0x387 | byte (lb/sb) | `u8 f387` (unchanged) |

@@ -25,13 +25,13 @@ extern u8 D_80110054[];
 extern u8 D_80110084[];
 void Scene_spawn_list(void *);
 extern u8 D_8011005C[];
-void func_80031988(u8 *arg0);
+void Pool_defer_class80_free(u8 *arg0);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
-void func_80031824(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 extern u8 D_8010F048[];
 extern u8 D_8010F1D4[];
 extern u8 D_8010F1F0[];
@@ -341,9 +341,9 @@ extern s16 D_8011493C[4][2];
  * 13: when pl->fA7 < 0: state++. 14: when D_80098A58 has no mask 0x08000000: Scene_add_fade_step(0), state++. 15: when D_80098A58 has no mask 0x08000000: func_8005382C(0, D_8008CE3C, -1), pl->f09 = 0x13, pl byte 0xA = 0, state++.
  * 16: when D_80098A58 has no mask 0x08000000 and pl->fA7 < 0: pl->f09 = 0x10, pl byte 0xA = 0, state++. 17: same test: state = 0x28.
  * 20: f03 += 4; func_8002F9C4(o, &f03); the matrix words at 0x18..0x34 = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; RotMatrixY((f03 & 3) << 10, the matrix at 0x18); f0B = 0; state++; func_8001A050(0xA4, &f38).
- * 21: fx = func_80031618(); when non-null: fx->f00 = 1, f02 = 0xB, f03 = 3, f0E = 0x14, f0C = 0, f0D = 0, f0F = 8, the position at 0x1C = (f38.x + D_8011493C[f03 & 3][0], f38.y - 0xC8, f38.z), fx->f09 = 4; obj's f0E = 2 and state++ are inside the same non-null test, so they too need the allocation to succeed (on failure obj stays in state 21 with f0E unchanged).
+ * 21: fx = Pool_take_class80_object(); when non-null: fx->f00 = 1, f02 = 0xB, f03 = 3, f0E = 0x14, f0C = 0, f0D = 0, f0F = 8, the position at 0x1C = (f38.x + D_8011493C[f03 & 3][0], f38.y - 0xC8, f38.z), fx->f09 = 4; obj's f0E = 2 and state++ are inside the same non-null test, so they too need the allocation to succeed (on failure obj stays in state 21 with f0E unchanged).
  * 22: when f0E is nonzero: f0E--; else when f0B < 8: state--, f0B++; else f0B = 0, state++. 23: func_8005382C(0, D_8008CE0C, -1), state++. 24: when D_80098A58 has no mask 0x08000000: state = 0x28.
- * 30: fx = func_80031618(); when non-null: fx->f00 = 5, f02 = 0x80, f03 = 0x41, f38 = f38 with y - 0x64; the word at 0x44 = the address of fx; f00 &= 0xFD; when f0C has no mask 8: Stg_flags_220_advance(); then, whether or not that ran: Scene_add_fade_step(1); f0C |= 4; Stg_flag_681_set(f0D, 0); state++.
+ * 30: fx = Pool_take_class80_object(); when non-null: fx->f00 = 5, f02 = 0x80, f03 = 0x41, f38 = f38 with y - 0x64; the word at 0x44 = the address of fx; f00 &= 0xFD; when f0C has no mask 8: Stg_flags_220_advance(); then, whether or not that ran: Scene_add_fade_step(1); f0C |= 4; Stg_flag_681_set(f0D, 0); state++.
  * 31: when the f00 of the record at the word 0x44 is 0: state = 0x28.
  * 40: when func_8003A13C() is 0: when f0C has no mask 8: pl->f09 = 0x10, pl byte 0xA = 2, pl->f184 = 0, pl->fBD &= 0xBF; then, whether or not f0C had mask 8: state++.
  * 41: f08 = 1, f09 = 0, state = 0; when f0C has mask 4: Pool_defer_classE0_free(o).
@@ -452,7 +452,7 @@ void Stg_chance_event_step(StgRec *obj) {
         func_8001A050(0xA4, &obj->f38);
         break;
     case 21:
-        p = (StgRec *)func_80031618();
+        p = (StgRec *)Pool_take_class80_object();
         if (p != NULL) {
             p->f00 = 1;
             p->f02 = 0xB;
@@ -491,7 +491,7 @@ void Stg_chance_event_step(StgRec *obj) {
         }
         break;
     case 30:
-        p = (StgRec *)func_80031618();
+        p = (StgRec *)Pool_take_class80_object();
         if (p != NULL) {
             p->f00 = 5;
             p->f02 = 0x80;
@@ -692,9 +692,9 @@ void Stg_award_a_update(StgRec *obj) {
     }
 }
 
-/* fx = func_80031618(); when it is non-null: fx->f00 = 5, f02 = 0x80, f03 = 0x41, f38 = obj->f38 with y - 0x28; then Pool_defer_classE0_free(obj). */
+/* fx = Pool_take_class80_object(); when it is non-null: fx->f00 = 5, f02 = 0x80, f03 = 0x41, f38 = obj->f38 with y - 0x28; then Pool_defer_classE0_free(obj). */
 void Stg_award_a_end(StgRec *obj) {
-    StgRec *p = (StgRec *)func_80031618();
+    StgRec *p = (StgRec *)Pool_take_class80_object();
 
     if (p != 0) {
         p->f00 = 5;
@@ -1139,9 +1139,9 @@ void Stg_award_b_give(StgRec *obj) {
     }
 }
 
-/* fx = func_80031618(); when it is non-null: fx->f00 = 5, f02 = 0x80, f03 = 0x41, f38 = obj->f38 with y - 0x28; then Pool_defer_classE0_free(obj). */
+/* fx = Pool_take_class80_object(); when it is non-null: fx->f00 = 5, f02 = 0x80, f03 = 0x41, f38 = obj->f38 with y - 0x28; then Pool_defer_classE0_free(obj). */
 void Stg_award_b_end(StgRec *obj) {
-    StgRec *p = (StgRec *)func_80031618();
+    StgRec *p = (StgRec *)Pool_take_class80_object();
 
     if (p != 0) {
         p->f00 = 5;

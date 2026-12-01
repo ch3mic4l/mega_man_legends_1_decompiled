@@ -37,7 +37,7 @@ void Stg_step_slot5_actor_and_brightness(StgRec *);
 void func_800322A8(u8 *, s32, s32);
 void func_8002F9C4(u8 *, u8 *);
 
-void func_80031988(u8 *arg0);
+void Pool_defer_class80_free(u8 *arg0);
 
 #include "memmap.h"
 #include "stgmove.h"
@@ -266,10 +266,10 @@ void St18_step_type_0E_frame_pairs(StgRec *h) {
     ((StgFx *)h)->f23 = pair[(s8)((StgFx *)h)->f0E * 2 + 1];
 }
 
-/* Calls func_80031988 with the record. */
+/* Calls Pool_defer_class80_free with the record. */
 void St18_defer_record_48_free_05B0(StgRec *h) {
     u8 *p = (u8 *)h;
-    func_80031988(p);
+    Pool_defer_class80_free(p);
 }
 
 /* St18_type_0E_object_states[0], the first state of the emitter record (St18_run_type_0E_object runs St18_type_0E_object_states[f08] while f0C
@@ -282,7 +282,7 @@ void St18_begin_type_0E_emission(StgRec *emitter) {
 
 
 /* St18_type_0E_object_states[1], the emitter's active state: counts f0D down and, every fifth tick, allocates a
- * type-0x0E child (func_80031618) that inherits the variant f03, links back through f28 and takes a
+ * type-0x0E child (Pool_take_class80_object) that inherits the variant f03, links back through f28 and takes a
  * random +0x3E halfword and the emitter's f28 and +0x1E halfwords as its f40 and f30 (16.16). Reloads
  * the countdown even when the pool is full. */
 void St18_emit_type_0E_child_every_5_ticks(StgRec *emitter) {
@@ -293,7 +293,7 @@ void St18_emit_type_0E_child_every_5_ticks(StgRec *emitter) {
     countdown = emitter->f0D - 1;
     emitter->f0D = countdown;
     if (((u32)countdown << 24) == 0) {
-        child = (StgRec *)func_80031618();
+        child = (StgRec *)Pool_take_class80_object();
         if (child != NULL) {
             child->f00 = 1;
             child->f02 = 0xE;
@@ -310,10 +310,10 @@ void St18_emit_type_0E_child_every_5_ticks(StgRec *emitter) {
     }
 }
 
-/* Calls func_80031988 with the record. */
+/* Calls Pool_defer_class80_free with the record. */
 void St18_defer_record_48_free_06A0(StgRec *h) {
     u8 *p = (u8 *)h;
-    func_80031988(p);
+    Pool_defer_class80_free(p);
 }
 
 /* Calls the handler at index f08 of St18_type_0E_object_states when f0C is 0, otherwise of D_80102184, with the
@@ -330,7 +330,7 @@ void St18_run_type_0E_object(ObjHdr *h) {
     fn(r);
 }
 
-/* Spawns an effect record of kind 1 / type 0xE (func_80031618; returns NULL when the pool is full, else the record): its position halfwords f1C/f1E/f20 are the three
+/* Spawns an effect record of kind 1 / type 0xE (Pool_take_class80_object; returns NULL when the pool is full, else the record): its position halfwords f1C/f1E/f20 are the three
  * halfwords at pos, f0C is 0, f3 is variant (picks the sub-handler), f06 gets bit 0x20 and the low halfword of f28 is radius (meaning unknown).
  * Arguments: pointer to an x/y/z halfword triple, a parameter, a variant byte. Returns the new record or NULL. */
 /* Spawns a kind 1/type 0x0E effect at pos, with radius and sub-handler variant.
@@ -339,7 +339,7 @@ void St18_run_type_0E_object(ObjHdr *h) {
 
 StgFx *StgFx_spawn_type_0E(u16 *pos, s16 radius, s8 variant) {
     u32 pos_z;
-    StgFx *fx = (StgFx *)func_80031618();
+    StgFx *fx = (StgFx *)Pool_take_class80_object();
 
     if (fx != NULL) {
         fx->kind = 1;
@@ -1107,7 +1107,7 @@ void Stg_build_object_matrix(ObjHdr *obj) {
 
 s32 *Stage_node_pair_read(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 void Table_set_row8(s32 (*arg0)[2], s32 arg1, s32 *arg2);
-void func_800319F4(u8 *arg0);
+void Pool_defer_classC0_free(u8 *arg0);
 extern s32 D_801027F4[4][2]; /* four 8-byte rows, next label D_80102814 */
 
 /* Class C0 kind 0x0B owns a complete 0x24-byte pool record. */
@@ -1116,7 +1116,7 @@ PS1_LAYOUT(St18UvOwned24, 0x24);
 STATIC_ASSERT(STG_OFF(St18UvOwned24, f1C) == 0x1C, uv_node_key_offset);
 
 /* Steps a stage record's 4x4 counter: tick counts 0..3, then step advances; at step 4 the record is
- * released (func_800319F4). Otherwise it looks up step's table entry and passes it, with the word-2
+ * released (Pool_defer_classC0_free). Otherwise it looks up step's table entry and passes it, with the word-2
  * address of the Stage_node_pair_read buffer built from the record's key, to Table_set_row8.
  * The (s8) casts on tick/step are needed: without them the compares and the table index change
  * (5, 4 and 1 differing lines; 172 -> 168 B). */
@@ -1130,7 +1130,7 @@ void St18_play_four_frame_uv_anim_once(ObjHdr *h) {
         rec->f0C = 0;
         rec->f0D++;
         if ((s8)rec->f0D == 4) {
-            func_800319F4((u8 *)rec);
+            Pool_defer_classC0_free((u8 *)rec);
             return;
         }
     }

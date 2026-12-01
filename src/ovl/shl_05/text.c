@@ -162,7 +162,7 @@ void Shl05_update_flying_shot(StgRec *shot) {
     Shl05_update_distance_value(shot);
     if (Contact_probe_and_damage((u8 *)shot, 0) != 0 || shot->f7C != 0) {
         shot->f9C = 0;
-        fx = func_80031618();
+        fx = Pool_take_class80_object();
         if (fx != NULL) {
             Shl05_fill_impact_effect(shot, (StgRec *)fx);
         }
@@ -204,7 +204,7 @@ void Shl05_update_flying_shot(StgRec *shot) {
 }
 
 /* Ends the record's flight: sets up its display (words 0x88/0x8C, size pair 0xD8/0xD8 at 0x96/0x97, 0x20 at 0x98) with the position and the display
- * position at 0x90 both taken from the high halves of the fixed-point position at 0x1C, hands an effect record from the pool (func_80031618), if one is
+ * position at 0x90 both taken from the high halves of the fixed-point position at 0x1C, hands an effect record from the pool (Pool_take_class80_object), if one is
  * free, to Shl05_fill_impact_effect, then clears the record and releases it (Pool_defer_child_effect_free). */
 /* Refreshes the shot's display and position from its fixed-point coordinates.
  * Allocates its impact effect when possible, then clears and releases the shot.
@@ -230,7 +230,7 @@ void Shl05_release_shot(StgRec *rec) {
     display_pos->y = y;
     rec->pos.z = z;
     display_pos->z = z;
-    fx = func_80031618();
+    fx = Pool_take_class80_object();
     if (fx != NULL) {
         Shl05_fill_impact_effect(rec, (StgRec *)fx);
     }
@@ -297,7 +297,7 @@ void Shl05_update_landed_shot(StgRec *shot) {
             return;
         }
     }
-    fx = func_80031618();
+    fx = Pool_take_class80_object();
     if (fx != NULL) {
         Shl05_fill_impact_effect(shot, (StgRec *)fx);
     }
@@ -342,9 +342,9 @@ PS1_LAYOUT(StgCopy34, 0x34);
  * func_8004B414(rec); nothing more happens when contact_mask == 0. When contact_mask & 0x1000 is set: if
  * |f46| < 0x1001, settled = 1 and f44, f46, f48, f4C, f4E, f50 are cleared; else f46 = |f46 *
  * 0xA0| >> 8 and f44, f48 are halved (arithmetic shift). Then if Game_stage[0] == STAGE_LAKE_JYUN and
- * pos.y == -1: Pool_defer_child_effect_free(rec), func_8001A050(0x102, &pos), fx = func_80031618(), copy the
+ * pos.y == -1: Pool_defer_child_effect_free(rec), func_8001A050(0x102, &pos), fx = Pool_take_class80_object(), copy the
  * 0x34 bytes at +0x88 into fx + 0x14 when fx is non-NULL, then Stg_fill_position_effect_19(rec, fx) (even
- * when fx is NULL); otherwise func_8001A050(0x129, &pos), fx = func_80031618() and, when non-
+ * when fx is NULL); otherwise func_8001A050(0x129, &pos), fx = Pool_take_class80_object() and, when non-
  * NULL, kind = 1, f2 = 0x83, f3 = 0 and the same copy. When contact_mask & 0x1000 is clear:
  * func_8001A050(0x129, &pos) unless (Game_stage[0] == STAGE_LAKE_JYUN and pos.y == -1), then the same fx
  * fill as above. When contact_mask != 0, Contact_reflect_speed(rec + 0x44, mask) runs last. */
@@ -388,14 +388,14 @@ s32 Shl05_resolve_shot_contact(StgRec *rec) {
             if (Game_stage[0] == STAGE_LAKE_JYUN && rec->pos.y == -1) {
                 Pool_defer_child_effect_free((u8 *)rec);
                 func_8001A050(0x102, &rec->pos);
-                fx = (StgFx *)func_80031618();
+                fx = (StgFx *)Pool_take_class80_object();
                 if (fx != NULL) {
                     *(StgCopy34 *)((u8 *)fx + 0x14) = *(StgCopy34 *)((u8 *)rec + 0x88); /* PS1-layout */
                 }
                 Stg_fill_position_effect_19(rec, fx);
             } else {
                 func_8001A050(0x129, &rec->pos);
-                fx = (StgFx *)func_80031618();
+                fx = (StgFx *)Pool_take_class80_object();
                 if (fx != NULL) {
                     fx->kind = 1;
                     fx->f2 = 0x83;
@@ -407,7 +407,7 @@ s32 Shl05_resolve_shot_contact(StgRec *rec) {
             if (Game_stage[0] != STAGE_LAKE_JYUN || rec->pos.y != -1) {
                 func_8001A050(0x129, &rec->pos);
             }
-            fx = (StgFx *)func_80031618();
+            fx = (StgFx *)Pool_take_class80_object();
             if (fx != NULL) {
                 fx->kind = 1;
                 fx->f2 = 0x83;

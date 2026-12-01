@@ -1,6 +1,6 @@
-/* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets, pool addresses and strides derived by hand from the asm and from func_80036294. */
+/* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets, pool addresses and strides derived by hand from the asm and from Pool_record_of_id. */
 /* Equivalence test of the FUNCTIONAL `Stg_object_with_children_step` of the st1d overlay (src/ovl/st1d/text_8010A570.c; the C symbol of the PC build is st1d__Stg_object_with_children_step): keeps the objects a record names
- * in step with it. The asm (Stg_object_with_children_step.s of the matching build's split, 268 bytes), in order; R = a0, the record; "obj(i)" = func_80036294(i), the near-object entry an id names:
+ * in step with it. The asm (Stg_object_with_children_step.s of the matching build's split, 268 bytes), in order; R = a0, the record; "obj(i)" = Pool_record_of_id(i), the near-object entry an id names:
  *   - m = obj(lb R+0x0C); if (lh m+0x6E < 0) { sb R+0x08 = 2; return }  (nothing else is read or written, no call);
  *   - if (!(lbu m+0x0C & 1)) func_80032488(R) (the generic hook FTG_2488: once, with R);
  *   - if (lb R+0x0D > 0) { s = obj(that); if (lh s+0x6E >= 0) copy the 8 bytes R+0x188..0x18F to s+0x14..0x1B (lwl/lwr, then swl/swr) };
@@ -8,7 +8,7 @@
  *   - the asm also stores the 2nd and 3rd call results to 0x10(sp) and 0x14(sp): write-only frame slots, no effect.
  *
  * Fixtures: the record at O_REC, the 2 MiB image filled with a pattern, the halfword +0x6E of every object a case names (and the byte +0x0C of the first) written with values of its own,
- * the 16 source bytes of the record random. func_80036294 is the real one (the object address of each id is a literal table written by hand from the pools' bases and strides, not computed
+ * the 16 source bytes of the record random. Pool_record_of_id is the real one (the object address of each id is a literal table written by hand from the pools' bases and strides, not computed
  * by the code under test); func_80032488 is recorded by the generic hook. The expectation is `model()`, the asm above on an image of ps1ram; the whole 2 MiB must equal it, and the calls must
  * be the model's. Cases: literal rows read straight from the list above; a random sweep over the ids (every pool, the ids 0x80..0xFF as negative bytes, 0), the halfword +0x6E (also 0x8000,
  * 0xFFFF, 0x7FFF, 0) and the byte +0x0C. Model-only controls (each must differ from the asm model on at least three cases) are listed at `model()`. */

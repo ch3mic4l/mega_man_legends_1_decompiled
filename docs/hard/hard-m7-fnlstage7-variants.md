@@ -2237,12 +2237,12 @@ Parent: BASE. Stg_jump_toward_player_step 35/196, 836/836 B.
 @@ -1750,11 +1751,11 @@
          rec->state = 2;
      case 2:
--        mypos = (StgFx *)func_80031618();
+-        mypos = (StgFx *)Pool_take_class80_object();
 -        if (mypos != NULL) {
 -            mypos->kind = 7;
 -            mypos->f2 = 0x80;
 -            mypos->f3 = 0;
-+        effect = (StgFx *)func_80031618();
++        effect = (StgFx *)Pool_take_class80_object();
 +        if (effect != NULL) {
 +            effect->kind = 7;
 +            effect->f2 = 0x80;
@@ -2582,7 +2582,7 @@ Parent: BASE. Stg_aim_state_start 18/553, 364/372 B.
 +            fx->f06 = flags | 0x20;
 +        }
      }
-     fx = (StgFx *)func_80031618();
+     fx = (StgFx *)Pool_take_class80_object();
 ~~~
 
 ## st0b/text_8010A110 / Stg_aim_state_start / second-allocation-inputs
@@ -2593,7 +2593,7 @@ Parent: BASE. Stg_aim_state_start 22/548, 364/372 B.
 --- src/ovl/st0b/text_8010A110.c
 +++ src/ovl/st0b/text_8010A110.c
 @@ -4163,9 +4163,11 @@
-     fx = (StgFx *)func_80031618();
+     fx = (StgFx *)Pool_take_class80_object();
      if (fx != NULL) {
 +        u8 flags;
          fx->f2 = 0x15;
@@ -2628,7 +2628,7 @@ Parent: second-allocation-inputs. Stg_aim_state_start 18/553, 364/372 B.
 +            fx->f06 = flags | 0x20;
 +        }
      }
-     fx = (StgFx *)func_80031618();
+     fx = (StgFx *)Pool_take_class80_object();
 ~~~
 
 ## st0d/text / Stg_aim_state_start / first-allocation-inputs
@@ -2652,7 +2652,7 @@ Parent: BASE. Stg_aim_state_start 18/553, 364/372 B.
 +            fx->f06 = flags | 0x20;
 +        }
      }
-     fx = (StgFx *)func_80031618();
+     fx = (StgFx *)Pool_take_class80_object();
 ~~~
 
 ## st0d/text / Stg_aim_state_start / second-allocation-inputs
@@ -2663,7 +2663,7 @@ Parent: BASE. Stg_aim_state_start 22/548, 364/372 B.
 --- src/ovl/st0d/text.c
 +++ src/ovl/st0d/text.c
 @@ -2422,9 +2422,11 @@
-     fx = (StgFx *)func_80031618();
+     fx = (StgFx *)Pool_take_class80_object();
      if (fx != NULL) {
 +        u8 flags;
          fx->f2 = 0x15;
@@ -2698,7 +2698,7 @@ Parent: second-allocation-inputs. Stg_aim_state_start 18/553, 364/372 B.
 +            fx->f06 = flags | 0x20;
 +        }
      }
-     fx = (StgFx *)func_80031618();
+     fx = (StgFx *)Pool_take_class80_object();
 ~~~
 
 ## st0b/text_80101270 / St0b_step_turret_sweep_fire / cooldown-on-success
@@ -2709,7 +2709,7 @@ Parent: BASE. St0b_step_turret_sweep_fire 31/1849, 744/748 B.
 --- src/ovl/st0b/text_80101270.c
 +++ src/ovl/st0b/text_80101270.c
 @@ -2756,4 +2756,5 @@
-                     shot = (StgMove *)func_80031518();
+                     shot = (StgMove *)Pool_take_class60_actor();
                      if (shot != NULL) {
 +                        entry->cooldown = 0x14;
                          ((StgRec *)shot)->f00 = 3;
@@ -2736,7 +2736,7 @@ Parent: BASE. St0b_step_turret_sweep_fire 29/1225, 752/748 B.
 +                aim = (s16)rec->f56 + entry->angle;
 +                aim = func_80031BEC(PS1_P(SVECTOR, PS1_A(rec->f180) + (8 - blk->index) * 8) /* PS1-layout */, (SVECTOR *)&pl->pos, (aim + 0x800) & 0xFFF, 0x800);
                  if (entry->cooldown == 0 && (u16)((u32)aim + 0x9F) < 0x7F) {
-                     shot = (StgMove *)func_80031518();
+                     shot = (StgMove *)Pool_take_class60_actor();
 ~~~
 
 ## st0b/text_80101270 / St0b_step_turret_sweep_fire / cooldown-and-signed-heading
@@ -2747,7 +2747,7 @@ Parent: signed-heading. St0b_step_turret_sweep_fire 37/2264, 744/748 B.
 --- src/ovl/st0b/text_80101270.c
 +++ src/ovl/st0b/text_80101270.c
 @@ -2757,4 +2757,5 @@
-                     shot = (StgMove *)func_80031518();
+                     shot = (StgMove *)Pool_take_class60_actor();
                      if (shot != NULL) {
 +                        entry->cooldown = 0x14;
                          ((StgRec *)shot)->f00 = 3;
@@ -3374,9 +3374,9 @@ Parent: BASE. Stg_watch_update 108/3091, 1220/1216 B.
 -                            switch (Pool_class_of_id(code[0])) {
 +                            switch (Pool_class_of_id(slot[1])) {
                              case 0x20:
--                                object = (ObjHdr *)func_80036294(code[0]);
+-                                object = (ObjHdr *)Pool_record_of_id(code[0]);
 -                                if (STG_EDGE(D_800987E8, D_8011E9D4, code[0]) != 0) {
-+                                object = (ObjHdr *)func_80036294(slot[1]);
++                                object = (ObjHdr *)Pool_record_of_id(slot[1]);
 +                                if (STG_EDGE(D_800987E8, D_8011E9D4, slot[1]) != 0) {
                                      goto notify;
                                  }
@@ -3386,9 +3386,9 @@ Parent: BASE. Stg_watch_update 108/3091, 1220/1216 B.
 +
                                  break;
                              case 0x40:
--                                object = (ObjHdr *)func_80036294(code[0]);
+-                                object = (ObjHdr *)Pool_record_of_id(code[0]);
 -                                if (STG_EDGE(D_80098B20[0], D_8011E9D0, code[0]) != 0) {
-+                                object = (ObjHdr *)func_80036294(slot[1]);
++                                object = (ObjHdr *)Pool_record_of_id(slot[1]);
 +                                if (STG_EDGE(D_80098B20[0], D_8011E9D0, slot[1]) != 0) {
                                      goto notify;
                                  }
@@ -3398,9 +3398,9 @@ Parent: BASE. Stg_watch_update 108/3091, 1220/1216 B.
 +
                                  break;
                              case 0x60:
--                                object = (ObjHdr *)func_80036294(code[0]);
+-                                object = (ObjHdr *)Pool_record_of_id(code[0]);
 -                                if (STG_EDGE(D_800987CC, D_8011E9D8, code[0]) != 0) {
-+                                object = (ObjHdr *)func_80036294(slot[1]);
++                                object = (ObjHdr *)Pool_record_of_id(slot[1]);
 +                                if (STG_EDGE(D_800987CC, D_8011E9D8, slot[1]) != 0) {
                                      goto notify;
                                  }
@@ -3410,9 +3410,9 @@ Parent: BASE. Stg_watch_update 108/3091, 1220/1216 B.
 +
                                  break;
                              case 0xE0:
--                                object = (ObjHdr *)func_80036294(code[0]);
+-                                object = (ObjHdr *)Pool_record_of_id(code[0]);
 -                                if (STG_EDGE(D_800989CC, D_8011E9DC, code[0]) != 0) {
-+                                object = (ObjHdr *)func_80036294(slot[1]);
++                                object = (ObjHdr *)Pool_record_of_id(slot[1]);
 +                                if (STG_EDGE(D_800989CC, D_8011E9DC, slot[1]) != 0) {
                                  notify:
 -                                    code += 2;
@@ -3552,9 +3552,9 @@ Parent: BASE. Stg_watch_update 89/2435, 1220/1216 B.
 -                            switch (Pool_class_of_id(code[0])) {
 +                            switch (Pool_class_of_id(slot[1])) {
                              case 0x20:
--                                object = (ObjHdr *)func_80036294(code[0]);
+-                                object = (ObjHdr *)Pool_record_of_id(code[0]);
 -                                if (STG_EDGE(D_800987E8, D_80110CCC, code[0]) != 0) {
-+                                object = (ObjHdr *)func_80036294(slot[1]);
++                                object = (ObjHdr *)Pool_record_of_id(slot[1]);
 +                                if (STG_EDGE(D_800987E8, D_80110CCC, slot[1]) != 0) {
                                      goto notify;
                                  }
@@ -3564,9 +3564,9 @@ Parent: BASE. Stg_watch_update 89/2435, 1220/1216 B.
 +
                                  break;
                              case 0x40:
--                                object = (ObjHdr *)func_80036294(code[0]);
+-                                object = (ObjHdr *)Pool_record_of_id(code[0]);
 -                                if (STG_EDGE(D_80098B20[0], D_80110CC8, code[0]) != 0) {
-+                                object = (ObjHdr *)func_80036294(slot[1]);
++                                object = (ObjHdr *)Pool_record_of_id(slot[1]);
 +                                if (STG_EDGE(D_80098B20[0], D_80110CC8, slot[1]) != 0) {
                                      goto notify;
                                  }
@@ -3576,9 +3576,9 @@ Parent: BASE. Stg_watch_update 89/2435, 1220/1216 B.
 +
                                  break;
                              case 0x60:
--                                object = (ObjHdr *)func_80036294(code[0]);
+-                                object = (ObjHdr *)Pool_record_of_id(code[0]);
 -                                if (STG_EDGE(D_800987CC, D_80110CD0, code[0]) != 0) {
-+                                object = (ObjHdr *)func_80036294(slot[1]);
++                                object = (ObjHdr *)Pool_record_of_id(slot[1]);
 +                                if (STG_EDGE(D_800987CC, D_80110CD0, slot[1]) != 0) {
                                      goto notify;
                                  }
@@ -3588,9 +3588,9 @@ Parent: BASE. Stg_watch_update 89/2435, 1220/1216 B.
 +
                                  break;
                              case 0xE0:
--                                object = (ObjHdr *)func_80036294(code[0]);
+-                                object = (ObjHdr *)Pool_record_of_id(code[0]);
 -                                if (STG_EDGE(D_800989CC, D_80110CD4, code[0]) != 0) {
-+                                object = (ObjHdr *)func_80036294(slot[1]);
++                                object = (ObjHdr *)Pool_record_of_id(slot[1]);
 +                                if (STG_EDGE(D_800989CC, D_80110CD4, slot[1]) != 0) {
                                  notify:
 -                                    code += 2;
@@ -3730,9 +3730,9 @@ Parent: BASE. Stg_watch_update 108/3091, 1220/1216 B.
 -                            switch (Pool_class_of_id(code[0])) {
 +                            switch (Pool_class_of_id(slot[1])) {
                              case 0x20:
--                                object = (ObjHdr *)func_80036294(code[0]);
+-                                object = (ObjHdr *)Pool_record_of_id(code[0]);
 -                                if (STG_EDGE(D_800987E8, D_80118C90, code[0]) != 0) {
-+                                object = (ObjHdr *)func_80036294(slot[1]);
++                                object = (ObjHdr *)Pool_record_of_id(slot[1]);
 +                                if (STG_EDGE(D_800987E8, D_80118C90, slot[1]) != 0) {
                                      goto notify;
                                  }
@@ -3742,9 +3742,9 @@ Parent: BASE. Stg_watch_update 108/3091, 1220/1216 B.
 +
                                  break;
                              case 0x40:
--                                object = (ObjHdr *)func_80036294(code[0]);
+-                                object = (ObjHdr *)Pool_record_of_id(code[0]);
 -                                if (STG_EDGE(D_80098B20[0], D_80118C8C, code[0]) != 0) {
-+                                object = (ObjHdr *)func_80036294(slot[1]);
++                                object = (ObjHdr *)Pool_record_of_id(slot[1]);
 +                                if (STG_EDGE(D_80098B20[0], D_80118C8C, slot[1]) != 0) {
                                      goto notify;
                                  }
@@ -3754,9 +3754,9 @@ Parent: BASE. Stg_watch_update 108/3091, 1220/1216 B.
 +
                                  break;
                              case 0x60:
--                                object = (ObjHdr *)func_80036294(code[0]);
+-                                object = (ObjHdr *)Pool_record_of_id(code[0]);
 -                                if (STG_EDGE(D_800987CC, D_80118C94, code[0]) != 0) {
-+                                object = (ObjHdr *)func_80036294(slot[1]);
++                                object = (ObjHdr *)Pool_record_of_id(slot[1]);
 +                                if (STG_EDGE(D_800987CC, D_80118C94, slot[1]) != 0) {
                                      goto notify;
                                  }
@@ -3766,9 +3766,9 @@ Parent: BASE. Stg_watch_update 108/3091, 1220/1216 B.
 +
                                  break;
                              case 0xE0:
--                                object = (ObjHdr *)func_80036294(code[0]);
+-                                object = (ObjHdr *)Pool_record_of_id(code[0]);
 -                                if (STG_EDGE(D_800989CC, D_80118C98, code[0]) != 0) {
-+                                object = (ObjHdr *)func_80036294(slot[1]);
++                                object = (ObjHdr *)Pool_record_of_id(slot[1]);
 +                                if (STG_EDGE(D_800989CC, D_80118C98, slot[1]) != 0) {
                                  notify:
 -                                    code += 2;
@@ -3911,7 +3911,7 @@ Parent: BASE. Stg_fx_spawn_radial_burst 94/2001, 508/520 B.
 +    }
 +    step = 0x1000 / count;
      for (i = 0; i < count; i++) {
-         fx = (StgFx *)func_80031618();
+         fx = (StgFx *)Pool_take_class80_object();
 @@ -5815,22 +5813,20 @@
              if (kind != 0) {
                  StgSparkRowB *b = &D_8011BE0C[idx];
@@ -5235,7 +5235,7 @@ Parent: BASE. Stg_camera_scene_step 172/8231, 940/1064 B.
              if (address != 0x7fffffff) {
                  St0dCamEnt *entry = PS1_P(St0dCamEnt, address);
 @@ -2054,5 +2047,5 @@
-             func_80031824((u8 *)rec);
+             Pool_defer_class20_free((u8 *)rec);
          } else {
 -            St0d_scene_set_latch(args, 1);
 +            scene->latch = 1;
@@ -8923,8 +8923,8 @@ Parent: BASE. Stg_init_actor_with_children 20/1260, 960/968 B.
 @@ -836,5 +836,5 @@
                  while (slot == 0) {
                      slot = slot - 1;
--                    func_80031988(PS1_P(u8, *(u32 *)(group + 0x50 + slot * 4))); /* PS1-layout */
-+                    func_80031988(PS1_P(u8, *(u32 *)(group + 0x4C))); /* PS1-layout */
+-                    Pool_defer_class80_free(PS1_P(u8, *(u32 *)(group + 0x50 + slot * 4))); /* PS1-layout */
++                    Pool_defer_class80_free(PS1_P(u8, *(u32 *)(group + 0x4C))); /* PS1-layout */
                  }
                  return;
 ~~~
@@ -8949,7 +8949,7 @@ Parent: explicit-first-failure-effect. Stg_init_actor_with_children 92/863, 980/
      if (!(actor->f0F & 0x40)) {
          slot = 0;
          do {
-             child = func_80031618();
+             child = Pool_take_class80_object();
 -            *(u32 *)(group + 0x50 + slot * 4) = PS1_A(child); /* PS1-layout */
 +            slots->address[slot + 1] = PS1_A(child); /* PS1-layout */
              if (child != NULL) {
@@ -8961,11 +8961,11 @@ Parent: explicit-first-failure-effect. Stg_init_actor_with_children 92/863, 980/
 +                PS1_P(u8, slots->address[slot + 1])[3] = 1; /* PS1-layout */
 +                PS1_P(u8, slots->address[slot + 1])[0xC] = ((u8 *)actor)[3] >> 4; /* PS1-layout */
              } else {
-                 func_80031824((u8 *)actor);
+                 Pool_defer_class20_free((u8 *)actor);
                  while (slot == 0) {
                      slot = slot - 1;
--                    func_80031988(PS1_P(u8, *(u32 *)(group + 0x4C))); /* PS1-layout */
-+                    func_80031988(PS1_P(u8, slots->address[slot + 1])); /* PS1-layout */
+-                    Pool_defer_class80_free(PS1_P(u8, *(u32 *)(group + 0x4C))); /* PS1-layout */
++                    Pool_defer_class80_free(PS1_P(u8, slots->address[slot + 1])); /* PS1-layout */
                  }
                  return;
 @@ -842,32 +844,32 @@
@@ -9011,11 +9011,11 @@ Parent: explicit-first-failure-effect. Stg_init_actor_with_children 92/863, 980/
 +            *(u16 *)(PS1_P(u8, slots->address[0] /* PS1-layout */) + 0x58) = *(u16 *)(PS1_P(u8, slots->address[0] /* PS1-layout */) + 0x60) = 0;
 +            PS1_P(u8, slots->address[0])[0xD] = ((u8 *)actor)[1]; /* PS1-layout */
          } else {
-             func_80031824((u8 *)actor);
+             Pool_defer_class20_free((u8 *)actor);
              slot = 0;
              do {
--                func_80031988(PS1_P(u8, *(u32 *)(group + 0x50 + slot * 4))); /* PS1-layout */
-+                func_80031988(PS1_P(u8, slots->address[slot + 1])); /* PS1-layout */
+-                Pool_defer_class80_free(PS1_P(u8, *(u32 *)(group + 0x50 + slot * 4))); /* PS1-layout */
++                Pool_defer_class80_free(PS1_P(u8, slots->address[slot + 1])); /* PS1-layout */
                  slot = slot + 1;
              } while (slot < 4);
 ~~~
@@ -9030,8 +9030,8 @@ Parent: five-address-group. Stg_init_actor_with_children 88/2003, 972/968 B.
 @@ -838,5 +838,5 @@
                  while (slot == 0) {
                      slot = slot - 1;
--                    func_80031988(PS1_P(u8, slots->address[slot + 1])); /* PS1-layout */
-+                    func_80031988(PS1_P(u8, slots->address[0])); /* PS1-layout */
+-                    Pool_defer_class80_free(PS1_P(u8, slots->address[slot + 1])); /* PS1-layout */
++                    Pool_defer_class80_free(PS1_P(u8, slots->address[0])); /* PS1-layout */
                  }
                  return;
 ~~~
@@ -9088,14 +9088,14 @@ Parent: five-address-first-failure. Stg_init_actor_with_children 0/0, 968/968 B.
 +    if (!(rec->f0F & 0x40)) {
 +        i = 0;
          do {
--            child = func_80031618();
+-            child = Pool_take_class80_object();
 -            slots->address[slot + 1] = PS1_A(child); /* PS1-layout */
 -            if (child != NULL) {
 -                *child = 9;
 -                PS1_P(u8, slots->address[slot + 1])[2] = 0xF; /* PS1-layout */
 -                PS1_P(u8, slots->address[slot + 1])[3] = 1; /* PS1-layout */
 -                PS1_P(u8, slots->address[slot + 1])[0xC] = ((u8 *)actor)[3] >> 4; /* PS1-layout */
-+            o = func_80031618();
++            o = Pool_take_class80_object();
 +            (&g->slots[1])[i] = PS1_A(o); /* PS1-layout */
 +            if (o != NULL) {
 +                *o = 9;
@@ -9103,14 +9103,14 @@ Parent: five-address-first-failure. Stg_init_actor_with_children 0/0, 968/968 B.
 +                PS1_P(u8, (&g->slots[1])[i])[3] = 1; /* PS1-layout */
 +                PS1_P(u8, (&g->slots[1])[i])[0xC] = rec->f03 >> 4; /* PS1-layout */
              } else {
--                func_80031824((u8 *)actor);
+-                Pool_defer_class20_free((u8 *)actor);
 -                while (slot == 0) {
 -                    slot = slot - 1;
--                    func_80031988(PS1_P(u8, slots->address[0])); /* PS1-layout */
-+                func_80031824((u8 *)rec);
+-                    Pool_defer_class80_free(PS1_P(u8, slots->address[0])); /* PS1-layout */
++                Pool_defer_class20_free((u8 *)rec);
 +                while (i == 0) {
 +                    i = i - 1;
-+                    func_80031988(PS1_P(u8, (&g->slots[1])[i])); /* PS1-layout */
++                    Pool_defer_class80_free(PS1_P(u8, (&g->slots[1])[i])); /* PS1-layout */
                  }
                  return;
              }
@@ -9164,15 +9164,15 @@ Parent: five-address-first-failure. Stg_init_actor_with_children 0/0, 968/968 B.
 +            PS1_P(StgMove, g->slots[0])->rot.z = PS1_P(StgMove, g->slots[0])->rot2.z = 0;
 +            PS1_P(u8, g->slots[0])[0xD] = rec->f01; /* PS1-layout */
          } else {
--            func_80031824((u8 *)actor);
+-            Pool_defer_class20_free((u8 *)actor);
 -            slot = 0;
-+            func_80031824((u8 *)rec);
++            Pool_defer_class20_free((u8 *)rec);
 +            i = 0;
              do {
--                func_80031988(PS1_P(u8, slots->address[slot + 1])); /* PS1-layout */
+-                Pool_defer_class80_free(PS1_P(u8, slots->address[slot + 1])); /* PS1-layout */
 -                slot = slot + 1;
 -            } while (slot < 4);
-+                func_80031988(PS1_P(u8, (&g->slots[1])[i])); /* PS1-layout */
++                Pool_defer_class80_free(PS1_P(u8, (&g->slots[1])[i])); /* PS1-layout */
 +                i = i + 1;
 +            } while (i < 4);
              return;
@@ -9277,7 +9277,7 @@ Parent: sibling-child-registered. Stg_init_actor_with_children 3/30, 968/968 B.
 +++ src/ovl/st09/text_801059D4.c
 @@ -841,15 +841,15 @@
          do {
-             o = func_80031618();
+             o = Pool_take_class80_object();
 -            (&g->slots[1])[i] = PS1_A(o); /* PS1-layout */
 +            g->slots[i + 1] = PS1_A(o); /* PS1-layout */
              if (o != NULL) {
@@ -9289,18 +9289,18 @@ Parent: sibling-child-registered. Stg_init_actor_with_children 3/30, 968/968 B.
 +                PS1_P(u8, g->slots[i + 1])[3] = 1; /* PS1-layout */
 +                PS1_P(u8, g->slots[i + 1])[0xC] = rec->f03 >> 4; /* PS1-layout */
              } else {
-                 func_80031824((u8 *)rec);
+                 Pool_defer_class20_free((u8 *)rec);
                  while (i == 0) {
                      i = i - 1;
--                    func_80031988(PS1_P(u8, (&g->slots[1])[i])); /* PS1-layout */
-+                    func_80031988(PS1_P(u8, g->slots[i + 1])); /* PS1-layout */
+-                    Pool_defer_class80_free(PS1_P(u8, (&g->slots[1])[i])); /* PS1-layout */
++                    Pool_defer_class80_free(PS1_P(u8, g->slots[i + 1])); /* PS1-layout */
                  }
                  return;
 @@ -883,5 +883,5 @@
              i = 0;
              do {
--                func_80031988(PS1_P(u8, (&g->slots[1])[i])); /* PS1-layout */
-+                func_80031988(PS1_P(u8, g->slots[i + 1])); /* PS1-layout */
+-                Pool_defer_class80_free(PS1_P(u8, (&g->slots[1])[i])); /* PS1-layout */
++                Pool_defer_class80_free(PS1_P(u8, g->slots[i + 1])); /* PS1-layout */
                  i = i + 1;
              } while (i < 4);
 ~~~
@@ -9333,7 +9333,7 @@ Parent: live-condition-first. Stg_camera_scene_step 61/2781, 1052/1064 B.
 -                D_800C356A = angle;
 +                request->ang = angle;
              }
-             func_80031824((u8 *)rec);
+             Pool_defer_class20_free((u8 *)rec);
 ~~~
 
 ## st0d/text_80104C9C / Stg_camera_scene_step / request-control
@@ -9391,7 +9391,7 @@ Parent: request-control. Stg_camera_scene_step 43/711, 1068/1064 B.
 -                D_800C356A = angle;
 +                request->ang = angle;
              }
-             func_80031824((u8 *)rec);
+             Pool_defer_class20_free((u8 *)rec);
 ~~~
 
 ## st0d/text_80104C9C / Stg_camera_scene_step / typed-actor-argument
@@ -9908,7 +9908,7 @@ Parent: destination-position. Stg_launch_from_third_point 7/35, 260/260 B.
 -}
 +
  void Stg_launch_from_third_point(StgRec *rec) {
-     StgFx *fx = (StgFx *)func_80031618();
+     StgFx *fx = (StgFx *)Pool_take_class80_object();
 @@ -1440,8 +1438,9 @@
          fx->f2 = 0x80;
          fx->f3 = 0x40;
@@ -9948,7 +9948,7 @@ Parent: launch-motion-record. Stg_launch_from_third_point 17/375, 272/260 B.
 -void Stg_launch_from_third_point(StgRec *rec) {
 +void Stg_launch_from_third_point(u8 *actor) {
 +    StgRec *rec = (StgRec *)actor;
-     StgFx *fx = (StgFx *)func_80031618();
+     StgFx *fx = (StgFx *)Pool_take_class80_object();
 
 @@ -1442,5 +1443,4 @@
      }
@@ -9986,7 +9986,7 @@ Parent: launch-motion-record. Stg_launch_from_third_point 17/375, 272/260 B.
 -void Stg_launch_from_third_point(StgRec *rec) {
 +void Stg_launch_from_third_point(u8 *actor) {
 +    StgRec *rec = (StgRec *)actor;
-     StgFx *fx = (StgFx *)func_80031618();
+     StgFx *fx = (StgFx *)Pool_take_class80_object();
 
 @@ -1453,5 +1454,5 @@
          motion->fix.y = (u32)(s32)rec->f180[2].vy << 16;
@@ -10012,7 +10012,7 @@ Parent: destination-position. Stg_launch_from_third_point 7/35, 260/260 B.
 -}
 +
  void Stg_launch_from_third_point(StgRec *rec) {
-     StgFx *fx = (StgFx *)func_80031618();
+     StgFx *fx = (StgFx *)Pool_take_class80_object();
 @@ -1595,8 +1593,9 @@
          fx->f2 = 0x80;
          fx->f3 = 0x40;
@@ -10052,7 +10052,7 @@ Parent: launch-motion-record. Stg_launch_from_third_point 17/375, 272/260 B.
 -void Stg_launch_from_third_point(StgRec *rec) {
 +void Stg_launch_from_third_point(u8 *actor) {
 +    StgRec *rec = (StgRec *)actor;
-     StgFx *fx = (StgFx *)func_80031618();
+     StgFx *fx = (StgFx *)Pool_take_class80_object();
 
 @@ -1597,5 +1598,4 @@
      }
@@ -10090,7 +10090,7 @@ Parent: launch-motion-record. Stg_launch_from_third_point 17/375, 272/260 B.
 -void Stg_launch_from_third_point(StgRec *rec) {
 +void Stg_launch_from_third_point(u8 *actor) {
 +    StgRec *rec = (StgRec *)actor;
-     StgFx *fx = (StgFx *)func_80031618();
+     StgFx *fx = (StgFx *)Pool_take_class80_object();
 
 @@ -1608,5 +1609,5 @@
          motion->fix.y = (u32)(s32)rec->f180[2].vy << 16;
@@ -10116,7 +10116,7 @@ Parent: destination-position. Stg_launch_from_third_point 6/30, 260/260 B.
 -}
 +
  void Stg_launch_from_third_point(StgRec *rec) {
-     StgFx *fx = (StgFx *)func_80031618();
+     StgFx *fx = (StgFx *)Pool_take_class80_object();
 @@ -1555,8 +1553,9 @@
          fx->f2 = 0x80;
          fx->f3 = 0x40;
@@ -10156,7 +10156,7 @@ Parent: launch-motion-record. Stg_launch_from_third_point 16/370, 272/260 B.
 -void Stg_launch_from_third_point(StgRec *rec) {
 +void Stg_launch_from_third_point(u8 *actor) {
 +    StgRec *rec = (StgRec *)actor;
-     StgFx *fx = (StgFx *)func_80031618();
+     StgFx *fx = (StgFx *)Pool_take_class80_object();
 
 @@ -1557,5 +1558,4 @@
      }
@@ -10194,7 +10194,7 @@ Parent: launch-motion-record. Stg_launch_from_third_point 16/370, 272/260 B.
 -void Stg_launch_from_third_point(StgRec *rec) {
 +void Stg_launch_from_third_point(u8 *actor) {
 +    StgRec *rec = (StgRec *)actor;
-     StgFx *fx = (StgFx *)func_80031618();
+     StgFx *fx = (StgFx *)Pool_take_class80_object();
 
 @@ -1568,5 +1569,5 @@
          motion->fix.y = (u32)(s32)rec->f180[2].vy << 16;
@@ -10314,7 +10314,7 @@ Parent: launch-motion-record. Stg_launch_from_third_point 6/30, 260/260 B.
 +} LaunchPointActor;
 +PS1_LAYOUT(LaunchPointActor, 0x1D8);
 +void Stg_launch_from_third_point(LaunchPointActor *rec) {
-     StgFx *fx = (StgFx *)func_80031618();
+     StgFx *fx = (StgFx *)Pool_take_class80_object();
 
 @@ -1438,9 +1449,9 @@
          fx->f2 = 0x80;
@@ -10373,7 +10373,7 @@ Parent: launch-points-head-address. Stg_launch_from_third_point 16/370, 272/260 
 -void Stg_launch_from_third_point(LaunchPointActor *rec) {
 +void Stg_launch_from_third_point(StgRec *actor) {
 +    LaunchPointActor *rec = (LaunchPointActor *)actor;
-     StgFx *fx = (StgFx *)func_80031618();
+     StgFx *fx = (StgFx *)Pool_take_class80_object();
 
 ~~~
 
@@ -10400,7 +10400,7 @@ Parent: launch-motion-record. Stg_launch_from_third_point 6/30, 260/260 B.
 +} LaunchPointActor;
 +PS1_LAYOUT(LaunchPointActor, 0x1D8);
 +void Stg_launch_from_third_point(LaunchPointActor *rec) {
-     StgFx *fx = (StgFx *)func_80031618();
+     StgFx *fx = (StgFx *)Pool_take_class80_object();
 
 @@ -1593,9 +1604,9 @@
          fx->f2 = 0x80;
@@ -10459,7 +10459,7 @@ Parent: launch-points-head-address. Stg_launch_from_third_point 16/370, 272/260 
 -void Stg_launch_from_third_point(LaunchPointActor *rec) {
 +void Stg_launch_from_third_point(StgRec *actor) {
 +    LaunchPointActor *rec = (LaunchPointActor *)actor;
-     StgFx *fx = (StgFx *)func_80031618();
+     StgFx *fx = (StgFx *)Pool_take_class80_object();
 
 ~~~
 
@@ -10486,7 +10486,7 @@ Parent: launch-motion-record. Stg_launch_from_third_point 6/30, 260/260 B.
 +} LaunchPointActor;
 +PS1_LAYOUT(LaunchPointActor, 0x1D8);
 +void Stg_launch_from_third_point(LaunchPointActor *rec) {
-     StgFx *fx = (StgFx *)func_80031618();
+     StgFx *fx = (StgFx *)Pool_take_class80_object();
 
 @@ -1553,9 +1564,9 @@
          fx->f2 = 0x80;
@@ -10545,7 +10545,7 @@ Parent: launch-points-head-address. Stg_launch_from_third_point 16/370, 272/260 
 -void Stg_launch_from_third_point(LaunchPointActor *rec) {
 +void Stg_launch_from_third_point(StgRec *actor) {
 +    LaunchPointActor *rec = (LaunchPointActor *)actor;
-     StgFx *fx = (StgFx *)func_80031618();
+     StgFx *fx = (StgFx *)Pool_take_class80_object();
 
 ~~~
 
@@ -12232,7 +12232,7 @@ Parent: launch-points-owner. Stg_launch_from_third_point 6/30, 260/260 B.
 +    rec->fix.z = (u32)(s32)rec->points[2].vz << 16;
 +}
  void Stg_launch_from_third_point(LaunchPointActor *rec) {
-     StgFx *fx = (StgFx *)func_80031618();
+     StgFx *fx = (StgFx *)Pool_take_class80_object();
 @@ -1461,7 +1466,5 @@
          PS1_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
          PS1_COPY_BYTES8_VIEW(rec->pos, rec->points[2]);
@@ -12288,7 +12288,7 @@ Parent: launch-points-owner. Stg_launch_from_third_point 6/30, 260/260 B.
 +    fix->z = (u32)(s32)point->vz << 16;
 +}
  void Stg_launch_from_third_point(LaunchPointActor *rec) {
-     StgFx *fx = (StgFx *)func_80031618();
+     StgFx *fx = (StgFx *)Pool_take_class80_object();
 @@ -1461,7 +1466,5 @@
          PS1_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
          PS1_COPY_BYTES8_VIEW(rec->pos, rec->points[2]);
@@ -12316,7 +12316,7 @@ Parent: launch-points-owner. Stg_launch_from_third_point 6/30, 260/260 B.
 +    rec->fix.z = (u32)(s32)rec->points[2].vz << 16;
 +}
  void Stg_launch_from_third_point(LaunchPointActor *rec) {
-     StgFx *fx = (StgFx *)func_80031618();
+     StgFx *fx = (StgFx *)Pool_take_class80_object();
 @@ -1616,7 +1621,5 @@
          PS1_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
          PS1_COPY_BYTES8_VIEW(rec->pos, rec->points[2]);
@@ -12372,7 +12372,7 @@ Parent: launch-points-owner. Stg_launch_from_third_point 6/30, 260/260 B.
 +    fix->z = (u32)(s32)point->vz << 16;
 +}
  void Stg_launch_from_third_point(LaunchPointActor *rec) {
-     StgFx *fx = (StgFx *)func_80031618();
+     StgFx *fx = (StgFx *)Pool_take_class80_object();
 @@ -1616,7 +1621,5 @@
          PS1_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
          PS1_COPY_BYTES8_VIEW(rec->pos, rec->points[2]);
@@ -12400,7 +12400,7 @@ Parent: launch-points-owner. Stg_launch_from_third_point 6/30, 260/260 B.
 +    rec->fix.z = (u32)(s32)rec->points[2].vz << 16;
 +}
  void Stg_launch_from_third_point(LaunchPointActor *rec) {
-     StgFx *fx = (StgFx *)func_80031618();
+     StgFx *fx = (StgFx *)Pool_take_class80_object();
 @@ -1576,7 +1581,5 @@
          *(u32 *)((u8 *)rec + 0x0C) = 0; /* PS1-layout */
          PS1_COPY_BYTES8_VIEW(rec->pos, rec->points[2]);
@@ -12456,7 +12456,7 @@ Parent: launch-points-owner. Stg_launch_from_third_point 6/30, 260/260 B.
 +    fix->z = (u32)(s32)point->vz << 16;
 +}
  void Stg_launch_from_third_point(LaunchPointActor *rec) {
-     StgFx *fx = (StgFx *)func_80031618();
+     StgFx *fx = (StgFx *)Pool_take_class80_object();
 @@ -1576,7 +1581,5 @@
          *(u32 *)((u8 *)rec + 0x0C) = 0; /* PS1-layout */
          PS1_COPY_BYTES8_VIEW(rec->pos, rec->points[2]);
@@ -12609,10 +12609,10 @@ Parent: rowtab-two-position-words. Stg_aim_state_start 6/320, 376/372 B.
      rec->fC4 = 0;
 -    *(u32 *)((u8 *)rec + 0xC8) = 0; /* PS1-layout */
 +    STG_SET_HALF_BYTE_BYTE_WORD(rec->fC8, rec->fCA, rec->fCB, 0); /* PS1-layout */
-     fx = (StgFx *)func_80031618();
+     fx = (StgFx *)Pool_take_class80_object();
      if (fx != NULL) {
 @@ -4168,11 +4168,9 @@
-     fx = (StgFx *)func_80031618();
+     fx = (StgFx *)Pool_take_class80_object();
      if (fx != NULL) {
 -        u8 flags;
          fx->f2 = 0x15;
@@ -12634,7 +12634,7 @@ Parent: second-effect-enable-first. Stg_aim_state_start 5/75, 372/372 B.
 --- src/ovl/st0b/text_8010A110.c
 +++ src/ovl/st0b/text_8010A110.c
 @@ -4168,9 +4168,10 @@
-     fx = (StgFx *)func_80031618();
+     fx = (StgFx *)Pool_take_class80_object();
      if (fx != NULL) {
 +        u32 flags = fx->f06 | 0x20;
          fx->f2 = 0x15;
@@ -12655,7 +12655,7 @@ Parent: second-effect-enable-first. Stg_aim_state_start 6/320, 376/372 B.
 --- src/ovl/st0b/text_8010A110.c
 +++ src/ovl/st0b/text_8010A110.c
 @@ -4168,8 +4168,9 @@
-     fx = (StgFx *)func_80031618();
+     fx = (StgFx *)Pool_take_class80_object();
      if (fx != NULL) {
 +        u32 flags = fx->f06;
          fx->f2 = 0x15;
@@ -12730,10 +12730,10 @@ Parent: rowtab-two-position-words. Stg_aim_state_start 6/320, 376/372 B.
      rec->fC4 = 0;
 -    *(u32 *)((u8 *)rec + 0xC8) = 0; /* PS1-layout */
 +    STG_SET_HALF_BYTE_BYTE_WORD(rec->fC8, rec->fCA, rec->fCB, 0); /* PS1-layout */
-     fx = (StgFx *)func_80031618();
+     fx = (StgFx *)Pool_take_class80_object();
      if (fx != NULL) {
 @@ -2427,11 +2427,9 @@
-     fx = (StgFx *)func_80031618();
+     fx = (StgFx *)Pool_take_class80_object();
      if (fx != NULL) {
 -        u8 flags;
          fx->f2 = 0x15;
@@ -12755,7 +12755,7 @@ Parent: second-effect-enable-first. Stg_aim_state_start 5/75, 372/372 B.
 --- src/ovl/st0d/text.c
 +++ src/ovl/st0d/text.c
 @@ -2427,9 +2427,10 @@
-     fx = (StgFx *)func_80031618();
+     fx = (StgFx *)Pool_take_class80_object();
      if (fx != NULL) {
 +        u32 flags = fx->f06 | 0x20;
          fx->f2 = 0x15;
@@ -12776,7 +12776,7 @@ Parent: second-effect-enable-first. Stg_aim_state_start 6/320, 376/372 B.
 --- src/ovl/st0d/text.c
 +++ src/ovl/st0d/text.c
 @@ -2427,8 +2427,9 @@
-     fx = (StgFx *)func_80031618();
+     fx = (StgFx *)Pool_take_class80_object();
      if (fx != NULL) {
 +        u32 flags = fx->f06;
          fx->f2 = 0x15;
@@ -12849,7 +12849,7 @@ Parent: second-effect-enable-first. Stg_aim_state_start 0/0, 372/372 B.
 +        fx->f06 |= 0x20;
 +        fx->f0D = 0;
      }
-     fx = (StgFx *)func_80031618();
+     fx = (StgFx *)Pool_take_class80_object();
      if (fx != NULL) {
 +        fx->kind = 1;
          fx->f2 = 0x15;
@@ -12870,7 +12870,7 @@ Parent: second-effect-enable-first. Stg_aim_state_start 0/0, 372/372 B.
 --- src/ovl/st0b/text_8010A110.c
 +++ src/ovl/st0b/text_8010A110.c
 @@ -4168,9 +4168,9 @@
-     fx = (StgFx *)func_80031618();
+     fx = (StgFx *)Pool_take_class80_object();
      if (fx != NULL) {
 +        fx->kind = 1;
          fx->f2 = 0x15;
@@ -12908,7 +12908,7 @@ Parent: sibling-second-fx. Stg_aim_state_start 6/290, 372/372 B.
 --- src/ovl/st0b/text_8010A110.c
 +++ src/ovl/st0b/text_8010A110.c
 @@ -4168,7 +4168,6 @@
-     fx = (StgFx *)func_80031618();
+     fx = (StgFx *)Pool_take_class80_object();
      if (fx != NULL) {
 -        fx->kind = 1;
 +        fx->kind = fx->f3 = 1;
@@ -12939,7 +12939,7 @@ Parent: second-effect-enable-first. Stg_aim_state_start 0/0, 372/372 B.
 +        fx->f06 |= 0x20;
 +        fx->f0D = 0;
      }
-     fx = (StgFx *)func_80031618();
+     fx = (StgFx *)Pool_take_class80_object();
      if (fx != NULL) {
 +        fx->kind = 1;
          fx->f2 = 0x15;
@@ -12960,7 +12960,7 @@ Parent: second-effect-enable-first. Stg_aim_state_start 0/0, 372/372 B.
 --- src/ovl/st0d/text.c
 +++ src/ovl/st0d/text.c
 @@ -2427,9 +2427,9 @@
-     fx = (StgFx *)func_80031618();
+     fx = (StgFx *)Pool_take_class80_object();
      if (fx != NULL) {
 +        fx->kind = 1;
          fx->f2 = 0x15;
@@ -12998,7 +12998,7 @@ Parent: sibling-second-fx. Stg_aim_state_start 6/290, 372/372 B.
 --- src/ovl/st0d/text.c
 +++ src/ovl/st0d/text.c
 @@ -2427,7 +2427,6 @@
-     fx = (StgFx *)func_80031618();
+     fx = (StgFx *)Pool_take_class80_object();
      if (fx != NULL) {
 -        fx->kind = 1;
 +        fx->kind = fx->f3 = 1;
@@ -13039,7 +13039,7 @@ Parent: sibling-fx-pair. Stg_aim_state_start 4/405, 380/372 B.
 +    rec->fC8 = 0;
 +    rec->fCA = 0;
 +    rec->fCB = 0; /* PS1-layout */
-     fx = (StgFx *)func_80031618();
+     fx = (StgFx *)Pool_take_class80_object();
      if (fx != NULL) {
 ~~~
 
@@ -13060,7 +13060,7 @@ Parent: plain-half-pair. Stg_aim_state_start 8/715, 384/372 B.
      rec->fC4 = 0;
 -    STG_SET_HALF_BYTE_BYTE_WORD(rec->fC8, rec->fCA, rec->fCB, 0); /* PS1-layout */
 +    rec->fC8 = rec->fCA = rec->fCB = 0; /* PS1-layout */
-     fx = (StgFx *)func_80031618();
+     fx = (StgFx *)Pool_take_class80_object();
      if (fx != NULL) {
 ~~~
 
@@ -13095,7 +13095,7 @@ Parent: sibling-fx-pair. Stg_aim_state_start 4/405, 380/372 B.
 +    rec->fC8 = 0;
 +    rec->fCA = 0;
 +    rec->fCB = 0; /* PS1-layout */
-     fx = (StgFx *)func_80031618();
+     fx = (StgFx *)Pool_take_class80_object();
      if (fx != NULL) {
 ~~~
 
@@ -13116,7 +13116,7 @@ Parent: plain-half-pair. Stg_aim_state_start 8/715, 384/372 B.
      rec->fC4 = 0;
 -    STG_SET_HALF_BYTE_BYTE_WORD(rec->fC8, rec->fCA, rec->fCB, 0); /* PS1-layout */
 +    rec->fC8 = rec->fCA = rec->fCB = 0; /* PS1-layout */
-     fx = (StgFx *)func_80031618();
+     fx = (StgFx *)Pool_take_class80_object();
      if (fx != NULL) {
 ~~~
 

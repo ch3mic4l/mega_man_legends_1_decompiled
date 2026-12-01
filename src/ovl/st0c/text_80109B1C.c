@@ -360,9 +360,9 @@ void Stg_facing_actor_select_request(StgRec *rec) {
     }
 }
 
-/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of Pool_defer_class60_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St0c_defer_record_10C_free_A570(StgRec *rec) {
-    func_800318D8((u8 *)rec);
+    Pool_defer_class60_free((u8 *)rec);
 }
 
 /* Per-frame step of a stage record: runs its state handler by f08, then Hit_queue_target queues it (flag byte mask 3) and clears +0x7C. */
@@ -472,10 +472,10 @@ void Stg_shot_init(StgRec *r) {
 }
 
 /* Per-frame step of an aimed shot (shl_02's Shl_update_aimed_shot is the same code).
- * When Contact_probe_and_damage(r, 0) is non-zero or f7C is non-zero: func_800318D8(r) if mask 0x40 of f03 is set, else Pool_defer_child_effect_free(r); then Stg_shot_fx_spawn(r, 1) and return.
+ * When Contact_probe_and_damage(r, 0) is non-zero or f7C is non-zero: Pool_defer_class60_free(r) if mask 0x40 of f03 is set, else Pool_defer_child_effect_free(r); then Stg_shot_fx_spawn(r, 1) and return.
  * Otherwise f34 = f1C, the words at 0x38 and 0x3C = f20 and f24, f40 = f28, the position at 0x2C = pos. When f0B was non-zero (it is decremented either way): f1C += f44 << 8, f20 += f46 << 8, f24 += f48 << 8,
  * pos.x, pos.y and pos.z = the halfwords at 0x1E, 0x22 and 0x26 (the high halves of those words), copied to the halfwords at 0xAC, 0xAE and 0xB0, then Stg_near_obj_register(r).
- * When f0B was 0: func_800318D8(r) if mask 0x40 of f03 is set, else Pool_defer_child_effect_free(r), and return without registering. */
+ * When f0B was 0: Pool_defer_class60_free(r) if mask 0x40 of f03 is set, else Pool_defer_child_effect_free(r), and return without registering. */
 void Stg_update_aimed_shot(StgRec *r) {
     u32 x;
     u32 y;
@@ -483,7 +483,7 @@ void Stg_update_aimed_shot(StgRec *r) {
 
     if ((Contact_probe_and_damage((u8 *)r, 0) != 0) || (r->f7C != 0)) {
         if (r->f03 & 0x40) {
-            func_800318D8((u8 *)r);
+            Pool_defer_class60_free((u8 *)r);
         } else {
             Pool_defer_child_effect_free((u8 *)r);
         }
@@ -510,7 +510,7 @@ void Stg_update_aimed_shot(StgRec *r) {
         r->fB0 = z;
     } else {
         if (r->f03 & 0x40) {
-            func_800318D8((u8 *)r);
+            Pool_defer_class60_free((u8 *)r);
             return;
         }
         Pool_defer_child_effect_free((u8 *)r);
@@ -553,7 +553,7 @@ void Stg_shot_fx_spawn(StgRec *rec, s32 mode) {
     u32 kind; /* the kind byte f03, read once */
     StgFx *fx;
 
-    fx = (StgFx *)func_80031618();
+    fx = (StgFx *)Pool_take_class80_object();
     if (fx != NULL) {
         fx->kind = 1;
         fx->f2 = 0x85;
@@ -596,15 +596,15 @@ void StgFx_dispatch_source_or_child(ObjHdr *h) {
     PS1_FN(StgFn, handler)(rec);
 }
 
-/* When the low four bits of f0B are 0: n = func_80031618() (no NULL check), n->kind = 3, f2 and f0C = a->f0C, f3 = a->f3, f0D = 1, f0E, f1C, f1E and f20 copied from a,
+/* When the low four bits of f0B are 0: n = Pool_take_class80_object() (no NULL check), n->kind = 3, f2 and f0C = a->f0C, f3 = a->f3, f0D = 1, f0E, f1C, f1E and f20 copied from a,
  * f14 = 0x3D48000E if (s8)f0E is 7 else 0x3D48002E, f18 = 0x2E000000, f22 = 0xA0, f23 = 0x60, f24 = 0x10, f0B = 0x4E if f3 is 0 else 0xF0.
- * Then, whether or not that ran: when a->f0B is 0x10 or more, func_80031988(a); and always a->f0B++. */
+ * Then, whether or not that ran: when a->f0B is 0x10 or more, Pool_defer_class80_free(a); and always a->f0B++. */
 void Stg_colour_pulse_emit_step(StgRec *rec) {
     StgFx *a = (StgFx *)rec;
     StgFx *n;
 
     if (!(a->f0B & 0xF)) {
-        n = (StgFx *)func_80031618();
+        n = (StgFx *)Pool_take_class80_object();
         n->kind = 3;
         /* matching form: `a->f0C` read twice (cached in a local: 7 differing lines, 292 -> 284 B) */
         n->f2 = a->f0C;
@@ -631,7 +631,7 @@ void Stg_colour_pulse_emit_step(StgRec *rec) {
         }
     }
     if (a->f0B >= 0x10) {
-        func_80031988((u8 *)a);
+        Pool_defer_class80_free((u8 *)a);
     }
     a->f0B++;
 }
@@ -664,9 +664,9 @@ void Stg_colour_pulse_step(StgRec *rec) {
     }
 }
 
-/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of Pool_defer_class80_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St0c_defer_record_48_free_B008(StgRec *rec) {
-    func_80031988((u8 *)rec);
+    Pool_defer_class80_free((u8 *)rec);
 }
 
 /* Runs the state handler of a stage record: calls the function that the table St0c_sprite_fx_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
@@ -765,13 +765,13 @@ void Stg_sprite_fx_init(StgRec *rec) {
     }
 }
 
-/* Decrements the byte f0B; at 0 calls func_80031988(rec) and returns; otherwise adds 0xFFDFDFE0
+/* Decrements the byte f0B; at 0 calls Pool_defer_class80_free(rec) and returns; otherwise adds 0xFFDFDFE0
  * to the word at +0x18 and 8 to the halfword at +0x24.
  * Slot 1 of the sprite effect's state table (by f08) St0c_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_grow(StgRec *rec) {
     rec->f0B--;
     if (rec->f0B == 0) {
-        func_80031988((u8 *)rec);
+        Pool_defer_class80_free((u8 *)rec);
         return;
     }
     *(s32 *)((u8 *)rec + 0x18) += 0xFFDFDFE0; /* PS1-layout */
@@ -820,22 +820,22 @@ void Stg_sprite_fx_brighten(StgRec *h) {
     fx->f18 += fx->f26;
 }
 
-/* When f24 is 0 or negative, func_80031988(h). Otherwise f24 -= 8 and f18 -= f26.
+/* When f24 is 0 or negative, Pool_defer_class80_free(h). Otherwise f24 -= 8 and f18 -= f26.
  * Slot 3 of the sprite effect's state table (by f08) St0c_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_shrink(StgRec *h) {
     if (((StgFx *)h)->f24 <= 0) {
-        func_80031988((u8 *)h);
+        Pool_defer_class80_free((u8 *)h);
         return;
     }
     ((StgFx *)h)->f24 -= 8;
     ((StgFx *)h)->f18 -= ((StgFx *)h)->f26;
 }
 
-/* When f09 is 0, func_80031988(rec). Otherwise the word at 0x18 += 0xFFF5F5F6, the halfword at 0x24 += f0C, f09--.
+/* When f09 is 0, Pool_defer_class80_free(rec). Otherwise the word at 0x18 += 0xFFF5F5F6, the halfword at 0x24 += f0C, f09--.
  * Slot 4 of the sprite effect's state table (by f08) St0c_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_spread(StgRec *rec) {
     if (rec->f09 == 0) {
-        func_80031988((u8 *)rec);
+        Pool_defer_class80_free((u8 *)rec);
         return;
     }
     *(s32 *)((u8 *)rec + 0x18) += 0xFFF5F5F6; /* PS1-layout */

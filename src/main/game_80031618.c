@@ -30,7 +30,7 @@ extern s32 D_80098838[]; /* the 64-record pool's two in-use words */
  * clears its header fields and returns it (0 when all 64 are used).
  * MATCHING (m7-farmperm4, a farm permuter form); its pc_functest test stays as the equivalence test. codegen: the bank's in-use word is read once into `in_use` ahead of the
  * scan, and the record address is computed after the bit is set. */
-u8 *func_80031618(void) {
+u8 *Pool_take_class80_object(void) {
     u32 in_use;
     s32 bank_index, slot_index;
 
@@ -148,8 +148,8 @@ extern u32 D_8009880C;
 /* Returns the record `rec` of the 0x3C0-byte pool to the pool: its bit goes into the pending word, which is then masked by the in-use bits.
  * Called with the pointer of address 0 too (a companion whose allocation failed, st05 St05_free_actor_and_companion): the index is then formed from the numeric
  * address as the original does (unsigned 32-bit subtraction; PS1_A_LOW keeps 0 at 0), and the variable shift uses its low five bits.
- * Native test: src/pc/functest/func_80031824.c. */
-void func_80031824(u8 *rec) {
+ * Native test: src/pc/functest/Pool_defer_class20_free.c. */
+void Pool_defer_class20_free(u8 *rec) {
     u32 slot_index = (PS1_A_LOW(rec) - PS1_A(D_8009F108)) / 960;
 
     D_8009880C |= (1u << 31) >> PS1_SHIFT_COUNT(slot_index);
@@ -168,8 +168,8 @@ void Pool_defer_class40_free(u8 *rec) {
 
 /* Returns the record `rec` of the 32-slot pool at D_8009CF88 (0x10C bytes each) to the pool: its bit goes into the pending word D_80098808, which is
  * then masked by the in-use word D_800987CC, and the slot's first byte is cleared.
- * Native test: src/pc/functest/func_800318D8.c (every slot 0..31 at three byte offsets, the asm's magic-number division as the model). */
-void func_800318D8(u8 *rec) {
+ * Native test: src/pc/functest/Pool_defer_class60_free.c (every slot 0..31 at three byte offsets, the asm's magic-number division as the model). */
+void Pool_defer_class60_free(u8 *rec) {
     u32 slot_index = (u32)(rec - D_8009CF88) / 0x10C;
 
     D_80098808 |= (1u << 31) >> PS1_SHIFT_COUNT(slot_index);
@@ -194,7 +194,7 @@ extern s32 D_80098838[]; /* extent unknown; incomplete array preserves absolute 
 
 /* Schedules a 0x48-byte effect slot to be freed and clears its first byte. Sets the slot's pending bit,
  * masks the pending word with the bank's in-use bits and leaves the final release to Pool_flush_pending_frees. */
-void func_80031988(u8 *rec) {
+void Pool_defer_class80_free(u8 *rec) {
     s32 bank_offset;
     s32 *pending;
     s32 pending_bits;
@@ -211,8 +211,8 @@ void func_80031988(u8 *rec) {
 
 
 /* Frees a slot of the 0x24-byte pool at D_800A2D08: sets its bit in the free mask D_80098818 (from the top), masks it with D_800987EC, clears the slot's first byte.
- * Native tests: src/pc/functest/func_800319F4.c and Pool_defer_classE0_free.c. */
-void func_800319F4(u8 *rec) {
+ * Native tests: src/pc/functest/Pool_defer_classC0_free.c and Pool_defer_classE0_free.c. */
+void Pool_defer_classC0_free(u8 *rec) {
     extern u32 D_80098818, D_800987EC;
     u32 pending_bits;
 

@@ -2,7 +2,7 @@
  * two copies: st05 (was func_80123094), st0e (was func_80105FA0); the st05 body changed in m7-stgunblock6 r1's
  * formlint repair: the (u8) cast on the state increment dropped, the st0e copy's form). The model is written from
  * the st05 asm with the record's asm offsets (PS1-layout), never from the C:
- *   lbu +0x0A; nonzero -> return. Else jal func_800318D8 (a0 = the record); jal func_8001DA8C with a0 = 0x611 in its
+ *   lbu +0x0A; nonzero -> return. Else jal Pool_defer_class60_free (a0 = the record); jal func_8001DA8C with a0 = 0x611 in its
  *   delay slot; then lbu +0x0A again, + 1, sb at +0x0A.
  * So the state byte is read again after the two calls: the pool double writes a marker into it in half the cases
  * (the result is the marker + 1). Both callees are recording doubles (ft_hook_pool FTP_18D8, ft_gen_hook FTG_DA8C);

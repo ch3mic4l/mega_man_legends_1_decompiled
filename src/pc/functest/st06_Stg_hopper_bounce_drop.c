@@ -1,7 +1,7 @@
 /* DATA-OK: synthetic actor images, table bytes and effect records. m7-mainname33 r1: st06 Stg_hopper_bounce_drop, the
  * state 4 path whose three effect position stores lost their `(u16)` casts (formlint PLAIN MATCHES). ASM (state 4, the word
  * +0x35C without mask 0x20000000): when lh +0x34C equals lbu D_80124984[f0B] and lh +0x37C < 3, up to four times: fx :=
- * func_80031618(), NULL ends the loop; fx+0 := 3, fx+2 := 0x83, fx+3 := 0; with j := lbu D_80124988[f0B * 4 + i], the
+ * Pool_take_class80_object(), NULL ends the loop; fx+0 := 3, fx+2 := 0x83, fx+3 := 0; with j := lbu D_80124988[f0B * 4 + i], the
  * halfwords fx+0x1C := lhu +0x180 + 8j, fx+0x1E := lhu +0x182 + 8j - 0xC * i, fx+0x20 := lhu +0x184 + 8j; after the loop
  * (also after a NULL) f0B := (f0B + 1) & 3. Then always +0x34C := (lhu +0x34C + 1) & 0x3F and f15E := 0x190C. The test
  * plans the allocator calls and checks the whole record window, the effect records and the tables afterwards. Its

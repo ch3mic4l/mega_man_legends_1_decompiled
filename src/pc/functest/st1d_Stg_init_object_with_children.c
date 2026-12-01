@@ -52,7 +52,7 @@ void functest_st1d_Stg_init_object_with_children(void) {
     static const u16 vals[]={0,1,0x7FFF,0x8000,0xFFFF};
     static const unsigned targets[]={0,0x600,0xC00,0x1200};
     unsigned m,s,t,v,i,j;
-    ft_gen_hook=call;ft_hook_st08_hit=allocate;ft_hook_func_80036294=lookup;
+    ft_gen_hook=call;ft_hook_st08_hit=allocate;ft_hook_Pool_record_of_id=lookup;
     for(m=0;m<4;m++)for(s=0;s<2;s++)for(t=0;t<4;t++)for(v=0;v<5;v++) {
         for(i=0;i<SIZE;i++)expected[i]=(u8)(i*43+m*17+t*29+v*31);
         for(j=0;j<8;j++)p16(0x188+j*2,vals[(v+j)%5]);
@@ -61,7 +61,7 @@ void functest_st1d_Stg_init_object_with_children(void) {
         st1d__Stg_init_object_with_children(ps1ram+REC);
         FT_CHECK(phase==3 && allocno==2);image();
     }
-    ft_gen_hook=NULL;ft_hook_st08_hit=NULL;ft_hook_func_80036294=NULL;
+    ft_gen_hook=NULL;ft_hook_st08_hit=NULL;ft_hook_Pool_record_of_id=NULL;
     memcpy(ps1ram+REC-16,rec_saved,sizeof(rec_saved));
 
 }

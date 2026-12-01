@@ -37,7 +37,7 @@ void functest_st1d_Stg_link_wait_step(void) {
     u8 saved[SIZE], target_saved[64];
     unsigned t, d, e, target, wrap, i;
     memcpy(saved, ps1ram+BASE, SIZE); memcpy(target_saved, ps1ram+OTHER, sizeof(target_saved));
-    ft_gen_hook = animation; ft_hook_func_80036294 = lookup;
+    ft_gen_hook = animation; ft_hook_Pool_record_of_id = lookup;
     for (t=0; t<8; t++) for (d=0; d<7; d++) for (e=0; e<7; e++)
     for (target=0; target<7; target++) for (wrap=0; wrap<2; wrap++) for(change=0;change<2;change++) {
         s16 timer = timers[t];
@@ -63,6 +63,6 @@ void functest_st1d_Stg_link_wait_step(void) {
         memcpy(expected+16+0x430, &timer, 2);
         FT_CHECK(calls == (t>=5 && (target_id==255 || match) ? 1u : 0u)); snapshot();
     }
-    ft_gen_hook=NULL; ft_hook_func_80036294=NULL;
+    ft_gen_hook=NULL; ft_hook_Pool_record_of_id=NULL;
     memcpy(ps1ram+BASE, saved, SIZE); memcpy(ps1ram+OTHER, target_saved, sizeof(target_saved));
 }

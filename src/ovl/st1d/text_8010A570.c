@@ -109,12 +109,12 @@ void Stg_actor_knockback_step(StgRec *rec) {
     }
 }
 
-/* Allocates an effect with func_80031618; when it is non-NULL sets kind 5, f2 0x80, f3 0x40, f38 =
+/* Allocates an effect with Pool_take_class80_object; when it is non-NULL sets kind 5, f2 0x80, f3 0x40, f38 =
  * the StgPos at +0x180 and calls Stage_pickup_drop_first(rec, +0x180). Always f08 = 2 and f00 &= 0xFD. */
 void Stg_actor_defeat_release(StgRec *rec) {
     StgFx *effect;
 
-    effect = (StgFx *)func_80031618();
+    effect = (StgFx *)Pool_take_class80_object();
     if (effect != NULL) {
         effect->kind = 5;
         effect->f2 = 0x80;
@@ -280,7 +280,7 @@ void Stg_actor_ground_follow(StgRec *rec) {
 }
 
 /* Copies pos to pos2 and fix to fix2, sets f15E = 0x4210 and sub.f6 = rand(), and f56 =
- * (Bearing_between_svec(position at +0x14 of func_80036294(f0C), pos) + 0x800) & 0xFFF. Calls
+ * (Bearing_between_svec(position at +0x14 of Pool_record_of_id(f0C), pos) + 0x800) & 0xFFF. Calls
  * Subcity_linked_part_handlers[f08](h), then zeroes the words f320, +0x328, +0x330 and f338. */
 void Stg_linked_part_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
@@ -289,7 +289,7 @@ void Stg_linked_part_run(ObjHdr *h) {
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     rec->f15E = 0x4210;
     rec->sub.f6 = rand();
-    rec->f56 = (Bearing_between_svec((SVECTOR *)(func_80036294(rec->f0C) + 0x14), (SVECTOR *)&rec->pos) + 0x800) & 0xFFF;  /* PS1-layout: the target object's position at +0x14 */
+    rec->f56 = (Bearing_between_svec((SVECTOR *)(Pool_record_of_id(rec->f0C) + 0x14), (SVECTOR *)&rec->pos) + 0x800) & 0xFFF;  /* PS1-layout: the target object's position at +0x14 */
     PS1_FN(StgFnU8, Subcity_linked_part_handlers[rec->f08])((u8 *)rec);
     *(u32 *)&rec->f320 = 0;
     STG_SET_HALF_PAIR(rec->f328, rec->f32A, 0, 0);
@@ -298,7 +298,7 @@ void Stg_linked_part_run(ObjHdr *h) {
 }
 
 /* Subcity_linked_part_handlers[0], the set-up step of the part Stg_linked_part_run steps (step 1 is Stg_step_linked_part_damage): the bank (func_8002F9C4), the draw scale,
- * animation 0 (Actor_anim_select_no_yaw_pose), its matrix f160 copied from row f03 of the record func_80036294(f0D) returns (also passed to
+ * animation 0 (Actor_anim_select_no_yaw_pose), its matrix f160 copied from row f03 of the record Pool_record_of_id(f0D) returns (also passed to
  * Actor_joint_pose_build), the hit points f6E / fB0 / fB2 and byte +0x73 from its D_80098844 descriptor, mode f08 = 1, mask 0x02 of f0E. */
 void Stg_linked_part_init(u8 *h) {
     StgRec *rec = (StgRec *)h;
@@ -316,8 +316,8 @@ void Stg_linked_part_init(u8 *h) {
     rec->fAD = 0;
     rec->fAC = 0;
     Actor_anim_select_no_yaw_pose((u8 *)rec, 0, 0);
-    joint_src = func_80036294(rec->f0D);
-    row = joint_src + ((u32)rec->f03 << 5); /* PS1-layout: joint_src is the record at the pointer func_80036294 returns; its 0x20-byte rows start at +0x208 */
+    joint_src = Pool_record_of_id(rec->f0D);
+    row = joint_src + ((u32)rec->f03 << 5); /* PS1-layout: joint_src is the record at the pointer Pool_record_of_id returns; its 0x20-byte rows start at +0x208 */
     rec->f160 = *(MATRIX *)(row + 0x208); /* PS1-layout */
     Actor_joint_pose_build((u8 *)rec, (MATRIX *)(joint_src + (((u32)rec->f03 << 5) + 0x208))); /* PS1-layout */
     rec->f15E = 0x4210;
@@ -350,7 +350,7 @@ typedef struct {
 } St1dFx308;
 PS1_LAYOUT(St1dFx308, 0x4C);
 
-/* Per frame. o1 = func_80036294(f0C), o2 = func_80036294(f0D). When f09 != 2, decrements the
+/* Per frame. o1 = Pool_record_of_id(f0C), o2 = Pool_record_of_id(f0D). When f09 != 2, decrements the
  * halfword at +0x34A if nonzero. With mask 0x02 of f0E clear and the low halfword of the word at
  * +0x328 nonzero, subtracts that word from f6E on this record and on o1, sets o1.f0F to 1 (f03 ==
  * 0) or 2, then on f6E < 0 sets f09 = 2 (and f0D or f0E = -1 on o1 and o2), else adds the halfword
@@ -374,8 +374,8 @@ void Stg_step_linked_part_damage(u8 *part_bytes) {
     s32 sound_id;
     StgPos *impact_pos;
 
-    owner = (StgRec *)func_80036294(part->f0C);
-    joint_source = func_80036294(part->f0D);
+    owner = (StgRec *)Pool_record_of_id(part->f0C);
+    joint_source = Pool_record_of_id(part->f0D);
     if (part->f09 != 2) {
         if (*(u16 *)((u8 *)part + 0x34A) != 0) { /* PS1-layout */
             (*(u16 *)((u8 *)part + 0x34A))--; /* PS1-layout */
@@ -394,7 +394,7 @@ void Stg_step_linked_part_damage(u8 *part_bytes) {
                     owner->f0F = 2;
                 }
                 if (part->f6E < 0) {
-                    owner = (StgRec *)func_80036294(part->f0C);
+                    owner = (StgRec *)Pool_record_of_id(part->f0C);
                     part->f09 = 2;
                     effect_work->f48 = 0x3C;
                     part->f160 = *(MATRIX *)(joint_source + ((u32)part->f03 << 5) + 0x208); /* PS1-layout */
@@ -506,16 +506,16 @@ void Stg_step_linked_part_damage(u8 *part_bytes) {
     Actor_joint_pose_build((u8 *)part, &part->f160);
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St1d_defer_record_3C0_free_B5B4(u8 *rec) {
-    func_80031824(rec);
+    Pool_defer_class20_free(rec);
 }
 
 /* Selects a clip from the linked record's low flag bit and f0E.
  * Restarts playback only when the selected clip differs from fAD.
  * CC1 cross-jumps the repeated store-and-compare tail. */
 void Subcity_select_actor_clip_from_flags(StgRec *actor) {
-    if (!(func_80036294(actor->f0C)[0xC] /* PS1-layout */ & 1)) {
+    if (!(Pool_record_of_id(actor->f0C)[0xC] /* PS1-layout */ & 1)) {
         actor->fAC = 1;
         if (actor->fAD != 1) {
             actor->fAD = 1;
@@ -611,7 +611,7 @@ void St1d_step_countdown_point_fx(StgRec *rec) {
             slot = Subcity_timed_effect_point_offsets[work->selector & 7].idx;
             position_row = work->selector & 7;
             PS1_COPY_BYTES8(work->offset, Subcity_timed_effect_point_offsets[position_row].pos); /* PS1-layout: an unaligned 8-byte copy from the table entry's +2 to +0x340 */
-            fx = func_80031618();
+            fx = Pool_take_class80_object();
             if (fx != NULL) {
                 fx[0] = 5; /* PS1-layout */
                 fx[2] = 0x80; /* PS1-layout */
@@ -827,9 +827,9 @@ void Stg_gunner_update(StgRec *rec) {
     }
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St1d_defer_record_3C0_free_BE74(StgRec *rec) {
-    func_80031824((u8 *)rec);
+    Pool_defer_class20_free((u8 *)rec);
 }
 
 /* The gunner's idle state (entry 0 of its f09 table): while mask 0x20 of f3B4 is set, every 0x78 frames it picks from
@@ -1211,7 +1211,7 @@ void Stg_gunner_defeat_bursts(StgRec *r) {
     if (r->f1D8 == 0) {
         animation_marker = r->f1DD;
         if (animation_marker == 8) {
-            fx = (StgFx *)func_80031618();
+            fx = (StgFx *)Pool_take_class80_object();
             if (fx != NULL) {
                 fx->kind = 5;
                 fx->f2 = 0x80;
@@ -1225,7 +1225,7 @@ void Stg_gunner_defeat_bursts(StgRec *r) {
             r->f08 = 2;
         } else {
             point_index = Subcity_gunner_burst_point_indices[animation_marker * 2];
-            fx = (StgFx *)func_80031618();
+            fx = (StgFx *)Pool_take_class80_object();
             if (fx != NULL) {
                 fx->kind = 5;
                 fx->f2 = 0x80;
@@ -1243,7 +1243,7 @@ void Stg_gunner_defeat_bursts(StgRec *r) {
     r->f1D8 = r->f1D8 - 1;
 }
 
-/* Fires one gunner shot: takes a kind 3 record from func_80031518, aims it from the gun point f180[0] or f180[1] on f56
+/* Fires one gunner shot: takes a kind 3 record from Pool_take_class60_actor, aims it from the gun point f180[0] or f180[1] on f56
  * plus an angle chosen by `pattern` (0 single, 1 burst, 2 volley), with sound 0x1BE unless mask 2 of `pattern`, and
  * starts it toward the player. Called by Stg_gunner_attack_step. Also in st1a. */
 void Stg_gunner_fire_shot(StgRec *rec, s32 mode) {
@@ -1260,7 +1260,7 @@ void Stg_gunner_fire_shot(StgRec *rec, s32 mode) {
 
     sinv = 0; /* one variable for the angle offset and then the sine (separate ones take other registers) */
     len = SquareRoot0(rec->f80);
-    tmp = (StgBurst *)func_80031518(); /* o = tmp comes after the locals below: assigning o here schedules its register copy before them */
+    tmp = (StgBurst *)Pool_take_class60_actor(); /* o = tmp comes after the locals below: assigning o here schedules its register copy before them */
     flags = mode;
     sub = (StgBurstSub *)((u8 *)rec + 0x348); /* PS1-layout */
     pl = (PL_WORK *)D_800B51B0;
@@ -1348,7 +1348,7 @@ void Stg_object_with_children_run(ObjHdr *h) {
  * Pool_take_class20_actor (a free object slot, 0 if none): each is initialised as object kind 0x48 numbered 0 or 1 (f03), takes the
  * record's f56, f0C and f01 (as f0D), copies the position pair i (8 bytes at 0x188 + 8 * i) into its own position and scales
  * x, y and z to 16.16 fixed point in f1C, f20 and f24. The parent remembers the child's slot in f0D (first) or f0E (second).
- * Last it looks up the object the record's f0C names (func_80036294), gives it the two child slots as its f0D and f0E, and
+ * Last it looks up the object the record's f0C names (Pool_record_of_id), gives it the two child slots as its f0D and f0E, and
  * moves the record on to state 1 (f08 = 1). The child uses kind 0x48. */
 /* FUNCTIONAL: the typed source misses by one line (score 10). The raw offset
  * steers operand order even when spelled with the declared member offset. */
@@ -1396,7 +1396,7 @@ void Stg_init_object_with_children(u8 *header) {
             child->f24 = (u32)(s32)child->pos.z << 16;
         }
     }
-    owner = (StgRec *)func_80036294(parent->f0C);
+    owner = (StgRec *)Pool_record_of_id(parent->f0C);
     owner->f0D = parent->f0D;
     owner->f0E = parent->f0E;
     parent->f08 = 1;
@@ -1405,14 +1405,14 @@ void Stg_init_object_with_children(u8 *header) {
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", Stg_init_object_with_children);
 #endif
 
-/* Keeps the objects a record names in step with it. Looks up the owner (id f0C, func_80036294); when it is live (f6E >= 0) it steps the
+/* Keeps the objects a record names in step with it. Looks up the owner (id f0C, Pool_record_of_id); when it is live (f6E >= 0) it steps the
  * record's animation (func_80032488) unless the owner's f0C has mask 0x01, then moves the live objects with ids f0D and f0E to the
  * record's points f180[1] and f180[2]. A dead owner sets f08 = 2 (the release state). State 1 of the step table Subcity_object_with_children_handlers.
  * The two point copies move all four halfwords of the SVECTOR (pad too) into the linked record's StgPos with memcpy (same 8-byte size;
  * the asm's lwl/lwr copy), not through a StgPos lvalue over the SVECTOR. */
 void Stg_object_with_children_step(u8 *rec_bytes) {
-    StgRec *owner = (StgRec *)func_80036294(((StgRec *)rec_bytes)->f0C);
-    StgRec *links[2]; /* frame R2 (user 2026-11-11): the asm stores both func_80036294 results to sp+0x10 and sp+0x14 (`sw v0,0x10(sp)`,
+    StgRec *owner = (StgRec *)Pool_record_of_id(((StgRec *)rec_bytes)->f0C);
+    StgRec *links[2]; /* frame R2 (user 2026-11-11): the asm stores both Pool_record_of_id results to sp+0x10 and sp+0x14 (`sw v0,0x10(sp)`,
                        * `sw v0,0x14(sp)`) and nothing reads them back, so the original kept the two links in a memory array (0x20 frame) */
 
     if (owner->f6E >= 0) {
@@ -1420,13 +1420,13 @@ void Stg_object_with_children_step(u8 *rec_bytes) {
             func_80032488(rec_bytes);
         }
         if (((StgRec *)rec_bytes)->f0D > 0) {
-            links[0] = (StgRec *)func_80036294(((StgRec *)rec_bytes)->f0D);
+            links[0] = (StgRec *)Pool_record_of_id(((StgRec *)rec_bytes)->f0D);
             if (links[0]->f6E >= 0) {
                 memcpy(&links[0]->pos, &((StgRec *)rec_bytes)->f180[1], sizeof(links[0]->pos));
             }
         }
         if ((s8)((StgRec *)rec_bytes)->f0E > 0) {
-            links[1] = (StgRec *)func_80036294((s8)((StgRec *)rec_bytes)->f0E);
+            links[1] = (StgRec *)Pool_record_of_id((s8)((StgRec *)rec_bytes)->f0E);
             if (links[1]->f6E >= 0) {
                 memcpy(&links[1]->pos, &((StgRec *)rec_bytes)->f180[2], sizeof(links[1]->pos));
             }
@@ -1436,9 +1436,9 @@ void Stg_object_with_children_step(u8 *rec_bytes) {
     }
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St1d_defer_record_3C0_free_D084(u8 *rec) {
-    func_80031824(rec);
+    Pool_defer_class20_free(rec);
 }
 
 /* Copies a group of fields (8 bytes +0x14 to +0x2C, f1C to f34, f20 and f24 to fix2.y and fix2.z,
@@ -1768,9 +1768,9 @@ void Stg_actor_variant_step_alt(u8 *h) {
     }
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St1d_defer_record_3C0_free_DD38(u8 *rec) {
-    func_80031824(rec);
+    Pool_defer_class20_free(rec);
 }
 
 /* When f80 <= 0x120000 (unsigned) or the halfword Game_stage is 0x21D, sets f08 = 1, f09 = 5,

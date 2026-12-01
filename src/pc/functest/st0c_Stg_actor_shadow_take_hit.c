@@ -2,7 +2,7 @@
  * the damage handler, with its two D16 sites (the halfword +0xA = 0 over state and f0B, now STG_SET_BYTE_PAIR).
  * ASM: amount = the low 24 bits of the word +0x35C; zero: return 1. Without mask 0x38000000: sound 0xA3. With it:
  * fB2 = f6E, f6E -= amount; when (s16)f6E <= 0: fB2 = f6E = -1, sub flags &= 0xFFF3, amount = byte 0x19 of the kind's
- * record (D_80098844's table at f02), up to four kind-1 effects from func_80031618 (fields from f180[D_8010CEB4[i]],
+ * record (D_80098844's table at f02), up to four kind-1 effects from Pool_take_class80_object (fields from f180[D_8010CEB4[i]],
  * the y less i * 0xC), f09 = 3 and the first site. Then with sub flag 8: +0x352 += amount and, on word mask
  * 0x20000000 or (s16)+0x352 >= the limit, sound 0xA2, f56 = func_80031F84(&pos, +0x364, f56, 0) + 0x800, f09 = 1
  * (high half set) or 2, +0x352 = 0; then the second site. Without flag 8: sound 0xA0. Then f15E = 0x7FFF. Returns 1.

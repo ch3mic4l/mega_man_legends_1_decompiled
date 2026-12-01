@@ -6,18 +6,18 @@
  *   - arg1 +0x10 = (s16)[+0x44] << 16, +0x14 = (s16)[+0x48] << 16, +0x20 = (s16)[+0x56] << 16; arg1 +0x2C = D_8011B788 (0x8011B788) when byte 3 == 1, else D_8011B9EC (0x8011B9EC);
  *   - Stg_aim_load_path_step(rec, arg1) (the real C; the model reimplements it: it copies five halfwords of the table entry and divides three 16.16 numbers by the halfword +8 of the entry);
  *   - the words +0xBC, +0xC0, +0xC4, +0xC8 = 0;
- *   - func_80031618() twice. A non-NULL first record gets bytes [0] = 1, [2] = 0x15, [3] = 0, [0xD] = 0, [0xC] = rec byte 1, [6] |= 0x20; a non-NULL second one [2] = 0x15, [0] = 1, [3] = 1, [0xC] = rec byte 1,
+ *   - Pool_take_class80_object() twice. A non-NULL first record gets bytes [0] = 1, [2] = 0x15, [3] = 0, [0xD] = 0, [0xC] = rec byte 1, [6] |= 0x20; a non-NULL second one [2] = 0x15, [0] = 1, [3] = 1, [0xC] = rec byte 1,
  *     [6] |= 0x20 (its byte 0xD is NOT written);
  *   - Stg_rowtab_create(rec, 2, rec + 0x14) (the target also passes two more words, which the 3-parameter function ignores: the test cannot see them); arg1 +0x28 = its result;
  *   - byte 9 = 0, byte 8 = byte 8 + 1.
  *
- * The test runs the REAL func_80031618, Stg_rowtab_create, Pool_take_class20_actor and Stg_aim_load_path_step (the fx pool of 64 records at D_800A3B40 with the in-use words D_80098838[0..1], the row-table pool D_8009F108 of 16 slots
+ * The test runs the REAL Pool_take_class80_object, Stg_rowtab_create, Pool_take_class20_actor and Stg_aim_load_path_step (the fx pool of 64 records at D_800A3B40 with the in-use words D_80098838[0..1], the row-table pool D_8009F108 of 16 slots
  * of 0x3C0 bytes with the in-use word D_800987E8 - always with a free slot: with a full pool the asm stores through NULL), and records func_8002F9C4 through the generic hook (ft_gen_hook), snapshotting the first 0x160
- * bytes of the record at the call. The fx pool is tried with free records, one free record (the second func_80031618 returns NULL) and none. The two table entries get a divisor (the halfword at +8) that is neither 0 nor 0xFFFF
+ * bytes of the record at the call. The fx pool is tried with free records, one free record (the second Pool_take_class80_object returns NULL) and none. The two table entries get a divisor (the halfword at +8) that is neither 0 nor 0xFFFF
  * (x86 idiv traps on both). Expectations. (1) By construction (neither the C nor the model): the call is func_8002F9C4(rec, 0) and sees byte 0 | 6 and the old halfword +0x44; the fx records are the first free ones and
  * carry the fields listed above, the second one's byte 0xD stays as it was; arg1 +0x28 is the address of the first free row-table slot; the stores of the record. (2) `sp_model()`: the asm on a shadow of the image, with the call
  * log; after the call the whole of ps1ram, the scratchpad and the log must equal the model's. Model-only controls (each must differ from the asm model on at least three cases): byte 0 or'ed after the call, or 4 instead of 6,
- * +0x44 = 0x80, +0xB4 wrong, +0x10 / +0x46 / +0x48 not cleared, arg1 +0x10 not shifted, +0x20 from +0x58, the tables swapped, f18 not shifted, f24 not masked, f0C from +8, +0xC8 not cleared, the second fx's byte 0xD set (func_80031618 clears it, so the asm's missing store is not visible),
+ * +0x44 = 0x80, +0xB4 wrong, +0x10 / +0x46 / +0x48 not cleared, arg1 +0x10 not shifted, +0x20 from +0x58, the tables swapped, f18 not shifted, f24 not masked, f0C from +8, +0xC8 not cleared, the second fx's byte 0xD set (Pool_take_class80_object clears it, so the asm's missing store is not visible),
  * the byte 3 values swapped, the fx byte 0xC from byte 0, fx byte 6 |= 0x10, one fx record only, three rows, the first word rec + 0x10, arg1 +0x28 not stored, byte 9 = 1 and byte 8 not counted. */
 #include "functest.h"
 
@@ -114,7 +114,7 @@ static int logs_equal(const Log *x, const Log *y) {
     return 1;
 }
 
-/* func_80031618: the first free record of the two banks (offset in the image, 0 when none) */
+/* Pool_take_class80_object: the first free record of the two banks (offset in the image, 0 when none) */
 static u32 fx_alloc(u8 *img) {
     u32 bank, i;
 

@@ -32,9 +32,9 @@ s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
-void func_800318D8(u8 *arg0);
-void func_80031988(u8 *arg0);
-void func_80031824(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
+void Pool_defer_class80_free(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 extern u8 D_80114350[];
 extern u8 D_801144E4[];
 extern u8 D_801144E8[];
@@ -473,7 +473,7 @@ void Stg_intro_step(StgRec *rec) {
             pl->fBD &= 0xBF;
             func_8001DA8C(0x238U);
             pl->f00 |= 2;
-            func_80031824((u8 *)rec);
+            Pool_defer_class20_free((u8 *)rec);
         }
         break;
     }
@@ -771,9 +771,9 @@ void Stg_particle_start(StgRec *rec) {
     Stg_particle_fade_step(rec);
 }
 
-/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of Pool_defer_class80_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St03_defer_record_48_free_FB18(StgRec *rec) {
-    func_80031988((u8 *)rec);
+    Pool_defer_class80_free((u8 *)rec);
 }
 
 extern u32 St03_particle_handlers[];
@@ -783,7 +783,7 @@ void St03_dispatch_particle(StgRec *obj) {
     PS1_FN(StgFn, St03_particle_handlers[obj->f08])(obj);
 }
 
-/* Counts to 8, then spawns a child effect object (func_80031618's pool) at the parent's position plus a small random offset, runs St03_dispatch_particle on it
+/* Counts to 8, then spawns a child effect object (Pool_take_class80_object's pool) at the parent's position plus a small random offset, runs St03_dispatch_particle on it
  * as often as the parent's halfword at 0x26 says and starts the count again at a random 0..3. The halfwords at 0x1C..0x26 lie inside StgRec's words
  * (PS1-layout views). */
 void Stg_particle_emitter_step(StgRec *rec) {
@@ -792,7 +792,7 @@ void Stg_particle_emitter_step(StgRec *rec) {
     s32 r;
 
     if (++rec->f0B == 8) {
-        p = func_80031618();
+        p = Pool_take_class80_object();
         if (p != NULL) {
             /* PS1-layout: p is the child's slot, written at 0x00..0x2F; rec's halfwords at 0x1C, 0x1E, 0x20 and 0x26 lie inside its words */
             p[0] = 1;
@@ -830,14 +830,14 @@ void Stg_particle_emitter_run(ObjHdr *h) {
         Stg_particle_emitter_step((StgRec *)h);
         return;
     }
-    func_80031988((u8 *)h);
+    Pool_defer_class80_free((u8 *)h);
 }
 
-u8 *func_80031618(void);
+u8 *Pool_take_class80_object(void);
 
-/* Creates the effect object (func_80031618's pool): the position halfwords from pos, a and b (bytes 0xE, 0xF), the word w, bit 0x20 of byte 6 from flag, and n rounds of Stg_particle_emitter_step. */
+/* Creates the effect object (Pool_take_class80_object's pool): the position halfwords from pos, a and b (bytes 0xE, 0xF), the word w, bit 0x20 of byte 6 from flag, and n rounds of Stg_particle_emitter_step. */
 u8 *Stg_particle_emitter_spawn_warmed(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag) {
-    u8 *p = func_80031618();
+    u8 *p = Pool_take_class80_object();
     s32 i;
 
     if (p != NULL) {
@@ -953,9 +953,9 @@ void func_8011006C(StgRec *obj) {
     STG_SET_HALF_PAIR(obj->fBC, obj->fBE, 0, 0);
 }
 
-/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of Pool_defer_class60_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St03_defer_record_10C_free_0128(StgRec *rec) {
-    func_800318D8((u8 *)rec);
+    Pool_defer_class60_free((u8 *)rec);
 }
 
 extern u8 D_80117200[];
@@ -1157,9 +1157,9 @@ void Stg_run_route_phase(StgRec *rec) {
     }
 }
 
-/* St03_waypoint_actor_handlers handler: passes the record to func_800318D8. */
+/* St03_waypoint_actor_handlers handler: passes the record to Pool_defer_class60_free. */
 void St03_defer_record_10C_free_0768(StgRec *rec) { /* St03_waypoint_actor_handlers entry: called through StgFn */
-    func_800318D8((u8 *)rec);
+    Pool_defer_class60_free((u8 *)rec);
 }
 
 /* State 0: state = 1, the halfword at +0xC0 = 0x1E, f44 = f46 = f48 = 0, falls into state 1. State 1: the halfword at +0xC0 is decremented; once it is negative,
@@ -1290,7 +1290,7 @@ void Stg_follow_waypoint_route(StgRec *rec) {
     i = 0;
     if (!(*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3)) {
         do {
-            p = func_80031618();
+            p = Pool_take_class80_object();
             if (p == NULL) {
                 break;
             }
@@ -1441,9 +1441,9 @@ void Stg_route_actor_step(u8 *h) {
     }
 }
 
-/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of Pool_defer_class60_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St03_defer_record_10C_free_1050(u8 *rec) {
-    func_800318D8(rec);
+    Pool_defer_class60_free(rec);
 }
 
 void Fade_start_task(u32);

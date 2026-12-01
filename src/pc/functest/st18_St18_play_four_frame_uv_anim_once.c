@@ -27,10 +27,10 @@ static void release(u8 *p) {
     frees++;p[0]^=0x40; /* PS1-layout */
 }
 void functest_st18_St18_play_four_frame_uv_anim_once(void) {
-    FtFree *old=ft_hook_func_800319F4;s32 table[4][2];
+    FtFree *old=ft_hook_Pool_defer_classC0_free;s32 table[4][2];
     static const unsigned headers[]={0,3,31};unsigned seed,h,i,pass;
     memcpy(saved,ps1ram,RAM_SIZE);memcpy(table,D_801027F4,sizeof table);
-    ft_hook_func_800319F4=release;
+    ft_hook_Pool_defer_classC0_free=release;
     for(seed=0;seed<8;seed++)for(h=0;h<3;h++) {
         unsigned head=headers[h];frees=0;
         memset(ps1ram+R-16,0xD7,0x24+32);ps1ram[R]=1;ps1ram[R+2]=0xB;
@@ -50,6 +50,6 @@ void functest_st18_St18_play_four_frame_uv_anim_once(void) {
             if(pass<15) { u8 wrong[8];memcpy(wrong,D_801027F4[(want[R+13]+1)%4],8);FT_CHECK(memcmp(wrong,want+TARGET,8)!=0); }
         }
     }
-    memcpy(ps1ram,saved,RAM_SIZE);memcpy(D_801027F4,table,sizeof table);ft_hook_func_800319F4=old;
-    FT_CHECK(memcmp(ps1ram,saved,RAM_SIZE)==0);FT_CHECK(memcmp(D_801027F4,table,sizeof table)==0);FT_CHECK(ft_hook_func_800319F4==old);
+    memcpy(ps1ram,saved,RAM_SIZE);memcpy(D_801027F4,table,sizeof table);ft_hook_Pool_defer_classC0_free=old;
+    FT_CHECK(memcmp(ps1ram,saved,RAM_SIZE)==0);FT_CHECK(memcmp(D_801027F4,table,sizeof table)==0);FT_CHECK(ft_hook_Pool_defer_classC0_free==old);
 }

@@ -26,7 +26,7 @@
  * once it is below 0 it enters case 5. Otherwise, when s->f14 has mask 0x02000000 it sets f09 = 6
  * and clears state and f0B; else it walks the record (func_80031BEC toward the player,
  * func_8002FEA4, ground height from func_80048E6C) and sets f09 = 8, clears state and f0B when
- * pos.y differs from pos2.y by more than 0x20. Case 5 calls func_80031824 when f03 has mask 0x20
+ * pos.y differs from pos2.y by more than 0x20. Case 5 calls Pool_defer_class20_free when f03 has mask 0x20
  * and, when s->f04 goes below 0, sets s->f34 = 0x1E and s->f00 |= 1. */
 void Stg_actor_charge_at_player(StgRec *rec) {
     StgGrp328 *s = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
@@ -79,7 +79,7 @@ void Stg_actor_charge_at_player(StgRec *rec) {
             s->f08 = 0;
             /* the original jumps to case 5 here; the body is repeated so that cc1 cross-jumps it */
             if (rec->f03 & 0x20) {
-                func_80031824((u8 *)rec);
+                Pool_defer_class20_free((u8 *)rec);
             }
             s->f04 -= 1;
             if ((s16)(u16)s->f04 < 0) {
@@ -116,7 +116,7 @@ void Stg_actor_charge_at_player(StgRec *rec) {
         break;
     case 5:
         if (rec->f03 & 0x20) {
-            func_80031824((u8 *)rec);
+            Pool_defer_class20_free((u8 *)rec);
         }
         s->f04 -= 1;
         if ((s16)(u16)s->f04 < 0) {
@@ -639,14 +639,14 @@ s32 Stg_turn_pick_weighted(StgRec *rec) {
     return 1;
 }
 
-/* The shot of the hopping +0x328 actor, fired by Stg_actor_back_off_and_fire: takes an object from func_80031518 (its address in
+/* The shot of the hopping +0x328 actor, fired by Stg_actor_back_off_and_fire: takes an object from Pool_take_class60_actor (its address in
  * the word +0x374; nothing more when it is NULL), sets its byte 0 = 1 and, by the kind field f32E: when f32E == 0 bytes 2/3 = 6/0, its
  * fix Y = f20 - 0x3C0000 (0x3C above the actor, negative Y is up), +0x9C = 0x20, +0xA0 = 0x10 and sound 0xB2; else 9/3 and
  * f20 - 0x500000 (0x50 above). It copies the actor's fix X/Z and heading f56 into the object, then calls func_80030150 on it and
  * Position_add_rotated_offset with its heading and 0x6E0 (the launch; what 0x6E0 measures is not read here). */
 void Stg_actor_spawn_shot(StgRec *rec) {
     StgGrp328 *grp = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-rec at +0x328, viewed as StgGrp328 */
-    u8 *shot = func_80031518();
+    u8 *shot = Pool_take_class60_actor();
 
     *(u32 *)((u8 *)rec + 0x374) = PS1_A(shot); /* PS1-layout: f374 as u32 */
     if (shot != 0) {
@@ -869,9 +869,9 @@ void Stg_near_actor_step(StgRec *actor) {
 }
 
 /* State 2 of the near-actor record (the table of Stg_near_actor_run): the release.
- * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+ * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void Stg_near_actor_release(StgRec *rec) {
-    func_80031824((u8 *)rec);
+    Pool_defer_class20_free((u8 *)rec);
 }
 
 /* Mode 0 of a near actor (the mode table of Stg_near_actor_step): stands, waits and plays its kind's idle action.

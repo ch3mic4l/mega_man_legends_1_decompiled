@@ -24,12 +24,12 @@ extern u8 D_80109B9C[];
 extern u8 D_80109B94[];
 void Scene_spawn_list(void *);
 extern u8 D_80109B8C[];
-void func_80031988(u8 *arg0);
+void Pool_defer_class80_free(u8 *arg0);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
-void func_80031824(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 extern u8 D_8010945C[];
 extern u8 D_80109568[];
 extern u8 D_80109584[];
@@ -233,12 +233,12 @@ void Stg_sprite_fx_init(StgRec *h) {
     }
 }
 
-/* f0B--; when it reaches 0: func_80031988(obj) and return. Otherwise the word at 0x18 += 0xFFDFDFE0 and the halfword at 0x24 += 8.
+/* f0B--; when it reaches 0: Pool_defer_class80_free(obj) and return. Otherwise the word at 0x18 += 0xFFDFDFE0 and the halfword at 0x24 += 8.
  * Slot 1 of the sprite effect's state table (by f08) St11_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_grow(StgRec *obj) {
     obj->f0B--;
     if (obj->f0B == 0) {
-        func_80031988((u8 *)obj);
+        Pool_defer_class80_free((u8 *)obj);
         return;
     }
     *(s32 *)((u8 *)obj + 0x18) += 0xFFDFDFE0; /* PS1-layout */
@@ -286,22 +286,22 @@ void Stg_sprite_fx_brighten(StgRec *h) {
     obj->f18 += obj->f26;
 }
 
-/* When f24 <= 0: func_80031988(h) and return. Otherwise f24 -= 8 and f18 -= f26.
+/* When f24 <= 0: Pool_defer_class80_free(h) and return. Otherwise f24 -= 8 and f18 -= f26.
  * Slot 3 of the sprite effect's state table (by f08) St11_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_shrink(StgRec *h) {
     if (((StgFx *)h)->f24 <= 0) {
-        func_80031988((u8 *)h);
+        Pool_defer_class80_free((u8 *)h);
         return;
     }
     ((StgFx *)h)->f24 -= 8;
     ((StgFx *)h)->f18 -= ((StgFx *)h)->f26;
 }
 
-/* When f09 is 0: func_80031988(obj) and return. Otherwise the word at 0x18 += 0xFFF5F5F6, the halfword at 0x24 += f0C, f09--.
+/* When f09 is 0: Pool_defer_class80_free(obj) and return. Otherwise the word at 0x18 += 0xFFF5F5F6, the halfword at 0x24 += f0C, f09--.
  * Slot 4 of the sprite effect's state table (by f08) St11_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_spread(StgRec *obj) {
     if (obj->f09 == 0) {
-        func_80031988((u8 *)obj);
+        Pool_defer_class80_free((u8 *)obj);
         return;
     }
     *(s32 *)((u8 *)obj + 0x18) += 0xFFF5F5F6; /* PS1-layout */

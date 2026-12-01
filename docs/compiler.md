@@ -235,7 +235,7 @@ main, unsigned char) and vary one axis.
     "32 provisional, 0 for the Z blocks" and not a settled map; the exact cut positions of the tails; `Island_map_reset`
     (`$gp` and absolute word in one function) and the `func_8005C2xx` setters are not explained by a flag.
 
-- *D1 amendment, 2026-10-11: `src/main/pool_alloc.c` (the four pool allocators `func_80031418`, `Pool_take_class40_actor`, `func_80031518`
+- *D1 amendment, 2026-10-11: `src/main/pool_alloc.c` (the four pool allocators `func_80031418`, `Pool_take_class40_actor`, `Pool_take_class60_actor`
   and `Pool_take_child_effect_slot`, 0x80031418..0x80031618) is compiled at `-G0`, the rest of main stays `-G32` (provisional).* Approved by the
   user (the decision gate put to them after m7-userpath23), adopted in m7-userpath24. Evidence, measured on the binary and the C:
   - Each allocator reaches its in-use word (`D_800987E8`, `D_80098B20`, `D_800987CC`, `D_800989F0`) by `lui`/`lw` for the test
@@ -382,8 +382,8 @@ main, unsigned char) and vary one axis.
 
 - *D1 amendment, 2026-10-26 (thirteenth): `src/main/game_80031618.c` (0x80031618..0x800320B8, the rest of the original `game_8001F23C` unit after the pool allocators) is compiled at `-G0`
   (provisional with the main `-G`).* Approved by the user (2026-10-26, the proposal of m7-mainfn1, `docs/hard/hard-m7-mainfn1.md`), adopted in m7-g0unit1. Evidence, measured on the binary and the C:
-  - `func_80031824`, `Pool_defer_class40_free`, `func_800319F4` and `func_80031A4C` reach their globals by `lui`/`lw` per access (scalars of the gp window at -G32 go through `$gp`); with the same FUNCTIONAL C
-    they MATCH at `-G0` and not at `-G32`. `Pool_take_classE0_object_at`, `func_800318D8` and `Pool_defer_child_effect_free` fall to one differing line (figures: `docs/hard/hard-m7-swfix19.md`, "-G32 vs -G0").
+  - `Pool_defer_class20_free`, `Pool_defer_class40_free`, `Pool_defer_classC0_free` and `func_80031A4C` reach their globals by `lui`/`lw` per access (scalars of the gp window at -G32 go through `$gp`); with the same FUNCTIONAL C
+    they MATCH at `-G0` and not at `-G32`. `Pool_take_classE0_object_at`, `Pool_defer_class60_free` and `Pool_defer_child_effect_free` fall to one differing line (figures: `docs/hard/hard-m7-swfix19.md`, "-G32 vs -G0").
   - No cut: the whole file moves to `-G0`; no extern of the unit changed its type (`make check` is green with the one config line).
   - Mechanism: `units.main.files: {src/main/game_80031618.c: {g: 0}}`; the `-G` tripwire lists the file as "own -G, not probed".
 

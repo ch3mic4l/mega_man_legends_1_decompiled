@@ -60,7 +60,7 @@ extern u32 D_8011CF28[], D_8011CF2C; /* the animation script addresses */
 extern u8 D_8011CA94[], D_8011CA95[]; /* byte pairs: the u/v base of the six rounds of St00_step_model_texture_frames */
 u8 *Model_table_entry(u32, u32);
 extern u32 D_8011D10C[]; /* the second animation script table (Stg_anim_start) */
-void func_800319F4(u8 *arg0);
+void Pool_defer_classC0_free(u8 *arg0);
 s32 Stg_anim_advance(StgAnim *);
 void Stg_anim_palette_step(StgAnim *);
 extern u16 D_8011D178[], D_8011D17A[], D_8011D17C[]; /* a table of {u16 palette slot, u16 colour count, u16 fade flag}, 6 bytes per script */
@@ -102,15 +102,15 @@ void Stg_particle_fade_step(StgRec *);
 
 void func_800322A8(u8 *, s32, s32);
 
-void func_80031988(u8 *arg0);
+void Pool_defer_class80_free(u8 *arg0);
 
 void Pool_defer_classE0_free(u8 *arg0);
 
-void func_800318D8(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
 
 void Pool_defer_class40_free(u8 *arg0);
 
-void func_80031824(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 
 /* The title controller's draw set-up (Stg_entry_setup): main's data and the stage chunk's tables. */
 extern s8 D_800C1B61[], D_800C356D[], Game_stage[];
@@ -343,7 +343,7 @@ void St00_step_title_cue_05_place_actor(TitleCtl *c) {
     }
 }
 
-/* Title controller: at its counter f10 == 0x1E the object takes f09 = 3, state 0; at 0x60 it takes a record from func_80031618 and fills
+/* Title controller: at its counter f10 == 0x1E the object takes f09 = 3, state 0; at 0x60 it takes a record from Pool_take_class80_object and fills
  * it (kind 1, f2 2, f3 1, f0C 2, f0D 0, f0E 0, f1C 0x10, f1E -0x194, f20 0xDF0). */
 void St00_step_intro_cue_06_slot0_mode_3_and_effect(TitleCtl *c) {
     StgFx *fx;
@@ -353,7 +353,7 @@ void St00_step_intro_cue_06_slot0_mode_3_and_effect(TitleCtl *c) {
         PS1_P(StgRec, c->obj)->state = 0;
     }
     if (c->f10 == 0x60) {
-        fx = (StgFx *)func_80031618();
+        fx = (StgFx *)Pool_take_class80_object();
         fx->kind = 1;
         fx->f2 = 2;
         fx->f0C = 2;
@@ -529,7 +529,7 @@ void St00_step_title_sprite_effects(TitleCtl *ctl) {
     /* NEEDED (formlint): f10: caching the timer changes 5 listing lines and size 304 -> 292 B. */
     if (ctl->f10 < 0x1F) {
         o = PS1_P(StgRec, ctl->obj);
-        effect = (StgFx *)func_80031618();
+        effect = (StgFx *)Pool_take_class80_object();
         if (effect != NULL) {
             effect->kind = 1;
             effect->f2 = 0x83;
@@ -538,7 +538,7 @@ void St00_step_title_sprite_effects(TitleCtl *ctl) {
             effect->f1E = (u16)o->pos.y + (rand() & 0x1F) - 0xF;
             effect->f20 = (u16)o->pos.z + (rand() & 0x3F) - 0x1F;
         }
-        effect = (StgFx *)func_80031618();
+        effect = (StgFx *)Pool_take_class80_object();
         if (effect != NULL) {
             effect->kind = 1;
             effect->f2 = 0x83;
@@ -587,7 +587,7 @@ void St00_init_title_scene_records(TitleCtl *c) {
     PS1_P(StgRec, c->f28)->f40 = 0x808080;
     PS1_P(StgRec, c->f60)->f40 = 0x2808080;
     PS1_P(StgRec, c->obj2)->f40 = 0;
-    fx = (StgFx *)func_80031618();
+    fx = (StgFx *)Pool_take_class80_object();
     fx->kind = 1;
     fx->f2 = 2;
     fx->f0C = 2;

@@ -70,7 +70,7 @@ extern StgSpawnInit D_8010BEDC[4];
  * Afterwards, when Scene_check_skip_request() != 0 and f05 >= 2: func_8001A050(0x188, position of the record
  * at D_801129A0), func_80053AA4(0), D_800A395C = 1, Camera_reset_to_player(), f04 = 2, f05 = 0. Case 0 sets
  * D_800BC7F0 and fA4, clears the word at +0xC and, when func_80042238(player) != 0, creates a
- * record with func_80031518 (its address goes to D_801129A0, position (-0x1AFF, -1, 0x21DF)) and
+ * record with Pool_take_class60_actor (its address goes to D_801129A0, position (-0x1AFF, -1, 0x21DF)) and
  * up to four records each from D_8010BEDC (addresses stored in the +0xCC slots) and D_8010BE8C via
  * Pool_take_class20_actor, then f05 += 1. Cases 2, 3, 4, 8 and 9 act only while mask 0x08000000 of
  * D_80098A58 is clear (case 4 also needs mask 0xFF clear, else f05 = 0 and f04 += 1); case 7 waits
@@ -92,7 +92,7 @@ void Stg_step_subgate_entry_scene(StgRec *controller) {
         STG_SET_BYTE_QUAD(controller->f0C, controller->f0D, controller->f0E, controller->f0F, 0, 0, 0, 0);
         if (func_80042238((u8 *)player) != 0) {
             spawn_index = 3;
-            lead_actor = (StgRec *)func_80031518();
+            lead_actor = (StgRec *)Pool_take_class60_actor();
             actor_slots = (u32 *)((u8 *)lead_actor + 0xCC); /* PS1-layout */
             D_801129A0 = PS1_A(lead_actor);
             lead_actor->f00 = 1;
@@ -702,7 +702,7 @@ void Stg_cue_request_entry_place_player(StgHdlRec *h) {
 }
 
 /* By f10 of the record. 0: Stg_request_entry_in_current_stage(1) (6 when *Game_stage == STAGE_LAKE_JYUN) and mask 0x02 set in f00
- * of the record at f24. 5: fills a func_80031618() record when it is not NULL (kind 1, f2 5, f0C
+ * of the record at f24. 5: fills a Pool_take_class80_object() record when it is not NULL (kind 1, f2 5, f0C
  * 5, f0E 2, f0D 0, f1C 0x85, f1E -0x16E, f20 -0xC8). 0x72: f09 = 1 and 0xAC: f09 = 0 in the record
  * at f24. */
 void Stg_cue_request_entry_and_spawn_fx(StgHdlRec *h) {
@@ -719,7 +719,7 @@ void Stg_cue_request_entry_and_spawn_fx(StgHdlRec *h) {
         PS1_P(StgRec, ((StgRec *)h)->f24)->f00 |= 2;
     }
     if (((StgRec *)h)->f10 == 5) {
-        fx = (StgFx *)func_80031618();
+        fx = (StgFx *)Pool_take_class80_object();
         if (fx != NULL) {
             fx->kind = 1;
             fx->f2 = 5;
@@ -1028,7 +1028,7 @@ void Stg_actor_shadow_step(u8 *object) {
         tail->control.flags &= 0xfffe;
     }
     if ((u16)tail->timer == 0 && (u32)actor->f80 > 0x800000 && !(actor->f06 & 0x80))
-        func_80031824((u8 *)actor);
+        Pool_defer_class20_free((u8 *)actor);
     if ((s16)tail->countdown != 0)
         tail->countdown--;
     if ((u16)tail->timer != 0)
@@ -1052,9 +1052,9 @@ void Stg_actor_shadow_step(u8 *object) {
     }
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St0c_defer_record_3C0_free_2114(u8 *rec) {
-    func_80031824(rec);
+    Pool_defer_class20_free(rec);
 }
 
 /* Switch on state; the record's tail at +0x348 is the sub-record. State 0: state += 1, fAC = 0,
@@ -1245,7 +1245,7 @@ void Stg_hopper_bounce_drop(StgRec *obj) {
                 if (sub->f34 < 3) {
                     i = 0;
                     do {
-                        fx = (StgFx *)func_80031618();
+                        fx = (StgFx *)Pool_take_class80_object();
                         if (fx == NULL) {
                             break;
                         }
@@ -1375,7 +1375,7 @@ void Stg_hopper_chase_player(StgRec *rec) {
  * if mask 0x38000000 of that word is set: fB2 = f6E, f6E -= amount (kept in a u16); if f6E
  * (as s16) is then <= 0: fB2 = f6E = -1, mask 0x0C cleared in the halfword at +0x348, amount = the
  * byte at +0x19 of the record whose address the table D_80098844 holds at f02, up to four
- * func_80031618 effect records (kind 1, f2 0x83, f3 3, f1C/f1E/f20 from f180[D_8010CEB4[i]]
+ * Pool_take_class80_object effect records (kind 1, f2 0x83, f3 3, f1C/f1E/f20 from f180[D_8010CEB4[i]]
  * vx/vy/vz with f1E lowered by i * 0xC; the loop stops when the call returns NULL), then f09 = 3
  * and the halfword at +0xA = 0. Next, still inside mask 0x38000000: when mask 0x08 of the halfword
  * at +0x348 is set: the halfword at +0x352 += amount and, when mask 0x20000000 of the word at +0x35C
@@ -1406,7 +1406,7 @@ s32 Stg_actor_shadow_take_hit(StgRec *rec) {
                 i = 0;
                 amount = PS1_P(u8, *PS1_P(u32, D_80098844 + rec->f02 * 4))[0x19]; /* PS1-layout */
                 do {
-                    fx = (StgFx *)func_80031618();
+                    fx = (StgFx *)Pool_take_class80_object();
                     if (fx == NULL) {
                         break;
                     }
@@ -1562,9 +1562,9 @@ void Stg_near_actor_step(StgRec *actor) {
 }
 
 /* State 2 of the near-actor record (the table of Stg_near_actor_run): the release.
- * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+ * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void Stg_near_actor_release(StgRec *rec) {
-    func_80031824((u8 *)rec);
+    Pool_defer_class20_free((u8 *)rec);
 }
 
 /* Mode 0 of a near actor (the mode table of Stg_near_actor_step): stands, waits and plays its kind's idle action.

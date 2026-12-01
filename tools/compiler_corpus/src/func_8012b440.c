@@ -15,10 +15,10 @@ typedef struct {
     int c;
 } EFFECT;
 
-extern EFFECT *func_80031618(void);
+extern EFFECT *Pool_take_class80_object(void);
 
 EFFECT *func_8012b440(short x, short y, char color, short a, short b, short c) {
-    EFFECT *e = func_80031618();
+    EFFECT *e = Pool_take_class80_object();
 
     if (e) {
         e->kind = 1;

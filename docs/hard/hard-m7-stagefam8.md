@@ -58,7 +58,7 @@ Only today's rulings (user 2026-11-01) count as a new angle. No permuter reruns.
 
 | function | earlier state | new ruling angle? | result |
 |---|---|---|---|
-| st1d `func_8010CF78` | 9 lines, 260 vs 268 B (frame 0x18 vs 0x20); `StgRec *objs[2]` refused as a frame device (sw29 r1b) | frame gap via a sibling-shared slot: checked | stays FUNCTIONAL. The 0x20 frame comes from `sw $v0, 0x10($sp)` / `0x14($sp)` after each `func_80036294` call, never read back. No other function in the overlays stores a `func_80036294` result to the stack (asm search of all 32 callers), so no sibling shares the slot; the gap is this function's own |
+| st1d `func_8010CF78` | 9 lines, 260 vs 268 B (frame 0x18 vs 0x20); `StgRec *objs[2]` refused as a frame device (sw29 r1b) | frame gap via a sibling-shared slot: checked | stays FUNCTIONAL. The 0x20 frame comes from `sw $v0, 0x10($sp)` / `0x14($sp)` after each `Pool_record_of_id` call, never read back. No other function in the overlays stores a `Pool_record_of_id` result to the stack (asm search of all 32 callers), so no sibling shares the slot; the gap is this function's own |
 | st1a `func_80122268` | frame 0x18 vs 0x40 | none: named in the ruling as an unused frame local with no known source | not attempted |
 | st14 `func_8010CDB0` | 4 lines, `mflo` register choice at two sites | none (register allocation; no ruling covers it) | not attempted |
 | st1a `func_801022DC` | 7 lines; table-base scheduling, literal relocation; `[][7]` form is UB | none: the `[][7]` overrun is refused by name | not attempted |

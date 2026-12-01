@@ -163,7 +163,7 @@ void Scene_release_spawned_actors(void) {
                         actor_bytes[8] = 2; /* PS1-layout */
                         PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[actor->kind])[actor->sub])(actor);
                     } else {
-                        func_80031824(actor_bytes);
+                        Pool_defer_class20_free(actor_bytes);
                     }
                     break;
                 case 0x60:
@@ -200,7 +200,7 @@ void Scene_release_spawned_actor(s32 slot_index) {
                 actor_bytes[8] = 2; /* PS1-layout */
                 PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[actor->kind])[actor->sub])(actor);
             } else {
-                func_80031824(actor_bytes);
+                Pool_defer_class20_free(actor_bytes);
             }
             break;
         case 0x60:
@@ -435,7 +435,7 @@ s32 Math_heading_xz(s32 x0, s32 z0, s32 x1, s32 z1) {
 /* Equivalence test: src/pc/functest/Scene_alloc_actor_for_slot.c (kept). */
 u8 *Pool_take_class20_actor(void);
 u8 *Pool_take_class40_actor(void);
-u8 *func_80031518(void);
+u8 *Pool_take_class60_actor(void);
 u8 *Pool_take_classE0_object(void);
 
 /* Allocates from the pool selected by the actor class (c). Initializes the
@@ -472,7 +472,7 @@ u8 *Scene_alloc_actor_for_slot(s32 a, s32 b, s32 c, u8 *d) {
         }
         return act;
     case 0x60:
-        p = func_80031518();
+        p = Pool_take_class60_actor();
         break;
     default:
         return act;

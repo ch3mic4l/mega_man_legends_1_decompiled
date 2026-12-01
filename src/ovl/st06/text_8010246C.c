@@ -123,7 +123,7 @@ void Stg_finish_city_hall_intro(StgRec *scene) {
         return;
     case 1:
         Cd_enqueue_2(0, 1, 0);
-        func_80031824(PS1_P(u8, scene->f24));
+        Pool_defer_class20_free(PS1_P(u8, scene->f24));
         func_80042314(D_800B51B0);
         if (scene->state != 0) {
             D_800A395C = 1;

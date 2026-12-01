@@ -350,9 +350,9 @@ void Stg_facing_actor_select_request(StgRec *obj) {
     }
 }
 
-/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of Pool_defer_class60_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St1b_defer_record_10C_free_AF7C(StgRec *rec) {
-    func_800318D8((u8 *)rec);
+    Pool_defer_class60_free((u8 *)rec);
 }
 
 /* The circling state at 0xCC of the record: centre, turn speed, current angle and radius (PS1-layout: StgRec's fCC..fD4 are words there). */
@@ -622,7 +622,7 @@ void Stg_variant_state_dispatch(ObjHdr *h) {
     PS1_FN(StgFn, handlers[obj->f08])(obj);
 }
 
-/* f20 = func_8003AC24(Flutter_tile_script_node_keys[f03]). If f20 == 0: func_800319F4(rec), return. f0C = 0 if f03 == 0, 3 if f03 == 2, else 1. f0D = 0; f0E = the byte at the address in Flutter_tile_scripts[f0C]; f08++. */
+/* f20 = func_8003AC24(Flutter_tile_script_node_keys[f03]). If f20 == 0: Pool_defer_classC0_free(rec), return. f0C = 0 if f03 == 0, 3 if f03 == 2, else 1. f0D = 0; f0E = the byte at the address in Flutter_tile_scripts[f0C]; f08++. */
 void Stg_tile_script_init(StgRec *obj) {
     s32 result;
     u8 *p;
@@ -630,7 +630,7 @@ void Stg_tile_script_init(StgRec *obj) {
     result = func_8003AC24(Flutter_tile_script_node_keys[obj->f03]);
     obj->f20 = result;
     if (result == 0) {
-        func_800319F4((u8 *)obj);
+        Pool_defer_classC0_free((u8 *)obj);
         return;
     }
     if (obj->f03 == 0) {
@@ -794,14 +794,14 @@ void St1b_dispatch_five_tile_animation(ObjHdr *hdr) {
 }
 
 /* Mode 0 of the five-tile animation (f08 table St1b_five_tile_animation_handlers): resolves HED nodes 0x130000 (f1C) and 0x130200 (f20)
- * with func_8003AC24, releasing the record (func_800319F4) when either is missing; else clears the five frame
+ * with func_8003AC24, releasing the record (Pool_defer_classC0_free) when either is missing; else clears the five frame
  * indices +0x0C..+0x10, seeds the tick counters +0x11..+0x15 from each strip's first entry and steps to mode 1. */
 void Stg_five_tile_anim_init(StgRec *rec) {
     u8 *record_bytes = (u8 *)rec; /* PS1-layout: bytes 0x10..0x15 are not StgRec fields yet */
 
     rec->f1C = func_8003AC24(0x130000);
     if ((rec->f1C == 0) || ((rec->f20 = func_8003AC24(0x130200)) == 0)) {
-        func_800319F4((u8 *)rec);
+        Pool_defer_classC0_free((u8 *)rec);
         return;
     }
     rec->f0D = 0;
@@ -950,10 +950,10 @@ extern s8 D_800C356D;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
 
-/* Switch on f08. 0: if Sce_flag_test(Flutter_stage16_exit_flags[f03]) != 0: D_800B526D[0] |= 0x40, f08++. 1: if D_80098A58 mask 0x08000000 is clear: Fade_start_task(0xA); Sound_request_mix_fade(0x10); f08++. 2: if D_80098A72 == 0 and D_80098788 == 0: D_800C356C = 2; D_800C356E = 0x16; D_800C3560, D_800C3562, D_800C3564, D_800C356A and D_800C356D = 0; D_800C3570 and D_800C3571 = 0xFF; D_800C356F = 2 if f03 == 0 else 0; func_800319F4(rec). */
+/* Switch on f08. 0: if Sce_flag_test(Flutter_stage16_exit_flags[f03]) != 0: D_800B526D[0] |= 0x40, f08++. 1: if D_80098A58 mask 0x08000000 is clear: Fade_start_task(0xA); Sound_request_mix_fade(0x10); f08++. 2: if D_80098A72 == 0 and D_80098788 == 0: D_800C356C = 2; D_800C356E = 0x16; D_800C3560, D_800C3562, D_800C3564, D_800C356A and D_800C356D = 0; D_800C3570 and D_800C3571 = 0xFF; D_800C356F = 2 if f03 == 0 else 0; Pool_defer_classC0_free(rec). */
 /* A stage exit (named m7-stgapply43 r1; the owning actor is still unidentified): once the scene flag is set it sets bit 0x40 of the
  * player's fBD, calls Fade_start_task(0xA) and Sound_request_mix_fade(0x10), and when D_80098A72 and D_80098788 are 0 it requests stage 0x16,
- * entry 2 when f03 is 0 else entry 0 (D_800C356E stage, D_800C356F entry), then calls func_800319F4(rec). */
+ * entry 2 when f03 is 0 else entry 0 (D_800C356E stage, D_800C356F entry), then calls Pool_defer_classC0_free(rec). */
 void Stg_step_exit_to_stage16_on_scene_flag(ObjHdr *header) {
     StgRec *rec = (StgRec *)header;
 
@@ -985,7 +985,7 @@ void Stg_step_exit_to_stage16_on_scene_flag(ObjHdr *header) {
             D_800C356D = 0;
             D_800C3571 = 0xFF;
             D_800C3570 = 0xFF;
-            func_800319F4((u8 *)rec);
+            Pool_defer_classC0_free((u8 *)rec);
         }
         break;
     }

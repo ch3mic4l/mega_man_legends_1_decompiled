@@ -33,9 +33,9 @@ extern s8 D_800C1B10;
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
 void St0b_free_multi_part_actor_and_child(StgRec *arg0);
 void func_8001F158(void);
-void func_800319F4(u8 *arg0);
-void func_80031988(u8 *arg0);
-void func_80031824(u8 *arg0);
+void Pool_defer_classC0_free(u8 *arg0);
+void Pool_defer_class80_free(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 u8 *Scene_spawn_record(u8 *arg0);
 extern u8 D_80119D28[];
 extern u8 D_801190DC[];
@@ -109,7 +109,7 @@ extern u8 D_80119D50[];
 void St0b_cue_release_actors_request_stage0b_entry5(StgHdlRec *h);
 void St0b_cue_actor_and_spawn(StgHdlRec *h);
 void St0b_cue_increment_actor_f0D(StgHdlRec *h);
-void func_800318D8(u8 *rec);
+void Pool_defer_class60_free(u8 *rec);
 extern u8 D_80119D14[];
 void St0b_cue_release_actors_request_stage0b_entry1(StgHdlRec *h);
 void St0b_cue_set_actor_mode_7_clear_second_f0D(StgHdlRec *h);
@@ -482,7 +482,7 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
             for (slot = 0; slot < 4; slot++) {
                 active_object = PS1_P(u8, D_801203D4[slot]);
                 if ((*(s8 *)active_object != 0) && (active_object[2] == 0x32)) { /* PS1-layout: the stage object record, kind byte 2 */
-                    func_80031824(active_object);
+                    Pool_defer_class20_free(active_object);
                 }
             }
             for (slot = 7; slot < 0xA; slot++) {
@@ -944,7 +944,7 @@ void St0b_show_message_12_then_set_game_work_0A(StgRec *h) {
     }
 }
 
-u8 *func_80031518(void);
+u8 *Pool_take_class60_actor(void);
 extern u32 D_80120364;
 
 /* Allocates the kind 0x12 actor and places it at the start pose for
@@ -952,7 +952,7 @@ extern u32 D_80120364;
 void St0b_spawn_kind_12_actor(StgRec *parent) {
     u8 *temp_v0;
 
-    temp_v0 = func_80031518();
+    temp_v0 = Pool_take_class60_actor();
     if (temp_v0 != NULL) {
         temp_v0[0] = 1;
         temp_v0[2] = 0x12;
@@ -1571,7 +1571,7 @@ void Stg_cue_request_entry_place_player(StgHdlRec *h) {
 
 void Stg_request_entry_in_current_stage(s32 arg0);
 /* By f10. 0: Stg_request_entry_in_current_stage(6) if *Game_stage is 0xB, else Stg_request_entry_in_current_stage(1), then mask 2 ORed into f00 of the record at f24.
- * 5: func_80031618() allocates an effect; when it returns one, sets kind = 1, f2 = 5, f0C = 5, f0E = 2, f1C = 0x85, f1E = -0x16E, f0D = 0, f20 = -0xC8.
+ * 5: Pool_take_class80_object() allocates an effect; when it returns one, sets kind = 1, f2 = 5, f0C = 5, f0E = 2, f1C = 0x85, f1E = -0x16E, f0D = 0, f20 = -0xC8.
  * 0x72: f09 = 1 on the record at f24. 0xAC: f09 = 0 on it. */
 void Stg_cue_request_entry_and_spawn_fx(StgHdlRec *h) {
     s32 stage_arg;
@@ -1587,7 +1587,7 @@ void Stg_cue_request_entry_and_spawn_fx(StgHdlRec *h) {
         PS1_P(StgRec, ((StgRec *)h)->f24)->f00 |= 2;
     }
     if (((StgRec *)h)->f10 == 5) {
-        fx = (StgFx *)func_80031618();
+        fx = (StgFx *)Pool_take_class80_object();
         if (fx != NULL) {
             fx->kind = 1;
             fx->f2 = 5;

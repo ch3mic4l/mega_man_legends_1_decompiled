@@ -31,9 +31,9 @@ s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 extern s8 D_800C1B10[];
 void Pool_defer_classE0_free(u8 *arg0);
-void func_800318D8(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
 void Pool_defer_class40_free(u8 *arg0);
-void func_80031824(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 extern u32 D_8012D9C4[], D_8012DB04[], D_8012DB2C[], D_8012DBEC[], D_8012DC1C[], D_8012DC30[];
 void Stg_install_kind_handlers(void);
 extern u32 D_8012DCFC[], D_8012DFB8[], D_8012E1F4[], D_8012E438[];
@@ -139,7 +139,7 @@ void func_801037CC(u8 *);
 void St05_step_intro_cursor_cues(TitleCtl *h);
 void St05_advance_intro_actor_mode(StgRec *rec);
 void St05_finish_intro_cursor_cues(TitleCtl *h);
-void func_80031988(u8 *arg0);
+void Pool_defer_class80_free(u8 *arg0);
 extern u8 D_800A3B40[];
 extern u8 D_8012EF28[0x14];
 void St05_release_effect_pool_and_spawn_intro_actor(TitleCtl *arg0);
@@ -381,7 +381,7 @@ void St05_step_one_shot_hop(StgRec *h) {
 }
 
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
-u8 *func_80031618(void);
+u8 *Pool_take_class80_object(void);
 extern u8 D_80130B6C[4]; /* the f4 value that triggers the spawn, by f0B */
 extern u8 D_80130B70[4][4]; /* four rows of four f180 indexes, by f0B */
 
@@ -401,7 +401,7 @@ void St05_step_two_bounce_leap(StgRec *obj) {
                 if (*(s16 *)((u8 *)tail + 0x34) /* PS1-layout */ < 3) {
                     i = 0;
                     do {
-                        fx = (StgFx *)func_80031618();
+                        fx = (StgFx *)Pool_take_class80_object();
                         if (fx == NULL) {
                             break;
                         }
@@ -480,7 +480,7 @@ void St05_step_two_bounce_leap(StgRec *obj) {
     }
     obj->f15E = 0x190C;
     if ((u32)obj->f80 > 0x800000U && !(obj->f06 & 0x80)) {
-        func_80031824((u8 *)obj);
+        Pool_defer_class20_free((u8 *)obj);
     }
 }
 
@@ -632,7 +632,7 @@ s32 Stg_actor_shadow_take_hit_b(StgRec *obj) {
                 damage = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0x19];
                 i = 0;
                 do {
-                    fx = (StgFx *)func_80031618();
+                    fx = (StgFx *)Pool_take_class80_object();
                     if (fx == NULL) {
                         break;
                     }
@@ -807,9 +807,9 @@ void Stg_near_actor_step(StgRec *actor) {
 }
 
 /* State 2 of the near-actor record (the table of Stg_near_actor_run): the release.
- * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+ * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void Stg_near_actor_release(StgRec *rec) {
-    func_80031824((u8 *)rec);
+    Pool_defer_class20_free((u8 *)rec);
 }
 
 extern u32 St05_idle_state_handlers[];
@@ -2156,7 +2156,7 @@ void St05_init_mode_object(StgRec *obj) {
 
 extern u32 St05_mode_object_mode_handlers[];
 
-void func_80031824(u8 *);
+void Pool_defer_class20_free(u8 *);
 void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 void Actor_pose_build_yaw(u8 *);
 
@@ -2166,7 +2166,7 @@ void Actor_pose_build_yaw(u8 *);
  * func_8002C8CC (with mask 0x02 of f00) and func_80051B68. */
 /* fAD = (u8)fAC; copies pos, fix and rot into pos2, fix2 and rot2 (as St05_offset_actor_frame_update); f15E = 0x4210; the
  * f36A/f36B halfword = rand(); calls
- * St05_mode_object_mode_handlers[f09](rec). When mask 0x0001 of f368 is set: func_80031824(rec), the halfword at +0x0A (state and f0B)
+ * St05_mode_object_mode_handlers[f09](rec). When mask 0x0001 of f368 is set: Pool_defer_class20_free(rec), the halfword at +0x0A (state and f0B)
  * = 0, clears that mask. Then Actor_anim_select_no_yaw_pose(rec, fAC, 0) when fAD != fAC, else Actor_anim_step_pose(rec). Then scratchpad
  * halfword 0x132 = the halfword at +0x372, Actor_pose_build_yaw(rec), func_8002C8CC(rec, 0x30, 0x200, 0) when mask 0x02
  * of f00 is set, and func_80051B68(rec, 1, -1, 0). */
@@ -2183,7 +2183,7 @@ void St05_update_mode_object(StgRec *obj) {
     STG_SET_BYTE_PAIR_HALF(obj->f36A, obj->f36B, rand());
     PS1_FN(StgFn, St05_mode_object_mode_handlers[obj->f09])(obj);
     if (obj->f368 & 1) {
-        func_80031824((u8 *)obj);
+        Pool_defer_class20_free((u8 *)obj);
         ((StgStateHw *)obj)->state_f0B = 0;
         obj->f368 = obj->f368 & 0xFFFE;
     }
@@ -2201,9 +2201,9 @@ void St05_update_mode_object(StgRec *obj) {
     func_80051B68((u8 *)obj, 1, -1, 0U);
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St05_defer_record_3C0_free_00BC(StgRec *rec) {
-    func_80031824((u8 *)rec);
+    Pool_defer_class20_free((u8 *)rec);
 }
 
 /* When state is 0: state = 1 and fAC = 0; unlike the start-animation steps it starts no clip. The

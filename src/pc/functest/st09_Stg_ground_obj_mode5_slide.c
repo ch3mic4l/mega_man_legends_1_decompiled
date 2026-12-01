@@ -4,7 +4,7 @@
  * asm offsets (PS1-layout), never from the C:
  *   v = rsin(lw +0x354 + 0x800); sh lhu +0x14 + (v * 5 >> 12) at +0x14; v = rcos(lw +0x354 + 0x800);
  *   sh lhu +0x18 + (v * 5 >> 12) at +0x18. lb +0xA7 >= 0: return. lh +0x6E != 0: sb (lhu +0x348 & 8 ? 0xF : 0xC)
- *   at +0xAC, sh 0 at +0x34C, sb lbu +0x09 + 1 at +0x09. Else p = func_80031618(); p != 0: sb 5 at p+0, 0x80 at p+2,
+ *   at +0xAC, sh 0 at +0x34C, sb lbu +0x09 + 1 at +0x09. Else p = Pool_take_class80_object(); p != 0: sb 5 at p+0, 0x80 at p+2,
  *   0x41 at p+3, the 8 bytes +0x14..+0x1B to p+0x38; then sb 7 at +0x08, sb 0 at +0x09. */
 #include "functest.h"
 #include "wraps.h"
@@ -43,7 +43,7 @@ static void ms_record(int kind, s32 a) {
     e->a = a;
 }
 
-/* rsin / rcos: a value table by case so that sign, magnitude and the >> 12 rounding vary; func_80031618: no
+/* rsin / rcos: a value table by case so that sign, magnitude and the >> 12 rounding vary; Pool_take_class80_object: no
  * object on every third case, else the fixed effect slot. */
 static long long ms_hook(int kind, long long a, long long b, long long c) {
     static const s32 trig[] = {0, 0x1000, -0x1000, 0x7FF, -0x7FF, 0xCCD, -0x333, 1, -1, 0x999, -0xFFF, 0x334};

@@ -2,13 +2,13 @@
 /* Equivalence test of the FUNCTIONAL `Stg_launch_from_third_point(rec)` of the st0a overlay (src/ovl/st0a/text_80108794.c; the C symbol of the PC build is st0a__Stg_launch_from_third_point): an effect hand-over
  * from the third point of a stage record.
  * The asm, in its order, on the record r (r+N = the byte offset N), p := r+0x190 (the third SVECTOR of r+0x180, 8 bytes):
- *   - fx := func_80031618() (an effect slot of the pool, or NULL); fx != NULL: fx+0 := 5, fx+2 := 0x80, fx+3 := 0x40, the 8 bytes fx+0x38 := the 8 bytes at p, Stage_pickup_drop_first(r, r+0x180, fx);
+ *   - fx := Pool_take_class80_object() (an effect slot of the pool, or NULL); fx != NULL: fx+0 := 5, fx+2 := 0x80, fx+3 := 0x40, the 8 bytes fx+0x38 := the 8 bytes at p, Stage_pickup_drop_first(r, r+0x180, fx);
  *   - r+3 == 0: r+0 := 1, r+2 := 0, r+3 := 1, r+4 := 1, the words r+8 and r+0xC := 0, the 8 bytes r+0x14 := the 8 bytes at p,
  *     the words r+0x1C, r+0x20 and r+0x24 := the halfwords p+0, p+2 and p+4 (signed) shifted left by 16, func_8002FEA4(r, -0x300, -0x400, 0);
  *   - else r+8 := 2.
  *
  * Expectations. `model()` replays that on a copy of the fixture image and logs the callee calls; the C runs with **recording doubles** (wraps.h; test doubles of pc_functest only) for
- * func_80031618 (ft_hook_debris: answers the case's slot or NULL), Stage_pickup_drop_first (the generic hook: the real function takes two arguments, so the slot itself cannot be seen there: its
+ * Pool_take_class80_object (ft_hook_debris: answers the case's slot or NULL), Stage_pickup_drop_first (the generic hook: the real function takes two arguments, so the slot itself cannot be seen there: its
  * bytes are compared through the image) and func_8002FEA4. The call logs (kind and arguments, a pointer as its RAM offset) and the whole image must be equal.
  * Model-only controls: each flawed copy of the model must differ from the asm model on at least three cases (see FLAW below). */
 #include "functest.h"
@@ -46,7 +46,7 @@ typedef struct {
 } Log;
 
 typedef struct {
-    int slot;   /* func_80031618 answers the slot (1) or NULL (0) */
+    int slot;   /* Pool_take_class80_object answers the slot (1) or NULL (0) */
     u8 f03;
     s16 pt[4];  /* the third point r+0x190 */
     s16 other[4]; /* the neighbour points (r+0x188 and r+0x198), a wrong index reads them */

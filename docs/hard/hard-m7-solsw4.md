@@ -20,7 +20,7 @@ are back at the base. They are kept here as measured misses, not promotions.
   actor-state handler in another unit (text_80117290.c, table D_8012B860), not a
   sibling of this scene handler; one frame of the right shape is not sibling
   evidence. Also, the address of D_800C356C is held in $s0 across the opaque
-  func_80031824 call for one test-and-increment of a byte: the 11-02 / 11-03 early
+  Pool_defer_class20_free call for one test-and-increment of a byte: the 11-02 / 11-03 early
   address device. Stays FUNCTIONAL on either count.
 
 ## New misses and discarded alternatives
@@ -59,7 +59,7 @@ history review and overlapping builds (st09 about 4 minutes; st06 about 8 minute
 | `st09/text_80115014` | `func_801161E0` | 0 / 0; 268/268 B | untried | Only one distinct +0xCC-view field; repeated flag accesses do not satisfy D7. `hard-m7-retry2a.md` |
 | `st05/text_80110214` | `func_80110214` | 0 / 0; 304/304 B | untried | Cancelling pointer increments; direct countdown form already logged. `hard-m7-retry4a.md` |
 | `st05/text_8010C8A0` | `func_8010CE38` | 0 / 0; 396/396 B | untried | One-field tail pointer across calls; typed pass would need a foreign callee change. `hard-m7-retry4a.md` |
-| `st06/text_80105D20` | `func_80105D20` | 0 / 0; 2296/2296 B | reverted | Match via an unrelated frame donor (func_8011FC94) and an early global address held across func_80031824: review r1. `hard-m7-retry2a.md` |
+| `st06/text_80105D20` | `func_80105D20` | 0 / 0; 2296/2296 B | reverted | Match via an unrelated frame donor (func_8011FC94) and an early global address held across Pool_defer_class20_free: review r1. `hard-m7-retry2a.md` |
 | `st03/text_8010CD68` | `func_8010D3E4` | 1 / 100; 32/28 B | untried | Overlapping entry owns the final delay-slot nop; split/ABI change is outside this task. `hard-m7-retry7c.md` |
 | `st19/text_8010F628` | `func_80110630` | 1 / 200; 148/148 B | untried | jalr argument delay slot; prior closer forms require UB/devices. `hard-m7-retry2a.md` |
 | `st1a/text_80113460` | `func_80116C10` | 1 / 5; 248/248 B | untried | Only one distinct field of the held +0x4E0 pointer (D7). `hard-m7-stagerule1.md` |

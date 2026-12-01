@@ -40,7 +40,7 @@ static long long trig(int k,long long a,long long b,long long c) { (void)b;(void
 static void free_double(int k,long long a) { FT_CHECK(k==FTP_18D8);event(6,(u8 *)(intptr_t)a-ps1ram,0); }
 void functest_st1a_St1a_spawn_heading_effects_and_fade(void) {
     u8 saved_record[N+32],saved_effects[5*ES+32],saved_player[8];s8 saved_mode=D_800C1B6B;s16 saved_table[5];
-    FtAlloc *old_alloc=ft_hook_func_80031518;FtSound *old_sound=ft_hook_func_8001A050;
+    FtAlloc *old_alloc=ft_hook_Pool_take_class60_actor;FtSound *old_sound=ft_hook_func_8001A050;
     FtGenHook *old_atan=ft_hook_solsw105,*old_trig=ft_hook_debris;FtPoolHook *old_free=ft_hook_pool;
     unsigned seed,first,mode,mask,i;int ys[]={-31,-30,0,32767};s16 synthetic[]={-17,0,31,67,111};
     memcpy(saved_record,ps1ram+R-16,sizeof saved_record);memcpy(saved_effects,ps1ram+E-16,sizeof saved_effects);
@@ -68,9 +68,9 @@ void functest_st1a_St1a_spawn_heading_effects_and_fade(void) {
             }
         } else { want[10]--;if(want[10]==0)model_event(6,R,0); }
         put32(want+0xB4,0x02000000u|((u32)want[10]<<3)|((u32)want[10]<<11)|((u32)want[10]<<19));
-        ft_hook_func_80031518=allocate;ft_hook_func_8001A050=sound;ft_hook_solsw105=atan_double;ft_hook_debris=trig;ft_hook_pool=free_double;
+        ft_hook_Pool_take_class60_actor=allocate;ft_hook_func_8001A050=sound;ft_hook_solsw105=atan_double;ft_hook_debris=trig;ft_hook_pool=free_double;
         st1a__St1a_spawn_heading_effects_and_fade((StgRec *)(ps1ram+R));
-        ft_hook_func_80031518=old_alloc;ft_hook_func_8001A050=old_sound;ft_hook_solsw105=old_atan;ft_hook_debris=old_trig;ft_hook_pool=old_free;
+        ft_hook_Pool_take_class60_actor=old_alloc;ft_hook_func_8001A050=old_sound;ft_hook_solsw105=old_atan;ft_hook_debris=old_trig;ft_hook_pool=old_free;
         FT_CHECK(ng==ne);FT_CHECK(memcmp(got,expected,ne*sizeof *got)==0);FT_CHECK(memcmp(ps1ram+R,want,N)==0);
         FT_CHECK(memcmp(ps1ram+E,effects,sizeof effects)==0);
         FT_CHECK(ps1ram[R-1]==0xD3&&ps1ram[R+N]==0xD3&&ps1ram[E-1]==0xA7&&ps1ram[E+5*ES]==0xA7);
@@ -80,5 +80,5 @@ void functest_st1a_St1a_spawn_heading_effects_and_fade(void) {
     memcpy(D_800B51C4,saved_player,8);memcpy(D_80133160,saved_table,sizeof saved_table);D_800C1B6B=saved_mode;
     FT_CHECK(memcmp(ps1ram+R-16,saved_record,sizeof saved_record)==0);FT_CHECK(memcmp(ps1ram+E-16,saved_effects,sizeof saved_effects)==0);
     FT_CHECK(memcmp(D_800B51C4,saved_player,8)==0&&memcmp(D_80133160,saved_table,sizeof saved_table)==0&&D_800C1B6B==saved_mode);
-    FT_CHECK(ft_hook_func_80031518==old_alloc&&ft_hook_func_8001A050==old_sound&&ft_hook_solsw105==old_atan&&ft_hook_debris==old_trig&&ft_hook_pool==old_free);
+    FT_CHECK(ft_hook_Pool_take_class60_actor==old_alloc&&ft_hook_func_8001A050==old_sound&&ft_hook_solsw105==old_atan&&ft_hook_debris==old_trig&&ft_hook_pool==old_free);
 }

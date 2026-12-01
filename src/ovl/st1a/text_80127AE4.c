@@ -540,13 +540,13 @@ void Stg_sprite_fx_init(StgRec *rec) {
     }
 }
 
-/* f0B--; when f0B == 0: func_80031988(rec) and return. Otherwise: the word at +0x18 += 0xFFDFDFE0
+/* f0B--; when f0B == 0: Pool_defer_class80_free(rec) and return. Otherwise: the word at +0x18 += 0xFFDFDFE0
  * and the halfword at +0x24 += 8.
  * Slot 1 of the sprite effect's state table (by f08) St1a_sprite_fx_states. */
 void Stg_sprite_fx_fade_grow(StgRec *record) {
     record->f0B--;
     if (record->f0B == 0) {
-        func_80031988((u8 *)record);
+        Pool_defer_class80_free((u8 *)record);
         return;
     }
     *(s32 *)((u8 *)record + 0x18) += 0xFFDFDFE0; /* PS1-layout */
@@ -597,23 +597,23 @@ void Stg_sprite_fx_brighten(StgRec *h) {
     fx->f18 += fx->f26;
 }
 
-/* When the s16 f24 <= 0: func_80031988(rec) and return. Otherwise f24 -= 8 and f18 -= f26.
+/* When the s16 f24 <= 0: Pool_defer_class80_free(rec) and return. Otherwise f24 -= 8 and f18 -= f26.
  * Slot 3 of the sprite effect's state table (by f08) St1a_sprite_fx_states. */
 void Stg_sprite_fx_fade_shrink(StgRec *h) {
     if (((StgFx *)h)->f24 <= 0) {
-        func_80031988((u8 *)h);
+        Pool_defer_class80_free((u8 *)h);
         return;
     }
     ((StgFx *)h)->f24 -= 8;
     ((StgFx *)h)->f18 -= ((StgFx *)h)->f26;
 }
 
-/* When f09 == 0: func_80031988(rec) and return. Otherwise: the word at +0x18 += 0xFFF5F5F6, the
+/* When f09 == 0: Pool_defer_class80_free(rec) and return. Otherwise: the word at +0x18 += 0xFFF5F5F6, the
  * halfword at +0x24 += f0C (a signed byte), f09--.
  * Slot 4 of the sprite effect's state table (by f08) St1a_sprite_fx_states. */
 void Stg_sprite_fx_fade_spread(StgRec *record) {
     if (record->f09 == 0) {
-        func_80031988((u8 *)record);
+        Pool_defer_class80_free((u8 *)record);
         return;
     }
     *(s32 *)((u8 *)record + 0x18) += 0xFFF5F5F6; /* PS1-layout */
@@ -790,11 +790,11 @@ void Stg_spark_wander_step(StgRec *h) {
     }
 }
 
-/* obj = func_80036294((s8)f0C); obj->f0C is decremented; func_80031988(rec). */
+/* obj = Pool_record_of_id((s8)f0C); obj->f0C is decremented; Pool_defer_class80_free(rec). */
 void Stg_spark_release_from_emitter(StgRec *rec) {
-    StgRec *obj = (StgRec *)func_80036294(*(s8 *)&rec->f0C);
+    StgRec *obj = (StgRec *)Pool_record_of_id(*(s8 *)&rec->f0C);
     obj->f0C = obj->f0C - 1;
-    func_80031988((u8 *)rec);
+    Pool_defer_class80_free((u8 *)rec);
 }
 
 /* Runs the state handler of a stage record: calls the function that the table St1a_spark_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
@@ -835,7 +835,7 @@ void Stg_fx_spark_line(StgSparkPt end, StgSparkPt start, u8 bright);
  * and reseeds expired sparks from the stage configuration and RNG. */
 void Stg_fx_sparks_update(StgRec *effect) {
     Ent8 *ents = (Ent8 *)((u8 *)effect + 0x28); /* PS1-layout */
-    StgRec *owner = (StgRec *)func_80036294((s8)effect->f0C);
+    StgRec *owner = (StgRec *)Pool_record_of_id((s8)effect->f0C);
     u8 i;
     for (i = 0; i < 4; i++) {
         if (ents[i].b2 == 0) {
@@ -882,9 +882,9 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", Stg_fx_sparks_update);
 #endif
 
 
-/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of Pool_defer_class80_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St1a_defer_record_48_free_928C(StgRec *rec) {
-    func_80031988((u8 *)rec);
+    Pool_defer_class80_free((u8 *)rec);
 }
 
 /* Spark-line effect: queues one shaded 3D line in a slot of Effect_take_line_primitive's buffer, from start to end (each an x/y word and a
@@ -930,7 +930,7 @@ void MainGate_init_offset_sprite(StgRec *record) {
     sprite->f0F = 0;
     sprite->kind |= 2;
     sprite->f0D -= 3;
-    owner = (StgRec *)func_80036294(*(s8 *)&sprite->f0C);
+    owner = (StgRec *)Pool_record_of_id(*(s8 *)&sprite->f0C);
     sprite->f1C = owner->f38.x + D_80138D24[*(s8 *)&sprite->f0D * 3];
     sprite->f1E = owner->f38.y + D_80138D26[*(s8 *)&sprite->f0D * 3];
     sprite->f20 = owner->f38.z + D_80138D28[*(s8 *)&sprite->f0D * 3];
@@ -953,9 +953,9 @@ void MainGate_step_offset_sprite_frames(StgRec *record) {
     }
 }
 
-/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of Pool_defer_class80_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St1a_defer_record_48_free_95A0(StgRec *rec) {
-    func_80031988((u8 *)rec);
+    Pool_defer_class80_free((u8 *)rec);
 }
 
 /* Runs the state handler of a stage record: calls the function that the table St1a_timed_panel_effect_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
@@ -1029,9 +1029,9 @@ void MainGate_step_panel_row_motion(StgRec *record) {
     }
 }
 
-/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of Pool_defer_class80_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St1a_defer_record_48_free_96F4(StgRec *rec) {
-    func_80031988((u8 *)rec);
+    Pool_defer_class80_free((u8 *)rec);
 }
 
 #ifdef NON_MATCHING
@@ -1084,7 +1084,7 @@ void MainGate_init_owner_sprite(StgRec *record) {
     sprite->kind |= 2;
     sprite->f0E = D_80138D56[*(s8 *)&sprite->f0D * 4];
     sprite->f0F = 0; /* stored after f0E: store order kept for the match */
-    owner = (StgRec *)func_80036294(*(s8 *)&sprite->f0C);
+    owner = (StgRec *)Pool_record_of_id(*(s8 *)&sprite->f0C);
     sprite->f1C = owner->pos.x + D_80138D48[*(s8 *)&sprite->f0D * 3];
     sprite->f1E = owner->pos.y + D_80138D4A[*(s8 *)&sprite->f0D * 3];
     sprite->f20 = owner->pos.z + D_80138D4C[*(s8 *)&sprite->f0D * 3];
@@ -1109,9 +1109,9 @@ void MainGate_loop_owner_sprite_frames(StgRec *record) {
     }
 }
 
-/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of Pool_defer_class80_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St1a_defer_record_48_free_9A04(StgRec *rec) {
-    func_80031988((u8 *)rec);
+    Pool_defer_class80_free((u8 *)rec);
 }
 
 /* Runs the state handler of a stage record: calls the function that the table St1a_camera_offset_sprite_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
@@ -1119,12 +1119,12 @@ void St1a_dispatch_camera_offset_sprite(StgFx *hdr) {
     PS1_FN(StgFn, St1a_camera_offset_sprite_states[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
-/* func_80036294((s8)f0C) is called and its result unused; f08 = 1; f09 and f0A = 0; f0B = 0x10;
+/* Pool_record_of_id((s8)f0C) is called and its result unused; f08 = 1; f09 and f0A = 0; f0B = 0x10;
  * f0E = 0; kind |= 2; f0F = rand() & 7; f14 = 0x3DC00029; f24 = 0x40; calls MainGate_place_camera_offset_sprite(rec). */
 void MainGate_init_camera_offset_sprite(StgRec *h) {
     StgFx *fx = (StgFx *)h;
 
-    func_80036294(*(s8 *)&fx->f0C);
+    Pool_record_of_id(*(s8 *)&fx->f0C);
     fx->f08 = 1;
     fx->f09 = 0;
     fx->f0A = 0;
@@ -1137,34 +1137,34 @@ void MainGate_init_camera_offset_sprite(StgRec *h) {
     MainGate_place_camera_offset_sprite(fx);
 }
 
-/* obj = func_80036294(f0C); calls MainGate_place_camera_offset_sprite(rec); f0F++ and when it is >= 8: f0F = 0.
- * Then, separately: when mask 0x01 of obj's f00 is clear: func_80031988(rec); and when obj's f38.y
+/* obj = Pool_record_of_id(f0C); calls MainGate_place_camera_offset_sprite(rec); f0F++ and when it is >= 8: f0F = 0.
+ * Then, separately: when mask 0x01 of obj's f00 is clear: Pool_defer_class80_free(rec); and when obj's f38.y
  * != 0: f08 = 2. */
 void MainGate_follow_owner_camera_offset_sprite(StgRec *h) {
     StgRec *obj;
 
-    obj = (StgRec *)func_80036294(h->f0C);
+    obj = (StgRec *)Pool_record_of_id(h->f0C);
     MainGate_place_camera_offset_sprite(h);
     ((StgFx *)h)->f0F++;
     if (((StgFx *)h)->f0F >= 8) {
         ((StgFx *)h)->f0F = 0;
     }
     if (!(obj->f00 & 1)) {
-        func_80031988((u8 *)h);
+        Pool_defer_class80_free((u8 *)h);
     }
     if (obj->f38.y != 0) {
         h->f08 = 2;
     }
 }
 
-/* func_80036294((s8)f0C) is called and its result unused; calls MainGate_place_camera_offset_sprite(rec); f0B -= 2; when
- * f0B == 0: func_80031988(rec). */
+/* Pool_record_of_id((s8)f0C) is called and its result unused; calls MainGate_place_camera_offset_sprite(rec); f0B -= 2; when
+ * f0B == 0: Pool_defer_class80_free(rec). */
 void MainGate_count_down_camera_offset_sprite(StgRec *record) {
-    func_80036294(*(s8 *)&record->f0C);
+    Pool_record_of_id(*(s8 *)&record->f0C);
     MainGate_place_camera_offset_sprite(record);
     record->f0B -= 2;
     if (record->f0B == 0) {
-        func_80031988((u8 *)record);
+        Pool_defer_class80_free((u8 *)record);
     }
 }
 
@@ -1173,7 +1173,7 @@ extern s32 D_800A39F0[];
  * drop. Selects its texture frame and packs its current grayscale shade. */
 void MainGate_place_camera_offset_sprite(void *record) {
     StgFx *sprite = record;
-    StgRec *owner = (StgRec *)func_80036294((s8)sprite->f0C);
+    StgRec *owner = (StgRec *)Pool_record_of_id((s8)sprite->f0C);
     StgPos camera;
     s32 angle;
     s32 axis_offset;
@@ -1203,12 +1203,12 @@ void St1a_dispatch_owner_orbit_sprite(StgFx *hdr) {
     PS1_FN(StgFn, St1a_owner_orbit_sprite_states[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
-/* func_80036294((s8)f0C) is called and its result unused; f08 = 1; f09 and f0A = 0; f0B = 0x10;
+/* Pool_record_of_id((s8)f0C) is called and its result unused; f08 = 1; f09 and f0A = 0; f0B = 0x10;
  * kind |= 0x22; f0F = rand() & 1; calls Stg_place_owner_orbit_sprite(rec). */
 void MainGate_init_owner_orbit_sprite(StgRec *h) {
     StgFx *fx = (StgFx *)h;
 
-    func_80036294(*(s8 *)&fx->f0C);
+    Pool_record_of_id(*(s8 *)&fx->f0C);
     fx->f08 = 1;
     fx->f09 = 0;
     fx->f0A = 0;
@@ -1219,33 +1219,33 @@ void MainGate_init_owner_orbit_sprite(StgRec *h) {
 }
 
 /* Same shape as MainGate_follow_owner_camera_offset_sprite but calls Stg_place_owner_orbit_sprite(rec) and wraps f0F to 0 when it is >= 3: obj
- * = func_80036294(f0C); Stg_place_owner_orbit_sprite(rec); f0F++; then, separately, func_80031988(rec) when mask
+ * = Pool_record_of_id(f0C); Stg_place_owner_orbit_sprite(rec); f0F++; then, separately, Pool_defer_class80_free(rec) when mask
  * 0x01 of obj's f00 is clear, and f08 = 2 when obj's f38.y != 0. */
 void MainGate_step_owner_orbit_sprite(StgRec *h) {
     StgRec *obj;
 
-    obj = (StgRec *)func_80036294(h->f0C);
+    obj = (StgRec *)Pool_record_of_id(h->f0C);
     Stg_place_owner_orbit_sprite((u8 *)h);
     ((StgFx *)h)->f0F++;
     if (((StgFx *)h)->f0F >= 3) {
         ((StgFx *)h)->f0F = 0;
     }
     if (!(obj->f00 & 1)) {
-        func_80031988((u8 *)h);
+        Pool_defer_class80_free((u8 *)h);
     }
     if (obj->f38.y != 0) {
         h->f08 = 2;
     }
 }
 
-/* func_80036294((s8)f0C) is called and its result unused; calls Stg_place_owner_orbit_sprite(rec); f0B -= 2; when
- * f0B == 0: func_80031988(rec). */
+/* Pool_record_of_id((s8)f0C) is called and its result unused; calls Stg_place_owner_orbit_sprite(rec); f0B -= 2; when
+ * f0B == 0: Pool_defer_class80_free(rec). */
 void MainGate_count_down_owner_orbit_sprite(StgRec *record) {
-    func_80036294(*(s8 *)&record->f0C);
+    Pool_record_of_id(*(s8 *)&record->f0C);
     Stg_place_owner_orbit_sprite((u8 *)record);
     record->f0B -= 2;
     if (record->f0B == 0) {
-        func_80031988((u8 *)record);
+        Pool_defer_class80_free((u8 *)record);
     }
 }
 
@@ -1261,7 +1261,7 @@ extern s16 D_80138DE8[], D_80138DEA[], D_80138DEC[];
  * Runs while the owning effect updates its visible sprite. */
 void Stg_place_owner_orbit_sprite(u8 *record) {
     StgFx *sprite = (StgFx *)record;
-    StgRec *owner = (StgRec *)func_80036294((s8)sprite->f0C);
+    StgRec *owner = (StgRec *)Pool_record_of_id((s8)sprite->f0C);
     StgRec *player;
     s32 angle;
     s32 offset;
@@ -1537,9 +1537,9 @@ void MainGate_step_scaled_fade_mode_01_idle(StgRec *unused) {}
  * St1a_indexed_near_effect_phases word 2. */
 void MainGate_step_scaled_fade_mode_02_idle(StgRec *unused) {}
 
-/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of Pool_defer_class80_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St1a_defer_record_48_free_A6D4(StgRec *rec) {
-    func_80031988((u8 *)rec);
+    Pool_defer_class80_free((u8 *)rec);
 }
 
 /* Runs the state handler of a stage record: calls the function that the table St1a_effect_texture_frame_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
@@ -1602,10 +1602,10 @@ void MainGate_advance_effect_texture_frame(StgRec *record) {
     }
 }
 
-/* func_80031988(rec). */
+/* Pool_defer_class80_free(rec). */
 void St1a_defer_record_48_free_A964(StgRec *h) {
     u8 *record_bytes = (u8 *)h;
-    func_80031988(record_bytes);
+    Pool_defer_class80_free(record_bytes);
 }
 
 /* One spark of a burst: start values (4 halfwords), their per-step deltas (4), a colour index into D_80138F48 and a shade (PS1-layout, 0x14 bytes). */
@@ -1694,7 +1694,7 @@ static inline s32 Stg_rgb_code_sum(s32 r, s32 g, s32 b, s32 code) {
 
 /* Switch on f08. 0: sets bit 1 of kind, adds 1 to f08 and continues into 1. 1: subtracts 2 from f1C when f18 of the record whose address is
  * in f2C is nonzero; decrements f0D, and when its low byte is 0 sets f0D = 0 and adds 1 to f08; sets the word f18 to the weighted sum of the signed
- * byte f0D on all three channels with code 0x2E (Stg_rgb_code_sum), adds f0F to f24 and f28 to f1E. 2: calls func_80031988(fx). */
+ * byte f0D on all three channels with code 0x2E (Stg_rgb_code_sum), adds f0F to f24 and f28 to f1E. 2: calls Pool_defer_class80_free(fx). */
 void MainGate_step_fading_particle(StgFx *fx) {
     s32 shade;
 
@@ -1718,7 +1718,7 @@ void MainGate_step_fading_particle(StgFx *fx) {
         fx->f1E += fx->f28;
         return;
     case 2:
-        func_80031988((u8 *)fx);
+        Pool_defer_class80_free((u8 *)fx);
         return;
     }
 }
@@ -1733,7 +1733,7 @@ void MainGate_step_particle_emitter(StgFx *emitter) {
 
     emitter->f0B++; /* the emitter's tick counter */
     if (emitter->f0B == 8) {
-        fx = (StgFx *)func_80031618();
+        fx = (StgFx *)Pool_take_class80_object();
         if (fx != NULL) {
             fx->kind = 1;
             fx->f2 = 0x21;
@@ -1770,7 +1770,7 @@ extern StgUvRect D_801393C0[];
 /* Mode 2 of MainGate_dispatch_particle_variant: a spinning textured sprite. Case 0 moves it (f1C += f28, f1E by the
  * f2C fall that f30 speeds up), turns it (f26 += 0x80) and builds a POLY_FT4 from the D_801393C0 rectangle at (s8)f0C
  * into the D_80098934 ordering table; once f1E >= 0x111 or f1C >= 0x161 it has left the screen and f08 advances with no
- * primitive. Case 1 frees it (func_80031988). */
+ * primitive. Case 1 frees it (Pool_defer_class80_free). */
 void Stg_step_spinning_sprite(StgFx *fx) {
     POLY_FT4 *p;
     u32 *prim_ptr;
@@ -1816,7 +1816,7 @@ void Stg_step_spinning_sprite(StgFx *fx) {
         *prim_ptr += 0x28;
         return;
     case 1:
-        func_80031988((u8 *)fx);
+        Pool_defer_class80_free((u8 *)fx);
         return;
     }
 }
@@ -1834,7 +1834,7 @@ void MainGate_dispatch_particle_variant(ObjHdr *header) {
             MainGate_step_particle_emitter(particle);
             return;
         }
-        func_80031988((u8 *)particle);
+        Pool_defer_class80_free((u8 *)particle);
         return;
     case 1:
         MainGate_step_fading_particle(particle);
@@ -1851,7 +1851,7 @@ StgFx *MainGate_spawn_warmed_particle_emitter(u16 *position, s8 f24_start, s8 f2
     StgFx *emitter;
     s32 step;
 
-    emitter = (StgFx *)func_80031618();
+    emitter = (StgFx *)Pool_take_class80_object();
     if (emitter != NULL) {
         emitter->kind = 1;
         emitter->f2 = 0x21;
@@ -1883,7 +1883,7 @@ StgFx *MainGate_spawn_warmed_particle_emitter(u16 *position, s8 f24_start, s8 f2
 StgFx *MainGate_spawn_spinning_particle(s16 pos_x, s16 pos_y, s8 texture_index, s16 x_step, s32 y_velocity, s32 y_acceleration) {
     StgFx *particle;
 
-    particle = (StgFx *)func_80031618();
+    particle = (StgFx *)Pool_take_class80_object();
     if (particle != NULL) {
         particle->kind = 1;
         particle->f2 = 0x21;
@@ -1907,7 +1907,7 @@ void St1a_dispatch_animation(ObjHdr *hdr) {
 
 /* The words at +0x1C and +0x20 = St1a_anim_scripts[f03]; f0C = the byte at offset 2 of that entry; f0D =
  * 0; the word at +0x18 = the address D_800AD168 + (byte 0 + (byte 1 << 8)) * 2, with the bytes
- * taken from the entry at +0x1C. When Stg_anim_advance(rec) returns nonzero: func_800319F4(rec).
+ * taken from the entry at +0x1C. When Stg_anim_advance(rec) returns nonzero: Pool_defer_classC0_free(rec).
  * Finally f08 = 1 (always). */
 void Stg_anim_start(StgRec *record) {
     u32 entry_address;
@@ -1927,19 +1927,19 @@ void Stg_anim_start(StgRec *record) {
     image_low = PS1_P(u8, script)[0];
     *(u32 *)&record->pos.z = PS1_A(D_800AD168) + (((u32)image_low + ((u32)image_high << 8)) * 2); /* PS1-layout */
     if (Stg_anim_advance((StgAnim *)record) != 0) {
-        func_800319F4((u8 *)record);
+        Pool_defer_classC0_free((u8 *)record);
     }
     record->f08 = 1;
 }
 
 /* State 1 of the animation record (after Stg_anim_start): ticks, Stg_anim_advance at the end of an entry, the palette step.
- * f0D++; when f0C < (s8)f0D: when Stg_anim_advance(rec) returns nonzero: func_800319F4(rec). Always
+ * f0D++; when f0C < (s8)f0D: when Stg_anim_advance(rec) returns nonzero: Pool_defer_classC0_free(rec). Always
  * after that: Stg_anim_palette_step(rec). */
 void Stg_anim_update(StgRec *record) {
     record->f0D++;
     if (record->f0C < (s8)record->f0D) {
         if (Stg_anim_advance((StgAnim *)record)) {
-            func_800319F4((u8 *)record);
+            Pool_defer_classC0_free((u8 *)record);
         }
     }
     Stg_anim_palette_step(record);
@@ -2046,7 +2046,7 @@ void Stg_dispatch_subtype_i(StgRec *h) {
     PS1_FN(StgFxFn, St1a_trigger_subtypes[((StgFx *)h)->f3])(((StgFx *)h));
 }
 
-/* Hands the record `rec` back to the 0x24-byte actor pool at D_800A2D08: one call of func_800319F4, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x24-byte actor pool at D_800A2D08: one call of Pool_defer_classC0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St1a_defer_record_24_free_B95C(StgRec *rec) {
-    func_800319F4((u8 *)rec);
+    Pool_defer_classC0_free((u8 *)rec);
 }

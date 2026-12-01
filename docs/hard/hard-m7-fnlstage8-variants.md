@@ -5593,7 +5593,7 @@ Patch from working source.
 +                s32 position_stride = 10;
 +                slot = D_80117B84[row_index * 10];
 +                PS1_COPY_BYTES8(work->point, *PS1_P(StgPos, PS1_A(D_80117B86) + row_index * position_stride));
-                 fx = (StgFx *)func_80031618();
+                 fx = (StgFx *)Pool_take_class80_object();
 @@ -3702,9 +3715,9 @@
                      fx->f3 = 0x40;
 -                    fx->f0D = r->f360 & 3;
@@ -5633,7 +5633,7 @@ Patch from column-stride-local.
 +                s32 slot_stride = 10;
 +                slot = *PS1_P(u8, PS1_A(D_80117B84) + row_index * slot_stride);
 +                PS1_COPY_BYTES8(work->point, *PS1_P(StgPos, PS1_A(D_80117B86) + row_index * 10));
-                 fx = (StgFx *)func_80031618();
+                 fx = (StgFx *)Pool_take_class80_object();
 ```
 
 ### position-index-after-slot
@@ -5652,7 +5652,7 @@ Patch from header-stride-local.
 -                PS1_COPY_BYTES8(work->point, *PS1_P(StgPos, PS1_A(D_80117B86) + row_index * 10));
 +                slot = D_80117B84[row_index * 10];
 +                PS1_COPY_BYTES8(work->point, *PS1_P(StgPos, PS1_A(D_80117B86) + (work->selector & 7) * 10));
-                 fx = (StgFx *)func_80031618();
+                 fx = (StgFx *)Pool_take_class80_object();
 ```
 
 ### row-before-column
@@ -5668,7 +5668,7 @@ Patch from position-index-after-slot.
                  slot = D_80117B84[row_index * 10];
 -                PS1_COPY_BYTES8(work->point, *PS1_P(StgPos, PS1_A(D_80117B86) + (work->selector & 7) * 10));
 +                PS1_COPY_BYTES8(work->point, *PS1_P(StgPos, PS1_A(D_80117B84) + row_index * 10 + 2));
-                 fx = (StgFx *)func_80031618();
+                 fx = (StgFx *)Pool_take_class80_object();
 ```
 
 ## st19/text_8010F628 / St19_sparks_step_draw
@@ -7927,9 +7927,9 @@ Patch from entry-state.
 -                            switch (Pool_class_of_id(code[0])) {
 +                            switch (Pool_class_of_id(pair->code)) {
                              case 0x20:
--                                object = (ObjHdr *)func_80036294(code[0]);
+-                                object = (ObjHdr *)Pool_record_of_id(code[0]);
 -                                if (STG_EDGE(D_800987E8, D_80139750, code[0]) != 0) {
-+                                object = (ObjHdr *)func_80036294(pair->code);
++                                object = (ObjHdr *)Pool_record_of_id(pair->code);
 +                                if (STG_EDGE(D_800987E8, D_80139750, pair->code) != 0) {
                                      goto notify;
 @@ -120,7 +121,7 @@
@@ -7938,9 +7938,9 @@ Patch from entry-state.
 +
                                  break;
                              case 0x40:
--                                object = (ObjHdr *)func_80036294(code[0]);
+-                                object = (ObjHdr *)Pool_record_of_id(code[0]);
 -                                if (STG_EDGE(D_80098B20[0], D_8013974C, code[0]) != 0) {
-+                                object = (ObjHdr *)func_80036294(pair->code);
++                                object = (ObjHdr *)Pool_record_of_id(pair->code);
 +                                if (STG_EDGE(D_80098B20[0], D_8013974C, pair->code) != 0) {
                                      goto notify;
 @@ -129,7 +130,7 @@
@@ -7949,9 +7949,9 @@ Patch from entry-state.
 +
                                  break;
                              case 0x60:
--                                object = (ObjHdr *)func_80036294(code[0]);
+-                                object = (ObjHdr *)Pool_record_of_id(code[0]);
 -                                if (STG_EDGE(D_800987CC, D_80139754, code[0]) != 0) {
-+                                object = (ObjHdr *)func_80036294(pair->code);
++                                object = (ObjHdr *)Pool_record_of_id(pair->code);
 +                                if (STG_EDGE(D_800987CC, D_80139754, pair->code) != 0) {
                                      goto notify;
 @@ -138,10 +139,10 @@
@@ -7960,9 +7960,9 @@ Patch from entry-state.
 +
                                  break;
                              case 0xE0:
--                                object = (ObjHdr *)func_80036294(code[0]);
+-                                object = (ObjHdr *)Pool_record_of_id(code[0]);
 -                                if (STG_EDGE(D_800989CC, D_80139758, code[0]) != 0) {
-+                                object = (ObjHdr *)func_80036294(pair->code);
++                                object = (ObjHdr *)Pool_record_of_id(pair->code);
 +                                if (STG_EDGE(D_800989CC, D_80139758, pair->code) != 0) {
                                  notify:
 -                                    code += 2;
@@ -8713,7 +8713,7 @@ Patch from working source.
 @@ -1384,2 +1384,3 @@
                  sub->f38 = D_80114B50[row_index].pos;
 +                point = PS1_P(SVECTOR, PS1_A(rec) + 0x180u + (u32)point_index * 8u); /* PS1-layout: point_index is a full unsigned byte (lbu). */
-                 fx = (StgFx *)func_80031618();
+                 fx = (StgFx *)Pool_take_class80_object();
 @@ -1390,3 +1391,3 @@
                      fx->f0D = sub->f52 & 3;
 -                    point = PS1_P(SVECTOR, PS1_A(rec) + 0x180u + (u32)point_index * 8u); /* PS1-layout: point_index is a full unsigned byte (lbu). */
@@ -8737,7 +8737,7 @@ Patch from working source.
 +                sub->f38.y = D_80114B50[row_index].pos.y;
 +                sub->f38.z = D_80114B50[row_index].pos.z;
 +                sub->f38.w = D_80114B50[row_index].pos.w;
-                 fx = (StgFx *)func_80031618();
+                 fx = (StgFx *)Pool_take_class80_object();
 ```
 
 ### position-before-selector
@@ -8754,7 +8754,7 @@ Patch from working source.
 +                sub->f38 = D_80114B50[row_index].pos;
                  point_index = D_80114B50[row_index].idx;
 -                sub->f38 = D_80114B50[row_index].pos;
-                 fx = (StgFx *)func_80031618();
+                 fx = (StgFx *)Pool_take_class80_object();
 ```
 
 ### translated-position-column
@@ -8770,7 +8770,7 @@ Patch from working source.
                  point_index = D_80114B50[row_index].idx;
 -                sub->f38 = D_80114B50[row_index].pos;
 +                sub->f38 = *PS1_P(StgPos, PS1_A(&D_80114B50[0].pos) + row_index * sizeof(D_80114B50[0]));
-                 fx = (StgFx *)func_80031618();
+                 fx = (StgFx *)Pool_take_class80_object();
 ```
 
 ## st1d/text / St1d_step_damage_dispatch
@@ -8839,7 +8839,7 @@ Patch from anchor-vector.
 +    StgPos rotation, position;
 
 @@ -319,6 +319,6 @@
-         linked = func_80036294(fx->f59);
+         linked = Pool_record_of_id(fx->f59);
 -        memcpy(copy, (u8 *)rec + 0x54, 8); /* PS1-layout */
 -        memcpy(linked + 0x54, copy, 8); /* PS1-layout */
 -        memcpy(copy, (u8 *)rec + 0x14, 8); /* PS1-layout */
@@ -8874,7 +8874,7 @@ Patch from working source.
 +
 
 @@ -319,6 +324,4 @@
-         linked = func_80036294(fx->f59);
+         linked = Pool_record_of_id(fx->f59);
 -        memcpy(copy, (u8 *)rec + 0x54, 8); /* PS1-layout */
 -        memcpy(linked + 0x54, copy, 8); /* PS1-layout */
 -        memcpy(copy, (u8 *)rec + 0x14, 8); /* PS1-layout */
@@ -8899,7 +8899,7 @@ Patch from working source.
 +    StgPos rotation, position;
 
 @@ -319,6 +319,6 @@
-         linked = func_80036294(fx->f59);
+         linked = Pool_record_of_id(fx->f59);
 -        memcpy(copy, (u8 *)rec + 0x54, 8); /* PS1-layout */
 -        memcpy(linked + 0x54, copy, 8); /* PS1-layout */
 -        memcpy(copy, (u8 *)rec + 0x14, 8); /* PS1-layout */
@@ -9112,7 +9112,7 @@ Patch from working source.
 +        position_stride = 10;
 +                slot = D_80114D70[selected].idx;
 +        PS1_COPY_BYTES8(work->offset, *PS1_P(StgPos, PS1_A(&D_80114D70[0].pos) + selected * position_stride)); /* PS1-layout: an unaligned 8-byte copy from the table entry's +2 to +0x340 */
-         fx = func_80031618();
+         fx = Pool_take_class80_object();
 @@ -606,10 +616,13 @@
              fx[3] = 0x40; /* PS1-layout */
 -            fx[0xD] = record_bytes[0x34E] /* PS1-layout */ & 3; /* PS1-layout */
@@ -9158,7 +9158,7 @@ Patch from column-stride-local.
 +        slot_stride = 10;
 +                slot = *PS1_P(u8, PS1_A(&D_80114D70[0].idx) + selected * slot_stride);
 +        PS1_COPY_BYTES8(work->offset, *PS1_P(StgPos, PS1_A(&D_80114D70[0].pos) + selected * 10)); /* PS1-layout: an unaligned 8-byte copy from the table entry's +2 to +0x340 */
-         fx = func_80031618();
+         fx = Pool_take_class80_object();
 ```
 
 ### position-index-after-slot
@@ -9181,7 +9181,7 @@ Patch from header-stride-local.
 -        PS1_COPY_BYTES8(work->offset, *PS1_P(StgPos, PS1_A(&D_80114D70[0].pos) + selected * 10)); /* PS1-layout: an unaligned 8-byte copy from the table entry's +2 to +0x340 */
 +        slot = D_80114D70[selected].idx;
 +        PS1_COPY_BYTES8(work->offset, *PS1_P(StgPos, PS1_A(&D_80114D70[0].pos) + (work->selector & 7) * 10)); /* PS1-layout: an unaligned 8-byte copy from the table entry's +2 to +0x340 */
-         fx = func_80031618();
+         fx = Pool_take_class80_object();
 ```
 
 ### row-before-column
@@ -9197,7 +9197,7 @@ Patch from position-index-after-slot.
          slot = D_80114D70[selected].idx;
 -        PS1_COPY_BYTES8(work->offset, *PS1_P(StgPos, PS1_A(&D_80114D70[0].pos) + (work->selector & 7) * 10)); /* PS1-layout: an unaligned 8-byte copy from the table entry's +2 to +0x340 */
 +        PS1_COPY_BYTES8(work->offset, *PS1_P(StgPos, PS1_A(D_80114D70) + selected * 10 + 2)); /* PS1-layout: an unaligned 8-byte copy from the table entry's +2 to +0x340 */
-         fx = func_80031618();
+         fx = Pool_take_class80_object();
 ```
 
 ## st1d/text_8010A570 / Stg_init_object_with_children
@@ -9509,9 +9509,9 @@ Patch from entry-state.
 -                            switch (Pool_class_of_id(code[0])) {
 +                            switch (Pool_class_of_id(pair->code)) {
                              case 0x20:
--                                object = (ObjHdr *)func_80036294(code[0]);
+-                                object = (ObjHdr *)Pool_record_of_id(code[0]);
 -                                if (STG_EDGE(D_800987E8, D_8011A6CC, code[0]) != 0) {
-+                                object = (ObjHdr *)func_80036294(pair->code);
++                                object = (ObjHdr *)Pool_record_of_id(pair->code);
 +                                if (STG_EDGE(D_800987E8, D_8011A6CC, pair->code) != 0) {
                                      goto notify;
 @@ -111,7 +112,7 @@
@@ -9520,9 +9520,9 @@ Patch from entry-state.
 +
                                  break;
                              case 0x40:
--                                object = (ObjHdr *)func_80036294(code[0]);
+-                                object = (ObjHdr *)Pool_record_of_id(code[0]);
 -                                if (STG_EDGE(D_80098B20[0], D_8011A6C8, code[0]) != 0) {
-+                                object = (ObjHdr *)func_80036294(pair->code);
++                                object = (ObjHdr *)Pool_record_of_id(pair->code);
 +                                if (STG_EDGE(D_80098B20[0], D_8011A6C8, pair->code) != 0) {
                                      goto notify;
 @@ -120,7 +121,7 @@
@@ -9531,9 +9531,9 @@ Patch from entry-state.
 +
                                  break;
                              case 0x60:
--                                object = (ObjHdr *)func_80036294(code[0]);
+-                                object = (ObjHdr *)Pool_record_of_id(code[0]);
 -                                if (STG_EDGE(D_800987CC, D_8011A6D0, code[0]) != 0) {
-+                                object = (ObjHdr *)func_80036294(pair->code);
++                                object = (ObjHdr *)Pool_record_of_id(pair->code);
 +                                if (STG_EDGE(D_800987CC, D_8011A6D0, pair->code) != 0) {
                                      goto notify;
 @@ -129,10 +130,10 @@
@@ -9542,9 +9542,9 @@ Patch from entry-state.
 +
                                  break;
                              case 0xE0:
--                                object = (ObjHdr *)func_80036294(code[0]);
+-                                object = (ObjHdr *)Pool_record_of_id(code[0]);
 -                                if (STG_EDGE(D_800989CC, D_8011A6D4, code[0]) != 0) {
-+                                object = (ObjHdr *)func_80036294(pair->code);
++                                object = (ObjHdr *)Pool_record_of_id(pair->code);
 +                                if (STG_EDGE(D_800989CC, D_8011A6D4, pair->code) != 0) {
                                  notify:
 -                                    code += 2;

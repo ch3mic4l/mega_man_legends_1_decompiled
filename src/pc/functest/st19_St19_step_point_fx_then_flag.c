@@ -3,13 +3,13 @@
  * with fA7 (the signed byte 0xA7) == -1. The asm (440 bytes), s0 = the record:
  *   - fA7 != -1: nothing. Else if the byte 0x36A is 0: func_8001A050(0x1B5, rec + 0x14) and the byte = 1.
  *   - the halfword f35E != 0: when (f35E & 3) == 0 (the sign-extended halfword): i = (byte 0x360 & 7) * 10, slot = byte D_80117B84[i], the 8 bytes D_80117B86[i..i+7] are copied (unaligned) to
- *     rec + 0x30C, then fx = func_80031618() (the real pool allocator) and, when it is not 0: fx[0] = 5, fx[2] = 0x80, fx[3] = 0x40, fx[0xD] = byte 0x360 & 3 and the halfwords
+ *     rec + 0x30C, then fx = Pool_take_class80_object() (the real pool allocator) and, when it is not 0: fx[0] = 5, fx[2] = 0x80, fx[3] = 0x40, fx[0xD] = byte 0x360 & 3 and the halfwords
  *     fx + 0x38/0x3A/0x3C = the halfwords rec + 0x180 + 8 * slot (+0, +2, +4) plus the halfwords rec + 0x30C/0x30E/0x310 (just copied); then f35E - 1 is stored (halfword).
  *   - f35E == 0: Player_disable_hits_if_alive() (the real one: the halfword D_800B521E >= 0 sets the byte D_800B55F9 = 1 and returns 1) != 0: func_8001DA8C(0x52), func_8001A050(0xA4, rec + 0x14), byte 9 + 1;
  *     else f35E = 0x78.
  *
  * Expectations. `model()` replays that on the synthetic image as a log of the three callees that are **recording doubles** (wraps.h: the per-function hook for func_8001A050 and the generic hook
- * `ft_gen_hook` for func_8001DA8C; test doubles of pc_functest only) and stores into an image: the pool bookkeeping of func_80031618 (first free bit of the two words at D_80098838, set; the
+ * `ft_gen_hook` for func_8001DA8C; test doubles of pc_functest only) and stores into an image: the pool bookkeeping of Pool_take_class80_object (first free bit of the two words at D_80098838, set; the
  * record's halfword 2, words 4, 8, 0xC and 0x10 cleared, byte 6 = 3) is replayed by the model itself. The C's call log and the compared ranges of ps1ram (the record and its table, the gauge and
  * flag, the pool words, the pool) must equal the model's. Model-only controls (each must differ from the asm model on at least three cases): the sound played every time, sound 0x1B4, the byte
  * set to 2, the spark gate & 7, the table index & 3, the stride 9, the copy from +3, the slot from +1, fx kind 4, 0x81, 0x41, fx[0xD] = & 7, y with f30C, f35E not stepped, f35E stepped only on
@@ -103,7 +103,7 @@ static long long gen(int kind, long long a, long long b, long long c) {
     return 0;
 }
 
-/* the first free slot of the two in-use words (bit 31 - n: slot n), marked used and cleared as func_80031618 does; 0 when all 64 are used */
+/* the first free slot of the two in-use words (bit 31 - n: slot n), marked used and cleared as Pool_take_class80_object does; 0 when all 64 are used */
 static u32 alloc(u8 *im) {
     int bank, i;
 

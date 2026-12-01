@@ -762,7 +762,7 @@ still apply.
 
   - User 2026-11-03 (retry9a question; the orchestrator's recommendation, user-approved):
     - Allowed: a plain memory load the asm makes before an opaque call stays before it in C (`source_address = record->f24;` before
-      `func_80031618()`), even when the value is used once after the call: no compiler moves a load across an opaque call, so the order
+      `Pool_take_class80_object()`), even when the value is used once after the call: no compiler moves a load across an opaque call, so the order
       is the asm's own. Loads only: early address arithmetic held across a call stays the D7 / F354 device. st1a `func_80103CB8` goes
       MATCHING.
 

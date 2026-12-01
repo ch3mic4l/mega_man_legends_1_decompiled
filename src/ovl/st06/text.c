@@ -506,10 +506,10 @@ void St06_spawn_actor_from_source(St06SpawnSource *src_ptr) {
     }
 }
 
-/* func_80031824 on both records stored in D_8012BEC8. */
+/* Pool_defer_class20_free on both records stored in D_8012BEC8. */
 void St06_release_record_pair(void) {
-    func_80031824(PS1_P(u8, D_8012BEC8[0]));
-    func_80031824(PS1_P(u8, D_8012BEC8[1]));
+    Pool_defer_class20_free(PS1_P(u8, D_8012BEC8[0]));
+    Pool_defer_class20_free(PS1_P(u8, D_8012BEC8[1]));
 }
 
 /* When f04 is 0, Stg_city_hall_setup_sprite_dialogue(r); otherwise Stg_city_hall_step_sprite_dialogue(r). */
@@ -728,8 +728,8 @@ void Stg_city_hall_step_sprite_dialogue(TitleCtl *h) {
         Fog_first_setup();
         D_800A395C = 1;
         Camera_reset_to_player();
-        func_80031824(PS1_P(u8, h->obj));
-        func_80031824(PS1_P(u8, h->f28));
+        Pool_defer_class20_free(PS1_P(u8, h->obj));
+        Pool_defer_class20_free(PS1_P(u8, h->f28));
         St06_spawn_actor_pair_from_sources(D_8012271C);
         h->f00 = 0;
         break;

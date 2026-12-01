@@ -3638,7 +3638,7 @@ Linked comparison: 9/556, 764/764. Normal ELF: 182/191 words, 764/764 B, differs
      angle = rand() & 0xFFF;
 -    for (i = 0; i < count; i++, angle += step) {
 +    for (i = 0; i < limit; i++, angle += step) {
-         rec = func_80031618();
+         rec = Pool_take_class80_object();
          if (rec == NULL) {
 ```
 
@@ -3763,7 +3763,7 @@ Linked comparison: 64/1710, 752/764. Normal ELF: 8/191 words, 752/764 B, differs
      angle = rand() & 0xFFF;
 -    for (i = 0; i < count; i++, angle += step) {
 +    for (i = count; i != 0; i--, angle += step) {
-         rec = func_80031618();
+         rec = Pool_take_class80_object();
          if (rec == NULL) {
 ```
 
@@ -3818,7 +3818,7 @@ Linked comparison: 74/2766, 752/764. Normal ELF: 0/191 words, 752/764 B, differs
      angle = rand() & 0xFFF;
 -    for (i = 0; i < count; i++, angle += step) {
 +    for (i = count; i != 0; i--, angle += step) {
-         rec = func_80031618();
+         rec = Pool_take_class80_object();
          if (rec == NULL) {
 @@ -47,5 +49,5 @@
          memcpy(rec + 0x38, pos, 8); /* PS1-layout */
@@ -3856,7 +3856,7 @@ Linked comparison: 32/975, 760/764. Normal ELF: 140/191 words, 760/764 B, differ
      angle = rand() & 0xFFF;
 -    for (i = 0; i < count; i++, angle += step) {
 +    for (spawned = 0; spawned != count; ++spawned, angle += step) {
-         rec = func_80031618();
+         rec = Pool_take_class80_object();
          if (rec == NULL) {
 ```
 
@@ -4896,13 +4896,13 @@ Linked comparison: 33/1405, 1036/1028. Normal ELF: 1/259 words, 1036/1028 B, dif
      angle = rand() & 0xFFF;
 -    types_a = Stage_pickup_spray_type_rows + row_a * 16; /* PS1-layout: the type rows of Stage_pickup_spray_type_rows are 16 bytes apart */
 -    for (drop_index = 0; drop_index < count; drop_index++, angle += step) {
--        rec = func_80031618();
+-        rec = Pool_take_class80_object();
 -        if (rec == NULL) {
 -            continue;
 +    if (count != 0) {
 +        types_a = Stage_pickup_spray_type_rows + row_a * 16; /* PS1-layout: the type rows of Stage_pickup_spray_type_rows are 16 bytes apart */
 +        for (drop_index = 0; drop_index < count; drop_index++, angle += step) {
-+            rec = func_80031618();
++            rec = Pool_take_class80_object();
 +            if (rec == NULL) {
 +                continue;
 +            }
@@ -4916,7 +4916,7 @@ Linked comparison: 33/1405, 1036/1028. Normal ELF: 1/259 words, 1036/1028 B, dif
 +            type_roll = rand();
 +            type = types_a[type_roll & 0xF];
 +            if (type >= 5) {
-+                func_80031988(rec);
++                Pool_defer_class80_free(rec);
 +                continue;
 +            }
 +            rec[0xA] = type;
@@ -4950,7 +4950,7 @@ Linked comparison: 33/1405, 1036/1028. Normal ELF: 1/259 words, 1036/1028 B, dif
 -        type_roll = rand();
 -        type = types_a[type_roll & 0xF];
 -        if (type >= 5) {
--            func_80031988(rec);
+-            Pool_defer_class80_free(rec);
 -            continue;
 -        }
 -        rec[0xA] = type;
@@ -4980,13 +4980,13 @@ Linked comparison: 33/1405, 1036/1028. Normal ELF: 1/259 words, 1036/1028 B, dif
      angle = (angle + 0x800) & 0xFFF;
 -    types_b = Stage_pickup_spray_type_rows + row_b * 16; /* PS1-layout */
 -    for (drop_index = 0; drop_index < count; drop_index++, angle += step) {
--        rec = func_80031618();
+-        rec = Pool_take_class80_object();
 -        if (rec == NULL) {
 -            continue;
 +    if (count != 0) {
 +        types_b = Stage_pickup_spray_type_rows + row_b * 16; /* PS1-layout */
 +        for (drop_index = 0; drop_index < count; drop_index++, angle += step) {
-+            rec = func_80031618();
++            rec = Pool_take_class80_object();
 +            if (rec == NULL) {
 +                continue;
 +            }
@@ -5000,7 +5000,7 @@ Linked comparison: 33/1405, 1036/1028. Normal ELF: 1/259 words, 1036/1028 B, dif
 +            type_roll = rand();
 +            type = types_b[type_roll & 0xF];
 +            if (type >= 5) {
-+                func_80031988(rec);
++                Pool_defer_class80_free(rec);
 +                continue;
 +            }
 +            rec[0xA] = type;
@@ -5026,7 +5026,7 @@ Linked comparison: 33/1405, 1036/1028. Normal ELF: 1/259 words, 1036/1028 B, dif
 -        type_roll = rand();
 -        type = types_b[type_roll & 0xF];
 -        if (type >= 5) {
--            func_80031988(rec);
+-            Pool_defer_class80_free(rec);
 -            continue;
 -        }
 -        rec[0xA] = type;
@@ -5059,7 +5059,7 @@ Linked comparison: 50/1725, 1032/1028. Normal ELF: 104/258 words, 1032/1028 B, d
      angle = rand() & 0xFFF;
 -    types_a = Stage_pickup_spray_type_rows + row_a * 16; /* PS1-layout: the type rows of Stage_pickup_spray_type_rows are 16 bytes apart */
 -    for (drop_index = 0; drop_index < count; drop_index++, angle += step) {
--        rec = func_80031618();
+-        rec = Pool_take_class80_object();
 -        if (rec == NULL) {
 -            continue;
 -        }
@@ -5073,7 +5073,7 @@ Linked comparison: 50/1725, 1032/1028. Normal ELF: 104/258 words, 1032/1028 B, d
 -        type_roll = rand();
 -        type = types_a[type_roll & 0xF];
 -        if (type >= 5) {
--            func_80031988(rec);
+-            Pool_defer_class80_free(rec);
 -            continue;
 -        }
 -        rec[0xA] = type;
@@ -5100,7 +5100,7 @@ Linked comparison: 50/1725, 1032/1028. Normal ELF: 104/258 words, 1032/1028 B, d
 +        types_a = Stage_pickup_spray_type_rows + row_a * 16; /* PS1-layout: the type rows of Stage_pickup_spray_type_rows are 16 bytes apart */
 +        drop_index = 0;
 +        do {
-+            rec = func_80031618();
++            rec = Pool_take_class80_object();
 +            if (rec == NULL) {
 +                continue;
 +            }
@@ -5114,7 +5114,7 @@ Linked comparison: 50/1725, 1032/1028. Normal ELF: 104/258 words, 1032/1028 B, d
 +            type_roll = rand();
 +            type = types_a[type_roll & 0xF];
 +            if (type >= 5) {
-+                func_80031988(rec);
++                Pool_defer_class80_free(rec);
 +                continue;
 +            }
 +            rec[0xA] = type;
@@ -5145,7 +5145,7 @@ Linked comparison: 50/1725, 1032/1028. Normal ELF: 104/258 words, 1032/1028 B, d
      angle = (angle + 0x800) & 0xFFF;
 -    types_b = Stage_pickup_spray_type_rows + row_b * 16; /* PS1-layout */
 -    for (drop_index = 0; drop_index < count; drop_index++, angle += step) {
--        rec = func_80031618();
+-        rec = Pool_take_class80_object();
 -        if (rec == NULL) {
 -            continue;
 -        }
@@ -5159,7 +5159,7 @@ Linked comparison: 50/1725, 1032/1028. Normal ELF: 104/258 words, 1032/1028 B, d
 -        type_roll = rand();
 -        type = types_b[type_roll & 0xF];
 -        if (type >= 5) {
--            func_80031988(rec);
+-            Pool_defer_class80_free(rec);
 -            continue;
 -        }
 -        rec[0xA] = type;
@@ -5178,7 +5178,7 @@ Linked comparison: 50/1725, 1032/1028. Normal ELF: 104/258 words, 1032/1028 B, d
 +        types_b = Stage_pickup_spray_type_rows + row_b * 16; /* PS1-layout */
 +        drop_index = 0;
 +        do {
-+            rec = func_80031618();
++            rec = Pool_take_class80_object();
 +            if (rec == NULL) {
 +                continue;
 +            }
@@ -5192,7 +5192,7 @@ Linked comparison: 50/1725, 1032/1028. Normal ELF: 104/258 words, 1032/1028 B, d
 +            type_roll = rand();
 +            type = types_b[type_roll & 0xF];
 +            if (type >= 5) {
-+                func_80031988(rec);
++                Pool_defer_class80_free(rec);
 +                continue;
 +            }
 +            rec[0xA] = type;
@@ -5226,13 +5226,13 @@ Linked comparison: 34/1310, 1032/1028. Normal ELF: 3/258 words, 1032/1028 B, dif
      angle = rand() & 0xFFF;
 -    types_a = Stage_pickup_spray_type_rows + row_a * 16; /* PS1-layout: the type rows of Stage_pickup_spray_type_rows are 16 bytes apart */
 -    for (drop_index = 0; drop_index < count; drop_index++, angle += step) {
--        rec = func_80031618();
+-        rec = Pool_take_class80_object();
 -        if (rec == NULL) {
 -            continue;
 +    if (count != 0) {
 +        types_a = Stage_pickup_spray_type_rows + row_a * 16; /* PS1-layout: the type rows of Stage_pickup_spray_type_rows are 16 bytes apart */
 +        for (drop_index = 0; drop_index < count; drop_index++, angle += step) {
-+            rec = func_80031618();
++            rec = Pool_take_class80_object();
 +            if (rec == NULL) {
 +                continue;
 +            }
@@ -5246,7 +5246,7 @@ Linked comparison: 34/1310, 1032/1028. Normal ELF: 3/258 words, 1032/1028 B, dif
 +            type_roll = rand();
 +            type = types_a[type_roll & 0xF];
 +            if (type >= 5) {
-+                func_80031988(rec);
++                Pool_defer_class80_free(rec);
 +                continue;
 +            }
 +            rec[0xA] = type;
@@ -5280,7 +5280,7 @@ Linked comparison: 34/1310, 1032/1028. Normal ELF: 3/258 words, 1032/1028 B, dif
 -        type_roll = rand();
 -        type = types_a[type_roll & 0xF];
 -        if (type >= 5) {
--            func_80031988(rec);
+-            Pool_defer_class80_free(rec);
 -            continue;
 -        }
 -        rec[0xA] = type;
@@ -5330,13 +5330,13 @@ Linked comparison: 30/1110, 1040/1028. Normal ELF: 30/260 words, 1040/1028 B, di
      angle = rand() & 0xFFF;
 -    types_a = Stage_pickup_spray_type_rows + row_a * 16; /* PS1-layout: the type rows of Stage_pickup_spray_type_rows are 16 bytes apart */
 -    for (drop_index = 0; drop_index < count; drop_index++, angle += step) {
--        rec = func_80031618();
+-        rec = Pool_take_class80_object();
 -        if (rec == NULL) {
 -            continue;
 +    if (count != 0) {
 +        types_a = Stage_pickup_spray_type_rows + row_a * 16; /* PS1-layout: the type rows of Stage_pickup_spray_type_rows are 16 bytes apart */
 +        for (drop_index = 0; drop_index < count; drop_index++, angle += step) {
-+            rec = func_80031618();
++            rec = Pool_take_class80_object();
 +            if (rec == NULL) {
 +                continue;
 +            }
@@ -5350,7 +5350,7 @@ Linked comparison: 30/1110, 1040/1028. Normal ELF: 30/260 words, 1040/1028 B, di
 +            type_roll = rand();
 +            type = types_a[type_roll & 0xF];
 +            if (type >= 5) {
-+                func_80031988(rec);
++                Pool_defer_class80_free(rec);
 +                continue;
 +            }
 +            rec[0xA] = type;
@@ -5384,7 +5384,7 @@ Linked comparison: 30/1110, 1040/1028. Normal ELF: 30/260 words, 1040/1028 B, di
 -        type_roll = rand();
 -        type = types_a[type_roll & 0xF];
 -        if (type >= 5) {
--            func_80031988(rec);
+-            Pool_defer_class80_free(rec);
 -            continue;
 -        }
 -        rec[0xA] = type;
@@ -5419,13 +5419,13 @@ Linked comparison: 30/1110, 1040/1028. Normal ELF: 30/260 words, 1040/1028 B, di
      angle = (angle + 0x800) & 0xFFF;
 -    types_b = Stage_pickup_spray_type_rows + row_b * 16; /* PS1-layout */
 -    for (drop_index = 0; drop_index < count; drop_index++, angle += step) {
--        rec = func_80031618();
+-        rec = Pool_take_class80_object();
 -        if (rec == NULL) {
 -            continue;
 +    if (count != 0) {
 +        types_b = Stage_pickup_spray_type_rows + row_b * 16; /* PS1-layout */
 +        for (drop_index = 0; drop_index < count; drop_index++, angle += step) {
-+            rec = func_80031618();
++            rec = Pool_take_class80_object();
 +            if (rec == NULL) {
 +                continue;
 +            }
@@ -5439,7 +5439,7 @@ Linked comparison: 30/1110, 1040/1028. Normal ELF: 30/260 words, 1040/1028 B, di
 +            type_roll = rand();
 +            type = types_b[type_roll & 0xF];
 +            if (type >= 5) {
-+                func_80031988(rec);
++                Pool_defer_class80_free(rec);
 +                continue;
 +            }
 +            rec[0xA] = type;
@@ -5465,7 +5465,7 @@ Linked comparison: 30/1110, 1040/1028. Normal ELF: 30/260 words, 1040/1028 B, di
 -        type_roll = rand();
 -        type = types_b[type_roll & 0xF];
 -        if (type >= 5) {
--            func_80031988(rec);
+-            Pool_defer_class80_free(rec);
 -            continue;
 -        }
 -        rec[0xA] = type;
@@ -5498,13 +5498,13 @@ Linked comparison: 27/1240, 1028/1028. Normal ELF: 101/257 words, 1028/1028 B, d
      angle = (angle + 0x800) & 0xFFF;
 -    types_b = Stage_pickup_spray_type_rows + row_b * 16; /* PS1-layout */
 -    for (drop_index = 0; drop_index < count; drop_index++, angle += step) {
--        rec = func_80031618();
+-        rec = Pool_take_class80_object();
 -        if (rec == NULL) {
 -            continue;
 +    if (count != 0) {
 +        types_b = Stage_pickup_spray_type_rows + row_b * 16; /* PS1-layout */
 +        for (drop_index = 0; drop_index < count; drop_index++, angle += step) {
-+            rec = func_80031618();
++            rec = Pool_take_class80_object();
 +            if (rec == NULL) {
 +                continue;
 +            }
@@ -5518,7 +5518,7 @@ Linked comparison: 27/1240, 1028/1028. Normal ELF: 101/257 words, 1028/1028 B, d
 +            type_roll = rand();
 +            type = types_b[type_roll & 0xF];
 +            if (type >= 5) {
-+                func_80031988(rec);
++                Pool_defer_class80_free(rec);
 +                continue;
 +            }
 +            rec[0xA] = type;
@@ -5544,7 +5544,7 @@ Linked comparison: 27/1240, 1028/1028. Normal ELF: 101/257 words, 1028/1028 B, d
 -        type_roll = rand();
 -        type = types_b[type_roll & 0xF];
 -        if (type >= 5) {
--            func_80031988(rec);
+-            Pool_defer_class80_free(rec);
 -            continue;
 -        }
 -        rec[0xA] = type;
@@ -7741,7 +7741,7 @@ Linked comparison: 84/4353, 900/848. Normal ELF: 32/225 words, 900/848 B, differ
          func_8002F9C4(rec, (u8 *)&entry);
 @@ -75,18 +76,20 @@
          {
-             u8 *child = func_80031618();
+             u8 *child = Pool_take_class80_object();
 -            u32 position[2]; /* both source words are read before either store: the records may overlap */
              if (child != 0) {
                  child[0] = 5; child[2] = 0x80; child[3] = 5;
@@ -7754,7 +7754,7 @@ Linked comparison: 84/4353, 900/848. Normal ELF: 32/225 words, 900/848 B, differ
              }
          }
          {
-             u8 *child = func_80031618();
+             u8 *child = Pool_take_class80_object();
 -            u32 position[2]; /* both source words are read before either store: the records may overlap */
              if (child != 0) {
                  child[0] = 5; child[2] = 0x80; child[3] = 6;
@@ -7820,13 +7820,13 @@ Linked comparison: 106/6448, 804/848. Normal ELF: 34/212 words, 804/848 B, diffe
          func_8002F9C4(rec, (u8 *)&entry);
 @@ -75,5 +71,4 @@
          {
-             u8 *child = func_80031618();
+             u8 *child = Pool_take_class80_object();
 -            u32 position[2]; /* both source words are read before either store: the records may overlap */
              if (child != 0) {
                  child[0] = 5; child[2] = 0x80; child[3] = 5;
 @@ -84,5 +79,4 @@
          {
-             u8 *child = func_80031618();
+             u8 *child = Pool_take_class80_object();
 -            u32 position[2]; /* both source words are read before either store: the records may overlap */
              if (child != 0) {
                  child[0] = 5; child[2] = 0x80; child[3] = 6;
@@ -7849,13 +7849,13 @@ Linked comparison: 71/3948, 868/848. Normal ELF: 33/217 words, 868/848 B, differ
          func_8002F9C4(rec, (u8 *)&entry);
 @@ -75,5 +76,4 @@
          {
-             u8 *child = func_80031618();
+             u8 *child = Pool_take_class80_object();
 -            u32 position[2]; /* both source words are read before either store: the records may overlap */
              if (child != 0) {
                  child[0] = 5; child[2] = 0x80; child[3] = 5;
 @@ -84,5 +84,4 @@
          {
-             u8 *child = func_80031618();
+             u8 *child = Pool_take_class80_object();
 -            u32 position[2]; /* both source words are read before either store: the records may overlap */
              if (child != 0) {
                  child[0] = 5; child[2] = 0x80; child[3] = 6;

@@ -10,7 +10,7 @@
  *   - second block: t = (lhu tail+4) - 1 stored as a halfword; halfword +0x46 = (0x10 - t) * 2; the halfwords +0x14, +0x16, +0x18 += +0x44, +0x46, +0x48;
  *     the words +0x1C, +0x20, +0x24 = those halfwords (signed) << 16; r = func_8004B414(rec); when (r & 0x3F00) == 0 and the word +0xD0 has no bit 0x02000000 (read after the call) it returns;
  *     else byte +0xA = 2 and the third block runs;
- *   - third block: e = func_80031618(); when e is not 0: e[0] = 7, e[2] = 0x80, e[3] = 0, func_8002FEA4(rec, 0x1000, 0, 0), 8 bytes rec+0x14 -> e+0x38 (after the call);
+ *   - third block: e = Pool_take_class80_object(); when e is not 0: e[0] = 7, e[2] = 0x80, e[3] = 0, func_8002FEA4(rec, 0x1000, 0, 0), 8 bytes rec+0x14 -> e+0x38 (after the call);
  *     always: byte +0 &= 0xFD, byte +0xE |= 1, halfword +0xBC = (it | 1) & 0xFFA1.
  *
  * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram, the four callees as **recording doubles** (wraps.h: ft_hook_Bearing_between_svec, ft_hook_func_8002FEA4,

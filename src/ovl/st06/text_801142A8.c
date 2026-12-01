@@ -73,9 +73,9 @@ void Stg_step_scene_actor_reposition(StgRec *actor, s32 spare) {
     func_8002FEA4((u8 *)actor, actor->f44, 0, 0);
 }
 
-/* Calls func_80031824(r); spare is unused. */
+/* Calls Pool_defer_class20_free(r); spare is unused. */
 void St06_defer_record_3C0_free_4430(StgRec *r, s32 spare) {
-    func_80031824((u8 *)r);
+    Pool_defer_class20_free((u8 *)r);
 }
 
 /* Calls the handler D_8012547C[f3](record); f3 is the index byte of the StgFx header. */
@@ -376,11 +376,11 @@ void Stg_step_saved_path_return(StgRec *rec) {
     Actor_pose_build_yxz((u8 *)rec);
 }
 
-/* f0C = 1, func_80031824(record), Sound_key_off_voice(0x12). */
+/* f0C = 1, Pool_defer_class20_free(record), Sound_key_off_voice(0x12). */
 void St06_free_contact_actor_and_key_off_12(StgRec *h) {
     u8 *rec_bytes = (u8 *)h;
     h->f0C = 1;
-    func_80031824(rec_bytes);
+    Pool_defer_class20_free(rec_bytes);
     Sound_key_off_voice(0x12);
 }
 
@@ -407,12 +407,12 @@ void St06_queue_joint_4_near_entry(StgRec *owner) {
     owner->f2C8.f08 = 0;
 }
 
-/* When func_80031518() returns a record c: c f00 = 1, f02 = 0x16, f03 = (u8)slot, fB8 = this
+/* When Pool_take_class60_actor() returns a record c: c f00 = 1, f02 = 0x16, f03 = (u8)slot, fB8 = this
  * record's address, copies 8 bytes from this record's pos (+0x14) to c + 0xAC and 8 bytes at +0x54
  * from this record to c, sets fB4 = 0x808080, and sets the mask (1 << slot) in the word f10 of
  * this record's f2C8 record. */
 void St06_spawn_approach_marker(StgRec *r, s32 slot) {
-    StgRec *c = (StgRec *)func_80031518();
+    StgRec *c = (StgRec *)Pool_take_class60_actor();
 
     if (c != 0) {
         c->f00 = 1;
@@ -876,9 +876,9 @@ reset_state:
 }
 
 /* State 2 of the leashed object's table (slot 0 Stg_leash_obj_init): the release.
- * spare is unused. Calls func_80031824(r). */
+ * spare is unused. Calls Pool_defer_class20_free(r). */
 void Stg_leash_obj_release(StgRec *r, s32 spare) {
-    func_80031824((u8 *)r);
+    Pool_defer_class20_free((u8 *)r);
 }
 
 extern u16 D_80125590[];
@@ -897,7 +897,7 @@ void Stg_leash_obj_hover(StgRec *r) {
 
     func_8002FEA4((u8 *)r, r->f44, r->f46, 0);
     if (Map_test_point_outside(&r->pos) != 0) {
-        func_80031824((u8 *)r);
+        Pool_defer_class20_free((u8 *)r);
         return;
     }
     ground = func_80048E6C((u8 *)r);

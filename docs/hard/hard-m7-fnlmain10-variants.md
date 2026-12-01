@@ -1238,7 +1238,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
      angle = rand() & 0xFFF;
 -    for (i = 0; i < count; i++, angle += step) {
 +    for (i = count; i != 0; i--, angle += step) {
-         rec = func_80031618();
+         rec = Pool_take_class80_object();
          if (rec == NULL) {
 ```
 
@@ -5125,7 +5125,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 +++ b/src/main/game_80047318.c
 @@ -116,18 +116,22 @@
          {
-             u8 *child = func_80031618();
+             u8 *child = Pool_take_class80_object();
 -            u32 position[2]; /* both source words are read before either store: the records may overlap */
 +            u32 lo, hi; /* both source words are read before either store: the records may overlap */
              if (child != 0) {
@@ -5139,7 +5139,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
              }
          }
          {
-             u8 *child = func_80031618();
+             u8 *child = Pool_take_class80_object();
 -            u32 position[2]; /* both source words are read before either store: the records may overlap */
 +            u32 lo, hi; /* both source words are read before either store: the records may overlap */
              if (child != 0) {
@@ -5163,7 +5163,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 +++ b/src/main/game_80047318.c
 @@ -116,18 +116,22 @@
          {
-             u8 *child = func_80031618();
+             u8 *child = Pool_take_class80_object();
 -            u32 position[2]; /* both source words are read before either store: the records may overlap */
 +            u32 lo, hi; /* both source words are read before either store: the records may overlap */
              if (child != 0) {
@@ -5177,7 +5177,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
              }
          }
          {
-             u8 *child = func_80031618();
+             u8 *child = Pool_take_class80_object();
 -            u32 position[2]; /* both source words are read before either store: the records may overlap */
 +            u32 lo, hi; /* both source words are read before either store: the records may overlap */
              if (child != 0) {
@@ -5201,7 +5201,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 +++ b/src/main/game_80047318.c
 @@ -116,18 +116,22 @@
          {
-             u8 *child = func_80031618();
+             u8 *child = Pool_take_class80_object();
 -            u32 position[2]; /* both source words are read before either store: the records may overlap */
 +            u32 lo, hi; /* both source words are read before either store: the records may overlap */
              if (child != 0) {
@@ -5215,7 +5215,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
              }
          }
          {
-             u8 *child = func_80031618();
+             u8 *child = Pool_take_class80_object();
 -            u32 position[2]; /* both source words are read before either store: the records may overlap */
 +            u32 lo, hi; /* both source words are read before either store: the records may overlap */
              if (child != 0) {

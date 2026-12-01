@@ -24,9 +24,9 @@ s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
-void func_800318D8(u8 *arg0);
-void func_80031988(u8 *arg0);
-void func_80031824(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
+void Pool_defer_class80_free(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 extern u8 D_80114350[];
 extern u8 D_801144E4[];
 extern u8 D_801144E8[];
@@ -299,9 +299,9 @@ void St03_forest_script_actor_run(StgRec *rec) {
     func_80051B68((u8 *)rec, 1, -1, 0);
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St03_defer_record_3C0_free_A8D4(StgRec *rec) {
-    func_80031824((u8 *)rec);
+    Pool_defer_class20_free((u8 *)rec);
 }
 
 /* When state is 0: state = 1 and fAC = 0; unlike the start-animation steps it starts no clip. The
@@ -674,7 +674,7 @@ void Stg_player_dialog_step(StgRec *actor) {
         break;
     }
     if (Sce_flag_test(0x1AU) != 0) {
-        func_80031824((u8 *)actor);
+        Pool_defer_class20_free((u8 *)actor);
     }
     func_80051B68((u8 *)actor, 1, -1, 0);
 }

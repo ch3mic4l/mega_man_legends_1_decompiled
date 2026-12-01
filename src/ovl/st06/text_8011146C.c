@@ -189,7 +189,7 @@ void Stg_path_mover_step(StgRec *r) {
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011146C", Stg_path_mover_step);
 #endif
 
-/* When f0B is 0: f0B = 1, fAC = 9, and when func_80031618() returns a record: kind = 5, f2 = 0x80, f3 = 0x42, f38 = f180[0].
+/* When f0B is 0: f0B = 1, fAC = 9, and when Pool_take_class80_object() returns a record: kind = 5, f2 = 0x80, f3 = 0x42, f38 = f180[0].
  * Otherwise: f46 += 0x18, func_8002FEA4(record, f44, f46, 0); when func_80048E6C(record) is below pos.y - 0x140: f46 = f44 = 0,
  * f08 = 2, f09 = 0, state and f0B = 0, Camera_set_shake_from_distance(0x10, 0x400, 0x2000, record + 0x14). */
 void St06_step_path_mover_fall(StgRec *stg) {
@@ -199,7 +199,7 @@ void St06_step_path_mover_fall(StgRec *stg) {
     if (stg->f0B == 0) {
         stg->f0B = 1;
         stg->fAC = 9;
-        new_fx = (StgFx *)func_80031618();
+        new_fx = (StgFx *)Pool_take_class80_object();
         if (new_fx != NULL) {
             new_fx->kind = 5;
             new_fx->f2 = 0x80;
@@ -274,13 +274,13 @@ void St06_step_actor_height_in_band(StgRec *r) {
     r->f20 = (u32)r->pos.y << 0x10;
 }
 
-/* Takes a free effect record (func_80031618); when there is one, kind = 5, f2 = 0x80, f3 = 0x42 and
+/* Takes a free effect record (Pool_take_class80_object); when there is one, kind = 5, f2 = 0x80, f3 = 0x42 and
  * f38 = the x, y, z of the point it is given. Caller: St06_step_actor_effect_burst (the f180 points).
  * The same code as Stg_fx_spawn_kind5_at_point (text_8010FF90.c) and st14's copy. */
 void Stg_fx_spawn_kind5_at_point_b(StgPos *point) {
     StgFx *fx;
 
-    fx = (StgFx *)func_80031618();
+    fx = (StgFx *)Pool_take_class80_object();
     if (fx != NULL) {
         fx->kind = 5;
         fx->f2 = 0x80;
@@ -291,13 +291,13 @@ void Stg_fx_spawn_kind5_at_point_b(StgPos *point) {
     }
 }
 
-/* When func_80031518() returns a record: flag = 1, kind = 6, byte 3 = 0x80, the words at +0x08, +0x0C, +0x9C and +0xA0 = 0, the
+/* When Pool_take_class60_actor() returns a record: flag = 1, kind = 6, byte 3 = 0x80, the words at +0x08, +0x0C, +0x9C and +0xA0 = 0, the
  * halfword at +0x64 = 0, pos = f180[0] of this record, fix = pos << 16 per axis; func_8001A050(0xE8, &pos of this record). */
 void St06_spawn_kind_6_at_point_0(StgRec *r) {
     u8 *new_rec;
     StgMove *m;
 
-    new_rec = func_80031518();
+    new_rec = Pool_take_class60_actor();
     if (new_rec != NULL) {
         m = (StgMove *)new_rec;
         ((ObjHdr *)new_rec)->flag = 1;
@@ -462,9 +462,9 @@ void St06_step_state_object_and_draw(StgRec *obj) {
     }
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St06_defer_record_3C0_free_21A8(StgRec *rec) {
-    func_80031824((u8 *)rec);
+    Pool_defer_class20_free((u8 *)rec);
 }
 
 /* When state is 0: state = 1 and fAC = 0; unlike the start-animation steps it starts no clip. The

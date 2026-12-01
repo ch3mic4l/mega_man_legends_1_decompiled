@@ -5,7 +5,7 @@
  *   D_800BBBE0 := 3; D_800BBAC8, D_800BBA90 := 0; D_800BBBE8, D_800BBBE4 := 0 (words); halfword D_800BBC02 := -0x200; then the bytes at the addresses held in the words +0x24, +0x28,
  *   +0x2C, +0x34 (loaded after the stores above) &= 0xFD, and the byte at the address in the word +0x30 |= 2.
  *   always: halfword D_800BBC02 -= 6; if the scratchpad halfword at 2 has its low three bits all set: Stg_fx7_spawn(word +0x30, 0x190, -0x64, 0x12C, 1).
- * St02_request_stage_2_entry and Stg_fx7_spawn are overlay-local, so the model runs the production ones in place (Stg_fx7_spawn draws two rand values and takes a pool record from func_80031618: rand is
+ * St02_request_stage_2_entry and Stg_fx7_spawn are overlay-local, so the model runs the production ones in place (Stg_fx7_spawn draws two rand values and takes a pool record from Pool_take_class80_object: rand is
  * seeded the same way before the C run and before each model run, the pool's in-use words are cleared). The image of ps1ram and the scratchpad are compared after each call. Flawed models
  * run on the same cases and must each be rejected at least once. */
 #include "functest.h"

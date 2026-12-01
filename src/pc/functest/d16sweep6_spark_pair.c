@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic records and table bytes only. m7-d16sweep6 r1: st0b Stg_fx_spawn_arc_burst, the spark ring spawner.
- * ASM: step = (end - start) / count; for each of the count sparks take a record from func_80031618 and, if one comes,
+ * ASM: step = (end - start) / count; for each of the count sparks take a record from Pool_take_class80_object and, if one comes,
  * store kind 1, +2 = 0x11, +3 = kind, +0xC = idx, the word +0x18 = 0x2E808080, +0x1C/+0x1E/+0x20 = pos[0..2]; with
  * kind != 0 the row is D_8011BE0C[idx] (0x14 bytes): the words +0x34 = row +8, +0x38 = row +0xC and +0x3C = row +0x10
  * (the two D16 sites: STG_SET_HALF_PAIR_WORD over f38.x/y and f38.z/w); with kind 0 the row is D_8011BD6C[idx] (0x10

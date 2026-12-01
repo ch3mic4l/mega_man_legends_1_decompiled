@@ -108,7 +108,7 @@ u32 Nearobj_pick_nearest(u8 *actor) {
         } else if (id != Nearobj_selected_id) {
             return 0;
         }
-        p = func_80036294(id);
+        p = Pool_record_of_id(id);
         return p != 0 ? PS1_A(p) : 0; /* the original's a0 is the id here, so it is passed on */
     }
     return 0;
@@ -275,7 +275,7 @@ extern u8 D_8009F108[], D_800C3580[], D_8009CF88[], D_800A3B40[], D_800A2D08[], 
 /* Resolve a near-object ID for the target search and stage handlers. Pool_class_of_id
  * chooses the pool, and the low bits choose a slot at that pool's record stride.
  * Return null when the ID has no recognized pool. */
-u8 *func_80036294(s32 object_id) {
+u8 *Pool_record_of_id(s32 object_id) {
     u8 id = object_id;
 
     switch (Pool_class_of_id(id)) {
@@ -618,7 +618,7 @@ s32 Chase_step_toward_object(u8 *chase) {
     if (object_id == 0) {
         return 0;
     }
-    obj = func_80036294(object_id);
+    obj = Pool_record_of_id(object_id);
     if (*(s8 *)obj == 0) {
         goto free_id;
     }

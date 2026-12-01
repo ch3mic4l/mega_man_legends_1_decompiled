@@ -303,7 +303,7 @@ void Motion_step_object(u8 *rec, u8 *sub) {
 /* Releases the object through the 0x3C0-byte pool's deferred free path.
  * The motion state argument is part of the handler signature. */
 void Motion_release_object(u8 *obj, u8 *motion) {
-    func_80031824(obj);
+    Pool_defer_class20_free(obj);
 }
 
 typedef void ActFn(u8 *rec, u8 *sub);

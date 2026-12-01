@@ -90,7 +90,7 @@ u8 *Pool_take_class40_actor(void) {
 
 /* Takes the first free class 0x60 actor slot in D_8009CF88 and initializes its header.
  * Uses D_800987CC for the 32 slots of 0x10C bytes. Returns 0 when all 32 are in use. */
-u8 *func_80031518(void) {
+u8 *Pool_take_class60_actor(void) {
     s32 slot_index;
     u32 in_use = D_800987CC;
 

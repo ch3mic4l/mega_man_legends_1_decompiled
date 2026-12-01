@@ -5,7 +5,7 @@
  *
  *   - state 0 or 9 and above (sltiu 9): the 8 bytes at D_800B51C4 to s1 (lwl/lwr, both words loaded first); byte +0xA = (loaded again) + 1;
  *   - 1: v = func_80031BEC(rec + 0x14, s1, halfword +0x56 & 0xFFF, 0x80); v != 0: halfword +0x56 = (loaded after the call) + v, done; v == 0: halfword s1+0x98
- *     = 1, byte s1+0x9A = 0xF, byte s1+0x9B = 0, byte +0xA += 1, then o = func_80031518(); o != 0: word s1+0xD8 = o, byte o+0 = 1, byte o+3 = 1, byte o+2 = 0x33,
+ *     = 1, byte s1+0x9A = 0xF, byte s1+0x9B = 0, byte +0xA += 1, then o = Pool_take_class60_actor(); o != 0: word s1+0xD8 = o, byte o+0 = 1, byte o+3 = 1, byte o+2 = 0x33,
  *     word o+0xB8 = &D_800B5558, word o+0xD4 = rec;
  *   - 2: v = func_80031BEC(rec + 0x14, &D_800B51C4, halfword +0x56 & 0xFFF, 0x80); halfword +0x56 = (loaded after the call) + v; signed byte +0xA7 (lb) < 0:
  *     s1+0x98 = 1, s1+0x9A = 0x10, s1+0x9B = 0, byte +0xA += 1;
@@ -13,7 +13,7 @@
  *     s1+0x9B = 0, byte +0xA += 1;
  *   - 4: byte +9 = 1, byte +0xA = 0, byte +0xB = 0;  5..8: nothing.
  *
- * The three callees are recording doubles through their own hooks (wraps.h: ft_hook_func_80031BEC, ft_hook_func_80031518, ft_hook_func_8001A050), each call
+ * The three callees are recording doubles through their own hooks (wraps.h: ft_hook_func_80031BEC, ft_hook_Pool_take_class60_actor, ft_hook_func_8001A050), each call
  * logged with its arguments and a snapshot of the record and sub-record at the call; the turn double returns a scripted step and may rewrite +0x56 (so the
  * halfword must be loaded again after the call; only in state 1, where the C sequences the call first: state 2's `f56 = f56 + call` leaves the order to the
  * compiler, which is sound because the real func_80031BEC (src/main/game_80031618.c) writes no memory); the allocation double returns a scripted object (or none), also one lying on s1+0xD8; the sound double may
@@ -318,7 +318,7 @@ void functest_st1a_Stg_boss_step_release_linked_object(void) {
     memcpy(saved, ps1ram, PS1_RAM_SIZE);
     memcpy(ssaved, g_scratch, PS1_SCRATCH_SIZE);
     ft_hook_func_80031BEC = h_turn;
-    ft_hook_func_80031518 = h_alloc;
+    ft_hook_Pool_take_class60_actor = h_alloc;
     ft_hook_func_8001A050 = h_sound;
 
     /* 1. literal rows */
@@ -453,7 +453,7 @@ void functest_st1a_Stg_boss_step_release_linked_object(void) {
     }
 
     ft_hook_func_80031BEC = NULL;
-    ft_hook_func_80031518 = NULL;
+    ft_hook_Pool_take_class60_actor = NULL;
     ft_hook_func_8001A050 = NULL;
     memcpy(ps1ram, saved, PS1_RAM_SIZE);
     memcpy(g_scratch, ssaved, PS1_SCRATCH_SIZE);

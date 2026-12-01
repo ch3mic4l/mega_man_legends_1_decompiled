@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are slot numbers, mask bits and expected masks derived by hand. */
-/* Equivalence test of the FUNCTIONAL `func_800319F4` (src/main/game_80031618.c): frees a slot of the 16-slot pool at D_800A2D08 (0x24 bytes per slot): slot n =
+/* Equivalence test of the FUNCTIONAL `Pool_defer_classC0_free` (src/main/game_80031618.c): frees a slot of the 16-slot pool at D_800A2D08 (0x24 bytes per slot): slot n =
  * (arg - D_800A2D08) / 0x24; the word D_80098818 gets the bit 0x80000000 >> n, then is ANDed with the word D_800987EC, and the slot's first byte is cleared (the asm,
- * func_800319F4.s of the matching build's split: the or-mask is loaded, then the and-mask, then the two stores). Two independent expectations: (1) the literal rows
+ * Pool_defer_classC0_free.s of the matching build's split: the or-mask is loaded, then the and-mask, then the two stores). Two independent expectations: (1) the literal rows
  * `fixtures` (slot, the two words, the slot's first byte, the expected D_80098818: written from the description above, not from the C); (2) `model()`, the asm's
  * code with its registers over the same bytes (the multiply-by-reciprocal division of the asm replaced by its exact quotient, which is what the C and the asm
  * both compute for an offset that is a multiple of the slot size); for each row the model, the literal and the C must agree on the whole snapshot (the pool's
@@ -15,7 +15,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void func_800319F4(u8 *arg0);
+void Pool_defer_classC0_free(u8 *arg0);
 extern u8 D_800A2D08[];
 extern u32 D_80098818[], D_800987EC[], D_80098A4C[], D_800989CC[];
 
@@ -115,11 +115,11 @@ static void run_one(const char *what, int n, const Snap *start, const u32 *want_
     model(n, arg);
     take(&ms);
     put(start);
-    func_800319F4(arg);
+    Pool_defer_classC0_free(arg);
     take(&cs);
     d = same(&cs, &ms);
     if (d != NULL) {
-        fprintf(stderr, "func_800319F4 %s: C differs from the model in the %s\n", what, d);
+        fprintf(stderr, "Pool_defer_classC0_free %s: C differs from the model in the %s\n", what, d);
         fails++;
     }
     if (want_free != NULL) {
@@ -129,11 +129,11 @@ static void run_one(const char *what, int n, const Snap *start, const u32 *want_
         want.words[0] = *want_free;
         want.pool[(u32)n * 0x24u] = 0;
         if ((d = same(&cs, &want)) != NULL) {
-            fprintf(stderr, "func_800319F4 %s: C differs from the literal image in the %s\n", what, d);
+            fprintf(stderr, "Pool_defer_classC0_free %s: C differs from the literal image in the %s\n", what, d);
             fails++;
         }
         if ((d = same(&ms, &want)) != NULL) {
-            fprintf(stderr, "func_800319F4 %s: model differs from the literal image in the %s\n", what, d);
+            fprintf(stderr, "Pool_defer_classC0_free %s: model differs from the literal image in the %s\n", what, d);
             fails++;
         }
         /* the collateral-store control: the same stray store (a byte of the next slot, a mask word) into both results: they agree with each other, the literal image must
@@ -144,7 +144,7 @@ static void run_one(const char *what, int n, const Snap *start, const u32 *want_
             cm.pool[((u32)(n + 1) % 16u) * 0x24u + 5] ^= 0x5A;
             cc.pool[((u32)(n + 1) % 16u) * 0x24u + 5] ^= 0x5A;
             if (same(&cm, &cc) != NULL || same(&cm, &want) == NULL || same(&cc, &want) == NULL) {
-                fprintf(stderr, "func_800319F4 %s: the collateral-store control (pool byte) was not rejected\n", what);
+                fprintf(stderr, "Pool_defer_classC0_free %s: the collateral-store control (pool byte) was not rejected\n", what);
                 fails++;
             }
             cm = ms;
@@ -152,14 +152,14 @@ static void run_one(const char *what, int n, const Snap *start, const u32 *want_
             cm.words[1] ^= 0x5A;
             cc.words[1] ^= 0x5A;
             if (same(&cm, &cc) != NULL || same(&cm, &want) == NULL || same(&cc, &want) == NULL) {
-                fprintf(stderr, "func_800319F4 %s: the collateral-store control (mask word) was not rejected\n", what);
+                fprintf(stderr, "Pool_defer_classC0_free %s: the collateral-store control (mask word) was not rejected\n", what);
                 fails++;
             }
         }
     }
 }
 
-void functest_func_800319F4(void) {
+void functest_Pool_defer_classC0_free(void) {
     static Snap st;
     int i, k;
     unsigned already = 0, cleared = 0, bit_in = 0;

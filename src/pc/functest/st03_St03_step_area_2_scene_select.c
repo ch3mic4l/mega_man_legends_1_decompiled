@@ -3,7 +3,7 @@
  * handler of stage 3's title-style controller (a switch on the state byte at +4: 0 picks the next screen from the scene-flag queries, 2 and 3 wait for a flag, 4 saves the
  * first slot of the actor table D_800C4C6C across a scene change and 5 frees the record the slot names).
  *
- * **Callees.** The scene-flag query Sce_flag_test (ft_hook_Sce_flag_test), func_80053A08, func_8001DA8C and Sce_flag_clear (the generic hook ft_gen_hook), func_80031824 (its own
+ * **Callees.** The scene-flag query Sce_flag_test (ft_hook_Sce_flag_test), func_80053A08, func_8001DA8C and Sce_flag_clear (the generic hook ft_gen_hook), Pool_defer_class20_free (its own
  * hook) and the asm routine Stg_run_queued_obj_slot of the overlay (a strong definition here: the stub is weak) are **recording doubles** (test doubles of pc_functest, not the production
  * functions; the hooks are NULL outside this test), and so are the overlay's C functions Stg_spawn_list_by_index (queues and spawns the entry's objects) and Stg_run_queued_obj_handlers (runs the queued
  * objects' handlers): both are in the same translation unit as St03_step_area_2_scene_select, so tools/pc/configure_pc.py FUNCTEST_OVL_DOUBLES weakens them and wraps.c defines the strong
@@ -187,14 +187,14 @@ void st03__Stg_run_queued_obj_slot(s8 arg0) {
 
 static void install(void) {
     ft_hook_Sce_flag_test = h_q;
-    ft_hook_func_80031824 = h_free;
+    ft_hook_Pool_defer_class20_free = h_free;
     ft_gen_hook = h_gen;
     active = 1;
 }
 static void uninstall(void) {
     active = 0;
     ft_hook_Sce_flag_test = NULL;
-    ft_hook_func_80031824 = NULL;
+    ft_hook_Pool_defer_class20_free = NULL;
     ft_gen_hook = NULL;
 }
 
@@ -341,7 +341,7 @@ static void build_image(const Case *k) {
     ps1ram[SREC(0)] = k->slotb;
     wr32(0x000987E8, poolw(16)); /* Pool_take_class20_actor's pool: 16 slots */
     wr32(0x00098B20, poolw(4));  /* Pool_take_class40_actor's: 4 */
-    wr32(0x000987CC, poolw(32)); /* func_80031518's: 32 */
+    wr32(0x000987CC, poolw(32)); /* Pool_take_class60_actor's: 32 */
     wr32(0x000989CC, poolw(32)); /* Pool_take_classE0_object's: 32 */
     memcpy(ps1ram + O_LIFE, &k->life, 2);
     ps1ram[ctl + 4] = k->state;

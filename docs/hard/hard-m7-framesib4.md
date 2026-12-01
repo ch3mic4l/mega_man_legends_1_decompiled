@@ -447,7 +447,7 @@ per file; `functriage.py --measure --inplace` over the 16 freed rows).
 | `st0c:Stg_launch_from_third_point` | 260 | FUNCTIONAL | not edited: 7 lines by name; the st11 body |
 | `st06:St06_step_damage_and_death_fx` | 760 | FUNCTIONAL | 4 lines in place (1 real: sign extension before >> 6); five forms 4-65 lines; farm permuter w26po8pc best 10, no hit |
 | `st06:Stg_route_check_entry` | 456 | FUNCTIONAL | not edited: 5 lines; register choice, farm c55ixm51 best 60 |
-| `st1a:Stg_colour_fade_step` | 436 | FUNCTIONAL | not edited: 8 lines; needs a non-void func_800318D8 (refused) |
+| `st1a:Stg_colour_fade_step` | 436 | FUNCTIONAL | not edited: 8 lines; needs a non-void Pool_defer_class60_free (refused) |
 | `st1a:Stg_colour_fade_step_alt` | 436 | FUNCTIONAL | not edited: 8 lines; as Stg_colour_fade_step |
 | `st02:Stg_scene_phase_step` | 360 | FUNCTIONAL | not edited: 10 lines; D7 pointer and a hand half store |
 | `st1a:St1a_init_carrier_attachment` | 480 | FUNCTIONAL | not edited: 12 lines; hand casts and views |
@@ -485,7 +485,7 @@ The pool and the figures are in [the promo4 log](hard-m7-promo4.md) (BASE `d4c79
 | `st05:Stg_run_turn_countdown` | 304 | FUNCTIONAL | MATCH only with the D2 pair; without it 6-12 lines (5 forms); branch-changed again at the tip |
 | `st05:St05_set_message_value_by_count` | 204 | FUNCTIONAL | not edited: bound overrun (R3); branch-changed again at the tip |
 
-Excluded, `not-functional` (2 rows): `main:func_800318D8`, `main:func_80032488` (plain C on BASE).
+Excluded, `not-functional` (2 rows): `main:Pool_defer_class60_free`, `main:func_80032488` (plain C on BASE).
 
 Excluded, `branch-changed`, item 1 at BASE (12 rows; the branches in brackets): `main:func_8004AC8C`, `main:func_8004B414`,
 `main:Map_edge_move_nearer`, `main:Moji_cmd_call_selected`, `main:Moji_draw_window_background`, `main:Moji_frame_step` (decomp+swfix),

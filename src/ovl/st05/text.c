@@ -49,11 +49,11 @@ extern s8 D_800C1B10[];
 
 void Pool_defer_classE0_free(u8 *arg0);
 
-void func_800318D8(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
 
 void Pool_defer_class40_free(u8 *arg0);
 
-void func_80031824(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 
 extern u32 D_8012D9C4[], D_8012DB04[], D_8012DB2C[], D_8012DBEC[], D_8012DC1C[], D_8012DC30[];
 
@@ -156,7 +156,7 @@ extern u32 D_80137DA0;
  * Set the player action byte and open message 7 at frame 0xF. */
 void Title_step_message_07_player_placement(TitleCtl *controller) {
     if (controller->f10 == 0) {
-        func_80031824(PS1_P(u8, controller->f28));
+        Pool_defer_class20_free(PS1_P(u8, controller->f28));
         controller->f0A = controller->f0A | 0x20;
         PS1_P(PL_WORK, D_80137DA0)->savedFix.x = 0x072C0000;
         PS1_P(PL_WORK, D_80137DA0)->savedFix.y = 0xFFFF0000;
@@ -483,7 +483,7 @@ void St05_finish_title_player_handoff(StgRec *rec) {
             Pool_defer_class40_free(PS1_P(u8, rec->f24));
         }
         if (!(rec->state & 0x20)) {
-            func_80031824(PS1_P(u8, rec->f28));
+            Pool_defer_class20_free(PS1_P(u8, rec->f28));
         }
         D_800AD146 = 0x7F;
         func_80042314(PL_BASE_FROM_F09((PL_WORK *)D_800B51B0, player_mode));
@@ -1500,7 +1500,7 @@ void func_801037CC(u8 *);
 void St05_finish_intro_scene(StgRec *obj) {
     switch (obj->f06) {
     case 0:
-        func_80031824(PS1_P(u8, obj->f28));
+        Pool_defer_class20_free(PS1_P(u8, obj->f28));
         goto finish;
     case 1:
         switch (obj->f05) {
@@ -1738,7 +1738,7 @@ void St05_finish_intro_cursor_cues(TitleCtl *header) {
     }
 }
 
-void func_80031988(u8 *arg0);
+void Pool_defer_class80_free(u8 *arg0);
 extern u8 D_800A3B40[];
 extern u8 D_8012EF28[0x14];
 
@@ -1752,7 +1752,7 @@ void St05_release_effect_pool_and_spawn_intro_actor(TitleCtl *scene) {
     if (((StgRec *)scene)->f10 == 0) {
         entry = D_800A3B40;
         do {
-            func_80031988(entry);
+            Pool_defer_class80_free(entry);
             entry_index += 1;
             entry += 0x48;
         } while (entry_index < 0x40);

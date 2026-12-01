@@ -50,7 +50,7 @@ void functest_shl_04_Shl04_update_follow(void) {
     unsigned mode, h, i, count; int wanted[12];
     memcpy(saved_r, ps1ram + REC, RSIZE); memcpy(saved_o, ps1ram + OBJ, OSIZE);
     saved_limit = ps1ram[LIMIT]; ps1ram[LIMIT] = 10;
-    ft_hook_func_80036294 = near_get; ft_gen_hook = gen; ft_hook_pool = pool;
+    ft_hook_Pool_record_of_id = near_get; ft_gen_hook = gen; ft_hook_pool = pool;
     for (mode = 0; mode < 7; mode++) for (h = 0; h < 2; h++) {
         for (i = 0; i < RSIZE; i++) exp_r[i] = (u8)(i * 17u + mode);
         for (i = 0; i < OSIZE; i++) exp_o[i] = (u8)(i * 13u + h);
@@ -74,6 +74,6 @@ void functest_shl_04_Shl04_update_follow(void) {
         FT_CHECK(memcmp(ps1ram + REC, exp_r, RSIZE) == 0);
         FT_CHECK(memcmp(ps1ram + OBJ, exp_o, OSIZE) == 0);
     }
-    ft_hook_func_80036294 = NULL; ft_gen_hook = NULL; ft_hook_pool = NULL;
+    ft_hook_Pool_record_of_id = NULL; ft_gen_hook = NULL; ft_hook_pool = NULL;
     memcpy(ps1ram + REC, saved_r, RSIZE); memcpy(ps1ram + OBJ, saved_o, OSIZE); ps1ram[LIMIT] = saved_limit;
 }
