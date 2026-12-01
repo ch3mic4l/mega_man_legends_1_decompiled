@@ -1308,7 +1308,10 @@ void Camera_translate(s16 *disp) {
     D_800A39C0[0].tz += disp[2];
 }
 
-extern s8 Scene_mode[];
+/* One unsigned byte at Scene_work + 1. The unsized declaration preserves
+ * absolute addressing at -G32; scalar u8 gives R_MIPS_GPREL16 overflow in
+ * Camera_restore_scene_state and Camera_move_end_scene_restore. */
+extern u8 Scene_mode[];
 extern s32 D_80098670, D_80098674;
 extern u8 D_800C4C48[];
 

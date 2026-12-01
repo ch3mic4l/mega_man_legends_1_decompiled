@@ -999,11 +999,7 @@ typedef struct {
     u8 tail[0x76];
 } SaveSlotRecord;
 PS1_LAYOUT(SaveSlotRecord, 0x180);
-#ifndef VERSION_PC
 STATIC_ASSERT((long)&((SaveSlotRecord *)0)->location_label == 0x100, save_slot_location_label);
-#else
-STATIC_ASSERT(__builtin_offsetof(SaveSlotRecord, location_label) == 0x100, save_slot_location_label);
-#endif
 
 extern u8 Save_slot_records[];  /* the five save slot records, 0x180 bytes each */
 extern u32 Save_slot_label_buffers[]; /* per slot: PS1 address of its 13-byte buffer */
