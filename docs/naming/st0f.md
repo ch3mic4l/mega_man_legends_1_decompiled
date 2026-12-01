@@ -88,3 +88,4 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `st0f 0x80105E40` | `St0f_near_walk_speeds` (was `D_80105E40`) | data | Unit prefix (m7-namepass15 r1): family copy of `near_walk_speeds`; overlay data names carry `St<NN>_` (docs/naming.md, line 37). Old row: none. |
+| `st0f 0x80105EFC` | `St0f_idle_wait_delays` (was `D_80105EFC`) | data | Unit prefix (m7-namepass15 r1): family copy of `idle_wait_delays`; overlay data names carry `St<NN>_` (docs/naming.md, line 37). Old row: none. |

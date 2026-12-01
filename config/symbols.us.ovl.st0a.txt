@@ -322,3 +322,4 @@ St0a_woods_partner_mode_handlers = 0x80115960;
 St0a_woods_scene_actor_subtype_handlers = 0x80115938;
 St0a_ground_height_jitter = 0x801161E8;
 St0a_near_walk_speeds = 0x80115E74;
+St0a_idle_wait_delays = 0x80115F30;

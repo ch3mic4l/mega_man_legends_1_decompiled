@@ -632,3 +632,4 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `st0b 0x8011B0F4` | `St0b_near_walk_speeds` (was `D_8011B0F4`) | data | Unit prefix (m7-namepass15 r1): family copy of `near_walk_speeds`; overlay data names carry `St<NN>_` (docs/naming.md, line 37). Old row: none. |
+| `st0b 0x8011B1B0` | `St0b_idle_wait_delays` (was `D_8011B1B0`) | data | Unit prefix (m7-namepass15 r1): family copy of `idle_wait_delays`; overlay data names carry `St<NN>_` (docs/naming.md, line 37). Old row: none. |

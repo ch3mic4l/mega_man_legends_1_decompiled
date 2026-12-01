@@ -345,3 +345,4 @@ St08_idle_state_handlers = 0x801138A4;
 St08_eighth_scale_actor_handlers = 0x80113FE0;
 St08_ground_height_jitter = 0x80113B0C;
 St08_near_walk_speeds = 0x801137F8;
+St08_idle_wait_delays = 0x801138B4;

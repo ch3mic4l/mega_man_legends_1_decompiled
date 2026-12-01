@@ -76,3 +76,4 @@ One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Ro
 
 - `Flutter_ground_height_jitter` -> `St1b_ground_height_jitter` (role `ground_height_jitter`; identifier-only).
 - `Flutter_near_walk_speeds` -> `St1b_near_walk_speeds` (role `near_walk_speeds`; identifier-only).
+- `Flutter_idle_wait_delays` -> `St1b_idle_wait_delays` (role `idle_wait_delays`; identifier-only).

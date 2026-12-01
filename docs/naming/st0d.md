@@ -309,3 +309,4 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `st0d 0x8010E168` | `St0d_near_walk_speeds` (was `D_8010E168`) | data | Unit prefix (m7-namepass15 r1): family copy of `near_walk_speeds`; overlay data names carry `St<NN>_` (docs/naming.md, line 37). Old row: none. |
+| `st0d 0x8010E224` | `St0d_idle_wait_delays` (was `D_8010E224`) | data | Unit prefix (m7-namepass15 r1): family copy of `idle_wait_delays`; overlay data names carry `St<NN>_` (docs/naming.md, line 37). Old row: none. |

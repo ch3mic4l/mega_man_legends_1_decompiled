@@ -2437,13 +2437,13 @@ void Stg_idle_run(StgRec *obj) {
     PS1_FN(StgFn, St13_idle_state_handlers[obj->state])(obj);
 }
 
-extern u8 D_80118248[][16];
+extern u8 St13_idle_wait_delays[][16];
 s32 func_8010B7DC(s32);
 /* State 0 of the idle mode: the stand animation and a random wait f350 from the row f0E & 3, then state 1.
- * Sets fAC = func_8010B7DC(f02), f350 = a random pick (rand() & 0xF) from D_80118248[f0E & 3], and
+ * Sets fAC = func_8010B7DC(f02), f350 = a random pick (rand() & 0xF) from St13_idle_wait_delays[f0E & 3], and
  * state++. */
 void Stg_idle_wait_start(StgRec *rec) {
-    u8 *row = D_80118248[rec->f0E & 3];
+    u8 *row = St13_idle_wait_delays[rec->f0E & 3];
 
     rec->fAC = func_8010B7DC(rec->f02);
     rec->f350 = row[rand() & 0xF];

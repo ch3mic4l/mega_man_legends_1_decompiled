@@ -327,13 +327,13 @@ void Stg_idle_run(StgRec *obj) {
     PS1_FN(StgFn, Museum_idle_state_handlers[obj->state])(obj);
 }
 
-extern u8 Museum_idle_wait_delays[][16];
+extern u8 St1c_idle_wait_delays[][16];
 s32 func_80102CB0(s32);
 /* State 0 of the idle mode: the stand animation and a random wait f350 from the row f0E & 3, then state 1.
- * Sets fAC to func_80102CB0(f02) and f350 to Museum_idle_wait_delays[f0E & 3][rand() & 0xF], then increments
+ * Sets fAC to func_80102CB0(f02) and f350 to St1c_idle_wait_delays[f0E & 3][rand() & 0xF], then increments
  * state. */
 void Stg_idle_wait_start(StgRec *r) {
-    u8 *row = Museum_idle_wait_delays[r->f0E & 3];
+    u8 *row = St1c_idle_wait_delays[r->f0E & 3];
 
     r->fAC = func_80102CB0(r->f02);
     r->f350 = row[rand() & 0xF];

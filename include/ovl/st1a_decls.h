@@ -538,7 +538,7 @@ typedef struct {
 } SeqPair;
 extern SeqPair D_80139724;
 extern s8 D_80139734;
-extern u8 D_80131BD0[][16];
+extern u8 St1a_idle_wait_delays[][16];
 extern u8 D_80131C7C[][16];
 extern u8 D_80131CD8[][16];
 void Cd_enqueue_2(s32, s32, s32);

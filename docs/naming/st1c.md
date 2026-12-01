@@ -113,3 +113,4 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `st1c 0x801041AC` | `St1c_near_walk_speeds` (was `Museum_near_walk_speeds`) | data | Unit prefix (m7-namepass15 r1): family copy of `near_walk_speeds`; overlay data names carry `St<NN>_` (docs/naming.md, line 37). Old row: docs/naming/st1c.md:92. |
+| `st1c 0x80104268` | `St1c_idle_wait_delays` (was `Museum_idle_wait_delays`) | data | Unit prefix (m7-namepass15 r1): family copy of `idle_wait_delays`; overlay data names carry `St<NN>_` (docs/naming.md, line 37). Old row: docs/naming/st1c.md:75. |

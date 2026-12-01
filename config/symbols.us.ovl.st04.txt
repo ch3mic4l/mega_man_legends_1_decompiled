@@ -258,3 +258,4 @@ St04_award_b_handlers = 0x80111CC4;
 St04_held_player_message_music_handlers = 0x80111D14;
 St04_child_scene_message_handlers = 0x80111D20;
 St04_near_walk_speeds = 0x8010C6C0;
+St04_idle_wait_delays = 0x8010C77C;

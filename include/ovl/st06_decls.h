@@ -368,7 +368,7 @@ extern u32 D_8012BE98;
 extern u32 D_8012BEC8[2];
 extern s8 Game_stage[];
 extern StgCountEnt D_80125A04[];
-extern u8 D_80124F38[][16];
+extern u8 St06_idle_wait_delays[][16];
 extern u8 D_80124FE4[][16];
 extern u8 D_80125040[][16];
 void Cd_enqueue_2(s32, s32, s32);

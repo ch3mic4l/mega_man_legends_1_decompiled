@@ -131,7 +131,7 @@ extern u8 D_8010D408[];
 extern u32 St0c_near_actor_handlers[];
 extern u32 St0c_near_actor_mode_handlers[];
 extern u32 St0c_idle_state_handlers[];
-extern u8 D_8010D454[][16];
+extern u8 St0c_idle_wait_delays[][16];
 extern u32 St0c_near_mode1_state_handlers[];
 extern u8 D_8010D4C0[];
 extern u8 D_8010D500[][16];

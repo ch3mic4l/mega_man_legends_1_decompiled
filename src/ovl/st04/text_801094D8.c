@@ -120,7 +120,7 @@ void Stg_near_actor_run(ObjHdr *h);
 void Stg_near_actor_release(StgRec *arg0);
 extern u32 St04_idle_state_handlers[];
 void Stg_idle_run(StgRec *arg0);
-extern u8 D_8010C77C[][16];
+extern u8 St04_idle_wait_delays[][16];
 s32 Stg_near_stand_anim(s32);
 void Stg_idle_wait_start(StgRec *arg0);
 s32 Stg_near_action_anim(s32);

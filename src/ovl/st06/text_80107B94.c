@@ -970,9 +970,9 @@ void Stg_idle_run(StgRec *obj) {
 
 /* State 0 of the idle mode: the stand animation and a random wait f350 from the row f0E & 3, then state 1.
  * Sets fAC to func_8010BC10(f02), f350 to the byte at index (rand() & 0xF) of the row
- * D_80124F38[f0E & 3], and increments state. */
+ * St06_idle_wait_delays[f0E & 3], and increments state. */
 void Stg_idle_wait_start(StgRec *r) {
-    u8 *row = D_80124F38[r->f0E & 3];
+    u8 *row = St06_idle_wait_delays[r->f0E & 3];
 
     r->fAC = func_8010BC10(r->f02);
     r->f350 = row[rand() & 0xF];

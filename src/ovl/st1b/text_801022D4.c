@@ -239,10 +239,10 @@ void Stg_idle_run(StgRec *obj) {
 }
 
 /* State 0 of the idle mode: the stand animation and a random wait f350 from the row f0E & 3, then state 1.
- * Takes row f0E & 3 of the table Flutter_idle_wait_delays, sets fAC = Stg_near_stand_anim(f02), f350 = a random entry
+ * Takes row f0E & 3 of the table St1b_idle_wait_delays, sets fAC = Stg_near_stand_anim(f02), f350 = a random entry
  * of that row (rand() & 0xF) and adds 1 to state. */
 void Stg_idle_wait_start(StgRec *obj) {
-    u8 *row = Flutter_idle_wait_delays[obj->f0E & 3];
+    u8 *row = St1b_idle_wait_delays[obj->f0E & 3];
 
     obj->fAC = Stg_near_stand_anim(obj->f02);
     obj->f350 = row[rand() & 0xF];

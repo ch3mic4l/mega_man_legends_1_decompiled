@@ -1272,13 +1272,13 @@ void Stg_idle_run(StgRec *obj) {
     PS1_FN(StgFn, St04_idle_state_handlers[obj->state])(obj);
 }
 
-extern u8 D_8010C77C[][16];
+extern u8 St04_idle_wait_delays[][16];
 s32 Stg_near_stand_anim(s32);
 /* State 0 of the idle mode: the stand animation and a random wait f350 from the row f0E & 3, then state 1.
- * Sets fAC = Stg_near_stand_anim(f02) and f350 to a random byte of the row D_8010C77C[f0E & 3] (index rand() & 0xF),
+ * Sets fAC = Stg_near_stand_anim(f02) and f350 to a random byte of the row St04_idle_wait_delays[f0E & 3] (index rand() & 0xF),
  * then state++. */
 void Stg_idle_wait_start(StgRec *obj) {
-    u8 *row = D_8010C77C[obj->f0E & 3];
+    u8 *row = St04_idle_wait_delays[obj->f0E & 3];
 
     obj->fAC = Stg_near_stand_anim(obj->f02);
     obj->f350 = row[rand() & 0xF];

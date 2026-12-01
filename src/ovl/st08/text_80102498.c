@@ -516,13 +516,13 @@ void Stg_dispatch_state(StgRec *obj) {
     PS1_FN(StgFn, St08_idle_state_handlers[obj->state])(obj);
 }
 
-extern u8 D_801138B4[][16];
+extern u8 St08_idle_wait_delays[][16];
 s32 Stg_near_stand_anim(s32);
 /* The Stg_idle_wait_start family (same asm, tools/families.py --extent; m7-extfam1 r1): also st03, st04, st05, st06, st0a, st0b, st0c, st0d, st0f, st10, st11, st12, st13, st19, st1a, st1b, st1c. */
-/* Sets fAC from Stg_near_stand_anim(f02), f350 to a random entry (rand() & 0xF) of the D_801138B4 row
+/* Sets fAC from Stg_near_stand_anim(f02), f350 to a random entry (rand() & 0xF) of the St08_idle_wait_delays row
  * picked by f0E & 3, and state++. */
 void Stg_idle_wait_start(StgRec *r) {
-    u8 *row = D_801138B4[r->f0E & 3];
+    u8 *row = St08_idle_wait_delays[r->f0E & 3];
 
     r->fAC = Stg_near_stand_anim(r->f02);
     r->f350 = row[rand() & 0xF];

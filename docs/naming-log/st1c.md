@@ -22,3 +22,4 @@ Part of `docs/naming-log.md` (split by tools/namingsplit.py, m7-namesplit1): the
 One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Rows: [docs/naming/st1c.md](../naming/st1c.md#m7-namepass15-r1).
 
 - `Museum_near_walk_speeds` -> `St1c_near_walk_speeds` (role `near_walk_speeds`; identifier-only).
+- `Museum_idle_wait_delays` -> `St1c_idle_wait_delays` (role `idle_wait_delays`; identifier-only).

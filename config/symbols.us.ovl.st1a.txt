@@ -823,3 +823,4 @@ St1a_anim_handlers = 0x801396BC;
 St1a_trigger_states = 0x801396C4;
 St1a_trigger_subtypes = 0x801396CC;
 St1a_near_walk_speeds = 0x80131B14;
+St1a_idle_wait_delays = 0x80131BD0;

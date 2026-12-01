@@ -239,3 +239,4 @@ St0c_actor_slot_handlers = 0x8010D64C;
 St0c_sprite_fx_handlers = 0x8010D808;
 St0c_ground_height_jitter = 0x8010D6C8;
 St0c_near_walk_speeds = 0x8010D398;
+St0c_idle_wait_delays = 0x8010D454;

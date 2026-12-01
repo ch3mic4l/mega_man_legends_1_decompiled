@@ -423,3 +423,4 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 |---|---|---|---|
 | `st0a 0x801161E8` | `St0a_ground_height_jitter` (was `D_801161E8`) | data | Unit prefix (m7-namepass15 r1): family copy of `ground_height_jitter`; overlay data names carry `St<NN>_` (docs/naming.md, line 37). Old row: none. |
 | `st0a 0x80115E74` | `St0a_near_walk_speeds` (was `D_80115E74`) | data | Unit prefix (m7-namepass15 r1): family copy of `near_walk_speeds`; overlay data names carry `St<NN>_` (docs/naming.md, line 37). Old row: none. |
+| `st0a 0x80115F30` | `St0a_idle_wait_delays` (was `D_80115F30`) | data | Unit prefix (m7-namepass15 r1): family copy of `idle_wait_delays`; overlay data names carry `St<NN>_` (docs/naming.md, line 37). Old row: none. |

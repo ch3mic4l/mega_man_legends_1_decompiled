@@ -881,9 +881,9 @@ void Stg_idle_run(StgRec *obj) {
 }
 
 /* State 0 of the idle mode: the stand animation and a random wait f350 from the row f0E & 3, then state 1.
- * Sets fAC = Stg_near_stand_anim(f02), f350 = D_80131BD0[f0E & 3][rand() & 0xF] and state++. */
+ * Sets fAC = Stg_near_stand_anim(f02), f350 = St1a_idle_wait_delays[f0E & 3][rand() & 0xF] and state++. */
 void Stg_idle_wait_start(StgRec *record) {
-    u8 *row = D_80131BD0[record->f0E & 3];
+    u8 *row = St1a_idle_wait_delays[record->f0E & 3];
 
     record->fAC = Stg_near_stand_anim(record->f02);
     record->f350 = row[rand() & 0xF];

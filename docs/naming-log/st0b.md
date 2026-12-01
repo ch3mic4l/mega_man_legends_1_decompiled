@@ -647,3 +647,4 @@ Unit-prefix 18 family data names for the shared PC symbol set. Function names an
 One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Rows: [docs/naming/st0b.md](../naming/st0b.md#m7-namepass15-r1).
 
 - `D_8011B0F4` -> `St0b_near_walk_speeds` (role `near_walk_speeds`; identifier-only).
+- `D_8011B1B0` -> `St0b_idle_wait_delays` (role `idle_wait_delays`; identifier-only).
