@@ -7680,9 +7680,8 @@ extern s8 D_800BB8B1[]; /* unsized: not $gp-relative in the asm (the +0x71 byte 
  * and below y starts the screen effect 0x20018 in slot 0 and 0x20019 in slot 1; x not 0 and not below y only the first; x = 0 and y above 0 starts 0x20019 in slot 0.
  * The byte is read as byte 1 of the word (`lui`/`lbu` per read, as in the original: an address with an offset stays absolute at -G32, where the scalar
  * byte would be $gp-relative and the unsized `[]` keeps its address in a register; the word itself is $gp-relative, Moji_run_windows).
- * FUNCTIONAL: 24 lines off in the NON_MATCHING build (628 vs 636 B), register numbering: the original loads the data word +0x44 first in the shared tail and keeps it in
- * s3, this C's load sinks below the slot's last use and takes s0 (src/pc/functest/Moji_cmd_E4_answer_swap.c). */
-#ifdef NON_MATCHING
+ * The closing steps (clear the flag, start the two texts) are written out in each of the two button arms, as the original's register use shows: the data
+ * word +0x44 is loaded first and kept in its own saved register across both text calls. */
 s32 Moji_cmd_E4_answer_swap(MojiSlot *slot) {
     u32 text;
     u8 a;
@@ -7706,16 +7705,6 @@ s32 Moji_cmd_E4_answer_swap(MojiSlot *slot) {
         Screen_fx_stop(1);
         if (slot->pad.w & 0x10080000) {
             Sound_queue_command(0x83, 1, 0);
-            goto answered;
-        }
-        if (slot->pad.h.hBA & 0x4000) {
-            Sound_queue_command(0x82, 1, 0);
-            entry = &D_800B5604[slot->b71 + D_8009899C];
-            old = *entry;
-            *entry = D_800B5600[((u8 *)&D_80098B2C)[1]];
-            D_800B5600[((u8 *)&D_80098B2C)[1]] = old;
-            Buster_levels_rebuild();
-        answered:
             text = slot->w44;
             slot->b79 = slot->b71;
             slot->flags &= 0xFEFFFFFF;
@@ -7725,30 +7714,43 @@ s32 Moji_cmd_E4_answer_swap(MojiSlot *slot) {
             slot->sC2 = b;
             func_8005382C(PS1_P(u8, slot->w6C)[1], text, PS1_P(u8, slot->w6C)[2]);
             func_8005382C(a, text, b);
-            return 0;
-        }
-        if (D_8009899C != 0 && D_8009899C < D_800989D4) {
-            Screen_fx_start(0, 0x20018);
-            fx = 1;
-            goto start;
-        }
-        if (D_8009899C != 0) {
-            Screen_fx_start(0, 0x20018);
-            return 0;
-        }
-        if (D_8009899C < D_800989D4) {
-            fx = 0;
-        start:
-            Screen_fx_start(fx, 0x20019);
+        } else if (slot->pad.h.hBA & 0x4000) {
+            Sound_queue_command(0x82, 1, 0);
+            entry = &D_800B5604[slot->b71 + D_8009899C];
+            old = *entry;
+            *entry = D_800B5600[((u8 *)&D_80098B2C)[1]];
+            D_800B5600[((u8 *)&D_80098B2C)[1]] = old;
+            Buster_levels_rebuild();
+            text = slot->w44;
+            slot->b79 = slot->b71;
+            slot->flags &= 0xFEFFFFFF;
+            D_80098A58 &= 0xFFFD7FFF;
+            b = PS1_P(u8, slot->w6C)[4];
+            a = PS1_P(u8, slot->w6C)[3];
+            slot->sC2 = b;
+            func_8005382C(PS1_P(u8, slot->w6C)[1], text, PS1_P(u8, slot->w6C)[2]);
+            func_8005382C(a, text, b);
+        } else {
+            if (D_8009899C != 0 && D_8009899C < D_800989D4) {
+                Screen_fx_start(0, 0x20018);
+                fx = 1;
+                goto start;
+            }
+            if (D_8009899C != 0) {
+                Screen_fx_start(0, 0x20018);
+                return 0;
+            }
+            if (D_8009899C < D_800989D4) {
+                fx = 0;
+            start:
+                Screen_fx_start(fx, 0x20019);
+            }
         }
         return 0;
     }
     slot->cnt--;
     return 0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_cmd_E4_answer_swap);
-#endif
 
 extern s32 D_800C1B38[], D_800C1B3C[], D_800C1B40[], D_800C1B44[];
 extern u8 D_800C1B76[], D_800C1B77[];
