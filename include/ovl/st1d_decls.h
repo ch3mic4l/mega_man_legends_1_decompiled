@@ -192,7 +192,7 @@ extern u32 Subcity_linked_actor_modes[];
 extern u8 D_80114BEC[]; /* the overlay table whose address f78 holds */
 extern s16 Subcity_child_side_offsets[];
 extern u8 Subcity_branch_heading_offsets[];
-extern u32 Subcity_wandering_actor_modes[];
+extern u32 St1d_actor_mode_handlers[];
 extern u8 D_80114C40[];
 extern u8 Subcity_forward_hop_steps[];
 extern u8 D_80114C64[];

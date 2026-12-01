@@ -2663,10 +2663,10 @@ void Stg_actor_setup(u8 *h) {
 s32 Stg_turn_pick_weighted(StgRec *);
 s32 Stg_actor_take_hit(StgRec *);
 u8 *func_80031618(void);
-extern u32 St14_wandering_actor_modes[];
+extern u32 St14_actor_mode_handlers[];
 
 /* The mode wrapper of the hopping +0x328 actor (outer handler f08 = 1): group flag 0x10 = func_8003648C finds the +0x34C record in
- * contact (never with f03 mask 0x20); group flag 2 runs Stg_actor_take_hit; then the mode st14 St14_wandering_actor_modes[f09]. When the mode sets group
+ * contact (never with f03 mask 0x20); group flag 2 runs Stg_actor_take_hit; then the mode st14 St14_actor_mode_handlers[f09]. When the mode sets group
  * flag 1 ("done"): mode 1 returns to f0E; mode 6 goes to 5 (Stg_bounce_update) when f6E < 0x33; else mode 9 with flag 0x10, or
  * Stg_turn_pick_weighted. Counts +0x35C, +0x35E and +0x332 down to 0; with group flag 0x40 counts +0x360 and, below 0, starts an
  * effect (func_80031618, kind 5, at pos), calls func_80031824 and Stage_pickup_drop_row (with +0x32E) and plays sound 0xA1 (the death
@@ -2684,7 +2684,7 @@ void Stg_actor_mode_update(u8 *h) {
     if (*(u16 *)grp & 2) {
         Stg_actor_take_hit(rec);
     }
-    PS1_FN(StgFn, St14_wandering_actor_modes[rec->f09])(rec); /* f09 is reread here, not cached in a local: a local changes 24 lines */
+    PS1_FN(StgFn, St14_actor_mode_handlers[rec->f09])(rec); /* f09 is reread here, not cached in a local: a local changes 24 lines */
     if (*(u16 *)grp & 1) {
         switch (rec->f09) {
         case 1:
@@ -2794,7 +2794,7 @@ block_16:
     }
 }
 
-/* Mode 1 of the hopping +0x328 actor (entry 1 of its f09 table st14 St14_wandering_actor_modes): turns to face the player. State 0 sets the turn limit
+/* Mode 1 of the hopping +0x328 actor (entry 1 of its f09 table st14 St14_actor_mode_handlers): turns to face the player. State 0 sets the turn limit
  * f66 = |func_80031BEC(pos, player, f56, 0x800)| >> 3 (an eighth of the angle to the player) and the counter +0x32C = 8; each
  * frame then turns f56 toward the player by at most f66 (the step kept at +0x36C) and counts down, setting group flag 1
  * ("mode done") once the counter is below 0. Wander walk and the approach send here after a wall or a height step. */

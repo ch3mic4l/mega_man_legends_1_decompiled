@@ -352,7 +352,7 @@ extern u8 D_80130674[];
 extern u8 D_80131270[];
 extern u32 D_801314EC[];
 extern u32 D_8013154C[];
-extern u32 St1a_wandering_actor_modes[];
+extern u32 St1a_actor_mode_handlers[];
 extern u8 D_801315F8[];
 extern u8 D_80131610[];
 extern u8 D_8013161C[];
