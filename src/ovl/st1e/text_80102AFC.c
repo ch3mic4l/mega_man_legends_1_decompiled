@@ -471,7 +471,7 @@ void Stg_anim_start(StgRec *obj) {
     if (Stg_anim_advance((StgAnim *)obj)) {
         func_800319F4((u8 *)obj);
     }
-    ((StgAnim *)obj)->f08 = 1;
+    ((StgAnim *)obj)->mode = 1;
 }
 void Stg_anim_palette_step(StgAnim *);
 /* Slot 1 of the animation-record table (Stg_anim_run): steps the commands and the palette.

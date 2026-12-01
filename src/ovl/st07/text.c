@@ -2893,7 +2893,7 @@ void Stg_anim_start(StgRec *r) {
     if (Stg_anim_advance((StgAnim *)r) != 0) {
         func_800319F4((u8 *)r);
     }
-    ((StgAnim *)r)->f08 = 1;
+    ((StgAnim *)r)->mode = 1;
 }
 
 void Stg_anim_palette_step(StgRec *);

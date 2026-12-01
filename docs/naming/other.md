@@ -341,3 +341,9 @@ Source for every row: the gunner actor's step `Stg_gunner_update` (st1d `text_80
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `StgNear4E0 +0x02` (record +0x4E2) | `rand_value` (was `f02`) | field | `Stg_actor4e0_frame_update` (st00 `text_80106B10.c`, st13 `text_80110A10.c`) stores `rand()` there each frame, the same role as `St05Rec328.rand_value`. Kept: `f14` (cleared each frame and filled by `func_800341BC`; what it holds is not shown) and `f38` (copied to scratchpad +0x13C, use unknown). |
+
+### m7-namepass17 r1: StgAnim (include/ovl/stganim.h)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgAnim +0x08` | `mode` (was `f08`) | field | st00 `text_80118B1C.c` dispatches `St00_anim_handlers[a->mode]` and `St00_anim_script_switch_handlers[mode]`, steps it (`mode++`, `= 2`); the spawners of 11 overlays (st02, st07, st08, st0b, st0d, st13, st14, st16, st17, st1d, st1e) set 1. Kept: `f00` (no C user). |
