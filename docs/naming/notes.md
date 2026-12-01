@@ -1500,10 +1500,33 @@ In st00 the cue selectors and state-table indices distinguish empty handlers wit
 ### m7-namepass15 r1
 
 One name stem per stage-shared data role across st00..st1e. A family is a table whose named slot handlers match in every copy (each
-unit's own `St<NN>_defer_record_*_free_*` slot counts as the same slot), or data that the same role-specific reader reads in each unit.
+unit's own `St<NN>_defer_record_*_free_*` slot counts as the same slot; withdrawn, see m7-namepass15fix2 r1 below), or data that the same role-specific reader reads in each unit.
 The stem is namepass11's (st00..st05) when it names the role, else the one most units use. On a tie it is the `_handlers` form that
 namepass11 uses for slot tables (`actor_hop_handlers`, `homing_orb_handlers`, `gunner_mode_handlers`), except `gunner_attack_pickers`,
 whose slots each pick an attack. Each copy reads `St<NN>_<stem>` with its own unit number. The unit-descriptive data prefixes
 (`Flutter_`, `Museum_`, `Subcity_`, `Ending_`) and the last bare `Stg_` data names gave way to `St<NN>_` on family copies only.
 Per-kind subhandler tables (`*_pool_20_kind_NN_subhandlers`) are not a family: the kind id is their role. The per-unit rows cite the
 kept stem's source row.
+
+### m7-namepass15fix2 r1
+
+The m7-namepass15 r1 family rule above read each unit's own `St<NN>_defer_record_*_free_*` slot as the same slot. That reading is
+withdrawn (orchestrator ruling 2026-12-01 01:4x on review m7-namepass15fix1 r1 P2 #1): copies are compared by their exact ordered
+slot handler names, and a slot whose names differ counts as the same handler only with a proof that the functions are byte-identical
+modulo relocations. The eight families below each have one such slot. Read from the linked `build/us/ovl/stNN.elf` at the fix
+round's BASE `39f8b8d0c5`: in every family each differing-slot function is a 32-byte wrapper and all copies are byte-identical in
+full, relocated fields included (each calls the same main-EXE address: the `_3C0_` wrappers `func_80031824`, the `_10C_` wrappers
+`func_800318D8`). So each family holds, and the m7-namepass15 renames (`*` = renamed by it) stay. No rename in this round.
+
+| family (slots) | differing slot | per-unit table and that slot's handler | other slots (same in every copy) | bodies |
+|---|---|---|---|---|
+| `actor_frame_handlers` (3) | [2] | st00 `St00_actor_frame_handlers`: `St00_defer_record_3C0_free_2864`; st09 `St09_actor_frame_handlers`: `St09_defer_record_3C0_free_3A48`; st14* `St14_actor_frame_handlers`: `St14_defer_record_3C0_free_6418`; st1a* `St1a_actor_frame_handlers`: `St1a_defer_record_3C0_free_7930`; st1d* `St1d_actor_frame_handlers`: `St1d_defer_record_3C0_free_5B78` | [0] `Stg_actor_setup`, [1] `Stg_actor_mode_update` | 5 copies, 1 distinct body |
+| `gunner_handlers` (3) | [2] | st1a* `St1a_gunner_handlers`: `St1a_defer_record_3C0_free_057C`; st1d* `St1d_gunner_handlers`: `St1d_defer_record_3C0_free_BE74` | [0] `Stg_init_actor_record`, [1] `Stg_gunner_update` | 2 copies, 1 distinct body |
+| `hoverer_handlers` (3) | [2] | st03 `St03_hoverer_handlers`: `St03_defer_record_10C_free_2AF8`; st05 `St05_hoverer_handlers`: `St05_defer_record_10C_free_4C8C`; st0e `St0e_hoverer_handlers`: `St0e_defer_record_10C_free_764C`; st14* `St14_hoverer_handlers`: `St14_defer_record_10C_free_1AE0`; st1a* `St1a_hoverer_handlers`: `St1a_defer_record_10C_free_0E50` | [0] `Stg_hoverer_init`, [1] `Stg_hoverer_step` | 5 copies, 1 distinct body |
+| `interactive_object_handlers` (5) | [2] | st00 `St00_interactive_object_handlers`: `St00_defer_record_3C0_free_7384`; st09* `St09_interactive_object_handlers`: `St09_defer_record_3C0_free_A9B0`; st0e `St0e_interactive_object_handlers`: `St0e_defer_record_3C0_free_1D00`; st13 `St13_interactive_object_handlers`: `St13_defer_record_3C0_free_C400`; st14* `St14_interactive_object_handlers`: `St14_defer_record_3C0_free_8B04`; st1a* `St1a_interactive_object_handlers`: `St1a_defer_record_3C0_free_D448`; st1d* `St1d_interactive_object_handlers`: `St1d_defer_record_3C0_free_3AAC` | [0] `Stg_interactive_object_talk`, [1] `Stg_interactive_object_countdown`, [3] `Stg_interactive_object_spawn_three`, [4] `Stg_interactive_object_destroy` | 7 copies, 1 distinct body |
+| `route_actor_handlers` (4) | [2] | st03 `St03_route_actor_handlers`: `St03_defer_record_10C_free_1050`; st05 `St05_route_actor_handlers`: `St05_defer_record_10C_free_354C`; st06 `St06_route_actor_handlers`: `St06_defer_record_10C_free_F968`; st08 `St08_route_actor_handlers`: `St08_defer_record_10C_free_AD74`; st0c `St0c_route_actor_handlers`: `St0c_defer_record_10C_free_9648`; st12 `St12_route_actor_handlers`: `St12_defer_record_10C_free_6BFC`; st19 `St19_route_actor_handlers`: `St19_defer_record_10C_free_B320`; st1b* `St1b_route_actor_handlers`: `St1b_defer_record_10C_free_A054` | [0] `Stg_route_actor_init`, [1] `Stg_route_actor_step`, [3] `Stg_route_actor_request_stage_change` | 8 copies, 1 distinct body |
+| `route_segment_origins` (2) | [0] | st03* `St03_route_segment_origins`: `St03_defer_record_10C_free_1F78`; st05* `St05_route_segment_origins`: `St05_defer_record_10C_free_4474`; st06* `St06_route_segment_origins`: `St06_defer_record_10C_free_0890`; st08* `St08_route_segment_origins`: `St08_defer_record_10C_free_BC9C`; st0c* `St0c_route_segment_origins`: `St0c_defer_record_10C_free_A570`; st12* `St12_route_segment_origins`: `St12_defer_record_10C_free_7B24`; st19* `St19_route_segment_origins`: `St19_defer_record_10C_free_C248`; st1b* `St1b_route_segment_origins`: `St1b_defer_record_10C_free_AF7C` | [1] `Stg_facing_actor_select_request` | 8 copies, 1 distinct body |
+| `variant_actor_states` (4) | [2] | st09* `St09_variant_actor_states`: `St09_defer_record_3C0_free_B998`; st14 `St14_variant_actor_states`: `St14_defer_record_3C0_free_9AEC` | [0] `Stg_actor_variant_init`, [1] `Stg_actor_variant_step`, [3] `Stg_actor_variant_wait_player_near` | 2 copies, 1 distinct body |
+| `walker_handlers` (8) | [2] | st03 `St03_walker_handlers`: `St03_defer_record_3C0_free_EC34`; st08 `St08_walker_handlers`: `St08_defer_record_3C0_free_88EC`; st10 `St10_walker_handlers`: `St10_defer_record_3C0_free_8C48`; st12 `St12_walker_handlers`: `St12_defer_record_3C0_free_5974`; st13 `St13_walker_handlers`: `St13_defer_record_3C0_free_09F0`; st1b* `St1b_walker_handlers`: `St1b_defer_record_3C0_free_79A0` | [0] `Stg_walker_init`, [1] `Stg_walker_step`, [3] `Stg_walker_wake_when_near`, [4] `Stg_intro_step`, [5] `Stg_walker_enter_step`, [6] `Stg_walker_slide_on_player_heading`, [7] `Stg_walker_appear_at_player` | 6 copies, 1 distinct body |
+
+Variant note: st0e, st13 and st1d's four-slot variant tables have `Stg_actor_variant_release` in slot 2 and stay reverted (m7-namepass15fix1 r1), outside this family.
