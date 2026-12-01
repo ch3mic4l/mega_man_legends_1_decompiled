@@ -1,5 +1,5 @@
 /* Equivalence test of `Camera_yaw_distance` (src/main/game_80037534.c, MATCHING since m7-swfix17): the shorter angular distance, on a circle of 0x1000, between
- * the yaw `arg0` and the camera's own yaw word D_800A3968.
+ * the yaw `arg0` and the camera's own yaw word Camera_yaw.
  * The expectation comes from the original asm, read instruction by instruction (Camera_yaw_distance.s of the matching build's split):
  *
  *   - the camera word is loaded as a whole word; both it and the argument are masked with 0xFFF (a = argument, c = camera), so every bit above
@@ -24,7 +24,7 @@
 
 s32 Camera_yaw_distance(s32 arg0, s32 cam_yaw); /* cam_yaw: unread (the caller passes the block's yaw word too) */
 
-#define YAW_OFF 0x000A3968u /* D_800A3968: the camera yaw word */
+#define YAW_OFF 0x000A3968u /* Camera_yaw: the camera yaw word */
 
 static u32 rng_state = 0x3A218u;
 static u32 rng(void) {

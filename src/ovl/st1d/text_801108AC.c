@@ -620,7 +620,7 @@ void Subcity_restore_key_door_node(StgRec *door) {
     door->f08 = 2;
 }
 
-/* f09 == 0: D_800C356C = 1, D_800C356E = 0x1D; with temp = D_800C1B61[0] * 10 the halfwords D_800C3560[0], D_800C3562[0], D_800C3564[0] and D_800C356A[0] are loaded from Subcity_reentry_x, Subcity_reentry_y, Subcity_reentry_z and Subcity_reentry_angle at offset temp, D_800C3571[0] = 0xFF, D_800C356D[0] = 0, D_800C3570[0] = 2, D_800C356F = Subcity_reentry_entry[temp], f09 += 1 and it returns. Otherwise, when D_800C356C is 2: D_800C356C = 3, func_80042314(D_800B51B0) and f08 = 2. */
+/* f09 == 0: D_800C356C = 1, Stage_request_stage = 0x1D; with temp = D_800C1B61[0] * 10 the halfwords D_800C3560[0], D_800C3562[0], D_800C3564[0] and D_800C356A[0] are loaded from Subcity_reentry_x, Subcity_reentry_y, Subcity_reentry_z and Subcity_reentry_angle at offset temp, D_800C3571[0] = 0xFF, D_800C356D[0] = 0, D_800C3570[0] = 2, Stage_request_entry = Subcity_reentry_entry[temp], f09 += 1 and it returns. Otherwise, when D_800C356C is 2: D_800C356C = 3, func_80042314(D_800B51B0) and f08 = 2. */
 /* PS1-layout: the signed selector advances each field address in ten-byte steps. */
 /* FAKEMATCH(ps1-split, edited body): PS1_GET_BYTES_HALF reads the four aligned halfwords from byte data (R1, 2026-11-19). */
 void Subcity_request_area_reentry(StgRec *rec) {
@@ -628,13 +628,13 @@ void Subcity_request_area_reentry(StgRec *rec) {
 
     if (rec->f09 == 0) {
         D_800C356C = 1;
-        D_800C356E = 0x1D;
+        Stage_request_stage = 0x1D;
         row_offset = D_800C1B61[0] * 0xA;
         D_800C3560[0] = PS1_GET_BYTES_HALF(PS1_P(u8, PS1_A(Subcity_reentry_x) + (u32)row_offset));
         D_800C3562[0] = PS1_GET_BYTES_HALF(PS1_P(u8, PS1_A(Subcity_reentry_y) + (u32)row_offset));
         D_800C3564[0] = PS1_GET_BYTES_HALF(PS1_P(u8, PS1_A(Subcity_reentry_z) + (u32)row_offset));
         D_800C356A[0] = PS1_GET_BYTES_HALF(PS1_P(u8, PS1_A(Subcity_reentry_angle) + (u32)row_offset));
-        D_800C356F = *PS1_P(u8, PS1_A(Subcity_reentry_entry) + (u32)row_offset);
+        Stage_request_entry = *PS1_P(u8, PS1_A(Subcity_reentry_entry) + (u32)row_offset);
         D_800C3571[0] = 0xFF;
         D_800C356D[0] = 0;
         D_800C3570[0] = 2;

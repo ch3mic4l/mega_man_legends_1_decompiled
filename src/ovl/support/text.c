@@ -757,7 +757,7 @@ void Support_roll_change_weapon_cursor(void) {
             if (PS1_RAM_REF(s16, D_801DC212[0x44]) != 0) {
                 D_801DC212[0] = PS1_RAM_REF(s16, D_801DC212[0x44]) * 16;
                 PS1_RAM_REF(s16, D_801DC212[0x44]) = 0;
-                func_80053AA4(0);
+                Moji_stop_slot(0);
                 func_8005382C(0, SUPPORT_TEXT, (u8)D_801DC088[Support_menu_selection]);
                 D_801DC294 = 0;
                 D_801DC292 = 0;
@@ -765,10 +765,10 @@ void Support_roll_change_weapon_cursor(void) {
             }
             if (D_800C0C2A & 0x1000) {
                 Support_list_answer = 2;
-                func_80053AA4(0);
+                Moji_stop_slot(0);
             }
             if (D_800C0C2A & 0x4008) {
-                func_80053AA4(0);
+                Moji_stop_slot(0);
                 func_8005382C(0, SUPPORT_TEXT, 0x65);
                 Sound_queue_command(0x88, 0, 0);
                 Support_model_b_anim_request = 8;
@@ -825,7 +825,7 @@ void Support_roll_enhance_weapon_cursor(void) {
             if (D_801DC212[0x44] != 0) {
                 D_801DC212[0] = D_801DC212[0x44] * 16;
                 D_801DC212[0x44] = 0;
-                func_80053AA4(0);
+                Moji_stop_slot(0);
                 Moji_set_text_param(*(s32 *)((u8 *)D_801DC212 + 0x56)); /* PS1-layout: the word at Support_menu_selection (0x56 on from D_801DC212), passed whole */
                 func_8005382C(0, SUPPORT_TEXT, 0x83);
                 D_801DC294 = 0;
@@ -835,11 +835,11 @@ void Support_roll_enhance_weapon_cursor(void) {
             if (D_800C0C2A & 0x1000) {
                 Support_list_answer = 2;
                 Support_sub_step_2 += 1;
-                func_80053AA4(0);
-                func_80053AA4(1);
+                Moji_stop_slot(0);
+                Moji_stop_slot(1);
             }
             if (D_800C0C2A & 0x4008) {
-                func_80053AA4(0);
+                Moji_stop_slot(0);
                 position = PS1_RAM_REF(u32, Support_menu_selection);
                 Moji_set_price(*PS1_P(u16, PS1_A(D_8008D8EC) + position * 40 + D_800B56A4[D_801DC0C8[position] * 8] * 2) * 10); /* PS1-layout: the row of the table by position, the byte picked by the weapon, in halfwords */
                 func_8005382C(0, SUPPORT_TEXT, 0x99);
@@ -900,7 +900,7 @@ void Support_roll_enhance_choice(void) {
     off = D_800B56A4[D_801DC0C8[position] * 8 + *col] * 2;
     price = *PS1_P(u16, PS1_A(D_8008D8EC) + ((*col + position * 5) << 3) + off) * 10;
     if (moved != 0) {
-        func_80053AA4(0);
+        Moji_stop_slot(0);
         switch (*col) {
         case 0:
         default:
@@ -927,10 +927,10 @@ void Support_roll_enhance_choice(void) {
         step = &Support_sub_step_2;
         Support_list_answer = 2;
         *step += 1;
-        func_80053AA4(0);
+        Moji_stop_slot(0);
     }
     if ((D_80098A58 & 0x20000) && (*pad_ptr & 0x4008)) {
-        func_80053AA4(0);
+        Moji_stop_slot(0);
         if (Game_zenny_cannot_pay(-price) != 0) {
             func_8005382C(0, SUPPORT_TEXT, 0x85);
             Support_list_answer = 1;
@@ -1536,11 +1536,11 @@ extern s16 D_801DC2A4;
 /* The "Enhance Weapon" choice of Roll's "Special Weapons" menu (Support_roll_weapons_menu's sub-step 3, run every frame): a state machine on the second sub-step byte Support_sub_step_2 (thirteen steps; any
  * other value does nothing). Steps 0, 1, 2, 3 are Support_roll_change_weapon's (camera move out, the scroll set-up and advance) with other texts (entries 0x83 and 0x82 in slots 0 and 1, after Moji_set_text_param(Support_menu_selection));
  * step 4 starts the text in slot 3 (entry 2), runs Support_roll_enhance_weapon_cursor and Support_weapon_list_frame_2 and takes the halfword Support_list_answer: 1 starts slot 1's entry 0x84, goes to step 5 and clears Support_list_answer and D_801DC29E and
- * sets D_801DC2A4 to 1, 2 goes to step 10 and clears Support_list_answer; step 5 runs Support_roll_enhance_choice, clears D_801DC2A4, runs Support_weapon_list_frame_2 and takes Support_list_answer: 1 goes to step 6 (func_80053AA4(1)), 2 starts both
- * texts again (as step 3) and goes to step 4, 3 goes to step 7 (func_80053AA4(1)); steps 6 and 9 run Support_weapon_list_frame_2 and, unless the text state D_80098A58 has bit 0x08000000, start slot 1's entry 0x84, go
+ * sets D_801DC2A4 to 1, 2 goes to step 10 and clears Support_list_answer; step 5 runs Support_roll_enhance_choice, clears D_801DC2A4, runs Support_weapon_list_frame_2 and takes Support_list_answer: 1 goes to step 6 (Moji_stop_slot(1)), 2 starts both
+ * texts again (as step 3) and goes to step 4, 3 goes to step 7 (Moji_stop_slot(1)); steps 6 and 9 run Support_weapon_list_frame_2 and, unless the text state D_80098A58 has bit 0x08000000, start slot 1's entry 0x84, go
  * to step 5 and set D_801DC2A4 = 1; step 7 does the same but, when the low byte of D_80098A58 is 0, goes to step 8 instead; step 8 adds one to a byte of the table D_800B56A4 (the row D_801DC0C8[Support_menu_selection],
  * eight bytes a row, the column D_801DC29E), calls Game_zenny_add with the cost D_801DC2A0 taken off, runs Support_weapon_list_frame_2 and Player_refill_selected_weapon, starts slot 0's entry 0x87, requests the sound 0x89 and goes on;
- * step 10 calls func_80053AA4(3) and starts the move back (as step 7 of Support_roll_change_weapon); step 11 runs it (-0x24 on the second command buffer's +0x56 halfword); step 12 puts the word 0x503 into the state
+ * step 10 calls Moji_stop_slot(3) and starts the move back (as step 7 of Support_roll_change_weapon); step 11 runs it (-0x24 on the second command buffer's +0x56 halfword); step 12 puts the word 0x503 into the state
  * block's first word (back to the weapons menu). No arguments, no result. Named Support_roll_enhance_weapon since m7-swfix16 (the "Enhance Weapon" choice, from the menu text and the sub-step table of Support_roll_weapons_menu;
  * a run goes through steps 0..2 and stops at Support_build_weapon_list). MATCHING (m7-swfix15): steps 0 and 10 have Support_roll_change_weapon's order (the copies before the
  * Support_view_target_focus_x store, the post-increment last); step 3 adds to D_801DC270 through a pointer; step 4 reaches Support_list_answer through a pointer (the target holds its address in s0 across
@@ -1637,7 +1637,7 @@ void Support_roll_enhance_weapon(void) {
         case 1:
             Support_list_answer = 0;
             Support_sub_step_2 = 6;
-            func_80053AA4(1);
+            Moji_stop_slot(1);
             break;
         case 2:
             Moji_set_text_param(Support_menu_selection);
@@ -1650,7 +1650,7 @@ void Support_roll_enhance_weapon(void) {
         case 3:
             Support_list_answer = 0;
             Support_sub_step_2 = 7;
-            func_80053AA4(1);
+            Moji_stop_slot(1);
             break;
         }
         break;
@@ -1685,7 +1685,7 @@ void Support_roll_enhance_weapon(void) {
         D_801DC2A4 = 1;
         break;
     case 10:
-        func_80053AA4(3);
+        Moji_stop_slot(3);
         Support_move_copy();
         Support_view_target_distance = 0x100;
         D_801DC212[0] = 0x10;
@@ -1748,11 +1748,11 @@ void Support_roll_item_menu(void) {
 
 extern s8 D_801DC2A9; /* the 0x3C-frame counter of its "OK" (state block + 0xA1) */
 extern s8 D_801DC2AA;
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 s32 Support_develop_items(void);
 
 /* The "OK" of Roll's Item Development (Support_roll_item_menu's sub-step 2, every frame): steps on Support_sub_step_2 call
- * Fade_start_task (9, later 1), wait for the halfword D_80098A72 and a 0x3C-frame counter D_801DC2A9, run Support_develop_items once (its
+ * Fade_start_task (9, later 1), wait for the halfword Fade_timer and a 0x3C-frame counter D_801DC2A9, run Support_develop_items once (its
  * answer in D_801DC2AA picks text entry 0x15 or 0x17), then write the word 0x203 into the state block (back to Roll's menu).
  * What Fade_start_task does is not read. No arguments, no result. Name: behaviour (the menu's "OK" choice). */
 void Support_roll_item_ok(void) {
@@ -1761,7 +1761,7 @@ void Support_roll_item_ok(void) {
         Fade_start_task(9);
         goto next;
     case 1:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             PS1_RAM_REF(s8, D_801DC2A9) = 0x3C;
             Support_state_block[3] += 1;
         }
@@ -1778,7 +1778,7 @@ void Support_roll_item_ok(void) {
         PS1_RAM_REF(u8, Support_sub_step_2) += 1;
         break;
     case 4:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             goto next;
         }
         break;
@@ -1956,8 +1956,8 @@ void Support_roll_car_leave(void) {
         Sound_stop_used_slots();
         Sound_key_off_voices_15_to_23();
         D_80098958 |= 0x800;
-        D_800C356E = *(u8 *)&Game_stage; /* PS1-layout */
-        D_800C356F = *(u8 *)D_800C1B61;
+        Stage_request_stage = *(u8 *)&Game_stage; /* PS1-layout */
+        Stage_request_entry = *(u8 *)D_800C1B61;
         Music_request_area_sequence_change();
         Stage_main_step();
         Stage_enter_selected_area();

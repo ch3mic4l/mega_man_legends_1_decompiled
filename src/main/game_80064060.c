@@ -17,7 +17,7 @@
 #include "rec16.h"
 #include "stage_id.h"
 
-extern u8 D_800C356E[], D_800C356F[]; /* the request bytes (include/stgreq_ids.h declares them as u8 scalars): unsized here, a scalar goes gp-relative under -G32 and the bytes lie out of the gp window */
+extern u8 Stage_request_stage[], Stage_request_entry[]; /* the request bytes (include/stgreq_ids.h declares them as u8 scalars): unsized here, a scalar goes gp-relative under -G32 and the bytes lie out of the gp window */
 
 
 extern s32 D_80098824[]; /* one word; incomplete array keeps absolute addressing */
@@ -812,8 +812,8 @@ void Game_restore_saved_work(void) {
     D_800C1B58[0] = D_800B7AD0[0];
     D_800C1B5A[0] = D_800B7AD2[0];
     D_800C1B5C[0] = D_800B5F40[0];
-    Game_stage[0] = D_800C356E[0] = D_800B5F44[0];
-    D_800C1B61[0] = D_800C356F[0] = D_800B5F45[0];
+    Game_stage[0] = Stage_request_stage[0] = D_800B5F44[0];
+    D_800C1B61[0] = Stage_request_entry[0] = D_800B5F45[0];
     D_800C1B62[0] = D_800B5F46[0];
     Game_pending_chapter[0] = D_800B5F47[0];
     D_800C1B70[0] = D_800B5F80[0];
@@ -924,7 +924,7 @@ typedef struct {
 } ResetWork;
 PS1_LAYOUT(ResetWork, 0x210);
 
-extern u8 D_800C3558[];      /* a record; byte 0x15 is set (PS1-layout) */
+extern u8 Stage_request[];      /* a record; byte 0x15 is set (PS1-layout) */
 extern u8 D_800C3570[];      /* the byte at 0x18 of that record */
 
 /* Initialize Game_work for the start path in Game_init_state.
@@ -933,7 +933,7 @@ extern u8 D_800C3570[];      /* the byte at 0x18 of that record */
  * before its only use (Q2, 2026-11-02). */
 void Game_reset_start_work(void) {
     ResetWork *game = (ResetWork *)D_800C1B10;
-    u8 *rec = D_800C3558;
+    u8 *rec = Stage_request;
 
     game->w60 = 0x80;
     game->b79 = -1;

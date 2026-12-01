@@ -1,7 +1,7 @@
 /* DATA-OK: synthetic PS1-layout record and flag values, no game data.
  * st05 St05_step_timed_trial_opening (308 B asm, MATCHING; m7-stgapply68 r1): lbu +9 (f09) picks the case. 0: D854(0x10), DA8C(0x7E0),
  * St05_free_pool_kinds_0E_18_19_21() (its own TU's pool walk, run for real with no live slot), then lbu +9 (after the calls) + 1, sb +9.
- * 1: when 42238(D_800B51B0) is nonzero, the same f09 step. 2: when lh D_80098A72 and lbu D_80098788 are 0: sh 0x50 to
+ * 1: when 42238(D_800B51B0) is nonzero, the same f09 step. 2: when lh Fade_timer and lbu D_80098788 are 0: sh 0x50 to
  * D_800AD146, A008(0x1D, 1, 0), 53A08(0, 0x2F), the same f09 step. 3: when lw D_80098A58 & 0x08000000 is 0: lbu +8,
  * sb 0 to +0xE and +9, sb f08 + 1 to +8. Any other f09: nothing. Callees rewrite the record, so each reload shows. */
 #include "functest.h"
@@ -13,7 +13,7 @@
 
 void st05__St05_step_timed_trial_opening(StgRec *);
 extern u8 D_80098788;
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 extern s16 D_800AD146;
 extern u32 D_80098A58;
 #define O_USED 0x000989CCu /* D_800989CC, the 0x50-byte pool's in-use word, as a ps1ram offset (stg_spawn_pass.c) */
@@ -50,7 +50,7 @@ void functest_st05_St05_step_timed_trial_opening(void) {
     static const u8 msgs[] = {0, 1, 0x80};
     static const u32 flags[] = {0, 0x08000000, 0xF7FFFFFFu, 0xFFFFFFFFu};
     u8 saved[WIN], old788 = D_80098788;
-    s16 olda72 = D_80098A72, old146 = D_800AD146;
+    s16 olda72 = Fade_timer, old146 = D_800AD146;
     u32 olda58 = D_80098A58;
     u8 oldbits[4];
     FtGenHook *oldhook = ft_gen_hook;
@@ -66,7 +66,7 @@ void functest_st05_St05_step_timed_trial_opening(void) {
         for (i = 0; i < WIN; i++) e[i] = (u8)(i * 41 + state * 7 + v * 11 + w * 5 + mode);
         e[9] = (u8)state; /* PS1-layout */
         memcpy(active, e, WIN); count = cursor = 0;
-        ret = rets[v]; D_80098A72 = waits[w]; D_80098788 = msgs[(w + v) % 3]; D_80098A58 = flags[v];
+        ret = rets[v]; Fade_timer = waits[w]; D_80098788 = msgs[(w + v) % 3]; D_80098A58 = flags[v];
         D_800AD146 = fade = (s16)(0x1234 + state);
         if (state == 0) {
             emit(FTG_1D854, 0x10, 0, 0); emit(FTG_DA8C, 0x7E0, 0, 0);
@@ -75,7 +75,7 @@ void functest_st05_St05_step_timed_trial_opening(void) {
             emit(FTG_42238, (long long)(intptr_t)D_800B51B0, 0, 0);
             if (ret != 0) e[9] = (u8)(e[9] + 1); /* PS1-layout */
         } else if (state == 2) {
-            if (D_80098A72 == 0 && D_80098788 == 0) {
+            if (Fade_timer == 0 && D_80098788 == 0) {
                 fade = 0x50;
                 emit(FTG_A008, 0x1D, 1, 0); emit(FTG_53A08, 0, 0x2F, 0);
                 e[9] = (u8)(e[9] + 1); /* PS1-layout */
@@ -91,6 +91,6 @@ void functest_st05_St05_step_timed_trial_opening(void) {
         FT_CHECK(cursor == count && D_800AD146 == fade && memcmp(active, expected, WIN) == 0);
     }
     ft_gen_hook = oldhook; ft_st05_collision_wrap = oldwrap;
-    D_80098788 = old788; D_80098A72 = olda72; D_800AD146 = old146; D_80098A58 = olda58; memcpy(ps1ram + O_USED, oldbits, 4);
+    D_80098788 = old788; Fade_timer = olda72; D_800AD146 = old146; D_80098A58 = olda58; memcpy(ps1ram + O_USED, oldbits, 4);
     memcpy(active, saved, WIN);
 }

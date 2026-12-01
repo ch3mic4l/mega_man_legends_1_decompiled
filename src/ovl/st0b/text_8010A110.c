@@ -73,7 +73,7 @@ void Camera_reset_to_player(void);
 void func_80042314(u8 *arg0);
 extern u8 D_800A395C;
 extern u8 D_800B5226;
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 void St0b_load_lake_stage_request_placed(s32, s32);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
@@ -4394,15 +4394,15 @@ extern s32 D_8011BC2C[5];
  * the player's fBD, f09++. 1: func_80053A08(0, a1) when a1 is set; f09++. 2: when a1 is set, waits while
  * D_80098A58 has mask 0x08000000; then when a0 is set, Sce_flag_test(a0) nonzero gives
  * Fade_start_task(0xA), f09 = 3, otherwise f0E = 0, f09 = 4; with a0 not set, f09 = 4 (the a1 not
- * set case does the same test with a0 != a1). 3: waits while D_80098A72 != 0, then f09++. 4:
+ * set case does the same test with a0 != a1). 3: waits while Fade_timer != 0, then f09++. 4:
  * clears mask 0x40 in the player's fBD, f09++. 5: func_8001DA8C(s1) when s1 is set and (a0 is
  * not set or Sce_flag_test(a0) != 0); when (s8)f0E == 1: with an entry col = D_8011BC18[f0D]
  * that is set, copies its halfwords at +0, +2, +4, +6 to D_800C3560, D_800C3562, D_800C3564,
- * D_800C356A and its bytes at +8, +9, +0xA to D_800C356C, D_800C356E, D_800C356F, sets
+ * D_800C356A and its bytes at +8, +9, +0xA to D_800C356C, Stage_request_stage, Stage_request_entry, sets
  * D_800C356D = 0, D_800C3571 = 0xFF, D_800C3570 = 0xFF (f0D == 4) or 2; then Contact_clear_carry_links(rec)
  * and func_800318D8(rec); otherwise f0E = 1, f09 = 0. */
 /* A stage exit taken when the player binds to this record (named m7-stgapply43 r1; the owning actor is still unidentified): the
- * entry it copies is the stage request (D_800C356E stage, D_800C356F entry), not a camera setup as earlier comments said. */
+ * entry it copies is the stage request (Stage_request_stage stage, Stage_request_entry entry), not a camera setup as earlier comments said. */
 void Stg_step_stage_exit_when_bound(StgRec *rec, s16 *unused) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     s32 event_id = D_8011BBCC[rec->f0D];
@@ -4454,7 +4454,7 @@ void Stg_step_stage_exit_when_bound(StgRec *rec, s16 *unused) {
         rec->f09 = 4;
         return;
     case 3:
-        if (D_80098A72 != 0) {
+        if (Fade_timer != 0) {
             return;
         }
         rec->f09++;
@@ -4472,8 +4472,8 @@ void Stg_step_stage_exit_when_bound(StgRec *rec, s16 *unused) {
             if (exit_address != 0x7FFFFFFF) {
                 u8 *exit_entry = PS1_P(u8, exit_address); /* the stage exit entry (PS1-layout): s16 x, y, z and a fourth halfword at 0..6, then bytes mode, stage, entry at 8, 9, 0xA */
                 D_800C356C = exit_entry[8]; /* PS1-layout */
-                D_800C356E = exit_entry[9]; /* PS1-layout */
-                D_800C356F = exit_entry[0xA]; /* PS1-layout */
+                Stage_request_stage = exit_entry[9]; /* PS1-layout */
+                Stage_request_entry = exit_entry[0xA]; /* PS1-layout */
                 D_800C3560 = *(u16 *)exit_entry; /* PS1-layout */
                 D_800C3562 = *(u16 *)(exit_entry + 2); /* PS1-layout */
                 D_800C3564 = *(u16 *)(exit_entry + 4); /* PS1-layout */

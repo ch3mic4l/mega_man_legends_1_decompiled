@@ -5,11 +5,11 @@ Figures are in-place measurements unless marked otherwise. In place means the `#
 
 ## Done this task (each in its commit)
 
-- **`D_800C356E` / `D_800C356F` are `u8` scalars** (were `s8 []`; the orchestrator's go-ahead, swfix26 question b). Every read of
+- **`Stage_request_stage` / `Stage_request_entry` are `u8` scalars** (were `s8 []`; the orchestrator's go-ahead, swfix26 question b). Every read of
   them is an `lbu`, so the type is `u8`; the stores are `sb` either way. `include/stgreq_ids.h` and st05's own declarations became
   scalars, the `[0]` uses lost the subscript and the `(u8)` / `(u8 *)` views at the reads went. **Not every declaration can be a
   scalar:** the three `-G32` main units that use the bytes (`game_8001F23C.c`, `game_80064060.c`, `game_envelope.c`) turn a scalar
-  extern `$gp`-relative, and the bytes lie outside the gp window: the link fails (`R_MIPS_GPREL16` truncated against `D_800C356E`).
+  extern `$gp`-relative, and the bytes lie outside the gp window: the link fails (`R_MIPS_GPREL16` truncated against `Stage_request_stage`).
   Those units no longer include the header and declare the bytes `u8 []` themselves, with the reason in a comment. `make check`
   byte-identical.
 - The findings that the retype exposed in the functions it touched (formlint over 76 functions: 41 PLAIN MATCHES, 6 NEEDED;

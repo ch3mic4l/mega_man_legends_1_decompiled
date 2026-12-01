@@ -4085,18 +4085,18 @@ Individual link: 159 / 2475 / 1132:1128. Physical linked words different: 234.
 @@ -8787,0 +8788 @@
 +    s16 invulnerability, camouflage;
 @@ -8792,5 +8793,7 @@
--    if (D_800BBD78[0].rec[0].count0 > 0) {
--        D_800BBD78[0].rec[0].count0 -= 1;
+-    if (Hud_work[0].rec[0].count0 > 0) {
+-        Hud_work[0].rec[0].count0 -= 1;
 -    }
--    if (D_800BBD78[0].rec[0].count1 > 0) {
--        D_800BBD78[0].rec[0].count1 -= 1;
-+    invulnerability = D_800BBD78[0].rec[0].count0;
+-    if (Hud_work[0].rec[0].count1 > 0) {
+-        Hud_work[0].rec[0].count1 -= 1;
++    invulnerability = Hud_work[0].rec[0].count0;
 +    if (invulnerability > 0) {
-+        D_800BBD78[0].rec[0].count0 = invulnerability - 1;
++        Hud_work[0].rec[0].count0 = invulnerability - 1;
 +    }
-+    camouflage = D_800BBD78[0].rec[0].count1;
++    camouflage = Hud_work[0].rec[0].count1;
 +    if (camouflage > 0) {
-+        D_800BBD78[0].rec[0].count1 = camouflage - 1;
++        Hud_work[0].rec[0].count1 = camouflage - 1;
 ```
 
 ## Map_probe_ceiling
@@ -5148,8 +5148,8 @@ Individual link: 328 / 9561 / 2352:2256. Physical linked words different: 575.
 -            if (h.pos[0] == ent->pos[0] && h.pos[1] == ent->pos[1] && h.pos[2] == ent->pos[2]) {
 +            if (observed->pos[0] == ent->pos[0] && observed->pos[1] == ent->pos[1] && observed->pos[2] == ent->pos[2]) {
 @@ -3613 +3614 @@
--        *(Stg_quad *)D_800C3558[0].pos = *(Stg_quad *)h.pos;
-+        *(Stg_quad *)D_800C3558[0].pos = *(Stg_quad *)observed->pos;
+-        *(Stg_quad *)Stage_request[0].pos = *(Stg_quad *)h.pos;
++        *(Stg_quad *)Stage_request[0].pos = *(Stg_quad *)observed->pos;
 ```
 
 ## Model_draw_billboard

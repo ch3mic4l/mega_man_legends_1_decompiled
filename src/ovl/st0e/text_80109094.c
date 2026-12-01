@@ -856,36 +856,36 @@ void Stg_lift_carry_player(StgRec *rec) {
 /* Plays sound 0x179 and loads a fixed camera entry (D_800C3560..D_800C3571, D_800C356C = 1) chosen by the stage, then
  * f09++. Also in st13, st14. */
 void Stg_set_camera_by_stage(StgRec *rec) {
-    St0dReq *req = &D_800C3558;
+    St0dReq *req = &Stage_request;
 
     D_800C356C = 1;
     func_8001A050(0x179, &rec->f38);
     if (Game_stage[0] == STAGE_CARDON_RUINS) {
-        D_800C356E = 0xC;
+        Stage_request_stage = 0xC;
         D_800C3560[0] = 0xBEC;
         D_800C3562[0] = -1;
-        D_800C356F = 0;
+        Stage_request_entry = 0;
         D_800C3564[0] = 0x13FD;
         D_800C356A[0] = 0;
     } else if (Game_stage[0] == STAGE_LAKE_RUINS) {
-        D_800C356E = 0xB;
-        D_800C356F = 2;
+        Stage_request_stage = 0xB;
+        Stage_request_entry = 2;
         D_800C3560[0] = -0x200;
         D_800C3562[0] = -0x101;
         D_800C3564[0] = -0x271;
         D_800C356A[0] = 0;
     } else if ((s8)D_800C1B8B[0] != 0) {
-        D_800C356E = 0x13;
-        D_800C356F = 0xC;
+        Stage_request_stage = 0x13;
+        Stage_request_entry = 0xC;
         D_800C3562[0] = -1;
         D_800C3564[0] = -0x1C0;
         D_800C3560[0] = 0;
         D_800C356A[0] = 0x800;
     } else {
-        D_800C356E = 0xA;
+        Stage_request_stage = 0xA;
         D_800C3560[0] = -0x1A00;
         D_800C3562[0] = -0x601;
-        D_800C356F = 0;
+        Stage_request_entry = 0;
         D_800C3564[0] = 0x17E0;
         D_800C356A[0] = 0;
     }
@@ -895,9 +895,9 @@ void Stg_set_camera_by_stage(StgRec *rec) {
     rec->f09 = rec->f09 + 1;
 }
 
-/* When D_800C356C == 2 and D_80098A72 == 0: D_800C356C += 1 and func_80042314(D_800B51B0). */
+/* When D_800C356C == 2 and Fade_timer == 0: D_800C356C += 1 and func_80042314(D_800B51B0). */
 void Stg_entry_object_wait_camera_reset_player(StgRec *rec) {
-    if (D_800C356C == 2 && D_80098A72 == 0) {
+    if (D_800C356C == 2 && Fade_timer == 0) {
         D_800C356C += 1;
         func_80042314(D_800B51B0);
     }

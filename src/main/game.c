@@ -864,7 +864,7 @@ void Game_run_main_task(void);
 extern u32 Title_state_handlers[];     /* per state: PS1 code address of its handler */
 extern s32 D_80098AB4[];     /* incomplete arrays: the original addresses these two absolutely (lui), as scalars this -G32 file goes gp-relative */
 extern s16 Fade_overlay_enable[];
-extern s16 D_80098A72[]; /* the fade-in countdown the title states wait on (also below) */
+extern s16 Fade_timer[]; /* the fade-in countdown the title states wait on (also below) */
 /* beyond the gp window: scalars would be gp-relative and fail to link, so these stay incomplete arrays (linking only, not a layout claim) */
 extern u16 D_800C0C2A[];
 void Hud_reset_work(void);
@@ -902,7 +902,7 @@ void Title_run_task(void) {
     for (;;) {
         if (task->b.state == 2 && (D_800C0C2A[0] & 0x4008)) {
             Sound_queue_command(0x82, 1, 0);
-            if (D_80098A72[0] > 0 || (D_80098A72[0] == 0 && Fade_overlay_enable[0] == 0)) {
+            if (Fade_timer[0] > 0 || (Fade_timer[0] == 0 && Fade_overlay_enable[0] == 0)) {
                 task->b.sub = 1;
             } else {
                 task->b.sub = 0;
@@ -941,7 +941,7 @@ void Stage_reset_low_work(void);
 void Scene_apply_environment(u8 *a, u8 *b);
 void Title_step_scene_objects(u8 *arg0);
 
-/* Starts the title backdrop: step 0 (once D_80098A72 is 0) resets the actor pools and the scratchpad state and installs the scene's tables,
+/* Starts the title backdrop: step 0 (once Fade_timer is 0) resets the actor pools and the scratchpad state and installs the scene's tables,
  * step 1 starts the scene (kind 2). The step is the byte at +1.
  * MATCHING (m7-swfix17; was FUNCTIONAL): the C was already byte for byte the asm with the []-declared externs, the form docs/compiler.md
  * ("Extern redeclaration") prescribes for objects reached by absolute address; it was kept FUNCTIONAL only for that declaration. */
@@ -949,7 +949,7 @@ void Title_start_scene(u8 *task) {
     /* the step is read as a signed byte: without the (s8) cast, 1 differing line (formlint) */
     switch ((s8)task[1]) { /* PS1-layout */
     case 0:
-        if (D_80098A72[0] == 0) {
+        if (Fade_timer[0] == 0) {
             Frame_skip_draw_otag[0] = 1;
             D_80098864[0] = 0;
             Pool_reset_actor_pools(1);
@@ -976,7 +976,7 @@ void Title_draw_lower_quads(void);
 void Title_advance_kind_after_fade(u8 *arg0);
 void Title_advance_step_after_fade(u8 *arg0);
 
-/* The title backdrop's fade-in, hold and fade-out step: step 0 waits for D_80098A72 to be 0, steps 1, 2 and 4 run the shared updates, step 3 counts
+/* The title backdrop's fade-in, hold and fade-out step: step 0 waits for Fade_timer to be 0, steps 1, 2 and 4 run the shared updates, step 3 counts
  * the hold timer (u16 at +4, 0x384 frames) down and moves on. The step is the byte at +1.
  * MATCHING (m7-farmperm3: the farm permuter's base score was 0, and the object's jump table is placed as the original's; make check proves the rodata). */
 void Title_step_scene_hold(u8 *task) {
@@ -984,7 +984,7 @@ void Title_step_scene_hold(u8 *task) {
 
     switch ((s8)task[1]) { /* PS1-layout */
     case 0:
-        if (D_80098A72[0] != 0) {
+        if (Fade_timer[0] != 0) {
             break;
         }
         Fade_start_task(2);
@@ -1072,7 +1072,7 @@ void Title_menu_step(u8 *obj) {
 
     switch ((s8)obj[1]) { /* PS1-layout */
     case 0:
-        if (D_80098A72[0] != 0) {
+        if (Fade_timer[0] != 0) {
             break;
         }
         Fade_start_task(1);
@@ -1183,7 +1183,7 @@ void Title_menu_step(u8 *obj) {
 #undef GW_U16
 
 /* The title's Continue object (kind 5; the object is the byte record `task`: kind at +0, step at +1, hold timer u16 at +4, the cursor = the signed
- * byte at +0xC). Step 0 waits for the fade-in countdown D_80098A72 (meanwhile it runs Title_draw_backdrop and Title_menu_tabs_draw with the cursor), then
+ * byte at +0xC). Step 0 waits for the fade-in countdown Fade_timer (meanwhile it runs Title_draw_backdrop and Title_menu_tabs_draw with the cursor), then
  * starts fade 1 (Fade_start_task) and steps on; step 1 runs Moji_work_stop_all, sets the hold timer to 0x384 and steps on; step 2 clears the pad edge
  * and state words, opens the card screens (func_800665FC(0), the load screen's state machine), runs the shared update Title_update_scene_frame and steps
  * on once the fade is done (Title_advance_step_after_fade); step 3 steps the card screens until they are done (the step byte moves by what func_800665FC
@@ -1194,7 +1194,7 @@ s32 func_800665FC(s32 arg0);
 void Title_continue_step(u8 *task) {
     switch ((s8)task[1]) { /* PS1-layout: step at +1 */
     case 0:
-        if (D_80098A72[0] != 0) {
+        if (Fade_timer[0] != 0) {
             Title_draw_backdrop();
             Title_menu_tabs_draw((s8)task[0xC]); /* PS1-layout */
             break;
@@ -1237,13 +1237,13 @@ void Title_continue_step(u8 *task) {
 extern s32 D_80098A58[]; /* the debug/option flag word (bit 0x40000000 ends the wait of step 2) */
 extern u32 D_8008CB64[]; /* the text handed to func_8005382C */
 
-/* The object of a message screen: step 0 waits for the fade D_80098A72 to be 0 (the fade step and the cursor of Title_menu_tabs_draw run while it is not), then closes the message windows and starts
+/* The object of a message screen: step 0 waits for the fade Fade_timer to be 0 (the fade step and the cursor of Title_menu_tabs_draw run while it is not), then closes the message windows and starts
  * the text D_8008CB64 in slot 0 (entry -1) with the hold timer (u16 at +4) at 0x384; step 2 ends the screen (step 0, object kind 4) when D_80098A58 bit 0x40000000 or a button bit 8 is set,
  * with the sound 0x83 on the button. The step is the byte at +1. */
 void Title_message_step(u8 *task) {
     switch ((s8)task[1]) { /* PS1-layout: the step at +1 */
     case 0:
-        if (D_80098A72[0] != 0) {
+        if (Fade_timer[0] != 0) {
             Title_draw_backdrop();
             Title_menu_tabs_draw((s8)task[0xC]); /* PS1-layout */
             break;
@@ -1275,14 +1275,14 @@ void Title_message_step(u8 *task) {
 
 /* When the fade countdown reaches zero, advances the title task's step byte at +1. */
 void Title_advance_step_after_fade(u8 *task) {
-    if (D_80098A72[0] == 0) {
+    if (Fade_timer[0] == 0) {
         task[1]++; /* PS1-layout: task step */
     }
 }
 
 /* When the fade countdown reaches zero, advances the title task kind and resets its step. */
 void Title_advance_kind_after_fade(u8 *task) {
-    if (D_80098A72[0] == 0) {
+    if (Fade_timer[0] == 0) {
         task[1] = 0; /* PS1-layout: task step */
         task[0]++; /* PS1-layout: task kind */
     }

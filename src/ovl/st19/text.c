@@ -153,7 +153,7 @@ void Stg_area_row_handler_run(void) {
 void Fade_start_task(u32 a);
 void Sound_request_mix_fade(u8 a);
 s32 Sce_flag_test(u32 a);
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 extern u8 D_800B526D;
 
 /* Waits for flag 0x52, sets the transition flag and starts the wait state.
@@ -174,7 +174,7 @@ void St19_step_flag_52_transition_42(StgRec *scene) {
         scene->f04++;
         break;
     case 2:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             Scene_start_transition(0x42);
             scene->f04++;
         }
@@ -291,7 +291,7 @@ void St19_step_flag_34_transition_42(StgRec *scene) {
         scene->f04++;
         break;
     case 3:
-        if (D_80098A72 == 0 && D_80098788[0] == 0) {
+        if (Fade_timer == 0 && D_80098788[0] == 0) {
             Scene_start_transition(0x42);
             Scene_update_paired_slot_flags(0, 0, 0);
             scene->f04++;

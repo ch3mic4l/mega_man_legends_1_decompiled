@@ -525,7 +525,7 @@ extern u8 D_800C3571;
 extern s8 D_800C356C;
 extern s8 D_800C356D;
 extern u8 D_800C3570;
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 void func_80042314(u8 *);
 typedef struct {
     u8 frame;

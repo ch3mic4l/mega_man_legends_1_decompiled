@@ -102,7 +102,7 @@ void Fade_start_task(u32);
 void St08_step_scene_script_skippable(StgRec *arg0);
 void St08_idle_fade_cue(StgRec *arg0);
 void func_8001F158();
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 void St08_fade_and_advance_scene_script(StgRec *arg0);
 extern u8 D_800B51B9;
 extern u8 D_800B51BA;
@@ -123,7 +123,7 @@ void Stg_setup_painter_scene(StgRec *arg0);
 void func_8001E6C0(s32, s32, s32);
 void Camera_start_player(void);
 void Camera_move_start(s32 *, s32, s32, s32);
-void func_80053AA4(s32);
+void Moji_stop_slot(s32);
 extern u8 D_800BC730[]; /* an object record (PS1-layout) */
 extern u32 D_80098A58;
 u32 func_8003A13C(void);
@@ -135,7 +135,7 @@ u32 func_8003A13C(void);
  * f0E and call func_80053A08; cases 4 and 10 reposition the f24 record and store constants into
  * the object at D_800BC730; cases 11 to 13 advance on position tests of the f24 record. After
  * the switch, when Scene_check_skip_request() is nonzero and f04 == 1: calls Camera_start_player() if f05 < 5,
- * calls func_80053AA4(0), sets D_80118514 = 1, f05 = 0 and f04++. */
+ * calls Moji_stop_slot(0), sets D_80118514 = 1, f05 = 0 and f04++. */
 /* Move the camera and stage the two actors for the painter dialogue.
  * Advance on the scene's timers and position checks, or take the skip path. */
 void Stg_step_painter_scene(StgRec *scene) {
@@ -306,7 +306,7 @@ void Stg_step_painter_scene(StgRec *scene) {
         if (scene->f05 < 5) {
             Camera_start_player();
         }
-        func_80053AA4(0);
+        Moji_stop_slot(0);
         D_80118514 = 1;
         scene->f05 = 0;
         scene->f04++;
@@ -2820,9 +2820,9 @@ void Stg_state_dispatch_frame_update_a(ObjHdr *h) {
 }
 
 void St08_init_fade_message_actor(StgRec *);
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 
-/* Per frame: a switch on f09. Case 0 calls St08_init_fade_message_actor and f09++. Case 1 when D_80098A72 is 0:
+/* Per frame: a switch on f09. Case 0 calls St08_init_fade_message_actor and f09++. Case 1 when Fade_timer is 0:
  * func_80053A08(0, 3) and f09++; then falls through to case 2, which calls func_8002FEA4(rec,
  * 0x90, 0, 0). */
 void St08_step_actor_motion_with_fade_message(StgRec *r) {
@@ -2832,7 +2832,7 @@ void St08_step_actor_motion_with_fade_message(StgRec *r) {
         r->f09 = r->f09 + 1;
         return;
     case 1:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             func_80053A08(0, 3);
             r->f09 = r->f09 + 1;
         }

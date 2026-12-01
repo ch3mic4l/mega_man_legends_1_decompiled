@@ -34,7 +34,7 @@ void MainGate_setup_finale_scene(StgRec *record) {
         }
         break;
     case 1:
-        if ((D_80098A72 == 0) && (D_80098788 == 0)) {
+        if ((Fade_timer == 0) && (D_80098788 == 0)) {
             Stage_queue_sound_entry(0xC0, 1, 1);
             Hud_rows_clear();
             controller->f0A = 0x80;
@@ -136,7 +136,7 @@ extern s16 D_800AD144[];
 void MainGate_finish_finale_scene(StgRec *event) {
     switch (event->f05) {
     case 0:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             func_8002EE90(0x156, 0x80);
             func_80042314(D_800B51B0);
             D_800B525C = 0;
@@ -152,8 +152,8 @@ void MainGate_finish_finale_scene(StgRec *event) {
         break;
     case 1:
         D_800C356C = 2;
-        D_800C356E = 0x1B;
-        D_800C356F = 1;
+        Stage_request_stage = 0x1B;
+        Stage_request_entry = 1;
         D_800C3560 = 0;
         D_800C3562 = 0;
         D_800C3564 = 0;
@@ -172,7 +172,7 @@ void MainGate_finish_finale_scene(StgRec *event) {
 void MainGate_cue_00_start_intro_actors(StgRec *scene) {
     switch (scene->f06) {
     case 0:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             scene->state &= 0x7F;
             scene->f06++;
         }
@@ -995,9 +995,9 @@ extern u16 D_800B55EA; /* u16 here (lhu); the stage init in text_80103CB8.c stor
  * and copies the halfwords D_800B55E8, D_800B55EA, D_800B55EC
  * and D_800B55F2 into the request. Makes no calls. */
 void MainGate_set_stage17_entry_request(s8 event_index) {
-    D_800C356F = event_index;
+    Stage_request_entry = event_index;
     D_800C356C = -1;
-    D_800C356E = 0x17;
+    Stage_request_stage = 0x17;
     D_800C356D = 0;
     D_800C3571 = 0xFF;
     D_800C3570 = 0xFF;

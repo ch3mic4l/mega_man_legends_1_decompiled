@@ -140,8 +140,8 @@ extern u8 D_800C3571;
  * The stage and entry bytes are identified by include/stgreq_ids.h. No calls. */
 void Stg_request_entry(s32 value) {
     D_800C356C = -1;
-    D_800C356E = 0x1E;
-    D_800C356F = value;
+    Stage_request_stage = 0x1E;
+    Stage_request_entry = value;
     D_800C3560 = 0;
     D_800C3562 = 0;
     D_800C3564 = 0;
@@ -656,7 +656,7 @@ s32 Cd_is_reading(void);
 u8 *func_80031618(void);
 extern u8 D_80098788;
 extern u8 D_80098840;
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 extern u16 D_800AD146;
 extern u8 D_800BBA90[];
 
@@ -671,7 +671,7 @@ void Ending_step_script_close(StgRec *rec) {
         rec->f05++;
         break;
     case 1:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             *PS1_P(u8, rec->f24) &= 0xFD;
             D_800BBA90[0] &= 0xFC;
             Cd_enqueue_6(0xCB);
@@ -712,7 +712,7 @@ void Ending_step_script_close(StgRec *rec) {
         }
         break;
     case 7:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             rec->f04++;
         }
         break;
@@ -773,9 +773,9 @@ void func_80042314(u8 *);
 /* Intro sequence of the title controller (a switch on the state byte): state 0 waits for func_80042238, clears the low two
  * bits of the player's f00 and starts the sound request 0x2000001D; state 1 waits for Cd_is_reading and arms a 30-frame
  * countdown (f0C); state 2 counts it down and plays Fade_start_task with 2; state 3 runs Stg_start_scene_script for the controller; state
- * 4 waits for D_80098A72 to be zero and the callback's first byte to be 0xFF and plays Fade_start_task with 0xB; state 5 runs
- * Stg_run_row_handler, Camera_step_scene_script and Scene_step_script_record and, when the state is still 5 and D_80098A72 is zero, hands over to the
- * next scene: it sets D_800C356C to 2 and D_800C356E to 0x15 (the requested stage), clears D_800C3560.. and the related scene bytes, resets f00,
+ * 4 waits for Fade_timer to be zero and the callback's first byte to be 0xFF and plays Fade_start_task with 0xB; state 5 runs
+ * Stg_run_row_handler, Camera_step_scene_script and Scene_step_script_record and, when the state is still 5 and Fade_timer is zero, hands over to the
+ * next scene: it sets D_800C356C to 2 and Stage_request_stage to 0x15 (the requested stage), clears D_800C3560.. and the related scene bytes, resets f00,
  * queues Cd_enqueue_2 and calls func_80042314 for the player with its f00 bit 0 set. */
 void Stg_step_scene_controller(TitleCtl *ctl) {
     switch (ctl->state) {
@@ -803,7 +803,7 @@ void Stg_step_scene_controller(TitleCtl *ctl) {
         ctl->state++;
         /* fall through */
     case 4:
-        if (D_80098A72 == 0 && *PS1_P(u8, ctl->cb) == 0xFF) {
+        if (Fade_timer == 0 && *PS1_P(u8, ctl->cb) == 0xFF) {
             Fade_start_task(0xB);
             ctl->state++;
         }
@@ -812,10 +812,10 @@ void Stg_step_scene_controller(TitleCtl *ctl) {
         Stg_run_row_handler((StgHdlRec *)ctl);
         Camera_step_scene_script();
         Scene_step_script_record();
-        if (ctl->state == 5 && D_80098A72 == 0) {
+        if (ctl->state == 5 && Fade_timer == 0) {
             D_800C356C = 2;
-            D_800C356E = 0x15;
-            D_800C356F = 0;
+            Stage_request_stage = 0x15;
+            Stage_request_entry = 0;
             D_800C3560 = 0;
             D_800C3562 = 0;
             D_800C3564 = 0;

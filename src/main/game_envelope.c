@@ -8,7 +8,7 @@
 #include "scene.h"
 #include "plwork.h"
 
-extern u8 D_800C356E[], D_800C356F[]; /* the request bytes (include/stgreq_ids.h declares them as u8 scalars): unsized here, a scalar goes gp-relative under -G32 and the bytes lie out of the gp window */
+extern u8 Stage_request_stage[], Stage_request_entry[]; /* the request bytes (include/stgreq_ids.h declares them as u8 scalars): unsized here, a scalar goes gp-relative under -G32 and the bytes lie out of the gp window */
 
 /* Prefix of an actor record that the state handlers below touch (PS1-layout): a word at +0x10 that is zero while the handler may change the
  * state (Scene_prepare_takeoff_entry_2 tests the word at +0xC instead), the addresses of four sub-records at +0x24, +0x28, +0x2C, +0x30, and a word at +0x64 and one at +0xA4. */
@@ -89,8 +89,8 @@ extern u8 D_800C3571[]; /* extent unknown; incomplete array preserves absolute a
  * with the supplied entry index. The script selects entries 0, 1 and 2. */
 void Scene_set_takeoff_request(s8 entry_index) {
     D_800C356C[0] = -1;
-    D_800C356E[0] = 0x18;
-    D_800C356F[0] = entry_index;
+    Stage_request_stage[0] = 0x18;
+    Stage_request_entry[0] = entry_index;
     D_800C3560[0] = 0;
     D_800C3562[0] = 0;
     D_800C3564[0] = 0;
@@ -617,7 +617,7 @@ void Scene_run_takeoff_handler(u8 *scene) {
 void Scene_idle_takeoff_hook(void) {
 }
 
-extern s16 D_80098A72[]; /* the fade-in countdown; extent unknown, an incomplete array preserves absolute addressing */
+extern s16 Fade_timer[]; /* the fade-in countdown; extent unknown, an incomplete array preserves absolute addressing */
 void Cd_enqueue_2(s32, s32, s32);
 void Game_advance_pending_chapter(void);
 s32 Cd_is_reading(void);
@@ -630,7 +630,7 @@ void func_80042314(u8 *);
 
 /* The step handler of the scene's start object (a StateRec; the step is the byte at +4, PS1-layout). Step 0 waits for func_80042238 on the player's record D_800B51B0 and queues the read of the
  * chunk 0x2001000B (clearing the player's low two flag bits); step 1 waits for Cd_is_reading and sets the counter at +0xC to 0x1E; step 2 counts it down; step 3 starts the scene script
- * (Scene_start_takeoff_script) and falls into step 4, which waits for the fade D_80098A72 and the script's cursor byte (the first byte of the record at +0xA4 being 0xFF, or Scene_check_skip_request); step 5 runs the
+ * (Scene_start_takeoff_script) and falls into step 4, which waits for the fade Fade_timer and the script's cursor byte (the first byte of the record at +0xA4 being 0xFF, or Scene_check_skip_request); step 5 runs the
  * script record's handler (Scene_run_takeoff_handler), the fade colour of the bytes +0x68, +0x6C, +0x70 and the word +0x74 (when the word at +0x64 is set), the two per-frame helpers and, at the word +0x14 =
  * 0x4680, the empty handler; when the step is 5 and the fade is over, it prepares the next scene's request block (D_800C3560..D_800C3571), clears the byte +0, queues the read with Cd_enqueue_2,
  * sets bit 0 of the player's flags, and ends with scene flag 0x2EB and the flag 0x55 set. */
@@ -662,7 +662,7 @@ void Scene_step_flutter_takeoff(u8 *rec) {
         rec[4]++; /* PS1-layout */
         /* fall through */
     case 4:
-        if (D_80098A72[0] == 0 && (*PS1_P(u8, *(u32 *)(rec + 0xA4)) == 0xFF || Scene_check_skip_request() != 0)) { /* PS1-layout */
+        if (Fade_timer[0] == 0 && (*PS1_P(u8, *(u32 *)(rec + 0xA4)) == 0xFF || Scene_check_skip_request() != 0)) { /* PS1-layout */
             Fade_start_task(0xA);
             rec[4]++; /* PS1-layout */
         }
@@ -678,10 +678,10 @@ void Scene_step_flutter_takeoff(u8 *rec) {
         if (*(s32 *)(rec + 0x14) == 0x4680) { /* PS1-layout */
             Scene_idle_takeoff_hook();
         }
-        if (rec[4] == 5 && D_80098A72[0] == 0) { /* PS1-layout */
+        if (rec[4] == 5 && Fade_timer[0] == 0) { /* PS1-layout */
             D_800C356C[0] = 2;
-            D_800C356E[0] = 0x1B;
-            D_800C356F[0] = 6;
+            Stage_request_stage[0] = 0x1B;
+            Stage_request_entry[0] = 6;
             D_800C3560[0] = -0x40;
             D_800C3562[0] = -1;
             D_800C3564[0] = 0xC0;

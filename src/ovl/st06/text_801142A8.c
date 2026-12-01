@@ -25,7 +25,7 @@ void Stg_step_scene_actor_reposition(StgRec *actor, s32 spare) {
 
     switch (actor->f09) {
     case 0:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             actor->f09 = actor->f09 + 1;
         }
         break;

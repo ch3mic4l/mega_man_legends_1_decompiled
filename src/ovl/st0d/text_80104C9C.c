@@ -63,8 +63,8 @@ extern s16 D_800C3564;
 extern s16 D_800C356A;
 extern s8 D_800C356C;
 extern s8 D_800C356D;
-extern u8 D_800C356E;
-extern u8 D_800C356F;
+extern u8 Stage_request_stage;
+extern u8 Stage_request_entry;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
 extern u32 D_8010C840[];
@@ -101,7 +101,7 @@ extern u8 D_8010C89C;
 void St0d_cue_place_boat_shop_actor(StgRec *arg0);
 void St0d_step_cue_free_actor(StgRec *arg0);
 void St0d_step_boat_shop_cue_fade(StgRec *arg0);
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 extern s32 D_8010C888;
 void St0d_step_boat_shop_spawn_cue(StgRec *arg0);
 void func_800318D8(u8 *rec);
@@ -189,8 +189,8 @@ extern s32 D_8010DC74[];
 
 /* A stage exit taken when the player binds to this record (player f184 == the record; the twin of st0b's): unbinds, sets bit 0x40
  * of fBD, calls func_80053A08 with the f0D sound, gates on the f0D scene flag (Fade_start_task(0xA), the proposed Fade_start_task, when it is set), clears the bit,
- * sets the f0D flag, and when f0E is 1 copies the f0D stage exit entry into the stage request at D_800C3560..71 (D_800C356E stage,
- * D_800C356F entry) before Contact_clear_carry_links and func_800318D8 on the record; otherwise f0E = 1 and the sequence starts over. */
+ * sets the f0D flag, and when f0E is 1 copies the f0D stage exit entry into the stage request at D_800C3560..71 (Stage_request_stage stage,
+ * Stage_request_entry entry) before Contact_clear_carry_links and func_800318D8 on the record; otherwise f0E = 1 and the sequence starts over. */
 void Stg_step_stage_exit_when_bound(StgRec *rec, s32 *unused) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     s32 sound_id = D_8010DC14[rec->f0D];
@@ -240,7 +240,7 @@ void Stg_step_stage_exit_when_bound(StgRec *rec, s32 *unused) {
         }
         break;
     case 3:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             rec->f09 = rec->f09 + 1;
         }
         break;
@@ -258,8 +258,8 @@ void Stg_step_stage_exit_when_bound(StgRec *rec, s32 *unused) {
                 exit_entry = PS1_P(u8, D_8010DC60[rec->f0D]);
                 /* PS1-layout: the entry's bytes at 8, 9, 0xA and halfwords at 0, 2, 4, 6 */
                 D_800C356C = exit_entry[8]; /* PS1-layout */
-                D_800C356E = exit_entry[9]; /* PS1-layout */
-                D_800C356F = exit_entry[0xA]; /* PS1-layout */
+                Stage_request_stage = exit_entry[9]; /* PS1-layout */
+                Stage_request_entry = exit_entry[0xA]; /* PS1-layout */
                 D_800C3560 = *(u16 *)(exit_entry + 0); /* PS1-layout */
                 D_800C3562 = *(u16 *)(exit_entry + 2); /* PS1-layout */
                 D_800C3564 = *(u16 *)(exit_entry + 4); /* PS1-layout */
@@ -2016,7 +2016,7 @@ void Stg_camera_scene_step(void *object, void *args) {
         }
         break;
     case 3:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             Camera_move_end_scene_restore();
             rec->f09++;
         }
@@ -2042,7 +2042,7 @@ void Stg_camera_scene_step(void *object, void *args) {
         if (scene->latch == 1) {
             u32 address = scene->camera;
             if (address != 0x7fffffff) {
-                St0dReq *request = &D_800C3558;
+                St0dReq *request = &Stage_request;
                 s16 angle; /* Widening the camera angle changes one linked instruction. */
                 request->mode = PS1_P(St0dCamEnt, scene->camera)->mode;
                 request->b16 = PS1_P(St0dCamEnt, scene->camera)->b9;

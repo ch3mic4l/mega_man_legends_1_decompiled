@@ -62,7 +62,7 @@ does not prove the absence of a transient hit between observations.
 The arena controller, `text_80114268.c::func_80114268`, first needs player
 `x < -0x900` and `func_80042208()` success; it clears `0x10` and sets `0x26`.
 It then waits for `0x604`, stops text, starts fade `0xE`, counts `0x2E`,
-and waits for both `D_80098A72` and `D_80098788` to clear before setting
+and waits for both `Fade_timer` and `D_80098788` to clear before setting
 `0x10`. Crossing the x threshold starts this controller; it does not
 replace the boss-record conditions above.
 

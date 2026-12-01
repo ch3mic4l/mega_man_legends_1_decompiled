@@ -2035,7 +2035,7 @@ void Stg_setup_forest_turn_scene(StgRec *rec) {
 }
 
 extern u8 D_800BC730[]; /* an object record (PS1-layout) */
-void func_80053AA4(s32);
+void Moji_stop_slot(s32);
 
 /* Run the middle D_801166A8 phase. Show 0x6D, turn the player
  * and move the actor, then save the new pose and show 0x68.
@@ -2122,7 +2122,7 @@ void Stg_step_forest_turn_scene(StgRec *rec) {
         break;
     }
     if (Scene_check_skip_request() != 0 && ctl->state == 1) {
-        func_80053AA4(0);
+        Moji_stop_slot(0);
         D_8011CA88 = 1;
         ctl->sub = 0;
         ctl->state++;
@@ -2300,7 +2300,7 @@ void Stg_step_forest_north_scene(StgRec *rec) {
     }
     if (Scene_check_skip_request() != 0 && ctl->state == 1) {
         D_8011CA90 = 1;
-        func_80053AA4(0);
+        Moji_stop_slot(0);
         ctl->sub = 0;
         ctl->state++;
     }

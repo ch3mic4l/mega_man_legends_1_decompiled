@@ -2,7 +2,7 @@
 /* Equivalence test of `Actor_seek_target` (src/main/game_8003BE40.c; FUNCTIONAL): the choice of the nearest object in front of an actor record `rec` among four object
  * pools. The asm is Actor_seek_target.s of the matching build's split. In words (best starts at 0x7FFF, found at 0):
  *
- *   - func_8003A13C() != 0 (the byte D_800A3962 is >= 0), or the signed byte rec[0x174] & 0xC0 != 0, or the signed byte rec[0x177] != 0: return 0, nothing stored.
+ *   - func_8003A13C() != 0 (the byte Camera_blend_ticks is >= 0), or the signed byte rec[0x174] & 0xC0 != 0, or the signed byte rec[0x177] != 0: return 0, nothing stored.
  *   - the scratchpad halfwords 0x100 / 0x102 get rsin / rcos of the signed halfword rec[0x56] (the sine and the cosine of the facing, read by Actor_probe_reach_box).
  *   - when (rec[0x11C] & rec[0x136]) is nonzero (halfwords) and the signed byte rec[0x74] is 0, the pools are walked in this order, each entry in turn:
  *       pool 0: 16 entries of 0x3C0 bytes from D_8009F108;  pool 1: 4 of 0x5A4 from D_800C3580;

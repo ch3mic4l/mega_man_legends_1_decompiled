@@ -197,13 +197,13 @@ extern s8 D_800C356C;
 extern s8 D_800C3570;
 extern s8 D_800C3571;
 
-/* Writes a mode-2 stage request into the Stg_req record at D_800C3558 (game_800485E4.c layout): the given stage and entry, the
+/* Writes a mode-2 stage request into the Stg_req record at Stage_request (game_800485E4.c layout): the given stage and entry, the
  * destination (x, y, z), angle 0, b19 = 0xA and b18 = 2. Stg_step_area_entry_requests calls it for Uptown entries 3 and 4 and for
  * stage 5 entry 0. */
 void St08_set_stage_entry_request(s8 stage, s8 entry, s16 x, s16 y, u16 z) {
     D_800C356C = 2;
-    D_800C356E = stage;
-    D_800C356F = entry;
+    Stage_request_stage = stage;
+    Stage_request_entry = entry;
     D_800C3560 = x;
     D_800C3562 = y;
     D_800C356A = 0;
@@ -744,12 +744,12 @@ s32 St08_insert_score_rank(u8 *ranks, u32 score) {
     return 3;
 }
 
-/* Writes a mode-1 stage request into the Stg_req record at D_800C3558: stage 8 (Uptown), entry 2, the given destination and
+/* Writes a mode-1 stage request into the Stg_req record at Stage_request: stage 8 (Uptown), entry 2, the given destination and
  * heading, b19 = 0xA and b18 = 2. The score scene (Stg_update_score_scene state 13) calls it to hand the player back. */
 void St08_set_uptown_entry_request(s16 x, s16 y, s16 z, s16 heading) {
     D_800C356C = 1;
-    D_800C356E = 8;
-    D_800C356F = 2;
+    Stage_request_stage = 8;
+    Stage_request_entry = 2;
     D_800C3560 = x;
     D_800C3562 = y;
     D_800C3564 = z;
@@ -869,7 +869,7 @@ void func_8001E6C0(s32, s32, s32);
 void Camera_reset_to_player(void);
 void func_80042314(u8 *arg0);
 s32 func_80042238(u8 *);
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 extern u8 D_800A395C;
 #ifdef NON_MATCHING
 extern u8 D_800BC730[], D_800C1C24[], D_8011320C[];
@@ -907,7 +907,7 @@ void Stg_update_score_scene(void *record) {
         }
         break;
     case 1:
-        if (D_80098A72 == 0 && D_80098788 == 0) {
+        if (Fade_timer == 0 && D_80098788 == 0) {
             Sound_queue_command(0x19, 1, 0); controller->f04 = 2;
         }
         break;
@@ -944,7 +944,7 @@ void Stg_update_score_scene(void *record) {
     case 6:
         if (func_80042238(D_800B51B0)) {
             func_8001A050(0x163, &player->pos); Sound_request_mix_fade(0x40);
-            func_80053AA4(2); func_80053AA4(3); func_80053AA4(1);
+            Moji_stop_slot(2); Moji_stop_slot(3); Moji_stop_slot(1);
             func_80053A08(0, 0x1F); controller->f04 = 7;
         }
         break;
@@ -985,9 +985,9 @@ void Stg_update_score_scene(void *record) {
             else { func_80053A08(0, 8); controller->f04 = 13; }
         }
         break;
-    case 10: if (D_80098A72 == 0) controller->f04 = 11; break;
+    case 10: if (Fade_timer == 0) controller->f04 = 11; break;
     case 11: Stg_spawn_score_scene_objects(); Fade_start_task(1); controller->f04 = 12; break;
-    case 12: if (D_80098A72 == 0) controller->f04 = 3; break;
+    case 12: if (Fade_timer == 0) controller->f04 = 3; break;
     case 13:
         if (!(D_80098A58 & 0x08000000)) {
             St08_set_uptown_entry_request(-190, -65, 662, 0x800); controller->f04 = 14;
@@ -1080,12 +1080,12 @@ void St08_step_scene_script_skippable(StgRec *r) {
     Scene_step_script_record();
 }
 
-/* When f08 is not 0xFF it calls the handler fA4[1] with the record. When D_80098A72 is 0 the byte at +4 is incremented. Ends with Camera_step_scene_script() and Scene_step_script_record(). */
+/* When f08 is not 0xFF it calls the handler fA4[1] with the record. When Fade_timer is 0 the byte at +4 is incremented. Ends with Camera_step_scene_script() and Scene_step_script_record(). */
 void Stg_scene_run_until_fade_done(StgRec *h) {
     if (((StgHdlRec *)h)->f08 != 0xFF) {
         PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)h)->fA4)[1])(h);
     }
-    if (D_80098A72 == 0) {
+    if (Fade_timer == 0) {
         ((StgHdlRec *)h)->pad0[4] = ((StgHdlRec *)h)->pad0[4] + 1;
     }
     Camera_step_scene_script();
@@ -1107,7 +1107,7 @@ void Stg_finish_uptown_reload_scene(StgRec *scene) {
         scene->f05 = state + 1;
         break;
     case 1:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             Fog_first_setup();
             func_80042314((u8 *)player);
             D_800A395C = 1;
@@ -1117,8 +1117,8 @@ void Stg_finish_uptown_reload_scene(StgRec *scene) {
         break;
     case 2:
         D_800C356C = 2; /* stored first (store order kept for the match): after D_800C3562 the li of 2 into a1 lands later than in the original */
-        D_800C356E = 8;
-        D_800C356F = 1;
+        Stage_request_stage = 8;
+        Stage_request_entry = 1;
         D_800C3560 = -0x100;
         D_800C3562 = -1;
         D_800C3564 = 0x80;
@@ -1137,7 +1137,7 @@ void Stg_finish_uptown_reload_scene(StgRec *scene) {
 void St08_idle_fade_cue(StgRec *r) {}
 
 
-/* State byte f06. 0: Fade_start_task(0xA), f06 = 1. 1: when D_80098A72 is 0 it calls func_8001F158(). */
+/* State byte f06. 0: Fade_start_task(0xA), f06 = 1. 1: when Fade_timer is 0 it calls func_8001F158(). */
 void St08_fade_and_advance_scene_script(StgRec *r) {
     u32 state;
 
@@ -1148,7 +1148,7 @@ void St08_fade_and_advance_scene_script(StgRec *r) {
         r->f06 = r->f06 + 1;
         break;
     case 1:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             func_8001F158();
         }
         break;

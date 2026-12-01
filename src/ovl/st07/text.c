@@ -225,9 +225,9 @@ void Title_step_intro_load(TitleCtl *c) {
     Scene_step_script_record();
 }
 
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 
-/* The title's third controller step, on the sub-state at +5: 0 runs the callback record's per-frame code until D_80098A72 is 0, then
+/* The title's third controller step, on the sub-state at +5: 0 runs the callback record's per-frame code until Fade_timer is 0, then
  * clears bit 7 of +0xA and goes to sub-state 1; 1 with no callback (+8 is 0xFF) plays sound 0x14, goes to state 2 and sets bit 7, else
  * runs the per-frame code and, once bit 0 (and not bit 7) of +0xA is set, plays sound 0xA and goes to state 2. Every frame ends as
  * Title_step_intro_load's does. */
@@ -235,7 +235,7 @@ void Title_wait_intro_confirm(TitleCtl *c) {
     switch (c->sub) {
     case 0:
         PS1_FN(TitleFn, PS1_P(u32, c->cb)[1])(c);
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             c->f0A &= 0x7F;
             c->sub++;
         }
@@ -282,7 +282,7 @@ void Title_handoff_game_task(TitleCtl *title) {
 
     switch (title->sub) {
     case 0:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             func_8002EE90(0x56, 0x80);
             Fog_first_setup();
             Cd_enqueue_2(0, 1, 0);
@@ -549,13 +549,13 @@ extern s8 D_800C356C;
 extern u8 D_800C3570, D_800C3571;
 
 /* Requests stage 7 at entry `value`. Fills the stage request block (`include/stgreq_ids.h`): D_800C356C = -1,
- * the stage index D_800C356E = 7, the entry index D_800C356F = `value`, D_800C3570/71 = 0xFF, and clears D_800C3560/62/64/6A/6D
+ * the stage index Stage_request_stage = 7, the entry index Stage_request_entry = `value`, D_800C3570/71 = 0xFF, and clears D_800C3560/62/64/6A/6D
  * (as St02_request_stage_2_entry does for stage 2). The plain copy of a family of four (three in st07, by the suffix rule, and
  * st19's); the title's record steps call it with entries 1 to 4. */
 void Stg_request_stage_7_entry(s32 value) {
     D_800C356C = -1;
-    D_800C356E = 7;
-    D_800C356F = value;
+    Stage_request_stage = 7;
+    Stage_request_entry = value;
     D_800C3560 = 0;
     D_800C3562 = 0;
     D_800C3564 = 0;
@@ -566,13 +566,13 @@ void Stg_request_stage_7_entry(s32 value) {
 }
 
 /* Requests stage 7 at entry `value`. Fills the stage request block (`include/stgreq_ids.h`): D_800C356C = -1,
- * the stage index D_800C356E = 7, the entry index D_800C356F = `value`, D_800C3570/71 = 0xFF, and clears D_800C3560/62/64/6A/6D
+ * the stage index Stage_request_stage = 7, the entry index Stage_request_entry = `value`, D_800C3570/71 = 0xFF, and clears D_800C3560/62/64/6A/6D
  * (as St02_request_stage_2_entry does for stage 2). The _b copy (suffix rule), the same body; called by the scene handlers
  * with entries 5 to 7. */
 void Stg_request_stage_7_entry_b(s32 value) {
     D_800C356C = -1;
-    D_800C356E = 7;
-    D_800C356F = value;
+    Stage_request_stage = 7;
+    Stage_request_entry = value;
     D_800C3564 = 0;
     D_800C3562 = 0;
     D_800C3560 = 0;
@@ -870,9 +870,9 @@ void func_80042314(u8 *);
 
 /* Switch on c->state. 0: when func_80042238(pl) != 0, pl->kind = 3, f09 = 1, fBD |= 0x10, f00 &= 0xFC, Cd_enqueue_4_id(0x20000008), state++.
    1: when Cd_is_reading() != 0, f0C = 0x19, state++. 2: f0C counts down; at 0 Fade_start_task(2), state++. 3: Title_load_scene_records(c), state++, falls to 4.
-   4: when D_80098A72 == 0 and (the byte at c->cb is 0xFF or Scene_check_skip_request() != 0): Fade_start_task(0xA), state++; falls to 5.
-   5: Stg_run_row_handler(c), Camera_step_scene_script(), Scene_step_script_record(); then, if state is 5 by then and D_80098A72 == 0, the D_800C3560..D_800C3571 block is set
-   (D_800C356C = 2, D_800C356E = 6, D_800C356F = 1 if Stage_choice_get_for_stage(6, 0x205) == 3 else 4, D_800C3564 = -0x1C2, D_800C356A = 0x800, D_800C3571 = 0xFF, D_800C3560, D_800C3562 and D_800C356D[0] = 0, D_800C3570 = 2),
+   4: when Fade_timer == 0 and (the byte at c->cb is 0xFF or Scene_check_skip_request() != 0): Fade_start_task(0xA), state++; falls to 5.
+   5: Stg_run_row_handler(c), Camera_step_scene_script(), Scene_step_script_record(); then, if state is 5 by then and Fade_timer == 0, the D_800C3560..D_800C3571 block is set
+   (D_800C356C = 2, Stage_request_stage = 6, Stage_request_entry = 1 if Stage_choice_get_for_stage(6, 0x205) == 3 else 4, D_800C3564 = -0x1C2, D_800C356A = 0x800, D_800C3571 = 0xFF, D_800C3560, D_800C3562 and D_800C356D[0] = 0, D_800C3570 = 2),
    c->f00 = 0, Cd_enqueue_2(0, 1, 0), pl->f00 |= 1, func_80042314(pl), func_8001DA8C(0x19). */
 /* Advances the title scene after requesting disc cue 0x20000008.
  * Restores player control and sets scene flag 0x19 on completion. */
@@ -908,7 +908,7 @@ void Stg_step_scene_disc_cue_08(TitleCtl *scene) {
         scene->state++;
         /* fallthrough */
     case 4:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             if (*PS1_P(u8, scene->cb) == 0xFF || Scene_check_skip_request() != 0) {
                 Fade_start_task(0xA);
                 scene->state++;
@@ -919,14 +919,14 @@ void Stg_step_scene_disc_cue_08(TitleCtl *scene) {
         Stg_run_row_handler((StgHdlRec *)scene);
         Camera_step_scene_script();
         Scene_step_script_record();
-        if (scene->state == 5 && D_80098A72 == 0) {
+        if (scene->state == 5 && Fade_timer == 0) {
             D_800C356C = 2;
-            D_800C356E = 6;
+            Stage_request_stage = 6;
             /* the store is repeated in each arm (the ?: form is 588 B against 584) */
             if (Stage_choice_get_for_stage(6, 0x205) == 3) {
-                D_800C356F = 1;
+                Stage_request_entry = 1;
             } else {
-                D_800C356F = 4;
+                Stage_request_entry = 4;
             }
             D_800C3564 = -0x1C2;
             D_800C356A = 0x800;
@@ -946,13 +946,13 @@ void Stg_step_scene_disc_cue_08(TitleCtl *scene) {
 }
 
 /* Requests stage 7 at entry `value`. Fills the stage request block (`include/stgreq_ids.h`): D_800C356C = -1,
- * the stage index D_800C356E = 7, the entry index D_800C356F = `value`, D_800C3570/71 = 0xFF, and clears D_800C3560/62/64/6A/6D
+ * the stage index Stage_request_stage = 7, the entry index Stage_request_entry = `value`, D_800C3570/71 = 0xFF, and clears D_800C3560/62/64/6A/6D
  * (as St02_request_stage_2_entry does for stage 2). The _c copy (suffix rule), the same body; called by the second set of
  * scene handlers with entries 5 to 7. */
 void Stg_request_stage_7_entry_c(s32 value) {
     D_800C356C = -1;
-    D_800C356E = 7;
-    D_800C356F = value;
+    Stage_request_stage = 7;
+    Stage_request_entry = value;
     D_800C3564 = 0;
     D_800C3562 = 0;
     D_800C3560 = 0;
@@ -1255,8 +1255,8 @@ void Stg_run_row_handler_b(StgHdlRec *h) {
     }
 }
 
-/* Same state machine as Stg_step_scene_disc_cue_08 (states 0-5), calling Title_load_scene_records_alt and Stg_run_row_handler_b, with Cd_enqueue_4_id(0x20000011) in state 0. The final block (state 5, D_80098A72 == 0)
-   sets D_800C356C = 2, D_800C356E = 0xD, D_800C3560 = 0x708, D_800C3562 = -0x81, D_800C3564 = 0x50, D_800C356A = 0x800, D_800C356F = 0, D_800C3570 = 2, D_800C3571 = 0xFF;
+/* Same state machine as Stg_step_scene_disc_cue_08 (states 0-5), calling Title_load_scene_records_alt and Stg_run_row_handler_b, with Cd_enqueue_4_id(0x20000011) in state 0. The final block (state 5, Fade_timer == 0)
+   sets D_800C356C = 2, Stage_request_stage = 0xD, D_800C3560 = 0x708, D_800C3562 = -0x81, D_800C3564 = 0x50, D_800C356A = 0x800, Stage_request_entry = 0, D_800C3570 = 2, D_800C3571 = 0xFF;
    then c->f00 = 0, Cd_enqueue_2(0, 1, 0), pl->f00 |= 1, func_80042314(pl), func_8001DA8C(0x54). */
 /* Loads CD request 0x20000011, runs the scene callbacks, restores player control and sets scene flag 0x54. */
 void Title_step_scene_54_exit(TitleCtl *c) {
@@ -1291,7 +1291,7 @@ void Title_step_scene_54_exit(TitleCtl *c) {
         c->state++;
         /* fallthrough */
     case 4:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             if (*PS1_P(u8, c->cb) == 0xFF || Scene_check_skip_request() != 0) {
                 Fade_start_task(0xA);
                 c->state++;
@@ -1302,14 +1302,14 @@ void Title_step_scene_54_exit(TitleCtl *c) {
         Stg_run_row_handler_b((StgHdlRec *)c);
         Camera_step_scene_script();
         Scene_step_script_record();
-        if (c->state == 5 && D_80098A72 == 0) {
+        if (c->state == 5 && Fade_timer == 0) {
             D_800C356C = 2; /* stored first: a fixed store order for the match (the constant 2 is also stored to D_800C3570 below; later in the list it loads after 0x800) */
-            D_800C356E = 0xD;
+            Stage_request_stage = 0xD;
             D_800C3560 = 0x708;
             D_800C3562 = -0x81;
             D_800C3564 = 0x50;
             D_800C356A = 0x800;
-            D_800C356F = 0;
+            Stage_request_entry = 0;
             D_800C356D[0] = 0;
             D_800C3571 = 0xFF;
             D_800C3570 = 2;

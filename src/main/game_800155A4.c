@@ -68,7 +68,7 @@ typedef struct GameRec {
 PS1_LAYOUT(GameRec, 0x210);
 typedef void StateCall(GameRec *);
 
-extern SpawnRec D_800C3558;
+extern SpawnRec Stage_request;
 void Player_place_at_spawn(PL_WORK *, SpawnRec *, s32);
 void Sound_wait_for_fade_and_key_off(void);
 void Camera_scene_reset(void);
@@ -84,7 +84,7 @@ extern u32 Game_main_state_handlers[];
 void Pool_flush_pending_frees(void);
 void Game_update_play_time(void);
 void Game_check_soft_reset(void);
-extern s16 D_80098A72[];
+extern s16 Fade_timer[];
 extern u8 D_80098788;
 extern u32 Actor_pool_20_cursor, Actor_pool_40_cursor, D_800988F8, D_800988F0, D_80098924, Effect_pool_cursor;
 extern u8 D_8009F108[], D_800C3580[], D_800BFB20[], Pool_classC0_records[], Pool_classE0_records[], D_8009CF88[], Pool_class80_records[];
@@ -173,7 +173,7 @@ void Game_init_state(GameRec *game) {
  * Places the player from the spawn record when its flag allows, then steps
  * the stage and advances the main loop to state 2. */
 void Game_entry_state(GameRec *game) {
-    SpawnRec *spawn = &D_800C3558;
+    SpawnRec *spawn = &Stage_request;
 
     switch (game->sub) {
     case 0:
@@ -206,12 +206,12 @@ void Game_entry_state(GameRec *game) {
  * Both steps reset the camera block with Camera_scene_reset and run the stage step
  * Stage_enter_selected_area before selecting the normal per-frame state 3. */
 void Game_spawn_state(GameRec *rec) {
-    SpawnRec *spawn = &PS1_RAM_REF(SpawnRec, D_800C3558);
+    SpawnRec *spawn = &PS1_RAM_REF(SpawnRec, Stage_request);
 
     switch (rec->sub) {
     case 0:
         if (D_800C356D[0] == 0) {
-            rec->b51 = D_800C356F;
+            rec->b51 = Stage_request_entry;
             rec->b52 = rec->b53;
             Player_place_at_spawn((PL_WORK *)D_800B51B0, spawn, 1);
         }
@@ -246,12 +246,12 @@ void Game_advance_stage_change_after_fade(u8 *task);
 
 /* Main state 3 (Game_main_state_handlers[3]), the play state, on the state record (the Game_work record: state byte +0, step byte +1, the map and spawn bytes at
  * +0x50..+0x53, the request byte +0x81, the pause lock +0x83): runs the shared per-frame calls, then by step: 0 waits for the fade, starts the spawn's first sound and
- * snapshots the camera block D_800A39F0 into D_800A3A00; 1 and 4 wait for the fade; 2 is play itself: while a spawn is pending (D_800C3558
+ * snapshots the camera block D_800A39F0 into D_800A3A00; 1 and 4 wait for the fade; 2 is play itself: while a spawn is pending (Stage_request
  * byte +0x14) it moves the camera by the spawn's offset from the player (-1) or steps on, otherwise it reads the pad (D_800C0C2A) for the menu
  * (state 4, or 7 / 8 with the pause lock clear), then maps the request byte +0x81 to state 5 or 6; 3 starts the spawn's second sound; 5 steps the
  * pending counter; 6 waits for it to reach 3 and returns to state 1 or 2; 7 goes to state 9. The state change writes the whole word at +0. */
 void Game_play_state(GameRec *rec) {
-    SpawnRec *spawn = &D_800C3558;
+    SpawnRec *spawn = &Stage_request;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s16 vec[3];
 
@@ -259,7 +259,7 @@ void Game_play_state(GameRec *rec) {
     Player_step_request();
     switch (rec->sub) {
     case 0:
-        if (D_80098A72[0] != 0) {
+        if (Fade_timer[0] != 0) {
             break;
         }
         if (spawn->b18 == 0xFF) {
@@ -301,7 +301,7 @@ void Game_play_state(GameRec *rec) {
                 rec->sub += 1;
                 pl->fBD |= 0x40; /* PS1-layout: the byte at +0xBD */
             }
-        } else if (D_800C4C48 == 0 && D_80098A72[0] == 0 && (D_80098A58[0] & 0x0F000000) == 0 && *(s16 *)((u8 *)pl + 0x6E) /* PS1-layout */ >= 0 &&
+        } else if (D_800C4C48 == 0 && Fade_timer[0] == 0 && (D_80098A58[0] & 0x0F000000) == 0 && *(s16 *)((u8 *)pl + 0x6E) /* PS1-layout */ >= 0 &&
                    (s8)pl->fBD == 0 && pl->kind == 1) {
             if ((D_800C0C2A & 8) || D_800C0C24 == 0xFF) {
                 *(u32 *)rec = 4; /* PS1-layout: state 4, step 0 */
@@ -527,7 +527,7 @@ void Start_menu_state(GameRec *rec) {
 /* Main state 5, the SUPPORT screen (the request byte +0x81 = 1 sends Game_play_state here; nine stage-overlay functions write the 1; that they are the support car's terminal is a hypothesis, untraced). Step 0 sets
  * bit 0x40 of the player's flag byte +0xBD, and once the CD is quiet loads file 0xCF (the stage words 0x603, 0xB13 and 0x61B) or 0xCE, plays 0x17 / 0x10 and runs the
  * frame; 1 runs the frame until Frame_skip_draw_otag is set; 2 waits for D_80098788, closes the windows and queues the same file again (Cd_enqueue_6); 3 waits for the CD and starts the
- * overlay (Support_init, Light_fixed_models); 4 waits for D_80098A72 and plays 1; 4 and 5 run the overlay's frame (Support_step_screen): a positive answer is the destination
+ * overlay (Support_init, Light_fixed_models); 4 waits for Fade_timer and plays 1; 4 and 5 run the overlay's frame (Support_step_screen): a positive answer is the destination
  * (file 0x17, Game_request_flutter_takeoff, sounds 0x10 and 0x15) and steps on, a negative one goes back to step 2; 6 waits for D_80098788 and queues file 0x17; 7 waits for the CD
  * and returns to state 3 (step 1, or step 6 when D_800C356C is set). */
 void Support_screen_state(GameRec *rec) {
@@ -587,7 +587,7 @@ void Support_screen_state(GameRec *rec) {
         }
         break;
     case 4:
-        if (D_80098A72[0] == 0) {
+        if (Fade_timer[0] == 0) {
             Fade_start_task(1);
             rec->sub = (u8)rec->sub + 1;
             /* fall through */
@@ -619,7 +619,7 @@ void Support_screen_state(GameRec *rec) {
         }
         break;
     case 7:
-        if (D_80098A72[0] == 0 && Cd_is_busy() == 0) {
+        if (Fade_timer[0] == 0 && Cd_is_busy() == 0) {
             pl->fBD &= 0xBF;
             Camera_scene_reset();
             if (D_800C356C[0] == 0) {
@@ -641,11 +641,11 @@ void Support_screen_state(GameRec *rec) {
 void Game_request_flutter_takeoff(s32 support_result) {
     if (support_result == 2) {
         D_800C356C[0] = 3;
-        D_800C356E = 0x18;
+        Stage_request_stage = 0x18;
         D_800C3562 = -1;
         D_800C3570 = 0xFF;
         D_800C1B89[0] = 0x1B;
-        D_800C356F = 0;
+        Stage_request_entry = 0;
         D_800C3560 = 0;
         D_800C3564 = 0;
         D_800C356A = 0;
@@ -810,7 +810,7 @@ void Game_over_state(GameRec *game) {
     case 5:
         Game_over_draw();
 wait:
-        if (D_80098A72[0] == 0 && D_80098788 == 0) {
+        if (Fade_timer[0] == 0 && D_80098788 == 0) {
             rec[1]++;
         }
         break;
@@ -880,7 +880,7 @@ void Game_over_alt_state(GameRec *game) {
     case 5:
         Game_over_draw();
 wait:
-        if (D_80098A72[0] == 0 && D_80098788 == 0) {
+        if (Fade_timer[0] == 0 && D_80098788 == 0) {
             game_bytes[1]++; /* PS1-layout */
         }
         break;
@@ -941,7 +941,7 @@ void Game_check_soft_reset(void) {
  * Both game-over paths use this after drawing the fade-in frame.
  * Game_play_step uses it before entering normal play. */
 void Game_advance_step_after_fade(u8 *task) {
-    if (D_80098A72[0] == 0) {
+    if (Fade_timer[0] == 0) {
         task[1]++; /* PS1-layout */
     }
 }
@@ -950,7 +950,7 @@ void Game_advance_step_after_fade(u8 *task) {
  * Game_play_step starts that fade from spawn byte +0x19 in substep 3
  * and calls this in substep 4 after drawing the frame. */
 void Game_advance_stage_change_after_fade(u8 *task) {
-    if (D_80098A72[0] == 0) {
+    if (Fade_timer[0] == 0) {
         task[1]++; /* PS1-layout */
     }
 }

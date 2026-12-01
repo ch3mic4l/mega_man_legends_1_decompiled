@@ -401,7 +401,7 @@ extern s16 D_800AD146;
 extern u8 D_80098788;
 void Title_init_object_tables(StgRec *);
 void Sound_request_mix_fade(u8);
-void func_80053AA4(s32);
+void Moji_stop_slot(s32);
 s32 Camera_move_end_scene_restore(void);
 void Camera_set_move_start(VECTOR *, s32, s32, s32);
 
@@ -431,7 +431,7 @@ void St05_finish_title_player_handoff(StgRec *rec) {
     case 2:
         if (rec->f08 != 0xFF) {
             if (Scene_check_skip_request() != 0 && (rec->state & 1)) {
-                func_80053AA4(0);
+                Moji_stop_slot(0);
                 Cd_enqueue_2(0, 1, 0);
                 rec->f04++;
                 break;
@@ -709,11 +709,11 @@ void St05_set_stage_5_entry_request(s32);
 void func_8002EE90(s32, s32);
 void Camera_reset_to_player(void);
 void Hud_row_take(u8 *, s32, s32, s32, s32);
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 extern u8 D_8012EDE0[];
 
 /* A state handler of the title (case 6 of Title_step_disc_loader's switch; f06 is its step, stepped at the end of steps 0 and 1). Step 0 waits or queues a CD command: with f05 == 0 it starts
- * sound 10 and Sound_request_mix_fade(0x40) once (f07), then waits for D_80098A72 and D_80098788 to be zero and the CD to be idle; otherwise it queues Cd_enqueue_2(0, 1, 0) at once. It then falls into step 1:
+ * sound 10 and Sound_request_mix_fade(0x40) once (f07), then waits for Fade_timer and D_80098788 to be zero and the CD to be idle; otherwise it queues Cd_enqueue_2(0, 1, 0) at once. It then falls into step 1:
  * func_8002EE90(0x156, 0x80), D_800BC7F0 = D_8012EDE0, and the player's saved position (0x400, -1, 0x1BE0) and saved fix words, saved rotation y 0x800, flags f00 bit 1 and fBD bit 4,
  * f09 stepped. Step 2 spawns an object (Pool_take_class40_actor; position (0x400, -1, 0x2100), fix words from it), hands it to Hud_row_take and the player to func_80042314, sets D_800A395C, copies f0B
  * and f0A to D_800A395A / D_800A395B and calls Sound_queue_command(6, 0, 0) after clearing f00. What the scene is is not known. The stores to the object's fB0 and f6E are not guarded in the original
@@ -730,7 +730,7 @@ void Title_step_place_player_after_load(StgRec *record) {
                 Fade_start_task(0xA);
                 Sound_request_mix_fade(0x40);
             }
-            if (D_80098A72 != 0) {
+            if (Fade_timer != 0) {
                 return;
             }
             if (D_80098788 != 0) {
@@ -1304,17 +1304,17 @@ extern s16 D_800C356A;
 extern s8 D_800C356C;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
-/* Fills the D_800C3560..D_800C3571 block: D_800C356C = -1, D_800C356E = 5, D_800C3560 = 0x400, D_800C3562 = -1,
-   D_800C3564 = 0x1BE0, D_800C356A = 0x800, D_800C356F = entry, D_800C356D[0] = 0, D_800C3570 and D_800C3571 = 0xFF: the stage
-   request record at D_800C3558 for stage 5 (index D_800C356E) at entry `entry`, like st06's St06_set_stage_6_entry_request. */
+/* Fills the D_800C3560..D_800C3571 block: D_800C356C = -1, Stage_request_stage = 5, D_800C3560 = 0x400, D_800C3562 = -1,
+   D_800C3564 = 0x1BE0, D_800C356A = 0x800, Stage_request_entry = entry, D_800C356D[0] = 0, D_800C3570 and D_800C3571 = 0xFF: the stage
+   request record at Stage_request for stage 5 (index Stage_request_stage) at entry `entry`, like st06's St06_set_stage_6_entry_request. */
 void St05_set_stage_5_entry_request(s32 entry) {
     D_800C356C = -1;
-    D_800C356E = 5;
+    Stage_request_stage = 5;
     D_800C3560 = 0x400;
     D_800C3562 = -1;
     D_800C3564 = 0x1BE0;
     D_800C356A = 0x800;
-    D_800C356F = entry;
+    Stage_request_entry = entry;
     D_800C356D[0] = 0;
     D_800C3571 = 0xFF;
     D_800C3570 = 0xFF;

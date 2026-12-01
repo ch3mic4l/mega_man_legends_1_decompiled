@@ -71,7 +71,7 @@ void Fog_first_setup(void);
 void Camera_reset_to_player(void);
 void func_80042314(u8 *arg0);
 extern u8 D_800A395C;
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 void St0b_load_lake_stage_request_placed(s32, s32);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
@@ -122,7 +122,7 @@ s32 func_80042238(u8 *);
  * Cd_is_busy() to be 0, calls Scene_spawn_record on three entries of D_80119D14 (+0, +0x14, +0x28) and
  * Cd_enqueue_4_id(0x2000000C). Case 4 waits for Cd_is_reading() to be nonzero, calls
  * Fade_start_task(2) and Scene_reset_script_counters() and re-points D_800BC7F0 and fA4 at D_80119E2C and
- * D_8011A248. Cases 0 to 4 end by incrementing f05. Case 5 waits for D_80098A72 to be 0, then
+ * D_8011A248. Cases 0 to 4 end by incrementing f05. Case 5 waits for Fade_timer to be 0, then
  * clears f05, f06 and f07, masks state with 1 and increments f04. After the switch it sets mask
  * 0x01 of state when Scene_check_skip_request() is nonzero and calls Camera_step_scene_script and Scene_step_script_record. */
 void St0b_step_lake_scene_intro(StgRec *r) {
@@ -173,7 +173,7 @@ void St0b_step_lake_scene_intro(StgRec *r) {
         }
         break;
     case 5:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             r->f05 = 0;
             r->f06 = 0;
             r->f07 = 0;
@@ -214,13 +214,13 @@ void St0b_step_skippable_boat_arrival_scene(StgRec *r) {
 void Game_advance_pending_chapter(void);
 extern u8 D_800C1B93[]; /* flag byte in Game_work */
 
-/* Finish the Lake Jyun boat arrival once the fade/loading flag D_80098A72 clears.
+/* Finish the Lake Jyun boat arrival once the fade/loading flag Fade_timer clears.
  * Stop the CD, load the next records, then send the player to
  * Lake Jyun entry 2 and advance the pending chapter. */
 void St0b_finish_lake_boat_arrival(StgRec *scene) {
     PL_WORK *player;
 
-    if (D_80098A72 == 0) {
+    if (Fade_timer == 0) {
         switch (scene->f05) {
         case 0:
             Cd_enqueue_2(0, 1, 0);
@@ -237,8 +237,8 @@ void St0b_finish_lake_boat_arrival(StgRec *scene) {
         case 2:
             /* the two stores of 2 come first in the source: cc1 then loads the constant first, as the original does */
             D_800C356C = 2;
-            D_800C356F = 2;
-            D_800C356E = 0xB;
+            Stage_request_entry = 2;
+            Stage_request_stage = 0xB;
             D_800C3560 = -0x200;
             D_800C3562 = -0x101;
             D_800C3564 = -0x300;
@@ -417,7 +417,7 @@ void Stg_step_lake_disc_transition(StgHdlRec *h) {
 
     switch (r->f05) {
     case 0:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             Cd_enqueue_2(0, 1, 0);
             Pool_defer_class40_free(PS1_P(u8, r->f24));
             func_8002EE90(0x7E, 0x80);
@@ -428,7 +428,7 @@ void Stg_step_lake_disc_transition(StgHdlRec *h) {
         }
         break;
     case 1:
-        if ((Cd_is_busy() == 0) && (D_80098A72 == 0)) {
+        if ((Cd_is_busy() == 0) && (Fade_timer == 0)) {
             Cd_enqueue_4_id(0x20000010);
             r->f10 = 0;
             r->f05++;
@@ -572,13 +572,13 @@ extern s8 D_800C356D;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
 
-/* Fills the stage request (Stg_req at D_800C3558) for a return to Lake Jyun: mode -1 (as St19_load_stage_request writes
+/* Fills the stage request (Stg_req at Stage_request) for a return to Lake Jyun: mode -1 (as St19_load_stage_request writes
  * it), stage 0xB, the given entry, zero destination, angle and b15, and branch bytes b18/b19 = 0xFF. The lake scene
  * callbacks in this file pass entries 1, 4 and 5. */
 void St0b_load_lake_stage_request(s8 entry) {
-    D_800C356E = 0xB;
+    Stage_request_stage = 0xB;
     D_800C356C = -1;
-    D_800C356F = entry;
+    Stage_request_entry = entry;
     D_800C356D = 0;
     D_800C3560 = 0;
     D_800C3562 = 0;
@@ -709,7 +709,7 @@ extern u8 D_8011A410[];
  * result) and Cd_enqueue_4_id(0x20010008), then increments f05. Case 2 calls func_8001E6C0(0, 0,
  * 0), clears the word at +0x0C, points D_800BC7F0 and fA4 at D_8011A3C4 and D_8011A410, calls
  * Fade_start_task(2), Camera_step_scene_script and Scene_step_script_record, increments f05 and runs on into case 3. Case
- * 3 calls Camera_step_scene_script and Scene_step_script_record and, when D_80098A72 is 0, points D_800BC7F0 and fA4 at
+ * 3 calls Camera_step_scene_script and Scene_step_script_record and, when Fade_timer is 0, points D_800BC7F0 and fA4 at
  * D_8011A30C and D_8011A394, clears f05, f06 and f07 and increments f04. */
 void St0b_step_entry_scene_table_switch(StgRec *r) {
     PL_WORK *pl;
@@ -746,7 +746,7 @@ void St0b_step_entry_scene_table_switch(StgRec *r) {
     case 3:
         Camera_step_scene_script();
         Scene_step_script_record();
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             D_800BC7F0 = PS1_A(D_8011A30C);
             ((StgHdlRec *)r)->fA4 = PS1_A(D_8011A394); /* PS1-layout */
             r->f05 = 0;
@@ -781,12 +781,12 @@ void St0b_scene_step_until_choice(StgRec *r) {
 
 
 /* When f08 is not 0xFF, calls the handler at index 1 of the table whose address fA4 holds. When
- * D_80098A72 is 0, increments the byte at +4. Always ends with Camera_step_scene_script and Scene_step_script_record. */
+ * Fade_timer is 0, increments the byte at +4. Always ends with Camera_step_scene_script and Scene_step_script_record. */
 void Stg_scene_run_until_fade_done(StgRec *h) {
     if (((StgHdlRec *)h)->f08 != 0xFF) {
         PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)h)->fA4)[1])((StgHdlRec *)h);
     }
-    if (D_80098A72 == 0) {
+    if (Fade_timer == 0) {
         ((StgHdlRec *)h)->pad0[4] = ((StgHdlRec *)h)->pad0[4] + 1;
     }
     Camera_step_scene_script();
@@ -803,7 +803,7 @@ void St0b_finish_scene_and_request_boat_shop(StgRec *scene) {
         scene->f05 = scene->f05 + 1;
         return;
     case 1:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             func_8002EE90(0x56, 0x80);
             if (scene->state & 1) {
                 Fog_first_setup();
@@ -820,10 +820,10 @@ void St0b_finish_scene_and_request_boat_shop(StgRec *scene) {
     case 2:
         /* the store of 2 comes first in the source: cc1 then loads the constant first, as the original does */
         D_800C356C = 2;
-        D_800C356E = 0xD;
+        Stage_request_stage = 0xD;
         D_800C3560 = 0x708;
         D_800C3562 = -0x81;
-        D_800C356F = 0;
+        Stage_request_entry = 0;
         D_800C3564 = -0x28;
         D_800C356A = 0;
         D_800C356D = 0;
@@ -894,7 +894,7 @@ void St0b_step_scene_offset_with_cues(StgHdlRec *handler) {
         ((StgRec *)handler)->f06 = ((StgRec *)handler)->f06 + 1;
         break;
     case 3:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             func_8001F158();
         }
         break;

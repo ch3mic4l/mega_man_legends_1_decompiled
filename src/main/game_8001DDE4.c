@@ -350,7 +350,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001DDE4", Camera_build_eye);
 
 extern u8 D_800A395C[]; /* [] as in game_800485E4.c (one declaration per global) */
 extern u8 D_800BC738;
-extern s32 D_800A39A0, D_800A39A4, D_800A39A8, D_800A396C, D_800A3968, D_800A3964;
+extern s32 D_800A39A0, D_800A39A4, D_800A39A8, D_800A396C, Camera_yaw, D_800A3964;
 extern s32 D_800BC7D0, D_800BC7D4, D_800BC7D8, D_800BC748, D_800BC750, D_800BC754, D_800BC758, D_800BC770, D_800BC774, D_800BC778;
 extern s32 D_800BC740, D_800BC780, D_800BC784, D_800BC788, D_800BC7B0, D_800BC7B4, D_800BC7B8;
 void Camera_set_shake_offset(s32 arg0);
@@ -377,7 +377,7 @@ void func_8001E6C0(s32 offset_x, s32 offset_y, s32 offset_z) {
     D_800BC740 = (u32)D_800A39A0 << 16;
     D_800BC744[0] = (u32)D_800A39A4 << 16;
     D_800BC748 = (u32)D_800A39A8 << 16;
-    D_800BC770 = (D_800A3968 & 0xFFF) << 16;
+    D_800BC770 = (Camera_yaw & 0xFFF) << 16;
     D_800BC774 = (D_800A396C & 0xFFF) << 16;
     D_800BC778 = (D_800A3964 & 0xFFF) << 16;
     Camera_set_shake_offset(0);

@@ -739,7 +739,7 @@ void St13_defer_record_24_free_50D4(StgRec *rec) {
 }
 
 void Fade_start_task(u32 arg0);
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 extern s16 D_800C3560[], D_800C3562[], D_800C3564[], D_800C356A[];
 extern s8 D_800C356C;
 extern s8 D_800C356D[], D_800C3570[], D_800C3571[];
@@ -747,7 +747,7 @@ extern u32 D_80118C80[];
 
 /* Switch on f08. 0: if Sce_flag_test(D_80118C80[f03]) != 0: player fBD |= 0x40, f08++. 1: if
  * D_80098A58 mask 0x08000000 is clear: Fade_start_task(0xA), Sound_request_mix_fade(0x10), f08++. 2: if
- * D_80098A72 == 0 and D_80098788 == 0: D_800C356C = 2, D_800C356E = 0x16, D_800C356F = 2 if f03 ==
+ * Fade_timer == 0 and D_80098788 == 0: D_800C356C = 2, Stage_request_stage = 0x16, Stage_request_entry = 2 if f03 ==
  * 0 else 0, D_800C3560, D_800C3562, D_800C3564, D_800C356A and D_800C356D = 0, D_800C3571 and
  * D_800C3570 = 0xFF, func_800319F4(rec). */
 void Stg_step_exit_to_stage16_on_scene_flag(ObjHdr *h) {
@@ -771,10 +771,10 @@ void Stg_step_exit_to_stage16_on_scene_flag(ObjHdr *h) {
         }
         break;
     case 2:
-        if ((D_80098A72 == 0) && (D_80098788 == 0)) {
+        if ((Fade_timer == 0) && (D_80098788 == 0)) {
             D_800C356C = 2;
-            D_800C356E = 0x16;
-            D_800C356F = (rec->f03 == 0) * 2; /* stored here, not last: this order makes cc1 load f03 before the halfword stores */
+            Stage_request_stage = 0x16;
+            Stage_request_entry = (rec->f03 == 0) * 2; /* stored here, not last: this order makes cc1 load f03 before the halfword stores */
             D_800C3560[0] = 0;
             D_800C3562[0] = 0;
             D_800C3564[0] = 0;

@@ -402,7 +402,7 @@ void MainGate_step_area_1_player_setup(StgRec *scene) {
 
     switch (scene->f05) {
     case 0:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             func_8002EE90(0x156, 0x80);
             player->kind = 3;
             player->f09 = 1; /* stores kept in this source order (not the asm's): it makes cc1 load the 1 and 0x800 constants ahead of the first stores */
@@ -434,8 +434,8 @@ void MainGate_step_area_1_player_setup(StgRec *scene) {
         break;
     case 1:
         D_800C356C = 2;
-        D_800C356E = 0x1A;
-        D_800C356F = 1; /* stored here, not in its asm position: it keeps the constant 1 loaded ahead of the other stores */
+        Stage_request_stage = 0x1A;
+        Stage_request_entry = 1; /* stored here, not in its asm position: it keeps the constant 1 loaded ahead of the other stores */
         D_800C3562 = -1;
         D_800C3564 = 0x800;
         D_800C356A = 0x800;
@@ -1271,8 +1271,8 @@ void Stg_sequence_pair_step_player(void) {
  * state halfwords and the spawn selector. */
 void MainGate_set_stage1A_entry_request(s32 event_index) {
     D_800C356C = -1;
-    D_800C356E = 0x1A;
-    D_800C356F = event_index;
+    Stage_request_stage = 0x1A;
+    Stage_request_entry = event_index;
     D_800C3560 = 0;
     D_800C3562 = 0;
     D_800C3564 = 0;
@@ -1823,7 +1823,7 @@ void MainGate_step_arena_start(StgRec *scene) {
 
     switch (scene->f05) {
     case 0:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             player->kind = 3;
             player->f09 = 1;
             player->savedPos.y = -1;
@@ -1876,8 +1876,8 @@ void MainGate_step_arena_start(StgRec *scene) {
         }
         D_800C356C = -1;
         D_800C3570 = 0xFF; /* stored here, not in its asm position: it keeps the 0xFF load ahead of the other stores */
-        D_800C356E = 0x1A;
-        D_800C356F = 0xF;
+        Stage_request_stage = 0x1A;
+        Stage_request_entry = 0xF;
         D_800C3562 = -1;
         D_800C3560 = 0;
         D_800C3564 = 0;
@@ -1953,13 +1953,13 @@ void Stg_sequence_pair_step_player_b(void) {
     player->f169 = cursors[3]; /* PS1-layout */
 }
 
-/* Sets D_800C356C = -1, D_800C356E = 0x1A, D_800C356F = event_index, D_800C3560 = field_3560, D_800C3562 =
+/* Sets D_800C356C = -1, Stage_request_stage = 0x1A, Stage_request_entry = event_index, D_800C3560 = field_3560, D_800C3562 =
  * field_3562, D_800C3564 = field_3564, D_800C356A = field_356a, D_800C356D = 0 and D_800C3571 and D_800C3570 =
  * 0xFF. */
 void MainGate_set_stage1A_entry_request_at(s8 event_index, s16 field_3560, s16 field_3562, s16 field_3564, u16 field_356a) {
     D_800C356C = -1;
-    D_800C356E = 0x1A;
-    D_800C356F = event_index;
+    Stage_request_stage = 0x1A;
+    Stage_request_entry = event_index;
     D_800C3560 = field_3560;
     D_800C3562 = field_3562;
     D_800C3564 = field_3564;

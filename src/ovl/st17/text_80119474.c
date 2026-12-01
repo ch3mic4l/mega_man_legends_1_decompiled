@@ -142,7 +142,7 @@ s32 Cd_is_reading(void);
 void Fade_start_task(u32);
 void func_8002EE90(s32 a, s32 b);
 void func_8001F158(void);
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 
 /* Positions and hides linked actors on timed steps of the scene.
  * Queues the CD requests before returning control to the timeline. */
@@ -177,7 +177,7 @@ void St17_step_timeline_linked_actors_and_cd(StgRec *controller) {
         }
         return;
     case 2:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             func_8002EE90(4, 0x80);
             controller->f28 = 0;
             controller->f06 = controller->f06 + 1;
@@ -211,7 +211,7 @@ void St17_step_timeline_linked_actors_and_cd(StgRec *controller) {
 
 extern u8 D_80122038[];
 /* Entry 6 in the timeline for scene data 0x06. Start the actors described by
- * D_80122038, then wait for D_80098A72 to clear before setting phase 3 and
+ * D_80122038, then wait for Fade_timer to clear before setting phase 3 and
  * clearing state bit 0x80. */
 void St17_step_timeline_06_spawn_wait(StgRec *obj) {
     switch (obj->f06) {
@@ -220,7 +220,7 @@ void St17_step_timeline_06_spawn_wait(StgRec *obj) {
         obj->f06++;
         break;
     case 1:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             obj->f05 = 3;
             obj->state &= 0x7F;
         }
@@ -231,7 +231,7 @@ void St17_step_timeline_06_spawn_wait(StgRec *obj) {
 }
 
 void St17_set_stage17_entry_request_saved_pose_b(u8 *arg0, s32 arg1);
-extern u8 D_800C3558[];
+extern u8 Stage_request[];
 extern u8 D_8012204C[];
 
 /* Timeline 06 group 1, cue 1 spawns from D_8012204C at age zero,
@@ -243,7 +243,7 @@ void St17_cue_timeline_06_spawn_actor(StgRec *cue) {
         actor_flags = PS1_P(u8, cue->f28);
         *actor_flags &= 0xFD;
         Scene_spawn_record(D_8012204C);
-        St17_set_stage17_entry_request_saved_pose_b(D_800C3558, 0);
+        St17_set_stage17_entry_request_saved_pose_b(Stage_request, 0);
     }
 }
 
@@ -288,7 +288,7 @@ void St17_finish_timeline_06_actor_sequence(StgRec *cue) {
         *(u32 *)(actor_bytes + 0x20) = (u32)0xFF << 0x18; /* PS1-layout */
         *(s32 *)(actor_bytes + 0x24) = 0; /* PS1-layout */
         *actor_bytes |= 2;
-        St17_set_stage17_entry_request_saved_pose_b(D_800C3558, 3);
+        St17_set_stage17_entry_request_saved_pose_b(Stage_request, 3);
     }
     if (cue->f10 == 0xC8) {
         cue->state |= 0x80;
@@ -313,9 +313,9 @@ extern u16 D_800B55F2;
  * and savedRot y into D_800C3560, D_800C3562, D_800C3564, D_800C356A): the same code as
  * St17_set_stage17_entry_request_saved_pose_a in text_8011552C.c. The first argument is unused. */
 void St17_set_stage17_entry_request_saved_pose_b(u8 *unused_0, s32 entry) {
-    D_800C356F = entry;
+    Stage_request_entry = entry;
     D_800C356C[0] = -1;
-    D_800C356E = 0x17;
+    Stage_request_stage = 0x17;
     D_800C356D[0] = 0;
     D_800C3571[0] = 0xFF;
     D_800C3570[0] = 0xFF;
@@ -407,12 +407,12 @@ void Stg_sequence_pair_step_player(void) {
 }
 
 
-/* Reset the shared stage controller, set D_800C356F from the supplied mode,
+/* Reset the shared stage controller, set Stage_request_entry from the supplied mode,
  * and clear its four shared halfwords. The controller fields retain offset names. */
 void St17_request_entry(s8 mode) {
     D_800C356C[0] = -1;
-    D_800C356E = 0x17;
-    D_800C356F = mode;
+    Stage_request_stage = 0x17;
+    Stage_request_entry = mode;
     D_800C3560[0] = 0;
     D_800C3562[0] = 0;
     D_800C3564[0] = 0;
@@ -578,7 +578,7 @@ void St17_step_scene_handoff_wait(StgRec *record) {
         }
         return;
     case 2:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             Pool_defer_class40_free(PS1_P(u8, record->f24));
             record->state = 0x1E;
             record->f06 = record->f06 + 1;
@@ -648,7 +648,7 @@ void St17_step_phase_05_player_and_effect_setup(StgRec *scene) {
         break;
     }
     case 1:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             D_80122B98 &= ~0x80;
             scene->f06++;
         }
@@ -716,7 +716,7 @@ void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 
 /* Step 0 of St17_scene_2A_phases. Save the player mode, install the initial tables and
- * spawn the scene actors. After the player check and D_80098A72 wait, queue
+ * spawn the scene actors. After the player check and Fade_timer wait, queue
  * stream 0x20010005 and advance to the script step. */
 void St17_prepare_scene_2A_stream(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -743,7 +743,7 @@ void St17_prepare_scene_2A_stream(StgRec *obj) {
         }
         break;
     case 2:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             D_80122B98 = 0;
             Cd_enqueue_4_id(0x20010005);
             obj->f05 = 0;
@@ -815,8 +815,8 @@ void St17_finish_scene_and_set_flag_2A(StgRec *scene) {
         return;
     case 1:
         D_800C356C[0] = 1;
-        D_800C356E = 0x1B;
-        D_800C356F = 8;
+        Stage_request_stage = 0x1B;
+        Stage_request_entry = 8;
         D_800C3560[0] = 0x70;
         D_800C3562[0] = -1;
         D_800C3564[0] = 0xD8;

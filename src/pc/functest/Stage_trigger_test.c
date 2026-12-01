@@ -16,7 +16,7 @@
  *   - the stage's entry list is at the address in the scratchpad word 0x50: 0x18-byte entries (halfwords flags, kind, h4, bytes 6 and 7, then halfwords x y z
  *     angle at +8 and the same four at +0x10), the first with flags -1 ends it. "Matching" compares the hit's x, y, z halfwords with the entry's at +8..+0xC
  *     (type 3, 2/4/5/6 also the angle: (hit angle - entry angle + 0x200) & 0xFFF below 0x401 for 2/4/5/6; the bit 0x400 of that sum clear for 3);
- *   - type 1, first matching entry: the request record D_800C3558 gets byte +0x14 = -1, halfwords dst x = entry dst x + (R+0x14, a halfword) - entry x, dst
+ *   - type 1, first matching entry: the request record Stage_request gets byte +0x14 = -1, halfwords dst x = entry dst x + (R+0x14, a halfword) - entry x, dst
  *     y = halfword R+0x16, dst z = entry dst z + halfword R+0x18 - entry z (16-bit), +0x12 = halfword R+0x56, bytes +0x16 = entry byte 6, +0x15 = 0,
  *     +0x17 = entry byte 7; the result is 1's type with no more calls;
  *   - types 2/4/5/6: the first matching entry; Stage_trigger_check_locked nonzero ends, else Stage_trigger_request_scene nonzero ends, else the "request" tail (below); type 8: the
@@ -39,8 +39,8 @@
  *     Stage_trigger_request_scene(e): kind 1: byte D_800C1B62 zero and flag 0x2C set: scene 0x1B; kind 2: flag 0x28 clear: set it, scene 0x18; kind 3: flag 0x29 clear: set
  *     it, scene 0x27; (each returns 1 after Scene_start_transition(scene)); else 0; Scene_start_transition(s) (when the halfword D_800B521E is not negative) sets byte 0 of D_800C4C48 to
  *     1, byte +1 = s, bytes +8..+0xB = 0, words +4, +0xC, +0x10, +0x14, +0x18, +0x1C, +0xA4 = 0 and the words +0x24..+0x60 = 0;
- *     Stage_queue_sound_file (the sound file of the request): the table at D_800893BC[byte D_800C356E] (an s16 array), id = its first entry; when the halfword D_800C1B78
- *     equals id the id becomes entry [byte D_800C356F + 1] and nothing is queued when it is negative or equals the halfword D_800C1B7A; else (or after that) the
+ *     Stage_queue_sound_file (the sound file of the request): the table at D_800893BC[byte Stage_request_stage] (an s16 array), id = its first entry; when the halfword D_800C1B78
+ *     equals id the id becomes entry [byte Stage_request_entry + 1] and nothing is queued when it is negative or equals the halfword D_800C1B7A; else (or after that) the
  *     request queue gets a kind 7 request with the file's LBA at +8 (the queue is empty: the tail advances one 16-byte record).
  *
  * Two expectations: `model()`, one per random case, from this description (not the C); and the truth table `fixtures` below (131 predetermined rows with
@@ -50,7 +50,7 @@
  * moved point, which Map_trigger_lookup.c covers), the entry list (0..4 entries, matching in all or all but one coordinate, any angle difference including
  * +-0x200, +-0x400, +-0x401, a matching entry second), the entries' flags, kinds and bytes, every scene flag bit (random bytes), Game_work's byte (3 or not), D_800C1B62,
  * D_800B521E, Game_stage (0xE or not), the three tables the call group reads, the sound file tables. Compared after the call: the result, the request record
- * D_800C3558 (0x1A bytes), the 0x10 bytes at 0x800987B0, the 0x100 flag bytes, D_800C1C84 and D_800C1C8A, the 0x200 bytes of the record, the first two request queue
+ * Stage_request (0x1A bytes), the 0x10 bytes at 0x800987B0, the 0x100 flag bytes, D_800C1C84 and D_800C1C8A, the 0x200 bytes of the record, the first two request queue
  * records and the tail, 0x100 bytes of D_800C4C48; the scene and the entry list are only read.
  * The pools: func_8002EE90(0x56, 5) runs on live records (the table above `m_pool_call`, read from the asm of func_8002EE90 and Pool_apply_hold_flags: the five masks
  * 0x2/0x4/0x10/0x40 selected, 0x1/0x8/0x20/0x80/0x100 not, flags 5 = toggle bits 0 and 1 of byte +6); every region and occupancy word is compared after the call.
@@ -85,7 +85,7 @@ extern s16 D_80092348[1025];
 u16 Stage_trigger_test(u8 *rec);
 s32 Map_clip_box(s16 *box, s32 arg1);
 
-extern u8 D_800C3558[], D_800987B0[], Sce_flag[], D_800C1C84[], D_800C1C8A[], D_800C4C48[], Cd_request_queue[], Cd_file_table[], D_800893BC[];
+extern u8 Stage_request[], D_800987B0[], Sce_flag[], D_800C1C84[], D_800C1C8A[], D_800C4C48[], Cd_request_queue[], Cd_file_table[], D_800893BC[];
 extern u8 D_8008AA44[], D_800C1B10[], D_800C1B62[], D_800C1B78[], D_800C1B7A[], Game_stage[];
 extern u32 Cd_request_tail;
 extern u8 D_800987E8[], D_80098B20[], D_800987CC[], Pool_class80_in_use[], D_8009CF88[];
@@ -192,7 +192,7 @@ static u32 pool_off(int r) {
 static void load_img(Img *m) {
     int i;
 
-    memcpy(m->req, D_800C3558, sizeof(m->req));
+    memcpy(m->req, Stage_request, sizeof(m->req));
     memcpy(m->q7b0, D_800987B0, sizeof(m->q7b0));
     memcpy(m->fl, Sce_flag, sizeof(m->fl));
     memcpy(m->c84, D_800C1C84, 4);
@@ -207,7 +207,7 @@ static void load_img(Img *m) {
 
 static const char *diff_img(const Img *a, const Img *b) {
     if (memcmp(a->req, b->req, sizeof(a->req)))
-        return "D_800C3558";
+        return "Stage_request";
     if (memcmp(a->q7b0, b->q7b0, sizeof(a->q7b0)))
         return "0x800987B0";
     if (memcmp(a->fl, b->fl, sizeof(a->fl)))
@@ -923,7 +923,7 @@ static void run_case(void) {
     for (k = 0; k < 0x100; k++)
         D_800C4C48[k] = (u8)rng();
     for (k = 0; k < 0x20; k++)
-        D_800C3558[k] = (u8)rng();
+        Stage_request[k] = (u8)rng();
     for (k = 0; k < 0x10; k++)
         D_800987B0[k] = (u8)rng();
     p32(D_800C1C84, 0, rng());
@@ -971,7 +971,7 @@ static void run_case(void) {
  *
  * Baseline of every row: the record R is zero except the gate fields (halfwords +0x11E and +0x136 = 4), the position (+0x14, +0x16, +0x18 = the hit's position
  * 0x800, 0x10, 0x900 plus the row's `rd`), the word +0x1C = 0x00100000 and the angle +0x56 (default 0x400); the hit is the scene's (type, param) at that position;
- * the request record D_800C3558 is 0xC3 in all 0x20 bytes, the 0x10 bytes at 0x800987B0 are 0xB7, the flag bytes zero (plus the row's flags), D_800C1C84 =
+ * the request record Stage_request is 0xC3 in all 0x20 bytes, the 0x10 bytes at 0x800987B0 are 0xB7, the flag bytes zero (plus the row's flags), D_800C1C84 =
  * 0x04030201, D_800C1C8A = 0x0B0A, the scene record D_800C4C48 0xA5, D_800B521E = 5, D_800C1B62 = 0, the table D_8008AA44.. byte i = (7 i + 3) & 0xFF,
  * the request queue empty, the sound id table {5, -1, 7, 8, 0...} behind every D_800893BC slot, the file table's first word of file n = 0x2000 + 3 n, the loaded
  * bank D_800C1B78 = 9 and D_800C1B7A = 0, and the pools: every record zero except byte +6 = 5 on the records named in `fx_pools`, with the occupancy words
@@ -1297,7 +1297,7 @@ static void fx_run(const Fx *x) {
     p16((u8 *)D_800B521E, 0, 5);
     Game_stage[0] = (s8)x->stage;
     memset(D_800C4C48, 0xA5, 0x100);
-    memset(D_800C3558, 0xC3, 0x20);
+    memset(Stage_request, 0xC3, 0x20);
     memset(D_800987B0, 0xB7, 0x10);
     p32(D_800C1C84, 0, 0x04030201u);
     p16(D_800C1C8A, 0, 0x0B0A);
@@ -1405,7 +1405,7 @@ void functest_Stage_trigger_test(void) {
     keep(g_scratch + 0x50, 4);
     keep(ps1ram + TS_AREA, TS_AREA_LEN);
     keep(ps1ram + REC, REC_LEN);
-    keep(D_800C3558, 0x20);
+    keep(Stage_request, 0x20);
     keep(D_800987B0, 0x10);
     keep(Sce_flag, 0x100);
     keep(D_800C1C84, 4);

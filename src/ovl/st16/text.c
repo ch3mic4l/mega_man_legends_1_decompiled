@@ -137,15 +137,15 @@ void Stg_begin_transition_32(StgRec *r) {
 extern s16 D_800C3560, D_800C3562, D_800C3564, D_800C356A;
 extern u8 D_800C3570, D_800C3571;
 
-/* Sets the request globals: D_800C356C = -1 (s8), D_800C356E = 0x10 (u8), D_800C356F = id (u8);
+/* Sets the request globals: D_800C356C = -1 (s8), Stage_request_stage = 0x10 (u8), Stage_request_entry = id (u8);
  * the halfwords D_800C3564, D_800C3562, D_800C3560 and D_800C356A = 0; D_800C356D = 0 (s8); the
  * bytes D_800C3571 and D_800C3570 = 0xFF. */
 /* Queues request code 0x10 with id for the linked-record entry handlers.
  * Resets the D_800C356x request position, rotation and option fields; no calls. */
 void Stg_request_10(s8 id) {
     D_800C356C = -1;
-    D_800C356E = 0x10;
-    D_800C356F = id;
+    Stage_request_stage = 0x10;
+    Stage_request_entry = id;
     D_800C3564 = 0;
     D_800C3562 = 0;
     D_800C3560 = 0;
@@ -221,13 +221,13 @@ void Stg_cue_flight_request_0(StgStepHdl *step) {
 }
 
 void Fade_start_task(u32);
-extern s16 D_80098A72[];
+extern s16 Fade_timer[];
 
 /* When the scene wait clears, posts request 2 and starts state 2, phase 1 on the f24 record. */
 void Stg_cue_flight_request_2(StgStepHdl *step) {
     StgRec *linked_24;
 
-    if ((((StgRec *)step)->f05 == 0) && (D_80098A72[0] == 0)) {
+    if ((((StgRec *)step)->f05 == 0) && (Fade_timer[0] == 0)) {
         Fade_start_task((u32)3);
         Stg_request_10(2);
         linked_24 = PS1_P(StgRec, ((StgRec *)step)->f24);
@@ -291,7 +291,7 @@ extern s16 D_8010E050;
 
 /* Step machine on f04: waits for func_80042238 on the player, picks one of the CD loads 0x20010010..12 by rand()
  * (pick in D_8010E050; pick 2 sets the scene byte +0xA to 0xFF), waits for Cd_is_reading, counts two frames, then
- * each frame runs Stg_run_row_handler and the main updates; in state 0xA with D_80098A72 clear it fills the D_800C356x
+ * each frame runs Stg_run_row_handler and the main updates; in state 0xA with Fade_timer clear it fills the D_800C356x
  * request block, clears f00 and calls Cd_enqueue_2(0, 1, 0). */
 void Stg_step_first_flight_scene_transition(StgStepHdl *h) {
     u8 *scene = D_800C4C48;
@@ -346,7 +346,7 @@ void Stg_step_first_flight_scene_transition(StgStepHdl *h) {
         St16_start_camera_script_and_spawn_3_records(h);
         h->f04 += 1;
     case 6:
-        if (D_80098A72[0] == 0) {
+        if (Fade_timer[0] == 0) {
             if (*PS1_P(u8, h->fA4) == 0xFF || Scene_check_skip_request() != 0) {
                 Fade_start_task(0xA);
                 h->f04 = 0xA;
@@ -357,10 +357,10 @@ void Stg_step_first_flight_scene_transition(StgStepHdl *h) {
         Stg_run_row_handler(h);
         Camera_step_scene_script();
         Scene_step_script_record();
-        if (h->f04 == 0xA && D_80098A72[0] == 0) {
+        if (h->f04 == 0xA && Fade_timer[0] == 0) {
             D_800C356C = 2;
-            D_800C356E = 0x13;
-            D_800C356F = 0xB;
+            Stage_request_stage = 0x13;
+            Stage_request_entry = 0xB;
             D_800C3560 = -0x40;
             D_800C3562 = -1;
             D_800C3564 = 0xC0;
@@ -377,13 +377,13 @@ void Stg_step_first_flight_scene_transition(StgStepHdl *h) {
     }
 }
 
-/* Sets the request globals as Stg_request_10 does, but with D_800C356E = 0xA: D_800C356C = -1,
- * D_800C356F = id, the halfwords D_800C3564, D_800C3562, D_800C3560 and D_800C356A = 0,
+/* Sets the request globals as Stg_request_10 does, but with Stage_request_stage = 0xA: D_800C356C = -1,
+ * Stage_request_entry = id, the halfwords D_800C3564, D_800C3562, D_800C3560 and D_800C356A = 0,
  * D_800C356D = 0, and the bytes D_800C3571 and D_800C3570 = 0xFF. */
 void Stg_request_0A(s8 id) {
     D_800C356C = -1;
-    D_800C356E = 0xA;
-    D_800C356F = id;
+    Stage_request_stage = 0xA;
+    Stage_request_entry = id;
     D_800C3564 = 0;
     D_800C3562 = 0;
     D_800C3560 = 0;
@@ -464,7 +464,7 @@ void Stg_cue_linked_flight_phase_3(StgStepHdl *step) {
             *PS1_P(u8, step->fA4) = 0xFF;
             return;
         }
-        if (D_80098A72[0] == 0) {
+        if (Fade_timer[0] == 0) {
             Fade_start_task(3);
             Stg_request_0A(0);
             linked = PS1_P(StgRec, actor->f24);

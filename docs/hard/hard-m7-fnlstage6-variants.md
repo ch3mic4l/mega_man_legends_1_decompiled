@@ -6551,8 +6551,8 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 @@ change 17 near line 1256 @@
 -            cd_extra = PSX_TAG_ADDR_MASK;
 @@ change 18 near line 1270 @@
--        if (((StgRec *)scene)->f04 == 6 && D_80098A72 == 0) {
-+        if (control->f04 == 6 && D_80098A72 == 0) {
+-        if (((StgRec *)scene)->f04 == 6 && Fade_timer == 0) {
++        if (control->f04 == 6 && Fade_timer == 0) {
 @@ change 19 near line 1283 @@
 -            ((StgRec *)scene)->f00 = 0;
 +            control->f00 = 0;
@@ -6963,9 +6963,9 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 @@ change 13 near line 60 @@
 -        if (rec->f08 == 0xFF) {
 -            rec->f04++;
--        } else if (Scene_check_skip_request() && rec->state == 1 && !D_80098A72 && !D_80098788) {
+-        } else if (Scene_check_skip_request() && rec->state == 1 && !Fade_timer && !D_80098788) {
 +        if (rec->f08 == 0xFF) { ++rec->f04; return; }
-+        if (Scene_check_skip_request() && rec->state == 1 && !D_80098A72 && !D_80098788) {
++        if (Scene_check_skip_request() && rec->state == 1 && !Fade_timer && !D_80098788) {
 @@ change 14 near line 64 @@
 -            rec->f04++;
 -        } else {

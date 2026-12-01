@@ -4,7 +4,7 @@
  * (s16)(step * 200 + 0x100)); then ten 40-byte quads from Load_screen_quads + b * 400: tag word 0x09000000, word +4 = the colour, +0x16 = (+0x16 & 0x7F) | page,
  * +0xE = GetClut(0, 0x1F0), the corners (+8/+A, +0x10/+0x12, +0x18/+0x1A, +0x20/+0x22) = the x and y halfwords of Load_screen_points[idx] for the quad's four
  * index bytes of D_80082194, the quad linked into the word at +0x78 of the buffer D_80098934 points to (24-bit links, length bytes kept). Then the step
- * byte + 1 is stored; if it is >= 0x40 as s8: Fade_overlay_enable = 1 (halfword), D_80098A68 = 0, D_80098A6B = 0, Fade_overlay_colour = 0xFF (halfword), D_80098A6A + 1.
+ * byte + 1 is stored; if it is >= 0x40 as s8: Fade_overlay_enable = 1 (halfword), Fade_ctl = 0, D_80098A6B = 0, Fade_overlay_colour = 0xFF (halfword), D_80098A6A + 1.
  * The model makes the asm's calls itself (the real Load_screen_transform_points and GetClut, both pure on ps1ram), so the points come out the same only if the angle and
  * the scale agree; the whole RAM and scratchpad must equal the model's. The buffer byte is 0 or 1 (the game's two buffers: larger values make the quads
  * overlap Load_screen_points, which the asm and the C then read in different states). Model-only controls (each must differ from the asm on at least three
@@ -38,7 +38,7 @@ static u16 rd16(u32 o) { u16 v; memcpy(&v, ps1ram + o, 2); return v; }
 static void wr32(u32 o, u32 v) { memcpy(ps1ram + o, &v, 4); }
 static void wr16(u32 o, u16 v) { memcpy(ps1ram + o, &v, 2); }
 /* the call log: the transform and the GetClut calls in order, each with its arguments and the state the asm has at the call (the buffer's quad set,
- * Load_screen_points, the bytes D_80098A68..D_80098A77, Frame_skip_draw_otag, the OT head word, the buffer byte). At a GetClut call the current quad's tag keeps only its
+ * Load_screen_points, the bytes Fade_ctl..D_80098A77, Frame_skip_draw_otag, the OT head word, the buffer byte). At a GetClut call the current quad's tag keeps only its
  * length byte: the asm stores the whole word 0x09000000 there, the PC C only the length (setlen) until addPrim writes the link. */
 #define NCALL 16
 typedef struct {

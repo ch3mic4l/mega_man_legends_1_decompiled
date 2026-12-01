@@ -140,11 +140,11 @@ extern s8 D_800C356C;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
 
-/* Sets D_800C356C = -1, D_800C356E = 2, D_800C356F = entry_index, D_800C3570 and D_800C3571 = 0xFF; clears D_800C3560/62/64/6A/6D. */
+/* Sets D_800C356C = -1, Stage_request_stage = 2, Stage_request_entry = entry_index, D_800C3570 and D_800C3571 = 0xFF; clears D_800C3560/62/64/6A/6D. */
 void St02_request_stage_2_entry(s8 entry_index) {
     D_800C356C = -1;
-    D_800C356E = 2;
-    D_800C356F = entry_index;
+    Stage_request_stage = 2;
+    Stage_request_entry = entry_index;
     D_800C3560 = 0;
     D_800C3562 = 0;
     D_800C3564 = 0;
@@ -1198,7 +1198,7 @@ s32 Scene_check_skip_request(void);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 void Cd_enqueue_2(s32, s32, s32);
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 extern s32 D_800BC7D0;
 extern s32 D_800BC7D4;
 extern s16 D_801074B4[4];
@@ -1243,7 +1243,7 @@ void Stg_scene_step_start(StgHdlRec *scene) {
         ((StgRec *)scene)->f04 += 1;
         /* fallthrough */
     case 5:
-        if (D_80098A72 == 0 && (*PS1_P(u8, scene->fA4) == 0xFF || Scene_check_skip_request() != 0)) {
+        if (Fade_timer == 0 && (*PS1_P(u8, scene->fA4) == 0xFF || Scene_check_skip_request() != 0)) {
             Fade_start_task(0xA);
             ((StgRec *)scene)->f04 += 1;
         }
@@ -1267,9 +1267,9 @@ void Stg_scene_step_start(StgHdlRec *scene) {
             break;
         }
         Scene_step_script_record();
-        if (((StgRec *)scene)->f04 == 6 && D_80098A72 == 0) {
-            D_800C356E = 3;
-            D_800C356F = 1;
+        if (((StgRec *)scene)->f04 == 6 && Fade_timer == 0) {
+            Stage_request_stage = 3;
+            Stage_request_entry = 1;
             D_800C356C = 2;
             D_800C3560 = 0;
             D_800C3562 = 0;

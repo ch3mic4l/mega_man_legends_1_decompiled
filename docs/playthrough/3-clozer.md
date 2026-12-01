@@ -589,7 +589,7 @@ links area 6's upper level, area 7 and area 8's raised walk **only to each other
 (256,-1153,-3392); 7:0 on the ledge → 6 (-256,-577,-704); 7:1 on area 7's ground (256,0,3328) → area 8's raised walk
 (-1280,-769,-1344); 8:0 on the walk (-1280,-768,-1280) → area 7's ground. Every other way in was checked:
 - Stage arrivals (`stage_spawns.py list 19`): the only one from another stage is st09 area 8 #3, into area 9 (-6912,-769,-2560).
-- Scripted transfers (`D_800C356E`/`D_800C356F` writers, in C and in asm): only areas 2 (st12), 0xB (st16) and 0xC (st13, st0e,
+- Scripted transfers (`Stage_request_stage`/`Stage_request_entry` writers, in C and in asm): only areas 2 (st12), 0xB (st16) and 0xC (st13, st0e,
   st14). None to area 6, 7 or 8.
 - Lifts (kind 0x27, `func_80105F14`): spawn entries only in areas 0, 1, 4 and 7. Areas 6 and 8 hold the c0/21, e0/2c and e0/2b
   controllers every area has, and chests. Area 6's live pool holds door halves (0x2F) only.

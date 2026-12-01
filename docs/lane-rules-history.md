@@ -681,7 +681,7 @@ still apply.
       after it). The local gets a neutral honest name. Raised for main `func_8002CB18` (+6, then +8).
     - Allowed, under the named-constant-local limits above: a one-use pointer local set once at the top from a global when the asm holds
       that address in its own register from there, with no call between the set and the use; a real name, never reassigned. A pointer that
-      survives a call stays the D7 device. Raised for main `func_800664BC` (`D_800C3558`, used at `[0x15]`).
+      survives a call stays the D7 device. Raised for main `func_800664BC` (`Stage_request`, used at `[0x15]`).
     - Frame gaps: a sibling counts by its original asm, whatever its tier; the slot must sit at the same offsets in the sibling's asm frame,
       and the comment names the sibling. Raised for main `func_8002786C` (sibling `Contact_carry_position`, FUNCTIONAL).
     - Refused: copying a record through a pair of locals (two loads into two locals, then two stores) only to steer registers; main

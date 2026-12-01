@@ -119,7 +119,7 @@ extern u32 D_800BC7F0;
 extern u32 D_8011AF4C[], D_8011AE0C[], D_8011B2E8[];
 extern u8 D_8011B377[];
 void func_8001E6C0(s32, s32, s32);
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 extern s8 D_800C356C[], D_800C3570[];
 extern s16 D_800C3560[], D_800C3562[], D_800C3564[], D_800C356A[];
 extern u8 D_800C3571[];
@@ -2625,7 +2625,7 @@ void St00_step_script_disc_cue(StgRec *rec, u8 *cue) {
             }
             break;
         case 2:
-            if (D_80098A72 == 0) {
+            if (Fade_timer == 0) {
                 cue[8] = 3; /* PS1-layout */
                 func_80053A08(0, (s8)cue[1]); /* PS1-layout */
                 func_8002EE90(0x2FF, 5);
@@ -2643,7 +2643,7 @@ void St00_step_script_disc_cue(StgRec *rec, u8 *cue) {
             }
             break;
         case 4:
-            if (D_80098A72 == 0) {
+            if (Fade_timer == 0) {
                 player->fBD &= 0xBF;
                 func_8001DA8C(0x608);
             }

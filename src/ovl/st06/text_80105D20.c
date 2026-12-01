@@ -14,22 +14,22 @@
 #include "playerpos.h"
 #include "plwork.h"
 #include "ovl/st06_decls.h"
-/* The request record at D_800C3558 (PS1-layout, the same fields as main's Stg_req in game_800485E4.c). */
+/* The request record at Stage_request (PS1-layout, the same fields as main's Stg_req in game_800485E4.c). */
 typedef struct {
-    s16 pos[4];  /* 0x00, D_800C3558 */
+    s16 pos[4];  /* 0x00, Stage_request */
     s16 dst[4];  /* 0x08, D_800C3560 */
     u16 h10;     /* 0x10, D_800C3568 */
     u16 ang;     /* 0x12, D_800C356A */
     s8 mode;     /* 0x14, D_800C356C */
     s8 b15;      /* 0x15, D_800C356D */
-    u8 b16;      /* 0x16, D_800C356E */
-    u8 b17;      /* 0x17, D_800C356F */
+    u8 b16;      /* 0x16, Stage_request_stage */
+    u8 b17;      /* 0x17, Stage_request_entry */
     u8 b18;      /* 0x18, D_800C3570 */
     u8 b19;      /* 0x19, D_800C3571 */
 } St06Req;
 PS1_LAYOUT(St06Req, 0x1A);
 
-extern St06Req D_800C3558[]; /* unsized: out of the gp window, as in main */
+extern St06Req Stage_request[]; /* unsized: out of the gp window, as in main */
 
 /* The record of St06_cutscene_stage_step's kind (PS1-layout): the generic head with the six scene objects' addresses at f24, f28,
  * f2C, f30, f34 and f38, where StgRec has the halfwords of a position at 0x38. A kind type (docs/record-kinds.md, form 2). */
@@ -86,7 +86,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
         Scene_step_script_record();
         return;
     case 2:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             rec->f04 += 1;
         }
         Camera_step_scene_script();
@@ -104,7 +104,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
     case 4:
         if (rec->f0B == 0) {
             if (Scene_check_skip_request() != 0 && rec->state == 1) {
-                func_80053AA4(0);
+                Moji_stop_slot(0);
                 Cd_enqueue_2(0, 1, 0);
                 rec->f04 = 0xC;
             }
@@ -142,7 +142,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
         func_8001F158();
         return;
     case 8:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             rec->state = 1;
             rec->f04 += 1;
             func_8001F158();
@@ -154,7 +154,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
     case 9:
         if (rec->f08 != 0xFF) {
             if (Scene_check_skip_request() != 0 && rec->state == 1) {
-                func_80053AA4(0);
+                Moji_stop_slot(0);
                 Cd_enqueue_2(0, 1, 0);
                 rec->f04 = 0x10;
             }
@@ -166,7 +166,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
         rec->f04 += 1;
         return;
     case 10:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             rec->f04 += 1;
         }
         return;
@@ -199,13 +199,13 @@ void St06_cutscene_stage_step(StgRec *rec) {
         rec->f00 = 0;
         return;
     case 12:
-        req = D_800C3558; /* Matching form: one base register for the three request bytes */
+        req = Stage_request; /* Matching form: one base register for the three request bytes */
         D_800C356C = 1;
-        D_800C356E = 6;
+        Stage_request_stage = 6;
         if (Sce_flag_test(0x629) != 0) {
-            D_800C356F = 4;
+            Stage_request_entry = 4;
         } else {
-            D_800C356F = 1;
+            Stage_request_entry = 1;
         }
         req->b19 = 9;
         req->b15 = 0;
@@ -272,7 +272,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
         }
         return;
     case 15:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             func_8001DA8C(0x2C);
             func_80042314(D_800B51B0);
             func_80031824(PS1_P(u8, rec->f34));

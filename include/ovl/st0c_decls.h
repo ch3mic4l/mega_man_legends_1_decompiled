@@ -79,7 +79,7 @@ extern u32 D_80098844;
 extern u8 D_800989F8[];
 extern s32 D_800989FC;
 extern u32 D_80098A58;
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 extern s32 D_800A396C;
 extern u8 D_800B51B9;
 extern u8 D_800B51BA;

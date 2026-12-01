@@ -2563,14 +2563,14 @@ Private native fixture. pc-functest: PASS (6237 checks, 1 function(s))
 +}
 +
 @@ -8795,6 +8801,2 @@
--    if (D_800BBD78[0].rec[0].count0 > 0) {
--        D_800BBD78[0].rec[0].count0 -= 1;
+-    if (Hud_work[0].rec[0].count0 > 0) {
+-        Hud_work[0].rec[0].count0 -= 1;
 -    }
--    if (D_800BBD78[0].rec[0].count1 > 0) {
--        D_800BBD78[0].rec[0].count1 -= 1;
+-    if (Hud_work[0].rec[0].count1 > 0) {
+-        Hud_work[0].rec[0].count1 -= 1;
 -    }
-+    Hud_tick_positive_count(&D_800BBD78[0].rec[0].count0);
-+    Hud_tick_positive_count(&D_800BBD78[0].rec[0].count1);
++    Hud_tick_positive_count(&Hud_work[0].rec[0].count0);
++    Hud_tick_positive_count(&Hud_work[0].rec[0].count1);
 ```
 
 ## Map_probe_ceiling

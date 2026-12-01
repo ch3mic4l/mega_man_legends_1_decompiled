@@ -44,7 +44,7 @@ void Stg_transition_step(StgRec *record) {
         record->f06++;
         return;
     case 2:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             Pool_defer_class40_free((u8 *)PS1_P(StgRec, record->f24));
             func_8002EE90(0x60, 0x80);
             record->state = 0x3C;
@@ -150,7 +150,7 @@ void Stg_intro_effect_step(StgRec *obj) {
         obj->f06++;
         break;
     case 2:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             Stg_sequence_pair_select_first_9714(4);
             obj->f05++;
             D_80139710 &= ~0x80;
@@ -618,7 +618,7 @@ void MainGate_step_arena_entry_setup(StgRec *scene) {
 
     switch (scene->f05) {
     case 0:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             D_800B51B8 = 3;
             D_800B51B9 = 1;
             D_800B55EA = -1;
@@ -675,8 +675,8 @@ void MainGate_step_arena_entry_setup(StgRec *scene) {
         Stage_idx_swap_node(Map_tile_in_stage_rect(2, effect_pos), 0x40B00);
         Stage_idx_swap_node(Map_tile_in_stage_rect(0xF, effect_pos), 0x40B00);
         D_800C356C = -1;
-        D_800C356E = 0x1A;
-        D_800C356F = 0xF;
+        Stage_request_stage = 0x1A;
+        Stage_request_entry = 0xF;
         D_800C3562 = -1;
         D_800C356A = 0x800;
         D_800C3560 = 0;

@@ -694,7 +694,7 @@ void St0a_step_skippable_scene_after_cd_09(StgRec *r) {
 }
 
 void Screen_fx_stop(s32 arg0);
-void func_80053AA4(s32);
+void Moji_stop_slot(s32);
 
 /* Queues the closing audio, then restores the player and camera.
  * Retires the scene record when the remaining wait clears. */
@@ -705,7 +705,7 @@ void St0a_step_woods_scene_player_restore(StgRec *scene) {
         Fog_first_setup();
         Cd_enqueue_2(0, 1, 0);
         if (D_80098A58 & 0x08000000) {
-            func_80053AA4(0);
+            Moji_stop_slot(0);
             Screen_fx_stop(-1);
         }
         goto advance;
@@ -730,15 +730,15 @@ advance:
     }
 }
 
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 
 /* Opening cue in the Woods script. Clear the scene skip hold once
- * D_80098A72 reaches zero, then latch the cue's substep. */
+ * Fade_timer reaches zero, then latch the cue's substep. */
 void St0a_clear_woods_scene_skip_hold(StgRec *scene) {
     if (scene->f10 == 0) {
         scene->f06 = 0;
     }
-    if (scene->f06 == 0 && D_80098A72 == 0) {
+    if (scene->f06 == 0 && Fade_timer == 0) {
         scene->state &= 0x7F;
         scene->f06++;
     }

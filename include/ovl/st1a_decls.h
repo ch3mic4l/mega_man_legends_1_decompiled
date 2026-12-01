@@ -255,7 +255,7 @@ extern u32 D_80098934[];
 extern u8 D_800989F8[];
 extern u32 D_800989FC;
 extern u32 D_80098A58;
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 extern s8 D_800A395C;
 extern u8 D_800A395F;
 extern s32 D_800A396C;

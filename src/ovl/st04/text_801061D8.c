@@ -244,7 +244,7 @@ void Stg_step_north_gate_camera(StgRec *actor) {
     if (actor->f08 >= 0x15U && Scene_check_skip_request() != 0) {
         func_8001DA8C(0x618U);
         func_8001DA8C(0x20U);
-        func_80053AA4(0);
+        Moji_stop_slot(0);
         actor->f08 = 0x1D;
     }
     switch (actor->f08) {

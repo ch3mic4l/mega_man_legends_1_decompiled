@@ -68,7 +68,7 @@ extern StgSpawnInit D_8010BEDC[4];
 
 /* Step machine on the byte f05 (cases 0..11), then always Camera_step_scene_script() and Scene_step_script_record().
  * Afterwards, when Scene_check_skip_request() != 0 and f05 >= 2: func_8001A050(0x188, position of the record
- * at D_801129A0), func_80053AA4(0), D_800A395C = 1, Camera_reset_to_player(), f04 = 2, f05 = 0. Case 0 sets
+ * at D_801129A0), Moji_stop_slot(0), D_800A395C = 1, Camera_reset_to_player(), f04 = 2, f05 = 0. Case 0 sets
  * D_800BC7F0 and fA4, clears the word at +0xC and, when func_80042238(player) != 0, creates a
  * record with func_80031518 (its address goes to D_801129A0, position (-0x1AFF, -1, 0x21DF)) and
  * up to four records each from D_8010BEDC (addresses stored in the +0xCC slots) and D_8010BE8C via
@@ -268,7 +268,7 @@ void Stg_step_subgate_entry_scene(StgRec *controller) {
     Scene_step_script_record();
     if (Scene_check_skip_request() != 0 && controller->f05 >= 2) {
         func_8001A050(0x188, &PS1_P(StgRec, D_801129A0)->pos);
-        func_80053AA4(0);
+        Moji_stop_slot(0);
         D_800A395C = 1;
         Camera_reset_to_player();
         controller->f04 = 2;
@@ -279,7 +279,7 @@ void Stg_step_subgate_entry_scene(StgRec *controller) {
 /* Row 1 of the Sub-Gate entry scene table D_8010BE80, between Stg_step_subgate_entry_scene and the skip path's
  * Stg_finish_subgate_entry_scene; paused while D_80098A58 has mask 0x08000000. Requests fade 0xA (Fade_start_task), then fills
  * the entry request block (D_800C356C = 1, stage 3, entry 1) and Game_work +0x79/+0x7A; once the request reaches
- * state 2 and D_80098A72 is clear it advances it, ends the scene record and returns control to the player (func_80042314). */
+ * state 2 and Fade_timer is clear it advances it, ends the scene record and returns control to the player (func_80042314). */
 void Stg_step_subgate_entry_scene_handoff(StgRec *scene) {
     if (!(D_80098A58 & 0x08000000)) {
         if (scene->f05 == 0) {
@@ -287,8 +287,8 @@ void Stg_step_subgate_entry_scene_handoff(StgRec *scene) {
             scene->f05++;
         } else if (scene->f05 == 1) {
             D_800C356C = 1;
-            D_800C356E = 3;
-            D_800C356F = 1;
+            Stage_request_stage = 3;
+            Stage_request_entry = 1;
             D_800C356D[0] = 0;
             D_800C3560 = -0xCA0;
             D_800C3562 = -1;
@@ -299,7 +299,7 @@ void Stg_step_subgate_entry_scene_handoff(StgRec *scene) {
             D_800C1B89[0] = 3;
             D_800C1B8A[0] = 1;
             scene->f05++;
-        } else if ((D_800C356C == 2) && (D_80098A72 == 0)) {
+        } else if ((D_800C356C == 2) && (Fade_timer == 0)) {
             D_800C356C++;
             scene->f00 = 0;
             func_80042314(D_800B51B0);
@@ -590,15 +590,15 @@ s32 Stg_flag_1FF_set(StgRec *h) {
 }
 
 /* Requests entry point `entry` of the current stage (as st0b Stg_request_entry_in_current_stage; include/stgreq_ids.h):
- * D_800C356C = -1, D_800C356F = entry, D_800C356D[0] = 0, D_800C3571 = 0xFF, D_800C3570 = 0xFF
- * and D_800C356E = *Game_stage (the byte). */
+ * D_800C356C = -1, Stage_request_entry = entry, D_800C356D[0] = 0, D_800C3571 = 0xFF, D_800C3570 = 0xFF
+ * and Stage_request_stage = *Game_stage (the byte). */
 void Stg_request_entry_in_current_stage(s32 entry) {
     D_800C356C = -1;
-    D_800C356F = entry;
+    Stage_request_entry = entry;
     D_800C356D[0] = 0;
     D_800C3571 = 0xFF;
     D_800C3570 = 0xFF;
-    D_800C356E = *Game_stage;
+    Stage_request_stage = *Game_stage;
 }
 
 /* When f0D is 0: the byte at +0x448 = 0, f0D += 1. */
@@ -841,9 +841,9 @@ void Stg_run_row_handler(StgHdlRec *rec) {
 
 /* The step handler of the stage-start scene (the same function as st0b Stg_stage_start_step; the stage is 0xB or another, by Game_stage), on the step byte f04 of its record: 0 waits until
  * func_80042238 lets the player be set, calls Sound_request_mix_fade (0x10) and Sound_key_off_voices_15_to_23 and queues the CD file 0x20010013 (stage 0xB) or 0x2000000E, 1 waits for Cd_is_reading and loads the
- * word at +0xC with 0x17, 2 counts it down to 0, 3 runs Stg_stage_start_setup_cue_script on the record, 4 waits until D_80098A72 is 0 and the byte at the address in fA4 is 0xFF or Scene_check_skip_request reports
+ * word at +0xC with 0x17, 2 counts it down to 0, 3 runs Stg_stage_start_setup_cue_script on the record, 4 waits until Fade_timer is 0 and the byte at the address in fA4 is 0xFF or Scene_check_skip_request reports
  * done, then calls Fade_start_task (10), 5 (also run every frame from 3 on) runs the handler of the table at fA4 (Stg_run_row_handler), Stg_cue_player_run on the player, copies the player's saved
- * position and rotation into the camera words D_800C3560.. while the camera mode D_800C356C is -1, runs Camera_step_scene_script and Scene_step_script_record and, in step 5 with D_80098A72 and D_80098788 clear,
+ * position and rotation into the camera words D_800C3560.. while the camera mode D_800C356C is -1, runs Camera_step_scene_script and Scene_step_script_record and, in step 5 with Fade_timer and D_80098788 clear,
  * sets camera mode 2 with the stage's fixed camera (stage 0xB: 0x14, (0x100, -1, -0x7300), rotation 0; else 0xE, (-0xC6B, -0x181, 0xB00), rotation 0x400), clears the record's f00 (so it
  * stops), queues Cd_enqueue_2 (0, 1, 0), sets bit 0 of the player's first byte and calls func_80042314. */
 void Stg_stage_start_step(StgHdlRec *hdl) {
@@ -878,7 +878,7 @@ void Stg_stage_start_step(StgHdlRec *hdl) {
         ((StgRec *)hdl)->f04 += 1;
         /* fallthrough */
     case 4:
-        if (D_80098A72 == 0 && (*PS1_P(u8, hdl->fA4) == 0xFF || Scene_check_skip_request() != 0)) {
+        if (Fade_timer == 0 && (*PS1_P(u8, hdl->fA4) == 0xFF || Scene_check_skip_request() != 0)) {
             Fade_start_task(0xAU);
             ((StgRec *)hdl)->f04 += 1;
         }
@@ -896,14 +896,14 @@ void Stg_stage_start_step(StgHdlRec *hdl) {
         }
         Camera_step_scene_script();
         Scene_step_script_record();
-        if (((StgRec *)hdl)->f04 == 5 && D_80098A72 == 0 && D_80098788 == 0) {
+        if (((StgRec *)hdl)->f04 == 5 && Fade_timer == 0 && D_80098788 == 0) {
             if (Game_stage[0] == STAGE_LAKE_JYUN) {
                 *mode = 2;
-                D_800C356E = 0x14;
+                Stage_request_stage = 0x14;
                 D_800C3560 = 0x100;
                 D_800C3562 = -1;
                 D_800C3564 = -0x7300;
-                D_800C356F = 0;
+                Stage_request_entry = 0;
                 D_800C356A = 0;
                 /* the three stores below are written in both arms (cross-jumped back); a shared tail loads the constants after the join */
                 D_800C356D[0] = 0;
@@ -911,12 +911,12 @@ void Stg_stage_start_step(StgHdlRec *hdl) {
                 D_800C3570 = 2;
             } else {
                 *mode = 2;
-                D_800C356E = 0xE;
+                Stage_request_stage = 0xE;
                 D_800C3560 = -0xC6B;
                 D_800C3562 = -0x181;
                 D_800C3564 = 0xB00;
                 D_800C356A = 0x400;
-                D_800C356F = 0;
+                Stage_request_entry = 0;
                 D_800C356D[0] = 0;
                 D_800C3571 = 0xFF;
                 D_800C3570 = 2;

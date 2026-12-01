@@ -108,7 +108,7 @@ void Fade_start_task(u32);
 void St08_step_scene_script_skippable(StgRec *arg0);
 void St08_idle_fade_cue(StgRec *arg0);
 void func_8001F158();
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 void St08_fade_and_advance_scene_script(StgRec *arg0);
 extern u8 D_800B51B9;
 extern u8 D_800B51BA;
@@ -251,7 +251,7 @@ extern u8 D_800A395C;
 extern u8 D_800BC730[]; /* an object record (PS1-layout) */
 
 /* Steps on f09 (+0x09). 0: St08_init_introduction_actor, func_8001E6C0(0, 0, 0) and six words of D_800BC730. 1: when func_80042238(player), player kind = 3.
- * 2: places the player (savedPos 0x64, -1, -0xDE, savedRot.y 0x800, f448 = 0x30). 3: waits for D_80098A72 == 0. 4: turns both towards
+ * 2: places the player (savedPos 0x64, -1, -0xDE, savedRot.y 0x800, f448 = 0x30). 3: waits for Fade_timer == 0. 4: turns both towards
  * each other with func_80031BEC until both turns are 0 (func_80053A08(0, 0x2A)). 5: moves 0x28 frames with func_8002FEA4(0x80). 6 and 7
  * wait for D_80098A58 mask 0x08000000 (bit 27) clear; 7 sets D_800A395C = 1, f0C = 0x2C, zeroes f04, f08, f09, state, f0B, f0D..f0F and
  * calls func_8001DA8C(0x234), Sce_flag_select_in_group(0x2E9). unused is never read. */
@@ -293,7 +293,7 @@ void Stg_step_actor_introduction(StgRec *r, u32 unused) {
         r->f09 = r->f09 + 1;
         /* fallthrough */
     case 3:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             func_800322A8((u8 *)r, 1, 0);
             r->state = 0;
             r->f09 = r->f09 + 1;
@@ -1175,7 +1175,7 @@ void Stg_walker_slide_on_player_heading(StgRec *rec) {
     }
 }
 
-/* Per-frame, switch on f09. 0: when func_80042238(player) is non-zero, player kind = 3, player f09 = 0, the word at player +0xC = 0, f09++. 1: player f448 = 0x30, f09++, then falls into 2. 2: when D_80098A72 is 0, func_80063BC8(&rec +0x14, 2, 0, 5), f44 = 0x200, f56 = 0xA8C, ORs mask 2 into f00, the timer at +0x34C = 0xB4, copies the player's position and fix words into the record (pos, pos2, the copy at +0x36C, fix, fix2), pos.y -= 0x32, f09++. 3: counts the +0x34C timer down and on 0 does f09++, then falls into 4. 4: func_8002FEA4(rec, f44, 0, 0), Stg_walker_fall_to_ground(rec, func_8004B414(rec)); when D_800987B0[0] is 0: func_80042314(player), ORs mask 2 into player f00, func_8001DA8C(0x239), f08 = 1, f09 = 0.
+/* Per-frame, switch on f09. 0: when func_80042238(player) is non-zero, player kind = 3, player f09 = 0, the word at player +0xC = 0, f09++. 1: player f448 = 0x30, f09++, then falls into 2. 2: when Fade_timer is 0, func_80063BC8(&rec +0x14, 2, 0, 5), f44 = 0x200, f56 = 0xA8C, ORs mask 2 into f00, the timer at +0x34C = 0xB4, copies the player's position and fix words into the record (pos, pos2, the copy at +0x36C, fix, fix2), pos.y -= 0x32, f09++. 3: counts the +0x34C timer down and on 0 does f09++, then falls into 4. 4: func_8002FEA4(rec, f44, 0, 0), Stg_walker_fall_to_ground(rec, func_8004B414(rec)); when D_800987B0[0] is 0: func_80042314(player), ORs mask 2 into player f00, func_8001DA8C(0x239), f08 = 1, f09 = 0.
  * Slot 7 of the walker's state table (Stg_walker_run dispatches it); the walker's init selects it when f03 == 2. It holds the player (kind 3) while it starts at the player's position 0x32 higher, waits until the StgSub halfword f4 == 0 (from 0xB4), then walks; when D_800987B0[0] == 0 it frees the player and returns to slot 1. */
 void Stg_walker_appear_at_player(StgRec *rec) {
     PL_WORK *pl;
@@ -1200,7 +1200,7 @@ void Stg_walker_appear_at_player(StgRec *rec) {
         rec->f09 = rec->f09 + 1;
         /* fallthrough */
     case 2:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             func_80063BC8((s32)PS1_A((u8 *)rec + 0x14) /* PS1-layout */, 2, 0, 5);
             rec->f44 = 0x200;
             rec->f56 = 0xA8C;
@@ -2093,7 +2093,7 @@ void St08_defer_record_10C_free_AD74(StgRec *rec) {
 
 /* The same function as st05's Stg_route_actor_request_stage_change (identical asm: tools/families.py). */
 /* Runs only while D_80098A58 mask 0x08000000 is clear: calls Fade_start_task(0xA), sets the D_800C356x camera globals and
- * D_800C1B89/D_800C1B8A, then, once D_800C356C is 2 and D_80098A72 is 0, bumps D_800C356C and calls func_80042314 on the player. */
+ * D_800C1B89/D_800C1B8A, then, once D_800C356C is 2 and Fade_timer is 0, bumps D_800C356C and calls func_80042314 on the player. */
 void Stg_route_actor_request_stage_change(StgRec *r) {
     if (!(D_80098A58 & 0x08000000)) {
         if (r->f09 == 0) {
@@ -2103,8 +2103,8 @@ void Stg_route_actor_request_stage_change(StgRec *r) {
         }
         if (r->f09 == 1) {
             D_800C356C = 1;
-            D_800C356E = 3;
-            D_800C356F = 1;
+            Stage_request_stage = 3;
+            Stage_request_entry = 1;
             D_800C356D = 0;
             D_800C3560 = -0xCA0;
             D_800C3562 = -1;
@@ -2117,7 +2117,7 @@ void Stg_route_actor_request_stage_change(StgRec *r) {
             r->f09 = r->f09 + 1;
             return;
         }
-        if ((D_800C356C == 2) && (D_80098A72 == 0)) {
+        if ((D_800C356C == 2) && (Fade_timer == 0)) {
             D_800C356C += 1;
             func_80042314(D_800B51B0);
         }

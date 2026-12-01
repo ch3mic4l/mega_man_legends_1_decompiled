@@ -41,7 +41,7 @@ u8 *Scene_spawn_record(u8 *rec);
 void Scene_reset_script_counters(void);
 s32 func_80042238(u8 *);
 extern u8 D_80098788;
-extern s16 D_80098A72[];
+extern s16 Fade_timer[];
 extern u32 D_800BC7F0;
 extern u8 D_80115250[];
 extern u8 D_80115264[];
@@ -84,7 +84,7 @@ void St14_step_scene_data_1B_load(StgRec *controller) {
         }
         break;
     case 2:
-        if (D_80098A72[0] == 0) {
+        if (Fade_timer[0] == 0) {
             Cd_enqueue_4_id(0x2000001B);
             controller->f05 = controller->f05 + 1;
         }
@@ -99,7 +99,7 @@ void St14_step_scene_data_1B_load(StgRec *controller) {
         Scene_step_script_record();
         break;
     case 4:
-        if (D_80098A72[0] == 0) {
+        if (Fade_timer[0] == 0) {
             Scene_reset_script_counters();
             D_800BC7F0 = PS1_A(D_801152B4);
             ((StgHdlRec *)controller)->fA4 = PS1_A(D_801153F4);

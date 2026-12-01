@@ -4398,7 +4398,7 @@ Parent: BASE. Stg_update_score_scene 143/5961, 1688/1720 B.
 -        if (func_80042238(D_800B51B0)) {
 +        if (func_80042238((u8 *)player)) {
              func_8001A050(0x163, &player->pos); Sound_request_mix_fade(0x40);
-             func_80053AA4(2); func_80053AA4(3); func_80053AA4(1);
+             Moji_stop_slot(2); Moji_stop_slot(3); Moji_stop_slot(1);
 @@ -996,5 +996,5 @@
          if (D_800C356C == 2) {
              Sound_request_mix_fade(0xA0); D_800C1B93 = 0; D_800C356C = (u8)D_800C356C + 1;
@@ -8731,15 +8731,15 @@ Parent: sentinel-path-first. Stg_camera_scene_step 74/3436, 1028/1064 B.
 -                St0dCamEnt *entry = PS1_P(St0dCamEnt, address);
                  s16 angle;
 -                D_800C356C = entry->mode;
--                D_800C356E = entry->b9;
--                D_800C356F = entry->b10;
+-                Stage_request_stage = entry->b9;
+-                Stage_request_entry = entry->b10;
 -                D_800C3560 = entry->x;
 -                D_800C3562 = entry->y;
 -                D_800C3564 = entry->z;
 -                angle = entry->angle;
 +                D_800C356C = PS1_P(St0dCamEnt, scene->camera)->mode;
-+                D_800C356E = PS1_P(St0dCamEnt, scene->camera)->b9;
-+                D_800C356F = PS1_P(St0dCamEnt, scene->camera)->b10;
++                Stage_request_stage = PS1_P(St0dCamEnt, scene->camera)->b9;
++                Stage_request_entry = PS1_P(St0dCamEnt, scene->camera)->b10;
 +                D_800C3560 = PS1_P(St0dCamEnt, scene->camera)->x;
 +                D_800C3562 = PS1_P(St0dCamEnt, scene->camera)->y;
 +                D_800C3564 = PS1_P(St0dCamEnt, scene->camera)->z;
@@ -8768,15 +8768,15 @@ Parent: camera-entry-per-field. Stg_camera_scene_step 75/3661, 1016/1064 B.
 +                St0dCamEnt *entry = PS1_P(St0dCamEnt, address);
                  s16 angle;
 -                D_800C356C = PS1_P(St0dCamEnt, scene->camera)->mode;
--                D_800C356E = PS1_P(St0dCamEnt, scene->camera)->b9;
--                D_800C356F = PS1_P(St0dCamEnt, scene->camera)->b10;
+-                Stage_request_stage = PS1_P(St0dCamEnt, scene->camera)->b9;
+-                Stage_request_entry = PS1_P(St0dCamEnt, scene->camera)->b10;
 -                D_800C3560 = PS1_P(St0dCamEnt, scene->camera)->x;
 -                D_800C3562 = PS1_P(St0dCamEnt, scene->camera)->y;
 -                D_800C3564 = PS1_P(St0dCamEnt, scene->camera)->z;
 -                angle = PS1_P(St0dCamEnt, scene->camera)->angle;
 +                D_800C356C = entry->mode;
-+                D_800C356E = entry->b9;
-+                D_800C356F = entry->b10;
++                Stage_request_stage = entry->b9;
++                Stage_request_entry = entry->b10;
 +                D_800C3560 = entry->x;
 +                D_800C3562 = entry->y;
 +                D_800C3564 = entry->z;
@@ -8798,15 +8798,15 @@ Parent: reload-release-after-test. Stg_camera_scene_step 73/3511, 1040/1064 B.
 -                St0dCamEnt *entry = PS1_P(St0dCamEnt, address);
                  s16 angle;
 -                D_800C356C = entry->mode;
--                D_800C356E = entry->b9;
--                D_800C356F = entry->b10;
+-                Stage_request_stage = entry->b9;
+-                Stage_request_entry = entry->b10;
 -                D_800C3560 = entry->x;
 -                D_800C3562 = entry->y;
 -                D_800C3564 = entry->z;
 -                angle = entry->angle;
 +                D_800C356C = PS1_P(St0dCamEnt, scene->camera)->mode;
-+                D_800C356E = PS1_P(St0dCamEnt, scene->camera)->b9;
-+                D_800C356F = PS1_P(St0dCamEnt, scene->camera)->b10;
++                Stage_request_stage = PS1_P(St0dCamEnt, scene->camera)->b9;
++                Stage_request_entry = PS1_P(St0dCamEnt, scene->camera)->b10;
 +                D_800C3560 = PS1_P(St0dCamEnt, scene->camera)->x;
 +                D_800C3562 = PS1_P(St0dCamEnt, scene->camera)->y;
 +                D_800C3564 = PS1_P(St0dCamEnt, scene->camera)->z;
@@ -9315,11 +9315,11 @@ Parent: live-condition-first. Stg_camera_scene_step 61/2781, 1052/1064 B.
 @@ -2056,16 +2056,17 @@
              u32 address = scene->camera;
              if (address != 0x7fffffff) {
-+                St0dReq *request = (St0dReq *)D_800C3558;
++                St0dReq *request = (St0dReq *)Stage_request;
                  s16 angle;
                  D_800C356C = PS1_P(St0dCamEnt, scene->camera)->mode;
-                 D_800C356E = PS1_P(St0dCamEnt, scene->camera)->b9;
-                 D_800C356F = PS1_P(St0dCamEnt, scene->camera)->b10;
+                 Stage_request_stage = PS1_P(St0dCamEnt, scene->camera)->b9;
+                 Stage_request_entry = PS1_P(St0dCamEnt, scene->camera)->b10;
 -                D_800C3560 = PS1_P(St0dCamEnt, scene->camera)->x;
 -                D_800C3562 = PS1_P(St0dCamEnt, scene->camera)->y;
 -                D_800C3564 = PS1_P(St0dCamEnt, scene->camera)->z;
@@ -9346,11 +9346,11 @@ Parent: live-condition-first. Stg_camera_scene_step 63/3031, 1052/1064 B.
 @@ -2056,15 +2056,16 @@
              u32 address = scene->camera;
              if (address != 0x7fffffff) {
-+                St0dReq *request = (St0dReq *)D_800C3558;
++                St0dReq *request = (St0dReq *)Stage_request;
                  s16 angle;
 -                D_800C356C = PS1_P(St0dCamEnt, scene->camera)->mode;
--                D_800C356E = PS1_P(St0dCamEnt, scene->camera)->b9;
--                D_800C356F = PS1_P(St0dCamEnt, scene->camera)->b10;
+-                Stage_request_stage = PS1_P(St0dCamEnt, scene->camera)->b9;
+-                Stage_request_entry = PS1_P(St0dCamEnt, scene->camera)->b10;
 +                request->mode = PS1_P(St0dCamEnt, scene->camera)->mode;
 +                request->b16 = PS1_P(St0dCamEnt, scene->camera)->b9;
 +                request->b17 = PS1_P(St0dCamEnt, scene->camera)->b10;
@@ -9783,7 +9783,7 @@ Parent: inline-helper. Stg_camera_scene_step 0/0, 1064/1064 B.
      s32 turn;
 @@ -2009,5 +2022,6 @@
      case 3:
-         if (D_80098A72 == 0) {
+         if (Fade_timer == 0) {
 -            Camera_move_end_scene_restore(); rec->f09++;
 +            Camera_move_end_scene_restore();
 +            rec->f09++;

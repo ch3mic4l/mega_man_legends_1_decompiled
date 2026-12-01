@@ -5477,10 +5477,10 @@ void St05_defer_record_10C_free_354C(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 
 /* With the mask 0x08000000 of D_80098A58 clear. f09 0 calls Fade_start_task(0xA) and moves to f09 1 (returns). f09 1 stores constants in
- * D_800C3560..D_800C3571 and D_800C1B89/8A and moves to f09 2 (returns). Otherwise, when D_800C356C is 2 and D_80098A72 is 0, it adds 1
+ * D_800C3560..D_800C3571 and D_800C1B89/8A and moves to f09 2 (returns). Otherwise, when D_800C356C is 2 and Fade_timer is 0, it adds 1
  * to D_800C356C and calls func_80042314 on the player's record. */
 void Stg_route_actor_request_stage_change(StgRec *obj) {
     if (!(D_80098A58 & 0x08000000)) {
@@ -5491,8 +5491,8 @@ void Stg_route_actor_request_stage_change(StgRec *obj) {
         }
         if (obj->f09 == 1) {
             D_800C356C = 1;
-            D_800C356E = 3;
-            D_800C356F = 1;
+            Stage_request_stage = 3;
+            Stage_request_entry = 1;
             D_800C356D[0] = 0;
             D_800C3560 = -0xCA0;
             D_800C3562 = -1;
@@ -5505,7 +5505,7 @@ void Stg_route_actor_request_stage_change(StgRec *obj) {
             obj->f09 = obj->f09 + 1;
             return;
         }
-        if ((D_800C356C == 2) && (D_80098A72 == 0)) {
+        if ((D_800C356C == 2) && (Fade_timer == 0)) {
             D_800C356C += 1;
             func_80042314(D_800B51B0);
         }

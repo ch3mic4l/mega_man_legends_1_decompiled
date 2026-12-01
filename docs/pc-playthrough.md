@@ -831,7 +831,7 @@ Chests: st00's chest record (`func_80106B10`) gives an item (byte +0xD = 0, byte
 negative: `(d & 0x7F) << 8 | e`); the spawn data of the chests before uptown is not decoded. The live card has 30 zenny, so every shop item
 above but none of the useful ones is out of reach. **Cheapest earned candidate** at list price: 0x523 (50) + 0x53A (950) + 0x505 (340) +
 0x502 (960) = 2,300 zenny, two slots, cut 1/4; untested on the boss (the measured losses are parts without life and cut, P22 above). Next:
-decode the chests' spawn entries of stages 0, 3, 4, 5 and 12 and the shops' stock lists (`D_800BE2F8` is filled at run time: a gdb dump at
+decode the chests' spawn entries of stages 0, 3, 4, 5 and 12 and the shops' stock lists (`Moji_list_items` is filled at run time: a gdb dump at
 each shop), then route zenny or the chests.
 
 ### Healing at chapter 1 (P22, m7-pcplay18)
@@ -1269,7 +1269,7 @@ pcplay23's scratch probe applied and reverted; evidence `build/pc/p26/mx2.txt`, 
 and no other flag. It also calls `func_80052528` and `Hud_row_remove_object` on the record and sets the record's state words.
 The rest follows in the stage's own code:
 - the controller `func_80114268` (state 2) waits for 0x604, locks the player (fBD 0x40) and stops the messages;
-- state 3 starts fade 0xE; state 4 waits 0x2E counts; state 5 sets **0x10** once `D_80098A72` and `D_80098788` are 0;
+- state 3 starts fade 0xE; state 4 waits 0x2E counts; state 5 sets **0x10** once `Fade_timer` and `D_80098788` are 0;
 - the area handler (`text.c` `func_8010058C`) then requests sound 0x15.
 A diagnostic gdb kill confirms the order (not a route: the boss's life set to 200 and one hit word 0x08000040 written into the
 first carrier, on `route-woods_boss_mines` from 7700; `build/pc/p26/kill.txt`):
@@ -1331,7 +1331,7 @@ The route (`config/pc_play_woods_exit_license.press`, release-check `route-woods
 
 **The stage's exit step.** st0a `func_801143F8` (the second scripted step, `D_80116594[1]`) waits for the player's x to reach -0x7CF.
 It then locks the player (fBD 0x40, kind 3), calls `func_80053A08 (0, 0xB)` and fade 0xA, and writes the next stage bytes
-(`D_800C356E` = 7, `D_800C356F` = 5). By inputs:
+(`Stage_request_stage` = 7, `Stage_request_entry` = 5). By inputs:
 - a `doorroute.py walk` north and east along z 9440 (kept to 9420) reaches x -1960 at about 9400, where a message opens ("The mayor say...");
 - CROSS every 40 passes from 9440 answers the messages;
 - stage 7 area 5 (window 0x1A), the Bonnes' scene: flags 0x19 and 0x396 at 11342;
@@ -1457,7 +1457,7 @@ displayed zenny like the money word `D_800C1B2C` (P-S53). The mechanisms, all ga
 | Item | Price | Shop | Other source in the code | On this chain |
 | --- | --- | --- | --- | --- |
 | 0x523 the Life Gauge (+16) | 500z at maximum 80 (1,000 / 3,000 / 5,000 / 10,000z at 96..144) | Item entry 3, while the maximum is below 160 | none found | the Junk Shop (stage 4 area 1); bought by inputs since m7-pcplay49 |
-| 0x505 Power... part | 3,400z (word 340) | Parts entry 5, offered (0x585) once the Refractor 0x528 is owned | none found in the messages or the chests | not offered: 0x528 is not owned (0x527 is). 0x528 is set by the Cardon Forest sub-gate's finish (stage 14, st0e `func_80100870` state 2, with `D_80098A72 == 0`); lane3's earned chain on master owns it at `card-lake-earned-takeoff-survey` |
+| 0x505 Power... part | 3,400z (word 340) | Parts entry 5, offered (0x585) once the Refractor 0x528 is owned | none found in the messages or the chests | not offered: 0x528 is not owned (0x527 is). 0x528 is set by the Cardon Forest sub-gate's finish (stage 14, st0e `func_80100870` state 2, with `Fade_timer == 0`); lane3's earned chain on master owns it at `card-lake-earned-takeoff-survey` |
 | 0x502 Laser... part | 9,600z (960) | Parts entry 2, offered (0x582) with the same Refractor | the same | not offered |
 | 0x514 Omni-Unit... part | 98,400z (9840) | Parts entry 0x14, offered (0x594) only once owned: sold back, not first | Roll's development record 15: 0x571 (Broken Circuits), 0x572 (Main Core Shard) and 0x573 (Sun-light) make flag 0x303, `STFF_FD.MSG` entry 0x37 sets 0x514; 0x573 from `ST08_01.MSG` entry 5 (stage 8: the woman Anna's helper is thanked; tests and sets flag 0x230); 0x571 from the kids' base (stage 16 area 1, `st10_01.msg` 0x2C) and 0x572 from a hole in stage 9 area 6 (`st09_00.msg` 0x1E, the trigger part of parameter 0; area 0's hole is parameter 6, the refractor shard) (m7-pcplay50, below the table) | none of the three owned |
 | 0x526 Adapter... (the third slot) | not sold (word 0) | - | Roll's development record 14: 0x570 (Joint Plug) makes flag 0x302, entry 0x36 sets 0x526; 0x570 is in a Lake Jyun sub-gate chest (stage 20, st14: chest id 0x57, opened flag 0x457, at (256, -769, -3840); m7-pcplay50) | not owned; first reachable in the Lake sub-gate (lane3's earned chain reaches the Lake takeoff, not the sub-gate) |
