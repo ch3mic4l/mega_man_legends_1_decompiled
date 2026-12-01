@@ -328,7 +328,8 @@ def run(sup, names, binary, jobs, timeout, mem_bytes, verbose, times_file, poll=
     (listed, skipped, why): the number of functions `--list` gave, the number left out and, when the quick tier ran everything, the reason, for the
     summary line (`full`: the full run it names).
     First it takes a machine-wide local test slot (tools/localslot.py; waiting does not count against any timeout). `deadline` (seconds, None = none)
-    is the whole run's cap, counted from the slot; each rerun adds its own cap to it. With `rerun`, a function that timed out with no real failure in
+    is the whole run's cap, counted from the slot; each clean timeout adds its rerun's cap to it when it is queued, so its lone rerun always runs
+    unless the deadline stopped the pool. With `rerun`, a function that timed out with no real failure in
     its output (timeout_evidence) runs once more after the pool drains, alone, with RERUN_FACTOR times its cap, and that run is its verdict."""
     err = err or sys.stderr
     try:
@@ -354,16 +355,10 @@ def _run(sup, names, binary, jobs, timeout, mem_bytes, verbose, times_file, poll
     while pending or running:
         if sup.signum:
             return 130, None
-        if past_deadline():
-            for j in list(running):      # stopped unfinished: no verdict, no heading (only a finished failure is blamed), no time recorded
-                running.remove(j)
-                j.close()
-                stopped.append(j.name)
-            cut, pending = pending, []
-            break
-        while pending and len(running) < jobs and not sup.signum:
+        while pending and len(running) < jobs and not sup.signum and not past_deadline():
             running.append(Job(sup, pending.pop(0), binary, mem_bytes, fail_on))
-        time.sleep(poll)
+        if running:
+            time.sleep(poll)
         for j in list(running):
             rc = j.poll(cap(j.name))
             if rc is None:
@@ -371,23 +366,31 @@ def _run(sup, names, binary, jobs, timeout, mem_bytes, verbose, times_file, poll
             running.remove(j)
             j.finish(rc)
             if rerun and j.timed_out and not timeout_evidence(j.output, fail_on):
+                rcap = RERUN_FACTOR * cap(j.name)
+                if deadline_at is not None:      # reserved now, before any expiry check: a clean timeout at the deadline still gets its rerun
+                    deadline_at += rcap
                 print(f"functest_par: timed out: {j.name} ({j.seconds:.0f} s); it runs again alone after the others, "
-                      f"cap {RERUN_FACTOR * cap(j.name):g} s", file=err, flush=True)
+                      f"cap {rcap:g} s", file=err, flush=True)
                 retry.append(j)
                 continue
             done.append(j)
             show(j, out, verbose)
+        if past_deadline() and (pending or running):     # checked after the poll: a job that finished in this sleep keeps its verdict
+            for j in list(running):      # stopped unfinished: no verdict, no heading (only a finished failure is blamed), no time recorded
+                running.remove(j)
+                j.close()
+                stopped.append(j.name)
+            cut, pending = pending, []
+            break
     for first in retry:
         if sup.signum:
             return 130, None
-        if stopped or cut or past_deadline():
+        if stopped or cut:               # the pool was cut by the deadline: the run fails anyway. Otherwise the rerun's cap was reserved when it was queued
             first.status = (False, 0, 0, f"{first.status[3]}; not rerun: the whole-run deadline ({deadline:g} s) had passed")
             done.append(first)
             show(first, out, verbose)
             continue
         rcap = RERUN_FACTOR * cap(first.name)
-        if deadline_at is not None:
-            deadline_at += rcap
         j = Job(sup, first.name, binary, mem_bytes, fail_on)
         rc = None
         while rc is None:

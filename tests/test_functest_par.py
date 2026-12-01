@@ -787,3 +787,86 @@ def test_the_deadline_stops_the_pool_without_blaming_the_unfinished(tmp_path, ca
     assert code == 1 and "--- h" not in out and "--- bad: FAIL" in out
     # h1 started or not (a loaded machine may start python slowly), h2 never did; only `bad` is blamed
     assert re.search(r"; whole-run deadline: 6 s passed, stopped: (h1|none), not run: (h1, )?h2; failed: bad \(exit 1\)$", last), last
+
+
+class _Clock:
+    """A fake time for _run: sleep() moves it on, monotonic() reads it; no process, no file but the times file."""
+    def __init__(self):
+        self.t = 100.0
+
+    def monotonic(self):
+        return self.t
+
+    def sleep(self, s):
+        self.t += s
+
+
+def _fake_jobs(monkeypatch, clock, plan):
+    """fp.Job replaced by an in-memory job: plan[name] is a list of kinds, one per start ("hang" or "pass" after 1 s, "fail" after 1 s)."""
+    starts = []
+
+    class FakeJob:
+        def __init__(self, sup, name, binary, mem_bytes, fail_on=None):
+            self.name, self.fail_on, self.start, self.timed_out = name, fail_on, clock.t, False
+            self.kind = plan[name][sum(1 for n in starts if n == name)]
+            starts.append(name)
+            self.status, self.output, self.seconds = None, "", 0.0
+
+        def poll(self, cap):
+            el = clock.t - self.start
+            if self.kind == "hang":
+                if el <= cap:
+                    return None
+                self.timed_out = True
+                return -9
+            return None if el < 1 else (0 if self.kind == "pass" else 1)
+
+        def finish(self, rc):
+            self.seconds = clock.t - self.start
+            self.output = "pc-functest: PASS (10 checks, 1 function(s))\n" if rc == 0 else ""
+            self.status = fp.classify(rc, self.output, self.timed_out, self.seconds, self.fail_on)
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(fp, "Job", FakeJob)
+    monkeypatch.setattr(fp.time, "monotonic", clock.monotonic)
+    monkeypatch.setattr(fp.time, "sleep", clock.sleep)
+    return starts
+
+
+class _Sup:
+    signum = 0
+
+
+def _run_fake(tmp_path, names, timeout, deadline, poll, jobs=1):
+    import io
+    out, err = io.StringIO(), io.StringIO()
+    code, line = fp._run(_Sup(), names, "fake", jobs, timeout, 0, False, tmp_path / "times.json", poll, out, None, None, "make pc-test", None,
+                         deadline, True, err)
+    return code, line, err.getvalue()
+
+
+@pytest.mark.parametrize("poll", [1.0, 1.5])         # the timeout lands exactly at the deadline (3 s), or is seen just past it (4.5 s)
+def test_a_clean_timeout_at_the_deadline_still_gets_its_lone_rerun(tmp_path, monkeypatch, poll):
+    clock = _Clock()
+    starts = _fake_jobs(monkeypatch, clock, {"s": ["hang", "pass"]})
+    code, line, err = _run_fake(tmp_path, ["s"], 3, 3, poll)
+    assert starts == ["s", "s"], (starts, line)                      # two invocations: the pool's, then the lone rerun
+    assert "functest_par: rerun of s: PASS (" in err and "not rerun" not in line
+    assert code == 0 and line.startswith("pc-functest: PASS (10 checks, 1 function(s); rerun alone after a timeout: s PASS "), line
+
+
+def test_a_rerun_that_times_out_past_the_deadline_still_fails_as_a_timeout(tmp_path, monkeypatch):
+    clock = _Clock()
+    _fake_jobs(monkeypatch, clock, {"h": ["hang", "hang"]})
+    code, line, _ = _run_fake(tmp_path, ["h"], 3, 3, 1.0)
+    assert code == 1 and line.endswith("; failed: h (timeout after 4 s, rerun alone: timeout after 7 s)"), line
+
+
+def test_a_real_failure_at_the_deadline_gets_no_rerun(tmp_path, monkeypatch):
+    clock = _Clock()
+    starts = _fake_jobs(monkeypatch, clock, {"s": ["hang", "pass"], "f": ["fail", "pass"]})
+    code, line, err = _run_fake(tmp_path, ["f", "s"], 3, 3, 1.0, jobs=2)
+    assert starts.count("f") == 1 and starts.count("s") == 2, starts
+    assert code == 1 and line.endswith("; failed: f (exit 1)") and "rerun of f" not in err, line
