@@ -1,8 +1,10 @@
 # Astra batch 10 fix-round variants
 
-Each patch applies independently to the indicated source at `6731f4c28f`.
+Each patch applies independently to the indicated source at BASE `6731f4c28f`.
 
-## F186 strip packet cursor
+## Stg_scroll_vram_strips
+
+### F186 strip packet cursor
 
 Both draws reuse dm for the consumed packet. The cursor advances by one typed DR_MOVE. This form measures 36 differing lines at the original size of 1,228 bytes.
 
@@ -160,9 +162,11 @@ Both draws reuse dm for the consumed packet. The cursor advances by one typed DR
      }
 ```
 
-## F194, F208 and F232 • reproduced 65-line form
+## Stg_fx_sparks_update
 
-The st0e patch gives 65 private-link differences in each overlay. In st14 the original unused array may stay for the historical 65-line result. In st1a apply the same edits to Ent8, using b0 and b1 for f0 and f1, b3 for f3 and h6 for f6. Leave each local overlay table and the argument type unchanged.
+### F194, F208 and F232 • reproduced 65-line form
+
+The st0e patch gives 65 differing lines in the private link in each overlay. In st14 the original unused array may stay for the historical 65-line result. In st1a apply the same edits to Ent8, using b0 and b1 for f0 and f1, b3 for f3 and h6 for f6. Leave each local overlay table and the argument type unchanged.
 
 ```diff
 --- a/src/ovl/st0e/text_80109094.c
@@ -209,9 +213,9 @@ The st0e patch gives 65 private-link differences in each overlay. In st14 the or
              if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1) && ents[i].f4 != 2)
 ```
 
-## Spark family • lower permuter score at 65 lines
+### Spark family • lower permuter score at 65 lines
 
-Copy the first four bytes of each vector into xy, assign z, and initialize the argument pad. No vector pad is read. This independent st0e farm seed scores 3428 in the private link.
+Copy the first four bytes of each vector into xy, assign z, and initialize the argument pad. No vector pad is read. This independent st0e farm seed scores 3428 at 65 differing lines in the private link.
 
 ```diff
 --- a/src/ovl/st0e/text_80109094.c
@@ -260,7 +264,7 @@ Copy the first four bytes of each vector into xy, assign z, and initialize the a
              if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1) && ents[i].f4 != 2)
 ```
 
-## Spark family • st0e at 53 lines
+### Spark family • st0e at 53 lines
 
 Build each xy word in its final argument as the coordinates become available. The low half holds x and the high half holds y. Each by-value argument has a defined pad. The private normal link measures 856 / 864 bytes and 53 differing lines.
 
@@ -310,7 +314,7 @@ Build each xy word in its final argument as the coordinates become available. Th
              if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1) && ents[i].f4 != 2)
 ```
 
-## Spark family • st14 at 53 lines
+### Spark family • st14 at 53 lines
 
 Build each xy word in its final argument as the coordinates become available. The low half holds x and the high half holds y. Each by-value argument has a defined pad. The private normal link measures 856 / 864 bytes and 53 differing lines.
 
@@ -363,7 +367,7 @@ Build each xy word in its final argument as the coordinates become available. Th
              if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1) && ents[i].f4 != 2)
 ```
 
-## Spark family • st1a at 53 lines
+### Spark family • st1a at 53 lines
 
 Build each xy word in its final argument as the coordinates become available. The low half holds x and the high half holds y. Each by-value argument has a defined pad. The private normal link measures 856 / 864 bytes and 53 differing lines.
 
