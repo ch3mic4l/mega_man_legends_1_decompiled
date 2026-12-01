@@ -81,28 +81,28 @@ STATIC_ASSERT(STG_OFF(SupDB, ot[4]) == 0x80, supdb_off_ot4);
 /* The part of the SUPPORT screen's command record (PS1-layout, partial: the first one is at SUPPORT_CMD_A, the second 0x800 after) that Support_model_a_init writes. */
 typedef struct {
     u8 pad0[8];
-    u8 f8;                /* 0x08: the step, counted up by the last write of a handler */
+    u8 step;                /* 0x08: the step, counted up by the last write of a handler */
     u8 pad9[0x14 - 9];
-    s16 f14, f16, f18;    /* 0x14 */
+    s16 pos_x, pos_y, pos_z;    /* 0x14 */
     u8 pad1A[2];
-    s32 f1C, f20, f24;    /* 0x1C */
+    s32 fixed_pos_x, fixed_pos_y, fixed_pos_z;    /* 0x1C */
     u8 pad28[4];
-    s16 f2C, f2E, f30;    /* 0x2C */
+    s16 secondary_pos_x, secondary_pos_y, secondary_pos_z;    /* 0x2C */
     u8 pad32[2];
-    s32 f34, f38, f3C;    /* 0x34 */
+    s32 secondary_fixed_pos_x, secondary_fixed_pos_y, secondary_fixed_pos_z;    /* 0x34 */
     u8 pad40[0x54 - 0x40];
-    s16 f54, f56, f58;    /* 0x54 */
+    s16 rotation_x, rotation_y, rotation_z;    /* 0x54 */
     u8 pad5A[0x158 - 0x5A];
     u32 f158, f15C;       /* 0x158 */
 } SupCmd;
 PS1_LAYOUT(SupCmd, 0x160);
 #ifndef VERSION_PC /* as above */
-STATIC_ASSERT(STG_OFF(SupCmd, f8) == 0x08, supcmd_off_f8);
-STATIC_ASSERT(STG_OFF(SupCmd, f14) == 0x14, supcmd_off_f14);
-STATIC_ASSERT(STG_OFF(SupCmd, f1C) == 0x1C, supcmd_off_f1C);
-STATIC_ASSERT(STG_OFF(SupCmd, f2C) == 0x2C, supcmd_off_f2C);
-STATIC_ASSERT(STG_OFF(SupCmd, f34) == 0x34, supcmd_off_f34);
-STATIC_ASSERT(STG_OFF(SupCmd, f54) == 0x54, supcmd_off_f54);
+STATIC_ASSERT(STG_OFF(SupCmd, step) == 0x08, supcmd_off_f8);
+STATIC_ASSERT(STG_OFF(SupCmd, pos_x) == 0x14, supcmd_off_f14);
+STATIC_ASSERT(STG_OFF(SupCmd, fixed_pos_x) == 0x1C, supcmd_off_f1C);
+STATIC_ASSERT(STG_OFF(SupCmd, secondary_pos_x) == 0x2C, supcmd_off_f2C);
+STATIC_ASSERT(STG_OFF(SupCmd, secondary_fixed_pos_x) == 0x34, supcmd_off_f34);
+STATIC_ASSERT(STG_OFF(SupCmd, rotation_x) == 0x54, supcmd_off_f54);
 STATIC_ASSERT(STG_OFF(SupCmd, f158) == 0x158, supcmd_off_f158);
 STATIC_ASSERT(STG_OFF(SupCmd, f15C) == 0x15C, supcmd_off_f15C);
 #endif
