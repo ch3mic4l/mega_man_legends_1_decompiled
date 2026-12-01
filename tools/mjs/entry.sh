@@ -21,6 +21,7 @@ export XDG_CACHE_HOME="$scratch/cache" MML_TMPDIR="$scratch"
 git config --global --add safe.directory /mjs/repos/mml.git
 git clone --no-checkout file:///mjs/repos/mml.git "$scratch/repo"
 cd "$scratch/repo"
+git fetch origin "$rev"
 git checkout --detach "$rev"
 submodules() {
     local dir=$1 prefix=$2 key path full
