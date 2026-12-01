@@ -4,14 +4,14 @@
  * D_8011BE30, st0d D_801124A8; Y = K + 0x10). The expectation comes from st0b's asm (Stg_slot_emitter_spiral_step.s of the matching build's split, 0x1F0
  * bytes), read instruction by instruction:
  *
- *   t = Pool_record_of_id((s8) byte +0xC); d = (s8) byte +0xD; d == 0: byte t[0] & 1 clear, or d == 1: halfword t+0x44 == 0 (lh): byte +8 += 1 and return. Else
+ *   t = func_80036294((s8) byte +0xC); d = (s8) byte +0xD; d == 0: byte t[0] & 1 clear, or d == 1: halfword t+0x44 == 0 (lh): byte +8 += 1 and return. Else
  *   f = (s8) byte +0xF; f < 0x40: byte +0xF = f + 1; halfwords +0x1C/+0x1E/+0x20 = t+0x14/+0x16/+0x18; a = ((s16) t+0x56 + 0x800) & 0xFFF, k = K[d] (lw):
  *   +0x1C += (u32)(rsin(a) * k) >> 12 (srl: a logical shift), then +0x20 += (u32)(rcos(a) * k) >> 12 (t+0x56 read again for it), then +0x1E -= Y[(s8) +0xD]
  *   (read again). Then for i = 0..5, slot = rec + 0x28 + 2 i: flags = byte slot[0]; flags & 1: draw(rec, (t+0x56 (lhu, read again each time) + 0x800) &
  *   0xFFF, (s8) slot[1]), then slot[1] = (read after the call) + 1, and to 0 when (s8) of that >= 0x19; else when i < (s8) byte +0xF >> 2 (byte +0xF read
  *   again, the compare unsigned: a negative limit sets every slot): slot[0] = flags | 1.
  *
- * The callees: Pool_record_of_id a scripted double (wraps.h: ft_hook_Pool_record_of_id), Stg_draw_slot_pair_spiral a recording double (FUNCTEST_OVL_DOUBLES, FTG_D:
+ * The callees: func_80036294 a scripted double (wraps.h: ft_hook_func_80036294), Stg_draw_slot_pair_spiral a recording double (FUNCTEST_OVL_DOUBLES, FTG_D:
  * FTG_ST0B_SPIRAL_DRAW / FTG_ST0D_SPIRAL_DRAW) that may rewrite t+0x56, byte +0xF and the current slot's step (so each must be read again after it); rsin
  * and rcos run for real (pure: the libgte HLE, the model calls the same). Every call is logged with its arguments and a snapshot of the record's first 0x40
  * bytes. Two independent expectations: literal rows (by hand) and `model()`, the asm in its order over an image of ps1ram, for a seeded sweep; model-only
@@ -63,7 +63,7 @@ static u8 *cur_img;
 static u32 cur_rec;
 
 /* the doubles' script */
-static u32 s_t;          /* the object Pool_record_of_id returns */
+static u32 s_t;          /* the object func_80036294 returns */
 static u32 d_poke;       /* bit i: the draw of slot i rewrites t+0x56, byte +0xF and the slot's step */
 static u16 d_ang[6];
 static u8 d_f0f[6], d_step[6];
@@ -219,10 +219,10 @@ static void run_c(StepFn *fn, u32 rec) {
     cur_img = ps1ram;
     cur_rec = rec;
     d_slot = -1;
-    ft_hook_Pool_record_of_id = h_lookup;
+    ft_hook_func_80036294 = h_lookup;
     ft_gen_hook = h_gen;
     fn((StgRec *)(ps1ram + rec));
-    ft_hook_Pool_record_of_id = NULL;
+    ft_hook_func_80036294 = NULL;
     ft_gen_hook = NULL;
 }
 static int same_log(void) {

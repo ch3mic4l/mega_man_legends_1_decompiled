@@ -202,14 +202,14 @@ BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Figures give differing lines / 
 +    if (!(rec->f0F & 0x40)) {
 +        i = 0;
 @@ -828,7 +846,7 @@
--            child = Pool_take_class80_object();
+-            child = func_80031618();
 -            *(u32 *)(group + 0x50 + slot * 4) = PS1_A(child); /* PS1-layout */
 -            if (child != NULL) {
 -                *child = 9;
 -                PS1_P(u8, *(u32 *)(group + 0x50 + slot * 4))[2] = 0xF; /* PS1-layout */
 -                PS1_P(u8, *(u32 *)(group + 0x50 + slot * 4))[3] = 1; /* PS1-layout */
 -                PS1_P(u8, *(u32 *)(group + 0x50 + slot * 4))[0xC] = ((u8 *)actor)[3] >> 4; /* PS1-layout */
-+            o = Pool_take_class80_object();
++            o = func_80031618();
 +            (&g->slots[1])[i] = PS1_A(o); /* PS1-layout */
 +            if (o != NULL) {
 +                *o = 9;
@@ -217,14 +217,14 @@ BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Figures give differing lines / 
 +                PS1_P(u8, (&g->slots[1])[i])[3] = 1; /* PS1-layout */
 +                PS1_P(u8, (&g->slots[1])[i])[0xC] = rec->f03 >> 4; /* PS1-layout */
 @@ -836,4 +854,4 @@
--                Pool_defer_class20_free((u8 *)actor);
+-                func_80031824((u8 *)actor);
 -                while (slot == 0) {
 -                    slot = slot - 1;
--                    Pool_defer_class80_free(PS1_P(u8, *(u32 *)(group + 0x50 + slot * 4))); /* PS1-layout */
-+                Pool_defer_class20_free((u8 *)rec);
+-                    func_80031988(PS1_P(u8, *(u32 *)(group + 0x50 + slot * 4))); /* PS1-layout */
++                func_80031824((u8 *)rec);
 +                while (i == 0) {
 +                    i = i - 1;
-+                    Pool_defer_class80_free(PS1_P(u8, (&g->slots[1])[i])); /* PS1-layout */
++                    func_80031988(PS1_P(u8, (&g->slots[1])[i])); /* PS1-layout */
 @@ -843,25 +861,25 @@
 -            slot = slot + 1;
 -        } while (slot < 4);
@@ -277,15 +277,15 @@ BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Figures give differing lines / 
 +            PS1_P(StgMove, g->slots[0])->rot.z = PS1_P(StgMove, g->slots[0])->rot2.z = 0;
 +            PS1_P(u8, g->slots[0])[0xD] = rec->f01; /* PS1-layout */
 @@ -869,2 +887,2 @@
--            Pool_defer_class20_free((u8 *)actor);
+-            func_80031824((u8 *)actor);
 -            slot = 0;
-+            Pool_defer_class20_free((u8 *)rec);
++            func_80031824((u8 *)rec);
 +            i = 0;
 @@ -872,3 +890,3 @@
--                Pool_defer_class80_free(PS1_P(u8, *(u32 *)(group + 0x50 + slot * 4))); /* PS1-layout */
+-                func_80031988(PS1_P(u8, *(u32 *)(group + 0x50 + slot * 4))); /* PS1-layout */
 -                slot = slot + 1;
 -            } while (slot < 4);
-+                Pool_defer_class80_free(PS1_P(u8, (&g->slots[1])[i])); /* PS1-layout */
++                func_80031988(PS1_P(u8, (&g->slots[1])[i])); /* PS1-layout */
 +                i = i + 1;
 +            } while (i < 4);
 @@ -878,29 +896,29 @@

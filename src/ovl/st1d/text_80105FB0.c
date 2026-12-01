@@ -106,7 +106,7 @@ void Stg_actor_charge_at_player(StgRec *rec) {
         }
     case 5:
         if (rec->f03 & 0x20) {
-            Pool_defer_class20_free((u8 *)rec);
+            func_80031824((u8 *)rec);
         }
         t = (u16)s->f04 - 1;
         s->f04 = t;
@@ -644,14 +644,14 @@ s32 Stg_turn_pick_weighted(StgRec *rec) {
     return 1;
 }
 
-/* The shot of the hopping +0x328 actor, fired by Stg_actor_back_off_and_fire: takes an object from Pool_take_class60_actor (its address in
+/* The shot of the hopping +0x328 actor, fired by Stg_actor_back_off_and_fire: takes an object from func_80031518 (its address in
  * the word +0x374; nothing more when it is NULL), sets its byte 0 = 1 and, by the kind field f32E: when f32E == 0 bytes 2/3 = 6/0, its
  * fix Y = f20 - 0x3C0000 (0x3C above the actor, negative Y is up), +0x9C = 0x20, +0xA0 = 0x10 and sound 0xB2; else 9/3 and
  * f20 - 0x500000 (0x50 above). It copies the actor's fix X/Z and heading f56 into the object, then calls func_80030150 on it and
  * Position_add_rotated_offset with its heading and 0x6E0 (the launch; what 0x6E0 measures is not read here). */
 void Stg_actor_spawn_shot(StgRec *rec) {
     StgGrp328 *grp = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-rec at +0x328, viewed as StgGrp328 */
-    u8 *shot = Pool_take_class60_actor();
+    u8 *shot = func_80031518();
 
     *(u32 *)((u8 *)rec + 0x374) = PS1_A(shot); /* PS1-layout: f374 as u32 */
     if (shot != 0) {
@@ -827,8 +827,8 @@ void Stg_actor_with_children_frame(ObjHdr *h) {
 }
 
 /* Sets up an actor of this stage (`rec` is its record; the set-up half of the per-frame steps above, caller not traced; g = the group at +0x328). Unless flag
- * 0x40 of the byte +0xF is set it first takes four child records (Pool_take_class80_object) into the slots g + 0x50 (+0x378..+0x384), each marked 9 with the bytes +2 / +3
- * set to 0xF / 1 and +0xC to the high nibble of the actor's byte +3; on failure it calls Pool_defer_class20_free and leaves, releasing slot 0 only if the first take failed. It reads
+ * 0x40 of the byte +0xF is set it first takes four child records (func_80031618) into the slots g + 0x50 (+0x378..+0x384), each marked 9 with the bytes +2 / +3
+ * set to 0xF / 1 and +0xC to the high nibble of the actor's byte +3; on failure it calls func_80031824 and leaves, releasing slot 0 only if the first take failed. It reads
  * the bytes +0xD / +0xE from the records in the slots at g + 0x58 / g + 0x5C, takes one more record (Pool_take_class20_actor) into g + 0x4C (+0x374) and fills it from
  * the table row D_80113FC0[byte +0xC * 0x14] (byte and word copies, the position halfwords widened to words at +0x1C..+0x3C, the clears at +0x54..+0x60);
  * a failed take gives everything back here too. Then it clears the motion words and the group's words, sets the hit points f6E / fB0 / fB2 from byte +8 of
@@ -864,7 +864,7 @@ void Stg_init_actor_with_children(StgRec *rec) {
     if (!(rec->f0F & 0x40)) {
         i = 0;
         do {
-            o = Pool_take_class80_object();
+            o = func_80031618();
             (&g->slots[1])[i] = PS1_A(o); /* PS1-layout */
             if (o != NULL) {
                 *o = 9;
@@ -872,10 +872,10 @@ void Stg_init_actor_with_children(StgRec *rec) {
                 PS1_P(u8, (&g->slots[1])[i])[3] = 1; /* PS1-layout */
                 PS1_P(u8, (&g->slots[1])[i])[0xC] = rec->f03 >> 4; /* PS1-layout */
             } else {
-                Pool_defer_class20_free((u8 *)rec);
+                func_80031824((u8 *)rec);
                 while (i == 0) {
                     i = i - 1;
-                    Pool_defer_class80_free(PS1_P(u8, (&g->slots[1])[i])); /* PS1-layout */
+                    func_80031988(PS1_P(u8, (&g->slots[1])[i])); /* PS1-layout */
                 }
                 return;
             }
@@ -904,10 +904,10 @@ void Stg_init_actor_with_children(StgRec *rec) {
             PS1_P(StgMove, g->slots[0])->rot.z = PS1_P(StgMove, g->slots[0])->rot2.z = 0;
             PS1_P(u8, g->slots[0])[0xD] = rec->f01; /* PS1-layout */
         } else {
-            Pool_defer_class20_free((u8 *)rec);
+            func_80031824((u8 *)rec);
             i = 0;
             do {
-                Pool_defer_class80_free(PS1_P(u8, (&g->slots[1])[i])); /* PS1-layout */
+                func_80031988(PS1_P(u8, (&g->slots[1])[i])); /* PS1-layout */
                 i = i + 1;
             } while (i < 4);
             return;
@@ -968,18 +968,18 @@ void Stg_actor_with_children_step(StgRec *rec) {
     }
 }
 
-/* Mode slot 2 of the actor with children (st1d Subcity_actor_with_children_handlers): hands the record back to the actor pool (Pool_defer_class20_free) and, unless
- * f0F mask 0x40, its children at +0x378 and +0x37C (Pool_defer_class80_free); with f0F mask 0x02 also clear, the linked record at +0x374
- * (Pool_defer_class20_free) and the children at +0x380 and +0x384. */
+/* Mode slot 2 of the actor with children (st1d Subcity_actor_with_children_handlers): hands the record back to the actor pool (func_80031824) and, unless
+ * f0F mask 0x40, its children at +0x378 and +0x37C (func_80031988); with f0F mask 0x02 also clear, the linked record at +0x374
+ * (func_80031824) and the children at +0x380 and +0x384. */
 void Stg_actor_with_children_release(StgRec *rec) {
-    Pool_defer_class20_free((u8 *)rec);
+    func_80031824((u8 *)rec);
     if (!(rec->f0F & 0x40)) {
-        Pool_defer_class80_free(PS1_P(u8, *(u32 *)((u8 *)rec + 0x378))); /* PS1-layout: a word over f378 and f37A */
-        Pool_defer_class80_free(PS1_P(u8, *(u32 *)((u8 *)rec + 0x37C))); /* PS1-layout: a word over f37C and f37E */
+        func_80031988(PS1_P(u8, *(u32 *)((u8 *)rec + 0x378))); /* PS1-layout: a word over f378 and f37A */
+        func_80031988(PS1_P(u8, *(u32 *)((u8 *)rec + 0x37C))); /* PS1-layout: a word over f37C and f37E */
         if (!(rec->f0F & 2)) {
-            Pool_defer_class20_free(PS1_P(u8, *(u32 *)((u8 *)rec + 0x374))); /* PS1-layout: a word over f374 and f376 */
-            Pool_defer_class80_free(PS1_P(u8, *(u32 *)((u8 *)rec + 0x380))); /* PS1-layout: a word over f380 and f382 */
-            Pool_defer_class80_free(PS1_P(u8, *(u32 *)((u8 *)rec + 0x384))); /* PS1-layout: a word over f385 and f387 */
+            func_80031824(PS1_P(u8, *(u32 *)((u8 *)rec + 0x374))); /* PS1-layout: a word over f374 and f376 */
+            func_80031988(PS1_P(u8, *(u32 *)((u8 *)rec + 0x380))); /* PS1-layout: a word over f380 and f382 */
+            func_80031988(PS1_P(u8, *(u32 *)((u8 *)rec + 0x384))); /* PS1-layout: a word over f385 and f387 */
         }
     }
 }
@@ -1020,7 +1020,7 @@ void Stg_actor_with_children_launch_pair(StgRec *rec) {
             if (grp->f04 < 0) {
                 i = 0;
                 do {
-                    fx = (StgRec *)Pool_take_class60_actor();
+                    fx = (StgRec *)func_80031518();
                     if (fx != NULL) {
                         fx->f00 = 1;
                         fx->f02 = 9;
@@ -1061,7 +1061,7 @@ void Stg_actor_with_children_defeat(StgRec *rec) {
         rec->state = 1;
         rec->f46 = -0x1E;
         rec->f4E = 3;
-        fx = (StgFx *)Pool_take_class80_object();
+        fx = (StgFx *)func_80031618();
         if (fx != NULL) {
             fx->kind = 5;
             fx->f2 = 0x80;
@@ -1079,7 +1079,7 @@ void Stg_actor_with_children_defeat(StgRec *rec) {
             rec->state = 2;
             rec->f00 &= 0xFD;
             rec->f0F |= 4;
-            fx = (StgFx *)Pool_take_class80_object();
+            fx = (StgFx *)func_80031618();
             if (fx != NULL) {
                 fx->kind = 5;
                 fx->f2 = 0x80;
@@ -1099,12 +1099,12 @@ void Stg_actor_with_children_defeat(StgRec *rec) {
     case 2:
         if (!(rec->f0F & 0x40)) {
             if (rec->f0F & 2) {
-                Pool_defer_class20_free((u8 *)rec);
-                Pool_defer_class80_free(PS1_P(u8, *(u32 *)(g + 0x50))); /* PS1-layout */
-                Pool_defer_class80_free(PS1_P(u8, *(u32 *)(g + 0x54))); /* PS1-layout */
+                func_80031824((u8 *)rec);
+                func_80031988(PS1_P(u8, *(u32 *)(g + 0x50))); /* PS1-layout */
+                func_80031988(PS1_P(u8, *(u32 *)(g + 0x54))); /* PS1-layout */
             }
         } else {
-            Pool_defer_class20_free((u8 *)rec);
+            func_80031824((u8 *)rec);
         }
         break;
     }
@@ -1461,9 +1461,9 @@ void Stg_actor_variant_step(StgRec *rec) {
 }
 
 /* State 2 of the actor variant's table (slot 0 Stg_actor_variant_init): the release.
- * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+ * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void Stg_actor_variant_release(StgRec *rec) {
-    Pool_defer_class20_free((u8 *)rec);
+    func_80031824((u8 *)rec);
 }
 
 /* If f80 (unsigned) <= 0x80000 or the halfword Game_stage is 0x21D: f08 = 1, f09 = 5, state = 0, fAC = 6, func_800322A8(rec, 6, 0), sets mask 0x40 of fCA; else calls func_80032488(rec). If f03 is 2: f15E = -0x8000 and clears the bytes at +0x64 to +0x66. */

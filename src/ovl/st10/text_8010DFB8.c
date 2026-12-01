@@ -21,13 +21,13 @@ extern u8 D_80110054[];
 extern u8 D_80110084[];
 void Scene_spawn_list(void *);
 extern u8 D_8011005C[];
-void Pool_defer_class80_free(u8 *arg0);
+void func_80031988(u8 *arg0);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
-void Pool_defer_class20_free(u8 *arg0);
+void func_80031824(u8 *arg0);
 extern u8 D_8010F048[];
 extern u8 D_8010F1D4[];
 extern u8 D_8010F1F0[];
@@ -311,9 +311,9 @@ void Stg_puff_fx_step(ObjHdr *obj) {
 /* The effect-record steps below are entries of the tables D_80137AB0/C0 (called as StgFn, taking a StgRec); the record is an effect record (StgFx). */
 #define FX(r) ((StgFx *)(r))
 /* Step of a short-lived spark effect record (called by the pool dispatcher Effect_step_stage_pool once a frame): on each update while its age f09 is below 7 it tests
- * (f09 & 3) == 0; when that passes and Pool_take_class80_object returns a free record (non-NULL), it copies its position words,
+ * (f09 & 3) == 0; when that passes and func_80031618 returns a free record (non-NULL), it copies its position words,
  * colour (f0C) and owner bytes into it as a kind-3 trail record living 8 frames (f0E) with the fixed colour words 0x3D48004E / 0x2E404040, a start
- * brightness of 0x20 and a size of 1 or 2; the age advances by rand() & 1 a frame, and once f09 >= 7 the record frees itself (Pool_defer_class80_free).
+ * brightness of 0x20 and a size of 1 or 2; the age advances by rand() & 1 a frame, and once f09 >= 7 the record frees itself (func_80031988).
  * The same function as st05's Stg_puff_emit_short (identical asm: tools/families.py). */
 void Stg_puff_emit_short(StgRec *rec) {
     StgFx *child;
@@ -321,7 +321,7 @@ void Stg_puff_emit_short(StgRec *rec) {
 
     if (age < 7) {
         if ((age & 3) == 0) {
-            child = (StgFx *)Pool_take_class80_object();
+            child = (StgFx *)func_80031618();
             if (child != NULL) {
                 child->kind = 3;
                 child->f2 = FX(rec)->f2;
@@ -341,7 +341,7 @@ void Stg_puff_emit_short(StgRec *rec) {
         }
         FX(rec)->f09 += rand() & 1;
     } else {
-        Pool_defer_class80_free((u8 *)rec);
+        func_80031988((u8 *)rec);
     }
 }
 
@@ -349,7 +349,7 @@ void Stg_puff_emit_short(StgRec *rec) {
 #define FX(r) ((StgFx *)(r))
 /* A third spark step with a life count (f0E, a signed byte of frames left; an odd/even count picks the drift): while it is above 0, every 3rd count the brightness f22 (below 0x80) rises by 0x20;
  * the position words f1C and f20 each drift by a random 0 or 1, f1E falls by 1 or 2 (the count's parity) plus a random 0 or 1, and on an even count the size f24 grows by 1; the word f18 steps by -0x20202
- * and the count falls by 1. At 0 or below the record frees itself (Pool_defer_class80_free).
+ * and the count falls by 1. At 0 or below the record frees itself (func_80031988).
  * The same function as st05's Stg_puff_particle_short (identical asm: tools/families.py). */
 void Stg_puff_particle_short(StgRec *rec) {
     s8 life = FX(rec)->f0E; /* signed byte local: an s32 gives 300 B (9 differing lines) instead of 316 B */
@@ -371,12 +371,12 @@ void Stg_puff_particle_short(StgRec *rec) {
         FX(rec)->f18 += 0xFFFDFDFE;
         FX(rec)->f0E--;
     } else {
-        Pool_defer_class80_free((u8 *)rec);
+        func_80031988((u8 *)rec);
     }
 }
 
 /* The same step with a longer life (age f09 below 0x30; each update tests (f09 & 0xF) == 0, and only when that passes and
- * Pool_take_class80_object returns a free record is a trail record made): the new kind-3 record lives 0x10 frames, its position is the parent's plus a random
+ * func_80031618 returns a free record is a trail record made): the new kind-3 record lives 0x10 frames, its position is the parent's plus a random
  * 0..3 on each axis, its size is 2 or 3, and the age advances by 0..3 a frame.
  * The same function as st05's Stg_puff_emit_long (identical asm: tools/families.py). */
 void Stg_puff_emit_long(StgRec *rec) {
@@ -386,7 +386,7 @@ void Stg_puff_emit_long(StgRec *rec) {
 
     if (age < 0x30) {
         if ((age & 0xF) == 0) {
-            child = (StgFx *)Pool_take_class80_object();
+            child = (StgFx *)func_80031618();
             if (child != NULL) {
                 child->kind = 3;
                 child->f2 = FX(rec)->f2;
@@ -407,7 +407,7 @@ void Stg_puff_emit_long(StgRec *rec) {
         }
         FX(rec)->f09 += rand() & 3;
     } else {
-        Pool_defer_class80_free((u8 *)rec);
+        func_80031988((u8 *)rec);
     }
 }
 
@@ -415,7 +415,7 @@ void Stg_puff_emit_long(StgRec *rec) {
 #define FX(r) ((StgFx *)(r))
 /* Step of a kind-3 trail record: f0E is its remaining life in frames. While it is above 0, every frame the position words f1C and f20 drift by a random 0 or 1 and f1E falls by
  * 1 or 2 plus a random 0 or 1 (2 on even lives, 1 on odd); on every 6th life (life % 6 == 0) the brightness f22 first grows by 0x20 while it is below 0x80; the size f24 grows on
- * even lives, the colour word f18 goes darker by 0x20202 and the life counts down. When the signed life byte is <= 0 the record frees itself (Pool_defer_class80_free).
+ * even lives, the colour word f18 goes darker by 0x20202 and the life counts down. When the signed life byte is <= 0 the record frees itself (func_80031988).
  * The same function as st05's Stg_puff_particle_long (identical asm: tools/families.py). */
 void Stg_puff_particle_long(StgRec *rec) {
     s8 life = FX(rec)->f0E; /* signed byte: the sign test and the `% 6` narrow to a byte in the original (s32 gives 304 B) */
@@ -437,18 +437,18 @@ void Stg_puff_particle_long(StgRec *rec) {
         FX(rec)->f18 += -0x20202;
         FX(rec)->f0E--;
     } else {
-        Pool_defer_class80_free((u8 *)rec);
+        func_80031988((u8 *)rec);
     }
 }
 
-/* Does nothing unless f0F is 1. Then, when f09 has none of the bits of mask 0x07 set: fx = Pool_take_class80_object(); when it is non-null: fx->kind = 3; f2, f3, f0C, f0F copied from obj; f0D = 1; f0E = 0x40 - (rand() & 0xF); f1C = obj's f1C - (rand() & 0x7F); f20 likewise; f1E copied; f14 = 0x3D48004E; f18 = 0x2E404040; f22 = 0x20; f23 = 0; f24 = (rand() & 0x3F) + 0xDC. In either case f09 += rand() & 3. */
+/* Does nothing unless f0F is 1. Then, when f09 has none of the bits of mask 0x07 set: fx = func_80031618(); when it is non-null: fx->kind = 3; f2, f3, f0C, f0F copied from obj; f0D = 1; f0E = 0x40 - (rand() & 0xF); f1C = obj's f1C - (rand() & 0x7F); f20 likewise; f1E copied; f14 = 0x3D48004E; f18 = 0x2E404040; f22 = 0x20; f23 = 0; f24 = (rand() & 0x3F) + 0xDC. In either case f09 += rand() & 3. */
 void Stg_puff_emit_continuous(StgRec *r) {
     StgFx *obj = (StgFx *)r;
     StgFx *fx;
 
     if (obj->f0F == 1) {
         if (!(obj->f09 & 7)) {
-            fx = (StgFx *)Pool_take_class80_object();
+            fx = (StgFx *)func_80031618();
             if (fx != NULL) {
                 fx->kind = 3;
                 fx->f2 = obj->f2;
@@ -484,7 +484,7 @@ typedef struct {
     u16 f24;    /* 0x24 */
 } Stg114Debris;
 PS1_LAYOUT(Stg114Debris, 0x28);
-/* When life is above 0: f1C -= rand() & 7; f20 -= rand() & 7; f1E = f1E - 0xA - (rand() & 7); life--; f24 += 2; f18 += 0xFFFEFEFF. Otherwise Pool_defer_class80_free(h). */
+/* When life is above 0: f1C -= rand() & 7; f20 -= rand() & 7; f1E = f1E - 0xA - (rand() & 7); life--; f24 += 2; f18 += 0xFFFEFEFF. Otherwise func_80031988(h). */
 void Stg_puff_particle_fast(StgRec *h) {
     Stg114Debris *debris = (Stg114Debris *)h; /* PS1-layout */
 
@@ -497,18 +497,18 @@ void Stg_puff_particle_fast(StgRec *h) {
         debris->f18 += 0xFFFEFEFF;
         return;
     }
-    Pool_defer_class80_free((u8 *)h);
+    func_80031988((u8 *)h);
 }
 
-/* A spawner: makes kind-3 copies of this record at random offsets from pool records (Pool_take_class80_object)
- * until its count f09 reaches 7, and frees itself (Pool_defer_class80_free) when done.
+/* A spawner: makes kind-3 copies of this record at random offsets from pool records (func_80031618)
+ * until its count f09 reaches 7, and frees itself (func_80031988) when done.
  * The same function as st05's Stg_puff_emit_burst (identical asm: tools/families.py). */
 void Stg_puff_emit_burst(StgRec *obj) {
     StgFx *fx; /* every use of obj is cast: a StgFx * local copy of it lands in s2 (308 B, 17 differing lines) */
 
     if (((StgFx *)obj)->f09 < 7U) {
         if (!(((StgFx *)obj)->f09 & 3)) {
-            fx = (StgFx *)Pool_take_class80_object();
+            fx = (StgFx *)func_80031618();
             if (fx != NULL) {
                 fx->kind = 3;
                 fx->f2 = ((StgFx *)obj)->f2;
@@ -530,10 +530,10 @@ void Stg_puff_emit_burst(StgRec *obj) {
         ((StgFx *)obj)->f09 += rand() & 1;
         return;
     }
-    Pool_defer_class80_free((u8 *)obj);
+    func_80031988((u8 *)obj);
 }
 
-/* When the signed byte at f0E is above 0: f1C -= rand() & 3; f20 -= rand() & 3; f1E -= f0F + (rand() & 3); f0E--; f24 += 2; f18 += 0xFFFEFEFF. Otherwise Pool_defer_class80_free(obj). */
+/* When the signed byte at f0E is above 0: f1C -= rand() & 3; f20 -= rand() & 3; f1E -= f0F + (rand() & 3); f0E--; f24 += 2; f18 += 0xFFFEFEFF. Otherwise func_80031988(obj). */
 void Stg_puff_particle_burst(StgRec *obj) {
     if (*(s8 *)&((StgFx *)obj)->f0E > 0) {
         ((StgFx *)obj)->f1C = ((StgFx *)obj)->f1C - (rand() & 3);
@@ -544,7 +544,7 @@ void Stg_puff_particle_burst(StgRec *obj) {
         ((StgFx *)obj)->f18 += 0xFFFEFEFF;
         return;
     }
-    Pool_defer_class80_free((u8 *)obj);
+    func_80031988((u8 *)obj);
 }
 
 extern u32 D_80114A80[];

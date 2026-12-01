@@ -34,7 +34,7 @@ Next ideas: let `s` be assigned at its first use inside each mode block (so the 
 
 ### Left: the 804 B family (`st0c:func_80106FAC`, 3 more copies), 40 differing lines
 
-An object spawner: `pl = (PL_WORK *)D_800B51B0`, a byte counter at `+0xAC` selects the object spawned through `Pool_take_class60_actor` (copied from `s = arg0 + 0x2E8`) and the effect spawned through `Pool_take_class80_object`; a `func_80030EE8(u8 *, StgPos *, s32)` prototype was needed. 40 lines at the first fresh draft, mostly scheduling and a few register swaps. Farm permuter: one run, 12 cores, 4,200 s, 635k iterations: best score 830 from a base of 2,165 (about a 60% reduction, still far from 0; the output is in the lane's scratchpad only). Nothing was committed.
+An object spawner: `pl = (PL_WORK *)D_800B51B0`, a byte counter at `+0xAC` selects the object spawned through `func_80031518` (copied from `s = arg0 + 0x2E8`) and the effect spawned through `func_80031618`; a `func_80030EE8(u8 *, StgPos *, s32)` prototype was needed. 40 lines at the first fresh draft, mostly scheduling and a few register swaps. Farm permuter: one run, 12 cores, 4,200 s, 635k iterations: best score 830 from a base of 2,165 (about a 60% reduction, still far from 0; the output is in the lane's scratchpad only). Nothing was committed.
 
 ### Not reached
 

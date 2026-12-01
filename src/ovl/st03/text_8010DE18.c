@@ -24,9 +24,9 @@ s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
-void Pool_defer_class60_free(u8 *arg0);
-void Pool_defer_class80_free(u8 *arg0);
-void Pool_defer_class20_free(u8 *arg0);
+void func_800318D8(u8 *arg0);
+void func_80031988(u8 *arg0);
+void func_80031824(u8 *arg0);
 extern u8 D_80114350[];
 extern u8 D_801144E4[];
 extern u8 D_801144E8[];
@@ -263,7 +263,7 @@ void Stg_turn_then_walk_to_actor(StgRec *rec) {
         rec->f44 = 0x3C;
         rec->f64 = 0x20;
         rec->state = rec->state + 1;
-        target_actor = Pool_record_of_id(rec->f0C);
+        target_actor = func_80036294(rec->f0C);
         *(StgPos *)(sub + 0xC) = ((StgMove *)target_actor)->pos; /* PS1-layout */
         /* fallthrough */
     case 1:
@@ -279,7 +279,7 @@ void Stg_turn_then_walk_to_actor(StgRec *rec) {
         break;
     case 2:
         rec->state = rec->state + 1;
-        target_actor = Pool_record_of_id(rec->f0D);
+        target_actor = func_80036294(rec->f0D);
         *(StgPos *)(sub + 0xC) = ((StgMove *)target_actor)->pos; /* PS1-layout */
         /* fallthrough */
     case 3:

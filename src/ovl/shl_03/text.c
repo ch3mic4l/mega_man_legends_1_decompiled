@@ -176,14 +176,14 @@ void Shl03_update_shot(u8 *record) {
 /* Proposed Shl03_impact_variants; deferred with the body-edit lint rollback. */
 extern u8 Shl03_impact_variants[];
 
-/* fx = Pool_take_class80_object(); when it is not NULL: kind = 5, f2 = 0x80, f3 = 2, f0D =
+/* fx = func_80031618(); when it is not NULL: kind = 5, f2 = 0x80, f3 = 2, f0D =
  * Shl03_impact_variants[D_800B56BC], f0E = 1, and 8 bytes at rec + 0x14 are copied to f38. */
 /* Allocates an impact effect at the shot position when contact ends its flight.
  * Shl03_impact_variants selects the effect variant using the player's selected level. */
 void Shl03_spawn_impact(u8 *rec) {
     StgFx *fx;
 
-    fx = (StgFx *)Pool_take_class80_object();
+    fx = (StgFx *)func_80031618();
     if (fx != NULL) {
         fx->kind = 5;
         fx->f2 = 0x80;
@@ -201,7 +201,7 @@ void Shl03_spawn_impact(u8 *rec) {
 void Shl_spawn_trail_effect(ShlSrc *src) {
     StgFx *fx;
 
-    fx = (StgFx *)Pool_take_class80_object();
+    fx = (StgFx *)func_80031618();
     if (fx != NULL) {
         fx->kind = 1;
         fx->f2 = 0x83;

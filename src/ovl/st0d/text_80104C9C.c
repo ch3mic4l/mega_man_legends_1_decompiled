@@ -29,8 +29,8 @@ s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
-void Pool_defer_class80_free(u8 *arg0);
-void Pool_defer_class20_free(u8 *arg0);
+void func_80031988(u8 *arg0);
+void func_80031824(u8 *arg0);
 void Fade_start_task(u32);
 s32 Sce_flag_test(u32 arg0);
 void func_8001DA8C(u32);
@@ -104,7 +104,7 @@ void St0d_step_boat_shop_cue_fade(StgRec *arg0);
 extern s16 D_80098A72;
 extern s32 D_8010C888;
 void St0d_step_boat_shop_spawn_cue(StgRec *arg0);
-void Pool_defer_class60_free(u8 *rec);
+void func_800318D8(u8 *rec);
 void St0d_place_boat_shop_entry_actors(StgRec *arg0);
 void St0d_cue_clear_flag_2_and_turn_actor(StgRec *arg0);
 void St0d_cue_swap_actor_flag_2(StgRec *arg0);
@@ -190,7 +190,7 @@ extern s32 D_8010DC74[];
 /* A stage exit taken when the player binds to this record (player f184 == the record; the twin of st0b's): unbinds, sets bit 0x40
  * of fBD, calls func_80053A08 with the f0D sound, gates on the f0D scene flag (Fade_start_task(0xA), the proposed Fade_start_task, when it is set), clears the bit,
  * sets the f0D flag, and when f0E is 1 copies the f0D stage exit entry into the stage request at D_800C3560..71 (D_800C356E stage,
- * D_800C356F entry) before Contact_clear_carry_links and Pool_defer_class60_free on the record; otherwise f0E = 1 and the sequence starts over. */
+ * D_800C356F entry) before Contact_clear_carry_links and func_800318D8 on the record; otherwise f0E = 1 and the sequence starts over. */
 void Stg_step_stage_exit_when_bound(StgRec *rec, s32 *unused) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     s32 sound_id = D_8010DC14[rec->f0D];
@@ -275,7 +275,7 @@ void Stg_step_stage_exit_when_bound(StgRec *rec, s32 *unused) {
                 }
             }
             Contact_clear_carry_links((s32)PS1_A(rec));
-            Pool_defer_class60_free((u8 *)rec);
+            func_800318D8((u8 *)rec);
         } else {
             rec->f0E = 1;
             rec->f09 = 0;
@@ -540,9 +540,9 @@ void Stg_near_actor_step(StgRec *actor) {
 }
 
 /* State 2 of the near-actor record (the table of Stg_near_actor_run): the release.
- * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+ * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void Stg_near_actor_release(StgRec *rec) {
-    Pool_defer_class20_free((u8 *)rec);
+    func_80031824((u8 *)rec);
 }
 
 extern u32 St0d_idle_state_handlers[];
@@ -2058,7 +2058,7 @@ void Stg_camera_scene_step(void *object, void *args) {
             }
             {
                 void *actor = rec; /* Stage record returned to the actor pool. */
-                Pool_defer_class20_free(actor);
+                func_80031824(actor);
             }
         } else {
             scene->latch = 1;
@@ -2070,7 +2070,7 @@ void Stg_camera_scene_step(void *object, void *args) {
 }
 
 /* Stg_rowtab_create: takes a free object record (Pool_take_class20_actor; returns NULL when there is none) and sets it up as a table of rows. owner is the stage record
- * creating it (its byte +1 is copied to +0x8A of the new record); count_arg is the row count (1..6: 0 or more than 6 frees the record again with Pool_defer_class20_free and
+ * creating it (its byte +1 is copied to +0x8A of the new record); count_arg is the row count (1..6: 0 or more than 6 frees the record again with func_80031824 and
  * returns NULL); first_word is the starting value of the first word of the entries. The new record gets state 1, the type bytes 0x12 and 2, the constants
  * 3, 0x3F, 0x2E808080 at +0x88, +0x89, +0x98 and, from table = record + 0x88, two arrays indexed by the row: the tag bytes, contiguous at table + 4 + row (all 7), and the
  * entry groups, 0x80 bytes apart from table + 0x14 + 0x80 * row, each of eight entries 0x10 apart. In every entry the first word is first_word + 8 * row and the bytes +4..+7
@@ -2091,7 +2091,7 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
         return NULL;
     }
     if (row_count == 0 || row_count >= 7) {
-        Pool_defer_class20_free(rec);
+        func_80031824(rec);
         return NULL;
     }
     rec[0] = 1; /* PS1-layout: this record is not a StgRec; from +0x88 the tag bytes (+4, one per row) and the entry groups (+0x14, 0x80 bytes per row) are two separate arrays */
@@ -2133,7 +2133,7 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
 /* Allocates a record (Pool_take_class20_actor; NULL if none), stores kind in rec[3] and, for kind 0, 1 or 3, fills the table at +0x88: byte +0x88 is
  * 0, 1 or 4, the row count at +0x8B is 3, 6 or 6, +0x93 is 1, 1 or 2 and the word at +0x98 is 0x2E808080 (kind 0) or 0x2E404040; +0x89 is
  * 0x3F and +0x8A is actor->f01. Each row has 8 entries whose first word is entry_val, plus 8 for each further row. Any other kind releases
- * the record (Pool_defer_class20_free) and returns NULL. Returns the record. */
+ * the record (func_80031824) and returns NULL. Returns the record. */
 u8 *Stg_row_table_alloc(StgRec *actor, s8 kind, s32 entry_val) {
     u8 *rec;
     u8 *table;
@@ -2172,7 +2172,7 @@ u8 *Stg_row_table_alloc(StgRec *actor, s8 kind, s32 entry_val) {
         *(u32 *)(rec + 0x98) = 0x2E404040; /* PS1-layout */
         break;
     default:
-        Pool_defer_class20_free(rec);
+        func_80031824(rec);
         return NULL;
     }
     table[1] = 0x3F; /* PS1-layout */
@@ -2862,11 +2862,11 @@ void Stg_anim_run(ObjHdr *hdr) {
 extern u32 D_8010E694[];
 extern u8 D_800AD168[]; /* main's image-word table */
 s32 Stg_anim_advance(StgAnim *a);
-void Pool_defer_classC0_free(u8 *);
+void func_800319F4(u8 *);
 
 /* entry = D_8010E694[script_id]; script = entry; entry_ticks = entry->dur; ticks_shown = 0;
  * cur_image = the address of D_800AD168 + (lo + (hi << 8)) * 2 of the script's first command.
- * When Stg_anim_advance() != 0, Pool_defer_classC0_free(rec). Then f08 = 1. */
+ * When Stg_anim_advance() != 0, func_800319F4(rec). Then f08 = 1. */
 void Stg_anim_start(StgRec *rec) {
     StgAnimCmd *c;
 
@@ -2877,20 +2877,20 @@ void Stg_anim_start(StgRec *rec) {
     c = PS1_P(StgAnimCmd, ((StgAnim *)rec)->script);
     ((StgAnim *)rec)->cur_image = PS1_A(D_800AD168) + (c->lo + ((u32)c->hi << 8)) * 2;
     if (Stg_anim_advance((StgAnim *)rec) != 0) {
-        Pool_defer_classC0_free((u8 *)rec);
+        func_800319F4((u8 *)rec);
     }
     ((StgAnim *)rec)->f08 = 1;
 }
 
 void Stg_anim_palette_step(StgRec *);
 /* State 1 of the animation record (after Stg_anim_start): ticks, Stg_anim_advance at the end of an entry, the palette step.
- * f0D++. When f0C < (s8)f0D and Stg_anim_advance() is nonzero, Pool_defer_classC0_free(rec). Always
+ * f0D++. When f0C < (s8)f0D and Stg_anim_advance() is nonzero, func_800319F4(rec). Always
  * Stg_anim_palette_step(rec) afterwards. */
 void Stg_anim_update(StgRec *rec) {
     rec->f0D++;
     if (rec->f0C < (s8)rec->f0D) {
         if (Stg_anim_advance((StgAnim *)rec)) {
-            Pool_defer_classC0_free((u8 *)rec);
+            func_800319F4((u8 *)rec);
         }
     }
     Stg_anim_palette_step(rec);
@@ -3053,10 +3053,10 @@ void Stg_award_a_update(StgRec *rec) {
 }
 
 void Pool_defer_classE0_free(u8 *);
-/* p = Pool_take_class80_object(). When p != 0: p->f00 = 5, p->f02 = 0x80, p->f03 = 0x41, p->f38 =
+/* p = func_80031618(). When p != 0: p->f00 = 5, p->f02 = 0x80, p->f03 = 0x41, p->f38 =
  * rec->f38 with y = rec->f38.y - 0x28, then Pool_defer_classE0_free(rec). */
 void Stg_award_a_end(StgRec *rec) {
-    StgRec *p = (StgRec *)Pool_take_class80_object();
+    StgRec *p = (StgRec *)func_80031618();
 
     if (p != 0) {
         p->f00 = 5;
@@ -3521,10 +3521,10 @@ void Stg_award_b_give(StgRec *rec) {
     }
 }
 
-/* p = Pool_take_class80_object(). When p != 0: p->f00 = 5, p->f02 = 0x80, p->f03 = 0x41, p->f38 =
+/* p = func_80031618(). When p != 0: p->f00 = 5, p->f02 = 0x80, p->f03 = 0x41, p->f38 =
  * rec->f38 with y = rec->f38.y - 0x28, then Pool_defer_classE0_free(rec). */
 void Stg_award_b_end(StgRec *rec) {
-    StgRec *p = (StgRec *)Pool_take_class80_object();
+    StgRec *p = (StgRec *)func_80031618();
 
     if (p != 0) {
         p->f00 = 5;
@@ -3555,12 +3555,12 @@ s32 Stg_award_b_ready(StgRec *rec) {
 extern u32 D_801124C0[];
 extern s8 Game_stage[];
 
-/* t = Pool_record_of_id(f0C). Calls D_801124C0[f03](rec) unless Game_stage[0] == STAGE_BOAT_SHOP and t's f0C
+/* t = func_80036294(f0C). Calls D_801124C0[f03](rec) unless Game_stage[0] == STAGE_BOAT_SHOP and t's f0C
  * == 0. */
 void Stg_slot_emitter_run_variant(ObjHdr *h) {
     u8 *other;
 
-    other = Pool_record_of_id(((StgRec *)h)->f0C);
+    other = func_80036294(((StgRec *)h)->f0C);
     if ((Game_stage[0] != STAGE_BOAT_SHOP) || (((StgRec *)other)->f0C != 0)) {
         PS1_FN(StgFn, D_801124C0[((StgRec *)h)->f03])((StgRec *)h);
     }
@@ -3605,14 +3605,14 @@ void Stg_draw_slot_pair_spiral(void *, s32, s8);
 extern s32 D_801124A8[];
 extern s32 D_801124B8[];
 
-/* obj = Pool_record_of_id(f0C). When f0D == 0 and mask 0x01 of the byte at obj is clear, or f0D ==
+/* obj = func_80036294(f0C). When f0D == 0 and mask 0x01 of the byte at obj is clear, or f0D ==
  * 1 and the halfword at obj + 0x44 is 0: f08++ and return. Otherwise f0F++ while (s8)f0F <
  * 0x40; the halfwords at +0x1C, +0x1E, +0x20 take obj's position (+0x14, +0x16, +0x18), then
  * +0x1C and +0x20 are offset by rsin / rcos((obj's halfword at +0x56 + 0x800) & 0xFFF) *
  * D_801124A8[f0D] >> 12 and +0x1E is reduced by D_801124B8[f0D]. For each of six 2-byte
  * entries at +0x28 it calls Stg_draw_slot_pair_spiral(rec, angle, step) and advances step (back to 0 at
  * 0x19) when mask 0x01 of the entry's flags is set, else sets that mask when i < (f0F >> 2). */
-/* FAKEMATCH(D7): the +0x28 slot-array address is formed before Pool_record_of_id and held across the Stg_draw_slot_pair_spiral calls (early address retained across calls, refused 2026-10-26) */
+/* FAKEMATCH(D7): the +0x28 slot-array address is formed before func_80036294 and held across the Stg_draw_slot_pair_spiral calls (early address retained across calls, refused 2026-10-26) */
 void Stg_slot_emitter_spiral_step(StgRec *rec) {
     u8 *obj;
     s32 k;
@@ -3623,7 +3623,7 @@ void Stg_slot_emitter_spiral_step(StgRec *rec) {
     StgPair *ent;
     StgPair *tab;
 
-    obj = Pool_record_of_id(rec->f0C);
+    obj = func_80036294(rec->f0C);
     tab = (StgPair *)((u8 *)rec + 0x28); /* PS1-layout: six 2-byte entries */
     if (rec->f0D == 0) {
         if (!(obj[0] & 1)) { /* PS1-layout */
@@ -3666,9 +3666,9 @@ void Stg_slot_emitter_spiral_step(StgRec *rec) {
     } while (i < 6U);
 }
 
-/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of Pool_defer_class80_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St0d_defer_record_48_free_B27C(StgRec *rec) {
-    Pool_defer_class80_free((u8 *)rec);
+    func_80031988((u8 *)rec);
 }
 
 /* Emit two packets for the effect; the untouched assembly stack halfword is unspecified. */
@@ -3739,7 +3739,7 @@ typedef struct {
 } Stg115570Slot;
 PS1_LAYOUT(Stg115570Slot, 2);
 void Stg_draw_slot_pair_spread(StgRec *, s32, s8);
-/* State 1 of the slot emitter (St0d_spread_emitter_handlers[1]), the st0b copy's code: owner = Pool_record_of_id(f0C); when
+/* State 1 of the slot emitter (St0d_spread_emitter_handlers[1]), the st0b copy's code: owner = func_80036294(f0C); when
  * mask 0x01 of the owner's first byte is clear (owner gone), f08++ and return.
  * Otherwise f0F++ while (s8)f0F < 0x40; the halfwords at +0x1C, +0x1E, +0x20 take the owner's pos.x,
  * pos.y, pos.z, then +0x1C and +0x20 gain rsin / rcos(rot.y & 0xFFF) * 0x1F4 >> 12 and +0x1E
@@ -3754,7 +3754,7 @@ void Stg_slot_emitter_spread_step(StgRec *rec) {
     s8 f0F;
 
     base = (Stg115570Slot *)((u8 *)rec + 0x28); /* PS1-layout: six 2-byte entries from +0x28 */
-    owner = (StgMove *)Pool_record_of_id(rec->f0C);
+    owner = (StgMove *)func_80036294(rec->f0C);
     if (!(*(u8 *)owner & 1)) {
         rec->f08++;
         return;
@@ -3847,7 +3847,7 @@ void St0d_dispatch_single_slot_emitter(StgRec *obj) {
 }
 
 void Stg_draw_slot_single(StgRec *, s32, s8);
-/* t = Pool_record_of_id(f0C). When the halfword at t + 0x44 is 0, f08++ and return. Otherwise
+/* t = func_80036294(f0C). When the halfword at t + 0x44 is 0, f08++ and return. Otherwise
  * f0F++ while (s8)f0F < 0x40; the halfwords at +0x1C, +0x1E, +0x20 take t's pos.x, pos.y,
  * pos.z, then +0x1C and +0x20 gain rsin / rcos(rot.y & 0xFFF) * 0x140 >> 12 and +0x1E loses
  * 0x10. For each of four 2-byte entries at +0x28, when mask 0x01 of its flags is set it calls
@@ -3861,7 +3861,7 @@ void Stg_slot_emitter_single_step(StgRec *rec) {
     s8 f0F;
 
     base = (Stg115570Slot *)((u8 *)rec + 0x28); /* PS1-layout: four 2-byte entries from +0x28 */
-    t = (StgMove *)Pool_record_of_id(rec->f0C);
+    t = (StgMove *)func_80036294(rec->f0C);
     if (*(s16 *)((u8 *)t + 0x44) == 0) { /* PS1-layout */
         rec->f08++;
         return;

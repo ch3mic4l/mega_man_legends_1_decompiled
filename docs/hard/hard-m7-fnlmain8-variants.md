@@ -1998,7 +1998,7 @@ Prerequisite: `sps-pre-rows-2d` ([prerequisite edits](#prerequisite-edits-for-pa
 -    types_a = Stage_pickup_spray_type_rows + row_a * 16; /* PS1-layout: the type rows of Stage_pickup_spray_type_rows are 16 bytes apart */
      for (drop_index = 0; drop_index < count; drop_index++, angle += step) {
 +        types_a = Stage_pickup_spray_type_rows[row_a];
-         rec = Pool_take_class80_object();
+         rec = func_80031618();
 @@ -61,5 +62,6 @@
      }
 -    count = count_b;
@@ -2013,7 +2013,7 @@ Prerequisite: `sps-pre-rows-2d` ([prerequisite edits](#prerequisite-edits-for-pa
 -    types_b = Stage_pickup_spray_type_rows + row_b * 16; /* PS1-layout */
      for (drop_index = 0; drop_index < count; drop_index++, angle += step) {
 +        types_b = Stage_pickup_spray_type_rows[row_b];
-         rec = Pool_take_class80_object();
+         rec = func_80031618();
 ```
 
 ### sps-2d-bt
@@ -2030,13 +2030,13 @@ Prerequisite: `sps-pre-rows-2d` ([prerequisite edits](#prerequisite-edits-for-pa
 -    types_a = Stage_pickup_spray_type_rows + row_a * 16; /* PS1-layout: the type rows of Stage_pickup_spray_type_rows are 16 bytes apart */
      for (drop_index = 0; drop_index < count; drop_index++, angle += step) {
 +        types_a = Stage_pickup_spray_type_rows[row_a];
-         rec = Pool_take_class80_object();
+         rec = func_80031618();
 @@ -67,4 +67,4 @@
      angle = (angle + 0x800) & 0xFFF;
 -    types_b = Stage_pickup_spray_type_rows + row_b * 16; /* PS1-layout */
      for (drop_index = 0; drop_index < count; drop_index++, angle += step) {
 +        types_b = Stage_pickup_spray_type_rows[row_b];
-         rec = Pool_take_class80_object();
+         rec = func_80031618();
 ```
 
 ### sps-2d-inloop
@@ -2149,7 +2149,7 @@ Linked figure: 23/625, 1032/1028 B.
 -    types_a = Stage_pickup_spray_type_rows + row_a * 16; /* PS1-layout: the type rows of Stage_pickup_spray_type_rows are 16 bytes apart */
      for (drop_index = 0; drop_index < count; drop_index++, angle += step) {
 +        types_a = Stage_pickup_spray_type_rows + row_a * 16;
-         rec = Pool_take_class80_object();
+         rec = func_80031618();
 @@ -61,5 +62,6 @@
      }
 -    count = count_b;
@@ -2164,7 +2164,7 @@ Linked figure: 23/625, 1032/1028 B.
 -    types_b = Stage_pickup_spray_type_rows + row_b * 16; /* PS1-layout */
      for (drop_index = 0; drop_index < count; drop_index++, angle += step) {
 +        types_b = Stage_pickup_spray_type_rows + row_b * 16;
-         rec = Pool_take_class80_object();
+         rec = func_80031618();
 ```
 
 ### sps-body-top
@@ -2179,13 +2179,13 @@ Linked figure: 31/955, 1028/1028 B.
 -    types_a = Stage_pickup_spray_type_rows + row_a * 16; /* PS1-layout: the type rows of Stage_pickup_spray_type_rows are 16 bytes apart */
      for (drop_index = 0; drop_index < count; drop_index++, angle += step) {
 +        types_a = Stage_pickup_spray_type_rows + row_a * 16;
-         rec = Pool_take_class80_object();
+         rec = func_80031618();
 @@ -67,4 +67,4 @@
      angle = (angle + 0x800) & 0xFFF;
 -    types_b = Stage_pickup_spray_type_rows + row_b * 16; /* PS1-layout */
      for (drop_index = 0; drop_index < count; drop_index++, angle += step) {
 +        types_b = Stage_pickup_spray_type_rows + row_b * 16;
-         rec = Pool_take_class80_object();
+         rec = func_80031618();
 ```
 
 ### sps-bt-amp
@@ -2200,13 +2200,13 @@ Linked figure: 31/955, 1028/1028 B.
 -    types_a = Stage_pickup_spray_type_rows + row_a * 16; /* PS1-layout: the type rows of Stage_pickup_spray_type_rows are 16 bytes apart */
      for (drop_index = 0; drop_index < count; drop_index++, angle += step) {
 +        types_a = &Stage_pickup_spray_type_rows[row_a * 16];
-         rec = Pool_take_class80_object();
+         rec = func_80031618();
 @@ -67,4 +67,4 @@
      angle = (angle + 0x800) & 0xFFF;
 -    types_b = Stage_pickup_spray_type_rows + row_b * 16; /* PS1-layout */
      for (drop_index = 0; drop_index < count; drop_index++, angle += step) {
 +        types_b = &Stage_pickup_spray_type_rows[row_b * 16];
-         rec = Pool_take_class80_object();
+         rec = func_80031618();
 ```
 
 ### sps-bt-amprev
@@ -2221,13 +2221,13 @@ Linked figure: 31/955, 1028/1028 B.
 -    types_a = Stage_pickup_spray_type_rows + row_a * 16; /* PS1-layout: the type rows of Stage_pickup_spray_type_rows are 16 bytes apart */
      for (drop_index = 0; drop_index < count; drop_index++, angle += step) {
 +        types_a = &(row_a * 16)[Stage_pickup_spray_type_rows];
-         rec = Pool_take_class80_object();
+         rec = func_80031618();
 @@ -67,4 +67,4 @@
      angle = (angle + 0x800) & 0xFFF;
 -    types_b = Stage_pickup_spray_type_rows + row_b * 16; /* PS1-layout */
      for (drop_index = 0; drop_index < count; drop_index++, angle += step) {
 +        types_b = &(row_b * 16)[Stage_pickup_spray_type_rows];
-         rec = Pool_take_class80_object();
+         rec = func_80031618();
 ```
 
 ### sps-bt-rev
@@ -2242,13 +2242,13 @@ Linked figure: 31/955, 1028/1028 B.
 -    types_a = Stage_pickup_spray_type_rows + row_a * 16; /* PS1-layout: the type rows of Stage_pickup_spray_type_rows are 16 bytes apart */
      for (drop_index = 0; drop_index < count; drop_index++, angle += step) {
 +        types_a = row_a * 16 + Stage_pickup_spray_type_rows;
-         rec = Pool_take_class80_object();
+         rec = func_80031618();
 @@ -67,4 +67,4 @@
      angle = (angle + 0x800) & 0xFFF;
 -    types_b = Stage_pickup_spray_type_rows + row_b * 16; /* PS1-layout */
      for (drop_index = 0; drop_index < count; drop_index++, angle += step) {
 +        types_b = row_b * 16 + Stage_pickup_spray_type_rows;
-         rec = Pool_take_class80_object();
+         rec = func_80031618();
 ```
 
 ### sps-bt-shl
@@ -2263,13 +2263,13 @@ Linked figure: 31/955, 1028/1028 B.
 -    types_a = Stage_pickup_spray_type_rows + row_a * 16; /* PS1-layout: the type rows of Stage_pickup_spray_type_rows are 16 bytes apart */
      for (drop_index = 0; drop_index < count; drop_index++, angle += step) {
 +        types_a = Stage_pickup_spray_type_rows + (row_a << 4);
-         rec = Pool_take_class80_object();
+         rec = func_80031618();
 @@ -67,4 +67,4 @@
      angle = (angle + 0x800) & 0xFFF;
 -    types_b = Stage_pickup_spray_type_rows + row_b * 16; /* PS1-layout */
      for (drop_index = 0; drop_index < count; drop_index++, angle += step) {
 +        types_b = Stage_pickup_spray_type_rows + (row_b << 4);
-         rec = Pool_take_class80_object();
+         rec = func_80031618();
 ```
 
 ### sps-for-init+sep
@@ -2293,7 +2293,7 @@ Linked figure: 31/1020, 1028/1028 B.
 -    types_a = Stage_pickup_spray_type_rows + row_a * 16; /* PS1-layout: the type rows of Stage_pickup_spray_type_rows are 16 bytes apart */
 -    for (drop_index = 0; drop_index < count; drop_index++, angle += step) {
 +    for (drop_index = 0, types_a = Stage_pickup_spray_type_rows + row_a * 16; drop_index < count; drop_index++, angle += step) {
-         rec = Pool_take_class80_object();
+         rec = func_80031618();
 @@ -61,5 +61,6 @@
      }
 -    count = count_b;
@@ -2308,7 +2308,7 @@ Linked figure: 31/1020, 1028/1028 B.
 -    types_b = Stage_pickup_spray_type_rows + row_b * 16; /* PS1-layout */
 -    for (drop_index = 0; drop_index < count; drop_index++, angle += step) {
 +    for (drop_index = 0, types_b = Stage_pickup_spray_type_rows + row_b * 16; drop_index < count; drop_index++, angle += step) {
-         rec = Pool_take_class80_object();
+         rec = func_80031618();
 ```
 
 ### sps-for-init
@@ -2323,13 +2323,13 @@ Linked figure: 32/1320, 1024/1028 B.
 -    types_a = Stage_pickup_spray_type_rows + row_a * 16; /* PS1-layout: the type rows of Stage_pickup_spray_type_rows are 16 bytes apart */
 -    for (drop_index = 0; drop_index < count; drop_index++, angle += step) {
 +    for (drop_index = 0, types_a = Stage_pickup_spray_type_rows + row_a * 16; drop_index < count; drop_index++, angle += step) {
-         rec = Pool_take_class80_object();
+         rec = func_80031618();
 @@ -67,4 +66,3 @@
      angle = (angle + 0x800) & 0xFFF;
 -    types_b = Stage_pickup_spray_type_rows + row_b * 16; /* PS1-layout */
 -    for (drop_index = 0; drop_index < count; drop_index++, angle += step) {
 +    for (drop_index = 0, types_b = Stage_pickup_spray_type_rows + row_b * 16; drop_index < count; drop_index++, angle += step) {
-         rec = Pool_take_class80_object();
+         rec = func_80031618();
 ```
 
 ### sps-il-clampvar-a
@@ -5763,7 +5763,7 @@ Linked figure: 24/146, 764/764 B.
      angle = rand() & 0xFFF;
 -    for (i = 0; i < count; i++, angle += step) {
 +    for (i = 0; i < (u32)count; i++, angle += step) {
-         rec = Pool_take_class80_object();
+         rec = func_80031618();
 ```
 
 ### sfs-s32-row

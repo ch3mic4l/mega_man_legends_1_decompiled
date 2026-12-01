@@ -8,7 +8,7 @@ void StgFx_idle_growing_fade_source(StgRec *);
 void StgFx_child_step_growing_fade(StgRec *);
 void StgFx_step_growing_fade(StgFx *);
 void StgFx_step_radial_fall(StgRec *);
-void Pool_defer_class20_free(u8 *arg0);
+void func_80031824(u8 *arg0);
 extern s32 D_800989FC;
 void Stg_clear_entry_word(void);
 extern s8 D_800C1B62[];

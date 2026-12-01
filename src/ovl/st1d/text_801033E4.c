@@ -93,7 +93,7 @@ void Stg_obj_links_step_head_track(StgRec *rec) {
         u32 t = s->f38 - 1;
         s->f38 = t;
         if ((s16)t < 0) {
-            StgFx *fx = (StgFx *)Pool_take_class80_object();
+            StgFx *fx = (StgFx *)func_80031618();
             s->f50 = PS1_A(fx);
             if (fx != NULL) {
                 PS1_P(StgFx, s->f50)->kind = 5; /* f50 read four times: one cached local gives 18 differing lines, 716 -> 704 B (formlint) */
@@ -101,9 +101,9 @@ void Stg_obj_links_step_head_track(StgRec *rec) {
                 PS1_P(StgFx, s->f50)->f3 = 0x41;
                 PS1_P(StgFx, s->f50)->f38 = ((StgMove *)rec)->pos;
             }
-            Pool_defer_class20_free((u8 *)rec);
-            Pool_defer_class80_free(PS1_P(u8, s->f44));
-            Pool_defer_class80_free(PS1_P(u8, s->f48));
+            func_80031824((u8 *)rec);
+            func_80031988(PS1_P(u8, s->f44));
+            func_80031988(PS1_P(u8, s->f48));
             PS1_P(StgRec, s->f40)->f0F |= 2;
             Stage_pickup_drop_row(rec, rec->f180, 0);
             func_8001A050(0xA1, (StgPos *)rec->f180);
@@ -144,7 +144,7 @@ void Stg_obj_links_step_spin(StgRec *rec) {
         s32 left = *(u16 *)&grp->f36 - 1; /* the asm loads the countdown unsigned (lhu), the field is s16 */
         *(u16 *)&grp->f36 = left;
         if ((s16)left < 0) {
-            StgFx *burst = (StgFx *)Pool_take_class80_object();
+            StgFx *burst = (StgFx *)func_80031618();
             grp->f50 = PS1_A(burst); /* f50 is reloaded for each store below, as in the asm */
             if (burst != NULL) {
                 PS1_P(StgFx, grp->f50)->kind = 5;
@@ -152,9 +152,9 @@ void Stg_obj_links_step_spin(StgRec *rec) {
                 PS1_P(StgFx, grp->f50)->f3 = 0x41;
                 PS1_P(StgFx, grp->f50)->f38 = ((StgMove *)rec)->pos;
             }
-            Pool_defer_class20_free((u8 *)rec);
-            Pool_defer_class80_free(PS1_P(u8, grp->f44));
-            Pool_defer_class80_free(PS1_P(u8, grp->f48));
+            func_80031824((u8 *)rec);
+            func_80031988(PS1_P(u8, grp->f44));
+            func_80031988(PS1_P(u8, grp->f48));
             PS1_P(StgRec, grp->f40)->f0F |= 2;
             Stage_pickup_drop_row(rec, rec->f180, 1);
             func_8001A050(0xA1, (StgPos *)rec->f180);
@@ -162,12 +162,12 @@ void Stg_obj_links_step_spin(StgRec *rec) {
     }
 }
 
-/* Entry 2 of the mode table of the linked-object actor (init Stg_obj_init_links): frees the record (Pool_defer_class20_free) and its two linked records at +0x36C
- * and +0x370 (Pool_defer_class80_free). Also in st09. */
+/* Entry 2 of the mode table of the linked-object actor (init Stg_obj_init_links): frees the record (func_80031824) and its two linked records at +0x36C
+ * and +0x370 (func_80031988). Also in st09. */
 void Stg_obj_links_release(StgRec *rec) {
-    Pool_defer_class20_free((u8 *)rec);
-    Pool_defer_class80_free(PS1_P(u8, *(u32 *)((u8 *)rec + 0x36C) /* PS1-layout */));
-    Pool_defer_class80_free(PS1_P(u8, rec->f370));
+    func_80031824((u8 *)rec);
+    func_80031988(PS1_P(u8, *(u32 *)((u8 *)rec + 0x36C) /* PS1-layout */));
+    func_80031988(PS1_P(u8, rec->f370));
 }
 
 /* Entry 0 of the f09 table of the linked-object actor (init Stg_obj_init_links): animation 0 for 0x1E frames, then the done flag (group mask 1).
@@ -216,7 +216,7 @@ s32 Stg_branch_pick_weighted(StgRec *arg0);
 /* Walk state: turns toward the target player (group +0x58) and walks 0x100 a frame on the ground (func_80048E6C,
  * footstep sound 0xB6), leaving it for f09 0xA on a height step over 0x20, 0xB on a wall hit, 0xC when close (f80) or
  * on a weighted pick when the player is in view (variant f03 0), 4 at the end of the walk time; variant 1 fires a shot
- * record (Pool_take_class60_actor) when the player is in its aim window. Also in st09. */
+ * record (func_80031518) when the player is in its aim window. Also in st09. */
 void Stg_walk_chase_player(StgRec *rec) {
     Stg1dGrp328E *g = (Stg1dGrp328E *)((u8 *)rec + 0x328); /* PS1-layout */
 
@@ -293,7 +293,7 @@ void Stg_walk_chase_player(StgRec *rec) {
         }
         if ((rec->f03 == 1) && (g->f34 == 0)) {
             if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), (rec->f56 + g->f3C) & 0xFFF, 0x18, (VECTOR *)&PS1_P(PL_WORK, g->f58)->fix /* PS1-layout: the saved address is the player's record */, PS1_P(PL_WORK, g->f58)->rot.y, 0x300) != 0) {
-                g->f54 = PS1_A(Pool_take_class60_actor());
+                g->f54 = PS1_A(func_80031518());
                 if (g->f54 != 0) {
                     /* PS1-layout: the made record's bytes 0, 2 and 3 are stored through its address (PS1_P) */
                     *PS1_P(u8, g->f54) = 1;
@@ -931,7 +931,7 @@ snap_back:
 
                 if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), (rec->f56 + g->f3C) & 0xFFF, 0x18, (VECTOR *)&pl->fix /* PS1-layout: the saved address is the player's record */, pl->rot.y, 0x300) != 0) {
                     g->flags &= 0xFDFF;
-                    g->f54 = PS1_A(Pool_take_class60_actor());
+                    g->f54 = PS1_A(func_80031518());
                     if (g->f54 != 0) {
                         /* PS1-layout: the made record's bytes 0, 2 and 3 are stored through its address (PS1_P) */
                         *PS1_P(u8, g->f54) = 1;
@@ -1240,7 +1240,7 @@ void Stg_actor_setup(StgRec *rec) {
  * contact (never with f03 mask 0x20); group flag 2 runs Stg_actor_take_hit; then the mode st1d Subcity_wandering_actor_modes[f09]. When the mode sets group
  * flag 1 ("done"): mode 1 returns to f0E; mode 6 goes to 5 (Stg_bounce_update) when f6E < 0x33; else mode 9 with flag 0x10, or
  * Stg_turn_pick_weighted. Counts +0x35C, +0x35E and +0x332 down to 0; with group flag 0x40 counts +0x360 and, below 0, starts an
- * effect (Pool_take_class80_object, kind 5, at pos), calls Pool_defer_class20_free and Stage_pickup_drop_row (with +0x32E) and plays sound 0xA1 (the death
+ * effect (func_80031618, kind 5, at pos), calls func_80031824 and Stage_pickup_drop_row (with +0x32E) and plays sound 0xA1 (the death
  * path: Stg_actor_take_hit sets flag 0x40 when f6E <= 0). */
 void Stg_actor_mode_update(StgRec *rec) {
     Stg1dGrp328D *grp = (Stg1dGrp328D *)((u8 *)rec + 0x328); /* PS1-layout */
@@ -1294,7 +1294,7 @@ void Stg_actor_mode_update(StgRec *rec) {
         u32 t = grp->f38 - 1;
         grp->f38 = t;
         if ((s16)t < 0) {
-            fx = (StgFx *)Pool_take_class80_object();
+            fx = (StgFx *)func_80031618();
             grp->f40 = PS1_A(fx);
             if (fx != NULL) {
                 PS1_P(StgFx, grp->f40)->kind = 5; /* NEEDED: `grp->f40` is read again at each of its 4 uses, as the original does: a local for it changes 17 differing lines, size 612 -> 600 B */
@@ -1302,17 +1302,17 @@ void Stg_actor_mode_update(StgRec *rec) {
                 PS1_P(StgFx, grp->f40)->f3 = 0x41;
                 PS1_P(StgFx, grp->f40)->f38 = ((StgMove *)rec)->pos;
             }
-            Pool_defer_class20_free((u8 *)rec);
+            func_80031824((u8 *)rec);
             Stage_pickup_drop_row(rec, rec->f180, grp->f06);
             func_8001A050(0xA1, (StgPos *)rec->f180);
         }
     }
 }
 
-/* Calls Pool_defer_class20_free(rec). */
+/* Calls func_80031824(rec). */
 void St1d_defer_record_3C0_free_5B78(StgRec *h) {
     u8 *rec = (u8 *)h;
-    Pool_defer_class20_free(rec);
+    func_80031824(rec);
 }
 
 /* Switch on state. 0: state = 1 (2 when f03 has mask 0x80), fAC = 0, f32C = 0x1E, f330 = 0, clears mask 0x80 of f03, then falls into 1. 1: decrements f04 of the group at +0x328 and sets mask 1 in its f00 when it goes negative. 2: sets mask 0x20 in f328. Then sets f09 = 3 and clears the state/f0B halfword when: f03 has mask 0x20 and Sce_flag_test(f362) is nonzero; or f03 lacks mask 0x20 and either f80 (unsigned) is <= 0x31FFFF or the masked address bits of f33C are nonzero. */

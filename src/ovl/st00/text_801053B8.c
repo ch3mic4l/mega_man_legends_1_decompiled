@@ -58,7 +58,7 @@ extern u32 D_8011CF28[], D_8011CF2C; /* the animation script addresses */
 extern u8 D_8011CA94[], D_8011CA95[]; /* byte pairs: the u/v base of the six rounds of St00_step_model_texture_frames */
 u8 *Model_table_entry(u32, u32);
 extern u32 D_8011D10C[]; /* the second animation script table (Stg_anim_start) */
-void Pool_defer_classC0_free(u8 *arg0);
+void func_800319F4(u8 *arg0);
 s32 Stg_anim_advance(StgAnim *);
 void Stg_anim_palette_step(StgAnim *);
 extern u16 D_8011D178[], D_8011D17A[], D_8011D17C[]; /* a table of {u16 palette slot, u16 colour count, u16 fade flag}, 6 bytes per script */
@@ -92,11 +92,11 @@ void St00_dispatch_particle(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 void func_800322A8(u8 *, s32, s32);
-void Pool_defer_class80_free(u8 *arg0);
+void func_80031988(u8 *arg0);
 void Pool_defer_classE0_free(u8 *arg0);
-void Pool_defer_class60_free(u8 *arg0);
+void func_800318D8(u8 *arg0);
 void Pool_defer_class40_free(u8 *arg0);
-void Pool_defer_class20_free(u8 *arg0);
+void func_80031824(u8 *arg0);
 extern s8 D_800C1B61[], D_800C356D[], Game_stage[];
 extern u32 D_8009888C;
 extern u32 D_8011A6F0[], D_8011AB3C[], D_8011AC40[], D_8011AC54[], D_8011ADE4[], D_8011AD1C[], D_8011A0FC[];
@@ -221,8 +221,8 @@ void Stg_actor_approach_pick_attack(StgRec *rec);
  * +0x4 down (at or below 0: +0x36 = 0x2D and flag 1), turns +0x56 by func_80031BEC's angle (limit 0x20, kept in +0x44), moves the record, takes func_8004B414's result into
  * +0x48 and the height +0x16 from func_80048E6C; a height more than 0x20 from +0x2E restores the motion block from its second copy. */
 void Stg_actor_walk_at_player_timed(StgRec *rec);
-u8 *Pool_take_class60_actor(void);
-/* Starts the effect of an actor slot (PS1-layout): an actor of Pool_take_class60_actor (its PS1 address goes to +0x374; none: nothing more) is marked live (byte +0 = 1) and, by the group
+u8 *func_80031518(void);
+/* Starts the effect of an actor slot (PS1-layout): an actor of func_80031518 (its PS1 address goes to +0x374; none: nothing more) is marked live (byte +0 = 1) and, by the group
  * halfword +6 (+0x32E): 0: byte +2 = 6, +3 = 0, the height word +0x20 = the record's less 0x3C0000, +0x9C = 0x20, +0xA0 = 0x10 and sound 0xB2; else byte +2 = 9, +3 = 3 and the height
  * less 0x500000. The effect gets the record's words +0x1C and +0x24 and the yaw +0x56 (at +0x64), func_80030150 on its +0x1C / +0x14 and Position_add_rotated_offset (yaw, 0x6E0). */
 void Stg_actor_spawn_shot(StgRec *rec);
@@ -817,9 +817,9 @@ void St00_step_actor_contact_dispatch(StgRec *rec) {
     }
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St00_defer_record_3C0_free_66B8(StgRec *rec) {
-    Pool_defer_class20_free((u8 *)rec);
+    func_80031824((u8 *)rec);
 }
 
 /* State 0: sets state = 1, fAC = 0 and f350 = 0, then continues as state 1: sets mask 0x01 of sub.flags when the word at +0x80 is <= 0x4E200. */

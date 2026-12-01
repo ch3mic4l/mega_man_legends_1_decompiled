@@ -4,7 +4,7 @@
  *   if the word +0x10 of the object is 0: the byte at the address in the word +0x28 &= 0xFD (three times, each time reloading the word); Stg_particle_emitter_spawn_warmed(pos {0x12C, -0x1F4, 0x1900}, 0x30, 1, 0x1E, -3, 1);
  *   Stg_particle_emitter_spawn_warmed(pos {-0x12C, -0x190, 0x1900}, 0x30, 1, 0x1E, -2, 1); St02_request_stage_2_entry(3).
  *   if the word +0x10 is 0x3B: func_8002EE90(0x40, 0x80).
- * Stg_particle_emitter_spawn_warmed and St02_request_stage_2_entry are overlay-local, so the model runs the production ones in place (Stg_particle_emitter_spawn_warmed takes a pool record from Pool_take_class80_object and runs the handlers of the
+ * Stg_particle_emitter_spawn_warmed and St02_request_stage_2_entry are overlay-local, so the model runs the production ones in place (Stg_particle_emitter_spawn_warmed takes a pool record from func_80031618 and runs the handlers of the
  * spawned record, which draw rand values: rand is a recording double here, answering from a sequence restarted before each run, and the pool's in-use words are set per case: free, partly
  * used, full). func_8002EE90 and the other main callees go through the generic hook, which logs the call; the logs, ps1ram and the scratchpad are compared after each call. Flawed
  * models run on the same cases and must each be rejected at least once. */

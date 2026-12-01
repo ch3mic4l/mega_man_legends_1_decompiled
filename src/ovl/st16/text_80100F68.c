@@ -16,7 +16,7 @@ void StgFx_idle_growing_fade_source(StgRec *);
 void StgFx_child_step_growing_fade(StgRec *);
 void StgFx_step_growing_fade(StgFx *);
 void StgFx_step_radial_fall(StgRec *);
-void Pool_defer_class20_free(u8 *arg0);
+void func_80031824(u8 *arg0);
 extern s32 D_800989FC;
 void Stg_clear_entry_word(void);
 extern s8 D_800C1B62[];
@@ -357,9 +357,9 @@ void Stg_select_flight_model_A_clip(u8 *record) {
     }
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St16_defer_record_3C0_free_1770(u8 *rec) {
-    Pool_defer_class20_free(rec);
+    func_80031824(rec);
 }
 
 typedef void U8Fn(u8 *);
@@ -728,9 +728,9 @@ void Stg_select_flight_model_B_clip(u8 *record) {
     }
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St16_defer_record_3C0_free_223C(u8 *rec) {
-    Pool_defer_class20_free(rec);
+    func_80031824(rec);
 }
 
 extern u32 St16_animated_actor_b_states[];
@@ -746,7 +746,7 @@ void Stg_animated_actor_frame_update_b(ObjHdr *h) {
     Actor_pose_build_yxz((u8 *)r);
 }
 
-void Pool_defer_class80_free(u8 *arg0);
+void func_80031988(u8 *arg0);
 /* The same function as st02's StgFx_step_radial_fall (identical asm: tools/families.py). */
 /* Integrates radial speed with acceleration -0x147A, frees a
  * negative-radius effect, or rotates its radial position about the parent. Other overlay copies defer
@@ -769,7 +769,7 @@ void StgFx_step_radial_fall(StgRec *rec) {
     angular_step = motion->fix2.x >> 16;
     motion->pos2.x = (motion->pos2.x + angular_step) & 0xFFF;
     if (motion->pos2.y < 0) {
-        Pool_defer_class80_free((u8 *)rec);
+        func_80031988((u8 *)rec);
         return;
     }
     in.vx = (rcos(motion->pos2.x) * motion->pos2.y) >> 12;
@@ -835,7 +835,7 @@ void StgFx_step_particle_emitter(StgFx *);
  * about Y by src f56 (RotMatrixY, ApplyMatrixSV) and stores src f1C, f20, f24 (each >> 16) plus
  * the result into f1C, f1E, f20. While f34 (signed) <= 0x8FFFFF: f34 += 0x170A3, the word at +0x38
  * += 0x8000, the word at +0x3C -= 0x147A. Then f26 = (f26 + 1) & 3, f24 = f34 >> 16, f22/f23 =
- * D_80103C70/D_80103C71[f26 * 4], f0E += 1. When f0E (as s8) == 4: asks Pool_take_class80_object for a record
+ * D_80103C70/D_80103C71[f26 * 4], f0E += 1. When f0E (as s8) == 4: asks func_80031618 for a record
  * and, if non-NULL, fills it (kind 1, f2 6, f3 0, f0C 6, f0D 1, f14 0x3C48002E, f24 0x12, f22
  * 0x80, f23 0xA0, f18 0x2E202020, f28 = this record, +0x2C = rand() & 0xFFF, +0x2E = (rand() &
  * 0x1F) + 0x64, +0x30 = src f56, words +0x34/+0x38 = this record's +0x38/+0x3C); f0E = 0
@@ -880,7 +880,7 @@ void StgFx_step_particle_emitter(StgFx *self) {
     self->f23 = D_80103C71[self->f26 * 4];
     self->f0E++;
     if ((s8)self->f0E == 4) {
-        StgFx *fx = (StgFx *)Pool_take_class80_object();
+        StgFx *fx = (StgFx *)func_80031618();
         if (fx != NULL) {
             fx->kind = 1;
             fx->f2 = 6;
@@ -992,14 +992,14 @@ void Stg_fx_parent_sprite_update(StgRec *r) {
 }
 
 extern s32 D_80103C90[];
-/* Step of an effect record that fades out (the same code as st00's StgFx_step_growing_fade; the table here is D_80103C90): counts f0F up; at 8 frees the record (Pool_defer_class80_free),
+/* Step of an effect record that fades out (the same code as st00's StgFx_step_growing_fade; the table here is D_80103C90): counts f0F up; at 8 frees the record (func_80031988),
  * otherwise loads f18 from the table indexed by f0F and adds 0x10 to f24, clamped to 0x120. Called by StgFx_child_step_growing_fade. Argument: the effect record. No return value. */
 /* Steps the eight-tick tint table, grows f24 to at most 0x120 and
  * frees the effect at tick eight. */
 void StgFx_step_growing_fade(StgFx *fx) {
     fx->f0F++;
     if (fx->f0F == 8) {
-        Pool_defer_class80_free((u8 *)fx);
+        func_80031988((u8 *)fx);
         return;
     }
     fx->f18 = D_80103C90[fx->f0F];
@@ -1029,7 +1029,7 @@ void Stg_advance_record_state(u8 *p) {
 }
 
 /* Rotates the vector pos2 about Y by the halfword rot.y of the record at f28 (RotMatrixY,
- * ApplyMatrixSV), then asks Pool_take_class80_object for two records and, for each one that is non-NULL,
+ * ApplyMatrixSV), then asks func_80031618 for two records and, for each one that is non-NULL,
  * fills it: kind 1, f2 6, f3 2, f0C 6, f0D 1, f0E 0 (first) or 1 (second), f0F 0, f14 = 0x3CC80027
  * when Game_stage == STAGE_FLUTTER_FLIGHT (else 0x3C880026), f24 0x90 or 0x24, f22 0xA0, f23 0x20, f1C/f1E/f20 =
  * rotated vector plus the parent's fix x/y/z >> 16, f18 0x2E808080. */
@@ -1058,7 +1058,7 @@ void StgFx_spawn_sprite_pair(StgRec *r) {
     mtx[7] = 0;
     RotMatrixY((s16)ang, (MATRIX *)mtx);
     ApplyMatrixSV((MATRIX *)mtx, &in, &out);
-    fx = (StgFx *)Pool_take_class80_object();
+    fx = (StgFx *)func_80031618();
     if (fx != NULL) {
         fx->kind = 1;
         fx->f2 = 6;
@@ -1080,7 +1080,7 @@ void StgFx_spawn_sprite_pair(StgRec *r) {
         fx->f20 = out.vz + (s16)(parent->fix.z >> 0x10);
         fx->f18 = 0x2E808080;
     }
-    fx = (StgFx *)Pool_take_class80_object();
+    fx = (StgFx *)func_80031618();
     if (fx != NULL) {
         fx->kind = 1;
         fx->f2 = 6;
@@ -1133,17 +1133,17 @@ void StgFx_idle_source_or_child_update(StgRec *r) {
 
 extern u32 St16_fx6_handlers[];
 
-/* When f08 == 2: Pool_defer_class80_free(rec) and return. Otherwise calls the function at St16_fx6_handlers[f03]
+/* When f08 == 2: func_80031988(rec) and return. Otherwise calls the function at St16_fx6_handlers[f03]
  * with rec. */
 void Stg_fx6_dispatch(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 2) {
-        Pool_defer_class80_free((u8 *)h);
+        func_80031988((u8 *)h);
         return;
     }
     PS1_FN(StgFn, St16_fx6_handlers[((StgRec *)h)->f03])((StgRec *)h);
 }
 
-/* Asks Pool_take_class80_object for a record; when non-NULL sets kind 1, f2 6, f3 = variant, f0D 0, f28 = parent_addr,
+/* Asks func_80031618 for a record; when non-NULL sets kind 1, f2 6, f3 = variant, f0D 0, f28 = parent_addr,
  * the halfwords at +0x2C/+0x2E/+0x30 = offset_x/offset_y/offset_z and returns it; returns NULL otherwise. */
 /* StgFx_spawn_attached: allocates a type-6 effect and stores its parent address, local offset
  * and variant, returning NULL when full. Family 140: st00, st02 and st16.
@@ -1152,7 +1152,7 @@ void Stg_fx6_dispatch(ObjHdr *h) {
 StgFx *StgFx_spawn_attached(s32 parent_addr, s16 offset_x, s16 offset_y, s16 offset_z, u8 variant) {
     StgFx *fx;
 
-    fx = (StgFx *)Pool_take_class80_object();
+    fx = (StgFx *)func_80031618();
     if (fx != NULL) {
         fx->kind = 1;
         fx->f2 = 6;
@@ -1177,13 +1177,13 @@ void Stg_anim_run(ObjHdr *hdr) {
 }
 
 s32 Stg_anim_advance(StgAnim *a);
-void Pool_defer_classC0_free(u8 *);
+void func_800319F4(u8 *);
 extern u32 St16_anim_scripts[];
 extern u8 D_800AD168[]; /* main's image-word table */
 
 /* Starts the animation script of the object (the script table St16_anim_scripts, indexed by the script number script_id): the script address goes to both the first entry (script) and the current entry (entry),
  * the tick counter starts at 0 for the entry's duration, the current frame's image words are addressed from the entry's frame index (the first step of Stg_anim_advance, which then runs once; a non-zero result
- * hands the object to Pool_defer_classC0_free), and the state f08 becomes 1. (It takes the StgRec * of the dispatch type StgFn and works on its StgAnim view.) */
+ * hands the object to func_800319F4), and the state f08 becomes 1. (It takes the StgRec * of the dispatch type StgFn and works on its StgAnim view.) */
 void Stg_anim_start(StgRec *obj) {
     /* The statement order is needed for the match: store the duration entry_ticks, read the script's first entry, then clear ticks_shown; clearing ticks_shown before the duration store gives 4 differing lines and 160 B instead of 156. */
     StgAnimCmd *cur, *first; /* the entry (for its duration) and the script's first entry (for its frame index): the same record read twice */
@@ -1194,14 +1194,14 @@ void Stg_anim_start(StgRec *obj) {
     ((StgAnim *)obj)->ticks_shown = 0;
     ((StgAnim *)obj)->cur_image = PS1_A(D_800AD168) + (first->lo + ((u32)first->hi << 8)) * 2;
     if (Stg_anim_advance((StgAnim *)obj)) {
-        Pool_defer_classC0_free((u8 *)obj);
+        func_800319F4((u8 *)obj);
     }
     ((StgAnim *)obj)->f08 = 1;
 }
 
 void Stg_anim_palette_step(StgRec *);
 /* f0D += 1. When f0C < (s8)f0D: Stg_anim_advance(rec) and, if that returns non-zero,
- * Pool_defer_classC0_free(rec). Then always Stg_anim_palette_step(rec). */
+ * func_800319F4(rec). Then always Stg_anim_palette_step(rec). */
 /* State 1 of the animation record (after Stg_anim_start): ticks, Stg_anim_advance at the end of an entry, the palette step.
  * Proposed Stg_anim_step: counts the displayed ticks, advances or ends the animation entry and runs
  * palette interpolation. Other overlay copies defer the family rename.
@@ -1210,7 +1210,7 @@ void Stg_anim_update(StgRec *r) {
     r->f0D++;
     if (r->f0C < (s8)r->f0D) {
         if (Stg_anim_advance((StgAnim *)r)) {
-            Pool_defer_classC0_free((u8 *)r);
+            func_800319F4((u8 *)r);
         }
     }
     Stg_anim_palette_step(r);

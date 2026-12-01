@@ -6237,11 +6237,11 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 @@ change 6 near line 374 @@
 -            actor = PS1_P(ObjHdr, D_800C4C6C[0]);
 -            if (actor->flag != 0) {
--                Pool_defer_class20_free((u8 *)actor);
+-                func_80031824((u8 *)actor);
 +            val = D_800C4C6C[0];
 +            actor = PS1_P(ObjHdr, val);
 +            if (PS1_P(ObjHdr, val)->flag != 0) {
-+                Pool_defer_class20_free(PS1_P(u8, val));
++                func_80031824(PS1_P(u8, val));
 @@ change 7 near line 302 @@
 -    u32 val;
 @@ change 8 near line 366 @@
@@ -8454,30 +8454,30 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 -                            switch (Pool_class_of_id(code[0])) {
 +                            switch (Pool_class_of_id(slot->id)) {
 @@ change 10 near line 466 @@
--                                object = (ObjHdr *)Pool_record_of_id(code[0]);
+-                                object = (ObjHdr *)func_80036294(code[0]);
 -                                if (STG_EDGE(D_800987E8, D_801224E0, code[0]) != 0) {
-+                                object = (ObjHdr *)Pool_record_of_id(slot->id);
++                                object = (ObjHdr *)func_80036294(slot->id);
 +                                if (STG_EDGE(D_800987E8, D_801224E0, slot->id) != 0) {
 @@ change 11 near line 472 @@
 -                                code += 2;
 @@ change 12 near line 475 @@
--                                object = (ObjHdr *)Pool_record_of_id(code[0]);
+-                                object = (ObjHdr *)func_80036294(code[0]);
 -                                if (STG_EDGE(D_80098B20, D_801224DC, code[0]) != 0) {
-+                                object = (ObjHdr *)Pool_record_of_id(slot->id);
++                                object = (ObjHdr *)func_80036294(slot->id);
 +                                if (STG_EDGE(D_80098B20, D_801224DC, slot->id) != 0) {
 @@ change 13 near line 481 @@
 -                                code += 2;
 @@ change 14 near line 484 @@
--                                object = (ObjHdr *)Pool_record_of_id(code[0]);
+-                                object = (ObjHdr *)func_80036294(code[0]);
 -                                if (STG_EDGE(D_800987CC, D_801224E4, code[0]) != 0) {
-+                                object = (ObjHdr *)Pool_record_of_id(slot->id);
++                                object = (ObjHdr *)func_80036294(slot->id);
 +                                if (STG_EDGE(D_800987CC, D_801224E4, slot->id) != 0) {
 @@ change 15 near line 490 @@
 -                                code += 2;
 @@ change 16 near line 493 @@
--                                object = (ObjHdr *)Pool_record_of_id(code[0]);
+-                                object = (ObjHdr *)func_80036294(code[0]);
 -                                if (STG_EDGE(D_800989CC, D_801224E8, code[0]) != 0) {
-+                                object = (ObjHdr *)Pool_record_of_id(slot->id);
++                                object = (ObjHdr *)func_80036294(slot->id);
 +                                if (STG_EDGE(D_800989CC, D_801224E8, slot->id) != 0) {
 @@ change 17 near line 496 @@
 -                                    code += 2;

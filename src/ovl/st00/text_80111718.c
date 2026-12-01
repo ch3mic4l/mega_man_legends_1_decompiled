@@ -60,7 +60,7 @@ extern u32 D_8011CF28[], D_8011CF2C; /* the animation script addresses */
 extern u8 D_8011CA94[], D_8011CA95[]; /* byte pairs: the u/v base of the six rounds of St00_step_model_texture_frames */
 u8 *Model_table_entry(u32, u32);
 extern u32 D_8011D10C[]; /* the second animation script table (Stg_anim_start) */
-void Pool_defer_classC0_free(u8 *arg0);
+void func_800319F4(u8 *arg0);
 s32 Stg_anim_advance(StgAnim *);
 void Stg_anim_palette_step(StgAnim *);
 extern u16 D_8011D178[], D_8011D17A[], D_8011D17C[]; /* a table of {u16 palette slot, u16 colour count, u16 fade flag}, 6 bytes per script */
@@ -92,11 +92,11 @@ void St00_dispatch_particle(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 void func_800322A8(u8 *, s32, s32);
-void Pool_defer_class80_free(u8 *arg0);
+void func_80031988(u8 *arg0);
 void Pool_defer_classE0_free(u8 *arg0);
-void Pool_defer_class60_free(u8 *arg0);
+void func_800318D8(u8 *arg0);
 void Pool_defer_class40_free(u8 *arg0);
-void Pool_defer_class20_free(u8 *arg0);
+void func_80031824(u8 *arg0);
 extern s8 D_800C1B61[], D_800C356D[], Game_stage[];
 extern u32 D_8009888C;
 extern u32 D_8011A6F0[], D_8011AB3C[], D_8011AC40[], D_8011AC54[], D_8011ADE4[], D_8011AD1C[], D_8011A0FC[];
@@ -220,8 +220,8 @@ void Stg_actor_approach_pick_attack(StgRec *rec);
  * +0x4 down (at or below 0: +0x36 = 0x2D and flag 1), turns +0x56 by func_80031BEC's angle (limit 0x20, kept in +0x44), moves the record, takes func_8004B414's result into
  * +0x48 and the height +0x16 from func_80048E6C; a height more than 0x20 from +0x2E restores the motion block from its second copy. */
 void Stg_actor_walk_at_player_timed(StgRec *rec);
-u8 *Pool_take_class60_actor(void);
-/* Starts the effect of an actor slot (PS1-layout): an actor of Pool_take_class60_actor (its PS1 address goes to +0x374; none: nothing more) is marked live (byte +0 = 1) and, by the group
+u8 *func_80031518(void);
+/* Starts the effect of an actor slot (PS1-layout): an actor of func_80031518 (its PS1 address goes to +0x374; none: nothing more) is marked live (byte +0 = 1) and, by the group
  * halfword +6 (+0x32E): 0: byte +2 = 6, +3 = 0, the height word +0x20 = the record's less 0x3C0000, +0x9C = 0x20, +0xA0 = 0x10 and sound 0xB2; else byte +2 = 9, +3 = 3 and the height
  * less 0x500000. The effect gets the record's words +0x1C and +0x24 and the yaw +0x56 (at +0x64), func_80030150 on its +0x1C / +0x14 and Position_add_rotated_offset (yaw, 0x6E0). */
 void Stg_actor_spawn_shot(StgRec *rec);
@@ -297,7 +297,7 @@ void Sound_queue_command(u16, s32, s32);
 void St00_step_actor_z_walk_with_pose_sound(StgRec *rec);
 void St00_start_anim_16_once_a(StgRec *rec);
 void St00_start_anim_17_and_set_f108_f114(StgRec *rec);
-extern u32 D_800C4C70; /* addresses of three scene objects: two StgRec, one handed to Pool_defer_class80_free */
+extern u32 D_800C4C70; /* addresses of three scene objects: two StgRec, one handed to func_80031988 */
 extern u32 D_800C4CA8;
 extern u32 D_800C4CAC;
 void St00_step_pose_linked_actor_transition(StgRec *rec);
@@ -358,7 +358,7 @@ void Stg_throwable_launch(StgRec *rec);
 void Stg_throwable_set_break_fx(StgRec *, StgFx *);
 /* State 1 of the record's handler row (see Stg_throwable_launch): the flags +0x9C decide. Bit 0x20000000 starts a throw along the player's yaw (speeds +0x44/+0x48
  * = -sin/-cos * 32 >> 4, +0x46 = -0x1000, state 1). Else any of the hit flags (0x1C000000 in state 1, 0x1A000000 in state 0) or, with flag 1 of byte +3
- * clear, a set +0x7C ends the record: effect Stg_throwable_set_break_fx, byte +0 = 0 and Pool_defer_class60_free. Otherwise +0x34 takes the fixed position +0x1C and +0x2C the
+ * clear, a set +0x7C ends the record: effect Stg_throwable_set_break_fx, byte +0 = 0 and func_800318D8. Otherwise +0x34 takes the fixed position +0x1C and +0x2C the
  * 16-bit one, the shape bytes +0x96/+0x97 come from the frame tables as in Stg_throwable_launch, Stg_integrate_clamped_velocity steps, Stg_throwable_hit_bounce and the counter +0xC (0x96
  * steps, then state 3) may end the motion, and +0x90..+0x94 get the position (+0x92 less 0x10). */
 void Stg_throwable_fly(StgRec *rec);
@@ -367,7 +367,7 @@ PS1_LAYOUT(StgBlk52, 0x34);
 void Stg_fill_position_effect_19(StgRec *, StgFx *);
 /* The hit handler of the record: func_8004B414's hit mask (0: nothing happens). With mask bit 0x1000 (a bounce) a vertical speed +0x46 within
  * +-0xA00 stops the record (the six speed halfwords cleared, returns 1), else +0x46 becomes |v * 0xA0| >> 8 and +0x44/+0x48 are halved. The hit
- * effect: in stage 0xB with the height +0x16 = -1 (bounce only) Pool_defer_child_effect_free, sound 0x102 and the effect Stg_fill_position_effect_19 (given Pool_take_class80_object's
+ * effect: in stage 0xB with the height +0x16 = -1 (bounce only) Pool_defer_child_effect_free, sound 0x102 and the effect Stg_fill_position_effect_19 (given func_80031618's
  * record even when it is 0); else sound 0xB3 (not for the other mask in that stage case) and an effect record (kind 1, 0x83) that takes the 0x34
  * bytes at +0x88. Contact_reflect_speed gets the speeds and the mask. */
 /* Steps the record's speeds and position: the speed halfwords +0x44/+0x46/+0x48 grow by the accelerations +0x4C/+0x4E/+0x50, are clamped to +-0x6000, and the
@@ -438,7 +438,7 @@ void func_8001DA8C(u32);
  *   - an entry whose key is the record's signed byte +0x1C: for each pair whose code names one of the four pad classes and whose bit changed
  *     (Stg_edge), the flag number at +0x14 of the entry's target record `slot` is set (func_8001DA8C);
  *   - another entry, when the player's cell is inside its box ((x >> 9) - x0 below w, same for z): the record's word +0x18 = the entry's address and
- *     its byte +8 = 2 and, unless byte +0x1C is -1 or D_801224ED is 0xFF, for each pair of a class: the object Pool_record_of_id(code) is
+ *     its byte +8 = 2 and, unless byte +0x1C is -1 or D_801224ED is 0xFF, for each pair of a class: the object func_80036294(code) is
  *     set to state 2 and its handler called, or, when the bit changed, the flag set as above. The handler is picked from the scratchpad tables
  *     0x58 / 0x5C (by the object's bytes +2 and +4), 0x60 and 0x6C (by +2) for the classes 0x20, 0x40, 0x60 and 0xE0.
  * At the end the four pad words are copied to their copies. */
@@ -463,7 +463,7 @@ void Stg_watch_update(StgRec *rec) {
 
                             switch (Pool_class_of_id(code[0])) {
                             case 0x20:
-                                object = (ObjHdr *)Pool_record_of_id(code[0]);
+                                object = (ObjHdr *)func_80036294(code[0]);
                                 if (STG_EDGE(D_800987E8, D_801224E0, code[0]) != 0) {
                                     goto notify;
                                 }
@@ -472,7 +472,7 @@ void Stg_watch_update(StgRec *rec) {
                                 code += 2;
                                 break;
                             case 0x40:
-                                object = (ObjHdr *)Pool_record_of_id(code[0]);
+                                object = (ObjHdr *)func_80036294(code[0]);
                                 if (STG_EDGE(D_80098B20, D_801224DC, code[0]) != 0) {
                                     goto notify;
                                 }
@@ -481,7 +481,7 @@ void Stg_watch_update(StgRec *rec) {
                                 code += 2;
                                 break;
                             case 0x60:
-                                object = (ObjHdr *)Pool_record_of_id(code[0]);
+                                object = (ObjHdr *)func_80036294(code[0]);
                                 if (STG_EDGE(D_800987CC, D_801224E4, code[0]) != 0) {
                                     goto notify;
                                 }
@@ -490,7 +490,7 @@ void Stg_watch_update(StgRec *rec) {
                                 code += 2;
                                 break;
                             case 0xE0:
-                                object = (ObjHdr *)Pool_record_of_id(code[0]);
+                                object = (ObjHdr *)func_80036294(code[0]);
                                 if (STG_EDGE(D_800989CC, D_801224E8, code[0]) != 0) {
                                 notify:
                                     code += 2;
@@ -566,7 +566,7 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", Stg_watch_update);
 extern u8 D_801224EC[];
 u8 *Pool_take_class20_actor(void);
 u8 *Pool_take_class40_actor(void);
-u8 *Pool_take_class60_actor(void);
+u8 *func_80031518(void);
 u8 *Pool_take_classE0_object(void);
 
 /* A 0x18-byte entry of the stage's spawn list (PS1-layout); the list ends at a first byte of -1. */
@@ -691,7 +691,7 @@ void Stg_watch_spawn_list(StgRec *rec) {
                     break;
                 }
                 case 0x60: {
-                    u8 *o = Pool_take_class60_actor();
+                    u8 *o = func_80031518();
                     if (o != 0) {
                         u32 code;
                         s32 t;
@@ -1199,7 +1199,7 @@ void St00_step_slot0_offset_attachment(StgRec *rec) {
     MATRIX combined;
 
     if (rec->f0C != 0) {
-        Pool_defer_class80_free((u8 *)rec);
+        func_80031988((u8 *)rec);
     }
     actor = PS1_P(u8, D_800C4C6C[0]); /* PS1-layout: the actor at slot 0 */
     angles.vx = 0x400;
@@ -1738,7 +1738,7 @@ void St00_copy_f38_from_indexed_record(StgRec *rec) {
  * record's f38 x/z position, y 0. */
 void St00_spawn_land_fx(StgRec *rec) {
     StgFx *fx;
-    fx = (StgFx *)Pool_take_class80_object();
+    fx = (StgFx *)func_80031618();
     if (fx != NULL) {
         fx->kind = 1;
         fx->f2 = 4;
@@ -1760,7 +1760,7 @@ void St00_spawn_fx_at_random_side(StgRec *rec) {
     StgFx *e;
     s32 x;
     s32 z;
-    e = (StgFx *)Pool_take_class80_object();
+    e = (StgFx *)func_80031618();
     if (e != NULL) {
         rand();
         e->kind = 1;
@@ -1792,7 +1792,7 @@ void St00_spawn_fx_at_random_side(StgRec *rec) {
 void St00_spawn_effect_beside_source(StgRec *rec) {
     StgFx *e;
     s32 x;
-    e = (StgFx *)Pool_take_class80_object();
+    e = (StgFx *)func_80031618();
     if (e != NULL) {
         rand();
         e->kind = 1;
@@ -1817,7 +1817,7 @@ void St00_spawn_effect_beside_source(StgRec *rec) {
 /* Spawns a kind-1 effect (sub-kind 3) at the record's f38 position, x spread by a random byte (-0x7F..0x80). */
 void St00_spawn_effect_random_x(StgRec *rec) {
     StgFx *e;
-    e = (StgFx *)Pool_take_class80_object();
+    e = (StgFx *)func_80031618();
     if (e != NULL) {
         e->kind = 1;
         e->f2 = 3;
@@ -1950,7 +1950,7 @@ void Stg_shootable_object_die(StgRec *obj) {
         obj->f40 = 0x808080;
         PS1_AND_WORD_LO_U16(obj->f2C, 0xFFF7);
         Contact_clear_carry_links(PS1_A(obj));
-        e = (StgFx *)Pool_take_class80_object();
+        e = (StgFx *)func_80031618();
         if (e != NULL) {
             e->kind = 5;
             e->f2 = 0x80;
@@ -3047,7 +3047,7 @@ void Stg_breakable_tip_over(StgRec *obj) {
         obj->f0B = 8;
         obj->f08++;
         for (i = 0; i < 3; i++) {
-            fx = (StgFx *)Pool_take_class80_object();
+            fx = (StgFx *)func_80031618();
             if (fx != NULL) {
                 fx->kind = 1;
                 fx->f2 = 0x83;
@@ -3078,7 +3078,7 @@ void Stg_fx_countdown_next(StgRec *obj) {
 void St00_spawn_kind5_fx_behind_heading(StgRec *obj) {
     StgFx *fx;
 
-    fx = (StgFx *)Pool_take_class80_object();
+    fx = (StgFx *)func_80031618();
     if (fx != NULL) {
         fx->kind = 5;
         fx->f2 = 0x80;
@@ -3239,9 +3239,9 @@ void Stg_particle_start(StgRec *rec) {
     Stg_particle_fade_step(rec);
 }
 
-/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of Pool_defer_class80_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St00_defer_record_48_free_6B5C(StgRec *rec) {
-    Pool_defer_class80_free((u8 *)rec);
+    func_80031988((u8 *)rec);
 }
 
 extern u32 St00_particle_handlers[];
@@ -3252,7 +3252,7 @@ void St00_dispatch_particle(StgRec *obj) {
 }
 
 /* The same function as st02's Stg_particle_emitter_step (identical asm: tools/families.py). */
-/* The particle emitter's step: increments f0B and, only when it then equals 8, tries to take a pool record (Pool_take_class80_object); on
+/* The particle emitter's step: increments f0B and, only when it then equals 8, tries to take a pool record (func_80031618); on
  * success it places it at the emitter's position plus a random 0..15 on x and z, copies the emitter's settings into it, runs the
  * particle's dispatcher +0x26 times, clears +0x26 and resets f0B to 0..3 (rand() & 3). A failed take leaves f0B at 8, so no take is
  * tried again until the byte wraps round. Stg_particle_emitter_spawn_warmed calls it n times to warm a new emitter up (the precedent
@@ -3263,7 +3263,7 @@ void Stg_particle_emitter_step(StgRec *rec) {
     s32 r;
 
     if (++rec->f0B == 8) {
-        p = Pool_take_class80_object();
+        p = func_80031618();
         if (p != NULL) {
             p[0] = 1; /* PS1-layout */
             p[3] = 1; /* PS1-layout */
@@ -3301,14 +3301,14 @@ void Stg_particle_emitter_run(ObjHdr *h) {
         Stg_particle_emitter_step((StgRec *)h);
         return;
     }
-    Pool_defer_class80_free((u8 *)h);
+    func_80031988((u8 *)h);
 }
 
 /* The same function as st02's Stg_particle_emitter_spawn_warmed (identical asm: tools/families.py). */
 /* Allocates a kind 1 record (the particle emitter) and initializes it from the position and settings provided, then
  * calls Stg_particle_emitter_step n times to warm it up (st1a MainGate_spawn_warmed_particle_emitter is the precedent). */
 u8 *Stg_particle_emitter_spawn_warmed(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag) {
-    u8 *p = Pool_take_class80_object();
+    u8 *p = func_80031618();
     s32 i;
 
     if (p != NULL) {
@@ -3354,7 +3354,7 @@ void StgFx_dispatch_source_or_child_a(ObjHdr *h) {
 void St00_emit_jittered_fx_every_fourth_call(StgFx *src) {
     StgFx *fx;
     if ((src->f0B & 3) == 0) {
-        fx = (StgFx *)Pool_take_class80_object();
+        fx = (StgFx *)func_80031618();
         fx->kind = 3;
         fx->f2 = 2;
         fx->f0C = 2;
@@ -3383,12 +3383,12 @@ void St00_emit_jittered_fx_every_fourth_call(StgFx *src) {
 }
 
 /* Every eighth call (f0B counts them) spawns a kind-3 effect at the object's position with the colour word picked by f0E == 7 and
- * the table step D_8011CD74[f0E] in f18; after 0x10 calls it hands the object to Pool_defer_class80_free. */
+ * the table step D_8011CD74[f0E] in f18; after 0x10 calls it hands the object to func_80031988. */
 void St00_emit_fx_every_eighth_call_then_free(StgFx *emitter) {
     StgFx *fx;
     s32 table_step;
     if ((emitter->f0B & 7) == 0) {
-        fx = (StgFx *)Pool_take_class80_object();
+        fx = (StgFx *)func_80031618();
         fx->kind = 3;
         fx->f2 = 2;
         fx->f3 = 1;
@@ -3414,7 +3414,7 @@ void St00_emit_fx_every_eighth_call_then_free(StgFx *emitter) {
     }
     emitter->f0B++;
     if (emitter->f0B > 0x10) {
-        Pool_defer_class80_free((u8 *)emitter);
+        func_80031988((u8 *)emitter);
     }
 }
 
@@ -3453,9 +3453,9 @@ void St00_step_pulse_effect_piece(StgFx *effect) {
     }
 }
 
-/* Calls Pool_defer_class80_free with the record. */
+/* Calls func_80031988 with the record. */
 void St00_defer_record_48_free_72DC(StgFx *a) { /* St00_pulse_fx_child_handlers[1], called through StgFxFn */
-    Pool_defer_class80_free((u8 *)a);
+    func_80031988((u8 *)a);
 }
 
 /* The effect dispatcher of another table pair: the handler St00_jittered_sprite_source_handlers[kind byte +3] (byte +0xD is 0) or St00_jittered_sprite_child_handlers[byte +8]. */
@@ -3474,7 +3474,7 @@ void StgFx_dispatch_source_or_child_b(ObjHdr *h) {
 void Stg_emit_jittered_sprites(StgFx *emitter) {
     StgFx *sprite;
     if ((emitter->f09 & 3) == 0) {
-        sprite = (StgFx *)Pool_take_class80_object();
+        sprite = (StgFx *)func_80031618();
         if (sprite == NULL) {
             return;
         }
@@ -3528,10 +3528,10 @@ void Stg_step_jittered_sprite(StgFx *sprite) {
     }
 }
 
-/* Calls Pool_defer_class80_free(h). */
+/* Calls func_80031988(h). */
 void St00_defer_record_48_free_7538(StgFx *h) {
     u8 *record_bytes = (u8 *)h;
-    Pool_defer_class80_free(record_bytes);
+    func_80031988(record_bytes);
 }
 
 /* The effect dispatcher of a third table pair: the handler D_8011CDC0[kind byte +3] (byte +0xD is 0) or D_8011CDC4[byte +8]. */
@@ -3580,10 +3580,10 @@ void St00_step_effect_motion_rows(StgFx *a) {
     }
 }
 
-/* Calls Pool_defer_class80_free(h). */
+/* Calls func_80031988(h). */
 void St00_defer_record_48_free_7720(StgFx *h) {
     u8 *record_bytes = (u8 *)h;
-    Pool_defer_class80_free(record_bytes);
+    func_80031988(record_bytes);
 }
 
 /* Spawn two rows of up to twelve kind-3 effects around the source.
@@ -3596,7 +3596,7 @@ void Stg_spawn_effect_rows(StgFx *source) {
     s32 r;
     s32 rnd;
     for (i = 0; i < 0x18; i++) {
-        effect = (StgFx *)Pool_take_class80_object();
+        effect = (StgFx *)func_80031618();
         if (effect == NULL) {
             continue;
         }
@@ -3635,7 +3635,7 @@ void Stg_spawn_effect_rows(StgFx *source) {
 
 extern u32 St00_colour_pulse_child_handlers[], St00_colour_pulse_source_handlers[];
 typedef void StgBytesFn(u8 *);
-/* Per-frame dispatcher of a short-lived effect record (StgFx, pool of Pool_take_class80_object): while byte f0D is 0 it calls the handler St00_colour_pulse_source_handlers[f3] with the record,
+/* Per-frame dispatcher of a short-lived effect record (StgFx, pool of func_80031618): while byte f0D is 0 it calls the handler St00_colour_pulse_source_handlers[f3] with the record,
  * otherwise the handler St00_colour_pulse_child_handlers[f08] (byte-argument type). Caller unknown (object table). Argument: the effect record. No return value. */
 void StgFx_dispatch_source_or_child_d(ObjHdr *h) {
     /* the object table calls it with the slot header: viewed as the effect record at each use */
@@ -3646,14 +3646,14 @@ void StgFx_dispatch_source_or_child_d(ObjHdr *h) {
     }
 }
 
-/* When the low four bits of f0B are 0: n = Pool_take_class80_object(); n->kind = 3, n->f2 and n->f0C = a->f0C, n->f3 = a->f3, n->f0D = 1,
+/* When the low four bits of f0B are 0: n = func_80031618(); n->kind = 3, n->f2 and n->f0C = a->f0C, n->f3 = a->f3, n->f0D = 1,
  * n->f0E, f1C, f1E and f20 copied from a; n->f14 = 0x3D48000E if (s8)n->f0E == 7, else 0x3D48002E; n->f18 = 0x2E000000,
- * f22 = 0xA0, f23 = 0x60, f24 = 0x10; n->f0B = 0x4E if n->f3 == 0, else 0xF0. Then, if a->f0B >= 0x10, Pool_defer_class80_free(a); f0B++ on every call. */
+ * f22 = 0xA0, f23 = 0x60, f24 = 0x10; n->f0B = 0x4E if n->f3 == 0, else 0xF0. Then, if a->f0B >= 0x10, func_80031988(a); f0B++ on every call. */
 void Stg_colour_pulse_emit_step(StgFx *a) {
     StgFx *n;
 
     if (!(a->f0B & 0xF)) {
-        n = (StgFx *)Pool_take_class80_object();
+        n = (StgFx *)func_80031618();
         n->kind = 3;
         /* a->f0C re-read at each use: a local copy gives 7 differing lines (292 -> 284 B) (formlint) */
         n->f2 = a->f0C;
@@ -3680,7 +3680,7 @@ void Stg_colour_pulse_emit_step(StgFx *a) {
         }
     }
     if (a->f0B >= 0x10) {
-        Pool_defer_class80_free((u8 *)a);
+        func_80031988((u8 *)a);
     }
     a->f0B++;
 }
@@ -3711,15 +3711,15 @@ void Stg_colour_pulse_step(u8 *record_bytes) {
     }
 }
 
-/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of Pool_defer_class80_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St00_defer_record_48_free_7B68(u8 *rec) {
-    Pool_defer_class80_free(rec);
+    func_80031988(rec);
 }
 
 /* The same function as st02's StgFx_step_radial_fall (identical asm: tools/families.py). */
 /* The stage copy of st16 StgFx_step_radial_fall: radial motion under acceleration.
  * Updates the effect's radial movement and rotates its offset into
- * world position relative to its parent. Releases it through Pool_defer_class80_free
+ * world position relative to its parent. Releases it through func_80031988
  * when the radius becomes negative. */
 void StgFx_step_radial_fall(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
@@ -3739,7 +3739,7 @@ void StgFx_step_radial_fall(StgRec *rec) {
     angular_step = m->fix2.x >> 16;
     m->pos2.x = (m->pos2.x + angular_step) & 0xFFF;
     if (m->pos2.y < 0) {
-        Pool_defer_class80_free((u8 *)rec);
+        func_80031988((u8 *)rec);
         return;
     }
     in.vx = (rcos(m->pos2.x) * m->pos2.y) >> 12;
@@ -3801,7 +3801,7 @@ void StgFx_step_particle_emitter(StgFx *);
 
 /* Effect step: rotates the offset held at +0x2C..+0x30 about Y by the parent's yaw (f28 -> f56)
  * and sets the position to the parent's plus that offset. Advances the animation (f34, f26 ->
- * f22/f23 from the table); every 4th call spawns a child effect (Pool_take_class80_object) that takes
+ * f22/f23 from the table); every 4th call spawns a child effect (func_80031618) that takes
  * over this one's offset state. The emitter's per-frame step after StgFx_init_particle_emitter.
  * Family 532: the same code in st02 and st16. */
 void StgFx_step_particle_emitter(StgFx *fx) {
@@ -3842,7 +3842,7 @@ void StgFx_step_particle_emitter(StgFx *fx) {
     fx->f23 = D_8011CE11[fx->f26 * 4];
     fx->f0E++;
     if ((s8)fx->f0E == 4) {
-        StgFx *child = (StgFx *)Pool_take_class80_object();
+        StgFx *child = (StgFx *)func_80031618();
         if (child != NULL) {
             child->kind = 1;
             child->f2 = 6;
@@ -3956,12 +3956,12 @@ void Stg_fx_parent_sprite_update(StgFx *fx) { /* a St00_fx6_handlers handler, ca
 
 extern s32 D_8011CE30[];
 /* The stage copy of st16 StgFx_step_growing_fade: grows and fades the sprite.
- * Step of an effect record that fades out: counts f0F up; at 8 frees the record (Pool_defer_class80_free) and returns, otherwise loads f18 from the table D_8011CE30
+ * Step of an effect record that fades out: counts f0F up; at 8 frees the record (func_80031988) and returns, otherwise loads f18 from the table D_8011CE30
  * indexed by f0F and adds 0x10 to f24, clamped to 0x120. Called by StgFx_child_step_growing_fade and installed as a handler elsewhere. Argument: the effect record. No return value. */
 void StgFx_step_growing_fade(StgFx *fx) {
     fx->f0F++;
     if (fx->f0F == 8) {
-        Pool_defer_class80_free((u8 *)fx);
+        func_80031988((u8 *)fx);
         return;
     }
     fx->f18 = D_8011CE30[fx->f0F];
@@ -4016,7 +4016,7 @@ void StgFx_spawn_sprite_pair(StgRec *rec) {
     mtx[7] = 0;
     RotMatrixY((s16)ang, (MATRIX *)mtx);
     ApplyMatrixSV((MATRIX *)mtx, &in, &out);
-    fx = (StgFx *)Pool_take_class80_object();
+    fx = (StgFx *)func_80031618();
     if (fx != NULL) {
         fx->kind = 1;
         fx->f2 = 6;
@@ -4038,7 +4038,7 @@ void StgFx_spawn_sprite_pair(StgRec *rec) {
         fx->f20 = out.vz + (s16)(parent->fix.z >> 0x10);
         fx->f18 = 0x2E808080;
     }
-    fx = (StgFx *)Pool_take_class80_object();
+    fx = (StgFx *)func_80031618();
     if (fx != NULL) {
         fx->kind = 1;
         fx->f2 = 6;
@@ -4090,10 +4090,10 @@ void StgFx_idle_source_or_child_update(StgFx *fx) { /* a St00_fx6_handlers handl
 }
 
 extern u32 St00_fx6_handlers[];
-/* Object step: with f08 == 2 frees the record (Pool_defer_class80_free), else runs the handler St00_fx6_handlers[f3]. */
+/* Object step: with f08 == 2 frees the record (func_80031988), else runs the handler St00_fx6_handlers[f3]. */
 void Stg_fx6_dispatch(ObjHdr *h) {
     if (((StgFx *)h)->f08 == 2) {
-        Pool_defer_class80_free((u8 *)h);
+        func_80031988((u8 *)h);
     } else {
         PS1_FN(StgFxFn, St00_fx6_handlers[((StgFx *)h)->f3])((StgFx *)h);
     }
@@ -4105,7 +4105,7 @@ void Stg_fx6_dispatch(ObjHdr *h) {
 StgFx *StgFx_spawn_attached(u32 parent_address, s16 offset_x, s16 offset_y, s16 offset_z, u8 subtype) {
     StgFx *fx;
 
-    fx = (StgFx *)Pool_take_class80_object();
+    fx = (StgFx *)func_80031618();
     if (fx != NULL) {
         fx->kind = 1;
         fx->f2 = 6;
@@ -4120,14 +4120,14 @@ StgFx *StgFx_spawn_attached(u32 parent_address, s16 offset_x, s16 offset_y, s16 
     return NULL;
 }
 
-/* e = Pool_take_class80_object(); when non-NULL fills it with kind = 1, f2 = 9, f3 = subtype, f0C = 9, f0D =
+/* e = func_80031618(); when non-NULL fills it with kind = 1, f2 = 9, f3 = subtype, f0C = 9, f0D =
  * 1, f0E = 0x1E, f14 = 0x3D48002E, f22 = ((rand() & 3) << 5) + 0x20, f23 = 0, f18 =
  * 0x2E202020, f24 = 6. Adds rand() & 3 to each of position[0..2], then f28, f2C, f30 = those
  * halfwords (sign-extended) << 16, f38.x = pos38_x, f38.y = pos38_y and the word at f38.z = word3C. */
 void St00_spawn_emitter_piece_fx(s16 *position, s16 pos38_x, s16 pos38_y, s32 word3C, u8 subtype) {
     StgFx *e;
 
-    e = (StgFx *)Pool_take_class80_object();
+    e = (StgFx *)func_80031618();
     if (e != NULL) {
         e->kind = 1;
         e->f2 = 9;
@@ -4152,13 +4152,13 @@ void St00_spawn_emitter_piece_fx(s16 *position, s16 pos38_x, s16 pos38_y, s32 wo
     }
 }
 
-/* Spawns an effect record of kind 1 / type 9 (Pool_take_class80_object; does nothing when the pool is full): its position f28/f2C/f30 is the position src
+/* Spawns an effect record of kind 1 / type 9 (func_80031618; does nothing when the pool is full): its position f28/f2C/f30 is the position src
  * as 16.16 fixed point, f0C = 9, f0D = f0E = 0, and the two angle halfwords f38.x and f38.y (read by the stepper St00_step_drifting_effect_piece) are ang_x and ang_y.
  * Arguments: src position, two angles. No return value. */
 void St00_spawn_drifting_effect_at_angles(StgPos *src, s16 ang_x, s16 ang_y) {
     StgFx *fx;
 
-    fx = (StgFx *)Pool_take_class80_object();
+    fx = (StgFx *)func_80031618();
     if (fx != NULL) {
         fx->kind = 1;
         fx->f2 = 9;
@@ -4195,7 +4195,7 @@ void St00_step_drifting_effect_piece(StgRec *obj) {
     life = obj->f0E - 1;
     obj->f0E = life;
     if ((s8)life == 0) {
-        Pool_defer_class80_free((u8 *)obj);
+        func_80031988((u8 *)obj);
         return;
     }
     age = *(u16 *)((u8 *)obj + 0x24) + 1; /* PS1-layout */
@@ -4265,7 +4265,7 @@ void St00_step_effect_piece_emitter(StgRec *rec) {
         emitter->f0E++;
         emitter->f34 += 0x10000;
         if ((s8)emitter->f0E == 0x1E) {
-            Pool_defer_class80_free((u8 *)emitter);
+            func_80031988((u8 *)emitter);
         }
         break;
     }

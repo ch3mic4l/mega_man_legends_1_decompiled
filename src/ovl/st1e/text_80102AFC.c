@@ -26,7 +26,7 @@ extern s16 D_80109904;
 void Stg_actor_run_step_and_animate(StgRec *);
 void func_800322A8(u8 *, s32, s32);
 void func_8002F9C4(u8 *, u8 *);
-void Pool_defer_class20_free(u8 *arg0);
+void func_80031824(u8 *arg0);
 extern s8 D_800B5320;
 extern u32 Ending_pool_20_handler_rows[], Ending_pool_40_handler_rows[], Ending_pool_60_handlers[], Ending_stage_effect_kind_handlers[], Ending_pool_C0_handlers[], Ending_pool_E0_handlers[];
 void Stg_install_object_tables(void);
@@ -348,11 +348,11 @@ void Stg_scroll_sprite_list(StgRec *obj) {
 INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text_80102AFC", Stg_scroll_sprite_list);
 #endif
 
-void Pool_defer_class80_free(u8 *arg0);
+void func_80031988(u8 *arg0);
 extern u8 D_800C4C4D;
 
 /* State 2 of St1e_sprite_scroll_handlers completes the sprite scroll: increments the scene byte
- * D_800C4C4D and requests release of this record through Pool_defer_class80_free.
+ * D_800C4C4D and requests release of this record through func_80031988.
  * The preceding scroll handler selects this state after row 0xA4. */
 void Stg_finish_sprite_scroll(StgRec *rec) {
     u8 *record_bytes = (u8 *)rec;
@@ -360,7 +360,7 @@ void Stg_finish_sprite_scroll(StgRec *rec) {
 
     counter = &D_800C4C4D;
     *counter += 1;
-    Pool_defer_class80_free(record_bytes);
+    func_80031988(record_bytes);
 }
 
 /* The display buffer D_80098934 points at (PS1-layout, partial): the ordering-table entry the sprite is linked into at 0x78. */
@@ -452,7 +452,7 @@ void Stg_anim_run(ObjHdr *hdr) {
 }
 
 s32 Stg_anim_advance(StgAnim *a);
-void Pool_defer_classC0_free(u8 *);
+void func_800319F4(u8 *);
 extern u32 Ending_anim_scripts[];
 extern u8 D_800AD168[]; /* main's image-word table */
 
@@ -469,7 +469,7 @@ void Stg_anim_start(StgRec *obj) {
     ((StgAnim *)obj)->ticks_shown = 0;
     ((StgAnim *)obj)->cur_image = PS1_A(D_800AD168) + (first->lo + ((u32)first->hi << 8)) * 2;
     if (Stg_anim_advance((StgAnim *)obj)) {
-        Pool_defer_classC0_free((u8 *)obj);
+        func_800319F4((u8 *)obj);
     }
     ((StgAnim *)obj)->f08 = 1;
 }
@@ -482,7 +482,7 @@ void Stg_anim_update(StgRec *rec) {
     rec->f0D++;
     if (rec->f0C < (s8)rec->f0D) {
         if (Stg_anim_advance((StgAnim *)rec)) {
-            Pool_defer_classC0_free((u8 *)rec);
+            func_800319F4((u8 *)rec);
         }
     }
     Stg_anim_palette_step((StgAnim *)rec);
@@ -562,7 +562,7 @@ extern u32 Ending_texture_node_keys[];
 /* The texture animator's one-time spawn, run by Stg_texture_update while the parent's f0F is 0: takes up to five class-0xC0
  * records (a NULL take is skipped) and sets kind 1, f2 = 6, subtype f3 = 0..4, f0F = 1 and the HED node
  * f1C = func_8003AC24(Ending_texture_node_keys[i + base]) (base 0 in STAGE_OPENING_FLIGHT, else 5), copying mask 0x20 of f06; then
- * releases the parent (Pool_defer_classC0_free, the deferred class-0xC0 free). Same family in st02, st17 and st1e. */
+ * releases the parent (func_800319F4, the deferred class-0xC0 free). Same family in st02, st17 and st1e. */
 void Stg_texture_spawn_set(StgRec *r) {
     StgFxNode *fx;
     s32 i;
@@ -586,7 +586,7 @@ void Stg_texture_spawn_set(StgRec *r) {
             }
         }
     }
-    Pool_defer_classC0_free((u8 *)r);
+    func_800319F4((u8 *)r);
 }
 
 s32 *Stage_node_pair_read(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);

@@ -14,7 +14,7 @@ Nothing on the list is in `.team/m7-farmhits24-list.txt` or changed on the farmh
 ## Attempted, not matched
 
 ### func_80105578 (`src/ovl/st14/text_801011D4.c`, 708 B)
-Size matches (708 B); the second branch (`f0C`/`p[3]` growth and the `Pool_take_class80_object` spawn), the `RotMatrixYXZ`/`ScaleMatrix` tail and the frame all match. 9 differing lines remain (score 235), all in
+Size matches (708 B); the second branch (`f0C`/`p[3]` growth and the `func_80031618` spawn), the `RotMatrixYXZ`/`ScaleMatrix` tail and the frame all match. 9 differing lines remain (score 235), all in
 the first branch (`f03 != 0`): the original keeps `a = f0B & 0xff` in `v1` and fills the `beqz` delay slot with `sll a1,v1,2` (the `a << 2` term of the `f40` packet colour), then `sll a0,v1,0x12`, `sll v0,v1,0xa`,
 `lui v1,0x200`, `or v0,v0,v1`, `or a0,a0,v0`, `lh v0,0x2c(s1)`, `or a0,a0,a1`; mine puts `a` in `a1` (or `a0`) and computes `a << 2` last. Tried: `a` as `u32` and `u8`; the OR chain in 10 operand orders
 (constant first, constant last, `(a<<2)` first or last, explicitly parenthesised tree matching the target's shape: 12 lines, score 465); `rot.vz` stored before and after `rot.vy` (the order after `rot.vy` removed 2 lines);

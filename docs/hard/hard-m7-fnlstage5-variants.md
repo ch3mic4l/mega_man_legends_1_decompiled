@@ -5008,11 +5008,11 @@ Use the second slot as the array origin and add the signed index, including -1 o
 +                PS1_P(u8, (i + &g->slots[1])[0])[3] = 1; /* PS1-layout */
 +                PS1_P(u8, (i + &g->slots[1])[0])[0xC] = ((u8 *)rec)[3] >> 4; /* PS1-layout */
 @@ -879 +879 @@
--                    Pool_defer_class80_free(PS1_P(u8, g->slots[i + 1])); /* PS1-layout */
-+                    Pool_defer_class80_free(PS1_P(u8, (i + &g->slots[1])[0])); /* PS1-layout */
+-                    func_80031988(PS1_P(u8, g->slots[i + 1])); /* PS1-layout */
++                    func_80031988(PS1_P(u8, (i + &g->slots[1])[0])); /* PS1-layout */
 @@ -911 +911 @@
--                Pool_defer_class80_free(PS1_P(u8, g->slots[i + 1])); /* PS1-layout */
-+                Pool_defer_class80_free(PS1_P(u8, (i + &g->slots[1])[0])); /* PS1-layout */
+-                func_80031988(PS1_P(u8, g->slots[i + 1])); /* PS1-layout */
++                func_80031988(PS1_P(u8, (i + &g->slots[1])[0])); /* PS1-layout */
 ```
 
 ### P178-ram-descriptor
@@ -5035,14 +5035,14 @@ Translate the signed descriptor displacement inside RAM before forming a host ro
 +                PS1_P(u8, (&g->slots[1])[i])[3] = 1; /* PS1-layout */
 +                PS1_P(u8, (&g->slots[1])[i])[0xC] = ((u8 *)rec)[3] >> 4; /* PS1-layout */
 @@ -879 +879 @@
--                    Pool_defer_class80_free(PS1_P(u8, g->slots[i + 1])); /* PS1-layout */
-+                    Pool_defer_class80_free(PS1_P(u8, (&g->slots[1])[i])); /* PS1-layout */
+-                    func_80031988(PS1_P(u8, g->slots[i + 1])); /* PS1-layout */
++                    func_80031988(PS1_P(u8, (&g->slots[1])[i])); /* PS1-layout */
 @@ -890 +890 @@
 -            row = &((St1dChildSpawnRow *)D_80113FC0)[rec->f0C];
 +            row = PS1_P(St1dChildSpawnRow, PS1_A(D_80113FC0) + (u32)(s32)rec->f0C * sizeof(*row));
 @@ -911 +911 @@
--                Pool_defer_class80_free(PS1_P(u8, g->slots[i + 1])); /* PS1-layout */
-+                Pool_defer_class80_free(PS1_P(u8, (&g->slots[1])[i])); /* PS1-layout */
+-                func_80031988(PS1_P(u8, g->slots[i + 1])); /* PS1-layout */
++                func_80031988(PS1_P(u8, (&g->slots[1])[i])); /* PS1-layout */
 ```
 
 ### P178-named-bytes
@@ -5065,8 +5065,8 @@ Read the actual unsigned header members at 1 and 3, preserving descriptor transl
 +                PS1_P(u8, (&g->slots[1])[i])[3] = 1; /* PS1-layout */
 +                PS1_P(u8, (&g->slots[1])[i])[0xC] = rec->f03 >> 4; /* PS1-layout */
 @@ -879 +879 @@
--                    Pool_defer_class80_free(PS1_P(u8, g->slots[i + 1])); /* PS1-layout */
-+                    Pool_defer_class80_free(PS1_P(u8, (&g->slots[1])[i])); /* PS1-layout */
+-                    func_80031988(PS1_P(u8, g->slots[i + 1])); /* PS1-layout */
++                    func_80031988(PS1_P(u8, (&g->slots[1])[i])); /* PS1-layout */
 @@ -890 +890 @@
 -            row = &((St1dChildSpawnRow *)D_80113FC0)[rec->f0C];
 +            row = PS1_P(St1dChildSpawnRow, PS1_A(D_80113FC0) + (u32)(s32)rec->f0C * sizeof(*row));
@@ -5074,8 +5074,8 @@ Read the actual unsigned header members at 1 and 3, preserving descriptor transl
 -            PS1_P(u8, g->slots[0])[0xD] = ((u8 *)rec)[1]; /* PS1-layout */
 +            PS1_P(u8, g->slots[0])[0xD] = rec->f01; /* PS1-layout */
 @@ -911 +911 @@
--                Pool_defer_class80_free(PS1_P(u8, g->slots[i + 1])); /* PS1-layout */
-+                Pool_defer_class80_free(PS1_P(u8, (&g->slots[1])[i])); /* PS1-layout */
+-                func_80031988(PS1_P(u8, g->slots[i + 1])); /* PS1-layout */
++                func_80031988(PS1_P(u8, (&g->slots[1])[i])); /* PS1-layout */
 ```
 
 ### P178-plain-bytes
@@ -5098,8 +5098,8 @@ Write the four descriptor bytes to real fields in little-endian order.
 +                PS1_P(u8, (&g->slots[1])[i])[3] = 1; /* PS1-layout */
 +                PS1_P(u8, (&g->slots[1])[i])[0xC] = rec->f03 >> 4; /* PS1-layout */
 @@ -879 +879 @@
--                    Pool_defer_class80_free(PS1_P(u8, g->slots[i + 1])); /* PS1-layout */
-+                    Pool_defer_class80_free(PS1_P(u8, (&g->slots[1])[i])); /* PS1-layout */
+-                    func_80031988(PS1_P(u8, g->slots[i + 1])); /* PS1-layout */
++                    func_80031988(PS1_P(u8, (&g->slots[1])[i])); /* PS1-layout */
 @@ -890 +890 @@
 -            row = &((St1dChildSpawnRow *)D_80113FC0)[rec->f0C];
 +            row = PS1_P(St1dChildSpawnRow, PS1_A(D_80113FC0) + (u32)(s32)rec->f0C * sizeof(*row));
@@ -5113,8 +5113,8 @@ Write the four descriptor bytes to real fields in little-endian order.
 -            PS1_P(u8, g->slots[0])[0xD] = ((u8 *)rec)[1]; /* PS1-layout */
 +            PS1_P(u8, g->slots[0])[0xD] = rec->f01; /* PS1-layout */
 @@ -911 +914 @@
--                Pool_defer_class80_free(PS1_P(u8, g->slots[i + 1])); /* PS1-layout */
-+                Pool_defer_class80_free(PS1_P(u8, (&g->slots[1])[i])); /* PS1-layout */
+-                func_80031988(PS1_P(u8, g->slots[i + 1])); /* PS1-layout */
++                func_80031988(PS1_P(u8, (&g->slots[1])[i])); /* PS1-layout */
 ```
 
 ## P180 · St1d_step_countdown_point_fx

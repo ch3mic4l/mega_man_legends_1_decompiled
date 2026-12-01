@@ -1,6 +1,6 @@
 /* DATA-OK: synthetic fixtures. Shared test of the family-571 effect spawner (m7-stgunblock1 r1; st06 Stg_fx_spawn_kind5_at_point
  * and Stg_fx_spawn_kind5_at_point_b, st14 Stg_fx_spawn_kind5_at_point: 108 B, the same asm in all three). The asm:
- * v0 = Pool_take_class80_object(); when it is NULL,
+ * v0 = func_80031618(); when it is NULL,
  * return; else sb 5 at +0, sb 0x80 at +2, sb 0x42 at +3, then per axis lhu vec+0/+2/+4 and sh it at +0x38/+0x3A/+0x3C,
  * load and store interleaved. The allocator is the ft_hook_debris double: it returns NULL in every fourth case, else
  * the effect record in ps1ram. Vector placements: apart from the record, and inside it at +0x36, +0x3A, +0x3C and +0

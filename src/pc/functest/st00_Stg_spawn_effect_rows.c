@@ -2,7 +2,7 @@
  * the effect burst that `St00_spawn_effect_rows_twice_then_advance` runs every fourth call. The expectation comes from the original asm, read instruction by instruction
  * (Stg_spawn_effect_rows.s of the matching build's split):
  *
- *   - the loop counter i (a halfword, 0..0x17) takes a record from `Pool_take_class80_object` (the pool of 64 records of 0x48 bytes at D_800A3B40, in-use
+ *   - the loop counter i (a halfword, 0..0x17) takes a record from `func_80031618` (the pool of 64 records of 0x48 bytes at D_800A3B40, in-use
  *     bits D_80098838[0..1], bit 31 - n = slot n of the bank) each pass; a missing record (v0 == 0) skips the pass before any rand() call;
  *   - a record gets byte 0 = 3, byte 2 = 4, byte 0xC = 4, byte 0xD = 1, byte 3 = 0, then (i < 12): rand A -> halfword 0x20 = lhu(a + 0x20) +
  *     ((A & 0xF) - 0x40) - 7 and rand B -> byte 0xE = 7 - (B & 0xF); (i >= 12): halfword 0x20 = lhu(a + 0x20) + (A & 0xF) + 0x40 - 7 and byte
@@ -11,7 +11,7 @@
  *     0x2AAAAAAB, i.e. i / 12); halfword 0x1E = lhu(a + 0x1E); words 0x14 = 0x3D48002E and 0x18 = 0x2E403028; byte 0x22 = D_8011CDCC[0]; byte 0x23 = 0;
  *   - rand D -> halfword 0x24 = (D & 7) + 0x1D; byte 8 = 0; rand E -> byte 9 = D_8011CDCC[2] + (E & 3); byte 0xA = 0 (stored before the add).
  *
- * The allocator (Pool_take_class80_object, asm read too) takes the first clear bit, bank 0 bit 31 first, sets it and stores 0 at halfword 2, words 4, 8,
+ * The allocator (func_80031618, asm read too) takes the first clear bit, bank 0 bit 31 first, sets it and stores 0 at halfword 2, words 4, 8,
  * 0xC and 0x10, then byte 6 = 3. Two independent expectations per call: (1) by construction: the number of records taken is min(24, free
  * slots), they are the first free slots in order, the bits of exactly those are set, and for each taken record (index i by order) the fields stay in
  * the ranges the formulas allow (for i < 12 f20 within -0x47..-0x38 of the effect's, f0E within 7-15..7; for i >= 12 f20 within +0x39..+0x48, f0E
@@ -72,7 +72,7 @@ static void fill_pool(void) {
         pool()[k] = sentinel(k);
 }
 
-/* the asm of Pool_take_class80_object on the shadow image: bits[] are the two in-use words; returns the slot's offset or -1 */
+/* the asm of func_80031618 on the shadow image: bits[] are the two in-use words; returns the slot's offset or -1 */
 static int asm_alloc(u8 *img, u32 bits[2]) {
     u32 bank, i;
     for (bank = 0; bank < 2; bank++)

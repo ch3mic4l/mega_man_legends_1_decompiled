@@ -6,11 +6,11 @@
  *   old value), +0x6E -= a (halfword); if the result (as s16) is <= 0: group flags +0x4E0 := (flags & 0xFFFD) | 4 and a := (descriptor byte +9) * 16, the descriptor = (word at D_8009884C)[byte +2]
  *   (a PS1 address, then + (signed byte +0xD) * 16). Flag 4 (re-read) set: +0x4EA += a (halfword); if (s16)+0x4EA >= descriptor byte +9 * 16: sound 0xA2, then by the state byte +9: 0 -> 6;
  *   1, 2, 3, 9, 11 -> 7; 4, 5, 10 -> y = +0x16 (halfword, signed) read before func_80048E6C(rec): equal -> 6, else y re-read before Map_probe_record_ceiling(rec): equal -> 7, else the effect record
- *   (Pool_take_class80_object, real: byte 0 := 5, +2 := 0x80, +3 := 0x40, the record's +0x14..+0x1B copied to +0x38), Pool_defer_class40_free(rec), Stage_pickup_drop_row(rec, rec + 0x14, signed byte +0xD), sound 0xA1;
+ *   (func_80031618, real: byte 0 := 5, +2 := 0x80, +3 := 0x40, the record's +0x14..+0x1B copied to +0x38), Pool_defer_class40_free(rec), Stage_pickup_drop_row(rec, rec + 0x14, signed byte +0xD), sound 0xA1;
  *   then the halfword +0xA := 0 and +0x4EA := 0. Below the limit: sound 0xA0 (the halfword +0x4EA stays). Flag 4 clear: sound 0xA2 if (s16)+0x4EA >= the limit else 0xA0, nothing stored.
  *   Every path that took the amount ends with +0x15E := 0x7FFF. The return value is 1.
  * The callees (func_8001A050, func_80048E6C, Map_probe_record_ceiling, Pool_defer_class40_free, Stage_pickup_drop_row) are recording doubles (wraps.h, test doubles of pc_functest only): the log of the calls, in order,
- * is compared with the model's; Pool_take_class80_object runs for real over the pool windows. The record at +0x16 can be changed by func_80048E6C's double (the asm reads it again before the second call).
+ * is compared with the model's; func_80031618 runs for real over the pool windows. The record at +0x16 can be changed by func_80048E6C's double (the asm reads it again before the second call).
  * Each double also records the memory its real callee reads at its entry (the sound's eight position bytes, the record inputs of the two probes, the bytes Stage_pickup_drop_row reads), compared with the model's at the same point of the asm; and what the real callee
  * then follows: for both probes the vector whose address is the word at +0x78 (null: nothing; else its three words, which Map_set_probe_vector copies), for Stage_pickup_drop_row the class Pool_class_of_id gives the byte +1, the class-selected table's stored address
  * (D_80098844 / D_8009884C / D_80098928 / D_8009892C), its entry word [byte +2 * 4] and the descriptor row's first word [row * 16] that goes to Stage_pickup_spray (the four tables differ, so a wrong class shows; a class of none of the four reads nothing).

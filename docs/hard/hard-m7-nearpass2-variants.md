@@ -670,7 +670,7 @@ Reproduces fnlstage11 byte-threshold-local without claiming a new lever.
 @@ -317,10 +319,10 @@
      PS1_FN(StgFn, Subcity_damage_phase_handlers[fx->f5B])(rec);
      if (fx->f5B != 2) {
-         linked = Pool_record_of_id(fx->f59);
+         linked = func_80036294(fx->f59);
 -        memcpy(copy, (u8 *)rec + 0x54, 8); /* PS1-layout */
 -        memcpy(linked + 0x54, copy, 8); /* PS1-layout */
 -        memcpy(copy, (u8 *)rec + 0x14, 8); /* PS1-layout */
@@ -782,7 +782,7 @@ Result: 2/120, 1304/1304 B; DIFFERENT, compiler/link exit 0.
 @@ -317,10 +319,10 @@
      PS1_FN(StgFn, Subcity_damage_phase_handlers[fx->f5B])(rec);
      if (fx->f5B != 2) {
-         linked = Pool_record_of_id(fx->f59);
+         linked = func_80036294(fx->f59);
 -        memcpy(copy, (u8 *)rec + 0x54, 8); /* PS1-layout */
 -        memcpy(linked + 0x54, copy, 8); /* PS1-layout */
 -        memcpy(copy, (u8 *)rec + 0x14, 8); /* PS1-layout */
@@ -897,7 +897,7 @@ Result: 10/200, 1308/1304 B; DIFFERENT, compiler/link exit 0.
 @@ -317,10 +319,10 @@
      PS1_FN(StgFn, Subcity_damage_phase_handlers[fx->f5B])(rec);
      if (fx->f5B != 2) {
-         linked = Pool_record_of_id(fx->f59);
+         linked = func_80036294(fx->f59);
 -        memcpy(copy, (u8 *)rec + 0x54, 8); /* PS1-layout */
 -        memcpy(linked + 0x54, copy, 8); /* PS1-layout */
 -        memcpy(copy, (u8 *)rec + 0x14, 8); /* PS1-layout */
@@ -1008,7 +1008,7 @@ Result: 2/120, 1304/1304 B; DIFFERENT, compiler/link exit 0.
 @@ -317,10 +319,10 @@
      PS1_FN(StgFn, Subcity_damage_phase_handlers[fx->f5B])(rec);
      if (fx->f5B != 2) {
-         linked = Pool_record_of_id(fx->f59);
+         linked = func_80036294(fx->f59);
 -        memcpy(copy, (u8 *)rec + 0x54, 8); /* PS1-layout */
 -        memcpy(linked + 0x54, copy, 8); /* PS1-layout */
 -        memcpy(copy, (u8 *)rec + 0x14, 8); /* PS1-layout */
@@ -1124,7 +1124,7 @@ WITHDRAWN: this experiment moves the threshold load above an independent store. 
 @@ -317,10 +319,10 @@
      PS1_FN(StgFn, Subcity_damage_phase_handlers[fx->f5B])(rec);
      if (fx->f5B != 2) {
-         linked = Pool_record_of_id(fx->f59);
+         linked = func_80036294(fx->f59);
 -        memcpy(copy, (u8 *)rec + 0x54, 8); /* PS1-layout */
 -        memcpy(linked + 0x54, copy, 8); /* PS1-layout */
 -        memcpy(copy, (u8 *)rec + 0x14, 8); /* PS1-layout */
@@ -1239,7 +1239,7 @@ Result: 2/120, 1304/1304 B; DIFFERENT, compiler/link exit 0.
 @@ -317,10 +319,10 @@
      PS1_FN(StgFn, Subcity_damage_phase_handlers[fx->f5B])(rec);
      if (fx->f5B != 2) {
-         linked = Pool_record_of_id(fx->f59);
+         linked = func_80036294(fx->f59);
 -        memcpy(copy, (u8 *)rec + 0x54, 8); /* PS1-layout */
 -        memcpy(linked + 0x54, copy, 8); /* PS1-layout */
 -        memcpy(copy, (u8 *)rec + 0x14, 8); /* PS1-layout */
@@ -1353,7 +1353,7 @@ Result: 2/120, 1304/1304 B; DIFFERENT, compiler/link exit 0.
 @@ -317,10 +319,10 @@
      PS1_FN(StgFn, Subcity_damage_phase_handlers[fx->f5B])(rec);
      if (fx->f5B != 2) {
-         linked = Pool_record_of_id(fx->f59);
+         linked = func_80036294(fx->f59);
 -        memcpy(copy, (u8 *)rec + 0x54, 8); /* PS1-layout */
 -        memcpy(linked + 0x54, copy, 8); /* PS1-layout */
 -        memcpy(copy, (u8 *)rec + 0x14, 8); /* PS1-layout */
@@ -1468,7 +1468,7 @@ Result: 3/130, 1304/1304 B; DIFFERENT, compiler/link exit 0.
 @@ -317,10 +319,10 @@
      PS1_FN(StgFn, Subcity_damage_phase_handlers[fx->f5B])(rec);
      if (fx->f5B != 2) {
-         linked = Pool_record_of_id(fx->f59);
+         linked = func_80036294(fx->f59);
 -        memcpy(copy, (u8 *)rec + 0x54, 8); /* PS1-layout */
 -        memcpy(linked + 0x54, copy, 8); /* PS1-layout */
 -        memcpy(copy, (u8 *)rec + 0x14, 8); /* PS1-layout */
@@ -1584,7 +1584,7 @@ Result: 2/120, 1304/1304 B; DIFFERENT, compiler/link exit 0.
 @@ -317,10 +321,10 @@
      PS1_FN(StgFn, Subcity_damage_phase_handlers[fx->f5B])(rec);
      if (fx->f5B != 2) {
-         linked = Pool_record_of_id(fx->f59);
+         linked = func_80036294(fx->f59);
 -        memcpy(copy, (u8 *)rec + 0x54, 8); /* PS1-layout */
 -        memcpy(linked + 0x54, copy, 8); /* PS1-layout */
 -        memcpy(copy, (u8 *)rec + 0x14, 8); /* PS1-layout */
@@ -1682,7 +1682,7 @@ Both bodies enabled together: idle is 32 B and face is 188 B. Combined range is 
 @@ -505,8 +508,8 @@
          return;
      }
-     target = (StgRec *)Pool_record_of_id(rec->f0C);
+     target = (StgRec *)func_80036294(rec->f0C);
 -    rec->f354 = target->pos;
 -    turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&rec->f354, rec->f56, rec->f64); /* +0x56 is read again after the call, as the asm does */
 +    tail->target = target->pos;

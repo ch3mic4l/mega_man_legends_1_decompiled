@@ -34,9 +34,9 @@ void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
-void Pool_defer_class80_free(u8 *arg0);
-void Pool_defer_class60_free(u8 *arg0);
-void Pool_defer_class20_free(u8 *arg0);
+void func_80031988(u8 *arg0);
+void func_800318D8(u8 *arg0);
+void func_80031824(u8 *arg0);
 extern s8 D_800B5320[];
 extern u8 St19_pool_20_handler_rows[];
 extern u8 St19_pool_40_handler_rows[];
@@ -807,7 +807,7 @@ void St19_phase_00_cue_12_set_linked_actor_state_0D(StgHdlRec *h) {
         PS1_P(StgRec, r->f24)->state = 0;
     }
 }
-u8 *Pool_take_class80_object(void);
+u8 *func_80031618(void);
 extern s32 D_800BC7D4;
 extern s16 D_80118E88[];
 
@@ -827,7 +827,7 @@ void St19_phase_00_cue_13_spawn_opposed_effects(StgHdlRec *header) {
         PS1_P(StgRec, scene->f30)->state = 0;
         break;
     case 0xA:
-        effect = (StgFx *)Pool_take_class80_object();
+        effect = (StgFx *)func_80031618();
         if (effect != NULL) {
             effect->kind = 1;
             effect->f2 = 5;
@@ -838,7 +838,7 @@ void St19_phase_00_cue_13_spawn_opposed_effects(StgHdlRec *header) {
             effect->f0D = 0;
             effect->f20 = 0x1D;
         }
-        effect = (StgFx *)Pool_take_class80_object();
+        effect = (StgFx *)func_80031618();
         if (effect != NULL) {
             effect->kind = 1;
             effect->f2 = 5;
@@ -927,7 +927,7 @@ void St19_step_phase_03_linked_actor_cues(StgHdlRec *cue) {
 }
 
 
-/* Switch on f10. Case 0: Pool_defer_class20_free on the records at f2C and f30, D_800B55EC = -0xD02,
+/* Switch on f10. Case 0: func_80031824 on the records at f2C and f30, D_800B55EC = -0xD02,
  * D_800B55F8 = 1, D_800B55E0 = D_800B55E8 << 16, St19_load_stage_request(2, 0). Case 0x50: D_800B55F8 =
  * 0x30. Case 0x55: Fade_start_task(0xE). Then D_800BC7D4 is set as in St19_step_phase_01_clear_actor_bits_and_request_stage (<< 17). When
  * f10 > 0x50 and (rand() & 7) is 0: Sound_queue_command(0xA1, 0, 0). When f10 < 0x64: savedPos.z += 0x18
@@ -937,8 +937,8 @@ void St19_step_phase_04_stage_request(StgHdlRec *h) {
 
     switch (((StgRec *)h)->f10) {
     case 0:
-        Pool_defer_class20_free(PS1_P(u8, ((StgRec *)h)->f2C));
-        Pool_defer_class20_free(PS1_P(u8, ((StgRec *)h)->f30));
+        func_80031824(PS1_P(u8, ((StgRec *)h)->f2C));
+        func_80031824(PS1_P(u8, ((StgRec *)h)->f30));
         PS1_RAM_REF(s16, D_800B55EC) = -0xD02;
         D_800B55F8 = 1;
         PS1_RAM_REF(s32, D_800B55E0) = (s32)((u32)D_800B55E8 << 16);
@@ -1208,7 +1208,7 @@ void St19_spawn_kind_1F_pair(s32 mode) {
 
     i = 0;
     do {
-        rec = (StgRec *)Pool_take_class80_object();
+        rec = (StgRec *)func_80031618();
         if (rec != NULL) {
             D_8011F4A8[i] = PS1_A(rec);
             rec->f00 = 1;
@@ -1836,7 +1836,7 @@ extern u8 D_801197C0[];
 extern u8 D_8011909C[];
 
 /* Sets D_800BC7F0 = &D_801190D8 and h->fA4 = &D_801197C0. For i = 0..8 and then for i = 0..0xB:
- * calls Pool_take_class80_object and, when non-NULL, sets f00 = 1, f02 = 0x1B, f03 = 0 (first loop) or 1
+ * calls func_80031618 and, when non-NULL, sets f00 = 1, f02 = 0x1B, f03 = 0 (first loop) or 1
  * (second loop), f0C = i. Then three Scene_spawn_record calls on D_8011909C with stride 0x14. */
 void St19_setup_actor_cue_table(StgHdlRec *h) {
     s32 i;
@@ -1847,7 +1847,7 @@ void St19_setup_actor_cue_table(StgHdlRec *h) {
     h->fA4 = PS1_A(&D_801197C0);
     i = 0;
     do {
-        p = (StgRec *)Pool_take_class80_object();
+        p = (StgRec *)func_80031618();
         if (p != 0) {
             p->f00 = 1;
             p->f02 = 0x1B;
@@ -1858,7 +1858,7 @@ void St19_setup_actor_cue_table(StgHdlRec *h) {
     } while (i < 9);
     i = 0;
     do {
-        p = (StgRec *)Pool_take_class80_object();
+        p = (StgRec *)func_80031618();
         if (p != 0) {
             p->f00 = 1;
             p->f02 = 0x1B;

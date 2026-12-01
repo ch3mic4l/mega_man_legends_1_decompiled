@@ -1,7 +1,7 @@
-/* Equivalence test of `Pool_take_class60_actor` (src/main/pool_alloc.c, MATCHING since m7-userpath24 r3, the test stays): takes the first free slot of the 32-slot pool D_8009CF88 (slots of
+/* Equivalence test of `func_80031518` (src/main/pool_alloc.c, MATCHING since m7-userpath24 r3, the test stays): takes the first free slot of the 32-slot pool D_8009CF88 (slots of
  * 0x10C bytes), in-use word D_800987CC: the first slot whose bit is clear is marked in use and its header fields are cleared, its address is
  * returned; 0 when all 32 are in use.
- * The expectation comes from the original asm, read instruction by instruction (Pool_take_class60_actor.s of the matching build's split):
+ * The expectation comes from the original asm, read instruction by instruction (func_80031518.s of the matching build's split):
  *
  *   - the in-use word is loaded once before the loop; the index i runs 0..31, the slot cursor starts at D_8009CF88 and advances 0x10C per index
  *     (in the delay slot of the loop branch, so after the compare);
@@ -29,7 +29,7 @@
 #include <stdio.h>
 #include <string.h>
 
-u8 *Pool_take_class60_actor(void);
+u8 *func_80031518(void);
 
 #define NSLOT 32
 #define STRIDE 0x10Cu
@@ -162,7 +162,7 @@ static int run_case(u32 in_use, u32 tag, int check_c) {
         return ok;
     FT_CHECK(ok);
 
-    ret = Pool_take_class60_actor();
+    ret = func_80031518();
 
     if (want_slot < 0)
         FT_CHECK(ret == NULL);
@@ -172,7 +172,7 @@ static int run_case(u32 in_use, u32 tag, int check_c) {
     ok = !differs(ps1ram + AREA_LO, ps1ram + AREA_HI, want_lo, want_hi);
     if (!ok) {
         u32 j;
-        fprintf(stderr, "Pool_take_class60_actor(in use 0x%08X): memory differs from the expected image (slot %d)\n", in_use, want_slot);
+        fprintf(stderr, "func_80031518(in use 0x%08X): memory differs from the expected image (slot %d)\n", in_use, want_slot);
         for (j = 0; j < AREA_LO_LEN; j++)
             if (ps1ram[AREA_LO + j] != want_lo[j]) {
                 fprintf(stderr, "  in-use area +0x%X: got 0x%02X want 0x%02X\n", j, ps1ram[AREA_LO + j], want_lo[j]);
@@ -258,7 +258,7 @@ static unsigned run_all(int check_c, unsigned *failed) {
     return n;
 }
 
-void functest_Pool_take_class60_actor(void) {
+void functest_func_80031518(void) {
     unsigned failed = 0, n, w;
 
     memset(ps1ram + AREA_LO, 0, AREA_LO_LEN);

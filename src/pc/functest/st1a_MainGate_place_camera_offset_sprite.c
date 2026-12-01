@@ -58,7 +58,7 @@ void functest_st1a_MainGate_place_camera_offset_sprite(void) {
         u8 *owner;fixture=f;mode=f/2048;
         for(i=0;i<SIZE;i++)initial[i]=(u8)(f*53u+i*71u);
         initial[12]=ids[(f/256)%8];initial[15]=(u8)f;initial[11]=(u8)(f/32);
-        owner=Pool_record_of_id((s8)initial[12]);memcpy(saved_owner,owner+0x38,8); /* PS1-layout: owner position occupies +38..3f. */
+        owner=func_80036294((s8)initial[12]);memcpy(saved_owner,owner+0x38,8); /* PS1-layout: owner position occupies +38..3f. */
         for(i=0;i<3;i++) {put(owner+0x38+i*2,coords[(f/256+i)%8],2);put(ps1ram+CAMERA+i*4,(f*31337u&0xffff0000u)|coords[(f/128+i)%8],4);} /* PS1-layout: owner position occupies +38..3f. */
         for(i=0;i<514;i++)table[i]=(u8)(f*31u+i*73u);
         memcpy(ps1ram+TABLE,table,514);

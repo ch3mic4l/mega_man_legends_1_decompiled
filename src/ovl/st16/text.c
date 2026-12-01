@@ -16,7 +16,7 @@ void StgFx_step_growing_fade(StgFx *);
 
 void StgFx_step_radial_fall(StgRec *);
 
-void Pool_defer_class20_free(u8 *arg0);
+void func_80031824(u8 *arg0);
 
 extern u8 St16_pool_20_handler_rows[];
 extern u8 St16_pool_40_handler_rows[];

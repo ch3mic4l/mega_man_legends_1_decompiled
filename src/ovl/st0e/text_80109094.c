@@ -88,7 +88,7 @@ extern u32 D_80110CC8, D_80110CCC, D_80110CD0, D_80110CD4;
  *   - an entry whose key is the record's signed byte +0x1C: for each pair whose code names one of the four pad classes and whose bit changed
  *     (STG_EDGE), the flag number at +0x14 of the entry's target record `slot` is set (func_8001DA8C);
  *   - another entry, when the player's cell is inside its box ((x >> 9) - x0 below w, same for z): the record's word +0x18 = the entry's address and
- *     its byte +8 = 2 and, unless byte +0x1C is -1 or D_80110CD9 is 0xFF, for each pair of a class: the object Pool_record_of_id(code) is
+ *     its byte +8 = 2 and, unless byte +0x1C is -1 or D_80110CD9 is 0xFF, for each pair of a class: the object func_80036294(code) is
  *     set to state 2 and its handler called, or, when the bit changed, the flag set as above. The handler is picked from the scratchpad tables
  *     0x58 / 0x5C (by the object's bytes +2 and +4), 0x60 and 0x6C (by +2) for the classes 0x20, 0x40, 0x60 and 0xE0.
  * At the end the four pad words are copied to their copies. */
@@ -112,7 +112,7 @@ void Stg_watch_update(StgRec *rec) {
 
                             switch (Pool_class_of_id(code[0])) {
                             case 0x20:
-                                object = (ObjHdr *)Pool_record_of_id(code[0]);
+                                object = (ObjHdr *)func_80036294(code[0]);
                                 if (STG_EDGE(D_800987E8, D_80110CCC, code[0]) != 0) {
                                     goto notify;
                                 }
@@ -121,7 +121,7 @@ void Stg_watch_update(StgRec *rec) {
                                 code += 2;
                                 break;
                             case 0x40:
-                                object = (ObjHdr *)Pool_record_of_id(code[0]);
+                                object = (ObjHdr *)func_80036294(code[0]);
                                 if (STG_EDGE(D_80098B20[0], D_80110CC8, code[0]) != 0) {
                                     goto notify;
                                 }
@@ -130,7 +130,7 @@ void Stg_watch_update(StgRec *rec) {
                                 code += 2;
                                 break;
                             case 0x60:
-                                object = (ObjHdr *)Pool_record_of_id(code[0]);
+                                object = (ObjHdr *)func_80036294(code[0]);
                                 if (STG_EDGE(D_800987CC, D_80110CD0, code[0]) != 0) {
                                     goto notify;
                                 }
@@ -139,7 +139,7 @@ void Stg_watch_update(StgRec *rec) {
                                 code += 2;
                                 break;
                             case 0xE0:
-                                object = (ObjHdr *)Pool_record_of_id(code[0]);
+                                object = (ObjHdr *)func_80036294(code[0]);
                                 if (STG_EDGE(D_800989CC, D_80110CD4, code[0]) != 0) {
                                 notify:
                                     code += 2;
@@ -259,7 +259,7 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", Stg_watch_update);
 #define OH(o, off) (*(u16 *)((o) + (off)))
 /* Walks the StgSpawnEnt list whose address is at hdr+8 (hdr is the record's word at +0x18) until id == -1. For
  * each entry whose flag Sce_flag_test(e->flag) is 0, switch on e->cls: 0x20 Pool_take_class20_actor, 0x40 Pool_take_class40_actor,
- * 0x60 Pool_take_class60_actor, 0xE0 Pool_take_classE0_object allocate an object; when non-NULL it is filled from the entry and the
+ * 0x60 func_80031518, 0xE0 Pool_take_classE0_object allocate an object; when non-NULL it is filled from the entry and the
  * pair (entry index, object byte 1) is appended at D_80110CD8. After the loop it writes -1 and 0xFF at the current
  * pair slot, copies hdr->h2 to byte 0x1C and hdr->h0 to byte 0x1D, and sets f08 = 1.
  * Slot 2 of the watch record's state table St0e_watch_handlers (indexed by f08; slot 1 Stg_watch_update). */
@@ -302,7 +302,7 @@ void Stg_watch_spawn_list(StgRec *rec) {
                     break;
                 }
                 case 0x60: {
-                    u8 *o = Pool_take_class60_actor();
+                    u8 *o = func_80031518();
                     if (o != 0) {
                         u32 code;
                         s32 t;
@@ -360,7 +360,7 @@ void St0e_dispatch_spinning_object(ObjHdr *hdr) {
 }
 
 /* f00 |= 6, func_8002F9C4(rec, rec + 3), f40 = 0x02808080, the word at +0x4C = 0. When f03 == 0: 7 times
- * Pool_take_class80_object(); each non-NULL object address goes to D_80110D58[i] and its bytes 0, 2, 3 and 0xC are set to 1,
+ * func_80031618(); each non-NULL object address goes to D_80110D58[i] and its bytes 0, 2, 3 and 0xC are set to 1,
  * 0x18, 0 and f01. Then o = Pool_take_classE0_object(); when non-NULL it is set up from f00, f02, f38 and colour 0x2C808080,
  * o[8]++, f0D++ and the record's word at +0x48 = its address. f08++ runs in every case. */
 void Stg_spin_object_init(StgRec *rec) {
@@ -375,7 +375,7 @@ void Stg_spin_object_init(StgRec *rec) {
     if (rec->f03 == 0) {
         i = 0;
         do {
-            o = Pool_take_class80_object();
+            o = func_80031618();
             if (o != NULL) {
                 /* PS1-layout: the effect slot's bytes at 0, 2, 3 and 0xC */
                 D_80110D58[i] = PS1_A(o);
@@ -432,7 +432,7 @@ void Stg_spin_object_turn_step(StgRec *h) {
 }
 
 /* Pool_defer_classE0_free(rec); when f0D != 0 also Pool_defer_classE0_free on the record whose address is at +0x48. Then for i in
- * 0..6: Pool_defer_class80_free on the object at D_80110D58[i]. */
+ * 0..6: func_80031988 on the object at D_80110D58[i]. */
 void Stg_spin_object_release(StgRec *rec) {
     u32 i;
 
@@ -442,7 +442,7 @@ void Stg_spin_object_release(StgRec *rec) {
     }
     i = 0;
     do {
-        Pool_defer_class80_free(PS1_P(u8, D_80110D58[i]));
+        func_80031988(PS1_P(u8, D_80110D58[i]));
         i++;
     } while (i < 7);
 }
@@ -1864,7 +1864,7 @@ call_last:
 }
 
 /* Makes one object per row of the spawn-row list at `table` (0x14-byte rows, ended by a row whose first byte is -1), copying the
- * row's fields in: kinds 0x20 and 0x60 from the actor pools (Pool_take_class20_actor / Pool_take_class60_actor), kind 0xE0 from Pool_take_classE0_object. Scene flags
+ * row's fields in: kinds 0x20 and 0x60 from the actor pools (Pool_take_class20_actor / func_80031518), kind 0xE0 from Pool_take_classE0_object. Scene flags
  * skip rows: rec f34 for a 0x20 row of sub-kind 0x35 (latched: see below), f2C / f30 for a 0x60 row of sub-kind 0x2A.
  * Runs on stage 0xE from the stage's setup function. The same asm as the copies in st13 and st14 (include/ovl/stgrowspawn.h).
  * Skip latch: a 0x20 row inherits the latch of the row before it, whatever its kind; every other kind clears it on entry, and a 0x60
@@ -1923,7 +1923,7 @@ void Stg_row_spawn_walk(StgRec *rec, s32 table) {
                 if (skip != 0) {
                     continue;
                 }
-                obj = (StgRowObj *)Pool_take_class60_actor();
+                obj = (StgRowObj *)func_80031518();
 
                 if (obj != NULL) {
                     obj->f00 = row->f00;
@@ -2398,9 +2398,9 @@ void Stg_effect_fade_step(StgRec *h) {
     *(u16 *)(((u8 *)h) + 0x20) = *(u16 *)(((u8 *)h) + 0x20) + *(u16 *)(((u8 *)h) + 0x2C);
 }
 
-/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of Pool_defer_class80_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St0e_defer_record_48_free_D9D8(StgRec *rec) {
-    Pool_defer_class80_free((u8 *)rec);
+    func_80031988((u8 *)rec);
 }
 
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st0e_Stg_fx_spawn_radial_burst.c). Defined C (m7-cgen1c r2): each arm reads its row through the
@@ -2410,7 +2410,7 @@ void St0e_defer_record_48_free_D9D8(StgRec *rec) {
  * (docs/hard/hard-m7-cgen1c.md).
  *
  * A ring of `count` sparks around the position `pos` (three halfwords): the first angle is rand() & 0xFFF, each spark advances it by 0x1000 / count plus rand() & 0x3F (drawn after a missing record too).
- * Every spark takes a record from Pool_take_class80_object (none: skipped) and sets kind 1, 0x11, the byte f3 = `kind`, the byte f0C = `idx` and the word f18 = 0x2E808080. `kind` 0 reads the row `idx` of the 0x10-byte table
+ * Every spark takes a record from func_80031618 (none: skipped) and sets kind 1, 0x11, the byte f3 = `kind`, the byte f0C = `idx` and the word f18 = 0x2E808080. `kind` 0 reads the row `idx` of the 0x10-byte table
  * D_80110B3C (word +8 to f14, bytes +C / +D to f22 / f23), any other kind the row of the 0x14-byte table D_80110BDC (words +8, +C, +0x10 to +0x34, +0x38, +0x3C); both rows begin with a signed speed, three
  * halfwords: the speeds f28 / f2C are the row speed times rsin / rcos of the angle >> 12, f2A / f2E / f24 the row halfwords +2 / +4 / +6. count 0 traps after the first draw. */
 typedef struct {
@@ -2456,7 +2456,7 @@ PS1_LAYOUT(StgSparkRow, 0x14);
 extern StgSparkRowA D_80110B3C[];
 extern StgSparkRowB D_80110BDC[];
 
-/* Spawns `count` effect records (Pool_take_class80_object) at the position `pos`, from a random start angle advanced by 0x1000 / count plus a small random
+/* Spawns `count` effect records (func_80031618) at the position `pos`, from a random start angle advanced by 0x1000 / count plus a small random
  * amount per record; the angle and the first halfword of a table row (idx) give two halfwords of the record through rsin/rcos. Kind 0 reads the
  * row from one table (D_80110B3C), any other kind from a second one (D_80110BDC). */
 #ifdef NON_MATCHING
@@ -2475,7 +2475,7 @@ void Stg_fx_spawn_radial_burst(s32 kind, s32 idx, s32 count, void *pos) {
     }
     step = 0x1000 / count;
     for (i = 0; i < count; i++) {
-        fx = (StgFx *)Pool_take_class80_object();
+        fx = (StgFx *)func_80031618();
         if (fx != NULL) {
             fx->kind = 1;
             fx->f2 = 0x11;
@@ -2528,7 +2528,7 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", Stg_fx_spawn_radial_bu
 
 /* An arc of `count` sparks (the partial-ring sibling of Stg_fx_spawn_radial_burst; nothing in st0b or st0e calls it, no jal and no
  * table word) around the position `pos` (three halfwords), the angle running from `start` by (end - start) / count plus rand() & 0x3F per spark (drawn after a missing record too); the same
- * spawner as st0b's Stg_fx_spawn_arc_burst. Each spark takes a record from Pool_take_class80_object (none: skipped); `kind` 0 reads row `idx` of the 0x10-byte table D_80110B3C, any other kind the 0x14-byte table D_80110BDC.
+ * spawner as st0b's Stg_fx_spawn_arc_burst. Each spark takes a record from func_80031618 (none: skipped); `kind` 0 reads row `idx` of the 0x10-byte table D_80110B3C, any other kind the 0x14-byte table D_80110BDC.
  * Both rows begin with the head speed, three halfwords and a word, so one row pointer serves both arms (the target keeps only idx * 0x14 hoisted). count 0 divides by zero (the asm traps). */
 void Stg_fx_spawn_arc_burst(s32 kind, s32 idx, s32 count, s16 *pos, s32 start, s32 end) {
     s32 angle = start;
@@ -2538,7 +2538,7 @@ void Stg_fx_spawn_arc_burst(s32 kind, s32 idx, s32 count, s16 *pos, s32 start, s
     StgSparkRow *row;
 
     for (i = 0; i < count; i++) {
-        fx = (StgFx *)Pool_take_class80_object();
+        fx = (StgFx *)func_80031618();
         if (fx != NULL) {
             fx->kind = 1;
             fx->f2 = 0x11;
@@ -2617,7 +2617,7 @@ void Stg_fx_spark_line(StgSparkPt end, StgSparkPt start, u8 bright);
  * and reseeds expired sparks from the stage configuration and RNG. */
 void Stg_fx_sparks_update(StgRec *effect) {
     Stg5898Ent *ents = (Stg5898Ent *)((u8 *)effect + 0x28); /* PS1-layout */
-    StgRec *owner = (StgRec *)Pool_record_of_id((s8)effect->f0C);
+    StgRec *owner = (StgRec *)func_80036294((s8)effect->f0C);
     u8 i;
     for (i = 0; i < 4; i++) {
         if (ents[i].f2 == 0) {
@@ -2663,9 +2663,9 @@ void Stg_fx_sparks_update(StgRec *effect) {
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", Stg_fx_sparks_update);
 #endif
 
-/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of Pool_defer_class80_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St0e_defer_record_48_free_E2B4(StgRec *rec) {
-    Pool_defer_class80_free((u8 *)rec);
+    func_80031988((u8 *)rec);
 }
 
 /* Spark-line effect: queues one shaded 3D line in a slot of Effect_take_line_primitive's buffer, from start to end (each an x/y word and a
@@ -2773,10 +2773,10 @@ void St0e_dispatch_zone_prompt_phase(StgRec *rec) {
     PS1_FN(StgFn, D_80110C6C[rec->f09])(rec);
 }
 
-/* Pool_defer_classC0_free(rec). */
+/* func_800319F4(rec). */
 void St0e_defer_record_24_free_E880(StgRec *h) {
     u8 *p = (u8 *)h;
-    Pool_defer_classC0_free(p);
+    func_800319F4(p);
 }
 extern u32 D_80110C78[];
 extern u32 D_80110CA8[];
@@ -2940,7 +2940,7 @@ s32 St0e_test_prompt_zone_always(StgRec *rec) {
 }
 
 /* For i from 0x1F down to 0: p = Pool_take_classE0_object_at(i); at the first non-NULL p sets its flag = 1 and kind = 0 and
- * stops. Then Pool_defer_classC0_free(hdr). */
+ * stops. Then func_800319F4(hdr). */
 void Stg_take_top_classE0_slot_and_free(ObjHdr *hdr) {
     s32 i = 0x1F;
     u8 *p;
@@ -2953,5 +2953,5 @@ void Stg_take_top_classE0_slot_and_free(ObjHdr *hdr) {
             break;
         }
     } while (--i >= 0);
-    Pool_defer_classC0_free((u8 *)hdr);
+    func_800319F4((u8 *)hdr);
 }

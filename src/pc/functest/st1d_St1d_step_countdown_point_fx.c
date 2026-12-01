@@ -4,7 +4,7 @@
  * The asm (St1d_step_countdown_point_fx.s of the matching build's split, 340 bytes), in order; a0 = the record `o`, o+N = the byte offset N:
  *   - v = signed byte o[0x350]; when v == 0: o[0x08] = 2. Else, when (v & 3) == 0:
  *       e = Subcity_timed_effect_point_offsets + (o[0x34E] & 7) * 10; s = e[0]; the eight bytes e+2..e+9 are copied to o+0x340..0x347 (two lwl/lwr pairs: unaligned);
- *       fx = Pool_take_class80_object() (the pool allocator: a double here); when fx != NULL: fx[0] = 5, fx[2] = 0x80, fx[3] = 0x40, fx[0xD] = o[0x34E] & 3, and the halfwords
+ *       fx = func_80031618() (the pool allocator: a double here); when fx != NULL: fx[0] = 5, fx[2] = 0x80, fx[3] = 0x40, fx[0xD] = o[0x34E] & 3, and the halfwords
  *       fx+0x38 / 0x3A / 0x3C = (halfword o + s * 8 + 0x180 / 0x182 / 0x184) + (halfword o+0x340 / 0x342 / 0x344, the copied bytes);
  *   - always, last: o[0x350] = o[0x350] - 1 (a byte).
  * The allocator is a recording double (ft_hook_debris, FTG_31618): it logs its call and the record at the call (the copy is done, the countdown byte not yet decremented, the state byte

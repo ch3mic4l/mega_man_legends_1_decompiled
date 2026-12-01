@@ -1,5 +1,5 @@
 /* DATA-OK: invented records only. st05 0x80122C34 is a tail call to
- * Pool_defer_class60_free with a0 unchanged. Record that boundary through the existing
+ * func_800318D8 with a0 unchanged. Record that boundary through the existing
  * pool hook; no pool state or game data is needed. */
 #include "functest.h"
 #include "ovl/st05obj.h"

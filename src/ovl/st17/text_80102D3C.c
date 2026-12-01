@@ -17,8 +17,8 @@ void St17_dispatch_particle(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
-void Pool_defer_classC0_free(u8 *arg0);
-void Pool_defer_class80_free(u8 *arg0);
+void func_800319F4(u8 *arg0);
+void func_80031988(u8 *arg0);
 void St17_finish_entry_setup_idle(void);
 extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
@@ -381,9 +381,9 @@ void St17_step_model_actor_flags_and_phase(StgRec *actor, s32 *work_words) {
     }
 }
 
-void Pool_defer_class20_free(u8 *arg0);
+void func_80031824(u8 *arg0);
 
-/* Sets bit (1 << f0C) of f0C of the record whose address is the word *sub, then Pool_defer_class20_free(rec). */
+/* Sets bit (1 << f0C) of f0C of the record whose address is the word *sub, then func_80031824(rec). */
 void St17_set_link_bit_and_release(StgRec *obj, s32 *link_words) {
     StgRec *linked_obj;
     s32 bit_index;
@@ -391,7 +391,7 @@ void St17_set_link_bit_and_release(StgRec *obj, s32 *link_words) {
     linked_obj = PS1_P(StgRec, (u32)*link_words);
     bit_index = obj->f0C;
     linked_obj->f0C = linked_obj->f0C | ((u32)1 << bit_index);
-    Pool_defer_class20_free((u8 *) obj);
+    func_80031824((u8 *) obj);
 }
 
 s32 func_8003648C(void *arg0, u8 *arg1);
@@ -417,7 +417,7 @@ void St17_step_air_battle_part(StgRec *part, s32 *work_words) {
 }
 
 void func_8002FEA4(u8 *, s32, s32, s32);
-u8 *Pool_take_class80_object(void);
+u8 *func_80031618(void);
 
 /* Steps the model actor's flight and emits a kind 5/type 0x80 effect
  * on entry and at the flight boundary. Signals completion at the Y threshold. */
@@ -428,7 +428,7 @@ void St17_step_model_actor_flight(StgRec *actor, s32 *work_words) {
 
     switch (actor->state) {
     case 0:
-        effect = (StgFx *)Pool_take_class80_object();
+        effect = (StgFx *)func_80031618();
         if (effect != NULL) {
             effect->kind = 5;
             effect->f2 = 0x80;
@@ -462,7 +462,7 @@ void St17_step_model_actor_flight(StgRec *actor, s32 *work_words) {
             distance_x = -distance_x;
         }
         if (distance_x >= 0x601 || actor->pos.z >= 0x400) {
-            effect = (StgFx *)Pool_take_class80_object();
+            effect = (StgFx *)func_80031618();
             if (effect != NULL) {
                 effect->kind = 5;
                 effect->f2 = 0x80;

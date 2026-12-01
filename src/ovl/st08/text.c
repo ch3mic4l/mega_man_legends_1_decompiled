@@ -40,9 +40,9 @@ extern s8 D_800C1B10[];
 
 void Stg_update_score_scene(void *arg0);
 
-void Pool_defer_class60_free(u8 *arg0);
+void func_800318D8(u8 *arg0);
 
-void Pool_defer_class20_free(u8 *arg0);
+void func_80031824(u8 *arg0);
 
 extern u8 D_8011206C[];
 extern u8 D_8011220C[];
@@ -807,7 +807,7 @@ void Stg_step_score_round(StgRec *controller) {
     }
 }
 
-u8 *Pool_take_class60_actor(void);
+u8 *func_80031518(void);
 void St08_place_player_at_saved_pose(s32, s32, s32, s32);
 
 /* Sets up the scene objects on entry and restart: two indexed type-8 objects and
@@ -826,7 +826,7 @@ void Stg_spawn_score_scene_objects(void) {
             round_object->f3 = index;
         }
     }
-    scene_object = (St08Obj *)Pool_take_class60_actor();
+    scene_object = (St08Obj *)func_80031518();
     if (scene_object != NULL) {
         scene_object->f0 = 1;
         scene_object->f2 = 0x21;

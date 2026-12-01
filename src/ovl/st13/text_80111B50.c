@@ -18,16 +18,16 @@
 #include "stgreq_ids.h"
 #include "stage_id.h"
 void Stg_actor_reaction_turn_quarter(StgRec *arg0);
-void Pool_defer_class80_free(u8 *arg0);
+void func_80031988(u8 *arg0);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void Stg_actor_enter_phase1_clip_0F(void *arg0);
-void Pool_defer_classC0_free(u8 *arg0);
-void Pool_defer_class20_free(u8 *arg0);
+void func_800319F4(u8 *arg0);
+void func_80031824(u8 *arg0);
 void Pool_defer_classE0_free(u8 *arg0);
-void Pool_defer_class60_free(u8 *arg0);
+void func_800318D8(u8 *arg0);
 void Pool_defer_class40_free(u8 *arg0);
 extern u8 D_8011607C[];
 extern u8 D_8011621C[];
@@ -214,7 +214,7 @@ void Stg_ground_obj_mode5_run(StgRec *arg0);
 void St13_defer_record_3C0_free_09F0(StgRec *arg0);
 void Stg_walker_enter_step(StgRec *arg0);
 s32 func_8003648C(void *, u8 *);
-u8 *Pool_take_class80_object(void);
+u8 *func_80031618(void);
 s32 Stg_actor4e0_pick_wander(StgRec *);
 s32 Stg_take_hit_stagger_or_defeat(StgRec *);
 s32 Sce_flag_test(u32 arg0);
@@ -299,7 +299,7 @@ void Stg_actor4e0_step(StgRec *rec) {
                 rec->f09 = 5;
                 goto clear_state;
             }
-            fx = (StgFx *)Pool_take_class80_object();
+            fx = (StgFx *)func_80031618();
             if (fx != NULL) {
                 fx->kind = 5;
                 fx->f2 = 0x80;
@@ -514,7 +514,7 @@ void Stg_actor4e0_chase_player(StgRec *obj) {
             break;
         }
         if (grp->f34 == 0 && (u32)obj->f80 <= 0x1FFFFF) {
-            spawned = (StgRec *)Pool_take_class60_actor();
+            spawned = (StgRec *)func_80031518();
             if (spawned != 0) {
                 spawned->f00 = 1;
                 spawned->f02 = 6;
@@ -1102,7 +1102,7 @@ s32 Stg_take_hit_stagger_or_defeat(StgRec *rec) {
                         } else if (rec->pos.y == Map_probe_record_ceiling((u8 *)rec)) {
                             rec->f09 = 7;
                         } else {
-                            fx = (StgFx *)Pool_take_class80_object();
+                            fx = (StgFx *)func_80031618();
                             if (fx != NULL) {
                                 fx->kind = 5;
                                 fx->f2 = 0x80;
@@ -1396,7 +1396,7 @@ s32 Stg_anim_advance(StgAnim *a);
 
 /* Slot 0 of the animation-record table (Stg_anim_run): loads the script and enters state 1.
  * Starts the animation script of an st13 object: script and entry are loaded from D_801188C4[script_id], the tick counters are reset, the current image address
- * comes from the first command and the image table D_800AD168; if Stg_anim_advance says the script is already over, the object is freed (Pool_defer_classC0_free). Sets f08 to 1.
+ * comes from the first command and the image table D_800AD168; if Stg_anim_advance says the script is already over, the object is freed (func_800319F4). Sets f08 to 1.
  * Argument: the object record. No return value. */
 void Stg_anim_start(StgRec *obj) {
     StgAnimCmd *cur, *first;
@@ -1407,7 +1407,7 @@ void Stg_anim_start(StgRec *obj) {
     ((StgAnim *)obj)->ticks_shown = 0;
     ((StgAnim *)obj)->cur_image = PS1_A(D_800AD168) + (first->lo + ((u32)first->hi << 8)) * 2;
     if (Stg_anim_advance((StgAnim *)obj)) {
-        Pool_defer_classC0_free((u8 *)obj);
+        func_800319F4((u8 *)obj);
     }
     ((StgAnim *)obj)->f08 = 1;
 }
@@ -1415,12 +1415,12 @@ void Stg_anim_start(StgRec *obj) {
 void Stg_anim_palette_step(StgAnim *);
 /* Slot 1 of the animation-record table (Stg_anim_run): steps the commands and the palette.
  * Increments f0D; when f0C < (s8)f0D, calls Stg_anim_advance(rec) and, if it is nonzero,
- * Pool_defer_classC0_free(rec). Always then calls Stg_anim_palette_step(rec). */
+ * func_800319F4(rec). Always then calls Stg_anim_palette_step(rec). */
 void Stg_anim_update(StgRec *rec) {
     rec->f0D++;
     if (rec->f0C < (s8)rec->f0D) {
         if (Stg_anim_advance((StgAnim *)rec)) {
-            Pool_defer_classC0_free((u8 *)rec);
+            func_800319F4((u8 *)rec);
         }
     }
     Stg_anim_palette_step((StgAnim *)rec);
@@ -1510,7 +1510,7 @@ extern s32 D_801189DC[];
 extern u32 D_80118A98[];
 
 /* Initial phase of an st13 object (reached through the table D_80118ABC[f03][f08]): looks up a node with func_8003AC24 for D_801189DC[f03] and stores it in f20; with none the object
- * is freed (Pool_defer_classC0_free). Otherwise sets f0C by kind f03 (0 -> 0, 2 -> 3, else 1), clears f0D, takes f0E from the first byte of D_80118A98[f0C] and moves to the next phase (f08++).
+ * is freed (func_800319F4). Otherwise sets f0C by kind f03 (0 -> 0, 2 -> 3, else 1), clears f0D, takes f0E from the first byte of D_80118A98[f0C] and moves to the next phase (f08++).
  * Argument: the object record. No return value. */
 void Stg_tile_script_init(StgRec *obj) {
     s32 node;
@@ -1518,7 +1518,7 @@ void Stg_tile_script_init(StgRec *obj) {
     node = func_8003AC24(D_801189DC[obj->f03]);
     obj->f20 = node;
     if (node == 0) {
-        Pool_defer_classC0_free((u8 *)obj);
+        func_800319F4((u8 *)obj);
         return;
     }
     if (obj->f03 == 0) {

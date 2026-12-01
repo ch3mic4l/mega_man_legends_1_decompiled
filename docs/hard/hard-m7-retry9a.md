@@ -9,7 +9,7 @@ against decomp, lane3, lane4, lane6, farmhits) at commit time.
 
 | overlay | function | result | note |
 |---|---|---|---|
-| st1a | `func_80103CB8` | FUNCTIONAL (corrected in m7-earlyload1) | the whole-point copy `effect->f38 = *PS1_P(StgPos, f24 + 0x180 + slot * 8);` (one struct copy, `lwl/lwr` + `swl/swr`) MATCHES with `record->f24` read before `Pool_take_class80_object()`, but it is undefined behaviour when source and destination partly overlap (C 6.5.16.1; the functest fixtures at SOURCE+0x144/+0x14c do), so it is not a usable form (m7-retry9a review P1). The committed form copies through a local `StgPos` (30 lines, score 948; four scalar snapshots 29 lines, score 1918); FUNCTIONAL, functest PASS with the overlap fixtures |
+| st1a | `func_80103CB8` | FUNCTIONAL (corrected in m7-earlyload1) | the whole-point copy `effect->f38 = *PS1_P(StgPos, f24 + 0x180 + slot * 8);` (one struct copy, `lwl/lwr` + `swl/swr`) MATCHES with `record->f24` read before `func_80031618()`, but it is undefined behaviour when source and destination partly overlap (C 6.5.16.1; the functest fixtures at SOURCE+0x144/+0x14c do), so it is not a usable form (m7-retry9a review P1). The committed form copies through a local `StgPos` (30 lines, score 948; four scalar snapshots 29 lines, score 1918); FUNCTIONAL, functest PASS with the overlap fixtures |
 | st1d | `func_80101DFC` | unchanged | the same field read twice through a held pointer (D7) |
 | st1d | `func_8010253C` | unchanged | single-use pointer across a call (D7) |
 | st1d | `func_80102864` | unchanged | statement order / carry temp across a store (11-02 refused) |
@@ -31,7 +31,7 @@ The st06 / st08 / st19 rest of the pool (`func_8010A418`, `func_8010B0A0`, `func
 
 ## Question
 
-st1a `func_80103CB8`: is `source_address = record->f24;` read before the allocator call `Pool_take_class80_object()` and used only after
+st1a `func_80103CB8`: is `source_address = record->f24;` read before the allocator call `func_80031618()` and used only after
 it, inside the success arm, an allowed form? The read is a real memory read that the compiler cannot move across the opaque
 call, so the asm order is the program order. But it is a value held across a call to land in a saved register (`lw s0,0x24(s0)`
 before the `jal`), which looks like D7 or "statement order nothing in the logic explains". With a yes, the function is MATCHING

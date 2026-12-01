@@ -1,12 +1,12 @@
 /* DATA-OK: synthetic records only. m7-mainname35 r1: st00 St00_emit_fx_every_eighth_call_then_free, the effect handler at D_8011CD6C that emits a
  * kind-3 effect every eighth call and frees its record after 0x10 calls. The model is written from the st00 asm
  * (PS1-layout offsets), never from the C:
- *   if ((lbu a+0x0B & 7) == 0): e = Pool_take_class80_object() (no NULL test); sb 3 e+0, 2 e+2, 1 e+3, 2 e+0x0C, 1 e+0x0D;
+ *   if ((lbu a+0x0B & 7) == 0): e = func_80031618() (no NULL test); sb 3 e+0, 2 e+2, 1 e+3, 2 e+0x0C, 1 e+0x0D;
  *   sb lbu a+0x0E at e+0x0E; sh lhu a+0x1C/+0x20/+0x1E at e+0x1C/+0x20/+0x1E; the word e+0x14 = 0x3C880006 when
  *   lb e+0x0E == 7, else 0x3C880026; t = lw D_8011CD74 + (lb e+0x0E) * 4; sb 0x80 e+0x22; sh 1 e+0x24;
  *   sb 0x20 e+0x0B; sw 0x100 e+0x28; sb 0 e+0x23; sw (t sll 7) | 0x2E000000 at e+0x18 (a logical shift: the
  *   table word's top bits fall off); sw (lhu e+0x24) sll 8 at e+0x2C;
- *   then sb (lbu a+0x0B) + 1 at a+0x0B, and Pool_defer_class80_free(a) when that byte (andi 0xFF) is not below 17.
+ *   then sb (lbu a+0x0B) + 1 at a+0x0B, and func_80031988(a) when that byte (andi 0xFF) is not below 17.
  * The test hooks the allocator (ft_hook_debris) and the pool free (ft_hook_pool), logs both calls in order, and
  * compares the whole of PS1 RAM with the model's. The table index is the signed byte, so f0E = 0x80 and 0xFF read
  * words before D_8011CD74; table words with the top bits set check the logical shift. Saved and put back: all RAM. */

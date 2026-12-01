@@ -5,12 +5,12 @@
  *   aim +0x10 = (s16)rec+0x44 << 16 (0x01000000), aim +0x14 = (s16)rec+0x48 << 16 (0), aim +0x20 = (s16)rec+0x56 << 16.
  *   aim +0x2C = address of the entry table A when rec byte +3 is 1, else of the table B. loader(rec, aim) (st0d Stg_aim_load_path_step, st0b Stg_aim_load_path_step: recording doubles).
  *   words rec +0xBC, +0xC0, +0xC4, +0xC8 = 0.
- *   p = Pool_take_class80_object(): p != 0: p +0 = 1, +2 = 0x15, +3 = 0, +0xD = 0, +0xC = rec byte +1, +6 |= 0x20.
- *   p = Pool_take_class80_object(): p != 0: p +2 = 0x15, +0 = 1, +3 = 1, +0xC = rec byte +1, +6 |= 0x20.
+ *   p = func_80031618(): p != 0: p +0 = 1, +2 = 0x15, +3 = 0, +0xD = 0, +0xC = rec byte +1, +6 |= 0x20.
+ *   p = func_80031618(): p != 0: p +2 = 0x15, +0 = 1, +3 = 1, +0xC = rec byte +1, +6 |= 0x20.
  *   aim +0x28 = address of Stg_rowtab_create(rec, 2, address of rec + 0x14) (a recording double; 0 for NULL). rec byte +9 = 0; rec byte +8 += 1.
  *
  * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram, the callees as **recording doubles** (func_8002F9C4 and the loader and Stg_rowtab_create through ft_gen_hook,
- * Pool_take_class80_object through ft_hook_debris); one log record per call (callee, arguments with pointers as RAM offsets, a snapshot of the record, the aim record and both effect records at the call). The
+ * func_80031618 through ft_hook_debris); one log record per call (callee, arguments with pointers as RAM offsets, a snapshot of the record, the aim record and both effect records at the call). The
  * C's call log and the whole of ps1ram afterwards equal the model's. (2) By construction (independent of the model): the call sequence, the constants, the cleared words, the counter.
  * Model-only controls (each must differ from the asm model on at least three cases): byte +0 |= 4; halfword +0x44 = 0x101; word +0xB4 = 0x808081; aim +0x20 << 8; table choice inverted;
  * table choice by bit 0 of +3; the word +0xC8 kept; first effect kind 2; second effect f3 = 0; first effect +0xD kept; second effect +6 |= 0x40; first effect +0xC from byte +3; count 3;
@@ -70,7 +70,7 @@ static Log mlog, clog;
 static Log *curlog;
 static u8 img[PS1_RAM_SIZE], keep_ram[PS1_RAM_SIZE], alt[PS1_RAM_SIZE];
 static u8 keep_scr[PS1_SCRATCH_SIZE];
-static u32 fxoff[2], rt_off; /* the effect records Pool_take_class80_object returns (0: NULL) and the row table Stg_rowtab_create returns */
+static u32 fxoff[2], rt_off; /* the effect records func_80031618 returns (0: NULL) and the row table Stg_rowtab_create returns */
 static int alloc_i, cur_ldr, cur_row;
 
 static u32 rd32(const u8 *p) { u32 v; memcpy(&v, p, 4); return v; }

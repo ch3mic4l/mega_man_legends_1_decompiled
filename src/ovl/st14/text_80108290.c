@@ -22,10 +22,10 @@
 s32 func_8003648C(void *, u8 *);
 void Stg_actor_reaction_turn_quarter(StgRec *arg0);
 void St14_boss_enter_state_1(StgRec *arg0);
-void Pool_defer_classC0_free(u8 *arg0);
-void Pool_defer_class60_free(u8 *arg0);
-void Pool_defer_class20_free(u8 *arg0);
-void Pool_defer_class80_free(u8 *arg0);
+void func_800319F4(u8 *arg0);
+void func_800318D8(u8 *arg0);
+void func_80031824(u8 *arg0);
+void func_80031988(u8 *arg0);
 void Pool_defer_classE0_free(u8 *arg0);
 extern u8 St14_pool_20_handler_rows[];
 extern u8 St14_pool_40_handler_rows[];
@@ -371,12 +371,12 @@ void Stg_interactive_object_spawn_three(StgRec *r) {
     Stg_interactive_object_take_damage(r);
 }
 
-/* fx = Pool_take_class80_object(); when it is non-NULL: fx->kind = 5, f2 = 0x80, f3 = 0, f38 = the StgPos
- * at +0x310 of the record, then Stage_pickup_drop_first(rec, &rec->pos) and Pool_defer_class20_free(rec).
+/* fx = func_80031618(); when it is non-NULL: fx->kind = 5, f2 = 0x80, f3 = 0, f38 = the StgPos
+ * at +0x310 of the record, then Stage_pickup_drop_first(rec, &rec->pos) and func_80031824(rec).
  * Nothing happens when fx is NULL.
  * Slot 4 of the interactive object's f08 table St14_interactive_actor_states; Stg_interactive_object_take_damage selects it when f6E <= 0 after a hit. */
 void Stg_interactive_object_destroy(StgRec *rec) {
-    StgFx *fx = (StgFx *)Pool_take_class80_object();
+    StgFx *fx = (StgFx *)func_80031618();
 
     if (fx != 0) {
         fx->kind = 5;
@@ -384,14 +384,14 @@ void Stg_interactive_object_destroy(StgRec *rec) {
         fx->f3 = 0;
         fx->f38 = *(StgPos *)((u8 *)rec + 0x310); /* PS1-layout */
         Stage_pickup_drop_first(rec, &rec->pos);
-        Pool_defer_class20_free((u8 *)rec);
+        func_80031824((u8 *)rec);
     }
 }
 
-/* Calls Pool_defer_class20_free(h). */
+/* Calls func_80031824(h). */
 void St14_defer_record_3C0_free_8B04(StgRec *h) {
     u8 *record_bytes = (u8 *)h;
-    Pool_defer_class20_free(record_bytes);
+    func_80031824(record_bytes);
 }
 
 /* Readiness test of a stage record: 1 when scene flag 0x400 + f0C is still clear and the
@@ -483,7 +483,7 @@ void *Stg_turn_offset_by_heading(void *dst, s32 angle, s16 pz, s16 py, s32 px) {
     return dst;
 }
 
-/* Takes a record from Pool_take_class60_actor and, when there is one, sets it up as kind 6 (flag 3) at
+/* Takes a record from func_80031518 and, when there is one, sets it up as kind 6 (flag 3) at
  * rec's position raised by 0x3C (fix = pos << 16), with f64 = rec's f56, f9C = 0x20 and
  * fA0 = 0x10. rec's pos and fix are then restored from pos2/fix2 before
  * func_8001A050(0xB2, &rec->pos). Returns 1 when a record was taken, else 0.
@@ -493,7 +493,7 @@ s32 Stg_interactive_object_spawn_ahead(StgRec *rec) {
     StgMove *rec_move;
     StgMove *spawned_move;
 
-    spawned = (StgRec *)Pool_take_class60_actor();
+    spawned = (StgRec *)func_80031518();
     if (spawned != NULL) {
         spawned_move = (StgMove *)spawned;
         rec_move = (StgMove *)rec;
@@ -857,9 +857,9 @@ void Stg_actor_variant_step(u8 *record_bytes) {
     }
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St14_defer_record_3C0_free_9AEC(u8 *rec) {
-    Pool_defer_class20_free(rec);
+    func_80031824(rec);
 }
 
 extern s8 Game_stage[];
@@ -1709,13 +1709,13 @@ void Stg_actor_knockback_step(StgRec *rec) {
     }
 }
 
-/* fx = Pool_take_class80_object(); when it is non-NULL: header flag = 5, header kind = 0x80, fx f3 =
+/* fx = func_80031618(); when it is non-NULL: header flag = 5, header kind = 0x80, fx f3 =
  * 0x40, the 8 bytes at fx f38 = the 8 bytes at f180[0], Stage_pickup_drop_first(rec, &f180[0]). Always
  * afterwards, f08 = 2 and f00 &= 0xFD (clears mask 0x02). */
 void Stg_actor_defeat_release(StgRec *rec) {
     StgFx *effect;
 
-    effect = (StgFx *)Pool_take_class80_object();
+    effect = (StgFx *)func_80031618();
     if (effect != NULL) {
         ((ObjHdr *)effect)->flag = 5;
         ((ObjHdr *)effect)->kind = 0x80;
@@ -2017,7 +2017,7 @@ void Stg_take_hit_stun_threshold(StgRec *r) {
         func_8001A050(0xA0, &r->pos);
         r->f15E = 0x7FFF;
         if (r->f6E <= 0) {
-            fx = (StgFx *)Pool_take_class80_object();
+            fx = (StgFx *)func_80031618();
             if (fx != 0) {
                 fx->kind = 5;
                 fx->f2 = 0x80;
@@ -2461,9 +2461,9 @@ void Stg_actor_start_back_off(StgRec *rec) {
 }
 
 /* State 2 of the actor's table (slot 0 Stg_actor_init, slot 1 its step): the release.
- * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+ * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void Stg_actor_release(StgRec *rec) {
-    Pool_defer_class20_free((u8 *)rec);
+    func_80031824((u8 *)rec);
 }
 
 s32 St14_queue_near_object_joint(StgRec *r);
@@ -2646,7 +2646,7 @@ void Stg_step_lake_group_actor_fall(StgRec *actor) {
             Stg_fx_spawn_kind5_at_point((StgPos *)&actor->f180[7]);
             Stg_fx_spawn_kind5_at_point((StgPos *)&actor->f180[8]);
             Stage_pickup_drop_first(actor, actor->f180);
-            Pool_defer_class20_free((u8 *)actor);
+            func_80031824((u8 *)actor);
         }
         break;
     }

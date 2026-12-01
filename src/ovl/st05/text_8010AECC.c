@@ -31,9 +31,9 @@ s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 extern s8 D_800C1B10[];
 void Pool_defer_classE0_free(u8 *arg0);
-void Pool_defer_class60_free(u8 *arg0);
+void func_800318D8(u8 *arg0);
 void Pool_defer_class40_free(u8 *arg0);
-void Pool_defer_class20_free(u8 *arg0);
+void func_80031824(u8 *arg0);
 extern u32 D_8012D9C4[], D_8012DB04[], D_8012DB2C[], D_8012DBEC[], D_8012DC1C[], D_8012DC30[];
 void Stg_install_kind_handlers(void);
 extern u32 D_8012DCFC[], D_8012DFB8[], D_8012E1F4[], D_8012E438[];
@@ -139,7 +139,7 @@ void func_801037CC(u8 *);
 void St05_step_intro_cursor_cues(TitleCtl *h);
 void St05_advance_intro_actor_mode(StgRec *rec);
 void St05_finish_intro_cursor_cues(TitleCtl *h);
-void Pool_defer_class80_free(u8 *arg0);
+void func_80031988(u8 *arg0);
 extern u8 D_800A3B40[];
 extern u8 D_8012EF28[0x14];
 void St05_release_effect_pool_and_spawn_intro_actor(TitleCtl *arg0);
@@ -265,7 +265,7 @@ void Stg_actor_shadow_release(StgRec *h);
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 extern u8 D_80130AD8[4]; /* the f4 value that triggers the spawn, by f0B */
 extern u8 D_80130ADC[4][4]; /* four rows of four f180 indexes, by f0B */
-u8 *Pool_take_class80_object(void);
+u8 *func_80031618(void);
 s32 func_8004B414(u8 *rec);
 void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
 void Stage_pickup_drop_row(void *rec, void *pos, s32 arg);
@@ -350,7 +350,7 @@ void Stg_hopper_hop_back(StgRec *obj) {
 }
 
 /* Switch on state, with t = the group at +0x348. State 4: when the word at +0x35C has no mask 0x20000000: if t f4 (+0x34C) == D_80130AD8[f0B] and the halfword at +0x37C is < 3, up to 4 records
- * from Pool_take_class80_object (kind 3, f2 = 0x83, f3 = 0) are placed at the vertex f180[D_80130ADC[f0B][i]] with y - i * 0xC, then f0B = (f0B + 1) & 3 (both tests gate the records and f0B only); t f4 = (t f4 + 1) & 0x3F runs whenever that mask is clear. With the mask set:
+ * from func_80031618 (kind 3, f2 = 0x83, f3 = 0) are placed at the vertex f180[D_80130ADC[f0B][i]] with y - i * 0xC, then f0B = (f0B + 1) & 3 (both tests gate the records and f0B only); t f4 = (t f4 + 1) & 0x3F runs whenever that mask is clear. With the mask set:
  * f56 turns toward the point at +0x364 (func_80031F84), the halfword at +0xA is cleared and state 0 follows. State 0: fAC = 4, f0B = 0, f110 = 7, state++, t f8 = t f4 = 0, t flags = (t flags | 0x20) & 0xFFB3,
  * f44 = 0x100, f46 = -0x300, f4E = 0x80, func_8001A050(0xA2, pos), then the body shared by states 1 and 2 in the same call. States 1 and 2: func_8002FEA4(rec, f44, f46, 0), f46 += f4E, func_8004B414 hit mask: hit & 0xF00 turns f56 by 0x800;
  * hit & 0x1000: when t flag 0x40 is clear, sets it and, if t flag 0x80 is set and the halfword at +0x37C is < 3, increments that halfword and calls Stage_pickup_drop_row(rec, pos, 1), then sets t flag 0x80;
@@ -369,7 +369,7 @@ void Stg_hopper_bounce_drop(StgRec *obj) {
                 if (*(s16 *)((u8 *)t + 0x34) /* PS1-layout */ < 3) {
                     i = 0;
                     do {
-                        fx = (StgFx *)Pool_take_class80_object();
+                        fx = (StgFx *)func_80031618();
                         if (fx == NULL) {
                             break;
                         }
@@ -509,7 +509,7 @@ turn: /* shared: snap back to the saved position and half-turn */
 
 extern u32 D_80098844;
 /* The damage handler of the object Stg_hopper_init sets up (called by St05_actor_shadow_step when sub flags bits 2 and 8 are set): the low 24 bits of +0x35C are the damage taken this frame, bits 27..29 mark it as a
- * hit it takes. The hit points +0x6E (the previous value goes to +0xB2) run out: the object's flags lose bits 2 and 3, four effect objects (Pool_take_class80_object, kind 1, +2 = 0x83, +3 = 3) are made at the f180
+ * hit it takes. The hit points +0x6E (the previous value goes to +0xB2) run out: the object's flags lose bits 2 and 3, four effect objects (func_80031618, kind 1, +2 = 0x83, +3 = 3) are made at the f180
  * positions D_80130AEC picks and the mode becomes 3. With flag bit 3 it adds the damage to the counter +0x352 and, when that reaches the limit (byte +0x19 of the record D_80098844 gives for f02) or the link
  * word's bit 29 is set, turns by the result of func_80031F84 (mode 1 or 2). Always returns 1. */
 extern u8 D_80130AEC[4]; /* the four f180 indexes the shower below takes its positions from */
@@ -535,7 +535,7 @@ s32 Stg_actor_shadow_take_hit(StgRec *obj) {
                 damage = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0x19]; /* the variable now holds the counter limit, which the code below adds (the asm reuses the register) */
                 i = 0;
                 do {
-                    fx = (StgFx *)Pool_take_class80_object();
+                    fx = (StgFx *)func_80031618();
                     if (fx == NULL) {
                         break;
                     }
@@ -653,7 +653,7 @@ void St05_step_actor_animation_pair(StgRec *actor) {
 extern u8 D_800C4C4F;
 
 
-/* Switch on f09. 0: func_800322A8(rec, 0x2A, 7), f0C++; when f0C == 3, D_800C4C4F = 3; when f0C == 0xF, f09++. 1: func_800322A8(rec, 0xE, 0), f09++. 2: Pool_defer_class20_free when fA7 == -1, then func_80032488. */
+/* Switch on f09. 0: func_800322A8(rec, 0x2A, 7), f0C++; when f0C == 3, D_800C4C4F = 3; when f0C == 0xF, f09++. 1: func_800322A8(rec, 0xE, 0), f09++. 2: func_80031824 when fA7 == -1, then func_80032488. */
 void St05_step_actor_cue_scene_3_then_free(StgRec *obj) {
     /* NEEDED (formlint): local `counter`: u8 -> u32: 1 differing line. */
     /* NEEDED (formlint): local `counter`: u8 -> s32: 1 differing line. */
@@ -679,7 +679,7 @@ advance_state:
         return;
     case 2:
         if (obj->fA7 == -1) {
-            Pool_defer_class20_free((u8 *)obj);
+            func_80031824((u8 *)obj);
         }
         func_80032488(obj);
         return;
@@ -791,9 +791,9 @@ void St05_offset_actor_frame_update(StgRec *obj) {
     }
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St05_defer_record_3C0_free_BE44(StgRec *rec) {
-    Pool_defer_class20_free((u8 *)rec);
+    func_80031824((u8 *)rec);
 }
 
 /* Start animation 9 and a ten-frame countdown. Alternate
@@ -1055,9 +1055,9 @@ void St05_hopper_b_shadow_step(StgRec *obj) {
     }
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St05_defer_record_3C0_free_C644(StgRec *rec) {
-    Pool_defer_class20_free((u8 *)rec);
+    func_80031824((u8 *)rec);
 }
 
 /* The Stg_hopper_wait_hit family (same asm, tools/families.py --extent; m7-extfam3 r1): also st06, st0a, st10, st11 and st05's own Stg_hopper_wait_hit. The second copy in st05 (the suffix rule, docs/naming.md). */

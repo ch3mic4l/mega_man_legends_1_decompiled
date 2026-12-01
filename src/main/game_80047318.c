@@ -31,7 +31,7 @@ void Effect_88_dispatch(u8 *effect) {
 void Effect_scale_spray_init(u8 *rec);
 void StgFx_spray(void *pos, u32 count, u32 odds, u32 row);
 void func_8002F9C4(u8 *rec, u8 *mode);
-u8 *Pool_take_class80_object(void);
+u8 *func_80031618(void);
 void Camera_set_shake_offset(s32 power);
 s32 Map_ground_height(s16 *pos);
 s32 Math_distance_3s16(s16 *a, s16 *b);
@@ -114,7 +114,7 @@ void Effect_scale_start(u8 *rec) {
         func_8002F9C4(rec, (u8 *)&entry);
         Camera_set_shake_offset(30);
         {
-            u8 *child = Pool_take_class80_object();
+            u8 *child = func_80031618();
             u32 position[2]; /* both source words are read before either store: the records may overlap */
             if (child != 0) {
                 child[0] = 5; child[2] = 0x80; child[3] = 5;
@@ -123,7 +123,7 @@ void Effect_scale_start(u8 *rec) {
             }
         }
         {
-            u8 *child = Pool_take_class80_object();
+            u8 *child = func_80031618();
             u32 position[2]; /* both source words are read before either store: the records may overlap */
             if (child != 0) {
                 child[0] = 5; child[2] = 0x80; child[3] = 6;
@@ -332,12 +332,12 @@ void Effect_scale_noop_substate_1(void) {
 void Effect_scale_noop_substate_2(void) {
 }
 
-void Pool_defer_class80_free(u8 *rec);
+void func_80031988(u8 *rec);
 
 /* Releases effect kind 0x88 during phase 2.
  * Returns its 0x48-byte record to the pool. */
 void Effect_scale_release(u8 *effect) {
-    Pool_defer_class80_free(effect);
+    func_80031988(effect);
 }
 
 /* The distance between two points of three halfwords each: SquareRoot0 of the sum of the squared differences. */
@@ -387,7 +387,7 @@ void Effect_scale_spray_step(u8 *effect) {
         effect[9] = step; /* PS1-layout */
         effect[0xA] = D_8008A6CD[step * 8]; /* PS1-layout */
         if (effect[0xA] == 0) { /* PS1-layout */
-            Pool_defer_class80_free(effect);
+            func_80031988(effect);
             return;
         }
         *(u32 *)(effect + 0x14) = *(u32 *)((u8 *)D_8008A6C8 + step * 8); /* PS1-layout */
@@ -514,7 +514,7 @@ void Effect_draw_radial_lines(u8 *rec) {
 void Effect_radial_release(u8 *effect) {
     Sound_queue_command(0x8F, 0, 0);
     effect[0] = 0; /* PS1-layout: clear the effect kind at +0 before release. */
-    Pool_defer_class80_free(effect);
+    func_80031988(effect);
 }
 
 extern u8 D_800B51B9[];
@@ -615,7 +615,7 @@ void Effect_8A_step_rows(u8 *effect) {
 }
 
 /* Releases effect 0x8A after the row list ends.
- * Pool_defer_class80_free returns its slot to the 0x48-byte effect pool. */
+ * func_80031988 returns its slot to the 0x48-byte effect pool. */
 void Effect_8A_release(u8 *effect) {
-    Pool_defer_class80_free(effect);
+    func_80031988(effect);
 }

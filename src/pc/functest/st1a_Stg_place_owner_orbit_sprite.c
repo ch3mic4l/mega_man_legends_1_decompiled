@@ -65,7 +65,7 @@ static void model(void) {
 void functest_st1a_Stg_place_owner_orbit_sprite(void) {
     static const u16 scenes[]={0,0x1aff,0x1b00,0x1b01,0x1c00,0xffff};
     u8 saved[SIZE],saved_tables[TSIZE],saved_scene[40]; unsigned i;
-    FtGenHook *old_trig=ft_hook_debris; FtObjectLookup *old_lookup=ft_hook_Pool_record_of_id;
+    FtGenHook *old_trig=ft_hook_debris; FtObjectLookup *old_lookup=ft_hook_func_80036294;
     memcpy(saved,ps1ram+BASE,SIZE); memcpy(saved_tables,ps1ram+TABLE,TSIZE); memcpy(saved_scene,ps1ram+SCENE,40);
     for(seed=0;seed<65536;seed++) {
         owner=(seed&8)?REC-0x1c:0x800; player=(seed&16)?REC:0xb00;
@@ -75,7 +75,7 @@ void functest_st1a_Stg_place_owner_orbit_sprite(void) {
         put(ps1ram+SCENE+8,scenes[(seed/32)%6],2); put(ps1ram+PLAYER_PTR,PS1_KSEG0_BASE+BASE+player,4); memcpy(ps1ram+TABLE,tables,TSIZE);
         memcpy(expected,initial,SIZE); memset(&wanted,0,sizeof wanted); image=expected; logp=&wanted; model();
         memcpy(ps1ram+BASE,initial,SIZE); memset(&actual,0,sizeof actual); image=ps1ram+BASE; logp=&actual;
-        ft_hook_Pool_record_of_id=lookup; ft_hook_debris=trig; st1a__Stg_place_owner_orbit_sprite(ps1ram+BASE+REC); ft_hook_debris=old_trig; ft_hook_Pool_record_of_id=old_lookup;
+        ft_hook_func_80036294=lookup; ft_hook_debris=trig; st1a__Stg_place_owner_orbit_sprite(ps1ram+BASE+REC); ft_hook_debris=old_trig; ft_hook_func_80036294=old_lookup;
         FT_CHECK(memcmp(expected,ps1ram+BASE,SIZE)==0); FT_CHECK(memcmp(&wanted,&actual,sizeof wanted)==0);
     }
     memcpy(ps1ram+BASE,saved,SIZE); memcpy(ps1ram+TABLE,saved_tables,TSIZE); memcpy(ps1ram+SCENE,saved_scene,40);

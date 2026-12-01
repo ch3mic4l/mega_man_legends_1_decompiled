@@ -4,7 +4,7 @@
  * Case 1, in order: Cd_enqueue_2(0, 1, 0); Sce_flag_clear(0x549); func_8001DA8C(0x37); Scene_add_fade_step(0x18); Sce_flag_select_in_group(0x2E8)
  * (real: func_8001DA8C(0x2E8) and Sce_flag_clear for the other eleven of 0x2E0..0x2EB); func_80042314(player); D_800A395C = 1;
  * the player's byte +0xA (f0A) += 1, wrapping at 0x100; Camera_reset_to_player(); the record's f00 = 0. States 2..255 do nothing (case 0 is
- * not driven: it calls the real Pool_defer_class20_free on the records at f24/f28). The callees are recording doubles (ft_gen_hook, ft_st08_wrap
+ * not driven: it calls the real func_80031824 on the records at f24/f28). The callees are recording doubles (ft_gen_hook, ft_st08_wrap
  * for Scene_add_fade_step); each record keeps the player's f0A, D_800A395C and the record's f00 at the call, so a mutant that skips the
  * increment, moves it across a call or adds 2 differs from the model in the log or in RAM. */
 #include "functest.h"

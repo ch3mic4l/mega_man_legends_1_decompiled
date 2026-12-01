@@ -295,12 +295,12 @@ void Stg_interactive_object_spawn_three(StgRec *rec) {
     Stg_interactive_object_take_damage(rec);
 }
 
-/* Takes a record from Pool_take_class80_object; when there is one: sets its kind to 5, f2 to 0x80, f3 to 0,
+/* Takes a record from func_80031618; when there is one: sets its kind to 5, f2 to 0x80, f3 to 0,
  * copies the 8 bytes at +0x310 of rec to its f38, then calls Stage_pickup_drop_first(rec, &rec->pos) and
- * Pool_defer_class20_free(rec).
+ * func_80031824(rec).
  * Slot 4 of the interactive object's f08 table Subcity_interactive_actor_states; Stg_interactive_object_take_damage selects it when f6E <= 0 after a hit. */
 void Stg_interactive_object_destroy(StgRec *rec) {
-    StgFx *fx = (StgFx *)Pool_take_class80_object();
+    StgFx *fx = (StgFx *)func_80031618();
 
     if (fx != 0) {
         fx->kind = 5;
@@ -308,13 +308,13 @@ void Stg_interactive_object_destroy(StgRec *rec) {
         fx->f3 = 0;
         fx->f38 = *(StgPos *)((u8 *)rec + 0x310); /* PS1-layout */
         Stage_pickup_drop_first(rec, &rec->pos);
-        Pool_defer_class20_free((u8 *)rec);
+        func_80031824((u8 *)rec);
     }
 }
 
-/* Calls Pool_defer_class20_free(rec). */
+/* Calls func_80031824(rec). */
 void St1d_defer_record_3C0_free_3AAC(StgRec *rec) {
-    Pool_defer_class20_free((u8 *)rec);
+    func_80031824((u8 *)rec);
 }
 
 /* Readiness test of a stage record: 1 when scene flag 0x400 + f0C is still clear and the
@@ -405,7 +405,7 @@ void *Stg_turn_offset_by_heading(void *out_position, s32 yaw, s16 z_extent, s16 
     return out_position;
 }
 
-/* Takes a record from Pool_take_class60_actor and, when there is one, sets it up as kind 6 (flag 3) at
+/* Takes a record from func_80031518 and, when there is one, sets it up as kind 6 (flag 3) at
  * rec's position raised by 0x3C (fix = pos << 16), with f64 = rec's f56, f9C = 0x20 and
  * fA0 = 0x10. rec's pos and fix are then restored from pos2/fix2 before
  * func_8001A050(0xB2, &rec->pos). Returns 1 when a record was taken, else 0.
@@ -415,7 +415,7 @@ s32 Stg_interactive_object_spawn_ahead(StgRec *rec) {
     StgMove *rec_move;
     StgMove *spawned_move;
 
-    spawned = (StgRec *)Pool_take_class60_actor();
+    spawned = (StgRec *)func_80031518();
     if (spawned != NULL) {
         spawned_move = (StgMove *)spawned;
         rec_move = (StgMove *)rec;

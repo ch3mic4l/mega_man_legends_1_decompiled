@@ -86,7 +86,7 @@ extern u32 D_8013974C, D_80139750, D_80139754, D_80139758;
  *   - an entry whose key is the record's signed byte +0x1C: for each pair whose code names one of the four pad classes and whose bit changed
  *     (STG_EDGE), the flag number at +0x14 of the entry's target record `slot` is set (func_8001DA8C);
  *   - another entry, when the player's cell is inside its box ((x >> 9) - x0 below w, same for z): the record's word +0x18 = the entry's address and
- *     its byte +8 = 2 and, unless byte +0x1C is -1 or D_8013975D is 0xFF, for each pair of a class: the object Pool_record_of_id(code) is
+ *     its byte +8 = 2 and, unless byte +0x1C is -1 or D_8013975D is 0xFF, for each pair of a class: the object func_80036294(code) is
  *     set to state 2 and its handler called, or, when the bit changed, the flag set as above. The handler is picked from the scratchpad tables
  *     0x58 / 0x5C (by the object's bytes +2 and +4), 0x60 and 0x6C (by +2) for the classes 0x20, 0x40, 0x60 and 0xE0.
  * At the end the four pad words are copied to their copies. */
@@ -111,7 +111,7 @@ void Stg_watch_update(StgRec *rec) {
 
                             switch (Pool_class_of_id(code[0])) {
                             case 0x20:
-                                object = (ObjHdr *)Pool_record_of_id(code[0]);
+                                object = (ObjHdr *)func_80036294(code[0]);
                                 if (STG_EDGE(D_800987E8, D_80139750, code[0]) != 0) {
                                     goto notify;
                                 }
@@ -120,7 +120,7 @@ void Stg_watch_update(StgRec *rec) {
                                 code += 2;
                                 break;
                             case 0x40:
-                                object = (ObjHdr *)Pool_record_of_id(code[0]);
+                                object = (ObjHdr *)func_80036294(code[0]);
                                 if (STG_EDGE(D_80098B20[0], D_8013974C, code[0]) != 0) {
                                     goto notify;
                                 }
@@ -129,7 +129,7 @@ void Stg_watch_update(StgRec *rec) {
                                 code += 2;
                                 break;
                             case 0x60:
-                                object = (ObjHdr *)Pool_record_of_id(code[0]);
+                                object = (ObjHdr *)func_80036294(code[0]);
                                 if (STG_EDGE(D_800987CC, D_80139754, code[0]) != 0) {
                                     goto notify;
                                 }
@@ -138,7 +138,7 @@ void Stg_watch_update(StgRec *rec) {
                                 code += 2;
                                 break;
                             case 0xE0:
-                                object = (ObjHdr *)Pool_record_of_id(code[0]);
+                                object = (ObjHdr *)func_80036294(code[0]);
                                 if (STG_EDGE(D_800989CC, D_80139758, code[0]) != 0) {
                                 notify:
                                     code += 2;
@@ -259,7 +259,7 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", Stg_watch_update);
 #define OH(o, off) (*(u16 *)((o) + (off)))
 /* Spawns objects from the list the word at +0x18 points to (hdr = that address, entries from
  * hdr->list, until an entry with id == -1). For each entry with Sce_flag_test(flag) == 0, by cls:
- * 0x20 allocates with Pool_take_class20_actor, 0x40 with Pool_take_class40_actor, 0x60 with Pool_take_class60_actor, 0xE0 with
+ * 0x20 allocates with Pool_take_class20_actor, 0x40 with Pool_take_class40_actor, 0x60 with func_80031518, 0xE0 with
  * Pool_take_classE0_object; other classes are skipped. A non-NULL object is filled from the entry (which
  * fields depends on the class) and the pair (entry index, the object's byte +1) is appended at
  * D_8013975C. After the loop: the next pair slot gets -1 and 0xFF, the byte at +0x1C =
@@ -304,7 +304,7 @@ void Stg_watch_spawn_list(StgRec *record) {
                     break;
                 }
                 case 0x60: {
-                    u8 *o = Pool_take_class60_actor();
+                    u8 *o = func_80031518();
                     if (o != 0) {
                         u32 code;
                         s32 t;
@@ -760,12 +760,12 @@ void MainGate_draw_timed_red_quad(StgRec *actor, StgRec *linked) {
     packet[8] = 8;
 }
 
-/* fx = Pool_take_class80_object(); when non-NULL: flag = 1, kind = 0x1C, f3 = 0, f0C = rec f01, f0D = rec
+/* fx = func_80031618(); when non-NULL: flag = 1, kind = 0x1C, f3 = 0, f0C = rec f01, f0D = rec
  * f03. */
 void MainGate_spawn_kind_1C_effect(StgRec *record) {
     StgFx *spawned;
 
-    spawned = (StgFx *)Pool_take_class80_object();
+    spawned = (StgFx *)func_80031618();
     if (spawned != NULL) {
         ((ObjHdr *)spawned)->flag = 1;
         ((ObjHdr *)spawned)->kind = 0x1C;
@@ -798,7 +798,7 @@ void Stg_object_matrix_step(ObjHdr *header) {
     case 1:
         substate = record->f09;
         if (substate == 0) {
-            anchor = (StgRec *)Pool_record_of_id(*(u8 *)&record->f0C); /* unsigned load (lbu) of the s8 field */
+            anchor = (StgRec *)func_80036294(*(u8 *)&record->f0C); /* unsigned load (lbu) of the s8 field */
             *(MATRIX *)((u8 *)record + 0x18) = *(MATRIX *)((u8 *)anchor + 0x1E8); /* PS1-layout */
             rotation.vx = 0;
             rotation.vy = (u32)((StgMove *)record)->ang.y + 0x5DCu;
@@ -1899,7 +1899,7 @@ void MainGate_init_kind_37_particle_source(StgFx *h) {
     MainGate_spawn_kind_37_variant_3_partner(record);
     slot = 0;
     do {
-        particle = (StgFx *)Pool_take_class80_object();
+        particle = (StgFx *)func_80031618();
         if (particle != NULL) {
             particle->kind = 1;
             particle->f2 = 0x18;

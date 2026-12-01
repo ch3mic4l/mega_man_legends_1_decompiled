@@ -30,10 +30,10 @@ static void sound(s16 id,void *pos){
 void functest_st05_Stg_spawn_player_orbit_shot(void){
     static const s16 positions[][3]={{0,0,0},{-1000,-999,-998},{1000,999,998},{-1,0,1},{257,-260,-511}};
     u8 *saved=malloc(PS1_RAM_SIZE),*initial=malloc(PS1_RAM_SIZE);
-    FtAlloc *old_alloc=ft_hook_Pool_take_class60_actor;FtSound *old_sound=ft_hook_func_8001A050;
+    FtAlloc *old_alloc=ft_hook_func_80031518;FtSound *old_sound=ft_hook_func_8001A050;
     unsigned hi,pi,i;u16 heading;u8 *r=ps1ram+REC,*e=ps1ram+CHILD,*pl=ps1ram+PLAYER;
     FT_CHECK(saved!=NULL&&initial!=NULL);if(!saved||!initial){free(saved);free(initial);return;}
-    memcpy(saved,ps1ram,PS1_RAM_SIZE);ft_hook_Pool_take_class60_actor=allocate;ft_hook_func_8001A050=sound;
+    memcpy(saved,ps1ram,PS1_RAM_SIZE);ft_hook_func_80031518=allocate;ft_hook_func_8001A050=sound;
     for(available=0;available<2;available++)for(hi=0;hi<520;hi++)for(pi=0;pi<5;pi++){
         heading=hi<512?(u16)(hi*129u):(u16)(hi==512?0:hi==513?15:hi==514?16:hi==515?4095:hi==516?4096:hi==517?16383:hi==518?32768:65535);
         memset(r,0xa5,sizeof want_rec);memset(e,0x69,sizeof want_child);memset(pl,0x35,sizeof want_player);
@@ -59,5 +59,5 @@ void functest_st05_Stg_spawn_player_orbit_shot(void){
         FT_CHECK(memcmp(r,want_rec,sizeof want_rec)==0);FT_CHECK(memcmp(e,want_child,sizeof want_child)==0);
         FT_CHECK(memcmp(pl,want_player,sizeof want_player)==0);
     }
-    ft_hook_Pool_take_class60_actor=old_alloc;ft_hook_func_8001A050=old_sound;memcpy(ps1ram,saved,PS1_RAM_SIZE);free(saved);free(initial);
+    ft_hook_func_80031518=old_alloc;ft_hook_func_8001A050=old_sound;memcpy(ps1ram,saved,PS1_RAM_SIZE);free(saved);free(initial);
 }

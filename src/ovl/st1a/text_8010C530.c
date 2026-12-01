@@ -521,12 +521,12 @@ void Stg_interactive_object_spawn_three(StgRec *rec) {
     Stg_interactive_object_take_damage(rec);
 }
 
-/* Takes a record from Pool_take_class80_object(); when it is non-NULL it sets its kind = 5, f2 = 0x80, f3 =
+/* Takes a record from func_80031618(); when it is non-NULL it sets its kind = 5, f2 = 0x80, f3 =
  * 0 and f38 = the position at +0x310 of rec, then calls Stage_pickup_drop_first(rec, &pos) and
- * Pool_defer_class20_free(rec).
+ * func_80031824(rec).
  * Slot 4 of the interactive object's f08 table St1a_interactive_object_states; Stg_interactive_object_take_damage selects it when f6E <= 0 after a hit. */
 void Stg_interactive_object_destroy(StgRec *obj) {
-    StgFx *fx = (StgFx *)Pool_take_class80_object();
+    StgFx *fx = (StgFx *)func_80031618();
 
     if (fx != 0) {
         fx->kind = 5;
@@ -534,13 +534,13 @@ void Stg_interactive_object_destroy(StgRec *obj) {
         fx->f3 = 0;
         fx->f38 = *(StgPos *)((u8 *)obj + 0x310); /* PS1-layout */
         Stage_pickup_drop_first(obj, &obj->pos);
-        Pool_defer_class20_free((u8 *)obj);
+        func_80031824((u8 *)obj);
     }
 }
 
-/* Calls Pool_defer_class20_free(rec). */
+/* Calls func_80031824(rec). */
 void St1a_defer_record_3C0_free_D448(StgRec *obj) {
-    Pool_defer_class20_free((u8 *)obj);
+    func_80031824((u8 *)obj);
 }
 
 /* Readiness test of a stage record: 1 when scene flag 0x400 + f0C is still clear and the
@@ -636,7 +636,7 @@ void *Stg_turn_offset_by_heading(void *dst, s32 angle, s16 pz, s16 py, s32 px) {
     return dst;
 }
 
-/* Takes a record from Pool_take_class60_actor and, when there is one, sets it up as kind 6 (flag 3) at
+/* Takes a record from func_80031518 and, when there is one, sets it up as kind 6 (flag 3) at
  * rec's position raised by 0x3C (fix = pos << 16), with f64 = rec's f56, f9C = 0x20 and
  * fA0 = 0x10. rec's pos and fix are then restored from pos2/fix2 before
  * func_8001A050(0xB2, &rec->pos). Returns 1 when a record was taken, else 0.
@@ -646,7 +646,7 @@ s32 Stg_interactive_object_spawn_ahead(StgRec *rec) {
     StgMove *rec_move;
     StgMove *spawned_move;
 
-    spawned = (StgRec *)Pool_take_class60_actor();
+    spawned = (StgRec *)func_80031518();
     if (spawned != NULL) {
         spawned_move = (StgMove *)spawned;
         rec_move = (StgMove *)rec;
@@ -793,7 +793,7 @@ void Stg_take_hit_stun_threshold(StgRec *r) {
         func_8001A050(0xA0, &r->pos);
         r->f15E = 0x7FFF;
         if (r->f6E <= 0) {
-            fx = (StgFx *)Pool_take_class80_object();
+            fx = (StgFx *)func_80031618();
             if (fx != 0) {
                 fx->kind = 5;
                 fx->f2 = 0x80;
@@ -1230,9 +1230,9 @@ void Stg_actor_start_back_off(StgRec *obj) {
 }
 
 /* State 2 of the actor's table (slot 0 Stg_actor_init, slot 1 its step): the release.
- * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+ * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void Stg_actor_release(StgRec *rec) {
-    Pool_defer_class20_free((u8 *)rec);
+    func_80031824((u8 *)rec);
 }
 
 /* The group at +0x348 of the record (PS1-layout, partial): the flags (bit 0: fire the effect, bit 1: a second effect, bit 5: the touch test of the group at +0x388),
@@ -1483,7 +1483,7 @@ block_7:
     }
 }
 
-/* When fA7 is negative and f350 is 0: takes a pool slot with Pool_take_class60_actor and, if it is non-
+/* When fA7 is negative and f350 is 0: takes a pool slot with func_80031518 and, if it is non-
  * NULL, sets its flag = 1, kind = 9, byte 3 = 3, copies f180[1] to its pos, sets its fix to pos
  * << 16, calls Position_add_rotated_offset with f56 & 0xFFF, 0x800, 0x140, 0, and stores f56 in the halfword
  * at +0x64. Then, null or not, sets f350 = 0xF, fAC = 4 and increments f09. */
@@ -1492,7 +1492,7 @@ void Stg_ground_obj_mode2_fire_shot(StgRec *rec) {
     StgMove *m;
 
     if ((rec->fA7 < 0) && (rec->f350 == 0)) {
-        spawned = Pool_take_class60_actor();
+        spawned = func_80031518();
         if (spawned != NULL) {
             m = (StgMove *)spawned;
             ((ObjHdr *)spawned)->flag = 1;
@@ -1702,7 +1702,7 @@ void Stg_ground_obj_mode5_hop_back(StgRec *rec) {
 }
 
 /* Forward drift: pos.x / pos.z move by 5 along the heading word at +0x354 (rsin / rcos). When the animation ends (fA7 < 0):
- * with f6E zero it spawns a kind-5 effect at pos (Pool_take_class80_object) and sets f08 = 7, f09 = 0; otherwise fAC = 0xC, or 0xF
+ * with f6E zero it spawns a kind-5 effect at pos (func_80031618) and sets f08 = 7, f09 = 0; otherwise fAC = 0xC, or 0xF
  * with sub flags mask 0x08, sub.f4 = 0 and f09 advances. Twins: st09 Stg_ground_obj_mode5_slide, st13 Stg_ground_obj_mode5_slide. */
 void Stg_ground_obj_mode5_slide(StgRec *r) {
     StgSub *sub = &r->sub; /* typed sub-record, two fields (flags, f4) used through it (10-26 rule) */
@@ -1712,7 +1712,7 @@ void Stg_ground_obj_mode5_slide(StgRec *r) {
     r->pos.z = r->pos.z + ((rcos(*(s32 *)&r->f354 + 0x800) * 5) >> 0xC);
     if (r->fA7 < 0) {
         if (r->f6E == 0) {
-            fx = (StgFx *)Pool_take_class80_object();
+            fx = (StgFx *)func_80031618();
             if (fx != 0) {
                 fx->kind = 5;
                 fx->f2 = 0x80;
@@ -1918,12 +1918,12 @@ void Stg_ground_obj_mode6_end(StgRec *rec) {
 }
 
 /* Mode 7 of the ground object (after Stg_ground_obj_mode5_slide's defeat): Stage_pickup_drop_first (record, record + 0x180), then hands
- * the record back to its pool (Pool_defer_class20_free, the deferred release). */
+ * the record back to its pool (func_80031824, the deferred release). */
 void Stg_ground_obj_mode7_release(StgRec *obj) {
     u8 *rec = (u8 *)obj; /* PS1-layout: the byte view of the record for the untyped callees and the +0x180 address */
 
     Stage_pickup_drop_first(rec, rec + 0x180); /* PS1-layout */
-    Pool_defer_class20_free(rec);
+    func_80031824(rec);
 }
 
 extern u32 D_80098844;
@@ -2259,9 +2259,9 @@ void Stg_gunner_update(u8 *h) {
     }
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St1a_defer_record_3C0_free_057C(u8 *rec) {
-    Pool_defer_class20_free(rec);
+    func_80031824(rec);
 }
 
 /* The gunner's idle state (entry 0 of its f09 table): while mask 0x20 of f3B4 is set, every 0x78 frames it picks from
@@ -2640,7 +2640,7 @@ void Stg_gunner_defeat_bursts(StgRec *rec) {
 
     if (rec->f1D8 == 0) {
         if (rec->f1DD == 8) {
-            fx = (StgFx *)Pool_take_class80_object();
+            fx = (StgFx *)func_80031618();
             if (fx != 0) {
                 fx->kind = 5;
                 fx->f2 = 0x80;
@@ -2654,7 +2654,7 @@ void Stg_gunner_defeat_bursts(StgRec *rec) {
             rec->f08 = 2;
         } else {
             idx = D_80131F44[rec->f1DD * 2];
-            fx = (StgFx *)Pool_take_class80_object();
+            fx = (StgFx *)func_80031618();
             if (fx != 0) {
                 fx->kind = 5;
                 fx->f2 = 0x80;
@@ -2672,7 +2672,7 @@ void Stg_gunner_defeat_bursts(StgRec *rec) {
     rec->f1D8--;
 }
 
-/* Fires one gunner shot: takes a kind 3 record from Pool_take_class60_actor, aims it from the gun point f180[0] or f180[1] on f56
+/* Fires one gunner shot: takes a kind 3 record from func_80031518, aims it from the gun point f180[0] or f180[1] on f56
  * plus an angle chosen by `pattern` (0 single, 1 burst, 2 volley), with sound 0x1BE unless mask 2 of `pattern`, and
  * starts it toward the player. Called by Stg_gunner_attack_step. Also in st1d. */
 void Stg_gunner_fire_shot(StgRec *obj, s32 value) {
@@ -2689,7 +2689,7 @@ void Stg_gunner_fire_shot(StgRec *obj, s32 value) {
 
     sinv = 0; /* one variable for the angle offset and then the sine (separate ones take other registers) */
     len = SquareRoot0(obj->f80);
-    tmp = (StgBurst *)Pool_take_class60_actor(); /* o = tmp comes after the locals below: assigning o here schedules its register copy before them */
+    tmp = (StgBurst *)func_80031518(); /* o = tmp comes after the locals below: assigning o here schedules its register copy before them */
     flags = value;
     sub = (StgBurstSub *)((u8 *)obj + 0x348); /* PS1-layout */
     pl = (PL_WORK *)D_800B51B0;
@@ -3048,13 +3048,13 @@ void St1a_step_model_row_script_pair_rows_04_06(StgRec *actor, u8 *cursors) {
     sequence_pair->prev2 = sequence_pair->cur2;
 }
 
-/* Takes a record from Pool_take_class80_object and, if one is returned, sets kind 5, f2 0x80, f3 0x41, f0D
+/* Takes a record from func_80031618 and, if one is returned, sets kind 5, f2 0x80, f3 0x41, f0D
  * 3 and f38 x, y, z to the pos plus the D_80132130, D_80132132 and D_80132134 entries indexed
  * f0C * 4. */
 void MainGate_spawn_kind_5_effect_at_offset(StgRec *rec) {
     StgFx *fx;
 
-    fx = (StgFx *)Pool_take_class80_object();
+    fx = (StgFx *)func_80031618();
     if (fx != NULL) {
         fx->kind = 5;
         fx->f2 = 0x80;

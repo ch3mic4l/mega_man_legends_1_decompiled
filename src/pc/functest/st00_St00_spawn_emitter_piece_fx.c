@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic records only. m7-d16sweep6 r1: st00 St00_spawn_emitter_piece_fx, the drifting effect spawn.
- * ASM: take a record from Pool_take_class80_object; if one comes, store kind 1, +2 = 9, +3 = subtype, +0xC = 9, +0xD = 1,
+ * ASM: take a record from func_80031618; if one comes, store kind 1, +2 = 9, +3 = subtype, +0xC = 9, +0xD = 1,
  * +0xE = 0x1E, the word +0x14 = 0x3D48002E, +0x22 = ((rand() & 3) << 5) + 0x20, +0x23 = 0, the word +0x18 =
  * 0x2E202020, the halfword +0x24 = 6; add rand() & 3 to each of the caller's three halfwords position[0..2] (three
  * more rand() calls, in order); the words +0x28/+0x2C/+0x30 = those halfwords (sign-extended) << 16; the halfwords

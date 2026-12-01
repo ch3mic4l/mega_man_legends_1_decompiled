@@ -20,10 +20,10 @@ void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_actor_reaction_turn_quarter(StgRec *arg0);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
-void Pool_defer_class80_free(u8 *arg0);
+void func_80031988(u8 *arg0);
 void Pool_defer_classE0_free(u8 *arg0);
-void Pool_defer_class60_free(u8 *arg0);
-void Pool_defer_class20_free(u8 *arg0);
+void func_800318D8(u8 *arg0);
+void func_80031824(u8 *arg0);
 extern u8 D_8011CCBC[];
 extern u8 D_8011CDCC[];
 extern u8 D_8011CDD8[];
@@ -51,7 +51,7 @@ extern u8 D_8011DEA4[];
 s32 Stg_turn_pick_weighted(StgRec *arg0);
 void St09_defer_record_3C0_free_5D20(StgRec *arg0);
 void St09_hit_pause_4_frames(StgRec *arg0);
-u8 *Pool_take_class80_object(void);
+u8 *func_80031618(void);
 s32 func_8004B414(u8 *rec);
 void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
 void St09_step_actor_impact_lunge(StgRec *arg0);
@@ -139,7 +139,7 @@ void Pool_defer_class40_free(u8 *arg0);
 /* Defeat state (entry 5 of its kind's f09 table) of an actor with two linked child records (+0x4E0 group, +0x34/+0x38):
  * kind 5 bursts at its f180 points every fourth frame, then it sinks while turning until the ground hit (func_8004B414),
  * stops the children and bursts again; once both children report done (f0E mask 1) it releases itself and them
- * (Hud_row_remove_object, Pool_defer_class40_free, Pool_defer_class60_free) and drops a pickup row (Stage_pickup_drop_row). Also in st00. */
+ * (Hud_row_remove_object, Pool_defer_class40_free, func_800318D8) and drops a pickup row (Stage_pickup_drop_row). Also in st00. */
 void Stg_defeat_bursts_sink_release(StgRec *actor) {
     StgSeq4E0 *seq;
     StgFx *effect;
@@ -169,7 +169,7 @@ void Stg_defeat_bursts_sink_release(StgRec *actor) {
             goto case2;
         }
         if ((frames & 3) == 0) {
-            effect = (StgFx *)Pool_take_class80_object();
+            effect = (StgFx *)func_80031618();
             if (effect != NULL) {
                 effect->kind = 5;
                 effect->f2 = 0x80;
@@ -219,7 +219,7 @@ void Stg_defeat_bursts_sink_release(StgRec *actor) {
             ((StgStateHw *)PS1_P(StgRec, seq->f34))->state_f0B = 0;
             ((StgStateHw *)PS1_P(StgRec, seq->f38))->state_f0B = 0;
             for (i = 0; i < 6; i++) {
-                effect = (StgFx *)Pool_take_class80_object();
+                effect = (StgFx *)func_80031618();
                 if (effect == NULL) {
                     break;
                 }
@@ -237,8 +237,8 @@ void Stg_defeat_bursts_sink_release(StgRec *actor) {
         if ((PS1_P(StgRec, seq->f34)->f0E & 1) && (PS1_P(StgRec, seq->f38)->f0E & 1)) {
             Hud_row_remove_object((u8 *)actor);
             Pool_defer_class40_free((u8 *)actor);
-            Pool_defer_class60_free((u8 *)PS1_P(StgRec, seq->f34));
-            Pool_defer_class60_free((u8 *)PS1_P(StgRec, seq->f38));
+            func_800318D8((u8 *)PS1_P(StgRec, seq->f34));
+            func_800318D8((u8 *)PS1_P(StgRec, seq->f38));
             Stage_pickup_drop_row(actor, &actor->f180[0], actor->f03);
         }
         break;
@@ -297,7 +297,7 @@ void Stg_ground_slam_with_children(StgRec *r) {
         }
         if ((s16)t->f04 == 3) {
             for (i = 0; i < 3; i++) {
-                fx = (StgFx *)Pool_take_class80_object();
+                fx = (StgFx *)func_80031618();
                 if (fx != NULL) {
                     fx->kind = 5;
                     fx->f2 = 0x80;
@@ -382,7 +382,7 @@ void Stg_ground_slam_then_midpoint(StgRec *r) {
         }
         if ((s16)t->f04 == 3) {
             for (i = 0; i < 3; i++) {
-                fx = (StgFx *)Pool_take_class80_object();
+                fx = (StgFx *)func_80031618();
                 if (fx != NULL) {
                     fx->kind = 5;
                     fx->f2 = 0x80;
@@ -892,7 +892,7 @@ void Stg_integrate_clamped_velocity(StgRec *arg0);
 void Stg_throwable_set_break_fx(StgRec *arg0, StgFx *arg1);
 extern u16 D_8011E278[], D_8011E27A[], D_8011E290[], D_8011E292[];
 
-/* Projectile-style handler reading the hit flags in f9C. Mask 0x20000000: velocity (f44/f46/f48) from the player's rot.y with rsin/rcos, f46 = -0x1000, state = 1. A hit (when mask 0x20000000 is clear: state != 0 with mask 0x1C000000, or state 0 with mask 0x1A000000; with or without that mask: f03 mask 1 clear and f7C != 0) clears f9C, asks Pool_take_class80_object for an effect record (Stg_throwable_set_break_fx only when it gets one), and in any case f00 = 0 and frees the record with Pool_defer_class60_free. Otherwise (f7C is first set to 0 when f03 mask 1 is set; f9C is cleared in every case): pos and fix copied to pos2/fix2, f8C = 0x2C808080, bytes +0x96/+0x97 looked up by f0F (D_8011E278 pair, or the D_8011E290 pair when f03 mask 0x80 is set), Stg_integrate_clamped_velocity, func_80030150 on both position pairs; Stg_throwable_hit_bounce nonzero (as s16) gives f08 = 3, f0D = 0; then, separately, f0C >= 0x96 (as byte) gives the same, else f0C + 1; the position is stored to +0x90/+0x92/+0x94 (y - 0x10) and byte +0x76 cleared. */
+/* Projectile-style handler reading the hit flags in f9C. Mask 0x20000000: velocity (f44/f46/f48) from the player's rot.y with rsin/rcos, f46 = -0x1000, state = 1. A hit (when mask 0x20000000 is clear: state != 0 with mask 0x1C000000, or state 0 with mask 0x1A000000; with or without that mask: f03 mask 1 clear and f7C != 0) clears f9C, asks func_80031618 for an effect record (Stg_throwable_set_break_fx only when it gets one), and in any case f00 = 0 and frees the record with func_800318D8. Otherwise (f7C is first set to 0 when f03 mask 1 is set; f9C is cleared in every case): pos and fix copied to pos2/fix2, f8C = 0x2C808080, bytes +0x96/+0x97 looked up by f0F (D_8011E278 pair, or the D_8011E290 pair when f03 mask 0x80 is set), Stg_integrate_clamped_velocity, func_80030150 on both position pairs; Stg_throwable_hit_bounce nonzero (as s16) gives f08 = 3, f0D = 0; then, separately, f0C >= 0x96 (as byte) gives the same, else f0C + 1; the position is stored to +0x90/+0x92/+0x94 (y - 0x10) and byte +0x76 cleared. */
 /* FAKEMATCH(ps1-split, frame-pad, edited body): this kind's halfwords at +0x90/+0x92/+0x94 and bytes at +0x96/+0x97 go into the s32 fields f90/f94 through PS1_SET_WORD_HALF / PS1_SET_WORD_BYTE (UB-class cast stores over other fields, refused 2026-11-04; R1, user 2026-11-19); unused_frame_words are the frame slots of the same-file siblings func_801012B4 / func_801037E4 (frame-pad); the second-column reads index each 12-entry table at frame * 2 + 1 (its real extent, m7-ps1split2fix r1); functest st09_Stg_throwable_fly */
 void Stg_throwable_fly(StgRec *rec) {
     /* unused frame slot shared with the sibling functions Stg_obj_links_step_head_track, func_801037E4 (in this unit): the same 56 B frame, registers saved at
@@ -924,12 +924,12 @@ cont:
         if (rec->f7C != 0) {
 hit:
             rec->f9C = 0;
-            fx = (StgFx *)Pool_take_class80_object();
+            fx = (StgFx *)func_80031618();
             if (fx != 0) {
                 Stg_throwable_set_break_fx(rec, fx);
             }
             rec->f00 = 0;
-            Pool_defer_class60_free((u8 *)rec);
+            func_800318D8((u8 *)rec);
             return;
         }
     } else {
@@ -966,7 +966,7 @@ hit:
     rec->f76 = 0;
 }
 
-/* Removal step: copies the halfwords at +0x1E/+0x22/+0x26 into pos and the +0x90/+0x92/+0x94 halfwords, f88 = 0x3D48000E, f8C = 0x2C808080, bytes +0x96/+0x97 looked up by f0F (D_8011E278 pair, or D_8011E290 pair when f03 mask 0x80 is set), halfword +0x98 = 0x20, asks Pool_take_class80_object for an effect record (Stg_throwable_set_break_fx only when it gets one), then in any case f00 = 0 and frees the record with Pool_defer_class60_free.
+/* Removal step: copies the halfwords at +0x1E/+0x22/+0x26 into pos and the +0x90/+0x92/+0x94 halfwords, f88 = 0x3D48000E, f8C = 0x2C808080, bytes +0x96/+0x97 looked up by f0F (D_8011E278 pair, or D_8011E290 pair when f03 mask 0x80 is set), halfword +0x98 = 0x20, asks func_80031618 for an effect record (Stg_throwable_set_break_fx only when it gets one), then in any case f00 = 0 and frees the record with func_800318D8.
  * Slot 2 of the throwable's handler row St09_throwable_handlers: ends the object with its break effect and frees the record. */
 void Stg_throwable_break(StgRec *r) {
     /* unused frame slot shared with the sibling functions Stg_state_tint_step, Stg_ground_obj_mode2_run, Stg_throwable_launch (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
@@ -994,12 +994,12 @@ void Stg_throwable_break(StgRec *r) {
         *((u8 *)r + 0x97) = D_8011E27A[*(s8 *)&r->f0F * 2]; /* PS1-layout */
     }
     *(u16 *)((u8 *)r + 0x98) = 0x20; /* PS1-layout */
-    fx = Pool_take_class80_object();
+    fx = func_80031618();
     if (fx != 0) {
         Stg_throwable_set_break_fx(r, (StgFx *)fx);
     }
     r->f00 = 0;
-    Pool_defer_class60_free((u8 *)r);
+    func_800318D8((u8 *)r);
 }
 
 /* Kind 6 uses the 0x10C-byte projectile slots. The motion arrays and draw position are in the first 0x98 bytes. */
@@ -1105,12 +1105,12 @@ void Stg_step_launched_object_blink_out(StgRec *r) {
         return;
     }
 hit:
-    fx = (StgFx *)Pool_take_class80_object();
+    fx = (StgFx *)func_80031618();
     if (fx != 0) {
         Stg_throwable_set_break_fx(r, fx);
     }
     r->f00 = 0;
-    Pool_defer_class60_free((u8 *)r);
+    func_800318D8((u8 *)r);
 }
 
 /* Setup step: f88 = 0x3D48000E, f8C = 0x2C808080, f7C = 0, byte +0x76 = 0, func_80030150 on the fix/pos pair, the position stored to +0x90/+0x92/+0x94 (y - 0x10), pos and fix copied to pos2/fix2, bytes +0x96/+0x97 looked up by f0F (D_8011E278 pair, or the D_8011E290 pair when f03 mask 0x80 is set), halfword +0x98 = 0x20, f00 |= 2.
@@ -1144,7 +1144,7 @@ void Stg_throwable_draw_still(StgRec *r) {
 typedef struct { s32 w[13]; } StgBlk52; /* 0x34 bytes copied word by word */
 PS1_LAYOUT(StgBlk52, 0x34);
 void Stg_fill_position_effect_19(StgRec *, StgFx *);
-/* Collision response; returns 1 when the record has come to rest. func_8004B414 gives the hit mask. With mask 0x1000: |f46| <= 0xA00 sets the return value 1 and zeroes f44/f46/f48/f4C/f4E/f50; otherwise f46 = |f46 * 0xA0| >> 8 and f44, f48 are halved. Then, when Game_stage == STAGE_LAKE_JYUN and pos.y == -1, Pool_defer_child_effect_free on the record, sound 0x102, an effect record from Pool_take_class80_object gets the block at +0x88 (when it exists) and Stg_fill_position_effect_19 is called with it in any case; else sound 0xB3 and an effect record (when it gets one: kind 1, f2 = 0x83, f3 = 0) with the same block. Without mask 0x1000 the same effect record, when it gets one (sound 0xB3 unless the stage 0xB / pos.y == -1 case). Any hit ends with Contact_reflect_speed on the vector (three halfwords) at +0x44 with the hit mask.
+/* Collision response; returns 1 when the record has come to rest. func_8004B414 gives the hit mask. With mask 0x1000: |f46| <= 0xA00 sets the return value 1 and zeroes f44/f46/f48/f4C/f4E/f50; otherwise f46 = |f46 * 0xA0| >> 8 and f44, f48 are halved. Then, when Game_stage == STAGE_LAKE_JYUN and pos.y == -1, Pool_defer_child_effect_free on the record, sound 0x102, an effect record from func_80031618 gets the block at +0x88 (when it exists) and Stg_fill_position_effect_19 is called with it in any case; else sound 0xB3 and an effect record (when it gets one: kind 1, f2 = 0x83, f3 = 0) with the same block. Without mask 0x1000 the same effect record, when it gets one (sound 0xB3 unless the stage 0xB / pos.y == -1 case). Any hit ends with Contact_reflect_speed on the vector (three halfwords) at +0x44 with the hit mask.
  * The bounce hit test of a throwable object (called from Stg_throwable_launch and the flight states). */
 s32 Stg_throwable_hit_bounce(StgRec *rec) {
     s32 ret = 0;
@@ -1176,14 +1176,14 @@ s32 Stg_throwable_hit_bounce(StgRec *rec) {
             if (Game_stage[0] == STAGE_LAKE_JYUN && rec->pos.y == -1) {
                 Pool_defer_child_effect_free((u8 *)rec);
                 func_8001A050(0x102, &rec->pos);
-                fx = (StgFx *)Pool_take_class80_object();
+                fx = (StgFx *)func_80031618();
                 if (fx != 0) {
                     *(StgBlk52 *)((u8 *)fx + 0x14) = *(StgBlk52 *)((u8 *)rec + 0x88); /* PS1-layout */
                 }
                 Stg_fill_position_effect_19(rec, fx);
             } else {
                 func_8001A050(0xB3, &rec->pos);
-                fx = (StgFx *)Pool_take_class80_object();
+                fx = (StgFx *)func_80031618();
                 if (fx != 0) {
                     fx->kind = 1;
                     fx->f2 = 0x83;
@@ -1195,7 +1195,7 @@ s32 Stg_throwable_hit_bounce(StgRec *rec) {
             if (!(Game_stage[0] == STAGE_LAKE_JYUN && rec->pos.y == -1)) {
                 func_8001A050(0xB3, &rec->pos);
             }
-            fx = (StgFx *)Pool_take_class80_object();
+            fx = (StgFx *)func_80031618();
             if (fx != 0) {
                 fx->kind = 1;
                 fx->f2 = 0x83;
@@ -1351,7 +1351,7 @@ void Stg_enemy_shot_init(StgRec *r) {
         break;
     }
     if (Contact_probe_actor((u8 *)r) != 0) {
-        Pool_defer_class60_free((u8 *)r);
+        func_800318D8((u8 *)r);
     }
     r->f9C = 0;
     func_8001A050(0x1AF, &r->pos);
@@ -1361,7 +1361,7 @@ extern u8 D_8011E2D0[];
 extern u8 D_8011E2D1[];
 
 /* The step of a moving object: keeps the previous fix and pos, counts f0B down and ends the object at 0
- * (Pool_defer_class60_free); otherwise cycles the phase byte 0,2,4,6 (two lookup bytes at +0x96/+0x97, a counter at
+ * (func_800318D8); otherwise cycles the phase byte 0,2,4,6 (two lookup bytes at +0x96/+0x97, a counter at
  * +0x9A), moves by the velocity and runs func_80030150. Every second frame it drops a kind-1 effect at the
  * previous position. When Contact_probe_actor reports a hit or bit 25 of +0x9C is set it sets f08 = 4 and
  * +0x96/+0x97 = 0/0x40; otherwise, with bit 0 of f00, it adds a near-object entry (func_800341BC).
@@ -1374,7 +1374,7 @@ void Stg_enemy_shot_fly_aimed(StgRec *rec) {
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     rec->f0B -= 1;
     if (rec->f0B == 0) {
-        Pool_defer_class60_free((u8 *)rec);
+        func_800318D8((u8 *)rec);
     } else {
         if (rec->state == 6) {
             step = 0;
@@ -1390,7 +1390,7 @@ void Stg_enemy_shot_fly_aimed(StgRec *rec) {
         ((StgMove *)rec)->fix.z += (u32)(rec->f48 + rec->f50) << 16;
         func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
         if (*(s8 *)&rec->f0E == 0 || (--*(s8 *)&rec->f0E, *(s8 *)&rec->f0E == 0)) { /* NEEDED: `rec->f0E` is read again at each of its 3 uses, as the original does: a local for it changes 4 differing lines */
-            trail = (StgFx *)Pool_take_class80_object();
+            trail = (StgFx *)func_80031618();
             if (trail != 0) {
                 trail->kind = 1;
                 trail->f2 = 0xF;
@@ -1416,7 +1416,7 @@ void Stg_enemy_shot_fly_aimed(StgRec *rec) {
     rec->f9C = 0;
 }
 
-/* Per-frame handler: pos and fix copied to pos2/fix2, f0B - 1 (reaching 0 frees the record with Pool_defer_class60_free). Otherwise the state steps by 2 (back to 0 from 6), bytes +0x96/+0x97 come from D_8011E2D0/D_8011E2D1 indexed by state, the halfword at +0x9A = (+8) & 0x3F, func_8002FEA4 is called with f44/f46/f48; when f0E is 0, or reaches 0 after its decrement, an effect record is asked for with Pool_take_class80_object (when it gets one: kind 1, f2 = 0xF, f3 = 4, f0C = 0, f1C/f1E/f20 = the previous +0x90/+0x92/+0x94, and f0E = 2); the position is stored to +0x90/+0x92/+0x94. Then, in every case (also after the record was freed), Contact_probe_actor nonzero or f9C mask 0x02000000 gives f08 = 4, +0x96 = 0, +0x97 = 0x40; otherwise, with f00 mask 1 set, func_800341BC is called (mode 0xA000). f9C = 0.
+/* Per-frame handler: pos and fix copied to pos2/fix2, f0B - 1 (reaching 0 frees the record with func_800318D8). Otherwise the state steps by 2 (back to 0 from 6), bytes +0x96/+0x97 come from D_8011E2D0/D_8011E2D1 indexed by state, the halfword at +0x9A = (+8) & 0x3F, func_8002FEA4 is called with f44/f46/f48; when f0E is 0, or reaches 0 after its decrement, an effect record is asked for with func_80031618 (when it gets one: kind 1, f2 = 0xF, f3 = 4, f0C = 0, f1C/f1E/f20 = the previous +0x90/+0x92/+0x94, and f0E = 2); the position is stored to +0x90/+0x92/+0x94. Then, in every case (also after the record was freed), Contact_probe_actor nonzero or f9C mask 0x02000000 gives f08 = 4, +0x96 = 0, +0x97 = 0x40; otherwise, with f00 mask 1 set, func_800341BC is called (mode 0xA000). f9C = 0.
  * Slot 2 of the enemy shot's state table (by f08) St09_enemy_shot_handlers. */
 void Stg_enemy_shot_fly_kind1(StgRec *r) {
     StgFx *fx;
@@ -1427,7 +1427,7 @@ void Stg_enemy_shot_fly_kind1(StgRec *r) {
     ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
     r->f0B = r->f0B - 1; /* reread, not cached in a local: a local is 11 differing lines, 536 -> 528 B (formlint) */
     if (r->f0B == 0) {
-        Pool_defer_class60_free((u8 *)r);
+        func_800318D8((u8 *)r);
     } else {
         v = r->state;
         /* Matching form: the else arm (assigning n = v + 2 first changes the registers). */
@@ -1443,7 +1443,7 @@ void Stg_enemy_shot_fly_kind1(StgRec *r) {
         *(u16 *)((u8 *)r + 0x9A) /* PS1-layout */ = (*(u16 *)((u8 *)r + 0x9A) /* PS1-layout */ + 8) & 0x3F;
         func_8002FEA4((u8 *)r, r->f44, r->f46, r->f48);
         if (*(s8 *)&r->f0E == 0 || (r->f0E = *(s8 *)&r->f0E - 1, *(s8 *)&r->f0E == 0)) {
-            fx = (StgFx *)Pool_take_class80_object();
+            fx = (StgFx *)func_80031618();
             if (fx != NULL) {
                 fx->kind = 1;
                 fx->f2 = 0xF;
@@ -1469,7 +1469,7 @@ void Stg_enemy_shot_fly_kind1(StgRec *r) {
     r->f9C = 0;
 }
 
-/* Identical in body to Stg_enemy_shot_fly_kind1: Per-frame handler: pos and fix copied to pos2/fix2, f0B - 1 (reaching 0 frees the record with Pool_defer_class60_free). Otherwise the state steps by 2 (back to 0 from 6), bytes +0x96/+0x97 come from D_8011E2D0/D_8011E2D1 indexed by state, the halfword at +0x9A = (+8) & 0x3F, func_8002FEA4 is called with f44/f46/f48; when f0E is 0, or reaches 0 after its decrement, an effect record is asked for with Pool_take_class80_object (when it gets one: kind 1, f2 = 0xF, f3 = 4, f0C = 0, f1C/f1E/f20 = the previous +0x90/+0x92/+0x94, and f0E = 2); the position is stored to +0x90/+0x92/+0x94. Then, in every case (also after the record was freed), Contact_probe_actor nonzero or f9C mask 0x02000000 gives f08 = 4, +0x96 = 0, +0x97 = 0x40; otherwise, with f00 mask 1 set, func_800341BC is called (mode 0xA000). f9C = 0.
+/* Identical in body to Stg_enemy_shot_fly_kind1: Per-frame handler: pos and fix copied to pos2/fix2, f0B - 1 (reaching 0 frees the record with func_800318D8). Otherwise the state steps by 2 (back to 0 from 6), bytes +0x96/+0x97 come from D_8011E2D0/D_8011E2D1 indexed by state, the halfword at +0x9A = (+8) & 0x3F, func_8002FEA4 is called with f44/f46/f48; when f0E is 0, or reaches 0 after its decrement, an effect record is asked for with func_80031618 (when it gets one: kind 1, f2 = 0xF, f3 = 4, f0C = 0, f1C/f1E/f20 = the previous +0x90/+0x92/+0x94, and f0E = 2); the position is stored to +0x90/+0x92/+0x94. Then, in every case (also after the record was freed), Contact_probe_actor nonzero or f9C mask 0x02000000 gives f08 = 4, +0x96 = 0, +0x97 = 0x40; otherwise, with f00 mask 1 set, func_800341BC is called (mode 0xA000). f9C = 0.
  * Slot 3 of the enemy shot's state table (by f08) St09_enemy_shot_handlers. */
 void Stg_enemy_shot_fly_kind2(StgRec *r) {
     StgFx *fx;
@@ -1480,7 +1480,7 @@ void Stg_enemy_shot_fly_kind2(StgRec *r) {
     ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
     r->f0B = r->f0B - 1; /* reread, not cached in a local: a local is 11 differing lines, 536 -> 528 B (formlint) */
     if (r->f0B == 0) {
-        Pool_defer_class60_free((u8 *)r);
+        func_800318D8((u8 *)r);
     } else {
         v = r->state;
         /* Matching form: the else arm (assigning n = v + 2 first changes the registers). */
@@ -1496,7 +1496,7 @@ void Stg_enemy_shot_fly_kind2(StgRec *r) {
         *(u16 *)((u8 *)r + 0x9A) /* PS1-layout */ = (*(u16 *)((u8 *)r + 0x9A) /* PS1-layout */ + 8) & 0x3F;
         func_8002FEA4((u8 *)r, r->f44, r->f46, r->f48);
         if (*(s8 *)&r->f0E == 0 || (r->f0E = *(s8 *)&r->f0E - 1, *(s8 *)&r->f0E == 0)) {
-            fx = (StgFx *)Pool_take_class80_object();
+            fx = (StgFx *)func_80031618();
             if (fx != NULL) {
                 fx->kind = 1;
                 fx->f2 = 0xF;
@@ -1522,10 +1522,10 @@ void Stg_enemy_shot_fly_kind2(StgRec *r) {
     r->f9C = 0;
 }
 
-/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of Pool_defer_class60_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later.
+/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later.
  * Slot 4 of the enemy shot's state table (by f08) St09_enemy_shot_handlers. */
 void Stg_enemy_shot_release(StgRec *rec) {
-    Pool_defer_class60_free((u8 *)rec);
+    func_800318D8((u8 *)rec);
 }
 
 extern u32 St09_child_actor_handlers[];
@@ -1541,10 +1541,10 @@ void Stg_child_actor_step(StgRec *arg0);
 extern u8 D_8011E2F8[];
 
 /* The same function as st00's Stg_child_actor_init (identical asm: tools/families.py). */
-/* Initializes the actor record and stores in fF0 the record Pool_record_of_id returns for f0C.
+/* Initializes the actor record and stores in fF0 the record func_80036294 returns for f0C.
  * Sets the starting state, scale and colour and calls Stg_child_actor_step. */
 void Stg_child_actor_init(StgRec *r) {
-    r->fF0 = PS1_A(Pool_record_of_id(r->f0C));
+    r->fF0 = PS1_A(func_80036294(r->f0C));
     if (!(r->f0E & 1)) {
         r->f00 |= 2;
     }
@@ -1667,9 +1667,9 @@ void Stg_child_actor_step(StgRec *obj) {
     }
 }
 
-/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of Pool_defer_class60_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St09_defer_record_10C_free_49F0(StgRec *rec) {
-    Pool_defer_class60_free((u8 *)rec);
+    func_800318D8((u8 *)rec);
 }
 
 /* Slot 0 of the jumping child table St09_child_actor_mode_handlers returns without updating the record. */
@@ -1750,7 +1750,7 @@ void Stg_jump_toward_player_step(StgRec *rec) {
         }
         rec->state = 2;
     case 2:
-        mypos = (StgFx *)Pool_take_class80_object();
+        mypos = (StgFx *)func_80031618();
         if (mypos != NULL) {
             mypos->kind = 7;
             mypos->f2 = 0x80;
@@ -1800,7 +1800,7 @@ void Stg_child_rise_and_detach(StgRec *r) {
         }
         r->state = 2;
     case 2:
-        fx = (StgFx *)Pool_take_class80_object();
+        fx = (StgFx *)func_80031618();
         if (fx != NULL) {
             fx->kind = 7;
             fx->f2 = 0x80;

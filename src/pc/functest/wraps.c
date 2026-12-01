@@ -285,7 +285,7 @@ FtGenHook *ft_gen_hook;
 
 #define FTG_ARG(x) ((long long)(intptr_t)(x))
 
-/* the callees of st00's Stg_actor_back_off_and_fire: same rule, a NULL hook calls the production function (Pool_take_class60_actor: the actor allocation inside the real Stg_actor_spawn_shot (was func_80104078)) */
+/* the callees of st00's Stg_actor_back_off_and_fire: same rule, a NULL hook calls the production function (func_80031518: the actor allocation inside the real Stg_actor_spawn_shot (was func_80104078)) */
 FtMove *ft_hook_func_8002FEA4;
 FtPosMove *ft_hook_Position_add_rotated_offset;
 FtProbeRec *ft_hook_func_8004B414;
@@ -293,7 +293,7 @@ FtProbeRec *ft_hook_func_80048E6C;
 FtProbeRec *ft_hook_Contact_probe_actor;
 FtSound *ft_hook_func_8001A050;
 FtHeight *ft_hook_func_80048EA4;
-FtAlloc *ft_hook_Pool_take_class60_actor;
+FtAlloc *ft_hook_func_80031518;
 FtLaunchAim *ft_hook_Math_aim_at_target_with_lead;
 void Math_aim_at_target_with_lead(u8 *, PL_WORK *, s32, s32, s32);
 void __real_Math_aim_at_target_with_lead(u8 *, PL_WORK *, s32, s32, s32);
@@ -315,7 +315,7 @@ s32 __real_func_80048E6C(u8 *rec);
 s32 __real_Contact_probe_actor(u8 *rec);
 s32 __real_func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
 s32 __real_func_8001A050(s32 id, StgPos *pos);
-u8 *__real_Pool_take_class60_actor(void);
+u8 *__real_func_80031518(void);
 
 void __wrap_func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c) {
     if (ft_hook_func_8002FEA4 != NULL) {
@@ -376,16 +376,16 @@ s32 __wrap_func_8001A050(s32 id, StgPos *pos) {
 
 /* the callees of st00's Stg_actor_charge_at_player: same rule */
 FtTurn *ft_hook_func_80031BEC;
-FtFree *ft_hook_Pool_defer_class20_free;
-FtFree *ft_hook_Pool_defer_classC0_free;
-void __real_Pool_defer_classC0_free(u8 *rec);
-void __wrap_Pool_defer_classC0_free(u8 *rec) {
-    if (ft_hook_Pool_defer_classC0_free != NULL) ft_hook_Pool_defer_classC0_free(rec);
-    else __real_Pool_defer_classC0_free(rec);
+FtFree *ft_hook_func_80031824;
+FtFree *ft_hook_func_800319F4;
+void __real_func_800319F4(u8 *rec);
+void __wrap_func_800319F4(u8 *rec) {
+    if (ft_hook_func_800319F4 != NULL) ft_hook_func_800319F4(rec);
+    else __real_func_800319F4(rec);
 }
 
 s32 __real_func_80031BEC(SVECTOR *a, SVECTOR *b, s16 base, s32 lim);
-void __real_Pool_defer_class20_free(u8 *rec);
+void __real_func_80031824(u8 *rec);
 
 /* st13_Stg_start_hit_knockback.c: the bearing turn; the hook takes the same arguments */
 FtBearingTurn *ft_hook_func_80031F84;
@@ -399,12 +399,12 @@ s32 __wrap_func_80031BEC(SVECTOR *a, SVECTOR *b, s16 base, s32 lim) {
     return ft_hook_func_80031BEC != NULL ? ft_hook_func_80031BEC(a, b, base, lim) : __real_func_80031BEC(a, b, base, lim);
 }
 
-void __wrap_Pool_defer_class20_free(u8 *rec) {
+void __wrap_func_80031824(u8 *rec) {
     if (ft_hook_pcbounds5_waves) { ft_hook_pcbounds5_waves(PB5_RETIRE, FTG_ARG(rec), 0, 0); return; }
-    if (ft_hook_Pool_defer_class20_free != NULL) {
-        ft_hook_Pool_defer_class20_free(rec);
+    if (ft_hook_func_80031824 != NULL) {
+        ft_hook_func_80031824(rec);
     } else {
-        __real_Pool_defer_class20_free(rec);
+        __real_func_80031824(rec);
     }
 }
 
@@ -516,8 +516,8 @@ void __wrap_Buster_sort_parts_by_stat3(u8 *p) {
 _Static_assert(FT_SAME_TYPE(__real_Buster_sort_parts_by_stat3, Buster_sort_parts_by_stat3), "__real_Buster_sort_parts_by_stat3 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Buster_sort_parts_by_stat3, Buster_sort_parts_by_stat3), "__wrap_Buster_sort_parts_by_stat3 vs its declaration");
 
-u8 *__wrap_Pool_take_class60_actor(void) {
-    return ft_hook_Pool_take_class60_actor != NULL ? ft_hook_Pool_take_class60_actor() : __real_Pool_take_class60_actor();
+u8 *__wrap_func_80031518(void) {
+    return ft_hook_func_80031518 != NULL ? ft_hook_func_80031518() : __real_func_80031518();
 }
 
 #define FTG_V(K, NAME, PARAMS, CALL, A, B, C)                                \
@@ -846,7 +846,7 @@ s32 st05__Stg_actor_shadow_take_hit(StgRec *a) {
 _Static_assert(FT_SAME_TYPE(st05__Stg_actor_shadow_take_hit, Stg_actor_shadow_take_hit), "st05__Stg_actor_shadow_take_hit vs Stg_actor_shadow_take_hit (include/ovl/st05obj.h)");
 _Static_assert(FT_SAME_TYPE(__real_st05__Stg_actor_shadow_take_hit, Stg_actor_shadow_take_hit), "__real_st05__Stg_actor_shadow_take_hit vs Stg_actor_shadow_take_hit");
 
-/* Stg_turn_shoot_substate's two callees that no test replaced before (st05_Stg_turn_shoot_substate.c; its other three, func_80031BEC, Pool_take_class60_actor and func_8001A050, have their own hooks above): the pitch turn (the hook gets the two
+/* Stg_turn_shoot_substate's two callees that no test replaced before (st05_Stg_turn_shoot_substate.c; its other three, func_80031BEC, func_80031518 and func_8001A050, have their own hooks above): the pitch turn (the hook gets the two
  * vectors as host pointers and the base angle and the limit packed into one word) and the model-block routine */
 s32 __real_Bearing_step_pitch(SVECTOR *a, SVECTOR *b, s16 base, s16 lim);
 s32 __wrap_Bearing_step_pitch(SVECTOR *a, SVECTOR *b, s16 base, s16 lim) {
@@ -904,14 +904,14 @@ FtPoolHook *ft_hook_pool;
 FTP_V(FTP_REF, Contact_clear_carry_links, (s32 a), (a), a)
 FTP_V(FTP_187C, Pool_defer_class40_free, (u8 * rec), (rec), rec)
 FTP_V(FTP_1930, Pool_defer_child_effect_free, (u8 * rec), (rec), rec)
-FTP_V(FTP_18D8, Pool_defer_class60_free, (u8 * rec), (rec), rec)
+FTP_V(FTP_18D8, func_800318D8, (u8 * rec), (rec), rec)
 FtFadeHook *ft_hook_fade;
 void __real_Fog_set_far_color_and_near(s32 r, s32 g, s32 b, s32 near);
 void __wrap_Fog_set_far_color_and_near(s32 r, s32 g, s32 b, s32 near) {
     if (ft_hook_fade != NULL) ft_hook_fade(r, g, b, near);
     else __real_Fog_set_far_color_and_near(r, g, b, near);
 }
-FTP_V(FTP_1988, Pool_defer_class80_free, (u8 * rec), (rec), rec)
+FTP_V(FTP_1988, func_80031988, (u8 * rec), (rec), rec)
 FTP_V(FTP_1A4C, Pool_defer_classE0_free, (u8 * rec), (rec), rec)
 /* Game_zenny_add is declared s32 (gamehelpers.h: the price handlers match only so) but its production body returns nothing, so the fallback calls it as a discarded expression and returns 0 (using the
  * fallthrough value would be undefined; no caller uses the result) */
@@ -935,9 +935,9 @@ FTG_D(FTG_37890, Stage_idx_debris, (s32 arg0, s32 arg1, s32 rec), (arg0, arg1, r
  * pool allocator and angle functions). The pool allocator returns a pointer; Camera_set_shake_from_distance has four arguments: the hook gets the position it points at as a (host pointer), then the first argument,
  * then the other two packed (b << 32 | c) */
 FtGenHook *ft_hook_debris;
-u8 *__real_Pool_take_class80_object(void);
-u8 *__wrap_Pool_take_class80_object(void) {
-    return ft_hook_debris != NULL ? (u8 *)(intptr_t)ft_hook_debris(FTG_31618, 0, 0, 0) : __real_Pool_take_class80_object();
+u8 *__real_func_80031618(void);
+u8 *__wrap_func_80031618(void) {
+    return ft_hook_debris != NULL ? (u8 *)(intptr_t)ft_hook_debris(FTG_31618, 0, 0, 0) : __real_func_80031618();
 }
 /* Camera_set_shake_from_distance is C in its caller's unit since m7-card-t9zr (a FUNCTEST_DOUBLES entry, no --wrap reaches it): this strong definition is what every caller reaches */
 void __real_Camera_set_shake_from_distance(s32 power, u32 near, u32 far, s16 *pos);
@@ -1339,16 +1339,16 @@ _Static_assert(FT_SAME_TYPE(__real_Model_draw_jointed_block, Model_draw_jointed_
 _Static_assert(FT_SAME_TYPE(*ft_hook_Model_draw_jointed_block, Model_draw_jointed_block), "the block drawer's hook vs the declaration of Model_draw_jointed_block");
 _Static_assert(FT_SAME_TYPE(__real_Mesh_draw_sequential_colours, Mesh_draw_sequential_colours), "__real_Mesh_draw_sequential_colours vs its declaration");
 _Static_assert(FT_SAME_TYPE(*ft_hook_Mesh_draw_sequential_colours, Mesh_draw_sequential_colours), "the second list drawer's hook vs the declaration of Mesh_draw_sequential_colours");
-void Pool_defer_classC0_free(u8 *rec);
-_Static_assert(FT_SAME_TYPE(__real_Pool_defer_classC0_free, Pool_defer_classC0_free), "__real_Pool_defer_classC0_free type");
-_Static_assert(FT_SAME_TYPE(__wrap_Pool_defer_classC0_free, Pool_defer_classC0_free), "__wrap_Pool_defer_classC0_free type");
-_Static_assert(FT_SAME_TYPE(*ft_hook_Pool_defer_classC0_free, Pool_defer_classC0_free), "Pool_defer_classC0_free hook type");
-_Static_assert(FT_SAME_TYPE(__real_Pool_defer_class20_free, Pool_defer_class20_free), "__real_Pool_defer_class20_free vs its declaration");
+void func_800319F4(u8 *rec);
+_Static_assert(FT_SAME_TYPE(__real_func_800319F4, func_800319F4), "__real_func_800319F4 type");
+_Static_assert(FT_SAME_TYPE(__wrap_func_800319F4, func_800319F4), "__wrap_func_800319F4 type");
+_Static_assert(FT_SAME_TYPE(*ft_hook_func_800319F4, func_800319F4), "func_800319F4 hook type");
+_Static_assert(FT_SAME_TYPE(__real_func_80031824, func_80031824), "__real_func_80031824 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80031F84, __real_func_80031F84), "__wrap_func_80031F84 vs __real_func_80031F84");
-_Static_assert(FT_SAME_TYPE(__wrap_Pool_defer_class20_free, Pool_defer_class20_free), "__wrap_Pool_defer_class20_free vs its declaration");
-_Static_assert(FT_SAME_TYPE(*ft_hook_Pool_defer_class20_free, Pool_defer_class20_free), "the free hook vs the declaration of Pool_defer_class20_free");
-_Static_assert(FT_SAME_TYPE(__real_Pool_take_class60_actor, Pool_take_class60_actor), "__real_Pool_take_class60_actor vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_Pool_take_class60_actor, Pool_take_class60_actor), "__wrap_Pool_take_class60_actor vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_80031824, func_80031824), "__wrap_func_80031824 vs its declaration");
+_Static_assert(FT_SAME_TYPE(*ft_hook_func_80031824, func_80031824), "the free hook vs the declaration of func_80031824");
+_Static_assert(FT_SAME_TYPE(__real_func_80031518, func_80031518), "__real_func_80031518 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_80031518, func_80031518), "__wrap_func_80031518 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80053A08, func_80053A08), "__real_func_80053A08 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80053A08, func_80053A08), "__wrap_func_80053A08 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8005382C, func_8005382C), "__real_func_8005382C vs its declaration");
@@ -2061,14 +2061,14 @@ FTG_D(FTG_ST1A_3A4C, st1a__Stg_sequence_pair_step_player_b, (void), (), 0,0,0)
 
 /* SDK matrix input/output and the stage anchor lookup are independent boundaries. */
 FtApplySV *ft_hook_ApplyMatrixSV;
-FtObjectLookup *ft_hook_Pool_record_of_id;
+FtObjectLookup *ft_hook_func_80036294;
 SVECTOR *__real_ApplyMatrixSV(MATRIX *, SVECTOR *, SVECTOR *);
-u8 *__real_Pool_record_of_id(s32);
+u8 *__real_func_80036294(s32);
 SVECTOR *__wrap_ApplyMatrixSV(MATRIX *m, SVECTOR *in, SVECTOR *out) {
     return ft_hook_ApplyMatrixSV ? ft_hook_ApplyMatrixSV(m,in,out) : __real_ApplyMatrixSV(m,in,out);
 }
-u8 *__wrap_Pool_record_of_id(s32 id) {
-    return ft_hook_Pool_record_of_id ? ft_hook_Pool_record_of_id(id) : __real_Pool_record_of_id(id);
+u8 *__wrap_func_80036294(s32 id) {
+    return ft_hook_func_80036294 ? ft_hook_func_80036294(id) : __real_func_80036294(id);
 }
 
 /* Track/view calls inside the st1a cutscene and the radial packet allocator. */

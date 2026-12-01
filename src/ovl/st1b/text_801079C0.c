@@ -222,7 +222,7 @@ void Stg_intro_step(StgRec *rec) {
             pl->fBD &= 0xBF;
             func_8001DA8C(0x238U);
             pl->f00 |= 2;
-            Pool_defer_class20_free((u8 *)rec);
+            func_80031824((u8 *)rec);
         }
         break;
     }

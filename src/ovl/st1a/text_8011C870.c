@@ -20,11 +20,11 @@
 #include "stgqueue.h"
 #include "movecheck.h"
 #include "ovl/st1a_decls.h"
-u8 *Pool_take_class80_object(void);
+u8 *func_80031618(void);
 
-/* Per frame, switch on f09. Case 0 (and default) allocates a record with Pool_take_class60_actor and fills
+/* Per frame, switch on f09. Case 0 (and default) allocates a record with func_80031518 and fills
  * it in when non-NULL, calls Sound_queue_command(0x20C, 0, 0) and Hud_life_gauge_blink_clear(), clears the halfword
- * at record offset 0x50E, sets f0B to 0x5A and advances f09. Case 1 spawns three Pool_take_class80_object
+ * at record offset 0x50E, sets f0B to 0x5A and advances f09. Case 1 spawns three func_80031618
  * effects per frame at positions from the table at record offset 0x180 (index from the 0x50E
  * cursor times 3), each coordinate jittered by (rand() & 0xFF) - 0x80; it bumps the cursor
  * (reset to 0 at 5 or more), decrements f0B, advances f09 when f0B reaches 0 and calls
@@ -39,7 +39,7 @@ void MainGate_step_kind_16_joint_bursts(StgRec *rec) {
     switch (rec->f09) {
     case 0: /* stacked on default: with only three arms cc1 compiles a compare chain, not the original jump table */
     default:
-        o = Pool_take_class60_actor();
+        o = func_80031518();
         if (o != NULL) {
             ((ObjHdr *)o)->flag = 1;
             ((ObjHdr *)o)->kind = 0x33;
@@ -60,7 +60,7 @@ void MainGate_step_kind_16_joint_bursts(StgRec *rec) {
     case 1:
         n = *(s16 *)(s + 0xCE) * 3; /* PS1-layout */
         for (i = n; i < n + 3; i++) {
-            fx = (StgFx *)Pool_take_class80_object();
+            fx = (StgFx *)func_80031618();
             if (fx != NULL) {
                 fx->kind = 5;
                 fx->f2 = 0x80;
@@ -108,7 +108,7 @@ void MainGate_step_kind_16_joint_bursts(StgRec *rec) {
     }
 }
 
-/* When state is not 1: allocates a record with Pool_take_class60_actor, fills it in when non-NULL, sets
+/* When state is not 1: allocates a record with func_80031518, fills it in when non-NULL, sets
  * f0B to 0x1E and advances state. When state is 1: decrements f0B and, at 0, clears the halfword
  * at record offset 0x4DE and sets f09 to 1, state to 0 and f0B to 0. */
 void Stg_boss_step_opening_wait(StgRec *rec) {
@@ -117,7 +117,7 @@ void Stg_boss_step_opening_wait(StgRec *rec) {
 
     st = rec->state;
     if ((st == 0) || (st != 1)) { /* redundant == 0 test kept: it makes cc1 emit the original beqz/beq pair */
-        obj = Pool_take_class60_actor();
+        obj = func_80031518();
         if (obj != NULL) {
             /* PS1-layout: initialize the allocated record at offsets 0, 2, 3, 0xA, 0xB, 0x14, 0x16, 0x18 and 0x1A. */
             obj[0] = 1;
@@ -270,7 +270,7 @@ extern s8 D_80132F10[];
  * rand() & 3); 2 turns toward the player and adds D_80132F10[fA4] to pos.y; 3 waits for fA7 < 0
  * (func_8001A050(0x1EC)); 4 turns toward the player for the first 9 counts of the halfword at
  * sub+0xC8, calls func_8002FEA4(record, 0x400, 0, 0), ends when St1a_pos_in_octagon_inner(&pos) is 0
- * (func_8001A050(0x1ED)) and spawns a Pool_take_class80_object effect at the position at record offset
+ * (func_8001A050(0x1ED)) and spawns a func_80031618 effect at the position at record offset
  * 0x1D8 or 0x1F8 (by mask 0x01 of the scratchpad halfword at +2), with y -0x1F; 5 sets sub
  * fields; 6 lowers pos.y by 0xA (floor -0x33) and turns toward a target built from the pos; 7
  * calls func_8002FEA4(record, -0x1E0, 0, 0) until MainGate_pos_in_circle_900_at_z_400(&pos) is nonzero; 8 sets f09 to 1,
@@ -336,7 +336,7 @@ void Stg_boss_step_charge_attack(StgRec *record) {
             func_8001A050(0x1ED, &record->pos);
             record->state = record->state + 1;
         }
-        effect = (StgFx *)Pool_take_class80_object();
+        effect = (StgFx *)func_80031618();
         if (effect != NULL) {
             effect->kind = 5;
             effect->f2 = 0x1D;
@@ -417,7 +417,7 @@ typedef struct {
 } StgChaseSub;
 PS1_LAYOUT(StgChaseSub, 0xC8);
 
-/* The shot object Pool_take_class60_actor hands out, as Stg_boss_step_leap_attack fills it (PS1-layout: offsets in the comments). */
+/* The shot object func_80031518 hands out, as Stg_boss_step_leap_attack fills it (PS1-layout: offsets in the comments). */
 typedef struct {
     u8 f00;          /* 0x00 */
     u8 pad01;
@@ -437,7 +437,7 @@ PS1_LAYOUT(StgChaseShot, 0xB4);
  * it counts the sub's fC0 up (once it reaches 0x14 it picks the next state: state + 1, 6 or 5)
  * and blends f1C/f20/f24 and pos from sub.pos and sub.fA8 on every such frame; with
  * fA4 below 0x10 it aims sub.pos at the player and adds D_80132F20[fA4] to pos.y. State 4 with
- * fA4 < 0x18 spawns a Pool_take_class60_actor record, then when MainGate_add_height_clamp_at_minus_33(record, -5) is nonzero and fA7
+ * fA4 < 0x18 spawns a func_80031518 record, then when MainGate_add_height_clamp_at_minus_33(record, -5) is nonzero and fA7
  * < 0 sets state 0xF. State 5 and 6 aim sub.pos (player-based, or (0, -1, 0x400)), turn toward
  * it and call MainGate_add_height_clamp_at_minus_33(record, 0); when fA7 < 0 they set state 3. State 15 sets f09 to 1,
  * state to 0, f0B to 0. */
@@ -553,7 +553,7 @@ void Stg_boss_step_leap_attack(StgRec *record) {
         return;
     case 4:
         if (record->fA4 < 0x18) {
-            shot = (StgChaseShot *)Pool_take_class60_actor();
+            shot = (StgChaseShot *)func_80031518();
             if (shot != NULL) {
                 shot->f00 = 1;
                 shot->f02 = 0x33;
@@ -630,7 +630,7 @@ void Stg_boss_step_leap_attack(StgRec *record) {
  * step is 0, calls func_8001A050(0x1F1, &pos) and sets sub fields; 2 turns toward the player,
  * adds D_80132F3C[fA4] to pos.y (synced into f20) and, when fA7 < 0, calls func_8001A050 with
  * 0x1FF and 0x1F2; 3 calls func_8001A050(0x1F3) when fA4 is 2 and, for an even fA4 from 2 to 10,
- * spawns a Pool_take_class60_actor object from the position at record offset 0x1D8 (y -2) with a
+ * spawns a func_80031518 object from the position at record offset 0x1D8 (y -2) with a
  * normalized x/z direction toward the pos, then on fA7 < 0 sets sub fields; 4 waits for fA7 < 0;
  * 5 sets f09 to 1, state to 0, f0B to 0 once MainGate_add_height_clamp_at_minus_33(rec, -5) is nonzero; each of states
  * 0 to 4 ends by advancing state. States 6 to 8 do nothing. */
@@ -684,7 +684,7 @@ void Stg_boss_step_aimed_shot_volley(StgRec *rec) {
         }
         a4 = rec->fA4;
         if (((u32)(a4 - 2) < 9U) && !(a4 & 1)) {
-            obj = (StgEffObj *)Pool_take_class60_actor();
+            obj = (StgEffObj *)func_80031518();
             if (obj != NULL) {
                 target = (StgPos *)((u8 *)rec + 0x1D8); /* PS1-layout */
                 obj->f00 = 1;
@@ -729,7 +729,7 @@ void Stg_boss_step_aimed_shot_volley(StgRec *rec) {
 
 /* Per frame, switch on state, with the sub-record at record offset 0x440. State 0 copies the
  * StgPos at D_800B51C4 into it; 1 turns toward it with func_80031BEC (step added to f56) and,
- * once the step is 0, sets sub fields and spawns a Pool_take_class60_actor object that is stored in
+ * once the step is 0, sets sub fields and spawns a func_80031518 object that is stored in
  * sub.fD8 and given the addresses of D_800B5558 and record; 2 turns toward D_800B51C4 and waits
  * for fA7 < 0; 3 when fA4 is 9 calls func_8001A050(0x1FD) and sets fC to 1 on the object in
  * sub.fD8, then waits for fA7 < 0; 4 sets f09 to 1, state to 0, f0B to 0. States 0 to 3 end by
@@ -760,7 +760,7 @@ void Stg_boss_step_release_linked_object(StgRec *record) {
         sub->f9A = 0xF;
         sub->f9B = 0;
         record->state = record->state + 1;
-        obj = (StgEffObj *)Pool_take_class60_actor();
+        obj = (StgEffObj *)func_80031518();
         if (obj != NULL) {
             sub->fD8 = PS1_A(obj);
             obj->f00 = 1;
@@ -850,7 +850,7 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
             record->f56 += step_value;
             return;
         }
-        glow = (StgFx *)Pool_take_class80_object();
+        glow = (StgFx *)func_80031618();
         attack->fD0 = PS1_A(glow);
         if (glow != NULL) {
             glow->kind = 5;
@@ -876,7 +876,7 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
         step_value = rand() & 0x3F;
         dust_index = 0;
         do {
-            effect = (StgFx *)Pool_take_class80_object();
+            effect = (StgFx *)func_80031618();
             if (effect != NULL) {
                 effect->kind = 5;
                 effect->f2 = 0x1D;
@@ -891,7 +891,7 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
             dust_index += 1;
         } while (dust_index < 2);
         if (attack->fE0 != 0 && attack->fCC == 0x50) {
-            effect = (StgFx *)Pool_take_class80_object();
+            effect = (StgFx *)func_80031618();
             if (effect != NULL) {
                 effect->kind = 5;
                 effect->f2 = 0x80;
@@ -905,7 +905,7 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
         if (anim_frame >= 0x2B) {
             if (anim_frame == 0x2B) {
                 func_8001A050(0x1F8, &record->pos);
-                secondary_effect = (StgFx *)Pool_take_class60_actor();
+                secondary_effect = (StgFx *)func_80031518();
                 if (secondary_effect != NULL) {
                     secondary_effect->kind = 1;
                     secondary_effect->f2 = 0x33;
@@ -919,7 +919,7 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
                 }
             }
             if (record->fA4 == 0x30) {
-                effect = (StgFx *)Pool_take_class80_object();
+                effect = (StgFx *)func_80031618();
                 if (effect != NULL) {
                     effect->kind = 5;
                     effect->f2 = 0x80;
@@ -937,7 +937,7 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
                 PS1_P(StgFx, attack->fD0)->f0F = 0xDC;
             }
             if (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 1) {
-                secondary_effect = (StgFx *)Pool_take_class60_actor();
+                secondary_effect = (StgFx *)func_80031518();
                 if (secondary_effect != NULL) {
                     secondary_effect->kind = 1;
                     secondary_effect->f2 = 0x32;
@@ -951,7 +951,7 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
         record->pos.y = height;
         record->f20 = (u32)(s32)height << 0x10;
         if (record->fA7 < 0 && attack->fCC >= 0x5B) {
-            secondary_effect = (StgFx *)Pool_take_class60_actor();
+            secondary_effect = (StgFx *)func_80031518();
             if (secondary_effect != NULL) {
                 secondary_effect->kind = 1;
                 secondary_effect->f2 = 0x33;
@@ -978,7 +978,7 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
             PS1_P(StgFx, attack->fD0)->f38.z = (*(s16 *)((u8 *)record + 0x1DC) + *(s16 *)((u8 *)record + 0x1FC)) >> 1; /* PS1-layout */
             PS1_P(StgFx, attack->fD0)->f0D -= 0x10;
         } else if (anim_frame == 8) {
-            Pool_defer_class80_free(PS1_P(u8, attack->fD0));
+            func_80031988(PS1_P(u8, attack->fD0));
         }
         record->f56 += func_80031BEC((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56 & 0xFFF, 0x80);
         if (record->fA7 < 0) {
@@ -1392,12 +1392,12 @@ s32 MainGate_add_height_clamp_at_minus_1(StgRec *record, s32 height_step) {
     return clamped;
 }
 
-/* Allocates a record with Pool_take_class60_actor and, when non-NULL, sets flag to 1, kind to 0x32, f03 to
+/* Allocates a record with func_80031518 and, when non-NULL, sets flag to 1, kind to 0x32, f03 to
  * 1, pos to the StgPos at D_800B51C4 with pos.y reduced by 0x3E8. */
 void Stg_boss_spawn_kind_32_above_player(void) {
     StgEffObj *obj;
 
-    obj = (StgEffObj *)Pool_take_class60_actor();
+    obj = (StgEffObj *)func_80031518();
     if (obj != NULL) {
         ((ObjHdr *)obj)->flag = 1;
         ((ObjHdr *)obj)->kind = 0x32;
@@ -1567,7 +1567,7 @@ void Stg_sprite_drop_init(StgRec *record) {
  * sets f8C and calls Shadow_queue_at_ground(&pos, 0x30, 0x200, 0). While f0B is nonzero and pos.y is
  * negative it adds f4C, f4E, f50 to f44, f46, f48, adds those shifted left by 8 to f1C, f20,
  * f24, calls func_80030150 and copies pos to the halfwords at 0x90 to 0x94; otherwise it clears
- * f00 and calls Pool_defer_class60_free. Then, when mask 0x02000000 of the word at 0xBC is set, it clears
+ * f00 and calls func_800318D8. Then, when mask 0x02000000 of the word at 0xBC is set, it clears
  * that word, advances f08 and returns; otherwise it calls func_800341BC, clears the word, calls
  * Contact_probe_actor (nonzero advances f08) and, with mask 0x04 of f0F clear, calls Stage_idx_damage_hit_mask(r,
  * 0x28).
@@ -1613,7 +1613,7 @@ void Stg_sprite_drop_step(StgRec *record) {
         *(u16 *)((u8 *)record + 0x94) = record->pos.z; /* PS1-layout */
     } else {
         record->f00 = 0;
-        Pool_defer_class60_free((u8 *)record);
+        func_800318D8((u8 *)record);
     }
     if (*(u32 *)((u8 *)record + 0xBC) & 0x02000000) { /* PS1-layout */
         STG_SET_HALF_PAIR(record->fBC, record->fBE, 0, 0);
@@ -1631,14 +1631,14 @@ void Stg_sprite_drop_step(StgRec *record) {
     }
 }
 
-/* Allocates a Pool_take_class80_object effect. When non-NULL, fills it with Stg_sprite_drop_set_end_fx_kind7(rec, fx) if mask
+/* Allocates a func_80031618 effect. When non-NULL, fills it with Stg_sprite_drop_set_end_fx_kind7(rec, fx) if mask
  * 0x01 of f0F is set, else Stg_sprite_drop_set_end_fx_kind3(rec, fx). In every case it then clears f00 and calls
- * Pool_defer_class60_free(rec).
+ * func_800318D8(rec).
  * Slot 2 of the sprite drop's state table (by f08) St1a_sprite_drop_states. */
 void Stg_sprite_drop_end(StgRec *record) {
     StgFx *fx;
 
-    fx = (StgFx *)Pool_take_class80_object();
+    fx = (StgFx *)func_80031618();
     if (fx != NULL) {
         /* f00 = 0 is stored in each arm (a shared store after the if compiles differently) */
         if (record->f0F & 1) {
@@ -1651,7 +1651,7 @@ void Stg_sprite_drop_end(StgRec *record) {
     } else {
         record->f00 = 0;
     }
-    Pool_defer_class60_free((u8 *)record);
+    func_800318D8((u8 *)record);
 }
 
 /* Sets effect's kind to 7, f2 to 0x80, f3 to 0x42 and f38 to the record's pos. */
@@ -1710,7 +1710,7 @@ void Stg_spark_emitter_init(StgRec *rec) {
     rec->fCC = ratan2(*D_800B51C4 - rec->pos.x, *D_800B51C8 - rec->pos.z);
 }
 
-/* Gets a record from Pool_record_of_id((s8)f0F) and allocates a Pool_take_class80_object effect. When the
+/* Gets a record from func_80036294((s8)f0F) and allocates a func_80031618 effect. When the
  * effect is non-NULL, it fills it (f0C from f01, f0D, f28 from fCC, position from the halfwords
  * at 0x188 to 0x18C of the first record), increments f0C, decrements f0E and, when f0E reaches
  * 0, advances f08. Always increments f0D. */
@@ -1719,8 +1719,8 @@ void Stg_spark_emitter_spawn_step(StgRec *rec) {
     StgFx *fx;
     s8 left; /* left stays s8 (the asm's width): s32 changes 3 differing lines, size 228 -> 224 B (formlint NEEDED) */
 
-    anchor = (StgRec *)Pool_record_of_id((s8)rec->f0F);
-    fx = (StgFx *)Pool_take_class80_object();
+    anchor = (StgRec *)func_80036294((s8)rec->f0F);
+    fx = (StgFx *)func_80031618();
     if (fx != 0) {
         fx->kind = 1;
         fx->f2 = 0x13;
@@ -1741,10 +1741,10 @@ void Stg_spark_emitter_spawn_step(StgRec *rec) {
     rec->f0D = rec->f0D + 1;
 }
 
-/* Calls Pool_defer_class60_free(rec) when f0C is 0. */
+/* Calls func_800318D8(rec) when f0C is 0. */
 void Stg_spark_emitter_release_when_idle(StgRec *record) {
     if (record->f0C == 0) {
-        Pool_defer_class60_free((u8 *)record);
+        func_800318D8((u8 *)record);
     }
 }
 
@@ -1760,7 +1760,7 @@ void St1a_dispatch_enemy_shot(ObjHdr *hdr) {
  * on f03: cases 3 and 0 set f08 to 1, f0B to 0x78 and set f44 and f48 from rsin and rcos of f64
  * and f46 from the player's f3EA (case 3 first changes the halfword at 0x98, f8C and f0D); case
  * 1 sets f08 to 2, f0B to 0x3C and f56 from f64; case 2 sets f08 to 3, f0B to 0x3C, f44 from f0C
- * and f56 from f64. Ends with Contact_probe_actor (nonzero calls Pool_defer_class60_free), f9C = 0 and
+ * and f56 from f64. Ends with Contact_probe_actor (nonzero calls func_800318D8), f9C = 0 and
  * func_8001A050(0x1AF, &pos).
  * Slot 0 of the enemy shot's state table (by f08) St1a_enemy_shot_states. */
 void Stg_enemy_shot_init(StgRec *rec) {
@@ -1844,7 +1844,7 @@ void Stg_enemy_shot_init(StgRec *rec) {
         break;
     }
     if (Contact_probe_actor((u8 *)rec) != 0) {
-        Pool_defer_class60_free((u8 *)rec);
+        func_800318D8((u8 *)rec);
     }
     rec->f9C = 0;
     func_8001A050(0x1AF, &rec->pos);
@@ -1853,19 +1853,19 @@ void Stg_enemy_shot_init(StgRec *rec) {
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st1a_Stg_enemy_shot_fly_aimed.c). The best plain form is 13 differing lines (600 B against 604 B, permuter score 515):
  * cc1 computes &f1C and &pos, the arguments of func_80030150, before the join of the state update where the original computes them after it (docs/hard/hard-m7-sweep83.md).
  *
- * The per-tick step of an effect object (PS1-layout record): saves the motion block (fix2 = fix, pos2 = pos), counts the byte f0B down and ends the object (Pool_defer_class60_free) when it reaches 0.
+ * The per-tick step of an effect object (PS1-layout record): saves the motion block (fix2 = fix, pos2 = pos), counts the byte f0B down and ends the object (func_800318D8) when it reaches 0.
  * Otherwise the animation state advances 0, 2, 4, 6, 0 ...; it indexes the byte tables D_801330A4 / D_801330A5 for the bytes +0x96 / +0x97, the phase +0x9A advances by 8 (mod 64), the velocity
- * (f44 + f4C, f46, f48 + f50, 16.16) moves the fixed-point position f1C.. and func_80030150 turns that into pos. The trail counter f0E (a signed byte) spawns a trail effect (Pool_take_class80_object: kind 1,
+ * (f44 + f4C, f46, f48 + f50, 16.16) moves the fixed-point position f1C.. and func_80030150 turns that into pos. The trail counter f0E (a signed byte) spawns a trail effect (func_80031618: kind 1,
  * +2 = 0xF, +3 = 4, the previous position +0x90..+0x94 at its +0x1C..) when it is 0 or counts down to 0 and the allocation succeeds (f0E is then 2; on failure it stays 0); the previous position becomes pos. Always last: a hit (Contact_probe_actor
  * nonzero, or the flag 0x02000000 of f9C) sets the state f08 = 4 and the bytes +0x96 / +0x97 to 0 / 0x40; else with the flag f00 & 1 it starts the effect func_800341BC on pos. f9C is cleared. */
 extern u8 D_801330A4[];
 extern u8 D_801330A5[];
 
 /* Per frame: copies fix and pos to fix2 and pos2 and decrements f0B; at 0 it calls
- * Pool_defer_class60_free(rec). Otherwise it steps state by 2 (6 wraps to 0), sets the bytes at 0x96 and
+ * func_800318D8(rec). Otherwise it steps state by 2 (6 wraps to 0), sets the bytes at 0x96 and
  * 0x97 from D_801330A4 and D_801330A5 at the new state, advances the halfword at 0x9A by 8
  * (masked 0x3F), moves fix by (f44 + f4C, f46, f48 + f50) shifted left by 16, calls
- * func_80030150, counts f0E down and, when it is 0, spawns a Pool_take_class80_object effect at the
+ * func_80030150, counts f0E down and, when it is 0, spawns a func_80031618 effect at the
  * halfwords at 0x90 to 0x94 (then f0E = 2), and copies pos to those halfwords. Then, when
  * Contact_probe_actor is nonzero or mask 0x02000000 of f9C is set, it sets f08 to 4 and the bytes at
  * 0x96 and 0x97 to 0 and 0x40; else when mask 0x01 of f00 is set it calls func_800341BC. It
@@ -1881,7 +1881,7 @@ void Stg_enemy_shot_fly_aimed(StgRec *record) {
     ((StgMove *)record)->pos2 = ((StgMove *)record)->pos;
     record->f0B = record->f0B - 1; /* stored, then tested from the register: a cached local changes 11 lines and shrinks the function from 604 to 596 bytes */
     if (record->f0B == 0) {
-        Pool_defer_class60_free((u8 *)record);
+        func_800318D8((u8 *)record);
     } else {
         t = record->state;
         if (t == 6) {
@@ -1903,7 +1903,7 @@ void Stg_enemy_shot_fly_aimed(StgRec *record) {
             record->f0E = cnt;
         }
         if (cnt == 0) {
-            fx = (StgFx *)Pool_take_class80_object();
+            fx = (StgFx *)func_80031618();
             if (fx != NULL) {
                 fx->kind = 1;
                 fx->f2 = 0xF;
@@ -1932,7 +1932,7 @@ void Stg_enemy_shot_fly_aimed(StgRec *record) {
 /* The same function as st09's Stg_enemy_shot_fly_kind1 (identical asm: tools/families.py). */
 /* Saves position and fixed position, counts down f0B and updates movement,
  * texture fields and periodic effects. Collision selects f08 = 4; the expiry
- * path calls Pool_defer_class60_free. The object identity is unknown.
+ * path calls func_800318D8. The object identity is unknown.
  * Slot 2 of the enemy shot's state table (by f08) St1a_enemy_shot_states. */
 void Stg_enemy_shot_fly_kind1(StgRec *rec) {
     StgFx *effect;
@@ -1943,7 +1943,7 @@ void Stg_enemy_shot_fly_kind1(StgRec *rec) {
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     rec->f0B = rec->f0B - 1; /* reread, not cached in a local: a local is 11 differing lines, 536 -> 528 B (formlint) */
     if (rec->f0B == 0) {
-        Pool_defer_class60_free((u8 *)rec);
+        func_800318D8((u8 *)rec);
     } else {
         current_state = rec->state;
         /* Matching form: the else arm (assigning next_state = current_state + 2 first changes the registers). */
@@ -1959,7 +1959,7 @@ void Stg_enemy_shot_fly_kind1(StgRec *rec) {
         *(u16 *)((u8 *)rec + 0x9A) /* PS1-layout */ = (*(u16 *)((u8 *)rec + 0x9A) /* PS1-layout */ + 8) & 0x3F;
         func_8002FEA4((u8 *)rec, rec->f44, rec->f46, rec->f48);
         if (*(s8 *)&rec->f0E == 0 || (rec->f0E = *(s8 *)&rec->f0E - 1, *(s8 *)&rec->f0E == 0)) {
-            effect = (StgFx *)Pool_take_class80_object();
+            effect = (StgFx *)func_80031618();
             if (effect != NULL) {
                 effect->kind = 1;
                 effect->f2 = 0xF;
@@ -1988,7 +1988,7 @@ void Stg_enemy_shot_fly_kind1(StgRec *rec) {
 /* The same function as st09's Stg_enemy_shot_fly_kind1 (identical asm: tools/families.py). */
 /* Saves position and fixed position, counts down f0B and updates movement,
  * texture fields and periodic effects. Collision selects f08 = 4; the expiry
- * path calls Pool_defer_class60_free. The object identity is unknown.
+ * path calls func_800318D8. The object identity is unknown.
  * Slot 3 of the enemy shot's state table (by f08) St1a_enemy_shot_states. */
 void Stg_enemy_shot_fly_kind2(StgRec *rec) {
     StgFx *effect;
@@ -1999,7 +1999,7 @@ void Stg_enemy_shot_fly_kind2(StgRec *rec) {
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     rec->f0B = rec->f0B - 1; /* reread, not cached in a local: a local is 11 differing lines, 536 -> 528 B (formlint) */
     if (rec->f0B == 0) {
-        Pool_defer_class60_free((u8 *)rec);
+        func_800318D8((u8 *)rec);
     } else {
         current_state = rec->state;
         /* Matching form: the else arm (assigning next_state = current_state + 2 first changes the registers). */
@@ -2015,7 +2015,7 @@ void Stg_enemy_shot_fly_kind2(StgRec *rec) {
         *(u16 *)((u8 *)rec + 0x9A) /* PS1-layout */ = (*(u16 *)((u8 *)rec + 0x9A) /* PS1-layout */ + 8) & 0x3F;
         func_8002FEA4((u8 *)rec, rec->f44, rec->f46, rec->f48);
         if (*(s8 *)&rec->f0E == 0 || (rec->f0E = *(s8 *)&rec->f0E - 1, *(s8 *)&rec->f0E == 0)) {
-            effect = (StgFx *)Pool_take_class80_object();
+            effect = (StgFx *)func_80031618();
             if (effect != NULL) {
                 effect->kind = 1;
                 effect->f2 = 0xF;
@@ -2041,10 +2041,10 @@ void Stg_enemy_shot_fly_kind2(StgRec *rec) {
     rec->f9C = 0;
 }
 
-/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of Pool_defer_class60_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later.
+/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later.
  * Slot 4 of the enemy shot's state table (by f08) St1a_enemy_shot_states. */
 void Stg_enemy_shot_release(StgRec *rec) {
-    Pool_defer_class60_free((u8 *)rec);
+    func_800318D8((u8 *)rec);
 }
 
 /* Returns 1 when func_8003648C(record_bytes + 0xCC, record_bytes) is nonzero, else 0. */
@@ -2228,7 +2228,7 @@ void Stg_hoverer_spin_then_release(StgRec *r) {
     timer = r->fE4 + 0x330000;
     r->fE4 = timer;
     if (timer > 0x2FFFFFF) {
-        fx = (StgFx *)Pool_take_class80_object();
+        fx = (StgFx *)func_80031618();
         if (fx != NULL) {
             fx->kind = 5;
             fx->f2 = 0x80;
@@ -2271,9 +2271,9 @@ void Stg_hoverer_step(StgRec *record) {
     sub->f1C = 0;
 }
 
-/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of Pool_defer_class60_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St1a_defer_record_10C_free_0E50(StgRec *rec) {
-    Pool_defer_class60_free((u8 *)rec);
+    func_800318D8((u8 *)rec);
 }
 
 /* Copies the 8 bytes at 0x14 to 0x2C, f1C to f28 to f34 to f40 and the 8 bytes at 0x54 to 0x5C,
@@ -2362,7 +2362,7 @@ void MainGate_init_owner_aimed_mover(StgRec *record) {
 }
 
 /* Sets f0F (an s8) to 0x40 when it is 0x40 or more, else adds 8. When the s8 f0E is nonzero it
- * calls Pool_defer_class60_free(rec) and returns. Otherwise: MainGate_mover_find_blocked_step(rec) nonzero becomes the new
+ * calls func_800318D8(rec) and returns. Otherwise: MainGate_mover_find_blocked_step(rec) nonzero becomes the new
  * f0F; fB4 is 0x02404040 when MainGate_any_cc_slot_tag_length_set(rec) is nonzero, else 0x02202020; then
  * MainGate_place_along_owner_matrix(rec) and St1a_register_motion_segments(rec). */
 void MainGate_step_owner_aimed_mover(StgRec *record) {
@@ -2372,7 +2372,7 @@ void MainGate_step_owner_aimed_mover(StgRec *record) {
     speed = *(s8 *)&record->f0F;
     record->f0F = (speed >= 0x40) ? 0x40 : speed + 8;
     if (*(s8 *)&record->f0E != 0) {
-        Pool_defer_class60_free((u8 *)record);
+        func_800318D8((u8 *)record);
         return;
     }
     ret = MainGate_mover_find_blocked_step(record);
@@ -2388,7 +2388,7 @@ void MainGate_step_owner_aimed_mover(StgRec *record) {
     St1a_register_motion_segments(record);
 }
 
-/* Gets the record Pool_record_of_id(f0C) and copies its matrix at 0x8C and its position. Builds the
+/* Gets the record func_80036294(f0C) and copies its matrix at 0x8C and its position. Builds the
  * matrix at 0x8C (diagonal 0x1000, zero translation), applies a RotMatrixYXZ of (0x400, 0,
  * (scratchpad halfword 0x2 & 0xF) << 8), ScaleMatrix by 0x1000 and MulMatrix2 with the copy.
  * Sets f44, f46, f48 from ApplyMatrix of (0, 0, -0x1000) times 15, sets fix from that position
@@ -2407,7 +2407,7 @@ void MainGate_place_along_owner_matrix(StgRec *rec) {
     s32 hy;
     s32 hz;
 
-    obj = Pool_record_of_id(rec->f0C);
+    obj = func_80036294(rec->f0C);
     base = *(MATRIX *)(obj + 0x8C); /* PS1-layout */
     opos = *(StgPos *)(obj + 0x14); /* PS1-layout */
     STG_SET_HALF_PAIR(mat->m[0][0], mat->m[0][1], 0x1000, 0);
@@ -2530,7 +2530,7 @@ s32 MainGate_mover_find_blocked_step(StgRec *record) {
         start[1] = (s32)(record->f20 + step[1] * i) >> 16;
         start[2] = (s32)(record->f24 + step[2] * i) >> 16;
         if (func_80049C54((u8 *)end, (u8 *)start, D_801330D0, 0xFFFF) != 0) {
-            fx = (StgFx *)Pool_take_class80_object();
+            fx = (StgFx *)func_80031618();
             if (fx != NULL) {
                 fx->kind = 1;
                 fx->f2 = 0x1E;
@@ -2638,7 +2638,7 @@ void Stg_step_scaled_motion(StgRec *record) {
     } else if (position->y >= 0) {
         func_8001A050(0x1F9,&((StgMove *)record)->pos);
         record->state=8; record->f08++;
-        effect=(StgFx *)Pool_take_class80_object();
+        effect=(StgFx *)func_80031618();
         if(effect != NULL) {
             effect->kind=5; effect->f2=0x1D; effect->f0D=1; effect->f0E=1; effect->f3=2;
             effect->f38.x=position->x; effect->f38.y=position->y; effect->f38.z=position->z;
@@ -2686,7 +2686,7 @@ void St1a_step_spinning_fade(StgRec *rec) {
     u32 shade;
 
     if (--rec->state == 0) {
-        Pool_defer_class60_free((u8 *)rec);
+        func_800318D8((u8 *)rec);
     }
     rec->f09++;
     rec->f6E -= 0x200;
@@ -2716,12 +2716,12 @@ void MainGate_queue_scaled_motion_near_object(StgRec *record) {
     record->fC4 = 0;
 }
 
-/* Takes a free effect record (Pool_take_class80_object) and, when there is one, makes it a kind-5 effect (f2 = 0x80, f3 = 2) at the
+/* Takes a free effect record (func_80031618) and, when there is one, makes it a kind-5 effect (f2 = 0x80, f3 = 2) at the
  * record's position (f38). Like Stg_fx_spawn_kind5_at_pos, which sets f3 = 0x42. No call or table entry in st1a refers to it. */
 void St1a_fx_spawn_kind5_f3_2_at_pos(StgRec *record) {
     StgFx *fx;
 
-    fx = (StgFx *)Pool_take_class80_object();
+    fx = (StgFx *)func_80031618();
     if (fx != NULL) {
         fx->kind = 5;
         fx->f2 = 0x80;
@@ -2732,10 +2732,10 @@ void St1a_fx_spawn_kind5_f3_2_at_pos(StgRec *record) {
     }
 }
 
-/* When func_80048EA4(&pos, 0, 0, 0xFFFF) is below -0x11 it calls Pool_defer_class60_free(rec) and returns.
+/* When func_80048EA4(&pos, 0, 0, 0xFFFF) is below -0x11 it calls func_800318D8(rec) and returns.
  * Otherwise it copies fix and pos to fix2 and pos2, adds (f44, f46, f48) << 12 to fix, sets pos
  * from the halfwords at 0x1E, 0x22, 0x26 (also stored at 0xAC, fAE, fB0), and spawns a
- * Pool_take_class80_object effect (when non-NULL: kind 5, f2 0x1D, f0D 0, f0E 0 when f03 is 2 else 1, f3 2,
+ * func_80031618 effect (when non-NULL: kind 5, f2 0x1D, f0D 0, f0E 0 when f03 is 2 else 1, f3 2,
  * f38 = pos). */
 void MainGate_step_velocity_trail_until_probe(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
@@ -2746,7 +2746,7 @@ void MainGate_step_velocity_trail_until_probe(StgRec *rec) {
     u32 y;
 
     if (func_80048EA4((u8 *)&m->pos, 0, 0, 0xFFFF) < -0x11) {
-        Pool_defer_class60_free((u8 *)rec);
+        func_800318D8((u8 *)rec);
         return;
     }
     m->fix2 = m->fix;
@@ -2764,7 +2764,7 @@ void MainGate_step_velocity_trail_until_probe(StgRec *rec) {
     rec->fAE = y;
     m->pos.z = z;
     rec->fB0 = z;
-    fx = (StgFx *)Pool_take_class80_object();
+    fx = (StgFx *)func_80031618();
     if (fx != NULL) {
         fx->kind = 5;
         fx->f2 = 0x1D;
@@ -3035,7 +3035,7 @@ void Stg_homing_trail_step(StgRec *shot) {
     ((St1aHomingRec *)shot)->fix2 = ((St1aHomingRec *)shot)->fix;
     ((St1aHomingRec *)shot)->pos2 = shot->pos;
     if ((shot->state & 7) == 0) {
-        trail = (StgRec *)Pool_take_class60_actor();
+        trail = (StgRec *)func_80031518();
         if (trail != NULL) {
             trail->f00 = 1;
             trail->f02 = 0x33;
@@ -3132,7 +3132,7 @@ void St1a_spawn_heading_effects_and_fade(StgRec *rec) {
             heading = ratan2(*D_800B51C4 - rec->pos.x, *D_800B51C8 - rec->pos.z);
             if (D_800C1B6B[0] >= 2) effect_count = 5;
             for (effect_index = 0; effect_index < effect_count; effect_index++) {
-                effect = (StgHeadingEffect *)Pool_take_class60_actor();
+                effect = (StgHeadingEffect *)func_80031518();
                 if (effect != NULL) {
                     effect->f00 = 1;
                     effect->f02 = 0x32;
@@ -3146,7 +3146,7 @@ void St1a_spawn_heading_effects_and_fade(StgRec *rec) {
         }
     } else {
         rec->state--;
-        if (rec->state == 0) Pool_defer_class60_free((u8 *)rec);
+        if (rec->state == 0) func_800318D8((u8 *)rec);
     }
     rec->fB4 = 0x02000000 | (rec->state << 3) | (rec->state << 11) | (rec->state << 19);
 }
@@ -3168,7 +3168,7 @@ void MainGate_queue_homing_trail_near_object(StgRec *record) {
 void St1a_fx_spawn_kind5_f3_2_at_pos_b(StgRec *record) {
     StgFx *fx;
 
-    fx = (StgFx *)Pool_take_class80_object();
+    fx = (StgFx *)func_80031618();
     if (fx != NULL) {
         fx->kind = 5;
         fx->f2 = 0x80;
@@ -3203,7 +3203,7 @@ void MainGate_set_matrix_from_velocity(StgRec *record) {
     ScaleMatrix(m, &v);
 }
 
-/* Subtracts 0x20 from the byte f0B. When the result is 0 it calls Pool_defer_class60_free(rec) and
+/* Subtracts 0x20 from the byte f0B. When the result is 0 it calls func_800318D8(rec) and
  * returns; otherwise sets fB4 to 0x02000000 with the value in each of the three low bytes. */
 void St1a_step_flash_fade_out(StgRec *rec) {
     s32 t;
@@ -3213,18 +3213,18 @@ void St1a_step_flash_fade_out(StgRec *rec) {
     t = v & 0xFF; /* kept as written (formlint: mask `& 0xFF` removed gives 2 differing lines) */
     rec->f0B = v;
     if (t <= 0) {
-        Pool_defer_class60_free((u8 *)rec);
+        func_800318D8((u8 *)rec);
         return;
     }
     rec->fB4 = 0x02000000 | ((u32)t << 16) | ((u32)t << 8) | t;
 }
 
-/* Adds 8 to the bytes f0B and state; when f0B is 0xF0 or more it calls Pool_defer_class60_free(rec). */
+/* Adds 8 to the bytes f0B and state; when f0B is 0xF0 or more it calls func_800318D8(rec). */
 void St1a_step_kind_FE_count_up(StgRec *rec) {
     rec->f0B = rec->f0B + 8;
     rec->state = rec->state + 8;
     if (rec->f0B >= 0xF0) {
-        Pool_defer_class60_free((u8 *)rec);
+        func_800318D8((u8 *)rec);
     }
 }
 
@@ -3257,10 +3257,10 @@ void Stg_colour_fade_step(StgRec *rec) {
                        (fade->to.w * left + fade->from.w * step) / fade->steps);
         fade->step++;
         if (fade->steps < fade->step) {
-            Pool_defer_class60_free((u8 *)fade);
+            func_800318D8((u8 *)fade);
         }
     } else {
-        Pool_defer_class60_free((u8 *)fade);
+        func_800318D8((u8 *)fade);
     }
 }
 #else
@@ -3282,10 +3282,10 @@ void Stg_colour_fade_step_alt(StgRec *rec) {
                        (fade->to.w * left + fade->from.w * step) / fade->steps);
         fade->step++;
         if (fade->steps < fade->step) {
-            Pool_defer_class60_free((u8 *)fade);
+            func_800318D8((u8 *)fade);
         }
     } else {
-        Pool_defer_class60_free((u8 *)fade);
+        func_800318D8((u8 *)fade);
     }
 }
 #else
@@ -3305,12 +3305,12 @@ void Stg_child_actor_run(ObjHdr *h) {
 extern u8 D_8013318C[];
 
 void Stg_step_owner_driven_part(StgRec *part);
-/* Init of a stage object (caller not visible in C): looks up the owner record with Pool_record_of_id(f0C) and keeps it in fF0, sets flags 0x26, clears the +0x54, +0x58, +0x64 words, copies the owner's f88, sets the scale fields to 0x1000 and f78 = D_8013318C, then Stg_step_owner_driven_part. */
+/* Init of a stage object (caller not visible in C): looks up the owner record with func_80036294(f0C) and keeps it in fF0, sets flags 0x26, clears the +0x54, +0x58, +0x64 words, copies the owner's f88, sets the scale fields to 0x1000 and f78 = D_8013318C, then Stg_step_owner_driven_part. */
 void Stg_init_owner_driven_part(StgRec *obj) {
     StgRec *p = obj;
     u8 *own;
 
-    own = Pool_record_of_id(obj->f0C);
+    own = func_80036294(obj->f0C);
     p->fF0 = PS1_A(own);
     p->f00 |= 0x26;
     STG_SET_HALF_PAIR(p->f54, p->f56, 0, 0);
@@ -3447,9 +3447,9 @@ void Stg_step_owner_driven_part(StgRec *part) {
     }
 }
 
-/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of Pool_defer_class60_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St1a_defer_record_10C_free_367C(StgRec *rec) {
-    Pool_defer_class60_free((u8 *)rec);
+    func_800318D8((u8 *)rec);
 }
 
 /* The foe part table selects this empty callback.
@@ -3492,7 +3492,7 @@ void Stg_step_part_drop_and_rise(StgRec *part) {
         } else {
             part->fB4 = 0x808080;
         }
-        effect = (StgFx *)Pool_take_class80_object();
+        effect = (StgFx *)func_80031618();
         if (effect != NULL) {
             effect->kind = 5;
             effect->f2 = 0x1D;
@@ -3510,7 +3510,7 @@ void Stg_step_part_drop_and_rise(StgRec *part) {
                 PS1_P(StgRec, part_state->owner)->f0F |= 0x20;
                 Camera_set_shake_from_distance(0x10, 0x400, 0x2000, (s16 *)&part->pos);
                 if (part->f0D == 5) {
-                    effect = (StgFx *)Pool_take_class80_object();
+                    effect = (StgFx *)func_80031618();
                     if (effect != NULL) {
                         effect->kind = 5;
                         effect->f2 = 0x80;

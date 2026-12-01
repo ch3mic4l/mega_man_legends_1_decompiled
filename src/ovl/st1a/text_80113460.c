@@ -2068,7 +2068,7 @@ void Stg_step_actor_chaser_mode_03_idle(StgRec *unused) {}
 
 void Stg_actor_spark_attack_backstep(StgRec *arg0);
 void Stg_actor_anim_then_return_to_chase_b(StgRec *arg0);
-/* Switch on state. Case 0 calls Stg_actor_spark_attack_backstep. Case 1 takes Pool_take_class60_actor()'s record; when it is
+/* Switch on state. Case 0 calls Stg_actor_spark_attack_backstep. Case 1 takes func_80031518()'s record; when it is
  * not NULL, sets its bytes 0 = 1, 2 = 5, 3 = 0, 0xF = f01 and its pos from the StgPos at +0x188
  * with fix = pos << 16 per axis. Regardless of that, func_8001A050(0x1BA, pos) and state++. Case 2
  * and any other value call Stg_actor_anim_then_return_to_chase_b. */
@@ -2081,7 +2081,7 @@ void Stg_actor_spark_attack_run(StgRec *record) {
         Stg_actor_spark_attack_backstep(record);
         return;
     case 1:
-        spawned = Pool_take_class60_actor();
+        spawned = func_80031518();
         if (spawned != NULL) {
             m = (StgMove *)spawned;
             spawned[0] = 1; /* PS1-layout */
@@ -2186,7 +2186,7 @@ void Stg_dispatch_state_b(StgRec *obj) {
     PS1_FN(StgFn, St1a_fall_and_recover_states[obj->state])(obj);
 }
 
-/* When (s8)f74 == 0: func_8001A050(0x1BC, pos). If f6E == 0, Pool_take_class80_object()'s record, when not
+/* When (s8)f74 == 0: func_8001A050(0x1BC, pos). If f6E == 0, func_80031618()'s record, when not
  * NULL, gets kind = 5, f2 = 0x80, f3 = 0 and f38 = pos; then Stage_pickup_drop_first(rec, pos), f08 = 2, f09
  * = 0, state = 0 and return. If f6E != 0, func_800322A8(rec, 0xC, 0), state++ and return. When f74
  * is nonzero, f74 = 1, func_8002FEA4(rec, f44, f46, f48), f46 += f4E and func_80032488(rec). */
@@ -2196,7 +2196,7 @@ void Stg_fall_arc_then_check_life(StgRec *r) {
     if ((s8)r->f74 == 0) {
         func_8001A050(0x1BC, &r->pos);
         if (r->f6E == 0) {
-            fx = (StgFx *)Pool_take_class80_object();
+            fx = (StgFx *)func_80031618();
             if (fx != 0) {
                 fx->kind = 5;
                 fx->f2 = 0x80;

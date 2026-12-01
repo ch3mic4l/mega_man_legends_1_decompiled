@@ -35,8 +35,8 @@ void functest_Weapon_kick_init(void) {
         obj=layout==0?0x152000:layout==1?rec:layout==2?rec-0x3D4:rec-0x3EC;
         memcpy(ps1ram+rec+0x1A,&side,2);ps1ram[rec+12]=217;ps1ram[rec+13]=(u8)v;
         state=(u8)v;selector=(u8)(255-v);at=0;fm_save(&want);want.ram[rec+14]=(u8)side;
-        active=1;ft_hook_Pool_record_of_id=lookup;ft_gen_hook=clear_mask;ft_hook_func_8001A050=sound;
-        Weapon_kick_init(ps1ram+rec);active=0;ft_hook_Pool_record_of_id=NULL;ft_gen_hook=NULL;ft_hook_func_8001A050=NULL;
+        active=1;ft_hook_func_80036294=lookup;ft_gen_hook=clear_mask;ft_hook_func_8001A050=sound;
+        Weapon_kick_init(ps1ram+rec);active=0;ft_hook_func_80036294=NULL;ft_gen_hook=NULL;ft_hook_func_8001A050=NULL;
         FT_CHECK(at==4);fm_save(&got);FT_CHECK(fm_equal(&want,&got));
         /* No-state-increment mutant preserves the hook's state byte. */
         fm_copy(&control,&want);control.ram[rec+8]=state;killed+=!fm_equal(&want,&control);

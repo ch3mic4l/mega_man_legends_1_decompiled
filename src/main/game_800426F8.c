@@ -443,7 +443,7 @@ void Weapon_kick_init(u8 *rec) {
     /* PS1-layout: rec bytes +8/+B/+C/+D/+E, halfword +1A, words +78/+C4/+C8,
      * positions +14/+2C; near_obj word +198 and positions +400/+418. */
     rec[0xE] = *(u16 *)(rec + 0x1A);
-    near_obj = Pool_record_of_id(rec[0xC]);
+    near_obj = func_80036294(rec[0xC]);
     *(s32 *)(near_obj + 0x198) = 0;
     Nearobj_mask_clear(*(s8 *)(rec + 0xD));
     rec[0xB] = 0xB;
@@ -465,8 +465,8 @@ void Weapon_kick_init(u8 *rec) {
  * A hit spawns the hit effect, marks the target and advances to cleanup.
  * On frames without a hit, queues the current contact. The original looks up the target twice. */
 void Weapon_kick_step(u8 *kick) {
-    u8 *target = Pool_record_of_id(kick[0xC]); /* PS1-layout */
-    u8 *position_source = Pool_record_of_id(kick[0xC]); /* PS1-layout */
+    u8 *target = func_80036294(kick[0xC]); /* PS1-layout */
+    u8 *position_source = func_80036294(kick[0xC]); /* PS1-layout */
 
     *(StgPos *)(kick + 0x2C) = *(StgPos *)(position_source + 0x14); /* PS1-layout */
     kick[0xB] -= 1; /* PS1-layout */
@@ -485,7 +485,7 @@ void Weapon_kick_step(u8 *kick) {
 
 /* Kick state 2 clears the target's hit marker and releases the kick record. */
 void Weapon_kick_finish(u8 *kick) {
-    u8 *target = Pool_record_of_id(kick[0xC]); /* PS1-layout */
+    u8 *target = func_80036294(kick[0xC]); /* PS1-layout */
 
     *(s32 *)(target + 0x198) = 0; /* PS1-layout */
     Pool_defer_child_effect_free(kick);
@@ -500,7 +500,7 @@ void Weapon_kick_finish(u8 *kick) {
 void Weapon_kick_queue_contact(u8 *kick) {
     /* PS1-layout: effect ID +0xC, side +0xE and positions +0x14/+0x2C, target positions +0x400/+0x418. */
     s32 target_id = *(s8 *)(kick + 0xC);
-    u8 *target = Pool_record_of_id(target_id & 0xFF);
+    u8 *target = func_80036294(target_id & 0xFF);
 
     /* PS1-layout: selected side +0xE and current contact position +0x14. */
     if (*(s8 *)(kick + 0xE) != 0) {
@@ -524,12 +524,12 @@ void Weapon_kick_queue_contact(u8 *kick) {
 }
 #undef QUEUE_CALL
 
-u8 *Pool_take_class80_object(void);
+u8 *func_80031618(void);
 
 /* Allocates a live kind 0x84 effect at the kick's position.
  * Leaves the pool unchanged when it has no free slot. */
 void Weapon_kick_spawn_hit_effect(u8 *kick) {
-    u8 *effect = Pool_take_class80_object();
+    u8 *effect = func_80031618();
 
     if (effect != NULL) {
         effect[0] = 1; /* PS1-layout */
@@ -731,7 +731,7 @@ void Projectile_homing_setup_nop(u8 *projectile, MATRIX *launch_rotation) {
  * projectile's position when it hits or receives a stop flag.
  * The caller selects variant 0 for hit result 0x7FFF, or 1 otherwise. */
 void Projectile_spawn_homing_end_effect(u8 *projectile, s32 variant) {
-    u8 *effect = Pool_take_class80_object();
+    u8 *effect = func_80031618();
 
     if (effect != 0) {
         /* PS1-layout: effect kind/type/phase +0/+2/+3, variant +0xC and position +0x1C..+0x20 from projectile +0x14..+0x18. */

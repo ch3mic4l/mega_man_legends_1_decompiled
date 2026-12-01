@@ -7,7 +7,7 @@
  *     (arithmetic, of the signed halfword), z += off.z, each stored back as a halfword (w unchanged);
  *   - Camera_set_shake_from_distance(0x1E, 0x3E8, 0x1388, &pos) is called once, at the start, with pos as changed;
  *   - step1 = 0x1000 >> ((n - 1) & 31) (arithmetic), cnt = 1 << ((n - 1) & 31), step2 and count the same from m; nothing is done for n = 0 (m = 0): one test per burst, `n != 0`, then `cnt != 0`;
- *   - burst 1 (type 5): for i < cnt, ang = i * step1: fx = Pool_take_class80_object() (none: nothing but the next step); fx[0] = 5, fx[2] = 0x80, fx[3] = 2; r = rand(); a = ang - (r & 0x1F); if cnt == 1, amp = 0
+ *   - burst 1 (type 5): for i < cnt, ang = i * step1: fx = func_80031618() (none: nothing but the next step); fx[0] = 5, fx[2] = 0x80, fx[3] = 2; r = rand(); a = ang - (r & 0x1F); if cnt == 1, amp = 0
  *     (the register keeps it for burst 2); halfwords: fx+0x38 = pos.x + ((rcos(a) * amp) >> 12), fx+0x3A = pos.y - (((r & 0xFF) + ((r >> 7) & 0xFF) - 0x100) * (fp >> 1) >> 8), fx+0x3C = pos.z +
  *     ((rsin(a) * amp) >> 12) (products 32-bit, shifts logical; rcos is called before rsin);
  *   - burst 2 (type 1): the same from m (count, step2), fx[2] = 0x83, fx[0] = 1, fx[3] = 2, the halfwords at fx+0x1C / 0x1E / 0x20.

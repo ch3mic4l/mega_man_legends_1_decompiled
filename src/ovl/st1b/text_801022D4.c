@@ -227,9 +227,9 @@ void Stg_near_actor_step(StgRec *actor) {
 }
 
 /* State 2 of the near-actor record (the table of Stg_near_actor_run): the release.
- * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+ * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void Stg_near_actor_release(StgRec *rec) {
-    Pool_defer_class20_free((u8 *)rec);
+    func_80031824((u8 *)rec);
 }
 
 /* Mode 0 of a near actor (the mode table of Stg_near_actor_step): stands, waits and plays its kind's idle action.
@@ -1566,9 +1566,9 @@ void Flutter_step_bobbing_actor(StgRec *actor, u16 *base_y) {
     func_80030150(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values); /* PS1-layout: three words from 0x1C */
 }
 
-/* Calls Pool_defer_class20_free(record). */
+/* Calls func_80031824(record). */
 void St1b_defer_record_3C0_free_50E8(StgRec *obj, u16 *unused_group) {
-    Pool_defer_class20_free((u8 *)obj);
+    func_80031824((u8 *)obj);
 }
 
 /* State-0 init, run by the object-loop handler Stg_init_and_run_object while f08 is 0: f00 |= 2, the model set-up

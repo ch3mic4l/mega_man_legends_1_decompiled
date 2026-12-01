@@ -150,7 +150,7 @@ Normal linked: 0/0, 340/340 B.
 +        slot = Subcity_timed_effect_point_offsets[work->selector & 7].idx;
 +        position_row = work->selector & 7;
 +        PS1_COPY_BYTES8(work->offset, Subcity_timed_effect_point_offsets[position_row].pos); /* PS1-layout: an unaligned 8-byte copy from the table entry's +2 to +0x340 */
-         fx = Pool_take_class80_object();
+         fx = func_80031618();
          if (fx != NULL) {
              fx[0] = 5; /* PS1-layout */
              fx[2] = 0x80; /* PS1-layout */
@@ -216,7 +216,7 @@ Normal linked: 0/0, 340/340 B.
 +        slot = Subcity_timed_effect_point_offsets[work->selector & 7].idx;
 +        position_row = work->selector & 7;
 +        PS1_COPY_BYTES8(work->offset, Subcity_timed_effect_point_offsets[position_row].pos); /* PS1-layout: an unaligned 8-byte copy from the table entry's +2 to +0x340 */
-         fx = Pool_take_class80_object();
+         fx = func_80031618();
          if (fx != NULL) {
              fx[0] = 5; /* PS1-layout */
              fx[2] = 0x80; /* PS1-layout */
@@ -282,7 +282,7 @@ Normal linked: 0/0, 340/340 B.
 +        position_row = work->selector & 7;
 +        slot = Subcity_timed_effect_point_offsets[work->selector & 7].idx;
 +        PS1_COPY_BYTES8(work->offset, Subcity_timed_effect_point_offsets[position_row].pos); /* PS1-layout: an unaligned 8-byte copy from the table entry's +2 to +0x340 */
-         fx = Pool_take_class80_object();
+         fx = func_80031618();
          if (fx != NULL) {
              fx[0] = 5; /* PS1-layout */
              fx[2] = 0x80; /* PS1-layout */
@@ -351,7 +351,7 @@ Normal linked: 11/170, 344/340 B.
 +        slot = Subcity_timed_effect_point_offsets[work->selector & 7].idx;
 +        position_row = work->selector & 7;
 +        PS1_COPY_BYTES8(work->offset, Subcity_timed_effect_point_offsets[position_row].pos); /* PS1-layout: an unaligned 8-byte copy from the table entry's +2 to +0x340 */
-         fx = Pool_take_class80_object();
+         fx = func_80031618();
          if (fx != NULL) {
              fx[0] = 5; /* PS1-layout */
              fx[2] = 0x80; /* PS1-layout */
@@ -418,7 +418,7 @@ Normal linked: 1/10, 340/340 B.
 +        slot = Subcity_timed_effect_point_offsets[work->selector & 7].idx;
 +        position_row = work->selector & 7;
 +        PS1_COPY_BYTES8(work->offset, Subcity_timed_effect_point_offsets[position_row].pos); /* PS1-layout: an unaligned 8-byte copy from the table entry's +2 to +0x340 */
-         fx = Pool_take_class80_object();
+         fx = func_80031618();
          if (fx != NULL) {
              fx[0] = 5; /* PS1-layout */
              fx[2] = 0x80; /* PS1-layout */
@@ -484,7 +484,7 @@ Normal linked: 1/10, 340/340 B.
 +        slot = Subcity_timed_effect_point_offsets[work->selector & 7].idx;
 +        position_row = work->selector & 7;
 +        PS1_COPY_BYTES8(work->offset, Subcity_timed_effect_point_offsets[position_row].pos); /* PS1-layout: an unaligned 8-byte copy from the table entry's +2 to +0x340 */
-         fx = Pool_take_class80_object();
+         fx = func_80031618();
          if (fx != NULL) {
              fx[0] = 5; /* PS1-layout */
              fx[2] = 0x80; /* PS1-layout */
@@ -550,7 +550,7 @@ Normal linked: 1/10, 340/340 B.
 +        slot = Subcity_timed_effect_point_offsets[work->selector & 7].idx;
 +        position_row = work->selector & 7;
 +        PS1_COPY_BYTES8(work->offset, Subcity_timed_effect_point_offsets[position_row].pos); /* PS1-layout: an unaligned 8-byte copy from the table entry's +2 to +0x340 */
-         fx = Pool_take_class80_object();
+         fx = func_80031618();
          if (fx != NULL) {
              fx[0] = 5; /* PS1-layout */
              fx[2] = 0x80; /* PS1-layout */
@@ -616,7 +616,7 @@ Normal linked: 1/10, 340/340 B.
 +        slot = Subcity_timed_effect_point_offsets[work->selector & 7].idx;
 +        position_row = work->selector & 7;
 +        PS1_COPY_BYTES8(work->offset, Subcity_timed_effect_point_offsets[position_row].pos); /* PS1-layout: an unaligned 8-byte copy from the table entry's +2 to +0x340 */
-         fx = Pool_take_class80_object();
+         fx = func_80031618();
          if (fx != NULL) {
              fx[0] = 5; /* PS1-layout */
              fx[2] = 0x80; /* PS1-layout */
@@ -682,7 +682,7 @@ Normal linked: 1/10, 340/340 B.
 +        slot = Subcity_timed_effect_point_offsets[work->selector & 7].idx;
 +        position_row = work->selector & 7;
 +        PS1_COPY_BYTES8(work->offset, Subcity_timed_effect_point_offsets[position_row].pos); /* PS1-layout: an unaligned 8-byte copy from the table entry's +2 to +0x340 */
-         fx = Pool_take_class80_object();
+         fx = func_80031618();
          if (fx != NULL) {
              fx[0] = 5; /* PS1-layout */
              fx[2] = 0x80; /* PS1-layout */
@@ -733,7 +733,7 @@ Normal linked: 35/325, 524/520 B.
 -                sub->f38 = Subcity_linked_actor_effect_point_offsets[row_index].pos;
 +                position_row = row_index;
 +                PS1_COPY_BYTES8(sub->f38, Subcity_linked_actor_effect_point_offsets[position_row].pos);
-                 fx = (StgFx *)Pool_take_class80_object();
+                 fx = (StgFx *)func_80031618();
                  if (fx != NULL) {
                      fx->kind = 5;
 ```
@@ -762,7 +762,7 @@ Normal linked: 35/325, 524/520 B.
 -                sub->f38 = Subcity_linked_actor_effect_point_offsets[row_index].pos;
 +                position_row = row_index;
 +                PS1_COPY_BYTES8(sub->f38, Subcity_linked_actor_effect_point_offsets[position_row].pos);
-                 fx = (StgFx *)Pool_take_class80_object();
+                 fx = (StgFx *)func_80031618();
                  if (fx != NULL) {
                      fx->kind = 5;
 ```
@@ -791,7 +791,7 @@ Normal linked: 35/325, 524/520 B.
 -                sub->f38 = Subcity_linked_actor_effect_point_offsets[row_index].pos;
 +                position_row = row_index;
 +                PS1_COPY_BYTES8(sub->f38, Subcity_linked_actor_effect_point_offsets[position_row].pos);
-                 fx = (StgFx *)Pool_take_class80_object();
+                 fx = (StgFx *)func_80031618();
                  if (fx != NULL) {
                      fx->kind = 5;
                      fx->f2 = 0x80;
@@ -827,7 +827,7 @@ Normal linked: 117/7152, 1436/1304 B.
 @@ -317,10 +316,10 @@
      PS1_FN(StgFn, Subcity_damage_phase_handlers[fx->f5B])(rec);
      if (fx->f5B != 2) {
-         linked = Pool_record_of_id(fx->f59);
+         linked = func_80036294(fx->f59);
 -        memcpy(copy, (u8 *)rec + 0x54, 8); /* PS1-layout */
 -        memcpy(linked + 0x54, copy, 8); /* PS1-layout */
 -        memcpy(copy, (u8 *)rec + 0x14, 8); /* PS1-layout */
@@ -906,7 +906,7 @@ Normal linked: 117/7440, 1436/1304 B.
 @@ -317,10 +315,12 @@
      PS1_FN(StgFn, Subcity_damage_phase_handlers[fx->f5B])(rec);
      if (fx->f5B != 2) {
-         linked = Pool_record_of_id(fx->f59);
+         linked = func_80036294(fx->f59);
 +        { u8 copy[8];
          memcpy(copy, (u8 *)rec + 0x54, 8); /* PS1-layout */
          memcpy(linked + 0x54, copy, 8); /* PS1-layout */
@@ -1035,7 +1035,7 @@ Normal linked: 14/105, 520/520 B.
 -                sub->f38 = Subcity_linked_actor_effect_point_offsets[row_index].pos;
 +                position_row = row_index;
 +                PS1_COPY_BYTES8(sub->f38, Subcity_linked_actor_effect_point_offsets[position_row].pos);
-                 fx = (StgFx *)Pool_take_class80_object();
+                 fx = (StgFx *)func_80031618();
                  if (fx != NULL) {
                      fx->kind = 5;
                      fx->f2 = 0x80;
@@ -1080,7 +1080,7 @@ Normal linked: 14/105, 520/520 B.
                  point_index = Subcity_linked_actor_effect_point_offsets[row_index].idx;
 -                sub->f38 = Subcity_linked_actor_effect_point_offsets[row_index].pos;
 +                PS1_COPY_BYTES8(sub->f38, Subcity_linked_actor_effect_point_offsets[position_row].pos);
-                 fx = (StgFx *)Pool_take_class80_object();
+                 fx = (StgFx *)func_80031618();
                  if (fx != NULL) {
                      fx->kind = 5;
                      fx->f2 = 0x80;
@@ -1127,7 +1127,7 @@ Normal linked: 6/40, 520/520 B.
 +                point_index = Subcity_linked_actor_effect_point_offsets[sub->f52 & 7].idx;
 +                position_row = sub->f52 & 7;
 +                PS1_COPY_BYTES8(sub->f38, Subcity_linked_actor_effect_point_offsets[position_row].pos);
-                 fx = (StgFx *)Pool_take_class80_object();
+                 fx = (StgFx *)func_80031618();
                  if (fx != NULL) {
                      fx->kind = 5;
                      fx->f2 = 0x80;
@@ -1174,7 +1174,7 @@ Normal linked: 30/470, 508/520 B.
 -                sub->f38 = Subcity_linked_actor_effect_point_offsets[row_index].pos;
 +                position_row = row_index;
 +                PS1_COPY_BYTES8(sub->f38, Subcity_linked_actor_effect_point_offsets[position_row].pos);
-                 fx = (StgFx *)Pool_take_class80_object();
+                 fx = (StgFx *)func_80031618();
                  if (fx != NULL) {
                      fx->kind = 5;
                      fx->f2 = 0x80;
@@ -1221,7 +1221,7 @@ Normal linked: 4/80, 520/520 B.
 +                point_index = Subcity_linked_actor_effect_point_offsets[sub->f52 & 7].idx;
 +                position_row = sub->f52 & 7;
 +                PS1_COPY_BYTES8(sub->f38, Subcity_linked_actor_effect_point_offsets[position_row].pos);
-                 fx = (StgFx *)Pool_take_class80_object();
+                 fx = (StgFx *)func_80031618();
                  if (fx != NULL) {
                      fx->kind = 5;
                      fx->f2 = 0x80;
@@ -1279,7 +1279,7 @@ Normal linked: 4/80, 520/520 B.
 +                point_index = Subcity_linked_actor_effect_point_offsets[sub->f52 & 7].idx;
 +                position_row = sub->f52 & 7;
 +                PS1_COPY_BYTES8(sub->f38, Subcity_linked_actor_effect_point_offsets[position_row].pos);
-                 fx = (StgFx *)Pool_take_class80_object();
+                 fx = (StgFx *)func_80031618();
                  if (fx != NULL) {
                      fx->kind = 5;
                      fx->f2 = 0x80;
@@ -1338,7 +1338,7 @@ Normal linked: 4/80, 520/520 B.
 +                point_index = Subcity_linked_actor_effect_point_offsets[sub->f52 & 7].idx;
 +                position_row = sub->f52 & 7;
 +                PS1_COPY_BYTES8(sub->f38, Subcity_linked_actor_effect_point_offsets[position_row].pos);
-                 fx = (StgFx *)Pool_take_class80_object();
+                 fx = (StgFx *)func_80031618();
                  if (fx != NULL) {
                      fx->kind = 5;
                      fx->f2 = 0x80;
@@ -1397,7 +1397,7 @@ Normal linked: 4/80, 520/520 B.
 +                point_index = Subcity_linked_actor_effect_point_offsets[sub->f52 & 7].idx;
 +                position_row = sub->f52 & 7;
 +                PS1_COPY_BYTES8(sub->f38, Subcity_linked_actor_effect_point_offsets[position_row].pos);
-                 fx = (StgFx *)Pool_take_class80_object();
+                 fx = (StgFx *)func_80031618();
                  if (fx != NULL) {
                      fx->kind = 5;
                      fx->f2 = 0x80;
@@ -1456,7 +1456,7 @@ Compile/link error (no linked figure): [Errno 30] Read-only file system: '/home/
 +                point_index = Subcity_linked_actor_effect_point_offsets[sub->f52 & 7].idx;
 +                position_row = sub->f52 & 7;
 +                PS1_COPY_BYTES8(sub->f38, Subcity_linked_actor_effect_point_offsets[position_row].pos);
-                 fx = (StgFx *)Pool_take_class80_object();
+                 fx = (StgFx *)func_80031618();
                  if (fx != NULL) {
                      fx->kind = 5;
                      fx->f2 = 0x80;
@@ -1518,7 +1518,7 @@ Compile/link error (no linked figure): [Errno 30] Read-only file system: '/home/
 +                point_index = Subcity_linked_actor_effect_point_offsets[sub->f52 & 7].idx;
 +                position_row = sub->f52 & 7;
 +                PS1_COPY_BYTES8(sub->f38, Subcity_linked_actor_effect_point_offsets[position_row].pos);
-                 fx = (StgFx *)Pool_take_class80_object();
+                 fx = (StgFx *)func_80031618();
                  if (fx != NULL) {
                      fx->kind = 5;
                      fx->f2 = 0x80;
@@ -1580,7 +1580,7 @@ Compile/link error (no linked figure): [Errno 30] Read-only file system: '/home/
 +                point_index = Subcity_linked_actor_effect_point_offsets[sub->f52 & 7].idx;
 +                position_row = sub->f52 & 7;
 +                PS1_COPY_BYTES8(sub->f38, Subcity_linked_actor_effect_point_offsets[position_row].pos);
-                 fx = (StgFx *)Pool_take_class80_object();
+                 fx = (StgFx *)func_80031618();
                  if (fx != NULL) {
                      fx->kind = 5;
                      fx->f2 = 0x80;
@@ -1642,7 +1642,7 @@ Compile/link error (no linked figure): [Errno 30] Read-only file system: '/home/
 +                point_index = Subcity_linked_actor_effect_point_offsets[sub->f52 & 7].idx;
 +                position_row = sub->f52 & 7;
 +                PS1_COPY_BYTES8(sub->f38, Subcity_linked_actor_effect_point_offsets[position_row].pos);
-                 fx = (StgFx *)Pool_take_class80_object();
+                 fx = (StgFx *)func_80031618();
                  if (fx != NULL) {
                      fx->kind = 5;
                      fx->f2 = 0x80;
@@ -1702,7 +1702,7 @@ Normal linked: 0/0, 520/520 B.
 +                point_index = Subcity_linked_actor_effect_point_offsets[sub->f52 & 7].idx;
 +                position_row = sub->f52 & 7;
 +                PS1_COPY_BYTES8(sub->f38, Subcity_linked_actor_effect_point_offsets[position_row].pos);
-                 fx = (StgFx *)Pool_take_class80_object();
+                 fx = (StgFx *)func_80031618();
                  if (fx != NULL) {
                      fx->kind = 5;
                      fx->f2 = 0x80;
@@ -1764,7 +1764,7 @@ Normal linked: 0/0, 520/520 B.
 +                point_index = Subcity_linked_actor_effect_point_offsets[sub->f52 & 7].idx;
 +                position_row = sub->f52 & 7;
 +                PS1_COPY_BYTES8(sub->f38, Subcity_linked_actor_effect_point_offsets[position_row].pos);
-                 fx = (StgFx *)Pool_take_class80_object();
+                 fx = (StgFx *)func_80031618();
                  if (fx != NULL) {
                      fx->kind = 5;
                      fx->f2 = 0x80;
@@ -1826,7 +1826,7 @@ Normal linked: 0/0, 520/520 B.
 +                point_index = Subcity_linked_actor_effect_point_offsets[sub->f52 & 7].idx;
 +                position_row = sub->f52 & 7;
 +                PS1_COPY_BYTES8(sub->f38, Subcity_linked_actor_effect_point_offsets[position_row].pos);
-                 fx = (StgFx *)Pool_take_class80_object();
+                 fx = (StgFx *)func_80031618();
                  if (fx != NULL) {
                      fx->kind = 5;
                      fx->f2 = 0x80;
@@ -1888,7 +1888,7 @@ Normal linked: 0/0, 520/520 B.
 +                point_index = Subcity_linked_actor_effect_point_offsets[sub->f52 & 7].idx;
 +                position_row = sub->f52 & 7;
 +                PS1_COPY_BYTES8(sub->f38, Subcity_linked_actor_effect_point_offsets[position_row].pos);
-                 fx = (StgFx *)Pool_take_class80_object();
+                 fx = (StgFx *)func_80031618();
                  if (fx != NULL) {
                      fx->kind = 5;
                      fx->f2 = 0x80;
@@ -1948,7 +1948,7 @@ Normal linked: 1/10, 520/520 B.
 +                point_index = Subcity_linked_actor_effect_point_offsets[sub->f52 & 7].idx;
 +                position_row = sub->f52 & 7;
 +                PS1_COPY_BYTES8(sub->f38, Subcity_linked_actor_effect_point_offsets[position_row].pos);
-                 fx = (StgFx *)Pool_take_class80_object();
+                 fx = (StgFx *)func_80031618();
                  if (fx != NULL) {
                      fx->kind = 5;
                      fx->f2 = 0x80;
@@ -2010,7 +2010,7 @@ Normal linked: 1/10, 520/520 B.
 +                point_index = Subcity_linked_actor_effect_point_offsets[sub->f52 & 7].idx;
 +                position_row = sub->f52 & 7;
 +                PS1_COPY_BYTES8(sub->f38, Subcity_linked_actor_effect_point_offsets[position_row].pos);
-                 fx = (StgFx *)Pool_take_class80_object();
+                 fx = (StgFx *)func_80031618();
                  if (fx != NULL) {
                      fx->kind = 5;
                      fx->f2 = 0x80;
@@ -2072,7 +2072,7 @@ Normal linked: 1/10, 520/520 B.
 +                point_index = Subcity_linked_actor_effect_point_offsets[sub->f52 & 7].idx;
 +                position_row = sub->f52 & 7;
 +                PS1_COPY_BYTES8(sub->f38, Subcity_linked_actor_effect_point_offsets[position_row].pos);
-                 fx = (StgFx *)Pool_take_class80_object();
+                 fx = (StgFx *)func_80031618();
                  if (fx != NULL) {
                      fx->kind = 5;
                      fx->f2 = 0x80;
@@ -2139,7 +2139,7 @@ Normal linked: 2/20, 520/520 B.
 -                row_index = sub->f52 & 7;
 -                point_index = Subcity_linked_actor_effect_point_offsets[row_index].idx;
 -                sub->f38 = Subcity_linked_actor_effect_point_offsets[row_index].pos;
--                fx = (StgFx *)Pool_take_class80_object();
+-                fx = (StgFx *)func_80031618();
 -                if (fx != NULL) {
 -                    fx->kind = 5;
 -                    fx->f2 = 0x80;
@@ -2163,7 +2163,7 @@ Normal linked: 2/20, 520/520 B.
 +        point_index = Subcity_linked_actor_effect_point_offsets[sub->f52 & 7].idx;
 +        position_row = sub->f52 & 7;
 +        PS1_COPY_BYTES8(sub->f38, Subcity_linked_actor_effect_point_offsets[position_row].pos);
-+        fx = (StgFx *) Pool_take_class80_object();
++        fx = (StgFx *) func_80031618();
 +        if (fx != ((void *) 0))
 +        {
 +          fx->kind = 5;
@@ -2390,7 +2390,7 @@ Normal linked: 51/2818, 1376/1304 B.
 @@ -317,10 +318,11 @@
      PS1_FN(StgFn, Subcity_damage_phase_handlers[fx->f5B])(rec);
      if (fx->f5B != 2) {
-         linked = Pool_record_of_id(fx->f59);
+         linked = func_80036294(fx->f59);
 -        memcpy(copy, (u8 *)rec + 0x54, 8); /* PS1-layout */
 -        memcpy(linked + 0x54, copy, 8); /* PS1-layout */
 -        memcpy(copy, (u8 *)rec + 0x14, 8); /* PS1-layout */
@@ -2482,7 +2482,7 @@ Normal linked: 39/1236, 1312/1304 B.
 @@ -317,10 +317,9 @@
      PS1_FN(StgFn, Subcity_damage_phase_handlers[fx->f5B])(rec);
      if (fx->f5B != 2) {
-         linked = Pool_record_of_id(fx->f59);
+         linked = func_80036294(fx->f59);
 -        memcpy(copy, (u8 *)rec + 0x54, 8); /* PS1-layout */
 -        memcpy(linked + 0x54, copy, 8); /* PS1-layout */
 -        memcpy(copy, (u8 *)rec + 0x14, 8); /* PS1-layout */
@@ -2577,7 +2577,7 @@ Normal linked: 24/778, 1308/1304 B.
 @@ -317,10 +317,9 @@
      PS1_FN(StgFn, Subcity_damage_phase_handlers[fx->f5B])(rec);
      if (fx->f5B != 2) {
-         linked = Pool_record_of_id(fx->f59);
+         linked = func_80036294(fx->f59);
 -        memcpy(copy, (u8 *)rec + 0x54, 8); /* PS1-layout */
 -        memcpy(linked + 0x54, copy, 8); /* PS1-layout */
 -        memcpy(copy, (u8 *)rec + 0x14, 8); /* PS1-layout */
@@ -2672,7 +2672,7 @@ Normal linked: 2/120, 1304/1304 B.
 @@ -317,10 +317,10 @@
      PS1_FN(StgFn, Subcity_damage_phase_handlers[fx->f5B])(rec);
      if (fx->f5B != 2) {
-         linked = Pool_record_of_id(fx->f59);
+         linked = func_80036294(fx->f59);
 -        memcpy(copy, (u8 *)rec + 0x54, 8); /* PS1-layout */
 -        memcpy(linked + 0x54, copy, 8); /* PS1-layout */
 -        memcpy(copy, (u8 *)rec + 0x14, 8); /* PS1-layout */
@@ -2767,7 +2767,7 @@ Normal linked: 2/120, 1304/1304 B.
 @@ -317,10 +316,9 @@
      PS1_FN(StgFn, Subcity_damage_phase_handlers[fx->f5B])(rec);
      if (fx->f5B != 2) {
-         linked = Pool_record_of_id(fx->f59);
+         linked = func_80036294(fx->f59);
 -        memcpy(copy, (u8 *)rec + 0x54, 8); /* PS1-layout */
 -        memcpy(linked + 0x54, copy, 8); /* PS1-layout */
 -        memcpy(copy, (u8 *)rec + 0x14, 8); /* PS1-layout */
@@ -2867,7 +2867,7 @@ Normal linked: 2/120, 1304/1304 B.
 @@ -317,10 +317,10 @@
      PS1_FN(StgFn, Subcity_damage_phase_handlers[fx->f5B])(rec);
      if (fx->f5B != 2) {
-         linked = Pool_record_of_id(fx->f59);
+         linked = func_80036294(fx->f59);
 -        memcpy(copy, (u8 *)rec + 0x54, 8); /* PS1-layout */
 -        memcpy(linked + 0x54, copy, 8); /* PS1-layout */
 -        memcpy(copy, (u8 *)rec + 0x14, 8); /* PS1-layout */
@@ -2968,7 +2968,7 @@ Normal linked: 2/120, 1304/1304 B.
 @@ -317,10 +317,10 @@
      PS1_FN(StgFn, Subcity_damage_phase_handlers[fx->f5B])(rec);
      if (fx->f5B != 2) {
-         linked = Pool_record_of_id(fx->f59);
+         linked = func_80036294(fx->f59);
 -        memcpy(copy, (u8 *)rec + 0x54, 8); /* PS1-layout */
 -        memcpy(linked + 0x54, copy, 8); /* PS1-layout */
 -        memcpy(copy, (u8 *)rec + 0x14, 8); /* PS1-layout */
@@ -3078,7 +3078,7 @@ Normal linked: 2/120, 1304/1304 B.
 @@ -317,10 +319,10 @@
      PS1_FN(StgFn, Subcity_damage_phase_handlers[fx->f5B])(rec);
      if (fx->f5B != 2) {
-         linked = Pool_record_of_id(fx->f59);
+         linked = func_80036294(fx->f59);
 -        memcpy(copy, (u8 *)rec + 0x54, 8); /* PS1-layout */
 -        memcpy(linked + 0x54, copy, 8); /* PS1-layout */
 -        memcpy(copy, (u8 *)rec + 0x14, 8); /* PS1-layout */
@@ -3188,7 +3188,7 @@ Normal linked: 2/120, 1304/1304 B.
 @@ -317,10 +319,10 @@
      PS1_FN(StgFn, Subcity_damage_phase_handlers[fx->f5B])(rec);
      if (fx->f5B != 2) {
-         linked = Pool_record_of_id(fx->f59);
+         linked = func_80036294(fx->f59);
 -        memcpy(copy, (u8 *)rec + 0x54, 8); /* PS1-layout */
 -        memcpy(linked + 0x54, copy, 8); /* PS1-layout */
 -        memcpy(copy, (u8 *)rec + 0x14, 8); /* PS1-layout */
@@ -3293,7 +3293,7 @@ Normal linked: 2/120, 1304/1304 B.
 @@ -317,10 +317,10 @@
      PS1_FN(StgFn, Subcity_damage_phase_handlers[fx->f5B])(rec);
      if (fx->f5B != 2) {
-         linked = Pool_record_of_id(fx->f59);
+         linked = func_80036294(fx->f59);
 -        memcpy(copy, (u8 *)rec + 0x54, 8); /* PS1-layout */
 -        memcpy(linked + 0x54, copy, 8); /* PS1-layout */
 -        memcpy(copy, (u8 *)rec + 0x14, 8); /* PS1-layout */
@@ -3398,7 +3398,7 @@ Normal linked: 2/120, 1304/1304 B.
 @@ -317,10 +317,10 @@
      PS1_FN(StgFn, Subcity_damage_phase_handlers[fx->f5B])(rec);
      if (fx->f5B != 2) {
-         linked = Pool_record_of_id(fx->f59);
+         linked = func_80036294(fx->f59);
 -        memcpy(copy, (u8 *)rec + 0x54, 8); /* PS1-layout */
 -        memcpy(linked + 0x54, copy, 8); /* PS1-layout */
 -        memcpy(copy, (u8 *)rec + 0x14, 8); /* PS1-layout */
@@ -3503,7 +3503,7 @@ Normal linked: 2/120, 1304/1304 B.
 @@ -317,10 +317,10 @@
      PS1_FN(StgFn, Subcity_damage_phase_handlers[fx->f5B])(rec);
      if (fx->f5B != 2) {
-         linked = Pool_record_of_id(fx->f59);
+         linked = func_80036294(fx->f59);
 -        memcpy(copy, (u8 *)rec + 0x54, 8); /* PS1-layout */
 -        memcpy(linked + 0x54, copy, 8); /* PS1-layout */
 -        memcpy(copy, (u8 *)rec + 0x14, 8); /* PS1-layout */
@@ -3775,7 +3775,7 @@ index 4c4e1c21b2..b2a18269f3 100644
 +            slot = Subcity_timed_effect_point_offsets[work->selector & 7].idx;
 +            position_row = work->selector & 7;
 +            PS1_COPY_BYTES8(work->offset, Subcity_timed_effect_point_offsets[position_row].pos); /* PS1-layout: an unaligned 8-byte copy from the table entry's +2 to +0x340 */
-+            fx = Pool_take_class80_object();
++            fx = func_80031618();
 +            if (fx != NULL) {
 +                fx[0] = 5; /* PS1-layout */
 +                fx[2] = 0x80; /* PS1-layout */
@@ -3793,7 +3793,7 @@ index 4c4e1c21b2..b2a18269f3 100644
 -        entry = &Subcity_timed_effect_point_offsets[record_bytes[0x34E] /* PS1-layout */ & 7];
 -        slot = entry->idx;
 -        *(Bytes8U *)(record_bytes + 0x340) = *(Bytes8U *)&entry->pos; /* PS1-layout: an unaligned 8-byte copy from the table entry's +2 to +0x340 */
--        fx = Pool_take_class80_object();
+-        fx = func_80031618();
 -        if (fx != NULL) {
 -            fx[0] = 5; /* PS1-layout */
 -            fx[2] = 0x80; /* PS1-layout */

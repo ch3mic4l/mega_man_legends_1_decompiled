@@ -3,13 +3,13 @@
  * The expectation comes from the original asm, read instruction by instruction (Stg_fx_spawn_radial_burst.s of the matching build's split, 520 bytes). Arguments: a0 kind (s7), a1 idx (s4), a2 count (s6),
  * a3 pos (s5, three halfwords).
  *   - s2 = rand() & 0xFFF (the angle); t0 = 0x1000 / count (signed division, the asm traps when count is 0 or for the overflow case), kept in the frame; s3 = 0; when count <= 0 the loop does not run;
- *   - the pass: s0 = Pool_take_class80_object() (the 64-record pool of 0x48 bytes at D_800A3B40, the in-use bits D_80098838[0..1]); when it is 0 the pass jumps to the end (the angle step below, no store, no extra rand);
+ *   - the pass: s0 = func_80031618() (the 64-record pool of 0x48 bytes at D_800A3B40, the in-use bits D_80098838[0..1]); when it is 0 the pass jumps to the end (the angle step below, no store, no extra rand);
  *     else byte 0 = 1, byte 2 = 0x11, byte 3 = kind, byte 0xC = idx, word 0x18 = 0x2E808080, halfwords 0x1C / 0x1E / 0x20 = pos[0..2];
  *     kind 0: s1 = D_80110B3C + idx * 0x10, word 0x14 = lw 8(s1), byte 0x22 = lbu 0xC(s1), byte 0x23 = lbu 0xD(s1);
  *     else: s1 = D_80110BDC + idx * 0x14, words 0x34 / 0x38 / 0x3C = lw 8 / 0xC / 0x10 (s1);
  *     then halfword 0x28 = (rsin(angle) * lh 0(s1)) >> 12 (arithmetic, of the low 32 bits), halfword 0x2C = (rcos(angle) * lh 0(s1)) >> 12, halfword 0x2A = lhu 2(s1), 0x2E = lhu 4(s1), 0x24 = lhu 6(s1);
  *   - the end of the pass: s3++, angle += t0 + (rand() & 0x3F); the loop goes on while s3 < count.
- * The allocator (Pool_take_class80_object, asm read too) takes the first clear bit, bank 0 bit 31 first, sets it and stores 0 at halfword 2, words 4, 8, 0xC and 0x10, then byte 6 = 3.
+ * The allocator (func_80031618, asm read too) takes the first clear bit, bank 0 bit 31 first, sets it and stores 0 at halfword 2, words 4, 8, 0xC and 0x10, then byte 6 = 3.
  *
  * Expectations. (1) By construction (neither the C nor the model): the number of records taken is min(count, free slots) for count >= 1 (none below), they are the first free slots in order, the bits
  * of exactly those are set, and for each taken record the constants, the position copies and the row copies of the table are exact; the pool's other bytes keep their pattern. (2) `model()`: the asm
@@ -54,7 +54,7 @@ static void wr32(u8 *p, u32 v) { memcpy(p, &v, 4); }
 static u16 rd16(const u8 *p) { u16 v; memcpy(&v, p, 2); return v; }
 static void wr16(u8 *p, u16 v) { memcpy(p, &v, 2); }
 
-/* the asm of Pool_take_class80_object on the image `img` (the whole of ps1ram); returns the record's offset in the image or 0 */
+/* the asm of func_80031618 on the image `img` (the whole of ps1ram); returns the record's offset in the image or 0 */
 static u32 asm_alloc(u8 *img) {
     u32 bank, i;
 

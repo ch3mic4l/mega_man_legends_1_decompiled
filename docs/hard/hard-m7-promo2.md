@@ -48,6 +48,6 @@ The other 26 rows with no branch change are 10-28 lines in place (functriage `--
   and st05 `func_801068F4` -> `Stg_run_row_handler_d` applied (`cf720cb082`, 64 B each). st06 `func_80108170` and st0c `func_80101968`
   were reverted (`35b2216f90`): branchclash CONFLICT with lane6 m7-stgapply64 r1 (st06 `text_80107B94.c`, st0c `text.c`, the st0c
   functest, `wraps.h`). They stay proposals.
-- main `Pool_defer_class60_free` -> `Pool_defer_class60_free` (lane1 `d55130c7f7` in master): skipped. The probe commit `00bf85caba` gave a
+- main `func_800318D8` -> `Pool_defer_class60_free` (lane1 `d55130c7f7` in master): skipped. The probe commit `00bf85caba` gave a
   branchclash CONFLICT with decomp (st0a `text_8010F1F0.c`, st1d `text_8010F180.c`; m7-mainname28 r1 running) and was reverted (`8460043fa5`).
 - main `func_80032488`: skipped, branchclash not clean (lane3 and farmhits change its caller files).

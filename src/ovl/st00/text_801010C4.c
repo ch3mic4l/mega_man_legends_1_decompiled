@@ -55,7 +55,7 @@ extern u32 D_8011CF28[], D_8011CF2C; /* the animation script addresses */
 extern u8 D_8011CA94[], D_8011CA95[]; /* byte pairs: the u/v base of the six rounds of St00_step_model_texture_frames */
 u8 *Model_table_entry(u32, u32);
 extern u32 D_8011D10C[]; /* the second animation script table (Stg_anim_start) */
-void Pool_defer_classC0_free(u8 *arg0);
+void func_800319F4(u8 *arg0);
 s32 Stg_anim_advance(StgAnim *);
 void Stg_anim_palette_step(StgAnim *);
 extern u16 D_8011D178[], D_8011D17A[], D_8011D17C[]; /* a table of {u16 palette slot, u16 colour count, u16 fade flag}, 6 bytes per script */
@@ -89,11 +89,11 @@ void St00_dispatch_particle(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 void func_800322A8(u8 *, s32, s32);
-void Pool_defer_class80_free(u8 *arg0);
+void func_80031988(u8 *arg0);
 void Pool_defer_classE0_free(u8 *arg0);
-void Pool_defer_class60_free(u8 *arg0);
+void func_800318D8(u8 *arg0);
 void Pool_defer_class40_free(u8 *arg0);
-void Pool_defer_class20_free(u8 *arg0);
+void func_80031824(u8 *arg0);
 extern s8 D_800C1B61[], D_800C356D[], Game_stage[];
 extern u32 D_8009888C;
 extern u32 D_8011A6F0[], D_8011AB3C[], D_8011AC40[], D_8011AC54[], D_8011ADE4[], D_8011AD1C[], D_8011A0FC[];
@@ -339,7 +339,7 @@ void Title_step_cue_05_spawn_effect(TitleCtl *scene) {
     StgFx *effect;
 
     if (scene->f10 == 0) {
-        effect = (StgFx *)Pool_take_class80_object();
+        effect = (StgFx *)func_80031618();
         if (effect != 0) {
             effect->kind = 1;
             effect->f2 = 5;
@@ -756,14 +756,14 @@ void Stg_ruin_scene_replace_effects(TitleCtl *ctl) {
         /* NEEDED: the original also reloads ctl->obj. Caching the field shrinks 268 -> 260 B (formlint). */
         PS1_P(StgRec, ctl->obj)->f09 = 0;
         PS1_P(StgRec, ctl->obj)->state = 0;
-        Pool_defer_class80_free(PS1_P(u8, D_8012243C));
-        Pool_defer_class80_free(PS1_P(u8, D_80122440));
-        Pool_defer_class80_free(PS1_P(u8, D_80122444));
-        Pool_defer_class80_free(PS1_P(u8, D_80122448));
-        Pool_defer_class80_free(PS1_P(u8, D_8012244C));
+        func_80031988(PS1_P(u8, D_8012243C));
+        func_80031988(PS1_P(u8, D_80122440));
+        func_80031988(PS1_P(u8, D_80122444));
+        func_80031988(PS1_P(u8, D_80122448));
+        func_80031988(PS1_P(u8, D_8012244C));
     }
     if (ctl->f10 == 0x3C) {
-        fx = (StgFx *)Pool_take_class80_object();
+        fx = (StgFx *)func_80031618();
         if (fx != 0) {
             fx->kind = 1;
             fx->f2 = 5;
@@ -1089,7 +1089,7 @@ void Stg_actor_mode_update(StgRec *rec) {
     if (*(u16 *)s & 0x40) {
         *(u16 *)(s + 0x38) -= 1;
         if (*(s16 *)(s + 0x38) < 0) {
-            fx = (StgFx *)Pool_take_class80_object();
+            fx = (StgFx *)func_80031618();
             *(u32 *)(s + 0x40) = PS1_A(fx);
             if (fx != 0) {
                 fx->kind = 5;
@@ -1097,7 +1097,7 @@ void Stg_actor_mode_update(StgRec *rec) {
                 PS1_P(StgFx, *(u32 *)(s + 0x40))->f3 = 0x41;
                 PS1_P(StgFx, *(u32 *)(s + 0x40))->f38 = rec->pos; /* PS1-layout */
             }
-            Pool_defer_class20_free((u8 *)rec);
+            func_80031824((u8 *)rec);
             /* PS1-layout: rec + 0x180, s16 at s + 0x6 */
             Stage_pickup_drop_row(rec, (u8 *)rec + 0x180, *(s16 *)(s + 6));
             func_8001A050(0xA1, (StgPos *)((u8 *)rec + 0x180)); /* PS1-layout */
@@ -1105,10 +1105,10 @@ void Stg_actor_mode_update(StgRec *rec) {
     }
 }
 
-/* Calls Pool_defer_class20_free with the record pointer. */
+/* Calls func_80031824 with the record pointer. */
 void St00_defer_record_3C0_free_2864(StgRec *h) {
     u8 *p = (u8 *)h;
-    Pool_defer_class20_free(p);
+    func_80031824(p);
 }
 
 /* A state handler of an actor slot whose group sits at +0x328 (PS1-layout, as Stg_actor_wander_walk's): phase 0 takes +0xA = 1 (2 when bit 7 of +0x3 is set; the phase 1 code runs either way),

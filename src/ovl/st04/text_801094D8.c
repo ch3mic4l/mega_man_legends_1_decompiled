@@ -19,8 +19,8 @@ s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
-void Pool_defer_class60_free(u8 *arg0);
-void Pool_defer_class20_free(u8 *arg0);
+void func_800318D8(u8 *arg0);
+void func_80031824(u8 *arg0);
 extern u8 D_8010A570[];
 extern u8 D_8010A6F0[];
 extern u8 D_8010A6F4[];
@@ -589,9 +589,9 @@ void Stg_award_b_give(StgRec *obj) {
     }
 }
 
-/* Allocates a record with Pool_take_class80_object; if non-null: f00 = 5, f02 = 0x80, f03 = 0x41, f38 = this f38 with y - 0x28, and then releases this record with Pool_defer_classE0_free. When the allocation fails (null), nothing happens and this record stays in place. */
+/* Allocates a record with func_80031618; if non-null: f00 = 5, f02 = 0x80, f03 = 0x41, f38 = this f38 with y - 0x28, and then releases this record with Pool_defer_classE0_free. When the allocation fails (null), nothing happens and this record stays in place. */
 void Stg_award_b_end(StgRec *obj) {
-    StgRec *p = (StgRec *)Pool_take_class80_object();
+    StgRec *p = (StgRec *)func_80031618();
 
     if (p != 0) {
         p->f00 = 5;

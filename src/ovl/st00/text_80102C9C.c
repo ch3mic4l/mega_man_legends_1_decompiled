@@ -58,7 +58,7 @@ extern u32 D_8011CF28[], D_8011CF2C; /* the animation script addresses */
 extern u8 D_8011CA94[], D_8011CA95[]; /* byte pairs: the u/v base of the six rounds of St00_step_model_texture_frames */
 u8 *Model_table_entry(u32, u32);
 extern u32 D_8011D10C[]; /* the second animation script table (Stg_anim_start) */
-void Pool_defer_classC0_free(u8 *arg0);
+void func_800319F4(u8 *arg0);
 s32 Stg_anim_advance(StgAnim *);
 void Stg_anim_palette_step(StgAnim *);
 extern u16 D_8011D178[], D_8011D17A[], D_8011D17C[]; /* a table of {u16 palette slot, u16 colour count, u16 fade flag}, 6 bytes per script */
@@ -92,9 +92,9 @@ void St00_dispatch_particle(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 void func_800322A8(u8 *, s32, s32);
-void Pool_defer_class80_free(u8 *arg0);
+void func_80031988(u8 *arg0);
 void Pool_defer_classE0_free(u8 *arg0);
-void Pool_defer_class60_free(u8 *arg0);
+void func_800318D8(u8 *arg0);
 void Pool_defer_class40_free(u8 *arg0);
 extern s8 D_800C1B61[], D_800C356D[], Game_stage[];
 extern u32 D_8009888C;
@@ -204,7 +204,7 @@ void Stg_actor_turn_to_player(StgRec *rec);
  * the counter counts down; below 0 the state is 5, +0xAC + 1, the counter 0xA and group +8 0 and phase 5 runs; at or above 0, the word +0x33C bit 25 sets byte +9 = 6 and the halfword +0xA = 0 and
  * ends, else +0x56 turns by func_80031BEC's angle toward the player (D_800B51C4, limit +0x64, kept in group +0x44), the record moves (func_8002FEA4 0x300), func_8004B414's result goes to
  * group +0x48 (before the height call), the height (func_80048E6C) goes to +0x16 and +0x20 (<< 16); a height more than 0x20 from +0x2E sets byte +9 = 8, the halfword +0xA = 0, flag 0x40
- * of +3, restores the motion block from its second copy and the counter -1; group +0x48 bits 0xF00 set the counter -1. Phase 5 frees the record's slot when flag 0x20 of +3 is set (Pool_defer_class20_free),
+ * of +3, restores the motion block from its second copy and the counter -1; group +0x48 bits 0xF00 set the counter -1. Phase 5 frees the record's slot when flag 0x20 of +3 is set (func_80031824),
  * counts the counter down and, below 0, sets group +0x34 = 0x1E and group flag 1. */
 void Stg_actor_charge_at_player(StgRec *rec) {
     u8 *s = (u8 *)rec + 0x328; /* PS1-layout */
@@ -257,7 +257,7 @@ void Stg_actor_charge_at_player(StgRec *rec) {
             *(s16 *)(s + 4) = 0xA;
             *(s16 *)(s + 8) = 0;
             if (rec->f03 & 0x20) {
-                Pool_defer_class20_free((u8 *)rec);
+                func_80031824((u8 *)rec);
             }
             *(u16 *)(s + 4) -= 1; /* PS1-layout: the group at +0x328 */
             if ((s16)*(u16 *)(s + 4) < 0) { /* PS1-layout */
@@ -294,7 +294,7 @@ void Stg_actor_charge_at_player(StgRec *rec) {
         break;
     case 5:
         if (rec->f03 & 0x20) {
-            Pool_defer_class20_free((u8 *)rec);
+            func_80031824((u8 *)rec);
         }
         *(u16 *)(s + 4) -= 1;
         if ((s16)*(u16 *)(s + 4) < 0) {
@@ -837,16 +837,16 @@ s32 Stg_turn_pick_weighted(StgRec *rec) {
     return 1;
 }
 
-u8 *Pool_take_class60_actor(void);
+u8 *func_80031518(void);
 
-/* The shot of the hopping +0x328 actor, fired by Stg_actor_back_off_and_fire: takes an object from Pool_take_class60_actor (its address in
+/* The shot of the hopping +0x328 actor, fired by Stg_actor_back_off_and_fire: takes an object from func_80031518 (its address in
  * the word +0x374; nothing more when it is NULL), sets its byte 0 = 1 and, by the kind field f32E: when f32E == 0 bytes 2/3 = 6/0, its
  * fix Y = f20 - 0x3C0000 (0x3C above the actor, negative Y is up), +0x9C = 0x20, +0xA0 = 0x10 and sound 0xB2; else 9/3 and
  * f20 - 0x500000 (0x50 above). It copies the actor's fix X/Z and heading f56 into the object, then calls func_80030150 on it and
  * Position_add_rotated_offset with its heading and 0x6E0 (the launch; what 0x6E0 measures is not read here). */
 void Stg_actor_spawn_shot(StgRec *rec) {
     u8 *grp = (u8 *)rec + 0x328; /* PS1-layout */
-    u8 *shot = Pool_take_class60_actor();
+    u8 *shot = func_80031518();
 
     STG_SET_HALF_PAIR_WORD(rec->f374, rec->f376, PS1_A(shot));
     if (shot != 0) {
@@ -1241,14 +1241,14 @@ void Stg_kind_actor_update(StgRec *rec) {
     if (tail->flags & 0x80) {
         *(u16 *)((u8 *)tail + 0x36) -= 1; /* PS1-layout */
         if (*(s16 *)((u8 *)tail + 0x36) < 0) { /* PS1-layout: the countdown halfword at tail + 0x36, actor + 0x37E, read signed */
-            fx = (StgFx *)Pool_take_class80_object();
+            fx = (StgFx *)func_80031618();
             if (fx != 0) {
                 fx->kind = 5;
                 fx->f2 = 0x80;
                 fx->f3 = 0x41;
                 fx->f38 = rec->pos;
             }
-            Pool_defer_class20_free((u8 *)rec);
+            func_80031824((u8 *)rec);
             Stage_pickup_drop_first(rec, (u8 *)rec + 0x180); /* PS1-layout */
             func_8001A050(0xA1, (StgPos *)((u8 *)rec + 0x180)); /* PS1-layout */
         }
@@ -1256,9 +1256,9 @@ void Stg_kind_actor_update(StgRec *rec) {
 }
 
 /* State 2 of the kind actor's table (slot 0 Stg_kind_actor_init): the release.
- * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+ * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void Stg_kind_actor_release(StgRec *rec) {
-    Pool_defer_class20_free((u8 *)rec);
+    func_80031824((u8 *)rec);
 }
 
 /* State 0 of the kind actor's f09 table (st00 St00_kind_actor_mode_handlers; the update calls it each frame). Waits: sets animation 0, the group

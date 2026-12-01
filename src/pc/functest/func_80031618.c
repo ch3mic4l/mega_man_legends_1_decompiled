@@ -1,7 +1,7 @@
-/* Equivalence test of the `Pool_take_class80_object` (MATCHING since m7-farmperm4) (src/main/game_80031618.c): takes the first free record of the two banks of 32 records of
+/* Equivalence test of the `func_80031618` (MATCHING since m7-farmperm4) (src/main/game_80031618.c): takes the first free record of the two banks of 32 records of
  * 0x48 bytes at D_800A3B40, in-use words D_80098838 (bank 0) and D_8009883C (bank 1): the first record whose bit is clear (bank 0 first) is
  * marked in use and its header fields are cleared, its address is returned; 0 when all 64 are in use.
- * The expectation comes from the original asm, read instruction by instruction (Pool_take_class80_object.s of the matching build's split):
+ * The expectation comes from the original asm, read instruction by instruction (func_80031618.s of the matching build's split):
  *
  *   - the bank counter runs 0..1 with the word pointer starting at D_80098838 and advancing 4 per bank (in the delay slot of the bank loop's
  *     branch, so the second bank's word is the next word); at the start of a bank the word is loaded once and the index i runs 0..31 against
@@ -30,7 +30,7 @@
 #include <stdio.h>
 #include <string.h>
 
-u8 *Pool_take_class80_object(void);
+u8 *func_80031618(void);
 
 #define POOL_OFF 0x000A3B40u /* D_800A3B40: 2 banks of 32 records of 0x48 bytes */
 #define STRIDE 0x48u
@@ -144,7 +144,7 @@ static void run_case(u32 w0, u32 w1, u32 tag) {
         FT_CHECK(memcmp(shadow_lo, want_lo, sizeof(want_lo)) == 0 && memcmp(shadow_hi, want_hi, sizeof(want_hi)) == 0);
     }
 
-    ret = Pool_take_class80_object();
+    ret = func_80031618();
 
     if (want_rec < 0)
         FT_CHECK(ret == NULL);
@@ -154,7 +154,7 @@ static void run_case(u32 w0, u32 w1, u32 tag) {
     ok = memcmp(ps1ram + AREA_LO, want_lo, sizeof(want_lo)) == 0 && memcmp(ps1ram + AREA_HI, want_hi, sizeof(want_hi)) == 0;
     if (!ok) {
         u32 j;
-        fprintf(stderr, "Pool_take_class80_object(words 0x%08X 0x%08X): memory differs from the expected image (record %d)\n", w0, w1, want_rec);
+        fprintf(stderr, "func_80031618(words 0x%08X 0x%08X): memory differs from the expected image (record %d)\n", w0, w1, want_rec);
         for (j = 0; j < AREA_LO_LEN; j++)
             if (ps1ram[AREA_LO + j] != want_lo[j]) {
                 fprintf(stderr, "  in-use area +0x%X: got 0x%02X want 0x%02X\n", j, ps1ram[AREA_LO + j], want_lo[j]);
@@ -169,7 +169,7 @@ static void run_case(u32 w0, u32 w1, u32 tag) {
     FT_CHECK(ok);
 }
 
-void functest_Pool_take_class80_object(void) {
+void functest_func_80031618(void) {
     static const u32 EDGE[] = {0u, (1u << 31), 0xC0000000u, 0xFFFFFFFFu, 0x7FFFFFFFu, 0x00000001u, 0xFFFFFFFEu, 0xAAAAAAAAu, 0x55555555u,
                                0xFFFF0000u, 0x0000FFFFu, ((1u << 31) | 1u)};
     unsigned i, j, k;

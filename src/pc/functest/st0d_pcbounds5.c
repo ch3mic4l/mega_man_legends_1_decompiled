@@ -80,9 +80,9 @@ static void run(unsigned which){
     unsigned a,b,d,f,place,controls=0,cases=0;
     FtGenHook *oldgen=ft_gen_hook,*oldscope=ft_hook_pcbounds5;
     FtFlagQuery *oldflag=ft_hook_Sce_flag_test;FtRow *oldrow=ft_hook_Scene_apply_area_lock_rows;
-    FtFree *oldfree=ft_hook_Pool_defer_class20_free;int oldst1a=ft_st1a_wrap;
+    FtFree *oldfree=ft_hook_func_80031824;int oldst1a=ft_st1a_wrap;
     fm_save(&saved);fm_pattern();fm_save(&initial);ft_gen_hook=hook;ft_hook_pcbounds5=hook;
-    ft_hook_Sce_flag_test=flag;ft_hook_Scene_apply_area_lock_rows=row;ft_hook_Pool_defer_class20_free=freeactor;ft_st1a_wrap=1;
+    ft_hook_Sce_flag_test=flag;ft_hook_Scene_apply_area_lock_rows=row;ft_hook_func_80031824=freeactor;ft_st1a_wrap=1;
     for(place=0;place<2;place++)for(mutate=0;mutate<2;mutate++)for(a=0;a<5;a++)
     for(b=0;b<4;b++)for(d=0;d<3;d++)for(f=0;f<2;f++){
         rec=0x170000+place*0x10004;target=0x168000+place*0x10004;
@@ -103,7 +103,7 @@ static void run(unsigned which){
     FT_CHECK(cases==480);fm_copy(&control,&got);
     FT_CHECK(fm_far_controls(&want,&got,&control,&controls)==2 && controls==2);
     ft_gen_hook=oldgen;ft_hook_pcbounds5=oldscope;ft_hook_Sce_flag_test=oldflag;ft_hook_Scene_apply_area_lock_rows=oldrow;
-    ft_hook_Pool_defer_class20_free=oldfree;ft_st1a_wrap=oldst1a;
+    ft_hook_func_80031824=oldfree;ft_st1a_wrap=oldst1a;
     fm_load(&saved);fm_save(&got);FT_CHECK(fm_equal(&saved,&got));
 }
 void functest_st0d_Stg_entry_finish_tracking_and_flags(void){run(0);}

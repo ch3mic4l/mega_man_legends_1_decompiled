@@ -340,12 +340,12 @@ void Stg_npc_turn_back_after_hits(StgRec *rec, s32 val) {
     }
 }
 
-/* func_8002FEA4(rec, f44, f46, 0). When Map_test_point_outside(&pos) is non-zero: Pool_defer_class20_free(rec), return 1. Otherwise *out = func_8004B414(rec), return 0.
+/* func_8002FEA4(rec, f44, f46, 0). When Map_test_point_outside(&pos) is non-zero: func_80031824(rec), return 1. Otherwise *out = func_8004B414(rec), return 0.
  * The mover of the roaming NPC and the rise-away actor: moves by (f44, f46), frees the record and returns 1 once it is outside the map, else returns 0 with the move's collision bits in *out. */
 s32 Stg_npc_move_or_free(StgRec *rec, u32 *out) {
     func_8002FEA4((u8 *)rec, (s32) rec->f44, (s32) rec->f46, 0);
     if (Map_test_point_outside(&rec->pos) != 0) {
-        Pool_defer_class20_free((u8 *)rec);
+        func_80031824((u8 *)rec);
         return 1;
     }
     *out = func_8004B414((u8 *) rec);
@@ -399,7 +399,7 @@ void Stg_npc_rise_away_init(StgRec *rec) {
     func_8001A050(0x109, &rec->pos);
 }
 
-/* t = (s16)func_80048E6C(r) - 0x7D0; when pos.y is below t (unsigned), Pool_defer_class20_free(r). f46 -= 0x10; when Stg_npc_move_or_free(r, &t) returns 0 (low byte), func_80032488(r).
+/* t = (s16)func_80048E6C(r) - 0x7D0; when pos.y is below t (unsigned), func_80031824(r). f46 -= 0x10; when Stg_npc_move_or_free(r, &t) returns 0 (low byte), func_80032488(r).
  * Slot 1 of the rise-away actor's two-entry state table St0c_npc_rise_away_handlers (slot 0 Stg_npc_rise_away_init): speeds the rise up by 0x10 a frame and frees the record 0x7D0 above the ground. */
 void Stg_npc_rise_away_step(StgRec *r) {
     u32 val;
@@ -408,7 +408,7 @@ void Stg_npc_rise_away_step(StgRec *r) {
     t = (s16) func_80048E6C((u8 *)r) - 0x7D0;
     val = t;
     if ((u32) r->pos.y < t) {
-        Pool_defer_class20_free((u8 *)r);
+        func_80031824((u8 *)r);
     }
     r->f46 = (s16) (r->f46 - 0x10);
     if (!(Stg_npc_move_or_free(r, &val) & 0xFF)) {
@@ -648,9 +648,9 @@ void Stg_turning_actor_update(u8 *h) {
     }
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St0c_defer_record_3C0_free_68D8(u8 *rec) {
-    Pool_defer_class20_free(rec);
+    func_80031824(rec);
 }
 
 /* When the byte at 0x332 has mask 0x10: f09 = 1 if f03 & 0xF0 is 0; else f09 = 2 and f32E = f0D * 0x3C.
@@ -878,7 +878,7 @@ void Stg_turning_actor_fire_burst(StgRec *actor) {
         if (sub->cooldown == 0) {
             Actor_anim_select_no_yaw_pose((u8 *)actor, (u8)actor->fAC, 0);
             actor->fAD = actor->fAC;
-            shot = (StgRec *)Pool_take_class60_actor();
+            shot = (StgRec *)func_80031518();
             if (shot != NULL) {
                 func_8001A050(0xDD, &actor->pos);
                 shot->f00 = 3;
@@ -899,7 +899,7 @@ void Stg_turning_actor_fire_burst(StgRec *actor) {
                 Position_add_rotated_offset(((PlWorkPosArr *)pl)->fC4.values, (s32 *)((u8 *)actor + 0x318) /* PS1-layout */, (actor->f56 + sub->turn) & 0xFFF, 0x2000, 0, 0);
                 pl->fC4.y += 0x50;
                 Effect_set_velocity_toward_point((u8 *)shot, &pl->fC4, 0x30);
-                fx = (StgFx *)Pool_take_class80_object();
+                fx = (StgFx *)func_80031618();
                 if (fx != NULL) {
                     fx->kind = 3;
                     fx->f2 = 0xF;
@@ -1032,12 +1032,12 @@ void Stg_turning_actor_recoil(StgRec *rec) {
 
 void Stage_pickup_drop_first(void *rec, void *pos);
 void Contact_clear_carry_links(s32 arg0);
-/* fx = Pool_take_class80_object(); when it is non-NULL: fx->kind = 5, f2 = 0x80, f3 = 0x40, f38 = f180[1], Stage_pickup_drop_first(rec, &f180). Then Contact_clear_carry_links(rec); f00 = 1, f02 = 0, f03 = 1, f04 = 1, the words at 0x8 and 0xC = 0;
+/* fx = func_80031618(); when it is non-NULL: fx->kind = 5, f2 = 0x80, f3 = 0x40, f38 = f180[1], Stage_pickup_drop_first(rec, &f180). Then Contact_clear_carry_links(rec); f00 = 1, f02 = 0, f03 = 1, f04 = 1, the words at 0x8 and 0xC = 0;
  * pos = f180[2]; f1C, f20, f24 = f180[1] x, y, z << 16; func_8002FEA4(rec, -0x300, -0x400, 0). */
 void Stg_launch_from_second_point(StgRec *rec) {
     StgFx *fx;
 
-    fx = (StgFx *)Pool_take_class80_object();
+    fx = (StgFx *)func_80031618();
     if (fx != NULL) {
         fx->kind = 5;
         fx->f2 = 0x80;
@@ -1132,7 +1132,7 @@ void Stg_turning_actor_throw_fragments(StgRec *rec) {
                 if (s[0x4F] != 0) { /* PS1-layout */
                     i = 1;
                     do {
-                        o = (StgRec *)Pool_take_class60_actor();
+                        o = (StgRec *)func_80031518();
                         if (o != NULL) {
                             func_8001A050(0xEB, &rec->pos);
                             o->f00 = 1;
@@ -1289,9 +1289,9 @@ void Stg_shooter_step(StgRec *rec) {
     PS1_FN(StgFn, D_8010D6A8[rec->f09])(rec);
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St0c_defer_record_3C0_free_7E64(StgRec *rec) {
-    Pool_defer_class20_free((u8 *)rec);
+    func_80031824((u8 *)rec);
 }
 
 void Stg_track_player_pitch(StgRec *);
@@ -1355,7 +1355,7 @@ void Stg_shooter_fire(StgRec *actor) {
     }
     heading = actor->f56 + actor->f320.vy;
     actor->f320.vy = (actor->f320.vy + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, heading & 0xFFF, 0x10)) & 0xFFF;
-    shot = (StgRec *)Pool_take_class60_actor();
+    shot = (StgRec *)func_80031518();
     if (shot != NULL) {
         func_8001A050(0x148, &actor->pos);
         shot->f00 = 3;
@@ -1384,7 +1384,7 @@ void Stg_shooter_fire(StgRec *actor) {
         }
         Math_aim_at_target_with_lead((u8 *)shot, player, shooter->f366, 0, 0xAC);
         Stg_track_player_pitch(actor);
-        shot_fx = (StgFx *)Pool_take_class80_object();
+        shot_fx = (StgFx *)func_80031618();
         if (shot_fx != NULL) {
             shot_fx->kind = 3;
             shot_fx->f2 = 0x83;
@@ -1434,7 +1434,7 @@ static __inline__ void Stg_copy_position(StgPos *dst, const SVECTOR *src) {
     memcpy(dst, src, sizeof(*dst));
 }
 void Stg_launch_from_third_point(StgRec *rec) {
-    StgFx *fx = (StgFx *)Pool_take_class80_object();
+    StgFx *fx = (StgFx *)func_80031618();
 
     if (fx != NULL) {
         fx->kind = 5;
@@ -1687,9 +1687,9 @@ reset_state:
 }
 
 /* State 2 of the leashed object's table (slot 0 Stg_leash_obj_init): the release.
- * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+ * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void Stg_leash_obj_release(StgRec *rec) {
-    Pool_defer_class20_free((u8 *)rec);
+    func_80031824((u8 *)rec);
 }
 
 extern u16 D_8010D6C8[];
@@ -1708,7 +1708,7 @@ void Stg_leash_obj_hover(StgRec *rec) {
 
     func_8002FEA4((u8 *)rec, rec->f44, rec->f46, 0);
     if (Map_test_point_outside(&rec->pos) != 0) {
-        Pool_defer_class20_free((u8 *)rec);
+        func_80031824((u8 *)rec);
         return;
     }
     ground = func_80048E6C((u8 *)rec);
@@ -1814,7 +1814,7 @@ void Stg_sprite_drop_init(StgRec *rec) {
 /* f0B counts down. When mask 1 of f0F is clear: the halfword at 0x9A = (it + 8) & 0x3F. Otherwise idx = (0xF0 - f0B) % 6, the bytes at 0x96 and 0x97 = D_8010D6D8/D9[idx * 2] (D_8010D6E4/E5 when mask 8 of f0F is set),
  * f8C = 0x2C808080, Shadow_queue_at_ground(&pos, 0x30, 0x200, 0).
  * While f0B is non-zero and pos.y < 0: f44, f46, f48 += f4C, f4E, f50; f1C, f20, f24 += f44, f46, f48 << 8; func_80030150(the words at 0x1C, &pos); the halfwords at 0x90, 0x92, 0x94 = pos x, y, z.
- * Otherwise f00 = 0 and Pool_defer_class60_free(rec).
+ * Otherwise f00 = 0 and func_800318D8(rec).
  * When mask 0x02000000 of the word at 0xBC is set: that word = 0, f08++, return. Else func_800341BC(&pos, f98, 0, 0xA000, f01, the record at 0xBC, f0E | 0x08000000, 0, 0x80); the word at 0xBC = 0;
  * r = Contact_probe_actor(rec), f08++ when r != 0; when mask 4 of f0F is clear, Stage_idx_damage_hit_mask(r, 0x28).
  * Slot 1 of the sprite drop's state table (by f08) D_8010D6F0. */
@@ -1857,7 +1857,7 @@ void Stg_sprite_drop_step(StgRec *rec) {
         *(u16 *)((u8 *)rec + 0x94) = rec->pos.z; /* PS1-layout */
     } else {
         rec->f00 = 0;
-        Pool_defer_class60_free((u8 *)rec);
+        func_800318D8((u8 *)rec);
     }
     if (*(u32 *)((u8 *)rec + 0xBC) /* PS1-layout */ & 0x02000000) {
         STG_SET_HALF_PAIR(rec->fBC, rec->fBE, 0, 0);
@@ -1875,12 +1875,12 @@ void Stg_sprite_drop_step(StgRec *rec) {
     }
 }
 
-/* fx = Pool_take_class80_object(); when it is non-NULL: Stg_sprite_drop_set_end_fx_kind7(rec, fx) if mask 1 of f0F is set, else Stg_sprite_drop_set_end_fx_kind3(rec, fx). f00 = 0 in every case; then Pool_defer_class60_free(rec).
+/* fx = func_80031618(); when it is non-NULL: Stg_sprite_drop_set_end_fx_kind7(rec, fx) if mask 1 of f0F is set, else Stg_sprite_drop_set_end_fx_kind3(rec, fx). f00 = 0 in every case; then func_800318D8(rec).
  * Slot 2 of the sprite drop's state table (by f08) D_8010D6F0. */
 void Stg_sprite_drop_end(StgRec *rec) {
     StgFx *fx;
 
-    fx = (StgFx *)Pool_take_class80_object();
+    fx = (StgFx *)func_80031618();
     if (fx != NULL) {
         /* f00 = 0 is stored in each arm (a shared store after the if compiles differently) */
         if (rec->f0F & 1) {
@@ -1893,7 +1893,7 @@ void Stg_sprite_drop_end(StgRec *rec) {
     } else {
         rec->f00 = 0;
     }
-    Pool_defer_class60_free((u8 *)rec);
+    func_800318D8((u8 *)rec);
 }
 
 /* fx->kind = 7, f2 = 0x80, f3 = 0x42, f38 = rec->pos. */
@@ -2030,9 +2030,9 @@ void Stg_route_actor_step(StgRec *rec) {
     }
 }
 
-/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of Pool_defer_class60_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St0c_defer_record_10C_free_9648(StgRec *rec) {
-    Pool_defer_class60_free((u8 *)rec);
+    func_800318D8((u8 *)rec);
 }
 
 /* The same function as st05's Stg_route_actor_request_stage_change (identical asm: tools/families.py). */

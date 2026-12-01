@@ -215,7 +215,7 @@ void Shl08_register_collision(StgRec *rec) {
 void Shl08_spawn_impact(ShlSrc *src) {
     StgFx *fx;
 
-    fx = (StgFx *)Pool_take_class80_object();
+    fx = (StgFx *)func_80031618();
     if (fx != NULL) {
         fx->kind = 5;
         fx->f2 = 0x80;

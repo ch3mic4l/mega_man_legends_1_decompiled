@@ -46,5 +46,5 @@ asm's behaviour with doubles for 4-6 callees each; not written).
 - **`st1a:func_8010D914`** (the same device, `+0x348` kept in `s1`, used once in the `func_8003648C` call): not measured again.
 - **`st12:func_80105DA0`** (472 B) and **`st03:Stg_intro_step`** (the same asm): the local `turn` (always 0, `move s2,zero` in the delay slot of the range check, used only in state 1 as
   `f56 = (f56 + turn) & 0xFFF; if (turn == 0 && ...)`). Without it (`f56 &= 0xFFF`, `func_8003A13C()` tested directly) st12's function is 440 B and 50 lines differ (the jump table
-  entries shift with it). A FUNCTIONAL needs a functest with doubles for func_800322A8, func_8003A13C, func_80053A08, Camera_move_end_scene_restore, func_8001DA8C, Pool_defer_class20_free.
+  entries shift with it). A FUNCTIONAL needs a functest with doubles for func_800322A8, func_8003A13C, func_80053A08, Camera_move_end_scene_restore, func_8001DA8C, func_80031824.
 - **`st10:Stg_intro_step`** has the same `turn` local (swarm commit `fee4a92c`): not touched here (outside the task), the same treatment applies.

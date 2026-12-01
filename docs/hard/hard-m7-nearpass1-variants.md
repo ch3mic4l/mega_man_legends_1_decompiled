@@ -166,7 +166,7 @@ Result (exit 1): `diff: Stg_face_near_obj_step (st03/text_8010CD68): 2 differing
 @@ -505,8 +508,8 @@
          return;
      }
-     target = (StgRec *)Pool_record_of_id(rec->f0C);
+     target = (StgRec *)func_80036294(rec->f0C);
 -    rec->f354 = target->pos;
 -    turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&rec->f354, rec->f56, rec->f64); /* +0x56 is read again after the call, as the asm does */
 +    tail->target = target->pos;
@@ -205,7 +205,7 @@ Result (exit 1): `diff: Stg_face_near_obj_step (st03/text_8010CD68): 2 differing
 @@ -505,8 +508,8 @@
          return;
      }
-     target = (StgRec *)Pool_record_of_id(rec->f0C);
+     target = (StgRec *)func_80036294(rec->f0C);
 -    rec->f354 = target->pos;
 -    turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&rec->f354, rec->f56, rec->f64); /* +0x56 is read again after the call, as the asm does */
 +    tail->target = target->pos;
@@ -252,7 +252,7 @@ Result (exit 1): `diff: Stg_face_near_obj_step (st03/text_8010CD68): 14 differin
 +    } else if (state != 1) {
          return;
      }
-     target = (StgRec *)Pool_record_of_id(rec->f0C);
+     target = (StgRec *)func_80036294(rec->f0C);
 -    rec->f354 = target->pos;
 -    turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&rec->f354, rec->f56, rec->f64); /* +0x56 is read again after the call, as the asm does */
 +    tail->target = target->pos;
@@ -298,7 +298,7 @@ Result (exit 1): `diff: Stg_face_near_obj_step (st03/text_8010CD68): 10 differin
 @@ -505,8 +508,8 @@
          return;
      }
-     target = (StgRec *)Pool_record_of_id(rec->f0C);
+     target = (StgRec *)func_80036294(rec->f0C);
 -    rec->f354 = target->pos;
 -    turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&rec->f354, rec->f56, rec->f64); /* +0x56 is read again after the call, as the asm does */
 +    tail->target = target->pos;
@@ -333,7 +333,7 @@ Result (exit 1): `diff: Stg_face_near_obj_step (st03/text_8010CD68): 2 differing
 @@ -505,9 +508,10 @@
          return;
      }
-     target = (StgRec *)Pool_record_of_id(rec->f0C);
+     target = (StgRec *)func_80036294(rec->f0C);
 -    rec->f354 = target->pos;
 -    turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&rec->f354, rec->f56, rec->f64); /* +0x56 is read again after the call, as the asm does */
 -    rec->f56 = ((u16)rec->f56 + turn) & 0xFFF;
@@ -2328,7 +2328,7 @@ Result (exit 1): `diff: St06_step_damage_and_death_fx (st06/text_80117290): 34 d
 
 @@ -3665,7 +3665,7 @@
          if (rec->f0C % 5 == 0) {
-             fx = (StgFx *)Pool_take_class80_object();
+             fx = (StgFx *)func_80031618();
              if (fx != NULL) {
 -                rnd = rand();
 +                rnd = (s16)rand();

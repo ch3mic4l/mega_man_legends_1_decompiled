@@ -19,7 +19,7 @@ was made. The stops come from sweep82's list. After sweep82 every stop it named 
   lands in `a2` instead of `v0`. The farm permuter (25 min x 8 cores, 167,000 iterations) reached score 80 only with an empty `do { } while (0)` after the state store (a scheduling device,
   not MATCHING; applied by hand it gives 7 differing lines, score 85, the same register difference). Forms tried: `s32`/`u8` for `cur` and `state` (u8 `state`: 608 B), the ternary
   `(cur == 6) ? 0 : cur + 2` (604 B but the branch inverted, score 630), `StgMove` view or `&arg0->f1C` for the call, the 0x97 store before / after the 0x9A update (before: 1720 -> 515), the
-  D_801330A5 byte through a dead local. Needs a FUNCTIONAL with a functest (callees `Pool_defer_class60_free`, `Pool_take_class80_object`, `func_80049C24`, `func_800341BC`, `func_80030150`: all but
+  D_801330A5 byte through a dead local. Needs a FUNCTIONAL with a functest (callees `func_800318D8`, `func_80031618`, `func_80049C24`, `func_800341BC`, `func_80030150`: all but
   `func_80049C24` have a hook in `src/pc/functest/wraps.[ch]`; that one needs a wrapper first). The best C (score 515, our own code):
 
 ```c
@@ -36,7 +36,7 @@ void func_8011FFAC(StgRec *arg0) {
     timer = arg0->f0B - 1;
     arg0->f0B = timer;
     if (timer == 0) {
-        Pool_defer_class60_free((u8 *)arg0);
+        func_800318D8((u8 *)arg0);
     } else {
         cur = arg0->state;
         state = cur + 2;
@@ -53,7 +53,7 @@ void func_8011FFAC(StgRec *arg0) {
         arg0->f24 += (arg0->f48 + arg0->f50) << 16;
         func_80030150((s32 *)&arg0->f1C, (s16 *)&arg0->pos);
         if (*(s8 *)&arg0->f0E == 0 || (*(s8 *)&arg0->f0E -= 1, *(s8 *)&arg0->f0E == 0)) {
-            fx = (StgFx *)Pool_take_class80_object();
+            fx = (StgFx *)func_80031618();
             if (fx != NULL) {
                 fx->kind = 1;
                 fx->f2 = 0xF;

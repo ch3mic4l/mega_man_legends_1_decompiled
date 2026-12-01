@@ -20,8 +20,8 @@ void St17_dispatch_particle(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
-void Pool_defer_classC0_free(u8 *arg0);
-void Pool_defer_class80_free(u8 *arg0);
+void func_800319F4(u8 *arg0);
+void func_80031988(u8 *arg0);
 void St17_finish_entry_setup_idle(void);
 extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
@@ -598,7 +598,7 @@ void St17_step_scene_handoff_wait(StgRec *record) {
     }
 }
 
-u8 *Pool_take_class80_object(void);
+u8 *func_80031618(void);
 
 /* Places and links the player, then creates one 0x12 effect and nine 0x16 effects.
  * Waits for CD setup before clearing the scene hold bit. */
@@ -631,13 +631,13 @@ void St17_step_phase_05_player_and_effect_setup(StgRec *scene) {
         player->f170 = 0;
         Stg_sequence_pair_select_first_2B88(0);
         Stg_sequence_pair_select_second_2B88(0);
-        effect = (StgFx *)Pool_take_class80_object();
+        effect = (StgFx *)func_80031618();
         if (effect != NULL) {
             effect->kind = 1;
             effect->f2 = 0x12;
         }
         for (effect_index = 0; effect_index < 9; effect_index++) {
-            effect = (StgFx *)Pool_take_class80_object();
+            effect = (StgFx *)func_80031618();
             if (effect != NULL) {
                 effect->kind = 1;
                 effect->f2 = 0x16;

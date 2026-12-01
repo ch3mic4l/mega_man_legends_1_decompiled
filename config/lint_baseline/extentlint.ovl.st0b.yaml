@@ -70,7 +70,7 @@
   rule: "LINT"
   file: "src/ovl/st0b/text_80101270.c"
   function: "St0b_free_multi_part_actor_and_child"
-  text: "line +3: `Pool_defer_class20_free(PS1_P(u8, *(u32 *)((u8 *)rec + 0x450)));` builds a record view at a byte offset without the `/* PS1-layout */` tag: add it (and say what the view spans)"
+  text: "line +3: `func_80031824(PS1_P(u8, *(u32 *)((u8 *)rec + 0x450)));` builds a record view at a byte offset without the `/* PS1-layout */` tag: add it (and say what the view spans)"
   body_sha256: "972e8af6278004693b01f7f92f916669f835211b287cf8d1ca34fc0a2f326768"
   base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
   ruling: "user 2026-11-26 Baseline them"

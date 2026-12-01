@@ -34,7 +34,7 @@ void func_800322A8(u8 *, s32, s32);
 void func_8002F9C4(u8 *, u8 *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 
-void Pool_defer_class20_free(u8 *arg0);
+void func_80031824(u8 *arg0);
 u8 *Pool_take_classE0_object(void);
 void func_8002EE90(s32 a, s32 b);
 
@@ -653,7 +653,7 @@ s32 Cd_is_busy(void);
 void Fade_start_task(u32);
 void Sound_request_mix_fade(u8);
 s32 Cd_is_reading(void);
-u8 *Pool_take_class80_object(void);
+u8 *func_80031618(void);
 extern u8 D_80098788;
 extern u8 D_80098840;
 extern s16 D_80098A72;
@@ -687,7 +687,7 @@ void Ending_step_script_close(StgRec *rec) {
         break;
     case 3:
         if (Cd_is_reading() != 0) {
-            fx = (StgFx *)Pool_take_class80_object();
+            fx = (StgFx *)func_80031618();
             if (fx != NULL) {
                 fx->kind = 1;
                 fx->f2 = 0x22;
@@ -1004,12 +1004,12 @@ void Ending_step_kind_5C_effect(ObjHdr *header) {
     }
 }
 
-u8 *Pool_take_class60_actor(void);
-/* Allocates an effect record of kind 0x38 (Pool_take_class60_actor) with its center x/z, heading, radial
+u8 *func_80031518(void);
+/* Allocates an effect record of kind 0x38 (func_80031518) with its center x/z, heading, radial
  * speed and a zero radius for Stg_step_radial_effect; `variant` goes to f03. Returns the record, or NULL if
  * the pool is full. */
 StgRec *Stg_spawn_radial_effect_38(s32 *center_xz, s16 heading, s16 radial_speed, s8 variant) {
-    StgRec *effect = (StgRec *)Pool_take_class60_actor();
+    StgRec *effect = (StgRec *)func_80031518();
 
     if (effect != NULL) {
         effect->f02 = 0x38;
@@ -1190,9 +1190,9 @@ void Ending_refresh_model_and_step_actor(StgRec *actor) {
     PS1_FN(StgFn, Ending_model_actor_mode_handlers[actor->f09])(actor);
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St1e_defer_record_3C0_free_1EA4(StgRec *rec) {
-    Pool_defer_class20_free((u8 *)rec);
+    func_80031824((u8 *)rec);
 }
 
 void Actor_pose_build_yxz(u8 *);

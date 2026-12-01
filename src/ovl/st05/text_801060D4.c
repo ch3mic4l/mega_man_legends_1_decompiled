@@ -33,9 +33,9 @@ s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 extern s8 D_800C1B10[];
 void Pool_defer_classE0_free(u8 *arg0);
-void Pool_defer_class60_free(u8 *arg0);
+void func_800318D8(u8 *arg0);
 void Pool_defer_class40_free(u8 *arg0);
-void Pool_defer_class20_free(u8 *arg0);
+void func_80031824(u8 *arg0);
 extern u32 D_8012D9C4[], D_8012DB04[], D_8012DB2C[], D_8012DBEC[], D_8012DC1C[], D_8012DC30[];
 void Stg_install_kind_handlers(void);
 extern u32 D_8012DCFC[], D_8012DFB8[], D_8012E1F4[], D_8012E438[];
@@ -134,7 +134,7 @@ void func_801037CC(u8 *);
 void St05_step_intro_cursor_cues(TitleCtl *h);
 void St05_advance_intro_actor_mode(StgRec *rec);
 void St05_finish_intro_cursor_cues(TitleCtl *h);
-void Pool_defer_class80_free(u8 *arg0);
+void func_80031988(u8 *arg0);
 extern u8 D_800A3B40[];
 extern u8 D_8012EF28[0x14];
 void St05_release_effect_pool_and_spawn_intro_actor(TitleCtl *arg0);
@@ -476,7 +476,7 @@ void Scene_add_fade_step(s32);
 
 /* Switch on f04; cases 0 to 4 advance it (3 only in its first two branches), case 5 ends the record with f00 = 0. 0: St05_init_scene_cue_script(rec). 1: when func_80042238(player) != 0: the player's kind (0x08) = 3, f09 = 0, f448 = 0x30, Fade_start_task(1). 2: waits for D_80098A72 == 0.
  * 3: f08 == 0xFF advances; when Scene_check_skip_request() != 0, state == 1 and D_80098A72 == 0: func_80053AA4(0), Fade_start_task(9), advance; else Stg_run_row_handler_d(rec), Camera_step_scene_script() when f07 != 0, Scene_step_script_record(). 4: when
- * D_80098A72 == 0: Fade_start_task(1), D_800A395C = 1, Camera_reset_to_player(), Pool_defer_class20_free on the record at f24, func_8002EE90(0x56, 0xA), Scene_add_fade_step(0xF), Camera_reset_to_player(). 5: when D_80098A72 == 0:
+ * D_80098A72 == 0: Fade_start_task(1), D_800A395C = 1, Camera_reset_to_player(), func_80031824 on the record at f24, func_8002EE90(0x56, 0xA), Scene_add_fade_step(0xF), Camera_reset_to_player(). 5: when D_80098A72 == 0:
  * func_80042314(player) and f00 = 0. */
 void func_80106934(StgRec *h) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0; /* a local only so the address is formed once at entry (s1), as the original; case 5 reads D_800B51B0 again */
@@ -523,7 +523,7 @@ void func_80106934(StgRec *h) {
             D_800A395C = 1;
             Camera_reset_to_player();
             h->f04++;
-            Pool_defer_class20_free((u8 *)PS1_P(u8, h->f24));
+            func_80031824((u8 *)PS1_P(u8, h->f24));
             func_8002EE90(0x56, 0xA);
             Scene_add_fade_step(0xF);
             Camera_reset_to_player();
@@ -1244,7 +1244,7 @@ void Chase_init(u8 *, u8, u32);
 
 /* Mode slot 0 (init) of the roaming actor (st05 St05_roamer_frame_handlers): sets f00 mask 0x02, its facing from f0C (not for kind f03 & 0xF0 ==
  * 0x50), group flags 0xE, the life f6E/fB0/fB2 from descriptor byte 8 and the ground height; the kind picks the first f09 state
- * and animation. With f0C set it links a child from Pool_take_class60_actor at sub.u38.link, 0x64 above it. Colour 0x4210 last. */
+ * and animation. With f0C set it links a child from func_80031518 at sub.u38.link, 0x64 above it. Colour 0x4210 last. */
 void Stg_roamer_init(StgRec *obj) {
     StgTail348 *sub;
     StgRec *child;
@@ -1316,7 +1316,7 @@ void Stg_roamer_init(StgRec *obj) {
     obj->f03 = obj->f03 & 0xF;
     if (obj->f0C != 0) {
         /* NEEDED: the link is reread from sub->u38.link at each store; a local copy of it gives 752 B against 820 B, 47 differing lines. */
-        sub->u38.link = PS1_A(Pool_take_class60_actor());
+        sub->u38.link = PS1_A(func_80031518());
         if (sub->u38.link != 0) {
             PS1_P(StgRec, sub->u38.link)->f00 = 1;
             PS1_P(StgRec, sub->u38.link)->f02 = 6;
@@ -1346,7 +1346,7 @@ s32 Stg_drift_pick_weighted(StgRec *arg0);
 
 /* Mode slot 1 (per-frame step) of the roaming actor (st05 St05_roamer_frame_handlers): with group flag 0x04 runs Stg_roamer_check_hit (the pick filter),
  * then its f09 behaviour (St05_roamer_mode_handlers[f09]). When group flag 0x01 says the behaviour ended, picks the next f09 from the current one
- * (Stg_drift_pick_weighted on 1, Pool_defer_class20_free frees it on 8) and clears the phase. Keeps a linked child 0x64 above it; counts
+ * (Stg_drift_pick_weighted on 1, func_80031824 frees it on 8) and clears the phase. Keeps a linked child 0x64 above it; counts
  * sub.fA down. */
 void Stg_roamer_step(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
@@ -1360,7 +1360,7 @@ void Stg_roamer_step(StgRec *obj) {
     if (obj->sub.flags & 1) {
         switch (obj->f09) {
         case 8:
-            Pool_defer_class20_free((u8 *)obj);
+            func_80031824((u8 *)obj);
             break;
         case 5:
         case 6:
@@ -1425,12 +1425,12 @@ void Stg_roamer_step(StgRec *obj) {
 }
 
 /* Mode slot 2 (release) of the roaming actor (st05 St05_roamer_frame_handlers): with f0C set, clears f08 of the child linked at sub.u38.link, then
- * returns the record to the object pool (Pool_defer_class20_free). */
+ * returns the record to the object pool (func_80031824). */
 void Stg_roamer_release(StgRec *obj) {
     if (*(s8 *)((u8 *)obj + 0xC) != 0) { /* PS1-layout */
         PS1_P(u8, *(u32 *)((u8 *)obj + 0x380))[8] = 0; /* PS1-layout */
     }
-    Pool_defer_class20_free((u8 *)obj);
+    func_80031824((u8 *)obj);
 }
 
 void Stage_pickup_drop_first(void *, void *);
@@ -1461,7 +1461,7 @@ void Stg_roamer_defeat(StgRec *obj) {
         obj->sub.flags &= 0xFFFD;
         i = 0;
         do {
-            fx = (StgFx *)Pool_take_class80_object();
+            fx = (StgFx *)func_80031618();
             if (fx == NULL) {
                 break;
             }
@@ -2365,7 +2365,7 @@ void Stg_roamer_rise_and_drop(StgRec *obj) {
     }
 }
 
-/* Roaming actor behaviour f09 0x11 (st05 St05_roamer_mode_handlers entry 17): takes a child from the pool (Pool_take_class60_actor; none: f09 0xF) and lifts
+/* Roaming actor behaviour f09 0x11 (st05 St05_roamer_mode_handlers entry 17): takes a child from the pool (func_80031518; none: f09 0xF) and lifts
  * it, rising 4 a frame for 15 frames while turning toward the player with the child 0x64 above, then throws it along the heading
  * (child f08 0, f9C 0x18, fA0 8) and drops back 8 a frame; ends in f09 0xF with f0D = 1. */
 void Stg_roamer_throw_child(StgRec *obj) {
@@ -2375,7 +2375,7 @@ void Stg_roamer_throw_child(StgRec *obj) {
     switch (obj->state) {
     case 0:
         obj->f0D = 0;
-        sub->u38.link = PS1_A(Pool_take_class60_actor());
+        sub->u38.link = PS1_A(func_80031518());
         if (sub->u38.link == 0) {
             obj->f09 = 0xF;
             STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
@@ -2749,7 +2749,7 @@ void St05_actor_shadow_step(StgRec *actor) {
         tail->control.flags &= 0xfffe;
     }
     if ((u16)tail->timer == 0 && (u32)actor->f80 > 0x800000 && !(actor->f06 & 0x80))
-        Pool_defer_class20_free((u8 *)actor);
+        func_80031824((u8 *)actor);
     if ((s16)tail->countdown != 0)
         tail->countdown--;
     if ((u16)tail->timer != 0)
@@ -2774,9 +2774,9 @@ void St05_actor_shadow_step(StgRec *actor) {
 }
 
 /* State 2 of the shadow actor's table (slot 1 Stg_actor_shadow_step): the release.
- * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+ * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void Stg_actor_shadow_release(StgRec *rec) {
-    Pool_defer_class20_free((u8 *)rec);
+    func_80031824((u8 *)rec);
 }
 
 /* Mode 0 of St05_shadow_actor_mode_handlers (the mode handler table of St05_actor_shadow_step, entry 0) of the object Stg_hopper_init sets up: it waits for a hit. State 0 becomes state 1 and clears the byte +0xAC; from then on, when bit 4 of the

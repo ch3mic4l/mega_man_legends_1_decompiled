@@ -174,7 +174,7 @@ void Stage_idx_clear_hp(u16 rec) {
 }
 
 /* Scatters debris from the IDX record `rec`: the centre is the record's position plus the offsets at +0xC..+0x11 of its node (the y offset halved; Camera_set_shake_from_distance is told the point, 0x1E, 0x3E8 and
- * 0x1388). Two bursts of short-lived StgFx records (Pool_take_class80_object; none free: that piece is skipped): the first as type 5 (its position at +0x38), the second as type 1 (at +0x1C). A burst
+ * 0x1388). Two bursts of short-lived StgFx records (func_80031618; none free: that piece is skipped): the first as type 5 (its position at +0x38), the second as type 1 (at +0x1C). A burst
  * has 1 << (bits - 1) pieces (nothing for bits 0) spread round a circle (angle steps of 0x1000 / count, less a random 0..31) at the radius `node word at +0x14 >> 17` (0 for a burst of one piece, and
  * the value stays 0 for the next burst), with a random height scatter of up to the node word's low half, halved. Stage_idx_break_record calls it with bits 0 or 4 and 4.
  * Each angle is the piece's index times the burst's step (the original's loop keeps the step product in a register it adds to: `i * step`, not a separate angle variable);
@@ -186,7 +186,7 @@ typedef struct {
 PS1_LAYOUT(Pos16, 8);
 
 #include "distbyte.h"
-u8 *Pool_take_class80_object(void);
+u8 *func_80031618(void);
 
 void Stage_idx_debris(s32 bits1, s32 bits2, s32 rec) {
     Pos16 pos, shift;
@@ -212,7 +212,7 @@ void Stage_idx_debris(s32 bits1, s32 bits2, s32 rec) {
     count2 = 1 << PS1_SHIFT_COUNT(bits2 - 1);
     if (bits1 != 0) {
         for (i = 0; i < count1; i++) {
-            piece = (StgFx *)Pool_take_class80_object();
+            piece = (StgFx *)func_80031618();
             if (piece != 0) {
                 piece->kind = 5;
                 piece->f2 = 0x80;
@@ -230,7 +230,7 @@ void Stage_idx_debris(s32 bits1, s32 bits2, s32 rec) {
     }
     if (bits2 != 0) {
         for (i = 0; i < count2; i++) {
-            piece = (StgFx *)Pool_take_class80_object();
+            piece = (StgFx *)func_80031618();
             if (piece != 0) {
                 piece->f2 = 0x83;
                 piece->kind = 1;

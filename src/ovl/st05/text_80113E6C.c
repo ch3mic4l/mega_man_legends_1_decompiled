@@ -31,9 +31,9 @@ s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 extern s8 D_800C1B10[];
 void Pool_defer_classE0_free(u8 *arg0);
-void Pool_defer_class60_free(u8 *arg0);
+void func_800318D8(u8 *arg0);
 void Pool_defer_class40_free(u8 *arg0);
-void Pool_defer_class20_free(u8 *arg0);
+void func_80031824(u8 *arg0);
 extern u32 D_8012D9C4[], D_8012DB04[], D_8012DB2C[], D_8012DBEC[], D_8012DC1C[], D_8012DC30[];
 void Stg_install_kind_handlers(void);
 extern u32 D_8012DCFC[], D_8012DFB8[], D_8012E1F4[], D_8012E438[];
@@ -139,7 +139,7 @@ void func_801037CC(u8 *);
 void St05_step_intro_cursor_cues(TitleCtl *h);
 void St05_advance_intro_actor_mode(StgRec *rec);
 void St05_finish_intro_cursor_cues(TitleCtl *h);
-void Pool_defer_class80_free(u8 *arg0);
+void func_80031988(u8 *arg0);
 extern u8 D_800A3B40[];
 extern u8 D_8012EF28[0x14];
 void St05_release_effect_pool_and_spawn_intro_actor(TitleCtl *arg0);
@@ -372,7 +372,7 @@ extern u8 D_8013106C[];
 extern u32 St05_mode_object_handlers[];
 void St05_dispatch_mode_object(ObjHdr *arg0);
 extern u32 St05_mode_object_mode_handlers[];
-void Pool_defer_class20_free(u8 *);
+void func_80031824(u8 *);
 void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 void Actor_pose_build_yaw(u8 *);
 void func_80051B68(u8 *, s32, s32, u32);
@@ -588,13 +588,13 @@ extern u32 D_80138094;
 void St05_step_companion_handoff(StgRec *actor) {
     StgRec *companion;
 
-    Pool_defer_class20_free((u8 *)actor);
+    func_80031824((u8 *)actor);
     /* NEEDED: caching actor->f33C changes 14 listing lines (156 -> 144 B). */
     PS1_P(StgRec, actor->f33C)->f08 = 2;
     companion = PS1_P(StgRec, actor->f33C);
     PS1_FN(ObjCall, (PS1_P(u32, (PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58))))[companion->f02]))[companion->f04])((ObjHdr *)companion);
     if (PS1_P(StgRec, actor->f33C)->f0F & 0x40) {
-        Pool_defer_class60_free(PS1_P(u8, D_80138094));
+        func_800318D8(PS1_P(u8, D_80138094));
     }
 }
 
@@ -1364,10 +1364,10 @@ void St05_step_actor_timed_release_gate(StgRec *actor) {
 }
 
 void Stage_pickup_drop_first(void *, void *);
-u8 *Pool_take_class80_object(void);
+u8 *func_80031618(void);
 
-/* State 0: state = 1, fAC = 0xD, f30C = 0x3C, f310 = 0, the record at f33C gets f09 = 2 and its +0xA halfword = 0, f308 &= 0xFEFF; falls into state 1. State 1: the counter at +0x30C counts down; below 0: fx = Pool_take_class80_object(), and when it is
- * not NULL: kind = 5, f2 = 0x80, f3 = 0x42, f38 = the position at f180. Then Pool_defer_class20_free(rec) when f308 & 0x200; f0E = 0, f0F = 0, f00 &= 0xFC, Stage_pickup_drop_first(rec, &pos). */
+/* State 0: state = 1, fAC = 0xD, f30C = 0x3C, f310 = 0, the record at f33C gets f09 = 2 and its +0xA halfword = 0, f308 &= 0xFEFF; falls into state 1. State 1: the counter at +0x30C counts down; below 0: fx = func_80031618(), and when it is
+ * not NULL: kind = 5, f2 = 0x80, f3 = 0x42, f38 = the position at f180. Then func_80031824(rec) when f308 & 0x200; f0E = 0, f0F = 0, f00 &= 0xFC, Stage_pickup_drop_first(rec, &pos). */
 void St05_step_timed_actor_fx_and_drop(StgRec *r) {
     StgFx *fx;
     s16 *sub = (s16 *)((u8 *)r + 0x308); /* PS1-layout: the sub-record at +0x308 (flags +0, counter +4) */
@@ -1387,7 +1387,7 @@ void St05_step_timed_actor_fx_and_drop(StgRec *r) {
         if (sub[2] >= 0) {
             return;
         }
-        fx = (StgFx *)Pool_take_class80_object();
+        fx = (StgFx *)func_80031618();
         if (fx != NULL) {
             fx->kind = 5;
             fx->f2 = 0x80;
@@ -1395,7 +1395,7 @@ void St05_step_timed_actor_fx_and_drop(StgRec *r) {
             fx->f38 = *(StgPos *)r->f180;
         }
         if (*(u16 *)sub & 0x200) {
-            Pool_defer_class20_free((u8 *)r);
+            func_80031824((u8 *)r);
         }
         r->f0E = 0;
         r->f0F = 0;
@@ -1762,9 +1762,9 @@ reset_state:
 }
 
 /* State 2 of the leashed object's table (slot 0 Stg_leash_obj_init): the release.
- * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+ * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void Stg_leash_obj_release(StgRec *rec) {
-    Pool_defer_class20_free((u8 *)rec);
+    func_80031824((u8 *)rec);
 }
 
 s32 Map_test_point_outside(StgPos *);
@@ -1781,7 +1781,7 @@ void Stg_leash_obj_hover(StgRec *obj) {
 
     func_8002FEA4((u8 *)obj, obj->f44, obj->f46, 0);
     if (Map_test_point_outside(&obj->pos) != 0) {
-        Pool_defer_class20_free((u8 *)obj);
+        func_80031824((u8 *)obj);
     } else {
         h = func_80048E6C((u8 *)obj);
         lift = D_801317EC[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7];
@@ -1915,9 +1915,9 @@ void St05_update_support_choice_actor(StgRec *rec) {
     func_80051B68((u8 *)rec, 3, -1, 0U);
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St05_defer_record_3C0_free_6CD0(StgRec *rec) {
-    Pool_defer_class20_free((u8 *)rec);
+    func_80031824((u8 *)rec);
 }
 
 /* When state is 0: state = 1 and fAC = 0; unlike the start-animation steps it starts no clip. The

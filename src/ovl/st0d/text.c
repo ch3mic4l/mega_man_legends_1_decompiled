@@ -33,9 +33,9 @@ void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 
-void Pool_defer_class80_free(u8 *arg0);
+void func_80031988(u8 *arg0);
 
-void Pool_defer_class20_free(u8 *arg0);
+void func_80031824(u8 *arg0);
 
 void Fade_start_task(u32);
 s32 Sce_flag_test(u32 arg0);
@@ -368,7 +368,7 @@ void St0d_spawn_list_once_C3CC(StgRec *rec) {
 extern StgPos D_80100004;
 
 /* Sets key to 0x1100 and copies D_80100004 into a local StgPos. Switch on mode: cases 0 and 1 do
- * nothing. Case 2 sets key to 0x1200 and calls Pool_take_class60_actor(); when it returns non-NULL the
+ * nothing. Case 2 sets key to 0x1200 and calls func_80031518(); when it returns non-NULL the
  * record gets f00 = 1, f02 = 0x12, f03 = 3, pos (0x700, -1, -0x4AA), f54, f58, f56 and f0C = 0,
  * f1C, f20 and f24 = pos x, y and z shifted left 16, and f0D = 0 when Sce_flag_test(0x12) is
  * nonzero, else 1. Case 3 is the same except there is no flag test and f0D = 2. After the switch,
@@ -387,7 +387,7 @@ void Stg_configure_boat_shop_tile(s32 mode) {
         break;
     case 2:
         key = 0x1200;
-        r = (StgRec *)Pool_take_class60_actor();
+        r = (StgRec *)func_80031518();
         if (r != NULL) {
             r->f00 = 1;
             r->f02 = 0x12;
@@ -411,7 +411,7 @@ void Stg_configure_boat_shop_tile(s32 mode) {
         break;
     case 3:
         key = 0x1200;
-        r = (StgRec *)Pool_take_class60_actor();
+        r = (StgRec *)func_80031518();
         if (r != NULL) {
             r->f00 = 1;
             r->f02 = 0x12;
@@ -667,10 +667,10 @@ void St0d_cue_place_boat_shop_actor(StgRec *rec) {
     }
 }
 
-/* When f10 is 0 - Pool_defer_class20_free(PS1_P(u8, f34)). */
+/* When f10 is 0 - func_80031824(PS1_P(u8, f34)). */
 void St0d_step_cue_free_actor(StgRec *rec) {
     if (rec->f10 == 0) {
-        Pool_defer_class20_free(PS1_P(u8, rec->f34));
+        func_80031824(PS1_P(u8, rec->f34));
     }
 }
 
@@ -697,11 +697,11 @@ void St0d_step_boat_shop_spawn_cue(StgRec *scene) {
     }
 }
 
-void Pool_defer_class60_free(u8 *rec);
+void func_800318D8(u8 *rec);
 
 /* Row 1 of script 1 in the Boat Shop entry scene table D_8010CEEC (cue header 0x02440101). On the row's first tick it sets
  * the position, 16.16 position and heading f56 of the scene's f24, f28 and f2C actors and defers the free of its f30 actor
- * (Pool_defer_class60_free); at tick 0x82 it moves the f28 actor again. */
+ * (func_800318D8); at tick 0x82 it moves the f28 actor again. */
 void St0d_place_boat_shop_entry_actors(StgRec *scene) {
     StgRec *actor;
 
@@ -730,7 +730,7 @@ void St0d_place_boat_shop_entry_actors(StgRec *scene) {
         actor->pos.y = -0x1DD;
         actor->f20 = 0xFE230000;
         actor->f56 = 0x7D0;
-        Pool_defer_class60_free(PS1_P(u8, scene->f30));
+        func_800318D8(PS1_P(u8, scene->f30));
     }
     if (scene->f10 == 0x82) {
         actor = PS1_P(StgRec, scene->f28);
@@ -1026,13 +1026,13 @@ void St0d_step_boat_shop_first_visit_cue_00_idle(StgRec *rec) {}
 
 extern s32 D_8010CF74;
 
-/* When f10 is 0 - clears mask 0x02 of the first byte of D_800B51B0, calls Pool_defer_class20_free on the f2C
+/* When f10 is 0 - clears mask 0x02 of the first byte of D_800B51B0, calls func_80031824 on the f2C
  * record and on the f30 record, Scene_spawn_record(&D_8010CF74), St0d_load_boat_shop_stage_request(3). */
 void St0d_cue_free_actors_and_load_3(StgRec *rec) {
     if (rec->f10 == 0) {
         ((PL_WORK *)D_800B51B0)->f00 &= 0xFD;
-        Pool_defer_class20_free(PS1_P(u8, rec->f2C));
-        Pool_defer_class20_free(PS1_P(u8, rec->f30));
+        func_80031824(PS1_P(u8, rec->f2C));
+        func_80031824(PS1_P(u8, rec->f30));
         Scene_spawn_record((u8 *)&PS1_RAM_REF(s32, D_8010CF74));
         St0d_load_boat_shop_stage_request(3);
     }
@@ -2241,7 +2241,7 @@ void Stg_bob_init_spawn_fx_pair(StgRec *rec, s32 *sub) {
     rec->f44 = 0;
     rec->f46 = 0;
     rec->f48 = 0;
-    fx = (StgFx *)Pool_take_class80_object();
+    fx = (StgFx *)func_80031618();
     if (fx != NULL) {
         fx->kind = 1;
         fx->f2 = 0x15;
@@ -2250,7 +2250,7 @@ void Stg_bob_init_spawn_fx_pair(StgRec *rec, s32 *sub) {
         fx->f06 |= 0x20;
         fx->f0D = 0;
     }
-    fx = (StgFx *)Pool_take_class80_object();
+    fx = (StgFx *)func_80031618();
     if (fx != NULL) {
         fx->kind = 1;
         fx->f2 = 0x15;
@@ -2376,7 +2376,7 @@ extern u8 D_8010DA34[];
 u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word);
 /* Starts the aim state (state 0): sets mask 6 in f00, runs func_8002F9C4(rec, 0), sets f44 = 0x100, the colour 0x808080, clears f10 f46 f48, and gives
  * the aim record (aim) the start position f44/f48/f56 * 0x10000 and the entry table that f03 picks (1: D_8010D7D0, else D_8010DA34). Stg_aim_load_path_step loads
- * the first entry. The two effect slots (Pool_take_class80_object) get kind 1, f2 0x15, f3 0/1 and the owner's f01, and Stg_rowtab_create makes the row table
+ * the first entry. The two effect slots (func_80031618) get kind 1, f2 0x15, f3 0/1 and the owner's f01, and Stg_rowtab_create makes the row table
  * on the position at +0x14. The state counter f08 advances. */
 void Stg_aim_state_start(StgRec *rec, s32 *sub) {
     StgAimRec *aim = (StgAimRec *)sub; /* the table calls it with an s32 * */
@@ -2402,7 +2402,7 @@ void Stg_aim_state_start(StgRec *rec, s32 *sub) {
     rec->fC0 = 0;
     rec->fC4 = 0;
     *(u32 *)((u8 *)rec + 0xC8) = 0; /* PS1-layout */
-    fx = (StgFx *)Pool_take_class80_object();
+    fx = (StgFx *)func_80031618();
     if (fx != NULL) {
         fx->kind = 1;
         fx->f2 = 0x15;
@@ -2411,7 +2411,7 @@ void Stg_aim_state_start(StgRec *rec, s32 *sub) {
         fx->f0C = rec->f01;
         fx->f06 |= 0x20;
     }
-    fx = (StgFx *)Pool_take_class80_object();
+    fx = (StgFx *)func_80031618();
     if (fx != NULL) {
         fx->f2 = 0x15;
         fx->kind = 1;

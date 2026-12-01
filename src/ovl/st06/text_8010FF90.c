@@ -263,14 +263,14 @@ void St06_step_fall_and_land_with_shake(StgRec *r) {
     }
 }
 
-/* Takes a free effect record (Pool_take_class80_object); when there is one, kind = 5, f2 = 0x80, f3 = 0x42 and
+/* Takes a free effect record (func_80031618); when there is one, kind = 5, f2 = 0x80, f3 = 0x42 and
  * f38 = the x, y, z of the point it is given (Stg_fx_spawn_kind5_at_pos takes a record's pos instead).
  * Callers: St06_step_timed_actor_pickup_drop, Stg_step_city_hall_terrain_probe, Stg_step_charge_attack.
  * Copies: Stg_fx_spawn_kind5_at_point_b (St06_step_actor_effect_burst's), st14 Stg_fx_spawn_kind5_at_point. */
 void Stg_fx_spawn_kind5_at_point(StgPos *point) {
     StgFx *fx;
 
-    fx = (StgFx *)Pool_take_class80_object();
+    fx = (StgFx *)func_80031618();
     if (fx != NULL) {
         fx->kind = 5;
         fx->f2 = 0x80;

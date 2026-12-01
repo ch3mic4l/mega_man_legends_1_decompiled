@@ -89,7 +89,7 @@ typedef void StgFnU8(u8 *);
 typedef struct {
     u8 b[8];
 } Bytes8U; /* unaligned-capable 8-byte copy unit */
-/* The effect record Pool_take_class60_actor returns, as this spawner fills it (PS1-layout: the kind bytes, the byte at +0xF, the position at +0x14 and the
+/* The effect record func_80031518 returns, as this spawner fills it (PS1-layout: the kind bytes, the byte at +0xF, the position at +0x14 and the
  * 16.16 position at +0x1C). */
 /* The tail of the record at 0x348 as this spawner reads it: the halfword at +0x6A (PS1-layout, 0x6C bytes from the record offset 0x348). */
 typedef struct {
@@ -255,14 +255,14 @@ void Effect_set_velocity_toward_point(u8 *, StgPos *, s32);
 s32 Bearing_between_svec(SVECTOR *, SVECTOR *);
 u8 *Pool_take_class20_actor(void);
 u8 *Pool_take_class40_actor(void);
-u8 *Pool_take_class60_actor(void);
+u8 *func_80031518(void);
 u8 *Pool_take_classE0_object(void);
 u8 *Pool_take_classE0_object_at(s32 arg0);
-void Pool_defer_class20_free(u8 *arg0);
+void func_80031824(u8 *arg0);
 void Pool_defer_class40_free(u8 *arg0);
-void Pool_defer_class60_free(u8 *arg0);
-void Pool_defer_class80_free(u8 *arg0);
-void Pool_defer_classC0_free(u8 *arg0);
+void func_800318D8(u8 *arg0);
+void func_80031988(u8 *arg0);
+void func_800319F4(u8 *arg0);
 void Pool_defer_classE0_free(u8 *arg0);
 void func_800322A8(u8 *, s32, s32);
 void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);

@@ -413,7 +413,7 @@ Normal 6/50, 260/260 B.
 +++ src/ovl/st11/text_801041A4.c
 @@ -1551,6 +1551,8 @@
  void Stg_launch_from_third_point(StgRec *rec) {
-     StgFx *fx = (StgFx *)Pool_take_class80_object();
+     StgFx *fx = (StgFx *)func_80031618();
 
 +    SVECTOR *point;
 +
@@ -467,7 +467,7 @@ Normal 6/50, 260/260 B.
 +++ src/ovl/st11/text_801041A4.c
 @@ -1551,6 +1551,8 @@
  void Stg_launch_from_third_point(StgRec *rec) {
-     StgFx *fx = (StgFx *)Pool_take_class80_object();
+     StgFx *fx = (StgFx *)func_80031618();
 
 +    SVECTOR *point;
 +
@@ -503,7 +503,7 @@ Normal 6/50, 260/260 B.
 +++ src/ovl/st11/text_801041A4.c
 @@ -1551,11 +1551,13 @@
  void Stg_launch_from_third_point(StgRec *rec) {
-     StgFx *fx = (StgFx *)Pool_take_class80_object();
+     StgFx *fx = (StgFx *)func_80031618();
 
 +    SVECTOR *point = &rec->f180[2];
 +
@@ -546,7 +546,7 @@ Normal 7/55, 260/260 B.
 +++ src/ovl/st10/text_8010558C.c
 @@ -1591,6 +1591,8 @@
  void Stg_launch_from_third_point(StgRec *rec) {
-     StgFx *fx = (StgFx *)Pool_take_class80_object();
+     StgFx *fx = (StgFx *)func_80031618();
 
 +    SVECTOR *point;
 +
@@ -600,7 +600,7 @@ Normal 7/55, 260/260 B.
 +++ src/ovl/st10/text_8010558C.c
 @@ -1591,6 +1591,8 @@
  void Stg_launch_from_third_point(StgRec *rec) {
-     StgFx *fx = (StgFx *)Pool_take_class80_object();
+     StgFx *fx = (StgFx *)func_80031618();
 
 +    SVECTOR *point;
 +
@@ -636,7 +636,7 @@ Normal 7/55, 260/260 B.
 +++ src/ovl/st10/text_8010558C.c
 @@ -1591,11 +1591,13 @@
  void Stg_launch_from_third_point(StgRec *rec) {
-     StgFx *fx = (StgFx *)Pool_take_class80_object();
+     StgFx *fx = (StgFx *)func_80031618();
 
 +    SVECTOR *point = &rec->f180[2];
 +
@@ -704,7 +704,7 @@ Normal 62/2129, 508/436 B.
 +        Fog_set_far_color_and_near(blend.x, blend.y, blend.z, blend.w);
          fade->step++;
          if (fade->steps < fade->step) {
-             Pool_defer_class60_free((u8 *)fade);
+             func_800318D8((u8 *)fade);
 ```
 
 ### separate-channel-aggregate-c89
@@ -735,7 +735,7 @@ Normal 42/1169, 460/436 B.
 +        Fog_set_far_color_and_near(blend.x, blend.y, blend.z, blend.w);
          fade->step++;
          if (fade->steps < fade->step) {
-             Pool_defer_class60_free((u8 *)fade);
+             func_800318D8((u8 *)fade);
 ```
 
 ### weight-before-component
@@ -761,7 +761,7 @@ Normal 12/80, 436/436 B.
 +                       (fade->to.w * left + step * fade->from.w) / fade->steps);
          fade->step++;
          if (fade->steps < fade->step) {
-             Pool_defer_class60_free((u8 *)fade);
+             func_800318D8((u8 *)fade);
 ```
 
 ### widen-product-before-add
@@ -787,7 +787,7 @@ Normal 8/40, 436/436 B.
 +                       (fade->to.w * left + (s32)((long long)fade->from.w * step)) / fade->steps);
          fade->step++;
          if (fade->steps < fade->step) {
-             Pool_defer_class60_free((u8 *)fade);
+             func_800318D8((u8 *)fade);
 ```
 
 ## Stg_colour_fade_step_alt (st1a/text_8011C870)
@@ -828,7 +828,7 @@ Normal 62/2129, 508/436 B.
 +        Fog_set_far_color_and_near(blend.x, blend.y, blend.z, blend.w);
          fade->step++;
          if (fade->steps < fade->step) {
-             Pool_defer_class60_free((u8 *)fade);
+             func_800318D8((u8 *)fade);
 ```
 
 ### separate-channel-aggregate-c89
@@ -859,7 +859,7 @@ Normal 42/1169, 460/436 B.
 +        Fog_set_far_color_and_near(blend.x, blend.y, blend.z, blend.w);
          fade->step++;
          if (fade->steps < fade->step) {
-             Pool_defer_class60_free((u8 *)fade);
+             func_800318D8((u8 *)fade);
 ```
 
 ### weight-before-component
@@ -885,7 +885,7 @@ Normal 12/80, 436/436 B.
 +                       (fade->to.w * left + step * fade->from.w) / fade->steps);
          fade->step++;
          if (fade->steps < fade->step) {
-             Pool_defer_class60_free((u8 *)fade);
+             func_800318D8((u8 *)fade);
 ```
 
 ### widen-product-before-add
@@ -911,7 +911,7 @@ Normal 8/40, 436/436 B.
 +                       (fade->to.w * left + (s32)((long long)fade->from.w * step)) / fade->steps);
          fade->step++;
          if (fade->steps < fade->step) {
-             Pool_defer_class60_free((u8 *)fade);
+             func_800318D8((u8 *)fade);
 ```
 
 ## Stg_track_player_pitch (st10/text_8010558C)
@@ -1141,7 +1141,7 @@ Normal 31/1458, 292/300 B.
 +++ src/ovl/st1a/text_8011C870.c
 @@ -2688,10 +2688,10 @@
      if (--rec->state == 0) {
-         Pool_defer_class60_free((u8 *)rec);
+         func_800318D8((u8 *)rec);
      }
 +    rec->f6E -= 0x200;
      rec->f09++;
@@ -1202,7 +1202,7 @@ Normal 28/1808, 292/300 B.
 +    s32 shade;
 
      if (--rec->state == 0) {
-         Pool_defer_class60_free((u8 *)rec);
+         func_800318D8((u8 *)rec);
      }
      rec->f09++;
      rec->f6E -= 0x200;
@@ -7274,7 +7274,7 @@ Normal 0/0, 440/440 B.
 +                slot = D_80117B84[work->selector & 7].slot;
 +                position_row = work->selector & 7;
 +                work->offset = D_80117B84[position_row].offset;
-                 fx = (StgFx *)Pool_take_class80_object();
+                 fx = (StgFx *)func_80031618();
                  if (fx != NULL) {
                      fx->kind = 5;
                      fx->f2 = 0x80;
@@ -7379,7 +7379,7 @@ Normal 20/219, 436/440 B.
 +                slot = D_80117B84[work->selector & 7].slot;
 +                position_row = work->selector & 7;
 +                work->offset = D_80117B84[position_row].offset;
-                 fx = (StgFx *)Pool_take_class80_object();
+                 fx = (StgFx *)func_80031618();
                  if (fx != NULL) {
                      fx->kind = 5;
                      fx->f2 = 0x80;
@@ -7484,7 +7484,7 @@ Normal 20/219, 436/440 B.
 +                slot = D_80117B84[work->selector & 7].slot;
 +                position_row = work->selector & 7;
 +                work->offset = D_80117B84[position_row].offset;
-                 fx = (StgFx *)Pool_take_class80_object();
+                 fx = (StgFx *)func_80031618();
                  if (fx != NULL) {
                      fx->kind = 5;
                      fx->f2 = 0x80;
@@ -7572,7 +7572,7 @@ Normal 0/0, 440/440 B.
 +                slot = D_80117B84[work->selector & 7].slot;
 +                position_row = work->selector & 7;
 +                PS1_COPY_BYTES8(work->offset, D_80117B84[position_row].offset);
-                 fx = (StgFx *)Pool_take_class80_object();
+                 fx = (StgFx *)func_80031618();
                  if (fx != NULL) {
                      fx->kind = 5;
                      fx->f2 = 0x80;
@@ -7682,7 +7682,7 @@ Normal 13/176, 444/440 B.
 +                slot = D_80117B84[work->selector & 7].slot;
 +                position_row = work->selector & 7;
 +                work->offset = D_80117B84[position_row].offset;
-                 fx = (StgFx *)Pool_take_class80_object();
+                 fx = (StgFx *)func_80031618();
                  if (fx != NULL) {
                      fx->kind = 5;
                      fx->f2 = 0x80;
@@ -7793,7 +7793,7 @@ Normal 13/176, 444/440 B.
 +                slot = D_80117B84[work->selector & 7].slot;
 +                position_row = work->selector & 7;
 +                PS1_COPY_BYTES8(work->offset, D_80117B84[position_row].offset);
-                 fx = (StgFx *)Pool_take_class80_object();
+                 fx = (StgFx *)func_80031618();
                  if (fx != NULL) {
                      fx->kind = 5;
                      fx->f2 = 0x80;
@@ -7904,7 +7904,7 @@ Normal 20/501, 432/440 B.
 +                slot = D_80117B84[work->selector & 7].slot;
 +                position_row = work->selector & 7;
 +                PS1_COPY_BYTES8(work->offset, D_80117B84[position_row].offset);
-                 fx = (StgFx *)Pool_take_class80_object();
+                 fx = (StgFx *)func_80031618();
                  if (fx != NULL) {
                      fx->kind = 5;
                      fx->f2 = 0x80;
@@ -8012,7 +8012,7 @@ Normal 12/843, 432/440 B.
 +                slot = D_80117B84[work->selector & 7].slot;
 +                position_row = work->selector & 7;
 +                work->offset = D_80117B84[position_row].offset;
-                 fx = (StgFx *)Pool_take_class80_object();
+                 fx = (StgFx *)func_80031618();
                  if (fx != NULL) {
                      fx->kind = 5;
                      fx->f2 = 0x80;
@@ -8120,7 +8120,7 @@ Normal 23/1208, 420/440 B.
 +                slot = D_80117B84[work->selector & 7].slot;
 +                position_row = work->selector & 7;
 +                PS1_COPY_BYTES8(work->offset, D_80117B84[position_row].offset);
-                 fx = (StgFx *)Pool_take_class80_object();
+                 fx = (StgFx *)func_80031618();
                  if (fx != NULL) {
                      fx->kind = 5;
                      fx->f2 = 0x80;
@@ -8228,7 +8228,7 @@ Normal 12/843, 432/440 B.
 +                slot = D_80117B84[work->selector & 7].slot;
 +                position_row = work->selector & 7;
 +                PS1_COPY_BYTES8(work->offset, D_80117B84[position_row].offset);
-                 fx = (StgFx *)Pool_take_class80_object();
+                 fx = (StgFx *)func_80031618();
                  if (fx != NULL) {
                      fx->kind = 5;
                      fx->f2 = 0x80;
@@ -8333,7 +8333,7 @@ Normal 0/0, 440/440 B.
 +                slot = D_80117B84[work->selector & 7].slot;
 +                position_row = work->selector & 7;
 +                work->offset = D_80117B84[position_row].offset;
-                 fx = (StgFx *)Pool_take_class80_object();
+                 fx = (StgFx *)func_80031618();
                  if (fx != NULL) {
                      fx->kind = 5;
                      fx->f2 = 0x80;
@@ -8436,7 +8436,7 @@ Normal 0/0, 440/440 B.
 +                slot = D_80117B84[work->selector & 7].slot;
 +                position_row = work->selector & 7;
 +                PS1_COPY_BYTES8(work->offset, D_80117B84[position_row].offset);
-                 fx = (StgFx *)Pool_take_class80_object();
+                 fx = (StgFx *)func_80031618();
                  if (fx != NULL) {
                      fx->kind = 5;
                      fx->f2 = 0x80;
@@ -8539,7 +8539,7 @@ Normal 13/375, 428/440 B.
 +                slot = D_80117B84[work->selector & 7].slot;
 +                position_row = work->selector & 7;
 +                PS1_COPY_BYTES8(work->offset, D_80117B84[position_row].offset);
-                 fx = (StgFx *)Pool_take_class80_object();
+                 fx = (StgFx *)func_80031618();
                  if (fx != NULL) {
                      fx->kind = 5;
                      fx->f2 = 0x80;
@@ -8627,7 +8627,7 @@ Normal 0/0, 440/440 B.
 +                slot = D_80117B84[work->selector & 7].slot;
 +                position_row = work->selector & 7;
 +                PS1_COPY_BYTES8(work->offset, D_80117B84[position_row].offset);
-                 fx = (StgFx *)Pool_take_class80_object();
+                 fx = (StgFx *)func_80031618();
                  if (fx != NULL) {
                      fx->kind = 5;
                      fx->f2 = 0x80;
@@ -8715,7 +8715,7 @@ Normal 0/0, 440/440 B.
 +                slot = D_80117B84[work->selector & 7].slot;
 +                position_row = work->selector & 7;
 +                PS1_COPY_BYTES8(work->offset, D_80117B84[position_row].offset);
-                 fx = (StgFx *)Pool_take_class80_object();
+                 fx = (StgFx *)func_80031618();
                  if (fx != NULL) {
                      fx->kind = 5;
                      fx->f2 = 0x80;
@@ -8804,7 +8804,7 @@ Normal 0/0, 440/440 B.
 +                slot = D_80117B84[work->selector & 7].slot;
 +                position_row = work->selector & 7;
 +                PS1_COPY_BYTES8(work->offset, D_80117B84[position_row].offset);
-                 fx = (StgFx *)Pool_take_class80_object();
+                 fx = (StgFx *)func_80031618();
                  if (fx != NULL) {
                      fx->kind = 5;
                      fx->f2 = 0x80;
@@ -9240,7 +9240,7 @@ Normal 1/10, 520/520 B.
 +                point_index = Subcity_linked_actor_effect_point_offsets[sub->f52 & 7].idx;
 +                position_row = sub->f52 & 7;
 +                PS1_COPY_BYTES8(sub->f38, Subcity_linked_actor_effect_point_offsets[position_row].pos);
-                 fx = (StgFx *)Pool_take_class80_object();
+                 fx = (StgFx *)func_80031618();
                  if (fx != NULL) {
                      fx->kind = 5;
                      fx->f2 = 0x80;
@@ -9302,7 +9302,7 @@ Normal 1/10, 520/520 B.
 +                point_index = Subcity_linked_actor_effect_point_offsets[sub->f52 & 7].idx;
 +                position_row = sub->f52 & 7;
 +                PS1_COPY_BYTES8(sub->f38, Subcity_linked_actor_effect_point_offsets[position_row].pos);
-                 fx = (StgFx *)Pool_take_class80_object();
+                 fx = (StgFx *)func_80031618();
                  if (fx != NULL) {
                      fx->kind = 5;
                      fx->f2 = 0x80;
@@ -9365,7 +9365,7 @@ Normal 19/670, 528/520 B.
 +                point_index = Subcity_linked_actor_effect_point_offsets[sub->f52 & 7].idx;
 +                position_row = sub->f52 & 7;
 +                PS1_COPY_BYTES8(sub->f38, Subcity_linked_actor_effect_point_offsets[position_row].pos);
-                 fx = (StgFx *)Pool_take_class80_object();
+                 fx = (StgFx *)func_80031618();
                  if (fx != NULL) {
                      fx->kind = 5;
                      fx->f2 = 0x80;
@@ -9424,7 +9424,7 @@ Normal 40/948, 516/520 B.
 +                point_address = (u32)point_index * sizeof(SVECTOR) + PS1_A(&rec->f180[0]);
 +                position_row = sub->f52 & 7;
 +                PS1_COPY_BYTES8(sub->f38, Subcity_linked_actor_effect_point_offsets[position_row].pos);
-                 fx = (StgFx *)Pool_take_class80_object();
+                 fx = (StgFx *)func_80031618();
                  if (fx != NULL) {
                      fx->kind = 5;
                      fx->f2 = 0x80;
@@ -9488,7 +9488,7 @@ Normal 23/410, 516/520 B.
 +                point_offset = (u32)point_index * sizeof(SVECTOR);
 +                position_row = sub->f52 & 7;
 +                PS1_COPY_BYTES8(sub->f38, Subcity_linked_actor_effect_point_offsets[position_row].pos);
-                 fx = (StgFx *)Pool_take_class80_object();
+                 fx = (StgFx *)func_80031618();
                  if (fx != NULL) {
                      fx->kind = 5;
                      fx->f2 = 0x80;
@@ -9551,7 +9551,7 @@ Normal 19/670, 528/520 B.
 +                point_index = Subcity_linked_actor_effect_point_offsets[sub->f52 & 7].idx;
 +                position_row = sub->f52 & 7;
 +                PS1_COPY_BYTES8(sub->f38, Subcity_linked_actor_effect_point_offsets[position_row].pos);
-                 fx = (StgFx *)Pool_take_class80_object();
+                 fx = (StgFx *)func_80031618();
                  if (fx != NULL) {
                      fx->kind = 5;
                      fx->f2 = 0x80;
@@ -9609,7 +9609,7 @@ Normal 19/670, 528/520 B.
 +                point_index = Subcity_linked_actor_effect_point_offsets[sub->f52 & 7].idx;
 +                position_row = sub->f52 & 7;
 +                PS1_COPY_BYTES8(sub->f38, Subcity_linked_actor_effect_point_offsets[position_row].pos);
-                 fx = (StgFx *)Pool_take_class80_object();
+                 fx = (StgFx *)func_80031618();
                  if (fx != NULL) {
                      fx->kind = 5;
                      fx->f2 = 0x80;
@@ -9689,7 +9689,7 @@ Normal 78/3283, 740/704 B.
 +++ src/ovl/st1a/text_8011C870.c
 @@ -2640,8 +2640,9 @@
          record->state=8; record->f08++;
-         effect=(StgFx *)Pool_take_class80_object();
+         effect=(StgFx *)func_80031618();
          if(effect != NULL) {
 +            StgPos snapshot = *position;
              effect->kind=5; effect->f2=0x1D; effect->f0D=1; effect->f0E=1; effect->f3=2;
@@ -10088,7 +10088,7 @@ Normal 87/3925, 1212/1216 B.
 @@ -113,7 +113,7 @@
                              switch (Pool_class_of_id(code[0])) {
                              case 0x20:
-                                 object = (ObjHdr *)Pool_record_of_id(code[0]);
+                                 object = (ObjHdr *)func_80036294(code[0]);
 -                                if (STG_EDGE(D_800987E8, D_80110CCC, code[0]) != 0) {
 +                                if (((~(u32)D_800987E8 & (u32)D_80110CCC) & (0x80000000u >> (code[0] & 31))) != 0) {
                                      goto notify;
@@ -10097,7 +10097,7 @@ Normal 87/3925, 1212/1216 B.
 @@ -122,7 +122,7 @@
                                  break;
                              case 0x40:
-                                 object = (ObjHdr *)Pool_record_of_id(code[0]);
+                                 object = (ObjHdr *)func_80036294(code[0]);
 -                                if (STG_EDGE(D_80098B20[0], D_80110CC8, code[0]) != 0) {
 +                                if (((~(u32)D_80098B20[0] & (u32)D_80110CC8) & (0x80000000u >> (code[0] & 31))) != 0) {
                                      goto notify;
@@ -10106,7 +10106,7 @@ Normal 87/3925, 1212/1216 B.
 @@ -131,7 +131,7 @@
                                  break;
                              case 0x60:
-                                 object = (ObjHdr *)Pool_record_of_id(code[0]);
+                                 object = (ObjHdr *)func_80036294(code[0]);
 -                                if (STG_EDGE(D_800987CC, D_80110CD0, code[0]) != 0) {
 +                                if (((~(u32)D_800987CC & (u32)D_80110CD0) & (0x80000000u >> (code[0] & 31))) != 0) {
                                      goto notify;
@@ -10115,7 +10115,7 @@ Normal 87/3925, 1212/1216 B.
 @@ -140,7 +140,7 @@
                                  break;
                              case 0xE0:
-                                 object = (ObjHdr *)Pool_record_of_id(code[0]);
+                                 object = (ObjHdr *)func_80036294(code[0]);
 -                                if (STG_EDGE(D_800989CC, D_80110CD4, code[0]) != 0) {
 +                                if (((~(u32)D_800989CC & (u32)D_80110CD4) & (0x80000000u >> (code[0] & 31))) != 0) {
                                  notify:
@@ -10144,7 +10144,7 @@ Normal 78/4835, 1212/1216 B.
 @@ -113,7 +113,7 @@
                              switch (Pool_class_of_id(code[0])) {
                              case 0x20:
-                                 object = (ObjHdr *)Pool_record_of_id(code[0]);
+                                 object = (ObjHdr *)func_80036294(code[0]);
 -                                if (STG_EDGE(D_800987E8, D_80110CCC, code[0]) != 0) {
 +                                if ((((~(u32)D_800987E8 & (u32)D_80110CCC) << (code[0] & 31)) & 0x80000000u) != 0) {
                                      goto notify;
@@ -10153,7 +10153,7 @@ Normal 78/4835, 1212/1216 B.
 @@ -122,7 +122,7 @@
                                  break;
                              case 0x40:
-                                 object = (ObjHdr *)Pool_record_of_id(code[0]);
+                                 object = (ObjHdr *)func_80036294(code[0]);
 -                                if (STG_EDGE(D_80098B20[0], D_80110CC8, code[0]) != 0) {
 +                                if ((((~(u32)D_80098B20[0] & (u32)D_80110CC8) << (code[0] & 31)) & 0x80000000u) != 0) {
                                      goto notify;
@@ -10162,7 +10162,7 @@ Normal 78/4835, 1212/1216 B.
 @@ -131,7 +131,7 @@
                                  break;
                              case 0x60:
-                                 object = (ObjHdr *)Pool_record_of_id(code[0]);
+                                 object = (ObjHdr *)func_80036294(code[0]);
 -                                if (STG_EDGE(D_800987CC, D_80110CD0, code[0]) != 0) {
 +                                if ((((~(u32)D_800987CC & (u32)D_80110CD0) << (code[0] & 31)) & 0x80000000u) != 0) {
                                      goto notify;
@@ -10171,7 +10171,7 @@ Normal 78/4835, 1212/1216 B.
 @@ -140,7 +140,7 @@
                                  break;
                              case 0xE0:
-                                 object = (ObjHdr *)Pool_record_of_id(code[0]);
+                                 object = (ObjHdr *)func_80036294(code[0]);
 -                                if (STG_EDGE(D_800989CC, D_80110CD4, code[0]) != 0) {
 +                                if ((((~(u32)D_800989CC & (u32)D_80110CD4) << (code[0] & 31)) & 0x80000000u) != 0) {
                                  notify:
@@ -10222,7 +10222,7 @@ Normal 87/3925, 1212/1216 B.
 @@ -143,7 +143,7 @@
                              switch (Pool_class_of_id(code[0])) {
                              case 0x20:
-                                 object = (ObjHdr *)Pool_record_of_id(code[0]);
+                                 object = (ObjHdr *)func_80036294(code[0]);
 -                                if (STG_EDGE(D_800987E8, D_80116254, code[0]) != 0) {
 +                                if (((~(u32)D_800987E8 & (u32)D_80116254) & (0x80000000u >> (code[0] & 31))) != 0) {
                                      goto notify;
@@ -10231,7 +10231,7 @@ Normal 87/3925, 1212/1216 B.
 @@ -152,7 +152,7 @@
                                  break;
                              case 0x40:
-                                 object = (ObjHdr *)Pool_record_of_id(code[0]);
+                                 object = (ObjHdr *)func_80036294(code[0]);
 -                                if (STG_EDGE(D_80098B20[0], D_80116250, code[0]) != 0) {
 +                                if (((~(u32)D_80098B20[0] & (u32)D_80116250) & (0x80000000u >> (code[0] & 31))) != 0) {
                                      goto notify;
@@ -10240,7 +10240,7 @@ Normal 87/3925, 1212/1216 B.
 @@ -161,7 +161,7 @@
                                  break;
                              case 0x60:
-                                 object = (ObjHdr *)Pool_record_of_id(code[0]);
+                                 object = (ObjHdr *)func_80036294(code[0]);
 -                                if (STG_EDGE(D_800987CC, D_80116258, code[0]) != 0) {
 +                                if (((~(u32)D_800987CC & (u32)D_80116258) & (0x80000000u >> (code[0] & 31))) != 0) {
                                      goto notify;
@@ -10249,7 +10249,7 @@ Normal 87/3925, 1212/1216 B.
 @@ -170,7 +170,7 @@
                                  break;
                              case 0xE0:
-                                 object = (ObjHdr *)Pool_record_of_id(code[0]);
+                                 object = (ObjHdr *)func_80036294(code[0]);
 -                                if (STG_EDGE(D_800989CC, D_8011625C, code[0]) != 0) {
 +                                if (((~(u32)D_800989CC & (u32)D_8011625C) & (0x80000000u >> (code[0] & 31))) != 0) {
                                  notify:
@@ -10278,7 +10278,7 @@ Normal 78/4835, 1212/1216 B.
 @@ -143,7 +143,7 @@
                              switch (Pool_class_of_id(code[0])) {
                              case 0x20:
-                                 object = (ObjHdr *)Pool_record_of_id(code[0]);
+                                 object = (ObjHdr *)func_80036294(code[0]);
 -                                if (STG_EDGE(D_800987E8, D_80116254, code[0]) != 0) {
 +                                if ((((~(u32)D_800987E8 & (u32)D_80116254) << (code[0] & 31)) & 0x80000000u) != 0) {
                                      goto notify;
@@ -10287,7 +10287,7 @@ Normal 78/4835, 1212/1216 B.
 @@ -152,7 +152,7 @@
                                  break;
                              case 0x40:
-                                 object = (ObjHdr *)Pool_record_of_id(code[0]);
+                                 object = (ObjHdr *)func_80036294(code[0]);
 -                                if (STG_EDGE(D_80098B20[0], D_80116250, code[0]) != 0) {
 +                                if ((((~(u32)D_80098B20[0] & (u32)D_80116250) << (code[0] & 31)) & 0x80000000u) != 0) {
                                      goto notify;
@@ -10296,7 +10296,7 @@ Normal 78/4835, 1212/1216 B.
 @@ -161,7 +161,7 @@
                                  break;
                              case 0x60:
-                                 object = (ObjHdr *)Pool_record_of_id(code[0]);
+                                 object = (ObjHdr *)func_80036294(code[0]);
 -                                if (STG_EDGE(D_800987CC, D_80116258, code[0]) != 0) {
 +                                if ((((~(u32)D_800987CC & (u32)D_80116258) << (code[0] & 31)) & 0x80000000u) != 0) {
                                      goto notify;
@@ -10305,7 +10305,7 @@ Normal 78/4835, 1212/1216 B.
 @@ -170,7 +170,7 @@
                                  break;
                              case 0xE0:
-                                 object = (ObjHdr *)Pool_record_of_id(code[0]);
+                                 object = (ObjHdr *)func_80036294(code[0]);
 -                                if (STG_EDGE(D_800989CC, D_8011625C, code[0]) != 0) {
 +                                if ((((~(u32)D_800989CC & (u32)D_8011625C) << (code[0] & 31)) & 0x80000000u) != 0) {
                                  notify:
@@ -10647,7 +10647,7 @@ Normal 110/4581, 1212/1216 B.
 @@ -194,7 +194,7 @@
                              switch (Pool_class_of_id(code[0])) {
                              case 0x20:
-                                 object = (ObjHdr *)Pool_record_of_id(code[0]);
+                                 object = (ObjHdr *)func_80036294(code[0]);
 -                                if (STG_EDGE(D_800987E8, D_80118C90, code[0]) != 0) {
 +                                if (((~(u32)D_800987E8 & (u32)D_80118C90) & (0x80000000u >> (code[0] & 31))) != 0) {
                                      goto notify;
@@ -10656,7 +10656,7 @@ Normal 110/4581, 1212/1216 B.
 @@ -203,7 +203,7 @@
                                  break;
                              case 0x40:
-                                 object = (ObjHdr *)Pool_record_of_id(code[0]);
+                                 object = (ObjHdr *)func_80036294(code[0]);
 -                                if (STG_EDGE(D_80098B20[0], D_80118C8C, code[0]) != 0) {
 +                                if (((~(u32)D_80098B20[0] & (u32)D_80118C8C) & (0x80000000u >> (code[0] & 31))) != 0) {
                                      goto notify;
@@ -10665,7 +10665,7 @@ Normal 110/4581, 1212/1216 B.
 @@ -212,7 +212,7 @@
                                  break;
                              case 0x60:
-                                 object = (ObjHdr *)Pool_record_of_id(code[0]);
+                                 object = (ObjHdr *)func_80036294(code[0]);
 -                                if (STG_EDGE(D_800987CC, D_80118C94, code[0]) != 0) {
 +                                if (((~(u32)D_800987CC & (u32)D_80118C94) & (0x80000000u >> (code[0] & 31))) != 0) {
                                      goto notify;
@@ -10674,7 +10674,7 @@ Normal 110/4581, 1212/1216 B.
 @@ -221,7 +221,7 @@
                                  break;
                              case 0xE0:
-                                 object = (ObjHdr *)Pool_record_of_id(code[0]);
+                                 object = (ObjHdr *)func_80036294(code[0]);
 -                                if (STG_EDGE(D_800989CC, D_80118C98, code[0]) != 0) {
 +                                if (((~(u32)D_800989CC & (u32)D_80118C98) & (0x80000000u >> (code[0] & 31))) != 0) {
                                  notify:
@@ -10703,7 +10703,7 @@ Normal 101/5516, 1212/1216 B.
 @@ -194,7 +194,7 @@
                              switch (Pool_class_of_id(code[0])) {
                              case 0x20:
-                                 object = (ObjHdr *)Pool_record_of_id(code[0]);
+                                 object = (ObjHdr *)func_80036294(code[0]);
 -                                if (STG_EDGE(D_800987E8, D_80118C90, code[0]) != 0) {
 +                                if ((((~(u32)D_800987E8 & (u32)D_80118C90) << (code[0] & 31)) & 0x80000000u) != 0) {
                                      goto notify;
@@ -10712,7 +10712,7 @@ Normal 101/5516, 1212/1216 B.
 @@ -203,7 +203,7 @@
                                  break;
                              case 0x40:
-                                 object = (ObjHdr *)Pool_record_of_id(code[0]);
+                                 object = (ObjHdr *)func_80036294(code[0]);
 -                                if (STG_EDGE(D_80098B20[0], D_80118C8C, code[0]) != 0) {
 +                                if ((((~(u32)D_80098B20[0] & (u32)D_80118C8C) << (code[0] & 31)) & 0x80000000u) != 0) {
                                      goto notify;
@@ -10721,7 +10721,7 @@ Normal 101/5516, 1212/1216 B.
 @@ -212,7 +212,7 @@
                                  break;
                              case 0x60:
-                                 object = (ObjHdr *)Pool_record_of_id(code[0]);
+                                 object = (ObjHdr *)func_80036294(code[0]);
 -                                if (STG_EDGE(D_800987CC, D_80118C94, code[0]) != 0) {
 +                                if ((((~(u32)D_800987CC & (u32)D_80118C94) << (code[0] & 31)) & 0x80000000u) != 0) {
                                      goto notify;
@@ -10730,7 +10730,7 @@ Normal 101/5516, 1212/1216 B.
 @@ -221,7 +221,7 @@
                                  break;
                              case 0xE0:
-                                 object = (ObjHdr *)Pool_record_of_id(code[0]);
+                                 object = (ObjHdr *)func_80036294(code[0]);
 -                                if (STG_EDGE(D_800989CC, D_80118C98, code[0]) != 0) {
 +                                if ((((~(u32)D_800989CC & (u32)D_80118C98) << (code[0] & 31)) & 0x80000000u) != 0) {
                                  notify:
@@ -10781,7 +10781,7 @@ Normal 110/4581, 1212/1216 B.
 @@ -112,7 +112,7 @@
                              switch (Pool_class_of_id(code[0])) {
                              case 0x20:
-                                 object = (ObjHdr *)Pool_record_of_id(code[0]);
+                                 object = (ObjHdr *)func_80036294(code[0]);
 -                                if (STG_EDGE(D_800987E8, D_80139750, code[0]) != 0) {
 +                                if (((~(u32)D_800987E8 & (u32)D_80139750) & (0x80000000u >> (code[0] & 31))) != 0) {
                                      goto notify;
@@ -10790,7 +10790,7 @@ Normal 110/4581, 1212/1216 B.
 @@ -121,7 +121,7 @@
                                  break;
                              case 0x40:
-                                 object = (ObjHdr *)Pool_record_of_id(code[0]);
+                                 object = (ObjHdr *)func_80036294(code[0]);
 -                                if (STG_EDGE(D_80098B20[0], D_8013974C, code[0]) != 0) {
 +                                if (((~(u32)D_80098B20[0] & (u32)D_8013974C) & (0x80000000u >> (code[0] & 31))) != 0) {
                                      goto notify;
@@ -10799,7 +10799,7 @@ Normal 110/4581, 1212/1216 B.
 @@ -130,7 +130,7 @@
                                  break;
                              case 0x60:
-                                 object = (ObjHdr *)Pool_record_of_id(code[0]);
+                                 object = (ObjHdr *)func_80036294(code[0]);
 -                                if (STG_EDGE(D_800987CC, D_80139754, code[0]) != 0) {
 +                                if (((~(u32)D_800987CC & (u32)D_80139754) & (0x80000000u >> (code[0] & 31))) != 0) {
                                      goto notify;
@@ -10808,7 +10808,7 @@ Normal 110/4581, 1212/1216 B.
 @@ -139,7 +139,7 @@
                                  break;
                              case 0xE0:
-                                 object = (ObjHdr *)Pool_record_of_id(code[0]);
+                                 object = (ObjHdr *)func_80036294(code[0]);
 -                                if (STG_EDGE(D_800989CC, D_80139758, code[0]) != 0) {
 +                                if (((~(u32)D_800989CC & (u32)D_80139758) & (0x80000000u >> (code[0] & 31))) != 0) {
                                  notify:
@@ -10837,7 +10837,7 @@ Normal 101/5516, 1212/1216 B.
 @@ -112,7 +112,7 @@
                              switch (Pool_class_of_id(code[0])) {
                              case 0x20:
-                                 object = (ObjHdr *)Pool_record_of_id(code[0]);
+                                 object = (ObjHdr *)func_80036294(code[0]);
 -                                if (STG_EDGE(D_800987E8, D_80139750, code[0]) != 0) {
 +                                if ((((~(u32)D_800987E8 & (u32)D_80139750) << (code[0] & 31)) & 0x80000000u) != 0) {
                                      goto notify;
@@ -10846,7 +10846,7 @@ Normal 101/5516, 1212/1216 B.
 @@ -121,7 +121,7 @@
                                  break;
                              case 0x40:
-                                 object = (ObjHdr *)Pool_record_of_id(code[0]);
+                                 object = (ObjHdr *)func_80036294(code[0]);
 -                                if (STG_EDGE(D_80098B20[0], D_8013974C, code[0]) != 0) {
 +                                if ((((~(u32)D_80098B20[0] & (u32)D_8013974C) << (code[0] & 31)) & 0x80000000u) != 0) {
                                      goto notify;
@@ -10855,7 +10855,7 @@ Normal 101/5516, 1212/1216 B.
 @@ -130,7 +130,7 @@
                                  break;
                              case 0x60:
-                                 object = (ObjHdr *)Pool_record_of_id(code[0]);
+                                 object = (ObjHdr *)func_80036294(code[0]);
 -                                if (STG_EDGE(D_800987CC, D_80139754, code[0]) != 0) {
 +                                if ((((~(u32)D_800987CC & (u32)D_80139754) << (code[0] & 31)) & 0x80000000u) != 0) {
                                      goto notify;
@@ -10864,7 +10864,7 @@ Normal 101/5516, 1212/1216 B.
 @@ -139,7 +139,7 @@
                                  break;
                              case 0xE0:
-                                 object = (ObjHdr *)Pool_record_of_id(code[0]);
+                                 object = (ObjHdr *)func_80036294(code[0]);
 -                                if (STG_EDGE(D_800989CC, D_80139758, code[0]) != 0) {
 +                                if ((((~(u32)D_800989CC & (u32)D_80139758) << (code[0] & 31)) & 0x80000000u) != 0) {
                                  notify:
@@ -10915,7 +10915,7 @@ Normal 110/4581, 1212/1216 B.
 @@ -103,7 +103,7 @@
                              switch (Pool_class_of_id(code[0])) {
                              case 0x20:
-                                 object = (ObjHdr *)Pool_record_of_id(code[0]);
+                                 object = (ObjHdr *)func_80036294(code[0]);
 -                                if (STG_EDGE(D_800987E8, D_8011A6CC, code[0]) != 0) {
 +                                if (((~(u32)D_800987E8 & (u32)D_8011A6CC) & (0x80000000u >> (code[0] & 31))) != 0) {
                                      goto notify;
@@ -10924,7 +10924,7 @@ Normal 110/4581, 1212/1216 B.
 @@ -112,7 +112,7 @@
                                  break;
                              case 0x40:
-                                 object = (ObjHdr *)Pool_record_of_id(code[0]);
+                                 object = (ObjHdr *)func_80036294(code[0]);
 -                                if (STG_EDGE(D_80098B20[0], D_8011A6C8, code[0]) != 0) {
 +                                if (((~(u32)D_80098B20[0] & (u32)D_8011A6C8) & (0x80000000u >> (code[0] & 31))) != 0) {
                                      goto notify;
@@ -10933,7 +10933,7 @@ Normal 110/4581, 1212/1216 B.
 @@ -121,7 +121,7 @@
                                  break;
                              case 0x60:
-                                 object = (ObjHdr *)Pool_record_of_id(code[0]);
+                                 object = (ObjHdr *)func_80036294(code[0]);
 -                                if (STG_EDGE(D_800987CC, D_8011A6D0, code[0]) != 0) {
 +                                if (((~(u32)D_800987CC & (u32)D_8011A6D0) & (0x80000000u >> (code[0] & 31))) != 0) {
                                      goto notify;
@@ -10942,7 +10942,7 @@ Normal 110/4581, 1212/1216 B.
 @@ -130,7 +130,7 @@
                                  break;
                              case 0xE0:
-                                 object = (ObjHdr *)Pool_record_of_id(code[0]);
+                                 object = (ObjHdr *)func_80036294(code[0]);
 -                                if (STG_EDGE(D_800989CC, D_8011A6D4, code[0]) != 0) {
 +                                if (((~(u32)D_800989CC & (u32)D_8011A6D4) & (0x80000000u >> (code[0] & 31))) != 0) {
                                  notify:
@@ -10971,7 +10971,7 @@ Normal 101/5516, 1212/1216 B.
 @@ -103,7 +103,7 @@
                              switch (Pool_class_of_id(code[0])) {
                              case 0x20:
-                                 object = (ObjHdr *)Pool_record_of_id(code[0]);
+                                 object = (ObjHdr *)func_80036294(code[0]);
 -                                if (STG_EDGE(D_800987E8, D_8011A6CC, code[0]) != 0) {
 +                                if ((((~(u32)D_800987E8 & (u32)D_8011A6CC) << (code[0] & 31)) & 0x80000000u) != 0) {
                                      goto notify;
@@ -10980,7 +10980,7 @@ Normal 101/5516, 1212/1216 B.
 @@ -112,7 +112,7 @@
                                  break;
                              case 0x40:
-                                 object = (ObjHdr *)Pool_record_of_id(code[0]);
+                                 object = (ObjHdr *)func_80036294(code[0]);
 -                                if (STG_EDGE(D_80098B20[0], D_8011A6C8, code[0]) != 0) {
 +                                if ((((~(u32)D_80098B20[0] & (u32)D_8011A6C8) << (code[0] & 31)) & 0x80000000u) != 0) {
                                      goto notify;
@@ -10989,7 +10989,7 @@ Normal 101/5516, 1212/1216 B.
 @@ -121,7 +121,7 @@
                                  break;
                              case 0x60:
-                                 object = (ObjHdr *)Pool_record_of_id(code[0]);
+                                 object = (ObjHdr *)func_80036294(code[0]);
 -                                if (STG_EDGE(D_800987CC, D_8011A6D0, code[0]) != 0) {
 +                                if ((((~(u32)D_800987CC & (u32)D_8011A6D0) << (code[0] & 31)) & 0x80000000u) != 0) {
                                      goto notify;
@@ -10998,7 +10998,7 @@ Normal 101/5516, 1212/1216 B.
 @@ -130,7 +130,7 @@
                                  break;
                              case 0xE0:
-                                 object = (ObjHdr *)Pool_record_of_id(code[0]);
+                                 object = (ObjHdr *)func_80036294(code[0]);
 -                                if (STG_EDGE(D_800989CC, D_8011A6D4, code[0]) != 0) {
 +                                if ((((~(u32)D_800989CC & (u32)D_8011A6D4) << (code[0] & 31)) & 0x80000000u) != 0) {
                                  notify:
@@ -11240,7 +11240,7 @@ Normal 12/370, 1312/1304 B.
 @@ -317,10 +319,10 @@
      PS1_FN(StgFn, Subcity_damage_phase_handlers[fx->f5B])(rec);
      if (fx->f5B != 2) {
-         linked = Pool_record_of_id(fx->f59);
+         linked = func_80036294(fx->f59);
 -        memcpy(copy, (u8 *)rec + 0x54, 8); /* PS1-layout */
 -        memcpy(linked + 0x54, copy, 8); /* PS1-layout */
 -        memcpy(copy, (u8 *)rec + 0x14, 8); /* PS1-layout */
@@ -11351,7 +11351,7 @@ Normal 2/120, 1304/1304 B.
 @@ -317,10 +319,10 @@
      PS1_FN(StgFn, Subcity_damage_phase_handlers[fx->f5B])(rec);
      if (fx->f5B != 2) {
-         linked = Pool_record_of_id(fx->f59);
+         linked = func_80036294(fx->f59);
 -        memcpy(copy, (u8 *)rec + 0x54, 8); /* PS1-layout */
 -        memcpy(linked + 0x54, copy, 8); /* PS1-layout */
 -        memcpy(copy, (u8 *)rec + 0x14, 8); /* PS1-layout */
@@ -11462,7 +11462,7 @@ Normal 2/120, 1304/1304 B.
 @@ -317,10 +319,10 @@
      PS1_FN(StgFn, Subcity_damage_phase_handlers[fx->f5B])(rec);
      if (fx->f5B != 2) {
-         linked = Pool_record_of_id(fx->f59);
+         linked = func_80036294(fx->f59);
 -        memcpy(copy, (u8 *)rec + 0x54, 8); /* PS1-layout */
 -        memcpy(linked + 0x54, copy, 8); /* PS1-layout */
 -        memcpy(copy, (u8 *)rec + 0x14, 8); /* PS1-layout */
@@ -11575,7 +11575,7 @@ Normal 25/1025, 1300/1304 B.
 @@ -317,10 +318,10 @@
      PS1_FN(StgFn, Subcity_damage_phase_handlers[fx->f5B])(rec);
      if (fx->f5B != 2) {
-         linked = Pool_record_of_id(fx->f59);
+         linked = func_80036294(fx->f59);
 -        memcpy(copy, (u8 *)rec + 0x54, 8); /* PS1-layout */
 -        memcpy(linked + 0x54, copy, 8); /* PS1-layout */
 -        memcpy(copy, (u8 *)rec + 0x14, 8); /* PS1-layout */
@@ -11872,7 +11872,7 @@ Compute each argument by adding its old-colour contribution to an initialized de
 +        Fog_set_far_color_and_near(blend.x, blend.y, blend.z, blend.w);
          fade->step++;
          if (fade->steps < fade->step) {
-             Pool_defer_class60_free((u8 *)fade);
+             func_800318D8((u8 *)fade);
 ```
 
 **P165 Stg_colour_fade_step / separate-channel-aggregate**
@@ -11898,7 +11898,7 @@ Compute into the four named members of a result aggregate to change the interfer
 +        Fog_set_far_color_and_near(blend.x, blend.y, blend.z, blend.w);
          fade->step++;
          if (fade->steps < fade->step) {
-             Pool_defer_class60_free((u8 *)fade);
+             func_800318D8((u8 *)fade);
 ```
 
 **P166 Stg_colour_fade_step_alt / interleaved-channel-assignments**
@@ -11932,7 +11932,7 @@ Compute each argument by adding its old-colour contribution to an initialized de
 +        Fog_set_far_color_and_near(blend.x, blend.y, blend.z, blend.w);
          fade->step++;
          if (fade->steps < fade->step) {
-             Pool_defer_class60_free((u8 *)fade);
+             func_800318D8((u8 *)fade);
 ```
 
 **P166 Stg_colour_fade_step_alt / separate-channel-aggregate**
@@ -11958,5 +11958,5 @@ Compute into the four named members of a result aggregate to change the interfer
 +        Fog_set_far_color_and_near(blend.x, blend.y, blend.z, blend.w);
          fade->step++;
          if (fade->steps < fade->step) {
-             Pool_defer_class60_free((u8 *)fade);
+             func_800318D8((u8 *)fade);
 ```

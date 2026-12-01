@@ -885,8 +885,8 @@ extern u8 D_800C1B88[]; /* a byte, and the word it starts (PS1-layout) */
 extern s8 Game_stage[]; /* read here as a halfword */
 u8 *Pool_take_class20_actor(void);
 u8 *Pool_take_class40_actor(void);
-u8 *Pool_take_class60_actor(void);
-u8 *Pool_take_class80_object(void);
+u8 *func_80031518(void);
+u8 *func_80031618(void);
 u8 *Pool_take_classC0_object(void);
 u8 *Pool_take_classE0_object(void);
 
@@ -987,14 +987,14 @@ void func_8002EA50(u8 *list, s32 place) {
             if (r->h2.b[0] == 0x11 && (D_800C1B88[0] == 0 || ((s32)(*(u32 *)D_800C1B88 << 8) >> 16) != *(s16 *)Game_stage)) {
                 break;
             }
-            s = Pool_take_class60_actor();
+            s = func_80031518();
             if (s != 0) {
                 Spawn_head(s, r);
                 Spawn_pose(s, r);
             }
             break;
         case 0x80:
-            s = Pool_take_class80_object();
+            s = func_80031618();
             if (s != 0) {
                 Spawn_head(s, r);
                 /* PS1-layout: +0x38 the vector, +0x1C..+0x20 its halfwords */
@@ -1031,15 +1031,15 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002EA50);
 #endif
 
 void Pool_defer_class40_free(u8 *rec);
-void Pool_defer_class60_free(u8 *rec);
-void Pool_defer_class80_free(u8 *rec);
+void func_800318D8(u8 *rec);
+void func_80031988(u8 *rec);
 void Pool_defer_classE0_free(u8 *rec);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_8002EE90.c (pc_functest: every pool block, the kill and the hand-over, the holders' reference clear, six windows of literal images, 41 mutations of this C caught); the title-rung RAM compare (M7) is pending. */
 void Pool_apply_hold_flags(u8 *slot, s32 flags);
 void Contact_clear_carry_links(s32 arg0); /* the address of the freed record, as its PS1 address (the callee compares it with the words stored in the records) */
-void Pool_defer_classC0_free(u8 *rec);
+void func_800319F4(u8 *rec);
 
 /* One pool of `count` records of `stride` bytes at base (PS1-layout, each pool is its own RAM array): a record is live when bit 31 - n of the
  * pool's bit word is set; KILL runs on a live record when flags has bit 7, else Pool_apply_hold_flags does (the hold/release flags). */
@@ -1073,7 +1073,7 @@ void func_8002EE90(s32 pool_mask, s32 flags) {
     if (pool_mask & 2) {
         POOL_STEP(D_8009F108, 0x10, 0x3C0, D_800987E8[0], {
             Contact_clear_carry_links(PS1_A(rec));
-            Pool_defer_class20_free(rec);
+            func_80031824(rec);
         });
     }
     if (pool_mask & 4) {
@@ -1097,7 +1097,7 @@ void func_8002EE90(s32 pool_mask, s32 flags) {
             if (((s32)(b << i) < 0) || (rec[0] & 3)) {
                 if (flags & 0x80) {
                     Contact_clear_carry_links(PS1_A(rec));
-                    Pool_defer_class60_free(rec);
+                    func_800318D8(rec);
                 } else {
                     Pool_apply_hold_flags(rec, flags);
                 }
@@ -1114,7 +1114,7 @@ void func_8002EE90(s32 pool_mask, s32 flags) {
             for (i = 0; i < 0x20; i++, rec += 0x48) {
                 if (((s32)(b << i) < 0) && rec[2] >= 0x80) {
                     if (flags & 0x80) {
-                        Pool_defer_class80_free(rec);
+                        func_80031988(rec);
                     } else {
                         Pool_apply_hold_flags(rec, flags);
                     }
@@ -1132,7 +1132,7 @@ void func_8002EE90(s32 pool_mask, s32 flags) {
             for (i = 0; i < 0x20; i++, rec += 0x48) {
                 if (((s32)(b << i) < 0) && rec[2] < 0x80) {
                     if (flags & 0x80) {
-                        Pool_defer_class80_free(rec);
+                        func_80031988(rec);
                     } else {
                         Pool_apply_hold_flags(rec, flags);
                     }
@@ -1141,7 +1141,7 @@ void func_8002EE90(s32 pool_mask, s32 flags) {
         }
     }
     if (pool_mask & 0x80) {
-        POOL_STEP(D_800A2D08, 0x10, 0x24, D_800987EC[0], { Pool_defer_classC0_free(rec); });
+        POOL_STEP(D_800A2D08, 0x10, 0x24, D_800987EC[0], { func_800319F4(rec); });
     }
     if (pool_mask & 0x100) {
         POOL_STEP(D_800BF118, 0x20, 0x50, D_800989CC[0], {
@@ -1201,7 +1201,7 @@ void Pool_apply_hold_flags(u8 *slot, s32 flags) {
 void Pool_shift_dual_positions(u8 *slot, s16 *offset);
 void Pool_shift_selected_position(u8 *slot, s16 *offset);
 void Pool_shift_short_position(u8 *slot, s16 *offset);
-void Pool_defer_classC0_free(u8 *rec);
+void func_800319F4(u8 *rec);
 
 /* Frees or shifts the live slots of the pools set in `pools` (0x2 D_8009F108, 0x4 D_800C3580, 0x8 D_800BFB20, 0x10 D_8009CF88, 0x20 / 0x40
  * the 64 records of D_800A3B40 with byte +2 >= 0x80 / below it, 0x80 D_800A2D08, 0x100 D_800BF118): a slot with mask 0x20 of byte +6 goes to
@@ -1229,7 +1229,7 @@ void Pool_free_or_shift(s32 pools, s16 *offset) {
                         Pool_shift_dual_positions(rec02, offset);
                     }
                 } else {
-                    Pool_defer_class20_free(rec02);
+                    func_80031824(rec02);
                 }
             }
         }
@@ -1274,7 +1274,7 @@ void Pool_free_or_shift(s32 pools, s16 *offset) {
                         Pool_shift_dual_positions(rec10, offset);
                     }
                 } else {
-                    Pool_defer_class60_free(rec10);
+                    func_800318D8(rec10);
                 }
             }
         }
@@ -1290,7 +1290,7 @@ void Pool_free_or_shift(s32 pools, s16 *offset) {
                             Pool_shift_selected_position(rec64, offset);
                         }
                     } else {
-                        Pool_defer_class80_free(rec64);
+                        func_80031988(rec64);
                     }
                 }
             }
@@ -1307,7 +1307,7 @@ void Pool_free_or_shift(s32 pools, s16 *offset) {
                             Pool_shift_selected_position(rec64, offset);
                         }
                     } else {
-                        Pool_defer_class80_free(rec64);
+                        func_80031988(rec64);
                     }
                 }
             }
@@ -1323,7 +1323,7 @@ void Pool_free_or_shift(s32 pools, s16 *offset) {
                         Pool_shift_short_position(rec80, offset);
                     }
                 } else {
-                    Pool_defer_classC0_free(rec80);
+                    func_800319F4(rec80);
                 }
             }
         }
@@ -1460,7 +1460,7 @@ s32 Table_lookup_entry(u8 *rec, u32 table, u8 *key) {
 
 
 void Contact_clear_carry_links(s32 arg0);
-void Pool_defer_class20_free(u8 *rec);
+void func_80031824(u8 *rec);
 void Pool_defer_child_effect_free(u8 *rec);
 
 /* Frees the live records of the actor pools whose pointer word (+0x88 in the four big pools, +0x14 in the two small ones) does not lie in the entry area
@@ -1479,7 +1479,7 @@ void Pool_free_below_entry_area(u8 *unused) { /* the asm takes no argument; st05
     for (i = 0; i < 0x10; i++, rec += 0x3C0) {
         if ((s32)(bits << i) < 0 && *(u32 *)(rec + 0x88) <= ENTRY_AREA_BELOW) { /* PS1-layout */
             Contact_clear_carry_links(PS1_A(rec));
-            Pool_defer_class20_free(rec);
+            func_80031824(rec);
         }
     }
     rec = D_800C3580;
@@ -1503,7 +1503,7 @@ void Pool_free_below_entry_area(u8 *unused) { /* the asm takes no argument; st05
     for (i = 0; i < 0x20; i++, rec += 0x10C) {
         if ((s32)(bits << i) < 0 && *(u32 *)(rec + 0x88) <= ENTRY_AREA_BELOW) { /* PS1-layout */
             Contact_clear_carry_links(PS1_A(rec));
-            Pool_defer_class60_free(rec);
+            func_800318D8(rec);
         }
     }
     bank_rec = D_800A3B40;
@@ -1511,7 +1511,7 @@ void Pool_free_below_entry_area(u8 *unused) { /* the asm takes no argument; st05
         bits = D_80098838[i];
         for (j = 0; j < 0x20; j++, bank_rec += 0x48) {
             if ((s32)(bits << j) < 0 && *(u32 *)(bank_rec + 0x14) <= ENTRY_AREA_BELOW) { /* PS1-layout */
-                Pool_defer_class80_free(bank_rec);
+                func_80031988(bank_rec);
             }
         }
     }
@@ -1526,7 +1526,7 @@ void Pool_free_below_entry_area(u8 *unused) { /* the asm takes no argument; st05
 }
 
 /* The pool class of an object id (a record's byte +1): id & 0x10 below 0x20, else id & 0xE0 with 0xA0
- * folded into 0x80. Pool_record_of_id switches on exactly these classes (0, 0x10, 0x20, 0x40, 0x60, 0x80,
+ * folded into 0x80. func_80036294 switches on exactly these classes (0, 0x10, 0x20, 0x40, 0x60, 0x80,
  * 0xC0, 0xE0) to pick the pool and its stride; the contact, shadow and stage callers test them too. */
 s32 Pool_class_of_id(u32 id) {
     s32 pool_class;

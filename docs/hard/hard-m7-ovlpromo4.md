@@ -85,7 +85,7 @@ make check was green, make pc-check exit 0, functest `st0d_Stg_camera_scene_step
 
 **st0e `Stg_watch_update` (1,216 B): 82 -> 70 lines (1,216 B, score 2285), not applied.** The second loop's edge test as
 `(((1u << 31) >> (code[0] & 0x1F)) & ((cur ^ prev) & prev)) != 0` (82 -> 71), then `dz` declared before `dx` in the box test
-(71 -> 70, size right). Left: in each of the four class cases of the first loop the target keeps `Pool_record_of_id`'s result in
+(71 -> 70, size right). Left: in each of the four class cases of the first loop the target keeps `func_80036294`'s result in
 v0 until after the edge test and then moves it to a0; ours copies it to a1 right after the call (5 lines per case); and the
 `0x80000000` mask constant and the entry address swap s3 and s4. No change from: `object` declared at the top, per entry or
 as `u8 *`; the case bodies as `if (edge == 0) { ... break; } goto notify;` or without `!= 0`; the mask-first test in the first
