@@ -7551,13 +7551,13 @@ void Stg_tile_cube_wait_event_set(StgRec *obj) {
     }
 }
 
-extern u8 D_80137634[13];
+extern u8 St05_tile_vertex_0_v_offsets[13];
 extern u8 D_80137635[13];
 extern u8 D_80137636[13];
 extern u8 D_80137637[13];
 
 /* Counts the byte at +0xB down to 0 (then the byte at +8 is advanced): the matrix at +0x18 is scaled on one axis by the count and turned about Y by the byte at +0xC, and the four
- * 12-byte table entries behind +0x44 have the colour bytes of the table at D_80137634 added.
+ * 12-byte table entries behind +0x44 have the colour bytes of the table at St05_tile_vertex_0_v_offsets added.
  * Slot 2 of the tile cube's handler table St05_tile_cube_handlers: flattens the cube over 24 frames (Y scale f0B/24) while shifting its colours. */
 void Stg_tile_cube_flatten(StgRec *obj) {
     s32 i;
@@ -7578,7 +7578,7 @@ void Stg_tile_cube_flatten(StgRec *obj) {
         for (i = 0, k = 0; i < 4; i++, k += 4) {
             u8 *e = PS1_P(u8, *(u32 *)((u8 *)obj + 0x44)) + i * 0xC; /* PS1-layout: +0x44 holds the address of the model's table entry */
 
-            e[1] += D_80137634[k]; /* PS1-layout */
+            e[1] += St05_tile_vertex_0_v_offsets[k]; /* PS1-layout */
             e[3] += D_80137635[k]; /* PS1-layout */
             e[5] += D_80137636[k]; /* PS1-layout */
             e[7] += D_80137637[k]; /* PS1-layout */
@@ -7601,7 +7601,7 @@ void Stg_tile_cube_wait_event_clear(StgRec *obj) {
 }
 
 /* Counts the byte at +0xB up to 0x18 (then the byte at +8 is set to 1): the matrix at +0x18 is scaled on one axis by the count and turned about Y by the byte at +0xC, and the four
- * 12-byte table entries behind +0x44 have the colour bytes of the table at D_80137634 taken off.
+ * 12-byte table entries behind +0x44 have the colour bytes of the table at St05_tile_vertex_0_v_offsets taken off.
  * Slot 4 of the tile cube's handler table St05_tile_cube_handlers: raises the cube back over 24 frames (the reverse of Stg_tile_cube_flatten), then slot 1 again. */
 void Stg_tile_cube_restore(StgRec *obj) {
     s32 i;
@@ -7621,7 +7621,7 @@ void Stg_tile_cube_restore(StgRec *obj) {
         for (i = 0, k = 0; i < 4; i++, k += 4) {
             u8 *e = PS1_P(u8, *(u32 *)((u8 *)obj + 0x44)) + i * 0xC; /* PS1-layout: +0x44 holds the address of the model's table entry */
 
-            e[1] -= D_80137634[k]; /* PS1-layout */
+            e[1] -= St05_tile_vertex_0_v_offsets[k]; /* PS1-layout */
             e[3] -= D_80137635[k]; /* PS1-layout */
             e[5] -= D_80137636[k]; /* PS1-layout */
             e[7] -= D_80137637[k]; /* PS1-layout */

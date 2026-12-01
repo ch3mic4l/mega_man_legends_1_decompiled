@@ -741,3 +741,4 @@ St05_near_walk_speeds = 0x8013106C;
 St05_idle_wait_delays = 0x80131128;
 St05_anim_scripts = 0x80137C88;
 St05_talk_camera_target = 0x80137E80;
+St05_tile_vertex_0_v_offsets = 0x80137634;

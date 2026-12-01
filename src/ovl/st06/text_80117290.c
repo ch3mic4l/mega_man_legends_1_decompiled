@@ -950,7 +950,7 @@ void Stg_tile_cube_wait_event_set(StgRec *r) {
     }
 }
 
-/* While f0B is nonzero: f0B -= 1, f1C = 0, f24 = 0, the word over pos.z and pos.w = 0x1000, f20 = 0x1000, f28 = 0x1000, the halfword at +0x20 = (f0B << 12) / 24, RotMatrixY(f0C << 10, the matrix at +0x18); then for four 12-byte entries of the table the word at +0x44 points to, bytes +1, +3, +5 and +7 each gain D_80125904..D_80125907[4 * i]. When f0B is 0: f08 += 1. Counterpart of Stg_tile_cube_restore, which subtracts the same amounts.
+/* While f0B is nonzero: f0B -= 1, f1C = 0, f24 = 0, the word over pos.z and pos.w = 0x1000, f20 = 0x1000, f28 = 0x1000, the halfword at +0x20 = (f0B << 12) / 24, RotMatrixY(f0C << 10, the matrix at +0x18); then for four 12-byte entries of the table the word at +0x44 points to, bytes +1, +3, +5 and +7 each gain St06_tile_vertex_0_v_offsets..D_80125907[4 * i]. When f0B is 0: f08 += 1. Counterpart of Stg_tile_cube_restore, which subtracts the same amounts.
  * Slot 2 of the tile cube's handler table St06_tile_cube_handlers: flattens the cube over 24 frames (Y scale f0B/24) while shifting its colours. */
 void Stg_tile_cube_flatten(StgRec *r) {
     s32 i;
@@ -974,7 +974,7 @@ void Stg_tile_cube_flatten(StgRec *r) {
         o = 0;
         do {
             e = PS1_P(u8, *(u32 *)((u8 *)r + 0x44)) + o; /* PS1-layout */
-            e[1] = e[1] + D_80125904[k]; /* PS1-layout */
+            e[1] = e[1] + St06_tile_vertex_0_v_offsets[k]; /* PS1-layout */
             i++;
             e[3] = e[3] + D_80125905[k]; /* PS1-layout */
             o += 0xC;
@@ -999,7 +999,7 @@ void Stg_tile_cube_wait_event_clear(StgRec *r) {
     }
 }
 
-/* While f0B is below 0x18: f0B += 1, f1C = 0, f24 = 0, the word over pos.z and pos.w = 0x1000, f20 = 0x1000, f28 = 0x1000, the halfword at +0x20 = (f0B << 12) / 24, RotMatrixY(f0C << 10, the matrix at +0x18); then for four 12-byte entries of the table the word at +0x44 points to, bytes +1, +3, +5 and +7 each lose D_80125904..D_80125907[4 * i]. Otherwise f08 = 1. Counterpart of Stg_tile_cube_flatten, which adds the same amounts.
+/* While f0B is below 0x18: f0B += 1, f1C = 0, f24 = 0, the word over pos.z and pos.w = 0x1000, f20 = 0x1000, f28 = 0x1000, the halfword at +0x20 = (f0B << 12) / 24, RotMatrixY(f0C << 10, the matrix at +0x18); then for four 12-byte entries of the table the word at +0x44 points to, bytes +1, +3, +5 and +7 each lose St06_tile_vertex_0_v_offsets..D_80125907[4 * i]. Otherwise f08 = 1. Counterpart of Stg_tile_cube_flatten, which adds the same amounts.
  * Slot 4 of the tile cube's handler table St06_tile_cube_handlers: raises the cube back over 24 frames (the reverse of Stg_tile_cube_flatten), then slot 1 again. */
 void Stg_tile_cube_restore(StgRec *r) {
     s32 i;
@@ -1023,7 +1023,7 @@ void Stg_tile_cube_restore(StgRec *r) {
         o = 0;
         do {
             e = PS1_P(u8, *(u32 *)((u8 *)r + 0x44)) + o; /* PS1-layout */
-            e[1] = e[1] - D_80125904[k]; /* PS1-layout */
+            e[1] = e[1] - St06_tile_vertex_0_v_offsets[k]; /* PS1-layout */
             i++;
             e[3] = e[3] - D_80125905[k]; /* PS1-layout */
             o += 0xC;

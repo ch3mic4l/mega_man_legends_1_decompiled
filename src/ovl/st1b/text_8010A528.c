@@ -539,7 +539,7 @@ void Stg_tile_cube_flatten(StgRec *obj) {
         do {
             /* PS1-layout: q is a 0xC-byte vertex record; its colour bytes sit at 1, 3, 5 and 7 */
             q = PS1_P(u8, ((St1bFade *)obj)->f44) + off;
-            q[1] = q[1] + Flutter_tile_vertex_0_v_offsets[k];
+            q[1] = q[1] + St1b_tile_vertex_0_v_offsets[k];
             i++;
             q[3] = q[3] + Flutter_tile_vertex_1_v_offsets[k];
             off += 0xC;
@@ -592,7 +592,7 @@ void Stg_tile_cube_restore(StgRec *obj) {
         do {
             /* PS1-layout: q is a 0xC-byte vertex record; its colour bytes sit at 1, 3, 5 and 7 */
             q = PS1_P(u8, ((St1bFade *)obj)->f44) + off;
-            q[1] = q[1] - Flutter_tile_vertex_0_v_offsets[k];
+            q[1] = q[1] - St1b_tile_vertex_0_v_offsets[k];
             i++;
             q[3] = q[3] - Flutter_tile_vertex_1_v_offsets[k];
             off += 0xC;

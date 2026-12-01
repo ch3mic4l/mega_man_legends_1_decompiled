@@ -486,3 +486,4 @@ St19_group_actor_phases = 0x80119D68;
 St19_group_0B_phases = 0x8011A3A8;
 St19_near_walk_speeds = 0x80117718;
 St19_idle_wait_delays = 0x801177D4;
+St19_tile_vertex_0_v_offsets = 0x80118248;

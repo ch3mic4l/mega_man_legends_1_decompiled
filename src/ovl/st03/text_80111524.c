@@ -1147,10 +1147,10 @@ void Stg_tile_cube_wait_event_set(StgRec *rec) {
     }
 }
 
-extern u8 D_8011747C[16];
+extern u8 St03_tile_vertex_0_v_offsets[16];
 
 /* While f0B is non-zero: f0B--, the matrix at +0x18 is set to the identity words, the halfword at +0x20 = (f0B << 12) / 24, then RotMatrixY(f0C << 10) on it; for four
- * 12-byte entries of the table the word at +0x44 points to, bytes 1, 3, 5, 7 each get the next byte of D_8011747C (4 per entry) added. When f0B is 0: f08++.
+ * 12-byte entries of the table the word at +0x44 points to, bytes 1, 3, 5, 7 each get the next byte of St03_tile_vertex_0_v_offsets (4 per entry) added. When f0B is 0: f08++.
  * Slot 2 of the tile cube's handler table St03_tile_cube_handlers: flattens the cube over 24 frames (Y scale f0B/24) while shifting its colours. */
 void Stg_tile_cube_flatten(StgRec *rec) {
     s32 i;
@@ -1172,10 +1172,10 @@ void Stg_tile_cube_flatten(StgRec *rec) {
             s32 k;
             p = PS1_P(u8, *(u32 *)((u8 *)rec + 0x44)) + i * 12; /* PS1-layout */
             k = i * 4; /* assigned after p: this order gives the original's register init order (a1 before a2) */
-            p[1] = p[1] + D_8011747C[k]; /* PS1-layout */
-            p[3] = p[3] + D_8011747C[k + 1]; /* PS1-layout */
-            p[5] = p[5] + D_8011747C[k + 2]; /* PS1-layout */
-            p[7] = p[7] + D_8011747C[k + 3]; /* PS1-layout */
+            p[1] = p[1] + St03_tile_vertex_0_v_offsets[k]; /* PS1-layout */
+            p[3] = p[3] + St03_tile_vertex_0_v_offsets[k + 1]; /* PS1-layout */
+            p[5] = p[5] + St03_tile_vertex_0_v_offsets[k + 2]; /* PS1-layout */
+            p[7] = p[7] + St03_tile_vertex_0_v_offsets[k + 3]; /* PS1-layout */
         }
         return;
     }
@@ -1195,7 +1195,7 @@ void Stg_tile_cube_wait_event_clear(StgRec *rec) {
 }
 
 /* While f0B is below 0x18: f0B++, the matrix at +0x18 is set to the identity words, the halfword at +0x20 = (f0B << 12) / 24, RotMatrixY(f0C << 10) on it; for four
- * 12-byte entries of the table the word at +0x44 points to, bytes 1, 3, 5, 7 each get the next byte of D_8011747C (4 per entry) subtracted (the reverse of
+ * 12-byte entries of the table the word at +0x44 points to, bytes 1, 3, 5, 7 each get the next byte of St03_tile_vertex_0_v_offsets (4 per entry) subtracted (the reverse of
  * Stg_tile_cube_flatten). Otherwise f08 = 1.
  * Slot 4 of the tile cube's handler table St03_tile_cube_handlers: raises the cube back over 24 frames (the reverse of Stg_tile_cube_flatten), then slot 1 again. */
 void Stg_tile_cube_restore(StgRec *rec) {
@@ -1220,12 +1220,12 @@ void Stg_tile_cube_restore(StgRec *rec) {
         k = 0;
         do {
             entry = PS1_P(u8, *(u32 *)((u8 *)rec + 0x44)) + k; /* PS1-layout */
-            entry[1] -= D_8011747C[j]; /* PS1-layout */
+            entry[1] -= St03_tile_vertex_0_v_offsets[j]; /* PS1-layout */
             i++;
-            entry[3] -= D_8011747C[j + 1]; /* PS1-layout */
+            entry[3] -= St03_tile_vertex_0_v_offsets[j + 1]; /* PS1-layout */
             k += 0xC;
-            entry[5] -= D_8011747C[j + 2]; /* PS1-layout */
-            entry[7] -= D_8011747C[j + 3]; /* PS1-layout */
+            entry[5] -= St03_tile_vertex_0_v_offsets[j + 2]; /* PS1-layout */
+            entry[7] -= St03_tile_vertex_0_v_offsets[j + 3]; /* PS1-layout */
             j += 4;
         } while (i < 4);
     } else {

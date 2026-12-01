@@ -295,7 +295,7 @@ extern u32 St06_scene_flight_actor_handlers[];
 extern StgPos D_801258B8;
 extern u32 St06_model_byte_cycle_handlers[];
 extern u32 St06_tile_cube_handlers[];
-extern u8 D_80125904[];
+extern u8 St06_tile_vertex_0_v_offsets[];
 extern u8 D_80125905[];
 extern u8 D_80125906[];
 extern u8 D_80125907[];

@@ -412,7 +412,7 @@ void Stg_tile_cube_wait_event_set(StgRec *obj) {
     }
 }
 
-extern u8 D_8010E168[13];
+extern u8 St11_tile_vertex_0_v_offsets[13];
 extern u8 D_8010E169[13];
 extern u8 D_8010E16A[13];
 extern u8 D_8010E16B[13];
@@ -441,7 +441,7 @@ void Stg_tile_cube_flatten(StgRec *obj) {
         do {
             u8 *p = PS1_P(u8, *(u32 *)((u8 *)obj + 0x44) /* PS1-layout */ + ent);
 
-            p[1] = p[1] + D_8010E168[tab]; /* PS1-layout */
+            p[1] = p[1] + St11_tile_vertex_0_v_offsets[tab]; /* PS1-layout */
             i++;
             p[3] = p[3] + D_8010E169[tab]; /* PS1-layout */
             ent += 0xC;
@@ -493,7 +493,7 @@ void Stg_tile_cube_restore(StgRec *obj) {
         do {
             u8 *p = PS1_P(u8, *(u32 *)((u8 *)obj + 0x44) /* PS1-layout */ + ent);
 
-            p[1] = p[1] - D_8010E168[tab]; /* PS1-layout */
+            p[1] = p[1] - St11_tile_vertex_0_v_offsets[tab]; /* PS1-layout */
             i++;
             p[3] = p[3] - D_8010E169[tab]; /* PS1-layout */
             ent += 0xC;

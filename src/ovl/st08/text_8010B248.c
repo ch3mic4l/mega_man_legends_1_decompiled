@@ -1125,14 +1125,14 @@ typedef struct {
 } St05Fade;
 PS1_LAYOUT(St05Fade, 0x48);
 /* One 16-byte table of four rows (stride 4); the original object names each column as its own symbol (the matching form: one base plus an offset compiles to other code). */
-extern u8 D_80114118[16];
+extern u8 St08_tile_vertex_0_v_offsets[16];
 extern u8 D_80114119[15];
 extern u8 D_8011411A[14];
 extern u8 D_8011411B[13];
 #define FADE ((St05Fade *)rec)
 /* While f0B is nonzero it decrements f0B and rebuilds the matrix at +0x18 (m1, m3 = 0; m0, m2,
  * m4 = 0x1000; low halfword of m2 = (f0B << 12) / 24), calls RotMatrixY(f0C << 10, matrix), then
- * adds the column bytes D_80114118, D_80114119, D_8011411A and D_8011411B (stride 4) to bytes 1,
+ * adds the column bytes St08_tile_vertex_0_v_offsets, D_80114119, D_8011411A and D_8011411B (stride 4) to bytes 1,
  * 3, 5, 7 of each of the four 12-byte entries that f44 points to, and returns. When f0B is 0 it
  * does f08++.
  * Slot 2 of the tile cube's handler table St08_tile_cube_handlers: flattens the cube over 24 frames (Y scale f0B/24) while shifting its colours. */
@@ -1161,7 +1161,7 @@ void Stg_tile_cube_flatten(StgRec *rec) {
         do {
             /* PS1-layout: e[1], e[3], e[5], e[7] are the four colour bytes of the 12-byte entry */
             e = PS1_P(u8, FADE->f44) + j;
-            e[1] = e[1] + D_80114118[k];
+            e[1] = e[1] + St08_tile_vertex_0_v_offsets[k];
             i++;
             e[3] = e[3] + D_80114119[k];
             j += 12;
@@ -1186,7 +1186,7 @@ void Stg_tile_cube_wait_event_clear(StgRec *r) {
     }
 }
 
-/* While f0B is below 0x18: f0B++, the five matrix words at +0x18 are set to 0x1000, 0, 0x1000, 0, 0x1000, the halfword at +0x20 to (f0B << 12) / 24, and RotMatrixY(f0C << 10) rotates it. Then for the four 12-byte entries of the table at f44 the bytes +1, +3, +5 and +7 each drop by the matching byte of D_80114118/9/A/B (stride 4). When f0B has reached 0x18, f08 = 1.
+/* While f0B is below 0x18: f0B++, the five matrix words at +0x18 are set to 0x1000, 0, 0x1000, 0, 0x1000, the halfword at +0x20 to (f0B << 12) / 24, and RotMatrixY(f0C << 10) rotates it. Then for the four 12-byte entries of the table at f44 the bytes +1, +3, +5 and +7 each drop by the matching byte of St08_tile_vertex_0_v_offsets/9/A/B (stride 4). When f0B has reached 0x18, f08 = 1.
  * Slot 4 of the tile cube's handler table St08_tile_cube_handlers: raises the cube back over 24 frames (the reverse of Stg_tile_cube_flatten), then slot 1 again. */
 void Stg_tile_cube_restore(StgRec *rec) {
     /* unused frame slot shared with the sibling functions Stg_tile_cube_flatten (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
@@ -1213,7 +1213,7 @@ void Stg_tile_cube_restore(StgRec *rec) {
         do {
             /* PS1-layout: e[1], e[3], e[5], e[7] are the four colour bytes of the 12-byte entry */
             e = PS1_P(u8, FADE->f44) + j;
-            e[1] = e[1] - D_80114118[k];
+            e[1] = e[1] - St08_tile_vertex_0_v_offsets[k];
             i++;
             e[3] = e[3] - D_80114119[k];
             j += 12;

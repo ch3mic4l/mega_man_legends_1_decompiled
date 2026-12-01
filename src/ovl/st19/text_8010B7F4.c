@@ -761,12 +761,12 @@ void Stg_tile_cube_wait_event_set(StgRec *r) {
     }
 }
 
-extern u8 D_80118248[13];
+extern u8 St19_tile_vertex_0_v_offsets[13];
 extern u8 D_80118249[13];
 extern u8 D_8011824A[13];
 extern u8 D_8011824B[13];
 /* A countdown on f0B that turns the record's +0x18 matrix (RotMatrixY) and offsets 4 entries by the
- * D_80118248 table; at 0 it advances the state.
+ * St19_tile_vertex_0_v_offsets table; at 0 it advances the state.
  * The same function as st04's Stg_tile_cube_flatten (identical asm: tools/families.py).
  * Slot 2 of the tile cube's handler table St19_tile_cube_handlers: flattens the cube over 24 frames (Y scale f0B/24) while shifting its colours. */
 void Stg_tile_cube_flatten(StgRec *r) {
@@ -792,7 +792,7 @@ void Stg_tile_cube_flatten(StgRec *r) {
         do {
             u8 *p = PS1_P(u8, *(u32 *)((u8 *)r + 0x44) /* PS1-layout */ + ent);
 
-            p[1] = p[1] + D_80118248[tab]; /* PS1-layout */
+            p[1] = p[1] + St19_tile_vertex_0_v_offsets[tab]; /* PS1-layout */
             i++;
             p[3] = p[3] + D_80118249[tab]; /* PS1-layout */
             ent += 0xC;
@@ -845,7 +845,7 @@ void Stg_tile_cube_restore(StgRec *r) {
         do {
             u8 *p = PS1_P(u8, *(u32 *)((u8 *)r + 0x44) /* PS1-layout */ + ent);
 
-            p[1] = p[1] - D_80118248[tab]; /* PS1-layout */
+            p[1] = p[1] - St19_tile_vertex_0_v_offsets[tab]; /* PS1-layout */
             i++;
             p[3] = p[3] - D_80118249[tab]; /* PS1-layout */
             ent += 0xC;

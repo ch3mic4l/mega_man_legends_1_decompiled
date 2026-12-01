@@ -292,3 +292,4 @@ St10_near_walk_speeds = 0x801143A8;
 St10_idle_wait_delays = 0x80114464;
 St10_sprite_fx_handlers = 0x80114A80;
 St10_talk_camera_target = 0x80114A94;
+St10_tile_vertex_0_v_offsets = 0x80114904;
