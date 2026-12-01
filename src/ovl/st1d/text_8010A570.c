@@ -728,7 +728,7 @@ void Stg_init_actor_record(StgRec *actor) {
 /* Slot 1 (the per-frame update) of the gunner's mode table (st1d Subcity_gunner_handlers; slot 0 Stg_init_actor_record). Takes the hit damage
  * at +0x350 from f6E: at 0 or below it goes to Stg_gunner_defeat_bursts (f09 5); else a build-up past 0x10 x descriptor byte 9
  * sends it to Stg_gunner_recover_to_attack (f09 4, sound 0xA2), a lighter hit to Stg_gunner_face_player (f09 3, sound 0xA0). Then
- * runs its f09 state (Subcity_gunner_mode_handlers), steps its animation and ground height, and calls func_8002C8CC (f00 mask 0x02) and the near-
+ * runs its f09 state (St1d_gunner_mode_handlers), steps its animation and ground height, and calls func_8002C8CC (f00 mask 0x02) and the near-
  * object append func_800341BC (+0x3B4 mask 0x08). */
 void Stg_gunner_update(StgRec *rec) {
     StgActTail *s;
@@ -799,7 +799,7 @@ void Stg_gunner_update(StgRec *rec) {
             rec->f09 = 1;
         }
     }
-    PS1_FN(StgFn, Subcity_gunner_mode_handlers[rec->f09])(rec);
+    PS1_FN(StgFn, St1d_gunner_mode_handlers[rec->f09])(rec);
     func_80032488(rec);
     if (rec->fA6 & 0x40) {
         func_8001A050(0x1BD, &rec->pos);

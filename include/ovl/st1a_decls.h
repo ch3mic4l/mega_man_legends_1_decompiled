@@ -389,7 +389,7 @@ extern u8 D_80131EFC[]; /* 3-byte entries; D_80131EFD and D_80131EFE are the sam
 extern u8 D_80131EFD[];
 extern u8 D_80131EFE[];
 extern u32 St1a_gunner_states[];
-extern u32 St1a_gunner_phases[];
+extern u32 St1a_gunner_mode_handlers[];
 extern u8 St1a_gunner_burst_point_indices[16]; /* 8 pairs (u8, u8): D_80131F45 is the second byte of each pair */
 extern u8 D_80131F45[15];
 extern u16 St1a_burst_heading_offsets[];

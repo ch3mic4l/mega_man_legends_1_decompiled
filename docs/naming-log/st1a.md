@@ -1343,3 +1343,4 @@ One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Ro
 - `St1a_wandering_spark_states` -> `St1a_wandering_spark_handlers` (role `wandering_spark_handlers`; identifier-only).
 - `D_80131F44` -> `St1a_gunner_burst_point_indices` (role `gunner_burst_point_indices`; identifier-only).
 - `D_80131F54` -> `St1a_burst_heading_offsets` (role `burst_heading_offsets`; identifier-only).
+- `St1a_gunner_phases` -> `St1a_gunner_mode_handlers` (role `gunner_mode_handlers`; identifier-only).
