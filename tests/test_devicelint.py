@@ -2472,3 +2472,94 @@ def test_lintcarry1_all_alias(monkeypatch):
 def test_d17_camera_probe_is_registered_split_macro():
     assert "PS1_SET_CAMERA_PROBE" in devicelint.fakematch.split_macros(devicelint.DEFAULT_INCLUDE)
     assert rules(marked("ps1-split, edited body", "    PS1_SET_CAMERA_PROBE(probe, py, pz, a->f04, 2, 3);")) == []
+
+# retrotool15: reduced, project-authored forms from the cited reviews. No game data.
+RETRO_CARRY = '''
+    u32 z_word;
+    z_word = corner.vz_word;
+    p->wC = 0x3EC0E0E0;
+    p->w1C = 0xFFE0;
+    p->w24 = 0xFFFF;
+    p->w14 = 0x25E0FF;
+    p->w18 = 0x20;
+    p->w20 = 0;
+    p->w10 = z_word;
+'''
+RETRO_CARRY_HEAD = '''typedef struct { u32 vz_word; } Corner;
+void f(Corner corner, Packet *p)'''
+RETRO_NARROW = '''
+    u32 old;
+    u16 first;
+    old = r->f328 & 0xfff;
+    first = old;
+    pl->fC4 = pl->pos;
+    r->f328 = second;
+    if (old < 0x800) { Stg_retarget_angle_away(r, old, second); }
+    if (first >= 0x800 && first < 0xfff) { Stg_retarget_angle_toward(r, first, second); }
+'''
+
+
+def test_retro_carry_dot_member_and_correct_marker():
+    text = fn(RETRO_CARRY, RETRO_CARRY_HEAD)
+    assert 'D15' in rules(text)
+    assert 'D15' in rules('/* FAKEMATCH(ps1-split, frame-pad): other devices 2026-11-19 */\n' + text)
+    assert 'D15' not in rules(text.replace('void f', '/* FAKEMATCH(carry-temp): early load, refused 2026-11-02 */\nvoid f'))
+    assert 'D15' not in rules(text.replace('    z_word = corner.vz_word;\n', '').replace('p->w10 = z_word;', 'p->w10 = corner.vz_word;'))
+    # A real snapshot: changing the source object explains the early copy.
+    assert 'D15' not in rules(text.replace('p->w20 = 0;', 'corner.vz_word = 0;'))
+
+
+@pytest.mark.parametrize('narrow', ['u16', 's16', 'u8', 's8', 'uint16', 'sint8'])
+def test_retro_narrow_copy_names_its_own_device(narrow):
+    text = fn(RETRO_NARROW.replace('u16 first', narrow + ' first'), 'void f(StgRec *r, PlWork *pl, u32 second)')
+    assert 'D20' in rules(text)
+    assert 'D20' in rules('/* FAKEMATCH(D7): other device 2026-11-02 */\n' + text)
+    assert 'D20' not in rules('/* FAKEMATCH(narrow-latch): masked 0..0xFFF copy, P-Q1 2026-11-29 */\n' + text)
+    assert 'D20' not in rules(text.replace(narrow + ' first', 'u32 first'))
+    assert 'D20' not in rules(text.replace('if (old < 0x800) { Stg_retarget_angle_away(r, old, second); }', ''))
+    assert 'D20' not in rules(text.replace('r->f328 = second;', 'old = second;'))
+
+
+@pytest.mark.parametrize('expr', [
+    '*PS1_P(u32, PS1_A(table) + index * sizeof(u32)) = PS1_A(slot);',
+    'row = PS1_P(Row, PS1_A(table) + (u32)rec->f0C * sizeof(Row));',
+])
+def test_retro_array_roundtrip_and_plain_index(expr):
+    pre = 'typedef struct { u32 x; } Row;\nextern u32 table[7];\n'
+    text = pre + fn(expr, 'void f(StgRec *rec, u32 index, Row *slot)')
+    assert 'D21' in rules(text)
+    assert 'D21' in rules(text.replace('void f', '/* FAKEMATCH(F1): other device 2026-11-18 */\nvoid f'))
+    assert 'D21' not in rules(pre + fn('table[index] = PS1_A(slot);'))
+    assert 'D21' not in rules(text.replace('extern u32 table[7];', 'extern u32 table;'))
+    assert 'D21' not in rules(text.replace('PS1_A(table)', 'rec->address'))
+
+
+@pytest.mark.parametrize('expr', [
+    '*(u32 *)((u8 *)table + (i + 1) * sizeof(u32) + row)',
+    '*(u32 *)((u8 *)table + off)',
+    '*(u32 *)(off + (u8 *)table)',
+    '*((u32 *)((u8 *)table + off))',
+    '*(u32 *)&((u8 *)table)[off]',
+])
+def test_retro_m39_same_width_byte_offset_read(expr):
+    text = 'extern u32 table[8];\n' + fn('u32 value = ' + expr + '; consume(value);', 'void f(u32 i, u32 row, u32 off)')
+    assert 'D22' in rules(text)
+    assert 'D22' in rules(text.replace('void f', '/* FAKEMATCH(D7): other device 2026-11-02 */\nvoid f'))
+    assert 'D22' not in rules(text.replace(expr, 'table[i + 1]'))
+    assert 'D22' not in rules(text.replace('extern u32 table[8]', 'extern u8 table[32]'))
+    assert 'D22' not in rules(text.replace('u32 value = ' + expr + '; consume(value);', expr + ' = i;'))
+
+
+@pytest.mark.parametrize('body,header,rid', [
+    (RETRO_CARRY, RETRO_CARRY_HEAD, 'D15'),
+    (RETRO_NARROW, 'void f(StgRec *r, PlWork *pl, u32 second)', 'D20'),
+    ('*PS1_P(u32, PS1_A(table) + index * sizeof(u32)) = 0;', 'extern u32 table[7];\nvoid f(u32 index)', 'D21'),
+    ('consume(*(u32 *)((u8 *)table + off));', 'extern u32 table[8];\nvoid f(u32 off)', 'D22'),
+])
+def test_retro_promotions_changes_and_inherited_controls(body, header, rid):
+    text = fn(body, header)
+    functional = '#ifdef NON_MATCHING\n' + text + '#else\nINCLUDE_ASM("x", f);\n#endif\n'
+    assert rid in rules(text, functional)
+    assert rid not in rules(text, text)
+    assert rid not in rules(functional)
+    assert rid in rules(text.rsplit('}', 1)[0] + 'consume(1); }\n', text)

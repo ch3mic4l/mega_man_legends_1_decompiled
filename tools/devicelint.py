@@ -165,6 +165,15 @@ RULES = [
     ("D19", "scalar-extern-walk",
      "a promoted body indexes a scalar extern by PS1_A(&x) + i * sizeof(x) inside a dereferenced PS1_P",
      "P5 scalar-extern, fnlstage3 review", None),
+    ("D20", "narrow-copy",
+     "an 8/16-bit local copied from a still-live 32-bit local (not a load or a loop counter)",
+     "P3/P-Q1 register-only narrow copy: FAKEMATCH(narrow-latch), 2026-11-29", None),
+    ("D21", "array-address-roundtrip",
+     "PS1_P(T, PS1_A(array) + index * sizeof(...)) on a declared array",
+     "P13 integer round trip on a typed array, fnlstage10 review; not C1", None),
+    ("D22", "byte-offset-read",
+     "a dereferenced pointer cast over byte-offset arithmetic on a typed object, including same-width reads",
+     "M39 byte-offset cast read, fablepass3 review; use typed indexing or a registered split accessor", None),
 ]
 RULE = {r[0]: r for r in RULES}
 
@@ -1805,7 +1814,7 @@ def rule_d15(fn, out):
         expr = without_casts(rhs).strip()
         if has_call(rhs) or expr.startswith("&") or re.search(r"\bsizeof\b|\+\+|--|(?<![=!<>])=(?!=)|,|\b[A-Za-z_]\w*\s*\(|\)\s*\(|\]\s*\(", expr):
             continue
-        if not (re.search(r"->|\[|(?:^|[([!~?:,+/%&|^<>=-])\s*\*", expr) or (deps - names) & globals_.keys()):
+        if not (re.search(r"->|\.\s*[A-Za-z_]|\[|(?:^|[([!~?:,+/%&|^<>=-])\s*\*", expr) or (deps - names) & globals_.keys()):
             continue
         use = plain_memory_store(fn.stmts[i1][2], names, globals_)
         if not use or use[1] != lc.name:
@@ -3418,7 +3427,90 @@ def rule_d18(fn, out):
         out.append((fn.src.line(call.start()), fn.name, "D18", f"`{call[1]}` is an unruled form in MATCHING game C"))
 
 
-FUNC_RULES = [rule_d1, rule_d2, rule_d3, rule_locals, rule_d7, rule_d8, rule_d9, rule_d10, rule_d11, rule_f1, rule_d12, rule_d13, rule_d14, rule_d15, rule_d16, rule_d18]
+def rule_d20(fn, out):
+    tables = file_tables(fn.src)
+    locals_ = {lc.name: lc for lc in fn.locals}
+    for lc in fn.locals:
+        shape = expand((lc.type, int(lc.is_ptr), int(lc.is_arr)), tables[1])
+        if not shape or shape[1:] != (0, 0) or shape[0] not in NARROW or lc.addr or lc.modifies or loop_counter(fn, lc):
+            continue
+        for i in lc.writes:
+            assignment = plain_local_set(fn.stmts[i][2], {lc.name})
+            if not assignment:
+                continue
+            source = _unwrap(without_casts(assignment[1]).strip())
+            src = locals_.get(source)
+            if src is None or src.addr:
+                continue
+            wide = expand((src.type, int(src.is_ptr), int(src.is_arr)), tables[1])
+            if not wide or wide[1:] != (0, 0) or PRIM_SIZE.get(wide[0]) != 4:
+                continue
+            # Both values remain live. A later assignment of the source is a new value,
+            # and a later assignment of the destination ends this copy's lifetime.
+            stop_src = min([j for j in src.writes + src.modifies if j > i] or [len(fn.stmts)])
+            stop_dst = min([j for j in lc.writes if j > i] or [len(fn.stmts)])
+            if any(i < j < stop_src for j in src.reads) and any(i < j < stop_dst for j in lc.reads):
+                out.append((fn.line_of(i), fn.name, "D20", f"narrow local `{lc.name}` copies still-live 32-bit local `{source}`"))
+
+
+def rule_d21(fn, out):
+    body = fn.src.lit
+    tables, scope = file_tables(fn.src), fn_scope(fn)
+    for m in re.finditer(r"\bPS1_P\s*\(", body[fn.lo:fn.hi]):
+        pos = fn.lo + m.end() - 1
+        args = _macro_args(body, pos)
+        if len(args) != 2:
+            continue
+        address = re.fullmatch(r"PS1_A\((\w+)\)\+(.+)", args[1])
+        if not address or not re.search(r"\*sizeof\(", address[2]):
+            continue
+        shape = chain_shape(address[1], scope, tables)
+        if shape and shape[2]:
+            out.append((fn.src.line(fn.lo + m.start()), fn.name, "D21",
+                        f"PS1_P/PS1_A round trip on typed array `{address[1]}`; index the array"))
+
+
+def rule_d22(fn, out):
+    tables, scope = file_tables(fn.src), fn_scope(fn)
+    body = fn.src.lit
+    # Bound the full cast operand rather than just the `+ constant` spelling:
+    # M39 also covers a variable offset, reversed addition and byte subscripting.
+    for m in re.finditer(_PTR_CAST + r"\s*(?:&\s*)?\(", body[fn.lo:fn.hi]):
+        start = fn.lo + m.start()
+        before = body[:start].rstrip()
+        groups = 0
+        while before.endswith("("):
+            before = before[:-1].rstrip()
+            groups += 1
+        if not before.endswith("*") or not _unary_amp(before[:-1]):
+            continue
+        end = _unary_operand_end(body, fn.lo + m.end() - 1) or fn.lo + m.end()
+        for _ in range(groups):
+            closing = re.match(r"\s*\)", body[end:])
+            if closing:
+                end += closing.end()
+        # A store is D16's business; M39 also refuses reads at the object's own width.
+        if STORE_AFTER.match(body, end):
+            continue
+        expr = body[start:end]
+        base = re.search(_BYTE_CAST + r"\s*&?\s*(\w+(?:\s*(?:->|\.)\s*\w+)*)", expr)
+        if not base:
+            continue
+        # Require offset arithmetic or a byte subscript, not merely a cast of a
+        # byte pointer back to its original type.
+        rest = expr[base.end():]
+        prefix = expr[:base.start()]
+        if not (re.match(r"\s*[+\-\[]", rest) or re.match(r"\s*\)\s*\[", rest)
+                or re.search(r"[+]\s*$", prefix)):
+            continue
+        shape = chain_shape(base[1], scope, tables)
+        if shape and (shape[1] or shape[2]) and shape[0] not in {"u8", "s8", "char", "uint8", "sint8", "void"}:
+            out.append((fn.src.line(start), fn.name, "D22", "M39 byte-offset cast read on typed object: "
+                        + " ".join(fakematch.pp_tokens(expr))))
+
+
+FUNC_RULES = [rule_d1, rule_d2, rule_d3, rule_locals, rule_d7, rule_d8, rule_d9, rule_d10, rule_d11, rule_f1, rule_d12, rule_d13, rule_d14, rule_d15, rule_d16, rule_d18,
+              rule_d20, rule_d21, rule_d22]
 
 
 # --- the file-level half of D8 (overlapping extern views) ---------------------------------------------
@@ -3656,6 +3748,9 @@ FIX = {
     "D17": "name an allowed class in the marker (`tools/devicelint.py --rules` D17; docs/lane-rules-promotion.md, \"FAKEMATCH\"); a UB class "
            "keeps the function FUNCTIONAL; a ps1-split body calls only its split macros",
     "D19": "declare the indexed object as an array or a record and access it through its declared type",
+    "D20": "keep a 32-bit local, or declare the admitted register-only device with FAKEMATCH(narrow-latch) and retain its extreme-value tests",
+    "D21": "index the typed array directly; no FAKEMATCH class admits this round trip",
+    "D22": "use the typed field/index, or move an admitted access into a registered ps1-split accessor; a marker alone never accepts a hand cast",
     "D18": "copy or clear field by field, or keep the function FUNCTIONAL until a ruling allows the builtin",
 }
 
