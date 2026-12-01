@@ -4,13 +4,19 @@ Only the nine assigned functions were varied. Each linked measurement temporaril
 
 Each patch is relative to BASE `5d1151e2a9ce5263d8c6d55fedfde3db684562a2`. Trial labels are unique within a row. Exit 1 from diff means a measured mismatch. Raw listing outputs are local, ignored `.team/m7-nearpass1-r1-ROW-LABEL.txt`; the permanent evidence below retains commands, verdicts and C diffs.
 
-## F140 / St03_step_idle / linked-baseline
+Blank context lines in the unified C diffs are shown empty to keep range whitespace clean. Each `###` section is one measured variant; linked baselines precede the variants in each function group.
+
+## St03_step_idle (F140)
+
+Baseline (ordinary linked body):
 
 Command: `.venv/bin/python tools/diff.py St03_step_idle --unit st03/text_8010CD68 --context 1`
 
 Result (exit 1): `diff: St03_step_idle (st03/text_8010CD68): 1 differing line, size 32 vs 28 bytes (score 100)`
 
-## F140 / St03_step_idle / literal-one
+### literal-one
+
+Lines off / expected bytes: 2 / 28.
 
 Command: `.venv/bin/python tools/diff.py St03_step_idle --unit st03/text_8010CD68 --context 1`
 
@@ -30,7 +36,9 @@ Result (exit 1): `diff: St03_step_idle (st03/text_8010CD68): 2 differing lines, 
  }
 ```
 
-## F140 / St03_step_idle / zero-after-state
+### zero-after-state
+
+Lines off / expected bytes: 6 / 28.
 
 Command: `.venv/bin/python tools/diff.py St03_step_idle --unit st03/text_8010CD68 --context 1`
 
@@ -51,7 +59,9 @@ Result (exit 1): `diff: St03_step_idle (st03/text_8010CD68): 6 differing lines, 
  #else
 ```
 
-## F140 / St03_step_idle / switch-zero
+### switch-zero
+
+Lines off / expected bytes: 1 / 28.
 
 Command: `.venv/bin/python tools/diff.py St03_step_idle --unit st03/text_8010CD68 --context 1`
 
@@ -75,7 +85,9 @@ Result (exit 1): `diff: St03_step_idle (st03/text_8010CD68): 1 differing line, s
  #else
 ```
 
-## F140 / St03_step_idle / state-snapshot
+### state-snapshot
+
+Lines off / expected bytes: 2 / 28.
 
 Command: `.venv/bin/python tools/diff.py St03_step_idle --unit st03/text_8010CD68 --context 1`
 
@@ -98,7 +110,9 @@ Result (exit 1): `diff: St03_step_idle (st03/text_8010CD68): 2 differing lines, 
  }
 ```
 
-## F140 / St03_step_idle / explicit-else-return
+### explicit-else-return
+
+Lines off / expected bytes: 1 / 28.
 
 Command: `.venv/bin/python tools/diff.py St03_step_idle --unit st03/text_8010CD68 --context 1`
 
@@ -119,55 +133,17 @@ Result (exit 1): `diff: St03_step_idle (st03/text_8010CD68): 1 differing line, s
  #else
 ```
 
-## F141 / Stg_face_near_obj_step / linked-baseline
+## Stg_face_near_obj_step (F141)
+
+Baseline (ordinary linked body):
 
 Command: `.venv/bin/python tools/diff.py Stg_face_near_obj_step --unit st03/text_8010CD68 --context 1`
 
 Result (exit 1): `diff: Stg_face_near_obj_step (st03/text_8010CD68): 16 differing lines, size 176 vs 192 bytes (score 494)`
 
-## F026 / Map_draw_queued_tiles / linked-baseline
+### tail-reproduction
 
-Command: `.venv/bin/python tools/diff.py Map_draw_queued_tiles --unit main/game_800203A8 --context 1`
-
-Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 2 differing lines (score 210)`
-
-## F151 / Stg_route_check_entry / linked-baseline
-
-Command: `.venv/bin/python tools/diff.py Stg_route_check_entry --unit st05/text_8011A194 --context 1`
-
-Result (exit 1): `diff: Stg_route_check_entry (st05/text_8011A194): 5 differing lines (score 75)`
-
-## F159 / Stg_route_check_entry / linked-baseline
-
-Command: `.venv/bin/python tools/diff.py Stg_route_check_entry --unit st06/text_80117290 --context 1`
-
-Result (exit 1): `diff: Stg_route_check_entry (st06/text_80117290): 5 differing lines (score 75)`
-
-## F171 / Stg_jump_toward_player_step / linked-baseline
-
-Command: `.venv/bin/python tools/diff.py Stg_jump_toward_player_step --unit st09/text_80111650 --context 1`
-
-Result (exit 1): `diff: Stg_jump_toward_player_step (st09/text_80111650): 3 differing lines (score 65)`
-
-## F160 / St06_step_damage_and_death_fx / linked-baseline
-
-Command: `.venv/bin/python tools/diff.py St06_step_damage_and_death_fx --unit st06/text_80117290 --context 1`
-
-Result (exit 1): `diff: St06_step_damage_and_death_fx (st06/text_80117290): 4 differing lines, size 756 vs 760 bytes (score 310)`
-
-## F148 / Stg_landing_sequence_step / linked-baseline
-
-Command: `.venv/bin/python tools/diff.py Stg_landing_sequence_step --unit st05/text_8011A194 --context 1`
-
-Result (exit 1): `diff: Stg_landing_sequence_step (st05/text_8011A194): 20 differing lines, size 788 vs 792 bytes (score 440)`
-
-## F179 / Stg_update_multi_part_actor / linked-baseline
-
-Command: `.venv/bin/python tools/diff.py Stg_update_multi_part_actor --unit st0b/text_80101270 --context 1`
-
-Result (exit 1): `diff: Stg_update_multi_part_actor (st0b/text_80101270): 4 differing lines (score 30)`
-
-## F141 / Stg_face_near_obj_step / tail-reproduction
+Lines off / expected bytes: 2 / 192.
 
 Command: `.venv/bin/python tools/diff.py Stg_face_near_obj_step --unit st03/text_8010CD68 --context 1`
 
@@ -200,7 +176,9 @@ Result (exit 1): `diff: Stg_face_near_obj_step (st03/text_8010CD68): 2 differing
  #else
 ```
 
-## F141 / Stg_face_near_obj_step / tail-state-wide
+### tail-state-wide
+
+Lines off / expected bytes: 2 / 192.
 
 Command: `.venv/bin/python tools/diff.py Stg_face_near_obj_step --unit st03/text_8010CD68 --context 1`
 
@@ -221,7 +199,7 @@ Result (exit 1): `diff: Stg_face_near_obj_step (st03/text_8010CD68): 2 differing
      s32 turn;
 -    u8 state;
 +    u32 state;
- 
+
      state = rec->state;
      switch (state) {
 @@ -505,8 +508,8 @@
@@ -237,7 +215,9 @@ Result (exit 1): `diff: Stg_face_near_obj_step (st03/text_8010CD68): 2 differing
  #else
 ```
 
-## F141 / Stg_face_near_obj_step / tail-if-state
+### tail-if-state
+
+Lines off / expected bytes: 14 / 192.
 
 Command: `.venv/bin/python tools/diff.py Stg_face_near_obj_step --unit st03/text_8010CD68 --context 1`
 
@@ -257,7 +237,7 @@ Result (exit 1): `diff: Stg_face_near_obj_step (st03/text_8010CD68): 14 differin
      StgRec *target; /* the near-object rec->f0C names */
      s32 turn;
      u8 state;
- 
+
      state = rec->state;
 -    switch (state) {
 -    case 0:
@@ -282,7 +262,9 @@ Result (exit 1): `diff: Stg_face_near_obj_step (st03/text_8010CD68): 14 differin
  #else
 ```
 
-## F141 / Stg_face_near_obj_step / tail-zero-state-last
+### tail-zero-state-last
+
+Lines off / expected bytes: 10 / 192.
 
 Command: `.venv/bin/python tools/diff.py Stg_face_near_obj_step --unit st03/text_8010CD68 --context 1`
 
@@ -326,7 +308,9 @@ Result (exit 1): `diff: Stg_face_near_obj_step (st03/text_8010CD68): 10 differin
  #else
 ```
 
-## F141 / Stg_face_near_obj_step / tail-return-after-heading
+### tail-return-after-heading
+
+Lines off / expected bytes: 2 / 192.
 
 Command: `.venv/bin/python tools/diff.py Stg_face_near_obj_step --unit st03/text_8010CD68 --context 1`
 
@@ -362,7 +346,17 @@ Result (exit 1): `diff: Stg_face_near_obj_step (st03/text_8010CD68): 2 differing
  INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010CD68", Stg_face_near_obj_step);
 ```
 
-## F026 / Map_draw_queued_tiles / narrow-input-reproduction
+## Map_draw_queued_tiles (F026)
+
+Baseline (ordinary linked body):
+
+Command: `.venv/bin/python tools/diff.py Map_draw_queued_tiles --unit main/game_800203A8 --context 1`
+
+Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 2 differing lines (score 210)`
+
+### narrow-input-reproduction
+
+Lines off / expected bytes: 1 / 380.
 
 Command: `.venv/bin/python tools/diff.py Map_draw_queued_tiles --unit main/game_800203A8 --context 1`
 
@@ -376,7 +370,7 @@ Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 1 differing 
          s32 z;
          u32 tile;
 +        u16 tile_word;
- 
+
          v.vx = ((w >> 24) << 9) - 0x7F00;
          v.vz = (((w >> 16) & 0xFF) << 9) - 0x7F00;
          v.vy = -((u32)(w & 0x1F00) >> 1);
@@ -390,7 +384,9 @@ Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 1 differing 
          gte_ld_wait();
 ```
 
-## F026 / Map_draw_queued_tiles / index-bit-slice
+### index-bit-slice
+
+Lines off / expected bytes: 22 / 380.
 
 Command: `.venv/bin/python tools/diff.py Map_draw_queued_tiles --unit main/game_800203A8 --context 1`
 
@@ -404,7 +400,7 @@ Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 22 differing
          s32 z;
          u32 tile;
 +        u16 tile_word;
- 
+
          v.vx = ((w >> 24) << 9) - 0x7F00;
          v.vz = (((w >> 16) & 0xFF) << 9) - 0x7F00;
          v.vy = -((u32)(w & 0x1F00) >> 1);
@@ -425,7 +421,9 @@ Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 22 differing
          }
 ```
 
-## F026 / Map_draw_queued_tiles / index-unsigned-local
+### index-unsigned-local
+
+Lines off / expected bytes: 1 / 380.
 
 Command: `.venv/bin/python tools/diff.py Map_draw_queued_tiles --unit main/game_800203A8 --context 1`
 
@@ -442,7 +440,7 @@ Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 1 differing 
          s32 z;
          u32 tile;
 +        u16 tile_word;
- 
+
          v.vx = ((w >> 24) << 9) - 0x7F00;
          v.vz = (((w >> 16) & 0xFF) << 9) - 0x7F00;
          v.vy = -((u32)(w & 0x1F00) >> 1);
@@ -464,7 +462,9 @@ Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 1 differing 
          }
 ```
 
-## F026 / Map_draw_queued_tiles / index-byte-local
+### index-byte-local
+
+Lines off / expected bytes: 1 / 380.
 
 Command: `.venv/bin/python tools/diff.py Map_draw_queued_tiles --unit main/game_800203A8 --context 1`
 
@@ -481,7 +481,7 @@ Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 1 differing 
          s32 z;
          u32 tile;
 +        u16 tile_word;
- 
+
          v.vx = ((w >> 24) << 9) - 0x7F00;
          v.vz = (((w >> 16) & 0xFF) << 9) - 0x7F00;
          v.vy = -((u32)(w & 0x1F00) >> 1);
@@ -503,7 +503,9 @@ Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 1 differing 
          }
 ```
 
-## F026 / Map_draw_queued_tiles / index-byte-bit-slice
+### index-byte-bit-slice
+
+Lines off / expected bytes: 1 / 380.
 
 Command: `.venv/bin/python tools/diff.py Map_draw_queued_tiles --unit main/game_800203A8 --context 1`
 
@@ -520,7 +522,7 @@ Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 1 differing 
          s32 z;
          u32 tile;
 +        u16 tile_word;
- 
+
          v.vx = ((w >> 24) << 9) - 0x7F00;
          v.vz = (((w >> 16) & 0xFF) << 9) - 0x7F00;
          v.vy = -((u32)(w & 0x1F00) >> 1);
@@ -542,7 +544,9 @@ Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 1 differing 
          }
 ```
 
-## F026 / Map_draw_queued_tiles / flags-from-input
+### flags-from-input
+
+Lines off / expected bytes: 6 / 380.
 
 Command: `.venv/bin/python tools/diff.py Map_draw_queued_tiles --unit main/game_800203A8 --context 1`
 
@@ -556,7 +560,7 @@ Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 6 differing 
          s32 z;
          u32 tile;
 +        u16 tile_word;
- 
+
          v.vx = ((w >> 24) << 9) - 0x7F00;
          v.vz = (((w >> 16) & 0xFF) << 9) - 0x7F00;
          v.vy = -((u32)(w & 0x1F00) >> 1);
@@ -576,7 +580,9 @@ Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 6 differing 
              rec = MEMMAP_PTR(STAGE_STG);
 ```
 
-## F026 / Map_draw_queued_tiles / flags-from-wide
+### flags-from-wide
+
+Lines off / expected bytes: 24 / 380.
 
 Command: `.venv/bin/python tools/diff.py Map_draw_queued_tiles --unit main/game_800203A8 --context 1`
 
@@ -590,7 +596,7 @@ Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 24 differing
          s32 z;
          u32 tile;
 +        u16 tile_word;
- 
+
          v.vx = ((w >> 24) << 9) - 0x7F00;
          v.vz = (((w >> 16) & 0xFF) << 9) - 0x7F00;
          v.vy = -((u32)(w & 0x1F00) >> 1);
@@ -610,7 +616,9 @@ Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 24 differing
              rec = MEMMAP_PTR(STAGE_STG);
 ```
 
-## F026 / Map_draw_queued_tiles / tile-before-draw
+### tile-before-draw
+
+Lines off / expected bytes: 6 / 380.
 
 Command: `.venv/bin/python tools/diff.py Map_draw_queued_tiles --unit main/game_800203A8 --context 1`
 
@@ -624,7 +632,7 @@ Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 6 differing 
          s32 z;
          u32 tile;
 +        u16 tile_word;
- 
+
          v.vx = ((w >> 24) << 9) - 0x7F00;
          v.vz = (((w >> 16) & 0xFF) << 9) - 0x7F00;
          v.vy = -((u32)(w & 0x1F00) >> 1);
@@ -651,7 +659,9 @@ Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 6 differing 
      }
 ```
 
-## F026 / Map_draw_queued_tiles / index-from-tile
+### index-from-tile
+
+Lines off / expected bytes: 2 / 380.
 
 Command: `.venv/bin/python tools/diff.py Map_draw_queued_tiles --unit main/game_800203A8 --context 1`
 
@@ -665,7 +675,7 @@ Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 2 differing 
          s32 z;
          u32 tile;
 +        u16 tile_word;
- 
+
          v.vx = ((w >> 24) << 9) - 0x7F00;
          v.vz = (((w >> 16) & 0xFF) << 9) - 0x7F00;
          v.vy = -((u32)(w & 0x1F00) >> 1);
@@ -686,7 +696,9 @@ Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 2 differing 
          }
 ```
 
-## F026 / Map_draw_queued_tiles / index-from-input
+### index-from-input
+
+Lines off / expected bytes: 2 / 380.
 
 Command: `.venv/bin/python tools/diff.py Map_draw_queued_tiles --unit main/game_800203A8 --context 1`
 
@@ -700,7 +712,7 @@ Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 2 differing 
          s32 z;
          u32 tile;
 +        u16 tile_word;
- 
+
          v.vx = ((w >> 24) << 9) - 0x7F00;
          v.vz = (((w >> 16) & 0xFF) << 9) - 0x7F00;
          v.vy = -((u32)(w & 0x1F00) >> 1);
@@ -721,7 +733,9 @@ Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 2 differing 
          }
 ```
 
-## F026 / Map_draw_queued_tiles / separate-stage-branches
+### separate-stage-branches
+
+Lines off / expected bytes: 9 / 380.
 
 Command: `.venv/bin/python tools/diff.py Map_draw_queued_tiles --unit main/game_800203A8 --context 1`
 
@@ -735,7 +749,7 @@ Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 9 differing 
          s32 z;
          u32 tile;
 +        u16 tile_word;
- 
+
          v.vx = ((w >> 24) << 9) - 0x7F00;
          v.vz = (((w >> 16) & 0xFF) << 9) - 0x7F00;
          v.vy = -((u32)(w & 0x1F00) >> 1);
@@ -760,7 +774,9 @@ Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 9 differing 
          gte_swc2_mac(out);
 ```
 
-## F026 / Map_draw_queued_tiles / unsigned-loop-count
+### unsigned-loop-count
+
+Lines off / expected bytes: 1 / 380.
 
 Command: `.venv/bin/python tools/diff.py Map_draw_queued_tiles --unit main/game_800203A8 --context 1`
 
@@ -772,7 +788,7 @@ Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 1 differing 
 @@ -947,7 +947,7 @@
      u32 *fog = MEMMAP_PTR(SCRATCHPAD(0x130));
      u32 *queue = D_800BBE50;
- 
+
 -    for (i = 0; i < n; i++) {
 +    for (i = 0; n > i; ++i) {
          u32 w = queue[i];
@@ -783,7 +799,7 @@ Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 1 differing 
          s32 z;
          u32 tile;
 +        u16 tile_word;
- 
+
          v.vx = ((w >> 24) << 9) - 0x7F00;
          v.vz = (((w >> 16) & 0xFF) << 9) - 0x7F00;
          v.vy = -((u32)(w & 0x1F00) >> 1);
@@ -797,7 +813,139 @@ Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 1 differing 
          gte_ld_wait();
 ```
 
-## F151 / Stg_route_check_entry / typed-waypoint
+### index-first-pointer-add
+
+Lines off / expected bytes: 1 / 380.
+
+Command: `.venv/bin/python tools/diff.py Map_draw_queued_tiles --unit main/game_800203A8 --context 1`
+
+Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 1 differing line (score 10)`
+
+```diff
+--- a/src/main/game_800203A8.c
++++ b/src/main/game_800203A8.c
+@@ -955,18 +955,20 @@
+         u32 p;
+         s32 z;
+         u32 tile;
++        u16 tile_word;
+
+         v.vx = ((w >> 24) << 9) - 0x7F00;
+         v.vz = (((w >> 16) & 0xFF) << 9) - 0x7F00;
+         v.vy = -((u32)(w & 0x1F00) >> 1);
+-        tile = w & 0xFFFF;
+-        v.pad = 0;
++        tile_word = w & 0xFFFF;
++        tile = tile_word;
++        PS1_RESIDUE(v.pad);
+         gte_lwc2(0, &v, 0);
+         gte_lwc2(1, &v, 4);
+         gte_ld_wait();
+         gte_mvmva(1, 0, 0, 0, 0);
+         if ((s8)tile < 0) {
+-            rec = PS1_P(u8, D_80139F04[((w << 1) & 0xF8) >> 2]);
++            rec = PS1_P(u8, *(((w << 1) & 0xF8) / 4 + D_80139F04));
+         } else {
+             rec = MEMMAP_PTR(STAGE_STG);
+         }
+```
+
+### index-first-subscript
+
+Lines off / expected bytes: 1 / 380.
+
+Command: `.venv/bin/python tools/diff.py Map_draw_queued_tiles --unit main/game_800203A8 --context 1`
+
+Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 1 differing line (score 10)`
+
+```diff
+--- a/src/main/game_800203A8.c
++++ b/src/main/game_800203A8.c
+@@ -955,18 +955,20 @@
+         u32 p;
+         s32 z;
+         u32 tile;
++        u16 tile_word;
+
+         v.vx = ((w >> 24) << 9) - 0x7F00;
+         v.vz = (((w >> 16) & 0xFF) << 9) - 0x7F00;
+         v.vy = -((u32)(w & 0x1F00) >> 1);
+-        tile = w & 0xFFFF;
+-        v.pad = 0;
++        tile_word = w & 0xFFFF;
++        tile = tile_word;
++        PS1_RESIDUE(v.pad);
+         gte_lwc2(0, &v, 0);
+         gte_lwc2(1, &v, 4);
+         gte_ld_wait();
+         gte_mvmva(1, 0, 0, 0, 0);
+         if ((s8)tile < 0) {
+-            rec = PS1_P(u8, D_80139F04[((w << 1) & 0xF8) >> 2]);
++            rec = PS1_P(u8, (((w << 1) & 0xF8) >> 2)[D_80139F04]);
+         } else {
+             rec = MEMMAP_PTR(STAGE_STG);
+         }
+```
+
+### wide-lowword-cast
+
+Lines off / expected bytes: 22 / 380.
+
+Command: `.venv/bin/python tools/diff.py Map_draw_queued_tiles --unit main/game_800203A8 --context 1`
+
+Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 22 differing lines, size 388 vs 380 bytes (score 517)`
+
+```diff
+--- a/src/main/game_800203A8.c
++++ b/src/main/game_800203A8.c
+@@ -959,8 +959,8 @@
+         v.vx = ((w >> 24) << 9) - 0x7F00;
+         v.vz = (((w >> 16) & 0xFF) << 9) - 0x7F00;
+         v.vy = -((u32)(w & 0x1F00) >> 1);
+-        tile = w & 0xFFFF;
+-        v.pad = 0;
++        tile = (u16)(w & 0xFFFF);
++        PS1_RESIDUE(v.pad);
+         gte_lwc2(0, &v, 0);
+         gte_lwc2(1, &v, 4);
+         gte_ld_wait();
+```
+
+### wide-lowword-shifts
+
+Lines off / expected bytes: 1 / 380.
+
+Command: `.venv/bin/python tools/diff.py Map_draw_queued_tiles --unit main/game_800203A8 --context 1`
+
+Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 1 differing line (score 10)`
+
+```diff
+--- a/src/main/game_800203A8.c
++++ b/src/main/game_800203A8.c
+@@ -959,8 +959,8 @@
+         v.vx = ((w >> 24) << 9) - 0x7F00;
+         v.vz = (((w >> 16) & 0xFF) << 9) - 0x7F00;
+         v.vy = -((u32)(w & 0x1F00) >> 1);
+-        tile = w & 0xFFFF;
+-        v.pad = 0;
++        tile = (w << 16) >> 16;
++        PS1_RESIDUE(v.pad);
+         gte_lwc2(0, &v, 0);
+         gte_lwc2(1, &v, 4);
+         gte_ld_wait();
+```
+
+## Stg_route_check_entry (F151)
+
+Baseline (ordinary linked body):
+
+Command: `.venv/bin/python tools/diff.py Stg_route_check_entry --unit st05/text_8011A194 --context 1`
+
+Result (exit 1): `diff: Stg_route_check_entry (st05/text_8011A194): 5 differing lines (score 75)`
+
+### typed-waypoint
+
+Lines off / expected bytes: 5 / 456.
 
 Command: `.venv/bin/python tools/diff.py Stg_route_check_entry --unit st05/text_8011A194 --context 1`
 
@@ -828,7 +976,9 @@ Result (exit 1): `diff: Stg_route_check_entry (st05/text_8011A194): 5 differing 
          if (sub->dir < 2) {
 ```
 
-## F151 / Stg_route_check_entry / corner-reproduction
+### corner-reproduction
+
+Lines off / expected bytes: 3 / 456.
 
 Command: `.venv/bin/python tools/diff.py Stg_route_check_entry --unit st05/text_8011A194 --context 1`
 
@@ -871,7 +1021,9 @@ Result (exit 1): `diff: Stg_route_check_entry (st05/text_8011A194): 3 differing 
          }
 ```
 
-## F151 / Stg_route_check_entry / corner-byte-result
+### corner-byte-result
+
+Lines off / expected bytes: 3 / 456.
 
 Command: `.venv/bin/python tools/diff.py Stg_route_check_entry --unit st05/text_8011A194 --context 1`
 
@@ -896,7 +1048,7 @@ Result (exit 1): `diff: Stg_route_check_entry (st05/text_8011A194): 3 differing 
 -    s32 at_corner;
 +    u8 at_corner;
      s32 step; /* 0 or 2: step - 1 is the -1 / +1 edge offset */
- 
+
      if ((sub->flags & 0xE0) == 0x40) {
 @@ -4324,8 +4326,8 @@
      } else if (direction == 1) {
@@ -923,7 +1075,9 @@ Result (exit 1): `diff: Stg_route_check_entry (st05/text_8011A194): 3 differing 
          }
 ```
 
-## F151 / Stg_route_check_entry / corner-wide-cells
+### corner-wide-cells
+
+Lines off / expected bytes: 35 / 456.
 
 Command: `.venv/bin/python tools/diff.py Stg_route_check_entry --unit st05/text_8011A194 --context 1`
 
@@ -975,7 +1129,9 @@ Result (exit 1): `diff: Stg_route_check_entry (st05/text_8011A194): 35 differing
          }
 ```
 
-## F151 / Stg_route_check_entry / corner-direction-local
+### corner-direction-local
+
+Lines off / expected bytes: 25 / 456.
 
 Command: `.venv/bin/python tools/diff.py Stg_route_check_entry --unit st05/text_8011A194 --context 1`
 
@@ -1023,7 +1179,9 @@ Result (exit 1): `diff: Stg_route_check_entry (st05/text_8011A194): 25 differing
          sub->f18 = (u32)(s32)sub->f18 << 9;
 ```
 
-## F151 / Stg_route_check_entry / corner-indexed-record
+### corner-indexed-record
+
+Lines off / expected bytes: 3 / 456.
 
 Command: `.venv/bin/python tools/diff.py Stg_route_check_entry --unit st05/text_8011A194 --context 1`
 
@@ -1066,7 +1224,9 @@ Result (exit 1): `diff: Stg_route_check_entry (st05/text_8011A194): 3 differing 
          }
 ```
 
-## F151 / Stg_route_check_entry / corner-direct-result
+### corner-direct-result
+
+Lines off / expected bytes: 14 / 456.
 
 Command: `.venv/bin/python tools/diff.py Stg_route_check_entry --unit st05/text_8011A194 --context 1`
 
@@ -1118,7 +1278,9 @@ Result (exit 1): `diff: Stg_route_check_entry (st05/text_8011A194): 14 differing
  }
 ```
 
-## F151 / Stg_route_check_entry / corner-unsigned-step
+### corner-unsigned-step
+
+Lines off / expected bytes: 3 / 456.
 
 Command: `.venv/bin/python tools/diff.py Stg_route_check_entry --unit st05/text_8011A194 --context 1`
 
@@ -1142,7 +1304,7 @@ Result (exit 1): `diff: Stg_route_check_entry (st05/text_8011A194): 3 differing 
      s32 at_corner;
 -    s32 step; /* 0 or 2: step - 1 is the -1 / +1 edge offset */
 +    u32 step; /* 0 or 2: step - 1 is the -1 / +1 edge offset */
- 
+
      if ((sub->flags & 0xE0) == 0x40) {
          Stg_cell_select_next(obj);
 @@ -4324,8 +4326,8 @@
@@ -1170,7 +1332,17 @@ Result (exit 1): `diff: Stg_route_check_entry (st05/text_8011A194): 3 differing 
          }
 ```
 
-## F159 / Stg_route_check_entry / typed-waypoint
+## Stg_route_check_entry (F159)
+
+Baseline (ordinary linked body):
+
+Command: `.venv/bin/python tools/diff.py Stg_route_check_entry --unit st06/text_80117290 --context 1`
+
+Result (exit 1): `diff: Stg_route_check_entry (st06/text_80117290): 5 differing lines (score 75)`
+
+### typed-waypoint
+
+Lines off / expected bytes: 5 / 456.
 
 Command: `.venv/bin/python tools/diff.py Stg_route_check_entry --unit st06/text_80117290 --context 1`
 
@@ -1201,7 +1373,9 @@ Result (exit 1): `diff: Stg_route_check_entry (st06/text_80117290): 5 differing 
          if (sub->dir < 2) {
 ```
 
-## F159 / Stg_route_check_entry / corner-reproduction
+### corner-reproduction
+
+Lines off / expected bytes: 3 / 456.
 
 Command: `.venv/bin/python tools/diff.py Stg_route_check_entry --unit st06/text_80117290 --context 1`
 
@@ -1244,7 +1418,9 @@ Result (exit 1): `diff: Stg_route_check_entry (st06/text_80117290): 3 differing 
          }
 ```
 
-## F159 / Stg_route_check_entry / corner-byte-result
+### corner-byte-result
+
+Lines off / expected bytes: 3 / 456.
 
 Command: `.venv/bin/python tools/diff.py Stg_route_check_entry --unit st06/text_80117290 --context 1`
 
@@ -1269,7 +1445,7 @@ Result (exit 1): `diff: Stg_route_check_entry (st06/text_80117290): 3 differing 
 -    s32 at_corner;
 +    u8 at_corner;
      s32 step; /* 0 or 2: step - 1 is the -1 / +1 edge offset */
- 
+
      if ((sub->flags & 0xE0) == 0x40) {
 @@ -2535,8 +2537,8 @@
      } else if (direction == 1) {
@@ -1296,7 +1472,9 @@ Result (exit 1): `diff: Stg_route_check_entry (st06/text_80117290): 3 differing 
          }
 ```
 
-## F159 / Stg_route_check_entry / corner-wide-cells
+### corner-wide-cells
+
+Lines off / expected bytes: 35 / 456.
 
 Command: `.venv/bin/python tools/diff.py Stg_route_check_entry --unit st06/text_80117290 --context 1`
 
@@ -1348,105 +1526,9 @@ Result (exit 1): `diff: Stg_route_check_entry (st06/text_80117290): 35 differing
          }
 ```
 
-## F171 / Stg_jump_toward_player_step / x-owner-reproduction
+### corner-direction-local
 
-Command: `.venv/bin/python tools/diff.py Stg_jump_toward_player_step --unit st09/text_80111650 --context 1`
-
-Result (exit 1): `diff: Stg_jump_toward_player_step (st09/text_80111650): 1 differing line (score 10)`
-
-```diff
---- a/src/ovl/st09/text_80111650.c
-+++ b/src/ovl/st09/text_80111650.c
-@@ -1704,7 +1704,8 @@
- 
- void Stg_jump_toward_player_step(StgRec *rec) {
-     StgTail114D5C *tail = (StgTail114D5C *)((u8 *)rec + 0xBC); /* PS1-layout */
--    SVECTOR *plpos;
-+    StgPos *plpos;
-+    StgPos *actorpos;
-     StgFx *mypos;
-     u16 rot;
-     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-@@ -1714,20 +1715,20 @@
-     case 0:
-         rec->state = 1;
-         D_8011E9A0 = pl->pos;
--        mypos = (StgFx *)((u8 *)rec + 0x14); /* PS1-layout: pos and the words after it */
--        D_8011E9A8 = PS1_RAM_REF(StgPos32, *(StgPos32 *)D_800B51CC); /* PS1-layout: Player_work + 0x1C */
--        plpos = (SVECTOR *)&pl->pos;
-+        actorpos = &rec->pos; /* PS1-layout: pos and the words after it */
-+        D_8011E9A8 = pl->fix; /* PS1-layout: Player_work + 0x1C */
-+        plpos = &pl->pos;
-         rot = pl->rot.y;
-         rec->f54 = 0;
-         rec->f58 = 0xC00;
--        PS1_RAM_REF(s16, D_800B5206[0]) = Bearing_between_svec(plpos, (SVECTOR *)mypos);
-+        PS1_RAM_REF(s16, D_800B5206[0]) = Bearing_between_svec(PS1_STGPOS_VECTOR_ARG(*plpos), PS1_STGPOS_VECTOR_ARG(*actorpos));
-         if (rec->f0E & 0x40) {
-             func_8002FEA4((u8 *)pl, 0, 0, 0x800);
-         } else {
-             func_8002FEA4((u8 *)pl, 0, 0, -0x800);
-         }
--        rec->f56 = Bearing_between_svec((SVECTOR *)mypos, plpos);
--        rec->f44 = (pl->pos.x - rec->pos.x) / 32;
-+        rec->f56 = Bearing_between_svec(PS1_STGPOS_VECTOR_ARG(*actorpos), PS1_STGPOS_VECTOR_ARG(*plpos));
-+        rec->f44 = (pl->pos.x - actorpos->x) / 32;
-         rec->f48 = (pl->pos.z - rec->pos.z) / 32;
-         pl->pos = D_8011E9A0;
-         pl->fix = D_8011E9A8;
-```
-
-## F171 / Stg_jump_toward_player_step / both-coordinate-owners
-
-Command: `.venv/bin/python tools/diff.py Stg_jump_toward_player_step --unit st09/text_80111650 --context 1`
-
-Result (exit 1): `diff: Stg_jump_toward_player_step (st09/text_80111650): 2 differing lines (score 20)`
-
-```diff
---- a/src/ovl/st09/text_80111650.c
-+++ b/src/ovl/st09/text_80111650.c
-@@ -1704,7 +1704,8 @@
- 
- void Stg_jump_toward_player_step(StgRec *rec) {
-     StgTail114D5C *tail = (StgTail114D5C *)((u8 *)rec + 0xBC); /* PS1-layout */
--    SVECTOR *plpos;
-+    StgPos *plpos;
-+    StgPos *actorpos;
-     StgFx *mypos;
-     u16 rot;
-     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-@@ -1714,21 +1715,21 @@
-     case 0:
-         rec->state = 1;
-         D_8011E9A0 = pl->pos;
--        mypos = (StgFx *)((u8 *)rec + 0x14); /* PS1-layout: pos and the words after it */
--        D_8011E9A8 = PS1_RAM_REF(StgPos32, *(StgPos32 *)D_800B51CC); /* PS1-layout: Player_work + 0x1C */
--        plpos = (SVECTOR *)&pl->pos;
-+        actorpos = &rec->pos; /* PS1-layout: pos and the words after it */
-+        D_8011E9A8 = pl->fix; /* PS1-layout: Player_work + 0x1C */
-+        plpos = &pl->pos;
-         rot = pl->rot.y;
-         rec->f54 = 0;
-         rec->f58 = 0xC00;
--        PS1_RAM_REF(s16, D_800B5206[0]) = Bearing_between_svec(plpos, (SVECTOR *)mypos);
-+        PS1_RAM_REF(s16, D_800B5206[0]) = Bearing_between_svec(PS1_STGPOS_VECTOR_ARG(*plpos), PS1_STGPOS_VECTOR_ARG(*actorpos));
-         if (rec->f0E & 0x40) {
-             func_8002FEA4((u8 *)pl, 0, 0, 0x800);
-         } else {
-             func_8002FEA4((u8 *)pl, 0, 0, -0x800);
-         }
--        rec->f56 = Bearing_between_svec((SVECTOR *)mypos, plpos);
--        rec->f44 = (pl->pos.x - rec->pos.x) / 32;
--        rec->f48 = (pl->pos.z - rec->pos.z) / 32;
-+        rec->f56 = Bearing_between_svec(PS1_STGPOS_VECTOR_ARG(*actorpos), PS1_STGPOS_VECTOR_ARG(*plpos));
-+        rec->f44 = (pl->pos.x - actorpos->x) / 32;
-+        rec->f48 = (pl->pos.z - actorpos->z) / 32;
-         pl->pos = D_8011E9A0;
-         pl->fix = D_8011E9A8;
-         pl->rot.y = rot;
-```
-
-## F159 / Stg_route_check_entry / corner-direction-local
+Lines off / expected bytes: 25 / 456.
 
 Command: `.venv/bin/python tools/diff.py Stg_route_check_entry --unit st06/text_80117290 --context 1`
 
@@ -1494,55 +1576,9 @@ Result (exit 1): `diff: Stg_route_check_entry (st06/text_80117290): 25 differing
          sub->edge_z = (u32)(s32)sub->edge_z << 9;
 ```
 
-## F171 / Stg_jump_toward_player_step / player-coordinate-owner
+### corner-indexed-record
 
-Command: `.venv/bin/python tools/diff.py Stg_jump_toward_player_step --unit st09/text_80111650 --context 1`
-
-Result (exit 1): `diff: Stg_jump_toward_player_step (st09/text_80111650): 2 differing lines (score 20)`
-
-```diff
---- a/src/ovl/st09/text_80111650.c
-+++ b/src/ovl/st09/text_80111650.c
-@@ -1704,7 +1704,8 @@
- 
- void Stg_jump_toward_player_step(StgRec *rec) {
-     StgTail114D5C *tail = (StgTail114D5C *)((u8 *)rec + 0xBC); /* PS1-layout */
--    SVECTOR *plpos;
-+    StgPos *plpos;
-+    StgPos *actorpos;
-     StgFx *mypos;
-     u16 rot;
-     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-@@ -1714,20 +1715,20 @@
-     case 0:
-         rec->state = 1;
-         D_8011E9A0 = pl->pos;
--        mypos = (StgFx *)((u8 *)rec + 0x14); /* PS1-layout: pos and the words after it */
--        D_8011E9A8 = PS1_RAM_REF(StgPos32, *(StgPos32 *)D_800B51CC); /* PS1-layout: Player_work + 0x1C */
--        plpos = (SVECTOR *)&pl->pos;
-+        actorpos = &rec->pos; /* PS1-layout: pos and the words after it */
-+        D_8011E9A8 = pl->fix; /* PS1-layout: Player_work + 0x1C */
-+        plpos = &pl->pos;
-         rot = pl->rot.y;
-         rec->f54 = 0;
-         rec->f58 = 0xC00;
--        PS1_RAM_REF(s16, D_800B5206[0]) = Bearing_between_svec(plpos, (SVECTOR *)mypos);
-+        PS1_RAM_REF(s16, D_800B5206[0]) = Bearing_between_svec(PS1_STGPOS_VECTOR_ARG(*plpos), PS1_STGPOS_VECTOR_ARG(*actorpos));
-         if (rec->f0E & 0x40) {
-             func_8002FEA4((u8 *)pl, 0, 0, 0x800);
-         } else {
-             func_8002FEA4((u8 *)pl, 0, 0, -0x800);
-         }
--        rec->f56 = Bearing_between_svec((SVECTOR *)mypos, plpos);
--        rec->f44 = (pl->pos.x - rec->pos.x) / 32;
-+        rec->f56 = Bearing_between_svec(PS1_STGPOS_VECTOR_ARG(*actorpos), PS1_STGPOS_VECTOR_ARG(*plpos));
-+        rec->f44 = (plpos->x - actorpos->x) / 32;
-         rec->f48 = (pl->pos.z - rec->pos.z) / 32;
-         pl->pos = D_8011E9A0;
-         pl->fix = D_8011E9A8;
-```
-
-## F159 / Stg_route_check_entry / corner-indexed-record
+Lines off / expected bytes: 3 / 456.
 
 Command: `.venv/bin/python tools/diff.py Stg_route_check_entry --unit st06/text_80117290 --context 1`
 
@@ -1585,58 +1621,9 @@ Result (exit 1): `diff: Stg_route_check_entry (st06/text_80117290): 3 differing 
          }
 ```
 
-## F171 / Stg_jump_toward_player_step / heading-wide
+### corner-direct-result
 
-Command: `.venv/bin/python tools/diff.py Stg_jump_toward_player_step --unit st09/text_80111650 --context 1`
-
-Result (exit 1): `diff: Stg_jump_toward_player_step (st09/text_80111650): 2 differing lines (score 210)`
-
-```diff
---- a/src/ovl/st09/text_80111650.c
-+++ b/src/ovl/st09/text_80111650.c
-@@ -1704,9 +1704,10 @@
- 
- void Stg_jump_toward_player_step(StgRec *rec) {
-     StgTail114D5C *tail = (StgTail114D5C *)((u8 *)rec + 0xBC); /* PS1-layout */
--    SVECTOR *plpos;
-+    StgPos *plpos;
-+    StgPos *actorpos;
-     StgFx *mypos;
--    u16 rot;
-+    u32 rot;
-     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-     s32 t;
- 
-@@ -1714,20 +1715,20 @@
-     case 0:
-         rec->state = 1;
-         D_8011E9A0 = pl->pos;
--        mypos = (StgFx *)((u8 *)rec + 0x14); /* PS1-layout: pos and the words after it */
--        D_8011E9A8 = PS1_RAM_REF(StgPos32, *(StgPos32 *)D_800B51CC); /* PS1-layout: Player_work + 0x1C */
--        plpos = (SVECTOR *)&pl->pos;
-+        actorpos = &rec->pos; /* PS1-layout: pos and the words after it */
-+        D_8011E9A8 = pl->fix; /* PS1-layout: Player_work + 0x1C */
-+        plpos = &pl->pos;
-         rot = pl->rot.y;
-         rec->f54 = 0;
-         rec->f58 = 0xC00;
--        PS1_RAM_REF(s16, D_800B5206[0]) = Bearing_between_svec(plpos, (SVECTOR *)mypos);
-+        PS1_RAM_REF(s16, D_800B5206[0]) = Bearing_between_svec(PS1_STGPOS_VECTOR_ARG(*plpos), PS1_STGPOS_VECTOR_ARG(*actorpos));
-         if (rec->f0E & 0x40) {
-             func_8002FEA4((u8 *)pl, 0, 0, 0x800);
-         } else {
-             func_8002FEA4((u8 *)pl, 0, 0, -0x800);
-         }
--        rec->f56 = Bearing_between_svec((SVECTOR *)mypos, plpos);
--        rec->f44 = (pl->pos.x - rec->pos.x) / 32;
-+        rec->f56 = Bearing_between_svec(PS1_STGPOS_VECTOR_ARG(*actorpos), PS1_STGPOS_VECTOR_ARG(*plpos));
-+        rec->f44 = (pl->pos.x - actorpos->x) / 32;
-         rec->f48 = (pl->pos.z - rec->pos.z) / 32;
-         pl->pos = D_8011E9A0;
-         pl->fix = D_8011E9A8;
-```
-
-## F159 / Stg_route_check_entry / corner-direct-result
+Lines off / expected bytes: 14 / 456.
 
 Command: `.venv/bin/python tools/diff.py Stg_route_check_entry --unit st06/text_80117290 --context 1`
 
@@ -1688,7 +1675,71 @@ Result (exit 1): `diff: Stg_route_check_entry (st06/text_80117290): 14 differing
  }
 ```
 
-## F171 / Stg_jump_toward_player_step / position-owner-order
+### corner-unsigned-step
+
+Lines off / expected bytes: 3 / 456.
+
+Command: `.venv/bin/python tools/diff.py Stg_route_check_entry --unit st06/text_80117290 --context 1`
+
+Result (exit 1): `diff: Stg_route_check_entry (st06/text_80117290): 3 differing lines (score 15)`
+
+```diff
+--- a/src/ovl/st06/text_80117290.c
++++ b/src/ovl/st06/text_80117290.c
+@@ -2509,6 +2509,8 @@
+  * FUNCTIONAL; equivalence test: src/pc/functest/st05_Stg_route_check_entry.c. The st05 copy's C, ported unchanged: 6 differing lines
+  * (score 80): the asm reloads sub->dir into v1, this C into a0 (docs/hard/hard-m7-regperm2.md). */
+ #ifdef NON_MATCHING
++typedef struct { u8 x, z, flags, reserved[5]; } NearpassWaypoint;
++PS1_LAYOUT(NearpassWaypoint, 8);
+ s32 Stg_route_check_entry(u8 *record_bytes) {
+     StgRec *obj = (StgRec *)record_bytes;
+     StgSubCCCell *sub = (StgSubCCCell *)(record_bytes + 0xCC); /* PS1-layout */
+@@ -2518,7 +2520,7 @@
+     s16 cell_x;
+     s32 cell_offset_sum;
+     s32 at_corner;
+-    s32 step; /* 0 or 2: step - 1 is the -1 / +1 edge offset */
++    u32 step; /* 0 or 2: step - 1 is the -1 / +1 edge offset */
+
+     if ((sub->flags & 0xE0) == 0x40) {
+         Stg_cell_select_next(obj);
+@@ -2535,8 +2537,8 @@
+     } else if (direction == 1) {
+         cell_x += 1;
+     }
+-    if (cell_x == PS1_P(u8, sub->tbl)[sub->idx * 8] && cell_z == PS1_P(u8, sub->tbl)[sub->idx * 8 + 1]) {
+-        turn_bit = (PS1_P(u8, sub->tbl)[sub->idx * 8 + 2] & 0x10) >> 4;
++    if (cell_x == PS1_P(NearpassWaypoint, sub->tbl + sub->idx * sizeof(NearpassWaypoint))->x && cell_z == PS1_P(NearpassWaypoint, sub->tbl + sub->idx * sizeof(NearpassWaypoint))->z) {
++        turn_bit = (PS1_P(NearpassWaypoint, sub->tbl + sub->idx * sizeof(NearpassWaypoint))->flags & 0x10) >> 4;
+         cell_offset_sum = (obj->pos.x & 0x1FF) + (obj->pos.z & 0x1FF);
+         sub->blend = cell_offset_sum;
+         if (sub->dir < 2) {
+@@ -2545,8 +2547,9 @@
+         sub->edge_x = cell_x - 0x40;
+         sub->edge_z = cell_z - 0x40;
+         if (sub->dir & 1) {
+-            step = ((turn_bit + ((sub->dir >> 1) & 1) + 1) & 1) * 2;
+-            sub->edge_z = sub->edge_z + (step - 1);
++            step = ((sub->dir >> 1) & 1);
++            cell_z = cell_z - 0x41;
++            sub->edge_z = cell_z + (((turn_bit + step + 1) & 1) * 2);
+         } else {
+             sub->edge_x += (((turn_bit + ((sub->dir >> 1) & 1)) & 1) * 2) - 1;
+         }
+```
+
+## Stg_jump_toward_player_step (F171)
+
+Baseline (ordinary linked body):
+
+Command: `.venv/bin/python tools/diff.py Stg_jump_toward_player_step --unit st09/text_80111650 --context 1`
+
+Result (exit 1): `diff: Stg_jump_toward_player_step (st09/text_80111650): 3 differing lines (score 65)`
+
+### x-owner-reproduction
+
+Lines off / expected bytes: 1 / 836.
 
 Command: `.venv/bin/python tools/diff.py Stg_jump_toward_player_step --unit st09/text_80111650 --context 1`
 
@@ -1698,7 +1749,212 @@ Result (exit 1): `diff: Stg_jump_toward_player_step (st09/text_80111650): 1 diff
 --- a/src/ovl/st09/text_80111650.c
 +++ b/src/ovl/st09/text_80111650.c
 @@ -1704,7 +1704,8 @@
- 
+
+ void Stg_jump_toward_player_step(StgRec *rec) {
+     StgTail114D5C *tail = (StgTail114D5C *)((u8 *)rec + 0xBC); /* PS1-layout */
+-    SVECTOR *plpos;
++    StgPos *plpos;
++    StgPos *actorpos;
+     StgFx *mypos;
+     u16 rot;
+     PL_WORK *pl = (PL_WORK *)D_800B51B0;
+@@ -1714,20 +1715,20 @@
+     case 0:
+         rec->state = 1;
+         D_8011E9A0 = pl->pos;
+-        mypos = (StgFx *)((u8 *)rec + 0x14); /* PS1-layout: pos and the words after it */
+-        D_8011E9A8 = PS1_RAM_REF(StgPos32, *(StgPos32 *)D_800B51CC); /* PS1-layout: Player_work + 0x1C */
+-        plpos = (SVECTOR *)&pl->pos;
++        actorpos = &rec->pos; /* PS1-layout: pos and the words after it */
++        D_8011E9A8 = pl->fix; /* PS1-layout: Player_work + 0x1C */
++        plpos = &pl->pos;
+         rot = pl->rot.y;
+         rec->f54 = 0;
+         rec->f58 = 0xC00;
+-        PS1_RAM_REF(s16, D_800B5206[0]) = Bearing_between_svec(plpos, (SVECTOR *)mypos);
++        PS1_RAM_REF(s16, D_800B5206[0]) = Bearing_between_svec(PS1_STGPOS_VECTOR_ARG(*plpos), PS1_STGPOS_VECTOR_ARG(*actorpos));
+         if (rec->f0E & 0x40) {
+             func_8002FEA4((u8 *)pl, 0, 0, 0x800);
+         } else {
+             func_8002FEA4((u8 *)pl, 0, 0, -0x800);
+         }
+-        rec->f56 = Bearing_between_svec((SVECTOR *)mypos, plpos);
+-        rec->f44 = (pl->pos.x - rec->pos.x) / 32;
++        rec->f56 = Bearing_between_svec(PS1_STGPOS_VECTOR_ARG(*actorpos), PS1_STGPOS_VECTOR_ARG(*plpos));
++        rec->f44 = (pl->pos.x - actorpos->x) / 32;
+         rec->f48 = (pl->pos.z - rec->pos.z) / 32;
+         pl->pos = D_8011E9A0;
+         pl->fix = D_8011E9A8;
+```
+
+### both-coordinate-owners
+
+Lines off / expected bytes: 2 / 836.
+
+Command: `.venv/bin/python tools/diff.py Stg_jump_toward_player_step --unit st09/text_80111650 --context 1`
+
+Result (exit 1): `diff: Stg_jump_toward_player_step (st09/text_80111650): 2 differing lines (score 20)`
+
+```diff
+--- a/src/ovl/st09/text_80111650.c
++++ b/src/ovl/st09/text_80111650.c
+@@ -1704,7 +1704,8 @@
+
+ void Stg_jump_toward_player_step(StgRec *rec) {
+     StgTail114D5C *tail = (StgTail114D5C *)((u8 *)rec + 0xBC); /* PS1-layout */
+-    SVECTOR *plpos;
++    StgPos *plpos;
++    StgPos *actorpos;
+     StgFx *mypos;
+     u16 rot;
+     PL_WORK *pl = (PL_WORK *)D_800B51B0;
+@@ -1714,21 +1715,21 @@
+     case 0:
+         rec->state = 1;
+         D_8011E9A0 = pl->pos;
+-        mypos = (StgFx *)((u8 *)rec + 0x14); /* PS1-layout: pos and the words after it */
+-        D_8011E9A8 = PS1_RAM_REF(StgPos32, *(StgPos32 *)D_800B51CC); /* PS1-layout: Player_work + 0x1C */
+-        plpos = (SVECTOR *)&pl->pos;
++        actorpos = &rec->pos; /* PS1-layout: pos and the words after it */
++        D_8011E9A8 = pl->fix; /* PS1-layout: Player_work + 0x1C */
++        plpos = &pl->pos;
+         rot = pl->rot.y;
+         rec->f54 = 0;
+         rec->f58 = 0xC00;
+-        PS1_RAM_REF(s16, D_800B5206[0]) = Bearing_between_svec(plpos, (SVECTOR *)mypos);
++        PS1_RAM_REF(s16, D_800B5206[0]) = Bearing_between_svec(PS1_STGPOS_VECTOR_ARG(*plpos), PS1_STGPOS_VECTOR_ARG(*actorpos));
+         if (rec->f0E & 0x40) {
+             func_8002FEA4((u8 *)pl, 0, 0, 0x800);
+         } else {
+             func_8002FEA4((u8 *)pl, 0, 0, -0x800);
+         }
+-        rec->f56 = Bearing_between_svec((SVECTOR *)mypos, plpos);
+-        rec->f44 = (pl->pos.x - rec->pos.x) / 32;
+-        rec->f48 = (pl->pos.z - rec->pos.z) / 32;
++        rec->f56 = Bearing_between_svec(PS1_STGPOS_VECTOR_ARG(*actorpos), PS1_STGPOS_VECTOR_ARG(*plpos));
++        rec->f44 = (pl->pos.x - actorpos->x) / 32;
++        rec->f48 = (pl->pos.z - actorpos->z) / 32;
+         pl->pos = D_8011E9A0;
+         pl->fix = D_8011E9A8;
+         pl->rot.y = rot;
+```
+
+### player-coordinate-owner
+
+Lines off / expected bytes: 2 / 836.
+
+Command: `.venv/bin/python tools/diff.py Stg_jump_toward_player_step --unit st09/text_80111650 --context 1`
+
+Result (exit 1): `diff: Stg_jump_toward_player_step (st09/text_80111650): 2 differing lines (score 20)`
+
+```diff
+--- a/src/ovl/st09/text_80111650.c
++++ b/src/ovl/st09/text_80111650.c
+@@ -1704,7 +1704,8 @@
+
+ void Stg_jump_toward_player_step(StgRec *rec) {
+     StgTail114D5C *tail = (StgTail114D5C *)((u8 *)rec + 0xBC); /* PS1-layout */
+-    SVECTOR *plpos;
++    StgPos *plpos;
++    StgPos *actorpos;
+     StgFx *mypos;
+     u16 rot;
+     PL_WORK *pl = (PL_WORK *)D_800B51B0;
+@@ -1714,20 +1715,20 @@
+     case 0:
+         rec->state = 1;
+         D_8011E9A0 = pl->pos;
+-        mypos = (StgFx *)((u8 *)rec + 0x14); /* PS1-layout: pos and the words after it */
+-        D_8011E9A8 = PS1_RAM_REF(StgPos32, *(StgPos32 *)D_800B51CC); /* PS1-layout: Player_work + 0x1C */
+-        plpos = (SVECTOR *)&pl->pos;
++        actorpos = &rec->pos; /* PS1-layout: pos and the words after it */
++        D_8011E9A8 = pl->fix; /* PS1-layout: Player_work + 0x1C */
++        plpos = &pl->pos;
+         rot = pl->rot.y;
+         rec->f54 = 0;
+         rec->f58 = 0xC00;
+-        PS1_RAM_REF(s16, D_800B5206[0]) = Bearing_between_svec(plpos, (SVECTOR *)mypos);
++        PS1_RAM_REF(s16, D_800B5206[0]) = Bearing_between_svec(PS1_STGPOS_VECTOR_ARG(*plpos), PS1_STGPOS_VECTOR_ARG(*actorpos));
+         if (rec->f0E & 0x40) {
+             func_8002FEA4((u8 *)pl, 0, 0, 0x800);
+         } else {
+             func_8002FEA4((u8 *)pl, 0, 0, -0x800);
+         }
+-        rec->f56 = Bearing_between_svec((SVECTOR *)mypos, plpos);
+-        rec->f44 = (pl->pos.x - rec->pos.x) / 32;
++        rec->f56 = Bearing_between_svec(PS1_STGPOS_VECTOR_ARG(*actorpos), PS1_STGPOS_VECTOR_ARG(*plpos));
++        rec->f44 = (plpos->x - actorpos->x) / 32;
+         rec->f48 = (pl->pos.z - rec->pos.z) / 32;
+         pl->pos = D_8011E9A0;
+         pl->fix = D_8011E9A8;
+```
+
+### heading-wide
+
+Lines off / expected bytes: 2 / 836.
+
+Command: `.venv/bin/python tools/diff.py Stg_jump_toward_player_step --unit st09/text_80111650 --context 1`
+
+Result (exit 1): `diff: Stg_jump_toward_player_step (st09/text_80111650): 2 differing lines (score 210)`
+
+```diff
+--- a/src/ovl/st09/text_80111650.c
++++ b/src/ovl/st09/text_80111650.c
+@@ -1704,9 +1704,10 @@
+
+ void Stg_jump_toward_player_step(StgRec *rec) {
+     StgTail114D5C *tail = (StgTail114D5C *)((u8 *)rec + 0xBC); /* PS1-layout */
+-    SVECTOR *plpos;
++    StgPos *plpos;
++    StgPos *actorpos;
+     StgFx *mypos;
+-    u16 rot;
++    u32 rot;
+     PL_WORK *pl = (PL_WORK *)D_800B51B0;
+     s32 t;
+
+@@ -1714,20 +1715,20 @@
+     case 0:
+         rec->state = 1;
+         D_8011E9A0 = pl->pos;
+-        mypos = (StgFx *)((u8 *)rec + 0x14); /* PS1-layout: pos and the words after it */
+-        D_8011E9A8 = PS1_RAM_REF(StgPos32, *(StgPos32 *)D_800B51CC); /* PS1-layout: Player_work + 0x1C */
+-        plpos = (SVECTOR *)&pl->pos;
++        actorpos = &rec->pos; /* PS1-layout: pos and the words after it */
++        D_8011E9A8 = pl->fix; /* PS1-layout: Player_work + 0x1C */
++        plpos = &pl->pos;
+         rot = pl->rot.y;
+         rec->f54 = 0;
+         rec->f58 = 0xC00;
+-        PS1_RAM_REF(s16, D_800B5206[0]) = Bearing_between_svec(plpos, (SVECTOR *)mypos);
++        PS1_RAM_REF(s16, D_800B5206[0]) = Bearing_between_svec(PS1_STGPOS_VECTOR_ARG(*plpos), PS1_STGPOS_VECTOR_ARG(*actorpos));
+         if (rec->f0E & 0x40) {
+             func_8002FEA4((u8 *)pl, 0, 0, 0x800);
+         } else {
+             func_8002FEA4((u8 *)pl, 0, 0, -0x800);
+         }
+-        rec->f56 = Bearing_between_svec((SVECTOR *)mypos, plpos);
+-        rec->f44 = (pl->pos.x - rec->pos.x) / 32;
++        rec->f56 = Bearing_between_svec(PS1_STGPOS_VECTOR_ARG(*actorpos), PS1_STGPOS_VECTOR_ARG(*plpos));
++        rec->f44 = (pl->pos.x - actorpos->x) / 32;
+         rec->f48 = (pl->pos.z - rec->pos.z) / 32;
+         pl->pos = D_8011E9A0;
+         pl->fix = D_8011E9A8;
+```
+
+### position-owner-order
+
+Lines off / expected bytes: 1 / 836.
+
+Command: `.venv/bin/python tools/diff.py Stg_jump_toward_player_step --unit st09/text_80111650 --context 1`
+
+Result (exit 1): `diff: Stg_jump_toward_player_step (st09/text_80111650): 1 differing line (score 10)`
+
+```diff
+--- a/src/ovl/st09/text_80111650.c
++++ b/src/ovl/st09/text_80111650.c
+@@ -1704,7 +1704,8 @@
+
  void Stg_jump_toward_player_step(StgRec *rec) {
      StgTail114D5C *tail = (StgTail114D5C *)((u8 *)rec + 0xBC); /* PS1-layout */
 -    SVECTOR *plpos;
@@ -1736,7 +1992,9 @@ Result (exit 1): `diff: Stg_jump_toward_player_step (st09/text_80111650): 1 diff
          pl->fix = D_8011E9A8;
 ```
 
-## F171 / Stg_jump_toward_player_step / fixed-snapshot-before-position
+### fixed-snapshot-before-position
+
+Lines off / expected bytes: 47 / 836.
 
 Command: `.venv/bin/python tools/diff.py Stg_jump_toward_player_step --unit st09/text_80111650 --context 1`
 
@@ -1746,7 +2004,7 @@ Result (exit 1): `diff: Stg_jump_toward_player_step (st09/text_80111650): 47 dif
 --- a/src/ovl/st09/text_80111650.c
 +++ b/src/ovl/st09/text_80111650.c
 @@ -1704,7 +1704,8 @@
- 
+
  void Stg_jump_toward_player_step(StgRec *rec) {
      StgTail114D5C *tail = (StgTail114D5C *)((u8 *)rec + 0xBC); /* PS1-layout */
 -    SVECTOR *plpos;
@@ -1786,59 +2044,656 @@ Result (exit 1): `diff: Stg_jump_toward_player_step (st09/text_80111650): 47 dif
          pl->fix = D_8011E9A8;
 ```
 
-## F159 / Stg_route_check_entry / corner-unsigned-step
+### volatile-record-x
 
-Command: `.venv/bin/python tools/diff.py Stg_route_check_entry --unit st06/text_80117290 --context 1`
+Lines off / expected bytes: 43 / 836.
 
-Result (exit 1): `diff: Stg_route_check_entry (st06/text_80117290): 3 differing lines (score 15)`
+Command: `.venv/bin/python tools/diff.py Stg_jump_toward_player_step --unit st09/text_80111650 --context 1`
+
+Result (exit 1): `diff: Stg_jump_toward_player_step (st09/text_80111650): 43 differing lines, size 840 vs 836 bytes (score 731)`
+
+```diff
+--- a/src/ovl/st09/text_80111650.c
++++ b/src/ovl/st09/text_80111650.c
+@@ -1704,7 +1704,8 @@
+
+ void Stg_jump_toward_player_step(StgRec *rec) {
+     StgTail114D5C *tail = (StgTail114D5C *)((u8 *)rec + 0xBC); /* PS1-layout */
+-    SVECTOR *plpos;
++    StgPos *plpos;
++    StgPos *actorpos;
+     StgFx *mypos;
+     u16 rot;
+     PL_WORK *pl = (PL_WORK *)D_800B51B0;
+@@ -1714,20 +1715,20 @@
+     case 0:
+         rec->state = 1;
+         D_8011E9A0 = pl->pos;
+-        mypos = (StgFx *)((u8 *)rec + 0x14); /* PS1-layout: pos and the words after it */
+-        D_8011E9A8 = PS1_RAM_REF(StgPos32, *(StgPos32 *)D_800B51CC); /* PS1-layout: Player_work + 0x1C */
+-        plpos = (SVECTOR *)&pl->pos;
++        actorpos = &rec->pos; /* PS1-layout: pos and the words after it */
++        D_8011E9A8 = pl->fix; /* PS1-layout: Player_work + 0x1C */
++        plpos = &pl->pos;
+         rot = pl->rot.y;
+         rec->f54 = 0;
+         rec->f58 = 0xC00;
+-        PS1_RAM_REF(s16, D_800B5206[0]) = Bearing_between_svec(plpos, (SVECTOR *)mypos);
++        PS1_RAM_REF(s16, D_800B5206[0]) = Bearing_between_svec(PS1_STGPOS_VECTOR_ARG(*plpos), PS1_STGPOS_VECTOR_ARG(*actorpos));
+         if (rec->f0E & 0x40) {
+             func_8002FEA4((u8 *)pl, 0, 0, 0x800);
+         } else {
+             func_8002FEA4((u8 *)pl, 0, 0, -0x800);
+         }
+-        rec->f56 = Bearing_between_svec((SVECTOR *)mypos, plpos);
+-        rec->f44 = (pl->pos.x - rec->pos.x) / 32;
++        rec->f56 = Bearing_between_svec(PS1_STGPOS_VECTOR_ARG(*actorpos), PS1_STGPOS_VECTOR_ARG(*plpos));
++        rec->f44 = (pl->pos.x - ((volatile StgRec *)rec)->pos.x) / 32;
+         rec->f48 = (pl->pos.z - rec->pos.z) / 32;
+         pl->pos = D_8011E9A0;
+         pl->fix = D_8011E9A8;
+```
+
+### volatile-position-x
+
+Lines off / expected bytes: 43 / 836.
+
+Command: `.venv/bin/python tools/diff.py Stg_jump_toward_player_step --unit st09/text_80111650 --context 1`
+
+Result (exit 1): `diff: Stg_jump_toward_player_step (st09/text_80111650): 43 differing lines, size 840 vs 836 bytes (score 731)`
+
+```diff
+--- a/src/ovl/st09/text_80111650.c
++++ b/src/ovl/st09/text_80111650.c
+@@ -1704,7 +1704,8 @@
+
+ void Stg_jump_toward_player_step(StgRec *rec) {
+     StgTail114D5C *tail = (StgTail114D5C *)((u8 *)rec + 0xBC); /* PS1-layout */
+-    SVECTOR *plpos;
++    StgPos *plpos;
++    StgPos *actorpos;
+     StgFx *mypos;
+     u16 rot;
+     PL_WORK *pl = (PL_WORK *)D_800B51B0;
+@@ -1714,20 +1715,20 @@
+     case 0:
+         rec->state = 1;
+         D_8011E9A0 = pl->pos;
+-        mypos = (StgFx *)((u8 *)rec + 0x14); /* PS1-layout: pos and the words after it */
+-        D_8011E9A8 = PS1_RAM_REF(StgPos32, *(StgPos32 *)D_800B51CC); /* PS1-layout: Player_work + 0x1C */
+-        plpos = (SVECTOR *)&pl->pos;
++        actorpos = &rec->pos; /* PS1-layout: pos and the words after it */
++        D_8011E9A8 = pl->fix; /* PS1-layout: Player_work + 0x1C */
++        plpos = &pl->pos;
+         rot = pl->rot.y;
+         rec->f54 = 0;
+         rec->f58 = 0xC00;
+-        PS1_RAM_REF(s16, D_800B5206[0]) = Bearing_between_svec(plpos, (SVECTOR *)mypos);
++        PS1_RAM_REF(s16, D_800B5206[0]) = Bearing_between_svec(PS1_STGPOS_VECTOR_ARG(*plpos), PS1_STGPOS_VECTOR_ARG(*actorpos));
+         if (rec->f0E & 0x40) {
+             func_8002FEA4((u8 *)pl, 0, 0, 0x800);
+         } else {
+             func_8002FEA4((u8 *)pl, 0, 0, -0x800);
+         }
+-        rec->f56 = Bearing_between_svec((SVECTOR *)mypos, plpos);
+-        rec->f44 = (pl->pos.x - rec->pos.x) / 32;
++        rec->f56 = Bearing_between_svec(PS1_STGPOS_VECTOR_ARG(*actorpos), PS1_STGPOS_VECTOR_ARG(*plpos));
++        rec->f44 = (pl->pos.x - ((volatile StgPos *)&rec->pos)->x) / 32;
+         rec->f48 = (pl->pos.z - rec->pos.z) / 32;
+         pl->pos = D_8011E9A0;
+         pl->fix = D_8011E9A8;
+```
+
+### volatile-player-x
+
+Lines off / expected bytes: 43 / 836.
+
+Command: `.venv/bin/python tools/diff.py Stg_jump_toward_player_step --unit st09/text_80111650 --context 1`
+
+Result (exit 1): `diff: Stg_jump_toward_player_step (st09/text_80111650): 43 differing lines, size 840 vs 836 bytes (score 726)`
+
+```diff
+--- a/src/ovl/st09/text_80111650.c
++++ b/src/ovl/st09/text_80111650.c
+@@ -1704,7 +1704,8 @@
+
+ void Stg_jump_toward_player_step(StgRec *rec) {
+     StgTail114D5C *tail = (StgTail114D5C *)((u8 *)rec + 0xBC); /* PS1-layout */
+-    SVECTOR *plpos;
++    StgPos *plpos;
++    StgPos *actorpos;
+     StgFx *mypos;
+     u16 rot;
+     PL_WORK *pl = (PL_WORK *)D_800B51B0;
+@@ -1714,20 +1715,20 @@
+     case 0:
+         rec->state = 1;
+         D_8011E9A0 = pl->pos;
+-        mypos = (StgFx *)((u8 *)rec + 0x14); /* PS1-layout: pos and the words after it */
+-        D_8011E9A8 = PS1_RAM_REF(StgPos32, *(StgPos32 *)D_800B51CC); /* PS1-layout: Player_work + 0x1C */
+-        plpos = (SVECTOR *)&pl->pos;
++        actorpos = &rec->pos; /* PS1-layout: pos and the words after it */
++        D_8011E9A8 = pl->fix; /* PS1-layout: Player_work + 0x1C */
++        plpos = &pl->pos;
+         rot = pl->rot.y;
+         rec->f54 = 0;
+         rec->f58 = 0xC00;
+-        PS1_RAM_REF(s16, D_800B5206[0]) = Bearing_between_svec(plpos, (SVECTOR *)mypos);
++        PS1_RAM_REF(s16, D_800B5206[0]) = Bearing_between_svec(PS1_STGPOS_VECTOR_ARG(*plpos), PS1_STGPOS_VECTOR_ARG(*actorpos));
+         if (rec->f0E & 0x40) {
+             func_8002FEA4((u8 *)pl, 0, 0, 0x800);
+         } else {
+             func_8002FEA4((u8 *)pl, 0, 0, -0x800);
+         }
+-        rec->f56 = Bearing_between_svec((SVECTOR *)mypos, plpos);
+-        rec->f44 = (pl->pos.x - rec->pos.x) / 32;
++        rec->f56 = Bearing_between_svec(PS1_STGPOS_VECTOR_ARG(*actorpos), PS1_STGPOS_VECTOR_ARG(*plpos));
++        rec->f44 = (((volatile PL_WORK *)pl)->pos.x - rec->pos.x) / 32;
+         rec->f48 = (pl->pos.z - rec->pos.z) / 32;
+         pl->pos = D_8011E9A0;
+         pl->fix = D_8011E9A8;
+```
+
+### coordinate-difference-local
+
+Lines off / expected bytes: 35 / 836.
+
+Command: `.venv/bin/python tools/diff.py Stg_jump_toward_player_step --unit st09/text_80111650 --context 1`
+
+Result (exit 1): `diff: Stg_jump_toward_player_step (st09/text_80111650): 35 differing lines (score 196)`
+
+```diff
+--- a/src/ovl/st09/text_80111650.c
++++ b/src/ovl/st09/text_80111650.c
+@@ -1704,30 +1704,33 @@
+
+ void Stg_jump_toward_player_step(StgRec *rec) {
+     StgTail114D5C *tail = (StgTail114D5C *)((u8 *)rec + 0xBC); /* PS1-layout */
+-    SVECTOR *plpos;
++    StgPos *plpos;
++    StgPos *actorpos;
+     StgFx *mypos;
+     u16 rot;
+     PL_WORK *pl = (PL_WORK *)D_800B51B0;
+     s32 t;
++    s32 dx;
+
+     switch (rec->state) {
+     case 0:
+         rec->state = 1;
+         D_8011E9A0 = pl->pos;
+-        mypos = (StgFx *)((u8 *)rec + 0x14); /* PS1-layout: pos and the words after it */
+-        D_8011E9A8 = PS1_RAM_REF(StgPos32, *(StgPos32 *)D_800B51CC); /* PS1-layout: Player_work + 0x1C */
+-        plpos = (SVECTOR *)&pl->pos;
++        actorpos = &rec->pos; /* PS1-layout: pos and the words after it */
++        D_8011E9A8 = pl->fix; /* PS1-layout: Player_work + 0x1C */
++        plpos = &pl->pos;
+         rot = pl->rot.y;
+         rec->f54 = 0;
+         rec->f58 = 0xC00;
+-        PS1_RAM_REF(s16, D_800B5206[0]) = Bearing_between_svec(plpos, (SVECTOR *)mypos);
++        PS1_RAM_REF(s16, D_800B5206[0]) = Bearing_between_svec(PS1_STGPOS_VECTOR_ARG(*plpos), PS1_STGPOS_VECTOR_ARG(*actorpos));
+         if (rec->f0E & 0x40) {
+             func_8002FEA4((u8 *)pl, 0, 0, 0x800);
+         } else {
+             func_8002FEA4((u8 *)pl, 0, 0, -0x800);
+         }
+-        rec->f56 = Bearing_between_svec((SVECTOR *)mypos, plpos);
+-        rec->f44 = (pl->pos.x - rec->pos.x) / 32;
++        rec->f56 = Bearing_between_svec(PS1_STGPOS_VECTOR_ARG(*actorpos), PS1_STGPOS_VECTOR_ARG(*plpos));
++        dx = pl->pos.x - rec->pos.x;
++        rec->f44 = dx / 32;
+         rec->f48 = (pl->pos.z - rec->pos.z) / 32;
+         pl->pos = D_8011E9A0;
+         pl->fix = D_8011E9A8;
+```
+
+### coordinate-reverse-subtract
+
+Lines off / expected bytes: 42 / 836.
+
+Command: `.venv/bin/python tools/diff.py Stg_jump_toward_player_step --unit st09/text_80111650 --context 1`
+
+Result (exit 1): `diff: Stg_jump_toward_player_step (st09/text_80111650): 42 differing lines, size 840 vs 836 bytes (score 521)`
+
+```diff
+--- a/src/ovl/st09/text_80111650.c
++++ b/src/ovl/st09/text_80111650.c
+@@ -1704,7 +1704,8 @@
+
+ void Stg_jump_toward_player_step(StgRec *rec) {
+     StgTail114D5C *tail = (StgTail114D5C *)((u8 *)rec + 0xBC); /* PS1-layout */
+-    SVECTOR *plpos;
++    StgPos *plpos;
++    StgPos *actorpos;
+     StgFx *mypos;
+     u16 rot;
+     PL_WORK *pl = (PL_WORK *)D_800B51B0;
+@@ -1714,20 +1715,20 @@
+     case 0:
+         rec->state = 1;
+         D_8011E9A0 = pl->pos;
+-        mypos = (StgFx *)((u8 *)rec + 0x14); /* PS1-layout: pos and the words after it */
+-        D_8011E9A8 = PS1_RAM_REF(StgPos32, *(StgPos32 *)D_800B51CC); /* PS1-layout: Player_work + 0x1C */
+-        plpos = (SVECTOR *)&pl->pos;
++        actorpos = &rec->pos; /* PS1-layout: pos and the words after it */
++        D_8011E9A8 = pl->fix; /* PS1-layout: Player_work + 0x1C */
++        plpos = &pl->pos;
+         rot = pl->rot.y;
+         rec->f54 = 0;
+         rec->f58 = 0xC00;
+-        PS1_RAM_REF(s16, D_800B5206[0]) = Bearing_between_svec(plpos, (SVECTOR *)mypos);
++        PS1_RAM_REF(s16, D_800B5206[0]) = Bearing_between_svec(PS1_STGPOS_VECTOR_ARG(*plpos), PS1_STGPOS_VECTOR_ARG(*actorpos));
+         if (rec->f0E & 0x40) {
+             func_8002FEA4((u8 *)pl, 0, 0, 0x800);
+         } else {
+             func_8002FEA4((u8 *)pl, 0, 0, -0x800);
+         }
+-        rec->f56 = Bearing_between_svec((SVECTOR *)mypos, plpos);
+-        rec->f44 = (pl->pos.x - rec->pos.x) / 32;
++        rec->f56 = Bearing_between_svec(PS1_STGPOS_VECTOR_ARG(*actorpos), PS1_STGPOS_VECTOR_ARG(*plpos));
++        rec->f44 = -((rec->pos.x - pl->pos.x) / 32);
+         rec->f48 = (pl->pos.z - rec->pos.z) / 32;
+         pl->pos = D_8011E9A0;
+         pl->fix = D_8011E9A8;
+```
+
+## St06_step_damage_and_death_fx (F160)
+
+Baseline (ordinary linked body):
+
+Command: `.venv/bin/python tools/diff.py St06_step_damage_and_death_fx --unit st06/text_80117290 --context 1`
+
+Result (exit 1): `diff: St06_step_damage_and_death_fx (st06/text_80117290): 4 differing lines, size 756 vs 760 bytes (score 310)`
+
+### wide-sign-sample
+
+Lines off / expected bytes: 34 / 760.
+
+Command: `.venv/bin/python tools/diff.py St06_step_damage_and_death_fx --unit st06/text_80117290 --context 1`
+
+Result (exit 1): `diff: St06_step_damage_and_death_fx (st06/text_80117290): 34 differing lines, size 752 vs 760 bytes (score 945)`
 
 ```diff
 --- a/src/ovl/st06/text_80117290.c
 +++ b/src/ovl/st06/text_80117290.c
-@@ -2509,6 +2509,8 @@
-  * FUNCTIONAL; equivalence test: src/pc/functest/st05_Stg_route_check_entry.c. The st05 copy's C, ported unchanged: 6 differing lines
-  * (score 80): the asm reloads sub->dir into v1, this C into a0 (docs/hard/hard-m7-regperm2.md). */
- #ifdef NON_MATCHING
-+typedef struct { u8 x, z, flags, reserved[5]; } NearpassWaypoint;
-+PS1_LAYOUT(NearpassWaypoint, 8);
- s32 Stg_route_check_entry(u8 *record_bytes) {
-     StgRec *obj = (StgRec *)record_bytes;
-     StgSubCCCell *sub = (StgSubCCCell *)(record_bytes + 0xCC); /* PS1-layout */
-@@ -2518,7 +2520,7 @@
-     s16 cell_x;
-     s32 cell_offset_sum;
-     s32 at_corner;
--    s32 step; /* 0 or 2: step - 1 is the -1 / +1 edge offset */
-+    u32 step; /* 0 or 2: step - 1 is the -1 / +1 edge offset */
- 
-     if ((sub->flags & 0xE0) == 0x40) {
-         Stg_cell_select_next(obj);
-@@ -2535,8 +2537,8 @@
-     } else if (direction == 1) {
-         cell_x += 1;
-     }
--    if (cell_x == PS1_P(u8, sub->tbl)[sub->idx * 8] && cell_z == PS1_P(u8, sub->tbl)[sub->idx * 8 + 1]) {
--        turn_bit = (PS1_P(u8, sub->tbl)[sub->idx * 8 + 2] & 0x10) >> 4;
-+    if (cell_x == PS1_P(NearpassWaypoint, sub->tbl + sub->idx * sizeof(NearpassWaypoint))->x && cell_z == PS1_P(NearpassWaypoint, sub->tbl + sub->idx * sizeof(NearpassWaypoint))->z) {
-+        turn_bit = (PS1_P(NearpassWaypoint, sub->tbl + sub->idx * sizeof(NearpassWaypoint))->flags & 0x10) >> 4;
-         cell_offset_sum = (obj->pos.x & 0x1FF) + (obj->pos.z & 0x1FF);
-         sub->blend = cell_offset_sum;
-         if (sub->dir < 2) {
-@@ -2545,8 +2547,9 @@
-         sub->edge_x = cell_x - 0x40;
-         sub->edge_z = cell_z - 0x40;
-         if (sub->dir & 1) {
--            step = ((turn_bit + ((sub->dir >> 1) & 1) + 1) & 1) * 2;
--            sub->edge_z = sub->edge_z + (step - 1);
-+            step = ((sub->dir >> 1) & 1);
-+            cell_z = cell_z - 0x41;
-+            sub->edge_z = cell_z + (((turn_bit + step + 1) & 1) * 2);
-         } else {
-             sub->edge_x += (((turn_bit + ((sub->dir >> 1) & 1)) & 1) * 2) - 1;
-         }
+@@ -3637,7 +3637,7 @@
+     s32 vec[4];
+     s16 off[4];
+     s32 low24;
+-    s16 rnd;
++    s32 rnd;
+     StgFx *fx;
+     u32 hit = sub->hit;
+
+@@ -3665,7 +3665,7 @@
+         if (rec->f0C % 5 == 0) {
+             fx = (StgFx *)func_80031618();
+             if (fx != NULL) {
+-                rnd = rand();
++                rnd = (s16)rand();
+                 fx->kind = 5;
+                 fx->f2 = 0x80;
+                 fx->f3 = 0x41;
 ```
 
-## F148 / Stg_landing_sequence_step / owning-cycle-segments
+### signed-z-sample
+
+Lines off / expected bytes: 4 / 760.
+
+Command: `.venv/bin/python tools/diff.py St06_step_damage_and_death_fx --unit st06/text_80117290 --context 1`
+
+Result (exit 1): `diff: St06_step_damage_and_death_fx (st06/text_80117290): 4 differing lines, size 756 vs 760 bytes (score 310)`
+
+```diff
+--- a/src/ovl/st06/text_80117290.c
++++ b/src/ovl/st06/text_80117290.c
+@@ -3638,6 +3638,7 @@
+     s16 off[4];
+     s32 low24;
+     s16 rnd;
++    s16 z_sample;
+     StgFx *fx;
+     u32 hit = sub->hit;
+
+@@ -3677,7 +3678,8 @@
+                 } else {
+                     off[0] = off[0] - ((rnd >> 2) & 0xF);
+                 }
+-                off[2] = off[2] + ((rnd >> 6) & 0xF);
++                z_sample = rnd >> 6;
++                off[2] = off[2] + (z_sample & 0xF);
+                 fx->f38.x = rec->pos.x + off[0];
+                 fx->f38.z = rec->pos.z + off[2];
+                 fx->f38.y = rec->pos.y + (((u16)rnd >> 8) & 0xF);
+```
+
+### bounded-z-copy
+
+Lines off / expected bytes: 4 / 760.
+
+Command: `.venv/bin/python tools/diff.py St06_step_damage_and_death_fx --unit st06/text_80117290 --context 1`
+
+Result (exit 1): `diff: St06_step_damage_and_death_fx (st06/text_80117290): 4 differing lines, size 756 vs 760 bytes (score 310)`
+
+```diff
+--- a/src/ovl/st06/text_80117290.c
++++ b/src/ovl/st06/text_80117290.c
+@@ -3638,6 +3638,7 @@
+     s16 off[4];
+     s32 low24;
+     s16 rnd;
++    s16 z_sample;
+     StgFx *fx;
+     u32 hit = sub->hit;
+
+@@ -3677,7 +3678,8 @@
+                 } else {
+                     off[0] = off[0] - ((rnd >> 2) & 0xF);
+                 }
+-                off[2] = off[2] + ((rnd >> 6) & 0xF);
++                z_sample = rnd;
++                off[2] = off[2] + ((z_sample >> 6) & 0xF);
+                 fx->f38.x = rec->pos.x + off[0];
+                 fx->f38.z = rec->pos.z + off[2];
+                 fx->f38.y = rec->pos.y + (((u16)rnd >> 8) & 0xF);
+```
+
+### unsigned-z-mask
+
+Lines off / expected bytes: 5 / 760.
+
+Command: `.venv/bin/python tools/diff.py St06_step_damage_and_death_fx --unit st06/text_80117290 --context 1`
+
+Result (exit 1): `diff: St06_step_damage_and_death_fx (st06/text_80117290): 5 differing lines, size 756 vs 760 bytes (score 510)`
+
+```diff
+--- a/src/ovl/st06/text_80117290.c
++++ b/src/ovl/st06/text_80117290.c
+@@ -3677,7 +3677,7 @@
+                 } else {
+                     off[0] = off[0] - ((rnd >> 2) & 0xF);
+                 }
+-                off[2] = off[2] + ((rnd >> 6) & 0xF);
++                off[2] = off[2] + (((u16)rnd & 0x3C0) >> 6);
+                 fx->f38.x = rec->pos.x + off[0];
+                 fx->f38.z = rec->pos.z + off[2];
+                 fx->f38.y = rec->pos.y + (((u16)rnd >> 8) & 0xF);
+```
+
+### signed-division-z
+
+Lines off / expected bytes: 14 / 760.
+
+Command: `.venv/bin/python tools/diff.py St06_step_damage_and_death_fx --unit st06/text_80117290 --context 1`
+
+Result (exit 1): `diff: St06_step_damage_and_death_fx (st06/text_80117290): 14 differing lines, size 788 vs 760 bytes (score 945)`
+
+```diff
+--- a/src/ovl/st06/text_80117290.c
++++ b/src/ovl/st06/text_80117290.c
+@@ -3677,7 +3677,7 @@
+                 } else {
+                     off[0] = off[0] - ((rnd >> 2) & 0xF);
+                 }
+-                off[2] = off[2] + ((rnd >> 6) & 0xF);
++                off[2] = off[2] + ((rnd >= 0 ? rnd / 64 : (rnd - 63) / 64) & 0xF);
+                 fx->f38.x = rec->pos.x + off[0];
+                 fx->f38.z = rec->pos.z + off[2];
+                 fx->f38.y = rec->pos.y + (((u16)rnd >> 8) & 0xF);
+```
+
+### offset-member-update
+
+Lines off / expected bytes: 4 / 760.
+
+Command: `.venv/bin/python tools/diff.py St06_step_damage_and_death_fx --unit st06/text_80117290 --context 1`
+
+Result (exit 1): `diff: St06_step_damage_and_death_fx (st06/text_80117290): 4 differing lines, size 756 vs 760 bytes (score 310)`
+
+```diff
+--- a/src/ovl/st06/text_80117290.c
++++ b/src/ovl/st06/text_80117290.c
+@@ -3677,7 +3677,7 @@
+                 } else {
+                     off[0] = off[0] - ((rnd >> 2) & 0xF);
+                 }
+-                off[2] = off[2] + ((rnd >> 6) & 0xF);
++                off[2] += (rnd >> 6) & 0xF;
+                 fx->f38.x = rec->pos.x + off[0];
+                 fx->f38.z = rec->pos.z + off[2];
+                 fx->f38.y = rec->pos.y + (((u16)rnd >> 8) & 0xF);
+```
+
+### wide-return-value
+
+Lines off / expected bytes: 65 / 760.
+
+Command: `.venv/bin/python tools/diff.py St06_step_damage_and_death_fx --unit st06/text_80117290 --context 1`
+
+Result (exit 1): `diff: St06_step_damage_and_death_fx (st06/text_80117290): 65 differing lines, size 740 vs 760 bytes (score 1012)`
+
+```diff
+--- a/src/ovl/st06/text_80117290.c
++++ b/src/ovl/st06/text_80117290.c
+@@ -3637,7 +3637,7 @@
+     s32 vec[4];
+     s16 off[4];
+     s32 low24;
+-    s16 rnd;
++    s32 rnd;
+     StgFx *fx;
+     u32 hit = sub->hit;
+
+```
+
+### wide-narrow-at-z
+
+Lines off / expected bytes: 65 / 760.
+
+Command: `.venv/bin/python tools/diff.py St06_step_damage_and_death_fx --unit st06/text_80117290 --context 1`
+
+Result (exit 1): `diff: St06_step_damage_and_death_fx (st06/text_80117290): 65 differing lines, size 740 vs 760 bytes (score 1202)`
+
+```diff
+--- a/src/ovl/st06/text_80117290.c
++++ b/src/ovl/st06/text_80117290.c
+@@ -3637,7 +3637,7 @@
+     s32 vec[4];
+     s16 off[4];
+     s32 low24;
+-    s16 rnd;
++    s32 rnd;
+     StgFx *fx;
+     u32 hit = sub->hit;
+
+@@ -3677,7 +3677,7 @@
+                 } else {
+                     off[0] = off[0] - ((rnd >> 2) & 0xF);
+                 }
+-                off[2] = off[2] + ((rnd >> 6) & 0xF);
++                off[2] = off[2] + (((s16)rnd >> 6) & 0xF);
+                 fx->f38.x = rec->pos.x + off[0];
+                 fx->f38.z = rec->pos.z + off[2];
+                 fx->f38.y = rec->pos.y + (((u16)rnd >> 8) & 0xF);
+```
+
+### wide-unsigned-x
+
+Lines off / expected bytes: 65 / 760.
+
+Command: `.venv/bin/python tools/diff.py St06_step_damage_and_death_fx --unit st06/text_80117290 --context 1`
+
+Result (exit 1): `diff: St06_step_damage_and_death_fx (st06/text_80117290): 65 differing lines, size 740 vs 760 bytes (score 817)`
+
+```diff
+--- a/src/ovl/st06/text_80117290.c
++++ b/src/ovl/st06/text_80117290.c
+@@ -3637,7 +3637,7 @@
+     s32 vec[4];
+     s16 off[4];
+     s32 low24;
+-    s16 rnd;
++    s32 rnd;
+     StgFx *fx;
+     u32 hit = sub->hit;
+
+@@ -3673,9 +3673,9 @@
+                 Offset_rotate_y(vec, rec->f56, -0x2000, 0, 0);
+                 func_80030150(vec, off);
+                 if (!(rnd & 1)) {
+-                    off[0] = off[0] + ((rnd >> 2) & 0xF);
++                    off[0] = off[0] + (((u32)rnd >> 2) & 0xF);
+                 } else {
+-                    off[0] = off[0] - ((rnd >> 2) & 0xF);
++                    off[0] = off[0] - (((u32)rnd >> 2) & 0xF);
+                 }
+                 off[2] = off[2] + ((rnd >> 6) & 0xF);
+                 fx->f38.x = rec->pos.x + off[0];
+```
+
+### wide-sign-z-mask
+
+Lines off / expected bytes: 65 / 760.
+
+Command: `.venv/bin/python tools/diff.py St06_step_damage_and_death_fx --unit st06/text_80117290 --context 1`
+
+Result (exit 1): `diff: St06_step_damage_and_death_fx (st06/text_80117290): 65 differing lines, size 740 vs 760 bytes (score 1202)`
+
+```diff
+--- a/src/ovl/st06/text_80117290.c
++++ b/src/ovl/st06/text_80117290.c
+@@ -3637,7 +3637,7 @@
+     s32 vec[4];
+     s16 off[4];
+     s32 low24;
+-    s16 rnd;
++    s32 rnd;
+     StgFx *fx;
+     u32 hit = sub->hit;
+
+@@ -3677,7 +3677,7 @@
+                 } else {
+                     off[0] = off[0] - ((rnd >> 2) & 0xF);
+                 }
+-                off[2] = off[2] + ((rnd >> 6) & 0xF);
++                off[2] = off[2] + (((s32)(s16)rnd >> 6) & 0xF);
+                 fx->f38.x = rec->pos.x + off[0];
+                 fx->f38.z = rec->pos.z + off[2];
+                 fx->f38.y = rec->pos.y + (((u16)rnd >> 8) & 0xF);
+```
+
+### wide-narrow-z-local
+
+Lines off / expected bytes: 65 / 760.
+
+Command: `.venv/bin/python tools/diff.py St06_step_damage_and_death_fx --unit st06/text_80117290 --context 1`
+
+Result (exit 1): `diff: St06_step_damage_and_death_fx (st06/text_80117290): 65 differing lines, size 740 vs 760 bytes (score 1202)`
+
+```diff
+--- a/src/ovl/st06/text_80117290.c
++++ b/src/ovl/st06/text_80117290.c
+@@ -3637,7 +3637,8 @@
+     s32 vec[4];
+     s16 off[4];
+     s32 low24;
+-    s16 rnd;
++    s32 rnd;
++    s16 z_sample;
+     StgFx *fx;
+     u32 hit = sub->hit;
+
+@@ -3677,7 +3678,8 @@
+                 } else {
+                     off[0] = off[0] - ((rnd >> 2) & 0xF);
+                 }
+-                off[2] = off[2] + ((rnd >> 6) & 0xF);
++                z_sample = rnd;
++                off[2] = off[2] + ((z_sample >> 6) & 0xF);
+                 fx->f38.x = rec->pos.x + off[0];
+                 fx->f38.z = rec->pos.z + off[2];
+                 fx->f38.y = rec->pos.y + (((u16)rnd >> 8) & 0xF);
+```
+
+### wide-narrow-xz
+
+Lines off / expected bytes: 65 / 760.
+
+Command: `.venv/bin/python tools/diff.py St06_step_damage_and_death_fx --unit st06/text_80117290 --context 1`
+
+Result (exit 1): `diff: St06_step_damage_and_death_fx (st06/text_80117290): 65 differing lines, size 740 vs 760 bytes (score 1007)`
+
+```diff
+--- a/src/ovl/st06/text_80117290.c
++++ b/src/ovl/st06/text_80117290.c
+@@ -3637,7 +3637,7 @@
+     s32 vec[4];
+     s16 off[4];
+     s32 low24;
+-    s16 rnd;
++    s32 rnd;
+     StgFx *fx;
+     u32 hit = sub->hit;
+
+@@ -3673,11 +3673,11 @@
+                 Offset_rotate_y(vec, rec->f56, -0x2000, 0, 0);
+                 func_80030150(vec, off);
+                 if (!(rnd & 1)) {
+-                    off[0] = off[0] + ((rnd >> 2) & 0xF);
++                    off[0] = off[0] + (((s16)rnd >> 2) & 0xF);
+                 } else {
+-                    off[0] = off[0] - ((rnd >> 2) & 0xF);
++                    off[0] = off[0] - (((s16)rnd >> 2) & 0xF);
+                 }
+-                off[2] = off[2] + ((rnd >> 6) & 0xF);
++                off[2] = off[2] + (((s16)rnd >> 6) & 0xF);
+                 fx->f38.x = rec->pos.x + off[0];
+                 fx->f38.z = rec->pos.z + off[2];
+                 fx->f38.y = rec->pos.y + (((u16)rnd >> 8) & 0xF);
+```
+
+### unsigned-return-narrow-z
+
+Lines off / expected bytes: 65 / 760.
+
+Command: `.venv/bin/python tools/diff.py St06_step_damage_and_death_fx --unit st06/text_80117290 --context 1`
+
+Result (exit 1): `diff: St06_step_damage_and_death_fx (st06/text_80117290): 65 differing lines, size 740 vs 760 bytes (score 1007)`
+
+```diff
+--- a/src/ovl/st06/text_80117290.c
++++ b/src/ovl/st06/text_80117290.c
+@@ -3637,7 +3637,7 @@
+     s32 vec[4];
+     s16 off[4];
+     s32 low24;
+-    s16 rnd;
++    u32 rnd;
+     StgFx *fx;
+     u32 hit = sub->hit;
+
+@@ -3677,7 +3677,7 @@
+                 } else {
+                     off[0] = off[0] - ((rnd >> 2) & 0xF);
+                 }
+-                off[2] = off[2] + ((rnd >> 6) & 0xF);
++                off[2] = off[2] + (((s16)rnd >> 6) & 0xF);
+                 fx->f38.x = rec->pos.x + off[0];
+                 fx->f38.z = rec->pos.z + off[2];
+                 fx->f38.y = rec->pos.y + (((u16)rnd >> 8) & 0xF);
+```
+## Stg_landing_sequence_step (F148)
+
+Baseline (ordinary linked body):
+
+Command: `.venv/bin/python tools/diff.py Stg_landing_sequence_step --unit st05/text_8011A194 --context 1`
+
+Result (exit 1): `diff: Stg_landing_sequence_step (st05/text_8011A194): 20 differing lines, size 788 vs 792 bytes (score 440)`
+
+### owning-cycle-segments
+
+Lines off / expected bytes: 20 / 792.
 
 Command: `.venv/bin/python tools/diff.py Stg_landing_sequence_step --unit st05/text_8011A194 --context 1`
 
@@ -1856,7 +2711,7 @@ Result (exit 1): `diff: Stg_landing_sequence_step (st05/text_8011A194): 20 diffe
      s16 segment;
      s16 pitch;
      u16 counter;
- 
+
 -    cycle_words = (u16 *)((u8 *)obj + 0x440); /* PS1-layout */
 +    cycle = &((LandingActor *)obj)->cycle; /* PS1-layout */
      switch (obj->f09) {
@@ -1959,7 +2814,9 @@ Result (exit 1): `diff: Stg_landing_sequence_step (st05/text_8011A194): 20 diffe
      }
 ```
 
-## F148 / Stg_landing_sequence_step / signed-countdown-owner
+### signed-countdown-owner
+
+Lines off / expected bytes: 20 / 792.
 
 Command: `.venv/bin/python tools/diff.py Stg_landing_sequence_step --unit st05/text_8011A194 --context 1`
 
@@ -2082,7 +2939,9 @@ Result (exit 1): `diff: Stg_landing_sequence_step (st05/text_8011A194): 20 diffe
      }
 ```
 
-## F148 / Stg_landing_sequence_step / wide-segment-counter
+### wide-segment-counter
+
+Lines off / expected bytes: 48 / 792.
 
 Command: `.venv/bin/python tools/diff.py Stg_landing_sequence_step --unit st05/text_8011A194 --context 1`
 
@@ -2101,7 +2960,7 @@ Result (exit 1): `diff: Stg_landing_sequence_step (st05/text_8011A194): 48 diffe
 +    s32 segment;
      s16 pitch;
      u16 counter;
- 
+
 -    cycle_words = (u16 *)((u8 *)obj + 0x440); /* PS1-layout */
 +    cycle = &((LandingActor *)obj)->cycle; /* PS1-layout */
      switch (obj->f09) {
@@ -2204,7 +3063,9 @@ Result (exit 1): `diff: Stg_landing_sequence_step (st05/text_8011A194): 48 diffe
      }
 ```
 
-## F148 / Stg_landing_sequence_step / split-horizontal-store
+### split-horizontal-store
+
+Lines off / expected bytes: 20 / 792.
 
 Command: `.venv/bin/python tools/diff.py Stg_landing_sequence_step --unit st05/text_8011A194 --context 1`
 
@@ -2222,7 +3083,7 @@ Result (exit 1): `diff: Stg_landing_sequence_step (st05/text_8011A194): 20 diffe
      s16 segment;
      s16 pitch;
      u16 counter;
- 
+
 -    cycle_words = (u16 *)((u8 *)obj + 0x440); /* PS1-layout */
 +    cycle = &((LandingActor *)obj)->cycle; /* PS1-layout */
      switch (obj->f09) {
@@ -2325,7 +3186,9 @@ Result (exit 1): `diff: Stg_landing_sequence_step (st05/text_8011A194): 20 diffe
      }
 ```
 
-## F148 / Stg_landing_sequence_step / signed-counter-reload
+### signed-counter-reload
+
+Lines off / expected bytes: 20 / 792.
 
 Command: `.venv/bin/python tools/diff.py Stg_landing_sequence_step --unit st05/text_8011A194 --context 1`
 
@@ -2343,7 +3206,7 @@ Result (exit 1): `diff: Stg_landing_sequence_step (st05/text_8011A194): 20 diffe
      s16 segment;
      s16 pitch;
      u16 counter;
- 
+
 -    cycle_words = (u16 *)((u8 *)obj + 0x440); /* PS1-layout */
 +    cycle = &((LandingActor *)obj)->cycle; /* PS1-layout */
      switch (obj->f09) {
@@ -2446,7 +3309,9 @@ Result (exit 1): `diff: Stg_landing_sequence_step (st05/text_8011A194): 20 diffe
      }
 ```
 
-## F148 / Stg_landing_sequence_step / countdown-direct-zero
+### countdown-direct-zero
+
+Lines off / expected bytes: 41 / 792.
 
 Command: `.venv/bin/python tools/diff.py Stg_landing_sequence_step --unit st05/text_8011A194 --context 1`
 
@@ -2464,7 +3329,7 @@ Result (exit 1): `diff: Stg_landing_sequence_step (st05/text_8011A194): 41 diffe
      s16 segment;
      s16 pitch;
      u16 counter;
- 
+
 -    cycle_words = (u16 *)((u8 *)obj + 0x440); /* PS1-layout */
 +    cycle = &((LandingActor *)obj)->cycle; /* PS1-layout */
      switch (obj->f09) {
@@ -2567,209 +3432,9 @@ Result (exit 1): `diff: Stg_landing_sequence_step (st05/text_8011A194): 41 diffe
      }
 ```
 
-## F179 / Stg_update_multi_part_actor / held-brightness-reproduction
+### shared-height-helper
 
-Command: `.venv/bin/python tools/diff.py Stg_update_multi_part_actor --unit st0b/text_80101270 --context 1`
-
-Result (exit 1): `diff: Stg_update_multi_part_actor (st0b/text_80101270): 2 differing lines (score 10)`
-
-```diff
---- a/src/ovl/st0b/text_80101270.c
-+++ b/src/ovl/st0b/text_80101270.c
-@@ -2142,6 +2142,7 @@
-     StgMultipartActor *companion;
-     PL_WORK *player = (PL_WORK *)D_800B51B0;
-     int i;
-+    u32 brightness;
-     u32 *handlers;
-     u32 bit;
-     u32 phase;
-@@ -2152,7 +2153,8 @@
-     actor->fix2 = actor->fix;
-     actor->rot2 = actor->rot;
-     if (tail->flags & 0x4000) {
--        for (i = 8; i >= 0; --i) actor->parts[i].w = 0x4210;
-+        brightness = 0x4210;
-+        for (i = 8; i >= 0; --i) actor->parts[i].w = brightness;
-     } else actor->f15E = 0x4210;
-     PS1_P(StgMultipartActor, tail->companion)->f15E = 0x4210;
-     tail->random = rand();
-```
-
-## F179 / Stg_update_multi_part_actor / brightness-at-definition
-
-Command: `.venv/bin/python tools/diff.py Stg_update_multi_part_actor --unit st0b/text_80101270 --context 1`
-
-Result (exit 1): `diff: Stg_update_multi_part_actor (st0b/text_80101270): 13 differing lines (score 595)`
-
-```diff
---- a/src/ovl/st0b/text_80101270.c
-+++ b/src/ovl/st0b/text_80101270.c
-@@ -2142,6 +2142,7 @@
-     StgMultipartActor *companion;
-     PL_WORK *player = (PL_WORK *)D_800B51B0;
-     int i;
-+    u32 brightness = 0x4210;
-     u32 *handlers;
-     u32 bit;
-     u32 phase;
-@@ -2152,7 +2153,7 @@
-     actor->fix2 = actor->fix;
-     actor->rot2 = actor->rot;
-     if (tail->flags & 0x4000) {
--        for (i = 8; i >= 0; --i) actor->parts[i].w = 0x4210;
-+        for (i = 8; i >= 0; --i) actor->parts[i].w = brightness;
-     } else actor->f15E = 0x4210;
-     PS1_P(StgMultipartActor, tail->companion)->f15E = 0x4210;
-     tail->random = rand();
-```
-
-## F179 / Stg_update_multi_part_actor / brightness-halfword
-
-Command: `.venv/bin/python tools/diff.py Stg_update_multi_part_actor --unit st0b/text_80101270 --context 1`
-
-Result (exit 1): `diff: Stg_update_multi_part_actor (st0b/text_80101270): 2 differing lines (score 10)`
-
-```diff
---- a/src/ovl/st0b/text_80101270.c
-+++ b/src/ovl/st0b/text_80101270.c
-@@ -2142,6 +2142,7 @@
-     StgMultipartActor *companion;
-     PL_WORK *player = (PL_WORK *)D_800B51B0;
-     int i;
-+    u16 brightness;
-     u32 *handlers;
-     u32 bit;
-     u32 phase;
-@@ -2152,7 +2153,8 @@
-     actor->fix2 = actor->fix;
-     actor->rot2 = actor->rot;
-     if (tail->flags & 0x4000) {
--        for (i = 8; i >= 0; --i) actor->parts[i].w = 0x4210;
-+        brightness = 0x4210;
-+        for (i = 8; i >= 0; --i) actor->parts[i].w = brightness;
-     } else actor->f15E = 0x4210;
-     PS1_P(StgMultipartActor, tail->companion)->f15E = 0x4210;
-     tail->random = rand();
-```
-
-## F179 / Stg_update_multi_part_actor / state-pair-clear
-
-Command: `.venv/bin/python tools/diff.py Stg_update_multi_part_actor --unit st0b/text_80101270 --context 1`
-
-Result (exit 1): `diff: Stg_update_multi_part_actor (st0b/text_80101270): 2 differing lines (score 10)`
-
-```diff
---- a/src/ovl/st0b/text_80101270.c
-+++ b/src/ovl/st0b/text_80101270.c
-@@ -2142,6 +2142,7 @@
-     StgMultipartActor *companion;
-     PL_WORK *player = (PL_WORK *)D_800B51B0;
-     int i;
-+    u32 brightness;
-     u32 *handlers;
-     u32 bit;
-     u32 phase;
-@@ -2152,7 +2153,8 @@
-     actor->fix2 = actor->fix;
-     actor->rot2 = actor->rot;
-     if (tail->flags & 0x4000) {
--        for (i = 8; i >= 0; --i) actor->parts[i].w = 0x4210;
-+        brightness = 0x4210;
-+        for (i = 8; i >= 0; --i) actor->parts[i].w = brightness;
-     } else actor->f15E = 0x4210;
-     PS1_P(StgMultipartActor, tail->companion)->f15E = 0x4210;
-     tail->random = rand();
-@@ -2184,7 +2186,7 @@
-     if (tail->flags & 1) {
-         if (actor->f09 == 0) actor->f09 = 2;
-         else actor->f09 = 0;
--        *(u16 *)((u8 *)actor + 0xA /* PS1-layout */) = 0; /* PS1-layout */
-+        STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0); /* PS1-layout */
-         tail->flags &= ~1;
-     }
-     if (tail->timerC) --tail->timerC;
-```
-
-## F179 / Stg_update_multi_part_actor / toggle-conditional
-
-Command: `.venv/bin/python tools/diff.py Stg_update_multi_part_actor --unit st0b/text_80101270 --context 1`
-
-Result (exit 1): `diff: Stg_update_multi_part_actor (st0b/text_80101270): 17 differing lines, size 2064 vs 2076 bytes (score 815)`
-
-```diff
---- a/src/ovl/st0b/text_80101270.c
-+++ b/src/ovl/st0b/text_80101270.c
-@@ -2142,6 +2142,7 @@
-     StgMultipartActor *companion;
-     PL_WORK *player = (PL_WORK *)D_800B51B0;
-     int i;
-+    u32 brightness;
-     u32 *handlers;
-     u32 bit;
-     u32 phase;
-@@ -2152,7 +2153,8 @@
-     actor->fix2 = actor->fix;
-     actor->rot2 = actor->rot;
-     if (tail->flags & 0x4000) {
--        for (i = 8; i >= 0; --i) actor->parts[i].w = 0x4210;
-+        brightness = 0x4210;
-+        for (i = 8; i >= 0; --i) actor->parts[i].w = brightness;
-     } else actor->f15E = 0x4210;
-     PS1_P(StgMultipartActor, tail->companion)->f15E = 0x4210;
-     tail->random = rand();
-@@ -2182,8 +2184,7 @@
-     if (tail->flags & 2) PS1_FN(StgFn, D_8011AB40[tail->handlerBC])((StgRec *)actor); /* PS1-layout */
-     if (tail->flags & 0x400) PS1_FN(StgFn, D_8011AB38[tail->handlerB4])((StgRec *)actor); /* PS1-layout */
-     if (tail->flags & 1) {
--        if (actor->f09 == 0) actor->f09 = 2;
--        else actor->f09 = 0;
-+        actor->f09 = actor->f09 == 0 ? 2 : 0;
-         *(u16 *)((u8 *)actor + 0xA /* PS1-layout */) = 0; /* PS1-layout */
-         tail->flags &= ~1;
-     }
-```
-
-## F179 / Stg_update_multi_part_actor / toggle-snapshot
-
-Command: `.venv/bin/python tools/diff.py Stg_update_multi_part_actor --unit st0b/text_80101270 --context 1`
-
-Result (exit 1): `diff: Stg_update_multi_part_actor (st0b/text_80101270): 2 differing lines (score 10)`
-
-```diff
---- a/src/ovl/st0b/text_80101270.c
-+++ b/src/ovl/st0b/text_80101270.c
-@@ -2142,6 +2142,7 @@
-     StgMultipartActor *companion;
-     PL_WORK *player = (PL_WORK *)D_800B51B0;
-     int i;
-+    u32 brightness;
-     u32 *handlers;
-     u32 bit;
-     u32 phase;
-@@ -2152,7 +2153,8 @@
-     actor->fix2 = actor->fix;
-     actor->rot2 = actor->rot;
-     if (tail->flags & 0x4000) {
--        for (i = 8; i >= 0; --i) actor->parts[i].w = 0x4210;
-+        brightness = 0x4210;
-+        for (i = 8; i >= 0; --i) actor->parts[i].w = brightness;
-     } else actor->f15E = 0x4210;
-     PS1_P(StgMultipartActor, tail->companion)->f15E = 0x4210;
-     tail->random = rand();
-@@ -2182,7 +2184,8 @@
-     if (tail->flags & 2) PS1_FN(StgFn, D_8011AB40[tail->handlerBC])((StgRec *)actor); /* PS1-layout */
-     if (tail->flags & 0x400) PS1_FN(StgFn, D_8011AB38[tail->handlerB4])((StgRec *)actor); /* PS1-layout */
-     if (tail->flags & 1) {
--        if (actor->f09 == 0) actor->f09 = 2;
-+        u32 mode = actor->f09;
-+        if (mode == 0) actor->f09 = 2;
-         else actor->f09 = 0;
-         *(u16 *)((u8 *)actor + 0xA /* PS1-layout */) = 0; /* PS1-layout */
-         tail->flags &= ~1;
-```
-
-## F148 / Stg_landing_sequence_step / shared-height-helper
+Lines off / expected bytes: 4 / 792.
 
 Command: `.venv/bin/python tools/diff.py Stg_landing_sequence_step --unit st05/text_8011A194 --context 1`
 
@@ -2915,7 +3580,9 @@ Result (exit 1): `diff: Stg_landing_sequence_step (st05/text_8011A194): 4 differ
      }
 ```
 
-## F148 / Stg_landing_sequence_step / shared-height-centres
+### shared-height-centres
+
+Lines off / expected bytes: 4 / 792.
 
 Command: `.venv/bin/python tools/diff.py Stg_landing_sequence_step --unit st05/text_8011A194 --context 1`
 
@@ -3062,7 +3729,9 @@ Result (exit 1): `diff: Stg_landing_sequence_step (st05/text_8011A194): 4 differ
      }
 ```
 
-## F148 / Stg_landing_sequence_step / shared-height-signed-count
+### shared-height-signed-count
+
+Lines off / expected bytes: 4 / 792.
 
 Command: `.venv/bin/python tools/diff.py Stg_landing_sequence_step --unit st05/text_8011A194 --context 1`
 
@@ -3209,712 +3878,225 @@ Result (exit 1): `diff: Stg_landing_sequence_step (st05/text_8011A194): 4 differ
      }
 ```
 
-## F026 / Map_draw_queued_tiles / index-first-pointer-add
+## Stg_update_multi_part_actor (F179)
 
-Command: `.venv/bin/python tools/diff.py Map_draw_queued_tiles --unit main/game_800203A8 --context 1`
+Baseline (ordinary linked body):
 
-Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 1 differing line (score 10)`
+Command: `.venv/bin/python tools/diff.py Stg_update_multi_part_actor --unit st0b/text_80101270 --context 1`
 
-```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
-@@ -955,18 +955,20 @@
-         u32 p;
-         s32 z;
-         u32 tile;
-+        u16 tile_word;
- 
-         v.vx = ((w >> 24) << 9) - 0x7F00;
-         v.vz = (((w >> 16) & 0xFF) << 9) - 0x7F00;
-         v.vy = -((u32)(w & 0x1F00) >> 1);
--        tile = w & 0xFFFF;
--        v.pad = 0;
-+        tile_word = w & 0xFFFF;
-+        tile = tile_word;
-+        PS1_RESIDUE(v.pad);
-         gte_lwc2(0, &v, 0);
-         gte_lwc2(1, &v, 4);
-         gte_ld_wait();
-         gte_mvmva(1, 0, 0, 0, 0);
-         if ((s8)tile < 0) {
--            rec = PS1_P(u8, D_80139F04[((w << 1) & 0xF8) >> 2]);
-+            rec = PS1_P(u8, *(((w << 1) & 0xF8) / 4 + D_80139F04));
-         } else {
-             rec = MEMMAP_PTR(STAGE_STG);
-         }
-```
+Result (exit 1): `diff: Stg_update_multi_part_actor (st0b/text_80101270): 4 differing lines (score 30)`
 
-## F026 / Map_draw_queued_tiles / index-first-subscript
+### held-brightness-reproduction
 
-Command: `.venv/bin/python tools/diff.py Map_draw_queued_tiles --unit main/game_800203A8 --context 1`
+Lines off / expected bytes: 2 / 2076.
 
-Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 1 differing line (score 10)`
+Command: `.venv/bin/python tools/diff.py Stg_update_multi_part_actor --unit st0b/text_80101270 --context 1`
+
+Result (exit 1): `diff: Stg_update_multi_part_actor (st0b/text_80101270): 2 differing lines (score 10)`
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
-@@ -955,18 +955,20 @@
-         u32 p;
-         s32 z;
-         u32 tile;
-+        u16 tile_word;
- 
-         v.vx = ((w >> 24) << 9) - 0x7F00;
-         v.vz = (((w >> 16) & 0xFF) << 9) - 0x7F00;
-         v.vy = -((u32)(w & 0x1F00) >> 1);
--        tile = w & 0xFFFF;
--        v.pad = 0;
-+        tile_word = w & 0xFFFF;
-+        tile = tile_word;
-+        PS1_RESIDUE(v.pad);
-         gte_lwc2(0, &v, 0);
-         gte_lwc2(1, &v, 4);
-         gte_ld_wait();
-         gte_mvmva(1, 0, 0, 0, 0);
-         if ((s8)tile < 0) {
--            rec = PS1_P(u8, D_80139F04[((w << 1) & 0xF8) >> 2]);
-+            rec = PS1_P(u8, (((w << 1) & 0xF8) >> 2)[D_80139F04]);
-         } else {
-             rec = MEMMAP_PTR(STAGE_STG);
-         }
+--- a/src/ovl/st0b/text_80101270.c
++++ b/src/ovl/st0b/text_80101270.c
+@@ -2142,6 +2142,7 @@
+     StgMultipartActor *companion;
+     PL_WORK *player = (PL_WORK *)D_800B51B0;
+     int i;
++    u32 brightness;
+     u32 *handlers;
+     u32 bit;
+     u32 phase;
+@@ -2152,7 +2153,8 @@
+     actor->fix2 = actor->fix;
+     actor->rot2 = actor->rot;
+     if (tail->flags & 0x4000) {
+-        for (i = 8; i >= 0; --i) actor->parts[i].w = 0x4210;
++        brightness = 0x4210;
++        for (i = 8; i >= 0; --i) actor->parts[i].w = brightness;
+     } else actor->f15E = 0x4210;
+     PS1_P(StgMultipartActor, tail->companion)->f15E = 0x4210;
+     tail->random = rand();
 ```
 
-## F026 / Map_draw_queued_tiles / wide-lowword-cast
+### brightness-at-definition
 
-Command: `.venv/bin/python tools/diff.py Map_draw_queued_tiles --unit main/game_800203A8 --context 1`
+Lines off / expected bytes: 13 / 2076.
 
-Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 22 differing lines, size 388 vs 380 bytes (score 517)`
+Command: `.venv/bin/python tools/diff.py Stg_update_multi_part_actor --unit st0b/text_80101270 --context 1`
+
+Result (exit 1): `diff: Stg_update_multi_part_actor (st0b/text_80101270): 13 differing lines (score 595)`
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
-@@ -959,8 +959,8 @@
-         v.vx = ((w >> 24) << 9) - 0x7F00;
-         v.vz = (((w >> 16) & 0xFF) << 9) - 0x7F00;
-         v.vy = -((u32)(w & 0x1F00) >> 1);
--        tile = w & 0xFFFF;
--        v.pad = 0;
-+        tile = (u16)(w & 0xFFFF);
-+        PS1_RESIDUE(v.pad);
-         gte_lwc2(0, &v, 0);
-         gte_lwc2(1, &v, 4);
-         gte_ld_wait();
+--- a/src/ovl/st0b/text_80101270.c
++++ b/src/ovl/st0b/text_80101270.c
+@@ -2142,6 +2142,7 @@
+     StgMultipartActor *companion;
+     PL_WORK *player = (PL_WORK *)D_800B51B0;
+     int i;
++    u32 brightness = 0x4210;
+     u32 *handlers;
+     u32 bit;
+     u32 phase;
+@@ -2152,7 +2153,7 @@
+     actor->fix2 = actor->fix;
+     actor->rot2 = actor->rot;
+     if (tail->flags & 0x4000) {
+-        for (i = 8; i >= 0; --i) actor->parts[i].w = 0x4210;
++        for (i = 8; i >= 0; --i) actor->parts[i].w = brightness;
+     } else actor->f15E = 0x4210;
+     PS1_P(StgMultipartActor, tail->companion)->f15E = 0x4210;
+     tail->random = rand();
 ```
 
-## F026 / Map_draw_queued_tiles / wide-lowword-shifts
+### brightness-halfword
 
-Command: `.venv/bin/python tools/diff.py Map_draw_queued_tiles --unit main/game_800203A8 --context 1`
+Lines off / expected bytes: 2 / 2076.
 
-Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 1 differing line (score 10)`
+Command: `.venv/bin/python tools/diff.py Stg_update_multi_part_actor --unit st0b/text_80101270 --context 1`
+
+Result (exit 1): `diff: Stg_update_multi_part_actor (st0b/text_80101270): 2 differing lines (score 10)`
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
-@@ -959,8 +959,8 @@
-         v.vx = ((w >> 24) << 9) - 0x7F00;
-         v.vz = (((w >> 16) & 0xFF) << 9) - 0x7F00;
-         v.vy = -((u32)(w & 0x1F00) >> 1);
--        tile = w & 0xFFFF;
--        v.pad = 0;
-+        tile = (w << 16) >> 16;
-+        PS1_RESIDUE(v.pad);
-         gte_lwc2(0, &v, 0);
-         gte_lwc2(1, &v, 4);
-         gte_ld_wait();
+--- a/src/ovl/st0b/text_80101270.c
++++ b/src/ovl/st0b/text_80101270.c
+@@ -2142,6 +2142,7 @@
+     StgMultipartActor *companion;
+     PL_WORK *player = (PL_WORK *)D_800B51B0;
+     int i;
++    u16 brightness;
+     u32 *handlers;
+     u32 bit;
+     u32 phase;
+@@ -2152,7 +2153,8 @@
+     actor->fix2 = actor->fix;
+     actor->rot2 = actor->rot;
+     if (tail->flags & 0x4000) {
+-        for (i = 8; i >= 0; --i) actor->parts[i].w = 0x4210;
++        brightness = 0x4210;
++        for (i = 8; i >= 0; --i) actor->parts[i].w = brightness;
+     } else actor->f15E = 0x4210;
+     PS1_P(StgMultipartActor, tail->companion)->f15E = 0x4210;
+     tail->random = rand();
 ```
 
-## F160 / St06_step_damage_and_death_fx / wide-sign-sample
+### state-pair-clear
 
-Command: `.venv/bin/python tools/diff.py St06_step_damage_and_death_fx --unit st06/text_80117290 --context 1`
+Lines off / expected bytes: 2 / 2076.
 
-Result (exit 1): `diff: St06_step_damage_and_death_fx (st06/text_80117290): 34 differing lines, size 752 vs 760 bytes (score 945)`
+Command: `.venv/bin/python tools/diff.py Stg_update_multi_part_actor --unit st0b/text_80101270 --context 1`
+
+Result (exit 1): `diff: Stg_update_multi_part_actor (st0b/text_80101270): 2 differing lines (score 10)`
 
 ```diff
---- a/src/ovl/st06/text_80117290.c
-+++ b/src/ovl/st06/text_80117290.c
-@@ -3637,7 +3637,7 @@
-     s32 vec[4];
-     s16 off[4];
-     s32 low24;
--    s16 rnd;
-+    s32 rnd;
-     StgFx *fx;
-     u32 hit = sub->hit;
- 
-@@ -3665,7 +3665,7 @@
-         if (rec->f0C % 5 == 0) {
-             fx = (StgFx *)func_80031618();
-             if (fx != NULL) {
--                rnd = rand();
-+                rnd = (s16)rand();
-                 fx->kind = 5;
-                 fx->f2 = 0x80;
-                 fx->f3 = 0x41;
+--- a/src/ovl/st0b/text_80101270.c
++++ b/src/ovl/st0b/text_80101270.c
+@@ -2142,6 +2142,7 @@
+     StgMultipartActor *companion;
+     PL_WORK *player = (PL_WORK *)D_800B51B0;
+     int i;
++    u32 brightness;
+     u32 *handlers;
+     u32 bit;
+     u32 phase;
+@@ -2152,7 +2153,8 @@
+     actor->fix2 = actor->fix;
+     actor->rot2 = actor->rot;
+     if (tail->flags & 0x4000) {
+-        for (i = 8; i >= 0; --i) actor->parts[i].w = 0x4210;
++        brightness = 0x4210;
++        for (i = 8; i >= 0; --i) actor->parts[i].w = brightness;
+     } else actor->f15E = 0x4210;
+     PS1_P(StgMultipartActor, tail->companion)->f15E = 0x4210;
+     tail->random = rand();
+@@ -2184,7 +2186,7 @@
+     if (tail->flags & 1) {
+         if (actor->f09 == 0) actor->f09 = 2;
+         else actor->f09 = 0;
+-        *(u16 *)((u8 *)actor + 0xA /* PS1-layout */) = 0; /* PS1-layout */
++        STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0); /* PS1-layout */
+         tail->flags &= ~1;
+     }
+     if (tail->timerC) --tail->timerC;
 ```
 
-## F160 / St06_step_damage_and_death_fx / signed-z-sample
+### toggle-conditional
 
-Command: `.venv/bin/python tools/diff.py St06_step_damage_and_death_fx --unit st06/text_80117290 --context 1`
+Lines off / expected bytes: 17 / 2076.
 
-Result (exit 1): `diff: St06_step_damage_and_death_fx (st06/text_80117290): 4 differing lines, size 756 vs 760 bytes (score 310)`
+Command: `.venv/bin/python tools/diff.py Stg_update_multi_part_actor --unit st0b/text_80101270 --context 1`
+
+Result (exit 1): `diff: Stg_update_multi_part_actor (st0b/text_80101270): 17 differing lines, size 2064 vs 2076 bytes (score 815)`
 
 ```diff
---- a/src/ovl/st06/text_80117290.c
-+++ b/src/ovl/st06/text_80117290.c
-@@ -3638,6 +3638,7 @@
-     s16 off[4];
-     s32 low24;
-     s16 rnd;
-+    s16 z_sample;
-     StgFx *fx;
-     u32 hit = sub->hit;
- 
-@@ -3677,7 +3678,8 @@
-                 } else {
-                     off[0] = off[0] - ((rnd >> 2) & 0xF);
-                 }
--                off[2] = off[2] + ((rnd >> 6) & 0xF);
-+                z_sample = rnd >> 6;
-+                off[2] = off[2] + (z_sample & 0xF);
-                 fx->f38.x = rec->pos.x + off[0];
-                 fx->f38.z = rec->pos.z + off[2];
-                 fx->f38.y = rec->pos.y + (((u16)rnd >> 8) & 0xF);
+--- a/src/ovl/st0b/text_80101270.c
++++ b/src/ovl/st0b/text_80101270.c
+@@ -2142,6 +2142,7 @@
+     StgMultipartActor *companion;
+     PL_WORK *player = (PL_WORK *)D_800B51B0;
+     int i;
++    u32 brightness;
+     u32 *handlers;
+     u32 bit;
+     u32 phase;
+@@ -2152,7 +2153,8 @@
+     actor->fix2 = actor->fix;
+     actor->rot2 = actor->rot;
+     if (tail->flags & 0x4000) {
+-        for (i = 8; i >= 0; --i) actor->parts[i].w = 0x4210;
++        brightness = 0x4210;
++        for (i = 8; i >= 0; --i) actor->parts[i].w = brightness;
+     } else actor->f15E = 0x4210;
+     PS1_P(StgMultipartActor, tail->companion)->f15E = 0x4210;
+     tail->random = rand();
+@@ -2182,8 +2184,7 @@
+     if (tail->flags & 2) PS1_FN(StgFn, D_8011AB40[tail->handlerBC])((StgRec *)actor); /* PS1-layout */
+     if (tail->flags & 0x400) PS1_FN(StgFn, D_8011AB38[tail->handlerB4])((StgRec *)actor); /* PS1-layout */
+     if (tail->flags & 1) {
+-        if (actor->f09 == 0) actor->f09 = 2;
+-        else actor->f09 = 0;
++        actor->f09 = actor->f09 == 0 ? 2 : 0;
+         *(u16 *)((u8 *)actor + 0xA /* PS1-layout */) = 0; /* PS1-layout */
+         tail->flags &= ~1;
+     }
 ```
 
-## F160 / St06_step_damage_and_death_fx / bounded-z-copy
+### toggle-snapshot
 
-Command: `.venv/bin/python tools/diff.py St06_step_damage_and_death_fx --unit st06/text_80117290 --context 1`
+Lines off / expected bytes: 2 / 2076.
 
-Result (exit 1): `diff: St06_step_damage_and_death_fx (st06/text_80117290): 4 differing lines, size 756 vs 760 bytes (score 310)`
+Command: `.venv/bin/python tools/diff.py Stg_update_multi_part_actor --unit st0b/text_80101270 --context 1`
+
+Result (exit 1): `diff: Stg_update_multi_part_actor (st0b/text_80101270): 2 differing lines (score 10)`
 
 ```diff
---- a/src/ovl/st06/text_80117290.c
-+++ b/src/ovl/st06/text_80117290.c
-@@ -3638,6 +3638,7 @@
-     s16 off[4];
-     s32 low24;
-     s16 rnd;
-+    s16 z_sample;
-     StgFx *fx;
-     u32 hit = sub->hit;
- 
-@@ -3677,7 +3678,8 @@
-                 } else {
-                     off[0] = off[0] - ((rnd >> 2) & 0xF);
-                 }
--                off[2] = off[2] + ((rnd >> 6) & 0xF);
-+                z_sample = rnd;
-+                off[2] = off[2] + ((z_sample >> 6) & 0xF);
-                 fx->f38.x = rec->pos.x + off[0];
-                 fx->f38.z = rec->pos.z + off[2];
-                 fx->f38.y = rec->pos.y + (((u16)rnd >> 8) & 0xF);
+--- a/src/ovl/st0b/text_80101270.c
++++ b/src/ovl/st0b/text_80101270.c
+@@ -2142,6 +2142,7 @@
+     StgMultipartActor *companion;
+     PL_WORK *player = (PL_WORK *)D_800B51B0;
+     int i;
++    u32 brightness;
+     u32 *handlers;
+     u32 bit;
+     u32 phase;
+@@ -2152,7 +2153,8 @@
+     actor->fix2 = actor->fix;
+     actor->rot2 = actor->rot;
+     if (tail->flags & 0x4000) {
+-        for (i = 8; i >= 0; --i) actor->parts[i].w = 0x4210;
++        brightness = 0x4210;
++        for (i = 8; i >= 0; --i) actor->parts[i].w = brightness;
+     } else actor->f15E = 0x4210;
+     PS1_P(StgMultipartActor, tail->companion)->f15E = 0x4210;
+     tail->random = rand();
+@@ -2182,7 +2184,8 @@
+     if (tail->flags & 2) PS1_FN(StgFn, D_8011AB40[tail->handlerBC])((StgRec *)actor); /* PS1-layout */
+     if (tail->flags & 0x400) PS1_FN(StgFn, D_8011AB38[tail->handlerB4])((StgRec *)actor); /* PS1-layout */
+     if (tail->flags & 1) {
+-        if (actor->f09 == 0) actor->f09 = 2;
++        u32 mode = actor->f09;
++        if (mode == 0) actor->f09 = 2;
+         else actor->f09 = 0;
+         *(u16 *)((u8 *)actor + 0xA /* PS1-layout */) = 0; /* PS1-layout */
+         tail->flags &= ~1;
 ```
 
-## F160 / St06_step_damage_and_death_fx / unsigned-z-mask
-
-Command: `.venv/bin/python tools/diff.py St06_step_damage_and_death_fx --unit st06/text_80117290 --context 1`
-
-Result (exit 1): `diff: St06_step_damage_and_death_fx (st06/text_80117290): 5 differing lines, size 756 vs 760 bytes (score 510)`
-
-```diff
---- a/src/ovl/st06/text_80117290.c
-+++ b/src/ovl/st06/text_80117290.c
-@@ -3677,7 +3677,7 @@
-                 } else {
-                     off[0] = off[0] - ((rnd >> 2) & 0xF);
-                 }
--                off[2] = off[2] + ((rnd >> 6) & 0xF);
-+                off[2] = off[2] + (((u16)rnd & 0x3C0) >> 6);
-                 fx->f38.x = rec->pos.x + off[0];
-                 fx->f38.z = rec->pos.z + off[2];
-                 fx->f38.y = rec->pos.y + (((u16)rnd >> 8) & 0xF);
-```
-
-## F160 / St06_step_damage_and_death_fx / signed-division-z
-
-Command: `.venv/bin/python tools/diff.py St06_step_damage_and_death_fx --unit st06/text_80117290 --context 1`
-
-Result (exit 1): `diff: St06_step_damage_and_death_fx (st06/text_80117290): 14 differing lines, size 788 vs 760 bytes (score 945)`
-
-```diff
---- a/src/ovl/st06/text_80117290.c
-+++ b/src/ovl/st06/text_80117290.c
-@@ -3677,7 +3677,7 @@
-                 } else {
-                     off[0] = off[0] - ((rnd >> 2) & 0xF);
-                 }
--                off[2] = off[2] + ((rnd >> 6) & 0xF);
-+                off[2] = off[2] + ((rnd >= 0 ? rnd / 64 : (rnd - 63) / 64) & 0xF);
-                 fx->f38.x = rec->pos.x + off[0];
-                 fx->f38.z = rec->pos.z + off[2];
-                 fx->f38.y = rec->pos.y + (((u16)rnd >> 8) & 0xF);
-```
-
-## F160 / St06_step_damage_and_death_fx / offset-member-update
-
-Command: `.venv/bin/python tools/diff.py St06_step_damage_and_death_fx --unit st06/text_80117290 --context 1`
-
-Result (exit 1): `diff: St06_step_damage_and_death_fx (st06/text_80117290): 4 differing lines, size 756 vs 760 bytes (score 310)`
-
-```diff
---- a/src/ovl/st06/text_80117290.c
-+++ b/src/ovl/st06/text_80117290.c
-@@ -3677,7 +3677,7 @@
-                 } else {
-                     off[0] = off[0] - ((rnd >> 2) & 0xF);
-                 }
--                off[2] = off[2] + ((rnd >> 6) & 0xF);
-+                off[2] += (rnd >> 6) & 0xF;
-                 fx->f38.x = rec->pos.x + off[0];
-                 fx->f38.z = rec->pos.z + off[2];
-                 fx->f38.y = rec->pos.y + (((u16)rnd >> 8) & 0xF);
-```
-
-## F171 / Stg_jump_toward_player_step / volatile-record-x
-
-Command: `.venv/bin/python tools/diff.py Stg_jump_toward_player_step --unit st09/text_80111650 --context 1`
-
-Result (exit 1): `diff: Stg_jump_toward_player_step (st09/text_80111650): 43 differing lines, size 840 vs 836 bytes (score 731)`
-
-```diff
---- a/src/ovl/st09/text_80111650.c
-+++ b/src/ovl/st09/text_80111650.c
-@@ -1704,7 +1704,8 @@
- 
- void Stg_jump_toward_player_step(StgRec *rec) {
-     StgTail114D5C *tail = (StgTail114D5C *)((u8 *)rec + 0xBC); /* PS1-layout */
--    SVECTOR *plpos;
-+    StgPos *plpos;
-+    StgPos *actorpos;
-     StgFx *mypos;
-     u16 rot;
-     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-@@ -1714,20 +1715,20 @@
-     case 0:
-         rec->state = 1;
-         D_8011E9A0 = pl->pos;
--        mypos = (StgFx *)((u8 *)rec + 0x14); /* PS1-layout: pos and the words after it */
--        D_8011E9A8 = PS1_RAM_REF(StgPos32, *(StgPos32 *)D_800B51CC); /* PS1-layout: Player_work + 0x1C */
--        plpos = (SVECTOR *)&pl->pos;
-+        actorpos = &rec->pos; /* PS1-layout: pos and the words after it */
-+        D_8011E9A8 = pl->fix; /* PS1-layout: Player_work + 0x1C */
-+        plpos = &pl->pos;
-         rot = pl->rot.y;
-         rec->f54 = 0;
-         rec->f58 = 0xC00;
--        PS1_RAM_REF(s16, D_800B5206[0]) = Bearing_between_svec(plpos, (SVECTOR *)mypos);
-+        PS1_RAM_REF(s16, D_800B5206[0]) = Bearing_between_svec(PS1_STGPOS_VECTOR_ARG(*plpos), PS1_STGPOS_VECTOR_ARG(*actorpos));
-         if (rec->f0E & 0x40) {
-             func_8002FEA4((u8 *)pl, 0, 0, 0x800);
-         } else {
-             func_8002FEA4((u8 *)pl, 0, 0, -0x800);
-         }
--        rec->f56 = Bearing_between_svec((SVECTOR *)mypos, plpos);
--        rec->f44 = (pl->pos.x - rec->pos.x) / 32;
-+        rec->f56 = Bearing_between_svec(PS1_STGPOS_VECTOR_ARG(*actorpos), PS1_STGPOS_VECTOR_ARG(*plpos));
-+        rec->f44 = (pl->pos.x - ((volatile StgRec *)rec)->pos.x) / 32;
-         rec->f48 = (pl->pos.z - rec->pos.z) / 32;
-         pl->pos = D_8011E9A0;
-         pl->fix = D_8011E9A8;
-```
-
-## F171 / Stg_jump_toward_player_step / volatile-position-x
-
-Command: `.venv/bin/python tools/diff.py Stg_jump_toward_player_step --unit st09/text_80111650 --context 1`
-
-Result (exit 1): `diff: Stg_jump_toward_player_step (st09/text_80111650): 43 differing lines, size 840 vs 836 bytes (score 731)`
-
-```diff
---- a/src/ovl/st09/text_80111650.c
-+++ b/src/ovl/st09/text_80111650.c
-@@ -1704,7 +1704,8 @@
- 
- void Stg_jump_toward_player_step(StgRec *rec) {
-     StgTail114D5C *tail = (StgTail114D5C *)((u8 *)rec + 0xBC); /* PS1-layout */
--    SVECTOR *plpos;
-+    StgPos *plpos;
-+    StgPos *actorpos;
-     StgFx *mypos;
-     u16 rot;
-     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-@@ -1714,20 +1715,20 @@
-     case 0:
-         rec->state = 1;
-         D_8011E9A0 = pl->pos;
--        mypos = (StgFx *)((u8 *)rec + 0x14); /* PS1-layout: pos and the words after it */
--        D_8011E9A8 = PS1_RAM_REF(StgPos32, *(StgPos32 *)D_800B51CC); /* PS1-layout: Player_work + 0x1C */
--        plpos = (SVECTOR *)&pl->pos;
-+        actorpos = &rec->pos; /* PS1-layout: pos and the words after it */
-+        D_8011E9A8 = pl->fix; /* PS1-layout: Player_work + 0x1C */
-+        plpos = &pl->pos;
-         rot = pl->rot.y;
-         rec->f54 = 0;
-         rec->f58 = 0xC00;
--        PS1_RAM_REF(s16, D_800B5206[0]) = Bearing_between_svec(plpos, (SVECTOR *)mypos);
-+        PS1_RAM_REF(s16, D_800B5206[0]) = Bearing_between_svec(PS1_STGPOS_VECTOR_ARG(*plpos), PS1_STGPOS_VECTOR_ARG(*actorpos));
-         if (rec->f0E & 0x40) {
-             func_8002FEA4((u8 *)pl, 0, 0, 0x800);
-         } else {
-             func_8002FEA4((u8 *)pl, 0, 0, -0x800);
-         }
--        rec->f56 = Bearing_between_svec((SVECTOR *)mypos, plpos);
--        rec->f44 = (pl->pos.x - rec->pos.x) / 32;
-+        rec->f56 = Bearing_between_svec(PS1_STGPOS_VECTOR_ARG(*actorpos), PS1_STGPOS_VECTOR_ARG(*plpos));
-+        rec->f44 = (pl->pos.x - ((volatile StgPos *)&rec->pos)->x) / 32;
-         rec->f48 = (pl->pos.z - rec->pos.z) / 32;
-         pl->pos = D_8011E9A0;
-         pl->fix = D_8011E9A8;
-```
-
-## F171 / Stg_jump_toward_player_step / volatile-player-x
-
-Command: `.venv/bin/python tools/diff.py Stg_jump_toward_player_step --unit st09/text_80111650 --context 1`
-
-Result (exit 1): `diff: Stg_jump_toward_player_step (st09/text_80111650): 43 differing lines, size 840 vs 836 bytes (score 726)`
-
-```diff
---- a/src/ovl/st09/text_80111650.c
-+++ b/src/ovl/st09/text_80111650.c
-@@ -1704,7 +1704,8 @@
- 
- void Stg_jump_toward_player_step(StgRec *rec) {
-     StgTail114D5C *tail = (StgTail114D5C *)((u8 *)rec + 0xBC); /* PS1-layout */
--    SVECTOR *plpos;
-+    StgPos *plpos;
-+    StgPos *actorpos;
-     StgFx *mypos;
-     u16 rot;
-     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-@@ -1714,20 +1715,20 @@
-     case 0:
-         rec->state = 1;
-         D_8011E9A0 = pl->pos;
--        mypos = (StgFx *)((u8 *)rec + 0x14); /* PS1-layout: pos and the words after it */
--        D_8011E9A8 = PS1_RAM_REF(StgPos32, *(StgPos32 *)D_800B51CC); /* PS1-layout: Player_work + 0x1C */
--        plpos = (SVECTOR *)&pl->pos;
-+        actorpos = &rec->pos; /* PS1-layout: pos and the words after it */
-+        D_8011E9A8 = pl->fix; /* PS1-layout: Player_work + 0x1C */
-+        plpos = &pl->pos;
-         rot = pl->rot.y;
-         rec->f54 = 0;
-         rec->f58 = 0xC00;
--        PS1_RAM_REF(s16, D_800B5206[0]) = Bearing_between_svec(plpos, (SVECTOR *)mypos);
-+        PS1_RAM_REF(s16, D_800B5206[0]) = Bearing_between_svec(PS1_STGPOS_VECTOR_ARG(*plpos), PS1_STGPOS_VECTOR_ARG(*actorpos));
-         if (rec->f0E & 0x40) {
-             func_8002FEA4((u8 *)pl, 0, 0, 0x800);
-         } else {
-             func_8002FEA4((u8 *)pl, 0, 0, -0x800);
-         }
--        rec->f56 = Bearing_between_svec((SVECTOR *)mypos, plpos);
--        rec->f44 = (pl->pos.x - rec->pos.x) / 32;
-+        rec->f56 = Bearing_between_svec(PS1_STGPOS_VECTOR_ARG(*actorpos), PS1_STGPOS_VECTOR_ARG(*plpos));
-+        rec->f44 = (((volatile PL_WORK *)pl)->pos.x - rec->pos.x) / 32;
-         rec->f48 = (pl->pos.z - rec->pos.z) / 32;
-         pl->pos = D_8011E9A0;
-         pl->fix = D_8011E9A8;
-```
-
-## F171 / Stg_jump_toward_player_step / coordinate-difference-local
-
-Command: `.venv/bin/python tools/diff.py Stg_jump_toward_player_step --unit st09/text_80111650 --context 1`
-
-Result (exit 1): `diff: Stg_jump_toward_player_step (st09/text_80111650): 35 differing lines (score 196)`
-
-```diff
---- a/src/ovl/st09/text_80111650.c
-+++ b/src/ovl/st09/text_80111650.c
-@@ -1704,30 +1704,33 @@
- 
- void Stg_jump_toward_player_step(StgRec *rec) {
-     StgTail114D5C *tail = (StgTail114D5C *)((u8 *)rec + 0xBC); /* PS1-layout */
--    SVECTOR *plpos;
-+    StgPos *plpos;
-+    StgPos *actorpos;
-     StgFx *mypos;
-     u16 rot;
-     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-     s32 t;
-+    s32 dx;
- 
-     switch (rec->state) {
-     case 0:
-         rec->state = 1;
-         D_8011E9A0 = pl->pos;
--        mypos = (StgFx *)((u8 *)rec + 0x14); /* PS1-layout: pos and the words after it */
--        D_8011E9A8 = PS1_RAM_REF(StgPos32, *(StgPos32 *)D_800B51CC); /* PS1-layout: Player_work + 0x1C */
--        plpos = (SVECTOR *)&pl->pos;
-+        actorpos = &rec->pos; /* PS1-layout: pos and the words after it */
-+        D_8011E9A8 = pl->fix; /* PS1-layout: Player_work + 0x1C */
-+        plpos = &pl->pos;
-         rot = pl->rot.y;
-         rec->f54 = 0;
-         rec->f58 = 0xC00;
--        PS1_RAM_REF(s16, D_800B5206[0]) = Bearing_between_svec(plpos, (SVECTOR *)mypos);
-+        PS1_RAM_REF(s16, D_800B5206[0]) = Bearing_between_svec(PS1_STGPOS_VECTOR_ARG(*plpos), PS1_STGPOS_VECTOR_ARG(*actorpos));
-         if (rec->f0E & 0x40) {
-             func_8002FEA4((u8 *)pl, 0, 0, 0x800);
-         } else {
-             func_8002FEA4((u8 *)pl, 0, 0, -0x800);
-         }
--        rec->f56 = Bearing_between_svec((SVECTOR *)mypos, plpos);
--        rec->f44 = (pl->pos.x - rec->pos.x) / 32;
-+        rec->f56 = Bearing_between_svec(PS1_STGPOS_VECTOR_ARG(*actorpos), PS1_STGPOS_VECTOR_ARG(*plpos));
-+        dx = pl->pos.x - rec->pos.x;
-+        rec->f44 = dx / 32;
-         rec->f48 = (pl->pos.z - rec->pos.z) / 32;
-         pl->pos = D_8011E9A0;
-         pl->fix = D_8011E9A8;
-```
-
-## F171 / Stg_jump_toward_player_step / coordinate-reverse-subtract
-
-Command: `.venv/bin/python tools/diff.py Stg_jump_toward_player_step --unit st09/text_80111650 --context 1`
-
-Result (exit 1): `diff: Stg_jump_toward_player_step (st09/text_80111650): 42 differing lines, size 840 vs 836 bytes (score 521)`
-
-```diff
---- a/src/ovl/st09/text_80111650.c
-+++ b/src/ovl/st09/text_80111650.c
-@@ -1704,7 +1704,8 @@
- 
- void Stg_jump_toward_player_step(StgRec *rec) {
-     StgTail114D5C *tail = (StgTail114D5C *)((u8 *)rec + 0xBC); /* PS1-layout */
--    SVECTOR *plpos;
-+    StgPos *plpos;
-+    StgPos *actorpos;
-     StgFx *mypos;
-     u16 rot;
-     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-@@ -1714,20 +1715,20 @@
-     case 0:
-         rec->state = 1;
-         D_8011E9A0 = pl->pos;
--        mypos = (StgFx *)((u8 *)rec + 0x14); /* PS1-layout: pos and the words after it */
--        D_8011E9A8 = PS1_RAM_REF(StgPos32, *(StgPos32 *)D_800B51CC); /* PS1-layout: Player_work + 0x1C */
--        plpos = (SVECTOR *)&pl->pos;
-+        actorpos = &rec->pos; /* PS1-layout: pos and the words after it */
-+        D_8011E9A8 = pl->fix; /* PS1-layout: Player_work + 0x1C */
-+        plpos = &pl->pos;
-         rot = pl->rot.y;
-         rec->f54 = 0;
-         rec->f58 = 0xC00;
--        PS1_RAM_REF(s16, D_800B5206[0]) = Bearing_between_svec(plpos, (SVECTOR *)mypos);
-+        PS1_RAM_REF(s16, D_800B5206[0]) = Bearing_between_svec(PS1_STGPOS_VECTOR_ARG(*plpos), PS1_STGPOS_VECTOR_ARG(*actorpos));
-         if (rec->f0E & 0x40) {
-             func_8002FEA4((u8 *)pl, 0, 0, 0x800);
-         } else {
-             func_8002FEA4((u8 *)pl, 0, 0, -0x800);
-         }
--        rec->f56 = Bearing_between_svec((SVECTOR *)mypos, plpos);
--        rec->f44 = (pl->pos.x - rec->pos.x) / 32;
-+        rec->f56 = Bearing_between_svec(PS1_STGPOS_VECTOR_ARG(*actorpos), PS1_STGPOS_VECTOR_ARG(*plpos));
-+        rec->f44 = -((rec->pos.x - pl->pos.x) / 32);
-         rec->f48 = (pl->pos.z - rec->pos.z) / 32;
-         pl->pos = D_8011E9A0;
-         pl->fix = D_8011E9A8;
-```
-
-## F160 / St06_step_damage_and_death_fx / wide-return-value
-
-Command: `.venv/bin/python tools/diff.py St06_step_damage_and_death_fx --unit st06/text_80117290 --context 1`
-
-Result (exit 1): `diff: St06_step_damage_and_death_fx (st06/text_80117290): 65 differing lines, size 740 vs 760 bytes (score 1012)`
-
-```diff
---- a/src/ovl/st06/text_80117290.c
-+++ b/src/ovl/st06/text_80117290.c
-@@ -3637,7 +3637,7 @@
-     s32 vec[4];
-     s16 off[4];
-     s32 low24;
--    s16 rnd;
-+    s32 rnd;
-     StgFx *fx;
-     u32 hit = sub->hit;
- 
-```
-
-## F160 / St06_step_damage_and_death_fx / wide-narrow-at-z
-
-Command: `.venv/bin/python tools/diff.py St06_step_damage_and_death_fx --unit st06/text_80117290 --context 1`
-
-Result (exit 1): `diff: St06_step_damage_and_death_fx (st06/text_80117290): 65 differing lines, size 740 vs 760 bytes (score 1202)`
-
-```diff
---- a/src/ovl/st06/text_80117290.c
-+++ b/src/ovl/st06/text_80117290.c
-@@ -3637,7 +3637,7 @@
-     s32 vec[4];
-     s16 off[4];
-     s32 low24;
--    s16 rnd;
-+    s32 rnd;
-     StgFx *fx;
-     u32 hit = sub->hit;
- 
-@@ -3677,7 +3677,7 @@
-                 } else {
-                     off[0] = off[0] - ((rnd >> 2) & 0xF);
-                 }
--                off[2] = off[2] + ((rnd >> 6) & 0xF);
-+                off[2] = off[2] + (((s16)rnd >> 6) & 0xF);
-                 fx->f38.x = rec->pos.x + off[0];
-                 fx->f38.z = rec->pos.z + off[2];
-                 fx->f38.y = rec->pos.y + (((u16)rnd >> 8) & 0xF);
-```
-
-## F160 / St06_step_damage_and_death_fx / wide-unsigned-x
-
-Command: `.venv/bin/python tools/diff.py St06_step_damage_and_death_fx --unit st06/text_80117290 --context 1`
-
-Result (exit 1): `diff: St06_step_damage_and_death_fx (st06/text_80117290): 65 differing lines, size 740 vs 760 bytes (score 817)`
-
-```diff
---- a/src/ovl/st06/text_80117290.c
-+++ b/src/ovl/st06/text_80117290.c
-@@ -3637,7 +3637,7 @@
-     s32 vec[4];
-     s16 off[4];
-     s32 low24;
--    s16 rnd;
-+    s32 rnd;
-     StgFx *fx;
-     u32 hit = sub->hit;
- 
-@@ -3673,9 +3673,9 @@
-                 Offset_rotate_y(vec, rec->f56, -0x2000, 0, 0);
-                 func_80030150(vec, off);
-                 if (!(rnd & 1)) {
--                    off[0] = off[0] + ((rnd >> 2) & 0xF);
-+                    off[0] = off[0] + (((u32)rnd >> 2) & 0xF);
-                 } else {
--                    off[0] = off[0] - ((rnd >> 2) & 0xF);
-+                    off[0] = off[0] - (((u32)rnd >> 2) & 0xF);
-                 }
-                 off[2] = off[2] + ((rnd >> 6) & 0xF);
-                 fx->f38.x = rec->pos.x + off[0];
-```
-
-## F160 / St06_step_damage_and_death_fx / wide-sign-z-mask
-
-Command: `.venv/bin/python tools/diff.py St06_step_damage_and_death_fx --unit st06/text_80117290 --context 1`
-
-Result (exit 1): `diff: St06_step_damage_and_death_fx (st06/text_80117290): 65 differing lines, size 740 vs 760 bytes (score 1202)`
-
-```diff
---- a/src/ovl/st06/text_80117290.c
-+++ b/src/ovl/st06/text_80117290.c
-@@ -3637,7 +3637,7 @@
-     s32 vec[4];
-     s16 off[4];
-     s32 low24;
--    s16 rnd;
-+    s32 rnd;
-     StgFx *fx;
-     u32 hit = sub->hit;
- 
-@@ -3677,7 +3677,7 @@
-                 } else {
-                     off[0] = off[0] - ((rnd >> 2) & 0xF);
-                 }
--                off[2] = off[2] + ((rnd >> 6) & 0xF);
-+                off[2] = off[2] + (((s32)(s16)rnd >> 6) & 0xF);
-                 fx->f38.x = rec->pos.x + off[0];
-                 fx->f38.z = rec->pos.z + off[2];
-                 fx->f38.y = rec->pos.y + (((u16)rnd >> 8) & 0xF);
-```
-
-## F160 / St06_step_damage_and_death_fx / wide-narrow-z-local
-
-Command: `.venv/bin/python tools/diff.py St06_step_damage_and_death_fx --unit st06/text_80117290 --context 1`
-
-Result (exit 1): `diff: St06_step_damage_and_death_fx (st06/text_80117290): 65 differing lines, size 740 vs 760 bytes (score 1202)`
-
-```diff
---- a/src/ovl/st06/text_80117290.c
-+++ b/src/ovl/st06/text_80117290.c
-@@ -3637,7 +3637,8 @@
-     s32 vec[4];
-     s16 off[4];
-     s32 low24;
--    s16 rnd;
-+    s32 rnd;
-+    s16 z_sample;
-     StgFx *fx;
-     u32 hit = sub->hit;
- 
-@@ -3677,7 +3678,8 @@
-                 } else {
-                     off[0] = off[0] - ((rnd >> 2) & 0xF);
-                 }
--                off[2] = off[2] + ((rnd >> 6) & 0xF);
-+                z_sample = rnd;
-+                off[2] = off[2] + ((z_sample >> 6) & 0xF);
-                 fx->f38.x = rec->pos.x + off[0];
-                 fx->f38.z = rec->pos.z + off[2];
-                 fx->f38.y = rec->pos.y + (((u16)rnd >> 8) & 0xF);
-```
-
-## F160 / St06_step_damage_and_death_fx / wide-narrow-xz
-
-Command: `.venv/bin/python tools/diff.py St06_step_damage_and_death_fx --unit st06/text_80117290 --context 1`
-
-Result (exit 1): `diff: St06_step_damage_and_death_fx (st06/text_80117290): 65 differing lines, size 740 vs 760 bytes (score 1007)`
-
-```diff
---- a/src/ovl/st06/text_80117290.c
-+++ b/src/ovl/st06/text_80117290.c
-@@ -3637,7 +3637,7 @@
-     s32 vec[4];
-     s16 off[4];
-     s32 low24;
--    s16 rnd;
-+    s32 rnd;
-     StgFx *fx;
-     u32 hit = sub->hit;
- 
-@@ -3673,11 +3673,11 @@
-                 Offset_rotate_y(vec, rec->f56, -0x2000, 0, 0);
-                 func_80030150(vec, off);
-                 if (!(rnd & 1)) {
--                    off[0] = off[0] + ((rnd >> 2) & 0xF);
-+                    off[0] = off[0] + (((s16)rnd >> 2) & 0xF);
-                 } else {
--                    off[0] = off[0] - ((rnd >> 2) & 0xF);
-+                    off[0] = off[0] - (((s16)rnd >> 2) & 0xF);
-                 }
--                off[2] = off[2] + ((rnd >> 6) & 0xF);
-+                off[2] = off[2] + (((s16)rnd >> 6) & 0xF);
-                 fx->f38.x = rec->pos.x + off[0];
-                 fx->f38.z = rec->pos.z + off[2];
-                 fx->f38.y = rec->pos.y + (((u16)rnd >> 8) & 0xF);
-```
-
-## F160 / St06_step_damage_and_death_fx / unsigned-return-narrow-z
-
-Command: `.venv/bin/python tools/diff.py St06_step_damage_and_death_fx --unit st06/text_80117290 --context 1`
-
-Result (exit 1): `diff: St06_step_damage_and_death_fx (st06/text_80117290): 65 differing lines, size 740 vs 760 bytes (score 1007)`
-
-```diff
---- a/src/ovl/st06/text_80117290.c
-+++ b/src/ovl/st06/text_80117290.c
-@@ -3637,7 +3637,7 @@
-     s32 vec[4];
-     s16 off[4];
-     s32 low24;
--    s16 rnd;
-+    u32 rnd;
-     StgFx *fx;
-     u32 hit = sub->hit;
- 
-@@ -3677,7 +3677,7 @@
-                 } else {
-                     off[0] = off[0] - ((rnd >> 2) & 0xF);
-                 }
--                off[2] = off[2] + ((rnd >> 6) & 0xF);
-+                off[2] = off[2] + (((s16)rnd >> 6) & 0xF);
-                 fx->f38.x = rec->pos.x + off[0];
-                 fx->f38.z = rec->pos.z + off[2];
-                 fx->f38.y = rec->pos.y + (((u16)rnd >> 8) & 0xF);
-```
