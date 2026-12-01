@@ -1692,11 +1692,11 @@ void Stg_leash_obj_release(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-extern u16 D_8010D6C8[];
+extern u16 St0c_ground_height_jitter[];
 
 /* A stage object keeps near the ground height func_80048E6C returns for it: it moves by its own step (f44, f46), and when Map_test_point_outside says it has left
  * (non-zero) the record is freed. Otherwise the height y at +0x16 is compared with the ground g (the halfword-narrowed result): when y > g - 0x64, y = the ground plus a jitter
- * (a D_8010D6C8 entry indexed by the scratchpad halfword at 0x2, masked with 7) less 0x64 and the step f46 is -0x10; when y < g - 0x190, y = the ground plus the jitter
+ * (a St0c_ground_height_jitter entry indexed by the scratchpad halfword at 0x2, masked with 7) less 0x64 and the step f46 is -0x10; when y < g - 0x190, y = the ground plus the jitter
  * less 0x190 and f46 is 0x10; in between y only gets the jitter added.
  * Called by Stg_leash_obj_wander and Stg_leash_obj_return_home: moves it by f44/f46 inside a height band over the ground; frees it once it leaves the area. */
 void Stg_leash_obj_hover(StgRec *rec) {
@@ -1713,7 +1713,7 @@ void Stg_leash_obj_hover(StgRec *rec) {
     }
     ground = func_80048E6C((u8 *)rec);
     g = ground;
-    jit = D_8010D6C8[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7];
+    jit = St0c_ground_height_jitter[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7];
     y = rec->pos.y;
     lim = 0x64; /* matching form: the two offsets (0x64, 0x190) share one variable; as literals the first arm adds its operands in the other order */
     if (y > g - lim) {

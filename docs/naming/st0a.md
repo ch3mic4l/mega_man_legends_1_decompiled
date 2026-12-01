@@ -416,3 +416,9 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st0a 0x8011600C` | Proposal only: `St0a_near_mode2_state_handlers` for `D_8011600C` | data | `Stg_near_mode2_run` at `src/ovl/st0a/text_80103168.c:1472`; selector `state`. The same identifier occurs in `src/ovl/st03/text.c`. |
 | `st0a 0x80116068` | Proposal only: `St0a_wander_state_handlers` for `D_80116068` | data | `Stg_wander_run` at `src/ovl/st0a/text_80103168.c:1685`; selector `state`. The same identifier occurs in `src/ovl/st13/text_80104F90.c`. |
 | `st0a 0x80116108` | Proposal only: `St0a_near_mode7_step_handlers` for `D_80116108` | data | `Stg_near_mode7_run` at `src/ovl/st0a/text_80103168.c:2211`; selector `sub.cnt`. The same identifier occurs in `src/ovl/st14/text_8010CB98.c`. |
+
+### m7-namepass15 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0a 0x801161E8` | `St0a_ground_height_jitter` (was `D_801161E8`) | data | Unit prefix (m7-namepass15 r1): family copy of `ground_height_jitter`; overlay data names carry `St<NN>_` (docs/naming.md, line 37). Old row: none. |

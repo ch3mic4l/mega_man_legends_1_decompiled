@@ -1768,11 +1768,11 @@ void Stg_leash_obj_release(StgRec *rec) {
 }
 
 s32 Map_test_point_outside(StgPos *);
-extern u16 D_801317EC[];
+extern u16 St05_ground_height_jitter[];
 
 /* Float step: applies the velocity (f44, f46); if the probe at the position hits, the record releases its slot. Otherwise it reads
  * the ground height under the record and keeps pos.y within (h - 0x64 .. h - 0x190) of it, bouncing the vertical speed f46 at
- * either bound; the per-frame drift comes from the 8-entry table D_801317EC picked by the frame counter.
+ * either bound; the per-frame drift comes from the 8-entry table St05_ground_height_jitter picked by the frame counter.
  * Called by Stg_leash_obj_wander and Stg_leash_obj_return_home: moves it by f44/f46 inside a height band over the ground; frees it once it leaves the area. */
 void Stg_leash_obj_hover(StgRec *obj) {
     /* NEEDED (formlint): local `h`: s16 -> s32: 14 differing lines, size 220 -> 212 B. */
@@ -1784,7 +1784,7 @@ void Stg_leash_obj_hover(StgRec *obj) {
         func_80031824((u8 *)obj);
     } else {
         h = func_80048E6C((u8 *)obj);
-        lift = D_801317EC[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7];
+        lift = St05_ground_height_jitter[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7];
         if (obj->pos.y > h - 0x64) {
             obj->pos.y = h - 0x64 + lift;
             obj->f46 = -0x10;

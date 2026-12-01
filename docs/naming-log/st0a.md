@@ -214,3 +214,9 @@ Unit-prefix 19 family data names for the shared PC symbol set. Function names an
 - `0x80116530`: `St0a_throwable_handlers` mirrors `Stg_throwable_handlers` (family).
 - `0x801162B0`: `St0a_timed_scene_actor_subtype_handlers` mirrors `Stg_timed_scene_actor_subtype_handlers` (family).
 - `0x80115960`: `St0a_woods_partner_mode_handlers` mirrors `Stg_woods_partner_mode_handlers` (family).
+
+## m7-namepass15 r1
+
+One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Rows: [docs/naming/st0a.md](../naming/st0a.md#m7-namepass15-r1).
+
+- `D_801161E8` -> `St0a_ground_height_jitter` (role `ground_height_jitter`; identifier-only).

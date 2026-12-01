@@ -132,3 +132,9 @@ Unit-prefix 17 family data names for the shared PC symbol set. Function names an
 - `0x8010D704`: `St0c_route_actor_handlers` mirrors `Stg_route_actor_handlers` (family).
 - `0x8010D808`: `St0c_sprite_fx_handlers` mirrors `Stg_sprite_fx_handlers` (family).
 - `0x8010D58C`: `St0c_wander_state_handlers` mirrors `Stg_wander_state_handlers` (family).
+
+## m7-namepass15 r1
+
+One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Rows: [docs/naming/st0c.md](../naming/st0c.md#m7-namepass15-r1).
+
+- `D_8010D6C8` -> `St0c_ground_height_jitter` (role `ground_height_jitter`; identifier-only).

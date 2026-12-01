@@ -253,3 +253,9 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st0c 0x8010D808` | `St0c_sprite_fx_handlers` (was `D_8010D808`) | data | `St0c_dispatch_sprite_fx` at `src/ovl/st0c/text_80109B1C.c:675`. The f08 selector dispatches to [0] Stg_sprite_fx_init, [1] Stg_sprite_fx_fade_grow, [2] Stg_sprite_fx_brighten, [3] Stg_sprite_fx_fade_shrink. Mirrors `Stg_sprite_fx_handlers` (family). |
 | `st0c 0x8010D714` | Proposal only: `St0c_route_actor_mode_handlers` for `D_8010D714` | data | `Stg_route_actor_step` at `src/ovl/st0c/text_80105868.c:1998`; selector `f09`. The same identifier occurs in `src/ovl/st0d/text.c`, `src/ovl/st0d/text_80104C9C.c`. |
 | `st0c 0x8010D7D0` | Proposal only: `St0c_aimed_shot_handlers` for `D_8010D7D0` | data | `Stg_dispatch_and_queue_contact` at `src/ovl/st0c/text_80109B1C.c:370`; selector `f08`. The same identifier occurs in `src/ovl/st0d/text.c`. |
+
+### m7-namepass15 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0c 0x8010D6C8` | `St0c_ground_height_jitter` (was `D_8010D6C8`) | data | Unit prefix (m7-namepass15 r1): family copy of `ground_height_jitter`; overlay data names carry `St<NN>_` (docs/naming.md, line 37). Old row: none. |

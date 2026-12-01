@@ -1907,7 +1907,7 @@ void Stg_leash_obj_release(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-extern u16 D_801161E8[];
+extern u16 St0a_ground_height_jitter[];
 s32 Map_test_point_outside(StgPos *);
 
 /* A stage object keeps near the ground height func_80048E6C returns for it: it moves by its own step (f44, f46), and when Map_test_point_outside says it has left
@@ -1929,7 +1929,7 @@ void Stg_leash_obj_hover(StgRec *r) {
     }
     ground = func_80048E6C((u8 *)r);
     g = ground;
-    jit = D_801161E8[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7];
+    jit = St0a_ground_height_jitter[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7];
     y = r->pos.y;
     lim = 0x64; /* matching form: the two offsets (0x64, 0x190) share one variable; as literals the first arm adds its operands in the other order */
     if (y > g - lim) {

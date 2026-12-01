@@ -450,3 +450,9 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | D_8010D8C0 | Flutter_scene_07_area_00_spawns | St1b_spawn_list_set_FF_D12C_0 at src/ovl/st1b/text.c:430. same address spelling in st0c (cross-overlay proposal). |
 | D_8010D8E0 | Flutter_scene_07_area_01_spawns | St1b_spawn_list_set_FF_D12C_1 at src/ovl/st1b/text.c:438. same address spelling in st0c (cross-overlay proposal). |
 | D_8010D8F0 | Flutter_scene_09_area_01_spawns | St1b_spawn_list_set_FF_D174_1 at src/ovl/st1b/text.c:516. same address spelling in st0c (cross-overlay proposal). |
+
+### m7-namepass15 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1b 0x8010E7D0` | `St1b_ground_height_jitter` (was `Flutter_ground_height_jitter`) | data | Unit prefix (m7-namepass15 r1): family copy of `ground_height_jitter`; overlay data names carry `St<NN>_` (docs/naming.md, line 37). Old row: docs/naming/st1b.md:430. |
