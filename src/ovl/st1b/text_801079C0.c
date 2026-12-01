@@ -79,7 +79,7 @@ void Stg_walker_step(StgRec *obj) {
             obj->f09 = 0xA;
         } else {
             Stg_walker_pick_turn_rate(obj, hit);
-            obj->rot_y = (obj->rot_y + obj->f66) & 0xFFF;
+            obj->f56 = (obj->f56 + obj->f66) & 0xFFF;
             Stg_walker_turn_back_after_hits(obj, hit);
             if (obj->vel_y == 0) {
                 if (sub->countdown == 0) {
@@ -105,8 +105,8 @@ void Stg_walker_step(StgRec *obj) {
         }
         break;
     case 10:
-        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&sub->target, obj->rot_y, obj->f64);
-        obj->rot_y = (obj->rot_y + turn) & 0xFFF;
+        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&sub->target, obj->f56, obj->f64);
+        obj->f56 = (obj->f56 + turn) & 0xFFF;
         if ((s16)turn == 0) {
             obj->f09 = obj->f09 + 1;
         }
@@ -125,8 +125,8 @@ void Stg_walker_step(StgRec *obj) {
         }
         break;
     case 20:
-        n = func_80031D5C(sub->heading, obj->rot_y, obj->f64);
-        obj->rot_y = (obj->rot_y + n) & 0xFFF;
+        n = func_80031D5C(sub->heading, obj->f56, obj->f64);
+        obj->f56 = (obj->f56 + n) & 0xFFF;
         if (n == 0) {
             obj->f09 = 1;
         }
@@ -182,7 +182,7 @@ void Stg_intro_step(StgRec *rec) {
         }
         /* fallthrough */
     case 1:
-        rec->rot_y = (rec->rot_y + turn) & 0xFFF;
+        rec->f56 = (rec->f56 + turn) & 0xFFF;
         if (turn == 0 && func_8003A13C() == 0) {
             func_80053A08(0, rec->f0C);
             rec->f09 = rec->f09 + 1;
@@ -250,7 +250,7 @@ void Stg_walker_slide_on_player_heading(StgRec *rec) {
 
     switch (rec->f09) {
     case 0:
-        rec->rot_y = D_800B5206[0];
+        rec->f56 = D_800B5206[0];
         rec->vel_x = rec->vel_y = 0x200;
         sub->f1C = 0x18;
         rec->f368 = 0;
@@ -341,7 +341,7 @@ void Stg_walker_appear_at_player(StgRec *obj) {
         if (D_80098A72 == 0) {
             func_80063BC8((s32)PS1_A(&obj->pos), 2, 0, 5);
             obj->vel_x = 0x200;
-            obj->rot_y = 0xA8C;
+            obj->f56 = 0xA8C;
             obj->f00 |= 2;
             sub->f4 = 0xB4; /* PS1-layout */
             obj->pos = pl->pos;
@@ -466,7 +466,7 @@ void Stg_walker_turn_back_after_hits(StgRec *obj, s32 advance) {
             obj->sub.flags = 0;
             r = (rand() & 0x3F) + 0x7D0;
             obj->f09 = 0x14;
-            *(s16 *)((u8 *)obj + 0x34A) = ((u16)obj->rot_y + r) & 0xFFF; /* PS1-layout */
+            *(s16 *)((u8 *)obj + 0x34A) = ((u16)obj->f56 + r) & 0xFFF; /* PS1-layout */
         }
     }
 }
@@ -498,7 +498,7 @@ s32 Stg_walker_check_player_behind(StgRec *r) {
                 if (n >= 0x3D) {
                     func_800322A8((u8 *)r, 1, 0);
                     r->f09 = 0x14;
-                    *(s16 *)((u8 *)r + 0x34A) = (r->rot_y + 0x800) & 0xFFF; /* PS1-layout */
+                    *(s16 *)((u8 *)r + 0x34A) = (r->f56 + 0x800) & 0xFFF; /* PS1-layout */
                 }
             }
             return 0;
@@ -694,7 +694,7 @@ void Flutter_init_talk_actor(StgRec *actor) {
     actor->f78 = 0;
     actor->f09 = 0;
     actor->f00 |= 2;
-    ((StgTabRec *)actor->f4E0)->f0A = actor->rot_y;
+    ((StgTabRec *)actor->f4E0)->f0A = actor->f56;
     func_8002F9C4((u8 *)actor, 0);
     actor->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(actor, 0x200, 0x4210);
@@ -820,12 +820,12 @@ void Flutter_begin_actor_talk_turn(StgRec *actor) {
     saved_animation = actor->anim_id;
     actor->anim_id = 0U;
     talk->step = (talk->step + 1);
-    talk->saved_heading = actor->rot_y;
+    talk->saved_heading = actor->f56;
     talk->saved_animation = saved_animation;
-    if (func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->rot_y, 0x800) < 0) {
-        turn_magnitude = -func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->rot_y, 0x800);
+    if (func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56, 0x800) < 0) {
+        turn_magnitude = -func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56, 0x800);
     } else {
-        turn_magnitude = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->rot_y, 0x800);
+        turn_magnitude = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56, 0x800);
     }
     turn_magnitude = (s32)((u32)turn_magnitude >> 3);
     talk->turn_rate = turn_magnitude;
@@ -836,7 +836,7 @@ void Flutter_begin_actor_talk_turn(StgRec *actor) {
  * flag that starts animation 9. A finished interaction selects step 3. */
 void Flutter_step_talk_actor_turn(StgRec *actor) {
     FlutterTalkWork *talk = (FlutterTalkWork *)actor->f4E0;
-    actor->rot_y = (((u16)actor->rot_y + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->rot_y,
+    actor->f56 = (((u16)actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56,
                                                      talk->turn_rate)) & 0xFFF);
     if (D_80098A58 & 0x200000) {
         actor->anim_id = 9;
@@ -853,7 +853,7 @@ void Flutter_step_talk_actor_turn(StgRec *actor) {
  * the wait step when the clip ends, or to step 3 when talk ends. */
 void Flutter_step_talk_actor_anim_09(StgRec *actor) {
     FlutterTalkWork *talk = (FlutterTalkWork *)actor->f4E0;
-    actor->rot_y = (((u16)actor->rot_y + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->rot_y, talk->turn_rate)) & 0xFFF);
+    actor->f56 = (((u16)actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56, talk->turn_rate)) & 0xFFF);
     if (actor->fA7 < 0) {
         actor->anim_id = 0;
         talk->step = (talk->step - 1);
@@ -874,15 +874,15 @@ void Flutter_restore_talk_actor_heading(StgRec *actor) {
     /* u16 kept: widening `heading` to u32/s32 gives 1 differing line (formlint) */
     u16 heading;
 
-    heading_step = func_80031D5C(talk->saved_heading, actor->rot_y, talk->turn_rate);
+    heading_step = func_80031D5C(talk->saved_heading, actor->f56, talk->turn_rate);
     if ((((u32)heading_step << 0x10) == 0) || (Sce_flag_test(0x4EU) != 0)) {
         actor->f09 = 1;
         actor->anim_id = talk->saved_animation;
         talk->flags |= 2;
         return;
     }
-    heading = actor->rot_y;
-    actor->rot_y = ((heading + heading_step) & 0xFFF);
+    heading = actor->f56;
+    actor->f56 = ((heading + heading_step) & 0xFFF);
 }
 
 /* If D_800B5334 == object_addr: obj = the record at D_800B5334; obj f09 = 1, the byte at +0x4E3 = 0, the halfword at +0x4E0 = (it | 4) & 0xFFFD. */

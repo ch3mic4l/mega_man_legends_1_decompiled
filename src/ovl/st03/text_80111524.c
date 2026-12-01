@@ -448,13 +448,13 @@ void Stg_route_curve_to_point(StgRec *r) {
     if (r->vel_x != 0x140) {
         r->vel_x = r->vel_x + (u16)r->accel_x;
     }
-    if (r->rot_y != 0x800) {
-        r->rot_y = r->rot_y - 10;
-        if (r->rot_y < 0x800) {
-            r->rot_y = 0x800;
+    if (r->f56 != 0x800) {
+        r->f56 = r->f56 - 10;
+        if (r->f56 < 0x800) {
+            r->f56 = 0x800;
         }
     }
-    Position_add_rotated_offset((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->rot_y + 0x800, r->vel_x, 0, 0);
+    Position_add_rotated_offset((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f56 + 0x800, r->vel_x, 0, 0);
     Stg_route_actor_hit_on_contact((StgMove *)r);
     v = func_800302E4((u8 *)&r->pos, St03_route_segment_targets + sub[0x20] * 8);
     *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
@@ -794,7 +794,7 @@ void Stg_hoverer_init(StgRec *rec) {
     rec->f74 = 1;
     rec->f0C = 0;
     rec->vel_x = 0;
-    rec->rot_y = rand() & 0xFFF;
+    rec->f56 = rand() & 0xFFF;
     sub = (StgSubCC *)((u8 *)rec + 0xCC); /* PS1-layout; small Q5 (2026-11-11): one pass plus the f16 store. */
     rec->fB4 = 0x808080;
     rec->fE4 = 0x02000000;
@@ -829,11 +829,11 @@ void Stg_hoverer_idle(StgRec *r) {
     if (Stg_hoverer_chase_step_nonzero((u8 *)r) != 0) {
         r->f09 = 1;
         r->vel_y = 0;
-        r->f66 = r->rot_y;
+        r->f66 = r->f56;
     }
     r->fDC += 0x22;
     r->f20 = ((u32)(r->fDE + r->fE0) << 16) + (u32)(rsin(r->fDC) * 0x190);
-    r->rot_y = (r->rot_y + 0x14) & 0xFFF;
+    r->f56 = (r->f56 + 0x14) & 0xFFF;
     r->vel_x -= 5;
     if (r->vel_x < 0) {
         r->vel_x = 0;
@@ -899,7 +899,7 @@ void Stg_hoverer_chase_player(StgRec *r) {
     }
     r->f20 = ((u32)(sub->f12 + sub->f14) << 16);
     r->f20 += (u32)(rsin(sub->f10) * 0x190);
-    r->rot_y = (r->rot_y + 0x14) & 0xFFF;
+    r->f56 = (r->f56 + 0x14) & 0xFFF;
     here.vx = ((StgMove *)r)->fix.x >> 16;
     here.vy = ((StgMove *)r)->fix.y >> 16;
     here.vz = ((StgMove *)r)->fix.z >> 16;
@@ -943,7 +943,7 @@ void Stg_hoverer_spin_then_release(StgRec *r) {
     s32 timer;
 
     if (r->f0C == 1) {
-        r->rot_y = r->rot_y + 0x190;
+        r->f56 = r->f56 + 0x190;
         r->rot_x = r->rot_x + 0x190;
         Position_add_rotated_offset((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f66, 0x200, 0, 0);
     }
@@ -1039,7 +1039,7 @@ void Stg_hoverer_run(ObjHdr *obj) {
     RotMatrix((SVECTOR *)&((StgMove *)rec)->rot, (MATRIX *)rw);
     MulMatrix((MATRIX *)((u8 *)rec + 0x8C), (MATRIX *)rw); /* PS1-layout */
     if (rec->f00 & 2) {
-        Shadow_queue_at_ground((u8 *)rec + 0xAC, 0x30, 0x200, rec->rot_y); /* PS1-layout */
+        Shadow_queue_at_ground((u8 *)rec + 0xAC, 0x30, 0x200, rec->f56); /* PS1-layout */
     }
 }
 

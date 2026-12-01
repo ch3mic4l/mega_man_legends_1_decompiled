@@ -680,7 +680,7 @@ void MainGate_cue_15_place_linked_actor(StgRec *rec) {
         linked_record->f1C = 0;
         linked_record->rot_z = 0;
         linked_record->rot_x = 0;
-        linked_record->rot_y = 0x800;
+        linked_record->f56 = 0x800;
         rec->f06 = 0;
     }
 }
@@ -1064,7 +1064,7 @@ void MainGate_opening_cue_29_position_linked_actors(StgRec *scene) {
         actor->f20 = 0xFFFF0000;
         actor->rot_z = 0;
         actor->rot_x = 0;
-        actor->rot_y = 0xE00;
+        actor->f56 = 0xE00;
         actor = PS1_P(StgRec, controller->links[2]);
         actor->pos.x = 0x3C;
         actor->pos.z = -0x200;
@@ -1074,7 +1074,7 @@ void MainGate_opening_cue_29_position_linked_actors(StgRec *scene) {
         actor->f20 = 0xFFFF0000;
         actor->rot_z = 0;
         actor->rot_x = 0;
-        actor->rot_y = 0x800;
+        actor->f56 = 0x800;
         do {
             u8 *flags = PS1_P(u8, controller->links[slot]);
             slot++;
@@ -1105,7 +1105,7 @@ void MainGate_cue_group1_09_place_linked_actor(StgRec *rec) {
         linked_record->f1C = 0;
         linked_record->rot_z = 0;
         linked_record->rot_x = 0;
-        linked_record->rot_y = 0x800;
+        linked_record->f56 = 0x800;
     }
 }
 
@@ -1521,7 +1521,7 @@ void MainGate_arena_cue_07_draw_red_fan(StgRec *scene) {
     if (frame == 0) {
         func_80031988(PS1_P(u8, scene->fA0));
         MainGate_spawn_arena_effect(scene, 1);
-        PS1_P(StgRec, scene->f28)->rot_y = 0x80;
+        PS1_P(StgRec, scene->f28)->f56 = 0x80;
         D_800BBA90[0] = 0;
         brightness = 0;
     } else {

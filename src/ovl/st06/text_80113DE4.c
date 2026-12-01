@@ -89,7 +89,7 @@ void Stg_step_scene_walk_cues(StgRec *actor) {
             actor->pos.z = -0x1371;
             actor->vel_x = 0x140;
             actor->f0C = -0x22;
-            actor->rot_y = 0;
+            actor->f56 = 0;
             actor->f1C = (u32)(s32)actor->pos.x << 0x10;
             /* store order kept for the match: f20 before f24, f09 last (cc1 interleaves the loads and the stores) */
             actor->f20 = (u32)(s32)actor->pos.y << 0x10;

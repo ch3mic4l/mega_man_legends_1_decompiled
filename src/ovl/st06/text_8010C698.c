@@ -43,7 +43,7 @@ void Stg_roaming_npc_step(StgRec *actor, s32 param) {
         break;
     case 1:
         actor->rot_x = (actor->rot_x + *(u16 *)(sub + 0x18)) & 0xFFF; /* PS1-layout */
-        actor->rot_y = (actor->rot_y + *(u16 *)(sub + 0x1A)) & 0xFFF; /* PS1-layout */
+        actor->f56 = (actor->f56 + *(u16 *)(sub + 0x1A)) & 0xFFF; /* PS1-layout */
         actor->rot_z = (actor->rot_z + *(u16 *)(sub + 0x1C)) & 0xFFF; /* PS1-layout */
         /* NEEDED: Removing the byte mask changes 40 lines (1088 -> 1084 B). */
         if (Stg_npc_move_or_free(actor, &probe) & 0xFF) {
@@ -74,9 +74,9 @@ void Stg_roaming_npc_step(StgRec *actor, s32 param) {
         break;
     case 3:
         /* NEEDED: Dropping the signed halfword cast changes 40 lines (1088 -> 1080 B). */
-        turn = (s16)func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&actor->pos, actor->rot_y, actor->f64);
+        turn = (s16)func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&actor->pos, actor->f56, actor->f64);
         probe = turn;
-        actor->rot_y = (actor->rot_y + turn) & 0xFFF;
+        actor->f56 = (actor->f56 + turn) & 0xFFF;
         /* NEEDED: Removing the byte mask changes 38 lines (1088 -> 1084 B). */
         if (Stg_npc_move_or_free(actor, &probe) & 0xFF) {
             return;
@@ -131,7 +131,7 @@ void Stg_roaming_npc_step(StgRec *actor, s32 param) {
         }
         break;
     case 6:
-        actor->rot_y = (actor->rot_y + *(u16 *)(sub + 0x1A)) & 0xFFF; /* PS1-layout */
+        actor->f56 = (actor->f56 + *(u16 *)(sub + 0x1A)) & 0xFFF; /* PS1-layout */
         /* NEEDED: Dropping the signed halfword cast changes 33 lines (1088 -> 1080 B). */
         probe = (s16)func_80048E6C((u8 *)actor) - 0x258;
         actor_y = actor->pos.y;
@@ -153,9 +153,9 @@ void Stg_roaming_npc_step(StgRec *actor, s32 param) {
         actor->f09 = actor->f09 + 1;
         goto animate;
     case 8:
-        turn_8 = func_80031D5C(actor->f66, actor->rot_y, actor->f64);
+        turn_8 = func_80031D5C(actor->f66, actor->f56, actor->f64);
         probe = turn_8;
-        actor->rot_y = (actor->rot_y + turn_8) & 0xFFF;
+        actor->f56 = (actor->f56 + turn_8) & 0xFFF;
         if (turn_8 == 0) {
             actor->f08 = 6;
         }
@@ -189,8 +189,8 @@ void Stg_talk_npc_step(StgRec *r, s32 param2) {
         }
         break;
     case 2:
-        turn = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->rot_y, r->f64);
-        r->rot_y = (r->rot_y + turn) & 0xFFF;
+        turn = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->f64);
+        r->f56 = (r->f56 + turn) & 0xFFF;
         if (((u32)turn << 0x10) == 0) {
             if (func_8003A13C() == 0) {
                 func_80053A08(0, 0x2A);
@@ -311,8 +311,8 @@ s32 Stg_talk_npc_wait_select(StgRec *r) {
         pos = (SVECTOR *)&r->pos;
         ppos = (SVECTOR *)&pl->pos;
         /* |angle| >> 3: the call is repeated in the condition and in each arm (no shared temporary) */
-        r->f64 = ((s16)func_80031BEC(pos, ppos, r->rot_y, 0x800) < 0) ? ((u32)-(s16)func_80031BEC(pos, ppos, r->rot_y, 0x800) >> 3)
-                                                                     : ((s16)func_80031BEC(pos, ppos, r->rot_y, 0x800) >> 3);
+        r->f64 = ((s16)func_80031BEC(pos, ppos, r->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC(pos, ppos, r->f56, 0x800) >> 3)
+                                                                     : ((s16)func_80031BEC(pos, ppos, r->f56, 0x800) >> 3);
         pl->f184 = 0;
         pl->f00 &= 0xFD;
         pl->fBD |= 0x40;
@@ -337,7 +337,7 @@ void Stg_npc_turn_back_after_hits(StgRec *rec, s32 flag) {
             rec->f0C = 0;
             r = (rand() & 0x3F) + 0x7D0;
             rec->f08 = 8;
-            rec->f66 = (rec->rot_y + r) & 0xFFF;
+            rec->f66 = (rec->f56 + r) & 0xFFF;
         }
     }
 }

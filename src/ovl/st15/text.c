@@ -283,7 +283,7 @@ void St15_cue_actor_phases_5_to_8(StgRec *scene) {
         linked_actor = PS1_P(StgRec, scene->f24);
         linked_actor->f09 = 5;
         linked_actor->state = 0;
-        linked_actor->rot_y = 0xA28;
+        linked_actor->f56 = 0xA28;
         *(u8 *)linked_actor |= 2;
         linked_actor = PS1_P(StgRec, scene->f28);
         *(u8 *)linked_actor |= 2;

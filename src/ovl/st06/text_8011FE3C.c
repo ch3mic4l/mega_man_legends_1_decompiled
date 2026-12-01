@@ -173,13 +173,13 @@ void Stg_route_curve_to_point(StgRec *r) {
     if (r->vel_x != 0x140) {
         r->vel_x = r->vel_x + (u16)r->accel_x;
     }
-    if (r->rot_y != 0x800) {
-        r->rot_y = r->rot_y - 10;
-        if (r->rot_y < 0x800) {
-            r->rot_y = 0x800;
+    if (r->f56 != 0x800) {
+        r->f56 = r->f56 - 10;
+        if (r->f56 < 0x800) {
+            r->f56 = 0x800;
         }
     }
-    Position_add_rotated_offset((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->rot_y + 0x800, r->vel_x, 0, 0);
+    Position_add_rotated_offset((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f56 + 0x800, r->vel_x, 0, 0);
     Stg_route_actor_hit_on_contact((StgMove *)r);
     v = func_800302E4((u8 *)&r->pos, St06_route_segment_targets + sub[0x20] * 8); /* PS1-layout: record +0xEC: the byte at the start of fEC */
     *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
@@ -467,7 +467,7 @@ void Stg_step_city_hall_kind29_path(ObjHdr *header) {
         return;
     case 1:
         if (obj->f0D == 0) {
-            s32 heading = obj->rot_y;
+            s32 heading = obj->f56;
             if (heading == 0x800) {
                 if (obj->pos.z >= D_8012B91C[obj->f0C * 2]) {
                     obj->f0D = 8;
@@ -486,7 +486,7 @@ void Stg_step_city_hall_kind29_path(ObjHdr *header) {
             }
         } else {
             s32 waypoint = obj->f0C - 1;
-            obj->rot_y += D_8012B91E[waypoint * 2];
+            obj->f56 += D_8012B91E[waypoint * 2];
             obj->f0D--;
         }
         func_8002FEA4((u8 *)obj, obj->vel_x, 0, 0);

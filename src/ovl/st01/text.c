@@ -308,7 +308,7 @@ void Stg_title_sprite_update(ObjHdr *h) {
         ((StgRec *)h)->scale_xy = 0x200020;
         STG_SET_SCALEZ_COLOUR((StgRec *)h, 0x20, 0);
         ((StgRec *)h)->f15E = 0x4210;
-        ((StgRec *)h)->rot_y = 0x400;
+        ((StgRec *)h)->f56 = 0x400;
         ((StgRec *)h)->f78 = 0;
         ((StgRec *)h)->f10 = 0;
         ((StgRec *)h)->f00 |= 2;

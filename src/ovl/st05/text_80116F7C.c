@@ -459,8 +459,8 @@ void St05_step_talk_npc_turn_and_talk(StgRec *obj) {
         }
         break;
     case 2:
-        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->rot_y, obj->f64);
-        obj->rot_y = (obj->rot_y + turn) & 0xFFF;
+        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, obj->f64);
+        obj->f56 = (obj->f56 + turn) & 0xFFF;
         /* NEEDED (formlint): cast `(s16)` removed (expression): 12 differing lines, size 436 -> 432 B. */
         if ((s16)turn == 0) {
             if (func_8003A13C() == 0) {
@@ -539,10 +539,10 @@ s32 Stg_talk_npc_wait_select_b(StgRec *obj) {
         /* |angle| >> 3: the call is repeated in the condition and in each arm (no shared temporary) */
         /* NEEDED (formlint): cast `(s16)` removed: 5 differing lines, size 304 -> 300 B. */
         /* NEEDED (formlint): cast `(s16)` removed: 9 differing lines, size 304 -> 296 B. */
-        obj->f64 = ((s16)func_80031BEC(actor_pos, player_pos, obj->rot_y, 0x800) < 0) ? ((u32)-(s16)func_80031BEC(actor_pos, player_pos, obj->rot_y, 0x800) >> 3)
+        obj->f64 = ((s16)func_80031BEC(actor_pos, player_pos, obj->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC(actor_pos, player_pos, obj->f56, 0x800) >> 3)
                                                                      /* NEEDED (formlint): cast `(s16)` removed: 11 differing lines,
                                                                       * size 304 -> 296 B. */
-                                                                     : ((s16)func_80031BEC(actor_pos, player_pos, obj->rot_y, 0x800) >> 3);
+                                                                     : ((s16)func_80031BEC(actor_pos, player_pos, obj->f56, 0x800) >> 3);
         pl->f184 = 0;
         pl->f00 &= 0xFD;
         pl->fBD |= 0x40;
@@ -621,7 +621,7 @@ void St05_init_offset_actor_b(StgRec *obj) {
     STG_SET_HALF_BYTE_BYTE(obj->f36C, obj->f36E, obj->f36F, 0, 0, 0);
     fix.point = ((StgMove *)obj)->fix;
     ((St05HomeRec *)obj)->home.point = ((StgMove *)obj)->pos;
-    Position_add_rotated_offset(((St05HomeRec *)obj)->home.values, fix.values, obj->rot_y, 0x100, 0, 0);
+    Position_add_rotated_offset(((St05HomeRec *)obj)->home.values, fix.values, obj->f56, 0x100, 0, 0);
     obj->f6E = 0x80;
     obj->fB0 = 0x80;
     obj->fB2 = 0x80;
@@ -735,9 +735,9 @@ void St05_step_actor_turn_to_scene_mark(StgRec *actor) {
         actor->anim_id = 0x10;
         actor->f64 = 0x1E;
     }
-    angle_delta = func_80031BEC((SVECTOR *)&actor->pos, D_80131858, actor->rot_y, actor->f64);
+    angle_delta = func_80031BEC((SVECTOR *)&actor->pos, D_80131858, actor->f56, actor->f64);
     if ((s16)angle_delta != 0) {
-        actor->rot_y = (actor->rot_y + angle_delta) & 0xFFF;
+        actor->f56 = (actor->f56 + angle_delta) & 0xFFF;
     } else {
         actor->state++;
     }
@@ -774,8 +774,8 @@ void St05_step_delayed_waypoint_walk(StgRec *actor) {
             Sound_queue_command(0x111, 0, 0);
         }
         /* The assembly reloads f56 after the turn callback; sequence the call before that read. */
-        turn = func_80031BEC((SVECTOR *)&actor->pos, &PS1_RAM_REF(SVECTOR, D_80131860[0]), actor->rot_y, actor->f64);
-        actor->rot_y = (actor->rot_y + turn) & 0xFFF;
+        turn = func_80031BEC((SVECTOR *)&actor->pos, &PS1_RAM_REF(SVECTOR, D_80131860[0]), actor->f56, actor->f64);
+        actor->f56 = (actor->f56 + turn) & 0xFFF;
         func_8002FEA4((u8 *)actor, actor->vel_x, actor->vel_y, actor->vel_z);
         dx = actor->pos.x - PS1_RAM_REF(SVECTOR, D_80131860[0]).vx;
         dz = actor->pos.z - PS1_RAM_REF(s16, D_80131864);
@@ -827,7 +827,7 @@ void St05_init_paprika(StgRec *obj) {
     ground_y = func_80048E6C((u8 *)obj);
     obj->scale_xy = 0x02000200;
     obj->pos.y = ground_y;
-    obj->rot_y = 0x400;
+    obj->f56 = 0x400;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->vel_x = 0;
     obj->vel_y = 0;
@@ -1068,7 +1068,7 @@ void St05_step_paprika_camera_hold(StgRec *obj) {
     away_ang = Bearing_between_svec(pos, (SVECTOR *)&pl->pos);
     bearing -= 0x500;
     Camera_move_start_scene_hold(look_at, 0x180, bearing, D_800A396C);
-    *(s16 *)&obj->fB4 = func_80031BEC(pos, (SVECTOR *)&pl->pos, obj->rot_y, 0x80); /* PS1-layout */
+    *(s16 *)&obj->fB4 = func_80031BEC(pos, (SVECTOR *)&pl->pos, obj->f56, 0x80); /* PS1-layout */
     func_800322A8((u8 *)obj, 0x14, 0);
     if (Stg_distance_3s16(&pl->pos, (StgPos *)pos) < 0x80) {
         *(u32 *)&obj->sub = 1; /* PS1-layout */
@@ -1092,21 +1092,21 @@ void St05_step_paprika_player_spacing(StgRec *obj) {
         obj->f0F = 0;
         func_800322A8((u8 *)obj, D_80131890[0], 0);
         PS1_RAM_REF(u16, D_800B55F2) = Bearing_between_svec((SVECTOR *)&player->pos, (SVECTOR *)&obj->pos);
-        obj->rot_y = PS1_RAM_REF(u16, D_800B55F2) - 0x800;
+        obj->f56 = PS1_RAM_REF(u16, D_800B55F2) - 0x800;
         return;
     }
     if (func_8003A13C() != 0) {
-        if (obj->rot_y - Bearing_between_svec((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos) < 0) {
-            if (((Bearing_between_svec((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos) - obj->rot_y) & 0xFFF) < 0x83) {
+        if (obj->f56 - Bearing_between_svec((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos) < 0) {
+            if (((Bearing_between_svec((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos) - obj->f56) & 0xFFF) < 0x83) {
                 goto track; /* the original's two near tests share one arm; a flag or a duplicated arm changes the layout */
             }
-        } else if (((obj->rot_y - Bearing_between_svec((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos)) & 0xFFF) < 0x83) {
+        } else if (((obj->f56 - Bearing_between_svec((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos)) & 0xFFF) < 0x83) {
             goto track;
         }
-        obj->rot_y = *(u16 *)&obj->rot_y + *(u16 *)&obj->fB4; /* PS1-layout: halfword views, the original loads both with lhu */
+        obj->f56 = *(u16 *)&obj->f56 + *(u16 *)&obj->fB4; /* PS1-layout: halfword views, the original loads both with lhu */
     } else {
 track:
-        obj->rot_y = Bearing_between_svec((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos);
+        obj->f56 = Bearing_between_svec((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos);
     }
     if (Stg_distance_3s16(&player->pos, &obj->pos) < 0x80) {
         player->savedFix.x += (s32)((u32)D_80138098 << 8);
@@ -1237,7 +1237,7 @@ void St05_step_actor_at_fixed_pose(StgRec *actor) {
         actor->f1C = 0x07900000;
         func_80030150(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values);
         next_step = actor->f09 + 1; /* read before the f56 store, as the original orders it */
-        actor->rot_y = 0x800;
+        actor->f56 = 0x800;
         actor->f0F = 0;
         actor->f00 |= 2;
         actor->f09 = next_step;
@@ -1266,10 +1266,10 @@ void St05_step_actor_turn_and_advance_z(StgRec *rec) {
         break;
     case 1:
         func_80032488(rec);
-        yaw_sum = *(u16 *)&rec->rot_y + *(u16 *)&rec->fB4; /* PS1-layout */
-        *(s16 *)&rec->rot_y = yaw_sum;
+        yaw_sum = *(u16 *)&rec->f56 + *(u16 *)&rec->fB4; /* PS1-layout */
+        *(s16 *)&rec->f56 = yaw_sum;
         if ((s32)((u32)yaw_sum << 16) <= 0) {
-            *(s16 *)&rec->rot_y = 0;
+            *(s16 *)&rec->f56 = 0;
             rec->vel_z = -0x719;
             rec->f09 = rec->f09 + 1;
         }
@@ -1325,7 +1325,7 @@ void St05_step_tossed_bounce(StgRec *rec) {
     }
     if ((s8)rec->f0F != 0) {
         rec->rot_x = ((u16)rec->rot_x + 0x200);
-        rec->rot_y = ((u16)rec->rot_y + 0x100);
+        rec->f56 = ((u16)rec->f56 + 0x100);
         Actor_anim_step_pose(rec);
         Actor_anim_unpack_pose((u8 *)rec);
         *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x128)) = rec->rot_x;
@@ -1387,7 +1387,7 @@ void St05_step_paprika_turning_trail(StgRec *rec) {
     if ((s8)rec->f0F == 0x46) {
         *(u16 *)&rec->fB4 = 0x40;
     }
-    if (rec->rot_y >= 0x401) {
+    if (rec->f56 >= 0x401) {
         *(u16 *)&rec->fB4 = 0;
     }
     frame = rec->f0F;
@@ -1396,11 +1396,11 @@ void St05_step_paprika_turning_trail(StgRec *rec) {
         rec->f20 = 0xFFFF0000;
         rec->f24 = 0x11A00000;
         func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
-        rec->rot_y = 0;
+        rec->f56 = 0;
         *(u16 *)&rec->fB4 = 0;
         rec->f0F = rec->f0F + 1;
     } else if (frame >= 0xA) {
-        rec->rot_y = rec->rot_y + *(u16 *)&rec->fB4;
+        rec->f56 = rec->f56 + *(u16 *)&rec->fB4;
         func_8002FEA4((u8 *)rec, 0x500, 0, 0);
         effect = (StgFx *)func_80031618();
         if (effect != NULL) {
@@ -1788,7 +1788,7 @@ void St05_tick_timer_and_test_walk_bounds(u8 *rec, u16 *s) {
         s[0] = f & 0xFFEF;
     }
     if (s[0] & 8) {
-        a = (((StgRec *)rec)->rot_y + 0x200) & 0xFFF;
+        a = (((StgRec *)rec)->f56 + 0x200) & 0xFFF;
         if (St05_is_outside_walk_bounds(((StgRec *)rec)->pos.x, ((StgRec *)rec)->pos.z, a / 0x400)) {
             s[0] &= 0xFFF7;
         }
@@ -1931,7 +1931,7 @@ void Stg_spawn_effect_pair_below(StgRec *rec, u16 *unused) {
     StgRec *second;
     s32 spawned = 0;
 
-    Offset_rotate_y(forward, rec->rot_y, 0x600, 0, 0);
+    Offset_rotate_y(forward, rec->f56, 0x600, 0, 0);
     func_80030150(forward, angles.values);
     first = (StgRec *)func_80031518();
     if (first != NULL) {
@@ -1939,7 +1939,7 @@ void Stg_spawn_effect_pair_below(StgRec *rec, u16 *unused) {
         first->f02 = 1;
         first->f04 = 0;
         first->f0F = 0x24;
-        Offset_rotate_y((s32 *)&offset, rec->rot_y, 0xC80, 0x1900, 0x480);
+        Offset_rotate_y((s32 *)&offset, rec->f56, 0xC80, 0x1900, 0x480);
         ((StgMove *)first)->fix = offset;
         ((StgMove *)first)->fix.x += rec->f1C;
         ((StgMove *)first)->fix.y += rec->f20;
@@ -1960,7 +1960,7 @@ void Stg_spawn_effect_pair_below(StgRec *rec, u16 *unused) {
         second->f02 = 1;
         second->f04 = 0;
         second->f0F = 0x24;
-        Offset_rotate_y((s32 *)&offset, rec->rot_y, 0xC80, 0x1900, -0x480);
+        Offset_rotate_y((s32 *)&offset, rec->f56, 0xC80, 0x1900, -0x480);
         ((StgMove *)second)->fix = offset;
         ((StgMove *)second)->fix.x += rec->f1C;
         ((StgMove *)second)->fix.y += rec->f20;
@@ -1990,13 +1990,13 @@ void St05_turn_tilt_or_sway(u8 *rec, u16 *s) {
     u32 f = s[0];
 
     if (f & 0x40) {
-        ((StgRec *)rec)->rot_y = ((u16)((StgRec *)rec)->rot_y + 0x20) & 0xFFF;
+        ((StgRec *)rec)->f56 = ((u16)((StgRec *)rec)->f56 + 0x20) & 0xFFF;
         if (((StgRec *)rec)->rot_z >= -0x7F) {
             ((StgRec *)rec)->rot_z -= 8;
         }
         *(s16 *)&s[6] = -1;
     } else if (f & 0x20) {
-        ((StgRec *)rec)->rot_y = ((u16)((StgRec *)rec)->rot_y - 0x20) & 0xFFF;
+        ((StgRec *)rec)->f56 = ((u16)((StgRec *)rec)->f56 - 0x20) & 0xFFF;
         if (((StgRec *)rec)->rot_z < 0x80) {
             ((StgRec *)rec)->rot_z += 8;
         }
@@ -2035,9 +2035,9 @@ void St05_ease_height_to_selected_level(u8 *rec, u16 *s) {
     s32 h;
 
     if (s[0] & 0x60) {
-        Offset_rotate_y(off, SW->rot_y + 0x80, 0x300, 0, 0);
+        Offset_rotate_y(off, SW->f56 + 0x80, 0x300, 0, 0);
     } else {
-        Offset_rotate_y(off, SW->rot_y, 0x1800, 0, 0);
+        Offset_rotate_y(off, SW->f56, 0x1800, 0, 0);
     }
     off[0] += SW->f1C;
     off[2] += SW->f24;
@@ -2082,9 +2082,9 @@ s32 Stg_actor_faces_player(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     VECTOR *pos = (VECTOR *)((u8 *)rec + 0x1C); /* PS1-layout */
 
-    if ((rec->rot_y - Bearing_between_vec(pos, (VECTOR *)&pl->fix) < 0
-             ? Bearing_between_vec(pos, (VECTOR *)&pl->fix) - rec->rot_y
-             : rec->rot_y - Bearing_between_vec(pos, (VECTOR *)&pl->fix)) < 0x50) {
+    if ((rec->f56 - Bearing_between_vec(pos, (VECTOR *)&pl->fix) < 0
+             ? Bearing_between_vec(pos, (VECTOR *)&pl->fix) - rec->f56
+             : rec->f56 - Bearing_between_vec(pos, (VECTOR *)&pl->fix)) < 0x50) {
         return 1;
     }
     return 0;
@@ -2128,7 +2128,7 @@ void Stg_obj_phase1_step(u8 *rec, u16 *s) {
                 if ((s16)s[2] < 0) {
                     s[0] &= 0xFF7F;
                     /* the (s16) cast is the original's shift pair on the result: without it 4 lines differ and the function is 424 B, not 428 */
-                    if ((s16)func_80031BEC((SVECTOR *)&((StgRec *)rec)->pos, (SVECTOR *)&pl->pos, ((StgRec *)rec)->rot_y, 0x800) > 0) {
+                    if ((s16)func_80031BEC((SVECTOR *)&((StgRec *)rec)->pos, (SVECTOR *)&pl->pos, ((StgRec *)rec)->f56, 0x800) > 0) {
                         s[0] |= 0x41;
                     } else {
                         s[0] |= 0x21;

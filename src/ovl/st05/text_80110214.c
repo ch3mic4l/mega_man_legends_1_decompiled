@@ -402,7 +402,7 @@ void Stg_run_turn_countdown(StgRec *rec) {
         *(s16 *)(countdown + 4) /* PS1-layout */ = 0x28;
         /* fallthrough */
     case 1:
-        rec->rot_y = (rec->rot_y + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&player->pos, rec->rot_y, rec->f64)) & 0xFFF;
+        rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&player->pos, rec->f56, rec->f64)) & 0xFFF;
         frames_left = *(u16 *)(countdown + 4) /* PS1-layout */ - 1;
         goto count;
     case 2:
@@ -411,7 +411,7 @@ void Stg_run_turn_countdown(StgRec *rec) {
         *(s16 *)(countdown + 4) /* PS1-layout */ = 0x14;
         break;
     case 3:
-        angle = rec->rot_y + *(s16 *)(countdown + 0xA) /* PS1-layout */;
+        angle = rec->f56 + *(s16 *)(countdown + 0xA) /* PS1-layout */;
         *(u16 *)(countdown + 0xA) /* PS1-layout */ = (*(u16 *)(countdown + 0xA) /* PS1-layout */ + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&player->pos, angle & 0xFFF, rec->f64)) & 0xFFF;
         countdown++; /* the no-op pair is what the permuter found to give the original's schedule (the load of the countdown after the store) */
         countdown--;
@@ -720,7 +720,7 @@ void func_80110A00(StgRec *obj) {
             }
             return;
         case 2:
-            obj->rot_y = (u16) ((obj->rot_y + 0x100) & 0xFFF);
+            obj->f56 = (u16) ((obj->f56 + 0x100) & 0xFFF);
             break;
         }
     }

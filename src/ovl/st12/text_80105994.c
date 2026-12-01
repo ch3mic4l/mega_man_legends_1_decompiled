@@ -212,7 +212,7 @@ void Stg_walker_step(StgRec *obj) {
             obj->f09 = 0xA;
         } else {
             Stg_walker_pick_turn_rate(obj, hit);
-            obj->rot_y = (obj->rot_y + obj->f66) & 0xFFF;
+            obj->f56 = (obj->f56 + obj->f66) & 0xFFF;
             Stg_walker_turn_back_after_hits(obj, hit);
             if (obj->vel_y == 0) {
                 if (sub->countdown == 0) {
@@ -238,8 +238,8 @@ void Stg_walker_step(StgRec *obj) {
         }
         break;
     case 10:
-        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&sub->target, obj->rot_y, obj->f64);
-        obj->rot_y = (obj->rot_y + turn) & 0xFFF;
+        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&sub->target, obj->f56, obj->f64);
+        obj->f56 = (obj->f56 + turn) & 0xFFF;
         if ((s16)turn == 0) {
             obj->f09 = obj->f09 + 1;
         }
@@ -258,8 +258,8 @@ void Stg_walker_step(StgRec *obj) {
         }
         break;
     case 20:
-        n = func_80031D5C(sub->heading, obj->rot_y, obj->f64);
-        obj->rot_y = (obj->rot_y + n) & 0xFFF;
+        n = func_80031D5C(sub->heading, obj->f56, obj->f64);
+        obj->f56 = (obj->f56 + n) & 0xFFF;
         if (n == 0) {
             obj->f09 = 1;
         }
@@ -320,7 +320,7 @@ void Stg_intro_step(StgRec *rec) {
         }
         /* fallthrough */
     case 1:
-        rec->rot_y = (rec->rot_y + turn) & 0xFFF;
+        rec->f56 = (rec->f56 + turn) & 0xFFF;
         if (turn == 0 && func_8003A13C() == 0) {
             func_80053A08(0, rec->f0C);
             rec->f09 = rec->f09 + 1;
@@ -388,7 +388,7 @@ void Stg_walker_slide_on_player_heading(StgRec *rec) {
 
     switch (rec->f09) {
     case 0:
-        rec->rot_y = D_800B5206[0];
+        rec->f56 = D_800B5206[0];
         rec->vel_x = rec->vel_y = 0x200;
         sub->f1C = 0x18;
         rec->f368 = 0;
@@ -467,7 +467,7 @@ void Stg_walker_appear_at_player(StgRec *obj) {
         if (D_80098A72 == 0) {
             func_80063BC8((s32)PS1_A((u8 *)obj + 0x14) /* PS1-layout */, 2, 0, 5);
             obj->vel_x = 0x200;
-            obj->rot_y = 0xA8C;
+            obj->f56 = 0xA8C;
             obj->f00 |= 2;
             sub->f4 = 0xB4;
             ((StgMove *)obj)->pos = pl->pos;
@@ -596,7 +596,7 @@ void Stg_walker_turn_back_after_hits(StgRec *obj, s32 advance) {
             obj->sub.flags = 0;
             r = (rand() & 0x3F) + 0x7D0;
             obj->f09 = 0x14;
-            *(s16 *)((u8 *)obj + 0x34A) = ((u16)obj->rot_y + r) & 0xFFF; /* PS1-layout */
+            *(s16 *)((u8 *)obj + 0x34A) = ((u16)obj->f56 + r) & 0xFFF; /* PS1-layout */
         }
     }
 }
@@ -640,7 +640,7 @@ s32 Stg_walker_check_player_behind(StgRec *r) {
                 if (n >= 0x3D) {
                     func_800322A8((u8 *)r, 1, 0);
                     r->f09 = 0x14;
-                    *(s16 *)((u8 *)r + 0x34A) = (r->rot_y + 0x800) & 0xFFF; /* PS1-layout */
+                    *(s16 *)((u8 *)r + 0x34A) = (r->f56 + 0x800) & 0xFFF; /* PS1-layout */
                 }
             }
             return 0;
@@ -704,7 +704,7 @@ void Stg_route_actor_init(StgRec *obj) {
 
     *(StgPos *)((u8 *)obj + 0xAC) = obj->pos; /* PS1-layout */
     obj->rot_x = 0;
-    obj->rot_y = 0;
+    obj->f56 = 0;
     obj->rot_z = 0;
     STG_SET_HALF_PAIR(obj->vel_x, obj->vel_y, 0, 0);
     STG_SET_HALF_PAIR(obj->vel_z, obj->f4A, 0, 0);
@@ -835,7 +835,7 @@ void Stg_route_aim_point(StgRec *obj) {
     s32 point_offset;
     s32 distance;
 
-    obj->rot_y = Bearing_between_svec((SVECTOR *)((u8 *)obj + 0x14) /* PS1-layout */, (SVECTOR *)(St12_route_points + *((u8 *)obj + 0xEC) * 8) /* PS1-layout */) & 0xFFF;
+    obj->f56 = Bearing_between_svec((SVECTOR *)((u8 *)obj + 0x14) /* PS1-layout */, (SVECTOR *)(St12_route_points + *((u8 *)obj + 0xEC) * 8) /* PS1-layout */) & 0xFFF;
     *((u8 *)obj + 0x9) /* PS1-layout */ = 1;
     point_offset = *((u8 *)obj + 0xEC) * 8; /* PS1-layout: fields of the enclosing record */
     distance = func_800302E4(St12_route_points + point_offset - 8, St12_route_points + point_offset);
@@ -890,7 +890,7 @@ void Stg_route_walk_to_point(StgRec *obj) {
         *((u8 *)obj + 0x9) /* PS1-layout */ = 2;
         heading = Bearing_between_svec((SVECTOR *) pos_bytes, (SVECTOR *) (St12_route_points + *((u8 *)obj + 0xEC) * 8 /* PS1-layout */)) & 0xFFF;
         *(s16 *)((u8 *)obj + 0xE4) /* PS1-layout */ = heading;
-        turn = obj->rot_y - heading;
+        turn = obj->f56 - heading;
         wrapped_turn = (turn < 0 ? -turn : turn) & 0xFFF;
         *(s16 *)((u8 *)obj + 0xE6) /* PS1-layout */ = wrapped_turn;
         if (wrapped_turn >= 0x800) {
@@ -920,34 +920,34 @@ void Stg_route_turn_advance(StgRec *rec) {
     St12Route *route = (St12Route *)((u8 *)rec + 0xCC); /* PS1-layout */
     s32 diff;
 
-    diff = rec->rot_y - route->heading;
+    diff = rec->f56 - route->heading;
     if (abs(diff) >= 0x800) {
-        if (route->heading < rec->rot_y) {
-            rec->rot_y = (rec->rot_y + 0x14) & 0xFFF;
-            if (abs(rec->rot_y - route->heading) < 0x800 && rec->rot_y >= route->heading) {
-                rec->rot_y = route->heading;
+        if (route->heading < rec->f56) {
+            rec->f56 = (rec->f56 + 0x14) & 0xFFF;
+            if (abs(rec->f56 - route->heading) < 0x800 && rec->f56 >= route->heading) {
+                rec->f56 = route->heading;
                 rec->f09 = 3;
                 Stg_route_point_event(rec);
             }
         } else {
-            rec->rot_y = (rec->rot_y - 0x14) & 0xFFF;
-            if (abs(rec->rot_y - route->heading) < 0x800 && rec->rot_y <= route->heading) {
-                rec->rot_y = route->heading;
+            rec->f56 = (rec->f56 - 0x14) & 0xFFF;
+            if (abs(rec->f56 - route->heading) < 0x800 && rec->f56 <= route->heading) {
+                rec->f56 = route->heading;
                 rec->f09 = 3;
                 Stg_route_point_event(rec);
             }
         }
-    } else if (route->heading < rec->rot_y) {
-        rec->rot_y = (rec->rot_y - 0x14) & 0xFFF;
-        if (rec->rot_y <= route->heading) {
-            rec->rot_y = route->heading;
+    } else if (route->heading < rec->f56) {
+        rec->f56 = (rec->f56 - 0x14) & 0xFFF;
+        if (rec->f56 <= route->heading) {
+            rec->f56 = route->heading;
             rec->f09 = 3;
             Stg_route_point_event(rec);
         }
     } else {
-        rec->rot_y = (rec->rot_y + 0x14) & 0xFFF;
-        if (rec->rot_y >= route->heading) {
-            rec->rot_y = route->heading;
+        rec->f56 = (rec->f56 + 0x14) & 0xFFF;
+        if (rec->f56 >= route->heading) {
+            rec->f56 = route->heading;
             rec->f09 = 3;
             Stg_route_point_event(rec);
         }

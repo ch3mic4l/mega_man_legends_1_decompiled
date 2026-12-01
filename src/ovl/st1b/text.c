@@ -811,7 +811,7 @@ void Flutter_cue_04_place_scene_48_actor_4(StgRec *scene) {
 
     if (scene->f10 == 0) {
         actor = PS1_P(StgRec, scene->f34);
-        actor->rot_y = 0xA8C;
+        actor->f56 = 0xA8C;
         actor->f1C = 0xEF980000;
         actor->f09 = 0;
         actor->state = 0;
@@ -844,13 +844,13 @@ void Flutter_cue_06_place_scene_48_pair(StgRec *scene) {
         actor->f24 = 0xFD120000;
         actor->f09 = 0;
         actor->state = 0;
-        actor->rot_y = 0x320;
+        actor->f56 = 0x320;
         actor = PS1_P(StgRec, scene->f2C);
         actor->f09 = 2;
         actor->f1C = 0xF0600000;
         actor->f24 = 0xFD440000;
         actor->state = 0;
-        actor->rot_y = 0x258;
+        actor->f56 = 0x258;
     }
 }
 
@@ -975,14 +975,14 @@ void Flutter_cue_0E_place_scene_48_actors(StgRec *scene) {
         actor1->f1C = 0xF0920000;
         actor1->f24 = 0xFCE00000;
         actor1->state = 0;
-        actor1->rot_y = 0x514;
+        actor1->f56 = 0x514;
         /* NEEDED (formlint plain variants): reread scene->f2C x2 cached in a new local of
          * the field's own type: 10 differing lines, size 208 -> 200 B.
          */
         actor2 = PS1_P(StgRec, scene->f2C);
         actor2->f1C = 0xF0C40000;
         actor2->f24 = 0xFD440000;
-        actor2->rot_y = 0x258;
+        actor2->f56 = 0x258;
         /* NEEDED (formlint plain variants): reread scene->f34 x2 cached in a new local of
          * the field's own type: 5 differing lines, size 208 -> 200 B.
          */
@@ -1212,7 +1212,7 @@ void Flutter_cue_03_switch_scene_49_actor_group(StgRec *scene) {
         func_80031824(PS1_P(u8, scene->f34));
         func_80031824(PS1_P(u8, ((TitleCtl *)scene)->f38));
         actor_3 = PS1_P(StgRec, scene->f30);
-        actor_3->rot_y = 0x65E;
+        actor_3->f56 = 0x65E;
         actor_3->f09 = 7;
         actor_3->state = 0;
         /* NEEDED (formlint plain variants): reread scene->f24 x2 cached in a new local of

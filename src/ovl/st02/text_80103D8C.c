@@ -700,7 +700,7 @@ void StgFx_step_particle_emitter(StgFx *fx) {
     s16 child_radius; /* narrow: an s32 local changes 4 lines (the second rand's mask and add are scheduled later) */ /* NEEDED: local child_radius; s16 -> s32: 4 differing lines (formlint). */
 
     parent = PS1_P(StgRec, fx->f28);
-    yaw = parent->rot_y;
+    yaw = parent->f56;
     local_offset.vx = *(u16 *)((u8 *)fx + 0x2C); /* PS1-layout */
     local_offset.vy = *(u16 *)((u8 *)fx + 0x2E); /* PS1-layout */
     yaw_mtx[0] = 0x1000;
@@ -1353,7 +1353,7 @@ void St02_spawn_kind_0D_at_offset(StgRec *rec, s32 offset_x, s32 offset_y, s32 o
         yaw_matrix[5] = 0;
         yaw_matrix[6] = 0;
         yaw_matrix[7] = 0;
-        yaw = rec->rot_y; /* read into a local before the last matrix store: keeps the original order of the load and the store */
+        yaw = rec->f56; /* read into a local before the last matrix store: keeps the original order of the load and the store */
         yaw_matrix[0] = 0x1000;
         RotMatrixY(yaw, (MATRIX *)yaw_matrix);
         ApplyMatrixSV((MATRIX *)yaw_matrix, (SVECTOR *)&local_offset, (SVECTOR *)&fx->f38);

@@ -82,7 +82,7 @@ void St06_step_flag_608_actor_modes(StgRec *r) {
 
     switch ((s8)r->f02) {
     case 0:
-        s->rot_y = 0x200;
+        s->f56 = 0x200;
         r->f02++;
         break;
     case 1:
@@ -102,7 +102,7 @@ void St06_step_flag_608_actor_modes(StgRec *r) {
             s->f09 = 3;
             ((StgStateHw *)s)->state_f0B = 0; /* PS1-layout: a halfword over state and f0B */
             s->f0D = 1;
-            s->rot_y = 0;
+            s->f56 = 0;
             r->f02++;
         }
         break;

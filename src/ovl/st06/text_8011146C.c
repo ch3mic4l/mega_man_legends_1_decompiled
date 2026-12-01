@@ -61,7 +61,7 @@ void Stg_path_mover_step(StgRec *r) {
     }
     switch (r->f0B) {
     case 0:
-        r->rot_y = Bearing_between_svec((SVECTOR *)&r->pos, (SVECTOR *)&to);
+        r->f56 = Bearing_between_svec((SVECTOR *)&r->pos, (SVECTOR *)&to);
         r->vel_x = 0x180;
         if (g->f00 == 0) {
             s8 anim = r->anim_id; /* stays s8: an s32 local changes 1 line */
@@ -172,7 +172,7 @@ void Stg_path_mover_step(StgRec *r) {
         }
         break;
     case 8:
-        r->rot_y = Bearing_between_svec((SVECTOR *)&r->pos, (SVECTOR *)&to);
+        r->f56 = Bearing_between_svec((SVECTOR *)&r->pos, (SVECTOR *)&to);
         r->f0B++;
         break;
     case 9:
@@ -397,7 +397,7 @@ void St06_init_offset_waypoint_actor(StgRec *rec) {
     STG_SET_HALF_PAIR(rec->sub.f4, rec->sub.f6, 0, 0);
     D_8012BA50 = ((StgMove *)rec)->fix;
     rec->f354 = rec->pos;
-    Position_add_rotated_offset((s16 *)&rec->f354, (s32 *)&D_8012BA50, rec->rot_y, 0x100, 0, 0);
+    Position_add_rotated_offset((s16 *)&rec->f354, (s32 *)&D_8012BA50, rec->f56, 0x100, 0, 0);
     rec->f6E = 0x80;
     rec->fB0 = 0x80;
     rec->fB2 = 0x80;
@@ -523,7 +523,7 @@ void St06_step_turn_to_point_flag_609(StgRec *r) {
         r->anim_id = 0;
         r->f64 = 0x20;
     }
-    base = (s32)r->rot_y + (s16)r->f352;
+    base = (s32)r->f56 + (s16)r->f352;
     t = func_80031BEC((SVECTOR *)&r->pos, &D_801253AC, base & 0xFFF, r->f64);
     r->f352 = (r->f352 + t) & 0xFFF;
     if ((s32)((u32)t << 16) == 0) {
@@ -562,7 +562,7 @@ void St06_step_actor_walk_to_flag_608(StgRec *actor) {
     if (actor->fA6 != 0) {
         Sound_queue_command(0xD7, 0, 0);
     }
-    actor->rot_y = (actor->rot_y + func_80031BEC((SVECTOR *)&((StgMove *)actor)->pos, (SVECTOR *)((u8 *)D_8012539C + actor->f0D * 8), actor->rot_y, actor->f64)) & 0xFFF;
+    actor->f56 = (actor->f56 + func_80031BEC((SVECTOR *)&((StgMove *)actor)->pos, (SVECTOR *)((u8 *)D_8012539C + actor->f0D * 8), actor->f56, actor->f64)) & 0xFFF;
     func_8002FEA4((u8 *)actor, actor->vel_x, actor->vel_y, actor->vel_z);
     waypoint_offset = actor->f0D * 8;
     dx = ((StgMove *)actor)->pos.x - *(s16 *)((u8 *)D_8012539C + waypoint_offset);
@@ -641,7 +641,7 @@ void Stg_step_scene_dialog_actor(StgRec *actor, s32 param) {
         break;
     case 3:
         if (scene[9] == 1) { /* PS1-layout: scene byte +9 */
-            actor->rot_y = ((u16)actor->rot_y + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->rot_y, actor->f64)) & 0xFFF;
+            actor->f56 = ((u16)actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, actor->f64)) & 0xFFF;
         } else {
             actor->f08 = actor->f08 + 1;
         }
@@ -650,7 +650,7 @@ void Stg_step_scene_dialog_actor(StgRec *actor, s32 param) {
         if (scene[9] == 3) { /* PS1-layout: scene byte +9 */
             actor->pos.x = 0xA0;
             actor->pos.z = -0x12C;
-            actor->rot_y = 0x700;
+            actor->f56 = 0x700;
             actor->f08 = actor->f08 + 1;
         }
         break;
@@ -660,8 +660,8 @@ void Stg_step_scene_dialog_actor(StgRec *actor, s32 param) {
         }
         break;
     case 6:
-        turn = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->rot_y, actor->f64);
-        actor->rot_y = ((u16)actor->rot_y + turn) & 0xFFF;
+        turn = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, actor->f64);
+        actor->f56 = ((u16)actor->f56 + turn) & 0xFFF;
         if ((s16)turn == 0 && func_8003A13C() == 0) {
             func_80053A08(0, 0x30);
             actor->f09 = 0;
@@ -675,8 +675,8 @@ void Stg_step_scene_dialog_actor(StgRec *actor, s32 param) {
                 actor->f08 = 0xA;
                 break;
             }
-            turn = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->rot_y, actor->f64);
-            actor->rot_y = ((u16)actor->rot_y + turn) & 0xFFF;
+            turn = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, actor->f64);
+            actor->f56 = ((u16)actor->f56 + turn) & 0xFFF;
             if ((s16)turn == 0 && func_8003A13C() == 0) {
                 func_80053A08(0, 0x31);
                 func_800322A8((u8 *)actor, 8, 0);
@@ -722,8 +722,8 @@ void St06_step_talk_npc_message_49(StgRec *r, s32 param2) {
         }
         break;
     case 2:
-        n = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->rot_y, r->f64);
-        r->rot_y = ((u16)r->rot_y + n) & 0xFFF;
+        n = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->f64);
+        r->f56 = ((u16)r->f56 + n) & 0xFFF;
         if ((s16)n == 0 && func_8003A13C() == 0) {
             func_80053A08(0, 0x49);
             func_800322A8((u8 *)r, 8, 0);
@@ -754,7 +754,7 @@ void St06_step_talk_npc_message_49(StgRec *r, s32 param2) {
 void St06_init_dialog_npc_on_floor(StgRec *r) {
     s32 t;
 
-    r->rot_y = 0x12C;
+    r->f56 = 0x12C;
     r->rot_x = 0;
     r->rot_z = 0;
     r->f64 = 0x80;
@@ -792,8 +792,8 @@ s32 Stg_talk_npc_wait_select_c(StgRec *r) {
         pos = (SVECTOR *)&r->pos;
         ppos = (SVECTOR *)&pl->pos;
         /* |angle| >> 3: the call is repeated in the condition and in each arm (no shared temporary) */
-        r->f64 = ((s16)func_80031BEC(pos, ppos, r->rot_y, 0x800) < 0) ? ((u32)-(s16)func_80031BEC(pos, ppos, r->rot_y, 0x800) >> 3)
-                                                                     : ((s16)func_80031BEC(pos, ppos, r->rot_y, 0x800) >> 3);
+        r->f64 = ((s16)func_80031BEC(pos, ppos, r->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC(pos, ppos, r->f56, 0x800) >> 3)
+                                                                     : ((s16)func_80031BEC(pos, ppos, r->f56, 0x800) >> 3);
         pl->f184 = 0;
         pl->f00 &= 0xFD;
         pl->fBD |= 0x40;
@@ -974,8 +974,8 @@ void Stg_talker_init_keep_f09_53DC(StgRec *rec) {
 void Stg_talker_turn_to_player_request_53DC(StgRec *rec) {
     s32 delta;
 
-    delta = func_80031D5C((s32)D_8012BA70, (s32)rec->rot_y, (s32)rec->f64);
-    rec->rot_y = (rec->rot_y + delta) & 0xFFF;
+    delta = func_80031D5C((s32)D_8012BA70, (s32)rec->f56, (s32)rec->f64);
+    rec->f56 = (rec->f56 + delta) & 0xFFF;
     if ((((u32)delta << 0x10) == 0) && (func_8003A13C() == 0)) {
         func_80063BC8((s32)PS1_A(&rec->pos), 3, 0, (s32)rec->f0C);
         func_800322A8((u8 *)rec, 8, 0);
@@ -1003,8 +1003,8 @@ void Stg_talker_turn_back_release_53DC(StgRec *r) {
     s32 delta;
     PL_WORK *pl;
 
-    delta = func_80031D5C(r->prev_rot_y, r->rot_y, r->f64);
-    r->rot_y = ((u16)r->rot_y + delta) & 0xFFF;
+    delta = func_80031D5C(r->prev_rot_y, r->f56, r->f64);
+    r->f56 = ((u16)r->f56 + delta) & 0xFFF;
     pl = (PL_WORK *)D_800B51B0;
     if ((((u32)delta << 0x10) == 0) && (func_8003A13C() == 0)) {
         func_800322A8((u8 *)r, 0, 0);

@@ -298,7 +298,7 @@ void Stg_kind_actor_back_off_advance(StgRec *rec) {
             rec->state = 3;
             rec->anim_id += 2;
             s->f4 = (*(u16 *)((u8 *)s + 2) & 7) + 8; /* PS1-layout: the halfword over f2 and cnt */
-            if (Bearing_in_opposed_windows_vec((VECTOR *)&((StgMove *)rec)->fix, rec->rot_y, 0x400, (VECTOR *)&pl->fix, pl->rot.y, 0x800) != 0) {
+            if (Bearing_in_opposed_windows_vec((VECTOR *)&((StgMove *)rec)->fix, rec->f56, 0x400, (VECTOR *)&pl->fix, pl->rot.y, 0x800) != 0) {
                 s->f6 = (*(u16 *)((u8 *)s + 2) & 3) + 1; /* PS1-layout */
             } else {
                 s->f6 = (*(u16 *)((u8 *)s + 2) & 7) + 3; /* PS1-layout */
@@ -376,7 +376,7 @@ void Stg_kind_actor_fall(StgRec *rec) {
             rec->vel_x = 0x200;
             rec->vel_y = -0x100;
             rec->accel_y = 0x40;
-            rec->rot_y &= 0xFFF;
+            rec->f56 &= 0xFFF;
         }
         s->f4 = 0x10;
         s->f6 = 0;
@@ -496,7 +496,7 @@ void Stg_kind_actor_leap(StgRec *rec) {
         if (*(u32 *)((u8 *)s + 0x14) & 0x02000000) { /* PS1-layout */
             rec->f09 = 4;
             STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
-            rec->rot_y = (rec->rot_y + 0x800) & 0xFFF;
+            rec->f56 = (rec->f56 + 0x800) & 0xFFF;
             s->f8 = 0;
         }
         break;
@@ -589,14 +589,14 @@ s32 Stg_slot_hit_reaction(StgRec *rec) {
                     func_8001A050(0xA2, &rec->pos);
                     if (PS1_GET_BYTE_PAIR_HALF(rec->f36A, rec->f36B) & 1) {
                         bearing = Bearing_between_svec(&((ReactionActor *)rec)->position, &((ReactionActor *)rec)->impact);
-                        if ((((rec->rot_y - bearing) + 0x400) & 0xFFF) < 0x800) {
-                            rec->rot_y = bearing;
+                        if ((((rec->f56 - bearing) + 0x400) & 0xFFF) < 0x800) {
+                            rec->f56 = bearing;
                         } else {
-                            rec->rot_y = (bearing + 0x800) & 0xFFF;
+                            rec->f56 = (bearing + 0x800) & 0xFFF;
                         }
                     } else {
                         bearing = Bearing_between_svec(to_origin, &((ReactionActor *)rec)->impact);
-                        rec->rot_y = bearing;
+                        rec->f56 = bearing;
                     }
                     rec->f09 = 4;
                     PS1_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
@@ -660,7 +660,7 @@ void Stg_init_bobbing_object(StgRec *rec) {
     rec->vel_x = D_8011BF60[rec->f03].f44;
     rec->vel_y = 0;
     rec->vel_z = 0;
-    rec->rot_y = D_8011BF60[rec->f03].yaw;
+    rec->f56 = D_8011BF60[rec->f03].yaw;
     rec->anim_id = 0;
     func_800322A8((u8 *)rec, 0, 0);
     scale->z = 0x200;
@@ -685,7 +685,7 @@ void Stg_step_bobbing_object(StgRec *rec) {
     s32 pad[2]; /* unused: the original's frame is 8 bytes larger */
 
     func_8002FEA4((u8 *)rec, rec->vel_x, 0, 0);
-    rec->rot_y = (rec->rot_y + rec->f1D8) & 0xFFF;
+    rec->f56 = (rec->f56 + rec->f1D8) & 0xFFF;
     {
         s32 sine = rsin(wave->step * wave->phase);
         /* next_phase stays s16: the signed-halfword narrowing before the remainder is part of the original; an s32 local drops it (212 -> 204 bytes) */
@@ -949,7 +949,7 @@ void Stg_interactive_object_setup(StgRec *obj) {
     STG_SET_HALF_PAIR(obj->f30C, obj->f30E, 0, 0x888);
     obj->f30A = 0;
     Chase_init((u8 *)obj + 0x328, 0, -0x60); /* PS1-layout: the group at +0x328 */
-    Stg_turn_offset_by_heading(&turned, obj->rot_y, box->f0, box->f2, obj->f31C);
+    Stg_turn_offset_by_heading(&turned, obj->f56, box->f0, box->f2, obj->f31C);
     *sum = turned;
     sum->x += obj->pos.x;
     sum->y += obj->pos.y;

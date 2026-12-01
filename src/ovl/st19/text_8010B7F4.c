@@ -446,13 +446,13 @@ void Stg_route_curve_to_point(StgRec *r) {
     if (r->vel_x != 0x140) {
         r->vel_x = r->vel_x + (u16)r->accel_x;
     }
-    if (r->rot_y != 0x800) {
-        r->rot_y = r->rot_y - 10;
-        if (r->rot_y < 0x800) {
-            r->rot_y = 0x800;
+    if (r->f56 != 0x800) {
+        r->f56 = r->f56 - 10;
+        if (r->f56 < 0x800) {
+            r->f56 = 0x800;
         }
     }
-    Position_add_rotated_offset((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->rot_y + 0x800, r->vel_x, 0, 0);
+    Position_add_rotated_offset((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f56 + 0x800, r->vel_x, 0, 0);
     Stg_route_actor_hit_on_contact((StgMove *)r);
     v = func_800302E4((u8 *)&r->pos, St19_route_segment_targets + sub[0x20] * 8);
     *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
@@ -1404,7 +1404,7 @@ void Stg_chance_event_step(StgRec *r) {
 
 /* Returns Bearing_in_opposed_windows_svec(&f38, ((f03 << 10) - 0x400) & 0xC00, 0x1FF, &pl->pos, pl f56, 0x1FF). */
 u8 Stg_player_in_reach(StgRec *r, StgRec *pl) {
-    return Bearing_in_opposed_windows_svec((SVECTOR *)&r->f38, ((r->f03 << 10) - 0x400) & 0xC00, 0x1FF, (SVECTOR *)&pl->pos, pl->rot_y, 0x1FF);
+    return Bearing_in_opposed_windows_svec((SVECTOR *)&r->f38, ((r->f03 << 10) - 0x400) & 0xC00, 0x1FF, (SVECTOR *)&pl->pos, pl->f56, 0x1FF);
 }
 
 /* Stg_selected_react: if obj (a stage record) is the player's current selection (D_800B5334 holds its address) it picks a reaction from the flag byte f0C and returns 1,
@@ -1848,7 +1848,7 @@ void Stg_award_a_burst_spawn(StgRec *r) {
             n->f02 = 0x10;
             n->f04 = 1;
             n->pos = r->f38;
-            n->rot_y = (i & 0xFF) * 0x600;
+            n->f56 = (i & 0xFF) * 0x600;
             n->f1C = (s32)((u32)n->pos.x << 16);
             n->f20 = (s32)((u32)n->pos.y << 16);
             n->f24 = (s32)((u32)n->pos.z << 16);

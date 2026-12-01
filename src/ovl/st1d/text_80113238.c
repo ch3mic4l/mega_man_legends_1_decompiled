@@ -428,7 +428,7 @@ s32 Stg_interactive_object_spawn_ahead(StgRec *rec) {
         spawned_move->fix.x = (s32)((u32)spawned_move->pos.x << 0x10);
         spawned_move->fix.y = (s32)((u32)spawned_move->pos.y << 0x10);
         spawned_move->fix.z = (s32)((u32)spawned_move->pos.z << 0x10);
-        spawned->f64 = rec->rot_y;
+        spawned->f64 = rec->f56;
         spawned->f9C = 0x20;
         spawned->fA0 = 0x10;
         rec_move->pos = rec_move->pos2;

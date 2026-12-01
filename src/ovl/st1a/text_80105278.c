@@ -322,7 +322,7 @@ void MainGate_cue_08_place_player_and_actor(StgRec *scene) {
         actor->f1C = 0x800000;
         actor->rot_z = 0;
         actor->rot_x = 0;
-        actor->rot_y = 0xCE0;
+        actor->f56 = 0xCE0;
         break;
     case 10:
         ((PL_WORK *)D_800B51B0)->f448 = 0x80;
@@ -1382,8 +1382,8 @@ void Stg_actor_turn_to_player(StgRec *rec) {
     case 0:
         rec->state = 1;
         rec->anim_id = 1;
-        rec->f66 = (u32)(func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->rot_y, 0x800) < 0 ? -func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->rot_y, 0x800)
-                                                                                      : func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->rot_y, 0x800)) >> 3;
+        rec->f66 = (u32)(func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x800) < 0 ? -func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x800)
+                                                                                      : func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x800)) >> 3;
         grp->f04 = 8;
         grp->f08 = 0;
     case 1:
@@ -1391,9 +1391,9 @@ void Stg_actor_turn_to_player(StgRec *rec) {
         if ((s16)(u16)grp->f04 < 0) {
             grp->f00 |= 1;
         }
-        step = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->rot_y, rec->f66);
+        step = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, rec->f66);
         grp->f44 = step;
-        rec->rot_y = (rec->rot_y + step) & 0xFFF;
+        rec->f56 = (rec->f56 + step) & 0xFFF;
         break;
     }
 }
@@ -1415,7 +1415,7 @@ void Stg_actor_wander_walk(StgRec *rec) {
         if (rec->fA6 == 1) {
             func_8001A050(0xB0, &rec->pos);
         }
-        rec->rot_y = (rec->rot_y + rec->f66) & 0xFFF;
+        rec->f56 = (rec->f56 + rec->f66) & 0xFFF;
         func_8002FEA4((u8 *)rec, 0x34, 0, 0);
         *(s32 *)(group + 0x48) = func_8004B414((u8 *)rec); /* PS1-layout */
         height = func_80048E6C((u8 *)rec);

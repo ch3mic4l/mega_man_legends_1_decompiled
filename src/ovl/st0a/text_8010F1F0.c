@@ -452,7 +452,7 @@ void Stg_step_timed_scene_actor(StgRec *actor, StgOwnerRec *owner, StgTimerRec *
         break;
     case 16:
         if (actor->fA4 >= 0x12) {
-            actor->rot_y = actor->rot_y + 0x14;
+            actor->f56 = actor->f56 + 0x14;
             func_8002FEA4((u8 *)actor, -0xA0, 0, 0);
         }
         break;
@@ -1210,9 +1210,9 @@ void Stg_init_woods_homing_object(StgRec *rec) {
     scale.vy = 0x200;
     scale.vx = 0x200;
     ScaleMatrix((MATRIX *)((u8 *)rec + 0x8C), &scale); /* PS1-layout */
-    rec->vel_x = (u32)(-rsin(rec->rot_y) * 5) >> 2;
+    rec->vel_x = (u32)(-rsin(rec->f56) * 5) >> 2;
     rec->vel_y = 0;
-    rec->vel_z = (u32)(-rcos(rec->rot_y) * 5) >> 2;
+    rec->vel_z = (u32)(-rcos(rec->f56) * 5) >> 2;
     rec->accel_x = 0;
     rec->accel_y = -0x180;
     rec->f50 = 0;
@@ -1266,12 +1266,12 @@ void Stg_step_woods_homing_object_turn(StgRec *obj) {
     SVECTOR *pos;
 
     pos = (SVECTOR *)&obj->pos;
-    obj->rot_y += func_80031BEC(pos, (SVECTOR *)((u8 *)(PL_WORK *)D_800B51B0 + 0x3A8) /* PS1-layout */, obj->rot_y & 0xFFF, 0x40);
+    obj->f56 += func_80031BEC(pos, (SVECTOR *)((u8 *)(PL_WORK *)D_800B51B0 + 0x3A8) /* PS1-layout */, obj->f56 & 0xFFF, 0x40);
     obj->f0B--;
     if (obj->f0B == 0) {
         obj->f08++;
         obj->f0B = (rand() & 0x1F) + 0x64;
-        obj->rot_y += func_80031BEC(pos, (SVECTOR *)((u8 *)(PL_WORK *)D_800B51B0 + 0x3A8) /* PS1-layout */, obj->rot_y & 0xFFF, 0x800);
+        obj->f56 += func_80031BEC(pos, (SVECTOR *)((u8 *)(PL_WORK *)D_800B51B0 + 0x3A8) /* PS1-layout */, obj->f56 & 0xFFF, 0x800);
     }
     obj->state++;
     if (obj->state >= 3) {
@@ -1288,10 +1288,10 @@ void Stg_step_woods_homing_object_turn(StgRec *obj) {
 void Stg_step_woods_homing_object(StgRec *obj) {
     s32 radius;
 
-    obj->rot_y += func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)((u8 *)(PL_WORK *)D_800B51B0 + 0x3A8) /* PS1-layout */, obj->rot_y & 0xFFF, 0x20);
-    obj->vel_x = (u32)(-rsin(obj->rot_y) * 5) >> 2;
+    obj->f56 += func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)((u8 *)(PL_WORK *)D_800B51B0 + 0x3A8) /* PS1-layout */, obj->f56 & 0xFFF, 0x20);
+    obj->vel_x = (u32)(-rsin(obj->f56) * 5) >> 2;
     obj->vel_y = 0;
-    obj->vel_z = (u32)(-rcos(obj->rot_y) * 5) >> 2;
+    obj->vel_z = (u32)(-rcos(obj->f56) * 5) >> 2;
     obj->f1C += (u32)(s32)obj->vel_x << 8;
     obj->f20 += (u32)(s32)obj->vel_y << 8;
     obj->f24 += (u32)(s32)obj->vel_z << 8;
@@ -1933,7 +1933,7 @@ void Stg_enemy_shot_init(StgRec *r) {
         r->f50 = 0;
         r->rot_x = 0;
         r->rot_z = 0;
-        r->rot_y = r->f64;
+        r->f56 = r->f64;
         break;
     case 2:
         r->f08 = 3;
@@ -1949,7 +1949,7 @@ void Stg_enemy_shot_init(StgRec *r) {
         r->rot_x = 0;
         r->rot_z = 0;
         r->vel_x = (s32)((u32)(u8)r->f0C << 24) >> 20;
-        r->rot_y = r->f64;
+        r->f56 = r->f64;
         break;
     }
     if (Contact_probe_actor((u8 *)r) != 0) {

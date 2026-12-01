@@ -387,7 +387,7 @@ void St02_place_flight_actor_and_step_modes(StgHdlRec *scene) {
         linked_actor->f24 = 0xFEA00000;
         linked_actor->f09 = 1;
         linked_actor->state = 0;
-        linked_actor->rot_y = 0;
+        linked_actor->f56 = 0;
         linked_actor = PS1_P(StgRec, ((StgRec *)scene)->f28);
         linked_actor->f09 = 3;
         linked_actor->state = 0;
@@ -644,7 +644,7 @@ void St02_flight_scene_8_face_link24_actor_mode_6(StgHdlRec *scene) {
 
     if (scene_rec->f10 == 0) {
         linked_actor = PS1_P(StgRec, scene_rec->f24);
-        linked_actor->rot_y = 0x400;
+        linked_actor->f56 = 0x400;
         linked_actor->f09 = 6;
         linked_actor->state = 0;
     }
@@ -780,7 +780,7 @@ void St02_step_flight_reset_and_effect_ramp(StgHdlRec *scene) {
         rec->f24 = 0;
         rec->f09 = 0;
         rec->state = 0;
-        rec->rot_y = 0;
+        rec->f56 = 0;
         func_8002EE90(0x40, 0x80);
     }
     if (((StgRec *)scene)->f10 >= 0x73) {
@@ -884,7 +884,7 @@ void St02_flight_scene_E_1_place_actor_mode_7(StgHdlRec *scene) {
         linked_actor->f20 = 0xFF9F0000;
         linked_actor->state = 0;
         linked_actor->f24 = 0xFE620000;
-        linked_actor->rot_y = 0;
+        linked_actor->f56 = 0;
     }
 }
 
@@ -1102,7 +1102,7 @@ void Stg_scene_start_actor_with_fill(StgHdlRec *scene) {
         linked_actor->f24 = 0x08000000;
         linked_actor->state = 0;
         linked_actor->f20 = 0;
-        linked_actor->rot_y = 0x130;
+        linked_actor->f56 = 0x130;
         linked_actor->f00 |= 2;
         pos[0] = -0x7EE;
         pos[1] = -0x17;
@@ -1357,7 +1357,7 @@ void St02_scene_step_drifting_actor(StgRec *rec) {
     angle_y = rec->f4A;
     angle_z = rec->accel_y;
     rec->rot_x = angle_x;
-    rec->rot_y = angle_y;
+    rec->f56 = angle_y;
     rec->rot_z = angle_z;
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
 }
@@ -1393,7 +1393,7 @@ void St02_init_turning_actor(StgRec *rec) {
     rec->f0C = 0x4B;
     rec->rot_z = 0;
     rec->rot_x = 0;
-    rec->rot_y = 0;
+    rec->f56 = 0;
     rec->state = rec->state + 1;
 }
 
@@ -1406,7 +1406,7 @@ void St02_scene_step_actor_turn(StgRec *rec) {
     if (((u32)n << 0x18) == 0) {
         rec->state = rec->state + 1;
     }
-    rec->rot_y = rec->rot_y + 5;
+    rec->f56 = rec->f56 + 5;
 }
 
 /* Slot 2 of the turning actor table St02_turning_actor_state_handlers returns without updating the record. */
@@ -1472,7 +1472,7 @@ void Stg_scene_step_spinning_actor(StgRec *rec) {
     angle_y = rec->f4A;
     angle_z = rec->accel_y;
     rec->rot_x = angle_x;
-    rec->rot_y = angle_y;
+    rec->f56 = angle_y;
     rec->rot_z = angle_z;
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
     if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3) == 3) {
@@ -1554,7 +1554,7 @@ void Stg_scene_step_ascending_actor(StgRec *actor) {
     angle_y = actor->f4A;
     angle_z = actor->accel_y;
     actor->rot_x = angle_x;
-    actor->rot_y = angle_y;
+    actor->f56 = angle_y;
     actor->rot_z = angle_z;
     func_80030150(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values);
 }
@@ -1603,7 +1603,7 @@ void St02_scene_reload_entry_on_key_change(StgRec *rec);
 void St02_init_actor_rotation_and_scale(StgRec *rec) {
     rec->rot_z = 0; /* matching: the rotation stores in the order z, x, y (coordinate order changes three listing lines) */
     rec->rot_x = 0;
-    rec->rot_y = 0;
+    rec->f56 = 0;
     rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
     rec->f08 += 1;
@@ -1765,7 +1765,7 @@ void St02_init_object_anim_10_and_trigger_cursors(StgRec *rec) {
     STG_SET_HALF_PAIR(scale->z, scale->colour, 0x200, 0x4210);
     D_8010A608 = PS1_A(D_80107644);
     D_8010A60C = PS1_A(D_80107688);
-    rec->rot_y = 0x800;
+    rec->f56 = 0x800;
     rec->f08++;
 }
 

@@ -167,7 +167,7 @@ void Stg_roaming_npc_step(StgRec *actor) {
         break;
     case 1:
         actor->rot_x = (actor->rot_x + *(u16 *)(sub + 0x18)) & 0xFFF; /* PS1-layout */
-        actor->rot_y = (actor->rot_y + *(u16 *)(sub + 0x1A)) & 0xFFF; /* PS1-layout */
+        actor->f56 = (actor->f56 + *(u16 *)(sub + 0x1A)) & 0xFFF; /* PS1-layout */
         actor->rot_z = (actor->rot_z + *(u16 *)(sub + 0x1C)) & 0xFFF; /* PS1-layout */
         if (Stg_npc_move_or_free(actor, &probe) & 0xFF) { /* & 0xFF kept: without it 40 differing lines, 1088 -> 1084 B */
             return;
@@ -196,9 +196,9 @@ void Stg_roaming_npc_step(StgRec *actor) {
         actor->f09 = actor->f09 + 1;
         break;
     case 3:
-        turn = (s16)func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&actor->pos, actor->rot_y, actor->f64); /* (s16) kept: without it 40 differing lines, 1088 -> 1080 B */
+        turn = (s16)func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&actor->pos, actor->f56, actor->f64); /* (s16) kept: without it 40 differing lines, 1088 -> 1080 B */
         probe = turn;
-        actor->rot_y = (actor->rot_y + turn) & 0xFFF;
+        actor->f56 = (actor->f56 + turn) & 0xFFF;
         if (Stg_npc_move_or_free(actor, &probe) & 0xFF) { /* & 0xFF kept: without it 38 differing lines, 1088 -> 1084 B */
             return;
         }
@@ -250,7 +250,7 @@ void Stg_roaming_npc_step(StgRec *actor) {
         }
         break;
     case 6:
-        actor->rot_y = (actor->rot_y + *(u16 *)(sub + 0x1A)) & 0xFFF; /* PS1-layout */
+        actor->f56 = (actor->f56 + *(u16 *)(sub + 0x1A)) & 0xFFF; /* PS1-layout */
         probe = (s16)func_80048E6C((u8 *)actor) - 0x258; /* (s16) kept: without it 33 differing lines, 1088 -> 1080 B */
         pos_y = actor->pos.y;
         if (probe < (u32)pos_y) {
@@ -270,9 +270,9 @@ void Stg_roaming_npc_step(StgRec *actor) {
         actor->f09 = actor->f09 + 1;
         goto animate;
     case 8:
-        turn_8 = func_80031D5C(actor->f66, actor->rot_y, actor->f64);
+        turn_8 = func_80031D5C(actor->f66, actor->f56, actor->f64);
         probe = turn_8;
-        actor->rot_y = (actor->rot_y + turn_8) & 0xFFF;
+        actor->f56 = (actor->f56 + turn_8) & 0xFFF;
         if (turn_8 == 0) {
             actor->f08 = 6;
         }
@@ -304,8 +304,8 @@ void Stg_talk_npc_step(StgRec *obj) {
         }
         break;
     case 2:
-        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)((u8 *)pl + 0x14) /* PS1-layout */, obj->rot_y, obj->f64);
-        obj->rot_y = ((u16)obj->rot_y + turn) & 0xFFF;
+        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)((u8 *)pl + 0x14) /* PS1-layout */, obj->f56, obj->f64);
+        obj->f56 = ((u16)obj->f56 + turn) & 0xFFF;
         if (((u32)turn << 0x10) == 0) {
             if (func_8003A13C() == 0) {
                 func_80053A08(0, 0x2A);
@@ -426,8 +426,8 @@ s32 Stg_talk_npc_wait_select(u8 *h) {
         pos = (SVECTOR *)&obj->pos;
         ppos = (SVECTOR *)&pl->pos;
         /* |angle| >> 3: the call is repeated in the condition and in each arm (no shared temporary) */
-        obj->f64 = ((s16)func_80031BEC(pos, ppos, obj->rot_y, 0x800) < 0) ? ((u32)-(s16)func_80031BEC(pos, ppos, obj->rot_y, 0x800) >> 3)
-                                                                     : ((s16)func_80031BEC(pos, ppos, obj->rot_y, 0x800) >> 3);
+        obj->f64 = ((s16)func_80031BEC(pos, ppos, obj->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC(pos, ppos, obj->f56, 0x800) >> 3)
+                                                                     : ((s16)func_80031BEC(pos, ppos, obj->f56, 0x800) >> 3);
         pl->f184 = 0;
         pl->f00 &= 0xFD;
         pl->fBD |= 0x40;
@@ -451,7 +451,7 @@ void Stg_npc_turn_back_after_hits(StgRec *obj, s32 advance) {
             obj->f0C = 0;
             r = (rand() & 0x3F) + 0x7D0;
             obj->f08 = 8;
-            obj->f66 = (obj->rot_y + r) & 0xFFF;
+            obj->f66 = (obj->f56 + r) & 0xFFF;
         }
     }
 }
@@ -566,7 +566,7 @@ void Stg_leash_obj_init(StgRec *rec) {
     s32 ground_y;
 
     rec->rot_x = 0;
-    rec->rot_y = 0;
+    rec->f56 = 0;
     rec->rot_z = 0;
     rec->f64 = 0x80;
     rec->f00 |= 2;
@@ -595,7 +595,7 @@ void Stg_leash_obj_init(StgRec *rec) {
 /* f56 = (f56 + f66) & 0xFFF; --sub.f4, and when that reaches 0: f08 = 3, f09 = 0. Then Stg_leash_obj_hover(obj).
  * Slot 1 of the leashed object's state table St12_leash_obj_handlers: turns by f66 for the sub.f4 countdown, then slot 3 (Stg_leash_obj_return_home). */
 void Stg_leash_obj_wander(StgRec *obj) {
-    obj->rot_y = ((u16)obj->rot_y + (u16)obj->f66) & 0xFFF;
+    obj->f56 = ((u16)obj->f56 + (u16)obj->f66) & 0xFFF;
     if (--obj->sub.f4 == 0) {
         obj->f08 = 3;
         obj->f09 = 0;
@@ -627,7 +627,7 @@ void Stg_leash_obj_return_home(StgRec *obj) {
         }
         goto reset_state;
     case 1:
-        obj->rot_y = (obj->rot_y + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)((u8 *)obj + 0x364), obj->rot_y, obj->f64)) & 0xFFF; /* PS1-layout */
+        obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)((u8 *)obj + 0x364), obj->f56, obj->f64)) & 0xFFF; /* PS1-layout */
         if ((u32)*(s32 *)((u8 *)obj + 0x350) >= 2U) { /* PS1-layout */
             break;
         }
@@ -750,7 +750,7 @@ void Stg_walker_init(StgRec *rec) {
     s32 size;
 
     rec->rot_x = 0;
-    rec->rot_y = 0;
+    rec->f56 = 0;
     rec->rot_z = 0;
     rec->f64 = 0x40;
     rec->f00 |= 2;

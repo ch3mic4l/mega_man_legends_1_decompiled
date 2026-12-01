@@ -997,7 +997,7 @@ void St0b_spawn_kind_C_actor(StgRec *caller) {
         r->pos.x = -0x200;
         r->pos.y = -1;
         r->pos.z = -0x1600;
-        r->rot_y = 0xC00;
+        r->f56 = 0xC00;
         r->f00 = 1;
         r->f04 = 1;
         r->f03 = 0;

@@ -106,7 +106,7 @@ void MainGate_step_actor_variant_0_scene_cues(StgRec *record, void *scene, void 
                 cursor->f02 = 0;
             }
         } else if (((u8 *)scene)[9] == 0x12 && *(s32 *)((u8 *)scene + 0x10) == 1) { /* PS1-layout */
-            record->rot_y = 0x700;
+            record->f56 = 0x700;
             Stg_start_first_script_cursor_b(record, cursor, 2);
             Stg_start_second_script_cursor_b(record, (StgInitB *)cursor, 2);
             record->f09++;
@@ -1003,7 +1003,7 @@ void MainGate_step_kind_09_actor_scene_cues(StgRec *record, void *scene_data, vo
     case 8:
         record->anim_id = 7;
         cursor->f02 = 0;
-        record->rot_y = 0xC00;
+        record->f56 = 0xC00;
         record->pos.x += 0xA;
         record->f1C = (s32)((u32)record->pos.x << 16);
         record->f09++;
@@ -1451,7 +1451,7 @@ void MainGate_step_kind_0B_actor_scene_cues(StgRec *record, void *scene_data, vo
     case 11:
         record->anim_id = 6;
         cursor->f02 = 0;
-        record->rot_y = 0xC00;
+        record->f56 = 0xC00;
         record->pos.x += 0xA;
         record->f1C = (s32)((u32)record->pos.x << 16);
         record->f09++;
@@ -1834,11 +1834,11 @@ void Stg_take_hit_knock_back(StgRec *rec) {
                 func_800322A8((u8 *)rec, 0xB, 0);
                 rec->fB2 = 0;
                 tail->f30 = 0; /* PS1-layout */
-                bearing = func_80031F84((StgPos *)((u8 *)rec + 0x14 /* PS1-layout: the address of pos (+0x14) passed to func_80031F84 as a byte pointer */), (u8 *)&tail->bearing_pos, rec->rot_y, 0);
+                bearing = func_80031F84((StgPos *)((u8 *)rec + 0x14 /* PS1-layout: the address of pos (+0x14) passed to func_80031F84 as a byte pointer */), (u8 *)&tail->bearing_pos, rec->f56, 0);
                 if (bearing & 0xFFFF0000) {
-                    rec->rot_y = bearing;
+                    rec->f56 = bearing;
                 } else {
-                    rec->rot_y = ((bearing + 0x800) & 0xFFF);
+                    rec->f56 = ((bearing + 0x800) & 0xFFF);
                 }
                 rec->vel_x = -0x400;
                 rec->vel_y = -0x100;
@@ -1980,8 +1980,8 @@ void Stg_actor_chase_player(StgRec *rec) {
     s16 heading_delta; /* NEEDED: wrapped halfword angle delta; s32 differs by 16 lines, 544 vs 548 B. */
     s16 delta_magnitude; /* NEEDED: halfword absolute delta; s32 differs by 21 lines, 544 vs 548 B. */
 
-    new_heading = ((u16)rec->rot_y + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&player->pos, rec->rot_y, 0x20)) & 0xFFF; /* NEEDED: unsigned heading sum; removing u16 differs by 1 line. */
-    rec->rot_y = new_heading;
+    new_heading = ((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&player->pos, rec->f56, 0x20)) & 0xFFF; /* NEEDED: unsigned heading sum; removing u16 differs by 1 line. */
+    rec->f56 = new_heading;
     in_window = Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), (s32)new_heading, 0x400, (VECTOR *)&player->fix, (s32)D_800B5206[0], 0x800);
     if (rec->f06 & 0x80) {
         flagged_frames = tail->f38;
@@ -2012,7 +2012,7 @@ void Stg_actor_chase_player(StgRec *rec) {
         }
         tail->f34 = 0x3CU;
     }
-    heading_bits = (u16)rec->rot_y; /* NEEDED: unsigned heading bits; no cast differs by 21 lines, 540 vs 548 B. */
+    heading_bits = (u16)rec->f56; /* NEEDED: unsigned heading bits; no cast differs by 21 lines, 540 vs 548 B. */
     reference_bits = (u16)rec->prev_rot_y; /* NEEDED: unsigned reference bits; no cast differs by 21 lines, 540 vs 548 B. */
     heading_delta = heading_bits - reference_bits;
     delta_magnitude = heading_delta;
@@ -2040,7 +2040,7 @@ void Stg_actor_walk_toward_player(StgRec *rec) {
     s32 is_match;
     u32 kind;
 
-    rec->rot_y = (rec->rot_y + func_80031BEC((SVECTOR *)((u8 *)rec + 0x14), (SVECTOR *)D_800B51C4, rec->rot_y, 0x40)) & 0xFFF; /* PS1-layout */
+    rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)((u8 *)rec + 0x14), (SVECTOR *)D_800B51C4, rec->f56, 0x40)) & 0xFFF; /* PS1-layout */
     if ((*(u32 *)&rec->f4E0[0x10] != 0) && (rec->f06 & 0x80)) {
         if (rand() & 1) {
             Stg_actor_start_spark_attack(rec);
@@ -2108,7 +2108,7 @@ void Stg_actor_spark_attack_run(StgRec *record) {
  * (fA4 == 3), -0x400 (fA4 == 9) and 0 (fA4 == 0xB); then func_80032488 and func_8002FEA4(rec, f44,
  * f46, f48). */
 void Stg_actor_spark_attack_backstep(StgRec *rec) {
-    rec->rot_y = (rec->rot_y + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->rot_y, 0x80)) & 0xFFF;
+    rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x80)) & 0xFFF;
     if (rec->fA7 != 0) {
         func_800322A8((u8 *)rec, 5, 0);
         rec->state++;
@@ -2176,7 +2176,7 @@ void Stg_actor_turn_until_anim_end(StgRec *r) {
         Stg_actor_enter_phase1_clip_0F(r);
         return;
     }
-    r->rot_y = ((u16)r->rot_y + *(u16 *)((u8 *)r + 0x51A) /* PS1-layout */) & 0xFFF;
+    r->f56 = ((u16)r->f56 + *(u16 *)((u8 *)r + 0x51A) /* PS1-layout */) & 0xFFF;
     func_80032488(r);
 }
 
@@ -2235,7 +2235,7 @@ void Stg_actor_wait_anim_end_start_clip_0D(StgRec *rec) {
  * (Stg_actor_return_to_chase); until then it only ticks the animation (func_80032488). */
 void Stg_actor_get_up_turn_then_chase(StgRec *rec) {
     if (rec->fA7 != 0) {
-        rec->rot_y -= 0x400;
+        rec->f56 -= 0x400;
         Stg_actor_return_to_chase((u8 *) rec);
         return;
     }

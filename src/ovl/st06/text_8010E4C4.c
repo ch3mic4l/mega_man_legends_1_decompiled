@@ -292,8 +292,8 @@ void St06_end_city_hall_contribution_dialogue(StgRec *r) {
     PL_WORK *pl;
     s32 delta;
 
-    delta = func_80031D5C(r->prev_rot_y, r->rot_y, r->f64);
-    r->rot_y = ((u16)r->rot_y + delta) & 0xFFF;
+    delta = func_80031D5C(r->prev_rot_y, r->f56, r->f64);
+    r->f56 = ((u16)r->f56 + delta) & 0xFFF;
     pl = (PL_WORK *)D_800B51B0;
     if ((((u32)delta << 0x10) == 0) && (func_8003A13C() == 0)) {
         func_800322A8((u8 *)r, 0, 0);

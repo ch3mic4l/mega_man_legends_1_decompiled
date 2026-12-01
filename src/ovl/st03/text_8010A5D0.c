@@ -220,7 +220,7 @@ void Stg_init_forest_script_actor(StgRec *rec) {
     STG_SET_HALF_PAIR(rec->sub.f4, rec->sub.f6, 0, 0);
     D_8011CA98[0] = *(Quad4 *)((u8 *)rec + 0x1C); /* PS1-layout */
     *(Bytes8 *)((u8 *)rec + 0x354) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
-    Position_add_rotated_offset((s16 *)((u8 *)rec + 0x354), &D_8011CA98[0].a, rec->rot_y, 0x100, 0, 0); /* PS1-layout */
+    Position_add_rotated_offset((s16 *)((u8 *)rec + 0x354), &D_8011CA98[0].a, rec->f56, 0x100, 0, 0); /* PS1-layout */
     rec->f6E = 0x80;
     rec->fB0 = 0x80;
     rec->fB2 = 0x80;
@@ -396,7 +396,7 @@ void Stg_forest_script_turn_on_cue(StgRec *rec) {
         if (Sce_flag_test(0x609U) != 0) {
             Sce_flag_clear(0x609U);
             rec->anim_id = 0x11;
-            rec->rot_y = 0x800;
+            rec->f56 = 0x800;
             rec->state = rec->state + 1;
         }
         break;
@@ -408,8 +408,8 @@ void Stg_forest_script_turn_on_cue(StgRec *rec) {
         }
         break;
     case 5:
-        turn = func_80031BEC((SVECTOR *)&rec->pos, D_8011709C, rec->rot_y, 0x40);
-        rec->rot_y = ((u16) rec->rot_y + (u16)turn) & 0xFFF;
+        turn = func_80031BEC((SVECTOR *)&rec->pos, D_8011709C, rec->f56, 0x40);
+        rec->f56 = ((u16) rec->f56 + (u16)turn) & 0xFFF;
         if ((s16) turn == 0) {
             func_8001DA8C(0x607U);
             rec->anim_id = 0x11;
@@ -449,8 +449,8 @@ void Stg_forest_script_walk_on_cue(StgRec *rec) {
         }
         break;
     case 2:
-        turn = func_80031BEC((SVECTOR *)&rec->pos, &D_801170A4, rec->rot_y, 0x50);
-        rec->rot_y = ((u16)rec->rot_y + (u32)turn) & 0xFFF;
+        turn = func_80031BEC((SVECTOR *)&rec->pos, &D_801170A4, rec->f56, 0x50);
+        rec->f56 = ((u16)rec->f56 + (u32)turn) & 0xFFF;
         func_8002FEA4((u8 *)rec, 0x140, 0, 0);
         func_8004B414((u8 *)rec);
         dx = rec->pos.x - D_801170A4.vx;
@@ -501,10 +501,10 @@ void Stg_step_roll_dialog(StgRec *actor) {
         actor->anim_id = 0;
         actor->state++;
         /* Required for matching: the angle call is repeated in the test and in the arms; caching one call before the sign test changes 44 listing lines and shrinks the function from 496 to 444 bytes. */
-        if (func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->rot_y, 0x800) < 0) {
-            turn = -func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->rot_y, 0x800);
+        if (func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, 0x800) < 0) {
+            turn = -func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, 0x800);
         } else {
-            turn = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->rot_y, 0x800);
+            turn = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, 0x800);
         }
         actor->f64 = (u32)turn >> 3;
         actor->vel_x = 0;
@@ -512,16 +512,16 @@ void Stg_step_roll_dialog(StgRec *actor) {
         actor->vel_z = 0;
         break;
     case 3:
-        turn = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->rot_y, actor->f64);
-        actor->rot_y = (actor->rot_y + turn) & 0xFFF;
+        turn = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, actor->f64);
+        actor->f56 = (actor->f56 + turn) & 0xFFF;
         if (D_80098A58 & 0x200000) {
             actor->anim_id = 8;
             actor->state++;
         }
         break;
     case 4:
-        turn = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->rot_y, actor->f64);
-        actor->rot_y = (actor->rot_y + turn) & 0xFFF;
+        turn = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, actor->f64);
+        actor->f56 = (actor->f56 + turn) & 0xFFF;
         if (actor->fA7 < 0) {
             actor->anim_id = 0;
             actor->state--;
@@ -591,8 +591,8 @@ void Stg_player_dialog_step(StgRec *actor) {
         break;
     case 2:
         if (actor->state == 0) {
-            turn_step = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->rot_y, actor->f64);
-            actor->rot_y = (actor->rot_y + turn_step) & 0xFFF;
+            turn_step = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, actor->f64);
+            actor->f56 = (actor->f56 + turn_step) & 0xFFF;
             if (turn_step == 0) {
                 actor->f08 = actor->f08 + 1;
             }
@@ -656,8 +656,8 @@ void Stg_player_dialog_step(StgRec *actor) {
         break;
     case 13:
         target = D_80100294;
-        turn_step = func_80031BEC((SVECTOR *)&actor->pos, &target, actor->rot_y, actor->f64);
-        actor->rot_y = (actor->rot_y + turn_step) & 0xFFF;
+        turn_step = func_80031BEC((SVECTOR *)&actor->pos, &target, actor->f56, actor->f64);
+        actor->f56 = (actor->f56 + turn_step) & 0xFFF;
         if (turn_step == 0) {
             func_800322A8((u8 *)actor, 1, 0);
             actor->f09 = 0;

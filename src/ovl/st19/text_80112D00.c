@@ -558,7 +558,7 @@ void St19_init_early_script_actor(StgRec *r) {
 
     if (r->state == 0) {
         r->rot_x = 0;
-        r->rot_y = 0;
+        r->f56 = 0;
         r->rot_z = 0;
         r->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
@@ -607,7 +607,7 @@ void St19_step_actor_clip_04_script_cues(StgRec *r) {
         r->f108 = 0x13;
         r->pos.x = -100;
         *(s16 *)((u8 *)r + 0x18) = 100; /* PS1-layout */
-        r->rot_y = 0x400;
+        r->f56 = 0x400;
         r->f0D = 0;
         r->state++;
     }
@@ -823,7 +823,7 @@ void St19_step_actor_clip_01_slide_z(StgRec *rec) {
         rec->pos.x = 0x3C;
         rec->pos.y = 0;
         rec->pos.z = 0x96;
-        rec->rot_y = 0;
+        rec->f56 = 0;
         func_800322A8((u8 *)rec, 1, 0);
         rec->f114 = 7;
         Stg_init_script_pair_cursor(rec, (St19Rec14 *)sub_rec, 0x1F);
@@ -900,7 +900,7 @@ void Stg_step_model_row_halfword_script_pair_rows_10_12(void *rec, void *tab) {
  * (Actor_pose_build_yaw). Copy: St19_turn_start_animation_1_then_unpack_pose_b (St19_actor_clip_phases). */
 void St19_turn_start_animation_1_then_unpack_pose(StgRec *r) {
     if (r->state == 0) {
-        r->rot_y = -0x600;
+        r->f56 = -0x600;
         func_800322A8((u8 *)r, 1, 0);
         r->state = r->state + 1;
     }
@@ -927,7 +927,7 @@ void St19_group_09_step_clip_02(StgRec *actor) {
         actor->pos.x = -0x5A;
         actor->pos.y = -0x23;
         actor->pos.z = 0x154;
-        actor->rot_y = -0x1C0;
+        actor->f56 = -0x1C0;
         func_800322A8((u8 *)actor, 2, 0);
         actor->state++;
         /* fallthrough */
@@ -1082,7 +1082,7 @@ void St19_group_09_step_clips_0A_and_0B(StgRec *actor) {
     switch (actor->state) {
     case 0:
         actor->pos.x = -0xA5A;
-        actor->rot_y = 0x4FC;
+        actor->f56 = 0x4FC;
         actor->pos.z = 0x15E;
         func_800322A8((u8 *)actor, 0xA, 0);
         actor->state = 2;

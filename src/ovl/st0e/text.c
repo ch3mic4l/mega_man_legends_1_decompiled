@@ -451,9 +451,9 @@ void Stg_title_controller_init(StgRec *rec) {
     rec->f00 |= 2;
     rec->rot_x = 0;
     if (rec->f03 == 0) {
-        rec->rot_y = 0xC00;
+        rec->f56 = 0xC00;
     } else {
-        rec->rot_y = 0x800;
+        rec->f56 = 0x800;
     }
     rec->scale_xy = 0x02000200;
     rec->rot_z = 0;
@@ -562,9 +562,9 @@ void Stg_title_controller_phase_5_sequences(StgRec *r) {
     tab = (StgRec *)((u8 *)r + 0x500); /* PS1-layout */
     if (r->state == 0) {
         if (r->f03 == 0) {
-            r->rot_y = 0x100;
+            r->f56 = 0x100;
         } else {
-            r->rot_y = 0x400;
+            r->f56 = 0x400;
         }
         func_800322A8((u8 *)r, 0x14, 0);
         r->f117 = 0;
@@ -713,7 +713,7 @@ void Stg_interactive_object_setup(StgRec *rec) {
     STG_SET_HALF_PAIR(rec->f30C, rec->f30E, 0, 0x888);
     rec->f30A = 0;
     Chase_init((u8 *)rec + 0x328, 0, -0x60); /* PS1-layout: the address of f328 passed to Chase_init as a byte pointer */
-    Stg_turn_offset_by_heading(&turned, rec->rot_y, box->f0, box->f2, (s16)rec->f31C);
+    Stg_turn_offset_by_heading(&turned, rec->f56, box->f0, box->f2, (s16)rec->f31C);
     *sum = turned;
     sum->x += rec->pos.x;
     sum->y += rec->pos.y;

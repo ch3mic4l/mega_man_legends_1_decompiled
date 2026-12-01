@@ -387,11 +387,11 @@ void Stg_hopper_bounce_drop(StgRec *obj) {
             t->f4 = (t->f4 + 1) & 0x3F;
             break;
         }
-        r = func_80031F84(&((StgMove *)obj)->pos, (u8 *)t + 0x1C /* PS1-layout */, obj->rot_y, 0);
+        r = func_80031F84(&((StgMove *)obj)->pos, (u8 *)t + 0x1C /* PS1-layout */, obj->f56, 0);
         if (r & 0xFFFF0000) {
-            obj->rot_y = (r + 0x800) & 0xFFF;
+            obj->f56 = (r + 0x800) & 0xFFF;
         } else {
-            obj->rot_y = r;
+            obj->f56 = r;
         }
         STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         /* fall through */
@@ -418,7 +418,7 @@ void Stg_hopper_bounce_drop(StgRec *obj) {
         r = func_8004B414((u8 *)obj);
         if (r != 0) {
             if (r & 0xF00) {
-                obj->rot_y = (obj->rot_y + 0x800) & 0xFFF;
+                obj->f56 = (obj->f56 + 0x800) & 0xFFF;
             }
             if (r & 0x1000) {
                 if (!(t->flags & 0x40)) {
@@ -480,7 +480,7 @@ void Stg_hopper_chase_player(StgRec *rec) {
     rec->anim_id = 9;
 steer: /* shared tail of the first-call setup and state 1 */
     player_pos = &player->pos;
-    rec->rot_y = (rec->rot_y + func_80031BEC((SVECTOR *)player_pos, (SVECTOR *)&rec->pos, rec->rot_y, 0x18)) & 0xFFF;
+    rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)player_pos, (SVECTOR *)&rec->pos, rec->f56, 0x18)) & 0xFFF;
     func_8002FEA4((u8 *)rec, rec->vel_x, 0, 0);
     hit = func_8004B414((u8 *)rec);
     ground = func_80048E6C((u8 *)rec);
@@ -499,7 +499,7 @@ steer: /* shared tail of the first-call setup and state 1 */
 turn: /* shared: snap back to the saved position and half-turn */
         ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
         ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
-        rec->rot_y = (rec->rot_y + 0x800) & 0xFFF;
+        rec->f56 = (rec->f56 + 0x800) & 0xFFF;
     }
     if ((PS1_GET_BYTE_PAIR_HALF(sub->f2, sub->cnt) & 0x1FF) == 0) {
         rec->f09 = 1;
@@ -555,8 +555,8 @@ s32 Stg_actor_shadow_take_hit(StgRec *obj) {
                 sub->fA = damage_total;
                 if ((*(u32 *)((u8 *)sub + 0x14) /* PS1-layout */ & 0x20000000) || !(damage_total < PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0x19])) {
                     func_8001A050(0xA2, &((StgMove *)obj)->pos);
-                    turn_result = func_80031F84(&((StgMove *)obj)->pos, (u8 *)sub + 0x1C /* PS1-layout */, obj->rot_y, 0);
-                    obj->rot_y = turn_result + 0x800;
+                    turn_result = func_80031F84(&((StgMove *)obj)->pos, (u8 *)sub + 0x1C /* PS1-layout */, obj->f56, 0);
+                    obj->f56 = turn_result + 0x800;
                     obj->f09 = (turn_result & 0xFFFF0000) ? 1 : 2;
                     sub->fA = 0;
                 }
@@ -903,7 +903,7 @@ void St05_step_flag_waypoint_walk(StgRec *obj) {
     if (obj->fA6 != 0) {
         func_8001A050(0xD7, &obj->pos);
     }
-    obj->rot_y = (obj->rot_y + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&D_80130B24[obj->f03], obj->rot_y, obj->f64)) & 0xFFF;
+    obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&D_80130B24[obj->f03], obj->f56, obj->f64)) & 0xFFF;
     func_8002FEA4((u8 *)obj, obj->vel_x, obj->vel_y, obj->vel_z);
     dx = obj->pos.x - D_80130B24[obj->f03].x;
     dz = obj->pos.z - D_80130B24[obj->f03].z;

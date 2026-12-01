@@ -257,7 +257,7 @@ void Stg_roaming_npc_step(StgRec *actor, s32 unused) {
         break;
     case 1:
         actor->rot_x = (actor->rot_x + *(u16 *)(sub + 0x18)) & 0xFFF; /* PS1-layout */
-        actor->rot_y = (actor->rot_y + *(u16 *)(sub + 0x1A)) & 0xFFF; /* PS1-layout */
+        actor->f56 = (actor->f56 + *(u16 *)(sub + 0x1A)) & 0xFFF; /* PS1-layout */
         actor->rot_z = (actor->rot_z + *(u16 *)(sub + 0x1C)) & 0xFFF; /* PS1-layout */
         if (Stg_npc_move_or_free(actor, &probe) & 0xFF) { /* & 0xFF kept: without it 40 differing lines, 1088 -> 1084 B */
             return;
@@ -286,9 +286,9 @@ void Stg_roaming_npc_step(StgRec *actor, s32 unused) {
         actor->f09 = actor->f09 + 1;
         break;
     case 3:
-        turn = (s16)func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&actor->pos, actor->rot_y, actor->f64); /* (s16) kept: without it 40 differing lines, 1088 -> 1080 B */
+        turn = (s16)func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&actor->pos, actor->f56, actor->f64); /* (s16) kept: without it 40 differing lines, 1088 -> 1080 B */
         probe = turn;
-        actor->rot_y = (actor->rot_y + turn) & 0xFFF;
+        actor->f56 = (actor->f56 + turn) & 0xFFF;
         if (Stg_npc_move_or_free(actor, &probe) & 0xFF) { /* & 0xFF kept: 38 differing lines, 1088 -> 1084 B */
             return;
         }
@@ -340,7 +340,7 @@ void Stg_roaming_npc_step(StgRec *actor, s32 unused) {
         }
         break;
     case 6:
-        actor->rot_y = (actor->rot_y + *(u16 *)(sub + 0x1A)) & 0xFFF; /* PS1-layout */
+        actor->f56 = (actor->f56 + *(u16 *)(sub + 0x1A)) & 0xFFF; /* PS1-layout */
         probe = (s16)func_80048E6C((u8 *)actor) - 0x258; /* (s16) kept: without it 33 differing lines, 1088 -> 1080 B */
         pos_y = actor->pos.y;
         if (probe < (u32)pos_y) {
@@ -360,9 +360,9 @@ void Stg_roaming_npc_step(StgRec *actor, s32 unused) {
         actor->f09 = actor->f09 + 1;
         goto animate;
     case 8:
-        turn_8 = func_80031D5C(actor->f66, actor->rot_y, actor->f64);
+        turn_8 = func_80031D5C(actor->f66, actor->f56, actor->f64);
         probe = turn_8;
-        actor->rot_y = (actor->rot_y + turn_8) & 0xFFF;
+        actor->f56 = (actor->f56 + turn_8) & 0xFFF;
         if (turn_8 == 0) {
             actor->f08 = 6;
         }
@@ -396,8 +396,8 @@ void Stg_talk_npc_step(StgRec *rec, s32 unused) {
         }
         break;
     case 2:
-        turn = func_80031BEC((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */, (SVECTOR *)((u8 *)pl + 0x14) /* PS1-layout */, rec->rot_y, rec->f64);
-        rec->rot_y = ((u16)rec->rot_y + turn) & 0xFFF;
+        turn = func_80031BEC((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */, (SVECTOR *)((u8 *)pl + 0x14) /* PS1-layout */, rec->f56, rec->f64);
+        rec->f56 = ((u16)rec->f56 + turn) & 0xFFF;
         if (((u32)turn << 0x10) == 0) {
             if (func_8003A13C() == 0) {
                 func_80053A08(0, 0x2A);
@@ -520,11 +520,11 @@ s32 Stg_talk_npc_wait_select(u8 *rec) {
     if (pl->f184 == PS1_A(obj)) {
         /* codegen: the angle is a halfword the original sign-extends after each call (sll/sra 16, stgturn.h); without the (s16) casts the sign test, the negation and the
          * arithmetic shift change (5, 9 and 6 lines, 304 -> 300/296/300 bytes). The call is repeated in each arm as the original does (one call per arm). */
-        if ((s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->rot_y, 0x800) < 0) {
-            turn = (u32)-(s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->rot_y, 0x800) >> 3;
+        if ((s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, 0x800) < 0) {
+            turn = (u32)-(s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, 0x800) >> 3;
         } else {
             /* codegen: (s16) kept, the original shifts the sign-extended halfword (sll 16, sra 19); without it 6 lines change, 304 -> 300 bytes */
-            turn = (s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->rot_y, 0x800) >> 3;
+            turn = (s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, 0x800) >> 3;
         }
         obj->f64 = turn;
         pl->f184 = 0;
@@ -550,7 +550,7 @@ void Stg_npc_turn_back_after_hits(StgRec *rec, s32 advance) {
             rec->f0C = 0;
             turn_offset = (rand() & 0x3F) + 0x7D0;
             rec->f08 = 8;
-            rec->f66 = (rec->rot_y + turn_offset) & 0xFFF;
+            rec->f66 = (rec->f56 + turn_offset) & 0xFFF;
         }
     }
 }
@@ -672,7 +672,7 @@ void St03_init_slow_walk_actor(StgRec *rec) {
     STG_SET_HALF_PAIR(sub->f4, sub->f6, 0, 0);
     D_8011CAB8[0] = *(Quad4 *)((u8 *)rec + 0x1C); /* PS1-layout */
     *(Bytes8 *)((u8 *)sub + 0xC) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
-    Position_add_rotated_offset((s16 *)((u8 *)sub + 0xC), &D_8011CAB8[0].a, rec->rot_y, 0x100, 0, 0); /* PS1-layout */
+    Position_add_rotated_offset((s16 *)((u8 *)sub + 0xC), &D_8011CAB8[0].a, rec->f56, 0x100, 0, 0); /* PS1-layout */
     rec->f6E = 0x80;
     rec->fB0 = 0x80;
     rec->fB2 = 0x80;
@@ -766,8 +766,8 @@ void St03_step_slow_walk_to_near_object(StgRec *rec) {
         target = func_80036294(rec->f0C);
         *(Bytes8 *)&rec->f354 = *(Bytes8 *)(target + 0x14); /* PS1-layout */
     }
-    turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&rec->f354, rec->rot_y, rec->f64);
-    rec->rot_y = (rec->rot_y + turn) & 0xFFF;
+    turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&rec->f354, rec->f56, rec->f64);
+    rec->f56 = (rec->f56 + turn) & 0xFFF;
     func_8002FEA4((u8 *)rec, rec->vel_x, 0, 0);
     if (rec->fA6 == 1) {
         Sound_queue_command(0x10A, 0, 0);

@@ -392,7 +392,7 @@ void Stg_spawn_linked_records(StgRec *owner) {
         pool_rec->pos.y = -0x400;
         pool_rec->pos.z = 0;
         pool_rec->rot_z = 0;
-        pool_rec->rot_y = 0;
+        pool_rec->f56 = 0;
         pool_rec->rot_x = 0;
         pool_rec->vel_z = 0;
         pool_rec->vel_y = 0;
@@ -432,7 +432,7 @@ void Stg_spawn_linked_records(StgRec *owner) {
             cam->pos.z = 0x3070;
             cam->f03 = 0;
             cam->rot_z = 0;
-            cam->rot_y = 0;
+            cam->f56 = 0;
             cam->rot_x = 0;
             cam->vel_z = 0;
             cam->vel_y = 0;
@@ -456,7 +456,7 @@ void Stg_spawn_linked_records(StgRec *owner) {
                 pod->f03 = 1;
                 pod->pos.x = 0;
                 pod->pos.z = 0x600;
-                pod->rot_y = 0;
+                pod->f56 = 0;
                 pod->fB0 = 0;
                 pod->f6E = 0;
                 Hud_row_take((u8 *)pod, 0, 0, 0x60, 0x2C004000);
@@ -466,7 +466,7 @@ void Stg_spawn_linked_records(StgRec *owner) {
                 pod->pos.z = 0x800;
                 pod->f03 = 0;
                 pod->pos.x = 0;
-                pod->rot_y = 0x400;
+                pod->f56 = 0x400;
                 pod->fB0 = 0;
                 pod->f6E = 0;
                 Hud_row_take((u8 *)pod, 0, 0, 0x50, 0x2C004080);
@@ -546,7 +546,7 @@ void St17_spawn_air_battle_formation(StgRec *battle) {
             }
             target->pos.y = -0x880;
             target->rot_z = 0;
-            target->rot_y = 0;
+            target->f56 = 0;
             target->rot_x = 0;
             ((St17AirBattleTargetLink *)target)->battle = PS1_A(battle);
             target->f1C = (u32)(s32)target->pos.x << 16;
@@ -1795,7 +1795,7 @@ void St17_place_player_and_links_for_timeline(StgRec *scene) {
         first_link->f1C = 0;
         first_link->f24 = 0;
         first_link->rot_x = 0;
-        first_link->rot_y = 0;
+        first_link->f56 = 0;
         first_link->rot_z = 0;
         first_link->f08 = 3;
         player->f09 = 1;
@@ -1821,7 +1821,7 @@ void St17_place_player_and_links_for_timeline(StgRec *scene) {
         second_link->f20 = 0xEC000000;
         second_link->f24 = 0x10000000;
         second_link->rot_x = 0;
-        second_link->rot_y = 0;
+        second_link->f56 = 0;
         second_link->rot_z = 0;
         second_link->f09 = 0;
         scene->f0B = 0;

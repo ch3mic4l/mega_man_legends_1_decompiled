@@ -248,7 +248,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
             PS1_P(StgRec, rec->f24)->f1C = 0x6F0000;
             PS1_P(StgRec, rec->f24)->f20 = 0xFFFF0000;
             PS1_P(StgRec, rec->f24)->f24 = 0xFF9B0000;
-            PS1_P(StgRec, rec->f24)->rot_y = 0;
+            PS1_P(StgRec, rec->f24)->f56 = 0;
             PS1_P(StgRec, rec->f24)->f0E = 0;
             PS1_P(StgRec, rec->f24)->f0D = 1;
             PS1_P(StgRec, rec->f24)->vel_x = 0;
@@ -261,11 +261,11 @@ void St06_cutscene_stage_step(StgRec *rec) {
             PS1_P(StgRec, rec->f24)->f08 = PS1_P(StgRec, rec->f30)->f08 = 0;
             PS1_P(StgRec, rec->f24)->f0C = 0x46;
             PS1_P(StgRec, rec->f30)->f0C = 0x47;
-            PS1_P(StgRec, rec->f28)->rot_y = 0;
+            PS1_P(StgRec, rec->f28)->f56 = 0;
             PS1_P(StgRec, rec->f28)->vel_x = 0;
-            PS1_P(StgRec, rec->f2C)->rot_y = 0;
+            PS1_P(StgRec, rec->f2C)->f56 = 0;
             PS1_P(StgRec, rec->f2C)->vel_x = 0;
-            PS1_P(StgRec, rec->f30)->rot_y = 0x800;
+            PS1_P(StgRec, rec->f30)->f56 = 0x800;
             PS1_P(StgRec, rec->f30)->vel_x = 0;
             Fade_start_task(1);
             rec->f04 += 1;
@@ -297,7 +297,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
         PS1_P(StgRec, rec->f24)->f1C = 0x6F0000;
         PS1_P(StgRec, rec->f24)->f20 = 0xFFFF0000;
         PS1_P(StgRec, rec->f24)->f24 = 0xFF9B0000;
-        PS1_P(StgRec, rec->f24)->rot_y = 0;
+        PS1_P(StgRec, rec->f24)->f56 = 0;
         PS1_P(StgRec, rec->f24)->f0E = 0;
         PS1_P(StgRec, rec->f24)->f0D = 1;
         PS1_P(StgRec, rec->f24)->vel_x = 0;
@@ -312,7 +312,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
         PS1_P(StgRec, rec->f24)->f08 = PS1_P(StgRec, rec->f30)->f08 = 0;
         PS1_P(StgRec, rec->f24)->f0C = 0x46;
         PS1_P(StgRec, rec->f30)->f0C = 0x47;
-        PS1_P(StgRec, rec->f30)->rot_y = 0x800;
+        PS1_P(StgRec, rec->f30)->f56 = 0x800;
         PS1_P(StgRec, rec->f30)->vel_x = 0;
         func_8001DA8C(0x2C);
         func_80042314(D_800B51B0);

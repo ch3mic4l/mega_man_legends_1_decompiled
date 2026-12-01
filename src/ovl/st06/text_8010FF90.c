@@ -90,8 +90,8 @@ void Stg_step_charge_attack(StgRec *actor) {
                     Stage_idx_damage_hit_mask(hit_target, 0xF);
                     if (show_hit_effect != 0) {
                         effect_pos = *(StgPos *)&actor->f180[0];
-                        effect_pos.x = effect_pos.x - (rsin(actor->rot_y) >> 5);
-                        effect_pos.z = effect_pos.z - (rcos(actor->rot_y) >> 5);
+                        effect_pos.x = effect_pos.x - (rsin(actor->f56) >> 5);
+                        effect_pos.z = effect_pos.z - (rcos(actor->f56) >> 5);
                         Stg_fx_spawn_kind5_at_point(&effect_pos);
                     }
                 }
@@ -141,7 +141,7 @@ void St06_step_timed_turn_then_flag_linked(StgRec *r) {
     r->anim_id = 0;
     if (r->f330 != 0) {
         r->f330 = r->f330 - 1;
-        r->rot_y = (u16)r->rot_y + (*(s8 *)((u8 *)r + 0x365) * 0x10); /* PS1-layout */
+        r->f56 = (u16)r->f56 + (*(s8 *)((u8 *)r + 0x365) * 0x10); /* PS1-layout */
     } else {
         done = 1;
     }
@@ -163,8 +163,8 @@ void St06_step_turn_toward_fixed_point(StgRec *r) {
         STG_SET_BYTE_PAIR(r->f36A, r->f36B, 0, 0x14);
         return;
     }
-    delta = func_80031BEC((SVECTOR *)&((StgMove *)r)->pos, (SVECTOR *)((u8 *)r + 0x366), /* PS1-layout */ r->rot_y, 0x10);
-    r->rot_y = (r->rot_y + delta) & 0xFFF;
+    delta = func_80031BEC((SVECTOR *)&((StgMove *)r)->pos, (SVECTOR *)((u8 *)r + 0x366), /* PS1-layout */ r->f56, 0x10);
+    r->f56 = (r->f56 + delta) & 0xFFF;
     if (((u32)delta << 16) == 0) {
         r->f32C |= 1;
     }
@@ -183,7 +183,7 @@ void St06_copy_pose_from_linked_record(StgRec *r) {
     r->f1C = src->f1C;
     r->f20 = src->f20;
     r->f24 = src->f24;
-    r->rot_y = src->rot_y;
+    r->f56 = src->f56;
     f44 = src->vel_x; /* read early, stored last, as the original orders it */
     r->vel_y = 0;
     r->anim_id = 0;
@@ -594,7 +594,7 @@ void St06_step_actor_timed_visibility(StgRec *r) {
         } else {
             r->vel_x = 0x100;
             func_8002FEA4((u8 *)r, 0x100, 0, 0);
-            r->rot_y++;
+            r->f56++;
         }
         if ((s16)grp->f0A == 0x258) {
             r->f00 &= 0xFD;
@@ -664,16 +664,16 @@ void St06_steer_by_player_side_and_spawn_kind_6(StgRec *r) {
         vals[2] = 4;
         hit = Actor_probe_target_direction((u8 *)r, D_800B51B0, vals, rotated_offset);
         if (hit & 1) {
-            yaw = r->rot_y - 0x10;
+            yaw = r->f56 - 0x10;
             yaw = yaw - ((s32)((u32)(u8)r->f0D << 24) >> 22); /* f0D read here and in the other arm: caching it in a local changes 19 lines and shrinks the function from 520 to 512 bytes */
-            r->rot_y = yaw;
+            r->f56 = yaw;
         } else if (!(hit & 2)) {
-            yaw = r->rot_y + 0x10;
+            yaw = r->f56 + 0x10;
             yaw = yaw + ((s32)((u32)(u8)r->f0D << 24) >> 22); /* f0D read again, as in the other arm (see there) */
-            r->rot_y = yaw;
+            r->f56 = yaw;
         }
         r->vel_x = 0x200;
-        r->rot_y = r->rot_y & 0xFFF;
+        r->f56 = r->f56 & 0xFFF;
         func_8002FEA4((u8 *)r, 0x200, 0, 0);
         if (grp->f08 != 0) {
             grp->f08 = grp->f08 - 1;

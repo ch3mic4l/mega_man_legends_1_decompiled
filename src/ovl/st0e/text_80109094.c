@@ -1985,7 +1985,7 @@ void Stg_row_spawn_walk_all(StgRec *rec, u32 table) {
                     actor->f03 = row->f03;
                     actor->f04 = row->f04;
                     actor->f05 = row->f05;
-                    actor->rot_y = (u32)row->f07 << 4;
+                    actor->f56 = (u32)row->f07 << 4;
                     actor->f0C = row->f08;
                     actor->f0D = row->f09;
                     actor->f0E = row->f0A;

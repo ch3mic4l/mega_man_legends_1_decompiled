@@ -186,13 +186,13 @@ void Stg_route_curve_to_point(StgRec *r) {
     if (r->vel_x != 0x140) {
         r->vel_x = r->vel_x + r->accel_x;
     }
-    if (r->rot_y != 0x800) {
-        r->rot_y = r->rot_y - 10;
-        if (r->rot_y < 0x800) {
-            r->rot_y = 0x800;
+    if (r->f56 != 0x800) {
+        r->f56 = r->f56 - 10;
+        if (r->f56 < 0x800) {
+            r->f56 = 0x800;
         }
     }
-    Position_add_rotated_offset((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->rot_y + 0x800, r->vel_x, 0, 0);
+    Position_add_rotated_offset((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f56 + 0x800, r->vel_x, 0, 0);
     Stg_route_actor_hit_on_contact(r);
     v = func_800302E4((u8 *)&r->pos, St0c_route_segment_targets + sub[0x20] * 8); /* PS1-layout */
     *(s32 *)(sub + 0x10) /* PS1-layout */ = v;

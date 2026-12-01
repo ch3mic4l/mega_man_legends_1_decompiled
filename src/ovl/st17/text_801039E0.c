@@ -733,7 +733,7 @@ void St17_spawn_air_battle_part_effect_pair(void *src, void *sub) {
     StgRec *o;
 
     made = 0;
-    Offset_rotate_y(fix, ((StgRec *)src)->rot_y, 0x600, 0, 0);
+    Offset_rotate_y(fix, ((StgRec *)src)->f56, 0x600, 0, 0);
     func_80030150(fix, pos);
     o = (StgRec *)func_80031518();
     if (o != NULL) {
@@ -741,7 +741,7 @@ void St17_spawn_air_battle_part_effect_pair(void *src, void *sub) {
         o->f02 = 1;
         o->f04 = 0;
         o->f0F = 0x34;
-        Offset_rotate_y((s32 *)&off, ((StgRec *)src)->rot_y, 0xC80, 0xD00, 0x440);
+        Offset_rotate_y((s32 *)&off, ((StgRec *)src)->f56, 0xC80, 0xD00, 0x440);
         *(VECTOR *)((u8 *)o + 0x1C) = off; /* PS1-layout: the four words at 0x1C, copied whole */
         o->f1C += ((StgRec *)src)->f1C;
         o->f20 += ((StgRec *)src)->f20;
@@ -764,7 +764,7 @@ void St17_spawn_air_battle_part_effect_pair(void *src, void *sub) {
         o->f02 = 1;
         o->f04 = 0;
         o->f0F = 0x34;
-        Offset_rotate_y((s32 *)&off, ((StgRec *)src)->rot_y, 0xC80, 0xD00, -0x440);
+        Offset_rotate_y((s32 *)&off, ((StgRec *)src)->f56, 0xC80, 0xD00, -0x440);
         *(VECTOR *)((u8 *)o + 0x1C) = off; /* PS1-layout: the four words at 0x1C, copied whole */
         o->f1C += ((StgRec *)src)->f1C;
         o->f20 += ((StgRec *)src)->f20;

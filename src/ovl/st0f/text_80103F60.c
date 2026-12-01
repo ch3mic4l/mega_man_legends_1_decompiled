@@ -183,8 +183,8 @@ void Stg_talk_npc_step_via_request(StgRec *r) {
         }
         break;
     case 2:
-        turn = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->rot_y, r->f64);
-        r->rot_y = (r->rot_y + turn) & 0xFFF;
+        turn = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->f64);
+        r->f56 = (r->f56 + turn) & 0xFFF;
         if ((s16)turn == 0) {
             if (func_8003A13C() == 0) {
                 func_80063BC8((s32)PS1_A(&r->pos), 3, 0, Stg_select_city_hall_dialogue());
@@ -228,8 +228,8 @@ void St0f_step_npc_face_player_set_flag_204(StgRec *r) {
         }
         break;
     case 2:
-        turn = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->rot_y, r->f64);
-        r->rot_y = ((u16)r->rot_y + turn) & 0xFFF;
+        turn = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->f64);
+        r->f56 = ((u16)r->f56 + turn) & 0xFFF;
         if ((s16)turn == 0) {
             if (func_8003A13C() == 0) {
                 func_80063BC8((s32)PS1_A(&r->pos), 3, 0, 1);
@@ -317,7 +317,7 @@ void Stg_step_city_hall_message_21(StgRec *actor) {
 void St0f_init_talk_npc(StgRec *r) {
     s32 v;
 
-    r->rot_y = 0xC00;
+    r->f56 = 0xC00;
     r->rot_x = 0;
     r->rot_z = 0;
     r->f64 = 0x80;
@@ -357,8 +357,8 @@ s32 Stg_talk_npc_wait_select_b(StgRec *r) {
         pos = (SVECTOR *)&r->pos;
         ppos = (SVECTOR *)&pl->pos;
         /* |angle| >> 3: the call is repeated in the condition and in each arm (no shared temporary) */
-        r->f64 = ((s16)func_80031BEC(pos, ppos, r->rot_y, 0x800) < 0) ? ((u32)-(s16)func_80031BEC(pos, ppos, r->rot_y, 0x800) >> 3)
-                                                                     : ((s16)func_80031BEC(pos, ppos, r->rot_y, 0x800) >> 3);
+        r->f64 = ((s16)func_80031BEC(pos, ppos, r->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC(pos, ppos, r->f56, 0x800) >> 3)
+                                                                     : ((s16)func_80031BEC(pos, ppos, r->f56, 0x800) >> 3);
         pl->f184 = 0;
         pl->f00 &= 0xFD;
         pl->fBD |= 0x40;

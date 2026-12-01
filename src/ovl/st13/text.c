@@ -519,11 +519,11 @@ void Stg_take_hit_knock_back(StgRec *rec) {
                 func_800322A8((u8 *)rec, 0xB, 0);
                 rec->fB2 = 0;
                 tail->f30 = 0;
-                bearing = func_80031F84((StgPos *)((u8 *)rec + 0x14 /* PS1-layout */), (u8 *)&tail->bearing_pos, rec->rot_y, 0);
+                bearing = func_80031F84((StgPos *)((u8 *)rec + 0x14 /* PS1-layout */), (u8 *)&tail->bearing_pos, rec->f56, 0);
                 if (bearing & 0xFFFF0000) {
-                    rec->rot_y = bearing;
+                    rec->f56 = bearing;
                 } else {
-                    rec->rot_y = (bearing + 0x800) & 0xFFF;
+                    rec->f56 = (bearing + 0x800) & 0xFFF;
                 }
                 rec->vel_x = -0x400;
                 rec->vel_y = -0x100;
@@ -679,8 +679,8 @@ void Stg_actor_chase_player(StgRec *rec) {
     s16 heading_delta;
     s16 delta_magnitude;
 
-    new_heading = ((u16)rec->rot_y + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&player->pos, rec->rot_y, 0x20)) & 0xFFF;
-    rec->rot_y = new_heading;
+    new_heading = ((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&player->pos, rec->f56, 0x20)) & 0xFFF;
+    rec->f56 = new_heading;
     in_window = Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), (s32)new_heading, 0x400, (VECTOR *)&player->fix, (s32)D_800B5206[0], 0x800);
     if (rec->f06 & 0x80) {
         flagged_frames = tail->f38;
@@ -712,7 +712,7 @@ void Stg_actor_chase_player(StgRec *rec) {
         tail->f34 = 0x3CU;
     }
     /* matching form: the two `(u16)` casts (without one: 21 differing lines, 548 -> 540 B) */
-    heading_bits = (u16)rec->rot_y;
+    heading_bits = (u16)rec->f56;
     reference_bits = (u16)rec->prev_rot_y;
     heading_delta = heading_bits - reference_bits;
     delta_magnitude = heading_delta;
@@ -739,7 +739,7 @@ void Stg_actor_walk_toward_player(StgRec *rec) {
     s32 hit;
     u32 kind;
 
-    rec->rot_y = (rec->rot_y + func_80031BEC((SVECTOR *)((u8 *)rec + 0x14), (SVECTOR *)D_800B51C4, rec->rot_y, 0x40)) & 0xFFF; /* PS1-layout */
+    rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)((u8 *)rec + 0x14), (SVECTOR *)D_800B51C4, rec->f56, 0x40)) & 0xFFF; /* PS1-layout */
     if ((*(u32 *)((u8 *)rec + 0x4F0) != 0) && (rec->f06 & 0x80)) { /* PS1-layout */
         if (rand() & 1) {
             Stg_actor_start_spark_attack(rec);
@@ -808,7 +808,7 @@ void Stg_actor_spark_attack_run(StgRec *rec) {
  * 0), state += 1 and return. Otherwise f44 = -0x600 when fA4 == 3, -0x400 when fA4 == 9, 0 when fA4 == 0xB; then
  * func_80032488 and func_8002FEA4(rec, f44, f46, f48). */
 void Stg_actor_spark_attack_backstep(StgRec *rec) {
-    rec->rot_y = (rec->rot_y + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->rot_y, 0x80)) & 0xFFF;
+    rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x80)) & 0xFFF;
     if (rec->fA7 != 0) {
         func_800322A8((u8 *)rec, 5, 0);
         rec->state++;
@@ -878,7 +878,7 @@ void Stg_actor_turn_until_anim_end(StgRec *r) {
         Stg_actor_enter_phase1_clip_0F(r);
         return;
     }
-    r->rot_y = ((u16)r->rot_y + *(u16 *)((u8 *)r + 0x51A) /* PS1-layout */) & 0xFFF;
+    r->f56 = ((u16)r->f56 + *(u16 *)((u8 *)r + 0x51A) /* PS1-layout */) & 0xFFF;
     func_80032488(r);
 }
 
@@ -939,7 +939,7 @@ void Stg_actor_wait_anim_end_start_clip_0D(StgRec *rec) {
  * (Stg_actor_return_to_chase); until then it only ticks the animation (func_80032488). */
 void Stg_actor_get_up_turn_then_chase(StgRec *rec) {
     if (rec->fA7 != 0) {
-        rec->rot_y -= 0x400;
+        rec->f56 -= 0x400;
         Stg_actor_return_to_chase((u8 *) rec);
         return;
     }
@@ -1649,7 +1649,7 @@ void Stg_enemy_shot_init(StgRec *rec) {
         rec->f50 = 0;
         rec->rot_x = 0;
         rec->rot_z = 0;
-        rec->rot_y = rec->f64;
+        rec->f56 = rec->f64;
         break;
     case 2:
         rec->f08 = 3;
@@ -1665,7 +1665,7 @@ void Stg_enemy_shot_init(StgRec *rec) {
         rec->rot_x = 0;
         rec->rot_z = 0;
         rec->vel_x = (s32)((u32)(u8)rec->f0C << 24) >> 20;
-        rec->rot_y = rec->f64;
+        rec->f56 = rec->f64;
         break;
     }
     if (Contact_probe_actor((u8 *)rec) != 0) {
@@ -1995,11 +1995,11 @@ void Stg_start_hit_knockback(StgRec *rec) {
 
     if ((rec->f09 != 6) && (rec->fF8 & 0x38000000)) {
         ((StgTurnMotionRec *)rec)->motion.proximity_flags = 0;
-        facing = func_80031F84(&rec->pos, (u8 *)&((StgTurnMotionRec *)rec)->motion.hit_bearing, rec->rot_y, 0);
+        facing = func_80031F84(&rec->pos, (u8 *)&((StgTurnMotionRec *)rec)->motion.hit_bearing, rec->f56, 0);
         if (facing & 0xFFFF0000) {
-            rec->rot_y = (facing + 0x800) & 0xFFF;
+            rec->f56 = (facing + 0x800) & 0xFFF;
         } else {
-            rec->rot_y = facing;
+            rec->f56 = facing;
         }
         rec->vel_x = 0x80; /* store order kept for the match: f44 first loads the 0x80 register before the -0x300 one */
         rec->vel_y = -0x300;
@@ -2104,11 +2104,11 @@ void Stg_leaper_walk_step(StgRec *rec) {
         }
         if ((rand() & 0xF) >= 0xA) {
             if (*(s8 *)((u8 *)rec + 0xCD) /* PS1-layout */ != 0) {
-                rec->rot_y += 0x40;
+                rec->f56 += 0x40;
             } else {
-                rec->rot_y -= 0x40;
+                rec->f56 -= 0x40;
             }
-            rec->rot_y &= 0xFFF;
+            rec->f56 &= 0xFFF;
         }
         func_8002FEA4((u8 *)rec, (s32)rec->vel_x, (s32)rec->vel_y, (s32)rec->vel_z);
         Stg_leaper_start_approach(rec);
@@ -2144,7 +2144,7 @@ void Stg_leaper_turn_back_start(StgRec *rec) {
     *(StgQuad *)((u8 *)rec + 0x1C) = *(StgQuad *)((u8 *)rec + 0x34); /* PS1-layout */
     rec->f09 = 1;
     rec->state = 0;
-    *(s16 *)((u8 *)rec + 0xD6) = (rec->rot_y + 0x800) & 0xFFF; /* PS1-layout */
+    *(s16 *)((u8 *)rec + 0xD6) = (rec->f56 + 0x800) & 0xFFF; /* PS1-layout */
 }
 
 extern u32 D_80098928;
@@ -2177,7 +2177,7 @@ void Stg_leaper_turn_back_step(StgRec *r) {
     StgSubCC *cc = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout; D7 R1 (2026-11-11): one field (f0A, record +0xD6); the asm forms the base once at the top (addiu a1, a0, 0xCC in the delay slot of the Stg_leaper_pick_action call, which returns) and reads f0A through it on the stepping path */
     s32 angle;
 
-    if (r->rot_y == cc->f0A) {
+    if (r->f56 == cc->f0A) {
         Stg_leaper_pick_action(r);
         return;
     }
@@ -2190,12 +2190,12 @@ void Stg_leaper_turn_back_step(StgRec *r) {
         }
         r->rot_x &= 0xFFF;
     }
-    if (cc->f0A < r->rot_y) {
-        r->rot_y -= 0x40;
+    if (cc->f0A < r->f56) {
+        r->f56 -= 0x40;
     } else {
-        r->rot_y += 0x40;
+        r->f56 += 0x40;
     }
-    r->rot_y &= 0xFFF;
+    r->f56 &= 0xFFF;
 }
 
 /* Modes 2 (wait) and 3 (rest after a landing): levels the tilt f54 by 0x20 toward 0 / 0x1000. When the counter (low
@@ -2243,9 +2243,9 @@ void Stg_dispatch_zero_or_other_state_e(StgRec *rec) {
 void Stg_leaper_turn_to_player(StgRec *rec) {
     s32 turn;
 
-    turn = func_80031BEC((SVECTOR *) &rec->pos, (SVECTOR *) D_800B51C4, rec->rot_y, 0x80);
+    turn = func_80031BEC((SVECTOR *) &rec->pos, (SVECTOR *) D_800B51C4, rec->f56, 0x80);
     if (((u32)turn << 0x10) != 0) {
-        rec->rot_y = ((u16) rec->rot_y + turn) & 0xFFF;
+        rec->f56 = ((u16) rec->f56 + turn) & 0xFFF;
         return;
     }
     rec->state += 1;
@@ -2275,7 +2275,7 @@ void Stg_leaper_approach_step(StgRec *rec) {
             cnt--;
             *(u16 *)((u8 *)rec + 0xD2) = cnt; /* PS1-layout */
             func_8002FEA4((u8 *)rec, rec->vel_x, rec->vel_y, rec->vel_z);
-            if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->rot_y, 0x400, (VECTOR *)&((PL_WORK *)pl)->fix, (s32) D_800B5206[0], 0x800) != 0) {
+            if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)&((PL_WORK *)pl)->fix, (s32) D_800B5206[0], 0x800) != 0) {
                 if ((u32) rec->f80 <= 0x9C40U) {
                     Stg_leaper_leap_start(rec);
                 }
@@ -2323,7 +2323,7 @@ void Stg_leaper_leap_air(StgRec *rec) {
         /* matching form: u8 `st` (as u32 or s32: 6 differing lines, same size) */
         u8 st = rec->state + 1;
         *(u16 *)((u8 *)rec + 0x108) = 0; /* PS1-layout */
-        rec->rot_y = (rec->rot_y + 0x800) & 0xFFF;
+        rec->f56 = (rec->f56 + 0x800) & 0xFFF;
         rec->state = st;
         return;
     }

@@ -318,7 +318,7 @@ void Stg_city_hall_step_scene(StgRec *scene) {
                 lead_actor->pos.x = 0x2C2;
                 lead_actor->pos.y = -0x301;
                 lead_actor->pos.z = 0x7D0;
-                lead_actor->rot_y = 0x800;
+                lead_actor->f56 = 0x800;
                 ((StgMove *)lead_actor)->fix.x = (u32)(s32)lead_actor->pos.x << 0x10;
                 ((StgMove *)lead_actor)->fix.y = (u32)(s32)lead_actor->pos.y << 0x10;
                 ((StgMove *)lead_actor)->fix.z = (u32)(s32)lead_actor->pos.z << 0x10;
@@ -363,7 +363,7 @@ void Stg_city_hall_step_scene(StgRec *scene) {
                     ((StgRec *)spawned_actor)->f02 = 0x29;
                     spawned_actor->pos.y = -0x301;
                     spawned_actor->pos.z = -0x3E8;
-                    ((StgRec *)spawned_actor)->rot_y = 0x400;
+                    ((StgRec *)spawned_actor)->f56 = 0x400;
                     ((StgRec *)spawned_actor)->vel_x = 0x500;
                     spawned_actor->fix.x = (u32)(s32)spawned_actor->pos.x << 0x10;
                     spawned_actor->fix.y = (u32)(s32)spawned_actor->pos.y << 0x10;
@@ -403,18 +403,18 @@ void Stg_city_hall_step_scene(StgRec *scene) {
             player->savedRot.z = 0;
             player->f448 = 0x30;
             Sound_queue_command(0x18F, 1, 0);
-            PS1_P(StgRec, scene->f24)->rot_y = 0;
+            PS1_P(StgRec, scene->f24)->f56 = 0;
             scene->f05++;
         }
         break;
     case 9:
         from_pos = (SVECTOR *)&lead_actor->pos;
         to_pos = (SVECTOR *)&PS1_P(StgRec, scene->f28)->pos;
-        func_80031BEC(from_pos, to_pos, lead_actor->rot_y, 0x40); /* the first turn step's result is not used (two calls in the original) */
-        if (lead_actor->rot_y < 0x200) {
-            turn = func_80031BEC(from_pos, to_pos, lead_actor->rot_y, 0x40);
+        func_80031BEC(from_pos, to_pos, lead_actor->f56, 0x40); /* the first turn step's result is not used (two calls in the original) */
+        if (lead_actor->f56 < 0x200) {
+            turn = func_80031BEC(from_pos, to_pos, lead_actor->f56, 0x40);
             if (turn > 0) {
-                lead_actor->rot_y += turn;
+                lead_actor->f56 += turn;
             }
         } else {
             func_80053A08(0, 0x6D);
@@ -435,8 +435,8 @@ void Stg_city_hall_step_scene(StgRec *scene) {
             camera->at[0] += 3223552.0;
             camera->at[1] += 0x20000;
         }
-        turn_to_player = func_80031BEC((SVECTOR *)&lead_actor->pos, (SVECTOR *)&player->pos, lead_actor->rot_y, 0x40);
-        lead_actor->rot_y += turn_to_player;
+        turn_to_player = func_80031BEC((SVECTOR *)&lead_actor->pos, (SVECTOR *)&player->pos, lead_actor->f56, 0x40);
+        lead_actor->f56 += turn_to_player;
         if (scene->f10 == 0 && (s16)turn_to_player == 0) {
             func_80053A08(0, 0x6E);
             player->f448 = 0x32;

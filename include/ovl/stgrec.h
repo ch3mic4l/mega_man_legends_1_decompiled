@@ -218,12 +218,12 @@ PS1_LAYOUT(StgArea308, 0x8);
     s16 accel_y;    /* 0x4E, acceleration added to vel_y (Motion_step_object; the z term is f50) */ \
     s16 f50;        /* 0x50 */ \
     s16 f52;        /* 0x52, cleared with f50 as one word (st14 func_8010C70C); st1a reads the word at 0x50 as an address */ \
-    s16 rot_x;      /* 0x54, rotation angle x (main Actor_pose_build_yxz hands rot_x..rot_z to RotMatrixYXZ; Actor_pose_build_yaw uses rot_y alone) */ \
-    s16 rot_y;      /* 0x56, rotation angle y: the heading (kept to 12 bits; func_8002FEA4 turns its offset by it) */ \
+    s16 rot_x;      /* 0x54, rotation angle x (main Actor_pose_build_yxz hands rot_x..rot_z to RotMatrixYXZ; Actor_pose_build_yaw uses f56 alone) */ \
+    s16 f56;        /* 0x56, rotation angle y: the heading (kept to 12 bits; func_8002FEA4 turns its offset by it) */ \
     s16 rot_z;      /* 0x58, rotation angle z */ \
     s16 f5A;        /* 0x5A */ \
     s16 prev_rot_x; /* 0x5C, rot_x of the previous frame (main Motion_step_object copies rot_x..rot_z and the pad halfword here before it moves) */ \
-    s16 prev_rot_y; /* 0x5E, rot_y of the previous frame */ \
+    s16 prev_rot_y; /* 0x5E, f56 of the previous frame */ \
     s16 prev_rot_z; /* 0x60, rot_z of the previous frame */ \
     s16 f62;        /* 0x62 */
 #define STG_REC_068_TO_090 \
@@ -547,7 +547,7 @@ STATIC_ASSERT(STG_OFF(StgRec, accel_y) == 0x4E, stgrec_off_accel_y);
 STATIC_ASSERT(STG_OFF(StgRec, f50) == 0x50, stgrec_off_f50);
 STATIC_ASSERT(STG_OFF(StgRec, f52) == 0x52, stgrec_off_f52);
 STATIC_ASSERT(STG_OFF(StgRec, rot_x) == 0x54, stgrec_off_rot_x);
-STATIC_ASSERT(STG_OFF(StgRec, rot_y) == 0x56, stgrec_off_rot_y);
+STATIC_ASSERT(STG_OFF(StgRec, f56) == 0x56, stgrec_off_f56);
 STATIC_ASSERT(STG_OFF(StgRec, rot_z) == 0x58, stgrec_off_rot_z);
 STATIC_ASSERT(STG_OFF(StgRec, f5A) == 0x5A, stgrec_off_f5A);
 STATIC_ASSERT(STG_OFF(StgRec, prev_rot_x) == 0x5C, stgrec_off_prev_rot_x);

@@ -81,9 +81,9 @@ void Stg_actor_charge_at_player(StgRec *rec) {
                 ((StgStateHw *)rec)->state_f0B = 0;
                 return;
             }
-            step = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, rec->rot_y, rec->f64);
+            step = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, rec->f56, rec->f64);
             s->f44 = step;
-            rec->rot_y = (rec->rot_y + step) & 0xFFF;
+            rec->f56 = (rec->f56 + step) & 0xFFF;
             func_8002FEA4((u8 *)rec, 0x300, 0, 0);
             s->f48 = func_8004B414((u8 *)rec);
             h = func_80048E6C((u8 *)rec);
@@ -236,10 +236,10 @@ void Stg_bounce_update(StgRec *rec) {
     case 0:
         rec->state = 1;
         rec->anim_id = 4;
-        rec->vel_x = (u32)-rsin(rec->rot_y) >> 7;
+        rec->vel_x = (u32)-rsin(rec->f56) >> 7;
         rec->vel_y = 0x20;
         rec->accel_y = 0x10;
-        rec->vel_z = (u32)-rcos(rec->rot_y) >> 7;
+        rec->vel_z = (u32)-rcos(rec->f56) >> 7;
         grp->f04 = 0x73;
         grp->f08 = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[grp->f06 * 16 + 0xA];
         grp->f00 &= 0xFFF7;
@@ -403,8 +403,8 @@ void Stg_actor_hops_back(StgRec *rec) {
             *(u16 *)grp |= 9;
             return;
         }
-        *(s16 *)(grp + 0x44) = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->rot_y, 0x80); /* PS1-layout */
-        rec->rot_y = (rec->rot_y + *(s16 *)(grp + 0x44)) & 0xFFF; /* PS1-layout */
+        *(s16 *)(grp + 0x44) = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x80); /* PS1-layout */
+        rec->f56 = (rec->f56 + *(s16 *)(grp + 0x44)) & 0xFFF; /* PS1-layout */
         break;
     }
 }
@@ -488,8 +488,8 @@ void Stg_actor_hops_forward(StgRec *rec) {
             grp->f00 |= 9;
             return;
         }
-        rec->f36C = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->rot_y, 0x80);
-        rec->rot_y = (rec->rot_y + rec->f36C) & 0xFFF;
+        rec->f36C = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x80);
+        rec->f56 = (rec->f56 + rec->f36C) & 0xFFF;
         break;
     }
 }
@@ -521,9 +521,9 @@ void Stg_actor_approach_pick_attack(StgRec *rec) {
             ((StgStateHw *)rec)->state_f0B = 0; /* PS1-layout: a halfword over state and f0B */
             return;
         }
-        step = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->rot_y, 0x20);
+        step = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x20);
         grp->f44 = step;
-        rec->rot_y = (rec->rot_y + step) & 0xFFF;
+        rec->f56 = (rec->f56 + step) & 0xFFF;
         func_8002FEA4((u8 *)rec, 0x34, 0, 0);
         grp->f48 = func_8004B414((u8 *)rec);
         if (rec->fA6 == 1) {
@@ -595,9 +595,9 @@ void Stg_actor_walk_at_player_timed(StgRec *rec) {
             grp->f36 = 0x2D;
             grp->f00 |= 1;
         }
-        step = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->rot_y, 0x20);
+        step = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x20);
         grp->f44 = step;
-        rec->rot_y = (rec->rot_y + step) & 0xFFF;
+        rec->f56 = (rec->f56 + step) & 0xFFF;
         func_8002FEA4((u8 *)rec, 0x34, 0, 0);
         grp->f48 = func_8004B414((u8 *)rec);
         height = func_80048E6C((u8 *)rec);
@@ -670,7 +670,7 @@ void Stg_actor_spawn_shot(StgRec *rec) {
         }
         *(s32 *)(PS1_P(u8, (u32)grp->f4C) + 0x1C) = rec->f1C;
         *(s32 *)(PS1_P(u8, (u32)grp->f4C) + 0x24) = (s32)rec->f24;
-        *(u16 *)(PS1_P(u8, (u32)grp->f4C) + 0x64) = rec->rot_y;
+        *(u16 *)(PS1_P(u8, (u32)grp->f4C) + 0x64) = rec->f56;
         func_80030150(((StgMotionArr *)PS1_P(u8, (u32)grp->f4C))->fix.values, ((StgMotionArr *)PS1_P(u8, (u32)grp->f4C))->pos.values);
         Position_add_rotated_offset((s16 *)(PS1_P(u8, (u32)grp->f4C) + 0x14), (s32 *)(PS1_P(u8, (u32)grp->f4C) + 0x1C),
                       *(s16 *)(PS1_P(u8, (u32)grp->f4C) + 0x64), 0x6E0, 0, 0);
@@ -718,21 +718,21 @@ s32 Stg_actor_take_hit(StgRec *rec) {
                 func_8001A050(0xA2, &rec->pos);
                 if (grp->f22 & 1) {
                     grp->f44 = Bearing_between_svec((SVECTOR *)&rec->pos, (SVECTOR *)((u8 *)grp + 0x1C) /* PS1-layout: the address of +0x1C of the sub-record at +0x328 passed to Bearing_between_svec as amount byte pointer */);
-                    if ((((rec->rot_y - grp->f44) + 0x400) & 0xFFF) < 0x800) {
+                    if ((((rec->f56 - grp->f44) + 0x400) & 0xFFF) < 0x800) {
                         rec->f09 = 7;
-                        rec->rot_y = grp->f44;
+                        rec->f56 = grp->f44;
                     } else {
                         rec->f09 = 8;
-                        rec->rot_y = ((u16)grp->f44 + 0x800) & 0xFFF;
+                        rec->f56 = ((u16)grp->f44 + 0x800) & 0xFFF;
                     }
                 } else {
                     grp->f44 = Bearing_between_svec((SVECTOR *)&D_80114C74, (SVECTOR *)((u8 *)grp + 0x1C) /* PS1-layout: the address of +0x1C of the sub-record at +0x328 passed to Bearing_between_svec as amount byte pointer */);
-                    if ((((grp->f44 - rec->rot_y) + 0x400) & 0xFFF) < 0x800) {
+                    if ((((grp->f44 - rec->f56) + 0x400) & 0xFFF) < 0x800) {
                         rec->f09 = 8;
-                        rec->rot_y = grp->f44;
+                        rec->f56 = grp->f44;
                     } else {
                         rec->f09 = 7;
-                        rec->rot_y = ((u16)grp->f44 + 0x800) & 0xFFF;
+                        rec->f56 = ((u16)grp->f44 + 0x800) & 0xFFF;
                     }
                 }
                 ((StgStateHw *)rec)->state_f0B = 0; /* PS1-layout: amount halfword over state and f0B */
@@ -809,8 +809,8 @@ void Stg_actor_with_children_frame(ObjHdr *h) {
                 do {
                     Subcity_link_step_saved_position = ((StgMove *)rec)->pos;
                     Subcity_link_step_saved_fixed_position = ((StgMove *)rec)->fix;
-                    ang = rec->rot_y;
-                    rec->rot_y = (*(u16 *)(grp + 0x46) + ang) & 0xFFF; /* PS1-layout */
+                    ang = rec->f56;
+                    rec->f56 = (*(u16 *)(grp + 0x46) + ang) & 0xFFF; /* PS1-layout */
                     func_8002FEA4((u8 *)rec, Subcity_linked_child_forward_offsets[i], -0x8A0, 0);
                     *(u16 *)(PS1_P(u8, *(u32 *)(grp + 0x50 + i * 4)) + 0x1C) = rec->pos.x; /* PS1-layout */
                     *(u16 *)(PS1_P(u8, *(u32 *)(grp + 0x50 + i * 4)) + 0x1E) = rec->pos.y; /* PS1-layout */
@@ -818,7 +818,7 @@ void Stg_actor_with_children_frame(ObjHdr *h) {
                     i++;
                     ((StgMove *)rec)->pos = Subcity_link_step_saved_position;
                     ((StgMove *)rec)->fix = Subcity_link_step_saved_fixed_position;
-                    rec->rot_y = ang;
+                    rec->f56 = ang;
                 } while (i < 2);
             }
         }
@@ -1012,7 +1012,7 @@ void Stg_actor_with_children_launch_pair(StgRec *rec) {
     switch (rec->state) {
     case 0:
         STG_SET_BYTE_PAIR_HALF(rec->f36E, rec->f36F, (*(u16 *)((u8 *)rec + 0x36E) + 0x40) & 0xFFF); /* PS1-layout: the halfword read over f36E and f36F */
-        if (((rec->rot_y + *(u16 *)((u8 *)rec + 0x36E)) & 0x3FF) == 0) { /* PS1-layout */
+        if (((rec->f56 + *(u16 *)((u8 *)rec + 0x36E)) & 0x3FF) == 0) { /* PS1-layout */
             rec->state = 1;
             rec->f32C = 0xF;
         case 1:
@@ -1028,10 +1028,10 @@ void Stg_actor_with_children_launch_pair(StgRec *rec) {
                         ((StgMove *)fx)->pos = ((StgMove *)rec)->pos;
                         ((StgMove *)fx)->fix = ((StgMove *)rec)->fix;
                         if (i != 0) {
-                            ang = (u16)rec->rot_y + (u16)grp->f46 + 0x800;
+                            ang = (u16)rec->f56 + (u16)grp->f46 + 0x800;
                             fx->f64 = ang & 0xFFF; /* stored in each arm: one store after the join compiles with the value forwarded to the call (no lh reload) */
                         } else {
-                            ang = (u16)rec->rot_y + (u16)grp->f46;
+                            ang = (u16)rec->f56 + (u16)grp->f46;
                             fx->f64 = ang & 0xFFF;
                         }
                         Position_add_rotated_offset((s16 *)&((StgMove *)fx)->pos, (s32 *)&((StgMove *)fx)->fix, fx->f64, 0x600, -0x7C0, 0);
@@ -1297,11 +1297,11 @@ void Stg_actor_variant_step(StgRec *rec) {
                     cnt[4] = 0; /* PS1-layout */
                     cnt[5] = 0x1E; /* PS1-layout */
                     rec->f09 = 6;
-                    r = func_80031F84(&rec->pos, sub + 0x10 /* PS1-layout */, rec->rot_y, 0);
+                    r = func_80031F84(&rec->pos, sub + 0x10 /* PS1-layout */, rec->f56, 0);
                     rec->vel_x = 0xC0;
                     rec->vel_y = -0xC0;
                     c4[6] &= 0xFD; /* PS1-layout */
-                    rec->rot_y = (r + 0x800) & 0xFFF;
+                    rec->f56 = (r + 0x800) & 0xFFF;
                     if ((r & 0xFFFF0000) == 0) {
                         rec->state = 0;
                         rec->anim_id = 8;
@@ -1325,10 +1325,10 @@ void Stg_actor_variant_step(StgRec *rec) {
                 } else {
                     rec->f1DD = 0x1E;
                     rec->f1DC = 0;
-                    if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)rec + 0x1C) /* PS1-layout */, rec->rot_y, 0x400, (VECTOR *)&pl->fix, pl->rot.y, 0x400) == 0 && rec->f09 != 8) {
+                    if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)rec + 0x1C) /* PS1-layout */, rec->f56, 0x400, (VECTOR *)&pl->fix, pl->rot.y, 0x400) == 0 && rec->f09 != 8) {
                         rec->f09 = 6;
                         rec->state = 4;
-                        func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->rot_y, rec->f382);
+                        func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, rec->f382);
                         rec->anim_id = 0xD;
                         func_800322A8((u8 *)rec, 0xD, 0);
                     }
@@ -1342,7 +1342,7 @@ void Stg_actor_variant_step(StgRec *rec) {
             }
             if (rec->fCA & 8) {
                 if (rec->f09 != 1) {
-                    if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)rec + 0x1C) /* PS1-layout */, rec->rot_y, 0x400, (VECTOR *)&pl->fix, pl->rot.y, 0x400) != 0) {
+                    if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)rec + 0x1C) /* PS1-layout */, rec->f56, 0x400, (VECTOR *)&pl->fix, pl->rot.y, 0x400) != 0) {
                         if ((u32)rec->f80 > 0x80000) {
                             rec->f09 = 1;
                             rec->state = 0;
@@ -1533,9 +1533,9 @@ void Stg_actor_patrol_walk(StgRec *rec) {
     s32 grp;
 
     if (rec->fC4 & 0xF00) {
-        rec->f380 = (rec->rot_y + 0x800) & 0xFFF;
+        rec->f380 = (rec->f56 + 0x800) & 0xFFF;
         rec->state = 5;
-        if (rec->rot_y > rec->f380) {
+        if (rec->f56 > rec->f380) {
             rec->anim_id = 0xE;
         } else {
             rec->anim_id = 0xD;
@@ -1566,7 +1566,7 @@ void Stg_actor_patrol_walk(StgRec *rec) {
             *(StgPos *)((u8 *)rec + 0x378) = rec->pos; /* PS1-layout */
             rec->f385 = 0xA;
             *(u8 *)((u8 *)rec + 0x384) = 0; /* PS1-layout */
-            rec->f380 = rec->rot_y;
+            rec->f380 = rec->f56;
         }
     } else {
         rec->f385 = timer - 1;
@@ -1581,13 +1581,13 @@ void Stg_actor_reaction_turn_quarter(StgRec *h) {
 
     r = (StgRec *)raw;
     if ((s8) r->f0E == 0) {
-        if (r->rot_y == ((r->f380 - 0x400) & 0xFFF)) { /* r->f380 read twice: one cached local gives 5 differing lines (formlint) */
+        if (r->f56 == ((r->f380 - 0x400) & 0xFFF)) { /* r->f380 read twice: one cached local gives 5 differing lines (formlint) */
             goto arrived;
         }
-        next = r->rot_y - 0x40;
+        next = r->f56 - 0x40;
         goto store;
     }
-    if (r->rot_y != ((r->f380 + 0x400) & 0xFFF)) {
+    if (r->f56 != ((r->f380 + 0x400) & 0xFFF)) {
         goto store_up;
     }
 arrived:
@@ -1595,11 +1595,11 @@ arrived:
     r->f385 = 5;
     goto masked;
 store_up:
-    next = r->rot_y + 0x40;
+    next = r->f56 + 0x40;
 store:
-    r->rot_y = next;
+    r->f56 = next;
 masked:
-    r->rot_y = (u16) r->rot_y & 0xFFF;
+    r->f56 = (u16) r->f56 & 0xFFF;
 }
 
 /* Decrements the byte f385; when its low byte reaches 0: f44 = 0x50, f385 = 0x78, state = 0, fAC = 1, clears mask 1 of fCA and calls func_800322A8(rec, 1, 0). */
@@ -1649,7 +1649,7 @@ void Stg_actor_patrol_turn_back(StgRec *h) {
     u8 *rec = (u8 *)h;
     StgRec *r = (StgRec *)rec;
     /* kept s16: widening changes the code (the function shrinks by 8 bytes) */
-    s16 heading = r->rot_y;
+    s16 heading = r->f56;
     s32 target = r->f380;
 
     if (heading == target) {
@@ -1662,12 +1662,12 @@ void Stg_actor_patrol_turn_back(StgRec *h) {
         func_800322A8(rec, 1, 0);
     } else {
         if (target >= heading) { /* the store sits in each arm: a shared temporary takes another register */
-            r->rot_y = heading + 0x80;
+            r->f56 = heading + 0x80;
         } else {
-            r->rot_y = heading - 0x80;
+            r->f56 = heading - 0x80;
         }
     }
-    r->rot_y = (u16)r->rot_y & 0xFFF;
+    r->f56 = (u16)r->f56 & 0xFFF;
 }
 
 /* The Stg_chase_player_timed family (same asm, tools/families.py --extent; m7-extfam3 r1): also st09, st0e, st14 and st1d's own Stg_chase_player_timed. The second copy in st1d (the suffix rule, docs/naming.md). */
@@ -1682,7 +1682,7 @@ void Stg_chase_player_timed_b(StgRec *rec) {
 
     if (rec->f03 == 2 && (PS1_GET_BYTE_QUAD_WORD(rec->f08, rec->f09, rec->state, rec->f0B) & 0xFFFF00) == 0x60000) {
         if (rec->fCB < 0xB4U) {
-            rec->rot_y = (rec->rot_y + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->rot_y, rec->f382)) & 0xFFF;
+            rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, rec->f382)) & 0xFFF;
             func_8002FEA4((u8 *)rec, (s32)rec->vel_x, 0, 0);
             rec->fCB++;
             return;
@@ -1693,7 +1693,7 @@ void Stg_chase_player_timed_b(StgRec *rec) {
         rec->fCA &= 0x7F;
         return;
     }
-    rec->rot_y = (rec->rot_y + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->rot_y, tail->u38.h.f382)) & 0xFFF;
+    rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, tail->u38.h.f382)) & 0xFFF;
     func_8002FEA4((u8 *)rec, (s32)rec->vel_x, 0, 0);
 }
 
@@ -1765,7 +1765,7 @@ void Stg_actor_approach_aim(StgRec *rec) {
     t = rec->f385;
     if (t != 0) {
         rec->f385 = --t;
-        rec->rot_y = (rec->rot_y + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, rec->rot_y, 0x80)) & 0xFFF;
+        rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, rec->f56, 0x80)) & 0xFFF;
         return;
     }
     rec->anim_id = 2;
@@ -1784,7 +1784,7 @@ void Stg_actor_approach_aim(StgRec *rec) {
 /* When Bearing_in_opposed_windows_vec(the point at +0x1C, f56, 0x400, D_800B51CC, D_800B5206[0], 0x400) returns 0 or f1DE is 0: if f03 is 2 and f1DE is 0 it sets f09 = 5, state = 0, fAC = 6, calls func_800322A8(rec, 6, 0), sets mask 0x40 of fCA and returns; otherwise state = 3, f385 = 0x14, clears the byte at +0xCB, sets mask 0x80 of fCA and calls Stg_actor_approach_give_up(rec). Otherwise decrements f1DE and, when f80 (unsigned) <= 0x1387F: fAC = 4, f09 = 2, sets mask 2 of fCA, calls func_800322A8(rec, fAC, 0), plays sound 0x15B, sets the halfword at +0xC8 to descriptor byte [0xC] of D_80098844[f02] and calls Stg_actor_update_fade(rec); else calls Stg_chase_player_timed_b(rec). */
 void Stg_actor_approach_chase(StgRec *rec) {
     /* NEEDED: rec->f1DE is read twice; cached in a local it is 26 differing lines */
-    if ((Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->rot_y, 0x400, (VECTOR *)D_800B51CC, D_800B5206[0], 0x400) == 0) || (rec->f1DE == 0)) {
+    if ((Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)D_800B51CC, D_800B5206[0], 0x400) == 0) || (rec->f1DE == 0)) {
         if ((rec->f03 == 2) && (rec->f1DE == 0)) {
             rec->f09 = 5;
             rec->state = 0;
@@ -1820,8 +1820,8 @@ void Stg_actor_approach_give_up(StgRec *rec) {
         rec->vel_x = 0x50;
         rec->state = 5;
         rec->f09 = 0;
-        rec->f380 = (rec->rot_y + 0x800) & 0xFFF; /* NEEDED: rec->rot_y is read twice; cached in a local it is 11 differing lines, 244 -> 248 B */
-        if (rec->f380 < rec->rot_y) {
+        rec->f380 = (rec->f56 + 0x800) & 0xFFF; /* NEEDED: rec->f56 is read twice; cached in a local it is 11 differing lines, 244 -> 248 B */
+        if (rec->f380 < rec->f56) {
             rec->anim_id = 0xE;
         } else {
             rec->anim_id = 0xD;
@@ -1910,8 +1910,8 @@ void Stg_actor_close_face_player(StgRec *rec) {
     s32 step;
     s32 model;
 
-    step = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->rot_y, rec->f382);
-    rec->rot_y = (rec->rot_y + step) & 0xFFF;
+    step = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, rec->f382);
+    rec->f56 = (rec->f56 + step) & 0xFFF;
     if ((s16)step == 0) {
         rec->anim_id = 3;
         rec->fCA = rec->fCA | 2;
@@ -2005,10 +2005,10 @@ void Stg_actor_fade_step(StgRec *obj) {
  * The actor identity is unknown. */
 void Stg_actor_face_player_fade(StgRec *obj) {
     StgBytes64 *fade = (StgBytes64 *)((u8 *)obj + 0x64); /* PS1-layout */
-    s32 turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->rot_y, obj->f382);
+    s32 turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, obj->f382);
     u32 tint;
 
-    obj->rot_y = (obj->rot_y + turn) & 0xFFF; /* f56 is read after the call */
+    obj->f56 = (obj->f56 + turn) & 0xFFF; /* f56 is read after the call */
     if (obj->fA7 == -1) {
         obj->state = 0;
     }
@@ -2034,7 +2034,7 @@ void Stg_actor_face_player_fadeout(StgRec *r) {
     u32 v;
     s32 a, b, c;
 
-    r->rot_y = (r->rot_y + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)D_800B51C4, r->rot_y, r->f382)) & 0xFFF;
+    r->f56 = (r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)D_800B51C4, r->f56, r->f382)) & 0xFFF;
     if (r->fA7 == -1) {
         r->f09 = 1;
         r->state = 0;
@@ -2149,7 +2149,7 @@ void Stg_actor_hop_airborne(StgRec *rec) {
     rec->vel_y = vertical_velocity;
     if (vertical_velocity >= 0) {
         if (rec->f1DC == 2) {
-            rec->rot_y = (rec->rot_y + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->rot_y, 0x10)) & 0xFFF;
+            rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x10)) & 0xFFF;
         }
         rec->fCA &= 0xBF;
     }

@@ -3814,7 +3814,7 @@ void StgFx_step_particle_emitter(StgFx *fx) {
     s16 off_y; /* narrow: an s32 local changes 4 lines (the second rand's mask and add are scheduled later) */
 
     parent = PS1_P(StgRec, fx->f28);
-    yaw = parent->rot_y;
+    yaw = parent->f56;
     in.vx = *(u16 *)((u8 *)fx + 0x2C); /* PS1-layout */
     in.vy = *(u16 *)((u8 *)fx + 0x2E); /* PS1-layout */
     yaw_mtx[0] = 0x1000;

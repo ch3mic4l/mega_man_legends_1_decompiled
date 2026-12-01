@@ -323,7 +323,7 @@ void Ending_cue_0F_place_actor(StgRec *ctl) {
         actor->f1C = 0xFF8D0000; /* Fixed-point X. */
         actor->f24 = 0xFEE50000;
         actor->state = 0;
-        actor->rot_y = 0xCE4;
+        actor->f56 = 0xCE4;
     }
 }
 
@@ -381,7 +381,7 @@ void Ending_cue_12_spawn_effects(StgRec *ctl) {
         actor->state = 0;
         actor->f20 = 0xF98E0000;
         actor->f24 = 0;
-        actor->rot_y = 0;
+        actor->f56 = 0;
         actor->f00 |= 2;
         /* the first flag byte is reached through actor (a second pointer local puts it in a0 instead of a1: 3 differing lines, score 15) */
         actor = PS1_P(StgRec, ctl->f30);
@@ -433,7 +433,7 @@ void Ending_cue_14_start_actor_pair(StgRec *ctl) {
         actor = PS1_P(StgRec, *(u32 *)((u8 *)ctl + 0x50) /* PS1-layout */);
         actor->f00 |= 2;
         actor = PS1_P(StgRec, *(u32 *)((u8 *)ctl + 0x44) /* PS1-layout */);
-        actor->rot_y = 0x800;
+        actor->f56 = 0x800;
         actor->f1C = 0xF4480000;
         actor->f00 |= 2;
     }
@@ -456,7 +456,7 @@ void Ending_cue_15_reposition_actors(StgRec *ctl) {
     /* NEEDED: caching ctl->f10 changes 6 listing lines, 124 -> 120 B (formlint). */
     if (ctl->f10 == 0) {
         actor = PS1_P(StgRec, *(u32 *)&ctl->vel_x); /* PS1-layout: actor link at 0x44 */
-        actor->rot_y = 0x4B0;
+        actor->f56 = 0x4B0;
         actor->f1C = 0xF1DC0000; /* PS1-layout: fixed-point X at 0x1C */
         /* NEEDED: caching ctl->f24 changes 11 listing lines, 124 -> 112 B (formlint). */
         actor24 = PS1_P(StgRec, ctl->f24);
@@ -465,7 +465,7 @@ void Ending_cue_15_reposition_actors(StgRec *ctl) {
         actor24->f20 = 0xE8900000;
         actor24->f24 = 0xD5080000;
         actor24->state = 0;
-        actor24->rot_y = 0xF0A;
+        actor24->f56 = 0xF0A;
     }
     if (ctl->f10 == 0x59) {
         actor = PS1_P(StgRec, ctl->f24);
@@ -618,7 +618,7 @@ void Stg_reset_linked_records(StgRec *rec) {
         child->f20 = 0xFE700000;
         child->state = 0;
         child->f24 = 0;
-        child->rot_y = 0xDAC;
+        child->f56 = 0xDAC;
         child->f00 |= 2;
         /* Frame R2: sh at 80100E40/44/48 to sp+14/10/12. */
         translation.x = translation.z = 0;
@@ -643,7 +643,7 @@ void Ending_cue_1B_set_actor_pose(StgRec *ctl) {
         actor->state = 0;
         actor->f1C = 0;
         actor->f24 = 0x0FA00000;
-        actor->rot_y = 0;
+        actor->f56 = 0;
     }
 }
 
@@ -1097,7 +1097,7 @@ void Stg_actor_move_forward_fast(StgRec *r) {
  * before moving it forward at speed 0x80. */
 void Ending_turn_and_move_actor(StgRec *actor) {
     actor->f20 += 0xFFFD38E4;
-    actor->rot_y += 0xA;
+    actor->f56 += 0xA;
     func_8002FEA4((u8 *)actor, 0x80, 0, 0);
 }
 

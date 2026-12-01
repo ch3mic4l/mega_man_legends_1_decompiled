@@ -449,13 +449,13 @@ void Stg_route_curve_to_point(StgRec *r) {
     if (r->vel_x != 0x140) {
         r->vel_x = r->vel_x + (u16)r->accel_x;
     }
-    if (r->rot_y != 0x800) {
-        r->rot_y = r->rot_y - 10;
-        if (r->rot_y < 0x800) {
-            r->rot_y = 0x800;
+    if (r->f56 != 0x800) {
+        r->f56 = r->f56 - 10;
+        if (r->f56 < 0x800) {
+            r->f56 = 0x800;
         }
     }
-    Position_add_rotated_offset((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->rot_y + 0x800, r->vel_x, 0, 0);
+    Position_add_rotated_offset((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f56 + 0x800, r->vel_x, 0, 0);
     Stg_route_actor_hit_on_contact((StgMove *)r);
     v = func_800302E4((u8 *)&r->pos, St08_route_segment_targets + sub[0x20] * 8);
     *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
@@ -899,7 +899,7 @@ void St08_init_trial_thrown_object(StgRec *thrown, u8 *unused_arg) { /* unused_a
     STG_SET_HALF_PAIR(thrown->f64, thrown->f66, 0, 0); /* the repeated zero store stays for the match, removing the second one changes four lines */
     STG_SET_BYTE_QUAD(thrown->f70, thrown->f71, thrown->f72, thrown->f73, 0, 0, 0, 0);
     STG_SET_BYTE_QUAD(thrown->f74, thrown->f75, thrown->f76, thrown->f77, 0, 0, 0, 0);
-    thrown->rot_y = 0x400;
+    thrown->f56 = 0x400;
     thrown->f00 |= 6;
     motion->pos2 = motion->pos;
     thrown->accel_y = 0x10;
@@ -979,7 +979,7 @@ void Stg_step_trial_thrown_object(StgRec *thrown, u8 *near_obj) {
         thrown->vel_z = (u32)(rcos(bearing) * thrown->fCC) >> 12;
         thrown->f0E = 1;
     }
-    thrown->rot_y = (thrown->rot_y + 8) & 0xFFF;
+    thrown->f56 = (thrown->f56 + 8) & 0xFFF;
     thrown->vel_y += thrown->accel_y;
     ((StgMove *)thrown)->fix.x = (s32)((u32)((StgMove *)thrown)->fix.x + ((u32)(s32)thrown->vel_x << 12));
     ((StgMove *)thrown)->fix.z = (s32)((u32)((StgMove *)thrown)->fix.z + ((u32)(s32)thrown->vel_z << 12));
@@ -1733,9 +1733,9 @@ void Stg_chance_event_step(StgRec *r) {
     }
 }
 
-/* Returns Bearing_in_opposed_windows_svec(&rec + 0x38, ((f03 << 10) - 0x400) & 0xC00, 0x1FF, &pl->pos, pl->rot_y, 0x1FF). */
+/* Returns Bearing_in_opposed_windows_svec(&rec + 0x38, ((f03 << 10) - 0x400) & 0xC00, 0x1FF, &pl->pos, pl->f56, 0x1FF). */
 u8 Stg_player_in_reach(StgRec *r, StgRec *pl) {
-    return Bearing_in_opposed_windows_svec((SVECTOR *)&r->f38, ((r->f03 << 10) - 0x400) & 0xC00, 0x1FF, (SVECTOR *)&pl->pos, pl->rot_y, 0x1FF);
+    return Bearing_in_opposed_windows_svec((SVECTOR *)&r->f38, ((r->f03 << 10) - 0x400) & 0xC00, 0x1FF, (SVECTOR *)&pl->pos, pl->f56, 0x1FF);
 }
 
 /* Stg_selected_react: if obj (a stage record) is the player's current selection (D_800B5334 holds its address) it picks a reaction from the flag byte f0C and returns 1,
@@ -2162,7 +2162,7 @@ void Stg_award_a_burst_spawn(StgRec *r) {
             child->f02 = 0x10;
             child->f04 = 1;
             child->pos = r->f38;
-            child->rot_y = (k & 0xFF) * 0x600;
+            child->f56 = (k & 0xFF) * 0x600;
             child->f1C = (s32)((u32)child->pos.x << 16);
             child->f20 = (s32)((u32)child->pos.y << 16);
             child->f24 = (s32)((u32)child->pos.z << 16);

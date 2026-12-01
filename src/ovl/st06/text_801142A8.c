@@ -54,7 +54,7 @@ void Stg_step_scene_actor_reposition(StgRec *actor, s32 spare) {
             actor->pos.z = -0x130D;
             actor->vel_x = 0x140;
             actor->f0C = -0x22;
-            actor->rot_y = 0;
+            actor->f56 = 0;
             actor->f1C = (u32)actor->pos.x << 0x10;
             actor->f20 = (u32)actor->pos.y << 0x10;
             actor->f24 = (u32)actor->pos.z << 0x10;
@@ -256,9 +256,9 @@ void Stg_init_contact_approach(StgRec *rec) {
     rec->f78 = 0;
     rec->f10 = 0;
     rec->rot_z = 0;
-    rec->rot_y = rec->rot_y & 0xFFF;
+    rec->f56 = rec->f56 & 0xFFF;
     rec->rot_x = rec->rot_x & 0xFFF;
-    rec->rot_y = rec->rot_y + func_80031BEC(pos_ptr, (SVECTOR *)D_800B5558, rec->rot_y, 0x200);
+    rec->f56 = rec->f56 + func_80031BEC(pos_ptr, (SVECTOR *)D_800B5558, rec->f56, 0x200);
     rec->rot_x = rec->rot_x + Bearing_step_pitch(pos_ptr, (SVECTOR *)D_800B5558, 0xC00, 0x400);
     rec->f2C8.pos = rec->pos;
     rec->f2C8.f10 = 0; /* stores kept in the original's order: 0x2D8, 0x2DC, then 0x2D0, 0x2D4 */
@@ -602,7 +602,7 @@ void St06_step_forward_motion_actor(ObjHdr *h) {
 void St06_init_forward_motion_launch(StgRec *r) {
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, 0);
-    r->rot_y = 0xC00;
+    r->f56 = 0xC00;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     r->vel_x = 0x1640;
     r->vel_y = -0x10B0;
@@ -685,7 +685,7 @@ void St06_step_scene_effect_model(StgFx *effect) {
         actor->scale_xy = 0x04000400;
         STG_SET_SCALEZ_COLOUR(actor, 0x400, 0);
         actor->f15E = 0x4210;
-        actor->rot_y = 0x8C0;
+        actor->f56 = 0x8C0;
         func_800322A8((u8 *)actor, 3, 0);
         actor->f08 = actor->f08 + 1;
     }
@@ -741,7 +741,7 @@ void Stg_actor_init_with_anim_f0E(StgRec *r) {
     r->f15E = 0x4210;
     ((StgMove *)r)->pos2.z = r->pos.z;
     ((StgMove *)r)->rot2.x = r->rot_x;
-    ((StgMove *)r)->rot2.y = r->rot_y;
+    ((StgMove *)r)->rot2.y = r->f56;
     ((StgMove *)r)->rot2.z = r->rot_z;
     ((StgMove *)r)->fix2.x = r->f1C;
     ((StgMove *)r)->fix2.y = r->f20;
@@ -803,7 +803,7 @@ void Stg_leash_obj_init(StgRec *rec, s32 spare) {
     s32 ground_y;
 
     rec->rot_x = 0;
-    rec->rot_y = 0;
+    rec->f56 = 0;
     rec->rot_z = 0;
     rec->f64 = 0x80;
     rec->f00 |= 2;
@@ -832,7 +832,7 @@ void Stg_leash_obj_init(StgRec *rec, s32 spare) {
 /* spare is unused. f56 = (f56 + f66) & 0xFFF; decrements sub.f4 and, at 0, sets f08 = 3 and f09 = 0; then calls Stg_leash_obj_hover(r).
  * Slot 1 of the leashed object's state table St06_leash_obj_handlers: turns by f66 for the sub.f4 countdown, then slot 3 (Stg_leash_obj_return_home). */
 void Stg_leash_obj_wander(StgRec *r, s32 spare) {
-    r->rot_y = ((u16)r->rot_y + (u16)r->f66) & 0xFFF;
+    r->f56 = ((u16)r->f56 + (u16)r->f66) & 0xFFF;
     if (--r->sub.f4 == 0) {
         r->f08 = 3;
         r->f09 = 0;
@@ -862,7 +862,7 @@ void Stg_leash_obj_return_home(StgRec *r, s32 spare) {
         }
         goto reset_state;
     case 1:
-        r->rot_y = (r->rot_y + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)((u8 *)r + 0x364), r->rot_y, r->f64)) & 0xFFF; /* PS1-layout */
+        r->f56 = (r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)((u8 *)r + 0x364), r->f56, r->f64)) & 0xFFF; /* PS1-layout */
         if ((u32)*(s32 *)((u8 *)r + 0x350) >= 2U) { /* PS1-layout */
             break;
         }
@@ -1146,7 +1146,7 @@ void St06_step_scripted_actor_orbit(StgRec *actor) {
         func_800322A8((u8 *)actor, 0xA, 0);
         Stg_init_script_pair_cursor(actor, script_table, 6);
         D_8012BA98 = 0x400;
-        actor->rot_y = 0x400;
+        actor->f56 = 0x400;
         actor->state++;
     }
     switch (D_800C4C58) {
@@ -1157,10 +1157,10 @@ void St06_step_scripted_actor_orbit(StgRec *actor) {
         Stg_init_script_pair_cursor(actor, script_table, 7);
         break;
     }
-    if (actor->rot_y == 0) {
-        actor->rot_y = 0xFF0;
+    if (actor->f56 == 0) {
+        actor->f56 = 0xFF0;
     } else {
-        actor->rot_y = actor->rot_y - 0x10;
+        actor->f56 = actor->f56 - 0x10;
     }
     if (D_8012BA98 == 0x1000) {
         D_8012BA98 = 0;
@@ -1182,7 +1182,7 @@ void St06_init_tab_actor_and_slide_x(StgRec *r) {
         ((StgMove *)r)->pos.x = 0x28;
         ((StgMove *)r)->pos.z = -0x78;
         ((StgMove *)r)->pos.y = 0;
-        r->rot_y = 0x400;
+        r->f56 = 0x400;
         Stg_init_script_pair_cursor(r, tab_rec, 0x15);
         r->state++;
     }
@@ -1200,7 +1200,7 @@ void St06_place_actor_and_step_anim_C_cues(StgRec *r) {
         func_800322A8((u8 *)r, 0xC, 0);
         r->pos.x = 0x14;
         r->rot_x = 0;
-        r->rot_y = 0;
+        r->f56 = 0;
         r->rot_z = 0;
         r->pos.y = 0;
         r->pos.z = -0x46;

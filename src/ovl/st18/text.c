@@ -627,7 +627,7 @@ void Stg_step_actor_positive_turn(StgRec *actor) {
     case 0:
         func_800322A8((u8 *)actor, 0x10, 0);
         actor->f0C = 0x14;
-        actor->rot_y = 0x5DC;
+        actor->f56 = 0x5DC;
         ((StgMove *)actor)->fix.x = 0xFEB60000;
         actor->f24 = 0xFE520000;
         actor->state += 1;
@@ -646,7 +646,7 @@ void Stg_step_actor_positive_turn(StgRec *actor) {
         if (((u32)ticks_left << 0x18) == 0) {
             actor->state += 1;
         }
-        actor->rot_y = actor->rot_y + 0x14;
+        actor->f56 = actor->f56 + 0x14;
         break;
     }
     func_8002FEA4((u8 *)actor, 0x50, 0, 0);
@@ -662,7 +662,7 @@ void Stg_step_actor_negative_turn(StgRec *actor) {
         func_800322A8((u8 *)actor, 2, 0);
         actor->f0C = 0x14;
         ((StgMove *)actor)->fix.x = 0xFE5C0000;
-        actor->rot_y = 0;
+        actor->f56 = 0;
         actor->f24 = 0xFF3D0000;
         actor->state += 1;
         break;
@@ -675,7 +675,7 @@ void Stg_step_actor_negative_turn(StgRec *actor) {
         }
         break;
     case 2:
-        actor->rot_y = actor->rot_y - 0x14;
+        actor->f56 = actor->f56 - 0x14;
         break;
     }
     func_8002FEA4((u8 *)actor, 0x50, 0, 0);

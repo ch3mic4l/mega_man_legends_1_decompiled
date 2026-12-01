@@ -143,7 +143,7 @@ void Shl09_initialize_flying_effect(StgRec *rec) {
      * to Weapon_get_slot_range below then loads the record address again instead of deriving it from the one kept in a register */
     yaw = *(u16 *)&((PL_WORK *)D_800B51B0)->rot.y;
     rotation.vx = pitch;
-    rec->rot_y = yaw;
+    rec->f56 = yaw;
     rotation.vy = yaw;
     rec->rot_z = 0x680;
     rotation.vz = 0x680;

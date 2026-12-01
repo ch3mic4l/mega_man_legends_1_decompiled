@@ -488,7 +488,7 @@ void Stg_update_paired_actor(StgRec *obj) {
         switch (obj->f09) {
         case 1: obj->f09 = D_801317C8[obj->f03]; break;
         case 9:
-            if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)obj + 0x1C) /* PS1-layout: four fixed-position words. */, obj->rot_y, 0x400,
+            if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)obj + 0x1C) /* PS1-layout: four fixed-position words. */, obj->f56, 0x400,
                     (VECTOR *)&((PL_WORK *)D_800B51B0)->fix, ((PL_WORK *)D_800B51B0)->rot.y, 0x800)) St05_swap_route_descriptors(obj);
             else ctrl->flags &= ~0x20;
             obj->f09 = 5; break;
@@ -716,13 +716,13 @@ void St05_step_chase_approach(StgRec *actor) {
     case 2:
 face:
         /* the bearing is narrowed to s16 as the asm does (sll/sra 16): without the cast 5 lines differ and the function shrinks from 464 to 460 bytes */
-        if ((((actor->rot_y - (s16)Bearing_between_svec((SVECTOR *)&actor->pos, &sub->target)) + 0x200) & 0xFFF) < 0x400) {
+        if ((((actor->f56 - (s16)Bearing_between_svec((SVECTOR *)&actor->pos, &sub->target)) + 0x200) & 0xFFF) < 0x400) {
             actor->state = 3;
         }
         /* fallthrough */
     case 3:
-        turn = func_80031BEC((SVECTOR *)&actor->pos, &sub->target, actor->rot_y, actor->f66);
-        actor->rot_y = (actor->rot_y + turn) & 0xFFF;
+        turn = func_80031BEC((SVECTOR *)&actor->pos, &sub->target, actor->f56, actor->f66);
+        actor->f56 = (actor->f56 + turn) & 0xFFF;
         func_8002FEA4((u8 *)actor, actor->vel_x, 0, 0);
         if ((s16)turn == 0) {
             sub->flags |= 1;
@@ -771,9 +771,9 @@ void St05_step_chase_retreat(StgRec *actor) {
         return;
     case 2:
 chase:
-        ang = actor->rot_y;
+        ang = actor->f56;
         turn = func_80031BEC((SVECTOR *)&actor->pos, &sub->target, (ang + 0x800) & 0xFFF, actor->f66);
-        actor->rot_y = (actor->rot_y + turn) & 0xFFF;
+        actor->f56 = (actor->f56 + turn) & 0xFFF;
         func_8002FEA4((u8 *)actor, -actor->vel_x, 0, 0);
         if ((s16)turn == 0) {
             sub->flags |= 1;
@@ -980,7 +980,7 @@ void St05_step_route_walk_and_swap(StgRec *obj) {
             sub->direction = direction;
             sub->flags &= 0xFFEF;
         } else {
-            obj->rot_y = (obj->rot_y + func_80031BEC((SVECTOR *)&obj->pos, &sub->target, obj->rot_y, 0x800)) & 0xFFF;
+            obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, &sub->target, obj->f56, 0x800)) & 0xFFF;
         }
         /* NEEDED (formlint): cast `(s16)` removed (expression): 1 differing line. */
         if (obj->vel_x < (s16)D_8013179C[obj->f03]) { /* Signed limit; removing the cast changes 1 listing line. */
@@ -1044,7 +1044,7 @@ void St05_step_route_walk(StgRec *obj) {
             }
             sub->direction = direction;
         } else {
-            obj->rot_y = (obj->rot_y + func_80031BEC((SVECTOR *)&obj->pos, &sub->target, obj->rot_y, 0x800)) & 0xFFF;
+            obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, &sub->target, obj->f56, 0x800)) & 0xFFF;
         }
         /* NEEDED (formlint): cast `(s16)` removed (expression): 1 differing line. */
         if (obj->vel_x < (s16)D_8013179C[obj->f03]) { /* Signed limit; removing the cast changes 1 listing line. */
@@ -1100,7 +1100,7 @@ void St05_step_route_walk_with_range_gate(StgRec *obj) {
             sub->direction = direction;
             sub->flags &= 0xFFEF;
         } else {
-            obj->rot_y = (obj->rot_y + func_80031BEC((SVECTOR *)&obj->pos, &sub->target, obj->rot_y, 0x800)) & 0xFFF;
+            obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, &sub->target, obj->f56, 0x800)) & 0xFFF;
         }
         /* NEEDED (formlint): cast `(s16)` removed (expression): 1 differing line. */
         if (obj->vel_x < (s16)D_8013179C[obj->f03]) { /* Signed limit; removing the cast changes 1 listing line. */
@@ -1179,9 +1179,9 @@ void St05_step_route_walk_and_retreat_0(StgRec *rec) {
                 route->old_direction = old;
             }
         } else {
-            s32 heading = rec->rot_y;
+            s32 heading = rec->f56;
             s32 turn = func_80031BEC((SVECTOR *)&rec->pos, &route->target, (heading + 0x800) & 0xFFF, 0x800);
-            rec->rot_y = (rec->rot_y + (u32)turn) & 0xFFF;
+            rec->f56 = (rec->f56 + (u32)turn) & 0xFFF;
         }
         goto move;
     case 3:
@@ -1282,9 +1282,9 @@ void St05_step_route_walk_and_retreat_2(StgRec *rec) {
                 route->old_direction = old;
             }
         } else {
-            s32 heading = rec->rot_y;
+            s32 heading = rec->f56;
             s32 turn = func_80031BEC((SVECTOR *)&rec->pos, &route->target, (heading + 0x800) & 0xFFF, 0x800);
-            rec->rot_y = (rec->rot_y + (u32)turn) & 0xFFF;
+            rec->f56 = (rec->f56 + (u32)turn) & 0xFFF;
         }
         goto move;
     case 3:
@@ -1687,7 +1687,7 @@ void Stg_leash_obj_init(StgRec *rec) {
     s32 ground_y;
 
     rec->rot_x = 0;
-    rec->rot_y = 0;
+    rec->f56 = 0;
     rec->rot_z = 0;
     rec->f64 = 0x80;
     rec->f00 |= 2;
@@ -1716,7 +1716,7 @@ void Stg_leash_obj_init(StgRec *rec) {
 /* f56 = (f56 + f66) & 0xFFF; the halfword at +0x34C counts down and at 0 sets f08 = 3, f09 = 0. Then Stg_leash_obj_hover(rec).
  * Slot 1 of the leashed object's state table St05_leash_obj_handlers: turns by f66 for the sub.f4 countdown, then slot 3 (Stg_leash_obj_return_home). */
 void Stg_leash_obj_wander(StgRec *obj) {
-    obj->rot_y = ((u16)obj->rot_y + (u16)obj->f66) & 0xFFF;
+    obj->f56 = ((u16)obj->f56 + (u16)obj->f66) & 0xFFF;
     if (--obj->sub.f4 == 0) {
         obj->f08 = 3;
         obj->f09 = 0;
@@ -1748,7 +1748,7 @@ void Stg_leash_obj_return_home(StgRec *obj) {
         }
         goto reset_state;
     case 1:
-        obj->rot_y = (obj->rot_y + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&((StgLeashRec *)obj)->home, obj->rot_y, obj->f64)) & 0xFFF;
+        obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&((StgLeashRec *)obj)->home, obj->f56, obj->f64)) & 0xFFF;
         if ((u32)((StgLeashRec *)obj)->home_dist >= 2U) {
             break;
         }
@@ -1851,7 +1851,7 @@ void Stg_init_support_choice_actor(StgRec *rec) {
     fix = ((StgMove *)rec)->fix; /* all four words read before any store, as the asm does */
     D_80137F58[0] = fix;
     support->pos = rec->pos; /* read after those stores (in the overlapping placements they reach it) */
-    Position_add_rotated_offset((s16 *)&support->pos, (s32 *)D_80137F58, rec->rot_y, 0x100, 0, 0);
+    Position_add_rotated_offset((s16 *)&support->pos, (s32 *)D_80137F58, rec->f56, 0x100, 0, 0);
     support->fA = 0;
     rec->f6E = 0x80;
     rec->fB0 = 0x80;
@@ -1972,7 +1972,7 @@ void St05_step_support_choice_actor_face_player(StgRec *obj) {
         obj->f64 = *(u16 *)((u8 *)obj + 0xC); /* PS1-layout: the halfword over f0C/f0D */
         /* fallthrough */
     case 1:
-        base = obj->rot_y + *(s16 *)(sub + 0xA);
+        base = obj->f56 + *(s16 *)(sub + 0xA);
         *(u16 *)(sub + 0xA) = (*(u16 *)(sub + 0xA) + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, base & 0xFFF, obj->f64)) & 0xFFF;
         break;
     }

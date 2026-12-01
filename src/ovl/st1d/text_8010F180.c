@@ -46,11 +46,11 @@ void Stg_actor_knockback_step_alt(StgRec *rec) {
     }
     switch (rec->state) {
     case 0:
-        Position_add_rotated_offset((s16 *)&((StgMove *)rec)->pos, (s32 *)&((StgMove *)rec)->fix, (rec->rot_y + 0x800) & 0xFFF, rec->vel_x, rec->vel_y, 0);
+        Position_add_rotated_offset((s16 *)&((StgMove *)rec)->pos, (s32 *)&((StgMove *)rec)->fix, (rec->f56 + 0x800) & 0xFFF, rec->vel_x, rec->vel_y, 0);
         rec->vel_y += rec->accel_y;
         break;
     case 1:
-        Position_add_rotated_offset((s16 *)&((StgMove *)rec)->pos, (s32 *)&((StgMove *)rec)->fix, rec->rot_y & 0xFFF, rec->vel_x, rec->vel_y, 0);
+        Position_add_rotated_offset((s16 *)&((StgMove *)rec)->pos, (s32 *)&((StgMove *)rec)->fix, rec->f56 & 0xFFF, rec->vel_x, rec->vel_y, 0);
         rec->vel_y += rec->accel_y;
         break;
     case 2:
@@ -80,8 +80,8 @@ void Stg_actor_knockback_step_alt(StgRec *rec) {
             rec->f395 = 0x20;
         }
         if (rec->state == 4) {
-            rec->rot_y = rec->rot_y + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->rot_y, 0x80);
-            rec->rot_y &= 0xFFF;
+            rec->f56 = rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x80);
+            rec->f56 &= 0xFFF;
         }
         break;
     }
@@ -177,12 +177,12 @@ void Stg_actor_reaction_begin_alt(StgRec *actor) {
         actor->anim_id = 0xD;
         func_800322A8((u8 *)actor, 0xD, 0);
         actor->f0E = 0;
-        *(u16 *)&actor->f380 = *(u16 *)&actor->rot_y;
+        *(u16 *)&actor->f380 = *(u16 *)&actor->f56;
     } else {
         actor->anim_id = 0xE;
         func_800322A8((u8 *)actor, 0xE, 0);
         actor->f0E = 1;
-        *(u16 *)&actor->f380 = *(u16 *)&actor->rot_y;
+        *(u16 *)&actor->f380 = *(u16 *)&actor->f56;
     }
     actor->state = 1;
     reaction[0x3F] = 1; /* PS1-layout: record +0x387: the byte at the start of f387; the typed field access changes the code */
@@ -226,15 +226,15 @@ void Subcity_start_actor_anim_02(StgRec *actor) {
 void Subcity_step_actor_choose_turn(StgRec *rec) {
     StgSub *sub = &rec->sub;
     if ((rec->fC4 & 0xF00) || (u32)rec->f80 > 0x480000U) {
-        rec->f380 = (rec->rot_y + 0x800) & 0xFFF;
-        if (rec->f380 < rec->rot_y) {
+        rec->f380 = (rec->f56 + 0x800) & 0xFFF;
+        if (rec->f380 < rec->f56) {
             rec->anim_id = 0xE;
         } else {
             rec->anim_id = 0xD;
         }
         func_800322A8((u8 *)rec, (u8)rec->anim_id, 0);
         rec->state = 4;
-        PS1_SET_HALF_VIA(sub, 0x38, rec->f380, (rec->rot_y + 0x800) & 0xFFF);
+        PS1_SET_HALF_VIA(sub, 0x38, rec->f380, (rec->f56 + 0x800) & 0xFFF);
         return;
     }
     func_8002FEA4((u8 *)rec, rec->vel_x, 0, 0);
@@ -247,7 +247,7 @@ void Subcity_step_actor_turn(StgRec *actor) {
     s16 heading;
     s32 target_heading;
 
-    heading = actor->rot_y;
+    heading = actor->f56;
     target_heading = actor->f380;
 
     if (heading == target_heading) {
@@ -261,12 +261,12 @@ void Subcity_step_actor_turn(StgRec *actor) {
         func_800322A8((u8 *)actor, 1, 0);
     } else {
         if (target_heading < heading) {
-            actor->rot_y = heading - 0x80;
+            actor->f56 = heading - 0x80;
         } else {
-            actor->rot_y = heading + 0x80;
+            actor->f56 = heading + 0x80;
         }
     }
-    actor->rot_y &= 0xFFF;
+    actor->f56 &= 0xFFF;
 }
 
 /* Update collision flags and read the ground height after the mode handler.
@@ -529,7 +529,7 @@ void Stg_enemy_shot_init(StgRec *rec) {
         rec->f50 = 0;
         rec->rot_x = 0;
         rec->rot_z = 0;
-        rec->rot_y = rec->f64;
+        rec->f56 = rec->f64;
         break;
     case 2:
         rec->f08 = 3;
@@ -545,7 +545,7 @@ void Stg_enemy_shot_init(StgRec *rec) {
         rec->rot_x = 0;
         rec->rot_z = 0;
         rec->vel_x = (s32)((u32)(u8)rec->f0C << 24) >> 20;
-        rec->rot_y = rec->f64;
+        rec->f56 = rec->f64;
         break;
     }
     if (Contact_probe_actor((u8 *)rec) != 0) {

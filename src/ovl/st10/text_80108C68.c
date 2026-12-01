@@ -236,7 +236,7 @@ void Stg_walker_step(StgRec *obj) {
             obj->f09 = 0xA;
         } else {
             Stg_walker_pick_turn_rate(obj, hit);
-            obj->rot_y = (obj->rot_y + obj->f66) & 0xFFF;
+            obj->f56 = (obj->f56 + obj->f66) & 0xFFF;
             Stg_walker_turn_back_after_hits(obj, hit);
             if (obj->vel_y == 0) {
                 if (sub->countdown == 0) {
@@ -262,8 +262,8 @@ void Stg_walker_step(StgRec *obj) {
         }
         break;
     case 10:
-        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&sub->target, obj->rot_y, obj->f64);
-        obj->rot_y = (obj->rot_y + turn) & 0xFFF;
+        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&sub->target, obj->f56, obj->f64);
+        obj->f56 = (obj->f56 + turn) & 0xFFF;
         if ((s16)turn == 0) {
             obj->f09 = obj->f09 + 1;
         }
@@ -282,8 +282,8 @@ void Stg_walker_step(StgRec *obj) {
         }
         break;
     case 20:
-        n = func_80031D5C(sub->heading, obj->rot_y, obj->f64);
-        obj->rot_y = (obj->rot_y + n) & 0xFFF;
+        n = func_80031D5C(sub->heading, obj->f56, obj->f64);
+        obj->f56 = (obj->f56 + n) & 0xFFF;
         if (n == 0) {
             obj->f09 = 1;
         }
@@ -340,7 +340,7 @@ void Stg_intro_step(StgRec *rec) {
         }
         /* fallthrough */
     case 1:
-        rec->rot_y = (rec->rot_y + turn) & 0xFFF;
+        rec->f56 = (rec->f56 + turn) & 0xFFF;
         if (turn == 0 && func_8003A13C() == 0) {
             func_80053A08(0, rec->f0C);
             rec->f09 = rec->f09 + 1;
@@ -408,7 +408,7 @@ void Stg_walker_slide_on_player_heading(StgRec *rec) {
 
     switch (rec->f09) {
     case 0:
-        rec->rot_y = D_800B5206[0];
+        rec->f56 = D_800B5206[0];
         rec->vel_x = rec->vel_y = 0x200;
         sub->f1C = 0x18;
         rec->f368 = 0;
@@ -498,7 +498,7 @@ void Stg_walker_appear_at_player(StgRec *obj) {
         if (D_80098A72 == 0) {
             func_80063BC8((s32)PS1_A(&((StgMove *)obj)->pos), 2, 0, 5);
             obj->vel_x = 0x200;
-            obj->rot_y = 0xA8C;
+            obj->f56 = 0xA8C;
             obj->f00 |= 2;
             t->f4 = 0xB4;
             ((StgMove *)obj)->pos = pl->pos;
@@ -615,7 +615,7 @@ void Stg_walker_turn_back_after_hits(StgRec *obj, s32 advance) {
             obj->sub.flags = 0;
             r = (rand() & 0x3F) + 0x7D0;
             obj->f09 = 0x14;
-            STG_SET_BYTE_PAIR_HALF(obj->sub.f2, obj->sub.cnt, (s16)(((u16)obj->rot_y + r) & 0xFFF));
+            STG_SET_BYTE_PAIR_HALF(obj->sub.f2, obj->sub.cnt, (s16)(((u16)obj->f56 + r) & 0xFFF));
         }
     }
 }
@@ -654,7 +654,7 @@ s32 Stg_walker_check_player_behind(StgRec *r) {
                 if (n >= 0x3D) {
                     func_800322A8((u8 *)r, 1, 0);
                     r->f09 = 0x14;
-                    STG_SET_BYTE_PAIR_HALF(r->sub.f2, r->sub.cnt, (r->rot_y + 0x800) & 0xFFF);
+                    STG_SET_BYTE_PAIR_HALF(r->sub.f2, r->sub.cnt, (r->f56 + 0x800) & 0xFFF);
                 }
             }
             return 0;

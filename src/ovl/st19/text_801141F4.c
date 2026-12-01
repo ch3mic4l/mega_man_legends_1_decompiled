@@ -618,7 +618,7 @@ void Stg_step_model_row_script_pair_rows_10_12(StgRec *r, St19ScriptCur *sc) {
  * call then unpacks the pose (Actor_anim_unpack_pose) and builds it (Actor_pose_build_yaw). */
 void St19_turn_start_animation_1_then_unpack_pose_b(StgRec *r) {
     if (r->state == 0) {
-        r->rot_y = -0x600;
+        r->f56 = -0x600;
         func_800322A8((u8 *)r, 1, 0);
         r->state = r->state + 1;
     }
@@ -634,7 +634,7 @@ void St19_step_actor_clip_02(StgRec *actor) {
         actor->pos.x = -0x50;
         actor->pos.y = -1;
         actor->pos.z = 0x258;
-        actor->rot_y = -0x300;
+        actor->f56 = -0x300;
         func_800322A8((u8 *)actor, 2, 0);
         actor->state++;
         /* fallthrough */
@@ -656,7 +656,7 @@ void St19_step_actor_clip_03_walk_left(StgRec *actor) {
         actor->pos.x = -0x50;
         actor->pos.y = -1;
         actor->pos.z = 0x258;
-        actor->rot_y = 0x480;
+        actor->f56 = 0x480;
         func_800322A8((u8 *)actor, 3, 0);
         actor->state++;
         /* fallthrough */
@@ -711,7 +711,7 @@ void St19_step_actor_clip_05(StgRec *actor) {
     case 0:
         actor->pos.x = -0x9F6;
         actor->pos.z = 0x186;
-        actor->rot_y = 0x200;
+        actor->f56 = 0x200;
         func_800322A8((u8 *)actor, 5, 0);
         actor->state++;
         /* fallthrough */
@@ -792,7 +792,7 @@ void St19_init_group_actor_script_cursors(StgRec *r) {
 
     if (r->state == 0) {
         r->rot_x = 0;
-        r->rot_y = 0x400;
+        r->f56 = 0x400;
         r->rot_z = 0;
         r->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
@@ -911,7 +911,7 @@ void Stg_step_model_row_halfword_script_pair_2A_40(void *rec, void *tab) {
  * actor holds the clip's pose. */
 void St19_group_0B_hold_clip_01_pose(StgRec *actor) {
     if (actor->state == 0) {
-        actor->rot_y = -0x380;
+        actor->f56 = -0x380;
         func_800322A8((u8 *)actor, 1, 0);
         actor->state = actor->state + 1;
     }
@@ -944,7 +944,7 @@ void func_80032488(void *);
 /* Group 0B actor mode 3 (St19_group_0B_phases[3]): sets the heading f56 to -0x400 and selects clip 3 on entry, then ticks it each frame. */
 void St19_group_0B_step_clip_03(StgRec *actor) {
     if (actor->state == 0) {
-        actor->rot_y = -0x400;
+        actor->f56 = -0x400;
         func_800322A8((u8 *)actor, 3, 0);
         actor->state = actor->state + 1;
     }
@@ -1013,7 +1013,7 @@ void St19_step_group_0B_pose_09_idle(StgRec *unused) {}
 void St19_step_actor_clip_0B(StgRec *actor) {
     switch (actor->state) {
     case 0:
-        actor->rot_y = -0x200;
+        actor->f56 = -0x200;
         func_800322A8((u8 *)actor, 0xB, 0);
         actor->state++;
         /* fallthrough */
@@ -1050,7 +1050,7 @@ void St19_step_actor_clip_0C(StgRec *actor) {
 void St19_step_actor_clip_0D(StgRec *actor) {
     switch (actor->state) {
     case 0:
-        actor->rot_y = -0x300;
+        actor->f56 = -0x300;
         func_800322A8((u8 *)actor, 0xD, 0);
         actor->state++;
         /* fallthrough */
@@ -1069,7 +1069,7 @@ void St19_step_actor_clip_0D(StgRec *actor) {
 void St19_step_actor_clip_0E(StgRec *actor) {
     switch (actor->state) {
     case 0:
-        actor->rot_y = -0x300;
+        actor->f56 = -0x300;
         func_800322A8((u8 *)actor, 0xE, 0);
         actor->state++;
         /* fallthrough */
@@ -1084,7 +1084,7 @@ void St19_step_actor_clip_0E(StgRec *actor) {
 void St19_step_actor_clip_0F_walk_left(StgRec *actor) {
     switch (actor->state) {
     case 0:
-        actor->rot_y = 0x480;
+        actor->f56 = 0x480;
         func_800322A8((u8 *)actor, 0xF, 0);
         actor->state++;
         /* fallthrough */
@@ -1138,7 +1138,7 @@ void St19_group_0B_step_clips_11_to_13(StgRec *actor) {
     switch (actor->state) {
     case 0:
         actor->pos.x = -0xAF0;
-        actor->rot_y = -0x400;
+        actor->f56 = -0x400;
         func_800322A8((u8 *)actor, 0x11, 0);
         actor->state = 3;
         break;

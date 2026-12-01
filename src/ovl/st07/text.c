@@ -1186,9 +1186,9 @@ void Title_step_actor_mode_7_group(StgHdlRec *h) {
         c2 = PS1_P(StgRec, ((StgRec *)h)->f30); /* PS1-layout */
         *(u8 *)c2 |= 2;
         c2 = PS1_P(StgRec, *(u32 *)&((StgRec *)h)->f38); /* PS1-layout */
-        c2->rot_y = 0x955;
+        c2->f56 = 0x955;
         c2 = PS1_P(StgRec, *(u32 *)&((StgRec *)h)->f38.z); /* PS1-layout */
-        c2->rot_y = 0x555;
+        c2->f56 = 0x555;
         c1 = PS1_P(StgRec, ((StgRec *)h)->f2C);
         c1->f0C = 1;
         c1->f09 = 7;

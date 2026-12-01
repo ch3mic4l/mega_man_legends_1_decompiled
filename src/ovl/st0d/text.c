@@ -406,7 +406,7 @@ void Stg_configure_boat_shop_tile(s32 mode) {
             } else {
                 r->f0D = 1;
             }
-            r->rot_y = 0;
+            r->f56 = 0;
         }
         break;
     case 3:
@@ -421,7 +421,7 @@ void Stg_configure_boat_shop_tile(s32 mode) {
             r->pos.z = -0x4AA;
             r->rot_z = 0;
             r->rot_x = 0;
-            r->rot_y = 0;
+            r->f56 = 0;
             r->f0C = 0;
             r->f0D = 2;
             r->f1C = (u32)(s32)r->pos.x << 16;
@@ -621,7 +621,7 @@ void St0d_cue_place_pair_and_set_entry(StgRec *rec) {
         ((StgPos32 *)((u8 *)t + 0x1C))->x = 0xAE0000; /* PS1-layout: the 16.16 position at +0x1C */
         ((StgPos32 *)((u8 *)t + 0x1C))->y = 0xFE760000;
         ((StgPos32 *)((u8 *)t + 0x1C))->z = 0xFEFB0000;
-        t->rot_y = 0x400;
+        t->f56 = 0x400;
         t = PS1_P(StgRec, rec->f28);
         t->pos.x = 0x56;
         t->pos.y = -0x1DD;
@@ -629,7 +629,7 @@ void St0d_cue_place_pair_and_set_entry(StgRec *rec) {
         ((StgPos32 *)((u8 *)t + 0x1C))->x = 0x560000;
         ((StgPos32 *)((u8 *)t + 0x1C))->y = 0xFE230000;
         ((StgPos32 *)((u8 *)t + 0x1C))->z = 0xFEB50000;
-        t->rot_y = 0x400;
+        t->f56 = 0x400;
         St0d_set_boat_shop_entry_request(0, 2);
     }
 }
@@ -659,7 +659,7 @@ void St0d_cue_place_boat_shop_actor(StgRec *rec) {
         ((StgPos32 *)((u8 *)t + 0x1C))->x = 0x840000; /* PS1-layout: the 16.16 position at +0x1C */
         ((StgPos32 *)((u8 *)t + 0x1C))->y = 0xFE230000;
         ((StgPos32 *)((u8 *)t + 0x1C))->z = 0xFEFC0000;
-        t->rot_y = 0x5C7;
+        t->f56 = 0x5C7;
         Scene_spawn_record(&PS1_RAM_REF(u8, D_8010C874));
     }
     if (rec->f10 == 0x5A) {
@@ -713,7 +713,7 @@ void St0d_place_boat_shop_entry_actors(StgRec *scene) {
         actor->f24 = 0xFEDE0000;
         actor->pos.y = -0x1DD;
         actor->f20 = 0xFE230000;
-        actor->rot_y = 0x4E3;
+        actor->f56 = 0x4E3;
         actor = PS1_P(StgRec, scene->f28);
         actor->pos.y = -0x17D;
         actor->pos.z = -0xA0;
@@ -721,7 +721,7 @@ void St0d_place_boat_shop_entry_actors(StgRec *scene) {
         actor->f24 = 0xFF600000;
         actor->pos.x = 0;
         actor->f1C = 0;
-        actor->rot_y = 0xC00;
+        actor->f56 = 0xC00;
         actor = PS1_P(StgRec, scene->f2C);
         actor->pos.x = -0x16;
         actor->pos.z = -0x14C;
@@ -729,7 +729,7 @@ void St0d_place_boat_shop_entry_actors(StgRec *scene) {
         actor->f24 = 0xFEB40000;
         actor->pos.y = -0x1DD;
         actor->f20 = 0xFE230000;
-        actor->rot_y = 0x7D0;
+        actor->f56 = 0x7D0;
         func_800318D8(PS1_P(u8, scene->f30));
     }
     if (scene->f10 == 0x82) {
@@ -740,7 +740,7 @@ void St0d_place_boat_shop_entry_actors(StgRec *scene) {
         actor->pos.x = 0;
         actor->f1C = 0;
         actor->f24 = 0xFF860000;
-        actor->rot_y = 0;
+        actor->f56 = 0;
     }
 }
 
@@ -752,7 +752,7 @@ void St0d_cue_clear_flag_2_and_turn_actor(StgRec *rec) {
     if (rec->f10 == 0) {
         flags = PS1_P(u8, rec->f28);
         *flags &= 0xFD;
-        PS1_P(StgRec, rec->f2C)->rot_y = 0x872;
+        PS1_P(StgRec, rec->f2C)->f56 = 0x872;
     }
 }
 
@@ -2048,7 +2048,7 @@ void Stg_step_scene_animation(StgRec *rec, s32 scene, StgInitA *init) {
     case 1:
         func_8002FEA4((u8 *)rec, 0x2E, 0, 0);
         if (PS1_P(SceneRec, scene)->f10 >= 0xD) {
-            rec->rot_y = rec->rot_y - 0x16;
+            rec->f56 = rec->f56 - 0x16;
         }
         if (PS1_P(SceneRec, scene)->f10 == 0x20) {
             rec->anim_id = 2;
@@ -2057,7 +2057,7 @@ void Stg_step_scene_animation(StgRec *rec, s32 scene, StgInitA *init) {
         break;
     case 2:
         if (rec->fA4 < 0x11U) {
-            Offset_rotate_y(fixed_step.values, rec->rot_y - 0x1B8, 0x2E, 0, 0);
+            Offset_rotate_y(fixed_step.values, rec->f56 - 0x1B8, 0x2E, 0, 0);
             func_80030150(fixed_step.values, position_step.values);
             rec->pos.x = rec->pos.x + position_step.point.x;
             rec->pos.z = rec->pos.z + position_step.point.z;
@@ -2292,7 +2292,7 @@ void Stg_bob_accelerate_step(StgRec *r, s32 *h) {
             r->vel_x += 8;
         }
         if ((u32)(*(s32 *)&scene[0x10] - 0x14) < 0x64) {
-            r->rot_y += 8;
+            r->f56 += 8;
         } else if (*(s32 *)&scene[0x10] == 0x78) {
             r->f09++;
         }
@@ -2391,7 +2391,7 @@ void Stg_aim_state_start(StgRec *rec, s32 *sub) {
     rec->vel_z = 0;
     aim->f10 = rec->vel_x * 0x10000;
     aim->f14 = rec->vel_z * 0x10000;
-    aim->f20 = rec->rot_y * 0x10000;
+    aim->f20 = rec->f56 * 0x10000;
     if (rec->f03 == 1) {
         aim->f2C = PS1_A(D_8010D7D0);
     } else {
@@ -2495,7 +2495,7 @@ void Stg_aim_state_follow_path(StgRec *rec, s32 *sub) {
     aim->f14 += aim->f1C;
     rec->vel_z = aim->f14 >> 16;
     aim->f20 += aim->f24;
-    rec->rot_y = aim->f20 >> 16;
+    rec->f56 = aim->f20 >> 16;
     func_8002FEA4((u8 *)rec, rec->vel_x, 0, rec->vel_z);
     if (rec->f09 == 0 && (u32)Math_horizontal_distance(&rec->pos.x, (s16 *)D_8010DC00) < 0x40) {
         first = D_8010DB90;
@@ -2546,7 +2546,7 @@ void Stg_aim_load_path_step(StgRec *rec, StgAimRec *aim) {
     /* f04 is re-read and divided by as s16 (a u16 field): cached in a local, 21 differing lines, 332 -> 320 B */
     aim->f18 = (s32)((u32)(aim->f06 - rec->vel_x) << 0x10) / (s16)aim->f04;
     aim->f1C = (s32)((u32)(aim->f08 - rec->vel_z) << 0x10) / (s16)aim->f04;
-    a = (aim->f0A - rec->rot_y) & 0xFFF;
+    a = (aim->f0A - rec->f56) & 0xFFF;
     if (a >= 0x801) {
         a -= 0x1000;
     }

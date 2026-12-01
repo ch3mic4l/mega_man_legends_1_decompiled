@@ -326,7 +326,7 @@ void Stg_init_flight_model_A(u8 *record) {
     actor->f15E = 0x4210;
     actor->rot_z = 0;
     actor->rot_x = 0;
-    actor->rot_y = 0;
+    actor->f56 = 0;
     actor->f78 = 0;
     actor->f00 |= 3;
     actor->f08 = next;
@@ -399,14 +399,14 @@ extern u32 D_8010E058; /* address of a StgFx */
 void Stg_step_flight_actor_spawn_and_countdown(StgRec *actor) {
     switch (actor->state) {
     case 0:
-        actor->rot_y += 4;
-        if (actor->rot_y >= 0xC42) {
+        actor->f56 += 4;
+        if (actor->f56 >= 0xC42) {
             actor->state++;
         }
         break;
     case 1:
         actor->rot_x -= 1;
-        actor->rot_y += 4;
+        actor->f56 += 4;
         if (actor->rot_x < -0x1D) {
             actor->state++;
         }
@@ -476,7 +476,7 @@ void Stg_step_flight_actor_rise(StgRec *actor) {
         actor->pos.x = -0x12AC;
         actor->pos.y = -0x76C;
         actor->rot_x = 0;
-        actor->rot_y = 0;
+        actor->f56 = 0;
         actor->pos.z = 0x118;
         actor->state = actor->state + 1;
         break;
@@ -495,14 +495,14 @@ void Stg_step_reverse_facing_flight_actor(ObjHdr *header) {
         STG_SET_SCALEZ_COLOUR((StgRec *)header, 0x200, 0);
         ((StgRec *)header)->rot_z = 0;
         ((StgRec *)header)->rot_x = 0;
-        ((StgRec *)header)->rot_y = 0;
+        ((StgRec *)header)->f56 = 0;
         ((StgRec *)header)->f78 = 0;
         ((StgRec *)header)->f10 = 0;
         ((StgRec *)header)->f15E = 0x4210;
         ((StgRec *)header)->f00 |= 2;
         func_8002F9C4((u8 *)header, 0);
         func_800322A8((u8 *)header, 0, 0);
-        ((StgRec *)header)->rot_y = 0x800;
+        ((StgRec *)header)->f56 = 0x800;
         ((StgRec *)header)->f08++;
     }
     PS1_FN(StgFn, St16_flight_actor_phases[((StgRec *)header)->f09])((StgRec *)header);
@@ -700,7 +700,7 @@ void Stg_init_flight_model_B(u8 *record) {
     actor->f15E = 0x4210;
     actor->rot_z = 0;
     actor->rot_x = 0;
-    actor->rot_y = 0;
+    actor->f56 = 0;
     actor->f78 = 0;
     actor->f00 |= 3;
     actor->f08 = next;
@@ -852,7 +852,7 @@ void StgFx_step_particle_emitter(StgFx *self) {
     s16 rz; /* narrow: an s32 local changes 4 lines (the second rand's mask and add are scheduled later) */
 
     src = PS1_P(StgRec, self->f28);
-    yaw = src->rot_y;
+    yaw = src->f56;
     in.vx = *(u16 *)((u8 *)self + 0x2C); /* PS1-layout */
     in.vy = *(u16 *)((u8 *)self + 0x2E); /* PS1-layout */
     mtx[0] = 0x1000;

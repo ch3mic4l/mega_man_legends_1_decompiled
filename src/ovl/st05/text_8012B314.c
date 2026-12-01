@@ -907,9 +907,9 @@ void St05_spawn_kind_1F(StgRec *owner, s16 x, s16 z, u8 sub, u8 flat, u8 slot) {
         obj->pos.x = x;
         obj->pos.z = z;
         if (sub < 4 && flat == 0) {
-            obj->rot_y = 0x400;
+            obj->f56 = 0x400;
         } else {
-            obj->rot_y = 0;
+            obj->f56 = 0;
         }
         obj->f0E = owner->f01;
         obj->f0F = slot;

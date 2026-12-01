@@ -2019,7 +2019,7 @@ void St17_init_actor_at_entry_position(StgRec *actor) {
     position_index = 0;
     switch (D_800C4C50) {
     case 0:
-        actor->rot_y = -0x30;
+        actor->f56 = -0x30;
         actor->rot_z = 0x40;
         actor->f0C = 0;
         break;

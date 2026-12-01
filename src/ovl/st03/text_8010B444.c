@@ -232,7 +232,7 @@ void Stg_step_forest_dialog_partner(u8 *rec) {
     case 0:
         St03_init_forest_dialog_partner(obj);
         obj->f08 += 1;
-        obj->rot_y = (u16)obj->rot_y + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&PS1_P(StgRec, D_800C4C6C[0])->pos, obj->rot_y, 0x800);
+        obj->f56 = (u16)obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&PS1_P(StgRec, D_800C4C6C[0])->pos, obj->f56, 0x800);
         break;
     case 1:
         if (D_800C4C51 != 3) {
@@ -247,7 +247,7 @@ void Stg_step_forest_dialog_partner(u8 *rec) {
         if (D_800C4C51 != 5) {
             break;
         }
-        obj->rot_y = (u16)obj->rot_y + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->rot_y, 0x800);
+        obj->f56 = (u16)obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, 0x800);
         obj->f08++; /* `++`, not `+= 1`: the latter loads f08 after f56 (3 lines) */
         break;
     case 4:
@@ -325,7 +325,7 @@ void Stg_init_fixed_position_object(StgRec *object) {
     STG_SET_SCALEZ_COLOUR(object, 0x200, 0);
     object->scale_xy = 0x02000200;
     STG_SET_HALF_PAIR(object->f64, object->f66, 0, 0); /* NEEDED: the original stores this word twice. */
-    STG_SET_HALF_PAIR(object->rot_x, object->rot_y, 0, 0);
+    STG_SET_HALF_PAIR(object->rot_x, object->f56, 0, 0);
     STG_SET_HALF_PAIR(object->rot_z, object->f5A, 0, 0);
     motion->ang.x = 0;
     motion->ang.y = 0;

@@ -1422,11 +1422,11 @@ void Stg_hopper_bounce_drop(StgRec *r) {
             sub->f4 = (sub->f4 + 1) & 0x3F;
             break;
         }
-        ret = func_80031F84(&r->pos, (u8 *)sub + 0x1C, r->rot_y, 0); /* PS1-layout */
+        ret = func_80031F84(&r->pos, (u8 *)sub + 0x1C, r->f56, 0); /* PS1-layout */
         if (ret & 0xFFFF0000) {
-            r->rot_y = (ret + 0x800) & 0xFFF;
+            r->f56 = (ret + 0x800) & 0xFFF;
         } else {
-            r->rot_y = ret;
+            r->f56 = ret;
         }
         STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
         /* fall through */
@@ -1453,7 +1453,7 @@ void Stg_hopper_bounce_drop(StgRec *r) {
         ret = func_8004B414((u8 *)r);
         if (ret != 0) {
             if (ret & 0xF00) {
-                r->rot_y = (r->rot_y + 0x800) & 0xFFF;
+                r->f56 = (r->f56 + 0x800) & 0xFFF;
             }
             if (ret & 0x1000) {
                 if (!(sub->flags & 0x40)) {
@@ -1505,7 +1505,7 @@ void Stg_hopper_chase_player(StgRec *rec) {
         rec->anim_id = 9;
         /* fallthrough */
     case 1:
-        rec->rot_y = ((u16)rec->rot_y + func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&rec->pos, rec->rot_y, 0x18)) & 0xFFF;
+        rec->f56 = ((u16)rec->f56 + func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&rec->pos, rec->f56, 0x18)) & 0xFFF;
         func_8002FEA4((u8 *)rec, rec->vel_x, 0, 0);
         hit = func_8004B414((u8 *)rec);
         height = func_80048E6C((u8 *)rec);
@@ -1517,7 +1517,7 @@ void Stg_hopper_chase_player(StgRec *rec) {
                                                             : ((StgMove *)rec)->pos2.y - rec->pos.y) >= 0x11) {
             ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
-            rec->rot_y = ((u16)rec->rot_y + 0x800) & 0xFFF;
+            rec->f56 = ((u16)rec->f56 + 0x800) & 0xFFF;
         }
         if ((STG_GET_BYTE_PAIR_HALF(tail->f2, tail->cnt) & 0x1FF) == 0) {
             rec->f09 = 1;
@@ -1575,8 +1575,8 @@ s32 Stg_actor_shadow_take_hit(StgRec *rec) {
                     sub->fA >= PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0x19]) {
                     pos = &rec->pos;
                     func_8001A050(0xA2, pos);
-                    turn = func_80031F84(pos, (u8 *)sub + 0x1C, rec->rot_y, 0); /* PS1-layout */
-                    rec->rot_y = turn + 0x800;
+                    turn = func_80031F84(pos, (u8 *)sub + 0x1C, rec->f56, 0); /* PS1-layout */
+                    rec->f56 = turn + 0x800;
                     rec->f09 = (turn & 0xFFFF0000) ? 1 : 2;
                     sub->fA = 0;
                 }

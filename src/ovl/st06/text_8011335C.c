@@ -34,8 +34,8 @@ void St06_step_talk_npc_message_13(StgRec *actor) {
         }
         break;
     case 2:
-        turn = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&pl->pos, actor->rot_y, actor->f64);
-        actor->rot_y = (actor->rot_y + turn) & 0xFFF;
+        turn = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&pl->pos, actor->f56, actor->f64);
+        actor->f56 = (actor->f56 + turn) & 0xFFF;
         if (((u32)turn << 0x10) == 0) {
             if (func_8003A13C() == 0) {
                 func_80053A08(0, 0x13);
@@ -101,10 +101,10 @@ s32 St06_talk_npc_13_wait_select(StgRec *r) {
         SVECTOR *plpos = (SVECTOR *)&pl->pos;
 
         /* Matching form: the bearing call is repeated in each arm, as in the original; the sign test is not cached. */
-        if ((s16)func_80031BEC(pos, plpos, r->rot_y, 0x800) < 0) {
-            turn = (u32)-(s16)func_80031BEC(pos, plpos, r->rot_y, 0x800) >> 3;
+        if ((s16)func_80031BEC(pos, plpos, r->f56, 0x800) < 0) {
+            turn = (u32)-(s16)func_80031BEC(pos, plpos, r->f56, 0x800) >> 3;
         } else {
-            turn = (s16)func_80031BEC(pos, plpos, r->rot_y, 0x800) >> 3; /* matching: the (s16) casts of the turn (without them 6 differing lines, 304 -> 300 B) */
+            turn = (s16)func_80031BEC(pos, plpos, r->f56, 0x800) >> 3; /* matching: the (s16) casts of the turn (without them 6 differing lines, 304 -> 300 B) */
         }
         r->f64 = turn;
         pl->f184 = 0;
@@ -280,8 +280,8 @@ void St06_init_facing_talk_npc(StgRec *r) {
 void St06_turn_to_player_then_post_request(StgRec *r) {
     s32 delta;
 
-    delta = func_80031D5C((s32) D_8012BA88, (s32) r->rot_y, (s32) r->f64);
-    r->rot_y = ((u16) r->rot_y + delta) & 0xFFF;
+    delta = func_80031D5C((s32) D_8012BA88, (s32) r->f56, (s32) r->f64);
+    r->f56 = ((u16) r->f56 + delta) & 0xFFF;
     if ((((u32)delta << 0x10) == 0) && (func_8003A13C() == 0)) {
         func_80063BC8((s32)PS1_A((u8 *)r + 0x14), 1, 0, (s32) r->f0C); /* PS1-layout: the address of pos (+0x14) passed to func_80063BC8 as a byte pointer */
         func_800322A8((u8 *)r, 8, 0);
@@ -309,8 +309,8 @@ void Stg_talker_turn_back_release_5424(StgRec *r) {
     s32 delta;
     PL_WORK *pl;
 
-    delta = func_80031D5C(r->prev_rot_y, r->rot_y, r->f64);
-    r->rot_y = ((u16)r->rot_y + delta) & 0xFFF;
+    delta = func_80031D5C(r->prev_rot_y, r->f56, r->f64);
+    r->f56 = ((u16)r->f56 + delta) & 0xFFF;
     pl = (PL_WORK *)D_800B51B0;
     if ((((u32)delta << 0x10) == 0) && (func_8003A13C() == 0)) {
         func_800322A8((u8 *)r, 0, 0);

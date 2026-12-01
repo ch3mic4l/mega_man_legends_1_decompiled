@@ -302,8 +302,8 @@ void Stg_step_north_gate_camera(StgRec *actor) {
         }
         break;
     case 25:
-        heading_delta = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)((u8 *)actor + 0xC4), actor->rot_y, actor->f64); /* PS1-layout */
-        actor->rot_y = (actor->rot_y + heading_delta) & 0xFFF;
+        heading_delta = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)((u8 *)actor + 0xC4), actor->f56, actor->f64); /* PS1-layout */
+        actor->f56 = (actor->f56 + heading_delta) & 0xFFF;
         /* NEEDED (formlint): removing (s16) changes 36 lines, 912 -> 908 B. */
         if ((s16)heading_delta == 0) {
             actor->vel_x = 0x140;
@@ -467,7 +467,7 @@ void St04_init_kind_13(StgRec *obj) {
     obj->rot_z = 0;
     STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
     obj->f00 |= 2;
-    obj->rot_y = (u32)obj->f0C << 9 & 0xE00;
+    obj->f56 = (u32)obj->f0C << 9 & 0xE00;
     func_8002F9C4((u8 *)obj, &obj->f03); /* PS1-layout */
     obj->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
@@ -675,7 +675,7 @@ void Stg_step_waypoint_box_tour(StgRec *actor) {
         actor->f380 = D_8010CA7E[*waypoint_index * 4] + ((s16)D_8010CA82[*waypoint_index * 4] >> 1);
         *(s16 *)((u8 *)tour + 8) = 0; /* PS1-layout */
     case 1:
-        actor->rot_y = (actor->rot_y + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)((u8 *)tour + 0x34), actor->rot_y, 8)) & 0xFFF; /* PS1-layout */
+        actor->f56 = (actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)((u8 *)tour + 0x34), actor->f56, 8)) & 0xFFF; /* PS1-layout */
         func_8002FEA4((u8 *)actor, actor->vel_x, 0, 0);
         collision = func_8004B414((u8 *)actor);
         ground_height = func_80048E6C((u8 *)actor);
@@ -684,13 +684,13 @@ void Stg_step_waypoint_box_tour(StgRec *actor) {
         pos_y = actor->pos.y;
         delta_y = pos_y - *(s16 *)((u8 *)actor + 0x2E); /* PS1-layout */
         if ((delta_y < 0 ? -(pos_y - *(s16 *)((u8 *)actor + 0x2E)) : delta_y) >= 0x21) { /* PS1-layout */
-            actor->rot_y = (actor->rot_y + 0x800) & 0xFFF;
+            actor->f56 = (actor->f56 + 0x800) & 0xFFF;
             actor->pos.y = *(u16 *)((u8 *)actor + 0x2E); /* PS1-layout */
             actor->f20 = *(u32 *)((u8 *)actor + 0x38); /* PS1-layout */
             return;
         }
         if (collision & 0xF00) {
-            actor->rot_y = (actor->rot_y + 0x800) & 0xFFF;
+            actor->f56 = (actor->f56 + 0x800) & 0xFFF;
         }
         waypoint_index = (u16 *)((u8 *)tour + 0x3C); /* PS1-layout */
         offset_x = actor->pos.x - (s16)D_8010CA7C[*waypoint_index * 4];
@@ -763,7 +763,7 @@ void St04_step_quarter_turn_hit_check(StgRec *obj) {
     switch (obj->state) {
     case 0:
         obj->state = 1;
-        obj->rot_y = ((obj->rot_y + 0x10) & 0xF00);
+        obj->f56 = ((obj->f56 + 0x10) & 0xF00);
         if (extended_sub->sub.flags & 0x40) {
             obj->anim_id = 0x12;
         } else {
@@ -776,10 +776,10 @@ void St04_step_quarter_turn_hit_check(StgRec *obj) {
         extended_sub->sub.f4 = (extended_sub->sub.f4 - 1);
         if (extended_sub->sub.f4 < 0) {
             if (extended_sub->sub.flags & 0x40) {
-                obj->rot_y = ((obj->rot_y + 0x400) & 0xFFF);
+                obj->f56 = ((obj->f56 + 0x400) & 0xFFF);
                 extended_sub->f3E = 0xE53;
             } else {
-                obj->rot_y = ((obj->rot_y - 0x400) & 0xFFF);
+                obj->f56 = ((obj->f56 - 0x400) & 0xFFF);
                 extended_sub->f3E = 0x1AD;
             }
             obj->state = 2;
@@ -830,9 +830,9 @@ void St04_step_quarter_turn_hit_check(StgRec *obj) {
             /* NEEDED (formlint): reread `obj->sub.flags` x2 cached in a new local of the field's own type: 17
              * differing lines, size 724 -> 700 B. */
             if (obj->sub.flags & 0x40) {
-                obj->rot_y = ((obj->rot_y - 0x400) & 0xFFF);
+                obj->f56 = ((obj->f56 - 0x400) & 0xFFF);
             } else {
-                obj->rot_y = ((obj->rot_y + 0x400) & 0xFFF);
+                obj->f56 = ((obj->f56 + 0x400) & 0xFFF);
             }
             extended_sub->f3E = 0;
             extended_sub->sub.flags = (extended_sub->sub.flags | 1);
@@ -876,11 +876,11 @@ void St04_step_face_player_message(StgRec *obj) {
     case 0:
         obj->state = 1;
         obj->anim_id = 1;
-        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->rot_y, 0x800);
+        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, 0x800);
         if (turn < 0) {
-            turn = -func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->rot_y, 0x800);
+            turn = -func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, 0x800);
         } else {
-            turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->rot_y, 0x800);
+            turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, 0x800);
         }
         obj->f64 = (u32)turn >> 3;
         tail->f3E = 0;
@@ -902,9 +902,9 @@ void St04_step_face_player_message(StgRec *obj) {
         if (D_800A395A[0] != 0) {
             D_800A395A[0] = D_800A395A[0] - 1;
         }
-        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->rot_y, obj->f64);
-        obj->rot_y = (u16)obj->rot_y + turn;
-        obj->rot_y &= 0xFFF;
+        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, obj->f64);
+        obj->f56 = (u16)obj->f56 + turn;
+        obj->f56 &= 0xFFF;
         if ((s16)turn == 0) {
             if (D_800A395A[0] == 1) {
                 obj->state = 2;
@@ -970,10 +970,10 @@ void Stg_step_face_tour_waypoint(StgRec *obj) {
         pos = (SVECTOR *)&obj->pos;
         target = (SVECTOR *)((u8 *)tail + 0x34); /* PS1-layout */
         /* |remaining_turn|: the call is repeated in each arm, as in the original (a shared call folds differently) */
-        if (func_80031BEC(pos, target, obj->rot_y, 0x800) < 0) {
-            remaining_turn = -func_80031BEC(pos, target, obj->rot_y, 0x800);
+        if (func_80031BEC(pos, target, obj->f56, 0x800) < 0) {
+            remaining_turn = -func_80031BEC(pos, target, obj->f56, 0x800);
         } else {
-            remaining_turn = func_80031BEC(pos, target, obj->rot_y, 0x800);
+            remaining_turn = func_80031BEC(pos, target, obj->f56, 0x800);
         }
         obj->f64 = (u32)remaining_turn >> 3;
         tail->f4 = 8;
@@ -983,7 +983,7 @@ void Stg_step_face_tour_waypoint(StgRec *obj) {
         if (tail->f4 <= 0) {
             tail->flags |= 1;
         }
-        obj->rot_y = (obj->rot_y + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)((u8 *)tail + 0x34), obj->rot_y, obj->f64)) & 0xFFF; /* PS1-layout */
+        obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)((u8 *)tail + 0x34), obj->f56, obj->f64)) & 0xFFF; /* PS1-layout */
         break;
     }
 }
@@ -1139,8 +1139,8 @@ void Stg_step_north_gate_tutorial_actor(StgRec *obj) {
         break;
     case 24:
         if (Sce_flag_test(0x20U) != 0) {
-            turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)((u8 *)obj + 0xC4), obj->rot_y, obj->f64); /* PS1-layout */
-            obj->rot_y = (obj->rot_y + turn) & 0xFFF;
+            turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)((u8 *)obj + 0xC4), obj->f56, obj->f64); /* PS1-layout */
+            obj->f56 = (obj->f56 + turn) & 0xFFF;
             /* NEEDED (formlint): cast `(s16)` removed (expression): 31 differing lines, size 660 -> 656 B. */
             if ((s16)turn == 0) {
                 func_800322A8((u8 *)obj, 2, 0);
@@ -1384,10 +1384,10 @@ void Stg_follow_waypoint_route(StgRec *r) {
         D_80111D78[0].vx = box->x;
         D_80111D78[0].vy = 0;
         D_80111D78[0].vz = box->z;
-        turn = func_80031BEC((SVECTOR *)&r->pos, D_80111D78, r->rot_y, 0x20);
+        turn = func_80031BEC((SVECTOR *)&r->pos, D_80111D78, r->f56, 0x20);
         r->vel_z = turn * 4;
         r->rot_z = ((u32)turn << 0x13) >> 0x14;
-        r->rot_y = (r->rot_y + turn) & 0xFFF;
+        r->f56 = (r->f56 + turn) & 0xFFF;
         func_8002FEA4((u8 *)r, r->vel_x, 0, r->vel_z);
         w = box->w;
         h = box->h;
@@ -1433,7 +1433,7 @@ void Stg_follow_waypoint_route(StgRec *r) {
             D_80111D80[0] = r->pos;
             D_80111D68[0] = ((StgMove *)r)->fix;
             var = blk->f02 & 3; /* the variant, read once (the stack argument stores keep the compiler from sharing a field read) */
-            Position_add_rotated_offset((s16 *)&D_80111D80[0], (s32 *)D_80111D68, r->rot_y, D_8010CB24[var][i].a, D_8010CB24[var][i].b, D_8010CB24[var][i].c); /* PS1-layout: the whole StgPos (x, y, z), which func_80030150 writes by index */
+            Position_add_rotated_offset((s16 *)&D_80111D80[0], (s32 *)D_80111D68, r->f56, D_8010CB24[var][i].a, D_8010CB24[var][i].b, D_8010CB24[var][i].c); /* PS1-layout: the whole StgPos (x, y, z), which func_80030150 writes by index */
             *(u16 *)(p + 0x1C) = D_80111D80[0].x; /* PS1-layout: the position written back */
             *(u16 *)(p + 0x1E) = D_80111D80[0].y; /* PS1-layout */
             i++; /* between the second and third store, as in the original */
@@ -1529,7 +1529,7 @@ void Stg_step_thrown_object(StgRec *obj) {
         obj->f74 = 1;
         obj->rot_z = 0;
         obj->rot_x = (obj->rot_x + obj->f64) & 0xFFF;
-        obj->rot_y = (obj->rot_y + obj->f66) & 0xFFF;
+        obj->f56 = (obj->f56 + obj->f66) & 0xFFF;
     } else {
         obj->f74 = 0;
     }

@@ -549,9 +549,9 @@ void Stg_chance_event_step(StgRec *obj) {
 }
 
 
-/* Returns Bearing_in_opposed_windows_svec(&obj->f38, ((f03 << 10) - 0x400) & 0xC00, 0x1FF, &pl->pos, pl->rot_y, 0x1FF). */
+/* Returns Bearing_in_opposed_windows_svec(&obj->f38, ((f03 << 10) - 0x400) & 0xC00, 0x1FF, &pl->pos, pl->f56, 0x1FF). */
 u8 Stg_player_in_reach(StgRec *obj, StgRec *pl) {
-    return Bearing_in_opposed_windows_svec((SVECTOR *)&obj->f38, ((obj->f03 << 10) - 0x400) & 0xC00, 0x1FF, (SVECTOR *)&pl->pos, pl->rot_y, 0x1FF);
+    return Bearing_in_opposed_windows_svec((SVECTOR *)&obj->f38, ((obj->f03 << 10) - 0x400) & 0xC00, 0x1FF, (SVECTOR *)&pl->pos, pl->f56, 0x1FF);
 }
 
 /* Stg_selected_react: if obj (a stage record) is the player's current selection (D_800B5334 holds its address) it picks a reaction from the flag byte f0C and returns 1,
@@ -1017,7 +1017,7 @@ void Stg_award_a_burst_spawn(StgRec *obj) {
             fx->f02 = 0x10;
             fx->f04 = 1;
             fx->pos = obj->f38;
-            fx->rot_y = (i & 0xFF) * 0x600;
+            fx->f56 = (i & 0xFF) * 0x600;
             fx->f1C = (s32)((u32)fx->pos.x << 16);
             fx->f20 = (s32)((u32)fx->pos.y << 16);
             fx->f24 = (s32)((u32)fx->pos.z << 16);

@@ -176,13 +176,13 @@ void Stg_defeat_bursts_sink_release(StgRec *actor) {
                 effect->f3 = 0x40;
                 saved_pos = actor->pos;
                 saved_fix = ((StgMove *)actor)->fix;
-                actor->rot_y = (actor->rot_y + D_8011E25C[actor->f0B]) & 0xFFF;
+                actor->f56 = (actor->f56 + D_8011E25C[actor->f0B]) & 0xFFF;
                 actor->pos = *(StgPos *)&actor->f180[actor->f0B];
                 func_8002FEA4((u8 *)actor, 0xB40, 0, 0);
                 effect->f38 = actor->pos;
                 actor->pos = saved_pos;
                 ((StgMove *)actor)->fix = saved_fix;
-                actor->rot_y = (actor->rot_y - D_8011E25C[actor->f0B]) & 0xFFF;
+                actor->f56 = (actor->f56 - D_8011E25C[actor->f0B]) & 0xFFF;
             }
             actor->f0B = actor->f0B + 1;
         }
@@ -207,7 +207,7 @@ void Stg_defeat_bursts_sink_release(StgRec *actor) {
         actor->f20 = (u32)(*(u16 *)&actor->pos.y = actor->pos.y - 0x46) << 16; /* the stored halfword, shifted up: the original shifts the register it stored */
         if (func_8004B414((u8 *)actor) & 0x1000) {
             actor->f00 &= 0xFD;
-            i = Bearing_in_windows_vec((VECTOR *)&player->fix, (s32)player->rot.y, 0x800, (VECTOR *)&((StgMove *)actor)->fix, actor->rot_y, 0x400);
+            i = Bearing_in_windows_vec((VECTOR *)&player->fix, (s32)player->rot.y, 0x800, (VECTOR *)&((StgMove *)actor)->fix, actor->f56, 0x400);
             linked = PS1_P(StgRec, seq->f34);
             if (!(linked->f0E & 1)) { /* linked->f0E is read four times, not cached: a local changes 6 lines, 1208 -> 1196 B */
                 linked->f09 = ((linked->f0E & 0x10) || i != 0) ? 2 : 1;
@@ -469,7 +469,7 @@ void Stg_cue_children_and_wait(StgRec *r) {
             seq->f04 = 0x14;
             /* falls through: state 1 ends by running state 2's code */
         } else {
-            if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)r + 0x1C) /* PS1-layout: the 16-byte view from +0x1C of the record */, r->rot_y, 0x100, (VECTOR *)((u8 *)pl + 0x1C) /* PS1-layout: the same view of the player */, pl->rot.y, 0x800) == 0) {
+            if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)r + 0x1C) /* PS1-layout: the 16-byte view from +0x1C of the record */, r->f56, 0x100, (VECTOR *)((u8 *)pl + 0x1C) /* PS1-layout: the same view of the player */, pl->rot.y, 0x800) == 0) {
                 r->state = 4;
                 r->anim_id = 9;
                 seq->f04 = 0xB;
@@ -533,7 +533,7 @@ count_down:
     case 4:
         seq->f04 = seq->f04 - 1;
         if ((s16)seq->f04 < 0) {
-            if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)r + 0x1C) /* PS1-layout: the 16-byte view from +0x1C of the record */, r->rot_y, 0x80, (VECTOR *)((u8 *)pl + 0x1C) /* PS1-layout: the same view of the player */, pl->rot.y, 0x800) != 0) {
+            if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)r + 0x1C) /* PS1-layout: the 16-byte view from +0x1C of the record */, r->f56, 0x80, (VECTOR *)((u8 *)pl + 0x1C) /* PS1-layout: the same view of the player */, pl->rot.y, 0x800) != 0) {
                 r->f09 = 2;
             } else {
                 r->f09 = 3;
@@ -571,7 +571,7 @@ void Stg_cue_children_then_midpoint(StgRec *r) {
             seq->f04 = 0x14;
             /* falls through: state 1 ends by running state 2's code */
         } else {
-            if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)r + 0x1C) /* PS1-layout: the 16-byte view from +0x1C of the record */, r->rot_y, 0x100, (VECTOR *)((u8 *)pl + 0x1C) /* PS1-layout: the same view of the player */, pl->rot.y, 0x800) == 0) {
+            if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)r + 0x1C) /* PS1-layout: the 16-byte view from +0x1C of the record */, r->f56, 0x100, (VECTOR *)((u8 *)pl + 0x1C) /* PS1-layout: the same view of the player */, pl->rot.y, 0x800) == 0) {
                 r->state = 4;
                 r->anim_id = 9;
                 seq->f04 = 0xB;
@@ -701,7 +701,7 @@ void Stg_wait_player_in_entry_box(StgRec *r) {
             r->anim_id = 2;
             sub->f04 = 0x20;
             sub->flags &= 0xFFFB;
-            r->rot_y = 0;
+            r->f56 = 0;
             sub->f3E = 3;
             sub->f40 = PS1_A(r1) - 0x70 /* PS1-layout: the table D_8011E1C8, 0x70 bytes before the rectangle */;
             return;
@@ -717,7 +717,7 @@ void Stg_wait_player_in_entry_box(StgRec *r) {
             r->f24 = (u32)(u16)r->pos.z << 0x10;
             sub->f04 = 0x20;
             sub->flags &= 0xFFFB;
-            r->rot_y = 0x800;
+            r->f56 = 0x800;
             sub->f3E = 1;
             sub->f40 = PS1_A(r2) - 0x4C /* PS1-layout: the table D_8011E1F8, 0x4C bytes before the rectangle */;
         }
@@ -1331,7 +1331,7 @@ void Stg_enemy_shot_init(StgRec *r) {
         r->f50 = 0;
         r->rot_x = 0;
         r->rot_z = 0;
-        r->rot_y = r->f64;
+        r->f56 = r->f64;
         break;
     case 2:
         r->f08 = 3;
@@ -1347,7 +1347,7 @@ void Stg_enemy_shot_init(StgRec *r) {
         r->rot_x = 0;
         r->rot_z = 0;
         r->vel_x = (s32)((u32)(u8)r->f0C << 24) >> 20;
-        r->rot_y = r->f64;
+        r->f56 = r->f64;
         break;
     }
     if (Contact_probe_actor((u8 *)r) != 0) {
@@ -1548,7 +1548,7 @@ void Stg_child_actor_init(StgRec *r) {
     if (!(r->f0E & 1)) {
         r->f00 |= 2;
     }
-    STG_SET_HALF_PAIR(r->rot_x, r->rot_y, 0, 0);
+    STG_SET_HALF_PAIR(r->rot_x, r->f56, 0, 0);
     STG_SET_HALF_PAIR(r->rot_z, r->f5A, 0, 0);
     STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);
     STG_SET_BYTE_QUAD(r->f70, r->f71, r->f72, r->f73, 0, 0, 0, 0);
@@ -1726,7 +1726,7 @@ void Stg_jump_toward_player_step(StgRec *rec) {
         } else {
             func_8002FEA4((u8 *)pl, 0, 0, -0x800);
         }
-        rec->rot_y = Bearing_between_svec((SVECTOR *)mypos, plpos);
+        rec->f56 = Bearing_between_svec((SVECTOR *)mypos, plpos);
         rec->vel_x = (pl->pos.x - rec->pos.x) / 32;
         rec->vel_z = (pl->pos.z - rec->pos.z) / 32;
         pl->pos = D_8011E9A0;
@@ -1782,7 +1782,7 @@ void Stg_child_rise_and_detach(StgRec *r) {
         r->state = 1;
         r->vel_z = 0;
         r->rot_x = 0;
-        r->rot_y = PS1_P(StgRec, r->fF0)->rot_y;
+        r->f56 = PS1_P(StgRec, r->fF0)->f56;
         r->rot_z = 0xC00;
         tail->f04 = 0x20;
         tail->f08 = 0;

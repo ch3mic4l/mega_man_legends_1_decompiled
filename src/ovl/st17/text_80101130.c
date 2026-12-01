@@ -256,7 +256,7 @@ void St17_step_flyby_back_with_level_rotation(StgRec *actor) {
         actor->pos.x = 0;
         actor->pos.z = -0x4B0;
         actor->rot_x = 0;
-        actor->rot_y = 0;
+        actor->f56 = 0;
         actor->rot_z = 0;
         actor->state++;
     }

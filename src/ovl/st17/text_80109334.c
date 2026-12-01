@@ -727,7 +727,7 @@ void St17_init_group_orbit_actor(StgRec *obj) {
     ((StgScale *)((u8 *)obj + STG_OFF(StgRec, scale_xy)))->z = 0x200;
     ((StgScale *)((u8 *)obj + STG_OFF(StgRec, scale_xy)))->colour = 0x4210;
     obj->rot_x = 0;
-    obj->rot_y = 0x400;
+    obj->f56 = 0x400;
     obj->rot_z = 0;
     obj->vel_z = 0;
     obj->vel_y = 0;
@@ -750,7 +750,7 @@ void St17_init_group_orbit_actor(StgRec *obj) {
     obj->fB0 = h;
     obj->f6E = h;
     c->pos2 = c->pos;
-    c->f00 = (u16)obj->rot_y + 0x400;
+    c->f00 = (u16)obj->f56 + 0x400;
     obj->pos.x = c->pos.x;
     obj->pos.z = (u16)c->pos.z - 0xE00;
     obj->pos.y = (u16)c->pos.y - 0x800;
@@ -865,9 +865,9 @@ void St17_step_actor_orbit_with_effects(StgRec *actor) {
      */
     u16 heading;
 
-    heading = (actor->rot_y - 0xC) & 0xFFF;
+    heading = (actor->f56 - 0xC) & 0xFFF;
     orbit_angle = (heading - 0x400) & 0xFFF;
-    actor->rot_y = heading;
+    actor->f56 = heading;
     cursor->f00 = orbit_angle;
     actor->pos.x = ((u32) (rsin((s32) orbit_angle) * 7) >> 3);
     actor->pos.y = cursor->pos.y - 0x800;
@@ -974,7 +974,7 @@ void St17_step_orbit_approach_and_set_center(StgRec *actor) {
     if (cursor->f02 == 0) {
         actor->anim_id = 1;
         cursor->pos = actor->pos;
-        cursor->f22 = (actor->rot_y - 0x400) & 0xFFF;
+        cursor->f22 = (actor->f56 - 0x400) & 0xFFF;
         fixed_pos.x = (u32)(s32)cursor->pos.x << 0x10;
         fixed_pos.y = (u32)(s32)cursor->pos.y << 0x10;
         fixed_pos.z = (u32)(s32)cursor->pos.z << 0x10;
@@ -1024,7 +1024,7 @@ void St17_step_orbit_to_sound_cue(StgRec *obj) {
     c->f22 = (c->f22 - 0x20) & 0xFFF;
     ((StgMove *)obj)->pos = record;
     ((StgMove *)obj)->fix = fixed_pos;
-    obj->rot_y = (obj->rot_y - 0x20) & 0xFFF;
+    obj->f56 = (obj->f56 - 0x20) & 0xFFF;
     c->f02 = c->f02 - 1;
 }
 
@@ -1041,7 +1041,7 @@ void St17_step_orbit_spread_and_set_center(StgRec *actor) {
     if (cursor->f02 == 0) {
         actor->anim_id = 1;
         cursor->pos.point = actor->pos;
-        cursor->f22 = (actor->rot_y - 0x400) & 0xFFF;
+        cursor->f22 = (actor->f56 - 0x400) & 0xFFF;
         fixed_pos[0] = (u32)(s32)cursor->pos.point.x << 0x10;
         fixed_pos[1] = (u32)(s32)cursor->pos.point.y << 0x10;
         fixed_pos[2] = (u32)(s32)cursor->pos.point.z << 0x10;
@@ -1089,7 +1089,7 @@ void St17_step_orbit_to_exit_pause(StgRec *actor) {
     cursor->f22 = (cursor->f22 - 0x20) & 0xFFF;
     ((StgMove *)actor)->pos = position;
     ((StgMove *)actor)->fix = fixed_pos;
-    actor->rot_y = (actor->rot_y - 0x20) & 0xFFF;
+    actor->f56 = (actor->f56 - 0x20) & 0xFFF;
     cursor->f02 = cursor->f02 - 1;
 }
 
@@ -1139,7 +1139,7 @@ void St17_step_orbit_turn_countdown(StgRec *actor) {
     }
     func_8002FEA4((u8 *)actor, actor->vel_x, actor->vel_y, actor->vel_z);
     if (((St17CursorRec *)actor)->cursor.f02 >= 3) {
-        actor->rot_y = (actor->rot_y - 0x20) & 0xFFF;
+        actor->f56 = (actor->f56 - 0x20) & 0xFFF;
     }
     ((St17CursorRec *)actor)->cursor.f02--;
 }
@@ -1214,7 +1214,7 @@ void St17_step_orbit_return_move_countdown(StgRec *actor) {
 
 /* Turn the actor and restore its saved start pose when fA7 signals a cue. */
 void St17_step_orbit_turn_to_pose_restore(StgRec *actor) {
-    actor->rot_y = (actor->rot_y - 0x20) & 0xFFF;
+    actor->f56 = (actor->f56 - 0x20) & 0xFFF;
     if (actor->fA7 != 0) {
         St17_restore_orbit_start_pose(actor);
     }
@@ -1263,7 +1263,7 @@ void St17_restore_orbit_start_pose(StgRec *actor) {
     actor->f09 = 0;
     actor->state = 0;
     /* the heading copy is written before the fixed-point positions: placed after them, its load is scheduled later and 4 lines differ */
-    actor->rot_y = cursor->home_heading;
+    actor->f56 = cursor->home_heading;
     actor->f1C = (u32)(s32)actor->pos.x << 0x10;
     actor->f20 = (u32)(s32)actor->pos.y << 0x10;
     actor->f24 = (u32)(s32)actor->pos.z << 0x10;
@@ -1279,7 +1279,7 @@ void St17_begin_orbit_approach(StgRec *actor) {
     actor->vel_z = 0;
     actor->f09 = 1;
     actor->state = 0;
-    cursor->home_heading = actor->rot_y;
+    cursor->home_heading = actor->f56;
 }
 
 /* Sets the return pose on the opposite side of the orbit, selects animation 5
@@ -1291,7 +1291,7 @@ void St17_begin_orbit_opposite_path(StgRec *actor) {
      */
     s16 heading;
 
-    heading = (actor->rot_y + 0x800) & 0xFFF;
+    heading = (actor->f56 + 0x800) & 0xFFF;
     orbit_angle = (heading - 0x400) & 0xFFF;
     cursor->home_heading = heading;
     cursor->angle = orbit_angle;
@@ -1444,9 +1444,9 @@ void St17_spawn_kind_01_spread_record(StgRec *actor, s32 slot, s32 spread) {
 
     /* the call is written in each arm: a shared angle local compiles to a shorter sequence */
     if (slot == 0) {
-        Offset_rotate_y(offset.values, (actor->rot_y - D_8011BD64[spread]) & 0xFFF, 0x400, 0, 0);
+        Offset_rotate_y(offset.values, (actor->f56 - D_8011BD64[spread]) & 0xFFF, 0x400, 0, 0);
     } else {
-        Offset_rotate_y(offset.values, (actor->rot_y + D_8011BD64[spread]) & 0xFFF, 0x400, 0, 0);
+        Offset_rotate_y(offset.values, (actor->f56 + D_8011BD64[spread]) & 0xFFF, 0x400, 0, 0);
     }
     func_80030150(offset.values, velocity.values);
     spawned = (StgRec *)func_80031518();
@@ -1461,7 +1461,7 @@ void St17_spawn_kind_01_spread_record(StgRec *actor, s32 slot, s32 spread) {
         spawned->f1C = (u32)(s32)spawned->pos.x << 0x10;
         spawned->f20 = (u32)(s32)spawned->pos.y << 0x10;
         spawned->f24 = (u32)(s32)spawned->pos.z << 0x10;
-        Position_add_rotated_offset(((StgMotionArr *)spawned)->pos.values, ((StgMotionArr *)spawned)->fix.values, actor->rot_y, D_8011BD6C[slot * 2], 0, D_8011BD6E[slot * 2]);
+        Position_add_rotated_offset(((StgMotionArr *)spawned)->pos.values, ((StgMotionArr *)spawned)->fix.values, actor->f56, D_8011BD6C[slot * 2], 0, D_8011BD6E[slot * 2]);
         spawned->vel_x = (u32)(s32)velocity.point.x << 8;
         spawned->vel_y = 0x3000;
         spawned->vel_z = (u32)(s32)velocity.point.z << 8;
@@ -1505,7 +1505,7 @@ void St17_spawn_at_actor_point_5(StgRec *actor, s32 placement) {
     StgPosArr velocity;
     StgRec *spawned;
 
-    Offset_rotate_y(offset.values, (actor->rot_y + D_8011BD9C[rand() & 7]) & 0xFFF, 0x400, 0, 0);
+    Offset_rotate_y(offset.values, (actor->f56 + D_8011BD9C[rand() & 7]) & 0xFFF, 0x400, 0, 0);
     func_80030150(offset.values, velocity.values);
     spawned = (StgRec *)func_80031518();
     if (spawned != NULL) {
@@ -1519,7 +1519,7 @@ void St17_spawn_at_actor_point_5(StgRec *actor, s32 placement) {
         spawned->f1C = (u32)(s32)spawned->pos.x << 0x10;
         spawned->f20 = (u32)(s32)spawned->pos.y << 0x10;
         spawned->f24 = (u32)(s32)spawned->pos.z << 0x10;
-        Position_add_rotated_offset(((StgMotionArr *)spawned)->pos.values, ((StgMotionArr *)spawned)->fix.values, actor->rot_y, D_8011BD74[placement * 2], 0, D_8011BD76[placement * 2]);
+        Position_add_rotated_offset(((StgMotionArr *)spawned)->pos.values, ((StgMotionArr *)spawned)->fix.values, actor->f56, D_8011BD74[placement * 2], 0, D_8011BD76[placement * 2]);
         spawned->vel_x = (u32)(u16)velocity.point.x << 8;
         spawned->vel_y = D_8011BDAC[rand() & 7];
         spawned->vel_z = (u32)(u16)velocity.point.z << 8;

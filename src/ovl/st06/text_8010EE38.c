@@ -35,8 +35,8 @@ void St06_step_talk_npc_message_14(StgRec *actor) {
         }
         break;
     case 2:
-        turn = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&pl->pos, actor->rot_y, actor->f64);
-        actor->rot_y = (actor->rot_y + turn) & 0xFFF;
+        turn = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&pl->pos, actor->f56, actor->f64);
+        actor->f56 = (actor->f56 + turn) & 0xFFF;
         if (((u32)turn << 0x10) == 0) {
             if (func_8003A13C() == 0) {
                 func_80053A08(0, 0x14);
@@ -101,10 +101,10 @@ s32 St06_talk_npc_14_wait_select(StgRec *r) {
         SVECTOR *plpos = (SVECTOR *)&pl->pos;
 
         /* Matching form: the bearing call is repeated in each arm, as in the original; the sign test is not cached. */
-        if ((s16)func_80031BEC(pos, plpos, r->rot_y, 0x800) < 0) {
-            turn = (u32)-(s16)func_80031BEC(pos, plpos, r->rot_y, 0x800) >> 3;
+        if ((s16)func_80031BEC(pos, plpos, r->f56, 0x800) < 0) {
+            turn = (u32)-(s16)func_80031BEC(pos, plpos, r->f56, 0x800) >> 3;
         } else {
-            turn = (s16)func_80031BEC(pos, plpos, r->rot_y, 0x800) >> 3; /* matching: the (s16) casts of the turn (without them 6 differing lines, 304 -> 300 B) */
+            turn = (s16)func_80031BEC(pos, plpos, r->f56, 0x800) >> 3; /* matching: the (s16) casts of the turn (without them 6 differing lines, 304 -> 300 B) */
         }
         r->f64 = turn;
         pl->f184 = 0;
@@ -302,7 +302,7 @@ void St06_step_timed_actor_motion(StgRec *actor) {
             }
             break;
         case 1:
-            actor->rot_y = (actor->rot_y + 0x10) & 0xFFF;
+            actor->f56 = (actor->f56 + 0x10) & 0xFFF;
             *(u8 *)((u8 *)actor + 0x365) = 1; /* PS1-layout */
             /* matching: f330 is reread for the shift test (sll); caching it in a local changes 13 lines and shrinks the function from 464 to 460 bytes */
             actor->f330 = actor->f330 - 1;
@@ -388,7 +388,7 @@ void Stg_step_bounded_turning_move(StgRec *actor) {
     }
     if (move_state->f08 != 0) {
         move_state->f08 = move_state->f08 - 1;
-        actor->rot_y = (actor->rot_y + move_state->f3D * 4) & 0xFFF;
+        actor->f56 = (actor->f56 + move_state->f3D * 4) & 0xFFF;
         if (actor->f03 == 0) {
             actor->vel_x = 0x100;
         } else {
@@ -413,7 +413,7 @@ void Stg_step_bounded_turning_move(StgRec *actor) {
             move_state->f04 |= 0x1000;
         } else if (move_state->f04 & 0x80) {
             probe = actor->pos;
-            if ((u16)(actor->rot_y - 0x400) >= 0x800) {
+            if ((u16)(actor->f56 - 0x400) >= 0x800) {
                 probe.z = probe.z - 0x6C;
             } else {
                 probe.z = probe.z + 0x6C;
@@ -425,7 +425,7 @@ void Stg_step_bounded_turning_move(StgRec *actor) {
                 move_state->f04 |= 0x1000;
             } else {
                 probe = actor->pos;
-                if ((u16)actor->rot_y < 0x800) {
+                if ((u16)actor->f56 < 0x800) {
                     probe.x = probe.x - 0x6C;
                 } else {
                     probe.x = probe.x + 0x6C;
@@ -467,7 +467,7 @@ void St06_step_timed_turn(StgRec *r) {
     if (r->f330 != 0) {
         r->f330 = r->f330 - 1;
         r->vel_x = 0;
-        r->rot_y = (r->rot_y + (*(s8 *)((u8 *)r + 0x365) /* PS1-layout */ * 0x10)) & 0xFFF;
+        r->f56 = (r->f56 + (*(s8 *)((u8 *)r + 0x365) /* PS1-layout */ * 0x10)) & 0xFFF;
         return;
     }
     r->f32C |= 0x41;

@@ -973,11 +973,11 @@ void Stg_step_forest_arrival_scene(StgRec *record) {
         actor = PS1_P(StgRec, D_8011CB30[0]);
         actor->f04 = 2;
         actor->f08 = 0;
-        actor->rot_y = 0xE77;
+        actor->f56 = 0xE77;
         actor = PS1_P(StgRec, D_8011CB30[1]);
         actor->f04 = 1;
         actor->f08 = 0;
-        actor->rot_y = 0xECE;
+        actor->f56 = 0xECE;
         controller->f06++;
         break;
     }
@@ -1822,15 +1822,15 @@ void Stg_step_officer_scene(StgRec *record) {
             Stg_spawn_list_by_index(0xC);
             actor = PS1_P(StgRec, D_8011CB30[0]);
             if (Sce_flag_test(0x16) != 0) {
-                actor->rot_y = 0xBB8;
+                actor->f56 = 0xBB8;
             } else {
-                actor->rot_y = 0x767;
+                actor->f56 = 0x767;
             }
             actor = PS1_P(StgRec, D_8011CB30[1]);
             if (Sce_flag_test(0x16) != 0) {
-                actor->rot_y = 0x800;
+                actor->f56 = 0x800;
             } else {
-                actor->rot_y = 0x727;
+                actor->f56 = 0x727;
             }
             D_800A395C = 1;
             controller->f0C = 0x1E;
@@ -1898,15 +1898,15 @@ void Stg_step_officer_scene(StgRec *record) {
             Stg_spawn_list_by_index(0xC);
             actor = PS1_P(StgRec, D_8011CB30[0]);
             if (Sce_flag_test(0x16) != 0) {
-                actor->rot_y = 0xBB8;
+                actor->f56 = 0xBB8;
             } else {
-                actor->rot_y = 0x767;
+                actor->f56 = 0x767;
             }
             actor = PS1_P(StgRec, D_8011CB30[1]);
             if (Sce_flag_test(0x16) != 0) {
-                actor->rot_y = 0x800;
+                actor->f56 = 0x800;
             } else {
-                actor->rot_y = 0x727;
+                actor->f56 = 0x727;
             }
         }
     }
@@ -2016,7 +2016,7 @@ void Stg_setup_forest_turn_scene(StgRec *rec) {
             actor->pos.y = -1;
             actor->pos.z = 0x5CDF;
             actor->f03 = 0;
-            actor->rot_y = 0;
+            actor->f56 = 0;
             actor->f0E = 0;
             actor->f1C = (s32)((u32)actor->pos.x << 16);
             actor->f20 = (s32)((u32)actor->pos.y << 16);
@@ -2282,12 +2282,12 @@ void Stg_step_forest_north_scene(StgRec *rec) {
         break;
     case 2:
         actor = PS1_P(StgRec, ctl->obj);
-        if (actor->rot_y == 0x800) {
+        if (actor->f56 == 0x800) {
             player->fBD |= 0x10;
             player->savedRot.y = Bearing_between_svec((SVECTOR *)&player->pos, (SVECTOR *)&PS1_P(StgRec, ctl->obj)->pos);
             reloaded_actor = PS1_P(StgRec, ctl->obj); /* Reload to v1, as the original does. Reusing actor would keep it in a0. */
             if (reloaded_actor->pos.z >= -0x3B23) {
-                reloaded_actor->rot_y = 0xC00;
+                reloaded_actor->f56 = 0xC00;
             }
         } else if (actor->pos.x >= 0x12D) {
             func_80031824((u8 *)actor);
