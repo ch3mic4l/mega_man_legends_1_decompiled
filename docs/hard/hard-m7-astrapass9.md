@@ -1,0 +1,16 @@
+# Astra batch 9 FUNCTIONAL retries
+
+Base `34bd45513f`. Before is the current `tools/diff.py FUNCTION --unit UNIT --nonmatching` count. Best is the lowest lines off for a form preserving access width, including a normal single-function link when it scored better. The byte counts give candidate/target. Minutes approximate active work per row across interleaved rounds, including inspection and compilation. A dash indicates no measurement.
+
+| ID | Function and unit | Before → best | Minutes | Attempt and stopping evidence |
+| --- | --- | --- | ---: | --- |
+| F070 | Map_probe_ceiling, main/game_800485E4 | — | 0 | skipped: claim mml-m7-astrapass10-r1 (lane7), same file. |
+| F147 | Stg_route_choose_move_state, st05/text_8011A194 | 73 → 58 | 3 | Putting case 5 before case 3 gave 920/928 B. Sharing the wait-30 tail produced the same count. Splitting the angle test, varying the signed heading, retaining a destination pointer, and sharing the bearing tail all scored worse. Normal link still differs in dispatch and angle branches. |
+| F006 | Screen_curtain_draw, main/game_800155A4 | 74 → 65 | 3 | Explicit halfword samples, a next-packet address and the late top-right store gave 316/324 B in the normal link. Packet macros and corner order altered scheduling. Reading the low half of the containing word gave 47 lines in a diagnostic, but changed two loads to word width. The halfword form still differs in saved registers and packet stores. |
+| F152 | Stg_hit_spin_step, st05/text_8011A194 | 75 → 53 | 2 | Signed byte phase, paired hit-word access and independent scale assignments gave 57 lines with NON_MATCHING and 53 in the normal unit (956/980 B). Tested dispatch order, grouped live locals and a matrix pointer. The frame is 8 B smaller and the original stores effect x and z back around the trig calls. M32 gives no basis to add those self-stores here. |
+| F191 | Stg_watch_update, st0e/text_80109094 | — | 0 | skipped: claim mml-m7-astrapass10-r1 (lane7), same file. |
+| F206 | Stg_watch_update, st14/text_801011D4 | — | 0 | skipped: claim mml-m7-astrapass10-r1 (lane7), same file. |
+| F048 | Model_draw_jointed_pools, main/game_800203A8 | 79 → 4 | 3 | Separate descending byte offsets for the two pools, decrementing the count before the stage split, recovered both loops. The first flag byte is signed in both stage arms. NON_MATCHING gave 26 lines. In a normal main link 104 of 108 words match, including both loops (432/432 B). Only offsets +0xBC through +0xC8 differ, where the original materializes the timer address and sets up the next call. Unsigned elapsed subtraction, low-half conversion, a named sample and a scoped timer pointer all reproduced those same four differences. M27 requires the game timer extern. |
+| F078 | Map_clip_diamond, main/game_800485E4 | — | 0 | skipped: claim mml-m7-astrapass10-r1 (lane7), same file. |
+
+Lane7's LIVE row at `6f2236b0f6` covers the three excluded files. Both sweep ledgers were checked before trials: permsweep-1130 had 11 hits and permsweep-near1 had zero, with no hit for this batch. All four tried rows remain FUNCTIONAL. The scratch normal links enabled just the selected function and compared its ELF bytes against the byte-checked build.
