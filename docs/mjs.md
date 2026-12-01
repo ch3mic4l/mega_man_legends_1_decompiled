@@ -38,8 +38,9 @@ the same source tree used to build the image.
 ## Inputs and mirrors
 
 Run `tools/mjs/sync_data.sh` once, then `tools/mjs/sync_data.sh --check`.
-It checksum-verifies the CHD and its derived BIN/CUE, all four PS1 compiler directories, the two disc
-tools, SDL3 source, extract and expected. Existing differing data fails closed;
+It checksum-verifies the CHD and its derived BIN/CUE, all four PS1 compiler
+directories, the two disc tools, SDL3 source and its checksum marker, extract
+and expected. Existing differing data fails closed;
 refreshing a dataset needs a separate deliberate operation while jobs are idle.
 The source disc is only read. The copies lose all write bits. Jobs must never
 write under `/mjs/data`; Unix permissions enforce this for their uid.
@@ -51,7 +52,8 @@ The helper pushes only a fresh `refs/mjs/<uuid>` into `/mjs/repos/mml.git` and
 matching pinned recursive submodule mirrors under `/mjs/repos/mml-submodules/`.
 No developer branches are pushed, and no remote internet access is needed by
 jobs. Mirrors accept explicit shallow boundaries for pinned nested submodules;
-the submitter does not need to unshallow them from the internet. Initialize the submitter's submodules before publishing. Private refs are
+the submitter does not need to unshallow them from the internet. Initialize the
+submitter's submodules before publishing. Private refs are
 retained so queued jobs can still clone; pruning these refs is future work.
 
 ## Submit
@@ -63,26 +65,38 @@ retained so queued jobs can still clone; pruning these refs is future work.
 
 For host proofs add `--host HOST`; for asynchronous use add `-d`, retain the
 printed id and use `mjs wait ID --timeout 3600` once. Logs and exit files live
-under `/mjs/jobs/ID/`; `mjs ls -a --json` supplies host and elapsed timestamps.
-Each job clones into `/var/tmp` inside its container, checks out pinned
+under `/mjs/jobs/ID/`; `mjs ls --last 5 --json` supplies host and elapsed timestamps; use
+`--since DUR` to bound a longer history.
+MJS T5 (3e4a9d1 or later) is required. Each job clones into scheduler-provided
+container-local `$TMPDIR`, checks out pinned
 submodules from the share, applies tracked maspsx patches and links read-only
 disc/tools plus `/opt/venv` as `.venv`. It runs `make extract` into local
 scratch: configure can refresh extracted overlay/archive caches based on
 checkout timestamps, so those caches cannot be linked to immutable share data.
-The optional expected output is generated locally only when requested. It exports `MAKEFLAGS` with `JOBS` and
+The optional expected output is generated locally only when requested. It
+exports `MAKEFLAGS` with `JOBS` and
 `PC_JOBS` clamped to 1..16 from `MJS_CPUS`, covering the Makefile's explicit
 Ninja limits. Commands that directly invoke Ninja must pass `-j$MJS_CPUS`
-(with the project's 16-job ceiling). Scratch is removed on normal exit;
-MJS removes the container after timeout/cancellation. All generated outputs stay local; share extract/expected snapshots are
+(with the project's 16-job ceiling). Splat and archive unpack workers also
+follow the CPU limit. MJS removes scratch with the container on completion or
+timeout/cancellation; `--keep` retains it for debugging. All generated outputs
+stay local; share extract/expected snapshots are
 available for cache measurements, never writable job outputs.
 
 ## Phase 4 needs
 
 MJS now supplies `-e NAME=VALUE`, `-n LABEL`, map groups, `cancel --wait`,
 `--post` and `ls --active` (orchestrator update, mjs-core 6390b68). Pass these
-through the helper as ordinary run options. The entry sets its own TMPDIR, MML_TMPDIR and
-MAKEFLAGS; scheduler cwd inheritance is immaterial because it changes into
+through the helper as ordinary run options. The entry sets MML_TMPDIR, worker limits and MAKEFLAGS; scheduler cwd inheritance is immaterial because it changes into
 the fresh checkout. Phase 4 needs MML adapters for terminal states, suite group
 aggregation and retained logs. A durable completion notification to Servbot
-remains useful; `--post` runs in the container and is not an external notifier. No farm tools or MJS
-source are changed in phase 2.
+remains useful; `--post` runs in the container and is not an external notifier.
+T5 (mjs-core 3e4a9d1, under review at task completion) supplies a four-hour
+default limit, container-local writable TMPDIR/HOME, PYTHONUNBUFFERED=1,
+`prune --older-than DUR`, and bounded `ls --since DUR` / `--last N` history.
+These close the scratch, unbuffered output, default timeout and retention CLI
+gaps. The entry uses scheduler TMPDIR and leaves HOME unchanged, removing its own
+cleanup trap so read-only files made by CMD cannot mask CMD's exit status. The
+examples set an explicit timeout. Phase 4 still needs policy for pruning private refs and job results,
+and MML/Servbot terminal-state adapters. No farm tools or MJS source are changed
+in phase 2.

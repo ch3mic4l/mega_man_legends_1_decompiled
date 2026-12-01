@@ -6,13 +6,11 @@ rev=$1; shift
 case "${MJS_CPUS:-}" in ''|*[!0-9]*) echo 'entry: invalid MJS_CPUS' >&2; exit 2;; esac
 cpus=$((10#$MJS_CPUS)); ((cpus >= 1)) || exit 2
 ((cpus <= 16)) || cpus=16
-# Container-local scratch, never the NFS share. No host TMPDIR is inherited.
-export TMPDIR=/var/tmp
-scratch=$(mktemp -d /var/tmp/mml-job.XXXXXX)
-trap 'rm -rf "$scratch"' EXIT
-mkdir -p "$scratch/tmp"
-export XDG_CACHE_HOME="$scratch/cache"
-export TMPDIR="$scratch/tmp" MML_TMPDIR="$scratch/tmp"
+# MJS T5 owns this container-local scratch and removes it with the container.
+# --keep deliberately retains it for debugging; do not chmod read-only inputs.
+scratch=${TMPDIR:?entry requires MJS T5 container-local TMPDIR}
+case "$scratch" in /mjs|/mjs/*) echo 'entry: TMPDIR must be container-local' >&2; exit 2;; esac
+export XDG_CACHE_HOME="$scratch/cache" MML_TMPDIR="$scratch"
 git clone --no-hardlinks --no-checkout /mjs/repos/mml.git "$scratch/repo"
 cd "$scratch/repo"
 git checkout --detach "$rev"
@@ -33,9 +31,10 @@ for item in bin disks; do ln -s "/mjs/data/mml/$item" "$item"; done
 bash tools/maspsx-patch.sh apply
 export MAKEFLAGS="JOBS=$cpus PC_JOBS=$cpus"
 export OMP_NUM_THREADS="$cpus" PYTHON_CPU_COUNT="$cpus"
+export MML_SPLAT_JOBS="$cpus" MML_ARC_JOBS="$cpus"
 # configure refreshes extract caches against checkout mtimes; keep them local.
 # expected is also a generated output, populated locally only if CMD needs it.
-make extract
+nice -n 19 make extract
 echo "mjs-entry: rev=$rev cpus=$cpus scratch=$scratch"
 start=$SECONDS
 rc=0
