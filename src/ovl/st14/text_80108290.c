@@ -891,9 +891,9 @@ void Stg_actor_variant_wait_player_near(u8 *record_bytes) {
     }
 }
 
-extern u32 St14_patrol_states[];
+extern u32 St14_actor_patrol_handlers[];
 
-/* Colour-fade step of a stage object: runs the state handler St14_patrol_states[state]; while f03 is 2 it packs the three 5-bit colour
+/* Colour-fade step of a stage object: runs the state handler St14_actor_patrol_handlers[state]; while f03 is 2 it packs the three 5-bit colour
  * channels kept in the bytes at +0x64..+0x66 into the colour halfword f15E (red | green << 5 | blue << 10), lowers the first
  * two channels by 4 each frame and, once the first drops below zero, zeroes both and sets bit 0x8000 of f15E; with that bit
  * set the third channel counts down by one to zero. The object's kind is not shown by the code. */
@@ -901,7 +901,7 @@ void Stg_actor_patrol_step(StgRec *obj) {
     u8 *chan = (u8 *)obj + 0x64; /* PS1-layout: the three colour bytes at 0x64..0x66 */
     s32 red, green, blue;
 
-    PS1_FN(StgFn, St14_patrol_states[obj->state])(obj);
+    PS1_FN(StgFn, St14_actor_patrol_handlers[obj->state])(obj);
     if (obj->f03 == 2) {
         red = chan[0] & 0x1F; /* PS1-layout */
         green = chan[1] & 0x1F; /* PS1-layout */
@@ -1028,7 +1028,7 @@ void Stg_actor_patrol_resume_walk(StgRec *rec) {
 
 /* state = 1, f385 = 0xA. When mask 0x01 of the halfword f1DA is set: f0E = 0 and fAC = 0xD;
  * otherwise f0E = 1 and fAC = 0xE. Then func_800322A8(rec, fAC, 0). */
-/* State 3 of the foe's patrol table (slot 3 of St14_patrol_states). */
+/* State 3 of the foe's patrol table (slot 3 of St14_actor_patrol_handlers). */
 void Stg_actor_patrol_look_start(StgRec *rec) {
     rec->state = 1;
     rec->f385 = 0xA;
@@ -1042,7 +1042,7 @@ void Stg_actor_patrol_look_start(StgRec *rec) {
     func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
 }
 
-/* Slot 4 of the patrol actor's state table St14_patrol_states (after Stg_actor_patrol_look_start, which sets f385 = 0xA):
+/* Slot 4 of the patrol actor's state table St14_actor_patrol_handlers (after Stg_actor_patrol_look_start, which sets f385 = 0xA):
  * When f385 == 0: state = 1; otherwise f385 is decremented. */
 void Stg_actor_patrol_wait_timer(StgRec *rec) {
     if (rec->f385 == 0) {

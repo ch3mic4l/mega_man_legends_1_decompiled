@@ -101,7 +101,7 @@ extern u8 D_801102C8[];
 extern u8 D_801102D4[];
 extern u32 D_801102E0[];
 extern u32 St0e_variant_actor_states[];
-extern u32 D_8011032C[];
+extern u32 St0e_actor_patrol_handlers[];
 extern u32 D_8011035C[];
 extern u32 D_80110378[];
 extern u32 D_80110384[];

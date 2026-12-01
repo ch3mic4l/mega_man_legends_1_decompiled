@@ -972,13 +972,13 @@ void Stg_actor_variant_wait_player_near(StgRec *rec) {
     }
 }
 
-/* Calls D_8011032C[state](rec). When f03 is 2: f15E is built from the three bytes at 0x64..0x66 (each masked with 0x1F; the first shifted left by 0, the second by 5, the third by 10);
+/* Calls St0e_actor_patrol_handlers[state](rec). When f03 is 2: f15E is built from the three bytes at 0x64..0x66 (each masked with 0x1F; the first shifted left by 0, the second by 5, the third by 10);
  * the first two bytes then drop by 4 each, and when the first goes negative both are set to 0 and f15E gets mask 0x8000. When f15E has mask 0x8000 the third byte decrements, stopping at 0. */
 void Stg_actor_patrol_step(StgRec *rec) {
     u8 *c = (u8 *)rec + 0x64; /* PS1-layout: the three colour bytes at 0x64..0x66 */
     s32 r, g, b;
 
-    PS1_FN(StgFn, D_8011032C[rec->state])(rec);
+    PS1_FN(StgFn, St0e_actor_patrol_handlers[rec->state])(rec);
     if (rec->f03 == 2) {
         r = c[0] & 0x1F; /* PS1-layout */
         g = c[1] & 0x1F; /* PS1-layout */
@@ -1093,7 +1093,7 @@ void Stg_actor_patrol_resume_walk(StgRec *rec) {
     }
 }
 
-/* State 3 of the foe's patrol table (slot 3 of D_8011032C).
+/* State 3 of the foe's patrol table (slot 3 of St0e_actor_patrol_handlers).
  * state = 1; f385 = 0xA. When f1DA has mask 1: f0E = 0, fAC = 0xD; otherwise f0E = 1, fAC = 0xE. func_800322A8(rec, fAC, 0). */
 void Stg_actor_patrol_look_start(StgRec *rec) {
     rec->state = 1;
@@ -1108,7 +1108,7 @@ void Stg_actor_patrol_look_start(StgRec *rec) {
     func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
 }
 
-/* Slot 4 of the patrol actor's state table D_8011032C (after Stg_actor_patrol_look_start, which sets f385 = 0xA):
+/* Slot 4 of the patrol actor's state table St0e_actor_patrol_handlers (after Stg_actor_patrol_look_start, which sets f385 = 0xA):
  * When f385 is 0: state = 1. Otherwise f385 decrements. */
 void Stg_actor_patrol_wait_timer(StgRec *rec) {
     if (rec->f385 == 0) {

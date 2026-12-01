@@ -518,3 +518,4 @@ One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Ro
 - `Subcity_turn_choice_weights` -> `St1d_turn_choice_weights` (role `turn_choice_weights`; identifier-only).
 - `Subcity_wandering_actor_modes` -> `St1d_actor_mode_handlers` (role `actor_mode_handlers`; identifier-only).
 - `Subcity_variant_actor_states` -> `St1d_variant_actor_states` (role `variant_actor_states`; identifier-only).
+- `Subcity_actor_patrol_handlers` -> `St1d_actor_patrol_handlers` (role `actor_patrol_handlers`; identifier-only).
