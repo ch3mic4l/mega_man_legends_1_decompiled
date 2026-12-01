@@ -507,3 +507,9 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st0e 0x801104F8` | `St0e_tilting_object_mode_handlers` (was `D_801104F8`) | data | `St0e_dispatch_mode_saving_rotation` at `src/ovl/st0e/text_8010148C.c:3688`. The f09 selector dispatches to [0] St0e_wait_player_ahead_and_set_tile, [1] St0e_step_tilt_z_to_C00, [2] St0e_idle_tile_tilt_2. |
 | `st0e 0x80110508` | `St0e_cardon_burst_actor_handlers` (was `D_80110508`) | data | `St0e_dispatch_cardon_burst_actor` at `src/ovl/st0e/text_8010148C.c:3749`. The f08 selector dispatches to [0] St0e_init_cardon_burst_actor, [1] Stg_step_cardon_burst_actor, [2] St0e_defer_record_10C_free_8C94. |
 | `st0e 0x80110538` | `St0e_watch_handlers` (was `D_80110538`) | data | `St0e_dispatch_watch` at `src/ovl/st0e/text_8010148C.c:4036`. The f08 selector dispatches to [0] Stg_watch_init, [1] Stg_watch_update, [2] Stg_watch_spawn_list. Mirrors `Stg_watch_handlers` (family). |
+
+### m7-namepass15 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0e 0x8010FF04` | `St0e_area_handler_rows` (was `D_8010FF04`) | data | Family copy (m7-namepass15 r1): one stem per stage-shared role; kept stem `area_handler_rows` from `St14_area_handler_rows` (docs/naming/st14.md:469); stem choice: one stem; evidence: identical bytes. Old row: none (was an address name). |

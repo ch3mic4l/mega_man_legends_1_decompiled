@@ -351,3 +351,4 @@ St09_vram_strip_scroll_handlers = 0x8011E41C;
 St09_watch_handlers = 0x8011E424;
 St09_ground_offset_actor_handlers = 0x8011DEB0;
 St09_actor_slot_handlers = 0x8011DFBC;
+St09_area_handler_rows = 0x8011DD20;

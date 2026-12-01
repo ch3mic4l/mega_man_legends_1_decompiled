@@ -38,7 +38,7 @@ extern s32 D_800989FC;
 void St09_entry_setup_set_flag_16(void);
 extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
-extern u32 D_8011DD20[];
+extern u32 St09_area_handler_rows[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
 void Stg_area_start_transition_0_on_flag_7B0(StgRec *arg0);

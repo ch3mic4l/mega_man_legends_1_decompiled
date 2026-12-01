@@ -112,17 +112,17 @@ void St0a_setup_area_locks(void) {
 
 extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
-extern u32 D_80114B08[];
+extern u32 St0a_area_handler_rows[];
 extern u8 D_800989F8[];
 /* The Stg_area_row_handler_run family (same asm, tools/families.py --extent; m7-extfam1 r1): also st07, st09, st0b, st0d, st0e, st14, st15, st16, st17, st18, st19, st1c, st1d. */
-/* Calls the function at index D_800C1B61 (a signed byte) of the table whose address is D_80114B08[D_800C1B62[0]], with
+/* Calls the function at index D_800C1B61 (a signed byte) of the table whose address is St0a_area_handler_rows[D_800C1B62[0]], with
  * the record D_800989F8 as its argument.
  * The same function as st0e's Stg_area_row_handler_run (identical asm: tools/families.py). */
 void Stg_area_row_handler_run(void) {
-    PS1_FN(StgFn, PS1_P(u32, D_80114B08[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
+    PS1_FN(StgFn, PS1_P(u32, St0a_area_handler_rows[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
-/* Stg_area_row_handler_run selects row 0 in D_80114B08. Its first entry in D_80114ADC leaves the area record untouched. */
+/* Stg_area_row_handler_run selects row 0 in St0a_area_handler_rows. Its first entry in D_80114ADC leaves the area record untouched. */
 void St0a_idle_area_row_0(StgRec *r) {}
 
 void Scene_spawn_list(void *);
@@ -182,16 +182,16 @@ void St0a_step_woods_entry_flags(StgRec *ctl) {
     }
 }
 
-/* Stg_area_row_handler_run selects row 2 in D_80114B08. Its first entry in D_80114AE4 leaves the area record untouched. */
+/* Stg_area_row_handler_run selects row 2 in St0a_area_handler_rows. Its first entry in D_80114AE4 leaves the area record untouched. */
 void St0a_idle_area_row_2(StgRec *r) {}
 
-/* Stg_area_row_handler_run selects row 3 in D_80114B08. Its first entry in D_80114AE8 leaves the area record untouched. */
+/* Stg_area_row_handler_run selects row 3 in St0a_area_handler_rows. Its first entry in D_80114AE8 leaves the area record untouched. */
 void St0a_idle_area_row_3(StgRec *r) {}
 
-/* Stg_area_row_handler_run selects row 4 in D_80114B08. Its first entry in D_80114AEC leaves the area record untouched. */
+/* Stg_area_row_handler_run selects row 4 in St0a_area_handler_rows. Its first entry in D_80114AEC leaves the area record untouched. */
 void St0a_idle_area_row_4(StgRec *r) {}
 
-/* Stg_area_row_handler_run selects row 5 in D_80114B08. Its first entry in D_80114AF0 leaves the area record untouched. */
+/* Stg_area_row_handler_run selects row 5 in St0a_area_handler_rows. Its first entry in D_80114AF0 leaves the area record untouched. */
 void St0a_idle_area_row_5(StgRec *r) {}
 
 extern u8 D_80114EC8[];

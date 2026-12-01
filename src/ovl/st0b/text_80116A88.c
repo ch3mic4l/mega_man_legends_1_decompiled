@@ -50,7 +50,7 @@ extern s32 D_800989FC;
 void St0b_reset_spawn_tracking_and_entry_word(void);
 extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
-extern u32 D_80119814[];
+extern u32 St0b_area_handler_rows[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
 s32 Sce_flag_test(u32 arg0);

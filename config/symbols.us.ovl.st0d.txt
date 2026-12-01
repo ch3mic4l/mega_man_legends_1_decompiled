@@ -241,3 +241,4 @@ St0d_near_walk_speeds = 0x8010E168;
 St0d_idle_wait_delays = 0x8010E224;
 St0d_near_actor_mode_handlers = 0x8010E1F0;
 St0d_anim_scripts = 0x8010E694;
+St0d_area_handler_rows = 0x8010C3FC;

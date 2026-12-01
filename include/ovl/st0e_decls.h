@@ -88,7 +88,7 @@ extern u8 D_8010F624[];
 extern u8 D_8010F6E4[];
 extern u8 D_8010F748[];
 extern u8 D_8010F7D0[];
-extern u32 D_8010FF04[];
+extern u32 St0e_area_handler_rows[];
 extern u32 D_8010FF44[];
 extern u32 D_80110150[];
 extern s32 D_8011024C[];

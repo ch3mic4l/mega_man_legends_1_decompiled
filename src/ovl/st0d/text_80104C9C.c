@@ -44,7 +44,7 @@ extern u8 D_8010BF30[];
 void Stg_install_kind_handlers(void);
 void Stg_entry_finish_tracking_and_flags(void);
 extern s8 D_800C1B61[];
-extern u32 D_8010C3FC[];
+extern u32 St0d_area_handler_rows[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
 void Sce_flag_clear(u32 arg0);

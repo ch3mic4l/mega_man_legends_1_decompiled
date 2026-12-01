@@ -179,7 +179,7 @@ extern s32 Subcity_pool_60_handlers;
 extern s32 Subcity_stage_effect_kind_handlers;
 extern s32 Subcity_pool_C0_handlers;
 extern s32 D_80114394;
-extern u32 Subcity_area_handler_rows[];
+extern u32 St1d_area_handler_rows[];
 extern u32 St1d_actor_and_child_handlers[];
 extern u32 D_80114A80[];
 extern u32 Subcity_path_motion_handlers[];

@@ -374,3 +374,9 @@ Unit-prefix 13 family data names for the shared PC symbol set. Function names an
 - `0x801105D4`: `St0e_spinning_object_handlers` mirrors `Stg_spinning_object_handlers` (family).
 - `0x80110C58`: `St0e_vram_strip_scroll_handlers` mirrors `Stg_vram_strip_scroll_handlers` (family).
 - `0x80110538`: `St0e_watch_handlers` mirrors `Stg_watch_handlers` (family).
+
+## m7-namepass15 r1
+
+One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Rows: [docs/naming/st0e.md](../naming/st0e.md#m7-namepass15-r1).
+
+- `D_8010FF04` -> `St0e_area_handler_rows` (role `area_handler_rows`; identifier-only).
