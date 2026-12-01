@@ -704,10 +704,10 @@ void Stg_texture_sequence_pair6(StgRec *r) {
 }
 
 extern u8 Ending_texture_pair7_durations[];
-extern u8 Ending_texture_pair7_cells[];
+extern u8 St1e_texture_pair7_cells[];
 /* The Stg_texture_sequence_pair7 family (pair 7, a 12-frame sequence that changes rows 0 and 1; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st02, st17.
  * St1e_texture_handlers slot 4 steps twelve frames
- * from Ending_texture_pair7_cells/1D on a six-column sheet, updating coordinate bytes in rows 0 and 1,
+ * from St1e_texture_pair7_cells/1D on a six-column sheet, updating coordinate bytes in rows 0 and 1,
  * node sublist 0, pair 7, through Stage_node_pair_read/Table_copy_row8/Table_set_row8. */
 void Stg_texture_sequence_pair7(StgRec *r) {
     s32 hdr[4];
@@ -725,8 +725,8 @@ void Stg_texture_sequence_pair7(StgRec *r) {
             r->f0D = 0;
         }
     }
-    cell_u = (Ending_texture_pair7_cells[r->f0D * 2] % 6) * 0x28;
-    cell_v = (Ending_texture_pair7_cells[r->f0D * 2] / 6) * 0x28;
+    cell_u = (St1e_texture_pair7_cells[r->f0D * 2] % 6) * 0x28;
+    cell_v = (St1e_texture_pair7_cells[r->f0D * 2] / 6) * 0x28;
     Stage_node_pair_read(hdr, r->f1C, 0, 7);
     Table_copy_row8(uv, hdr[2], 0);
     uv[0] = cell_u + 0x23;

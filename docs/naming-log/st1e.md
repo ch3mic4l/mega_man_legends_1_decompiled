@@ -29,3 +29,4 @@ One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Ro
 - `Ending_texture_kind_handlers` -> `St1e_texture_handlers` (role `texture_handlers`; identifier-only).
 - `Ending_texture_node_keys` -> `St1e_texture_node_keys` (role `texture_node_keys`; identifier-only).
 - `Ending_texture_frame_cells` -> `St1e_texture_frame_cells` (role `texture_frame_cells`; identifier-only).
+- `Ending_texture_pair7_cells` -> `St1e_texture_pair7_cells` (role `texture_pair7_cells`; identifier-only).

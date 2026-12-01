@@ -4501,7 +4501,7 @@ void Stg_texture_sequence_pair6(StgRec *obj) {
     Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)packet_info[2]), 0, (s32 *)uvs);
 }
 
-extern u8 D_8011C5F4[24];  /* 12 pairs of bytes: a cell number 0..35 and a duration in frames */
+extern u8 St17_texture_pair7_cells[24];  /* 12 pairs of bytes: a cell number 0..35 and a duration in frames */
 extern u8 D_8011C5F5[23];  /* PS1-layout: the same table from its first duration (the symbol the original reads them through); the match needs this separate symbol */
 
 /* The Stg_texture_sequence_pair7 family (pair 7, a 12-frame sequence that changes rows 0 and 1; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st02, st1e.
@@ -4526,7 +4526,7 @@ void Stg_texture_sequence_pair7(StgRec *obj) {
             obj->f0D = 0;
         }
     }
-    cell = D_8011C5F4[obj->f0D * 2];
+    cell = St17_texture_pair7_cells[obj->f0D * 2];
     x = cell % 6 * 0x28;
     y = cell / 6 * 0x28;
     Stage_node_pair_read(packet_info, obj->f1C, 0, 7);

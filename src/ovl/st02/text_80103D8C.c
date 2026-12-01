@@ -1628,12 +1628,12 @@ void Stg_texture_sequence_pair6(StgRec *rec) {
     Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)tile_info[2]), 0, (s32 *)uv);
 }
 
-extern u8 D_80107E88[];
+extern u8 St02_texture_pair7_cells[];
 extern u8 D_80107E89[];
 
 /* The Stg_texture_sequence_pair7 family (pair 7, a 12-frame sequence that changes rows 0 and 1; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st17, st1e.
  * f0C += 1; when (s8)f0C equals D_80107E89[f0D * 2]: f0D += 1, f0C = 0, and f0D wraps to 0 on
- * reaching 0xC. With k = D_80107E88[f0D * 2]: s0 = (k % 6) * 0x28, s1 = (k / 6) * 0x28.
+ * reaching 0xC. With k = St02_texture_pair7_cells[f0D * 2]: s0 = (k % 6) * 0x28, s1 = (k / 6) * 0x28.
  * Stage_node_pair_read(tile_info, f1C, 0, 7); then for slot 0 and slot 1 in turn: Table_copy_row8(uv, tile_info[2],
  * slot), sets the eight bytes of uv from s0 (even bytes) and s1 (odd bytes) plus constants, and
  * calls Table_set_row8(the address tile_info[2], slot, uv). */
@@ -1653,8 +1653,8 @@ void Stg_texture_sequence_pair7(StgRec *rec) {
             rec->f0D = 0;
         }
     }
-    u_base = (D_80107E88[rec->f0D * 2] % 6) * 0x28;
-    v_base = (D_80107E88[rec->f0D * 2] / 6) * 0x28;
+    u_base = (St02_texture_pair7_cells[rec->f0D * 2] % 6) * 0x28;
+    v_base = (St02_texture_pair7_cells[rec->f0D * 2] / 6) * 0x28;
     Stage_node_pair_read(tile_info, rec->f1C, 0, 7);
     Table_copy_row8(uv, tile_info[2], 0);
     uv[0] = u_base + 0x23;
