@@ -1361,6 +1361,18 @@ processed pads 151/152 as before, and the first split unchanged at pass 5743 (PC
 three legs T1 broke failed all three: `card-attack` and `route-attack` (pass 65608: stage 3, expected 5) and `seg_lake_boatwin`
 (3,559 of 4,239 presses went down); the same screen without T2 passes all three. So T2 was reverted without a farm run.
 
+**Provenance of the figures above (m7-cdcharge2fix1, 2026-11-30).** The farm figures below come from retained, clean runs
+(`results.json` names the revision). The figures above do not: the dense Main Gate state logs (passes 5067, 13237, 13939), the
+Redux census of the tree, Clozer walk and P4 controls, the least-squares fit and its misses, T2's train comparison and the local
+screen came from scratch scripts and logs that cdcharge2 deleted. They are kept here as that task's notes, not as evidence, and
+nothing depends on them: the re-root rests on the farm runs. What can still be checked: run B (`farm-kewgntek`, revision
+`b5b390cff97d0657a9fbbae4c5f052d86bc2eded`, clean) fails the old entry with "4378/5250 presses went down". cdphase9's retained
+traces (`.team/m7-cdphase9-r1-evidence/`, PC trace 40,701 rows) give a mean loop-top phase |PC - Redux| of 30.7 ticks over passes
+5601-5729, which matches the "before" figure. Re-derived from `redux-rtpt.csv` (each section between its marks, passes with
+a vblank inside the section left out), the train census row reads simulation 49.49, camera 11.17, scene 73.66 (406.5 RTPT),
+actor 21.30 (385) and jointed 24.53 (168). Only camera matches the table, so its method is not known. T2 was a dirty build on
+`f3558b3f69` and was never committed. The three screen legs pass clean in runs D and E (below).
+
 **Charged chain after the re-root** (farm `farm-lvzja6z7`, job 40kt6u7k, revision `6ef0acea89`, `release_check.py --farm
 --stage-setup-charge`): 360/373 milestones, 53 charged entries; the 38 earned-chain legs all pass (were 35). Against run B of
 m7-cdcharge1 (`farm-kewgntek`, 351/373) nine entries newly pass (the Main Gate entry and its eight descendants) and none that
