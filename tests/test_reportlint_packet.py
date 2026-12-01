@@ -37,7 +37,8 @@ def test_review_packet_pins_lint_to_the_ancestor(tree, packet):
     base = git(tree, "rev-parse", "HEAD^")
     report.write_text(report.read_text().replace("Tested:", f"Review range `{base}..{rev}`\nTested:"))
     git(tree, "commit", "--allow-empty", "-qm", "lane advanced")
-    assert_result(lint(report, "--brief", brief), 1, "[T1]")
+    assert_result(lint(report, "--brief", brief), 0, "judging submitted tip")
+    assert_result(lint(report, "--brief", brief, "--rev", "HEAD"), 1, "[T1]")
     assert_result(lint("--review-packet", brief, report, "--review-rev", rev), 0, "0 findings")
     assert_result(lint("--review-packet", brief, report, "--review-rev", "HEAD"), 1, "[Q4]")
 
@@ -158,7 +159,8 @@ def test_review_packet_resolves_hard_log_at_tested_revision(tree, measured_packe
     hard_log.unlink()
     git(tree, "commit", "-qam", "remove the evidence from live tree")
     assert_result(lint("--review-packet", brief, report), 0, "0 findings")
-    assert_result(lint(report, "--brief", brief), 1, "cite a measured form")
+    assert_result(lint(report, "--brief", brief), 0, "0 findings")
+    assert_result(lint(report, "--brief", brief, "--rev", "HEAD"), 1, "cite a measured form")
 
 
 @pytest.mark.parametrize("old,new,rule", [
@@ -298,7 +300,7 @@ def test_new_revisions_require_the_retry_evidence_directive(tree, packet):
     (tools / "retrypool.py").write_text('EVIDENCE_REQUIRED = "Retry evidence: required"\n')
     git(tree, "add", "tools/retrypool.py")
     git(tree, "commit", "-qm", "introduce retry evidence")
-    assert_result(lint(report, "--brief", brief), 1, "this revision requires")
+    assert_result(lint(report, "--brief", brief, "--rev", "HEAD"), 1, "this revision requires")
     assert_result(lint("--review-packet", brief, report), 1, "missing Retry dispositions table")
 
 
@@ -345,7 +347,8 @@ def test_explicit_rev_pins_t1_t2_u1_f1_on_moving_lane(tree):
     assert_result(lint(report, "--brief", brief), 0, "0 findings")
     (tree / "a.txt").write_text("later task\n")
     git(tree, "commit", "-qam", "lane advanced")
-    result = lint(report, "--brief", brief)
+    assert_result(lint(report, "--brief", brief), 0, "judging submitted tip")
+    result = lint(report, "--brief", brief, "--rev", "HEAD")
     for rule in ("T1", "T2", "U1", "F1"):
         assert f"[{rule}]" in result[1], result
     assert_result(lint(report, "--brief", brief, "--rev", submitted[:12]), 0, "0 findings")

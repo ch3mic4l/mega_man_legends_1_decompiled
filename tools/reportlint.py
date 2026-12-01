@@ -15,7 +15,7 @@ needs its own; a raw pasted `reportlint: [D1] ...` diagnostic, or a tag named on
 prints the findings not accounted for, any malformed or unmatched ack line, and one summary line `reportlint: pre-review: N not accounted
 for (M accounted)`; exit 0 when N is 0, 1 otherwise, 2 usage.
 
---rev SHA pins revision checks and committed evidence (including T1/T2/U1/F1) to the submitted commit; default HEAD.
+--rev SHA pins revision checks and committed evidence (including T1/T2/U1/F1) to an explicit commit; by default use an ancestor tip named by the report, otherwise HEAD.
 
 REPORT is the task's report (`.team/<task>-report.md`); the tree is the worktree it lies in unless --tree names one. One line per
 finding, `reportlint: [RULE] REPORT:LINE: what and the fix`, then a summary; exit 0 clean, 1 findings, 2 usage.
@@ -153,6 +153,7 @@ The first output line says: "advisory: no finding is not proof; the reviewer and
 """
 import argparse
 import contextlib
+import copy
 import io
 import json
 import os
@@ -1282,6 +1283,24 @@ def task_stem_of(text, report_path):
     return f"{m.group(1)}-{m.group(2)}" if m else None
 
 
+def retained_gate(path, body, tree, rng):
+    o = checksummary.parse_output(path, body, tree, rng)
+    try:
+        argv = shlex.split(o.get("command") or "")
+    except ValueError:
+        return o
+    if "tools/ci_local.sh" not in argv or "--rev" not in argv:
+        return o
+    i = argv.index("--rev")
+    asked = git(tree, "rev-parse", "--verify", "--quiet", argv[i + 1] + "^{commit}") if i + 1 < len(argv) else None
+    last = next((x.strip() for x in reversed(body.splitlines()) if x.strip()), "")
+    result = re.match(r"ci_local: ([0-9a-f]{7,40}): PASS \(([^)]+)\)", last)
+    if asked and result and same_rev(tree, asked, result[1]) and "clean tree" in result[2] and o["exit"] == 0 and not o["failed_closed"]:
+        o.update(rev=asked, rev_from="ci_local requested and passed revision", line=last)
+        o["ci_farm"] = bool(re.search(r"\bpc-(?:san-)?test-farm\b", result[2]))
+    return o
+
+
 class Runs:
     """The task's retained runs (tools/checksummary.py: `.team/<stem>-*` and every `.team/` output the report names), parsed
     once, with the tip they are judged against."""
@@ -1295,7 +1314,7 @@ class Runs:
             key = str(Path(p).resolve())
             if key not in seen:
                 seen.add(key)
-                o = checksummary.parse_output(p, Path(p).read_text(errors="replace"), tree, rng)
+                o = retained_gate(p, Path(p).read_text(errors="replace"), tree, rng)
                 if o["kind"]:
                     self.outs.append(o)
         for p, body in named.items():
@@ -1304,7 +1323,7 @@ class Runs:
             if p.endswith(".md") or key in seen:
                 continue
             seen.add(key)
-            o = checksummary.parse_output(p, body, tree, rng)
+            o = retained_gate(p, body, tree, rng)
             if o["kind"]:
                 self.outs.append(o)
         # the retained-run rule (retro 2026-11-24 #2) holds for a task that keeps recorded runs: a PASS with no run is then a
@@ -1476,9 +1495,19 @@ def unsupported_passes(lines, runs, in_fence, doc_lines=(), brief=None):
     required = {k for k, _c in checksummary.brief_required(brief)} if brief is not None else None
     for i, where, x in items:
         for seg in u_segments(x):
+            # Historical gates explicitly name their revision on the same line.
+            # Keep judging their actual result; attribution never masks a failure.
+            at = runs
+            revisions = {git(runs.tree, "rev-parse", "--verify", "--quiet", m + "^{commit}")
+                         for m in re.findall(r"\b[0-9a-f]{7,40}\b", x)} if runs.tree else set()
+            revisions.discard(None)
+            historical = len(revisions) == 1 and runs.head and next(iter(revisions)) != runs.head and is_ancestor(runs.tree, next(iter(revisions)), runs.head)
+            if historical:
+                at = copy.copy(runs)
+                at.head = next(iter(revisions))
             for kind, label, words in u_pass_claims(seg):
-                f, note = u_judge(runs, kind, label, where + ("the line " if not where else "the committed line "), words,
-                                  required, u_cited(runs, kind, x))
+                f, note = u_judge(at, kind, label, where + ("the line " if not where else "the committed line "), words,
+                                  None if historical else required, u_cited(runs, kind, x))
                 line = i or len(lines) or 1
                 if f:
                     found.append(("U1", line, f))
@@ -2705,6 +2734,8 @@ def o_farm_rows(lines, brief, rows, runs, tip):
         cited = [o for o in runs.of(kind)
                  if Path(os.path.abspath(Path(runs.tree or ".") / Path(o["path"]).expanduser())) in paths
                  or any(has_ref(ev, group) for group in o["groups"])]
+        if kind == "farm" and any(o.get("ci_farm") and farm_revision_matches(runs.tree, o["rev"], tip, lines) for o in cited):
+            continue
         for job in set(O_FARM_JOB_RE.findall(ev)):
             root = data / "servbot" / "jobs" / job
             try:
@@ -3157,6 +3188,16 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
                                                              "report's last line, alone (a BLOCKED reason goes on the line above)"))
     tested = [(i + 1, m.group(1)) for i, x in enumerate(lines) if (m := TESTED_RE.match(x))]
     head = revision or (git(tree, "rev-parse", "HEAD") if tree else None)
+    if tree and revision is None and head:
+        named = re.search(r"^Worktree: .+, branch \S+, tip `?([0-9a-f]{7,40})", lines[0] if lines else "")
+        sha = named.group(1) if named else tested[-1][1] if tested else None
+        submitted = git(tree, "rev-parse", "--verify", "--quiet", sha + "^{commit}") if sha else None
+        if submitted and is_ancestor(tree, submitted, head):
+            if submitted != head:
+                infos.append(f"[revision] judging submitted tip {submitted} (lane HEAD {head})")
+            head = submitted
+        elif named:
+            out.append(("T1", 1, f"Worktree tip {sha} is not an ancestor of lane HEAD {head}: name the submitted ancestor commit"))
     eval_head = head
     own_task = own_task_id(text, report_path)
     t1_info_ids = None
@@ -3202,7 +3243,9 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
             out.append(("R1", line, f"{run}/results.json is malformed ({bad}): it proves no release run; cite a complete run"))
             continue
         rev, n = res["revision"], len(res["results"])
-        if full and rev != full:
+        attributed = bool(full and rev and is_ancestor(tree, rev, full)) and any(git(tree, "rev-parse", "--verify", "--quiet", sha + "^{commit}") == rev
+                         for sha in re.findall(r"\b[0-9a-f]{7,40}\b", lines[line - 1]))
+        if full and rev != full and not attributed:
             between = (git(tree, "diff", "--name-only", rev, full) or "").splitlines() if rev else []
             out.append(("R1", line, f"{run}/results.json records revision {rev[:9] or '?'}, not the tested {full[:9]}"
                         + (f" ({len(between)} file(s) differ: {', '.join(between[:4])}{', ...' if len(between) > 4 else ''})" if between else "")
@@ -3551,7 +3594,7 @@ def main(argv=None):
     if head is None:
         print(f"reportlint: no git tree for {a.report} (give --tree DIR)", file=sys.stderr)
         return 2
-    revision = head
+    revision = None
     if a.rev:
         revision = git(tree, "rev-parse", "--verify", f"{a.rev}^{{commit}}")
         if not revision:
