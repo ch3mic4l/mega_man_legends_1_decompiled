@@ -950,7 +950,7 @@ void Stg_init_actor_with_children(StgRec *rec) {
 }
 
 /* Mode slot 1 (the per-frame update) of the actor with children (st1d St1d_actor_with_children_handlers; slot 0 Stg_init_actor_with_children): takes hits
- * through Stg_actor_damage_take on group flag 0x02, runs its f09 state (Subcity_actor_with_children_modes[f09]), counts the halfword +0x332 down to 0
+ * through Stg_actor_damage_take on group flag 0x02, runs its f09 state (St1d_actor_with_children_modes[f09]), counts the halfword +0x332 down to 0
  * and, with group flag 0x08 clear, calls func_80051B68(3, -1, 0). */
 void Stg_actor_with_children_step(StgRec *rec) {
     s16 remaining;
@@ -958,7 +958,7 @@ void Stg_actor_with_children_step(StgRec *rec) {
     if (rec->f328 & 2) {
         Stg_actor_damage_take(rec);
     }
-    PS1_FN(StgFn, Subcity_actor_with_children_modes[rec->f09])(rec);
+    PS1_FN(StgFn, St1d_actor_with_children_modes[rec->f09])(rec);
     remaining = rec->f332;
     if (remaining != 0) {
         rec->f332 = remaining - 1;
@@ -984,7 +984,7 @@ void Stg_actor_with_children_release(StgRec *rec) {
     }
 }
 
-/* State 0 of the actor with children's f09 table (st1d Subcity_actor_with_children_modes; run by Stg_actor_with_children_step): turns in place (the
+/* State 0 of the actor with children's f09 table (st1d St1d_actor_with_children_modes; run by Stg_actor_with_children_step): turns in place (the
  * halfword +0x36E += 0x40, 12-bit), clears f330 and keeps the record at its ground height (func_80048E6C). */
 void Stg_actor_with_children_turn_in_place(StgRec *rec) {
     s32 ground_height;
@@ -996,7 +996,7 @@ void Stg_actor_with_children_turn_in_place(StgRec *rec) {
     rec->f20 = (u32) ground_height << 0x10;
 }
 
-/* Entry 2 of the f09 table of the actor with children (st1d Subcity_actor_with_children_modes; entries 0 and 1 Stg_actor_with_children_turn_in_place and
+/* Entry 2 of the f09 table of the actor with children (st1d St1d_actor_with_children_modes; entries 0 and 1 Stg_actor_with_children_turn_in_place and
  * _defeat): turns its launch angle +0x36E by 0x40 a frame until it lines up on a quarter turn, waits 15 frames, then launches two
  * kind-9 records from its position in opposite directions (the heading + f46 and that + 0x800; Position_add_rotated_offset, 0x600 out, -0x7C0 up)
  * and starts over. Stays on the ground. */
@@ -1048,7 +1048,7 @@ void Stg_actor_with_children_launch_pair(StgRec *rec) {
     rec->f20 = (u32) ground_y << 0x10;
 }
 
-/* State 1 of the actor with children's f09 table (st1d Subcity_actor_with_children_modes), entered when Stg_actor_damage_take empties its life: a burst
+/* State 1 of the actor with children's f09 table (st1d St1d_actor_with_children_modes), entered when Stg_actor_damage_take empties its life: a burst
  * effect (kind 5) at +0x180, a 0xA-frame hop under gravity, then a second burst at +0x188, Stage_pickup_drop_first on +0x180 and, unless f0F
  * masks 0x42, byte +8 = 4 of the linked record at +0x374. Phase 2 frees the record and, by the f0F masks, its children. */
 void Stg_actor_with_children_defeat(StgRec *rec) {

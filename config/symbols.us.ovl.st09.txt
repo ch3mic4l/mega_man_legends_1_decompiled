@@ -364,3 +364,4 @@ St09_actor_reaction_handlers = 0x8011E088;
 St09_linked_actor_modes = 0x8011DDE8;
 St09_branch_heading_offsets = 0x8011DE30;
 St09_actor_with_children_handlers = 0x8011DF0C;
+St09_actor_with_children_modes = 0x8011DF18;
