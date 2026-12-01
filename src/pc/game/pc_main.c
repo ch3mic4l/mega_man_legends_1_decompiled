@@ -95,7 +95,7 @@
  * only, instead of a blank one, so a route that Continues from CARD saves on: m7-pcplay20) is the generator of a card with a save file (docs/pc-card-t9.md, "T9a"): at
  * the moment (pass:P / cd:N+K, as --press) the game's own save code runs on the state the game is in: the packer Save_image_build builds the
  * 0x1F00-byte image in Cd_sector_ring, Save_image_seal seals it with the checksums, and Card_file_write writes it to slot 0 as the file named
- * D_800980AC[INDEX] ("BASLUS-00603-DASH0n"), the three calls the save screen makes (Card_slot_save_load, step 3); then the program ends (exit 0,
+ * Save_file_names[INDEX] ("BASLUS-00603-DASH0n"), the three calls the save screen makes (Card_slot_save_load, step 3); then the program ends (exit 0,
  * `pc_game: saved ...`, and the card file written back as at any exit). --save-stage N (0..127) sets Game_stage to N just before the packer runs,
  * so the save is of stage N (the load screen names the stage from that byte; the opening scene the scripted New Game path stays in is stage 0,
  * whose label is "No data!"): everything else in the image is the live state of that moment. The card file is game output: under build/,
@@ -239,7 +239,7 @@ static int usage(const char *why) {
                     "                [--save-pos X,Y,Z,ANG ...] (with --save-at: the saved player point and angle)\n"
                     "                [--save-car STAGE,AREA ...] (with --save-at: where the saved support car is parked)\n"
                     "                [--save-at MOMENT INDEX [--save-at ...] --save-card NAME [--save-card-from CARD] [--save-stage N ...] [--save-entry N ...]] [--state-at MOMENT STATE SUB]\n"
-                    "                [--support-at MOMENT] [--audio-wav FILE] [--no-audio] [--spu-snaps LIST DIR] [--cd-timing off|cpu]\n");
+                    "                [--support-at MOMENT] [--audio-wav FILE] [--no-audio] [--spu-snaps LIST DIR] [--cd-timing off|cpu] [--stage-setup-charge]\n");
     return 2;
 }
 
@@ -320,7 +320,7 @@ extern u8 D_80098910[];                  /* the card screens' record */
 #define PC_SAVE_MAX 5
 typedef struct {
     PcMoment moment;
-    int index;                           /* the file: D_800980AC[index] */
+    int index;                           /* the file: Save_file_names[index] */
     int stage;                           /* Game_stage for the save, -1 = the live one */
     int entry;                           /* D_800C1B61[0] for the save, -1 = the live one */
     int has_pos;                         /* --save-pos given: pos[] for the save, else the live position */
@@ -330,7 +330,7 @@ typedef struct {
 static PcSave saves[PC_SAVE_MAX];
 static int nsaves;                       /* --save-at count */
 static int saves_done;                   /* saved so far */
-extern u32 D_800980AC[];                 /* the PS1 addresses of the five save files' names */
+extern u32 Save_file_names[];                 /* the PS1 addresses of the five save files' names */
 extern u8 D_800C1B88[];                  /* Game_work +0x78..+0x7A: the support car is out, its stage, its area */
 void Save_image_build(void);                /* the packer */
 void Save_image_seal(void);                /* the checksums */
@@ -385,7 +385,7 @@ static u8 save_image[0x1F00]; /* save_now's copy of the built image */
 
 static void save_now(const PcPassEvent *ev) {
     const PcSave *sv = &saves[saves_done];
-    const char *name = PS1_P(const char, D_800980AC[sv->index]);
+    const char *name = PS1_P(const char, Save_file_names[sv->index]);
     s8 live = Game_stage;
     s8 live_entry = D_800C1B61[0];
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -829,6 +829,11 @@ int main(int argc, char **argv) {
             if (!cpu) {
                 printf("pc_game: cd timing: off (no CPU-time charges, Seek bit shown; the pre-2026-11-11 default, m7-cdflip1)\n");
             }
+        } else if (strcmp(argv[i], "--stage-setup-charge") == 0) {
+            /* m7-cdcharge1: the stage set-up's fitted CPU time (cpu_time.h, m7-cdphase1), opt-in until the whole release chain is green
+             * with it (the user's 2026-11-26 gate); it charges only while the CPU-time model is on (--cd-timing cpu, the default) */
+            pc_cpu_setup_charge_enable(1);
+            printf("pc_game: stage set-up charge: on (opt-in, m7-cdcharge1)\n");
         } else if (strcmp(argv[i], "--audio-latency") == 0 && i + 1 < argc) {
             /* D9 S17: the device side's trough target in ms (audio.h) */
             const char *t = argv[++i];

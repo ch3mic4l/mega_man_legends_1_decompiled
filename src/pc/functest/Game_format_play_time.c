@@ -1,6 +1,6 @@
 /* Equivalence test of the FUNCTIONAL `Game_format_play_time` (src/main/game_80064060.c): splits the game's frame counter D_800C1B1C (30 frames to the second)
- * into hours, minutes and seconds and stores the six decimal digits (D_80098800..D_80098805) and their glyph bytes (D_8008D028 indexed by the digit,
- * at D_80097FD4, D_80097FD5, D_80097FD7, D_80097FD8, D_80097FDA, D_80097FDB). Title rung of `build/pc/fncov/default.json`.
+ * into hours, minutes and seconds and stores the six decimal digits (Play_time_digit_hours_tens..Play_time_digit_seconds_ones) and their glyph bytes (Moji_digit_glyphs indexed by the digit,
+ * at Play_time_glyphs, Play_time_glyph_hours_ones, Play_time_glyph_minutes_tens, Play_time_glyph_minutes_ones, Play_time_glyph_seconds_tens, Play_time_glyph_seconds_ones). Title rung of `build/pc/fncov/default.json`.
  * The expectation comes from the original asm, read instruction by instruction (Game_format_play_time.s of the matching build's split):
  *
  *   - the counter is a whole unsigned word; the divisions are multiply-high by reciprocals (unsigned `multu`, `mfhi`): v / 30 = hi(v * 0x88888889) >> 4
@@ -8,7 +8,7 @@
  *     hi(h * 0x51EB851F) >> 5; the remainders are x - 10 * (x / 10) (or 60 * m, 100 * (h / 100)): all unsigned, exact for every 32-bit counter;
  *   - the digits: [5] = s mod 10, [4] = (s mod 60) / 10, [3] = m mod 10, [2] = (m mod 60) / 10, [1] = h mod 10, [0] = (h mod 100) / 10; the hours
  *     therefore wrap at 100 (the tens digit) while the units digit is h mod 10;
- *   - each digit is stored as a byte and the byte D_8008D028[digit] (unsigned load) at the glyph address; the glyph bytes at D_80097FD6 and
+ *   - each digit is stored as a byte and the byte Moji_digit_glyphs[digit] (unsigned load) at the glyph address; the glyph bytes at D_80097FD6 and
  *     D_80097FD9 (the two slots between the pairs) and every other byte are not written.
  *
  * Two independent expectations: (1) by construction: the digits come from formatting the time as "%02u:%02u:%02u" with 64-bit division (seconds =
@@ -31,7 +31,7 @@
 void Game_format_play_time(void);
 
 #define CNT_OFF 0x000C1B1Cu /* D_800C1B1C: the frame counter */
-#define TBL_OFF 0x0008D028u /* D_8008D028: the glyph byte of each digit */
+#define TBL_OFF 0x0008D028u /* Moji_digit_glyphs: the glyph byte of each digit */
 #define TBL_LEN 16u
 #define DIG_LO 0x000987F0u /* the six digits at 0x98800..0x98805 */
 #define DIG_LEN 0x20u

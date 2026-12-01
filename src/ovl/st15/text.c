@@ -603,7 +603,7 @@ void St15_step_vertex_scripts_0F_12(StgRec *record) {
 }
 
 extern u8 D_800C4C48[];
-extern s32 D_800C4C64;
+extern s32 Scene_script_second_selector_frames;
 extern u32 St15_vertex_schedule_0F_10, St15_vertex_schedule_11_12;
 extern u32 D_80102BFC[], D_80102C20[];
 void St15_step_vertex_scripts_0F_12(StgRec *arg0);
@@ -618,7 +618,7 @@ typedef struct {
 } SceneEnt;
 PS1_LAYOUT(SceneEnt, 6);
 
-/* Fires the entry the first cursor points at when its key equals the scene key (the halfword at the scene record's +8, then D_800C4C64) and the entry of the second when its key equals the
+/* Fires the entry the first cursor points at when its key equals the scene key (the halfword at the scene record's +8, then Scene_script_second_selector_frames) and the entry of the second when its key equals the
  * scene record's +8 and +0x1C, each with its own table and handler, and moves that cursor on by one entry (6 bytes); then runs St15_step_vertex_scripts_0F_12. */
 void St15_trigger_vertex_scripts_0F_12(StgRec *rec) {
     u8 *scene_rec;
@@ -626,7 +626,7 @@ void St15_trigger_vertex_scripts_0F_12(StgRec *rec) {
 
     scene_rec = D_800C4C48;
     entry = PS1_P(SceneEnt, St15_vertex_schedule_0F_10);
-    if ((*(u8 *)&entry->scene_key != 0xFF) && (entry->scene_key == *(u16 *)(D_800C4C48 + 8)) && ((s32)entry->scene_word_key == D_800C4C64)) { /* PS1-layout: byte 0 of scene_key, the scene record's key halfword (+8, +9) */
+    if ((*(u8 *)&entry->scene_key != 0xFF) && (entry->scene_key == *(u16 *)(D_800C4C48 + 8)) && ((s32)entry->scene_word_key == Scene_script_second_selector_frames)) { /* PS1-layout: byte 0 of scene_key, the scene record's key halfword (+8, +9) */
         D_801084F4 = D_80102BFC[entry->script_index];
         Stg_restart_track_0F_10(rec);
         St15_vertex_schedule_0F_10 += 6;
@@ -779,7 +779,7 @@ void St15_trigger_vertex_scripts_10_13(StgRec *rec) {
 
     scene_rec = D_800C4C48;
     entry = PS1_P(SceneEnt, St15_vertex_schedule_10_11);
-    if ((*(u8 *)&entry->scene_key != 0xFF) && (entry->scene_key == *(u16 *)(D_800C4C48 + 8)) && ((s32)entry->scene_word_key == D_800C4C64)) { /* PS1-layout: byte 0 of scene_key, the scene record's key halfword (+8, +9) */
+    if ((*(u8 *)&entry->scene_key != 0xFF) && (entry->scene_key == *(u16 *)(D_800C4C48 + 8)) && ((s32)entry->scene_word_key == Scene_script_second_selector_frames)) { /* PS1-layout: byte 0 of scene_key, the scene record's key halfword (+8, +9) */
         D_8010850C = D_80102DD0[entry->script_index];
         Stg_restart_track_10_11(rec);
         St15_vertex_schedule_10_11 += 6;

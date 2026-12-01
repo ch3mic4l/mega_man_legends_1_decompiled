@@ -62,7 +62,7 @@ void Stage_count_tagged_records(u8 *count, s32 tagA, u32 tagB);
 #define PALETTE 0x0008FA3Cu
 #define ICON 0x0008F9BCu
 #define GLYPHS 0x00097FD4u
-#define DIGITS 0x00098800u /* D_80098800..D_80098805 */
+#define DIGITS 0x00098800u /* Play_time_digit_hours_tens..Play_time_digit_seconds_ones */
 #define IDXB 0x00098A04u
 #define HTAB 0x00098124u   /* the halfword table (D_80098126 is its entry 1) */
 #define W5 0x00089F7Cu     /* Downtown and City Hall reset and count tags, six consecutive words */

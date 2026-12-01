@@ -67,7 +67,7 @@ s32 Stg_anim_advance_b(StgAnim *);
 typedef struct { u16 f0, f2, f4; } StgTrig; /* PS1-layout, 6 bytes */
 PS1_LAYOUT(StgTrig, 6);
 extern u8 D_800C4C48[]; /* main's scene record */
-extern s32 D_800C4C64;
+extern s32 Scene_script_second_selector_frames;
 void Stg_start_sequence_a(StgRec *, s32);
 void Stg_step_sequences_ab(StgRec *);
 extern s32 D_8011CD74[]; /* a table of s32 steps */
@@ -159,7 +159,7 @@ void St00_step_intro_cue_13_slot0_mode_B(TitleCtl *c);
  * controller keeps at 0x64 and points the callback record at D_8011B2E8. */
 void St00_init_title_scene_records(TitleCtl *c);
 void St00_step_cue_callback_with_scroll_sway(TitleCtl *c);
-/* Scene mode 1's handler: slot 1 of main's scene-mode table D_80089024, which Scene_step_transition calls each frame with the
+/* Scene mode 1's handler: slot 1 of main's scene-mode table Scene_mode_handlers, which Scene_step_transition calls each frame with the
  * scene record D_800C4C48. docs/emulator.md's flag watch shows it running there: state 7 clears 0x604 (ra 801012E0) and then
  * the scene's done flag 0x381 (0x380 + mode) is set, logged at the tutorial's end. A controller for CD request 3, states 0..7.
  * State 7 hands the game over: it sets the work bytes of main's D_800C3560 block, clears scene flag 0x604 and queues a CD request. In

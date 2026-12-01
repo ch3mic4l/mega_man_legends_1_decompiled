@@ -67,7 +67,7 @@ s32 Stg_anim_advance_b(StgAnim *);
 typedef struct { u16 f0, f2, f4; } StgTrig; /* PS1-layout, 6 bytes */
 PS1_LAYOUT(StgTrig, 6);
 extern u8 D_800C4C48[]; /* main's scene record */
-extern s32 D_800C4C64;
+extern s32 Scene_script_second_selector_frames;
 void Stg_step_sequences_ab(StgRec *);
 extern s32 D_8011CD74[]; /* a table of s32 steps */
 extern u8 D_80122424;
@@ -265,7 +265,7 @@ void St00_defer_class40_free_ACE8(StgRec *rec);
 void Stg_start_sequence_a(StgRec *rec, s32 table_index);
 void Stg_start_sequence_b(StgRec *rec, s32 table_index);
 /* The two cursors D_80122470 / D_80122474 walk a list of 6-byte triggers {u16 a, b, c}, terminated by a first byte of 0xFF: a
- * trigger fires when its a and b equal the scene record's pair (D_800C4C50/D_800C4C64 for the first list, the record
+ * trigger fires when its a and b equal the scene record's pair (D_800C4C50/Scene_script_second_selector_frames for the first list, the record
  * D_800C4C48's +8 and +0x1C for the second), runs its handler with c and the cursor moves on. */
 void Stg_step_sequence_triggers_ab(StgRec *a);
 void St00_init_published_scene_actor(StgRec *rec);

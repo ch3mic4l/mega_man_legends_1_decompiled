@@ -19,8 +19,8 @@
 #include "ovl/titlectl.h"
 
 extern u8 D_800C4C48[]; /* the record Scene_start_transition sets up, 0x60+ bytes (PS1-layout); declared the same in game_80017618.c */
-extern u8 D_800C4C49, D_800C4C51, D_800C4C52, D_800C4C53;
-extern s32 D_800C4C54, D_800C4C58, Scene_script_total_frames, Scene_script_first_selector_frames, D_800C4C64, Scene_script_record_address;
+extern u8 Scene_mode, D_800C4C51, D_800C4C52, D_800C4C53;
+extern s32 D_800C4C54, D_800C4C58, Scene_script_total_frames, Scene_script_first_selector_frames, Scene_script_second_selector_frames, Scene_script_record_address;
 
 /* Starts the requested transition while Player_work.life is nonnegative.
  * Sets the active byte and mode in D_800C4C48, clears its state and counters,
@@ -37,10 +37,10 @@ void Scene_start_transition(s32 mode) {
         *transition = 1;
         D_800C4C51 = 0;
         D_800C4C50 = 0;
-        D_800C4C49 = mode;
+        Scene_mode = mode;
         D_800C4C58 = 0;
         D_800C4C54 = 0;
-        D_800C4C64 = 0;
+        Scene_script_second_selector_frames = 0;
         Scene_script_first_selector_frames = 0;
         Scene_script_total_frames = 0;
         D_800C4C4C = 0;
@@ -61,7 +61,7 @@ extern u16 D_800C0C2A;
 /* Checks for a scene skip on pad press mask 0x08.
  * The press is accepted if the override byte is set or the current scene's event flag is set. */
 s32 Scene_check_skip_request(void) {
-    if (D_800C1B6A != 0 || Sce_flag_test(D_800C4C49 + 0x380) != 0) {
+    if (D_800C1B6A != 0 || Sce_flag_test(Scene_mode + 0x380) != 0) {
         if (D_800C0C2A & 8) {
             return 1;
         }
@@ -678,17 +678,17 @@ void Scene_step_script_record(void) {
 
     Scene_script_total_frames++;
     Scene_script_first_selector_frames++;
-    D_800C4C64++;
+    Scene_script_second_selector_frames++;
     record_frame = ++D_800C4C58;
     if (*(s16 *)(record + 2) != -1 && *(s16 *)(record + 2) == record_frame) { /* PS1-layout */
         Scene_script_record_address = PS1_A(record + 8); /* PS1-layout */
         if (D_800C4C50 != record[8]) { /* PS1-layout */
             Scene_script_first_selector_frames = 0;
-            D_800C4C64 = 0;
+            Scene_script_second_selector_frames = 0;
         }
         D_800C4C50 = record[8]; /* PS1-layout */
         if (D_800C4C51 != record[9]) { /* PS1-layout */
-            D_800C4C64 = 0;
+            Scene_script_second_selector_frames = 0;
         }
         D_800C4C51 = record[9]; /* PS1-layout */
         D_800C4C58 = 0;
@@ -697,18 +697,18 @@ void Scene_step_script_record(void) {
 
 /* Forces the next eight-byte scene script record and clears its frame count.
  * If the first selector changes, both selector counters reset. If only the
- * second selector changes, only D_800C4C64 resets. */
+ * second selector changes, only Scene_script_second_selector_frames resets. */
 void func_8001F158(void) {
     u8 *current_record = PS1_P(u8, Scene_script_record_address);
 
     Scene_script_record_address = PS1_A(current_record + 8); /* PS1-layout: the 8-byte script records, the bytes at +0x08/+0x09 of the next one */
     if (D_800C4C50 != current_record[8]) { /* PS1-layout */
         Scene_script_first_selector_frames = 0;
-        D_800C4C64 = 0;
+        Scene_script_second_selector_frames = 0;
     }
     D_800C4C50 = current_record[8]; /* PS1-layout */
     if (D_800C4C51 != current_record[9]) { /* PS1-layout */
-        D_800C4C64 = 0;
+        Scene_script_second_selector_frames = 0;
     }
     D_800C4C51 = current_record[9]; /* PS1-layout */
     D_800C4C58 = 0;
@@ -721,7 +721,7 @@ void func_8001F158(void) {
 void Scene_reset_script_counters(void) {
     D_800C4C58 = 0;
     Scene_script_first_selector_frames = 0;
-    D_800C4C64 = 0;
+    Scene_script_second_selector_frames = 0;
     D_800C4C50 = 0;
     D_800C4C51 = 0;
 }

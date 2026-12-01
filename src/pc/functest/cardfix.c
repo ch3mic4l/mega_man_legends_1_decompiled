@@ -22,8 +22,8 @@
 
 /* the game's data words and tables */
 extern s32 D_80098708, D_8009870C, D_80098710, D_80098714, D_80098718, D_8009871C, D_80098720, D_80098724;
-extern u32 D_8008FA5C[];
-extern u8 D_8008F9BC[], D_8008FA3C[];
+extern u32 Card_device_prefixes[];
+extern u8 Save_header_icon[], Save_header_palette[];
 
 void Card_init(void);
 s32 Card_ready_check(s32 slot);
@@ -139,7 +139,7 @@ void cf_set_ready(unsigned mask) {
     cf_nrec = 0;
 }
 
-/* the game's data the card layer reads, in ps1ram: the device prefixes behind the table D_8008FA5C (PS1 addresses), the icon and the palette of
+/* the game's data the card layer reads, in ps1ram: the device prefixes behind the table Card_device_prefixes (PS1 addresses), the icon and the palette of
  * the save header (Card_free_blocks's two search patterns are string literals of its C, since m7-swfix25) */
 #define PREFIX_OFF 0x1F8000u
 
@@ -148,13 +148,13 @@ static void put_game_data(void) {
 
     memcpy(ps1ram + PREFIX_OFF, "bu00:", 6);
     memcpy(ps1ram + PREFIX_OFF + 8, "bu10:", 6);
-    D_8008FA5C[0] = PS1_KSEG0_BASE + PREFIX_OFF;
-    D_8008FA5C[1] = PS1_KSEG0_BASE + PREFIX_OFF + 8;
+    Card_device_prefixes[0] = PS1_KSEG0_BASE + PREFIX_OFF;
+    Card_device_prefixes[1] = PS1_KSEG0_BASE + PREFIX_OFF + 8;
     for (i = 0; i < 0x80; i++) {
-        D_8008F9BC[i] = (u8)(i * 5 + 3);
+        Save_header_icon[i] = (u8)(i * 5 + 3);
     }
     for (i = 0; i < 0x20; i++) {
-        D_8008FA3C[i] = (u8)(0xA0 + i * 3);
+        Save_header_palette[i] = (u8)(0xA0 + i * 3);
     }
 }
 

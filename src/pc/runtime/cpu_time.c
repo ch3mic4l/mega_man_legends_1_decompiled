@@ -5,6 +5,7 @@
 
 static int enabled;
 static u32 carry;   /* tenths of a cycle charged and not yet a whole tick */
+static int setup_enabled;   /* the stage set-up charges (opt-in, m7-cdcharge1) */
 
 void pc_cpu_time_enable(int on) {
     enabled = on != 0;
@@ -13,6 +14,14 @@ void pc_cpu_time_enable(int on) {
 
 int pc_cpu_time_enabled(void) {
     return enabled;
+}
+
+void pc_cpu_setup_charge_enable(int on) {
+    setup_enabled = on != 0;
+}
+
+int pc_cpu_setup_charge_enabled(void) {
+    return setup_enabled;
 }
 
 void pc_cpu_time_charge(u32 decicycles) {
