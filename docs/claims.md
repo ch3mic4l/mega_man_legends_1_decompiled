@@ -285,7 +285,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | swfix | m7-fnlstage11 r1 (mml-m7-fnlstage11-r1): `src/ovl/st19/text.c` (P146 only) | released |
 | swfix | m7-fnlstage11 r1 (mml-m7-fnlstage11-r1): `src/pc/functest/st19_St19_step_point_fx_then_flag.c` | released |
 | swfix | m7-fnlcensus1 r1: `tools/formlint.py`, `tools/orch/README.md`, `docs/hard/hard-m7-fnlcensus1.md`; read-only FUNCTIONAL ruling census | released |
-| farmhits | m7-permhits1fix1 r1 (mml-m7-permhits1fix1-r1): `docs/claims.md` (own row), the permhits1 evidence (report and retained per-commit make check records under `.team/`, local); no game C, fixture or marker change | live: fix round of m7-permhits1 (per-commit make check evidence, claim lifecycle) |
+| farmhits | m7-permhits1fix1 r1 (mml-m7-permhits1fix1-r1): `docs/claims.md` (own row), the permhits1 evidence (report and retained per-commit make check records under `.team/`, local); no game C, fixture or marker change | released: per-commit make check recorded for 91302479c4 and bf81c182ba (exit 0, byte-identical; records `.team/m7-permhits1fix1-r1-make-check-*.txt`), premature permhits1 release recorded in the report; farm test: lane tip (orchestrator) |
 
 ## Coordination point: `game_80037534.c`
 
