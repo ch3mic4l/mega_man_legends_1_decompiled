@@ -1919,7 +1919,7 @@ masked:
     r->f56 = (u16) r->f56 & 0xFFF;
 }
 
-/* Slot 2 of the second foe's patrol table Subcity_alt_patrol_states: the alt twin of Stg_actor_patrol_resume_walk (slot 2 of St1d_actor_patrol_handlers),
+/* Slot 2 of the second foe's patrol table Subcity_alt_patrol_states: the alt twin of Stg_actor_patrol_resume_walk (slot 2 of Subcity_actor_patrol_handlers),
  * with walk speed f44 = 0x80 instead of 0x50. Counts the byte f385 down; at 0 sets f44 = 0x80, reloads f385 = 0x78,
  * state = 0, fAC = 1, clears mask 0x01 of fCA and starts animation 1 (func_800322A8(rec, 1, 0)). */
 void Stg_actor_patrol_resume_walk_alt(StgRec *rec) {
