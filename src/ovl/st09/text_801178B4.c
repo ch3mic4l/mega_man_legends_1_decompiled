@@ -80,7 +80,7 @@ extern u32 St09_actor_slot_handlers[];
 typedef void StgFnV1(StgRec *, s32);
 void Stg_actor_slot_run(ObjHdr *h);
 s32 func_8003648C(void *arg0, u8 *arg1);
-extern u32 D_8011DFC4[];
+extern u32 St09_interactive_object_handlers[];
 typedef void StgU8Fn(u8 *);
 void Stg_interactive_object_run(StgRec *arg0, s32 arg1);
 void St09_defer_record_3C0_free_A9B0(u8 *arg0);

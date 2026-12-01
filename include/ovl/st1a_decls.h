@@ -373,7 +373,7 @@ extern u32 St1a_near_mode6_step_handlers[];
 extern u32 St1a_near_mode7_step_handlers[];
 extern u32 St1a_near_mode8_step_handlers[];
 extern u32 St1a_actor_slot_handlers[];
-extern u32 St1a_interactive_object_states[];
+extern u32 St1a_interactive_object_handlers[];
 extern u8 D_80131E2C[];
 extern u8 D_80131E38[];
 extern u32 St1a_chase_actor_states[];

@@ -221,11 +221,11 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", Stg_interactive_object
 #endif
 
 s32 func_8003648C(void *arg0, u8 *arg1);
-extern u32 D_8011DFC4[];
+extern u32 St09_interactive_object_handlers[];
 
 typedef void StgU8Fn(u8 *);
 
-/* Per-frame update: fAD = fAC, f15E = 0x4210. When f08 is nonzero, func_8003648C (+0x328, the record) sets mask 1 of f308 if it returns nonzero and clears it otherwise. Calls the handler D_8011DFC4[f08] with the record. With f08 == 0, func_80051B68 (record, 1, -1, 0x01000000); otherwise func_800341BC at +0x310 with the halfword at +0x31E, 0, 0x8000, f01. When fAC is unchanged, func_80032488 on the record. The word at +0x320 is cleared.
+/* Per-frame update: fAD = fAC, f15E = 0x4210. When f08 is nonzero, func_8003648C (+0x328, the record) sets mask 1 of f308 if it returns nonzero and clears it otherwise. Calls the handler St09_interactive_object_handlers[f08] with the record. With f08 == 0, func_80051B68 (record, 1, -1, 0x01000000); otherwise func_800341BC at +0x310 with the halfword at +0x31E, 0, 0x8000, f01. When fAC is unchanged, func_80032488 on the record. The word at +0x320 is cleared.
  * Slot 1 of the interactive object's two-entry table St09_actor_slot_handlers (slot 0 Stg_interactive_object_state): its per-frame run through the five-entry f08 table. */
 void Stg_interactive_object_run(StgRec *rec, s32 unused) {
     u8 *sub;
@@ -243,7 +243,7 @@ void Stg_interactive_object_run(StgRec *rec, s32 unused) {
         }
         rec->f308 = flags;
     }
-    PS1_FN(StgU8Fn, D_8011DFC4[rec->f08])((u8 *)rec);
+    PS1_FN(StgU8Fn, St09_interactive_object_handlers[rec->f08])((u8 *)rec);
     if (rec->f08 == 0) {
         func_80051B68((u8 *)rec, 1, -1, 0x01000000);
     } else {
@@ -260,8 +260,8 @@ extern u32 D_8008CE74;
 /* A timed step handler (state byte +9). 0 runs Stg_interactive_object_setup and animation 0; 1 waits until the player is bound to the record and Stg_interactive_object_facing_test answers nonzero (else releases him);
  * 3 starts text slot 4, animation 1 and sound 0x103, then 4 releases the player and sets the counter (byte +0xA) to 1; 5 counts it down and at 0 resets to state 1 with
  * counter 0x2D and the group word 0x048C0002. The same function as st1d Stg_interactive_object_talk (identical asm, F164).
- * Slot 0 of the interactive object's f08 table D_8011DFC4: waits to be the player's selection, then shows text slot 4. */
-void Stg_interactive_object_talk(u8 *h) { /* u8 *: the handler table D_8011DFC4 calls it so (tablecheck); st1d's copy is called with a StgRec * */
+ * Slot 0 of the interactive object's f08 table St09_interactive_object_handlers: waits to be the player's selection, then shows text slot 4. */
+void Stg_interactive_object_talk(u8 *h) { /* u8 *: the handler table St09_interactive_object_handlers calls it so (tablecheck); st1d's copy is called with a StgRec * */
     StgRec *rec = (StgRec *)h;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgHalves308 *grp = (StgHalves308 *)((u8 *)rec + 0x308); /* PS1-layout; D7 R1 (2026-11-11): one use, the pair store in state 5; the asm forms it once at the top (addiu a0, s0, 0x308 in the delay slot of the f09 range test) */
@@ -309,8 +309,8 @@ void Stg_interactive_object_talk(u8 *h) { /* u8 *: the handler table D_8011DFC4 
 
 void Stg_interactive_object_take_damage(StgRec *);
 s32 Stg_interactive_object_spawn_ahead(StgRec *);
-/* Handler (table D_8011DFC4): case 0 steps f09 and falls into case 1, where the byte at +0xA counts down; at 0 f08 = 3 and f09 = 0. Then Stg_interactive_object_take_damage.
- * Slot 1 of the interactive object's f08 table D_8011DFC4: ticks its countdown and steps on when it runs out; damage through Stg_interactive_object_take_damage. */
+/* Handler (table St09_interactive_object_handlers): case 0 steps f09 and falls into case 1, where the byte at +0xA counts down; at 0 f08 = 3 and f09 = 0. Then Stg_interactive_object_take_damage.
+ * Slot 1 of the interactive object's f08 table St09_interactive_object_handlers: ticks its countdown and steps on when it runs out; damage through Stg_interactive_object_take_damage. */
 void Stg_interactive_object_countdown(u8 *obj) {
     StgRec *rec = (StgRec *)obj; /* PS1-layout: the table is called with u8 * */
     /* u8 kept: widening `step` to s32/u32 gives 5 differing lines (112 -> 104 B) (formlint) */
@@ -333,8 +333,8 @@ void Stg_interactive_object_countdown(u8 *obj) {
     Stg_interactive_object_take_damage(rec);
 }
 
-/* Handler (table D_8011DFC4): f09 0 waits for mask 1 of f308, then steps f09. Cases 1, 3 and 5 call Stg_interactive_object_spawn_ahead; when it returns nonzero (low byte), state = 4 and f09 steps. Cases 2, 4 and 6 count state down and step f09 at 0. Case 7: f08 = 1, f09 = 0, state = 0x1E. Then Stg_interactive_object_take_damage.
- * Slot 3 of the interactive object's five-entry f08 table D_8011DFC4 (slot 0 Stg_interactive_object_talk, slot 1 Stg_interactive_object_countdown): once group flag 1 of +0x308 is set it tries a spawn (Stg_interactive_object_spawn_ahead) on each update until one succeeds (a failed allocation is retried on a later update); each success starts a four-update countdown in state before the next attempt, and after the third spawn's countdown it goes back to slot 1 with state 0x1E. */
+/* Handler (table St09_interactive_object_handlers): f09 0 waits for mask 1 of f308, then steps f09. Cases 1, 3 and 5 call Stg_interactive_object_spawn_ahead; when it returns nonzero (low byte), state = 4 and f09 steps. Cases 2, 4 and 6 count state down and step f09 at 0. Case 7: f08 = 1, f09 = 0, state = 0x1E. Then Stg_interactive_object_take_damage.
+ * Slot 3 of the interactive object's five-entry f08 table St09_interactive_object_handlers (slot 0 Stg_interactive_object_talk, slot 1 Stg_interactive_object_countdown): once group flag 1 of +0x308 is set it tries a spawn (Stg_interactive_object_spawn_ahead) on each update until one succeeds (a failed allocation is retried on a later update); each success starts a four-update countdown in state before the next attempt, and after the third spawn's countdown it goes back to slot 1 with state 0x1E. */
 void Stg_interactive_object_spawn_three(u8 *h) {
     StgRec *rec = (StgRec *)h; /* the table passes the record as u8 * */
     u16 *pad;
@@ -375,7 +375,7 @@ void Stg_interactive_object_spawn_three(u8 *h) {
 void Stage_pickup_drop_first(void *, void *);
 
 /* Creates an effect record with func_80031618; when it exists: kind = 5, f2 = 0x80, f3 = 0, f38 = the position at +0x310 of this record; Stage_pickup_drop_first (record, pos); func_80031824 on this record.
- * Slot 4 of the interactive object's f08 table D_8011DFC4; Stg_interactive_object_take_damage selects it when f6E <= 0 after a hit. */
+ * Slot 4 of the interactive object's f08 table St09_interactive_object_handlers; Stg_interactive_object_take_damage selects it when f6E <= 0 after a hit. */
 void Stg_interactive_object_destroy(u8 *h) {
     StgRec *rec = (StgRec *)h; /* the table passes the record as u8 * */
     StgFx *fx = (StgFx *)func_80031618();

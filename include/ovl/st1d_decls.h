@@ -235,7 +235,7 @@ extern s16 D_80115598[];
 extern u32 Subcity_street_message_flags[];
 extern u32 Subcity_key_count_flags[];
 extern u32 Subcity_fade_trigger_flags[];
-extern u32 Subcity_interactive_actor_states[];
+extern u32 St1d_interactive_object_handlers[];
 extern u8 D_801155E0[];
 extern u8 D_801155EC[];
 extern StgPos Subcity_child_step_saved_position;
