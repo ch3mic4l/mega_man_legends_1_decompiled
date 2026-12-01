@@ -1277,7 +1277,7 @@ void Stg_step_slot5_vertex_scripts(StgRec *record) {
 }
 
 extern u8 D_800C4C48[];
-extern s32 D_800C4C64;
+extern s32 Scene_script_second_selector_frames;
 extern u32 Ending_slot5_pair_10_cue_cursor, Ending_slot5_pair_12_cue_cursor, Ending_slot6_pair_10_cue_cursor, Ending_slot6_pair_12_cue_cursor;
 extern u32 D_80104C54[], Ending_slot5_pair_12_scripts[], Ending_slot6_pair_10_scripts[], Ending_slot6_pair_12_scripts[];
 
@@ -1293,7 +1293,7 @@ PS1_LAYOUT(SceneEnt, 6);
 void Stg_step_slot5_vertex_scripts(StgRec *arg0);
 void Stg_step_slot6_vertex_scripts(StgRec *arg0);
 
-/* Fires the entry the first cursor (Ending_slot5_pair_10_cue_cursor) points at when its key equals the scene key (the halfword at the scene record's +8, then D_800C4C64) and the entry of the second (Ending_slot5_pair_12_cue_cursor) when its key equals the
+/* Fires the entry the first cursor (Ending_slot5_pair_10_cue_cursor) points at when its key equals the scene key (the halfword at the scene record's +8, then Scene_script_second_selector_frames) and the entry of the second (Ending_slot5_pair_12_cue_cursor) when its key equals the
  * scene record's +8 and +0x1C, each with its own table and handler, and moves that cursor on by one entry (6 bytes); then runs Stg_step_slot5_vertex_scripts. */
 void Stg_trigger_slot5_vertex_scripts(StgRec *rec) {
     u8 *scene_rec;
@@ -1301,7 +1301,7 @@ void Stg_trigger_slot5_vertex_scripts(StgRec *rec) {
 
     scene_rec = D_800C4C48;
     entry = PS1_P(SceneEnt, Ending_slot5_pair_10_cue_cursor);
-    if ((*(u8 *)&entry->f0 != 0xFF) && (entry->f0 == *(u16 *)(D_800C4C48 + 8)) && ((s32)entry->f2 == D_800C4C64)) { /* PS1-layout: byte 0 of f0, the scene record's key halfword (+8, +9) */
+    if ((*(u8 *)&entry->f0 != 0xFF) && (entry->f0 == *(u16 *)(D_800C4C48 + 8)) && ((s32)entry->f2 == Scene_script_second_selector_frames)) { /* PS1-layout: byte 0 of f0, the scene record's key halfword (+8, +9) */
         D_801098E8 = D_80104C54[entry->f4];
         Stg_apply_slot5_vertex_pair_10(rec);
         Ending_slot5_pair_10_cue_cursor += 6;
@@ -1555,7 +1555,7 @@ void Stg_step_slot6_vertex_scripts(StgRec *record) {
     }
 }
 
-/* Fires the entry the first cursor (Ending_slot6_pair_10_cue_cursor) points at when its key equals the scene key (the halfword at the scene record's +8, then D_800C4C64) and the entry of the second (Ending_slot6_pair_12_cue_cursor) when its key equals the
+/* Fires the entry the first cursor (Ending_slot6_pair_10_cue_cursor) points at when its key equals the scene key (the halfword at the scene record's +8, then Scene_script_second_selector_frames) and the entry of the second (Ending_slot6_pair_12_cue_cursor) when its key equals the
  * scene record's +8 and +0x1C, each with its own table and handler, and moves that cursor on by one entry (6 bytes); then runs Stg_step_slot6_vertex_scripts. */
 void Stg_trigger_slot6_vertex_scripts(StgRec *rec) {
     u8 *scene_rec;
@@ -1563,7 +1563,7 @@ void Stg_trigger_slot6_vertex_scripts(StgRec *rec) {
 
     scene_rec = D_800C4C48;
     entry = PS1_P(SceneEnt, Ending_slot6_pair_10_cue_cursor);
-    if ((*(u8 *)&entry->f0 != 0xFF) && (entry->f0 == *(u16 *)(D_800C4C48 + 8)) && ((s32)entry->f2 == D_800C4C64)) { /* PS1-layout: byte 0 of f0, the scene record's key halfword (+8, +9) */
+    if ((*(u8 *)&entry->f0 != 0xFF) && (entry->f0 == *(u16 *)(D_800C4C48 + 8)) && ((s32)entry->f2 == Scene_script_second_selector_frames)) { /* PS1-layout: byte 0 of f0, the scene record's key halfword (+8, +9) */
         D_80109900 = Ending_slot6_pair_10_scripts[entry->f4];
         Stg_apply_slot6_vertex_pair_10(rec);
         Ending_slot6_pair_10_cue_cursor += 6;

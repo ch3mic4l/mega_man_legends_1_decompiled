@@ -2,7 +2,7 @@
 /* Equivalence test of the FUNCTIONAL `Map_draw_tiles` (src/main/game_800203A8.c): the tile map's draw step for the view-dependent window. The
  * expectation comes from the original asm, read instruction by instruction (Map_draw_tiles.s of the matching build's split); S is the scratchpad:
  *
- *   - D_8009886C = 0; the GTE translation (control registers 5, 6, 7) is loaded from the words S+0x30, S+0x34, S+0x38;
+ *   - Map_tile_queue_count = 0; the GTE translation (control registers 5, 6, 7) is loaded from the words S+0x30, S+0x34, S+0x38;
  *   - the mode word is the word at 0x80097C84 + 4 * byte(S+0x74) when (byte(S+0x78) & 4) and the index is below 3, else at 0x80097C78 + 4 * index;
  *     its low halfword goes to S+0x76 (the index is the full byte);
  *   - the window: yaw = half(0x800A3A12), pitch = half(0x800A3A10) (signed); s = rsin(yaw), c = rcos(yaw) each clamped from +-0x1000 to +-0xFFF;
@@ -32,7 +32,7 @@
  * Two expectations: `model()`, the asm in its order on a shadow of the scratchpad (with its own quarter-wave sine, filled into D_80092348 for the real
  * rsin / rcos), and the literal rows of `literal()` (two windows derived independently with a script from the formulas above: the ramp map, tile =
  * column + row * width + 1 by construction, with the callee, its arguments, the stored halfwords and the first and last cells as numbers). Five checks
- * per case: call log, the window callee, clear area and drain order, D_8009886C and the GTE translation, the whole scratchpad. Flawed models (the
+ * per case: call log, the window callee, clear area and drain order, Map_tile_queue_count and the GTE translation, the whole scratchpad. Flawed models (the
  * row-first index (x - x0) * width + (y - y0), no width, a bound read per tile, a cached origin byte, no reload of the window) are rejected.
  * Synthetic data in `ps1ram` at fixed offsets. */
 #include "functest.h"
@@ -58,7 +58,7 @@ extern s16 D_80092348[1025]; /* libgte's quarter-wave table: rsin / rcos read it
 #define MAP_SPAN 18000      /* halfwords filled on each side of the pointer (the largest index is about 255 + 255 * 64) */
 #define CLR 0x0015BC00u     /* STAGE_CLEAR_LOW_FIRST in ps1ram */
 #define CLR_BYTES 0x200u
-#define DCOUNT 0x0009886Cu /* D_8009886C */
+#define DCOUNT 0x0009886Cu /* Map_tile_queue_count */
 #define G_L0 0x000A39A0u   /* D_800A39A0 (word) */
 #define G_L8 0x000A39A8u   /* D_800A39A8 (word) */
 #define G_PITCH 0x000A3A10u /* D_800A3A10 (halfword) */
@@ -489,7 +489,7 @@ static void run_case(const char *name, const In *in, Mut m, WMut wm, int fillmod
     a = pc_gte_cfc2(5);
     b = pc_gte_cfc2(6);
     if (get32(ps1ram, DCOUNT) != 0 || a != get32(sp_start, 0x30) || b != get32(sp_start, 0x34) || pc_gte_cfc2(7) != get32(sp_start, 0x38)) {
-        report(name, "D_8009886C / GTE translation", (int)get32(ps1ram, DCOUNT), 0);
+        report(name, "Map_tile_queue_count / GTE translation", (int)get32(ps1ram, DCOUNT), 0);
         misc_ok = 0;
     }
     sp_ok = memcmp(g_scratch, spm, SPN) == 0;

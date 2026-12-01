@@ -960,7 +960,7 @@ extern u8 D_80138034;
 extern u8 D_80138084;
 extern u8 D_800B526D;
 extern u8 D_800C4C48[];
-extern u8 D_800C4C49;
+extern u8 Scene_mode;
 
 /* Holds the camera on the actor and opens message 0x0B.
  * Releases the camera when the message clears, then restores the player
@@ -976,7 +976,7 @@ void St05_step_message_0B_camera(StgRec *obj) {
     step = obj->f09;
     switch (step) {
     case 0:
-        PS1_RAM_REF(u8, D_800C4C48[1]) = 0xFF; /* PS1-layout: Scene_work byte +1, the D_800C4C49 alias */
+        PS1_RAM_REF(u8, D_800C4C48[1]) = 0xFF; /* PS1-layout: Scene_work byte +1, the Scene_mode alias */
         PS1_RAM_REF(u8, D_800C4C48[0]) = 1;
         player->f00 &= 0xFD;
         focus[0] = obj->f180[0].vx;
@@ -1007,7 +1007,7 @@ void St05_step_message_0B_camera(StgRec *obj) {
             player->f00 |= 2;
             obj->f08 = 1;
             obj->f0E = D_80131894[obj->f0D * 2];
-            PS1_RAM_REF(u8, D_800C4C49) = 0;
+            PS1_RAM_REF(u8, Scene_mode) = 0;
             PS1_RAM_REF(u8, D_800C4C48[0]) = 0;
         }
         break;
@@ -1205,14 +1205,14 @@ void St05_step_paprika_scene_flag(StgRec *obj) {
     }
 }
 
-/* When func_8003A13C() is 0: D_800B526D &= 0xDF, f08 = 1, f0E = D_80131894[f0D * 2], D_800C4C49
+/* When func_8003A13C() is 0: D_800B526D &= 0xDF, f08 = 1, f0E = D_80131894[f0D * 2], Scene_mode
  * = 0, D_800C4C48[0] = 0. */
 void St05_finish_paprika_scene(StgRec *obj) {
     if (func_8003A13C() == 0) {
         D_800B526D &= 0xDF;
         obj->f08 = 1;
         obj->f0E = (u8) D_80131894[obj->f0D * 2];
-        D_800C4C49 = 0;
+        Scene_mode = 0;
         D_800C4C48[0] = 0;
     }
 }

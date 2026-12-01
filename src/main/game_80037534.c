@@ -1308,7 +1308,7 @@ void Camera_translate(s16 *disp) {
     D_800A39C0[0].tz += disp[2];
 }
 
-extern s8 D_800C4C49[];
+extern s8 Scene_mode[];
 extern s32 D_80098670, D_80098674;
 extern u8 D_800C4C48[];
 
@@ -1318,16 +1318,16 @@ extern u8 D_800C4C48[];
 void Camera_restore_scene_state(void) {
     D_80097D2C = 0x200;
     D_800B55FD[0] = 0;
-    D_800C4C49[0] = D_80098674;
+    Scene_mode[0] = D_80098674;
     D_800C4C48[0] = D_80098670;
 }
 
 void Camera_start_player(void);
 
-/* Restores the scene bytes D_800C4C49 and D_800C4C48 that Camera_move_start_scene_hold saved in D_80098674 and D_80098670, then starts the camera on the player (Camera_start_player).
+/* Restores the scene bytes Scene_mode and D_800C4C48 that Camera_move_start_scene_hold saved in D_80098674 and D_80098670, then starts the camera on the player (Camera_start_player).
  * Declared with a result like its callers' declarations (the result is not used and the function sets none: v0 is whatever Camera_start_player left). */
 s32 Camera_move_end_scene_restore(void) {
-    D_800C4C49[0] = D_80098674;
+    Scene_mode[0] = D_80098674;
     D_800C4C48[0] = D_80098670;
     Camera_start_player();
 }
@@ -1379,7 +1379,7 @@ void Camera_start_player(void) {
 
 void Camera_move_start(s32 *target, s32 dist, s32 yaw, s32 pitch);
 
-/* Saves the scene record's transition mode (byte 1, D_800C4C49) and state (byte 0) in D_80098674 / D_80098670, sets the mode to 0xFF and the state to 1,
+/* Saves the scene record's transition mode (byte 1, Scene_mode) and state (byte 0) in D_80098674 / D_80098670, sets the mode to 0xFF and the state to 1,
  * then starts the camera move (Camera_move_start, same arguments). Camera_move_end_scene_restore puts the two bytes back. Byte 1's address stays in a
  * register for its load and store, byte 0 is addressed by name, as in the asm. */
 void Camera_move_start_scene_hold(s32 *target, s32 dist, s32 yaw, s32 pitch) {
@@ -1585,12 +1585,14 @@ void Stage_idx_hed_init(void) {
     s32 i, j;
 
     for (i = 0; i < 0x800; i++) {
+        PC_HOOK(cpu_idx_record);
         if (((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[i].node == 0) {
             continue;
         }
         for (j = 0; j < 0x200; j++) {
             u32 node = ((HedRecord *)MEMMAP_PTR(STAGE_HED))[j].node;
 
+            PC_HOOK(cpu_idx_hed_step);
             if (node == 0) {
                 break;
             }
@@ -1750,12 +1752,14 @@ void Light_bake_item_faces(u32 *item) {
     in.g = 0x80;
     in.b = 0x80;
     PS1_RESIDUE(in.cd);
+    PC_HOOK(cpu_light_item);
     while (cnt-- != 0) {
         s32 m, s;
 
         if ((s32)(prim->flags << 5) >= 0 || (s32)(prim->flags << 7) < 0) {
             s32 wv;
 
+            PC_HOOK(cpu_light_prim);
             wv = prim->a;
             v[0].vx = (s8)wv;
             v[0].vy = -(s32)(u8)(wv >> 8); /* the (s8) casts sign-extend the packed corner bytes; each is needed (without one: 22 to 42 lines, 768 to 776 B) */
@@ -1796,6 +1800,8 @@ void Light_bake_item_faces(u32 *item) {
             v[0].vz = e1.vz;
             NormalColorCol(&v[0], &in, &out);
             prim->flags = (PS1_GET_BYTE_QUAD_WORD(out.r, out.g, out.b, out.cd) & PSX_TAG_ADDR_MASK) | (prim->flags & ~PSX_TAG_ADDR_MASK);
+        } else {
+            PC_HOOK(cpu_light_skip);
         }
         prim++;
     }

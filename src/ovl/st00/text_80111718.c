@@ -72,7 +72,7 @@ s32 Stg_anim_advance_b(StgAnim *);
 typedef struct { u16 f0, f2, f4; } StgTrig; /* PS1-layout, 6 bytes */
 PS1_LAYOUT(StgTrig, 6);
 extern u8 D_800C4C48[]; /* main's scene record */
-extern s32 D_800C4C64;
+extern s32 Scene_script_second_selector_frames;
 void Stg_step_sequences_ab(StgRec *);
 extern s32 D_8011CD74[]; /* a table of s32 steps */
 extern u8 D_80122424;
@@ -269,7 +269,7 @@ void St00_defer_class40_free_ACE8(StgRec *rec);
 void Stg_start_sequence_a(StgRec *rec, s32 table_index);
 void Stg_start_sequence_b(StgRec *rec, s32 table_index);
 /* The two cursors D_80122470 / D_80122474 walk a list of 6-byte triggers {u16 a, b, c}, terminated by a first byte of 0xFF: a
- * trigger fires when its a and b equal the scene record's pair (D_800C4C50/D_800C4C64 for the first list, the record
+ * trigger fires when its a and b equal the scene record's pair (D_800C4C50/Scene_script_second_selector_frames for the first list, the record
  * D_800C4C48's +8 and +0x1C for the second), runs its handler with c and the cursor moves on. */
 void Stg_step_sequence_triggers_ab(StgRec *a);
 void St00_init_published_scene_actor(StgRec *rec);
@@ -1208,7 +1208,7 @@ void St00_step_slot0_offset_attachment(StgRec *rec) {
     RotMatrix(&angles, &rotation);
     MulMatrix0((MATRIX *)(actor + 0x2A0), &rotation, &combined); /* PS1-layout: actor matrix at +0x2A0 */
     /* MulMatrix0 leaves combined's translation alone, so the three words copied to 0x2C..0x34 below are stack contents on the PS1. Nothing uses
-     * them: the model draw functions (D_800898D0: Model_draw_placed and the three behind Stg_model_draw_colour_attributes/B2C8/BD48) take the block at +0x14 and use
+     * them: the model draw functions (Model_slot_draw_handlers: Model_draw_placed and the three behind Stg_model_draw_colour_attributes/B2C8/BD48) take the block at +0x14 and use
      * only its +0 head, the rotation at +4..0x15, +0x24 position, +0x2A, +0x2C colour and +0x30 (Model_draw_placed's asm loads 0x18..0x23 of the
      * block only to copy them into stack words it never reads again; measured in Redux, docs/pc-port.md "matrix_trans_zero: measured"), the
      * handlers beside this one that build the same matrix write 0 there (St00_step_spin_matrix_about_y) or leave the old words (St00_set_matrix_at_slot0_actor_midpoint), and no

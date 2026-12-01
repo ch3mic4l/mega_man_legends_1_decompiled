@@ -1920,7 +1920,7 @@ void St07_step_vertex_scripts_0F_12(StgRec *record) {
 
 void St07_step_vertex_scripts_0F_12(StgRec *r);
 extern u8 D_800C4C48[];
-extern s32 D_800C4C64;
+extern s32 Scene_script_second_selector_frames;
 extern u32 D_80108C20, D_80108C24;
 extern u32 D_80106720[], D_801067F4[];
 
@@ -1940,7 +1940,7 @@ void St07_trigger_vertex_scripts_0F_12(StgRec *r) {
 
     scene = D_800C4C48;
     e = PS1_P(SceneEnt, D_80108C20);
-    if ((*(u8 *)&e->f0 != 0xFF) && (e->f0 == *(u16 *)(D_800C4C48 + 8)) && ((s32)e->f2 == D_800C4C64)) { /* PS1-layout */
+    if ((*(u8 *)&e->f0 != 0xFF) && (e->f0 == *(u16 *)(D_800C4C48 + 8)) && ((s32)e->f2 == Scene_script_second_selector_frames)) { /* PS1-layout */
         D_80108C10 = D_80106720[e->f4];
         Stg_restart_track_0F_10(r);
         D_80108C20 += 6;
@@ -2294,7 +2294,7 @@ void St07_trigger_vertex_scripts_10_13(StgRec *r) {
 
     scene = D_800C4C48;
     e = PS1_P(SceneEnt, D_80108C38);
-    if ((*(u8 *)&e->f0 != 0xFF) && (e->f0 == *(u16 *)(D_800C4C48 + 8)) && ((s32)e->f2 == D_800C4C64)) { /* PS1-layout */
+    if ((*(u8 *)&e->f0 != 0xFF) && (e->f0 == *(u16 *)(D_800C4C48 + 8)) && ((s32)e->f2 == Scene_script_second_selector_frames)) { /* PS1-layout */
         D_80108C28 = D_80106A38[e->f4];
         Stg_restart_track_10_11(r);
         D_80108C38 += 6;

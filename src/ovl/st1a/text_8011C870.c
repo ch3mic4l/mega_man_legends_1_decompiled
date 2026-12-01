@@ -820,7 +820,7 @@ typedef struct {
 } StgSub440C;
 PS1_LAYOUT(StgSub440C, 0xE4);
 extern s8 D_80132F58[];
-extern s16 D_800BAEB0[];
+extern s16 Math_cos_table[];
 extern s16 D_800BBCF8[];
 
 /* A boss's attack sequence, one step per frame by record->state: 0 (and 10) takes the player's position as the target; 1 turns towards
@@ -885,7 +885,7 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
                 effect->f3 = 0x22;
                 effect->f38.x = record->pos.x + (D_800BBCF8[step_value] * 0x1000 >> 16); /* matching form: a plain >> 4 of the table entry compiles to lhu, sll 16, sra 20 (the original: lh, sra 4); with both plain the function grows from 2868 to 2876 bytes (69 differing lines) */
                 effect->f38.y = -0x1F - (rand() & 0x3F);
-                effect->f38.z = record->pos.z + (D_800BAEB0[step_value] * 0x1000 >> 16); /* matching form, as for x */
+                effect->f38.z = record->pos.z + (Math_cos_table[step_value] * 0x1000 >> 16); /* matching form, as for x */
                 step_value = (step_value + 0x15) & 0x3F;
             }
             dust_index += 1;

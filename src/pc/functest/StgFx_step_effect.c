@@ -3,7 +3,7 @@
  * play path's stop after m7-userpath21). The asm is StgFx_step_effect.s of the matching build's split. With R the record (a0), P the player position D_800B51C4,
  * D_800B51C6, D_800B51C8 (halfwords), T the byte table D_80097DDC and F the word D_800B5338, the function
  *
- *   - calls the handler D_8008A214[R[9]] with R (a table of code addresses), then reads the rest of the record: v = T[(s8)R[0xD]] (a byte, zero-extended) and the kind
+ *   - calls the handler StgFx_state_handlers[R[9]] with R (a table of code addresses), then reads the rest of the record: v = T[(s8)R[0xD]] (a byte, zero-extended) and the kind
  *     k = (s8)R[0xE] (signed): any kind but 0 and 1 ends there;
  *   - kind 1: starts an effect with a = R + 0x38, b = (s16 at R + 0x3E) / 2 (rounded toward zero: the asm adds the sign bit, then shifts), c = 0, d = 0x4000, e = R[1], f = D_800986C0,
  *     g = v | 0x10000000, h = 0, i = 0x80 (func_800341BC);
@@ -52,7 +52,7 @@
 
 void StgFx_step_effect(u8 *arg0);
 
-#define TAB 0x8A214u  /* D_8008A214: the handler table (code addresses) */
+#define TAB 0x8A214u  /* StgFx_state_handlers: the handler table (code addresses) */
 #define BYT 0x97DDCu  /* D_80097DDC: the colour byte table */
 #define PX 0xB51C4u   /* D_800B51C4, D_800B51C6, D_800B51C8: the player position */
 #define F5224 0xB5224u
@@ -345,7 +345,7 @@ static void model(u32 rec) {
     s32 f0d_early = (s8)r[0xD]; /* PS1-layout */
     u32 fl_early = r[3]; /* PS1-layout */
 
-    /* lbu v0, 9(s0); lw v0, D_8008A214(v0*4); jalr */
+    /* lbu v0, 9(s0); lw v0, StgFx_state_handlers(v0*4); jalr */
     tab = rd32(ps1ram + TAB + 4u * r[9]); /* PS1-layout */
     if (tab == H_A)
         h_a(r);

@@ -3,7 +3,7 @@
 
 /* The stage index (Game_stage, Game_work +0x50, a signed byte): one name per stage unit. The units keep their stNN ids, folders and
  * symbols (named after the disc files, ST0D.BIN = stage 0x0D); these names come from docs/stages.md, "Verified by playthrough
- * (2026-11)": the game's save-location label (the 13-glyph row D_8008CE94[stage]) where it names a place, else the scene the input
+ * (2026-11)": the game's save-location label (the 13-glyph row Save_location_labels[stage]) where it names a place, else the scene the input
  * routes identified. Where two units share a label the name says which one (docs/naming.md, "Stage names"). */
 enum StageId {
     STAGE_OPENING_RUIN = 0x00,          /* st00, ST00.BIN, label "No data." (the empty-slot label): the opening ruin */

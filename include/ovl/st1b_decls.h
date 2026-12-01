@@ -99,7 +99,7 @@ extern u16 D_800C1B72[];
 extern s8 D_800C1B88;
 extern s8 D_800C1B91;
 extern u8 D_800C4C48[];
-extern s32 D_800C4C64;
+extern s32 Scene_script_second_selector_frames;
 extern s32 Flutter_pool_20_handler_rows[];
 extern s32 Flutter_pool_40_handler_rows[];
 extern s32 D_8010C7B8[];

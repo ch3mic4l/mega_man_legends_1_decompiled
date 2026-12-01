@@ -450,7 +450,7 @@ void St05_step_paprika_text_cue(StgRec *arg0);
 void St05_step_paprika_scene_flag(StgRec *arg0);
 extern u8 D_800B526D;
 extern u8 D_800C4C48[];
-extern u8 D_800C4C49;
+extern u8 Scene_mode;
 extern s32 D_80131894[];
 void St05_finish_paprika_scene(StgRec *arg0);
 extern u32 St05_paprika_scene_mode_handlers[];
@@ -2896,7 +2896,7 @@ void St05_step_kind9_camera(StgRec *obj) {
     PS1_RESIDUE(focus[3]);
     switch (obj->state) {
     case 0:
-        D_800C4C48[1] = 0xFF; /* PS1-layout: the byte after D_800C4C48 (D_800C4C49); written as the scalar the store is scheduled after the call setup */
+        D_800C4C48[1] = 0xFF; /* PS1-layout: the byte after D_800C4C48 (Scene_mode); written as the scalar the store is scheduled after the call setup */
         *D_800C4C48 = 1;
         player->f00 &= 0xFD;
         focus[0] = obj->f180[0].vx;
@@ -2939,7 +2939,7 @@ void St05_step_kind9_camera(StgRec *obj) {
             player->fBD &= 0xDF;
             player->f00 |= 2;
             obj->f09 = 0;
-            PS1_RAM_REF(u8, D_800C4C49) = 0;
+            PS1_RAM_REF(u8, Scene_mode) = 0;
             *D_800C4C48 = 0;
         }
         return;

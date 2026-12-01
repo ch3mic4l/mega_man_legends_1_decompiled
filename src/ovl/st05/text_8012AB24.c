@@ -443,7 +443,7 @@ void St05_step_paprika_text_cue(StgRec *arg0);
 void St05_step_paprika_scene_flag(StgRec *arg0);
 extern u8 D_800B526D;
 extern u8 D_800C4C48[];
-extern u8 D_800C4C49;
+extern u8 Scene_mode;
 extern s32 D_80131894[];
 void St05_finish_paprika_scene(StgRec *arg0);
 extern u32 St05_paprika_scene_mode_handlers[];
