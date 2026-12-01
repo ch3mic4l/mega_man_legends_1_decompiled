@@ -116,7 +116,7 @@ void Cd_enqueue_2(s32, s32, s32);
 void Sound_queue_command(u16 arg0, s32 arg1, s32 arg2);
 void func_8001DA8C(u32);
 void func_80053AA4(s32);
-void func_8005D6E8(void *);
+void Hud_row_remove_object(void *);
 void Hud_row5_clear(void);
 s32 func_80042238(u8 *);
 void Fade_start_task(u32);
@@ -284,7 +284,7 @@ void St17_step_air_battle_606(StgFx *header) {
             Cd_enqueue_2(0, 1, 0);
         }
         Hud_row5_clear();
-        func_8005D6E8(PS1_P(void, D_80122B50));
+        Hud_row_remove_object(PS1_P(void, D_80122B50));
         player->f76 = 0;
         player->f00 &= 0xFE;
         func_8001DA8C(0x606);
@@ -349,7 +349,7 @@ void St17_step_air_battle_607(StgFx *header) {
             Cd_enqueue_2(0, 1, 0);
         }
         Hud_row5_clear();
-        func_8005D6E8(PS1_P(void, D_80122B50));
+        Hud_row_remove_object(PS1_P(void, D_80122B50));
         player->f76 = 0;
         player->f00 &= 0xFE;
         func_8001DA8C(0x607);
@@ -908,7 +908,7 @@ void St17_copy_title_record_entry(s32 selection_index, s32 entry_index);
 u8 *Scene_spawn_record(u8 *arg0);
 extern u8 D_8012123C[];
 s32 Cd_is_reading(void);
-void func_8001F1DC(void);
+void Scene_reset_script_counters(void);
 void func_8002EE90(s32 a, s32 b);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
@@ -988,7 +988,7 @@ void St17_start_cd_scene(StgRec *rec) {
         break;
     case 3:
         if (Cd_is_reading() != 0) {
-            func_8001F1DC();
+            Scene_reset_script_counters();
             D_800BC7F0 = PS1_A(D_80121368);
             ((StgHdlRec *)rec)->fA4 = PS1_A(D_801218E0);
             D_800BBAB0 = 0x8C;
@@ -1647,7 +1647,7 @@ void St17_step_scene_data_03_timeline(StgRec *controller) {
     case 0:
         Camera_step_scene_script();
         if (Cd_is_reading() != 0) {
-            func_8001F1DC();
+            Scene_reset_script_counters();
             D_800BC7F0 = PS1_A(D_80121B18);
             ((StgHdlRec *)controller)->fA4 = PS1_A(D_80121F08);
             Fade_start_task(1);
@@ -2235,7 +2235,7 @@ void St17_step_scene_data_06_timeline(StgRec *controller) {
     case 0:
         Camera_step_scene_script();
         if (Cd_is_reading() != 0) {
-            func_8001F1DC();
+            Scene_reset_script_counters();
             D_800BC7F0 = PS1_A(D_801220E4);
             ((StgHdlRec *)controller)->fA4 = PS1_A(D_80122628);
             controller->f05 = 1;

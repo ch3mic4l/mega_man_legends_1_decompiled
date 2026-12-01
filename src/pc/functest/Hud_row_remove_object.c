@@ -6,11 +6,11 @@
 #include "common.h"
 #include "runtime.h"
 #include <string.h>
-void func_8005D6E8(void *object);
+void Hud_row_remove_object(void *object);
 #define HUD 0xBBD78u
 #define COUNT 0x98AF0u
 static void wr(u8 *p,u32 w) {memcpy(p,&w,4);}
-void functest_func_8005D6E8(void) {
+void functest_Hud_row_remove_object(void) {
     u8 saved_hud[0xF8], saved_count[12];
     u8 image[0xF8],want[0xF8],counts[12],wc[12];
     static const u32 seeds[]={0,1,0x7FFFFFFF,0xFFFFFFFFu};
@@ -34,7 +34,7 @@ void functest_func_8005D6E8(void) {
         for(r=0;r<3;r++)if((active&(1u<<r))&&(matching&(1u<<r))){found=(int)r;break;}
         if(found>=0){memset(want+16+36*(found+2),0,32);wr(wc+4,remaining-1u);}
         memcpy(ps1ram+HUD-16,image,sizeof(image));memcpy(ps1ram+COUNT-4,counts,sizeof(counts));
-        func_8005D6E8(objp);
+        Hud_row_remove_object(objp);
         FT_CHECK(memcmp(ps1ram+HUD-16,want,sizeof(want))==0);
         FT_CHECK(memcmp(ps1ram+COUNT-4,wc,sizeof(wc))==0);
     }

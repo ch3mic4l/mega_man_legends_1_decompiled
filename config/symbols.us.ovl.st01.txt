@@ -18,3 +18,4 @@ St01_idle_title_entry_3 = 0x801002CC; // type:func
 St01_idle_title_entry_4 = 0x801002D4; // type:func
 St01_idle_title_sprite_0 = 0x801006A0; // type:func
 St01_step_scene_47 = 0x8010049C; // type:func
+St01_title_picture_handlers = 0x80101094;

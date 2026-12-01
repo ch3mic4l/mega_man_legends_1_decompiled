@@ -4,7 +4,7 @@
  * build's split, 0x3C8 bytes), read instruction by instruction; S = rec + 0x440, P = Player_work (D_800B51B0), W = D_801319D4 (bytes minx, minz, maxx, maxz):
  *
  *   byte +0xAD = byte +0xAC; 8 bytes +0x14 -> +0x2C; 16 bytes +0x1C -> +0x34; 8 bytes +0x54 -> +0x5C; halfwords +0x186 + 8 i = 0x4210 (i 0..13); halfword S+2 =
- *   rand(); word S+0xE0 = SquareRoot0(word +0x80); the handler D_80131988[byte +8] with the record; then (both read after it) +0xAD != +0xAC: func_800322A8(rec,
+ *   rand(); word S+0xE0 = SquareRoot0(word +0x80); the handler St05_attack_actor_shadow_handlers[byte +8] with the record; then (both read after it) +0xAD != +0xAC: func_800322A8(rec,
  *   +0xAC, 0); else halfword S+0 & 0x10: func_80032488(rec); else func_800322A8(rec, +0xAD, byte +0xA4); S+0 & 8 (read again): St05_append_attack_near_objects(rec).
  *   px = (s16) P+0x14 >> 9; the first i of 0..15 with minx <= px < maxx and minz <= pz < maxz (pz = (s16) P+0x18 >> 9; s8 bounds): byte S+0xEC = i (16 when
  *   none); likewise for the record's +0x14/+0x18 over i 0..3, 4 becoming 3: byte S+0xED. S+0 & 0x100 (read again): v = the 8 bytes +0x180, halfword v+2 +=
@@ -39,7 +39,7 @@ void st05__St05_step_attack_actor_shadow(void *h);
 
 #define PLY 0x000B51B0u /* D_800B51B0: Player_work */
 #define WIN 0x001319D4u /* D_801319D4: the windows */
-#define TBL 0x00131988u /* D_80131988: the mode handlers (19 words: the window table D_801319D4 follows) */
+#define TBL 0x00131988u /* St05_attack_actor_shadow_handlers: the mode handlers (19 words: the window table D_801319D4 follows) */
 #define NTBL 19u
 #define REC_A 0x001C0000u
 #define SNAP 0x530u

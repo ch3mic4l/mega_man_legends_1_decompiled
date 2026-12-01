@@ -254,7 +254,7 @@ PS1_LAYOUT(ChannelBlock, 0x38);
 extern u16 D_800C0C26[]; /* PadState `now` (+0x26) of the first pad record (D_800C0C2A, the edge word at +0x2A, is declared in startscr.h); [] keeps lui addressing */
 extern u16 Debug_menu_pad_edges[], Debug_menu_pad_held[]; /* [] keeps lui addressing (outside the gp window) */
 extern s8 Debug_menu_phase[];
-extern u32 D_8008DBD4[]; /* code addresses of the handlers picked by the mode byte Debug_menu_phase (PS1_FN) */
+extern u32 Debug_menu_phase_handlers[]; /* code addresses of the handlers picked by the mode byte Debug_menu_phase (PS1_FN) */
 typedef s32 BlockFn(ChannelBlock *);
 
 /* Copies pad 1 edge and held input into the menu block at +4 and +6.
@@ -263,10 +263,10 @@ typedef s32 BlockFn(ChannelBlock *);
 void Debug_menu_step(void) {
     PS1_RAM_REF(u16, Debug_menu_pad_edges[0]) = D_800C0C2A[0];
     PS1_RAM_REF(u16, Debug_menu_pad_held[0]) = D_800C0C26[0];
-    PS1_FN(BlockFn, D_8008DBD4[PS1_RAM_REF(s8, Debug_menu_phase[0])])((ChannelBlock *)Debug_menu_work);
+    PS1_FN(BlockFn, Debug_menu_phase_handlers[PS1_RAM_REF(s8, Debug_menu_phase[0])])((ChannelBlock *)Debug_menu_work);
 }
 
-extern u32 D_8008DBE0[5]; /* code addresses of the five init handlers, run in order (PS1_FN) */
+extern u32 Debug_menu_panel_handlers[5]; /* code addresses of the five panel handlers (Dbg_menu_step_*), run in order at open (PS1_FN) */
 typedef s32 InitFn(ChannelBlock *);
 
 extern s32 D_8008CACC[], D_8008CAD0[]; /* stage text addresses; [] keeps lui addressing */
@@ -285,7 +285,7 @@ s32 Debug_menu_open(ChannelBlock *rec) {
     rec->ch[3].v.word = 0;
     rec->ch[4].v.word = 0;
     for (panel = 0; panel < 5; panel++) {
-        PS1_FN(InitFn, D_8008DBE0[panel])(rec);
+        PS1_FN(InitFn, Debug_menu_panel_handlers[panel])(rec);
     }
     rec->w8.byte = 1;
     func_8005382C(0, D_8008CACC[0], -1);
@@ -356,7 +356,7 @@ s32 Debug_menu_select(MenuBlock *menu) {
     }
     menu->panel_selection = menu->selection;
     for (panel_index = 0; panel_index < 5; panel_index++) {
-        PS1_FN(InitFn, D_8008DBE0[panel_index])((ChannelBlock *)menu);
+        PS1_FN(InitFn, Debug_menu_panel_handlers[panel_index])((ChannelBlock *)menu);
     }
     return 0;
 }
@@ -375,7 +375,7 @@ s32 Debug_menu_close(ChannelBlock *rec) {
     rec->ch[3].v.mode = 3;
     rec->ch[4].v.mode = 3;
     for (panel = 0; panel < 5; panel++) {
-        PS1_FN(InitFn, D_8008DBE0[panel])(rec);
+        PS1_FN(InitFn, Debug_menu_panel_handlers[panel])(rec);
     }
     return 1;
 }

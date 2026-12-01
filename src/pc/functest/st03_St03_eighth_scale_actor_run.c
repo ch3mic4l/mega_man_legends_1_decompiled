@@ -3,7 +3,7 @@
  * object. The expectation is read from the original's asm (St03_eighth_scale_actor_run.s of the matching build's split), not taken from the C:
  *
  *   - the eight bytes at +0x14 are copied to +0x2C, the 16 bytes at +0x1C to +0x34 and the eight at +0x54 to +0x5C; rand() is stored as a halfword at +0xBE; the object's first handler
- *     (the word D_80117414[+8 byte], called through the R4 table with the record) runs after those stores and before the matrix is touched; RotMatrixYXZ of the angles at +0x54 into the
+ *     (the word St03_eighth_scale_actor_handlers[+8 byte], called through the R4 table with the record) runs after those stores and before the matrix is touched; RotMatrixYXZ of the angles at +0x54 into the
  *     matrix at +0x8C, then ScaleMatrix of that matrix by (0x200, 0x200, 0x200) (each rotation element * 0x200 >> 12; the pad halfword after m[2][2] takes that element's sign extension because the routine's last store is a whole word; the translation words are not touched);
  *   - with bit 0 of the flag byte +0 set: func_80051B68(record, 1, -1) queues a collision test of kind 1: the 12-byte record {object, kind 1, arg -1 (halfwords), val} at *D_80098894, which advances by 12.
  *     The original sets no fourth argument (a3 is stale: ScaleMatrix touches only t0..t5 and v0, and the handler and rand left it), the PC build passes val = 0 (PC_HOOK(hit_queue), the
@@ -44,7 +44,7 @@ void Contact_run_queue(void);
 #define TB 0x000BC360u   /* D_800BC360: the first queued target word */
 #define QP 0x00098894u   /* D_80098894: the queue's write pointer (a PS1 address) */
 #define TP 0x00098898u   /* D_80098898: the target list's write pointer */
-#define HT 0x00117414u   /* D_80117414: the table of first handlers */
+#define HT 0x00117414u   /* St03_eighth_scale_actor_handlers: the table of first handlers */
 #define CB (PS1_KSEG0_BASE | 0x12340u)
 #define JUNK 0xA5
 #define A_(off) ((u32)(PS1_KSEG0_BASE | (off)))

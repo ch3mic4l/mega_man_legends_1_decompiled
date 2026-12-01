@@ -69,7 +69,7 @@ s32 Cd_is_reading(void);
 s32 Scene_check_skip_request(void);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
-void func_8001F1DC(void);
+void Scene_reset_script_counters(void);
 extern u32 D_800BC7F0;
 extern u8 D_80115044[];
 extern u8 D_80115470[];

@@ -360,7 +360,7 @@ typedef struct {
     u32 str;         /* PS1 address of the label (C1) */
 } CrashRow;
 PS1_LAYOUT(CrashRow, 8);
-extern CrashRow D_80080730[]; /* the 37 fixed labels of the register page */
+extern CrashRow Debug_crash_register_labels[]; /* the 37 fixed labels of the register page */
 extern CrashRow Debug_crash_header_rows[]; /* the title row, then the two break-code messages (0x1C00, 0x1800) */
 extern u8 Debug_crash_hex_format[]; /* "%08x" */
 extern u16 D_800C0D92[];      /* pad bits of the second PadState record (D_800C0D68 + 0x2A): bit 0 pages, bit 0x1000 toggles */
@@ -458,7 +458,7 @@ s32 Debug_draw_crash_screen(void) {
         }
         Debug_text_append(0x20B0, Debug_crash_hex_format, (s32)epc);
         for (i = 0; i < 37; i++) {
-            Debug_text_append(CRASH_POS(D_80080730[i]), PS1_P(u8, D_80080730[i].str));
+            Debug_text_append(CRASH_POS(Debug_crash_register_labels[i]), PS1_P(u8, Debug_crash_register_labels[i].str));
         }
         column = 0;
         for (i = 0; i < 32; i++) { /* r0..r31: 20 rows in the first column, the rest in the second */

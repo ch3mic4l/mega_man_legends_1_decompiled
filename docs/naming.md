@@ -25,7 +25,10 @@ no name goes into the symbol files without one. A new row goes in its unit's par
   unit, the lowest-address copy that lacks a name takes the plain family name if the unit does not have it yet; every further copy
   in that unit takes `_b`, `_c`, ... in address order. When the unit already has the plain name, the new copies start at `_b`
   (a suffix the unit already uses is skipped). The copy's comment says which copy it is and what differs from the others, if anything
-  (its own tables, a callee in another pool).
+  (its own tables, a callee in another pool). Exception (orchestrator 2026-11-30 06:2x, m7-namepass11fix1 question 2; as the
+  overlay-copy rule, user 2026-11-24 10:30): when the family name names a copy's own data or callee rather than the shared body
+  (`Bearing_step_pitch` / `Bearing_step_yaw` step different angles through different callees), the copy takes a behaviour name; its
+  comment names the family and what differs.
 - **Overlay and LOGO copies of main functions** (user 2026-11-24 10:30; m7-extfam4 r1 question 1). An overlay links into its own
   namespace and cannot reuse a main name, so a copy of a main function (the same masked asm, `tools/families.py --extent`) takes its
   namespace prefix (`Stg_` in the stages, `ShlNN_` in the shell overlays, `Logo_` in LOGO) plus main's name without main's subsystem

@@ -5,7 +5,7 @@
 #include "ps1ptr.h"
 
 /* The card screens' work block at D_80098910 (PS1-layout, 0x14 bytes): active byte, the mode word (the argument of func_800665FC), the state
- * (index into D_8008FD10) and the sub-state (index into D_8008FD20) and step bytes, copies of the pad edge/state words taken at each call. */
+ * (index into Card_screen_state_handlers) and the sub-state (index into Card_screen_substate_handlers) and step bytes, copies of the pad edge/state words taken at each call. */
 typedef struct {
     u16 active;     /* 0x00 */
     u16 mode;       /* 0x02 */

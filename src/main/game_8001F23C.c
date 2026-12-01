@@ -244,15 +244,15 @@ void Stage_queue_sound_file(void) {
 
 typedef void StageFn(void);
 extern s8 Game_stage[]; /* one byte; incomplete array keeps absolute addressing */
-extern u32 D_8008980C[]; /* per stage: PS1 code address of the stage's routine */
+extern u32 Stage_entry_setup_handlers[]; /* per stage: PS1 code address of the stage's routine */
 void Stage_copy_halfwords(s32 stage);
 
-/* Refreshes the stage's configured halfword lists before running the stage-specific callback in D_8008980C
+/* Refreshes the stage's configured halfword lists before running the stage-specific callback in Stage_entry_setup_handlers
  * (the Stage_set_*_sound_id(s) setters, or Stage_idle_entry_setup for stages without one).
  * Both variants of the main stage step call this before their scene logic. */
 void Stage_refresh_entry_tables(void) {
     Stage_copy_halfwords(Game_stage[0]);
-    PS1_FN(StageFn, D_8008980C[Game_stage[0]])();
+    PS1_FN(StageFn, Stage_entry_setup_handlers[Game_stage[0]])();
 }
 
 typedef struct {
@@ -277,7 +277,7 @@ void Stage_copy_halfwords(s32 stage) {
     }
 }
 
-/* Empty. The per-stage routine of stages 0-2 (D_8008980C words 0-2) and an ObjCall handler (D_80089820[4], [9] and [13], the words at
+/* Empty. The per-stage routine of stages 0-2 (Stage_entry_setup_handlers words 0-2) and an ObjCall handler (D_80089820[4], [9] and [13], the words at
  * 0x80089830, 0x80089844 and 0x80089854); the argument is unused. D_80089858's own low words hold it too, but its dispatcher indexes it only
  * by kinds 0x80 and up, which never reach them. */
 void Stage_idle_entry_setup(ObjHdr *h) {

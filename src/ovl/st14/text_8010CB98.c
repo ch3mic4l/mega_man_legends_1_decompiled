@@ -1590,7 +1590,7 @@ void St14_boss_state_4_return_on_fA7(StgRec *rec) {
 
 void Stage_pickup_drop_first(void *, void *);
 void Hud_life_gauge_blink_clear(void);
-void func_8005D6E8(void *);
+void Hud_row_remove_object(void *);
 
 /* On completion of the defeat clip, create the effect if a slot is available.
  * Remove the boss from the HUD and switch to the exit callback. */
@@ -1608,7 +1608,7 @@ void St14_boss_finish_defeat_clip(StgRec *boss) {
         }
         Stage_pickup_drop_first(boss, &boss->pos);
         Hud_life_gauge_blink_clear();
-        func_8005D6E8(boss);
+        Hud_row_remove_object(boss);
         boss->f08 = 2;
         boss->f09 = 0;
         boss->state = 0;
