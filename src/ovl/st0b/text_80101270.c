@@ -2744,7 +2744,7 @@ void St0b_step_turret_sweep_fire(StgRec *rec) {
         if (entry->cooldown != 0)
             entry->cooldown--;
         if (entry->delay == 0) {
-            s16 turn = entry->turn;
+            s16 turn = entry->turn; /* the field's own width: as an s32 28 lines off, 744 B */
 
             if (((entry->angle + turn + 0x190) & 0xFFF) < 0x320) {
                 entry->angle = (entry->angle + turn) & 0xFFF;
@@ -2752,7 +2752,7 @@ void St0b_step_turret_sweep_fire(StgRec *rec) {
                 if (entry->cooldown == 0 && (u16)((u32)aim + 0x9F) < 0x7F) {
                     shot = (StgMove *)func_80031518();
                     if (shot != NULL) {
-                        s16 player_y;
+                        s32 player_y;
 
                         entry->cooldown = 0x14;
                         ((StgRec *)shot)->f00 = 3;
@@ -2765,7 +2765,7 @@ void St0b_step_turret_sweep_fire(StgRec *rec) {
                         ((StgRec *)shot)->f64 = (rec->f56 + entry->angle + 0x800) & 0xFFF;
                         Position_add_rotated_offset((s16 *)&shot->pos, (s32 *)&shot->fix, ((StgRec *)shot)->f64, D_8011ABCC[0] * 16, D_8011ABCC[1] * 16, D_8011ABCC[2] * 16);
                         ((StgRec *)shot)->f9C = Math_horizontal_distance((s16 *)&pl->pos, (s16 *)&rec->pos) / 24;
-                        player_y = pl->pos.y;
+                        player_y = pl->pos.y; /* rec->pos.y is reread at each use: cached in a local too, 19 lines off, 736 B */
                         ((StgRec *)shot)->fA0 = ((player_y - rec->pos.y) < 0 ? -(player_y - rec->pos.y) : (player_y - rec->pos.y)) / 20;
                         func_8001A050(0x145, &shot->pos);
                     }
