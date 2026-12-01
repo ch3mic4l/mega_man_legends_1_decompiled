@@ -282,7 +282,7 @@ def test_a_history_entry_with_no_reviewer_file_is_a_load_error(tmp_path):
 
 def test_the_real_list_parses_and_names_only_the_ruled_findings():
     entries = lint_accepted.parse(LIST.read_text())
-    assert len(entries) == 29
+    assert len(entries) == 30
     assert sorted(e["function"] for e in entries if e["tool"] == "devicelint") == ["Stg_anim_palette16_step"] + ["Stg_chase_player_timed"] * 3
     palette = next(e for e in entries if e["id"] == "d5-st00-palette16-frame-r1")
     assert palette["file"] == "src/ovl/st00/text_80118B1C.c" and palette["rule"] == "D5 unused-local"
@@ -347,7 +347,18 @@ def test_the_real_list_parses_and_names_only_the_ruled_findings():
         assert lint_accepted.cited(e["text"]) <= {c[:12] for c in commits}, e["id"]
         assert e["review"] == "/home/chris/MML1/.team/m7-fnlmain8-r1-review.md", e["id"]
         assert e["ruling"].startswith("orchestrator 2026-11-30 04:1x (") and "m7-fnlmain8 review P2 #2" in e["ruling"], e["id"]
-    assert len(hist) + len(pitch) + len(fam) + len(disp) + len(esf) == len([e for e in entries if e["tool"] == "fakematch"])
+    # st0c Stg_actor_shadow_step: header rename/give-back pair, net zero at the tip (orchestrator 2026-11-30 22:2x, m7-namepass15fix1 r1)
+    shadow = [e for e in entries if e["tool"] == "fakematch" and e["function"] == "Stg_actor_shadow_step"]
+    assert [e["id"] for e in shadow] == ["fm-st0c-shadow-giveback"]
+    for e in shadow:
+        commits = e["commits"].split()
+        assert e["rule"] == "fakematch history" and e["file"] == "src/ovl/st0c/text.c", e["id"]
+        assert commits[0].startswith("e117fb084425") and "7136146937da6ea17e69ccbee75e03f480f477ae" in commits, e["id"]
+        assert len(commits) == 7 and all(len(c) == 40 for c in commits), e["id"]
+        assert lint_accepted.cited(e["text"]) <= {c[:12] for c in commits}, e["id"]
+        assert e["review"] == "/home/chris/MML1/.team/m7-namepass15-r1-review.md", e["id"]
+        assert e["ruling"].startswith("rename/give-back pair, net zero at the tip, orchestrator 2026-11-30 22:2x ("), e["id"]
+    assert len(hist) + len(pitch) + len(fam) + len(disp) + len(esf) + len(shadow) == len([e for e in entries if e["tool"] == "fakematch"])
     # the timed-pair key re-keyed after the [sym] callee rename fa44f5d8f0 (identifier only; orchestrator 2026-11-25 12:40, m7-stgapply72fix r1)
     timed = [e for e in fam if e["function"] == "St17_timed_paired_script_actor_update"]
     assert sorted(e["id"] for e in timed) == ["fm-st17-timedpair-body", "fm-st17-timedpair-rename"]
