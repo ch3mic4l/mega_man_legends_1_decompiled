@@ -882,6 +882,7 @@ void Table_set_row8(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 /* Palette-animation step, per call: advances its phase and count, refreshes the three
  * image sources from D_80122640, and updates every entry of the four lists in D_8011CE88 through
  * Table_copy_row8 / Table_set_row8, compensating when the phase wraps. */
+#ifdef NON_MATCHING
 void St00_palette_anim_step(StgRec *rec) {
     StgPalAnim *a = (StgPalAnim *)rec; /* PS1-layout */
     s32 list[4];
@@ -891,8 +892,9 @@ void St00_palette_anim_step(StgRec *rec) {
     } ent;
     s32 wrapped = 0;
     u32 add;
+    u32 j;
     u32 k;
-    u32 i; /* the palette index first, then the counter of both inner loops (the asm keeps all three in s0) */
+    u32 i;
     u32 n;
 
     a->phase += 0x1000;
@@ -900,26 +902,17 @@ void St00_palette_anim_step(StgRec *rec) {
         a->phase -= 0x40000;
         wrapped = 1;
     }
-    i = (a->phase >> 12) & 0x3F;
+    j = (a->phase >> 12) & 0x3F;
     a->count++;
     if (a->count * 128 >= 0x800) {
         a->count = 0;
     }
-    add = i | (i << 16);
+    add = j | (j << 16);
     for (k = 0; k < 3; k++) {
         u32 *dst = PS1_KUSEG_P(u32, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, a->sets[k])->sub18)->src & PSX_TAG_ADDR_MASK);
-        u32 row; /* this set's byte offset in the baseline table */
-        u32 *src;
-
-        i = 0;
-        row = k * sizeof(D_80122640[0]);
-        src = (u32 *)((u8 *)D_80122640 + row); /* PS1-layout: D_80122640[k] */
-        while (i < 8) {
-            dst[i] = src[i] + add;
-            /* D_80122640[k][i + 1], addressed by bytes as the asm does: (table + (i + 1) * 4) + row, with row = k << 6 kept in its own
-             * register beside the walked row pointer. The indexed forms make cc1 strength-reduce a second k * 0x40 (548 B against 540). */
-            dst[i + 1] = *(u32 *)((u8 *)D_80122640 + (i + 1) * sizeof(u32) + row) + add; /* PS1-layout */
-            i += 2;
+        for (j = 0; j < 8; j += 2) {
+            dst[j] = D_80122640[k][j] + add;
+            dst[j + 1] = D_80122640[k][j + 1] + add;
         }
     }
     for (n = 0; n < 4; n++) {
@@ -940,6 +933,9 @@ void St00_palette_anim_step(StgRec *rec) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80118B1C", St00_palette_anim_step);
+#endif
 
 /* An animation pool slot's handler (D_8011A644[3], slot 0x68, 0x24-byte slots: main calls it through ObjCall): run the handler the byte
  * at +8 selects from St00_anim_script_switch_handlers (StgAnimFn, on the slot viewed as a StgAnim). */
