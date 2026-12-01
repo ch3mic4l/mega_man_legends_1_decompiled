@@ -208,9 +208,6 @@ u32 *Effect_take_line_primitive(void) {
     return PS1_P(u32, primitive_address);
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the line's RTPT consumes a third vertex left over on the original stack.
- * Supply a defined third vertex. Equivalence test: src/pc/functest/Effect_draw_queued_sprites.c. */
 extern u8 D_800C0DC0[];
 
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
@@ -223,6 +220,7 @@ extern u8 D_800C0DC0[];
  * with the colour depth-cued through DPCS and the fog word at scratchpad 0xE0 or-ed into +0xC unless the flag word +0x20 has bit 3.
  * Any other type: the records' two vectors (+8/+0x10 and +0) are projected and the record becomes a line (tag length 4, linked at the mean depth / 16)
  * preceded by the two-word primitive at +0x14. */
+/* FAKEMATCH(ps1-split, edited body): the line path leaves the third vertex of its RTPT unset (PS1_RESIDUE on its three components; R2, user 2026-11-19). Functest: Effect_draw_queued_sprites. */
 void Effect_draw_queued_sprites(void) {
     s32 mac[3];   /* MAC1..3 (a sprite), SZ1..3 (a line) */
     SVECTOR v[3]; /* the three corners for RTPT */
@@ -257,8 +255,7 @@ void Effect_draw_queued_sprites(void) {
             zw = *(u32 *)(rec + 0x10); /* PS1-layout */
             *(u32 *)&v[0] = xy;
             *(u32 *)&v[0].vz = zw;
-            gte_lwc2(0, v, 0);
-            gte_lwc2(1, v, 4);
+            gte_ldv0(v);
             gte_ld_wait();
             gte_mvmva(1, 0, 0, 0, 0);
             gte_swc2_mac(mac);
@@ -287,12 +284,7 @@ void Effect_draw_queued_sprites(void) {
             v[2].vx = x;
             v[2].vy = y;
             v[0].vz = v[1].vz = v[2].vz = z;
-            gte_lwc2(0, v, 0);
-            gte_lwc2(1, v, 4);
-            gte_lwc2(2, v, 8);
-            gte_lwc2(3, v, 12);
-            gte_lwc2(4, v, 16);
-            gte_lwc2(5, v, 20);
+            gte_ldv3c(v);
             gte_ld_wait();
             gte_rtpt();
             slot = PS1_P(u32, *(u32 *)SPAD(0x3C)) + (z >> 3);
@@ -323,14 +315,11 @@ void Effect_draw_queued_sprites(void) {
             *(u32 *)&v[0].vz = zw;
             *(u32 *)&v[1] = *(u32 *)rec;
             v[1].vz = v[0].pad;
-            /* RTPT uses all three components of V2 on this path. The VZ loads skip the pads. */
-            v[2].vx = v[2].vy = v[2].vz = 0;
-            gte_lwc2(0, v, 0);
-            gte_lwc2(1, v, 4);
-            gte_lwc2(2, v, 8);
-            gte_lwc2(3, v, 12);
-            gte_lwc2(4, v, 16);
-            gte_lwc2(5, v, 20);
+            /* RTPT also reads V2, which this path never sets: on the PS1 it is what the stack holds (the last sprite's centre, or older residue). */
+            PS1_RESIDUE(v[2].vx);
+            PS1_RESIDUE(v[2].vy);
+            PS1_RESIDUE(v[2].vz);
+            gte_ldv3c(v);
             gte_ld_wait();
             gte_rtpt();
             PSX_TAG_WORD(rec + 0x14) = (2 << PSX_TAG_LEN_SHIFT) | PSX_LINK(rec); /* PS1-layout */
@@ -349,9 +338,6 @@ void Effect_draw_queued_sprites(void) {
     }
 }
 #undef SPAD
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", Effect_draw_queued_sprites);
-#endif
 
 /* Consumes and clears the queued square count, projecting each record.
  * Applies depth culling and optional fog, then links visible packets
