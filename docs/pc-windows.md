@@ -37,14 +37,22 @@ closure.py) are taken from the Linux build: they are the same for the same sourc
 | Program | Builds | Native run on the PC (`run_remote.py --tests --game`) |
 |---|---|---|
 | `libpcrt.a`, `libgame.a`, `libpcovl.a`, `libpcstubs.a` | yes (all 226 game sources, all overlays) | |
-| `pc_selftest.exe` | yes | **PASS (1095 checks)**; skipped: the abort cases and the WAV signal-end cases (fork), the WAV path rule's symlink case |
-| `pc_threadtest.exe` | yes | **PASS (619 checks)**; skipped: the guard-page cases (fork) |
+| `pc_selftest.exe` | yes | **PASS (1111 checks)**; abort children and fatal WAV finalization run; two WAV SIGTERM cases explicitly skipped pending dependency 17; WAV junction runs |
+| `pc_threadtest.exe` | yes | **PASS (623 checks)**; all four guard/return/timeout child cases run, no skips |
 | `pc_gtetest.exe` | yes | **PASS (830 checks)** |
 | `pc_datatest.exe` | yes | **PASS (146 checks)** |
 | `pc_sputest.exe` | yes | **PASS (8356 checks)** |
 | `pc_game.exe` (27 MB) | yes, without the ImGui launcher | **boots to the title headless**: with `--ramhash` the log (6 checkpoints, title window 0x14 at vblank 377) is byte-identical to Linux's; frame dumps at vblanks 300, 1200 and 6000 are byte-identical to Linux's |
-| `pc_functest` | no | its build weakens symbols with objcopy and wraps callees with `ld --wrap` (ELF semantics): an M11 task |
-| other test programs (gputest, cardtest, xatest, ...) | not configured | M11 |
+| `pc_functest` | Linux-only | decided: Linux-only (user 2026-12-01); C equivalence does not depend on the host platform |
+| `pc_gputest.exe`, `pc_gpusoft.exe` | yes | **PASS (384 / 5133 checks)** |
+| `pc_xatest.exe`, `pc_xaplay.exe --dummy` | yes | **PASS (286 checks / 10 sectors, 80640 bytes)**; synthetic XA only |
+| `pc_padtest.exe`, `pc_padinput.exe` | yes | **PASS (211611 / 410 checks)**; dummy video, virtual pad |
+| `pc_libgtetest.exe`, `pc_sndtest.exe` | yes | **PASS (29975 / 2936 checks)**; fatal and negative-access child controls run |
+| `pc_winpathstest.exe` | yes | **PASS (568 checks)**; included in `--tests` |
+| `pc_cdtest.exe`, `pc_videotest.exe` | yes | **FAIL**: filesystem/CUE cases; dependencies 26 and 27 below; assertions retained |
+| `pc_cardtest` | deferred | owned by the active wincard1 task (dependency 17); excluded here |
+| `pc_cdcheck.exe`, `pc_xacheck.exe`, `pc_datacheck.exe` | yes | input-driven diagnostic tools, outside `--tests`; no native correctness claim |
+| `pc_santest` | Linux sanitizer build | deliberate ASan/UBSan faults, excluded from the ordinary Windows build |
 
 The exact remote commands are those `run_remote.py` prints, for example
 `ssh user@host "cd /d C:\mml && bin\pc_selftest.exe"` and
@@ -61,7 +69,7 @@ Not tried: a window, real audio output, a pad, memory cards (refused with a mess
 | 4 | weak symbols pull archive members (the missing-function stubs) | the stubs are plain definitions on Windows (`PC_MISSING_STUB`) | none while no test overrides one (see 22) |
 | 5 | `__start_`/`__stop_` section bounds (missing-function attribution) | placeholders; the attribution check compares nothing on Windows | a linker-script symbol pair or a registry table |
 | 6 | `execinfo.h` backtrace | a stub returning no frames | `CaptureStackBackTrace` + `SymFromAddr` |
-| 7 | `fork` (abort, guard-page, WAV signal-end test cases) | those cases are skipped on Windows with a printed line | a child-process mode: the test re-runs itself with `CreateProcess` and an argument naming the case |
+| 7 | `fork` (abort, guard-page, WAV signal-end test cases) | wintests1: re-run the exact executable with `CreateProcessW`, bounded wait, captured output and exit/exception checks; Linux keeps fork | implemented; two SIGTERM WAV cases explicitly skip until dependency 17 installs termination finalization; fatal WAV case runs |
 | 8 | symbolic links, `lstat`, `O_NOFOLLOW` (output path rules) | output paths refuse reparse components with `GetFileAttributesW`; checked opens use `FILE_FLAG_OPEN_REPARSE_POINT` and compare `GetFinalPathNameByHandleW`; the WAV junction case runs | implemented for output confinement (winpaths1); link creation by the POSIX shim remains unsupported |
 | 9 | files are binary | `O_NOFOLLOW`/`O_CLOEXEC` carry `_O_BINARY` (every runtime `open` names one), `binmode.o` for stdio | none |
 | 10 | `stat` reflects writes at once; file identity; replacement rename | size via handle; output identity uses full volume serial + 64-bit index from `GetFileInformationByHandle`, including the RAM writer's temporary before publication; rename uses `MoveFileEx(REPLACE_EXISTING)` | implemented for output identity (winpaths1); CRT `st_ino` remains folded metadata, never the output identity |
@@ -76,10 +84,12 @@ Not tried: a window, real audio output, a pad, memory cards (refused with a mess
 | 19 | player paths from `HOME`/XDG | absolute XDG then HOME as before; with HOME absent, `SHGetKnownFolderPath(FOLDERID_RoamingAppData)` supplies `mml-pc/config.ini` and the data directory | native HOME-set and HOME-cleared runs recorded below (winpaths1) |
 | 20 | `PC_REPO_ROOT` is a compile-time absolute Linux path | Windows game data root is the executable directory, overridden by `--data-root DIR`; bundled `disks/us` takes priority over the saved disc default; Linux keeps `PC_REPO_ROOT` | native relocated and explicit-root title hashes compared with Linux (winpaths1) |
 | 21 | the generators `gen_syms.py` and `closure.py` read ELF | the Windows build reuses the Linux build's outputs | read `nm` output so a Windows-only tree configures alone |
-| 22 | `pc_functest`: objcopy `--weaken-symbol`, `--add-symbol` aliases, `ld --wrap` | not built | COFF weak externals need a default definition: build each double as a separate object instead of weakening, or keep functest Linux-only (it tests C, not the platform) |
+| 22 | `pc_functest`: objcopy `--weaken-symbol`, `--add-symbol` aliases, `ld --wrap` | not built | decided: Linux-only (user 2026-12-01); tests C equivalence against original behaviour, independent of the host platform |
 | 23 | the ImGui launcher (`-DPC_GAME_LAUNCHER`) | `pc_game.exe` built without it (`--launcher`/`--no-launcher` unknown) | cross-build ImGui (C++, the same CMake route as SDL3) |
 | 24 | dummy video/audio only tested | none | a window, WASAPI audio and an XInput pad on the PC (a user check) |
 | 25 | `ld` warns "stripping non-representable symbol" (absolute `syms.ld` symbols in a PE image) | harmless (symbols are resolved; only the symbol table drops them) | none |
+| 26 | CD test filesystem assumptions and drive-absolute CUE FILE paths | wintests1 builds and runs `pc_cdtest`; failing assertions retained | port test link/mode controls to native equivalents (dependencies 8/12); audit drive-rooted CUE paths and RAM-hash output cases; see measured cases below |
+| 27 | video test filesystem controls and frame-target publication | wintests1 builds and runs `pc_videotest`; failing assertions retained | native hard-link/reparse controls (dependency 8), frame-target replacement/write investigation (dependency 10); see measured cases below |
 
 ## Measured times (2026-11-30)
 
@@ -109,9 +119,9 @@ Not tried: a window, real audio output, a pad, memory cards (refused with a mess
 | 4 | Memory cards on Windows: `card_host` with `LockFileEx`/`ReplaceFile` and the cardtest program (dependency 17) | M |
 | 5 | Data root and player paths (dependencies 19, 20): implemented by winpaths1; native portable and explicit roots, HOME and AppData checked below | S |
 | 6 | Output reparse refusal, full file identity, and offset writes (dependencies 8, 10, 12): implemented by winpaths1; WAV junction and synthetic native controls below | S |
-| 7 | Child-process test mode for the fork cases (dependency 7) and the remaining test programs (gputest, cardtest, xatest, ...) on Windows | M |
+| 7 | wintests1 implemented: child processes and remaining tests built/run; cardtest belongs to wincard1; SIGTERM WAV needs 17; CD/video failures carried as 26/27 | implemented, follow-ups named |
 | 8 | Release replay on Windows: `release_check` milestones through `run_remote.py`, comparing ramhash logs with Linux's | M |
-| 9 | `pc_functest` on Windows, or a recorded decision to keep it Linux-only (dependency 22) | M (or a ruling) |
+| 9 | `pc_functest`: decided: Linux-only (dependency 22, user 2026-12-01) | decided |
 | 10 | Packaging: a zip with `pc_game.exe`, licences and a first-run notice; backtraces (dependency 6) | S |
 
 ## Runtime paths and output checks (m7-winpaths1 r1)
@@ -160,3 +170,35 @@ would still move its cursor ([Microsoft ReOpenFile documentation](https://learn.
 Paths retain the existing narrow CRT interface: names must fit `PATH_MAX` and be representable in the process ANSI code page. UNC,
 device and alternate-stream output paths are refused. This is a fail-closed output policy, not a general Windows POSIX emulation;
 CRT mode bits and the remaining fork/locking/card limitations in the dependency table are unchanged.
+
+
+## Native test coverage (m7-wintests1 r1)
+
+Configure the compile-time test root for the target PC, preserving the drive prefix:
+
+```sh
+.venv/bin/python tools/pc/win/configure_win.py --repo-root C:/MML1/mml-wintests1
+ninja -f build/win/build.ninja
+.venv/bin/python tools/pc/win/run_remote.py --no-build --tests --dir 'C:\MML1\mml-wintests1'
+```
+
+`--tests` runs sixteen programs, including the existing path controls and the dummy XA player. It clears inherited SDL video/audio
+choices so selftest can exercise its driver fallback; each SDL test selects its own dummy driver. It prints each program's own
+summary, so expected failures from sndtest's negative census controls cannot masquerade as the test verdict. The child runner uses
+an exact executable path, a bounded wait, a delete-on-close capture under `build/`, and explicit abort/access-violation status checks.
+The pad test uses a Windows watchdog thread in place of `alarm`; GPU capture uses a binary temporary stream in place of open_memstream.
+Linux keeps its fork and alarm paths, and its build manifest generator is unchanged. No Windows header enters a Psy-Q-facing TU.
+
+Two WAV SIGTERM cases are named skips (dependency 17's Windows card host has no termination handler); the abort and fatal WAV child
+cases run. `pc_threadtest` has no skips. The following failures remain measured attempts, not passes:
+
+- Dependency 26: `pc_cdtest` rejects a drive-absolute CUE FILE (`cdtest.c:517`); EXE/RAM-hash cases require real symlink/hard-link
+  creation and link metadata (`exetest.c:661-693,761-767`), host-mode denial (`734-742`) and an output-open investigation (`718`).
+  The POSIX shim deliberately refuses link creation and does not implement POSIX directory permissions. Repeated runs may also
+  encounter a directory left by the permission control; the retained report lists the exact run's failure count.
+- Dependency 27: `pc_videotest` frame-target write/publication checks (`566,359,412`), hard-link preservation/refusal
+  (`408-410,607-621`), and symbolic-link controls (`420,594-600`) fail. Native filesystem controls must replace the unsupported
+  POSIX test setup; the frame-write failures still require investigation. Dummy SDL rendering and input checks execute in that run.
+
+`pc_functest` is an authorized Linux-only exclusion; `pc_santest` is the deliberate-fault Linux sanitizer control. The three diagnostic
+executables build but need explicit input-driven invocations; they are not automated test programs. `pc_cardtest` remains with wincard1.

@@ -1,3 +1,7 @@
+#ifdef _WIN32
+#include "../win/child_test_win.h"
+int pc_sndtest_child(const char *name);
+#endif
 /* Test of the libsnd/libspu stubs (`make pc-test`, `make pc-san-test`; docs/pc-port.md, "libsnd/libspu stubs"; M7 task m7-sound). No
  * SDL3, no game data: the VAB heads are built here from the public layout (src/pc/psyq/libsnd.c) and written to ps1ram; the numbers of
  * the counts are hand-derived (ceil(body / 0x800)) or the recorded numbers of the game's own banks (sizes and counts only, no bytes).
@@ -1175,7 +1179,7 @@ static int replay_tick(FILE *trace, unsigned tick, u32 want_off, u32 want_on) {
  * bytes `load` lines copy in, not the synthetic ones. 0, 1 when a `tick`, `attr` or `eos` expectation differs (the trace names
  * each), 2 for a setup error. */
 static int replay(const char *in_path, const char *out_path, const char *bank_dir, const char *trace_path) {
-    FILE *in = fopen(in_path, "r"), *out = fopen(out_path, "w"), *trace = trace_path ? fopen(trace_path, "w") : NULL;
+    FILE *in = fopen(in_path, "r"), *out = fopen(out_path, "wb"), *trace = trace_path ? fopen(trace_path, "wb") : NULL;
     char line[512];
     u8 *head = NULL;
     int n = 0, ticks = 0, tick_bad = 0, attrs = 0, attr_bad = 0, loaded = 0;
@@ -1806,7 +1810,7 @@ static int census(const char *join_path, const char *dir, const char *out_path) 
             }
         }
     }
-    out = fopen(out_path, "w");
+    out = fopen(out_path, "wb");
     if (!out) {
         fprintf(stderr, "pc-sndcensus: cannot open %s: %s\n", out_path, strerror(errno));
         return 2;
@@ -1937,7 +1941,11 @@ static int make_scratch(char *dir, size_t size, const char *name) {
         errno = ENAMETOOLONG;
         return -1;
     }
+#ifdef _WIN32
+    return _mktemp_s(dir, size) == 0 && mkdir(dir, 0700) == 0 ? 0 : -1;
+#else
     return mkdtemp(dir) ? 0 : -1;
+#endif
 }
 
 /* The S12 replay on a built-in bank and score: one program with one tone (VAG 1, 8 bytes) and a one-record SEP that keys on note 60
@@ -2218,6 +2226,12 @@ static void test_census_synthetic(void) {
 }
 
 int main(int argc, char *argv[]) {
+#ifdef _WIN32
+    if (argc == 3 && strcmp(argv[1], "--test-child") == 0) {
+        pc_test_child_init();
+        return pc_sndtest_child(argv[2]);
+    }
+#endif
     if (argc >= 4 && strcmp(argv[1], "--replay") == 0) {
         const char *bank = NULL, *trace = NULL;
         int i;

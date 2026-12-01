@@ -9,8 +9,8 @@ with key login (BatchMode: no password prompt). Steps:
 
   1. (unless --no-build) `ninja -f build/win/build.ninja` (configure it first: tools/pc/win/configure_win.py);
   2. make DIR\\bin and DIR\\build on the PC and copy build/win/*.exe to DIR\\bin;
-  3. --tests (the default when neither is given): run pc_selftest, pc_threadtest, pc_gtetest, pc_datatest and pc_sputest from DIR and
-     print each one's PASS/FAIL line;
+  3. --tests (the default when neither is given): run every program in TESTS from DIR and print its own PASS/FAIL line and named
+     skips; xatest produces the synthetic input used by xaplay. CD/XA/data diagnostic tools require separate input-driven commands;
   4. --game: copy the disc (disks/us/MEGAMAN_LEGENDS.chd, read only; skipped when the PC's copy has the same size) to DIR\\disks, run
      `pc_game.exe --play --headless --no-card1 --no-card2 --no-audio --frames N --ramhash build\\winrun.hash` there with SDL's dummy
      drivers, run build/pc/pc_game the same way here, and compare the two ramhash logs byte for byte.
@@ -32,6 +32,10 @@ LOCAL_CONFIG = ROOT / "config" / "local" / "win.local.yaml"
 BUILD = ROOT / "build" / "win"
 DISC = ROOT / "disks" / "us" / "MEGAMAN_LEGENDS.chd"
 TESTS = ["pc_selftest", "pc_threadtest", "pc_gtetest", "pc_datatest", "pc_sputest"]
+# wintests1: automated tests and the synthetic XA player (after xatest creates its input).
+TESTS += ["pc_gputest", "pc_gpusoft", "pc_cdtest", "pc_xatest", "pc_padtest",
+          "pc_libgtetest", "pc_sndtest", "pc_padinput", "pc_videotest",
+          "pc_xaplay", "pc_winpathstest"]
 DEFAULT_DIR = "C:\\mml"
 DEFAULT_FRAMES = 3000
 SSH_OPTS = ["-o", "BatchMode=yes", "-o", "ConnectTimeout=20"]
@@ -95,15 +99,21 @@ def fetch(dest, remote, local):
 def run_tests(dest, wdir):
     failed = 0
     for name in TESTS:
-        command = f"cd /d {wdir} && bin\\{name}.exe"
+        # cmd.exe reads the synthetic player arguments produced by pc_xatest.
+        invocation = f"bin\\{name}.exe"
+        if name == "pc_xaplay":
+            invocation = f'for /f "usebackq delims=" %A in ("build\\pc\\xatest-work\\play.args") do @bin\\{name}.exe --dummy %A'
+        command = (f"cd /d {wdir} && set MML_TMPDIR={wdir}\\build&& "
+                   f"set SDL_VIDEO_DRIVER=&& set SDL_AUDIO_DRIVER=&& {invocation}")
         rc, lines = ssh(dest, command)
-        result = [ln for ln in lines if RESULT.match(ln)]
+        prefix = "pc-winpaths:" if name == "pc_winpathstest" else name.replace("_", "-") + ":"
+        result = [ln for ln in lines if ln.startswith(prefix) and RESULT.match(ln)]
         print(f"$ ssh {dest} \"{command}\"  (exit {rc})")
-        for ln in result or lines[-3:]:
+        for ln in (result or lines[-3:]) + [ln for ln in lines if "SKIP" in ln]:
             print(f"  {ln}")
         if rc != 0 or not result or "PASS" not in result[0]:
             failed += 1
-            for ln in [ln for ln in lines if "FAILED" in ln][:10]:
+            for ln in [ln for ln in lines if "FAILED" in ln]:
                 print(f"  {ln}")
     return failed
 
@@ -207,7 +217,7 @@ def run_paths(dest, wdir, frames):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--no-build", action="store_true", help="copy build/win as it is")
-    ap.add_argument("--tests", action="store_true", help="run the five test programs (the default)")
+    ap.add_argument("--tests", action="store_true", help="run all configured Windows test programs (the default)")
     ap.add_argument("--paths", action="store_true", help="native path controls and two relocated title runs compared with Linux")
     ap.add_argument("--game", action="store_true", help="run pc_game.exe headless and compare its ramhash log with Linux's")
     ap.add_argument("--frames", type=int, default=DEFAULT_FRAMES, help=f"pc_game frames (default {DEFAULT_FRAMES})")

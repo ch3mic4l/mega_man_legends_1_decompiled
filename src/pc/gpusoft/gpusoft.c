@@ -1,3 +1,6 @@
+#ifdef _WIN32
+#include "../win/child_test_win.h"
+#endif
 /* Test of the software GPU (`make pc-test`): src/pc/gpu/gpu_soft.c on small synthetic scenes. The expected values are
  * worked out by hand from psx-spx (the rules, then the pixels), not read back from the implementation: where a number
  * comes from a choice psx-spx leaves open (docs/pc-port.md, "Software GPU") the comment says so. No SDL3, no game
@@ -2608,6 +2611,23 @@ static int cap_replays(const u32 *w, u32 n, const GpuSoftEnv *env, const GpuSoft
     return ok && memcmp(cap_vram, gpu_soft_vram(), sizeof(cap_vram)) == 0 && memcmp(env, &e2, sizeof(e2)) == 0 && same_display(disp, &d2);
 }
 
+#ifdef _WIN32
+/* open_memstream is absent in MinGW. Materialize the same synthetic capture after
+ * the writer closes; no runtime implementation is changed by this test adapter. */
+static void capture_close(FILE *f, u8 **data, size_t *size) {
+    long n;
+    CHECK(fflush(f) == 0);
+    n = ftell(f);
+    CHECK(n >= 0);
+    *size = n < 0 ? 0 : (size_t)n;
+    *data = malloc(*size + 1);
+    CHECK(*data != NULL);
+    rewind(f);
+    if (*data) CHECK(fread(*data, 1, *size, f) == *size);
+    fclose(f);
+}
+#endif
+
 static void test_gpucap(void) {
     const u16 img[8] = {(u16)P5(31, 0, 0), (u16)P5(0, 31, 0), (u16)P5(0, 0, 31), (u16)P5(31, 31, 0), (u16)P5(0, 31, 31), (u16)P5(31, 0, 31),
                         (u16)P5(9, 17, 25), (u16)P5(30, 2, 12)};
@@ -2712,13 +2732,21 @@ static void test_gpucap(void) {
     }
 
     /* the file form: written, parsed and played, in the same state */
+#ifdef _WIN32
+    mem = pc_test_capture();
+#else
     mem = open_memstream((char **)(void *)&data, &size);
+#endif
     CHECK(mem != NULL);
     if (mem != NULL) {
         u32 h_file;
 
         CHECK(gpucap_write(mem, "gpucap-test", err, sizeof(err)) == 0);
+#ifdef _WIN32
+        capture_close(mem, &data, &size);
+#else
         fclose(mem);
+#endif
         gpu_soft_reset();
         cap_played = 0;
         CHECK(scenes_play_image(data, size, cap_note, NULL, err, sizeof(err)) == 0 && cap_played == 1);
@@ -2748,9 +2776,17 @@ static void test_gpucap(void) {
 
         memset(name, 'x', sizeof(name) - 1);
         name[sizeof(name) - 1] = 0;
+#ifdef _WIN32
+        mem = pc_test_capture();
+#else
         mem = open_memstream((char **)(void *)&data, &size);
+#endif
         CHECK(gpucap_write(mem, name, err, sizeof(err)) != 0);
+#ifdef _WIN32
+        capture_close(mem, &data, &size);
+#else
         fclose(mem);
+#endif
         free(data);
     }
 

@@ -1,3 +1,6 @@
+#ifdef _WIN32
+#include "../win/child_test_win.h"
+#endif
 /* The sound output (src/pc/runtime/wav_out.h, src/pc/sdl/audio.h; docs/pc-port.md, "Sound output (D9 S7)"): the WAV header
  * against bytes written out by hand, the WAV's length after the sound clock's vblanks, the sizes patched on close, a write
  * error and the size limit (the caller runs on), the null output of --no-audio, the --audio-wav path rule, and the device queue's cap on SDL's dummy driver
@@ -243,7 +246,6 @@ static void test_patch_on_close(void) {
  * the canonical one of its size, the size is whole frames and no more than the file holds past the header. */
 enum { END_TERM_AFTER, END_TERM_BEFORE, END_FATAL_AFTER };
 
-#ifndef _WIN32   /* the end cases fork a child: Windows has no fork (docs/pc-windows.md, M11: a child process) */
 static int end_case;
 
 static void end_hook(int phase) {
@@ -261,14 +263,18 @@ static void end_hook(int phase) {
 
 static void end_child(const char *file) {
     static const s16 lr[2 * 3000];
+#ifndef _WIN32
     struct rlimit no_core = {0, 0};
     int null_fd = open("/dev/null", O_WRONLY);
+#endif
     PcWavOut *w;
 
+#ifndef _WIN32
     setrlimit(RLIMIT_CORE, &no_core);   /* the abort is expected: no core dump */
     if (null_fd >= 0) {
         dup2(null_fd, 2);
     }
+#endif
     w = open_test_wav(file);
     if (w == NULL || pc_wav_arm_signal(w) != 0) {
         _exit(4);
@@ -287,11 +293,24 @@ static void end_case_run(int which, const char *file, int want_sig, u32 want_dat
     u8 h[PC_WAV_HEADER_BYTES], want_h[PC_WAV_HEADER_BYTES];
     int status = 0;
     long size;
+#ifndef _WIN32
     pid_t pid;
+#else
+    uint32_t code;
+    int timed_out;
+    char args[64];
+#endif
 
     snprintf(path, sizeof(path), "%s/%s", PC_REPO_ROOT, file);
     end_case = which;
     fflush(NULL);
+#ifdef _WIN32
+    (void)want_sig;
+    (void)status;
+    snprintf(args, sizeof(args), "--test-child wav-%d", which);
+    CHECK(pc_test_child_run(args, 20000, &code, NULL, 0, &timed_out));
+    CHECK(!timed_out && code == PC_TEST_ABORT);
+#else
     pid = fork();
     if (pid == 0) {
         end_child(file);
@@ -302,6 +321,7 @@ static void end_case_run(int which, const char *file, int want_sig, u32 want_dat
     }
     waitpid(pid, &status, 0);
     CHECK(WIFSIGNALED(status) && WTERMSIG(status) == want_sig);
+#endif
     size = file_head(path, h);
     pc_wav_header(want_h, want_data);
     CHECK(size >= (long)PC_WAV_HEADER_BYTES);
@@ -312,13 +332,26 @@ static void end_case_run(int which, const char *file, int want_sig, u32 want_dat
 }
 
 static void test_signal_end(void) {
+#ifdef _WIN32
+    puts("pc-selftest: SKIP WAV SIGTERM before/after append: dependency 17, Windows card host has no termination handler");
+#else
     end_case_run(END_TERM_AFTER, TEST_DIR "/term_after.wav", SIGTERM, (3000u + 1024u) * 4u);
     end_case_run(END_TERM_BEFORE, TEST_DIR "/term_before.wav", SIGTERM, 3000u * 4u);
+#endif
     end_case_run(END_FATAL_AFTER, TEST_DIR "/fatal_after.wav", SIGABRT, (3000u + 1024u) * 4u);
 }
-#else
-static void test_signal_end(void) {
-    printf("pc_selftest: the WAV signal-end cases are skipped on Windows (no fork)\n");
+#ifdef _WIN32
+int selftest_audio_child(const char *name) {
+    static const char *names[] = {"wav-0", "wav-1", "wav-2"};
+    static const char *files[] = {TEST_DIR "/term_after.wav", TEST_DIR "/term_before.wav", TEST_DIR "/fatal_after.wav"};
+    int i;
+    for (i = 0; i < 3; i++) {
+        if (strcmp(name, names[i]) == 0) {
+            end_case = i;
+            end_child(files[i]);
+        }
+    }
+    return 10;
 }
 #endif
 

@@ -1,3 +1,6 @@
+#ifdef _WIN32
+#include "../win/child_test_win.h"
+#endif
 /* Test of the PC virtual clock, the libetc and pad HLE and the pad core (`make pc-test`): mask -> buffer bytes, the buffers' lengths and
  * states, the vblank count over spans, the order inside a vblank, VSync's modes, the CD layer's waits counting toward vblanks, and the
  * re-entrancy rules of src/pc/runtime/clock.h, and the game's idle and frame hooks (src/pc/runtime/hooks.c). No SDL3, no game code, no game data: the disc is a synthetic image built here. Every
@@ -2023,8 +2026,12 @@ int main(int argc, char **argv) {
         return 1;
     }
     ps1_set_fatal_hook(on_fatal);
+#ifdef _WIN32
+    CHECK(pc_test_watchdog(on_alarm, 20000));
+#else
     signal(SIGALRM, on_alarm);
     alarm(20);
+#endif
 
     test_encode();
     test_buffers();

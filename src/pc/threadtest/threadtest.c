@@ -1,3 +1,6 @@
+#ifdef _WIN32
+#include "../win/child_test_win.h"
+#endif
 /* Test of the coroutines, the kernel thread/event/critical-section HLE and its block in ps1ram (`make pc-test`, `make pc-san-test`;
  * docs/pc-port.md, "Kernel and events"; M7 task m7-coro). No SDL3, no game code, no game data. The facts are hand-coded from the M7
  * study (.team/m7-design-r1-report.md, A.1, A.5, B.1; measured once on the BIOS Redux loaded (probably SCPH-7001, not recorded)): the handle values 0xFF000000/1/2, ChangeTh
@@ -723,9 +726,7 @@ static void test_critical_sections(void) {
 /* ---- 6. the coroutine layer itself: a stack that is really there, and the loud failures ---- */
 
 static u32 big_ok;
-#ifndef _WIN32
-static PcCoro *g_c;     /* the guard-page cases' coroutine (section 7, Linux only) */
-#endif
+static PcCoro *g_c;     /* the guard-page cases' coroutine (section 7) */
 
 static void big_stack(void) {
     volatile u8 buf[128 * 1024];
@@ -857,7 +858,6 @@ static void test_release_all(void) {
 
 /* ---- 7. the guard page and the entry that returns, in a child process (a fatal signal ends the child) ---- */
 
-#ifndef _WIN32   /* the cases run in a forked child: Windows has no fork (docs/pc-windows.md, M11: a child process) */
 static void overrun_guard(void) {
     volatile u8 *p = (volatile u8 *)pc_coro_stack_low(g_c) - 1;     /* the byte right below the stack: the guard page */
 
@@ -880,6 +880,7 @@ static void returns(void) {
  * pc-test`). The child's stderr is dropped (a sanitizer's SEGV report would otherwise reach the program's own stderr, which the
  * sanitizer run scans), and the signals' default action is restored, so the status says how it died whether or not a sanitizer is
  * loaded. */
+#ifndef _WIN32
 static int run_in_child(void (*entry)(void), u32 limit_ms, int *timed_out) {
     pid_t pid;
     int status = -1;
@@ -955,7 +956,18 @@ static void test_guard_page(void) {
 }
 #else
 static void test_guard_page(void) {
-    printf("pc_threadtest: the guard-page cases are skipped on Windows (no fork)\n");
+    const char *cases[] = {"lowest", "overrun", "returns", "hangs"};
+    const uint32_t expected[] = {0, PC_TEST_ACCESS_VIOLATION, PC_TEST_ABORT};
+    int i;
+    for (i = 0; i < 4; i++) {
+        char args[64];
+        uint32_t code;
+        int timed_out, ok;
+        snprintf(args, sizeof(args), "--test-child %s", cases[i]);
+        ok = pc_test_child_run(args, i == 3 ? 300 : 20000, &code, NULL, 0, &timed_out);
+        if (i == 3) CHECK(!ok && timed_out);
+        else CHECK(ok && !timed_out && code == expected[i]);
+    }
 }
 #endif
 
@@ -1045,6 +1057,20 @@ static int rand_replay(const char *in, const char *out) {
 int main(int argc, char **argv) {
     Ps1FatalHook old;
 
+#ifdef _WIN32
+    if (argc == 3 && strcmp(argv[1], "--test-child") == 0) {
+        void (*entry)(void) = NULL;
+        pc_test_child_init();
+        if (strcmp(argv[2], "hangs") == 0) { for (;;) { usleep(5000); } }
+        if (strcmp(argv[2], "lowest") == 0) entry = touch_lowest;
+        if (strcmp(argv[2], "overrun") == 0) entry = overrun_guard;
+        if (strcmp(argv[2], "returns") == 0) entry = returns;
+        if (!entry) return 10;
+        g_c = pc_coro_new(entry, 0);
+        pc_coro_switch(pc_coro_main(), g_c);
+        return 0;
+    }
+#endif
     if (argc == 4 && strcmp(argv[1], "--rand-replay") == 0) {
         return rand_replay(argv[2], argv[3]);
     }
