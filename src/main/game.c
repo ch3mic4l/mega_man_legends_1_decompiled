@@ -101,7 +101,7 @@ extern volatile s32 Frame_vsync_count;
  * addressing, no layout claim. */
 extern s32 D_800D9BCC[], D_800D9BD0[];   /* both set from VSync(1) each frame */
 extern volatile s32 D_80098A90; /* the last DrawSync(1) result; volatile only to order its store in Game_run_frame_loop (see the marker there) */
-extern s32 D_80098810[];                 /* nonzero: skip DrawOTag */
+extern s32 Frame_skip_draw_otag[];                 /* nonzero: skip DrawOTag */
 extern s32 D_80098864[];                 /* the scene number */
 extern u32 D_800806EC[];                 /* per-scene word table, rows of 8 bytes, two words each */
 extern u32 D_800A4D40[], D_8009BF88[], D_8009AE48[]; /* ordering tables, ClearOTagR'd (two buffers each) */
@@ -159,7 +159,7 @@ void Game_run_frame_loop(void) {
             PutDrawEnv(&PS1_P(GameDB, D_80098934)->draw);
         }
         Cd_flush_marked_image_pages();
-        if (D_80098810[0] == 0) {
+        if (Frame_skip_draw_otag[0] == 0) {
             DrawOTag(&PS1_P(GameDB, D_80098934)->ot[7]);
         }
         Pads_update();
@@ -196,7 +196,7 @@ void Game_run_frame_loop(void) {
 extern u8 D_800C0FC0[]; /* the third pad-sized block (cleared with the two pad states) */
 extern u32 D_800C0C34[], D_800C0D9C[]; /* a pad state's word at +0x34 */
 extern s32 D_800D9B00[], D_80098824[], D_80098864[];
-extern s16 D_800BAEB0[]; /* the 64-entry cosine and sine tables, filled below */
+extern s16 Math_cos_table[]; /* the 64-entry cosine table (D_800BBCF8 the sine table), filled below */
 void Cd_loader_init(void);
 void Card_init(void);
 void Sound_init(void);
@@ -205,7 +205,7 @@ void Thread_init_slots(void);
 s32 Frame_vsync_cb(void);
 void Debug_clear_text_queue(void);
 
-/* The program's one-time start-up (Logo_system_init is its twin in the LOGO program): resets callbacks and starts the CD loader, resets the GPU and sets video mode 0 and the GTE offset (0xA0, 0x78) and screen distance 0x180, zeroes the three pad-sized blocks and starts the two pads (InitPAD, StartPAD), sets up the display buffers and the thread slots, installs the VSync callback and fills the 64-entry cosine and sine tables D_800BAEB0 / D_800BBCF8 (angle step 0x40 of 0x1000). */
+/* The program's one-time start-up (Logo_system_init is its twin in the LOGO program): resets callbacks and starts the CD loader, resets the GPU and sets video mode 0 and the GTE offset (0xA0, 0x78) and screen distance 0x180, zeroes the three pad-sized blocks and starts the two pads (InitPAD, StartPAD), sets up the display buffers and the thread slots, installs the VSync callback and fills the 64-entry cosine and sine tables Math_cos_table / D_800BBCF8 (angle step 0x40 of 0x1000). */
 void Game_system_init(void) {
     s32 angle;
 
@@ -238,7 +238,7 @@ void Game_system_init(void) {
     D_80098824[0] = 0;
     D_80098864[0] = 0;
     do {
-        D_800BAEB0[angle >> 6] = rcos(angle);
+        Math_cos_table[angle >> 6] = rcos(angle);
         D_800BBCF8[angle >> 6] = rsin(angle);
         angle += 0x40;
     } while (angle < 0x1000);
@@ -782,8 +782,8 @@ void Boot_run_task(void) {
 }
 /* MATCHING (m7-swfix19; was FUNCTIONAL): the length byte is stored through the indexed element before `black_tile` takes its address (reduced by hand
  * from a 15-min farm permuter hit). The old note had the bias the wrong way round: it is our pointer form that cc1 biases by 0xE, not the original's. */
-extern DR_MODE D_80098A10[]; /* two draw-mode packets, then the two TILEs below (incomplete arrays keep absolute addressing) */
-extern TILE D_80098A28[];
+extern DR_MODE Fade_overlay_draw_modes[]; /* two draw-mode packets, then the two TILEs below (incomplete arrays keep absolute addressing) */
+extern TILE Fade_overlay_tiles[];
 extern s32 D_800C1B20[], D_800C1B24[];
 extern u16 D_800C1B28[];
 extern s16 D_800C1B2A[], D_800C1B80[], D_800C1B82[], D_800C1B84[], D_800C1B86[];
@@ -802,14 +802,14 @@ void Boot_init_task(TaskStateRec *rec) {
     for (buffer_index = 0; buffer_index < 2; buffer_index++) {
         TILE *black_tile;
 
-        setlen(&D_80098A28[buffer_index], 3); /* codegen: through black_tile (as the stores below): cc1 walks a pointer biased to black_tile->h, 28 differing lines, 360 vs 364 B */
-        black_tile = &D_80098A28[buffer_index];
+        setlen(&Fade_overlay_tiles[buffer_index], 3); /* codegen: through black_tile (as the stores below): cc1 walks a pointer biased to black_tile->h, 28 differing lines, 360 vs 364 B */
+        black_tile = &Fade_overlay_tiles[buffer_index];
         setcode(black_tile, 0x62);
         black_tile->w = 0x140;
         black_tile->x0 = 0;
         black_tile->y0 = 0;
         black_tile->h = 0xF0;
-        SetDrawMode(&D_80098A10[buffer_index], 0, 0, GetTPage(2, 2, 0, 0), 0);
+        SetDrawMode(&Fade_overlay_draw_modes[buffer_index], 0, 0, GetTPage(2, 2, 0, 0), 0);
     }
     Screen_fx_clear_slots();
     Moji_work_reset();
@@ -863,7 +863,7 @@ void Game_run_main_task(void);
 
 extern u32 Title_state_handlers[];     /* per state: PS1 code address of its handler */
 extern s32 D_80098AB4[];     /* incomplete arrays: the original addresses these two absolutely (lui), as scalars this -G32 file goes gp-relative */
-extern s16 D_80098A70[];
+extern s16 Fade_overlay_enable[];
 extern s16 D_80098A72[]; /* the fade-in countdown the title states wait on (also below) */
 /* beyond the gp window: scalars would be gp-relative and fail to link, so these stay incomplete arrays (linking only, not a layout claim) */
 extern u16 D_800C0C2A[];
@@ -880,8 +880,8 @@ typedef void TaskFn(u8 *r);
 /* Enter the title mode, reset the HUD and queue the title's CD requests.
  * Run one Title_state_handlers entry per frame and yield. A confirm press
  * in state 2 opens the menu, with its initial step selected by the fade.
- * MATCHING (m7-swfix20; was FUNCTIONAL): the C unchanged but for D_80098AB4 and D_80098A70 as incomplete arrays (8 differing lines as
- * scalars, the two gp-relative accesses; every main file declares D_80098A70 so since m7-swfix21) and TaskRec moved out
+ * MATCHING (m7-swfix20; was FUNCTIONAL): the C unchanged but for D_80098AB4 and Fade_overlay_enable as incomplete arrays (8 differing lines as
+ * scalars, the two gp-relative accesses; every main file declares Fade_overlay_enable so since m7-swfix21) and TaskRec moved out
  * of Boot_start_title_task's NON_MATCHING block. */
 void Title_run_task(void) {
     TaskRec *task = &D_80098AA8;
@@ -902,7 +902,7 @@ void Title_run_task(void) {
     for (;;) {
         if (task->b.state == 2 && (D_800C0C2A[0] & 0x4008)) {
             Sound_queue_command(0x82, 1, 0);
-            if (D_80098A72[0] > 0 || (D_80098A72[0] == 0 && D_80098A70[0] == 0)) {
+            if (D_80098A72[0] > 0 || (D_80098A72[0] == 0 && Fade_overlay_enable[0] == 0)) {
                 task->b.sub = 1;
             } else {
                 task->b.sub = 0;
@@ -932,7 +932,7 @@ void Title_toggle_stage(u8 *task) {
     Thread_request_reopen(Game_run_main_task);
 }
 
-extern s32 D_80098810[]; /* nonzero: skip DrawOTag */
+extern s32 Frame_skip_draw_otag[]; /* nonzero: skip DrawOTag */
 extern s32 D_80098864[]; /* the scene number */
 extern u8 Title_scene_kind_handlers[], Title_scene_environment[], D_800808D0[]; /* the first scene's data tables (extents unknown) */
 void Pool_reset_actor_pools(s32 arg0);
@@ -950,7 +950,7 @@ void Title_start_scene(u8 *task) {
     switch ((s8)task[1]) { /* PS1-layout */
     case 0:
         if (D_80098A72[0] == 0) {
-            D_80098810[0] = 1;
+            Frame_skip_draw_otag[0] = 1;
             D_80098864[0] = 0;
             Pool_reset_actor_pools(1);
             Fog_first_setup();
@@ -961,7 +961,7 @@ void Title_start_scene(u8 *task) {
         }
         break;
     case 1:
-        D_80098810[0] = 0;
+        Frame_skip_draw_otag[0] = 0;
         *(s16 *)(task + 0xA) = 0; /* PS1-layout */
         Title_step_scene_objects(task);
         Fade_start_task(2);

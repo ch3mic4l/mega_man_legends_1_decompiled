@@ -1724,7 +1724,7 @@ typedef struct { u16 f0, f2, f4; } StgTrig; /* PS1-layout, 6 bytes */
 PS1_LAYOUT(StgTrig, 6);
 extern u8 D_800C4C48[]; /* main's scene record */
 extern u32 D_8010A608;
-extern s32 D_800C4C64;
+extern s32 Scene_script_second_selector_frames;
 void Stg_start_sequence_a(StgRec *, s32);
 extern u32 D_8010A60C;
 void Stg_start_sequence_b(StgRec *arg0, s32 arg1);
@@ -1738,7 +1738,7 @@ void Stg_step_sequences_ab(StgRec *);
 void Stg_step_sequence_triggers_ab(StgRec *rec) {
     u8 *scene_work = D_800C4C48;
     StgTrig *trigger = PS1_P(StgTrig, D_8010A608);
-    if (*(u8 *)trigger != 0xFF && trigger->f0 == *(u16 *)(D_800C4C48 + 8) && trigger->f2 == D_800C4C64) { /* PS1-layout: byte 0 of f0 */
+    if (*(u8 *)trigger != 0xFF && trigger->f0 == *(u16 *)(D_800C4C48 + 8) && trigger->f2 == Scene_script_second_selector_frames) { /* PS1-layout: byte 0 of f0 */
         Stg_start_sequence_a(rec, trigger->f4);
         D_8010A608 += 6;
     }
@@ -2047,7 +2047,7 @@ void Stg_step_sequences_cd(StgRec *);
 void Stg_step_sequence_triggers_cd(StgRec *rec) {
     u8 *scene_work = D_800C4C48;
     StgTrig *trigger = PS1_P(StgTrig, D_8010A620);
-    if (*(u8 *)trigger != 0xFF && trigger->f0 == *(u16 *)(D_800C4C48 + 8) && trigger->f2 == D_800C4C64) { /* PS1-layout: byte 0 of f0 */
+    if (*(u8 *)trigger != 0xFF && trigger->f0 == *(u16 *)(D_800C4C48 + 8) && trigger->f2 == Scene_script_second_selector_frames) { /* PS1-layout: byte 0 of f0 */
         Stg_start_sequence_c(rec, trigger->f4);
         D_8010A620 += 6;
     }

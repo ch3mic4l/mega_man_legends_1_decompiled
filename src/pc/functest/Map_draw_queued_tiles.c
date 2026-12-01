@@ -1,13 +1,13 @@
 /* DATA-OK: synthetic GTE matrices, translations, queue words, record table and fog bytes; no game data. */
 /* Equivalence test of the FUNCTIONAL `Map_draw_queued_tiles` (src/main/game_800203A8.c), the drain of the deferred tile queue, modelled on its
- * asm (Map_draw_queued_tiles.s, 0x17C B). n = D_8009886C[0] is read once; for each queue word w = D_800BBE50[i] (read fresh each pass): the
+ * asm (Map_draw_queued_tiles.s, 0x17C B). n = Map_tile_queue_count[0] is read once; for each queue word w = Map_tile_queue[i] (read fresh each pass): the
  * point (vx = (w >> 24) * 512 - 0x7F00, vz = ((w >> 16) & 0xFF) * 512 - 0x7F00, vy = -((w & 0x1F00) >> 1)) goes through
  * mvmva(sf 1, RT, V0, TR); the record is the word at D_80139F04 + ((w << 1) & 0xF8) when bit 7 of w is set, else STAGE_STG; MAC1..3
  * are kept; scratchpad 0x138 = D_800C0DC0[((z < 0 ? z + 0x1FF : z) >> 9) & 0x1F] << 16 (z = MAC3); TR = scratchpad 0x1C;
  * Tile_draw_subdivided(rec[+0x18] + 8, &point, w & 0xFFFF); TR = scratchpad 0x30 (which the next pass's mvmva uses).
  * The model runs the GTE commands itself (independently of the C body) and records the whole register file expected at each call.
  * The callee double (FUNCTEST_DOUBLES "real") checks each call's order and arguments, the GTE registers and the fog word at the call,
- * then rewrites scratchpad 0x30, the next queue word and D_8009886C and leaves TR garbage: the C must read 0x30 and the queue after the
+ * then rewrites scratchpad 0x30, the next queue word and Map_tile_queue_count and leaves TR garbage: the C must read 0x30 and the queue after the
  * call, keep its own n and restore TR. Cases: n = 0, 1, 2, 7 and 128, both record routes, negative and positive depths (the
  * rounding toward zero), every fog index. The whole RAM and scratchpad image is compared after every case, with the far-store controls.
  * The asm leaves the SVECTOR pad unwritten; the PC policy writes 0 (checked). Hand mutant killed: `z / 0x200` as `z >> 9` in the C. */
