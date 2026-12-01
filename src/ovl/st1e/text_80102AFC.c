@@ -489,7 +489,7 @@ void Stg_anim_update(StgRec *rec) {
 }
 
 extern u16 Ending_anim_palette_bases[];
-extern u16 Ending_anim_palette_fades[];
+extern u16 St1e_anim_palette_fades[];
 extern u16 Ending_anim_palette_counts[];
 /* The palette step of the animation record (called by Stg_anim_update).
  * The script's row in Ending_anim_palette_bases/0E/10 selects
@@ -503,7 +503,7 @@ void Stg_anim_palette_step(StgAnim *anim) {
      * is 0x10 bytes larger than the live locals need (kept for the match) */
     s32 pad[4];
     s32 palette_base = Ending_anim_palette_bases[anim->script_id * 3];
-    s32 fade = Ending_anim_palette_fades[anim->script_id * 3];
+    s32 fade = St1e_anim_palette_fades[anim->script_id * 3];
     s32 colour_count = Ending_anim_palette_counts[anim->script_id * 3];
     if (fade != 0) {
         s32 i;

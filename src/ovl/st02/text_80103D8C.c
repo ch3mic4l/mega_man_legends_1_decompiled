@@ -1410,7 +1410,7 @@ void Stg_anim_update(StgRec *rec) {
     Stg_anim_palette_step(rec);
 }
 
-extern u16 Stg_anim_palette_bases[], Stg_anim_palette_counts[], Stg_anim_palette_fades[]; /* a table of {u16 palette slot, u16 colour count, u16 fade flag}, 6 bytes per script */
+extern u16 Stg_anim_palette_bases[], Stg_anim_palette_counts[], St02_anim_palette_fades[]; /* a table of {u16 palette slot, u16 colour count, u16 fade flag}, 6 bytes per script */
 
 /* Updates the script-selected palette in D_800AD168: interpolates RGB channels for a
  * fade, otherwise copies the previous image on tick zero. Called after animation stepping. */
@@ -1420,7 +1420,7 @@ void Stg_anim_palette_step(StgRec *rec) {
     /* unused frame slot shared with the sibling functions st00:Stg_anim_palette_step, st03:Stg_anim_palette_step, st05:Stg_anim_palette_step (in other stage overlays): the same 48 B frame, registers saved at sp+40, unused local area sp+16..39, sp+44..47 */
     s32 pad[4]; /* unused locals: the original frame is larger */
     s32 palette_base = Stg_anim_palette_bases[((StgAnim *)rec)->script_id * 3];
-    s32 fade_enabled = Stg_anim_palette_fades[((StgAnim *)rec)->script_id * 3];
+    s32 fade_enabled = St02_anim_palette_fades[((StgAnim *)rec)->script_id * 3];
     s32 colour_count = Stg_anim_palette_counts[((StgAnim *)rec)->script_id * 3];
     if (fade_enabled != 0) {
         s32 i;
