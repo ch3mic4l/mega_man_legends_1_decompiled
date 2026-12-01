@@ -324,3 +324,14 @@ Source for every row: the walker `Stg_row_spawn_walk` (st13 `text_80104F90.c`, s
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `StgSteerSub +0x1C` (record +0x364) | `decel` (was `f1C`) | field | the walkers' move state (st03 `text_8010EC54.c`, st08 `text_801077AC.c`, st10 `text_80108C68.c`, st12 `text_80105994.c`, st13 `text_80110A10.c`, st1b `text_801079C0.c`): st13 sets 0x18, then each frame `vel_x` loses it until `|vel_x| <= |decel|`, when both are cleared (the local is already called `decel`). `fC` (+0x354) is kept: a flag word, only bits 0x2000000 / 0x20000000 tested. |
+
+### m7-namepass17 r1: StgActTail (include/ovl/stgacttail.h)
+
+Source for every row: the gunner actor's step `Stg_gunner_update` (st1d `text_8010A570.c`), the only reader and writer.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgActTail +0x00`, `+0x02`, `+0x04` (record +0x348..) | `near_x`, `near_y`, `near_z` (were `f00`, `f02`, `f04`) | field | set from the vector `f180[0]` (y - 0x2E) and passed as the 8-byte source of the near-object record `func_800341BC` appends (`include/nearobj.h`). |
+| `StgActTail +0x08` | `hit_damage` (was `f08`) | field | the word passed to `func_800341BC` as its record (`(u8 *)s + 8`); its low 24 bits are the damage step subtracted from the life halfword `f6E` (the code's own comment: "a 24-bit damage step"). |
+| `StgActTail +0x60` | `contact` (was `f60`) | field | `func_8004B414`'s contact result, stored each frame (the walkers keep the same call's result in a local `contact`); bits 0xF00 select mode 1. |
+| `StgActTail +0x66` | `damage_total` (was `f66`) | field | adds each damage step and is compared with the kind's byte +9 * 0x10 for the flinch (then cleared); counted down by 1 each frame. Kept: `f64` (one store, heading + 0x800, no reader seen), `f6C` (a flag byte, bits 4, 8, 0x10). |

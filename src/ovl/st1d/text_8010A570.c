@@ -747,11 +747,11 @@ void Stg_gunner_update(StgRec *rec) {
     } else {
         s->f6C |= 0x10;
     }
-    t = s->f66;
+    t = s->damage_total;
     if (t != 0) {
-        s->f66 = t - 1;
+        s->damage_total = t - 1;
     }
-    step = s->f08 & 0x00FFFFFF; /* a 24-bit damage step, not an OT address: written 0x00FFFFFF for the pc-check otmask lint */
+    step = s->hit_damage & 0x00FFFFFF; /* a 24-bit damage step, not an OT address: written 0x00FFFFFF for the pc-check otmask lint */
     if (step != 0) {
         rec->fB2 = rec->f6E;
         rec->f6E -= step;
@@ -766,12 +766,12 @@ void Stg_gunner_update(StgRec *rec) {
             e[5] = 0; /* PS1-layout */
         } else {
             st = s->f6C;
-            cnt = s->f66 + step;
-            s->f66 = cnt;
+            cnt = s->damage_total + step;
+            s->damage_total = cnt;
             if (!(st & 4)
                 && cnt >= PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9] * 0x10 /* PS1-layout: byte +9 of the per-kind record */) {
                 s->f6C = st | 4;
-                s->f66 = 0;
+                s->damage_total = 0;
                 rec->anim_id = 9;
                 rec->f09 = 4;
                 rec->state = 0;
@@ -795,7 +795,7 @@ void Stg_gunner_update(StgRec *rec) {
     }
     if (s->f6C & 8) {
         st = rec->f09;
-        if (st != 2 && ((s->f60 & 0xF00) || st == 1)) {
+        if (st != 2 && ((s->contact & 0xF00) || st == 1)) {
             rec->f09 = 1;
         }
     }
@@ -804,11 +804,11 @@ void Stg_gunner_update(StgRec *rec) {
     if (rec->fA6 & 0x40) {
         func_8001A050(0x1BD, &rec->pos);
     }
-    s->f60 = func_8004B414((u8 *)rec);
+    s->contact = func_8004B414((u8 *)rec);
     y = func_80048E6C((u8 *)rec);
     rec->pos.y = y;
     rec->f20 = (u32)y << 16;
-    if ((s->f6C & 8) && rec->f09 != 1 && (s->f60 & 0xF00)) {
+    if ((s->f6C & 8) && rec->f09 != 1 && (s->contact & 0xF00)) {
         s->f64 = (rec->f56 + 0x800) & 0xFFF;
         if (rec->f56 - rec->prev_rot_y > 0) {
             rec->f0C = 0;
@@ -820,9 +820,9 @@ void Stg_gunner_update(StgRec *rec) {
         func_8002C8CC((u8 *)rec, 0xA0, 0x200, 0);
     }
     if (s->f6C & 8) {
-        s->f00 = rec->f180[0].vx;
-        s->f02 = rec->f180[0].vy - 0x2E;
-        s->f04 = rec->f180[0].vz;
+        s->near_x = rec->f180[0].vx;
+        s->near_y = rec->f180[0].vy - 0x2E;
+        s->near_z = rec->f180[0].vz;
         func_800341BC((u8 *)s, 0xE0, 0, 0x8000, rec->f01, (u8 *)s + 8 /* PS1-layout */, *((s8 *)rec + 0x73) /* PS1-layout: a byte inside f70 */ | 0x04080000, 0, 0);
     }
 }
