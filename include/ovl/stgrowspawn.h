@@ -13,7 +13,11 @@
 typedef struct {
     s8 f00;         /* 0x00 */
     u8 kind;        /* 0x01 */
-    u8 f02, f03, f04, f05, f06, f07; /* 0x02..0x07 */
+    u8 f02;         /* 0x02 */
+    u8 f03;         /* 0x03 */
+    u8 f04;         /* 0x04 */
+    u8 f05, f06;    /* 0x05..0x06 */
+    u8 f07;         /* 0x07 */
     s8 f08;         /* 0x08 (the flag selector of a 0x2A row: 1 or 2) */
     u8 f09, f0A, f0B; /* 0x09..0x0B */
     u16 f0C, f0E, f10; /* 0x0C, 0x0E, 0x10 */
@@ -26,7 +30,10 @@ PS1_LAYOUT(StgSpawnRow14, 0x14);
 typedef struct {
     u8 f00;         /* 0x00 */
     u8 pad01;
-    u8 f02, f03, f04, f05; /* 0x02..0x05 */
+    u8 f02;         /* 0x02 */
+    u8 f03;         /* 0x03 */
+    u8 f04;         /* 0x04 */
+    u8 f05;         /* 0x05 */
     u8 pad06[6];
     u8 f0C, f0D, f0E, f0F; /* 0x0C..0x0F */
     u8 pad10[4];
@@ -42,7 +49,10 @@ PS1_LAYOUT(StgRowObj, 0x58);
 typedef struct {
     u8 f00;         /* 0x00 */
     u8 pad01;
-    u8 f02, f03, f04, f05; /* 0x02..0x05 */
+    u8 f02;         /* 0x02 */
+    u8 f03;         /* 0x03 */
+    u8 f04;         /* 0x04 */
+    u8 f05;         /* 0x05 */
     u8 pad06[6];
     u8 f0C, f0D, f0E, f0F; /* 0x0C..0x0F */
     u8 pad10[0x28];
