@@ -1570,7 +1570,9 @@ void Stg_track_actor_turn_corner(StgRec *rec, u32 unused) {
     }
 }
 
-/* Checks whether the actor has reached its route entry and prepares the next turn. */
+/* Returns 1 at the selected route cell and sets the edge coordinates for the turn.
+ * Odd directions adjust z and even directions adjust x. When the route flags request
+ * the next cell, Stg_cell_select_next advances the entry and this step returns 0. */
 s32 Stg_route_check_entry(u8 *record_bytes) {
     StgRec *obj = (StgRec *)record_bytes;
     StgSubCCCell *sub = (StgSubCCCell *)(record_bytes + 0xCC); /* PS1-layout */
@@ -1579,7 +1581,7 @@ s32 Stg_route_check_entry(u8 *record_bytes) {
     s16 cell_z; /* s32 changes 20 lines at 456 B. */
     s16 cell_x; /* s32 changes 10 lines, 456 -> 452 B. */
     s32 cell_offset_sum;
-    s32 at_corner;
+    s32 reached_entry;
     u32 cell_table;
     u32 entry_index;
 
@@ -1588,7 +1590,7 @@ s32 Stg_route_check_entry(u8 *record_bytes) {
         sub->flags &= 0xBF;
         return 0;
     }
-    at_corner = 0;
+    reached_entry = 0;
     direction = obj->f56 >> 10;
     sub->dir = direction;
     /* Caching x changes 39 lines and caching z changes 28 (456 -> 452 B each). */
@@ -1612,9 +1614,9 @@ s32 Stg_route_check_entry(u8 *record_bytes) {
         sub->f16 = cell_x - 0x40;
         sub->f18 = cell_z - 0x40;
         if (sub->dir & 1) {
-            s32 axis = (sub->dir >> 1) & 1;
+            s32 direction_axis = (sub->dir >> 1) & 1;
             cell_z -= 0x41;
-            sub->f18 = cell_z + (((turn_bit + axis + 1) & 1) * 2);
+            sub->f18 = cell_z + (((turn_bit + direction_axis + 1) & 1) * 2);
         } else {
             s32 turn_axis = turn_bit + ((sub->dir >> 1) & 1);
             sub->f16 += ((turn_axis & 1) * 2) - 1;
@@ -1626,9 +1628,9 @@ s32 Stg_route_check_entry(u8 *record_bytes) {
         } else {
             sub->turn = (sub->dir + 1) & 3;
         }
-        at_corner = 1;
+        reached_entry = 1;
     }
-    return at_corner;
+    return reached_entry;
 }
 
 /* Places the record at the point offset from its centre by a (cos, sin) step of its heading, then snaps it with func_80030150.

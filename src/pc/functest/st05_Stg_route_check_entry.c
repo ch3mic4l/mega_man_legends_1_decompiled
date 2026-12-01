@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets read off the asm and ps1ram offsets of scratch buffers; every value is generated. */
-/* Equivalence test of the FUNCTIONAL `Stg_route_check_entry` of the st05 overlay (src/ovl/st05/text_8011A194.c; the C symbol of the PC build is st05__Stg_route_check_entry). The expectation is a model written
+/* Equivalence test of `Stg_route_check_entry` of the st05 overlay (src/ovl/st05/text_8011A194.c; the C symbol of the PC build is st05__Stg_route_check_entry). The expectation is a model written
  * from the original asm, instruction by instruction. r = the stage record, sub = r + 0xCC (the word at r+0xCC is the address of a table of 8-byte cells):
  *
  *   - flags = byte r+0xDB: when (flags & 0xE0) == 0x40 the function calls Stg_cell_select_next(r) (a recording double here replaces the weakened production function in pc_functest
@@ -12,7 +12,7 @@
  *   - r+0xD9 = (dir + 3) & 3 when bit, else (dir + 1) & 3; the result is 1.
  *
  * Paths counted: the call path, a miss on x, a miss on z, and the full path for each of the dirs 0..3 with each bit.
- * The st06 copy Stg_route_check_entry and the st08 copy Stg_route_check_entry (same asm, FUNCTIONAL since m7-lastasm3) run the same cases; their Stg_cell_select_next doubles
+ * The st06 copy Stg_route_check_entry and the st08 copy Stg_route_check_entry run the same cases; their Stg_cell_select_next doubles
  * record only while this test runs and call the production function otherwise. */
 #include "functest.h"
 
