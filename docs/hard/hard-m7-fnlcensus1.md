@@ -2,77 +2,85 @@
 
 Inventory BASE: `482af0b8bab725bc05b893ece5b48e946deb3d39` (Step 0, master already merged). Worktree `MML1-swfix`, branch `swfix`. This is a read-only census of recorded comparisons, not a conversion retry. No game C, fixture, compiler setting or promotion was changed.
 
-`tools/progress.py` supplies **248 FUNCTIONAL rows / 200,060 expected bytes**. Identity is unit plus function, never a stage-family name alone. Every inventory name was searched as a complete identifier in every `docs/hard/*.md` and `docs/fakematch-census.md`; cited historical family rows were checked for the actual unit. Existing linked figures are transcribed, not rerun. A matching size, a low standalone score, or a match in another family unit is insufficient evidence of a linked match. The full coverage ledger below records every disposition, including negative searches.
+`tools/progress.py` supplies **248 FUNCTIONAL rows / 200,060 expected bytes**. Identity is unit plus function, never a stage-family name alone. The fix-round audit searched all 248 rows as complete identifiers using the current name, the address-based `func_XXXXXXXX` name from the unit symbol file, and earlier function names in `docs/naming/` (503 distinct per-row identifier searches), in every `docs/hard/*.md` except this census and in `docs/fakematch-census.md`. Naming-row parameter/local names are excluded. Every positive family hit was checked for its actual unit. The search script and all hits are retained in `.team/m7-fnlcensus1fix1-r1-alias-audit.py` and `.team/m7-fnlcensus1fix1-r1-alias-audit.json`. Existing linked figures are transcribed, not rerun. A matching size, a low standalone score, or a match in another family unit is insufficient evidence of a linked match. The full coverage ledger below records every disposition, including negative searches.
 
 Rule labels retain their source context: compiler D1 and rotation D1 are different rulings; fnlmain8 R1/R2/R3 are proposals, not admissions. Each census row has one primary grouping below so totals are additive; its other blockers remain in the rule cell. One admitted device does not resolve bounds, undefined behavior, caller contracts or fixture obligations.
 
 ## Recorded refused exact forms
 
-Historical exact forms remain useful ruling evidence even where a newer compatible attempt is nonzero. A positive row means the log records byte identity or linked MATCH, never that the body is safe or promotable.
+Historical exact forms remain useful ruling evidence even where a newer compatible attempt is nonzero. A positive row means the log records byte identity or linked MATCH, never that the body is safe or promotable. The primary group selects one summary bucket; every blocker in the rule cell still applies. M1 includes the interactive family's historical cast/store/carry devices; admitting cancellation alone would not close those rows.
 
-| ID | Unit:function | Bytes | Refusing rule | Form | Recorded evidence |
-|---|---|---:|---|---|---|
-| F001 | `logo/main_80011A64:Logo_fade_setup` | 480 | M34/M27/P5 | Word stores across separately declared scene/step bytes; missing high-byte ownership. | [hard-m7-fnltriage1.md:67](hard-m7-fnltriage1.md#L67) |
-| F003 | `main/game:Boot_start_title_task` | 64 | D1 (compiler gate) | Per-symbol absolute_extern compiler setting; full-image match does not admit a setting change. | [hard-m7-fnlmain5.md:30](hard-m7-fnlmain5.md#L30) |
-| F025 | `main/game_80017618:Cd_supervise` | 336 | M6; compiler D1 ruling | Scalar extern in place of the real array extent. | [hard-m7-fnlmain4.md:72](hard-m7-fnlmain4.md#L72) |
-| F043 | `main/game_800203A8:Actor_draw_all` | 500 | M27/RB3 | Numeric timer address substituted for the symbolic extern. | [hard-m7-fnlmain3.md:14](hard-m7-fnlmain3.md#L14) |
-| F057 | `main/game_80037534:Camera_build_orbit_matrix` | 880 | fnlmain8 R1; M6/P5 | Assembly-symbol alias views of three-halfword globals as complete vectors. | [hard-m7-fnlmain8.md:50](hard-m7-fnlmain8.md#L50) |
-| F059 | `main/game_80037534:Camera_scene_step` | 2616 | fnlmain8 R2; P5/P10 | PS1_RESIDUE on the fourth probe-input word plus a half-pair read; the real callee reads that word. | [hard-m7-fnlmain8.md:33](hard-m7-fnlmain8.md#L33) |
-| F065 | `main/game_80043F34:Stage_effect_pickup_test` | 296 | P5 | Read across Pickup_reach and the next separately declared table object. | [hard-m7-fnlmain8.md:28](hard-m7-fnlmain8.md#L28) |
-| F073 | `main/game_800485E4:Map_probe_trigger_part` | 696 | RB3/P5; fnlmain9 proposal | Overlap-safe PC snapshot macro plus unadmitted one-iteration multi-statement reload boundary. | [hard-m7-fnlmain9.md:28](hard-m7-fnlmain9.md#L28) |
-| F077 | `main/game_800485E4:Map_wall_resolve_diagonal` | 724 | M1/P13 | Cancelled dx increment/decrement changes scheduling. | [hard-m7-fnlmain6.md:11](hard-m7-fnlmain6.md#L11) |
-| F103 | `main/game_8002C794:func_8002C8CC` | 324 | P5/M6 (object bounds/alias) | Scalar count extern permits GCC 12/13 to reorder a store across the overlapping actor halfword read. | [hard-m7-mainpromo3.md:12](hard-m7-mainpromo3.md#L12) |
-| F106 | `main/game_8002D004:Table_copy_row8` | 76 | D10; M14/M39/P3 | Refused frame-sibling form of the eight-byte row copy. | [hard-m7-fnlmain8.md:16](hard-m7-fnlmain8.md#L16) |
-| F113 | `main/game_8002D004:Table_lookup_entry` | 444 | M27; fnlmain8 R3 | Absolute ENTRY_NOT_FOUND_TRAP word store; addr-across-call itself is already admitted. | [hard-m7-fnlmain8.md:27](hard-m7-fnlmain8.md#L27) |
-| F114 | `main/game_80031618:Pool_flush_pending_frees` | 328 | fnlmain8 R1; M6/P5 | Scalar assembly-symbol aliases replace an owning array view. | [hard-m7-fnlmain8.md:51](hard-m7-fnlmain8.md#L51) |
-| F121 | `main/game_800358F0:Actor_test_pool_room` | 244 | fnlmain8 R1; P5/M6 | Typed pool alias plus four word aliases over byte counters. | [hard-m7-fnlmain8.md:53](hard-m7-fnlmain8.md#L53) |
-| F122 | `main/game_80063BA8:Player_step_request` | 704 | P5 (bound-overrun) | Unchecked request byte indexes a 16-byte hold-off table. | [hard-m7-fnlmain8.md:17](hard-m7-fnlmain8.md#L17) |
-| F123 | `st00/text:Stg_entry_setup` | 524 | M27/P5 | Absolute rectangle access and hand word read bypass the real extern. | [hard-m7-fnlstage6.md:9](hard-m7-fnlstage6.md#L9) |
-| F131 | `st00/text_80111718:Stg_scaling_object_init` | 224 | M26/M33; named retention ruling | Plain field read moved above independent stores without an intervening call. | [hard-m7-neonmatch1.md:7](hard-m7-neonmatch1.md#L7) |
-| F132 | `st00/text_80111718:Stg_breakable_tip_over` | 432 | D1 (rotation-only MATRIX); P5 | Rotation-only MATRIX view extends into live translation storage. | [hard-m7-fnlstage6.md:10](hard-m7-fnlstage6.md#L10) |
-| F138 | `st02/text:Stg_init_sequence_actor_cd` | 132 | P5/M11/M16 | Extra callback argument through an incompatible declaration of the real two-argument callee. | [hard-m7-fnlstage3.md:26](hard-m7-fnlstage3.md#L26) |
-| F142 | `st04/text:St04_step_player_message_scene` | 548 | P5/M11/M34 | Incompatible UI callback type and hand cue-word read. | [hard-m7-fnlstage6.md:11](hard-m7-fnlstage6.md#L11) |
-| F144 | `st05/text_80110214:Stg_run_turn_countdown` | 304 | M1; D2 (countdown ruling) | Cancelled countdown-pointer motion, including an intermediate pointer outside the object. | [hard-m7-fnlstage6.md:12](hard-m7-fnlstage6.md#L12) |
-| F146 | `st05/text_80113E6C:Stg_init_support_choice_actor` | 324 | P5 (partial-overlap UB) | Direct struct assignment where the fixture witnesses partial source/destination overlap. | [hard-m7-fnlstage3.md:43](hard-m7-fnlstage3.md#L43) |
-| F150 | `st05/text_8011A194:Stg_spawn_player_orbit_shot` | 368 | D10/M1 | Unconsumed transient unscaled vertex writes before replacing them with scaled values. | [hard-m7-fnlstage6.md:21](hard-m7-fnlstage6.md#L21) |
-| F154 | `st05/text_8012B314:St05_set_message_value_by_count` | 204 | P5/M31/M26 | Unrestricted signed price indices and a frame gap justified only by another unit. | [hard-m7-fnlstage6.md:14](hard-m7-fnlstage6.md#L14) |
-| F155 | `st05/text_8012BD2C:St05_step_message_35` | 432 | P5/M6 | Mid-record extern or indexing outside the 15-record C array. | [hard-m7-fnlstage6.md:15](hard-m7-fnlstage6.md#L15) |
-| F157 | `st06/text_8011146C:Stg_path_mover_step` | 1232 | D6/P5 | Write-only local plus an unchecked goal index. | [hard-m7-fnlstage6.md:16](hard-m7-fnlstage6.md#L16) |
-| F158 | `st06/text_80117290:Stg_linked_slot_create` | 276 | P13/M27 | Narrowed entry parameters lack complete caller proof; old peer view also unresolved. | [hard-m7-fnlstage6.md:17](hard-m7-fnlstage6.md#L17) |
-| F161 | `st07/text:Stg_entry_setup` | 348 | P5 (bound-overrun) | Area seven reads word seven of a seven-word backdrop table. | [hard-m7-framesib2.md:12](hard-m7-framesib2.md#L12) |
-| F165 | `st09/text_80103E80:St09_init_ground_offset_actor` | 356 | P5/M34 | Effect word aliases lack an owning allocation and signed-address range proof. | [hard-m7-fnlstage7.md:27](hard-m7-fnlstage7.md#L27) |
-| F166 | `st09/text_801059D4:Stg_init_actor_with_children` | 968 | RB3/P5; packed-copy ruling | Packed four-byte stores and negative-index allocation need honest ownership. | [hard-m7-fnlstage7.md:9](hard-m7-fnlstage7.md#L9) |
-| F167 | `st09/text_801059D4:Stg_slot_hit_reaction` | 576 | RB3/P5/M11 | Old overlapping vector aliases do not establish complete callee inputs. | [hard-m7-fnlstage4.md:32](hard-m7-fnlstage4.md#L32) |
-| F169 | `st09/text_8010A13C:Stg_actor_init` | 300 | M34/P5 | Private full-word overlays over real halfword/byte fields. | [hard-m7-fnlstage7.md:43](hard-m7-fnlstage7.md#L43) |
-| F170 | `st09/text_8010A13C:Stg_enemy_hit_step` | 384 | RB3/P5/M11 | Hit-tail match needs complete vectors including pad read by the callee. | [hard-m7-fnlstage7.md:20](hard-m7-fnlstage7.md#L20) |
-| F177 | `st0a/text_80108794:Stg_woods_boss_step_circle` | 1092 | RB2/P5 | Private fourth-word call/record layout has no complete caller proof. | [hard-m7-fnlstage7.md:22](hard-m7-fnlstage7.md#L22) |
-| F178 | `st0b/text_80101270:St0b_step_cued_jitter` | 200 | D2 (scalar-word alias); P5/M34 | Scalar word alias over the jitter fields. | [hard-m7-fnlstage7.md:10](hard-m7-fnlstage7.md#L10) |
-| F182 | `st0b/text_8010A110:Stg_aim_state_start` | 372 | M37 R2; 2026-11-29 retention ruling | Duplicate position-address stack stores exceed the admitted aggregate-local chain. | [hard-m7-fnlstage7.md:36](hard-m7-fnlstage7.md#L36) |
-| F183 | `st0b/text_8010A110:Stg_fx_spawn_radial_burst` | 520 | D17 (ps1-split dominance) | Union row pointer assigned in disjoint arms has no dominating whole set recognized by the split rule. | [hard-m7-ovlpromo3.md:73](hard-m7-ovlpromo3.md#L73) |
-| F189 | `st0d/text:Stg_aim_state_start` | 372 | M37 R2; 2026-11-29 retention ruling | Duplicate position-address stack stores exceed the admitted aggregate-local chain. | [hard-m7-fnlstage7.md:37](hard-m7-fnlstage7.md#L37) |
-| F192 | `st0e/text_80109094:Stg_init_entry_object` | 1084 | P5/D1/P13/M31 | Narrow copy, frame/layout dependency and overlapping rotation-only MATRIX output. | [hard-m7-fnlstage11.md:14](hard-m7-fnlstage11.md#L14) |
-| F193 | `st0e/text_80109094:Stg_fx_spawn_radial_burst` | 520 | D17 (ps1-split dominance) | Union row pointer assigned in disjoint arms has no dominating whole set recognized by the split rule. | [hard-m7-ovlpromo3.md:73](hard-m7-ovlpromo3.md#L73) |
-| F194 | `st0e/text_80109094:Stg_fx_sparks_update` | 864 | P2/D17 | By-value SVECTOR pads are unwritten; PS1_RESIDUE member writes do not provide a whole dominating set (hand scratchpad cast also refused). | [hard-m7-ovlpromo2.md:88](hard-m7-ovlpromo2.md#L88) |
-| F200 | `st13/text_80104F90:Stg_init_entry_object` | 1084 | P5/D1/P13/M31 | Narrow copy, frame/layout dependency and overlapping rotation-only MATRIX output. | [hard-m7-fnlstage11.md:15](hard-m7-fnlstage11.md#L15) |
-| F203 | `st13/text_80104F90:Stg_actor_variant_step` | 2324 | P5/RB3/M11 | Private variant match requires complete bearing/pad layout and callee/caller contracts. | [hard-m7-fnlstage7.md:38](hard-m7-fnlstage7.md#L38) |
-| F205 | `st13/text_80104F90:Stg_enemy_hit_step` | 384 | P5/RB3/M11 | Private paired-vector match omits proof of the callee pad read. | [hard-m7-fnlstage11.md:18](hard-m7-fnlstage11.md#L18) |
-| F207 | `st14/text_801011D4:Stg_init_entry_object` | 1084 | P5/D1/P13/M31 | Narrow copy, frame/layout dependency and overlapping rotation-only MATRIX output. | [hard-m7-fnlstage11.md:16](hard-m7-fnlstage11.md#L16) |
-| F208 | `st14/text_801011D4:Stg_fx_sparks_update` | 864 | P2/D17 | By-value SVECTOR pads are unwritten; PS1_RESIDUE member writes do not provide a whole dominating set (hand scratchpad cast also refused). | [hard-m7-ovlpromo2.md:88](hard-m7-ovlpromo2.md#L88) |
-| F209 | `st14/text_80108290:Stg_actor_init` | 300 | M34 (computed word with literal zero) | Earlier computed-word macro combines real computed fields with a literal zero; newer ordinary aligned aggregates await validation. | [hard-m7-fnlstage8.md:30](hard-m7-fnlstage8.md#L30) |
-| F214 | `st17/text_8010C36C:St17_init_random_drift_motion` | 668 | P13/P5; P-Q1 signed-copy coverage | Earlier exact signed copy uses hand width-changing stores; newer named-field exact form still needs source-extreme and negative tests. | [hard-m7-fnlstage11.md:77](hard-m7-fnlstage11.md#L77) |
-| F218 | `st19/text:St19_step_point_fx_then_flag` | 440 | M33/M34/M35 | Kind-owned byte selector view hides the high byte of an actual halfword rand store at +0x360. | [hard-m7-fnlstage11.md:81](hard-m7-fnlstage11.md#L81) |
-| F220 | `st1a/text_80103CB8:Stg_transition_step` | 532 | P5/RB3 | Slot-zero free assumes an authored non-null invariant not established by synthetic samples. | [hard-m7-fnlstage11.md:11](hard-m7-fnlstage11.md#L11) |
-| F222 | `st1a/text_8010C530:Stg_actor_init` | 300 | M34 (computed word with literal zero) | Earlier computed-word macro combines real computed fields with a literal zero; newer ordinary aligned aggregates await validation. | [hard-m7-fnlstage8.md:33](hard-m7-fnlstage8.md#L33) |
-| F229 | `st1a/text_8011C870:Stg_colour_fade_step` | 436 | P5/M11 | Changes a real void callee to an integer-return declaration. | [hard-m7-stperm4.md:40](hard-m7-stperm4.md#L40) |
-| F230 | `st1a/text_8011C870:Stg_colour_fade_step_alt` | 436 | P5/M11 | Changes a real void callee to an integer-return declaration. | [hard-m7-stperm4.md:41](hard-m7-stperm4.md#L41) |
-| F232 | `st1a/text_80127AE4:Stg_fx_sparks_update` | 864 | P2/D17 | By-value SVECTOR pads are unwritten; PS1_RESIDUE member writes do not provide a whole dominating set (hand scratchpad cast also refused). | [hard-m7-ovlpromo2.md:88](hard-m7-ovlpromo2.md#L88) |
-| F236 | `st1d/text:Stg_entry_setup` | 360 | RB3/M27/P5 | Absolute rectangle table and hand word read. | [hard-m7-fnlstage11.md:9](hard-m7-fnlstage11.md#L9) |
-| F238 | `st1d/text:St1d_step_burst_then_fade` | 520 | P5/RB3 | Native eleven-byte f180 array indexed by the unrestricted byte selector. | [hard-m7-fnlstage11.md:48](hard-m7-fnlstage11.md#L48) |
-| F239 | `st1d/text_8010A570:Stg_init_object_with_children` | 404 | RB3/D7 | Raw record displacement; exact full-unit baseline does not admit it. | [hard-m7-fnlstage11.md:10](hard-m7-fnlstage11.md#L10) |
-| F242 | `st1d/text_80113238:Stg_interactive_object_state` | 1080 | M1/P13; cancelling-arithmetic ruling | Split multiply-by-ten then divide-by-ten exists solely to preserve the target schedule. | [hard-m7-stgfamsw4.md:30](hard-m7-stgfamsw4.md#L30) |
-| F243 | `st1e/text_80102AFC:Stg_scroll_sprite_list` | 512 | RB3/P5 | Unguarded stride-after list traversal permits a negative row-zero index. | [hard-m7-fnlstage11.md:51](hard-m7-fnlstage11.md#L51) |
-| F244 | `shl_05/text:Shl05_initialize_shot` | 616 | D3/D4/P5 | Signed equipment selector at +0x51E can exceed the seven-entry table; authored range remains unproved. | [hard-m7-fnlstage11.md:12](hard-m7-fnlstage11.md#L12) |
-| F245 | `shl_09/text:Shl09_update_attachment_matrix` | 732 | D3/D4/P5 | Signed equipment selector at +0x53C can exceed the seven-entry table; authored range remains unproved. | [hard-m7-fnlstage11.md:13](hard-m7-fnlstage11.md#L13) |
+| ID | Unit:function | Bytes | Primary group | Refusing rule | Form | Recorded evidence |
+|---|---|---:|---|---|---|---|
+| F001 | `logo/main_80011A64:Logo_fade_setup` | 480 | M34 | M34/M27/P5 | Word stores across separately declared scene/step bytes; missing high-byte ownership. | [hard-m7-fnltriage1.md:67](hard-m7-fnltriage1.md#L67) |
+| F003 | `main/game:Boot_start_title_task` | 64 | D1 compiler | D1 (compiler gate) | Per-symbol absolute_extern compiler setting; full-image match does not admit a setting change. | [hard-m7-fnlmain5.md:30](hard-m7-fnlmain5.md#L30) |
+| F019 | `main/game_80017618:Sound_stop_used_slots` | 168 | P5 | P5; fnlmain8 R3 bounds | Empty do-while form walks the sequence pointer to +0x24 past its 32-byte table. | [hard-m7-promo4.md:32](hard-m7-promo4.md#L32) |
+| F025 | `main/game_80017618:Cd_supervise` | 336 | M6 | M6; compiler D1 ruling | Scalar extern in place of the real array extent. | [hard-m7-fnlmain4.md:72](hard-m7-fnlmain4.md#L72) |
+| F043 | `main/game_800203A8:Actor_draw_all` | 500 | M27 | M27/RB3 | Numeric timer address substituted for the symbolic extern. | [hard-m7-fnlmain3.md:14](hard-m7-fnlmain3.md#L14) |
+| F057 | `main/game_80037534:Camera_build_orbit_matrix` | 880 | R1 aliases | fnlmain8 R1; M6/P5 | Assembly-symbol alias views of three-halfword globals as complete vectors. | [hard-m7-fnlmain8.md:50](hard-m7-fnlmain8.md#L50) |
+| F059 | `main/game_80037534:Camera_scene_step` | 2616 | R2 residue | fnlmain8 R2; P5/P10 | PS1_RESIDUE on the fourth probe-input word plus a half-pair read; the real callee reads that word. | [hard-m7-fnlmain8.md:33](hard-m7-fnlmain8.md#L33) |
+| F065 | `main/game_80043F34:Stage_effect_pickup_test` | 296 | P5 | P5 | Read across Pickup_reach and the next separately declared table object. | [hard-m7-fnlmain8.md:28](hard-m7-fnlmain8.md#L28) |
+| F073 | `main/game_800485E4:Map_probe_trigger_part` | 696 | RB3 snapshot | RB3/P5; fnlmain9 proposal | Overlap-safe PC snapshot macro plus unadmitted one-iteration multi-statement reload boundary. | [hard-m7-fnlmain9.md:28](hard-m7-fnlmain9.md#L28) |
+| F077 | `main/game_800485E4:Map_wall_resolve_diagonal` | 724 | M1 | M1/P13 | Cancelled dx increment/decrement changes scheduling. | [hard-m7-fnlmain6.md:11](hard-m7-fnlmain6.md#L11) |
+| F087 | `main/game_800485E4:Moji_cmd_call_selected` | 112 | P5 call | P5/M11 incompatible callee | Scratch whole-build match changes all 53 declarations and the real void definition to s32; caller never consumes a defined return. | [hard-m7-retry22e.md:15](hard-m7-retry22e.md#L15); [hard-m7-calleetype1.md:7](hard-m7-calleetype1.md#L7) |
+| F100 | `main/game_80064060:Score_records_init` | 396 | M34 | M34; cast-word ruling | Typed a/zero fields mixed with flat u32 indices over b/c across Rec16 objects; whole-build byte identity does not admit that view. | [hard-m7-cgen1b.md:19](hard-m7-cgen1b.md#L19); [hard-m7-cgen1b.md:53](hard-m7-cgen1b.md#L53) |
+| F103 | `main/game_8002C794:func_8002C8CC` | 324 | P5 | P5/M6 (object bounds/alias) | Scalar count extern permits GCC 12/13 to reorder a store across the overlapping actor halfword read. | [hard-m7-mainpromo3.md:12](hard-m7-mainpromo3.md#L12) |
+| F106 | `main/game_8002D004:Table_copy_row8` | 76 | D10 frame | D10; M14/M39/P3 | Refused frame-sibling form of the eight-byte row copy. | [hard-m7-fnlmain8.md:16](hard-m7-fnlmain8.md#L16) |
+| F113 | `main/game_8002D004:Table_lookup_entry` | 444 | M27 | M27; fnlmain8 R3 | Absolute ENTRY_NOT_FOUND_TRAP word store; addr-across-call itself is already admitted. | [hard-m7-fnlmain8.md:27](hard-m7-fnlmain8.md#L27) |
+| F114 | `main/game_80031618:Pool_flush_pending_frees` | 328 | R1 aliases | fnlmain8 R1; M6/P5 | Scalar assembly-symbol aliases replace an owning array view. | [hard-m7-fnlmain8.md:51](hard-m7-fnlmain8.md#L51) |
+| F121 | `main/game_800358F0:Actor_test_pool_room` | 244 | R1 aliases | fnlmain8 R1; P5/M6 | Typed pool alias plus four word aliases over byte counters. | [hard-m7-fnlmain8.md:53](hard-m7-fnlmain8.md#L53) |
+| F122 | `main/game_80063BA8:Player_step_request` | 704 | P5 | P5 (bound-overrun) | Unchecked request byte indexes a 16-byte hold-off table. | [hard-m7-fnlmain8.md:17](hard-m7-fnlmain8.md#L17) |
+| F123 | `st00/text:Stg_entry_setup` | 524 | M27 | M27/P5 | Absolute rectangle access and hand word read bypass the real extern. | [hard-m7-fnlstage6.md:9](hard-m7-fnlstage6.md#L9) |
+| F124 | `st00/text_80106B10:Stg_interactive_object_state` | 1080 | M1 | M1/D10/M34; interactive-family devices | Historical st00 donor was MATCHING; cast word store over PL_WORK bytes and carried state temp were refused. Family cancellation is an additional blocker, not sole proof of identity. | [hard-m7-stagerule1.md:113](hard-m7-stagerule1.md#L113); [hard-m7-fakematch3.md:21](hard-m7-fakematch3.md#L21) |
+| F131 | `st00/text_80111718:Stg_scaling_object_init` | 224 | M26 | M26/M33; named retention ruling | Plain field read moved above independent stores without an intervening call. | [hard-m7-neonmatch1.md:7](hard-m7-neonmatch1.md#L7) |
+| F132 | `st00/text_80111718:Stg_breakable_tip_over` | 432 | D1 rotation | D1 (rotation-only MATRIX); P5 | Rotation-only MATRIX view extends into live translation storage. | [hard-m7-fnlstage6.md:10](hard-m7-fnlstage6.md#L10) |
+| F138 | `st02/text:Stg_init_sequence_actor_cd` | 132 | P5 call | P5/M11/M16 | Extra callback argument through an incompatible declaration of the real two-argument callee. | [hard-m7-fnlstage3.md:26](hard-m7-fnlstage3.md#L26) |
+| F142 | `st04/text:St04_step_player_message_scene` | 548 | P5 call | P5/M11/M34 | Incompatible UI callback type and hand cue-word read. | [hard-m7-fnlstage6.md:11](hard-m7-fnlstage6.md#L11) |
+| F144 | `st05/text_80110214:Stg_run_turn_countdown` | 304 | M1 | M1; D2 (countdown ruling) | Cancelled countdown-pointer motion, including an intermediate pointer outside the object. | [hard-m7-fnlstage6.md:12](hard-m7-fnlstage6.md#L12) |
+| F146 | `st05/text_80113E6C:Stg_init_support_choice_actor` | 324 | P5 | P5 (partial-overlap UB) | Direct struct assignment where the fixture witnesses partial source/destination overlap. | [hard-m7-fnlstage3.md:43](hard-m7-fnlstage3.md#L43) |
+| F150 | `st05/text_8011A194:Stg_spawn_player_orbit_shot` | 368 | D10 stores | D10/M1 | Unconsumed transient unscaled vertex writes before replacing them with scaled values. | [hard-m7-fnlstage6.md:21](hard-m7-fnlstage6.md#L21) |
+| F154 | `st05/text_8012B314:St05_set_message_value_by_count` | 204 | P5 | P5/M31/M26 | Unrestricted signed price indices and a frame gap justified only by another unit. | [hard-m7-fnlstage6.md:14](hard-m7-fnlstage6.md#L14) |
+| F155 | `st05/text_8012BD2C:St05_step_message_35` | 432 | P5 | P5/M6 | Mid-record extern or indexing outside the 15-record C array. | [hard-m7-fnlstage6.md:15](hard-m7-fnlstage6.md#L15) |
+| F157 | `st06/text_8011146C:Stg_path_mover_step` | 1232 | D6 | D6/P5 | Write-only local plus an unchecked goal index. | [hard-m7-fnlstage6.md:16](hard-m7-fnlstage6.md#L16) |
+| F158 | `st06/text_80117290:Stg_linked_slot_create` | 276 | P13 | P13/M27 | Narrowed entry parameters lack complete caller proof; old peer view also unresolved. | [hard-m7-fnlstage6.md:17](hard-m7-fnlstage6.md#L17) |
+| F161 | `st07/text:Stg_entry_setup` | 348 | P5 | P5 (bound-overrun) | Area seven reads word seven of a seven-word backdrop table. | [hard-m7-framesib2.md:12](hard-m7-framesib2.md#L12) |
+| F165 | `st09/text_80103E80:St09_init_ground_offset_actor` | 356 | M34 | P5/M34 | Effect word aliases lack an owning allocation and signed-address range proof. | [hard-m7-fnlstage7.md:27](hard-m7-fnlstage7.md#L27) |
+| F166 | `st09/text_801059D4:Stg_init_actor_with_children` | 968 | M34 | RB3/P5; packed-copy ruling | Packed four-byte stores and negative-index allocation need honest ownership. | [hard-m7-fnlstage7.md:9](hard-m7-fnlstage7.md#L9) |
+| F167 | `st09/text_801059D4:Stg_slot_hit_reaction` | 576 | P5 call | RB3/P5/M11 | Old overlapping vector aliases do not establish complete callee inputs. | [hard-m7-fnlstage4.md:32](hard-m7-fnlstage4.md#L32) |
+| F168 | `st09/text_8010A13C:Stg_interactive_object_state` | 1080 | M1 | M1/D10; interactive-family devices | Historical MATCHING st00 donor copy, demoted for early read/address and scheduling stores; newer production comment records cancelling arithmetic and carried state. | [hard-m7-devsweep2.md:372](hard-m7-devsweep2.md#L372); [hard-m7-farmhits23.md:47](hard-m7-farmhits23.md#L47); [hard-m7-fnlstage7.md:47](hard-m7-fnlstage7.md#L47) |
+| F169 | `st09/text_8010A13C:Stg_actor_init` | 300 | M34 | M34/P5 | Private full-word overlays over real halfword/byte fields. | [hard-m7-fnlstage7.md:43](hard-m7-fnlstage7.md#L43) |
+| F170 | `st09/text_8010A13C:Stg_enemy_hit_step` | 384 | P5 call | RB3/P5/M11 | Hit-tail match needs complete vectors including pad read by the callee. | [hard-m7-fnlstage7.md:20](hard-m7-fnlstage7.md#L20) |
+| F174 | `st09/text_801178B4:Stg_spawn_pass_class21` | 924 | P5 | P5/M6 | Scratch/in-place MATCH uses a two-object typed turn array with negative kind indices outside its legal extent. | [hard-m7-ovlpromo5.md:13](hard-m7-ovlpromo5.md#L13) |
+| F177 | `st0a/text_80108794:Stg_woods_boss_step_circle` | 1092 | P5 call | RB2/P5 | Private fourth-word call/record layout has no complete caller proof. | [hard-m7-fnlstage7.md:22](hard-m7-fnlstage7.md#L22) |
+| F178 | `st0b/text_80101270:St0b_step_cued_jitter` | 200 | M34 | D2 (scalar-word alias); P5/M34 | Scalar word alias over the jitter fields. | [hard-m7-fnlstage7.md:10](hard-m7-fnlstage7.md#L10) |
+| F182 | `st0b/text_8010A110:Stg_aim_state_start` | 372 | M37 R2 | M37 R2; 2026-11-29 retention ruling | Duplicate position-address stack stores exceed the admitted aggregate-local chain. | [hard-m7-fnlstage7.md:36](hard-m7-fnlstage7.md#L36) |
+| F183 | `st0b/text_8010A110:Stg_fx_spawn_radial_burst` | 520 | D17 | D17 (ps1-split dominance) | Union row pointer assigned in disjoint arms has no dominating whole set recognized by the split rule. | [hard-m7-ovlpromo3.md:73](hard-m7-ovlpromo3.md#L73) |
+| F185 | `st0b/text_80116A88:Stg_lake_trigger_row_reached` | 316 | P13 narrow local | P13; narrow-local ruling | Player-first comparisons plus s16 hit give linked MATCH and whole-build byte identity; asm provides no width evidence for this Boolean local. | [hard-m7-censusnear2.md:35](hard-m7-censusnear2.md#L35); [hard-m7-exclretry1.md:60](hard-m7-exclretry1.md#L60) |
+| F189 | `st0d/text:Stg_aim_state_start` | 372 | M37 R2 | M37 R2; 2026-11-29 retention ruling | Duplicate position-address stack stores exceed the admitted aggregate-local chain. | [hard-m7-fnlstage7.md:37](hard-m7-fnlstage7.md#L37) |
+| F192 | `st0e/text_80109094:Stg_init_entry_object` | 1084 | D1 rotation | P5/D1/P13/M31 | Narrow copy, frame/layout dependency and overlapping rotation-only MATRIX output. | [hard-m7-fnlstage11.md:14](hard-m7-fnlstage11.md#L14) |
+| F193 | `st0e/text_80109094:Stg_fx_spawn_radial_burst` | 520 | D17 | D17 (ps1-split dominance) | Union row pointer assigned in disjoint arms has no dominating whole set recognized by the split rule. | [hard-m7-ovlpromo3.md:73](hard-m7-ovlpromo3.md#L73) |
+| F194 | `st0e/text_80109094:Stg_fx_sparks_update` | 864 | D17 | P2/D17 | By-value SVECTOR pads are unwritten; PS1_RESIDUE member writes do not provide a whole dominating set (hand scratchpad cast also refused). | [hard-m7-ovlpromo2.md:88](hard-m7-ovlpromo2.md#L88) |
+| F200 | `st13/text_80104F90:Stg_init_entry_object` | 1084 | D1 rotation | P5/D1/P13/M31 | Narrow copy, frame/layout dependency and overlapping rotation-only MATRIX output. | [hard-m7-fnlstage11.md:15](hard-m7-fnlstage11.md#L15) |
+| F203 | `st13/text_80104F90:Stg_actor_variant_step` | 2324 | P5 call | P5/RB3/M11 | Private variant match requires complete bearing/pad layout and callee/caller contracts. | [hard-m7-fnlstage7.md:38](hard-m7-fnlstage7.md#L38) |
+| F205 | `st13/text_80104F90:Stg_enemy_hit_step` | 384 | P5 call | P5/RB3/M11 | Private paired-vector match omits proof of the callee pad read. | [hard-m7-fnlstage11.md:18](hard-m7-fnlstage11.md#L18) |
+| F207 | `st14/text_801011D4:Stg_init_entry_object` | 1084 | D1 rotation | P5/D1/P13/M31 | Narrow copy, frame/layout dependency and overlapping rotation-only MATRIX output. | [hard-m7-fnlstage11.md:16](hard-m7-fnlstage11.md#L16) |
+| F208 | `st14/text_801011D4:Stg_fx_sparks_update` | 864 | D17 | P2/D17 | By-value SVECTOR pads are unwritten; PS1_RESIDUE member writes do not provide a whole dominating set (hand scratchpad cast also refused). | [hard-m7-ovlpromo2.md:88](hard-m7-ovlpromo2.md#L88) |
+| F209 | `st14/text_80108290:Stg_actor_init` | 300 | M34 | M34 (computed word with literal zero) | Earlier computed-word macro combines real computed fields with a literal zero; newer ordinary aligned aggregates await validation. | [hard-m7-fnlstage8.md:30](hard-m7-fnlstage8.md#L30) |
+| F214 | `st17/text_8010C36C:St17_init_random_drift_motion` | 668 | P13 | P13/P5; P-Q1 signed-copy coverage | Earlier exact signed copy uses hand width-changing stores; newer named-field exact form still needs source-extreme and negative tests. | [hard-m7-fnlstage11.md:77](hard-m7-fnlstage11.md#L77) |
+| F218 | `st19/text:St19_step_point_fx_then_flag` | 440 | M34 | M33/M34/M35 | Kind-owned byte selector view hides the high byte of an actual halfword rand store at +0x360. | [hard-m7-fnlstage11.md:81](hard-m7-fnlstage11.md#L81) |
+| F220 | `st1a/text_80103CB8:Stg_transition_step` | 532 | P5 | P5/RB3 | Slot-zero free assumes an authored non-null invariant not established by synthetic samples. | [hard-m7-fnlstage11.md:11](hard-m7-fnlstage11.md#L11) |
+| F221 | `st1a/text_8010C530:Stg_interactive_object_state` | 1080 | M1 | M1/D10; interactive-family devices | Historical MATCHING st00 donor copy, demoted for early read/address and scheduling stores; carried next-state byte also has an explicit refusal. | [hard-m7-devsweep2.md:436](hard-m7-devsweep2.md#L436); [hard-m7-retry1a.md:21](hard-m7-retry1a.md#L21) |
+| F222 | `st1a/text_8010C530:Stg_actor_init` | 300 | M34 | M34 (computed word with literal zero) | Earlier computed-word macro combines real computed fields with a literal zero; newer ordinary aligned aggregates await validation. | [hard-m7-fnlstage8.md:33](hard-m7-fnlstage8.md#L33) |
+| F229 | `st1a/text_8011C870:Stg_colour_fade_step` | 436 | P5 call | P5/M11 | Changes a real void callee to an integer-return declaration. | [hard-m7-stperm4.md:40](hard-m7-stperm4.md#L40) |
+| F230 | `st1a/text_8011C870:Stg_colour_fade_step_alt` | 436 | P5 call | P5/M11 | Changes a real void callee to an integer-return declaration. | [hard-m7-stperm4.md:41](hard-m7-stperm4.md#L41) |
+| F232 | `st1a/text_80127AE4:Stg_fx_sparks_update` | 864 | D17 | P2/D17 | By-value SVECTOR pads are unwritten; PS1_RESIDUE member writes do not provide a whole dominating set (hand scratchpad cast also refused). | [hard-m7-ovlpromo2.md:88](hard-m7-ovlpromo2.md#L88) |
+| F236 | `st1d/text:Stg_entry_setup` | 360 | M27 | RB3/M27/P5 | Absolute rectangle table and hand word read. | [hard-m7-fnlstage11.md:9](hard-m7-fnlstage11.md#L9) |
+| F238 | `st1d/text:St1d_step_burst_then_fade` | 520 | P5 | P5/RB3 | Native eleven-byte f180 array indexed by the unrestricted byte selector. | [hard-m7-fnlstage11.md:48](hard-m7-fnlstage11.md#L48) |
+| F239 | `st1d/text_8010A570:Stg_init_object_with_children` | 404 | D7 | RB3/D7 | Raw record displacement; exact full-unit baseline does not admit it. | [hard-m7-fnlstage11.md:10](hard-m7-fnlstage11.md#L10) |
+| F242 | `st1d/text_80113238:Stg_interactive_object_state` | 1080 | M1 | M1/P13; cancelling-arithmetic ruling | Split multiply-by-ten then divide-by-ten exists solely to preserve the target schedule. | [hard-m7-stgfamsw4.md:30](hard-m7-stgfamsw4.md#L30) |
+| F243 | `st1e/text_80102AFC:Stg_scroll_sprite_list` | 512 | P5 | RB3/P5 | Unguarded stride-after list traversal permits a negative row-zero index. | [hard-m7-fnlstage11.md:51](hard-m7-fnlstage11.md#L51) |
+| F244 | `shl_05/text:Shl05_initialize_shot` | 616 | P5 | D3/D4/P5 | Signed equipment selector at +0x51E can exceed the seven-entry table; authored range remains unproved. | [hard-m7-fnlstage11.md:12](hard-m7-fnlstage11.md#L12) |
+| F245 | `shl_09/text:Shl09_update_attachment_matrix` | 732 | P5 | D3/D4/P5 | Signed equipment selector at +0x53C can exceed the seven-entry table; authored range remains unproved. | [hard-m7-fnlstage11.md:13](hard-m7-fnlstage11.md#L13) |
 
 ## Ruling summary
 
@@ -85,19 +93,21 @@ Historical exact forms remain useful ruling evidence even where a newer compatib
 | D17 | 5 | 3,632 | Extend split whole-set/dominance or by-value pad rules; native initialization and semantic coverage remain necessary. |
 | D6 | 1 | 1,232 | Admit a write-only local, while separately resolving the unchecked goal index. |
 | D7 | 1 | 404 | Admit this raw record displacement with a proved native owning layout. |
-| M1 | 3 | 2,108 | Admit cancellation operations inserted for scheduling, with all intermediate C operations still defined. |
+| M1 | 6 | 5,348 | Admit cancellation operations inserted for scheduling, with all intermediate C operations still defined. |
 | M26 | 1 | 224 | Admit moving this plain read above independent stores, superseding its named retention ruling. |
 | M27 | 4 | 1,828 | Admit the named absolute game address or cross-object word access instead of the declared object. |
-| M34 | 8 | 3,344 | Admit the particular word or byte view over real fields, with ownership, alignment and writer proof still required. |
+| M34 | 9 | 3,740 | Admit the particular word or byte view over real fields, with ownership, alignment and writer proof still required. |
 | M37 R2 | 2 | 744 | Admit these duplicate stack-address chains, beyond the narrowly admitted aggregate-local form. |
 | M6 | 1 | 336 | Admit a scalar extern replacing an indexed array extent; bounds/alias behavior would still need repair. |
 | P13 | 2 | 944 | Admit the specific narrow copy/parameter form once caller ranges and signed source coverage are proved. |
-| P5 | 12 | 5,544 | Admit the specific bounds/overlap/alias assumption; these rows still require defined native behavior and actual bounds proof. |
-| P5 call | 9 | 6,312 | Admit each incompatible or incomplete vector/callee contract; an unsafe ABI or unread pad cannot be waived into defined C. |
+| P5 | 14 | 6,636 | Admit the specific bounds/overlap/alias assumption; these rows still require defined native behavior and actual bounds proof. |
+| P5 call | 10 | 6,424 | Admit each incompatible or incomplete vector/callee contract; an unsafe ABI or unread pad cannot be waived into defined C. |
 | R1 aliases | 3 | 1,452 | Admit the fnlmain8 assembly-symbol alias proposal with complete owning-object extents. |
 | R2 residue | 1 | 2,616 | Admit the probe-input residue proposal despite a consumed fourth word; a defined PC value is still required. |
 | RB3 snapshot | 1 | 696 | Admit the exact snapshot split and one-iteration reload wrapper; preserve partial-overlap snapshot semantics. |
-| Total (distinct inventory rows) | 61 | 35,608 | No ruling is assumed; every row retains FUNCTIONAL. |
+| P13 narrow local | 1 | 316 | Admit an unsupported narrow Boolean local used solely for register choice; preserve semantic coverage. |
+| Total (distinct inventory rows) | 69 | 40,764 | No ruling is assumed; every row retains FUNCTIONAL. |
+
 
 ## Near-miss queue
 
@@ -151,7 +161,7 @@ Claim snapshot: 2026-11-30, read-only `servbot ls`, task briefs, and `docs/claim
 | F167 | `st09/text_801059D4:Stg_slot_hit_reaction` | 1 | 576 | [hard-m7-fnlstage7.md:17](hard-m7-fnlstage7.md#L17) | Ruling hold: RB3/P5/M11; No overlapping live claim found |
 | F077 | `main/game_800485E4:Map_wall_resolve_diagonal` | 1 | 724 | [hard-m7-fnlmain9.md:12](hard-m7-fnlmain9.md#L12) | Ruling hold: M1/P13; No overlapping live claim found |
 | F171 | `st09/text_80111650:Stg_jump_toward_player_step` | 1 | 836 | [hard-m7-fnlstage7.md:18](hard-m7-fnlstage7.md#L18) | Fresh compatible source and semantic validation required; No overlapping live claim found |
-| F168 | `st09/text_8010A13C:Stg_interactive_object_state` | 1 | 1080 | [hard-m7-fnlstage7.md:47](hard-m7-fnlstage7.md#L47) | Fresh compatible source and semantic validation required; No overlapping live claim found |
+| F168 | `st09/text_8010A13C:Stg_interactive_object_state` | 1 | 1080 | [hard-m7-fnlstage7.md:47](hard-m7-fnlstage7.md#L47) | Ruling hold: M1/D10 interactive-family devices; fresh compatible source and semantic validation required; No overlapping live claim found |
 | F012 | `main/game_80017618:Memory_range_zero` | 2 | 20 | [hard-m7-fnlmain8.md:19](hard-m7-fnlmain8.md#L19) | Fresh compatible source and semantic validation required; fnlmain10 ready (pool reservation); cdcharge1 running (PC_HOOK sites only) |
 | F138 | `st02/text:Stg_init_sequence_actor_cd` | 2 | 132 | [hard-m7-fnlstage6.md:20](hard-m7-fnlstage6.md#L20) | Ruling hold: P5/M11/M16; No overlapping live claim found |
 | F237 | `st1d/text:St1d_step_damage_dispatch` | 2 | 1304 | [hard-m7-fnlstage11.md:63](hard-m7-fnlstage11.md#L63) | Fresh compatible source and semantic validation required; No overlapping live claim found |
@@ -162,7 +172,7 @@ Claim snapshot: 2026-11-30, read-only `servbot ls`, task briefs, and `docs/claim
 | F005 | `main/game_800155A4:Stack_restore_scratchpad` | 4 | 24 | [hard-m7-fnlmain8.md:22](hard-m7-fnlmain8.md#L22) | Fresh compatible source and semantic validation required; fnlmain10 ready (pool reservation) |
 | F013 | `main/game_80017618:Memory_range_clear` | 4 | 24 | [hard-m7-fnlmain8.md:21](hard-m7-fnlmain8.md#L21) | Fresh compatible source and semantic validation required; fnlmain10 ready (pool reservation); cdcharge1 running (PC_HOOK sites only) |
 | F009 | `main/game_80017618:Stack_restore_high` | 4 | 24 | [hard-m7-fnlmain8.md:23](hard-m7-fnlmain8.md#L23) | Fresh compatible source and semantic validation required; fnlmain10 ready (pool reservation); cdcharge1 running (PC_HOOK sites only) |
-| F087 | `main/game_800485E4:Moji_cmd_call_selected` | 4 | 112 | [hard-m7-fnlmain9.md:10](hard-m7-fnlmain9.md#L10) | Fresh compatible source and semantic validation required; No overlapping live claim found |
+| F087 | `main/game_800485E4:Moji_cmd_call_selected` | 4 | 112 | [hard-m7-fnlmain9.md:10](hard-m7-fnlmain9.md#L10) | Ruling hold: P5/M11 incompatible callee; fresh compatible source and semantic validation required; No overlapping live claim found |
 | F205 | `st13/text_80104F90:Stg_enemy_hit_step` | 4 | 384 | [hard-m7-fnlstage11.md:18](hard-m7-fnlstage11.md#L18) | Ruling hold: P5/RB3/M11; No overlapping live claim found |
 | F160 | `st06/text_80117290:St06_step_damage_and_death_fx` | 4 | 760 | [hard-m7-fnlstage6.md:24](hard-m7-fnlstage6.md#L24) | Fresh compatible source and semantic validation required; No overlapping live claim found |
 | F246 | `shl_0d/text:Shl_append_beam_segments` | 4 | 776 | [hard-m7-fnlstage11.md:20](hard-m7-fnlstage11.md#L20) | Fresh compatible source and semantic validation required; No overlapping live claim found |
@@ -182,13 +192,17 @@ Claim snapshot: 2026-11-30, read-only `servbot ls`, task briefs, and `docs/claim
 
 16 near-miss rows have a live/ready/parked overlap or conservative pool reservation; 45 have none in this snapshot. 36 zero-line rows are held. The three new ordinary forms for P128/P154/P139 have validation work rather than an assumed new device admission ([fnlstage11:77–79](hard-m7-fnlstage11.md#L77)). Their historical refused forms remain counted above.
 
+F182 (st0b) retains its newest pass's zero trial; F189 (st0d) retains fnlstage11's 22-line best because that newer pass did not run the refused trial.
+
 ## Evidence exclusions and carried work
 
-- `Moji_cmd_call_selected`: standalone zero seeds with incompatible return types are not linked identity proof. The newest compatible linked best is four lines (fnlmain9:10), retained in the queue.
+- `Moji_cmd_call_selected`: standalone zero seeds alone are not linked identity proof, but retry22e:15 explicitly records a scratch whole-build byte-identical s32-return variant. F087 now counts that refused incompatible-return form under P5 call. Its newest compatible linked best remains four lines (fnlmain9:10).
 - `St14_step_walk_and_turn`: ovlretry1:32 and later logs record a zero farm score only through a changed callee return type; no linked-zero claim is inferred. Newest linked best is four lines (fnlstage11:19).
 - `st1a:St1a_actor_init_with_owner`: framesib4:350 has a generic historical “MATCH as written” list without its form or refusing rule. Newer measured logs consistently give one line (fnlstage11:17). That unspecific label is carried for provenance recovery, excluded from the actionable rule-group totals.
 - New aligned-aggregate actor-init forms (st14/st1a, P128/P154) require native pool alignment and both assembly fixtures; the signed random-copy form (P139) needs 0/32767 and negative synthetic draws. This census does not close them.
 - Every positive ruling row and every nonzero queue row retains its substantive blocker. No inherited function was demoted. No fixture was added or modeled in this task.
+
+The alias audit added F124/F168/F221 via their historical func_ addresses (stagerule1/devsweep2/fakematch3); F174 was recovered by the current-name search in ovlpromo5. It also recovered F019 (promo4), F087 (retry22e), F100 (cgen1b/ps1split1) and F185 (censusnear2/exclretry1). All other S rows remain negative after the expanded search: sibling-unit matches, callees mentioned in another function's row, ASM-only zeros, nonzero refused trials and standalone permuter zeros do not qualify.
 
 ## Full inventory coverage
 
@@ -214,7 +228,7 @@ Claim snapshot: 2026-11-30, read-only `servbot ls`, task briefs, and `docs/claim
 | F016 | `main/game_80017618:Fade_draw_overlay` | 268 | S | 21 | [hard-m7-fnlmain8.md:41](hard-m7-fnlmain8.md#L41) |
 | F017 | `main/game_80017618:Load_screen_spin_step` | 796 | S | 151 | [hard-m7-fnlmain8.md:75](hard-m7-fnlmain8.md#L75) |
 | F018 | `main/game_80017618:Load_screen_close_ring` | 1624 | S | 170 | [hard-m7-fnlmain8.md:77](hard-m7-fnlmain8.md#L77) |
-| F019 | `main/game_80017618:Sound_stop_used_slots` | 168 | S | 19 | [hard-m7-fnlmain8.md:37](hard-m7-fnlmain8.md#L37) |
+| F019 | `main/game_80017618:Sound_stop_used_slots` | 168 | R | 19 | [hard-m7-fnlmain8.md:37](hard-m7-fnlmain8.md#L37) |
 | F020 | `main/game_80017618:Sound_init` | 436 | S | 38 | [hard-m7-fnlmain8.md:48](hard-m7-fnlmain8.md#L48) |
 | F021 | `main/game_80017618:Sound_mixer_step` | 1024 | S | 48 | [hard-m7-fnlmain8.md:54](hard-m7-fnlmain8.md#L54) |
 | F022 | `main/game_80017618:Cd_read_buffer_start` | 228 | S | 22 | [hard-m7-fnlmain8.md:45](hard-m7-fnlmain8.md#L45) |
@@ -282,7 +296,7 @@ Claim snapshot: 2026-11-30, read-only `servbot ls`, task briefs, and `docs/claim
 | F084 | `main/game_800485E4:Contact_push_out` | 1620 | S | 69 | [hard-m7-fnlmain9.md:36](hard-m7-fnlmain9.md#L36) |
 | F085 | `main/game_800485E4:Moji_run_windows` | 1980 | S | 46 | [hard-m7-fnlmain9.md:34](hard-m7-fnlmain9.md#L34) |
 | F086 | `main/game_800485E4:Moji_cmd_B8_answer_list_build` | 928 | S | 69 | [hard-m7-fnlmain9.md:35](hard-m7-fnlmain9.md#L35) |
-| F087 | `main/game_800485E4:Moji_cmd_call_selected` | 112 | S; N | 4 | [hard-m7-fnlmain9.md:10](hard-m7-fnlmain9.md#L10) |
+| F087 | `main/game_800485E4:Moji_cmd_call_selected` | 112 | R; N | 4 | [hard-m7-fnlmain9.md:10](hard-m7-fnlmain9.md#L10) |
 | F088 | `main/game_800485E4:Moji_cmd_CE_name_entry` | 1316 | S | 35 | [hard-m7-fnlmain9.md:25](hard-m7-fnlmain9.md#L25) |
 | F089 | `main/game_800485E4:Moji_cmd_E4_answer_swap` | 636 | S | 22 | [hard-m7-fnlmain9.md:23](hard-m7-fnlmain9.md#L23) |
 | F090 | `main/game_800485E4:Moji_cmd_E9_number_entry` | 1828 | S | 151 | [hard-m7-fnlmain9.md:54](hard-m7-fnlmain9.md#L54) |
@@ -295,7 +309,7 @@ Claim snapshot: 2026-11-30, read-only `servbot ls`, task briefs, and `docs/claim
 | F097 | `main/game_8005ECE0:Start_strip_digits_draw` | 240 | S | 60 | [hard-m7-fnlmain8.md:59](hard-m7-fnlmain8.md#L59) |
 | F098 | `main/game_8005ECE0:Start_pair_digits_draw` | 236 | S | 53 | [hard-m7-fnlmain8.md:57](hard-m7-fnlmain8.md#L57) |
 | F099 | `main/game_80064060:Fx_grid_draw` | 1040 | S | 120 | [hard-m7-fnlmain8.md:73](hard-m7-fnlmain8.md#L73) |
-| F100 | `main/game_80064060:Score_records_init` | 396 | S | 34 | [hard-m7-fnlmain8.md:69](hard-m7-fnlmain8.md#L69) |
+| F100 | `main/game_80064060:Score_records_init` | 396 | R | 34 | [hard-m7-fnlmain8.md:69](hard-m7-fnlmain8.md#L69) |
 | F101 | `main/game_8001DDE4:Camera_build_eye` | 368 | S | 63 | [hard-m7-fnlmain8.md:62](hard-m7-fnlmain8.md#L62) |
 | F102 | `main/game_8002C794:Shadow_queue_actor_unclamped` | 312 | S | 51 | [hard-m7-fnlmain8.md:63](hard-m7-fnlmain8.md#L63) |
 | F103 | `main/game_8002C794:func_8002C8CC` | 324 | R | 42 | [hard-m7-fnlmain8.md:60](hard-m7-fnlmain8.md#L60) |
@@ -319,7 +333,7 @@ Claim snapshot: 2026-11-30, read-only `servbot ls`, task briefs, and `docs/claim
 | F121 | `main/game_800358F0:Actor_test_pool_room` | 244 | R; N | 0 | [hard-m7-fnlmain8.md:53](hard-m7-fnlmain8.md#L53) |
 | F122 | `main/game_80063BA8:Player_step_request` | 704 | R; N | 0 | [hard-m7-fnlmain8.md:17](hard-m7-fnlmain8.md#L17) |
 | F123 | `st00/text:Stg_entry_setup` | 524 | R; N | 0 | [hard-m7-fnlstage6.md:9](hard-m7-fnlstage6.md#L9) |
-| F124 | `st00/text_80106B10:Stg_interactive_object_state` | 1080 | S | 41 | [hard-m7-fnlstage6.md:42](hard-m7-fnlstage6.md#L42) |
+| F124 | `st00/text_80106B10:Stg_interactive_object_state` | 1080 | R | 41 | [hard-m7-fnlstage6.md:42](hard-m7-fnlstage6.md#L42) |
 | F125 | `st00/text_8010A9C8:Stg_step_sequences_ab` | 360 | S | 40 | [hard-m7-fnlstage6.md:41](hard-m7-fnlstage6.md#L41) |
 | F126 | `st00/text_8010A9C8:Stg_step_sprite_sequences` | 312 | S | 35 | [hard-m7-fnlstage6.md:39](hard-m7-fnlstage6.md#L39) |
 | F127 | `st00/text_8010A9C8:Stg_step_sprite_sequences_alt` | 312 | S | 35 | [hard-m7-fnlstage6.md:38](hard-m7-fnlstage6.md#L38) |
@@ -363,13 +377,13 @@ Claim snapshot: 2026-11-30, read-only `servbot ls`, task briefs, and `docs/claim
 | F165 | `st09/text_80103E80:St09_init_ground_offset_actor` | 356 | R; N | 0 | [hard-m7-fnlstage7.md:27](hard-m7-fnlstage7.md#L27) |
 | F166 | `st09/text_801059D4:Stg_init_actor_with_children` | 968 | R; N | 0 | [hard-m7-fnlstage7.md:9](hard-m7-fnlstage7.md#L9) |
 | F167 | `st09/text_801059D4:Stg_slot_hit_reaction` | 576 | R; N | 1 | [hard-m7-fnlstage7.md:17](hard-m7-fnlstage7.md#L17) |
-| F168 | `st09/text_8010A13C:Stg_interactive_object_state` | 1080 | S; N | 1 | [hard-m7-fnlstage7.md:47](hard-m7-fnlstage7.md#L47) |
+| F168 | `st09/text_8010A13C:Stg_interactive_object_state` | 1080 | R; N | 1 | [hard-m7-fnlstage7.md:47](hard-m7-fnlstage7.md#L47) |
 | F169 | `st09/text_8010A13C:Stg_actor_init` | 300 | R; N | 0 | [hard-m7-fnlstage7.md:43](hard-m7-fnlstage7.md#L43) |
 | F170 | `st09/text_8010A13C:Stg_enemy_hit_step` | 384 | R; N | 0 | [hard-m7-fnlstage7.md:20](hard-m7-fnlstage7.md#L20) |
 | F171 | `st09/text_80111650:Stg_jump_toward_player_step` | 836 | S; N | 1 | [hard-m7-fnlstage7.md:18](hard-m7-fnlstage7.md#L18) |
 | F172 | `st09/text_801178B4:Stg_watch_update` | 1216 | S | 105 | [hard-m7-fnlstage7.md:52](hard-m7-fnlstage7.md#L52) |
 | F173 | `st09/text_801178B4:Stg_tile_trigger_wait` | 372 | S | 22 | [hard-m7-fnlstage7.md:44](hard-m7-fnlstage7.md#L44) |
-| F174 | `st09/text_801178B4:Stg_spawn_pass_class21` | 924 | S | 162 | [hard-m7-fnlstage7.md:59](hard-m7-fnlstage7.md#L59) |
+| F174 | `st09/text_801178B4:Stg_spawn_pass_class21` | 924 | R | 162 | [hard-m7-fnlstage7.md:59](hard-m7-fnlstage7.md#L59) |
 | F175 | `st0a/text_80108794:Stg_track_player_pitch` | 456 | S | 17 | [hard-m7-fnlstage7.md:32](hard-m7-fnlstage7.md#L32) |
 | F176 | `st0a/text_80108794:Stg_launch_from_third_point` | 260 | S | 6 | [hard-m7-fnlstage7.md:23](hard-m7-fnlstage7.md#L23) |
 | F177 | `st0a/text_80108794:Stg_woods_boss_step_circle` | 1092 | R; N | 0 | [hard-m7-fnlstage7.md:22](hard-m7-fnlstage7.md#L22) |
@@ -380,7 +394,7 @@ Claim snapshot: 2026-11-30, read-only `servbot ls`, task briefs, and `docs/claim
 | F182 | `st0b/text_8010A110:Stg_aim_state_start` | 372 | R; N | 0 | [hard-m7-fnlstage7.md:36](hard-m7-fnlstage7.md#L36) |
 | F183 | `st0b/text_8010A110:Stg_fx_spawn_radial_burst` | 520 | R | 72 | [hard-m7-fnlstage7.md:48](hard-m7-fnlstage7.md#L48) |
 | F184 | `st0b/text_8010A110:Stg_draw_slot_pair_spiral` | 620 | S | 122 | [hard-m7-fnlstage7.md:58](hard-m7-fnlstage7.md#L58) |
-| F185 | `st0b/text_80116A88:Stg_lake_trigger_row_reached` | 316 | S | 5 | [hard-m7-fnlstage7.md:30](hard-m7-fnlstage7.md#L30) |
+| F185 | `st0b/text_80116A88:Stg_lake_trigger_row_reached` | 316 | R | 5 | [hard-m7-fnlstage7.md:30](hard-m7-fnlstage7.md#L30) |
 | F186 | `st0b/text_80116A88:Stg_scroll_vram_strips` | 1228 | S | 92 | [hard-m7-fnlstage7.md:50](hard-m7-fnlstage7.md#L50) |
 | F187 | `st0c/text_80105868:Stg_track_player_pitch` | 456 | S | 17 | [hard-m7-fnlstage7.md:33](hard-m7-fnlstage7.md#L33) |
 | F188 | `st0c/text_80105868:Stg_launch_from_third_point` | 260 | S | 6 | [hard-m7-fnlstage7.md:28](hard-m7-fnlstage7.md#L28) |
@@ -416,7 +430,7 @@ Claim snapshot: 2026-11-30, read-only `servbot ls`, task briefs, and `docs/claim
 | F218 | `st19/text:St19_step_point_fx_then_flag` | 440 | R; N | 0 | [hard-m7-fnlstage11.md:41](hard-m7-fnlstage11.md#L41) |
 | F219 | `st19/text_8010F628:St19_sparks_step_draw` | 436 | S | 72 | [hard-m7-fnlstage11.md:53](hard-m7-fnlstage11.md#L53) |
 | F220 | `st1a/text_80103CB8:Stg_transition_step` | 532 | R; N | 0 | [hard-m7-fnlstage11.md:11](hard-m7-fnlstage11.md#L11) |
-| F221 | `st1a/text_8010C530:Stg_interactive_object_state` | 1080 | S | 41 | [hard-m7-fnlstage11.md:44](hard-m7-fnlstage11.md#L44) |
+| F221 | `st1a/text_8010C530:Stg_interactive_object_state` | 1080 | R | 41 | [hard-m7-fnlstage11.md:44](hard-m7-fnlstage11.md#L44) |
 | F222 | `st1a/text_8010C530:Stg_actor_init` | 300 | R; N | 0 | [hard-m7-fnlstage11.md:39](hard-m7-fnlstage11.md#L39) |
 | F223 | `st1a/text_80113460:St1a_actor_init_with_owner` | 76 | S; N | 1 | [hard-m7-fnlstage11.md:17](hard-m7-fnlstage11.md#L17) |
 | F224 | `st1a/text_80117BCC:St1a_choose_next_state` | 480 | S | 24 | [hard-m7-fnlstage11.md:43](hard-m7-fnlstage11.md#L43) |
@@ -445,4 +459,4 @@ Claim snapshot: 2026-11-30, read-only `servbot ls`, task briefs, and `docs/claim
 | F247 | `support/text:Support_draw_weapon_list` | 2920 | S | 574 | [hard-m7-fnlstage11.md:69](hard-m7-fnlstage11.md#L69) |
 | F248 | `support/text:Support_draw_weapon_gauge` | 892 | S | 187 | [hard-m7-fnlstage11.md:68](hard-m7-fnlstage11.md#L68) |
 
-Coverage: 248 distinct unit:function rows; 200,060 B; 61 R rows; 187 S rows; 61 N rows (overlap allowed). No comparisons were rerun.
+Coverage: 248 distinct unit:function rows; 200,060 B; 69 R rows; 179 S rows; 61 N rows (overlap allowed). No comparisons were rerun.
