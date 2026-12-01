@@ -426,3 +426,502 @@ Measured normal-unit linked 34 differing lines; scratch seed `F082-f1-combinatio
      }
      out->type = 0;
 ```
+
+
+## opuspass4fix1 diagnostic candidates — excluded from eligible best
+
+These are source-only scratch diffs, retained to explain rejected lower counts. They are not production edits or promotion seeds. Existing retained-best sections remain authoritative.
+
+### F126 fix-round diagnostic
+
+Rejected: first counter clear moved into duration branch; raw pointer casts and early ID reads. 5 lines, 316 vs 312 B; not semantically equivalent.
+
+```diff
+--- src/ovl/st00/text_8010A9C8.c
++++ F126 scratch candidate
+@@ -1752,40 +1752,61 @@
+  * D_80122478 / D_80122480 stays on an entry for `ticks` calls (counter D_8012247C / D_80122484), then moves to the next entry
+  * (a next entry with ticks <= 0 jumps back by -ticks entries), restarts the count and sets that entry's sprite id. A cursor of 0
+  * reads the bottom of RAM, as the original does (PS1_P_LOW); a step adds to the stored address, keeping its alias. */
+-void Stg_step_sprite_sequences(StgRec *obj) {
+-    StgSeq *p;
+-    u32 c, next; /* the cursor and its next entry as the PS1 addresses stored (any alias, 0 included), never rebuilt from p */
+-    s16 t;
+-    u16 n;
+-
+-    n = D_8012247C + 1;
+-    D_8012247C = n;
+-    c = D_80122478;
+-    p = PS1_P_LOW(StgSeq, c);
+-    if ((s16)n == p->ticks) {
+-        next = c + 4;
+-        D_80122478 = next;
+-        t = p[1].ticks;
+-        if (t <= 0) {
+-            D_80122478 = next + t * 4;
+-        }
+-        D_8012247C = 0;
+-        Model_rows_copy_with_delta(obj->f88, 0x110010, Math_pack_divmod_scaled(PS1_P_LOW(StgSeq, D_80122478)->id, 0x2A, 0x33, 6));
+-    }
+-    n = D_80122484 + 1;
+-    D_80122484 = n;
+-    c = D_80122480;
+-    p = PS1_P_LOW(StgSeq, c);
+-    if ((s16)n == p->ticks) {
+-        next = c + 4;
+-        D_80122480 = next;
+-        t = p[1].ticks;
+-        if (t <= 0) {
+-            D_80122480 = next + t * 4;
+-        }
+-        D_80122484 = 0;
+-        Model_rows_copy_with_delta(obj->f88, 0x130012, Math_pack_divmod_scaled(PS1_P_LOW(StgSeq, D_80122480)->id, 0x2A, 0x33, 6));
+-    }
++void Stg_step_sprite_sequences(StgRec *obj)
++{
++  StgSeq *p;
++  StgSeq *id_entry;
++  u16 *counter;
++  StgSeq *new_var;
++  u32 c;
++  u32 next;
++  s16 t;
++  u16 n;
++  counter = &D_8012247C;
++  n = (*counter) + 1;
++  *counter = n;
++  c = D_80122478;
++  new_var = (StgSeq *) c;
++  p = new_var;
++  if (((s16) n) == p->ticks)
++  {
++    next = c + 4;
++    do
++    {
++      D_80122478 = next;
++    }
++    while (0);
++    t = p[1].ticks;
++    if (t <= 0)
++    {
++      D_80122478 = next + (t * 4);
++      *counter = 0;
++    }
++    id_entry = (StgSeq *) D_80122478;
++    Model_rows_copy_with_delta(obj->f88, 0x110010, Math_pack_divmod_scaled(id_entry->id, 0x2A, 0x33, 6));
++  }
++  counter = &D_80122484;
++  n = (*counter) + 1;
++  *counter = n;
++  c = D_80122480;
++  p = (StgSeq *) c;
++  if (((s16) n) == p->ticks)
++  {
++    next = c + 4;
++    do
++    {
++      D_80122480 = next;
++    }
++    while (0);
++    t = p[1].ticks;
++    if (t <= 0)
++    {
++      D_80122480 = next + (t * 4);
++    }
++    id_entry = (StgSeq *) D_80122480;
++    *counter = 0;
++    Model_rows_copy_with_delta(obj->f88, 0x130012, Math_pack_divmod_scaled(id_entry->id, 0x2A, 0x33, 6));
++  }
+ }
+ #else
+ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", Stg_step_sprite_sequences);
+```
+
+### F127 fix-round diagnostic
+
+Rejected: first counter clear moved into duration branch; raw pointer casts and early ID reads. 5 lines, 316 vs 312 B; not semantically equivalent.
+
+```diff
+--- src/ovl/st00/text_8010A9C8.c
++++ F127 scratch candidate
+@@ -2157,40 +2157,59 @@
+  * D_80122490 / D_80122498 stays on an entry for `ticks` calls (counter D_80122494 / D_8012249C), then moves to the next entry
+  * (a next entry with ticks <= 0 jumps back by -ticks entries), restarts the count and sets that entry's sprite id. A cursor of 0
+  * reads the bottom of RAM, as the original does (PS1_P_LOW); a step adds to the stored address, keeping its alias. */
+-void Stg_step_sprite_sequences_alt(StgRec *obj) {
+-    StgSeq *p;
+-    u32 c, next; /* the cursor and its next entry as the PS1 addresses stored (any alias, 0 included), never rebuilt from p */
+-    s16 t;
+-    u16 n;
+-
+-    n = D_80122494 + 1;
+-    D_80122494 = n;
+-    c = D_80122490;
+-    p = PS1_P_LOW(StgSeq, c);
+-    if ((s16)n == p->ticks) {
+-        next = c + 4;
+-        D_80122490 = next;
+-        t = p[1].ticks;
+-        if (t <= 0) {
+-            D_80122490 = next + t * 4;
+-        }
+-        D_80122494 = 0;
+-        Model_rows_copy_with_delta(obj->f88, 0x110010, Math_pack_divmod_scaled(PS1_P_LOW(StgSeq, D_80122490)->id, 0x2A, 0x33, 6));
+-    }
+-    n = D_8012249C + 1;
+-    D_8012249C = n;
+-    c = D_80122498;
+-    p = PS1_P_LOW(StgSeq, c);
+-    if ((s16)n == p->ticks) {
+-        next = c + 4;
+-        D_80122498 = next;
+-        t = p[1].ticks;
+-        if (t <= 0) {
+-            D_80122498 = next + t * 4;
+-        }
+-        D_8012249C = 0;
+-        Model_rows_copy_with_delta(obj->f88, 0x130012, Math_pack_divmod_scaled(PS1_P_LOW(StgSeq, D_80122498)->id, 0x2A, 0x33, 6));
+-    }
++void Stg_step_sprite_sequences_alt(StgRec *obj)
++{
++  StgSeq *p;
++  StgSeq *id_entry;
++  u16 *counter;
++  u32 c;
++  u32 next;
++  s16 t;
++  u16 n;
++  counter = &D_80122494;
++  n = (*counter) + 1;
++  *counter = n;
++  c = D_80122490;
++  p = (StgSeq *) c;
++  if (((s16) n) == p->ticks)
++  {
++    next = c + 4;
++    do
++    {
++      D_80122490 = next;
++    }
++    while (0);
++    t = p[1].ticks;
++    if (t <= 0)
++    {
++      D_80122490 = next + (t * 4);
++      *counter = 0;
++    }
++    id_entry = (StgSeq *) D_80122490;
++    Model_rows_copy_with_delta(obj->f88, 0x110010, Math_pack_divmod_scaled(id_entry->id, 0x2A, 0x33, 6));
++  }
++  counter = &D_8012249C;
++  n = (*counter) + 1;
++  *counter = n;
++  c = D_80122498;
++  p = (StgSeq *) c;
++  if (((s16) n) == p->ticks)
++  {
++    next = c + 4;
++    do
++    {
++      D_80122498 = next;
++    }
++    while (0);
++    t = p[1].ticks;
++    if (t <= 0)
++    {
++      D_80122498 = next + (t * 4);
++    }
++    id_entry = (StgSeq *) D_80122498;
++    *counter = 0;
++    Model_rows_copy_with_delta(obj->f88, 0x130012, Math_pack_divmod_scaled(id_entry->id, 0x2A, 0x33, 6));
++  }
+ }
+ #else
+ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", Stg_step_sprite_sequences_alt);
+```
+
+### F137 fix-round diagnostic
+
+Diagnostic only: 4 differing lines, no size pair returned; no exact result or improved eligible best claimed. Volatile/F1 forms require FAKEMATCH and retained fixture gates on exact match.
+
+```diff
+--- src/ovl/st02/text.c
++++ F137 scratch candidate
+@@ -1997,36 +1997,41 @@
+ /* The twin of Stg_step_sequences_ab over cursors D_8010A610 and D_8010A618 (id call 0x33, 0x37, 5), in its form. FUNCTIONAL: 39 lines, 356 B vs
+  * the 360 B original; the rest needs the counter's address held early (the refused `&counter` device); docs/hard/hard-m7-stagesingle1.md. */
+ void Stg_step_sequences_cd(StgRec *rec) {
++    typedef struct { u8 id; u8 pad; s16 ticks; } StgSeqEnt;
+     StgSeqEnt *entry;
++    u16 *counter;
++    volatile u32 *cursor_word;
+     u32 cursor;
+-    s16 duration;
++    s32 duration;
+     u16 elapsed_ticks;
+     duration = PS1_P_LOW(StgSeqEnt, D_8010A610)->ticks;
+     if (duration <= 0) {
+         D_8010A614 = 0;
+-        D_8010A610 += duration * 4;
+-    }
+-    elapsed_ticks = D_8010A614 + 1;
+-    D_8010A614 = elapsed_ticks;
++        (*(volatile u32 *)&D_8010A610) += duration * 4;
++    }
++    counter = &D_8010A614;
++    elapsed_ticks = (*counter) + 1;
++    (*counter) = elapsed_ticks;
+     cursor = D_8010A610;
+     entry = PS1_P_LOW(StgSeqEnt, cursor);
+     if ((s16)elapsed_ticks == entry->ticks) {
+         D_8010A610 = cursor + 4;
+-        D_8010A614 = 0;
++        (*counter) = 0;
+         Model_rows_copy_with_delta(rec->f88, 0x110010, Math_pack_divmod_scaled(entry[1].id, 0x33, 0x37, 5));
+     }
+     duration = PS1_P_LOW(StgSeqEnt, D_8010A618)->ticks;
+     if (duration <= 0) {
+         D_8010A61C = 0;
+-        D_8010A618 += duration * 4;
+-    }
+-    elapsed_ticks = D_8010A61C + 1;
+-    D_8010A61C = elapsed_ticks;
++        (*(volatile u32 *)&D_8010A618) += duration * 4;
++    }
++    counter = &D_8010A61C;
++    elapsed_ticks = (*counter) + 1;
++    (*counter) = elapsed_ticks;
+     cursor = D_8010A618;
+     entry = PS1_P_LOW(StgSeqEnt, cursor);
+     if ((s16)elapsed_ticks == entry->ticks) {
+         D_8010A618 = cursor + 4;
+-        D_8010A61C = 0;
++        (*counter) = 0;
+         Model_rows_copy_with_delta(rec->f88, 0x130012, Math_pack_divmod_scaled(entry[1].id, 0x33, 0x37, 5));
+     }
+ }
+```
+
+### F139 fix-round diagnostic
+
+Rejected: introduced inline_fn call and raw expanded access; 13 differing lines without a size pair. No eligible gain claimed.
+
+```diff
+--- src/ovl/st03/text.c
++++ F139 scratch candidate
+@@ -296,93 +296,133 @@
+ void func_8001DA8C(u32 arg0);
+ extern u8 D_80116754[];
+
+-void St03_step_area_2_scene_select(TitleCtl *ctl) {
+-    u8 *spawned; /* the object Scene_spawn_record returns for the table at D_80116754 */
+-    ObjHdr *actor;
+-    u32 val; /* the first actor slot saved across the scene change in state 4 */
+-
+-    switch (ctl->state) {
++void St03_step_area_2_scene_select(TitleCtl *ctl)
++{
++  u8 *spawned;
++  ObjHdr *actor;
++  u32 val;
++  switch (ctl->state)
++  {
+     case 0:
+-        if (Sce_flag_test(6) != 0) {
+-            Stg_spawn_list_by_index(0x10);
+-            ctl->state = 0xFF;
+-        } else if (Sce_flag_test(0x17) != 0) {
+-            Stg_spawn_list_by_index(0xC);
+-            ctl->state = 2;
+-        } else if (Sce_flag_test(1) != 0 && Sce_flag_test(2) != 0) {
+-            ctl->state = 2;
+-            Scene_start_transition(8);
+-            SCENE_STATE_BYTE = 3;
+-        } else if (Sce_flag_test(0x1A) != 0) {
+-            Stg_spawn_list_by_index(0xA);
+-            ctl->state = 0xFF;
+-        } else if (Sce_flag_test(0xC) != 0) {
+-            Stg_spawn_list_by_index(9);
+-            if (Sce_flag_test(0x22) != 0 && Sce_flag_test(0x45) == 0) {
+-                Stg_run_queued_obj_slot(0);
+-                spawned = Scene_spawn_record(D_80116754);
+-                spawned[6] &= 0xDF; /* PS1-layout */
+-            }
+-            ctl->state = 0xFF;
+-        } else if (Sce_flag_test(0xE) != 0) {
+-            Stg_spawn_list_by_index(8);
+-            ctl->state = 0xFF;
+-        } else {
+-            if (Sce_flag_test(0xD) != 0) {
+-                Stg_spawn_list_by_index(7);
+-                func_8001DA8C(0x60A);
+-                ctl->state = 0xFF;
+-                break;
+-            }
+-            if (Sce_flag_test(4) != 0) {
+-                Stg_spawn_list_by_index(6);
+-                func_8001DA8C(0x60A);
+-                ctl->state = 0xFF;
+-                break;
+-            }
+-            Stg_spawn_list_by_index(6);
+-            func_8001DA8C(0x60A);
+-            ctl->state = 0xFF;
+-            break;
+-        }
+-        break;
++      if (Sce_flag_test(6) != 0)
++    {
++      Stg_spawn_list_by_index(0x10);
++      ctl->state = 0xFF;
++    }
++    else
++      if (Sce_flag_test(0x17) != 0)
++    {
++      Stg_spawn_list_by_index(0xC);
++      ctl->state = 2;
++    }
++    else
++      if ((Sce_flag_test(1) != 0) && (Sce_flag_test(2) != 0))
++    {
++      ctl->state = 2;
++      Scene_start_transition(8);
++      *((u8 *) (&D_800C4C4C)) = 3;
++    }
++    else
++      if (Sce_flag_test(0x1A) != 0)
++    {
++      Stg_spawn_list_by_index(0xA);
++      ctl->state = 0xFF;
++    }
++    else
++      if (Sce_flag_test(0xC) != 0)
++    {
++      Stg_spawn_list_by_index(9);
++      if ((Sce_flag_test(0x22) != 0) && (Sce_flag_test(0x45) == 0))
++      {
++        Stg_run_queued_obj_slot(0);
++        spawned = Scene_spawn_record(D_80116754);
++        spawned[6] &= 0xDF;
++      }
++      ctl->state = 0xFF;
++    }
++    else
++      if (Sce_flag_test(0xE) != 0)
++    {
++      Stg_spawn_list_by_index(8);
++      ctl->state = 0xFF;
++    }
++    else
++    {
++      if (Sce_flag_test(0xD) != 0)
++      {
++        Stg_spawn_list_by_index(7);
++        func_8001DA8C(0x60A);
++        ctl->state = 0xFF;
++        break;
++      }
++      if (Sce_flag_test(4) != 0)
++      {
++        Stg_spawn_list_by_index(6);
++        func_8001DA8C(0x60A);
++        ctl->state = 0xFF;
++        break;
++      }
++      Stg_spawn_list_by_index(6);
++      func_8001DA8C(0x60A);
++      ctl->state = 0xFF;
++      break;
++    }
++      break;
++
+     case 2:
+-        if (Sce_flag_test(6) != 0) {
+-            ctl->state = 0xFF;
+-        } else if (Sce_flag_test(0x604) != 0) {
+-            Sce_flag_clear(0x604);
+-            Scene_start_transition(8);
+-            SCENE_STATE_BYTE = 4;
+-        }
+-        break;
++      if (Sce_flag_test(6) != 0)
++    {
++      ctl->state = 0xFF;
++    }
++    else
++      if (Sce_flag_test(0x604) != 0)
++    {
++      Sce_flag_clear(0x604);
++      Scene_start_transition(8);
++      *((u8 *) (&D_800C4C4C)) = 4;
++    }
++      break;
++
+     case 3:
+-        if (Sce_flag_test(0x1A) != 0) {
+-            func_80053A08(0, 0x67);
+-            Stg_run_queued_obj_handlers();
+-            Stg_spawn_list_by_index(0xA);
+-            ctl->state = 0xFF;
+-        }
+-        break;
++      if (Sce_flag_test(0x1A) != 0)
++    {
++      func_80053A08(0, 0x67);
++      Stg_run_queued_obj_handlers();
++      Stg_spawn_list_by_index(0xA);
++      ctl->state = 0xFF;
++    }
++      break;
++
+     case 4:
+-        val = D_800C4C6C[0];
+-        Scene_start_transition(0x60);
+-        D_800C4C6C[0] = val;
+-        ctl->state = 5;
+-        break;
++      val = inline_fn();
++      Scene_start_transition(0x60);
++      do
++    {
++      D_800C4C6C[0] = val;
++    }
++    while (0);
++      ctl->state = 5;
++      break;
++
+     case 5:
+-        if (Sce_flag_test(0x45) != 0) {
+-            actor = PS1_P(ObjHdr, D_800C4C6C[0]);
+-            if (actor->flag != 0) {
+-                func_80031824((u8 *)actor);
+-            }
+-            Scene_start_transition(0x61);
+-            func_8001DA8C(0x46);
+-            ctl->state = 0xFF;
+-        }
+-        break;
++      if (Sce_flag_test(0x45) != 0)
++    {
++      actor = (ObjHdr *) inline_fn();
++      if (actor->flag != 0)
++      {
++        func_80031824((u8 *) actor);
++      }
++      Scene_start_transition(0x61);
++      func_8001DA8C(0x46);
++      ctl->state = 0xFF;
++    }
++      break;
++
+     case 0xFF:
+-        break;
+-    }
++      break;
++
++  }
++
+ }
+ #else
+ INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", St03_step_area_2_scene_select);
+```
