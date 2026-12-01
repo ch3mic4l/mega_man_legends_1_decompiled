@@ -3,16 +3,16 @@
  * split, the jump table jtbl_801D8100 and the code after it):
  *
  *   - S >= 12: nothing (the table is not entered). Otherwise the table: 0, 1 = 10, 2, 3, 4, 9, 11 below; 5, 6, 7, 8 do nothing.
- *   - 0: the four words at Support_view_focus_x go to D_801DC230 (word by word, ascending); then the reads A = the word Support_view_distance, B = Support_view_yaw, C = Support_view_pitch, D = the halfword D_801EE014
+ *   - 0: the four words at Support_view_focus_x go to Support_view_start_focus_x (word by word, ascending); then the reads A = the word Support_view_distance, B = Support_view_yaw, C = Support_view_pitch, D = the halfword D_801EE014
  *     (sign-extended); D_801DC250 = -0x96, D_801DC25C = 0x100, D_801DC260 = -0x150, D_801DC264 = -0x20, the halfword D_801DC212 = 0x10; then the reads S' = the byte Support_step and
- *     E = the halfword D_801EE018 (sign-extended); D_801DC240 = A, D_801DC244 = B, D_801DC248 = C, D_801DC24C = D, D_801DC254 = E, Support_step = S' + 1.
+ *     E = the halfword D_801EE018 (sign-extended); Support_view_start_distance = A, Support_view_start_yaw = B, Support_view_start_pitch = C, D_801DC24C = D, D_801DC254 = E, Support_step = S' + 1.
  *   - 1 and 10: the halfword D_801DC212 is loaded unsigned, 1 is subtracted, it is stored back (halfword); if the stored halfword is 0 the byte Support_step (read AFTER the store) counts up;
  *     then Support_interpolate_view is called.
  *   - 2: func_8005382C(0, 0x801E4000, 0x8F); then the byte Support_step (read AFTER the call) counts up.
  *   - 3: when the word D_80098A58 is not negative, Support_step = 4 if its low byte is 1, 9 if the low byte is 3, else 2.
  *   - 4: Support_data_save_step().
  *   - 9: the quad copy as in step 0; the reads A = Support_view_distance, B = Support_view_yaw; D_801DC24C = 0x40, D_801DC250 = -0x96, D_801DC25C = 0x180, D_801DC264 = 0x80, D_801DC212 = 0x10; the reads
- *     S' = Support_step, C = Support_view_pitch; D_801DC254 = 0, D_801DC260 = 0, D_801DC240 = A, D_801DC244 = B, D_801DC248 = C, Support_step = S' + 1.
+ *     S' = Support_step, C = Support_view_pitch; D_801DC254 = 0, D_801DC260 = 0, Support_view_start_distance = A, Support_view_start_yaw = B, Support_view_start_pitch = C, Support_step = S' + 1.
  *   - 11: the WORD Support_state_block = 1.
  *   - then, for every step (also S >= 12): Support_draw_frame().
  *

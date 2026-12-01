@@ -3,9 +3,9 @@
  * split, the jump table jtbl_801D8088 and the code after it):
  *
  *   - S >= 13: nothing. Otherwise the table: 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 (the code of 6), 10, 11, 12 below.
- *   - 0 and 10: the four words at Support_view_focus_x go to D_801DC230 (word by word, ascending); D_801DC25C = 0xE0 (0) or 0x100 (10); D_801DC212 (halfword) = 0x10; then the reads A = the halfword D_801EE814
- *     (sign-extended), B = Support_view_distance, C = Support_view_yaw, D = Support_view_pitch, S' = the byte Support_sub_step_2 (for 10 AFTER the call below); D_801DC24C = A - 0x40 (0) or A (10); E = the halfword D_801EE816, D_801DC240 = B,
- *     F = the halfword D_801EE818; D_801DC244 = C, D_801DC248 = D, D_801DC260 = C, D_801DC264 = D, Support_sub_step_2 = S' + 1, D_801DC250 = E - 0x76, D_801DC254 = F. Step 10 starts with func_80053AA4(3).
+ *   - 0 and 10: the four words at Support_view_focus_x go to Support_view_start_focus_x (word by word, ascending); D_801DC25C = 0xE0 (0) or 0x100 (10); D_801DC212 (halfword) = 0x10; then the reads A = the halfword D_801EE814
+ *     (sign-extended), B = Support_view_distance, C = Support_view_yaw, D = Support_view_pitch, S' = the byte Support_sub_step_2 (for 10 AFTER the call below); D_801DC24C = A - 0x40 (0) or A (10); E = the halfword D_801EE816, Support_view_start_distance = B,
+ *     F = the halfword D_801EE818; Support_view_start_yaw = C, Support_view_start_pitch = D, D_801DC260 = C, D_801DC264 = D, Support_sub_step_2 = S' + 1, D_801DC250 = E - 0x76, D_801DC254 = F. Step 10 starts with func_80053AA4(3).
  *   - 1 and 11: the halfword D_801DC212 is loaded unsigned, 1 is subtracted, it is stored back (halfword); when the stored halfword is 0 the byte Support_sub_step_2 (read AFTER the store) counts up; then
  *     Support_interpolate_view is called; then the halfword at 0x801EE856 (read AFTER the call) gets +0x24 (1) or -0x24 (11), stored as a halfword.
  *   - 2: D_801DC26C (halfword) = -0xD0, D_801DC26E (halfword) = 8, D_801DC274 = 0x1000, D_801DC270 = 0, D_801DC278 = 0, D_801DC280 = D_801DC284 = D_801DC288 = 0x100, the halfwords D_801DC294,
