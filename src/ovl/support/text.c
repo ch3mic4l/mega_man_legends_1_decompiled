@@ -435,9 +435,9 @@ void Support_interpolate_view(void) {
     Support_view_pitch = (s32) ((Support_view_start_pitch * D_801DC212[0]) + (Support_view_target_pitch * u)) >> 4;
 }
 
-extern u8 D_801DC1B4[], D_801DC1B6[], D_801DC1B8[], D_801DC1BA[], D_801DC1BC[], D_801DC1BE[];
+extern u8 Support_view_row_focus_x[], Support_view_row_focus_y[], Support_view_row_focus_z[], Support_view_row_distance[], Support_view_row_yaw[], Support_view_row_pitch[];
 
-/* Starts a 16-frame camera move to the row `row` of the table of six halfwords at D_801DC1B4: the live words Support_view_focus_x.. are copied to Support_view_start_focus_x.. and Support_view_distance.. to Support_view_start_distance.., the row sets
+/* Starts a 16-frame camera move to the row `row` of the table of six halfwords at Support_view_row_focus_x: the live words Support_view_focus_x.. are copied to Support_view_start_focus_x.. and Support_view_distance.. to Support_view_start_distance.., the row sets
  * Support_view_target_focus_x, Support_view_target_focus_y, Support_view_target_focus_z, Support_view_target_distance, Support_view_target_yaw and Support_view_target_pitch, and the halfword D_801DC212 is set to 16. Matching form: the copy and the three Support_view_distance.. reads all go through the state block Support_state_block
  * (the same object): with Support_view_distance.. read as separate globals the compiler hoists those reads above the copy and the output differs by 20 lines. The table's six columns are six u8 symbols indexed with the row size 0xC. */
 /* Starts a 16-frame camera move to row `row` of the view table (see below). */
@@ -449,12 +449,12 @@ void Support_start_view_move(s32 row) {
     Support_view_start_distance = *(s32 *)(Support_state_block + 0x1C); /* PS1-layout: Support_view_distance */
     Support_view_start_yaw = *(s32 *)(Support_state_block + 0x20); /* PS1-layout: Support_view_yaw */
     Support_view_start_pitch = *(s32 *)(Support_state_block + 0x24); /* PS1-layout: Support_view_pitch */
-    Support_view_target_focus_x = *(s16 *)(D_801DC1B4 + row * 0xC);
-    Support_view_target_focus_y = *(s16 *)(D_801DC1B6 + row * 0xC);
-    Support_view_target_focus_z = *(s16 *)(D_801DC1B8 + row * 0xC);
-    Support_view_target_distance = *(s16 *)(D_801DC1BA + row * 0xC);
-    Support_view_target_yaw = *(s16 *)(D_801DC1BC + row * 0xC);
-    Support_view_target_pitch = *(s16 *)(D_801DC1BE + row * 0xC);
+    Support_view_target_focus_x = *(s16 *)(Support_view_row_focus_x + row * 0xC);
+    Support_view_target_focus_y = *(s16 *)(Support_view_row_focus_y + row * 0xC);
+    Support_view_target_focus_z = *(s16 *)(Support_view_row_focus_z + row * 0xC);
+    Support_view_target_distance = *(s16 *)(Support_view_row_distance + row * 0xC);
+    Support_view_target_yaw = *(s16 *)(Support_view_row_yaw + row * 0xC);
+    Support_view_target_pitch = *(s16 *)(Support_view_row_pitch + row * 0xC);
     D_801DC212[0] = 0x10;
 }
 

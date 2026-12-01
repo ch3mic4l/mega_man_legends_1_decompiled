@@ -37,3 +37,5 @@ SUPPORT current view: name its focus XYZ, orbit distance, yaw and pitch from Sup
 SUPPORT start view: name the six saved focus/orbit values used as the starting endpoint by Support_interpolate_view. Keep the overlapping four-word Support_move_copy macro, every raw state-block access and the interpolation expression unchanged.
 
 SUPPORT target view: name the six focus/orbit target values loaded by Support_start_view_move and set directly by the talk/weapon handlers. The interpolation weights and signed arithmetic remain unchanged. D_801DC212 also drives signed list scrolling, so it keeps its placeholder rather than acquiring a camera-only name.
+
+SUPPORT view rows: name the six halfword column labels read by Support_start_view_move. Keep the separate u8-array declarations and row * 0xC addressing: no record, alias, extent or layout change is needed.
