@@ -371,6 +371,7 @@ at each pad-first leg's first differing pass `P` and `P+1`):
 | `card-lake-earned-mb-uptown-win` | Pad-first | 31992 | 7044: `0xffdf->0xff9f` / `0xff9f->0xff9f` / `0xffdf->0xff9f` | 7045 / 7869, 5 | none / none, 0 |
 | `card-lake-earned-takeoff-survey` | Pad-first | 33497 | 22928: `0xfbff->0xffff` / `0xffff->0xffff` / `0xfbff->0xffff` | 22929 / 31987, 5 | none / none, 0 |
 | `card-earned-cardon-arrival-survey` | Pad-first | 34667 | 6710: `0xffbf->0xffff` / `0xffff->0xffff` / `0xffbf->0xffff` | 6712 / 18961, 11 | 22071 / 21618, 0 |
+| `card-attack-unforged-win` (`m7-padedge1`) | Pad-first | 38201 | 5244: `0xffff->0xbfff` / `0xbfff->0xbfff` / `0xffff->0xbfff`; 9948: `0xff3f->0xff7f` / `0xff7f->0xff7f` / `0xff3f->0xff7f` | 9949 / 14449, 8 | 14559 / 14558, 0 |
 
 All 8 pad-first legs read their first differing mask on Redux's pass (`P+1`)
 with `--pad-phase-trace` on, and all 8 reach 0 endpoint differences (6 with
@@ -378,6 +379,20 @@ zero CD or gameplay splits across the entire leg; `mb-street2` and
 `card-earned-cardon-arrival-survey` now split first on CD at passes 5752 and
 21618 and still converge to 0 endpoint differences). All 5 CD-first legs stay
 split at their CD-first passes (5092, 5111, 5108, 5111, 5071) as expected.
+
+The ninth pad-first leg, `card-attack-unforged-win`, was added by
+`m7-reduxchain4` after this validation. `m7-padedge1` replayed it with the
+option on. The Redux side is a fresh local capture (job `j2797`, 687 s to pass
+38201, BIOS `SCPH-7001 (US) (502224b6) [Scph7001.bin]`) whose every-pass
+`Pads_update` rows were the trace, and the PC side is lane6 at
+`e42db955c191f5b712010ac4ae772fc396079040`. The PC raw words were read by GDB
+after `PC_HOOK(pads_update)` in `Pads_update`, so a refresh made by the hook
+is included. With the option on, the PC reads both first differing masks on
+Redux's pass and reaches 0 endpoint differences. It still has one transient CD split:
+finish 74 counts at the top of pass 14558 on the PC and one pass later on
+Redux, `step` follows at 14559, and the leg converges again before its end.
+This is the same pattern as `mb-street2` and `card-earned-cardon-arrival-survey`.
+That makes 9 of 9 pad-first legs at 0 endpoint differences with the option on.
 Unit tests in `src/pc/padtest/padtest.c` (`test_pad_phase`) and CLI tests in
 `tests/test_pad_phase_cli.py` cover both offset directions, the off control,
 and malformed-trace setup errors.
@@ -403,9 +418,82 @@ report them).
 
 The switch exists since m7-cdcharge1: `pc_game --stage-setup-charge` (off by
 default) and `tools/pc/release_check.py --stage-setup-charge`, which also swaps in
-the 44 charged routes of `config/release_charged.yaml`. With it, the release
-check replays 35 of this chain's 38 legs to their checks (farm
-`farm-kewgntek`, 351/373). `card-lake-earned-mb-maingate-entry` and the two legs
-after it fail ([docs/pc-p9.md](pc-p9.md#opt-in-charge-charged-chain-and-a-cost-model-trial-m7-cdcharge1-r1-2026-11-30)).
+the 53 charged routes of `config/release_charged.yaml` (44 from m7-cdcharge1, 9
+from m7-cdcharge2). With it, the release check replays all 38 of this chain's
+legs to their checks (farm `farm-lvzja6z7`, 360/373; m7-cdcharge2 re-rooted
+`card-lake-earned-mb-maingate-entry` and its descendants on the charged train
+controller, [docs/pc-p9.md](pc-p9.md#main-gate-re-root-and-a-per-draw-path-trial-m7-cdcharge2-r1-2026-11-30)).
+The 13 failing milestones are the six train-family entries and seven entries
+that start from them, all siblings of the chain.
 `tools/pc/redux_chain.py` does not pass the switch yet, so no charge-on PC/Redux
 endpoint comparison of these legs has been made.
+
+## The five CD-count-first legs: the stage set-up's CPU time (`m7-padedge1`)
+
+The five CD-first legs (`mb-clozer-area9`, `mb-key1`, `mb-boss-won`, `mb-gate`,
+`machine-buster`) all split on completed CD request 12. It is the first read
+after the stage set-up that follows finish 11. This is the request that
+[m7-cdphase1](pc-p9.md#clozers-cd-finish-12-the-stage-set-ups-cpu-time-m7-cdphase1)
+traced on the Clozer card. **Class: timing-model phase (the Q-RD1 kind), not a
+PC bug.** The default PC clock charges no CPU time for that set-up pass, so the
+read starts early and its last sector falls one pass before Redux's.
+
+**PC timeline** (gdb on `pc_game` at lane6 `6285741ccf`; the four-way control
+table below was re-run at `e42db955c191f5b712010ac4ae772fc396079040` and gave the same figures: `pc_hook_frame`,
+`pc_hook_pads_update`, `CdControl`, `CdControlB`, `Cd_ready_cb_ring`,
+`Cd_sync_cb`, `Cd_request_finish`, each with the CD model's tick `g.now`; one
+tick = 1/9000 s, a vblank 150 ticks). Off = default, on = `--stage-setup-charge`:
+
+| Leg | Finish 11 (pass, tick) | Set-up pass length off / on | ReadN after finish 11 off / on | Last sector (pass, ticks before the next top) off / on | Finish 12 counted at top, PC off / PC on / Redux |
+|---|---|---:|---:|---|---|
+| `mb-clozer-area9` | 5078, 1616853 | 300 / 2473 | +600 / +2476 | 5090, 63 / 5091, 282 | 5092 / 5093 / 5093 |
+| `mb-key1` | 5097, 1622553 | 300 / 2650 | +601 / +2653 | 5109, 63 / 5110, 255 | 5111 / 5112 / 5112 |
+| `mb-boss-won` | 5094, 1621653 | 300 / 2648 | +600 / +2652 | 5106, 63 / 5107, 256 | 5108 / 5109 / 5109 |
+| `mb-gate` | 5097, 1622553 | 300 / 2650 | +601 / +2653 | 5109, 63 / 5110, 255 | 5111 / 5112 / 5112 |
+| `machine-buster` | 5057, 1610553 | 301 / 1131 | +600 / +1134 | 5069, 64 / 5070, 274 | 5071 / 5072 / 5072 |
+
+Read 12 takes the same 2,942 ticks from ReadN to the last sector on both
+settings. Only its start moves. `Cd_request_finish` runs at the wake of the
+next loop top (on that top's tick). With the charge, every leg counts finish 12 at Redux's loop
+top. The Redux side is the kept per-pass trace (`T` rows, `since` 1 at that
+top).
+
+**Controls** (PC replays from the kept start cards and press files against the
+`m7-padphase2` Redux traces under `build/pc/padphase2-r1/` in lane4: the 12
+loop-top fields above plus `step`; end diffs count the 12 fields at the end
+pass):
+
+| Leg | End pass | Off: first CD / gp split, end diffs | Pad-phase on | Charge on | Pad-phase + charge |
+|---|---:|---|---|---|---|
+| `mb-clozer-area9` | 8293 | 5092 / 5093, 8 | 5092 / 5093, 8 | none / none, 0 | none / none, 0 |
+| `mb-key1` | 13000 | 5111 / 5112, 5 | 5111 / 5112, 5 | 10887 / 8020, 0 | 10887 / 10888, 0 |
+| `mb-boss-won` | 22000 | 5108 / 5109, 0 | 5108 / 5109, 0 | none / none, 0 | none / none, 0 |
+| `mb-gate` | 24114 | 5111 / 5112, 2 | 5111 / 5112, 3 | none / 9207, 2 | none / none, 0 |
+| `machine-buster` | 28346 | 5071 / 5072, 5 | 5071 / 5072, 0 | 11315 / 10111, 5 | none / none, 0 |
+
+The off and pad-phase-on columns reproduce `m7-padphase2`'s figures. With
+both opt-in controls, four legs have no CD or gameplay split at any loop top
+and all five reach 0 endpoint differences. `mb-key1` keeps one later split:
+read 20 (ReadN in pass 10847) ends 3 ticks before the top of pass 10886 on
+the PC. Its finish therefore counts at 10887 against Redux's 10888. That is a
+3-tick near tie of the kind acknowledged for Clozer's finish 11
+([vblank period](pc-port.md), "Clozer's finish 11: the vblank period"). The
+charge-only `gp` splits at 8020, 9207 and 10111 are pad edges that the
+pad-phase option removes.
+
+The charge does not fit every stage. On `card-attack-unforged-win` it moves
+the first CD split from 14449 (71 / 72) to 5123 (11 / 12, the PC now a pass
+**late**). With the pad-phase option as well, that leg still reaches 0 endpoint
+differences (against the `j2797` capture). Without the pad-phase option it keeps
+the 8 off-run differences. The pad-phase option alone gives 0, with its first CD
+split at 14558 (74 / 73). Neither control is a default: the stage set-up charge stays opt-in
+until a whole charged release chain passes ([Stage-setup CD charge](#stage-setup-cd-charge)).
+
+**What still differs by default.** The default replay is unchanged, and so is
+the measured truth for it: the 14 differing endpoints remain. The 9 pad-first
+legs come from the loop-top vblank phase (Q-RD1). The 5 CD-first legs come
+from the uncharged stage set-up pass. Both are CPU-time model phases, not PC
+bugs. With both opt-in controls (`--pad-phase-trace` and
+`--stage-setup-charge`), all 5 CD-first legs and the ninth pad-first leg reach
+0 endpoint differences. `card-attack-unforged-win` itself needs only the
+pad-phase option.
