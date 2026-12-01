@@ -988,6 +988,23 @@ extern u16 D_80098918[], D_8009891A[];
 /* Data the screens read (all PS1-layout; [] keeps absolute addressing). Texts are PS1 addresses of message data, passed on to func_8005382C. */
 extern u32 D_8008CAD8[], D_8008CADC[], D_8008CAEC[], D_8008CAF0[], D_8008CAF4[], D_8008CAF8[], D_8008CB00[], D_8008CB04[], D_8008CB08[];
 extern u32 D_8008CB10[], D_8008CB14[], D_8008CB18[], D_8008CB1C[], D_8008CB38[], D_8008CB40[], D_8008CB44[], D_8008CB48[], D_8008CB5C[];
+/* The 0x180-byte card slot record: Save_image_build writes the stage index
+ * at +0x100 and the eight play-time glyphs at +0x101; the card UI keeps its
+ * read-status byte at +0x109. The first 0x100 bytes are the card header. */
+typedef struct {
+    u8 header[0x100];
+    u8 location_label;
+    u8 time_glyphs[8];
+    u8 read_status;
+    u8 tail[0x76];
+} SaveSlotRecord;
+PS1_LAYOUT(SaveSlotRecord, 0x180);
+#ifndef VERSION_PC
+STATIC_ASSERT((long)&((SaveSlotRecord *)0)->location_label == 0x100, save_slot_location_label);
+#else
+STATIC_ASSERT(__builtin_offsetof(SaveSlotRecord, location_label) == 0x100, save_slot_location_label);
+#endif
+
 extern u8 Save_slot_records[];  /* the five save slot records, 0x180 bytes each */
 extern u32 Save_slot_label_buffers[]; /* per slot: PS1 address of its 13-byte buffer */
 extern u32 Save_slot_time_buffers[]; /* per slot: PS1 address of its 8-byte buffer */
@@ -1157,7 +1174,7 @@ s32 Card_load_slots(ScreenWork *w) {
                 break;
             case 1:
                 for (j = 0; j < 13; j++) {
-                    PS1_P(u8, Save_slot_label_buffers[i])[j] = Save_location_labels[rec[0x100]][j];
+                    PS1_P(u8, Save_slot_label_buffers[i])[j] = Save_location_labels[((SaveSlotRecord *)rec)->location_label][j];
                 }
                 for (j = 0; j < 8; j++) {
                     PS1_P(u8, Save_slot_time_buffers[i])[j] = (rec + j)[0x101];
@@ -1405,7 +1422,7 @@ s32 Card_slot_save_load(ScreenWork *w) {
             rec = Save_slot_records + (sel & 0xFF) * 0x180;
             if ((w->state == 2 && rec[0x109] == 0) || (w->state == 1 && rec[0x109] < 3)) {
                 for (j = 0; j < 13; j++) {
-                    PS1_P(u8, Save_slot_label_buffers[5])[j] = Save_location_labels[rec[0x100]][j];
+                    PS1_P(u8, Save_slot_label_buffers[5])[j] = Save_location_labels[((SaveSlotRecord *)rec)->location_label][j];
                 }
                 for (j = 0; j < 8; j++) {
                     PS1_P(u8, Save_slot_time_buffers[5])[j] = (rec + j)[0x101];
@@ -1472,7 +1489,7 @@ s32 Card_slot_save_load(ScreenWork *w) {
             switch (result) {
             case 0:
                 for (j = 0; j < 13; j++) {
-                    PS1_P(u8, Save_slot_label_buffers[5])[j] = Save_location_labels[rec[0x100]][j];
+                    PS1_P(u8, Save_slot_label_buffers[5])[j] = Save_location_labels[((SaveSlotRecord *)rec)->location_label][j];
                 }
                 for (j = 0; j < 8; j++) {
                     PS1_P(u8, Save_slot_time_buffers[5])[j] = (rec + j)[0x101];
@@ -1587,7 +1604,7 @@ void Save_slots_init(void) {
         slot_record[0x109] = 0;
         slot_record[0x100] = 0;
         for (byte_index = 0; byte_index < 13; byte_index++) {
-            PS1_P(u8, Save_slot_label_buffers[slot])[byte_index] = Save_location_labels[slot_record[0x100]][byte_index];
+            PS1_P(u8, Save_slot_label_buffers[slot])[byte_index] = Save_location_labels[((SaveSlotRecord *)slot_record)->location_label][byte_index];
         }
         for (byte_index = 0; byte_index < 8; byte_index++) {
             PS1_P(u8, Save_slot_time_buffers[slot])[byte_index] = (slot_record + byte_index)[0x101] = D_80097FFC[byte_index];
