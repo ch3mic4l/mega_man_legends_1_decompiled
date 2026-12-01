@@ -583,13 +583,13 @@ void Stg_shot_fx_spawn(StgRec *rec, s32 mode) {
     }
 }
 
-/* Calls the handler D_8010D7E0[f03](rec) when f0D is 0, else D_8010D7D8[f08](rec). */
+/* Calls the handler St0c_colour_pulse_source_handlers[f03](rec) when f0D is 0, else D_8010D7D8[f08](rec). */
 void StgFx_dispatch_source_or_child(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u32 handler;
 
     if (rec->f0D == 0) {
-        handler = D_8010D7E0[rec->f03];
+        handler = St0c_colour_pulse_source_handlers[rec->f03];
     } else {
         handler = D_8010D7D8[rec->f08];
     }

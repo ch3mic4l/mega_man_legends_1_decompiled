@@ -173,7 +173,7 @@ extern u32 St0c_aimed_shot_handlers[];
  * value (Weapon_get_slot_hit_value(Player_work, 2), 0x1000 when D_800B5321 is 0) | 0x08000000. The other arguments are 0x200, the record's byte +1, its area +0xC4, 0 and
  * 0x80. Called directly by other functions of the overlay. */
 extern u32 D_8010D7D8[];
-extern u32 D_8010D7E0[];
+extern u32 St0c_colour_pulse_source_handlers[];
 extern s32 D_8010D7E8[];
 extern u32 St0c_sprite_fx_handlers[];
 extern u32 D_8010D81C[];

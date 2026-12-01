@@ -2122,12 +2122,12 @@ u8 *Stg_particle_emitter_spawn_warmed(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 fla
 }
 
 extern u32 St19_colour_pulse_states[];
-extern u32 St19_colour_pulse_emitters[];
+extern u32 St19_colour_pulse_source_handlers[];
 
-/* If f0D == 0, calls St19_colour_pulse_emitters[f03](rec); else calls St19_colour_pulse_states[f08](rec). */
+/* If f0D == 0, calls St19_colour_pulse_source_handlers[f03](rec); else calls St19_colour_pulse_states[f08](rec). */
 void StgFx_dispatch_source_or_child(ObjHdr *h) {
     if (((StgRec *)h)->f0D == 0) {
-        PS1_FN(StgFn, St19_colour_pulse_emitters[((StgRec *)h)->f03])((StgRec *)h);
+        PS1_FN(StgFn, St19_colour_pulse_source_handlers[((StgRec *)h)->f03])((StgRec *)h);
     } else {
         PS1_FN(StgFn, St19_colour_pulse_states[((StgRec *)h)->f08])((StgRec *)h);
     }

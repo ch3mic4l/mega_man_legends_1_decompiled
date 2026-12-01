@@ -272,7 +272,7 @@ extern u32 St19_fading_particle_states[];
 void func_8010E7B8(StgRec *arg0);
 void Stg_particle_emitter_run(ObjHdr *h);
 extern u32 St19_colour_pulse_states[];
-extern u32 St19_colour_pulse_emitters[];
+extern u32 St19_colour_pulse_source_handlers[];
 void StgFx_dispatch_source_or_child(ObjHdr *h);
 extern s32 D_80118308[];
 void Stg_colour_pulse_step(StgRec *arg0);

@@ -188,3 +188,4 @@ St12_tile_vertex_0_v_offsets = 0x80108B84;
 St12_route_segment_origins = 0x80109428;
 St12_route_points = 0x80109430;
 St12_route_segment_targets = 0x80109438;
+St12_colour_pulse_source_handlers = 0x80108B40;

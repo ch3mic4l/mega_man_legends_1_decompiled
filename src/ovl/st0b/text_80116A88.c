@@ -349,7 +349,7 @@ void St0b_defer_record_48_free_34D0(StgRec *arg0);
 extern u32 D_8011BC60[];
 void Stg_particle_emitter_run(ObjHdr *h);
 extern u32 D_8011BC6C[];
-extern u32 D_8011BC74[];
+extern u32 St0b_colour_pulse_source_handlers[];
 void StgFx_dispatch_source_or_child(ObjHdr *h);
 extern s32 D_8011BC7C[];
 void Stg_colour_pulse_step(StgRec *arg0);

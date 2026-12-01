@@ -4858,15 +4858,15 @@ u8 *Stg_particle_emitter_spawn_warmed(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 fla
 }
 
 extern u32 D_8011BC6C[];
-extern u32 D_8011BC74[];
+extern u32 St0b_colour_pulse_source_handlers[];
 
-/* Calls D_8011BC74[f03](rec) when f0D == 0, else D_8011BC6C[f08](rec). */
+/* Calls St0b_colour_pulse_source_handlers[f03](rec) when f0D == 0, else D_8011BC6C[f08](rec). */
 void StgFx_dispatch_source_or_child(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u32 fn;
 
     if (rec->f0D == 0) {
-        fn = D_8011BC74[rec->f03];
+        fn = St0b_colour_pulse_source_handlers[rec->f03];
     } else {
         fn = D_8011BC6C[rec->f08];
     }

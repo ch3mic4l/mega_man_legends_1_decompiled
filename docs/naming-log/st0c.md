@@ -148,3 +148,4 @@ One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Ro
 - `D_8010D714` -> `St0c_route_actor_mode_handlers` (role `route_actor_mode_handlers`; identifier-only).
 - `D_8010D7D0` -> `St0c_aimed_shot_handlers` (role `aimed_shot_handlers`; identifier-only).
 - `St0c_shadow_handlers` -> `St0c_shadow_actor_mode_handlers` (role `shadow_actor_mode_handlers`; identifier-only).
+- `D_8010D7E0` -> `St0c_colour_pulse_source_handlers` (role `colour_pulse_source_handlers`; identifier-only).
