@@ -35,3 +35,4 @@ One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Ro
 - `Ending_anim_handlers` -> `St1e_anim_handlers` (role `anim_handlers`; identifier-only).
 - `D_8010440C` -> `St1e_area_handler_rows` (role `area_handler_rows`; identifier-only).
 - `Ending_anim_palette_bases` -> `St1e_anim_palette_bases` (role `anim_palette_bases`; identifier-only).
+- `Stg_scroll_sprite_data` -> `St1e_scroll_sprite_data` (role `bare_stg`; identifier-only).

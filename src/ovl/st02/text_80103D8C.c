@@ -471,7 +471,7 @@ u8 *Stg_particle_emitter_spawn_warmed(u16 *pos, u8 initial_size, u8 size_step, s
 }
 
 /* A table of ten 8-byte entries (PS1-layout); the word stores below name the words by their own symbols, as the original references them. */
-extern u8 Stg_glow_entries[0x50];
+extern u8 St02_glow_entries[0x50];
 extern u32 D_8010A62C;
 extern u32 D_8010A630;
 extern u32 D_8010A634;
@@ -488,15 +488,15 @@ extern u32 D_8010A65C;
 extern u32 D_8010A660;
 extern u32 D_8010A664;
 
-/* Initializes the ten glow entries at Stg_glow_entries and advances the record state.
+/* Initializes the ten glow entries at St02_glow_entries and advances the record state.
  * Called once by Stg_glow_update before the glow drawing phase. */
 void Stg_glow_init(StgRec *rec) {
     s32 offset;
 
     for (offset = 0x48; offset >= 0; offset -= 8) {
-        Stg_glow_entries[offset] = 0;
+        St02_glow_entries[offset] = 0;
     }
-    *(u32 *)Stg_glow_entries = 0x500201; /* PS1-layout */
+    *(u32 *)St02_glow_entries = 0x500201; /* PS1-layout */
     PS1_RAM_REF(u32, D_8010A62C) = 0x20204028;
     PS1_RAM_REF(u32, D_8010A630) = 0x1E0101;
     PS1_RAM_REF(u32, D_8010A634) = 0x28283808;
@@ -515,7 +515,7 @@ void Stg_glow_init(StgRec *rec) {
     rec->f08 += 1;
 }
 
-/* One of the ten 8-byte glow entries at Stg_glow_entries (PS1-layout). */
+/* One of the ten 8-byte glow entries at St02_glow_entries (PS1-layout). */
 typedef struct {
     u8 on;
     u8 tile;
@@ -533,7 +533,7 @@ typedef struct {
     u32 ot;
 } StgBurstDB;
 
-/* Draws active Stg_glow_entries glow entries while f0D is set, using scaled record x/y,
+/* Draws active St02_glow_entries glow entries while f0D is set, using scaled record x/y,
  * entry colour/size/tile, SCRATCHPAD(0x70) primitives and the display-buffer ordering table.
  * Covered by the st02_Stg_glow_draw equivalence fixture. */
 /* FAKEMATCH(carry-temp, edited body): the display buffer's OT address is read into ot before the unrelated clut and tpage stores and linked after them (refused 2026-11-02, hard-m7-stageasm19) */
@@ -553,7 +553,7 @@ void Stg_glow_draw(StgRec *object) {
 
     if (object->f0D != 0) {
         i = 0;
-        entry = (StgGlowEnt *)Stg_glow_entries; /* PS1-layout */
+        entry = (StgGlowEnt *)St02_glow_entries; /* PS1-layout */
         do {
             if (entry->on != 0) {
                 scale = entry->scale;
@@ -1012,7 +1012,7 @@ StgFx *StgFx_spawn_attached(s32 parent_address, s16 offset_x, s16 offset_y, s16 
     return NULL;
 }
 
-/* Kind-7 subtype 0 from Stg_fx7_handlers: initializes a sprite, fades its grey, moves y by -1
+/* Kind-7 subtype 0 from St02_fx7_handlers: initializes a sprite, fades its grey, moves y by -1
  * and expands size by 6 each tick; releases it when its countdown expires. */
 void Stg_fx_fade_expand(StgFx *fx) {
     s16 timer; /* narrow on purpose: widening it changes 6 lines and shrinks the function from 228 to 220 bytes */ /* NEEDED: local timer; s16 -> s32: 6 differing lines, size 228 -> 220 B (formlint). */
@@ -1039,7 +1039,7 @@ void Stg_fx_fade_expand(StgFx *fx) {
     fx->f24 += 6;
 }
 
-/* Kind-7 subtype 1 from Stg_fx7_handlers: initializes a sprite, fades its grey, moves y by -8
+/* Kind-7 subtype 1 from St02_fx7_handlers: initializes a sprite, fades its grey, moves y by -8
  * and expands size by 8 each tick; releases it when its countdown expires. */
 void Stg_fx_fade_expand_fast(StgFx *fx) {
     s16 timer; /* narrow on purpose: widening it changes 14 lines and shrinks the function from 232 to 224 bytes */ /* NEEDED: local timer; s16 -> s32: 14 differing lines, size 232 -> 224 B (formlint). */
@@ -1065,7 +1065,7 @@ void Stg_fx_fade_expand_fast(StgFx *fx) {
     fx->f18 = ((timer >> 8) * 0x10101) | 0x2E000000;
 }
 
-/* Kind-7 subtype 2 from Stg_fx7_handlers: initializes its sprite and follows the parent
+/* Kind-7 subtype 2 from St02_fx7_handlers: initializes its sprite and follows the parent
  * fixed-point position plus stored offsets, releasing the effect in state 2. */
 void Stg_fx_follow_parent(StgFx *fx) {
     StgRec *parent;
@@ -1089,7 +1089,7 @@ void Stg_fx_follow_parent(StgFx *fx) {
     fx->f20 = ((s32)parent->f24 >> 16) + fx->f34;
 }
 
-/* One spark of the burst table at Stg_burst_entries (4 entries of 12 bytes, PS1-layout), as Stg_burst_draw takes it: the shape byte, then the offset and the size. */
+/* One spark of the burst table at St02_burst_entries (4 entries of 12 bytes, PS1-layout), as Stg_burst_draw takes it: the shape byte, then the offset and the size. */
 typedef struct {
     u8 tag;
     u8 pad1[3];
@@ -1101,10 +1101,10 @@ typedef struct {
 PS1_LAYOUT(StgBurst, 0xC);
 
 void Stg_burst_draw(StgBurst *);
-extern StgBurst Stg_burst_entries[4];
+extern StgBurst St02_burst_entries[4];
 
-/* Kind-7 subtype 3 from Stg_fx7_handlers: decrements y and releases the record when y <= 0;
- * otherwise draws four translated entries from Stg_burst_entries through Stg_burst_draw. */
+/* Kind-7 subtype 3 from St02_fx7_handlers: decrements y and releases the record when y <= 0;
+ * otherwise draws four translated entries from St02_burst_entries through Stg_burst_draw. */
 void Stg_burst_step(StgFx *fx) {
     StgBurst burst;
     StgBurst *entry;
@@ -1115,7 +1115,7 @@ void Stg_burst_step(StgFx *fx) {
         func_80031988((u8 *)fx);
         return;
     }
-    entry = Stg_burst_entries;
+    entry = St02_burst_entries;
     i = 0;
     do {
         burst.tag = entry->tag;
@@ -1129,13 +1129,13 @@ void Stg_burst_step(StgFx *fx) {
     } while (i < 4);
 }
 
-extern u32 Stg_fx7_handlers[];
+extern u32 St02_fx7_handlers[];
 
-/* Dispatches kind-7 effects through Stg_fx7_handlers by subtype f3.
+/* Dispatches kind-7 effects through St02_fx7_handlers by subtype f3.
  * Stg_dispatch_subtype: the complete 36-copy family was named by m7-stgapply77. */
 void Stg_dispatch_subtype(ObjHdr *h) {
     StgFx *fx = (StgFx *)h;
-    PS1_FN(StgFxFn, Stg_fx7_handlers[fx->f3])(fx);
+    PS1_FN(StgFxFn, St02_fx7_handlers[fx->f3])(fx);
 }
 
 /* Allocates a kind-7 effect by subtype: a parent gives yaw-rotated random x/z spread,

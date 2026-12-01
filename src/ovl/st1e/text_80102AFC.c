@@ -285,7 +285,7 @@ typedef struct {
     St1eSprite sprites[195];
     u8 list[168][4];
 } St1eSpriteData;
-extern St1eSpriteData Stg_scroll_sprite_data;
+extern St1eSpriteData St1e_scroll_sprite_data;
 
 void Stg_draw_scroll_sprite(u8 mode, u8 sprite_index, s16 y);
 
@@ -302,7 +302,7 @@ STATIC_ASSERT(STG_OFF(St1eScroll, h) == 6, st1escroll_h);
 #endif
 
 /* State 1 of St1e_sprite_scroll_handlers draws three
- * sprites per row of Stg_scroll_sprite_data, advances a line every 18 frames and ends at row 0xA5.
+ * sprites per row of St1e_scroll_sprite_data, advances a line every 18 frames and ends at row 0xA5.
  * PC guards the asm's dead list[row - 1][3] read at row zero; the unguarded C is UB.
  * The existing st1e_Stg_scroll_sprite_list fixture covers this scrolling body and its sprite stores. */
 #ifdef NON_MATCHING
@@ -319,23 +319,23 @@ void Stg_scroll_sprite_list(StgRec *obj) {
             if ((s16)y < -17)
                 break;
             row_y = y - (s16)line_in_row * 18;
-            Stg_draw_scroll_sprite(0, Stg_scroll_sprite_data.list[row][0], row_y);
-            Stg_draw_scroll_sprite(1, Stg_scroll_sprite_data.list[row][1], row_y);
-            Stg_draw_scroll_sprite(2, Stg_scroll_sprite_data.list[row][2], row_y);
+            Stg_draw_scroll_sprite(0, St1e_scroll_sprite_data.list[row][0], row_y);
+            Stg_draw_scroll_sprite(1, St1e_scroll_sprite_data.list[row][1], row_y);
+            Stg_draw_scroll_sprite(2, St1e_scroll_sprite_data.list[row][2], row_y);
             if (row > 0)
-                line_in_row = Stg_scroll_sprite_data.list[row - 1][3];
+                line_in_row = St1e_scroll_sprite_data.list[row - 1][3];
             row--;
             y = row_y - 18;
         } while (row >= 0);
     }
     scroll->frame += 1;
     if (scroll->frame % 18 == 0) {
-        if (Stg_scroll_sprite_data.list[scroll->row][3] == 0) {
+        if (St1e_scroll_sprite_data.list[scroll->row][3] == 0) {
             scroll->row = scroll->row + 1;
             scroll->h = 0;
         } else {
             scroll->h++;
-            if ((s16)scroll->h == Stg_scroll_sprite_data.list[(s16)scroll->row][3] + 1) {
+            if ((s16)scroll->h == St1e_scroll_sprite_data.list[(s16)scroll->row][3] + 1) {
                 scroll->row++;
                 scroll->h = 0;
             }
@@ -371,7 +371,7 @@ typedef struct {
 PS1_LAYOUT(St1eDB, 0x7C);
 extern u32 D_80098934[];
 /* The sprite table: one entry per sprite (entry 0 is "no sprite"): the texture's left u, top v and right u, and its tpage. */
-/* Draws a nonzero sprite index from Stg_scroll_sprite_data for Stg_scroll_sprite_list.
+/* Draws a nonzero sprite index from St1e_scroll_sprite_data for Stg_scroll_sprite_list.
  * Builds a 16-pixel-high textured quad at y: mode 0 right-aligns at x 0x90,
  * mode 1 spans x 0x20..0x11F, others x 0xB0..0x12F; advances the primitive cursor
  * and links the quad into the current display buffer's ordering table. */
@@ -386,16 +386,16 @@ void Stg_draw_scroll_sprite(u8 mode, u8 sprite_index, s16 y) {
 
     if (sprite_index != 0) {
         primitive_cursor = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
-        u0 = Stg_scroll_sprite_data.sprites[sprite_index].u0;
-        v0 = Stg_scroll_sprite_data.sprites[sprite_index].v0;
-        u1 = Stg_scroll_sprite_data.sprites[sprite_index].u1;
+        u0 = St1e_scroll_sprite_data.sprites[sprite_index].u0;
+        v0 = St1e_scroll_sprite_data.sprites[sprite_index].v0;
+        u1 = St1e_scroll_sprite_data.sprites[sprite_index].u1;
         primitive_address = *primitive_cursor;
         *primitive_cursor = primitive_address + sizeof(POLY_FT4);
         quad = PS1_P(POLY_FT4, primitive_address); /* order kept: taking quad before the pointer update changes 50 lines and shrinks the function from 364 to 360 bytes (the original keeps the pointer in a second register) */
         *(u32 *)quad = 0x09000000; /* tag: 9 words, no link yet */
         *(u32 *)((u8 *)quad + 4) = 0x2C808080; /* PS1-layout: r0, g0, b0 0x80 and the code byte 0x2C as one word */
         quad->clut = 0x7C00;
-        quad->tpage = Stg_scroll_sprite_data.sprites[sprite_index].tpage; /* store order kept: storing the tpage after the u/v bytes changes 24 lines */
+        quad->tpage = St1e_scroll_sprite_data.sprites[sprite_index].tpage; /* store order kept: storing the tpage after the u/v bytes changes 24 lines */
         quad->u0 = u0;
         quad->v0 = v0;
         quad->u1 = u1;
