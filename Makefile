@@ -62,6 +62,7 @@ help:
 	@echo "make pc        the native PC build in build/pc/ (needs make and make tools first): configure_pc.py writes build/pc/build.ninja, then ninja"
 	@echo "               under nice -j$(PC_JOBS) builds SDL3 (static, first time only; minutes), the PC objects and archives, the data-symbol"
 	@echo "               linker input and the test programs build/pc/pc_selftest, build/pc/pc_gputest, build/pc/pc_gpusoft, build/pc/pc_gtetest, build/pc/pc_cdtest, build/pc/pc_xatest and build/pc/pc_xaplay, and the game program build/pc/pc_game (links the closure: stubs for the asm functions); not part of make, make check, make tools or ci_local.sh"
+	@echo "make dist-linux     the Linux release archive build/dist/mml-pc-<version>-linux-x86_64.tar.gz (DIST_VERSION=... overrides)"
 	@echo "make release-check replay documented release milestones headless (RELEASE_ARGS='--farm' for one farm job)"
 	@echo "make pc-game   build build/pc/pc_game and run it under a timeout on the disc image (tools/pc/game_run.py: it loads ROCK_NEO.EXE from disks/us/MML.cue);"
 	@echo "               prints where it stopped (a pc_missing_func/pc_missing_lib stub; any other end is a failure; no image: skipped, exit 2);"
@@ -322,6 +323,13 @@ pc-launcher-test: pc-launcher-demo
 	nice -n 19 ninja -f build/pc-san/build.ninja -j$(PC_JOBS) build/pc-san/pc_launcher_demo
 	$(PYTHON) tools/mml_temp.py run --timeout 30 pc build/pc-san/pc_launcher_demo --test
 	cmp tools/imgui/LICENSE.txt build/pc/LICENSE.imgui.txt
+
+# The release archive (docs/release-audit-1.0.md, "Release procedure"): build/dist/mml-pc-<version>-linux-x86_64.tar.gz with
+# pc_game, THIRD_PARTY_NOTICES.txt (tools/pc/notices.py, from the link map), LICENSE and README-FIRST.txt, nothing else;
+# DIST_VERSION=1.0 overrides the version (default: the v*-linux tag on HEAD, else dev-<sha>). Needs `make tools` (the pinned licence texts).
+.PHONY: dist-linux
+dist-linux: pc
+	$(PYTHON) tools/pc/dist.py $(if $(DIST_VERSION),--version $(DIST_VERSION))
 
 # The launcher tests and packaged notice gate the release milestone replay.
 release-check: pc-launcher-test
