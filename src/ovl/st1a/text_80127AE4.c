@@ -1036,7 +1036,7 @@ void St1a_defer_record_48_free_96F4(StgRec *rec) {
 
 /* Draws nine adjacent textured panels, 50 units apart, at the record's current y coordinate.
  * The four texture corners come from the named rectangle (0x40..0x5F, 0..0x1F). */
-/* FAKEMATCH(ps1-split, edited body): each panel's point is copied into the primitive as two words (PS1_GET_HALF_PAIR_WORD) and its fourth halfword is never set (PS1_RESIDUE; R1/R2, user 2026-11-19). Functest: st1a_St1a_draw_packet_row. */
+/* FAKEMATCH(ps1-split, parked-const, edited body): each panel's point is copied into the primitive as two words (PS1_GET_HALF_PAIR_WORD) and its fourth halfword is never set (PS1_RESIDUE; R1/R2, user 2026-11-19); the four texture corners are constants parked in locals ahead of the loop (declared `const`, cc1 folds them: 35 lines; 2026-11-18 ruling). Functest: st1a_St1a_draw_packet_row. */
 void St1a_draw_packet_row(void *record) {
     StgFx *rec = record;
     u8 panelIndex; /* ASM andi at 80129758/801297D4 narrows the counter. */
