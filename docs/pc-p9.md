@@ -1482,5 +1482,7 @@ these three live fields cannot match at the committed place. `cd` counts entries
 Card bytes: the new card and cdcharge3's 52976 card differ in 126 bytes (13 runs). Two saves at 53712 and 53720 of the same run
 (same place, cd, msg and txt) already differ in 29, so the rest is not attributed here.
 
-**Default.** Not flipped: R3 asks for a ruling on the three live fields (the m7-cdcharge4 report). The charged release check on
-the task tip is in that report.
+**Default.** Not flipped: `tools/statecmp.py state` (committed 29000 against 53719) fails the identity only on `cd`, `msg` and
+`txt` beyond R3's allowed set and R3a's Zenny, and R3 asks for a ruling on those three live fields (the m7-cdcharge4 report). The
+charged release check on the task's pre-flip tip (`658a5cd1d5`, local, `--stage-setup-charge --jobs 8`, run `run-e703liyn`) is
+373/373 with 66 charged entries, the clear entry passing. `--stage-setup-charge` stays opt-in.
