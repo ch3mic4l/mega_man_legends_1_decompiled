@@ -1366,9 +1366,9 @@ three legs T1 broke failed all three: `card-attack` and `route-attack` (pass 656
 Redux census of the tree, Clozer walk and P4 controls, the least-squares fit and its misses, T2's train comparison and the local
 screen came from scratch scripts and logs that cdcharge2 deleted. They are kept here as that task's notes, not as evidence, and
 nothing depends on them: the re-root rests on the farm runs. What can still be checked: run B (`farm-kewgntek`, revision
-`b5b390cff97d0657a9fbbae4c5f052d86bc2eded`, clean) fails the old entry with "4378/5250 presses went down". cdphase9's retained
-traces (`.team/m7-cdphase9-r1-evidence/`, PC trace 40,701 rows) give a mean loop-top phase |PC - Redux| of 30.7 ticks over passes
-5601-5729, which matches the "before" figure. Re-derived from `redux-rtpt.csv` (each section between its marks, passes with
+`b5b390cff97d0657a9fbbae4c5f052d86bc2eded`, clean) fails the old entry with "4378/5250 presses went down". The 30.7-tick "before"
+figure is not evidence either (m7-cdcharge2fix2): cdphase9's PC trace was made by cdphase8's retained probe binary, whose build
+revision and clean or dirty state were never recorded, so no PC baseline is attributed. Re-derived from `redux-rtpt.csv` (each section between its marks, passes with
 a vblank inside the section left out), the train census row reads simulation 49.49, camera 11.17, scene 73.66 (406.5 RTPT),
 actor 21.30 (385) and jointed 24.53 (168). Only camera matches the table, so its method is not known. T2 was a dirty build on
 `f3558b3f69` and was never committed. The three screen legs pass clean in runs D and E (below).
