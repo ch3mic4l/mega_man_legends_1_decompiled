@@ -309,6 +309,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane6 | m7-cdcharge2fix2 r1 (mml-m7-cdcharge2fix2-r1): `docs/claims.md` (own row), `docs/pc-p9.md` (the m7-cdcharge2 provenance note only) | released: dropped the unattributed retained PC baseline comparison (cdphase8 probe binary, revision unrecorded); docs only; farm test: lane tip (orchestrator) |
 | lane4 | m7-namepass16fix1 r1 (mml-m7-namepass16fix1-r1): `docs/claims.md` (own row), `include/plwork.h` (restore f4FC/f4FE), `src/main/game_800426F8.c` (Projectile_init_homing member tokens), `src/main/game_8005ECE0.c` (Buster_levels_rebuild member tokens), `src/ovl/support/text.c` (Support_model_a_init comment), `docs/naming/main-80040000.md`, `docs/naming-log/support.md` (review evidence) | released: two field names reverted, three documentation findings corrected; exact-tip sanitizer farm pending |
 | decomp | m7-relpack1fix1 r1 (mml-m7-relpack1fix1-r1, branch `decomp`): `docs/claims.md` (own row; the m7-relpack1 row's scope correction) | released: m7-relpack1 row now records `tools/tools.lock` as a retrospective scope correction (relpack1 review P2); farm test: lane tip (orchestrator) |
+| decomp | m7-winwindow1fix1 r1 (mml-m7-winwindow1fix1-r1, branch `decomp`): `docs/claims.md` (own row), `tools/pc/win/win_window.py` (stop in a finally), `tests/test_win_window.py` (new), `docs/pc-windows.md` (shared M11; one line in "Your first look on Windows") | live |
 
 ## Coordination point: `game_80037534.c`
 
