@@ -35,7 +35,7 @@ static void reset(void) { pc_cardhost_set_step_hook(NULL); pc_cardhost_set_point
 static int open_card(const char *p, int scratch) { return pc_cardhost_open(0, p, scratch, error_text, sizeof(error_text)); }
 static void die_step(int n) { if (n == kill_step) TerminateProcess(GetCurrentProcess(), 77); }
 static void raise_point(const char *p) { if (!strcmp(p, signal_point)) { pc_cardhost_set_point_hook(NULL); raise(SIGTERM); } }
-static int child(const char *mode, int step) {
+static int child(const char mode[], int step) {
     reset();
     if (!strcmp(mode, "lock")) return open_card("card.mcd", 0) == -1 ? 0 : 10;
     if (!strcmp(mode, "scratch")) return open_card("card.mcd", 1) == 0 ? 0 : 11;
@@ -207,7 +207,7 @@ void card_host_tests(int *count, int *failed) {
     fprintf(stdout, "win-cardhost: %d checks, %d failures (native files, locking, crash boundaries, retry, scratch, deferred SIGTERM)\n", checks, failures);
     *count += checks; *failed += failures;
 }
-int main(int argc, char **argv) {
+int main(int argc, char *argv[]) {
     if (argc == 4 && !strcmp(argv[1], "--win-host-child")) return child(argv[2], atoi(argv[3]));
     return pc_cardtest_main(argc, argv);
 }

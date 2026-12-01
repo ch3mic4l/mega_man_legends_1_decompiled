@@ -27,8 +27,10 @@ typedef struct {
     uint32_t generation, writes, discarded;
 } Host;
 static Host hosts[PC_CARDHOST_SLOTS];
-static void (*step_hook)(int);
-static void (*point_hook)(const char *);
+typedef void StepHook(int);
+typedef void PointHook(const char *);
+static StepHook *step_hook;
+static PointHook *point_hook;
 /* A console handler runs on a separate OS thread. The recursive mutex protects
  * both the card call and its final generation poll/write-back. */
 static INIT_ONCE once = INIT_ONCE_STATIC_INIT;
@@ -66,7 +68,7 @@ static int same_id(const BY_HANDLE_FILE_INFORMATION *a, const BY_HANDLE_FILE_INF
 }
 /* Restrict names to ordinary drive paths. No UNC/devices, ADS, DOS aliases or
  * trailing-dot/space aliases; reparse points are rejected by handle below. */
-static int normalize(const char *path, char *out, char *err, size_t size) {
+static int normalize(const char *path, char out[], char *err, size_t size) {
     char input[ROOM];
     if (!path || !*path || strlen(path) >= sizeof(input)) return error(err, size, "empty or overlong card path");
     snprintf(input, sizeof(input), "%s", path);
@@ -81,7 +83,8 @@ static int normalize(const char *path, char *out, char *err, size_t size) {
             !(len == 1 && p[0] == '.') && !(len == 2 && p[0] == '.' && p[1] == '.'))
             return error(err, size, "card path has a trailing dot/space alias");
         if (!end) break;
-        p = end + 1;
+        p = end;
+        p++;
     }
     DWORD n = GetFullPathNameA(input, ROOM, out, NULL);
     if (!n || n >= ROOM) return winerror(err, size, path);
@@ -99,7 +102,8 @@ static int normalize(const char *path, char *out, char *err, size_t size) {
             (!strncmp(base, "COM", 3) && stem == 4 && base[3] >= '1' && base[3] <= '9') ||
             (!strncmp(base, "LPT", 3) && stem == 4 && base[3] >= '1' && base[3] <= '9')) return error(err, size, "card path has a DOS device name");
         if (!end) break;
-        p = end + 1;
+        p = end;
+        p++;
     }
     return 0;
 }
@@ -123,7 +127,8 @@ static int pin_dirs(Host *h, int create, char *err, size_t size) {
     snprintf(dir, sizeof(dir), "%s", h->path);
     char *last = strrchr(dir, '/');
     if (!last || last < dir + 2) return error(err, size, "invalid card directory");
-    if (last == dir + 2) last[1] = 0; else *last = 0;
+    if (last == dir + 2) last++;
+    *last = 0;
     char root[4] = {dir[0], ':', '/', 0};
     if (GetDriveTypeA(root) == DRIVE_REMOTE) return error(err, size, "network drives are not supported for cards");
     /* Ancestors need lookup access, not write access (e.g. C:/Users). Only the
@@ -267,7 +272,7 @@ int pc_cardhost_plan(uint32_t slot, const char *path, int scratch, char *err, si
 fail:
     drop(h); return -1;
 }
-int pc_cardhost_plan_new(uint32_t slot, const char *root, const char *subdir, const char *name, char *err, size_t size) {
+int pc_cardhost_plan_new(uint32_t slot, const char *root, const char subdir[], const char *name, char *err, size_t size) {
     char path[ROOM];
     if (!root || !subdir || !name || !*name || !strcmp(name, ".") || !strcmp(name, "..") || strchr(name, '/') || strchr(name, '\\') || strchr(name, ':') ||
         subdir[0] == '/' || strchr(subdir, ':') || strstr(subdir, "..")) return error(err, size, "new card needs a plain name and relative subdirectory");
