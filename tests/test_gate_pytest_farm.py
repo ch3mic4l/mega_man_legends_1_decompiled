@@ -696,3 +696,10 @@ def test_no_farm_file_passes_silently_without_a_build_or_game_input():
                 if re.search(r"\b(return|continue|pass)\b", nxt) and "skip" not in nxt:
                     bad.append(f"{f}:{i + 1}")
     assert bad == []
+
+
+def test_gate_default_runs_all_classes_locally(shenv):
+    rc, log, ran, calls = shenv["run"](MML_FARM='')
+    assert rc == 0, log
+    assert calls == 0
+    assert {'tests/test_a.py', 'tests/test_b.py', 'tests/test_c.py'} <= set(ran)

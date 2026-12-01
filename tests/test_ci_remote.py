@@ -165,6 +165,11 @@ def local_repo(tmp_path):
     (repo / "tools").mkdir(parents=True)
     shutil.copy(ROOT / "tools/ci_local.sh", repo / "tools/ci_local.sh")
     shutil.copy(ROOT / "tools/mml_temp.py", repo / "tools/mml_temp.py")
+    shutil.copy(ROOT / "tools/farm_gate.py", repo / "tools/farm_gate.py")
+    (repo / ".venv/bin").mkdir(parents=True)
+    py = repo / ".venv/bin/python"
+    py.write_text(f'#!/bin/sh\nexec "{sys.executable}" "$@"\n')
+    py.chmod(0o755)
     (repo / ".gitignore").write_text("disks/\n")
     run(["git", "init", "-q", str(repo)], check=True)
     run(GIT + ["-C", str(repo), "add", "-A"], check=True)
@@ -233,6 +238,7 @@ def test_ci_local_steps_rejected(local_repo, args):
 # pc_farm_build.py with $FARM_LINE and logs every call; a stub ninja on PATH logs too. After a farm PASS no configure_pc.py, no Ninja
 # and no make for the disc checks may run here: each check runs its script --no-build on the fetched programs.
 PY_STUB = """#!/usr/bin/env bash
+[[ $1 != */tools/farm_gate.py ]] || exit 0  # this synthetic suite explicitly opts in
 echo "$*" >>"$PY_LOG"
 case "$1" in tools/pc/pc_farm_build.py) echo "$FARM_LINE"; [[ $FARM_LINE != *"NO VERDICT"* ]] || exit 2; [[ $FARM_LINE != *FAIL* ]] ;; esac
 """
@@ -242,7 +248,7 @@ DISC = ["pc-cd", "pc-xa", "pc-data", "pc-gtelib"]
 def farm_repo(local_repo):
     repo, env, tmp = local_repo
     py = repo / ".venv/bin/python"
-    py.parent.mkdir(parents=True)
+    py.parent.mkdir(parents=True, exist_ok=True)
     py.write_text(PY_STUB)
     os.chmod(py, 0o755)
     run(GIT + ["-C", str(repo), "add", "-A"], check=True)

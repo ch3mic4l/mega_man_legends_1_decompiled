@@ -1,0 +1,115 @@
+"""Retirement controls use synthetic commands only; fake ssh/farm must never run."""
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+import pytest
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'tools'))
+import farm_gate
+import checksummary
+
+
+@pytest.fixture
+def offline(tmp_path, monkeypatch):
+    monkeypatch.delenv('MML_FARM', raising=False)
+    marker = tmp_path / 'contacted'
+    for name in ('farm', 'ssh'):
+        p = tmp_path / name
+        p.write_text('#!/bin/sh\necho contacted >> "$CONTACT_MARKER"\nexit 97\n')
+        p.chmod(0o755)
+    monkeypatch.setenv('PATH', str(tmp_path) + os.pathsep + os.environ['PATH'])
+    monkeypatch.setenv('FARM_SSH', str(tmp_path / 'ssh'))
+    monkeypatch.setenv('CONTACT_MARKER', str(marker))
+    return marker
+
+
+@pytest.mark.parametrize('value', [None, '', '0', 'true', '01', '1'])
+def test_exact_opt_in(value, offline, monkeypatch):
+    if value is not None:
+        monkeypatch.setenv('MML_FARM', value)
+    r = subprocess.run([sys.executable, str(ROOT / 'tools/farm_gate.py')], capture_output=True, text=True)
+    assert r.returncode == (0 if value == '1' else 2)
+    assert r.stderr == ('' if value == '1' else farm_gate.MESSAGE + '\n')
+    assert not offline.exists()
+
+
+@pytest.mark.parametrize('args', [
+    ['tools/pc/functest_farm.py'], ['tools/pc/functest_farm.py', '--gc', '0'],
+    ['tools/pc/pc_farm_build.py'], ['tools/pc/walk_farm.py'],
+    ['tools/permute_farm.py'], ['tools/permute_farm.py', '--collect-all'],
+    ['tools/autodecomp_farm.py'],
+    ['tools/permute_sweep.py', 'missing-pool', '--ledger', 'missing-ledger'],
+    ['tools/pc/san_test.py', '--functest-farm'],
+    ['tools/pc/release_check.py', '--farm'],
+    ['tools/orch/gate_pytest_farm.py', 'tests/test_farm_gate.py', '--out', 'missing-out'],
+])
+def test_python_entry_refuses_before_contact_or_preparation(args, offline):
+    r = subprocess.run([sys.executable, *args], cwd=ROOT, capture_output=True, text=True, timeout=20)
+    assert r.returncode == 2, r.stdout + r.stderr
+    assert farm_gate.MESSAGE in r.stderr, r.stderr
+    assert not offline.exists()
+    assert not (ROOT / 'missing-out').exists()
+    assert not (ROOT / 'missing-ledger.lock').exists()
+
+
+@pytest.mark.parametrize('target', ['pc-test-farm', 'pc-san-test-farm', 'pc-test-quick-farm', 'release-check'])
+def test_make_refuses_before_build(target, offline):
+    r = subprocess.run(['make', '-j16', target, 'RELEASE_ARGS=--farm'], cwd=ROOT, capture_output=True, text=True, timeout=20)
+    assert r.returncode == 2
+    assert farm_gate.MESSAGE in r.stderr
+    assert 'configure_pc.py' not in r.stdout
+    assert 'ninja' not in r.stdout
+    assert not offline.exists()
+
+
+@pytest.mark.parametrize('command', [
+    ['bash', 'tools/ci_local.sh', '--steps', 'pc-farm-build'],
+    ['bash', 'tools/ci_local.sh', '--steps', 'pc-test-farm'],
+    ['bash', 'tools/servbot_farmtest.sh', 'HEAD', 'pc-test-farm'],
+    ['bash', 'tools/swarm/permfarm.sh', 'run'],
+    ['bash', 'tools/farm_node_setup.sh'],
+])
+def test_shell_modes_refuse(command, offline, monkeypatch):
+    monkeypatch.setenv('FARM_REMOTE', 'unused@invalid')
+    r = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, timeout=20)
+    assert r.returncode == 2, r.stdout + r.stderr
+    assert farm_gate.MESSAGE in r.stderr
+    assert not offline.exists()
+
+
+def test_release_library_guard(offline):
+    sys.path.insert(0, str(ROOT / 'tools/pc'))
+    import release_farm
+    with pytest.raises(SystemExit) as e:
+        release_farm.run(None, None)
+    assert e.value.code == 2
+    assert not offline.exists()
+
+
+def test_servbot_defaults_are_local():
+    config = yaml.safe_load((ROOT / 'config/servbot.yaml').read_text())
+    assert config['jobs']['farmtest']['launch'][-1] == '{steps|pc-check,pc-test,pc-san-test}'
+    assert config['tips']['test']['args']['steps'] == 'pc-check,pc-test'
+    script = (ROOT / 'tools/servbot_farmtest.sh').read_text()
+    assert 'steps=${2:-pc-check,pc-test,pc-san-test}' in script
+    assert 'steps="$steps,pc-farm-build"' not in script
+
+
+def test_old_briefs_require_local_suites(offline):
+    kinds = [k for k, _ in checksummary.brief_required('Checks: `make pc-test-farm`, `make pc-san-test-farm`, `make pc-test-quick-farm`')]
+    assert kinds == ['make pc-test', 'make pc-san-test', 'make pc-test-quick', 'reportlint']
+    kinds = [k for k, _ in checksummary.brief_required('Checks: `make pc-test-farm` without MML_FARM (refuses, exit 2)')]
+    assert kinds == ['farm retirement refusal', 'reportlint']
+    kinds = [k for k, _ in checksummary.brief_required('Checks: `make pc-test-farm` without MML_FARM\nAlso: `make pc-san-test-farm`')]
+    assert kinds == ['farm retirement refusal', 'make pc-san-test', 'reportlint']
+
+
+def test_report_lint_no_longer_requires_farm_evidence(offline):
+    import reportlint
+    brief = 'Checks: `make pc-test-farm` and `make pc-san-test-farm`'
+    assert reportlint.farm_evidence([], None, brief, ROOT, 'a' * 40, []) == []
+    assert reportlint.o_farm_rows([], brief, [], None, 'a' * 40) == []
