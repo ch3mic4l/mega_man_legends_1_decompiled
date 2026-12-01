@@ -435,9 +435,9 @@ void Stg_route_point_event(StgRec *obj) {
 }
 
 void Stg_route_actor_hit_on_contact(StgMove *mv);
-extern u8 D_80117390[];
+extern u8 St03_route_segment_targets[];
 /* When f44 differs from 0x140 it grows by f4C; f56 shrinks by 10 down to 0x800. Position_add_rotated_offset(pos, the fixed-point words at +0x1C, f56 + 0x800, f44, 0, 0), Stg_route_actor_hit_on_contact(rec).
- * The word at +0xDC = func_800302E4(pos, D_80117390 + byte(+0xEC) * 8); when it is below 0x25D: the distance from pos to the previous 8-byte entry is stored at +0xDC and +0xE0,
+ * The word at +0xDC = func_800302E4(pos, St03_route_segment_targets + byte(+0xEC) * 8); when it is below 0x25D: the distance from pos to the previous 8-byte entry is stored at +0xDC and +0xE0,
  * f09 = 3, the byte at +0xED = 0x3C, the halfword at +0xEA = 0x400, f44 = 0.
  * Slot 4 of the route actor's mode table St03_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_curve_to_point(StgRec *r) {
@@ -456,10 +456,10 @@ void Stg_route_curve_to_point(StgRec *r) {
     }
     Position_add_rotated_offset((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f56 + 0x800, r->f44, 0, 0);
     Stg_route_actor_hit_on_contact((StgMove *)r);
-    v = func_800302E4((u8 *)&r->pos, D_80117390 + sub[0x20] * 8);
+    v = func_800302E4((u8 *)&r->pos, St03_route_segment_targets + sub[0x20] * 8);
     *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
     if (v < 0x25D) {
-        v = func_800302E4((u8 *)&r->pos, D_80117390 + sub[0x20] * 8 - 8);
+        v = func_800302E4((u8 *)&r->pos, St03_route_segment_targets + sub[0x20] * 8 - 8);
         *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
         *(s32 *)(sub + 0x14) /* PS1-layout */ = v;
         r->f09 = 3;

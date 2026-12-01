@@ -168,7 +168,7 @@ void Stg_route_point_event(StgRec *obj) {
     }
 }
 
-/* If f44 != 0x140: f44 += f4C. If f56 != 0x800: f56 -= 10, then at least 0x800. Position_add_rotated_offset(pos, the three words at +0x1C, f56 + 0x800, f44, 0, 0); Stg_route_actor_hit_on_contact(rec). v = func_800302E4(pos, Flutter_route_segment_targets + the byte at +0xEC * 8); the word at +0xDC = v. If v < 0x25D: v = func_800302E4(pos, Flutter_route_segment_targets + the byte at +0xEC * 8 - 8); the words at +0xDC and +0xE0 = v; f09 = 3; the byte at +0xED = 0x3C; the halfword at +0xEA = 0x400; f44 = 0.
+/* If f44 != 0x140: f44 += f4C. If f56 != 0x800: f56 -= 10, then at least 0x800. Position_add_rotated_offset(pos, the three words at +0x1C, f56 + 0x800, f44, 0, 0); Stg_route_actor_hit_on_contact(rec). v = func_800302E4(pos, St1b_route_segment_targets + the byte at +0xEC * 8); the word at +0xDC = v. If v < 0x25D: v = func_800302E4(pos, St1b_route_segment_targets + the byte at +0xEC * 8 - 8); the words at +0xDC and +0xE0 = v; f09 = 3; the byte at +0xED = 0x3C; the halfword at +0xEA = 0x400; f44 = 0.
  * Slot 4 of the route actor's mode table Flutter_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_curve_to_point(StgRec *r) {
     u8 *sub;
@@ -186,10 +186,10 @@ void Stg_route_curve_to_point(StgRec *r) {
     }
     Position_add_rotated_offset((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f56 + 0x800, r->f44, 0, 0);
     Stg_route_actor_hit_on_contact((StgMove *)r);
-    v = func_800302E4((u8 *)&r->pos, Flutter_route_segment_targets + sub[0x20] * 8); /* PS1-layout */
+    v = func_800302E4((u8 *)&r->pos, St1b_route_segment_targets + sub[0x20] * 8); /* PS1-layout */
     *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
     if (v < 0x25D) {
-        v = func_800302E4((u8 *)&r->pos, Flutter_route_segment_targets + sub[0x20] * 8 - 8); /* PS1-layout */
+        v = func_800302E4((u8 *)&r->pos, St1b_route_segment_targets + sub[0x20] * 8 - 8); /* PS1-layout */
         *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
         *(s32 *)(sub + 0x14) /* PS1-layout */ = v;
         r->f09 = 3;
