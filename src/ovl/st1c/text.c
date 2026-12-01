@@ -262,14 +262,14 @@ void Stg_near_actor_init(StgRec *actor) {
 extern u32 Museum_near_actor_draw_parameters[][3];
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_selected_mode_set(StgRec *r);
-extern u32 Museum_near_actor_mode_handlers[];
+extern u32 St1c_near_actor_mode_handlers[];
 void func_80032488(void *rec);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80051B68(u8 *, s32, s32, u32);
 /* An actor's per-frame step while the player is near (state 1 of St1c_near_actor_handlers, also called by Stg_near_actor_init at the end of setup): only when the player
  * is inside the box of half-width f368 around the actor (Stg_player_in_front_box with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
  * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls Stg_near_selected_mode_set when the sub-record's flag 2 is set, runs the
- * mode handler Museum_near_actor_mode_handlers[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (func_800322A8) when fAC
+ * mode handler St1c_near_actor_mode_handlers[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (func_800322A8) when fAC
  * changed or else steps the current one (func_80032488), draws with the three words of the row Museum_near_actor_draw_parameters[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
  * queues the collision test (func_80051B68) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. Two calls with the two kinds, not a
  * conditional kind: the single call with a ternary or a variable for the kind is 5 differing lines, 440 B vs 444 B.
@@ -290,7 +290,7 @@ void Stg_near_actor_step(StgRec *actor) {
         if (sub->flags & 2) {
             Stg_near_selected_mode_set(actor);
         }
-        PS1_FN(StgFn, Museum_near_actor_mode_handlers[actor->f09])(actor);
+        PS1_FN(StgFn, St1c_near_actor_mode_handlers[actor->f09])(actor);
         if (!(actor->f0D & 0x20)) {
             ground_y = func_80048E6C((u8 *)actor);
             *(s16 *)((u8 *)actor + 0x16) = ground_y; /* PS1-layout */

@@ -310,3 +310,4 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 |---|---|---|---|
 | `st0d 0x8010E168` | `St0d_near_walk_speeds` (was `D_8010E168`) | data | Unit prefix (m7-namepass15 r1): family copy of `near_walk_speeds`; overlay data names carry `St<NN>_` (docs/naming.md, line 37). Old row: none. |
 | `st0d 0x8010E224` | `St0d_idle_wait_delays` (was `D_8010E224`) | data | Unit prefix (m7-namepass15 r1): family copy of `idle_wait_delays`; overlay data names carry `St<NN>_` (docs/naming.md, line 37). Old row: none. |
+| `st0d 0x8010E1F0` | `St0d_near_actor_mode_handlers` (was `D_8010E1F0`) | data | Family copy (m7-namepass15 r1): one stem per stage-shared role; kept stem `near_actor_mode_handlers` from `St03_near_actor_mode_handlers` (docs/naming/st03.md:628); stem choice: namepass11 st00..st05; evidence: slots. Old row: none (was an address name). |

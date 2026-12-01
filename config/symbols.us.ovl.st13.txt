@@ -411,3 +411,4 @@ St13_wandering_spark_handlers = 0x80117664;
 St13_watch_handlers = 0x80117670;
 St13_near_walk_speeds = 0x8011818C;
 St13_idle_wait_delays = 0x80118248;
+St13_near_actor_mode_handlers = 0x80118214;

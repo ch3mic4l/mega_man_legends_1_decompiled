@@ -239,3 +239,4 @@ St0d_spread_emitter_handlers = 0x801124D8;
 St0d_single_emitter_handlers = 0x801124E4;
 St0d_near_walk_speeds = 0x8010E168;
 St0d_idle_wait_delays = 0x8010E224;
+St0d_near_actor_mode_handlers = 0x8010E1F0;
