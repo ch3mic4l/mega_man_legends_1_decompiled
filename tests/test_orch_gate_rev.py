@@ -126,7 +126,7 @@ exec "{real}" "$@"
     if stage == "start":
         assert "cannot resolve the tested revision" in log and cmds == []
     else:
-        assert "cannot verify HEAD after the gate" in log and "make pc-san-test-farm" in cmds
+        assert "cannot verify HEAD after the gate" in log and "make pc-san-test" in cmds
 
 
 def test_a_tracked_edit_made_during_the_gate_leaves_head_unchanged_and_is_not_green(repo):
