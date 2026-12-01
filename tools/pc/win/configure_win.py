@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The Windows build's ninja file: `build/win/build.ninja` (M11 D5 spike, docs/pc-windows.md).
 
-    .venv/bin/python tools/pc/win/configure_win.py [--mingw PREFIX] [--build-dir build/win] [--linux-build build/pc]
+    .venv/bin/python tools/pc/win/configure_win.py [--mingw PREFIX] [--build-dir build/win] [--linux-build build/pc] [--elf build/us/main.elf] [--repo-root /mml]
     ninja -f build/win/build.ninja             # pc_selftest.exe, pc_threadtest.exe, pc_game.exe, ...
 
 Cross-compiles the PC port for Windows x86-64 with MinGW-w64 (GCC 13, `x86_64-w64-mingw32-gcc`; tools/pc/win/mingw_install.sh installs it
@@ -13,7 +13,8 @@ tools/pc/configure_pc.py's Linux build, with these differences:
     target; the Linux build keeps the format checks);
   * the runtime, the tests and the game program get `-include src/pc/win/posix_compat.h -Isrc/pc/win/include` (the POSIX stand-ins), and
     src/pc/win/*.c joins the runtime archive in place of the sources WIN_REPLACED lists (the card host and the Jev link: not ported yet);
-  * every program links `-static` (no MinGW DLLs to ship), `binmode.o` (files open in binary mode, as on Linux) and `-mconsole`;
+  * every program links `-static` (no MinGW DLLs to ship), `binmode.o` (stdio streams in binary mode; open() is made binary by
+    posix_compat.h's O_NOFOLLOW/O_CLOEXEC, which every runtime open names) and `-mconsole`;
   * the text outputs of the Linux build's generators are reused, not regenerated: `syms.ld` (gen_syms.py) and the closure's C files
     (closure.py) are the same for the same sources, and both tools read ELF objects only. So `make pc` must have run first (`--linux-build`);
   * the overlays are linked by tools/pc/win/ovl_link_win.py (ovl_link.py's map, MinGW's ld/nm/objcopy);
