@@ -208,23 +208,23 @@ void func_8002F9C4(u8 *, u8 *);
 void Support_model_a_init(void *ptr) {
     SupCmd *rec = ptr;
 
-    rec->f2C = -0x30;
-    rec->f14 = -0x30;
-    rec->f2E = -0x48;
-    rec->f16 = -0x48;
-    rec->f30 = 0x22;
-    rec->f18 = 0x22;
-    rec->f58 = 0;
-    rec->f54 = 0;
-    rec->f56 = -0x150;
-    rec->f1C = rec->f34 = (u32)(s32)rec->f14 << 16;
-    rec->f20 = rec->f38 = (u32)(s32)rec->f16 << 16;
-    rec->f24 = rec->f3C = (u32)(s32)rec->f18 << 16;
+    rec->secondary_pos_x = -0x30;
+    rec->pos_x = -0x30;
+    rec->secondary_pos_y = -0x48;
+    rec->pos_y = -0x48;
+    rec->secondary_pos_z = 0x22;
+    rec->pos_z = 0x22;
+    rec->rotation_z = 0;
+    rec->rotation_x = 0;
+    rec->rotation_y = -0x150;
+    rec->fixed_pos_x = rec->secondary_fixed_pos_x = (u32)(s32)rec->pos_x << 16;
+    rec->fixed_pos_y = rec->secondary_fixed_pos_y = (u32)(s32)rec->pos_y << 16;
+    rec->fixed_pos_z = rec->secondary_fixed_pos_z = (u32)(s32)rec->pos_z << 16;
     func_8002F9C4((u8 *)rec, 0);
     rec->f158 = 0x02000200;
     rec->f15C = 0x42100200;
     func_800322A8((u8 *)rec, 1, 0);
-    rec->f8 += 1;
+    rec->step += 1;
 }
 
 /* Handler 1 of Support_model_a_handlers: the first model's per-frame animation tick (main's func_80032488). */
@@ -246,7 +246,7 @@ void Support_call_handler_b(void) {
 /* Sets the move record m: pos.x and pos2.x to 0x40, pos.z and pos2.z to 0x60, pos.y and pos2.y to
  * 0, rot.x, rot.y and rot.z to 0, and the fix and fix2 words of each axis to the matching
  * pos.x/y/z << 16. Then calls func_8002F9C4(ptr, 0), stores 0x02000200 into f158 and 0x42100200
- * into the word at f15C, calls func_800322A8(ptr, 0, 0), adds 1 to the byte f08 and sets
+ * into the word at f15C, calls func_800322A8(ptr, 0, 0), adds 1 to the byte step and sets
  * Support_model_b_anim_request to 0. */
 /* Handler 0 of Support_model_b_handlers: initializes the second SUPPORT model record, dispatched by Support_call_handler_b.
  * SupCmd is the existing command-record layout also used by Support_model_a_init;
@@ -258,29 +258,29 @@ void Support_model_b_init(void *record) {
     s32 fix_x;
     s32 fix_z;
 
-    cmd->f14 = 0x40;
-    cmd->f2C = 0x40;
-    cmd->f16 = 0;
-    cmd->f30 = 0x60;
-    cmd->f18 = 0x60;
-    cmd->f2E = 0;
-    cmd->f56 = 0;
-    cmd->f58 = 0;
-    cmd->f54 = 0;
-    fix_x = (u32)(s32)cmd->f14 << 0x10;
-    cmd->f34 = fix_x;
-    cmd->f1C = fix_x;
-    fix_y = (u32)(s32)cmd->f16 << 0x10;
-    cmd->f38 = fix_y;
-    cmd->f20 = fix_y;
-    fix_z = (u32)(s32)cmd->f18 << 0x10;
-    cmd->f3C = fix_z;
-    cmd->f24 = fix_z;
+    cmd->pos_x = 0x40;
+    cmd->secondary_pos_x = 0x40;
+    cmd->pos_y = 0;
+    cmd->secondary_pos_z = 0x60;
+    cmd->pos_z = 0x60;
+    cmd->secondary_pos_y = 0;
+    cmd->rotation_y = 0;
+    cmd->rotation_z = 0;
+    cmd->rotation_x = 0;
+    fix_x = (u32)(s32)cmd->pos_x << 0x10;
+    cmd->secondary_fixed_pos_x = fix_x;
+    cmd->fixed_pos_x = fix_x;
+    fix_y = (u32)(s32)cmd->pos_y << 0x10;
+    cmd->secondary_fixed_pos_y = fix_y;
+    cmd->fixed_pos_y = fix_y;
+    fix_z = (u32)(s32)cmd->pos_z << 0x10;
+    cmd->secondary_fixed_pos_z = fix_z;
+    cmd->fixed_pos_z = fix_z;
     func_8002F9C4(record, 0);
     cmd->f158 = 0x02000200;
     cmd->f15C = 0x42100200;
     func_800322A8(record, 0, 0);
-    cmd->f8 = cmd->f8 + 1;
+    cmd->step = cmd->step + 1;
     Support_model_b_anim_request = 0;
 }
 
@@ -555,7 +555,7 @@ void Support_roll_change_weapon(void) {
             PS1_RAM_REF(u8, Support_sub_step_2) += 1;
         }
         Support_interpolate_view();
-        cmd_b->f56 += 0x24;
+        cmd_b->rotation_y += 0x24;
         break;
     case 2:
         D_801DC26C = -0xD0;
@@ -635,7 +635,7 @@ void Support_roll_change_weapon(void) {
             PS1_RAM_REF(u8, Support_sub_step_2) += 1;
         }
         Support_interpolate_view();
-        cmd_b->f56 -= 0x24;
+        cmd_b->rotation_y -= 0x24;
         break;
     case 9:
         *(s32 *)Support_state_block = 0x503; /* PS1-layout: the index and the step bytes as one word */
@@ -1569,7 +1569,7 @@ void Support_roll_enhance_weapon(void) {
             Support_sub_step_2 += 1;
         }
         Support_interpolate_view();
-        cmd_b->f56 += 0x24;
+        cmd_b->rotation_y += 0x24;
         break;
     case 2:
         D_801DC26C = -0xD0;
@@ -1705,7 +1705,7 @@ void Support_roll_enhance_weapon(void) {
             Support_sub_step_2 += 1;
         }
         Support_interpolate_view();
-        cmd_b->f56 -= 0x24;
+        cmd_b->rotation_y -= 0x24;
         break;
     case 12:
         *(s32 *)&PS1_RAM_REF(u8, Support_state_block[0]) = 0x503; /* PS1-layout: the index and the step bytes as one word */

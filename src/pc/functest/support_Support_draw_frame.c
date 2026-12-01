@@ -63,8 +63,8 @@ _Static_assert(FT_SAME_TYPE(support__Support_draw_frame, Support_draw_fn), "Supp
 /* the layouts the C overlays on ps1ram (the PS1 build checks them in support.h; the PC build cannot take that form of offsetof as a constant, so here): the draw's ordering table
  * and the command record's fields (the records are the two command buffers at 0x801EE000 and 0x801EE800) */
 _Static_assert(sizeof(SupDB) == 0x90 && offsetof(SupDB, ot) == 0x70 && offsetof(SupDB, ot[4]) == ENTRY, "SupDB: the display buffer's ordering table");
-_Static_assert(sizeof(SupCmd) == 0x160 && offsetof(SupCmd, f8) == 0x08 && offsetof(SupCmd, f14) == 0x14 && offsetof(SupCmd, f1C) == 0x1C && offsetof(SupCmd, f2C) == 0x2C &&
-                   offsetof(SupCmd, f34) == 0x34 && offsetof(SupCmd, f54) == 0x54 && offsetof(SupCmd, f158) == 0x158 && offsetof(SupCmd, f15C) == 0x15C,
+_Static_assert(sizeof(SupCmd) == 0x160 && offsetof(SupCmd, step) == 0x08 && offsetof(SupCmd, pos_x) == 0x14 && offsetof(SupCmd, fixed_pos_x) == 0x1C && offsetof(SupCmd, secondary_pos_x) == 0x2C &&
+                   offsetof(SupCmd, secondary_fixed_pos_x) == 0x34 && offsetof(SupCmd, rotation_x) == 0x54 && offsetof(SupCmd, f158) == 0x158 && offsetof(SupCmd, f15C) == 0x15C,
                "SupCmd: the command record");
 
 static u8 base[PS1_RAM_SIZE];

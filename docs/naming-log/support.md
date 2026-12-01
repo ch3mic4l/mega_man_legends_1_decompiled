@@ -27,3 +27,5 @@ all existing comments remain unchanged; no names-table row was added.
 ## m7-namepass16 r1
 
 PlTail: name the homing radius/render level, homing launch-speed level and SHL09 attachment level from their table consumers and the buster level rebuilder. Keep the signed types, table indices, offsets and body forms. The attachment level still has the existing unresolved range ruling; naming it does not promote the FUNCTIONAL updater. Other stat bytes remain placeholders where their consumers do not establish a role.
+
+SupCmd: name the dispatch step, both XYZ positions, their signed 16.16 copies and XYZ rotations. The two initializers independently initialize the same mover layout; Support_draw_models hands both records to Model_draw_jointed. Keep each scalar declaration, offset comment, layout size and offset assertion value. The native draw fixture changes only the member tokens in its offset assertions. The two model words at +0x158/+0x15C remain unnamed: their constants alone do not establish a role.
