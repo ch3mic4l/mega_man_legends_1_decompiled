@@ -2274,7 +2274,7 @@ void Stg_actor4e0_frame_update(ObjHdr *hdr) {
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     obj->f15E = 0x4210;
-    ((StgNear4E0 *)((u8 *)obj + 0x4E0))->f02 = rand(); /* PS1-layout */
+    ((StgNear4E0 *)((u8 *)obj + 0x4E0))->rand_value = rand(); /* PS1-layout */
     PS1_FN(StgFn, St00_actor4e0_frame_handlers[obj->f08])(obj);
     grp = (StgNear4E0 *)((u8 *)obj + 0x4E0); /* PS1-layout */
     if (obj->prev_anim_id != *(u8 *)&obj->anim_id) {

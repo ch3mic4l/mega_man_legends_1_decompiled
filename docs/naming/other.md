@@ -335,3 +335,9 @@ Source for every row: the gunner actor's step `Stg_gunner_update` (st1d `text_80
 | `StgActTail +0x08` | `hit_damage` (was `f08`) | field | the word passed to `func_800341BC` as its record (`(u8 *)s + 8`); its low 24 bits are the damage step subtracted from the life halfword `f6E` (the code's own comment: "a 24-bit damage step"). |
 | `StgActTail +0x60` | `contact` (was `f60`) | field | `func_8004B414`'s contact result, stored each frame (the walkers keep the same call's result in a local `contact`); bits 0xF00 select mode 1. |
 | `StgActTail +0x66` | `damage_total` (was `f66`) | field | adds each damage step and is compared with the kind's byte +9 * 0x10 for the flinch (then cleared); counted down by 1 each frame. Kept: `f64` (one store, heading + 0x800, no reader seen), `f6C` (a flag byte, bits 4, 8, 0x10). |
+
+### m7-namepass17 r1: StgNear4E0 (include/ovl/stgnear.h)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgNear4E0 +0x02` (record +0x4E2) | `rand_value` (was `f02`) | field | `Stg_actor4e0_frame_update` (st00 `text_80106B10.c`, st13 `text_80110A10.c`) stores `rand()` there each frame, the same role as `St05Rec328.rand_value`. Kept: `f14` (cleared each frame and filled by `func_800341BC`; what it holds is not shown) and `f38` (copied to scratchpad +0x13C, use unknown). |
