@@ -3,7 +3,7 @@
 (docs/pc-port.md, "FUNCTIONAL equivalence tests"; docs/commands.md). `make pc-test` runs this in place of the serial full run.
 
   .venv/bin/python tools/pc/functest_par.py [-j N] [--timeout S] [--list-timeout S] [--mem-gb G] [-v] [--times FILE] [--binary PATH]
-                                            [--fail-on REGEX] [--quick [--since REF] [--slow-over S]]
+                                            [--fail-on REGEX] [--deadline S] [--no-rerun] [--quick [--since REF] [--slow-over S]]
 
 At most N processes at once (default and cap: `tools/pc/jobs.py`'s PC_JOBS, 16; the Makefile passes its clamped `$(PC_JOBS)`), each niced to 19,
 in its own process group, with an address-space cap (RLIMIT_AS, default 4 GiB) and a wall-clock timeout (default 1800 s). The longest
@@ -21,6 +21,13 @@ changed since `--since REF` (default the merge-base with master, plus uncommitte
 `--slow-over` seconds (default 30) or less or has no recorded time; the rest are listed as skipped. If git cannot say what changed, or a changed
 file is shared code (runtime, harness, a header they include), every function runs. Its last line says what was done: `pc-functest QUICK: PASS
 (N checks, M of T functions; K skipped, full run: make pc-test)` (or `FAIL`; `0 skipped, all run because ...`), never the full run's `pc-functest: PASS` line.
+Machine-wide slots (m7-localload1, tools/localslot.py): before its first function the run takes one of $MML_LOCAL_SLOTS (default 2, 0 = no gate) local test
+slots, waiting as long as it takes (`functest_par: waiting for a local test slot (N in use: ...)`, again every 5 min); a timeout clock starts only when its
+child starts, `--deadline` (the whole run's cap, `make pc-san-test` passes it) when the slot is taken. A nested caller takes no second slot.
+Rerun alone: a function that timed out and whose output holds no real failure (a `--fail-on` match, a `pc-functest: FAIL` or `file:line: FAILED:` line)
+runs once more after the pool drains, with no other child, at RERUN_FACTOR (2) times its cap; that run is its verdict. stderr says `timed out: F (S s)`
+and `rerun of F: PASS|FAIL (S s)`, and the summary names it (`...; rerun alone after a timeout: F PASS S s)`). Each rerun adds its cap to `--deadline`.
+`--no-rerun` turns this off.
 Exit 0 PASS, 1 FAIL (a child that fails, crashes, times out, or breaks that rule), 2 setup error (no binary, no usable or timely `--list`, a
 `--times` file outside this checkout's `build/`, a child that cannot be started), 130 cancelled.
 `--list` and every child run in their own process group; what is left of a group is killed when its leader exits (success, crash or timeout)
@@ -43,6 +50,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 from mml_temp import scratch  # noqa: E402
 from jobs import PC_JOBS as JOBS_MAX  # noqa: E402
 import functest_select  # noqa: E402
+import localslot  # noqa: E402
 
 BUILD_DIR = ROOT / "build"          # the only place the times file (and its .tmp) may live; tests point it elsewhere
 DEFAULT_BINARY = BUILD_DIR / "pc/pc_functest"
@@ -51,11 +59,14 @@ TIMEOUT = 1800.0
 LIST_TIMEOUT = 60.0
 MEM_GB = 4.0
 SLOW_OVER = 30.0                    # --quick skips the functions whose last full run took longer than this many seconds
+RERUN_FACTOR = 2                    # a timed-out function with no real failure in its output runs once more, alone, with this times its cap
+                                    # (m7-localload1: a loaded machine timed out Camera_scene_step that passed on the farm; functest_farm's RERUN_CAP_FACTOR)
 
 PASS_LINE_RE = re.compile(r"^pc-functest: PASS.*$", re.M)
 PASS_RE = re.compile(r"^pc-functest: PASS \((\d+) checks?, (\d+) function\(s\)\)\s*$")
 FAIL_LINE_RE = re.compile(r"^pc-functest: FAIL.*$", re.M)
 FAIL_RE = re.compile(r"^pc-functest: FAIL \((\d+) of (\d+) checks?, (\d+) function\(s\)\)\s*$")
+CHECK_FAILED_RE = re.compile(r"^\S+:\d+: FAILED: .*$", re.M)       # one failed check, as src/pc/functest/main.c functest_check() prints it
 
 
 def clamp_jobs(value):
@@ -286,35 +297,112 @@ def quick_tail(quick, full="make pc-test"):
     return f"{skipped} skipped, " + (f"all run because {why}, " if why else "") + f"full run: {full}"
 
 
-def run(sup, names, binary, jobs, timeout, mem_bytes, verbose, times_file, poll=0.05, out=None, quick=None, fail_on=None, full="make pc-test", caps=None):
+def timeout_evidence(out, fail_on):
+    """The real failures a timed-out function's output already holds (classify stops at the timeout and never reads them): lines matching `fail_on`,
+    `pc-functest: FAIL` lines and failed-check lines (`file:line: FAILED: what`); [] when there are none. The rule of functest_farm.py's own
+    timeout_evidence (m7-fttimeout1 r2): such a function is never rerun and stays FAILED."""
+    ev = []
+    for line in out.splitlines():
+        if fail_on and fail_on.search(line):
+            ev.append(f"output matches /{fail_on.pattern}/: {line.strip()[:150]}")
+        elif FAIL_LINE_RE.match(line) or CHECK_FAILED_RE.match(line):
+            ev.append(f"FAIL line: {line.strip()[:150]}")
+    return ev
+
+
+def show(j, out, verbose, head=None):
+    """The `--- NAME: ...` heading (and the whole output: always for a failure, with -v for a pass) of a finished job."""
+    ok, checks, _, reason = j.status
+    if verbose:
+        print(f"--- {j.name}: {'PASS' if ok else 'FAIL'} ({checks} checks, {j.seconds:.1f} s){'; ' + reason if reason else ''}", file=out)
+    elif not ok:
+        print(f"--- {j.name}: FAIL ({reason})", file=out)
+    if verbose or not ok:
+        print(j.output, end="" if j.output.endswith("\n") else "\n", file=out)
+    out.flush()
+
+
+def run(sup, names, binary, jobs, timeout, mem_bytes, verbose, times_file, poll=0.05, out=None, quick=None, fail_on=None, full="make pc-test", caps=None,
+        deadline=None, rerun=True, err=None, remind=localslot.REMIND):
     """Run every function of `names`; returns (exit code, summary line); (130, None) when cancelled. `quick` is None for a full run, else
     (listed, skipped, why): the number of functions `--list` gave, the number left out and, when the quick tier ran everything, the reason, for the
-    summary line (`full`: the full run it names)."""
-    out = out or sys.stdout
+    summary line (`full`: the full run it names).
+    First it takes a machine-wide local test slot (tools/localslot.py; waiting does not count against any timeout). `deadline` (seconds, None = none)
+    is the whole run's cap, counted from the slot; each rerun adds its own cap to it. With `rerun`, a function that timed out with no real failure in
+    its output (timeout_evidence) runs once more after the pool drains, alone, with RERUN_FACTOR times its cap, and that run is its verdict."""
+    err = err or sys.stderr
+    try:
+        with localslot.hold("functest_par", cancelled=lambda: bool(sup.signum), out=err, remind=remind):
+            return _run(sup, names, binary, jobs, timeout, mem_bytes, verbose, times_file, poll, out or sys.stdout, quick, fail_on, full, caps,
+                        deadline, rerun, err)
+    except localslot.Cancelled:
+        return 130, None
+
+
+def _run(sup, names, binary, jobs, timeout, mem_bytes, verbose, times_file, poll, out, quick, fail_on, full, caps, deadline, rerun, err):
+    deadline_at = time.monotonic() + deadline if deadline else None
     times = load_times(times_file)
     pending = order(names, times)
-    running, done = [], []
+    running, done, retry, reruns, stopped, cut = [], [], [], [], [], []
+
+    def cap(name):
+        return caps.get(name, timeout) if caps else timeout          # caps: functest_farm.py --cap-times, a function's own timeout
+
+    def past_deadline():
+        return deadline_at is not None and time.monotonic() > deadline_at
+
     while pending or running:
         if sup.signum:
             return 130, None
+        if past_deadline():
+            for j in list(running):      # stopped unfinished: no verdict, no heading (only a finished failure is blamed), no time recorded
+                running.remove(j)
+                j.close()
+                stopped.append(j.name)
+            cut, pending = pending, []
+            break
         while pending and len(running) < jobs and not sup.signum:
             running.append(Job(sup, pending.pop(0), binary, mem_bytes, fail_on))
         time.sleep(poll)
         for j in list(running):
-            rc = j.poll(caps.get(j.name, timeout) if caps else timeout)      # caps: functest_farm.py --cap-times, a function's own timeout
+            rc = j.poll(cap(j.name))
             if rc is None:
                 continue
             running.remove(j)
             j.finish(rc)
+            if rerun and j.timed_out and not timeout_evidence(j.output, fail_on):
+                print(f"functest_par: timed out: {j.name} ({j.seconds:.0f} s); it runs again alone after the others, "
+                      f"cap {RERUN_FACTOR * cap(j.name):g} s", file=err, flush=True)
+                retry.append(j)
+                continue
             done.append(j)
-            ok, checks, _, reason = j.status
-            if verbose:
-                print(f"--- {j.name}: {'PASS' if ok else 'FAIL'} ({checks} checks, {j.seconds:.1f} s){'; ' + reason if reason else ''}", file=out)
-                print(j.output, end="" if j.output.endswith("\n") else "\n", file=out)
-            elif not ok:
-                print(f"--- {j.name}: FAIL ({reason})", file=out)
-                print(j.output, end="" if j.output.endswith("\n") else "\n", file=out)
-            out.flush()
+            show(j, out, verbose)
+    for first in retry:
+        if sup.signum:
+            return 130, None
+        if stopped or cut or past_deadline():
+            first.status = (False, 0, 0, f"{first.status[3]}; not rerun: the whole-run deadline ({deadline:g} s) had passed")
+            done.append(first)
+            show(first, out, verbose)
+            continue
+        rcap = RERUN_FACTOR * cap(first.name)
+        if deadline_at is not None:
+            deadline_at += rcap
+        j = Job(sup, first.name, binary, mem_bytes, fail_on)
+        rc = None
+        while rc is None:
+            if sup.signum:
+                return 130, None
+            time.sleep(poll)
+            rc = j.poll(rcap)
+        j.finish(rc)
+        ok = j.status[0]
+        print(f"functest_par: rerun of {j.name}: {'PASS' if ok else 'FAIL'} ({j.seconds:.0f} s)", file=err, flush=True)
+        if not ok:
+            j.status = j.status[:3] + (f"{first.status[3]}, rerun alone: {j.status[3]}",)
+        reruns.append((j.name, first.seconds, j.seconds, ok))
+        done.append(j)
+        show(j, out, verbose)
     if sup.signum:                      # a signal that landed in the last iteration still cancels: no times file, no PASS
         return 130, None
     for j in done:
@@ -322,15 +410,23 @@ def run(sup, names, binary, jobs, timeout, mem_bytes, verbose, times_file, poll=
     save_times(times_file, times)
     checks = sum(j.status[1] for j in done)
     failed = [j for j in done if not j.status[0]]
-    if failed:
+    extra = ""
+    if reruns:
+        extra = "; rerun alone after a timeout: " + ", ".join(f"{n} {'PASS' if ok else 'FAIL'} {s:.0f} s" for n, _, s, ok in reruns)
+    if failed or stopped or cut:
         bad = sum(j.status[2] for j in failed)
-        names_ = ", ".join(f"{j.name} ({j.status[3]})" for j in sorted(failed, key=lambda j: j.name))
+        tail = ""
+        if stopped or cut:      # before `failed:` (san_test.py reads the failed names from there to the end); no parentheses: these are not blamed
+            tail = (f"; whole-run deadline: {deadline:g} s passed, stopped: {', '.join(sorted(stopped)) or 'none'}, "
+                    f"not run: {', '.join(sorted(cut)) or 'none'}")
+        if failed:
+            tail += "; failed: " + ", ".join(f"{j.name} ({j.status[3]})" for j in sorted(failed, key=lambda j: j.name))
         if quick:
-            return 1, f"pc-functest QUICK: FAIL ({bad} of {checks} checks, {len(done)} of {quick[0]} functions; {quick_tail(quick, full)}); failed: {names_}"
-        return 1, f"pc-functest: FAIL ({bad} of {checks} checks, {len(done)} function(s)); failed: {names_}"
+            return 1, f"pc-functest QUICK: FAIL ({bad} of {checks} checks, {len(done)} of {quick[0]} functions; {quick_tail(quick, full)}{extra}){tail}"
+        return 1, f"pc-functest: FAIL ({bad} of {checks} checks, {len(done)} function(s){extra}){tail}"
     if quick:
-        return 0, f"pc-functest QUICK: PASS ({checks} checks, {len(done)} of {quick[0]} functions; {quick_tail(quick, full)})"
-    return 0, f"pc-functest: PASS ({checks} checks, {len(done)} function(s))"
+        return 0, f"pc-functest QUICK: PASS ({checks} checks, {len(done)} of {quick[0]} functions; {quick_tail(quick, full)}{extra})"
+    return 0, f"pc-functest: PASS ({checks} checks, {len(done)} function(s){extra})"
 
 
 def quick_names(names, times, since, slow_over, root=ROOT, who="functest_par"):
@@ -372,6 +468,9 @@ def main(argv=None):
     ap.add_argument("--fail-on", default=None, metavar="REGEX", help="a child whose output matches this regular expression fails (default: none)")
     ap.add_argument("--quick", action="store_true", help="the quick tier: changed functions, and those the last full run took --slow-over seconds or less to run")
     ap.add_argument("--since", default=None, metavar="REF", help="with --quick: the base ref of 'changed' (default the merge-base of HEAD with master)")
+    ap.add_argument("--deadline", type=float, default=None, metavar="S", help="the whole run's cap in seconds, counted from the local test slot; "
+                    "each rerun adds its own cap (default: none)")
+    ap.add_argument("--no-rerun", action="store_true", help="a timed-out function fails at once, no rerun alone")
     ap.add_argument("--slow-over", type=float, default=SLOW_OVER, metavar="S", help="with --quick: skip functions whose last recorded time is over S seconds (default %(default)s)")
     a = ap.parse_args(argv)
     if (a.since is not None or a.slow_over != SLOW_OVER) and not a.quick:
@@ -404,7 +503,8 @@ def main(argv=None):
             if a.quick:
                 names, skipped, why = quick_names(names, load_times(times_file), a.since, a.slow_over)
                 quick = (listed, skipped, why)
-            code, line = run(sup, names, binary, jobs, a.timeout, mem_bytes, a.verbose, times_file, quick=quick, fail_on=fail_on)
+            code, line = run(sup, names, binary, jobs, a.timeout, mem_bytes, a.verbose, times_file, quick=quick, fail_on=fail_on,
+                             deadline=a.deadline, rerun=not a.no_rerun)
             if line is None:
                 print("functest_par: interrupted", file=sys.stderr)
                 return code
