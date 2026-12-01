@@ -70,7 +70,7 @@ void Stg_step_husband_dialogue_cue(StgRec *arg0);
 void St09_defer_record_3C0_free_8C70(u8 *arg0);
 extern u8 D_8011DFB8[];
 s32 Stg_react_pick_weighted(StgRec *arg0);
-extern u32 D_8011DFBC[];
+extern u32 St09_actor_slot_handlers[];
 typedef void StgFnV1(StgRec *, s32);
 void Stg_actor_slot_run(ObjHdr *h);
 s32 func_8003648C(void *arg0, u8 *arg1);

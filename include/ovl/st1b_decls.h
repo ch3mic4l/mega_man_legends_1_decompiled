@@ -158,7 +158,7 @@ extern u32 St1b_near_mode7_step_handlers[];
 extern u32 St1b_near_mode8_step_handlers[];
 extern u32 Flutter_group_actor_handlers[];
 extern u32 Flutter_group_actor_mode_handlers[];
-extern u32 D_8010E700[];
+extern u32 St1b_actor_slot_handlers[];
 extern u32 Flutter_npc_rise_away_handlers[];
 extern u32 Flutter_linked_actor_animation_handlers[];
 extern u8 Flutter_animated_scene_cues[];

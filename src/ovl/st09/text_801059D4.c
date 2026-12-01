@@ -2095,10 +2095,10 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801059D4", Stg_slot_hit_reaction)
 const SVECTOR D_80100180 = {0, 0, 0, 0};
 #endif
 
-extern u32 D_8011DFBC[];
+extern u32 St09_actor_slot_handlers[];
 typedef void StgFnV1(StgRec *, s32);
 
-/* Per-frame update: pos2, fix2 and rot2 take pos, fix and rot; calls the handler D_8011DFBC[f03] with the record and fix.w; with f00 mask 2, func_8002C8CC (0xC, 0x200, 0).
+/* Per-frame update: pos2, fix2 and rot2 take pos, fix and rot; calls the handler St09_actor_slot_handlers[f03] with the record and fix.w; with f00 mask 2, func_8002C8CC (0xC, 0x200, 0).
  * Entry of the kind table D_8011CCA8: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
 void Stg_actor_slot_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
@@ -2112,7 +2112,7 @@ void Stg_actor_slot_run(ObjHdr *h) {
     fixw = m->fix.w;
     m->fix2.w = fixw;
     *(Bytes8 *)&m->rot2 = *(Bytes8 *)&m->rot;
-    PS1_FN(StgFnV1, D_8011DFBC[rec->f03])(rec, fixw);
+    PS1_FN(StgFnV1, St09_actor_slot_handlers[rec->f03])(rec, fixw);
     if (rec->f00 & 2) {
         func_8002C8CC((u8 *)rec, 0xC, 0x200, 0);
     }

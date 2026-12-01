@@ -506,3 +506,4 @@ One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Ro
 - `Subcity_wandering_actor_states` -> `St1d_actor_frame_handlers` (role `actor_frame_handlers`; identifier-only).
 - `Subcity_gunner_attack_handlers` -> `St1d_gunner_attack_pickers` (role `gunner_attack_pickers`; identifier-only).
 - `Subcity_anim_palette_fades` -> `St1d_anim_palette_fades` (role `anim_palette_fades`; identifier-only).
+- `Subcity_actor_slot_handlers` -> `St1d_actor_slot_handlers` (role `actor_slot_handlers`; identifier-only).

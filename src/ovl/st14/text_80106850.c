@@ -832,9 +832,9 @@ call_a0:
 }
 
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-extern u32 St14_interactive_actor_kinds[];
+extern u32 St14_actor_slot_handlers[];
 
-/* pos2 = pos; words 0x34, 0x38, 0x3C, 0x40 = words 0x1C, 0x20, 0x24, 0x28; rot2 = rot; calls St14_interactive_actor_kinds[f03](h, word 0x28); when f00 has mask 0x02: func_8002C8CC(h, 0xC, 0x200, 0).
+/* pos2 = pos; words 0x34, 0x38, 0x3C, 0x40 = words 0x1C, 0x20, 0x24, 0x28; rot2 = rot; calls St14_actor_slot_handlers[f03](h, word 0x28); when f00 has mask 0x02: func_8002C8CC(h, 0xC, 0x200, 0).
  * Entry of the kind table D_801144BC: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
 void Stg_actor_slot_run(ObjHdr *h) {
     u32 saved_word28;
@@ -846,7 +846,7 @@ void Stg_actor_slot_run(ObjHdr *h) {
     saved_word28 = *(u32 *)((u8 *)h + 0x28) /* PS1-layout */;
     *(u32 *)((u8 *)h + 0x40) /* PS1-layout */ = saved_word28;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
-    PS1_FN(StgFn2, St14_interactive_actor_kinds[((StgRec *)h)->f03])((StgRec *)h, PS1_P(s32, saved_word28));
+    PS1_FN(StgFn2, St14_actor_slot_handlers[((StgRec *)h)->f03])((StgRec *)h, PS1_P(s32, saved_word28));
     if (((StgRec *)h)->f00 & 2) {
         func_8002C8CC((u8 *)h, 0xC, 0x200, 0);
     }
