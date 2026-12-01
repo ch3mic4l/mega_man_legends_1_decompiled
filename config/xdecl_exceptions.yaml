@@ -171,3 +171,8 @@ exceptions:
       one signed 4-byte word at 0x80098810 (next symbol 0x80098814); game.c at -G32 needs [] for absolute
       addressing, the two -G0 units use the scalar. Unifying to s32 scalar fails make check: Game_run_frame_loop
       is 624 vs 628 B (9 differing lines), Title_start_scene 212 vs 220 B (8); m7-lintdebt2 r1.
+      Unifying to s32 array in both -G0 units also fails make check: first differing function
+      Load_screen_bands_close is 692 vs 692 B (17 differing lines); m7-lintdebt2fix1 r1,
+      .team/m7-lintdebt2fix1-r1-make-check-array-frame-tip.txt and
+      .team/m7-lintdebt2fix1-r1-array-Load_screen_bands_close.txt.
+      A single scalar spelling needs a source rewrite (or a D1 `absolute_externs` amendment, user approval).
