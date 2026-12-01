@@ -200,7 +200,7 @@ extern u8 Flutter_tile_vertex_2_v_offsets[];
 extern u8 Flutter_tile_vertex_3_v_offsets[];
 extern s32 Flutter_tile_script_node_keys[];
 extern u8 Flutter_tile_script_uv_rows[][8];
-extern u32 Flutter_tile_scripts[];
+extern u32 St1b_tile_scripts[];
 extern u32 Flutter_tile_variant_state_rows[];
 extern u8 Flutter_tile_script_pair_indices[];
 extern u8 Flutter_tile_strip_0_ticks;

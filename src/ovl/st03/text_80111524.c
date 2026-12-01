@@ -1403,7 +1403,7 @@ void Stg_variant_state_dispatch(ObjHdr *h) {
 }
 
 extern u32 D_8011C804[];
-extern u32 D_8011C8C0[];
+extern u32 St03_tile_scripts[];
 s32 func_8003AC24(s32);
 
 /* The first-state handler of the D_8011C8E4 dispatcher's state tables: look up the HED node D_8011C804[f03] names; none: free the slot;
@@ -1422,7 +1422,7 @@ void Stg_tile_script_init(StgRec *rec) {
         rec->f0C = 1;
     }
     rec->f0D = 0;
-    rec->f0E = *PS1_P(u8, D_8011C8C0[rec->f0C]);
+    rec->f0E = *PS1_P(u8, St03_tile_scripts[rec->f0C]);
     rec->f08++;
 }
 
@@ -1440,9 +1440,9 @@ void Stg_tile_script_step(StgRec *);
 void Stg_tile_event_post_request(void);
 
 /* With pl = the player record, switch on f09. Case 0: when func_80042238(pl) is non-zero: pl->kind = 3, pl->f09 = 0, pl->f448 = 0x30, the word at pl+0xC = 0, f09++.
- * Case 2: Stg_tile_event_post_request(), f09++. Case 3: once D_80098A58 has no 0x08000000: f0C = 2, f0D = 0, f0E = the first byte of the script D_8011C8C0[f0C], f09++.
+ * Case 2: Stg_tile_event_post_request(), f09++. Case 3: once D_80098A58 has no 0x08000000: f0C = 2, f0D = 0, f0E = the first byte of the script St03_tile_scripts[f0C], f09++.
  * Cases 1 and 4: Stg_tile_script_step(rec); when f0D is 4, f09++. Case 5: func_80042314(pl), pl->f00 |= 2, Sce_flag_clear(0x60D), f0C = 1, f0D = 0, f0E = the first byte
- * of D_8011C8C0[1]'s script, f08 = 1. */
+ * of St03_tile_scripts[1]'s script, f08 = 1. */
 void Stg_tile_script_event_run(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -1464,7 +1464,7 @@ void Stg_tile_script_event_run(StgRec *rec) {
         if (!(D_80098A58 & 0x08000000)) {
             rec->f0C = 2;
             rec->f0D = 0;
-            rec->f0E = *PS1_P(u8, D_8011C8C0[rec->f0C]);
+            rec->f0E = *PS1_P(u8, St03_tile_scripts[rec->f0C]);
             rec->f09 = rec->f09 + 1;
         }
         break;
@@ -1481,7 +1481,7 @@ void Stg_tile_script_event_run(StgRec *rec) {
         Sce_flag_clear(0x60DU);
         rec->f0C = 1;
         rec->f0D = 0;
-        rec->f0E = *PS1_P(u8, D_8011C8C0[rec->f0C]);
+        rec->f0E = *PS1_P(u8, St03_tile_scripts[rec->f0C]);
         rec->f08 = 1;
         break;
     }
@@ -1493,7 +1493,7 @@ void Table_set_row8(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 extern u8 D_8011C810[][8];
 extern u8 D_8011C910[];
 
-/* One tick of a tile script (byte pairs at D_8011C8C0[f0C], pair f0D; f0E ticks left, reloaded from the script's first byte):
+/* One tick of a tile script (byte pairs at St03_tile_scripts[f0C], pair f0D; f0E ticks left, reloaded from the script's first byte):
  * a pair whose first byte is 0 stops it, 0xFF loops it to the start. Copies the current tile's 8-byte UV row of D_8011C810
  * into row 0 of pair D_8011C910[f03] of node f20 (Stage_node_pair_read, Table_copy_row8, Table_set_row8). Mode 1 of D_8011C8D0; also steps 1 and 4 of Stg_tile_script_event_run. */
 void Stg_tile_script_step(StgRec *rec) {
@@ -1502,7 +1502,7 @@ void Stg_tile_script_step(StgRec *rec) {
     u8 *entry;
 
     /* PS1-layout: entry walks the script's byte pairs (a go/stop/loop byte, then the tile index entry[1]) by 2 */
-    entry = PS1_P(u8, D_8011C8C0[rec->f0C]) + rec->f0D * 2;
+    entry = PS1_P(u8, St03_tile_scripts[rec->f0C]) + rec->f0D * 2;
     if (*entry != 0) {
         Stage_node_pair_read(pair_info, rec->f20, 0, D_8011C910[rec->f03]);
         rec->f0E = rec->f0E - 1;
@@ -1511,11 +1511,11 @@ void Stg_tile_script_step(StgRec *rec) {
             rec->f0D = (u8)rec->f0D + 1;
             if (*entry == 0xFF) {
                 rec->f0D = 0;
-                entry = PS1_P(u8, D_8011C8C0[rec->f0C]);
+                entry = PS1_P(u8, St03_tile_scripts[rec->f0C]);
             } else if (*entry == 0) {
                 return;
             }
-            rec->f0E = *PS1_P(u8, D_8011C8C0[rec->f0C]);
+            rec->f0E = *PS1_P(u8, St03_tile_scripts[rec->f0C]);
         }
         Table_copy_row8(uvs, pair_info[2], 0);
         /* PS1-layout: entry[1] is the tile index (read as s8), the row of D_8011C810 copied into uvs[0..7] */

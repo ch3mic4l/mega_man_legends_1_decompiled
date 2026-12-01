@@ -1507,10 +1507,10 @@ void Stg_variant_state_dispatch(ObjHdr *o) {
 }
 
 extern s32 D_801189DC[];
-extern u32 D_80118A98[];
+extern u32 St13_tile_scripts[];
 
 /* Initial phase of an st13 object (reached through the table D_80118ABC[f03][f08]): looks up a node with func_8003AC24 for D_801189DC[f03] and stores it in f20; with none the object
- * is freed (func_800319F4). Otherwise sets f0C by kind f03 (0 -> 0, 2 -> 3, else 1), clears f0D, takes f0E from the first byte of D_80118A98[f0C] and moves to the next phase (f08++).
+ * is freed (func_800319F4). Otherwise sets f0C by kind f03 (0 -> 0, 2 -> 3, else 1), clears f0D, takes f0E from the first byte of St13_tile_scripts[f0C] and moves to the next phase (f08++).
  * Argument: the object record. No return value. */
 void Stg_tile_script_init(StgRec *obj) {
     s32 node;
@@ -1529,7 +1529,7 @@ void Stg_tile_script_init(StgRec *obj) {
         obj->f0C = 1;
     }
     obj->f0D = 0;
-    obj->f0E = *PS1_P(u8, D_80118A98[obj->f0C]);
+    obj->f0E = *PS1_P(u8, St13_tile_scripts[obj->f0C]);
     obj->f08++;
 }
 
