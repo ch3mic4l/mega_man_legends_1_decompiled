@@ -26,5 +26,5 @@ ENV PATH="/opt/venv/bin:/opt/mml-binutils-2.42/bin:/opt/cmake-3.28.3-linux-x86_6
 COPY requirements.txt /opt/mml/requirements.txt
 RUN pip install --no-cache-dir -r /opt/mml/requirements.txt
 COPY entry.sh /opt/mml/entry.sh
-RUN chmod 755 /opt/mml/entry.sh && chmod -R a+rX /opt/mml /opt/venv
+RUN chmod 755 /opt/mml/entry.sh
 # MJS supplies the uid and its own wrapper command; no ENTRYPOINT overrides it.

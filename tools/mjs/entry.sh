@@ -19,7 +19,7 @@ scratch=${TMPDIR:?entry requires MJS T5 container-local TMPDIR}
 case "$scratch" in /mjs|/mjs/*) echo 'entry: TMPDIR must be container-local' >&2; exit 2;; esac
 export XDG_CACHE_HOME="$scratch/cache" MML_TMPDIR="$scratch"
 git config --global --add safe.directory /mjs/repos/mml.git
-git clone --no-hardlinks --no-checkout /mjs/repos/mml.git "$scratch/repo"
+git clone --no-checkout file:///mjs/repos/mml.git "$scratch/repo"
 cd "$scratch/repo"
 git checkout --detach "$rev"
 submodules() {
@@ -28,7 +28,7 @@ submodules() {
     while read -r key path; do
         full="$prefix$path"
         git config --global --add safe.directory "/mjs/repos/mml-submodules/$full.git"
-        git -C "$dir" config "${key%.path}.url" "/mjs/repos/mml-submodules/$full.git"
+        git -C "$dir" config "${key%.path}.url" "file:///mjs/repos/mml-submodules/$full.git"
         git -C "$dir" -c protocol.file.allow=always submodule update --init --checkout -- "$path"
         submodules "$dir/$path" "$full/"
     done < <(git -C "$dir" config -f .gitmodules --get-regexp '^submodule\..*\.path$')
