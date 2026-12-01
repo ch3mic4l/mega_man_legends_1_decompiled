@@ -29,10 +29,13 @@ submodules() {
 submodules "$PWD" ''
 ln -s /opt/venv .venv
 # Each link points to an immutable input; all outputs stay in this checkout.
-for item in bin extract expected disks; do ln -s "/mjs/data/mml/$item" "$item"; done
+for item in bin disks; do ln -s "/mjs/data/mml/$item" "$item"; done
 bash tools/maspsx-patch.sh apply
 export MAKEFLAGS="JOBS=$cpus PC_JOBS=$cpus"
 export OMP_NUM_THREADS="$cpus" PYTHON_CPU_COUNT="$cpus"
+# configure refreshes extract caches against checkout mtimes; keep them local.
+# expected is also a generated output, populated locally only if CMD needs it.
+make extract
 echo "mjs-entry: rev=$rev cpus=$cpus scratch=$scratch"
 start=$SECONDS
 rc=0

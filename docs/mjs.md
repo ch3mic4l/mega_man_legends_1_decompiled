@@ -50,7 +50,8 @@ never tracked or put in an image. `--check` does not create anything.
 The helper pushes only a fresh `refs/mjs/<uuid>` into `/mjs/repos/mml.git` and
 matching pinned recursive submodule mirrors under `/mjs/repos/mml-submodules/`.
 No developer branches are pushed, and no remote internet access is needed by
-jobs. Initialize the submitter's submodules before publishing. Private refs are
+jobs. Mirrors accept explicit shallow boundaries for pinned nested submodules;
+the submitter does not need to unshallow them from the internet. Initialize the submitter's submodules before publishing. Private refs are
 retained so queued jobs can still clone; pruning these refs is future work.
 
 ## Submit
@@ -65,11 +66,15 @@ printed id and use `mjs wait ID --timeout 3600` once. Logs and exit files live
 under `/mjs/jobs/ID/`; `mjs ls -a --json` supplies host and elapsed timestamps.
 Each job clones into `/var/tmp` inside its container, checks out pinned
 submodules from the share, applies tracked maspsx patches and links read-only
-data plus `/opt/venv` as `.venv`. It exports `MAKEFLAGS` with `JOBS` and
+disc/tools plus `/opt/venv` as `.venv`. It runs `make extract` into local
+scratch: configure can refresh extracted overlay/archive caches based on
+checkout timestamps, so those caches cannot be linked to immutable share data.
+The optional expected output is generated locally only when requested. It exports `MAKEFLAGS` with `JOBS` and
 `PC_JOBS` clamped to 1..16 from `MJS_CPUS`, covering the Makefile's explicit
 Ninja limits. Commands that directly invoke Ninja must pass `-j$MJS_CPUS`
 (with the project's 16-job ceiling). Scratch is removed on normal exit;
-MJS removes the container after timeout/cancellation. Nothing builds on NFS.
+MJS removes the container after timeout/cancellation. All generated outputs stay local; share extract/expected snapshots are
+available for cache measurements, never writable job outputs.
 
 ## Phase 4 needs
 
