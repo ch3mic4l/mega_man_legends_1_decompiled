@@ -14,6 +14,7 @@
 #include "cd_model.h"
 #include "clock.h"
 #include "cpu_time.h"
+#include "pc_hooks.h"
 #include "runtime.h"
 #include "sha1.h"
 
@@ -1347,6 +1348,46 @@ static void test_cpu_time(void) {
     pc_cpu_time_enable(0);
 }
 
+/* The stage set-up's charges (m7-cdphase1; cpu_time.h, the hooks in Stage_idx_hed_init, Light_bake_item_faces and Stage_image_set_stp_bits): nothing while the
+ * model or the opt-in set-up switch is off; on, the operation counts of Clozer area 5's set-up (the PC's counts, equal to Redux's: 2,048 IDX records, 37,270 HED
+ * compares, 2,302 calls, 5,456 skipped and 11,996 lit primitives, 4,026 zero and 4,166 nonzero halfwords) come to 2,173 ticks, within 5 of
+ * the 2,177.2 Redux spent in the same segments (8,193,268 cycles), and Apple Market's to 1,249 (Redux 1,247.5). */
+static void charge_stage_setup(u32 rec, u32 step, u32 item, u32 skip, u32 prim, u32 zero, u32 set) {
+    u32 k;
+
+    for (k = 0; k < rec; k++) pc_hook_cpu_idx_record();
+    for (k = 0; k < step; k++) pc_hook_cpu_idx_hed_step();
+    for (k = 0; k < item; k++) pc_hook_cpu_light_item();
+    for (k = 0; k < skip; k++) pc_hook_cpu_light_skip();
+    for (k = 0; k < prim; k++) pc_hook_cpu_light_prim();
+    for (k = 0; k < zero; k++) pc_hook_cpu_mask_halfword(0);
+    for (k = 0; k < set; k++) pc_hook_cpu_mask_halfword(1);
+}
+
+static void test_cpu_stage_setup(void) {
+    uint64_t t0;
+
+    CHECK(!pc_cpu_setup_charge_enabled());   /* off by default (m7-cdcharge1: opt-in, `pc_game --stage-setup-charge`) */
+    pc_cpu_time_enable(1);
+    t0 = pc_clock_now();
+    charge_stage_setup(2048, 37270, 2302, 5456, 11996, 4026, 4166);
+    CHECK(pc_clock_now() == t0);   /* the model on, the set-up switch off: no charge */
+    pc_cpu_setup_charge_enable(1);
+    pc_cpu_time_enable(0);
+    charge_stage_setup(2048, 37270, 2302, 5456, 11996, 4026, 4166);
+    CHECK(pc_clock_now() == t0);   /* the switch on, the model off: no charge */
+    pc_cpu_time_enable(1);
+    charge_stage_setup(2048, 37270, 2302, 5456, 11996, 4026, 4166);
+    CHECK(pc_clock_now() == t0 + 2173);
+    pc_cpu_time_enable(0);
+    pc_cpu_time_enable(1);
+    t0 = pc_clock_now();
+    charge_stage_setup(2048, 1638, 1628, 4306, 7956, 2440, 5752);
+    CHECK(pc_clock_now() == t0 + 1249);
+    pc_cpu_time_enable(0);
+    pc_cpu_setup_charge_enable(0);
+}
+
 /* VSync(1) and the loop head's library calls under the switch (m7-inphase5/6): off, a VSync(1) is a whole tick and the library calls take
  * none; on, VSync(1) charges its 65 measured cycles (57 calls stay inside one tick, the 58th crosses it) and DrawSync(0)/(1) theirs. */
 static void test_cpu_time_library(void) {
@@ -1830,6 +1871,7 @@ int main(int argc, char **argv) {
     test_bounds();
     test_hle_and_iso();
     test_cpu_time();
+    test_cpu_stage_setup();
     test_cpu_time_library();
     {
         int exe_checks = 0;
