@@ -295,3 +295,13 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 packer `func_80065064` calls `func_8003B140` and so reaches them. Done 2026-10-07 (m7-card-t7 r2): all three are C in
 `src/main/game_80037534.c`, MATCHING (byte-identical by `make check`), so the decomp lane has nothing left there. Nothing in
 `game_80037534.c` is claimed any more.
+
+## Coordination point: M11 Windows shared files (2026-12-01)
+
+The user lifted the M11 hold on 2026-12-01; several Windows tasks run at once on different lanes, all on top of m7-winspike1
+(farmhits `73a9832057`). Three files are shared by every M11 task and are not claimed exclusively by any of them:
+`tools/pc/win/configure_win.py`, `tools/pc/win/run_remote.py` and `docs/pc-windows.md`. Each M11 task lists them in its own claim row
+with the note `shared M11`, and edits them additively: a new program, test or option goes in as its own block next to the existing
+ones; no reformatting, renaming or moving of code another task may be editing. Only m7-wincfg1 restructures `configure_win.py` (its
+standalone configure); the program table keeps its shape so the others' blocks merge. In `docs/pc-windows.md` each task updates its
+own rows of the dependency table and the task list, nothing else. Each task uses its own folder on the Windows PC (`--dir C:\mml-<task>`).
