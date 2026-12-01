@@ -25,7 +25,7 @@
  * f0D * 4, else it steers by the heading step f66 and counts the countdown down, at 0 it draws a short new one (1..32) and goes to 2; 2 waits for the animation to
  * end (fA7 < 0), stops it and goes to 3, which counts the countdown down to 0 and returns to 0; 10 turns toward sub->target and goes to 11 when the turn is done; 11 and 15
  * keep walking while the countdown runs; 20 turns toward the heading sub->heading and goes to 1.
- * Slot 1 of the walking object's two-entry handler table Flutter_walker_handlers. */
+ * Slot 1 of the walking object's two-entry handler table St1b_walker_handlers. */
 void Stg_walker_step(StgRec *obj) {
     StgSteerSub *sub = (StgSteerSub *)((u8 *)obj + 0x348); /* PS1-layout */
     s32 turn;

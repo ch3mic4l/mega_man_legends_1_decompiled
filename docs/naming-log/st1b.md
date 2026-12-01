@@ -100,3 +100,4 @@ One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Ro
 - `Flutter_facing_actor_handlers` -> `St1b_facing_actor_handlers` (role `facing_actor_handlers`; identifier-only).
 - `Flutter_route_actor_handlers` -> `St1b_route_actor_handlers` (role `route_actor_handlers`; identifier-only).
 - `Flutter_route_actor_mode_handlers` -> `St1b_route_actor_mode_handlers` (role `route_actor_mode_handlers`; identifier-only).
+- `Flutter_walker_handlers` -> `St1b_walker_handlers` (role `walker_handlers`; identifier-only).

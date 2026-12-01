@@ -264,8 +264,8 @@ void Stg_leash_obj_pick_wander(StgRec *obj) {
     obj->f66 = (rand() & 0xF) - 8;
 }
 
-/* Copies pos, fix and rot to pos2, fix2 and rot2; fAD = fAC; calls Flutter_walker_handlers[f08](rec). If f0B != 0: func_80032488(rec); else f0B++. If f00 mask 0x02 is set: func_8002C8CC(rec, 0x30, 0x200, 0). If f08 != 7: func_80051B68(rec, 2, -1, 0). If f08 == 1: pos is copied to +0x35C and the halfword at +0x35E -= 0x1E. Finally the word at +0x354 = 0.
- * The walker's per-frame wrapper (the one entry of its kind table): runs its eight-entry state table Flutter_walker_handlers (slot 0 Stg_walker_init, slot 1 Stg_walker_step, slot 4 Stg_intro_step). */
+/* Copies pos, fix and rot to pos2, fix2 and rot2; fAD = fAC; calls St1b_walker_handlers[f08](rec). If f0B != 0: func_80032488(rec); else f0B++. If f00 mask 0x02 is set: func_8002C8CC(rec, 0x30, 0x200, 0). If f08 != 7: func_80051B68(rec, 2, -1, 0). If f08 == 1: pos is copied to +0x35C and the halfword at +0x35E -= 0x1E. Finally the word at +0x354 = 0.
+ * The walker's per-frame wrapper (the one entry of its kind table): runs its eight-entry state table St1b_walker_handlers (slot 0 Stg_walker_init, slot 1 Stg_walker_step, slot 4 Stg_intro_step). */
 void Stg_walker_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     StgSubTail *t;
@@ -274,7 +274,7 @@ void Stg_walker_run(ObjHdr *h) {
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     obj->fAD = obj->fAC;
-    PS1_FN(StgFn, Flutter_walker_handlers[obj->f08])(obj);
+    PS1_FN(StgFn, St1b_walker_handlers[obj->f08])(obj);
     t = (StgSubTail *)((u8 *)obj + 0x348); /* PS1-layout: the tail of the record from +0x348 */
     if (obj->f0B != 0) {
         func_80032488(obj);
@@ -296,7 +296,7 @@ void Stg_walker_run(ObjHdr *h) {
 
 /* Init: f54, f56, f58 = 0; f64 = 0x40; f00 |= 2; func_8002F9C4(rec, NULL); v = D_8010E818[f0E]; f15E = 0x4210; f78 = D_8010E80C; f15C, the halfword at +0x15A and the low halfword of f158 = v; pos.y = func_80048E6C(rec), f20 = pos.y << 16; pos is copied to +0x36C; f10 = D_8010E800; f6E, fB0, fB2, f44, f46, f48, f74, f0E, f0F, f08, f09, state, f0B, sub.flags = 0; the words at f354.x and f354.z = 0; the word at +0x350 = 0x7FFFFFFF.
  Then switch on f03. 1: func_800322A8(rec, 3, 0), f08 = 3. 2: func_800322A8(rec, 2, 0), f08 = 7, f00 &= 0xFD. Otherwise (0 and default): func_800322A8(rec, 1, 0), f08 = 1.
- * Slot 0 of the walking object's two-entry handler table Flutter_walker_handlers. */
+ * Slot 0 of the walking object's two-entry handler table St1b_walker_handlers. */
 void Stg_walker_init(StgRec *obj) {
     u32 packed_value;
 

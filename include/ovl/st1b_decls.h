@@ -169,7 +169,7 @@ extern u32 Flutter_scene_animation_handlers[];
 extern u32 Flutter_talk_object_states[];
 extern u8 D_8010E7B4[];
 extern u32 St1b_leash_obj_handlers[];
-extern u32 Flutter_walker_handlers[];
+extern u32 St1b_walker_handlers[];
 extern u8 D_8010E800[];
 extern u8 D_8010E80C[];
 extern u16 D_8010E818[];
