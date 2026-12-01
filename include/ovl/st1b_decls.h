@@ -143,7 +143,7 @@ extern u32 St1b_near_actor_handlers[];
 extern u32 D_8010E4C0[];
 extern u32 St1b_idle_state_handlers[];
 extern u8 St1b_idle_wait_delays[][16];
-extern u32 Flutter_near_mode1_state_handlers[];
+extern u32 St1b_near_mode1_state_handlers[];
 extern u8 Flutter_near_mode1_action_choices[];
 extern u8 Flutter_near_mode1_delays[][16];
 extern u8 Flutter_near_mode1_turn_delays[];
