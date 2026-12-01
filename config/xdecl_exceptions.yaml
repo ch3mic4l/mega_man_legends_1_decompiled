@@ -171,12 +171,3 @@ exceptions:
       one signed 4-byte word at 0x80098810 (next symbol 0x80098814); game.c at -G32 needs [] for absolute
       addressing, the two -G0 units use the scalar. Unifying to s32 scalar fails make check: Game_run_frame_loop
       is 624 vs 628 B (9 differing lines), Title_start_scene 212 vs 220 B (8); m7-lintdebt2 r1.
-  - globals: [Scene_mode]
-    files:
-      - src/main/game_8001DDE4.c
-      - src/main/game_80037534.c
-    reason: >-
-      the unsigned mode byte at Scene_work + 1 (0x800C4C49); game_8001DDE4.c at -G0 uses a scalar,
-      game_80037534.c at -G32 needs [] for absolute addressing. Unifying to u8 scalar fails make check's
-      link with R_MIPS_GPREL16 overflow, first in Camera_restore_scene_state, then Camera_move_end_scene_restore;
-      the camera's former s8[] declaration only stored bytes and is now u8[]; m7-lintdebt2 r1.
