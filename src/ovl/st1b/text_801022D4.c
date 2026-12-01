@@ -112,10 +112,10 @@ void Flutter_step_ending_departure(StgRec *obj) {
 }
 
 /* The per-frame step of the record whose state table starts Stg_near_actor_init: runs the handler by f08.
- * Runs the state handler of a stage record: calls the function that the table D_8010E4B4 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+ * Runs the state handler of a stage record: calls the function that the table St1b_near_actor_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void Stg_near_actor_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_8010E4B4[obj->f08])(obj);
+    PS1_FN(StgFn, St1b_near_actor_handlers[obj->f08])(obj);
 }
 
 /* Set-up of a "near actor", a stage object that is stepped, drawn and tested for collision only while the player is near (every stage overlay with such

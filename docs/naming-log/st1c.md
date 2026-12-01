@@ -24,3 +24,4 @@ One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Ro
 - `Museum_near_walk_speeds` -> `St1c_near_walk_speeds` (role `near_walk_speeds`; identifier-only).
 - `Museum_idle_wait_delays` -> `St1c_idle_wait_delays` (role `idle_wait_delays`; identifier-only).
 - `Museum_idle_state_handlers` -> `St1c_idle_state_handlers` (role `idle_state_handlers`; identifier-only).
+- `Museum_near_actor_handlers` -> `St1c_near_actor_handlers` (role `near_actor_handlers`; identifier-only).

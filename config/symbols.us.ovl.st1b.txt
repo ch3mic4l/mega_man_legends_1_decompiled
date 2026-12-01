@@ -443,3 +443,4 @@ Flutter_route_segment_targets = 0x8010EAA0;
 Flutter_tile_scripts = 0x80113CAC;
 Flutter_tile_script_pair_indices = 0x80113CFC;
 Flutter_tile_script_uv_rows = 0x80113BFC;
+St1b_near_actor_handlers = 0x8010E4B4;
