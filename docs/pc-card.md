@@ -476,11 +476,21 @@ lifetime sidecar, `FlushFileBuffers` on the new temporary image, then same-volum
 `MoveFileExA` with `REPLACE_EXISTING | WRITE_THROUGH` (initial creation omits
 replacement). It pins non-reparse directory handles without delete sharing,
 rejects writable image/sidecar hardlinks, and implements scratch, dirty retries,
-normal/abort finalization, CRT SIGINT/SIGTERM deferral and console-control
-shutdown. UNC/device/ADS, short-name aliases and trailing dots/spaces are refused;
+normal/abort finalization, synthetic CRT SIGINT/SIGTERM deferral and console-control
+shutdown. The console handler is registered after the CRT handlers, so Ctrl+C and
+Ctrl+Break save and exit even outside a card call; inherited SIGINT ignore remains
+ignored for Ctrl+C. UNC/device/ADS, short-name aliases and trailing dots/spaces are refused;
 SIGHUP has no Windows counterpart. Directory fsync has no supported Win32 user
 handle equivalent; the write-through move is the durability request. Native
 `pc_cardtest` shares the image/model tests and substitutes a Windows host harness.
+Unlike the Linux mode-preserving write-back, replacement does not preserve the
+old file's attributes or ACL: the temporary has normal attributes and inherits
+the directory ACL. This is acceptable for these user-owned save files in a
+user-chosen directory; custom per-file permissions must be managed at directory
+level. The six numbered kill hooks cover five distinct publication states:
+step 5 coincides with step 4 because there is no directory fsync. The 36 Linux
+hard-linked-temporary kill trials have no Windows counterpart; Windows checks
+one stale-hard-link unlink instead.
 See [Windows memory cards](pc-windows.md#windows-memory-cards-m7-wincard1) for
 commands, real save/Continue comparison and the separate rows 8/10 output-alias
 integration requirement; this port does not close that common confinement gap.

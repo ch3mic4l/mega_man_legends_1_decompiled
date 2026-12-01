@@ -12,7 +12,7 @@ tools/pc/configure_pc.py's Linux build, with these differences:
   * `-D__USE_MINGW_ANSI_STDIO=1` (C99 printf: %zu, %lld) and `-Wno-format` (gcc checks `format(printf)` against the MS printf on this
     target; the Linux build keeps the format checks);
   * the runtime, the tests and the game program get `-include src/pc/win/posix_compat.h -Isrc/pc/win/include` (the POSIX stand-ins), and
-    src/pc/win/*.c joins the runtime archive in place of the sources WIN_REPLACED lists (the card host and the Jev link: not ported yet);
+    src/pc/win/*.c joins the runtime archive in place of the sources WIN_REPLACED lists (the Windows card host (ported, m7-wincard1) and the Jev link (not ported yet));
   * every program links `-static` (no MinGW DLLs to ship), `binmode.o` (stdio streams in binary mode; open() is made binary by
     posix_compat.h's O_NOFOLLOW/O_CLOEXEC, which every runtime open names) and `-mconsole`;
   * the text outputs of the Linux build's generators are reused, not regenerated: `syms.ld` (gen_syms.py) and the closure's C files

@@ -424,7 +424,8 @@ def edited_functions(tree, base, tip):
 
     Union changes in first-parent non-merge commits against their first parents.
     Merge-only changes, including merge-resolution edits, are out of scope;
-    other lints cover resolutions. A task edit stays counted after later merges.
+    other lints cover resolutions. A task edit stays counted after later merges
+    or after a later task commit restores it.
     Parse only touched C paths, caching each (revision, path) within this call.
     Conditional definitions that cannot be separated are an explicit error.
     """
