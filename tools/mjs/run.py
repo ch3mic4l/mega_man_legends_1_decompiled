@@ -25,6 +25,8 @@ def publish(source, target, sha, ref):
     target.parent.mkdir(parents=True, exist_ok=True)
     if not target.exists():
         subprocess.run(['git', 'init', '--bare', str(target)], check=True, stdout=subprocess.DEVNULL)
+    # Some pinned nested submodules are shallow; retain their explicit boundaries.
+    subprocess.run(['git', '--git-dir', str(target), 'config', 'receive.shallowUpdate', 'true'], check=True)
     # Push only this submission's private ref, never a developer branch.
     subprocess.run(['git', '-C', str(source), 'push', str(target), f'{sha}:{ref}'], check=True)
 
