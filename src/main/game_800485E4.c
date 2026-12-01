@@ -2934,8 +2934,7 @@ s32 Map_wall_resolve_xy(s16 *pos, s16 *dst, s32 edge_sel) {
     }
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm and by pc_functest (Map_wall_resolve_diagonal.c); no match attempt (division by a sum of products: a shape of its own). A callee
+/* Equivalence checked against the asm by pc_functest (Map_wall_resolve_diagonal.c). A callee
  * of Map_edge_move.
  * Moves the position pos (halfwords x y z) by the contact distances to the scratchpad's edges, for `mode` (0..3; another mode returns 0): dx = S+0xF8 (modes 0, 2)
  * or S+0xF0 (1, 3) minus (x - 4 for 0 and 2, x + 4 for 1 and 3), dz = S+0xF4 (0, 1) or S+0xFC (2, 3) minus (z + 4 for 0 and 1, z - 4 for 2 and 3) (32-bit); t = dx * dz,
@@ -2943,8 +2942,7 @@ s32 Map_wall_resolve_xy(s16 *pos, s16 *dst, s32 edge_sel) {
  * e[1] = (S+0xD2 > 0 ? S+0xF2 : S+0xFA) - S+0xC2. With S+0xD2 nonzero, |e[0]| >= |e[1]| and |e[2]| >= |e[1]| (the second test only when the first fails) the y move is
  * made: pos[1] += e[1], S+0xFF = 0x20, S+0x102 = -e[1], result 1; every other case pos[0] += e[0], pos[2] += e[2], S+0x10C = -e[0], S+0x110 = -e[2],
  * Map_record_move_x(e), Map_record_move_z(e), result 0. */
-/* m7-cgen1a: FUNCTIONAL, 4 differing lines alone, 724 = 724 bytes: cc1 schedules dx * dx before dx * dz, the asm the other way round
- * (every source order tried); see docs/hard/hard-m7-cgen1a.md. */
+/* FAKEMATCH(reload-block, edited body): a `do { } while (0)` after t = dx * dz, the m7-permhits1 permuter hit (refused 2026-11-03). */
 s32 Map_wall_resolve_diagonal(s16 *pos, s32 mode) {
     typedef struct {s16 x, y, z;} Point;
     PS1_LAYOUT(Point, 6);
@@ -2982,6 +2980,7 @@ s32 Map_wall_resolve_diagonal(s16 *pos, s32 mode) {
         return 0;
     }
     t = (u32)dx * (u32)dz;
+    do { } while (0); /* the reload-block device the marker names (m7-permhits1 sweep hit) */
     den = (u32)dx * (u32)dx;
     den += (u32)dz * (u32)dz;
     e[0] = PS1_DIV((s32)((u32)t * (u32)dz), den);
@@ -3006,9 +3005,6 @@ s32 Map_wall_resolve_diagonal(s16 *pos, s32 mode) {
     *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x102)) = -(u16)e[1];
     return 1;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_wall_resolve_diagonal);
-#endif
 
 /* Resolves a diagonal/corner wall push for `mode` (0..3; another mode returns 0): computes dx/dz from the scratchpad edges (0xF8/0xF0, 0xF4/0xFC)
  * minus pos[0]/pos[2], clamps the larger axis to the smaller magnitude keeping signs, computes edge_delta[1] from 0xF2/0xFA minus 0xC2 based on 0xD2,

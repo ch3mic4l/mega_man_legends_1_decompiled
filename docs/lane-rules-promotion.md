@@ -58,6 +58,8 @@ General:
   variable reused as a loop counter (NEEDED comment); a narrow counter when the asm shows the width (evidence in the comment).
 - [M39] Refused as earlier: a carry temp across a store, a byte-offset cast read, a two-word copy through `(u32 *)&p`. A stale-jal tail
   entered only from copies gets a FUNCTIONAL body per symbol that stops on PC; PS1 keeps `INCLUDE_ASM`.
+- [M41] Refused for now: a build-defined symbol inside a function ("func + N") so one C body covers a second entry (dual entry, e.g.
+  st13 `func_8010D9F8` = `Stg_chase_player_timed` + 208). Such rows stay FUNCTIONAL until one dual-entry strategy is decided for all.
 
 Pointers (D7 family):
 - [M4] Allowed: a named typed pointer to a sub-record used for two or more distinct field accesses, also across a call. A raw `(u8 *)obj
@@ -103,6 +105,8 @@ Order, temps and constants:
 - [M14] Refused: copying a record through a pair of locals only to steer registers. [M16] Refused: recomputing a loop-invariant value
   inside the loop; [M37 R3] an in-loop scheduling temp.
 - [M9] Allowed: a `goto` retry loop when the structured form shapes codegen differently (a comment says why).
+- [M41] Allowed: forward `goto`s to shared tails (tests in the original's order and sense, each jumping to one of the moves) when the
+  structured condition makes cc1 merge branches the original keeps apart (a comment says why; main `Map_edge_move_nearer`).
 - [M15] Allowed: the same statements written in each arm of an if/else instead of one shared copy after it. [M37 Q3] An if/else whose
   arms are the same statement when the asm keeps the test; D12 still refuses arms cc1 could merge or a test it could drop.
 
@@ -122,6 +126,7 @@ Calls, prototypes, externs:
   than the callers pass.
 - [M6] Refused: a scalar extern for an array object indexed by its address (UB). [M35] `D_80098844` is a scalar `u32` in every unit.
 - [M27] Refused: a game variable reached through a `memmap.h` constant instead of its extern (`memmap.h` is for hardware/system).
+  FM8-R R3: a named fault address holding no game variable is outside M27; the PC arm traps or logs (user 2026-11-30 FM8-R).
 - [M7] Retyping a shared field is struct work: its own commit, kept only if `make check` stays green with no other function changed.
 
 Word stores, pairs and views (no hand cast; the named macro holds the cast on PS1, plain stores on PC):
@@ -153,6 +158,7 @@ Shifts, asm and compiler settings:
 - [M29] Allowed only for main `func_80017820` and `func_80017860`: a named PS1 asm macro in `include/ps1ops.h` (inline asm under
   `!VERSION_PC && !PERMUTER && !M2CTX`, native C on PC); inline asm stays forbidden elsewhere. [M38] `PS1_BREAK(1, 0)` for
   `func_80011C90`'s `break 1,0`.
+- FM8-R R4: game_80017618 (0x80017618-0x8001785C) is hand-written assembly: Stack_switch_high, Stack_restore_high, Memory_copy_blocks16, func_800176DC, Cd_flush_marked_image_pages, Memory_range_zero, Memory_range_clear, Memory_range_is_clear and Memory_clear_mask_bits stay FUNCTIONAL for good, outside every promotion pool (user 2026-11-30 FM8-R).
 - [M8] [M13] [M19] [M36] [M37] [M38] Per-function or per-symbol compiler settings (gate D1: `-fno-schedule-insns`, no gcse,
   `absolute_externs`, `extern volatile`) only for the functions named there, measure first, kept only on an exact MATCH with `make
   check` green and no neighbour changed; report the figures.
@@ -184,6 +190,7 @@ Shifts, asm and compiler settings:
   `include/ps1ops.h` (and `PS1_RESIDUE` for an unset local) before adding one. Typed sub-record views are left to the view rulings.
 - [P5] Never FAKEMATCH, stay FUNCTIONAL: any of those UB forms written by hand; `scalar-extern`, `bound-overrun`, `overlap`,
   `unprototyped-args`, `narrow-param`, `incompatible-call`, and device-unruled codegen-only tricks.
+- FM8-R R1: asm-label alias extern views remain refused under P5/M27; Pool_flush_pending_frees, Camera_build_orbit_matrix and Actor_test_pool_room stay FUNCTIONAL (user 2026-11-30 FM8-R).
 - [P6] Lints: devicelint accepts in a marked function only its classes' rules (D17 flags an excluded or unknown class); formlint still
   runs; `tools/fakematch.py --check` checks markers and functests (`--check --range BASE`, and `make hygiene`); the body comparison runs
   in range mode only.
