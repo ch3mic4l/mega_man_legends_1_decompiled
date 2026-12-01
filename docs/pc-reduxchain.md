@@ -401,7 +401,11 @@ report them).
 
 ## Stage-setup CD charge
 
-Master at `6c11dcd1488f057ddc43be953ac355565de5f42c` had no stage-setup CD
-charge switch. The lane6 experiment in `f2b7659f5` was reverted on lane6 by
-`a6e5d26ce`, and master lacks the charge. The charge-on
-comparison of the initial nine legs is pending that switch.
+The switch exists since m7-cdcharge1: `pc_game --stage-setup-charge` (off by
+default) and `tools/pc/release_check.py --stage-setup-charge`, which also swaps in
+the 44 charged routes of `config/release_charged.yaml`. With it, the release
+check replays 35 of this chain's 38 legs to their checks (farm
+`farm-kewgntek`, 351/373). `card-lake-earned-mb-maingate-entry` and the two legs
+after it fail ([docs/pc-p9.md](pc-p9.md#opt-in-charge-charged-chain-and-a-cost-model-trial-m7-cdcharge1-r1-2026-11-30)).
+`tools/pc/redux_chain.py` does not pass the switch yet, so no charge-on PC/Redux
+endpoint comparison of these legs has been made.
