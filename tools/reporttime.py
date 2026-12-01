@@ -30,10 +30,18 @@ def tables(text):
         yield n, header, cs, line
 
 
-def minutes(header, cs, line):
+def minutes(header, cs, line, never_jobs=()):
+    jobs = set(JOB.findall(line))
+    queue_only = bool(jobs) and jobs <= set(never_jobs)
+    skipped_wall = False
     for h, c in zip(header, cs):
         if re.search(r'\bmin(?:utes)?\b', h, re.I) and re.fullmatch(r'\d+(?:\.\d+)?', c):
+            if queue_only and re.search(r'wall|queue', h, re.I):
+                skipped_wall = True
+                continue
             return float(c)
+    if skipped_wall:
+        return 0.0
     m = re.search(r'\b(\d+(?:\.\d+)?)\s*min\b', line, re.I)
     return float(m[1]) if m else None
 
@@ -85,6 +93,9 @@ def check(report, brief, tree, base, tip, git):
     patches = []
     for sha, stamp, subject in history:
         patches.append((stamp, git(tree, 'show', '--format=', '--unified=0', sha, '--', 'docs/claims.md', *[p for p, _ in docs]) or ''))
+    # Only jobs explicitly recorded as never searched can invalidate labelled wall time.
+    outcomes = re.split(r'\n|(?<=[.!?])\s+|;\s*(?=(?:farm\s+)?(?:permuter\s+)?job\s+)', report, flags=re.I)
+    never_jobs = {job for para in outcomes if NEVER.search(para) for job in JOB.findall(para)}
     seen = set()
     for line, hdr, cs, row in report_rows:
         for ident in ROW.findall(cs[0]):
@@ -97,12 +108,12 @@ def check(report, brief, tree, base, tip, git):
             detail = row + '\n' + '\n'.join(related)
             if not re.search(r'stopp?ed|FUNCTIONAL|no exact', detail, re.I) or re.search(r'\bMATCHING\b|unexamined|not reached|excluded', cs[-1], re.I):
                 continue
-            reported = minutes(hdr, cs, row)
+            reported = minutes(hdr, cs, row, never_jobs)
             if reported is None:
                 for _, doc in docs:
                     for _, h, c, r in tables(doc):
                         if ident in c[0] and not re.search(r'superseded', r, re.I):
-                            reported = minutes(h, c, r)
+                            reported = minutes(h, c, r, never_jobs)
                             if reported is not None:
                                 break
                     if reported is not None:
@@ -122,7 +133,7 @@ def check(report, brief, tree, base, tip, git):
             used = min(bound, reported) if reported is not None else bound
             required = allowance(brief, ident, row)
             if early and used < required - 1 and not LEVER.search(detail):
-                out.append(('W1', line, f'{ident}: stopped at {used:.2f} min (claim-to-record bound {bound:.2f} min), allowance ~{required:g} min; task closed at {elapsed:.2f}/{float(box[1])*60:g} min: use the row allowance or name a specific exhausted lever in its own row'))
+                out.append(('W1', line, f'{ident}: stopped at {used:.2f} min (claim-to-record bound {bound:.2f} min), allowance ~{required:g} min; task closed at {elapsed:.2f}/{float(box[1])*60:g} min: use the row allowance or name a specific exhausted lever in its own row (levers: tools/reporttime.py LEVER)'))
     # Outcomes and credit must refer to the same explicitly named jobs.
     # Split independent sentences and new-job clauses to avoid lending a
     # searched job's credit to a different cancelled job in the paragraph.

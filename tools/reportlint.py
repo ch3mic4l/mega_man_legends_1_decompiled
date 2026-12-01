@@ -3188,19 +3188,19 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
         out.append(("S1", body[-1][0] if body else 1, "the last line is not exactly `STATUS: DONE` or `STATUS: BLOCKED`: make it the "
                                                              "report's last line, alone (a BLOCKED reason goes on the line above)"))
     tested = [(i + 1, m.group(1)) for i, x in enumerate(lines) if (m := TESTED_RE.match(x))]
+    own_task = own_task_id(text, report_path)
     head = revision or (git(tree, "rev-parse", "HEAD") if tree else None)
     if tree and revision is None and head:
         named = re.search(r"^Worktree: .+, branch \S+, tip `?([0-9a-f]{7,40})", lines[0] if lines else "")
         sha = named.group(1) if named else tested[-1][1] if tested else None
         submitted = git(tree, "rev-parse", "--verify", "--quiet", sha + "^{commit}") if sha else None
-        if submitted and is_ancestor(tree, submitted, head):
+        if submitted and (submitted == head or later_task_moves(tree, submitted, head, own_task, report_path) is not None):
             if submitted != head:
                 infos.append(f"[revision] judging submitted tip {submitted} (lane HEAD {head})")
             head = submitted
-        elif named:
+        elif named and not (submitted and is_ancestor(tree, submitted, head)):
             out.append(("T1", 1, f"Worktree tip {sha} is not an ancestor of lane HEAD {head}: name the submitted ancestor commit"))
     eval_head = head
-    own_task = own_task_id(text, report_path)
     t1_info_ids = None
     full = None
     if not tested:
