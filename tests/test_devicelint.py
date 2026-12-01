@@ -513,20 +513,20 @@ def test_d8_the_whole_record_or_a_zero_offset_is_clean():
 
 
 def test_d8_overlapping_record_extern():
-    src = ("typedef struct { s16 cos, sin; } SinCos;\nPS1_LAYOUT(SinCos, 4);\nextern SinCos Load_screen_ring_sincos[];\nextern SinCos D_80099ADA[];\n"
-           + fn("    a->f00 = D_80099ADA[1].cos;\n    a->f04 = Load_screen_ring_sincos[1].cos;"))
+    src = ("typedef struct { s16 cos, sin; } SinCos;\nPS1_LAYOUT(SinCos, 4);\nextern SinCos D_80099AD8[];\nextern SinCos D_80099ADA[];\n"
+           + fn("    a->f00 = D_80099ADA[1].cos;\n    a->f04 = D_80099AD8[1].cos;"))
     out = lint(src)
     assert [h[2] for h in out] == ["D8"] and "D_80099ADA" in out[0][3]
 
 
 def test_d8_a_scalar_array_inside_a_record_is_the_project_form():
-    src = ("typedef struct { s16 a, b; } Rec;\nPS1_LAYOUT(Rec, 4);\nextern Rec Load_screen_ring_sincos[];\nextern s16 D_80099ADA[];\n"
-           + fn("    a->f00 = D_80099ADA[1];\n    a->f04 = Load_screen_ring_sincos[1].a;"))
+    src = ("typedef struct { s16 a, b; } Rec;\nPS1_LAYOUT(Rec, 4);\nextern Rec D_80099AD8[];\nextern s16 D_80099ADA[];\n"
+           + fn("    a->f00 = D_80099ADA[1];\n    a->f04 = D_80099AD8[1].a;"))
     assert rules(src) == []
 
 
 def test_d8_the_pair_must_be_new_in_the_range():
-    src = ("typedef struct { s16 cos, sin; } SinCos;\nPS1_LAYOUT(SinCos, 4);\nextern SinCos Load_screen_ring_sincos[];\nextern SinCos D_80099ADA[];\n"
+    src = ("typedef struct { s16 cos, sin; } SinCos;\nPS1_LAYOUT(SinCos, 4);\nextern SinCos D_80099AD8[];\nextern SinCos D_80099ADA[];\n"
            + fn("    a->f00 = D_80099ADA[1].cos;"))
     old = src.replace("a->f00 = D_80099ADA[1].cos;", "a->f00 = 1;")
     assert rules(src, old) == []                # the declarations were there already, only the body changed

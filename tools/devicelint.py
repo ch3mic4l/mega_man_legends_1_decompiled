@@ -93,7 +93,7 @@ RULES = [
      "type, used once after at most one call on each path (m7-devr2 brief); no casts or views across calls. The asm evidence remains a review check"),
     ("D8", "field-offset-view",
      "`(u8 *)&p->a + k` (or `)[k]`) with k > 0: a byte pointer from one member reaching a different one; and an `extern` of a RECORD type whose address is "
-     "inside the record of another `extern` of the same file (`D_80099ADA` over `Load_screen_ring_sincos`; a scalar or byte array at an absolute address inside a record is "
+     "inside the record of another `extern` of the same file (`D_80099ADA` over `D_80099AD8`; a scalar or byte array at an absolute address inside a record is "
      "the project's `[]` extern form and passes)",
      "an overlapping or fake record view used only for its address (lane4i review P2); the real layout is expressed with the real field",
      None),
