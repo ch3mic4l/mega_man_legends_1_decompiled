@@ -1765,13 +1765,13 @@ void Stg_actor_defeat_release(StgRec *rec) {
     rec->f00 &= 0xFD;
 }
 
-/* Calls D_80110384[state](rec). When the byte f387 is 0: f15E is built from the bytes at 0x64..0x66 (shifted left by 0, 5 and 10), the first two drop by 4 (both = 0 and f15E |= 0x8000 when the first goes negative), and the byte at 0x66 decrements, stopping at 0, while f15E has mask 0x8000.
+/* Calls St0e_actor_reaction_handlers[state](rec). When the byte f387 is 0: f15E is built from the bytes at 0x64..0x66 (shifted left by 0, 5 and 10), the first two drop by 4 (both = 0 and f15E |= 0x8000 when the first goes negative), and the byte at 0x66 decrements, stopping at 0, while f15E has mask 0x8000.
  * Otherwise f387 decrements and f15E = 0x4210. */
 void Stg_actor_reaction_step(StgRec *rec) {
     u8 *c = (u8 *)rec + 0x64; /* PS1-layout: the three colour bytes at 0x64..0x66 */
     s32 r, g, b;
 
-    PS1_FN(StgFn, D_80110384[rec->state])(rec);
+    PS1_FN(StgFn, St0e_actor_reaction_handlers[rec->state])(rec);
     /* matching form: `rec->f387` read twice (cached in a local: 4 differing lines, same size) */
     if (*(s8 *)&rec->f387 == 0) {
         r = c[0] & 0x1F; /* PS1-layout */

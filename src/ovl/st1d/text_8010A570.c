@@ -126,7 +126,7 @@ void Stg_actor_defeat_release(StgRec *rec) {
     rec->f00 &= 0xFD;
 }
 
-/* Calls Subcity_actor_reaction_handlers[state](rec). When f387 == 0, rebuilds f15E from the 5-bit fields of the bytes
+/* Calls St1d_actor_reaction_handlers[state](rec). When f387 == 0, rebuilds f15E from the 5-bit fields of the bytes
  * at +0x64..+0x66 and subtracts 4 from the first two (both zeroed and mask 0x8000 set in f15E when
  * the first goes negative); while f15E (as s16) has mask 0x8000 the third byte is decremented,
  * floored at 0. Otherwise f387 -= 1 and f15E = 0x4210. */
@@ -135,7 +135,7 @@ void Stg_actor_reaction_step(StgRec *rec) {
     s8 v; /* kept s8: s32 gives 10 differing lines (256 -> 252 B) */
     s32 r, g, b;
 
-    PS1_FN(StgFn, Subcity_actor_reaction_handlers[rec->state])(rec);
+    PS1_FN(StgFn, St1d_actor_reaction_handlers[rec->state])(rec);
     v = *(s8 *)&rec->f387;
     if (v == 0) {
         r = c[0] & 0x1F; /* PS1-layout */

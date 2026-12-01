@@ -307,3 +307,4 @@ St0e_variant_actor_states = 0x801102F8;
 St0e_actor_patrol_handlers = 0x8011032C;
 St0e_close_range_states = 0x8011035C;
 St0e_actor_hop_handlers = 0x80110378;
+St0e_actor_reaction_handlers = 0x80110384;

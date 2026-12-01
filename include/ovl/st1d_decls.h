@@ -199,7 +199,7 @@ extern u8 D_80114C64[];
 extern StgPos D_80114C74;
 extern u32 Subcity_actor_with_children_modes[];
 extern u32 St1d_close_range_states[];
-extern u32 Subcity_actor_reaction_handlers[];
+extern u32 St1d_actor_reaction_handlers[];
 extern u32 Subcity_linked_part_handlers[];
 extern u32 Subcity_linked_part_clip_handlers[];
 extern u32 Subcity_gunner_handlers[];

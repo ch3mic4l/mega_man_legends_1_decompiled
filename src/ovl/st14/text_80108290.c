@@ -1727,9 +1727,9 @@ void Stg_actor_defeat_release(StgRec *rec) {
     rec->f00 &= 0xFD;
 }
 
-extern u32 St14_reaction_states[];
+extern u32 St14_actor_reaction_handlers[];
 
-/* Colour-fade step of a stage object (as Stg_actor_patrol_step): runs St14_reaction_states[state]; while the byte f387 is non-zero it only
+/* Colour-fade step of a stage object (as Stg_actor_patrol_step): runs St14_actor_reaction_handlers[state]; while the byte f387 is non-zero it only
  * counts f387 down and sets the colour halfword f15E to 0x4210, otherwise it runs the same fade of the three 5-bit colour
  * channels at +0x64..+0x66 into f15E. The object's kind is not shown by the code. */
 void Stg_actor_reaction_step(StgRec *obj) {
@@ -1737,7 +1737,7 @@ void Stg_actor_reaction_step(StgRec *obj) {
     s32 red, green, blue;
     s8 hold; /* an s8 local: as an s32, 10 differing lines, size 256 -> 252 B (formlint) */
 
-    PS1_FN(StgFn, St14_reaction_states[obj->state])(obj);
+    PS1_FN(StgFn, St14_actor_reaction_handlers[obj->state])(obj);
     hold = *(s8 *)&obj->f387;
     if (hold == 0) {
         /* PS1-layout: c[0..2] are the record's bytes 0x64..0x66 (colour channels) */

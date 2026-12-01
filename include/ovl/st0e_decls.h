@@ -104,7 +104,7 @@ extern u32 St0e_variant_actor_states[];
 extern u32 St0e_actor_patrol_handlers[];
 extern u32 St0e_close_range_states[];
 extern u32 St0e_actor_hop_handlers[];
-extern u32 D_80110384[];
+extern u32 St0e_actor_reaction_handlers[];
 extern u32 D_80110398[];
 extern u8 D_801103A4[];
 extern u32 D_801103B0[];
