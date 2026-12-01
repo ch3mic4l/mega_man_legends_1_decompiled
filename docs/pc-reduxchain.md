@@ -371,6 +371,7 @@ at each pad-first leg's first differing pass `P` and `P+1`):
 | `card-lake-earned-mb-uptown-win` | Pad-first | 31992 | 7044: `0xffdf->0xff9f` / `0xff9f->0xff9f` / `0xffdf->0xff9f` | 7045 / 7869, 5 | none / none, 0 |
 | `card-lake-earned-takeoff-survey` | Pad-first | 33497 | 22928: `0xfbff->0xffff` / `0xffff->0xffff` / `0xfbff->0xffff` | 22929 / 31987, 5 | none / none, 0 |
 | `card-earned-cardon-arrival-survey` | Pad-first | 34667 | 6710: `0xffbf->0xffff` / `0xffff->0xffff` / `0xffbf->0xffff` | 6712 / 18961, 11 | 22071 / 21618, 0 |
+| `card-attack-unforged-win` (`m7-padedge1`) | Pad-first | 38201 | 5244: `0xffff->0xbfff` / `0xbfff->0xbfff` / `0xffff->0xbfff`; 9948: `0xff3f->0xff7f` / `0xff7f->0xff7f` / `0xff3f->0xff7f` | 9949 / 14449, 8 | 14559 / 14558, 0 |
 
 All 8 pad-first legs read their first differing mask on Redux's pass (`P+1`)
 with `--pad-phase-trace` on, and all 8 reach 0 endpoint differences (6 with
@@ -378,6 +379,20 @@ zero CD or gameplay splits across the entire leg; `mb-street2` and
 `card-earned-cardon-arrival-survey` now split first on CD at passes 5752 and
 21618 and still converge to 0 endpoint differences). All 5 CD-first legs stay
 split at their CD-first passes (5092, 5111, 5108, 5111, 5071) as expected.
+
+The ninth pad-first leg, `card-attack-unforged-win`, was added by
+`m7-reduxchain4` after this validation. `m7-padedge1` replayed it with the
+option on. The Redux side is a fresh local capture (job `j2797`, 687 s to pass
+38201, BIOS `SCPH-7001 (US) (502224b6) [Scph7001.bin]`) whose every-pass
+`Pads_update` rows were the trace, and the PC side is lane6 at
+`e42db955c191f5b712010ac4ae772fc396079040`. The PC raw words were read by GDB
+after `PC_HOOK(pads_update)` in `Pads_update`, so a refresh made by the hook
+is included. With the option on, the PC reads both first differing masks on
+Redux's pass and reaches 0 endpoint differences. It still has one transient CD split:
+finish 74 counts at the top of pass 14558 on the PC and one pass later on
+Redux, `step` follows at 14559, and the leg converges again before its end.
+This is the same pattern as `mb-street2` and `card-earned-cardon-arrival-survey`.
+That makes 9 of 9 pad-first legs at 0 endpoint differences with the option on.
 Unit tests in `src/pc/padtest/padtest.c` (`test_pad_phase`) and CLI tests in
 `tests/test_pad_phase_cli.py` cover both offset directions, the off control,
 and malformed-trace setup errors.
@@ -423,7 +438,8 @@ traced on the Clozer card. **Class: timing-model phase (the Q-RD1 kind), not a
 PC bug.** The default PC clock charges no CPU time for that set-up pass, so the
 read starts early and its last sector falls one pass before Redux's.
 
-**PC timeline** (gdb on `pc_game` at the revision below: `pc_hook_frame`,
+**PC timeline** (gdb on `pc_game` at lane6 `6285741ccf`; the four-way control
+table below was re-run at `e42db955c191f5b712010ac4ae772fc396079040` and gave the same figures: `pc_hook_frame`,
 `pc_hook_pads_update`, `CdControl`, `CdControlB`, `Cd_ready_cb_ring`,
 `Cd_sync_cb`, `Cd_request_finish`, each with the CD model's tick `g.now`; one
 tick = 1/9000 s, a vblank 150 ticks). Off = default, on = `--stage-setup-charge`:
@@ -467,5 +483,17 @@ pad-phase option removes.
 
 The charge does not fit every stage. On `card-attack-unforged-win` it moves
 the first CD split from 14449 (71 / 72) to 5123 (11 / 12, the PC now a pass
-**late**). Neither control is a default: the stage set-up charge stays opt-in
+**late**). With the pad-phase option as well, that leg still reaches 0 endpoint
+differences (against the `j2797` capture). Without the pad-phase option it keeps
+the 8 off-run differences. The pad-phase option alone gives 0, with its first CD
+split at 14558 (74 / 73). Neither control is a default: the stage set-up charge stays opt-in
 until a whole charged release chain passes ([Stage-setup CD charge](#stage-setup-cd-charge)).
+
+**What still differs by default.** The default replay is unchanged, and so is
+the measured truth for it: the 14 differing endpoints remain. The 9 pad-first
+legs come from the loop-top vblank phase (Q-RD1). The 5 CD-first legs come
+from the uncharged stage set-up pass. Both are CPU-time model phases, not PC
+bugs. With both opt-in controls (`--pad-phase-trace` and
+`--stage-setup-charge`), all 5 CD-first legs and the ninth pad-first leg reach
+0 endpoint differences. `card-attack-unforged-win` itself needs only the
+pad-phase option.
