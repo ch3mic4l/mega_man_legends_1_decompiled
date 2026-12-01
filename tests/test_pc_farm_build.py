@@ -2191,3 +2191,45 @@ def test_a_checkout_that_adds_a_file_and_moves_back_during_the_pack_sends_none(e
     env["fake"].functest = "\x7fELF pc_functest"
     assert env["main"]() == 0
     assert [c for c in env["fake"].calls if c[0] == "run"][0][-1] == "none"
+
+
+# --- --win-check (m7-wincfg1): the Windows build as the farm job ---------------------------------------------------------------------
+
+@needs_zstd
+def test_win_check_submits_the_windows_job_with_the_farm_s_mingw(env, capsys):
+    assert env["main"]("--win-check") == 0
+    out = capsys.readouterr().out
+    assert re.search(r"^pc-farm-build: PASS \(win-check: 000000000000: job job0001 on big-box, -c 16, 2 programs", out, re.M)
+    run = [c for c in env["fake"].calls if c[0] == "run"]
+    assert run[0][-6:] == ["job.sh", str(env["tree"]), "0", "16", "none", pfb.WIN_MINGW]
+
+
+def test_the_win_job_runs_win_check_alone_and_packs_the_exes():
+    sh = pfb.job_script(True)
+    assert "@PIPS@" not in sh and "@FORCE_FAIL_FILE@" not in sh
+    assert "MML_MINGW=$MINGW MML_WIN_REPO_ROOT=$REPO_ROOT" in sh and "tools/pc/win/win_check.sh" in sh
+    assert "configure_pc.py" not in sh and "build/pc/" not in sh                  # standalone: no Linux PC build
+    assert "-name 'pc_*.exe'" in sh and 'st ok "$(printf' in sh
+    assert subprocess.run(["bash", "-n"], input=sh, text=True).returncode == 0
+    assert pfb.job_script() != sh
+
+
+def test_win_check_defaults(monkeypatch, tmp_path):
+    seen = {}
+
+    class Stop(Exception):
+        pass
+
+    def build(a, rem, root):
+        seen.update(vars(a))
+        raise Stop
+
+    monkeypatch.setattr(pfb, "Build", build)
+    monkeypatch.setattr(pfb, "find_zstd", lambda: "zstd")
+    with pytest.raises(Stop):
+        pfb.main(["--win-check", "--tag", ""], root=tmp_path)
+    assert seen["where"] == "nfs" and seen["repo_root"] == "/MML1/mml" and seen["mingw"] == pfb.WIN_MINGW
+    assert pfb.LOCAL_TARGETS == ["win-check"]
+    with pytest.raises(Stop):
+        pfb.main(["--tag", ""], root=tmp_path)
+    assert seen["where"] == "any" and seen["repo_root"] == str(tmp_path) and pfb.LOCAL_TARGETS == ["pc", "pc-san"]

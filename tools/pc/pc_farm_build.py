@@ -252,7 +252,48 @@ def find_zstd():
     return None
 
 
-def job_script():
+# `--win-check` (m7-wincfg1): the same run (pack, run folder, submit, wait, judge, fetch, cleanup) with this job instead: the Windows build
+# from the packed tree alone (tools/pc/win/win_check.sh: configure_win.py, its generators and ninja; no Linux PC build) with the farm's
+# MinGW-w64 (MINGW, job argument 5), then build/win/*.exe packed. The same status line as JOB_SH (`ok PROGRAMS WALL PEAK T T`).
+WIN_MINGW = "/farm/home/chris/tools/mingw-w64"   # tools/pc/win/mingw_install.sh's prefix on the farm (docs/pc-windows.md, "Toolchain")
+WIN_JOB_SH = r"""#!/bin/bash
+# pc_farm_build.py --win-check's farm job (generated; see tools/pc/pc_farm_build.py): unpack the tree, cross-build build/win, pack the programs.
+set -uo pipefail
+REPO_ROOT=$1 FORCE_FAIL=$2 JOBS=$3 PROV=${4:-none} MINGW=$5
+D=$(pwd -P)
+exec 3>&1 >>"$D/build.log" 2>&1
+st() { printf '%s\n' "$*" > "$D/status.tmp" && mv -f "$D/status.tmp" "$D/status"; }
+fail() { echo "== FAILED: $*"; st "fail $*"; tail -n 40 "$D/build.log" >&3; exit 1; }
+st running
+gcc -dumpfullversion > "$D/gcc" 2>/dev/null || rm -f "$D/gcc"
+echo "== $(hostname) $(date -Is) cpus=$(nproc)"
+mkdir tree && cd tree || fail "mkdir tree"
+zstd -dc ../src.tar.zst | tar --no-same-owner -xf - || fail "unpack"
+export UV_CACHE_DIR=$D/.uv UV_PYTHON_INSTALL_DIR=$D/.uvpy MML_CPP=cpp PC_JOBS=$JOBS MML_BUILD_REV=$PROV MML_MINGW=$MINGW MML_WIN_REPO_ROOT=$REPO_ROOT
+uv venv -q --python '>=3.12' .venv || fail "uv venv"
+uv pip install -q --python .venv/bin/python @PIPS@ || fail "uv pip install"
+export PATH=$PWD/.venv/bin:$PATH
+command -v ninja >/dev/null || uv pip install -q --python .venv/bin/python ninja || fail "uv pip install ninja"
+echo "== $(.venv/bin/python --version) $("$MINGW"/usr/bin/x86_64-w64-mingw32-gcc --version | head -n1) cmake $(cmake --version | head -n1) ninja $(ninja --version)"
+if [ "$FORCE_FAIL" = 1 ]; then printf '\n#error "PC_FARM_BUILD_FORCE_FAIL=1"\n' >> @FORCE_FAIL_FILE@; fi
+TIMEFORMAT='%R %U %S'
+t0=$(date +%s)
+{ time tools/pc/win/win_check.sh; } 2>"$D/time.pc" || { cat "$D/time.pc"; fail "win_check.sh"; }
+wall=$(( $(date +%s) - t0 ))
+peak=$(cat /sys/fs/cgroup/memory.peak 2>/dev/null || echo 0)
+grep '^win-check: PASS' "$D/build.log" >&3
+progs=$(find build/win -maxdepth 1 -type f -name 'pc_*.exe' | sort)
+[ -n "$progs" ] || fail "no programs built"
+printf '%s\n' $progs | tar -cf - -T - | zstd -q -3 -T"$JOBS" > ../out.tar.zst || fail "pack"
+(cd .. && sha256sum out.tar.zst > out.sha256) || fail "sha256"
+echo "== build/win $(tail -n1 "$D/time.pc") (wall user sys); peak $peak"
+st ok "$(printf '%s\n' $progs | wc -l)" "$wall" "$peak" "$(tail -n1 "$D/time.pc" | tr ' ' ,)" -
+"""
+
+
+def job_script(win=False):
+    if win:
+        return WIN_JOB_SH.replace("@PIPS@", " ".join(ff.q(p) for p in PIPS)).replace("@FORCE_FAIL_FILE@", FORCE_FAIL_FILE)
     return (JOB_SH.replace("@PIPS@", " ".join(ff.q(p) for p in PIPS)).replace("@FORCE_FAIL_FILE@", FORCE_FAIL_FILE)
             .replace("@DISC@", " ".join(DISC_PROGRAMS)))
 
@@ -839,7 +880,8 @@ class Build:
         force = "1" if os.environ.get("PC_FARM_BUILD_FORCE_FAIL") == "1" else "0"
         post_arg = f" --post {ff.q(post)}" if post else ""
         cmd = (f"run -d --key {ff.q(self.key)} -c {self.cpus} -m {self.a.mem} -t {self.time} --where {self.where}{post_arg} --no-venv -n mml-pcb"
-               f" bash job.sh {ff.q(self.a.repo_root)} {force} {self.cpus} {ff.q(self.prov)}")
+               f" bash job.sh {ff.q(self.a.repo_root)} {force} {self.cpus} {ff.q(self.prov)}"
+               + (f" {ff.q(self.a.mingw)}" if getattr(self.a, "win_check", False) else ""))
         self.submitting = True
         for k in range(4):
             rc, out, err = self.rem.farm(self.dir, cmd, timeout=120)
@@ -1076,7 +1118,7 @@ class Build:
     def fetch(self, zstd, rec=None):
         """out.tar.zst -> build/pc-farm/, its sha256 checked, unpacked into the tree (build/pc/pc_*, build/pc-san/pc_*, their .rev sidecars,
         both syms.ld). Every old local sidecar is deleted first: one the archive does not bring back must not vouch for a fetched binary."""
-        for tree in ("build/pc", "build/pc-san"):
+        for tree in (() if getattr(self.a, "win_check", False) else ("build/pc", "build/pc-san")):
             for old in (self.root / tree).glob("pc_*.rev"):
                 old.unlink(missing_ok=True)
         work = self.root / WORK
@@ -1278,7 +1320,7 @@ class Build:
             before = build_rev.git_state(self.root)     # the checkout's own state (git, never an inherited MML_BUILD_REV), read just before packing
             nfiles, nbytes = make_pack(self.root, pack, zstd)
             self.prov = snapshot_prov(self.root, pack, zstd, before)    # `none` unless the pack is provably that state
-            jobsh.write_text(job_script())
+            jobsh.write_text(job_script(getattr(self.a, "win_check", False)))
             say(f"{self.rev[:12]}: packed {nfiles} files ({nbytes / 1e6:.1f} MB); uploading to {self.dir}")
             self.stage(pack, jobsh)
             pack.unlink()
@@ -1303,11 +1345,15 @@ class Build:
             fetched = self.fetch(zstd, rec)
             verified = True
             peak = peak_b // (1 << 20)
-            say(f"build/pc {st[4]}, build/pc-san {st[5]} (wall,user,sys s on the farm)")
+            if getattr(self.a, "win_check", False):
+                say(f"build/win {st[4]} (wall,user,sys s on the farm)")
+            else:
+                say(f"build/pc {st[4]}, build/pc-san {st[5]} (wall,user,sys s on the farm)")
             cores = f"-c {self.cpus}" + (f" after a fallback from -c {self.a.cpus} (job {self.fell_back} cancelled)" if self.fell_back else "")
             if self.restarted:
                 cores += f" (job {self.restarted} cancelled after its start: resubmitted on the original rule)"
-            return f"PASS ({self.rev[:12]}: job {self.job} on {rec.get('node') or '?'}, {cores}, {nprog} programs, build {wall} s wall, peak {peak} MB, fetched {fetched / 1e6:.1f} MB)"
+            what = "win-check: " if getattr(self.a, "win_check", False) else ""
+            return f"PASS ({what}{self.rev[:12]}: job {self.job} on {rec.get('node') or '?'}, {cores}, {nprog} programs, build {wall} s wall, peak {peak} MB, fetched {fetched / 1e6:.1f} MB)"
         finally:
             self.finish(verified)
 
@@ -1339,9 +1385,12 @@ def scale_time(t, cpus, to):
     return f"{out // 60}m" if out % 60 == 0 else f"{out}s"
 
 
+LOCAL_TARGETS = ["pc", "pc-san"]                # local_build's make targets (`--win-check`: win-check)
+
+
 def local_build(root, reason):
-    say(f"building here ({reason}): nice make pc pc-san")
-    r = subprocess.run(["nice", "make", "pc", "pc-san"], cwd=root)
+    say(f"building here ({reason}): nice make {' '.join(LOCAL_TARGETS)}")
+    r = subprocess.run(["nice", "make", *LOCAL_TARGETS], cwd=root)
     return r.returncode
 
 
@@ -1350,7 +1399,7 @@ def main(argv=None, root=ROOT):
     ap.add_argument("--remote", default=ff.REMOTE, help="the farm's container (default $FARM_REMOTE or chris@chris)")
     ap.add_argument("--ssh", default=os.environ.get("FARM_SSH", "ssh -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=30"))
     ap.add_argument("--runs-dir", default=ff.RUNS_DIR, help="the farm folder that holds the run folders (default %(default)s)")
-    ap.add_argument("--repo-root", default=str(root), help="PC_REPO_ROOT of the programs: the tree they run in (default this tree)")
+    ap.add_argument("--repo-root", default=None, help="PC_REPO_ROOT of the programs: the tree they run in (default this tree)")
     ap.add_argument("--cpus", type=int, default=16, help="-c of the job and ninja's -j (1..16, default 16)")
     ap.add_argument("--mem", default="4G", help="-m of the job (default 4G: measured peak 2.3 GB with -c 16, x1.5)")
     ap.add_argument("--time", default="45m", help="-t of the job (default 45m)")
@@ -1359,14 +1408,23 @@ def main(argv=None, root=ROOT):
     ap.add_argument("--deadline", type=float, default=4 * 3600, help="seconds from the submit until the run gives up (exit 2; default 4 h)")
     ap.add_argument("--local-in-window", action="store_true", help="inside the local window, build here when the farm is unreachable or the job queued for --farm-wait")
     ap.add_argument("--farm-wait", type=float, default=ff.FARM_WAIT, help="with --local-in-window: seconds queued before it builds here, at least the default (%(default)g)")
-    ap.add_argument("--where", choices=ff.WHERE, default="any", help="which copy of the files the job uses: any = the lab machines and the node "
+    ap.add_argument("--where", choices=ff.WHERE, default=None, help="which copy of the files the job uses: any = the lab machines and the node "
                     f"{ff.NODE_NAME} (default; the run folder is put in both copies), nfs = the lab machines only, local = the node only")
     ap.add_argument("--node-host", default=ff.NODE_HOST, help="user@host of the farm node, reached from this machine (default %(default)s)")
     ap.add_argument("--node-name", default=ff.NODE_NAME, help="the node's id in the farm (default %(default)s)")
     ap.add_argument("--node-config", default=ff.NODE_CONFIG, help="the node's own config on the node (default %(default)s)")
     ap.add_argument("--node-runs-dir", default=None, help="the run folders' parent in the node's copy (default: home_root + --runs-dir below /farm/home)")
+    ap.add_argument("--win-check", action="store_true", help="the Windows build instead (m7-wincfg1): tools/pc/win/win_check.sh with the farm's "
+                    "MinGW-w64, build/win/*.exe fetched; --where defaults to nfs (the toolchain is on the farm's NFS share), --repo-root to "
+                    "configure_win's /MML1/mml")
+    ap.add_argument("--mingw", default=WIN_MINGW, help="--win-check: the MinGW-w64 prefix on the farm (default %(default)s)")
     ap.add_argument("--tag", default=None, help=argparse.SUPPRESS)       # tests: the Servbot task (default `servbot current`)
     a = ap.parse_args(argv)
+    if a.repo_root is None:
+        a.repo_root = "/MML1/mml" if a.win_check else str(root)
+    if a.where is None:
+        a.where = "nfs" if a.win_check else "any"
+    LOCAL_TARGETS[:] = ["win-check"] if a.win_check else ["pc", "pc-san"]
     ff.check_farm_wait(ap, a, "PC_FARM_BUILD")
     if a.fallback_wait < 0:
         print("pc_farm_build: error: --fallback-wait must not be negative", file=sys.stderr)
