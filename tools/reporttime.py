@@ -123,16 +123,14 @@ def check(report, brief, tree, base, tip, git):
             required = allowance(brief, ident, row)
             if early and used < required - 1 and not LEVER.search(detail):
                 out.append(('W1', line, f'{ident}: stopped at {used:.2f} min (claim-to-record bound {bound:.2f} min), allowance ~{required:g} min; task closed at {elapsed:.2f}/{float(box[1])*60:g} min: use the row allowance or name a specific exhausted lever in its own row'))
-    # Outcome declarations may be grouped (the real batch-10 report does this).
-    # Resolve a grouped declaration to IDs only within its paragraph/row context.
-    paragraphs = re.split(r'\n\s*\n', report)
+    # Outcomes and credit must refer to the same explicitly named jobs.
+    # Split independent sentences and new-job clauses to avoid lending a
+    # searched job's credit to a different cancelled job in the paragraph.
+    paragraphs = re.split(r'\n\s*\n|(?<=[.!?])\s+|;\s*(?=(?:farm\s+)?(?:permuter\s+)?job\s+)', report, flags=re.I)
     for para in paragraphs:
         if not NEVER.search(para):
             continue
         ids = JOB.findall(para)
-        if not ids:
-            # A grouped outcome is still tied to jobs cited on report rows.
-            ids = [j for _, _, _, row in report_rows for j in JOB.findall(row)]
         credited = re.search(r'(?:search(?:es)? (?:is|are) complete|bounded search is complete|(?<!not )count(?:ed|s)? (?:as|toward)|(?:searched|searching) for \d|\d+(?:\.\d+)? (?:farm|search) min|(?:row|active) minutes?[^.\n]*include[^.\n]*queue)', para, re.I)
         negated = re.search(r'(?:not|never) count(?:ed|s)?|search(?:es)? (?:is|are) not complete|did not (?:complete|fulfill)', para, re.I)
         # A numeric farm/search-minute column credits its row even when the
