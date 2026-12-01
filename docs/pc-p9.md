@@ -1423,7 +1423,7 @@ three cards use `chain: copy`.
 **State against the committed cards** (`tools/statecmp.py`). The street3-out card (save 66022 vs 30790) and the key3room card
 (60222 vs 30140) differ only in the save pass, life, `rand_calls` and Zenny (318 -> 548, R3a). The clear card (52976 vs 29000) also
 differs in place: x/z/yaw (-3144, 4431, 2433) instead of the committed card's (5188, -1787, 3894). It has no children, but R3 does not let a report
-accept a place difference. It stays an open question: restore it by a walk, or accept it.
+accept a place difference. It stays an open question: restore it by a walk, or accept it (the place is restored by inputs in m7-cdcharge4, below).
 
 **Charge-on PC/Redux comparison** (`redux_chain.py --stage-setup-charge`, revision `0b52740eec`, pc_game sha256 `25dbcf92…`,
 Redux unlimited 1555 s, BIOS SCPH-7001 (US)). Leg `card-lake-earned-mb-maingate-entry` (the re-rooted entry: the train controller
@@ -1446,3 +1446,41 @@ one lacks. The clear card's place (above) is still an open R3 question, so the d
 Retained evidence (gitignored, `build/pc/cdcharge3/`): `d1.jev`/`.log` (per-pass charged controller), `cars.jev`, `eng.jev`, the
 charged/uncharged committed-press traces per root, the 13/13 local leg run `legs-0upd7bwj`, and the Redux comparison
 `redux/card-lake-earned-mb-maingate-entry-xji86jsm/comparison.json`.
+
+### The clear card's place restored by inputs, m7-cdcharge4 r1 (2026-12-01)
+
+Question CC3-Q1 (the re-rooted `card-lake-earned-mb-street3-clear` at another place than the committed card), taking the
+recommended path: (c) save where the controller crosses the committed place, else (b) walk there before the save.
+
+**(c) does not exist.** In the per-pass controller trace (`build/pc/cdcharge3/d1.jev`) from the flags (52796) to the stage-8 save
+(66022), the closest approach to (5188, -1787) is 1180 units: (5211, -607) at 59517-59528 (area 2, before the key room at 59584).
+
+**Why a plain walk is not enough.** The committed card stands where the player was when the last small record died (flags at
+28820, no movement until the save at 29000). L1/R1 turn in steps that are multiples of 4 (4, 8, 12, ... up to 72 a pass, from 4
+again after each release), D-pad strafes keep the yaw, and with every record gone R2, L2, SQUARE, TRIANGLE, CROSS and CIRCLE do
+not turn the player (measured from (4641, -899)). The controller's yaw after its last kill is 2433 (1 mod 4); 3894 is 2 mod 4. Only
+R2 (turn to the target) changes the residue, so it has to happen before the last kill. Holding R2 for 4 of the 6 passes of the
+press at 52722 (`R2+SQUARE,4`, `SQUARE,2`) leaves yaw 2438; the flags still fire at 52796, life 12, 548z. Other holds at
+52716-52770 gave residues 0, 1 and 3 (and 2 at 52722 h2, 52728 h1-h3 and 52758 h2-h4).
+
+**Movement facts** (stage 29 area 2, yaw 2438): a single D-pad direction moves 32 units a pass (forward (18.0, 26.4), right
+(26.4, -18.0)) from the first held pass, and a hold of n passes from standstill moves n passes. Diagonals start and stop with a
+transient pass. Walls at z = -607 (x above about 4840) and z = -1569 (x 5150-5510) and at x = 4831 (z -1139 to -1301). Two forward
+legs at two yaws reach any point within their sum, and yaw steps of 4 give about 0.2 units of granularity there.
+
+**The route** (`config/release_inputs/charged/cdcharge4-street3-clear.press`, the clear entry's own file; the controller file and
+the other train-family entries are unchanged): the controller to 52788 with the R2 change; after the clear message (msg 0 at
+53005) the controller's own walk from the clear spot (its presses 59024-59510, 6000 passes earlier) to (5193, -607); DOWN round
+the wall to (4596, -977); RIGHT 23 and DOWN+RIGHT 10 to (4973, -1809); then L1 to yaw 2194, forward 5, R1 to 3490, forward 7, R1
+to 3894: (5188, -1787) yaw 3894 at 53711, saved at 53720 (frames 53740).
+
+**State against the committed card** (`tools/statecmp.py state`, the committed state at 29000 against the state line at 53719): x,
+z and yaw equal. Differ: save pass, life 36 -> 12, `rand_calls`, Zenny 318 -> 548 (R3a), and `cd` 14 -> 15, `msg` 16 -> 0, `txt`
+1388983 -> 0. The committed card was saved during the stage-clear message (180 passes after its flags); in the charged controller
+that state (cd 14, msg 16, txt 1388983) holds only from 52972 to 53004, while the player stands where the last record died. So
+these three live fields cannot match at the committed place. They are the PC's CD read count and the message box's state.
+Card bytes: the new card and cdcharge3's 52976 card differ in 126 bytes (13 runs). Two saves at 53712 and 53720 of the same run
+(same place, cd, msg and txt) already differ in 29, so the rest is not attributed here.
+
+**Default.** Not flipped: R3 asks for a ruling on the three live fields (the m7-cdcharge4 report). The charged release check on
+the task tip is in that report.
