@@ -98,6 +98,8 @@ profiles:
         mml-coder2: opus.coders
         mml-coder3: cross.coders        # user 2026-11-10 (was opus.coders)
         mml-coder4: cross.coders
+        mml-coder7: cross.coders
+        mml-coder8: cross.coders
     hard_coders: opus.hard_coders
     reviewers:
       per_pane:
