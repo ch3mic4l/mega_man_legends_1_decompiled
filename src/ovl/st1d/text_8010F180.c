@@ -290,20 +290,20 @@ void Stg_actor_ground_follow_b(StgRec *rec) {
     rec->f20 = (u32)ground_y << 16;
 }
 
-/* pos2 = pos; fix2 = fix; rot2 = rot; then calls Subcity_sprite_drop_handlers[f08](rec). */
+/* pos2 = pos; fix2 = fix; rot2 = rot; then calls St1d_sprite_drop_states[f08](rec). */
 void Stg_sprite_drop_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
-    PS1_FN(StgFn, Subcity_sprite_drop_handlers[rec->f08])(rec);
+    PS1_FN(StgFn, St1d_sprite_drop_states[rec->f08])(rec);
 }
 
 /* Sets up the effect record that st05's func_801204C4 steps from its table st05's D_80131CDC (state 0): bits 0x22 of f00, a sprite packet (+0x88 header, +0x8C colour, +0x90..+0x94 the position, +0x96 / +0x97 the
  * texture bytes: 0x40 / 0x80, or the first pair of D_80114EE4 (flag 8 clear) / D_80114EF0 with flag 1 of f0F set; +0x98 the size, +0x9A cleared), the kind byte f0E and the lifetime f0B from the flag bits
  * of f0F (1, 2, 0x10, 0x20), starts the effect func_800341BC on +0xBC and sets the state f08 to 2 when Contact_probe_actor returns nonzero, else to the next one.
  * The same function as st05's Stg_sprite_drop_init (identical asm: tools/families.py).
- * Slot 0 of the sprite drop's state table (by f08) Subcity_sprite_drop_handlers. */
+ * Slot 0 of the sprite drop's state table (by f08) St1d_sprite_drop_states. */
 void Stg_sprite_drop_init(StgRec *rec) {
     u32 flags;
 
@@ -363,7 +363,7 @@ void Stg_sprite_drop_init(StgRec *rec) {
 }
 
 /* f0B -= 1. If f0F has the mask 1 clear: f9A = (f9A + 8) & 0x3F. Otherwise idx = (0xF0 - (f0B & 0xFF)) % 6; f96, f97 = D_80114EE4[idx * 2], D_80114EE5[idx * 2] (or D_80114EF0, D_80114EF1 if f0F has the mask 8); f8C = 0x2C808080; Shadow_queue_at_ground(&pos, 0x30, 0x200, 0). Then if f0B != 0 and pos.y < 0: f44 += f4C, f46 += f4E, f48 += f50; f1C += f44 << 8, f20 += f46 << 8, f24 += f48 << 8; func_80030150(fix, pos); f90, f92, f94 = pos.x, y, z. Otherwise f00 = 0 and func_800318D8(rec). If the word at +0xBC has the mask 0x02000000: it is cleared, f08++, and the function returns. Otherwise func_800341BC(&pos, the halfword at f98, 0, 0xA000, f01, the address rec + 0xBC, f0E | 0x08000000, 0, 0x80); the word at +0xBC = 0; hit = Contact_probe_actor(rec); if hit != 0: f08++. Then, whether or not hit was nonzero, if f0F has the mask 4 clear: Stage_idx_damage_hit_mask(hit, 0x28).
- * Slot 1 of the sprite drop's state table (by f08) Subcity_sprite_drop_handlers. */
+ * Slot 1 of the sprite drop's state table (by f08) St1d_sprite_drop_states. */
 void Stg_sprite_drop_step(StgRec *rec) {
     u32 flags;
     s32 idx;
@@ -422,7 +422,7 @@ void Stg_sprite_drop_step(StgRec *rec) {
 }
 
 /* fx = func_80031618(). If it is not NULL: Stg_sprite_drop_set_end_fx_kind7(rec, fx) when f0F has the mask 1, else Stg_sprite_drop_set_end_fx_kind3(rec, fx). f00 = 0 in every case; then func_800318D8(rec).
- * Slot 2 of the sprite drop's state table (by f08) Subcity_sprite_drop_handlers. */
+ * Slot 2 of the sprite drop's state table (by f08) St1d_sprite_drop_states. */
 void Stg_sprite_drop_end(StgRec *rec) {
     StgFx *fx;
 

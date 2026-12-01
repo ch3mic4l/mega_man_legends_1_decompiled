@@ -183,3 +183,4 @@ St11_near_walk_speeds = 0x8010A140;
 St11_idle_wait_delays = 0x8010A1FC;
 St11_talk_camera_target = 0x8010E274;
 St11_tile_vertex_0_v_offsets = 0x8010E168;
+St11_sprite_drop_states = 0x8010A478;

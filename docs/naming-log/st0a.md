@@ -227,3 +227,4 @@ One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Ro
 - `D_80116068` -> `St0a_wander_state_handlers` (role `wander_state_handlers`; identifier-only).
 - `D_80114B08` -> `St0a_area_handler_rows` (role `area_handler_rows`; identifier-only).
 - `D_8011B608` -> `St0a_talk_camera_target` (role `talk_camera_target`; identifier-only).
+- `D_801163EC` -> `St0a_sprite_drop_states` (role `sprite_drop_states`; identifier-only).

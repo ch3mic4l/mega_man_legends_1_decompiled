@@ -321,7 +321,7 @@ void St0b_spawn_kind5_effect_at_pos_F1D4(StgRec *arg0);
 extern u8 D_8011B4DB[];
 extern u8 D_8011B4DD[];
 void Stg_homing_shot_add_near_entry(StgRec *arg0);
-extern u32 D_8011B634[];
+extern u32 St0b_sprite_drop_states[];
 void Stg_sprite_drop_run(ObjHdr *arg0);
 void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
 void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);

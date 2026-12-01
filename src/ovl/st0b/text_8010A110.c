@@ -2881,14 +2881,14 @@ void Stg_homing_shot_draw_quads(u8 *rec) {
     }
 }
 
-extern u32 D_8011B634[];
-/* Copies pos, fix, rot to pos2, fix2, rot2, then calls D_8011B634[f08](rec).
+extern u32 St0b_sprite_drop_states[];
+/* Copies pos, fix, rot to pos2, fix2, rot2, then calls St0b_sprite_drop_states[f08](rec).
  * The same function as st0c's Stg_sprite_drop_run (identical asm: tools/families.py): copies pos, fix and rot to pos2, fix2 and rot2, then runs state f08 of its table. */
 void Stg_sprite_drop_run(ObjHdr *h) {
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
-    PS1_FN(StgFn, D_8011B634[((StgRec *)h)->f08])(((StgRec *)h));
+    PS1_FN(StgFn, St0b_sprite_drop_states[((StgRec *)h)->f08])(((StgRec *)h));
 }
 
 s32 Contact_probe_actor(u8 *rec);
@@ -2900,7 +2900,7 @@ extern u8 D_8011B629[11];
 
 /* The stores of f88/f8C, f0E and f0B sit in each arm of their branches (as the original: shared stores or a local for the value change the code). */
 /* f0F is read again at each test, as the original does: caching it in a local changes 27 lines and shrinks the function from 452 to 432 bytes.
- * Slot 0 of the sprite drop's state table (by f08) D_8011B634. */
+ * Slot 0 of the sprite drop's state table (by f08) St0b_sprite_drop_states. */
 void Stg_sprite_drop_init(StgRec *rec) {
     s32 next;
 
@@ -2973,7 +2973,7 @@ void Stage_idx_damage_hit_mask(s32 a, s32 b);
  * return. Else func_800341BC(rec + 0x14, halfword +0x98, 0, 0xA000, f01, rec + 0xBC, (s8)f0E |
  * 0x08000000, 0, 0x80); word +0xBC = 0; v = Contact_probe_actor(rec); f08++ when v is nonzero; when
  * f0F mask 0x04 is clear, Stage_idx_damage_hit_mask(v, 0x28).
- * Slot 1 of the sprite drop's state table (by f08) D_8011B634. */
+ * Slot 1 of the sprite drop's state table (by f08) St0b_sprite_drop_states. */
 void Stg_sprite_drop_step(StgRec *rec) {
     s32 hit;
     s32 idx;
@@ -3035,7 +3035,7 @@ void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
 void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
 /* fx = func_80031618(). When non-NULL: Stg_sprite_drop_set_end_fx_kind7(rec, fx) if f0F mask 0x01 is set, else
  * Stg_sprite_drop_set_end_fx_kind3(rec, fx). f00 = 0 in every case, then func_800318D8(rec).
- * Slot 2 of the sprite drop's state table (by f08) D_8011B634. */
+ * Slot 2 of the sprite drop's state table (by f08) St0b_sprite_drop_states. */
 void Stg_sprite_drop_end(StgRec *rec) {
     StgFx *fx;
 

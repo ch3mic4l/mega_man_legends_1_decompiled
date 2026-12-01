@@ -167,7 +167,7 @@ void Stg_idle_homing_shot_sound_0(StgRec *arg0);
 void Stg_homing_shot_delayed_sound_142(StgRec *arg0);
 void St10_spawn_kind5_effect_at_pos_A380(StgRec *arg0);
 void St10_spawn_kind5_effect_at_pos_A3A0(StgRec *arg0);
-extern u32 D_801148C0[];
+extern u32 St10_sprite_drop_states[];
 void Stg_sprite_drop_run(ObjHdr *arg0);
 void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
 void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);

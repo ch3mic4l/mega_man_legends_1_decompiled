@@ -216,7 +216,7 @@ extern u8 D_80114EE4[];
 extern u8 D_80114EE5[];
 extern u8 D_80114EF0[];
 extern u8 D_80114EF1[];
-extern u32 Subcity_sprite_drop_handlers[];
+extern u32 St1d_sprite_drop_states[];
 extern u32 D_80114F08[];
 extern u8 D_80114F1C[];
 extern u8 D_80114F1D[];

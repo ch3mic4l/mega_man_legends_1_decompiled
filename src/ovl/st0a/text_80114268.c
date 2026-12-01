@@ -287,7 +287,7 @@ u8 *Pool_take_class40_actor(void);
 void func_80030150(s32 *, s16 *);
 void Hud_row_take(u8 *, s32, s32, s32, s32);
 void St0a_release_woods_boss_F0D4(void *arg0);
-extern u32 D_801163EC[];
+extern u32 St0a_sprite_drop_states[];
 void Stg_sprite_drop_run(ObjHdr *arg0);
 void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
 void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);

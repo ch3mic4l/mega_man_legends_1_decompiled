@@ -458,3 +458,4 @@ St0b_near_mode7_step_handlers = 0x8011B388;
 St0b_wander_state_handlers = 0x8011B2E8;
 St0b_anim_scripts = 0x8011C054;
 St0b_area_handler_rows = 0x80119814;
+St0b_sprite_drop_states = 0x8011B634;

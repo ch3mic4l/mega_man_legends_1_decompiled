@@ -135,7 +135,7 @@ extern u32 St11_npc_rise_away_handlers[];
 void Stg_npc_rise_away_run(StgRec *arg0);
 void St11_defer_record_3C0_free_5214(StgRec *arg0);
 void St11_defer_record_3C0_free_67A0(u8 *arg0);
-extern u32 D_8010A478[];
+extern u32 St11_sprite_drop_states[];
 void Stg_sprite_drop_run(ObjHdr *arg0);
 void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
 void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);

@@ -328,3 +328,4 @@ St0a_near_mode7_step_handlers = 0x80116108;
 St0a_wander_state_handlers = 0x80116068;
 St0a_area_handler_rows = 0x80114B08;
 St0a_talk_camera_target = 0x8011B608;
+St0a_sprite_drop_states = 0x801163EC;
