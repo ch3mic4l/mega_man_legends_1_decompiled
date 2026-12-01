@@ -1478,7 +1478,7 @@ to 3894: (5188, -1787) yaw 3894 at 53711, saved at 53720 (frames 53740).
 z and yaw equal. Differ: save pass, life 36 -> 12, `rand_calls`, Zenny 318 -> 548 (R3a), and `cd` 14 -> 15, `msg` 16 -> 0, `txt`
 1388983 -> 0. The committed card was saved during the stage-clear message (180 passes after its flags); in the charged controller
 that state (cd 14, msg 16, txt 1388983) holds only from 52972 to 53004, while the player stands where the last record died. So
-these three live fields cannot match at the committed place. They are the PC's CD read count and the message box's state.
+these three live fields cannot match at the committed place. `cd` counts entries of `Cd_request_finish` since boot (the `cd:N+K` moment counter, docs/pc-port.md), `msg`/`txt` are the message box's state.
 Card bytes: the new card and cdcharge3's 52976 card differ in 126 bytes (13 runs). Two saves at 53712 and 53720 of the same run
 (same place, cd, msg and txt) already differ in 29, so the rest is not attributed here.
 
