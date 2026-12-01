@@ -128,7 +128,7 @@ ModeFn Load_screen_bands_close;
 ModeFn Load_screen_end_step;
 
 /* The scene's view set-up (Scene_view_draw; src/main/game_800203A8.c, MATCHING) that the SUPPORT screen's Support_draw_view calls every frame:
- * the camera focus (a pointer to four words, D_801DC214 there), the distance (D_801DC224), the yaw (D_801DC228) and the pitch (D_801DC22C); no result */
+ * the camera focus (a pointer to four words, Support_view_focus_x there), the distance (Support_view_distance), the yaw (Support_view_yaw) and the pitch (Support_view_pitch); no result */
 void Scene_view_draw(s32 *focus, s32 dist, s32 yaw, s32 pitch);
 
 /* The subdividing tile draw's second half (src/main/game_8001F23C.c, FUNCTIONAL, handwritten original; its test is src/pc/functest/Tile_split_quad.c): draws the quad that Tile_draw_subdivided left in

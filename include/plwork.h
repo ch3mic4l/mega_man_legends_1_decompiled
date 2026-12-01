@@ -14,7 +14,7 @@ typedef struct {
     s8 f4FE;        /* 0x4FE, signed: indexes Projectile_homing_speed_table */
     s8 f4FF;        /* 0x4FF */
     u8 pad500[0x3C];
-    s8 f53C;        /* 0x53C (record offset), signed: shl_09's attachment level (indexes Shl09_attachment_offsets / _scales / _radii) */
+    s8 attachment_level;        /* 0x53C (record offset), signed: shl_09's attachment level (indexes Shl09_attachment_offsets / _scales / _radii) */
     u8 pad53D[0xB7];
 } PlTail;
 PS1_LAYOUT(PlTail, 0x100);
@@ -102,7 +102,7 @@ typedef struct {
     u8 pad179[0xB];
     u32 f184;       /* 0x184, the address of the object the player is bound to (compared with a record's address; PS1_P / PS1_A) */
     u8 pad188[0xC0];
-    MATRIX f248;    /* 0x248, the player's matrix (shl_09 copies it whole) */
+    MATRIX matrix;    /* 0x248, the player's matrix (shl_09 copies it whole) */
     u8 pad268[0x142];
     u16 f3AA;       /* 0x3AA */
     u8 pad3AC[0x1C];
@@ -120,7 +120,7 @@ typedef struct {
     u8 f44E;        /* 0x44E */
     s8 f44F;        /* 0x44F, signed (read with lb) */
     u8 pad450[0x4];
-    u8 f454[0x20];  /* 0x454, 32 bytes: the player's list (sorted by Buster_sort_parts_by_stat4), copied by the save image */
+    u8 buster_part_order[0x20];  /* 0x454, 32 bytes: the player's list (sorted by Buster_sort_parts_by_stat4), copied by the save image */
     u8 f474[0x80];  /* 0x474 */
     PlTail f4F4;    /* 0x4F4, the last 0x100 bytes: the per-player words, the four stat bytes and the rest (copied whole by the save image) */
 } PL_WORK;
@@ -208,7 +208,7 @@ STATIC_ASSERT(STG_OFF(PL_WORK, f178) == 0x178, plwork_off_f178);
 STATIC_ASSERT(STG_OFF(PL_WORK, f3C8) == 0x3C8, plwork_off_f3C8);
 STATIC_ASSERT(STG_OFF(PL_WORK, f44E) == 0x44E, plwork_off_f44E);
 STATIC_ASSERT(STG_OFF(PL_WORK, f44F) == 0x44F, plwork_off_f44F);
-STATIC_ASSERT(STG_OFF(PL_WORK, f454) == 0x454, plwork_off_f454);
+STATIC_ASSERT(STG_OFF(PL_WORK, buster_part_order) == 0x454, plwork_off_f454);
 STATIC_ASSERT(STG_OFF(PL_WORK, f474) == 0x474, plwork_off_f474);
 STATIC_ASSERT(STG_OFF(PL_WORK, f4F4) == 0x4F4, plwork_off_f4F4);
 STATIC_ASSERT(STG_OFF(PL_WORK, f4F4.f4FC) == 0x4FC, plwork_off_f4FC);
