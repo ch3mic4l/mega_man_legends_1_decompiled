@@ -54,7 +54,8 @@ No developer branches are pushed, and no remote internet access is needed by
 jobs. The entry uses Git file transport and explicitly fetches the submitted SHA;
 it does not walk private incoming-object directories in shared mirrors. Mirrors accept explicit shallow boundaries for pinned nested submodules;
 the submitter does not need to unshallow them from the internet. Initialize the
-submitter's submodules before publishing. Private refs are
+submitter's submodules before publishing. A share lock serializes mirror initialization/configuration/publication across
+helpers; it is released before submission or waiting. Private refs are
 retained so queued jobs can still clone; pruning these refs is future work.
 
 ## Submit
