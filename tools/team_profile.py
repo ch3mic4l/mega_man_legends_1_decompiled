@@ -5,7 +5,7 @@ tools/team.sh runs this once and reads its output (no eval): one record per line
 separator 0x1F (no argument holds it; the helper refuses one that does):
 
     profile <US> NAME                                  the profile resolved (the file's active one unless --profile)
-    KEY <US> claude|codex <US> ARG <US> ARG ...        per role key (coder, coder2 .. coder6, reviewer, reviewer2 .. 6):
+    KEY <US> claude|codex <US> ARG <US> ARG ...        per role key (coder, coder2 .. coder8, reviewer, reviewer2 .. 6):
                                                        the arguments after `herdr agent start NAME --kind KIND --`
 
 `--show` prints the same as readable shell words instead. `--start-args NAME` (m7-claudefresh1) prints one pane's arguments only, one per line, for
@@ -13,7 +13,7 @@ Servbot's relaunch of an outdated Claude Code (config/servbot.yaml `claude.start
 pane whose spec is not `--agent` (default claude) is refused (exit 4), so a pane switched to another agent is never started as Claude. The profile file stays the source of truth (docs/team.md,
 "Model profiles"):
 
-  * groups: coders = mml-coder .. mml-coder4, hard_coders = mml-coder5 / mml-coder6, reviewers = mml-reviewer .. 6;
+  * groups: coders = mml-coder .. mml-coder4 and mml-coder7 / mml-coder8 (lanes 7-8, user 2026-12-01), hard_coders = mml-coder5 / mml-coder6, reviewers = mml-reviewer .. 6;
   * a group is a spec (agent, model, effort, autocompact, extra_flags), a reference "profile.group", or
     {per_pane: {mml-<key>: "profile.group"}} (profile mixed); references are followed, cycles refused;
   * claude: --model M [--effort E] -n TITLE --remote-control TITLE EXTRA... (its autocompact lives in each worktree's
@@ -45,7 +45,7 @@ import yaml
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cfgoverlay  # noqa: E402
 
-KEYS = ["coder", "coder2", "coder3", "coder4", "coder5", "coder6",
+KEYS = ["coder", "coder2", "coder3", "coder4", "coder5", "coder6", "coder7", "coder8",
         "reviewer", "reviewer2", "reviewer3", "reviewer4", "reviewer5", "reviewer6"]
 AGENTS = ("claude", "codex")
 US = "\x1f"
@@ -164,7 +164,7 @@ def main(argv=None):
     ap.add_argument("--show", action="store_true", help="readable shell words instead of the records team.sh reads")
     ap.add_argument("--start-args", metavar="NAME", help="only this pane's arguments, one per line (Servbot's Claude relaunch)")
     ap.add_argument("--agent", default="claude", choices=AGENTS, help="with --start-args: the agent the pane must run (default claude; else exit 4)")
-    ap.add_argument("keys", nargs="*", default=KEYS, help="role keys (default: all twelve panes)")
+    ap.add_argument("keys", nargs="*", default=KEYS, help="role keys (default: all fourteen panes)")
     a = ap.parse_args(argv)
     if a.start_args is not None and (a.show or argv_keys(argv, a)):
         ap.error("--start-args takes no role keys and no --show")
