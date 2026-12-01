@@ -1990,3 +1990,42 @@ def test_history_keeps_promotion_anchor_when_multiline_marker_and_body_change(tm
     r = _range(tmp_path)
     assert r.returncode == 1, r.stdout + r.stderr
     assert "body differs from the body promoted in " + promoted[:12] in r.stdout
+
+
+@pytest.mark.parametrize('marker_edit,body_edit,expected', [
+    (True, True, True), (True, False, False), (False, True, False), (False, False, False),
+])
+def test_retro_marker_body_commit_distinguishes_new_promotion(marker_edit, body_edit, expected):
+    # fnlstage10 P048: u16 -> u32 together with a marker rewrite.
+    body = 'void func_A(void) { u16 mask; mask = read_mask(); consume(mask); }\n'
+    after_body = body.replace('u16 mask', 'u32 mask') if body_edit else body
+    mark = EDITED_MARK.replace('pointer held across a call', 'mask width changed') if marker_edit else EDITED_MARK
+    before, after = EDITED_MARK + body, mark + after_body
+    assert list(fakematch.marker_body_edits(before, after)) == (['func_A'] if expected else [])
+    # A new promotion with marker and edited body is normal, including a retained
+    # marker inside the old FUNCTIONAL wrapper.
+    assert not list(fakematch.marker_body_edits(WRAP.format(body=body, name='func_A'), after))
+    assert not list(fakematch.marker_body_edits(WRAP.format(body=before, name='func_A'), after))
+
+
+def test_retro_marker_body_history_survives_restoration_and_is_range_scoped(tmp_path):
+    body = FUNC_A
+    r = _promote(tmp_path, WRAP.format(body=body, name='func_A'), EDITED_MARK + body)
+    assert r.returncode == 0, r.stdout + r.stderr
+    promotion = git(tmp_path, 'rev-parse', 'HEAD').stdout.strip()
+    src = tmp_path / 'src/ovl/st05/text.c'
+    changed = EDITED_MARK.replace('pointer', 'early pointer') + body.replace('u8 sel', 'u32 sel')
+    src.write_text(changed)
+    _commit(tmp_path, 'change marker and body after promotion')
+    bad = git(tmp_path, 'rev-parse', 'HEAD').stdout.strip()
+    src.write_text(EDITED_MARK + body)
+    _commit(tmp_path, 'restore both')
+    r = _check(tmp_path, '--range', promotion)
+    assert r.returncode == 1 and 'marker and body edited together after promotion in ' + bad[:12] in r.stdout, r.stdout + r.stderr
+    assert 'body differs from the body promoted' not in r.stdout
+    # A later unrelated commit does not inherit the earlier range's findings.
+    base = git(tmp_path, 'rev-parse', 'HEAD').stdout.strip()
+    (tmp_path / 'note').write_text('unrelated')
+    _commit(tmp_path, 'unrelated')
+    r = _check(tmp_path, '--range', base)
+    assert r.returncode == 0 and 'marker and body edited together' not in r.stdout, r.stdout + r.stderr
