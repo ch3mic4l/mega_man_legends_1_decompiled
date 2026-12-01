@@ -2958,7 +2958,7 @@ s32 Actor_try_weapon_request(u8 *rec, s32 request) {
     /* PS1-layout: the record's raw byte offsets */
     s32 kind_a = D_80089A88[*(s8 *)(rec + 0x170)].b0;
     s32 kind_b = D_80089A88[*(s8 *)(rec + 0x171)].b0;
-    u32 held = *(u16 *)(rec + 0x11C); /* PS1-layout */
+    u32 held = *(u16 *)(rec + 0x11C);
     s16 req = request; /* NEEDED: s16 (as s32: 13 differing lines, 660 B) */
 
     if ((*(s8 *)(rec + 0x174) & 0xC0) == 0) {
@@ -3666,7 +3666,7 @@ s32 Actor_turn_accel_from_input(u8 *actor, s32 turn_step, s32 turn_limit) {
 s32 Actor_aim_turn_step(u8 *rec, s32 turn_step, s32 turn_limit, s32 force) {
     PL_WORK *pl = (PL_WORK *)rec;
     u32 right = pl->f12A | pl->f12E;
-    u32 held = *(u16 *)(rec + 0x11C);
+    u32 held = *(u16 *)(rec + 0x11C); /* PS1-layout */
     u32 bits_right = held & right;
     u32 left = pl->f128 | pl->f12C;
     s32 result = 0;
