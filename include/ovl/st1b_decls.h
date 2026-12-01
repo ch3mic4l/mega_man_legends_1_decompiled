@@ -192,7 +192,7 @@ extern u8 Flutter_route_segment_targets[];
 extern u8 D_8010EB08[];
 extern u8 D_8010EB0C[];
 extern u8 D_8010EB18[];
-extern u32 Flutter_tile_cube_handlers[];
+extern u32 St1b_tile_cube_handlers[];
 /* one table of 4 x 4 bytes; the original reaches its byte columns through four separate symbols, kept so the code matches */
 extern u8 St1b_tile_vertex_0_v_offsets[];
 extern u8 Flutter_tile_vertex_1_v_offsets[];

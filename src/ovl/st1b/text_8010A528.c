@@ -429,18 +429,18 @@ void Stg_circle_around_start_point(ObjHdr *h) {
 }
 
 /* Dispatches the tile cube by its state byte f08.
- * Table Flutter_tile_cube_handlers starts with Stg_tile_cube_init.
+ * Table St1b_tile_cube_handlers starts with Stg_tile_cube_init.
  * Each handler receives the same record. */
 void Stg_dispatch_tile_cube_state(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, Flutter_tile_cube_handlers[obj->f08])(obj);
+    PS1_FN(StgFn, St1b_tile_cube_handlers[obj->f08])(obj);
 }
 
 #define CUBE_W(o, n, v) (*PS1_P(u32, (o)->f44 + (n)) = (v))
 /* Sets mask 0x06 in f00, calls func_8002F9C4(record, record + 3), writes the five words m[0..4] (0x1000, 0, 0x1000, 0, 0x1000),
  * builds RotMatrixY(f0C << 10) into m, sets f40 = 0x808080 and adds 1 to f08. Then f44 = Model_table_entry(f14, 0x10000) (as a PS1
  * address) and, by the byte f03 (0..3), writes eight words at offsets 0x0..0x28 of that table (the one for f03 == 1 ends in -0x18).
- * Slot 0 of the tile cube's seven-entry handler table Flutter_tile_cube_handlers (slots 1-4 wait, flatten, wait, restore; 5-6 no-ops). */
+ * Slot 0 of the tile cube's seven-entry handler table St1b_tile_cube_handlers (slots 1-4 wait, flatten, wait, restore; 5-6 no-ops). */
 void Stg_tile_cube_init(StgRec *obj) {
     St05Cube *o = (St05Cube *)obj;
 
@@ -500,7 +500,7 @@ void Stg_tile_cube_init(StgRec *obj) {
 }
 
 /* If Map_cell_tile(&f38) == Map_cell_tile(D_800B51C4) and Sce_flag_test(0x7B1) != 0: f0B = 0x18, f08++.
- * Slot 1 of the tile cube's handler table Flutter_tile_cube_handlers: waits until the player stands on the cube's tile with event 0x7B1 set. */
+ * Slot 1 of the tile cube's handler table St1b_tile_cube_handlers: waits until the player stands on the cube's tile with event 0x7B1 set. */
 void Stg_tile_cube_wait_event_set(StgRec *obj) {
     s32 a = Map_cell_tile((s16 *)&obj->f38);
     s32 b = Map_cell_tile(D_800B51C4);
@@ -512,7 +512,7 @@ void Stg_tile_cube_wait_event_set(StgRec *obj) {
 }
 
 /* Fades the colour bytes of four 0xC-byte vertex records back up by the table and spins the matrix; steps the counter down.
- * Slot 2 of the tile cube's handler table Flutter_tile_cube_handlers: flattens the cube over 24 frames (Y scale f0B/24) while shifting its colours. */
+ * Slot 2 of the tile cube's handler table St1b_tile_cube_handlers: flattens the cube over 24 frames (Y scale f0B/24) while shifting its colours. */
 void Stg_tile_cube_flatten(StgRec *obj) {
     s32 i;
     s32 k;
@@ -553,7 +553,7 @@ void Stg_tile_cube_flatten(StgRec *obj) {
 }
 
 /* If Map_cell_tile(&f38) == Map_cell_tile(D_800B51C4) and Sce_flag_test(0x7B1) == 0: f0B = 0, f08++.
- * Slot 3 of the tile cube's handler table Flutter_tile_cube_handlers: waits until the player stands on the cube's tile with event 0x7B1 clear. */
+ * Slot 3 of the tile cube's handler table St1b_tile_cube_handlers: waits until the player stands on the cube's tile with event 0x7B1 clear. */
 void Stg_tile_cube_wait_event_clear(StgRec *obj) {
     s32 tile;
 
@@ -565,7 +565,7 @@ void Stg_tile_cube_wait_event_clear(StgRec *obj) {
 }
 
 /* Fades the colour bytes of four 0xC-byte vertex records by the table and spins the matrix; marks done after 0x18 steps.
- * Slot 4 of the tile cube's handler table Flutter_tile_cube_handlers: raises the cube back over 24 frames (the reverse of Stg_tile_cube_flatten), then slot 1 again. */
+ * Slot 4 of the tile cube's handler table St1b_tile_cube_handlers: raises the cube back over 24 frames (the reverse of Stg_tile_cube_flatten), then slot 1 again. */
 void Stg_tile_cube_restore(StgRec *obj) {
     s32 i;
     s32 k;
@@ -606,11 +606,11 @@ void Stg_tile_cube_restore(StgRec *obj) {
 }
 
 /* The tile cube state table selects this empty callback.
- * Flutter_tile_cube_handlers word 5. */
+ * St1b_tile_cube_handlers word 5. */
 void Stg_idle_tile_cube_5(StgRec *unused) {}
 
 /* The tile cube state table selects this empty callback.
- * Flutter_tile_cube_handlers word 6. */
+ * St1b_tile_cube_handlers word 6. */
 void Stg_idle_tile_cube_6(StgRec *unused) {}
 
 /* Calls (the table at the address in Flutter_tile_variant_state_rows[f03])[f08](rec). */
