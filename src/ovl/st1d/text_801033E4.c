@@ -1063,13 +1063,13 @@ slide:
     }
 }
 
-/* f64 = 0. For the field at +0x374 counting from 0 while it is below 2: f64 += Subcity_branch_heading_offsets[that field]; stops early if (s16)f64 > (the halfword at +0x32A & 0xF). Returns the field at +0x374. */
+/* f64 = 0. For the field at +0x374 counting from 0 while it is below 2: f64 += St1d_branch_heading_offsets[that field]; stops early if (s16)f64 > (the halfword at +0x32A & 0xF). Returns the field at +0x374. */
 s32 Stg_branch_pick_weighted(StgRec *rec) {
     StgGrp328 *s = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout */
 
     rec->f64 = 0;
     for (s->f4C = 0; s->f4C < 2; s->f4C++) {
-        rec->f64 += Subcity_branch_heading_offsets[s->f4C];
+        rec->f64 += St1d_branch_heading_offsets[s->f4C];
         if ((s16) rec->f64 > (s->f02 & 0xF)) {
             break;
         }

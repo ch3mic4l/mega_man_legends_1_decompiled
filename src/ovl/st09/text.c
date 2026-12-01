@@ -1666,15 +1666,15 @@ slide:
     }
 }
 
-extern u8 D_8011DE30[];
+extern u8 St09_branch_heading_offsets[];
 
-/* Sets f64 = 0 and f4C of the group at +0x328 to 0, then loops while f4C < 2: adds D_8011DE30[f4C] to f64 and stops when f64 > (f02 of the group & 0xF). Returns f4C. */
+/* Sets f64 = 0 and f4C of the group at +0x328 to 0, then loops while f4C < 2: adds St09_branch_heading_offsets[f4C] to f64 and stops when f64 > (f02 of the group & 0xF). Returns f4C. */
 s32 Stg_branch_pick_weighted(StgRec *r) {
     StgGrp328 *s = (StgGrp328 *)((u8 *)r + 0x328); /* PS1-layout */
 
     r->f64 = 0;
     for (s->f4C = 0; s->f4C < 2; s->f4C++) {
-        r->f64 += D_8011DE30[s->f4C];
+        r->f64 += St09_branch_heading_offsets[s->f4C];
         if ((s16) r->f64 > (s->f02 & 0xF)) {
             break;
         }
