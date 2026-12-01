@@ -256,6 +256,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | decomp | m7-fnlmain11 r1 (mml-m7-fnlmain11-r1): `docs/claims.md` (own row), `src/main/game_800485E4.c` (only Map_wall_resolve_diagonal trial and its normal-link validation) | released: diagonal seed restored after the bounded farm search; farm test: lane tip (orchestrator) |
 | decomp | m7-fnlmain11 r1 (mml-m7-fnlmain11-r1): `docs/claims.md` (own row), `docs/hard/hard-m7-fnlmain11-variants.md` | released: 108 linked C trials and four unlinked inputs; farm test: lane tip (orchestrator) |
 | decomp | m7-namepass15 r1 (mml-m7-namepass15-r1): `docs/claims.md` (own row), the stage data names of the stage-shared family tables and their consumers (identifier-only): `src/ovl/st*/**`, `include/ovl/*`, `config/symbols.us.ovl.st*.txt`, `docs/naming/st*.md`, `docs/naming-log/st*.md`, `src/pc/functest/**` and `tools/pc/configure_pc.py` (identifier-only, where a renamed name appears), `tools/pc/untested_functional.py`, `tests/test_untested_functional.py` (st14 crossing-fx carry) | live: one name stem per stage-shared role (data St<NN>_) |
+| decomp | m7-namepass15 r1 (mml-m7-namepass15-r1): `docs/pc-ahead.md`, `docs/pc-port.md`, `docs/playthrough/4-maingate-ending.md`, `docs/record-kinds.md` (old data spellings in prose, identifier-only) | live: one name stem per stage-shared role (data St<NN>_) |
 
 ## Coordination point: `game_80037534.c`
 
