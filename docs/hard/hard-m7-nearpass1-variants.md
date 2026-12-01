@@ -4099,4 +4099,3 @@ Result (exit 1): `diff: Stg_update_multi_part_actor (st0b/text_80101270): 2 diff
          *(u16 *)((u8 *)actor + 0xA /* PS1-layout */) = 0; /* PS1-layout */
          tail->flags &= ~1;
 ```
-
