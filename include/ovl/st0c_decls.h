@@ -160,7 +160,7 @@ extern u32 D_8010D6FC[];
 extern u32 St0c_route_actor_handlers[];
 extern u32 D_8010D714[];
 extern u32 St0c_facing_actor_handlers[];
-extern u8 D_8010D730[];
+extern u8 St0c_route_segment_origins[];
 extern u8 D_8010D738[];
 extern u8 D_8010D740[];
 extern u8 D_8010D7A8[];

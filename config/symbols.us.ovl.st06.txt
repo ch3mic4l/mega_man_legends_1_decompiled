@@ -639,3 +639,4 @@ St06_near_walk_speeds = 0x80124E7C;
 St06_idle_wait_delays = 0x80124F38;
 St06_talk_camera_target = 0x8012BA10;
 St06_tile_vertex_0_v_offsets = 0x80125904;
+St06_route_segment_origins = 0x8012B87C;

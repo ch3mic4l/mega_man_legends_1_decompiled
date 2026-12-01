@@ -24,7 +24,7 @@
  * flag byte sub[0x22] (+0xEE) and the D_80098A58 bit to clear and calls Cd_enqueue_7_id (0x140006); state 2 plays sound 0x16; state 3 waits for the D_80098A58 bit, plays effect 0x17C and
  * calls the handler Stg_route_aim_point, back to state 0. Modes 5, 7 and 10 each wait for one bit (2, 4, 8) of sub[0x22] to clear (while it is set the speed is held at 0 and effect 0x17D
  * plays once, sub[0x23] marks it), then reset f09, play effect 0x17C if stopped and call Stg_route_aim_point (mode 10 also calls Cd_enqueue_7_id (0x140009)). Mode 12 is a three-state
- * sequence: state 0 plays effect 0x17D, then (D_80098A58 bit clear) sound 0x18 and stores the distance func_800302E4 gives between two entries of the table D_8010D730 (index sub[0x20])
+ * sequence: state 0 plays effect 0x17D, then (D_80098A58 bit clear) sound 0x18 and stores the distance func_800302E4 gives between two entries of the table St0c_route_segment_origins (index sub[0x20])
  * in the words at +0xDC and +0xE0; state 1 plays effect 0x17B with f09 = 4; state 2 counts the byte sub[0x21] down, then f09 = 1, f4C = 0xF, effect 0x17E. Mode 13 slows the speed f44 by f4C
  * while it is positive (moving the record, func_8002FEA4), then stops: f03 = 1, f08, f09 and f0A cleared and D_800C1B89/D_800C1B8A set to 0xC and 0. Any other mode resets f09 and calls
  * Stg_route_aim_point.
@@ -131,7 +131,7 @@ void Stg_route_point_event(StgRec *obj) {
                 s32 dist;
                 obj->state = obj->state + 1;
                 func_80053A08(0, 0x18);
-                dist = func_800302E4(D_8010D730 + sub[0x20] /* PS1-layout */ * 8, D_8010D730 + 0x10 + sub[0x20] * 8); /* PS1-layout */
+                dist = func_800302E4(St0c_route_segment_origins + sub[0x20] /* PS1-layout */ * 8, St0c_route_segment_origins + 0x10 + sub[0x20] * 8); /* PS1-layout */
                 *(s32 *)(sub + 0x10) = dist; /* PS1-layout */
                 *(s32 *)(sub + 0x14) = dist; /* PS1-layout */
                 obj->f44 = 0;
@@ -333,7 +333,7 @@ void Stg_facing_check(StgRec *obj) {
 
 /* By state. 0: state++, the words at 0x44 and 0x48 = 0, falls into 1. 1: when the player's f184 is this record's address, func_80063BC8(&pos, 0, 0, f0C) and state++.
  * 2: when D_800987B0[0] is 0, state = 1.
- * Slot 3 of the facing actor's f08 table (the second entry of D_8010D730; Stg_facing_actor_init picks it when f0D is nonzero): posts the player request without the heading test of Stg_facing_check. */
+ * Slot 3 of the facing actor's f08 table (the second entry of St0c_route_segment_origins; Stg_facing_actor_init picks it when f0D is nonzero): posts the player request without the heading test of Stg_facing_check. */
 void Stg_facing_actor_select_request(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u32 cur = rec->state;

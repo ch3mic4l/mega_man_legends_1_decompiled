@@ -185,3 +185,4 @@ St12_near_walk_speeds = 0x801090C4;
 St12_idle_wait_delays = 0x80109180;
 St12_talk_camera_target = 0x8010E55C;
 St12_tile_vertex_0_v_offsets = 0x80108B84;
+St12_route_segment_origins = 0x80109428;

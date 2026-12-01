@@ -5635,7 +5635,7 @@ void Stg_route_turn_advance(StgRec *rec) {
 }
 
 void Cd_enqueue_7_id(u32);
-extern u8 D_801321E8[];
+extern u8 St05_route_segment_origins[];
 
 /* Runs on the byte +0xEC (the table index) of the record; the byte +0xEE holds contact masks. Case 2 by state: 0 plays func_80053A08(0, 0x17)
  * and clears f44, 1 waits for the mask 1 of +0xEE to clear and calls Cd_enqueue_7_id(0x140006), 2 plays func_80053A08(0, 0x16), 3 sets f09 0,
@@ -5643,7 +5643,7 @@ extern u8 D_801321E8[];
  * of D_80098A58 clear; states 0 to 2 move the state up by 1).
  * Cases 5, 7 and 10 test the mask 2, 4 and 8 of +0xEE: when it is clear the state goes up by 1, else sound 0x17D plays once (guard +0xEF)
  * and f44 is cleared; with a nonzero state it sets f09 0, plays sound 0x17C if f44 is 0, clears +0xEF, calls Stg_route_aim_point, sets state 0
- * (case 10 then calls Cd_enqueue_7_id(0x140009)). Case 12: state 0 sets the words +0xDC and +0xE0 from func_800302E4 on D_801321E8
+ * (case 10 then calls Cd_enqueue_7_id(0x140009)). Case 12: state 0 sets the words +0xDC and +0xE0 from func_800302E4 on St05_route_segment_origins
  * entries and clears f44, state 1 sets f09 4 with sound 0x17B, then +0xED counts down and at 0 f09 is 1, f4C 0xF, sound 0x17E, state 0.
  * Case 13 steps the record with func_8002FEA4 while f44 is above 0 (f44 drops by f4C), else it sets f03 1, clears f44, f08, f09 and the
  * state and sets D_800C1B89[0] 0xC and D_800C1B8A[0] 0. Other values set f09 0 and call Stg_route_aim_point.
@@ -5752,7 +5752,7 @@ void Stg_route_point_event(StgRec *obj) {
                 s32 dist;
                 obj->state = obj->state + 1;
                 func_80053A08(0, 0x18);
-                dist = func_800302E4(D_801321E8 + sub[0x20] /* PS1-layout */ * 8, D_801321E8 + 0x10 + sub[0x20] * 8); /* PS1-layout */
+                dist = func_800302E4(St05_route_segment_origins + sub[0x20] /* PS1-layout */ * 8, St05_route_segment_origins + 0x10 + sub[0x20] * 8); /* PS1-layout */
                 *(s32 *)(sub + 0x10) = dist; /* PS1-layout */
                 *(s32 *)(sub + 0x14) = dist; /* PS1-layout */
                 obj->f44 = 0;
@@ -5967,7 +5967,7 @@ void Stg_facing_check(StgRec *obj) {
 /* By state. 0 adds 1 to the state, clears the words +0x44 and +0x48 and continues as state 1. 1 waits for the player's f184 to hold this
  * record's address, then calls func_80063BC8 with the position, 0, 0 and f0C and adds 1 to the state. 2 sets the state back to 1 when
  * D_800987B0[0] is 0.
- * Slot 3 of the facing actor's f08 table (the second entry of D_801321E8; Stg_facing_actor_init picks it when f0D is nonzero): posts the player request without the heading test of Stg_facing_check. */
+ * Slot 3 of the facing actor's f08 table (the second entry of St05_route_segment_origins; Stg_facing_actor_init picks it when f0D is nonzero): posts the player request without the heading test of Stg_facing_check. */
 void Stg_facing_actor_select_request(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u8 state_byte = obj->state;

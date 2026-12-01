@@ -286,7 +286,7 @@ void Cd_enqueue_7_id(u32);
 void Stg_route_aim_point(StgRec *);
 s32 func_8001A050(s32 id, StgPos *pos);
 s32 func_800302E4(u8 *, u8 *);
-extern u8 D_8011402C[];
+extern u8 St08_route_segment_origins[];
 
 /* Behaviour step of a stage object that goes through scripted modes, selected by the byte at +0xEC (the twin of st0c Stg_route_point_event). Mode 2 is a four-state sequence on f0A (sound 0x17, wait for
  * bit 0 of sub[0x22], sound 0x16, effect 0x17C and the handler Stg_route_aim_point); modes 5, 7 and 10 wait for one bit (2, 4, 8) of sub[0x22] to clear, holding the speed f44 at 0 meanwhile; mode 12 is
@@ -394,7 +394,7 @@ void Stg_route_point_event(StgRec *obj) {
                 s32 dist;
                 obj->state = obj->state + 1;
                 func_80053A08(0, 0x18);
-                dist = func_800302E4(D_8011402C + sub[0x20] /* PS1-layout */ * 8, D_8011402C + 0x10 + sub[0x20] * 8); /* PS1-layout */
+                dist = func_800302E4(St08_route_segment_origins + sub[0x20] /* PS1-layout */ * 8, St08_route_segment_origins + 0x10 + sub[0x20] * 8); /* PS1-layout */
                 *(s32 *)(sub + 0x10) = dist; /* PS1-layout */
                 *(s32 *)(sub + 0x14) = dist; /* PS1-layout */
                 obj->f44 = 0;
@@ -614,7 +614,7 @@ void Stg_facing_check(StgRec *obj, u32 unused_arg) { /* unused_arg is unused: th
 }
 
 /* State byte. 0: state = 1, clears the words at +0x44 and +0x48 and falls into 1. 1: when player f184 is this record it calls func_80063BC8(&pos, 0, 0, f0C) and state++ (the case returns either way). 2: when D_800987B0[0] is 0 state = 1.
- * Slot 3 of the facing actor's f08 table (the second entry of D_8011402C; Stg_facing_actor_init picks it when f0D is nonzero): posts the player request without the heading test of Stg_facing_check. */
+ * Slot 3 of the facing actor's f08 table (the second entry of St08_route_segment_origins; Stg_facing_actor_init picks it when f0D is nonzero): posts the player request without the heading test of Stg_facing_check. */
 void Stg_facing_actor_select_request(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u8 st = rec->state; /* a byte: as u32 or s32 the match breaks (9 differing lines) */

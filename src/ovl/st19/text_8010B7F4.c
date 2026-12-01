@@ -252,7 +252,7 @@ void Stg_dispatch_subtype(ObjHdr *arg0);
 void St19_defer_record_10C_free_B320(u8 *arg0);
 void Cd_enqueue_7_id(u32);
 void Stg_route_aim_point(StgRec *);
-extern u8 D_80118198[];
+extern u8 St19_route_segment_origins[];
 
 /* The sub-record at 0xCC as this handler sees it (PS1-layout: offsets from 0xCC). */
 typedef struct {
@@ -275,7 +275,7 @@ PS1_LAYOUT(StgSubCC24, 0x24);
  * func_8001A050(0x17D, &pos) and byte 0xEF = 1; f44 = 0 either way. Then if state != 0: f09 = 0, func_8001A050(0x17C,
  * &pos) when f44 == 0, byte 0xEF = 0, Stg_route_aim_point(rec), state = 0 (case 10 also Cd_enqueue_7_id(0x140009)).
  * 12 (by state): 0: if byte 0xEF == 0, func_8001A050(0x17D, &pos) and byte 0xEF = 1; if !W: state++,
- * func_80053A08(0, 0x18), words 0xDC and 0xE0 = func_800302E4(D_80118198 + i, D_80118198 + 0x10 + i) with
+ * func_80053A08(0, 0x18), words 0xDC and 0xE0 = func_800302E4(St19_route_segment_origins + i, St19_route_segment_origins + 0x10 + i) with
  * i = byte 0xEC * 8, f44 = 0. 1: if !W, f09 = 4, func_8001A050(0x17B, &pos), state++. Any other state: if byte 0xED != 0 it
  * is decremented; otherwise f09 = 1, f4C = 0xF, func_8001A050(0x17E, &pos), state = 0.
  * 13: if f44 > 0, func_8002FEA4(rec, f44, 0, 0) and f44 -= f4C; else f03 = 1, f44 = f08 = f09 = state = 0,
@@ -387,7 +387,7 @@ void Stg_route_point_event(StgRec *r) {
                 r->state = r->state + 1;
                 func_80053A08(0, 0x18);
                 idx = sub->f20 * 8;
-                v = func_800302E4(D_80118198 + idx, D_80118198 + 0x10 + idx);
+                v = func_800302E4(St19_route_segment_origins + idx, St19_route_segment_origins + 0x10 + idx);
                 sub->f10 = v;
                 sub->f14 = v;
                 r->f44 = 0;
@@ -623,7 +623,7 @@ void Stg_facing_check(StgRec *obj) {
 
 /* Switch on state. 0: state++, f44 = 0, f48 = 0, then as 1. 1: if the player record's f184 == rec,
  * func_80063BC8(&pos, 0, 0, f0C) and state++. 2: if D_800987B0[0] == 0, state = 1.
- * Slot 3 of the facing actor's f08 table (the second entry of D_80118198; Stg_facing_actor_init picks it when f0D is nonzero): posts the player request without the heading test of Stg_facing_check. */
+ * Slot 3 of the facing actor's f08 table (the second entry of St19_route_segment_origins; Stg_facing_actor_init picks it when f0D is nonzero): posts the player request without the heading test of Stg_facing_check. */
 void Stg_facing_actor_select_request(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u32 st = rec->state;

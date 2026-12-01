@@ -349,3 +349,4 @@ St08_idle_wait_delays = 0x801138B4;
 St08_anim_scripts = 0x8011822C;
 St08_talk_camera_target = 0x80118518;
 St08_tile_vertex_0_v_offsets = 0x80114118;
+St08_route_segment_origins = 0x8011402C;
