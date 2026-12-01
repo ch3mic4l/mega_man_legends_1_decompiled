@@ -6,7 +6,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
-| lane3 | m7-lintdebt2 r1 (mml-m7-lintdebt2-r1): `docs/claims.md` (own row), `src/main/game_80064060.c`, `src/main/game.c`, `src/main/game_800155A4.c`, `src/main/game_80017618.c`, `src/main/game_8001DDE4.c`, `src/main/game_80037534.c`, `include/scene.h`, `config/xdecl_exceptions.yaml` (only if measured codegen requires it) | released: typed save-slot member and measured shared-declaration exceptions; own final-tip sanitizer farm check |
+| lane3 | m7-lintdebt2 r1 (mml-m7-lintdebt2-r1): `docs/claims.md` (own row), `src/main/game_80064060.c`, `src/main/game.c`, `src/main/game_800155A4.c`, `src/main/game_80017618.c`, `src/main/game_8001DDE4.c`, `src/main/game_80037534.c`, `include/scene.h`, `config/xdecl_exceptions.yaml` (only if measured codegen requires it) | released: lintdebt2 repairs committed; typed save-slot member and measured shared-declaration exceptions; own final-tip sanitizer farm check |
 | lane3 | m7-permhits2 r1 (mml-m7-permhits2-r1): `docs/claims.md` (own row), `docs/hard/hard-m7-permhits2.md` | released: st14 seeds refused under P5 incompatible-call; no production edits; final sanitizer farm owned by this task |
 | lane3 | m7-nearpass2 r1 (mml-m7-nearpass2-r1): `docs/claims.md` (own row), `docs/hard/hard-m7-nearpass2.md`, `docs/hard/hard-m7-nearpass2-variants.md`, `src/ovl/st1a/text_80113460.c`, `src/ovl/shl_0d/text.c`, `src/ovl/st14/text_8010CB98.c`, `src/ovl/st1d/text.c`, `src/ovl/st03/text_8010CD68.c`, `config/symbols.us.ovl.st03.txt` (joint boundary only) | released: retries and joint dual-entry evidence documented; no promotion, C/config/fixture changes; st14 sweep hits left to permhits; farm test: lane tip (orchestrator) |
 | lane3 | m7-nearpass1 r1 (mml-m7-nearpass1-r1): `docs/claims.md` (own row), `docs/hard/hard-m7-nearpass1.md`, `docs/hard/hard-m7-nearpass1-variants.md`, `src/ovl/st03/text_8010CD68.c`, `src/main/game_800203A8.c`, `src/ovl/st05/text_8011A194.c`, `src/ovl/st06/text_80117290.c`, `src/ovl/st09/text_80111650.c`, `src/ovl/st0b/text_80101270.c` (only nine brief functions) | RELEASED; nine retries and validated appendix format; farm test: lane tip (orchestrator) |
@@ -295,4 +295,3 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 packer `func_80065064` calls `func_8003B140` and so reaches them. Done 2026-10-07 (m7-card-t7 r2): all three are C in
 `src/main/game_80037534.c`, MATCHING (byte-identical by `make check`), so the decomp lane has nothing left there. Nothing in
 `game_80037534.c` is claimed any more.
-
