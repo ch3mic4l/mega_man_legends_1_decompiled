@@ -757,7 +757,7 @@ call_a0:
     return 1;
 }
 
-extern u32 Subcity_actor_with_children_handlers[];
+extern u32 St1d_actor_with_children_handlers[];
 extern s16 Subcity_linked_child_forward_offsets[];
 extern StgPos Subcity_link_step_saved_position;
 extern StgPos32 Subcity_link_step_saved_fixed_position;
@@ -766,7 +766,7 @@ void Stg_obj_links_update(ObjHdr *h);
 void Memory_copy_words(s32 *src, s32 *dst, s32 count);
 
 /* The per-frame kind entry of the actor with children (kind table word st1d Subcity_pool_20_kind_0E_subhandlers): saves the motion block, runs its mode
- * handler (Subcity_actor_with_children_handlers[f08]; slot 0 Stg_init_actor_with_children), steps its animation and draws it (Actor_pose_build_yaw, func_8002C8CC).
+ * handler (St1d_actor_with_children_handlers[f08]; slot 0 Stg_init_actor_with_children), steps its animation and draws it (Actor_pose_build_yaw, func_8002C8CC).
  * With f00 mask 0x02 it queues func_800341BC on +0x188, runs Stg_obj_links_update on the linked record at +0x374 and moves the two
  * children at +0x378 and +0x37C to the points st1d Subcity_linked_child_forward_offsets turned by its heading. */
 void Stg_actor_with_children_frame(ObjHdr *h) {
@@ -781,7 +781,7 @@ void Stg_actor_with_children_frame(ObjHdr *h) {
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     rec->f15E = 0x4210;
     rec->f32A = rand();
-    PS1_FN(StgFn, Subcity_actor_with_children_handlers[rec->f08])(rec);
+    PS1_FN(StgFn, St1d_actor_with_children_handlers[rec->f08])(rec);
     Memory_copy_words((s32 *)((u8 *)rec + 0x35C), (s32 *)MEMMAP_PTR(SCRATCHPAD(0x120)), 6); /* PS1-layout */
     Actor_pose_build_yaw((u8 *)rec);
     grp = (u8 *)rec + 0x328; /* PS1-layout */
@@ -949,7 +949,7 @@ void Stg_init_actor_with_children(StgRec *rec) {
     rec->f15E = 0x4210;
 }
 
-/* Mode slot 1 (the per-frame update) of the actor with children (st1d Subcity_actor_with_children_handlers; slot 0 Stg_init_actor_with_children): takes hits
+/* Mode slot 1 (the per-frame update) of the actor with children (st1d St1d_actor_with_children_handlers; slot 0 Stg_init_actor_with_children): takes hits
  * through Stg_actor_damage_take on group flag 0x02, runs its f09 state (Subcity_actor_with_children_modes[f09]), counts the halfword +0x332 down to 0
  * and, with group flag 0x08 clear, calls func_80051B68(3, -1, 0). */
 void Stg_actor_with_children_step(StgRec *rec) {
@@ -968,7 +968,7 @@ void Stg_actor_with_children_step(StgRec *rec) {
     }
 }
 
-/* Mode slot 2 of the actor with children (st1d Subcity_actor_with_children_handlers): hands the record back to the actor pool (func_80031824) and, unless
+/* Mode slot 2 of the actor with children (st1d St1d_actor_with_children_handlers): hands the record back to the actor pool (func_80031824) and, unless
  * f0F mask 0x40, its children at +0x378 and +0x37C (func_80031988); with f0F mask 0x02 also clear, the linked record at +0x374
  * (func_80031824) and the children at +0x380 and +0x384. */
 void Stg_actor_with_children_release(StgRec *rec) {
