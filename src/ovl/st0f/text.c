@@ -1980,11 +1980,11 @@ s32 Stg_near_walk_anim(u8 code) {
     return 1;
 }
 
-extern u8 D_80105E40[];
+extern u8 St0f_near_walk_speeds[];
 
 /* The move speed of a near actor (stored in f44): sel 1 the kind's walk speed from its byte table, else a run speed by kind (0x40, 0x140 or 0x180).
  * When (u8)mode is not 1: returns 0x40 if f02 is 0x2A, 0x140 if f02 is 5, else 0x180. When it
- * is 1, returns the byte D_80105E40[f02]. */
+ * is 1, returns the byte St0f_near_walk_speeds[f02]. */
 s16 Stg_near_move_speed(StgRec *r, s32 mode) {
     if ((u8)mode != 1) {
         /* NEEDED (formlint): reread `r->f02` x3 cached in a new local of the field's own type: 5 differing lines. */
@@ -1996,7 +1996,7 @@ s16 Stg_near_move_speed(StgRec *r, s32 mode) {
         }
         return 0x180;
     }
-    return D_80105E40[r->f02];
+    return St0f_near_walk_speeds[r->f02];
 }
 
 /* Whether the player is within a box in front of the object: the centre is the object's x and z (+0x14, +0x18) displaced by about `ahead` position units along its heading f56

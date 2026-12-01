@@ -737,3 +737,4 @@ St05_timed_trial_mode_handlers = 0x80137A98;
 St05_timed_trial_object_handlers = 0x80137AA4;
 St05_anim_handlers = 0x80137D98;
 St05_ground_height_jitter = 0x801317EC;
+St05_near_walk_speeds = 0x8013106C;

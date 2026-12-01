@@ -641,3 +641,9 @@ Unit-prefix 18 family data names for the shared PC symbol set. Function names an
 - `0x8011BE60`: `St0b_spread_emitter_handlers` mirrors `Stg_spread_emitter_handlers` (family).
 - `0x8011BCBC`: `St0b_sprite_fx_handlers` mirrors `Stg_sprite_fx_handlers` (family).
 - `0x8011B758`: `St0b_throwable_handlers` mirrors `Stg_throwable_handlers` (family).
+
+## m7-namepass15 r1
+
+One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Rows: [docs/naming/st0b.md](../naming/st0b.md#m7-namepass15-r1).
+
+- `D_8011B0F4` -> `St0b_near_walk_speeds` (role `near_walk_speeds`; identifier-only).

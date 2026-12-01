@@ -484,3 +484,4 @@ St19_group_09_phases = 0x80119D20;
 St19_actor_clip_phases = 0x80119D50;
 St19_group_actor_phases = 0x80119D68;
 St19_group_0B_phases = 0x8011A3A8;
+St19_near_walk_speeds = 0x80117718;

@@ -181,3 +181,4 @@ St12_tile_cube_handlers = 0x80108B68;
 St12_route_actor_handlers = 0x801093FC;
 St12_route_actor_mode_handlers = 0x8010940C;
 St12_ground_height_jitter = 0x801093A4;
+St12_near_walk_speeds = 0x801090C4;

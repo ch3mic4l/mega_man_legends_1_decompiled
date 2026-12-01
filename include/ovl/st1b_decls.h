@@ -137,7 +137,7 @@ extern u8 Flutter_ending_departure_stop_word[];
 extern u8 Flutter_ending_departure_spawn_records[];
 extern u8 Flutter_ending_departure_script[];
 extern u32 Flutter_near_actor_draw_parameters[];
-extern u8 Flutter_near_walk_speeds[];
+extern u8 St1b_near_walk_speeds[];
 extern u8 D_8010E4A8[];
 extern u32 D_8010E4B4[];
 extern u32 D_8010E4C0[];

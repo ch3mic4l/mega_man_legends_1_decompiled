@@ -288,3 +288,4 @@ St10_watcher_mode_handlers = 0x80114668;
 St10_actor_slot_handlers = 0x8011467C;
 St10_watcher_handlers = 0x8011465C;
 St10_ground_height_jitter = 0x801146F8;
+St10_near_walk_speeds = 0x801143A8;

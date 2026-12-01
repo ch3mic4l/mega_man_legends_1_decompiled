@@ -1791,11 +1791,11 @@ s32 Stg_near_walk_anim(u8 kind) {
     return 1;
 }
 
-extern u8 D_8010E168[];
+extern u8 St0d_near_walk_speeds[];
 
 /* The move speed of a near actor (stored in f44): sel 1 the kind's walk speed from its byte table, else a run speed by kind (0x40, 0x140 or 0x180).
  * When (u8)a1 != 1: returns 0x40 if f02 == 0x2A, 0x140 if f02 == 5, else 0x180. When (u8)a1 == 1,
- * returns D_8010E168[f02]. */
+ * returns St0d_near_walk_speeds[f02]. */
 s16 Stg_near_move_speed(StgRec *rec, s32 mode) {
     if ((u8)mode != 1) {
         /* matching form: `rec->f02` read 3 times (cached in a local: 5 differing lines, same size) */
@@ -1807,7 +1807,7 @@ s16 Stg_near_move_speed(StgRec *rec, s32 mode) {
         }
         return 0x180;
     }
-    return D_8010E168[rec->f02];
+    return St0d_near_walk_speeds[rec->f02];
 }
 
 /* Whether the player is within a box in front of the object: the centre is the object's x and z (+0x14, +0x18) displaced by about `ahead` position units along its heading f56

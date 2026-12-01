@@ -822,3 +822,4 @@ St1a_anim_scripts = 0x801395AC;
 St1a_anim_handlers = 0x801396BC;
 St1a_trigger_states = 0x801396C4;
 St1a_trigger_subtypes = 0x801396CC;
+St1a_near_walk_speeds = 0x80131B14;

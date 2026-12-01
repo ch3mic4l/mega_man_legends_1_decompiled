@@ -192,7 +192,7 @@ void Stg_near_mode8_face_track(StgRec *rec);
 void Stg_near_mode8_face_end(StgRec *rec);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *rec);
-extern u8 D_80116DAC[];
+extern u8 St03_near_walk_speeds[];
 extern u32 St03_forest_script_actor_handlers[];
 void St03_dispatch_forest_script_actor(ObjHdr *h);
 extern u32 St03_forest_script_actor_mode_handlers[];

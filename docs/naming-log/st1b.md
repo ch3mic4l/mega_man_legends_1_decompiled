@@ -75,3 +75,4 @@ Field proposal for the st15/st18 vertex-schedule family and its st1b/st1e copies
 One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Rows: [docs/naming/st1b.md](../naming/st1b.md#m7-namepass15-r1).
 
 - `Flutter_ground_height_jitter` -> `St1b_ground_height_jitter` (role `ground_height_jitter`; identifier-only).
+- `Flutter_near_walk_speeds` -> `St1b_near_walk_speeds` (role `near_walk_speeds`; identifier-only).

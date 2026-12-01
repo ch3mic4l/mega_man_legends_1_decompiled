@@ -198,7 +198,7 @@ void Stg_near_mode8_face_begin(StgRec *arg0);
 void Stg_near_mode8_face_track(StgRec *arg0);
 void Stg_near_mode8_face_end(StgRec *arg0);
 void Stg_near_selected_mode_set(StgRec *arg0);
-extern u8 D_8011818C[];
+extern u8 St13_near_walk_speeds[];
 void St13_defer_record_3C0_free_C400(StgRec *arg0);
 void Stg_actor_variant_release(StgRec *arg0);
 void Stg_actor_patrol_wait_timer(StgRec *arg0);

@@ -16,7 +16,7 @@ void st06__Stg_near_mode2_pick(StgRec *);
 void st0c__Stg_near_mode2_pick(StgRec *);
 void st1a__Stg_near_mode2_pick(StgRec *);
 void st1b__Stg_near_mode2_pick(StgRec *);
-extern u8 D_80116F60[], D_80116F70[][16], D_80116DAC[];
+extern u8 D_80116F60[], D_80116F70[][16], St03_near_walk_speeds[];
 extern u8 D_8010C874[], D_8010C884[][16], D_8010C6C0[];
 extern u8 D_80131220[], D_80131230[][16], D_8013106C[];
 extern u8 D_801139AC[], D_801139BC[][16], D_801137F8[];
@@ -128,7 +128,7 @@ static void run_kept(void (*fn)(StgRec *),u8 *sel_tab,u8 (*rows)[16],u8 *lookup,
 }
 /* One registry row per copy (the census credits a copy by its row: a function pointer passed through run_kept is no credit). */
 void functest_st03_Stg_near_mode2_pick(void) {
-    run_kept(st03__Stg_near_mode2_pick,D_80116F60,D_80116F70,D_80116DAC,0);
+    run_kept(st03__Stg_near_mode2_pick,D_80116F60,D_80116F70,St03_near_walk_speeds,0);
 }
 void functest_st04_Stg_near_mode2_pick(void) {
     run_kept(st04__Stg_near_mode2_pick,D_8010C874,D_8010C884,D_8010C6C0,0);

@@ -357,7 +357,7 @@ extern u8 D_801315F8[];
 extern u8 D_80131610[];
 extern u8 D_8013161C[];
 extern StgPos D_8013162C;
-extern u8 D_80131B14[];
+extern u8 St1a_near_walk_speeds[];
 extern u8 D_80131B84[];
 extern u32 St1a_near_actor_handlers[];
 extern u32 St1a_idle_state_handlers[];

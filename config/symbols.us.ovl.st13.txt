@@ -409,3 +409,4 @@ St13_leaper_handlers = 0x801175AC;
 St13_sprite_fx_handlers = 0x80117630;
 St13_wandering_spark_handlers = 0x80117664;
 St13_watch_handlers = 0x80117670;
+St13_near_walk_speeds = 0x8011818C;

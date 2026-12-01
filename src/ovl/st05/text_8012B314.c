@@ -371,7 +371,7 @@ void Stg_near_mode8_face_track(StgRec *arg0);
 void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
-extern u8 D_8013106C[];
+extern u8 St05_near_walk_speeds[];
 extern u32 St05_mode_object_handlers[];
 void St05_dispatch_mode_object(ObjHdr *arg0);
 extern u32 St05_mode_object_mode_handlers[];

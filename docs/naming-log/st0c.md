@@ -138,3 +138,4 @@ Unit-prefix 17 family data names for the shared PC symbol set. Function names an
 One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Rows: [docs/naming/st0c.md](../naming/st0c.md#m7-namepass15-r1).
 
 - `D_8010D6C8` -> `St0c_ground_height_jitter` (role `ground_height_jitter`; identifier-only).
+- `D_8010D398` -> `St0c_near_walk_speeds` (role `near_walk_speeds`; identifier-only).

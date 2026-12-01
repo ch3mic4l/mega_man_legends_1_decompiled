@@ -82,3 +82,9 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st0f 0x801060BC` | `St0f_near_mode6_step_handlers` (was `D_801060BC`) | data | `Stg_near_mode6_run` at `src/ovl/st0f/text.c:1682`. The sub.cnt selector dispatches the actor. Named slots include [0] Stg_near_mode6_begin, [1] Stg_near_mode4_face_track, [2] Stg_near_mode4_face_anim_wait, [3] Stg_near_mode4_face_end. Mirrors `Stg_near_mode6_step_handlers` (family). |
 | `st0f 0x801060E8` | `St0f_near_mode8_step_handlers` (was `D_801060E8`) | data | `Stg_near_mode8_run` at `src/ovl/st0f/text.c:1871`. The sub.cnt selector dispatches the actor. Named slots include [0] Stg_near_mode8_face_begin, [1] Stg_near_mode8_face_track, [2] Stg_near_mode8_face_end. Mirrors `Stg_near_mode8_step_handlers` (family). |
 | `st0f 0x801060D4` | Proposal only: `St0f_near_mode7_step_handlers` for `D_801060D4` | data | `Stg_near_mode7_run` at `src/ovl/st0f/text.c:1760`; selector `sub.cnt`. The same identifier occurs in `src/ovl/st07/text.c`. |
+
+### m7-namepass15 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0f 0x80105E40` | `St0f_near_walk_speeds` (was `D_80105E40`) | data | Unit prefix (m7-namepass15 r1): family copy of `near_walk_speeds`; overlay data names carry `St<NN>_` (docs/naming.md, line 37). Old row: none. |

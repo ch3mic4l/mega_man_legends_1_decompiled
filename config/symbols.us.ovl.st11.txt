@@ -179,3 +179,4 @@ St11_near_mode8_step_handlers = 0x8010A3E8;
 St11_actor_slot_handlers = 0x8010A3F4;
 St11_vram_strip_scroll_handlers = 0x8010E26C;
 St11_sprite_fx_handlers = 0x8010E138;
+St11_near_walk_speeds = 0x8010A140;

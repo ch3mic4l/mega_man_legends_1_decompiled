@@ -456,3 +456,4 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `st1b 0x8010E7D0` | `St1b_ground_height_jitter` (was `Flutter_ground_height_jitter`) | data | Unit prefix (m7-namepass15 r1): family copy of `ground_height_jitter`; overlay data names carry `St<NN>_` (docs/naming.md, line 37). Old row: docs/naming/st1b.md:430. |
+| `st1b 0x8010E438` | `St1b_near_walk_speeds` (was `Flutter_near_walk_speeds`) | data | Unit prefix (m7-namepass15 r1): family copy of `near_walk_speeds`; overlay data names carry `St<NN>_` (docs/naming.md, line 37). Old row: docs/naming/st1b.md:320. |

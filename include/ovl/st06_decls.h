@@ -236,7 +236,7 @@ extern u8 D_80124934[];
 extern u32 St06_hopper_handlers[];
 extern u8 D_80124984[];
 extern u8 D_80124988[];
-extern u8 D_80124E7C[];
+extern u8 St06_near_walk_speeds[];
 extern u8 D_80124EEC[];
 extern u32 St06_near_actor_handlers[];
 extern u32 St06_idle_state_handlers[];

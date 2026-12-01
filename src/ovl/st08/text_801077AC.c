@@ -210,7 +210,7 @@ void Stg_near_mode8_face_track(StgRec *arg0);
 void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
-extern u8 D_801137F8[];
+extern u8 St08_near_walk_speeds[];
 extern u32 D_80113AAC[];
 void Stg_paired_mover_run(StgRec *arg0);
 typedef struct {

@@ -126,7 +126,7 @@ extern u8 D_8010CEA0[4];
 extern u8 D_8010CEA4[][4];
 extern u8 D_8010CEB4[4];
 extern s32 D_8010CEB8[][3];
-extern u8 D_8010D398[];
+extern u8 St0c_near_walk_speeds[];
 extern u8 D_8010D408[];
 extern u32 St0c_near_actor_handlers[];
 extern u32 St0c_near_actor_mode_handlers[];

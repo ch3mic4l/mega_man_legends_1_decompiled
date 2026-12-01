@@ -3232,11 +3232,11 @@ s32 Stg_near_walk_anim(u8 kind) {
     return 1;
 }
 
-extern u8 D_80116DAC[];
+extern u8 St03_near_walk_speeds[];
 
 /* The move speed of a near actor (stored in f44): sel 1 the kind's walk speed from its byte table, else a run speed by kind (0x40, 0x140 or 0x180).
  * When (u8)sel is not 1: returns 0x40 if f02 == 0x2A, 0x140 if f02 == 5, else 0x180. Otherwise
- * returns D_80116DAC[f02]. */
+ * returns St03_near_walk_speeds[f02]. */
 s16 Stg_near_move_speed(StgRec *rec, s32 sel) {
     if ((u8)sel != 1) { /* (u8) kept: without it 3 differing lines, 80 -> 76 B */
         if (rec->f02 == 0x2A) { /* f02 reread at each test: a cached local gives 5 differing lines (formlint) */
@@ -3247,7 +3247,7 @@ s16 Stg_near_move_speed(StgRec *rec, s32 sel) {
         }
         return 0x180;
     }
-    return D_80116DAC[rec->f02];
+    return St03_near_walk_speeds[rec->f02];
 }
 
 

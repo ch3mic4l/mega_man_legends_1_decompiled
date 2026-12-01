@@ -220,3 +220,4 @@ Unit-prefix 19 family data names for the shared PC symbol set. Function names an
 One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Rows: [docs/naming/st0a.md](../naming/st0a.md#m7-namepass15-r1).
 
 - `D_801161E8` -> `St0a_ground_height_jitter` (role `ground_height_jitter`; identifier-only).
+- `D_80115E74` -> `St0a_near_walk_speeds` (role `near_walk_speeds`; identifier-only).

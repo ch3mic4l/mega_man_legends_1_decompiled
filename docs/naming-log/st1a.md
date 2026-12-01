@@ -1327,3 +1327,4 @@ Prior stage-family proposal addresses were checked against the merged symbol con
 One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Rows: [docs/naming/st1a.md](../naming/st1a.md#m7-namepass15-r1).
 
 - `St1a_wandering_actor_states` -> `St1a_actor_frame_handlers` (role `actor_frame_handlers`; identifier-only).
+- `D_80131B14` -> `St1a_near_walk_speeds` (role `near_walk_speeds`; identifier-only).

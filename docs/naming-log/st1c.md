@@ -16,3 +16,9 @@ Part of `docs/naming-log.md` (split by tools/namingsplit.py, m7-namesplit1): the
 ## m7-namepass2 r1
 
 - st1c `func_80102CB0` (the standing-animation helper) kept its address name: renaming it would bring the existing form finding in its caller `Stg_turn_step` into range (carried from the m7-namepass7 r1 review, item 1).
+
+## m7-namepass15 r1
+
+One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Rows: [docs/naming/st1c.md](../naming/st1c.md#m7-namepass15-r1).
+
+- `Museum_near_walk_speeds` -> `St1c_near_walk_speeds` (role `near_walk_speeds`; identifier-only).

@@ -1031,3 +1031,4 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `st1a 0x801315C0` | `St1a_actor_frame_handlers` (was `St1a_wandering_actor_states`) | data | Family copy (m7-namepass15 r1): one stem per stage-shared role; kept stem `actor_frame_handlers` from `St00_actor_frame_handlers` (docs/naming/st00.md:927); stem choice: namepass11 st00..st05; evidence: slots. Old row: docs/naming/st1a.md:943. |
+| `st1a 0x80131B14` | `St1a_near_walk_speeds` (was `D_80131B14`) | data | Unit prefix (m7-namepass15 r1): family copy of `near_walk_speeds`; overlay data names carry `St<NN>_` (docs/naming.md, line 37). Old row: none. |

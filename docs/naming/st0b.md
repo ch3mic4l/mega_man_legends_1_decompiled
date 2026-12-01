@@ -626,3 +626,9 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st0b 0x8011B2E8` | Proposal only: `St0b_wander_state_handlers` for `D_8011B2E8` | data | `Stg_wander_run` at `src/ovl/st0b/text_80101270.c:3995`; selector `state`. The same identifier occurs in `src/ovl/st00/text.c`, `src/ovl/st00/text_801010C4.c`, `src/ovl/st00/text_80102C9C.c`, `src/ovl/st00/text_801053B8.c`, `src/ovl/st00/text_80106B10.c`, `src/ovl/st00/text_8010A9C8.c`, `src/ovl/st00/text_80111718.c`, `src/ovl/st00/text_80118B1C.c`. |
 | `st0b 0x8011B388` | Proposal only: `St0b_near_mode7_step_handlers` for `D_8011B388` | data | `Stg_near_mode7_run` at `src/ovl/st0b/text_80101270.c:4520`; selector `sub.cnt`. The same identifier occurs in `src/ovl/st00/text_801010C4.c`. |
 | `st0b 0x8011BD50` | Proposal only: `St0b_matrix_effect_handlers` for `D_8011BD50` | data | `St0b_dispatch_matrix_effect` at `src/ovl/st0b/text_8010A110.c:5405`; selector `f08`. The same identifier occurs in `src/ovl/st17/text_80109334.c`. |
+
+### m7-namepass15 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0b 0x8011B0F4` | `St0b_near_walk_speeds` (was `D_8011B0F4`) | data | Unit prefix (m7-namepass15 r1): family copy of `near_walk_speeds`; overlay data names carry `St<NN>_` (docs/naming.md, line 37). Old row: none. |

@@ -107,3 +107,9 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | D_80103C5C | Museum_upper_gallery_spawn_lists | Museum_setup_upper_gallery at src/ovl/st1c/text.c:134. same address spelling in st16 (cross-overlay proposal). |
 | D_801043A0 | Museum_wander_state_handlers | Stg_wander_run at src/ovl/st1c/text.c:813. same address spelling in st1e (cross-overlay proposal). |
 | D_8010440C | Museum_near_mode4_step_handlers | Stg_near_mode4_run at src/ovl/st1c/text.c:1044. same address spelling in st1e (cross-overlay proposal). |
+
+### m7-namepass15 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1c 0x801041AC` | `St1c_near_walk_speeds` (was `Museum_near_walk_speeds`) | data | Unit prefix (m7-namepass15 r1): family copy of `near_walk_speeds`; overlay data names carry `St<NN>_` (docs/naming.md, line 37). Old row: docs/naming/st1c.md:92. |
