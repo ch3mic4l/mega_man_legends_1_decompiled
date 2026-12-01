@@ -153,7 +153,7 @@ extern u8 Flutter_near_mode2_delays[][16];
 extern u32 Flutter_wander_state_handlers[];
 extern u32 St1b_near_mode4_step_handlers[];
 extern u32 St1b_near_mode5_step_handlers[];
-extern u32 Flutter_near_mode6_step_handlers[];
+extern u32 St1b_near_mode6_step_handlers[];
 extern u32 Flutter_near_mode7_step_handlers[];
 extern u32 Flutter_near_mode8_step_handlers[];
 extern u32 Flutter_group_actor_handlers[];
