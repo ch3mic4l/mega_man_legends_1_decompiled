@@ -382,6 +382,7 @@ def test_a_lost_submit_reply_sends_the_same_key_again(env, capsys):
 
 
 def test_unreachable_outside_the_window_never_builds_here(env, capsys, monkeypatch):
+    monkeypatch.setattr(ff, "window", lambda: (False, "outside the local window (injected closed policy)"))
     monkeypatch.setenv("LOCAL_WINDOW_NOW", OUTSIDE)
     monkeypatch.setattr(pfb, "local_build", lambda root, reason: pytest.fail("built here outside the window"))
     env["fake"].unreachable = True
@@ -430,7 +431,7 @@ def test_an_ssh_failure_that_is_no_outage_never_builds_here(env, capsys, monkeyp
 
 @pytest.mark.parametrize("extra, msg", [
     (("--farm-wait", "9000"), "--farm-wait needs --local-in-window"),
-    (("--local-in-window", "--farm-wait", "60"), "--farm-wait must be at least 7200 s"),
+    (("--local-in-window", "--farm-wait", "60"), "--farm-wait must be at least 1800 s"),
 ])
 def test_farm_wait_rules_are_functest_farms(env, capsys, extra, msg):
     with pytest.raises(SystemExit) as e:
@@ -453,7 +454,7 @@ def test_forced_full_inside_the_window_cancels_the_job_and_builds_here(env, caps
     monkeypatch.setattr(pfb, "local_build", lambda root, reason: 1)
     env["fake"].states = ["queued"]                                  # -c 8: no core fallback (m7-farmfit1), the farm wait alone
     assert env["main"]("--local-in-window", "--cpus", "8") == 1
-    assert "pc-farm-build: LOCAL FAIL (window + farm wait 2.0h (forced: PC_FARM_BUILD_TEST_FORCE_FULL=1))" in capsys.readouterr().out
+    assert "pc-farm-build: LOCAL FAIL (window + farm wait 0.5h (forced: PC_FARM_BUILD_TEST_FORCE_FULL=1))" in capsys.readouterr().out
     assert env["fake"].jobs["job0001"]["state"] == "cancelled"
     assert ["cancel", "--wait", "--timeout", "60", "job0001"] in env["fake"].calls
     assert run_dirs(env) == []
@@ -461,6 +462,7 @@ def test_forced_full_inside_the_window_cancels_the_job_and_builds_here(env, caps
 
 @needs_zstd
 def test_forced_full_outside_the_window_stays_on_the_farm(env, capsys, monkeypatch):
+    monkeypatch.setattr(ff, "window", lambda: (False, "outside the local window (injected closed policy)"))
     monkeypatch.setenv("LOCAL_WINDOW_NOW", OUTSIDE)
     monkeypatch.setenv("PC_FARM_BUILD_TEST_FORCE_FULL", "1")
     monkeypatch.setattr(pfb, "local_build", lambda root, reason: pytest.fail("built here outside the window"))
@@ -995,12 +997,12 @@ def test_the_run_folder_holds_this_runs_owner_nonce(env, monkeypatch):
 @needs_zstd
 def test_the_test_clock_reaches_the_farm_wait_inside_the_window(env, capsys, monkeypatch):
     monkeypatch.setenv("LOCAL_WINDOW_NOW", INSIDE)
-    monkeypatch.setenv("PC_FARM_BUILD_TEST_CLOCK", "3600")
+    monkeypatch.setenv("PC_FARM_BUILD_TEST_CLOCK", "900")
     monkeypatch.setattr(pfb, "local_build", lambda root, reason: 0)
     env["fake"].states = ["queued"]                                  # -c 8: no core fallback (m7-farmfit1), the farm wait alone
     assert env["main"]("--local-in-window", "--cpus", "8") == 0
-    assert "pc-farm-build: LOCAL PASS (window + farm wait 2.0h)" in capsys.readouterr().out
-    assert sum(1 for c in env["fake"].calls if c[0] == "status") == 3     # looks at 0, 1 h and 2 h on the injected clock
+    assert "pc-farm-build: LOCAL PASS (window + farm wait 0.5h)" in capsys.readouterr().out
+    assert sum(1 for c in env["fake"].calls if c[0] == "status") == 3     # looks at 0, 15 min and 30 min on the injected clock
     assert env["fake"].jobs["job0001"]["state"] == "cancelled" and run_dirs(env) == []
 
 
@@ -1014,6 +1016,7 @@ def test_a_window_that_closed_during_the_cleanup_builds_nothing_here(env, capsys
     def slow_cleanup(self, verified=False):
         problems = cleanup(self, verified)
         monkeypatch.setenv("LOCAL_WINDOW_NOW", OUTSIDE)     # the cleanup ran past the window's end
+        monkeypatch.setattr(ff, "window", lambda: (False, "outside the local window (injected closed policy)"))
         return problems
 
     monkeypatch.setattr(pfb.Build, "cleanup", slow_cleanup)
@@ -1325,7 +1328,7 @@ def test_the_local_window_clock_starts_at_the_first_submit_through_the_fallback(
             raise
     monkeypatch.setattr(ff, "wait_queued", wait_queued)
     assert env["main"]("--local-in-window") == 0
-    assert "pc-farm-build: LOCAL PASS (window + farm wait 2.0h)" in capsys.readouterr().out
+    assert "pc-farm-build: LOCAL PASS (window + farm wait 0.5h)" in capsys.readouterr().out
     assert len(runs_of(env)) == 2                                   # the fallback ran first
     waited = seen["full"] - clock.first_run
     assert ff.FARM_WAIT <= waited < ff.FARM_WAIT + 3 * 60, waited   # the same time as before farmfit1: the fallback's 300 s not added
@@ -2191,3 +2194,11 @@ def test_a_checkout_that_adds_a_file_and_moves_back_during_the_pack_sends_none(e
     env["fake"].functest = "\x7fELF pc_functest"
     assert env["main"]() == 0
     assert [c for c in env["fake"].calls if c[0] == "run"][0][-1] == "none"
+
+
+def test_daytime_unreachable_farm_builds_locally(env, capsys, monkeypatch):
+    monkeypatch.setenv("LOCAL_WINDOW_NOW", "2026-12-01T10:00")
+    monkeypatch.setattr(pfb, "local_build", lambda root, reason: 0)
+    env["fake"].unreachable = True
+    assert env["main"]("--local-in-window") == 0
+    assert "LOCAL PASS (window + farm unreachable)" in capsys.readouterr().out

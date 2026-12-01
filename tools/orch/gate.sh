@@ -76,9 +76,9 @@ same_head() {
   head=$(git rev-parse --verify -q HEAD) || { echo "GATE: cannot verify HEAD after the gate: not green"; return 1; }
   [ "$head" = "$REV" ] || { echo "GATE: HEAD moved during the gate ($REV -> $head): not green"; return 1; }
 }
-# farm first (user 2026-11-01): function tests run on the farm. Local only inside the local window (every day 23:00-24:00,
-# Mon-Fri 00:00-06:00, Sat-Sun 00:00-07:00) and only when the farm can't give a verdict; outside it, retry the farm.
-in_window() { h=$(date +%-H); d=$(date +%u); [ $h -ge 23 ] && return 0; [ $d -le 5 ] && [ $h -lt 6 ] && return 0; [ $d -ge 6 ] && [ $h -lt 7 ] && return 0; return 1; }
+# Farm first; local fallback for no verdict may run at any hour (user 2026-12-01).
+# Share the policy and clock hook with both farm runners and gate_pytest.sh; keep retries if the hook fails.
+in_window() { .venv/bin/python tools/local_window.py >/dev/null; }
 farm_tests() {
   for try in 1 2 3 4 5 6; do
     nice make pc-test-farm && return 0

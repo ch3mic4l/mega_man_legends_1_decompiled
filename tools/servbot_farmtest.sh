@@ -8,7 +8,7 @@
 # ticket tries the slots (a bare flock poll let a run wait 7 h while newer ones went first, 2026-11-03); dead waiters' tickets are pruned.
 # A ticket holds its owner's boot id and process start time (published by an atomic rename), so a reused PID never keeps a dead ticket.
 # The PC programs are built on the farm too: when STEPS name a -farm step, pc-farm-build is added (ci_local.sh runs it first after
-# pc-check; tools/pc/pc_farm_build.py --local-in-window), so this machine never builds build/pc or build/pc-san outside the local window.
+# pc-check; tools/pc/pc_farm_build.py --local-in-window), so local builds of build/pc and build/pc-san need a farm-first fallback reason (at any hour, user 2026-12-01).
 # FARMTEST_PC_BUILD=local leaves it out (the old local `make pc` / `make pc-san` inside the test steps).
 # Before it queues, a run prunes ci_local.sh test trees over 2 days old from the cache (tools/ci_prune.sh, under ci-prune.lock).
 # Usage: tools/servbot_farmtest.sh REV [STEPS]   (STEPS default pc-check,pc-test-farm,pc-san-test-farm; exit status = ci_local.sh's)

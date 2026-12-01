@@ -72,12 +72,10 @@ queue before --deadline says `NO VERDICT: queued N s (...)`. It is neither a pas
 A failed farm build fails this command (exit 1) with the job's first ninja `FAILED:` block (the target, its command and its errors: 40
 lines, then only the error lines past them) and the last 60 lines of its build.log on stderr.
 
-The local window (`--local-in-window`, tools/local_window.py; the probe, the queued wait and the --farm-wait rules are functest_farm's
-shared code): inside the window, a confirmed farm outage (the ssh probe retried as in functest_farm: every try a timeout or a network
-error) or a job still queued after `--farm-wait` (at least 7200 s, the default; needs --local-in-window) cancels the job and builds here
-instead (`nice make pc pc-san`), saying why. The window is looked at again after that cleanup: closed by then, no local build (exit 2).
-Outside the window there is never a local build (unreachable or past --deadline: exit 2, "retry the farm"); any other ssh failure
-(config, key, host key) is exit 2 at once, in or out of the window.
+The local window (`--local-in-window`, tools/local_window.py) is always open (user 2026-12-01). Farm first: a confirmed farm outage
+(the shared functest_farm ssh probe retried until every try is a timeout or network error) or a job still queued after `--farm-wait`
+(at least 1800 s, the default; needs --local-in-window) cancels this run's job and builds here (`nice make pc pc-san`), saying why.
+The window hook is checked again after cleanup. Other ssh failures (config, key, host key) remain exit 2 at once.
 
 gcc line (stderr, every farm run that reaches its verdict): `pc_farm_build: gcc farm X.Y (NODE), here A.B` (the job's and this host's
 `gcc -dumpfullversion` major.minor, `?` when unknown; read in the same ssh hop as the status file), plus a WARNING naming both when the
@@ -1357,7 +1355,7 @@ def main(argv=None, root=ROOT):
     ap.add_argument("--fallback-wait", type=float, default=FALLBACK_WAIT, metavar="S", help="seconds a first job of more than "
                     f"{FALLBACK_CPUS} cores may stay queued before it is cancelled and resubmitted once at -c {FALLBACK_CPUS} (default %(default)g)")
     ap.add_argument("--deadline", type=float, default=4 * 3600, help="seconds from the submit until the run gives up (exit 2; default 4 h)")
-    ap.add_argument("--local-in-window", action="store_true", help="inside the local window, build here when the farm is unreachable or the job queued for --farm-wait")
+    ap.add_argument("--local-in-window", action="store_true", help="at any hour (user 2026-12-01), build here when the farm is unreachable or the job queued for --farm-wait")
     ap.add_argument("--farm-wait", type=float, default=ff.FARM_WAIT, help="with --local-in-window: seconds queued before it builds here, at least the default (%(default)g)")
     ap.add_argument("--where", choices=ff.WHERE, default="any", help="which copy of the files the job uses: any = the lab machines and the node "
                     f"{ff.NODE_NAME} (default; the run folder is put in both copies), nfs = the lab machines only, local = the node only")

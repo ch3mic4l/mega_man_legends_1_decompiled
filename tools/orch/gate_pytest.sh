@@ -6,8 +6,8 @@
 # shards farmNN); every other file (class `local`, or a new file not yet classified) runs here in 4 local shards, plus shard S (the
 # non-san cases of test_pc_shutdown.py). Needs build/pc (make pc) first for the local ones. The pc-san cases of test_pc_shutdown.py need a
 # local build/pc-san, which the gate does not build (the farm runs the sanitizer suite).
-# No farm verdict (exit 2: unreachable, setup failed, lost twice): inside the local window (tools/local_window.py) the farm files run here
-# (shards farmlN); outside it the farm is retried every 30 min, 6 tries in all, as gate.sh's farm_tests() does; still none = a failure.
+# No farm verdict (exit 2: unreachable, setup failed, lost twice): the farm files run here at any hour (user 2026-12-01, tools/local_window.py; shards farmlN).
+# If the window hook fails, retry the farm every 30 min, 6 tries in all, as gate.sh's farm_tests() does; still none = a failure.
 # Usage: gate_pytest.sh LOG; exit 0 when every shard passes. One line per shard: `gate-pytest <shard> (N files): rc R: <pytest's last
 # line>`. A failing shard's whole log is kept as .team/orch/gate-pytest-SHARD-DATE.log, and the shard runs once more where it ran (the
 # farm for farmNN, here for the rest; not `none`): `FLAKY: SHARD IDS failed once, passed on retry` (the gate passes, the flaky test stays

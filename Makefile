@@ -388,8 +388,8 @@ pc-test-quick: pc
 	build/pc/pc_cardtest
 
 # the function tests on the compute farm (docs/commands.md, "make pc-test-farm"): the same runtime programs and pc_cardtest here, pc_functest's functions in
-# jobs on the farm (tools/pc/functest_farm.py, the same verdict rules); --local-in-window runs them here only inside the local window (tools/local_window.py)
-# and only when the farm is unreachable or its wait is over 2 h, the line says LOCAL and why; outside the window a farm failure (exit 2) means retry the farm
+# jobs on the farm (tools/pc/functest_farm.py, the same verdict rules); --local-in-window permits the local fallback at any hour (tools/local_window.py)
+# and only when the farm is unreachable or its wait is over 30 min (user 2026-12-01); the line says LOCAL and why
 pc-test-farm: pc
 	$(PC_RUNTIME_TESTS)
 	nice -n 19 $(PYTHON) tools/pc/functest_farm.py --local-in-window

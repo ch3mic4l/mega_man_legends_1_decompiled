@@ -28,7 +28,7 @@ What it does, every farm command from inside /farm/home/chris:
 
 Output (stdout, one line): `gate-pytest-farm: PASS|FAIL (<rev12>: N shards, jobs ..., W s wall)` or `gate-pytest-farm: no verdict (why)`.
 Exit 0 every shard passed, 1 a shard failed (a verdict), 2 no verdict (farm unreachable or broken, setup failed, lost twice, cleanup
-error, a crash: the caller retries the farm or, inside the local window, runs the files here), 130 cancelled.
+error, a crash: the caller retries the farm or, at any hour, runs the files here), 130 cancelled.
 Test hook: GATE_PYTEST_FARM_FAST=1 skips the pauses.
 With --plan-only, write just the planned farmNN lists into --out, without contacting the farm.
 """
@@ -118,7 +118,7 @@ echo "$S rc $rc: $(tail -n 1 "$W/pytest.log")" >&3
 
 
 class NoVerdict(Exception):
-    """The farm gave no verdict (exit 2); the caller retries the farm or runs the files here inside the local window."""
+    """The farm gave no verdict (exit 2); the caller retries the farm or runs the files here at any hour."""
 
 
 def say(msg):
