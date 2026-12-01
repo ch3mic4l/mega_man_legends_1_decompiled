@@ -958,3 +958,7 @@ extern FtNone *ft_hook_st19_entry_tail;
 extern FtNone *ft_hook_st1b_entry_tail;
 
 extern FtNone *ft_hook_Moji_format_clear_time;
+
+/* ftcover3: NULL outside the variant fixture. */
+typedef void FtSt13Ground(StgRec *);
+extern FtSt13Ground *ft_hook_st13_ground_follow;

@@ -524,6 +524,8 @@ LVALUE_MACROS.update({"PS1_GET_HALF_PAIR_WORD": (2, False, ()), "PS1_GET_BYTE_QU
 # reads or stores the word at the first argument's address, so a field argument is never a cacheable read (main Hud_draw_sprite's spr->v).
 LVALUE_MACROS.update({"PS1_GET_HALF_BYTE_BYTE_WORD": (3, False, ()), "PS1_GET_BYTE_BYTE_HALF_WORD": (3, False, ()),
                       "PS1_SET_BYTE_QUAD_WORD": (4, True, ()), "PS1_SET_BYTE_BYTE_HALF_WORD": (3, True, ())})
+# FM8-R R2: the first three names are destinations, never cacheable input reads.
+LVALUE_MACROS["PS1_SET_CAMERA_PROBE"] = (3, True, ())
 LVALUE_MACRO_RE = re.compile(r"\b(" + "|".join(LVALUE_MACROS) + r")\s*\(")
 
 

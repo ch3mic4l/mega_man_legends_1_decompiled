@@ -23,6 +23,13 @@ finding, `reportlint: [RULE] REPORT:LINE: what and the fix`, then a summary; exi
   [S1] status line      The last line is exactly `STATUS: DONE` or `STATUS: BLOCKED`.
   [T1] tested revision  A line `Tested: <sha> (...)` whose sha is the tree's HEAD. A sha that is an ancestor of HEAD gets the commits made
                         after it listed: what was tested is not what is handed in.
+                        Later tasks excused ([T1-info], no [T1]/[T2]; later_task_moves): every first-parent commit after the
+                        sha is a Step 0 master merge, names another task id, lies in the sha review range of another task's
+                        report of the same lane (`Worktree: PATH, branch NAME` first line; the report's folder, <tree>/.team or
+                        the main worktree's .team) or, for a draft (or a task with a brief there and no report yet),
+                        follows the commit adding its docs/claims.md row (lane cell = the branch); a commit before such a scope that touches no path the own claim row names counts too.
+                        A commit naming the own task, or a docs/claims.md line naming it, is never excused (m7-prelint1).
+                        When excused, [U1] and the other tip checks judge the report's own tip, not HEAD.
   [R1] release evidence Every `.../release-check/<run>/results.json` the report cites must exist, record the tested revision as its
                         `revision`, list no uncommitted files (`dirty`, written by tools/pc/release_check.py since 2026-11-15) and hold
                         the count the report claims beside "release check". The file must have release_check.py's shape: a JSON
@@ -39,7 +46,7 @@ finding, `reportlint: [RULE] REPORT:LINE: what and the fix`, then a summary; exi
 
   [T2] review range tip  The report's review range (`BASE..TIP` on its first line that says "review range", as tools/routelint.py
                         [R1] reads it) must end at the tree's HEAD, the revision handed in (pcplay68 review: lints and evidence of
-                        an earlier revision than the tip under review).
+                        an earlier revision than the tip under review). Later tasks' commits after it are excused as for [T1].
   [V1] evidence         Each `Evidence: PATH [passes A-B]: CLAIM ...` line (tools/evidence.py: life, hits, loadout, counts against a
                         retained probe log) in the report, and in every doc and press file the review range changed, read as
                         committed at HEAD, must agree with the log it names (segroute102 review: "phase 1's only hit" where the log
@@ -1774,12 +1781,188 @@ def own_task_id(text, report_path=None):
     return task_name(text, report_path)
 
 
-def later_task_moves(tree, tip, head, own_task):
-    """[T1]/[T2] (m7-retrotool5 r1, m7-retrotool5fix r1): when TIP is an ancestor of HEAD on HEAD's first-parent chain and
-    every commit on that chain in TIP..HEAD is either a Step 0 master merge (its second parent is on master's first-parent
-    history, or its subject is git's own `Merge branch 'master' ...`) or a commit whose subject names a different task id
-    (`m7-<name> rN` other than OWN_TASK), and no commit names OWN_TASK, return the ordered unique list of later task ids
-    (or `['master merge']` when only Step 0 merges follow). Otherwise return None."""
+REPORT_NAME_RE = re.compile(r"^(m7-[A-Za-z0-9-]+?)-(r\d+)-report\.md$")
+WORKTREE_LINE_RE = re.compile(r"^Worktree:\s*`?([^`,\s]+)`?,\s*branch\s+`?([^`,;\s]+?)`?(?=[,;.\s]|$)")
+CLAIM_LANE_RE = re.compile(r"^\|\s*`?([^|`\s]+)`?\s*\|")
+RANGE_SHA_RE = re.compile(r"[0-9a-f]{7,40}")
+
+
+def _names_task(text, task):
+    """True when TEXT names task id TASK (`m7-<name> rN`, also as `mml-m7-<name>-rN`; a bare `m7-<name>` matches any attempt)."""
+    for m in TASK_ATTEMPT_RE.finditer(text or ""):
+        if f"{m.group(1)} {m.group(2)}" == task or (" " not in task and m.group(1) == task):
+            return True
+    return False
+
+
+def _main_worktree(tree):
+    common = git(tree, "rev-parse", "--path-format=absolute", "--git-common-dir")
+    return Path(common).resolve().parent if common else None
+
+
+def _brief_names_lane(brief, tree, branch):
+    try:
+        text = brief.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return False
+    t = Path(tree).resolve()
+    names = {str(t)} | ({"~/" + t.name} if t.parent == Path.home() else set())
+    return any(n in text for n in names) or bool(branch and re.search(r"\bbranch\W{0,2}" + re.escape(branch) + r"\b", text))
+
+
+def lane_reports(tree, report_path, own_task, out_dirs=None):
+    """(reports, branch): the other tasks' reports of TREE's lane as [(task id, text, done)], from `m7-<name>-rN-report.md`
+    in the report's own folder, `<tree>/.team` and the main worktree's `.team`. A report is the lane's when its first line
+    `Worktree: PATH, branch NAME, ...` names TREE or its branch; without that line, when it lies in a lane worktree's own
+    `.team`, or when its brief `<stem>-task.md` beside it names the worktree or the branch. The own task (any attempt) is
+    left out; DONE means the report has its `STATUS:` line (else it is a draft)."""
+    own_name = own_task.split()[0]
+    out_dirs = [] if out_dirs is None else out_dirs
+    branch = git(tree, "rev-parse", "--abbrev-ref", "HEAD")
+    t = Path(tree).resolve()
+    main = _main_worktree(tree)
+    lane_team = t / ".team"
+    dirs = [Path(report_path).resolve().parent] if report_path else []
+    dirs += [lane_team] + ([main / ".team"] if main else [])
+    own_file = Path(report_path).resolve() if report_path else None
+    seen, out = set(), []
+    for d in dict.fromkeys(dirs):
+        out_dirs.append(d)
+        try:
+            files = sorted(d.glob("m7-*-report.md"))
+        except OSError:
+            continue
+        for f in files:
+            m = REPORT_NAME_RE.match(f.name)
+            if not m or m.group(1) == own_name or f.resolve() == own_file:
+                continue
+            try:
+                with f.open(encoding="utf-8", errors="replace") as fh:
+                    first = fh.readline().strip()
+            except OSError:
+                continue
+            w = WORKTREE_LINE_RE.match(first)
+            if w:
+                ours = Path(w.group(1)).expanduser().resolve() == t or w.group(2) == branch
+            else:
+                ours = (d == lane_team and t != main) \
+                    or _brief_names_lane(f.with_name(f.name[:-len("-report.md")] + "-task.md"), tree, branch)
+            if not ours:
+                continue
+            try:
+                text = f.read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                continue
+            tid = f"{m.group(1)} {m.group(2)}"
+            if (tid, text) in seen:
+                continue
+            seen.add((tid, text))
+            out.append((tid, text, any(STATUS_RE.match(x.strip()) for x in text.splitlines())))
+    return out, branch
+
+
+def _claims_diffs(tree, tip, head):
+    """{commit: [(sign, line)]}: the docs/claims.md lines each first-parent non-merge commit in TIP..HEAD added or removed."""
+    raw = git(tree, "log", "--first-parent", "-p", "-U0", "--format=%x00%H", f"{tip}..{head}", "--", "docs/claims.md") or ""
+    out, cur = {}, None
+    for line in raw.splitlines():
+        if line.startswith("\x00"):
+            cur = line[1:].strip()
+            out[cur] = []
+        elif cur and line.startswith(("+", "-")) and not line.startswith(("+++", "---")):
+            out[cur].append((line[0], line[1:]))
+    return out
+
+
+def _own_claim_paths(tree, rev, own_task):
+    """The paths the own task's rows in docs/claims.md at REV name (backticked, holding a `/` or a `.`), less docs/claims.md."""
+    body = git(tree, "show", f"{rev}:docs/claims.md") or ""
+    paths = set()
+    for line in body.splitlines():
+        if line.startswith("|") and _names_task(line, own_task):
+            for tok in re.findall(r"`([^`\s]+)`", line):
+                if ("/" in tok or "." in tok) and tok != "docs/claims.md" and not tok.startswith(("m7-", "mml-")):
+                    paths.add(tok.rstrip("/"))
+    return paths
+
+
+def briefed_claims(chain, claims, branch, own_task, dirs, known):
+    """[(task id, "", False)] for each other task whose docs/claims.md row (lane cell = BRANCH) a commit of CHAIN adds, that has
+    no report yet (not in KNOWN) and whose brief `m7-<name>-rN-task.md` lies in one of DIRS: a task under way, a draft."""
+    out = []
+    for c in chain:
+        for sign, x in claims.get(c, ()):
+            m = CLAIM_LANE_RE.match(x)
+            if sign != "+" or not m or m.group(1) != branch:
+                continue
+            for t in TASK_ATTEMPT_RE.finditer(x):
+                tid = f"{t.group(1)} {t.group(2)}"
+                if tid in known or _names_task(tid, own_task) or t.group(1) == own_task.split()[0]:
+                    continue
+                known.add(tid)
+                if any((d / f"{t.group(1)}-{t.group(2)}-task.md").is_file() for d in dirs):
+                    out.append((tid, "", False))
+    return out
+
+
+def report_scopes(tree, chain, reports, branch, claims):
+    """{commit: task id} for the commits of CHAIN (TIP..HEAD, first parent, oldest first) another task of the lane owns: a
+    finished report's review range `BASE..TIP` (the field, else the first "review range" line, as [T2] and tools/routelint.py
+    [R1] read it) when its TIP lies on CHAIN; for a draft (no STATUS line) or a report without such a range, CHAIN from the
+    commit that adds its docs/claims.md row (lane cell = BRANCH) up to its `Tested:` commit when that lies on CHAIN, else HEAD.
+    A range end that is not a sha (`BASE..HEAD`, a branch name) names no fixed scope and falls back to the claim commit."""
+    pos = {c: i for i, c in enumerate(chain)}
+    owner = {}
+    for tid, text, done in reports:
+        lines = report_lines(text)
+        f = field_range(lines)
+        rng = f[0] if f else report_range(text)
+        if (done and rng and all(RANGE_SHA_RE.fullmatch(r) for r in rng)    # `BASE..HEAD` or a branch name moves: no scope
+                and any(c.startswith(rng[1]) for c in chain)):
+            rbase = git(tree, "rev-parse", "--verify", "--quiet", rng[0] + "^{commit}")
+            rtip = git(tree, "rev-parse", "--verify", "--quiet", rng[1] + "^{commit}")
+            if rbase and rtip in pos:
+                inside = set((git(tree, "rev-list", "--first-parent", f"{rbase}..{rtip}") or "").split())
+                for c in chain[:pos[rtip] + 1]:
+                    if c in inside:
+                        owner.setdefault(c, tid)
+                continue
+        opener = next((c for c in chain for sign, x in claims.get(c, ()) if sign == "+" and _names_task(x, tid)
+                       and (m := CLAIM_LANE_RE.match(x)) and m.group(1) == branch), None)
+        if opener is None:
+            continue
+        end = len(chain) - 1
+        tested = [m.group(1) for x in lines if (m := TESTED_RE.match(x))]
+        if tested:
+            t = git(tree, "rev-parse", "--verify", "--quiet", tested[-1] + "^{commit}")
+            if t in pos and pos[t] >= pos[opener]:
+                end = pos[t]
+        for c in chain[pos[opener]:end + 1]:
+            owner.setdefault(c, tid)
+    return owner
+
+
+def _touches(tree, sha, paths):
+    """True when commit SHA changes a file at or under one of PATHS."""
+    if not paths:
+        return False
+    files = (git(tree, "show", "--name-only", "--format=", sha) or "").split()
+    return any(f == p or f.startswith(p + "/") for f in files for p in paths)
+
+
+def later_task_moves(tree, tip, head, own_task, report_path=None):
+    """[T1]/[T2] (m7-retrotool5 r1, m7-retrotool5fix r1, m7-prelint1 r1): when TIP is an ancestor of HEAD on HEAD's
+    first-parent chain and every commit on that chain in TIP..HEAD belongs to another task, return the ordered unique list
+    of those task ids (or `['master merge']` when only Step 0 merges follow); otherwise None. A commit belongs to another
+    task when it is a Step 0 master merge (its second parent on master's first-parent history, or git's own subject
+    `Merge branch 'master' ...`), when its subject names another task id (`m7-<name> rN`), when another task of the same
+    lane owns it (`report_scopes`: a finished report's sha review range; for a draft, a report without such a range, or a
+    task with a brief and no report yet (`briefed_claims`), the chain from the commit adding its claim row on this lane),
+    or when it is a non-merge commit that comes before a commit so owned and touches no path the own task's claim rows
+    name (a gap before a later task's BASE). A commit whose subject names OWN_TASK, or that adds or removes a
+    docs/claims.md line naming it, always gives None, as does any commit after the last owned one, and so does a commit
+    that `report_scopes` would give another task but that touches a path the own task's claim rows name (m7-prelint1fix1
+    r1: own-claimed paths are vetoed inside later report ranges and claim scopes too, not only in gaps)."""
     if not (tree and tip and head and tip != head):
         return None
     if subprocess.run(["git", "merge-base", "--is-ancestor", tip, head], cwd=tree, capture_output=True).returncode != 0:
@@ -1793,13 +1976,17 @@ def later_task_moves(tree, tip, head, own_task):
         if len(parts) != 3:
             return None
         rows.append((parts[0], parts[1].split(), parts[2]))
-    if not rows or not rows[-1][1] or rows[-1][1][0] != tip:
+    if not rows or not rows[-1][1] or rows[-1][1][0] != tip or not own_task:
         return None
-    master_fp = None
-    ids = []
-    for _sha, parents, subj in reversed(rows):
-        found = [f"{m.group(1)} {m.group(2)}" for m in TASK_ATTEMPT_RE.finditer(subj)]
-        if own_task and any(tid == own_task or (" " not in own_task and tid.split()[0] == own_task) for tid in found):
+    rows.reverse()
+    chain = [r[0] for r in rows]
+    claims = _claims_diffs(tree, tip, head)
+    if any(_names_task(x, own_task) for c in chain for _s, x in claims.get(c, ())):
+        return None
+    owner = master_fp = own_paths = None
+    ids, gaps, last_owned = [], [], -1
+    for i, (sha, parents, subj) in enumerate(rows):
+        if _names_task(subj, own_task):
             return None
         if len(parents) >= 2:
             is_step0 = bool(STEP0_MASTER_MERGE_RE.match(subj))
@@ -1810,17 +1997,37 @@ def later_task_moves(tree, tip, head, own_task):
                 is_step0 = parents[1] in master_fp
             if is_step0:
                 continue
-            if not found or not own_task:
-                return None
+        found = [f"{m.group(1)} {m.group(2)}" for m in TASK_ATTEMPT_RE.finditer(subj)]
+        if not found:
+            if owner is None:
+                dirs = []
+                reports, branch = lane_reports(tree, report_path, own_task, dirs)
+                reports += briefed_claims(chain, claims, branch, own_task, dirs, {r[0] for r in reports})
+                owner = report_scopes(tree, chain, reports, branch, claims) if reports else {}
+            if sha in owner:
+                # m7-prelint1fix1 r1: a commit touching a path the own task's claim rows name is the own task's work,
+                # whatever later report range or claim scope it sits in: never excuse it as another task's.
+                if own_paths is None:
+                    own_paths = _own_claim_paths(tree, tip, own_task)
+                if _touches(tree, sha, own_paths):
+                    return None
+                found = [owner[sha]]
+        if found:
             for tid in found:
                 if tid not in ids:
                     ids.append(tid)
+            last_owned = i
             continue
-        if not found or not own_task:
+        if len(parents) >= 2:
             return None
-        for tid in found:
-            if tid not in ids:
-                ids.append(tid)
+        gaps.append(i)
+    if gaps:
+        if max(gaps) > last_owned:
+            return None
+        if own_paths is None:
+            own_paths = _own_claim_paths(tree, tip, own_task)
+        if any(_touches(tree, chain[i], own_paths) for i in gaps):
+            return None
     return ids or ["master merge"]
 
 
@@ -2962,7 +3169,7 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
         if full is None:
             out.append(("T1", line, f"`Tested: {sha}` names no commit of {tree}: name HEAD's full sha (`git rev-parse HEAD`)"))
         elif head and full != head:
-            moved = later_task_moves(tree, full, head, own_task)
+            moved = later_task_moves(tree, full, head, own_task, report_path)
             if moved is not None:
                 t1_info_ids = moved
                 eval_head = full
@@ -3026,7 +3233,7 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
         rbase = git(tree, "rev-parse", "--verify", "--quiet", rng[0] + "^{commit}")
         rtip = git(tree, "rev-parse", "--verify", "--quiet", rng[1] + "^{commit}")
         if rtip and head and rtip != head:
-            moved = later_task_moves(tree, rtip, head, own_task)
+            moved = later_task_moves(tree, rtip, head, own_task, report_path)
             if moved is not None:
                 if t1_info_ids is None:
                     t1_info_ids = moved

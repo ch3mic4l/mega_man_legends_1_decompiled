@@ -3,6 +3,9 @@
 # manifest entry of the same id below by this one. The default release check never reads this file.
 # Source: the 44 routes re-rooted under the charge in m7-cdphase2/3/4 (43 in 365cdc38e7, reverted by 9c254550c4; Uptown in
 # m7-cdphase4), unchanged but for their press paths (config/release_inputs/charged/). Their evidence lines are those tasks'.
+# m7-cdcharge2 added 9 at the end: card-lake-earned-mb-maingate-entry re-rooted (m7-cdphase6/7's charged train controller and
+# Main Gate leg spliced into one run, config/release_inputs/charged/cdcharge2-*.press) and its 8 descendants with their committed
+# presses and Zenny +230 (the train endpoint the user accepted on 2026-11-27). `tools/routelint.py --charged` lints this overlay.
 # These are not accepted routes: the charged default waits on the whole charged chain (docs/pc-p9.md, the cdphase sections).
 version: 1
 milestones:
@@ -2388,3 +2391,1178 @@ milestones:
       flag523: 1
     evidence: 'm7-uptown2 PC replay: the Uptown fight won with no hit and record 59 kept, stage 25 area 3, chapter 9, life 96 (m7-pcplay58:
       48 at 26880)'
+- id: card-lake-earned-mb-maingate-entry
+  milestone: seg_lake_earned_mb_maingate_entry
+  start: card-lake-earned-mb-street3
+  cd_timing: cpu
+  frames: 75751
+  evidence: 'm7-cdcharge2: the committed route''s charged replay splits at pass 13237 (one pass a vblank shorter at 13236 after the set-up charge
+    moved the vblank phase by 8 at stage 29; no press moved) and dies in the train (main state 9 at 13939). Re-rooted as one press run from card-lake-earned-mb-street3:
+    m7-cdphase6/7''s charged train controller to its stage-8 save at 66022 (the train endpoint the user accepted on 2026-11-27: life 12, 548z),
+    then m7-cdphase7''s maingate-energy0-proof leg moved on by routesearch splice (+60921 passes, CD +9). Every committed check after the canteen
+    holds at its pass +35232 but Zenny (+230). Not accepted: no Redux comparison.'
+  press_file: config/release_inputs/charged/cdcharge2-card-lake-earned-mb-maingate-entry.press
+  input_sha256: 1fd48862e53d03a1ad905e43770465de92053e4808ffac612c8f145a9d096549
+  card:
+    generate: true
+    at: 75721
+    files: 1
+    chain: copy
+  checks:
+  - pass: 66020
+    facts:
+      stage: 8
+      win: 27
+      area: 0
+      x: 6784
+      y: -1
+      z: 768
+      yaw: 3072
+      hp: 12
+      gmode: 3
+      msg: 0
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 548
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      flag68: 1
+      flag618: 0
+    evidence: 'm7-cdcharge2 charged PC replay: stage 8 area 0 out of street 3 at the stage-8 save place of m7-cdphase7''s accepted train endpoint
+      (life 12 of 96, 548z; user 2026-11-27), before the splice'
+  - pass: 70372
+    facts:
+      stage: 4
+      win: 23
+      area: 1
+      x: -32
+      y: -1
+      z: 304
+      yaw: 0
+      hp: 112
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 383
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      canteen: 3
+      canteen_max: 3
+    evidence: 'm7-cdcharge2 charged PC replay: the check of pass 35140 at pass +35232, every fact as committed but Zenny (+230, the accepted train
+      endpoint''s). Was: m7-pcplay66 PC replay: the Energy Canteen bought, as in card-lake-earned-mb-junkshop (the same run on, no card)'
+  - pass: 71972
+    facts:
+      stage: 5
+      win: 24
+      area: 0
+      x: 5632
+      y: -1
+      z: -1536
+      yaw: 2048
+      hp: 112
+      gmode: 1
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 383
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      canteen: 3
+      canteen_max: 3
+    evidence: 'm7-cdcharge2 charged PC replay: the check of pass 36740 at pass +35232, every fact as committed but Zenny (+230, the accepted train
+      endpoint''s). Was: m7-pcplay66 PC replay: Downtown (stage 5) by the Markets door 1, walked live (the same run on, no card)'
+  - pass: 72922
+    facts:
+      stage: 25
+      win: 44
+      area: 3
+      x: -3040
+      y: -1
+      z: 4468
+      yaw: 3072
+      hp: 112
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 383
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      canteen: 3
+      canteen_max: 3
+    evidence: 'm7-cdcharge2 charged PC replay: the check of pass 37690 at pass +35232, every fact as committed but Zenny (+230, the accepted train
+      endpoint''s). Was: m7-pcplay66 PC replay: stage 25 (the same run on, no card)'
+  - pass: 73922
+    facts:
+      stage: 18
+      win: 37
+      area: 0
+      x: 2048
+      y: -1
+      z: -3617
+      yaw: 0
+      hp: 112
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 383
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      canteen: 3
+      canteen_max: 3
+    evidence: 'm7-cdcharge2 charged PC replay: the check of pass 38690 at pass +35232, every fact as committed but Zenny (+230, the accepted train
+      endpoint''s). Was: m7-pcplay66 PC replay: stage 18 (the same run on, no card)'
+  - pass: 74504
+    facts:
+      stage: 26
+      win: 45
+      area: 9
+      x: -768
+      y: -1345
+      z: 20992
+      yaw: 0
+      hp: 112
+      gmode: 1
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 383
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      canteen: 3
+      canteen_max: 3
+    evidence: 'm7-cdcharge2 charged PC replay: the check of pass 39272 at pass +35232, every fact as committed but Zenny (+230, the accepted train
+      endpoint''s). Was: m7-pcplay66 PC replay: the Main Gates entry, stage 26 area 9 (-768, 20992), stage 18 walked live'
+  - pass: 74814
+    facts:
+      stage: 26
+      win: 45
+      area: 9
+      x: -768
+      y: -1345
+      z: 20960
+      yaw: 0
+      hp: 112
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 383
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      canteen: 3
+      canteen_max: 3
+    evidence: 'm7-cdcharge2 charged PC replay: the check of pass 39582 at pass +35232, every fact as committed but Zenny (+230, the accepted train
+      endpoint''s). Was: m7-pcplay66 PC replay: standing at the entry before the save, life 112 of 112'
+  - pass: 75711
+    facts:
+      stage: 26
+      win: 45
+      area: 9
+      x: -768
+      y: -1345
+      z: 20960
+      yaw: 0
+      hp: 112
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 383
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      canteen: 3
+      canteen_max: 3
+    evidence: 'm7-cdcharge2 charged PC replay: standing at the entry before the save (m7-cdphase7''s maingate-energy0-proof end), life 112 of
+      112, special weapon energy 0'
+- id: card-lake-earned-mb-maingate-door
+  milestone: seg_lake_earned_mb_maingate_door
+  start: card-lake-earned-mb-maingate-entry
+  cd_timing: cpu
+  frames: 26386
+  evidence: 'm7-cdcharge2: the committed presses unchanged, replayed under the opt-in stage set-up charge from the charged card-lake-earned-mb-maingate-entry,
+    whose Zenny is +230 (m7-cdphase7''s accepted train endpoint, user 2026-11-27); every fact as committed but Zenny +230 (the title''s 0 unchanged).
+    Was: docs/pc-playthrough.md (m7-pcplay66): the Main Gate from its entry to the Machine Busters door by inputs with no life lost: the area-2
+    leg (the guard with no hit), then area 2 by decomps segroute84 a2p6 route walked live with one dodge on every leg (no hit), to the intro object
+    (479, -817) at 26352; the card at 26356 with life 112 of 112, the canteen 3/3, so its Continue gives no life; no damage cut, no new forge
+    (no forge inherited: the Woods 0x604 forge is history, no longer in this ancestry)'
+  press_file: config/pc_play_seg_lake_earned_mb_maingate_door.press
+  input_sha256: 1ca5971a2d7e56cbf62a183f2ca84ae8bf9265f97b93fb211bbc2804feffc602
+  card:
+    generate: true
+    at: 26356
+    files: 1
+    chain: copy
+  checks:
+  - pass: 21296
+    facts:
+      stage: 26
+      win: 45
+      area: 2
+      x: 5888
+      y: -1
+      z: -4192
+      yaw: 2048
+      hp: 112
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 518
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 32
+      canteen: 3
+      canteen_max: 3
+    evidence: 'm7-cdcharge2: Zenny +230 (inherited). Was: m7-pcplay66 PC replay: area 2 at 21174, life 112'
+  - pass: 24000
+    facts:
+      stage: 26
+      win: 45
+      area: 2
+      x: -3551
+      y: -1
+      z: -6883
+      yaw: 1028
+      hp: 112
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 528
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 32
+      canteen: 3
+      canteen_max: 3
+    evidence: 'm7-cdcharge2: Zenny +230 (inherited). Was: m7-pcplay66 PC replay: area 2, the west loop, life 112'
+  - pass: 26330
+    facts:
+      stage: 26
+      win: 45
+      area: 2
+      x: 479
+      y: -193
+      z: -1381
+      yaw: 3228
+      hp: 112
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 528
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 32
+      canteen: 3
+      canteen_max: 3
+    evidence: 'm7-cdcharge2: Zenny +230 (inherited). Was: m7-pcplay66 PC replay: area 2, on the way to the intro object (479, -817), life 112'
+- id: seg_lake_earned_mb_maingate_through
+  milestone: seg_lake_earned_mb_maingate_through
+  start: card-lake-earned-mb-maingate-door
+  cd_timing: cpu
+  frames: 77400
+  evidence: 'm7-cdcharge2: the committed presses unchanged, replayed under the opt-in stage set-up charge from the charged card-lake-earned-mb-maingate-entry,
+    whose Zenny is +230 (m7-cdphase7''s accepted train endpoint, user 2026-11-27); every fact as committed but Zenny +230 (the title''s 0 unchanged).
+    Was: docs/playthrough/4-maingate-ending.md P-S110 (m7-segroute110): the Machine Buster won and chapter 11 to the title in one run from the
+    door card, with no card between: m7-segroute103''s presses, the game''s own stage-27 load at 56490 (life 56 -> 112, no input), then m7-segroute108''s
+    stage-27 presses moved by +51550 (Roll, the first choice, stage 30 at 58060, stage 21 at 72130, the title at 77220). Retires the Machine Buster
+    win''s card (54590, life 56 of 112) and its Continue''s refill (+56), and the separate ending leg. No card, no override.'
+  press_file: config/pc_play_seg_lake_earned_mb_maingate_through.press
+  input_sha256: eb2893d51861e70f49fe136b988b012d29b4714855565942e9486a29e0fba3ac
+  checks:
+  - pass: 20160
+    facts:
+      stage: 26
+      area: 15
+      x: 0
+      y: -1
+      z: 0
+      hp: 64
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 528
+      buster_attack: 3
+      part0: 14
+      part1: 11
+      wsel: 8
+      hp_max: 112
+      canteen: 0
+      canteen_max: 3
+    evidence: 'm7-cdcharge2: Zenny +230 (inherited). Was: m7-segroute103 PC replay (rw1): phase 2, the arena again, life 64 of 112, the canteen
+      used, attack 3'
+  - pass: 45490
+    facts:
+      stage: 26
+      area: 15
+      x: -975
+      y: -1
+      z: 2329
+      hp: 56
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 528
+      buster_attack: 3
+      part0: 14
+      part1: 11
+      wsel: 8
+      hp_max: 112
+      canteen: 0
+      canteen_max: 3
+    evidence: 'm7-cdcharge2: Zenny +230 (inherited). Was: m7-segroute103 PC replay (rw1): phase 2 won, the boss (kind 22) at 0 at 45486 (cr1 r8/P44388_v07),
+      life 56 of 112'
+  - pass: 54580
+    facts:
+      stage: 27
+      area: 1
+      x: -3648
+      y: -1
+      z: -135
+      hp: 56
+      gmode: 3
+      chapter: 11
+      pending_chapter: 11
+      zenny_raw: 528
+      buster_attack: 3
+      part0: 14
+      part1: 11
+      wsel: 8
+      hp_max: 112
+      canteen: 0
+      canteen_max: 3
+    evidence: 'm7-cdcharge2: Zenny +230 (inherited). Was: m7-segroute103 PC replay (rw1): stage 27 area 1 (from 54180), chapter 11, life 56'
+  - pass: 56480
+    facts:
+      stage: 27
+      win: 46
+      area: 1
+      x: -3648
+      y: -1
+      z: -135
+      yaw: 2048
+      hp: 56
+      gmode: 3
+      chapter: 11
+      pending_chapter: 11
+      zenny_raw: 528
+      buster_attack: 3
+      buster_energy: 0
+      buster_range: 0
+      part0: 14
+      part1: 11
+      part2: 0
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      canteen: 0
+      canteen_max: 3
+    evidence: 'm7-cdcharge2: Zenny +230 (inherited). Was: m7-segroute110 PC replay (build/pc/segroute110/t1/probe.log): stage 27 area 1 after
+      the win, chapter 11, life 56 of 112, just before the game loads stage 27 again'
+  - pass: 56500
+    facts:
+      stage: 27
+      win: 46
+      area: 1
+      x: -3648
+      y: -1
+      z: -135
+      yaw: 2048
+      hp: 112
+      gmode: 3
+      chapter: 11
+      pending_chapter: 11
+      zenny_raw: 528
+      buster_attack: 3
+      buster_energy: 0
+      buster_range: 0
+      part0: 14
+      part1: 11
+      part2: 0
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      canteen: 0
+      canteen_max: 3
+    evidence: 'm7-cdcharge2: Zenny +230 (inherited). Was: m7-segroute110 PC replay: the game''s stage-27 load at 56490 set life 56 -> 112 with
+      no input; place, chapter, 2980z, attack 3, canteen 0 of 3 unchanged'
+  - pass: 56970
+    facts:
+      stage: 27
+      win: 46
+      area: 1
+      x: -3408
+      y: -1
+      z: 441
+      yaw: 2116
+      hp: 112
+      gmode: 3
+      chapter: 11
+      pending_chapter: 11
+      zenny_raw: 528
+      buster_attack: 3
+      buster_energy: 0
+      buster_range: 0
+      part0: 14
+      part1: 11
+      part2: 0
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      canteen: 0
+      canteen_max: 3
+    evidence: 'm7-cdcharge2: Zenny +230 (inherited). Was: m7-segroute110 PC replay: in front of Roll, life 112, just before the talk (message
+      at 56980)'
+  - pass: 58190
+    facts:
+      stage: 30
+      win: 49
+      area: 3
+      x: 0
+      y: 0
+      z: 0
+      yaw: 0
+      hp: 112
+      gmode: 3
+      chapter: 11
+      pending_chapter: 11
+      zenny_raw: 528
+      buster_attack: 3
+      buster_energy: 0
+      buster_range: 0
+      part0: 14
+      part1: 11
+      part2: 0
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      canteen: 0
+      canteen_max: 3
+    evidence: 'm7-cdcharge2: Zenny +230 (inherited). Was: m7-segroute110 PC replay: stage 30 (the ending, from 58060) in play, chapter 11, life
+      112'
+  - pass: 72230
+    facts:
+      stage: 21
+      win: 40
+      area: 1
+      x: 0
+      y: 0
+      z: 0
+      yaw: 0
+      hp: 112
+      gmode: 3
+      chapter: 11
+      pending_chapter: 11
+      zenny_raw: 528
+      buster_attack: 3
+      buster_energy: 0
+      buster_range: 0
+      part0: 14
+      part1: 11
+      part2: 0
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      canteen: 0
+      canteen_max: 3
+    evidence: 'm7-cdcharge2: Zenny +230 (inherited). Was: m7-segroute110 PC replay: stage 21 (the epilogue, from 72130), chapter 11, life 112'
+  - pass: 77300
+    facts:
+      stage: 1
+      win: 20
+      area: 0
+      x: 0
+      y: 0
+      z: 0
+      yaw: 0
+      hp: 80
+      gmode: 3
+      chapter: 0
+      pending_chapter: 0
+      zenny_raw: 0
+      buster_attack: 0
+      buster_energy: 0
+      buster_range: 0
+      part0: 0
+      part1: 0
+      part2: 0
+      wsel: 0
+      hp_max: 80
+      flag523: 0
+      flag537: 0
+      flag538: 0
+      flag539: 0
+      sp_energy: 0
+      canteen: 0
+      canteen_max: 0
+    evidence: 'm7-segroute110 PC replay: the title (stage 1, from 77220; chapter 0, life 80 as the title sets it)'
+- id: card-lake-earned-mb-maingate-area1
+  milestone: seg_lake_earned_mb_maingate_area1
+  start: card-lake-earned-mb-maingate-entry
+  cd_timing: cpu
+  frames: 7330
+  evidence: 'm7-cdcharge2: the committed presses unchanged, replayed under the opt-in stage set-up charge from the charged card-lake-earned-mb-maingate-entry,
+    whose Zenny is +230 (m7-cdphase7''s accepted train endpoint, user 2026-11-27); every fact as committed but Zenny +230. Was: docs/pc-playthrough.md
+    (m7-pcplay65): the Main Gate from its entry to area 1 by inputs: areas 9 to 5 by seg_ch9_clozer_mb_ending cd-relative presses (moved -35 CD
+    requests), areas 4 and 3 past their kind-67 turrets walked live; area 1 at 7206, life 112 of 112, canteen 3/3, 1,530z, buster; no damage cut,
+    no new forge (no forge inherited: the Woods 0x604 forge is history, no longer in this ancestry)'
+  press_file: config/pc_play_seg_lake_earned_mb_maingate_area1.press
+  input_sha256: 5e41fd47b4c9ccf0c7e0d0a49d70f1b431b408c457d6c33bfa90788ab225a17b
+  card:
+    generate: true
+    at: 7300
+    files: 1
+    chain: copy
+  checks:
+  - pass: 5200
+    facts:
+      stage: 26
+      win: 45
+      area: 9
+      x: -1856
+      y: -1345
+      z: 19489
+      yaw: 0
+      hp: 112
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 383
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 32
+      canteen: 3
+      canteen_max: 3
+    evidence: 'm7-cdcharge2: Zenny +230 (inherited). Was: m7-pcplay65 PC replay: the Continue: stage 26 area 9, life 112'
+  - pass: 6650
+    facts:
+      stage: 26
+      win: 45
+      area: 4
+      x: 991
+      y: -385
+      z: -14821
+      yaw: 128
+      hp: 112
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 383
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 32
+      canteen: 3
+      canteen_max: 3
+    evidence: 'm7-cdcharge2: Zenny +230 (inherited). Was: m7-pcplay65 PC replay: area 4'
+  - pass: 6900
+    facts:
+      stage: 26
+      win: 45
+      area: 3
+      x: -1103
+      y: -142
+      z: -22387
+      yaw: 128
+      hp: 112
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 383
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 32
+      canteen: 3
+      canteen_max: 3
+    evidence: 'm7-cdcharge2: Zenny +230 (inherited). Was: m7-pcplay65 PC replay: area 3, past area 4s turret with no life lost'
+  - pass: 7250
+    facts:
+      stage: 26
+      win: 45
+      area: 1
+      x: 896
+      y: -1
+      z: -3840
+      yaw: 1024
+      hp: 112
+      gmode: 2
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 383
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 32
+      canteen: 3
+      canteen_max: 3
+    evidence: 'm7-cdcharge2: Zenny +230 (inherited). Was: m7-pcplay65 PC replay: area 1 at 7206, life 112'
+- id: card-lake-earned-mb-maingate-area2
+  milestone: seg_lake_earned_mb_maingate_area2
+  start: card-lake-earned-mb-maingate-entry
+  cd_timing: cpu
+  frames: 21376
+  evidence: 'm7-cdcharge2: the committed presses unchanged, replayed under the opt-in stage set-up charge from the charged card-lake-earned-mb-maingate-entry,
+    whose Zenny is +230 (m7-cdphase7''s accepted train endpoint, user 2026-11-27); every fact as committed but Zenny +230. Was: docs/pc-playthrough.md
+    (m7-pcplay66): the Main Gate from its entry to area 2 by inputs with no life lost: the area-1 leg, then area 1s key shutters and scene by
+    seg_ch9_clozer_mb_ending cd-relative presses, its kind-0x57 guard (life 2560) killed with the buster by a dodging livewalk HUNT searched again
+    (no hit; pcplay65 took two), door 0 (0x8002); area 2 at 21174, life 112 of 112, canteen 3/3; no damage cut, no new forge (no forge inherited:
+    the Woods 0x604 forge is history, no longer in this ancestry)'
+  press_file: config/pc_play_seg_lake_earned_mb_maingate_area2.press
+  input_sha256: d9c7cd1a360aec07875c063e3653d56b59f252d7c33b5a55f96984aefae22a30
+  card:
+    generate: true
+    at: 21346
+    files: 1
+    chain: copy
+  checks:
+  - pass: 7250
+    facts:
+      stage: 26
+      win: 45
+      area: 1
+      x: 896
+      y: -1
+      z: -3840
+      yaw: 1024
+      hp: 112
+      gmode: 2
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 383
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 32
+      canteen: 3
+      canteen_max: 3
+    evidence: 'm7-cdcharge2: Zenny +230 (inherited). Was: m7-pcplay65 PC replay: area 1 at 7206, life 112'
+  - pass: 19300
+    facts:
+      stage: 26
+      win: 45
+      area: 1
+      x: 0
+      y: -1
+      z: 2048
+      yaw: 2048
+      hp: 112
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 383
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 32
+      canteen: 3
+      canteen_max: 3
+    evidence: 'm7-cdcharge2: Zenny +230 (inherited). Was: m7-pcplay65 PC replay: area 1 after the key shutters and the scene'
+  - pass: 20150
+    facts:
+      stage: 26
+      win: 45
+      area: 1
+      x: -384
+      y: -1
+      z: 2842
+      yaw: 2268
+      hp: 112
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 483
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 32
+      canteen: 3
+      canteen_max: 3
+    evidence: 'm7-cdcharge2: Zenny +230 (inherited). Was: m7-pcplay66 PC replay: area 1, the kind-0x57 guard gone at 20116 with no hit, life 112'
+  - pass: 21296
+    facts:
+      stage: 26
+      win: 45
+      area: 2
+      x: 5888
+      y: -1
+      z: -4192
+      yaw: 2048
+      hp: 112
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 518
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 32
+      canteen: 3
+      canteen_max: 3
+    evidence: 'm7-cdcharge2: Zenny +230 (inherited). Was: m7-pcplay66 PC replay: area 2 at 21174, life 112'
+- id: seg_lake_earned_mb_maingate_arena
+  milestone: seg_lake_earned_mb_maingate_arena
+  start: card-lake-earned-mb-maingate-door
+  cd_timing: cpu
+  frames: 8350
+  evidence: 'm7-cdcharge2: the committed presses unchanged, replayed under the opt-in stage set-up charge from the charged card-lake-earned-mb-maingate-door,
+    whose Zenny is +230 (m7-cdphase7''s accepted train endpoint, user 2026-11-27); every fact as committed but Zenny +230. Was: docs/pc-playthrough.md
+    (m7-pcplay65): from the door card to the Machine Busters arena by inputs: Continue (life 112 of 112, canteen 3/3), turn and CIRCLE at the
+    intro object, the intro areas 14, 10 and 13, the arena (area 15) at 8250 with life 112; no card, no override, no new forge; no forge inherited
+    (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); m7-pcplay66: the same presses from the
+    re-cut door card (saved at 112 of 112, so the Continue gives no life), (479, -817)'
+  press_file: config/pc_play_seg_lake_earned_mb_maingate_arena.press
+  input_sha256: 4262f2ce12757990976cc8cbbe4cf685f215c9b13732d1370dd09b61d66a2758
+  checks:
+  - pass: 5200
+    facts:
+      stage: 26
+      win: 45
+      area: 2
+      x: 479
+      y: -193
+      z: -817
+      yaw: 1900
+      hp: 112
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 528
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 32
+      canteen: 3
+      canteen_max: 3
+    evidence: 'm7-cdcharge2: Zenny +230 (inherited). Was: m7-pcplay66 PC replay: the re-cut door cards Continue: stage 26 area 2 at (479, -817),
+      life 112 of 112'
+  - pass: 6250
+    facts:
+      stage: 26
+      win: 45
+      area: 14
+      x: 0
+      y: 0
+      z: 0
+      yaw: 0
+      hp: 112
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 528
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 32
+      canteen: 3
+      canteen_max: 3
+    evidence: 'm7-cdcharge2: Zenny +230 (inherited). Was: m7-pcplay65 PC replay: the intro, area 14'
+  - pass: 8300
+    facts:
+      stage: 26
+      win: 45
+      area: 15
+      x: 0
+      y: -1
+      z: 2200
+      yaw: 2048
+      hp: 112
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 528
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      canteen: 3
+      canteen_max: 3
+    evidence: 'm7-cdcharge2: Zenny +230 (inherited). Was: m7-pcplay65 PC replay: the arena, area 15, life 112'
+- id: seg_lake_earned_mb_maingate_phase1
+  milestone: seg_lake_earned_mb_maingate_phase1
+  start: card-lake-earned-mb-maingate-door
+  cd_timing: cpu
+  frames: 18800
+  evidence: 'm7-cdcharge2: the committed presses unchanged, replayed under the opt-in stage set-up charge from the charged card-lake-earned-mb-maingate-door,
+    whose Zenny is +230 (m7-cdphase7''s accepted train endpoint, user 2026-11-27); every fact as committed but Zenny +230. Was: docs/playthrough/4-maingate-ending.md
+    P-S98 (m7-segroute98): from the door card, the START menu re-equips the owned Power Raiser (buster attack 2 -> 3), the arena, and phase 1
+    of the Machine Buster fight (kind 19, life 10,240) won by a livewalk DODGE leg: the boss at 0 at 18760, life 16 of 112, hits at 10088, 12404
+    and 14742, the canteen at 12554; buster (wsel 8), no damage cut, no card, no override, no new forge'
+  press_file: config/pc_play_seg_lake_earned_mb_maingate_phase1.press
+  input_sha256: aef250b961546d2aa100c3df7be79fc7bce28793e90e67c1ea09713fc6647eb4
+  checks:
+  - pass: 9666
+    facts:
+      stage: 26
+      area: 15
+      x: 0
+      y: -1
+      z: 0
+      hp: 112
+      gmode: 3
+      chapter: 10
+      zenny_raw: 528
+      buster_attack: 3
+      part0: 14
+      part1: 11
+      wsel: 8
+      hp_max: 112
+      canteen: 3
+      canteen_max: 3
+    evidence: 'm7-cdcharge2: Zenny +230 (inherited). Was: m7-segroute98 PC replay (rp1): the arena, the boss awake, life 112 of 112, attack 3
+      after the menu re-equip'
+  - pass: 14182
+    facts:
+      stage: 26
+      area: 15
+      x: 258
+      y: -1
+      z: -479
+      hp: 64
+      gmode: 3
+      chapter: 10
+      zenny_raw: 528
+      buster_attack: 3
+      part0: 14
+      part1: 11
+      wsel: 8
+      hp_max: 112
+      canteen: 0
+      canteen_max: 3
+    evidence: 'm7-cdcharge2: Zenny +230 (inherited). Was: m7-segroute98 PC replay (rp1): life 64 after the canteen (16 -> 64 at 12554), canteen
+      0/3'
+  - pass: 18762
+    facts:
+      stage: 26
+      area: 15
+      x: 680
+      y: -1
+      z: -278
+      hp: 16
+      gmode: 3
+      chapter: 10
+      zenny_raw: 528
+      buster_attack: 3
+      part0: 14
+      part1: 11
+      wsel: 8
+      hp_max: 112
+      canteen: 0
+      canteen_max: 3
+    evidence: 'm7-cdcharge2: Zenny +230 (inherited). Was: m7-segroute98 PC replay (rp1) of c2 r7/P18094_v08: phase 1 won, the boss (kind 19) at
+      0 at 18760, life 16'
+- id: seg_lake_earned_mb_maingate_phase1_life64
+  milestone: seg_lake_earned_mb_maingate_phase1_life64
+  start: card-lake-earned-mb-maingate-door
+  cd_timing: cpu
+  frames: 18020
+  evidence: 'm7-cdcharge2: the committed presses unchanged, replayed under the opt-in stage set-up charge from the charged card-lake-earned-mb-maingate-door,
+    whose Zenny is +230 (m7-cdphase7''s accepted train endpoint, user 2026-11-27); every fact as committed but Zenny +230. Was: docs/playthrough/4-maingate-ending.md
+    P-S101 (m7-segroute101): seg_lake_earned_mb_maingate_phase1 with one hit fewer: from the door card, the START menu re-equips the owned Power
+    Raiser (buster attack 2 -> 3), the arena, and phase 1 of the Machine Buster fight (kind 19, life 10,240) won by a livewalk DODGE leg: the
+    boss at 0 at 17980, life 64 of 112, hits at 10088 and 12404, the canteen at 12554; buster (wsel 8), no damage cut, no card, no override, no
+    new forge'
+  press_file: config/pc_play_seg_lake_earned_mb_maingate_phase1_life64.press
+  input_sha256: a76620962a6d445979f03158abbc7495fa1c5d09ca9997ce16cbe5044b55f343
+  checks:
+  - pass: 9666
+    facts:
+      stage: 26
+      area: 15
+      x: 0
+      y: -1
+      z: 0
+      hp: 112
+      gmode: 3
+      chapter: 10
+      zenny_raw: 528
+      buster_attack: 3
+      part0: 14
+      part1: 11
+      wsel: 8
+      hp_max: 112
+      canteen: 3
+      canteen_max: 3
+    evidence: 'm7-cdcharge2: Zenny +230 (inherited). Was: m7-segroute101 PC replay (rp64): the arena, the boss awake, life 112 of 112, attack
+      3 after the menu re-equip'
+  - pass: 14182
+    facts:
+      stage: 26
+      area: 15
+      x: 258
+      y: -1
+      z: -479
+      hp: 64
+      gmode: 3
+      chapter: 10
+      zenny_raw: 528
+      buster_attack: 3
+      part0: 14
+      part1: 11
+      wsel: 8
+      hp_max: 112
+      canteen: 0
+      canteen_max: 3
+    evidence: 'm7-cdcharge2: Zenny +230 (inherited). Was: m7-segroute101 PC replay (rp64): life 64 after the canteen (16 -> 64 at 12554), canteen
+      0/3'
+  - pass: 17982
+    facts:
+      stage: 26
+      area: 15
+      x: 653
+      y: -1
+      z: 298
+      hp: 64
+      gmode: 3
+      chapter: 10
+      zenny_raw: 528
+      buster_attack: 3
+      part0: 14
+      part1: 11
+      wsel: 8
+      hp_max: 112
+      canteen: 0
+      canteen_max: 3
+    evidence: 'm7-cdcharge2: Zenny +230 (inherited). Was: m7-segroute101 PC replay (rp64) of c5 r3/P17470_v21: phase 1 won, the boss (kind 19)
+      at 0 at 17980, life 64'
+- id: seg_lake_earned_mb_maingate_mb_won
+  milestone: seg_lake_earned_mb_maingate_mb_won
+  start: card-lake-earned-mb-maingate-door
+  cd_timing: cpu
+  frames: 54600
+  evidence: 'm7-cdcharge2: the committed presses unchanged, replayed under the opt-in stage set-up charge from the charged card-lake-earned-mb-maingate-door,
+    whose Zenny is +230 (m7-cdphase7''s accepted train endpoint, user 2026-11-27); every fact as committed but Zenny +230. Was: docs/playthrough/4-maingate-ending.md
+    P-S103 (m7-segroute103): seg_lake_earned_mb_maingate_phase1_life64''s presses (phase 1 won at life 64), then phase 2 of the Machine Buster
+    won by inputs at attack 3: one hit (64 -> 56 at 34800), the boss (kind 22) at 0 at 45486 with life 56, shots until the record leaves, the
+    scenes to stage 27 area 1, chapter 11 at 54180; no card (m7-segroute108''s card at 54590 retired by m7-segroute110: seg_lake_earned_mb_maingate_through
+    plays on with no card); no override, no new forge'
+  press_file: config/pc_play_seg_lake_earned_mb_maingate_mb_won.press
+  input_sha256: 0b2cf310d96bc31d3305d74935c422258310e59568da731c4a979a9c86def383
+  checks:
+  - pass: 20160
+    facts:
+      stage: 26
+      area: 15
+      x: 0
+      y: -1
+      z: 0
+      hp: 64
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 528
+      buster_attack: 3
+      part0: 14
+      part1: 11
+      wsel: 8
+      hp_max: 112
+      canteen: 0
+      canteen_max: 3
+    evidence: 'm7-cdcharge2: Zenny +230 (inherited). Was: m7-segroute103 PC replay (rw1): phase 2, the arena again, life 64 of 112, the canteen
+      used, attack 3'
+  - pass: 45490
+    facts:
+      stage: 26
+      area: 15
+      x: -975
+      y: -1
+      z: 2329
+      hp: 56
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 528
+      buster_attack: 3
+      part0: 14
+      part1: 11
+      wsel: 8
+      hp_max: 112
+      canteen: 0
+      canteen_max: 3
+    evidence: 'm7-cdcharge2: Zenny +230 (inherited). Was: m7-segroute103 PC replay (rw1): phase 2 won, the boss (kind 22) at 0 at 45486 (cr1 r8/P44388_v07),
+      life 56 of 112'
+  - pass: 54580
+    facts:
+      stage: 27
+      area: 1
+      x: -3648
+      y: -1
+      z: -135
+      hp: 56
+      gmode: 3
+      chapter: 11
+      pending_chapter: 11
+      zenny_raw: 528
+      buster_attack: 3
+      part0: 14
+      part1: 11
+      wsel: 8
+      hp_max: 112
+      canteen: 0
+      canteen_max: 3
+    evidence: 'm7-cdcharge2: Zenny +230 (inherited). Was: m7-segroute103 PC replay (rw1): stage 27 area 1 (from 54180), chapter 11, life 56'
