@@ -83,8 +83,7 @@ static int normalize(const char *path, char out[], char *err, size_t size) {
             !(len == 1 && p[0] == '.') && !(len == 2 && p[0] == '.' && p[1] == '.'))
             return error(err, size, "card path has a trailing dot/space alias");
         if (!end) break;
-        p = end;
-        p++;
+        p = end + 1;
     }
     DWORD n = GetFullPathNameA(input, ROOM, out, NULL);
     if (!n || n >= ROOM) return winerror(err, size, path);
@@ -102,8 +101,7 @@ static int normalize(const char *path, char out[], char *err, size_t size) {
             (!strncmp(base, "COM", 3) && stem == 4 && base[3] >= '1' && base[3] <= '9') ||
             (!strncmp(base, "LPT", 3) && stem == 4 && base[3] >= '1' && base[3] <= '9')) return error(err, size, "card path has a DOS device name");
         if (!end) break;
-        p = end;
-        p++;
+        p = end + 1;
     }
     return 0;
 }
