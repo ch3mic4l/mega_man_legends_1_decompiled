@@ -865,14 +865,14 @@ void Stg_update_actor_and_companion(ObjHdr *header) {
     } else {
         actor->f15E = 0x4210;
     }
-    work->f2 = rand();
+    work->rand_value = rand();
     if (work->flags & 0x20) {
-        /* Caching work->f34: formlint 17 differing lines, size 1108 -> 1100 B. */
-        *(St05P8 *)&actor->pos = *(St05P8 *)&PS1_P(StgRec, work->f34)->f180[0]; /* PS1-layout */
+        /* Caching work->near_entry: formlint 17 differing lines, size 1108 -> 1100 B. */
+        *(St05P8 *)&actor->pos = *(St05P8 *)&PS1_P(StgRec, work->near_entry)->f180[0]; /* PS1-layout */
         actor->f1C = (u32)actor->pos.x << 16;
         actor->f20 = (u32)actor->pos.y << 16;
         actor->f24 = (u32)actor->pos.z << 16;
-        actor->f56 = (actor->f56 + (PS1_P(StgRec, work->f34)->f56 - PS1_P(StgRec, work->f34)->prev_rot_y)) & 0xFFF;
+        actor->f56 = (actor->f56 + (PS1_P(StgRec, work->near_entry)->f56 - PS1_P(StgRec, work->near_entry)->prev_rot_y)) & 0xFFF;
     }
     PS1_FN(StgFn, St05_actor_and_companion_handlers[actor->f08])(actor);
     if (actor->prev_anim_id != *(u8 *)&actor->anim_id) {
@@ -882,7 +882,7 @@ void Stg_update_actor_and_companion(ObjHdr *header) {
     }
     if (work->flags & 4) {
         for (work->f48 = 3; work->f48 < 7; work->f48 += 2) {
-            ((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0x120)))[work->f48].vx = work->f40[work->f48 >> 2];
+            ((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0x120)))[work->f48].vx = work->aim_pitch[work->f48 >> 2];
             ((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0x120)))[work->f48].vy = 0;
             ((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0x120)))[work->f48].vz = 0;
             RotMatrix((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0x120)), &D_80137E90);
@@ -901,9 +901,9 @@ void Stg_update_actor_and_companion(ObjHdr *header) {
         func_80051B68((u8 *)actor, 1, -1, 0x1000008);
     }
     if (work->flags & 0x80) {
-        PS1_P_LOW(StgRec, work->f44)->f1C = (u32)actor->f180[0].vx << 16;
-        PS1_P_LOW(StgRec, work->f44)->f24 = (u32)actor->f180[0].vz << 16;
-        func_80030150(((StgMotionArr *)PS1_P_LOW(StgRec, work->f44))->fix.values, ((StgMotionArr *)PS1_P_LOW(StgRec, work->f44))->pos.values);
+        PS1_P_LOW(StgRec, work->companion)->f1C = (u32)actor->f180[0].vx << 16;
+        PS1_P_LOW(StgRec, work->companion)->f24 = (u32)actor->f180[0].vz << 16;
+        func_80030150(((StgMotionArr *)PS1_P_LOW(StgRec, work->companion))->fix.values, ((StgMotionArr *)PS1_P_LOW(StgRec, work->companion))->pos.values);
     }
     if ((actor->f00 & 1) && (work->flags & 8)) {
         work->pos = *(St05P8 *)((u8 *)actor + 0x180); /* PS1-layout */
@@ -948,16 +948,16 @@ void St05_init_near_object_with_companion(StgRec *obj) {
     sub->f18 = 0;
     sub->flags |= 0xB2;
     near_entry = func_80036294(obj->f0D);
-    sub->f34 = PS1_A(near_entry);
+    sub->near_entry = PS1_A(near_entry);
     /* PS1-layout: chase record at sub+0x24 occupies 0x10 bytes through +0x33. */
     Chase_init((u8 *)sub + 0x24, PS1_P(u8, PS1_P(u32, D_80098844)[near_entry[2]])[0xF], -0x60);
-    sub->f3C = PS1_A(&sub->f40[0]);
-    sub->f40[0] = 0;
-    sub->f40[1] = 0;
+    sub->aim_pitch_addr = PS1_A(&sub->aim_pitch[0]);
+    sub->aim_pitch[0] = 0;
+    sub->aim_pitch[1] = 0;
     sub->f48 = 0;
     sub->f4C = 0;
-    sub->f50 = 0;
-    sub->f54 = 0;
+    sub->shot = 0;
+    sub->player = 0;
     sub->f58 = 0;
     sub->f5C = 0;
     sub->f38 = 0;
@@ -969,7 +969,7 @@ void St05_init_near_object_with_companion(StgRec *obj) {
     ground = func_80048E6C((u8 *)obj);
     obj->pos.y = ground;
     obj->f20 = (u32)ground << 16;
-    if (PS1_P(u8, sub->f34)[0xF] & 4) {
+    if (PS1_P(u8, sub->near_entry)[0xF] & 4) {
         obj->f08 = 5;
         obj->f09 = 4;
         STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
@@ -988,21 +988,21 @@ void St05_init_near_object_with_companion(StgRec *obj) {
     func_800322A8((u8 *)obj, 0, 0);
     obj->f15E = 0x4210;
     companion = Pool_take_class20_actor();
-    sub->f44 = PS1_A(companion);
+    sub->companion = PS1_A(companion);
     if (companion != 0) {
         StgRec *child;
         *companion = 1;
-        PS1_P(StgRec, sub->f44)->f02 = 0;
-        PS1_P(StgRec, sub->f44)->f03 = 0x40;
+        PS1_P(StgRec, sub->companion)->f02 = 0;
+        PS1_P(StgRec, sub->companion)->f03 = 0x40;
         /* Snapshot each real quad base once; reload the link for the next store. */
-        child = PS1_P(StgRec, sub->f44);
+        child = PS1_P(StgRec, sub->companion);
         STG_SET_BYTE_QUAD(child->f08, child->f09, child->state, child->f0B, 0, 0, 0, 0);
-        child = PS1_P(StgRec, sub->f44);
+        child = PS1_P(StgRec, sub->companion);
         STG_SET_BYTE_QUAD(child->f0C, child->f0D, child->f0E, child->f0F, 0, 0, 0, 0);
-        PS1_P(StgRec, sub->f44)->f1C = (u32)obj->f180[0].vx << 16;
-        PS1_P(StgRec, sub->f44)->f20 = ((u32)(s32)obj->f180[0].vy - 0x180u) << 16;
-        PS1_P(StgRec, sub->f44)->f24 = (u32)obj->f180[0].vz << 16;
-        func_80030150(((StgMotionArr *)PS1_P(StgRec, sub->f44))->fix.values, ((StgMotionArr *)PS1_P(StgRec, sub->f44))->pos.values);
-        *(St05P8 *)((u8 *)PS1_P(StgRec, sub->f44) + 0x54) = *(St05P8 *)((u8 *)obj + 0x54); /* PS1-layout */
+        PS1_P(StgRec, sub->companion)->f1C = (u32)obj->f180[0].vx << 16;
+        PS1_P(StgRec, sub->companion)->f20 = ((u32)(s32)obj->f180[0].vy - 0x180u) << 16;
+        PS1_P(StgRec, sub->companion)->f24 = (u32)obj->f180[0].vz << 16;
+        func_80030150(((StgMotionArr *)PS1_P(StgRec, sub->companion))->fix.values, ((StgMotionArr *)PS1_P(StgRec, sub->companion))->pos.values);
+        *(St05P8 *)((u8 *)PS1_P(StgRec, sub->companion) + 0x54) = *(St05P8 *)((u8 *)obj + 0x54); /* PS1-layout */
     }
 }

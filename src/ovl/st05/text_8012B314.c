@@ -1065,9 +1065,9 @@ void St05_set_message_value_by_count(StgRec *rec) {
     u32 distance;
     if (count == 3) {
         distance = ((u32)D_801379E4[index].limit[3] - (*(u32 *)((u8 *)rec + 0x48) /* PS1-layout */ & ~3)) / 15;
-        Moji_set_price(D_801379E4[index].f18[3] + distance * distance);
+        Moji_set_price(D_801379E4[index].prices[3] + distance * distance);
     } else {
-        Moji_set_price(D_801379E4[index].f18[count]);
+        Moji_set_price(D_801379E4[index].prices[count]);
     }
 }
 #else

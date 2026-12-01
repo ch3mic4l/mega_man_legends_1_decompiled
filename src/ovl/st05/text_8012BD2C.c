@@ -1119,7 +1119,7 @@ void St05_step_message_36(StgRec *trial) {
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
             func_8001DA8C((s8)trial->f0F + 0x201);
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-            Moji_set_call_index(D_801379E4[(s8)trial->f0F].f28);
+            Moji_set_call_index(D_801379E4[(s8)trial->f0F].call_index);
             Scene_add_fade_step(7);
             func_80053A08(0, 0x36);
             trial->f0B += 1;
@@ -1209,7 +1209,7 @@ void St05_step_message_4D(StgRec *trial) {
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
             func_8001DA8C((s8)trial->f0F + 0x201);
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-            Moji_set_call_index(D_801379E4[(s8)trial->f0F].f28); /* u8 table byte, widened by the s32 parameter */
+            Moji_set_call_index(D_801379E4[(s8)trial->f0F].call_index); /* u8 table byte, widened by the s32 parameter */
             Scene_add_fade_step(7);
             func_80053A08(0, 0x4D);
             trial->f0B += 1;
