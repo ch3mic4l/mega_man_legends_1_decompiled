@@ -113,15 +113,20 @@ def run_game(dest, wdir, task, frames, vblanks):
     print(f"run (in the user's session): {wdir}\\bin\\pc_game.exe {args}")
     if not interactive(dest, wdir, task, "winwindow_game.bat"):
         return 1
-    code = wait_for(dest, f"{wdir}\\build\\winwindow_game.exit", 60 + frames // 20)
-    _, log = rr.ssh(dest, f"type {wdir}\\build\\winwindow_game.log")
-    for ln in log:
-        if LOG_LINE.match(ln):
-            print(f"  {ln[:300]}")
-    print(f"  exit code: {code if code is not None else 'none (timed out)'}")
-    if code is None:
-        for ln in stop_mine(dest, wdir):
-            print(f"  {ln}")
+    # from here the game may run on the user's desktop: unless it wrote its exit code, stop it (by its path under DIR) on every
+    # way out, a timeout or an exception (m7-winwindow1fix1)
+    code = None
+    try:
+        code = wait_for(dest, f"{wdir}\\build\\winwindow_game.exit", 60 + frames // 20)
+        _, log = rr.ssh(dest, f"type {wdir}\\build\\winwindow_game.log")
+        for ln in log:
+            if LOG_LINE.match(ln):
+                print(f"  {ln[:300]}")
+        print(f"  exit code: {code if code is not None else 'none (timed out)'}")
+    finally:
+        if code is None:
+            for ln in stop_mine(dest, wdir):
+                print(f"  {ln}")
     failed = int(code != "0")
     drivers = [ln for ln in log if ln.startswith("pc_game: video=") or ln.startswith("pc_game: audio=")]
     if len(drivers) < 2:
@@ -158,15 +163,19 @@ def run_launcher(dest, wdir, task, seconds):
     print(f"run (in the user's session): {wdir}\\bin\\pc_game.exe --launcher --no-card1 --no-card2 --chd disks/MEGAMAN_LEGENDS.chd")
     if not interactive(dest, wdir, task, "winwindow_launcher.bat"):
         return 1
-    time.sleep(seconds)
-    if not interactive(dest, wdir, task + "-probe", "winwindow_probe.bat"):
-        return 1
-    probe = wait_for(dest, f"{wdir}\\build\\winwindow_probe.txt", 60) or ""
-    for ln in probe.splitlines():
-        if ln.strip():
+    # the launcher runs on the user's desktop from here: stop it (by its path under DIR) on every way out, a failed probe start, a
+    # probe timeout or an exception (m7-winwindow1fix1)
+    try:
+        time.sleep(seconds)
+        if not interactive(dest, wdir, task + "-probe", "winwindow_probe.bat"):
+            return 1
+        probe = wait_for(dest, f"{wdir}\\build\\winwindow_probe.txt", 60) or ""
+        for ln in probe.splitlines():
+            if ln.strip():
+                print(f"  {ln}")
+    finally:
+        for ln in stop_mine(dest, wdir):
             print(f"  {ln}")
-    for ln in stop_mine(dest, wdir):
-        print(f"  {ln}")
     _, log = rr.ssh(dest, f"type {wdir}\\build\\winwindow_launcher.log")
     for ln in log:
         if LOG_LINE.match(ln):
