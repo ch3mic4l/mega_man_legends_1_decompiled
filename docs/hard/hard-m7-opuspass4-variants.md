@@ -434,7 +434,7 @@ These are source-only scratch diffs, retained to explain rejected lower counts. 
 
 ### F126 fix-round diagnostic
 
-Rejected: first counter clear moved into duration branch; raw pointer casts and early ID reads. 5 lines, 316 vs 312 B; not semantically equivalent.
+Rejected: first counter clear moved into duration branch; raw pointer casts and early ID reads. 5 differing lines, 316 vs 312 B; not semantically equivalent.
 
 ```diff
 --- src/ovl/st00/text_8010A9C8.c
@@ -539,7 +539,7 @@ Rejected: first counter clear moved into duration branch; raw pointer casts and 
 
 ### F127 fix-round diagnostic
 
-Rejected: first counter clear moved into duration branch; raw pointer casts and early ID reads. 5 lines, 316 vs 312 B; not semantically equivalent.
+Rejected: first counter clear moved into duration branch; raw pointer casts and early ID reads. 5 differing lines, 316 vs 312 B; not semantically equivalent.
 
 ```diff
 --- src/ovl/st00/text_8010A9C8.c
