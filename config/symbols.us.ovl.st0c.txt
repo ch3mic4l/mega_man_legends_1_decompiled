@@ -246,3 +246,4 @@ St0c_route_segment_origins = 0x8010D730;
 St0c_route_points = 0x8010D738;
 St0c_route_segment_targets = 0x8010D740;
 St0c_route_actor_mode_handlers = 0x8010D714;
+St0c_aimed_shot_handlers = 0x8010D7D0;

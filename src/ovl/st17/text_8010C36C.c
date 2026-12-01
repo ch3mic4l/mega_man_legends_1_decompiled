@@ -3374,12 +3374,12 @@ void St17_check_kind_07_drift_contact(StgRec *obj, u8 *sub_bytes) {
 }
 
 void Hit_queue_target(u8 *rec);
-extern u32 St17_aimed_shot_states[];
+extern u32 St17_aimed_shot_handlers[];
 
 /* Per-frame step of a stage record: runs its state handler by f08, then Hit_queue_target queues it (flag byte mask 3) and clears +0x7C.
- * Calls the handler St17_aimed_shot_states[f08] with the record, then Hit_queue_target on it. */
+ * Calls the handler St17_aimed_shot_handlers[f08] with the record, then Hit_queue_target on it. */
 void Stg_dispatch_and_queue_contact(ObjHdr *h) {
-    PS1_FN(StgFn, St17_aimed_shot_states[((StgRec *)h)->f08])((StgRec *)h);
+    PS1_FN(StgFn, St17_aimed_shot_handlers[((StgRec *)h)->f08])((StgRec *)h);
     Hit_queue_target((u8 *)h);
 }
 

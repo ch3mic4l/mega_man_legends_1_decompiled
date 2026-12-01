@@ -146,3 +146,4 @@ One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Ro
 - `D_8010D738` -> `St0c_route_points` (role `route_points`; identifier-only).
 - `D_8010D740` -> `St0c_route_segment_targets` (role `route_segment_targets`; identifier-only).
 - `D_8010D714` -> `St0c_route_actor_mode_handlers` (role `route_actor_mode_handlers`; identifier-only).
+- `D_8010D7D0` -> `St0c_aimed_shot_handlers` (role `aimed_shot_handlers`; identifier-only).

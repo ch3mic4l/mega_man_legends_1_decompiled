@@ -367,13 +367,13 @@ void St0c_defer_record_10C_free_A570(StgRec *rec) {
 
 /* Per-frame step of a stage record: runs its state handler by f08, then Hit_queue_target queues it (flag byte mask 3) and clears +0x7C. */
 void Stg_dispatch_and_queue_contact(ObjHdr *h) {
-    PS1_FN(StgFn, D_8010D7D0[((StgRec *)h)->f08])((StgRec *)h);
+    PS1_FN(StgFn, St0c_aimed_shot_handlers[((StgRec *)h)->f08])((StgRec *)h);
     Hit_queue_target((u8 *)(StgRec *)h);
 }
 
 extern u8 D_8010D7C4[];
 
-/* The set-up of a shot (entry 0 of the table D_8010D7D0; the same function as st05's Stg_shot_init, identical asm: tools/families.py): points the record at its table D_8010D7C4 (+0x78), clears +0xC4 and +0xC8,
+/* The set-up of a shot (entry 0 of the table St0c_aimed_shot_handlers; the same function as st05's Stg_shot_init, identical asm: tools/families.py): points the record at its table D_8010D7C4 (+0x78), clears +0xC4 and +0xC8,
  * aims it with a pitch (the player's heading, or +0x66 for the shots with bit 6 of the byte +3) and a yaw (+0x64) each spread by a random amount (by the level D_800B56B8 unless
  * bit 6), turns the unit vector (0, 0, -0x1000) with the matrix at +0x8C and takes 15/2 (25/4 for the shots with bit 6, or while D_800B56B7 is below 3) of it as the velocity
  * (+0x44, +0x46, +0x48). The shots with bit 6 start 0x1C0 velocities ahead. The position halfwords come from the high halves of the fixed-point words, the words 0x1C..0x28 are

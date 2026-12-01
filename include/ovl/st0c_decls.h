@@ -166,7 +166,7 @@ extern u8 St0c_route_segment_targets[];
 extern u8 D_8010D7A8[];
 extern u8 D_8010D7AC[];
 extern u8 D_8010D7B8[];
-extern u32 D_8010D7D0[];
+extern u32 St0c_aimed_shot_handlers[];
 /* Stg_near_obj_register: registers the stage record (obj) in the near-object table with Nearobj_append_pair. The first position is the record's own (+0x14) doubled
  * minus its copy at +0x2C (a vector on the stack, the second is the position +0x14), both with extent 0x20; the flag is 0xA000 with the constant tag
  * 0x08000005 when bit 6 of the byte +3 is set, otherwise 0x6000 when the signed byte +0xC is not 0 and 0x4000 when it is, and the tag is the player's table
