@@ -3079,10 +3079,7 @@ s32 Map_wall_resolve_corner(s16 *pos, s32 mode) {
     return 1;
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm and by pc_functest (Map_edge_move_nearer.c). Listed big stop (1,032 B), user decision 2026-10-06; a callee of
- * Map_edge_move. Not matched: 22 differing lines (1,016 B against 1,032): the last of the three x / z tests, whose branches cc1 lays out as one shared test where
- * the asm keeps a test and a jump per sign of edge_delta[2] (docs/hard/hard-m7-lane6.md). The asm evaluates every |..| and the minimum anew at each use: ABS and MIN macros.
+/* A callee of Map_edge_move (pc_functest Map_edge_move_nearer.c). The original evaluates every |..| and the minimum anew at each use: ABS and MIN macros.
  * Moves the position pos (halfwords x y z; pos2 a second record of the same layout, moved alike) against the nearer of two contact edges per axis: edge_delta[0] is S+0xF0 or
  * S+0xF8 (S+0xF0 when its distance from x is less than the distance to S+0xF8), edge_delta[2] is S+0xF4 or S+0xFC the same way from z, edge_delta[1] is S+0xF2 (always when flags bit 1 is set)
  * or S+0xFA from y, each minus the coordinate (16 bits). With flags bit 0 set, |edge_delta[1]| < the smaller of |edge_delta[0]| and |edge_delta[2]| and S+0xFF & 0x30 clear: the y move,
@@ -3120,13 +3117,24 @@ s32 Map_edge_move_nearer(s16 *pos, s16 *pos2, s32 flags) {
             return Map_record_move_y(edge_delta);
         }
     }
-    if (!(ABS(edge_delta[0]) > ABS(edge_delta[2]) || (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) & 3)) ||
-        ((ABS(edge_delta[0]) < ABS(edge_delta[2]) || (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) & 0xC)) && ABS(edge_delta[0]) < ABS(edge_delta[2]))) {
-        pos[0] += edge_delta[0];
-        pos2[0] += edge_delta[0];
-        Map_record_move_x(edge_delta);
-        return 0;
+    /* Three tests in the original's order and sense, each a jump to one of the two moves (one combined condition makes cc1 share the second test's
+     * two sign leaves, which the original keeps apart). The 0xC test cannot change the outcome; it is kept as the original has it. */
+    if (!(ABS(edge_delta[0]) > ABS(edge_delta[2]) || (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) & 3))) {
+        goto move_x;
     }
+    if (ABS(edge_delta[0]) >= ABS(edge_delta[2]) && !(*(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) & 0xC)) {
+        goto move_z;
+    }
+    if (ABS(edge_delta[0]) < ABS(edge_delta[2])) {
+        goto move_x;
+    }
+    goto move_z;
+move_x:
+    pos[0] += edge_delta[0];
+    pos2[0] += edge_delta[0];
+    Map_record_move_x(edge_delta);
+    return 0;
+move_z:
     pos[2] += edge_delta[2];
     pos2[2] += edge_delta[2];
     Map_record_move_z(edge_delta);
@@ -3135,9 +3143,6 @@ s32 Map_edge_move_nearer(s16 *pos, s16 *pos2, s32 flags) {
 #undef MIN
 #undef ABS
 #undef SP16
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_edge_move_nearer);
-#endif
 
 /* Tests the requested x step against the contact distance in scratchpad
  * +0xD0. The step must fit the nonzero distance, and scratchpad +0xFF
