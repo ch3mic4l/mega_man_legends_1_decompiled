@@ -3637,7 +3637,7 @@ void St06_step_damage_and_death_fx(StgRec *rec, void *opaque) {
     s32 vec[4];
     s16 off[4];
     s32 low24;
-    s16 rnd;
+    s16 rnd; /* NEEDED: as s32, 88 differing lines and 836 vs 760 B (formlint); the shifts below read the halfword rand() value */
     StgFx *fx;
     u32 hit = sub->hit;
 

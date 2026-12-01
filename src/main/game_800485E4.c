@@ -2942,8 +2942,7 @@ s32 Map_wall_resolve_xy(s16 *pos, s16 *dst, s32 edge_sel) {
  * e[1] = (S+0xD2 > 0 ? S+0xF2 : S+0xFA) - S+0xC2. With S+0xD2 nonzero, |e[0]| >= |e[1]| and |e[2]| >= |e[1]| (the second test only when the first fails) the y move is
  * made: pos[1] += e[1], S+0xFF = 0x20, S+0x102 = -e[1], result 1; every other case pos[0] += e[0], pos[2] += e[2], S+0x10C = -e[0], S+0x110 = -e[2],
  * Map_record_move_x(e), Map_record_move_z(e), result 0. */
-/* FAKEMATCH(reload-block, edited body): a `do { } while (0)` block after t = dx * dz, the m7-permhits1 farm permuter hit (reload
- * boundary refused 2026-11-03); without it 4 differing lines, 724 = 724 bytes (m7-cgen1a, docs/hard/hard-m7-cgen1a.md). */
+/* FAKEMATCH(reload-block, edited body): a `do { } while (0)` after t = dx * dz, the m7-permhits1 permuter hit (refused 2026-11-03). */
 s32 Map_wall_resolve_diagonal(s16 *pos, s32 mode) {
     typedef struct {s16 x, y, z;} Point;
     PS1_LAYOUT(Point, 6);
@@ -2981,7 +2980,7 @@ s32 Map_wall_resolve_diagonal(s16 *pos, s32 mode) {
         return 0;
     }
     t = (u32)dx * (u32)dz;
-    do { } while (0); /* reload-block: the m7-permhits1 sweep hit; without it cc1 schedules dx * dx before dx * dz (4 lines) */
+    do { } while (0); /* the reload-block device the marker names (m7-permhits1 sweep hit) */
     den = (u32)dx * (u32)dx;
     den += (u32)dz * (u32)dz;
     e[0] = PS1_DIV((s32)((u32)t * (u32)dz), den);
