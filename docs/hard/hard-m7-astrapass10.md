@@ -47,3 +47,11 @@ F194, F208 and F232 share the same by-value endpoint interface. Each constructio
 | Assign argument members from six scalar halfword coordinates | 109 | 868 | 7412 |
 
 The original loads eight unsigned halfwords from the stack between storing brightness and calling Stg_fx_spark_line. Every candidate loaded four words in that interval. Even four explicit two-byte copies per endpoint changed only how the compiler populated the argument slots. It still reloaded each completed StgSparkPt by words. Both pads were defined in every trial.
+
+Each farm job searched its st0e appendix seed for 600 s on four scheduler-assigned cores with `--where any`. The two searches cover all three copies. Scores are the permuter's imported start and best output.
+
+| Row | Overlay | Packed 53-line seed | Vector-copy 65-line seed | Result |
+| --- | --- | --- | --- | --- |
+| F194 | st0e | 4qt7loo6, 4040 → 3765, no hit | 4qt8hzq2, 3549 → 3500, no hit | FUNCTIONAL |
+| F208 | st14 | 4qt7loo6, 4040 → 3765, no hit | 4qt8hzq2, 3549 → 3500, no hit | FUNCTIONAL |
+| F232 | st1a | 4qt7loo6, 4040 → 3765, no hit | 4qt8hzq2, 3549 → 3500, no hit | FUNCTIONAL |
