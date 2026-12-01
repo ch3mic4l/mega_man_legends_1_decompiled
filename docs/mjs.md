@@ -60,11 +60,12 @@ retained so queued jobs can still clone; pruning these refs is future work.
 
 ```sh
 .venv/bin/python tools/mjs/run.py REV -c 8 -m 12G --timeout 3600 -- make check
-.venv/bin/python tools/mjs/run.py REV -c 8 -m 12G --timeout 3600 -- make pc-test-quick
+.venv/bin/python tools/mjs/run.py REV -c 8 -m 12G --timeout 3600 -- bash -ec 'make check; make pc-test-quick'
 ```
 
-For host proofs add `--host HOST`; for asynchronous use add `-d`, retain the
-printed id and use `mjs wait ID --timeout 3600` once. Logs and exit files live
+The PC build needs the matching build's main ELF, so build/check PS1 first in
+the same job, as above. For host proofs add `--host HOST`; for asynchronous
+use add `-d`, retain the printed id and use `mjs wait ID --timeout 3600` once. Logs and exit files live
 under `/mjs/jobs/ID/`; `mjs ls --last 5 --json` supplies host and elapsed timestamps; use
 `--since DUR` to bound a longer history.
 MJS T5 (3e4a9d1 or later) is required. Each job clones into scheduler-provided
@@ -87,7 +88,8 @@ available for cache measurements, never writable job outputs.
 
 MJS now supplies `-e NAME=VALUE`, `-n LABEL`, map groups, `cancel --wait`,
 `--post` and `ls --active` (orchestrator update, mjs-core 6390b68). Pass these
-through the helper as ordinary run options. The entry sets MML_TMPDIR, worker limits and MAKEFLAGS; scheduler cwd inheritance is immaterial because it changes into
+through the helper as ordinary run options. The entry sets MML_TMPDIR, worker
+limits and MAKEFLAGS; scheduler cwd inheritance is immaterial because it changes into
 the fresh checkout. Phase 4 needs MML adapters for terminal states, suite group
 aggregation and retained logs. A durable completion notification to Servbot
 remains useful; `--post` runs in the container and is not an external notifier.
@@ -95,8 +97,8 @@ T5 (mjs-core 3e4a9d1, under review at task completion) supplies a four-hour
 default limit, container-local writable TMPDIR/HOME, PYTHONUNBUFFERED=1,
 `prune --older-than DUR`, and bounded `ls --since DUR` / `--last N` history.
 These close the scratch, unbuffered output, default timeout and retention CLI
-gaps. The entry uses scheduler TMPDIR and leaves HOME unchanged, removing its own
-cleanup trap so read-only files made by CMD cannot mask CMD's exit status. The
-examples set an explicit timeout. Phase 4 still needs policy for pruning private refs and job results,
-and MML/Servbot terminal-state adapters. No farm tools or MJS source are changed
+gaps. The entry uses scheduler TMPDIR and leaves HOME unchanged, removing its
+own cleanup trap so read-only files made by CMD cannot mask CMD's exit status. The
+examples set an explicit timeout. Phase 4 still needs policy for pruning
+private refs and job results, and MML/Servbot terminal-state adapters. No farm tools or MJS source are changed
 in phase 2.
