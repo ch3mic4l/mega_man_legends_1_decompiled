@@ -10,8 +10,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools/pc"))
 import redux_chain as chain
 
 
+@pytest.mark.parametrize("charged", [False, True])
 @pytest.mark.parametrize("split", [False, True])
-def test_replay_uses_one_card_and_compare_samples(tmp_path, monkeypatch, split):
+def test_replay_uses_one_card_and_compare_samples(tmp_path, monkeypatch, split, charged):
     entry = {
         "id": "leg", "start": "parent", "frames": 5,
         "card": {"generate": True, "chain": "copy", "at": 4},
@@ -19,15 +20,17 @@ def test_replay_uses_one_card_and_compare_samples(tmp_path, monkeypatch, split):
         "windows": [1], "_presses": [{"spec": "cd:1+1", "button": "START", "hold": 1}],
     }
     options = SimpleNamespace(program=tmp_path / "pc_game", cue=tmp_path / "disc.cue", elf=None, exe=None,
-                              redux=None, pc_timeout=5, timeout=5, cd_timing="cpu", chd=None, unlimited=False)
+                              redux=None, pc_timeout=5, timeout=5, cd_timing="cpu", chd=None, unlimited=False,
+                              stage_setup_charge=charged)
     options.cue.touch()
     data = b"fake parent card"
     card = tmp_path / "parent.mcd"
     card.write_bytes(data)
     digest = hashlib.sha256(data).hexdigest()
 
-    def ensure(start, program, cue, root, timeout):
+    def ensure(start, program, cue, root, timeout, **kw):
         assert (start, program, cue) == ("parent", options.program, options.cue)
+        assert kw == ({"charged": True} if charged else {})       # m7-cdcharge3: a charged start card only with the switch
         return card, digest, False
 
     def state(p, cd=0, stage=3, x=-42):
@@ -38,6 +41,7 @@ def test_replay_uses_one_card_and_compare_samples(tmp_path, monkeypatch, split):
     def pc(cmd, cwd, env, timeout, log):
         assert Path(cmd[cmd.index("--card1") + 1]).read_bytes() == data
         assert "--card1-scratch" in cmd and "--save-at" not in cmd
+        assert ("--stage-setup-charge" in cmd) is charged
         assert cmd[cmd.index("--frames") + 1] == "4"
         assert Path(cmd[cmd.index("--press-file") + 1]).read_text() == "cd:1+1 START,1\n"
         Path(cmd[cmd.index("--jev-log") + 1]).write_text(
@@ -75,6 +79,7 @@ def test_replay_uses_one_card_and_compare_samples(tmp_path, monkeypatch, split):
     monkeypatch.setattr(chain.rf, "run_once", redux)
     result = chain.replay(entry, options, tmp_path)
     assert result["start_sha256"] == digest and result["endpoint_pass"] == 4
+    assert result["stage_setup_charge"] is charged
     assert result["pc_line"] == 4 and result["redux_line"] == 7
     assert result["pc_end"]["x"] == result["redux_end"]["x"] == -42
     assert result["pc_end"]["flag521"] == result["redux_end"]["flag521"] == 1
@@ -88,6 +93,65 @@ def test_replay_uses_one_card_and_compare_samples(tmp_path, monkeypatch, split):
         assert [event["pass"] for event in result["first_moved_press"]] == [2, 3]
     else:
         assert result["first_split"] is result["first_moved_press"] is None
+
+
+@pytest.mark.parametrize("argv, charged", [([], False), (["--stage-setup-charge"], True)])
+def test_main_reads_the_charged_overlay_only_with_the_switch(monkeypatch, argv, charged):
+    seen = []
+
+    def load(**kw):
+        seen.append(kw)
+        raise ValueError("stop")
+
+    monkeypatch.setattr(chain.release, "load", load)
+    assert chain.main(["leg", *argv]) == 1
+    assert seen == [{"charged": charged}]
+
+
+def test_charged_release_cards_replay_the_overlay_under_the_charge(tmp_path, monkeypatch):
+    """m7-cdcharge3: frame_card.ensure_release(charged=True) replays the overlay's entry with the charge, keyed apart from the
+    uncharged card, which stays cached."""
+    import frame_card
+    import redux_otmap
+    import release_check
+
+    (tmp_path / "config").mkdir()
+    for name, text in (("a", "cd:9+400 START\n"), ("b", "pass:100 CROSS\n"), ("c", "cd:9+401 START\n")):
+        (tmp_path / "config" / f"{name}.press").write_text(text)
+    (tmp_path / "build/pc").mkdir(parents=True)
+    program = tmp_path / "build/pc/pc_game"
+    program.write_bytes(b"program")
+    (tmp_path / release_check.CONFIG).write_text("""version: 1
+milestones:
+  - {id: first, evidence: first save, frames: 90, press_file: config/a.press, card: {generate: true, at: 80, files: 1}}
+  - {id: second, start: first, evidence: second save, frames: 160, press_file: config/b.press,
+     card: {generate: true, at: 150, files: 1, chain: copy}}
+""")
+    (tmp_path / release_check.CHARGED).write_text("""version: 1
+milestones:
+  - {id: first, evidence: charged re-root, frames: 90, press_file: config/c.press, card: {generate: true, at: 80, files: 1}}
+""")
+    monkeypatch.setattr(chain.rf, "ROOT", tmp_path)
+    monkeypatch.setattr(chain.rf, "BUILD", tmp_path / "build")
+    monkeypatch.setattr(redux_otmap, "BUILD", tmp_path / "build")
+    calls = []
+
+    def replay(entry, options, work, cards, guard):
+        calls.append((entry["id"], entry["_presses"][0]["spec"], options.stage_setup_charge))
+        parent = cards[entry["start"]].read_bytes() if "start" in entry else b""
+        cards[entry["id"]].write_bytes(parent + entry["_presses"][0]["spec"].encode())
+        return {"pass": True}
+
+    monkeypatch.setattr(release_check, "run_one", replay)
+    plain, plain_sha, made = frame_card.ensure_release("second", program, None, tmp_path, 5)
+    assert made and calls == [("first", "cd:9+400", False), ("second", "pass:100", False)]
+    plain_bytes = plain.read_bytes()
+    calls.clear()
+    charged, charged_sha, made = frame_card.ensure_release("second", program, None, tmp_path, 5, charged=True)
+    assert made and calls == [("first", "cd:9+401", True), ("second", "pass:100", True)]
+    assert charged_sha != plain_sha and charged.read_bytes() == b"cd:9+401pass:100" and plain.read_bytes() == plain_bytes
+    calls.clear()
+    assert frame_card.ensure_release("second", program, None, tmp_path, 5) == (plain, plain_sha, False) and calls == []
 
 
 def test_incomplete_trace_cannot_count_as_an_endpoint():
