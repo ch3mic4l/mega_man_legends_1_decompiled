@@ -7684,10 +7684,10 @@ extern s8 D_800BB8B1[]; /* unsized: not $gp-relative in the asm (the +0x71 byte 
  * word +0x44 is loaded first and kept in its own saved register across both text calls. */
 s32 Moji_cmd_E4_answer_swap(MojiSlot *slot) {
     u32 text;
-    u8 a;
-    u8 b;
+    u32 a;
+    u32 b;
     u8 *entry;
-    u8 old;
+    u32 old;
     s32 pad_low;
     s32 fx;
 
