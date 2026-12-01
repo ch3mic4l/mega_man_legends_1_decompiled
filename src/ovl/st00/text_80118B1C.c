@@ -807,7 +807,8 @@ void St00_dispatch_palette_animation(ObjHdr *h) {
 }
 
 extern u32 D_8011CE7C[];
-extern u8 D_80122640[];
+/* The baseline palette words of the three animation image sets: per set, two 8-word images (sub18's, then sub1C's). */
+extern u32 D_80122640[3][16];
 
 /* A record whose two words at +0x18 and +0x1C address records of the next level (PS1-layout, the animation set loaded for the object). */
 typedef struct {
@@ -841,12 +842,12 @@ void St00_init_palette_anim(StgRec *rec) {
     *(u32 *)((u8 *)anim + 0xC) = 0; /* PS1-layout */
     anim->prev_image = 0;
     *((u8 *)anim + 0xB) = 0; /* PS1-layout */
-    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->cur_image)->sub18)->src & PSX_TAG_ADDR_MASK), D_80122640, 1);
-    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->cur_image)->sub1C)->src & PSX_TAG_ADDR_MASK), D_80122640 + 0x20, 1);
-    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->script)->sub18)->src & PSX_TAG_ADDR_MASK), D_80122640 + 0x40, 1);
-    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->script)->sub1C)->src & PSX_TAG_ADDR_MASK), D_80122640 + 0x60, 1);
-    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->entry)->sub18)->src & PSX_TAG_ADDR_MASK), D_80122640 + 0x80, 1);
-    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->entry)->sub1C)->src & PSX_TAG_ADDR_MASK), D_80122640 + 0xA0, 1);
+    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->cur_image)->sub18)->src & PSX_TAG_ADDR_MASK), D_80122640[0], 1);
+    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->cur_image)->sub1C)->src & PSX_TAG_ADDR_MASK), &D_80122640[0][8], 1);
+    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->script)->sub18)->src & PSX_TAG_ADDR_MASK), D_80122640[1], 1);
+    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->script)->sub1C)->src & PSX_TAG_ADDR_MASK), &D_80122640[1][8], 1);
+    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->entry)->sub18)->src & PSX_TAG_ADDR_MASK), D_80122640[2], 1);
+    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->entry)->sub1C)->src & PSX_TAG_ADDR_MASK), &D_80122640[2][8], 1);
 }
 
 /* The animation slot as St00_palette_anim_step uses it (PS1-layout): the state counter at +0xB, the phase at +0xC and the three image sets at +0x18. */
@@ -881,7 +882,6 @@ void Table_set_row8(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 /* Palette-animation step, per call: advances its phase and count, refreshes the three
  * image sources from D_80122640, and updates every entry of the four lists in D_8011CE88 through
  * Table_copy_row8 / Table_set_row8, compensating when the phase wraps. */
-#ifdef NON_MATCHING
 void St00_palette_anim_step(StgRec *rec) {
     StgPalAnim *a = (StgPalAnim *)rec; /* PS1-layout */
     s32 list[4];
@@ -891,9 +891,8 @@ void St00_palette_anim_step(StgRec *rec) {
     } ent;
     s32 wrapped = 0;
     u32 add;
-    u32 j;
     u32 k;
-    u32 i;
+    u32 i; /* the palette index first, then the counter of both inner loops (the asm keeps all three in s0) */
     u32 n;
 
     a->phase += 0x1000;
@@ -901,17 +900,26 @@ void St00_palette_anim_step(StgRec *rec) {
         a->phase -= 0x40000;
         wrapped = 1;
     }
-    j = (a->phase >> 12) & 0x3F;
+    i = (a->phase >> 12) & 0x3F;
     a->count++;
     if (a->count * 128 >= 0x800) {
         a->count = 0;
     }
-    add = j | (j << 16);
+    add = i | (i << 16);
     for (k = 0; k < 3; k++) {
         u32 *dst = PS1_KUSEG_P(u32, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, a->sets[k])->sub18)->src & PSX_TAG_ADDR_MASK);
-        for (j = 0; j < 8; j += 2) {
-            dst[j] = *(u32 *)(D_80122640 + k * 0x40 + j * 4) + add;
-            dst[j + 1] = *(u32 *)(D_80122640 + 4 + j * 4 + k * 0x40) + add;
+        u32 row; /* this set's byte offset in the baseline table */
+        u32 *src;
+
+        i = 0;
+        row = k * sizeof(D_80122640[0]);
+        src = (u32 *)((u8 *)D_80122640 + row); /* PS1-layout: D_80122640[k] */
+        while (i < 8) {
+            dst[i] = src[i] + add;
+            /* D_80122640[k][i + 1], addressed by bytes as the asm does: (table + (i + 1) * 4) + row, with row = k << 6 kept in its own
+             * register beside the walked row pointer. The indexed forms make cc1 strength-reduce a second k * 0x40 (548 B against 540). */
+            dst[i + 1] = *(u32 *)((u8 *)D_80122640 + (i + 1) * sizeof(u32) + row) + add; /* PS1-layout */
+            i += 2;
         }
     }
     for (n = 0; n < 4; n++) {
@@ -932,9 +940,6 @@ void St00_palette_anim_step(StgRec *rec) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80118B1C", St00_palette_anim_step);
-#endif
 
 /* An animation pool slot's handler (D_8011A644[3], slot 0x68, 0x24-byte slots: main calls it through ObjCall): run the handler the byte
  * at +8 selects from St00_anim_script_switch_handlers (StgAnimFn, on the slot viewed as a StgAnim). */
