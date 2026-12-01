@@ -2550,6 +2550,13 @@ def test_retro_m39_same_width_byte_offset_read(expr):
     assert 'D22' not in rules(text.replace('u32 value = ' + expr + '; consume(value);', expr + ' = i;'))
 
 
+def test_retro_m39_typed_record_address_and_byte_buffer():
+    text = 'typedef struct { u32 words[2]; } Record;\nextern Record record;\n' + fn(
+        'consume(*(u32 *)((u8 *)&record + off));', 'void f(u32 off)')
+    assert 'D22' in rules(text)
+    assert 'D22' not in rules(text.replace('extern Record record;', 'extern u8 record;'))
+
+
 @pytest.mark.parametrize('body,header,rid', [
     (RETRO_CARRY, RETRO_CARRY_HEAD, 'D15'),
     (RETRO_NARROW, 'void f(StgRec *r, PlWork *pl, u32 second)', 'D20'),

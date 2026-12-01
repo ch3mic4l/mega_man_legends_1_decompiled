@@ -3493,7 +3493,7 @@ def rule_d22(fn, out):
         if STORE_AFTER.match(body, end):
             continue
         expr = body[start:end]
-        base = re.search(_BYTE_CAST + r"\s*&?\s*(\w+(?:\s*(?:->|\.)\s*\w+)*)", expr)
+        base = re.search(_BYTE_CAST + r"\s*(&?)\s*(\w+(?:\s*(?:->|\.)\s*\w+)*)", expr)
         if not base:
             continue
         # Require offset arithmetic or a byte subscript, not merely a cast of a
@@ -3503,8 +3503,8 @@ def rule_d22(fn, out):
         if not (re.match(r"\s*[+\-\[]", rest) or re.match(r"\s*\)\s*\[", rest)
                 or re.search(r"[+]\s*$", prefix)):
             continue
-        shape = chain_shape(base[1], scope, tables)
-        if shape and (shape[1] or shape[2]) and shape[0] not in {"u8", "s8", "char", "uint8", "sint8", "void"}:
+        shape = chain_shape(base[2], scope, tables)
+        if shape and (base[1] or shape[1] or shape[2]) and shape[0] not in {"u8", "s8", "char", "uint8", "sint8", "void"}:
             out.append((fn.src.line(start), fn.name, "D22", "M39 byte-offset cast read on typed object: "
                         + " ".join(fakematch.pp_tokens(expr))))
 
